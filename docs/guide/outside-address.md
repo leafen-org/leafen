@@ -44,7 +44,7 @@ Leafen asks once, in the **Open Leafen from anywhere?** window, when something
 first needs an outside address: the first run's address step (on a server set
 up with `leafen setup`, the first time a browser logs in), choosing to start
 with an agent at the first run, or **Turn on a public address** in Settings →
-Features → **Agents** → **The text and other ways**. Only administrators are
+**Agents** → **The text and other ways**. Only administrators are
 asked. The window offers:
 
 - **Make an address with Tailscale** (**Recommended**): a fixed public https
@@ -163,7 +163,7 @@ More is in [Self-hosting](../self-hosting.md#a-certificate-leafen-gets-itself).
 
 An address on another port, such as `https://wiki.example.com:8443`, works for
 browsers, Leafen's apps and agents such as Claude Code, but not for Claude's
-custom connector, which connects only on port 443. Settings → Features →
+custom connector, which connects only on port 443. Settings →
 **Agents** says so beside the connector's address. For a connector, use
 Tailscale, your own Cloudflare tunnel, or an address opened on port 443.
 How to set up a proxy, port forwarding or a closed network is in

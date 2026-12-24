@@ -4,7 +4,7 @@
   "linksGo": "Mọi hàng sẽ mất các trang được liên kết trong thuộc tính này",
   "linksComeBack": "Chuyển lại thành quan hệ với cùng cơ sở dữ liệu trong vòng 30 ngày và các liên kết sẽ trở lại.",
   "twoWayEnds": "Cơ sở dữ liệu liên quan cũng ngừng đồng bộ hai chiều quan hệ này",
-  "twoWayContinue": "Tiếp tục",
+  "twoWayContinue": "Đổi loại",
   "changedToast": "Đã thay đổi loại thuộc tính",
   "undo": "Hoàn tác",
   "restoredToast": "Đã khôi phục loại thuộc tính",

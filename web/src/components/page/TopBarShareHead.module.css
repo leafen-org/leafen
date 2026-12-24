@@ -1,8 +1,5 @@
 /* The share window's head: a 40px row across the window's top
-   with a faint line under it, the tabs 12px in from its start and the help
-   4px from its end — a 32px button in the row's middle, 8px before its 16px
-   mark, 6px between, 12px after its words, rounded 6px, its words 14px in
-   the secondary ink, its mark the tertiary, lit with the hover tint. */
+   with a faint line under it, the tabs 12px in from its start. */
 .head {
   display: flex;
   align-items: center;
@@ -12,17 +9,16 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* The tabs give way when the help's words are long: they take the row and shrink first,
-   scrolling inside themselves without a bar if they must, and the help keeps
-   its words whole — so the window itself never scrolls sideways, as it did
-   under "Más información sobre cómo compartir". */
 .head > [data-share-tabs] {
-  flex: 0 1 100%;
+  flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
+/* The help at the window's foot, at its end — a 32px button, 8px before its
+   16px mark, 6px between, 8px after its words, rounded 6px, its words 14px in
+   the secondary ink, its mark the tertiary, lit with the hover tint. */
 .help {
   display: inline-flex;
   flex: 0 1 auto;
@@ -31,7 +27,7 @@
   height: 32px;
   margin-inline-start: auto;
   padding-block: 4px;
-  padding-inline: 8px 12px;
+  padding-inline: 8px;
   border-radius: 6px;
   color: var(--text-secondary);
   font-size: 14px;
@@ -74,4 +70,27 @@
   padding-block: 0;
   padding-inline: calc(16px + var(--phone-safe-start, 0px)) 16px;
   color: var(--icon-tertiary);
+}
+
+.foot {
+  display: flex;
+  margin: 8px -8px 0;
+  padding: 8px 12px 2px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* A part of the window after the first, under a line across it, and each part's name 8px in with the rows. */
+.part {
+  margin: 8px -8px 0;
+  padding: 12px 8px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.partTitle {
+  margin-block: 0 8px;
+}
+
+/* The framed "링크 복사" under who the link opens the page to, 32px, 8px in. */
+.linkActions {
+  display: flex;
+  padding: 8px 8px 4px;
 }

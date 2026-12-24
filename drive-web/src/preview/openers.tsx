@@ -2,7 +2,7 @@
 // the rest behind ▾, or "Open with ▾" for a kind with none; and the same in
 // its File menu. They are those of the item's own menu in the list
 // (files/fileMenu.tsx openersOf), after a tab of its own. One in the trash is
-// only looked at, as the original's: nothing opens it from here.
+// only looked at: nothing opens it from here.
 import type { ReactNode } from "react";
 import type { DriveFile } from "../api";
 import type { Actions } from "../files/actions";

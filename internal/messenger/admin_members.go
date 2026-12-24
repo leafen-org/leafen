@@ -8,15 +8,13 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Looking after a workspace's members, as Slack's member management: who
-// they are, what each may be — owner, administrator, member, guest — and
-// taking one out, or having them back. Their account is the server's; here
-// only their place in the workspace changes.
+// Looking after a workspace's members: who they are, what each may be — owner,
+// administrator, member, guest — and taking one out, or having them back. Their
+// account is the server's; here only their place in the workspace changes.
 
 func cursorWords(next int64) string {
 	if next == 0 {
@@ -51,7 +49,7 @@ func (w *web) adminUsers(ctx context.Context, call *slackapi.Call) (slackapi.Res
 			"is_admin": isAdmin(one.Role), "is_owner": one.Role == "owner" || one.Role == "primary_owner", "is_primary_owner": one.Role == "primary_owner",
 			"is_restricted": one.Role == "multi_channel_guest" || one.Role == "single_channel_guest", "is_ultra_restricted": one.Role == "single_channel_guest",
 			"is_bot": false, "is_active": !one.Deactivated, "date_created": one.JoinedAt, "deactivated_ts": one.LeftAt, "expiration_ts": one.ExpiresAt, "workspaces": []string{me.workspace.ID},
-			"is_frontline": marked, "access_paused_ts": kept.PausedAt, "is_invited_user": one.Invited})
+			"is_frontline": marked, "access_paused_ts": kept.PausedAt, "is_invited_user": one.Invited, "invite_id": one.Invite})
 	}
 	return slackapi.Result{"users": users, "response_metadata": map[string]any{"next_cursor": ""}}, nil
 }
@@ -72,8 +70,8 @@ func (w *web) signInWays(ctx context.Context, members []store.Member) (map[strin
 }
 
 // above says how much of a workspace a role looks after: whoever changes
-// another's place is above what they were and what they become, as Slack's
-// administrators change members and its owners administrators.
+// another's place is above what they were and what they become: administrators
+// change members, and owners administrators.
 func above(role string) int {
 	switch role {
 	case "primary_owner":
@@ -86,6 +84,24 @@ func above(role string) int {
 	return 0
 }
 
+// rank is how much of their workspace a caller looks after (above): an
+// administrator of the organization looks after each of its workspaces, in it
+// or not (its owners as owners).
+func (w *web) rank(ctx context.Context, me caller) (int, error) {
+	self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
+	if err != nil {
+		return 0, err
+	}
+	org, err := me.data.OrgRole(ctx, me.workspace.Org, me.user.PK)
+	if err != nil {
+		return 0, err
+	}
+	if org == "primary_owner" {
+		org = "owner"
+	}
+	return max(above(self.Role), above(org)), nil
+}
+
 // membered is the member a call names (user_id), as someone who may make them
 // something else.
 func (w *web) membered(ctx context.Context, call *slackapi.Call, to string) (caller, store.Person, error) {
@@ -93,23 +109,13 @@ func (w *web) membered(ctx context.Context, call *slackapi.Call, to string) (cal
 	if err != nil {
 		return me, store.Person{}, err
 	}
-	self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
+	mine, err := w.rank(ctx, me)
 	if err != nil {
 		return me, store.Person{}, err
 	}
 	person, err := me.data.PersonByID(ctx, me.workspace, arg(call, "user_id"))
 	if err != nil || person.Role == "" {
 		return me, person, errors.Join(found(err, "user_not_found"), slackapi.Refuse("user_not_found"))
-	}
-	mine := above(self.Role)
-	// An administrator of the organization looks after each of its
-	// workspaces, in it or not (its owners as owners).
-	if org, err := me.data.OrgRole(ctx, me.workspace.Org, me.user.PK); err != nil {
-		return me, person, err
-	} else if org == "primary_owner" || org == "owner" {
-		mine = max(mine, above("owner"))
-	} else if org == "admin" {
-		mine = max(mine, above("admin"))
 	}
 	switch {
 	case person.PK == me.user.PK:
@@ -132,9 +138,15 @@ func (w *web) placed(ctx context.Context, me caller, person store.Person, action
 	}); err != nil {
 		return err
 	}
+	return w.placeChanged(ctx, me, person)
+}
+
+// placeChanged has every screen know a member's new place; person is as they
+// were before it.
+func (w *web) placeChanged(ctx context.Context, me caller, person store.Person) error {
 	w.people.forget(person.AccountID)
 	w.canvases.recheckPerson(person.PK)
-	w.live.Send([]string{person.AccountID}, realtime.Event{"type": "workspace_changed"})
+	w.live.Send([]string{person.AccountID}, workspaceChanged(workspaceChangedEventWire{}))
 	// @admins and @owners follow the roles.
 	if err := w.syncRoleGroups(ctx, me); err != nil {
 		return err
@@ -142,7 +154,7 @@ func (w *web) placed(ctx context.Context, me caller, person store.Person, action
 	now, err := w.personChanged(ctx, me, person.PK)
 	if err == nil && guestStatus(person) != guestStatus(now) && (isGuest(person.Role) || isGuest(now.Role)) {
 		at := store.TS(w.now().UnixMicro())
-		w.sendPersonToOrg(ctx, me, now.PK, realtime.Event{"type": "user_guest_status_changed", "user": userObject(me.workspace, now), "cache_ts": w.now().Unix(), "event_ts": at})
+		w.sendPersonToOrg(ctx, me, now.PK, userEvent(userEventWire{Type: userGuestStatusChangedEvent, User: userRecord(me.workspace, now), CacheTS: w.now().Unix(), EventTS: at}))
 	}
 	return err
 }
@@ -164,7 +176,7 @@ func (w *web) roleSet(role string) func(context.Context, *slackapi.Call) (slacka
 			return nil, err
 		}
 		return slackapi.Result{}, w.placed(ctx, me, person, "role_change_to_"+map[string]string{"owner": "owner", "admin": "admin", "member": "user"}[role], func(writer *store.Writer) error {
-			return writer.SetRole(me.workspace, person.PK, role, 0)
+			return errors.Join(writer.SetRole(me.workspace, person.PK, role, 0), writer.InviteAs(person.PK, role, 0, nil))
 		}, map[string]any{"previous_role": person.Role})
 	}
 }
@@ -203,7 +215,7 @@ func (w *web) guestSet(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		if err := writer.SetRole(me.workspace, person.PK, role, int64(expires)); err != nil {
 			return err
 		}
-		if err := writer.KeepOnly(person.PK, me.workspace.Org, channels); err != nil {
+		if err := errors.Join(writer.KeepOnly(person.PK, me.workspace.Org, channels), writer.InviteAs(person.PK, role, int64(expires), channels)); err != nil {
 			return err
 		}
 		for _, channel := range channels {
@@ -239,7 +251,7 @@ func (w *web) guestUntil(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		return nil, slackapi.Refuse("user_must_be_guest")
 	}
 	return slackapi.Result{}, w.placed(ctx, me, person, "guest_expiration_set", func(writer *store.Writer) error {
-		return writer.SetRole(me.workspace, person.PK, person.Role, int64(expires))
+		return errors.Join(writer.SetRole(me.workspace, person.PK, person.Role, int64(expires)), writer.InviteAs(person.PK, person.Role, int64(expires), nil))
 	}, map[string]any{"expiration_ts": expires})
 }
 
@@ -250,6 +262,15 @@ func (w *web) memberEnds(back bool) func(context.Context, *slackapi.Call) (slack
 		me, person, err := w.membered(ctx, call, "member")
 		if err != nil {
 			return nil, err
+		}
+		// Someone who hasn't come yet goes with their invitation, which would
+		// let them in all the same.
+		if person.Invited && !back {
+			invite, err := me.data.InviteFor(ctx, person.PK)
+			if err != nil {
+				return nil, found(err, "user_not_found")
+			}
+			return slackapi.Result{}, w.withdraw(ctx, me, invite)
 		}
 		action := "user_deactivated"
 		if back {
@@ -287,6 +308,13 @@ func (w *web) guestsDue(ctx context.Context) {
 				before = people[user]
 			}
 		}
+		// One who never came goes with their invitation (memberEnds).
+		if before.Invited {
+			if invite, err := data.InviteFor(ctx, user); err == nil {
+				_ = w.withdraw(ctx, caller{data: data, workspace: workspaces[at]}, invite)
+			}
+			continue
+		}
 		if data.Write(ctx, func(writer *store.Writer) error { return writer.EndMember(workspace, user, w.now(), false) }) != nil {
 			continue
 		}
@@ -299,8 +327,8 @@ func (w *web) guestsDue(ctx context.Context) {
 		if at >= 0 && before.PK != 0 {
 			me := caller{data: data, workspace: workspaces[at]}
 			if now, err := w.personChanged(ctx, me, user); err == nil {
-				w.sendPersonToOrg(ctx, me, now.PK, realtime.Event{"type": "user_guest_status_changed", "user": userObject(me.workspace, now), "cache_ts": w.now().Unix(),
-					"event_ts": store.TS(w.now().UnixMicro())})
+				w.sendPersonToOrg(ctx, me, now.PK, userEvent(userEventWire{Type: userGuestStatusChangedEvent, User: userRecord(me.workspace, now), CacheTS: w.now().Unix(),
+					EventTS: store.TS(w.now().UnixMicro())}))
 			}
 		}
 	}

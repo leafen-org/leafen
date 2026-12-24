@@ -44,8 +44,11 @@ func mcpCommentElement(comment notionMCPComment, listing bool) string {
 	if listing && comment.Email != "" {
 		user += "/" + comment.Email
 	}
+	if comment.WrittenBy != "" {
+		mine = ` written-by="` + mcpFetchAttribute(comment.WrittenBy) + `"`
+	}
 	if listing && comment.ByYou {
-		mine = ` by-you="true"`
+		mine += ` by-you="true"`
 	}
 	if comment.Files > 0 {
 		mine += fmt.Sprintf(` file-attached-count="%d"`, comment.Files)

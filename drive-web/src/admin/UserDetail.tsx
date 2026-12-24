@@ -5,6 +5,7 @@
 // their groups. The account itself is the server's own administration's.
 import { useEffect, useState } from "react";
 import { readAll } from "../api";
+import { formatDate } from "../format";
 import { t } from "../i18n";
 import { adminApi, type AdminDrive, type AdminGroup, type AdminUser, type Effective, type UserStorage } from "./adminApi";
 import { MoveDialog } from "./MoveDialog";
@@ -14,6 +15,7 @@ import { serviceStatus } from "./schema";
 import { StorageUsed } from "./StorageUsed";
 import { bareId, failed, unitAt, unitName, type AdminData, type ScreenProps } from "./useAdmin";
 import { Address } from "./Users";
+import { listed } from "../i18n/joined";
 
 type Read = { user: AdminUser; groups: AdminGroup[]; goes: Effective[]; storage?: UserStorage; drives: AdminDrive[] };
 
@@ -54,7 +56,7 @@ export function UserDetail({ data, reload, notify, open, id }: ScreenProps & { i
               <p><Address user={user} /></p>
               <p className={user.suspended ? "error-text" : "ac-good"}>{t(user.suspended ? "admin.users.suspended" : "admin.users.active")}</p>
               {user.isAdmin && <p>{t("admin.user.administrator")}</p>}
-              <p className="muted small">{t("admin.user.created", { date: new Date(user.creationTime).toLocaleDateString() })}</p>
+              <p className="muted small">{t("admin.user.created", { date: formatDate(user.creationTime) })}</p>
             </div>
           </div>
           <p className="ac-who-unit"><span className="muted small">{t("admin.users.unit")}</span><br />{unitName(data, unit)}</p>
@@ -92,7 +94,7 @@ function Details({ data, user, goes, storage, drives, changed, notify }: Read & 
     [t("admin.user.manager"), user.relations?.find((relation) => relation.type === "manager")?.value],
     [t("admin.user.company"), work?.name], [t("admin.user.costCenter"), work?.costCenter],
     [t("admin.user.employeeNumber"), user.externalIds?.find((each) => each.type === "organization")?.value],
-    [t("admin.user.otherAddresses"), others.join(", ")],
+    [t("admin.user.otherAddresses"), listed(others)],
   ] as const).filter(([, value]) => value);
   const limited = goes.find((each) => each.type === "settings/drive_and_docs.user_storage_limit");
   const unitOf = (name: string) => unitName(data, data.units.find((each) => `orgUnits/${bareId(each)}` === name) ?? data.root);

@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AdministratorSettings, AdministratorSettingsInput } from "../../administratorWire.generated";
 import { AppSelect } from "@/components/AppSelect";
 import type { Session } from "../../types";
 import { serverComputerContext } from "@/lib/serverComputer";
+import { AdministratorMailFailure, endsWithAnotherMail } from "./AdministratorMailFailure";
 import { AdministratorSMTPTest } from "./AdministratorSMTPTest";
 import { SettingField, SettingRow, SettingSwitch } from "./AdministratorSettingRows";
 import own from "./AdministratorSettingRows.module.css";
@@ -23,6 +25,10 @@ export function AdministratorEmailSettings({ session, settings, smtp, busy, fiel
   about: string;
 }) {
   const { t } = useTranslation("serverConsole");
+  // The failure a test mail that went has ended since the settings were read.
+  const [ended, setEnded] = useState("");
+  // A server of an earlier release tells no failure (lib/earlierServer.ts).
+  const failure = settings.mailFailure && settings.mailFailure.at !== ended ? settings.mailFailure : null;
   const errorOf = (field: SmtpFieldError["field"]) => fieldError?.field === field ? fieldError.message : "";
   return (
     <>
@@ -31,6 +37,7 @@ export function AdministratorEmailSettings({ session, settings, smtp, busy, fiel
         <div className={styles.settingRows}>
           <SettingSwitch title={t("email.useSmtp")} description={t("email.useSmtpBody")} on={smtp.enabled} disabled={busy}
             onChange={(enabled) => onChange({ enabled })} data-administrator-smtp-on={smtp.enabled ? "true" : "false"} />
+          {smtp.enabled && failure ? <AdministratorMailFailure failure={failure} /> : null}
           {/* Verification needs mail: while it is on, its switch stays to turn
               off with SMTP turned off, as the refusal says to (2026-11-06: it
               hid with SMTP, and the refusal named nothing to do). */}
@@ -75,7 +82,8 @@ export function AdministratorEmailSettings({ session, settings, smtp, busy, fiel
           ) : null}
         </div>
       </section>
-      {smtp.enabled ? <AdministratorSMTPTest session={session} saved={saved} about={about} /> : null}
+      {smtp.enabled ? <AdministratorSMTPTest session={session} saved={saved} about={about}
+        onAccepted={() => { if (failure && endsWithAnotherMail(failure)) setEnded(failure.at); }} /> : null}
     </>
   );
 }

@@ -1,21 +1,22 @@
 // One conversation's messages on the Unreads page (UnreadsPage.tsx), the
 // oldest first, from where the reader last read: read as the conversation
-// comes near the screen and on to its end as the reader scrolls, as Slack's
-// — no "show more" —, one person's run under one name as in the
-// conversation itself, and what comes while the page is open added below.
+// comes near the screen and on to its end as the reader scrolls — no "show
+// more" —, one person's run under one name as in the conversation itself; what
+// comes while the page is open waits to be asked for (unreadsTaken.ts).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { callMethod, list } from "./api";
 import type { MessageChangedEvent, MessageDeletedEvent } from "./chatWire.generated";
-import { DayLine } from "./DayLine";
+import { DayName } from "./DayLine";
 import { ReadFailed } from "./FailedLine";
 import { conversationName, type Conversation } from "./Frame";
-import { useLive } from "./liveBus";
+import { broadcast, useLive } from "./liveBus";
 import { followsLast, Message, type MessageActions, type ShownMessage } from "./Message";
 import { clockShape } from "./myPrefs";
-import { shownOf, type RawMessage } from "./raw";
+import { shownOf, withRepliesOf, type RawMessage } from "./raw";
 import { ReadEnd } from "./ReadEnd";
 import { systemLines, worded } from "./SystemLine";
+import { useChannelLocked } from "./channelMark";
 import { useRead } from "./useRead";
 import type { Words } from "./words";
 
@@ -37,7 +38,9 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-export function UnreadMessages(props: { t: Words; language: string; names: Record<string, string>; id: string; place: Conversation; from: string; actionsIn: ActionsIn }) {
+export function UnreadMessages(props: {
+  t: Words; language: string; names: Record<string, string>; id: string; place: Conversation; code?: boolean; from: string; until?: number; actionsIn: ActionsIn;
+}) {
   const { t, language, names, id } = props;
   // From where it was read as it came here.
   const from = useRef(Number(props.from) > 0 ? props.from : "0.000001").current;
@@ -55,7 +58,9 @@ export function UnreadMessages(props: { t: Words; language: string; names: Recor
       const page = list<RawMessage>(answer, "messages");
       if (!page) return { why: answer.ok ? "network" : answer.error };
       const items = [...page].reverse();
-      return { items: items.map(shown), next: answer.has_more === true ? items.at(-1)?.ts ?? "" : "" };
+      // What came since the page was filled waits to be asked for.
+      const until = props.until || Infinity;
+      return { items: items.filter((one) => Number(one.ts) <= until).map(shown), next: answer.has_more === true ? items.at(-1)?.ts ?? "" : "" };
     }));
   const change = (ts: string, how: (message: ShownMessage) => ShownMessage | null) =>
     read.put((now) => now.flatMap((one) => (one.ts === ts ? [how(one)].filter((next): next is ShownMessage => next !== null) : [one])));
@@ -65,15 +70,19 @@ export function UnreadMessages(props: { t: Words; language: string; names: Recor
     if (raw.subtype === "message_changed") {
       const changed = (event as unknown as MessageChangedEvent).message as RawMessage;
       change(changed.ts, () => shown(changed));
-    } else if (raw.subtype === "message_deleted") change((event as unknown as MessageDeletedEvent).deleted_ts, () => null);
-    else if (!event.hidden && !read.left && !(raw.thread_ts && raw.thread_ts !== raw.ts && raw.subtype !== "thread_broadcast"))
-      read.put((now) => (now.some((one) => one.ts === raw.ts) ? now : [...now, shown(raw)]));
+    } else if (raw.subtype === "message_deleted") {
+      const { deleted_ts: gone, thread } = event as unknown as MessageDeletedEvent;
+      change(gone, () => null);
+      if (thread) change(thread.ts, (old) => withRepliesOf(old, thread as RawMessage));
+    }
   });
   const actions = props.actionsIn(props.place, change);
+  const locked = useChannelLocked(props.place.kind === "channel" ? props.id : "");
   // Days apart, the messenger's own lines as the conversation has them, and
   // one person's run of messages under one name.
   const drawLine = systemLines({
-    t, language, names, me: actions.me ?? "", channelName: conversationName(props.place), clock: new Intl.DateTimeFormat(language, clockShape()), onThread: actions.onThread,
+    t, language, names, me: actions.me ?? "", channelName: conversationName(props.place), code: props.code, locked, clock: new Intl.DateTimeFormat(language, clockShape()), actions,
+    channel: id, onView: () => broadcast({ type: "open_message", channel: id }),
   });
   const rows: ReactNode[] = [];
   let day = "";
@@ -81,7 +90,8 @@ export function UnreadMessages(props: { t: Words; language: string; names: Recor
   for (const message of read.items) {
     const at = new Date(Number(message.ts) * 1000);
     if (at.toDateString() !== day) {
-      rows.push(<DayLine key={`day-${at.toDateString()}`} t={t} language={language} at={at} />);
+      // Today's alone go without a day.
+      if (day || at.toDateString() !== new Date().toDateString()) rows.push(<DayName key={`day-${at.toDateString()}`} t={t} language={language} at={at} />);
       day = at.toDateString();
       last = null;
     }
@@ -94,7 +104,7 @@ export function UnreadMessages(props: { t: Words; language: string; names: Recor
     last = said;
   }
   return (
-    <div ref={own} aria-busy={!read.known && !read.why}>
+    <div ref={own} className="m-unreads-said" aria-busy={!read.known && !read.why}>
       {rows}
       {read.why ? <ReadFailed t={t} why={read.why} words={t("unreadsFailed")} onRetry={read.again} /> : near && <ReadEnd t={t} read={read} words={t("unreadsFailed")} />}
     </div>

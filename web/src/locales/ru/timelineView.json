@@ -16,8 +16,8 @@
     "5_years": "5 лет"
   },
   "dependencies": {
-    "startFrom": "Начать зависимость от {{title}}",
-    "makeDependOn": "Поставить {{title}} в зависимость от {{predecessor}}"
+    "startFrom": "Начать зависимость от «{{title}}»",
+    "makeDependOn": "Поставить «{{title}}» в зависимость от «{{predecessor}}»"
   },
   "toolbar": {
     "today": "Сегодня",
@@ -32,7 +32,7 @@
     "nameHeader": "Название"
   },
   "bar": {
-    "openAriaLabelWithDates": "Открыть {{title}}: {{start}} — {{end}}",
+    "openAriaLabelWithDates": "Открыть «{{title}}»: {{start}} – {{end}}",
     "newTitle": "Введите название"
   },
   "lanes": {

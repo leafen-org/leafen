@@ -10,10 +10,9 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A code channel's canvas as its agent works it, as Slack's: read with its
-// comments (getCanvas), written back whole (setCanvasContent) — the
-// sections that stayed the same keep their place, and with it the comments
-// on them.
+// A code channel's canvas as its agent works it: read with its comments
+// (getCanvas), written back whole (setCanvasContent) — the sections that stayed
+// the same keep their place, and with it the comments on them.
 
 const mostCanvasThreads, mostCanvasReplies, mostCanvasSections = 100, 100, 1000
 
@@ -82,16 +81,29 @@ func (w *web) agentGetCanvas(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, slackapi.Refuse("comments_fetch_failed")
 	}
-	pks := []int64{}
+	pks, ids := []int64{}, []string{}
 	for _, one := range comments {
-		pks = append(pks, one.User)
+		pks, ids = append(pks, one.User), append(ids, one.ID)
 	}
 	people, err := me.data.PeopleByPK(ctx, me.workspace, pks)
 	if err != nil {
 		return nil, err
 	}
+	files, err := me.data.CommentFiles(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	said := func(one store.Comment) map[string]any {
-		return map[string]any{"id": one.ID, "ts": store.TS(one.CreatedAt * 1000), "user_id": people[one.User].ID, "text": one.Text}
+		object := map[string]any{"id": one.ID, "ts": store.TS(one.CreatedAt * 1000), "user_id": people[one.User].ID, "text": one.Text}
+		// The files in it, by the IDs that read them.
+		if put := files[one.ID]; len(put) > 0 {
+			named := []map[string]any{}
+			for _, file := range put {
+				named = append(named, map[string]any{"id": file.ID, "name": file.Name, "mimetype": file.Mimetype})
+			}
+			object["files"] = named
+		}
+		return object
 	}
 	threads, replies := []map[string]any{}, map[string][]map[string]any{}
 	for _, one := range comments {

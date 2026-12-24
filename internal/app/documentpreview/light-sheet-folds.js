@@ -2,7 +2,7 @@
 // read by what changed in it: the rows between two kept are one line saying how many they are. Read only once a page
 // asks for it.
 
-// How many rows a sheet is told to have at least, as Google Sheets' has: the empty ones under its last are folded too.
+// How many rows a sheet is told to have at least: the empty ones under its last are folded too.
 const LEAST_ROWS = 1000;
 
 // foldedRows are the lines of a sheet with cells in its first `used` rows that keeps the rows `kept` and folds the

@@ -383,12 +383,9 @@ func admitAccountDeletionBy(
 	}).Execute(); err != nil {
 		return err
 	}
-	_, err = app.DB().Insert(administratorAccountAuditTable, dbx.Params{
-		"id": core.GenerateDefaultRandomId(), "actor_id": actorID, "target_user_id": userID,
-		"action": "delete-start", "from_status": state.Status, "to_status": administratorAccountStatusDeleting,
-		"revision": state.Revision + 1, "request_id": requestID, "created_at": now, "target_email": deletionAuditEmail(app, userID),
-	}).Execute()
-	return err
+	return keepAdministratorAccountAudit(app, administratorAccountAudit{ActorID: actorID, TargetID: userID, Action: "delete-start",
+		From: state.Status, To: administratorAccountStatusDeleting, Revision: state.Revision + 1, RequestID: requestID, At: now,
+		TargetEmail: deletionAuditEmail(app, userID)})
 }
 
 func accountDeletionError(event *core.RequestEvent, err error, stage string) error {
@@ -477,6 +474,6 @@ func accountDeletionConfirmed(user *core.Record, typed string) bool {
 	if email := strings.TrimSpace(user.Email()); email != "" {
 		return strings.EqualFold(typed, email)
 	}
-	name := strings.TrimSpace(user.GetString("name"))
-	return name != "" && typed == name
+	// An account with only a name has it typed as a keyboard types it (typed_name.go).
+	return typedNameMatches(typed, user.GetString("name"))
 }

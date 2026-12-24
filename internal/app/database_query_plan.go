@@ -60,7 +60,7 @@ func canonicalDatabaseQueryRequest(
 	input.Cursor = nil
 	if input.DataSourceID == "" || len(input.DataSourceID) > maxGraphIdentifierLength ||
 		input.Limit < 1 || input.Limit > maxDatabaseQueryResultRows ||
-		input.ViewID != nil && (*input.ViewID == "" || len(*input.ViewID) > maxGraphIdentifierLength) ||
+		input.ViewID != nil && (*input.ViewID == "" || len(*input.ViewID) > maxGraphBlockIdentifierLength) ||
 		input.Search != nil && len([]rune(*input.Search)) > maxDatabaseQuerySearchRunes ||
 		(input.SubitemScope != databaseSubitemScopeAll &&
 			input.SubitemScope != databaseSubitemScopeParents &&

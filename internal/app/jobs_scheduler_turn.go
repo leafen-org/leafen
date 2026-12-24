@@ -13,14 +13,22 @@ import (
 // windows before the runner moves on to other work.
 const durableJobTurnBudget = 150 * time.Millisecond
 
+// durableJobTurnAlone is how long the turn of a job of short windows goes on
+// while no other job waits for the runner (durableJobAlone). The wait after
+// a turn that ended for no one's sake was most of such a job: a wiki of 300
+// pages took twice as long in windows a quarter the size. A job whose
+// windows hold the write connection longer waits after each turn: going on
+// without, people's saves met one of its windows nearly every time.
+const durableJobTurnAlone = 2 * time.Second
+
 // applyDurableJobTurn runs a job's windows one after another, each settled
 // as it ends, while the turn stays short and the job only paused for the
 // ordinary wait between windows (durableJobReadyDelay), not for one it chose
-// (Notion's limits, an operation it waits for). Each window was one turn,
-// followed by that wait, so the wait took nearly all of a large job: a
-// workspace export of 100,000 rows listed four windows of 32 a second, some
-// 13 minutes (2026-11-11). Each window is its own transaction, and people's
-// edits still go first between them (write_lane.go).
+// (the limits of where it reads from, an operation it waits for). Each window
+// was one turn, followed by that wait, so the wait took nearly all of a large
+// job: a workspace export of 100,000 rows listed four windows of 32 a second,
+// some 13 minutes (2026-11-11). Each window is its own transaction, and
+// people's edits still go first between them (write_lane.go).
 //
 // A window that failed ends the turn: its job takes the rest its failure
 // chose (undo_retry.go) in the runner's next turns, never at once. A retry
@@ -29,14 +37,20 @@ const durableJobTurnBudget = 150 * time.Millisecond
 // attempts went within a few milliseconds of each other, undoing the work
 // over a hiccup of a moment.
 func (r *durableJobRunner) applyDurableJobTurn(ctx context.Context, jobID string) error {
-	deadline := time.Now().Add(durableJobTurnBudget)
+	began := time.Now()
 	for {
 		applyErr := r.apply(ctx, jobID)
 		if err := r.settleReadyJob(ctx, jobID, applyErr); err != nil {
 			return err
 		}
-		if applyErr != nil || !time.Now().Before(deadline) || ctx.Err() != nil {
+		took := time.Since(began)
+		if applyErr != nil || took >= durableJobTurnAlone || ctx.Err() != nil {
 			return nil
+		}
+		if took >= durableJobTurnBudget {
+			if alone, err := r.durableJobAlone(jobID); err != nil || !alone {
+				return err
+			}
 		}
 		again, err := r.durableJobGoesOn(jobID)
 		if err != nil || !again {
@@ -44,6 +58,25 @@ func (r *durableJobRunner) applyDurableJobTurn(ctx context.Context, jobID string
 		}
 		yieldToPeople(ctx)
 	}
+}
+
+// durableJobAlone says whether a job may go on past its turn's time: it is
+// one whose windows are sized by the time they hold the write connection for
+// (write_steps.go), a wiki's change or a page's copy, and no other job is
+// ready for the runner its turn holds.
+func (r *durableJobRunner) durableJobAlone(jobID string) (bool, error) {
+	var alone bool
+	err := r.app.DB().NewQuery(`
+		SELECT EXISTS (SELECT 1 FROM {{leafen_jobs}} WHERE [[id]] = {:id} AND [[kind]] IN ({:wiki}, {:copy}))
+			AND NOT EXISTS (
+				SELECT 1 FROM {{leafen_jobs}}
+				WHERE [[status]] = 'queued' AND [[not_before]] <= {:now} AND [[id]] <> {:id} AND [[kind]] <> {:notion}
+			)
+	`).Bind(dbx.Params{
+		"id": jobID, "now": r.clock.now().UnixMilli(),
+		"wiki": wikiMutationJobKind, "copy": pageDuplicationJobKind, "notion": notionImportJobKind,
+	}).Row(&alone)
+	return alone, err
 }
 
 // durableJobGoesOn says whether a job whose window just went through may take

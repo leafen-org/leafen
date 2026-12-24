@@ -1,7 +1,6 @@
 /* A list's head on a page of its own, the line of its tools with their
-   chips and "보기 편집", a new field's small window, and the circles of
-   what is done — as Slack's. Colors only by the palette's names
-   (palettes.css). */
+   chips and "보기 편집", a new field's small window, and the circles of what is done. Colors only
+   by the palette's names (palettes.css). */
 .m-list-whole {
   flex: 1;
   min-height: 0;
@@ -12,7 +11,7 @@
 .m-list-tools-line {
   align-self: stretch;
   inline-size: 1px;
-  margin-block: 4px;
+  margin: 4px;
   background: var(--m-line);
 }
 .m-list-tool,
@@ -21,13 +20,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  block-size: 32px;
-  padding-block: 0;
+  block-size: fit-content;
+  min-block-size: 32px;
+  padding-block: 2px;
   padding-inline: 12px;
   border: 1px solid var(--m-line);
   border-radius: 8px;
   color: var(--m-text-bright);
-  font: 700 13px / 1 var(--m-font);
+  font: 700 13px / 1.3 var(--m-font);
 }
 .m-list-tool:hover,
 .m-list-chip:hover,
@@ -119,15 +119,17 @@
   padding-inline: 16px;
 }
 
-/* What is done: a circle before the item's name, and the column's own head. */
+/* What is done: a circle before the item's name, and the column's own head, a column of its own at
+ * the line's start: its mark 15 in from the table's edge, the circle 14, the names after it 44 in
+ * its head and 49 in a line. */
 .m-list-done {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 18px;
-  block-size: 18px;
-  margin-inline-end: 8px;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-inline-end: 9px;
   border: 1.5px solid var(--m-text-faint);
   border-radius: 50%;
   color: var(--m-on-accent);
@@ -136,65 +138,38 @@
   border-color: var(--m-kit-good);
   background: var(--m-kit-good);
 }
+.m-list-done-head {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  inline-size: 28px;
+  padding-inline-start: 11px;
+  box-sizing: border-box;
+}
 .m-list-done-head > button {
   display: inline-flex;
   align-items: center;
-  margin-inline-end: 6px;
   color: var(--m-text-dim);
+}
+/* How many of an item's subtasks are done, at its name's end, clear of the
+ * "항목 열기" mark that comes under the pointer. */
+.m-list-fold {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline: auto 38px;
+  padding-inline: 4px;
+  border-radius: 4px;
+  color: var(--m-text-dim);
+  font: 700 13px var(--m-font);
+}
+.m-list-fold:hover {
+  background: var(--m-hover);
 }
 .m-cell-mark {
   display: inline-flex;
   color: var(--m-text-faint);
-}
-
-/* A new field: "필드 유형" from a dropdown, then its name and settings. */
-.m-field-pop {
-  inline-size: 270px;
-  padding-block: 16px 12px;
-  padding-inline: 16px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-raised);
-  box-shadow: 0 4px 12px var(--m-shadow);
-  box-sizing: border-box;
-}
-.m-field-pop .m-field-kind .m-field-kinds {
-  inline-size: 100%;
-  min-inline-size: 0;
-  box-sizing: border-box;
-}
-.m-field-pop .m-field-name {
-  margin-block: 8px;
-}
-.m-field-label {
-  display: block;
-  margin-block-end: 6px;
-  color: var(--m-text-bright);
-  font-weight: 700;
-}
-.m-field-kind {
-  display: block;
-}
-.m-field-kind-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  inline-size: 100%;
-  block-size: 36px;
-  padding-inline: 10px;
-  border: 1px solid var(--m-line);
-  border-radius: 6px;
-  text-align: start;
-}
-.m-field-kind-button > span {
-  flex: 1;
-}
-.m-field-kind-button:focus-visible,
-.m-field-kind-button[aria-expanded="true"] {
-  border-color: var(--m-link);
-}
-.m-field-kinds button[aria-selected="true"] {
-  background: var(--m-selected);
 }
 
 /* The list's "워크플로". */
@@ -255,7 +230,7 @@
 .m-field-pop .m-modal-buttons > button {
   flex: none;
   min-inline-size: 0;
-  block-size: 28px;
+  min-block-size: 28px;
   padding-block: 0;
   padding-inline: 12px;
   font-size: 13px;
@@ -280,14 +255,14 @@
   justify-content: center;
 }
 
-/* An item's window: its done and comment buttons, as Slack's, and its thread. */
+/* An item's window: its done and comment buttons, and its thread. */
 .m-item-wide {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   inline-size: 100%;
-  block-size: 36px;
+  min-block-size: 36px;
   margin-block-end: 8px;
   border-radius: 8px;
   font-weight: 700;

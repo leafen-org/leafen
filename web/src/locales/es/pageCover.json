@@ -2,10 +2,10 @@
   "actions": {
     "changeCover": "Cambiar",
     "reposition": "Reposicionar",
-    "remove": "Eliminar",
-    "uploadFile": "Cargar archivo",
+    "remove": "Quitar",
+    "uploadFile": "Subir archivo",
     "uploading": "Subiendo…",
-    "submit": "Enviar",
+    "submit": "Aplicar",
     "savePosition": "Guardar posición"
   },
   "tabs": {
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Pegar un enlace a una imagen…",
+    "placeholder": "Pega un enlace de imagen…",
     "hint": "Pega la dirección de cualquier imagen de internet.",
     "unavailable": "Parece que no es un enlace a una imagen.",
     "checking": "Verificando la imagen…",
@@ -28,7 +28,7 @@
     "invalid": "Elige un archivo de imagen"
   },
   "reposition": {
-    "hint": "Arrastra la imagen para cambiar su posición"
+    "hint": "Arrastra la imagen para reposicionarla"
   },
   "progress": {
     "preparing": "Preparando…",
@@ -40,13 +40,13 @@
     "downloadFailed": "No se pudo descargar la imagen de portada"
   },
   "aria": {
-    "pageCover": "Portada de la página",
+    "pageCover": "Portada",
     "coverVerticalPosition": "Posición vertical de la portada",
     "positionFromTop": "{{position}}% desde arriba",
     "closeCoverMenu": "Cerrar menú de portada",
     "changePageCover": "Actualizar la imagen de portada de la página",
     "repositionPageCover": "Reposicionar la imagen de portada",
-    "removePageCover": "Eliminar portada de la página",
+    "removePageCover": "Quitar la portada de la página",
     "changeCoverDialog": "Cambiar portada",
     "coverSource": "Origen de la portada",
     "uploadFromDevice": "Subir imagen de portada desde este dispositivo",
@@ -58,7 +58,7 @@
     "photoBy": "Foto de"
   },
   "gallery": {
-    "colors": "Color y degradado",
+    "colors": "Colores y degradados",
     "landscapes": "Paisajes de Leafen",
     "textures": "Patrones de Leafen",
     "space": "Espacio de Leafen",
@@ -97,13 +97,13 @@
     "loading": "Cargando fotos…",
     "applying": "Aplicando portada…",
     "empty": "No se encontraron imágenes. Prueba con otra búsqueda.",
-    "error": "No se pudieron cargar las fotos. Reinténtalo.",
+    "error": "No se pudieron cargar las fotos. Inténtalo de nuevo.",
     "rateLimited": "La búsqueda de imágenes alcanzó el límite. Inténtalo de nuevo más tarde.",
     "retry": "Reintentar",
     "more": "Cargar más",
     "previous": "Fotos anteriores"
   },
   "picker": {
-    "title": "Portada de la página"
+    "title": "Portada"
   }
 }

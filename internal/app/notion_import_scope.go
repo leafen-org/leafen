@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"net/http"
 	"net/url"
@@ -31,7 +32,7 @@ const (
 	notionImportScopeWalkBudget = 20 * time.Second
 	// A page inside a column or toggle names a block as its parent; the scope
 	// climbs at most this many blocks to the page that holds it.
-	notionImportScopeBlockClimb = 8
+	notionImportScopeBlockClimb = 64
 	// Search words past this many characters are left off.
 	notionImportScopeQueryRunes = 100
 	// Marks a cursor as going on with the top ones, not with a search.
@@ -104,7 +105,7 @@ func (client notionProviderClient) searchRoots(ctx context.Context, cursor, quer
 // search gave, the holders of the blocks they sit in, and what Notion said
 // of the parents it was asked about (notionScopeParent). pending are pages
 // and databases read whose parent Notion didn't say of in time, which a
-// later read settles. databases are the databases Notion's data
+// later read places (notion_import_scope_unplaced.go). databases are the databases Notion's data
 // sources showed (notion_import_scope_sources.go), read up to sourcesCursor,
 // or all of them once sourcesRead.
 type notionScopeRead struct {
@@ -175,8 +176,18 @@ func (read *notionScopeRead) parentAsk(entry notionScopeSearchResult) notionScop
 func (client notionProviderClient) readTopLevelRoots(ctx context.Context, from string, earlier *notionScopeRead, carry bool) (
 	notionImportScope, *notionScopeRead, error,
 ) {
+	if _, unplaced := notionScopeUnplacedOf(from); unplaced && earlier == nil {
+		// What the read before learned is gone: the list is read again.
+		from = ""
+	}
 	read := newNotionScopeRead(earlier)
-	entries, next, climbed, err := client.walkTopLevel(ctx, from, read)
+	_, placing := notionScopeUnplacedOf(from)
+	waiting := len(read.pending)
+	walk := client.walkTopLevel
+	if placing {
+		walk = client.walkedTopLevel
+	}
+	entries, next, climbed, err := walk(ctx, from, read)
 	if err != nil {
 		return notionImportScope{}, nil, err
 	}
@@ -246,14 +257,14 @@ func (client notionProviderClient) readTopLevelRoots(ctx context.Context, from s
 		}
 		key := notionScopeID(read.parentAsk(entry).id)
 		_, climbed := read.holders[notionScopeID(entry.Parent.BlockID)]
-		if entry.Parent.Type == "block_id" && !climbed && carry && next != "" {
+		if entry.Parent.Type == "block_id" && !climbed && carry {
 			read.pending = append(read.pending, entry)
 			continue
 		}
 		top := key == ""
 		if key != "" && !read.seen[key] {
 			parent, known := read.parents[key]
-			if !known && carry && next != "" {
+			if !known && carry {
 				read.pending = append(read.pending, entry)
 				continue
 			}
@@ -267,6 +278,12 @@ func (client notionProviderClient) readTopLevelRoots(ctx context.Context, from s
 			named[notionScopeID(entry.ID)] = entry.fromSources
 		}
 	}
+	if next == "" && len(read.pending) > 0 {
+		if placing && len(read.pending) >= waiting {
+			return notionImportScope{}, nil, errors.New(errorCodeNotionImportProviderFailed)
+		}
+		next = notionScopeUnplacedCursor(len(read.pending))
+	}
 	client.nameScopeDatabases(ctx, items, named)
 	scope := notionImportScope{Items: items}
 	if next != "" {
@@ -277,8 +294,8 @@ func (client notionProviderClient) readTopLevelRoots(ctx context.Context, from s
 
 // askScopeParents asks Notion, as many at once as the connection's pace
 // takes, about each parent, and gives the answers it got; one Notion didn't
-// answer in time is left out, and the read after asks again (with none
-// after, its children are kept as top ones).
+// answer in time is left out, and the read after asks again (a client no
+// read goes on from keeps its children as top ones).
 func (client notionProviderClient) askScopeParents(ctx context.Context, asks map[string]notionScopeAsk) map[string]notionScopeParent {
 	answers := map[string]notionScopeParent{}
 	var mu sync.Mutex

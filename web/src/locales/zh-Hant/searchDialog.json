@@ -22,32 +22,32 @@
   "noPagesFound": "找不到頁面",
   "contentState": {
     "label": "內容",
-    "active": "所有頁面（不包括封存頁面）",
+    "active": "所有頁面（不含已封存）",
     "archived": "僅限已封存頁面",
-    "all": "所有頁面（包括封存頁面）",
+    "all": "所有頁面（含已封存）",
     "verified": "僅限已驗證頁面"
   },
   "filters": {
-    "label": "搜尋篩選條件",
-    "titleOnly": "僅顯示標題",
-    "createdBy": "人員",
+    "label": "搜尋篩選",
+    "titleOnly": "僅限標題",
+    "createdBy": "建立者",
     "teamspace": "團隊協作區",
-    "in": "在",
+    "in": "位於",
     "date": "日期",
     "sort": "排序",
     "count": "{{label}} · {{count}}",
-    "me": "本人",
+    "me": "我",
     "searchPeople": "搜尋人員",
-    "searchPages": "搜尋頁面…",
-    "show": "顯示篩選條件",
-    "hide": "隱藏篩選條件",
-    "add": "篩選條件",
-    "inEmpty": "在",
+    "searchPages": "搜尋頁面",
+    "show": "顯示篩選",
+    "hide": "隱藏篩選",
+    "add": "篩選",
+    "inEmpty": "位於",
     "searchTeamspaces": "搜尋團隊協作區",
     "remove": "移除",
     "clearChosen": "清除",
     "noPages": "沒有結果",
-    "unchoose": "移除{{name}}",
+    "unchoose": "移除 {{name}}",
     "sheet": "篩選條件",
     "sortBy": "排序方式"
   },
@@ -62,47 +62,47 @@
     }
   },
   "sort": {
-    "best": "最佳匹配",
+    "best": "最佳相符",
     "edited_desc": "上次編輯：最新優先",
-    "edited_asc": "上次編輯：最早優先",
+    "edited_asc": "上次編輯：最舊優先",
     "created_desc": "建立時間：最新優先",
-    "created_asc": "建立時間：最早優先"
+    "created_asc": "建立時間：最舊優先"
   },
   "databaseBadge": "資料庫",
   "templateBadge": "範本",
   "currentPage": "目前頁面",
   "resultsHead": "搜尋結果",
-  "resultsCount": "搜尋結果（{{count}} 個）",
-  "resultsCountMore": "搜尋結果（{{count}}+ 個）",
-  "editedAt": "已編輯：{{time}}",
+  "resultsCount": "搜尋結果（{{count}}）",
+  "resultsCountMore": "搜尋結果（{{count}}+）",
+  "editedAt": "{{time}}編輯",
   "editedTime": {
-    "now": "剛剛發生",
+    "now": "剛剛",
     "minutes": "{{minutes}} 分鐘前",
     "hours": "{{hours}} 小時前",
     "days": "{{days}} 天前"
   },
   "highlights": {
-    "label": "亮點",
-    "show": "顯示醒目標示窗格",
-    "hide": "隱藏醒目標示窗格",
+    "label": "醒目提示",
+    "show": "顯示醒目提示窗格",
+    "hide": "隱藏醒目提示窗格",
     "copyLink": "複製連結",
     "copiedLink": "已複製連結",
-    "open": "打開"
+    "open": "開啟"
   },
   "footer": {
-    "openInNewTab": "在新分頁中打開",
-    "commandSearch": "搜尋命令",
-    "commandSearchEdit": "點擊來編輯快速鍵",
+    "openInNewTab": "在新分頁中開啟",
+    "commandSearch": "指令搜尋",
+    "commandSearchEdit": "按一下即可編輯鍵盤快速鍵",
     "commandSearchTipHeader": "隨時隨地使用搜尋",
     "commandSearchTip": "隨時都能搜尋，即使 Leafen 已最小化：按下 {{shortcut}} 或點擊選單列中的 <icon></icon>。"
   },
   "settings": {
     "label": "搜尋設定",
-    "keepFilters": "在工作階段中保留篩選條件"
+    "keepFilters": "跨工作階段保留篩選條件"
   },
   "noResults": {
     "title": "沒有結果",
-    "inTrash": "刪除的頁面中可能會有你要找的內容。",
+    "inTrash": "刪除的頁面中可能會有你要找的內容",
     "searchTrash": "搜尋已刪除頁面"
   },
   "visits": {

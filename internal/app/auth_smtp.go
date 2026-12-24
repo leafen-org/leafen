@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"errors"
+	"net/textproto"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -16,6 +18,7 @@ const (
 	smtpDeliveryAccepted       = delivery.Accepted
 	smtpDeliverySettledFailure = delivery.NotSent
 	smtpDeliveryUncertain      = delivery.Uncertain
+	smtpDeliveryStopped        = delivery.Stopped
 )
 
 func deliverAuthMessage(
@@ -27,6 +30,16 @@ func deliverAuthMessage(
 	language string,
 	token string,
 ) (delivery.Outcome, error) {
+	subject, route, body := authMessageContent(kind, language)
+	if route == "" {
+		return smtpDeliverySettledFailure, errAuthMessageInvalid
+	}
+	return sendAuthMail(app, settings, recipient, subject, body, strings.TrimRight(origin, "/")+route+"#token="+token)
+}
+
+// sendAuthMail sends an account's mail asked for at the login screen: its
+// words, with the address they end in below them.
+func sendAuthMail(app core.App, settings storedAdministratorSettings, recipient, subject, body, link string) (delivery.Outcome, error) {
 	if !settings.SMTPEnabled || settings.SMTPHost == "" || settings.SenderAddress == "" {
 		return smtpDeliverySettledFailure, errAuthMessageInvalid
 	}
@@ -34,13 +47,7 @@ func deliverAuthMessage(
 	if err != nil {
 		return smtpDeliverySettledFailure, err
 	}
-	subject, route, body := authMessageContent(kind, language)
-	if route == "" {
-		return smtpDeliverySettledFailure, errAuthMessageInvalid
-	}
-	link := strings.TrimRight(origin, "/") + route + "#token=" + token
-	message := buildAuthEmail(settings, recipient, subject, body+"\r\n\r\n"+link)
-	return sendConfiguredSMTP(settings, password, recipient, message)
+	return sendConfiguredSMTP(settings, password, recipient, buildAuthEmail(settings, recipient, subject, body+"\r\n\r\n"+link))
 }
 
 // authMessageContent is an account email's subject, the page its link
@@ -81,9 +88,22 @@ func sendConfiguredSMTP(settings storedAdministratorSettings, password, recipien
 	return delivery.SendMail(mailServerOf(settings, password), recipient, message)
 }
 
+// sendQueuedSMTP sends a mail that waits in a row of the server's, which goes
+// once however the server ends: ending marks the row (delivery.MailEnding)
+// right before the mail's end is sent, and whoever finds a row so marked, with
+// none under way, settles it as one whose fate is unknown
+// (delivery.SendQueuedMail). Of a mail that stopped short
+// (smtpDeliveryStopped) nothing is written: its row goes again.
+func sendQueuedSMTP(
+	ctx context.Context, settings storedAdministratorSettings, password, recipient string, message []byte, ending func() error,
+) (delivery.Outcome, error) {
+	return delivery.SendQueuedMail(ctx, mailServerOf(settings, password), recipient, message, ending)
+}
+
 // smtpFailureCode is the error code a failed delivery's step gives: the
 // server not reached or not answering, encryption, sign-in, or the sender
-// or recipient refused.
+// or recipient refused. An address refused for something the server wants
+// first, or for what the login may send, is said as that (smtpWantedFirst).
 func smtpFailureCode(err error) string {
 	var timeout interface{ Timeout() bool }
 	if errors.As(err, &timeout) && timeout.Timeout() {
@@ -100,10 +120,85 @@ func smtpFailureCode(err error) string {
 		return errorCodeEmailEncryptionFailed
 	case delivery.StepSignIn:
 		return errorCodeEmailSignInRefused
-	case delivery.StepSender:
-		return errorCodeEmailSenderRefused
-	case delivery.StepRecipient:
+	case delivery.StepSender, delivery.StepRecipient:
+		if code := smtpWantedFirst(failure); code != "" {
+			return code
+		}
+		if failure.Step == delivery.StepSender {
+			return errorCodeEmailSenderRefused
+		}
 		return errorCodeEmailRecipientRefused
 	}
 	return errorCodeEmailDeliveryFailed
+}
+
+// smtpWantedFirst is what a server that refuses an address wants before it
+// takes any: an encrypted connection ("Must issue a STARTTLS command first")
+// or a login. It isn't the address, so the sender's and recipient's fields
+// are the wrong ones to check. A 530 always asks for one of the two. A send
+// that didn't log in is refused for that too where the server only sends on
+// for those who did, whatever the address: it says so in words
+// (smtpLoginWords), or answers the recipient 5.7.1, not authorized ("Relay
+// access denied", "Client host rejected: Access denied"). A send that did
+// log in and is answered so may not send there with that login: logging in
+// again, or another recipient, isn't what it lacks. "" for any other refusal.
+func smtpWantedFirst(failure delivery.StepError) string {
+	var reply *textproto.Error
+	if !errors.As(failure.Err, &reply) {
+		return ""
+	}
+	said := smtpSaid(reply.Msg)
+	if reply.Code == smtpWantsMoreFirst {
+		if strings.Contains(said, "STARTTLS") {
+			return errorCodeEmailEncryptionFailed
+		}
+		if failure.LoggedIn {
+			return errorCodeEmailRelayRefused
+		}
+		return errorCodeEmailSignInRequired
+	}
+	notAuthorized := failure.Step == delivery.StepRecipient && reply.Code >= 500 && strings.Contains(said, " 5.7.1 ")
+	if failure.LoggedIn {
+		if notAuthorized || strings.Contains(said, smtpRelayWord) {
+			return errorCodeEmailRelayRefused
+		}
+		return ""
+	}
+	for _, words := range smtpLoginWords {
+		if strings.Contains(said, words) {
+			return errorCodeEmailSignInRequired
+		}
+	}
+	if notAuthorized {
+		return errorCodeEmailSignInRequired
+	}
+	return ""
+}
+
+// smtpWantsMoreFirst is the reply of a server that wants encryption or a
+// login before it takes an address.
+const smtpWantsMoreFirst = 530
+
+// smtpLoginWords are what mail servers say, in upper case, to a send they
+// would take from someone logged in: "Relay access denied", "relay not
+// permitted", "Unable to relay recipient in non-accepted domain",
+// "This mail server requires authentication", "Sender address rejected: not
+// logged in".
+var smtpLoginWords = []string{smtpRelayWord, "AUTHENTICATION", "AUTHENTICATED", "LOGGED IN"}
+
+// smtpRelayWord is the one of them a server says to a login that may not
+// send there, too.
+const smtpRelayWord = "RELAY"
+
+// smtpSaid is a mail server's reply in upper case, its words a space apart
+// with no address among them (one can hold any word) and the status apart
+// from its marks ("(#5.7.1)").
+func smtpSaid(message string) string {
+	said := " "
+	for _, word := range strings.Fields(strings.ToUpper(message)) {
+		if !strings.Contains(word, "@") {
+			said += strings.Trim(word, "()[]<>#:;,.") + " "
+		}
+	}
+	return said
 }

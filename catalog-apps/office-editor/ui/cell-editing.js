@@ -1,8 +1,11 @@
 // While a cell of a spreadsheet is being typed in, the engine counts the
-// workbook unchanged and its Save, Ctrl+S too, does nothing, as Excel's. So
-// Leafen holds what is typed as not saved from the first letter, which has
-// closing ask, and saving enters the cell first, keeping the selection;
-// a value the engine refuses keeps its cell open and nothing is saved.
+// workbook without it. So Leafen holds what is typed as not saved from the
+// first letter, which has closing ask. Pressed, a save enters the cell first,
+// keeping the selection; a value the engine refuses keeps its cell open and
+// nothing is saved. One the page makes by itself saves the workbook as it is
+// without what is being typed, whose cell stays open as it is — its letters,
+// its caret, a letter still being put together: entered, what is typed on
+// would go to the cell below.
 
 const enterKey = { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true };
 
@@ -29,15 +32,30 @@ export function pressEnter(canvas) {
   };
 }
 
+/** Whether a save the page makes by itself leaves what is being typed as it is: the page need not wait for the cell to be entered. */
+export const savesUnderDraft = true;
+
+const modifiers = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
+const movesCaret = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "F2", "Escape"]);
+
 /**
  * Watches the spreadsheet engine's cell editor, telling `saving` while it
  * holds something new, and answers how to save: the cell entered first, then
  * the engine's own Save, which Ctrl+S then does too — or, saving by itself
- * (`byItself`) while a cell holds something new, false: not now.
+ * (`byItself`), all but what is being typed, or false: there is nothing but that.
  */
 export function watchCellEditing({ control, canvas, saving }) {
-  let cell = null, held = [], looking = false, again = false, keys = 0;
+  let cell = null, held = [], looking = false, again = false;
+  // What wrote something, a letter or a paste, and how much of it had come when nothing was last seen open to type in:
+  // of a text box the engine says no words.
+  let wrote = 0, shut = 0;
   const editor = async () => (await control.uiInspect()).editor;
+  // What is open to type in: a cell, or a text box over the sheet, of which the
+  // engine says only that something is.
+  const inHand = async () => {
+    const { editor: open, mode, selectedObject } = await control.uiInspect();
+    return open ?? (selectedObject && mode && mode !== "Ready" ? { box: true } : null);
+  };
   // Whether the open cell holds something new: F2 or a double click opens a
   // cell as it is, which changes nothing yet.
   const holdsNew = async (open) => {
@@ -48,14 +66,16 @@ export function watchCellEditing({ control, canvas, saving }) {
     }
     return !held.includes(open.text);
   };
-  const check = async () => {
-    const open = await editor();
+  const check = async (before) => {
+    const open = await inHand();
+    if (!open?.cell) cell = null;
     if (!open) {
-      cell = null;
+      shut = before;
       return saving.typing(false);
     }
-    saving.typing(await holdsNew(open));
+    saving.typing(await typedIn(open));
   };
+  const typedIn = async (open) => (open.box ? wrote > shut : holdsNew(open));
   // Looked at once the engine has taken the key or press, at its next frame —
   // not a while after the last key, or a page closed right after a few quick
   // letters was closed as saved, asking nothing. One look at a time, and one
@@ -63,12 +83,13 @@ export function watchCellEditing({ control, canvas, saving }) {
   const soon = () => {
     if (looking) return void (again = true);
     looking = true;
+    const before = wrote;
     const taken = new Promise((resolve) => {
       requestAnimationFrame(() => setTimeout(resolve));
       // A page out of sight draws no frames.
       setTimeout(resolve, 100);
     });
-    void taken.then(check).catch(() => undefined).finally(() => {
+    void taken.then(() => check(before)).catch(() => undefined).finally(() => {
       looking = false;
       if (again) {
         again = false;
@@ -76,8 +97,12 @@ export function watchCellEditing({ control, canvas, saving }) {
       }
     });
   };
+  for (const kind of ["keydown", "compositionstart", "paste", "drop"]) {
+    addEventListener(kind, (event) => {
+      if (event.isTrusted && !modifiers.has(event.key) && !movesCaret.has(event.key)) wrote += 1;
+    }, true);
+  }
   for (const kind of ["keydown", "keyup", "pointerup", "input", "compositionend"]) addEventListener(kind, soon, true);
-  addEventListener("keydown", () => void (keys += 1), true);
   const frame = () => new Promise((resolve) => setTimeout(resolve, 50));
   // Enter commits the cell alone (Ctrl+Enter would put what is typed in every
   // selected cell) and moves the selection on, which then goes back.
@@ -92,23 +117,20 @@ export function watchCellEditing({ control, canvas, saving }) {
     await frame();
     return true;
   };
-  // A save the page makes by itself leaves a cell being typed in as it is:
-  // entering it would end the cell under the person's hands, and what they
-  // typed on would go in the cell below; nor is it made over a key pressed
-  // while it looked, which may have begun a cell its Save would end. It
-  // answers false, not now, and the page saves once the hands rest between
-  // cells. Nor does it take the keys from the page to enter one left open
-  // while the person writes elsewhere. A save pressed enters the cell first.
+  // Saving by itself, what is typed stays said to be unsaved, and a workbook
+  // with nothing else changed has nothing to save. A save pressed enters the
+  // cell first; a text box the engine's Save enters itself.
   const save = async (byItself = false) => {
-    const before = keys;
-    const open = await editor();
-    if (open && byItself && await holdsNew(open)) {
-      saving.typing(true);
-      return false;
+    const open = await inHand();
+    if (byItself) {
+      if (open && await typedIn(open)) {
+        saving.typing(true);
+        if (!(await control.docInspect()).dirty) return false;
+      }
+      return control.execute("file.save", { draft: "keep" });
     }
-    if (open && byItself && !engineHasKeys(canvas)) return false;
-    if (open && !await enter()) return;
-    if (byItself && keys !== before) return false;
+    if (open?.cell && !await enter()) return;
+    if (open) saving.typing(false);
     await control.execute("file.save");
   };
   addEventListener("keydown", (event) => {

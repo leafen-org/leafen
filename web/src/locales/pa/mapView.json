@@ -1,10 +1,10 @@
 {
-  "addPin": "ਪਿੰਨ ਸ਼ਾਮਲ ਕਰਨ ਮੋਡ ਚਾਲੂ ਕਰੋ",
-  "cancelAddPin": "ਪਿੰਨ ਸ਼ਾਮਲ ਕਰਨ ਮੋਡ ਰੱਦ ਕਰੋ",
+  "addPin": "ਪਿੰਨ ਸ਼ਾਮਲ ਕਰਨ ਦਾ ਮੋਡ ਚਾਲੂ ਕਰੋ",
+  "cancelAddPin": "ਪਿੰਨ ਸ਼ਾਮਲ ਕਰਨ ਦਾ ਮੋਡ ਰੱਦ ਕਰੋ",
   "roleDescription": "ਨਕਸ਼ਾ",
   "zoomIn": "ਜ਼ੂਮ ਇਨ",
   "zoomOut": "ਜ਼ੂਮ ਆਊਟ",
   "pinLimit_one": "{{count}} ਥਾਂ ਵਿੱਚੋਂ ਪਹਿਲੀ {{shown}} ਦਿਖਾਈ ਜਾ ਰਹੀ ਹੈ",
   "pinLimit_other": "{{count}} ਥਾਵਾਂ ਵਿੱਚੋਂ ਪਹਿਲੀਆਂ {{shown}} ਦਿਖਾਈਆਂ ਜਾ ਰਹੀਆਂ ਹਨ",
-  "naturalEarth": "ਕੁਦਰਤੀ ਧਰਤੀ"
+  "naturalEarth": "Natural Earth"
 }

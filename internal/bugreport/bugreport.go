@@ -4,7 +4,7 @@
 // does (the messenger's Slack-compatible one, /messenger/mcp). One tool,
 // under one name and in the same words everywhere, offered by the same line
 // of the endpoint's instructions, taking the same input and answering the
-// same draft — an agent connected for Slack's tools alone had no way to
+// same draft — an agent connected for the messenger's tools alone had no way to
 // offer one (2026-12-16). The server drafts it (internal/app's
 // leafen_bug_report, handed to a service as account.Checks.BugReport).
 //

@@ -1,8 +1,8 @@
-// The sidebar's "대화 일괄 관리" (its gear's bulk management), as Slack's:
-// every conversation row gets a box, a press ticks it, and a bar at the
-// sidebar's foot says how many are ticked — "선택 지우기" unticks them —,
-// moves them together to Starred or a section (or a new one), leaves or
-// closes them, and its ✓ ends it.
+// The sidebar's "대화 일괄 관리" (its gear's bulk management): every
+// conversation row gets a box, a press ticks it, and a bar at the sidebar's
+// foot says how many are ticked — "선택 지우기" unticks them —, moves them
+// together to Starred or a section (or a new one), leaves or closes them, and
+// its ✓ ends it.
 import { useState } from "react";
 
 import "./bulk.css";

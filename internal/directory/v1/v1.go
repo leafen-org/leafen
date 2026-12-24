@@ -3,10 +3,10 @@
 // (customers) and the domains its people are at (domains), its
 // organizational units (orgunits), people (users) and
 // groups (groups, members) — with its settings as Cloud Identity's policies
-// and, beside Google's, the mail domains it allowlists and the custom
-// directories its units find people by. The admin console's
-// screens, the services' agent tools and an administrator's own programs
-// call it; where it answers is the service's that mounts it to say (Roots).
+// and, of Leafen's own, the mail domains it allowlists and the custom
+// directories its units find people by. The admin console's screens, the
+// services' agent tools and an administrator's own programs call it; where it
+// answers is the service's that mounts it to say (Roots).
 //
 // The server's administrator, who is every organization's top
 // administrator, reads and changes all of it, signed in or by a key they

@@ -43,7 +43,7 @@ func (scope databaseContainerPickerScope) untitledShownNames(read []databaseCont
 	names := make(map[string]string, len(ids))
 	for start := 0; start < len(ids); start += databaseContainerPickerNamingBatch {
 		batch := ids[start:min(len(ids), start+databaseContainerPickerNamingBatch)]
-		titles, err := databaseContainerPickerNamingTitles(scope.app, batch)
+		titles, _, err := databaseContainerPickerNamingTitles(scope.app, scope.closer, batch)
 		if err != nil {
 			return nil, err
 		}
@@ -61,38 +61,52 @@ func (scope databaseContainerPickerScope) untitledShownNames(read []databaseCont
 
 // databaseContainerPickerNamingTitles are, by database, the sources naming
 // it in its order — one it shows from another database among them, marked
-// so; one sent to the trash with its views doesn't count, as it doesn't for
-// its database's name (databaseNamingSources).
-func databaseContainerPickerNamingTitles(app core.App, ids []any) (map[string][]databaseSourceTitle, error) {
+// so, where it opens to who the closer reads for
+// (database_names_for_reader.go); one sent to the trash with its views
+// doesn't count, as it doesn't for its database's name
+// (databaseNamingSources). The databases of several sources, whether all of
+// them are named or not, are listed beside them.
+func databaseContainerPickerNamingTitles(
+	app core.App, closer func() searchMentionCloser, ids []any,
+) (map[string][]databaseSourceTitle, []string, error) {
 	rows := []struct {
 		ContainerID string `db:"container_id"`
 		Title       string `db:"title"`
+		Spans       string `db:"title_spans"`
 		Gone        bool   `db:"gone"`
-		Linked      bool   `db:"linked"`
+		From        string `db:"source_container_id"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[place]].[[container_id]], [[source]].[[title]],
+		SELECT [[place]].[[container_id]], [[source]].[[title]], [[source]].[[title_spans]],
 			` + databaseSourceGoneWithViewsSQL("[[place]].[[container_id]]", "[[place]].[[data_source_id]]") + ` AS [[gone]],
-			[[place]].[[source_container_id]] != '' AS [[linked]]
+			[[place]].[[source_container_id]]
 		FROM {{leafen_database_container_sources}} [[place]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]]=[[place]].[[data_source_id]]
 		WHERE [[place]].[[container_id]] IN (` + inlineDatabaseInList("container", ids) + `)
 		ORDER BY [[place]].[[container_id]], [[place]].[[position]], [[place]].[[data_source_id]]
 	`).Bind(inlineDatabaseInParams("container", ids)).All(&rows); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	listed := map[string][]databaseNameSource{}
 	for _, row := range rows {
+		read := databaseNameSpansAsRead(closer, row.Title, decodeStoredTextSpans(row.Spans))
 		listed[row.ContainerID] = append(listed[row.ContainerID], databaseNameSource{
-			databaseNameRead: databaseNameRead{Title: row.Title, Linked: row.Linked}, Gone: row.Gone,
+			databaseNameRead: databaseNameRead{Title: containerNameSaidNow(app, row.ContainerID, read), Linked: row.From != ""}, Gone: row.Gone,
+			Closed: row.From != "" && !linkedSourceNamed(closer, row.From),
 		})
 	}
-	titles := map[string][]databaseSourceTitle{}
+	titles, several := map[string][]databaseSourceTitle{}, []string{}
 	for containerID, sources := range listed {
-		for _, source := range databaseNamingSources(sources,
-			func(source databaseNameSource) bool { return source.Gone }, func(source databaseNameSource) bool { return source.Linked }) {
-			titles[containerID] = append(titles[containerID], databaseSourceTitle{Title: source.Title, Linked: source.Linked})
+		naming := databaseNamingSources(sources,
+			func(source databaseNameSource) bool { return source.Gone }, func(source databaseNameSource) bool { return source.Linked })
+		if len(naming) > 1 {
+			several = append(several, containerID)
+		}
+		for _, source := range naming {
+			if !source.Closed {
+				titles[containerID] = append(titles[containerID], databaseSourceTitle{Title: source.Title, Linked: source.Linked})
+			}
 		}
 	}
-	return titles, nil
+	return titles, several, nil
 }

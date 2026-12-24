@@ -26,7 +26,7 @@ import { usePropertyConversionNotice } from "./usePropertyConversionNotice";
 import { useDLPHeldEditsNotice, useLockRefusedKeptNotice, useRefusedEditsNotice } from "./refusedEditsNotice";
 import { useDatabaseDateCommandHistory } from "./useDatabaseDateCommandHistory";
 import { request } from "@/apiTransport";
-import { pageBusyCopyingDatabases, pageBusyNoticeKey, pageHeldByOwnOperation, sayWhenHeldLong, setPageBusy, usePageBusy } from "@/lib/pageBusy";
+import { heldBackReason, pageBusyCopyingDatabases, pageBusyNoticeKey, pageHeldByOwnOperation, sayWhenHeldLong, setPageBusy, usePageBusy } from "@/lib/pageBusy";
 import { pageCopyUnderWay, usePageFilling } from "@/lib/pageCopyProgress";
 import { announceAccessChange } from "@/lib/workspaceChangeCheck";
 import { graphWithRoomChange, hearRoomGraphChanges } from "@/lib/roomGraphChange";
@@ -160,8 +160,8 @@ export function usePageBodyEditing(input: {
       busyPending.current = null;
       if (currentPageId.current !== shownPageId) return;
       busyNoticed.current = noticed;
-      // A copy being made says so in its bar; the person's own move holding the page says nothing (lib/pageBusy.ts).
-      if (pageCopyUnderWay(shownPageId) || pageHeldByOwnOperation(shownPageId) || (busy === pageBusyCopyingDatabases && !now)) return;
+      // A copy being made says so in its bar, a move stuck on its way back in its band; the person's own move holding the page says nothing (lib/pageBusy.ts).
+      if (pageCopyUnderWay(shownPageId) || pageHeldByOwnOperation(shownPageId) || ((busy === pageBusyCopyingDatabases || heldBackReason(busy)) && !now)) return;
       onStatusRef.current(i18next.t(pageBusyNoticeKey(busy)), "default");
     };
     if (now) say();

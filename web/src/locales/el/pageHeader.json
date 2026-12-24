@@ -19,7 +19,7 @@
   "verify": {
     "title": "Επαλήθευση σελίδας",
     "again": "Επαλήθευση ξανά",
-    "indefinitely": "Επ' αόριστον",
+    "indefinitely": "Επ’ αόριστον",
     "forDays_one": "Για {{count}} ημέρα",
     "forDays_other": "Για {{count}} ημέρες",
     "pickDate": "Επιλογή ημερομηνίας",

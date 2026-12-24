@@ -1,5 +1,5 @@
-// Workflows to begin with, as cards; one pressed is set up as Slack's are
-// (TemplateSetup.tsx), made only as it is published.
+// Workflows to begin with, as cards; one pressed is set up (TemplateSetup.tsx),
+// made only as it is published.
 import { useState } from "react";
 
 import * as I from "../icons";

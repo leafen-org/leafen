@@ -18,6 +18,7 @@ import (
 	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
+	"leafen.org/leafen/internal/zipentry"
 )
 
 // Who uses software the messenger's screens no longer run on, as Slack's
@@ -69,7 +70,7 @@ func unsupported(userAgent string) (name string, has, since version, old bool) {
 }
 
 // unsupportedSince is how far back sessions are looked at where the call
-// doesn't say, as Slack's: six months.
+// doesn't say: six months.
 const unsupportedSince = 6
 
 // unsupportedExport answers once the list is on its way. Slack's
@@ -115,7 +116,7 @@ func (w *web) sendUnsupported(ctx context.Context, me caller, people map[string]
 	found := map[string]bool{}
 	write := func(out io.Writer) error {
 		archive := zip.NewWriter(out)
-		inside, err := archive.Create("unsupported_versions.csv")
+		inside, err := zipentry.Create(archive, "unsupported_versions.csv")
 		if err != nil {
 			return err
 		}

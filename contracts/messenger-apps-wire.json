@@ -1,0 +1,505 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-apps",
+  "methods": [
+    { "goName": "appsManifestValidate", "tsName": "manifestValidate", "name": "apps.manifest.validate", "answer": "ManifestValidateAnswer" },
+    { "goName": "appsManifestCreate", "tsName": "manifestCreate", "name": "apps.manifest.create", "answer": "ManifestCreateAnswer" },
+    { "goName": "appsManifestUpdate", "tsName": "manifestUpdate", "name": "apps.manifest.update", "answer": "ManifestUpdateAnswer" },
+    { "goName": "appsManifestExport", "tsName": "manifestExport", "name": "apps.manifest.export", "answer": "ManifestExportAnswer" },
+    { "goName": "appsManifestDelete", "tsName": "manifestDelete", "name": "apps.manifest.delete" },
+    { "goName": "appsIconSet", "tsName": "iconSet", "name": "apps.icon.set" },
+    { "goName": "appsList", "tsName": "list", "name": "apps.list", "answer": "AppsListAnswer" },
+    { "goName": "appsInfo", "tsName": "info", "name": "apps.info", "answer": "AppInfoAnswer" },
+    { "goName": "appsInstall", "tsName": "install", "name": "apps.install", "answer": "AppInstallAnswer" },
+    { "goName": "appsRemove", "tsName": "remove", "name": "apps.remove" },
+    { "goName": "appsUninstall", "tsName": "uninstall", "name": "apps.uninstall" },
+    { "goName": "appsSecretsRenew", "tsName": "secretsRenew", "name": "apps.secrets.renew", "answer": "AppSecretRenewed" },
+    { "goName": "appsTokensCreate", "tsName": "tokensCreate", "name": "apps.tokens.create", "answer": "AppLevelTokenMade" },
+    { "goName": "appsTokensRevoke", "tsName": "tokensRevoke", "name": "apps.tokens.revoke" },
+    { "goName": "appsTokensRevokeAll", "tsName": "tokensRevokeAll", "name": "apps.tokens.revokeAll" },
+    { "goName": "appsSettingsUpdate", "tsName": "settingsUpdate", "name": "apps.settings.update", "answer": "AppSettingsChanged" },
+    { "goName": "appsWebhooksCreate", "tsName": "webhooksCreate", "name": "apps.webhooks.create", "answer": "WebhookCreateAnswer" },
+    { "goName": "appsWebhooksDelete", "tsName": "webhooksDelete", "name": "apps.webhooks.delete" },
+    { "goName": "appsCollaboratorsList", "tsName": "collaboratorsList", "name": "apps.collaborators.list", "answer": "AppCollaboratorsAnswer" },
+    { "goName": "appsCollaboratorsAdd", "tsName": "collaboratorsAdd", "name": "apps.collaborators.add" },
+    { "goName": "appsCollaboratorsRemove", "tsName": "collaboratorsRemove", "name": "apps.collaborators.remove" },
+    { "goName": "appsCollaboratorsSet", "tsName": "collaboratorsSet", "name": "apps.collaborators.set" },
+    { "goName": "appsConfigTokensCreate", "tsName": "configTokensCreate", "name": "apps.configTokens.create", "answer": "ConfigTokenPair" },
+    { "goName": "toolingTokensRotate", "tsName": "toolingTokensRotate", "name": "tooling.tokens.rotate", "answer": "ConfigTokenPair" },
+    { "goName": "appsConnectManager", "tsName": "connectManager", "name": "apps.connectManager" },
+    { "goName": "appsDisconnectManager", "tsName": "disconnectManager", "name": "apps.disconnectManager" },
+    { "goName": "appsManagedInstall", "tsName": "managedInstall", "name": "apps.managedInstall", "answer": "ManagedInstallAnswer" },
+    { "goName": "appsManagedTeamAccessRevoke", "tsName": "managedTeamAccessRevoke", "name": "apps.managed.teamAccess.revoke" },
+    { "goName": "appsManagedPermissionsSet", "tsName": "managedPermissionsSet", "name": "apps.managed.permissions.set" },
+    { "goName": "appsEventAuthorizationsList", "tsName": "eventAuthorizationsList", "name": "apps.event.authorizations.list", "answer": "EventAuthorizationsAnswer" },
+    { "goName": "appsRequestsAdd", "tsName": "requestsAdd", "name": "apps.requests.add" }
+  ],
+  "events": [
+    { "goName": "appsChanged", "type": "apps_changed", "record": "AppsChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "appManifestRecord",
+      "tsName": "AppManifest",
+      "goType": "appdoc.Manifest",
+      "about": "An app's manifest, as Slack's app manifests are written: its settings\nwhole, each switch on or off, the rest where it says something. The\nscreens read and change the parts they show.",
+      "fields": [
+        { "goName": "Metadata", "jsonName": "_metadata", "goType": "json.RawMessage", "tsType": "{ major_version?: number; minor_version?: number }", "optional": true },
+        { "goName": "Display", "jsonName": "display_information", "goType": "json.RawMessage", "tsType": "{ name?: string; description?: string; long_description?: string; background_color?: string }" },
+        { "goName": "Features", "jsonName": "features", "goType": "json.RawMessage", "optional": true,
+          "tsType": "Record<string, unknown> & { app_home?: { home_tab_enabled?: boolean; messages_tab_enabled?: boolean; messages_tab_read_only_enabled?: boolean }; bot_user?: { display_name?: string; always_online?: boolean }; shortcuts?: { name: string; type: string; callback_id: string; description?: string }[]; slash_commands?: { command: string; url?: string; description: string; usage_hint?: string; should_escape?: boolean }[]; unfurl_domains?: string[]; agent_view?: { agent_description?: string; suggested_prompts?: { title: string; message: string }[] }; rich_previews?: { is_active?: boolean; entity_types?: string[] }; user_connections?: { is_enabled?: boolean; auth_hosts?: string[] } }" },
+        { "goName": "OAuth", "jsonName": "oauth_config", "goType": "json.RawMessage", "optional": true,
+          "tsType": "{ scopes?: { bot?: string[]; user?: string[]; bot_optional?: string[]; user_optional?: string[] }; redirect_urls?: string[]; pkce_enabled?: boolean }" },
+        { "goName": "Settings", "jsonName": "settings", "goType": "json.RawMessage",
+          "tsType": "{ is_mcp_enabled?: boolean; socket_mode_enabled?: boolean; org_deploy_enabled?: boolean; token_rotation_enabled?: boolean; app_level_token_rotation_enabled?: boolean; function_runtime?: string; event_subscriptions?: { request_url?: string; bot_events?: string[]; user_events?: string[] }; interactivity?: { is_enabled?: boolean; request_url?: string; message_menu_options_url?: string } }",
+          "about": "Written whole, each switch on or off; the screens send only those they change." },
+        { "goName": "Functions", "jsonName": "functions", "goType": "json.RawMessage", "tsType": "Record<string, { title?: string; description?: string }>", "optional": true },
+        { "goName": "Datastores", "jsonName": "datastores", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true },
+        { "goName": "Workflows", "jsonName": "workflows", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true },
+        { "goName": "External", "jsonName": "external_auth_providers", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true },
+        { "goName": "Types", "jsonName": "types", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true },
+        { "goName": "Outgoing", "jsonName": "outgoing_domains", "goType": "json.RawMessage", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "manifestProblemRecord",
+      "tsName": "ManifestProblem",
+      "goType": "appdoc.Problem",
+      "about": "Something wrong in a manifest, or warned of, and where (a JSON pointer).",
+      "fields": [
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" },
+        { "goName": "Pointer", "jsonName": "pointer", "goType": "string", "tsType": "string" },
+        { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string", "optional": true, "about": "The kind of what is wrong, for the few the Web API names (missing_scopes_for_builtin)." },
+        { "goName": "Line", "jsonName": "line", "goType": "int", "tsType": "number", "optional": true, "about": "Where one that can't be read stops, counted from 1." }
+      ]
+    },
+    {
+      "goName": "manifestProblemsWire",
+      "tsName": "ManifestProblems",
+      "about": "What a manifest refused (invalid_manifest) answers beside its error:\neverything wrong in it, and what Slack's manifest editor warns of.",
+      "fields": [
+        { "goName": "Errors", "jsonName": "errors", "goType": "[]appdoc.Problem", "tsType": "ManifestProblem[]" },
+        { "goName": "Warnings", "jsonName": "warnings", "goType": "[]appdoc.Problem", "tsType": "ManifestProblem[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "manifestValidateAnswer",
+      "tsName": "ManifestValidateAnswer",
+      "about": "A manifest that is right, read back as the app would be made of it.",
+      "fields": [
+        { "goName": "Errors", "jsonName": "errors", "goType": "[]appdoc.Problem", "tsType": "ManifestProblem[]", "about": "Nothing, as it is right." },
+        { "goName": "Manifest", "jsonName": "manifest", "goType": "appdoc.Manifest", "tsType": "AppManifest" },
+        { "goName": "Warnings", "jsonName": "warnings", "goType": "[]appdoc.Problem", "tsType": "ManifestProblem[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "appCredentialsWire",
+      "tsName": "AppCredentials",
+      "about": "An app's IDs and secrets, for who looks after it. Its fields in the order\ntheir names sort, as the answers write them.",
+      "fields": [
+        { "goName": "ClientID", "jsonName": "client_id", "goType": "string", "tsType": "string" },
+        { "goName": "ClientSecret", "jsonName": "client_secret", "goType": "string", "tsType": "string" },
+        { "goName": "SigningSecret", "jsonName": "signing_secret", "goType": "string", "tsType": "string" },
+        { "goName": "Unread", "jsonName": "unread", "goType": "[]string", "tsType": "(\"client_secret\" | \"signing_secret\")[]", "optional": true,
+          "about": "The secrets the server can no longer open, to be made anew." },
+        { "goName": "VerificationToken", "jsonName": "verification_token", "goType": "string", "tsType": "string", "optional": true, "about": "As the app is made." }
+      ]
+    },
+    {
+      "goName": "manifestCreateAnswer",
+      "tsName": "ManifestCreateAnswer",
+      "about": "An app made of a manifest, as Slack's apps.manifest.create answers it.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "Credentials", "jsonName": "credentials", "goType": "appCredentialsWire", "tsType": "AppCredentials" },
+        { "goName": "OAuthAuthorizeURL", "jsonName": "oauth_authorize_url", "goType": "string", "tsType": "string" },
+        { "goName": "Warnings", "jsonName": "warnings", "goType": "[]appdoc.Problem", "tsType": "ManifestProblem[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "manifestUpdateAnswer",
+      "tsName": "ManifestUpdateAnswer",
+      "about": "An app's manifest changed, as Slack's apps.manifest.update answers it.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "PermissionsUpdated", "jsonName": "permissions_updated", "goType": "bool", "tsType": "boolean", "about": "It asks scopes it wasn't given: installed, it is to be installed again." },
+        { "goName": "Warnings", "jsonName": "warnings", "goType": "[]appdoc.Problem", "tsType": "ManifestProblem[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "manifestExportAnswer",
+      "tsName": "ManifestExportAnswer",
+      "fields": [
+        { "goName": "Manifest", "jsonName": "manifest", "goType": "appdoc.Manifest", "tsType": "AppManifest" }
+      ]
+    },
+    {
+      "goName": "appAgentActionRecord",
+      "tsName": "AppAgentAction",
+      "goType": "appdoc.AgentAction",
+      "about": "What an agent says it does, as its manifest's agent_view says it.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "appPromptRecord",
+      "tsName": "AppPrompt",
+      "goType": "appdoc.Prompt",
+      "about": "What an agent offers to be asked.",
+      "fields": [
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appAgentWire",
+      "tsName": "AppAgent",
+      "about": "What an agent's Messages tab says of it: what it is, what to ask it and\nwhat it does, and whether it keeps its tasks. Its fields in the order\ntheir names sort, as the answers write them.",
+      "fields": [
+        { "goName": "Actions", "jsonName": "actions", "goType": "[]appdoc.AgentAction", "tsType": "AppAgentAction[]" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "SuggestedPrompts", "jsonName": "suggested_prompts", "goType": "[]appdoc.Prompt", "tsType": "AppPrompt[]" },
+        { "goName": "Tasks", "jsonName": "tasks", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "appLevelTokenWire",
+      "tsName": "AppLevelToken",
+      "about": "One of an app's app-level tokens as its settings list it: by its name and\nscopes, nothing to call with. Its fields in the order their names sort.",
+      "fields": [
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsRotating", "jsonName": "is_rotating", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Scopes", "jsonName": "scopes", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "appWebhookLineWire",
+      "tsName": "AppWebhookLine",
+      "about": "One of an installation's incoming webhooks as its settings list it: the\nchannel it posts in and who added it, never its address. Its fields in\nthe order their names sort.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ChannelName", "jsonName": "channel_name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appInstallationWire",
+      "tsName": "AppInstallation",
+      "about": "Where an app is installed, as whoever looks after it reads it. Its fields\nin the order their names sort.",
+      "fields": [
+        { "goName": "BotID", "jsonName": "bot_id", "goType": "string", "tsType": "string" },
+        { "goName": "BotScopes", "jsonName": "bot_scopes", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "BotUser", "jsonName": "bot_user", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Installed", "jsonName": "installed", "goType": "int64", "tsType": "number" },
+        { "goName": "IsBehind", "jsonName": "is_behind", "goType": "bool", "tsType": "boolean", "about": "Its manifest asks scopes it wasn't given." },
+        { "goName": "IsOrg", "jsonName": "is_org", "goType": "bool", "tsType": "boolean", "about": "Installed over the whole organization." },
+        { "goName": "TeamIDs", "jsonName": "team_ids", "goType": "[]string", "tsType": "string[]", "about": "The workspaces it is added to." },
+        { "goName": "UserScopes", "jsonName": "user_scopes", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Webhooks", "jsonName": "webhooks", "goType": "[]appWebhookLineWire", "tsType": "AppWebhookLine[]" }
+      ]
+    },
+    {
+      "goName": "appObjectWire",
+      "tsName": "AppObject",
+      "about": "An app as its line in a list shows it; as apps.info answers it to whoever\nlooks after it, with how it is made and where it is installed. Its fields\nin the order their names sort, as the answers write them.",
+      "fields": [
+        { "goName": "Agent", "jsonName": "agent", "goType": "*appAgentWire", "tsType": "AppAgent", "optional": true, "about": "An agent's." },
+        { "goName": "AppLevelTokens", "jsonName": "app_level_tokens", "goType": "[]appLevelTokenWire", "tsType": "AppLevelToken[]", "optional": true, "keepsEmpty": true },
+        { "goName": "AppTokens", "jsonName": "app_tokens", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "Assistant", "jsonName": "assistant", "goType": "bool", "tsType": "boolean" },
+        { "goName": "AuthedUsers", "jsonName": "authed_users", "goType": "*int", "tsType": "number", "optional": true, "about": "How many people have let it in." },
+        { "goName": "BackgroundColor", "jsonName": "background_color", "goType": "string", "tsType": "string" },
+        { "goName": "BotDefaultName", "jsonName": "bot_default_name", "goType": "*string", "tsType": "string", "optional": true,
+          "about": "The username its bot's display name makes." },
+        { "goName": "BotUser", "jsonName": "bot_user", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CanInstallOrg", "jsonName": "can_install_org", "goType": "*bool", "tsType": "boolean", "optional": true,
+          "about": "Whether the reader may install it over their whole organization, of one that may be." },
+        { "goName": "CanManage", "jsonName": "can_manage", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "CodeChannels", "jsonName": "code_channels", "goType": "bool", "tsType": "boolean", "about": "It works in code channels: a person makes one of it from a message." },
+        { "goName": "Collaborators", "jsonName": "collaborators", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "Credentials", "jsonName": "credentials", "goType": "*appCredentialsWire", "tsType": "AppCredentials", "optional": true },
+        { "goName": "DelayedEvents", "jsonName": "delayed_events", "goType": "*bool", "tsType": "boolean", "optional": true,
+          "about": "Whether its missed events are tried again for a day." },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Home", "jsonName": "home", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Image", "jsonName": "image", "goType": "*string", "tsType": "string", "optional": true, "about": "Its bot's picture, \"\" for none." },
+        { "goName": "Installation", "jsonName": "installation", "goType": "*appInstallationWire", "tsType": "AppInstallation", "optional": true },
+        { "goName": "IPRanges", "jsonName": "ip_ranges", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true,
+          "about": "The addresses its OAuth tokens may be used from, none for anywhere." },
+        { "goName": "IsInstalled", "jsonName": "is_installed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "IsRequested", "jsonName": "is_requested", "goType": "*bool", "tsType": "boolean", "optional": true,
+          "about": "Of one the reader may not install: whether they asked the administrators to." },
+        { "goName": "IsVerified", "jsonName": "is_verified", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "KeptAgentView", "jsonName": "kept_agent_view", "goType": "json.RawMessage", "tsType": "{ agent_description?: string; suggested_prompts?: AppPrompt[] }", "optional": true,
+          "about": "What it said of itself as an agent before it was switched off as one." },
+        { "goName": "LongDescription", "jsonName": "long_description", "goType": "string", "tsType": "string" },
+        { "goName": "Manifest", "jsonName": "manifest", "goType": "*appdoc.Manifest", "tsType": "AppManifest", "optional": true },
+        { "goName": "MayNotInstall", "jsonName": "may_not_install", "goType": "string", "tsType": "string", "optional": true, "about": "Why the reader may not install it." },
+        { "goName": "Messages", "jsonName": "messages", "goType": "bool", "tsType": "boolean" },
+        { "goName": "MessagesReadOnly", "jsonName": "messages_read_only", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "OrgName", "jsonName": "org_name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "SettingsKept", "jsonName": "settings_kept", "goType": "bool", "tsType": "boolean", "optional": true,
+          "about": "Said to an administrator of a workspace it is in who may not open its\nsettings: it is elsewhere too, or over the organization." },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number" },
+        { "goName": "UserConnections", "jsonName": "user_connections", "goType": "bool", "tsType": "boolean", "about": "It signs people in to its own service (standardized sign-in)." }
+      ]
+    },
+    {
+      "goName": "appCommandWire",
+      "tsName": "AppCommand",
+      "about": "A command (\"/\") an app here offers. Its fields in the order their names sort.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "Command", "jsonName": "command", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "UsageHint", "jsonName": "usage_hint", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appShortcutWire",
+      "tsName": "AppShortcut",
+      "about": "A shortcut an app here offers, on a message or anywhere. Its fields in the\norder their names sort.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "CallbackID", "jsonName": "callback_id", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"global\" | \"message\"" }
+      ]
+    },
+    {
+      "goName": "appStepParameterWire",
+      "tsName": "AppStepParameter",
+      "about": "What an app's step takes or gives, as whoever makes a workflow reads it.\nIts fields in the order their names sort.",
+      "fields": [
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Hint", "jsonName": "hint", "goType": "string", "tsType": "string" },
+        { "goName": "IsRequired", "jsonName": "is_required", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "about": "As the app's manifest names it." },
+        { "goName": "ValueType", "jsonName": "value_type", "goType": "string", "tsType": "string", "about": "Its kind among a workflow's values." }
+      ]
+    },
+    {
+      "goName": "appStepWire",
+      "tsName": "AppStep",
+      "about": "A step an app here does in people's workflows (a function of its\nmanifest). Its fields in the order their names sort.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "AppName", "jsonName": "app_name", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Image", "jsonName": "image", "goType": "string", "tsType": "string" },
+        { "goName": "InputParameters", "jsonName": "input_parameters", "goType": "[]appStepParameterWire", "tsType": "AppStepParameter[]" },
+        { "goName": "OutputParameters", "jsonName": "output_parameters", "goType": "[]appStepParameterWire", "tsType": "AppStepParameter[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "about": "The kind of step it is in a workflow's definition." }
+      ]
+    },
+    {
+      "goName": "appsListAnswer",
+      "tsName": "AppsListAnswer",
+      "about": "The organization's apps used here or looked after by the reader, and what\nthose here offer people.",
+      "fields": [
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]appObjectWire", "tsType": "AppObject[]" },
+        { "goName": "Commands", "jsonName": "commands", "goType": "[]appCommandWire", "tsType": "AppCommand[]" },
+        { "goName": "Shortcuts", "jsonName": "shortcuts", "goType": "[]appShortcutWire", "tsType": "AppShortcut[]" },
+        { "goName": "Steps", "jsonName": "steps", "goType": "[]appStepWire", "tsType": "AppStep[]" }
+      ]
+    },
+    {
+      "goName": "appInfoAnswer",
+      "tsName": "AppInfoAnswer",
+      "fields": [
+        { "goName": "App", "jsonName": "app", "goType": "appObjectWire", "tsType": "AppObject" }
+      ]
+    },
+    {
+      "goName": "appInstallAnswer",
+      "tsName": "AppInstallAnswer",
+      "about": "An app installed: its tokens, shown this once.",
+      "fields": [
+        { "goName": "BotToken", "jsonName": "bot_token", "goType": "string", "tsType": "string", "about": "\"\" for an app that asks no bot scope." },
+        { "goName": "UserToken", "jsonName": "user_token", "goType": "string", "tsType": "string", "about": "\"\" for one that asks no user scope." },
+        { "goName": "IsEnterpriseInstall", "jsonName": "is_enterprise_install", "goType": "bool", "tsType": "boolean" },
+        { "goName": "BotRefreshToken", "jsonName": "bot_refresh_token", "goType": "*string", "tsType": "string", "optional": true, "about": "With token rotation." },
+        { "goName": "UserRefreshToken", "jsonName": "user_refresh_token", "goType": "*string", "tsType": "string", "optional": true, "about": "With token rotation." },
+        { "goName": "ExpiresIn", "jsonName": "expires_in", "goType": "int", "tsType": "number", "optional": true, "about": "With token rotation: seconds." },
+        { "goName": "IncomingWebhook", "jsonName": "incoming_webhook", "goType": "*incomingWebhookWire", "tsType": "IncomingWebhook", "optional": true, "about": "The webhook made in the channel named, where it asks for one." }
+      ]
+    },
+    {
+      "goName": "appSecretRenewed",
+      "tsName": "AppSecretRenewed",
+      "about": "The one of an app's secrets made anew, by its kind.",
+      "fields": [
+        { "goName": "BotToken", "jsonName": "bot_token", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ClientSecret", "jsonName": "client_secret", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SigningSecret", "jsonName": "signing_secret", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "appLevelTokenMade",
+      "tsName": "AppLevelTokenMade",
+      "about": "An app-level token made, shown this once: with its refresh token where the\napp rotates them.",
+      "fields": [
+        { "goName": "AppToken", "jsonName": "app_token", "goType": "string", "tsType": "string" },
+        { "goName": "RefreshToken", "jsonName": "refresh_token", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ExpiresIn", "jsonName": "expires_in", "goType": "int", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "appSettingsChanged",
+      "tsName": "AppSettingsChanged",
+      "about": "What of an app's settings apart from its manifest was changed, as it is now.",
+      "fields": [
+        { "goName": "DelayedEvents", "jsonName": "delayed_events", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "IPRanges", "jsonName": "ip_ranges", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true }
+      ]
+    },
+    {
+      "goName": "incomingWebhookWire",
+      "tsName": "IncomingWebhook",
+      "about": "An incoming webhook made, as Slack's oauth.v2.access answers it\n(incoming_webhook): its address, shown this once. Its fields in the order\ntheir names sort.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "about": "The channel's name, after #." },
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "ConfigurationURL", "jsonName": "configuration_url", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "webhookCreateAnswer",
+      "tsName": "WebhookCreateAnswer",
+      "fields": [
+        { "goName": "Webhook", "jsonName": "webhook", "goType": "incomingWebhookWire", "tsType": "IncomingWebhook" }
+      ]
+    },
+    {
+      "goName": "appCollaboratorAccessWire",
+      "tsName": "AppCollaboratorAccess",
+      "about": "Someone who looks after an app, as whoever may change it reads its access.",
+      "fields": [
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "IsOutside", "jsonName": "is_outside", "goType": "bool", "tsType": "boolean", "about": "Whether they may not change the app now: a guest where it is, or in no\nworkspace it is installed in." }
+      ]
+    },
+    {
+      "goName": "appTokenAccessWire",
+      "tsName": "AppTokenAccess",
+      "about": "An app-level token that stands: what it opens hears what the app does.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedByName", "jsonName": "created_by_name", "goType": "string", "tsType": "string" },
+        { "goName": "IsOutside", "jsonName": "is_outside", "goType": "bool", "tsType": "boolean", "about": "Whether whoever made it may not change the app now." }
+      ]
+    },
+    {
+      "goName": "appAccessWire",
+      "tsName": "AppAccess",
+      "about": "Who an app's settings and what it hears are open to.",
+      "fields": [
+        { "goName": "Collaborators", "jsonName": "collaborators", "goType": "[]appCollaboratorAccessWire", "tsType": "AppCollaboratorAccess[]" },
+        { "goName": "AppLevelTokens", "jsonName": "app_level_tokens", "goType": "[]appTokenAccessWire", "tsType": "AppTokenAccess[]" },
+        { "goName": "Addresses", "jsonName": "addresses", "goType": "[]string", "tsType": "string[]", "about": "Where it is told things, without what may be secret in an address." },
+        { "goName": "SocketMode", "jsonName": "socket_mode", "goType": "bool", "tsType": "boolean", "about": "Whether it is told over a connection it opens with an app-level token." },
+        { "goName": "NeedsLook", "jsonName": "needs_look", "goType": "bool", "tsType": "boolean", "about": "Whether anyone of it is outside, or nobody looks after the app now." },
+        { "goName": "MayChange", "jsonName": "may_change", "goType": "bool", "tsType": "boolean", "about": "Whether the reader may change the app, and not only end this." },
+        { "goName": "NobodyLooks", "jsonName": "nobody_looks", "goType": "bool", "tsType": "boolean", "about": "Whether nobody looks after it now, and the reader may take it over." }
+      ]
+    },
+    {
+      "goName": "appCollaboratorWire",
+      "tsName": "AppCollaborator",
+      "fields": [
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appCollaboratorsAnswer",
+      "tsName": "AppCollaboratorsAnswer",
+      "about": "Who looks after an app.",
+      "fields": [
+        { "goName": "Collaborators", "jsonName": "collaborators", "goType": "[]appCollaboratorWire", "tsType": "AppCollaborator[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "configTokenPair",
+      "tsName": "ConfigTokenPair",
+      "about": "A configuration token and the refresh token it is rotated by, as Slack's\ntooling.tokens.rotate answers them.",
+      "fields": [
+        { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string" },
+        { "goName": "RefreshToken", "jsonName": "refresh_token", "goType": "string", "tsType": "string" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" },
+        { "goName": "Iat", "jsonName": "iat", "goType": "int64", "tsType": "number", "about": "When it was made." },
+        { "goName": "Exp", "jsonName": "exp", "goType": "int64", "tsType": "number", "about": "When it runs out: twelve hours after." }
+      ]
+    },
+    {
+      "goName": "managedAccessTokensWire",
+      "tsName": "ManagedAccessTokens",
+      "about": "The tokens a managed app was installed with in a workspace, as Slack's\napps.managedInstall answers them. Its fields in the order their names sort.",
+      "fields": [
+        { "goName": "BotAccessToken", "jsonName": "bot_access_token", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "UserAccessToken", "jsonName": "user_access_token", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "managedInstallAnswer",
+      "tsName": "ManagedInstallAnswer",
+      "about": "An app its manager manages installed, in the workspaces it named.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "APIAccessTokens", "jsonName": "api_access_tokens", "goType": "managedAccessTokensWire", "tsType": "ManagedAccessTokens",
+          "about": "The last workspace's: none where it named none." },
+        { "goName": "AppLevelToken", "jsonName": "app_level_token", "goType": "string", "tsType": "string", "optional": true,
+          "about": "Of one that opens its connection (socket mode)." }
+      ]
+    },
+    {
+      "goName": "eventAuthorizationWire",
+      "tsName": "EventAuthorization",
+      "about": "Who of an app's installations sees the conversation of an event: its bot,\nor a person it acts for. Its fields in the order their names sort.",
+      "fields": [
+        { "goName": "EnterpriseID", "jsonName": "enterprise_id", "goType": "string", "tsType": "string" },
+        { "goName": "IsBot", "jsonName": "is_bot", "goType": "string", "tsType": "\"true\" | \"false\"", "about": "As the Web API writes it: a word." },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "eventAuthorizationsAnswer",
+      "tsName": "EventAuthorizationsAnswer",
+      "fields": [
+        { "goName": "Authorizations", "jsonName": "authorizations", "goType": "[]eventAuthorizationWire", "tsType": "EventAuthorization[]" }
+      ]
+    },
+    {
+      "goName": "appsChangedEventWire",
+      "tsName": "AppsChangedEvent",
+      "about": "The live line's word to the workspace's screens that an app's line in\ntheir list is new or reads otherwise: they read the list again.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"apps_changed\"" }
+      ]
+    }
+  ]
+}

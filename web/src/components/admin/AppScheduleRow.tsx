@@ -10,6 +10,7 @@ import { SwitchMark } from "@/components/Switch";
 import { deviceTimeZone } from "@/lib/dateReminders";
 import { gmtOffsetText, timeZoneLabel, timeZoneSearchRank } from "@/lib/timeZones";
 import { useTimeZoneChoices } from "@/lib/useTimeZoneChoices";
+import { ownWords } from "@/lib/textDirection";
 
 // The server's "UTC+09:00" as the time zone choices write offsets
 // ("(GMT+9:00) 서울", "GMT+05:30"; 2026-10-19: the two forms stood side by side).
@@ -48,7 +49,7 @@ export function AppScheduleRow({ schedule, serverZone, busy, when, onChange }: {
   return (
     <div className={styles.jobRow} data-app-schedule={schedule.key}>
       <span className={styles.secretName}>
-        <strong>{name}</strong>
+        <strong {...ownWords()}>{name}</strong>
         <span title={schedule.cron}>{[t("apps.jobs.cronZone", { cron: describeAppCron(schedule.cron, t, i18n.language), zone }), ...(schedule.perPerson && (schedule.timeZone || schedule.declaredTimeZone) ? [t("apps.jobs.perPerson")] : []),
           ...(schedule.optedOut ? [t("apps.jobs.optedOut", { count: schedule.optedOut })] : []),
           schedule.lastQueuedAt ? t("apps.jobs.lastQueued", { date: when(schedule.lastQueuedAt) }) : t("apps.jobs.never")].join(" · ")}</span>

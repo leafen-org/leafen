@@ -2,7 +2,9 @@ import { i18next } from "@/i18n";
 import { lineWithClosedMentions } from "@/lib/closedMentions";
 import { activeDateLocale, isKoreanLocale } from "@/lib/i18n";
 import type { PersonValueBounds } from "@/lib/peopleDirectory";
+import { pageNamedTitle } from "@/components/page/PageNamed";
 import { pageNamesNow } from "@/lib/pageNames";
+import { rowGoneHere } from "@/lib/rowsGoneHere";
 import type { DbProperty, Page } from "@/lib/types";
 import { chartDateBucketRange, type ChartDateRange } from "./chartDateBucketRange";
 import { chartAutomaticGroupColor } from "./chartViewPalette";
@@ -338,7 +340,7 @@ function statusBuckets(rows: readonly Page[], prop: DbProperty): ChartBucket[] |
     else empty.push(row);
   }
   const buckets = groups.map((group) => {
-    const key = statusGroupLabelKey(group.name);
+    const key = statusGroupLabelKey(groups, group);
     return { key: group.id, label: key ? i18next.t(`propertyCell:${key}`) as string : group.name, color: group.color, rows: byGroup.get(group.id) ?? [], option: true };
   });
   return empty.length ? appendEmptyBucket(buckets, empty, prop) : buckets;
@@ -426,7 +428,7 @@ function computedBuckets(rows: readonly Page[], prop: DbProperty, context: Chart
       for (const id of valueAsIdsWithin(raw, context.bounds.projection, budget)) {
         if (!id) continue;
         admitPageLookup(id, context.bounds.projection, budget);
-        add(id, pageNamesNow.title(context.pagesById[id]));
+        add(id, pageNamedTitle(context.pagesById[id] ?? (rowGoneHere(id) ? undefined : "unseen"), pageNamesNow));
       }
     } else {
       const visit = (value: ReturnType<typeof computedFormulaValue>) => {

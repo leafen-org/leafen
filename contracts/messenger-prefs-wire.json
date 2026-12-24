@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-prefs",
+  "methods": [
+    { "goName": "usersPrefsGet", "tsName": "get", "name": "users.prefs.get", "answer": "PrefsAnswer" },
+    { "goName": "usersPrefsSet", "tsName": "set", "name": "users.prefs.set" },
+    { "goName": "usersPrefsSetNotifications", "tsName": "setNotifications", "name": "users.prefs.setNotifications" },
+    { "goName": "usersThemeGet", "tsName": "theme", "name": "users.theme.get", "answer": "ThemeAnswer" }
+  ],
+  "events": [
+    { "goName": "prefChange", "type": "pref_change", "record": "PrefChangeEvent" }
+  ],
+  "records": [
+    {
+      "goName": "prefsAnswer",
+      "tsName": "PrefsAnswer",
+      "about": "The reader's preferences, by their names, each kept as its words; one\nnever set isn't there. all_notifications_prefs is how they hear of their\nconversations, itself JSON (NotificationPrefs).",
+      "fields": [
+        { "goName": "Prefs", "jsonName": "prefs", "goType": "map[string]string", "tsType": "Record<string, string>" }
+      ]
+    },
+    {
+      "goName": "notificationPrefsWire",
+      "tsName": "NotificationPrefs",
+      "about": "How someone hears of their conversations, as Slack's\nall_notifications_prefs writes it: each conversation of theirs by its ID,\nand all those left at their default (global).",
+      "fields": [
+        { "goName": "Channels", "jsonName": "channels", "goType": "map[string]channelNotificationsWire", "tsType": "Record<string, ChannelNotifications>" },
+        { "goName": "Global", "jsonName": "global", "goType": "globalNotificationsWire", "tsType": "GlobalNotifications" }
+      ]
+    },
+    {
+      "goName": "channelNotificationsWire",
+      "tsName": "ChannelNotifications",
+      "fields": [
+        { "goName": "Desktop", "jsonName": "desktop", "goType": "string", "tsType": "\"everything\" | \"mention\" | \"nothing\" | \"default\"" },
+        { "goName": "Muted", "jsonName": "muted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "MutedUntil", "jsonName": "muted_until", "goType": "int64", "tsType": "number", "optional": true, "about": "When a short mute ends, in Unix seconds." },
+        { "goName": "DesktopPush", "jsonName": "desktop_push", "goType": "*bool", "tsType": "boolean", "optional": true,
+          "about": "Whether their computers hear of it, where that is set for it alone;\nelse as their own settings say (notify_desktop)." },
+        { "goName": "MobilePush", "jsonName": "mobile_push", "goType": "*bool", "tsType": "boolean", "optional": true,
+          "about": "The same of their phones (notify_mobile)." },
+        { "goName": "Mobile", "jsonName": "mobile", "goType": "string", "tsType": "\"everything\" | \"mention\" | \"same\"", "optional": true,
+          "about": "What their phones hear of there, where that is set for it alone: same\nis as their computers." },
+        { "goName": "BadgeAll", "jsonName": "badge_all", "goType": "bool", "tsType": "boolean", "optional": true,
+          "about": "Whether its badge counts every new message." },
+        { "goName": "NoBroadcasts", "jsonName": "no_broadcasts", "goType": "bool", "tsType": "boolean", "optional": true,
+          "about": "Whether @channel, @here and @everyone don't call on them there." },
+        { "goName": "FollowThreads", "jsonName": "follow_threads", "goType": "bool", "tsType": "boolean", "optional": true,
+          "about": "Whether they follow every thread in it." }
+      ]
+    },
+    {
+      "goName": "globalNotificationsWire",
+      "tsName": "GlobalNotifications",
+      "fields": [
+        { "goName": "GlobalDesktop", "jsonName": "global_desktop", "goType": "string", "tsType": "\"everything\" | \"mentions_dms\" | \"nothing\"" }
+      ]
+    },
+    {
+      "goName": "themeAnswer",
+      "tsName": "ThemeAnswer",
+      "about": "The theme the reader's screens are drawn in: their own, else their\nworkspace's, \"\" where neither chose one (the messenger's own method).",
+      "fields": [
+        { "goName": "Custom", "jsonName": "custom", "goType": "string", "tsType": "string", "optional": true, "about": "The colors of one's own, as the screens keep them." },
+        { "goName": "Theme", "jsonName": "theme", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "prefChangeEventWire",
+      "tsName": "PrefChangeEvent",
+      "about": "One of the reader's preferences changed, told to their own windows, as\nSlack's pref_change.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"pref_change\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

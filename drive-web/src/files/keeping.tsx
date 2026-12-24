@@ -1,17 +1,20 @@
 // Keeping items: the trash (in, out, for good, emptied), locks, and a file's
-// versions — each asked first as the original asks, told after with undo
-// where there is one.
+// versions — each asked first, told after with undo where there is one.
+import { isFileLocked } from "@leafen/shared-web/approvalStanding";
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
+import type { ListEdit } from "@leafen/shared-web/listPages";
 import { useMemo } from "react";
 import { api, FOLDER, SHORTCUT, type DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
-import { t } from "../i18n";
+import { sentences, t } from "../i18n";
 import { Icon } from "../icons";
+import { saidOf } from "../refusals";
 import { folderPath, go } from "../router";
 import { useDrive } from "../state";
-import { eachItem, notDone, onlyTakenOut, told } from "./each";
+import { eachItem, kindWord, notDone, onlyTakenOut, told } from "./each";
+import { announce } from "../shell/announcing";
 import { eachShown, type Becomes } from "./doing";
-import { fileEdits, gone } from "./shown";
+import { backAsTheyAre, fileEdits, gone } from "./shown";
 import { FileChip } from "../share/GeneralAccess";
 import "../share/share.css";
 import { Versions } from "./Versions";
@@ -32,14 +35,14 @@ export function useKeeping() {
   const { about, notify, fail, openDialog, closeDialog, refresh, refreshAside } = useDrive();
   return useMemo(() => {
     // An undo shows as an action does; what it couldn't do is told: how many, and why the first couldn't.
-    const undoing = (items: DriveFile[], becomes: (file: DriveFile) => Becomes, act: (file: DriveFile) => Promise<unknown>) =>
-      void eachShown(items, becomes, act, { refused: refresh }).then(({ done, failed }) => {
+    const undoing = (items: DriveFile[], becomes: (file: DriveFile) => Becomes, act: (file: DriveFile) => Promise<unknown>, back?: ListEdit<DriveFile>) =>
+      void eachShown(items, becomes, act, { refused: refresh, back }).then(({ done, failed }) => {
         refreshAside();
         if (failed.length) (done.length ? notify(notDone(failed)) : fail(failed[0].error));
       });
-    // Locking asks in the original's older window: wide, its lock before the title, the item under the words.
-    // What deletes for good asks as the original does: as wide as its words up to 560, its button red.
-    // What only changes items closes at once, shown before the server has it; what deletes for good waits for the server to say so.
+    // Locking asks in a window of its own: wide, its lock before the title, the item under the words. What deletes for good asks in
+    // one as wide as its words up to 560, its button red. What only changes items closes at once, shown before the server has it;
+    // what deletes for good waits for the server to say so.
     const confirm = (title: string, body: string, yes: string, run: () => Promise<void>, about?: DriveFile, destroys = false) =>
       openDialog(
         <Dialog
@@ -61,7 +64,7 @@ export function useKeeping() {
           }
         >
           <p className="dialog-text">{body}</p>
-          {about && <div><FileChip file={about} /></div>}
+          {about && <div><FileChip file={about} asked /></div>}
         </Dialog>,
       );
     const keeping = {
@@ -74,16 +77,18 @@ export function useKeeping() {
         if (files.some(onlyTakenOut)) return keeping.takeOut(files, then);
         const one = files.length === 1;
         const away = async () => {
+          announce(t("announce.deleting", { what: kindWord(files), count: files.length }), true);
+          const back = backAsTheyAre(files);
           const { done, failed } = await eachShown(files, () => null, (file) => api.trash(file.id, true), { refused: refresh });
           refreshAside();
           const went = done.map(({ item }) => item);
           if (!went.length) return fail(failed[0].error);
           then?.();
           notify(told(went.length === 1 && one ? t(went[0].mimeType === FOLDER ? "keep.trashedFolder" : went[0].mimeType === SHORTCUT ? "keep.trashedShortcut" : "keep.trashed") : t("keep.trashedCount", { count: went.length }), failed), [
-            { label: t("toast.undo"), run: () => undoing(went, (file) => file, (file) => api.trash(file.id, false)), redo: () => void away() },
+            { label: t("toast.undo"), run: () => undoing(went, (file) => file, (file) => api.trash(file.id, false), back), redo: () => void away() },
           ]);
         };
-        // A shortcut is told as one, as the original asks it; what others share is told they keep it until it is deleted forever.
+        // A shortcut is told as one; what others share is told they keep it until it is deleted forever.
         const said = one ? (files[0].mimeType === SHORTCUT ? t("keep.trashShortcutBody") : t("keep.trashBody", { name: fileNameInLine(files[0].name) })) : t("keep.trashCount", { count: files.length });
         const kept = files.some((file) => file.shared && !file.driveId && file.mimeType !== SHORTCUT);
         confirm(t("keep.trashTitle"), kept ? `${said} ${t("keep.trashSharedBody")}` : said, t("keep.trashButton"), away);
@@ -99,7 +104,7 @@ export function useKeeping() {
         confirm(
           one ? t(folder ? "keep.takeOutFolder" : "keep.takeOutFile") : t("keep.takeOutSome", { count: files.length }),
           one ? t("keep.takeOutBody", { name: fileNameInLine(files[0].name) })
-            : [t("keep.takeOutCount", { count: others }), ...(others < files.length ? [t("keep.trashCount", { count: files.length - others })] : [])].join(" "),
+            : sentences([t("keep.takeOutCount", { count: others }), others < files.length && t("keep.trashCount", { count: files.length - others })]),
           t("keep.takeOutButton"),
           async () => {
             const { done, failed } = await eachShown(files, () => null, (file) =>
@@ -109,22 +114,26 @@ export function useKeeping() {
             then?.();
             const out = done.filter(({ item }) => onlyTakenOut(item)).length;
             const said = one ? t(folder ? "keep.takenOutFolder" : "toast.removed")
-              : [...(out ? [t("keep.takenOutCount", { count: out })] : []), ...(out < done.length ? [t("keep.trashedCount", { count: done.length - out })] : [])].join(" ");
+              : sentences([out > 0 && t("keep.takenOutCount", { count: out }), out < done.length && t("keep.trashedCount", { count: done.length - out })]);
             notify(told(said, failed));
           },
         );
       },
       async restore(files: DriveFile[]) {
         const { done, failed } = await eachShown(files, (file) => ({ id: file.id, trashed: false }), (file) => api.trash(file.id, false),
-          { answered: (back) => back, refused: refresh });
+          // Back in a place the person doesn't see, it answers with its name alone.
+          { answered: (back) => ({ ...back, trashed: false }), refused: refresh });
         refreshAside();
-        if (!done.length) return fail(failed[0].error);
+        // Refused, it says who can.
+        if (!done.length) return notify(saidOf(failed[0].error, { insufficientFilePermissions: "keep.restoreWho" }));
         const first = done[0].result;
-        // A shared drive's item, or a folder, comes back with no way to its place in the notice, as the original's.
-        const place = first?.driveId || first?.mimeType === FOLDER ? undefined : first?.parents?.[0];
+        // A folder comes back with no way to its place in the notice.
+        const place = first?.mimeType === FOLDER ? undefined : first?.parents?.[0];
+        const undone = done.map(({ result }) => result);
         notify(told(done.length === 1 && files.length === 1 ? t("keep.restored", { name: fileNameInLine(first.name) }) : t("keep.restoredCount", { count: done.length }), failed), [
           ...(place ? [{ label: t("keep.showLocation"), run: () => go(folderPath(place, about.rootFolderId)) }] : []),
-          { label: t("toast.undo"), run: () => undoing(done.map(({ result }) => result), () => null, (item) => api.trash(item.id, true)), redo: () => void keeping.restore(files) },
+          // Who restores but may not trash, a shared drive's contributor, is offered no undo.
+          ...(undone.every((file) => file.capabilities?.canTrash) ? [{ label: t("toast.undo"), run: () => undoing(undone, () => null, (item) => api.trash(item.id, true)), redo: () => void keeping.restore(files) }] : []),
         ]);
       },
       deleteForever(files: DriveFile[]) {
@@ -146,7 +155,7 @@ export function useKeeping() {
           true,
         );
       },
-      /** Emptied with no notice after, as the original's; a shared drive's trash is named by its drive. */
+      /** Emptied with no notice after; a shared drive's trash is named by its drive. */
       emptyTrash(driveId?: string, driveName?: string) {
         const body = driveName ? t("keep.emptyDriveBody", { name: driveName }) : t("keep.emptyBody");
         confirm(t("keep.deleteTitle"), body, t("keep.deleteButton"), async () => {
@@ -177,5 +186,5 @@ export function useKeeping() {
 
 /** Whether an item is locked. */
 export function isLocked(file: DriveFile): boolean {
-  return file.contentRestrictions?.some((restriction) => restriction.readOnly) ?? false;
+  return isFileLocked(file);
 }

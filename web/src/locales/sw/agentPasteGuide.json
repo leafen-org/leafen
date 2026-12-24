@@ -29,9 +29,9 @@
     "agentAsks": "Naweza kuongeza Leafen?",
     "allow": "Ruhusu",
     "allowed": "Imeruhusiwa",
-    "agentConnected": "Imeunganishwa na Leafen."
+    "agentConnected": "Nimeunganishwa na Leafen."
   },
-  "shows": "Kubandika maandishi kwenye wakala huunganisha hivi",
+  "shows": "Kubandika maandishi kwenye wakala humuunganisha hivi",
   "tried": "Imejaribiwa kwa programu ya Claude (kichupo chake cha Code), Claude Code na Codex.",
   "chatOnly": {
     "otherWays": "Programu inayogumza tu haiwezi kujiunganisha yenyewe: iunganishe kwenye <way>“{{ways}}”</way>.",

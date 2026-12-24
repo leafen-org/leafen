@@ -12,27 +12,33 @@ import (
 // (database_gone_links_live.go): the members out of sight each database it
 // writes already holds, taken out of the database while the write is
 // checked, as its reads leave them out, and put back once it is, those not
-// gone for good coming back with their database in its 30 days.
+// gone for good coming back with their database in its 30 days. A database
+// the write brings back out of the trash holds what the trash kept of it
+// (loadKeptDatabaseBlock), its views of those members with them.
 type goneDatabaseLinksAside struct {
-	held map[string][]databaseContainerLinkedMember
+	held  map[string][]databaseContainerLinkedMember
+	views []graphOperation
 }
 
 // authorizeLinkedDatabaseReferencesKeepingGone authorizes what a change
 // links from other pages (authorizeLinkedDatabaseReferences) once the
 // databases it writes have set aside their members out of sight, and admits
-// the targets out of sight that its relations keep.
+// the targets out of sight that its relations keep. The change's operations
+// take in the views the trash kept of the databases it brings back; returning
+// names in the trash those that come back under another ID.
 func authorizeLinkedDatabaseReferencesKeepingGone(
-	app core.App, principalID string, current pageAuthorization, pageID string, operations []graphOperation,
+	app core.App, principalID string, current pageAuthorization, pageID string, operations *[]graphOperation,
+	returning map[string]string,
 ) (map[string]graphEntityReference, map[string]graphEntityReference, goneDatabaseLinksAside, error) {
 	aside := goneDatabaseLinksAside{held: map[string][]databaseContainerLinkedMember{}}
 	links := newGoneDatabaseLinks(app, current.Workspace.WorkspaceID)
-	targets := map[string]graphEntityReference{}
-	for _, operation := range operations {
+	targets, kept := map[string]graphEntityReference{}, keptDatabaseLinks{}
+	for _, operation := range *operations {
 		var err error
 		switch {
 		case operation.Kind == graphOperationKindUpsertBlock && operation.Block != nil &&
 			operation.Block.Type == graphBlockTypeInlineDatabase:
-			err = aside.database(links, pageID, operation.Block)
+			err = aside.database(links, kept, pageID, operation.Block, returning[operation.Block.ID])
 		case operation.Kind == graphOperationKindUpsertProperty && operation.Property != nil:
 			err = keepGoneRelationTarget(links, current.Workspace.OwnerID, pageID, operation.Property, targets)
 		}
@@ -40,7 +46,11 @@ func authorizeLinkedDatabaseReferencesKeepingGone(
 			return nil, nil, aside, err
 		}
 	}
-	sources, properties, err := authorizeLinkedDatabaseReferences(app, principalID, current, pageID, operations)
+	var err error
+	if *operations, err = aside.returnViews(links, kept, *operations); err != nil {
+		return nil, nil, aside, err
+	}
+	sources, properties, err := authorizeLinkedDatabaseReferences(app, principalID, current, pageID, *operations, kept)
 	if err != nil {
 		return nil, nil, aside, err
 	}
@@ -52,21 +62,18 @@ func authorizeLinkedDatabaseReferencesKeepingGone(
 	return sources, properties, aside, nil
 }
 
-// database sets aside the members out of sight the database already holds.
-// An empty link written as it stands names its source still: it is
-// refused, as a link to a source no one sees is.
-func (aside goneDatabaseLinksAside) database(links *goneDatabaseLinks, pageID string, block *graphBlock) error {
-	stored := []string{}
-	if err := links.app.DB().NewQuery(`
-		SELECT [[content]] FROM {{leafen_blocks}}
-		WHERE [[id]] = {:id} AND [[page_id]] = {:pageId} AND [[type]] = {:type} LIMIT 1
-	`).Bind(dbx.Params{"id": block.ID, "pageId": pageID, "type": graphBlockTypeInlineDatabase}).Column(&stored); err != nil || len(stored) == 0 {
+// database notes the links the database held before the write and sets
+// aside its members out of sight. An empty link written as it stands names
+// its source still: it is refused, as a link to a source no one sees is;
+// one coming out of the trash comes back an empty link.
+func (aside goneDatabaseLinksAside) database(
+	links *goneDatabaseLinks, kept keptDatabaseLinks, pageID string, block *graphBlock, trashID string,
+) error {
+	stored, found, err := loadKeptDatabaseBlock(links.app, pageID, block.ID, trashID)
+	if err != nil || !found {
 		return err
 	}
-	before, err := parseDatabaseContainerBlockContent(json.RawMessage(stored[0]))
-	if err != nil {
-		return nil
-	}
+	before := stored.content
 	written, err := parseDatabaseContainerBlockContent(block.Content)
 	if err != nil {
 		return nil
@@ -79,24 +86,35 @@ func (aside goneDatabaseLinksAside) database(links *goneDatabaseLinks, pageID st
 	})
 	// An empty link shows its writer what it held: linked anew, it holds
 	// what it is linked to alone.
-	if len(held) == 0 || len(before.ownDataSourceIDs()) == 0 && len(held) == len(before.linkedMemberList()) {
+	empty := len(before.ownDataSourceIDs()) == 0 && len(held) == len(before.linkedMemberList())
+	if !empty || stored.returning {
+		kept[block.ID] = stored
+	}
+	if stored.returning && !empty {
+		left, err := linksLeftBefore(links, before, written)
+		if err != nil {
+			return err
+		}
+		held = append(held, left...)
+	}
+	if len(held) == 0 || empty {
 		return nil
 	}
 	heldBefore := func(id string) bool {
 		return slices.ContainsFunc(held, func(member databaseContainerLinkedMember) bool { return member.DataSourceID == id })
 	}
 	own := written.ownDataSourceIDs()
-	kept := slices.DeleteFunc(written.linkedMemberList(), func(member databaseContainerLinkedMember) bool {
+	linked := slices.DeleteFunc(written.linkedMemberList(), func(member databaseContainerLinkedMember) bool {
 		return heldBefore(member.DataSourceID)
 	})
-	if len(own) == 0 && len(kept) == 0 {
+	if len(own) == 0 && len(linked) == 0 {
 		return nil
 	}
 	content := map[string]any{}
 	if err := json.Unmarshal(block.Content, &content); err != nil {
 		return nil
 	}
-	if block.Content, err = json.Marshal(withDatabaseContainerMembers(content, own, kept)); err != nil {
+	if block.Content, err = json.Marshal(withDatabaseContainerMembers(content, own, linked)); err != nil {
 		return err
 	}
 	// Those gone for good stay gone.
@@ -116,7 +134,7 @@ func (aside goneDatabaseLinksAside) database(links *goneDatabaseLinks, pageID st
 	}
 	held = slices.DeleteFunc(held, func(member databaseContainerLinkedMember) bool {
 		return !slices.Contains(existing, member.DataSourceID) ||
-			slices.ContainsFunc(kept, func(other databaseContainerLinkedMember) bool { return other.DataSourceID == member.DataSourceID })
+			slices.ContainsFunc(linked, func(other databaseContainerLinkedMember) bool { return other.DataSourceID == member.DataSourceID })
 	})
 	if len(held) > 0 {
 		aside.held[block.ID] = held
@@ -124,8 +142,26 @@ func (aside goneDatabaseLinksAside) database(links *goneDatabaseLinks, pageID st
 	return nil
 }
 
-// restore puts back the members each database set aside.
-func (aside goneDatabaseLinksAside) restore(operations []graphOperation) {
+// linksLeftBefore are the links a database coming back is written with that
+// the trash keeps no more, of sources gone for good: they left it when it
+// came back once before, and a person's undo, redone and undone again, writes
+// it still as it first went.
+func linksLeftBefore(links *goneDatabaseLinks, before, written databaseContainerBlockContent) ([]databaseContainerLinkedMember, error) {
+	known, ids := before.linkedSourceContainers(), []string{}
+	left := slices.DeleteFunc(written.linkedMemberList(), func(member databaseContainerLinkedMember) bool {
+		_, holds := known[member.DataSourceID]
+		return holds || !links.gone(member.DataSourceID)
+	})
+	for _, member := range left {
+		ids = append(ids, member.DataSourceID)
+	}
+	gone, err := dataSourcesGoneForGood(links.app, links.workspaceID, ids)
+	return slices.DeleteFunc(left, func(member databaseContainerLinkedMember) bool { return !gone[member.DataSourceID] }), err
+}
+
+// restore puts back the members each database set aside, and the views of
+// those coming back out of the trash with it.
+func (aside goneDatabaseLinksAside) restore(operations []graphOperation) []graphOperation {
 	for _, operation := range operations {
 		if operation.Kind != graphOperationKindUpsertBlock || operation.Block == nil || len(aside.held[operation.Block.ID]) == 0 {
 			continue
@@ -140,6 +176,7 @@ func (aside goneDatabaseLinksAside) restore(operations []graphOperation) {
 			operation.Block.Content = encoded
 		}
 	}
+	return append(operations, aside.views...)
 }
 
 // keepGoneRelationTarget admits the target out of sight a relation keeps as

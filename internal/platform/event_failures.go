@@ -3,7 +3,6 @@ package platform
 import (
 	"context"
 	"errors"
-	"time"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/outbound"
@@ -38,14 +37,14 @@ func (service *Service) keepLostEvent(ctx context.Context, slug, event string, w
 	}
 	// dropped write: the pages log the change they let go; unkept, the administrator's count is one short
 	_, _ = service.records().ExecContext(ctx, `INSERT INTO event_failures (app_id, event, error, failed_at) VALUES (?, ?, ?, ?)`,
-		app.manifest.ID, event, runFailureCode(why), stamp(time.Now()))
+		app.manifest.ID, event, runFailureCode(why), stamp(appNow()))
 }
 
 // clearLostEvents clears away what was kept of them a week ago.
 func (service *Service) clearLostEvents(ctx context.Context) {
 	// dropped write: what stays is looked at again in the next look
 	_, _ = service.records().ExecContext(ctx, `DELETE FROM event_failures WHERE id IN (SELECT id FROM event_failures WHERE failed_at < ? LIMIT ?)`,
-		stamp(time.Now().Add(-outbound.HookKeep)), hooksCleared)
+		stamp(appNow().Add(-outbound.HookKeep)), hooksCleared)
 }
 
 // eventView is one of the changes an app hears of, as the administrator sees it.

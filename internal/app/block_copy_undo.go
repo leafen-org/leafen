@@ -129,7 +129,7 @@ func captureNativePageCopyUndo(app core.App, job storedPageDuplicationJob) error
 }
 
 // Pin each bounded block-copy window in the same transaction that writes it.
-func captureNativeBlockCopyUndoWindow(app core.App, job storedBlockMoveJob, items []storedBlockMoveItem) error {
+func captureNativeBlockCopyUndoWindow(app core.App, job storedBlockMoveJob, doc *crdt.Doc, items []storedBlockMoveItem) error {
 	placement, err := loadBlockMovePlacement(app, job.ID)
 	if err != nil || placement.CopyUndo == nil {
 		return err
@@ -137,10 +137,6 @@ func captureNativeBlockCopyUndoWindow(app core.App, job storedBlockMoveJob, item
 	ids := make([]string, 0, len(items))
 	for _, item := range items {
 		ids = append(ids, item.TargetBlockID)
-	}
-	doc, err := loadPageDuplicationStructuralDocument(app, job.DestinationPageID)
-	if err != nil {
-		return err
 	}
 	fingerprints, err := interactiveAutomationBlockFingerprints(app, job.DestinationPageID, doc, ids)
 	if err != nil {

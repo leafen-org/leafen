@@ -101,6 +101,7 @@ export function useNativeBoardView(input: {
     return {
       // A group's settings are the view settings' "그룹화", a sub-group's their "하위 그룹화".
       openGroupSettings: (_trigger, subgroup) => toolbarCommands.current?.openViewSettings(subgroup ? "subGroup" : "group"),
+      openProperties: () => toolbarCommands.current?.openViewSettings("editProperties"),
       ...noResults,
       trashRows: trashes ? async (ids, context, going) => { if (isCurrent(context) && !readOnly) await latest.current.trashRows?.(ids, going); } : undefined,
       duplicateRows: async (ids, context, place) => isCurrent(context) && !readOnly ? tableAdapter?.duplicateRows(ids, () => isCurrent(context), activeView, place) : undefined,
@@ -111,7 +112,6 @@ export function useNativeBoardView(input: {
       },
       // Several rows written together, one step of ⌘Z: a person's group given another person from its chip (givePersonGroup).
       commitRows: (changed, context) => isCurrent(context) && !readOnly ? tableAdapter?.commitRows([...changed], () => isCurrent(context)) ?? Promise.resolve() : Promise.resolve(),
-      createGroupProperty: (type, context) => boardAdapter?.addProperty(source, activeView, type, () => isCurrent(context)) ?? Promise.resolve(null),
       createRowInGroup: (propertyId, value, seeds, context) => boardAdapter?.createRow(source, propertyId, value, seeds, () => isCurrent(context)) ?? Promise.resolve(null),
       updateGroupOptions: (propertyId, options, context, groupView) => boardAdapter?.updateOptions(propertyId, options, () => isCurrent(context), groupView) ?? Promise.resolve(),
       moveRow: (rowId, change, context) => boardAdapter?.moveRow(rowId, change, () => isCurrent(context)) ?? Promise.resolve(),

@@ -1,0 +1,22 @@
+.note {
+  margin: 0;
+  padding: 2px 8px 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.note[data-inset] {
+  padding-block: 0 4px;
+  padding-inline: 36px 8px;
+}
+
+/* A phone's settings: under a row, its words under the row's; over a list,
+   under where its groups' heads start. */
+:global([data-phone-settings]) .note {
+  padding-inline: 16px;
+}
+:global([data-phone-settings]) .note[data-inset] {
+  padding-inline-start: 46px;
+}

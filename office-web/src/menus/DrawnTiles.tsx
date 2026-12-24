@@ -1,14 +1,15 @@
-// Tiles drawn as what they put in, as the original's pictured lists: a
-// table of contents' three looks, a page number's four places, a
-// checklist's two kinds, and a list's marks to pick one of.
-import type { ReactNode } from "react";
+// Tiles drawn as what they put in, for the pictured lists: a table of contents'
+// three looks, a page number's four places, a checklist's two kinds, a list's
+// marks to pick one of, and a presentation's layouts, each over its name.
+import { useSyncExternalStore, type ReactNode } from "react";
 import { t } from "../i18n";
+import { heardOf, layoutPictures, type LayoutBox } from "./slideLayouts";
 import type { Do, Drawing, DrawnTile, Here } from "./types";
 import "./drawn.css";
 
 /** A page's grey rule of text, from x to x + width at height y. */
 const rule = (x: number, y: number, width: number, key?: string | number) => <rect key={key} x={x} y={y} width={width} height={2} className="drawn-text" />;
-/** The rules of text under a table of contents, as the original draws them. */
+/** The rules of text under a table of contents. */
 const body = [64, 72, 80].map((y) => rule(14, y, 44, y));
 /** Three entries of a table of contents, the second and third set in; with their page numbers at the right, joined to them by dots or not. */
 const contents = (numbers: boolean, dots: boolean, links: boolean) => (
@@ -61,10 +62,36 @@ const pictures: Record<Drawing, ReactNode> = {
   checkPlain: checklist(false),
 };
 
+/** A layout's title, text and pictures where they stand on the slide: each frame with a rule or two of what goes in it. */
+function Layout({ name }: { name: string }) {
+  const { width, height, boxes } = useSyncExternalStore(heardOf, layoutPictures).get(name) ?? { width: 16, height: 9, boxes: [] };
+  const high = (124 * height) / width;
+  const words = ({ x, y, width: wide, height: tall, kind, down, centred }: LayoutBox) => {
+    if (kind === "picture") return null;
+    const [left, top, across, deep] = [x * 124, y * high, wide * 124, tall * high];
+    const thick = kind === "title" ? 3 : 1.5;
+    // Words that go down begin at the right.
+    if (down) return <rect x={kind === "title" ? left + across / 2 - 1.5 : left + across - 4.5} y={top + 3} width={thick} height={deep * 0.6} className="drawn-words" />;
+    return <rect x={centred ? left + across * 0.2 : left + 3} y={top + (kind === "title" ? deep / 2 - 1.5 : 3)} width={across * 0.6} height={thick} className="drawn-words" />;
+  };
+  return (
+    <svg viewBox={`0 0 124 ${high}`} aria-hidden>
+      {boxes.map((box, at) => (
+        <g key={at}>
+          <rect x={box.x * 124} y={box.y * high} width={box.width * 124} height={box.height * high} className={box.kind === "picture" ? "drawn-image" : "drawn-frame"} />
+          {words(box)}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function DrawnTiles({ columns, tiles, here, onDo }: { columns: number; tiles: DrawnTile[]; here: Here; onDo: (act: Do) => void }) {
   return (
-    <div className={`drawn-tiles${tiles.some((tile) => tile.glyph) ? " glyphs" : ""}`} style={{ gridTemplateColumns: `repeat(${columns}, auto)` }}>
-      {tiles.map((tile) => (
+    <div className={`drawn-tiles${tiles.some((tile) => tile.glyph) ? " glyphs" : tiles.some((tile) => tile.layout) ? " layouts" : ""}`} style={{ gridTemplateColumns: `repeat(${columns}, auto)` }}>
+      {tiles.map((tile) => tile.layout ? (
+        <button key={tile.layout} type="button" role="menuitem" aria-current={tile.on?.(here) || undefined} title={tile.layout} onClick={() => onDo(tile.do)}><Layout name={tile.layout} /><bdi>{tile.layout}</bdi></button>
+      ) : (
         <button key={tile.label} type="button" role="menuitem" aria-label={t(tile.label)} title={t(tile.label)} aria-pressed={tile.on ? tile.on(here) : undefined}
           onClick={() => onDo(tile.do)}>
           {tile.glyph ?? (tile.picture && <svg viewBox="0 0 72 88" aria-hidden>{pictures[tile.picture]}</svg>)}

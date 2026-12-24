@@ -272,8 +272,8 @@ const (
 	nativeOperationsNotEnglish     = "Search takes English words: give them in English, or name one of these groups as group."
 	nativeOperationsFoundNone      = "Nothing holds these words; name one of these groups as group, or try other English words."
 	nativeOperationsUnheld         = "No operation or tool holds %s: what you want may go by another name — the groups (call without arguments) list everything."
-	nativeOperationsHiddenGroup    = "%d more in this group need more permission than this connection has: all true lists them, each with what it lacks."
-	nativeOperationsHiddenFound    = "%d more found need more permission than this connection has: all true lists them, each with what it lacks."
-	nativeOperationsNotCallsHidden = "%d more aren't calls — a socket, a page a browser opens, what another program sends: " +
+	nativeOperationsHiddenGroup    = "Not shown, as they need more permission than this connection has: %d in this group. all true lists them, each with what it lacks."
+	nativeOperationsHiddenFound    = "Not shown, as they need more permission than this connection has: %d found. all true lists them, each with what it lacks."
+	nativeOperationsNotCallsHidden = "Not shown, as they aren't calls — a socket, a page a browser opens, what another program sends: %d. " +
 		"all true lists them, each with why and the way that does it."
 )

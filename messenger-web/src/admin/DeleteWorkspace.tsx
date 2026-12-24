@@ -1,6 +1,6 @@
-// Deleting the workspace, as Slack's own page: what it means, ticked one by
-// one, and then the person proves again that it is them, in the window every
-// service shares (shared-web/reauthWindow) where Slack asks its password.
+// The page deleting the workspace: what it means, ticked one by one, and then
+// the person proves again that it is them, in the window every service shares
+// (shared-web/reauthWindow).
 import { useEffect, useState } from "react";
 import { askReauth } from "@leafen/shared-web/reauthWindow";
 import { REAUTH_REQUIRED } from "@leafen/shared-web/reauth";

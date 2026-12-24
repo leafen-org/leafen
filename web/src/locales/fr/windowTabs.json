@@ -8,7 +8,7 @@
   "pin": "Épingler",
   "unpin": "Désépingler",
   "duplicate": "Dupliquer",
-  "openOnWeb": "Ouvrir sur le Web",
+  "openOnWeb": "Ouvrir sur le web",
   "close": "Fermer",
   "closeOthers": "Fermer les autres onglets",
   "reopen": "Rouvrir l’onglet fermé",
@@ -37,12 +37,12 @@
     "unsaved": {
       "title": "Du contenu ici n’est pas enregistré",
       "detail": "Il sera perdu si vous fermez l’onglet.",
-      "close": "Ignorer et fermer"
+      "close": "Fermer sans enregistrer"
     },
     "ending": {
       "title": "Du contenu ici n’est pas enregistré",
       "detail": "Il sera perdu si vous quittez l’application.",
-      "close": "Ignorer et quitter"
+      "close": "Quitter sans enregistrer"
     }
   }
 }

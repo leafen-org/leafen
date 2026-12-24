@@ -42,7 +42,7 @@
   margin-bottom: -1px;
 }
 .m-setting-tabs .m-setting-tab-aside {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--m-text);
 }
 .m-settings {
@@ -113,7 +113,7 @@
 .m-setting-note {
   font-size: 13px;
 }
-/* A word the row's choice brings, in a box of its own, as Slack's. */
+/* A word the row's choice brings, in a box of its own. */
 .m-setting-info {
   display: flex;
   align-items: flex-start;
@@ -128,7 +128,7 @@
   flex: none;
   margin-block-start: 2px;
 }
-/* What a ticked line asks besides, in a box under it, as Slack's. */
+/* What a ticked line asks besides, in a box under it. */
 .m-setting-boxed {
   width: calc(100% - 96px - 24px);
   margin-block: 4px 12px;
@@ -152,7 +152,7 @@
   box-sizing: border-box;
 }
 /* A setting's one choice from a list, under its words, as wide as its row
-   but for the column of its button, as Slack's. */
+   but for the column of its button. */
 .m-setting-select {
   width: calc(100% - 96px);
 }
@@ -168,7 +168,7 @@
 .m-setting-warn {
   padding: 10px 14px;
   border: 1px solid var(--m-line);
-  border-left: 4px solid var(--m-danger);
+  border-inline-start: 4px solid var(--m-danger);
   border-radius: 4px;
 }
 .m-setting-dnd,
@@ -232,7 +232,7 @@
   border-radius: 8px;
 }
 .m-delete-warning {
-  border-left: 4px solid var(--m-danger);
+  border-inline-start: 4px solid var(--m-danger);
 }
 .m-delete-warning p {
   margin: 6px 0 0;
@@ -241,6 +241,27 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.m-transfer-card {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 24px 40px;
+  max-width: 960px;
+  margin-top: 16px;
+  padding: 32px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+}
+.m-transfer-card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.m-transfer-card p {
+  margin: 16px 0 0;
+}
+.m-transfer-card .m-delete-buttons {
+  margin-top: 24px;
 }
 .m-delete-card h2 {
   margin: 0;

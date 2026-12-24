@@ -159,6 +159,9 @@ func loadSSOManagementSnapshot(app core.App, authority leafen.SSOAuthority) (lea
 				Bind(dbx.Params{"id": row.ID}).Row(&connection.ManagedPeople, &connection.CompanyGroups); err != nil {
 				return err
 			}
+			if connection.AccountsByItAlone, err = leafen.AccountsByConnectionAlone(txApp, row.ID); err != nil {
+				return err
+			}
 			response.Connections = append(response.Connections, connection)
 		}
 		domains := []storedServerDomain{}
@@ -290,6 +293,10 @@ func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 		}).Execute(); err != nil {
 			return err
 		}
+		// The accounts it made that no other connection lets in are let go.
+		if err := leafen.LetGoOfConnectionAccounts(txApp, connectionID); err != nil {
+			return err
+		}
 		result, err := txApp.DB().Delete(leafen.SSOConnectionsTable, dbx.HashExp{"id": connectionID}).Execute()
 		if err != nil {
 			return err
@@ -306,9 +313,10 @@ func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 	return event.NoContent(http.StatusNoContent)
 }
 
-// setSSOConnectionAdministratorsRoute makes the people named by email the
-// connection's administrators, and no one else. A list with lines that
-// aren't accounts on the server is refused naming each
+// setSSOConnectionAdministratorsRoute makes the connection's administrators
+// what the save asks: the people named by email and no one else, or those it
+// puts on and takes off, the rest staying as they are (emailListEdit). A list
+// with lines that aren't accounts on the server is refused naming each
 // (connectionEmailAccounts).
 func setSSOConnectionAdministratorsRoute(event *core.RequestEvent) error {
 	user, _ := leafen.AuthenticatedUser(event)
@@ -317,37 +325,47 @@ func setSSOConnectionAdministratorsRoute(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return ssoAPIError(event, errSSOAdministratorInvalid, "administrators-bind")
 	}
-	// The whole list, [] for none: one left out takes no one away.
-	if input.Emails == nil {
+	// The whole list, [] for none — one left out takes no one away — or the
+	// lines to change.
+	if input.Emails == nil && input.Add == nil && input.Remove == nil {
 		return leafen.RefuseMissingInput(event, leafen.ErrorCodeSSOAdministratorInvalid, "emails",
-			"the administrators' emails, the whole list ([] for none).")
+			emailListEditTakes("the administrators"))
+	}
+	if input.Emails != nil && (input.Add != nil || input.Remove != nil) {
+		return refuseEmailListEditBoth(event, leafen.ErrorCodeSSOAdministratorInvalid)
 	}
 	administrators := []leafen.SSOConnectionAdministratorResponse{}
 	err := requireSSOConnection(event.App, connectionID)
-	ids := map[string]bool{}
+	edit := emailListEdit{}
 	if err == nil {
-		ids, err = connectionEmailAccounts(event.App, input.Emails, "", leafen.ErrorCodeSSOAdministratorInvalid, administratorsRule)
+		edit, err = readEmailListEdit(event.App, emailListEditInput{Emails: input.Emails, Add: input.Add, Remove: input.Remove},
+			"", leafen.ErrorCodeSSOAdministratorInvalid, administratorsRule)
 	}
 	if err != nil {
 		return ssoAPIError(event, err, "administrators-read")
 	}
-	// [] for none, never null, which would take no one off.
-	listed, _ := json.Marshal(slices.AppendSeq([]string{}, maps.Keys(ids)))
+	// [] for none, never null, which would take no one off. A whole list
+	// takes off whoever it leaves out; lines to change, those they take off.
+	joining, _ := json.Marshal(slices.AppendSeq([]string{}, maps.Keys(edit.joining())))
+	leaving, _ := json.Marshal(edit.leaving())
+	goes := `[[user_id]] IN (SELECT [[value]] FROM json_each({:leaving}))`
+	if edit.whole != nil {
+		goes = `[[user_id]] NOT IN (SELECT [[value]] FROM json_each({:joining}))`
+	}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if err := requireSSOConnection(txApp, connectionID); err != nil {
 			return err
 		}
 		// Those who stay keep when and by whom they were made administrators.
 		for _, statement := range []string{
-			`DELETE FROM {{leafen_sso_connection_administrators}}
-				WHERE [[connection_id]] = {:id} AND [[user_id]] NOT IN (SELECT [[value]] FROM json_each({:listed}))`,
+			`DELETE FROM {{leafen_sso_connection_administrators}} WHERE [[connection_id]] = {:id} AND ` + goes,
 			`INSERT INTO {{leafen_sso_connection_administrators}} ([[connection_id]], [[user_id]], [[created_by]], [[created_at]])
-				SELECT {:id}, [[user]].[[id]], {:actorId}, {:now} FROM json_each({:listed}) [[listed]]
+				SELECT {:id}, [[user]].[[id]], {:actorId}, {:now} FROM json_each({:joining}) [[listed]]
 				CROSS JOIN {{users}} [[user]] ON [[user]].[[id]] = [[listed]].[[value]]
 				WHERE TRUE ON CONFLICT ([[connection_id]], [[user_id]]) DO NOTHING`,
 		} {
 			if _, err := txApp.DB().NewQuery(statement).Bind(dbx.Params{
-				"id": connectionID, "listed": string(listed), "actorId": user.Id, "now": time.Now().UTC().UnixMilli(),
+				"id": connectionID, "joining": string(joining), "leaving": string(leaving), "actorId": user.Id, "now": time.Now().UTC().UnixMilli(),
 			}).Execute(); err != nil {
 				return err
 			}

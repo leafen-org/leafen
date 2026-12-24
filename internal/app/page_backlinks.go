@@ -318,7 +318,6 @@ func loadPageBacklinkRows(
 			AND [[row_page]].[[owner]]={:ownerId} AND [[row_page]].[[workspace_id]]={:workspaceId}
 			AND ` + databaseRowNotTrashedSQL("[[row_page]].[[row_id]]") + `
 			AND ` + databaseSourceNotTrashedSQL("[[row_page]].[[data_source_id]]") + `
-			AND ` + searchSourceNotDeletedSQL("[[row_page]].[[workspace_id]]", "[[row_page]].[[data_source_id]]") + `
 			AND ` + notWikiPageLinkSQL("[[block]]") + `
 			AND ` + notParent + `
 			AND (` + comparison + `)
@@ -365,7 +364,7 @@ func withPageBacklinkText(app core.App, rows []storedPageBacklink) ([]storedPage
 		}
 		doc, read := docs[row.SourcePageID]
 		if !read {
-			loaded, _, err := loadYgoDoc(app, row.SourcePageID)
+			loaded, err := readPageTextDocument(app, row.SourcePageID)
 			if err != nil {
 				return nil, err
 			}

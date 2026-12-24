@@ -50,7 +50,7 @@ func (w *web) marksOf(ctx context.Context, me caller, channel store.Channel) (ma
 	return marks{channel: channel.ID, pinners: pinners, saved: saved, people: people}, nil
 }
 
-// mark puts a message's pin and the reader's save on it, as Slack's
+// mark puts a message's pin and the reader's save on it, as the Web API's
 // message objects carry them (pinned_to, pinned_info, is_starred).
 func (m marks) mark(object *messageWire, ts int64) {
 	if pin, ok := m.pinners[ts]; ok {
@@ -144,7 +144,7 @@ func (w *web) pinsList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	}
 	items := []pinnedItemWire{}
 	for _, pinned := range pins {
-		item := pinnedItemWire{Type: "message", Channel: channel.ID, Created: pinned.PinnedAt, Message: messageOut(pinned.Message, people, me.workspace.ID)}
+		item := pinnedItemWire{Type: "message", Channel: channel.ID, Created: pinned.PinnedAt, Message: messageOut(pinned.Message, people, me.workspace.ID, me.app != "")}
 		if person, ok := people[pinned.PinnedBy]; ok {
 			item.CreatedBy = person.ID
 		}
@@ -158,8 +158,8 @@ func (w *web) star(ctx context.Context, call *slackapi.Call, add bool) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	// A channel alone is the conversation itself starred, as Slack's; a
-	// file alone is the file saved for later.
+	// A channel alone is the conversation itself starred; a file alone is the
+	// file saved for later.
 	if arg(call, "timestamp") == "" && arg(call, "file") == "" {
 		return w.starConversation(ctx, me, call, add)
 	}
@@ -184,7 +184,7 @@ func (w *web) star(ctx context.Context, call *slackapi.Call, add bool) (slackapi
 	case err != nil:
 		return nil, err
 	}
-	// The person's own: an app hears it by their token alone, as Slack's.
+	// The person's own: an app hears it by their token alone.
 	w.live.Send([]string{me.account.UserID}, starEvent(add, me.user.ID,
 		starEventItemWire{Type: "message", Channel: channel.ID, Message: &messageAtWire{TS: store.TS(message.TS)}}, w.now()))
 	return slackapi.Result{}, nil
@@ -212,6 +212,9 @@ func (w *web) starConversation(ctx context.Context, me caller, call *slackapi.Ca
 		return nil, err
 	}
 	w.live.Send([]string{me.account.UserID}, starEvent(add, me.user.ID, starEventItemWire{Type: channelType(channel.Kind), Channel: channel.ID}, w.now()))
+	// Starred moves it out of a section of the person's own (and makes
+	// Starred the first time): their other windows read their sections again.
+	w.sectionsChanged(me)
 	return slackapi.Result{}, nil
 }
 

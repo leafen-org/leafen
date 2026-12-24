@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -20,13 +21,25 @@ type databaseAutomationFilterMutationError struct{ cause error }
 func (err *databaseAutomationFilterMutationError) Error() string { return err.cause.Error() }
 func (err *databaseAutomationFilterMutationError) Unwrap() error { return err.cause }
 
-func databaseAutomationHasStructuredFilter(document interactiveAutomationDocument) bool {
-	for _, action := range document.Actions {
-		if interactiveAutomationUsesFilter(action) {
-			return true
+// databaseAutomationRunsInTurns says whether an automation's run goes on in
+// turns: a step's filter reads its pages a window at a time, and a step that
+// names a page an earlier one adds may wait until that page is written.
+func databaseAutomationRunsInTurns(document interactiveAutomationDocument) bool {
+	return slices.ContainsFunc(document.Actions, interactiveAutomationUsesFilter) || automationNamesAddedPage(document)
+}
+
+// databaseAutomationAwaitsAddedPage puts a run's next turn off while a page an
+// earlier turn added to another page is still to be written, which its steps
+// may name or edit.
+func databaseAutomationAwaitsAddedPage(app core.App, workspaceID string, progress interactiveAutomationProgress) error {
+	for _, rowID := range progress.AddedPages {
+		if awaited, err := interactiveAutomationRowAwaited(app, workspaceID, rowID); err != nil {
+			return err
+		} else if awaited {
+			return &databaseAutomationHeld{busy: interactiveAutomationOtherPageJobKind, cause: errAutomationAddedPageAwaited}
 		}
 	}
-	return false
+	return nil
 }
 
 // Event and schedule candidates share the same query/action phase as a button.
@@ -62,6 +75,9 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 		if action.SourceBlockID != "" || action.Type == interactiveAutomationActionShowConfirmation {
 			return false, false, "", errInteractiveAutomationUnsupported
 		}
+	}
+	if err := databaseAutomationAwaitsAddedPage(app, auth.Workspace.WorkspaceID, held.Progress); err != nil {
+		return false, false, "", err
 	}
 	reference := time.UnixMilli(candidate.EventCreated).UTC()
 	plan, actions, err := planInteractiveAutomationActionTurn(app, auth, source, normalized.Document, outcomeID, reference, held.Progress, false)
@@ -118,6 +134,14 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 
 func pauseDatabaseAutomationFilteredCandidate(app core.App, state *databaseAutomationEvaluationState,
 	candidate databaseAutomationEvaluationCandidate, stopped error) (bool, error) {
+	// Stopped for related rows read outside the write connection, it isn't paused (database_row_closure_ahead.go).
+	if databaseClosureAheadOf(app).asked() {
+		return false, errDatabaseClosureAhead
+	}
+	// Nor for a page held for a while (database_automation_held.go).
+	if held := databaseAutomationHeldBy(stopped); held != nil {
+		return false, held
+	}
 	paused, err := pauseDatabaseAutomationDefinition(app, candidate, databaseAutomationFailureReason(stopped), databaseAutomationPausedDetail(stopped))
 	if err != nil {
 		return false, err

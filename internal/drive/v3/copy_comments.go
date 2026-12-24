@@ -29,7 +29,8 @@ func copyComments(ctx context.Context, q querier, from, to string) error {
 	return nil
 }
 
-// hintMost is the longest text a client gives to find a file by, as Google's 128 KB.
+// hintMost is the longest text a client gives to find a file by, the Drive API's 128
+// KB.
 const hintMost = 128 << 10
 
 var tags = regexp.MustCompile(`<[^>]*>`)

@@ -9,7 +9,7 @@
   },
   "search": {
     "label": "搜索移动目标",
-    "placeholder": "将页面移至…",
+    "placeholder": "移动页面到…",
     "addToPlaceholder": "搜索要添加到的页面…"
   },
   "dialog": {
@@ -18,7 +18,7 @@
   "results": {
     "empty": "无结果",
     "loadMore": "加载更多",
-    "suggested": "建议",
+    "suggested": "推荐",
     "pages": "页面",
     "teamspaces": "团队协作区"
   },
@@ -30,55 +30,60 @@
     "locked": "页面已锁定",
     "moved": "页面已移动",
     "moveFailed": "无法移动页面",
-    "moveClosedPages": "此页面下有你不能访问的页面，因此无法移动。",
-    "copied": "已为 {{title}} 创建副本到 {{workspace}}",
+    "moveClosedPages": "此页面下有你不能访问的页面，因此无法移动",
+    "copied": "已在 {{workspace}} 中创建 {{title}} 的副本",
+    "copiedCount_other": "已在 {{workspace}} 中为 {{count}} 个页面创建副本",
     "copyFailed": "无法创建页面副本",
-    "copyBlockedByOrganization": "此工作空间的安全设置会阻止将其页面移动或创建副本到其他工作空间",
+    "copyBlockedByOrganization": "此工作空间的安全设置禁止将其页面移动或复制到其他工作空间",
     "movedCountTo_other": "已将 {{count}} 个页面移动到 {{place}}",
-    "movedTo": "将 {{title}} 移动到了 {{place}}",
+    "movedTo": "已将 {{title}} 移到 {{place}}",
     "movedOne": "已移动 {{title}}",
     "movedCount_other": "已移动 {{count}} 个页面",
-    "go": "访问",
+    "go": "前往",
     "undo": "撤消"
   },
   "privateConfirm": "将此页面设为私人？",
   "privateConfirmDetail": "除你之外，没有人能打开此页面。",
   "intoTeamspaceConfirm": "要将此页面移至 {{teamspace}} 吗？",
+  "intoTeamspaceConfirm_unnamed": "要将此页面移至此团队协作区吗？",
   "intoTeamspaceConfirmDetail": "此页面自身的共享设置将被 {{teamspace}} 成员的访问权限取代。",
+  "intoTeamspaceConfirmDetail_unnamed": "此页面自身的共享设置将被此团队协作区成员的访问权限取代。",
   "intoTeamspaceConfirmAction": "移动",
-  "intoTeamspaceFallback": "此团队协作区",
   "tree": {
     "expand": "展开",
-    "collapse": "收起",
-    "empty": "里面没有页面"
+    "collapse": "折叠",
+    "empty": "暂无页面"
   },
   "copy": {
     "notice": "页面无法在工作空间之间移动，但你可以为其创建副本。",
     "searchPlaceholder": "创建页面副本…",
-    "title": "页面将创建副本，而不是被移动",
+    "title": "将创建页面副本，而非移动页面",
     "stays": "原页面会原封不动地留在这里，副本会创建在你选择的工作空间中。",
-    "mayDiffer": "副本可能无法完整迁移：链接、关联关系、权限、版本历史及其他部分可能会失效。",
+    "titleMany": "将为这些页面创建副本，而非移动页面",
+    "staysMany": "原页面会原封不动地留在这里，副本会创建在你选择的工作空间中。",
+    "mayDiffer": "副本可能无法保留全部内容：链接、关联关系、权限、版本历史及其他部分可能会失效。",
     "confirmAction": "创建副本",
-    "progress": "正在复制页面",
+    "progress": "正在创建页面副本",
     "dismiss": "关闭"
   },
   "move": {
-    "notice": "你可以将其移动或创建副本到另一个工作空间。移动后，此工作空间的共享将会结束，与留在此处的数据库的关联关系也会断开。",
+    "notice": "你可以将其移动到另一个工作空间，或在那里创建副本。移动后，此工作空间的共享将会结束，与留在此处的数据库的关联关系也会断开。",
     "preparing": "正在检查要移动的内容…",
     "chooseTitle": "创建页面副本或将其移动到 {{workspace}}",
     "closedPages_other": "此页面下有 {{count}} 个你不能访问的页面，因此无法移动。创建副本只会包含你可以打开的页面。",
-    "duplicateNote": "创建副本会在你选择的工作空间中以新地址复制一份，原页面仍留在这里不动。副本可能无法完整迁移：链接、关联关系、权限、版本历史及其他部分可能会失效。",
-    "moveNote": "移动会将它连同子页面和数据库一起带走，地址保持不变，评论、版本历史和最爱也会一并移动，这里不会留下任何内容。移动会使后续内容断开。",
+    "duplicateNote": "创建副本会让原页面原封不动地留在这里，并在你选择的工作空间中以新地址创建一份副本。副本可能无法保留全部内容：链接、关联关系、权限、版本历史及其他部分可能会失效。",
+    "moveNote": "移动会将它连同子页面和数据库一起带走，地址保持不变，评论、版本历史和收藏也会一并移动，这里不会留下任何内容。",
+    "cutsFollow": "移动会断开以下内容。",
     "nothingCut": "不会断开任何关联关系或共享。",
-    "cutRelations_other": "{{count}} 个与留在此处的数据库的关联关系（{{valuesText}}）将被切断，并移至已删除属性。",
+    "cutRelations_other": "与留在此处的数据库之间的 {{count}} 个关联关系（{{valuesText}}）将被断开，并移至已删除的属性。",
     "cutRelationValues_other": "{{count}} 个值",
     "cutPeople_other": "目前可以打开此页面的 {{count}} 位人员将无法再打开。",
     "cutPeopleAtLeast_other": "目前可以打开此页面的 {{count}} 位或更多人将无法再打开。",
     "cutShares_other": "{{count}} 项共享将结束。",
     "cutLinks_other": "{{count}} 个公开链接或邀请链接将失效。",
-    "cutFavorites_other": "{{count}} 项他人的最爱将被移除。",
-    "across_other": "它与留在此处的页面之间的 {{count}} 个提及和链接，仅对可以打开这两个工作空间的人员开放。",
-    "acrossSynced_other": "{{count}} 个同步区块的原件和副本最终位于不同工作空间时，其内容仅向能同时打开这两个工作空间的人显示。",
+    "cutFavorites_other": "{{count}} 项他人的收藏将被移除。",
+    "across_other": "它与留在此处的页面之间的 {{count}} 个提及和链接，只有能打开这两个工作空间的人才能打开。",
+    "acrossSynced_other": "{{count}} 个同步区块的原始区块和副本将分处不同的工作空间，其内容仅对能打开这两个工作空间的人显示。",
     "cutLinkedViews_other": "跨这两个工作空间显示数据库的 {{count}} 个链接数据库将失去其数据源。",
     "sharedFiles_other": "其他页面也在使用的 {{count}} 个文件将留在此工作空间。",
     "confirmAction": "移动",
@@ -87,7 +92,7 @@
   "workspace": {
     "label": "工作空间：{{name}}",
     "menuLabel": "工作空间",
-    "pagesStayIn": "此工作空间的安全设置会阻止将其页面移动或创建副本到其他工作空间。"
+    "pagesStayIn": "此工作空间的安全设置禁止将其页面移动或复制到其他工作空间。"
   },
   "privateConfirmAction": "移动到私人"
 }

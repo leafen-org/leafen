@@ -7,7 +7,61 @@ import (
 	"github.com/google/uuid"
 )
 
-// A linked database owns its views, and the archive carries them with it.
+// A linked database owns its views, and the archive carries them with it; so
+// does a database of its own that shows another database's source beside it
+// (linkedMembers), for the views of that source.
+
+// workspaceImportArchiveBringsViews reports whether a database's block brings
+// the views it owns in a pass: a linked database's as it is first made, and
+// those of the sources a database shows from others once it takes them
+// (workspaceImportArchiveWithoutLinkedMembers), or they never came in and the
+// import stopped at its end, that many short (2026-12-22).
+func workspaceImportArchiveBringsViews(mode string, content databaseContainerBlockContent) bool {
+	if content.LinkedDatabaseSource {
+		return mode == "root_remaining"
+	}
+	return mode == "full_source" && len(content.LinkedMembers) > 0
+}
+
+// workspaceImportArchiveShownView is a database block's content showing a
+// view the archive holds. One deleted since the database was last opened on it
+// (an API delete leaves the block naming it) is no view there, and the
+// database shows its first, as it does on the screen: refused for that name,
+// the block stopped the whole archive (2026-12-22). So does one naming none,
+// as an archive gave a database brought back halfway (database_half_back.go).
+func workspaceImportArchiveShownView(db *sql.DB, blockType, blockID string, content json.RawMessage) (json.RawMessage, error) {
+	if blockType != graphBlockTypeInlineDatabase {
+		return content, nil
+	}
+	database, err := parseDatabaseContainerBlockContent(content)
+	// dropped read: one that isn't a database's is refused where it is read
+	if err != nil || database.DataSourceID == "" {
+		return content, nil
+	}
+	// dropped read: a read of the archive's own file: one that fails is the archive's, read as no such view
+	if _, err := workspaceImportArchiveReference(db, database.ViewID, workspaceExportItemView); err == nil {
+		return content, nil
+	}
+	views, err := workspaceImportArchiveViewIDs(db, workspaceImportArchiveViewContainer+` = ?`, blockID)
+	if err != nil {
+		return nil, err
+	}
+	if !database.LinkedDatabaseSource || len(views) == 0 {
+		if views, err = workspaceImportArchiveViewIDs(db,
+			`json_extract(value_json, '$.dataSourceId') = ? AND `+workspaceImportArchiveViewContainer+` = ''`, database.DataSourceID); err != nil {
+			return nil, err
+		}
+	}
+	fields := map[string]any{}
+	if json.Unmarshal(content, &fields) != nil {
+		return nil, workspaceImportInputError()
+	}
+	delete(fields, "viewId")
+	if len(views) > 0 {
+		fields["viewId"] = views[0]
+	}
+	return json.Marshal(fields)
+}
 
 type workspaceImportArchiveLinkedView struct {
 	SourceID string
@@ -48,6 +102,11 @@ func workspaceImportArchiveLinkedViewSources(db *sql.DB, blockID string) ([]work
 func workspaceImportArchiveLinkedViewSelection(
 	db *sql.DB, block archiveBlockValue, mappedBlockID string,
 ) ([]graphOperation, string, error) {
+	content, err := parseDatabaseContainerBlockContent(block.Content)
+	// dropped read: one that isn't a database's selects no view
+	if block.Type != graphBlockTypeInlineDatabase || err != nil || !content.LinkedDatabaseSource {
+		return nil, "", nil
+	}
 	operations, err := workspaceImportArchiveLinkedViewOperations(db, block, mappedBlockID)
 	if err != nil || len(operations) == 0 {
 		return nil, "", err
@@ -65,14 +124,10 @@ func workspaceImportArchiveLinkedViewOperations(
 		return nil, nil
 	}
 	content, err := parseDatabaseContainerBlockContent(block.Content)
-	if err != nil || !content.LinkedDatabaseSource {
+	if err != nil || !content.LinkedDatabaseSource && len(content.LinkedMembers) == 0 {
 		return nil, err
 	}
 	sources, err := workspaceImportArchiveLinkedViewSources(db, block.ID)
-	if err != nil {
-		return nil, err
-	}
-	dataSourceID, err := workspaceImportArchiveReference(db, content.DataSourceID, workspaceExportItemDataSource)
 	if err != nil {
 		return nil, err
 	}
@@ -80,6 +135,11 @@ func workspaceImportArchiveLinkedViewOperations(
 	selected := -1
 	for _, source := range sources {
 		id, err := workspaceImportArchiveReference(db, source.SourceID, workspaceExportItemView)
+		if err != nil {
+			return nil, err
+		}
+		// Each view shows its own source of those the database shows.
+		dataSourceID, err := workspaceImportArchiveReference(db, source.Value.DataSourceID, workspaceExportItemDataSource)
 		if err != nil {
 			return nil, err
 		}
@@ -96,6 +156,9 @@ func workspaceImportArchiveLinkedViewOperations(
 		}})
 	}
 	if len(operations) == 0 {
+		if !content.LinkedDatabaseSource {
+			return nil, nil
+		}
 		return nil, workspaceImportInputError()
 	}
 	if selected < 0 {
@@ -109,11 +172,17 @@ func workspaceImportArchiveLinkedViewOperations(
 // block brings, to come right after it on its page or its database page's
 // body (2026-11-17: a database page's linked database came without them).
 func workspaceImportArchiveLinkedViewItems(
-	db *sql.DB, encoded string, block workspaceImportStagedItem,
+	db *sql.DB, mode, encoded string, block workspaceImportStagedItem,
 ) ([]workspaceImportStagedItem, error) {
 	value := archiveBlockValue{}
 	if json.Unmarshal([]byte(encoded), &value) != nil || block.Operation == nil || block.Operation.Block == nil {
 		return nil, workspaceImportInputError()
+	}
+	if value.Type != graphBlockTypeInlineDatabase {
+		return nil, nil
+	}
+	if content, err := parseDatabaseContainerBlockContent(value.Content); err != nil || !workspaceImportArchiveBringsViews(mode, content) {
+		return nil, err
 	}
 	views, err := workspaceImportArchiveLinkedViewOperations(db, value, block.Operation.Block.ID)
 	if err != nil {

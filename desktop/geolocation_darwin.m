@@ -16,16 +16,18 @@
 // through WebKit's geolocation provider (its C API) — given none, the page's
 // ask ran out of time (on the test app).
 //
-// So the app's own page (its wails: origin; never another) is answered by
-// Core Location: the first ask has the system ask the person once, with the
-// app's NSLocationWhenInUseUsageDescription (in the person's language,
+// So the app's own page (its wails: origin) is answered by Core Location, and
+// a page of a server's the app is signed in to once the person let that
+// server have the location (page_asks_location.go); no other is. The first ask
+// has the system ask the person once, with the app's
+// NSLocationWhenInUseUsageDescription (in the person's language,
 // scripts/system-ask-words.mjs), and list Leafen under the system's Location
-// Services, where it is turned on or off later. WebKit's own answer is
-// always yes, once the system has an answer — WebKit keeps a "no" for the
-// page's life — and the provider decides each time a position is asked for:
-// allowed, the page has the position Core Location finds; refused, or with
-// Location Services off, it hears so in the words below and says where to
-// turn it on, and once turned on there the next ask has it. The signed Mac
+// Services, where it is turned on or off later. For those pages WebKit's own
+// answer is then always yes, once the system has an answer — WebKit keeps a
+// "no" for the page's life — and the provider decides each time a position is
+// asked for: allowed, the page has the position Core Location finds; refused,
+// or with Location Services off, it hears so in the words below and says where
+// to turn it on, and once turned on there the next ask has it. The signed Mac
 // app also needs the hardened runtime's location entitlement
 // (desktop/build/darwin/entitlements.plist).
 //
@@ -35,7 +37,7 @@
 
 // What the page hears when the system doesn't let the app have the location:
 // a position WebKit couldn't find, with these words, which the page reads as
-// a refusal (web/src/components/database/placeCurrentPosition.ts).
+// a refusal (shared-web/src/locationRefused.ts).
 static const char *leafenLocationRefused = "leafen: location not allowed";
 
 // WebKit's geolocation provider, from its C API (WKGeolocationManager.h,
@@ -211,21 +213,62 @@ static LeafenLocation *leafenLocation(void) {
 	return location;
 }
 
-static BOOL leafenOwnPage(WKSecurityOrigin *origin) {
-	return [origin isKindOfClass:[WKSecurityOrigin class]] && [origin.protocol isEqualToString:@"wails"];
+// The app's answers (page_asks.go), and the person's (page_asks_location.go).
+enum { LeafenAskRefused, LeafenAskGiven, LeafenAskPerson };
+extern int leafenLocationAsks(char *address);
+extern void leafenAskLocation(int asked, char *address);
+
+// The address of the page or the frame that asks; "" for one with no origin.
+static NSString *leafenOriginAddress(WKSecurityOrigin *origin) {
+	if (![origin isKindOfClass:[WKSecurityOrigin class]] || !origin.protocol.length) return @"";
+	NSString *host = origin.host ?: @"";
+	if ([host containsString:@":"] && ![host hasPrefix:@"["]) host = [NSString stringWithFormat:@"[%@]", host];
+	NSString *address = [NSString stringWithFormat:@"%@://%@", origin.protocol, host];
+	return origin.port > 0 ? [address stringByAppendingFormat:@":%ld", (long)origin.port] : address;
 }
 
-// The page's ask answered: yes for the app's own page once the system has
-// answered for the app (the provider then decides each time), no for any other.
-static void leafenAnswerAsk(WKWebView *webView, WKSecurityOrigin *origin, void (^decision)(BOOL)) {
+// The asks waiting for what the person says of a server, by their number.
+static NSMutableDictionary<NSNumber *, void (^)(BOOL)> *leafenLocationWaits(void) {
+	static NSMutableDictionary<NSNumber *, void (^)(BOOL)> *waits;
+	if (!waits) waits = [NSMutableDictionary dictionary];
+	return waits;
+}
+
+void leafenLocationSaid(int asked, bool yes) {
+	void (^said)(BOOL) = leafenLocationWaits()[@(asked)];
+	[leafenLocationWaits() removeObjectForKey:@(asked)];
+	if (said) said(yes);
+}
+
+// The page's ask answered: where the app gives it, or the person does, yes
+// once the system has answered for the app (the provider then decides each
+// time), else no. The page's own ask, no frame's in it, says which page of its
+// site asks.
+static void leafenAnswerAsk(WKWebView *webView, WKSecurityOrigin *origin, id frame, void (^decision)(BOOL)) {
 	if (!decision) return;
-	if (!leafenOwnPage(origin) || ![webView isKindOfClass:[WKWebView class]]) {
-		decision(NO);
+	NSString *address = leafenOriginAddress(origin);
+	if (address.length && [webView isKindOfClass:[WKWebView class]] && [frame isKindOfClass:[WKFrameInfo class]] && ((WKFrameInfo *)frame).mainFrame) {
+		NSString *page = webView.URL.absoluteString;
+		if ([page hasPrefix:[address stringByAppendingString:@"/"]]) address = page;
+	}
+	void (^answered)(BOOL) = ^(BOOL yes) {
+		if (!yes) {
+			decision(NO);
+			return;
+		}
+		LeafenLocation *location = leafenLocation();
+		[location provide:webView];
+		[location whenAnswered:^{ decision(YES); }];
+	};
+	int answer = [webView isKindOfClass:[WKWebView class]] ? leafenLocationAsks((char *)address.UTF8String) : LeafenAskRefused;
+	if (answer != LeafenAskPerson) {
+		answered(answer == LeafenAskGiven);
 		return;
 	}
-	LeafenLocation *location = leafenLocation();
-	[location provide:webView];
-	[location whenAnswered:^{ decision(YES); }];
+	static int asked;
+	asked++;
+	leafenLocationWaits()[@(asked)] = answered;
+	leafenAskLocation(asked, (char *)address.UTF8String);
 }
 
 // WebKit's ask with the asking origin and frame (macOS 12 and later),
@@ -234,12 +277,12 @@ static void leafenAnswerAsk(WKWebView *webView, WKSecurityOrigin *origin, void (
 static void leafenLocationForOrigin(id delegate, SEL command, WKWebView *webView, WKSecurityOrigin *origin, id frame,
 		void (^decision)(WKPermissionDecision)) {
 	if (!decision) return;
-	leafenAnswerAsk(webView, origin, ^(BOOL allowed) { decision(allowed ? WKPermissionDecisionGrant : WKPermissionDecisionDeny); });
+	leafenAnswerAsk(webView, origin, frame, ^(BOOL allowed) { decision(allowed ? WKPermissionDecisionGrant : WKPermissionDecisionDeny); });
 }
 
 // The older ask, with the frame alone.
 static void leafenLocationForFrame(id delegate, SEL command, WKWebView *webView, id frame, void (^decision)(BOOL)) {
-	leafenAnswerAsk(webView, [frame isKindOfClass:[WKFrameInfo class]] ? ((WKFrameInfo *)frame).securityOrigin : nil, decision);
+	leafenAnswerAsk(webView, [frame isKindOfClass:[WKFrameInfo class]] ? ((WKFrameInfo *)frame).securityOrigin : nil, frame, decision);
 }
 
 // leafenAnswerLocation gives a web view delegate's class both answers;

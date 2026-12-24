@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
 import { confirmAction } from "@/components/ConfirmActionDialog";
+import { askNextManagers } from "@/components/admin/askNextManagers";
 import {
   changeManagedUser,
   logOutManagedUser,
@@ -186,6 +187,8 @@ export function ManagedUserProfile({ session, organizationId, user, onChange, on
               <button type="button" className={settingsStyles.secondaryButton} disabled={busy} data-managed-user-suspend
                 onClick={() => void asked({ message: t("managedUserSuspendQuestion", { name: displayName }),
                   detail: t("managedUserSuspendDescription"), confirmLabel: t("managedUserSuspendConfirm") }, async () => {
+                  // Someone who also administers the server is asked who manages the apps this person alone does; anyone else's press goes on.
+                  if (!await askNextManagers(session, { id: user.id, name: displayName })) return "";
                   onChange(await setManagedUserSuspended(session, organizationId, user.id, true));
                   return t("managedUserSuspended", { name: displayName });
                 })}>

@@ -23,6 +23,8 @@ import (
 // block is what its icon shows without an icon of its own, as a page's does;
 // its body's revision, which each body change moves on, is what an open
 // view reads its body's words again by (a card's "페이지 콘텐츠", a feed post).
+// Its createdAt is its place among the rows made, which a screen orders them
+// by (database_row_made_order.go).
 // A Notion person or integration a migration kept stands as its maker, and
 // as its last editor while it is as the migration left it, for the account
 // its record keeps (notion_imported_authors.go).
@@ -34,7 +36,7 @@ const graphRowPayloadColumn = `json_patch(json_object('id', [[row]].[[id]], 'dat
 					'coverPosition', COALESCE([[row_record]].[[cover_position]], 0),
 					'archivedAt', COALESCE([[row_record]].[[archived_at]], ''),
 					'archivedBy', COALESCE([[row_record]].[[archived_by]], ''),
-					'createdAt', strftime('%Y-%m-%dT%H:%M:%fZ', COALESCE([[page]].[[created]], [[row]].[[created]]) / 1000.0, 'unixepoch'),
+					'createdAt', strftime('%Y-%m-%dT%H:%M:%fZ', [[row]].[[created]] / 1000.0, 'unixepoch'),
 					'createdBy', ` + databaseRowKeptCreatedBySQL + `,
 					'updatedAt', strftime('%Y-%m-%dT%H:%M:%fZ', COALESCE([[page]].[[updated]], [[row]].[[updated]]) / 1000.0, 'unixepoch'),
 					'lastEditedBy', ` + databaseRowKeptLastEditedBySQL + `,
@@ -92,12 +94,8 @@ func graphReadItemsWithRowValues(app core.App, owner string, stored []storedGrap
 	if err != nil {
 		return nil, err
 	}
-	if err := hideTrashedRelationTargets(app, storedValues); err != nil {
-		return nil, err
-	}
-	// A property in Deleted properties gives its values back once restored
-	// (database_property_trash_values.go).
-	if storedValues, err = withoutDeletedPropertyValues(app, storedValues); err != nil {
+	// As a screen reads them (graphRowValuesShown).
+	if storedValues, err = graphRowValuesShown(app, storedValues); err != nil {
 		return nil, err
 	}
 	for _, storedValue := range storedValues {

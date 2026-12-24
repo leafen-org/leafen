@@ -13,7 +13,7 @@
   "exceptionsDescription": "Müəyyən şəxslər üçün standartdan fərqli giriş təyin edin",
   "fullAccessEveryone": "Tam girişi olan hər kəs",
   "fullAccess": "Tam giriş",
-  "fullAccessTip": "Bu xüsusiyyət verilənlər bazasını izləyir: orada tam giriş burada da tam giriş deməkdir.",
+  "fullAccessTip": "Bu xüsusiyyət verilənlər bazasına tabedir: orada tam giriş burada da tam giriş deməkdir",
   "fullAccessStays": "Verilənlər bazasına tam giriş {{who}} üçün bu xüsusiyyətin görünməsini və redaktə edilə bilməsini təmin edir. Bu xüsusiyyəti gizlətmək üçün verilənlər bazasının paylaşımında həmin girişi azaldın.",
   "holderWorkspace": "İş sahəsinin bütün üzvləri",
   "holderTeamspaceMembers": "Komanda sahəsi üzvləri",
@@ -28,14 +28,14 @@
   "unknownPerson": "Naməlum şəxs",
   "reset": "Təmizlə",
   "save": "Yadda saxla",
-  "saved": "{{name}} üçün giriş qaydaları saxlanıldı",
-  "saveFailed": "Qaydaları saxlamaq alınmadı",
+  "saved": "{{name}} üçün giriş qaydaları yadda saxlandı",
+  "saveFailed": "Qaydaları yadda saxlamaq mümkün olmadı",
   "loadFailed": "Qaydaları yükləmək alınmadı",
-  "discardTitle": "Dəyişikliklər ləğv edilsin?",
+  "discardTitle": "Dəyişikliklərdən imtina edilsin?",
   "discardBody": "Bu qaydada etdiyiniz dəyişikliklər hələ yadda saxlanmayıb. İndi bağlasanız, itiriləcək.",
-  "discard": "Dəyişiklikləri ləğv et",
+  "discard": "Dəyişikliklərdən imtina et",
   "keepEditing": "Redaktəyə davam et",
-  "previewAs": "Kimi önizlə",
+  "previewAs": "Bu şəxs kimi önizlə",
   "previewSearch": "Şəxsləri axtar",
   "previewNoPeople": "Şəxs tapılmadı",
   "inheritedNote": "Verilənlər bazasına girişdən miras alınıb",
@@ -56,7 +56,7 @@
   },
   "previewCondition": {
     "mentioned": "{{property}} xüsusiyyətində seçildikdə",
-    "pageCreator": "Səhifəni yaratdıqda",
+    "pageCreator": "Səhifəni özü yaradıbsa",
     "highestWins": "Bunlardan bir neçəsi bir səhifəyə tətbiq olunanda ən yüksək giriş nəzərə alınır."
   },
   "selfName": "{{name}} (Siz)",
@@ -71,9 +71,9 @@
     "inherit": "Verilənlər bazasından miras al",
     "inheritDescription": "Hər şəxs bu verilənlər bazasına artıq malik olduğu girişi saxlayır",
     "edit": "Xüsusiyyəti və dəyərləri redaktə edə bilər",
-    "editDescription": "Bu xüsusiyyətin dəyərlərini və ayarlarını redaktə edin",
+    "editDescription": "Bu xüsusiyyətin dəyərlərini və parametrlərini redaktə edir",
     "edit_values": "Yalnız dəyərləri redaktə edə bilər",
-    "edit_valuesDescription": "Bu xüsusiyyətin dəyərlərini redaktə edin",
+    "edit_valuesDescription": "Bu xüsusiyyətin dəyərlərini redaktə edir",
     "view": "Xüsusiyyəti və dəyərləri görə bilər",
     "viewDescription": "Xüsusiyyəti və dəyərlərini görür",
     "view_property": "Yalnız xüsusiyyəti görə bilər",
@@ -86,5 +86,7 @@
     "nonePersonPropertyDescription": "Xüsusiyyətin dəyərləri görünmür"
   },
   "principalsLoadFailed": "Qruplar və tətbiqlər yüklənə bilmədi",
-  "previewFailed": "Önizləmə yüklənə bilmədi."
+  "previewFailed": "Önizləmə yüklənə bilmədi.",
+  "holdersNamedMore_one": "{{names}} və daha {{count}}",
+  "holdersNamedMore_other": "{{names}} və daha {{count}}"
 }

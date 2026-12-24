@@ -76,15 +76,15 @@ export function ConnectionSAMLLogin({ busy, canManageSecurity, organizationId, r
   const samlSignInUrl = samlEndpointUrl(`${samlApiRoot}/auth/saml/${samlEntry}/start`);
 
   // Each switch and choice saves at once, and what shows is what was saved:
-  // a refused save doesn't read as on (2026-10-16).
-  async function saveSso(draft: SsoDraft) {
-    const next = await runAction("sso", (context) => service.updateSAML(context, {
-      ...draft,
-      issuer: draft.issuer.trim(),
-      loginUrl: draft.loginUrl.trim(),
-      certificate: draft.certificate.trim(),
-      emailAttribute: draft.emailAttribute?.trim() || "email",
-    }));
+  // a refused save doesn't read as on (2026-10-16). A save sends only what it
+  // changes, so what another administrator changed meanwhile stays.
+  async function saveSso(change: Partial<SsoDraft>) {
+    const sent = { ...change };
+    if (sent.issuer !== undefined) sent.issuer = sent.issuer.trim();
+    if (sent.loginUrl !== undefined) sent.loginUrl = sent.loginUrl.trim();
+    if (sent.certificate !== undefined) sent.certificate = sent.certificate.trim();
+    if (sent.emailAttribute !== undefined) sent.emailAttribute = sent.emailAttribute.trim() || "email";
+    const next = await runAction("sso", (context) => service.updateSAML(context, sent));
     if (!next) return false;
     setSso(initialSso({ ...snapshot, saml: next }));
     setSamlProvider(next.provider);
@@ -95,7 +95,7 @@ export function ConnectionSAMLLogin({ busy, canManageSecurity, organizationId, r
   // turning it off also ends requiring it, which only holds while it is on.
   function setSsoEnabled(enabled: boolean) {
     if (enabled && !samlProvider) setEditingSso({ ...sso, enabled: true });
-    else void saveSso(enabled ? { ...sso, enabled } : { ...sso, enabled, enforcement: "optional" });
+    else void saveSso(enabled ? { enabled } : { enabled, enforcement: "optional" });
   }
 
   // 계정 자동 생성's switch: on, someone the identity provider signs in
@@ -103,7 +103,7 @@ export function ConnectionSAMLLogin({ busy, canManageSecurity, organizationId, r
   // in by its own ways (the documents' "신원" names the workspace).
   const autoCreate = sso.accountCreation === "automatic";
   function setAutoCreate(on: boolean) {
-    void saveSso({ ...sso, accountCreation: on ? "automatic" : "off" });
+    void saveSso({ accountCreation: on ? "automatic" : "off" });
   }
 
   async function setServiceReturn(added: boolean) {
@@ -140,7 +140,7 @@ export function ConnectionSAMLLogin({ busy, canManageSecurity, organizationId, r
         </div>
         <AppSelect aria-label={t("enterpriseEnforcement")} look="setting" menuWidth={280} value={sso.enforcement} data-saml-enforcement
           disabled={!canManageSecurity || !sso.enabled || busy === "sso"}
-          onChange={(event) => void saveSso({ ...sso, enforcement: event.target.value as SsoDraft["enforcement"] })}>
+          onChange={(event) => void saveSso({ enforcement: event.target.value as SsoDraft["enforcement"] })}>
           <option value="optional">{t("enterpriseOptional")}</option>
           <option value="required_for_verified_domains">{t("enterpriseVerifiedDomains")}</option>
           <option value="required_for_all_members">{t("enterpriseAllMembers")}</option>
@@ -180,7 +180,7 @@ export function ConnectionSAMLLogin({ busy, canManageSecurity, organizationId, r
         </div>
       ) : null}
       {editingSso ? (
-        <SamlConfigDialog initial={editingSso} certificateKept={Boolean(samlProvider)} busy={busy === "sso"}
+        <SamlConfigDialog initial={editingSso} current={sso} certificateKept={Boolean(samlProvider)} busy={busy === "sso"}
           result={result} onSave={saveSso} onClose={() => setEditingSso(null)} />
       ) : null}
     </section>

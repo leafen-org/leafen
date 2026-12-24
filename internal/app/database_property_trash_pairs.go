@@ -179,6 +179,9 @@ func trashDatabaseRelationPartner(
 	app core.App, target databasePropertyTrashTarget, partner databaseRelationPartner,
 	choice, actorID, requestID string, now time.Time,
 ) error {
+	if err := refuseUnderHold(app, partner.PageID); err != nil {
+		return err
+	}
 	if choice == databasePropertyRelatedKeep {
 		return admitDatabaseRelationPairWork(app, target.Owner, target.WorkspaceID, actorID, "property-trash-keep:"+requestID,
 			[]databaseRelationPairWork{{Kind: databaseRelationPairDelete, Payload: databaseRelationPairPayload{

@@ -52,11 +52,26 @@ type slackLine struct {
 	// waits in the outbox); wake says there are messages to send.
 	in   chan func(context.Context) error
 	wake chan struct{}
+	// behind are the channels of which something said there may not have come
+	// (fill), among how many of those that came late took their places before
+	// what was said here since, and missedLooks how often in a row Slack
+	// didn't answer (look): the receiver's alone.
+	behind      map[string]bool
+	among       map[string]int
+	missedLooks int
+	// first is how far those channels had been heard that were joined before
+	// that was kept, read before anything more goes there.
+	first map[string]int64
+	// turning is held as a channel stops or goes on, said once.
+	turning sync.Mutex
 	// faces are people's pictures on Slack, asked are people here already
 	// looked for there.
 	mu    sync.Mutex
 	faces map[string]string
 	asked map[string]bool
+	// deaf is why nothing is heard of Slack, and mute why it doesn't take
+	// calls, "" for either that is well.
+	deaf, mute string
 	// saying is held from a message's going there until its pair is
 	// written: what Slack tells of it meanwhile — an answer in its thread,
 	// a reaction, its deletion — can come before its answer to us does.
@@ -124,11 +139,15 @@ func (bridges *bridges) open(ctx context.Context, data *store.Store) {
 						continue
 					}
 					line := &slackLine{bridges: bridges, data: data, link: link, workspace: workspace, slack: bridges.client(bot), app: bridges.client(app),
-						in: make(chan func(context.Context) error, 4096), wake: make(chan struct{}, 1), faces: map[string]string{}, asked: map[string]bool{}}
+						in: make(chan func(context.Context) error, 4096), wake: make(chan struct{}, 1), faces: map[string]string{}, asked: map[string]bool{},
+						behind: map[string]bool{}, among: map[string]int{}, first: map[string]int64{}}
 					lines[workspace.ID] = line
 					for _, bridge := range line.channels(ctx) {
 						if channel, err := data.ChannelByPK(ctx, 0, bridge.Conversation); err == nil {
 							joined[channel.ID] = bridged{line: line, bridge: bridge}
+						}
+						if bridge.Heard == 0 {
+							line.first[bridge.ID], _ = heardOnce(ctx, data, bridge)
 						}
 					}
 				}
@@ -142,6 +161,7 @@ func (bridges *bridges) open(ctx context.Context, data *store.Store) {
 		guard.Go("bridge listening", func() { line.listen(ctx) })
 		guard.Go("bridge receiving", func() { line.receive(ctx) })
 		guard.Go("bridge sending", func() { line.send(ctx) })
+		guard.Go("bridge looking", func() { line.looking(ctx) })
 	}
 }
 
@@ -195,61 +215,52 @@ func (bridges *bridges) hear(event realtime.Event) {
 		ts, _ := event["deleted_ts"].(string)
 		job = bridgeJob{Kind: "delete", TS: ts}
 	default:
-		select {
-		case to.line.wake <- struct{}{}:
-		default:
-		}
+		to.line.waken()
 		return
 	}
 	// Written down, never let go: done in its order by the line's sender.
 	job.Bridge = to.bridge.ID
-	bridges.web.outbox.put(to.line.target(), job)
+	bridges.web.outbox.put(bridgeTarget(to.bridge.ID), job)
+	to.line.waken()
 }
 
 // listen hears what happens on Slack for as long as the line is open.
 func (line *slackLine) listen(ctx context.Context) {
+	give := func(job func(context.Context) error) {
+		select {
+		case line.in <- job:
+		case <-ctx.Done():
+		}
+	}
+	// lost counts the connections in a row that couldn't be made.
+	lost := 0
+	line.app.Lost = func(error) {
+		if lost++; lost >= tries {
+			line.trouble(ctx, func(deaf, _ *string) { *deaf = unreachable })
+		}
+	}
 	err := slackline.Listen(ctx, line.app, func() {
-		line.trouble(ctx, "")
-		line.in <- line.catchUp
+		lost = 0
+		line.trouble(ctx, func(deaf, _ *string) { *deaf = "" })
+		// What was said before the line stood comes before what it hears.
+		give(func(ctx context.Context) error {
+			for _, bridge := range line.channels(ctx) {
+				line.behind[bridge.ID] = true
+			}
+			return line.look(ctx)
+		})
 	}, func(raw json.RawMessage) {
 		event := slackEvent{}
 		if json.Unmarshal(raw, &event) != nil {
 			return
 		}
 		if job := line.heard(event); job != nil {
-			select {
-			case line.in <- job:
-			case <-ctx.Done():
-			}
+			give(job)
 		}
 	})
 	if ctx.Err() == nil && err != nil {
-		line.trouble(ctx, whyOf(err))
+		line.trouble(ctx, func(deaf, _ *string) { *deaf = whyOf(err) })
 	}
-}
-
-// whyOf is a refusal of Slack's by its name, for the administrators.
-func whyOf(err error) string {
-	for _, code := range []string{"invalid_auth", "not_authed", "account_inactive", "token_revoked", "token_expired", "missing_scope", "not_allowed_token_type", "not_in_channel", "channel_not_found", "is_archived"} {
-		if slackline.Refused(err, code) {
-			return code
-		}
-	}
-	return "unreachable"
-}
-
-// trouble notes why the line isn't working, "" that it is, and has the
-// administrators' screens say so.
-func (line *slackLine) trouble(ctx context.Context, why string) {
-	line.mu.Lock()
-	same := line.link.Trouble == why
-	line.link.Trouble = why
-	line.mu.Unlock()
-	if same {
-		return
-	}
-	_ = line.data.Write(ctx, func(writer *store.Writer) error { return writer.SlackTrouble(line.link.ID, why) })
-	line.bridges.web.sendToWorkspace(ctx, line.me(store.User{}), realtime.Event{"type": "bridge_changed"})
 }
 
 // afterSaying waits for a message going there now to be paired: what Slack
@@ -285,17 +296,20 @@ func (line *slackLine) receive(ctx context.Context) {
 }
 
 // attempt does something, again after a while when the way failed; what
-// Slack refuses is let go.
-func (line *slackLine) attempt(ctx context.Context, job func(context.Context) error) {
+// Slack refuses is let go. It returns the way's failure, given up.
+func (line *slackLine) attempt(ctx context.Context, job func(context.Context) error) error {
 	for try := 1; ; try++ {
 		err := job(ctx)
-		if err == nil || ctx.Err() != nil || slackline.Refused(err) || try == tries {
-			return
+		if err == nil || slackline.Refused(err) {
+			return nil
+		}
+		if ctx.Err() != nil || try == tries {
+			return err
 		}
 		select {
 		case <-time.After(time.Duration(try*try) * time.Second):
 		case <-ctx.Done():
-			return
+			return ctx.Err()
 		}
 	}
 }
@@ -303,40 +317,62 @@ func (line *slackLine) attempt(ctx context.Context, job func(context.Context) er
 // send says there what is said here, in its order: what was said while the
 // line was down first.
 func (line *slackLine) send(ctx context.Context) {
-	wait := time.Second
+	wait, failed := time.Second, 0
 	line.wake <- struct{}{}
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-line.bridges.web.outbox.heard(line.target()):
 		case <-line.wake:
 		}
-		err := errors.Join(line.sayAll(ctx), line.sendKept(ctx))
+		err := line.sayAll(ctx)
 		if err == nil {
-			wait = time.Second
+			wait, failed = time.Second, 0
 			continue
 		}
-		if slackline.Refused(err) {
-			line.trouble(ctx, whyOf(err))
+		switch {
+		case slackline.Refused(err, tokenRefused...):
+			line.trouble(ctx, func(_, mute *string) { *mute = whyOf(err) })
 			wait = 5 * time.Minute
-		}
-		guard.After(wait, "bridge woken", func() {
-			select {
-			case line.wake <- struct{}{}:
-			default:
+		case slackline.Refused(err):
+			wait = 5 * time.Minute
+		default:
+			if failed++; failed >= tries {
+				line.trouble(ctx, func(_, mute *string) { *mute = unreachable })
 			}
-		})
+		}
+		guard.After(wait, "bridge woken", line.waken)
 		wait = min(2*wait, 5*time.Minute)
 	}
 }
 
+// sayAll says there what is new here, and does the changes written down, a
+// channel at a time: one that has stopped waits, and holds back no other.
 func (line *slackLine) sayAll(ctx context.Context) error {
 	var failed error
 	for _, bridge := range line.channels(ctx) {
-		if err := line.sayNew(ctx, bridge); err != nil {
-			failed = err
+		if stopped(bridge.Trouble) {
+			continue
 		}
+		err := line.sayNew(ctx, bridge)
+		if err == nil {
+			// A change of what is yet to be said waited for it to be.
+			err = line.sendKept(ctx, bridge)
+		}
+		switch {
+		case err == nil:
+			if bridge.Trouble == turnedAway {
+				line.goOn(ctx, bridge.ID, 0, false)
+			}
+			continue
+		case slackline.Refused(err, outOfIt...):
+			// The line sees when its app is back in it (look).
+			line.stop(ctx, bridge.ID, whyOf(err))
+			continue
+		case slackline.Refused(err) && !slackline.Refused(err, tokenRefused...):
+			line.stop(ctx, bridge.ID, turnedAway)
+		}
+		failed = err
 	}
 	return failed
 }
@@ -384,24 +420,36 @@ func (line *slackLine) heard(event slackEvent) func(context.Context) error {
 	if bridge.ID == "" {
 		return nil
 	}
+	do := line.asks(event)
+	if do == nil {
+		return nil
+	}
+	return func(ctx context.Context) error { return line.within(ctx, bridge.ID, do) }
+}
+
+// asks is what an event of Slack's in a joined channel asks for here, nil
+// for nothing.
+func (line *slackLine) asks(event slackEvent) func(context.Context, store.Bridge) error {
 	switch {
 	case event.Type == "reaction_added" || event.Type == "reaction_removed":
 		if event.User == line.link.BotUser || event.Item.Type != "message" {
 			return nil
 		}
-		return func(ctx context.Context) error {
+		return func(ctx context.Context, bridge store.Bridge) error {
 			return line.reactionIn(ctx, bridge, event.Item.TS, event.Reaction, event.User, event.Type == "reaction_added")
 		}
 	case event.Type != "message":
 		return nil
 	case event.Subtype == "message_changed":
-		return func(ctx context.Context) error { return line.changeIn(ctx, bridge, event.Changed) }
+		return func(ctx context.Context, bridge store.Bridge) error { return line.changeIn(ctx, bridge, event.Changed) }
 	case event.Subtype == "message_deleted":
-		return func(ctx context.Context) error { return line.deleteIn(ctx, bridge, event.DeletedTS) }
+		return func(ctx context.Context, bridge store.Bridge) error {
+			return line.deleteIn(ctx, bridge, event.DeletedTS)
+		}
 	}
 	message := slackexport.Message{}
 	if json.Unmarshal(event.raw, &message) != nil {
 		return nil
 	}
-	return func(ctx context.Context) error { return line.messageIn(ctx, bridge, message) }
+	return func(ctx context.Context, bridge store.Bridge) error { return line.messageIn(ctx, bridge, message) }
 }

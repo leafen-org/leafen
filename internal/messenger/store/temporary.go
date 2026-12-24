@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-// stepTemporaryMembers lets a person join a channel for a while, as Slack's
-// "참여…" (today only, 48 hours, a week): they leave it when the time comes,
-// unless they keep the membership first.
+// stepTemporaryMembers lets a person join a channel for a while (today only, 48
+// hours, a week): they leave it when the time comes, unless they keep the
+// membership first.
 const stepTemporaryMembers = `
 ALTER TABLE conversation_members ADD COLUMN leave_at INTEGER;
 CREATE INDEX conversation_members_leave_at ON conversation_members(leave_at) WHERE leave_at IS NOT NULL;
@@ -27,6 +27,7 @@ func (w *Writer) SetLeaveAt(conversation, user, at int64) error {
 // LeaveIfDue takes a member out of a conversation when their time in it
 // has come, saying whether it had.
 func (w *Writer) LeaveIfDue(conversation, user int64, now time.Time) (bool, error) {
+	w.noticeTo(user)
 	result, err := w.exec(`DELETE FROM conversation_members WHERE conversation = ? AND user = ? AND leave_at IS NOT NULL AND leave_at <= ?`,
 		conversation, user, seconds(now))
 	if err != nil {

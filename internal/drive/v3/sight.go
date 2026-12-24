@@ -12,10 +12,9 @@ import (
 // they came to by a link and kept something of; what others keep in their
 // folders; and all in the
 // folders these open, at any depth, down to a folder whose access is
-// limited. Google's lists find the same. Each list and search starts from
-// these, so it reads what the person may see, never every item on the
-// server, and each item it shows is asked its role (roles), so one no longer
-// theirs drops out.
+// limited. Each list and search starts from these, so it reads what the person
+// may see, never every item on the server, and each item it shows is asked its
+// role (roles), so one no longer theirs drops out.
 type sight struct {
 	// domains are the organization and the target audiences whose permissions
 	// reach them, as a JSON list, "[]" for someone outside it (domainsOf): what
@@ -44,6 +43,10 @@ const openFolders = `WITH RECURSIVE open(id) AS (
 	SELECT id FROM open`
 
 func (api *API) sightOf(ctx context.Context, q querier, person member) (*sight, error) {
+	if person.run != nil {
+		// An app has its own place, and no more (place.go).
+		return &sight{domains: "[]", drives: []string{person.rootFolderID}}, nil
+	}
 	now := Now()
 	domains, err := api.domainsOf(ctx, person)
 	if err != nil {
@@ -103,7 +106,7 @@ type keptAway struct{ id, parent string }
 // into: one whose ownership came to them, or in a folder no longer shared
 // with them. open are the folders shared with them or their groups; a folder
 // they see otherwise — open to the organization or to whoever has its link —
-// keeps what is theirs in it, as the original's does.
+// keeps what is theirs in it.
 func (api *API) looseOf(ctx context.Context, q querier, person member, open []string) ([]string, error) {
 	rows, err := q.QueryContext(ctx, `SELECT f.id, f.parent_id FROM guests g JOIN files f ON f.id = g.file_id WHERE g.owner_id = ?`, person.UserID)
 	if err != nil {
@@ -217,6 +220,10 @@ func (known *roles) on(ctx context.Context, id string) (heldOn, error) {
 // permissions, and what its folder gives — a role on it, or an editor's
 // when the folder is the person's.
 func (known *roles) of(ctx context.Context, item *file) (string, error) {
+	// An app's place says it of each item whole, its folders' access counted.
+	if placed, role, err := known.api.placeRole(ctx, known.q, known.person, item); err != nil || placed {
+		return role, err
+	}
 	alone := *item
 	alone.InheritedOff = true
 	role, err := known.api.role(ctx, known.q, known.person, &alone)
@@ -244,4 +251,45 @@ func (known *roles) of(ctx context.Context, item *file) (string, error) {
 		above.role = "writer"
 	}
 	return better(role, above.role), nil
+}
+
+// less are those of many items the person's role on is less than wanted, an
+// editor's at most. An item with nothing of its own to say who has it — no
+// permission on it, its access not limited, its owner its folder's or its
+// drive the owner, no data protection rule holding for it — is had as its
+// folder is (of), so a folder answers once for all such items in it.
+func (known *roles) less(ctx context.Context, ids []string, wanted string) ([]string, error) {
+	rows, err := known.q.QueryContext(ctx, `SELECT f.id, CASE WHEN f.inherited_permissions_disabled = 0 AND (f.drive_id IS NOT NULL OR p.owner_id IS f.owner_id)
+			AND NOT EXISTS (SELECT 1 FROM permissions own WHERE own.file_id = f.id)
+			AND NOT EXISTS (SELECT 1 FROM protection_findings g WHERE g.file_id = f.id AND g.holds = 1) THEN COALESCE(p.id, f.id) ELSE f.id END
+		FROM json_each(?) j CROSS JOIN files f ON f.id = j.value LEFT JOIN files p ON p.id = f.parent_id`, listed(ids))
+	if err != nil {
+		return nil, err
+	}
+	asked := map[string]string{}
+	for rows.Next() {
+		var id, by string
+		if err := rows.Scan(&id, &by); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		asked[id] = by
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var less []string
+	for _, id := range ids {
+		held := heldOn{}
+		if by, there := asked[id]; there {
+			if held, err = known.on(ctx, by); err != nil {
+				return nil, err
+			}
+		}
+		if !atLeast(held.role, wanted) {
+			less = append(less, id)
+		}
+	}
+	return less, nil
 }

@@ -13,12 +13,11 @@ import (
 // Whom a person finds of the organization is decided here alone, for every
 // service of the family: the drive's share dialog, the contacts' directory
 // and cards, mail's recipients, the calendar's guests. The administrator
-// decides it by the directory's own settings, as Google's directory settings
-// do, and by whom they hide; people out of their account's use are found by
-// no one.
+// decides it by the directory's own settings, and by whom they hide; people out
+// of their account's use are found by no one.
 
-// The directory's own settings, by Google's names where its policies have
-// one (resourceTypes), else in their shape.
+// The directory's own settings, by the Policy API's names where it has one
+// (resourceTypes), else in their shape.
 const (
 	// contactSharing holds for the whole organization: whether people find
 	// each other at all, by which addresses, and what the contacts' page
@@ -49,7 +48,7 @@ const (
 )
 
 func (directory *Directory) ownSettings() []Setting {
-	// A new Google Workspace lets people change these alone.
+	// Until an administrator says otherwise, people change these alone.
 	editing := Values{}
 	for _, field := range Fields() {
 		editing[field.allows()] = slices.Contains([]Field{FieldPronunciation, FieldBirthday, FieldWorkLocation}, field)
@@ -116,8 +115,10 @@ type Sight struct {
 	current   *held
 	// off is for one who finds no one; groups, when there are some, are the
 	// groups of the custom directory whose people they find.
-	off       bool
-	custom    bool
+	off    bool
+	custom bool
+	// outside is for a guest, no part of the organization.
+	outside   bool
 	groups    []string
 	addresses string
 	listed    string
@@ -140,12 +141,12 @@ func (directory *Directory) Visible(ctx context.Context, viewer string) (Sight, 
 	if err != nil {
 		return Sight{}, err
 	}
-	sight := Sight{directory: directory, viewer: viewer, current: current, addresses: shared.Word("sharedAddresses"), listed: shared.Word("listedContacts"),
-		types: types}
 	outside, err := directory.isGuest(ctx, current, viewer)
 	if err != nil {
 		return Sight{}, err
 	}
+	sight := Sight{directory: directory, viewer: viewer, current: current, outside: outside, addresses: shared.Word("sharedAddresses"),
+		listed: shared.Word("listedContacts"), types: types}
 	switch {
 	case !shared.Flag("enableContactSharing") || seen.Word("visibility") == visibleNone || outside && current.guests == "":
 		sight.off = true
@@ -155,6 +156,26 @@ func (directory *Directory) Visible(ctx context.Context, viewer string) (Sight, 
 		sight.off = len(custom.Groups) == 0
 	}
 	return sight, nil
+}
+
+// VisibleToApps is whom an installed app finds in what it does by itself, for
+// no one: everyone people here find, but those an administrator hid, and no one
+// where people don't find each other. What it does for a person goes by that
+// person's own Visible.
+func (directory *Directory) VisibleToApps(ctx context.Context) (Sight, error) {
+	current, err := directory.now(ctx)
+	if err != nil {
+		return Sight{}, err
+	}
+	shared := current.goesBy("", contactSharing)
+	return Sight{directory: directory, current: current, off: !shared.Flag("enableContactSharing"),
+		addresses: shared.Word("sharedAddresses"), listed: shared.Word("listedContacts")}, nil
+}
+
+// Finding says whether people here find each other at all.
+func (directory *Directory) Finding(ctx context.Context) (bool, error) {
+	sight, err := directory.VisibleToApps(ctx)
+	return err == nil && sight.On(), err
 }
 
 // On says whether they find anyone but themselves: one who doesn't sees no
@@ -219,7 +240,8 @@ func (sight Sight) see(found account.Account) Person {
 		shares := true
 		switch sight.addresses {
 		case otherAddresses:
-			shares = !primary
+			// The only address they have, shows, as the administrator is told there.
+			shares = !primary || !slices.ContainsFunc(found.Addresses, func(other string) bool { return other != "" })
 		case primaryAddress:
 			shares = primary
 		case primaryDomain:

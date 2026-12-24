@@ -35,7 +35,7 @@ func TestTools(t *testing.T) {
 	if top > 15 || named[NoticesTool].Name == "" {
 		t.Fatalf("the first list: %d", top)
 	}
-	for _, tools := range [][]apiTool{messageTools(), channelTools(), documentTools(), adminTools(), complianceTools()} {
+	for _, tools := range [][]apiTool{messageTools(), channelTools(), documentTools(), adminTools(), analyticsTools(), complianceTools()} {
 		for _, tool := range tools {
 			effect, ok := service.web.api.Effect(tool.method)
 			if !ok || effect != tool.reads {

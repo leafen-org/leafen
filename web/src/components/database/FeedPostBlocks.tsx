@@ -20,6 +20,7 @@ import { FeedPostToggle } from "./FeedPostToggle";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { plainTitleOf } from "@/lib/closedMentions";
+import { pageLineWords } from "@/lib/textDirection";
 
 type Node = { block: DatabaseRowPageBodyBlock; number?: number; children: Node[] };
 /** A feed post's body, or a card's "페이지 콘텐츠": one block at a 12px size, a toggle shut. */
@@ -111,6 +112,7 @@ function PostBlock({ block, number, database, look, liveDatabase }: {
   const pages = useProductPages()?.pages;
   const text = feedPostBlockText(block);
   const card = look === "card";
+  const way = pageLineWords(block.content);
   const styles: Partial<Record<string, string>> = card ? cardStyles : feedStyles;
   // A card's toggle heading draws its caret shut, as its toggle does.
   const caret = card && block.type.startsWith("toggle_heading_")
@@ -118,34 +120,34 @@ function PostBlock({ block, number, database, look, liveDatabase }: {
   switch (block.type) {
     case "heading_1":
     case "toggle_heading_1":
-      return <h3 className={styles.heading1}>{caret}{text}</h3>;
+      return <h3 className={styles.heading1} {...way}>{caret}{text}</h3>;
     case "heading_2":
     case "toggle_heading_2":
-      return <h4 className={styles.heading2}>{caret}{text}</h4>;
+      return <h4 className={styles.heading2} {...way}>{caret}{text}</h4>;
     case "heading_3":
     case "heading_4":
     case "toggle_heading_3":
     case "toggle_heading_4":
-      return <h5 className={styles.heading3}>{caret}{text}</h5>;
+      return <h5 className={styles.heading3} {...way}>{caret}{text}</h5>;
     case "bulleted_list_item":
-      return <p className={styles.bullet}>{text}</p>;
+      return <p className={styles.bullet} {...way}>{text}</p>;
     case "toggle":
       // A feed post's caret is its toggle's own button (FeedPostToggle).
-      return card ? <p className={styles.toggle}><span className={styles.marker} aria-hidden="true"><CaretRightFill /></span>{text}</p>
-        : <p>{text}</p>;
+      return card ? <p className={styles.toggle} {...way}><span className={styles.marker} aria-hidden="true"><CaretRightFill /></span>{text}</p>
+        : <p {...way}>{text}</p>;
     case "numbered_list_item":
-      return <p className={styles.numbered}><span className={styles.marker} aria-hidden="true">{number ?? 1}.</span>{text}</p>;
+      return <p className={styles.numbered} {...way}><span className={styles.marker} aria-hidden="true">{number ?? 1}.</span>{text}</p>;
     case "to_do":
       return (
-        <p className={styles.todo} data-checked={block.content.checked === true || undefined}>
+        <p className={styles.todo} data-checked={block.content.checked === true || undefined} {...way}>
           <input type="checkbox" checked={block.content.checked === true} readOnly tabIndex={-1} aria-hidden="true" />
           <span>{text}</span>
         </p>
       );
     case "quote":
-      return <blockquote className={styles.quote}>{text}</blockquote>;
+      return <blockquote className={styles.quote} {...way}>{text}</blockquote>;
     case "code":
-      return <pre className={styles.code}>{text}</pre>;
+      return <pre className={styles.code} {...way}>{text}</pre>;
     case "divider":
       return <hr className={styles.divider} />;
     case "image":
@@ -174,7 +176,7 @@ function PostBlock({ block, number, database, look, liveDatabase }: {
       return liveDatabase ? liveDatabase(block.id, read) : read;
     }
     default:
-      return text ? <p className={styles.paragraph}>{text}</p> : null;
+      return text ? <p className={styles.paragraph} {...way}>{text}</p> : null;
   }
 }
 

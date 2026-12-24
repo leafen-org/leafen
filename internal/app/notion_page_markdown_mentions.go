@@ -56,7 +56,7 @@ func (reader notionMarkdownReader) mentions(app core.App, workspaceID string, fa
 			return ""
 		},
 		SyncedBlocks: func(blockID string) ([]workspaceExportMarkdownBlock, bool) {
-			return notionMarkdownSyncedBlocks(app, blockID, readable)
+			return notionMarkdownSyncedBlocks(app, blockID, readable, reader)
 		},
 		SyncedPageBody: func(pageID string) notionMarkdownSyncedPage {
 			return notionMarkdownSyncedPageBody(app, pageID, readable, reader.InternalIDs, failed)
@@ -456,7 +456,7 @@ func resolveNotionMarkdownCustomEmojis(app core.App, workspaceID string, updates
 // for each block, and 20,100 blocks took minutes while every write waited
 // (2026-11-08). It takes the blocks in the tree's order and stops one past the records the Markdown takes,
 // so a larger original isn't walked to its end.
-func notionMarkdownSyncedBlocks(app core.App, blockID string, readable func(string) bool) ([]workspaceExportMarkdownBlock, bool) {
+func notionMarkdownSyncedBlocks(app core.App, blockID string, readable func(string) bool, reader notionMarkdownReader) ([]workspaceExportMarkdownBlock, bool) {
 	pageID, owner := "", ""
 	if err := app.DB().NewQuery(`SELECT [[page_id]], [[owner]] FROM {{leafen_blocks}} WHERE [[id]] = {:id}`). // dropped read: a read's words only; unread, the synced block is read as one the reader can't open
 															Bind(dbx.Params{"id": blockID}).Row(&pageID, &owner); err != nil || pageID == "" || !readable(pageID) {
@@ -488,7 +488,7 @@ func notionMarkdownSyncedBlocks(app core.App, blockID string, readable func(stri
 	if more {
 		rows = rows[:workspaceExportNotionMarkdownRecordLimit]
 	}
-	document, found, err := loadYgoDoc(app, pageID)
+	document, found, err := reader.pageText(app, pageID)
 	if err != nil { // dropped read: a read's words only; unread, the synced block reads as one the reader can't open
 		return nil, false
 	}

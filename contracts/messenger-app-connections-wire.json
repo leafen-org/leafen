@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-app-connections",
+  "methods": [
+    { "goName": "appsUserConnectionUpdate", "tsName": "update", "name": "apps.user.connection.update" },
+    { "goName": "appsUserConnectionBulkUpdate", "tsName": "bulkUpdate", "name": "apps.user.connection.bulkUpdate", "answer": "AppConnectionsBulkUpdateAnswer" },
+    { "goName": "appsUserConnectionRequestAuth", "tsName": "requestAuth", "name": "apps.user.connection.requestAuth" },
+    { "goName": "appsUserConnectionStatus", "tsName": "status", "name": "apps.userConnection.status", "answer": "AppConnectionStatusAnswer" },
+    { "goName": "appsUserConnectionConnect", "tsName": "connect", "name": "apps.userConnection.connect" },
+    { "goName": "appsUserConnectionPress", "tsName": "press", "name": "apps.userConnection.press" },
+    { "goName": "appsUserConnectionList", "tsName": "list", "name": "apps.userConnection.list", "answer": "ConnectedAppsAnswer" }
+  ],
+  "events": [
+    { "goName": "appConnectionChanged", "type": "app_connection_changed", "record": "AppConnectionChangedEvent" },
+    { "goName": "appConnectWindow", "type": "app_connect_window", "record": "AppConnectWindowEvent" }
+  ],
+  "records": [
+    {
+      "goName": "appConnectionFailureWire",
+      "tsName": "AppConnectionFailure",
+      "about": "One person an app's apps.user.connection.bulkUpdate couldn't say of, and\nwhy. Its fields in the order their names sort, as the answers write them.",
+      "fields": [
+        { "goName": "Error", "jsonName": "error", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appConnectionsBulkUpdateAnswer",
+      "tsName": "AppConnectionsBulkUpdateAnswer",
+      "about": "Whom an app said is connected or no longer, and whom it couldn't.",
+      "fields": [
+        { "goName": "ChangedUserIDs", "jsonName": "changed_user_ids", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Failures", "jsonName": "failures", "goType": "[]appConnectionFailureWire", "tsType": "AppConnectionFailure[]" }
+      ]
+    },
+    {
+      "goName": "appConnectionProviderRecord",
+      "tsName": "AppConnectionProvider",
+      "goType": "json.RawMessage",
+      "about": "The service an app connects people to, as the app said it\n(apps.user.connection.requestAuth's primary_provider, the Web API's auth\nprovider block without its type): kept and passed on as the app wrote it.",
+      "fields": [
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "IsConnected", "jsonName": "is_connected", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IconURL", "jsonName": "icon_url", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ConnectedIdentity", "jsonName": "connected_identity", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ConnectedContext", "jsonName": "connected_context", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "AuthURL", "jsonName": "auth_url", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DisconnectURL", "jsonName": "disconnect_url", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "appConnectionStatusAnswer",
+      "tsName": "AppConnectionStatusAnswer",
+      "about": "Whether the reader is connected to an app's service.",
+      "fields": [
+        { "goName": "Provider", "jsonName": "provider", "goType": "json.RawMessage", "tsType": "AppConnectionProvider", "optional": true, "about": "The service, once the app said it." },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"connected\" | \"disconnected\" | \"\"", "about": "\"\" while the app never said: it is asked, at most once an hour." }
+      ]
+    },
+    {
+      "goName": "connectedAppWire",
+      "tsName": "ConnectedApp",
+      "about": "An app the reader connected their account to. Its fields in the order\ntheir names sort, as the answers write them.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "BotID", "jsonName": "bot_id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectedAppsAnswer",
+      "tsName": "ConnectedAppsAnswer",
+      "about": "The apps the reader connected their account to (Preferences › Connected accounts).",
+      "fields": [
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]connectedAppWire", "tsType": "ConnectedApp[]" }
+      ]
+    },
+    {
+      "goName": "appConnectionChangedEventWire",
+      "tsName": "AppConnectionChangedEvent",
+      "about": "The live line's word to a person's screens that their connection to an\napp changed.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"app_connection_changed\"" },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"connected\" | \"disconnected\"" },
+        { "goName": "Provider", "jsonName": "provider", "goType": "json.RawMessage", "tsType": "AppConnectionProvider", "optional": true }
+      ]
+    },
+    {
+      "goName": "appConnectWindowEventWire",
+      "tsName": "AppConnectWindowEvent",
+      "about": "The live line's word to the screen that pressed Connect: the app's\nconnect window opens there.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"app_connect_window\"" },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "AppName", "jsonName": "app_name", "goType": "string", "tsType": "string" },
+        { "goName": "Provider", "jsonName": "provider", "goType": "json.RawMessage", "tsType": "AppConnectionProvider" }
+      ]
+    }
+  ]
+}

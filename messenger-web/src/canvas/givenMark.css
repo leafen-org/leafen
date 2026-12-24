@@ -1,0 +1,84 @@
+/* A canvas or a list named in a line: its mark and its name on the ground a mention has. */
+.m-canvas-given > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 0 2px 1px;
+  font: inherit;
+  vertical-align: bottom;
+}
+.m-canvas-given > button > svg {
+  flex: none;
+}
+
+.m-canvas-given-shut {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 3px 1px;
+  border-radius: 3px;
+  background: var(--m-hover);
+  color: var(--m-text-dim);
+  vertical-align: bottom;
+}
+
+/* Its card under the pointer: whose it is, how it begins, who edited it. */
+.m-given-peek {
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 324px;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  color: var(--m-text-bright);
+  font: 15px / 22px var(--m-font);
+}
+.m-given-peek-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 16px 8px;
+  text-align: start;
+}
+.m-given-peek-head > .m-file-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.m-given-peek-head > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.m-given-peek-head strong {
+  overflow: hidden;
+  font: 700 15px / 22px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-given-peek-head small {
+  color: var(--m-text-dim);
+  font: 13px / 18px var(--m-font);
+}
+.m-given-peek-begins {
+  max-height: 150px;
+  padding: 4px 16px 8px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.m-given-peek-begins .m-given-list {
+  width: 100%;
+  table-layout: fixed;
+}
+.m-given-peek > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border-block-start: 1px solid var(--m-line);
+}

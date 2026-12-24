@@ -10,6 +10,7 @@ import orgStyles from "./AppHookOrganizations.module.css";
 import { runFailure } from "./appRunWords";
 import { displayDateTime } from "@/lib/displayDate";
 import { AppSelect } from "@/components/AppSelect";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A hook's addresses for single organizations (docs/app-platform.md 11):
@@ -66,7 +67,7 @@ export function AppHookOrganizations({ session, installId, hook, tenancies, busy
       {organizations.map((organization) => (
         <div key={organization.tenancyKey} className={orgStyles.organization} data-app-hook-org={organization.tenancyKey}>
           <span className={styles.secretName}>
-            <strong>{organization.name || organization.tenancyKey}</strong>
+            <strong {...ownWords()}>{organization.name || organization.tenancyKey}</strong>
             <span>{[t("apps.hooks.set", { last4: organization.last4 }),
               ...(organization.waiting ? [t("apps.hooks.waiting", { count: organization.waiting })] : []),
               ...(organization.lastReceivedAt ? [t("apps.hooks.last", { date: displayDateTime(organization.lastReceivedAt) })] : []),

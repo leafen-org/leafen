@@ -47,7 +47,7 @@
 .badge {
   padding: 1.5px 6px 0.5px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 14%, transparent);
   color: var(--accent-blue);
   font-size: 11px;
   font-weight: 600;
@@ -226,4 +226,25 @@
 .quietButton:disabled {
   cursor: default;
   opacity: 0.55;
+}
+
+/* Notion's steps and the token's field: an address in a step breaks where
+   it must. */
+.notionForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+}
+
+/* Over the roots: the move an agent has going, and the way to it. */
+.scopeNotice {
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
 }

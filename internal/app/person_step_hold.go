@@ -100,7 +100,8 @@ func holdPersonStep(event *core.RequestEvent) error {
 	if len(encoded) > maxPersonStepBody {
 		return apiError(event, http.StatusBadRequest, errorCodePersonStepInvalid, "The request is too long to keep as a step.")
 	}
-	if err := savePersonStep(event.App, step); err != nil {
+	replaced, err := savePersonStep(event.App, step)
+	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePersonStepInvalid, "Couldn’t keep the step.", err)
 	}
 	// The person's own press on their screen is the yes an action asked
@@ -108,7 +109,7 @@ func holdPersonStep(event *core.RequestEvent) error {
 	if pending, held := event.Request.Context().Value(userKeyPendingAskKey{}).(*userKeyPendingAsk); held && pending != nil {
 		pending.asked = true
 	}
-	notifyPersonStep(event.App, step, operation)
+	notifyPersonStep(event.App, step, operation, replaced != nil && operation.asksAgain(*replaced, step))
 	language := mcpScreenLanguage(event.App, key.OwnerID)
 	return event.JSON(http.StatusAccepted, personStepAnswer{PersonStep: personStepViewOf(event.App, step, operation, language, now, true)})
 }
@@ -182,12 +183,23 @@ var (
 	personStepAgentNamed = mcpWords{"%s(에이전트)", "%s"}
 )
 
+// asksAgain says a step asks the person for just what the one it took the
+// place of was still asking: the same fields to type and code to keep, for
+// the same thing, none of them tried yet.
+func (operation personStepOperation) asksAgain(before, step storedPersonStep) bool {
+	return before.Fields == step.Fields && before.Keep == step.Keep && before.FailureCode == "" &&
+		operation.placeOfBody(before) == operation.placeOfBody(step)
+}
+
 // notifyPersonStep puts the step in its person's inbox — and so in their
 // mail and push as their settings say —, opening the settings place where
 // they type or keep what it asks: one notice for each operation, which a
-// newer step for it takes over as it takes the older step's place.
-func notifyPersonStep(app core.App, step storedPersonStep, operation personStepOperation) {
-	workspaceID, err := personNoticeWorkspace(app, step.OwnerID, "")
+// newer step for it takes over as it takes the older step's place. An agent
+// asking again for what still waits (again) leaves the notice as its person
+// left it, read or not; any other step is something new to do, so its notice
+// comes unread and is told of as a new one.
+func notifyPersonStep(app core.App, step storedPersonStep, operation personStepOperation, again bool) {
+	workspaceID, err := personNoticeInbox(app, step.OwnerID, "")
 	// dropped read: a notice only; unread, the step stands without it
 	if err != nil || workspaceID == "" {
 		return
@@ -210,7 +222,7 @@ func notifyPersonStep(app core.App, step storedPersonStep, operation personStepO
 	}
 	fields := step.fields()
 	if _, err := upsertProductNotifications(context.Background(), app, []productNotificationProjection{{
-		ID: appNoticeID("person-step", step.Operation, step.Path, step.OwnerID), EventID: appNoticeID("person-step-event", step.ID),
+		ID: appNoticeID("person-step", step.ID, workspaceID), EventID: appNoticeID("person-step-event", step.ID), Anew: !again,
 		WorkspaceID: workspaceID, UserID: step.OwnerID, ActivityKey: "person-step:" + step.Operation + " " + step.Path, Kind: "system",
 		PageID: agentNoticePagePrefix + "person-step", Title: fmt.Sprintf(title.in(language), operation.titleOf(fields).in(language)),
 		Preview: appOneLine(fmt.Sprintf(preview.in(language), agent), 300),

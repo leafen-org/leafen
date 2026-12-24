@@ -1,6 +1,6 @@
-// Tools › Word count for a Hangul file, as the original counts: the words and
-// letters of its text, read from the file as the studio writes it (HWPX, its
-// sections' paragraphs), and its pages as the studio lays them out.
+// Tools › Word count for a Hangul file: the words and letters of its text, read
+// from the file as the studio writes it (HWPX, its sections' paragraphs), and
+// its pages as the studio lays them out.
 import { entriesOf, partOf } from "../zip";
 
 export type Counted = { pages: number; words: number; charactersWithSpaces: number; characters: number };
@@ -23,7 +23,7 @@ async function textOf(bytes: Uint8Array): Promise<string> {
   return lines.join("\n");
 }
 
-/** What the file has, counted as the original's Word count window says it. */
+/** What the file has, counted as the Word count window says it. */
 export async function countHangul(hwpx: Uint8Array, pages: number): Promise<Counted> {
   const text = await textOf(hwpx);
   return {

@@ -11,16 +11,16 @@ import (
 	"leafen.org/leafen/internal/account"
 )
 
-// An app opens files of a person's in the drive, as a Google Drive app does
-// (the manifest's drive, Google's Drive UI integration): the drive offers it
-// in a file's "Open with" for the kinds it names and under New for those it
-// makes, and opens it at its drive page with Google's state — {"ids":
-// [<file>], "action": "open", "userId": <person>} or {"action": "create",
-// "folderId": <folder>, "userId": <person>, "mimeType": <one it makes>} —,
-// which the frame gives its screen (platform-web). The app reads and writes
-// the file through the drive's API as the person, as anything it does there:
-// it asks to use the drive (uses), and the person lets it on its frame. The
-// drive learns of the apps by DriveApps, which the program hands it.
+// An app opens files of a person's in the drive (the manifest's drive, in the
+// shape of the Drive API's UI integration): the drive offers it in a file's
+// "Open with" for the kinds it names and under New for those it makes, and
+// opens it at its drive page with that integration's state — {"ids": [<file>],
+// "action": "open", "userId": <person>} or {"action": "create", "folderId":
+// <folder>, "userId": <person>, "mimeType": <one it makes>} —, which the frame
+// gives its screen (platform-web). The app reads and writes the file through
+// the drive's API as the person, as anything it does there: it asks to use the
+// drive (uses), and the person lets it on its frame. The drive learns of the
+// apps by DriveApps, which the program hands it.
 
 // drivePart is how an app opens files in the drive.
 type drivePart struct {
@@ -67,7 +67,7 @@ func (manifest Manifest) checkDrive(files map[string][]byte) error {
 	if !strings.HasPrefix(drive.Open, "ui/") || files[drive.Open] == nil {
 		return errors.New("drive.open must name a file under ui/ in the package")
 	}
-	switch may := manifest.Uses[driveService]; {
+	switch may := manifest.Uses.Services[driveService]; {
 	case may == "":
 		return errors.New(`drive needs uses.drive: an app that opens a person's files reads them as the person`)
 	case len(drive.Makes) > 0 && may != account.AppChanges:
@@ -122,7 +122,7 @@ type DriveApp struct {
 	// of its icon for them.
 	Slug, Name, Description, Icon string
 	// Open is the address of its drive page, which the drive opens with
-	// ?state= and Google's state after it; "" for an app that opens no file.
+	// ?state= and the state after it; "" for an app that opens no file.
 	Open                                           string
 	PrimaryMimeTypes, SecondaryMimeTypes           []string
 	PrimaryFileExtensions, SecondaryFileExtensions []string
@@ -152,7 +152,7 @@ func (service *Service) DriveApps(ctx context.Context, userID string, all bool) 
 	}
 	language, usable, apps := service.language(ctx, userID), service.usable(ctx, userID), []DriveApp{}
 	for _, app := range service.installedApps() {
-		drive, may := app.manifest.Drive, app.manifest.Uses[driveService]
+		drive, may := app.manifest.Drive, app.manifest.Uses.Services[driveService]
 		if drive == nil && (!all || may == "") || !all && (!app.runs() || !usable(app)) {
 			continue
 		}

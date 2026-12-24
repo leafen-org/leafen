@@ -114,8 +114,13 @@ func (going *leaving) whole(ctx context.Context, q querier, actor member, id str
 	if err != nil {
 		return false, err
 	}
-	goes := here != nil && here.Name == held.name && here.Parent.String == held.parentID && manages(here, role) &&
+	goes := here != nil && here.Name == held.name && here.Parent.String == held.parentID &&
 		(held.folder || here.HeadRevision.String == held.revision)
+	if goes {
+		if goes, err = going.taking.api.rolesOf(q, actor).manages(ctx, here, role); err != nil {
+			return false, err
+		}
+	}
 	if goes && !held.folder {
 		open, err := going.taking.api.currentLock(ctx, q, id, "")
 		if err != nil {

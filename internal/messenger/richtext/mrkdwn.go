@@ -7,15 +7,16 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"leafen.org/leafen/internal/messenger/nameform"
 )
 
-// FromText is words in Slack's text format as the rich text elements a box
-// holds them in — what a message or draft written as text alone says, kept
-// as it says it: ```code blocks```, > quoted lines, `code`, *bold*,
-// _italic_ and ~struck~ words (opening after a space or the start, closing
-// before a space, a stop or the end, as the screens draw text), people,
-// groups and everyone called on, links, and emoji by their names. Nothing
-// for words that are none.
+// FromText is words in mrkdwn as the rich text elements a box holds them in —
+// what a message or draft written as text alone says, kept as it says it:
+// ```code blocks```, > quoted lines, `code`, *bold*, _italic_ and ~struck~
+// words (opening after a space or the start, closing before a space, a stop or
+// the end, as the screens draw text), people, groups and everyone called on,
+// links, and emoji by their names. Nothing for words that are none.
 func FromText(text string) []any {
 	elements := []any{}
 	if strings.TrimSpace(text) == "" {
@@ -155,12 +156,12 @@ func closesBefore(after string) bool {
 	return unicode.IsSpace(r) || strings.ContainsRune(".,!?:;)", r)
 }
 
-// angled is Slack's <…> in text: <@U…>, <!here>, <!subteam^S…|name>,
+// angled is mrkdwn's <…> in text: <@U…>, <!here>, <!subteam^S…|name>,
 // <#C…|name> and <address|label>.
 var angled = regexp.MustCompile(`<([@#!])?([^<>|]+)(?:\|([^<>]*))?>`)
 
 // shortcode is an emoji by its name, a skin tone after it maybe.
-var shortcode = regexp.MustCompile(`:([a-z0-9_+'-]+)(?:::skin-tone-([2-6]))?:`)
+var shortcode = regexp.MustCompile(`:(` + nameform.Emoji + `)(?:::skin-tone-([2-6]))?:`)
 
 // words are words with no styled runs in them.
 func words(text string, style map[string]bool) []any {

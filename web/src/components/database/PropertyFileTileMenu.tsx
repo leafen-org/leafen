@@ -1,11 +1,14 @@
+import { menuParted, type MenuLine } from "@/lib/menuOrder";
 import { fileNameInLine } from "../../../../shared-web/src/fileNames";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRightIcon, DownloadCircleIcon, Pencil, Trash } from "@/icons/leafen";
 import type { FileAttachment } from "@/lib/types";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheetMenu, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
+
+type TileRow = { key: string; line: MenuLine; label: string; icon: ReactNode; separatorBefore?: boolean; choose(): void };
 
 /**
  * A files card tile's "⋯" menu: 원본 보기, 다운로드, 이름 바꾸기 and 삭제 with their marks,
@@ -26,12 +29,12 @@ export function PropertyFileTileMenu({ file, button, close, downloadOne, openOri
   const { t } = useTranslation(["propertyCell", "common"]);
   const { touch } = useSidebarLayout(true);
   const label = t("propertyCell:fileActions", { name: fileNameInLine(file.name) });
-  const rows = [
-    { key: "open", label: t("propertyCell:viewOriginal"), icon: <ArrowUpRightIcon size="regular" aria-hidden="true" />, choose: () => void openOriginal(file) },
-    { key: "download", label: t("propertyCell:download"), icon: <DownloadCircleIcon size="regular" aria-hidden="true" />, choose: () => void downloadOne(file) },
-    { key: "rename", label: t("propertyCell:rename"), icon: <Pencil size="regular" aria-hidden="true" />, choose: () => startRename(file) },
-    { key: "delete", label: t("common:actions.delete"), icon: <Trash size="regular" aria-hidden="true" />, choose: () => removeFile(file.id) },
-  ];
+  const rows = menuParted<TileRow>("row", [
+    { key: "open", line: "view-original", label: t("propertyCell:viewOriginal"), icon: <ArrowUpRightIcon size="regular" aria-hidden="true" />, choose: () => void openOriginal(file) },
+    { key: "download", line: "download", label: t("propertyCell:download"), icon: <DownloadCircleIcon size="regular" aria-hidden="true" />, choose: () => void downloadOne(file) },
+    { key: "rename", line: "rename", label: t("propertyCell:rename"), icon: <Pencil size="regular" aria-hidden="true" />, choose: () => startRename(file) },
+    { key: "delete", line: "delete", label: t("common:actions.delete"), icon: <Trash size="regular" aria-hidden="true" />, choose: () => removeFile(file.id) },
+  ], (row) => row.line, (row, separatorBefore) => ({ ...row, separatorBefore }));
   if (touch) return (
     <PhoneSheetMenu label={label} onClose={close}>
       {rows.map((row) => <PhoneSheetRow key={row.key} icon={row.icon} label={row.label} more={false}
@@ -40,7 +43,7 @@ export function PropertyFileTileMenu({ file, button, close, downloadOne, openOri
   );
   return (
     <SidebarActionMenu button={button} label={label} width={200} gap={0} highlightFirst close={close} data={{ "data-file-tile-menu": "" }}
-      rows={rows.map((row) => ({ key: row.key, label: row.label, icon: row.icon, data: { "data-file-tile-action": row.key },
+      rows={rows.map((row) => ({ key: row.key, label: row.label, icon: row.icon, separatorBefore: row.separatorBefore, data: { "data-file-tile-action": row.key },
         run: () => { close(); row.choose(); } }))} />
   );
 }

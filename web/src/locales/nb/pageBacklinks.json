@@ -10,7 +10,7 @@
     "loading": "Laster inn tilbakelenker …"
   },
   "fallback": {
-    "linkedPageBlock": "Lenket sideblokk",
+    "linkedPageBlock": "Blokk med lenket side",
     "linkedToPage": "Lenket til denne siden",
     "mentioned": "Omtalte denne siden"
   },

@@ -41,7 +41,7 @@ export function suggestedName(language: string, first = Math.random(), second = 
   const lists = i18next.getResource(from, "authGate", "suggestedName") as Partial<Record<keyof NameLists, unknown>>;
   const pick = (list: readonly string[], at: number) => list[Math.min(list.length - 1, Math.floor(at * list.length))]!;
   return i18next.t("authGate:suggestedName.pattern", {
-    lng: from, first: pick(words(lists.first), first), second: pick(words(lists.second), second),
+    lng: from, first: pick(words(lists.first), first), second: pick(words(lists.second), second), copied: true,
   });
 }
 

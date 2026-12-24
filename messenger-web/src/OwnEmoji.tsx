@@ -3,17 +3,20 @@
 // for an emoji — with those there are, each taken away by who added it.
 import { useEffect, useMemo, useState } from "react";
 
+import { sayDone } from "./act";
 import { callMethod, list } from "./api";
-import { Over } from "./Confirm";
+import { Confirm, Over } from "./Confirm";
 import { EmojiFace } from "./EmojiFace";
 import { EmojiPicker } from "./EmojiPicker";
 import { loadOwnEmoji } from "./emoji";
 import { whyWords } from "./FailedLine";
 import * as I from "./icons";
 import { useLive } from "./liveBus";
-import { loadQuick, setNameRules, setPublicFiles, setQuick } from "./quick";
+import { setNameRules, setPublicFiles, setQuick } from "./quick";
+import { unheard } from "./unheard";
 import { Under } from "./Under";
-import type { Words } from "./words";
+import { listed } from "./namesSaid";
+import { sentences, type Words } from "./words";
 import type { OwnEmoji as Own } from "./emojiWire.generated";
 
 
@@ -22,14 +25,13 @@ export function OwnEmoji({ t, ready, names }: { t: Words; ready: boolean; names:
   const [open, setOpen] = useState<"" | "data" | "alias">("");
   useEffect(() => {
     if (ready) void loadOwnEmoji();
-    if (ready) void loadQuick();
   }, [ready]);
   useLive((event) => {
     if (event.type === "add_emoji") setOpen(event.mode === "alias" ? "alias" : "data");
     if (event.type === "team_pref_change" && event.name === "quick_reactions") setQuick(event.value);
     if (event.type === "team_pref_change" && event.name === "disallow_public_file_urls") setPublicFiles(!event.value);
     if (event.type === "team_pref_change" && typeof event.name === "string") setNameRules({ [event.name]: event.value });
-    if (ready && (event.type === "emoji_changed" || event.type === "hello")) void loadOwnEmoji();
+    if (ready && (event.type === "emoji_changed" || unheard(event, /^emoji_changed$/))) void loadOwnEmoji();
   });
   return open ? <AddEmoji t={t} names={names} first={open} onClose={() => setOpen("")} /> : null;
 }
@@ -38,6 +40,10 @@ const bare = (name: string) => name.trim().replace(/^:|:$/g, "").toLowerCase();
 
 function AddEmoji({ t, names, first, onClose }: { t: Words; names: Record<string, string>; first: "data" | "alias"; onClose: () => void }) {
   const [mode, setMode] = useState(first);
+  const [leaving, setLeaving] = useState<Own | null>(null);
+  // Opened to give another name to one there is, it is that alone.
+  const alias = first === "alias";
+  const title = t(alias ? "ownEmojiAliasTitle" : "addEmoji");
   const [picture, setPicture] = useState<File | null>(null);
   const [stands, setStands] = useState("");
   const [picking, setPicking] = useState(false);
@@ -67,6 +73,7 @@ function AddEmoji({ t, names, first, onClose }: { t: Words; names: Record<string
     const answer = await callMethod("emoji.add", form);
     setGoing(false);
     if (!answer.ok) return setWhy(answer.error);
+    if (alias) return sayDone(t("ownEmojiAdded", { name: `:${bare(name)}:` })), onClose();
     setWhy("");
     setName("");
     setPicture(null);
@@ -78,15 +85,17 @@ function AddEmoji({ t, names, first, onClose }: { t: Words; names: Record<string
   };
   return (
     <Over onClose={onClose}>
-      <form className="m-modal m-own-emoji-window" role="dialog" aria-label={t("addEmoji")} onClick={(event) => event.stopPropagation()} onSubmit={(event) => (event.preventDefault(), ready && void add())}>
+      <form className="m-modal m-own-emoji-window" role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()} onSubmit={(event) => (event.preventDefault(), ready && void add())}>
         <div className="m-dialog-head">
-          <h2>{t("addEmoji")}</h2>
+          <h2>{title}</h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={onClose}><I.Close size={18} /></button>
         </div>
-        <div className="m-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === "data"} onClick={() => setMode("data")}>{t("ownEmojiPicture")}</button>
-          <button type="button" role="tab" aria-selected={mode === "alias"} onClick={() => setMode("alias")}>{t("ownEmojiAlias")}</button>
-        </div>
+        {alias ? <p className="m-dim">{t("ownEmojiAliasHelp")}</p> : (
+          <div className="m-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={mode === "data"} onClick={() => setMode("data")}>{t("ownEmojiPicture")}</button>
+            <button type="button" role="tab" aria-selected={mode === "alias"} onClick={() => setMode("alias")}>{t("ownEmojiAlias")}</button>
+          </div>
+        )}
         {mode === "data" ? (
           <label className="m-own-emoji-step">
             <span>{t("ownEmojiUpload")}</span>
@@ -116,10 +125,10 @@ function AddEmoji({ t, names, first, onClose }: { t: Words; names: Record<string
         </label>
         {why && <p className="m-kit-wrong" role="alert">{whyWords(t, why)}</p>}
         <div className="m-modal-buttons">
-          <button type="button" className="m-plain" onClick={onClose}>{t("close")}</button>
+          <button type="button" className="m-plain" onClick={onClose}>{t(alias ? "cancel" : "close")}</button>
           <button type="submit" className="m-green" disabled={!ready || going}>{t("ownEmojiKeep")}</button>
         </div>
-        {own && own.length > 0 && (
+        {!alias && own && own.length > 0 && (
           <section className="m-own-emoji-list" aria-label={t("catOwn")}>
             <h3>{t("catOwn")} ({own.length})</h3>
             {own.map((one) => (
@@ -127,12 +136,22 @@ function AddEmoji({ t, names, first, onClose }: { t: Words; names: Record<string
                 <span className="m-own-emoji-face"><EmojiFace name={one.name} /></span>
                 <span>:{one.name}:{one.alias_for && <small className="m-dim"> {t("ownEmojiStands", { name: `:${one.alias_for}:` })}</small>}</span>
                 <small className="m-dim">{names[one.user_id]}</small>
-                {one.can_delete && <button type="button" className="m-icon-button" aria-label={t("removeOne", { name: `:${one.name}:` })} onClick={() => void remove(one)}><I.Trash size={16} /></button>}
+                {one.can_delete && <button type="button" className="m-icon-button" aria-label={t("removeOne", { name: `:${one.name}:` })} onClick={() => setLeaving(one)}><I.Trash size={16} /></button>}
               </div>
             ))}
           </section>
         )}
       </form>
+      {leaving && <RemoveEmoji t={t} one={leaving} own={own ?? []} onClose={() => setLeaving(null)} onYes={() => (setLeaving(null), void remove(leaving))} />}
     </Over>
   );
+}
+
+/** Whether one is to go: a picture is gone for good, another name only names nothing any more. */
+export function RemoveEmoji({ t, one, own, onClose, onYes }: { t: Words; one: Own; own: Own[]; onClose: () => void; onYes: () => void }) {
+  const name = `:${one.name}:`;
+  // The other names it goes by go with it.
+  const names = own.filter((other) => other.alias_for === one.name).map((other) => `:${other.name}:`);
+  const help = sentences(t, [t(one.alias_for ? "ownEmojiRemoveAlias" : "ownEmojiRemoveHelp", { name }), names.length > 0 && t("ownEmojiRemoveNames", { names: listed(names) })]);
+  return <Confirm t={t} danger title={t("ownEmojiRemoveAsk", { name })} help={help} yes={t("ownEmojiRemoveYes")} onClose={onClose} onYes={onYes} />;
 }

@@ -29,7 +29,7 @@ import { barShowsPageIcon } from "./CardTitleIcon";
 import { TimelineGroupLanes, type TimelineGroupActions } from "./TimelineGroupLanes";
 import { TimelineOffRangeMarkers } from "./TimelineOffRangeMarkers";
 import { flushHeldStyleWrites, holdMeasure, holdStyleWrite } from "./heldStyleWrites";
-import { timelineMarginBleed, timelineTableCover } from "./timelineShownEdge";
+import { timelineMarginBleed, timelineNearsEnd, timelineTableCover } from "./timelineShownEdge";
 import { dropTargetByPointer } from "@/lib/pointerDrag";
 import type { TimelineAddLane, TimelineAwayLane, TimelineBarLane, TimelineGroupLane, TimelineSubitemAddLane, TimelineSubitemElbow, TimelineSubitemLink } from "./timelineLaneProjection";
 import { rowOpenModeOfClick } from "./rowOpenClick";
@@ -56,10 +56,6 @@ function shownCenter(distance: number, days: readonly Date[], dayWidth: number) 
   const start = days[at].getTime(), step = days[at + 1].getTime() - start;
   return start + (middle - at) * step;
 }
-
-// How near an end of its window the shown days come before it is drawn again
-// around them: under 1000px, and nearer where its window is short.
-const NEAR_END = 1000;
 
 const NO_AWAY: readonly TimelineAwayLane[] = [];
 
@@ -207,9 +203,8 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     held.follow(scroller);
     reportShownDay();
     if (!current.onNearEnd || recentering.current || !autoScrollKeyRef.current) return;
-    const before = inlineScrolled(scroller), room = scroller.scrollWidth - scroller.clientWidth;
     const center = shownCenter(held.middle(scroller), current.days, current.dayWidth);
-    if (center !== null && Math.min(before, room - before) < Math.min(NEAR_END, room / 3)) recentering.current = current.onNearEnd(center);
+    if (center !== null && timelineNearsEnd(scroller)) recentering.current = current.onNearEnd(center);
   }, [held, reportShownDay]);
   // Drawn again around its middle, that time stays where it was, before the page is drawn.
   useLayoutEffect(() => {

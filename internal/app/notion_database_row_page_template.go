@@ -77,8 +77,16 @@ func applyNotionDatabaseRowPageTemplate(
 		}
 		templateID = stored.ID
 		if !application.WithoutBody {
-			body, views, databases, subPages, err = databaseTemplateBodyForExistingPage(app, stored, current.Authority, use, application.Synced)
-			if err != nil {
+			if err := awaitPagesText(ctx, app, stored.ID); err != nil {
+				return err
+			}
+			// Its blocks and their words of one moment: read apart, with the
+			// template's content replaced in between, they gave the page the
+			// old content's blocks with no words in them.
+			if err := runReadSnapshot(ctx, app, func(readApp core.App) (err error) {
+				body, views, databases, subPages, err = databaseTemplateBodyForExistingPage(readApp, stored, current.Authority, use, application.Synced)
+				return err
+			}); err != nil {
 				return err
 			}
 		}

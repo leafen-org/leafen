@@ -8,9 +8,9 @@
   "updates": {
     "description": "Rivedi le modifiche dettagliate e l'attività di questa pagina nella cronologia delle versioni.",
     "now": "Ora",
-    "minutesAgo": "{{minutes}}min fa",
-    "hoursAgo": "{{hours}}h fa",
-    "daysAgo": "{{days}}g fa",
+    "minutesAgo": "{{minutes}} min fa",
+    "hoursAgo": "{{hours}} h fa",
+    "daysAgo": "{{days}} g fa",
     "me": "Tu",
     "someone": "Qualcuno",
     "editedBySelf": "Hai modificato <page>{{page}}</page>",
@@ -52,22 +52,7 @@
     "empty": "Ancora nessuna modifica a questa pagina.",
     "viewVersion": "Visualizza versione",
     "commented": "Ha commentato <page>{{page}}</page>",
-    "reply": "Rispondi",
-    "database": {
-      "self": "Tu",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} la pagina <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} la visualizzazione <icon></icon> <item>{{title}}</item> in <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} la proprietà <icon></icon> <item>{{title}}</item> in <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} la raccolta <db>{{database}}</db>",
-      "verbs": {
-        "create": "ha creato",
-        "edit": "ha modificato",
-        "delete": "ha eliminato",
-        "restore": "ha ripristinato",
-        "move": "ha spostato"
-      }
-    }
+    "reply": "Rispondi"
   },
   "period": "Periodo",
   "ranges": {
@@ -87,10 +72,10 @@
   "anonymousSummary_one": "{{count}} visita unica anonima è inclusa senza identità del visualizzatore.",
   "anonymousSummary_many": "{{count}} visite uniche anonime sono incluse senza identità dei visualizzatori.",
   "anonymousSummary_other": "{{count}} visite uniche anonime sono incluse senza identità dei visualizzatori.",
-  "pageIdentifiedHistory": "Mostra la tua cronologia delle visualizzazioni",
+  "pageIdentifiedHistory": "Mostra la cronologia delle tue visualizzazioni",
   "pageIdentifiedHistoryDescription": "Le persone che possono modificare questa pagina vedono quando l'hai visualizzata.",
   "views": "Visualizzazioni",
-  "viewsTotal": "({{total}} in totale)",
+  "viewsTotal": "({{total}} totali)",
   "chart": {
     "label_one": "Visualizzazioni per giorno, {{count}} in totale",
     "label_many": "Visualizzazioni per giorno, {{count}} in totale",
@@ -103,11 +88,11 @@
     "unique_many": "{{count}} visualizzazioni uniche",
     "unique_other": "{{count}} visualizzazioni uniche"
   },
-  "viewers": "Visualizzatori",
+  "viewers": "Visitatori",
   "organizationShowsEveryone": "La tua organizzazione mostra tutti coloro che hanno visualizzato",
   "allow": "Consenti",
   "deny": "Non consentire",
   "editors": "Editor",
   "createdBy": "Creato da",
-  "recentEditors": "Modifica recente di"
+  "recentEditors": "Modificato di recente da"
 }

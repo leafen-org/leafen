@@ -103,7 +103,7 @@
   margin-inline-start: 4px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 9px;
   line-height: 9px;

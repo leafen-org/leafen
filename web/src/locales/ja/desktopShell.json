@@ -4,7 +4,7 @@
     "app": {
       "about": "Leafenについて",
       "preferences": "設定…",
-      "restartToUpdate": "アップデートを適用して再起動",
+      "restartToUpdate": "再起動してアップデートを適用",
       "checkForUpdates": "アップデートを確認…",
       "downloadingUpdate": "アップデートをダウンロード中（{{percent}}%）",
       "services": "サービス",
@@ -15,13 +15,13 @@
     },
     "file": {
       "title": "ファイル",
-      "newTab": "新規タブ",
+      "newTab": "新しいタブ",
       "reopenTab": "閉じたタブを再度開く",
       "closeTab": "タブを閉じる",
       "closeWindow": "ウィンドウを閉じる",
       "switchService": "サービスを切り替える",
       "openOnWeb": "Webで開く",
-      "print": "プリント…"
+      "print": "印刷…"
     },
     "edit": {
       "title": "編集",
@@ -30,11 +30,11 @@
       "cut": "切り取り",
       "copy": "コピー",
       "paste": "貼り付け",
-      "pasteAndMatchStyle": "ペーストしてスタイルを合わせる",
+      "pasteAndMatchStyle": "貼り付けてスタイルを合わせる",
       "selectAll": "すべてを選択",
       "speech": "スピーチ",
-      "startSpeaking": "スピーチを開始",
-      "stopSpeaking": "スピーチを停止"
+      "startSpeaking": "読み上げを開始",
+      "stopSpeaking": "読み上げを停止"
     },
     "view": {
       "title": "表示",
@@ -45,7 +45,7 @@
       "zoomIn": "拡大",
       "zoomOut": "縮小",
       "actualSize": "実際のサイズ",
-      "fullScreen": "全画面表示の切り替え"
+      "fullScreen": "全画面表示を切り替え"
     },
     "history": {
       "title": "履歴",
@@ -72,14 +72,14 @@
     }
   },
   "update": {
-    "noConnection": "アップデートサーバーに接続できませんでした。インターネット接続を確認してから、しばらくして再度お試しください。",
-    "checkFailed": "新しいバージョンを確認できませんでした。更新サーバーからこのアプリが利用できる応答がありませんでした。しばらくしてからもう一度お試しください。",
+    "noConnection": "アップデートサーバーに接続できませんでした。インターネット接続を確認し、しばらくしてからもう一度お試しください。",
+    "checkFailed": "新しいバージョンを確認できませんでした。アップデートサーバーから、このアプリで使える応答がありませんでした。しばらくしてからもう一度お試しください。",
     "latest": "このLeafenは最新バージョンです。",
     "downloading": "新しいバージョンのLeafenをバックグラウンドでダウンロードしています。準備ができると、アプリメニューから再起動して切り替えられるようになります。",
-    "moveToApplications": "ディスクイメージやダウンロードした場所から開いたLeafenは自己アップデートできません。アプリケーションフォルダに移動してから、もう一度開いてください。",
-    "insideZip": "zipの中から開いたLeafenは自動更新できません。zipを解凍してから、解凍したフォルダーからLeafenを開いてください。",
-    "folderLocked": "このユーザーはLeafenがあるフォルダを変更できないため、アプリは自己アップデートできません。新しいバージョンをダウンロードし、アプリケーションフォルダ内のLeafenを置き換えてください。",
-    "folderLockedWindows": "このユーザーはLeafenがあるフォルダーを変更できないため、アプリを自動更新できません。新しいzipをダウンロードし、そのフォルダーをLeafenのフォルダーと置き換えてください。",
+    "moveToApplications": "ディスクイメージやダウンロードした場所から開いたLeafenは自分自身をアップデートできません。「アプリケーション」フォルダーに移動してから、もう一度開いてください。",
+    "insideZip": "ZIPの中から開いたLeafenは自分自身をアップデートできません。ZIPを展開してから、展開したフォルダー内のLeafenを開いてください。",
+    "folderLocked": "このユーザーはLeafenがあるフォルダーを変更できないため、アプリは自分自身をアップデートできません。新しいバージョンをダウンロードし、「アプリケーション」フォルダー内のLeafenを置き換えてください。",
+    "folderLockedWindows": "このユーザーはLeafenがあるフォルダーを変更できないため、アプリは自分自身をアップデートできません。新しいZIPをダウンロードし、そのフォルダーをLeafenのフォルダーと置き換えてください。",
     "byHand": "新しいLeafenが公開されました。ダウンロードページから入手してインストールしてください。",
     "openDownload": "ダウンロードページを開く"
   },
@@ -88,9 +88,9 @@
     "open": "Leafenを開く",
     "toggleCommandSearch": "コマンド検索を切り替え",
     "changeCommandSearchKey": "コマンド検索ショートカットを変更",
-    "menuBarIcon": "メニューバーにLeafenを表示する",
+    "menuBarIcon": "メニューバーにLeafenを表示",
     "quit": "Leafenを終了",
-    "launch": "設定を開く",
+    "launch": "起動設定",
     "openAtLogin": "ログイン時にLeafenを開く",
     "quickSearch": "クイック検索を有効にする",
     "keepInBackground": "バックグラウンドで実行",
@@ -107,21 +107,21 @@
     "addToDictionary": "辞書に追加",
     "disableSpellCheck": "スペルチェックを無効にする",
     "enableSpellCheck": "スペルチェックを有効にする",
-    "openLinkInBrowser": "ブラウザでリンクを開く",
-    "copyEmail": "メールアドレスをコピーする",
+    "openLinkInBrowser": "リンクをブラウザで開く",
+    "copyEmail": "メールアドレスをコピー",
     "copyLink": "リンクをコピー",
     "copyImage": "画像をコピー",
-    "copyImageAddress": "画像アドレスをコピーする",
+    "copyImageAddress": "画像のアドレスをコピー",
     "lookUp": "「{{text}}」を調べる",
-    "searchWithGoogle": "Googleで検索する"
+    "searchWithGoogle": "Googleで検索"
   },
   "panel": {
     "imageFiles": "画像ファイル",
     "audioFiles": "オーディオファイル",
     "videoFiles": "動画ファイル",
     "customFiles": "カスタムファイル",
-    "extensionFile": "{{kind}}ファイル (.{{extension}})",
-    "format": "形式:",
+    "extensionFile": "{{kind}}ファイル（.{{extension}}）",
+    "format": "形式：",
     "allFiles": "すべてのファイル"
   },
   "page": {
@@ -132,25 +132,30 @@
     "useMicrophone": "{{site}}にマイクの使用を許可しますか？",
     "useCameraAndMicrophone": "{{site}}にカメラとマイクの使用を許可しますか？",
     "shareScreen": "{{site}}に画面の共有を許可しますか？",
+    "useLocation": "{{site}}に位置情報の使用を許可しますか？",
     "allow": "許可",
-    "dontAllow": "許可しない"
+    "dontAllow": "許可しない",
+    "notOnWebYet": "まだWebで開けません",
+    "notOnWebYetWhy": "このタブで変更した内容がすべてサーバーに届くと開けるようになります。しばらくしてからもう一度お試しください。",
+    "tryAgain": "もう一度試す",
+    "cancel": "キャンセル"
   },
   "fatal": {
-    "windowFailed": "Leafenのウィンドウを開けませんでした: {{error}}",
+    "windowFailed": "Leafenのウィンドウを開けませんでした：{{error}}",
     "webviewMissing": "Leafenのウィンドウを開くには、Microsoft Edge WebView2ランタイムが必要です。「OK」を選択すると、ランタイムを入手できるページが開きます。インストールしてから、Leafenをもう一度開いてください。",
     "sandboxTitle": "この環境ではLeafenのウィンドウを開けません",
-    "sandboxWhy": "Leafenのウィンドウは、埋め込んだサイトや他の人が作成したアプリなどのウェブページを表示します。Leafenはそれらをサンドボックスに隔離し、ファイルから切り離します。このコンピューターではLeafenがそのサンドボックスを作成できないため、Leafenは開きませんでした。",
+    "sandboxWhy": "Leafenのウィンドウは、埋め込んだサイトや他の人が作成したアプリなどのWebページを表示します。Leafenはそれらをサンドボックスに隔離し、ファイルから切り離します。このコンピューターではLeafenがそのサンドボックスを作成できないため、Leafenは開きませんでした。",
     "sandboxDeb": "代わりにダウンロードページから.debをインストールしてください。サンドボックスが設定されます。Leafenのデータはそのまま残ります。",
     "sandboxGuide": "このシステムでの手順はインストールガイドに記載されています。",
-    "sandboxMissing": "Leafenのウィンドウは、埋め込んだサイトや他の人が作成したアプリなどのウェブページを表示します。Leafenはそれらをサンドボックスに隔離し、ファイルから切り離します。サンドボックスに必要な{{programs}}がこのコンピューターにないため、Leafenは開きませんでした。",
+    "sandboxMissing": "Leafenのウィンドウは、埋め込んだサイトや他の人が作成したアプリなどのWebページを表示します。Leafenはそれらをサンドボックスに隔離し、ファイルから切り離します。サンドボックスに必要な{{programs}}がこのコンピューターにないため、Leafenは開きませんでした。",
     "sandboxInstall": "このシステムのパッケージマネージャーで{{programs}}をインストールしてから、Leafenを再度開いてください。",
     "openInstallGuide": "インストールガイドを開く"
   },
   "systemAsk": {
-    "location": "Leafenは、場所として「現在の場所」を選択したときにのみ位置情報を使用します。",
+    "location": "Leafenは、場所として「現在地」を選択したときにのみ位置情報を使用します。",
     "camera": "Leafenは、サーバーのQRコードを読み取るときにのみカメラを使用します。",
-    "microphone": "Leafenは、使用中の画面が要求したときにのみマイクを使用します。たとえば、メッセンジャーのクリップやハドル、音声を録音するアプリなどです。",
-    "computerCamera": "Leafenは、使用中の画面が要求したときにのみカメラを使用します。たとえば、メッセンジャーのビデオクリップやハドル、カメラを使用するアプリなどです。"
+    "microphone": "Leafenは、使用中の画面が要求したときにのみマイクを使用します。たとえば、メッセンジャーのクリップや通話、音声を録音するアプリなどです。",
+    "computerCamera": "Leafenは、使用中の画面が要求したときにのみカメラを使用します。たとえば、メッセンジャーの動画クリップや通話、カメラを使用するアプリなどです。"
   },
   "phonePush": {
     "newNotice": "新しい通知"

@@ -5,6 +5,7 @@ import { appPlatformOperations, type AppGuestSession } from "@/appPlatformWire.g
 import { appMaker, appText } from "@/components/admin/administratorAppsApi";
 import { TopBar } from "@/components/page/TopBar";
 import pageStyles from "@/components/page/PageView.module.css";
+import scrollers from "@/components/VerticalScroller.module.css";
 import { GuestAppLoading } from "./GuestAppLoading";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { useProductToast } from "@/lib/productToast";
@@ -14,6 +15,7 @@ import { leafensAnswer } from "./appAskServer";
 import { appCallResult, appFrameTheme, bridgeAppFrame, appBridgeRefusal } from "./appFrameBridge";
 import { readAppScreenWords } from "./appScreenWords";
 import { useAppFrameReveal } from "./useAppFrameReveal";
+import { useAppLocation } from "./useAppLocation";
 import { AppFrameBox } from "./AppFrameBox";
 import { AppFrameStopped } from "./AppFrameStopped";
 import styles from "./AppHost.module.css";
@@ -88,6 +90,8 @@ export function GuestAppView() {
   }, [token, attempt]);
 
   const app = phase.kind === "ready" ? phase.app : null;
+  // A guest's is told that it may not know where they are.
+  useAppLocation(null, app, frameRef, generation);
   const name = app ? appText(app.name, i18n.language) : "";
 
   useEffect(() => {
@@ -154,7 +158,7 @@ export function GuestAppView() {
         : phase.kind === "unreachable" ? [t("appHost.unreachableTitle"), phase.busy ? t("appPlace.busy") : t("appHost.unreachable")]
           : [t("appGuest.missingTitle"), t("appGuest.missing")];
     return (
-      <div data-app-guest={phase.kind}>
+      <div className={scrollers.windowToEdges} data-app-guest={phase.kind}>
         <TopBar title={t("appGuest.pageTitle")} standalone />
         <div className={pageStyles.missing} role="alert">
           <strong>{title}</strong>
@@ -177,7 +181,7 @@ export function GuestAppView() {
           <span className={styles.name}>{((maker) => maker.builtin ? t("serverConsole:apps.trust.builtin") : t("appGuest.by", { developer: maker.developer }))(
             appMaker(phase.app.developer.name, phase.app.builtin, i18n.language))}</span>
         </div>
-        {flooded ? <AppFrameStopped onReopen={reopen} /> : (
+        {flooded ? <AppFrameStopped why="flooded" onReopen={reopen} /> : (
           <AppFrameBox className={styles.frameBox} waiting={waiting} since={openedAt} label={t("appHost.loading")} lineClassName={styles.state}>
           <iframe
             key={generation}

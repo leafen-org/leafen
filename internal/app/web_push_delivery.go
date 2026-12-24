@@ -44,7 +44,7 @@ func enqueueWebPushDeliveries(app core.App, projections []productNotificationPro
 			continue
 		}
 		items = append(items, delivery.Queued{
-			ID: projection.ID, Place: projection.WorkspaceID, UserID: projection.UserID,
+			ID: projection.ID, Place: deliveryPlaceOf(projection), UserID: projection.UserID,
 			Due: now + webPushDelay.Milliseconds(),
 		})
 	}
@@ -94,12 +94,19 @@ func webPushNotificationPayload(app core.App, userID string, item storedNotifica
 	item = notificationItemSuggested(app, item)
 	return delivery.Push{
 		Title: notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)),
-		Body: inviteMessageQuoted(item.Kind,
-			notificationEmailLine(notificationLineAsItStands(item.Preview, item.PreviewSpans, language,
-				accountLocation(app, userID), time.Now()),
-				notificationEmailPreviewRunes)),
-		URL: pagesAddressForPush(item.Target), Tag: item.ID,
+		Body:  noticeBody(item, language, accountLocation(app, userID), time.Now()),
+		URL:   pagesAddressForPush(item.Target), Tag: item.ID,
 	}, nil
+}
+
+// noticeBody is a notice's line under its title, in a push and in the desktop
+// app's notice alike: a notice of Leafen's own in the words its mail has.
+func noticeBody(item storedNotificationEmailItem, language string, location *time.Location, now time.Time) string {
+	line := notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now)
+	if item.Kind == "system" {
+		line = systemNoticeLine(language, item.ActivityKey, line)
+	}
+	return inviteMessageQuoted(item.Kind, notificationEmailLine(line, notificationEmailPreviewRunes))
 }
 
 // wakeAfterCommit calls wake once the transaction app writes in commits, at

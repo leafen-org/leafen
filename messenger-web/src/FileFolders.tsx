@@ -1,7 +1,7 @@
-// A file put at its conversation's top from its ⋮, as Slack's: "탭으로 추가"
-// — it stands there as a tab of its own — and "폴더에 추가 ›" — into one of
-// the conversation's folders, or a new one named first (or "사용 가능한 폴더
-// 없음" above "새 폴더" where there are none). Each says where it went.
+// A file put at its conversation's top from its ⋮: "탭으로 추가" — it stands
+// there as a tab of its own — and "폴더에 추가 ›" — into one of the
+// conversation's folders, or a new one named first (or "사용 가능한 폴더 없음"
+// above "새 폴더" where there are none). Each says where it went.
 import { useState } from "react";
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 

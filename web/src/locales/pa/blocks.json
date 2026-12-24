@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "ਟੈਕਸਟ",
-      "description": "ਸਿਰਫ਼ ਸਾਦੇ ਟੈਕਸਟ ਨਾਲ ਲਿਖਣਾ ਸ਼ੁਰੂ ਕਰੋ",
-      "placeholder": "ਬਲਾਕ ਸ਼ਾਮਲ ਕਰਨ ਲਈ / ਦਬਾਓ"
+      "description": "ਟੈਕਸਟ ਦਾ ਆਮ ਪੈਰਾਗ੍ਰਾਫ ਲਿਖੋ",
+      "placeholder": "ਬਲਾਕ ਪਾਉਣ ਲਈ / ਦਬਾਓ"
     },
     "child_page": {
       "label": "ਪੇਜ",
-      "description": "ਇਸ ਪੰਨੇ ਦੇ ਅੰਦਰ ਇੱਕ ਉਪ-ਪੰਨਾ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਇਸ ਦੇ ਅੰਦਰ ਨਵਾਂ ਪੇਜ ਸ਼ੁਰੂ ਕਰੋ"
     },
     "link_to_page": {
       "label": "ਪੇਜ ਦਾ ਲਿੰਕ",
-      "description": "ਮੌਜੂਦਾ ਪੰਨੇ ਨਾਲ ਲਿੰਕ ਕਰੋ"
+      "description": "ਪਹਿਲਾਂ ਤੋਂ ਮੌਜੂਦ ਪੇਜ ਦਾ ਲਿੰਕ ਦਿਓ"
     },
     "heading_1": {
       "label": "ਸਿਰਲੇਖ 1",
-      "description": "ਵੱਡਾ ਸੈਕਸ਼ਨ ਸਿਰਲੇਖ",
+      "description": "ਪੇਜ ਦੇ ਮੁੱਖ ਹਿੱਸਿਆਂ ਲਈ",
       "placeholder": "ਸਿਰਲੇਖ 1"
     },
     "toggle_heading_1": {
       "label": "ਟੌਗਲ ਸਿਰਲੇਖ 1",
-      "description": "ਵੱਡੇ ਸਿਰਲੇਖ ਦੇ ਅੰਦਰ ਸਮੱਗਰੀ ਲੁਕਾਓ",
+      "description": "ਲੈਵਲ 1 ਸਿਰਲੇਖ ਜੋ ਇਸਦੇ ਹੇਠਾਂ ਵਾਲੇ ਹਿੱਸੇ ਨੂੰ ਸਮੇਟਦਾ ਹੈ",
       "placeholder": "ਸਿਰਲੇਖ 1"
     },
     "heading_2": {
       "label": "ਸਿਰਲੇਖ 2",
-      "description": "ਦਰਮਿਆਨਾ ਸੈਕਸ਼ਨ ਸਿਰਲੇਖ",
+      "description": "ਕਿਸੇ ਹਿੱਸੇ ਅੰਦਰਲੇ ਸੈਕਸ਼ਨਾਂ ਲਈ",
       "placeholder": "ਸਿਰਲੇਖ 2"
     },
     "toggle_heading_2": {
       "label": "ਟੌਗਲ ਸਿਰਲੇਖ 2",
-      "description": "ਦਰਮਿਆਨੇ ਸਿਰਲੇਖ ਦੇ ਅੰਦਰ ਸਮੱਗਰੀ ਲੁਕਾਓ",
+      "description": "ਲੈਵਲ 2 ਸਿਰਲੇਖ ਜੋ ਇਸਦੇ ਹੇਠਾਂ ਵਾਲੇ ਹਿੱਸੇ ਨੂੰ ਸਮੇਟਦਾ ਹੈ",
       "placeholder": "ਸਿਰਲੇਖ 2"
     },
     "heading_3": {
       "label": "ਸਿਰਲੇਖ 3",
-      "description": "ਛੋਟਾ ਸੈਕਸ਼ਨ ਸਿਰਲੇਖ",
+      "description": "ਸੈਕਸ਼ਨ ਅੰਦਰਲੇ ਵਿਸ਼ਿਆਂ ਲਈ",
       "placeholder": "ਸਿਰਲੇਖ 3"
     },
     "toggle_heading_3": {
       "label": "ਟੌਗਲ ਸਿਰਲੇਖ 3",
-      "description": "ਛੋਟੇ ਸਿਰਲੇਖ ਦੇ ਅੰਦਰ ਸਮੱਗਰੀ ਲੁਕਾਓ",
+      "description": "ਲੈਵਲ 3 ਸਿਰਲੇਖ ਜੋ ਇਸਦੇ ਹੇਠਾਂ ਵਾਲੇ ਹਿੱਸੇ ਨੂੰ ਸਮੇਟਦਾ ਹੈ",
       "placeholder": "ਸਿਰਲੇਖ 3"
     },
     "heading_4": {
       "label": "ਸਿਰਲੇਖ 4",
-      "description": "ਹੋਰ ਛੋਟਾ ਸੈਕਸ਼ਨ ਸਿਰਲੇਖ",
+      "description": "ਵਿਸ਼ੇ ਅੰਦਰਲੇ ਨੁਕਤਿਆਂ ਲਈ",
       "placeholder": "ਸਿਰਲੇਖ 4"
     },
     "toggle_heading_4": {
       "label": "ਟੌਗਲ ਸਿਰਲੇਖ 4",
-      "description": "ਹੋਰ ਛੋਟੇ ਸਿਰਲੇਖ ਦੇ ਅੰਦਰ ਸਮੱਗਰੀ ਲੁਕਾਓ",
+      "description": "ਲੈਵਲ 4 ਸਿਰਲੇਖ ਜੋ ਇਸਦੇ ਹੇਠਾਂ ਵਾਲੇ ਹਿੱਸੇ ਨੂੰ ਸਮੇਟਦਾ ਹੈ",
       "placeholder": "ਸਿਰਲੇਖ 4"
     },
     "to_do": {
       "label": "ਟੂ-ਡੂ ਸੂਚੀ",
-      "description": "ਟੂ-ਡੂ ਸੂਚੀ ਨਾਲ ਕੰਮਾਂ ਨੂੰ ਟ੍ਰੈਕ ਕਰੋ",
+      "description": "ਉਹ ਆਈਟਮਾਂ ਜੋ ਤੁਸੀਂ ਟਿੱਕ ਕਰ ਸਕਦੇ ਹੋ",
       "placeholder": "ਟੂ-ਡੂ"
     },
     "bulleted_list_item": {
       "label": "ਬੁਲੇਟ ਵਾਲੀ ਸੂਚੀ",
-      "description": "ਇੱਕ ਸਧਾਰਨ ਬੁਲੇਟ ਵਾਲੀ ਸੂਚੀ ਬਣਾਓ",
+      "description": "ਸੂਚੀ ਦੀਆਂ ਆਈਟਮਾਂ, ਬਿਨਾਂ ਕਿਸੇ ਖਾਸ ਕ੍ਰਮ ਦੇ",
       "placeholder": "ਸੂਚੀ"
     },
     "numbered_list_item": {
       "label": "ਨੰਬਰ ਵਾਲੀ ਸੂਚੀ",
-      "description": "ਨੰਬਰਾਂ ਵਾਲੀ ਸੂਚੀ ਬਣਾਓ",
+      "description": "ਇੱਕ ਸੂਚੀ ਜੋ ਆਪਣੇ ਆਪ ਨੰਬਰ ਲਾਉਂਦੀ ਹੈ",
       "placeholder": "ਸੂਚੀ"
     },
     "toggle": {
       "label": "ਟੌਗਲ ਸੂਚੀ",
-      "description": "ਟੌਗਲ ਅੰਦਰਲੀ ਸਮੱਗਰੀ ਨੂੰ ਲੁਕਾ ਅਤੇ ਦਿਖਾ ਸਕਦੇ ਹਨ",
+      "description": "ਵੇਰਵਿਆਂ ਨੂੰ ਲੋੜ ਪੈਣ ਤੱਕ ਸਮੇਟ ਕੇ ਰੱਖੋ",
       "placeholder": "ਟੌਗਲ"
     },
     "quote": {
       "label": "ਹਵਾਲਾ",
-      "description": "ਹਵਾਲਾ ਦਰਜ ਕਰੋ",
+      "description": "ਕਿਸੇ ਦੇ ਸ਼ਬਦਾਂ ਨੂੰ ਵੱਖਰਾ ਦਿਖਾਓ",
       "placeholder": "ਖਾਲੀ ਹਵਾਲਾ"
     },
     "callout": {
-      "label": "ਕਾਲਆਉਟ",
-      "description": "ਲਿਖਤ ਨੂੰ ਉਭਾਰੋ",
+      "label": "ਕਾਲਆਊਟ",
+      "description": "ਨੋਟ ਨੂੰ ਇੱਕ ਰੰਗੀਨ ਡੱਬੇ ਵਿੱਚ ਰੱਖੋ",
       "placeholder": "ਕੁਝ ਲਿਖੋ…"
     },
     "divider": {
       "label": "ਡਿਵਾਈਡਰ",
-      "description": "ਬਲਾਕਾਂ ਨੂੰ ਦਿੱਖ ਰੂਪ ਵਿੱਚ ਵੰਡੋ"
+      "description": "ਬਲਾਕਾਂ ਵਿਚਕਾਰ ਲਕੀਰ ਖਿੱਚੋ"
     },
     "code": {
       "label": "ਕੋਡ",
-      "description": "ਕੋਡ ਸਨਿੱਪਟ ਦਰਜ ਕਰੋ"
+      "description": "ਸੰਟੈਕਸ ਹਾਈਲਾਈਟਿੰਗ ਨਾਲ ਕੋਡ ਦਿਖਾਓ"
     },
     "equation": {
       "label": "ਬਲਾਕ ਸਮੀਕਰਨ",
-      "description": "ਇੱਕ ਸੁਤੰਤਰ ਗਣਿਤ ਸਮੀਕਰਨ ਦਿਖਾਓ"
+      "description": "ਗਣਿਤ ਨੂੰ ਆਪਣੀ ਵੱਖਰੀ ਲਕੀਰ 'ਤੇ ਟਾਈਪਸੈੱਟ ਕਰੋ"
     },
     "table_of_contents": {
       "label": "ਵਿਸ਼ਾ-ਸੂਚੀ",
-      "description": "ਆਪਣੇ ਪੇਜ ਦੀ ਰੂਪਰੇਖਾ ਦਿਖਾਓ"
+      "description": "ਇਸ ਪੇਜ ਦੇ ਸਿਰਲੇਖਾਂ ਨੂੰ ਲਿੰਕ ਵਜੋਂ ਸੂਚੀਬੱਧ ਕਰੋ"
     },
     "synced_block": {
       "label": "ਸਿੰਕ ਕੀਤਾ ਬਲਾਕ",
-      "description": "ਪੇਜਾਂ ਭਰ ਵਿੱਚ ਸਮੱਗਰੀ ਸਿੰਕ ਕਰੋ"
+      "description": "ਇੱਕੋ ਸਮੱਗਰੀ ਨੂੰ ਕਈ ਥਾਵਾਂ 'ਤੇ ਦਿਖਾਓ"
     },
     "button": {
       "label": "ਬਟਨ",
-      "description": "ਇੱਕ ਕਲਿੱਕ ਨਾਲ ਕਸਟਮ ਆਟੋਮੇਸ਼ਨ ਚਲਾਓ"
+      "description": "ਇੱਕ ਕਲਿੱਕ ਨਾਲ ਕਈ ਕਦਮ ਚਲਾਓ"
     },
     "tab": {
       "label": "ਟੈਬਾਂ",
-      "description": "ਟੈਬਾਂ ਵਿੱਚ ਸਮੱਗਰੀ ਸੰਗਠਿਤ ਕਰੋ",
+      "description": "ਸਮੱਗਰੀ ਨੂੰ ਟੈਬਾਂ ਵਿੱਚ ਵੰਡੋ",
       "placeholder": "ਟੈਬਾਂ"
     },
     "breadcrumb": {
       "label": "ਬਰੈੱਡਕ੍ਰੰਬ",
-      "description": "ਮੌਜੂਦਾ ਪੇਜ ਦਾ ਸਥਾਨ ਦਿਖਾਓ"
+      "description": "ਦਿਖਾਓ ਕਿ ਇਹ ਪੇਜ ਕਿਨ੍ਹਾਂ ਪੇਜਾਂ ਦੇ ਹੇਠ ਆਉਂਦਾ ਹੈ"
     },
     "action_copy_link": {
       "label": "ਬਲਾਕ ਦਾ ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
@@ -125,7 +125,7 @@
       "description": ""
     },
     "action_move_to": {
-      "label": "ਇਸ ਵਿੱਚ ਭੇਜੋ",
+      "label": "ਇੱਥੇ ਲਿਜਾਓ",
       "description": ""
     },
     "action_present": {
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "ਟੇਬਲ",
-      "description": "ਆਪਣੇ ਪੇਜ ਵਿੱਚ ਸਧਾਰਨ ਟੇਬਲ ਸਮੱਗਰੀ ਸ਼ਾਮਲ ਕਰੋ"
+      "description": "ਟੈਕਸਟ ਦੀਆਂ ਕਤਾਰਾਂ ਅਤੇ ਕਾਲਮ, ਡੇਟਾਬੇਸ ਤੋਂ ਬਿਨਾਂ"
     },
     "column_list_2": {
       "label": "2 ਕਾਲਮ",
-      "description": "ਬਲਾਕਾਂ ਦੇ 2 ਕਾਲਮ ਬਣਾਓ"
+      "description": "ਬਲਾਕਾਂ ਨੂੰ 2 ਕਾਲਮਾਂ ਵਿੱਚ ਵਿਛਾਓ"
     },
     "column_list_3": {
       "label": "3 ਕਾਲਮ",
-      "description": "ਬਲਾਕਾਂ ਦੇ 3 ਕਾਲਮ ਬਣਾਓ"
+      "description": "ਬਲਾਕਾਂ ਨੂੰ 3 ਕਾਲਮਾਂ ਵਿੱਚ ਵਿਛਾਓ"
     },
     "column_list_4": {
       "label": "4 ਕਾਲਮ",
-      "description": "ਬਲਾਕਾਂ ਦੇ 4 ਕਾਲਮ ਬਣਾਓ"
+      "description": "ਬਲਾਕਾਂ ਨੂੰ 4 ਕਾਲਮਾਂ ਵਿੱਚ ਵਿਛਾਓ"
     },
     "column_list_5": {
       "label": "5 ਕਾਲਮ",
-      "description": "ਬਲਾਕਾਂ ਦੇ 5 ਕਾਲਮ ਬਣਾਓ"
+      "description": "ਬਲਾਕਾਂ ਨੂੰ 5 ਕਾਲਮਾਂ ਵਿੱਚ ਵਿਛਾਓ"
     },
     "code_mermaid": {
       "label": "ਕੋਡ - Mermaid",
-      "description": "ਕੋਡ ਲਿਖ ਕੇ ਡਾਇਗ੍ਰਾਮ ਬਣਾਓ"
+      "description": "Mermaid ਕੋਡ ਤੋਂ ਡਾਇਗ੍ਰਾਮ ਬਣਾਓ"
     },
     "image": {
       "label": "ਚਿੱਤਰ",
-      "description": "ਅੱਪਲੋਡ ਕਰੋ ਜਾਂ ਲਿੰਕ ਨਾਲ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਆਪਣੇ ਡਿਵਾਈਸ ਜਾਂ ਲਿੰਕ ਤੋਂ ਤਸਵੀਰ ਸ਼ਾਮਲ ਕਰੋ"
     },
     "video": {
       "label": "ਵੀਡੀਓ",
-      "description": "YouTube, Vimeo ਤੋਂ ਐਂਬੈੱਡ ਕਰੋ…"
+      "description": "ਅੱਪਲੋਡ ਕੀਤਾ ਵੀਡੀਓ ਜਾਂ YouTube ਲਿੰਕ ਚਲਾਓ"
     },
     "audio": {
       "label": "ਆਡੀਓ",
-      "description": "SoundCloud, Spotify ਤੋਂ ਐਂਬੈੱਡ ਕਰੋ…"
+      "description": "ਅੱਪਲੋਡ ਕੀਤੀ ਸਾਊਂਡ ਫਾਈਲ ਜਾਂ Spotify ਲਿੰਕ ਚਲਾਓ"
     },
     "bookmark": {
       "label": "ਵੈੱਬ ਬੁੱਕਮਾਰਕ",
-      "description": "ਲਿੰਕ ਨੂੰ ਵਿਜ਼ੂਅਲ ਬੁੱਕਮਾਰਕ ਵਜੋਂ ਸੇਵ ਕਰੋ"
+      "description": "ਲਿੰਕ ਨੂੰ ਝਲਕ ਵਾਲੇ ਕਾਰਡ ਵਜੋਂ ਦਿਖਾਓ"
     },
     "embed": {
-      "label": "ਐਂਬੈੱਡ",
-      "description": "PDF, Google Maps ਅਤੇ ਹੋਰ ਲਈ"
+      "label": "ਇੰਬੈੱਡ",
+      "description": "ਕਿਸੇ ਹੋਰ ਸਾਈਟ ਦੀ ਸਮੱਗਰੀ ਪੇਜ 'ਤੇ ਦਿਖਾਓ"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਕਰੋ ਜਾਂ ਲਿੰਕ ਕਰੋ"
+      "description": "ਉਹ HTML ਫਾਈਲ ਦਿਖਾਓ ਜੋ ਤੁਸੀਂ ਅੱਪਲੋਡ ਕਰਦੇ ਹੋ ਜਾਂ ਲਿੰਕ ਕਰਦੇ ਹੋ"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc, Google Sheet ਐਂਬੈੱਡ ਕਰੋ…"
+      "description": "Google Drive ਤੋਂ ਇੱਕ ਫਾਈਲ ਦਿਖਾਓ"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google ਨਕਸ਼ਾ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "Google Maps 'ਤੇ ਇੱਕ ਥਾਂ ਦਿਖਾਓ"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma ਫ਼ਾਈਲ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "Figma ਡਿਜ਼ਾਈਨ ਦਿਖਾਓ"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro ਬੋਰਡ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਪੇਜ 'ਤੇ Miro ਬੋਰਡ ਦਿਖਾਓ"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw ਵ੍ਹਾਈਟਬੋਰਡ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਇੱਕ Excalidraw ਡਰਾਇੰਗ ਦਿਖਾਓ"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom ਰਿਕਾਰਡਿੰਗ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "Loom ਵੀਡੀਓ ਚਲਾਓ"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਲੋਕਾਂ ਨੂੰ ਇੱਥੇ ਇੱਕ Typeform ਭਰਨ ਦਿਓ"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਪੇਜ ਉੱਤੇ ਇੱਕ CodePen ਚਲਾਓ"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "repl ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਇੱਕ Replit ਪ੍ਰੋਜੈਕਟ ਦਿਖਾਓ"
     },
     "file": {
       "label": "ਫਾਈਲ",
       "insertLabel": "ਫਾਈਲ",
-      "description": "ਲਿੰਕ ਨਾਲ ਅੱਪਲੋਡ ਜਾਂ ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "ਆਪਣੇ ਡਿਵਾਈਸ ਜਾਂ ਲਿੰਕ ਤੋਂ ਫਾਈਲ ਅਟੈਚ ਕਰੋ"
     },
     "child_database": {
-      "label": "ਡੇਟਾਬੇਸ - ਪੂਰਾ ਪੇਜ",
-      "description": "ਨਵਾਂ ਡੇਟਾਬੇਸ ਉਪ-ਪੰਨੇ ਵਜੋਂ ਸ਼ਾਮਲ ਕਰੋ"
+      "label": "ਪੂਰੇ ਪੇਜ ਦਾ ਡੇਟਾਬੇਸ",
+      "description": "ਵੱਖਰੇ ਪੇਜ 'ਤੇ ਡੇਟਾਬੇਸ ਸ਼ੁਰੂ ਕਰੋ"
     },
     "inline_database": {
-      "label": "ਡੇਟਾਬੇਸ - ਇਨਲਾਈਨ",
-      "description": "ਇਸ ਪੇਜ਼ ਦੇ ਅੰਦਰ ਹੀ ਨਵਾਂ ਡੇਟਾਬੇਸ ਪਾਓ"
+      "label": "ਇਨਲਾਈਨ ਡੇਟਾਬੇਸ",
+      "description": "ਇਸ ਪੇਜ ਦੇ ਅੰਦਰ ਹੀ ਨਵਾਂ ਡੇਟਾਬੇਸ ਪਾਓ"
     },
     "inline_database_table": {
       "label": "ਟੇਬਲ ਵਿਊ",
@@ -238,63 +238,63 @@
     },
     "inline_database_board": {
       "label": "ਬੋਰਡ ਵਿਊ",
-      "description": "ਕਾਨਬਾਨ ਬੋਰਡ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "description": "ਪੇਜਾਂ ਨੂੰ ਕਾਲਮਾਂ ਵਿਚਕਾਰ ਖਿਸਕਾਉਣ ਵਾਲੇ ਕਾਰਡਾਂ ਵਜੋਂ ਦੇਖੋ"
     },
     "inline_database_list": {
-      "label": "ਲਿਸਟ ਵਿਊ",
-      "description": "ਲਿਸਟ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "label": "ਸੂਚੀ ਵਿਊ",
+      "description": "ਪੇਜਾਂ ਨੂੰ ਸਧਾਰਨ ਸੂਚੀ ਵਜੋਂ ਦੇਖੋ"
     },
     "inline_database_timeline": {
       "label": "ਟਾਈਮਲਾਈਨ ਵਿਊ",
-      "description": "ਟਾਈਮਲਾਈਨ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "description": "ਪੇਜਾਂ ਨੂੰ ਸ਼ੁਰੂਆਤੀ ਤੋਂ ਅੰਤਿਮ ਤਾਰੀਖ ਤੱਕ ਪੱਟੀਆਂ ਵਜੋਂ ਦੇਖੋ"
     },
     "inline_database_calendar": {
       "label": "ਕੈਲੰਡਰ ਵਿਊ",
-      "description": "ਕੈਲੰਡਰ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "description": "ਪੇਜਾਂ ਨੂੰ ਕੈਲੰਡਰ 'ਤੇ ਤਾਰੀਖ ਅਨੁਸਾਰ ਦੇਖੋ"
     },
     "inline_database_gallery": {
       "label": "ਗੈਲਰੀ ਵਿਊ",
-      "description": "ਗੈਲਰੀ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "description": "ਪੇਜਾਂ ਨੂੰ ਤਸਵੀਰਾਂ ਵਾਲੇ ਕਾਰਡਾਂ ਵਜੋਂ ਦੇਖੋ"
     },
     "inline_database_feed": {
       "label": "ਫੀਡ ਵਿਊ",
-      "description": "ਫੀਡ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "description": "ਪੇਜ ਇੱਕ ਤੋਂ ਬਾਅਦ ਇੱਕ ਪੜ੍ਹੋ"
     },
     "inline_database_dashboard": {
       "label": "ਡੈਸ਼ਬੋਰਡ ਵਿਊ",
-      "description": "ਡੈਸ਼ਬੋਰਡ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "description": "ਕਈ ਚਾਰਟ ਅਤੇ ਵਿਊ ਇੱਕ ਸਕ੍ਰੀਨ 'ਤੇ ਰੱਖੋ"
     },
     "inline_database_map": {
-      "label": "ਮੈਪ ਵਿਊ",
-      "description": "ਮੈਪ ਡੇਟਾਬੇਸ ਵਿਊ ਬਣਾਓ"
+      "label": "ਨਕਸ਼ਾ ਵਿਊ",
+      "description": "ਪੇਜਾਂ ਨੂੰ ਨਕਸ਼ੇ 'ਤੇ ਥਾਂ ਅਨੁਸਾਰ ਦੇਖੋ"
     },
     "chart_bar": {
       "label": "ਲੰਬਕਾਰੀ ਬਾਰ ਚਾਰਟ",
-      "description": "ਡੇਟਾਬੇਸ ਮੁੱਲਾਂ ਨੂੰ ਲੰਬਵਤ ਬਾਰਾਂ ਵਜੋਂ ਦਿਖਾਓ"
+      "description": "ਡੇਟਾਬੇਸ ਮੁੱਲਾਂ ਨੂੰ ਲੰਬਕਾਰੀ ਪੱਟੀਆਂ ਵਜੋਂ ਦਿਖਾਓ"
     },
     "chart_horizontal_bar": {
       "label": "ਖਿਤਿਜੀ ਬਾਰ ਚਾਰਟ",
-      "description": "ਡੇਟਾਬੇਸ ਮੁੱਲਾਂ ਨੂੰ ਖਿਤਿਜੀ ਬਾਰਾਂ ਵਜੋਂ ਦਿਖਾਓ"
+      "description": "ਡੇਟਾਬੇਸ ਮੁੱਲਾਂ ਨੂੰ ਖਿਤਿਜੀ ਪੱਟੀਆਂ ਵਜੋਂ ਦਿਖਾਓ"
     },
     "chart_line": {
       "label": "ਲਾਈਨ ਚਾਰਟ",
-      "description": "ਡੇਟਾਬੇਸ ਤੋਂ ਲਾਈਨ ਚਾਰਟ ਬਣਾਓ"
+      "description": "ਡੇਟਾਬੇਸ ਮੁੱਲਾਂ ਨੂੰ ਲਾਈਨ ਵਜੋਂ ਦਿਖਾਓ"
     },
     "chart_donut": {
       "label": "ਡੋਨਟ ਚਾਰਟ",
-      "description": "ਡੇਟਾਬੇਸ ਤੋਂ ਡੋਨਟ ਚਾਰਟ ਬਣਾਓ"
+      "description": "ਕੁੱਲ ਕਿਵੇਂ ਵੰਡਿਆ ਜਾਂਦਾ ਹੈ, ਇੱਕ ਰਿੰਗ ਵਜੋਂ ਦਿਖਾਓ"
     },
     "chart_number": {
       "label": "ਨੰਬਰ ਚਾਰਟ",
-      "description": "ਡੇਟਾਬੇਸ ਤੋਂ ਨੰਬਰ ਚਾਰਟ ਬਣਾਓ"
+      "description": "ਗਿਣਤੀ, ਕੁੱਲ ਜਾਂ ਔਸਤ ਨੂੰ ਇੱਕ ਸੰਖਿਆ ਵਜੋਂ ਦਿਖਾਓ"
     },
     "inline_database_form": {
       "label": "ਫਾਰਮ",
-      "description": "ਸ਼ੁਰੂ ਤੋਂ ਫਾਰਮ ਬਣਾਓ"
+      "description": "ਡੇਟਾਬੇਸ ਵਿੱਚ ਜਵਾਬ ਇਕੱਠੇ ਕਰੋ"
     },
     "inline_database_linked": {
       "label": "ਡੇਟਾ ਸਰੋਤ ਦਾ ਲਿੰਕ ਕੀਤਾ ਵਿਊ",
-      "description": "ਤੁਹਾਡੇ ਕੋਲ ਪਹਿਲਾਂ ਤੋਂ ਮੌਜੂਦ ਡੇਟਾ ਸਰੋਤ ਇਸ ਪੇਜ਼ 'ਤੇ ਦਿਖਾਓ"
+      "description": "ਤੁਹਾਡੇ ਕੋਲ ਪਹਿਲਾਂ ਤੋਂ ਮੌਜੂਦ ਡੇਟਾ ਸਰੋਤ ਇਸ ਪੇਜ 'ਤੇ ਦਿਖਾਓ"
     },
     "color_default": {
       "label": "ਡਿਫਾਲਟ ਟੈਕਸਟ",
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF ਐਂਬੈੱਡ ਕਰੋ"
+      "description": "PDF ਨੂੰ ਸਿੱਧਾ ਪੇਜ 'ਤੇ ਪੜ੍ਹੋ"
     },
     "inline_person": {
       "label": "ਵਿਅਕਤੀ ਦਾ ਜ਼ਿਕਰ ਕਰੋ",
-      "description": "ਕਿਸੇ ਨੂੰ ਪਿੰਗ ਕਰੋ ਤਾਂ ਜੋ ਉਸ ਨੂੰ ਸੂਚਨਾ ਮਿਲੇ"
+      "description": "ਕਿਸੇ ਨੂੰ ਸੂਚਿਤ ਕਰਨ ਲਈ ਉਹਨਾਂ ਦਾ ਜ਼ਿਕਰ ਕਰੋ"
     },
     "inline_page": {
-      "label": "ਪੰਨੇ ਜਾਂ ਡੇਟਾ ਸਰੋਤ ਦਾ ਜ਼ਿਕਰ ਕਰੋ",
+      "label": "ਪੇਜ ਜਾਂ ਡੇਟਾ ਸਰੋਤ ਦਾ ਜ਼ਿਕਰ ਕਰੋ",
       "description": "ਆਪਣੇ ਟੈਕਸਟ ਵਿੱਚ ਕਿਸੇ ਪੇਜ ਜਾਂ ਡੇਟਾ ਸਰੋਤ ਦਾ ਲਿੰਕ ਪਾਓ"
     },
     "inline_date": {
       "label": "ਤਾਰੀਖ ਜਾਂ ਰਿਮਾਈਂਡਰ",
-      "description": "ਟੈਕਸਟ ਵਿੱਚ ਤਾਰੀਖ ਜਾਂ ਰਿਮਾਈਂਡਰ ਸ਼ਾਮਲ ਕਰੋ"
+      "description": "ਤਾਰੀਖ ਸ਼ਾਮਲ ਕਰੋ, ਚਾਹੋ ਤਾਂ ਰਿਮਾਈਂਡਰ ਨਾਲ"
     },
     "inline_emoji": {
       "label": "ਇਮੋਜੀ",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "ਇਨਲਾਈਨ ਸਮੀਕਰਨ",
-      "description": "ਟੈਕਸਟ ਵਿੱਚ ਗਣਿਤਿਕ ਚਿੰਨ੍ਹ ਪਾਓ"
+      "description": "ਵਾਕ ਦੇ ਅੰਦਰ ਗਣਿਤ ਟਾਈਪਸੈੱਟ ਕਰੋ"
     },
     "turn_into": {
       "label": "ਇਸ ਵਿੱਚ ਬਦਲੋ",

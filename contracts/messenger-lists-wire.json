@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-lists",
+  "methods": [
+    { "goName": "slackListsCreate", "tsName": "create", "name": "slackLists.create", "answer": "ListsCreateAnswer" },
+    { "goName": "slackListsUpdate", "tsName": "update", "name": "slackLists.update" },
+    { "goName": "slackListsFill", "tsName": "fill", "name": "slackLists.fill" },
+    { "goName": "slackListsInfo", "tsName": "info", "name": "slackLists.info", "answer": "ListsInfoAnswer" },
+    { "goName": "slackListsDelete", "tsName": "delete", "name": "slackLists.delete" },
+    { "goName": "slackListsColumnsEdit", "tsName": "columnsEdit", "name": "slackLists.columns.edit", "answer": "ListColumnAnswer" },
+    { "goName": "slackListsViewsEdit", "tsName": "viewsEdit", "name": "slackLists.views.edit", "answer": "ListViewAnswer" },
+    { "goName": "slackListsAccessSet", "tsName": "accessSet", "name": "slackLists.access.set" },
+    { "goName": "slackListsAccessDelete", "tsName": "accessDelete", "name": "slackLists.access.delete" },
+    { "goName": "slackListsAccessLacking", "tsName": "accessLacking", "name": "slackLists.access.lacking", "answer": "ListAccessLackingAnswer" },
+    { "goName": "slackListsItemsList", "tsName": "itemsList", "name": "slackLists.items.list", "answer": ["ListItemsAnswer", "ListItemsBareAnswer"] },
+    { "goName": "slackListsItemsInfo", "tsName": "itemsInfo", "name": "slackLists.items.info", "answer": "ListItemInfoAnswer" },
+    { "goName": "slackListsItemsAssigned", "tsName": "itemsAssigned", "name": "slackLists.items.assigned", "answer": "ListItemsAssignedAnswer" },
+    { "goName": "slackListsItemsCreate", "tsName": "itemsCreate", "name": "slackLists.items.create", "answer": "ListItemMadeAnswer" },
+    { "goName": "slackListsItemsUpdate", "tsName": "itemsUpdate", "name": "slackLists.items.update", "answer": ["ListItemsUpdatedAnswer", "ListItemsUpdatedBareAnswer"] },
+    { "goName": "slackListsItemsMove", "tsName": "itemsMove", "name": "slackLists.items.move" },
+    { "goName": "slackListsItemsArchive", "tsName": "itemsArchive", "name": "slackLists.items.archive" },
+    { "goName": "slackListsItemsDelete", "tsName": "itemsDelete", "name": "slackLists.items.delete" },
+    { "goName": "slackListsItemsDeleteMultiple", "tsName": "itemsDeleteMultiple", "name": "slackLists.items.deleteMultiple" },
+    { "goName": "slackListsItemsRestore", "tsName": "itemsRestore", "name": "slackLists.items.restore" },
+    { "goName": "slackListsItemsHistory", "tsName": "itemsHistory", "name": "slackLists.items.history", "answer": "ListItemHistoryAnswer" },
+    { "goName": "slackListsDownloadStart", "tsName": "downloadStart", "name": "slackLists.download.start", "answer": "ListDownloadStartAnswer" },
+    { "goName": "slackListsDownloadGet", "tsName": "downloadGet", "name": "slackLists.download.get", "answer": "ListDownloadAnswer" },
+    { "goName": "slackListsImport", "tsName": "import", "name": "slackLists.import", "answer": "ListImportAnswer" },
+    { "goName": "slackListsVersionsList", "tsName": "versionsList", "name": "slackLists.versions.list", "answer": "ListVersionsAnswer" },
+    { "goName": "slackListsVersionsGet", "tsName": "versionsGet", "name": "slackLists.versions.get", "answer": "ListVersionAnswer" },
+    { "goName": "slackListsVersionsRestore", "tsName": "versionsRestore", "name": "slackLists.versions.restore" },
+    { "goName": "subscriptionsListRecordGet", "tsName": "followGet", "name": "subscriptions.listRecord.get", "answer": "ListRecordFollow" },
+    { "goName": "subscriptionsListRecordSet", "tsName": "followSet", "name": "subscriptions.listRecord.set", "answer": "ListRecordFollow" }
+  ],
+  "events": [
+    { "goName": "listChanged", "type": "list_changed", "record": "ListChangedEvent" },
+    { "goName": "listItemsChanged", "type": "list_items_changed", "record": "ListItemsChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "listColumnRecord",
+      "tsName": "ListColumn",
+      "goType": "listdoc.Column",
+      "about": "One of a list's columns, as the Web API's schema has one: its key, its\nname, whether it is the one that names its items, the kind of thing its cells\nhold, what it takes beside, and its ID.",
+      "fields": [
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Primary", "jsonName": "is_primary_column", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "Options", "jsonName": "options", "goType": "*listdoc.Options", "tsType": "ListColumnOptions", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "listColumnOptionsRecord",
+      "tsName": "ListColumnOptions",
+      "goType": "listdoc.Options",
+      "about": "What a column takes beside its kind: its choices, how its numbers and\ndays are written, its rating's emoji and most, the value a new item's cell\nstarts with, and whether the people put in it are told.",
+      "fields": [
+        { "goName": "Choices", "jsonName": "choices", "goType": "[]listdoc.Choice", "tsType": "ListChoice[]", "optional": true },
+        { "goName": "Format", "jsonName": "format", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Precision", "jsonName": "precision", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "DateFormat", "jsonName": "date_format", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "EmojiTeam", "jsonName": "emoji_team_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Max", "jsonName": "max", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Default", "jsonName": "default_value_typed", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true, "about": "The value a new item's cell starts with, by the name of its kind, as a\ncall gives one." },
+        { "goName": "ShowMemberName", "jsonName": "show_member_name", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "NotifyUsers", "jsonName": "notify_users", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "listChoiceRecord",
+      "tsName": "ListChoice",
+      "goType": "listdoc.Choice",
+      "fields": [
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" },
+        { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string" },
+        { "goName": "Color", "jsonName": "color", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "listViewRecord",
+      "tsName": "ListView",
+      "goType": "listdoc.View",
+      "about": "One of a list's views, which everyone who opens it sees: a table or a\nboard of its items, which of them it shows (its filters, any or all of\nthem), in what order, grouped by which column, and its columns' widths.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"table\" | \"board\"" },
+        { "goName": "AllItems", "jsonName": "is_all_items_view", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Default", "jsonName": "is_default_view", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The one the list opens on for whoever chose none of their own." },
+        { "goName": "ShowCompleted", "jsonName": "show_completed_items", "goType": "bool", "tsType": "boolean" },
+        { "goName": "GroupBy", "jsonName": "group_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Filters", "jsonName": "filters", "goType": "[]listdoc.Filter", "tsType": "ListFilter[]", "optional": true },
+        { "goName": "Any", "jsonName": "any_filter", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Sorts", "jsonName": "sorts", "goType": "[]listdoc.Sort", "tsType": "ListSort[]", "optional": true },
+        { "goName": "Columns", "jsonName": "columns", "goType": "[]listdoc.ViewColumn", "tsType": "ListViewColumn[]", "optional": true },
+        { "goName": "StickLeft", "jsonName": "stick_column_left", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The items' names kept in sight as the table scrolls across." },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CreatedAt", "jsonName": "date_created", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "listFilterRecord",
+      "tsName": "ListFilter",
+      "goType": "listdoc.Filter",
+      "fields": [
+        { "goName": "Column", "jsonName": "column_id", "goType": "string", "tsType": "string" },
+        { "goName": "Operator", "jsonName": "operator", "goType": "string", "tsType": "string" },
+        { "goName": "Values", "jsonName": "values", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "listSortRecord",
+      "tsName": "ListSort",
+      "goType": "listdoc.Sort",
+      "fields": [
+        { "goName": "Column", "jsonName": "column_id", "goType": "string", "tsType": "string" },
+        { "goName": "Descending", "jsonName": "descending", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "listViewColumnRecord",
+      "tsName": "ListViewColumn",
+      "goType": "listdoc.ViewColumn",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Visible", "jsonName": "visible", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Width", "jsonName": "width", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Wrap", "jsonName": "should_wrap_text", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "listItemRecord",
+      "tsName": "ListItem",
+      "goType": "listdoc.Item",
+      "about": "One of a list's items as the list keeps it, as our own screens read a\nwhole list (bare) and the live line tells it changed: what its cells hold,\nby their column's ID, and what the list knows of it.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Parent", "jsonName": "parent_record_id", "goType": "string", "tsType": "string", "optional": true, "about": "A subtask's: the item it is under." },
+        { "goName": "Cells", "jsonName": "cells", "goType": "map[string]json.RawMessage", "tsType": "Record<string, unknown>" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "UpdatedBy", "jsonName": "updated_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CreatedAt", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "UpdatedAt", "jsonName": "updated_timestamp", "goType": "int64", "tsType": "number" },
+        { "goName": "Position", "jsonName": "position", "goType": "int64", "tsType": "number", "about": "Where it stands among the list's items." },
+        { "goName": "Archived", "jsonName": "archived", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "listFieldRecord",
+      "tsName": "ListField",
+      "goType": "listdoc.Field",
+      "about": "A cell as the Web API answers an item's fields: its column, its value by\nthe name of its kind (one of them), and its value in the older untyped way — a\nrich text's as its blocks' JSON, with its words; one of a single value as that\nvalue.",
+      "fields": [
+        { "goName": "Attachment", "jsonName": "attachment", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Canvas", "jsonName": "canvas", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Channel", "jsonName": "channel", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Checkbox", "jsonName": "checkbox", "goType": "json.RawMessage", "tsType": "boolean", "optional": true },
+        { "goName": "Column", "jsonName": "column_id", "goType": "string", "tsType": "string" },
+        { "goName": "Date", "jsonName": "date", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Email", "jsonName": "email", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string" },
+        { "goName": "Link", "jsonName": "link", "goType": "json.RawMessage", "tsType": "ListLink[]", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "json.RawMessage", "tsType": "ListMessage[]", "optional": true },
+        { "goName": "Number", "jsonName": "number", "goType": "json.RawMessage", "tsType": "number[]", "optional": true },
+        { "goName": "Phone", "jsonName": "phone", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Rating", "jsonName": "rating", "goType": "json.RawMessage", "tsType": "number[]", "optional": true },
+        { "goName": "Reference", "jsonName": "reference", "goType": "json.RawMessage", "tsType": "Record<string, Record<string, string>>[]", "optional": true },
+        { "goName": "RichText", "jsonName": "rich_text", "goType": "json.RawMessage", "tsType": "unknown[]", "optional": true },
+        { "goName": "Select", "jsonName": "select", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Text", "jsonName": "text", "goType": "*string", "tsType": "string", "optional": true, "about": "A rich text's words." },
+        { "goName": "Timestamp", "jsonName": "timestamp", "goType": "json.RawMessage", "tsType": "number[]", "optional": true, "about": "When an item was made or last changed, for the columns the list fills." },
+        { "goName": "User", "jsonName": "user", "goType": "json.RawMessage", "tsType": "string[]", "optional": true },
+        { "goName": "Value", "jsonName": "value", "goType": "any", "tsType": "unknown" },
+        { "goName": "Vote", "jsonName": "vote", "goType": "json.RawMessage", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "listLinkRecord",
+      "tsName": "ListLink",
+      "goType": "listdoc.Link",
+      "fields": [
+        { "goName": "URL", "jsonName": "originalUrl", "goType": "string", "tsType": "string" },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DisplayAsURL", "jsonName": "displayAsUrl", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "listMessageRecord",
+      "tsName": "ListMessage",
+      "goType": "listdoc.Message",
+      "about": "A message a cell holds: its address, its conversation, its time and its\nthread's.",
+      "fields": [
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" },
+        { "goName": "Channel", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "Thread", "jsonName": "thread_ts", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "listRecordWire",
+      "tsName": "ListRecord",
+      "about": "An item as the Web API answers it: its list, who made and last changed it\nand when, and its fields, those with something in them. Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "Archived", "jsonName": "archived", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string" },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "Fields", "jsonName": "fields", "goType": "[]listdoc.Field", "tsType": "ListField[]" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ListID", "jsonName": "list_id", "goType": "string", "tsType": "string" },
+        { "goName": "ParentRecordID", "jsonName": "parent_record_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "UpdatedBy", "jsonName": "updated_by", "goType": "string", "tsType": "string" },
+        { "goName": "UpdatedTimestamp", "jsonName": "updated_timestamp", "goType": "string", "tsType": "string", "about": "When it was last changed, in Unix seconds, as words." }
+      ]
+    },
+    {
+      "goName": "listFactsWire",
+      "tsName": "ListFacts",
+      "about": "What a list's file object has beside a file's (FileObject), as the Web\nAPI's list answers have it: what the caller may do with it, when and by whom it\nwas last changed, its columns and views (list_metadata), how many items and\ncolumns it has and may have (list_limits) — and, where slackLists.info answers\nit, how many people opened it and whether the caller may share it.",
+      "fields": [
+        { "goName": "Access", "jsonName": "access", "goType": "string", "tsType": "\"read\" | \"write\" | \"owner\"" },
+        { "goName": "CanShare", "jsonName": "can_share", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "LastEditor", "jsonName": "last_editor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ListLimits", "jsonName": "list_limits", "goType": "listLimitsWire", "tsType": "ListLimits" },
+        { "goName": "ListMetadata", "jsonName": "list_metadata", "goType": "listMetadataWire", "tsType": "ListMetadata" },
+        { "goName": "OrgOrWorkspaceAccess", "jsonName": "org_or_workspace_access", "goType": "string", "tsType": "string", "about": "What anybody of the organization with its link may do: none, read or\nwrite." },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number" },
+        { "goName": "Viewers", "jsonName": "viewers", "goType": "*int", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "listMetadataWire",
+      "tsName": "ListMetadata",
+      "about": "A list's columns (schema, its subtasks' the same), views, description —\nits words and its rich text blocks —, whether it keeps tasks and whether\nit is a template; a copy's list it was copied from. Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "CreationSource", "jsonName": "creation_source", "goType": "*listCreationSourceWire", "tsType": "ListCreationSource", "optional": true },
+        { "goName": "DefaultView", "jsonName": "default_view", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "DescriptionBlocks", "jsonName": "description_blocks", "goType": "[]any", "tsType": "unknown[]" },
+        { "goName": "IsTemplate", "jsonName": "is_template", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Schema", "jsonName": "schema", "goType": "[]listdoc.Column", "tsType": "ListColumn[]" },
+        { "goName": "SubtaskSchema", "jsonName": "subtask_schema", "goType": "[]listdoc.Column", "tsType": "ListColumn[]" },
+        { "goName": "TodoMode", "jsonName": "todo_mode", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Views", "jsonName": "views", "goType": "[]listdoc.View", "tsType": "ListView[]" }
+      ]
+    },
+    {
+      "goName": "listCreationSourceWire",
+      "tsName": "ListCreationSource",
+      "fields": [
+        { "goName": "ReferenceID", "jsonName": "reference_id", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"copy_from_list\"" }
+      ]
+    },
+    {
+      "goName": "listLimitsWire",
+      "tsName": "ListLimits",
+      "about": "How many items (and put away), columns and views a list has, the most it\nmay, whether it is at them, and how many files a cell may hold. Its\nfields in name order, as a map's.",
+      "fields": [
+        { "goName": "ArchivedRowCount", "jsonName": "archived_row_count", "goType": "int", "tsType": "number" },
+        { "goName": "ColumnCount", "jsonName": "column_count", "goType": "int", "tsType": "number" },
+        { "goName": "ColumnCountLimit", "jsonName": "column_count_limit", "goType": "int", "tsType": "number" },
+        { "goName": "MaxAttachmentsPerCell", "jsonName": "max_attachments_per_cell", "goType": "int", "tsType": "number" },
+        { "goName": "OverColumnMaximum", "jsonName": "over_column_maximum", "goType": "bool", "tsType": "boolean" },
+        { "goName": "OverRowMaximum", "jsonName": "over_row_maximum", "goType": "bool", "tsType": "boolean" },
+        { "goName": "OverViewMaximum", "jsonName": "over_view_maximum", "goType": "bool", "tsType": "boolean" },
+        { "goName": "RowCount", "jsonName": "row_count", "goType": "int", "tsType": "number" },
+        { "goName": "RowCountLimit", "jsonName": "row_count_limit", "goType": "int", "tsType": "number" },
+        { "goName": "ViewCount", "jsonName": "view_count", "goType": "int", "tsType": "number" },
+        { "goName": "ViewCountLimit", "jsonName": "view_count_limit", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "givenUserWire",
+      "tsName": "GivenUser",
+      "about": "Someone a canvas or a list is given to, and what they may do with it.\nIts fields in name order, as a map's.",
+      "fields": [
+        { "goName": "Access", "jsonName": "access", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "givenChannelWire",
+      "tsName": "GivenChannel",
+      "about": "A channel a canvas or a list is given to, and what its members may do\nwith it; by its ID where the caller reads the channel, else only counted.",
+      "fields": [
+        { "goName": "Access", "jsonName": "access", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "listsCreateAnswer",
+      "tsName": "ListsCreateAnswer",
+      "about": "The list made, and its columns.",
+      "fields": [
+        { "goName": "ListID", "jsonName": "list_id", "goType": "string", "tsType": "string" },
+        { "goName": "ListMetadata", "jsonName": "list_metadata", "goType": "listMadeMetadataWire", "tsType": "ListMadeMetadata" }
+      ]
+    },
+    {
+      "goName": "listMadeMetadataWire",
+      "tsName": "ListMadeMetadata",
+      "fields": [
+        { "goName": "Schema", "jsonName": "schema", "goType": "[]listdoc.Column", "tsType": "ListColumn[]" },
+        { "goName": "SubtaskSchema", "jsonName": "subtask_schema", "goType": "[]listdoc.Column", "tsType": "ListColumn[]" }
+      ]
+    },
+    {
+      "goName": "listsInfoAnswer",
+      "tsName": "ListsInfoAnswer",
+      "about": "A list as its screen shows it around its items, with whom it is given to\nand what anybody with its link may do (everyone), and whether only its\nowner shares it.",
+      "fields": [
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]givenChannelWire", "tsType": "GivenChannel[]" },
+        { "goName": "Everyone", "jsonName": "everyone", "goType": "string", "tsType": "string" },
+        { "goName": "List", "jsonName": "list", "goType": "map[string]any", "tsType": "FileObject & ListFacts" },
+        { "goName": "OwnerShares", "jsonName": "owner_shares", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Users", "jsonName": "users", "goType": "[]givenUserWire", "tsType": "GivenUser[]" }
+      ]
+    },
+    {
+      "goName": "listColumnAnswer",
+      "tsName": "ListColumnAnswer",
+      "about": "The column as it now is: added, changed or moved (none for one deleted);\none given another type with the version that puts it back as it was.",
+      "fields": [
+        { "goName": "Column", "jsonName": "column", "goType": "listdoc.Column", "tsType": "ListColumn" },
+        { "goName": "Version", "jsonName": "version", "goType": "int64", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "listViewAnswer",
+      "tsName": "ListViewAnswer",
+      "about": "The view as it now is, or as it was given for one deleted.",
+      "fields": [
+        { "goName": "View", "jsonName": "view", "goType": "listdoc.View", "tsType": "ListView" }
+      ]
+    },
+    {
+      "goName": "listItemsAnswer",
+      "tsName": "ListItemsAnswer",
+      "about": "A page of a list's items, as the Web API answers them, where the next\nbegins, and the list itself where it is asked for (include_list).",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]listRecordWire", "tsType": "ListRecord[]" },
+        { "goName": "List", "jsonName": "list", "goType": "map[string]any", "tsType": "FileObject & ListFacts", "optional": true },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "listItemsBareAnswer",
+      "tsName": "ListItemsBareAnswer",
+      "about": "A page of a list's items as the list keeps them (bare), as our own\nscreens read a whole list.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]listdoc.Item", "tsType": "ListItem[]" },
+        { "goName": "List", "jsonName": "list", "goType": "map[string]any", "tsType": "FileObject & ListFacts", "optional": true },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "listItemInfoAnswer",
+      "tsName": "ListItemInfoAnswer",
+      "about": "An item, its subtasks, and its list.",
+      "fields": [
+        { "goName": "List", "jsonName": "list", "goType": "map[string]any", "tsType": "FileObject & ListFacts" },
+        { "goName": "Record", "jsonName": "record", "goType": "listRecordWire", "tsType": "ListRecord" },
+        { "goName": "Subtasks", "jsonName": "subtasks", "goType": "[]listRecordWire", "tsType": "ListRecord[]" }
+      ]
+    },
+    {
+      "goName": "assignedListWire",
+      "tsName": "AssignedList",
+      "about": "A list some of the items assigned are of: its title and columns. Its\nfields in name order, as a map's.",
+      "fields": [
+        { "goName": "Schema", "jsonName": "schema", "goType": "[]listdoc.Column", "tsType": "ListColumn[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "listItemsAssignedAnswer",
+      "tsName": "ListItemsAssignedAnswer",
+      "about": "The items assigned to the caller in every list they may open, the newest\nfirst, their lists by ID, and where the next page begins.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]listRecordWire", "tsType": "ListRecord[]" },
+        { "goName": "Lists", "jsonName": "lists", "goType": "map[string]assignedListWire", "tsType": "Record<string, AssignedList>" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "listItemMadeAnswer",
+      "tsName": "ListItemMadeAnswer",
+      "fields": [
+        { "goName": "Item", "jsonName": "item", "goType": "listRecordWire", "tsType": "ListRecord" }
+      ]
+    },
+    {
+      "goName": "listItemsUpdatedAnswer",
+      "tsName": "ListItemsUpdatedAnswer",
+      "about": "The items as they now are, and the people put in them who may not open\nthe list (the messenger's own), for whoever named them to share it.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]listRecordWire", "tsType": "ListRecord[]" },
+        { "goName": "WithoutAccess", "jsonName": "without_access", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "listItemsUpdatedBareAnswer",
+      "tsName": "ListItemsUpdatedBareAnswer",
+      "about": "The same with the items as the list keeps them (bare), as our own screens\nchange a list.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]listdoc.Item", "tsType": "ListItem[]" },
+        { "goName": "WithoutAccess", "jsonName": "without_access", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "listItemChangeWire",
+      "tsName": "ListItemChange",
+      "about": "A change made to an item's fields: who made it, when, and the cells it\nset as the list keeps them (a null for one emptied). Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "Cells", "jsonName": "cells", "goType": "map[string]json.RawMessage", "tsType": "Record<string, unknown>" },
+        { "goName": "Date", "jsonName": "date", "goType": "int64", "tsType": "number" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "listAccessLackingAnswer",
+      "tsName": "ListAccessLackingAnswer",
+      "about": "Those of the people asked about who can't open the list.",
+      "fields": [
+        { "goName": "WithoutAccess", "jsonName": "without_access", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "listItemHistoryAnswer",
+      "tsName": "ListItemHistoryAnswer",
+      "about": "The changes made to an item's fields, the newest first, a page at a time.",
+      "fields": [
+        { "goName": "Changes", "jsonName": "changes", "goType": "[]listItemChangeWire", "tsType": "ListItemChange[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "listDownloadStartAnswer",
+      "tsName": "ListDownloadStartAnswer",
+      "fields": [
+        { "goName": "JobID", "jsonName": "job_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "listDownloadAnswer",
+      "tsName": "ListDownloadAnswer",
+      "about": "Where the list written out is downloaded, signed for a while for the one\nwho asked. Ours is written as its address is read, so every job is done.",
+      "fields": [
+        { "goName": "DownloadURL", "jsonName": "download_url", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"COMPLETED\"" }
+      ]
+    },
+    {
+      "goName": "listImportAnswer",
+      "tsName": "ListImportAnswer",
+      "fields": [
+        { "goName": "ListID", "jsonName": "list_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "fileVersionWire",
+      "tsName": "FileVersion",
+      "about": "A version kept of a canvas or a list: its number, its title then, when\nit was last edited in it and by whom. Its fields in name order, as a\nmap's.",
+      "fields": [
+        { "goName": "Edited", "jsonName": "edited", "goType": "int64", "tsType": "number" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Version", "jsonName": "version", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "listVersionsAnswer",
+      "tsName": "ListVersionsAnswer",
+      "about": "A list's versions, the newest first.",
+      "fields": [
+        { "goName": "Versions", "jsonName": "versions", "goType": "[]fileVersionWire", "tsType": "FileVersion[]" }
+      ]
+    },
+    {
+      "goName": "listVersionAnswer",
+      "tsName": "ListVersionAnswer",
+      "about": "A list as one of its versions kept it: its title, columns, views, whether\nit kept tasks, and its items not put away.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]listdoc.Item", "tsType": "ListItem[]" },
+        { "goName": "Schema", "jsonName": "schema", "goType": "[]listdoc.Column", "tsType": "ListColumn[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "TodoMode", "jsonName": "todo_mode", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Views", "jsonName": "views", "goType": "[]listdoc.View", "tsType": "ListView[]" }
+      ]
+    },
+    {
+      "goName": "listRecordFollowWire",
+      "tsName": "ListRecordFollow",
+      "about": "What the caller hears of an item (level) — all of it, its comments, the\nchanges to its fields or none —, whether they chose it, and their\nreminder about it where they have one (get alone). The methods' names and\nshapes are the messenger's own.",
+      "fields": [
+        { "goName": "Chosen", "jsonName": "chosen", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Level", "jsonName": "level", "goType": "string", "tsType": "\"all\" | \"comments\" | \"fields\" | \"none\"" },
+        { "goName": "Reminder", "jsonName": "reminder", "goType": "*todoWire", "tsType": "TodoObject", "optional": true }
+      ]
+    },
+    {
+      "goName": "listRecordNamedWire",
+      "tsName": "ListRecordNamed",
+      "about": "An item an activity is about, as its row names it: its list and the\nlist's title, and the words of its name.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ListID", "jsonName": "list_id", "goType": "string", "tsType": "string" },
+        { "goName": "ListTitle", "jsonName": "list_title", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "listChangedEventWire",
+      "tsName": "ListChangedEvent",
+      "about": "The live line's word, to whoever has a list open, that the list itself\nchanged — its columns, views or words —, or all of it at once (whole), as\nwhen a version is put back: the screen reads it again.",
+      "fields": [
+        { "goName": "ListID", "jsonName": "list_id", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"list_changed\"" },
+        { "goName": "Whole", "jsonName": "whole", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "listItemsChangedEventWire",
+      "tsName": "ListItemsChangedEvent",
+      "about": "The live line's word, to whoever has a list open, of the items changed —\nas the list keeps them — and those gone.",
+      "fields": [
+        { "goName": "Gone", "jsonName": "gone", "goType": "[]string", "tsType": "string[] | null" },
+        { "goName": "Items", "jsonName": "items", "goType": "[]listdoc.Item", "tsType": "ListItem[]" },
+        { "goName": "ListID", "jsonName": "list_id", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"list_items_changed\"" }
+      ]
+    }
+  ]
+}

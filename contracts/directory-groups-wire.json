@@ -13,7 +13,7 @@
     {
       "goName": "companyGroupWire",
       "tsName": "Group",
-      "about": "A company group, which the server keeps, as Google's Directory API answers a\ngroup, with whether people find it, which Google keeps in its Groups Settings\nAPI. It has no address of its own, so a groupKey is its ID. Its fields are in\nthe order the answer writes them, by name.",
+      "about": "A company group, which the server keeps, as Google's Directory API answers a\ngroup, with whether people find it, which the Groups Settings API keeps. It has\nno address of its own, so a groupKey is its ID. Its fields are in the order the\nanswer writes them, by name.",
       "fields": [
         { "goName": "AdminCreated", "jsonName": "adminCreated", "goType": "bool", "tsType": "boolean" },
         { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },

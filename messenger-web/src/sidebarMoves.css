@@ -1,0 +1,287 @@
+/* What moves a conversation in the sidebar: the notice at the window's foot, Starred's hint when
+   empty, "다음으로 이동..." as a menu, a folded section's hidden conversations, and the tree's
+   focus. */
+
+/* The notice: 350 at most with 12 16 about its words, which run on with
+   their undo inside them; its ✕ beside them, shown as it is pointed at. */
+.m-section-notice {
+  position: fixed;
+  inset-inline-end: 20px;
+  bottom: 80px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 350px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  box-shadow: 0 0 0 1px var(--m-modal-ring), 0 4px 12px var(--m-shadow-soft);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-section-notice-words {
+  flex: 1;
+  min-width: 0;
+}
+.m-section-notice-words.m-bold {
+  font-weight: 700;
+}
+.m-section-notice-words .m-section-notice-title {
+  display: block;
+}
+.m-notice-place svg {
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+}
+.m-notice-place .m-emoji-face {
+  margin-inline-end: 2px;
+}
+.m-section-notice button.m-section-notice-undo {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.m-section-notice .m-section-notice-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  opacity: 0;
+}
+.m-section-notice:hover .m-section-notice-close,
+.m-section-notice .m-section-notice-close:focus-visible {
+  opacity: 1;
+}
+
+/* Starred with nothing in it: its hint, the sidebar's own small words. */
+.m-starred-hint {
+  box-sizing: border-box;
+  height: 44px;
+  padding-block: 4px 0; padding-inline: 24px 12px;
+  border-radius: 6px;
+  color: var(--m-sidebar-text);
+  font: 400 13px/19.5px var(--m-font);
+}
+
+/* "다음으로 이동...": 280 wide, a line each, its mark in a column of 20 after
+   24 in and a tick hung 4 in before it, the place it is in in the link's
+   color. */
+.m-menu.m-move-menu,
+.m-submenu-left-holder > .m-menu.m-move-menu {
+  box-sizing: border-box;
+  width: 280px;
+  min-width: 0;
+}
+.m-menu.m-move-menu > button {
+  position: relative;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 24px;
+  border-radius: 0;
+  line-height: 28px;
+}
+.m-menu.m-move-menu > button[aria-checked="true"] {
+  color: var(--m-link);
+}
+.m-menu.m-move-menu .m-menu-check {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 6px;
+  width: 16px;
+}
+.m-move-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+}
+.m-move-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+
+/* A folded section's "더 많은 대화": 300 wide, its rows as a menu's. */
+.m-menu.m-hidden-menu {
+  box-sizing: border-box;
+  width: 300px;
+  z-index: 30;
+}
+.m-menu button.m-hidden-row {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+.m-hidden-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+}
+.m-hidden-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A head's tools: shown on a hover, while the head has the focus, or while their menu is open — the
+   holder they share with every menu would show them always. Its ring where the tree's focus
+   stands. */
+.m-section > .m-section-tools.m-menu-holder {
+  display: none;
+  align-items: center;
+}
+.m-section:hover > .m-section-tools.m-menu-holder,
+.m-section:focus-within > .m-section-tools.m-menu-holder,
+.m-section > .m-section-tools.m-menu-holder.m-open {
+  display: flex;
+}
+.m-section:focus-visible {
+  outline: 2px solid var(--m-link);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+/* The section windows: 520 wide, the name's field 36 high and ringed as it is typed in — red, with
+   its words under it, when a name is wanted — a ⊗ in it renaming; making one, a line over the
+   window's foot and its buttons 12 apart. */
+.m-modal.m-section-dialog {
+  width: min(520px, calc(100% - 96px));
+  box-sizing: border-box;
+}
+.m-section-dialog .m-name-field {
+  box-sizing: border-box;
+  height: 36px;
+  border-color: var(--m-composer-border);
+}
+.m-section-dialog > .m-dialog-head + .m-field-label {
+  display: block;
+  margin: 0 0 7px;
+}
+.m-section-dialog .m-section-sort {
+  gap: 4px;
+  margin-top: 24px;
+}
+.m-section-dialog .m-section-sort legend {
+  margin-bottom: 4px;
+}
+.m-section-dialog .m-section-clear {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--m-text);
+}
+.m-section-dialog .m-section-sort label {
+  height: 24px;
+  font-weight: 400;
+}
+.m-section-dialog:not(.m-section-rename) > .m-dialog-foot {
+  margin: 24px -28px -24px;
+  padding: 24px 28px;
+  border-top: 1px solid var(--m-row-line);
+}
+.m-section-dialog > .m-dialog-foot {
+  gap: 12px;
+}
+.m-modal.m-section-rename {
+  padding-bottom: 28px;
+}
+.m-section-rename > .m-dialog-head {
+  padding-bottom: 35px;
+}
+.m-section-rename > .m-dialog-foot {
+  justify-content: flex-end;
+  margin-top: 44px;
+  margin-inline-end: -4px;
+}
+/* A head's tools: 20 square, 4 apart. */
+.m-section > .m-section-tools {
+  gap: 4px;
+}
+.m-section > .m-section-tools .m-icon-button {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+}
+.m-section-dialog .m-green[aria-disabled="true"] {
+  background: var(--m-hover);
+  color: var(--m-text-dim);
+}
+
+/* "다음에 대해 알림..." with its words (the header's bell): each line 46 high (more as its words
+   run on), its mark of 20 beside both lines' middle after 24 in, the words 16 after it in 15/28 and
+   13/16.25, the chosen one's both in the link's color, its tick of 16 hung 4 in. */
+.m-menu button.m-notify-choice.m-notify-rich {
+  position: relative;
+  align-items: center;
+  gap: 16px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 0;
+  line-height: 28px;
+}
+.m-notify-rich .m-menu-check {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 50%;
+  width: 16px;
+  transform: translateY(-50%);
+}
+.m-notify-rich .m-notify-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+}
+.m-notify-rich .m-menu-words {
+  min-width: 0;
+  white-space: normal;
+  font-size: 15px;
+}
+.m-notify-rich .m-menu-words small {
+  margin-bottom: 2px;
+  font-size: 13px;
+  line-height: 16.25px;
+}
+.m-notify-rich[aria-checked="true"],
+.m-notify-rich[aria-checked="true"] .m-menu-words small {
+  color: var(--m-link);
+}
+
+/* A row dragged (sidebarDrag.ts): its copy under the pointer, the section
+   it would go to lit, nothing chosen as it passes. */
+.m-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0; /* physical: the pointer moves it from the window's corner (sidebarDrag.ts) */
+  z-index: 100;
+  border-radius: 6px;
+  background: var(--m-sidebar-hover);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.m-section[data-drop-over],
+.m-starred-hint[data-drop-over] {
+  border-radius: 6px;
+  background: var(--m-hover);
+}
+:root.m-row-dragging,
+:root.m-row-dragging * {
+  cursor: grabbing;
+  user-select: none;
+}

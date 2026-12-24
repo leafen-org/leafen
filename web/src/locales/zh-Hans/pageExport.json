@@ -4,24 +4,25 @@
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
-    "markdown_csv": "Markdown 和 CSV",
+    "markdown_csv": "Markdown 与 CSV",
     "leafen_archive": "Leafen 归档"
   },
   "includeContent": "页面内容",
   "content": {
-    "everything": "所有内容",
-    "noFiles": "文件和图片除外"
+    "everything": "全部内容",
+    "noFiles": "排除文件和图片"
   },
   "includeSubpages": "包含子页面",
   "includePrivatePages": "包含私人页面",
   "createFolders": "为子页面创建文件夹",
   "includeComments": "导出评论",
   "pageFormat": "页面格式",
-  "scale": "比例百分比",
+  "scale": "缩放百分比",
   "pdfNote": "将打开打印窗口。选择“另存为 PDF”即可将其保存为文件。",
-  "archiveNote": "此页面及其子页面的无损副本，包含文件，可再次导入 Leafen。",
+  "archiveNote": "此页面及其子页面的副本，包含其中的数据库、评论和文件，可再次导入 Leafen。",
   "cancel": "取消",
   "export": "导出",
+  "exportTogether": "一并导出",
   "exporting": "导出中…",
   "toldWhenEnded": "我们还会将下载链接发送到你的收件箱。",
   "exported": "导出文件已下载",
@@ -31,12 +32,15 @@
     "changed": "此页面或其包含的文件在导出期间发生了变化。请再试一次。",
     "storage": "服务器无法读取此页面的某个文件，因此未能导出。请通知服务器管理员。",
     "busy": "服务器正忙于其他工作，因此未能导出此页面。请稍后再试。",
+    "tooLarge": "此处有页面的文本量超出了此服务器一次能处理的上限，因此未能导出。请为服务器增加内存，或拆分该页面，然后再试一次。",
     "permission": "你没有导出此页面或其中页面的权限。",
     "save": "文件已生成，但此浏览器无法保存它。请检查可用空间后再试一次。",
     "saveApp": "文件已生成，但无法保存在此设备上。请检查设备的可用空间，然后重试。",
-    "reference": "错误参考：{{reference}}"
+    "reference": "错误参考编号：{{reference}}"
   },
-  "linkOutside": "此页面上的链接数据库或关联关系指向页面之外的数据库，因此无法将此页面单独导出为 Leafen 归档。请使用“导出工作空间归档”，将其连同来源一起导出。",
+  "linkOutside": "此页面上的链接数据库或关联关系指向页面之外的数据库，因此无法将此页面单独导出为 Leafen 归档。工作空间所有者可以在设置 → 通用 → 导出中导出整个工作空间，从而将其连同来源一起导出。",
+  "outside_other": "此页面使用了不在其中的数据库：{{names}}。Leafen 归档也必须包含这些数据库，因此它们所在的页面及其中的所有内容也会一并导出。",
+  "outsideMore_other": "另外 {{count}} 个",
   "turnedOff": "你的组织或此页面的团队协作区已关闭导出。如需导出，请联系工作空间管理员。",
   "includeDatabases": "数据库视图",
   "databaseView": {
@@ -44,11 +48,11 @@
     "default": "默认视图"
   },
   "paper": {
-    "A4": "A4",
-    "A3": "A3",
-    "Letter": "Letter",
-    "Legal": "Legal",
-    "Tabloid": "Tabloid"
+    "A4": "A4 纸",
+    "A3": "A3 纸",
+    "Letter": "信纸",
+    "Legal": "法律专用纸",
+    "Tabloid": "小报"
   },
   "offline": "重新连接到服务器后即可导出。"
 }

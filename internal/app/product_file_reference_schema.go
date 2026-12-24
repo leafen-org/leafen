@@ -13,20 +13,32 @@ import (
 const (
 	productFileReferenceOwnerBlock      = "block"
 	productFileReferenceOwnerBlockTrash = "block_trash"
-	// A page history span's file (schema_baseline.json).
+	// A page history span's file (schema_baseline.json), and one the page
+	// showed that its versions name (openPageHistoryFiles): whoever may read
+	// the versions reads them.
 	productFileReferenceOwnerPageHistory = "page_history"
-	productFileReferenceOwnerRow         = "database_row_value"
-	productFileReferenceOwnerComment     = "comment"
-	productFileReferenceOwnerTemplate    = "database_template"
-	productFileReferenceWriteBatch       = 100
-	productFileDeleteReceiptsTable       = "leafen_file_delete_receipts"
+	// A file the page's versions name, in whatever words: held, and opened to
+	// nobody (page_history_named_files.go).
+	productFileReferenceOwnerPageHistoryNamed = "page_history_named"
+	productFileReferenceOwnerRow              = "database_row_value"
+	productFileReferenceOwnerComment          = "comment"
+	productFileReferenceOwnerTemplate         = "database_template"
+	productFileReferenceWriteBatch            = 100
+	productFileDeleteReceiptsTable            = "leafen_file_delete_receipts"
 )
 
 func replaceProductFileBlockReference(
 	app core.App,
 	workspaceID, pageID string,
 	block *graphBlock,
+	writer recordFileWriter,
 ) error {
+	held, err := []string(nil), error(nil)
+	if block.Type == graphBlockTypeButton {
+		if held, err = settingsHeldFiles(app, workspaceID, pageID, productFileReferenceOwnerBlock, block.ID); err != nil {
+			return err
+		}
+	}
 	if err := deleteProductFileBlockReferences(app, workspaceID, pageID, []string{block.ID}); err != nil {
 		return err
 	}
@@ -36,6 +48,10 @@ func replaceProductFileBlockReference(
 		}
 	}
 	fileIDs, err := graphBlockKeptFileIDs(app, workspaceID, block)
+	if block.Type == graphBlockTypeButton {
+		fileIDs, err = buttonTakenFiles(app, fileGiver{PrincipalID: writer.ActorID, WorkspaceID: workspaceID, PageID: pageID},
+			writer.Stored, block.Content, held)
+	}
 	if err != nil || len(fileIDs) == 0 {
 		return err
 	}
@@ -82,7 +98,9 @@ func deleteProductFileBlockReferences(
 			affected = append(affected, row.FileID)
 		}
 	}
-	noteReleasedFiles(app, pageID, affected...)
+	if err := noteReleasedFiles(app, pageID, affected...); err != nil {
+		return err
+	}
 	return reconcileProductFileReferenceLifecycle(app, workspaceID, affected)
 }
 
@@ -135,7 +153,9 @@ func deleteProductFileRowReferences(
 	}
 	fileIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
-		noteReleasedFiles(app, row.RowID, row.FileID)
+		if err := noteReleasedFiles(app, row.RowID, row.FileID); err != nil {
+			return err
+		}
 		fileIDs = append(fileIDs, row.FileID)
 	}
 	return reconcileProductFileReferenceLifecycle(app, workspaceID, fileIDs)
@@ -196,7 +216,9 @@ func deleteProductFileSourceReferences(
 	}
 	fileIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
-		noteReleasedFiles(app, row.RowID, row.FileID)
+		if err := noteReleasedFiles(app, row.RowID, row.FileID); err != nil {
+			return err
+		}
 		fileIDs = append(fileIDs, row.FileID)
 	}
 	return reconcileProductFileReferenceLifecycle(app, workspaceID, fileIDs)

@@ -1,8 +1,8 @@
-// A presentation's audience questions on its slides while it plays, as the
-// original's: with a session taking questions, a band along the top of the
-// slide says where to ask, and the question the presenter shows stands over
-// the slide. Its editor tells the presenter view (PresenterView.tsx) which
-// slide is shown and its notes, and hears which session is on.
+// A presentation's audience questions on its slides while it plays: with a
+// session taking questions, a band along the top of the slide says where to
+// ask, and the question the presenter shows stands over the slide. Its editor
+// tells the presenter view (PresenterView.tsx) which slide is shown and its
+// notes, and hears which session is on.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { presenting, sessionAt, refused, type Session, type Told } from "./audience";

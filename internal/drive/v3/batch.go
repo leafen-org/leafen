@@ -15,16 +15,16 @@ import (
 	"leafen.org/leafen/internal/account"
 )
 
-// Google's batch: up to a hundred calls of the API in one request, each a
-// part of a multipart/mixed body holding a whole HTTP request, and an answer
+// The Drive API's batch: up to a hundred calls of the API in one request, each
+// a part of a multipart/mixed body holding a whole HTTP request, and an answer
 // of as many parts, each the response to the part whose Content-ID it names.
 // Each call goes back through the server as if it came alone, by the sign-in
 // the batch came with, one after another, so what a key may do, what this
 // server takes now and what its sender may still ask are judged of each;
-// content doesn't go up or come down in one, as in Google's.
+// content doesn't go up or come down in one.
 
-// BatchPath is where a batch of the API's calls goes, as Google's clients
-// name it; BatchAlias is the same under the drive's own path.
+// BatchPath is where a batch of the API's calls goes, as the Drive API's
+// clients name it; BatchAlias is the same under the drive's own path.
 const (
 	BatchPath  = "/batch/drive/v3"
 	BatchAlias = "/drive/batch/v3"
@@ -102,12 +102,12 @@ func (api *API) batch(response http.ResponseWriter, request *http.Request) {
 			err = answer.write(part)
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
 	if err := answers.Close(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.Header().Set("Content-Type", "multipart/mixed; boundary="+answers.Boundary())

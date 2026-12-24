@@ -8,11 +8,13 @@ import * as I from "../icons";
 import { useKnown } from "./context";
 import { FormFields } from "./FormFields";
 import { CHOOSES, newID, QUESTIONS, type Question } from "./model";
+import { SelectField } from "../SelectField";
+import { QuestionMark } from "./QuestionMark";
 import { Said } from "./required";
 
 const MOST = 25;
 const blank = (): Question => ({ id: newID("q"), label: "", type: "short", required: true });
-// A choice's every option has its words, as Slack's asks.
+// A choice's every option has its words.
 const good = (question: Question) => Boolean(question.label.trim()) && (!CHOOSES.has(question.type) || (question.options?.length ? question.options : [""]).every((one) => one.trim()));
 
 export function QuestionsField(props: { questions: Question[]; onChange: (questions: Question[]) => void }) {
@@ -39,18 +41,20 @@ export function QuestionsField(props: { questions: Question[]; onChange: (questi
         {questions.map((question, at) => (
           <li key={question.id}>
             <button type="button" onClick={() => setEditing(question)}>
-              <span>{question.label}{question.required && <em aria-hidden="true">*</em>}</span>
-              <small>{word(question.type)}</small>
+              <span>{question.label}</span>
+              <small><QuestionMark type={question.type} /> {word(question.type)}</small>
             </button>
+            <span className="m-wf-question-tools">
             <button type="button" className="m-icon-button" disabled={at === 0} aria-label={t("moveUp")} title={t("moveUp")} onClick={() => move(at, -1)}><I.CaretUp size={12} /></button>
             <button type="button" className="m-icon-button" disabled={at === questions.length - 1} aria-label={t("moveDown")} title={t("moveDown")} onClick={() => move(at, 1)}><I.Caret size={12} /></button>
             <button type="button" className="m-icon-button" aria-label={t("delete")} title={t("delete")} onClick={() => props.onChange(questions.filter((one) => one.id !== question.id))}><I.Trash size={14} /></button>
+            </span>
           </li>
         ))}
       </ol>
       <div className="m-wf-question-foot">
         <button type="button" className="m-plain m-small" disabled={questions.length >= MOST} onClick={() => setEditing(blank())}><I.Plus size={14} /> {t("wfAddQuestion")}</button>
-        {questions.length > 0 && <button type="button" className="m-plain m-small" onClick={() => setPreview(true)}>{t("wfPreviewForm")}</button>}
+        <button type="button" className="m-link-button" disabled={questions.length === 0} onClick={() => setPreview(true)}>{t("wfPreviewForm")}</button>
       </div>
       {editing && (
         <QuestionDialog
@@ -83,8 +87,8 @@ function PreviewFields(props: { questions: Question[] }) {
   return <FormFields t={t} questions={props.questions} answers={answers} people={people} channels={channels} onAnswer={(id, value) => setAnswers((now) => ({ ...now, [id]: value }))} />;
 }
 
-// Its 완료 is never dim, as Slack's: pressed with what it needs left empty, those
-// are marked and it asks whether to keep the question or delete it.
+// Its 완료 is never dim: pressed with what it needs left empty, those are marked
+// and it asks whether to keep the question or delete it.
 function QuestionDialog(props: { question: Question; at: number; onClose: () => void; onKeep: (question: Question, another: boolean) => void; onDrop: () => void }) {
   const { t } = useKnown();
   const [question, setQuestion] = useState(props.question);
@@ -100,23 +104,18 @@ function QuestionDialog(props: { question: Question; at: number; onClose: () => 
     <Over onClose={props.onClose}>
       <div className="m-modal m-wf-question" role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
+          <button type="button" className="m-icon-button" aria-label={t("stepBack")} title={t("stepBack")} onClick={props.onClose}><I.CaretLeft size={20} /></button>
           <h2>{title}</h2>
-          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={18} /></button>
         </div>
         <label className="m-wf-field" aria-invalid={noWords || undefined}>
           <span>{t("wfQuestion")}</span>
-          <input autoFocus maxLength={125} value={question.label} onChange={(event) => set({ label: event.target.value })} />
+          <span className="m-wf-counted"><input autoFocus maxLength={125} value={question.label} onChange={(event) => set({ label: event.target.value })} /><small>{125 - question.label.length}</small></span>
           {noWords && <Said t={t} word="wfQuestionNeeded" />}
         </label>
         <label className="m-wf-field">
           <span>{t("wfQuestionKind")}</span>
-          <select value={question.type} onChange={(event) => set({ type: event.target.value })}>
-            {QUESTIONS.map((group, at) => (
-              <optgroup key={at} label="">
-                {group.map(([type, word]) => <option key={type} value={type}>{t(word)}</option>)}
-              </optgroup>
-            ))}
-          </select>
+          <SelectField label={t("wfQuestionKind")} value={question.type} onChange={(type) => set({ type })}
+            options={QUESTIONS.flat().map(([type, name]) => ({ value: type, label: t(name), icon: <QuestionMark type={type} size={16} /> }))} />
         </label>
         {CHOOSES.has(question.type) && (
           <div className="m-wf-field m-wf-options">
@@ -139,7 +138,8 @@ function QuestionDialog(props: { question: Question; at: number; onClose: () => 
         )}
         <label className="m-wf-field">
           <span>{t("wfHint")}</span>
-          <input maxLength={150} value={question.hint ?? ""} onChange={(event) => set({ hint: event.target.value || undefined })} />
+          <input maxLength={150} value={question.hint ?? ""} placeholder={t("wfHintExample")} onChange={(event) => set({ hint: event.target.value || undefined })} />
+          <small className="m-dim">{t("wfHintHelp")}</small>
         </label>
         <label className="m-wf-check">
           <input type="checkbox" checked={question.required ?? false} onChange={(event) => set({ required: event.target.checked })} /> {t("wfRequired")}

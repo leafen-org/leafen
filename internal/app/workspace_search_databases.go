@@ -71,15 +71,6 @@ func searchFirstSourceSQL(container string) string {
 			[[first_member]].[[position]], [[first_member]].[[data_source_id]] LIMIT 1)`
 }
 
-// searchSourceNotDeletedSQL is true while a data source isn't one of a
-// database whose block was deleted, which waits in the trash
-// (deleted_databases.go): its items and templates are found with it.
-func searchSourceNotDeletedSQL(workspace, dataSource string) string {
-	return `NOT EXISTS (
-					SELECT 1 FROM {{leafen_deleted_databases}} [[deleted_database]], json_each([[deleted_database]].[[data_source_ids]]) [[deleted_member]]
-					WHERE [[deleted_database]].[[workspace_id]] = ` + workspace + ` AND [[deleted_member]].[[value]] = ` + dataSource + `)`
-}
-
 // searchDatabaseEntryLiveSQL is true for an index row, aliased, of a live
 // database held in a page's body of the workspace — in a page out of the
 // trash, not deleted with its block, and no view block — or a template of
@@ -102,7 +93,6 @@ func searchDatabaseEntryLiveSQL(projection string) string {
 					AND NOT EXISTS (SELECT 1 FROM {{leafen_database_toolbar_template_state}} [[live_template_state]]
 						WHERE [[live_template_state]].[[template_id]] = [[live_template]].[[id]] AND [[live_template_state]].[[deleted_at]] != '')
 					AND ` + databaseSourceNotTrashedSQL("[[live_template]].[[data_source_id]]") + `
-					AND ` + searchSourceNotDeletedSQL("{:workspaceId}", "[[live_template]].[[data_source_id]]") + `
 			)`
 }
 
@@ -151,9 +141,9 @@ func buildSearchInlineDatabaseProjection(app core.App, dirty storedSearchDirty) 
 		return searchPageProjection{PageID: dirty.PageID, SourceVersion: dirty.Version, Deleted: true}, true, nil
 	}
 	// Its name by the one rule: one of several sources by its own name once it
-	// has one (inline_database_own_name.go), else by its first naming source,
-	// which heads its sources' rows (workspace_search_database_sources.go).
-	names, err := databaseContainerNames(app, []string{dirty.PageID})
+	// has one (inline_database_own_name.go), else by its first naming source of
+	// its own, which heads its sources' rows (workspace_search_database_sources.go).
+	names, err := databaseContainerNamesFor(app, namedForEveryone, []string{dirty.PageID})
 	if err != nil {
 		return searchPageProjection{}, false, err
 	}
@@ -172,7 +162,7 @@ func buildSearchInlineDatabaseProjection(app core.App, dirty storedSearchDirty) 
 	}
 	return searchPageProjection{
 		PageID: dirty.PageID, WorkspaceID: dirty.WorkspaceID, OwnerID: container.Owner,
-		Title: title, TitleFolded: foldSearchText(searchWordsOf(spans, title) + sourceWords),
+		Title: title, TitleFolded: foldSearchText(searchNameWordsNow(app, container.WorkspaceID, spans, title) + sourceWords),
 		SourceVersion: dirty.Version,
 	}, true, nil
 }
@@ -195,12 +185,15 @@ func buildSearchTemplateProjection(app core.App, dirty storedSearchDirty, page *
 	if err != nil {
 		return searchPageProjection{}, err
 	}
-	partial := false
-	parts, err := appendSearchRowPageBody(app, dirty.WorkspaceID, page.Id, map[string]string{}, nil, nil, &partial)
-	if err != nil {
-		return searchPageProjection{}, err
+	// A template held for ending the server again and again is found by its
+	// name alone (workspace_search_item_window.go).
+	partial, parts := dirty.held, []string(nil)
+	if !dirty.held {
+		if parts, err = appendSearchRowPageBody(app, dirty.WorkspaceID, page.Id, map[string]string{}, nil, nil, &partial); err != nil {
+			return searchPageProjection{}, err
+		}
 	}
-	body := strings.Join(parts, "\n")
+	body := strings.Join(fitSearchBody(parts, &partial), "\n")
 	return searchPageProjection{
 		PageID: dirty.PageID, WorkspaceID: dirty.WorkspaceID, OwnerID: template.Owner,
 		Title: template.Name, TitleFolded: foldSearchText(template.Name),
@@ -317,10 +310,11 @@ func searchInlineDatabaseLines(app core.App, pageID string, named []string) (map
 		only, params["ids"] = ` AND [[block]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))`, string(encoded)
 	}
 	rows := []struct {
-		ID string `db:"id"`
+		ID          string `db:"id"`
+		WorkspaceID string `db:"workspace_id"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[block]].[[id]]
+		SELECT [[block]].[[id]], [[container]].[[workspace_id]]
 		FROM {{leafen_blocks}} [[block]] INDEXED BY [[idx_leafen_blocks_search_projection]]
 		JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[block]].[[id]]
 		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] = {:type}` + only + `
@@ -335,14 +329,14 @@ func searchInlineDatabaseLines(app core.App, pageID string, named []string) (map
 	for _, row := range rows {
 		ids = append(ids, row.ID)
 	}
-	names, err := databaseContainerNames(app, ids)
+	names, err := databaseContainerNamesFor(app, namedForEveryone, ids)
 	if err != nil {
 		return nil, err
 	}
 	lines := make(map[string]string, len(rows))
-	for _, id := range ids {
-		if words := searchDatabaseNameWords(names[id]); strings.TrimSpace(words) != "" {
-			lines[id] = words
+	for _, row := range rows {
+		if words := searchDatabaseNameWords(app, row.WorkspaceID, names[row.ID]); strings.TrimSpace(words) != "" {
+			lines[row.ID] = words
 		}
 	}
 	return lines, nil
@@ -356,12 +350,12 @@ func searchInlineDatabaseLines(app core.App, pageID string, named []string) (map
 // "qzxunsb"; one named "qzxnamt" of "qzxnsa" and "qzxnsb" by "qzxnamt"
 // alone; one of one source by its name), not by its other sources' names,
 // which find its source rows alone.
-func searchDatabaseNameWords(name databaseContainerName) string {
+func searchDatabaseNameWords(app core.App, workspaceID string, name databaseContainerName) string {
 	if len(name.Sources) == 0 {
-		return searchWordsOf(spellingSpans(name.Spans, name.Title), name.Title)
+		return searchNameWordsNow(app, workspaceID, spellingSpans(name.Spans, name.Title), name.Title)
 	}
 	first := name.Sources[0]
-	return searchWordsOf(spellingSpans(first.Spans, first.Title), first.Title)
+	return searchNameWordsNow(app, workspaceID, spellingSpans(first.Spans, first.Title), first.Title)
 }
 
 // spellingSpans is a name's spans while they spell it, none otherwise.

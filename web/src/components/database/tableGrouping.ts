@@ -367,8 +367,10 @@ export function tableGrouper(property: GraphProperty, context: {
         return { key: NO_LAST_SPRINT, label: i18next.t("databaseView:relativeSprints.last"), rank: RELATIVE_SPRINTS.indexOf("last") - RELATIVE_SPRINTS.length, descending };
       }
       const place = sprintRelation ? relativeSprintPlace(sprints, id) : undefined;
-      const rank = place ? RELATIVE_SPRINTS.indexOf(place as RelativeSprint) - RELATIVE_SPRINTS.length : 0;
-      return { key: `page:${id}`, label, rank, text: label, descending, page: context.pageIcon?.(id) ?? true, sprintPlace: place };
+      const page = context.pageIcon?.(id) ?? true;
+      // Pages out of the reader's sight come after those they can name.
+      const rank = place ? RELATIVE_SPRINTS.indexOf(place as RelativeSprint) - RELATIVE_SPRINTS.length : page === "unseen" ? 1 : 0;
+      return { key: `page:${id}`, label, rank, text: label, descending, page, sprintPlace: place };
     };
   }
   if (property.type === "checkbox") return byCheckbox;
@@ -410,7 +412,7 @@ export function tableGrouper(property: GraphProperty, context: {
       if (!firstValue(value)) return none;
       const group = status.byOption.get(firstValue(value)) ?? groups[0]!;
       const index = groups.indexOf(group);
-      const key = statusGroupLabelKey(group.name);
+      const key = statusGroupLabelKey(groups, group);
       return { key: group.id, label: key ? i18next.t(`propertyCell:${key}`) : group.name, color: group.color, rank: direction * index,
         statusStage: statusStageOf(index, groups.length) };
     };

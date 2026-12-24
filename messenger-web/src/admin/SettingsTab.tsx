@@ -1,11 +1,12 @@
-// The Settings tab of Slack's settings and permissions, line by line as the
-// original's are: the channels new members come into, a display name's
-// guidelines, how names, email addresses and pronouns show, the default
-// do-not-disturb hours, join and leave lines, how long messages and files
-// are kept, and the workspace's icon, name and address.
+// The Settings tab of the settings and permissions, line by line: the channels
+// new members come into, a display name's guidelines, how names, email
+// addresses and pronouns show, the default do-not-disturb hours, join and leave
+// lines, how long messages and files are kept, and the workspace's icon, name
+// and address.
 import { useEffect, useMemo, useState } from "react";
 
 import { LANGUAGE_OPTIONS } from "@leafen/shared-web/languages";
+import { typedValues } from "@leafen/shared-web/typedValues";
 
 import { callMethod } from "./adminCalls";
 import type { ConversationObject } from "../conversationsWire.generated";
@@ -57,7 +58,7 @@ export type Settings = {
 export type Keeping = { keep_messages: number; keep_files: number };
 export type Team = { name: string; domain: string; url: string; default_channels: string[] };
 
-// Every half hour of a day, as the original's do-not-disturb hours.
+// Every half hour of a day, for the do-not-disturb hours.
 const HALF_HOURS = Array.from({ length: 48 }, (_, at) => `${String(Math.floor(at / 2)).padStart(2, "0")}:${at % 2 ? "30" : "00"}`);
 
 export function SettingsTab(o: AdminShared & {
@@ -89,7 +90,7 @@ export function SettingsTab(o: AdminShared & {
   return (
     <>
       <SettingRow t={t} title={t("setDomains")} help={t("setDomainsHelp")} value={set && { on: set.signup_by_domain, domains: set.signup_domains.join(", ") }}
-        save={(given) => o.saveSettings({ signup_by_domain: given.on, signup_domains: given.domains.split(",").map((one) => one.trim()).filter(Boolean) })}>
+        save={(given) => o.saveSettings({ signup_by_domain: given.on, signup_domains: typedValues(given.domains) })}>
         {(given, put) => (
           <>
             <Tick label={t("setDomainsTick")} value={given.on} set={(on) => put({ ...given, on })} />
@@ -207,12 +208,17 @@ export function SettingsTab(o: AdminShared & {
       {tick("canvas_printing_enabled", "setCanvasPrint", "setCanvasPrintHelp", "setCanvasPrintTick")}
       {tick("canvas_restricted_sharing", "setCanvasShare", "setCanvasShareHelp", "setCanvasShareTick")}
       {tick("canvas_update_messages_disabled", "setCanvasUpdates", "setCanvasUpdatesHelp", "setCanvasUpdatesTick")}
-      <RetentionRow t={t} retention={set ? set.retention ?? {} : null} keepMessages={o.keeping ? o.keeping.keep_messages : null}
-        override={set?.retention_override ?? "none"} save={(retention, override) => o.saveSettings({ retention, retention_override: override })} askFirst={o.askFirst} />
-      <HistoryRow t={t} kind="files" value={o.keeping && set ? { days: o.keeping.keep_files, deleted: set.files_keep_deleted } : null} askFirst={o.askFirst}
-        save={async (given) => (await o.keep({ keep_files: given.days })) && o.saveSettings({ files_keep_deleted: given.deleted })} />
-      <HistoryRow t={t} kind="canvases" value={set ? { days: set.canvas_retention_days, deleted: set.canvas_keep_deleted } : null} askFirst={o.askFirst}
-        save={(given) => o.saveSettings({ canvas_retention_days: given.days, canvas_keep_deleted: given.deleted })} />
+      {/* How long all of it is kept is its owners' to set. */}
+      {o.owner && (
+        <>
+          <RetentionRow t={t} retention={set ? set.retention ?? {} : null} keepMessages={o.keeping ? o.keeping.keep_messages : null}
+            override={set?.retention_override ?? "none"} save={(retention, override) => o.saveSettings({ retention, retention_override: override })} askFirst={o.askFirst} />
+          <HistoryRow t={t} kind="files" value={o.keeping && set ? { days: o.keeping.keep_files, deleted: set.files_keep_deleted } : null} askFirst={o.askFirst}
+            save={async (given) => (await o.keep({ keep_files: given.days })) && o.saveSettings({ files_keep_deleted: given.deleted })} />
+          <HistoryRow t={t} kind="canvases" value={set ? { days: set.canvas_retention_days, deleted: set.canvas_keep_deleted } : null} askFirst={o.askFirst}
+            save={(given) => o.saveSettings({ canvas_retention_days: given.days, canvas_keep_deleted: given.deleted })} />
+        </>
+      )}
       <SettingLink title={t("setIcon")} help={t("setIconHelp")} link={t("setIconLink")} onClick={() => o.onPart("about")} />
       <SettingLink title={t("setNameUrl")} help={team ? t("setNameUrlHelp", { name: team.name, url: team.url }) : ""} link={t("setNameUrlLink")} onClick={() => o.onPart("about")} />
       {owned && <SettingLink title={t("wsDelete")} help={t("wsDeleteHelp")} link={t("wsDeleteLink")} onClick={() => o.onPart("deleteWorkspace")} />}

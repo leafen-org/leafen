@@ -10,7 +10,7 @@ import type { CommentFieldHandle } from "./CommentRichField";
 import { onCommentPage } from "./commentPageContext";
 import { openDiscussionSide } from "./discussionSide";
 import { useThreadMenuActions } from "./commentMenus";
-import { commentPropertyId, quoteText } from "./commentModel";
+import { commentPropertyId, threadQuote } from "./commentModel";
 import { CommentQuoteWords } from "./CommentQuoteWords";
 import { useShownBlockText } from "./shownBlockText";
 import { suggestionFacts } from "./suggestionModel";
@@ -100,7 +100,7 @@ const ThreadCard = memo(function ThreadCard({
   // One that lost what it was left on says so in place of its words (comment_original_gone.go).
   const { t } = useTranslation("commentsPanel");
   const suggested = listed && suggestionFacts(comment) !== null;
-  const textQuote = suggested ? "" : quoteText(comment.body);
+  const textQuote = suggested ? "" : threadQuote(comment);
   const blockText = useShownBlockText(listed && !suggested && comment.blockId && !textQuote ? comment.blockId : null);
   const listedQuote = !listed ? undefined : suggested ? null : comment.originalGone ? t("originalGone")
     : textQuote ? <CommentQuoteWords body={comment.body} /> : (comment.blockId ? blockText : null) || null;

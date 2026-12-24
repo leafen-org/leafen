@@ -21,14 +21,16 @@ import { usePageMenuWarm, VIEW_ROW_MENUS } from "../page/TopBarPageMenu";
 import { openWholeWithUpdates } from "../page/usePageSidePanel";
 import { WikiPageMenu } from "../product/WikiPageMenu";
 import { wikiPageMenuHost } from "../product/wikiPageMenuHost";
-import { DatabaseRowMenu, type DatabaseRowMoveTarget, type DatabaseRowPageLockControl, type RowMenuAnchor, type RowPageMenuExtras } from "./DatabaseRowMenu";
-import { databaseRowMoveSubject, databaseViewRowMoveSubject } from "./DatabaseRowMovePopover";
+import { DatabaseRowMenu, type DatabaseRowPageLockControl, type RowMenuAnchor, type RowPageMenuExtras } from "./DatabaseRowMenu";
+import { rowMenuChoosesRow } from "./rowMenuByKey";
+import { databaseRowMoveSubject, databaseViewRowMoveSubject, databaseViewRowsMoveSubject, type DatabaseRowMoveSubject } from "./DatabaseRowMovePopover";
 import { DatabaseRowPropertyPopover } from "./DatabaseRowPropertyPopover";
 import { galleryPresentationProperty } from "./galleryViewModel";
 import { rowMenuFoot, rowPageMenuFoot, viewRowMenuFoot } from "./rowMenuFoot";
 import { SelectedRowsPropertyEditor, selectionEditableProperties } from "./TableSelectionProperties";
 import type { RowContextMenuOptions, SelectedRowsMenu } from "./useRowContextMenu";
 import { useRowDisplayTitle } from "./untitledRowName";
+import { listed } from "@/lib/sentenceGap";
 import { wordAndCharacterCounts } from "@/lib/wordAndCharacterCounts";
 import { usePageMenuDimmedTips, usePageMoveTip } from "@/lib/dimmedRowTips";
 import { useAheadMenuKey } from "@/lib/aheadMenuKey";
@@ -235,6 +237,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   const rowLines = selectedRows ? {
     byKey: selectedRows.byKey,
     onEditIcon: options.onPresentation ? () => openByRow("icon") : undefined,
+    onViewSettings: selectedRows.byKey ? undefined : options.viewSettings,
     editProperties: cells && selectedRows.onValue && !options.readOnly
       ? { properties: selectionEditableProperties(cells.editable?.(selectedRows.rowIds) ?? cells.properties), onEdit: (propertyId: string) => openByRow("property", propertyId) } : undefined,
   } : menu?.element && !menu.rowPage ? {
@@ -302,12 +305,9 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   // titles' words and letters.
   const rows = menu?.rows;
   const rowsCounts = rows ? rowMenuDocumentStats([...rows.titles], 0) : null;
-  // The menu closes at the press; what it set off goes on behind it.
-  const onMove = options.onMove;
-  const moveRows = rows && onMove ? async (target: DatabaseRowMoveTarget, accepted: string[]) => {
-    close();
-    for (const rowId of rows.rowIds) await onMove(rowId, target, accepted);
-  } : undefined;
+  const { onMove } = options;
+  // Several go through the pages' move as one row does, by the rows as their view holds them.
+  const rowsMoved = rows && onMove ? databaseViewRowsMoveSubject(rows.rowIds, options.viewRow, options.rowPlace, workspaceId) : undefined;
   const copyRowsLinks = options.onCopyLinks;
   // Rows that are no pages are neither copied, moved nor trashed, nor an app's target (databasePagelessRows.ts).
   const pages = Boolean(options.onTrash);
@@ -319,15 +319,16 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       moveTargets={options.moveTargets}
       searchMoveTargets={options.searchMoveTargets}
       readOnly={options.readOnly}
-      rowTitle={rows.titles.join(", ")}
+      rowTitle={listed(rows.titles)}
       copyLinkLabel={t("rowMenu:actions.copyAllLinks")}
       onClose={close}
       onCopyLink={async () => { close(); await (copyRowsLinks ? copyRowsLinks(rows.rowIds) : options.onCopyLink(menu.rowId)); }}
-      onDuplicate={pages ? async () => { rows.onDuplicate(); close(); } : undefined}
-      onMove={moveRows}
+      onDuplicate={pages && rows.onDuplicate ? async () => { rows.onDuplicate?.(); close(); } : undefined}
+      onMove={rowsMoved ? async () => close() : undefined}
+      moveSubject={rowsMoved}
+      onMoveLeaves={() => { returnToRef.current = null; }}
       moveTip={moveTip}
-      onPreviewMove={options.onPreviewMove ? (target) => options.onPreviewMove!(menu.rowId, target) : undefined}
-      onTrash={pages ? async () => { rows.onTrash(); close(); } : undefined}
+      onTrash={pages && rows.onTrash ? async () => { rows.onTrash?.(); close(); } : undefined}
       lines={rowLines}
       foot={rows.byKey ? undefined : { at: "", counts: wordAndCharacterCounts(rowsCounts.words, rowsCounts.characters, t) }}
     />
@@ -368,13 +369,12 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
         close(); await options.onDuplicate?.(menu.rowId, Boolean(menu.rowPage));
       } : undefined}
       onFavorite={options.onFavorite ? (favorite) => options.onFavorite!(menu.rowId, favorite) : undefined}
-      onMove={onMove && editsRow ? async (target, accepted) => { closeTakingRowAway(); await onMove(menu.rowId, target, accepted); } : undefined}
+      onMove={onMove && editsRow ? async (target) => { closeTakingRowAway(); await onMove(menu.rowId, target); } : undefined}
       onMoveLeaves={menu.rowPage ? undefined : () => { returnToRef.current = null; }}
       moveTip={readerEdits && rowSnapshot?.accessRole !== "full_access" ? dimmedTips.move : moveTip}
-      onPreviewMove={options.onPreviewMove ? (target) => options.onPreviewMove!(menu.rowId, target) : undefined}
       // Read or not, "옮기기" opens the pages' move: until the row's page is read, with the row as its view holds it.
-      moveSubject={rowSnapshot ? databaseRowMoveSubject(rowSnapshot, pressedRow ? pressedRow.title : options.rowTitle)
-        : viewRow ? databaseViewRowMoveSubject(viewRow, options.rowPlace?.(viewRow)) : undefined}
+      moveSubject={chosenAsMoved(rowSnapshot ? databaseRowMoveSubject(rowSnapshot, pressedRow ? pressedRow.title : options.rowTitle)
+        : viewRow ? databaseViewRowMoveSubject(viewRow, options.rowPlace?.(viewRow)) : undefined, !menu.rowPage && rowMenuChoosesRow())}
       onOpenMode={(mode) => { close(); options.onOpenMode(menu.rowId, mode); }}
       onTrash={options.onTrash && editsRow ? async () => { closeTakingRowAway(); await options.onTrash?.(menu.rowId); } : undefined}
       appTargetId={pages && !reader ? menu.rowId : undefined}
@@ -402,6 +402,9 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   // The view's updates and analytics give way to a row's own menu.
   return <>{menuSurface}{open ? null : analyticsPanel}{byRowSurface}</>;
 }
+
+/** A row's page to move from its own menu, its row chosen in the view as the menu opened. */
+const chosenAsMoved = (subject: DatabaseRowMoveSubject | undefined, chosen: boolean) => subject && { ...subject, chosen };
 
 /** A row's page as last read, for its menu, its comment or its updates: its own read, else the open row's if it is that row. */
 export function rowPageReadOf(options: Pick<RowContextMenuOptions, "snapshot" | "snapshotOf">, rowId: string | undefined): DatabaseRowPageSnapshot | null {

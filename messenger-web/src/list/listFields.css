@@ -38,8 +38,7 @@
   text-overflow: clip;
 }
 
-/* A row of the item menu of two lines, 46 high as Slack's: what it is, and
-   what it is now (13px). */
+/* A row of the item menu of two lines, 46 high: what it is, and what it is now (13px). */
 .m-menu-two {
   display: flex;
   flex-direction: column;
@@ -116,8 +115,26 @@
   box-shadow: inset 0 -2px 0 var(--m-link);
 }
 /* A field's lines under its head stand at the left, as in an item's menu. */
+.m-menu.m-head-menu.m-field-menu {
+  box-sizing: border-box;
+  inline-size: min(320px, calc(100vw - 16px));
+}
+.m-field-menu button > svg:last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
 .m-head-menu.m-field-menu button {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+}
+
+/* A cell's files are their pictures alone, side by side. */
+.m-cell-file[data-bare] {
+  flex: none;
+}
+.m-cell-file[data-bare] > :is(img, .m-file-mark) {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 15px;
 }

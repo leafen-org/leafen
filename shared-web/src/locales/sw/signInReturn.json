@@ -1,0 +1,12 @@
+{
+  "title": "Unganisha akaunti",
+  "body": "Unganisha akaunti yako ya {service} na Leafen ya {name}",
+  "app": "Programu ya {app} itatumia akaunti hii.",
+  "help": "Chagua Unganisha ikiwa tu wewe mwenyewe ndiye uliyeanzisha hili. Ikiwa jina hilo si lako, chagua Ghairi.",
+  "connect": "Unganisha",
+  "cancel": "Ghairi",
+  "trialTitle": "Jaribio la kuingia",
+  "trialBody": "Mwonyeshe {name} kile ambacho {service} inasema kukuhusu",
+  "trialHelp": "Chagua Onyesha ikiwa tu wewe mwenyewe ndiye unayejaribu kuingia huku. Ikiwa jina hilo si lako, chagua Ghairi.",
+  "trialConnect": "Onyesha"
+}

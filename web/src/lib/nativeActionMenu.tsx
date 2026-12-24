@@ -7,7 +7,7 @@ import { createFocusManager } from "@react-aria/focus";
 import { matchesKeyboardShortcut, shortcutCompactLabel } from "./keyboardShortcuts";
 import { routeOverlayKeyDown } from "./overlayLayer";
 import { isInertMenuKey, isMenuMoveKey, isTextField, nativeMenuKeyboardDelegate } from "./menuKeyboard";
-import { stopOpeningPressRelease } from "./nativeMenu";
+import { stopReleaseFromElsewhere } from "./nativeMenu";
 import { forwardMenuItemKey } from "./nativeMenuVirtualFocus";
 import { escapeLeftPressedList, pointerKeptLead, useMenuInputLead } from "./menuInputLead";
 import { useFocusWhenLayerJoins } from "./popoverLayer";
@@ -281,10 +281,10 @@ export function NativeActionMenuItem({ children, onClick, disabled, type: _type,
     engine.isFocusVisible && !pointerKeptLead() || keysLead && engine.isFocused ? "true" : undefined;
   return <MenuItem {...props} id={focusKey} ref={itemRef} textValue={textValue ?? props["aria-label"] ?? actionText(children)} isDisabled={disabled}
     onAction={onClick} shouldCloseOnSelect={false}
-    render={(domProps, engine) => "href" in domProps ? <a {...domProps} id={domId} onPointerEnter={stillEnter(domProps.onPointerEnter)} onClickCapture={stopOpeningPressRelease}
+    render={(domProps, engine) => "href" in domProps ? <a {...domProps} id={domId} onPointerEnter={stillEnter(domProps.onPointerEnter)} onClickCapture={stopReleaseFromElsewhere}
       data-native-menu-item data-focused={lit(engine.isFocused)}
       data-focus-visible={ringed(engine)} />
-      : <div {...domProps} id={domId} role={role ?? domProps.role} onPointerEnter={stillEnter(domProps.onPointerEnter)} onClickCapture={stopOpeningPressRelease}
+      : <div {...domProps} id={domId} role={role ?? domProps.role} onPointerEnter={stillEnter(domProps.onPointerEnter)} onClickCapture={stopReleaseFromElsewhere}
       aria-checked={props["aria-checked"]} data-native-menu-item data-focused={lit(engine.isFocused)}
       data-focus-visible={ringed(engine)} />}>{children}</MenuItem>;
 }

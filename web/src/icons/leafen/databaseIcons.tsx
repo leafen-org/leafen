@@ -22,6 +22,7 @@ import {
   CheckCircle as PhosphorCheckCircle,
   ArrowsVertical as PhosphorArrowsVertical,
   Files as PhosphorFiles,
+  Stack as PhosphorStack,
 } from "@phosphor-icons/react";
 import { ICON_SIZES, IconSvg, PhosphorIconSvg, smallMark, type LeafenIconProps } from "./iconPrimitives";
 
@@ -296,6 +297,11 @@ export const StartSamplesIcon = (p: LeafenIconProps) => (
 /** A template database's "투어": a filled play ring. */
 export const StartTourIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorPlayCircle} weight="fill" />
+);
+
+// A view's settings › 구조와 원본: a database's structure and where its rows come from.
+export const StructureIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorStack} />
 );
 
 // A database in a move window's search, on this 16-unit box: a cylinder, its

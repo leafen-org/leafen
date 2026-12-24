@@ -1,0 +1,65 @@
+/* Who manages an app, in its row, and the log of it. */
+
+.press {
+  margin-inline-start: 8px;
+}
+
+.log {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: min(46vh, 360px);
+  overflow-y: auto;
+}
+
+.log li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.log li:not(:first-child) {
+  border-top: 1px solid var(--border-default);
+}
+
+.when {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.choices {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.next {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.next > input {
+  margin-top: 3px;
+}
+
+.next > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pick {
+  margin-inline-start: 29px;
+}

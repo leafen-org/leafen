@@ -113,7 +113,10 @@ func gather(from told) briefing {
 	if len(from.Workspaces) == 0 {
 		return out
 	}
-	tasks := url.Values{"counts": {"due"}, "today": {today}, "soonUntil": {weekAhead}, "due": {"overdue,today,soon"}, "limit": {strconv.Itoa(most)}}
+	// Every task assigned to the person, as the app says it reads, not only those of the task
+	// databases My tasks shows them, which the read gives unless asked for all.
+	tasks := url.Values{"counts": {"due"}, "today": {today}, "soonUntil": {weekAhead}, "due": {"overdue,today,soon"}, "limit": {strconv.Itoa(most)},
+		"scope": {"all"}}
 	if readTasks(pagesAPI+"/my-tasks?"+tasks.Encode(), &out) {
 		out.Missing = len(from.Workspaces)
 	}

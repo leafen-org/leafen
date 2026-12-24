@@ -246,6 +246,9 @@ func mutateDatabaseRowPagePermission(event *core.RequestEvent) error {
 		}
 		changed = changeDatabaseRowPagePermission(event.App, user.Id, rowID, input, now)
 	}
+	if answered, answer := answerItemFullAccess(event, user.Id, rowID, changed); answered {
+		return answer
+	}
 	if answered, answer := answerItemWriteRefusal(event, user.Id, rowID, changed, "database-row-share"); answered {
 		return answer
 	}
@@ -285,7 +288,7 @@ func databaseRowPageDatabaseWritable(app core.App, principalID string, authority
 	if held, err = databaseRowPageDatabaseLockedFor(app, principalID, authority); err != nil {
 		return false, false, false, err
 	}
-	_, err = authorizePage(app, principalID, authority.ContainerPageID, permissionWorkspaceWrite)
+	_, err = authorizePageBody(app, principalID, authority.ContainerPageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
 		return false, false, held, nil
 	}

@@ -38,6 +38,7 @@ const sourceRoot = join(webRoot, 'src')
 
 // [file, words the line holds, why it may].
 const ALLOWED = [
+  ['components/manageApps/ManageApps.tsx', '[data-app-auto-update]', 'a switch'],
   ['components/UpdatesPanel.tsx', 'closeRef.current?.focus()', 'the window\'s close button'],
   ['components/WorkspaceCreateDialog.tsx', 'nameRef.current?.focus()', 'focused at once in the same effect; again a frame on only if the layer moved it'],
   ['components/TrashView.tsx', 'listRef.current?.focus()', 'a list'],

@@ -22,6 +22,7 @@ import { withLoadDeadline } from "@/lib/lazyScreen";
 import { passkeyErrorMessage } from "@/lib/passkeyErrorMessage";
 import { passwordAcceptable } from "@/lib/passwordRule";
 import { errorField } from "@/lib/errorField";
+import { companyProofRefusal, type CompanyProof } from "./CompanyLoginConfirm";
 
 type SecurityBusy =
   | ""
@@ -128,6 +129,9 @@ export function useAccountSecurity(
     });
   }, [isCurrent, session, setError]);
 
+  // Read anew for another sign-in, or the same one's token anew, as a changed
+  // password leaves it — not for the name its person goes by since, which a
+  // start learns a moment after this read.
   useEffect(() => {
     const lifecycle = ++lifecycleGeneration.current;
     void refresh();
@@ -135,7 +139,8 @@ export function useAccountSecurity(
       if (lifecycleGeneration.current === lifecycle) lifecycleGeneration.current += 1;
       readGeneration.current += 1;
     };
-  }, [refresh]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.sessionId, session.token, session.user.id]);
 
   async function changePassword() {
     setPasswordInvalid(null);
@@ -187,8 +192,10 @@ export function useAccountSecurity(
   // password, and the devices stay signed in (account_password.go). Where
   // the account has a passkey for this address the server asks for it first:
   // the window that asks opens, the typed password kept, and sends it again
-  // with the passkey's answer (proof).
-  async function setPassword(proof?: Pick<AccountPasswordSetInput, "passkeyTicket" | "passkeyCredential">) {
+  // with the passkey's answer, that of the company's login where a company
+  // made the account, or what its person went back the way they came by
+  // (proof), whose refusal the window words itself (refusal).
+  async function setPassword(proof?: Omit<AccountPasswordSetInput, "currentPassword" | "newPassword" | "newPasswordConfirm">, refusal?: (cause: unknown) => string) {
     setPasswordInvalid(null);
     if (!passwordAcceptable(passwordNew)) {
       setError(t("newPasswordTooShort"));
@@ -216,7 +223,10 @@ export function useAccountSecurity(
       return true;
     } catch (caught) {
       if (!isCurrent(lifecycle, context)) return false;
-      if (errorField(caught, "code") === authErrorCodes.passwordSetConfirm) setSetConfirming(true);
+      const code = errorField(caught, "code");
+      const company = refusal ? refusal(caught) : proof?.ssoTicket || proof?.code ? companyProofRefusal(caught, session.user.email ?? "", t, proof as CompanyProof) : "";
+      if (code === authErrorCodes.passwordSetConfirm || (!proof && code === authErrorCodes.reauthSsoOff)) setSetConfirming(true);
+      else if (company) setError(company);
       else if (proof?.passkeyTicket) setError(passkeyErrorMessage(caught, (key) => t(key), "auth.passkey"));
       else setError(productErrorMessage(caught, "accountSecurity.password"));
       return false;
@@ -439,7 +449,7 @@ export function useAccountSecurity(
     passwordCurrent, passwordInvalid, passwordNew, qrCodeDataUrl, qrCodeError, recoveryCodes,
     recoveryConfirm, setupCode, snapshot, setConfirming,
     changePassword, setPassword, forgetPassword, clearPasswordInput, clearMFAInput, confirmEnrollment, disableTOTP, refresh, refreshSessions,
-    askSetConfirm: () => setSetConfirming(true), cancelSetConfirm: () => { setSetConfirming(false); setError(""); },
+    askSetConfirm: () => setSetConfirming(true), cancelSetConfirm: () => { setSetConfirming(false); setError(""); }, clearError: () => setError(""),
     regenerateRecoveryCodes, revokeOtherSessions, revokeSession, startEnrollment, dismissNotice,
     setDisableCode, setPasswordConfirm, setPasswordCurrent, setPasswordNew,
     setRecoveryConfirm, setSetupCode,

@@ -12,9 +12,8 @@ import type { Workspace } from "@/types";
  *
  * Guests and an app's workspace have none of them (the place isn't drawn
  * there); a member who adds no one (restricted) has no invitation, and
- * none of the others either. The GitHub star that came after seven days
- * of use left with the in-app credit: its ask is
- * the workspace menu's one line now (WorkspaceMenuGitHubLine.tsx).
+ * none of the others either. Leafen's ask for a kind word isn't one of
+ * them: it stands on the administrators' start screen (startScreen/PraiseCard.tsx).
  */
 export type SidebarCardId = "outside-address" | "connect-agent" | "invite-members";
 

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -33,22 +34,18 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		return addAppCatalog(event.App, input, actorID, time.Now())
 	})).Bind(requestBodyLimit(16 << 10))
 	event.Router.POST(apiRoot+appPlatformCatalogUploadPath, appCatalogRoute(func(event *core.RequestEvent, actorID string) error {
-		if err := event.Request.ParseMultipartForm(32 << 20); err != nil {
-			return refuse(errAppCatalogInvalid, "the body isn't a multipart form")
-		}
-		file, _, err := event.Request.FormFile("bundle")
+		// Read once into a spool, and from there (app_platform_catalog_bundle_receive.go).
+		sent, err := receiveAppCatalogBundle(event)
+		defer sent.remove()
 		if err != nil {
-			return refuse(errAppCatalogInvalid, "bundle is missing: send the catalog's bundle file as bundle")
+			return err
 		}
-		defer file.Close()
-		raw, err := io.ReadAll(io.LimitReader(file, appCatalogBundleMaxBytes+1))
+		bundle, err := os.Open(sent.path)
 		if err != nil {
-			return refuse(errAppCatalogInvalid, "bundle can't be read")
+			return err
 		}
-		if len(raw) > appCatalogBundleMaxBytes {
-			return refuse(errAppCatalogInvalid, "bundle is at most %d bytes", appCatalogBundleMaxBytes)
-		}
-		return importAppCatalogBundle(event.App, event.Request.FormValue("name"), event.Request.FormValue("publicKey"), actorID, raw, time.Now())
+		defer bundle.Close()
+		return importAppCatalogBundle(event.App, sent.name, sent.publicKey, actorID, bundle, sent.size, time.Now())
 	})).Bind(requestBodyLimit(appCatalogBundleMaxBytes + 1<<20))
 	event.Router.POST(apiRoot+appPlatformCatalogRefreshPath, appCatalogRoute(func(event *core.RequestEvent, _ string) error {
 		catalog, err := loadAppCatalog(event.App, event.Request.PathValue("catalogId"))
@@ -63,7 +60,14 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		if err := refreshAppCatalog(event.App, catalog, time.Now()); err != nil {
 			return err
 		}
+		if catalog.ID == appOfficialCatalogID {
+			defer lookForAppUpdates()
+		}
 		return applyAppCatalogRevocations(event.App, time.Now())
+	}))
+	event.Router.POST(apiRoot+appPlatformUpdatesCheckPath, appCatalogRoute(func(event *core.RequestEvent, _ string) error {
+		giveTurnsBack(event.Request)
+		return checkAppUpdates(event.Request.Context(), event.App, time.Now())
 	}))
 	event.Router.DELETE(apiRoot+appPlatformCatalogRemovePath, appCatalogRoute(func(event *core.RequestEvent, _ string) error {
 		return removeAppCatalog(event.App, event.Request.PathValue("catalogId"))
@@ -79,7 +83,11 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		if err != nil {
 			return appCatalogFailure(event, err)
 		}
-		return respondAppPackageReview(event, hash)
+		newer, err := catalogPluginNewer(event.App, event.Request.PathValue("catalogId"), event.Request.PathValue("appId"))
+		if err != nil {
+			return appPlatformFailure(event, err)
+		}
+		return respondAppPackageReview(event, hash, newer)
 	})
 	event.Router.GET(apiRoot+appPlatformCatalogScreenshotPath, serveAppCatalogScreenshot)
 	// A page plugin from a GitHub release, for the same review; an app on the
@@ -117,7 +125,7 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		if err != nil {
 			return appCatalogFailure(event, err)
 		}
-		return respondAppPackageReview(event, hash)
+		return respondAppPackageReview(event, hash, nil)
 	}).Bind(requestBodyLimit(4 << 10))
 }
 
@@ -136,9 +144,11 @@ func appCatalogRoute(change func(*core.RequestEvent, string) error) func(*core.R
 			return appCatalogFailure(event, errAppCatalogKindUnknown)
 		}
 		user, _ := authenticatedUser(event)
+		before := trustedCatalogs(event.App)
 		if err := change(event, user.Id); err != nil {
 			return appCatalogFailure(event, err)
 		}
+		noteCatalogs(event, before, user.Id)
 		browse, err := browseAppCatalogsOfKind(event.App, kind)
 		if err != nil {
 			return appPlatformFailure(event, err)
@@ -160,6 +170,9 @@ func appCatalogFailure(event *core.RequestEvent, err error) error {
 		return apiError(event, http.StatusNotFound, errorCodeAppPlatformInputInvalid, "No such catalog or app.")
 	case errors.Is(err, errAppRevoked):
 		return apiError(event, http.StatusConflict, errorCodeAppRevoked, "That version was revoked by its catalog.")
+	case errors.Is(err, errAppUpdatesOutwardOff):
+		return apiError(event, http.StatusForbidden, errorCodeOutwardConnectionsOff,
+			"This server's outside connections are off, so it reads no list of apps. An administrator turns them on in Server admin → Access from outside.")
 	case errors.Is(err, errAppCatalogAddressRefused):
 		// Said as what the address must be, not as one that didn't answer.
 		return apiError(event, http.StatusBadRequest, errorCodeAppCatalogAddressRefused,
@@ -183,6 +196,9 @@ var (
 		"trusts has that ID. GET /admin/apps/catalogs lists them.")
 	errAppCatalogAppMissing = refusedFor(http.StatusNotFound, errorCodeAppInstallNotFound, "Check appId: that catalog lists no app "+
 		"with that ID. GET /admin/apps/catalogs lists each catalog's apps.")
+	errAppCatalogAppOnPlatform = refusedFor(http.StatusConflict, errorCodeAppCatalogOtherKind, "That is an app on the app platform, not a page "+
+		"plugin. An agent installs it, or its new version, with the tool platform-admin-install-app and app set to its ID, asking the "+
+		"administrator first; over the API it is POST /a/_platform/api/apps/from-catalog.")
 	errAppCatalogKindUnknown = refusedFor(http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Check kind: service-app lists the "+
 		"apps and games, page-plugin the pages' plugins; leave it out for both.", apiErrorField{Name: "kind", Problem: "neither service-app nor page-plugin"})
 )

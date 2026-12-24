@@ -1,16 +1,23 @@
 package signinreturn
 
 import (
+	"embed"
+	"encoding/json"
 	"html/template"
+	"io/fs"
 	"net/http"
+	"path"
 	"strings"
+
+	"leafen.org/leafen/internal/meant"
+	sharedweb "leafen.org/leafen/shared-web"
 )
 
 // Question is what someone is asked who comes back in another browser than
 // the sign-in was started in.
 type Question struct {
-	// Language is "ko" for Korean, English for any other; "" is the
-	// browser's own (LanguageOf).
+	// Language is the one it is asked in, by its code; "" is the browser's
+	// own (LanguageOf).
 	Language string
 	// Name is whose Leafen the account goes to, and Email their account's
 	// address, which tells apart two people of one name.
@@ -25,31 +32,99 @@ type Question struct {
 	Icon string
 }
 
-// LanguageOf is the language a browser is asked in: "ko" for one that reads
-// Korean first, "en" for any other.
-func LanguageOf(request *http.Request) string {
+// A page is asked in the language of the browser it is opened in, not in the
+// account's: who reads it may be someone else, which is what it asks.
+
+// readIn is the language of Leafen's a request names first, "" for none.
+var readIn = func(request *http.Request) string {
 	if strings.HasPrefix(strings.ToLower(request.Header.Get("Accept-Language")), "ko") {
 		return "ko"
+	}
+	return ""
+}
+
+// ReadIn has the pages read in the languages Leafen speaks, by the server's
+// one rule of which of them a request names.
+func ReadIn(language func(request *http.Request) string) { readIn = language }
+
+// LanguageOf is the language a browser is asked in, by its code: the one of
+// Leafen's it reads first, English for one that names none.
+func LanguageOf(request *http.Request) string {
+	if language := readIn(request); language != "" {
+		return language
 	}
 	return "en"
 }
 
-type words struct{ title, before, after, app, help, connect, cancel string }
-
-var said = map[string]words{
-	"en": {title: "Connect an account", before: "Connect your {service} account to the Leafen of", after: "",
-		app:  "The {app} app will use this account.",
-		help: "Select Connect only if you started this yourself. If the name isn’t yours, select Cancel.", connect: "Connect", cancel: "Cancel"},
-	"ko": {title: "계정 연결", before: "", after: "님의 리펜에 {service} 계정을 연결합니다",
-		app:  "{app} 앱이 이 계정을 사용합니다.",
-		help: "본인이 시작한 것이 맞으면 연결을 누르세요. 본인의 이름이 아니면 취소를 누르세요.", connect: "연결", cancel: "취소"},
+// words are the page's in one language: a connection's, and a login's that
+// is only tried.
+type words struct {
+	title, body, app, help, connect, cancel        string
+	trialTitle, trialBody, trialHelp, trialConnect string
 }
 
-var triedWords = map[string]words{
-	"en": {title: "Test a login", before: "Show what {service} says about you to", after: "",
-		help: "Select Show only if you’re testing this login yourself. If the name isn’t yours, select Cancel.", connect: "Show", cancel: "Cancel"},
-	"ko": {title: "로그인 테스트", before: "", after: "님에게 {service}에 있는 내 이름과 이메일을 보여 줍니다",
-		help: "본인이 로그인을 테스트하는 중이면 보여 주기를 누르세요. 본인의 이름이 아니면 취소를 누르세요.", connect: "보여 주기", cancel: "취소"},
+// said is the page's words by language, from the catalogs the screens share
+// (shared-web's signInReturn.json): each language that has them all. A page
+// half in one language and half in another asks no one plainly, so one still
+// lacking a line, or a name in one, reads English.
+var said = func() map[string]words {
+	lines := catalogs(sharedweb.SignInReturn, "signInReturn.json")
+	read := map[string]words{}
+	for language, each := range lines {
+		if !whole(each, lines["en"]) {
+			continue
+		}
+		read[language] = words{title: each["title"], body: each["body"], app: each["app"], help: each["help"], connect: each["connect"], cancel: each["cancel"],
+			trialTitle: each["trialTitle"], trialBody: each["trialBody"], trialHelp: each["trialHelp"], trialConnect: each["trialConnect"]}
+	}
+	if read["en"].body == "" {
+		panic("signinreturn: its English words aren't there")
+	}
+	return read
+}()
+
+// catalogs are a page's lines by language, a file a language.
+func catalogs(kept embed.FS, name string) map[string]map[string]string {
+	files, err := fs.Glob(kept, "src/locales/*/"+name)
+	if err != nil {
+		panic("signinreturn: its words aren't there: " + err.Error())
+	}
+	lines := map[string]map[string]string{}
+	for _, file := range files {
+		// dropped read: a language whose file doesn't read reads English, and English is held by who asks
+		written, _ := kept.ReadFile(file)
+		each := map[string]string{}
+		_ = json.Unmarshal(written, &each)
+		lines[path.Base(path.Dir(file))] = each
+	}
+	return lines
+}
+
+// whole says whether a language has every line English does, with the same
+// names in each.
+func whole(lines, english map[string]string) bool {
+	for line, words := range english {
+		if strings.TrimSpace(lines[line]) == "" {
+			return false
+		}
+		for _, name := range []string{"{name}", "{service}", "{app}", "{account}"} {
+			if strings.Count(lines[line], name) != strings.Count(words, name) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// readFromRight are the languages whose page is read from the right.
+var readFromRight = map[string]bool{"ar": true, "fa": true, "he": true, "ur": true}
+
+// wayOf is the way a language's page reads.
+func wayOf(language string) string {
+	if readFromRight[language] {
+		return "rtl"
+	}
+	return "ltr"
 }
 
 // Ask answers a browser that came back with the question whose Leafen it is
@@ -59,23 +134,53 @@ func (returns *Returns) Ask(response http.ResponseWriter, request *http.Request,
 	if question.Language == "" {
 		question.Language = LanguageOf(request)
 	}
-	asks := said
-	if question.Trial {
-		asks = triedWords
-	}
-	text, ok := asks[question.Language]
+	text, ok := said[question.Language]
 	if !ok {
-		question.Language, text = "en", asks["en"]
+		question.Language, text = "en", said["en"]
 	}
-	filled := strings.NewReplacer("{service}", question.Service, "{app}", question.App)
-	page := map[string]string{"Language": question.Language, "Icon": question.Icon, "Title": text.title, "Name": question.Name, "Email": question.Email,
-		"Before": filled.Replace(text.before), "After": filled.Replace(text.after), "Help": text.help, "Connect": text.connect, "Cancel": text.cancel,
+	if question.Trial {
+		text.title, text.body, text.help, text.connect = text.trialTitle, text.trialBody, text.trialHelp, text.trialConnect
+	}
+	page := map[string]any{"Language": question.Language, "Way": wayOf(question.Language), "Icon": question.Icon, "Title": text.title, "Email": meant.OneLine(question.Email, nameMost),
+		"Body": pieces(text.body, question), "Help": text.help, "Connect": text.connect, "Cancel": text.cancel,
 		"Once": returns.keep(request.URL.Query()), "Path": request.URL.Path}
 	if question.App != "" {
-		page["App"] = filled.Replace(text.app)
+		page["App"] = pieces(text.app, question)
 	}
 	Seal(response.Header())
 	_ = askPage.Execute(response, page)
+}
+
+const nameMost = 120
+
+// piece is a stretch of a line: its words, or a name in it, which others
+// chose and stands apart from them, Who being the one the page is about.
+type piece struct{ Words, Name, Who string }
+
+// pieces are a line cut where the names stand in it.
+func pieces(line string, question Question) []piece {
+	return cutAt(line, map[string]string{"name": question.Name, "service": question.Service, "app": question.App})
+}
+
+func cutAt(line string, names map[string]string) []piece {
+	cut := []piece{}
+	for line != "" {
+		before, rest, found := strings.Cut(line, "{")
+		if before != "" {
+			cut = append(cut, piece{Words: before})
+		}
+		if !found {
+			break
+		}
+		place, after, _ := strings.Cut(rest, "}")
+		if name := meant.OneLine(names[place], nameMost); place == "name" {
+			cut = append(cut, piece{Who: name})
+		} else {
+			cut = append(cut, piece{Name: name})
+		}
+		line = after
+	}
+	return cut
 }
 
 // Seal has a page at the return address be shown alone — in no other site's
@@ -88,8 +193,10 @@ func Seal(header http.Header) {
 	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 }
 
-var askPage = template.Must(template.New("ask").Parse(`<!doctype html>
-<html lang="{{.Language}}">
+var askPage = template.Must(template.New("ask").Parse(`{{define "line"}}{{range .}}
+{{- if .Who}}<bdi class="who">{{.Who}}</bdi>{{else if .Name}}<bdi>{{.Name}}</bdi>{{else}}{{.Words}}{{end}}
+{{- end}}{{end}}<!doctype html>
+<html lang="{{.Language}}" dir="{{.Way}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -109,9 +216,9 @@ button:focus-visible{outline:3px solid #1264a3;outline-offset:2px}
 </style>
 </head>
 <body><main><img src="{{.Icon}}" alt="" width="32" height="32">
-<h1>{{.Before}} <bdi class="who">{{.Name}}</bdi> {{.After}}</h1>
+<h1>{{template "line" .Body}}</h1>
 {{if .Email}}<p><bdi>{{.Email}}</bdi></p>{{end}}
-{{if .App}}<p>{{.App}}</p>{{end}}<p>{{.Help}}</p>
+{{if .App}}<p>{{template "line" .App}}</p>{{end}}<p>{{.Help}}</p>
 <form method="post" action="{{.Path}}"><input type="hidden" name="once" value="{{.Once}}">
 <button name="answer" value="cancel">{{.Cancel}}</button><button name="answer" value="connect">{{.Connect}}</button></form></main></body>
 </html>

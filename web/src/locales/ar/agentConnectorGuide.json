@@ -10,34 +10,34 @@
   "steps": {
     "copy": {
       "title": "نسخ العنوان",
-      "caption": "في Leafen، اضغط على \"نسخ العنوان\". هذا هو العنوان الذي يتصل به {{app}}."
+      "caption": "في Leafen، اضغط على “نسخ العنوان”. هذا هو العنوان الذي يتصل به {{app}}."
     },
     "signIn": {
       "title": "تسجيل الدخول إلى Leafen",
-      "caption": "إذا طلب منك Leafen تسجيل الدخول، فأدخِل الرمز الظاهر تحت اسم مساحة العمل في الشريط الجانبي ← إضافة جهاز، وذلك على جهاز مسجّل الدخول."
+      "caption": "إذا طلب منك Leafen تسجيل الدخول، فأدخِل الرمز الذي يظهر على جهاز مسجّل الدخول عند فتح اسم مساحة العمل في الشريط الجانبي ← إضافة جهاز."
     },
     "allow": {
       "title": "السماح بعملية الربط",
-      "caption": "اختر مساحات العمل التي يمكن لـ {{app}} استخدامها ثم اضغط على \"السماح بعملية الربط\"."
+      "caption": "اختر مساحات العمل التي يمكن لـ {{app}} استخدامها ثم اضغط على “السماح بعملية الربط”."
     }
   },
   "claude": {
     "steps": {
       "open": {
         "title": "إضافة موصّل مخصص",
-        "caption": "في Claude على الويب أو سطح المكتب، افتح تخصيص ← الموصّلات، ثم + إضافة ← إضافة موصّل مخصص."
+        "caption": "في Claude على الويب أو سطح المكتب، افتح Customize ‏←‏ Connectors، ثم ‎+ Add ‏←‏ Add custom connector."
       },
       "address": {
         "title": "الاسم والعنوان",
-        "caption": "اكتب اسماً، والصق العنوان في حقل \"عنوان URL لخادم MCP\"، ثم اضغط على \"متابعة\"."
+        "caption": "اكتب اسماً، والصق العنوان في حقل “MCP server URL”، ثم اضغط على “Continue”."
       },
       "auth": {
         "title": "طريقة تسجيل الدخول",
-        "caption": "ضمن \"المصادقة\" اترك \"تسجيل الدخول الآن\"؛ وضمن \"عميل OAuth\" اختر \"تسجيل تلقائي\". ثم اضغط على \"إضافة\"."
+        "caption": "ضمن “Authentication” اترك “Sign in now”؛ وضمن “OAuth client” اختر “Register automatically”. ثم اضغط على “Add”."
       },
       "connect": {
         "title": "ربط",
-        "caption": "ظهر Leafen الآن في القائمة. اضغط على \"ربط\" بجانبه."
+        "caption": "ظهر Leafen الآن في القائمة. اضغط على “Connect” بجانبه."
       },
       "done": {
         "title": "تم الربط",
@@ -46,51 +46,51 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "جديد",
-      "search": "بحث",
-      "projects": "المشاريع",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
       "artifacts": "Artifacts",
-      "customize": "تخصيص",
-      "skills": "المهارات",
-      "connectors": "الموصّلات",
-      "plugins": "الإضافات",
-      "yours": "الخاصة بك",
-      "discover": "استكشاف",
-      "add": "إضافة",
-      "addCustom": "إضافة موصّل مخصص",
-      "connector": "الموصّل",
-      "type": "النوع",
-      "status": "الحالة",
-      "web": "الويب",
-      "connect": "ربط",
-      "intro": "اربط Claude ببياناتك وأدواتك.",
-      "name": "الاسم",
-      "nameHint": "يظهر في قائمة الموصّلات.",
-      "url": "عنوان URL لخادم MCP",
-      "urlHint": "عنوان HTTPS الذي يقبل الخادم عليه طلبات MCP، مثل https://mcp.example.com/mcp.",
-      "cancel": "إلغاء",
-      "continue": "متابعة",
-      "authentication": "المصادقة",
-      "signInNow": "تسجيل الدخول الآن",
-      "signInWhenNeeded": "تسجيل الدخول عند الحاجة",
-      "noSignIn": "بدون تسجيل دخول",
-      "oauthClient": "عميل OAuth",
-      "publishedIdentity": "استخدام الهوية المنشورة لـ Claude",
-      "recommended": "مُوصى به",
-      "registerAutomatically": "تسجيل تلقائي",
-      "ownClient": "استخدام عميل OAuth الخاص بك",
-      "connected": "تم الربط بـ {{name}}."
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "إضافة خادم MCP مخصص",
-        "caption": "في ChatGPT على الويب، افتح الإضافات، واضغط على +، ثم اختر \"إضافة خادم MCP مخصص\". يظهر هذا الخيار عندما تسمح به خطتك ومساحة عملك."
+        "caption": "في ChatGPT على الويب، افتح الإضافات، واضغط على +، ثم اختر “إضافة خادم MCP مخصص”. يظهر هذا الخيار عندما تسمح به خطتك ومساحة عملك."
       },
       "address": {
         "title": "الاسم والعنوان",
-        "caption": "اكتب اسماً، والصق العنوان ضمن \"الربط\"، واختر OAuth، وحدّد \"أفهم وأريد المتابعة\"، ثم اضغط على \"إنشاء كإضافة\"."
+        "caption": "اكتب اسماً، والصق العنوان ضمن “الربط”، واختر OAuth، وحدّد “أفهم وأريد المتابعة”، ثم اضغط على “إنشاء كإضافة”."
       },
       "done": {
         "title": "الاستخدام في الدردشة",
@@ -108,12 +108,12 @@
       "name": "الاسم",
       "connection": "الربط",
       "url": "عنوان URL لخادم MCP",
-      "authentication": "المصادقة",
+      "authentication": "مصادقة",
       "oauth": "OAuth",
       "understand": "أفهم وأريد المتابعة",
       "create": "إنشاء كإضافة"
     }
   },
   "shows": "إضافة Leafen إلى {{app}}",
-  "claudePort": "لا يمكن لموصل Claude الاتصال بهذا العنوان عبر المنفذ {{port}}. تظهر خطوات إضافته إلى Claude في عنوان على المنفذ 443."
+  "claudePort": "لا يمكن لموصّل Claude الاتصال بهذا العنوان عبر المنفذ {{port}}. تظهر خطوات الإضافة إلى Claude عند فتح Leafen بعنوان على المنفذ 443."
 }

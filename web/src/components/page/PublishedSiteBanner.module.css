@@ -55,7 +55,7 @@
 }
 
 .button:hover {
-  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 8%, transparent);
 }
 
 /* On a server no one outside opens: a short line of its own under the
@@ -98,5 +98,5 @@
 }
 
 .close:hover {
-  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 8%, transparent);
 }

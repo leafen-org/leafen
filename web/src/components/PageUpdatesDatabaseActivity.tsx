@@ -1,6 +1,7 @@
 import { titleWithClosedMentions } from "@/lib/closedMentions";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { i18next } from "@/i18n";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import type { GraphValueType } from "@/contentGraphWire.generated";
 import { pageHref } from "@/lib/navigation";
@@ -14,13 +15,33 @@ import { untitledActivityName } from "./updates/activityNames";
 import { koreanActorSubject } from "@/lib/koreanParticles";
 
 import styles from "./PageAnalyticsPanel.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 // What each change is called: a renamed row, view or property is edited, as
 // the updates say of a row's new name.
-const verbOf: Record<string, string> = {
+const didOf: Record<string, string> = {
   create: "create", edit: "edit", rename: "edit", delete: "delete", restore: "restore", move: "move",
 };
 const entities = new Set(["page", "view", "property", "dataSource"]);
+
+/** What was done to a database's own thing, in the workspace's updates' words: a sentence for each thing and what was done to it. */
+function DatabaseActivitySentence({ did, self, name, values, actor, target, db }: {
+  did: string; self: boolean; name: string; values: { title: string; database: string }; actor: ReactElement; target: ReactElement; db: ReactElement;
+}) {
+  const { t } = useTranslation(["pageAnalytics", "updatesPanel"]);
+  return <Trans t={t} i18nKey={`updatesPanel:inbox.activity.did.${did}`} context={self ? "self" : undefined} values={{ name, ...values }}
+    components={{ actor, target, db }} />;
+}
+
+/** Who did it, the reader in the line's weight, and Korean's ending after them. */
+function ActivityWho({ bold, subject, children }: { bold: boolean; subject: string; children?: ReactNode }) {
+  return <>{bold ? <strong className={styles.updateWho}>{children}</strong> : children}{subject}</>;
+}
+
+/** A named thing of an update's, its type's or layout's mark before it. */
+function ActivityNamed({ icon, href, onClick, children }: { icon: ReactNode; href: string; onClick(event: MouseEvent<HTMLAnchorElement>): void; children?: ReactNode }) {
+  return <>{icon}{icon ? " " : null}<a href={href} className={styles.updatePageLink} onClick={onClick}>{children}</a></>;
+}
 
 /**
  * One of a database's own updates, as the updates tab for an inline
@@ -46,8 +67,8 @@ export function databaseActivityHead({ item, database, databaseHref, titleLabel,
   // An integration's change is named by it alone, as a page's are, and an
   // app's own account's by its name alone as a connection is (no "님").
   const app = !self && profiles.get(item.actorId)?.app === true;
-  const integration = item.integrationsOnly ? (item.integrations ?? []).join(", ") : "";
-  const name = integration || (self ? t("updates.database.self") : profiles.get(item.actorId)?.displayName || t("updates.someone"));
+  const integration = item.integrationsOnly ? listed(item.integrations ?? []) : "";
+  const name = integration || (self ? i18next.t("updatesPanel:inbox.activity.self") : profiles.get(item.actorId)?.displayName || t("updates.someone"));
   const alone = Boolean(integration) || app;
   const subject = koreanActorSubject(alone ? "service" : self ? "reader" : profiles.get(item.actorId)?.displayName ? "person" : "unnamed");
   const entity = entities.has(item.entityType) ? item.entityType : "page";
@@ -66,12 +87,11 @@ export function databaseActivityHead({ item, database, databaseHref, titleLabel,
     ),
     summary: (
       <p className={styles.updateSummary}>
-        <Trans t={t} i18nKey={`updates.database.${entity}`}
-          values={{ name, subject, title,
-            database: database.trim() || untitledPageDisplayTitle({ kind: "database" }), verb: t(`updates.database.verbs.${verbOf[item.action] ?? "edit"}`) }}
-          components={{ actor: self ? <span /> : <strong className={styles.updateWho} />, icon,
-            item: <a href={href} className={styles.updatePageLink} onClick={onFollow} />,
-            db: <a href={databaseHref} className={styles.updatePageLink} onClick={onFollow} /> }} />
+        <DatabaseActivitySentence did={`${entity}.${didOf[item.action] ?? "edit"}`} self={self && !alone}
+          values={{ title, database: database.trim() || untitledPageDisplayTitle({ kind: "database" }) }}
+          name={name} actor={<ActivityWho bold={!self} subject={i18next.language.startsWith("ko") ? subject : ""} />}
+          target={<ActivityNamed icon={entity === "page" ? null : icon} href={href} onClick={onFollow} />}
+          db={<a href={databaseHref} className={styles.updatePageLink} onClick={onFollow} />} />
       </p>
     ),
     // A row's edit shows its title under it ("Aa Name / row two").

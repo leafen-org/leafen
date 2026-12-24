@@ -1,0 +1,49 @@
+diff --git a/crates/ui-egui/src/canvas/balloons.rs b/crates/ui-egui/src/canvas/balloons.rs
+index cf17b27..283059d 100644
+--- a/crates/ui-egui/src/canvas/balloons.rs
++++ b/crates/ui-egui/src/canvas/balloons.rs
+@@ -61,8 +61,14 @@ pub(crate) fn balloons(app: &mut WordApp, ui: &mut Ui, out: &craft::pages::ui::P
+     // draft off the cards until Reopen, even when selection changes to another balloon.
+     crate::panes::reconcile_active_comment_draft(app);
+     let blocked_edit = if crate::panes::resolved_comment_draft(app).is_some() { app.canvas.comments.editing.take() } else { None };
+-    let shown =
+-        CommentBalloons::new(tl!("Comments"), &out.pages, &items, &mut app.canvas.comments).place(place).width(width).read_only(!editable).show(ui);
++    // What the cards' ages count from: with no time given, a comment of last year was written "Just now".
++    let now = i64::try_from(wordcraft_engine::cmd::now_unix()).ok();
++    let shown = CommentBalloons::new(tl!("Comments"), &out.pages, &items, &mut app.canvas.comments)
++        .place(place)
++        .width(width)
++        .now(now)
++        .read_only(!editable)
++        .show(ui);
+     if let Some(edit) = blocked_edit {
+         app.canvas.comments.editing = Some(edit);
+     } else {
+diff --git a/crates/ui-egui/src/canvas/tests/markup.rs b/crates/ui-egui/src/canvas/tests/markup.rs
+index 1738952..17d4f06 100644
+--- a/crates/ui-egui/src/canvas/tests/markup.rs
++++ b/crates/ui-egui/src/canvas/tests/markup.rs
+@@ -664,6 +664,23 @@ fn the_balloon_check_reads_painted_text_not_its_name() {
+     assert!(!paints_inside(&h, card, "Original"), "and paints none of the comment's text: the balloon check reads paint, so it fails");
+ }
+ 
++/// A card says when its comment was written: every one said "Just now", whenever that was.
++#[test]
++fn a_balloon_says_when_its_comment_was_written() {
++    let (mut h, id) = comment_harness_in(egui::vec2(1440.0, 900.0), 0);
++    let card = |h: &H| h.state().canvas.balloon_rects.iter().find(|(i, _)| *i == id).map(|(_, r)| *r).expect("the comment has a balloon");
++    assert!(paints_inside(&h, card(&h), "Just now"), "one written now");
++    let comment = h.state_mut().session.doc.comments.get_mut(&id).unwrap();
++    (comment.date, comment.date_utc) = ("2025-03-04T12:00:00Z".into(), None);
++    h.app_frame();
++    h.app_frame();
++    assert!(!paints_inside(&h, card(&h), "Just now") && paints_inside(&h, card(&h), "2025"), "one of another year has its date");
++    h.state_mut().session.doc.comments.get_mut(&id).unwrap().date.clear();
++    h.app_frame();
++    h.app_frame();
++    assert!(!paints_inside(&h, card(&h), "Just now") && !paints_inside(&h, card(&h), "20"), "one whose file doesn't say has none");
++}
++
+ /// #3268: clicking a balloon's Reply button, typing a reply and clicking away posts it as a
+ /// reply comment under the original, not a draft that silently disappears.
+ #[test]

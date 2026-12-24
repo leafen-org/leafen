@@ -1,12 +1,11 @@
 // The pages of a workbook for someone who may see it and not take it
-// (pages.ts): each sheet they see, in its order, as the original shows a
-// workbook to them — a table under its columns' letters and beside its rows'
-// numbers, its grid ending with the cells it uses —, drawn as the list's
-// picture is (sheetPicture.ts). Its page is as wide as the sheet is, which
-// the drive shows at that size.
-// A sheet starts a page of its own and runs on over as many as it needs; the
-// drive is told which pages are whose (`sheets`) and draws them under the
-// sheets' tabs. Pictures and charts on a sheet aren't drawn.
+// (pages.ts): each sheet they see, in its order, as they see it — a table under
+// its columns' letters and beside its rows' numbers, its grid ending with the
+// cells it uses —, drawn as the list's picture is (sheetPicture.ts). Its page
+// is as wide as the sheet is, which the drive shows at that size. A sheet
+// starts a page of its own and runs on over as many as it needs; the drive is
+// told which pages are whose (`sheets`) and draws them under the sheets' tabs.
+// Pictures and charts on a sheet aren't drawn.
 import { pdfOfPictures, type PicturedPage } from "./picturePdf";
 import { drawCells, sizesOf, type Shown } from "./sheetPicture";
 import { Book, type Sheet } from "./workbook";
@@ -29,7 +28,7 @@ const rowsMost = 2000;
 const columnsMost = 104;
 const pagesMost = 400;
 const picturesMost = 48 << 20;
-/** A sheet with less in it still shows its grid to F and 20, as the original's viewer. */
+/** A sheet with less in it still shows its grid to F and 20. */
 const rowsLeast = 20;
 const columnsLeast = 6;
 /** The band of the columns' letters, and the column of the rows' numbers, as wide as their figures. */
@@ -43,7 +42,7 @@ const head = { ground: "#333437", ink: "#e3e3e3", line: "#707174" }; // check-co
 /** A column's letters, A being 0. */
 export const lettersOf = (column: number): string => (column < 26 ? "" : lettersOf(Math.floor(column / 26) - 1)) + String.fromCharCode(65 + (column % 26));
 
-/** A column's width, in characters, where the file gives none (workbook.ts), and the one the original's viewer gives it: eight letters and their margins, 61px. */
+/** A column's width, in characters, where the file gives none (workbook.ts), and the one it is drawn at: eight letters and their margins, 61px. */
 const unsized = 9.14;
 const viewed = 61 / 7;
 

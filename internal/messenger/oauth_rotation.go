@@ -11,10 +11,10 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Short token rotation, as Slack's oauth.v2.beginShortTokenRotation and
-// completeShortTokenRotation: for tokens made before 2016 with a short
-// secret. Every token the messenger makes has a long one, so each answers as
-// Slack answers a long token: token_too_long, and no rotation to complete.
+// Short token rotation, as the Web API's oauth.v2.beginShortTokenRotation and
+// completeShortTokenRotation: for tokens made before 2016 with a short secret.
+// Every token the messenger makes has a long one, so each answers as the Web
+// API answers a long token: token_too_long, and no rotation to complete.
 
 // oauthClient is the app a call's client credentials name (in the body or
 // as basic auth).
@@ -63,7 +63,7 @@ func (w *web) completeShortRotation(ctx context.Context, call *slackapi.Call) (s
 	return nil, slackapi.Refuse("rotation_not_found")
 }
 
-// rotationLife is how long a rotating app's access token works, as Slack's.
+// rotationLife is how long a rotating app's access token works.
 const rotationLife = 12 * time.Hour
 
 // rotate issues a rotating access token of what a refresh token or a
@@ -103,7 +103,7 @@ func (w *web) rotate(ctx context.Context, data *store.Store, of store.Token, bot
 }
 
 // rotationAnswer is what oauth.v2.access and oauth.v2.exchange answer with a
-// rotating token, as Slack's.
+// rotating token.
 func (w *web) rotationAnswer(ctx context.Context, data *store.Store, app store.App, of store.Token, bot bool, access, refresh string) (slackapi.Result, error) {
 	installation, err := data.InstallationByID(ctx, of.Installation)
 	if err != nil {

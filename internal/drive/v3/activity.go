@@ -29,8 +29,8 @@ func (api *API) record(ctx context.Context, q querier, person member, item *file
 // recordMoved writes that an item went from a folder to another by what
 // someone did to it otherwise — its ownership given to another puts it in
 // their My Drive, taken out of someone's folder it goes to its owner's —, the
-// drive's own doing, as Google tells it: to who had it as taken out of where
-// it was, to who has it now as put where it is.
+// drive's own doing, and told so: to who had it as taken out of where it was,
+// to who has it now as put where it is.
 func recordMoved(ctx context.Context, q querier, item *file, from, to string) error {
 	detail := map[string]any{}
 	for kind, id := range map[string]string{"removedParents": from, "addedParents": to} {
@@ -118,19 +118,22 @@ func activityRole(role string) string {
 	return "VIEWER"
 }
 
-// activityPermission is a permission as a permission change names it.
-func activityPermission(kind, role, userID, email, domain string) map[string]any {
-	entry := map[string]any{"role": activityRole(role)}
-	switch kind {
+// activityPermission is a permission as a permission change names it. Whom a
+// share went to is read of it by the store's SharedWith.
+func activityPermission(perm *permission) map[string]any {
+	entry := map[string]any{"role": activityRole(perm.role)}
+	switch perm.kind {
 	case "anyone":
 		entry["anyone"] = map[string]any{}
 	case "domain":
-		entry["domain"] = map[string]any{"name": domain}
+		entry["domain"] = map[string]any{"name": perm.domain}
+	case "group":
+		entry["group"] = map[string]any{"name": "groups/" + perm.groupID}
 	default:
-		if userID != "" {
-			entry["user"] = map[string]any{"knownUser": map[string]any{"personName": "people/" + userID}}
+		if perm.userID != "" {
+			entry["user"] = map[string]any{"knownUser": map[string]any{"personName": "people/" + perm.userID}}
 		} else {
-			entry["user"] = map[string]any{"unknownUser": map[string]any{}, "emailAddress": email}
+			entry["user"] = map[string]any{"unknownUser": map[string]any{}, "emailAddress": perm.email}
 		}
 	}
 	return entry

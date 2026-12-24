@@ -1,9 +1,10 @@
-// A reply also sent to its conversation, as Slack's. In the conversation it
-// stands under its sender's name with a line naming the thread it answers:
-// the start of the thread's first message, pressed, the thread — or, the
-// first message not at hand (or not words, or of a person the reader hid),
-// "replied to a thread" with the thread a link. In the thread, a line over it — Slack's #+ mark where its
+// A reply also sent to its conversation. In the conversation it stands under
+// its sender's name with a line naming the thread it answers: the start of the
+// thread's first message, pressed, the thread — or, the first message not at
+// hand (or not words, or of a person the reader hid), "replied to a thread"
+// with the thread a link. In the thread, a line over it — a #+ mark where its
 // sender's picture stands — goes to where it stands in the conversation.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import * as I from "./icons";
 import { useCovered } from "./hidePeople";
 import { broadcast } from "./liveBus";
@@ -18,12 +19,9 @@ export function RepliedTo(props: { t: Words; root?: ShownMessage; names: Record<
   const covered = useCovered(props.me);
   const words = root && root.subtype !== "tombstone" && !root.hidden && !covered(root.user) ? root.text.trim() : "";
   if (!words) {
-    const [before, after = ""] = t("repliedToShort").split("{link}");
     return (
       <div className="m-broadcast">
-        {before}
-        <button type="button" className="m-broadcast-link" onClick={onOpen}>{t("repliedToShortLink")}</button>
-        {after}
+        {sentencePlaces({ link: <button type="button" className="m-broadcast-link" onClick={onOpen}>{t("repliedToShortLink")}</button> }, (at) => t("repliedToShort", at))}
       </div>
     );
   }
@@ -31,7 +29,7 @@ export function RepliedTo(props: { t: Words; root?: ShownMessage; names: Record<
     <div className="m-broadcast m-broadcast-cut">
       <span className="m-broadcast-meta">{t("repliedTo")}</span>{" "}
       <button type="button" className="m-broadcast-link" onClick={onOpen}>
-        <MrkdwnText text={words.split("\n")[0] ?? ""} names={props.names} me={props.me} />
+        <MrkdwnText text={words.split("\n")[0] ?? ""} names={props.names} me={props.me} cut />
       </button>
     </div>
   );

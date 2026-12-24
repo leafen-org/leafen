@@ -1,12 +1,10 @@
 package app
 
 import (
-	"archive/zip"
 	"bufio"
-	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -18,14 +16,10 @@ import (
 // The sending side of a moved workspace's history (workspace_move_history.go
 // takes it in): the history of each page and database page the bundle
 // carries — and only those, the pages its mover may read — as this server
-// keeps it, a page at a time: its start, its versions, checkpoints, events,
-// history spans and bookmarks, its end. A page whose history hasn't begun
-// sends none, and keeps the history its import writes.
-
-const (
-	workspaceMoveBundleLineBytes  = 256 << 20
-	workspaceMoveHistoryReadBatch = 256
-)
+// keeps it, a page at a time as it stood at one moment: its start, its
+// versions, checkpoints, events, history spans and bookmarks, its end. A page
+// whose history hasn't begun sends none, and keeps the history its import
+// writes.
 
 // writeWorkspaceMoveHistory writes the history of the bundle's pages to
 // outPath and gives its SHA-256 and length.
@@ -43,16 +37,7 @@ func writeWorkspaceMoveHistory(app core.App, workspaceID, bundlePath, outPath st
 	digest := sha256.New()
 	counted := &countingWriter{writer: io.MultiWriter(file, digest)}
 	buffered := bufio.NewWriterSize(counted, 1<<20)
-	write := func(line workspaceMoveHistoryLine) error {
-		encoded, err := json.Marshal(line)
-		if err != nil {
-			return err
-		}
-		if _, err := buffered.Write(append(encoded, '\n')); err != nil {
-			return err
-		}
-		return nil
-	}
+	writer := &workspaceMoveHistoryWriter{out: buffered}
 	for _, page := range pages {
 		var begun int
 		if err := app.DB().NewQuery(`SELECT EXISTS(SELECT 1 FROM {{leafen_page_history_checkpoints}} [[checkpoint]]
@@ -65,7 +50,9 @@ func writeWorkspaceMoveHistory(app core.App, workspaceID, bundlePath, outPath st
 		if begun == 0 {
 			continue
 		}
-		if err := writeWorkspaceMovePageHistory(app, page, write); err != nil {
+		if err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
+			return writeWorkspaceMovePageHistory(txApp, page, writer)
+		}); err != nil {
 			_ = file.Close()
 			return "", 0, err
 		}
@@ -90,190 +77,80 @@ func (counter *countingWriter) Write(part []byte) (int, error) {
 	return n, err
 }
 
-// writeWorkspaceMovePageHistory writes one page's history, its rows read a
-// batch at a time in their order.
-func writeWorkspaceMovePageHistory(app core.App, page string, write func(workspaceMoveHistoryLine) error) error {
-	if err := write(workspaceMoveHistoryLine{Page: page}); err != nil {
+// writeWorkspaceMovePageHistory writes one page's history as it stands at
+// one moment, each row as it is read (workspace_move_history_write.go).
+func writeWorkspaceMovePageHistory(app core.App, page string, writer *workspaceMoveHistoryWriter) error {
+	if err := writer.line(workspaceMoveHistoryLine{Page: page}); err != nil {
 		return err
 	}
-	params := func(cursor int) dbx.Params {
-		return dbx.Params{"page": page, "after": cursor, "limit": workspaceMoveHistoryReadBatch}
+	of := func(statement string) *dbx.Query {
+		return app.DB().NewQuery(statement).Bind(dbx.Params{"page": page})
 	}
-	for after := -1; ; {
-		rows := []workspaceMoveHistoryVersion{}
-		if err := app.DB().NewQuery(`SELECT [[id]], [[version_cursor]], [[actor_id]], [[source]], [[created_at]], [[connection_name]]
-			FROM {{leafen_page_history_versions}} WHERE [[page_id]] = {:page} AND [[version_cursor]] > {:after}
-			ORDER BY [[version_cursor]] LIMIT {:limit}`).Bind(params(after)).All(&rows); err != nil {
-			return err
-		}
-		for index := range rows {
-			if err := write(workspaceMoveHistoryLine{Version: &rows[index]}); err != nil {
-				return err
-			}
-			after = rows[index].VersionCursor
-		}
-		if len(rows) < workspaceMoveHistoryReadBatch {
-			break
-		}
-	}
-	// Checkpoints keep a whole page each: a few at a time.
-	for after := -1; ; {
-		rows := []workspaceMoveHistoryCheckpoint{}
-		if err := app.DB().NewQuery(`SELECT [[version_cursor]], [[page_json]], [[blocks_json]], [[structural_state]],
-				[[collaboration_state]], [[databases_json]], [[created_at]]
-			FROM {{leafen_page_history_checkpoints}} WHERE [[page_id]] = {:page} AND [[version_cursor]] > {:after}
-			ORDER BY [[version_cursor]] LIMIT 4`).Bind(params(after)).All(&rows); err != nil {
-			return err
-		}
-		for index := range rows {
-			if err := write(workspaceMoveHistoryLine{Checkpoint: &rows[index]}); err != nil {
-				return err
-			}
-			after = rows[index].VersionCursor
-		}
-		if len(rows) < 4 {
-			break
-		}
-	}
-	for after := 0; ; {
-		rows := []workspaceMoveHistoryEvent{}
-		if err := app.DB().NewQuery(`SELECT [[version_cursor]], [[kind]], [[payload]], [[created_at]]
-			FROM {{leafen_page_history_events}} WHERE [[page_id]] = {:page} AND [[version_cursor]] > {:after}
-			ORDER BY [[version_cursor]] LIMIT {:limit}`).Bind(params(after)).All(&rows); err != nil {
-			return err
-		}
-		for index := range rows {
-			if err := write(workspaceMoveHistoryLine{Event: &rows[index]}); err != nil {
-				return err
-			}
-			after = rows[index].VersionCursor
-		}
-		if len(rows) < workspaceMoveHistoryReadBatch {
-			break
-		}
-	}
-	if err := writeWorkspaceMoveHistorySpans(app, page, write); err != nil {
+	if err := eachWorkspaceMoveHistoryRow(of(`SELECT [[id]], [[version_cursor]], [[actor_id]], [[source]], [[created_at]], [[connection_name]]
+		FROM {{leafen_page_history_versions}} WHERE [[page_id]] = {:page} ORDER BY [[version_cursor]]`),
+		func(row *workspaceMoveHistoryVersion) error {
+			return writer.line(workspaceMoveHistoryLine{Version: row})
+		}); err != nil {
 		return err
 	}
-	bookmarks := []workspaceMoveHistoryBookmark{}
-	if err := app.DB().NewQuery(`SELECT [[id]], [[version_id]], [[name]], [[author_id]], [[created_at]], [[updated_at]]
-		FROM {{leafen_page_history_bookmarks}} WHERE [[page_id]] = {:page} ORDER BY [[id]]`).
-		Bind(dbx.Params{"page": page}).All(&bookmarks); err != nil {
+	if err := workspaceMoveHistoryCheckpoints.write(app, page, 0, writer); err != nil {
 		return err
 	}
-	for index := range bookmarks {
-		if err := write(workspaceMoveHistoryLine{Bookmark: &bookmarks[index]}); err != nil {
-			return err
-		}
+	if err := workspaceMoveHistoryEvents.write(app, page, 1, writer); err != nil {
+		return err
 	}
-	return write(workspaceMoveHistoryLine{End: page})
-}
-
-func writeWorkspaceMoveHistorySpans(app core.App, page string, write func(workspaceMoveHistoryLine) error) error {
-	for block, from := "", -1; ; {
-		rows := []workspaceMoveHistoryBlockSpan{}
-		if err := app.DB().NewQuery(`SELECT [[block_id]], [[valid_from]], [[valid_through]], [[after_id]], [[parent_id]], [[type]],
-				[[content]], [[created_at]], [[updated_at]]
-			FROM {{leafen_page_history_block_spans}} WHERE [[page_id]] = {:page}
-				AND ([[block_id]] > {:block} OR ([[block_id]] = {:block} AND [[valid_from]] > {:from}))
-			ORDER BY [[block_id]], [[valid_from]] LIMIT {:limit}`).
-			Bind(dbx.Params{"page": page, "block": block, "from": from, "limit": workspaceMoveHistoryReadBatch}).All(&rows); err != nil {
-			return err
-		}
-		for index := range rows {
-			if err := write(workspaceMoveHistoryLine{BlockSpan: &rows[index]}); err != nil {
-				return err
-			}
-			block, from = rows[index].BlockID, rows[index].ValidFrom
-		}
-		if len(rows) < workspaceMoveHistoryReadBatch {
-			break
-		}
+	if err := eachWorkspaceMoveHistoryRow(of(`SELECT [[block_id]], [[valid_from]], [[valid_through]], [[after_id]], [[parent_id]], [[type]],
+			[[content]], [[created_at]], [[updated_at]]
+		FROM {{leafen_page_history_block_spans}} WHERE [[page_id]] = {:page} ORDER BY [[block_id]], [[valid_from]]`),
+		func(row *workspaceMoveHistoryBlockSpan) error {
+			return writer.line(workspaceMoveHistoryLine{BlockSpan: row})
+		}); err != nil {
+		return err
 	}
-	for block, from := "", -1; ; {
-		rows := []workspaceMoveHistoryTextSpan{}
-		if err := app.DB().NewQuery(`SELECT [[block_id]], [[valid_from]], [[valid_through]], [[plain_text]], [[rich_text]]
-			FROM {{leafen_page_history_text_spans}} WHERE [[page_id]] = {:page}
-				AND ([[block_id]] > {:block} OR ([[block_id]] = {:block} AND [[valid_from]] > {:from}))
-			ORDER BY [[block_id]], [[valid_from]] LIMIT {:limit}`).
-			Bind(dbx.Params{"page": page, "block": block, "from": from, "limit": workspaceMoveHistoryReadBatch}).All(&rows); err != nil {
-			return err
-		}
-		for index := range rows {
-			if err := write(workspaceMoveHistoryLine{TextSpan: &rows[index]}); err != nil {
-				return err
-			}
-			block, from = rows[index].BlockID, rows[index].ValidFrom
-		}
-		if len(rows) < workspaceMoveHistoryReadBatch {
-			break
-		}
+	if err := eachWorkspaceMoveHistoryRow(of(`SELECT [[block_id]], [[valid_from]], [[valid_through]], [[plain_text]], [[rich_text]]
+		FROM {{leafen_page_history_text_spans}} WHERE [[page_id]] = {:page} ORDER BY [[block_id]], [[valid_from]]`),
+		func(row *workspaceMoveHistoryTextSpan) error {
+			return writer.line(workspaceMoveHistoryLine{TextSpan: row})
+		}); err != nil {
+		return err
 	}
-	return nil
+	if err := eachWorkspaceMoveHistoryRow(of(`SELECT [[id]], [[version_id]], [[name]], [[author_id]], [[created_at]], [[updated_at]]
+		FROM {{leafen_page_history_bookmarks}} WHERE [[page_id]] = {:page} ORDER BY [[id]]`),
+		func(row *workspaceMoveHistoryBookmark) error {
+			return writer.line(workspaceMoveHistoryLine{Bookmark: row})
+		}); err != nil {
+		return err
+	}
+	return writer.line(workspaceMoveHistoryLine{End: page})
 }
 
 // workspaceMoveBundlePages are the pages and database pages a bundle
-// carries, in its order.
+// carries, in its order: of each line of its entities only the kind and
+// the value's ID, the rest read past as it comes (workspace_move_bundle_lines.go).
 func workspaceMoveBundlePages(bundlePath string) ([]string, error) {
-	archive, err := zip.OpenReader(bundlePath)
+	pages, seen := []string{}, map[string]bool{}
+	found, err := eachWorkspaceMoveBundleLine(bundlePath, workspaceExportEntitiesPath, func(lines *workspaceMoveHistoryReader) error {
+		kind, id := "", ""
+		err := lines.object(func(key string) error {
+			switch key {
+			case "kind":
+				return lines.text(&kind)
+			case "value":
+				return lines.member("id", &id)
+			}
+			return lines.skip(nil)
+		})
+		if err == nil && (kind == workspaceExportItemPage || kind == workspaceExportItemRow) && id != "" && !seen[id] {
+			seen[id] = true
+			pages = append(pages, id)
+		}
+		return err
+	})
 	if err != nil {
-		return nil, err
+		return nil, errors.New("a line of the bundle's entities doesn't read")
 	}
-	defer archive.Close()
-	for _, entry := range archive.File {
-		if entry.Name != workspaceExportEntitiesPath {
-			continue
-		}
-		reader, err := entry.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer reader.Close()
-		lines := bufio.NewReaderSize(reader, 1<<20)
-		pages, seen := []string{}, map[string]bool{}
-		for {
-			line, err := readWorkspaceMoveBundleLine(lines)
-			if err != nil && !errors.Is(err, io.EOF) {
-				return nil, err
-			}
-			if len(bytes.TrimSpace(line)) == 0 {
-				if err != nil {
-					return pages, nil
-				}
-				continue
-			}
-			entity := struct {
-				Kind  string `json:"kind"`
-				Value struct {
-					ID string `json:"id"`
-				} `json:"value"`
-			}{}
-			if json.Unmarshal(line, &entity) != nil {
-				return nil, errors.New("a line of the bundle's entities doesn't read")
-			}
-			if (entity.Kind == workspaceExportItemPage || entity.Kind == workspaceExportItemRow) && entity.Value.ID != "" && !seen[entity.Value.ID] {
-				seen[entity.Value.ID] = true
-				pages = append(pages, entity.Value.ID)
-			}
-			if err != nil {
-				return pages, nil
-			}
-		}
+	if !found {
+		return nil, errors.New("the bundle has no entities")
 	}
-	return nil, errors.New("the bundle has no entities")
-}
-
-func readWorkspaceMoveBundleLine(reader *bufio.Reader) ([]byte, error) {
-	var line []byte
-	for {
-		part, err := reader.ReadSlice('\n')
-		line = append(line, part...)
-		if len(line) > workspaceMoveBundleLineBytes {
-			return nil, errors.New("a line of the bundle's entities is too long")
-		}
-		if errors.Is(err, bufio.ErrBufferFull) {
-			continue
-		}
-		return line, err
-	}
+	return pages, nil
 }

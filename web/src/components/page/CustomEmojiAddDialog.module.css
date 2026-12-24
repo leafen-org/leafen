@@ -173,7 +173,7 @@
   outline: none;
 }
 .save {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 500;
 }

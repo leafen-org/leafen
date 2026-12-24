@@ -2,7 +2,7 @@
 
 import { pageIconSource } from "@/lib/pageNames";
 import { AppPropertyCell } from "@/components/apps/AppPropertyCell";
-import { useContext, useEffect, useMemo, useRef } from "react";
+import { Fragment, useContext, useEffect, useMemo, useRef } from "react";
 import { useCellDiscussed } from "./cellCommentsContext";
 import { useTranslation } from "react-i18next";
 import { pageHref } from "@/lib/navigation";
@@ -28,7 +28,8 @@ import { NumberValueDisplay } from "./NumberValueDisplay";
 import { PersonValues } from "./PersonBadge";
 import { useRelatedPageOpener } from "./relatedPageOpen";
 import { normalizePersonIds } from "./people";
-import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, rollupOptionValues, unreadableRelationIds, valueAsIds } from "./rollup";
+import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, relatedStillNamed, rollupOptionValues, unreadableRelationIds, unseenRelationPlace, valueAsIds } from "./rollup";
+import { rollupClosed } from "@/lib/closedDatabase";
 import { rollupShownText } from "./rollupDateDisplay";
 import { rollupShownFunction } from "./rollupPolicy";
 import { rollupFormatProperty, rollupGivesNumber, rollupNumberShown, rollupNumberText } from "./rollupNumberDisplay";
@@ -49,12 +50,13 @@ import { rowCellSpans } from "./richTextCellModel";
 import { valueAsRead } from "./valueAsRead";
 import { shortUrlParts, useUrlDisplay } from "./urlDisplay";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
-import { ReadonlyRelationChip, type RelationChipWays } from "./ReadonlyRelationChip";
+import { ReadonlyRelationChip, UnseenRelationChip, type RelationChipWays } from "./ReadonlyRelationChip";
 import { formulaRelatedReady, formulaRelatedSources } from "./formulaRelatedSources";
 import { RollupPageLinks } from "./RollupPageLinks";
 import { useRelationChipsDrawn } from "./relationChipsDrawn";
 import { ownWords } from "@/lib/textDirection";
 import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import { ReadOwnWay } from "@/components/ReadOwnWay";
 
 // A value looks as its cell does: the title, chips, files, relations and
 // checkboxes take the database sheet, and a card's fields the views' sheet
@@ -236,12 +238,12 @@ function LeafenPropValue({
       .map((id) => pagesById[id])
       .filter((page): page is Page => !!page && !page.inTrash);
     const loadedPageIds = new Set(pages.map((page) => page.id));
-    const unresolvedIds = relationIds.filter((id) => !loadedPageIds.has(id));
+    const unresolvedIds = relatedStillNamed(relationIds, pagesById).filter((id) => !loadedPageIds.has(id));
     const pendingCount = unresolvedIds.filter(
       (id) => !context.hydratedRelationTargetIds.has(id),
     ).length;
     const missingCount = unresolvedIds.length - pendingCount;
-    const unreadable = unreadableRelationIds(relationIds, pagesById, context.hydratedRelationTargetIds).length > 0;
+    const unseenAt = unseenRelationPlace(relationIds, unreadableRelationIds(relationIds, pagesById, context.hydratedRelationTargetIds), pages);
     if (pages.length === 0 && pendingCount === 0 && missingCount === 0) return null;
     relationWays.current = {
       click(pageId, e) {
@@ -259,16 +261,16 @@ function LeafenPropValue({
     };
     // On a row's page a page is a line pressed as one, for those who only read it too (relatedPageOpen.ts).
     const pressedLine = presentation === "rowDetail" && !(interactive && onOpenPage);
-    const link = Boolean(interactive && onOpenPage);
+    const link = Boolean(interactive && onOpenPage), chips = pages.length + (unseenAt === null ? 0 : 1);
     return (
       <>
         <span className={styles.relationChips} data-readonly="true">
-          {pages.map((page, index) => index >= drawnChips ? null : (
-            <ReadonlyRelationChip key={page.id} page={page} href={pageHrefForRelation?.(page.id) ?? pageHref(page.id)}
-              line={pressedLine} link={link} ways={relationWays} />
-          ))}
+          {pages.map((page, index) => index >= drawnChips ? null : <Fragment key={page.id}>{index === unseenAt ? <UnseenRelationChip /> : null}
+            <ReadonlyRelationChip page={page} href={pageHrefForRelation?.(page.id) ?? pageHref(page.id)}
+              line={pressedLine} link={link} ways={relationWays} /></Fragment>)}
+          {unseenAt === pages.length ? <UnseenRelationChip /> : null}
           {/* The pages after the first, as a compact card counts them (DatabaseCardValues.module.css). */}
-          {pages.length > 1 ? <span className={styles.relationMore} data-row-relation-more>+{pages.length - 1}</span> : null}
+          {chips > 1 ? <span className={styles.relationMore} data-row-relation-more>+{chips - 1}</span> : null}
           {pendingCount > 0 && (
             <span
               className={styles.relationChipSkeleton}
@@ -276,9 +278,7 @@ function LeafenPropValue({
               aria-label={t("propValue:relationLoading")}
             />
           )}
-          {unreadable ? (
-            <span className={styles.relationMissingChip} data-row-relation-missing="no-access">{t("propValue:noAccess")}</span>
-          ) : missingCount > 0 && (
+          {unseenAt === null && missingCount > 0 && (
             <span
               className={styles.relationMissingChip}
               data-row-relation-missing
@@ -299,19 +299,15 @@ function LeafenPropValue({
   if (prop.type === "rollup") {
     if (prop.config?.rollupRelationPropertyId && !relationProp) {
       return (
-        <span
-          className={styles.cardField}
-          data-rollup-broken="relation"
-          aria-label={t("propValue:unavailable")}
-        >
+        <span className={styles.cardField} data-rollup-broken="relation" aria-label={t("propValue:unavailable")}>
           {t("propValue:unavailable")}
         </span>
       );
     }
-    if (relationProp && unreadableRelationIds(valueAsIds(row.properties?.[relationProp.id], context.bounds.rollup),
-      pagesById, context.hydratedRelationTargetIds).length > 0) {
-      return <span className={styles.cardField} data-rollup-no-access>{t("propValue:noAccess")}</span>;
-    }
+    const relatedIds = relationProp ? valueAsIds(row.properties?.[relationProp.id], context.bounds.rollup) : [];
+    // Nothing through a database closed to the reader, whose properties never come, nor on a row relating no page while they are awaited.
+    if (rollupClosed(prop, context.propsByDatabaseId, sourceProps) || relationProp && !targetProps.length && !relatedIds.length) return null;
+    if (unreadableRelationIds(relatedIds, pagesById, context.hydratedRelationTargetIds).length > 0) return <span className={styles.cardField} data-rollup-no-access>{t("propValue:noAccess")}</span>;
     const target = targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId);
     // Pages shown as they are are those pages, as a relation's on a
     // card, each a link to its page where a value's links open
@@ -357,7 +353,8 @@ function LeafenPropValue({
     const value = rollupNumberText(prop.config?.rollupFunction, text, presentation, context.bounds.rollup);
     const shown = rollupNumberShown(prop, text, presentation);
     if (shown) return <span className={field}><NumberValueDisplay value={shown.value} property={{ config: shown.config }} /></span>;
-    return value ? <span className={field}>{rollupGivesNumber(prop.config?.rollupFunction, targetProperty, prop.config) ? <span data-number-text>{value}</span> : value}</span> : null;
+    return value ? <span className={field}>{rollupGivesNumber(prop.config?.rollupFunction, targetProperty, prop.config) ? <span data-number-text>{value}</span>
+      : <ReadOwnWay>{value}</ReadOwnWay>}</span> : null;
   }
   if (prop.type === "formula") {
     if (!formulaRelatedReady(row, prop, sourceProps, { propsByDb, pagesById, hydrated: context.hydratedRelationTargetIds, bounds: context.bounds.rollup })) return null; // Not worked out without the pages it reads.
@@ -368,12 +365,8 @@ function LeafenPropValue({
     if (display.checked !== undefined) {
       return (
         <span className={styles.cardField}>
-          <span
-            className={styles.cardCheckbox}
-            data-checked={display.checked ? "true" : undefined}
-            aria-label={display.checked ? t("propValue:checkbox.checked") : t("propValue:checkbox.unchecked")}
-          >
-          </span>
+          <span className={styles.cardCheckbox} data-checked={display.checked ? "true" : undefined}
+            aria-label={display.checked ? t("propValue:checkbox.checked") : t("propValue:checkbox.unchecked")} />
         </span>
       );
     }
@@ -394,7 +387,8 @@ function LeafenPropValue({
     return (
       <span className={field}>
         {display.number !== undefined ? <NumberValueDisplay value={display.number} property={{ config: (prop.config ?? {}) as Record<string, unknown> }} />
-          : display.spans ? <RichTextCellText spans={display.spans} interactive={interactive} /> : display.numeric ? <span data-number-text>{display.text}</span> : display.text}
+          : display.spans ? <ReadOwnWay><RichTextCellText spans={display.spans} interactive={interactive} /></ReadOwnWay>
+            : display.numeric ? <span data-number-text>{display.text}</span> : <ReadOwnWay>{display.text}</ReadOwnWay>}
       </span>
     );
   }

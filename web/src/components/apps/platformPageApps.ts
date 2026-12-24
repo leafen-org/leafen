@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LeafenApiError, request } from "@/apiTransport";
 import type { UsableApp, UsableAppBlock, UsableAppPropertyEditor } from "@/appPlatformWire.generated";
 import { fetchFromPlatform, platformAnswers } from "@/lib/appPlatform";
-import { onAppsChanged } from "@/lib/appsChangedEvents";
+import { onAppsChanged, onAppsChangedOrComingBack } from "@/lib/appsChangedEvents";
 import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { organizationOperations, type OrganizationPlatformAppList } from "@/organizationWire.generated";
 import type { Session } from "@/types";
@@ -259,14 +259,8 @@ export function usePagesApps(session: Session | null | undefined, organizationId
       });
     };
     read();
-    const again = () => { if (document.visibilityState === "visible") read(); };
-    const stopListening = onAppsChanged(read);
-    document.addEventListener("visibilitychange", again);
-    window.addEventListener("focus", again);
-    return () => {
-      live = false; stopRetrying?.(); stopListening();
-      document.removeEventListener("visibilitychange", again); window.removeEventListener("focus", again);
-    };
+    const stopListening = onAppsChangedOrComingBack(read);
+    return () => { live = false; stopRetrying?.(); stopListening(); };
   }, [enabled, organizationId, session]);
   return useMemo(() => {
     const turnedOff = (app: PlatformPageApp) => Boolean(organizationId) && (platform.off.all || platform.off.ids.has(app.id));

@@ -19,9 +19,9 @@ import (
 //
 //   - personWindowApp: the desktop app's own server (LocalOwner), for the
 //     person who set it up — the one its window is signed in as. The app
-//     opens a screen in their browser, logged in with a one-time device
-//     code; a browser at the app's plain address may not be logged in, so
-//     that address goes only beside it, for another browser.
+//     opens a screen in a tab of its window, logged in (appShowsScreen); a
+//     browser at the app's plain address may not be logged in, so that
+//     address goes only beside it, for a browser.
 //   - personWindowServer: a server installed on its own (Docker, `leafen
 //     serve`), for the person who set it up: their browser at the server's
 //     address, signing in first if it asks; a Leafen window of theirs open
@@ -39,6 +39,11 @@ const (
 	personWindowServer  personWindowKind = "server"
 	personWindowBrowser personWindowKind = "browser"
 )
+
+// appShowsScreen is where the desktop app opens what it is handed — a screen
+// the server asks its window for, a leafen: link —, as an agent is told it:
+// the person looks there for it, not in their browser.
+const appShowsScreen = "in a tab of its window"
 
 // personWindowFor is the person's, where setupPerson set the server up.
 func personWindowFor(app core.App, person, setupPerson string) personWindowKind {
@@ -67,7 +72,7 @@ const setupOpenAgainAfter = 10 * time.Minute
 
 // askWindowOpen notes that the setup person's window opens what: a window of
 // theirs open on the server follows it (setup_routes.go), and the app opens
-// it in their browser, logged in (showInAppWindow). The first run's agents step, its
+// it in a tab of its window (showInAppWindow). The first run's agents step, its
 // agent connected, is done with then: the window stayed on its "connected:
 // Claude Code — continue" while `leafen setup notion` said the import opened
 // (2026-11-19).
@@ -80,8 +85,8 @@ func askWindowOpen(app core.App, state *setupState, what string, at int64) {
 }
 
 // showInAppWindow has the desktop app open what for its person, where the
-// shell lets the server do so (LocalOwner.ShowsScreens): its window, which
-// draws no pages, opens it in their browser, logged in.
+// shell lets the server do so (LocalOwner.ShowsScreens): in a tab of its
+// window, logged in, brought forward.
 func showInAppWindow(app core.App, what string) {
 	if owner := localOwnerOf(app); owner != nil && setupOpenPaths[what] != "" {
 		if show := owner.screens.Load(); show != nil {
@@ -158,7 +163,7 @@ func personScreenWay(app core.App, authority mcpAuthority, path, name string) st
 	link := personLinkAt(app, authority, path)
 	if strings.HasPrefix(link, "leafen:") {
 		return "open " + name + " for them through the Leafen app on their device — " + link +
-			" opens it there logged in (run open with it on their computer, or give them the link; a browser at its plain address may not be logged in to Leafen)"
+			" opens it there logged in, on a computer " + appShowsScreen + " (run open with it on their computer, or give them the link; a browser at its plain address may not be logged in to Leafen)"
 	}
 	return "open " + name + " for them (" + link + ") " + agentInTheirBrowser
 }

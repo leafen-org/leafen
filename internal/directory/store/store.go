@@ -46,12 +46,14 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	// The organization changes seldom, so the wait is nothing.
 	db, err := datafiles.OpenDatabase("file:" + path +
 		"?_pragma=busy_timeout(" + fmt.Sprint(busyTimeout.Milliseconds()) + ")" +
-		"&_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=foreign_keys(1)")
+		"&_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=foreign_keys(1)&_txlock=immediate")
 	if err != nil {
 		return nil, fmt.Errorf("directory: open %s: %w", FileName, err)
 	}
 	// One writer at a time is SQLite's own rule, and reads are answered from
-	// memory (internal/directory), so one connection is all it needs.
+	// memory (internal/directory), so one connection is all it needs. A change
+	// takes the write lock as it begins: the replica that follows the file
+	// holds it at times, and one that read first would be refused at once.
 	db.SetMaxOpenConns(1)
 	store := &Store{db: db}
 	if err := store.migrate(ctx); err != nil {

@@ -1,9 +1,8 @@
-// Files put in the box before sending, as Slack's: from "+" › 컴퓨터에서
-// 업로드, pasted or dropped, each uploading at once (Slack's
-// files.getUploadURLExternal, then its bytes to the address it gives) and
-// shown in the box as a card — a picture's small square, any other file's
-// mark, name and kind — with "파일 제거" on hover; the message goes with them
-// once they are all up.
+// Files put in the box before sending: from "+" (AttachMenu.tsx), pasted or
+// dropped, each uploading at once (the Web API's files.getUploadURLExternal,
+// then its bytes to the address it gives) and shown in the box as a card — a
+// picture's small square, any other file's mark, name and kind — with "파일
+// 제거" on hover; the message goes with them once they are all up.
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { shownFileName } from "@leafen/shared-web/fileNames";
 
@@ -12,6 +11,7 @@ import { callMethod } from "./api";
 import { Wave } from "./ClipPlayer";
 import { Over } from "./Confirm";
 import { FileDetails } from "./FileDetails";
+import { ForwardsInBox } from "./ForwardsInBox";
 import { kindOf, kindWords, markOf } from "./fileKinds";
 import * as I from "./icons";
 import { useLive } from "./liveBus";
@@ -22,6 +22,9 @@ import { clockOf } from "./recorder";
 import type { Words } from "./words";
 import { onLeaving } from "./leaving";
 import { uploadBegun, uploadEnded, uploadsLeft } from "./uploadsBegun";
+import { goingFiles, type Forwarding, type WaitingFile } from "./waitingFiles";
+
+export type { WaitingFile };
 
 /** What a recorded clip says of itself, with its still picture. */
 export type ClipFacts = { kind: "audio" | "video"; duration: number; samples: number[]; still?: Blob | null };
@@ -44,18 +47,15 @@ type Staged = {
   // picture shows in words (FileDetails).
   title?: string;
   alt?: string;
+  // One there was already, put in from the reader's files: it stays as it is.
+  picked?: boolean;
+  // A canvas or a list put in: its card stands with those of the links in the words (GivenInBox.tsx).
+  given?: "canvas" | "list";
+  // A message to forward, in place of a file (ForwardsInBox.tsx).
+  forward?: Forwarding;
 };
 
-/** A file waiting in a draft, as the server keeps it (drafts.create's files). */
-export type WaitingFile = {
-  id: string;
-  name: string;
-  size: number;
-  media?: { subtype: string; duration_ms: number; audio_wave_samples: number[] };
-  thumb?: string;
-};
-
-// How many files a message takes, and the largest, as Slack's.
+// How many files a message takes, and the largest.
 const MOST_FILES = 10;
 const LARGEST = 2 ** 30;
 
@@ -78,6 +78,13 @@ const NONE: Staged[] = [];
 // A file going up, or one that didn't, is only here yet.
 onLeaving(() => ![...boxes.values()].some((box) => box.some((one) => one.state !== "done")));
 
+/** Files put in a place's draft from elsewhere (a scheduled message put back, another device), in its box too where that
+ * holds some already: kept again, it would leave them out. */
+export function joinBox(place: string, files: WaitingFile[]) {
+  const now = boxes.get(place), come = files.filter((file) => !now?.some((one) => one.id === file.id));
+  if (now && come.length > 0) put(place, () => [...now, ...come.map(stagedOf)]);
+}
+
 /** Empties a place's box, its files now a draft's elsewhere. */
 export function clearBox(place: string) {
   for (const one of boxes.get(place) ?? NONE) uploadEnded(one.begun);
@@ -94,10 +101,11 @@ const subscribe = (heard: () => void) => {
 export async function upload(file: Blob, name: string): Promise<{ id: string } | { why: string }> {
   if (file.size > LARGEST) return { why: "file_too_large" };
   const answer = await callMethod("files.getUploadURLExternal", { filename: name, length: String(file.size) });
-  // Slack's name for one larger than a file may be says what the box says of it.
+  // The Web API's name for one larger than a file may be says what the box says
+  // of it.
   if (!answer.ok) return { why: answer.error === "file_upload_size_restricted" ? "file_too_large" : answer.error };
-  // Taken, the upload address says so as Slack's does ("OK - <size>"): a page
-  // something in the way answered in its place is no upload.
+  // Taken, the upload address says so ("OK - <size>"): a page something in the
+  // way answered in its place is no upload.
   const sent = await fetch(String(answer.upload_url), { method: "POST", body: file })
     .then(async (response) => {
       if (response.ok) return (await response.text()).startsWith("OK") ? "" : "network";
@@ -111,11 +119,29 @@ const waitingOf = (one: Staged): WaitingFile => ({
   id: one.id!,
   name: one.name,
   size: one.size,
+  ...(one.title && one.title !== one.name ? { title: one.title } : {}),
+  ...(one.alt ? { alt_txt: one.alt } : {}),
+  ...(one.given && { given: one.given }),
+  ...(one.picked && { picked: true }),
+  ...(one.forward && { forward: one.forward }),
   ...(one.clip && {
     media: { subtype: `slack_${one.clip.kind}`, duration_ms: one.clip.duration, audio_wave_samples: one.clip.samples },
     ...(one.clip.thumb ? { thumb: one.clip.thumb } : {}),
   }),
 });
+
+// One that waited in a draft or a scheduled message, back in a box.
+const stagedOf = (file: WaitingFile): Staged => ({
+  key: `f${++count}`, name: shownFileName(file.name), title: file.title, alt: file.alt_txt, size: file.size, id: file.id, state: "done", given: file.given, forward: file.forward,
+  picked: file.picked, ...(file.url && file.mimetype?.startsWith("image/") && { picture: file.url }),
+  clip: file.media && { kind: file.media.subtype === "slack_audio" ? "audio" : "video", duration: file.media.duration_ms, samples: file.media.audio_wave_samples, thumb: file.thumb, url: file.url },
+});
+
+/** Files a message took that wait at a place again: a scheduled one's, its words a draft's. */
+export const waitsAgain = (files: WaitingFile[]) => files.forEach((one) => taken.delete(one.id));
+
+/** The picture of a file this page put up, "" for none here. */
+export const pictureHere = (id: string): string => [...boxes.values()].flat().find((one) => one.id === id && one.picture && !one.clip)?.picture ?? "";
 
 // A file in the box as a message shows it, from this page's own copy.
 const shownOf = (one: Staged, user: string): ShownFile => ({
@@ -156,23 +182,20 @@ export function useAttachments(o: { t: Words; enabled: boolean; place?: string; 
     if (event.type === "files_dropped" && event.place === place) add(event.files as File[]);
   });
   // The files the draft here was left with, on another device or before the
-  // page was loaded again.
-  const left = JSON.stringify(o.draft ?? []);
+  // page was loaded again: known by their IDs, as an address changes each time they are read.
+  const left = (o.draft ?? []).map((file) => file.id).join();
   useEffect(() => {
-    const files = (JSON.parse(left) as WaitingFile[]).filter((file) => !taken.has(file.id));
+    // A box of no place holds a scheduled message's, whatever took them there.
+    const files = (latest.current.draft ?? []).filter((file) => !o.place || !taken.has(file.id));
     if (files.length === 0 || boxes.get(place)?.some((one) => one.why !== "left")) return;
-    put(place, (now) => [
-      ...files.map((file) => ({
-        key: `f${++count}`,
-        name: shownFileName(file.name),
-        size: file.size,
-        id: file.id,
-        state: "done" as const,
-        clip: file.media && { kind: file.media.subtype === "slack_audio" ? ("audio" as const) : ("video" as const), duration: file.media.duration_ms, samples: file.media.audio_wave_samples, thumb: file.thumb },
-      })),
-      ...now,
-    ]);
+    put(place, (now) => [...files.map(stagedOf), ...now]);
   }, [left, place]);
+  // A message to forward is edited, or gone, where it stands: its card says so as the draft is heard of again.
+  const told = (o.draft ?? []).flatMap((one) => (one.forward ? [`${one.id} ${one.forward.card?.text ?? ""}`] : [])).join("\n");
+  useEffect(() => {
+    const now = new Map((latest.current.draft ?? []).flatMap((one) => (one.forward ? [[one.id, one.forward] as const] : [])));
+    if (boxes.get(place)?.some((one) => one.forward && now.has(one.id!))) put(place, (all) => all.map((one) => (one.forward ? { ...one, forward: now.get(one.id!) ?? one.forward } : one)));
+  }, [told, place]);
   // The files an earlier page began there and never had up: named, the message waiting until each is chosen anew or
   // taken out.
   useEffect(() => {
@@ -224,6 +247,20 @@ export function useAttachments(o: { t: Words; enabled: boolean; place?: string; 
       return { state: "done", id: went.id, clip: { ...clip, thumb: thumb && "id" in thumb ? thumb.id : undefined } };
     });
   };
+  /** A file there is already, put in as it is. */
+  const pick = (file: ShownFile, given?: "canvas" | "list") => {
+    const now = boxes.get(place) ?? NONE;
+    if (!o.enabled || now.some((one) => one.id === file.id)) return;
+    if (now.length >= MOST_FILES) return latest.current.onRefused?.("too_many_files");
+    taken.delete(file.id);
+    const { clip, url } = file;
+    put(place, () => [...now, {
+      key: `f${++count}`, name: shownFileName(file.name), title: file.title, alt: file.alt, size: file.size, id: file.id, state: "done", picked: true, given,
+      picture: clip?.still ?? (file.mimetype.startsWith("image/") ? url : undefined),
+      clip: clip && { kind: clip.kind, duration: clip.duration, samples: clip.samples, url },
+    }]);
+    kept();
+  };
   const remove = (key: string) => {
     uploadEnded(staged.find((one) => one.key === key)?.begun);
     put(place, (now) => now.filter((one) => one.key !== key));
@@ -242,11 +279,12 @@ export function useAttachments(o: { t: Words; enabled: boolean; place?: string; 
   const busy = staged.some((one) => one.state === "uploading");
   const waiting = () => (boxes.get(place) ?? NONE).filter((one) => one.state === "done" && one.id).map(waitingOf);
 
+  const files = staged.filter((one) => !one.given && !one.forward), forwards = staged.filter((one) => one.forward);
   const cards =
-    staged.length > 0 ? (
+    files.length > 0 ? (
       <div className="m-attached" role="list">
         {busy && <div className="m-attached-note" role="status">{t("processingUpload")}</div>}
-        {staged.map((one) => (
+        {files.map((one) => (
           <div key={one.key} role="listitem" className={`m-attached-card${one.picture ? " m-attached-picture" : ""}${one.state === "failed" ? " m-attached-failed" : ""}`}>
             {one.clip?.kind === "audio" && one.clip.url ? (
               <StagedSound t={t} clip={{ ...one.clip, url: one.clip.url }} />
@@ -322,26 +360,25 @@ export function useAttachments(o: { t: Words; enabled: boolean; place?: string; 
     cards: (
       <>
         {cards}
+        {forwards.length > 0 && <ForwardsInBox t={t} forwards={forwards.map((one) => ({ key: one.key, card: one.forward?.card }))} onRemove={remove} />}
         {windows}
       </>
     ),
+    enabled: o.enabled,
     add,
     addClip,
+    pick,
     has: staged.length > 0,
     busy,
     failed: staged.some((one) => one.state === "failed"),
     /** The files up, as the box's draft keeps them. */
     waiting,
     /** The files up, for the message to take, as completeUploadExternal names them. */
-    files: () =>
-      (boxes.get(place) ?? NONE)
-        .filter((one) => one.state === "done" && one.id)
-        .map((one) => {
-          const { id, name, size, media, thumb } = waitingOf(one);
-          return { id, name, size, title: one.title || one.name, ...(one.alt ? { alt_txt: one.alt } : {}), ...(media && { media }), ...(thumb && { thumb }) };
-        }),
+    files: () => goingFiles(waiting()),
+    /** The canvases and lists put in, and taking one out. */
+    given: staged.flatMap((one) => (one.given && one.id ? [{ kind: one.given, id: one.id, title: one.title || one.name, remove: () => remove(one.key) }] : [])),
     /** The pictures the box holds, to ask for their words once sent. */
-    pictures: () => (boxes.get(place) ?? NONE).filter((one) => one.state === "done" && one.id && one.picture && !one.clip)
+    pictures: () => (boxes.get(place) ?? NONE).filter((one) => one.state === "done" && one.id && one.picture && !one.clip && !one.picked)
       .map((one) => ({ id: one.id!, name: one.title || one.name, picture: one.picture!, alt: one.alt ?? "" })),
     /** After a message took pictures that said nothing of what they show, asks
      * for their words in turn, where the reader (or the workspace) wants it. */
@@ -353,8 +390,10 @@ export function useAttachments(o: { t: Words; enabled: boolean; place?: string; 
       if (wanted) setAsking(bare);
     },
     clear: () => clearBox(place),
-    /** Takes them out of the box as they go: as its message shows them, and what puts them back. */
-    take: (me: string): { shown: ShownFile[]; back: () => void } => {
+    /** The files as their message shows them. */
+    shown: (me: string): ShownFile[] => (boxes.get(place) ?? NONE).filter((one) => one.id && !one.given && !one.forward).map((one) => shownOf(one, me)),
+    /** Takes them out of the box as they go, and what puts them back. */
+    take: (): { back: () => void } => {
       const gone = boxes.get(place) ?? NONE;
       for (const one of gone) if (one.id) taken.add(one.id);
       put(place, () => []);
@@ -362,7 +401,7 @@ export function useAttachments(o: { t: Words; enabled: boolean; place?: string; 
         for (const one of gone) if (one.id) taken.delete(one.id);
         put(place, (now) => [...gone, ...now]);
       };
-      return { shown: gone.filter((one) => one.id).map((one) => shownOf(one, me)), back };
+      return { back };
     },
   };
 }
@@ -395,44 +434,6 @@ function StagedSound({ t, clip }: { t: Words; clip: Omit<ClipFacts, "still"> & {
       </button>
       <Wave t={t} samples={clip.samples} at={at} duration={clip.duration} bars={16} />
       <span className="m-clip-clock">{clockOf(at || clip.duration)}</span>
-    </span>
-  );
-}
-
-/** The box's "+": "컴퓨터에서 업로드" picks files from this computer. */
-export function AttachMenu(props: { t: Words; onFiles: (files: File[]) => void; onSnippet: () => void }) {
-  const { t } = props;
-  const [open, setOpen] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <span className="m-menu-holder">
-      <button type="button" className="m-icon-button" aria-label={t("attach")} title={t("attach")} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <I.Plus size={18} />
-      </button>
-      <input
-        ref={input}
-        type="file"
-        multiple
-        hidden
-        onChange={(event) => {
-          props.onFiles([...(event.target.files ?? [])]);
-          event.target.value = "";
-        }}
-      />
-      {open && (
-        <>
-          <div className="m-menu-catch" role="presentation" onClick={() => setOpen(false)} />
-          <div className="m-menu m-attach-menu" role="menu">
-            <button type="button" role="menuitem" onClick={() => (setOpen(false), props.onSnippet())}>
-              <span>{t("snippetText")}</span>
-              <kbd>⌘⇧Enter</kbd>
-            </button>
-            <button type="button" role="menuitem" onClick={() => (setOpen(false), input.current?.click())}>
-              <span>{t("uploadFromComputer")}</span>
-            </button>
-          </div>
-        </>
-      )}
     </span>
   );
 }

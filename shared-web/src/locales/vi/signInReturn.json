@@ -1,0 +1,12 @@
+{
+  "title": "Kết nối tài khoản",
+  "body": "Kết nối tài khoản {service} của bạn với Leafen của {name}",
+  "app": "Ứng dụng {app} sẽ dùng tài khoản này.",
+  "help": "Chỉ chọn Kết nối nếu chính bạn đã bắt đầu việc này. Nếu đó không phải là tên của bạn, hãy chọn Hủy.",
+  "connect": "Kết nối",
+  "cancel": "Hủy",
+  "trialTitle": "Đăng nhập thử",
+  "trialBody": "Cho {name} xem những gì {service} cho biết về bạn",
+  "trialHelp": "Chỉ chọn Hiển thị nếu chính bạn đang thử lần đăng nhập này. Nếu đó không phải là tên của bạn, hãy chọn Hủy.",
+  "trialConnect": "Hiển thị"
+}

@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "Guruhlash xususiyati yo‘q",
+    "description": "Doska sahifalarni guruhlarga ajratib joylashtiradi, shuning uchun ularni guruhlash uchun xususiyat kerak.",
+    "add": "Ma’lumotlar bazasiga <add>guruhlash xususiyatini qo‘shing</add>, shunda doska sahifalarini joylashtira oladi."
+  },
   "deleteGroup": "Guruhni o‘chirish",
   "deletedGroup": "{{groupName}} o‘chirildi",
   "groupActions": "{{groupName}} guruhi amallari",
@@ -8,8 +13,6 @@
   "renameGroup": "Guruh nomini o‘zgartirish",
   "groupOptions": "{{groupName}} guruhi parametrlari",
   "groupSheetTitle": "Amallar",
-  "groupThisBoard": "Bu doskani guruhlash",
-  "groupThisBoardDesc": "Ustunlar yaratish uchun Tanlov, Holat, Shaxs yoki Ko‘p tanlov xususiyatini qo‘shing yoki tanlang.",
   "newGroup": "Yangi guruh",
   "moreGroups": "Ko‘proq guruh yuklash",
   "none": "Hech biri",

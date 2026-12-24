@@ -9,15 +9,15 @@
   "addressThisComputer": "Bu kompüterdə ayrıca işləyən Leafen üçün 127.0.0.1:port daxil edin.",
   "connect": "Davam et",
   "scanCode": "QR kodu skan et",
-  "scanUnavailable": "Burada kamera istifadə edilə bilməz. Əvəzində dəvət linkini və ya ünvanı yapışdırın.",
+  "scanUnavailable": "Burada kameradan istifadə etmək mümkün deyil. Əvəzində dəvət linkini və ya ünvanı yapışdırın.",
   "notLeafen": "Bu ünvanda Leafen cavab vermir",
   "plainAddressRefused": "Burada Leafen yalnız təhlükəsiz ünvana (https://) qoşulur. Serverin https ünvanını daxil edin və ya onun ekranında göstərilən QR kodunu skan edin və ya dəvət linkini açın.",
   "choiceHead": "Necə başlamaq istəyirsiniz?",
-  "fresh": "Bu kompüterdə sıfırdan başlayın",
+  "fresh": "Bu kompüterdə sıfırdan başla",
   "startFailed": "Leafen burada işə başlaya bilmədi. Yenidən cəhd edin.",
   "later": "Sonra",
   "agentsTitle": "AI agentlərinizi qoşun",
-  "agentsBody": "Mətni kopyalayın və kompüterinizdə işləyən AI agenti ilə söhbətə yapışdırın: o, özü qoşulur.",
+  "agentsBody": "Mətni kopyalayın və kompüterinizdə işləyən AI agent ilə çata yapışdırın: o özü qoşulur.",
   "agentsConnected": "Qoşuldu: {{names}}",
   "agentsConnectedBody": "Agentiniz artıq sizin giriş icazənizlə Leafen-i oxuya və yaza bilər.",
   "agentsContinue": "Davam et",
@@ -26,6 +26,6 @@
   "freshBody": "Yeni istifadəçisinizsə. Leafen bu kompüterdə yerləşir və sonra onu başqa yerə köçürə bilərsiniz.",
   "phoneLeftData": "Bu telefonda hələ də bu tətbiqin əvvəlki versiyasının telefonun özündə işlətdiyi Leafen məlumatları qalır. Tətbiq artıq serverə daxil olur; saxladığı hər şey bu telefonda toxunulmadan qalır.",
   "phoneNoLeafenYet": "Hələ Leafen yoxdur?",
-  "otherConnect": "Daxil olun",
-  "otherConnectNote": "Artıq Leafen istifadə edirsinizsə — şirkət və ya komanda serverində, başqa cihazda və ya bu kompüterdə ayrıca işlədirsinizsə"
+  "otherConnect": "Daxil ol",
+  "otherConnectNote": "Artıq Leafen-dən istifadə edirsinizsə — şirkət və ya komanda serverində, başqa cihazda və ya bu kompüterdə ayrıca işləyən"
 }

@@ -25,7 +25,7 @@
     },
     "edit": {
       "title": "Bearbeiten",
-      "undo": "Rückgängig machen",
+      "undo": "Rückgängig",
       "redo": "Wiederholen",
       "cut": "Ausschneiden",
       "copy": "Kopieren",
@@ -50,7 +50,7 @@
     "history": {
       "title": "Verlauf",
       "back": "Zurück",
-      "forward": "Weiter"
+      "forward": "Vorwärts"
     },
     "window": {
       "title": "Fenster",
@@ -78,8 +78,8 @@
     "downloading": "Eine neuere Version von Leafen wird im Hintergrund heruntergeladen. Sobald sie bereit ist, kannst du im App-Menü neu starten, um sie zu verwenden.",
     "moveToApplications": "Leafen, das aus seinem Disk-Image oder aus dem Download geöffnet wurde, kann sich nicht selbst aktualisieren. Verschiebe es in den Ordner „Programme“ und öffne es erneut.",
     "insideZip": "Leafen kann sich nicht selbst aktualisieren, wenn es aus dem ZIP-Ordner heraus geöffnet wurde. Entpacke das ZIP und öffne Leafen aus dem entpackten Ordner.",
-    "folderLocked": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade die neue Version herunter und ersetze damit Leafen in „Programme“.",
-    "folderLockedWindows": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade das neue ZIP herunter und lege seinen Ordner an die Stelle von Leafens Ordner.",
+    "folderLocked": "Dieses Benutzerkonto darf den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade die neue Version herunter und ersetze damit Leafen in „Programme“.",
+    "folderLockedWindows": "Dieses Benutzerkonto darf den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade das neue ZIP herunter und lege seinen Ordner an die Stelle von Leafens Ordner.",
     "byHand": "Ein neueres Leafen ist verfügbar. Lade es von der Downloadseite herunter und installiere es.",
     "openDownload": "Downloadseite öffnen"
   },
@@ -88,12 +88,12 @@
     "open": "Leafen öffnen",
     "toggleCommandSearch": "Direktsuche umschalten",
     "changeCommandSearchKey": "Tastaturkürzel für die Direktsuche ändern",
-    "menuBarIcon": "Leafen in der Menüleiste anzeigen",
+    "menuBarIcon": "Menüleistensymbol anzeigen",
     "quit": "Leafen beenden",
     "launch": "Einstellungen öffnen",
     "openAtLogin": "Leafen bei Anmeldung öffnen",
     "quickSearch": "Schnellsuche aktivieren",
-    "keepInBackground": "Im Hintergrund bleiben",
+    "keepInBackground": "Im Hintergrund weiterlaufen",
     "showImmediately": "Sofort anzeigen"
   },
   "caption": {
@@ -132,8 +132,13 @@
     "useMicrophone": "Darf {{site}} dein Mikrofon verwenden?",
     "useCameraAndMicrophone": "Darf {{site}} deine Kamera und dein Mikrofon verwenden?",
     "shareScreen": "Darf {{site}} deinen Bildschirm freigeben?",
+    "useLocation": "Darf {{site}} deinen Standort verwenden?",
     "allow": "Zulassen",
-    "dontAllow": "Nicht zulassen"
+    "dontAllow": "Nicht zulassen",
+    "notOnWebYet": "Das lässt sich noch nicht im Web öffnen",
+    "notOnWebYetWhy": "Die Seite lässt sich öffnen, sobald der Server alles hat, was du in diesem Tab geändert hast. Versuche es gleich noch einmal.",
+    "tryAgain": "Erneut versuchen",
+    "cancel": "Abbrechen"
   },
   "fatal": {
     "windowFailed": "Leafen konnte sein Fenster nicht öffnen: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen verwendet deinen Standort nur, wenn du für einen Ort „Aktueller Standort“ auswählst.",
     "camera": "Leafen verwendet die Kamera nur, wenn du den QR-Code eines Servers scannen möchtest.",
-    "microphone": "Leafen verwendet das Mikrofon nur, wenn der Bildschirm, den du gerade nutzt, es anfordert – etwa bei einem Clip oder einem Huddle im Messenger oder bei einer App, die Ton aufnimmt.",
-    "computerCamera": "Leafen verwendet die Kamera nur, wenn der Bildschirm, den du gerade nutzt, sie anfordert – etwa bei einem Videoclip oder einem Huddle im Messenger oder bei einer App, die die Kamera nutzt."
+    "microphone": "Leafen verwendet das Mikrofon nur, wenn der Bildschirm, den du gerade nutzt, es anfordert – etwa bei einem Clip oder einem Anruf im Messenger oder bei einer App, die Ton aufnimmt.",
+    "computerCamera": "Leafen verwendet die Kamera nur, wenn der Bildschirm, den du gerade nutzt, sie anfordert – etwa bei einem Videoclip oder einem Anruf im Messenger oder bei einer App, die die Kamera nutzt."
   },
   "phonePush": {
     "newNotice": "Neue Benachrichtigung"

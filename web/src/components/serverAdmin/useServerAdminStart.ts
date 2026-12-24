@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { useAdministratorAccess } from "@/components/product/useAdministratorAccess";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { onServerSettingsChanged } from "@/lib/serverSettingsEvents";
 import type { Session } from "@/types";
 
 // How long the page's frame waits for what it needs to know before it says
@@ -22,7 +23,7 @@ const UNREACHED = { code: "LEAFEN_TRANSPORT_UNAVAILABLE" };
  * (retry), which reads at once what failed or still waits.
  */
 export function useServerAdminStart(session: Session, administrator: ReturnType<typeof useAdministratorAccess>,
-  serverSignInReach: ((session: Session) => Promise<boolean>) | undefined) {
+  serverSignInReach: ((session: Session, again?: boolean) => Promise<boolean>) | undefined) {
   const [attempt, setAttempt] = useState(0);
   // One who administers an SSO connection, not the server, has its section
   // and its managed people here: asked once the server says they aren't its administrator.
@@ -35,6 +36,19 @@ export function useServerAdminStart(session: Session, administrator: ReturnType<
       (cause: unknown) => { if (live) setSSOFailure(cause ?? UNREACHED); });
     return () => { live = false; };
   }, [administrator.known, administrator.settings, serverSignInReach, session, attempt, ssoAdministrator]);
+  // It is asked again as the server's settings change elsewhere — another
+  // administrator made them a connection's administrator or no longer one,
+  // which their change socket says too (server_settings_follow.go) — and the
+  // page shows or drops the section; a read that fails keeps what it shows.
+  const asksAgain = administrator.known && !administrator.settings && serverSignInReach !== undefined;
+  useEffect(() => {
+    if (!asksAgain || !serverSignInReach) return undefined;
+    let live = true;
+    const stop = onServerSettingsChanged(() => {
+      serverSignInReach(session, true).then((reached) => { if (live) setSSOAdministrator(reached); }, () => undefined);
+    });
+    return () => { live = false; stop(); };
+  }, [asksAgain, serverSignInReach, session]);
 
   // What failed is read again once the server may answer, as the account's
   // administration is (useAdministratorAccess): the failure's words promise it.

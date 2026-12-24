@@ -1,0 +1,21 @@
+/* What is said by the filter once: its point at the button. */
+.m-cleared-tip {
+  position: absolute;
+  z-index: 12;
+  inset-block-start: 38px;
+  inset-inline-start: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--m-tip);
+  color: var(--m-on-tip);
+  font: 700 13px/18px var(--m-font);
+  white-space: nowrap;
+}
+.m-cleared-tip::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 18px;
+  border: 6px solid transparent;
+  border-block-end-color: var(--m-tip);
+}

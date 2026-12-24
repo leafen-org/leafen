@@ -44,7 +44,7 @@ func (w *web) workflowsPress(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"channel": channel.ID}, w.pressed(ctx, me, channel, message, parts[2])
+	return slackapi.Answer(workflowPressedAnswer{Channel: channel.ID}), w.pressed(ctx, me, channel, message, parts[2])
 }
 
 // pressed marks a workflow's message as answered: its buttons give way to
@@ -54,7 +54,7 @@ func (w *web) pressed(ctx context.Context, me caller, channel store.Channel, mes
 	if err := json.Unmarshal([]byte(message.Blocks), &blocks); err != nil {
 		return err
 	}
-	label := ""
+	label, asked := "", any(nil)
 	kept := []map[string]any{}
 	for _, block := range blocks {
 		elements, _ := block["elements"].([]any)
@@ -68,10 +68,11 @@ func (w *web) pressed(ctx context.Context, me caller, channel store.Channel, mes
 			if strings.HasSuffix(value, "|"+button) {
 				words, _ := element["text"].(map[string]any)
 				label, _ = words["text"].(string)
+				asked = element[askedKey]
 			}
 		}
 	}
-	kept = append(kept, map[string]any{"type": "context", "elements": []any{map[string]any{"type": "mrkdwn", "text": "<@" + me.user.ID + "> · " + label}}})
+	kept = append(kept, pressedLine(me.user.ID, label, asked))
 	raw, err := json.Marshal(kept)
 	if err != nil {
 		return err

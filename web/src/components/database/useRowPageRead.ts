@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { LeafenApiError } from "@/apiErrors";
 import { useStateUnlessSame } from "@/lib/useStateUnlessSame";
 import { keepUntakenTyping } from "@/lib/pageTitleFocus";
 import { rowNotYetMade } from "@/lib/rowMadeHere";
@@ -13,14 +14,22 @@ import type { GraphRow } from "@/contentGraph";
 const ROW_PAGE_NOT_YET_MS = 2_000;
 const ROW_PAGE_NOT_YET_TRIES = 5;
 
+/** An opened row whose page wasn't read, and, where the server answered and refused the read, the way to read it again. */
+export interface RowPageUnread { rowId: string; readAgain?: () => void }
+
+/** The server says the row isn't there, or isn't this person's to open. */
+const saysGone = (error: unknown) => error instanceof LeafenApiError && (error.status === 404 || error.status === 403);
+
 /**
  * Reads the page of the row a view opened. A row on this device the server
  * doesn't have yet — made while it couldn't be reached, kept in the outbox —
  * stays open and its page is read again when the server may answer, so what
- * was typed for its title goes in once it opens. Any other failure closes it
- * with the failure said. Returns the row whose page the server wasn't there
- * to read, which the view shows as a page then says (RowPageUnavailable)
- * rather than as nothing. A row made here that the server doesn't have yet
+ * was typed for its title goes in once it opens. One the server says is gone,
+ * or not theirs to open, closes with that said; one it couldn't read for any
+ * other cause stays open and says so, with the way to read it again: closed
+ * by itself after a while over an empty body, it read as a page with nothing
+ * in it. Returns the row whose page wasn't read, which the view shows as a
+ * page then says (RowPageUnavailable) rather than as nothing. A row made here that the server doesn't have yet
  * opens at once as made here (showMadeHere), its page read once the server
  * has it (rowMadeHere.ts). The page's body starts its read on the same press
  * (graphReadAhead.ts).
@@ -39,12 +48,12 @@ export function useRowPageRead(
   const latest = useRef({ clear, fail, keepTitle, showMadeHere });
   latest.current = { clear, fail, keepTitle, showMadeHere };
   // Put back as each row opens: the view isn't drawn again, inside the press that opens it, for a mark already so.
-  const [unanswered, setUnanswered] = useStateUnlessSame<string | null>(null);
+  const [unread, setUnread] = useStateUnlessSame<RowPageUnread | null>(null);
   // Before the effects of what the peek draws while it reads — its backlinks,
   // comments, verification, layout — so its own read and its body's go to the
   // server first.
   useLayoutEffect(() => {
-    setUnanswered(null);
+    setUnread(null);
     if (!rowId || !service) {
       latest.current.clear();
       return;
@@ -63,12 +72,15 @@ export function useRowPageRead(
     const read = () => {
       void answeredUnlessAway(service.refresh(rowId)).then(() => {
         stopWaiting();
-        if (!stopped) setUnanswered(null);
+        if (!stopped) setUnread(null);
       }, (error) => {
         if (stopped) return;
         const unreachable = isServerUnreachable(error);
-        if (unreachable) setUnanswered(rowId);
-        if (rowsHere.current.some((row) => row.id === rowId) && (unreachable || notYetTries++ < ROW_PAGE_NOT_YET_TRIES)) {
+        const here = rowsHere.current.some((row) => row.id === rowId);
+        const refused = here && !unreachable && !saysGone(error);
+        if (unreachable) setUnread({ rowId });
+        else if (refused) setUnread({ rowId, readAgain: () => { setUnread(null); notYetTries = 0; read(); } });
+        if (here && (unreachable || notYetTries++ < ROW_PAGE_NOT_YET_TRIES)) {
           stopWaiting();
           if (unreachable) stopWaiting = retryWhenServerMayAnswer(read, unansweredTries);
           else {
@@ -77,7 +89,7 @@ export function useRowPageRead(
           }
           return;
         }
-        latest.current.fail();
+        if (!refused) latest.current.fail();
       });
     };
     read();
@@ -102,7 +114,7 @@ export function useRowPageRead(
       window.removeEventListener(ROW_FILLED_FROM_TEMPLATE_EVENT, filled);
     };
   }, [rowId, service]);
-  return unanswered;
+  return unread;
 }
 
 /**

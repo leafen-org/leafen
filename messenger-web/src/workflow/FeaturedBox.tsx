@@ -1,9 +1,10 @@
-// A conversation's message box while it features workflows, as Slack's: in
-// its place their buttons — one alone green, more outlined, those past the
-// box's room under a count — and "메시지 보내기" ("초안 편집" while a draft
-// waits there), which opens the box to write in, the caret in it, with the
-// buttons in a row above it and ✕ to put it back, the draft kept.
+// A conversation's message box while it features workflows: in its place their
+// buttons — one alone green, more outlined, those past the box's room under a
+// count — and "메시지 보내기" ("초안 편집" while a draft waits there), which
+// opens the box to write in, the caret in it, with the buttons in a row above
+// it and ✕ to put it back, the draft kept.
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 
 import * as I from "../icons";
 import { Under } from "../Under";
@@ -37,9 +38,9 @@ function Buttons(props: { t: Words; featured: Listed[]; green: boolean; tail?: R
     if (fit !== Infinity) return void setFit(Infinity);
     measured.current = key;
     const drawn = [...bar.querySelectorAll<HTMLElement>("[data-featured-at]")];
-    const left = bar.getBoundingClientRect().left;
+    const { start } = sidesOf(bar.getBoundingClientRect());
     const room = bar.clientWidth - (bar.querySelector<HTMLElement>("[data-featured-tail]")?.offsetWidth ?? 0);
-    const end = (one: HTMLElement) => one.getBoundingClientRect().right - left;
+    const end = (one: HTMLElement) => sidesOf(one.getBoundingClientRect()).end - start;
     if (drawn.every((one) => end(one) <= room)) return;
     setFit(Math.max(1, drawn.findIndex((one) => end(one) > room - 64)));
   });

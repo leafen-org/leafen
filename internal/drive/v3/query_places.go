@@ -5,15 +5,19 @@ import (
 	"strings"
 )
 
-// The terms a search's window asks beside Google's own for lists: where an
-// item is at any depth, who it is open to, and the approvals it waits for.
+// The terms a search's window asks beside the Drive API's own for lists: where
+// an item is at any depth, who it is open to, and the approvals it waits for.
 
 // under selects what is in a folder at any depth ("'x' in ancestors",
-// Leafen's: Google's search asks it by parent:, its API has no term for it).
-// In My Drive is what is the person's own and in no folder of someone
-// else's, and what others keep in a folder of theirs.
+// Leafen's own: the Drive API has no term for it). In My Drive is what is the
+// person's own and in no folder of someone else's, and what others keep in a
+// folder of theirs.
 func (parser *queryParser) under(id string) string {
-	if me := parser.person; id == "root" || id == me.rootFolderID {
+	me := parser.person
+	if me.run != nil && id == "root" {
+		id = me.rootFolderID
+	}
+	if me.run == nil && (id == "root" || id == me.rootFolderID) {
 		parser.facts.home = parser.facts.home || parser.depth == 0
 		parser.args = append(parser.args, me.UserID, me.UserID)
 		return `(f.drive_id IS NULL AND (f.owner_id = ? AND NOT EXISTS (SELECT 1 FROM guests g WHERE g.file_id = f.id)
@@ -94,7 +98,7 @@ func (api *API) guestsHere(ctx context.Context, q querier) (string, error) {
 }
 
 // visibilities are who an item is open to beyond the people it was given to,
-// by Google's names, as the permissions p that say so.
+// by the API's names, as the permissions p that say so.
 var visibilities = map[string]string{
 	"anyoneCanFind":  "p.type = 'anyone' AND p.allow_file_discovery = 1",
 	"anyoneWithLink": "p.type = 'anyone' AND p.allow_file_discovery = 0",

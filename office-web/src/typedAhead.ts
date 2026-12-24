@@ -4,8 +4,8 @@
 // file's next opening here by the same person has it go in first, each word where it was typed, as it would have; a
 // page still keeping its own (another tab opening the file now) is left to it. Kept as the person's other writing here
 // is (shared-web writtenHere.ts): counted, and asked about, before they sign out, and gone with a sign-out by hand.
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 import { changeWritten, readWritten } from "@leafen/shared-web/writtenHere";
-import { newId } from "./ids";
 import type { Kept } from "./keptKeys";
 
 const NAME = "leafen-office-typed-ahead";
@@ -20,6 +20,9 @@ type Place = { paragraphs: { at: number; text: string; letters: number; spaces: 
 type Typed = string | { key: string; shiftKey: boolean } | { place: Place | null };
 /** A page's: the file it was typed over, and when it was last kept. */
 type Ahead = { fileId: string; kept: Typed[]; at: number };
+
+/** The files with something typed as they opened that waits here for their next opening. */
+export const filesTypedAhead = async (user: string): Promise<string[]> => Object.values(await readWritten<Ahead>(NAME, user)).map(({ fileId }) => fileId);
 
 // The drawn file's paragraphs and pages, as what is drawn to read (the package's pressed-place.js) and the Hangul
 // pages (hangulAhead.ts) name them.
@@ -84,7 +87,7 @@ export type TypedAhead = {
 };
 
 export function typedAhead(user: string, fileId: string, stage: HTMLElement): TypedAhead {
-  const page = newId();
+  const page = randomUUID();
   let stopped = false;
   let letGo: () => void = () => undefined;
   void navigator.locks?.request(heldBy(page), () => (stopped ? undefined : new Promise<void>((done) => (letGo = done)))).catch(() => undefined);

@@ -33,10 +33,11 @@ type FunctionRun struct {
 	EndedAt   int64
 }
 
-// AddFunctionRun notes one as its app is told of it.
-func (w *Writer) AddFunctionRun(one FunctionRun) error {
-	_, err := w.exec(`INSERT INTO function_runs (id, run, step, app, callback, inputs, started_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		one.ID, one.Run, one.Step, one.App, one.Callback, one.Inputs, one.StartedAt)
+// AddFunctionRun notes one as its app is told of it, at a moment, which its
+// app's activity keeps to the microsecond.
+func (w *Writer) AddFunctionRun(one FunctionRun, at time.Time) error {
+	_, err := w.exec(`INSERT INTO function_runs (id, run, step, app, callback, inputs, started_at, started_us) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		one.ID, one.Run, one.Step, one.App, one.Callback, one.Inputs, at.Unix(), at.UnixMicro())
 	return err
 }
 
@@ -45,7 +46,7 @@ func (w *Writer) EndFunctionRun(id string, at time.Time) error {
 	if _, err := w.exec(`UPDATE tokens SET revoked_at = ? WHERE function_run = ? AND revoked_at IS NULL`, at.Unix(), id); err != nil {
 		return err
 	}
-	_, err := w.exec(`UPDATE function_runs SET ended_at = ? WHERE id = ? AND ended_at IS NULL`, at.Unix(), id)
+	_, err := w.exec(`UPDATE function_runs SET ended_at = ?, ended_us = ? WHERE id = ? AND ended_at IS NULL`, at.Unix(), at.UnixMicro(), id)
 	return err
 }
 

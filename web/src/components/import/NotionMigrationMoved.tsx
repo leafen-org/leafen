@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { countText } from "@/lib/i18n";
 import type { NativeNotionImportJob, NativeNotionMigrationRunReport } from "../../notionImportWire.generated";
+import { joinSentences } from "@/lib/sentenceGap";
 
 /**
  * What a finished move moved, as its report counts it and an agent's status
@@ -30,8 +31,8 @@ export function NotionMigrationMoved({ report, job, source }: {
       <small data-notion-migration-moved>{t("migration.moved", counts(moved))}</small>
       {planned ? (
         <small data-notion-migration-moved-planned={fewer ? (more ? "both" : "fewer") : "more"}>
-          {[t("migration.movedPlanned", counts(planned)),
-            !source && fewer ? t("migration.movedFewer") : "", !source && more ? t("migration.movedMore") : ""].filter(Boolean).join(" ")}
+          {joinSentences([t("migration.movedPlanned", counts(planned)),
+            !source && fewer && t("migration.movedFewer"), !source && more && t("migration.movedMore")])}
         </small>
       ) : null}
     </>

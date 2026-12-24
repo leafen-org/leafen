@@ -12,9 +12,6 @@
   "agentsConnected_one": "{{count}} connected",
   "agentsConnected_other": "{{count}} connected",
   "officeDocument": "Word files",
-  "officeSpreadsheets": "Excel files",
-  "officePresentation": "PowerPoint files",
-  "officeHwp": "Hangul files",
   "opening": "Opening in your browser…",
   "opened": "Opened in your browser.",
   "openedApart": "This computer’s app window keeps one account per server, so this opened in your browser.",
@@ -24,7 +21,6 @@
   "openOnWeb": "Open on the web",
   "sendingFirst": "Sending what you changed in this window to the server. It opens on the web once everything is sent.",
   "sendingAway": "The server isn’t answering, so some changes made in this window haven’t been sent. Once it answers they are sent, and then this opens on the web.",
-  "sendingLeave": "Sending what you changed in this window to the server. Back to the services once everything is sent.",
   "sendingStop": "Stop",
   "openAppFailed": "Couldn’t open it. Press again.",
   "pagesWindow": {
@@ -63,6 +59,18 @@
     "featuredInstall": "Install",
     "featuredAbout": "Once installed, it’s on the start screen of everyone on this server. Only administrators see this.",
     "setAside": "Dismiss",
+    "praise": {
+      "title": "Leave a kind word",
+      "about": "It means a lot to us",
+      "opens": "Opens a GitHub discussion",
+      "account": "Write with a GitHub account",
+      "label": "{{title}}. {{about}}, new tab"
+    },
+    "star": {
+      "opens": "Opens {{address}}",
+      "account": "Star it with a GitHub account",
+      "label": "Star Leafen on GitHub, new tab"
+    },
     "hiddenApps": "Hidden apps",
     "unread_one": "{{count}} unread notification",
     "unread_other": "{{count}} unread notifications",
@@ -76,6 +84,7 @@
     "openNewTab": "Open in new tab",
     "openOnWeb": "Open on the web",
     "mayDo": "What it may do",
+    "manageApp": "Manage the app",
     "about": "App details and permissions",
     "update": "Update",
     "hide": "Hide from my screen",
@@ -97,6 +106,7 @@
       "keptDrive": "Its files aren’t deleted, and come back when you turn it on again.",
       "keptOffice": "Its documents stay in the drive, to edit again when you turn it on.",
       "office": "The office turns off with it.",
+      "apps": "These apps can’t use their files until it’s on again: {{names}}",
       "restarts": "The server restarts for a moment.",
       "manual": "It applies when the server restarts."
     },
@@ -113,7 +123,8 @@
         "secrets": "secrets and credentials",
         "webhooks": "webhooks",
         "schedules": "set times",
-        "guests": "guest links"
+        "guests": "invite links",
+        "links": "connections with other apps"
       }
     }
   },
@@ -144,7 +155,24 @@
     "paused": "Stopped",
     "restarting": "The server is restarting…",
     "removedData": "Data of removed apps",
+    "takenData": "Exported data",
+    "leftManaged": "Apps with files still kept",
+    "leftManagedNote": "Its data was deleted, and a retention rule or legal hold keeps some of its files",
+    "leftManagedRestored": "The backup restored doesn’t have it, and some of its files are still in the drive",
     "deleteData": "Delete data",
-    "meta": "Manage the apps on this server in one place: add, update and remove them, and turn the messenger, the drive and the office off or on for everyone."
+    "meta": "Manage the apps on this server in one place: add, update and remove them, and turn the messenger, the drive and the office off or on for everyone.",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "lastChecked": "Last checked: {{time}}",
+    "neverChecked": "Not checked for newer versions yet",
+    "autoUpdateOn": "Apps update automatically",
+    "autoUpdateOff": "Automatic app updates are off",
+    "checkOutwardOff": "This server’s outside connections are off, so it doesn’t check for new versions. Turn them on in Server admin, Access from outside.",
+    "checkFailed": "Couldn’t check for new versions. Try again in a moment.",
+    "newerLeft": "Waiting for an update: {{what}}",
+    "newerApps_one": "{{count}} app",
+    "newerApps_other": "{{count}} apps",
+    "newerPlugins_one": "{{count}} page plugin",
+    "newerPlugins_other": "{{count}} page plugins"
   }
 }

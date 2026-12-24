@@ -3,11 +3,11 @@
 // is up. The engine puts a window of its own in the middle of its whole canvas, whose top the page's bar
 // stands over, so one taller than what shows under the bar had its title, its close and its tabs there —
 // a spreadsheet's Format Cells and Insert Function, a presentation's Symbol, in a laptop's window. Shown
-// whole, all of it is there, and the page's bar is back as it closes; as the original's dialogs keep the
-// page behind them from being used, so the page's menus and toolbar aren't while one is up. The
-// spreadsheet and the presentations tell which of their windows is up; the word processor on the web
-// doesn't, and its stay as they are.
-import type { EngineControl } from "./engine";
+// whole, all of it is there, and the page's bar is back as it closes; the page's menus and toolbar
+// aren't used while one is up. The spreadsheet and the presentations tell which of their windows is up;
+// the word processor on the web doesn't, and its stay as they are.
+import type { EngineControl, Kind } from "./engine";
+import { coverAround } from "./engineCover";
 
 /**
  * Tells `cropped` whether the engine is shown under the page's bar, now and then and soon after a key or
@@ -16,7 +16,7 @@ import type { EngineControl } from "./engine";
  * browser keeps the Escape that leaves it to itself, and the show went on in the page's window till another.
  * Answers what stops it.
  */
-export function watchWhole(control: EngineControl, stage: () => HTMLElement | null, cropped: (now: boolean) => void): () => void {
+export function watchWhole(control: EngineControl, stage: () => HTMLElement | null, cropped: (now: boolean) => void, kind: Kind | null = null): () => void {
   let live = true;
   // A slideshow seen playing: the full screen goes with it once it ends. A show still starting, and the full
   // screen the person asked for alone (View › Full screen), keep it: it was taken away at once, before the show
@@ -28,6 +28,8 @@ export function watchWhole(control: EngineControl, stage: () => HTMLElement | nu
     // Word's engine lists its open dialogs (on the web, that a modal one is open) instead.
     const under = !(seen.showing || seen.backstage || seen.ui?.backstage || seen.dialog || seen.dialogs?.length);
     cropped(under);
+    // Shown whole for one of its windows, its own bars around the window are covered (engineCover.ts).
+    coverAround(stage(), kind, under || seen.showing ? null : seen);
     // Its ribbon stays folded under the bar, whose rows are cut away with it: pressed open meanwhile, as shown whole, it is folded again.
     if (under && seen.ui?.ribbonCollapsed === false) void control.request("ui.set", { ribbonCollapsed: true }).catch(() => undefined);
     const shown = stage();
@@ -59,6 +61,7 @@ export function watchWhole(control: EngineControl, stage: () => HTMLElement | nu
   window.addEventListener("pointerup", soon, true);
   return () => {
     live = false;
+    coverAround(stage(), kind, null);
     document.removeEventListener("fullscreenchange", turned);
     window.clearInterval(every);
     for (const timer of timers) window.clearTimeout(timer);

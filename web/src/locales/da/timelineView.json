@@ -10,10 +10,10 @@
     "day": "Dag",
     "week": "Uge",
     "month": "Måned",
-    "bi_week": "Hver anden uge",
+    "bi_week": "2 uger",
     "quarter": "Kvartal",
     "year": "År",
-    "5_years": "Fem år"
+    "5_years": "5 år"
   },
   "dependencies": {
     "startFrom": "Start afhængighed fra {{title}}",
@@ -33,7 +33,7 @@
   },
   "bar": {
     "openAriaLabelWithDates": "Åbn {{title}}, {{start}} til {{end}}",
-    "newTitle": "Indtast et navn"
+    "newTitle": "Skriv et navn"
   },
   "lanes": {
     "noItemsInRange": "Ingen elementer i dette interval",

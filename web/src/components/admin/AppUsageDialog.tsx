@@ -10,6 +10,7 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { exportAppLog, getAppUsage } from "./administratorAppsApi";
 import { AppEndpointUsage } from "./AppEndpointUsage";
+import { secondsText } from "./appRunWords";
 import styles from "./AdministratorApps.module.css";
 import usageStyles from "./AppUsageDialog.module.css";
 import { ReadFailed } from "../ReadFailed";
@@ -97,7 +98,7 @@ export function AppUsageDialog({ session, installId, name, slug, onClose }: {
             <h3 className={styles.permissionsTitle}>{t("apps.usage.workers")}</h3>
             <dl className={usageStyles.facts} data-app-usage-workers>
               <dt>{t("apps.usage.runs")}</dt><dd>{t("apps.usage.runsValue", { runs: number(usage.runs), failures: number(usage.runFailures) })}</dd>
-              <dt>{t("apps.usage.runTime")}</dt><dd>{t("apps.usage.seconds", { seconds: (usage.runMs / 1000).toFixed(1) })}</dd>
+              <dt>{t("apps.usage.runTime")}</dt><dd>{t("apps.usage.seconds", { seconds: secondsText(usage.runMs) })}</dd>
               <dt>{t("apps.usage.hostCalls")}</dt><dd>{number(usage.hostCalls)}</dd>
               <dt>{t("apps.usage.limit")}</dt>
               <dd>{t("apps.usage.workerLimit", { memory: number(usage.workerMemoryMb), seconds: number(usage.workerSeconds) })}</dd>

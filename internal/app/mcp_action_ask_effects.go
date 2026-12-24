@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"leafen.org/leafen/internal/meant"
 )
 
 // What a yes to an agent's action lets happen, said in its question beside
@@ -24,7 +26,7 @@ var (
 	mcpActionAskWhyAgent = mcpWords{"이 에이전트 연결은 ‘모두 맡기기(묻지 않음)’가 꺼져 있어 이런 작업은 하기 전에 묻습니다.",
 		"This agent connection asks before actions like this, as its “Hand it all over (don’t ask)” is off."}
 	// What one that can be undone says of it, after what it does.
-	mcpActionAskChangedBack = mcpWords{"나중에 다시 바꿔 되돌릴 수 있습니다.", "It can be changed back later."}
+	mcpActionAskChangedBack = meant.PagesEffectChangedBack
 )
 
 // mcpAskedKindDoes is what a yes lets happen, by the kind of action, and
@@ -34,9 +36,8 @@ var mcpAskedKindDoes = map[string]struct {
 	words      mcpWords
 	changeable bool
 }{
-	"delete":    {mcpWords{"영구히 지워져 휴지통에서도 다시 살릴 수 없습니다.", "It is deleted for good and can’t be brought back from the trash."}, false},
-	"sharing":   {mcpWords{"누가 보고 바꿀 수 있는지가 달라집니다.", "It changes who can see or change it."}, true},
-	"members":   {mcpWords{"워크스페이스에 누가 있고 무엇을 할 수 있는지가 달라집니다.", "It changes who is in the workspace and what they can do."}, true},
+	// Said by mcpAskedKindLines, as an installed app may ask for them too.
+	"delete": {}, "sharing": {changeable: true}, "members": {changeable: true},
 	"account":   {mcpWords{"그 계정이 로그인하고 할 수 있는 일이 달라집니다.", "It changes how that account logs in and what it can do."}, true},
 	"ownSignIn": {mcpWords{"그 비밀번호로는 더 로그인할 수 없습니다.", "That password no longer logs in."}, false},
 	"disconnect": {mcpWords{"연결이 곧바로 끊겨 그 연결로 하던 일이 멈추고, 다시 쓰려면 새로 연결해야 합니다.",
@@ -68,6 +69,9 @@ var mcpActionDoes = map[string]mcpWords{
 	"POST /admin/backups/schedule/restore/undo": {
 		"서버가 복원 직전 내용으로 돌아갑니다. 복원 뒤에 바꾼 것은 없어집니다. 다시 로그인해야 할 수 있습니다.",
 		"The server goes back to what it held just before the restore. What changed after the restore is lost. People may need to log in again."},
+	"DELETE /admin/backups/schedule/restore/kept/{folder}": {
+		"전환이나 복원 때 따로 둔 이전 데이터를 서버에서 영구 삭제합니다. 그 전환이나 복원을 취소할 수 없게 되고, 다른 곳에 사본이 없으면 되찾을 수 없습니다.",
+		"The earlier data a takeover or a restore set aside is permanently deleted from the server. That takeover or restore can no longer be undone, and without a copy elsewhere the data can’t be recovered."},
 	"POST /admin/backups/schedule/restore/service": {
 		"그 서비스의 데이터만 그 백업 때로 돌아갑니다. 페이지·계정·설정 등 서버의 다른 내용은 그대로이고, 그 서비스의 지금 데이터는 서버의 백업 폴더에 남습니다.",
 		"Only that service’s data goes back to how it was at that backup. Pages, accounts, settings and the rest of the server stay as they are, and the service’s current data is kept in the server’s backups folder."},
@@ -103,8 +107,6 @@ var mcpActionDoes = map[string]mcpWords{
 		"Calls signed with the current secret are rejected until the sender has the new one."},
 	"DELETE /workspaces/{workspaceId}/groups/{groupId}": {"그룹이 없어지고, 그 그룹으로 받던 권한도 함께 사라집니다.",
 		"The group goes, and the access its people had through it with it."},
-	"POST /pages/{pageId}/leave": {"이 페이지에서 빠져 더는 열 수 없고, 다시 열려면 누군가 다시 공유해야 합니다.",
-		"You leave the page and can’t open it anymore; someone has to share it again for you to open it."},
 }
 
 // An account turned off, as the account screen's confirm says it.
@@ -127,18 +129,31 @@ func mcpActionAskEffect(operation, kind string, body []byte, final, agent bool, 
 // mcpActionDoesSaid is what a yes to the action lets happen, "" for one with
 // no words of its own or its kind's.
 func mcpActionDoesSaid(operation, kind string, body []byte, final bool, language string) string {
-	said := []string{}
-	if words, found := mcpActionDoes[operation]; found {
-		said = append(said, words.in(language))
-	} else if operation == "PATCH /admin/accounts/{accountId}/state" && strings.Contains(string(body), `"disabled"`) {
-		said = append(said, mcpActionDoesAccountOff.in(language))
-	} else if does, found := mcpAskedKindDoes[kind]; found {
-		said = append(said, does.words.in(language))
-		if does.changeable && !final {
-			said = append(said, mcpActionAskChangedBack.in(language))
-		}
+	return strings.Join(sentences(mcpActionDoesLines(operation, kind, body, final, language), language), " ")
+}
+
+func mcpActionDoesLines(operation, kind string, body []byte, final bool, language string) []meant.Line {
+	if operation == "POST /pages/{pageId}/leave" {
+		return []meant.Line{meant.PagesEffectLeave}
 	}
-	return strings.Join(said, " ")
+	if words, found := mcpActionDoes[operation]; found {
+		return []meant.Line{words.line(language)}
+	}
+	if operation == "PATCH /admin/accounts/{accountId}/state" && strings.Contains(string(body), `"disabled"`) {
+		return []meant.Line{mcpActionDoesAccountOff.line(language)}
+	}
+	does, found := mcpAskedKindDoes[kind]
+	if !found {
+		return nil
+	}
+	line, known := mcpAskedKindLines[kind]
+	if !known {
+		line = does.words.line(language)
+	}
+	if does.changeable && !final {
+		return []meant.Line{line, mcpActionAskChangedBack}
+	}
+	return []meant.Line{line}
 }
 
 // scheduledBackupSnapshotName is a backup's name, as the time it was made

@@ -13,7 +13,7 @@ import { MoveDialog } from "./MoveDialog";
 import { called, ConsoleLink, Crumbs, PageFoot, Photo, UnitChooser } from "./parts";
 import { bareId, failed, saidEach, shownBytes, unitAt, unitName, usePages, type ScreenProps } from "./useAdmin";
 
-/** What narrows the list, each by the field Google's search of people calls it. */
+/** What narrows the list, each by the field the Directory API's search of people calls it. */
 const filters = (): Filter[] => [
   { id: "name", label: "admin.users.name", kind: "text" },
   { id: "email", label: "admin.users.email", kind: "text" },

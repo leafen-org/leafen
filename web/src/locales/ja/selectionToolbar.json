@@ -1,11 +1,11 @@
 {
   "toolbar": {
-    "ariaLabel": "テキストの書式設定"
+    "ariaLabel": "テキストの書式"
   },
   "turnInto": {
-    "label": "ブロックタイプの変換",
-    "currentText": "通常のテキスト",
-    "multipleTypes": "複数の種類",
+    "label": "別のブロックに変換",
+    "currentText": "通常テキスト",
+    "multipleTypes": "種類が混在",
     "options": {
       "text": "テキスト",
       "heading1": "見出し1",
@@ -13,7 +13,7 @@
       "heading3": "見出し3",
       "heading4": "見出し4",
       "toDoList": "ToDoリスト",
-      "bulletedList": "箇条書きリスト",
+      "bulletedList": "箇条書き",
       "numberedList": "番号付きリスト",
       "toggleList": "トグルリスト",
       "quote": "引用",
@@ -28,19 +28,19 @@
     "strikethrough": "取り消し線",
     "code": "コード",
     "link": "リンク",
-    "equation": "式"
+    "equation": "数式"
   },
   "tips": {
     "color": "文字色",
     "bold": "太字",
-    "italic": "斜体",
+    "italic": "斜体にする",
     "underline": "下線",
     "link": "リンクを追加",
     "strikethrough": "取り消し線",
-    "code": "コードに変換",
-    "equation": "式に変換",
-    "reaction": "選択したテキストにリアクションをつける",
-    "suggest": "サジェストモードをオン"
+    "code": "コードにする",
+    "equation": "数式にする",
+    "reaction": "選択したテキストにリアクションする",
+    "suggest": "編集を提案"
   },
   "comment": {
     "label": "コメント"
@@ -55,9 +55,9 @@
       "heading": "文字色",
       "default": "デフォルト",
       "gray": "グレー",
-      "brown": "ブラウン",
+      "brown": "茶色",
       "orange": "オレンジ",
-      "yellow": "黄",
+      "yellow": "黄色",
       "green": "緑",
       "blue": "青",
       "purple": "紫",
@@ -66,38 +66,38 @@
     },
     "background": {
       "heading": "背景色",
-      "gray": "背景色：グレー",
-      "brown": "背景色：ブラウン",
-      "orange": "背景色：オレンジ",
-      "yellow": "背景色：黄色",
-      "green": "背景色：緑",
-      "blue": "背景色：青",
-      "purple": "背景色：紫",
-      "pink": "背景色：ピンク",
-      "red": "背景色：赤",
-      "default": "背景色なし"
+      "gray": "グレーの背景",
+      "brown": "茶色の背景",
+      "orange": "オレンジの背景",
+      "yellow": "黄色の背景",
+      "green": "緑の背景",
+      "blue": "青の背景",
+      "purple": "紫の背景",
+      "pink": "ピンクの背景",
+      "red": "赤の背景",
+      "default": "デフォルトの背景"
     },
     "recent": "最近使用したもの"
   },
   "linkEditor": {
     "ariaLabel": "リンクを編集",
-    "placeholder": "リンクを貼り付けるか、ページを検索する",
+    "placeholder": "リンクを貼り付け、またはページを検索",
     "urlAriaLabel": "リンクのURL",
-    "open": "リンクを開きます",
+    "open": "リンクを開く",
     "copy": "リンクをコピー",
     "copied": "コピー済み",
-    "copiedLink": "リンクがクリップボードにコピーされました",
+    "copiedLink": "リンクをコピーしました",
     "remove": "削除",
-    "recentPages": "最近開いたページ",
-    "fullAddress": "リンクするには正しいURLを入力してください",
+    "recentPages": "最近のページ",
+    "fullAddress": "リンクするには完全なURLを入力してください",
     "edit": "編集",
     "pageOrUrl": "ページまたはURL",
-    "editPlaceholder": "リンクを編集するか、ページを検索する",
+    "editPlaceholder": "リンクを編集、またはページを検索",
     "title": "リンクのタイトル",
-    "removeLink": "リンクを削除する",
-    "webPageLink": "Webページにリンクする"
+    "removeLink": "リンクを削除",
+    "webPageLink": "Webページにリンク"
   },
-  "clearFormatting": "書式設定をクリア",
-  "more": "さらに表示",
-  "suggestEdits": "編集をサジェスト"
+  "clearFormatting": "書式をクリア",
+  "more": "その他",
+  "suggestEdits": "編集を提案"
 }

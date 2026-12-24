@@ -8,15 +8,14 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// TestGuestSeesThePeopleOfTheirConversations holds a guest to whom Slack's
-// guests see: the people and apps of the channels and direct messages they
-// are in, and whoever wrote in one — in the people list, a profile, presence,
-// an address looked up —; a member who writes to them first is seen from
-// then, and the direct message opens again. A guest calls no @everyone; a
-// member adds no guest to a public channel, an administrator does; a guest
-// deletes no message, a member their own and no bot's; an invitation to
-// someone's address shows on their list and lets them join. A member sees
-// everyone, as before.
+// TestGuestSeesThePeopleOfTheirConversations holds a guest to whom they may
+// see: the people and apps of the channels and direct messages they are in, and
+// whoever wrote in one — in the people list, a profile, presence, an address
+// looked up —; a member who writes to them first is seen from then, and the
+// direct message opens again. A guest calls no @everyone; a member adds no
+// guest to a public channel, an administrator does; a guest deletes no message,
+// a member their own and no bot's; an invitation to someone's address shows on
+// their list and lets them join. A member sees everyone, as before.
 func TestGuestSeesThePeopleOfTheirConversations(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member, third = "admin00000000001", "member0000000002", "third00000000003"
@@ -69,8 +68,8 @@ func TestGuestSeesThePeopleOfTheirConversations(t *testing.T) {
 	ok(t, call(t, routes, admin, "conversations.join", map[string]string{"channel": open}), "join")
 	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": open, "users": ids[third]}), "an administrator adds a guest")
 
-	// Deleting, as Slack's account types have it: a guest none, their own
-	// neither; a member their own and no bot's; an administrator a bot's.
+	// Deleting, by the account types: a guest none, their own neither; a member
+	// their own and no bot's; an administrator a bot's.
 	app := ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{
 		"manifest": `{"display_information":{"name":"Notes"},"features":{"bot_user":{"display_name":"notes"}},"oauth_config":{"scopes":{"bot":["chat:write"]}}}`,
 	}), "app")["app_id"].(string)
@@ -93,7 +92,7 @@ func TestGuestSeesThePeopleOfTheirConversations(t *testing.T) {
 
 // TestInvitationShowsToItsAddress lets someone the server knows, invited by
 // their address, find the workspace and join it as the invitation says,
-// without its link — as Slack shows an invitation to someone signed in.
+// without its link.
 func TestInvitationShowsToItsAddress(t *testing.T) {
 	routes, service := inviting(t)
 	service.web.people.joinsByItself = service.web.checks.Administrator

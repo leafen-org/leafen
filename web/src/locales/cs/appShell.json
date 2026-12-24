@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Nepodařilo se zkopírovat odkaz",
   "skipToMain": "Přejít na hlavní obsah",
-  "navigationComplete": "Navigováno na {{destination}}",
+  "navigationComplete": "Otevřeno: {{destination}}",
   "route": {
     "trash": "Koš",
     "settings": "Nastavení",

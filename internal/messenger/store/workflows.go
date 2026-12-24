@@ -180,13 +180,6 @@ func (store *Store) Workflows(ctx context.Context, workspace string, viewer int6
 		ORDER BY w.updated_at DESC`, workspace, viewer)
 }
 
-// AllWorkflows are a workspace's, whoever manages them, the last changed
-// first: those whose title or words have a text in them ("" for any).
-func (store *Store) AllWorkflows(ctx context.Context, workspace, text string, after, limit int) ([]Workflow, error) {
-	return store.workflows(ctx, `WHERE w.workspace = ?1 AND w.deleted_at IS NULL AND (?2 = '' OR instr(lower(w.title || ' ' || w.about), lower(?2)) > 0)
-		ORDER BY w.updated_at DESC, w.id LIMIT ?3 OFFSET ?4`, workspace, text, limit, after)
-}
-
 // WorkflowRole is what a person may do with a workflow: "manager", "user"
 // for one who may start it, "".
 func (store *Store) WorkflowRole(ctx context.Context, workflow Workflow, user int64) (string, error) {

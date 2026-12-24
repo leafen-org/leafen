@@ -129,7 +129,8 @@ access can suggest but not edit.
 
 - `notion-create-comment` comments on a page, a block or selected text, or
   replies to a discussion; `notion-get-comments` reads them (resolved ones
-  too, on request).
+  too, on request), and names who wrote one an import brought from someone
+  with no account here.
 - `notion-update-comment`, `notion-delete-comment`,
   `notion-set-discussion-resolved` and `notion-set-comment-reaction` change
   them.

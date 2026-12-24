@@ -15,8 +15,10 @@ import { Confirm } from "../Confirm";
 import { useLive } from "../liveBus";
 import { prefNow } from "../myPrefs";
 import { ScreenBoundary } from "../ScreenBoundary";
+import { unheard } from "../unheard";
 import type { Words } from "../words";
-import type { Call, Room } from "./call";
+import type { Call } from "./call";
+import type { Room } from "./picks";
 import type { ThreadTools } from "./HuddleThread";
 import { isHuddleKey, isMuteKey, type HuddlePlace } from "./place";
 import { firstInThread, ThreadIntro } from "./ThreadIntro";
@@ -72,16 +74,22 @@ export function HuddlesHere(props: {
   const [ring, setRing] = useState<{ channel: string; room: Room; by: string } | null>(null);
   const callRef = useRef<Call | null>(null);
   callRef.current = call;
+  const again = useRef(0);
   const load = useCallback(async () => {
+    window.clearTimeout(again.current);
+    // quiet: not read, what was known stays, and it is read again shortly —
+    // never "no huddles" for one that couldn't be read. Someone in no
+    // workspace has none: they are read as they come into one.
     const answer = await callMethod("huddles.list");
     if (answer.ok) setRooms(Object.fromEntries((list<Room>(answer, "active") ?? []).map((room) => [room.channels[0], room])));
-    // Not read: what was known stays, and it is read again shortly — never
-    // "no huddles" for one that couldn't be read.
-    else window.setTimeout(() => void load(), 5000);
+    else if (answer.error !== "team_not_found") again.current = window.setTimeout(() => void load(), 5000);
   }, []);
-  useEffect(() => void (me && load()), [me, load]);
+  useEffect(() => {
+    if (me) void load();
+    return () => window.clearTimeout(again.current);
+  }, [me, load]);
   useLive((event) => {
-    if (event.type === "hello") void load();
+    if (unheard(event, /^huddle_/)) void load();
     if (event.type === "open_huddle") open(String(event.channel), event.thread ? String(event.thread) : undefined);
     if (event.type === "huddle_changed") {
       const room = event.room as Room;
@@ -121,7 +129,11 @@ export function HuddlesHere(props: {
     callRef.current?.leave();
     const thread = lobbyThread.current;
     lobbyThread.current = "";
-    const [answer, { Call }] = await Promise.all([callMethod("huddles.join", { channel, ...(thread ? { thread_ts: thread } : {}) }), import("./call")]);
+    const ask = () => callMethod("huddles.join", { channel, ...(thread ? { thread_ts: thread } : {}) });
+    const [first, { Call }] = await Promise.all([ask(), import("./call")]);
+    // One of a channel seen from outside: the reader comes into the channel with it.
+    const outside = !first.ok && first.error === "not_in_channel" && (await callMethod("conversations.join", { channel })).ok;
+    const answer = outside ? await ask() : first;
     setLobby("");
     if (!answer.ok) return props.failed(answer.error);
     const made = new Call(me, channel, answer.room as Room, String(answer.ticket), answer.media as Place | undefined, () => setCall((now) => (now === made ? null : now)));
@@ -145,7 +157,7 @@ export function HuddlesHere(props: {
   const { placeOf } = props;
   // ⌘⌥⇧H: out of the huddle the reader is in, else the window before one
   // in the open conversation (or that window closed again); ⇧⌘Space: muted
-  // or not. Like Slack's, they work in a field being written in too.
+  // or not. They work in a field being written in too.
   const keyed = useRef({ open, lobby, current: props.current, placeOf });
   keyed.current = { open, lobby, current: props.current, placeOf };
   useEffect(() => {
@@ -192,7 +204,7 @@ export function HuddlesHere(props: {
         )}
         {ring && !lobby && (
           <ScreenBoundary key={`ring ${ring.room.id}`} t={t} over onClose={() => setRing(null)}>
-            <Ring t={t} who={names[ring.by] ?? ""} place={placeOf(ring.channel)?.channel ? placeOf(ring.channel)!.name : ""} user={ring.by}
+            <Ring t={t} who={names[ring.by] ?? ""} channel={ring.channel} place={placeOf(ring.channel)?.channel ? placeOf(ring.channel)!.name : ""} user={ring.by}
               onClose={() => setRing(null)} onJoin={() => open(ring.channel)} />
           </ScreenBoundary>
         )}

@@ -40,7 +40,7 @@ func pageWorkspaceMoveClosedPages(app core.App, move storedPageWorkspaceMove) (i
 	count := 0
 	err = app.DB().NewQuery(pageTreeSQL + `
 		SELECT COUNT(*) FROM [[tree]]
-		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]] AND [[page]].[[workspace]] = {:workspaceId}
+		CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]] AND [[page]].[[workspace]] = {:workspaceId}
 	`).Bind(params).Row(&count)
 	return count, err
 }

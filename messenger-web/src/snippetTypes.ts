@@ -1,5 +1,5 @@
-// The kinds a snippet may be, as Slack's "코드조각 생성" lists them, each
-// with the ending its file is named with (what its kind is read from).
+// The kinds a snippet may be, as "코드조각 생성" lists them, each with the
+// ending its file is named with (what its kind is read from).
 export const SNIPPET_TYPES: [string, string][] = [
   ["APL", "apl"], ["AppleScript", "applescript"], ["ASN.1", "asn1"], ["ASP.NET", "aspx"], ["Asterisk", "conf"], ["Bf", "bf"], ["C", "c"],
   ["C#", "cs"], ["C++", "cpp"], ["Clojure", "clj"], ["CMake", "cmake"], ["Cobol", "cob"], ["CoffeeScript", "coffee"], ["ColdFusion", "cfm"],

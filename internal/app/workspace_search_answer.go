@@ -204,7 +204,13 @@ func finishWorkspaceSearchAnswer(app core.App, userID string, response *workspac
 		resultPages[index] = &response.Results[index].Page
 	}
 	pagesTitleSpansAsRead(app, userID, resultPages)
-	if err := errors.Join(withPageContents(app, resultPages), nameUntitledDatabasesBySources(app, readerCloser(app, userID), resultPages)); err != nil {
+	closer, inline := readerCloser(app, userID), []*pageResponse{}
+	for index, result := range response.Results {
+		if result.Database != nil && result.Database.ContainerID == result.Page.ID {
+			inline = append(inline, resultPages[index])
+		}
+	}
+	if err := errors.Join(inlineDatabaseTitleSpansAsRead(app, closer, inline), withPageContents(app, resultPages), nameUntitledDatabasesBySources(app, closer, resultPages)); err != nil {
 		return failedAnswering("contents", err)
 	}
 	profiles, err := readCanonicalActorProfiles(app, editors)

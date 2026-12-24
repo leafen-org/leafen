@@ -13,8 +13,8 @@
   "exceptionsDescription": "Postavite pristup koji se razlikuje od zadanog za određene osobe",
   "fullAccessEveryone": "Svi s punim pristupom",
   "fullAccess": "Puni pristup",
-  "fullAccessTip": "Ovo svojstvo prati bazu podataka: potpuni pristup tamo znači potpuni pristup ovdje",
-  "fullAccessStays": "Potpuni pristup bazi čini ovo svojstvo vidljivim i uredivim za {{who}}. Da biste ga sakrili od njih, smanjite taj pristup u dijeljenju baze.",
+  "fullAccessTip": "Ovo svojstvo prati bazu podataka: puni pristup tamo znači puni pristup ovdje",
+  "fullAccessStays": "Zbog punog pristupa bazi podataka ovo je svojstvo vidljivo i može ga uređivati {{who}}. Da biste ga sakrili, smanjite taj pristup u dijeljenju baze podataka.",
   "holderWorkspace": "Svi članovi radnog prostora",
   "holderTeamspaceMembers": "Članovi timskog prostora",
   "holderTeamspaceOwners": "Vlasnici timskog prostora",
@@ -56,9 +56,9 @@
     "unnamedGroup": "Naslijeđeno iz pristupa grupe"
   },
   "previewCondition": {
-    "mentioned": "Kada je odabrano u {{property}}",
-    "pageCreator": "Kada je korisnik izradio stranicu",
-    "highestWins": "Kad se nekoliko ovih primijeni na jednu stranicu, računa se najviši pristup."
+    "mentioned": "Kad je osoba odabrana u svojstvu {{property}}",
+    "pageCreator": "Kad je osoba stvorila stranicu",
+    "highestWins": "Kad za jednu stranicu vrijedi više ovih uvjeta, računa se najviši pristup."
   },
   "selfName": "{{name}} (vi)",
   "removeException": "Ukloni iznimku",
@@ -72,20 +72,23 @@
     "inherit": "Naslijedi iz baze podataka",
     "inheritDescription": "Svaka osoba zadržava postojeći pristup ovoj bazi podataka",
     "edit": "Može uređivati svojstvo i vrijednosti",
-    "editDescription": "Uredite vrijednosti i postavke ovog svojstva",
+    "editDescription": "Uređivanje vrijednosti i postavki ovog svojstva",
     "edit_values": "Može uređivati samo vrijednosti",
-    "edit_valuesDescription": "Uredite vrijednosti ovog svojstva",
+    "edit_valuesDescription": "Uređivanje vrijednosti ovog svojstva",
     "view": "Može pregledavati svojstvo i vrijednosti",
-    "viewDescription": "Pregledaj ovo svojstvo i njegove vrijednosti",
+    "viewDescription": "Pregledavanje svojstva i njegovih vrijednosti",
     "view_property": "Može pregledavati samo svojstvo",
-    "view_propertyDescription": "Pregledaj ovo svojstvo, ali ne i njegove vrijednosti",
+    "view_propertyDescription": "Pregledavanje svojstva, ali ne i njegovih vrijednosti",
     "none": "Nema pristupa",
     "noneDescription": "Ne može pregledavati svojstvo ni njegove vrijednosti",
     "viewPersonProperty": "Može pregledavati samo vrijednosti",
-    "viewPersonPropertyDescription": "Pregledaj vrijednosti ovog svojstva",
+    "viewPersonPropertyDescription": "Pregledavanje vrijednosti ovog svojstva",
     "nonePersonProperty": "Nema pristupa",
     "nonePersonPropertyDescription": "Ne može vidjeti vrijednosti svojstva"
   },
   "principalsLoadFailed": "Nije moguće učitati grupe i aplikacije",
-  "previewFailed": "Nije moguće učitati pretpregled."
+  "previewFailed": "Nije moguće učitati pretpregled.",
+  "holdersNamedMore_one": "{{names}} i još {{count}}",
+  "holdersNamedMore_few": "{{names}} i još {{count}}",
+  "holdersNamedMore_other": "{{names}} i još {{count}}"
 }

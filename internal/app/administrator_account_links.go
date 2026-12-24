@@ -16,8 +16,9 @@ import (
 // one-time link — a device code of the account (account_device_codes.go)
 // that lasts a week, as an invitation by name does — and the person who
 // opens it comes in and is asked to choose their password before anything
-// else (readAccountPasswordState asks it of every sign-in of an account
-// whose password nobody knows and that is to choose one). From then on they
+// else (firstPasswordAsked asks it of the first sign-in that may need one of
+// an account whose password nobody knows and that is to choose it, not of one
+// through a provider or the company's single sign-on). From then on they
 // log in with their email and that password in any browser, reset it
 // themselves where the server sends mail, and turn on two-step verification
 // themselves or as their organization requires. Where the server sends mail

@@ -79,9 +79,12 @@ func openPasskeyValue(app core.App, value string, target any) error {
 	return nil
 }
 
+// passkeyLoginRequests begin the request IDs of the sign-ins passkeys make.
+const passkeyLoginRequests = "passkey-login:"
+
 func passkeyLoginIdentity(ticket passkeyLoginTicket, proof []byte, input passkeyLoginFinishInput) authSessionReplayIdentity {
 	return authSessionReplayIdentity{
-		RequestID:   "passkey-login:" + ticket.ID,
+		RequestID:   passkeyLoginRequests + ticket.ID,
 		RequestHash: hashAuthMFAValue(string(proof) + "\x00" + input.Verifier + "\x00" + strconv.FormatBool(input.ReplaceOldestSession)),
 	}
 }
@@ -148,7 +151,7 @@ func finishPasskeyLogin(event *core.RequestEvent) error {
 		}
 		var receiptOwner string
 		err = tx.DB().NewQuery(`SELECT [[owner_id]] FROM {{leafen_auth_sessions}} WHERE [[request_id]] = {:request}` +
-			` AND [[request_id]] GLOB 'passkey-login:*' LIMIT 1`).Bind(dbx.Params{"request": replay.RequestID}).Row(&receiptOwner)
+			` AND [[request_id]] GLOB '` + passkeyLoginRequests + `*' LIMIT 1`).Bind(dbx.Params{"request": replay.RequestID}).Row(&receiptOwner)
 		if err == nil {
 			if receiptOwner != user.Id {
 				return errPasskeyInvalid

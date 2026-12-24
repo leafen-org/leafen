@@ -28,15 +28,16 @@ import { moveRefusalWords } from "@/lib/moveRefusalWords";
  * where it is. A database's page (`row`) goes there as a copy, as
  * before (useMoveCopy), and so does a page the person may not move — one they
  * lack full access to, and one with pages under it closed to the person,
- * which the server refuses to move: the copy card then says why first.
+ * which the server refuses to move: the copy card then says why first. The
+ * database's pages chosen together with it (`also`) are copied after it.
  */
 export function useMoveToWorkspace(
-  session: Session, movingPage: Page | undefined, to: Workspace | undefined, row: boolean, onStarted: () => void,
+  session: Session, movingPage: Page | undefined, to: Workspace | undefined, row: boolean, onStarted: () => void, also?: readonly Page[],
 ) {
   const { t } = useTranslation("moveToDialog");
   const productPages = useProductPages();
   const toast = useOptionalProductToast();
-  const copy = useMoveCopy(session, movingPage, to, onStarted);
+  const copy = useMoveCopy(session, movingPage, to, onStarted, also);
   return useCallback(async (destination: MoveDestination) => {
     if (row) return copy(destination);
     if (!movingPage || !to) return;
@@ -112,7 +113,7 @@ function moveNotes(t: (key: string, options?: Record<string, unknown>) => string
   // those who can open both (the server's page_workspace_move_synced_copies.go).
   const synced = (across.syncedCopiesOut ?? 0) + (across.syncedCopiesIn ?? 0);
   return [
-    ...(notes.length ? notes : [t("moveToDialog:move.nothingCut")]),
+    ...(notes.length ? [t("moveToDialog:move.cutsFollow"), ...notes] : [t("moveToDialog:move.nothingCut")]),
     ...(between ? [t("moveToDialog:move.across", { count: between })] : []),
     ...(synced ? [t("moveToDialog:move.acrossSynced", { count: synced })] : []),
     ...(across.sharedFiles ? [t("moveToDialog:move.sharedFiles", { count: across.sharedFiles })] : []),

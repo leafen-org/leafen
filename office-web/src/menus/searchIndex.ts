@@ -1,13 +1,15 @@
-// What the menus' search finds (Help › Search the menus, Alt+/, as the
-// original's): the lines of the menu bar by their words on the screen, and
-// every command of the engine the office doesn't leave out
-// (command-coverage.json) by the names Word's, Excel's and PowerPoint's
-// ribbons give it, in English and Korean, whatever the screen's language — so
-// that a command the original has no place for is found by the name its
-// person knows it by (the user's choice, 2026-12-14). A check that each such
-// command is found by its own names uses `engineCommands` and `find` as the
-// search does.
+// What the menus' search finds (Help › Search the menus, Alt+/): the lines of
+// the menu bar by their words on the screen, and every command of the engine
+// the office doesn't leave out (command-coverage.json) by the names Word's,
+// Excel's and PowerPoint's ribbons give it, in English and Korean, whatever the
+// screen's language — so that a command the menus have no place for is found by
+// the name its person knows it by (the user's choice, 2026-12-14). A check that
+// each such command is found by its own names uses `engineCommands` and `find`
+// as the search does.
 import type { Kind } from "../engine";
+import { chartKinds } from "./sheetCharts";
+import { themes } from "./sheetTheme";
+import { transitionKeys } from "./slideMotion";
 import { linesOf, menuOff, type Do, type Here, type Lines, type Menu, type Page } from "./types";
 
 /**
@@ -23,21 +25,43 @@ export type Coverage = Record<Kind, Record<string, Covered>>;
 /** Words as they are matched: in one case and form, without spaces and the marks between words. */
 const plain = (text: string) => text.toLowerCase().normalize("NFKC").replace(/[\s.…·&/()'’-]+/gu, "");
 
+/** Names lines of the menus went by before, or go by elsewhere: a line, and what is under it, is still found by them. */
+const alsoCalled: Partial<Record<string, string[]>> = {
+  "insert.smartChips": ["Smart chips", "스마트 칩"],
+  "insert.blocks": ["Building blocks", "문서 블록"],
+  "insert.wordArt": ["Word art", "WordArt", "워드아트"],
+};
+
+/** What is chosen in the side sheet a line opens, by its words' keys: the line is found by each. */
+const inItsSheet: Partial<Record<string, string[]>> = {
+  "format.conditional": ["rule.greater", "rule.less", "rule.equal", "rule.contains", "rule.blank", "rule.filled", "rule.between", "rule.duplicate", "rule.expression", "rule.scale", "rule.bars", "rule.clear"],
+  "insert.chart": chartKinds.flatMap(({ kinds }) => kinds.map(({ label }) => label)),
+  "slides.transition": [...transitionKeys, "transition.all"],
+  "slides.theme": ["slides.importTheme"],
+};
+/** The names in it that are no word of the screens': the themes offered. */
+const namedInIt: Partial<Record<string, string[]>> = {
+  "format.theme": themes.map((theme) => theme.name),
+  "slides.theme": ["DeckCraft", "Harbor", "Ember", "Meadow", "Nocturne", "Paper", "Coral Reef", "Slate"],
+};
+
 /** The menu bar's lines that do something where the person is, each with its path of menus. */
 export function menuLines(menus: Menu[], here: Here, page: Page, say: (key: string) => string): Found[] {
   const found: Found[] = [];
-  const walk = (lines: Lines, path: string[], place: string) => {
+  const walk = (lines: Lines, path: string[], place: string, above: string[]) => {
     for (const line of linesOf(lines, here)) {
-      if (line === "line" || line.off?.(here, page)) continue;
+      if (line === "line" || line.off?.(here, page) || line.hidden?.(page)) continue;
       // By the words the line shows where the person is ("Delete row 3", a theme builder's New layout), as the menu does.
       const name = line.textAt?.(here) ?? line.text ?? say(line.label);
       const at = `${place} › ${line.label}${line.text ? `(${line.text})` : ""}`;
-      if (line.sub) walk(line.sub, [...path, name], at);
-      else if (line.do) found.push({ name, where: path.join(" › "), also: [], do: line.do, place: at });
+      const also = [...above, ...(alsoCalled[line.label] ?? []), ...(line.sub ? [] : [...(inItsSheet[line.label] ?? []).map(say), ...(namedInIt[line.label] ?? [])])];
+      for (const { layout, do: put } of line.drawn?.tiles ?? []) if (layout) found.push({ name: layout, where: path.join(" › "), also, do: put, place: `${at}(${layout})` });
+      if (line.sub) walk(line.sub, [...path, name], at, also);
+      else if (line.do) found.push({ name, where: path.join(" › "), also, do: line.do, place: at });
     }
   };
   // A menu greyed where the person is finds none of its lines, as it opens none.
-  for (const menu of menus) if (!menuOff(menu, here)) walk(menu.lines, [say(menu.label)], `menu:${menu.label}`);
+  for (const menu of menus) if (!menuOff(menu, here)) walk(menu.lines, [say(menu.label)], `menu:${menu.label}`, []);
   return found;
 }
 

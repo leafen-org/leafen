@@ -1,5 +1,5 @@
-// Which of a workbook's sheets are published to the web, in the publish window's settings (PublishWindow.tsx), as the
-// original's: a pill with a list under it — the entire document, or the sheets ticked one by one once that is off.
+// Which of a workbook's sheets are published to the web, in the publish window's settings (PublishWindow.tsx): a pill
+// with a list under it — the entire document, or the sheets ticked one by one once that is off.
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@leafen/shared-web/icons";
 import { t } from "./i18n";

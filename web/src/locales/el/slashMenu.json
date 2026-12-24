@@ -30,8 +30,8 @@
   "appMark": "Εφαρμογή · {{app}}",
   "pluginMark": "Πρόσθετο σελίδας · {{app}}",
   "appBlockDescription": "Ένα μπλοκ που εμφανίζει η εφαρμογή {{app}} στο δικό της πλαίσιο.",
-  "pluginBlockDescription": "Ένα μπλοκ που εμφανίζει η εφαρμογή {{app}} στο δικό της πλαίσιο.",
+  "pluginBlockDescription": "Ένα μπλοκ που εμφανίζει το πρόσθετο {{app}} στο δικό του πλαίσιο.",
   "appActionDescription": "Εκτελεί εδώ μια ενέργεια της εφαρμογής {{app}}.",
-  "pluginActionDescription": "Εκτελεί εδώ μια ενέργεια της εφαρμογής {{app}}.",
+  "pluginActionDescription": "Εκτελεί εδώ μια ενέργεια του πρόσθετου {{app}}.",
   "betaMark": "Βήτα"
 }

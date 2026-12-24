@@ -5,6 +5,7 @@
 // facts and its bytes as the editor's host answers them, while what draws it
 // to read comes (read.ts).
 import { loadSession } from "@leafen/shared-web/authSessionStore";
+import { hasLine } from "@leafen/shared-web/filesComing";
 import { changedHere } from "@leafen/shared-web/offlineKept";
 import { engineOf } from "./kinds";
 import { sendLeftSave, withLeft } from "./leftSaves";
@@ -46,6 +47,8 @@ export function beginOpening(fileId: string, hangul: boolean): void {
   if (begun.has(fileId) || taken.has(fileId)) return;
   const base = held(hangul ? hangulBase() : engineBase());
   const facts = held(driveFacts(fileId));
+  // From the page's start: what another tab reads ahead waits (shared-web filesComing.ts), and then for the file and its editor.
+  void held(hasLine(Promise.all([base, facts])));
   void Promise.all([base, facts]).then(([at, first]) => {
     if (!at || first.capabilities?.canDownload === false) return;
     if (hangul) return readyHangul(at);
@@ -58,7 +61,7 @@ export function beginOpening(fileId: string, hangul: boolean): void {
   const waits = kept ? undefined : changedHere(loadSession()?.user.id ?? "").then((files) => files.includes(fileId), () => false);
   // A save a page of the file left on this device goes to the drive first (leftSaves.ts), as its facts are asked.
   const left = waits && held(waits.then((here) => (here ? undefined : sendLeftSave(fileId))));
-  // Not opened at all where it may only be seen: the editor doesn't open it (Editor.tsx).
+  // Not opened at all where it may only be seen: the editor doesn't open it (useOpenFile.ts).
   const reached = kept ? undefined : held(facts.then(async (first): Promise<Reached | null> => {
     if (first.capabilities?.canDownload === false) throw new Error("the file is only to be seen");
     if (await waits) return null;

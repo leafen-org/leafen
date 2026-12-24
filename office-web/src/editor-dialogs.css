@@ -1,0 +1,15 @@
+/* An editor's windows: their corners 28 on the home's ground, the title 24 on a line of 32 (24 above it, 16 under),
+   what they say 14 on 20 in the second ink, and their buttons round and 40 high, 24 from the window's foot and from
+   what is over them — the one that does it filled, the others its words alone in the accent. A window with a look of
+   its own (Publish to the web, the asking window, Details …) keeps it: these weigh no more than the base they change
+   (:where), so its own rules win wherever they are. A home's windows are the home's (home-dialogs.css). */
+.office :where(.dialog) { border-radius: 28px; background: var(--home); }
+.office :where(.dialog) h2 { color: var(--text); font-size: 24px; font-weight: 400; line-height: 32px; }
+.office :where(.dialog) > p:not([class]) { margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.office :where(.dialog) .field.outlined > span { background: var(--home); }
+.office :where(.dialog) > .dialog-buttons { margin-block-start: 8px; }
+.office :where(.dialog .dialog-buttons) .pill { justify-content: center; min-width: 64px; height: 40px; padding: 0 24px; border-radius: 20px; font-size: 14px; font-weight: 500; }
+.office :where(.dialog .dialog-buttons) .pill:not(.primary) { padding: 0 12px; border-color: transparent; background: transparent; color: var(--accent); }
+.office :where(.dialog .dialog-buttons) .pill:not(.primary):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+/* One there is nothing for yet, as Replace with nothing found, is greyed as the filled one is. */
+.office :where(.dialog .dialog-buttons) .pill:not(.primary):disabled { background: transparent; color: color-mix(in srgb, var(--text) 38%, transparent); cursor: default; }

@@ -96,7 +96,7 @@ func notionCommentMarkedInto(app core.App, comment storedComment, blockID string
 // whose marks stand in a block's text in a page's or a database page's
 // (room) text.
 func notionBlockMarkThreads(app core.App, room, blockID string) []string {
-	document, found, err := loadYgoDoc(app, room)
+	document, found, err := readPageText(app, room)
 	// dropped read: unread, the block lists no marked discussions this time; nothing is changed
 	if err != nil || !found {
 		return nil

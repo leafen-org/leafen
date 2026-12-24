@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type HTMLAttributes } from "react";
+import { keepFootBarClear } from "@/lib/footBarRoom";
 import styles from "./AdministratorSettingsPage.module.css";
 
 /**
@@ -10,7 +11,8 @@ import styles from "./AdministratorSettingsPage.module.css";
  * its button under the last field — takes its own place under that field
  * rather than covering it (2026-11-21, iPhone: the backups' "보관할 백업 수"
  * went under the bar as it said a recovery code was needed). Further from
- * its place, as while the person reads up the section, it stays stuck.
+ * its place, as while the person reads up the section, it stays stuck. The
+ * cards and notices along the window's foot stand over it (lib/footBarRoom.ts).
  */
 export function SettingsSaveBar({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   const bar = useRef<HTMLDivElement>(null);
@@ -38,8 +40,10 @@ export function SettingsSaveBar({ className, ...props }: HTMLAttributes<HTMLDivE
     keepRoom();
     const observer = new ResizeObserver(keepRoom);
     observer.observe(element);
+    const footLeft = keepFootBarClear(element, scroller);
     return () => {
       observer.disconnect();
+      footLeft();
       scroller.style.scrollPaddingBottom = "";
     };
   }, []);

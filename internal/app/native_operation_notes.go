@@ -32,9 +32,9 @@ func init() {
 		"using the app does at its screen, for the administrator (reason up to 500 characters); block also ends that guest's " +
 		"session and keeps its address out of the link."
 	upload := fmt.Sprintf("From an MCP connection a file goes up without the connection's key: notion-create-file-upload gives an address "+
-		"for one file of up to %d MiB, good for %d minutes (curl -F 'file=@<path>' '<upload_url>'), whose file_upload_id is the file's fileId — "+
+		"for one file of up to %s, to begin sending within %d minutes (curl -F 'file=@<path>' '<upload_url>'), whose file_upload_id is the file's fileId — "+
 		"in a files property by the property's name (notion-update-page, POST /database-rows/{rowId}/page/values) or in a page's file block.",
-		mcpFileUploadMaximumBytes>>20, int(mcpFileUploadCapabilityTTL.Minutes()))
+		requestBodyAmount(fileTransferMaxFileBytes), int(mcpFileUploadCapabilityTTL.Minutes()))
 	for id, note := range map[string]string{
 		"GET /pages/{id}/content-graph/changes": graphChanges,
 		"POST " + fileTransferDirectUploadPath:  upload,

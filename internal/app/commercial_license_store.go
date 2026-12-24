@@ -135,7 +135,7 @@ func keepCommercialLicenseAudit(tx core.App, actorID, field, from, to string) er
 	}
 	_, err := tx.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
 		"id": core.GenerateDefaultRandomId(), "actor_id": actorID, "revision": revision,
-		"field": field, "from_value": from, "to_value": to, "created_at": time.Now().UnixMilli(),
+		"field": field, "from_value": from, "to_value": to, "details": serverAuditThrough(tx), "created_at": time.Now().UnixMilli(),
 	}).Execute()
 	return err
 }

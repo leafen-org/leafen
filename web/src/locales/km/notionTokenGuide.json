@@ -1,33 +1,37 @@
 {
-  "region": "ការណែនាំថូខឹន Notion",
+  "region": "ការណែនាំតូខេន Notion",
   "steps": [
     {
       "title": "បើកទំព័រតូខេនពី Leafen",
-      "caption": "នៅក្នុង Leafen ការចុច “បើកទំព័រតូខេនរបស់ Notion” នឹងបើកឧបករណ៍អ្នកអភិវឌ្ឍន៍របស់ Notion ក្នុងផ្ទាំងថ្មី។"
+      "caption": "នៅក្នុង Leafen ការចុច “បើកទំព័រតូខេន Notion” នឹងបើកឧបករណ៍អ្នកអភិវឌ្ឍន៍របស់ Notion ក្នុងផ្ទាំងថ្មី។"
     },
     {
       "title": "បង្កើតការតភ្ជាប់",
-      "caption": "នៅលើ app.notion.com/developers/connections (ការតភ្ជាប់អ្នកអភិវឌ្ឍន៍ ក្នុងឧបករណ៍អ្នកអភិវឌ្ឍន៍របស់ Notion) អ្នកចុច “ការតភ្ជាប់ថ្មី”។"
+      "caption": "នៅលើ app.notion.com/developers/connections (Developer connections នៅក្នុងឧបករណ៍អ្នកអភិវឌ្ឍន៍របស់ Notion) អ្នកចុច “New connection”។"
     },
     {
-      "title": "ដាក់ឈ្មោះ ហើយបង្កើតវា",
-      "caption": "អ្នកដាក់ឈ្មោះវាក្នុង “ឈ្មោះការតភ្ជាប់” ដូចជា Leafen ទុក “តូខេន API” ដូចដើម ហើយចុច “បង្កើតការតភ្ជាប់”។"
+      "title": "ដាក់ឈ្មោះវា ហើយបង្កើតវា",
+      "caption": "អ្នកដាក់ឈ្មោះវាក្នុង “Connection name” ដូចជា Leafen រក្សា “API token” ទុក “Token expiration” ជា “No expiration” ហើយចុច “Create connection”។"
     },
     {
-      "title": "ជ្រើសរើសទំព័រដែលត្រូវផ្លាស់",
-      "caption": "នៅក្នុង “សិទ្ធិចូលប្រើខ្លឹមសារ” របស់ការតភ្ជាប់ អ្នកចុច “កែសិទ្ធិ” ជ្រើសរើសទំព័រកំពូលដែលត្រូវផ្លាស់ ហើយចុច “រក្សាទុក”។"
+      "title": "ជ្រើសរើសទំព័រដែលត្រូវផ្លាស់ទី",
+      "caption": "នៅក្នុង “Content access” របស់ការតភ្ជាប់ អ្នកចុច “Edit access” បើកក្រុមនានា (កន្លែងក្រុម ទំព័រឯកជន និងផ្សេងៗរបស់អ្នក) ធីកទំព័រកម្រិតកំពូលដែលត្រូវផ្លាស់ទី ហើយចុច “Save”។"
+    },
+    {
+      "title": "ជ្រើសរើសអ្វីដែលវាអាចអានបាន",
+      "caption": "បន្តចុះក្រោមក្នុង “Configuration” ក្រោម “Capabilities” “Read content” និង “Read comments” ត្រូវបានធីក ហើយ “Read user information including email addresses” ត្រូវបានជ្រើសរើស។"
     },
     {
       "title": "ចម្លងតូខេន API",
-      "caption": "នៅក្នុង “ការកំណត់” អ្នកពិនិត្យថា “អានខ្លឹមសារ” ត្រូវបានធីក ហើយចម្លងតូខេន (ntn_…) នៅក្បែរ “តូខេន API”។"
+      "caption": "នៅផ្នែកខាងលើនៃ “Configuration” អ្នកចម្លងតូខេន (ntn_…) ដោយប្រើប៊ូតុងចម្លងនៅក្បែរ “API token”។"
     },
     {
-      "title": "ដាក់តូខេនចូលក្នុង Leafen",
-      "caption": "ត្រឡប់មក Leafen វិញ អ្នកបិទភ្ជាប់តូខេនក្នុងប្រអប់ “តូខេន API របស់ Notion” ហើយចុច “រក្សាទុកតូខេន”។"
+      "title": "បញ្ចូលតូខេនទៅក្នុង Leafen",
+      "caption": "ត្រឡប់ទៅ Leafen វិញ អ្នកបិទភ្ជាប់តូខេនក្នុងវាល “តូខេន API របស់ Notion” ហើយចុច “រក្សាទុកតូខេន”។"
     },
     {
-      "title": "ជ្រើសរើសអ្វីដែលត្រូវផ្លាស់",
-      "caption": "អ្នកជ្រើសរើសទំព័រ និងមូលដ្ឋានទិន្នន័យដែលត្រូវផ្លាស់ ពីអ្វីដែលការតភ្ជាប់អាចចូលដល់។ ការស្វែងរកក៏រកឃើញទំព័រកាន់តែជ្រៅផងដែរ។"
+      "title": "ជ្រើសរើសអ្វីដែលត្រូវផ្លាស់ទី",
+      "caption": "អ្នកជ្រើសរើសទំព័រ និងមូលដ្ឋានទិន្នន័យដែលត្រូវផ្លាស់ទីពីអ្វីដែលការតភ្ជាប់អាចឈានដល់។ ការស្វែងរកក៏អាចរកឃើញទំព័រជ្រៅៗផងដែរ។"
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "ឧបករណ៍អ្នកអភិវឌ្ឍន៍",
-    "devConnections": "ការតភ្ជាប់អ្នកអភិវឌ្ឍន៍",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "ចាប់ផ្តើម",
-      "វើកឃ័រ",
-      "ការតភ្ជាប់អ្នកអភិវឌ្ឍន៍",
-      "តូខេនចូលប្រើផ្ទាល់ខ្លួន",
-      "តូខេន MCP"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "ថ្មី",
-    "newConnection": "ការតភ្ជាប់ថ្មី",
-    "columns": [
-      "ការតភ្ជាប់",
-      "អាចដំឡើងបានក្នុង",
-      "ប្រភេទផ្ទៀងផ្ទាត់",
-      "ម្ចាស់",
-      "បានបង្កើត"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "កន្លែងការងាររបស់ខ្ញុំ",
-    "modalTitle": "ការតភ្ជាប់ថ្មី",
-    "modalLead": "ការតភ្ជាប់មួយអនុញ្ញាតឱ្យកម្មវិធី ភ្នាក់ងារ និងលំហូរការងារ ចូលប្រើ Notion។ វាអាចគ្របដណ្តប់កន្លែងធ្វើការមួយ ឬច្រើន។",
-    "nameLabel": "ឈ្មោះការតភ្ជាប់",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "វិធីសាស្ត្រផ្ទៀងផ្ទាត់",
-    "apiToken": "តូខេន API",
-    "apiTokenDesc": "ថូខឹន API ថេរសម្រាប់កន្លែងការងារមួយ ដែលអ្នកសហការចែករំលែកគ្នា និងមានការកំណត់ការចូលប្រើដោយឡែក។ មិនអាចដាក់នៅលើ Marketplace បានទេ។",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 សម្រាប់អ្នកប្រើម្នាក់ៗ ដែលចូលដល់បានតែអ្វីដែលអ្នកប្រើដែលបានចូលមានសិទ្ធិប៉ុណ្ណោះ។ វាដំណើរការឆ្លងកន្លែងធ្វើការ និងអាចដាក់នៅលើ Marketplace។",
-    "terms": "ការបង្កើតការតភ្ជាប់មានន័យថាអ្នកយល់ព្រមនឹងលក្ខខណ្ឌអ្នកអភិវឌ្ឍន៍របស់ Notion។",
-    "createButton": "បង្កើតការតភ្ជាប់",
-    "connectionTabs": [
-      "ការកំណត់",
-      "សិទ្ធិចូលប្រើខ្លឹមសារ",
-      "សិទ្ធិចូលប្រើភ្នាក់ងារ",
-      "វេបហុក",
-      "ម្ចាស់"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "ទំព័រ និងមូលដ្ឋានទិន្នន័យដែលការតភ្ជាប់នេះអាចប្រើបាន",
-    "editAccess": "សិទ្ធិកែសម្រួល",
-    "contentSearch": "ស្វែងរកទំព័រ ឬកន្លែងក្រុម",
-    "pageAccessTitle": "គ្រប់គ្រងសិទ្ធិចូលប្រើទំព័រ",
-    "pageAccessDesc": "កំណត់ថាតើការតភ្ជាប់នេះអាចចូលប្រើទំព័រណាខ្លះ។ ទំព័រដែលមិនបានភ្ជាប់អាចបន្ថែមតាមរយៈការស្វែងរក។",
-    "pagePick": "ជ្រើសរើសទំព័រ",
-    "pageSearch": "ស្វែងរកទំព័រ",
-    "privatePages": "ឯកជន",
-    "topPages": "ទំព័រកម្រិតកំពូល",
-    "selectAll": "ជ្រើសរើសទាំងអស់",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "វិគីក្រុម",
-      "កំណត់ហេតុកិច្ចប្រជុំ"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "បោះបង់",
-    "save": "រក្សាទុក",
-    "tokenSectionTitle": "តូខេនសមាហរណកម្ម",
-    "tokenSectionDesc": "សំណើ API ទៅកាន់កន្លែងការងារនេះ ផ្ទៀងផ្ទាត់ដោយតូខេននេះ។ អ្នកណាក៏ដោយដែលកាន់តូខេនអាចធ្វើសកម្មភាពជំនួសការតភ្ជាប់នេះបាន ដូច្នេះសូមរក្សាវាជាការសម្ងាត់។",
-    "wsLabel": "អាចដំឡើងបានក្នុង",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "សមត្ថភាព",
-    "capabilitiesDesc": "អ្វីដែលការតភ្ជាប់នេះអាចធ្វើបាន នៅពេលគេហៅវាដោយថូខឹន API របស់វា",
-    "contentCapabilities": "សមត្ថភាពមាតិកា",
-    "readContent": "អានមាតិកា",
-    "readContentDesc": "មើលទំព័រ និងធាតុមូលដ្ឋានទិន្នន័យដែលមានស្រាប់"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "ការបង្កើតតូខេន Notion និងការផ្តល់វាឲ្យ Leafen"
 }

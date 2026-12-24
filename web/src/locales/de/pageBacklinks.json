@@ -1,7 +1,7 @@
 {
   "toggle": {
-    "count_one": "{{count}} Rückverweis",
-    "count_other": "{{count}} Rückverweise",
+    "count_one": "{{count}} Backlink",
+    "count_other": "{{count}} Backlinks",
     "partial_one": "{{count}}+ Rückverweis",
     "partial_other": "{{count}}+ Rückverweise"
   },
@@ -10,7 +10,7 @@
     "loading": "Rückverweise werden geladen …"
   },
   "fallback": {
-    "linkedPageBlock": "Verlinkter Seitenblock",
+    "linkedPageBlock": "Block mit Seitenlink",
     "linkedToPage": "Mit dieser Seite verlinkt",
     "mentioned": "Hat diese Seite erwähnt"
   },

@@ -12,6 +12,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
+
+	"leafen.org/leafen/internal/zipentry"
 )
 
 // untitled names what has no name in the document's language.
@@ -197,7 +199,7 @@ func workspaceExportSortedPageIDs(document *workspaceExportDocument) []string {
 }
 
 func (writer *workspaceExportDocumentWriter) writeEntry(name, content string) error {
-	header := &zip.FileHeader{Name: name, Method: zip.Deflate, Flags: 0x0800}
+	header := zipentry.File(name, zip.Deflate)
 	header.SetModTime(workspaceExportZipTime(writer.job))
 	entry, err := writer.archive.CreateHeader(header)
 	if err != nil {

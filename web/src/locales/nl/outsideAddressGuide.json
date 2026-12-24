@@ -16,18 +16,18 @@
     },
     {
       "title": "Overal te openen",
-      "caption": "Je telefoon, mensen met wie je samenwerkt en AI-apps zoals Claude openen Leafen op dat adres."
+      "caption": "Je telefoon, mensen met wie je samenwerkt en AI-apps openen Leafen op dat adres."
     }
   ],
   "networkScene": {
-    "title": "Vandaag alleen dit netwerk",
-    "caption": "Op dit moment openen telefoons en computers op hetzelfde netwerk Leafen. Buiten dat netwerk komen ze er niet in."
+    "title": "Nu alleen dit netwerk",
+    "caption": "Op dit moment kunnen telefoons en computers Leafen alleen openen als ze op hetzelfde netwerk zitten. Daarbuiten komen ze er niet in."
   },
   "mock": {
     "pageTitle": "Aan de slag",
     "unreachable": "Deze site is niet bereikbaar",
     "chatApp": "AI-app",
-    "chatAsk": "Zoek de notulen van vorige week in Leafen",
-    "chatAnswer": "Gevonden in de 'Notulen' van Leafen"
+    "chatAsk": "Zoek de vergadernotities van vorige week in Leafen",
+    "chatAnswer": "Gevonden in “Vergadernotities” in Leafen"
   }
 }

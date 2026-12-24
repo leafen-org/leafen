@@ -2,6 +2,7 @@
 // to this device, or without the server — and what that leaves one with.
 import { useRef, useState } from "react";
 import { madeHere } from "@leafen/shared-web/offlineKept";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { FOLDER, type DriveFile } from "../api";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -16,10 +17,11 @@ export function OfflineStatus() {
   const [menu, setMenu] = useState<{ end: number; y: number } | null>(null);
   if (!on) return null;
   const count = list?.files.length ?? 0;
+  const reads = list?.files.filter((file) => file.reads).length ?? 0;
   const label = away ? t("offline.away") : progress ? t("offline.keeping", { done: progress.done, of: progress.of }) : t("offline.ready");
   const open = () => {
     const at = button.current!.getBoundingClientRect();
-    setMenu({ end: at.right, y: at.bottom + 4 });
+    setMenu({ end: endOf(at), y: at.bottom + 4 });
   };
   return (
     <>
@@ -31,7 +33,7 @@ export function OfflineStatus() {
         <Menu
           items={[
             { label, heading: true },
-            { label: t("offline.files", { count }), hint: t(away ? "offline.awayHint" : "offline.readyHint"), disabled: true },
+            { label: t("offline.files", { count }), hint: reads ? t("offline.reads", { count: reads }) : t(away ? "offline.awayHint" : "offline.readyHint"), disabled: true },
             ...(waiting ? ([{ label: t("offline.waiting", { count: waiting }), hint: t("offline.waitingHint"), disabled: true }] as MenuItem[]) : []),
             "separator",
             { label: t("offline.settings"), icon: "settings", onSelect: () => go("/drive/settings") },

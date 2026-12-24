@@ -15,8 +15,8 @@
     "deletePageForever": "{{title}} dauerhaft löschen"
   },
   "confirm": {
-    "legalHoldError": "Eine aktive rechtliche Sperre schützt diese Seite, daher kann sie nicht gelöscht werden. Sobald die Sperre aufgehoben ist, kann sie gelöscht werden.",
-    "legalHoldErrorDatabase": "Eine aktive rechtliche Sperre schützt diese Datenbank, daher kann sie nicht gelöscht werden. Sobald die Sperre aufgehoben ist, kann sie gelöscht werden.",
+    "legalHoldError": "Ein aktiver Legal Hold schützt diese Seite, daher kann sie nicht gelöscht werden. Sobald der Legal Hold aufgehoben ist, kann sie gelöscht werden.",
+    "legalHoldErrorDatabase": "Ein aktiver Legal Hold schützt diese Datenbank, daher kann sie nicht gelöscht werden. Sobald der Legal Hold aufgehoben ist, kann sie gelöscht werden.",
     "deletePage": "Diese Seite dauerhaft löschen?",
     "restoreToPrivate": "Diese Seite wiederherstellen?",
     "restoreToPrivateDetail": "Da die übergeordnete Seite gelöscht wurde, wird diese Seite in deine privaten Seiten verschoben und die bisherigen Berechtigungen werden entfernt."
@@ -28,22 +28,24 @@
     "deletingAlready": "Diese Seite wird bereits dauerhaft gelöscht. Sobald der Vorgang abgeschlossen ist, wird sie aus dem Papierkorb entfernt.",
     "restoredMeanwhile": "Diese Seite wurde in der Zwischenzeit an anderer Stelle wiederhergestellt und daher nicht endgültig gelöscht.",
     "databaseGoneMeanwhile": "Diese Datenbank wurde in der Zwischenzeit an anderer Stelle endgültig gelöscht oder für dich gesperrt.",
-    "databaseRestoredMeanwhile": "Diese Datenbank wurde in der Zwischenzeit an anderer Stelle wiederhergestellt und daher nicht endgültig gelöscht."
+    "databaseRestoredMeanwhile": "Diese Datenbank wurde in der Zwischenzeit an anderer Stelle wiederhergestellt und daher nicht endgültig gelöscht.",
+    "tabsLeftOut_one": "{{count}} Tab, der eine andere Datenbank angezeigt hat, wurde nicht wiederhergestellt. Diese Datenbank wurde gelöscht oder du hast keinen Zugriff darauf.",
+    "tabsLeftOut_other": "{{count}} Tabs, die andere Datenbanken angezeigt haben, wurden nicht wiederhergestellt. Diese Datenbanken wurden gelöscht oder du hast keinen Zugriff darauf."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} hat diese Seite {{when}} in den Papierkorb verschoben.",
-    "deletedIn_one": "Sie wird nach {{count}} weiterem Tag endgültig gelöscht.",
-    "deletedIn_other": "Sie wird nach {{count}} weiteren Tagen endgültig gelöscht.",
+    "deletedIn_one": "Sie wird nach {{count}} weiterem Tag dauerhaft gelöscht.",
+    "deletedIn_other": "Sie wird nach {{count}} weiteren Tagen dauerhaft gelöscht.",
     "when": {
-      "justNow": "Jetzt gerade",
-      "minutes_one": "Vor {{count}} Minute",
-      "minutes_other": "Vor {{count}} Minuten",
-      "hours_one": "Vor {{count}} Stunde",
-      "hours_other": "Vor {{count}} Stunden",
-      "days_one": "Vor {{count}} Tag",
-      "days_other": "Vor {{count}} Tagen"
+      "justNow": "gerade eben",
+      "minutes_one": "vor {{count}} Minute",
+      "minutes_other": "vor {{count}} Minuten",
+      "hours_one": "vor {{count}} Stunde",
+      "hours_other": "vor {{count}} Stunden",
+      "days_one": "vor {{count}} Tag",
+      "days_other": "vor {{count}} Tagen"
     },
-    "keptByHold": "Eine aktive rechtliche Sperre schützt sie, daher wird sie nicht dauerhaft gelöscht.",
+    "keptByHold": "Ein aktiver Legal Hold schützt sie, daher wird sie nicht dauerhaft gelöscht.",
     "restore": "Seite wiederherstellen",
     "deleteForever": "Dauerhaft löschen"
   },
@@ -58,16 +60,16 @@
     "searchPages": "Seiten suchen"
   },
   "retention": "Seiten werden nach 30 Tagen im Papierkorb automatisch gelöscht",
-  "retentionHeld": "– jedoch nicht Seiten, die eine aktive rechtliche Sperre schützt; sie bleiben, bis die Sperre aufgehoben wird.",
+  "retentionWithHeld": "Seiten werden nach 30 Tagen im Papierkorb automatisch gelöscht – außer Seiten, die ein aktiver Legal Hold schützt: Sie bleiben, bis er aufgehoben wird.",
   "phone": {
-    "nothingToShow": "Keine Ergebnisse zum Anzeigen",
-    "searchClear": "Suche löschen",
-    "noResults": "Keine Ergebnisse",
+    "nothingToShow": "Keine Treffer",
+    "searchClear": "Suche leeren",
+    "noResults": "Keine Treffer",
     "searchPages": "Seiten suchen",
     "searchTeamspaces": "Teamspaces suchen",
     "meMark": "(Du)",
     "removeChoice": "{{name}} entfernen"
   },
-  "deleteForeverNotAllowed": "Zum endgültigen Löschen dieser Seite fehlt dir eine Berechtigung.",
+  "deleteForeverNotAllowed": "Zum dauerhaften Löschen dieser Seite fehlt dir eine Berechtigung.",
   "restoreNotAllowed": "Zum Wiederherstellen dieser Seite ist Bearbeitungszugriff erforderlich. Bitte eine Person mit Bearbeitungszugriff, die Seite wiederherzustellen."
 }

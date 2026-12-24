@@ -24,17 +24,7 @@ func (r *durableJobRunner) cleanupWorkspaceArchiveImport(job storedJob, payload 
 	if err := removeWorkspaceImportArchivePreparationFiles(r.app.DataDir(), job.ID); err != nil {
 		return err
 	}
-	var page struct {
-		PageID string `db:"page_id"`
-	}
-	err := r.app.DB().NewQuery(`
-		SELECT [[page_id]] FROM {{leafen_workspace_archive_import_pages}}
-		WHERE [[job_id]] = {:jobId} ORDER BY [[sequence]] LIMIT 1
-	`).Bind(dbx.Params{"jobId": job.ID}).One(&page)
-	if err == nil {
-		return r.cleanupWorkspaceArchiveImportPage(job, payload, page.PageID)
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
+	if left, err := r.cleanupWorkspaceArchiveImportPages(job); err != nil || left {
 		return err
 	}
 	if err := r.app.RunInTransaction(func(txApp core.App) error {
@@ -55,13 +45,19 @@ func (r *durableJobRunner) cleanupWorkspaceArchiveImport(job storedJob, payload 
 	}); err != nil {
 		return err
 	}
+	// What a moved workspace's old server sent beside its bundle goes too.
+	for _, key := range workspaceMoveSourceKeys(payload, true) {
+		if err := removeWorkspaceImportSourceFile(r.app.DataDir(), key); err != nil {
+			return err
+		}
+	}
 	source, sourceErr := loadStoredWorkspaceImportSource(r.app, job.ID)
 	if sourceErr != nil && !errors.Is(sourceErr, sql.ErrNoRows) {
 		return sourceErr
 	}
 	if sourceErr == nil {
 		if payload.ArchiveCleanupFileIndex < source.FileCount {
-			return r.cleanupWorkspaceArchiveImportFile(job, payload, source)
+			return r.cleanupWorkspaceArchiveImportFiles(job, payload, source)
 		}
 		for _, key := range []string{
 			source.StorageKey, source.ArchiveStorageKey, source.FileIndexStorageKey,
@@ -88,60 +84,93 @@ func removeWorkspaceImportArchivePreparationFiles(appDir, jobID string) error {
 	return nil
 }
 
-func (r *durableJobRunner) cleanupWorkspaceArchiveImportPage(
-	job storedJob,
-	payload workspaceImportJobPayload,
-	pageID string,
-) error {
-	if payload.CleanupLane < pagePermanentDeleteCleanupLaneCount {
-		return r.app.RunInTransaction(func(txApp core.App) error {
-			current, err := loadStoredJob(txApp, job.ID, job.Owner)
-			if err != nil || current.Status != durableJobStatusQueued {
-				return err
-			}
-			payload, err = decodeWorkspaceImportPayload(current)
-			if err != nil {
-				return err
-			}
-			more, err := cleanPagePermanentDeleteResidueLane(txApp, pageID, payload.CleanupLane)
-			if err != nil {
-				return err
-			}
-			if !more {
-				payload.CleanupLane++
-			}
-			return r.updateWorkspaceImportPayload(txApp, current, payload, current.Cursor, current.Processed, true)
-		})
-	}
-	return r.app.RunInTransaction(func(txApp core.App) error {
+// cleanupWorkspaceArchiveImportPages takes out the pages an import brought,
+// one after another, each what is kept beside it first and then itself, for
+// as long as a turn's window has room, and says whether there were any.
+func (r *durableJobRunner) cleanupWorkspaceArchiveImportPages(job storedJob) (bool, error) {
+	left := false
+	err := r.app.RunInTransaction(func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, job.Owner)
 		if err != nil || current.Status != durableJobStatusQueued {
+			left = err == nil
 			return err
 		}
-		storedPage, pageErr := txApp.FindRecordById(pagesCollection, pageID)
-		if pageErr == nil {
-			if !storedPage.GetBool("notion_import_staging") || storedPage.GetString("workspace") != current.WorkspaceID {
-				return workspaceImportStateError()
-			}
-			if err := txApp.Delete(storedPage); err != nil {
-				return err
-			}
-		} else if !errors.Is(pageErr, sql.ErrNoRows) {
-			return pageErr
-		}
-		if _, err := txApp.DB().NewQuery(`
-			DELETE FROM {{leafen_workspace_archive_import_pages}}
-			WHERE [[job_id]] = {:jobId} AND [[page_id]] = {:pageId}
-		`).Bind(dbx.Params{"jobId": current.ID, "pageId": pageID}).Execute(); err != nil {
-			return err
-		}
-		payload, err = decodeWorkspaceImportPayload(current)
+		payload, err := decodeWorkspaceImportPayload(current)
 		if err != nil {
 			return err
 		}
-		payload.CleanupLane = 4
+		window := newWorkspaceImportCleanupWindow()
+		for window.open() {
+			pageID := ""
+			if err := txApp.DB().NewQuery(`
+				SELECT [[page_id]] FROM {{leafen_workspace_archive_import_pages}}
+				WHERE [[job_id]] = {:jobId} ORDER BY [[sequence]] LIMIT 1
+			`).Bind(dbx.Params{"jobId": current.ID}).Row(&pageID); errors.Is(err, sql.ErrNoRows) {
+				break
+			} else if err != nil {
+				return err
+			}
+			left = true
+			emptied, err := window.emptyPage(txApp, pageID, &payload.CleanupLane)
+			if err != nil {
+				return err
+			}
+			if !emptied {
+				break
+			}
+			if err := deleteWorkspaceArchiveImportPage(txApp, current, pageID); err != nil {
+				return err
+			}
+			payload.CleanupLane = workspaceImportCleanupFirstLane
+		}
+		if !left {
+			return nil
+		}
 		return r.updateWorkspaceImportPayload(txApp, current, payload, current.Cursor, current.Processed, true)
 	})
+	return left, err
+}
+
+func deleteWorkspaceArchiveImportPage(txApp core.App, job storedJob, pageID string) error {
+	page, err := txApp.FindRecordById(pagesCollection, pageID)
+	if err == nil {
+		if !page.GetBool("notion_import_staging") || page.GetString("workspace") != job.WorkspaceID {
+			return workspaceImportStateError()
+		}
+		if err := txApp.Delete(page); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	_, err = txApp.DB().NewQuery(`
+		DELETE FROM {{leafen_workspace_archive_import_pages}}
+		WHERE [[job_id]] = {:jobId} AND [[page_id]] = {:pageId}
+	`).Bind(dbx.Params{"jobId": job.ID, "pageId": pageID}).Execute()
+	return err
+}
+
+// cleanupWorkspaceArchiveImportFiles takes out the files an import stored,
+// one after another while the turn's window has room, each in a write of its
+// own.
+func (r *durableJobRunner) cleanupWorkspaceArchiveImportFiles(
+	job storedJob,
+	payload workspaceImportJobPayload,
+	source storedWorkspaceImportSource,
+) error {
+	for window := newWorkspaceImportCleanupWindow(); window.open() && payload.ArchiveCleanupFileIndex < source.FileCount; {
+		if err := r.cleanupWorkspaceArchiveImportFile(job, payload, source); err != nil {
+			return err
+		}
+		current, err := loadStoredJob(r.app, job.ID, job.Owner)
+		if err != nil || current.Status != durableJobStatusQueued {
+			return err
+		}
+		if payload, err = decodeWorkspaceImportPayload(current); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *durableJobRunner) cleanupWorkspaceArchiveImportFile(
@@ -164,7 +193,7 @@ func (r *durableJobRunner) cleanupWorkspaceArchiveImportFile(
 		if !workspaceFileRecordBelongsTo(stored, job.WorkspaceID) {
 			return workspaceImportStateErrorAt("archive-file-cleanup-owner")
 		}
-		referenced, err := findActiveProductFileReference(r.app, record.TargetID)
+		referenced, err := findHeldProductFile(r.app, record.TargetID, true)
 		if err != nil || referenced {
 			if err != nil {
 				return err
@@ -200,7 +229,7 @@ func (r *durableJobRunner) advanceWorkspaceArchiveImportFileCleanup(
 			}
 			return workspaceImportStateErrorAt("archive-file-cleanup-frontier")
 		}
-		referenced, err := findActiveProductFileReference(txApp, record.TargetID)
+		referenced, err := findHeldProductFile(txApp, record.TargetID, true)
 		if err != nil || referenced {
 			if err != nil {
 				return err

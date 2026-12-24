@@ -1,10 +1,10 @@
 {
   "web-clip": {
     "name": "Webknipsels",
-    "description": "Bewaar die webbladsye wat jou knipprogram stuur — MarkSnip of enige hulpmiddel wat na 'n webhook stuur — as bladsye in jou eie Webknipsels-databasis.",
+    "description": "Bewaar die webbladsye wat jou knipper stuur — MarkSnip of enige hulpmiddel wat na ’n webhook stuur — as bladsye in jou eie Webknipsels-databasis.",
     "endpoints": {
       "clip": {
-        "name": "Waar knipprogramme knipsels stuur"
+        "name": "Waarheen knippers knipsels stuur"
       }
     },
     "actions": {
@@ -16,11 +16,22 @@
           "limit": "Hoeveel"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webknipsels",
+      "title": "Titel",
+      "uRL": "URL",
+      "excerpt": "Uittreksel",
+      "byline": "Skrywer",
+      "keywords": "Sleutelwoorde",
+      "note": "Nota",
+      "sentFrom": "Gestuur vanaf",
+      "received": "Ontvang"
     }
   },
   "document-viewer": {
     "name": "PDF-dokumente",
-    "description": "Maak PDF-lêers op bladsye oop om hulle te lees, hul vorms in te vul en teks, tekeninge en hoogtepunte by te voeg, en stoor hulle weer as PDF.",
+    "description": "Maak PDF-lêers op bladsye oop om hulle te lees, hul vorms in te vul en teks, tekeninge en uitligtings by te voeg, en stoor hulle weer as PDF.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -30,7 +41,7 @@
     }
   },
   "import-toolbox": {
-    "name": "Invoergereedskap",
+    "name": "Invoergereedskapkis",
     "description": "Dra ruimtes en notas van ander gereedskap na Leafen oor deur die migrasie se plan en verslag: Confluence, Evernote, Logseq, SiYuan, Obsidian-kluise en Markdown-uitvoer.",
     "surfaces": {
       "importSources": {
@@ -44,11 +55,11 @@
         },
         "logseq": {
           "name": "Logseq",
-          "description": "'n Graafgids, as 'n ZIP"
+          "description": "’n Grafiekvouer, as ’n ZIP"
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "Die datagids of 'n notaboek se .sy.zip-uitvoer"
+          "description": "Die datavouer of ’n notaboek se .sy.zip-uitvoer"
         },
         "markdown": {
           "name": "Markdown-gereedskap",
@@ -59,7 +70,7 @@
     "credentials": {
       "confluence": {
         "name": "Confluence-rekening",
-        "help": "Die e-posadres van jou Atlassian-rekening en 'n API-token wat jy by id.atlassian.com › Security › API tokens skep ('n token met 'n beperkte omvang wat Confluence kan lees, werk ook) — nie jou wagwoord nie.",
+        "help": "Die e-posadres van jou Atlassian-rekening en 'n API-token wat jy by id.atlassian.com › Security › API tokens skep (’n token met beperkte bereik wat Confluence kan lees, werk ook) — nie jou wagwoord nie.",
         "fields": {
           "email": {
             "name": "E-pos"
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Goedkeurings",
-    "description": "Vra goedkeuring, besluit wat op jou wag en sien waar elke versoek staan.",
+    "description": "Vra goedkeuring aan, besluit wat op jou wag en sien waar elke versoek staan.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -104,7 +115,7 @@
     },
     "actions": {
       "submit": {
-        "name": "Vra goedkeuring",
+        "name": "Vra goedkeuring aan",
         "description": "Stuur ’n versoek aan die persoon wat dit goedkeur.",
         "inputLabels": {
           "requestId": "Versoek",
@@ -126,14 +137,14 @@
         }
       },
       "approve": {
-        "name": "Goedkeur",
+        "name": "Keur goed",
         "inputLabels": {
           "requestId": "Versoek",
           "note": "Nota"
         }
       },
       "reject": {
-        "name": "Verwerp",
+        "name": "Keur af",
         "inputLabels": {
           "requestId": "Versoek",
           "note": "Nota"
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Vra goedkeuring aan"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Goedkeuringsversoeke",
+      "title": "Titel",
+      "status": "Status",
+      "draft": "Konsep",
+      "waiting": "Wagtend",
+      "approved": "Goedgekeur",
+      "rejected": "Afgekeur",
+      "requester": "Versoeker",
+      "approver": "Goedkeurder",
+      "amount": "Bedrag",
+      "reason": "Rede",
+      "relatedPage": "Verwante bladsy",
+      "decisionNote": "Besluitnota",
+      "decided": "Besluit op"
     }
   },
   "briefing": {
-    "name": "Daaglikse briefing",
-    "description": "Jou oop take wat agterstallig is, vandag en hierdie week verval, en ongeleesde vermeldings — met 'n oggendkennisgewing op die uur wat jy kies.",
+    "name": "Daaglikse oorsig",
+    "description": "Jou oop take wat agterstallig is of vandag of hierdie week klaar moet wees, en ongeleesde vermeldings — met ’n oggendkennisgewing op die uur wat jy kies.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -173,19 +200,19 @@
     },
     "schedules": {
       "hourly": {
-        "name": "Daaglikse briefing op jou gekose uur"
+        "name": "Daaglikse oorsig op jou gekose uur"
       }
     },
     "actions": {
       "today": {
-        "name": "Vandag se briefing",
+        "name": "Vandag se oorsig",
         "description": "Die persoon se oop take volgens sperdatum en ongeleesde vermeldings."
       }
     }
   },
   "mail": {
     "name": "E-pos",
-    "description": "Jou posbus op jou organisasie se posbediener of in Gmail: die inkassie en jou ander vouers, elke boodskap, en pos wat jy ná goedkeuring stuur — met ’n kennisgewing wanneer nuwe pos aankom.",
+    "description": "Jou posbus op jou organisasie se e-posbediener of in Gmail: die inkassie en jou ander vouers, elke boodskap, en e-pos wat jy ná goedkeuring stuur — met ’n kennisgewing wanneer nuwe e-pos aankom.",
     "settings": {
       "imap": {
         "name": "Inkomende e-posbediener (IMAP)",
@@ -213,8 +240,8 @@
         }
       },
       "gmail": {
-        "name": "Gmail met 'n appwagwoord",
-        "help": "Jou Gmail-adres en 'n appwagwoord wat jy in jou Google-rekening skep (Sekuriteit → Tweestapverifikasie → Appwagwoorde, by myaccount.google.com/apppasswords) — nie jou Google-wagwoord nie.",
+        "name": "Gmail met ’n app-wagwoord",
+        "help": "Jou Gmail-adres en ’n app-wagwoord wat jy in jou Google-rekening skep (Sekuriteit → Tweestapverifikasie → App-wagwoorde, by myaccount.google.com/apppasswords) — nie jou Google-wagwoord nie.",
         "fields": {
           "address": {
             "name": "Gmail-adres"
@@ -237,7 +264,7 @@
       },
       "folders": {
         "name": "Vouers",
-        "description": "Die persoon se posvouers — inkassie, gestuurde pos, konsepte, gemorspos, asblik, hul eie vouers en Gmail-etikette — elk met sy besondere doel en die id wat inbox en read as folder neem; ’n antwoord met next bevat net ’n deel: gee next terug as cursor vir die res."
+        "description": "Die persoon se e-posvouers — inkassie, gestuurde e-pos, konsepte, spam, asblik, hul eie vouers en Gmail-etikette — elk met sy besondere doel en die id wat inbox en read as folder neem; ’n antwoord met next bevat net ’n deel: gee next terug as cursor vir die res."
       },
       "read": {
         "name": "Lees 'n boodskap",
@@ -298,14 +325,44 @@
         "table-3": "Tafel 3",
         "table-4": "Tafel 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Vasvravrae",
+      "question": "Vraag",
+      "choice1": "Keuse 1",
+      "choice2": "Keuse 2",
+      "choice3": "Keuse 3",
+      "choice4": "Keuse 4",
+      "answer": "Antwoord",
+      "theRightChoiceSNumber1": "Die nommer van die regte keuse (1-4)",
+      "whatOpensWhenYouTypeOn": "Wat maak oop wanneer jy “/” op ’n nuwe reël tik?",
+      "search": "Soek",
+      "theBlockMenu": "Die blokkieslys",
+      "settings": "Instellings",
+      "trash": "Asblik",
+      "howManyDaysAreInA": "Hoeveel dae is daar in ’n week?",
+      "5Days": "5 dae",
+      "6Days": "6 dae",
+      "7Days": "7 dae",
+      "8Days": "8 dae",
+      "howManyColorsIsARainbow": "Hoeveel kleure sê mense gewoonlik het ’n reënboog?",
+      "seven": "Sewe",
+      "five": "Vyf",
+      "nine": "Nege",
+      "three": "Drie",
+      "quizResults": "Vasvraresultate",
+      "table": "Tafel",
+      "ended": "Geëindig",
+      "ranking": "Ranglys",
+      "questions": "Vrae"
     }
   },
   "vault": {
     "name": "Kluis",
-    "description": "'n Wagwoordkluis wat Bitwarden se programme as hul bediener gebruik: geënkripteer op jou toestelle, so selfs Leafen kan dit nie lees nie. Gedeelde kluise (beta) volg jou organisasie se groepe.",
+    "description": "’n Wagwoordkluis wat Bitwarden se apps as hul bediener gebruik: geënkripteer op jou toestelle, so selfs Leafen kan dit nie lees nie. Gedeelde kluise (beta) volg jou organisasie se groepe.",
     "endpoints": {
       "bw": {
-        "name": "Bediener vir Bitwarden-programme"
+        "name": "Bediener vir Bitwarden-apps"
       }
     },
     "schedules": {
@@ -327,7 +384,7 @@
         }
       },
       "signout": {
-        "name": "Teken op elke toestel uit"
+        "name": "Meld alle toestelle af"
       },
       "reset": {
         "name": "Vee my kluis uit en begin oor"
@@ -352,11 +409,66 @@
           "link": "Groep"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Kluisrekeninge",
+      "vaultDevices": "Kluistoestelle",
+      "vaultFolders": "Kluisvouers",
+      "vaultSharedVaults": "Gedeelde kluise",
+      "vaultSharedVaultMembers": "Lede van gedeelde kluise",
+      "vaultCollections": "Kluisversamelings",
+      "vaultItems": "Kluisitems",
+      "vaultSettings": "Kluisinstellings",
+      "email": "E-pos",
+      "person": "Persoon",
+      "status": "Status",
+      "pending": "hangend",
+      "active": "aktief",
+      "closed": "gesluit",
+      "invited": "genooi",
+      "accepted": "aanvaar",
+      "confirmed": "bevestig",
+      "revoked": "herroep",
+      "name": "Naam",
+      "hint": "Wenk",
+      "key": "Sleutel",
+      "publicKey": "Openbare sleutel",
+      "privateKey": "Privaat sleutel",
+      "stamp": "Stempel",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterasies",
+      "memory": "Geheue",
+      "parallelism": "Parallelisme",
+      "created": "Geskep",
+      "revision": "Hersiening",
+      "expires": "Verval",
+      "identifier": "Identifiseerder",
+      "account": "Rekening",
+      "type": "Tipe",
+      "refresh": "Hernuwing",
+      "seen": "Gesien",
+      "billingEmail": "Fakturerings-e-pos",
+      "groups": "Groepe",
+      "organization": "Organisasie",
+      "role": "Rol",
+      "source": "Bron",
+      "accessAll": "Toegang tot alles",
+      "collections": "Versamelings",
+      "externalId": "Eksterne ID",
+      "kind": "Soort",
+      "folder": "Vouer",
+      "favorite": "Gunsteling",
+      "data": "Data",
+      "deleted": "Uitgevee",
+      "places": "Plekke",
+      "value": "Waarde"
     }
   },
   "webdav": {
     "name": "WebDAV-skyf",
-    "description": "Maak Leafen se bladsye en lêers as gidse in Finder, Windows Verkenner en Office via WebDAV oop, met 'n plek vir jou eie en gedeelde lêers.",
+    "description": "Maak Leafen se bladsye en lêers as vouers in Finder, Windows Verkenner en Office via WebDAV oop, met ’n plek vir jou eie en gedeelde lêers.",
     "surfaces": {
       "importSources": {
         "obsidian": {
@@ -373,7 +485,7 @@
     "actions": {
       "vaults": {
         "name": "Obsidian-kluise",
-        "description": "Die persoon se Obsidian-kluise wat in die skyf se gidse gesinkroniseer is."
+        "description": "Die persoon se Obsidian-kluise wat na die skyf se vouers gesinkroniseer is."
       },
       "notes": {
         "name": "Vind notas",
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Lees 'n nota",
-        "description": "'n Nota soos geskryf, met sy voorwerk, skakels en etikette.",
+        "description": "’n Nota soos geskryf, met sy kopgegewens, skakels en etikette.",
         "inputLabels": {
           "path": "Pad"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "My lêers",
+      "sharedFiles": "Gedeelde lêers"
     }
   }
 }

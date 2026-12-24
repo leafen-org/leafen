@@ -1,10 +1,15 @@
-// The reader's to-dos, as Slack's: messages they set a reminder on (and
-// words of their own), when each is due, and which are done.
-import { useCallback, useRef, useState } from "react";
+// The reader's to-dos: messages they set a reminder on (and words of their
+// own), when each is due, and which are done.
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 
 import { act, acted } from "./act";
 import { callMethod, nextCursor } from "./api";
+import { holdTodos, type CanvasDay } from "./heldTodos";
+import { useLive } from "./liveBus";
 import { clockShape } from "./myPrefs";
+import type { TodoChangedEvent, TodoObject, TodoRemovedEvent } from "./todosWire.generated";
 
 // A message's to-do carries the message's words for its row, and whether
 // the message was deleted since.
@@ -22,28 +27,13 @@ export type Todo = {
   // Who wrote the message it is of.
   writer?: string;
   // The canvas or list (or other file) a to-do is of; and of a list, the
-  // item it is about and the list's title.
+  // item it is about, of a canvas, the day in it, and its title.
   file?: { id: string; kind: "canvas" | "list" | "file" };
   record?: string;
   listTitle?: string;
 };
-type Raw = {
-  id: string;
-  title?: string;
-  status?: string;
-  date_due?: number;
-  channel_id?: string;
-  message_ts?: string;
-  date_created?: number;
-  date_completed?: number;
-  text?: string;
-  message_deleted?: boolean;
-  message_user?: string;
-  file_id?: string;
-  file_type?: string;
-  record_id?: string;
-  file_title?: string;
-};
+// A to-do as the server says it; one the live line tells of is read the same way.
+type Raw = TodoObject;
 
 function fromRaw(raw: Raw): Todo {
   return {
@@ -98,7 +88,7 @@ export function useTodos() {
         window.setTimeout(() => void load(), 3000);
         return;
       }
-      all.push(...(answer.todos as Raw[]));
+      all.push(...answer.todos);
       cursor = nextCursor(answer);
     } while (cursor);
     setTodos(all.map(fromRaw));
@@ -110,7 +100,7 @@ export function useTodos() {
     async (place: { channel: string; ts: string } | { title: string }, due?: Date) => {
       const known = "channel" in place ? now.current.find((todo) => todo.channel === place.channel && todo.ts === place.ts) : undefined;
       const due_ = due ? Number(seconds(due)) : undefined;
-      const drawn = DRAWN + crypto.randomUUID();
+      const drawn = DRAWN + randomUUID();
       const putBack = known
         ? draw({ ...known, done: false, due: due_ }, known)
         : draw({ id: drawn, title: "title" in place ? place.title : "", done: false, due: due_, created: Date.now() / 1000, ...("channel" in place ? place : {}) });
@@ -120,12 +110,24 @@ export function useTodos() {
             ...("channel" in place ? { channel_id: place.channel, message_ts: place.ts } : { title: place.title }),
             ...(due ? { date_due: seconds(due) } : {}),
           });
-      if (!known) made.current.set(drawn, asked.then((answer) => (answer.ok ? (answer.todo as Raw).id : "")));
+      if (!known) made.current.set(drawn, asked.then((answer) => (answer.ok ? answer.todo.id : "")));
       const answer = await asked;
       putBack();
       if (!answer.ok) return { ok: false as const, why: answer.error };
-      keep(answer.todo as Raw);
-      return { ok: true as const, todo: fromRaw(answer.todo as Raw) };
+      keep(answer.todo);
+      return { ok: true as const, todo: fromRaw(answer.todo) };
+    },
+    [keep, draw],
+  );
+  /** A reminder on a day in a canvas: the to-do of it, due then, open again
+   * where it was done. */
+  const remindDay = useCallback(
+    async (day: CanvasDay, due: Date) => {
+      const known = now.current.find((todo) => todo.record === day.record && todo.file?.id === day.file);
+      const putBack = draw({ ...(known ?? { id: DRAWN + randomUUID(), created: Date.now() / 1000 }), title: day.title, done: false, due: Number(seconds(due)),
+        file: { id: day.file, kind: "canvas" }, record: day.record }, known);
+      const answer = await acted("todos.create", { file_id: day.file, record_id: day.record, title: day.title, date_due: seconds(due) }, putBack);
+      if (answer.ok) keep(answer.todo);
     },
     [keep, draw],
   );
@@ -137,7 +139,7 @@ export function useTodos() {
       const known = now.current.find((todo) => todo.id === id);
       const putBack = known && draw({ ...known, done, completed: done ? Date.now() / 1000 : undefined }, known);
       const answer = await acted("todos.update", { todo_id: id, status: done ? "completed" : "pending" }, putBack);
-      if (answer.ok) keep(answer.todo as Raw);
+      if (answer.ok) keep(answer.todo);
       return answer.ok;
     },
     [keep, draw],
@@ -149,7 +151,7 @@ export function useTodos() {
       if (change.due !== undefined) args.date_due = change.due ? seconds(change.due) : "0";
       if (change.title !== undefined) args.title = change.title;
       const answer = await acted("todos.update", args);
-      if (answer.ok) keep(answer.todo as Raw);
+      if (answer.ok) keep(answer.todo);
     },
     [keep, draw],
   );
@@ -162,18 +164,29 @@ export function useTodos() {
     return act("todos.remove", { todo_id: id }, () => gone && setTodos((now) => [...now.filter((todo) => todo.id !== id), gone as Todo]));
   }, []);
   const onEvent = useCallback(
-    (event: { type: string; todo?: unknown; todo_id?: unknown }) => {
-      if (event.type === "todo_changed" && event.todo) keep(event.todo as Raw);
-      else if (event.type === "todo_removed" && typeof event.todo_id === "string") setTodos((now) => now.filter((todo) => todo.id !== event.todo_id));
+    (event: { type: string }) => {
+      if (event.type === "todo_changed") keep((event as TodoChangedEvent).todo);
+      else if (event.type === "todo_removed") {
+        const gone = (event as TodoRemovedEvent).todo_id;
+        setTodos((now) => now.filter((todo) => todo.id !== gone));
+      }
     },
     [keep, draw],
   );
+  // A message deleted makes its to-dos say so at once, as reading them again would.
+  useLive((event) => {
+    if (event.type !== "message" || event.subtype !== "message_deleted" || typeof event.channel !== "string") return;
+    const of = (todo: Todo) => todo.channel === event.channel && todo.ts === String(event.deleted_ts ?? "");
+    setTodos((now) => (now.some(of) ? now.map((todo) => (of(todo) ? { ...todo, gone: true } : todo)) : now));
+  });
   /** A message's open to-do. */
   const at = useCallback((channel: string, ts: string) => todos.find((todo) => !todo.done && todo.channel === channel && todo.ts === ts), [todos]);
+  // What is drawn apart from the messenger's screens finds them too.
+  useEffect(() => holdTodos({ todos, remindDay, complete, remove }), [todos, remindDay, complete, remove]);
   return { todos, load, add, complete, update, remove, onEvent, at };
 }
 
-/** When something is due or was, as Slack says it: "in 30 minutes", "3 minutes ago". */
+/** When something is due or was: "in 30 minutes", "3 minutes ago". */
 export function fromNow(language: string, at: number, now = Date.now()): string {
   const seconds = at - now / 1000;
   const format = new Intl.RelativeTimeFormat(language, { numeric: "always" });
@@ -186,7 +199,7 @@ export function fromNow(language: string, at: number, now = Date.now()): string 
 }
 
 /** How long from now a time is, or was, as words without "ago" or "in":
- * "9 hours" — Slack's English "To-do overdue by 9 hours". */
+ * "9 hours" — "To-do overdue by 9 hours". */
 export function spanWords(language: string, at: number, now = Date.now()): string {
   const seconds = Math.abs(at - now / 1000);
   const words = (count: number, unit: "minute" | "hour" | "day") =>
@@ -198,16 +211,12 @@ export function spanWords(language: string, at: number, now = Date.now()): strin
   return words(Math.round(seconds / 86400), "day");
 }
 
-/** What the toast says of a reminder set: "today at 12:42 AM", as Slack's
- * (its "at" in Korean too). */
-export function reminderWords(t: (word: "reminderSet" | "todayWord" | "tomorrowWord", fill?: Record<string, string>) => string, language: string, due: Date): string {
+/** What the toast says of a reminder set ("Reminder set for today at 12:42 AM"). */
+export function reminderWords(t: (word: "reminderSet" | "reminderSetToday" | "reminderSetTomorrow", fill?: Record<string, string>) => string, language: string, due: Date): string {
   const now = new Date();
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const day =
-    due.toDateString() === now.toDateString()
-      ? t("todayWord")
-      : due.toDateString() === tomorrow.toDateString()
-        ? t("tomorrowWord")
-        : new Intl.DateTimeFormat(language, { month: "long", day: "numeric" }).format(due);
-  return t("reminderSet", { day, time: new Intl.DateTimeFormat(language, clockShape()).format(due) });
+  const time = new Intl.DateTimeFormat(language, clockShape()).format(due);
+  if (due.toDateString() === now.toDateString()) return t("reminderSetToday", { time });
+  if (due.toDateString() === tomorrow.toDateString()) return t("reminderSetTomorrow", { time });
+  return t("reminderSet", { day: new Intl.DateTimeFormat(language, { month: "long", day: "numeric" }).format(due), time });
 }

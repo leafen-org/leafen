@@ -1,6 +1,6 @@
 {
   "empty": {
-    "title": "Fără proprietate de dată",
+    "title": "Nicio proprietate de tip dată",
     "description": "O cronologie aranjează paginile după dată, așa că are nevoie de o proprietate de tip dată.",
     "add": "<add>Adaugă o proprietate de tip dată</add> în baza de date pentru a afișa această cronologie."
   },

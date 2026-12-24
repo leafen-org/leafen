@@ -4,7 +4,7 @@
 // PDK's engine; build it in place of the Go one (extism-js needs binaryen's
 // wasm-merge and wasm-opt on the PATH):
 //
-//   extism-js index.js -i index.d.ts -o ../workers/hello.wasm
+//   extism-js index.js -i index.d.ts -o ../workers/main.wasm
 
 const { leafen_kv, leafen_log } = Host.getFunctions();
 

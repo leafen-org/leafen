@@ -1,8 +1,8 @@
-// A presentation's View › Guides › Edit guides, as the original's window:
-// the guides from the slide's top left, the vertical ones and the
-// horizontal ones each on a tab, each at its place in centimetres, taken
-// away, and new ones added at the slide's middle; nothing changes till Done.
-// (The original's guides have colours; the engine's have none.)
+// The window of a presentation's View › Guides › Edit guides: the guides from
+// the slide's top left, the vertical ones and the horizontal ones each on a
+// tab, each at its place in centimetres, taken away, and new ones added at the
+// slide's middle; nothing changes till Done. (The engine's guides have no
+// colours.)
 import { useEffect, useState } from "react";
 import { TrashIcon } from "@leafen/shared-web/icons";
 import { t } from "../i18n";
@@ -31,7 +31,7 @@ export function GuidesWindow({ engine, ran, onRefused, onClose }: {
       const { slideSize } = ((await engine("document.inspect").catch(() => null)) ?? {}) as { slideSize?: { w?: number; h?: number } };
       if (slideSize?.w && slideSize.h) setSize([slideSize.w, slideSize.h]);
       const width = slideSize?.w ?? 960, height = slideSize?.h ?? 540;
-      // As the original's: a way with no guide yet shows one at the slide's middle, put in once Done is pressed.
+      // A way with no guide yet shows one at the slide's middle, put in once Done is pressed.
       const pending = [true, false].filter((upright) => !listed.some((guide) => guide.vertical === upright)).map((upright) => ({ vertical: upright, pos: (upright ? width : height) / 2 }));
       setGuides([...listed.map((guide, index) => ({ ...guide, index })), ...pending]);
     })();

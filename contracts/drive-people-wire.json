@@ -12,7 +12,7 @@
     {
       "goName": "personListWire",
       "tsName": "PersonList",
-      "about": "The people a person may share with, by the beginning of a word of their\nname or of an address — Leafen's resource beside Google's, for the share\ndialog's suggestions —, and the company's groups beside them once\nsomething is typed. Before anything is typed they are suggestions, which\nthe organization may turn off: none then, and no groups.",
+      "about": "The people a person may share with, by the beginning of a word of their\nname or of an address — a resource of Leafen's own, for the share\ndialog —, and the company's groups beside them once something is typed. Before\nanything is typed whom the person shares with often come first, unless they or\ntheir organization turned suggestions off, and no groups. Asked by id and groupId, any number of each, they\nare those of the accounts and groups the person finds, to call by name whom a\nsearch or a label names by ID.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#personList\"" },
         { "goName": "People", "jsonName": "people", "goType": "[]personWire", "tsType": "Person[]" },

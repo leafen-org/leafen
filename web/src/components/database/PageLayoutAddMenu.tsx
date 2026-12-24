@@ -11,6 +11,7 @@ import { PhoneSheet, PhoneSheetGroup } from "../shell/PhoneSheet";
 import { PropertyIcon } from "./PropertyIcon";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { newPropertySource, ROW_PAGE_ADD_PROPERTY_TYPES } from "./tableAddPropertyModel";
+import { propertyTypesInParts } from "@/lib/menuChoiceParts";
 import { NewPropertyMenu } from "./NewPropertyMenu";
 import { PhoneNewPropertySheet } from "./PhoneNewPropertySheet";
 import { propertyTypeLabel } from "./propertyTypes";
@@ -21,13 +22,15 @@ import { SearchClearButton } from "@/components/PageActionSearch";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
-// The types offered before "더 보기": files, number, text, person, select.
-const FIRST_TYPES: readonly PropertyType[] = ["files", "number", "rich_text", "person", "select"];
-// "더 보기" adds the rest after them in a page's order, which leaves out ID
+// In the order every list of types has (propertyTypesInParts).
+const inListOrder = (types: readonly PropertyType[]) => propertyTypesInParts(types, (type) => type).flatMap((part) => part.rows);
+// The types offered before "더 보기": text, number, select, person, files.
+const FIRST_TYPES: readonly PropertyType[] = inListOrder(["files", "number", "rich_text", "person", "select"]);
+// "더 보기" adds the rest after them, which leaves out ID
 // and verification here; a relation, after the formula, asks which database
 // first, where the builder can ask (`canRelate`).
 const LEFT_OUT: readonly PropertyType[] = ["unique_id", "verification"];
-const TYPES = [...FIRST_TYPES, ...ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !FIRST_TYPES.includes(type) && !LEFT_OUT.includes(type))];
+const TYPES = [...FIRST_TYPES, ...inListOrder(ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !FIRST_TYPES.includes(type) && !LEFT_OUT.includes(type)))];
 // The new property's types, less a relation (its own dialog makes it
 // at once).
 const NEW_TYPES: readonly PropertyType[] = [

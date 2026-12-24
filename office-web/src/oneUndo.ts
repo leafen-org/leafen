@@ -1,11 +1,11 @@
 // One thing the page does, one undo. The engine keeps a step for each command, and what a person asks for with one
 // press — a checklist, a ready-made table, a row moved — takes the page several: undone, it all goes at once, and comes
-// back at once, as the original's does. Each such thing is sent through an engine of its own (`one`), which has the
-// engine say what its undo list holds before and after the commands sent together. They are done within one frame, so
-// what the list has more of is theirs: a letter the person typed between two frames is a step of the person's own, and
-// parts what was done before it from what came after. Undone, the list is asked first whether what was done last is
-// still such a thing whole, by how long the list is and the names at its top; anything else is undone a step at a time.
-// The presentations' engine tells nothing of its list: its steps stay one by one.
+// back at once. Each such thing is sent through an engine of its own (`one`), which has the engine say what its undo
+// list holds before and after the commands sent together. They are done within one frame, so what the list has more of
+// is theirs: a letter the person typed between two frames is a step of the person's own, and parts what was done
+// before it from what came after. Undone, the list is asked first whether what was done last is still such a thing
+// whole, by how long the list is and the names at its top; anything else is undone a step at a time. The
+// presentations' engine tells nothing of its list: its steps stay one by one.
 import { doneSince } from "./enteredCells";
 import { perFrame, together, type Call, type Control } from "./engineCalls";
 import type { Kind } from "./engine";

@@ -55,7 +55,7 @@ func databaseLockedError(unlockable bool) error {
 // that holds it, as its "잠금" — the block's for an inline database, the
 // page's for a full-page one — does.
 func databaseLockedRefusal(app core.App, principalID, containerPageID string) error {
-	_, err := authorizePage(app, principalID, containerPageID, permissionWorkspaceWrite)
+	_, err := authorizePageBody(app, principalID, containerPageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
 		return databaseLockedError(false)
 	}

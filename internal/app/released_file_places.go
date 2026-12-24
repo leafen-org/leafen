@@ -36,11 +36,15 @@ func releasedFiles(app core.App) *releasedFilePlaces {
 	}).(*releasedFilePlaces)
 }
 
-// noteReleasedFiles remembers the page, or database page, the files were on
-// as a write takes them off it.
-func noteReleasedFiles(app core.App, pageID string, fileIDs ...string) {
+// noteReleasedFiles remembers the page, or database page, the files were
+// shown on as a write takes them off it, and opens them to whoever reads its
+// versions that name them.
+func noteReleasedFiles(app core.App, pageID string, fileIDs ...string) error {
 	if pageID == "" || len(fileIDs) == 0 {
-		return
+		return nil
+	}
+	if err := openPageHistoryFiles(app, pageID, fileIDs); err != nil {
+		return err
 	}
 	released, now := releasedFiles(app), time.Now()
 	released.mu.Lock()
@@ -63,6 +67,7 @@ func noteReleasedFiles(app core.App, pageID string, fileIDs ...string) {
 		})
 		released.files[fileID] = append(places, releasedFilePlace{pageID: pageID, at: now})
 	}
+	return nil
 }
 
 // releasedFileReadable is whether the person reads a place the file was let

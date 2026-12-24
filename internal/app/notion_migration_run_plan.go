@@ -123,7 +123,13 @@ func loadNotionMigrationRunPlan(app core.App, ownerID string, payload notionImpo
 		}
 	}
 	// Until a run of the move finishes, it brings what the scan found.
-	if payload.MigrationStampedBefore < 0 {
+	// A bundle holds what it held as it was scanned, its times often of the
+	// same minute.
+	staging, err := notionBundleStagingID(app, payload.ConnectionID)
+	if err != nil {
+		return nil, err
+	}
+	if payload.MigrationStampedBefore < 0 && staging == "" {
 		run.afterScan = newNotionMigrationAfterScan(
 			notionMigrationScanStore{app: app, migrationID: payload.MigrationID, workspaceID: stored.WorkspaceID}, stored.CreatedAt)
 	}

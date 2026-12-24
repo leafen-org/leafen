@@ -2,126 +2,126 @@
   "defs": {
     "paragraph": {
       "label": "Maandishi",
-      "description": "Anza tu kuandika kwa maandishi ya kawaida",
+      "description": "Andika aya ya kawaida ya maandishi",
       "placeholder": "Bonyeza / ili kuingiza bloku"
     },
     "child_page": {
       "label": "Ukurasa",
-      "description": "Pachika ukurasa mdogo ndani ya ukurasa huu"
+      "description": "Anza ukurasa mpya ndani ya huu"
     },
     "link_to_page": {
       "label": "Kiungo cha ukurasa",
-      "description": "Unganisha na ukurasa uliopo"
+      "description": "Weka kiungo cha ukurasa ulio nao"
     },
     "heading_1": {
       "label": "Kichwa 1",
-      "description": "Kichwa kikubwa cha sehemu",
+      "description": "Kwa sehemu kuu za ukurasa",
       "placeholder": "Kichwa 1"
     },
     "toggle_heading_1": {
-      "label": "Kichwa 1 kinachokunjwa",
-      "description": "Ficha maudhui ndani ya kichwa kikubwa",
+      "label": "Kichwa 1 cha kukunja",
+      "description": "Kichwa cha kiwango 1 kinachokunja yaliyo chini yake",
       "placeholder": "Kichwa 1"
     },
     "heading_2": {
       "label": "Kichwa 2",
-      "description": "Kichwa cha sehemu cha kati",
+      "description": "Kwa sehemu ndani ya sehemu kuu",
       "placeholder": "Kichwa 2"
     },
     "toggle_heading_2": {
-      "label": "Kichwa 2 kinachokunjwa",
-      "description": "Ficha maudhui ndani ya kichwa cha kati",
+      "label": "Kichwa 2 cha kukunja",
+      "description": "Kichwa cha kiwango 2 kinachokunja yaliyo chini yake",
       "placeholder": "Kichwa 2"
     },
     "heading_3": {
       "label": "Kichwa 3",
-      "description": "Kichwa kidogo cha sehemu",
+      "description": "Kwa mada ndani ya sehemu",
       "placeholder": "Kichwa 3"
     },
     "toggle_heading_3": {
-      "label": "Kichwa 3 kinachokunjwa",
-      "description": "Ficha maudhui ndani ya kichwa kidogo",
+      "label": "Kichwa 3 cha kukunja",
+      "description": "Kichwa cha kiwango 3 kinachokunja yaliyo chini yake",
       "placeholder": "Kichwa 3"
     },
     "heading_4": {
       "label": "Kichwa 4",
-      "description": "Kichwa kidogo zaidi cha sehemu",
+      "description": "Kwa hoja ndani ya mada",
       "placeholder": "Kichwa 4"
     },
     "toggle_heading_4": {
-      "label": "Kichwa 4 kinachokunjwa",
-      "description": "Ficha maudhui ndani ya kichwa kidogo zaidi",
+      "label": "Kichwa 4 cha kukunja",
+      "description": "Kichwa cha kiwango 4 kinachokunja yaliyo chini yake",
       "placeholder": "Kichwa 4"
     },
     "to_do": {
       "label": "Orodha ya kazi",
-      "description": "Fuatilia kazi kwa orodha ya kufanya",
-      "placeholder": "Kufanya"
+      "description": "Vitu unavyoweza kuweka alama ya kumaliza",
+      "placeholder": "Ya kufanya"
     },
     "bulleted_list_item": {
-      "label": "Orodha yenye nukta",
-      "description": "Unda orodha rahisi yenye nukta",
+      "label": "Orodha yenye vitone",
+      "description": "Vipengele vya orodha bila mpangilio maalum",
       "placeholder": "Orodha"
     },
     "numbered_list_item": {
       "label": "Orodha yenye nambari",
-      "description": "Unda orodha yenye nambari",
+      "description": "Orodha inayojipa nambari",
       "placeholder": "Orodha"
     },
     "toggle": {
-      "label": "Orodha ya kufungua",
-      "description": "Orodha za kufungua zinaweza kuficha na kuonyesha maudhui ndani",
-      "placeholder": "Kufungua"
+      "label": "Orodha ya kukunja",
+      "description": "Ficha maelezo hadi yahitajikapo",
+      "placeholder": "Kikunjo"
     },
     "quote": {
       "label": "Nukuu",
-      "description": "Hifadhi nukuu",
+      "description": "Tofautisha maneno ya mtu",
       "placeholder": "Nukuu tupu"
     },
     "callout": {
       "label": "Dokezo",
-      "description": "Fanya maandishi yajitokeze",
+      "description": "Weka dokezo kwenye kiboksi chenye rangi",
       "placeholder": "Andika kitu…"
     },
     "divider": {
       "label": "Kigawanyaji",
-      "description": "Gawanya bloku kwa mwonekano"
+      "description": "Chora mstari kati ya bloku"
     },
     "code": {
       "label": "Msimbo",
-      "description": "Hifadhi kipande cha msimbo"
+      "description": "Onyesha msimbo wenye uangaziaji wa sintaksia"
     },
     "equation": {
       "label": "Mlinganyo wa bloku",
-      "description": "Onyesha mlinganyo wa hesabu unaojitegemea"
+      "description": "Andika hisabati kwenye mstari wake"
     },
     "table_of_contents": {
       "label": "Yaliyomo",
-      "description": "Onyesha muhtasari wa ukurasa wako"
+      "description": "Orodhesha vichwa vya ukurasa huu kama viungo"
     },
     "synced_block": {
       "label": "Bloku iliyosawazishwa",
-      "description": "Sawazisha maudhui kati ya kurasa"
+      "description": "Onyesha maudhui yale yale mahali kadhaa"
     },
     "button": {
       "label": "Kitufe",
-      "description": "Endesha otomatiki maalum kwa mbofyo mmoja"
+      "description": "Tekeleza hatua kadhaa kwa mbofyo mmoja"
     },
     "tab": {
       "label": "Vichupo",
-      "description": "Panga maudhui katika vichupo",
+      "description": "Gawanya maudhui katika vichupo",
       "placeholder": "Vichupo"
     },
     "breadcrumb": {
       "label": "Njia ya ukurasa",
-      "description": "Onyesha mahali pa ukurasa wa sasa"
+      "description": "Onyesha ukurasa huu uko chini ya kurasa zipi"
     },
     "action_copy_link": {
       "label": "Nakili kiungo cha bloku",
       "description": ""
     },
     "action_duplicate": {
-      "label": "Nakili",
+      "label": "Rudufisha",
       "description": ""
     },
     "action_move_to": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Jedwali",
-      "description": "Ongeza maudhui rahisi ya jedwali kwenye ukurasa wako"
+      "description": "Safu mlalo na safu wima za maandishi, bila hifadhidata"
     },
     "column_list_2": {
-      "label": "Safu 2",
-      "description": "Unda safu 2 za bloku"
+      "label": "Safu wima 2",
+      "description": "Panga bloku katika safu wima 2"
     },
     "column_list_3": {
-      "label": "Safu 3",
-      "description": "Unda safu 3 za bloku"
+      "label": "Safu wima 3",
+      "description": "Panga bloku katika safu wima 3"
     },
     "column_list_4": {
-      "label": "Safu 4",
-      "description": "Unda safu 4 za bloku"
+      "label": "Safu wima 4",
+      "description": "Panga bloku katika safu wima 4"
     },
     "column_list_5": {
-      "label": "Safu 5",
-      "description": "Unda safu wima 5 za bloku"
+      "label": "Safu wima 5",
+      "description": "Panga bloku katika safu wima 5"
     },
     "code_mermaid": {
       "label": "Msimbo - Mermaid",
-      "description": "Unda mchoro kwa kuandika msimbo"
+      "description": "Chora mchoro kutoka kwa msimbo wa Mermaid"
     },
     "image": {
       "label": "Picha",
-      "description": "Pakia au pachika kwa kiungo"
+      "description": "Ongeza picha kutoka kwenye kifaa chako au kiungo"
     },
     "video": {
       "label": "Video",
-      "description": "Pachika kutoka YouTube, Vimeo…"
+      "description": "Cheza video iliyopakiwa au kiungo cha YouTube"
     },
     "audio": {
       "label": "Sauti",
-      "description": "Pachika kutoka SoundCloud, Spotify…"
+      "description": "Cheza faili ya sauti iliyopakiwa au kiungo cha Spotify"
     },
     "bookmark": {
       "label": "Alamisho ya wavuti",
-      "description": "Hifadhi kiungo kama alamisho ya kuona"
+      "description": "Onyesha kiungo kama kadi yenye onyesho la awali"
     },
     "embed": {
       "label": "Pachika",
-      "description": "Kwa PDF, Google Maps na zaidi"
+      "description": "Onyesha maudhui ya tovuti nyingine kwenye ukurasa"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Pakia au unganisha faili ya HTML"
+      "description": "Onyesha faili ya HTML unayoipakia au kuiwekea kiungo"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Pachika Google Doc, Google Sheet…"
+      "description": "Onyesha faili kutoka Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Pachika ramani ya Google Maps"
+      "description": "Onyesha mahali kwenye Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Pachika faili ya Figma"
+      "description": "Onyesha muundo wa Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Pachika ubao wa Miro"
+      "description": "Onyesha ubao wa Miro kwenye ukurasa"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Pachika ubao mweupe wa Excalidraw"
+      "description": "Onyesha mchoro wa Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Pachika rekodi ya Loom"
+      "description": "Cheza video ya Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Pachika Typeform"
+      "description": "Ruhusu watu wajaze Typeform hapa"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Pachika CodePen"
+      "description": "Endesha CodePen kwenye ukurasa"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Pachika repl"
+      "description": "Onyesha mradi wa Replit"
     },
     "file": {
       "label": "Faili",
       "insertLabel": "Faili",
-      "description": "Pakia au pachika kwa kiungo"
+      "description": "Ambatisha faili kutoka kwenye kifaa chako au kupitia kiungo"
     },
     "child_database": {
-      "label": "Hifadhidata - Ukurasa kamili",
-      "description": "Ongeza hifadhidata mpya kama ukurasa mdogo"
+      "label": "Hifadhidata ya ukurasa mzima",
+      "description": "Anzisha hifadhidata kwenye ukurasa wake"
     },
     "inline_database": {
-      "label": "Hifadhidata - Ndani",
+      "label": "Hifadhidata ndani ya ukurasa",
       "description": "Weka hifadhidata mpya ndani ya ukurasa huu"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "Mwonekano wa ubao",
-      "description": "Unda mwonekano wa hifadhidata wa ubao wa Kanban"
+      "description": "Ona kurasa kama kadi unazohamisha kati ya safu wima"
     },
     "inline_database_list": {
       "label": "Mwonekano wa orodha",
-      "description": "Unda mwonekano wa hifadhidata wa orodha"
+      "description": "Ona kurasa kama orodha sahili"
     },
     "inline_database_timeline": {
-      "label": "Mwonekano wa ratiba",
-      "description": "Unda mwonekano wa hifadhidata wa ratiba"
+      "label": "Mwonekano wa mstari wa muda",
+      "description": "Ona kurasa kama pau kutoka tarehe ya kuanza hadi ya kumaliza"
     },
     "inline_database_calendar": {
       "label": "Mwonekano wa kalenda",
-      "description": "Unda mwonekano wa hifadhidata wa kalenda"
+      "description": "Ona kurasa kwa tarehe kwenye kalenda"
     },
     "inline_database_gallery": {
       "label": "Mwonekano wa matunzio",
-      "description": "Unda mwonekano wa hifadhidata wa matunzio"
+      "description": "Vinjari kurasa kama kadi zenye picha"
     },
     "inline_database_feed": {
       "label": "Mwonekano wa mlisho",
-      "description": "Unda mwonekano wa hifadhidata wa mlisho"
+      "description": "Soma kurasa moja baada ya nyingine"
     },
     "inline_database_dashboard": {
       "label": "Mwonekano wa dashibodi",
-      "description": "Unda mwonekano wa hifadhidata wa dashibodi"
+      "description": "Weka chati na mionekano kadhaa kwenye skrini moja"
     },
     "inline_database_map": {
       "label": "Mwonekano wa ramani",
-      "description": "Unda mwonekano wa hifadhidata wa ramani"
+      "description": "Ona kurasa kwenye ramani, kwa mahali"
     },
     "chart_bar": {
       "label": "Chati ya pau wima",
@@ -278,26 +278,26 @@
     },
     "chart_line": {
       "label": "Chati ya mstari",
-      "description": "Unda chati ya mstari kutoka kwenye hifadhidata"
+      "description": "Onyesha thamani za hifadhidata kama mstari"
     },
     "chart_donut": {
       "label": "Chati ya donati",
-      "description": "Unda chati ya donati kutoka kwenye hifadhidata"
+      "description": "Onyesha jinsi jumla inavyogawanyika, kama mduara"
     },
     "chart_number": {
       "label": "Chati ya nambari",
-      "description": "Unda chati ya nambari kutoka kwenye hifadhidata"
+      "description": "Onyesha idadi, jumla au wastani kama nambari moja"
     },
     "inline_database_form": {
       "label": "Fomu",
-      "description": "Unda fomu kutoka mwanzo"
+      "description": "Kusanya majibu kwenye hifadhidata"
     },
     "inline_database_linked": {
       "label": "Mwonekano uliounganishwa wa chanzo cha data",
       "description": "Onyesha chanzo cha data ulichonacho kwenye ukurasa huu"
     },
     "color_default": {
-      "label": "Maandishi chaguo-msingi",
+      "label": "Maandishi ya kawaida",
       "description": ""
     },
     "color_gray": {
@@ -309,11 +309,11 @@
       "description": ""
     },
     "color_orange": {
-      "label": "Maandishi ya machungwa",
+      "label": "Maandishi ya chungwa",
       "description": ""
     },
     "color_yellow": {
-      "label": "Maandishi ya manjano",
+      "label": "Maandishi ya njano",
       "description": ""
     },
     "color_green": {
@@ -329,60 +329,60 @@
       "description": ""
     },
     "color_pink": {
-      "label": "Maandishi ya pinki",
+      "label": "Maandishi ya waridi",
       "description": ""
     },
     "color_red": {
-      "label": "Maandishi ya nyekundu",
+      "label": "Maandishi mekundu",
       "description": ""
     },
     "color_default_background": {
-      "label": "Mandhari ya kawaida",
+      "label": "Mandharinyuma ya kawaida",
       "description": ""
     },
     "color_gray_background": {
-      "label": "Mandhari ya kijivu",
+      "label": "Mandharinyuma ya kijivu",
       "description": ""
     },
     "color_brown_background": {
-      "label": "Mandhari ya kahawia",
+      "label": "Mandharinyuma ya kahawia",
       "description": ""
     },
     "color_orange_background": {
-      "label": "Mandhari ya chungwa",
+      "label": "Mandharinyuma ya chungwa",
       "description": ""
     },
     "color_yellow_background": {
-      "label": "Mandhari ya njano",
+      "label": "Mandharinyuma ya njano",
       "description": ""
     },
     "color_green_background": {
-      "label": "Mandhari ya kijani",
+      "label": "Mandharinyuma ya kijani",
       "description": ""
     },
     "color_blue_background": {
-      "label": "Mandhari ya bluu",
+      "label": "Mandharinyuma ya bluu",
       "description": ""
     },
     "color_purple_background": {
-      "label": "Mandhari ya zambarau",
+      "label": "Mandharinyuma ya zambarau",
       "description": ""
     },
     "color_pink_background": {
-      "label": "Mandhari ya waridi",
+      "label": "Mandharinyuma ya waridi",
       "description": ""
     },
     "color_red_background": {
-      "label": "Mandhari ya nyekundu",
+      "label": "Mandharinyuma nyekundu",
       "description": ""
     },
     "pdf": {
       "label": "PDF",
-      "description": "Pachika PDF"
+      "description": "Soma PDF moja kwa moja kwenye ukurasa"
     },
     "inline_person": {
       "label": "Mtaje mtu",
-      "description": "Mtaje mtu ili apokee arifa"
+      "description": "Taja mtu ili kumtaarifu"
     },
     "inline_page": {
       "label": "Taja ukurasa au chanzo cha data",
@@ -390,15 +390,15 @@
     },
     "inline_date": {
       "label": "Tarehe au kikumbusho",
-      "description": "Weka tarehe au kikumbusho kwenye maandishi"
+      "description": "Ongeza tarehe, pamoja na kikumbusho ukipenda"
     },
     "inline_emoji": {
       "label": "Emoji",
       "description": "Tafuta emoji na uiweke kwenye maandishi yako"
     },
     "inline_equation": {
-      "label": "Mlinganyo wa ndani",
-      "description": "Ingiza alama za hisabati kwenye maandishi"
+      "label": "Mlinganyo ndani ya mstari",
+      "description": "Andika hisabati ndani ya sentensi"
     },
     "turn_into": {
       "label": "Badilisha kuwa",
@@ -410,7 +410,7 @@
     },
     "import_markdown": {
       "label": "Maandishi na Markdown",
-      "description": "Geuza maandishi na faili za Markdown kuwa kurasa za Leafen"
+      "description": "Badilisha maandishi na faili za Markdown kuwa kurasa za Leafen"
     },
     "import_word": {
       "label": "Word",

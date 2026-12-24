@@ -1,18 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { userErrorText } from "@/lib/settingsErrors";
 import { api } from "../../api";
 import type { AdministratorAuditEvent, AdministratorAuditKind } from "../../administratorWire.generated";
 import { styles as auditStyles } from "../settings/workspaceSettingsOverviewStyles";
-import { administratorAuditDetails, administratorAuditLabelKey } from "./administratorAuditModel";
+import { administratorAuditDetails, administratorAuditLabelKey, type AdministratorAuditDetail } from "./administratorAuditModel";
+import { Named, sentenceWith } from "./PlatformAppNamed";
 import styles from "./AdministratorSettingsPage.module.css";
 import type { Session } from "../../types";
 import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle";
 import { displayDateTime } from "@/lib/displayDate";
 import { AppSelect } from "@/components/AppSelect";
 import { EmptyLineReadFailed } from "@/components/settings/SettingsRowNotice";
-import { requestAuditLogFocus } from "@/components/settings/WorkspaceOrganizationAudit";
 import { SettingRow } from "./AdministratorSettingRows";
+
+/** A detail of a line, a name in it that an app's maker or an agent chose drawn as one. */
+function AuditDetail({ detail: [key, value] }: { detail: AdministratorAuditDetail }) {
+  const { t } = useTranslation("workspaceSettingsDialog");
+  if (typeof value === "string") return t(key, { value, policy: value, reason: value });
+  return sentenceWith((at) => t(key, { value: at, reason: at }), value.names.map((name) => <Named key={name}>{name}</Named>));
+}
 
 /**
  * The server audit log: administrator actions on accounts, server setting
@@ -32,7 +39,8 @@ export function AdministratorAuditLog({ session, onOpenOrganizationAudit }: {
    */
   onOpenOrganizationAudit?: (() => void) | null;
 }) {
-  const { t } = useTranslation("workspaceSettingsDialog");
+  // A line about an app says it in the words of Server admin › Apps.
+  const { t } = useTranslation(["workspaceSettingsDialog", "serverConsole"]);
   const [kind, setKind] = useState<AdministratorAuditKind | "">("");
   const [events, setEvents] = useState<AdministratorAuditEvent[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -85,7 +93,7 @@ export function AdministratorAuditLog({ session, onOpenOrganizationAudit }: {
           data-server-audit-organization-pointer={onOpenOrganizationAudit ? "open" : onOpenOrganizationAudit === null ? "reading" : "readers"}>
           {onOpenOrganizationAudit ? (
             <button type="button" className={styles.secondaryButton}
-              onClick={() => { requestAuditLogFocus(); onOpenOrganizationAudit(); }}>{t("serverAuditOrganizationOpen")}</button>
+              onClick={onOpenOrganizationAudit}>{t("serverAuditOrganizationOpen")}</button>
           ) : <span />}
         </SettingRow>
       </div>
@@ -105,7 +113,7 @@ export function AdministratorAuditLog({ session, onOpenOrganizationAudit }: {
             <div key={`${event.kind}:${event.id}`} className={auditStyles.auditRow} data-outcome={event.outcome || undefined}>
               <span className={auditStyles.auditText}>
                 <strong>{t(administratorAuditLabelKey(event))}</strong>
-                <span>{administratorAuditDetails(event, t).map(([key, value]) => t(key, { value, policy: value, reason: value })).join(" · ")}</span>
+                <span>{administratorAuditDetails(event, t).map((detail, at) => <Fragment key={at}>{at ? " · " : null}<AuditDetail detail={detail} /></Fragment>)}</span>
               </span>
               <time dateTime={event.occurredAt}>{displayDateTime(event.occurredAt)}</time>
             </div>

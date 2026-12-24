@@ -1,0 +1,27 @@
+/* The frame's ground and the panel's rounded corners (frame.css, then this).
+   Under them all, unseen, the shade they have along the top: the tab of the
+   app's window goes on into it (desktop/window_tab_hears.go). */
+body,
+.m-panel::after {
+  background:
+    radial-gradient(circle, var(--m-theme-glow) 20%, var(--m-clear) 80%),
+    conic-gradient(from 45deg, var(--m-theme-deep) 0%, var(--m-theme-glow) 25%, var(--m-theme-deep) 50%, var(--m-theme-glow) 75%, var(--m-theme-deep) 100%)
+    color-mix(in srgb, var(--m-theme-deep), var(--m-theme-glow));
+}
+/* The panel clips nothing, so a menu or a small window opened in it stands
+   whole over what is beside or under it — the rail, the top bar, a band along the bottom. Its
+   rounded corners are the frame's shade drawn over the four of them alone, over what it holds and
+   under every menu, window and a tab's preview. */
+.m-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background-attachment: fixed;
+  pointer-events: none;
+  mask:
+    radial-gradient(circle at 100% 100%, var(--m-clear) 5.5px, var(--m-text) 6px) 0 0 / 6px 6px no-repeat,
+    radial-gradient(circle at 0 100%, var(--m-clear) 5.5px, var(--m-text) 6px) 100% 0 / 6px 6px no-repeat,
+    radial-gradient(circle at 100% 0, var(--m-clear) 5.5px, var(--m-text) 6px) 0 100% / 6px 6px no-repeat,
+    radial-gradient(circle at 0 0, var(--m-clear) 5.5px, var(--m-text) 6px) 100% 100% / 6px 6px no-repeat;
+}

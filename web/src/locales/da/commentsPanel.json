@@ -2,7 +2,7 @@
   "openComments": "Åbn kommentarer",
   "title": "Kommentarer",
   "closeAria": "Luk kommentarer",
-  "originalGone": "Indholdet, som denne kommentar blev efterladt på, findes ikke længere",
+  "originalGone": "Det indhold, kommentaren hører til, findes ikke længere",
   "subtitle": {
     "block": "Blokdiskussion",
     "page": "Sidediskussion"
@@ -10,23 +10,23 @@
   "status": {
     "aria": "Kommentarstatus",
     "open": "Åben",
-    "resolved": "Løst"
+    "resolved": "Løste"
   },
   "anchor": {
     "commentingOn": "Kommenterer på",
-    "commentingOnSelectedText": "Kommenterer på den valgte tekst",
-    "selectedBlock": "Valgt blok",
-    "onSelectedText": "På valgt tekst",
-    "onSelectedBlock": "På valgt blok",
+    "commentingOnSelectedText": "Kommenterer på den markerede tekst",
+    "selectedBlock": "Markeret blok",
+    "onSelectedText": "På markeret tekst",
+    "onSelectedBlock": "På markeret blok",
     "onABlock": "På en blok"
   },
   "composer": {
-    "addBlockComment": "Tilføj en kommentar",
+    "addBlockComment": "Tilføj kommentar",
     "addPageComment": "Tilføj kommentar",
-    "blockPlaceholder": "Tilføj en kommentar",
-    "pagePlaceholder": "Tilføj en kommentar...",
-    "submit": "Kommentar",
-    "pageInlinePlaceholder": "Tilføj en kommentar"
+    "blockPlaceholder": "Tilføj kommentar …",
+    "pagePlaceholder": "Tilføj kommentar …",
+    "submit": "Kommentér",
+    "pageInlinePlaceholder": "Tilføj kommentar …"
   },
   "mention": {
     "trigger": "Omtal personer",
@@ -50,59 +50,60 @@
     "emptyReply": "(tomt svar)",
     "unread": "Ulæst",
     "reactedSelf": "<name>Du</name> reagerede",
-    "reacted": "reagerede",
-    "newLine": "Ny",
+    "reactedBy_one": "<names/> reagerede",
+    "reactedBy_other": "<names/> reagerede",
+    "newLine": "Nye",
     "resolved": "Løst",
-    "resolvedTitle": "Diskussion løst",
+    "resolvedTitle": "Løst diskussion",
     "resolvedNote": "Genåbn den for at svare her igen."
   },
   "actions": {
     "showInPage": "Vis på siden",
     "open": "Åbn",
     "reply": "Svar",
-    "resolve": "Løs",
+    "resolve": "Markér som løst",
     "reopen": "Genåbn",
-    "accept": "Accepter",
+    "accept": "Acceptér",
     "reject": "Afvis",
     "more": "Flere handlinger",
     "closeMenu": "Luk menu"
   },
   "reply": {
     "placeholder": "Svar …",
-    "addComment": "Tilføj en kommentar",
+    "addComment": "Tilføj kommentar …",
     "send": "Send kommentar",
     "discardConfirm": "Vil du kassere det svar, du var ved at skrive?",
     "discard": "Kassér"
   },
   "edit": {
     "aria": "Rediger kommentar",
-    "cancel": "Annuller redigering af kommentar",
+    "cancel": "Annuller redigering",
     "save": "Opdater kommentar",
     "discardConfirm": "Vil du kassere ændringerne i denne kommentar?",
     "discard": "Kassér"
   },
   "delete": {
-    "commentConfirm": "Vil du slette denne kommentar?"
+    "commentConfirm": "Slet denne kommentar?"
   },
   "suggestion": {
-    "insert": "Tilføj: “{{text}}”",
+    "insert": "Tilføj: ”{{text}}”",
     "lineBreak": "Tilføj: linjeskift",
     "block": "Tilføj: blok",
-    "delete": "Slet: “{{text}}”",
-    "replaceOld": "Erstat: “{{text}}”",
-    "replaceNew": "med: “{{text}}”",
-    "bold": "Fed: “{{text}}”",
-    "italic": "Kursiv: “{{text}}”",
-    "underline": "Understregning: “{{text}}”",
-    "strikethrough": "Gennemstregning: “{{text}}”",
-    "code": "Kode: “{{text}}”",
-    "format": "Format: “{{text}}”"
+    "delete": "Slet: ”{{text}}”",
+    "replaceOld": "Erstat: ”{{text}}”",
+    "replaceNew": "med: ”{{text}}”",
+    "bold": "Fed: ”{{text}}”",
+    "italic": "Kursiv: ”{{text}}”",
+    "underline": "Understregning: ”{{text}}”",
+    "strikethrough": "Gennemstregning: ”{{text}}”",
+    "code": "Kode: ”{{text}}”",
+    "format": "Format: ”{{text}}”"
   },
   "errors": {
     "notAllowed": "Du kan ikke foretage denne ændring i diskussionen.",
     "changed": "Diskussionen blev ændret i mellemtiden. Prøv igen.",
     "gone": "Denne kommentar eller diskussion blev slettet et andet sted i mellemtiden.",
-    "replyKeptInPageField": "Denne diskussion blev slettet et andet sted i mellemtiden, så det svar, du var ved at skrive, blev flyttet til sidens felt ‘Tilføj en kommentar’.",
+    "replyKeptInPageField": "Denne diskussion blev slettet et andet sted i mellemtiden, så det svar, du var ved at skrive, blev flyttet til sidens felt ”Tilføj kommentar”.",
     "resolvedMeanwhile": "Denne diskussion er allerede blevet løst et andet sted i mellemtiden.",
     "reopenedMeanwhile": "Denne diskussion er allerede blevet genåbnet et andet sted i mellemtiden.",
     "failed": "Kunne ikke ændre diskussionen. Prøv igen.",
@@ -111,36 +112,37 @@
   },
   "reactions": {
     "add": "Tilføj reaktion",
-    "chip": "{{emoji}} reaktion, {{count}}",
+    "chip": "{{emoji}}-reaktion, {{count}}",
     "customEmoji": "arbejdsområde-emoji",
-    "resolve": "Løs",
+    "resolve": "Markér som løst",
     "sheetTitle": "Reaktioner",
-    "tip": "{{names}} <dim>reagerede med</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reagerede med</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reagerede med</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Markér som ulæst",
-    "markRead": "Marker som læst",
+    "markRead": "Markér som læst",
     "edit": "Rediger",
     "copyLink": "Kopiér link",
-    "muteReplies": "Slå lyd fra svar fra",
-    "unmuteReplies": "Slå lyd fra svar til",
+    "muteReplies": "Dæmp svar",
+    "unmuteReplies": "Fjern dæmpning",
     "delete": "Slet"
   },
   "toast": {
-    "linkCopied": "Kopieret link til udklipsholder",
+    "linkCopied": "Linket er kopieret til udklipsholderen",
     "linkCopyFailed": "Kunne ikke kopiere linket",
-    "repliesMuted": "Slå lyden fra for svar på denne diskussion",
-    "repliesUnmuted": "Slå lyden til for svar på denne diskussion"
+    "repliesMuted": "Svar til denne diskussion er dæmpet",
+    "repliesUnmuted": "Svar til denne diskussion er ikke længere dæmpet"
   },
   "discussions": {
     "title": "Diskussioner",
     "all": "Alle diskussioner",
-    "notifications": "Indstillinger for sidenotifikationer",
-    "viewAll": "Se alle",
-    "newSection": "Ny",
+    "notifications": "Notifikationsindstillinger",
+    "viewAll": "Vis alle",
+    "newSection": "Nye",
     "earlierSection": "Tidligere",
-    "replyPrefix": "Svarede:",
-    "caughtUp": "Du er helt ajour",
+    "replied": "Svarede: {{words}}",
+    "caughtUp": "Intet nyt at læse",
     "noOpen": "Der er ingen åbne diskussioner",
     "noMatch": "Ingen diskussioner matcher filteret",
     "applyFilter": "Anvend filtre for at se diskussioner",
@@ -152,8 +154,8 @@
     "status": "Status",
     "open": "Åbne",
     "unread": "Ulæst",
-    "read": "Læs",
-    "resolved": "Løste",
+    "read": "Læst",
+    "resolved": "Løst",
     "people": "Personer",
     "everyone": "Alle",
     "today": "I dag",
@@ -162,22 +164,22 @@
   },
   "attachments": {
     "attach": "Vedhæft fil",
-    "uploading": "Uploader {{name}}…",
+    "uploading": "Uploader {{name}} …",
     "remove": "Fjern fil",
     "slideBack": "Vis tidligere filer",
     "slideOn": "Vis flere filer",
     "uploadFailed": "Kunne ikke uploade {{name}}",
     "failed": "Kunne ikke uploade",
-    "limit_one": "En kommentar kan indeholde op til {{count}} fil.",
-    "limit_other": "En kommentar kan indeholde op til {{count}} filer.",
+    "limit_one": "En kommentar kan indeholde op til {{count}} fil",
+    "limit_other": "En kommentar kan indeholde op til {{count}} filer",
     "limitOk": "OK",
     "file": "Fil",
     "image": "Billede",
     "delete": "Slet",
-    "viewOriginal": "Se originalen",
+    "viewOriginal": "Vis original",
     "downloadItem": "Download",
     "download": "Download {{name}}",
-    "more": "Mere for {{name}}",
+    "more": "Flere handlinger for {{name}}",
     "morePictures_one": "{{count}} billede mere",
     "morePictures_other": "{{count}} billeder mere"
   },
@@ -185,7 +187,7 @@
     "label": "Diskussioner ved siden af siden",
     "open": "Åbn {{author}}s diskussion",
     "more": "Se mere",
-    "unfold": "Udvid",
+    "unfold": "Fold ud",
     "moreReplies_one": "Vis {{count}} svar",
     "moreReplies_other": "Vis {{count}} svar"
   },
@@ -194,9 +196,9 @@
     "hideReplies": "Skjul svar"
   },
   "draft": {
-    "unfinished": "Afslut dit kommentarudkast?",
-    "unfinishedDetail": "En ny kommentar erstatter det udkast, du var ved at skrive, og udkastet slettes.",
-    "back": "Tilbage til udkast",
+    "unfinished": "Vil du gøre din kommentarkladde færdig?",
+    "unfinishedDetail": "En ny kommentar erstatter den kladde, du var ved at skrive, og kladden slettes.",
+    "back": "Tilbage til kladden",
     "commentingEnded": "Du kan ikke længere kommentere denne side",
     "copyWords": "Kopiér det, du skrev"
   },

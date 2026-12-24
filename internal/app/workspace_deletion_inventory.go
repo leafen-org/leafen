@@ -41,6 +41,9 @@ var workspaceDeletionDirectAuthorities = []workspaceDeletionDirectAuthority{
 	{Table: "leafen_custom_emoji_tombstones", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_unavailable_database_blocks", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_custom_emojis", Key: "workspace_id", Disposition: workspaceDeletionAuthorityFile},
+	{Table: "leafen_people_rule_waits", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
+	{Table: "leafen_workspace_left_members", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
+	{Table: "leafen_page_rule_closings", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_people_value_invitees", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_data_sources", Key: "workspace_id", Disposition: workspaceDeletionAuthorityPage},
 	// Its source's record in the trash outlives the page lanes; the

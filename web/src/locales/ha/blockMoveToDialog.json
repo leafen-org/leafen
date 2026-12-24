@@ -1,18 +1,18 @@
 {
   "title": "Matsar da tubali zuwa",
   "search": {
-    "label": "Nemo wuraren matsawa",
+    "label": "Nemo wurin da za a matsar",
     "placeholder": "Matsar da shafi zuwa…"
   },
   "dialog": {
-    "closeLabel": "Rufe tattaunawar matsawa"
+    "closeLabel": "Rufe tagar matsarwa"
   },
   "results": {
     "empty": "Babu sakamako",
     "suggested": "Shawarwari",
     "pages": "Shafuka",
-    "teamspaces": "Wuraren ƙungiya",
-    "cannotEdit": "Ba za a iya gyara wannan shafin ba"
+    "teamspaces": "Sararin ƙungiyoyi",
+    "cannotEdit": "Ba za ku iya gyara wannan shafin ba"
   },
   "toast": {
     "locked": "An kulle shafin",

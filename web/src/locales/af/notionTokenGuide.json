@@ -2,32 +2,36 @@
   "region": "Notion-token-gids",
   "steps": [
     {
-      "title": "Maak die tokenbladsy vanuit Leafen oop",
-      "caption": "In Leafen open “Maak Notion-tokenbladsy oop” Notion se ontwikkelaarsgereedskap in 'n nuwe oortjie."
+      "title": "Maak die tokenbladsy vanaf Leafen oop",
+      "caption": "In Leafen open “Maak Notion-tokenbladsy oop” Notion se ontwikkelaarsgereedskap in ’n nuwe oortjie."
     },
     {
-      "title": "Skep 'n verbinding",
-      "caption": "By app.notion.com/developers/connections (Developer connections in Notion se ontwikkelaarsgereedskap) klik jy op “Nuwe verbinding”."
+      "title": "Skep ’n verbinding",
+      "caption": "Op app.notion.com/developers/connections (“Developer connections” in Notion se ontwikkelaarsgereedskap) klik jy op “New connection”."
     },
     {
-      "title": "Noem dit en skep dit",
-      "caption": "Jy noem dit in “Verbindingnaam”, byvoorbeeld Leafen, laat “API-token” staan en klik “Skep verbinding”."
+      "title": "Gee dit ’n naam en skep dit",
+      "caption": "Jy gee dit ’n naam in “Connection name”, soos Leafen, laat “API token” staan, laat “Token expiration” op “No expiration” en klik op “Create connection”."
     },
     {
       "title": "Kies die bladsye om te skuif",
-      "caption": "In die verbinding se “Inhoudtoegang” klik jy “Wysig toegang”, kies die boonste bladsye om te skuif en klik “Stoor”."
+      "caption": "In die verbinding se “Content access” klik jy op “Edit access”, maak die groepe oop (jou spanruimtes, private bladsye ens.), vink die topvlakbladsye wat geskuif moet word aan en klik op “Save”."
+    },
+    {
+      "title": "Kies wat dit mag lees",
+      "caption": "Verder af in “Configuration”, onder “Capabilities”, is “Read content” en “Read comments” aangevink en is “Read user information including email addresses” gekies."
     },
     {
       "title": "Kopieer die API-token",
-      "caption": "In “Konfigurasie” kyk jy dat “Lees inhoud” gemerk is en kopieer die token (ntn_…) langs “API-token”."
+      "caption": "Boaan “Configuration” kopieer jy die token (ntn_…) met die kopieerknoppie langs “API token”."
     },
     {
       "title": "Plaas die token in Leafen",
-      "caption": "Terug in Leafen plak jy die token in die “Notion API-token”-veld en klik “Stoor token”."
+      "caption": "Terug in Leafen plak jy die token in die “Notion API-token”-veld en klik op “Stoor token”."
     },
     {
       "title": "Kies wat om te skuif",
-      "caption": "Jy kies die bladsye en databasisse om te skuif uit dié wat die verbinding bereik. 'n Soektog vind ook dieper bladsye."
+      "caption": "Jy kies die bladsye en databasisse om te skuif uit wat die verbinding bereik. ’n Soektog vind ook dieper bladsye."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Ontwikkelaarsgereedskap",
-    "devConnections": "Ontwikkelaarsverbindings",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Begin",
+      "Get started",
       "Workers",
-      "Ontwikkelaarsverbindings",
-      "Persoonlike toegangstokens",
-      "MCP-tokens"
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Nuut",
-    "newConnection": "Nuwe verbinding",
-    "columns": [
-      "Verbinding",
-      "Installeerbaar in",
-      "Outentikasietype",
-      "Eienaar",
-      "Geskep"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "My werkruimte",
-    "modalTitle": "Nuwe verbinding",
-    "modalLead": "’n Verbinding laat toepassings, agente en werkvloei by Notion aanmeld. Dit kan een of meer werkruimtes dek.",
-    "nameLabel": "Verbindingsnaam",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Outentikasiemetode",
-    "apiToken": "API-token",
-    "apiTokenDesc": "’n Vaste API-token vir een werkruimte, gedeel deur medewerkers, met sy eie toeganginstellings. Dit kan nie op Marketplace verskyn nie.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 per gebruiker, wat net bereik waartoe die aangemelde gebruiker toegang het. Dit werk oor werkruimtes heen en kan op Marketplace verskyn.",
-    "terms": "Deur ’n verbinding te skep, aanvaar jy Notion se Ontwikkelaarsvoorwaardes.",
-    "createButton": "Skep verbinding",
-    "connectionTabs": [
-      "Konfigurasie",
-      "Inhoudtoegang",
-      "Agenttoegang",
-      "Webhooks",
-      "Eienaars"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Bladsye en databasisse wat hierdie verbinding kan gebruik",
-    "editAccess": "Wysigtoegang",
-    "contentSearch": "Soek bladsye of spanruimtes",
-    "pageAccessTitle": "Bestuur bladsytoegang",
-    "pageAccessDesc": "Stel watter bladsye hierdie verbinding mag bereik. Ongekoppelde bladsye kan deur te soek bygevoeg word.",
-    "pagePick": "Kies bladsye",
-    "pageSearch": "Soek bladsye",
-    "privatePages": "Privaat",
-    "topPages": "Topvlakbladsye",
-    "selectAll": "Kies alles",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Spanwiki",
-      "Vergadernotas"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Kanselleer",
-    "save": "Stoor",
-    "tokenSectionTitle": "Integrasietoken",
-    "tokenSectionDesc": "API-versoeke aan hierdie werkruimte verifieer met hierdie token. Enigiemand wat dit het, kan as hierdie verbinding optree, so hou dit geheim.",
-    "wsLabel": "Installeerbaar in",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Vermoëns",
-    "capabilitiesDesc": "Wat hierdie verbinding kan doen wanneer dit met sy API-token aangeroep word",
-    "contentCapabilities": "Inhoudsvermoëns",
-    "readContent": "Lees inhoud",
-    "readContentDesc": "Bekyk bestaande bladsye en databasisinskrywings"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Om 'n Notion-token te skep en aan Leafen te gee"
 }

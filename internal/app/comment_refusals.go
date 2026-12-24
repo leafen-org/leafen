@@ -34,6 +34,18 @@ func commentIdentifierProblem(field, value string) string {
 	return ""
 }
 
+// commentBlockIdentifierProblem is commentIdentifierProblem for a block's ID,
+// which may be longer (validCommentBlockIdentifier).
+func commentBlockIdentifierProblem(field, value string) string {
+	if count := utf8.RuneCountInString(value); count > commentIdentifierRunes && value == strings.TrimSpace(value) {
+		if count > commentBlockIdentifierRunes {
+			return fmt.Sprintf("%s is %d characters, over %d", field, count, commentBlockIdentifierRunes)
+		}
+		return ""
+	}
+	return commentIdentifierProblem(field, value)
+}
+
 // commentNewIDsProblem is why a new comment's id and requestId can't be
 // used, or "".
 func commentNewIDsProblem(id, requestID string) string {
@@ -74,8 +86,8 @@ func suggestionCreateProblem(input suggestionCreateInput, units []uint16, validM
 	}
 	start, end := input.Offset, input.Offset+input.Length
 	switch {
-	case commentIdentifierProblem("blockId", input.BlockID) != "":
-		return commentIdentifierProblem("blockId", input.BlockID) + ": the text block the suggestion is in"
+	case commentBlockIdentifierProblem("blockId", input.BlockID) != "":
+		return commentBlockIdentifierProblem("blockId", input.BlockID) + ": the text block the suggestion is in"
 	case !utf8.ValidString(input.ExpectedText) || !utf8.ValidString(input.Text):
 		return "expectedText and text are UTF-8 text"
 	case input.Length < 0:
@@ -114,8 +126,8 @@ func suggestionCreateProblem(input suggestionCreateInput, units []uint16, validM
 			return "a withdraw sends no text, marks, blockType or firstChild: it covers offset and length, or names newBlockId"
 		case input.NewBlockID != "" && (input.Offset != 0 || input.Length != 0):
 			return "a withdraw of a suggested block names newBlockId alone: no offset or length"
-		case input.NewBlockID != "" && commentIdentifierProblem("newBlockId", input.NewBlockID) != "":
-			return commentIdentifierProblem("newBlockId", input.NewBlockID) + ": your own suggested block the withdraw removes"
+		case input.NewBlockID != "" && commentBlockIdentifierProblem("newBlockId", input.NewBlockID) != "":
+			return commentBlockIdentifierProblem("newBlockId", input.NewBlockID) + ": your own suggested block the withdraw removes"
 		case input.NewBlockID == "" && input.Length == 0:
 			return "a withdraw covers length 1 or more units from offset, or names your own suggested block as newBlockId"
 		}
@@ -142,8 +154,8 @@ func suggestionCreateProblem(input suggestionCreateInput, units []uint16, validM
 			return "a split sends no text or firstChild"
 		case input.Picked && (input.Kind != textSuggestionBlock || input.FirstChild):
 			return "picked goes with a block after the block, not a split or a first child"
-		case commentIdentifierProblem("newBlockId", input.NewBlockID) != "":
-			return commentIdentifierProblem("newBlockId", input.NewBlockID) + ": a new id of yours for the suggested block"
+		case commentBlockIdentifierProblem("newBlockId", input.NewBlockID) != "":
+			return commentBlockIdentifierProblem("newBlockId", input.NewBlockID) + ": a new id of yours for the suggested block"
 		case !suggestable || input.BlockType == graphBlockTypeCode:
 			return fmt.Sprintf("blockType %q isn't a text block a suggestion makes (not code)", input.BlockType)
 		case utf8.RuneCountInString(input.Text) > maxGraphTextCharacters:

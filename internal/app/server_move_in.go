@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -21,9 +22,14 @@ import (
 // The new server's side of a move (server_move.go): one receiving place at a
 // time, open for an hour to the code's secret alone, as WebDAV the old
 // server's backup store already speaks; then the snapshot put together and
-// restored at the next start.
+// restored at the next start. A place waiting when the server stops waits
+// again as it starts, in its hour (move_code_kept.go).
 
-const serverMoveInStoreKey = "leafenServerMoveIn"
+const (
+	serverMoveInStoreKey = "leafenServerMoveIn"
+	// serverMoveCodeKept names the waiting code as kept.
+	serverMoveCodeKept = "server"
+)
 
 type serverMoveIn struct {
 	app   core.App
@@ -34,6 +40,8 @@ type serverMoveIn struct {
 	// take (restoreRefused): the screen says why until a new code is made
 	// or the note is put away.
 	refused string
+	// taken is the code kept through a start taken up (takeKeptCode).
+	taken sync.Once
 }
 
 type serverMoveInSlot struct {
@@ -49,9 +57,41 @@ type serverMoveInSlot struct {
 }
 
 func serverMoveInOf(app core.App) *serverMoveIn {
-	return app.Store().GetOrSet(serverMoveInStoreKey, func() any {
+	in := app.Store().GetOrSet(serverMoveInStoreKey, func() any {
 		return &serverMoveIn{app: app, locks: webdav.NewMemLS()}
 	}).(*serverMoveIn)
+	in.taken.Do(in.takeKeptCode)
+	return in
+}
+
+// takeKeptCode opens again the place whose code waited when the server
+// stopped, what it had received kept for the old server to send over, and
+// lets go of the places of any other code: a start before this one dropped
+// their codes, and their files stayed.
+func (in *serverMoveIn) takeKeptCode() {
+	kept, found := keptMoveCodes(in.app, serverMoveCodeKept, serverMoveCodePrefix, time.Now(), nil)[serverMoveCodeKept]
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if found && readServerMovedIn(in.app.DataDir()) == nil && os.MkdirAll(in.folder(kept.code.ID), 0o700) == nil {
+		in.slot = &serverMoveInSlot{code: kept.code, encoded: kept.encoded, state: serverMoveInWaiting}
+	} else if found {
+		forgetMoveCode(in.app, serverMoveCodeKept)
+	}
+	parent := keptMoveCodesFolder(in.app)
+	entries, _ := os.ReadDir(parent) // none read: none to let go of
+	left := []string{}
+	for _, entry := range entries {
+		if entry.IsDir() && serverMoveIDPattern.MatchString(entry.Name()) && (in.slot == nil || entry.Name() != in.slot.code.ID) {
+			left = append(left, filepath.Join(parent, entry.Name()))
+		}
+	}
+	if len(left) > 0 {
+		serverBackgroundOf(in.app).run("server move places left behind", func(context.Context) {
+			for _, folder := range left {
+				_ = os.RemoveAll(folder)
+			}
+		})
+	}
 }
 
 func (in *serverMoveIn) folder(id string) string {
@@ -62,6 +102,7 @@ func (in *serverMoveIn) folder(id string) string {
 func (in *serverMoveIn) current() *serverMoveInSlot {
 	if in.slot != nil && in.slot.state == serverMoveInWaiting && time.Now().UnixMilli() > in.slot.code.Expires {
 		_ = os.RemoveAll(in.folder(in.slot.code.ID))
+		forgetMoveCode(in.app, serverMoveCodeKept)
 		in.slot = nil
 	}
 	return in.slot
@@ -148,6 +189,10 @@ func (in *serverMoveIn) open(event *core.RequestEvent) error {
 	}
 	in.slot = &serverMoveInSlot{code: code, encoded: encodeServerMoveCode(code), state: serverMoveInWaiting}
 	in.refused = ""
+	// Its hour holds through a start of this server (move_code_kept.go).
+	if err := keepMoveCode(event.App, serverMoveCodeKept, in.slot.encoded, ""); err != nil {
+		event.App.Logger().Warn("server move: the code couldn't be kept through a start", "error", err)
+	}
 	return event.JSON(http.StatusOK, in.projectHeld())
 }
 
@@ -162,6 +207,7 @@ func (in *serverMoveIn) close(event *core.RequestEvent) error {
 	in.mu.Lock()
 	if slot := in.current(); slot != nil && slot.state != serverMoveInRestoring {
 		_ = os.RemoveAll(in.folder(slot.code.ID))
+		forgetMoveCode(in.app, serverMoveCodeKept)
 		in.slot = nil
 	}
 	_ = os.Remove(filepath.Join(event.App.DataDir(), serverMovedInName))
@@ -215,8 +261,9 @@ func (in *serverMoveIn) dav(event *core.RequestEvent) error {
 	if slot == nil || slot.state != serverMoveInReceiving {
 		return serverMoveRefused(event)
 	}
+	readBodyOnce(event)
 	handler := &webdav.Handler{Prefix: apiRoot + "/server-move/in/" + slot.code.ID + "/dav",
-		FileSystem: webdav.Dir(in.folder(slot.code.ID)), LockSystem: in.locks}
+		FileSystem: serverMoveInFolder{webdav.Dir(in.folder(slot.code.ID))}, LockSystem: in.locks}
 	handler.ServeHTTP(event.Response, event.Request)
 	return nil
 }
@@ -288,6 +335,7 @@ func (in *serverMoveIn) finish(event *core.RequestEvent) error {
 		code := refused.codeOr(errorCodeServerMoveFailed)
 		in.mu.Lock()
 		_ = os.RemoveAll(in.folder(slot.code.ID))
+		forgetMoveCode(in.app, serverMoveCodeKept)
 		in.slot, in.refused = nil, code
 		in.mu.Unlock()
 		return apiError(event, http.StatusUnprocessableEntity, code, "This server can't take that data: "+refused.message+".")
@@ -304,7 +352,7 @@ func (in *serverMoveIn) finish(event *core.RequestEvent) error {
 	note := serverMovedIn{From: serverMoveOrigin(input.From), At: now.UnixMilli(), Expected: input.Counts}
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: strings.TrimSpace(input.Snapshot), SHA256: source.manifestSHA256,
-		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
+		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), filesSettled: true,
 	}, func() error { return writeRestoreFile(event.App.DataDir(), serverMovedInName, note) }); err != nil {
 		_ = dropRestoreFolder(staged)
 		return fail(http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't put the snapshot together.", err)
@@ -317,6 +365,8 @@ func (in *serverMoveIn) finish(event *core.RequestEvent) error {
 		}
 	}
 	_ = os.RemoveAll(folder)
+	// The code is handed over: the restore follows, not its place.
+	forgetMoveCode(event.App, serverMoveCodeKept)
 	restart := restoreRestartMode(event.App)
 	in.mu.Lock()
 	slot.restart = restart

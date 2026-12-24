@@ -18,6 +18,7 @@ import { useKit } from "./context";
 import { OneElement } from "./Elements";
 import { blocksOf, type Block, type Cell, type Element } from "./model";
 import { fromMarkdown, plain, Said } from "./Words";
+import { listed } from "../namesSaid";
 
 export function Blocks({ blocks, words = true }: { blocks: unknown; words?: boolean }) {
   return (
@@ -38,7 +39,7 @@ function One({ block }: { block: Block }) {
     case "divider":
       return <hr className="m-kit-divider" />;
     case "markdown":
-      return <div className="m-kit-words"><MrkdwnText text={linkTyped(fromMarkdown(plain(block.text)))} names={kit.names} me={kit.me} /></div>;
+      return <div className="m-kit-words"><MrkdwnText text={linkTyped(fromMarkdown(plain(block.text), true))} names={kit.names} me={kit.me} /></div>;
     case "section":
       return (
         <div className="m-kit-section">
@@ -107,7 +108,7 @@ function Meeting({ id }: { id: string }) {
       <I.Video size={20} />
       <span>
         <strong>{call.title || t("meeting")}</strong>
-        <small className="m-dim">{call.date_end ? t("meetingOver") : who.length > 0 ? who.join(", ") : t("meetingOn")}</small>
+        <small className="m-dim">{call.date_end ? t("meetingOver") : who.length > 0 ? listed(who) : t("meetingOn")}</small>
       </span>
       {!call.date_end && join && !declined && <a className="m-green" href={join} target="_blank" rel="noreferrer noopener">{t("huddleJoin")}</a>}
       {/* Shared with one in a direct message, it may be declined (its app hears call_rejected). */}
@@ -187,7 +188,8 @@ function Table({ block }: { block: Block }) {
   const kit = useKit();
   const cell = (one: Cell) => (one?.type === "rich_text" ? <RichBlocks blocks={richBlocks([one]) as RichBlock[]} names={kit.names} me={kit.me} /> : (one?.text ?? ""));
   const [head, ...rows] = block.rows ?? [];
-  const look = (at: number) => ({ textAlign: (block.column_settings?.[at]?.align ?? "left") as "left" });
+  // An app says left and right for a screen read from the left: a column's start and end.
+  const look = (at: number) => ({ textAlign: ({ center: "center", right: "end" } as const)[block.column_settings?.[at]?.align as "center"] ?? ("start" as const) });
   return (
     <div className="m-kit-table">
       <table>
@@ -206,7 +208,7 @@ function Input({ block }: { block: Block }) {
     <div className="m-kit-input" role="group" aria-label={plain(block.label)} aria-invalid={wrong ? true : undefined}>
       <span className="m-kit-label">{plain(block.label)}{block.optional && <small> {t("optionalWord")}</small>}</span>
       {block.element && <OneElement block={block.block_id ?? ""} element={block.element} />}
-      {wrong && <small className="m-kit-wrong" role="alert">{wrong}</small>}
+      {wrong && <small className="m-kit-wrong m-kit-wrong-here" role="alert"><I.Warning size={14} /> {wrong}</small>}
       {block.hint && <small className="m-dim">{plain(block.hint)}</small>}
     </div>
   );

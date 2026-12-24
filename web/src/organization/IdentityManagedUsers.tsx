@@ -22,6 +22,7 @@ import { GuideSettingsRow } from "@/components/GuideHelp";
 import type { OrganizationManagedUsersProps } from "@/lib/organizationModule";
 import { ArrowUpRightIcon } from "@/icons/leafen";
 import { useServerSignInReach } from "./IdentityServerSignIn";
+import { listed as inList, noted } from "@/lib/sentenceGap";
 
 /**
  * The Identity item's "사용자 관리", for the managed users: it applies to
@@ -242,8 +243,8 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
                         <br /><small>{user.email}</small>
                       </td>
                       <td className={table.wraps}>
-                        {user.workspaces.map((workspace) => (workspace.external
-                          ? `${workspace.name} (${t("managedUsersExternal")})` : workspace.name)).join(", ") || "—"}
+                        {inList(user.workspaces.map((workspace) => (workspace.external
+                          ? noted(workspace.name, t("managedUsersExternal")) : workspace.name))) || "—"}
                       </td>
                       <td>{date(user.lastActiveAt)}</td>
                       <td>{t(user.twoStep ? "managedUsersTwoStepOn" : "managedUsersTwoStepOff")}</td>

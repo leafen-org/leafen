@@ -16,13 +16,17 @@ import (
 // names them, with the task's status, whether it is done (its status sits in
 // the Complete group, or its checkbox status is checked) and its due date.
 // Archived rows and databases in the trash, or on a page there or under
-// one, stay out. The My tasks page asks for its sources only
-// (?scope=sources, database_my_task_sources.go), there
-// everyone's tasks with theirs first, as the page filters by assignee and
-// by a task's status group; Home's My tasks the person's own there
+// one, stay out. A read covers the task databases the person picked as My
+// tasks' sources (database_my_task_sources.go): asked without ?scope=, the
+// person's own tasks there, what My tasks shows them, so an app or an agent
+// reads the same tasks as the page; the My tasks page asks for everyone's
+// there (?scope=sources) with theirs first, as the page filters by assignee
+// and by a task's status group; Home's My tasks the person's own there
 // (?assignee=me). Until the person picks a source there is none, and so no
 // task: My tasks shows "나에게 할당된 모든 작업이 여기에 표시됩니다." and
-// its Home widget the card that asks for sources. ?limit= and
+// its Home widget the card that asks for sources. ?scope=all reads the
+// person's own tasks in every task database they can read, each saying
+// whether it is in one of the sources (inSources), as every task does. ?limit= and
 // ?cursor= read them all a window at a time (database_my_tasks_paged.go);
 // ?counts=due counts them by when they are due, and ?due= keeps some of
 // them so, earliest due first (database_my_tasks_due.go); GET /my-tasks
@@ -92,29 +96,47 @@ func registerDatabaseMyTasksRoute(event *core.ServeEvent) {
 		if err != nil {
 			return writeDatabaseToolbarConfigError(event, err)
 		}
+		markMyTasksInSources(response.Tasks, target)
 		return event.JSON(http.StatusOK, response)
 	})
 }
 
 // myTasksTargetOf is which of a workspace's tasks a read of My tasks
-// covers: the person's own; with ?scope=sources those of the task databases
-// they picked as My tasks' sources, none until they pick some — everyone's,
-// as the My tasks page lists them (loadMyTaskSource reads the same), or
-// with ?assignee=me their own there.
+// covers: with sources those of the task databases the person picked as My
+// tasks' sources, none until they pick some — everyone's, as the My tasks
+// page lists them (loadMyTaskSource reads the same), or with own their own
+// there; without, the person's own in every task database. The sources are
+// kept to mark the tasks in them (markMyTasksInSources).
 func myTasksTargetOf(app core.App, principalID string, workspace workspaceAuthorization, sources, own bool) (myTasksDueTarget, error) {
-	target := myTasksDueTarget{workspace: workspace}
-	if !sources {
-		return target, nil
-	}
+	target := myTasksDueTarget{workspace: workspace, picked: map[string]bool{}}
 	only, err := readMyTaskSourceIDs(app, principalID, workspace.WorkspaceID)
 	if err != nil {
 		return target, err
+	}
+	for _, id := range only {
+		target.picked[id] = true
+	}
+	if !sources {
+		return target, nil
 	}
 	if only == nil {
 		only = []string{}
 	}
 	target.only, target.everyone = only, !own
 	return target, nil
+}
+
+// markMyTasksInSources says of each task whether its database is one of My
+// tasks' sources in its workspace, as targets read them.
+func markMyTasksInSources(tasks []databaseMyTaskWire, targets ...myTasksDueTarget) {
+	for index := range tasks {
+		for _, target := range targets {
+			if target.picked[tasks[index].DataSourceID] {
+				tasks[index].InSources = true
+				break
+			}
+		}
+	}
 }
 
 // readDatabaseMyTasks reads the person's tasks in every task database they
@@ -208,7 +230,7 @@ func myTaskDatabaseListed(app core.App, principalID, pageID string) (bool, error
 // myTaskDatabaseWritable tells whether a person may change a task
 // database's tasks: make one in it, check one off, move one away.
 func myTaskDatabaseWritable(app core.App, principalID, pageID string) (bool, error) {
-	_, err := authorizePage(app, principalID, pageID, permissionWorkspaceWrite)
+	_, err := authorizePageBody(app, principalID, pageID, permissionWorkspaceWrite)
 	if err != nil && !isPermissionDenied(err) {
 		return false, err
 	}

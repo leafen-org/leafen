@@ -1,6 +1,6 @@
 {
-  "addPin": "Helyjelölő hozzáadási mód engedélyezése",
-  "cancelAddPin": "Helyjelölő hozzáadási mód megszakítása",
+  "addPin": "Helyjelölő-hozzáadási mód bekapcsolása",
+  "cancelAddPin": "Helyjelölő-hozzáadási mód megszakítása",
   "roleDescription": "térkép",
   "zoomIn": "Nagyítás",
   "zoomOut": "Kicsinyítés",

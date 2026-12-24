@@ -1,13 +1,15 @@
 // What the approvals' screens share: how a time is written there, a
-// reviewer's face with their answer on it, and the buttons a due time is put
-// on and taken off with, as the original's.
+// reviewer's face with their answer on it, the buttons a due time is put on
+// and taken off with, and the way to send the makers a word.
 import { useRef, useState } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import type { Approval, DriveUser } from "../api";
 import { formatDay, formatTime } from "../format";
 import { language, t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { Calendar } from "../share/Expiry";
 import { Face } from "../share/parts";
+import { FEEDBACK_URL } from "../shell/guide";
 
 export const named = (person: DriveUser) => person.displayName || person.emailAddress;
 export type Response = Approval["reviewerResponses"][number]["response"];
@@ -61,8 +63,8 @@ export function DueButton({ value, pill, onPick }: { value: string; pill: boolea
   const [from, setFrom] = useState<DOMRect | null>(null);
   const open = () => {
     const box = button.current?.getBoundingClientRect();
-    // Beside the button where it has words, as the original's; from its left end otherwise.
-    if (box) setFrom(pill ? new DOMRect(box.right, box.top, 0, box.height) : box);
+    // Beside the button where it has words; from its start otherwise.
+    if (box) setFrom(pill ? new DOMRect(endOf(box), box.top, 0, box.height) : box);
   };
   return (
     <>
@@ -86,3 +88,6 @@ export function DueButton({ value, pill, onPick }: { value: string; pill: boolea
     </>
   );
 }
+
+/** The way to send the makers a word, at the foot of the approvals and of a request's window. */
+export const Feedback = () => <a className="approval-feedback" href={FEEDBACK_URL} target="_blank" rel="noreferrer">{t("help.feedback")}</a>;

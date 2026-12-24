@@ -34,7 +34,8 @@ func recordPageLeft(event *core.RequestEvent) error {
 		return pageAnalyticsRefused(event, firstNonempty(requestBodyProblem("page left", err), pageAnalyticsTargetProblem("", input.PageID, input.RowID, input.ContainerID)))
 	}
 	authorization, err := authorizePage(event.App, user.Id, input.PageID, permissionWorkspaceRead)
-	if isPermissionDenied(err) {
+	// Nor is a leaving kept on a page a held way back leaves to read alone (undo_hold_reading.go).
+	if isPermissionDenied(err) || err == nil && authorization.HeldBy != "" {
 		return event.NoContent(http.StatusNoContent)
 	}
 	if err != nil {

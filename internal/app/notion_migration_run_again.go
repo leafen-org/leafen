@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // A migration's run after the first goes on from what already moved
@@ -24,6 +26,8 @@ import (
 //     who made and changed it stay (publishing passes it by, and the page
 //     stamps keep it);
 //   - one Notion changed takes Notion's change, and one new comes;
+//   - a view, relation or rollup an earlier version brought short takes, once,
+//     what this one brings besides (notion_import_corrections.go);
 //   - after a stopped run, the pages, rows and blocks the stopped run asked
 //     for their comments are not asked again — it is the same move going on;
 //   - it counts what it made new, what it changed and what it left as it
@@ -46,6 +50,10 @@ type notionMigrationRunAgain struct {
 	// After a stopped run: since when the comments asked belong to this same
 	// move, so they aren't asked again; 0 asks every one.
 	CommentsAskedSince int64 `json:"commentsAskedSince,omitzero"`
+	// The conversion the run was started with: a run again on a newer one
+	// than the last finished run's corrects what it keeps
+	// (notion_import_corrections.go).
+	Conversion int `json:"conversion,omitzero"`
 	// What its first turn takes from the ledger (notion_migration_run_ledger_start.go).
 	notionMigrationLedgerStart
 }
@@ -53,7 +61,9 @@ type notionMigrationRunAgain struct {
 // notionMigrationRunAgainOf is what a new run of a migration knows of its
 // runs before, with the payload of the run that stopped, if one did.
 func notionMigrationRunAgainOf(stored storedNotionMigration, stopped *notionImportJobPayload) notionMigrationRunAgain {
-	again := notionMigrationRunAgain{MigrationRerunSince: stored.LastDoneStarted, MigrationStampedBefore: stored.LastDoneStarted}
+	again := notionMigrationRunAgain{
+		MigrationRerunSince: stored.LastDoneStarted, MigrationStampedBefore: stored.LastDoneStarted, Conversion: notionImportConversion,
+	}
 	if again.MigrationRerunSince == 0 && stored.RunState == notionMigrationRunDone {
 		again.MigrationRerunSince = stored.RunStarted
 		again.MigrationStampedBefore = stored.RunStarted
@@ -339,7 +349,7 @@ func notionMigrationRunAgainSay(language string, estimate notionMigrationEstimat
 			parts = append(parts, fmt.Sprintf("멈춘 실행이 댓글을 이미 물은 페이지·행·블록 %d개는 다시 묻지 않습니다.", asked))
 		}
 		parts = append(parts, "이미 옮긴 것 가운데 Notion에서 바뀌지 않은 페이지·행·블록은 다시 쓰지 않아 수정 시각과 편집한 사람도 그대로이고, 바뀐 것만 바꾸고 새것만 만듭니다. "+
-			"그동안 리펜의 페이지는 그대로 쓸 수 있고, 단계가 끝날 때마다 수신함으로 알려 드립니다.")
+			"그동안 리펜의 페이지는 그대로 쓸 수 있고, 단계가 끝날 때마다 받은편지함으로 알려 드립니다.")
 		return strings.Join(parts, " ")
 	}
 	parts := []string{fmt.Sprintf("Bringing it again takes %s%s.", about, whole)}
@@ -352,7 +362,7 @@ func notionMigrationRunAgainSay(language string, estimate notionMigrationEstimat
 		why := "It reads all of Notion again to find what changed: Notion gives a body block by block, one request at a time, so reading " + bodies +
 			" again takes " + readRange
 		if estimate.CommentBlocks > 0 {
-			why += fmt.Sprintf(", and asking about %d blocks for their comments %s", estimate.CommentBlocks, commentRange)
+			why += countwords.Sprintf(", and asking about %d blocks for their comments %s", estimate.CommentBlocks, commentRange)
 		}
 		parts = append(parts, why+".")
 	}

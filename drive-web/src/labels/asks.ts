@@ -2,8 +2,8 @@
 // fields say. The address keeps it, a piece a label among the search's
 // words (label:ID;FIELD.OPERATOR.VALUE|VALUE), which the search box leaves
 // out and the advanced search shows; one picked with the Labels chip is
-// labelchip:…, which the chip shows too. As the original's, the chip doesn't
-// take up what the advanced search asked: it stays plain, its labels unpicked.
+// labelchip:…, which the chip shows too. The chip doesn't take up what the
+// advanced search asked: it stays plain, its labels unpicked.
 import { quoted } from "../api";
 import type { FieldKind } from "./labelsApi";
 

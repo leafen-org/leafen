@@ -114,6 +114,10 @@ func storeProductFileUploadPart(
 	return updated, duplicate, "", nil
 }
 
+// productFileUploadPartRequest is the part a request to any part route — a
+// person's, a form's, a workspace archive's — sends: its upload, its number
+// and the digest it says, its body then read once, straight from its sender,
+// into the part's place in the large-file folder.
 func productFileUploadPartRequest(event *core.RequestEvent) (string, int, string, error) {
 	uploadID := strings.TrimSpace(event.Request.PathValue("uploadId"))
 	partNumber, err := strconv.Atoi(strings.TrimSpace(event.Request.PathValue("partNumber")))
@@ -127,6 +131,7 @@ func productFileUploadPartRequest(event *core.RequestEvent) (string, int, string
 	if !sha256Pattern.MatchString(digest) {
 		return "", 0, "", errFileUploadPartHash
 	}
+	readBodyOnce(event)
 	return uploadID, partNumber, digest, nil
 }
 
@@ -303,11 +308,40 @@ func expectedProductFileUploadPartBytes(
 	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, err
 	}
-	if partNumber != upload.NextPart || upload.ReceivedBytes >= upload.TotalSize {
-		return 0, errFileUploadPartConflict
+	if err := fileUploadPartTurn(upload, partNumber); err != nil {
+		return 0, err
 	}
 	remaining := upload.TotalSize - upload.ReceivedBytes
 	return min(remaining, int64(fileTransferPartBytes)), nil
+}
+
+// fileUploadPartOutOfTurn is a part not kept yet sent before its turn, or
+// once every part is in: an upload's parts go in order, from 0, and its
+// sender is told which comes next, not that a part differs from one kept.
+type fileUploadPartOutOfTurn struct {
+	next  int
+	allIn bool
+}
+
+func (turn fileUploadPartOutOfTurn) Error() string {
+	return fmt.Sprintf("%s: part out of turn, %d next", errorCodeFileUploadPartConflict, turn.next)
+}
+
+func (turn fileUploadPartOutOfTurn) Unwrap() error { return errFileUploadPartConflict }
+
+func (turn fileUploadPartOutOfTurn) message() string {
+	if turn.allIn {
+		return "Every part of the file is in: complete the upload."
+	}
+	return fmt.Sprintf("A file's parts go in order, from 0: send part %d next.", turn.next)
+}
+
+// fileUploadPartTurn refuses a part that isn't the upload's next one.
+func fileUploadPartTurn(upload storedProductFileUpload, partNumber int) error {
+	if partNumber != upload.NextPart || upload.ReceivedBytes >= upload.TotalSize {
+		return fileUploadPartOutOfTurn{next: upload.NextPart, allIn: upload.ReceivedBytes >= upload.TotalSize}
+	}
+	return nil
 }
 
 func exactProductFileUploadParts(
@@ -391,6 +425,7 @@ func fileUploadError(event *core.RequestEvent, err error, stage string) error {
 	}
 	status, code, message := http.StatusServiceUnavailable,
 		errorCodeFileUploadUnavailable, "Couldn't continue the file upload."
+	var outOfTurn fileUploadPartOutOfTurn
 	switch {
 	case errors.Is(err, errFileUploadResumableRequired):
 		status, code, message = http.StatusRequestEntityTooLarge,
@@ -414,6 +449,8 @@ func fileUploadError(event *core.RequestEvent, err error, stage string) error {
 	case errors.Is(err, errFileUploadRequestIDReused):
 		status, code, message = http.StatusConflict,
 			errorCodeFileUploadRequestIDReused, "This request ID was used for a different file upload."
+	case errors.As(err, &outOfTurn):
+		status, code, message = http.StatusConflict, errorCodeFileUploadPartConflict, outOfTurn.message()
 	case errors.Is(err, errFileUploadPartConflict):
 		status, code, message = http.StatusConflict,
 			errorCodeFileUploadPartConflict, "The file part was already stored with different content."

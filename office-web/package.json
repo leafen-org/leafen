@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node scripts/check-colors.mjs && node ../scripts/check-web-app-boundaries.mjs && tsc --noEmit",
+    "check": "node scripts/check-colors.mjs && node ../scripts/check-web-app-boundaries.mjs && node ../web/scripts/check-number-plurals.mjs office-web && node ../web/scripts/check-sentence-joins.mjs office-web && node ../web/scripts/check-word-pieces.mjs office-web && node ../web/scripts/check-program-words.mjs office-web && tsc --noEmit",
     "build": "npm run check && vite build",
     "typecheck": "tsc --noEmit"
   },

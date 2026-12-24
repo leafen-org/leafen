@@ -49,8 +49,10 @@ import { usePageHistoryComparedVersion, usePageHistoryReadThrough } from "./useP
 import { usePageHistoryKeptDatabases } from "./usePageHistoryKeptDatabases";
 import { announcePageRestored } from "./product/PageRestoredNotice";
 import { PageHistoryRestorePanel } from "./PageHistoryRestorePanel";
+import { pageHistoryRestoreMovesText } from "@/lib/pageHistoryRestoreMoves";
 import { PageHistoryRevertButtons, pageHistoryRevertStatus } from "./PageHistoryRevertButtons";
 import { PageHistoryVersionList } from "./PageHistoryVersionList";
+import { usePageHistoryRowOpen } from "./PageHistoryRowOpen";
 import { PageHistoryTouch, usePageHistoryTouchTimes } from "./PageHistoryTouch";
 import { pageHistoryTimeWords } from "./pageHistoryTimeWords";
 import { confirmAction } from "./ConfirmActionDialog";
@@ -70,11 +72,10 @@ function profileMap(profiles: PageHistoryActorProfile[]) {
  * chosen version on the right under its time, with "복원 시작" opening the
  * restore over it.
  */
-
 export function PageHistoryDialog({
   page,
   session,
-  onClose,
+  onClose: onClosed,
   onPageChange,
   onStatus,
   properties: givenProperties,
@@ -114,6 +115,7 @@ export function PageHistoryDialog({
   const touch = useSidebarLayout(true).touch;
   const [touchVersionOpen, setTouchVersionOpen] = useState(false);
   const touchTimes = usePageHistoryTouchTimes();
+  const { onClose, openRow } = usePageHistoryRowOpen(onClosed);
   const serviceRef = useRef<PageHistoryService | null>(null);
   const [versions, setVersions] = useState<PageHistoryVersion[]>([]);
   const [actorProfiles, setActorProfiles] = useState<Record<string, PageHistoryActorProfile>>({});
@@ -258,7 +260,7 @@ export function PageHistoryDialog({
 
   // A modal layer: Escape closes it after the layers over it; focus enters at its timeline's "타임라인 닫기", and returns to its opener.
   const { zIndex } = useOverlayLayer(true, {
-    kind: "dialog", ref: panelRef, initialFocus: touch ? touchDoneRef : timelineCloseRef,
+    kind: "dialog", searchKeys: "none", ref: panelRef, initialFocus: touch ? touchDoneRef : timelineCloseRef,
     onEscape: touch && touchVersionOpen ? () => setTouchVersionOpen(false) : onClose,
   });
   const [timelineOpen, setTimelineOpen] = useState(true);
@@ -390,13 +392,14 @@ export function PageHistoryDialog({
           setError(null);
           setTouchVersionOpen(true);
         }}
-        onClose={onClose}
+        onClose={onClose} onOpenRow={openRow}
         version={touchVersionOpen && selectedGroup ? {
           title: touchTimes.title(selectedGroup.version.createdAt),
           restoring: restoringVersion, restoreDisabled: restoreBlocked, error,
           // Asked first in a card, its "복원" red.
           onRestore: () => void confirmAction({
             message: t("updatesPanel:versions.touchRestoreQuestion"), confirmLabel: t("updatesPanel:versions.touchRestore"),
+            detail: pageHistoryRestoreMovesText(t, preview, fullPageDatabase || restoreDatabases),
             cancelLabel: t("common:actions.cancel"), danger: "filled",
           }).then((restore) => { if (restore) void restoreSelectedVersion(); }),
           onDone: () => setTouchVersionOpen(false),
@@ -427,7 +430,6 @@ export function PageHistoryDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-
     >
       {!timelineOpen ? null : changeView.view ? (
         <PageHistoryChangeList titleId={titleId} view={changeView.view} onSelect={changeView.select}
@@ -570,12 +572,11 @@ export function PageHistoryDialog({
           pageTitle={versionTitle ?? ""}
           timeLabel={selectedTime}
           page={page} versionIcon={preview ?? page} currentTime={groups[0] ? timeLabel(groups[0].version.createdAt) : ""}
-          databases={databases}
-          restoreDatabases={restoreDatabases}
-          onRestoreDatabasesChange={setRestoreDatabases}
-          fullPageDatabase={fullPageDatabase}
+          databases={databases} fullPageDatabase={fullPageDatabase}
+          restoreDatabases={restoreDatabases} onRestoreDatabasesChange={setRestoreDatabases}
           databaseKeeps={databaseKeeps}
           onDatabaseKeepsChange={setDatabaseKeeps}
+          moves={preview}
           restoring={restoringVersion}
           error={error}
           onRestore={() => void restoreSelectedVersion()}

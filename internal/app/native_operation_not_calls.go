@@ -61,7 +61,9 @@ func init() {
 			"POST /mcp-services/{serviceId}/sign-in starts one and answers the authorizeUrl they open",
 		"GET POST /apps/oauth/callback": "where an app's login provider sends the person's browser back; the app starts one " +
 			"with its own token",
+		"GET /auth/address-handoff/arrive":             "the page a person's browser comes to from the server's earlier address",
 		"GET /auth/providers/{provider}/start":         personSignIn,
+		"GET /auth/reauth/start":                       personSignIn,
 		"GET POST /auth/providers/{provider}/callback": personSignIn,
 		"GET /auth/saml/{providerId}/start":            personSignIn,
 		"POST /auth/saml/acs":                          personSignIn,

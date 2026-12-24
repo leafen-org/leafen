@@ -3,10 +3,10 @@ package messenger
 import "testing"
 
 // A message forwarded with a note is a new message where it goes carrying
-// the original (author, channel, time, words, blocks) as Slack's share
+// the original (author, channel, time, words, blocks) as the Web API's share
 // attachment, read back by the history; one from a direct message goes as
-// private with no channel name; the sharer reads the original and is in
-// the conversation it goes to, and a deleted original can't be forwarded.
+// private with no channel name; the sharer reads the original and is in the
+// conversation it goes to, and a deleted original can't be forwarded.
 func TestShareMessage(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"

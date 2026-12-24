@@ -14,7 +14,6 @@ import (
 	"maps"
 	"mime"
 	"net/http"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -108,6 +107,9 @@ type API struct {
 	// none ("invalid_auth") or no longer works ("token_revoked"). Without it
 	// no app calls.
 	Tokens func(ctx context.Context, token string) (*Token, error)
+	// Address is who a request comes from, the server's word for it ("" for
+	// one the server made itself), which Tokens reads with AddressOf.
+	Address func(*http.Request) string
 	// Who says more of auth.test's caller than their account does: the
 	// workspace they are in, and an app's bot.
 	Who func(ctx context.Context, call *Call) (Result, error)
@@ -117,6 +119,10 @@ type API struct {
 	// Busy says an error is a write the messenger's file wasn't free for,
 	// which kept nothing: answered service_unavailable, it may be asked again.
 	Busy func(error) bool
+	// Shown is a method's answer, as written, as its caller is given it:
+	// every answer passes here last, whichever method gave it. nil gives each
+	// as it is.
+	Shown func(ctx context.Context, call *Call, said []byte) ([]byte, error)
 }
 
 // New is the Web API for one server, given the server's checks about a
@@ -220,7 +226,7 @@ func (api *API) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	call.Person, call.Authed = account.FromRequest(request)
 	if token := tokenOf(request.Header.Get("Authorization"), args); token != "" && api.Tokens != nil {
 		delete(args, "token")
-		found, err := api.Tokens(request.Context(), token)
+		found, err := api.Tokens(api.addressed(request), token)
 		if err == nil {
 			err = found.admit(call.Method, args, throughServer(request.Context()))
 		}
@@ -269,7 +275,7 @@ func (api *API) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		}
 	}
 	failed(call.Method, err)
-	answer(response, result, err)
+	api.tell(request.Context(), response, call, result, err)
 }
 
 // failed has an error that is no refusal — answered as internal_error, which
@@ -330,146 +336,6 @@ func readArgs(request *http.Request, most int64) (map[string]any, error) {
 		}
 	}
 	return args, nil
-}
-
-// answer writes a method's answer: HTTP 200 and "ok", with the refusal's
-// error string when it failed.
-// File is an answer that is a file of its own, not JSON — as Slack's
-// admin.analytics.getFile answers with a gzip file — put in a Result under
-// FileKey.
-type File struct {
-	ContentType string
-	Name        string
-	Body        []byte
-}
-
-// FileKey is where a Result carries a File.
-const FileKey = "\x00file"
-
-func answer(response http.ResponseWriter, result Result, err error) {
-	if file, ok := result[FileKey].(File); ok && err == nil {
-		response.Header().Set("Content-Type", file.ContentType)
-		if file.Name != "" {
-			response.Header().Set("Content-Disposition", `attachment; filename="`+file.Name+`"`)
-		}
-		response.WriteHeader(http.StatusOK)
-		_, _ = response.Write(file.Body)
-		return
-	}
-	body := map[string]any{}
-	for name, value := range result {
-		body[name], _ = listed(value)
-	}
-	if err != nil {
-		var refusal *Error
-		if !errors.As(err, &refusal) {
-			refusal = &Error{Code: "internal_error"}
-		}
-		body["ok"] = false
-		body["error"] = refusal.Code
-		if refusal.Detail != "" {
-			body["detail"] = refusal.Detail
-		}
-		if len(refusal.Messages) > 0 {
-			body["response_metadata"] = map[string]any{"messages": refusal.Messages}
-		}
-		if len(refusal.Errors) > 0 {
-			body["errors"] = refusal.Errors
-		}
-		if refusal.Needed != "" {
-			body["needed"], body["provided"] = refusal.Needed, refusal.Provided
-		}
-	} else {
-		body["ok"] = true
-	}
-	response.Header().Set("Content-Type", "application/json; charset=utf-8")
-	response.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(response).Encode(body)
-}
-
-// listed is a value as an answer says it, and whether that is another than
-// was given: a list of nothing is a list with nothing in it, never null,
-// wherever in it it stands. What was given stays as it is — another call may
-// be reading it —, a part that changes copied.
-func listed(value any) (any, bool) {
-	switch one := value.(type) {
-	case nil, string, bool, int, int64, float64, json.RawMessage, []byte:
-		return value, false
-	case map[string]any:
-		var copied map[string]any
-		for name, inner := range one {
-			if next, changed := listed(inner); changed {
-				if copied == nil {
-					copied = maps.Clone(one)
-				}
-				copied[name] = next
-			}
-		}
-		if copied != nil {
-			return copied, true
-		}
-		return value, false
-	case []map[string]any:
-		return listedEach(one, func(inner map[string]any) (map[string]any, bool) {
-			next, changed := listed(inner)
-			return next.(map[string]any), changed
-		})
-	case []any:
-		return listedEach(one, listed)
-	}
-	if list := reflect.ValueOf(value); list.Kind() == reflect.Slice && list.IsNil() {
-		return []any{}, true
-	}
-	return value, false
-}
-
-func listedEach[One any](list []One, each func(One) (One, bool)) (any, bool) {
-	if list == nil {
-		return []any{}, true
-	}
-	var copied []One
-	for at, inner := range list {
-		if next, changed := each(inner); changed {
-			if copied == nil {
-				copied = slices.Clone(list)
-			}
-			copied[at] = next
-		}
-	}
-	if copied != nil {
-		return copied, true
-	}
-	return list, false
-}
-
-// Unavailable answers a request the server refuses before the messenger
-// sees it — while it is under maintenance, past the server's request limit,
-// while it stops or its memory is near its limit, a change by a key that only
-// reads — in Slack's shape: 429 as Slack's "ratelimited" (Retry-After set
-// before), 401 as its "invalid_auth", 403 as its "missing_scope", 413 as
-// "too_large", anything else as "service_unavailable", the sentence that says why in
-// response_metadata.messages. Slack answers a key it won't take with HTTP 200
-// and says it in the body, and its libraries read the body of nothing but a
-// 200: any other status is to them a server that failed. So a key refused is
-// a 200 here too; too many is Slack's 429, and a server that can't answer now
-// its 503, which the libraries send again.
-func Unavailable(response http.ResponseWriter, status int, message string) {
-	code := "service_unavailable"
-	switch status {
-	case http.StatusTooManyRequests:
-		code = "ratelimited"
-	case http.StatusUnauthorized:
-		code, status = "invalid_auth", http.StatusOK
-	case http.StatusForbidden:
-		code, status = "missing_scope", http.StatusOK
-	case http.StatusRequestEntityTooLarge:
-		// As the API itself refuses a body larger than it takes.
-		code, status = "too_large", http.StatusOK
-	}
-	response.Header().Set("Content-Type", "application/json; charset=utf-8")
-	response.WriteHeader(status)
-	_ = json.NewEncoder(response).Encode(map[string]any{"ok": false, "error": code,
-		"response_metadata": map[string]any{"messages": []string{"[ERROR] " + message}}})
 }
 
 // apiTest echoes its arguments, failing with the error it is asked for.

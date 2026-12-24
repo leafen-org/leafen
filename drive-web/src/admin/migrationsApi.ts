@@ -1,6 +1,7 @@
 // The organization's moves from other drives (the admin console's data
 // migration): whose files there go to whom here, line by line, each brought
 // by an import (files/imports.ts).
+import { typedValues } from "@leafen/shared-web/typedValues";
 import { fetchConsole } from "./consoleOpen";
 import { answer, refusalOf } from "../refusals";
 import type { Import, ImportSource } from "../files/imports";
@@ -64,9 +65,12 @@ export const migrationsApi = {
   },
 };
 
-/** The pairs a table holds, pasted or read from a CSV file: two cells a line, apart by a comma, a tab or a semicolon; a heading isn't one. */
+/**
+ * The pairs a table holds, pasted or read from a CSV file: two cells a line, apart by a comma, a tab or a semicolon; a
+ * heading isn't one. A line with none of those was typed with another keyboard's comma.
+ */
 export function pairsOf(text: string): Pair[] {
-  const cells = (line: string) =>
+  const cells = (line: string) => !/[,;\t]/u.test(line) ? typedValues(line) :
     [...line.matchAll(/(?:^|[,;\t])(?:"((?:[^"]|"")*)"|([^,;\t]*))/gu)].map((found) => (found[1]?.replaceAll('""', '"') ?? found[2] ?? "").trim());
   return text.replace(/^﻿/u, "").split(/\r?\n/u).filter((line) => line.trim()).map(cells)
     .filter(([source], at) => at > 0 || !/^(?:source|출처)/iu.test(source)).map(([source, target = ""]) => ({ source, target }));

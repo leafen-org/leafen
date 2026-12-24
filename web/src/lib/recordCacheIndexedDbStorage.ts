@@ -23,6 +23,7 @@ import {
   writtenValues,
   wroteValue,
 } from "./recordCacheTableWrites";
+import { opensInTime } from "./storeOpensInTime";
 
 export interface RecordCacheIndexedDbStorageOptions {
   beforeSchemaMigration?: (version: number) => void;
@@ -171,7 +172,7 @@ export function createIndexedDbRecordCacheStorage(
   const tableWrites = createRecordCacheTableWrites();
 
   const connection = keptDatabaseConnection(() => (
-    new Promise<IDBDatabase>((resolve, reject) => {
+    opensInTime(new Promise<IDBDatabase>((resolve, reject) => {
       let settled = false;
       let upgradeError: unknown = null;
       const request = factory.open(options.name, RECORD_CACHE_INDEXED_DB_SCHEMA_VERSION);
@@ -218,7 +219,7 @@ export function createIndexedDbRecordCacheStorage(
         settled = true;
         reject(new Error("Browser record-cache database upgrade was blocked."));
       };
-    })
+    }))
   ), options.onLost);
 
   return {

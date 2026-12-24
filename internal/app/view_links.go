@@ -112,6 +112,9 @@ func createViewLink(event *core.RequestEvent) error {
 	} else if trashed {
 		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
 	}
+	if held, answer := answerChangeUnderHold(event, user.Id, pageID); held {
+		return answer
+	}
 	// The organization's view link rules: whether they are made at all, how
 	// long one lasts, whether each opens once, and whether one may open
 	// without a secret.

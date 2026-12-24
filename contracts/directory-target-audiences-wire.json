@@ -15,7 +15,7 @@
     {
       "goName": "audienceWire",
       "tsName": "TargetAudience",
-      "about": "Leafen's beside Google's, whose API has none: people of the server and company\ngroups a file is shared with all at once, by the domain a permission names it\nby. The whole organization's (everyone) is called what the organization is,\nwith all its people. Its fields, and each member's, are in the order the\nanswer writes them, by name.",
+      "about": "Leafen's own, as the Directory API has none: people of the server and\ncompany groups a file is shared with all at once, by the domain a permission\nnames it by. The whole organization's (everyone) is called what the organization\nis, with all its people. Its fields, and each member's, are in the order the\nanswer writes them, by name.",
       "fields": [
         { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
         { "goName": "DirectMembersCount", "jsonName": "directMembersCount", "goType": "int", "tsType": "number" },

@@ -1,34 +1,34 @@
 {
-  "title": "Verkkovälityspalvelin",
-  "serverMeta": "Tämän palvelimen lähteviin pyyntöihin käyttämä proxy: linkkien esikatselut, webhookit, tuonnit ja yhdistetyt palvelut.",
-  "computerMeta": "Tämän tietokoneen Leafen käyttää lähteviin yhteyksiin tätä proxya: sovellus ja sen oma palvelin.",
+  "title": "Verkon välityspalvelin",
+  "serverMeta": "Välityspalvelin, jota tämä palvelin käyttää lähteviin pyyntöihin: linkkien esikatselut, webhookit, tuonnit ja yhdistetyt palvelut.",
+  "computerMeta": "Välityspalvelin, jota tämän tietokoneen Leafen käyttää lähteviin yhteyksiin: sovellus ja sen oma palvelin.",
   "inForce": {
-    "system": "Käytetään järjestelmän proxya, {{address}}.",
-    "environment": "Käytetään ympäristön proxya (HTTPS_PROXY), {{address}}.",
-    "leafen": "Käytetään tähän asetettua proxya, {{address}}.",
-    "autoconfig": "Käytetään järjestelmän automaattista konfigurointikomentosarjaa, {{address}}.",
-    "autodiscover": "Käytetään verkon tarjoamaa automaattista konfigurointikomentosarjaa.",
-    "none": "Yhdistetään suoraan; järjestelmä ei määritä proxya."
+    "system": "Käytetään järjestelmän välityspalvelinta, {{address}}.",
+    "environment": "Käytetään ympäristön välityspalvelinta (HTTPS_PROXY), {{address}}.",
+    "leafen": "Käytetään tässä määritettyä välityspalvelinta, {{address}}.",
+    "autoconfig": "Käytetään järjestelmän automaattista määrityskomentosarjaa, {{address}}.",
+    "autodiscover": "Käytetään verkon tarjoamaa automaattista määrityskomentosarjaa.",
+    "none": "Yhdistetään suoraan; järjestelmä ei määritä välityspalvelinta."
   },
   "unfollowed": {
-    "autoconfig": "Järjestelmä käyttää automaattista konfigurointikomentosarjaa (PAC), jota tämä Leafen-versio ei lue. Aseta proxyn osoite tähän, jos lähtevät pyynnöt epäonnistuvat.",
-    "socks": "Järjestelmä määrittää SOCKS-proxyn, jota Leafen ei käytä. Aseta HTTP-proxyn osoite tähän, jos lähtevät pyynnöt epäonnistuvat."
+    "autoconfig": "Järjestelmä käyttää automaattista määrityskomentosarjaa (PAC), jota tämä Leafen-versio ei lue. Määritä välityspalvelimen osoite tässä, jos lähtevät pyynnöt epäonnistuvat.",
+    "socks": "Järjestelmä määrittää SOCKS-välityspalvelimen, jota Leafen ei käytä. Määritä HTTP-välityspalvelimen osoite tässä, jos lähtevät pyynnöt epäonnistuvat."
   },
-  "mode": "Proxy",
+  "mode": "Välityspalvelin",
   "system": "Noudata järjestelmän asetuksia",
-  "manual": "Aseta tähän",
+  "manual": "Määritä tässä",
   "address": "Osoite",
   "noProxy": "Suoraan yhdistettävät",
   "username": "Käyttäjänimi (valinnainen)",
   "password": "Salasana",
-  "unchanged": "Muuttumaton",
+  "unchanged": "Ennallaan",
   "clearPassword": "Unohda salasana",
   "help": "Suoraan tavoitettavat isäntäkoneet erotetaan pilkuilla: nimet (.corp.example kattaa sen aliverkkotunnukset), osoitteet ja alueet, kuten 10.0.0.0/8. Tämän tietokoneen omat osoitteet tavoitetaan aina suoraan. Salasana tallennetaan salattuna, eikä sitä näytetä enää uudelleen.",
   "invalid": "Anna http://- tai https://-osoite portteineen.",
-  "save": "Tallenna proxy",
-  "saved": "Proxy on tallennettu ja käytössä.",
-  "loading": "Ladataan verkkovälityspalvelinta…",
-  "managedByApp": "Tämä palvelin on työpöytäsovelluksen oma: sen välityspalvelin asetetaan sovelluksen asetuksissa kohdassa Tämä laite → Verkkovälityspalvelin.",
-  "readFailed": "Verkkovälityspalvelinta ei voitu lukea",
-  "saveFailed": "Verkkovälityspalvelinta ei voitu tallentaa"
+  "save": "Tallenna välityspalvelin",
+  "saved": "Välityspalvelin on tallennettu ja käytössä",
+  "loading": "Ladataan verkon välityspalvelinta…",
+  "managedByApp": "Tämä palvelin on työpöytäsovelluksen oma: sen välityspalvelin asetetaan sovelluksen asetuksissa kohdassa Tämä laite → Verkon välityspalvelin.",
+  "readFailed": "Verkon välityspalvelinta ei voitu lukea",
+  "saveFailed": "Verkon välityspalvelinta ei voitu tallentaa"
 }

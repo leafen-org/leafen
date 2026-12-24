@@ -1,5 +1,4 @@
-// The preview's own keyboard shortcuts (⌘/), as the original's preview lists
-// them, in the drive's shortcuts dialog.
+// The preview's own keyboard shortcuts (⌘/), in the drive's shortcuts dialog.
 import { KeysDialog, type KeyGroup } from "../dialogs/Shortcuts";
 
 const groups: KeyGroup[] = [

@@ -1,4 +1,4 @@
-/* A presentation's Edit guides window (GuidesWindow.tsx), as the original's: a note, two tabs, a row a guide, then Add. */
+/* A presentation's Edit guides window (GuidesWindow.tsx): a note, two tabs, a row a guide, then Add. */
 .dialog.guides-window { inline-size: min(380px, calc(100% - 32px)); min-block-size: 460px; }
 .guides-note { margin: 0; color: var(--muted); font-size: 13px; }
 .guides-tabs { display: grid; grid-template-columns: 1fr 1fr; border-block-end: 1px solid var(--line); }

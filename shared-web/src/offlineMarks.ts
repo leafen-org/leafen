@@ -2,10 +2,11 @@
 // whether it is on, which files are here and which the person asked to be
 // ("Available offline"), how far keeping them is, and whether the server is
 // away. The drive's page keeps the files and says all of it
-// (drive-web/src/offline/offline.ts); a screen that only shows it reads what
+// (drive-web/src/offline/offline.ts), a page of the office's those asked for
+// (office-web/src/keepingAsked.ts); a screen that only shows it reads what
 // is here (readOffline). Either asks for a file to be here, or no longer, the
-// same way (ask), and the drive's page that keeps the files is told, in this
-// tab or another.
+// same way (ask), and the pages that keep the files are told, in this tab or
+// another; and so is every page of what they keep (nowHere).
 import { useSyncExternalStore } from "react";
 import { canKeep, changeList, madeHere, readList, type KeptList } from "./offlineKept";
 
@@ -22,9 +23,11 @@ export type Offline = {
   progress: Progress | null;
   /** How many files made or changed here wait for the server. */
   waiting: number;
+  /** The browser had no room for all of what belongs here, as it was last kept. */
+  full: boolean;
 };
 
-let state: Offline = { possible: canKeep(), on: false, away: navigator.onLine === false, list: null, progress: null, waiting: 0 };
+let state: Offline = { possible: canKeep(), on: false, away: navigator.onLine === false, list: null, progress: null, waiting: 0, full: false };
 const listeners = new Set<() => void>();
 
 export function setOffline(patch: Partial<Offline>): void {
@@ -38,6 +41,8 @@ export const offlineNow = (): Offline => state;
 
 /** Whether a file opens without the server. */
 export const isHere = (id: string): boolean => madeHere(id) || Boolean(state.list?.files.some((file) => file.id === id));
+/** Whether a file here opens to read alone, though the person may change it (KeptFile.reads). */
+export const onlyReadHere = (id: string): boolean => Boolean(state.list?.files.some((file) => file.id === id && file.reads));
 /** Whether the person asked for the file to be here by name. */
 export const isAsked = (id: string): boolean => Boolean(state.list?.asked.includes(id));
 
@@ -57,17 +62,27 @@ const heard = () => {
   for (const listener of asking) listener();
 };
 
-/** Where the tabs of both apps tell each other that the files asked for changed. */
+/** Where the tabs of both apps tell each other that the files asked for changed, or (KEPT) those here. */
+const KEPT = "kept";
 const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("leafen-offline-asked");
 if (tabs) {
-  tabs.onmessage = () => {
+  tabs.onmessage = ({ data }: MessageEvent<unknown>) => {
     if (!state.on) return;
     void readList().then((list) => {
       if (!list || !state.on || list.owner !== state.list?.owner) return;
       setOffline({ list });
-      heard();
+      if (data !== KEPT) heard();
     });
   };
+}
+
+/**
+ * What is here as a page of this device keeps it, to this page and the others. The files asked for are the screen's own
+ * to say: it hears of one as it is asked.
+ */
+export function nowHere(list: KeptList, progress: Progress | null): void {
+  setOffline({ progress, list: { ...list, asked: state.list?.asked ?? list.asked } });
+  tabs?.postMessage(KEPT);
 }
 
 /** Asks for files to be here, or no longer, by name. */

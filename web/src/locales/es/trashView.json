@@ -2,24 +2,24 @@
   "trash": "Papelera",
   "searchTrash": "Buscar páginas en la Papelera",
   "deletedPages": "Páginas eliminadas",
-  "noSearchMatches": "Sin coincidencias",
+  "noSearchMatches": "Sin resultados",
   "noSearchMatchesHint": "Verifica la ortografía.",
-  "clearSearch": "Borrar entrada",
+  "clearSearch": "Borrar búsqueda",
   "actions": {
     "restore": "Restaurar",
-    "deleteForever": "Eliminar para siempre"
+    "deleteForever": "Eliminar definitivamente"
   },
   "aria": {
-    "openFromTrash": "Abrir {{title}} de la Papelera",
+    "openFromTrash": "Abrir {{title}} desde la Papelera",
     "restorePage": "Restaurar {{title}}",
-    "deletePageForever": "Eliminar {{title}} para siempre"
+    "deletePageForever": "Eliminar {{title}} definitivamente"
   },
   "confirm": {
-    "legalHoldError": "Una retención legal activa protege esta página, así que no se puede eliminar. Se podrá eliminar cuando se libere la retención.",
-    "legalHoldErrorDatabase": "Una retención legal activa protege esta base de datos, así que no se puede eliminar. Se podrá eliminar cuando se libere la retención.",
+    "legalHoldError": "Una retención legal activa protege esta página, así que no se puede eliminar. Se podrá eliminar cuando se levante la retención.",
+    "legalHoldErrorDatabase": "Una retención legal activa protege esta base de datos, así que no se puede eliminar. Se podrá eliminar cuando se levante la retención.",
     "deletePage": "¿Quieres eliminar esta página para siempre?",
     "restoreToPrivate": "¿Quieres restaurar esta página?",
-    "restoreToPrivateDetail": "Su página principal se eliminó, así que la página pasará a tus páginas privadas y se eliminarán sus permisos anteriores."
+    "restoreToPrivateDetail": "Su página superior se eliminó, así que la página pasará a tus páginas privadas y se eliminarán sus permisos anteriores."
   },
   "toast": {
     "deletedForever": "Se eliminó para siempre",
@@ -28,28 +28,31 @@
     "deletingAlready": "Esta página ya se está eliminando de forma permanente. Saldrá de la Papelera cuando termine.",
     "restoredMeanwhile": "Mientras tanto, esta página se restauró en otro lugar, así que no se eliminó para siempre.",
     "databaseGoneMeanwhile": "Mientras tanto, esta base de datos se eliminó para siempre en otro lugar o se te cerró el acceso.",
-    "databaseRestoredMeanwhile": "Mientras tanto, esta base de datos se restauró en otro lugar, así que no se eliminó para siempre."
+    "databaseRestoredMeanwhile": "Mientras tanto, esta base de datos se restauró en otro lugar, así que no se eliminó para siempre.",
+    "tabsLeftOut_one": "{{count}} pestaña que mostraba otra base de datos no se restauró. Esa base de datos se eliminó o no tienes acceso a ella.",
+    "tabsLeftOut_many": "{{count}} pestañas que mostraban otras bases de datos no se restauraron. Esas bases de datos se eliminaron o no tienes acceso a ellas.",
+    "tabsLeftOut_other": "{{count}} pestañas que mostraban otras bases de datos no se restauraron. Esas bases de datos se eliminaron o no tienes acceso a ellas."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} puso esta página en la Papelera {{when}}.",
-    "deletedIn_one": "Se eliminará de forma permanente dentro de {{count}} día más.",
-    "deletedIn_many": "Se eliminará de forma permanente dentro de {{count}} días más.",
-    "deletedIn_other": "Se eliminará de forma permanente dentro de {{count}} días más.",
+    "deletedIn_one": "Se eliminará definitivamente dentro de {{count}} día.",
+    "deletedIn_many": "Se eliminará definitivamente dentro de {{count}} días.",
+    "deletedIn_other": "Se eliminará definitivamente dentro de {{count}} días.",
     "when": {
-      "justNow": "Ahora mismo",
-      "minutes_one": "Hace {{count}} minuto",
-      "minutes_many": "Hace {{count}} minutos",
-      "minutes_other": "Hace {{count}} minutos",
-      "hours_one": "Hace {{count}} hora",
-      "hours_many": "Hace {{count}} horas",
-      "hours_other": "Hace {{count}} horas",
-      "days_one": "Hace {{count}} día",
-      "days_many": "Hace {{count}} días",
-      "days_other": "Hace {{count}} días"
+      "justNow": "ahora mismo",
+      "minutes_one": "hace {{count}} minuto",
+      "minutes_many": "hace {{count}} minutos",
+      "minutes_other": "hace {{count}} minutos",
+      "hours_one": "hace {{count}} hora",
+      "hours_many": "hace {{count}} horas",
+      "hours_other": "hace {{count}} horas",
+      "days_one": "hace {{count}} día",
+      "days_many": "hace {{count}} días",
+      "days_other": "hace {{count}} días"
     },
     "keptByHold": "Una retención legal activa la protege, así que no se eliminará de forma permanente.",
     "restore": "Restaurar página",
-    "deleteForever": "Eliminar de forma permanente"
+    "deleteForever": "Eliminar definitivamente"
   },
   "close": "Cerrar Papelera",
   "filters": {
@@ -62,7 +65,7 @@
     "searchPages": "Buscar páginas"
   },
   "retention": "Las páginas se eliminan automáticamente después de 30 días en la Papelera",
-  "retentionHeld": "— pero no las páginas que protege una retención legal activa, que permanecen hasta que se libere.",
+  "retentionWithHeld": "Las páginas se eliminan automáticamente después de 30 días en la Papelera, salvo las que protege una retención legal activa: esas se quedan hasta que se levante.",
   "phone": {
     "nothingToShow": "No hay resultados que mostrar",
     "searchClear": "Borrar búsqueda",
@@ -70,7 +73,7 @@
     "searchPages": "Buscar páginas",
     "searchTeamspaces": "Buscar espacios de equipo",
     "meMark": "(Tú)",
-    "removeChoice": "Eliminar {{name}}"
+    "removeChoice": "Quitar {{name}}"
   },
   "deleteForeverNotAllowed": "Para eliminar esta página de forma permanente se necesita un permiso que no tienes.",
   "restoreNotAllowed": "Para restaurar esta página se necesita acceso de edición. Pídele a alguien que pueda editarla que la restaure."

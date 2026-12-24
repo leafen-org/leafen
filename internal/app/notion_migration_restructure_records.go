@@ -95,9 +95,9 @@ func reportNotionMigrationProperty(app core.App, job storedJob, payload notionIm
 		reported.Kept = "formula"
 	}
 	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_database_row_values}} [[value]]
-		JOIN {{leafen_database_rows}} [[row]] ON [[row]].[[id]] = [[value]].[[row_id]]
-		WHERE [[row]].[[data_source_id]] = {:dataSourceId} AND [[value]].[[property_id]] = {:propertyId}
+		SELECT COUNT(*) FROM {{leafen_database_rows}} [[row]]
+		JOIN {{leafen_database_row_values}} [[value]] ON [[value]].[[row_id]] = [[row]].[[id]]
+		WHERE ` + databaseSourceRowsSQL("[[row]]", "{:dataSourceId}") + ` AND [[value]].[[property_id]] = {:propertyId}
 			AND [[value]].[[value]] NOT IN ('', 'null', '""', '[]', '{}')
 	`).Bind(dbx.Params{"dataSourceId": dataSourceID, "propertyId": nativeID}).Row(&reported.Total); err != nil {
 		return err

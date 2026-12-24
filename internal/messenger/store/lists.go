@@ -1,13 +1,10 @@
 package store
 
 import (
-	"bytes"
-	"compress/gzip"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"io"
 	"time"
 
 	"leafen.org/leafen/internal/messenger/listdoc"
@@ -353,12 +350,6 @@ func (w *Writer) ArchiveListItem(item int64, away bool, at time.Time) error {
 	return err
 }
 
-// DeleteListItem lets go of an item and its subtasks.
-func (w *Writer) DeleteListItem(item int64) error {
-	_, err := w.exec(`DELETE FROM list_items WHERE pk = ?`, item)
-	return err
-}
-
 // Assign keeps whom an item is assigned to, by their IDs.
 func (w *Writer) Assign(item int64, users []string) error {
 	if _, err := w.exec(`DELETE FROM list_assignees WHERE item = ?`, item); err != nil {
@@ -372,20 +363,10 @@ func (w *Writer) Assign(item int64, users []string) error {
 	return nil
 }
 
-// NoteAssigned puts an item someone was named in (an assignee, a person in
-// a column that tells them) on their activity.
-func (w *Writer) NoteAssigned(person string, actor int64, list, item string, at time.Time) error {
-	var user int64
-	if err := w.row(`SELECT pk FROM users WHERE id = ?`, person).Scan(&user); errors.Is(err, sql.ErrNoRows) {
-		return nil
-	} else if err != nil {
-		return err
-	}
-	detail, err := json.Marshal(map[string]string{"list": list, "item": item})
-	if err != nil {
-		return err
-	}
-	return w.putActivity(user, Activity{Key: "list:" + item, Kind: ActivityListItem, Actor: actor, Detail: string(detail), At: at.UnixMicro()})
+// FillColumn puts a value in a new column's cell of every item of a list.
+func (w *Writer) FillColumn(list int64, column string, value json.RawMessage) error {
+	_, err := w.exec(`UPDATE list_items SET cells = json_set(cells, '$."'||?||'"', json(?)) WHERE list = ?`, column, string(value), list)
+	return err
 }
 
 // DropColumn takes a column's cells out of every item of a list.
@@ -396,12 +377,15 @@ func (w *Writer) DropColumn(list int64, column string) error {
 
 // HoldInItem keeps which files an item's cells hold, by their IDs, so
 // whoever reads the list sees them.
-func (w *Writer) HoldInItem(item int64, files []string) error {
+func (w *Writer) HoldInItem(list, item int64, files []string) error {
 	if _, err := w.exec(`DELETE FROM list_files WHERE item = ?`, item); err != nil {
 		return err
 	}
 	for _, file := range files {
 		if _, err := w.exec(`INSERT INTO list_files (item, file) SELECT ?, pk FROM files WHERE id = ? ON CONFLICT DO NOTHING`, item, file); err != nil {
+			return err
+		}
+		if _, err := w.exec(`INSERT INTO files_stood (holder, file) SELECT ?, pk FROM files WHERE id = ? ON CONFLICT DO NOTHING`, list, file); err != nil {
 			return err
 		}
 	}
@@ -446,117 +430,4 @@ func (store *Store) AssignedTo(ctx context.Context, user int64, org string, done
 		}
 	}
 	return found, nil
-}
-
-// ListState is a list as one of its versions keeps it.
-type ListState struct {
-	Title string
-	List  List
-	Items []ListItem
-}
-
-// SettleList keeps how a list stands as its newest version, a new one when
-// the last began versionEvery ago. An edit comes before it:
-// what a version holds is how the list stood at the end of that while.
-func (store *Store) SettleList(ctx context.Context, file File, at time.Time) error {
-	list, err := store.ListOf(ctx, file.PK)
-	if err != nil {
-		return err
-	}
-	state := ListState{Title: file.Title, List: list}
-	for _, archived := range []bool{false, true} {
-		items, err := store.ListItems(ctx, file.PK, archived, -1<<62, 0)
-		if err != nil {
-			return err
-		}
-		state.Items = append(state.Items, items...)
-	}
-	kept, err := packed(state)
-	if err != nil {
-		return err
-	}
-	return store.Write(ctx, func(w *Writer) error {
-		var last, began int64
-		if err := w.row(`SELECT ifnull(max(version), 0), ifnull(max(began_at), 0) FROM list_versions WHERE list = ?`, file.PK).Scan(&last, &began); err != nil {
-			return err
-		}
-		if at.Unix()-began >= int64(versionEvery/time.Second) {
-			last, began = last+1, at.Unix()
-		}
-		if _, err := w.exec(`INSERT INTO list_versions (list, version, state, title, edited_by, began_at, edited_at)
-			VALUES (?, ?, ?, ?, nullif(?, 0), ?, ?)
-			ON CONFLICT (list, version) DO UPDATE SET state = excluded.state, title = excluded.title, edited_by = excluded.edited_by, edited_at = excluded.edited_at`,
-			file.PK, last, kept, file.Title, list.EditedBy, began, list.EditedAt); err != nil {
-			return err
-		}
-		_, err := w.exec(`DELETE FROM list_versions WHERE list = ? AND version <= ?`, file.PK, last-mostListVersions)
-		return err
-	})
-}
-
-// mostListVersions is how many versions a list keeps.
-const mostListVersions = 200
-
-func packed(state ListState) ([]byte, error) {
-	var kept bytes.Buffer
-	writer := gzip.NewWriter(&kept)
-	if err := errors.Join(json.NewEncoder(writer).Encode(state), writer.Close()); err != nil {
-		return nil, err
-	}
-	return kept.Bytes(), nil
-}
-
-// ListVersions are a list's kept versions, the newest first.
-func (store *Store) ListVersions(ctx context.Context, file int64) ([]CanvasVersion, error) {
-	return scanVersions(store.db.QueryContext(ctx, `SELECT version, title, ifnull(edited_by, 0), edited_at FROM list_versions WHERE list = ? ORDER BY version DESC`, file))
-}
-
-// ListVersion is a list as one of its versions kept it.
-func (store *Store) ListVersion(ctx context.Context, file, version int64) (ListState, error) {
-	state, kept := ListState{}, []byte{}
-	err := store.db.QueryRowContext(ctx, `SELECT state FROM list_versions WHERE list = ? AND version = ?`, file, version).Scan(&kept)
-	if errors.Is(err, sql.ErrNoRows) {
-		return state, ErrNotFound
-	} else if err != nil {
-		return state, err
-	}
-	reader, err := gzip.NewReader(bytes.NewReader(kept))
-	if err != nil {
-		return state, err
-	}
-	whole, err := io.ReadAll(reader)
-	if err != nil {
-		return state, err
-	}
-	return state, json.Unmarshal(whole, &state)
-}
-
-// RestoreItems puts a list's items back as a version kept them, under the
-// IDs they had; it answers them as they are kept now.
-func (w *Writer) RestoreItems(list int64, items []ListItem) ([]ListItem, error) {
-	if _, err := w.exec(`DELETE FROM list_items WHERE list = ?`, list); err != nil {
-		return nil, err
-	}
-	restored, fresh := []ListItem{}, map[int64]int64{}
-	for _, parents := range []bool{true, false} {
-		for _, item := range items {
-			if (item.Parent == 0) != parents {
-				continue
-			}
-			was := item.PK
-			item.List, item.Parent = list, fresh[item.Parent]
-			item, err := w.AddListItem(item)
-			if err != nil {
-				return nil, err
-			}
-			fresh[was] = item.PK
-			if item.Archived {
-				if _, err := w.exec(`UPDATE list_items SET archived_at = updated_at WHERE pk = ?`, item.PK); err != nil {
-					return nil, err
-				}
-			}
-			restored = append(restored, item)
-		}
-	}
-	return restored, nil
 }

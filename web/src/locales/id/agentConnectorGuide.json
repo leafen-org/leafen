@@ -33,7 +33,7 @@
       },
       "auth": {
         "title": "Cara login",
-        "caption": "Pada Autentikasi, biarkan Masuk sekarang; pada klien OAuth pilih Daftarkan otomatis. Tekan Tambahkan."
+        "caption": "Pada Autentikasi, biarkan Masuk sekarang; pada Klien OAuth, pilih Daftarkan secara otomatis. Tekan Tambahkan."
       },
       "connect": {
         "title": "Hubungkan",

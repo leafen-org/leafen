@@ -1,7 +1,7 @@
 {
   "web-clip": {
-    "name": "ወብ ክሊፖች",
-    "description": "ክሊፐርዎ የሚልካቸውን የወብ ገጾች — MarkSnip ወይም ወደ ወብሁክ የሚልክ ማንኛውም መሣሪያ — በራስዎ የወብ ክሊፖች ዳታቤዝ ውስጥ እንደ ገጾች ያስቀምጣል።",
+    "name": "የድር ክሊፖች",
+    "description": "ክሊፐርዎ የሚልካቸውን የድር ገጾች — MarkSnip ወይም ወደ ዌብሁክ የሚልክ ማንኛውም መሣሪያ — በራስዎ የድር ክሊፖች ዳታቤዝ ውስጥ እንደ ገጾች ያስቀምጣል።",
     "endpoints": {
       "clip": {
         "name": "ክሊፐሮች ክሊፖችን የሚልኩበት ቦታ"
@@ -9,13 +9,24 @@
     },
     "actions": {
       "find": {
-        "name": "የወብ ክሊፖች ፍለጋ",
+        "name": "የድር ክሊፖችን ፈልግ",
         "description": "የተጠቃሚው ክሊፖች፣ አዲሶቹ መጀመሪያ፣ በርዕሳቸው፣ በአድራሻቸው ወይም በማጠቃለያቸው ውስጥ ባሉ ቃላት።",
         "inputLabels": {
           "query": "ቃላት",
           "limit": "ስንት"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "የድር ክሊፖች",
+      "title": "ርዕስ",
+      "uRL": "URL",
+      "excerpt": "ቅንጭብ",
+      "byline": "ደራሲ",
+      "keywords": "ቁልፍ ቃላት",
+      "note": "ማስታወሻ",
+      "sentFrom": "የተላከበት ፕሮግራም",
+      "received": "የተቀበለበት ጊዜ"
     }
   },
   "document-viewer": {
@@ -31,35 +42,35 @@
   },
   "import-toolbox": {
     "name": "የማስገቢያ መሣሪያ ሳጥን",
-    "description": "ከሌሎች መሣሪያዎች የሚመጡ ቦታዎችንና ማስታወሻዎችን በፍልሰቱ እቅድና ሪፖርት በኩል ወደ Leafen ያስተላልፋል፦ Confluence፣ Evernote፣ Logseq፣ SiYuan፣ የObsidian ቫልቶች እና የMarkdown ወደ ውጭ ማውጣቶች።",
+    "description": "ከሌሎች መሣሪያዎች የሚመጡ ቦታዎችንና ማስታወሻዎችን በማዛወሪያው እቅድና ሪፖርት በኩል ወደ Leafen ያስተላልፋል፦ Confluence፣ Evernote፣ Logseq፣ SiYuan፣ የObsidian ቫልቶች እና የMarkdown ኤክስፖርቶች።",
     "surfaces": {
       "importSources": {
         "confluence": {
-          "name": "ኮንፍሉንስ",
-          "description": "ከመለያዎ የሚመጣ ቦታ ወይም የHTML ወደ ውጭ ማስወጫው"
+          "name": "Confluence",
+          "description": "ከመለያዎ የሚመጣ ቦታ ወይም የHTML ኤክስፖርቱ"
         },
         "evernote": {
-          "name": "ኤቨርኖት",
-          "description": "ከENEX ወደ ውጭ ማስወጫቸው የሚመጡ የማስታወሻ ደብተሮች"
+          "name": "Evernote",
+          "description": "ከENEX ኤክስፖርታቸው የሚመጡ ማስታወሻ ደብተሮች"
         },
         "logseq": {
-          "name": "ሎግሴክ",
+          "name": "Logseq",
           "description": "የግራፍ አቃፊ፣ በZIP መልክ"
         },
         "siyuan": {
-          "name": "ሲዩዋን",
-          "description": "የውሂብ አቃፊው ወይም የማስታወሻ ደብተር .sy.zip ወደ ውጭ ማስወጫ"
+          "name": "SiYuan",
+          "description": "የdata አቃፊው ወይም የማስታወሻ ደብተር .sy.zip ኤክስፖርት"
         },
         "markdown": {
-          "name": "የማርክዳውን መሣሪያዎች",
-          "description": "የObsidian ቫውልት፣ ወይም የBear፣ Joplin፣ Craft ወይም Roam የMarkdown ወደ ውጭ የተላከ ፋይል"
+          "name": "የMarkdown መሣሪያዎች",
+          "description": "የObsidian ቫልት፣ ወይም የBear፣ Joplin፣ Craft ወይም Roam የMarkdown ኤክስፖርት"
         }
       }
     },
     "credentials": {
       "confluence": {
-        "name": "የኮንፍሉንስ መለያ",
-        "help": "የAtlassian መለያዎ ኢሜይልና በid.atlassian.com › ደህንነት › API ቶከኖች ላይ የሚፈጥሩት የAPI ቶከን (Confluenceን ማንበብ የሚችል የተወሰነ ፈቃድ ያለው ቶከንም ይሠራል) — የይለፍ ቃልዎ አይደለም።",
+        "name": "የConfluence መለያ",
+        "help": "የAtlassian መለያዎ ኢሜይልና በid.atlassian.com › Security › API tokens ላይ የሚፈጥሩት የAPI ቶከን (Confluenceን ማንበብ የሚችል የተወሰነ ፈቃድ ያለው ቶከንም ይሰራል) — የይለፍ ቃልዎ አይደለም።",
         "fields": {
           "email": {
             "name": "ኢሜይል"
@@ -72,15 +83,15 @@
     }
   },
   "hwp-viewer": {
-    "name": "የሃንጉል ሰነዶች",
-    "description": "በገጾች ላይ ያሉ የሃንጉል (HWP እና HWPX) ሰነዶችን ያለ Hancom Office ለማንበብ እና ለማርትዕ ይከፍታል፣ በራሳቸው ቅርጸትም ያስቀምጣል።",
+    "name": "የHangul ሰነዶች",
+    "description": "በገጾች ላይ ያሉ የHangul (HWP እና HWPX) ሰነዶችን ያለ Hancom Office ለማንበብ እና ለማርትዕ ይከፍታል፣ በራሳቸው ቅርጸትም ያስቀምጣል።",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "የሃንጉል ሰነዶች",
+          "name": "የHangul ሰነዶች",
           "newFiles": {
             "0": {
-              "name": "የሃንጉል ሰነድ"
+              "name": "የHangul ሰነድ"
             }
           }
         }
@@ -88,23 +99,23 @@
     }
   },
   "approvals": {
-    "name": "ማጽደቆች",
-    "description": "ማጽደቅ ይጠይቁ፣ የሚጠብቅዎትን ይወስኑ፣ እያንዳንዱ ጥያቄ የት እንደደረሰ ይመልከቱ።",
+    "name": "ይሁንታዎች",
+    "description": "ይሁንታ ይጠይቁ፣ የእርስዎን ውሳኔ የሚጠብቀውን ይወስኑ እና እያንዳንዱ ጥያቄ የት እንደደረሰ ይመልከቱ።",
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "የማጽደቆች አጠቃላይ እይታ"
+          "name": "የይሁንታዎች አጠቃላይ እይታ"
         }
       }
     },
     "schedules": {
       "morning": {
-        "name": "በሳምንቱ የሥራ ቀናት የሚጠባበቁ ማጽደቆች ማስታወሻ"
+        "name": "በስራ ቀናት የሚጠባበቁ ይሁንታዎች አስታዋሽ"
       }
     },
     "actions": {
       "submit": {
-        "name": "ማጽደቅ ይጠይቁ",
+        "name": "ይሁንታ ጠይቅ",
         "description": "ጥያቄውን ለሚያጸድቀው ሰው ይልካል።",
         "inputLabels": {
           "requestId": "ጥያቄ",
@@ -116,11 +127,11 @@
         }
       },
       "draft": {
-        "name": "ከዚህ ጥያቄ ይጀምሩ"
+        "name": "ጥያቄ ከዚህ ጀምር"
       },
       "discard": {
         "name": "ረቂቅ ሰርዝ",
-        "description": "ያልተላከውን የራሳቸውን ረቂቅ ይሰርዛል።",
+        "description": "ካልተላኩት የተጠቃሚው ረቂቆች አንዱን ይሰርዛል።",
         "inputLabels": {
           "requestId": "ጥያቄ"
         }
@@ -152,22 +163,38 @@
     },
     "slashItems": {
       "summary": {
-        "name": "ማጽደቆች በአንድ እይታ"
+        "name": "የይሁንታዎች አጠቃላይ እይታ"
       }
     },
     "menuActions": {
       "draft": {
-        "name": "ማጽደቅ ጠይቅ"
+        "name": "ይሁንታ ጠይቅ"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "የይሁንታ ጥያቄዎች",
+      "title": "ርዕስ",
+      "status": "ሁኔታ",
+      "draft": "ረቂቅ",
+      "waiting": "በመጠባበቅ ላይ",
+      "approved": "ጸድቋል",
+      "rejected": "ውድቅ ተደርጓል",
+      "requester": "ጠያቂ",
+      "approver": "አጽዳቂ",
+      "amount": "መጠን",
+      "reason": "ምክንያት",
+      "relatedPage": "ተዛማጅ ገጽ",
+      "decisionNote": "የውሳኔ ማስታወሻ",
+      "decided": "የተወሰነበት ጊዜ"
     }
   },
   "briefing": {
     "name": "ዕለታዊ ማጠቃለያ",
-    "description": "ጊዜው ያለፈባቸው፣ ዛሬ እና በዚህ ሳምንት የሚጠናቀቁ ክፍት ተግባሮችዎን እና ያልተነበቡ መጠቀሶችን ያሳያል — ከመረጡት ሰዓት ጋር የጠዋት ማሳወቂያም ይደርስዎታል።",
+    "description": "ጊዜው ያለፈባቸው፣ ዛሬ እና በዚህ ሳምንት የሚጠናቀቁ ክፍት ተግባራትዎን እና ያልተነበቡ መጠቀሶችን ያሳያል — በመረጡት ሰዓት የጠዋት ማሳወቂያም ይደርስዎታል።",
     "surfaces": {
       "blocks": {
         "today": {
-          "name": "የዛሬ ተግባሮች"
+          "name": "የዛሬ ተግባራት"
         }
       }
     },
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "የዛሬ ማጠቃለያ",
-        "description": "የሰውየው ክፍት ተግባሮች በማለቂያ ቀን እና ያልተነበቡ መጠቀሶች።"
+        "description": "የተጠቃሚው ክፍት ተግባራት በመጨረሻ ቀናቸው ቅደም ተከተል እና ያልተነበቡ መጠቀሶቻቸው።"
       }
     }
   },
@@ -189,11 +216,11 @@
     "settings": {
       "imap": {
         "name": "የገቢ መልእክት አገልጋይ (IMAP)",
-        "help": "የTLS አድራሻው፣ አብዛኛውን ጊዜ ወደብ 993።"
+        "help": "የTLS አድራሻው፣ አብዛኛውን ጊዜ ፖርት 993።"
       },
       "smtp": {
         "name": "የወጪ መልእክት አገልጋይ (SMTP)",
-        "help": "የTLS አድራሻው፣ አብዛኛውን ጊዜ ወደብ 465።"
+        "help": "የTLS አድራሻው፣ አብዛኛውን ጊዜ ፖርት 465።"
       }
     },
     "credentials": {
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "Gmail ከመተግበሪያ የይለፍ ቃል ጋር",
-        "help": "የGmail አድራሻዎ እና በGoogle መለያዎ ውስጥ የሚፈጥሩት የመተግበሪያ የይለፍ ቃል (ደህንነት → ባለ 2 ደረጃ ማረጋገጫ → የመተግበሪያ የይለፍ ቃላት፣ በ myaccount.google.com/apppasswords) — የGoogle የይለፍ ቃል አይደለም።",
+        "help": "የGmail አድራሻዎ እና በGoogle መለያዎ ውስጥ የሚፈጥሩት የመተግበሪያ የይለፍ ቃል (ደህንነት → ባለ2-ደረጃ ማረጋገጫ → የመተግበሪያ የይለፍ ቃላት፣ በmyaccount.google.com/apppasswords) — የGoogle የይለፍ ቃል አይደለም።",
         "fields": {
           "address": {
             "name": "የGmail አድራሻ"
@@ -237,18 +264,18 @@
       },
       "folders": {
         "name": "አቃፊዎች",
-        "description": "የተጠቃሚው የመልእክት አቃፊዎች — የገቢ መልእክት፣ የተላከ መልእክት፣ ረቂቆች፣ ስፓም፣ መጣል፣ የራሳቸው አቃፊዎች እና የGmail መለያዎች — እያንዳንዱ ልዩ አገልግሎቱና inbox እና read እንደ folder የሚወስዱት id አለው፤ next ያለው መልስ የተወሰነውን ብቻ ይይዛል፦ ለቀሪው nextን እንደ cursor ይመልሱ።"
+        "description": "የተጠቃሚው የመልእክት አቃፊዎች — የገቢ መልእክት፣ የተላከ መልእክት፣ ረቂቆች፣ ስፓም፣ መጣያ፣ የራሳቸው አቃፊዎች እና የGmail መለያዎች — እያንዳንዱ ከልዩ አገልግሎቱ እንዲሁም inbox እና read እንደ folder ከሚወስዱት id ጋር፤ next ያለው መልስ የተወሰነውን ብቻ ይይዛል፦ ለቀሪው nextን እንደ cursor ይመልሱ።"
       },
       "read": {
-        "name": "መልእክት ያንብቡ",
+        "name": "መልእክት አንብብ",
         "description": "ከገቢ መልእክት ወይም ከሌላ አቃፊ የአንድ መልእክት ጽሑፍ፤ እንደተነበበ ምልክት ተደርጎበታል።"
       },
       "send": {
-        "name": "መልእክት ይላኩ",
-        "description": "ከእርስዎ የመልእክት መለያ መልእክት ይልካል።",
+        "name": "ኢሜይል ላክ",
+        "description": "ከተጠቃሚው የመልእክት መለያ መልእክት ይልካል።",
         "inputLabels": {
-          "to": "ለ",
-          "cc": "ሲሲ",
+          "to": "ተቀባይ",
+          "cc": "Cc",
           "subject": "ርዕስ",
           "body": "መልእክት",
           "inReplyTo": "የሚመለስለት መልእክት"
@@ -257,12 +284,12 @@
     }
   },
   "office-editor": {
-    "name": "ኦፊስ አርታዒ",
+    "name": "የኦፊስ አርታዒ",
     "description": "በገጾች ላይ ያሉትን የWord፣ Excel እና PowerPoint (docx፣ xlsx፣ pptx) ፋይሎች በአሳሽ ውስጥ በWordCraft፣ GridCraft እና DeckCraft ለማርትዕ ይከፍታል፣ በራሳቸው ቅርጸትም ያስቀምጣቸዋል።",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "ኦፊስ አርታዒ",
+          "name": "የኦፊስ አርታዒ",
           "newFiles": {
             "0": {
               "name": "የWord ሰነድ"
@@ -270,15 +297,15 @@
           }
         },
         "xlsx": {
-          "name": "ኦፊስ አርታዒ",
+          "name": "የኦፊስ አርታዒ",
           "newFiles": {
             "0": {
-              "name": "የExcel ተመን ሉህ"
+              "name": "የExcel የተመን ሉህ"
             }
           }
         },
         "pptx": {
-          "name": "ኦፊስ አርታዒ",
+          "name": "የኦፊስ አርታዒ",
           "newFiles": {
             "0": {
               "name": "የPowerPoint አቀራረብ"
@@ -289,8 +316,8 @@
     }
   },
   "team-quiz": {
-    "name": "የቡድን ኩዊዝ",
-    "description": "ቡድኑና እንግዶቹ በአንድ ጠረጴዛ ላይ ቡድኑ ከሚጨምራቸው ጥያቄዎች የሚወዳደሩበት ኩዊዝ።",
+    "name": "የቡድን ጥያቄና መልስ",
+    "description": "ቡድኑና እንግዶቹ በአንድ ጠረጴዛ ላይ ቡድኑ ከሚጨምራቸው ጥያቄዎች የሚወዳደሩበት ጨዋታ።",
     "guests": {
       "names": {
         "table-1": "ጠረጴዛ 1",
@@ -298,11 +325,41 @@
         "table-3": "ጠረጴዛ 3",
         "table-4": "ጠረጴዛ 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "የጥያቄና መልስ ጥያቄዎች",
+      "question": "ጥያቄ",
+      "choice1": "ምርጫ 1",
+      "choice2": "ምርጫ 2",
+      "choice3": "ምርጫ 3",
+      "choice4": "ምርጫ 4",
+      "answer": "መልስ",
+      "theRightChoiceSNumber1": "የትክክለኛው ምርጫ ቁጥር (1-4)",
+      "whatOpensWhenYouTypeOn": "በአዲስ መስመር ላይ '/' ሲተይቡ ምን ይከፈታል?",
+      "search": "ፍለጋ",
+      "theBlockMenu": "የብሎክ ምናሌ",
+      "settings": "ቅንብሮች",
+      "trash": "መጣያ",
+      "howManyDaysAreInA": "በአንድ ሳምንት ውስጥ ስንት ቀናት አሉ?",
+      "5Days": "5 ቀናት",
+      "6Days": "6 ቀናት",
+      "7Days": "7 ቀናት",
+      "8Days": "8 ቀናት",
+      "howManyColorsIsARainbow": "ቀስተ ደመና ብዙውን ጊዜ ስንት ቀለማት እንዳሉት ይነገራል?",
+      "seven": "ሰባት",
+      "five": "አምስት",
+      "nine": "ዘጠኝ",
+      "three": "ሦስት",
+      "quizResults": "የጥያቄና መልስ ውጤቶች",
+      "table": "ጠረጴዛ",
+      "ended": "ያበቃበት ጊዜ",
+      "ranking": "የደረጃ ሰንጠረዥ",
+      "questions": "ጥያቄዎች"
     }
   },
   "vault": {
-    "name": "ቮልት",
-    "description": "Bitwarden መተግበሪያዎች እንደ አገልጋያቸው የሚጠቀሙበት የይለፍ ቃል ቮልት፦ በመሣሪያዎችዎ ላይ የሚመሰጠር በመሆኑ Leafen እንኳ ሊያነበው አይችልም። የተጋሩ ቮልቶች (ቤታ) የድርጅትዎን ቡድኖች ይከተላሉ።",
+    "name": "ቫልት",
+    "description": "የBitwarden መተግበሪያዎች እንደ አገልጋያቸው የሚጠቀሙበት የይለፍ ቃል ቫልት፦ በመሣሪያዎችዎ ላይ የሚመሰጠር በመሆኑ Leafen እንኳ ሊያነበው አይችልም። የተጋሩ ቫልቶች (ቤታ) የድርጅትዎን ቡድኖች ይከተላሉ።",
     "endpoints": {
       "bw": {
         "name": "ለBitwarden መተግበሪያዎች አገልጋይ"
@@ -310,58 +367,113 @@
     },
     "schedules": {
       "tidy": {
-        "name": "የተዘጉና ጥቅም ላይ ያልዋሉ ቮልቶች በየሌሊቱ ጽዳት"
+        "name": "የተዘጉና ጥቅም ላይ ያልዋሉ ቫልቶች የሌሊት ጽዳት"
       },
       "follow": {
-        "name": "የተጋሩ ቮልቶች ቡድኖቻቸውን ይከተላሉ"
+        "name": "የተጋሩ ቫልቶች ቡድኖቻቸውን ይከተላሉ"
       }
     },
     "actions": {
       "status": {
-        "name": "የእኔ ቮልት"
+        "name": "የእኔ ቫልት"
       },
       "prepare": {
-        "name": "ቮልቴን ያዘጋጁ",
+        "name": "ቫልቴን አዘጋጅ",
         "inputLabels": {
           "email": "ለBitwarden ኢሜይል"
         }
       },
       "signout": {
-        "name": "ከሁሉም መሣሪያዎች ይውጡ"
+        "name": "ከሁሉም መሣሪያዎች ውጣ"
       },
       "reset": {
-        "name": "ቮልቴን ሰርዘው እንደገና ይጀምሩ"
+        "name": "ቫልቴን ሰርዝና እንደገና ጀምር"
       },
       "shared": {
-        "name": "የእኔ የተጋሩ ቮልቶች"
+        "name": "የእኔ የተጋሩ ቫልቶች"
       },
       "orgVaults": {
-        "name": "የድርጅቱ የተጋሩ ቮልቶች"
+        "name": "የድርጅቱ የተጋሩ ቫልቶች"
       },
       "link": {
-        "name": "ቡድንን ከተጋራ ቮልት ጋር ያገናኙ",
+        "name": "ቡድንን ከተጋራ ቫልት ጋር አገናኝ",
         "inputLabels": {
-          "vault": "የተጋራ ቮልት",
+          "vault": "የተጋራ ቫልት",
           "group": "ቡድን"
         }
       },
       "unlink": {
-        "name": "ቡድንን ከተጋራ ቮልት ጋር ያለውን ግንኙነት ያቋርጡ",
+        "name": "ቡድንን ከተጋራ ቫልት ጋር ያለውን ግንኙነት አቋርጥ",
         "inputLabels": {
-          "vault": "የተጋራ ቮልት",
+          "vault": "የተጋራ ቫልት",
           "link": "ቡድን"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "የቫልት መለያዎች",
+      "vaultDevices": "የቫልት መሣሪያዎች",
+      "vaultFolders": "የቫልት አቃፊዎች",
+      "vaultSharedVaults": "የቫልት የተጋሩ ቫልቶች",
+      "vaultSharedVaultMembers": "የቫልት የተጋሩ ቫልት አባላት",
+      "vaultCollections": "የቫልት ስብስቦች",
+      "vaultItems": "የቫልት ንጥሎች",
+      "vaultSettings": "የቫልት ቅንብሮች",
+      "email": "ኢሜይል",
+      "person": "ሰው",
+      "status": "ሁኔታ",
+      "pending": "በመጠባበቅ ላይ",
+      "active": "ንቁ",
+      "closed": "ተዘግቷል",
+      "invited": "ተጋብዟል",
+      "accepted": "ተቀባይነት አግኝቷል",
+      "confirmed": "ተረጋግጧል",
+      "revoked": "ተሽሯል",
+      "name": "ስም",
+      "hint": "ፍንጭ",
+      "key": "ቁልፍ",
+      "publicKey": "ይፋዊ ቁልፍ",
+      "privateKey": "የግል ቁልፍ",
+      "stamp": "ማህተም",
+      "hash": "ሃሽ",
+      "salt": "ሶልት",
+      "kdf": "Kdf",
+      "iterations": "ድግግሞሾች",
+      "memory": "ማህደረ ትውስታ",
+      "parallelism": "ትይዩነት",
+      "created": "የተፈጠረበት ጊዜ",
+      "revision": "ክለሳ",
+      "expires": "የሚያበቃበት",
+      "identifier": "መታወቂያ",
+      "account": "መለያ",
+      "type": "ዓይነት",
+      "refresh": "ማደሻ",
+      "seen": "የታየበት",
+      "billingEmail": "የክፍያ ኢሜይል",
+      "groups": "ቡድኖች",
+      "organization": "ድርጅት",
+      "role": "ሚና",
+      "source": "ምንጭ",
+      "accessAll": "የሁሉም መዳረሻ",
+      "collections": "ስብስቦች",
+      "externalId": "ውጫዊ መታወቂያ",
+      "kind": "ዓይነት",
+      "folder": "አቃፊ",
+      "favorite": "ተወዳጅ",
+      "data": "ውሂብ",
+      "deleted": "የተሰረዘበት ጊዜ",
+      "places": "ቦታዎች",
+      "value": "እሴት"
     }
   },
   "webdav": {
-    "name": "WebDAV ድራይቭ",
+    "name": "የWebDAV ድራይቭ",
     "description": "የLeafen ገጾችንና ፋይሎችን በWebDAV አማካኝነት በFinder፣ በWindows Explorer እና በOffice ውስጥ እንደ አቃፊ ይከፍታል፤ ለራስዎም ለተጋሩም ፋይሎች ቦታ አለው።",
     "surfaces": {
       "importSources": {
         "obsidian": {
-          "name": "ኦብሲዲያን",
-          "description": "ወደ ድራይቭ የተመሳሰለ ቮልት፣ ወይም የቮልት ZIP ፋይል"
+          "name": "Obsidian",
+          "description": "ወደ ድራይቭ የተመሳሰለ ቫልት፣ ወይም የቫልት ZIP ፋይል"
         }
       }
     },
@@ -372,26 +484,30 @@
     },
     "actions": {
       "vaults": {
-        "name": "የኦብሲዲያን ማከማቻዎች",
-        "description": "የተጠቃሚው የObsidian ቮልቶች ወደ ድራይቭ አቃፊዎች የተመሳሰሉ።"
+        "name": "የObsidian ቫልቶች",
+        "description": "ወደ ድራይቩ አቃፊዎች የተመሳሰሉ የተጠቃሚው የObsidian ቫልቶች።"
       },
       "notes": {
-        "name": "ማስታወሻዎች ፍለጋ",
-        "description": "በቮልት ውስጥ ያሉ ማስታወሻዎችን በስማቸው ወይም በጽሑፋቸው ቃላት ያገኛል።",
+        "name": "ማስታወሻዎችን ፈልግ",
+        "description": "በቫልት ውስጥ ያሉ ማስታወሻዎችን በስማቸው ወይም በጽሑፋቸው ቃላት ያገኛል።",
         "inputLabels": {
-          "vault": "ቮልት",
+          "vault": "ቫልት",
           "query": "በስሙ ውስጥ ያሉ ቃላት",
           "text": "በጽሑፉ ውስጥ ያሉ ቃላት",
           "limit": "ስንት"
         }
       },
       "note": {
-        "name": "ማስታወሻ ማንበብ",
+        "name": "ማስታወሻ አንብብ",
         "description": "እንደተጻፈው ያለ ማስታወሻ፣ ከፊት መረጃው፣ ከአገናኞቹ እና ከመለያዎቹ ጋር።",
         "inputLabels": {
           "path": "መንገድ"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "ፋይሎቼ",
+      "sharedFiles": "የተጋሩ ፋይሎች"
     }
   }
 }

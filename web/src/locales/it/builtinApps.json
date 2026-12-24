@@ -16,6 +16,17 @@
           "limit": "Quante"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Web clip",
+      "title": "Titolo",
+      "uRL": "URL",
+      "excerpt": "Estratto",
+      "byline": "Autore",
+      "keywords": "Parole chiave",
+      "note": "Nota",
+      "sentFrom": "Inviato da",
+      "received": "Ricevuto"
     }
   },
   "document-viewer": {
@@ -52,7 +63,7 @@
         },
         "markdown": {
           "name": "Strumenti Markdown",
-          "description": "Un vault Obsidian o l’esportazione Markdown di Bear, Joplin, Craft o Roam"
+          "description": "Un vault Obsidian o l'esportazione Markdown di Bear, Joplin, Craft o Roam"
         }
       }
     },
@@ -159,10 +170,26 @@
       "draft": {
         "name": "Richiedi approvazione"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Richieste di approvazione",
+      "title": "Titolo",
+      "status": "Stato",
+      "draft": "Bozza",
+      "waiting": "In attesa",
+      "approved": "Approvata",
+      "rejected": "Rifiutata",
+      "requester": "Richiedente",
+      "approver": "Approvatore",
+      "amount": "Importo",
+      "reason": "Motivo",
+      "relatedPage": "Pagina correlata",
+      "decisionNote": "Nota decisionale",
+      "decided": "Data della decisione"
     }
   },
   "briefing": {
-    "name": "Riepilogo giornaliero",
+    "name": "Briefing giornaliero",
     "description": "Le tue attività aperte scadute, in scadenza oggi e questa settimana, e le menzioni non lette, con un avviso al mattino all'ora che scegli.",
     "surfaces": {
       "blocks": {
@@ -185,7 +212,7 @@
   },
   "mail": {
     "name": "Posta",
-    "description": "La tua casella di posta sul server di posta dell'organizzazione o in Gmail: la posta in arrivo e le altre cartelle, ogni messaggio e le e-mail che invii dopo averle approvate, con un avviso quando arriva nuova posta.",
+    "description": "La tua casella di posta sul server di posta dell'organizzazione o in Gmail: la posta in arrivo e le altre cartelle, ogni messaggio e le email che invii dopo averle approvate, con un avviso quando arriva nuova posta.",
     "settings": {
       "imap": {
         "name": "Server di posta in arrivo (IMAP)",
@@ -241,10 +268,10 @@
       },
       "read": {
         "name": "Leggi un messaggio",
-        "description": "Il testo di un messaggio, dalla posta in arrivo o da un'altra cartella, contrassegnato come letto."
+        "description": "Il testo di un messaggio, dalla posta in arrivo o da un'altra cartella, segnato come letto."
       },
       "send": {
-        "name": "Invia e-mail",
+        "name": "Invia email",
         "description": "Invia un messaggio dall'account di posta della persona.",
         "inputLabels": {
           "to": "A",
@@ -298,6 +325,36 @@
         "table-3": "Tavolo 3",
         "table-4": "Tavolo 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Domande del quiz",
+      "question": "Domanda",
+      "choice1": "Scelta 1",
+      "choice2": "Scelta 2",
+      "choice3": "Scelta 3",
+      "choice4": "Scelta 4",
+      "answer": "Risposta",
+      "theRightChoiceSNumber1": "Il numero della scelta giusta (1-4)",
+      "whatOpensWhenYouTypeOn": "Cosa si apre quando digiti “/” su una nuova riga?",
+      "search": "Ricerca",
+      "theBlockMenu": "Il menu dei blocchi",
+      "settings": "Impostazioni",
+      "trash": "Cestino",
+      "howManyDaysAreInA": "Quanti giorni ci sono in una settimana?",
+      "5Days": "5 giorni",
+      "6Days": "6 giorni",
+      "7Days": "7 giorni",
+      "8Days": "8 giorni",
+      "howManyColorsIsARainbow": "Di quanti colori si dice di solito che sia un arcobaleno?",
+      "seven": "Sette",
+      "five": "Cinque",
+      "nine": "Nove",
+      "three": "Tre",
+      "quizResults": "Risultati del quiz",
+      "table": "Tavolo",
+      "ended": "Terminata",
+      "ranking": "Classifica",
+      "questions": "Domande"
     }
   },
   "vault": {
@@ -352,16 +409,71 @@
           "link": "Gruppo"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Account della cassaforte",
+      "vaultDevices": "Dispositivi della cassaforte",
+      "vaultFolders": "Cartelle della cassaforte",
+      "vaultSharedVaults": "Cassaforti condivise",
+      "vaultSharedVaultMembers": "Membri delle cassaforti condivise",
+      "vaultCollections": "Collezioni della cassaforte",
+      "vaultItems": "Elementi della cassaforte",
+      "vaultSettings": "Impostazioni della cassaforte",
+      "email": "Email",
+      "person": "Persona",
+      "status": "Stato",
+      "pending": "in attesa",
+      "active": "attivo",
+      "closed": "chiuso",
+      "invited": "invitato",
+      "accepted": "accettato",
+      "confirmed": "confermato",
+      "revoked": "revocato",
+      "name": "Nome",
+      "hint": "Suggerimento",
+      "key": "Chiave",
+      "publicKey": "Chiave pubblica",
+      "privateKey": "Chiave privata",
+      "stamp": "Contrassegno",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterazioni",
+      "memory": "Memoria",
+      "parallelism": "Parallelismo",
+      "created": "Creato",
+      "revision": "Revisione",
+      "expires": "Scadenza",
+      "identifier": "Identificatore",
+      "account": "Account",
+      "type": "Tipo",
+      "refresh": "Aggiornamento",
+      "seen": "Ultimo accesso",
+      "billingEmail": "Email di fatturazione",
+      "groups": "Gruppi",
+      "organization": "Organizzazione",
+      "role": "Ruolo",
+      "source": "Origine",
+      "accessAll": "Accesso a tutte",
+      "collections": "Collezioni",
+      "externalId": "ID esterno",
+      "kind": "Tipo",
+      "folder": "Cartella",
+      "favorite": "Preferito",
+      "data": "Dati",
+      "deleted": "Eliminato",
+      "places": "Posizioni",
+      "value": "Valore"
     }
   },
   "webdav": {
-    "name": "Unità WebDAV",
+    "name": "Drive WebDAV",
     "description": "Apre le pagine e i file di Leafen come cartelle in Finder, Windows Explorer e Office tramite WebDAV, con uno spazio per i tuoi file e quelli condivisi.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Una cassaforte sincronizzata con il drive o il file ZIP di una cassaforte"
+          "description": "Un vault sincronizzato con il drive o il file ZIP di un vault"
         }
       }
     },
@@ -372,14 +484,14 @@
     },
     "actions": {
       "vaults": {
-        "name": "Cassaforti Obsidian",
-        "description": "Le cassaforti Obsidian dell'utente sincronizzate nelle cartelle del drive."
+        "name": "Vault di Obsidian",
+        "description": "I vault di Obsidian della persona sincronizzati nelle cartelle del drive."
       },
       "notes": {
-        "name": "Trova appunti",
-        "description": "Appunti in un archivio, cercabili per parole nei loro nomi o nel loro testo.",
+        "name": "Trova note",
+        "description": "Note in un vault, cercate per parole nel nome o nel testo.",
         "inputLabels": {
-          "vault": "Archivio",
+          "vault": "Vault",
           "query": "Parole nel nome",
           "text": "Parole nel testo",
           "limit": "Quantità"
@@ -392,6 +504,10 @@
           "path": "Percorso"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "I miei file",
+      "sharedFiles": "File condivisi"
     }
   }
 }

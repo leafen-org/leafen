@@ -11,7 +11,6 @@ import (
 	"maps"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"path"
 	"regexp"
@@ -118,6 +117,16 @@ type Call struct {
 	Admit func() (func(), bool)
 	// RequestType keeps the request's content type in the record.
 	RequestType bool
+	// Web says the app reads the web too: any public address, under none of
+	// the entries (web.go).
+	Web bool
+	// Owner is whose the call is, for what ends those under way (Cut), and
+	// Closed why apps' calls go out no more, nil while they do: asked once the
+	// call counts among them.
+	Owner  string
+	Closed func() error
+	// Large is set for a call that carries a file (large.go).
+	Large *Large
 }
 
 // Do sends one request for an app and answers it, masked, with the record
@@ -126,6 +135,7 @@ func Do(ctx context.Context, call Call, input Request) (Response, Record, error)
 	started := time.Now()
 	record := Record{Method: strings.ToUpper(input.Method), Outcome: "denied"}
 	answer, err := do(ctx, call, input, &record)
+	err = call.ended(err)
 	record.Took = time.Since(started)
 	return answer, record, err
 }
@@ -134,27 +144,38 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 	denied, failed := call.Errors.Denied, call.Errors.Failed
 	target, err := url.Parse(input.URL)
 	if err != nil || record.Method == "" {
-		return Response{}, fmt.Errorf("%w: a method and an address", denied)
+		return Response{}, refuse(denied, WhyRequest, "a method and an address")
 	}
 	if err := Sent(record.Method); err != nil {
-		return Response{}, fmt.Errorf("%w: %v", denied, err)
+		return Response{}, refuse(denied, WhyRequest, "%v", err)
 	}
 	record.Host, record.Path = target.Host, target.EscapedPath()
 	body := []byte(input.Body)
 	if input.BodyBase64 {
 		if body, err = base64.StdEncoding.DecodeString(input.Body); err != nil {
-			return Response{}, fmt.Errorf("%w: the body isn't base64", denied)
+			return Response{}, refuse(denied, WhyRequest, "the body isn't base64")
 		}
-	}
-	record.RequestBytes = len(body)
-	if len(body) > MaxRequestBytes {
-		return Response{}, fmt.Errorf("%w: the body is larger than %d bytes", denied, MaxRequestBytes)
 	}
 	if strings.Contains(input.URL, "{{") || bytes.Contains(body, []byte("{{secret:")) || bytes.Contains(body, []byte("{{oauth:")) ||
 		bytes.Contains(body, []byte("{{credential:")) {
-		return Response{}, fmt.Errorf("%w: secrets go only into headers", denied)
+		return Response{}, refuse(denied, WhyRequest, "secrets go only into headers")
+	}
+	if call.Large != nil && call.Large.Body != nil {
+		// A file goes as it is: nothing it holds is read as a secret's name.
+		if len(body) > 0 {
+			return Response{}, refuse(denied, WhyRequest, "a call sends a file or a body, not both")
+		}
+		body = call.Large.Body
+	}
+	record.RequestBytes = len(body)
+	most, lasts := call.bounds()
+	if len(body) > most {
+		return Response{}, refuse(denied, WhySize, "the body is larger than %d bytes", most)
 	}
 	entry, ok := EntryFor(call.Entries, target)
+	if !ok && call.Web {
+		return readWeb(ctx, call, input, target, record)
+	}
 	if !ok {
 		return Response{}, fmt.Errorf("%w: %s isn't under the app's approved relay addresses", denied, target.Redacted())
 	}
@@ -223,8 +244,15 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		}
 		defer release()
 	}
-	ctx, cancel := context.WithTimeout(ctx, Timeout)
+	ctx, cancel := context.WithTimeout(ctx, lasts)
 	defer cancel()
+	ctx, release := call.held(ctx, target.Hostname())
+	defer release()
+	if call.Closed != nil {
+		if err := call.Closed(); err != nil {
+			return Response{}, err
+		}
+	}
 	method := record.Method
 	for redirects := 0; ; redirects++ {
 		response, err := send(ctx, entry, method, target, headers, body, call.Errors)
@@ -238,7 +266,7 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		location := response.Header.Get("Location")
 		if response.StatusCode < 300 || response.StatusCode > 399 || location == "" {
 			defer response.Body.Close()
-			return answer(response, masked, record, failed)
+			return call.answer(response, masked, record)
 		}
 		_ = response.Body.Close()
 		if redirects >= MaxRedirects {
@@ -362,7 +390,7 @@ func Headers(raw map[string]string, entry Entry, secret func(string) (string, bo
 				value, set = secret(name)
 			}
 			if !set {
-				missing = fmt.Errorf("%w: secret %s isn't set for this address", denied, name)
+				missing = refuse(denied, WhyNotSet, "secret %s isn't set for this address", name)
 				return ""
 			}
 			carrying[http.CanonicalHeaderKey(lower)] = true
@@ -391,11 +419,16 @@ func send(ctx context.Context, entry Entry, method string, target *url.URL, head
 			}
 			return PublicProxy(request)
 		},
-		DisableKeepAlives:     true,
-		ResponseHeaderTimeout: Timeout,
-		TLSHandshakeTimeout:   10 * time.Second,
-		TLSClientConfig:       tlsConfig,
+		DisableKeepAlives: true,
+		// How long an answer may take is ctx's to say: a call that carries a file has longer (Call.bounds).
+		TLSHandshakeTimeout: 10 * time.Second,
+		TLSClientConfig:     tlsConfig,
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			// The proxy in force, which PublicProxy gave once it had looked at
+			// the destination: a destination that is the proxy itself it refused.
+			if !entry.PrivateNetwork && netproxy.IsProxy(address) {
+				return dial(ctx, network, address)
+			}
 			return DialContext(ctx, network, address, entry.PrivateNetwork)
 		},
 	}
@@ -420,78 +453,6 @@ func send(ctx context.Context, entry Entry, method string, target *url.URL, head
 	return response, nil
 }
 
-// PublicProxy is the proxy in force for a destination that resolves here to
-// public addresses, or doesn't resolve here at all — a company network may
-// leave names out to its proxy alone. A name that resolves here to another
-// address is refused, and so is the proxy itself as a destination.
-func PublicProxy(request *http.Request) (*url.URL, error) {
-	proxy, err := netproxy.ForRequest(request)
-	host := request.URL.Hostname()
-	if err != nil || proxy == nil {
-		port := request.URL.Port()
-		if port == "" {
-			port = map[string]string{"http": "80", "https": "443"}[request.URL.Scheme]
-		}
-		if netproxy.IsProxy(net.JoinHostPort(host, port)) {
-			return nil, fmt.Errorf("%w: the proxy", ErrUnsafeDestination)
-		}
-		return nil, err
-	}
-	if literal, parseErr := netip.ParseAddr(host); parseErr == nil {
-		if !Public(literal.Unmap()) {
-			return nil, fmt.Errorf("%w: rejected address", ErrUnsafeDestination)
-		}
-		return proxy, nil
-	}
-	if addresses, lookupErr := lookup(request.Context(), "ip", host); lookupErr == nil {
-		for _, address := range addresses {
-			if !Public(address.Unmap()) {
-				return nil, fmt.Errorf("%w: rejected address", ErrUnsafeDestination)
-			}
-		}
-	}
-	return proxy, nil
-}
-
-// DialContext connects only to addresses an entry may reach, checked after
-// the name resolves, and only while the server may go out (netproxy.Guard).
-func DialContext(ctx context.Context, network, address string, private bool) (net.Conn, error) {
-	// The proxy in force, the destination checked first (PublicProxy).
-	if !private && netproxy.IsProxy(address) {
-		return dial(ctx, network, address)
-	}
-	host, port, err := net.SplitHostPort(address)
-	if err != nil {
-		return nil, ErrUnsafeDestination
-	}
-	if err := netproxy.Guard(ctx, host); err != nil {
-		return nil, err
-	}
-	addresses := []netip.Addr{}
-	if literal, parseErr := netip.ParseAddr(host); parseErr == nil {
-		addresses = append(addresses, literal)
-	} else if addresses, err = lookup(ctx, "ip", host); err != nil {
-		return nil, err
-	}
-	if len(addresses) == 0 {
-		return nil, ErrUnsafeDestination
-	}
-	for _, candidate := range addresses {
-		if !Allowed(candidate, port, private) {
-			return nil, &UnreachableError{Reason: Refusal(candidate, port, private)}
-		}
-	}
-	var failures []error
-	for _, candidate := range addresses {
-		connection, dialErr := dial(ctx, network, net.JoinHostPort(candidate.Unmap().String(), port))
-		if dialErr == nil {
-			return connection, nil
-		}
-		failures = append(failures, dialErr)
-	}
-	return nil, errors.Join(failures...)
-}
-
 // answer reads at most the answer's bound and masks any of the call's
 // secrets it holds.
 func answer(response *http.Response, masked map[string]string, record *Record, failed error) (Response, error) {
@@ -504,19 +465,10 @@ func answer(response *http.Response, masked map[string]string, record *Record, f
 	record.ResponseBytes = len(body)
 	if len(body) > MaxResponseBytes {
 		record.Outcome = "failed"
-		return Response{}, fmt.Errorf("%w: the answer is larger than %d bytes", failed, MaxResponseBytes)
+		return Response{}, refuse(failed, WhySize, "the answer is larger than %d bytes", MaxResponseBytes)
 	}
-	mask := Masker(masked)
-	headers := map[string]string{}
-	for name, values := range response.Header {
-		lower := strings.ToLower(name)
-		if droppedHeaders[lower] {
-			continue
-		}
-		headers[lower] = string(mask([]byte(strings.Join(values, ", "))))
-	}
-	body = mask(body)
-	out := Response{Status: response.StatusCode, Headers: headers}
+	body = Masker(masked)(body)
+	out := Response{Status: response.StatusCode, Headers: maskedHeaders(response.Header, masked)}
 	if utf8.Valid(body) {
 		out.Body = string(body)
 	} else {

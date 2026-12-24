@@ -261,7 +261,7 @@ export default function AuthenticatedProduct({
   const serverMovedNotice = useServerMovedNotice(session, selectedWorkspace?.id, serverPair);
   const topNotice = useProductTopNotice({
     session, administratorSettings, administratorKnown: administrator.known, pathname, serverMovedNotice, openServerData: (section = "data") => section === "standby" ? settingsWindow.open("server-standby")
-      : section === "updates" || section === "restore" ? settingsWindow.open(`server-${section}`) : settingsWindow.open("server-data", { part: "scheduled-backup" }),
+      : section === "updates" || section === "restore" ? settingsWindow.open(`server-${section}`) : settingsWindow.open("server-data", { part: "scheduled-backup" }), workspace: selectedWorkspace,
   });
   // The workspace's people name its person values, mentions and bylines; its calendar counts its formulas' working days (formulaWorkdays.ts).
   useWorkspacePeopleDirectory(session, selectedWorkspace?.id, Boolean(selectedWorkspace?.guest));
@@ -303,14 +303,14 @@ export default function AuthenticatedProduct({
   const productPages = useMemo(() => ({
     pages: data.pages, mentionPages: selectedWorkspaceTreePages, workspaces: data.workspaces, sharedPageIds: data.sharedPageIds,
     workspaceWidePageIds: data.workspaceWidePageIds, organizationId: selectedWorkspace?.organizationId,
-    workspaceId: selectedWorkspace?.id, session, setData, onStatus: announce, refreshPages, recordDateCommand,
+    workspaceId: selectedWorkspace?.id, noWorkspace: listSettled && !data.workspaces.length, session, setData, onStatus: announce, refreshPages, recordDateCommand,
     openImport: (destination: ImportDestination) => openImport("file", destination), mutationOutbox: pageMutationOutbox,
     workspacePeople: peopleWorkspaceId ? (signal: AbortSignal) => loadWorkspacePeople(session, peopleWorkspaceId, signal) : undefined,
     databaseFavorites, setDatabaseFavorite, inlineDatabases: data.inlineDatabases, pageLinks: data.pageLinks, pageMenu: editorPageMenu,
   }), [
     databaseFavorites, setDatabaseFavorite, data.inlineDatabases, data.pageLinks, editorPageMenu,
     data.pages, data.sharedPageIds, data.workspaceWidePageIds, data.workspaces, openImport, pageMutationOutbox, peopleWorkspaceId, refreshPages, session,
-    selectedWorkspace?.id, selectedWorkspace?.organizationId, selectedWorkspaceTreePages, setData, announce, recordDateCommand,
+    selectedWorkspace?.id, selectedWorkspace?.organizationId, selectedWorkspaceTreePages, listSettled, setData, announce, recordDateCommand,
   ]);
   const suggesting = usePageSuggesting({
     canSuggest: graphCanSuggest, lockedForMe: pageLock.lockedForMe, onStatus: announce, page: selectedPage, session,
@@ -373,7 +373,7 @@ export default function AuthenticatedProduct({
   usePersonNotices(session, data.workspaces.map(({ id }) => id));
   usePendingShareLinkJoin(session);
   const firstRun = useFirstRun({
-    session, workspaceId: selectedWorkspace?.id ?? null,
+    session, workspaceId: selectedWorkspace?.id ?? (data.snapshotRevision > 0 ? null : undefined),
     onSession, onCloseSettings: settingsWindow.close,
   });
   const productSignOut = useProductSignOut({

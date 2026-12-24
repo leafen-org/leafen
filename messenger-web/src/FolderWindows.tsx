@@ -1,13 +1,15 @@
-// The windows of the folders at a conversation's top, as Slack's: "링크 추가"
-// — the address, then a name with an emoji before it, and, not from within
-// a folder, which one it goes in: chosen where there are some, else the one
-// this first link makes, whose name may be given — and "링크 편집"; "폴더
-// 만들기" and "폴더 이름 변경"; and what asks before a link or a file goes, or
-// a folder with something in it (an empty one goes unasked).
+// The windows of the folders at a conversation's top: "링크 추가" — the
+// address, then a name with an emoji before it, and, not from within a folder,
+// which one it goes in: chosen where there are some, else the one this first
+// link makes, whose name may be given — and "링크 편집"; "폴더 만들기" and
+// "폴더 이름 변경"; and what asks before a link or a file goes, or a folder
+// with something in it (an empty one goes unasked).
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useState, type ReactNode } from "react";
 
 import { acted } from "./act";
+import { ClearableInput } from "./ClearableInput";
 import { Confirm, Over } from "./Confirm";
 import { EmojiFace } from "./EmojiFace";
 import { EmojiPicker } from "./EmojiPicker";
@@ -17,6 +19,7 @@ import { SelectField } from "./SelectField";
 import { Under } from "./Under";
 import { folderNamed, type Folder, type KeptLink } from "./useFolders";
 import type { Words } from "./words";
+import "./folderWindows.css";
 
 /** An address as it is kept, "" for one no link may open: one written without
  * its scheme is a web page's ("example.com:8080" names a port, not a scheme). */
@@ -32,7 +35,8 @@ export function addressOf(typed: string): string {
   }
 }
 
-function FolderWindow(o: { t: Words; title: string; yes: string; ready: boolean; onClose: () => void; onSave: () => Promise<boolean>; children: ReactNode }) {
+/** The frame of these windows, and of a tab's name (TabNameWindow.tsx): a form of fields, its change at its end. */
+export function FolderWindow(o: { t: Words; title: string; yes: string; ready: boolean; onClose: () => void; onSave: () => Promise<boolean>; children: ReactNode }) {
   const { t } = o;
   const [going, setGoing] = useState(false);
   return (
@@ -68,8 +72,9 @@ export function LinkWindow(o: { t: Words; channel: string; folder?: Folder; fold
   // The name of the folder the first link makes, once its maker gives one.
   const [folderName, setFolderName] = useState<string | null>(null);
   const kept = addressOf(address);
-  const [into, setInto] = useState(o.folder?.id ?? "");
   const choices = o.folder || link ? [] : (o.folders ?? []);
+  // One alone is where it goes.
+  const [into, setInto] = useState(o.folder?.id ?? (choices.length === 1 ? choices[0]!.id : ""));
   const save = async () => {
     const said = { channel_id: o.channel, title: name.trim() || kept, link: kept, emoji };
     if (link) return (await acted("bookmarks.edit", { ...said, bookmark_id: link.id })).ok;
@@ -146,10 +151,7 @@ export function FolderNameWindow(o: { t: Words; channel: string; folder?: Pick<F
   return (
     <FolderWindow t={t} title={t(folder ? "folderRename" : "folderMake")} yes={t(folder ? "save" : "folderCreate")} ready={Boolean(name.trim())} onClose={o.onClose} onSave={save}>
       <label className="m-field-label" htmlFor="m-folder-name">{t("folderName")}</label>
-      <div className="m-name-field m-link-name">
-        <I.Folder size={16} />
-        <input id="m-folder-name" autoFocus value={name} maxLength={80} placeholder={t("folderNameHint")} onChange={(event) => setName(event.target.value)} />
-      </div>
+      <ClearableInput t={t} id="m-folder-name" value={name} placeholder={t("folderNameHint")} onChange={setName} />
     </FolderWindow>
   );
 }
@@ -162,11 +164,13 @@ export const removeFolder = (channel: string, folder: string) =>
 export function LinkRemove(o: { t: Words; channel: string; folder: Folder; link: KeptLink; onClose: () => void }) {
   const { t } = o;
   const file = o.link.file;
-  const [before, between, after] = t(file ? "folderFileRemoveAsk" : "folderLinkRemoveAsk", { folder: "\u0000", link: "\u0000" }).split("\u0000");
   return (
     <Confirm t={t} danger title={t(file ? "folderFileRemove" : "folderLinkRemove")} yes={t(file ? "remove" : "delete")} onClose={o.onClose}
       onYes={() => (o.onClose(), void acted("bookmarks.remove", { channel_id: o.channel, bookmark_id: o.link.id }))}>
-      <p>{before}<strong>{folderNamed(t, o.folder.title)}</strong>{between}<strong>{file ? fileNameInLine(file.title || file.name) : o.link.title}</strong>{after}</p>
+      <p>{sentencePlaces({
+        folder: <strong>{folderNamed(t, o.folder.title)}</strong>,
+        link: <strong>{file ? fileNameInLine(file.title || file.name) : o.link.title}</strong>,
+      }, (at) => t(file ? "folderFileRemoveAsk" : "folderLinkRemoveAsk", at))}</p>
     </Confirm>
   );
 }
@@ -175,11 +179,10 @@ export function LinkRemove(o: { t: Words; channel: string; folder: Folder; link:
 export function FolderRemove(o: { t: Words; channel: string; where: string; folder: Folder; onClose: () => void; onGone: () => void }) {
   const { t } = o;
   const count = o.folder.bookmarks.length;
-  const [before, between, after] = t("folderRemoveHelp", { where: "\u0000", folder: "\u0000" }).split("\u0000");
   return (
-    <Confirm t={t} danger title={t(count === 1 ? "folderRemoveAskOne" : "folderRemoveAsk", { count })} yes={t("delete")} onClose={o.onClose}
+    <Confirm t={t} danger title={t("folderRemoveAsk", { count })} yes={t("delete")} onClose={o.onClose}
       onYes={() => (o.onClose(), void removeFolder(o.channel, o.folder.id).then((went) => went && o.onGone()))}>
-      <p>{before}<strong>{o.where}</strong>{between}<strong>{folderNamed(t, o.folder.title)}</strong>{after}</p>
+      <p>{sentencePlaces({ where: <strong>{o.where}</strong>, folder: <strong>{folderNamed(t, o.folder.title)}</strong> }, (at) => t("folderRemoveHelp", at))}</p>
     </Confirm>
   );
 }

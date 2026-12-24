@@ -91,6 +91,57 @@
   color: #fff;
 }
 
+/* When the lists of apps were last read, over the apps, with the way to read them now at its end. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.checkWords {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+  padding-block: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.checkWords b {
+  color: var(--text-default);
+  font-weight: 500;
+}
+
+.checkPolicy {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.checkFailed {
+  flex-basis: 100%;
+  color: var(--danger);
+}
+
+.checkWhy {
+  display: block;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .list {
   margin: 0;
   padding: 0;
@@ -192,6 +243,39 @@
   opacity: 0.6;
 }
 
+/* A line with two things to do: where it is narrow they go under its words. */
+@media (max-width: 599px) {
+  .row:has(> .button + .button) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+
+  .row:has(> .button + .button) > .about {
+    flex-basis: 100%;
+  }
+
+  .row:has(> .button + .button) > .button {
+    margin-block-end: 12px;
+  }
+}
+
+@container settings (max-width: 600px) {
+  .row:has(> .button + .button) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+
+  .row:has(> .button + .button) > .about {
+    flex-basis: 100%;
+  }
+
+  .row:has(> .button + .button) > .button {
+    margin-block-end: 12px;
+  }
+}
+
 .word {
   flex: none;
   max-width: 45%;
@@ -231,6 +315,39 @@
   gap: 8px 12px;
   margin: 12px 4px;
   font-size: 13px;
+}
+
+/* A question over the list: its words beside its buttons, under them where there is no room. */
+.asked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+
+.askedWords {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.askedWords strong {
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.askedWords .said {
+  margin: 0;
 }
 
 /* A finger's buttons are a fingertip tall. */

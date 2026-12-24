@@ -43,7 +43,7 @@
 }
 
 /* The faint "›" between a value and the one it replaced, in the faint icon
-   colour (fill var(--c-icoTer)). */
+   colour. */
 .value > svg {
   flex: none;
   align-self: center;

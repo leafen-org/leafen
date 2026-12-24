@@ -149,8 +149,9 @@ func readPageAppConnections(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	authorization, manageable, err := authorizePageAppConnections(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("pageId")))
-	if err != nil {
+	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
+	authorization, manageable, err := authorizePageAppConnections(event.App, user.Id, pageID)
+	if authorization, err = sharingToRead(event.App, user.Id, pageID, pageAccessRoleEdit, authorization, err); err != nil {
 		return publicMutationRouteError(event, err, "app-connections-authorization")
 	}
 	response, err := pageAppConnectionsResponse(event.App, authorization, manageable)

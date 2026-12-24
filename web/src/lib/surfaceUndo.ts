@@ -55,7 +55,7 @@ function surfaceHistory() {
     document.addEventListener("keydown", keys);
     const stops = [
       holdSurface(pageKey),
-      listenForPageUndo(pageKey, step, () => done.length > 0),
+      listenForPageUndo(pageKey, step, (forward) => (forward ? undone : done).length > 0),
       listenForPageHistoryStep(pageKey, (key, take) => {
         // Refused by the server, what it did stays, and the step is none to do again.
         const taken = (forward: boolean) => void take(forward).then((landed) => { if (!landed) drop(key); }, () => drop(key));

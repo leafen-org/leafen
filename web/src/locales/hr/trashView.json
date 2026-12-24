@@ -1,24 +1,24 @@
 {
   "trash": "Smeće",
-  "searchTrash": "Pretražite stranice u smeću",
+  "searchTrash": "Pretraži stranice u smeću",
   "deletedPages": "Izbrisane stranice",
   "noSearchMatches": "Nema rezultata",
   "noSearchMatchesHint": "Provjerite pravopis.",
   "clearSearch": "Očisti unos",
   "actions": {
     "restore": "Vrati",
-    "deleteForever": "Izbriši zauvijek"
+    "deleteForever": "Trajno izbriši"
   },
   "aria": {
     "openFromTrash": "Otvori {{title}} iz smeća",
     "restorePage": "Vrati {{title}}",
-    "deletePageForever": "Izbriši {{title}} zauvijek"
+    "deletePageForever": "Trajno izbriši {{title}}"
   },
   "confirm": {
     "legalHoldError": "Aktivno pravno zadržavanje štiti ovu stranicu pa se ne može izbrisati. Može se izbrisati kada se zadržavanje ukine.",
     "legalHoldErrorDatabase": "Aktivno pravno zadržavanje štiti ovu bazu podataka pa je nije moguće izbrisati. Može se izbrisati kada se zadržavanje ukine.",
-    "deletePage": "Izbrisati ovu stranicu zauvijek?",
-    "restoreToPrivate": "Želite li vratiti ovu stranicu?",
+    "deletePage": "Trajno izbrisati ovu stranicu?",
+    "restoreToPrivate": "Vratiti ovu stranicu?",
     "restoreToPrivateDetail": "Njezina je nadređena stranica izbrisana pa ova stranica prelazi u vaše privatne stranice, a njezina se stara dopuštenja uklanjaju."
   },
   "toast": {
@@ -26,12 +26,15 @@
     "couldntDelete": "Nije moguće izbrisati stranicu",
     "couldntRestore": "Nije moguće vratiti stranicu",
     "deletingAlready": "Ova se stranica već trajno briše. Kad brisanje završi, uklonit će se iz smeća.",
-    "restoredMeanwhile": "Ova je stranica u međuvremenu obnovljena negdje drugdje pa nije trajno izbrisana.",
+    "restoredMeanwhile": "Ova je stranica u međuvremenu vraćena negdje drugdje pa nije trajno izbrisana.",
     "databaseGoneMeanwhile": "Ova je baza podataka u međuvremenu negdje drugdje trajno izbrisana ili vam je zatvorena.",
-    "databaseRestoredMeanwhile": "Ova je baza podataka u međuvremenu negdje drugdje obnovljena pa nije trajno izbrisana."
+    "databaseRestoredMeanwhile": "Ova je baza podataka u međuvremenu vraćena negdje drugdje pa nije trajno izbrisana.",
+    "tabsLeftOut_one": "{{count}} kartica koja je prikazivala drugu bazu podataka nije se vratila. Ta je baza podataka izbrisana ili joj nemate pristup.",
+    "tabsLeftOut_few": "{{count}} kartice koje su prikazivale druge baze podataka nisu se vratile. Te su baze podataka izbrisane ili im nemate pristup.",
+    "tabsLeftOut_other": "{{count}} kartica koje su prikazivale druge baze podataka nije se vratilo. Te su baze podataka izbrisane ili im nemate pristup."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} je stavio/la ovu stranicu u smeće {{when}}.",
+    "movedToTrash": "Stranicu je {{when}} u smeće premjestio korisnik {{actor}}.",
     "deletedIn_one": "Trajno će se izbrisati za još {{count}} dan.",
     "deletedIn_few": "Trajno će se izbrisati za još {{count}} dana.",
     "deletedIn_other": "Trajno će se izbrisati za još {{count}} dana.",
@@ -54,7 +57,7 @@
   "close": "Zatvori smeće",
   "filters": {
     "label": "Filtri smeća",
-    "editedBy": "Posljednji put uredio/la",
+    "editedBy": "Autor zadnje izmjene",
     "in": "U",
     "teamspace": "Timski prostor",
     "me": "Ja",
@@ -62,16 +65,16 @@
     "searchPages": "Pretraži stranice"
   },
   "retention": "Stranice se automatski brišu nakon 30 dana u smeću",
-  "retentionHeld": "— ali ne stranice koje štiti aktivno pravno zadržavanje, koje ostaju dok se ono ne ukine.",
+  "retentionWithHeld": "Stranice se automatski brišu nakon 30 dana u smeću – osim stranica koje štiti aktivno pravno zadržavanje, a one ostaju dok se zadržavanje ne ukine.",
   "phone": {
     "nothingToShow": "Nema rezultata za prikaz",
     "searchClear": "Očisti pretragu",
     "noResults": "Nema rezultata",
     "searchPages": "Pretraži stranice",
     "searchTeamspaces": "Pretraži timske prostore",
-    "meMark": "(Vi)",
+    "meMark": "(vi)",
     "removeChoice": "Ukloni {{name}}"
   },
   "deleteForeverNotAllowed": "Za trajno brisanje ove stranice potrebno je dopuštenje koje nemate.",
-  "restoreNotAllowed": "Za vraćanje ove stranice potrebna je dozvola za uređivanje. Zamolite nekoga tko je može uređivati da je vrati."
+  "restoreNotAllowed": "Za vraćanje ove stranice potrebno je dopuštenje za uređivanje. Zamolite nekoga tko je može uređivati da je vrati."
 }

@@ -57,7 +57,7 @@ func runServerCommand(args []string) (int, bool) {
 	// What they print to run next names this program as typed, as the page plugins' commands do. Both read
 	// the line without the program's own flags (commandline.Words).
 	words := commandline.Words(args)
-	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord}
+	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord, VersionChange: app.VersionChange, StartServer: app.StartTryServer}
 	if code, ran := platformmount.RunCommand(program, words, os.Stdout, os.Stderr); ran {
 		return code, true
 	}

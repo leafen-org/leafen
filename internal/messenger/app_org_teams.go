@@ -11,19 +11,18 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// An app installed over a whole organization, as Slack's organization-wide
-// (org-ready) app: an administrator of the organization installs it once,
-// and it reaches the workspaces they add it to — at its installing, up to
-// five, or later from the organization's installed apps (Slack's "Add to
-// more workspaces") —, told team_access_granted of each and
+// An app installed over a whole organization (an org-ready app): an
+// administrator of the organization installs it once, and it reaches the
+// workspaces they add it to — at its installing, up to five, or later from the
+// organization's installed apps —, told team_access_granted of each and
 // team_access_revoked of one it is taken out of. Its tokens read those
-// workspaces alone (store.WithinInstallation); a call it makes names the one
-// it is about (team_id), and one it isn't added to is not granted to it.
+// workspaces alone (store.WithinInstallation); a call it makes names the one it
+// is about (team_id), and one it isn't added to is not granted to it.
 
 func (w *web) registerOrgApps(api *slackapi.API) {
 	// The messenger's own, for its screens: the organization's installed
-	// apps, and adding one installed over it to workspaces or taking it out
-	// of them (Slack's admin pages do these).
+	// apps, and adding one installed over it to workspaces or taking it out of
+	// them.
 	api.Handle("admin.apps.installed.list", reading(w.adminInstalledApps))
 	api.Handle("admin.apps.teams.add", changing(w.adminAppTeams(true)))
 	api.Handle("admin.apps.teams.remove", changing(w.adminAppTeams(false)))
@@ -37,18 +36,35 @@ func init() {
 }
 
 // mostTeamsAtInstall is how many workspaces an app installed over an
-// organization is added to as it is installed, as Slack's installing page
-// lets one choose.
+// organization is added to as it is installed.
 const mostTeamsAtInstall = 5
 
 // orgTeamMethods are those an installation over a whole organization calls
-// about one of its workspaces, naming it (team_id), as Slack's: without it
-// they are refused missing_argument.
+// about one of its workspaces, naming it (team_id): without it they are refused
+// missing_argument.
 var orgTeamMethods = map[string]bool{"bots.info": true, "chat.scheduledMessages.list": true, "conversations.create": true, "conversations.list": true,
 	"files.list": true, "migration.exchange": true, "reactions.list": true, "search.all": true, "search.files": true, "search.messages": true,
 	"team.accessLogs": true, "team.billableInfo": true, "team.integrationLogs": true, "team.profile.get": true, "users.conversations": true,
 	"users.list": true, "usergroups.users.update": true, "usergroups.users.list": true, "usergroups.update": true, "usergroups.list": true,
 	"usergroups.create": true, "usergroups.disable": true, "usergroups.enable": true}
+
+// reachesFor is an installation over a whole organization as its token for a
+// person reaches: the workspaces it is added to but those they were taken out
+// of, or left. It goes on in the others.
+func reachesFor(ctx context.Context, data *store.Store, installation store.Installation, user int64) (store.Installation, error) {
+	if installation.Workspace != "" || len(installation.Teams) == 0 {
+		return installation, nil
+	}
+	out, err := data.OutOf(ctx, user)
+	if err != nil {
+		return installation, err
+	}
+	installation.Teams = slices.DeleteFunc(slices.Clone(installation.Teams), func(team string) bool { return slices.Contains(out, team) })
+	if len(installation.Teams) == 0 {
+		return installation, slackapi.Refuse("account_inactive")
+	}
+	return installation, nil
+}
 
 // workspaceOf is the workspace an installation's calls are made in: its own,
 // or, over a whole organization, the first it is added to (the
@@ -71,11 +87,11 @@ func (w *web) workspaceOf(ctx context.Context, data *store.Store, installation s
 
 // placeOrgCalls places each call a token of an installation over a whole
 // organization makes where it names (team_id): in one of the workspaces it
-// is added to, read there alone — one it isn't added to is not granted to
-// it. A conversation it finds in none of them is not granted either, as
-// Slack's says while the app isn't in every workspace: it can't tell where
-// the conversation is.
-func (w *web) placeOrgCalls(ctx context.Context, token *slackapi.Token, me caller) {
+// reaches, read there alone — one it isn't added to, or its person is out of,
+// is not granted to it. A conversation it finds in none of them is not granted
+// either while the app isn't in every workspace: it can't tell where the
+// conversation is.
+func (w *web) placeOrgCalls(ctx context.Context, token *slackapi.Token, me caller, reaches store.Installation) {
 	if me.installation.Workspace != "" || me.app == "" {
 		return
 	}
@@ -87,7 +103,7 @@ func (w *web) placeOrgCalls(ctx context.Context, token *slackapi.Token, me calle
 			}
 			return me, nil
 		}
-		if !me.installation.Covers(team) {
+		if !reaches.Covers(team) {
 			return me, slackapi.Refuse("team_access_not_granted")
 		}
 		place, err := w.orgWorkspace(ctx, me, team)
@@ -101,7 +117,7 @@ func (w *web) placeOrgCalls(ctx context.Context, token *slackapi.Token, me calle
 	everywhere := true
 	if all, err := me.data.Workspaces(ctx); err == nil {
 		for _, one := range all {
-			everywhere = everywhere && (one.Org != me.installation.Org || me.installation.Covers(one.ID))
+			everywhere = everywhere && (one.Org != me.installation.Org || reaches.Covers(one.ID))
 		}
 	}
 	token.Refused = func(err error) error {
@@ -180,15 +196,15 @@ func (w *web) changeTeams(ctx context.Context, me caller, installation store.Ins
 		kind = "team_access_revoked"
 	}
 	w.tellApp(ctx, installation, realtime.Event{"type": kind, "team_ids": changed})
-	w.sendToOrg(ctx, me, realtime.Event{"type": "apps_changed"})
+	w.sendToOrg(ctx, me, appsChangedTold())
 	return nil
 }
 
 // adminAppTeams adds an app installed over the organization to workspaces
 // of it (add) or takes it out of them, as its administrators may. Adding,
 // default_for_future_teams says whether each workspace made in the
-// organization from now on gets it too (Slack's "Default for future
-// workspaces"), which may be all that is asked.
+// organization from now on gets it too (default for future workspaces), which
+// may be all that is asked.
 func (w *web) adminAppTeams(add bool) func(context.Context, *slackapi.Call) (slackapi.Result, error) {
 	return func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		me, err := w.orgAdmin(ctx, call)
@@ -216,7 +232,7 @@ func (w *web) adminAppTeams(add bool) func(context.Context, *slackapi.Call) (sla
 			w.apps.forget()
 		}
 		if len(teams) == 0 {
-			w.sendToOrg(ctx, me, realtime.Event{"type": "apps_changed"})
+			w.sendToOrg(ctx, me, appsChangedTold())
 			return slackapi.Result{}, nil
 		}
 		return slackapi.Result{}, w.changeTeams(ctx, me, installation, teams, add)
@@ -224,8 +240,8 @@ func (w *web) adminAppTeams(add bool) func(context.Context, *slackapi.Call) (sla
 }
 
 // addToNewTeam adds the apps installed over an organization that each new
-// workspace of it gets (Slack's "Default for future workspaces") to one just
-// made, telling each it may reach it now.
+// workspace of it gets (default for future workspaces) to one just made,
+// telling each it may reach it now.
 func (w *web) addToNewTeam(ctx context.Context, me caller, org, team string) error {
 	installations, err := me.data.Installations(ctx, org, "")
 	if err != nil {
@@ -249,9 +265,14 @@ func (w *web) addToNewTeam(ctx context.Context, me caller, org, team string) err
 // adminInstalledApps are the apps installed in the caller's workspace or
 // over its whole organization, as its administrators see them: where each
 // is installed (the workspaces one over the organization is added to) and
-// what it was granted.
+// what it was granted — and, of one they may see that of (mayOversee), who its
+// settings and what it hears are open to (app_access.go). To the organization's administrators,
+// asking for every one (every), those of all its workspaces.
 func (w *web) adminInstalledApps(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminOf(ctx, call)
+	if refusal := (*slackapi.Error)(nil); errors.As(err, &refusal) && refusal.Code == "not_an_admin" {
+		me, err = w.orgAdmin(ctx, call)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -263,9 +284,14 @@ func (w *web) adminInstalledApps(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
+	every := isAdmin(role) && flag(call, "every")
+	standings, err := me.data.AllStandings(ctx, me.workspace.Org, me.user.PK)
+	if err != nil {
+		return nil, err
+	}
 	rows := []map[string]any{}
 	for _, one := range installations {
-		if one.Workspace != "" && one.Workspace != me.workspace.ID {
+		if one.Workspace != "" && one.Workspace != me.workspace.ID && !every {
 			continue
 		}
 		app, manifest, err := w.appHere(ctx, me, one.App)
@@ -275,7 +301,8 @@ func (w *web) adminInstalledApps(ctx context.Context, call *slackapi.Call) (slac
 		object := appObject(app, manifest)
 		if bots, err := me.data.PeopleByPK(ctx, me.workspace, []int64{one.BotUser}); err == nil {
 			if bot, ok := bots[one.BotUser]; ok {
-				object["image"] = photoURL(bot.Profile)
+				image := photoURL(bot.Profile)
+				object.Image = &image
 			}
 		}
 		said, err := me.data.AppPolicyOf(ctx, me.workspace.ID, app.ID)
@@ -291,6 +318,11 @@ func (w *web) adminInstalledApps(ctx context.Context, call *slackapi.Call) (slac
 				row["manager_app"] = map[string]any{"id": them.ID, "name": them.Name}
 			}
 		}
+		if mayOversee(standings[app.ID], nil) == nil {
+			if row["access"], err = w.appAccess(ctx, me, app, manifest); err != nil {
+				return nil, err
+			}
+		}
 		rows = append(rows, row)
 	}
 	return slackapi.Result{"installed_apps": rows, "can_manage_org": isAdmin(role), "enterprise_id": me.workspace.Org, "response_metadata": map[string]any{"next_cursor": ""}}, nil
@@ -298,16 +330,18 @@ func (w *web) adminInstalledApps(ctx context.Context, call *slackapi.Call) (slac
 
 // orgInstallInfo says, of an app whoever looks after it reads, whether they
 // may install it over their whole organization — one that may be
-// (org_deploy_enabled), by its administrators — and the organization's name.
-func (w *web) orgInstallInfo(ctx context.Context, me caller, manifest appdoc.Manifest, object map[string]any) {
+// (org_deploy_enabled), by its administrators — and the organization's name;
+// nothing of one that may not be.
+func (w *web) orgInstallInfo(ctx context.Context, me caller, manifest appdoc.Manifest) (*bool, *string) {
 	if !manifest.Settings.OrgDeploy {
-		return
+		return nil, nil
 	}
 	role, err := me.data.OrgRole(ctx, me.workspace.Org, me.user.PK)
-	object["can_install_org"], object["org_name"] = err == nil && isAdmin(role), w.orgNamed(ctx, me)
+	can, named := err == nil && isAdmin(role), w.orgNamed(ctx, me)
+	return &can, &named
 }
 
-// appSource is where an installed app comes from, as Slack's organization's
+// appSource is where an installed app comes from, as the organization's
 // installed apps say it: made in the organization (internal), or brought from
 // another (distributed). A server has no marketplace to bring one from.
 func appSource(app store.App, me caller) string {

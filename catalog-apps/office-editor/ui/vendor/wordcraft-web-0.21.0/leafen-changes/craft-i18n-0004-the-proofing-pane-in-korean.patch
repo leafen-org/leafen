@@ -1,0 +1,19 @@
+diff --git a/locales/ko/wordcraft.tsv b/locales/ko/wordcraft.tsv
+index 1f3d501..826c459 100644
+--- a/locales/ko/wordcraft.tsv
++++ b/locales/ko/wordcraft.tsv
+@@ -2605,3 +2605,14 @@ preview	Title	제목
+ 	Not installed — shown as	설치되지 않음 — 대신 보이는 글꼴
+ # Leafen: the grey prompt an empty equation shows on screen.
+ 	Type an equation	수식을 입력하세요
++# Leafen: the proofing pane's words (F7), which this catalog had no rows for.
++	Check Again	다시 검사
++	Ignore Once	한 번 무시
++	Not in Dictionary	사전에 없는 단어
++	Suggestions	추천 단어
++	Change to:	바꿀 단어:
++	Change…	바꾸기…
++	Add to AutoCorrect	자동 고침에 추가
++	AutoCorrect Options…	자동 고침 옵션…
++	More options	옵션 더 보기
++	The document or selection changed. Check again to continue.	문서나 선택 영역이 바뀌었습니다. 계속하려면 다시 검사하세요.

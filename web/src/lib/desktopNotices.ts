@@ -121,7 +121,11 @@ function androidShell(bridge: AndroidNotices): NoticeShell {
     bridge.postMessage(JSON.stringify({ ...request, id }));
   });
   return {
-    allowed: async () => (await ask({ op: "allowed" })).allowed === true,
+    allowed: async () => {
+      const { allowed } = await ask({ op: "allowed" });
+      if (allowed === undefined) throw new Error("The app didn't say whether it may show notifications.");
+      return allowed;
+    },
     // The system's question waits for the person.
     allow: async () => (await ask({ op: "allow" }, 300_000)).allowed === true,
     // Android's launcher shows the count on the app's notifications.
@@ -216,9 +220,14 @@ async function shell(name: string, ...args: unknown[]): Promise<unknown> {
   return Call.ByName(`main.DesktopNotices.${name}`, ...args);
 }
 
+/**
+ * Whether the person gets the app's notices here. An app that doesn't say
+ * whether the system lets it show them fails the read: that is neither off
+ * nor refused.
+ */
 export async function readDesktopNoticeState(session: Session): Promise<DesktopNoticeState> {
   if (turnedOff(session.user.id)) return "off";
-  if (await noticeShell().allowed().catch(() => false)) return "on";
+  if (await noticeShell().allowed()) return "on";
   return asked(session.user.id) ? "denied" : "off";
 }
 

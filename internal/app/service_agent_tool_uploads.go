@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -15,7 +16,10 @@ import (
 // (2026-12-14: an install that took a package only in base64 took no real
 // one, its worker alone some megabytes).
 
-// withServiceToolUploads gives a service tool's makers the connection's uploads.
+// withServiceToolUploads gives a service tool's makers the connection's
+// uploads: who may read one is decided here, and its bytes are read from the
+// large-file folder as the tool's request is (agenttools.Upload.Request),
+// never whole in memory, so what a tool takes is what its route does.
 func withServiceToolUploads(ctx context.Context, app core.App, authority mcpAuthority) context.Context {
 	return agenttools.WithUploads(ctx, func(reference string) (agenttools.Upload, error) {
 		record, err := mcpReadableUploadOf(app, authority, reference)
@@ -26,16 +30,20 @@ func withServiceToolUploads(ctx context.Context, app core.App, authority mcpAuth
 		if err != nil {
 			return agenttools.Upload{}, mcpFileToolError(err)
 		}
-		defer read.Filesystem.Close()
-		reader, err := read.Filesystem.GetReader(record.BaseFilesPath() + "/" + record.GetString("blob"))
-		if err != nil {
-			return agenttools.Upload{}, failedBecause(errMCPToolFailed, err)
-		}
-		defer reader.Close()
-		content, err := io.ReadAll(io.LimitReader(reader, mcpFileUploadMaximumBytes+1))
-		if err != nil || int64(len(content)) > mcpFileUploadMaximumBytes {
-			return agenttools.Upload{}, failedBecause(errMCPToolFailed, err)
-		}
-		return agenttools.Upload{Name: record.GetString("original_name"), Type: record.GetString("content_type"), Content: content}, nil
+		_ = read.Filesystem.Close()
+		return agenttools.Upload{
+			Name: record.GetString("original_name"), Type: record.GetString("content_type"), Size: int64(record.GetFloat("size")),
+			Open: func() (io.ReadCloser, error) {
+				fsys, err := app.NewFilesystem()
+				if err != nil {
+					return nil, err
+				}
+				reader, err := fsys.GetReader(record.BaseFilesPath() + "/" + record.GetString("blob"))
+				if err != nil {
+					return nil, errors.Join(err, fsys.Close())
+				}
+				return storedFileReader{Reader: reader, fsys: fsys}, nil
+			},
+		}, nil
 	})
 }

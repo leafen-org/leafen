@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
 import { isSignOutAddress, signOutPressedHere } from "@/components/auth/commonSignIn";
 import { loadSession } from "@/lib/authSessionStore";
+import { isPhoneApp } from "@/lib/packagedOrigins";
 import { listenForPackagedLinks, packagedLinkTarget, showWindowForLink, type PackagedLinkTarget, type WindowPlace } from "@/lib/packagedLinks";
 import { askBrowserSignIn, linkAsksBrowserSignIn } from "@/lib/openInApp";
 import { activeProfileId, addServerProfile, listProfiles, profileAt, reachedAt } from "@/lib/profileRegistry";
@@ -11,7 +12,9 @@ import { openAccountOnServer, openProfile } from "@/lib/profileSwitch";
 import { returnAfterSignInTo } from "@/lib/reauthReturnPath";
 import { pushRoute } from "@/lib/router";
 import { serverIdentity, serverOrigin } from "@/lib/serverOrigin";
+import { knownServer, openOnPhone } from "@/lib/serviceOnPhone";
 import { markSignOutFrom } from "@/lib/signOutFrom";
+import { isServicePlace } from "../../../../shared-web/src/commonSignIn";
 
 // A link to a sign-in screen's own step (an invitation, a device code, a
 // reset or email check, a provider's return, setup) opens as that step, as
@@ -21,6 +24,17 @@ function signInStepPath(path: string): boolean {
   const address = new URL(path, "http://leafen.invalid");
   return /(?:^|&)invitation=/u.test(address.hash.slice(1))
     || /^\/(?:device\/|setup\/?$|reset-password\/?$|verify-email\/?$|auth\/(?:callback|saml))/u.test(address.pathname);
+}
+
+/**
+ * Opens a place of this server's in the signed-in app. A device's link is
+ * read as its address loads, as any opened afresh: gone to inside the app it
+ * led home, and nobody was told it logs a device in and wasn't used here
+ * (SignedInLinkNotice.tsx).
+ */
+function openSignedIn(path: string) {
+  if (/^\/device\/[^/?#]/u.test(path)) openSignInStep(path);
+  else pushRoute(path);
 }
 
 function openSignInStep(path: string) {
@@ -44,7 +58,7 @@ function openWindowPlace(asked: WindowPlace, signedOut: boolean): void {
   if (signsOut && here && signedOut) return;
   const place = signsOut && asked.pressed ? { ...asked, path: signOutPressedHere(asked.path) } : asked;
   if (here && !signedOut && (!place.user || place.user === loadSession()?.user.id)) {
-    pushRoute(place.path);
+    openSignedIn(place.path);
     return;
   }
   if (here && signedOut) {
@@ -100,6 +114,14 @@ export function PackagedLinkOpener({ signedOut = false }: { signedOut?: boolean 
     // browser where the app isn't signed in on that server (AuthGate): this
     // sign-in screen's own, or another server's.
     const server = target.server || serverIdentity();
+    // A service's own place — an installed app's notice pressed — is none of the pages' screens, which are all a
+    // phone's app holds: the phone's browser shows it, signed in as the app is on that server, whichever of its servers
+    // that is. A server the app doesn't know is asked about first, below.
+    const service = isPhoneApp() && isServicePlace(target.path) ? knownServer(target.server) : null;
+    if (service) {
+      setAsking(null);
+      return void openOnPhone(service, target.path);
+    }
     if (linkAsksBrowserSignIn(link) && (signedOut || server !== serverIdentity())) askBrowserSignIn(server);
     // An address of the active profile's own, its pair's other server serving it now.
     if (!target.server || target.server === serverIdentity()) {
@@ -108,7 +130,7 @@ export function PackagedLinkOpener({ signedOut = false }: { signedOut?: boolean 
       void showWindowForLink().then(() => {
         if (signedOut && signInStepPath(target.path)) openSignInStep(target.path);
         else if (signedOut) returnAfterSignInTo(target.path);
-        else pushRoute(target.path);
+        else openSignedIn(target.path);
       });
     } else if (known.includes(target.server)) {
       const profile = profileAt(target.server)?.id ?? target.server;

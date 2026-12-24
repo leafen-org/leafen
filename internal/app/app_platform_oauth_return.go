@@ -72,9 +72,7 @@ func appOAuthCallbackRoute(event *core.RequestEvent) error {
 		event.App.Logger().Warn("leafen app sign-in failed", "install", install.ID, "provider", provider, "error", err)
 	}
 	page := signInCallbackPage{
-		Done: [2]string{"Connected.", "연결했습니다."},
-		Failed: [2]string{"Couldn’t connect: the login expired, was refused or failed. Try again from the app.",
-			"연결하지 못했습니다. 로그인이 만료됐거나 거부됐거나 실패했습니다. 앱에서 다시 시도하세요."},
+		Done: signinreturn.Connected, Failed: signinreturn.AppFailed,
 		Result:    map[string]any{"type": "leafen:oauth", "install": install.ID, "provider": provider, "ok": err == nil},
 		AnyOrigin: true,
 		Back:      "/",

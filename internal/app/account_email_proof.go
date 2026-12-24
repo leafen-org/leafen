@@ -74,8 +74,9 @@ var errAddressHeldUnproven = errors.New("the address is held unproven")
 // signed them out). A sign-up waiting for its confirmation becomes the
 // owner's (account_email_signup_claim.go). name is the name the proof gives
 // the person, "" for none: the one an account it made would take
-// (provenAccountName).
-func claimUnprovenAddress(app core.App, user *core.Record, email, name string) error {
+// (provenAccountName). byCompany says the proof is a company's login or
+// directory, whose account a sign-up it takes becomes (company_made_accounts.go).
+func claimUnprovenAddress(app core.App, user *core.Record, email, name string, byCompany bool) error {
 	held := 0
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_unproven_account_emails}}
 		WHERE [[email]] = {:email} AND [[user_id]] = {:userId}`).
@@ -87,7 +88,7 @@ func claimUnprovenAddress(app core.App, user *core.Record, email, name string) e
 	}
 	// A sign-up waiting for its confirmation holds it unproven too
 	// (account_email_signup_claim.go).
-	return claimUnconfirmedSignup(app, user, email, name)
+	return claimUnconfirmedSignup(app, user, email, name, byCompany)
 }
 
 // An address the server's mail proved — an email invitation's link as it

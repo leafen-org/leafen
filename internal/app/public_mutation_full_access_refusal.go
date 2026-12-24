@@ -35,6 +35,8 @@ func publicMutationAccessRefusal(app core.App, actorID, pageID string, minimum p
 		return errPublicMutationNotFound
 	}
 	reader, err := authorizePageAccessRole(app, actorID, pageID, pageAccessRoleView)
+	// Held to read alone, they are below it for the hold, which is said instead (undo_hold_reading.go).
+	reader = reader.apartFromHold()
 	if err != nil || reader.AccessRole >= minimum {
 		return errPublicMutationNotFound
 	}
@@ -50,4 +52,25 @@ func answerPublicMutationFullAccess(event *core.RequestEvent, err error) (bool, 
 	}
 	return true, apiError(event, http.StatusForbidden, errorCodePublicMutationDenied, "Sharing this page takes full access to it, "+
 		"and you have "+pageAccessRoleName(refusal.role)+" access. Ask someone with full access to share it, or to give you full access.")
+}
+
+// answerItemFullAccess answers someone who opens a database item but hasn't
+// full access to it, refused a change of who it is shared with, as a page's
+// sharing does; ok false for any other err, or an item they can't open.
+func answerItemFullAccess(event *core.RequestEvent, personID, rowID string, err error) (bool, error) {
+	if !errors.Is(err, errDatabaseRowPageNotFound) {
+		return false, nil
+	}
+	authority, readErr := authorizeDatabaseRowPage(event.App, personID, rowID, permissionWorkspaceRead)
+	// dropped read: words only; unread, the item isn't found, as it was refused
+	if readErr != nil {
+		return false, nil
+	}
+	role, readErr := databaseRowPageAccessRole(event.App, personID, authority)
+	// dropped read: words only; unread, the item isn't found, as it was refused
+	if readErr != nil || role == pageAccessRoleNone || role >= pageAccessRoleFullAccess {
+		return false, nil
+	}
+	return true, apiError(event, http.StatusForbidden, errorCodePublicMutationDenied, "Sharing this database row takes full access to it, "+
+		"and you have "+pageAccessRoleName(role)+" access. Ask someone with full access to share it, or to give you full access.")
 }

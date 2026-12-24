@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// The settings reader is long — about 27,000 characters with its comments —
+// The settings reader is long — about 30,000 characters with its comments —
 // and an agent had to write it again, whole and without a slip, into its
 // browser tool to run it in the person's Notion tab (2026-11-23: an agent
 // stripped the comments by hand and still wrote about 15,000). Notion's page

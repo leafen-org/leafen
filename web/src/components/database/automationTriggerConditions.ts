@@ -3,6 +3,7 @@ import { databaseAutomationTriggerConditionOperators } from "@/databaseAutomatio
 import type { DbProperty } from "@/lib/types";
 import { statusOptionsInGroupOrder } from "./propertyStatusPolicy";
 import { statusConditionItems } from "./automationStatusCondition";
+import { together } from "@/lib/sentenceGap";
 
 /**
  * What a property trigger may say the edit left in the property: a select's or status's
@@ -113,12 +114,6 @@ export function triggerChosen(value: unknown): Array<string | boolean> | null {
   return Array.isArray(value) ? value.filter((item): item is string | boolean => typeof item === "string" || typeof item === "boolean") : null;
 }
 
-/** "A, B 또는 C", as a condition's options are joined; pages "A 및 B" (`joint`). */
-function triggerJoin(t: TFunction, names: readonly string[], joint = "databaseView:automationTriggerOr") {
-  if (names.length < 2) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")}${t(joint)}${names.at(-1)}`;
-}
-
 /**
  * What a property trigger says, in the sentences of databaseView's
  * automationTrigger* keys:
@@ -189,9 +184,9 @@ export function triggerSentenceText(t: TFunction, sentence: TriggerSentence) {
   switch (sentence.form) {
   case "edited": return t("databaseView:automationSummary.propertyEdited", { name: sentence.name });
   case "cleared": return t("databaseView:automationTriggerCleared", { name: sentence.name });
-  case "set": return t(triggerSetKey(sentence), { name: sentence.name, values: triggerJoin(t, sentence.values) });
+  case "set": return t(triggerSetKey(sentence), { name: sentence.name, values: together(sentence.values, "disjunction") });
   case "holds": case "lacks": return t(triggerHoldsKey(sentence), { name: sentence.name,
-    values: triggerJoin(t, sentence.values, sentence.many !== undefined ? "databaseView:automationTriggerAnd" : undefined) });
+    values: together(sentence.values, sentence.many !== undefined ? "conjunction" : "disjunction") });
   case "compare": return [sentence.name, sentence.operator, ...sentence.values].filter(Boolean).join(" ");
   }
 }

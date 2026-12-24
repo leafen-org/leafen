@@ -338,7 +338,7 @@ func validSidebarOpenMode(mode string) bool {
 // the template a new row starts from, if any.
 func validSidebarLayoutView(view sidebarLayoutViewWire) bool {
 	for _, id := range []string{view.PageID, view.DataSourceID, view.ViewID} {
-		if id == "" || len(id) > maxGraphIdentifierLength || !utf8.ValidString(id) || strings.TrimSpace(id) != id {
+		if id == "" || len(id) > maxGraphBlockIdentifierLength || !utf8.ValidString(id) || strings.TrimSpace(id) != id {
 			return false
 		}
 	}

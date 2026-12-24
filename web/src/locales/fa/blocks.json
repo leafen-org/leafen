@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "متن",
-      "description": "با متن ساده شروع به نوشتن کنید",
-      "placeholder": "برای درج بلوک‌ها / را فشار دهید"
+      "description": "یک پاراگراف معمولی از متن بنویسید",
+      "placeholder": "برای درج بلوک‌ها / را بزنید"
     },
     "child_page": {
       "label": "صفحه",
-      "description": "جاسازی یک زیرصفحه در این صفحه"
+      "description": "یک صفحه جدید درون این صفحه شروع کنید"
     },
     "link_to_page": {
       "label": "پیوند به صفحه",
-      "description": "پیوند به یک صفحه موجود"
+      "description": "به صفحه‌ای که از قبل دارید پیوند دهید"
     },
     "heading_1": {
       "label": "عنوان 1",
-      "description": "عنوان بزرگ بخش",
+      "description": "برای قسمت‌های اصلی یک صفحه",
       "placeholder": "عنوان 1"
     },
     "toggle_heading_1": {
       "label": "عنوان بازشو 1",
-      "description": "پنهان کردن محتوا درون یک عنوان بزرگ",
+      "description": "عنوان سطح 1 که محتوای زیرش را جمع می‌کند",
       "placeholder": "عنوان 1"
     },
     "heading_2": {
       "label": "عنوان 2",
-      "description": "عنوان متوسط بخش",
+      "description": "برای بخش‌های درون یک قسمت",
       "placeholder": "عنوان 2"
     },
     "toggle_heading_2": {
       "label": "عنوان بازشو 2",
-      "description": "پنهان کردن محتوا درون یک عنوان متوسط",
+      "description": "عنوان سطح 2 که محتوای زیرش را جمع می‌کند",
       "placeholder": "عنوان 2"
     },
     "heading_3": {
       "label": "عنوان 3",
-      "description": "عنوان کوچک بخش",
+      "description": "برای موضوعات درون یک بخش",
       "placeholder": "عنوان 3"
     },
     "toggle_heading_3": {
       "label": "عنوان بازشو 3",
-      "description": "پنهان کردن محتوا درون یک عنوان کوچک",
+      "description": "عنوان سطح 3 که محتوای زیرش را جمع می‌کند",
       "placeholder": "عنوان 3"
     },
     "heading_4": {
       "label": "عنوان 4",
-      "description": "عنوان کوچک‌تر بخش",
+      "description": "برای نکات درون یک موضوع",
       "placeholder": "عنوان 4"
     },
     "toggle_heading_4": {
       "label": "عنوان بازشو 4",
-      "description": "پنهان کردن محتوا درون یک عنوان کوچک‌تر",
+      "description": "عنوان سطح 4 که محتوای زیرش را جمع می‌کند",
       "placeholder": "عنوان 4"
     },
     "to_do": {
-      "label": "لیست کارها",
-      "description": "پیگیری کارها با لیست کارها",
+      "label": "فهرست کارها",
+      "description": "مواردی که می‌توانید تیک بزنید",
       "placeholder": "کار"
     },
     "bulleted_list_item": {
-      "label": "لیست نقطه‌ای",
-      "description": "ایجاد یک لیست نقطه‌ای ساده",
-      "placeholder": "لیست"
+      "label": "فهرست نقطه‌ای",
+      "description": "موارد فهرست بدون ترتیب خاص",
+      "placeholder": "فهرست"
     },
     "numbered_list_item": {
-      "label": "لیست شماره‌دار",
-      "description": "ایجاد یک لیست با شماره‌گذاری",
-      "placeholder": "لیست"
+      "label": "فهرست شماره‌دار",
+      "description": "فهرستی که خودش شماره‌گذاری می‌کند",
+      "placeholder": "فهرست"
     },
     "toggle": {
-      "label": "لیست بازشو",
-      "description": "بازشوها می‌توانند محتوای درون خود را پنهان و نمایش دهند.",
+      "label": "فهرست بازشو",
+      "description": "جزئیات را تا زمان نیاز جمع کنید",
       "placeholder": "بازشو"
     },
     "quote": {
       "label": "نقل‌قول",
-      "description": "ثبت یک نقل‌قول",
+      "description": "سخن کسی را جدا کنید",
       "placeholder": "نقل‌قول خالی"
     },
     "callout": {
-      "label": "برجسته‌سازی",
-      "description": "برجسته کردن نوشته",
+      "label": "کادر برجسته",
+      "description": "یادداشت را در کادری رنگی قرار دهید",
       "placeholder": "چیزی بنویسید…"
     },
     "divider": {
       "label": "جداکننده",
-      "description": "جدا کردن بصری بلوک‌ها"
+      "description": "خطی بین بلوک‌ها بکشید"
     },
     "code": {
       "label": "کد",
-      "description": "ثبت یک قطعه کد"
+      "description": "کد را با برجسته‌سازی نحو نمایش دهید"
     },
     "equation": {
       "label": "معادله بلوکی",
-      "description": "نمایش یک معادله ریاضی مستقل"
+      "description": "ریاضیات را در خطی جداگانه حروف‌چینی کنید"
     },
     "table_of_contents": {
       "label": "فهرست مطالب",
-      "description": "نمایش طرح کلی صفحه شما"
+      "description": "عنوان‌های این صفحه را به‌صورت پیوند فهرست کنید"
     },
     "synced_block": {
-      "label": "بلوک همگام‌سازی‌شده",
-      "description": "همگام‌سازی محتوا بین صفحه‌ها"
+      "label": "بلوک همگام‌شده",
+      "description": "همان محتوا را در چند جا نمایش دهید"
     },
     "button": {
       "label": "دکمه",
-      "description": "اجرای اتوماسیون‌های سفارشی با یک کلیک"
+      "description": "چند مرحله را با یک کلیک اجرا کنید"
     },
     "tab": {
       "label": "زبانه‌ها",
-      "description": "سازمان‌دهی محتوا در زبانه‌ها",
+      "description": "محتوا را به زبانه‌ها تقسیم کنید",
       "placeholder": "زبانه‌ها"
     },
     "breadcrumb": {
-      "label": "مسیر ناوبری",
-      "description": "نمایش موقعیت صفحه فعلی"
+      "label": "مسیر راهنما",
+      "description": "نشان دهید این صفحه زیر کدام صفحه‌ها قرار دارد"
     },
     "action_copy_link": {
       "label": "کپی پیوند بلوک",
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "جدول",
-      "description": "افزودن محتوای جدولی ساده به صفحه شما"
+      "description": "ردیف‌ها و ستون‌هایی از متن، بدون پایگاه داده"
     },
     "column_list_2": {
       "label": "2 ستون",
-      "description": "ایجاد 2 ستون از بلوک‌ها"
+      "description": "بلوک‌ها را در 2 ستون بچینید"
     },
     "column_list_3": {
       "label": "3 ستون",
-      "description": "ایجاد 3 ستون از بلوک‌ها"
+      "description": "بلوک‌ها را در 3 ستون بچینید"
     },
     "column_list_4": {
       "label": "4 ستون",
-      "description": "ایجاد 4 ستون از بلوک‌ها"
+      "description": "بلوک‌ها را در 4 ستون بچینید"
     },
     "column_list_5": {
       "label": "5 ستون",
-      "description": "ایجاد 5 ستون از بلوک‌ها"
+      "description": "بلوک‌ها را در 5 ستون بچینید"
     },
     "code_mermaid": {
       "label": "کد - Mermaid",
-      "description": "ایجاد نمودار با نوشتن کد"
+      "description": "نموداری از کد Mermaid بکشید"
     },
     "image": {
       "label": "تصویر",
-      "description": "بارگذاری یا جاسازی با پیوند"
+      "description": "تصویری از دستگاه خود یا از یک پیوند اضافه کنید"
     },
     "video": {
       "label": "ویدیو",
-      "description": "جاسازی از YouTube، Vimeo…"
+      "description": "ویدیوی بارگذاری‌شده یا پیوند YouTube را پخش کنید"
     },
     "audio": {
       "label": "صدا",
-      "description": "جاسازی از SoundCloud، Spotify…"
+      "description": "فایل صوتی بارگذاری‌شده یا پیوند Spotify را پخش کنید"
     },
     "bookmark": {
       "label": "نشانک وب",
-      "description": "ذخیره پیوند به عنوان نشانک بصری"
+      "description": "پیوند را به‌صورت کارتی با پیش‌نمایش نمایش دهید"
     },
     "embed": {
       "label": "جاسازی",
-      "description": "برای PDFها، Google Maps و موارد دیگر"
+      "description": "محتوای سایت دیگر را در صفحه نمایش دهید"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "بارگذاری یا پیوند یک فایل HTML"
+      "description": "فایل HTML را که بارگذاری می‌کنید یا به آن پیوند می‌دهید نمایش دهید"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "جاسازی Google Doc، Google Sheet…"
+      "description": "فایلی از Google Drive نمایش دهید"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "جاسازی یک نقشه Google"
+      "description": "مکانی را روی Google Maps نمایش دهید"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "جاسازی یک فایل Figma"
+      "description": "طرح Figma را نمایش دهید"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "جاسازی یک تخته Miro"
+      "description": "تخته Miro را در صفحه نمایش دهید"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "جاسازی یک وایت‌برد Excalidraw"
+      "description": "یک نقاشی Excalidraw را نمایش دهید"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "جاسازی یک ضبط Loom"
+      "description": "یک ویدیوی Loom را پخش کنید"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "جاسازی Typeform"
+      "description": "اجازه دهید افراد اینجا یک Typeform را پر کنند"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "جاسازی CodePen"
+      "description": "یک CodePen را در صفحه اجرا کنید"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "جاسازی Repl"
+      "description": "یک پروژه Replit را نمایش دهید"
     },
     "file": {
       "label": "فایل",
       "insertLabel": "فایل",
-      "description": "بارگذاری یا جاسازی با پیوند"
+      "description": "فایلی از دستگاه یا از یک پیوند پیوست کنید"
     },
     "child_database": {
-      "label": "پایگاه‌داده - صفحه کامل",
-      "description": "افزودن پایگاه‌داده جدید به‌عنوان زیرصفحه"
+      "label": "پایگاه داده تمام‌صفحه",
+      "description": "یک پایگاه داده در صفحه‌ای جداگانه بسازید"
     },
     "inline_database": {
-      "label": "پایگاه داده - درون‌خطی",
-      "description": "قرار دادن یک پایگاه‌داده جدید درست در همین صفحه"
+      "label": "پایگاه داده درون‌خطی",
+      "description": "یک پایگاه داده جدید را درست در همین صفحه قرار دهید"
     },
     "inline_database_table": {
       "label": "نمای جدول",
@@ -238,63 +238,63 @@
     },
     "inline_database_board": {
       "label": "نمای تخته",
-      "description": "ایجاد نمای تخته کانبان برای پایگاه‌داده"
+      "description": "صفحه‌ها را به‌صورت کارت‌هایی ببینید که میان ستون‌ها جابه‌جا می‌کنید"
     },
     "inline_database_list": {
       "label": "نمای فهرست",
-      "description": "ایجاد نمای فهرست برای پایگاه‌داده"
+      "description": "صفحه‌ها را به‌صورت یک فهرست ساده ببینید"
     },
     "inline_database_timeline": {
-      "label": "نمای خط زمان",
-      "description": "ایجاد نمای خط زمان برای پایگاه‌داده"
+      "label": "نمای خط زمانی",
+      "description": "صفحه‌ها را به‌صورت میله‌هایی از تاریخ شروع تا پایان ببینید"
     },
     "inline_database_calendar": {
       "label": "نمای تقویم",
-      "description": "ایجاد نمای تقویم برای پایگاه‌داده"
+      "description": "صفحه‌ها را بر اساس تاریخ در تقویم ببینید"
     },
     "inline_database_gallery": {
       "label": "نمای گالری",
-      "description": "ایجاد نمای گالری برای پایگاه‌داده"
+      "description": "صفحه‌ها را به‌صورت کارت‌هایی با تصویر مرور کنید"
     },
     "inline_database_feed": {
       "label": "نمای فید",
-      "description": "ایجاد نمای فید برای پایگاه‌داده"
+      "description": "صفحه‌ها را یکی پس از دیگری بخوانید"
     },
     "inline_database_dashboard": {
       "label": "نمای داشبورد",
-      "description": "ایجاد نمای داشبورد برای پایگاه‌داده"
+      "description": "چندین نمودار و نما را در یک صفحه نگه دارید"
     },
     "inline_database_map": {
       "label": "نمای نقشه",
-      "description": "ایجاد نمای نقشه برای پایگاه‌داده"
+      "description": "صفحه‌ها را روی نقشه، بر اساس مکان ببینید"
     },
     "chart_bar": {
       "label": "نمودار میله‌ای عمودی",
-      "description": "نمایش مقادیر پایگاه‌داده به‌صورت میله‌های عمودی"
+      "description": "مقادیر پایگاه داده را به‌صورت میله‌های عمودی نمایش دهید"
     },
     "chart_horizontal_bar": {
       "label": "نمودار میله‌ای افقی",
-      "description": "نمایش مقادیر پایگاه‌داده به‌صورت میله‌های افقی"
+      "description": "مقادیر پایگاه داده را به‌صورت میله‌های افقی نمایش دهید"
     },
     "chart_line": {
       "label": "نمودار خطی",
-      "description": "ایجاد نمودار خطی از پایگاه داده"
+      "description": "مقادیر پایگاه داده را به‌صورت یک خط نمایش دهید"
     },
     "chart_donut": {
       "label": "نمودار حلقه‌ای",
-      "description": "ایجاد نمودار حلقه‌ای از پایگاه داده"
+      "description": "تقسیم یک مجموع را به‌صورت حلقه نمایش دهید"
     },
     "chart_number": {
       "label": "نمودار عددی",
-      "description": "ایجاد نمودار عددی از پایگاه داده"
+      "description": "شمارش، مجموع یا میانگین را به‌صورت یک عدد نمایش دهید"
     },
     "inline_database_form": {
       "label": "فرم",
-      "description": "ایجاد فرم از ابتدا"
+      "description": "پاسخ‌ها را در یک پایگاه داده جمع‌آوری کنید"
     },
     "inline_database_linked": {
       "label": "نمای پیوندشده از منبع داده",
-      "description": "نمایش منبع داده‌ای که از قبل دارید در همین صفحه"
+      "description": "منبع داده‌ای را که از قبل دارید در همین صفحه نمایش دهید"
     },
     "color_default": {
       "label": "متن پیش‌فرض",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "جاسازی PDF"
+      "description": "PDF را درست در همان صفحه بخوانید"
     },
     "inline_person": {
       "label": "منشن کردن شخص",
-      "description": "به کسی منشن بزنید تا اعلان دریافت کند."
+      "description": "یک نفر را منشن کنید تا به او اطلاع داده شود"
     },
     "inline_page": {
       "label": "منشن کردن صفحه یا منبع داده",
-      "description": "در متن خود پیوندی به یک صفحه یا منبع داده قرار دهید."
+      "description": "در متن خود پیوندی به یک صفحه یا منبع داده قرار دهید"
     },
     "inline_date": {
       "label": "تاریخ یا یادآور",
-      "description": "تاریخ یا یادآور را در متن درج کنید."
+      "description": "تاریخی اضافه کنید، در صورت تمایل با یادآور"
     },
     "inline_emoji": {
       "label": "ایموجی",
-      "description": "ایموجی‌ای پیدا کنید و آن را در متن خود بگذارید."
+      "description": "ایموجی‌ای پیدا کنید و آن را در متن خود بگذارید"
     },
     "inline_equation": {
       "label": "معادله درون‌خطی",
-      "description": "درج نمادهای ریاضی در متن"
+      "description": "ریاضیات را درون یک جمله حروف‌چینی کنید"
     },
     "turn_into": {
       "label": "تبدیل به",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "وارد کردن داده از CSV به Leafen"
+      "description": "داده‌ها را از CSV به Leafen وارد کنید"
     },
     "import_markdown": {
       "label": "متن و Markdown",
-      "description": "فایل‌های متنی و Markdown را به صفحه‌های Leafen تبدیل کنید."
+      "description": "فایل‌های متنی و Markdown را به صفحه‌های Leafen تبدیل کنید"
     },
     "import_word": {
       "label": "Word",
-      "description": "آوردن اسناد از Microsoft Word به Leafen"
+      "description": "اسناد را از Microsoft Word به Leafen وارد کنید"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "وارد کردن داده از ابزارهای دیگر به Leafen"
+      "description": "داده‌ها را از ابزارهای دیگر به Leafen وارد کنید"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "وارد کردن داده از PDF به Leafen"
+      "description": "داده‌ها را از PDF به Leafen وارد کنید"
     }
   }
 }

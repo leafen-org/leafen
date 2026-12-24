@@ -44,7 +44,9 @@ func runAppKV(manifest appManifest, installID, tenancy, personID string, request
 		return nil, errAppRelayLimited
 	}
 	defer release()
-	result, err := appKV.For(installID, tenancy).Run(appkv.Request(request), appkv.Limits(*manifest.KV), now)
+	command := appkv.Request{Command: request.Command, Key: request.Key, Field: request.Field, Value: request.Value, Member: request.Member,
+		Score: request.Score, Start: request.Start, Stop: request.Stop, TTL: request.TTL}
+	result, err := appKV.For(installID, tenancy).Run(command, appkv.Limits(*manifest.KV), now)
 	switch {
 	case errors.Is(err, appkv.ErrFull):
 		return nil, errAppKVFull

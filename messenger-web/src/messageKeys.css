@@ -1,0 +1,30 @@
+/* The message the keys are in: its tools, a ring 4 inside its edges while they are on it itself, and the
+   time beside one under another's name. */
+.m-message[data-keys] .m-tools {
+  display: flex;
+}
+:is(.m-messages, .m-thread-body) .m-message:focus-visible {
+  outline: none;
+}
+:is(.m-messages, .m-thread-body) .m-message:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 8px;
+  box-shadow: var(--focus-ring);
+  pointer-events: none;
+}
+.m-message.m-follow[data-keys] .m-follow-time {
+  visibility: visible;
+}
+/* The window that tells of the keys (KeysTip.tsx). */
+.m-keys-tip > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.m-keys-tip-keys {
+  display: inline-flex;
+  gap: 2px;
+}

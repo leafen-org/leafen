@@ -1,17 +1,20 @@
-// A file published to the web, as the original's page of one (/office/p/<token>): over it a band that says
-// it is published with Leafen Office, with Report abuse and Learn more, and under that its name and, where it follows the file
-// as it changes, that it is brought up to date every five minutes — the page asks that often and draws it
-// anew where it changed. ?embedded=true, the publish window's embed code, has the file alone, for another
-// site's frame. The drive answers who may read it, each time (internal/drive/v3/publish.go): anyone with
-// the address, or the organization's people alone, signed in; stopped, in the trash or no longer let by the
+// A file published to the web (/office/p/<token>): over it a band that says it is published with Leafen
+// Office, with Report abuse and Learn more, and under that its name and, where it follows the file as it
+// changes, that it is brought up to date every five minutes — the page asks that often and draws it anew
+// where it changed. ?embedded=true, the publish window's embed code, has the file alone, for another site's
+// frame. The drive answers who may read it, each time (internal/drive/v3/publish.go): anyone with the
+// address, or the organization's people alone, signed in; stopped, in the trash or no longer let by the
 // organization's settings, it is no longer there.
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { signInAddress } from "@leafen/shared-web/commonSignIn";
+import { fileComing } from "@leafen/shared-web/filesComing";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { t, type MessageKey } from "./i18n";
 import { homeOf, kindInfo } from "./kinds";
+import { setWorkbookLocale } from "./menus/sheetLocale";
 import { publishedBase } from "./packages";
 import { askedOf, giveBook, sheetOfBook } from "./publishedBook";
 import { playingOf, playPublished } from "./publishedDeck";
@@ -19,12 +22,13 @@ import { readInLight, readPages } from "./read";
 import { Refusal, Said, refusalOf, saidOf } from "./refusals";
 import { PublishedReport } from "./PublishedReport";
 import { officeJson } from "./shownNames";
+import { Opening } from "./Waiting";
 import type { PublishedFile } from "./revisionsWire.generated";
 import "./published.css";
 
-type Published = Pick<PublishedFile, "name" | "mimeType" | "revisionId" | "modifiedTime" | "version" | "publishAuto">;
+type Published = Pick<PublishedFile, "locale" | "name" | "mimeType" | "revisionId" | "modifiedTime" | "version" | "publishAuto">;
 
-/** How often a page of a file that follows its changes asks whether it changed, as the original says it does. */
+/** How often a page of a file that follows its changes asks whether it changed, as its page says it does. */
 const ASK_AGAIN_MS = 5 * 60_000;
 const GUIDE = "https://github.com/leafen-org/leafen/blob/main/docs/guide/office.md#publish-to-the-web";
 
@@ -56,7 +60,7 @@ const MAKING_MOST = 40;
 async function content(token: string): Promise<Uint8Array> {
   for (let asked = 1; ; asked++) {
     const answer = await ask(`/drive/published/${encodeURIComponent(token)}/content`);
-    if (answer.ok) return new Uint8Array(await answer.arrayBuffer());
+    if (answer.ok) return fileComing(token, answer);
     const refused = await refusalOf(answer, "published content");
     if (refused.reason !== "publishedPending" || asked === MAKING_MOST) throw refused;
     await new Promise((done) => window.setTimeout(done, MAKING_MS));
@@ -71,6 +75,8 @@ async function drawn(token: string, file: Published, language: string, put: (par
   const bytes = await content(token);
   const kind = homeOf(file.mimeType);
   const engine = kind ? kindInfo[kind].engine : null;
+  // A workbook is worked out, and its numbers written, in its own locale, whoever reads it.
+  setWorkbookLocale(file.locale ?? "");
   const base = await publishedBase(engine ? "office" : "hwp", token, ask);
   if (!base) throw new Said(t("published.noEditor"));
   const into = document.createElement("main");
@@ -124,11 +130,12 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
   const [missing, setMissing] = useState<MessageKey | null>(null);
   const [failed, setFailed] = useState("");
   const [reporting, setReporting] = useState(false);
-  // The sheet of a workbook in view, named beside the file as the original names it.
+  // The sheet of a workbook in view, named beside the file.
   const [sheet, setSheet] = useState("");
   const stage = useRef<HTMLDivElement>(null);
-  // The version drawn: asked again, the same one is left as it is.
+  // The version drawn: asked again, the same one is left as it is. Till there is one, the page says it opens.
   const shown = useRef("");
+  const [drawnOnce, setDrawnOnce] = useState(false);
   useEffect(() => {
     let live = true;
     const look = async () => {
@@ -153,6 +160,7 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
       // Those drawn stay where they are: a style put on the page again forgets what the light view made of its rules.
       for (const old of [...(stage.current?.children ?? [])]) if (!parts.includes(old as HTMLElement)) old.remove();
       for (const part of parts) part.classList.remove("published-unseen");
+      flushSync(() => setDrawnOnce(true));
       setMissing(null);
       setFailed("");
       return now;
@@ -167,6 +175,7 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
       if (gone) {
         shown.current = "";
         stage.current?.replaceChildren();
+        setDrawnOnce(false);
         setFile(null);
         setMissing(gone);
         return;
@@ -224,7 +233,7 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
           </div>
         </header>
       )}
-      {!file && !failed && <p className="published-wait">{t("app.loading")}</p>}
+      {!drawnOnce && !failed && <Opening of={token} />}
       {failed && <p className="published-wait" role="alert">{failed}</p>}
       <div className="published-stage" ref={stage} />
       {reporting && (

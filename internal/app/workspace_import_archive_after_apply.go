@@ -1,7 +1,6 @@
 package app
 
 import (
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -168,18 +167,8 @@ func workspaceImportArchiveAfterApply(
 			}
 			// The row page's sub-pages, made under the page holding its
 			// database, move under it.
-			for _, subPageID := range presentation.SubPageIDs {
-				moved, err := txApp.DB().NewQuery(`UPDATE {{leafen_pages}} SET [[parent_id]] = {:rowId}
-					WHERE [[id]] = {:pageId} AND [[workspace]] = {:workspaceId} AND [[notion_import_staging]] = TRUE`).
-					Bind(dbx.Params{
-						"rowId": presentation.RowID, "pageId": subPageID, "workspaceId": job.WorkspaceID,
-					}).Execute()
-				if err != nil {
-					return err
-				}
-				if changed, _ := moved.RowsAffected(); changed != 1 {
-					return workspaceImportInputError()
-				}
+			if err := moveWorkspaceImportSubPages(txApp, job.WorkspaceID, presentation.RowID, presentation.SubPageIDs); err != nil {
+				return err
 			}
 			// Who made and last changed it, and when, last of all
 			// (workspace_import_archive_row_stamps.go).

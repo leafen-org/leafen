@@ -1,6 +1,6 @@
 {
-  "region": "Leafenin istənilən yerdən açılması nümunəsi",
-  "shows": "Öz ünvanının nə etdiyi",
+  "region": "Leafen-in istənilən yerdən açılması nümunəsi",
+  "shows": "Öz ünvanının nə verdiyi",
   "scenes": [
     {
       "title": "Hazırda yalnız bu kompüter",
@@ -16,7 +16,7 @@
     },
     {
       "title": "İstənilən yerdən açılış",
-      "caption": "Telefonunuz, birlikdə işlədiyiniz insanlar və Claude kimi AI tətbiqləri Leafen-i həmin ünvanda açır."
+      "caption": "Telefonunuz, birlikdə işlədiyiniz insanlar və AI tətbiqləri Leafen-i həmin ünvanda açır."
     }
   ],
   "networkScene": {
@@ -27,7 +27,7 @@
     "pageTitle": "İlk addımlar",
     "unreachable": "Bu sayta çatmaq mümkün deyil",
     "chatApp": "AI tətbiqi",
-    "chatAsk": "Leafendə keçən həftənin iclas qeydlərini tap",
-    "chatAnswer": "Onları Leafenin “İclas qeydləri” səhifəsində tapdım."
+    "chatAsk": "Leafen-də keçən həftənin görüş qeydlərini tapın",
+    "chatAnswer": "Onları Leafen-in “Görüş qeydləri” səhifəsində tapdım"
   }
 }

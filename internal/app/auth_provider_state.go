@@ -25,7 +25,8 @@ type storedAuthProviderState struct {
 	RedirectURI      string `db:"redirect_uri"`
 	AppReturn        string `db:"app_return"`
 	AppChallenge     string `db:"app_challenge"`
-	// ReturnPlace: where the browser's sign-in started (auth_provider_place.go).
+	// ReturnPlace: where the browser's sign-in started (auth_provider_place.go),
+	// or the login gone through again it is of (reauth_sso.go).
 	ReturnPlace string `db:"return_place"`
 	// Trial: an administrator tries a connection's login, which signs no one in (sso_oidc_trial.go).
 	Trial     bool   `db:"trial"`
@@ -50,8 +51,7 @@ func createAuthProviderState(
 	config authProviderConfig,
 	redirectURI string,
 	appReturn authAppReturn,
-	place string,
-	trial bool,
+	trip authProviderTrip,
 ) (state string, nonce string, verifier string, err error) {
 	state, err = newAuthProviderToken("las_", 32)
 	if err != nil {
@@ -80,7 +80,7 @@ func createAuthProviderState(
 			"settings_revision": config.SettingsRevision, "issuer": config.Issuer,
 			"nonce_hash": hashAuthProviderToken(nonce), "verifier_cipher": verifierCipher,
 			"redirect_uri": redirectURI, "app_return": appReturn.Address, "app_challenge": appReturn.Challenge,
-			"return_place": signInReturnPlace(place), "trial": boolInt(trial),
+			"return_place": trip.Place, "trial": boolInt(trip.Trial),
 			"status":     authProviderStatePending,
 			"expires_at": now.Add(authProviderStateTTLSeconds * time.Second).UnixMilli(),
 			"created_at": now.UnixMilli(), "updated_at": now.UnixMilli(),

@@ -1,5 +1,5 @@
 {
-  "title": "Cập nhật và phân tích",
+  "title": "Cập nhật & phân tích",
   "close": "Đóng cập nhật và phân tích",
   "tabs": {
     "updates": "Cập nhật",
@@ -48,33 +48,18 @@
     "empty": "Trang này chưa có thay đổi nào.",
     "viewVersion": "Xem phiên bản",
     "commented": "Đã bình luận vào <page>{{page}}</page>",
-    "reply": "Trả lời",
-    "database": {
-      "self": "Bạn",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} trang <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} chế độ xem <icon></icon> <item>{{title}}</item> trong <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} thuộc tính <icon></icon> <item>{{title}}</item> trong <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} bộ sưu tập <db>{{database}}</db>",
-      "verbs": {
-        "create": "đã tạo",
-        "edit": "đã chỉnh sửa",
-        "delete": "đã xóa",
-        "restore": "đã khôi phục",
-        "move": "đã chuyển"
-      }
-    }
+    "reply": "Trả lời"
   },
-  "period": "Kỳ",
+  "period": "Khoảng thời gian",
   "ranges": {
     "7": "7 ngày qua",
     "28": "28 ngày qua",
     "90": "90 ngày qua",
-    "365": "Toàn thời gian"
+    "365": "Toàn bộ thời gian"
   },
   "loading": "Đang tải phân tích…",
   "empty": {
-    "heading": "Chưa có lượt phân tích trang nào",
+    "heading": "Chưa có phân tích trang",
     "description": "Các lượt xem có thể mất một lúc mới xuất hiện tại đây."
   },
   "noRecentViewers": "Không có người xem nào được xác định trong khoảng thời gian này.",
@@ -84,7 +69,7 @@
   "pageIdentifiedHistory": "Hiển thị lịch sử xem của bạn",
   "pageIdentifiedHistoryDescription": "Những người có thể chỉnh sửa trang này sẽ thấy thời điểm bạn xem trang.",
   "views": "Lượt xem",
-  "viewsTotal": "(Tổng {{total}})",
+  "viewsTotal": "(tổng {{total}})",
   "chart": {
     "label_other": "Lượt xem theo ngày, tổng cộng {{count}}",
     "on": "Ngày {{date}}",
@@ -96,6 +81,6 @@
   "allow": "Cho phép",
   "deny": "Không cho phép",
   "editors": "Người chỉnh sửa",
-  "createdBy": "Người tạo:",
-  "recentEditors": "Người chỉnh sửa gần đây:"
+  "createdBy": "Người tạo",
+  "recentEditors": "Người chỉnh sửa gần đây"
 }

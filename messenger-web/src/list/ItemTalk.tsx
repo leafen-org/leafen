@@ -1,7 +1,7 @@
-// An item's thread, as Slack's: "코멘트 추가" in the item's window turns it
-// to the thread — back to the item, the item's name, what threads on items
-// are for, the comments and the box to write in. Opened at once when the
-// reader came to the item from a comment (their activity).
+// An item's thread: "코멘트 추가" in the item's window turns it to the thread —
+// back to the item, the item's name, what threads on items are for, the
+// comments and the box to write in. Opened at once when the reader came to the
+// item from a comment (their activity).
 import { TalkView, type useComments } from "../Comments";
 import { ReadFailed } from "../FailedLine";
 import * as I from "../icons";

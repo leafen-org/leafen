@@ -1,0 +1,119 @@
+/* The Unreads page's head and its ends (marks.css has the conversations' bands): the page's name
+   18/900 as a conversation's; what is shown and in what order as words with a ▾ beside it; what came
+   since at the end. */
+.m-unreads-head {
+  gap: 10px;
+}
+.m-unreads-head > h1 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 18px/1.33 var(--m-font);
+}
+.m-unreads-head .m-pick-button {
+  gap: 6px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--m-text-dim);
+  font: 400 13px var(--m-font);
+}
+.m-unreads-head .m-pick-button:hover {
+  color: var(--m-text-bright);
+}
+.m-unreads-head .m-pick-menu {
+  top: 24px;
+}
+.m-unreads-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--m-hover-strong);
+  color: var(--m-text-bright);
+  font: 700 8px var(--m-font);
+}
+.m-unreads-mark > img {
+  width: 100%;
+  height: 100%;
+}
+.m-unreads-fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  margin-inline-start: auto;
+  padding: 0 6px;
+  border-radius: 8px;
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
+}
+.m-unreads-fresh:hover {
+  background: var(--m-hover);
+}
+/* A conversation's band 48 high; what is under it 20 from it — a day's name there keeps its own room —
+   and 20 over the next. */
+.m-unreads-one:not(.m-unreads-done) > header {
+  box-sizing: border-box;
+  height: 48px;
+}
+.m-unreads-one > header > .m-icon-button {
+  width: 20px;
+}
+.m-unreads-end .m-dim {
+  font-size: 13px;
+}
+.m-unreads-said {
+  padding-block: 20px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-unreads-said:has(> .m-day-rule:first-child) {
+  padding-block-start: 0;
+}
+/* All read: a picture, a line and the ways on in the middle; what was done, with its undo, at the
+   foot. */
+.m-unreads-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100%;
+  text-align: center;
+}
+.m-unreads-face {
+  font-size: 30px;
+  line-height: 1.2;
+}
+.m-unreads-none > h2 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 22px/1.36 var(--m-font);
+}
+.m-unreads-enter {
+  font-size: 13px;
+}
+.m-unreads-end-all {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+}
+.m-unreads-onward {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-unreads-foot {
+  margin: 0;
+  padding: 8px 20px;
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-unreads-foot > .m-link-button {
+  margin-inline-start: 4px;
+  text-decoration: underline;
+}

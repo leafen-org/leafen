@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-// files.download as Google's: an operation whose answer is the address the
-// content downloads from. Google's may still be turning a document into
-// another type as it answers; the drive keeps files as they are, so its
-// operations are done when they are given. An operation's name holds what it
-// is of — the file, the version, the type and when it ends — and asking for
-// it again looks again whether the asker may take the content.
+// files.download as the Drive API has it: an operation whose answer is the
+// address the content downloads from. The API lets one go on turning a document
+// into another type after it answers; the drive keeps files as they are, so its
+// operations are done when they are given. An operation's name holds what it is
+// of — the file, the version, the type and when it ends — and asking for it
+// again looks again whether the asker may take the content.
 
 const operationLife = 24 * time.Hour
 

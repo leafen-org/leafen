@@ -1,6 +1,6 @@
 {
   "region": "Exemple d’ouverture de Leafen depuis n’importe où",
-  "shows": "Ce que permet une adresse personnelle",
+  "shows": "Ce que permet une adresse propre à Leafen",
   "scenes": [
     {
       "title": "Pour l’instant, cet ordinateur uniquement",
@@ -16,7 +16,7 @@
     },
     {
       "title": "Ouvrir de partout",
-      "caption": "Votre téléphone, vos collègues et des applications d’IA comme Claude ouvrent Leafen à cette adresse."
+      "caption": "Votre téléphone, vos collègues et les applications d’IA ouvrent Leafen à cette adresse."
     }
   ],
   "networkScene": {
@@ -24,10 +24,10 @@
     "caption": "Pour l’instant, les téléphones et ordinateurs du même réseau ouvrent Leafen. En dehors, ils ne peuvent pas y accéder."
   },
   "mock": {
-    "pageTitle": "Premiers pas",
+    "pageTitle": "Bien démarrer",
     "unreachable": "Impossible d’accéder à ce site",
     "chatApp": "Application IA",
-    "chatAsk": "Trouve les notes de réunion de la semaine dernière dans Leafen",
+    "chatAsk": "Trouvez les notes de réunion de la semaine dernière dans Leafen",
     "chatAnswer": "Je les ai trouvées dans les « Notes de réunion » de Leafen"
   }
 }

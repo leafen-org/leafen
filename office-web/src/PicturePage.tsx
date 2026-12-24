@@ -10,9 +10,10 @@ import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { engineBase, engineCanDraw, openInEngine } from "./engine";
 import { hangulBase } from "./hangul";
 import { kindInfo, type HomeKind } from "./kinds";
+import { setWorkbookLocale } from "./menus/sheetLocale";
 import { givePages, pagesOfHangul, pagesWanted } from "./pages";
 import { givePicture, pictureOfPage } from "./pictures";
-import { hangulFile } from "./read";
+import { hangulFile, localeKept } from "./read";
 
 /** A file larger than this keeps its kind's mark until it is opened. */
 const bytesMost = 64 << 20;
@@ -50,6 +51,8 @@ export function PicturePage({ kind, fileId, language, what }: { kind: HomeKind; 
       const sheet = canvas.current;
       if (!sheet || !(await engineCanDraw(base))) return false;
       const nothing = () => undefined;
+      // A workbook is worked out in its own locale, whoever's page draws it.
+      if (engine === "xlsx") setWorkbookLocale(await localeKept(fileId));
       const opened = await orNone(() => openInEngine(base, engine, sheet, `picture.${engine}`, bytes, { locale: language, theme: "light", author: "" },
         { save: nothing, dirty: nothing, typing: nothing, another: nothing, opened: nothing }));
       if (!opened) return false;

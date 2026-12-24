@@ -7,11 +7,14 @@
 // list, and its words go back to the box they were written in.
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
+
 import { callMethod, type Answered, type Contracted } from "./api";
 import { holdGivenBack } from "./deviceDrafts";
 import type { ShownMessage } from "./Message";
 import { broadcast as tell } from "./liveBus";
 import { holdSend, leftUnanswered, letGoOfSend, signedIn, takeBack, type Unanswered } from "./unansweredSends";
+import { partsOf } from "./waitingFiles";
 import { goesFirst, holdBack, useWaitingRows, type Waiting } from "./waitingRows";
 
 type Posted = Answered<Contracted["chat.postMessage"]>;
@@ -65,12 +68,12 @@ export function post(client: string, sent: Unanswered, may: () => boolean, box =
   return inTurn(sent.channel, async () => {
     if (!may()) return null;
     if (box && goesFirst(sent.channel)) return BUSY;
-    const said = { ...(sent.blocks ? { blocks: sent.blocks } : {}), ...(sent.thread ? { thread_ts: sent.thread } : {}), client_msg_id: client };
-    const answer: Posted = sent.files?.length
-      ? ((await callMethod("files.completeUploadExternal", {
-          ...said, channel_id: sent.channel, initial_comment: sent.text, files: JSON.stringify(sent.files.map(({ name: _name, size: _size, ...file }) => file)),
-        })) as Posted)
-      : await callMethod("chat.postMessage", { ...said, channel: sent.channel, text: sent.text, ...(sent.thread ? { reply_broadcast: String(sent.broadcast) } : {}) });
+    const said = { ...(sent.blocks ? { blocks: sent.blocks } : {}), ...(sent.thread ? { thread_ts: sent.thread, reply_broadcast: String(sent.broadcast) } : {}), client_msg_id: client };
+    const parts = partsOf(sent.files), forwards = parts.forwards.length > 0 && { forwards: JSON.stringify(parts.forwards) };
+    const files = parts.files.length > 0 && { files: JSON.stringify(parts.files.map(({ name: _name, size: _size, ...file }) => file)) };
+    const answer: Posted = files && !forwards
+      ? ((await callMethod("files.completeUploadExternal", { ...said, channel_id: sent.channel, initial_comment: sent.text, ...files })) as Posted)
+      : await callMethod("chat.postMessage", { ...said, channel: sent.channel, text: sent.text, ...files, ...forwards });
     if (!answer.ok && serverCouldNot(answer.error)) holdBack(sent.channel);
     return answer;
   });
@@ -158,7 +161,7 @@ export function useOutgoing(me: { id: string; name: string } | null) {
     const box = `${channel}|${thread}`;
     const said = JSON.stringify([text, blocks, broadcast]);
     const before = unsure.get(box);
-    const client = before?.said === said ? before.client : crypto.randomUUID();
+    const client = before?.said === said ? before.client : randomUUID();
     unsure.delete(box);
     const user = meRef.current;
     const message: ShownMessage = {

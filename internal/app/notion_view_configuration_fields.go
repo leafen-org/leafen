@@ -88,7 +88,9 @@ func notionViewConfigurationFields(viewType string) []notionViewFormField {
 		axis := notionViewFormObject(nullable, field("aggregator", notionViewFormEnum(required, notionViewChartAggregatorNames...)),
 			field("property_id", notionViewFormOf("string", optional)))
 		return []notionViewFormField{field("chart_type", notionViewFormEnum(required, "column", "bar", "line", "donut", "number")),
-			group("x_axis", nullable), field("y_axis", axis), field("value", axis), enum("sort", notionViewChartSorts...),
+			group("x_axis", nullable), field("y_axis", axis), field("value", axis),
+			field("x_axis_property_id", notionViewFormOf("string", nullable)), field("y_axis_property_id", notionViewFormOf("string", nullable)),
+			enum("sort", notionViewChartSorts...),
 			enum("color_theme", "gray", "blue", "yellow", "green", "purple", "teal", "orange", "pink", "red", "auto", "colorful"),
 			heights, flag("hide_empty_groups"), enum("legend_position", notionViewChartLegends...), flag("show_data_labels"),
 			enum("axis_labels", notionViewChartAxisLabels...), enum("grid_lines", notionViewChartGridLines...),

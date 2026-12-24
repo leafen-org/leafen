@@ -14,6 +14,7 @@ import { changeWords } from "./appInstallWords";
 import { AppRowIcon } from "./AppRowIcon";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
 import { permissionChanges } from "./appPermissionWords";
+import { fitsHereText } from "./selfUpdateWords";
 import type { AppPackageReading } from "./useAppPackageRead";
 import styles from "./AdministratorApps.module.css";
 import reviewStyles from "./AppPackageReviewDialog.module.css";
@@ -63,7 +64,7 @@ export function AppPackageReviewDialog({ review, reading, onReadAgain, returnFoc
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || (!review && reading?.failure === undefined) || undefined}>
-        {review ? <AppPackageReviewBody key={review.packageHash} {...props} review={review} titleId={titleId} installRef={focusRef} />
+        {review ? <AppPackageReviewBody key={review.packageHash} {...props} review={review} titleId={titleId} entryRef={focusRef} />
           : reading ? <AppPackageReadingBody reading={reading} titleId={titleId} focusRef={focusRef} onClose={onClose} onAgain={onReadAgain} />
             : null}
       </section>
@@ -72,9 +73,10 @@ export function AppPackageReviewDialog({ review, reading, onReadAgain, returnFoc
   );
 }
 
-function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose, titleId, installRef }: ReviewProps & {
+function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose, titleId, entryRef }: ReviewProps & {
   titleId: string;
-  installRef: RefObject<HTMLButtonElement | null>;
+  /** The button of its foot the focus is on as it opens. */
+  entryRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { t, i18n } = useTranslation(["serverConsole", "common"]);
   const [acknowledged, setAcknowledged] = useState(review.trust === "builtin" || review.trust === "catalog");
@@ -107,6 +109,8 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
   const { added, dropped } = permissionChanges(update?.permissions ?? [], update ? permissions : []);
   const isAdded = new Set(added);
   const linesChanged = dropped.length > 0 || added.length > 0;
+  // While "설치" is off as the window opens the focus is on "취소" beside it: left to the list's first control, the window opened scrolled down to that.
+  const [offAtFirst] = useState(inTrash || Boolean(review.revoked) || !acknowledged || Boolean(review.needsLeafen) || removes);
   return (
     <>
       {/* The package's own icon, as its row shows once installed, or its first letter. */}
@@ -164,6 +168,7 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
               name: review.developerLooksLike === "Leafen" ? t("apps.review.leafen") : review.developerLooksLike,
             })}</p>
           ) : null}
+          {review.newer ? <p className={styles.note} data-app-review-newer={review.newer.version}>{fitsHereText(review.version, review.newer, t)}</p> : null}
           {review.needsLeafen ? (
             <p className={styles.note} data-app-review-needs-leafen>{t("apps.review.needsLeafen", { version: review.needsLeafen })}</p>
           ) : null}
@@ -237,10 +242,10 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
         ) : null}
         {/* The very package installed has nothing to install: the window only closes. */}
         {unchanged ? (
-          <button ref={installRef} type="button" className={styles.primary} data-app-review-close onClick={onClose}>{t("common:actions.close")}</button>
+          <button ref={entryRef} type="button" className={styles.primary} data-app-review-close onClick={onClose}>{t("common:actions.close")}</button>
         ) : (<>
-          <button type="button" className={styles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
-          <button ref={installRef} type="button" className={styles.primary}
+          <button ref={offAtFirst ? entryRef : undefined} type="button" className={styles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
+          <button ref={offAtFirst ? undefined : entryRef} type="button" className={styles.primary}
             disabled={busy || inTrash || Boolean(review.revoked) || !acknowledged || Boolean(review.needsLeafen) || removes && !removalsAccepted} data-app-review-install
             onClick={() => onInstall(removes && removalsAccepted, !update && asksCredentials ? personCredentials : undefined)}>
             {t(change ? changeWords[change].action : "apps.review.install")}

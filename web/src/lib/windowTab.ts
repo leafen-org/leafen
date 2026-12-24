@@ -1,7 +1,8 @@
 import { APP_WINDOW_MARK } from "../../../shared-web/src/appWindow";
+import { followAddressChange } from "./addressChangeFollow";
 import { loadSession } from "./authSessionStore";
 import { isComputerApp, servicesInAppWindow } from "./packagedOrigins";
-import { activeProfileId } from "./profileRegistry";
+import { activeProfileId, profileAddress } from "./profileRegistry";
 import { serverUrl } from "./serverOrigin";
 import { pageTopGround } from "./windowTabs/grounds";
 
@@ -50,14 +51,29 @@ export async function tabsWaitFor(userId: string): Promise<void> {
  * own page alone; returns the way to stop.
  */
 export function followTabSignInsRefused(check: (profile: string, userId: string) => void): () => void {
+  return hearsApp("leafen:tab-sign-in-refused", ({ profile, user }) => {
+    if (typeof profile === "string" && typeof user === "string") check(profile, user);
+  });
+}
+
+/**
+ * Hears the app say that a server it asks for itself sends it on to another address (desktop/server_addresses_desktop.go):
+ * the server's profile follows it there where the server vouches for that (addressChangeFollow.ts), and this page, where it
+ * is on that server, starts again there as it is at rest. The window's own page alone; returns the way to stop.
+ */
+export function followServersMoved(): () => void {
+  return hearsApp("leafen:server-goes-on", ({ profile }) => {
+    if (typeof profile === "string") void followAddressChange(profile, profileAddress(profile)).catch(() => undefined);
+  });
+}
+
+// Hears an event of the app's in the window's own page.
+function hearsApp(event: string, hear: (said: { profile?: unknown; user?: unknown }) => void): () => void {
   if (!underTabs()) return () => undefined;
   let stop: (() => void) | null = null, stopped = false;
   void import("@wailsio/runtime").then(({ Events }) => {
     if (stopped) return;
-    stop = Events.On("leafen:tab-sign-in-refused", (said: { data: unknown }) => {
-      const data = (Array.isArray(said.data) ? said.data[0] : said.data) as { profile?: unknown; user?: unknown } | null;
-      if (typeof data?.profile === "string" && typeof data.user === "string") check(data.profile, data.user);
-    });
+    stop = Events.On(event, (said: { data: unknown }) => hear(((Array.isArray(said.data) ? said.data[0] : said.data) ?? {}) as { profile?: unknown; user?: unknown }));
   });
   return () => {
     stopped = true;

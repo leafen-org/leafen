@@ -1,17 +1,19 @@
-// Adding people by an email no one here has, as Slack's three windows after
-// 추가: which organization they are of — another one's, invited to this
-// channel alone, or this workspace's, invited into it with a message —, what
-// that organization's people may do in the channel (post and invite their
-// coworkers, the choice at first, or only post), and a note sent with the
-// invitation, its mail shown on asking. Back goes a window back, all chosen
-// and written kept; only the last window's button sends.
+// Adding people by an email no one here has, three windows after 추가: which
+// organization they are of — another one's, invited to this channel alone, or
+// this workspace's, invited into it with a message —, what that organization's
+// people may do in the channel (post and invite their coworkers, the choice at
+// first, or only post), and a note sent with the invitation, its mail shown on
+// asking. Back goes a window back, all chosen and written kept; only the last
+// window's button sends.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { type ReactNode } from "react";
 
 import { Over } from "./Confirm";
 import { GuideLink } from "./guide";
 import { ShareWhy } from "./ShareWhy";
 import * as I from "./icons";
-import type { Words } from "./words";
+import { messengerLanguage, type Words } from "./words";
+import { listed } from "./namesSaid";
 
 /** The windows: 1 the organization, 2 the channel's permissions, 3 the note. */
 export type OutsideStep = 1 | 2 | 3;
@@ -49,9 +51,9 @@ export function OutsideSteps(props: {
   onClose: () => void;
 }) {
   const { t, step, emails, choices } = props;
-  const many = emails.length > 1;
-  const who = emails.join(", ");
-  const title = step === 1 ? t(many ? "connectStepNewMany" : "connectStepNewOne") : step === 2 ? t("connectPermTitle") : t("connectReadyTitle");
+  const count = emails.length;
+  const who = listed(emails);
+  const title = step === 1 ? t("connectStepNew", { count }) : step === 2 ? t("connectPermTitle") : t("connectReadyTitle");
   const sends = step === 3 || (step === 1 && choices.org === "workspace");
   const next = () => (sends ? props.onSend() : props.onStep(step === 1 ? 2 : 3));
   return (
@@ -63,11 +65,11 @@ export function OutsideSteps(props: {
         </div>
         <div className="m-steps-who">
           {step === 1 && who}
-          {step === 2 && named(t(many ? "connectPermWhyMany" : "connectPermWhyOne"), joined(t, emails))}
+          {step === 2 && <span>{sentencePlaces({ who: addressesSaid(emails) }, (at) => t("connectPermWhy", { count, ...at }))}</span>}
           {step === 3 && (
             <span className="m-steps-company">
               <I.Directory size={16} />
-              <span><strong>{t(many ? "connectReadyFromMany" : "connectReadyFromOne")}</strong> {who}</span>
+              <span><strong>{t("connectReadyFrom", { count })}</strong> {who}</span>
             </span>
           )}
         </div>
@@ -75,7 +77,7 @@ export function OutsideSteps(props: {
           {step === 1 && <Organization {...props} />}
           {step === 2 && (
             <fieldset className="m-steps-set">
-              <legend>{t(many ? "connectPermCanMany" : "connectPermCanOne")}</legend>
+              <legend>{t("connectPermCan", { count })}</legend>
               <Choice name="outside-permission" on={!choices.limited} pick={() => props.onChoose({ limited: false })} title={t("connectPermFull")} about={t("connectPermFullAbout")} />
               <Choice name="outside-permission" on={choices.limited} pick={() => props.onChoose({ limited: true })} title={t("connectPermPost")} about={t("connectPermPostAbout")} />
             </fieldset>
@@ -87,7 +89,7 @@ export function OutsideSteps(props: {
           {step === 2 && <GuideLink to="what-people-of-another-organization-may-do" marked>{t("connectPermLearn")}</GuideLink>}
           <button type="button" className="m-plain" onClick={() => props.onStep(step === 1 ? 0 : step === 2 ? 1 : 2)}>{t("stepBack")}</button>
           <button type="button" className="m-green" disabled={props.going} onClick={next}>
-            {step === 3 ? t(many ? "connectSendMany" : "connectSendOne") : t("next")}
+            {step === 3 ? t("connectSend", { count }) : t("next")}
           </button>
         </div>
       </div>
@@ -135,7 +137,7 @@ function Note(props: Parameters<typeof OutsideSteps>[0]) {
       <div className="m-steps-label"><span>{t("connectNoteLabel")}</span></div>
       {choices.preview ? (
         <div className="m-steps-mail">
-          <p className="m-steps-mail-meta">{t("connectMailTo", { to: props.emails.join(", ") })}<br />{t("connectMailSubjectLine", { subject })}</p>
+          <p className="m-steps-mail-meta">{t("connectMailTo", { to: listed(props.emails) })}<br />{t("connectMailSubjectLine", { subject })}</p>
           <p className="m-steps-mail-line">{t("connectMailLine", { person: props.inviter, channel: props.channel })}</p>
           {field}
         </div>
@@ -168,28 +170,6 @@ function Choice(props: { name: string; on: boolean; pick: () => void; title: str
   );
 }
 
-// The addresses as a sentence says them: "a", "a and b", "a, b and c".
-function joined(t: Words, emails: string[]): string[] {
-  return emails.map((one, at) => (at === 0 ? one : (at === emails.length - 1 ? t("connectPermAnd") : t("connectPermComma")) + one));
-}
-
-// A sentence whose {who} are the addresses, each in bold.
-function named(sentence: string, who: string[]): ReactNode {
-  const [before, after = ""] = sentence.split("{who}");
-  return (
-    <span>
-      {before}
-      {who.map((one, at) => {
-        const [joiner, address] = at === 0 ? ["", one] : splitJoiner(one);
-        return <span key={at}>{joiner}<strong>{address}</strong></span>;
-      })}
-      {after}
-    </span>
-  );
-}
-
-// "님과 b" → ["님과 ", "b"]: what joins an address, and the address.
-function splitJoiner(word: string): [string, string] {
-  const at = word.search(/\S+@\S+$/);
-  return at < 0 ? ["", word] : [word.slice(0, at), word.slice(at)];
-}
+// The addresses as a sentence says them ("a", "a and b", "a, b, and c"), each in bold.
+const addressesSaid = (emails: string[]): ReactNode => new Intl.ListFormat(messengerLanguage(), { type: "conjunction" }).formatToParts(emails)
+  .map((part, at) => (part.type === "element" ? <strong key={at}>{part.value}</strong> : part.value));

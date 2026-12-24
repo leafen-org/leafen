@@ -9,8 +9,11 @@
 // crates their Cargo.lock pins raised where a pinned one has a known
 // vulnerability and Leafen's patches applied on the tag in name order
 // (craft-patches/<app>/*.patch, each kept with the build in leafen-changes/;
-// one that no longer applies stops the build) and on the craft-i18n catalogs
-// a build takes (craft-patches/craft-i18n/*.patch, kept there too), and Noto Sans KR (SIL OFL 1.1) as OpenType for the
+// one that no longer applies stops the build), on the craft-i18n catalogs
+// a build takes (craft-patches/craft-i18n/*.patch, kept there too) and, for an
+// app whose `libs` says so, on the crates it shares with the other apps
+// (craft-libs at the commit its Cargo.toml names, craft-patches/craft-libs/*.patch,
+// kept there too: the build takes them all from that checkout), and Noto Sans KR (SIL OFL 1.1) as OpenType for the
 // presentations' Hangul (their engine takes no WOFF2, which the word
 // processor gets from the Hangul app), checked against its SHA-256. The
 // release refreshed contributors/contributors.json from GitHub as it built,
@@ -31,10 +34,13 @@
 //
 //	node catalog-apps/office-editor/build-craft.mjs <work folder> [app …]
 //
-// Names of apps build only those (wordcraft, gridcraft, deckcraft).
+// Names of apps build only those (wordcraft, gridcraft, deckcraft). It ends
+// with 0 where ui/craft-host.js names what was built, with 3 where all was
+// built and it has yet to, saying the names to write there, and with 1 where
+// the build failed.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,13 +49,18 @@ import { constants, zstdCompressSync } from 'node:zlib'
 const here = dirname(fileURLToPath(import.meta.url))
 const vendor = resolve(here, 'ui/vendor')
 if (!process.argv[2]) throw new Error('Name a work folder.')
-const work = resolve(process.argv[2])
+mkdirSync(resolve(process.argv[2]), { recursive: true })
+// By its real path, which is what Cargo names files by: a link to it left the folder's own name in an engine.
+const work = realpathSync(resolve(process.argv[2]))
 // Each release's tag and commit, the date its build carries, and the
 // craft-i18n and craft-fonts commits its web build took (none: the ones its
-// dependencies hold, and no craft fonts).
+// dependencies hold, and no craft fonts); `libs` the craft-libs commit it
+// builds with, where Leafen's patches to those are for it (none: as its
+// dependencies hold them).
 const engines = [
   { app: 'wordcraft', version: '0.21.0', commit: '261c6192c03d90fe6de6ca2ccd4beae37f865159', date: '2026-12-09',
-    i18n: '02f5956811881daad9ea25c87501671b1e140a97', fonts: 'b076417b5880bd4154bd22f00695b1d28c6bea83' },
+    i18n: '02f5956811881daad9ea25c87501671b1e140a97', fonts: 'b076417b5880bd4154bd22f00695b1d28c6bea83',
+    libs: '21804e1e7e523b7d17d6ad6b80d401eee3e14320' },
   { app: 'gridcraft', version: '0.20.0', commit: 'fc9fd456b70041e7beced6d295085b83349c3ea3', date: '2026-11-29' },
   { app: 'deckcraft', version: '0.20.0', commit: '99f845c691382f9d6e38d224cd19b617ac49096d', date: '2026-11-28' },
 ]
@@ -96,23 +107,56 @@ function checkout(repository, commit, folder) {
   if (head(folder) !== commit) throw new Error(`${folder} isn't ${repository} at ${commit}`)
 }
 
-const cargoHome = resolve(process.env.CARGO_HOME || join(homedir(), '.cargo'))
+// The files a repository has at its commit, then Leafen's patches on them: a file a patch adds is the patch's, left there
+// by the build before, and goes first.
+function patched(folder, patches) {
+  run('git', ['-C', folder, 'checkout', '-q', '--', '.'])
+  for (const patch of patches) {
+    for (const [, path] of readFileSync(patch, 'utf8').matchAll(/^--- \/dev\/null\n\+\+\+ b\/(.+)$/gmu)) rmSync(join(folder, path), { force: true })
+  }
+  for (const patch of patches) run('git', ['-C', folder, 'apply', patch])
+}
+// Has an app's build take every craft-libs crate its lockfile names from a checkout of them, by its Cargo settings.
+const libsAt = 'https://github.com/storytold/craft-libs'
+function takeLibsFrom(folder, source, commit) {
+  const locked = [...readFileSync(join(source, 'Cargo.lock'), 'utf8').matchAll(/^name = "([^"]+)"\nversion = "[^"]+"\nsource = "git\+([^?"]+)\?rev=([^#"]+)/gmu)]
+    .filter(([, , from]) => from === libsAt)
+  if (!locked.length || locked.some(([, , , rev]) => rev !== commit)) throw new Error(`${source} isn't locked to craft-libs ${commit}`)
+  const manifests = ['crates', 'vendor'].flatMap((top) => readdirSync(join(folder, top)).map((name) => join(folder, top, name))).filter((path) => existsSync(join(path, 'Cargo.toml')))
+  const at = new Map(manifests.map((path) => [/^name = "([^"]+)"/mu.exec(readFileSync(join(path, 'Cargo.toml'), 'utf8'))?.[1], path]))
+  const crates = locked.map(([, name]) => name).sort().map((name) => {
+    if (!at.has(name)) throw new Error(`${folder} has no crate ${name}`)
+    return `${name} = { path = ${JSON.stringify(at.get(name))} }\n`
+  })
+  const settings = join(source, '.cargo/config.toml')
+  mkdirSync(dirname(settings), { recursive: true })
+  writeFileSync(settings, `${existsSync(settings) ? readFileSync(settings, 'utf8') : ''}\n[patch."${libsAt}"]\n${crates.join('')}`)
+}
+
+// The screens give a workbook no region its engine doesn't read, by a list of their own (they give it before any engine
+// is there): it has to name the very regions of the engine built here.
+function regionsAlike(source) {
+  const tagsIn = (text, tag) => [...text.matchAll(tag)].map(([, name]) => name).sort()
+  const read = ['region.rs', 'region/more.rs'].flatMap((file) => tagsIn(readFileSync(join(source, 'crates/core/src', file), 'utf8'), /^ +tag: "([^"]+)",$/gmu))
+  const list = /WORKBOOK_REGIONS[^=]*= \[([^\]]*)\]/u.exec(readFileSync(resolve(here, '../../shared-web/src/workbookRegions.ts'), 'utf8'))?.[1] ?? ''
+  const given = tagsIn(list, /"([^"]+)"/gu)
+  const apart = [...read.filter((tag) => !given.includes(tag)), ...given.filter((tag) => !read.includes(tag))]
+  if (!read.length || apart.length) throw new Error(`shared-web/src/workbookRegions.ts and the engine differ in these regions: ${apart.join(', ')}`)
+}
+
+const cargoHome = realpathSync(resolve(process.env.CARGO_HOME || join(homedir(), '.cargo')))
 const flags = [...(process.env.RUSTFLAGS ?? '').split(/\s+/u).filter(Boolean),
   `--remap-path-prefix=${work}=/build`, `--remap-path-prefix=${cargoHome}=/cargo`]
 const builds = {}
-for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines.filter(({ app }) => !only.length || only.includes(app))) {
+for (const { app, version, commit, date, i18n, fonts: fontsCommit, libs } of engines.filter(({ app }) => !only.length || only.includes(app))) {
   const source = join(work, 'src', app)
   if (!existsSync(source)) run('git', ['clone', '-q', '--depth', '1', '--branch', `v${version}`, `https://github.com/storytold/${app}.git`, source])
   if (head(source) !== commit) throw new Error(`${source} isn't ${app} ${version} (${commit})`)
   // The tag's files as released (the checkout is this script's: what a build
   // before left there, a patch or the raised lockfile, goes), then the patches.
-  run('git', ['-C', source, 'checkout', '-q', '--', '.'])
   const patches = patchesOf(app)
-  // A file a patch adds is the patch's, left there by the build before: it goes first.
-  for (const patch of patches) {
-    for (const [, path] of readFileSync(patch, 'utf8').matchAll(/^--- \/dev\/null\n\+\+\+ b\/(.+)$/gmu)) rmSync(join(source, path), { force: true })
-  }
-  for (const patch of patches) run('git', ['-C', source, 'apply', patch])
+  patched(source, patches)
+  if (app === 'gridcraft') regionsAlike(source)
   const prefix = app.toUpperCase()
   const env = {
     ...process.env, CARGO_INCREMENTAL: '0', CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f'),
@@ -126,8 +170,13 @@ for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines.f
     env.CRAFT_I18N_REQUIRED = '1'
     checkout('craft-i18n', i18n, env.CRAFT_I18N_DIR)
     // Its catalogs as at that commit, then Leafen's rows (craft-patches/craft-i18n).
-    run('git', ['-C', env.CRAFT_I18N_DIR, 'checkout', '-q', '--', '.'])
-    for (const patch of patchesOf('craft-i18n')) run('git', ['-C', env.CRAFT_I18N_DIR, 'apply', patch])
+    patched(env.CRAFT_I18N_DIR, patchesOf('craft-i18n'))
+  }
+  if (libs) {
+    const shared = join(work, 'inputs', app, 'craft-libs')
+    checkout('craft-libs', libs, shared)
+    patched(shared, patchesOf('craft-libs'))
+    takeLibsFrom(shared, source, libs)
   }
   if (fontsCommit) {
     env.CRAFT_FONTS_DIR = join(work, 'inputs', app, 'craft-fonts')
@@ -174,11 +223,11 @@ for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines.f
     }
   }
   if (!readdirSync(join(target, 'licenses')).length) rmSync(join(target, 'licenses'), { recursive: true })
-  const catalogPatches = i18n ? patchesOf('craft-i18n') : []
-  if (patches.length || catalogPatches.length) {
+  const shared = [...(i18n ? ['craft-i18n'] : []), ...(libs ? ['craft-libs'] : [])].flatMap((from) => patchesOf(from).map((patch) => ({ patch, from })))
+  if (patches.length || shared.length) {
     mkdirSync(join(target, 'leafen-changes'))
     for (const patch of patches) cpSync(patch, join(target, 'leafen-changes', patch.split('/').pop()))
-    for (const patch of catalogPatches) cpSync(patch, join(target, 'leafen-changes', `craft-i18n-${patch.split('/').pop()}`))
+    for (const { patch, from } of shared) cpSync(patch, join(target, 'leafen-changes', `${from}-${patch.split('/').pop()}`))
   }
 }
 
@@ -196,4 +245,7 @@ cpSync(join(fontDownloads, fonts.license.name), join(fontTarget, 'LICENSE'))
 console.log(`Craft engines and fonts written to ${vendor}`)
 const host = readFileSync(join(here, 'ui/craft-host.js'), 'utf8')
 const unnamed = Object.entries(builds).filter(([app, build]) => !new RegExp(`app: "${app}", version: "[^"]+", build: "${build}"`, 'u').test(host))
-if (unnamed.length) throw new Error(`ui/craft-host.js doesn't name these builds: ${unnamed.map(([app, build]) => `${app} ${build}`).join(', ')}`)
+if (unnamed.length) {
+  console.log(`Built, all of it: nothing failed. ui/craft-host.js still names the build before; write there: ${unnamed.map(([app, build]) => `${app} build: "${build}"`).join(', ')}`)
+  process.exitCode = 3
+}

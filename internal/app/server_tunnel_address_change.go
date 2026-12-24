@@ -91,25 +91,31 @@ func noteQuickTunnelAddress(app core.App, address string) {
 // Server › Users for someone with no password, agents connected again — in
 // its line (systemNoticeLine); or a start address that reaches nothing.
 func notifyAdministratorsOfAddress(app core.App, prefix, address, preview, target string) {
+	notifyAdministratorsOfServer(app, prefix, address, address, preview, target)
+}
+
+// notifyAdministratorsOfServer puts a notice about the server in each
+// administrator's inbox, once for what it is about.
+func notifyAdministratorsOfServer(app core.App, prefix, about, title, preview, target string) {
 	administrators, err := serverAdministrators(app)
 	if err != nil {
-		app.Logger().Warn("leafen address notice failed", "error", err)
+		app.Logger().Warn("leafen server notice failed", "error", err)
 		return
 	}
 	kind := strings.TrimSuffix(prefix, ":")
 	now := time.Now().UnixMilli()
-	key := prefix + appNoticeID(kind, address)
+	key := prefix + appNoticeID(kind, about)
 	projections := []productNotificationProjection{}
 	for _, administrator := range administrators {
-		workspaceID, err := personNoticeWorkspace(app, administrator, "")
+		workspaceID, err := personNoticeInbox(app, administrator, "")
 		// dropped read: a notice only; unread, that administrator's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
-			ID: appNoticeID(kind, address, administrator), EventID: appNoticeID(kind+"-event", address),
-			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system",
-			PageID: agentNoticePagePrefix + kind, Title: address, Preview: preview,
+			ID: appNoticeID(kind, about, administrator), EventID: appNoticeID(kind+"-event", about),
+			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
+			PageID: agentNoticePagePrefix + kind, Title: title, Preview: preview,
 			Target: target, OccurredAt: now,
 		})
 	}
@@ -117,7 +123,7 @@ func notifyAdministratorsOfAddress(app core.App, prefix, address, preview, targe
 		return
 	}
 	if _, err := upsertProductNotifications(context.Background(), app, projections, now); err != nil {
-		app.Logger().Warn("leafen address notice failed", "error", err)
+		app.Logger().Warn("leafen server notice failed", "error", err)
 	}
 }
 
@@ -127,28 +133,31 @@ func notifyAdministratorsOfAddress(app core.App, prefix, address, preview, targe
 // renew there either.
 func notifyAgentReconnect(app core.App, previous, address string) {
 	now := time.Now().UnixMilli()
-	owners := []string{}
+	owners := []struct {
+		ID         string `db:"owner_id"`
+		Connection string `db:"connection_id"`
+	}{}
 	if err := app.DB().NewQuery(`
-		SELECT DISTINCT [[owner_id]] FROM {{leafen_mcp_connections}}
+		SELECT [[owner_id]], MIN([[id]]) AS [[connection_id]] FROM {{leafen_mcp_connections}}
 		WHERE [[reached_via]] = {:previous} AND [[revoked_at]] = 0 AND ([[token_expires_at]] = 0 OR [[token_expires_at]] > {:now})
-		ORDER BY [[owner_id]]
-	`).Bind(dbx.Params{"previous": previous, "now": now}).Column(&owners); err != nil {
+		GROUP BY [[owner_id]] ORDER BY [[owner_id]]
+	`).Bind(dbx.Params{"previous": previous, "now": now}).All(&owners); err != nil {
 		app.Logger().Warn("leafen reconnect notice failed", "error", err)
 		return
 	}
 	key := "agent-reconnect:" + appNoticeID("agent-reconnect", address)
 	projections := []productNotificationProjection{}
 	for _, owner := range owners {
-		workspaceID, err := personNoticeWorkspace(app, owner, "")
+		workspaceID, err := personNoticeInbox(app, owner.ID, "")
 		// dropped read: a notice only; unread, that person's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
-			ID: appNoticeID("agent-reconnect", address, owner), EventID: appNoticeID("agent-reconnect-event", address),
-			WorkspaceID: workspaceID, UserID: owner, ActivityKey: key, Kind: "system",
+			ID: appNoticeID("agent-reconnect", address, owner.ID), EventID: appNoticeID("agent-reconnect-event", address),
+			WorkspaceID: workspaceID, UserID: owner.ID, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
 			PageID: agentNoticePagePrefix + "reconnect", Title: address,
-			Target: "/settings?section=agents", OccurredAt: now,
+			Target: agentsTargetIn(workspaceID, owner.Connection), OccurredAt: now,
 		})
 	}
 	if len(projections) == 0 {

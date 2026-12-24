@@ -158,7 +158,7 @@ export function WorkspaceAnalyticsSection({ session, workspace }: { session: Ses
                     <ol className={analyticsStyles.ranking}>
                       {top.map((member) => (
                         <li key={member.userId}>
-                          <span>{member.name || member.email}</span>
+                          <span {...ownWords()}>{member.name || member.email}</span>
                           <strong>
                             {t(key === "pageViews" ? "workspaceAnalytics:viewsCount" : "workspaceAnalytics:editsCount", { count: member[key] })}
                           </strong>

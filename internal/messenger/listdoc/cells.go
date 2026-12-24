@@ -290,6 +290,8 @@ func Strings(value json.RawMessage) []string {
 // Names are what the IDs in a list's cells are called, to whoever reads it.
 type Names struct {
 	Users, Channels, Files map[string]string
+	// Viewer is who asks, whom a filter by "viewer" takes.
+	Viewer string
 }
 
 func (names Names) of(kind string) map[string]string {
@@ -360,31 +362,4 @@ func (column Column) Text(value json.RawMessage, names Names) string {
 		}
 		return strings.Join(words, ", ")
 	}
-}
-
-// Cell is a cell as Slack's methods answer it: its column, its value by the
-// name of its kind, and its value in the older untyped way.
-func (column Column) Cell(value json.RawMessage) map[string]any {
-	name := column.Holds()
-	switch column.Type {
-	case "created_by", "last_edited_by":
-		name = "user"
-	case "created_time", "last_edited_time":
-		name = "timestamp"
-	}
-	cell := map[string]any{"key": column.Key, "column_id": column.ID, name: value}
-	switch name {
-	case "rich_text":
-		cell["value"], cell["text"] = string(value), richtext.Words(string(value))
-	case "checkbox":
-		cell["value"] = value
-	default:
-		several := []json.RawMessage{}
-		if json.Unmarshal(value, &several) == nil && len(several) == 1 {
-			cell["value"] = several[0]
-		} else {
-			cell["value"] = value
-		}
-	}
-	return cell
 }

@@ -4,15 +4,15 @@
   "you": "أنت",
   "youSuffix": "أنت",
   "roles": {
-    "owner": "المالك",
-    "admin": "المسؤول",
+    "owner": "مالك",
+    "admin": "مسؤول",
     "security_admin": "مسؤول الأمان",
     "billing_admin": "مسؤول الفوترة",
-    "member": "عضو في مساحة العمل",
-    "guest": "الضيف"
+    "member": "عضو",
+    "guest": "ضيف"
   },
   "statuses": {
-    "deactivated": "تم إلغاء التفعيل"
+    "deactivated": "معطّل"
   },
   "avatarIcons": {
     "cat": "قطة",
@@ -49,7 +49,7 @@
     "popcorn": "فشار",
     "guitar": "غيتار",
     "note": "نغمة موسيقية",
-    "microphone": "الميكروفون",
+    "microphone": "ميكروفون",
     "headphones": "سماعات رأس",
     "bell": "جرس",
     "basketball": "كرة سلة",
@@ -77,7 +77,7 @@
     "key": "مفتاح",
     "ghost": "شبح",
     "anchor": "مرساة",
-    "camera": "الكاميرا",
+    "camera": "كاميرا",
     "glasses": "نظارات",
     "book": "كتاب",
     "pencil": "قلم رصاص",
@@ -88,7 +88,7 @@
     "shrimp": "روبيان",
     "crown": "تاج",
     "trophy": "كأس",
-    "diamond": "الماسي",
+    "diamond": "ماسة",
     "gift": "هدية",
     "robot": "روبوت"
   }

@@ -98,7 +98,7 @@ func readPageAnalytics(
 	response := pageAnalyticsReadResponse{}
 	notFound := false
 	err := runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
-		authorization, err := authorizePage(
+		authorization, err := authorizePageBody(
 			txApp, user.Id, input.PageID, permissionWorkspaceWrite,
 		)
 		if isPermissionDenied(err) {

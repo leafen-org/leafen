@@ -1,6 +1,8 @@
 // The drive's API as the screens call it: Google Drive API v3's shape under
 // /drive/v3/, signed in through the shared web layer.
 import { loadSession } from "@leafen/shared-web/authSessionStore";
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
+import { fileComing } from "@leafen/shared-web/filesComing";
 import { readShownText } from "@leafen/shared-web/readText";
 import { serverPath, serverUrl } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
@@ -11,7 +13,7 @@ import {
 } from "./driveTypes";
 import type { CreateAccessProposalRequest, ListAccessProposalsResponse, ResolveAccessProposalRequest } from "./accessProposalsWire.generated";
 import type { DriveChange } from "./drivesWire.generated";
-import type { PermissionChange } from "./permissionsWire.generated";
+import type { PermissionChange, PermissionLeft } from "./permissionsWire.generated";
 import type { QueryDriveActivityRequest, QueryDriveActivityResponse } from "./activityWire.generated";
 import type { Caption, CaptionChange, CaptionList } from "./captionsWire.generated";
 import { personNow, signInOf } from "./asPerson";
@@ -22,7 +24,7 @@ import type { FileChange, FileList } from "./filesWire.generated";
 import type { PermissionList } from "./permissionsWire.generated";
 import type { RevisionChange, RevisionList } from "./revisionsWire.generated";
 import type { Search, SearchList } from "./searchesWire.generated";
-import type { VersionChangeList, VersionCounts, VersionRestore, VersionRestored } from "./versionsWire.generated";
+import type { VersionChangeList, VersionCounts, VersionReach, VersionRestore, VersionRestored } from "./versionsWire.generated";
 import { answer, ApiError } from "./refusals";
 import { together } from "./together";
 import { resumable } from "./upload";
@@ -38,6 +40,15 @@ export function onSignedOut(listener: (token: string) => void): () => void {
   return () => void (signedOut = () => undefined);
 }
 
+/**
+ * A request of these screens', which know an installed app's file for what it is (files/appPlaces.ts): one they ask of
+ * by its ID, or of a folder or a place of an app's, is there for the person as the app gave it. No list of theirs holds
+ * one all the same, but one of such a place. Whoever isn't signed in sees no app's file, and is answered only what they
+ * are known to ask by a link (internal/drive/v3/anonymous_read.go): nothing the screens say with every request goes with theirs.
+ */
+export const asScreen = (path: string): string =>
+  !loadSession() || !path.startsWith("/drive/v3/") || path.includes("leafenAppFiles=") ? path : `${path}${path.includes("?") ? "&" : "?"}leafenAppFiles=true`;
+
 /** Told of each answer of the drive (offline/offline.ts). */
 let answered: (response: Response) => void = () => undefined;
 export const onAnswer = (listener: (response: Response) => void): void => void (answered = listener);
@@ -47,7 +58,7 @@ export async function call<T>(path: string, init: RequestInit = {}, person?: str
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const token = loadSession()?.token;
-  const ask: Again = (more) => fetchSignedIn(path, withHeaders({ ...init, headers }, more ?? {}), person === undefined ? loadSession() : signInOf(person));
+  const ask: Again = (more) => fetchSignedIn(asScreen(path), withHeaders({ ...init, headers }, more ?? {}), person === undefined ? loadSession() : signInOf(person));
   return ask().then((response) => (response.status === 403 ? onceConsoleOpen(response, ask) : response)).then((response) => {
     if (response.status === 401 && token && loadSession()?.token === token) signedOut(token);
     answered(response);
@@ -153,6 +164,27 @@ export const api = {
       })}`,
     ),
 
+  /** What the person finds by name among the files of every app that gave them any. */
+  inApps: (q: string, orderBy: string, pageToken?: string) =>
+    call<Listed>(`/drive/v3/files${query({ q, orderBy, pageToken, corpora: "leafenApps", pageSize: 200, fields: `nextPageToken,incompleteSearch,files(${FILE_FIELDS})` })}`),
+
+  /** What the person last changed, the newest first: only what says where it is. */
+  changedByMe: (pageToken?: string) =>
+    call<Listed>(
+      `/drive/v3/files${query({
+        q: "trashed = false", orderBy: "modifiedByMeTime desc", pageToken, pageSize: 200, supportsAllDrives: true, includeItemsFromAllDrives: true,
+        fields: "nextPageToken,files(id,mimeType,parents,createdTime,modifiedByMeTime)",
+      })}`,
+    ),
+
+  /** All a folder holds, at any depth, by the IDs alone: for counting them. */
+  inside: (id: string, pageToken?: string) =>
+    call<Pick<Listed, "nextPageToken"> & { files: { id: string }[] }>(
+      `/drive/v3/files${query({
+        q: `${quoted(id)} in ancestors and trashed = false`, pageToken, pageSize: 1000, supportsAllDrives: true, includeItemsFromAllDrives: true, fields: "nextPageToken,files(id)",
+      })}`,
+    ),
+
   get: (id: string) => call<DriveFile>(factsAt(id)),
   /** An item among many asked for at once. */
   oneOf: (id: string) => together<DriveFile>(factsAt(id)),
@@ -175,10 +207,10 @@ export const api = {
       body: JSON.stringify(patch),
     }),
 
-  /** A few files for the search box, those the person used last first. */
-  suggest: (q: string, pageSize: number) =>
+  /** A few files for the search box: those the person used last first, or, `best`, those that hold the words best. */
+  suggest: (q: string, pageSize: number, best = false) =>
     call<Pick<Listed, "files">>(
-      `/drive/v3/files${query({ q, orderBy: "usedByMeTime desc,modifiedTime desc", pageSize, supportsAllDrives: true, includeItemsFromAllDrives: true, fields: `files(${FILE_FIELDS})` })}`,
+      `/drive/v3/files${query({ q, orderBy: best ? undefined : "usedByMeTime desc,modifiedTime desc", pageSize, supportsAllDrives: true, includeItemsFromAllDrives: true, fields: `files(${FILE_FIELDS})` })}`,
     ),
   /** What the person searched for lately. */
   searches: () => call<SearchList>("/drive/v3/searches"),
@@ -186,11 +218,13 @@ export const api = {
   /** Forgets one search, or all. */
   forgetSearch: (text?: string) => call<void>(`/drive/v3/searches${query({ text })}`, { method: "DELETE" }),
 
-  /** The changes to My Drive's files between two times, and how many each span between times had. */
+  /** The changes a person may take back between two times, and how many each span between times had. */
   changes: (from: string, until: string, pageToken?: string) =>
     call<VersionChangeList>(`/drive/v3/versions${query({ from, until, pageToken })}`),
   changeCounts: (times: string[]) => call<VersionCounts>(`/drive/v3/versions/days${query({ times: times.join(",") })}`),
-  /** Takes every file of My Drive back to the version it had at a time. */
+  /** How many files going back to a time would take back. */
+  restoreReach: (time: string) => call<VersionReach>(`/drive/v3/versions/reach${query({ time })}`),
+  /** Takes every file with such a change since a time back to the version it had then. */
   restoreTo: (time: string) => call<VersionRestored>("/drive/v3/versions/restore", { method: "POST", body: JSON.stringify({ time } satisfies VersionRestore) }),
 
   /** Gives a file the small picture lists show of it, a JPEG in base64. */
@@ -210,14 +244,18 @@ export const api = {
       body: JSON.stringify((parent ? { name, parents: [parent] } : { name }) satisfies FileChange),
     }),
 
-  content: async (id: string): Promise<Blob> => {
-    const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(id)}?alt=media`);
-    if (!response.ok) await answer(response);
-    return response.blob();
+  /** The whole of a file, how much of it has come told of as it does (filesComing.ts); refused as not reached where the line breaks. */
+  content: async (id: string, signal: AbortSignal): Promise<Uint8Array> => {
+    try {
+      const response = await fetchSignedIn(asScreen(`/drive/v3/files/${encodeURIComponent(id)}?alt=media`), { signal });
+      if (!response.ok) await answer(response);
+      return await fileComing(id, response);
+    } catch (error) {
+      throw error instanceof TypeError ? new ApiError(0, "network", "The file's content stopped coming.") : error;
+    }
   },
-  /** A film's caption tracks, as its player shows them and its editors attach them (the original's "Manage caption tracks"). */
-  captions: (fileId: string) =>
-    call<Omit<CaptionList, "captions"> & { captions: CaptionTrack[] }>(`/drive/v3/files/${encodeURIComponent(fileId)}/captions`).then((answer) => answer.captions),
+  /** A film's caption tracks, as its player shows them and its editors attach them, with its chapters. */
+  captions: (fileId: string) => call<Omit<CaptionList, "captions"> & { captions: CaptionTrack[] }>(`/drive/v3/files/${encodeURIComponent(fileId)}/captions`),
   addCaption: (fileId: string, track: CaptionInput) =>
     call<CaptionTrack>(`/drive/v3/files/${encodeURIComponent(fileId)}/captions`, { method: "POST", body: JSON.stringify(track) }),
   changeCaption: (fileId: string, id: string, track: Partial<CaptionInput>) =>
@@ -226,7 +264,7 @@ export const api = {
     call<void>(`/drive/v3/files/${encodeURIComponent(fileId)}/captions/${encodeURIComponent(id)}`, { method: "DELETE" }),
   /** A track's file: as it was given, or as WebVTT for a player. */
   captionFile: async (fileId: string, id: string, vtt: boolean): Promise<Blob> => {
-    const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/captions/${encodeURIComponent(id)}?alt=media${vtt ? "&tfmt=vtt" : ""}`);
+    const response = await fetchSignedIn(asScreen(`/drive/v3/files/${encodeURIComponent(fileId)}/captions/${encodeURIComponent(id)}?alt=media${vtt ? "&tfmt=vtt" : ""}`));
     if (!response.ok) await answer(response);
     return response.blob();
   },
@@ -245,7 +283,7 @@ export const api = {
       .then((link) => serverPath(link.url)),
   /** A file's text from its start, at most `most` bytes of it, and whether more follows. */
   contentText: async (id: string, most: number): Promise<{ text: string; cut: boolean }> => {
-    const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { headers: { Range: `bytes=0-${most - 1}` } });
+    const response = await fetchSignedIn(asScreen(`/drive/v3/files/${encodeURIComponent(id)}?alt=media`), { headers: { Range: `bytes=0-${most - 1}` } });
     if (!response.ok) await answer(response);
     const total = Number(/\/(\d+)$/u.exec(response.headers.get("Content-Range") ?? "")?.[1] ?? 0);
     const start = new Uint8Array(await response.arrayBuffer()).subarray(0, most);
@@ -257,7 +295,7 @@ export const api = {
     read<Permissions>(
       `/drive/v3/files/${encodeURIComponent(id)}/permissions${query({
         ...as,
-        fields: "permissions(id,type,role,emailAddress,displayName,domain,deleted,memberCount,expirationTime,pendingInvite,leafenOwnsFolder,permissionDetails)",
+        fields: "permissions(id,type,role,emailAddress,displayName,domain,allowFileDiscovery,deleted,memberCount,expirationTime,pendingInvite,leafenOwnsFolder,permissionDetails)",
       })}`,
     ),
   share: (
@@ -281,6 +319,10 @@ export const api = {
     }),
   unshare: (id: string, permissionId: string, as: Asking = {}) =>
     call<void>(`/drive/v3/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(permissionId)}${query(as)}`, { method: "DELETE" }),
+  /** Takes a member out of a shared drive, and says what is left to them of it: nothing where nothing is. */
+  takeOut: (driveId: string, permissionId: string, as: Asking = {}) =>
+    call<PermissionLeft | undefined>(
+      `/drive/v3/files/${encodeURIComponent(driveId)}/permissions/${encodeURIComponent(permissionId)}${query({ ...as, leafenStillHas: true })}`, { method: "DELETE" }),
   proposals: (id: string) => call<ListAccessProposalsResponse>(`/drive/v3/files/${encodeURIComponent(id)}/accessproposals`),
   resolveProposal: (
     id: string, proposalId: string,
@@ -293,21 +335,29 @@ export const api = {
   requestAccess: (id: string, role: string, message: string) =>
     call<void>(`/drive/v3/files/${encodeURIComponent(id)}/accessproposals`, { method: "POST", body: JSON.stringify({ role, message } satisfies CreateAccessProposalRequest) }),
   people: (text: string) => call<PersonList>(`/drive/v3/people${query({ query: text })}`),
+  /** Those of the accounts and groups named by ID that the person finds. */
+  peopleNamed: (ids: string[], groups: string[]) =>
+    call<PersonList>(`/drive/v3/people?${new URLSearchParams([...ids.map((id) => ["id", id]), ...groups.map((id) => ["groupId", id])])}`),
 
   drives: (q = "", pageToken?: string) =>
     call<Drives>(
       `/drive/v3/drives${query({ q, pageSize: 100, pageToken, fields: `nextPageToken,drives(${DRIVE_FIELDS})` })}`,
     ),
   /** A page of the shared drives, each as its top folder, to walk into or put things in. */
+  /** The shared drives as folders to pick, each with what the person may put in it. */
   driveTops: (pageToken?: string) =>
-    call<Drives>(`/drive/v3/drives${query({ pageSize: 100, pageToken, fields: "nextPageToken,drives(id,name)" })}`).then(
-      (answer) => ({ items: answer.drives.map(({ id, name }) => ({ id, name, mimeType: FOLDER, driveId: id }) as DriveFile), next: answer.nextPageToken })),
+    call<Drives>(`/drive/v3/drives${query({ pageSize: 100, pageToken, fields: "nextPageToken,drives(id,name,capabilities(canAddChildren,canManageMembers))" })}`).then(
+      (answer) => ({
+        items: answer.drives.map(({ id, name, capabilities: may }) =>
+          ({ id, name, mimeType: FOLDER, driveId: id, capabilities: { canAddChildren: may.canAddChildren, canAddFolderFromAnotherDrive: may.canManageMembers } }) as DriveFile),
+        next: answer.nextPageToken,
+      })),
   drive: (id: string, as: Asking = {}) => call<SharedDrive>(`/drive/v3/drives/${encodeURIComponent(id)}${query({ ...as, fields: DRIVE_FIELDS })}`),
   /** A shared drive with what its details tell: who made it, what it takes, and what limits the person there. */
   driveDetails: (id: string) =>
     call<SharedDrive>(`/drive/v3/drives/${encodeURIComponent(id)}${query({ fields: `${DRIVE_FIELDS},leafenStorageUsed,leafenItemCount,leafenCreator,leafenLimits` })}`),
   createDrive: (name: string) =>
-    call<SharedDrive>(`/drive/v3/drives${query({ requestId: crypto.randomUUID(), fields: DRIVE_FIELDS })}`, {
+    call<SharedDrive>(`/drive/v3/drives${query({ requestId: randomUUID(), fields: DRIVE_FIELDS })}`, {
       method: "POST",
       body: JSON.stringify({ name } satisfies DriveChange),
     }),
@@ -358,9 +408,10 @@ export const api = {
     return response.blob();
   },
   // A new version goes in by the resumable upload too, so a large one
-  // arrives in pieces no larger than the server takes in one request.
+  // arrives in pieces no larger than the server takes in one request. The
+  // file keeps its name, and the version is listed under its own.
   uploadVersion: (id: string, content: File, onProgress: (sent: number) => void = () => undefined, signal = new AbortController().signal, person = personNow()) =>
-    resumable(person, content, `/drive/upload/v3/files/${encodeURIComponent(id)}`, "PATCH", {}, onProgress, signal),
+    resumable(person, content, `/drive/upload/v3/files/${encodeURIComponent(id)}`, "PATCH", { originalFilename: content.name }, onProgress, signal),
 
   activity: (id: string, folder: boolean, pageToken?: string, only?: "permissionChange") =>
     call<QueryDriveActivityResponse>(`/drive/activity/v2/activity:query`, {

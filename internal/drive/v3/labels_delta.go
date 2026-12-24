@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 )
 
-// What a delta's changes do to a label's draft, each refused as Google's
+// What a delta's changes do to a label's draft, each refused as the Labels API
 // refuses what a label may not be.
 
 // nameFits refuses a name that is missing or too long.
@@ -118,8 +118,9 @@ func (field *labelField) badged() bool {
 	return field.Kind == "selection" && slices.ContainsFunc(field.Choices, func(choice labelChoice) bool { return choice.Badge != nil })
 }
 
-// masks says whether an update's mask names a property, in either of the
-// ways Google writes one (insertBeforeField, properties.insert_before_field).
+// masks says whether an update's mask names a property, in either of the ways
+// the Labels API writes one (insertBeforeField,
+// properties.insert_before_field).
 func masks(mask, property string) bool {
 	return slices.ContainsFunc(strings.Split(mask, ","), func(path string) bool {
 		return strings.HasSuffix(strings.ToLower(strings.ReplaceAll(strings.TrimSpace(path), "_", "")), strings.ToLower(property))
@@ -342,7 +343,7 @@ func (body *labelBody) change(wanted labelDeltaRequestWire) (labelDeltaResponseW
 	return labelDeltaResponseWire{}, invalid("A change names what it does.")
 }
 
-// sound refuses a label Google's wouldn't take: more than one badge.
+// sound refuses what the Labels API takes for no label: more than one badge.
 func (body *labelBody) sound() error {
 	badges := 0
 	for at := range body.Fields {

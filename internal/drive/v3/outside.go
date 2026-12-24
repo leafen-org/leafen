@@ -28,10 +28,10 @@ func (api *API) isOutside(ctx context.Context, userID string) (bool, error) {
 // shutFrom says whether a person reaches nothing of someone's, whatever was
 // shared: one of them blocked the other, the trust rules keep one's files from
 // the other while they are on, or one is outside the organization
-// and its sharing settings stopped what goes out — as Google's, with which
-// those outside lose what was shared with them before — or, of someone
-// outside, what comes in. The settings are those that hold for whichever of
-// them is in it, their groups' before their unit's.
+// and its sharing settings stopped what goes out — and with it what was shared
+// with those outside before — or, of someone outside, what comes in. The
+// settings are those that hold for whichever of them is in it, their groups'
+// before their unit's.
 func (api *API) shutFrom(ctx context.Context, q querier, person member, owner string) (bool, error) {
 	if owner == "" || owner == person.UserID || person.domainAdmin {
 		return false, nil
@@ -81,7 +81,7 @@ func (api *API) apart(ctx context.Context, one, other string) (bool, error) {
 
 // sharedOutside says whether someone outside the organization can open an
 // item, or owns it: what its mark says. Whoever has a link anyone may open is
-// outside too, as the original marks it.
+// outside too.
 func (api *API) sharedOutside(ctx context.Context, q querier, item *file) (bool, error) {
 	if out, err := api.isOutside(ctx, item.Owner.String); err != nil || out {
 		return out, err

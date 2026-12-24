@@ -1,6 +1,6 @@
 // A line of text that saves itself a moment after it is typed.
 import { useEffect, useRef, useState } from "react";
-import { t } from "../../i18n";
+import { formatNumber, t } from "../../i18n";
 import { OutlinedBox } from "../../labels/Picks";
 
 export function SavedText({ label, value, most, required = false, hint, web = false, focus = false, onSave }: {
@@ -31,7 +31,7 @@ export function SavedText({ label, value, most, required = false, hint, web = fa
   useEffect(() => settle, []);
   const bad = !fits(text);
   return (
-    <OutlinedBox label={label} required={required} filled={text !== ""} missing={bad} hint={bad && web ? t("admin.labels.wantsAddress") : hint} count={`${text.length}/${most.toLocaleString()}`}>
+    <OutlinedBox label={label} required={required} filled={text !== ""} missing={bad} hint={bad && web ? t("admin.labels.wantsAddress") : hint} count={`${text.length}/${formatNumber(most)}`}>
       <input
         aria-label={label}
         aria-invalid={bad}

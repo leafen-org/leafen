@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "Transformar em",
     "currentText": "Texto normal",
-    "multipleTypes": "Vários tipos",
+    "multipleTypes": "Tipos mistos",
     "options": {
       "text": "Texto",
       "heading1": "Título 1",
@@ -15,9 +15,9 @@
       "toDoList": "Lista de tarefas",
       "bulletedList": "Lista com marcadores",
       "numberedList": "Lista numerada",
-      "toggleList": "Lista de alternantes",
+      "toggleList": "Lista recolhível",
       "quote": "Citação",
-      "callout": "Frase de destaque",
+      "callout": "Destaque",
       "code": "Código"
     }
   },
@@ -25,7 +25,7 @@
     "bold": "Negrito",
     "italic": "Itálico",
     "underline": "Sublinhado",
-    "strikethrough": "Marcar como tachado",
+    "strikethrough": "Tachado",
     "code": "Código",
     "link": "Link",
     "equation": "Equação"
@@ -33,19 +33,19 @@
   "tips": {
     "color": "Cor do texto",
     "bold": "Negrito",
-    "italic": "Marcar com itálico",
+    "italic": "Itálico",
     "underline": "Sublinhado",
     "link": "Adicionar link",
     "strikethrough": "Tachado",
     "code": "Marcar como código",
     "equation": "Marcar como equação",
     "reaction": "Reagir ao texto selecionado",
-    "suggest": "Ativar o modo de sugestão"
+    "suggest": "Sugerir edições"
   },
   "comment": {
-    "label": "Comentário"
+    "label": "Comentar"
   },
-  "reaction": "Adicionar reação",
+  "reaction": "Reagir",
   "colorButton": {
     "ariaLabel": "Cor do texto: {{color}}"
   },
@@ -81,9 +81,9 @@
   },
   "linkEditor": {
     "ariaLabel": "Editar link",
-    "placeholder": "Colar link ou pesquisar páginas",
+    "placeholder": "Cole um link ou busque páginas",
     "urlAriaLabel": "URL do link",
-    "open": "Abra o link",
+    "open": "Abrir link",
     "copy": "Copiar link",
     "copied": "Copiado",
     "copiedLink": "Link copiado para a área de transferência",
@@ -92,10 +92,10 @@
     "fullAddress": "Digite um URL completo para vincular",
     "edit": "Editar",
     "pageOrUrl": "Página ou URL",
-    "editPlaceholder": "Editar link ou pesquisar páginas",
+    "editPlaceholder": "Edite o link ou busque páginas",
     "title": "Título do link",
     "removeLink": "Remover link",
-    "webPageLink": "Link para a página da web"
+    "webPageLink": "Link para página da web"
   },
   "clearFormatting": "Limpar formatação",
   "more": "Mais",

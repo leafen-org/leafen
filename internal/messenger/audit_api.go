@@ -15,20 +15,22 @@ import (
 
 // What administrators did, for the tools that watch over it: Slack's Audit
 // Logs API at /messenger/audit/v1/ — logs, to an owner's token granted
-// auditlogs:read; schemas and actions, to anyone, as Slack has them.
+// auditlogs:read; schemas and actions, to anyone.
 
-// mostAudited is the most records one answer holds, as Slack's.
+// mostAudited is the most records one answer holds.
 const mostAudited = 9999
 
 // auditActions are those recorded, by what they are done to.
 var auditActions = map[string]string{
 	"workspace": "pref.rules pref.settings domain_changed workspace_renamed workspace_icon_changed workspace_customized manual_export_started import_started discovery_export_created " +
-		"workspace_deleted pref.frontline_access profile_fields_changed slack_connected slack_disconnected slack_channel_connected slack_channel_disconnected",
-	"user": "role_change_to_owner role_change_to_admin role_change_to_user role_change_to_guest guest_expiration_set user_deactivated user_reactivated " +
-		"user_frontline_changed user_access_paused user_access_resumed",
+		"workspace_deleted pref.account_permission pref.frontline_access profile_fields_changed slack_connected slack_disconnected slack_channel_connected slack_channel_disconnected",
+	"user": "owner_transferred role_change_to_owner role_change_to_admin role_change_to_user role_change_to_guest guest_expiration_set user_deactivated user_reactivated " +
+		"user_frontline_changed user_access_paused user_access_resumed user_added_to_team user_joined_team user_left_team user_removed_from_team",
 	"channel": "channel_created channel_rename channel_archive channel_unarchive channel_deleted private_channel_converted_to_public " +
-		"channel_retention_changed channel_posting_pref_changed user_channel_join",
-	"app":        "app_installed app_uninstalled app_approved app_restricted app_resolution_cleared",
+		"channel_retention_changed channel_posting_pref_changed channel_moved user_channel_join",
+	"app": "app_installed app_uninstalled app_approved app_restricted app_resolution_cleared app_deployed app_manager_connected " +
+		"app_added_to_workspaces app_removed_from_workspaces app_manifest_created app_manifest_updated app_collaborator_added app_collaborator_removed app_taken_over app_deleted " +
+		"app_secret_renewed app_level_token_created app_level_token_revoked app_tokens_revoked",
 	"workflow":   "workflow_unpublished workflow_collaborator_added workflow_collaborator_removed",
 	"invite":     "invite_request_approved invite_request_denied",
 	"message":    "dlp_violation_dismiss dlp_violation_restore dlp_violation_delete",
@@ -83,6 +85,10 @@ func (w *web) serveAudit(response http.ResponseWriter, request *http.Request) {
 			guard.Failed("audit logs", err)
 			refuse(http.StatusInternalServerError, "internal_error")
 		default:
+			// The advisor says whether anything watches over this log.
+			if err := w.noteAuditAPIRead(request.Context(), me); err != nil {
+				guard.Failed("audit logs", err)
+			}
 			answer(http.StatusOK, found)
 		}
 	default:
@@ -120,7 +126,8 @@ func (w *web) auditor(request *http.Request) (caller, string) {
 	return me, ""
 }
 
-// auditedFor are the records a request asks for, as Slack writes them.
+// auditedFor are the records a request asks for, as the Audit Logs API writes
+// them.
 func (w *web) auditedFor(request *http.Request, me caller) (map[string]any, error) {
 	query := request.URL.Query()
 	ask := store.AuditAsk{Actor: query.Get("actor"), Entity: query.Get("entity"), Limit: mostAudited}

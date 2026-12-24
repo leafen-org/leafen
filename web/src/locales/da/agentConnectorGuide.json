@@ -1,5 +1,5 @@
 {
-  "region": "Tilføjer Leafen til {{app}}",
+  "region": "Sådan føjer du Leafen til {{app}}",
   "appsLabel": "Vis trinene for",
   "apps": {
     "claude": "Claude",
@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Log ind på Leafen",
-      "caption": "Hvis Leafen beder dig om at logge ind, skal du indtaste koden, der vises under arbejdsområdets navn i sidemenuen → Tilføj en enhed på en enhed, hvor du er logget ind."
+      "caption": "Hvis Leafen beder dig om at logge ind, skal du indtaste koden fra en enhed, hvor du allerede er logget ind: arbejdsområdets navn i sidemenuen → Tilføj en enhed."
     },
     "allow": {
       "title": "Tillad forbindelsen",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Tilføj en brugerdefineret forbindelse",
-        "caption": "I Claude på web eller desktop skal du åbne Tilpas → Forbindelser og derefter + Tilføj → Tilføj brugerdefineret forbindelse."
+        "caption": "I Claude på nettet eller i skrivebordsappen skal du åbne Customize → Connectors og derefter + Add → Add custom connector."
       },
       "address": {
         "title": "Navn og adresse",
-        "caption": "Indtast et navn, indsæt adressen i MCP-serverens webadresse, og tryk på Fortsæt."
+        "caption": "Skriv et navn, indsæt adressen i ”MCP server URL”, og tryk på ”Continue”."
       },
       "auth": {
         "title": "Sådan logger den ind",
-        "caption": "Under Godkendelse skal du beholde Log ind nu; under OAuth-klient vælger du Registrer automatisk. Tryk på Tilføj."
+        "caption": "Under ”Authentication” skal du beholde ”Sign in now”; under ”OAuth client” vælger du ”Register automatically”. Tryk på ”Add”."
       },
       "connect": {
         "title": "Forbind",
-        "caption": "Leafen er nu på listen. Tryk på Forbind ved siden af."
+        "caption": "Leafen er nu på listen. Tryk på ”Connect” ved siden af."
       },
       "done": {
         "title": "Forbundet",
@@ -46,55 +46,55 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Ny",
-      "search": "Søg",
-      "projects": "Projekter",
-      "artifacts": "Artefakter",
-      "customize": "Tilpas",
-      "skills": "Færdigheder",
-      "connectors": "Forbindelser",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
       "plugins": "Plugins",
-      "yours": "Dine",
-      "discover": "Find",
-      "add": "Tilføj",
-      "addCustom": "Tilføj tilpasset forbindelse",
-      "connector": "Forbindelse",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
       "type": "Type",
       "status": "Status",
-      "web": "Internet",
-      "connect": "Forbind",
-      "intro": "Forbind Claude med dine data og værktøjer.",
-      "name": "Navn",
-      "nameHint": "Vises i listen over forbindelser.",
-      "url": "MCP-serverens webadresse",
-      "urlHint": "HTTPS-adressen, hvor serveren accepterer MCP-anmodninger, f.eks. https://mcp.example.com/mcp.",
-      "cancel": "Annuller",
-      "continue": "Fortsæt",
-      "authentication": "Godkendelse",
-      "signInNow": "Log ind nu",
-      "signInWhenNeeded": "Log ind efter behov",
-      "noSignIn": "Ingen indlogning",
-      "oauthClient": "OAuth-klient",
-      "publishedIdentity": "Brug Claudes offentliggjorte identitet",
-      "recommended": "Anbefalet",
-      "registerAutomatically": "Registrer automatisk",
-      "ownClient": "Brug din egen OAuth-klient",
-      "connected": "Forbundet med {{name}}."
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "Tilføj tilpasset MCP-server",
-        "caption": "Åbn Plugins i ChatGPT på nettet, tryk på +, og vælg Tilføj tilpasset MCP-server. Det vises, når din plan og dit arbejdsområde tillader det."
+        "title": "Tilføj en brugerdefineret MCP-server",
+        "caption": "Åbn Plugins i ChatGPT på nettet, tryk på +, og vælg Tilføj brugerdefineret MCP-server. Det vises, når din plan og dit arbejdsområde tillader det."
       },
       "address": {
         "title": "Navn og adresse",
-        "caption": "Indtast et navn, indsæt adressen under Forbindelse, vælg OAuth, markér Jeg forstår og vil fortsætte, og tryk derefter på Opret som plugin."
+        "caption": "Skriv et navn, indsæt adressen under Forbindelse, vælg OAuth, markér Jeg forstår og vil fortsætte, og tryk derefter på Opret som plugin."
       },
       "done": {
         "title": "Brug det i en chat",
-        "caption": "Installér plugin'et, skriv derefter @ i en ny chat, og vælg Leafen."
+        "caption": "Installér pluginnet, skriv derefter @ i en ny chat, og vælg Leafen."
       }
     },
     "mock": {
@@ -104,16 +104,16 @@
       "plugins": "Plugins",
       "settings": "Indstillinger",
       "searchPlugins": "Søg efter plugins",
-      "addServer": "Tilføj tilpasset MCP-server",
+      "addServer": "Tilføj brugerdefineret MCP-server",
       "name": "Navn",
       "connection": "Forbindelse",
-      "url": "MCP-serverens webadresse",
+      "url": "MCP-serverens URL",
       "authentication": "Godkendelse",
       "oauth": "OAuth",
       "understand": "Jeg forstår og vil fortsætte",
       "create": "Opret som plugin"
     }
   },
-  "shows": "Tilføjer Leafen til {{app}}",
+  "shows": "Sådan føjer du Leafen til {{app}}",
   "claudePort": "Claudes brugerdefinerede forbindelse kan ikke nå denne adresse på port {{port}}. Trinnene for at føje den til Claude vises på en adresse på port 443."
 }

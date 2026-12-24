@@ -1,0 +1,71 @@
+/* Asked of the one who put such a link here: the access to give, given or left. */
+.m-link-ask-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding-block: 2px;
+  padding-inline: 12px 0;
+  border-inline-start: 4px solid var(--m-line);
+  border-radius: 4px;
+}
+.m-link-ask-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Its field and its button 28 high in 13px words on the view's ground, their line fainter than a window's;
+   pointed at, the field's line is whole and the button rises. */
+.m-link-ask-choices .m-select {
+  width: 172px;
+}
+.m-link-ask-choices :is(.m-select > button, .m-outline) {
+  min-height: 28px;
+  border-color: var(--m-theme-line);
+  background: var(--m-view);
+  font-size: 13px;
+  line-height: 18px;
+}
+.m-link-ask-choices .m-select > button {
+  color: var(--m-text-dim);
+}
+.m-link-ask-choices .m-select > button:is(:hover:not(:disabled), :focus),
+.m-link-ask-choices .m-select-open > button {
+  border-color: var(--m-theme-picked-line);
+}
+.m-link-ask-choices .m-select > button:focus,
+.m-link-ask-choices .m-select-open > button {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.m-link-ask-choices .m-outline {
+  padding: 0 10px;
+  border-radius: 4px;
+}
+.m-link-ask-choices .m-outline:hover:not(:disabled) {
+  box-shadow: 0 1px 3px var(--m-shadow-mid);
+}
+/* Its list 260 wide at least, its words 13: what they do in bold, each 8 further in, the one pointed at in the link's
+   tint. */
+.m-link-ask-choices .m-select-list {
+  min-width: 260px;
+  padding: 4px;
+}
+.m-link-ask-choices .m-select-part {
+  padding: 0 8px;
+  color: var(--m-text);
+  font: 700 13px/28px var(--m-font);
+}
+.m-link-ask-choices .m-select-list > [role="option"] {
+  padding-inline: 16px 8px;
+  font-size: 13px;
+}
+.m-link-ask-choices .m-select-list > .m-select-at {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--m-theme-picked) 25%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-link) 40%, transparent);
+  color: var(--m-text-bright);
+}
+.m-link-ask-said {
+  white-space: pre-line;
+}

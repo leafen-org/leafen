@@ -38,7 +38,7 @@ export async function slideWords(bytes: Uint8Array): Promise<string[]> {
   }));
 }
 
-/** How wide a deck's slides are at 100%, as the original draws them: their width in the file (EMU) at 96 to the inch. */
+/** How wide a deck's slides are at 100%: their width in the file (EMU) at 96 to the inch. */
 export async function slideWidthOf(bytes: Uint8Array): Promise<number> {
   const cx = /<p:sldSz\b[^>]*\bcx="(\d+)"/u.exec(await partsOf(bytes)("ppt/presentation.xml"))?.[1];
   return cx ? Number(cx) / 9525 : 0;
@@ -57,8 +57,7 @@ function resolved(from: string, target: string): string {
 
 /**
  * Each slide's speaker notes, in the slides' order: the paragraphs of its
- * notes page's body, as the original shows them under the slide; none for a
- * slide without notes.
+ * notes page's body; none for a slide without notes.
  */
 export async function slideNotes(bytes: Uint8Array): Promise<string[][]> {
   const part = partsOf(bytes);

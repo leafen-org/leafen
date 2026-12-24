@@ -1,0 +1,12 @@
+{
+  "pickCell": "选择单元格以查看其值",
+  "sheetsLeft": "向左滚动工作表",
+  "sheetsRight": "向右滚动工作表",
+  "unreadable": "无法在此处显示此工作表。",
+  "unreadableWhy": "文件已损坏或不是 Excel 工作簿。",
+  "noSlides": "此演示文稿没有可显示的幻灯片。",
+  "heldChanging": "此文档已保存为分发版，因此无法编辑。",
+  "heldCopying": "此文档已保存为分发版，因此无法编辑，也无法从中拷贝内容。",
+  "heldPrinting": "此文档已保存为分发版，因此无法编辑或打印。",
+  "heldBoth": "此文档已保存为分发版，因此无法编辑或打印，也无法从中拷贝内容。"
+}

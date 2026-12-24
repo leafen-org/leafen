@@ -10,7 +10,7 @@
     "day": "Päivä",
     "week": "Viikko",
     "month": "Kuukausi",
-    "bi_week": "Kaksi viikkoa",
+    "bi_week": "2 viikkoa",
     "quarter": "Vuosineljännes",
     "year": "Vuosi",
     "5_years": "5 vuotta"
@@ -36,7 +36,7 @@
     "newTitle": "Syötä nimi"
   },
   "lanes": {
-    "noItemsInRange": "Ei kohteita tällä alueella",
+    "noItemsInRange": "Ei kohteita tällä aikavälillä",
     "noDatedItems": "Ei vielä päivämäärällisiä kohteita",
     "jumpTo": "Siirry kohtaan {{date}}"
   }

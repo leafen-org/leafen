@@ -1,6 +1,6 @@
 {
   "tabs": "Sekmeler",
-  "home": "Giriş",
+  "home": "Ana sayfa",
   "newTab": "Yeni sekme",
   "allTabs": "Tüm sekmeler",
   "find": "Sekme ara",
@@ -20,12 +20,12 @@
   "unread_other": "{{count}} okunmamış",
   "offline": "Çevrimdışı · Yazdıklarınız bu bilgisayarda",
   "failed": "Sunucuya bağlanılamıyor",
-  "again": "Tekrar deneyin",
+  "again": "Tekrar dene",
   "asks": {
-    "keep": "Açık bırakın",
+    "keep": "Açık bırak",
     "call": {
-      "title": "Aramadasınız",
-      "detail": "Sekmeyi kapatırsanız arama biter.",
+      "title": "Görüşmedesiniz",
+      "detail": "Sekmeyi kapatırsanız görüşme biter.",
       "close": "Bitir ve kapat"
     },
     "upload": {
@@ -36,12 +36,12 @@
     "unsaved": {
       "title": "Burada kaydedilmemiş bir şey var",
       "detail": "Sekmeyi kapatırsanız kaybolur.",
-      "close": "At ve kapat"
+      "close": "Kaydetmeden kapat"
     },
     "ending": {
       "title": "Burada kaydedilmemiş bir şey var",
       "detail": "Uygulamadan çıkarsanız kaybolur.",
-      "close": "At ve çık"
+      "close": "Kaydetmeden çık"
     }
   }
 }

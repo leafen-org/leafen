@@ -1,11 +1,12 @@
-// Where the messenger opens with no address saying, and the places opened
-// lately, for ⌘K's list.
-import { useEffect } from "react";
+// Where the messenger opens with no address saying, the places opened
+// lately, for ⌘K's list, and where the reader goes when the open
+// conversation goes away.
+import { useEffect, useRef } from "react";
 
-import type { Conversation } from "./Frame";
+import type { Channel, Conversation, Group, Person } from "./Frame";
 import type { PageState } from "./Pages";
 import { nameOrder } from "./nameOrder";
-import { keepRecent } from "./QuickSearch";
+import { keepRecent, readRecent } from "./QuickSearch";
 import { nameRulesNow } from "./quick";
 import type { RawChannel } from "./raw";
 
@@ -34,12 +35,42 @@ function theirs(all: RawChannel[], home: string): RawChannel | undefined {
 }
 
 /** Keeps the conversation (a person's for a direct message) or the page open
- * now among those opened lately. */
+ * now among those opened lately; the conversation open before this one, for
+ * wayOn. */
 export function useRecentPlaces(current: Conversation | null, page: PageState | null) {
+  const before = useRef<Conversation | null>(null);
+  const now = useRef<Conversation | null>(null);
   useEffect(() => {
     if (current) keepRecent({ kind: "conversation", id: current.kind === "dm" ? current.person.id : current.id });
+    if (now.current && now.current.id !== current?.id) before.current = now.current;
+    now.current = current;
   }, [current?.id]);
   useEffect(() => {
     if (page && page.kind !== "given") keepRecent({ kind: "page", page: page.kind });
   }, [page?.kind]);
+  return before;
+}
+
+/** Where the reader goes from the open conversation as it goes away —
+ * left, archived or closed —: the one open before it, while it is still on the sidebar, ready to
+ * open at once; with none since the messenger opened, the one they were in last of all; else the
+ * sidebar's first channel. */
+export function wayOn(before: Conversation | null, leaving: string | undefined, lists: { channels: Channel[]; talks: Person[]; groups: Group[] }): Conversation | undefined {
+  const lately = readRecent().flatMap((one) => (one.kind === "conversation" ? [one.id] : []));
+  for (const id of [...(before ? [before.kind === "dm" ? before.person.id : before.id] : []), ...lately]) {
+    const there = onSidebar(id, lists);
+    if (there && there.id !== leaving) return there;
+  }
+  const first = lists.channels.find((channel) => channel.id !== leaving);
+  return first && { kind: "channel", id: first.id, name: first.name, members: 0 };
+}
+
+/** A conversation the sidebar shows, by its ID — a direct message's by its person's. */
+function onSidebar(id: string, lists: { channels: Channel[]; talks: Person[]; groups: Group[] }): Conversation | undefined {
+  const channel = lists.channels.find((one) => one.id === id);
+  if (channel) return { kind: "channel", id, name: channel.name, members: 0 };
+  const group = lists.groups.find((one) => one.id === id && !one.hidden);
+  if (group) return { kind: "group", id, people: group.people, name: group.name };
+  const person = lists.talks.find((one) => one.id === id && !one.hidden && one.conversation);
+  return person && { kind: "dm", id: person.conversation!, person };
 }

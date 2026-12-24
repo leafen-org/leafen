@@ -10,108 +10,108 @@
   "steps": {
     "copy": {
       "title": "Kwafi adireshin",
-      "caption": "A cikin Leafen, danna Kwafi adireshi. Wannan shi ne adireshin da {{app}} ke haɗawa da shi."
+      "caption": "A cikin Leafen, ku danna Kwafi adireshi. Wannan shi ne adireshin da {{app}} ke haɗawa da shi."
     },
     "signIn": {
       "title": "Shiga Leafen",
-      "caption": "Idan Leafen ya ce ka shiga, saka lambar da ke cikin sunan wurin aiki a gefen gefe → Ƙara na'ura a na'urar da aka shiga."
+      "caption": "Idan Leafen ya ce ku shiga, ku saka lambar da ake samu a na'urar da kuka riga kuka shiga: ku danna sunan wurin aiki a sandar gefe → Ƙara na'ura."
     },
     "allow": {
       "title": "Ba da izinin haɗin",
-      "caption": "Zaɓi wuraren aiki da {{app}} zai iya amfani da su sannan ka danna Ba da izinin haɗi."
+      "caption": "Ku zaɓi wuraren aikin da {{app}} zai iya amfani da su, sannan ku danna Ba da izinin haɗi."
     }
   },
   "claude": {
     "steps": {
       "open": {
-        "title": "Ƙara mahaɗi na musamman",
-        "caption": "A cikin Claude a yanar gizo ko tebur, buɗe Keɓance → Masu haɗawa, sannan + Ƙara → Ƙara mahaɗi na musamman."
+        "title": "Ƙara mai haɗi na musamman",
+        "caption": "A Claude na yanar gizo ko na kwamfuta, ku buɗe Customize → Connectors, sannan + Add → Add custom connector."
       },
       "address": {
         "title": "Suna da adireshi",
-        "caption": "Rubuta suna, liƙa adireshin cikin URL ɗin uwar garken MCP sannan ka danna Ci gaba."
+        "caption": "Ku rubuta suna, ku manna adireshin cikin MCP server URL, sannan ku danna Continue."
       },
       "auth": {
         "title": "Yadda yake shiga",
-        "caption": "A ƙarƙashin Tabbatarwa, bar Shiga yanzu; a ƙarƙashin Abokin OAuth, zaɓi Yi rajista ta atomatik. Danna Ƙara."
+        "caption": "A ƙarƙashin Authentication, ku bar Sign in now; a ƙarƙashin OAuth client, ku zaɓi Register automatically. Ku danna Add."
       },
       "connect": {
         "title": "Haɗa",
-        "caption": "Leafen yana cikin jerin yanzu. Danna Haɗa kusa da shi."
+        "caption": "Leafen yana cikin jerin yanzu. Ku danna Connect da ke kusa da shi."
       },
       "done": {
         "title": "An haɗa",
-        "caption": "Claude zai iya amfani da Leafen a cikin tattaunawarka yanzu."
+        "caption": "Claude zai iya amfani da Leafen a cikin tattaunawarku yanzu."
       }
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Sabo",
-      "search": "Bincika",
-      "projects": "Ayyuka",
-      "artifacts": "Artifak",
-      "customize": "Keɓance",
-      "skills": "Ƙwarewa",
-      "connectors": "Masu haɗawa",
-      "plugins": "Filogi",
-      "yours": "Naka",
-      "discover": "Gano",
-      "add": "Ƙara",
-      "addCustom": "Ƙara mahaɗi na musamman",
-      "connector": "Mahaɗi",
-      "type": "Nau'i",
-      "status": "Matsayi",
-      "web": "Yanar gizo",
-      "connect": "Haɗa",
-      "intro": "Haɗa Claude da bayananka da kayan aikinka.",
-      "name": "Suna",
-      "nameHint": "Ana nuna shi a jerin mahaɗi.",
-      "url": "URL ɗin sabar MCP",
-      "urlHint": "Adireshin HTTPS inda uwar garken ke karɓar buƙatun MCP, misali https://mcp.example.com/mcp.",
-      "cancel": "Soke",
-      "continue": "Ci gaba",
-      "authentication": "Tabbatarwa",
-      "signInNow": "Shiga yanzu",
-      "signInWhenNeeded": "Shiga idan an buƙata",
-      "noSignIn": "Babu shiga",
-      "oauthClient": "Abokin OAuth",
-      "publishedIdentity": "Yi amfani da ainihin da Claude ya wallafa",
-      "recommended": "An ba da shawara",
-      "registerAutomatically": "Yi rajista ta atomatik",
-      "ownClient": "Yi amfani da abokin OAuth naka",
-      "connected": "An haɗa da {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Ƙara sabar MCP ta musamman",
-        "caption": "A cikin ChatGPT a yanar gizo, buɗe Plugins, danna + kuma zaɓi Ƙara sabar MCP ta musamman. Ana nuna shi idan shirinka da wurin aikinka sun ba da izini."
+        "caption": "A ChatGPT na yanar gizo, ku buɗe Plugins, ku danna + sannan ku zaɓi Add custom MCP server. Yana bayyana idan tsarin biyan kuɗinku da wurin aikinku sun yarda."
       },
       "address": {
         "title": "Suna da adireshi",
-        "caption": "Rubuta suna, liƙa adireshin a ƙarƙashin Haɗi, zaɓi OAuth, saka alama a kan “Na fahimci kuma ina son ci gaba”, sannan danna “Ƙirƙira a matsayin plugin”."
+        "caption": "Ku rubuta suna, ku manna adireshin a ƙarƙashin Connection, ku zaɓi OAuth, ku yi wa I understand and want to continue alama, sannan ku danna Create as a plugin."
       },
       "done": {
         "title": "Amfani da shi a hira",
-        "caption": "Shigar da plugin ɗin, sannan rubuta @ a sabuwar hira kuma zaɓi Leafen."
+        "caption": "Ku shigar da plugin ɗin, sannan ku rubuta @ a sabuwar hira ku zaɓi Leafen."
       }
     },
     "mock": {
       "address": "chatgpt.com/plugins",
-      "newChat": "Sabuwar hira",
-      "images": "Hotuna",
+      "newChat": "New chat",
+      "images": "Images",
       "plugins": "Plugins",
-      "settings": "Saituna",
-      "searchPlugins": "Nemo plugins",
-      "addServer": "Ƙara sabar MCP ta musamman",
-      "name": "Suna",
-      "connection": "Haɗi",
-      "url": "URL ɗin sabar MCP",
-      "authentication": "Tabbatarwa",
+      "settings": "Settings",
+      "searchPlugins": "Search plugins",
+      "addServer": "Add custom MCP server",
+      "name": "Name",
+      "connection": "Connection",
+      "url": "MCP server URL",
+      "authentication": "Authentication",
       "oauth": "OAuth",
-      "understand": "Na fahimci kuma ina son ci gaba",
-      "create": "Ƙirƙira a matsayin plugin"
+      "understand": "I understand and want to continue",
+      "create": "Create as a plugin"
     }
   },
   "shows": "Ƙara Leafen zuwa {{app}}",

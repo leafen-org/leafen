@@ -23,15 +23,18 @@
     "teamspaces": "Spații de echipă"
   },
   "locked": {
-    "parent": "Părinte blocat"
+    "parent": "Pagină părinte blocată"
   },
   "toast": {
-    "lockedParent": "Pagina este într-un părinte blocat",
+    "lockedParent": "Pagina se află într-o pagină părinte blocată",
     "locked": "Pagina este blocată",
     "moved": "Am mutat pagina",
     "moveFailed": "Pagina nu a putut fi mutată",
-    "moveClosedPages": "Paginile de sub această pagină sunt închise pentru tine, așa că nu poate fi mutată.",
+    "moveClosedPages": "Nu ai acces la unele pagini de sub această pagină, așa că nu poate fi mutată",
     "copied": "S-a duplicat {{title}} în {{workspace}}",
+    "copiedCount_one": "S-a duplicat {{count}} pagină în {{workspace}}",
+    "copiedCount_few": "S-au duplicat {{count}} pagini în {{workspace}}",
+    "copiedCount_other": "S-au duplicat {{count}} de pagini în {{workspace}}",
     "copyFailed": "Pagina nu a putut fi duplicată",
     "copyBlockedByOrganization": "Setările de securitate ale acestui spațiu de lucru împiedică mutarea sau duplicarea paginilor sale în alte spații de lucru",
     "movedCountTo_one": "S-a mutat {{count}} pagină în {{place}}",
@@ -42,15 +45,16 @@
     "movedCount_one": "Am mutat {{count}} pagină",
     "movedCount_few": "Am mutat {{count}} pagini",
     "movedCount_other": "Am mutat {{count}} de pagini",
-    "go": "Vizitează",
+    "go": "Deschide",
     "undo": "Anulează"
   },
   "privateConfirm": "Vrei să faci această pagină privată?",
   "privateConfirmDetail": "Nimeni în afară de tine nu va putea deschide această pagină.",
   "intoTeamspaceConfirm": "Muți această pagină în {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "Muți această pagină în acest spațiu de echipă?",
   "intoTeamspaceConfirmDetail": "Partajarea sa este înlocuită de accesul membrilor din {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "Partajarea sa este înlocuită de accesul membrilor spațiului de echipă.",
   "intoTeamspaceConfirmAction": "Mută",
-  "intoTeamspaceFallback": "acest spațiu de echipă",
   "tree": {
     "expand": "Extinde",
     "collapse": "Restrânge",
@@ -60,8 +64,10 @@
     "notice": "Paginile nu pot fi mutate între spații de lucru, dar le poți duplica.",
     "searchPlaceholder": "Duplică pagina…",
     "title": "Pagina va fi duplicată, nu mutată",
-    "stays": "Originalul rămâne aici neatins, iar o copie este creată în spațiul de lucru pe care l-ați ales.",
-    "mayDiffer": "Copia nu poate prelua totul: linkurile, relațiile, permisiunile, istoricul versiunilor și alte părți se pot strica.",
+    "stays": "Originalul rămâne aici neatins, iar o copie este creată în spațiul de lucru pe care l-ai ales.",
+    "titleMany": "Paginile vor fi duplicate, nu mutate",
+    "staysMany": "Originalele rămân aici neatinse; copiile se creează în spațiul de lucru pe care l-ai ales.",
+    "mayDiffer": "S-ar putea să nu se copieze totul: linkurile, relațiile, permisiunile, istoricul versiunilor și alte părți se pot strica.",
     "confirmAction": "Duplică",
     "progress": "Se duplică pagina",
     "dismiss": "Închide"
@@ -70,11 +76,12 @@
     "notice": "O poți muta sau duplica într-un alt spațiu de lucru. Mutarea pune capăt partajărilor din acest spațiu de lucru și relațiilor cu bazele de date care rămân aici.",
     "preparing": "Se verifică ce se mută…",
     "chooseTitle": "Duplică sau mută pagina în {{workspace}}",
-    "closedPages_one": "{{count}} pagină de sub această pagină este închisă pentru tine, așa că nu poate fi mutată. Duplicarea aduce doar paginile pe care le poți deschide.",
-    "closedPages_few": "{{count}} pagini de sub această pagină sunt închise pentru tine, așa că nu poate fi mutată. Duplicarea aduce doar paginile pe care le poți deschide.",
-    "closedPages_other": "{{count}} de pagini de sub această pagină sunt închise pentru tine, așa că nu poate fi mutată. Duplicarea aduce doar paginile pe care le poți deschide.",
-    "duplicateNote": "Duplicarea lasă originalul aici neatins și creează o copie la o adresă nouă în spațiul de lucru ales. Copia nu poate prelua totul: linkurile, relațiile, permisiunile, istoricul versiunilor și alte părți se pot strica.",
-    "moveNote": "Mutarea ia cu ea subpaginile și bazele de date, păstrându-le adresele, plus comentariile, istoricul versiunilor și favoritele, și nu lasă nimic aici. Mutarea rupe ceea ce urmează.",
+    "closedPages_one": "Nu ai acces la {{count}} pagină de sub această pagină, așa că nu poate fi mutată. Duplicarea aduce doar paginile pe care le poți deschide.",
+    "closedPages_few": "Nu ai acces la {{count}} pagini de sub această pagină, așa că nu poate fi mutată. Duplicarea aduce doar paginile pe care le poți deschide.",
+    "closedPages_other": "Nu ai acces la {{count}} de pagini de sub această pagină, așa că nu poate fi mutată. Duplicarea aduce doar paginile pe care le poți deschide.",
+    "duplicateNote": "Duplicarea lasă originalul aici neatins și creează o copie la o adresă nouă în spațiul de lucru ales. S-ar putea să nu se copieze totul: linkurile, relațiile, permisiunile, istoricul versiunilor și alte părți se pot strica.",
+    "moveNote": "Mutarea ia cu ea subpaginile și bazele de date, păstrându-le adresele, plus comentariile, istoricul versiunilor și favoritele, și nu lasă nimic aici.",
+    "cutsFollow": "La mutare se întrerup cele de mai jos.",
     "nothingCut": "Nu se întrerupe nicio relație și nu se anulează nicio partajare.",
     "cutRelations_one": "{{count}} relație cu o bază de date care rămâne aici ({{valuesText}}) este întreruptă și trece la proprietățile șterse.",
     "cutRelations_few": "{{count}} relații cu baze de date care rămân aici ({{valuesText}}) sunt întrerupte și trec la proprietățile șterse.",
@@ -117,5 +124,5 @@
     "menuLabel": "Spații de lucru",
     "pagesStayIn": "Setările de securitate ale acestui spațiu de lucru împiedică mutarea sau duplicarea paginilor sale în alte spații de lucru."
   },
-  "privateConfirmAction": "Mută în privat"
+  "privateConfirmAction": "Mută în Private"
 }

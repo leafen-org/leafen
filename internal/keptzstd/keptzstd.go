@@ -27,8 +27,16 @@ const Ending = ".zst"
 
 // UnpackedLength names, in an answer, the size the file has unpacked: a page
 // that counts what has come of it, which comes unpacked by the browser, counts
-// it against that.
+// it against that, and one that keeps the file tells by it whether it came whole.
 const UnpackedLength = "X-Leafen-Unpacked-Length"
+
+// SayUnpacked says in an answer's headers the size its file has unpacked,
+// however the answer sends it.
+func SayUnpacked(header http.Header, size int64) {
+	header.Set(UnpackedLength, strconv.FormatInt(size, 10))
+	// A page with no origin of its own (an app's frame) reads them too.
+	header.Set("Access-Control-Expose-Headers", "Content-Encoding, "+UnpackedLength)
+}
 
 // Kept is a kept file: how to read its bytes, how many there are, and how
 // many it has unpacked.
@@ -113,9 +121,7 @@ func Serve(response http.ResponseWriter, request *http.Request, kept Kept, conte
 	header := response.Header()
 	header.Add("Vary", "Accept-Encoding")
 	header.Set("Content-Type", contentType)
-	header.Set(UnpackedLength, strconv.FormatInt(kept.Unpacked, 10))
-	// A page with no origin of its own (an app's frame) reads them too.
-	header.Set("Access-Control-Expose-Headers", "Content-Encoding, "+UnpackedLength)
+	SayUnpacked(header, kept.Unpacked)
 	if Takes(request) {
 		send(response, request, kept.Open, kept.Size, "zstd")
 		return

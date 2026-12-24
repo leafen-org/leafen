@@ -1,13 +1,17 @@
 // What the reader has marked, read from the server: the open
 // conversation's pins, their saved messages (a page at a time, with how
-// many there are), and everything they have scheduled (with the first for
-// the open conversation's banner).
-import { useCallback, useRef, useState } from "react";
+// many there are), and everything they have scheduled (and where: over a
+// conversation's box, a thread's, and under the message that has one).
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { callMethod, list, nextCursor } from "./api";
-import type { Scheduled } from "./Outbox";
+import { inviteesGone, withWhoCame } from "./invitees";
+import { useLive } from "./liveBus";
 import type { PinnedItem } from "./pinsWire.generated";
+import { waitingAt, type Scheduled } from "./scheduled";
+import { reloadScheduledComments } from "./scheduledComments";
 import type { SavedItem } from "./starsWire.generated";
+import { waitingIn } from "./waitingFiles";
 import { readSavedFiles } from "./SavedFiles";
 import type { RawMessage } from "./raw";
 import type { ShownMessage } from "./Message";
@@ -15,13 +19,25 @@ import type { ShownMessage } from "./Message";
 /** How many saved messages a page holds. */
 const SAVED_PAGE = 50;
 
+const DAY_MS = 86_400_000;
+const readScheduled = () => callMethod("chat.scheduledMessages.list");
+
 export function useMarks(shown: (raw: RawMessage) => ShownMessage, openID: () => string | undefined) {
   const [pinned, setPinned] = useState<ShownMessage[]>([]);
   const [saved, setSaved] = useState<(ShownMessage & { channelName: string; channel: string })[]>([]);
   const [scheduledAll, setScheduledAll] = useState<Scheduled[]>([]);
-  const [scheduledHere, setScheduledHere] = useState<{ at: Date } | null>(null);
   const shownRef = useRef(shown);
   shownRef.current = shown;
+  useLive((event) => {
+    const gone = inviteesGone(event);
+    if (!gone) return;
+    setPinned((now) => withWhoCame(now, gone));
+    setSaved((now) => withWhoCame(now, gone));
+  });
+  // A file deleted leaves the scheduled messages it was to go with, and one with nothing left goes too.
+  useLive((event) => {
+    if (event.type === "file_deleted" && scheduledAll.some((one) => one.files.some((file) => file.id === event.file_id))) void loadScheduled();
+  });
   // A read that fails leaves what was shown and is tried again in a while,
   // once however often it failed.
   const retries = useRef(new Map<string, number>());
@@ -40,11 +56,17 @@ export function useMarks(shown: (raw: RawMessage) => ShownMessage, openID: () =>
     }
     setPinned(items.map((item) => ({ ...shownRef.current(item.message), pinnedBy: item.created_by ?? "" })));
   }, []);
-  const loadScheduled = useCallback(async (channel?: string) => {
-    const answer = await callMethod("chat.scheduledMessages.list");
+  // onItsWay takes the reading already asked for, as a conversation opens; what was just changed asks anew.
+  const scheduledOnWay = useRef<ReturnType<typeof readScheduled> | null>(null);
+  const loadScheduled = useCallback(async (onItsWay = false) => {
+    void reloadScheduledComments(onItsWay);
+    const reading = (onItsWay && scheduledOnWay.current) || readScheduled();
+    scheduledOnWay.current = reading;
+    const answer = await reading;
+    if (scheduledOnWay.current === reading) scheduledOnWay.current = null;
     const items = list(answer, "scheduled_messages");
     if (!items) {
-      later("scheduled", () => void loadScheduled(openID()));
+      later("scheduled", () => void loadScheduled());
       return;
     }
     const all = items.map(
@@ -52,16 +74,25 @@ export function useMarks(shown: (raw: RawMessage) => ShownMessage, openID: () =>
         id: item.id,
         channel: item.channel_id,
         thread: item.thread_ts,
+        broadcast: item.reply_broadcast,
         at: new Date(item.post_at * 1000),
         text: item.text,
         blocks: item.blocks,
+        files: waitingIn(item),
         created: item.date_created,
       }),
     );
     setScheduledAll(all);
-    const first = all.find((item) => item.channel === (channel ?? openID()));
-    setScheduledHere(first ? { at: first.at } : null);
   }, []);
+  const scheduledIn = useMemo(() => waitingAt(scheduledAll), [scheduledAll]);
+  // The first due goes within seconds of its time, by the server's hand: read again then, and now and then while it can't go.
+  useEffect(() => {
+    const first = Math.min(...scheduledAll.map((one) => one.at.getTime()));
+    if (!Number.isFinite(first)) return;
+    const till = first + 8_000 - Date.now();
+    const timer = window.setTimeout(() => till <= DAY_MS && void loadScheduled(), till > 0 ? Math.min(till, DAY_MS) : 60_000);
+    return () => window.clearTimeout(timer);
+  }, [scheduledAll]);
   // The saved messages a page at a time, the newest saved first: what is
   // shown is read again as a whole as anything changes, and the next page as
   // the list's end comes into view (SavedPage). The files are read apart.
@@ -113,5 +144,5 @@ export function useMarks(shown: (raw: RawMessage) => ShownMessage, openID: () =>
     });
   }, []);
   const savedRead = { ...savedEnd, next: () => void loadMoreSaved(), again: () => void loadMoreSaved() };
-  return { pinned, saved, savedTotal, savedRead, scheduledAll, scheduledHere, loadPins, loadScheduled, loadSaved };
+  return { pinned, saved, savedTotal, savedRead, scheduledAll, scheduledIn, loadPins, loadScheduled, loadSaved };
 }

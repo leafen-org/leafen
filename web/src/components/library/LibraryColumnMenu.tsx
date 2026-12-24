@@ -1,3 +1,5 @@
+import { arrangeMenu, type MenuLine } from "@/lib/menuOrder";
+import { MenuPartRows } from "../menuRowsInOrder";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -78,11 +80,12 @@ function LibraryColumnPopover({ column,
   ), [anchor], undefined, { kind: "picker", inside: () => [root.current],
     onEscape: close, onOutsidePress: close });
   const sortable = column !== "source";
-  const items = [
+  const parts = arrangeMenu("column", [
     ...(column === "name" || column === "edited" ? ["edit-property"] : []),
     ...(onFilter ? ["filter"] : []), ...(sortable ? ["sort"] : []), ...(onGroup ? ["group"] : []),
     ...(onHide ? ["hide"] : []), "wrap",
-  ];
+  ], (key) => (key === "edit-property" ? "edit" : key) as MenuLine);
+  const items = parts.flatMap((part) => part.rows);
   const actionText = (key: string) => t(key === "edit-property" ? "editProperty" : key === "wrap" ? "wrapContent" : key);
   const picker = useNativeMenu({ items, open: true, menuRef, label: t("columnMenu", { name: label }), onClose: close,
     keyOf: key => key, textOf: actionText, disabledKeys: ["edit-property"], onAction: key => {
@@ -101,7 +104,7 @@ function LibraryColumnPopover({ column,
   return createPortal(<>
         <div {...picker.menuProps} ref={menuRef} className={menuStyles.columnMenu}
           style={{ position: "fixed", ...popoverPlacementStyle(place) }}>
-          {items.map(key => {
+          <MenuPartRows parts={parts} divider={<div className={menuStyles.columnMenuRule} role="separator" />}>{key => {
             const checked = key === "group" ? grouped : key === "wrap" ? wrapped : undefined;
             return <NativeMenuItem key={key} state={picker.state} itemKey={key} className={menuStyles.columnMenuItem}
               buttonRef={key === "sort" ? sortingButton : undefined} disabled={key === "edit-property"}
@@ -112,7 +115,7 @@ function LibraryColumnPopover({ column,
                 {key === "sort" ? <ChevronRight size="small" aria-hidden="true" />
                   : checked ? <CheckIcon size="small" aria-hidden="true" /> : null}</>}
             </NativeMenuItem>;
-          })}
+          }}</MenuPartRows>
         </div>
         {submenu.state.isOpen && sortable ? <LibrarySortMenu column={column} current={current} parentRef={menuRef} triggerRef={sortingButton}
           menuRef={sortingRef} menuOptions={submenu.submenuProps} focusOnOpen={submenu.state.focusStrategy !== null}

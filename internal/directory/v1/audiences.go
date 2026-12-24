@@ -9,9 +9,9 @@ import (
 	"leafen.org/leafen/internal/directory"
 )
 
-// Target audiences are Leafen's here beside Google's, whose API has none:
-// an ID, a name, what it is for, the domain a permission names it by, and
-// its members, people of the server and company groups
+// Target audiences are Leafen's own, as the Directory API has none: an ID, a
+// name, what it is for, the domain a permission names it by, and its members,
+// people of the server and company groups
 // (contracts/directory-target-audiences-wire.json).
 
 func (api *API) audienceResource(ctx context.Context, audience directory.TargetAudience) (audienceWire, error) {

@@ -1,7 +1,6 @@
-// A Work Object an app unfurled, as Slack's: its product's mark and name,
-// its title and kind, its fields in their order, its primary actions and
-// its comments' count; pressed, its details open beside the conversation
-// (EntityPane.tsx).
+// A Work Object an app unfurled: its product's mark and name, its title and
+// kind, its fields in their order, its primary actions and its comments' count;
+// pressed, its details open beside the conversation (EntityPane.tsx).
 import { useContext } from "react";
 
 import { act } from "./act";
@@ -9,7 +8,7 @@ import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { linkTarget } from "./mrkdwn";
 import { Picture } from "./OutsidePicture";
-import { messengerLanguage, type Words } from "./words";
+import { messengerLanguage, type Word, type Words } from "./words";
 import { PeopleContext } from "./usePeople";
 
 export type Field = {
@@ -30,8 +29,8 @@ export type Entity = {
 };
 export type EntityPlace = { channel: string; ts: string; url: string; entity: Entity; app?: string };
 
-// Slack's names of the fields of its kinds of entity.
-const LABELS: Record<string, string> = {
+// The Web API's names of the fields of its kinds of entity.
+const LABELS: Record<string, Word> = {
   status: "woStatus", assignee: "woAssignee", assigned_to: "woAssignee", due_date: "woDue", priority: "woPriority", description: "woDescription",
   severity: "woSeverity", service: "woService", created_by: "woCreatedBy", date_created: "woCreated", date_updated: "woUpdated",
   last_modified_by: "woModifiedBy", file_size: "woSize", mime_type: "woType", start_time: "woStart", end_time: "woEnd", location: "woLocation",
@@ -49,11 +48,11 @@ export function fieldsOf(entity: Entity): (Field & { key: string })[] {
 export function fieldLabel(t: Words, field: Field & { key: string }): string {
   if (field.label) return field.label;
   const word = LABELS[field.key];
-  return word ? t(word as never) : field.key.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+  return word ? t(word) : field.key.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
 }
 
-/** A field's value as Slack shows it: a person, a date, a time, a tag, a
- * link, yes or no, a picture, or its words. */
+/** A field's value as it shows: a person, a date, a time, a tag, a link, yes or no, a picture, or
+ * its words. */
 export function FieldValue({ field }: { field: Field }) {
   const { users } = useContext(PeopleContext);
   const language = messengerLanguage();

@@ -10,6 +10,7 @@
 // to them, by name, as they come back.
 import { useSyncExternalStore } from "react";
 import { shownFileName } from "@leafen/shared-web/fileNames";
+import { putInWith } from "@leafen/shared-web/workbookLocale";
 import { api, readAll, upload, type DriveFile } from "../api";
 import { ApiError } from "../refusals";
 import { personNow, signInChanged, workStopped } from "../asPerson";
@@ -24,6 +25,8 @@ export type Upload = {
   /** Whose it is: who was signed in as it was chosen. */
   person: string;
   name: string;
+  /** The kind the person's computer says it is, until it is an item. */
+  type?: string;
   size: number;
   sent: number;
   state: "running" | "done" | "failed" | "cancelled";
@@ -43,7 +46,7 @@ export type Upload = {
   again?: () => void;
 };
 
-/** How many files go up at once, as the original's uploads do. */
+/** How many files go up at once. */
 const UPLOADS_AT_ONCE = 3;
 /** How long after a file lands the lists read again, for the others landing meanwhile. */
 const LANDED_WAIT_MS = 1500;
@@ -93,7 +96,10 @@ function nextTurn() {
 export type Going = { person: string; file: File } & ({ parent: string; name?: string } | { replacing: string });
 
 async function send(going: Going, sent: (bytes: number) => void, signal: AbortSignal): Promise<Partial<Upload>> {
-  if (!("replacing" in going)) return { file: await upload(going.person, going.file, going.parent, sent, signal, going.name) };
+  if (!("replacing" in going)) {
+    const beside = putInWith({ type: going.file.type, name: going.name ?? going.file.name });
+    return { file: await upload(going.person, going.file, going.parent, sent, signal, going.name, beside && { appProperties: beside }) };
+  }
   const before = (await api.get(going.replacing)).headRevisionId;
   const file = await api.uploadVersion(going.replacing, going.file, sent, signal, going.person);
   const versions = await readAll((token) => api.revisions(going.replacing, token).then((answer) => ({ items: answer.revisions, next: answer.nextPageToken })))
@@ -116,7 +122,7 @@ export type FolderGoing = {
   failed: (error: unknown, again: () => void, items?: number) => void;
 };
 
-/** How many lines the batch being put in line has so far: they stand over the earlier ones, in the order they were chosen, as the original's. */
+/** How many lines the batch being put in line has so far: they stand over the earlier ones, in the order they were chosen. */
 let batched = 0;
 function putLine(line: Upload) {
   if (batched === 0) queueMicrotask(() => (batched = 0));
@@ -167,14 +173,17 @@ export function folderUpload(name: string, person: string, parent?: string): Fol
 export type UploadLine = { id: number; signal: AbortSignal };
 
 /** A file's line, there as it is picked or dropped: the server is asked first whether its name is free. */
-export function fileLine(name: string, size: number, person: string, parent?: string): UploadLine {
+export function fileLine(file: File, person: string, parent?: string, name = file.name): UploadLine {
   const id = nextId++;
   const controller = new AbortController();
-  putLine({ id, person, parent, name, size, sent: 0, state: "running", cancel: () => (controller.abort(), change(id, { state: "cancelled" })) });
+  putLine({ id, person, parent, name, type: file.type, size: file.size, sent: 0, state: "running", cancel: () => (controller.abort(), change(id, { state: "cancelled" })) });
   return { id, signal: controller.signal };
 }
 
-/** Takes a line away again: what it stands for waits for an answer first, or couldn't begin. */
+/** Gives a line the name its file or folder goes under. */
+export const nameLine = (line: { id: number }, name: string): void => change(line.id, { name: shownFileName(name) });
+
+/** Takes a line away again: what it stands for waits for an answer first, isn't wanted after all, or couldn't begin. */
 export function dropLine(line: { id: number }): void {
   set(uploads.filter((item) => item.id !== line.id));
 }
@@ -186,7 +195,7 @@ export function dropLine(line: { id: number }): void {
  */
 export function queueUpload(going: Going, refresh: () => void, folder?: FolderGoing, line?: UploadLine) {
   const { file } = going;
-  const { id, signal } = folder ?? line ?? fileLine(("name" in going && going.name) || file.name, file.size, going.person, "parent" in going ? going.parent : undefined);
+  const { id, signal } = folder ?? line ?? fileLine(file, going.person, "parent" in going ? going.parent : undefined, ("name" in going && going.name) || undefined);
   const tell = (patch: Partial<Upload>) => !folder && change(id, patch);
   const settled = () => {
     running--;

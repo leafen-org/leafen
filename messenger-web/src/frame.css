@@ -1,7 +1,5 @@
-/* The messenger's frame, laid out as Slack's: a 40px top bar, a 70px tab
-   rail, a sidebar and the view on a
-   rounded panel over the workspace theme's background. Dark theme first,
-   its colours as Slack's. */
+/* The messenger's frame: a 40px top bar, a 70px tab rail, a sidebar and the view on a rounded panel
+   over the workspace theme's background. Dark theme first. */
 
 html,
 body,
@@ -10,7 +8,7 @@ body,
   margin: 0;
 }
 
-/* Slack's scrollbars: a round gray thumb alone, wider under the pointer. */
+/* The scrollbars: a round gray thumb alone, wider under the pointer. */
 ::-webkit-scrollbar {
   width: 12px;
   height: 12px;
@@ -33,13 +31,18 @@ body,
 body {
   font: 15px/22.5px var(--m-font);
   color: var(--m-text);
-  /* Under them all, unseen, the shade they have along the top: the tab of the app's window goes on into it
-     (desktop/window_tab_hears.go). */
-  background:
-    radial-gradient(circle, var(--m-theme-glow) 20%, var(--m-clear) 80%),
-    conic-gradient(from 45deg, var(--m-theme-deep) 0%, var(--m-theme-glow) 25%, var(--m-theme-deep) 50%, var(--m-theme-glow) 75%, var(--m-theme-deep) 100%)
-    color-mix(in srgb, var(--m-theme-deep), var(--m-theme-glow));
   overflow: hidden;
+}
+/* What stands in place of the whole client — a wall, the first workspace's
+   steps, a part that couldn't be drawn — scrolls itself in a window shorter
+   than it: the page behind doesn't. */
+.m-factor-wall,
+.m-broken-whole,
+.m-start {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 button {
@@ -71,6 +74,8 @@ select {
   grid-template-columns: 70px 1fr;
   grid-template-rows: 40px minmax(0, 1fr) auto;
   height: 100%;
+  /* Nothing of it past the window's foot moves the whole up as something in it is brought into view. */
+  overflow: clip;
 }
 
 /* The server's standing (moved, paused, a standby) along the panel's bottom. */
@@ -81,7 +86,7 @@ select {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin: 0 5px 5px 1px;
+  margin-block: 0 5px; margin-inline: 1px 5px;
   padding: 8px 16px;
   border-radius: 6px;
   background: var(--m-raised);
@@ -102,8 +107,8 @@ select {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  padding-right: 10px;
-  padding-left: 70px;
+  padding-inline-end: 10px;
+  padding-inline-start: 70px;
 }
 .m-icon-button {
   display: inline-grid;
@@ -120,12 +125,12 @@ select {
   align-items: center;
   gap: 8px;
   height: 28px;
-  padding: 5px 5px 5px 12px;
+  padding-block: 5px; padding-inline: 12px 5px;
   border-radius: 6px;
-  /* A ground and a veil over it, as Slack's search box has. */
+  /* A ground and a veil over it. */
   background: linear-gradient(var(--m-search-over), var(--m-search-over)), var(--m-search);
   color: var(--m-search-text);
-  text-align: left;
+  text-align: start;
   box-sizing: border-box;
 }
 .m-search span {
@@ -136,11 +141,13 @@ select {
 .m-top-end {
   display: flex;
   justify-content: flex-end;
-  padding-right: 8px;
+  padding-inline-end: 8px;
 }
 
 /* Tab rail */
+/* Down to the window's foot, beside the bands along the panel's bottom. */
 .m-rail {
+  grid-row: 2 / span 4;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -213,11 +220,11 @@ select {
 
 /* The panel: sidebar and view */
 .m-panel {
+  position: relative;
   display: grid;
   grid-template-columns: var(--sidebar-width, 318px) minmax(0, 1fr);
-  margin: 1px 5px 5px 1px;
+  margin-block: 1px 5px; margin-inline: 1px 5px;
   border-radius: 6px;
-  overflow: hidden;
   min-height: 0;
 }
 
@@ -232,7 +239,7 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px 9px 8px;
+  padding-block: 9px; padding-inline: 8px 12px;
 }
 .m-workspace-name {
   display: flex;
@@ -262,11 +269,11 @@ select {
   gap: 8px;
   width: 100%;
   height: 28px;
-  padding: 0 8px 0 16px;
+  padding-block: 0; padding-inline: 16px 8px;
   border-radius: 6px;
   font: 400 15px/28px var(--m-font);
   color: var(--m-sidebar-text);
-  text-align: left;
+  text-align: start;
   box-sizing: border-box;
 }
 .m-row:hover {
@@ -313,7 +320,7 @@ select {
   font: 400 15px/28px var(--m-font);
 }
 .m-section-tools {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: none;
   gap: 2px;
 }
@@ -350,7 +357,7 @@ select {
   display: flex;
   align-items: center;
   height: 49px;
-  padding: 0 12px 0 18px;
+  padding-block: 0; padding-inline: 18px 12px;
   gap: 4px;
   flex: none;
 }
@@ -374,43 +381,10 @@ select {
   flex: none;
 }
 .m-title > :not(svg) + .m-title-name {
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 .m-title:hover {
   background: var(--m-hover-faint);
-}
-.m-header-end {
-  flex: none;
-  margin-left: auto;
-  display: flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: 4px;
-  color: var(--m-icon);
-}
-.m-members {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 4px;
-  font-size: 13px;
-}
-.m-huddle {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--m-line);
-  border-radius: 6px;
-  height: 28px;
-}
-.m-huddle > button {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 6px;
-  font: 700 13px var(--m-font);
 }
 /* A conversation's list with what lies over it. */
 .m-list {
@@ -420,11 +394,11 @@ select {
   display: flex;
   flex-direction: column;
 }
-/* What came below while the reader is further up: Slack's blue pill. */
+/* What came below while the reader is further up: a blue pill. */
 .m-new-below {
   position: absolute;
-  top: 12px;
-  left: 50%;
+  top: 6px;
+  left: 50%; /* physical: centred on its own box in either direction */
   transform: translateX(-50%);
   z-index: 5;
   display: flex;
@@ -437,18 +411,19 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 4px 0 14px;
+  height: fit-content; min-height: 28px;
+  padding-block: 0; padding-inline: 14px 4px;
   color: inherit;
   font: 700 13px var(--m-font);
 }
-.m-new-up {
-  transform: rotate(180deg);
-}
 .m-new-below > button:last-child {
-  padding: 0 12px 0 8px;
+  padding-block: 0; padding-inline: 8px 12px;
 }
 
+/* How far in from the sides a message stands: nearer in a conversation and its thread than on a page of them. */
+.m-client:not([data-simple]) :is(.m-messages, .m-thread-body) {
+  --row-side: 16px;
+}
 .m-messages {
   flex: 1;
   overflow-y: auto;
@@ -466,38 +441,15 @@ select {
   color: var(--m-text-bright);
   font: 900 22px/1.3 var(--m-font);
 }
-.m-day {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  margin: 8px 0;
-}
-.m-day::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: var(--m-line);
-}
-.m-day > .m-menu-holder > button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 8px 0 16px;
-  border: 1px solid var(--m-line);
-  border-radius: 24px;
-  background: var(--m-view);
-  color: var(--m-text-bright);
-  font: 700 13px/27px var(--m-font);
-}
+/* Its picture 8 from the top, its name and words from 4 over it. */
 .m-message {
   display: grid;
   grid-template-columns: 36px 1fr;
-  gap: 8px;
-  padding: 8px 20px;
+  gap: 0 8px;
+  padding: 8px var(--row-side, 20px) 4px;
+}
+.m-message > .m-avatar + div {
+  margin-top: -4px;
 }
 .m-message:hover {
   background: var(--m-message-hover);
@@ -512,7 +464,7 @@ select {
   font: 900 15px/22.5px var(--m-font);
 }
 .m-time {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: var(--m-text-dim);
   font: 400 12px/18px var(--m-font);
 }

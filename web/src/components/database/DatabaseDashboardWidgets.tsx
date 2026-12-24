@@ -362,7 +362,7 @@ export function DatabaseDashboardWidgets({
         </div>
       )}
       {drawn.length === 0 && editable && (
-        // An empty dashboard: the first widget's place is one "조회수 보기"
+        // An empty dashboard: the first widget's place is one "보기 추가"
         // button, its whole frame, marks and pill alike.
         <button type="button" className={styles.emptyFrame} data-dashboard-empty data-dashboard-widget-add
           aria-label={labels.addFirstDashboardWidget} onClick={() => void add({ rowIndex: 0, newRow: true })}>

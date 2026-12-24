@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
-import { administratorErrorCodes, type AdministratorBackupProgress } from "@/administratorWire.generated";
+import { administratorErrorCodes, type AdministratorBackupProgress, type AdministratorReplicaLacks } from "@/administratorWire.generated";
 import { AppSelect } from "@/components/AppSelect";
 import { SettingSwitch } from "@/components/admin/AdministratorSettingRows";
 import { canChooseServerFolder, chooseServerFolder, listSyncFolders, SYNC_SERVICE_NAMES, syncFolderPlace, type SyncFolder } from "@/lib/deviceFolder";
@@ -16,7 +16,7 @@ import { noteRestoreChosenHere, readServerDataEpoch } from "@/lib/dataEpoch";
 import { thisWindowKey } from "@/lib/thisWindowWords";
 import { useSeenSetupStatus } from "@/lib/useSeenSetupStatus";
 import { BACKUP_PLACE_FIELDS, BACKUP_PLACE_PATH_STYLE, BACKUP_PLACE_TARGET_LABELS, backupPlacePlaceholder } from "@/lib/backupPlaceFields";
-import { keepSetupRestoreSignIn, takeSetupRestoreSignIn, type SetupRestoreChoice, type SetupRestorePlace, type SetupRestorePlaceInput } from "@/lib/setupRestore";
+import { keepSetupRestoreSignIn, takeSetupRestoreSignIn, type SetupRestoreChoice, type SetupRestoreFailure, type SetupRestorePlace, type SetupRestorePlaceInput } from "@/lib/setupRestore";
 import styles from "../AuthGate.module.css";
 import own from "./SetupRestore.module.css";
 import { SETUP_CODE_KEYBOARD } from "./codeKeyboard";
@@ -24,6 +24,7 @@ import { SetupCodePlace, useSetupStart } from "./SetupCodePlace";
 import { SetupRestoreAgent } from "./SetupRestoreAgent";
 import { backupFailureDetails, backupPlaceUnavailable, backupRefusalDetails } from "../admin/scheduledBackupFailure";
 import { BackupProgressLine } from "../admin/BackupProgress";
+import { ReplicaLacks, replicaWithoutLabel } from "../admin/ReplicaLacks";
 import { followSetupRestore } from "@/lib/setupRestoreFollow";
 
 export { SetupBackupsOff } from "./SetupBackupsOff";
@@ -77,6 +78,9 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
   // restore pressed again, with the refusal still said, takes it over all the same.
   const [sendingSeen, setSendingSeen] = useState(false);
   const anyway = sendingSeen && Boolean(error) && choice === "replica";
+  // What the replica lacks: nothing was restored yet, and pressed again it is restored without that.
+  const [lacks, setLacks] = useState<AdministratorReplicaLacks | null>(null);
+  const without = lacks && choice === "replica" ? lacks : null;
   const containerFolder = useSeenSetupStatus()?.containerFolder ?? "";
   const codeGiven = useSetupStart().codeGiven;
   const field = (name: string) => fields[name] ?? "";
@@ -84,6 +88,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     setFields((current) => ({ ...current, [name]: value }));
     setPlace(null);
     setChoice(null);
+    setLacks(null);
     setError("");
   };
 
@@ -156,6 +161,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     setSendingSeen(cause instanceof LeafenApiError && cause.code === administratorErrorCodes.replicaPrimarySending);
     if (cause instanceof LeafenApiError) {
       if (cause.code === administratorErrorCodes.replicaPrimarySending) return authWords("authGate:setupRestorePrimarySending");
+      if (cause.code === administratorErrorCodes.replicaIncomplete) return authWords("serverConsole:restore.replicaIncomplete");
       // A code missing is asked for; a wrong one says so (productErrorLine). Either opens its field.
       if (cause.code === administratorErrorCodes.setupCodeRequired || cause.code === administratorErrorCodes.setupCodeInvalid) {
         setCodeAsked(true);
@@ -196,13 +202,23 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     }
   }
 
+  function stopped({ code, message, reason, cause, lacks: lacking }: SetupRestoreFailure) {
+    setError(failed(new LeafenApiError(code, 422, "", message), "administratorScheduledBackup.restore"));
+    setFailureReason(authLine((say) => backupFailureDetails(reason, cause, code, say)));
+    if (lacking) setLacks(lacking);
+  }
+
   async function restore() {
     if (busy || !choice) return;
     setBusy(true);
     setError("");
     setFailureReason("");
     try {
-      const result = await api.setupRestore({ ...input(), choice, ...(anyway ? { takeOver: true } : {}) });
+      const result = await api.setupRestore({ ...input(), choice, ...(anyway ? { takeOver: true } : {}), ...(without ? { withoutMissing: true } : {}) });
+      if (result.failure) {
+        stopped(result.failure);
+        return;
+      }
       keepSetupRestoreSignIn(result.signIn);
       // Still being put together, it is followed here with its progress
       // (2026-11-22: a large backup was cut off at the 30-second answer limit).
@@ -211,9 +227,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
         const followed = await followSetupRestore(result.watch, setRestoreProgress);
         setRestoreProgress(null);
         if (followed.failure) {
-          setError(failed(new LeafenApiError(followed.failure.code, 422, "", followed.failure.message), "administratorScheduledBackup.restore"));
-          const { reason, cause, code } = followed.failure;
-          setFailureReason(authLine((say) => backupFailureDetails(reason, cause, code, say)));
+          stopped(followed.failure);
           return;
         }
       }
@@ -338,7 +352,9 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
               data-chosen={choice === "replica" || undefined} onClick={() => setChoice("replica")} data-setup-restore-choice="replica">
               <span>{place.replica.ownerOrigin
                 ? t("setupRestoreReplicaOf", { address: place.replica.ownerOrigin }) : t("setupRestoreReplica")}</span>
-              <small>{place.replica.readable ? t("setupRestoreLastChange", { time: time(place.replica.lastChangeAt) }) : t("setupRestoreUnreadable")}</small>
+              {/* Its last change shows where the server could read it. */}
+              {!place.replica.readable ? <small>{t("setupRestoreUnreadable")}</small>
+                : place.replica.lastChangeAt ? <small>{t("setupRestoreLastChange", { time: time(place.replica.lastChangeAt) })}</small> : null}
             </button>
           ) : null}
           {place.snapshots.map((snapshot) => (
@@ -362,10 +378,12 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       ) : null}
       {errorLine}
       {error && sayAuthLine(failureReason) ? <p className={styles.fieldHelp} data-setup-restore-reason>{sayAuthLine(failureReason)}</p> : null}
+      {without && !busy ? <ReplicaLacks lacks={without} /> : null}
       {restoreProgress ? <BackupProgressLine progress={restoreProgress} /> : null}
-      {place && choice ? (
+      {place && choice && !(without && !without.restorable) ? (
         <button className={styles.primary} type="button" disabled={busy} onClick={() => void restore()} data-setup-restore-confirm>
-          {busy ? t("setupRestoreWorking") : anyway ? t("setupRestoreTakeOverAnyway") : t("setupRestoreConfirm")}
+          {busy ? t("setupRestoreWorking") : anyway ? t("setupRestoreTakeOverAnyway")
+            : without ? t(`serverConsole:${replicaWithoutLabel(without)}`) : t("setupRestoreConfirm")}
         </button>
       ) : null}
       {/* One main button at a time: once a backup is chosen it is "복원", and looking

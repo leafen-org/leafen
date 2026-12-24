@@ -21,10 +21,11 @@ import (
 // linked view — by its first source's name. A source sent to the trash with
 // its views doesn't count, as it doesn't for its database's own name: an
 // untitled full-page one left with one so goes by that one's name. MCP's
-// fetch heads an inline one of several by that name too, its rows' ancestor
-// line and path, its tag on its page and the trash tools' answers
-// (databaseOwnName, mcpDatabaseOfSeveralTitle), in the trash or out of it,
-// as the API's title; one deleted from its page by the name it
+// fetch heads an inline one of several by that name too, its tag on its
+// page and the trash tools' answers (databaseOwnName,
+// mcpDatabaseOfSeveralTitle), in the trash or out of it, as the API's title,
+// while its rows' ancestor line and path name one without a name by its own
+// sources alone, as its page heads it (mcpAncestorWalk.listedName); one deleted from its page by the name it
 // went by there (deleted_database_name.go); the API's title of it and of
 // its child_database block (notion_database_api_name.go). databaseNameFrom
 // alone decides, and databaseNamingSources which of its sources count: on
@@ -43,13 +44,18 @@ import (
 // Sourced says it holds a source at all; Several that it holds two or more
 // sources counted, and so is named apart from them: an inline one by the
 // name it keeps (Title), a full-page one by its page's title, either
-// without one by Sources.
+// without one by Sources. Hidden says one of the sources it shows from other
+// databases is closed to who it is named for, and left out of Sources; one
+// of several left so with a single name goes by it, Kept false, as it is by
+// Sources: Kept says its Title is the name an inline one keeps of its own.
 type databaseContainerName struct {
 	PageID   string
 	Kind     string
 	FullPage bool
 	Sourced  bool
 	Several  bool
+	Hidden   bool
+	Kept     bool
 	Title    string
 	Spans    []graphTextSpan
 	Sources  []databaseNameRead
@@ -57,10 +63,11 @@ type databaseContainerName struct {
 
 // databaseNameSource is one of a database's sources as it names it, Gone
 // for one of its own sent to the trash with its views, which doesn't count,
-// and Linked (databaseNameRead) for one it shows from another database.
+// and Linked (databaseNameRead) for one it shows from another database,
+// Closed to the reader it is named for (database_names_for_reader.go).
 type databaseNameSource struct {
 	databaseNameRead
-	Gone bool
+	Gone, Closed bool
 }
 
 // databaseNaming says where a database is named: on the screen — its
@@ -82,13 +89,15 @@ func databaseNameFrom(
 	if naming == databaseNamingAPI {
 		sources = slices.DeleteFunc(slices.Clone(sources), func(source databaseNameSource) bool { return source.Linked })
 	}
-	own := []databaseNameRead{}
+	own, shown := []databaseNameRead{}, []databaseNameRead{}
 	for _, source := range databaseNamingSources(sources,
 		func(source databaseNameSource) bool { return source.Gone }, func(source databaseNameSource) bool { return source.Linked }) {
-		own = append(own, source.databaseNameRead)
+		if own = append(own, source.databaseNameRead); !source.Closed {
+			shown = append(shown, source.databaseNameRead)
+		}
 	}
 	several := kind == databaseContainerKindSource && len(own) > 1
-	name := databaseContainerName{Kind: kind, FullPage: fullPage, Sourced: len(own) > 0, Several: several}
+	name := databaseContainerName{Kind: kind, FullPage: fullPage, Sourced: len(own) > 0, Several: several, Hidden: len(shown) < len(own)}
 	// Its page's title names a full-page one, but its API's of one source of
 	// its own by that one's, which its page's title keeps apart from while it
 	// shows one from another database beside it (full_page_database_name.go:
@@ -99,14 +108,18 @@ func databaseNameFrom(
 		name.Title = pageTitle
 	case several:
 		kept := inlineDatabaseKeptName(content)
-		name.Title, name.Spans = kept.Title, kept.Spans
-	case len(own) > 0:
+		name.Title, name.Spans, name.Kept = kept.Title, kept.Spans, kept.Title != ""
+	case len(own) > 0 && len(shown) == len(own):
 		name.Title, name.Spans = own[0].Title, own[0].Spans
 	}
 	// An untitled full-page one of several left with one source by the
 	// trash goes by that one's name (full_page_database_sources_name.go).
 	if name.Title == "" && (several || fullPage && kind == databaseContainerKindSource && len(sources) > 1 && len(own) == 1) {
-		name.Sources = own
+		if len(own) > 1 && len(shown) == 1 {
+			name.Title, name.Spans = shown[0].Title, shown[0].Spans
+		} else {
+			name.Sources = shown
+		}
 	}
 	return name
 }
@@ -137,20 +150,18 @@ func databaseNamingSources[T any](sources []T, gone, linked func(T) bool) []T {
 	return kept
 }
 
-// databaseContainerNames reads the names of the databases listed by their
-// containers' IDs, as the screen names them.
-func databaseContainerNames(app core.App, containerIDs []string) (map[string]databaseContainerName, error) {
-	return databaseContainerNamesBy(app, containerIDs, databaseNamingShown)
-}
-
-// databaseContainerAPINames reads them as their API names them, by their own
-// sources alone.
+// databaseContainerAPINames reads the names of the databases listed by their
+// containers' IDs as their API names them, by their own sources alone.
 func databaseContainerAPINames(app core.App, containerIDs []string) (map[string]databaseContainerName, error) {
-	return databaseContainerNamesBy(app, containerIDs, databaseNamingAPI)
+	return databaseContainerNamesBy(app, containerIDs, databaseNamingAPI, nil)
 }
 
-// databaseContainerNamesBy reads them where naming names them.
-func databaseContainerNamesBy(app core.App, containerIDs []string, naming databaseNaming) (map[string]databaseContainerName, error) {
+// databaseContainerNamesBy reads them where naming names them, by the
+// sources they link that open to who the closer reads for
+// (database_names_for_reader.go).
+func databaseContainerNamesBy(
+	app core.App, containerIDs []string, naming databaseNaming, closer func() searchMentionCloser,
+) (map[string]databaseContainerName, error) {
 	names := map[string]databaseContainerName{}
 	encoded, err := json.Marshal(containerIDs)
 	if len(containerIDs) == 0 || err != nil {
@@ -181,11 +192,11 @@ func databaseContainerNamesBy(app core.App, containerIDs []string, naming databa
 		Title       string `db:"title"`
 		Spans       string `db:"title_spans"`
 		Gone        bool   `db:"gone"`
-		Linked      bool   `db:"linked"`
+		From        string `db:"source_container_id"`
 	}{}
 	if err := app.DB().NewQuery(`
 		SELECT [[place]].[[container_id]], [[source]].[[title]], COALESCE([[source]].[[title_spans]], '') AS [[title_spans]],
-			[[place]].[[source_container_id]] != '' AS [[linked]],
+			[[place]].[[source_container_id]],
 			[[place]].[[data_source_id]] IN (
 				SELECT [[trashed]].[[value]] FROM json_each(COALESCE(NULLIF(` + databaseBlockContentSQL("[[container]]", "[[block]]") + `, ''), '{}'),
 					'$.` + databaseTrashedWithViewsField + `') AS [[trashed]]) AS [[gone]]
@@ -200,9 +211,10 @@ func databaseContainerNamesBy(app core.App, containerIDs []string, naming databa
 	}
 	named := map[string][]databaseNameSource{}
 	for _, source := range sources {
+		linked := source.From != ""
 		named[source.ContainerID] = append(named[source.ContainerID], databaseNameSource{
-			databaseNameRead: databaseNameRead{Title: source.Title, Spans: decodeStoredTextSpans(source.Spans), Linked: source.Linked},
-			Gone:             source.Gone,
+			databaseNameRead: databaseNameRead{Title: source.Title, Spans: decodeStoredTextSpans(source.Spans), Linked: linked},
+			Gone:             source.Gone, Closed: linked && naming == databaseNamingShown && !linkedSourceNamed(closer, source.From),
 		})
 	}
 	for _, container := range containers {
@@ -220,20 +232,22 @@ func databaseContainerNamesBy(app core.App, containerIDs []string, naming databa
 func databaseContainerNamesAsRead(
 	app core.App, closer func() searchMentionCloser, containerIDs []string,
 ) (map[string]string, map[string][]databaseSourceTitle, error) {
-	names, err := databaseContainerNames(app, containerIDs)
+	names, err := databaseContainerNamesFor(app, closer, containerIDs)
 	if err != nil {
 		return nil, nil, err
 	}
 	titles, sources := make(map[string]string, len(names)), map[string][]databaseSourceTitle{}
 	pageTitles := map[string]*string{}
 	for id, name := range names {
-		titles[id] = databaseNameAsRead(closer, name.Title, name.Spans)
+		titles[id] = containerNameSaidNow(app, id, databaseNameSpansAsRead(closer, name.Title, name.Spans))
 		if name.FullPage {
 			title := name.Title
 			pageTitles[name.PageID] = &title
 		}
 		for _, source := range name.Sources {
-			sources[id] = append(sources[id], databaseSourceTitle{Title: databaseNameAsRead(closer, source.Title, source.Spans), Linked: source.Linked})
+			sources[id] = append(sources[id], databaseSourceTitle{
+				Title: containerNameSaidNow(app, id, databaseNameSpansAsRead(closer, source.Title, source.Spans)), Linked: source.Linked,
+			})
 		}
 	}
 	// A full-page database's title as its page's is read (page_name_mentions.go).

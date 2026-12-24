@@ -1,9 +1,8 @@
-// "모든 에이전트", as Slack's: the agents installed here — apps one talks
-// with — each opened to talk with it; with none, what they are and where to
-// find one (the apps). Slack's other tab, its own marketplace of agents, has
-// no counterpart here.
+// "모든 에이전트": the agents installed here — apps one talks with — each
+// opened to talk with it; with none, what they are and where to find one (the
+// apps). There is no marketplace of agents.
 import * as I from "../icons";
-import { AppMark } from "../apps/AppPage";
+import { AppMark } from "../apps/AppMark";
 import type { Offers } from "../kit/useOffers";
 import type { Words } from "../words";
 

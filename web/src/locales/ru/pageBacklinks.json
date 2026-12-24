@@ -9,7 +9,7 @@
     "partial_many": "{{count}}+ обратных ссылок",
     "partial_other": "{{count}}+ обратной ссылки"
   },
-  "private": "Приватное",
+  "private": "Личное",
   "more": {
     "loading": "Загрузка обратных ссылок…"
   },

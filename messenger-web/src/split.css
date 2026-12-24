@@ -16,7 +16,7 @@
 }
 .m-activity-row[aria-current="true"],
 .m-activity-row[aria-current="true"]:hover {
-  background: var(--m-link-soft);
+  background: var(--m-highlight);
 }
 .m-activity-chip:disabled {
   opacity: 0.5;
@@ -29,9 +29,19 @@
   align-items: center;
   min-width: 0;
 }
+/* What a side pane's head does — ‹, ⋮, ✕ — stands in a box a little larger than a line's icons do. */
+.m-thread-head .m-icon-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.m-thread-head .m-icon-button > svg {
+  width: 20px;
+  height: 20px;
+}
 
-/* A search's results: as wide as Slack's alone, the half's width beside what
-   one of them opened. */
+/* A search's results: of a width of their own alone, the half's width beside what one of them
+   opened. */
 .m-search-page {
   flex: 1;
   min-height: 0;
@@ -266,9 +276,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* A canvas or a list opened in a split view beside what was open, as
-   Slack's "분할 보기로 열기": in the thread's place, ☆ · its name · ⋮ · ✕
-   above it. */
+/* A canvas or a list opened in a split view beside what was open ("분할 보기로 열기"): in the
+   thread's place, ☆ · its name · ⋮ · ✕ above it. */
 .m-thread.m-split-given {
   overflow: hidden;
 }

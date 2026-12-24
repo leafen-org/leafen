@@ -1,15 +1,19 @@
-// A list's keys, as the original's shortcuts dialog lists them: arrows move
-// the pick (⇧ widens it, ⌘ moves without picking, ⇧Space picks or unpicks),
-// ⌘C/⌘X/⌘V copy, cut and paste items, ⇧⌘V pastes shortcuts, and the keys of
-// the item menus act on what is picked; the first letters typed find a name.
+// A list's keys, as the shortcuts dialog lists them: arrows move the pick (⇧
+// widens it, ⌘ moves without picking, ⇧Space picks or unpicks), ⌘C/⌘X/⌘V copy,
+// cut and paste items, ⇧⌘V pastes shortcuts, and the keys of the item menus act
+// on what is picked; the first letters typed find a name.
 import { useEffect, useRef, type RefObject } from "react";
+import { aheadKey, backKey, fromStart, sidesOf, startOf } from "@leafen/shared-web/readingSides";
 import type { DriveFile } from "../api";
 import { t } from "../i18n";
 import { mac, typingIn, useListCommands } from "../shell/keys";
 import type { Actions } from "./actions";
 import { hold, pasted, pastedItems, wordsOf } from "./clipboard";
 import { allCan, canPutAway } from "./each";
+import { brokenOf } from "./shortcuts";
 import { guideUrl, openOutside } from "../shell/guide";
+import { inList, reach, rowOf, standing, useListKeyboard } from "./listKeyboard";
+import { stretched } from "./picking";
 
 export type ListKeys = {
   files: DriveFile[] | null;
@@ -34,12 +38,12 @@ export type ListKeys = {
   showCard: (id: string | null) => void;
   sounds: boolean;
   notify: (text: string, actions?: { label: string; run: () => void }[]) => void;
-  /** A list of what was put away (the trash), as the original's: its items are picked, opened, restored or
+  /** A list of what was put away (the trash): its items are picked, opened, restored or
    *  deleted for good — Delete deletes them for good — and the keys that change, copy or move items stay out. */
   kept?: boolean;
 };
 
-/** The tile straight over or under an item in the grid, as the original's arrows go: the
+/** The tile straight over or under an item in the grid: the
  *  next row's tile in the same column, or none (the keyboard stays) where that row has none
  *  there — the folders' short tiles and the files' rows alike. */
 function tileAcross(area: HTMLElement | null, id: string, down: boolean): string | null {
@@ -52,42 +56,31 @@ function tileAcross(area: HTMLElement | null, id: string, down: boolean): string
   return tiles.find(({ box }) => Math.round(box.top) === row && Math.abs(box.left - me.box.left) < box.width / 2)?.tile.dataset.id ?? null;
 }
 
-function rowOf(area: HTMLElement | null, id: string): HTMLElement | null {
-  return area?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`) ?? null;
-}
-
-/** Takes the keyboard to an item, so a screen reader reads it; to one of a long list not drawn yet as the next frame draws it (drawnRows.ts). */
-function reach(area: HTMLElement | null, id: string, again = true): void {
-  const row = rowOf(area, id);
-  if (!row && again) return void window.requestAnimationFrame(() => reach(area, id, false));
-  row?.focus({ preventScroll: true });
-  row?.scrollIntoView({ block: "nearest" });
-}
-
 export function useListKeys(keys: ListKeys): void {
   const latest = useRef(keys);
   latest.current = keys;
   const typed = useRef({ text: "", at: 0 });
   /** Where a ⌘V pressed pastes, until the paste it brings comes. */
   const pasting = useRef<{ folder: DriveFile; shortcuts: boolean } | null>(null);
+  useListKeyboard(keys);
 
   useListCommands((command) => {
     const k = latest.current;
     const target = k.picked[0] ?? k.files?.find((file) => file.id === k.cursor);
     if (command === "up") k.goUp?.();
-    // ^A and ⇧F10 open the item's menu where its ⋮ opens it, as the original's: at the row's end, ending at the ⋮.
+    // ^A and ⇧F10 open the item's menu where its ⋮ opens it: at the row's end, ending at the ⋮.
     if (command === "more" && target) {
       const row = rowOf(k.area.current, target.id);
       const more = row?.querySelector<HTMLElement>("[aria-haspopup=menu]")?.getBoundingClientRect();
       const box = row?.getBoundingClientRect();
-      if (more) k.openMenu(target, more.right - 320, more.bottom);
-      else k.openMenu(target, box ? box.left + 48 : 200, box ? box.bottom : 200);
+      if (more) k.openMenu(target, fromStart(sidesOf(more).end - 320), more.bottom);
+      else k.openMenu(target, fromStart(box ? sidesOf(box).start + 48 : 200), box ? box.bottom : 200);
     }
     if (command === "folderMenu" && k.openFolderMenu) {
       const crumb = document.querySelector<HTMLElement>(".view-title .crumb.current")?.getBoundingClientRect();
-      k.openFolderMenu(crumb?.left ?? 280, (crumb?.bottom ?? 120) + 4);
+      k.openFolderMenu(crumb ? startOf(crumb) : fromStart(280), (crumb?.bottom ?? 120) + 4);
     }
-    // ⇧⌘F over a pick lets the pick go, as the original's, so the filter bar is back in its place for the keyboard.
+    // ⇧⌘F over a pick lets the pick go, so the filter bar is back in its place for the keyboard.
     if (command === "filters" && k.picked.length) {
       k.setSelected(new Set());
       const toBar = (left: number) => window.requestAnimationFrame(() => {
@@ -99,7 +92,7 @@ export function useListKeys(keys: ListKeys): void {
     }
     if (command === "items") {
       const first = target ?? k.files?.[0];
-      if (first) k.setCursor(first.id);
+      if (first) (k.setCursor(first.id), k.setAnchor(first.id));
       (first && rowOf(k.area.current, first.id) ? rowOf(k.area.current, first.id) : k.area.current)?.focus();
     }
   });
@@ -120,26 +113,27 @@ export function useListKeys(keys: ListKeys): void {
         run();
       };
 
-      // Moving: arrows, a row a step in a list (→ and ← too, as the original's), a tile or a row of tiles in a grid.
+      // Moving: arrows, a row a step in a list (→ and ← too), a tile or a row of tiles in a grid.
       const grid = k.layout === "grid";
-      const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 };
+      const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, [aheadKey()]: 1, [backKey()]: -1 };
       const by = steps[event.key];
       if (by && list.length && !event.altKey) {
         event.preventDefault();
         const at = list.findIndex((file) => file.id === (k.cursor ?? picked[picked.length - 1]?.id));
+        // With none picked and the keyboard on none, it starts at the one the list has it stand on.
+        const start = at < 0 ? list.find((file) => file.id === standing()) : undefined;
         // In a grid, up and down go to the tile in the same column, and stay where there is none.
         const across = grid && at >= 0 && (event.key === "ArrowDown" || event.key === "ArrowUp");
         const over = across ? tileAcross(k.area.current, list[at].id, event.key === "ArrowDown") : null;
         if (across && !over) return;
-        const next = over ? list.find((file) => file.id === over) ?? list[at] : list[at < 0 ? (by > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, at + by))];
+        const next = start ?? (over ? list.find((file) => file.id === over) ?? list[at] : list[at < 0 ? (by > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, at + by))]);
         k.setCursor(next.id);
         reach(k.area.current, next.id);
-        if (command) return;
-        if (event.shiftKey) {
-          const from = list.findIndex((file) => file.id === (k.anchor ?? next.id));
-          const to = list.findIndex((file) => file.id === next.id);
-          const [start, end] = from < to ? [from, to] : [to, from];
-          return k.setSelected(new Set(list.slice(Math.max(0, start), end + 1).map((file) => file.id)));
+        // Moved without picking, ⇧ goes on from here, what was picked before kept.
+        if (command) return k.setAnchor(next.id);
+        if (event.shiftKey && picked.length) {
+          const run = stretched(list, picked, k.anchor, list[at]?.id ?? next.id, next.id);
+          return k.setSelected(run.picked), k.setAnchor(run.anchor);
         }
         k.setSelected(new Set([next.id]));
         return k.setAnchor(next.id);
@@ -154,14 +148,15 @@ export function useListKeys(keys: ListKeys): void {
         });
       }
       if (event.altKey && !command && event.key === "ArrowUp") return k.goUp ? act(k.goUp) : undefined;
-      if (event.altKey && !command && event.key === "ArrowRight" && current) return act(() => k.showCard(current.id));
-      if (event.key === "Escape") return k.setSelected(new Set());
+      if (event.altKey && !command && event.key === aheadKey() && current) return act(() => k.showCard(current.id));
+      // On another part of the page (the folder's title, the places) Escape is that part's: what is picked stays.
+      if (event.key === "Escape") return inList(k.area.current, event.target) ? k.setSelected(new Set()) : undefined;
 
       // The item menus' keys, on what is picked.
       if (event.altKey && command && letter) {
         if (k.kept) return;
         if (letter === "E" && current && allCan([current], "canRename")) return act(() => k.actions.rename(current));
-        if (letter === "M" && picked.length && allCan(picked, "canMoveItemWithinDrive")) return act(() => k.actions.move(picked));
+        if (letter === "M" && picked.length && allCan(picked, "canMoveItemWithinDrive") && !picked.some(brokenOf)) return act(() => k.actions.move(picked));
         if (letter === "A" && picked.length) return act(() => k.actions.share(picked));
         if (letter === "S" && picked.length) return act(() => void k.actions.star(picked));
         if (letter === "P" && current) return act(() => k.actions.preview(current, picked));
@@ -171,7 +166,7 @@ export function useListKeys(keys: ListKeys): void {
       if (command && !event.shiftKey && !event.altKey && letter === "A") {
         return act(() => {
           k.setSelected(new Set(list.map((file) => file.id)));
-          // As the original's, the focus goes to the first item: an arrow after it goes on from there.
+          // The focus goes to the first item: an arrow after it goes on from there.
           if (list[0]) (k.setCursor(list[0].id), k.setAnchor(list[0].id), reach(k.area.current, list[0].id));
           // What isn't read yet joins as it comes, unless something else was picked meanwhile.
           void k.all().then((whole) => {
@@ -180,20 +175,20 @@ export function useListKeys(keys: ListKeys): void {
         });
       }
       if (command && event.key === "Enter" && current) return act(() => k.actions.openInNewTab(current));
-      // As the original's, a copy's or a cut's notice leads to how the drive's clipboard works.
+      // A copy's or a cut's notice leads to how the drive's clipboard works.
       const more = [{ label: t("toast.learnMore"), run: () => openOutside(guideUrl("cut-copy-and-paste")) }];
-      // ⌘C and ⌘X put the items' linked names on the clipboard, ⇧⌘C their links with their names as the text, as the original's.
+      // ⌘C and ⌘X put the items' linked names on the clipboard, ⇧⌘C their links with their names as the text.
       if (command && !event.altKey && letter === "C" && picked.length) {
         if (k.kept && !event.shiftKey) return;
         return act(() => {
           hold(picked, false, wordsOf(picked, k.actions.linkOf, false, event.shiftKey));
-          k.notify(picked.length === 1 ? t("toast.clipCopiedOne") : t("toast.clipCopied", { count: picked.length }), more);
+          k.notify(t("toast.clipCopied", { count: picked.length }), more);
         });
       }
       if (command && !event.shiftKey && !event.altKey && letter === "X" && picked.length && !k.kept && allCan(picked, "canMoveItemWithinDrive")) {
         return act(() => {
           hold(picked, true, wordsOf(picked, k.actions.linkOf, true, false));
-          k.notify(picked.length === 1 ? t("toast.clipCutOne") : t("toast.clipCut", { count: picked.length }), more);
+          k.notify(t("toast.clipCut", { count: picked.length }), more);
         });
       }
       // ⌘V pastes what the clipboard holds as the browser's paste brings it (onPaste); where none comes, what was held here.
@@ -205,14 +200,14 @@ export function useListKeys(keys: ListKeys): void {
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === "Enter" && current) return act(() => k.actions.open(current));
-      // ⇧3 by the key's place, as the original's, whatever it writes on the keyboard at hand.
+      // ⇧3 by the key's place, whatever it writes on the keyboard at hand.
       const hash = event.key === "#" || (event.shiftKey && event.code === "Digit3");
       if ((event.key === "Delete" || hash) && picked.length && k.kept) return allCan(picked, "canDelete") ? act(() => k.actions.deleteForever(picked)) : undefined;
       if ((event.key === "Delete" || hash) && picked.length && canPutAway(picked, k.folder !== null)) return act(() => k.actions.trash(picked));
       if (event.key === "F2" && current && !k.kept && allCan([current], "canRename")) return act(() => k.actions.rename(current));
       if (event.key.length === 1 && event.key.trim() && list.length) {
         // The first letters typed pick the first item whose name starts with them; one letter pressed again and again goes
-        // through those it starts, round to the first. With sounds on, the original's: one for nothing found, one as the list starts over.
+        // through those it starts, round to the first. With sounds on, two: one for nothing found, one as the list starts over.
         const now = Date.now();
         const text = (now - typed.current.at < 1000 ? typed.current.text : "") + event.key.toLowerCase();
         typed.current = { text, at: now };

@@ -1,6 +1,6 @@
 {
   "tagline": "Log in to your workspace",
-  "pageWallTitle": "You’re almost there!",
+  "pageWallTitle": "One more step",
   "pageWall": "Log in to see this page in <name>{{workspace}}</name>",
   "pageWallShareHint": "If someone shared this page on the web, ask them for the link they got from “Copy link” in the share window.",
   "pageWallInviteHint": "A guest invite link opens only whole, with its part from “#invitation=” on.",
@@ -20,7 +20,9 @@
     "moving": "Blocks of a page this guest invite link shares are being moved, so you can’t get in just now. The link wasn’t used: open it again once that’s done.",
     "copying": "A page this guest invite link shares is being copied, so you can’t get in just now. The link wasn’t used: open it again once the copy is done.",
     "wiki": "A page this guest invite link shares is being converted to or from a wiki, so you can’t get in just now. The link wasn’t used: open it again once that’s done.",
-    "other": "A page this guest invite link shares is busy with another change, so you can’t get in just now. The link wasn’t used: open it again once that’s done."
+    "other": "A page this guest invite link shares is busy with another change, so you can’t get in just now. The link wasn’t used: open it again once that’s done.",
+    "movingBack": "Blocks moved between a page this guest invite link shares and another are stuck on their way back, so you can’t get in just now. The link wasn’t used. The server tries again every 5 minutes, so open it again later; if it stays so, tell the person who sent it.",
+    "workspaceMovingBack": "A page this guest invite link shares is stuck on its way back from another workspace, so you can’t get in just now. The link wasn’t used. The server tries again every 5 minutes, so open it again later; if it stays so, tell the person who sent it."
   },
   "nameInvitationUsed": "This invitation has already been used. Ask whoever invited you for a new one.",
   "nameInvitationWithdrawn": "This invitation was withdrawn. Ask whoever invited you for a new one.",
@@ -78,12 +80,24 @@
   "forgotPasswordNoMail": "This server doesn’t send mail, so it can’t send you a reset link. You can get in without the password with a code from another logged-in device, or through an AI agent connected to Leafen.",
   "forgotPasswordNoMailAdministrator": "With neither, ask an administrator of this server to reset your password. A reset logs this account out of every device and agent connection.",
   "sendResetLink": "Send reset link",
-  "passwordResetSent": "If an account exists for this email, a reset link has been sent.",
+  "passwordResetSent": "If this email has an account, we’ll email it how to reset the password.",
+  "mailNotArrived": "If nothing comes in a few minutes, check your spam folder and the address you typed, then send it again. If it still doesn’t come, tell this server’s administrator.",
+  "mailLimits_one": "The link works for {{count}} hour, and if you get several emails, any of them will do. One address gets at most one email a minute and {{most}} an hour; ask more often and no new one is sent.",
+  "mailLimits_other": "The link works for {{count}} hours, and if you get several emails, any of them will do. One address gets at most one email a minute and {{most}} in {{count}} hours; ask more often and no new one is sent.",
+  "sendMailAgain": "Send again",
+  "sendMailAgainIn_one": "Send again in {{count}} second",
+  "sendMailAgainIn_other": "Send again in {{count}} seconds",
+  "resetAnotherEmail": "Use another email",
   "resetPasswordTitle": "Choose a new password",
   "resetPasswordCta": "Reset password",
+  "resetLinkEnded_one": "This reset link can’t be used any more: it was used, is over {{count}} hour old, or the password changed after it was sent. If you already changed your password, log in with the new one; otherwise get a new link.",
+  "resetLinkEnded_other": "This reset link can’t be used any more: it was used, is over {{count}} hours old, or the password changed after it was sent. If you already changed your password, log in with the new one; otherwise get a new link.",
   "passwordResetComplete": "Your password has been reset, and every device was logged out. Log in with the new password.",
   "checkYourEmail": "Check your email",
-  "signupConfirmationSent": "We sent a confirmation email to {{email}}. Open its link to finish signing up.",
+  "signupConfirmationSent": "We’re sending a confirmation email to {{email}}. Open its link to finish signing up.",
+  "emailNotConfirmed": "{{email}} isn’t confirmed yet, so you can’t log in with it. Open the link in the email you got when you signed up to get in.",
+  "confirmationLinkEnded_one": "This confirmation link was already used or is over {{count}} hour old. Log in with your email; if the address still isn’t confirmed, you can have the email sent again there.",
+  "confirmationLinkEnded_other": "This confirmation link was already used or is over {{count}} hours old. Log in with your email; if the address still isn’t confirmed, you can have the email sent again there.",
   "authActionTitle": "All done",
   "authActionFailedTitle": "Couldn’t open this link",
   "returnToSignIn": "Return to login",
@@ -112,6 +126,7 @@
   "passwordMismatch": "The two passwords are different.",
   "changePasswordCta": "Change password and continue",
   "signOutInstead": "Log out",
+  "signOutOnlyWayBody": "This account has no other way in yet: logged out now, getting back in takes a link or a code from an administrator. Finish this step to go on right away.",
   "authorizationFailed": {
     "title": "Can’t connect the app",
     "client": "The app sent no client ID, or one that isn’t registered with this server. Let the app’s developer know.",
@@ -169,9 +184,9 @@
     "processing": "Working…",
     "allow": "Allow connection",
     "loading": "Loading the connection request…",
-    "connectionsNear_one": "You can create {{count}} more agent connection (up to {{limit}} per person). You can disconnect ones you no longer use in Settings → Features → Agents.",
-    "connectionsNear_other": "You can create {{count}} more agent connections (up to {{limit}} per person). You can disconnect ones you no longer use in Settings → Features → Agents.",
-    "connectionsFull": "You’ve reached the agent connection limit (up to {{limit}} per person). Disconnect one you no longer use in Settings → Features → Agents, then come back here to allow.",
+    "connectionsNear_one": "You can create {{count}} more agent connection (up to {{limit}} per person). You can disconnect ones you no longer use in Settings → Agents.",
+    "connectionsNear_other": "You can create {{count}} more agent connections (up to {{limit}} per person). You can disconnect ones you no longer use in Settings → Agents.",
+    "connectionsFull": "You’ve reached the agent connection limit (up to {{limit}} per person). Disconnect one you no longer use in Settings → Agents, then come back here to allow.",
     "manageConnections": "Open agent settings",
     "waitingFull": "Too many approved connections are still waiting for their agents. Try again in a few minutes.",
     "appTitle": "Approve app",
@@ -440,7 +455,7 @@
   "setupRestorePrimarySending": "The old server that writes this replica is still sending changes to it, so it wasn’t taken over. Once taken over, that server saves no more changes. Stop it first and try again, or choose “Take over anyway”.",
   "setupRestoreTakeOverAnyway": "Take over anyway",
   "setupRestoreEarlierLeafen": "That backup is from an earlier Leafen, which this version doesn’t open. Start fresh here instead, then move its workspaces over one by one: make a new workspace here and start it with “Move from another server”, then paste its code in the earlier Leafen’s workspace settings, under Move this workspace.",
-  "setupRestoreNewerLeafen": "That backup is from a newer Leafen than this one. Install that version or a later one, then restore it.",
+  "setupRestoreNewerLeafen": "That backup is from a newer Leafen than this one. Install that version or a later one, then restore the backup.",
   "setupRestoreAgentOpen": "Leave it to an agent",
   "setupRestoreAgentOpenNote": "An agent finds the backups and restores them. You type passwords and keys here yourself.",
   "setupRestoreAgentWhereTitle": "Where is your agent?",
@@ -499,7 +514,7 @@
   "setupRestoreAgentPromptSecrets": "Don’t ask for passwords, recovery codes or storage keys in our conversation: tell me which field on Leafen’s setup screen to fill, and I type them there myself.",
   "windowTitle": {
     "signin": "Log in",
-    "signup": "Sign up"
+    "signup": "Create account"
   },
   "serverAway": {
     "away": {
@@ -546,5 +561,7 @@
     "otherAccount": "That’s a different account. Log in to the account with {{email}}, or make a new account."
   },
   "endedSignInServer": "{{server}} ({{host}})",
-  "endedSignInPlace": "{{place}} · {{account}}"
+  "endedSignInPlace": "{{place}} · {{account}}",
+  "appWallTitle": "No account?",
+  "appWallInvite": "Ask whoever sent you this address for an invite link. An app that can make them lets you in by one, with no account."
 }

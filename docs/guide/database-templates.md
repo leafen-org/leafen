@@ -54,9 +54,9 @@ Each template's **⋯** in the templates menu has:
 
 | Item | What it does |
 | --- | --- |
+| **Edit** | opens the template |
 | **Duplicate every…** | makes a new row from the template on a schedule ([below](#repeat-a-template)) |
 | **Set as default** | asks "Use "〈template〉" as the default template for new pages?": **For all views in “〈database〉”** or **Only on “〈view〉” view** |
-| **Edit** | opens the template |
 | **Duplicate** | adds a copy |
 | **Delete** | asks "Delete this template?" |
 

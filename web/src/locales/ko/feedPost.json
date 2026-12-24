@@ -11,7 +11,7 @@
   "sendFailed": "댓글을 추가하지 못했습니다. 다시 시도해 주세요.",
   "viewers_other": "{{count}}명이 조회함",
   "recentViewers": "최근 조회한 사람",
-  "edited": "(편집됨)",
+  "edited": "(수정됨)",
   "replyCount_one": "답글 {{count}}개",
   "replyCount_other": "답글 {{count}}개",
   "replyCountMore_other": "답글 {{count}}개 이상",

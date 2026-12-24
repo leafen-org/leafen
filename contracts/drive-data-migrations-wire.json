@@ -99,7 +99,7 @@
     {
       "goName": "migrationSettings",
       "tsName": "MigrationSettings",
-      "about": "A move's own settings, as the original's fourth step: who an address nobody\nnamed is here, and which files come. A file left out by them is told as\nsuch, never left out unsaid.",
+      "about": "A move's own settings: who an address nobody named is here, and which files\ncome. A file left out by them is told as such, never left out unsaid.",
       "fields": [
         {"goName": "Unmapped", "jsonName": "unmapped", "goType": "string", "tsType": "\"keep\" | \"domain\"", "optional": true, "about": "keep, the same address here, or domain, its name at domain, for an address\nnobody named."},
         {"goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string", "optional": true},

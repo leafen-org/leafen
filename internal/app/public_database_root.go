@@ -86,7 +86,7 @@ func publicDatabaseRootChildrenSQL() string {
 // no place above it.
 func publicDatabaseRootStandIn(app core.App, closer func() searchMentionCloser, pageID, containerID string) (storedPublicContentPage, error) {
 	stand := storedPublicContentPage{ID: pageID, Kind: pageKindDatabase, SortKey: "0:" + pageID}
-	names, err := databaseContainerNames(app, []string{containerID})
+	names, err := databaseContainerNamesFor(app, closer, []string{containerID})
 	if err != nil {
 		return stand, err
 	}
@@ -173,6 +173,8 @@ func publicDatabaseRootShowsFile(app core.App, authorization publicVisibilityAut
 			AND EXISTS (SELECT 1 FROM {{leafen_data_sources}} WHERE [[id]] = {:sourceId} AND ` + databaseSourceShownSQL("{:sourceId}") + `)`).
 			Bind(dbx.Params{"containerId": authorization.RootContainerID, "sourceId": reference.OwnerID}).Row(&shown)
 		return shown, err
+	case productFileReferenceOwnerDatabaseView:
+		return databaseShowsView(app, authorization.RootContainerID, reference.OwnerID)
 	case productFileReferenceOwnerRow, productFileReferenceOwnerDatabaseRowPageIcon:
 		err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_database_rows}} [[root_row]]
 			WHERE [[root_row]].[[id]] = {:rowId} AND ` + publicDatabaseRootRowSQL("[[root_row]]") + `)`).

@@ -4,6 +4,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 
 import { emojiChar, emojiNamed, onOwnEmoji, ownEmojiCount, ownEmojiPicture } from "./emoji";
+import { emojiWritten } from "./emojiNames";
 import { useMyPref } from "./myPrefs";
 
 /** Has what calls it drawn again as the workspace's own emoji come or change:
@@ -23,13 +24,12 @@ export function EmojiFace({ name }: { name: string }) {
 }
 
 /** Words with emoji written ":name:" in them (a canvas's or a file's
- * title), each such emoji drawn, as Slack's titles show them; a ":name:" of
- * no emoji stays words. */
+ * title), each such emoji drawn; a ":name:" of no emoji stays words. */
 export function EmojiWords({ text }: { text: string }) {
   useSyncExternalStore(onOwnEmoji, ownEmojiCount);
   const parts: ReactNode[] = [];
   let last = 0;
-  for (const match of text.matchAll(/:([a-z0-9_+'-]+(?:::skin-tone-[2-6])?):/g)) {
+  for (const match of text.matchAll(emojiWritten())) {
     const at = match.index ?? 0;
     if (!emojiNamed(match[1]!) && !ownEmojiPicture(match[1]!)) continue;
     if (at > last) parts.push(text.slice(last, at));

@@ -1,4 +1,4 @@
-import { withPersonDistinction } from "@/lib/peopleDirectory";
+import { LEAFEN_SYSTEM_USER_ID, withPersonDistinction } from "@/lib/peopleDirectory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { useTranslation } from "react-i18next";
@@ -25,17 +25,15 @@ import { organizationModule } from "@/lib/organizationModule";
 import { userErrorText } from "@/lib/settingsErrors";
 import { auditExportFailureText } from "./organizationAuditExportFailure";
 import { randomUUID } from "@/lib/browserCrypto";
+import { ownWords } from "@/lib/textDirection";
 
 const NONE: AuditLogFilter = { actor: "", action: "", target: "", since: 0, until: 0 };
 
 /** Someone the person filter offers. */
 type AuditPerson = { userId: string; displayName: string };
 
-let auditLogFocusRequested = false;
-/** Shows the log the next time 조직 opens, as 엔터프라이즈 제어's "감사 로그 열기" asks. */
-export function requestAuditLogFocus() {
-  auditLogFocusRequested = true;
-}
+/** The log's part of 조직, which a link to it opens at: 엔터프라이즈 제어's "감사 로그 열기". */
+export const AUDIT_LOG_PART = "audit-log";
 
 /** An event of the log as its names read it. */
 function settingsEvent(event: OrganizationAuditEvent): OrganizationSettingsAuditEvent {
@@ -71,9 +69,7 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
   /** Finds the organization's people by name or email, for a person filter whose members aren't all in hand. */
   findPeople?: (words: string, signal: AbortSignal) => Promise<{ people: AuditPerson[]; more: boolean }>;
 }) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const focusPending = useRef(auditLogFocusRequested);
-  const { t, i18n } = useTranslation("workspaceSettingsDialog");
+  const { t, i18n } = useTranslation(["workspaceSettingsDialog", "serverConsole"]);
   const [filter, setFilter] = useState<AuditLogFilter>(NONE);
   // The target narrowed to, as the line it was picked on names it.
   const [targetName, setTargetName] = useState("");
@@ -122,17 +118,6 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
     ...Object.fromEntries(members.map((member) => [member.id, member.displayName || member.email])),
     ...Object.fromEntries(events.flatMap((event) => event.actorApp ? [[event.actorId ?? "", t("appAccountName", { name: event.actorApp })]] : [])),
   }), [events, members, t]);
-
-  // Asked for from 엔터프라이즈 제어: shown once its first records are in, so
-  // the window has its full height to bring it up to.
-  const firstLoad = useRef(false);
-  useEffect(() => {
-    auditLogFocusRequested = false;
-    if (busy) { firstLoad.current = true; return; }
-    if (!focusPending.current || !firstLoad.current) return;
-    focusPending.current = false;
-    sectionRef.current?.scrollIntoView({ block: "start" });
-  }, [busy]);
 
   // A kind the catalog doesn't name yet, seen once, by its name, for the filter.
   const remember = (list: OrganizationAuditEvent[]) => setKinds((current) => {
@@ -275,7 +260,7 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
     : inHand.filter((person) => person.displayName.toLocaleLowerCase().includes(peopleWords.toLocaleLowerCase()));
   const foundIds = peopleWords ? new Set(people.map((person) => person.userId)) : null;
   return (
-    <section ref={sectionRef} className={styles.section} role="region" aria-label={t("navAuditLog")} data-audit-log>
+    <section className={styles.section} role="region" aria-label={t("navAuditLog")} data-audit-log data-settings-part={AUDIT_LOG_PART}>
       <div className={styles.sectionTitle}>{t("navAuditLog")}</div>
       {workspaceId ? <p className={styles.organizationMeta} data-audit-workspace-scope>{t("auditWorkspaceScope")}</p> : null}
       {/* The log's settings above it, not under a list that grows to hundreds of lines. */}
@@ -348,8 +333,8 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
                 <span className={styles.auditText}>
                   <strong>{organizationAuditLabel(event, t)}</strong>
                   <span>
-                    {event.actorId === "scim" ? "SCIM" : event.actorId && workspaceId ? organizationAuditActor(event, t, names) : event.actorId ? (
-                      <button type="button" className={styles.auditLink} data-audit-history={event.actorId}
+                    {event.actorId === "scim" ? "SCIM" : event.actorId && (workspaceId || event.actorId === LEAFEN_SYSTEM_USER_ID) ? organizationAuditActor(event, t, names) : event.actorId ? (
+                      <button type="button" className={styles.auditLink} {...ownWords()} data-audit-history={event.actorId}
                         onClick={() => requestAccountHistory({ organizationId, userId: event.actorId, name: names[event.actorId] || event.actorName })}>
                         {organizationAuditActor(event, t, names)}
                       </button>
@@ -359,7 +344,7 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
                       return target ? (
                         <>
                           {" · "}
-                          <button type="button" className={styles.auditLink} data-audit-narrow={event.targetId}
+                          <button type="button" className={styles.auditLink} {...ownWords()} data-audit-narrow={event.targetId}
                             onClick={() => {
                               setTargetName(organizationAuditTargetName(event, t, names));
                               setFilter((current) => ({ ...current, target: event.targetId }));

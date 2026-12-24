@@ -9,7 +9,7 @@ import { useProductPages } from "@/components/product/productPagesContext";
 import { useUsableAppList } from "@/components/apps/useUsableApps";
 import { AutomationActionFields } from "./AutomationActionFields";
 import { automationFormulaNames, earlierAutomationVariables } from "./automationFormulaNames";
-import { automationActionFormulaFault, automationCheckedNames } from "./automationFormulaFault";
+import { automationActionFormulaFault, automationActionStepGone, automationCheckedNames } from "./automationFormulaFault";
 import {
   MAX_WEBHOOK_ACTIONS,
   TRIGGER_PAGE_TYPES,
@@ -43,7 +43,9 @@ import { automationVariableNamesOf, freshAutomationVariableName } from "./automa
 import { aimEditPagesAtThisPage, type PagesAutomationAction } from "./AutomationEditPagesFields";
 import { automationCardHead, type AutomationCardHeadContext } from "./AutomationActionCardHead";
 import { useAutomationDatabaseTitle } from "./AutomationAddedPageChoices";
+import { AutomationStepsContext } from "./automationStepsContext";
 import { automationStepsResolved, droppedSteps, withDroppedOpensCleared, withoutAutomationStep } from "./automationStepResults";
+import { automationActionLines, automationActionParts } from "./automationActionParts";
 import { AutomationActionTypeMenu, AutomationPhoneSheets, actionListAbove, type AutomationActionTypePage } from "./AutomationActionMenus";
 import { useAutomationTargetDatabases } from "./automationTargetDatabases";
 import { GonePropertyGlyph, GonePropertyMenu } from "./AutomationGoneProperty";
@@ -56,6 +58,8 @@ export type { AutomationEditorBounds } from "./automationActionBudget";
 
 // The steps a list holds one of at most.
 const ONCE_TYPES: ReadonlySet<AutomationActionType> = new Set(["send_notification", "set_page_icon", "send_email"]);
+// What a card says it lacks as soon as it does, one just added too.
+const IMMEDIATE_PROBLEMS = /\.(?:formulaType|formulaParse|relationStep)$/u;
 
 export function AutomationActionEditor({
   surface,
@@ -158,10 +162,10 @@ export function AutomationActionEditor({
   const problemOf = (action: AutomationAction) => { const at = actions.findIndex(({ id }) => id === action.id);
     return automationActionProblem(actions[at] ?? action, checked, namesAt(at), dropped.current!.has(action.id) ? actions : undefined); };
   // A formula of a type its property can't take warns at once: "속성 편집"'s or a page
-  // line's; so does "속성 편집"'s that can't be read.
+  // line's; so does "속성 편집"'s that can't be read, and a relation to the page of a step no longer before it.
   const shownProblem = (action: AutomationAction) => {
     const problem = problemOf(action);
-    return problem !== null && (savedIds.has(action.id) || problem.endsWith(".formulaType") || problem.endsWith(".formulaParse")) ? problem : null;
+    return problem !== null && (savedIds.has(action.id) || IMMEDIATE_PROBLEMS.test(problem)) ? problem : null;
   };
   const warned = view.some((action) => shownProblem(action) !== null);
   useEffect(() => { onWarnings?.(warned); }, [onWarnings, warned]);
@@ -278,7 +282,7 @@ export function AutomationActionEditor({
       const at = beforeId ? document.querySelector(`[data-automation-action="${CSS.escape(beforeId)}"]`) : addRef.current;
       // From "+ 작업 추가" it opens where the action list did (AutomationValuePopover).
       const anchor = at?.getBoundingClientRect();
-      if (anchor) { setPending({ action, beforeId, anchor, added: false, above: !beforeId && actionListAbove(anchor, types.length) }); return; }
+      if (anchor) { setPending({ action, beforeId, anchor, added: false, above: !beforeId && actionListAbove(anchor, automationActionLines(automationActionParts(types))) }); return; }
     }
     const next = [...actions]; next.splice(insertion, 0, action);
     onChange(next);
@@ -345,10 +349,11 @@ export function AutomationActionEditor({
   const wideFor = (propertyId: string | undefined) => !OPTION_TYPES.has(properties.find(property => property.id === propertyId)?.type ?? "");
   const inCardWindow = (content: React.ReactNode, wide: boolean) => !phone && cardAnchor
     ? <AutomationValuePopover anchor={cardAnchor} wide={wide} onClose={() => setEditing(null)}>{content}</AutomationValuePopover> : content;
-  const head: AutomationCardHeadContext = { t, actions, properties, pages, views, databases, ownDatabase, targets, databaseTitle, draftContext,
+  const head: AutomationCardHeadContext = { t, actions, properties, views, databases, ownDatabase, targets, databaseTitle, draftContext,
     savedIds, problemOf, shownProblem, goneTip, editThisPage, replace };
+  const steps = useMemo(() => ({ actions, databaseTitle }), [actions, databaseTitle]);
   // A step marked red by a dimmed save leaves the focus on that button (focusThroughWaits.ts).
-  return <div className={styles.root} data-refusals-keep-focus>
+  return <AutomationStepsContext value={steps}><div className={styles.root} data-refusals-keep-focus>
     <div className={styles.list}>
       {view.map((action, index) => {
         const remove = () => latest.current.onChange(withoutAutomationStep(currentActions(), action.id, savedIds));
@@ -375,7 +380,8 @@ export function AutomationActionEditor({
           problemTip={markWarned(action) ? markTip : undefined}
           {...automationCardHead(head, action, index, pickedOnly, kind)}
           sentence={action.type === "edit_property" ? <EditPropertySentence action={action} property={edited} properties={properties} surface={surface}
-            fault={automationActionFormulaFault(action, properties, namesAt(index))} /> : undefined}
+            fault={automationActionFormulaFault(action, properties, namesAt(index))}
+            stepGone={automationActionStepGone(action, properties, namesAt(index))} /> : undefined}
           onOpen={gone ? () => {
             const card = document.querySelector<HTMLElement>(`[data-automation-action="${CSS.escape(action.id)}"]`);
             if (card) setGoneMenu({ id: action.id, propertyId: gone, anchor: card, opener: card.querySelector<HTMLElement>("[data-automation-action-open]") });
@@ -439,7 +445,7 @@ export function AutomationActionEditor({
         </p>
       ) : null}
     </div>
-  </div>;
+  </div></AutomationStepsContext>;
 }
 
 function AddActionMenu({ open, onOpenChange, disabled, buttonLabel, types, page, startPage, onAdd }: {

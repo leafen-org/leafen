@@ -11,9 +11,7 @@
     "style": "סגנון"
   },
   "aria": {
-    "closeDatabaseRowActions": "סגירת פעולות שורת מאגר הידע",
-    "closePageActions": "סגירת פעולות הדף",
-    "databaseRowActionsFor": "פעולות שורת מאגר ידע עבור {{title}}",
+    "databaseRowActionsFor": "פעולות שורת מאגר נתונים עבור {{title}}",
     "pageActionsFor": "פעולות דף עבור {{title}}",
     "pageFont": "גופן הדף"
   },
@@ -23,21 +21,21 @@
     "removeFromFavorites": "הסרה מהמועדפים",
     "unfavorite": "הסרה מהמועדפים",
     "editIcon": "עריכת הסמל",
-    "editProperties": "עריכת מאפיינים",
+    "editProperties": "עריכת המאפיינים",
     "openIn": "פתיחה ב-",
     "newTab": "כרטיסייה חדשה",
     "openInNewTab": "פתיחה בכרטיסייה חדשה",
-    "openInSidePeek": "פתיחה בחלונית צדדית",
+    "openInSidePeek": "פתיחה בהצצה צדדית",
     "copyLink": "העתקת הקישור",
-    "copyAllLinks": "העתקת קישורים לכולם",
+    "copyAllLinks": "העתקת כל הקישורים",
     "duplicate": "שכפול",
-    "moveTo": "העברה אל",
+    "moveTo": "העברה",
     "moveToTrash": "העברה לפח האשפה",
     "rename": "שינוי שם",
     "import": "ייבוא",
     "mergeCSV": "מיזוג עם CSV",
     "unlockPage": "ביטול נעילת הדף",
-    "lockPage": "נעילת דף",
+    "lockPage": "נעילת הדף",
     "pageHistory": "היסטוריית גרסאות",
     "undo": "ביטול הפעולה",
     "archive": "העברה לארכיון",
@@ -45,19 +43,18 @@
     "export": "ייצוא",
     "duplicateWithContent": "שכפול עם תוכן",
     "duplicateWithoutContent": "שכפול ללא תוכן",
-    "duplicateToPrivate": "שכפול לפרטי",
+    "duplicateToPrivate": "שכפול לאזור הפרטי",
     "unlockForMe": "ביטול הנעילה עבורי",
-    "lockForMeAgain": "נעילה מחדש עבורי",
-    "suggestEdits": "הצעת פעולות עריכה",
+    "suggestEdits": "הצעת עריכות",
     "stopSuggesting": "עצירה",
     "connections": "חיבורים",
     "copyContents": "העתקת תוכן הדף",
-    "pageLock": "נעילת דף",
-    "wikiLock": "נעילת Wiki",
-    "databaseLock": "נעילת מאגר הידע",
+    "pageLock": "נעילת הדף",
+    "wikiLock": "נעילת הוויקי",
+    "databaseLock": "נעילת מאגר הנתונים",
     "viewLock": "נעילת תצוגות",
-    "customizeLayout": "התאמה אישית של הפריסה",
-    "presentationMode": "הצגה",
+    "customizeLayout": "התאמת הפריסה",
+    "presentationMode": "הצגה כמצגת",
     "beta": "בטא",
     "readLog": "יומן צפיות",
     "send": "שליחה"
@@ -72,31 +69,31 @@
     "trash": "העברת הדף הזה לפח האשפה מחייבת הרשאת עריכה לדף שמעליו."
   },
   "customize": {
-    "pageComments": "דיונים בדף",
+    "pageComments": "דיוני הדף",
     "tableOfContents": "תוכן העניינים",
-    "inlineComments": "תגובות מוטמעות",
-    "inlineDefault": "ברירת מחדל",
-    "inlineMinimal": "ממוזער"
+    "inlineComments": "תגובות בטקסט",
+    "inlineDefault": "רגיל",
+    "inlineMinimal": "מינימלי"
   },
   "fonts": {
     "default": "ברירת מחדל",
-    "serif": "Serif",
-    "mono": "Mono"
+    "serif": "סריף",
+    "mono": "מונו"
   },
   "style": {
     "smallText": "טקסט קטן",
     "fullWidth": "רוחב מלא"
   },
   "meta": {
-    "wordCount_one": "מילה אחת ({{count}})",
+    "wordCount_one": "{{count}} מילה",
     "wordCount_two": "{{count}} מילים",
     "wordCount_other": "{{count}} מילים",
     "cannotEdit": "הדף הזה מוגבל, ולכן אי אפשר לערוך אותו."
   },
   "toast": {
-    "subscribedAllComments": "בוצעה הרשמה לכל התגובות",
-    "subscribedRepliesAndMentions": "בוצעה הרשמה לתשובות ול-@אזכורים",
-    "copiedLink": "הקישור לדף הועתק ללוח",
+    "subscribedAllComments": "נרשמתם לכל התגובות",
+    "subscribedRepliesAndMentions": "נרשמתם לתשובות ולאזכורים",
+    "copiedLink": "קישור הדף הועתק ללוח",
     "couldntChangeIcon": "לא ניתן היה לשנות את הסמל",
     "couldntChangeCover": "לא ניתן היה לשנות את תמונת הנושא",
     "couldntChangePageStyle": "לא ניתן היה לשנות את סגנון הדף",
@@ -113,7 +110,7 @@
     "couldntUnarchivePage": "לא ניתן היה להוציא את הדף מהארכיון",
     "couldntUpdateNotifications": "לא ניתן היה לעדכן את ההתראות",
     "deletedPageForever": "נמחק לצמיתות",
-    "legalHoldKeepsPage": "הדף הזה מוגן על ידי הקפאה משפטית פעילה, ולכן לא ניתן למחוק אותו. אפשר יהיה למחוק אותו לאחר שחרור ההקפאה.",
+    "legalHoldKeepsPage": "הדף הזה מוגן על ידי החזקה משפטית פעילה, ולכן לא ניתן למחוק אותו. אפשר יהיה למחוק אותו לאחר שחרור ההחזקה.",
     "couldntDeletePageForever": "לא ניתן היה למחוק את הדף",
     "pageGoneMeanwhile": "הדף הזה נמחק לתמיד במקום אחר בינתיים, או שאין לכם יותר אפשרות לפתוח אותו.",
     "destinationGoneMeanwhile": "הדף שאליו אתם מעבירים אותו נמחק לתמיד בינתיים, או שאין לכם יותר אפשרות לפתוח אותו.",
@@ -130,32 +127,30 @@
     "ok": "אישור"
   },
   "notify": {
-    "label": "לקבל התראות",
+    "label": "קבלת התראות",
     "allComments": "כל התגובות",
-    "repliesAndMentions": "תשובות ואזכורי @",
+    "repliesAndMentions": "תשובות ואזכורים",
     "allUpdates": "כל העדכונים",
     "shortAll": "תגובות",
     "shortAllUpdates": "הכול",
     "shortMentions": "אזכורים",
-    "allUpdatesHint": "כל התגובות והשינויים במאפיינים",
+    "allUpdatesHint": "כל התגובות ושינויי מאפיינים",
     "importantUpdates": "עדכונים חשובים",
     "shortImportant": "חשוב",
-    "importantUpdatesHint": "כל התגובות והשינויים ב'סטטוס', ב'מקבל/ת ההקצאה' או ב'תאריך יעד'",
+    "importantUpdatesHint": "כל התגובות, ושינויים בסטטוס, באחראי/ת או בתאריך היעד",
     "loadFailed": "לא ניתן היה לטעון"
   },
   "moveConfirm": {
-    "title": "אישור ההעברה",
     "body": "לא ניתן להעביר את הערכים האלה אל {{title}} והם יוסרו:",
-    "confirm": "להעביר בכל זאת",
-    "cancel": "ביטול",
-    "checkFailed": "לא ניתן היה לבדוק את ההעברה"
+    "staysGone": "ביטול ההעברה לא יחזיר את {{names}}.",
+    "confirm": "העברה בכל זאת"
   },
-  "moveSearch": "חיפוש דפים ומאגרי ידע",
+  "moveSearch": "חיפוש דפים ומאגרי נתונים",
   "moveTopLevel": "שורש סביבת העבודה",
   "developer": {
     "label": "מפתחים",
     "copyPageId": "העתקת המזהה של הדף",
-    "toggleBar": "החלפת מצב סרגל המפתחים",
+    "toggleBar": "הצגת/הסתרת סרגל המפתחים",
     "copiedPageId": "המזהה של הדף הועתק",
     "couldntCopyPageId": "לא ניתן היה להעתיק את המזהה של הדף"
   },
@@ -166,7 +161,7 @@
     "failed": "לא ניתן היה לשנות את החיבור",
     "none": "אין",
     "search": "חיפוש חיבורים",
-    "manage": "ניהול החיבורים",
+    "manage": "ניהול חיבורים",
     "fullAccessOnly": "רק אנשים עם גישה מלאה יכולים לחבר כאן אפליקציות.",
     "fromParent": "מחובר דרך דף שמעליו",
     "active": "חיבורים פעילים",
@@ -179,12 +174,12 @@
     "capabilities": "יכולות",
     "disconnect": "ניתוק",
     "removeTitle": "הסרת {{name}}",
-    "removeDetail": "החיבור ל-{{name}} ינותק מהדף הזה. להמשיך?",
-    "removeConfirm": "אישור",
+    "removeDetail": "החיבור של {{name}} לדף הזה ינותק.",
+    "removeConfirm": "ניתוק",
     "added": "כעת יש ל-{{name}} גישה לדף הזה ולדפים שתחתיו.",
-    "unlinkInheritedTitle": "לנתק את {{name}} ולהפסיק לפעול לפי הגדרות השיתוף של הדף הראשי?",
-    "unlinkInheritedDetail": "הדף הזה יפסיק לפעול לפי הגדרות השיתוף של הדף הראשי וישמור על הגדרות משלו. מנהל/ת מערכת עדיין יכול/ה להחזיר את הגדרות הדף הראשי מאוחר יותר.",
-    "unlinkInheritedConfirm": "ניתוק וביטול הקישור",
+    "unlinkInheritedTitle": "לנתק את {{name}} ולהפסיק לפעול לפי הגדרות השיתוף של דף האב?",
+    "unlinkInheritedDetail": "הדף הזה יפסיק לפעול לפי הגדרות השיתוף של דף האב וישמור על הגדרות משלו. מנהל/ת מערכת עדיין יכול/ה להחזיר את הגדרות דף האב מאוחר יותר.",
+    "unlinkInheritedConfirm": "ניתוק וביטול קישור",
     "capability": {
       "read_content": {
         "yes": "יש הרשאה לקרוא תוכן",
@@ -212,7 +207,7 @@
     "openBeside": "פתיחת {{app}} לצד הדף"
   },
   "trashDatabase": {
-    "title": "להעביר את מאגר הידע לפח האשפה?",
+    "title": "להעביר את מאגר הנתונים לפח האשפה?",
     "detail": "כל הדפים יועברו לפח האשפה",
     "detailSources_one": "מקור הנתונים שלו ({{count}}) עובר לפח האשפה יחד עם כל דף שבתוכו",
     "detailSources_two": "מקורות הנתונים שלו ({{count}}) עוברים לפח האשפה יחד עם כל הדפים שבתוכם",
@@ -220,8 +215,8 @@
     "restore": "שחזור",
     "sprintsTitle": "למחוק את {{name}}?",
     "sprintsDetail": "הספרינטים של {{name}} מחוברים. השארתם מאחור עלולה לגרום לבעיות לאחר ההפרדה.",
-    "sprintsAlone": "למחוק רק את {{name}}",
-    "sprintsBoth": "למחוק גם את הספרינטים של {{name}}"
+    "sprintsAlone": "מחיקת {{name}} בלבד",
+    "sprintsBoth": "מחיקה גם של הספרינטים של {{name}}"
   },
   "trashRows": {
     "titleOne": "להעביר את הפריט הזה לפח האשפה?",
@@ -237,15 +232,15 @@
   "phone": {
     "page": "דף",
     "title": "פעולות",
-    "customize": "התאמה אישית של הדף",
-    "updates": "עדכונים בדפים",
-    "pageLocked": "דף ננעל"
+    "customize": "התאמת הדף",
+    "updates": "עדכוני הדף",
+    "pageLocked": "הדף נעול"
   },
   "convert": {
     "teamspace": "מרחב צוות",
     "teamspaceNote": "מרחב עם חברים והרשאות גישה משלו",
-    "wiki": "Wiki",
-    "question": "האם להפוך את הדף הזה למרחב צוות?",
+    "wiki": "ויקי",
+    "question": "להפוך את הדף הזה למרחב צוות?",
     "detail": "הדף, דפי המשנה שלו והחברים שהוא משותף איתם יעברו למרחב צוות חדש."
   }
 }

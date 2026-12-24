@@ -52,7 +52,7 @@ func loadWorkspaceExportAutomationWindow(
 	}
 	items, err := queryWorkspaceExportStage(app, `
 		SELECT '`+workspaceExportItemDatabaseAutomation+`' AS [[kind]],
-			'16:' || [[items]].[[page_id]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'16:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportAutomationItemSQL+` AS [[payload]]
 		FROM {{leafen_database_automation_definitions}} AS [[items]]
 		LEFT JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
@@ -99,7 +99,7 @@ func loadWorkspaceExportScopedAutomationWindow(app core.App, authorization works
 	}
 	return queryWorkspaceExportStage(app, `
 		SELECT '`+workspaceExportItemDatabaseAutomation+`' AS [[kind]],
-			'19:' || [[items]].[[page_id]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'19:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportAutomationItemSQL+` AS [[payload]]
 		FROM {{leafen_database_automation_definitions}} AS [[items]]
 		WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId}

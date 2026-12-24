@@ -134,18 +134,14 @@ func saveNotionYgoDocuments(app core.App, actorID string, documents map[string]*
 			}
 			// The document stays for the page's next turn, once this one is
 			// kept, under the mark the stored one has with it.
-			if transaction := app.TxInfo(); !whole && transaction != nil && document.found {
+			if !whole && app.TxInfo() != nil && document.found {
 				mark, marked, err := loadYgoStreamMark(app, ygoCollaborationStream, pageID)
 				if err != nil {
 					return err
 				}
-				doc, bytes := document.doc, document.bytes
-				transaction.OnComplete(func(txErr error) error {
-					if txErr == nil && marked {
-						ygoTextDocuments.put(pageID, mark, doc, bytes)
-					}
-					return nil
-				})
+				if marked {
+					ygoTextDocuments.putAtCommit(app, pageID, mark, document.doc, document.bytes)
+				}
 			}
 		}
 		if whole {

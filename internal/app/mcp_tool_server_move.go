@@ -33,7 +33,7 @@ func leafenMCPServerMoveInstructions(language string) string {
 		"the old server's " + mcpScreen(language, "serverMove") + " themselves: never ask for the code in the chat. From then the old server takes no changes " +
 		"and gives its address to the new server, which starts again with everything. On the new server, receiving.state \"moved\" with expected and actual " +
 		"counts tells whether everything arrived. Afterwards the person switches their apps and phones to the new server (the old server's band opens it), " +
-		"gives outside agents the new connection text (" + mcpScreen(language, "settings", "features", "agents") + ") and checks the new server's backup place. " +
+		"gives outside agents the new connection text (" + mcpScreen(language, "settings", "agents") + ") and checks the new server's backup place. " +
 		"The old server stays, reading only; deleting it is the person's own decision."
 }
 

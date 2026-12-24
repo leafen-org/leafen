@@ -1,15 +1,15 @@
-// Smart chips, as the original's lines where it has them: Insert › Smart
-// chips in a document and a sheet, a document table's column types, a
-// sheet's look of its people chips and Data › Data extraction. An Office
-// file has no chips of its own, so each is what Word and Excel keep and open
-// the same: a person, a file or a space a link with its name, a dropdown or
-// a date a content control, a variable a document property its fields show
-// (variables.ts).
+// Smart chips, where the lines have them: Insert › Smart chips in a document
+// and a sheet, a document table's column types, a sheet's look of its people
+// chips and Data › Data extraction. An Office file has no chips of its own, so
+// each is what Word and Excel keep and open the same: a person, a file or a
+// space a link with its name, a dropdown or a date a content control, a
+// variable a document property its fields show (variables.ts).
 import type { Call } from "../engineCalls";
 import { t } from "../i18n";
 import type { Chip, ChipKind } from "./chipSources";
 import { setColumn, type ColumnKind } from "./chipColumns";
 import { answered, eachOnce, linksNow, linksPicked } from "./chipCells";
+import { dateFormat } from "./dateFormat";
 import { placeholderChips } from "./placeholderChips";
 import { quietly, under, type Do, type Doing, type Line } from "./types";
 
@@ -19,14 +19,14 @@ export const putChip = (doing: Doing, chip: Chip, sheet: boolean) =>
 
 const pick = (kind: ChipKind, sheet = false): Do => (doing) => doing.chips?.pick(kind, (chip) => putChip(doing, chip, sheet));
 
-/** A dropdown chip: a drop-down list the person picks from, its first choice shown, as the original's. */
+/** A dropdown chip: a drop-down list the person picks from, its first choice shown. */
 export const dropdown = (doing: Doing, items: string[]) => doing.run("developer.dropDown", { items })
   .then(() => doing.run("developer.properties", { placeholder: t("chips.choose") }))
   .then(() => items.length && doing.run("developer.chooseItem", { index: 0 }));
 
-/** Insert › Smart chips of a document, in the original's order (calendar events, places, votes and timers aren't Office's). */
+/** Insert › Smart chips of a document (calendar events, places, votes and timers aren't Office's). */
 export const wordChipLines: Line[] = [
-  { label: "insert.date", do: (doing) => doing.run("insert.dateTime", { format: t("date.format") }) },
+  { label: "insert.date", do: (doing) => doing.run("insert.dateTime", { format: dateFormat() }) },
   { label: "chips.person", do: pick("person") },
   { label: "chips.file", do: pick("file") },
   { label: "chips.space", do: pick("space") },
@@ -39,7 +39,7 @@ export const wordChipLines: Line[] = [
 /** Tools › Variables, the side sheet of the document's variables. */
 export const variablesLine: Line = { label: "chips.variables", do: (doing) => doing.chips?.panel("variables") };
 
-/** Format › Table › Set column type, as the original's: its cells all of a kind at once, what is in them kept. */
+/** Format › Table › Set column type: its cells all of a kind at once, what is in them kept. */
 const column = (kind: ColumnKind): Line => ({
   label: `column.${kind}`,
   on: () => columnNow() === kind,
@@ -56,7 +56,7 @@ export const tellColumn = (kind: ColumnKind) => void (columnKind = kind);
 /** Insert › Smart chips of a sheet: people and files (calendar events, places, Finance and ratings aren't Excel's). */
 export const sheetChipLines: Line[] = [{ label: "chips.person", do: pick("person", true) }, { label: "chips.file", do: pick("file", true) }];
 
-/** How a sheet's people chips show their person, as the original's Format › Smart chips. */
+/** How a sheet's people chips show their person (Format › Smart chips). */
 export type Look = "name" | "lastFirst" | "email";
 const looks: Look[] = ["name", "lastFirst", "email"];
 /** The person in the cell picked, where it has one: the heading of the list, and which look it has. */

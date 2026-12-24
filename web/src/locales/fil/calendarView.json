@@ -1,8 +1,8 @@
 {
   "empty": {
     "title": "Walang date property",
-    "description": "Kailangan ng calendar view ng date property para may maipakita.",
-    "add": "<add>Magdagdag ng date property</add> sa database at maipapakita ito ng calendar view."
+    "description": "Kailangan ng view ng kalendaryo ang isang date property para may maipakita.",
+    "add": "<add>Magdagdag ng date property</add> sa database at maipapakita ito ng view ng kalendaryo."
   },
   "toolbar": {
     "today": "Ngayon",

@@ -81,13 +81,16 @@ func databaseShowsSeveralSources(app core.App, containerID string) bool {
 // notionMarkdownInlineDatabaseTitle is the title an inline database's tag
 // holds on the page it is in, with the spans that spell it: its first
 // source's name, or for one of several sources the name it keeps of its own
-// (databaseContainerNames), none while it has none; and whether it is one of
+// (databaseNameFrom), none while it has none; and whether it is one of
 // several, which a title its tag gives names (notionMarkdownRename).
 func notionMarkdownInlineDatabaseTitle(app core.App, database notionMarkdownDatabase) (string, []graphTextSpan, bool) {
 	if database.Kind == databaseContainerKindSource && databaseShowsSeveralSources(app, database.ContainerID) {
-		names, err := databaseContainerNames(app, []string{database.ContainerID})
+		names, err := databaseContainerNamesFor(app, namedForEveryone, []string{database.ContainerID})
 		// dropped read: names only; unread, the database goes by its own title
 		if name := names[database.ContainerID]; err == nil && name.Several {
+			if !name.Kept {
+				return "", nil, true
+			}
 			return name.Title, name.Spans, true
 		}
 		return "", nil, false

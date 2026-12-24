@@ -2,7 +2,7 @@
   "appName": "Leafen",
   "menu": {
     "app": {
-      "about": "Tietoja Leafenista",
+      "about": "Tietoja Leafenistä",
       "preferences": "Asetukset…",
       "restartToUpdate": "Käynnistä uudelleen ja ota päivitys käyttöön",
       "checkForUpdates": "Tarkista päivitykset…",
@@ -42,8 +42,8 @@
       "forceReload": "Pakota uudelleenlataus",
       "developerTools": "Näytä/piilota kehittäjätyökalut",
       "sidebar": "Näytä/piilota sivuvalikko",
-      "zoomIn": "Zoomaa sisään",
-      "zoomOut": "Zoomaa ulos",
+      "zoomIn": "Lähennä",
+      "zoomOut": "Loitonna",
       "actualSize": "Todellinen koko",
       "fullScreen": "Koko näyttö päälle/pois"
     },
@@ -78,7 +78,7 @@
     "downloading": "Uudempaa Leafen-versiota ladataan taustalla. Kun se on valmis, sovellusvalikosta voi käynnistää sovelluksen uudelleen uuteen versioon.",
     "moveToApplications": "Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään. Siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
     "insideZip": "Zip-tiedoston sisältä avattu Leafen ei voi päivittää itseään. Pura zip-tiedosto ja avaa Leafen puretusta kansiosta.",
-    "folderLocked": "Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi versio ja korvaa sillä Ohjelmat-kansiossa oleva Leafen.",
+    "folderLocked": "Tämä käyttäjä ei voi muuttaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi versio ja korvaa sillä Ohjelmat-kansiossa oleva Leafen.",
     "folderLockedWindows": "Tämä käyttäjä ei voi muuttaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi zip-tiedosto ja sijoita sen kansio Leafenin kansion tilalle.",
     "byHand": "Uudempi Leafen-versio on julkaistu. Hae se lataussivulta ja asenna se.",
     "openDownload": "Avaa lataussivu"
@@ -86,11 +86,11 @@
   "tray": {
     "serving": "Palvellaan tätä työtilaa",
     "open": "Avaa Leafen",
-    "toggleCommandSearch": "Vaihda komentohaun tila",
+    "toggleCommandSearch": "Näytä tai piilota komentohaku",
     "changeCommandSearchKey": "Vaihda komentohaun pikanäppäin",
-    "menuBarIcon": "Näytä Leafen valikkopalkissa",
+    "menuBarIcon": "Näytä Leafen valikkorivillä",
     "quit": "Lopeta Leafen",
-    "launch": "Avaa asetukset",
+    "launch": "Käynnistysasetukset",
     "openAtLogin": "Avaa Leafen kirjautuessasi",
     "quickSearch": "Ota pikahaku käyttöön",
     "keepInBackground": "Pidä taustalla",
@@ -105,15 +105,15 @@
   "text": {
     "menu": "Tekstivalikko",
     "addToDictionary": "Lisää sanakirjaan",
-    "disableSpellCheck": "Poista oikeinkirjoituksen tarkistus käytöstä",
-    "enableSpellCheck": "Ota oikeinkirjoituksen tarkistus käyttöön",
+    "disableSpellCheck": "Poista oikoluku käytöstä",
+    "enableSpellCheck": "Ota oikoluku käyttöön",
     "openLinkInBrowser": "Avaa linkki selaimessa",
     "copyEmail": "Kopioi sähköpostiosoite",
     "copyLink": "Kopioi linkki",
     "copyImage": "Kopioi kuva",
     "copyImageAddress": "Kopioi kuvan osoite",
     "lookUp": "Hae ”{{text}}”",
-    "searchWithGoogle": "Hae Googlen avulla"
+    "searchWithGoogle": "Hae Googlella"
   },
   "panel": {
     "imageFiles": "Kuvatiedostot",
@@ -132,8 +132,13 @@
     "useMicrophone": "Sallitaanko sivuston {{site}} käyttää mikrofoniasi?",
     "useCameraAndMicrophone": "Sallitaanko sivuston {{site}} käyttää kameraasi ja mikrofoniasi?",
     "shareScreen": "Sallitaanko sivuston {{site}} jakaa näyttöäsi?",
+    "useLocation": "Sallitaanko sivuston {{site}} käyttää sijaintiasi?",
     "allow": "Salli",
-    "dontAllow": "Älä salli"
+    "dontAllow": "Älä salli",
+    "notOnWebYet": "Tätä ei voi vielä avata verkossa",
+    "notOnWebYetWhy": "Sivun voi avata, kun palvelin on saanut kaikki tässä välilehdessä tekemäsi muutokset. Yritä hetken kuluttua uudelleen.",
+    "tryAgain": "Yritä uudelleen",
+    "cancel": "Peruuta"
   },
   "fatal": {
     "windowFailed": "Leafen-ikkunan avaaminen epäonnistui: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen käyttää sijaintiasi vain, kun valitset paikalle Nykyinen sijainti.",
     "camera": "Leafen käyttää kameraa vain, kun skannaat palvelimen QR-koodin.",
-    "microphone": "Leafen käyttää mikrofonia vain, kun käytössä oleva näyttö pyytää sitä, kuten viestisovelluksen leike tai kokoontuminen tai ääntä tallentava sovellus.",
-    "computerCamera": "Leafen käyttää kameraa vain, kun käytössä oleva näyttö pyytää sitä, kuten viestisovelluksen videoleike tai kokoontuminen tai kameraa käyttävä sovellus."
+    "microphone": "Leafen käyttää mikrofonia vain, kun käytössä oleva näyttö pyytää sitä, kuten viestisovelluksen leike tai puhelu tai ääntä tallentava sovellus.",
+    "computerCamera": "Leafen käyttää kameraa vain, kun käytössä oleva näyttö pyytää sitä, kuten viestisovelluksen videoleike tai puhelu tai kameraa käyttävä sovellus."
   },
   "phonePush": {
     "newNotice": "Uusi ilmoitus"

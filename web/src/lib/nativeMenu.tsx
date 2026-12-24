@@ -14,35 +14,36 @@ import { rowNameProps } from "./pickerRow";
 import { besideLightHeld, useBesideListLeaving } from "./besideListLeaving";
 import { useMenuVirtualFocus } from "./nativeMenuVirtualFocus";
 import { PickerCollection } from "./pickerCollection";
+import { asName } from "../../../shared-web/src/countedWords";
 
 // Menus read how they were opened as they open (openedFromKeyboard.ts).
 export { useOpenedFromKeyboard };
 
-// Aria's triggers open on the press and its items choose on any release over
-// them, a native press-drag-release. A menu lying over its button (a settings
-// row's long list moved up to fit, as the language list) then took the
-// opening click's own release for a choice. A release where its press began, outside the item,
-// is no choice; a drag onto an item still is. A key pressed after the release
-// ends its moment: the click an Enter gives the lit item is a choice, however
-// soon it comes (2026-11-16: on a busy home "새로" pressed and Enter at once
-// made no page, the release's moment not yet over, and the title typed next
-// went to the menu).
-let lastPress: { x: number; y: number; target: EventTarget | null } | null = null;
-let releasing: { x: number; y: number } | null = null;
+// Aria's items choose on any release over them, a native press-drag-release.
+// A row pressed and slipped off of then did the work of the row the hand let
+// go on, "삭제" as well, and a menu lying over its button (a settings row's
+// long list moved up to fit, as the language list) took the opening press's
+// own release for a choice. A choice is a press and its release on one row:
+// a press begun anywhere else, on another row or on the menu's button, does
+// nothing as it is let go, the menu left as it is. A key pressed after the
+// release ends its moment: the click an Enter gives the lit item is a choice,
+// however soon it comes (2026-11-16: on a busy home "새로" pressed and Enter
+// at once made no page, the release's moment not yet over, and the title
+// typed next went to the menu).
+let pressedOn: readonly EventTarget[] = [];
+let releasing = false;
 if (typeof document !== "undefined") {
-  document.addEventListener("pointerdown", event => { lastPress = { x: event.clientX, y: event.clientY, target: event.target }; }, true);
-  document.addEventListener("pointerup", event => {
-    releasing = { x: event.clientX, y: event.clientY };
-    setTimeout(() => { releasing = null; });
+  document.addEventListener("pointerdown", event => { pressedOn = event.composedPath(); }, true);
+  document.addEventListener("pointerup", () => {
+    releasing = true;
+    setTimeout(() => { releasing = false; });
   }, true);
-  document.addEventListener("keydown", () => { releasing = null; }, true);
+  document.addEventListener("keydown", () => { releasing = false; }, true);
 }
 
-/** Every menu item's click capture: drops the opening press's release. */
-export function stopOpeningPressRelease(event: ReactMouseEvent<HTMLElement>) {
-  if (!releasing || !lastPress) return;
-  if (lastPress.target instanceof Node && event.currentTarget.contains(lastPress.target)) return;
-  if (Math.hypot(releasing.x - lastPress.x, releasing.y - lastPress.y) >= 4) return;
+/** Every menu item's click capture: drops the release of a press begun outside the item. */
+export function stopReleaseFromElsewhere(event: ReactMouseEvent<HTMLElement>) {
+  if (!releasing || pressedOn.includes(event.currentTarget)) return;
   event.preventDefault(); event.stopPropagation();
 }
 
@@ -134,7 +135,7 @@ export function useNativeMenu<T>({ items, open, menuRef, label, id, keyOf, textO
   // eslint-disable-next-line react-hooks/exhaustive-deps -- made again as the items are
   const collection = useMemo(() => long ? new PickerCollection(items, keyOf, textOf) as unknown as Collection<Node<MenuEntry<T>>> : undefined, [long, items]);
   const state = useTreeState({ items: entries, collection, selectionMode: "none", disabledKeys,
-    children: entry => <Item key={entry.id} textValue={entry.text}>{entry.text}</Item> });
+    children: entry => <Item key={entry.id} textValue={asName(entry.text)}>{entry.text}</Item> });
   const delegate = useMemo(() => nativeMenuKeyboardDelegate(state.collection, state.disabledKeys, menuRef),
     [state.collection, state.disabledKeys, menuRef]);
   const { menuProps } = useMenu({ ...ariaScrollsNothing, id, "aria-label": label, keyboardDelegate: delegate, ...menuOptions,
@@ -296,7 +297,7 @@ export function NativeMenuItem<T>({ state, itemKey, buttonRef, itemOptions, chil
     && (menuHoldsFocus || Boolean(lit.current?.byKeys)));
   // Named as every row is (`rowNameProps`): by its label part where it draws one.
   const name = rowNameProps({ label: menuItemProps["aria-labelledby"], description: menuItemProps["aria-describedby"] }, own["aria-label"]);
-  return <button {...menuItemProps} onPointerEnter={onPointerEnter} onMouseDown={onMouseDown} {...own} {...name} ref={ref} type="button" onClickCapture={stopOpeningPressRelease}
+  return <button {...menuItemProps} onPointerEnter={onPointerEnter} onMouseDown={onMouseDown} {...own} {...name} ref={ref} type="button" onClickCapture={stopReleaseFromElsewhere}
     data-focused={isFocused || !state.selectionManager.isFocused && besideLightHeld(ref.current) ? "true" : undefined} data-focus-visible={ringed && !searchLit && !nameHolds ? "true" : undefined}
     data-lit-by={isFocused ? (lit.current?.byKeys ? "keys" : "pointer") : undefined}>
     {children({ focused: isFocused, labelProps, descriptionProps })}</button>;

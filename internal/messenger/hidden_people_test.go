@@ -54,7 +54,8 @@ func TestHiddenPeople(t *testing.T) {
 		t.Fatalf("shown again, notices going: %d of %d", n, len(notices))
 	}
 	ok(t, call(t, routes, admin, "chat.postMessage", map[string]string{"channel": plans, "text": "again <@" + memberID + ">"}), "post")
-	if n := feed(); n != before+1 {
+	// And the channel, for what they wrote there meanwhile.
+	if n := feed(); n != before+2 {
 		t.Fatalf("shown again, its activity: %d (first at %s)", n, named)
 	}
 }

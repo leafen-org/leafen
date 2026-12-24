@@ -56,6 +56,8 @@ import {
   tableStatusCheckboxIds,
 } from "./tablePropertyMenuModel";
 import { TableStatusDisplayMenu } from "./TableStatusDisplay";
+import { columnMenuInOrder, type ColumnMenuPlace } from "./columnMenuOrder";
+import { MenuPartTitle } from "../MenuPartTitle";
 import { columnHeadRows, TablePropertySide, TableSortSideMenu, useLockedColumnHead, useTablePropertySideHover } from "./TablePropertySide";
 import { submenuRowMarks } from "../PageMenu";
 import { TableCalculationMenu } from "./TableCalculationMenu";
@@ -114,12 +116,11 @@ type Submenu = "edit" | "type" | "sort" | "calculate" | "statusDisplay";
 const TYPE_MENU_MAX_HEIGHT = 470;
 const SUBMENU_WIDTH: Record<Submenu, number> = { edit: 300, type: 200, sort: 200, calculate: 200, statusDisplay: 250 }; // 정렬, 계산: 200 for every type
 
-// A table column's menu: the type icon and the name, focused, then "edit
-// property" and "change type", which open beside the menu; filter, sort,
-// group, calculate, freeze, hide and wrap; insert left or right,
-// duplicate and delete. The title column keeps its type and place in the
-// table, so it has neither of the first two nor hide, duplicate or
-// delete; it starts with the view's "show page icon" switch instead.
+// A table column's menu: the type icon and the name, focused, then its rows as
+// columnMenuInOrder lists them: what changes in this view alone, then what
+// changes in every view, then its deletion. The title column keeps its type
+// and place in the table, so it has no "edit property", "change type", hide,
+// duplicate or delete, but the view's "show page icon" switch.
 // Sorting, grouping, calculating, freezing and the rest close the menu;
 // renaming, settings and the switch leave it open.
 export function TablePropertyMenu({
@@ -387,61 +388,57 @@ export function TablePropertyMenu({
   }
   const accessRow = !readOnly && !fixed && Boolean(dataSource.manageAccess) && Boolean(organizationModule()?.PropertyAccessDialog)
     && (propertyAccessRestrictable(property) || propertyAccessShownDimmed(property));
-  type Row = { key: string; label: string; icon: ReactNode; disabled?: boolean; danger?: boolean; opens?: Submenu;
-    meta?: string; dividerBefore?: boolean; tip?: string; run?: () => void; on?: boolean };
+  type Row = ColumnMenuPlace & { label: string; icon: ReactNode; disabled?: boolean; danger?: boolean; opens?: Submenu;
+    meta?: string; tip?: string; run?: () => void; on?: boolean };
+  const when = (shown: boolean, ...made: Row[]) => shown ? made : [];
   const button = property.type === "button";
   const fullUrl = propertyShowsFullUrl(property, config);
-  const rows: Row[] = columnHeadRows(lockedHead, { filter: Boolean(onFilter), sort: !button && sortableProperty(property) }, [
+  const rows = columnMenuInOrder(columnHeadRows<Row>(lockedHead, { filter: Boolean(onFilter), sort: !button && sortableProperty(property) }, [
     // The title column's "페이지 아이콘 표시" and a URL column's "전체 URL 표시" are
-    // their menus' first rows, switch rows that leave the menu open (the
-    // URL's with ↔).
-    ...(title ? [{ key: "pageIcons", icon: <SmileIcon size="regular" aria-hidden="true" />, label: t("databaseView:showPageIcons"),
+    // switch rows that leave the menu open (the URL's with ↔).
+    ...when(title, { key: "pageIcons", icon: <SmileIcon size="regular" aria-hidden="true" />, label: t("databaseView:showPageIcons"),
       on: tableShowsPageIcons(config), disabled: readOnly,
-      run: () => onViewConfig(tableConfigAfterPageIcons(config, !tableShowsPageIcons(config))) }] : []),
-    ...(property.type === "url" ? [{ key: "fullUrl", icon: <ArrowsExpandHorizontal size="regular" aria-hidden="true" />,
+      run: () => onViewConfig(tableConfigAfterPageIcons(config, !tableShowsPageIcons(config))) }),
+    ...when(property.type === "url", { key: "fullUrl", icon: <ArrowsExpandHorizontal size="regular" aria-hidden="true" />,
       label: t("databaseView:showFullUrl"), on: fullUrl, disabled: readOnly,
-      run: () => onUpdate(propertyAfterFullUrl(property, !fullUrl)) }] : []),
+      run: () => onUpdate(propertyAfterFullUrl(property, !fullUrl)) }),
     // A button's "자동화 편집" opens its window, its ✎ with no "›".
-    ...(editable ? [{ key: "edit", icon: button ? <Pencil size="regular" aria-hidden="true" /> : <SlidersIcon size="regular" aria-hidden="true" />,
-      label: t(button ? "editAutomation" : "editProperty"), disabled: readOnly, opens: "edit" as const }] : []),
-    // "속성 사용 권한" after "속성 편집", for whoever has full access to the
+    ...when(editable, { key: "edit", icon: button ? <Pencil size="regular" aria-hidden="true" /> : <SlidersIcon size="regular" aria-hidden="true" />,
+      label: t(button ? "editAutomation" : "editProperty"), disabled: readOnly, opens: "edit" as const }),
+    // "속성 사용 권한", for whoever has full access to the
     // database, where the organization module offers it; dimmed on a sub-item's relation.
-    ...(accessRow ? [{ key: "access", icon: <LockIcon size="regular" aria-hidden="true" />, label: t("propertyAccess"), disabled: propertyAccessShownDimmed(property),
-      run: () => { close(); requestPropertyAccessDialog({ dataSourceId: dataSource.id, propertyId: property.id }); } }] : []),
-    ...(typeRow ? [{ key: "type", icon: <ConvertIcon size="regular" aria-hidden="true" />, label: t("changeType"),
-      disabled: readOnly, opens: "type" as const }] : []),
-    // A button holds no value to filter, sort, count or wrap: its menu goes
-    // from "유형 변경" to "고정".
-    ...(!button ? [{ key: "filter", icon: <FilterIcon size="regular" aria-hidden="true" />, label: t("filter"), disabled: readOnly || !onFilter,
-      dividerBefore: !fixed && (title || editable || !fixedType), run: () => { onFilter?.(); close(); } },
+    ...when(accessRow, { key: "access", icon: <LockIcon size="regular" aria-hidden="true" />, label: t("propertyAccess"), disabled: propertyAccessShownDimmed(property),
+      run: () => { close(); requestPropertyAccessDialog({ dataSourceId: dataSource.id, propertyId: property.id }); } }),
+    ...when(typeRow, { key: "type", icon: <ConvertIcon size="regular" aria-hidden="true" />, label: t("changeType"),
+      disabled: readOnly, opens: "type" as const }),
+    // A button holds no value to filter, sort, count or wrap.
+    ...when(!button, { key: "filter", icon: <FilterIcon size="regular" aria-hidden="true" />, label: t("filter"), disabled: readOnly || !onFilter,
+      run: () => { onFilter?.(); close(); } },
     // "정렬" dim (no "›", as any dim row) where no sort list offers the column, "그룹화" where a grouping list does (arrangeChoices.ts).
-    { key: "sort", icon: <SortIcon size="regular" aria-hidden="true" />, label: t("sort"), disabled: readOnly || !sortableProperty(property), opens: "sort" as const }] : []),
-    ...(offeredGroupProperty(property, config.groupBy) ? [{ key: "group", icon: <GroupIcon size="regular" aria-hidden="true" />, label: t(grouped ? "ungroup" : "group"),
-      disabled: readOnly, run: () => view(tableConfigAfterGroup(config, property.id, properties)) }] : []),
-    ...(!button ? [{ key: "calculate", icon: <FormulaIcon size="regular" aria-hidden="true" />, label: t("calculate"), disabled: readOnly,
-      opens: "calculate" as const }] : []),
+    { key: "sort", icon: <SortIcon size="regular" aria-hidden="true" />, label: t("sort"), disabled: readOnly || !sortableProperty(property), opens: "sort" as const }),
+    ...when(offeredGroupProperty(property, config.groupBy), { key: "group", icon: <GroupIcon size="regular" aria-hidden="true" />, label: t(grouped ? "ungroup" : "group"),
+      disabled: readOnly, run: () => view(tableConfigAfterGroup(config, property.id, properties)) }),
+    ...when(!button, { key: "calculate", icon: <FormulaIcon size="regular" aria-hidden="true" />, label: t("calculate"), disabled: readOnly,
+      opens: "calculate" as const }),
     { key: "freeze", icon: <PinIcon size="regular" aria-hidden="true" />, label: t(frozenEdge ? "unfreeze" : "freeze"), disabled: readOnly || (!frozenEdge && !freezable),
-      dividerBefore: button, run: () => view(tableConfigAfterFreeze(config, shownPropertyIds, property.id)) },
-    ...(!title ? [{ key: "hide", icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, label: t("hide"), disabled: readOnly,
-      run: () => view(tableConfigAfterHide(config, properties, property.id)) }] : []),
+      run: () => view(tableConfigAfterFreeze(config, shownPropertyIds, property.id)) },
+    ...when(!title, { key: "hide", icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, label: t("hide"), disabled: readOnly,
+      run: () => view(tableConfigAfterHide(config, properties, property.id)) }),
     // A checkbox has nothing to wrap, and the menu leaves it out there.
-    ...(property.type !== "checkbox" && !button ? [{ key: "wrap", icon: wrapped ? <UnwrapIcon size="regular" aria-hidden="true" /> : <WrapIcon size="regular" aria-hidden="true" />,
+    ...when(property.type !== "checkbox" && !button, { key: "wrap", icon: wrapped ? <UnwrapIcon size="regular" aria-hidden="true" /> : <WrapIcon size="regular" aria-hidden="true" />,
       label: t(wrapped ? "unwrapText" : "wrapText"), disabled: readOnly,
-      run: () => view(tableConfigAfterWrap(config, property.id, properties)) }] : []),
+      run: () => view(tableConfigAfterWrap(config, property.id, properties)) }),
     // A status shows as its option or as a checkbox.
-    ...(property.type === "status" ? [{ key: "statusDisplay", icon: <EyeIcon size="regular" aria-hidden="true" />, label: t("statusShowAs"),
-      meta: t(statusCheckbox ? "statusShowAsCheckbox" : "statusShowAsSelect"), disabled: readOnly, opens: "statusDisplay" as const }] : []),
-    { key: "insert-left", icon: <InsertLeftIcon size="regular" aria-hidden="true" />, label: t("insertLeft"), disabled: readOnly, dividerBefore: true,
+    ...when(property.type === "status", { key: "statusDisplay", icon: <EyeIcon size="regular" aria-hidden="true" />, label: t("statusShowAs"),
+      meta: t(statusCheckbox ? "statusShowAsCheckbox" : "statusShowAsSelect"), disabled: readOnly, opens: "statusDisplay" as const }),
+    { key: "insert-left", icon: <InsertLeftIcon size="regular" aria-hidden="true" />, label: t("insertLeft"), disabled: readOnly,
       run: () => { keepHead(); onInsert("left"); } },
     { key: "insert-right", icon: <InsertRightIcon size="regular" aria-hidden="true" />, label: t("insertRight"), disabled: readOnly,
       run: () => { keepHead(); onInsert("right"); } },
     // A relation can't be duplicated and its menu leaves the row out.
-    ...(!title && !fixed && canDuplicateProperty(presentation) ? [
-      { key: "duplicate", icon: <Copy size="regular" aria-hidden="true" />, label: t("duplicateProperty"),
-        disabled: readOnly || fixedType, run: duplicate },
-    ] : []),
-    ...(!title && !fixed ? [
-      { key: "delete", icon: taskRole ? <LockIcon size="regular" aria-hidden="true" /> : <Trash size="regular" aria-hidden="true" />, label: t("deleteProperty"), danger: !taskRole, disabled: readOnly || taskRole,
+    ...when(!title && !fixed && canDuplicateProperty(presentation), { key: "duplicate", icon: <Copy size="regular" aria-hidden="true" />, label: t("duplicateProperty"),
+        disabled: readOnly || fixedType, run: duplicate }),
+    ...when(!title && !fixed, { key: "delete", icon: taskRole ? <LockIcon size="regular" aria-hidden="true" /> : <Trash size="regular" aria-hidden="true" />, label: t("deleteProperty"), danger: !taskRole, disabled: readOnly || taskRole,
         tip: taskRole ? t("databaseView:taskPropertyRequired") : undefined,
         // The menu closes and the window asks.
         run: () => {
@@ -451,9 +448,8 @@ export function TablePropertyMenu({
             database: plainTitleOf(dataSource) || inlineDatabasePlaceholderTitle(),
             relatedDatabase: (id) => pagesById?.[id]?.title, properties,
           }).then((confirmed) => { if (confirmed) onDelete(property.id); });
-        } },
-    ] : []),
-  ]);
+        } }),
+  ]));
   // The name keeps focus; arrows move the rows' highlight, the name a stop
   // of its own at their head.
   const keyboardAction = useRef(false);
@@ -609,7 +605,7 @@ export function TablePropertyMenu({
         <div {...list.menuProps} ref={listRef} style={{ display: "contents" }}>
           {rows.map((row) => (
             <Fragment key={row.key}>
-              {row.dividerBefore ? <div className={styles.propertyHeaderDivider} /> : null}
+              {row.dividerBefore ? <div className={styles.propertyHeaderDivider} /> : null}{row.title ? <MenuPartTitle name={row.title} /> : null}
               <NativeMenuItem state={list.state} itemKey={row.key} className={styles.propertyHeaderItem} title={row.tip}
                 role={row.on === undefined ? undefined : "menuitemcheckbox"} aria-checked={row.on}
                 aria-haspopup={row.opens ? (row.opens === "edit" ? "dialog" : "menu") : undefined}

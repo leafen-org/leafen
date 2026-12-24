@@ -11,10 +11,10 @@
   },
   "fallback": {
     "linkedPageBlock": "Länkat sidblock",
-    "linkedToPage": "Länkad till denna sida",
+    "linkedToPage": "Länkar till den här sidan",
     "mentioned": "Omnämnde den här sidan"
   },
   "popover": {
-    "title": "Länkad till denna sida"
+    "title": "Länkar till den här sidan"
   }
 }

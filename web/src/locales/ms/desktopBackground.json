@@ -1,9 +1,9 @@
 {
   "title": "Komputer ini",
   "statusServing": "Membuka ruang kerja ini kepada peranti lain",
-  "statusAwake": "Membiarkan komputer kekal terjaga",
-  "statusIdle": "Tidak membuka sekarang: menutup tetingkap akan menamatkan Leafen",
-  "statusNothingServed": "Tidak membuka sekarang",
+  "statusAwake": "Mengekalkan komputer terjaga",
+  "statusIdle": "Kini tidak dibuka kepada peranti lain: menutup tetingkap akan menamatkan Leafen",
+  "statusNothingServed": "Kini tidak dibuka kepada peranti lain",
   "keepRunning": "Kekalkan dalam latar belakang",
   "keepRunningHelp": "Sembunyikan Leafen dan bukannya menamatkannya apabila anda menutup tetingkap terakhirnya, supaya Carian Perintah dan pembukaan kepada peranti lain berterusan.",
   "openAtLogin": "Buka semasa log masuk",
@@ -27,11 +27,11 @@
   "shortcutRefusedLinux": "{{shortcut}} tidak boleh digunakan: aplikasi lain sedang menggunakannya, atau desktop ini belum memberikannya kepada Leafen. Pilih pintasan lain, atau buka carian daripada ikon Leafen di dulang.",
   "failed": "Tidak dapat mengubah tetapan. Cuba lagi.",
   "finishSkipped": "Selesaikan perkara yang dilangkau semasa pemasangan",
-  "finishSkippedSection": "Pasang",
+  "finishSkippedSection": "Pemasangan",
   "finishSkippedSteps": "Dilangkau: {{steps}}",
   "finishSkippedStep": {
     "address": "Akses dari luar",
     "agents": "Sambungkan ejen AI"
   },
-  "finishSkippedButton": "Selesai"
+  "finishSkippedButton": "Selesaikan"
 }

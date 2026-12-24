@@ -1,9 +1,9 @@
 {
   "dialog": {
-    "label": "جستجو در صفحه"
+    "label": "یافتن در صفحه"
   },
   "input": {
-    "placeholder": "جستجو یا جایگزینی…"
+    "placeholder": "یافتن یا جایگزینی…"
   },
   "actions": {
     "previous": "تطابق قبلی",

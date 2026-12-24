@@ -24,7 +24,7 @@
     "googleClientSecret": "Google-klienthemmelighed",
     "oidcClientSecret": "OIDC-klienthemmelighed",
     "placeSearchApiKey": "API-nøgle til stedsøgning",
-    "placeSearchApiKeyId": "API-nøgle-id til stedsøgning",
+    "placeSearchApiKeyId": "API-nøgle-ID til stedsøgning",
     "proxyPassword": "Proxyadgangskode",
     "appSecret": "Hemmelig værdi",
     "standbyCode": "Standby-serverkode",

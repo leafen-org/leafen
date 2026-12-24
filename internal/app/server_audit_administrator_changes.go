@@ -2,9 +2,7 @@ package app
 
 import (
 	"net/http"
-	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -29,6 +27,11 @@ const (
 	serverAuditAdministratorChange = "administrator_change"
 	serverAuditStandbyTakeover     = "standby_takeover"
 	serverAuditAdministratorAgent  = "administrator_agent_connection"
+	// What someone in no workspace answered an agent's request to connect, and the agent they connected: no
+	// organization's audit log is theirs to hold it (recordMCPDeviceDecision, recordAgentConnectionAddedAudit).
+	serverAuditAgentAllowed  = "agent_request_allowed"
+	serverAuditAgentDeclined = "agent_request_declined"
+	serverAuditAgentAdded    = "agent_connection"
 	// The request's own mark that it changed nothing (administratorRequestChangedNothing).
 	administratorChangedNothingKey = "leafenAdministratorChangedNothing"
 )
@@ -48,11 +51,21 @@ func init() {
 		"its route (POST /admin/backups/schedule/run a backup run by hand, PUT /admin/tunnel outside access), not a change of " +
 		"who is an administrator, and a request that changed nothing (a backup asked for while one runs, values saved as " +
 		"they were, the same request sent again) keeps none; " + serverAuditStandbyTakeover + " a standby that took over (fromValue the primary); " +
-		serverAuditRestore + " a restore, kept in the data it brought back (toValue the backup, fromValue the service when one service's " +
-		"data came back alone), and " + serverAuditRestoreUndo + " a restore undone; " + serverAuditReset + " the server reset to an empty one by its owner (toValue the backup made " +
+		serverAuditRestore + " a restore made, kept in the data it brought back (toValue the backup, fromValue the service when one service's " +
+		"data came back alone, and app the app where it is one's; commandLine true and no actorId for one the server's command line made) — " +
+		"a route's line of one is only the asking (POST /admin/backups/schedule/restore) or the calling off before it ran (DELETE) —, and " + serverAuditRestoreUndo + " a restore undone; " + serverAuditReset + " the server reset to an empty one by its owner (toValue the backup made " +
 		"before it); " +
-		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name); " +
+		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name); of someone in no workspace, whose " +
+		"agents no organization's log has, " + serverAuditAgentAllowed + " and " + serverAuditAgentDeclined + " their answer to an agent that asked to " +
+		"connect (fromValue the address it asked from), and " + serverAuditAgentAdded + " one connected (toValue its name); and through on any account or settings line the agent it came through; " +
+		"app_<what> what was done to an installed app or page plugin, and apps_<what> what was set for every app: app names it (name, version, plugin) and says " +
+		"of the part it is about, from and to how that stood before and after — a version, on or off, running or why it was stopped, or for who may use or " +
+		"manages it everyone, guests too or how many people and groups, never who —, and opened and shut the parts of its manifest turned on and left off; no " +
+		"actorId is what the server did by itself, as a new version that came automatically, and a secret, an address or an account is named and its value never kept " +
+		"(app_room_restored a room it keeps, to, restored from the copy of from; app_data_taken its data exported, to started and then downloaded for each " +
+		"download, from the part of it where it is several; app_changed names a route alone, in to); " +
 		serverAuditServices + " the messenger, the drive or the office turned on or off for everyone (fromValue and toValue the services off before and after); " +
+		serverAuditServiceOwner + "<service> a workspace of a service whose ownership the server's owner transferred (fromValue the workspace's name, toValue user:<id> and the target* its new primary owner); " +
 		"sso.<what> what was done in an SSO connection (fromValue its id): toValue user:<id>, the target*, a person its directory sent, changed or " +
 		"turned off (sso.scim.user.*) or a login put on or took off company groups (sso.claim.groups), and company_group:<id> <name> (+came -went) a " +
 		"company group its directory, an administrator or time changed, whose people GET /admin/sso/company-groups/{groupId}/changes names; " +
@@ -114,12 +127,7 @@ func recordStandbyTakeoverAudit(app core.App, from string) {
 }
 
 // insertServerAuditLine keeps one line of the server audit log's changes,
-// its revision its own moment (each such line is one change).
+// naming the agent it came through (insertServerAuditDetails).
 func insertServerAuditLine(app core.App, actorID, field, from, to string) error {
-	now := time.Now().UTC()
-	_, err := app.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
-		"id": core.GenerateDefaultRandomId(), "actor_id": actorID, "revision": now.UnixMicro(), "field": field,
-		"from_value": from, "to_value": to, "created_at": now.UnixMilli(),
-	}).Execute()
-	return err
+	return insertServerAuditDetails(app, actorID, field, from, to, serverAuditThrough(app))
 }

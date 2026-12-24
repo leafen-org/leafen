@@ -4,17 +4,14 @@ package app
 
 import (
 	"archive/zip"
-	"bytes"
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,8 +26,11 @@ import (
 
 // importAppCatalogBundle trusts a closed network's catalog from a bundle of
 // its index, signature and the packages the index names, or reads one
-// already trusted again from its new bundle.
-func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []byte, now time.Time) error {
+// already trusted again from its new bundle. The bundle is read where it
+// was spooled, a package at a time, and each package the index names is kept
+// in parts as it is read (app_platform_catalog_package_parts.go): what it
+// holds never stands whole in memory.
+func importAppCatalogBundle(app core.App, name, keyText, actorID string, bundle io.ReaderAt, size int64, now time.Time) error {
 	if err := appCatalogNameRefusal(name); err != nil {
 		return err
 	}
@@ -40,7 +40,7 @@ func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []b
 		return err
 	}
 	name = strings.TrimSpace(name)
-	archive, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	archive, err := zip.NewReader(bundle, size)
 	if err != nil {
 		return refuse(errAppCatalogInvalid, "bundle isn't a zip archive")
 	}
@@ -63,7 +63,8 @@ func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []b
 		return data, nil
 	}
 	var index, signature []byte
-	packages := map[string][]byte{}
+	// The packages by their SHA-256, read through once for it.
+	packages := map[string]*zip.File{}
 	for _, entry := range archive.File {
 		switch {
 		case entry.Name == "catalog.json":
@@ -71,10 +72,9 @@ func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []b
 		case entry.Name == "catalog.json.sig":
 			signature, err = read(entry, 4096)
 		case strings.HasPrefix(entry.Name, "packages/") && strings.HasSuffix(entry.Name, ".leafenapp") && !strings.Contains(entry.Name[len("packages/"):], "/"):
-			var data []byte
-			if data, err = read(entry, appPackageMaxBytes); err == nil {
-				digest := sha256.Sum256(data)
-				packages[hex.EncodeToString(digest[:])] = data
+			var digest string
+			if digest, err = digestAppCatalogPackage(entry); err == nil && packages[digest] == nil {
+				packages[digest] = entry
 			}
 		}
 		if err != nil {
@@ -98,14 +98,17 @@ func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []b
 		if err != nil {
 			return err
 		}
+		// Of every version named: which one this server is offered changes with its Leafen.
 		digests := make([]string, 0, len(parsed.Apps))
 		for _, entry := range parsed.Apps {
 			digests = append(digests, entry.Package.SHA256)
+			for _, older := range entry.Older {
+				digests = append(digests, older.Package.SHA256)
+			}
 		}
 		for _, digest := range digests {
-			if data, found := packages[digest]; found {
-				if _, err := tx.DB().NewQuery(`INSERT OR IGNORE INTO {{leafen_app_catalog_packages}} ([[catalog_id]], [[sha256]], [[data]])
-					VALUES ({:catalog}, {:digest}, {:data})`).Bind(dbx.Params{"catalog": catalogID, "digest": digest, "data": data}).Execute(); err != nil {
+			if entry, found := packages[digest]; found {
+				if err := keepAppCatalogPackage(tx, catalogID, digest, entry); err != nil {
 					return err
 				}
 			}
@@ -221,7 +224,18 @@ func fetchAppCatalogPackage(ctx context.Context, app core.App, catalogID, appID,
 		}
 	}
 	if entry == nil {
+		// One of the other kind is said as it is, with the way that installs it.
+		if slices.ContainsFunc(index.ServiceApps, func(each appCatalogApp) bool { return each.ID == appID }) {
+			return "", errAppCatalogAppOnPlatform
+		}
 		return "", errAppCatalogAppMissing
+	}
+	if entry.newest != nil {
+		installed, err := appInstalledVersion(app, appID)
+		if err != nil {
+			return "", err
+		}
+		*entry = entry.over(installed)
 	}
 	// An app its catalog no longer offers is listed only where it is installed.
 	if retired, err := appCatalogRetiredFor(app, index, appID); err != nil {
@@ -236,17 +250,15 @@ func fetchAppCatalogPackage(ctx context.Context, app core.App, catalogID, appID,
 	}
 	var pkg appPackage
 	if catalog.Source == "file" {
-		var raw []byte
-		err = app.DB().NewQuery(`SELECT [[data]] FROM {{leafen_app_catalog_packages}} WHERE [[catalog_id]] = {:catalog} AND [[sha256]] = {:digest}`).
-			Bind(dbx.Params{"catalog": catalog.ID, "digest": entry.Package.SHA256}).Row(&raw)
+		// A bundle's package is read where the catalog keeps it, a part at a
+		// time, its files spooled for the review
+		// (app_platform_catalog_package_parts.go).
+		spool, err := serverSpoolDir(app.DataDir(), "app-package")
 		if err != nil {
-			return "", refusedUnlessStorage(fmt.Errorf("%w: the catalog's bundle didn't bring this app's package", errAppCatalogUnreachable), err)
+			return "", err
 		}
-		digest := sha256.Sum256(raw)
-		if hex.EncodeToString(digest[:]) != entry.Package.SHA256 {
-			return "", refuse(errAppCatalogInvalid, "the package isn't the file the catalog names")
-		}
-		if pkg, err = readAppPackage(raw); err != nil {
+		defer os.RemoveAll(spool)
+		if pkg, err = readAppCatalogFilePackage(app, catalog.ID, entry.Package.SHA256, spool); err != nil {
 			return "", err
 		}
 	} else {

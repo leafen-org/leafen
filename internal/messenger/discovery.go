@@ -17,6 +17,7 @@ import (
 	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
+	"leafen.org/leafen/internal/zipentry"
 )
 
 // Gathering for a case, as Slack's discovery exports: everything in the
@@ -56,7 +57,7 @@ func (w *web) discoveryObject(ctx context.Context, me caller, one store.Discover
 }
 
 func (w *web) discoveryCreate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +100,7 @@ func (w *web) discoveryCreate(ctx context.Context, call *slackapi.Call) (slackap
 }
 
 func (w *web) discoveryList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -146,10 +147,10 @@ func (w *web) serveDiscovery(response http.ResponseWriter, request *http.Request
 		if err != nil || len(found) == 0 {
 			continue
 		}
-		// Whoever asked still looks after the workspace.
+		// Whoever asked still owns the workspace.
 		person, err := data.PersonByID(ctx, workspace, query.Get("as"))
-		if err != nil || !isAdmin(person.Role) || person.Deactivated {
-			http.Error(response, "not_an_admin", http.StatusForbidden)
+		if err != nil || !isOwner(person.Role) || person.Deactivated {
+			http.Error(response, "not_an_owner", http.StatusForbidden)
 			return
 		}
 		header := response.Header()
@@ -187,7 +188,7 @@ func (w *web) writeDiscovery(ctx context.Context, archive *zip.Writer, data *sto
 		return err
 	}
 	put := func(name string, what any) error {
-		file, err := archive.Create(name)
+		file, err := zipentry.Create(archive, name)
 		if err != nil {
 			return err
 		}
@@ -204,7 +205,7 @@ func (w *web) writeDiscovery(ctx context.Context, archive *zip.Writer, data *sto
 	me := caller{data: data, workspace: workspace}
 	for _, channel := range conversations {
 		object := conversationObject(me, channel, nil)
-		if object.Members, err = data.MemberIDs(ctx, channel.PK); err != nil {
+		if object.Members, err = data.MemberIDsKept(ctx, channel.PK); err != nil {
 			return err
 		}
 		lists[channel.Kind] = append(lists[channel.Kind], object)
@@ -228,11 +229,11 @@ func (w *web) writeDiscovery(ctx context.Context, archive *zip.Writer, data *sto
 	if err != nil {
 		return err
 	}
-	users := []map[string]any{}
+	users := []userWire{}
 	for _, person := range named {
-		users = append(users, userObject(workspace, person))
+		users = append(users, userRecord(workspace, person))
 	}
-	slices.SortFunc(users, func(a, b map[string]any) int { return strings.Compare(a["id"].(string), b["id"].(string)) })
+	slices.SortFunc(users, func(a, b userWire) int { return strings.Compare(a.ID, b.ID) })
 	return put("users.json", users)
 }
 
@@ -329,7 +330,7 @@ type jsonArray struct {
 
 // jsonArrayIn begins one in an archive.
 func jsonArrayIn(archive *zip.Writer, name string) (*jsonArray, error) {
-	out, err := archive.Create(name)
+	out, err := zipentry.Create(archive, name)
 	return &jsonArray{out: out}, err
 }
 
@@ -370,7 +371,7 @@ func (w *web) discover(ctx context.Context, archive *zip.Writer, data *store.Sto
 		if len(messages) == 0 {
 			return nil
 		}
-		file, err := archive.Create(folder + "/" + day + ".json")
+		file, err := zipentry.Create(archive, folder+"/"+day+".json")
 		if err != nil {
 			return err
 		}

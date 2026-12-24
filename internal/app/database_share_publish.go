@@ -170,13 +170,13 @@ func publicDatabaseItemsNamed(app core.App, readerID string, items []publicConte
 	if len(containers) == 0 {
 		return nil
 	}
-	names, err := databaseContainerNames(app, containers)
-	if err != nil {
-		return err
-	}
 	var closer func() searchMentionCloser
 	if readerID != "" {
 		closer = readerCloser(app, readerID)
+	}
+	names, err := databaseContainerNamesFor(app, closer, containers)
+	if err != nil {
+		return err
 	}
 	for index, item := range items {
 		if name, named := names[item.DatabaseID]; named && item.DatabaseID != "" {

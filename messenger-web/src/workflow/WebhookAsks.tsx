@@ -1,11 +1,12 @@
-// What a start from a web request asks ("웹후크에서"), as Slack's: its data
-// variables — each a line of its key with ✎, set up one at a time in a box of
-// its key and data type ("변수 설정", kept with "완료", taken away with
-// "삭제") —, the body a request sends as an example once there is one, how
-// to keep its address, and the address once it is saved. While a variable
-// not yet kept has a key, the window's button waits for it (onHeld).
+// What a start from a web request asks ("웹후크에서"): its data variables —
+// each a line of its key with ✎, set up one at a time in a box of its key and
+// data type ("변수 설정", kept with "완료", taken away with "삭제") —, the body
+// a request sends as an example once there is one, how to keep its address, and
+// the address once it is saved. While a variable not yet kept has a key, the
+// window's button waits for it (onHeld).
 import { useEffect, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 
 import { sayDone } from "../act";
 import * as I from "../icons";
@@ -14,7 +15,7 @@ import { useKnown } from "./context";
 import type { Variable } from "./model";
 import "./webhook.css";
 
-// Slack's data types, in its order. A type kept from before (a number, true or
+// The data types, in their order. A type kept from before (a number, true or
 // false) still shows as it is where a variable has it.
 const TYPES: [string, Word][] = [["text", "wfTypeText"], ["channel", "wfTypeChannelId"], ["user", "wfTypeUserId"], ["email", "wfTypeUserEmail"]];
 const BEFORE: [string, Word][] = [["number", "wfTypeNumber"], ["boolean", "wfTypeBoolean"]];
@@ -139,6 +140,5 @@ function VariableBox(props: { editing: Editing; taken: string[]; onEdit: (next: 
 // "콘텐츠 유형은 application/json이어야 합니다.", its type in bold.
 function JsonOnly() {
   const { t } = useKnown();
-  const [before, after = ""] = t("wfJsonOnly").split("{type}");
-  return <>{before}<strong>application/json</strong>{after}</>;
+  return <>{sentencePlaces({ type: <strong>application/json</strong> }, (at) => t("wfJsonOnly", at))}</>;
 }

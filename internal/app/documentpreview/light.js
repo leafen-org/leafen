@@ -7,7 +7,7 @@
 // draw it to read, loaded only when a file of their kind opens.
 import { readyFor, script } from "./light-ready.js";
 import { keepHangulFace } from "./light-hangul.js";
-import { linesAhead, wearEditorFonts } from "./light-fonts.js";
+import { linesAhead, wearEditorFonts, wearKeptFirst } from "./light-fonts.js";
 
 const vendor = new URL("./vendor/", import.meta.url);
 
@@ -30,24 +30,29 @@ export const lightWords = {
 // document's or a deck's text drawn in the editor's faces (light-fonts.js): true where the Office
 // Editor's package has this file, else the address of that package's files (the preview's frame).
 // changes draws a document's tracked changes as what was put in and what was taken out (ins and del,
-// which the page reading it shows as it chooses), where without it the document reads as if they were
-// all accepted.
-export async function showLight(ext, data, say, { root, tabs, place, name, editorFonts = false, changes = false }) {
+// which the page reading it shows as it chooses); "rejected" draws it without them, as it was before, and
+// "accepted", as without it, as if they were all accepted (light-settled.js). region has a workbook's numbers written as its region writes them, as the editor's engine
+// draws them ({ locale: "de-DE", date: "dd.mm.yyyy" }, light-number-words.js); without it, as SheetJS does.
+export async function showLight(ext, data, say, { root, tabs, place, name, editorFonts = false, changes = false, region = null }) {
   root.hidden = false;
-  // An italic run's Hangul stays in the face its upright Hangul is drawn in (light-hangul.js).
-  keepHangulFace(root);
-  // A document's lines stand and its pages end by the faces it is drawn in: again once the editor's have come.
-  if (editorFonts && (ext === "docx" || ext === "pptx")) void wearEditorFonts(root, typeof editorFonts === "string" ? editorFonts : undefined, () => root.wordRead?.again());
+  // An italic run's Hangul stays in the face its upright Hangul is drawn in (light-hangul.js), and a document's or a
+  // deck's text set in a font with serifs is in one from the start (light-serif.js).
+  keepHangulFace(root, { serifs: ext === "docx" || ext === "pptx" });
+  // A document's lines stand and its pages end by the faces it is drawn in: again once the editor's have come. Those
+  // this browser keeps it wears before it shows (wearKeptFirst).
+  if (editorFonts && (ext === "docx" || ext === "pptx")) {
+    void wearEditorFonts(root, typeof editorFonts === "string" ? editorFonts : undefined, () => root.wordRead?.again(), { kind: ext, bytes: data });
+  }
   if (ext === "docx") return showDOCX(data, root, changes);
   // A CSV file is a sheet named for its file whose cells keep their words as written ("1" stands
   // left, its tab "〈name〉.csv"). The sheet view's modules come only for a sheet — a document or a
   // deck is drawn without waiting for them —, with SheetJS (readyFor). The Office Editor's package
-  // (the editor, the office's reading and the drive's preview: editorFonts) draws a sheet as Google's
-  // do; a page's embed, without it, as Notion's.
+  // (the editor, the office's reading and the drive's preview: editorFonts) draws a sheet the
+  // office's way; a page's embed, without it, its own.
   if (ext === "xlsx" || ext === "csv") {
     void readyFor(ext);
     const { showXLSX } = await import("./light-sheet.js");
-    return showXLSX(data, say, root, tabs, ext === "csv" ? name || "" : null, Boolean(editorFonts));
+    return showXLSX(data, say, root, tabs, ext === "csv" ? name || "" : null, Boolean(editorFonts), ext === "xlsx" ? region : null);
   }
   return showPPTX(data, say, root, place);
 }
@@ -55,35 +60,45 @@ export async function showLight(ext, data, say, { root, tabs, place, name, edito
 // What draws each kind is loaded as light-ready.js has it, which a page may load ahead.
 export { readyFor, script } from "./light-ready.js";
 
-async function showDOCX(given, root, changes) {
-  const pages = Promise.all([import("./light-pages.js"), import("./light-page-heads.js"), import("./light-crops.js")]);
+async function showDOCX(given, root, changes, settles = false) {
+  const pages = Promise.all([import("./light-pages.js"), import("./light-page-heads.js"), import("./light-crops.js"), import("./light-lines.js"), import("./light-notes.js"), import("./light-table-look.js")]);
   await script("jszip-3.10.2/jszip.min.js");
   await script("docx-preview-0.4.1/docx-preview.min.js");
-  const [{ cutPages }, { markModel, pageHeads, wholeFields }, { picturesAsShown }] = await pages;
+  const [{ cutPages }, { markModel, pageHeads, wholeFields }, { picturesAsShown }, { linesFromRunFonts, spacedWhole, spaceLinesAsWord, wearUsual }, { standNotes }, { tableStyles }] = await pages;
   // A cropped picture stands as what it shows (light-crops.js).
-  const data = await picturesAsShown(await wholeFields(given), "docx");
+  const way = changes === "rejected" ? "rejected" : changes === true ? null : "accepted";
+  // Changes the page can't show or hide by itself, being more than words (a row, a page's size): drawn again for that.
+  const told = { more: settles };
+  const data = await picturesAsShown(await wholeFields(given, way, told), "docx");
   root.classList.add("docx");
   const { docx } = globalThis;
   const options = {
     className: "docx", inWrapper: true, ignoreLastRenderedPageBreak: true, useBase64URL: true,
-    renderChanges: changes, renderComments: false,
+    renderChanges: !way, renderComments: false,
   };
+  const tableStyle = tableStyles(told.styles);
   const read = async () => {
     const model = await docx.parseAsync(data, options);
-    markModel(model);
+    markModel(model, tableStyle);
     return model;
   };
   const model = await read();
+  await spacedWhole(model, data);
   const drawn = await docx.renderDocument(model, options);
+  // What the document drawn here before it asked for is no more.
+  root.wordRead = undefined;
   // Not seen till its lines stand as Word's: as docx-preview draws them they are closer, and came apart as one read.
   const seen = root.style.visibility;
   root.style.visibility = "hidden";
   let space;
   try {
     root.replaceChildren(...drawn);
+    wearUsual(root);
+    standNotes(root, model);
     await placeTablesAsWord(data, root);
     await listsAsWord(data, root);
-    space = spaceLinesAsWord(root, await linesAhead(root));
+    await wearKeptFirst(root);
+    space = spaceLinesAsWord(root, await linesAhead(root), await linesFromRunFonts(data));
   } finally {
     root.style.visibility = seen;
   }
@@ -94,8 +109,15 @@ async function showDOCX(given, root, changes) {
   });
   const fit = () => fitPages(root, [...root.querySelectorAll("section.docx")]);
   const cut = cutPages(root, heads, fit);
-  // What a page asks of the document drawn: its pages cut again as its faces have come, and its paragraphs read whole.
-  root.wordRead = { again: () => root.isConnected && cut.again(space), whole: cut.whole };
+  // What a page asks of the document drawn: its pages cut again as its faces have come, its paragraphs read whole, and
+  // its suggested changes shown (true) or settled ("accepted", "rejected") where that takes drawing it again.
+  root.wordRead = {
+    again: () => root.isConnected && cut.again(space), whole: cut.whole,
+    settle: told.more ? (to) => {
+      const at = root.scrollTop;
+      return showDOCX(given, root, to, true).then(() => void (root.scrollTop = at));
+    } : undefined,
+  };
   addEventListener("resize", fit);
 }
 
@@ -114,14 +136,22 @@ async function placeTablesAsWord(data, root) {
   // A file without the setting was laid out before Word 2010 wrote it.
   if (Number(mode) >= 15) return;
   const tables = [...root.querySelectorAll("section.docx table")].filter((table) => !table.parentElement?.closest("table"));
+  // One laid out from the right (light-direction.js) stands out past the right one. One set in the middle, or at the
+  // margin it doesn't start at, stands there.
   const shifts = tables.map((table) => {
     const cell = table.querySelector("td");
-    return cell ? parseFloat(getComputedStyle(cell).paddingLeft) || 0 : 0;
+    if (!cell || table.style[table.classList.contains("from-right") ? "marginRight" : "marginLeft"] === "auto") return 0;
+    const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } = getComputedStyle(cell);
+    // Half of the line at its edge is in the cell's room already (light-table-look.js), and the other stands past it.
+    const [room, line] = table.classList.contains("from-right") ? [paddingRight, borderRightWidth] : [paddingLeft, borderLeftWidth];
+    const past = (parseFloat(room) || 0) + (parseFloat(line) || 0);
+    return table.classList.contains("from-right") ? past : -past;
   });
   // The whole table moves, as wide as before: a negative margin would widen an
-  // auto-width table by as much.
+  // auto-width table by as much. Not by a transform, which drew its lines
+  // between the screen's pixels, gray and a seam between two filled cells.
   tables.forEach((table, index) => {
-    if (shifts[index]) table.style.translate = `${-shifts[index]}px 0`;
+    if (shifts[index]) Object.assign(table.style, { position: "relative", left: `${shifts[index] + (parseFloat(table.style.left) || 0)}px` });
   });
 }
 
@@ -158,10 +188,21 @@ async function listsAsWord(data, root) {
       }
     }
   }
-  for (const paragraph of root.querySelectorAll("section.docx p[class*='-num-']")) {
+  const numbered = [...root.querySelectorAll("section.docx p[class*='-num-']")];
+  for (const paragraph of numbered) {
     const hang = -parseFloat(getComputedStyle(paragraph).textIndent);
     if (hang > 0) paragraph.style.setProperty("--word-hang", `${hang}px`);
   }
+  // A number or bullet in its paragraph mark's letters — its style's, as a run of it with none of its own has them —,
+  // where its level names none of its own, as Word draws it: docx-preview's took the page's, 11pt in the computer's
+  // face, beside 10.5pt words in the editor's. Measured all at once, then given.
+  const marks = numbered.map((paragraph) => paragraph.appendChild(document.createElement("span")));
+  const letters = marks.map((mark) => {
+    const { fontSize, fontFamily, fontWeight, fontStyle } = getComputedStyle(mark);
+    return { fontSize, fontFamily, fontWeight, fontStyle };
+  });
+  marks.forEach((mark) => mark.remove());
+  numbered.forEach((paragraph, index) => Object.assign(paragraph.style, letters[index]));
   const zip = await globalThis.JSZip.loadAsync(data);
   const styles = await zip.file("word/styles.xml")?.async("string");
   if (!styles) return;
@@ -194,82 +235,6 @@ async function listsAsWord(data, root) {
   }
 }
 
-// spaceLinesAsWord gives "auto" line spacing Word's height: Word multiplies the
-// spacing (line/240) by the line's own font's line height (ascent, descent and
-// gap; Cambria's is about 1.17em) at its largest text, where docx-preview
-// multiplies the paragraph's font size, so single-spaced table rows drew 20px
-// against Word's 24 (2026-11-06). Exact and at-least spacing stay as written. A face still to come counts by what is
-// known of it (`ahead`, light-fonts.js linesAhead), so that the lines stand where they will: measured by what had
-// come, they went apart each time another did. It answers what spaces them again, once other faces draw them.
-const PLAIN_NUMBER = /^\d*\.?\d+$/u;
-function spaceLinesAsWord(root, ahead) {
-  // A multiple docx-preview wrote becomes that multiple of --word-line, so a
-  // paragraph spaced "auto" is the one whose height follows it.
-  const multiply = (style) => {
-    if (PLAIN_NUMBER.test(style.lineHeight)) style.lineHeight = `calc(${style.lineHeight} * var(--word-line, 1))`;
-  };
-  for (const sheet of [...root.querySelectorAll("style")].map((element) => element.sheet).filter(Boolean)) {
-    for (const rule of sheet.cssRules) if (rule.style) multiply(rule.style);
-  }
-  for (const element of root.querySelectorAll("section.docx [style*='line-height']")) multiply(element.style);
-  let written = [];
-  const space = () => {
-    for (const [paragraph, lineHeight] of written) paragraph.style.lineHeight = lineHeight;
-    written = spaceLines(root);
-  };
-  written = spaceLines(root, ahead);
-  return space;
-}
-
-// spaceLines sets each paragraph's line height, and answers those it set with what each had; by what is known
-// `ahead` of faces to come where that is given.
-function spaceLines(root, ahead = () => null) {
-  const paragraphs = [...root.querySelectorAll("section.docx p")];
-  const heightAt = (value) => {
-    paragraphs.forEach((paragraph) => paragraph.style.setProperty("--word-line", value));
-    return paragraphs.map((paragraph) => parseFloat(getComputedStyle(paragraph).lineHeight));
-  };
-  const doubled = heightAt("2"), single = heightAt("1");
-  paragraphs.forEach((paragraph) => paragraph.style.removeProperty("--word-line"));
-  const spaced = paragraphs.map((paragraph, index) => {
-    if (!(doubled[index] > single[index])) return null;
-    const multiple = single[index] / parseFloat(getComputedStyle(paragraph).fontSize);
-    // The largest text in it, where its runs carry their own sizes.
-    const runs = [...paragraph.querySelectorAll("span")].filter((span) => span.textContent.trim());
-    const largest = runs.reduce((top, run) => (parseFloat(getComputedStyle(run).fontSize) > parseFloat(getComputedStyle(top).fontSize) ? run : top),
-      runs[0] ?? paragraph);
-    const words = (paragraph.textContent || "").slice(0, 40) || "Hg";
-    return { paragraph, multiple, style: getComputedStyle(largest), words, coming: ahead(largest, words, 100) };
-  }).filter(Boolean);
-  // Each one's text on one line at that font with the browser's normal line height, measured all at once; of one with
-  // faces to come, the words of the computer's own, and how far they reach over the baseline.
-  const probes = spaced.map(({ words, coming, style }) => {
-    const probe = document.createElement("div");
-    probe.textContent = (coming ? coming.left : words) || "Hg";
-    if (coming) probe.append(Object.assign(document.createElement("i"), { style: "display: inline-block" }));
-    Object.assign(probe.style, { position: "absolute", visibility: "hidden", whiteSpace: "nowrap", lineHeight: "normal",
-      fontFamily: style.fontFamily, fontSize: "100px", fontWeight: style.fontWeight, fontStyle: style.fontStyle });
-    return probe;
-  });
-  root.append(...probes);
-  const natural = probes.map((probe, index) => {
-    const { top, height } = probe.getBoundingClientRect();
-    const { coming } = spaced[index];
-    if (!coming) return height / 100;
-    const over = coming.left === null ? 0 : probe.lastChild.getBoundingClientRect().bottom - top;
-    const reaches = [...coming.reaches, { over, under: coming.left === null ? 0 : height - over }];
-    return (Math.max(...reaches.map((reach) => reach.over)) + Math.max(...reaches.map((reach) => reach.under))) / 100;
-  });
-  probes.forEach((probe) => probe.remove());
-  const heights = spaced.map(({ multiple, style }, index) => multiple * natural[index] * parseFloat(style.fontSize));
-  return spaced.flatMap(({ paragraph }, index) => {
-    if (!(natural[index] > 0)) return [];
-    const had = paragraph.style.lineHeight;
-    paragraph.style.lineHeight = `${heights[index].toFixed(2)}px`;
-    return [[paragraph, had]];
-  });
-}
-
 // fitPages draws the pages as wide as the frame (2026-11-06). A wider frame
 // zooms them; a narrower one, as on a phone,
 // scales each page inside a box of the scaled size instead: WebKit drops table
@@ -278,9 +243,9 @@ function spaceLines(root, ahead = () => null) {
 // root, named when they were made smaller to fit: a document read on a
 // computer at the zoom the person picks, its versions, and pages drawn while
 // their editor comes) stay at 100% however narrow the frame, which scrolls
-// sideways, as Google Docs' window does. The widest page is as wide as the
-// frame and the others are as wide beside it as on paper, but where each is
-// shown as wide (data-fit="each": a drive's preview, as Google Drive's).
+// sideways. The widest page is as wide as the frame and the others are as wide
+// beside it as on paper, but where each is shown as wide (data-fit="each": a
+// drive's preview).
 function fitPages(root, pages) {
   if (!pages.length) return;
   const boxOf = (page) => (page.parentElement?.classList.contains("fit") ? page.parentElement : null);
@@ -334,15 +299,24 @@ async function showPPTX(given, say, root, place) {
   // inside the padding.
   const stage = document.createElement("div");
   root.append(stage);
+  // Not seen till its first slide's text wears the editor's faces this browser keeps (wearKeptFirst).
+  const seen = root.style.visibility;
+  root.style.visibility = "hidden";
   // The first slide is drawn first: every slide's empty place goes in at once —
   // a few in each frame put a 45-slide deck's first slide 11 frames off —, the
   // first slide is drawn in it, and those in view after it as they come into
   // view, from the next frame on.
-  const viewer = await PptxViewer.open(data, stage, {
-    zipLimits: RECOMMENDED_ZIP_LIMITS, lazyMedia: true, lazySlides: true, pdfjs: false, fitMode: "contain",
-    listOptions: { windowed: true, initialSlides: 1, batchSize: 100_000 },
-    onSlideChange: (index) => { if (count) place(say.slide(index + 1, count)); },
-  });
+  let viewer;
+  try {
+    viewer = await PptxViewer.open(data, stage, {
+      zipLimits: RECOMMENDED_ZIP_LIMITS, lazyMedia: true, lazySlides: true, pdfjs: false, fitMode: "contain",
+      listOptions: { windowed: true, initialSlides: 1, batchSize: 100_000 },
+      onSlideChange: (index) => { if (count) place(say.slide(index + 1, count)); },
+    });
+    await wearKeptFirst(root);
+  } finally {
+    root.style.visibility = seen;
+  }
   count = viewer.slideCount;
   if (!count) {
     root.replaceChildren(note(say.noSlides));

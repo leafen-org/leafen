@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "ጽሑፍ",
-      "description": "በቀላል ጽሑፍ መጻፍ ይጀምሩ",
+      "description": "መደበኛ የጽሑፍ አንቀጽ ይጻፉ",
       "placeholder": "ብሎኮችን ለማስገባት / ይጫኑ"
     },
     "child_page": {
       "label": "ገጽ",
-      "description": "በዚህ ገጽ ውስጥ ንዑስ ገጽ ያስገቡ"
+      "description": "በዚህ ገጽ ውስጥ አዲስ ገጽ ይጀምሩ"
     },
     "link_to_page": {
       "label": "ወደ ገጽ አገናኝ",
-      "description": "ወደ ነባር ገጽ ያገናኙ"
+      "description": "አስቀድሞ ወዳለዎት ገጽ ያገናኙ"
     },
     "heading_1": {
       "label": "አርዕስት 1",
-      "description": "ትልቅ የክፍል አርዕስት",
+      "description": "ለገጹ ዋና ክፍሎች",
       "placeholder": "አርዕስት 1"
     },
     "toggle_heading_1": {
-      "label": "ተቀያያሪ አርዕስት 1",
-      "description": "በትልቅ አርዕስት ውስጥ ያለውን ይዘት ደብቁ",
+      "label": "የሚታጠፍ አርዕስት 1",
+      "description": "ከሱ በታች ያለውን የሚያጠፍ የደረጃ 1 አርዕስት",
       "placeholder": "አርዕስት 1"
     },
     "heading_2": {
       "label": "አርዕስት 2",
-      "description": "መካከለኛ የክፍል አርዕስት",
+      "description": "በክፍል ውስጥ ለሚገኙ ንዑስ ክፍሎች",
       "placeholder": "አርዕስት 2"
     },
     "toggle_heading_2": {
-      "label": "ተቀያያሪ አርዕስት 2",
-      "description": "በመካከለኛ አርዕስት ውስጥ ያለውን ይዘት ደብቁ",
+      "label": "የሚታጠፍ አርዕስት 2",
+      "description": "ከሱ በታች ያለውን የሚያጠፍ የደረጃ 2 አርዕስት",
       "placeholder": "አርዕስት 2"
     },
     "heading_3": {
       "label": "አርዕስት 3",
-      "description": "ትንሽ የክፍል አርዕስት",
+      "description": "በክፍል ውስጥ ለሚገኙ ርዕሰ ጉዳዮች",
       "placeholder": "አርዕስት 3"
     },
     "toggle_heading_3": {
-      "label": "ተቀያያሪ አርዕስት 3",
-      "description": "በትንሽ አርዕስት ውስጥ ያለውን ይዘት ደብቁ",
+      "label": "የሚታጠፍ አርዕስት 3",
+      "description": "ከሱ በታች ያለውን የሚያጠፍ የደረጃ 3 አርዕስት",
       "placeholder": "አርዕስት 3"
     },
     "heading_4": {
       "label": "አርዕስት 4",
-      "description": "ይበልጥ ትንሽ የክፍል አርዕስት",
+      "description": "በርዕሰ ጉዳይ ውስጥ ለሚገኙ ነጥቦች",
       "placeholder": "አርዕስት 4"
     },
     "toggle_heading_4": {
-      "label": "ተቀያያሪ አርዕስት 4",
-      "description": "ይዘትን በትንሽ አርዕስት ውስጥ ይደብቁ",
+      "label": "የሚታጠፍ አርዕስት 4",
+      "description": "ከሱ በታች ያለውን የሚያጠፍ የደረጃ 4 አርዕስት",
       "placeholder": "አርዕስት 4"
     },
     "to_do": {
       "label": "የተግባር ዝርዝር",
-      "description": "ተግባራትን በተግባር ዝርዝር ይከታተሉ",
+      "description": "ምልክት ማድረግ የሚችሉባቸው ንጥሎች",
       "placeholder": "ተግባር"
     },
     "bulleted_list_item": {
       "label": "የነጥብ ዝርዝር",
-      "description": "ቀላል የነጥብ ዝርዝር ይፍጠሩ",
+      "description": "ያለ ልዩ ቅደም ተከተል የዝርዝር ንጥሎች",
       "placeholder": "ዝርዝር"
     },
     "numbered_list_item": {
-      "label": "ቁጥር ያለው ዝርዝር",
-      "description": "ቁጥር ያለው ዝርዝር ይፍጠሩ",
+      "label": "የቁጥር ዝርዝር",
+      "description": "ራሱን የሚቆጥር ዝርዝር",
       "placeholder": "ዝርዝር"
     },
     "toggle": {
-      "label": "ተቀያያሪ ዝርዝር",
-      "description": "ተቀያያሪዎች ውስጣቸው ያለውን ይዘት መደበቅ እና ማሳየት ይችላሉ",
-      "placeholder": "ተቀያያሪ"
+      "label": "የሚታጠፍ ዝርዝር",
+      "description": "ዝርዝር መረጃውን እስኪያስፈልግ ድረስ አጥፈው ያስቀምጡ",
+      "placeholder": "የሚታጠፍ ዝርዝር"
     },
     "quote": {
       "label": "ጥቅስ",
-      "description": "ጥቅስ ይመዝግቡ",
+      "description": "የሰውን ቃል ለይቶ ያሳዩ",
       "placeholder": "ባዶ ጥቅስ"
     },
     "callout": {
-      "label": "አጉላሽ",
-      "description": "ጽሑፍን ጎልቶ ያሳዩ",
+      "label": "ማድመቂያ ሳጥን",
+      "description": "ማስታወሻን ባለቀለም ሳጥን ውስጥ ያስቀምጡ",
       "placeholder": "የሆነ ነገር ይተይቡ…"
     },
     "divider": {
-      "label": "መለያ መስመር",
-      "description": "ብሎኮችን በእይታ ይለዩ"
+      "label": "አካፋይ መስመር",
+      "description": "በብሎኮች መካከል መስመር ይሳሉ"
     },
     "code": {
       "label": "ኮድ",
-      "description": "የኮድ ቁራጭ ይያዙ"
+      "description": "ኮድን ከአገባብ ማድመቂያ ጋር ያሳዩ"
     },
     "equation": {
       "label": "የብሎክ እኩልታ",
-      "description": "ራሱን የቻለ የሂሳብ ቀመር አሳይ"
+      "description": "የሂሳብ ቀመርን በራሱ መስመር ላይ ይጻፉ"
     },
     "table_of_contents": {
       "label": "የይዘት ማውጫ",
-      "description": "የገጽዎን ዝርዝር አሳይ"
+      "description": "የዚህን ገጽ አርዕስቶች እንደ አገናኝ ይዘርዝሩ"
     },
     "synced_block": {
       "label": "የተመሳሰለ ብሎክ",
-      "description": "ይዘትን በገጾች መካከል አመሳስል"
+      "description": "ተመሳሳዩን ይዘት በብዙ ቦታዎች ያሳዩ"
     },
     "button": {
       "label": "አዝራር",
-      "description": "በአንድ ጠቅታ ብጁ አውቶሜሽኖችን አስኪድ"
+      "description": "በአንድ ጠቅታ ብዙ ደረጃዎችን ያስፈጽሙ"
     },
     "tab": {
       "label": "ትሮች",
-      "description": "ይዘትን በትሮች አደራጅ",
+      "description": "ይዘትን ወደ ትሮች ይከፋፍሉ",
       "placeholder": "ትሮች"
     },
     "breadcrumb": {
       "label": "የአሰሳ መንገድ",
-      "description": "የአሁኑን ገጽ ቦታ አሳይ"
+      "description": "ይህ ገጽ በየትኞቹ ገጾች ስር እንደሚገኝ ያሳዩ"
     },
     "action_copy_link": {
       "label": "የብሎክ አገናኝ ቅዳ",
@@ -125,7 +125,7 @@
       "description": ""
     },
     "action_move_to": {
-      "label": "ወደ ሌላ ቦታ አዛውር",
+      "label": "ወደ ሌላ ቦታ አንቀሳቅስ",
       "description": ""
     },
     "action_present": {
@@ -137,164 +137,164 @@
     },
     "simple_table": {
       "label": "ሰንጠረዥ",
-      "description": "ወደ ገጽዎ ቀላል የሰንጠረዥ ይዘት ጨምር"
+      "description": "ያለ ዳታቤዝ የጽሑፍ ረድፎች እና አምዶች"
     },
     "column_list_2": {
       "label": "2 አምዶች",
-      "description": "የ2 አምድ ብሎኮች ፍጠር"
+      "description": "ብሎኮችን በ2 አምዶች ያስቀምጡ"
     },
     "column_list_3": {
       "label": "3 አምዶች",
-      "description": "የ3 አምድ ብሎኮች ፍጠር"
+      "description": "ብሎኮችን በ3 አምዶች ያስቀምጡ"
     },
     "column_list_4": {
       "label": "4 አምዶች",
-      "description": "የ4 አምድ ብሎኮች ፍጠር"
+      "description": "ብሎኮችን በ4 አምዶች ያስቀምጡ"
     },
     "column_list_5": {
       "label": "5 አምዶች",
-      "description": "የ5 አምድ ብሎኮች ፍጠር"
+      "description": "ብሎኮችን በ5 አምዶች ያስቀምጡ"
     },
     "code_mermaid": {
       "label": "ኮድ - Mermaid",
-      "description": "ኮድ በመጻፍ ዲያግራም ይፍጠሩ"
+      "description": "ከMermaid ኮድ ዲያግራም ይሳሉ"
     },
     "image": {
       "label": "ምስል",
-      "description": "ይስቀሉ ወይም በአገናኝ ያስገቡ"
+      "description": "ከመሣሪያዎ ወይም ከአገናኝ ምስል ያክሉ"
     },
     "video": {
       "label": "ቪዲዮ",
-      "description": "ከዩቲዩብ፣ ከቪሜኦ ወዘተ አካትት…"
+      "description": "የተሰቀለ ቪዲዮ ወይም የYouTube አገናኝ ያጫውቱ"
     },
     "audio": {
       "label": "ኦዲዮ",
-      "description": "ከሳውንድክላውድ፣ ከስፖቲፋይ ወዘተ አካትት…"
+      "description": "የተሰቀለ የድምጽ ፋይል ወይም የSpotify አገናኝ ያጫውቱ"
     },
     "bookmark": {
       "label": "የድር ዕልባት",
-      "description": "አገናኝን እንደ ምስላዊ ዕልባት ያስቀምጡ"
+      "description": "አገናኝን ከቅድመ እይታ ጋር እንደ ካርድ ያሳዩ"
     },
     "embed": {
-      "label": "ማስገባት",
-      "description": "ለPDF፣ ለጎግል ማፕስ እና ለሌሎችም"
+      "label": "የተካተተ ይዘት",
+      "description": "የሌላ ጣቢያ ይዘት በገጹ ላይ ያሳዩ"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "የHTML ፋይል ይስቀሉ ወይም ያገናኙ"
+      "description": "የሚሰቅሉትን ወይም የሚያገናኙትን የHTML ፋይል ያሳዩ"
     },
     "embed_google_drive": {
-      "label": "ጎግል ድራይቭ",
-      "description": "የጎግል ሰነድ፣ የጎግል ሉህ ወዘተ አካትት…"
+      "label": "Google Drive",
+      "description": "ከGoogle Drive ፋይል ያሳዩ"
     },
     "embed_google_maps": {
-      "label": "ጎግል ማፕስ",
-      "description": "የጎግል ካርታ አካትት"
+      "label": "Google Maps",
+      "description": "በGoogle Maps ላይ ቦታ ያሳዩ"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "የFigma ፋይል ያስገቡ"
+      "description": "የFigma ዲዛይን ያሳዩ"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "የMiro ቦርድ ያስገቡ"
+      "description": "የMiro ቦርድ በገጹ ላይ ያሳዩ"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw ነጭ ሰሌዳ አካትት"
+      "description": "የExcalidraw ስዕል ያሳዩ"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "የLoom ቀረጻ ያስገቡ"
+      "description": "Loom ቪዲዮ ያጫውቱ"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform አካትት"
+      "description": "ሰዎች እዚህ Typeform እንዲሞሉ ያድርጉ"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen ያካትቱ"
+      "description": "CodePen በገጹ ላይ ያሂዱ"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "ሬፕል ያካትቱ"
+      "description": "የReplit ፕሮጀክት ያሳዩ"
     },
     "file": {
       "label": "ፋይል",
       "insertLabel": "ፋይል",
-      "description": "በአገናኝ መስቀል ወይም ማካተት"
+      "description": "ከመሣሪያዎ ወይም ከአገናኝ ፋይል ያያይዙ"
     },
     "child_database": {
-      "label": "ዳታቤዝ - ሙሉ ገጽ",
-      "description": "አዲስ ዳታቤዝ እንደ ንዑስ ገጽ ማከል"
+      "label": "ሙሉ ገጽ ዳታቤዝ",
+      "description": "ዳታቤዝ በራሱ ገጽ ላይ ይጀምሩ"
     },
     "inline_database": {
-      "label": "ዳታቤዝ - ኢንላይን",
+      "label": "በገጽ ውስጥ ያለ ዳታቤዝ",
       "description": "አዲስ ዳታቤዝ በቀጥታ በዚህ ገጽ ውስጥ ያስቀምጡ"
     },
     "inline_database_table": {
-      "label": "የሠንጠረዥ እይታ",
-      "description": "አዲስ የውሂብ ምንጭን ወይም አስቀድመው ያለዎትን በሠንጠረዥ እይታ ያሳያል"
+      "label": "የሰንጠረዥ እይታ",
+      "description": "የአዲስ ወይም አስቀድሞ ያለዎት የውሂብ ምንጭ የሰንጠረዥ እይታ"
     },
     "inline_database_board": {
       "label": "የቦርድ እይታ",
-      "description": "የካንባን ቦርድ ዳታቤዝ እይታ መፍጠር"
+      "description": "ገጾችን በአምዶች መካከል እንደሚያንቀሳቅሷቸው ካርዶች ይመልከቱ"
     },
     "inline_database_list": {
       "label": "የዝርዝር እይታ",
-      "description": "የዝርዝር ዳታቤዝ እይታ መፍጠር"
+      "description": "ገጾችን እንደ ቀላል ዝርዝር ይመልከቱ"
     },
     "inline_database_timeline": {
       "label": "የጊዜ መስመር እይታ",
-      "description": "የጊዜ መስመር ዳታቤዝ እይታ መፍጠር"
+      "description": "ገጾችን ከመጀመሪያ እስከ መጨረሻ ቀን እንደ አሞሌዎች ይመልከቱ"
     },
     "inline_database_calendar": {
       "label": "የቀን መቁጠሪያ እይታ",
-      "description": "የቀን መቁጠሪያ ዳታቤዝ እይታ መፍጠር"
+      "description": "ገጾችን በቀን መቁጠሪያ ላይ በቀን ይመልከቱ"
     },
     "inline_database_gallery": {
       "label": "የጋለሪ እይታ",
-      "description": "የጋለሪ ዳታቤዝ እይታ መፍጠር"
+      "description": "ገጾችን ከምስሎች ጋር እንደ ካርዶች ያስሱ"
     },
     "inline_database_feed": {
       "label": "የፊድ እይታ",
-      "description": "የፊድ ዳታቤዝ እይታ መፍጠር"
+      "description": "ገጾችን አንዱን ከሌላው በኋላ ያንብቡ"
     },
     "inline_database_dashboard": {
       "label": "የዳሽቦርድ እይታ",
-      "description": "የዳሽቦርድ ዳታቤዝ እይታ መፍጠር"
+      "description": "ብዙ ገበታዎችንና እይታዎችን በአንድ ማያ ገጽ ላይ ያቆዩ"
     },
     "inline_database_map": {
       "label": "የካርታ እይታ",
-      "description": "የካርታ ዳታቤዝ እይታ መፍጠር"
+      "description": "ገጾችን በካርታ ላይ በቦታ ይመልከቱ"
     },
     "chart_bar": {
       "label": "አቀባዊ የአሞሌ ገበታ",
-      "description": "የዳታቤዝ እሴቶችን በአቀባዊ አሞሌዎች ያሳያል"
+      "description": "የዳታቤዝ እሴቶችን በአቀባዊ አሞሌዎች ያሳዩ"
     },
     "chart_horizontal_bar": {
       "label": "አግድም የአሞሌ ገበታ",
-      "description": "የዳታቤዝ እሴቶችን በአግድም አሞሌዎች ያሳያል"
+      "description": "የዳታቤዝ እሴቶችን በአግድም አሞሌዎች ያሳዩ"
     },
     "chart_line": {
       "label": "የመስመር ገበታ",
-      "description": "ከዳታቤዝ የመስመር ገበታ ይፍጠሩ"
+      "description": "የዳታቤዝ እሴቶችን እንደ መስመር ያሳዩ"
     },
     "chart_donut": {
       "label": "ዶናት ገበታ",
-      "description": "ከዳታቤዝ ዶናት ገበታ ይፍጠሩ"
+      "description": "ጠቅላላው እንዴት እንደሚከፋፈል እንደ ቀለበት ያሳዩ"
     },
     "chart_number": {
       "label": "የቁጥር ገበታ",
-      "description": "ከዳታቤዝ የቁጥር ገበታ ይፍጠሩ"
+      "description": "ቆጠራን፣ ጠቅላላን ወይም አማካይን እንደ አንድ ቁጥር ያሳዩ"
     },
     "inline_database_form": {
       "label": "ቅጽ",
-      "description": "ቅጽ ከባዶ ይፍጠሩ"
+      "description": "መልሶችን በዳታቤዝ ውስጥ ይሰብስቡ"
     },
     "inline_database_linked": {
       "label": "የውሂብ ምንጭ የተገናኘ እይታ",
-      "description": "አስቀድመው ያለዎትን የውሂብ ምንጭ በዚህ ገጽ ላይ ያሳያል"
+      "description": "አስቀድመው ያለዎትን የውሂብ ምንጭ በዚህ ገጽ ላይ ያሳዩ"
     },
     "color_default": {
       "label": "ነባሪ ጽሑፍ",
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF አካትት"
+      "description": "PDF በቀጥታ በገጹ ላይ ያንብቡ"
     },
     "inline_person": {
       "label": "ሰው ጥቀስ",
-      "description": "ማሳወቂያ እንዲያገኝ አንድ ሰው ጥቀስ"
+      "description": "አንድን ሰው ለማሳወቅ ይጥቀሱ"
     },
     "inline_page": {
       "label": "ገጽ ወይም የውሂብ ምንጭ ጥቀስ",
@@ -390,15 +390,15 @@
     },
     "inline_date": {
       "label": "ቀን ወይም አስታዋሽ",
-      "description": "በጽሑፉ ውስጥ ቀን ወይም አስታዋሽ አስገባ"
+      "description": "ቀን ያክሉ፣ ከፈለጉ ከአስታዋሽ ጋር"
     },
     "inline_emoji": {
       "label": "ኢሞጂ",
       "description": "ኢሞጂ ፈልገው በጽሑፍዎ ውስጥ ያስገቡ"
     },
     "inline_equation": {
-      "label": "በመስመር ውስጥ ቀመር",
-      "description": "በጽሑፍ ውስጥ የሂሳብ ምልክቶችን አስገባ"
+      "label": "የውስጠ-መስመር እኩልታ",
+      "description": "በዓረፍተ ነገር ውስጥ የሂሳብ ቀመር ይጻፉ"
     },
     "turn_into": {
       "label": "ወደ ሌላ ቀይር",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "ከCSV ውሂብን ወደ Leafen አስገባ"
+      "description": "ከCSV ውሂብን ወደ Leafen ያስገቡ"
     },
     "import_markdown": {
       "label": "ጽሑፍ እና Markdown",
       "description": "የጽሑፍ እና የMarkdown ፋይሎችን ወደ Leafen ገጾች ይቀይሩ"
     },
     "import_word": {
-      "label": "ወርድ",
-      "description": "ሰነዶችን ከማይክሮሶፍት ወርድ ወደ Leafen ያምጡ"
+      "label": "Word",
+      "description": "ሰነዶችን ከMicrosoft Word ወደ Leafen ያምጡ"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "ከሌሎች መሣሪያዎች ውሂብን ወደ Leafen አስገባ"
+      "description": "ከሌሎች መሣሪያዎች ውሂብን ወደ Leafen ያስገቡ"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "ከPDF ውሂብን ወደ Leafen አስገባ"
+      "description": "ከPDF ውሂብን ወደ Leafen ያስገቡ"
     }
   }
 }

@@ -1,6 +1,7 @@
-// "상태 설정", as Slack's: the emoji and words of one's status, the
-// workspace's suggestions and the statuses that begin later while the field
-// is empty; once it says something, how long it lasts (or from when to
+// "상태 설정": the emoji and words of one's status — the field ready to type in
+// as it opens —, the statuses that begin later, those set lately and the
+// workspace's suggestions while the field is empty; once it says something, how
+// long it lasts (today, unless a suggestion says otherwise, or from when to
 // when) and whether notifications are paused with it. A status that begins
 // later is kept (users.scheduledStatus.*) and the window stays, listing it.
 import { useEffect, useRef, useState } from "react";
@@ -14,15 +15,16 @@ import { EmojiFace } from "./EmojiFace";
 import { ReadFailed, whyWords } from "./FailedLine";
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
-import { emojiOf, statusWords } from "./Presence";
+import { emojiOf, isVacation, statusWords } from "./Presence";
 import { SelectField } from "./SelectField";
+import type { ScheduledStatus } from "./statusesWire.generated";
 import { Under } from "./Under";
 import { statusOf, type User } from "./usePeople";
 import type { Word, Words } from "./words";
 import { clockShape } from "./myPrefs";
 import { clearStatus, writeStatus } from "./myStatus";
+import { dropRecentStatus, keepRecentStatus, useRecentStatuses, type Lasts, type RecentStatus } from "./recentStatuses";
 
-type Lasts = "never" | "half" | "hour" | "four" | "today" | "week" | "custom";
 const LASTS: [Lasts, Word][] = [
   ["never", "lastsNever"],
   ["half", "minutes30"],
@@ -32,27 +34,20 @@ const LASTS: [Lasts, Word][] = [
   ["week", "thisWeek"],
   ["custom", "pickStartAndEnd"],
 ];
-// How long a workspace's suggestion lasts, by Slack's names. A vacation's is
-// asked: from when to when, with notifications paused.
+// How long a workspace's suggestion lasts, by the Web API's names. A vacation's
+// is asked: from when to when, with notifications paused.
 const PRESET_LASTS: Record<string, Lasts> = { thirty_minutes: "half", one_hour: "hour", four_hours: "four", all_day: "today", this_week: "week", no_expiration: "never" };
 
-type Scheduled = {
-  id: string;
-  status_text: string;
-  status_text_canonical?: string;
-  status_emoji: string;
-  start_ts: number;
-  end_ts: number;
-  pause_notifications?: boolean;
-  // Shown at the press, until the server's list is read again.
-  pending?: boolean;
-};
+// One pending is shown at the press, until the server's list is read again.
+type Scheduled = ScheduledStatus & { pending?: boolean };
 
 const HALF_HOUR = 1_800_000;
+// The emoji of a status of words alone.
+const PLAIN_EMOJI = ":speech_balloon:";
 const seconds = (at: Date) => Math.floor(at.getTime() / 1000);
 const minuteOf = (at: Date) => new Date(Math.floor(at.getTime() / 60_000) * 60_000);
 
-// A status set from now ends tomorrow at the hour after this one, as Slack's.
+// A status set from now ends tomorrow at the hour after this one.
 function tomorrowNextHour(): Date {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, now.getHours() + 1);
@@ -78,7 +73,7 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
   const [text, setText] = useState(now ? statusWords(t, now.text, now.canonical) : "");
   // The suggestion the words came from, until they are changed.
   const [canonical, setCanonical] = useState(now?.canonical ?? "");
-  const [lasts, setLasts] = useState<Lasts | "kept">(now ? "kept" : "never");
+  const [lasts, setLasts] = useState<Lasts | "kept">(now ? "kept" : "today");
   const [start, setStart] = useState(() => minuteOf(new Date()));
   const [end, setEnd] = useState(tomorrowNextHour);
   const [pause, setPause] = useState(false);
@@ -95,21 +90,20 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
   const [refusal, setRefusal] = useState("");
   const field = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const own = useRef<HTMLDivElement>(null);
+  const recents = useRecentStatuses();
 
   const loadScheduled = () =>
     void callMethod("users.scheduledStatus.list").then((answer) => {
-      const found = list<Scheduled>(answer, "scheduled_statuses");
+      const found = list(answer, "scheduled_statuses");
       if (found) setScheduled(found);
-      setScheduledWhy(found ? "" : String(answer.error));
+      setScheduledWhy(found ? "" : String((answer as { error?: string }).error));
     });
   useEffect(() => {
-    // The window itself, as Slack's: its field is a press or a Tab away.
-    own.current?.focus();
+    field.current?.focus();
     loadScheduled();
     void callMethod("team.prefs.get").then((answer) => {
       // quiet: the workspace's own statuses are offered once read; the usual ones show meanwhile.
-      if (answer.ok) setPresets((answer.prefs as { custom_status_presets?: string[][] }).custom_status_presets ?? []);
+      if (answer.ok) setPresets(answer.prefs.custom_status_presets ?? []);
     });
   }, []);
 
@@ -120,7 +114,7 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
     setEmoji("");
     setText("");
     setCanonical("");
-    setLasts("never");
+    setLasts("today");
     setPause(false);
     setAway(false);
     setTouched(false);
@@ -132,11 +126,21 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
     setEmoji(code);
     setText(statusWords(t, words, name));
     setCanonical(name);
-    const vacation = name === "Vacationing";
+    const vacation = isVacation(name);
     setLasts(vacation ? "custom" : PRESET_LASTS[length] ?? "never");
     setAway(vacation);
     setPause(vacation);
     setTouched(true);
+  };
+  const takeRecent = (one: RecentStatus) => {
+    setEmoji(one.emoji);
+    setText(one.text);
+    setCanonical("");
+    setLasts(one.lasts);
+    setAway(false);
+    setPause(false);
+    setTouched(true);
+    field.current?.focus();
   };
   const open = (one: Scheduled) => {
     setEditing(one.id);
@@ -147,7 +151,7 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
     setStart(new Date(one.start_ts * 1000));
     setEnd(new Date(one.end_ts * 1000));
     setPause(Boolean(one.pause_notifications));
-    setAway(one.status_text_canonical === "Vacationing");
+    setAway(isVacation(one.status_text_canonical));
     setTouched(true);
   };
   // The start moved past the end takes it along, an hour after.
@@ -201,6 +205,8 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
     if (later) return void scheduleLater(words);
     const expires = lasts === "kept" ? (now?.expires ?? 0) : endOf(lasts, end);
     const was = editing;
+    // One's own words are offered again under "Recent"; a suggestion is below them already.
+    if (!canonical && lasts !== "kept" && lasts !== "custom") keepRecentStatus({ emoji, text: words.status_text, lasts });
     props.onClose();
     // The one set for later it was is taken away once it is on: left, it
     // would come on again at its time.
@@ -220,12 +226,13 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
 
   const clock = new Intl.DateTimeFormat(language, clockShape());
   const dayClock = new Intl.DateTimeFormat(language, { month: "long", day: "numeric", ...clockShape() });
-  // A day near is said as Slack says it: today, tomorrow, else its date.
+  const dayOnly = new Intl.DateTimeFormat(language, { month: "long", day: "numeric" });
+  // A day near is said — today, tomorrow, else its date — and its time after a comma.
   const dayAt = (at: Date) => {
     const today = new Date();
     const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-    if (at.toDateString() === today.toDateString()) return `${t("today")} ${clock.format(at)}`;
-    return at.toDateString() === tomorrow.toDateString() ? t("tomorrowAt", { time: clock.format(at) }) : dayClock.format(at);
+    const day = at.toDateString() === today.toDateString() ? t("today") : at.toDateString() === tomorrow.toDateString() ? t("tomorrow") : dayOnly.format(at);
+    return t("statusDayTime", { day, time: clock.format(at) });
   };
   const span = (one: Scheduled) => {
     const from = new Date(one.start_ts * 1000);
@@ -233,11 +240,11 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
     return `${dayAt(from)} - ${from.toDateString() === to.toDateString() ? clock.format(to) : dayAt(to)}`;
   };
   const lengthWord = (preset: string[]) =>
-    preset[2] === "Vacationing" ? t("setStartAndEnd") : t(LASTS.find(([key]) => key === (PRESET_LASTS[preset[3]] ?? "never"))?.[1] ?? "lastsNever");
+    isVacation(preset[2]) ? t("setStartAndEnd") : t(LASTS.find(([key]) => key === (PRESET_LASTS[preset[3]] ?? "never"))?.[1] ?? "lastsNever");
 
   return (
     <Over onClose={props.onClose}>
-      <div ref={own} tabIndex={-1} className="m-modal m-status-dialog" role="dialog" aria-label={t(editing ? "editStatus" : "setStatus")} onClick={(event) => event.stopPropagation()}>
+      <div className="m-modal m-status-dialog" role="dialog" aria-label={t(editing ? "editStatus" : "setStatus")} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           <h2>{t(editing ? "editStatus" : "setStatus")}</h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={20} /></button>
@@ -250,7 +257,7 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
         >
           <div className="m-status-field">
             <button ref={opener} type="button" className="m-status-emoji-button" aria-label={t("statusEmoji")} onClick={() => setPicking(!picking)}>
-              {emoji ? <EmojiFace name={emoji} /> : text.trim() ? emojiOf(":speech_balloon:") : <I.Smile size={20} />}
+              {emoji ? <EmojiFace name={emoji} /> : text.trim() ? emojiOf(PLAIN_EMOJI) : <I.Smile size={20} />}
             </button>
             <input
               ref={field}
@@ -262,12 +269,12 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
                 setText(event.target.value);
                 setCanonical("");
                 setTouched(true);
-                if (lasts === "kept") setLasts("never");
+                if (lasts === "kept") setLasts("today");
               }}
             />
             {filled && <button type="button" className="m-icon-button m-status-clear" aria-label={t("clearAll")} onClick={clearAll}><I.Close size={14} /></button>}
             {picking && (
-              // Closed without a pick (Esc, a press beside it), the button that opened it has the focus again, as Slack's.
+              // Closed without a pick (Esc, a press beside it), the button that opened it has the focus again.
               <Under plain label={t("statusEmoji")} onClose={() => (setPicking(false), opener.current?.focus())}>
                 <EmojiPicker
                   t={t}
@@ -294,6 +301,19 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
                     <span className="m-dim">— {span(one)}</span>
                   </button>
                   <button type="button" className="m-icon-button" aria-label={t("deleteStatus")} onClick={() => !one.pending && setDropping(one)}><I.Close size={16} /></button>
+                </div>
+              ))}
+              {recents.length > 0 && <h3>{t("recentStatuses")}</h3>}
+              {recents.map((one) => (
+                <div key={`${one.emoji}|${one.text}`} className="m-status-row">
+                  <button type="button" onClick={() => takeRecent(one)}>
+                    <span className="m-status-emoji">{one.emoji ? <EmojiFace name={one.emoji} /> : emojiOf(PLAIN_EMOJI)}</span>
+                    <strong>{one.text}</strong>
+                    <span className="m-dim">— {t(LASTS.find(([key]) => key === one.lasts)?.[1] ?? "today")}</span>
+                  </button>
+                  <button type="button" className="m-icon-button" aria-label={t("recentStatusRemove", { status: one.text || one.emoji })} onClick={() => dropRecentStatus(one)}>
+                    <I.Close size={16} />
+                  </button>
                 </div>
               ))}
               {presets.length > 0 && <h3>{t("statusesFor", { workspace: props.workspace })}</h3>}

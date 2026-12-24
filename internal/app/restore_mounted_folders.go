@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"leafen.org/leafen/internal/storedfiles"
 )
 
 // A restore into a new data folder puts the backup together beside it and
@@ -87,7 +89,12 @@ func (folders mountedFolders) place(synchronize func(string) error) error {
 }
 
 func (folder *mountedFolder) place(synchronize func(string) error) error {
-	if err := syncRestoredTree(folder.staged, synchronize); err != nil {
+	// The stored files the disk has already (restoredFiles).
+	sync := syncRestoredTree
+	if folder.name == storedfiles.Folder {
+		sync = func(staged string, synchronize func(string) error) error { return synchronize(staged) }
+	}
+	if err := sync(folder.staged, synchronize); err != nil {
 		return err
 	}
 	there, err := os.ReadDir(folder.path)

@@ -1,0 +1,180 @@
+diff --git a/crates/engine/src/cmd/tools/compare.rs b/crates/engine/src/cmd/tools/compare.rs
+index 5530878..37eece1 100644
+--- a/crates/engine/src/cmd/tools/compare.rs
++++ b/crates/engine/src/cmd/tools/compare.rs
+@@ -456,28 +456,42 @@ fn diff_blocks(doc: &mut Document, old: &[Arc<Block>], new: &[Arc<Block>], ctx:
+                 let run = ops.get(k..).unwrap_or_default().iter().take_while(|o| **o != Op::Same).count();
+                 let dels = ops.get(k..k + run).unwrap_or_default().iter().filter(|o| **o == Op::Del).count();
+                 let inss = run - dels;
+-                for x in 0..dels.max(inss) {
+-                    let (a, b) = (if x < dels { old.get(i + x) } else { None }, if x < inss { new.get(j + x) } else { None });
+-                    match (a.map(|x| &**x), b.map(|x| &**x)) {
+-                        (Some(Block::Para(pa)), Some(Block::Para(pb))) => out.push(para_block(word_diff(doc, pa, pb, ctx))),
+-                        _ => {
+-                            if let Some(x) = a {
+-                                out.push(Arc::new(mark_block(
+-                                    x,
+-                                    &|c| {
+-                                        // An existing deletion is another author's: keep their revision
+-                                        // stamp instead of re-attributing the paragraph to this compare.
+-                                        c.del.get_or_insert(ctx.del);
+-                                    },
+-                                    &|_| {},
+-                                )));
+-                            }
+-                            if let Some(x) = b {
+-                                out.push(Arc::new(mark_block(x, &|c| c.ins = Some(ctx.ins), &|c| c.del = None)));
++                // Tables of the same rows and cells pair up too, in order, and are diffed cell by cell; what lies
++                // between them pairs up as above.
++                let (gone, come) = (old.get(i..i + dels).unwrap_or_default(), new.get(j..j + inss).unwrap_or_default());
++                let mut tables = table_pairs(gone, come, ctx, depth);
++                tables.push((dels, inss));
++                let (mut from_a, mut from_b) = (0usize, 0usize);
++                for (to_a, to_b) in tables {
++                    for x in 0..(to_a - from_a).max(to_b - from_b) {
++                        let a = gone.get(from_a + x).filter(|_| from_a + x < to_a);
++                        let b = come.get(from_b + x).filter(|_| from_b + x < to_b);
++                        match (a.map(|x| &**x), b.map(|x| &**x)) {
++                            (Some(Block::Para(pa)), Some(Block::Para(pb))) => out.push(para_block(word_diff(doc, pa, pb, ctx))),
++                            _ => {
++                                if let Some(x) = a {
++                                    out.push(Arc::new(mark_block(
++                                        x,
++                                        &|c| {
++                                            // An existing deletion is another author's: keep their revision
++                                            // stamp instead of re-attributing the paragraph to this compare.
++                                            c.del.get_or_insert(ctx.del);
++                                        },
++                                        &|_| {},
++                                    )));
++                                }
++                                if let Some(x) = b {
++                                    out.push(Arc::new(mark_block(x, &|c| c.ins = Some(ctx.ins), &|c| c.del = None)));
++                                }
+                             }
+                         }
++                        ctx.changes = ctx.changes.saturating_add(1);
++                    }
++                    // Its cells' changes are counted as they are found.
++                    if let (Some(Block::Table(ta)), Some(Block::Table(tb))) = (gone.get(to_a).map(|x| &**x), come.get(to_b).map(|x| &**x)) {
++                        out.push(Arc::new(Block::Table(diff_table(doc, ta, tb, ctx, depth))));
+                     }
+-                    ctx.changes = ctx.changes.saturating_add(1);
++                    (from_a, from_b) = (to_a + 1, to_b + 1);
+                 }
+                 i += dels;
+                 j += inss;
+@@ -1333,6 +1347,25 @@ fn remap_note_refs(b: &Block, map: &std::collections::HashMap<u32, u32>, depth:
+     }
+ }
+ 
++/// The tables of `old` and `new`, two stretches that differ, that are one table changed: each of `old`'s with the first
++/// of `new`'s after the pair before it that has the same rows and cells ([`same_table_cells`]). By their indexes, in order.
++fn table_pairs(old: &[Arc<Block>], new: &[Arc<Block>], ctx: &DiffCtx<'_>, depth: usize) -> Vec<(usize, usize)> {
++    let mut pairs = Vec::new();
++    let mut from = 0usize;
++    if depth >= wordcraft_doc::table::MAX_TABLE_DEPTH {
++        return pairs;
++    }
++    for (a, block) in old.iter().enumerate() {
++        let Block::Table(ta) = &**block else { continue };
++        let same = |b: &Arc<Block>| matches!(&**b, Block::Table(tb) if same_table_cells(ta, tb, ctx));
++        if let Some(at) = new.get(from..).and_then(|rest| rest.iter().position(same)) {
++            pairs.push((a, from + at));
++            from += at + 1;
++        }
++    }
++    pairs
++}
++
+ /// Emit a matched (`Op::Same`) table pair into `out`. Layout-only or media-identical matches keep
+ /// the revised table as on `main`; tables with media differences are diffed cell by cell when
+ /// compatible and within [`wordcraft_doc::table::MAX_TABLE_DEPTH`], or otherwise preserve the
+diff --git a/crates/engine/src/cmd/tools/tests.rs b/crates/engine/src/cmd/tools/tests.rs
+index d2eee75..efbdaa3 100644
+--- a/crates/engine/src/cmd/tools/tests.rs
++++ b/crates/engine/src/cmd/tools/tests.rs
+@@ -2,6 +2,7 @@ use super::*;
+ 
+ mod compare_bytes;
+ mod compare_stage0;
++mod compare_tables;
+ 
+ #[test]
+ fn compare_marks_changes() {
+diff --git a/crates/engine/src/cmd/tools/tests/compare_tables.rs b/crates/engine/src/cmd/tools/tests/compare_tables.rs
+new file mode 100644
+index 0000000..c718ba8
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/tests/compare_tables.rs
+@@ -0,0 +1,70 @@
++//! Compare of tables that differ in what a cell says.
++
++use super::*;
++
++/// "Before.", then for each of `tables` its cells' texts, two columns wide, and "After." under it.
++fn with_tables(tables: &[&[&str]]) -> Session {
++    let mut s = Session::new(Document::from_text("Before."));
++    for cells in tables {
++        let mut table = wordcraft_doc::table::Table::new(cells.len() / 2, 2, 400.0);
++        for (cell, text) in table.rows.iter_mut().flat_map(|r| r.cells.iter_mut()).zip(*cells) {
++            cell.blocks = vec![para_block(Paragraph::with_text(text, CharProps::default()))];
++        }
++        s.doc.body.push(Arc::new(Block::Table(table)));
++        s.doc.body.push(para_block(Paragraph::with_text("After.", CharProps::default())));
++    }
++    s
++}
++
++fn compare(original: &Session, revised: &Session) -> (Session, Value) {
++    let data = crate::cmd::insert::base64_encode(&crate::io::save_bytes("revised.docx", &revised.doc).unwrap());
++    let mut s = Session::new(original.doc.clone());
++    let r = s.run("review.compare", &json!({"path": "revised.docx", "data": data})).unwrap();
++    (s, r)
++}
++
++/// Each table's cells: what they say, a deletion in [] and an insertion in {}.
++fn cells(s: &Session) -> Vec<Vec<String>> {
++    let said = |p: &Paragraph| -> String {
++        let runs = p.run_ranges().map(|(range, run)| match (run.del, run.ins) {
++            (Some(_), _) => format!("[{}]", &p.text[range]),
++            (_, Some(_)) => format!("{{{}}}", &p.text[range]),
++            _ => p.text[range].to_string(),
++        });
++        runs.collect()
++    };
++    let tables = s.doc.body.iter().filter_map(|b| b.as_table());
++    tables.map(|t| t.rows.iter().flat_map(|r| &r.cells).flat_map(|c| &c.blocks).map(|b| said(b.as_para().unwrap())).collect()).collect()
++}
++
++/// A table with one cell changed stays, and only that cell is marked: the whole table was marked deleted and put in
++/// again. So is one with a line added before it.
++#[test]
++fn a_changed_cell_is_marked_in_its_table() {
++    let original = with_tables(&[&["Item", "Count", "Gear", "15"]]);
++    let mut revised = with_tables(&[&["Item", "Count", "Gear", "16"]]);
++    let (s, r) = compare(&original, &revised);
++    assert_eq!(cells(&s), [["Item", "Count", "Gear", "[15]{16}"]]);
++    assert_eq!(r["changes"], 1);
++    revised.doc.body.insert(1, para_block(Paragraph::with_text("Added.", CharProps::default())));
++    let (s, r) = compare(&original, &revised);
++    assert_eq!(cells(&s), [["Item", "Count", "Gear", "[15]{16}"]]);
++    assert_eq!(r["changes"], 2);
++    for (resolve, count) in [("review.acceptAll", "16"), ("review.rejectAll", "15")] {
++        let mut s = Session::new(s.doc.clone());
++        s.run(resolve, &json!({})).unwrap();
++        assert_eq!(cells(&s), [["Item", "Count", "Gear", count]]);
++    }
++}
++
++/// Tables that differ pair up in order; one of other rows or cells is deleted and put in whole, as before.
++#[test]
++fn only_a_table_of_the_same_rows_and_cells_is_compared_by_its_cells() {
++    let (first, second) = (["a", "b", "c", "d"], ["e", "f", "g", "h"]);
++    let (s, _) = compare(&with_tables(&[&first, &second]), &with_tables(&[&["a", "b", "c", "x"], &["y", "f", "g", "h"]]));
++    assert_eq!(cells(&s), [["a", "b", "c", "[d]{x}"], ["[e]{y}", "f", "g", "h"]]);
++    let (s, _) = compare(&with_tables(&[&first]), &with_tables(&[&["a", "b", "c", "d", "new", "row"]]));
++    let marked: Vec<Vec<String>> = cells(&s);
++    assert_eq!(marked.len(), 2);
++    assert!(marked[0].iter().all(|c| c.starts_with('[')) && marked[1].iter().all(|c| c.starts_with('{')), "{marked:?}");
++}

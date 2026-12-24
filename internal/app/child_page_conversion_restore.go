@@ -4,6 +4,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
+	"slices"
 	"strconv"
 )
 
@@ -100,6 +101,12 @@ func (plan childPageBlockPlan) trashPages(app core.App, actorID string, authoriz
 	for _, id := range plan.restore {
 		if err := setChildPageTrash(app, actorID, id, false, mutationID); err != nil {
 			return err
+		}
+		// A line made the page again, the change writes its page block itself.
+		if slices.Contains(plan.made, id) {
+			if err := moveConvertedPageComments(app, id, authorization.Page.Id, false); err != nil {
+				return err
+			}
 		}
 	}
 	for _, trashed := range plan.trash {

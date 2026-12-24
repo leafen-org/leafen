@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -34,9 +35,9 @@ const restorePhaseRefused = "refused"
 // restore's data.
 var restoreRefusedPattern = regexp.MustCompile(`^refused-[0-9]{13}$`)
 
-// restoreBeforeStart is what a start reads before it applies a restore: the
-// note it follows, and the record of the last restore, which a refusal puts
-// back.
+// restoreBeforeStart is what a start goes by once a restore's data came in:
+// the note it follows, and the record of the last restore before it, which a
+// refusal puts back.
 type restoreBeforeStart struct {
 	pending *pendingRestore
 	state   json.RawMessage
@@ -48,6 +49,11 @@ func readRestoreBeforeStart(dataDir string) restoreBeforeStart {
 	pending := pendingRestore{}
 	if readRestoreFile(filepath.Join(work, restorePendingName), &pending) == nil {
 		before.pending = &pending
+		if pending.Phase == restorePhaseIn {
+			// The record there now is this one's.
+			before.state = pending.PriorState
+			return before
+		}
 	}
 	// dropped read: a record that can't be read is put back as none
 	if raw, err := os.ReadFile(filepath.Join(work, restoreStateName)); err == nil && json.Valid(raw) {
@@ -55,6 +61,12 @@ func readRestoreBeforeStart(dataDir string) restoreBeforeStart {
 	}
 	return before
 }
+
+// restoredDataOpening is set while a start opens data a restore brought in. An
+// update that fails then is that data's, and the server goes on with the data
+// from before: said as the server's, it told whoever asked meanwhile to go back
+// to an earlier version on a folder that holds other data by the time they do.
+var restoredDataOpening atomic.Bool
 
 // restoreRefusedByStart says whether a start's failure, once a restore's data
 // came in, is that data's: not one of a folder another server holds.
@@ -122,6 +134,12 @@ func finishAppliedRestore(dataDir string, before restoreBeforeStart) error {
 				return err
 			}
 		}
+		if err := dropRestoreAsides(work); err != nil {
+			return err
+		}
+	}
+	if before.pending.KeepsUndone {
+		return keepUndone(restoreWorkDir(dataDir), before.pending.Keep, time.Now())
 	}
 	return dropRestoreFolder(filepath.Join(restoreWorkDir(dataDir), before.pending.Keep))
 }

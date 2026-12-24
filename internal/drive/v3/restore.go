@@ -11,12 +11,11 @@ import (
 	"leafen.org/leafen/internal/drive/store"
 )
 
-// Bringing back what was deleted for good in the last 25 days, as Google's
-// admin console restores a person's or a shared drive's data for a span of
-// days: each item goes back where it was, out of the trash, with its
-// permissions, versions, comments and all else that was its own
-// (purged.go); one whose folder is gone goes to the top of My
-// Drive or of its shared drive. The routes and what they carry are
+// Bringing back what was deleted for good in the last 25 days, a person's or a
+// shared drive's, for a span of days: each item goes back where it was, out of
+// the trash, with its permissions, versions, comments and all else that was its
+// own (purged.go); one whose folder is gone goes to the top of My Drive or of
+// its shared drive. The routes and what they carry are
 // contracts/drive-restore-wire.json's.
 
 func (api *API) restoreRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
@@ -82,7 +81,7 @@ func (api *API) restoreUserData(response http.ResponseWriter, request *http.Requ
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.restoreWhere(response, request, span, `owner_id = ? AND drive_id IS NULL`, userID, "USER_EMAIL", api.addressOf(ctx, userID))
@@ -103,8 +102,8 @@ func (api *API) restoreDriveData(response http.ResponseWriter, request *http.Req
 	id := request.PathValue("driveId")
 	var live bool
 	if err := api.store.DB().QueryRowContext(request.Context(), `SELECT EXISTS (SELECT 1 FROM drives WHERE id = ? AND organization_id = ?
-		AND deleted_time IS NULL)`, id, person.organizationID).Scan(&live); err != nil {
-		writeBackendError(response)
+		AND app_id IS NULL AND deleted_time IS NULL)`, id, person.organizationID).Scan(&live); err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	if !live {
@@ -129,7 +128,7 @@ func (api *API) restoreWhere(response http.ResponseWriter, request *http.Request
 		err = api.putBackRestored(request.Context())
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(request.Context(), "DRIVE_DATA_RESTORE", append([]string{"BEGIN_DATE_TIME", from, "END_DATE_TIME", to}, about...)...)

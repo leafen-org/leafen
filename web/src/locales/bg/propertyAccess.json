@@ -20,7 +20,7 @@
   "holderTeamspaceOwners": "Собственици на екипното пространство",
   "holdersMore_one": "още {{count}}",
   "holdersMore_other": "още {{count}}",
-  "addException": "Добавяне на човек, група или свойство „Лице“",
+  "addException": "Добавяне на човек, група или свойство „Човек“",
   "searchPrincipals": "Търсене на хора или групи",
   "pageCreator": "Създател на страница",
   "unknownGroup": "Премахната група",
@@ -31,14 +31,14 @@
   "saved": "Правилата за достъп са запазени за {{name}}",
   "saveFailed": "Правилата не можаха да бъдат запазени",
   "loadFailed": "Правилата не можаха да бъдат заредени",
-  "discardTitle": "Да отхвърлите ли промените?",
+  "discardTitle": "Да се отхвърлят ли промените?",
   "discardBody": "Промените ви по това правило още не са запазени. Ако затворите сега, ще ги загубите.",
   "discard": "Отхвърляне на промените",
   "keepEditing": "Продължаване на редактирането",
   "previewAs": "Преглед като",
   "previewSearch": "Търсене на хора",
   "previewNoPeople": "Няма намерени хора",
-  "inheritedNote": "Наследено от достъпа до базата данни",
+  "inheritedNote": "Наследен от достъпа до базата данни",
   "cannotSeeProperty": "Не вижда свойството",
   "previewReason": {
     "noDatabaseAccess": "Няма достъп до тази база данни",
@@ -55,11 +55,11 @@
     "unnamedGroup": "Наследен от достъпа на група"
   },
   "previewCondition": {
-    "mentioned": "Когато е избрано в {{property}}",
+    "mentioned": "Когато потребителят е избран в {{property}}",
     "pageCreator": "Когато потребителят е създал страницата",
     "highestWins": "Когато няколко от тях се отнасят до една страница, важи най-високият достъп."
   },
-  "selfName": "{{name}} (Вие)",
+  "selfName": "{{name}} (вие)",
   "removeException": "Премахване на изключението",
   "section": {
     "people": "Хора",
@@ -86,5 +86,7 @@
     "nonePersonPropertyDescription": "Не може да вижда стойностите на свойството"
   },
   "principalsLoadFailed": "Групите и приложенията не можаха да се заредят",
-  "previewFailed": "Прегледът не можа да се зареди."
+  "previewFailed": "Прегледът не можа да се зареди.",
+  "holdersNamedMore_one": "{{names}} и още {{count}}",
+  "holdersNamedMore_other": "{{names}} и още {{count}}"
 }

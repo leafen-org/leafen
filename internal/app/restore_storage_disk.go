@@ -284,8 +284,9 @@ func clearStorage(dataDir string) error {
 	return err
 }
 
-// syncStoragePart makes a put-together folder's part of the files durable.
-func syncStoragePart(dataDir, folder string) error {
+// syncStoragePart makes a put-together folder's part of the files durable, or
+// the link to it alone where the disk has the files already (settled).
+func syncStoragePart(dataDir, folder string, settled bool) error {
 	part := storagePart(dataDir, folder)
 	if part == "" {
 		return nil
@@ -293,5 +294,8 @@ func syncStoragePart(dataDir, folder string) error {
 	if _, err := os.Stat(part); errors.Is(err, fs.ErrNotExist) {
 		return errStorageDiskAway(dataDir)
 	}
-	return errors.Join(syncRestoredTree(part, syncPath), syncStorageLink(folder, part))
+	if settled {
+		return syncStorageLink(folder, part)
+	}
+	return errors.Join(syncRestoredTree(part, syncWritten), syncStorageLink(folder, part))
 }

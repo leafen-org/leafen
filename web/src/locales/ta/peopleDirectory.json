@@ -1,5 +1,5 @@
 {
-  "unknown": "அறியாத பயனர்",
+  "unknown": "அறியப்படாத பயனர்",
   "notionUser": "Notion {{identifier}} பயனர்",
   "you": "நீங்கள்",
   "youSuffix": "நீங்கள்",
@@ -7,12 +7,12 @@
     "owner": "உரிமையாளர்",
     "admin": "நிர்வாகி",
     "security_admin": "பாதுகாப்பு நிர்வாகி",
-    "billing_admin": "கட்டண நிர்வாகி",
+    "billing_admin": "பில்லிங் நிர்வாகி",
     "member": "உறுப்பினர்",
     "guest": "விருந்தினர்"
   },
   "statuses": {
-    "deactivated": "செயலிழக்கப்பட்டது"
+    "deactivated": "முடக்கப்பட்டது"
   },
   "avatarIcons": {
     "cat": "பூனை",
@@ -27,7 +27,7 @@
     "paw": "பாதச் சுவடு",
     "feather": "இறகு",
     "flower": "மலர்",
-    "tulip": "துலிப்",
+    "tulip": "ட்யூலிப்",
     "tree": "மரம்",
     "evergreen": "பசுமைமாறா மரம்",
     "cactus": "கள்ளி",
@@ -35,7 +35,7 @@
     "palm": "பனை மரம்",
     "plant": "தொட்டிச் செடி",
     "acorn": "ஏகார்ன்",
-    "clover": "குளோவர்",
+    "clover": "க்ளோவர்",
     "coffee": "காபி",
     "icecream": "ஐஸ்கிரீம்",
     "carrot": "கேரட்",
@@ -73,7 +73,7 @@
     "cloud": "மேகம்",
     "snowflake": "பனித்துகள்",
     "bulb": "மின்விளக்கு",
-    "campfire": "முகாம்தீ",
+    "campfire": "முகாம் தீ",
     "key": "சாவி",
     "ghost": "பேய்",
     "anchor": "நங்கூரம்",

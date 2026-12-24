@@ -107,12 +107,8 @@ func heldDatabaseTitleSQL(id string) string {
 // dataSourceHeldSQL says the data source the expression names is one of a
 // database in its 30 days, by any form the trash kept it in.
 func dataSourceHeldSQL(source string) string {
-	return `(` + deletionHeldSQL(source) + ` OR EXISTS (
-		SELECT 1 FROM {{leafen_page_deletion_holds}} AS [[held_line]]
-		JOIN {{leafen_deleted_databases}} AS [[held_deleted]] ON [[held_deleted]].[[block_id]] = [[held_line]].[[page_id]]
-		WHERE EXISTS (SELECT 1 FROM json_each([[held_deleted]].[[data_source_ids]]) AS [[held_member]]
-			WHERE [[held_member]].[[value]] = ` + source + `)
-	) OR EXISTS (
+	return `(` + deletionHeldSQL(source) + ` OR ` + deletedDatabaseHoldingSQL(source, `
+			AND `+deletionHeldSQL("[[deleted_source_holder]].[[block_id]]")) + ` OR EXISTS (
 		SELECT 1 FROM {{leafen_database_containers}} AS [[held_container]]
 		JOIN {{leafen_database_container_sources}} AS [[held_own]] ON [[held_own]].[[container_id]] = [[held_container]].[[id]]
 		JOIN {{leafen_database_container_trash}} AS [[held_trash]] ON [[held_trash]].[[container_id]] = [[held_container]].[[id]]
@@ -194,6 +190,9 @@ func holdTrashedDatabase(app core.App, id, actorID, requestID string) error {
 		return err
 	}
 	if database.Form == heldDatabaseDeleted {
+		if there, err := database.settleInTrash(app); err != nil || !there {
+			return err
+		}
 		if err := refuseStayingDeletedDatabase(app, database); err != nil {
 			return err
 		}
@@ -386,6 +385,15 @@ func deleteHeldTrashedDatabase(app core.App, workspaceID, id string, subject pag
 		// legal hold): it goes once it has, held then as that database.
 		return errPagePermanentDeleteConflict
 	}
+	// The end of its days alone takes no rows whose database's block stands on
+	// its page: they wait for the block to go, or for who deletes them there.
+	if _, itself := subject.(systemJobSubject); itself && database.Form == heldDatabaseDeleted {
+		if stands, err := database.standsOnItsPage(app); err != nil {
+			return err
+		} else if stands {
+			return errPagePermanentDeleteConflict
+		}
+	}
 	if err := endPageDeletionHold(app, workspaceID, id); err != nil {
 		return err
 	}
@@ -434,7 +442,8 @@ func deleteHeldTrashedDatabase(app core.App, workspaceID, id string, subject pag
 // holdExpiredDeletedDatabases takes a few deleted databases whose time in
 // the trash is over into their 30 days, oldest first, as the workspace's
 // permission owner. One that stays in the trash (deletedDatabaseStaysSQL) —
-// kept by a legal hold, or another database relating to it — is passed over
+// kept by a legal hold, or another database relating to it — and one whose
+// block stands on its page (database_half_back.go) is passed over
 // before the few are taken, so however many stay, the next in line still
 // go, call by call; it goes at the first call after it no longer stays.
 func holdExpiredDeletedDatabases(app core.App, now int64) error {
@@ -453,6 +462,7 @@ func holdExpiredDeletedDatabases(app core.App, now int64) error {
 		WHERE [[deleted]].[[expires_at]] > 0 AND [[deleted]].[[expires_at]] <= {:now}
 			AND NOT ` + deletionHeldSQL("[[deleted]].[[block_id]]") + `
 			AND NOT ` + legal + ` AND NOT ` + related + `
+			AND NOT ` + deletedDatabaseStandsSQL("[[deleted]].[[block_id]]", "[[deleted]].[[page_id]]") + `
 		ORDER BY [[deleted]].[[expires_at]], [[deleted]].[[block_id]] LIMIT {:limit}
 	`).Bind(dbx.Params{"now": now, "limit": deletedDatabasesPurgedPerCall}).All(&expired); err != nil {
 		return err

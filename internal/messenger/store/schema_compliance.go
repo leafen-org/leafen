@@ -1,12 +1,12 @@
 package store
 
 // stepCompliance is what an organization's administrators keep and enforce,
-// in the shapes Slack's administration has them and apart from the server's
-// own audit log: retention policies (a conversation's own is on the
-// conversation), legal holds over people and conversations for a span of
-// time, eDiscovery exports, data loss prevention rules and their alerts,
-// information barriers between user groups, channel and app policies, the
-// organization's audit events and its administrators' roles.
+// in the shapes the administration has them and apart from the server's own
+// audit log: retention policies (a conversation's own is on the conversation),
+// legal holds over people and conversations for a span of time, eDiscovery
+// exports, data loss prevention rules and their alerts, information barriers
+// between user groups, channel and app policies, the organization's audit
+// events and its administrators' roles.
 //
 // A legal hold that names a person keeps their account from being deleted
 // while it is in force, and every hold keeps what it covers from the
@@ -157,13 +157,13 @@ CREATE TABLE admin_roles (
 CREATE INDEX admin_roles_user ON admin_roles(user);
 `
 
-// stepConnect is the ways in from Slack and to other servers: imports, with
-// the map from each original Slack ID to what it became here (bringing the
-// same Slack in again merges into it), bridges that keep a conversation here
-// and a real Slack channel in step with each message's two times paired, and
-// the servers a shared channel reaches, their people, invitations and the
-// teams on the other side. How servers talk to each other is decided when
-// shared channels are built; these rows are where it is kept.
+// stepConnect is the ways in from another workspace and to other servers:
+// imports, with the map from each imported ID to what it became here (bringing
+// the same workspace in again merges into it), bridges that keep a conversation
+// here and a channel there in step with each message's two times paired, and
+// the servers a shared channel reaches, their people, invitations and the teams
+// on the other side. How servers talk to each other is decided when shared
+// channels are built; these rows are where it is kept.
 const stepConnect = `
 CREATE TABLE import_jobs (
 	id TEXT PRIMARY KEY,

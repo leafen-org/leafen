@@ -28,7 +28,7 @@
     {
       "goName": "customerChangeWire",
       "tsName": "CustomerChange",
-      "about": "What a change of the organization writes: of Google's customer, only its\nname is the directory's to change, which is the server's.",
+      "about": "What a change of the organization writes: of the customer resource, only\nits name is the directory's to change, which is the server's.",
       "fields": [
         { "goName": "PostalAddress", "jsonName": "postalAddress", "goType": "*customerPostalAddressChangeWire", "tsType": "CustomerPostalAddressChange", "optional": true }
       ]

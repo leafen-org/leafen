@@ -226,7 +226,7 @@ func covered(text string) string {
 	return string(runes[:2]) + strings.Repeat("•", min(len(runes)-4, 12)) + string(runes[len(runes)-2:])
 }
 
-// families are the kinds of file a condition names at once, by Google's
+// families are the kinds of file a condition names at once, by the Policy API's
 // words: each by the beginnings of its types.
 var families = map[string][]string{
 	"document":     {"application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml", "application/vnd.hancom", "application/x-hwp", "application/haansofthwp", "application/rtf", "application/vnd.oasis.opendocument.text"},

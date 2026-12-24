@@ -1,12 +1,12 @@
 // Package messenger is Leafen's messenger: a service of its own beside the
-// documents, the same as Slack for the people and the bots that move over.
-// It answers under /messenger/ — its screens, its Slack-compatible Web API
-// at /messenger/api/<method>, and later its incoming webhooks, OAuth and
-// Slack-compatible MCP — and it reaches nothing of the documents' code: who
-// a request is comes from the account package, which the server fills before
-// this package's handler runs, and anything of the documents it shows it
-// asks their public API for, as any outside client would
-// (scripts/check-service-boundaries keeps the line).
+// documents, which people and the bots they have move over to as they are. It
+// answers under /messenger/ — its screens, its Slack-compatible Web API at
+// /messenger/api/<method>, and later its incoming webhooks, OAuth and
+// Slack-compatible MCP — and it reaches nothing of the documents' code: who a
+// request is comes from the account package, which the server fills before this
+// package's handler runs, and anything of the documents it shows it asks their
+// public API for, as any outside client would (scripts/check-service-boundaries
+// keeps the line).
 //
 // Every build mounts it (internal/servicemount), in early access until it is
 // complete; a program that does not register it answers nothing under
@@ -73,7 +73,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	methods.returns = signinreturn.New(func() time.Time { return methods.now() })
 	methods.bridges = newBridges(methods)
 	live.Received = methods.heardTyping
-	// A guest hears nothing of the people they don't see (guests_hidden.go).
+	// Nobody hears of what they don't see (guests_hidden.go, named_channels.go).
 	live.Shown = methods.shownLive
 	methods.federation = newFederation(methods)
 	live.Heard = func(event realtime.Event) {
@@ -99,6 +99,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	methods.register(api)
 	// What a guest may call is decided once, for every method (guests.go).
 	methods.guarded(api)
+	api.Shown = methods.channelsNamed
 	methods.frontlineGuarded(api)
 	methods.permitting(api)
 	methods.loops.run("messenger schedule", methods.runSchedule)

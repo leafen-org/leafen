@@ -1,10 +1,10 @@
-// What a workflow window says of the fields it can't do without, as Slack's
-// do: its button stays dim until something in it is touched — one already
-// kept, until it is —; a field left empty is marked as it is left, and every
-// empty one as the button is pressed: a red edge and "이 필드는 필수입니다."
-// under it, the button dim again while any is. A field filled is no longer
-// marked. Some are marked without words (an emoji, a form's questions: Slack
-// says nothing of them); a field may say its own (a form's title).
+// What a workflow window says of the fields it can't do without: its button
+// stays dim until something in it is touched — one already kept, until it is —;
+// a field left empty is marked as it is left, and every empty one as the button
+// is pressed: a red edge and "이 필드는 필수입니다." under it, the button dim
+// again while any is. A field filled is no longer marked. Some are marked
+// without words (an emoji, a form's questions); a field may say its own (a
+// form's title).
 import { createContext, useContext, useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 
 import * as I from "../icons";
@@ -32,8 +32,8 @@ export function useRequired(of: string, empty: string[], kept: boolean, opts: { 
     setMarked([]);
   }
   const shown = marked.filter((name) => empty.includes(name));
-  // Slack's: dim while nothing in it was touched (but for a new one with nothing missing,
-  // or one whose button is open from the start), and while a field is marked.
+  // Dim while nothing in it was touched (but for a new one with nothing missing, or one
+  // whose button is open from the start), and while a field is marked.
   const untouched = !touched && !opts.changed && !opts.open && (kept || empty.length > 0);
   const dim = shown.length > 0 || untouched;
   const marks: Marks = {

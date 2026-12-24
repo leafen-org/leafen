@@ -125,15 +125,20 @@
     "allFiles": "모든 파일"
   },
   "page": {
-    "leaveAsk": "이 페이지를 유지하겠습니까?",
+    "leaveAsk": "이 페이지를 유지할까요?",
     "leave": "페이지 나가기",
     "stay": "페이지 유지",
     "useCamera": "{{site}}에서 카메라를 사용하도록 허용할까요?",
     "useMicrophone": "{{site}}에서 마이크를 사용하도록 허용할까요?",
     "useCameraAndMicrophone": "{{site}}에서 카메라와 마이크를 사용하도록 허용할까요?",
     "shareScreen": "{{site}}에서 화면을 공유하도록 허용할까요?",
+    "useLocation": "{{site}}에서 내 위치를 사용하도록 허용할까요?",
     "allow": "허용",
-    "dontAllow": "허용 안 함"
+    "dontAllow": "허용 안 함",
+    "notOnWebYet": "아직 웹에서 열 수 없습니다",
+    "notOnWebYetWhy": "이 탭에서 바꾼 내용을 서버에 모두 보낸 뒤에 열립니다. 조금 뒤에 다시 시도하세요.",
+    "tryAgain": "다시 시도",
+    "cancel": "취소"
   },
   "fatal": {
     "windowFailed": "리펜 창을 열지 못했습니다: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "리펜은 장소에서 ‘현재 위치’를 선택할 때만 위치를 사용합니다.",
     "camera": "리펜은 서버의 QR 코드를 찍을 때만 카메라를 사용합니다.",
-    "microphone": "리펜은 메신저의 클립·허들이나 마이크를 쓰는 앱처럼, 쓰고 있는 화면이 요청할 때만 마이크를 사용합니다.",
-    "computerCamera": "리펜은 메신저의 비디오 클립·허들이나 카메라를 쓰는 앱처럼, 쓰고 있는 화면이 요청할 때만 카메라를 사용합니다."
+    "microphone": "리펜은 메신저의 클립·통화나 마이크를 쓰는 앱처럼, 쓰고 있는 화면이 요청할 때만 마이크를 사용합니다.",
+    "computerCamera": "리펜은 메신저의 비디오 클립·통화나 카메라를 쓰는 앱처럼, 쓰고 있는 화면이 요청할 때만 카메라를 사용합니다."
   },
   "phonePush": {
     "newNotice": "새 알림"

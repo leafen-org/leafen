@@ -338,7 +338,7 @@ func (r *durableJobRunner) makeNotionImportWindow(job storedJob, payload notionI
 					if decodeErr != nil {
 						return decodeErr
 					}
-					if metadata.ExternalURL == "" {
+					if metadata.ExternalURL == "" && !metadata.Empty {
 						filesCopied++
 					}
 				}

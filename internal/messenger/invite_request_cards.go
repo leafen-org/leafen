@@ -3,37 +3,31 @@ package messenger
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 
 	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/meant"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A member's request to invite someone, told as Slack tells it: Slackbot
-// writes to each administrator of the workspace in their direct messages, or
-// in the one channel they chose for it (settings.InviteChannel) —
-// who asks to invite whom, as what and to which channels, in their words —
-// with buttons to approve or deny it (admin.inviteRequests.approve/deny);
-// once one of them decides, every one of those lines gives its buttons way
-// to who decided, and who asked hears what became of it.
+// A member's request to invite someone, told where the administrators are: the
+// messenger's bot writes to each administrator of the workspace in their direct
+// messages, or in the one channel they chose for it (settings.InviteChannel) —
+// who asks to invite whom, as what and to which channels, in their words — with
+// buttons to approve or deny it (admin.inviteRequests.approve/deny); once one
+// of them decides, every one of those lines gives its buttons way to who
+// decided, and who asked hears what became of it.
 
 // inviteRequestValue begins the value of a request's buttons.
 const inviteRequestValue = "invite_request|"
 
-// requestWords are what the lines say, in the two languages the server writes.
-var requestWords = map[string]map[string]string{
-	delivery.Korean: {
-		"asked": " 님이 %s을(를) %s에 초대하도록 요청했습니다.", "approve": "승인", "deny": "거부", "member": "멤버", "multi_channel_guest": "게스트",
-		"single_channel_guest": "단일 채널 게스트", "private": "비공개 채널", "as": "초대할 역할: %s", "channels": "채널: %s", "approved": " 님이 %s 초대 요청을 승인했습니다.",
-		"denied": " 님이 %s 초대 요청을 거부했습니다.",
-	},
-	delivery.English: {
-		"asked": " asked to invite %s to %s.", "approve": "Approve", "deny": "Deny", "member": "Member", "multi_channel_guest": "Guest",
-		"single_channel_guest": "Single-channel guest", "private": "a private channel", "as": "Invite as: %s", "channels": "Channels: %s", "approved": " approved the request to invite %s.",
-		"denied": " denied the request to invite %s.",
-	},
+// requestDecided are what whoever asked hears of it, by what was decided.
+var requestDecided = map[string]func(email, who meant.Value) meant.Line{"approved": meant.CardInviteApproved, "denied": meant.CardInviteDenied}
+
+// requestRoles are the roles a request may ask for, as its card says them.
+var requestRoles = map[string]meant.Line{
+	"member": meant.CardMember, "multi_channel_guest": meant.CardGuest, "single_channel_guest": meant.CardSingleChannelGuest,
 }
 
 // tellInviteRequest writes a request where the workspace has them told: in
@@ -41,7 +35,7 @@ var requestWords = map[string]map[string]string{
 func (w *web) tellInviteRequest(ctx context.Context, me caller, request store.InviteRequest) {
 	cards := []store.RequestCard{}
 	if channel, chosen := w.requestsChannel(ctx, me); chosen {
-		text, blocks := w.requestCard(ctx, me, request, requestWordsIn(w.service.workspaceLocale(ctx, me.data, me.workspace)), false)
+		text, blocks := w.requestCard(ctx, me, request, delivery.WrittenLanguage(w.service.workspaceLocale(ctx, me.data, me.workspace)), false)
 		if card, ok := w.postSlackbot(ctx, me, channel, text, blocks); ok {
 			cards = append(cards, card)
 		}
@@ -55,7 +49,7 @@ func (w *web) tellInviteRequest(ctx context.Context, me caller, request store.In
 			if !isAdmin(one.Role) || one.Deactivated || one.AccountID == "" {
 				continue
 			}
-			text, blocks := w.requestCard(ctx, me, request, requestWords[w.writtenFor(ctx, one.AccountID)], true)
+			text, blocks := w.requestCard(ctx, me, request, w.writtenFor(ctx, one.AccountID), true)
 			admin := caller{data: me.data, user: store.User{PK: one.PK, ID: one.ID}, workspace: me.workspace}
 			if card, ok := w.tellSlackbot(ctx, admin, text, blocks); ok {
 				cards = append(cards, card)
@@ -65,48 +59,39 @@ func (w *web) tellInviteRequest(ctx context.Context, me caller, request store.In
 	_ = me.data.Write(ctx, func(writer *store.Writer) error { return writer.KeepRequestCards(me.workspace.ID, request.ID, cards) })
 }
 
-// requestWordsIn are the lines' words in a workspace's language.
-func requestWordsIn(locale string) map[string]string {
-	if words := requestWords[delivery.WrittenLanguage(locale)]; words != nil {
-		return words
-	}
-	return requestWords[delivery.English]
-}
-
 // requestCard is the line that tells of a request, with its buttons. Where
 // others than administrators read it, the private channels it asks for are
 // not named.
-func (w *web) requestCard(ctx context.Context, me caller, request store.InviteRequest, said map[string]string, admins bool) (string, []any) {
-	channels := []string{}
+func (w *web) requestCard(ctx context.Context, me caller, request store.InviteRequest, language string, admins bool) (string, []any) {
+	channels, private := []meant.Value{}, false
 	for _, pk := range request.Channels {
 		channel, err := me.data.ChannelByPK(ctx, me.user.PK, pk)
 		if err != nil {
 			continue
 		}
-		name := "#" + channel.Name
-		if channel.Kind == "private" && !admins {
-			name = said["private"]
-		}
-		if !slices.Contains(channels, name) {
-			channels = append(channels, name)
+		if channel.Kind != "private" || admins {
+			channels = append(channels, meant.Name("#"+channel.Name))
+		} else if !private {
+			private = true
+			channels = append(channels, meant.Said(meant.CardPrivateChannel))
 		}
 	}
-	asked := fmt.Sprintf(said["asked"], request.Email, me.workspace.Name)
-	elements := []any{map[string]any{"type": "rich_text_section", "elements": []any{userElement(me.user.ID), textElement(asked)}}}
+	asked := meant.CardInvites(meant.Name(request.Email), meant.User(me.user.ID), meant.Name(me.workspace.Name))
+	elements := []any{askedSection(asked, language)}
 	if reason := strings.TrimSpace(request.Reason); reason != "" {
 		elements = append(elements, map[string]any{"type": "rich_text_quote", "elements": []any{textElement(reason)}})
 	}
-	about := fmt.Sprintf(said["as"], said[request.Role])
+	about := meant.Field(meant.CardInviteAs, meant.Said(requestRoles[request.Role]))
 	if len(channels) > 0 {
-		about += " · " + fmt.Sprintf(said["channels"], strings.Join(channels, ", "))
+		about = meant.On(about, meant.Said(meant.Field(meant.CardChannels, meant.List(channels))))
 	}
 	value := inviteRequestValue + request.ID + "|"
-	return "<@" + me.user.ID + ">" + asked, []any{
+	return asked.In(language), []any{
 		map[string]any{"type": "rich_text", "elements": elements},
-		map[string]any{"type": "context", "elements": []any{map[string]any{"type": "mrkdwn", "text": about}}},
+		askedContext(about, language),
 		map[string]any{"type": "actions", "elements": []any{
-			map[string]any{"type": "button", "text": map[string]any{"type": "plain_text", "text": said["approve"]}, "style": "primary", "value": value + "approve"},
-			map[string]any{"type": "button", "text": map[string]any{"type": "plain_text", "text": said["deny"]}, "value": value + "deny"},
+			askedButton(meant.CardApprove, language, "primary", value+"approve", ""),
+			askedButton(meant.CardDeny, language, "", value+"deny", ""),
 		}},
 	}
 }
@@ -166,14 +151,12 @@ func (w *web) settleRequest(ctx context.Context, me caller, request store.Invite
 	if err != nil || !known || asker.Deactivated || asker.AccountID == "" {
 		return
 	}
-	said := requestWords[w.writtenFor(ctx, asker.AccountID)]
-	line := fmt.Sprintf(said[decision], request.Email)
-	blocks := []any{map[string]any{"type": "rich_text", "elements": []any{
-		map[string]any{"type": "rich_text_section", "elements": []any{userElement(me.user.ID), textElement(line)}}}}}
-	w.tellSlackbot(ctx, caller{data: me.data, user: store.User{PK: asker.PK, ID: asker.ID}, workspace: me.workspace}, "<@"+me.user.ID+">"+line, blocks)
+	line, language := requestDecided[decision](meant.Name(request.Email), meant.User(me.user.ID)), w.writtenFor(ctx, asker.AccountID)
+	blocks := []any{map[string]any{"type": "rich_text", "elements": []any{askedSection(line, language)}}}
+	w.tellSlackbot(ctx, caller{data: me.data, user: store.User{PK: asker.PK, ID: asker.ID}, workspace: me.workspace}, line.In(language), blocks)
 }
 
-// tellSlackbot writes a line of Slackbot's in someone's own direct
+// tellSlackbot writes a line of the messenger's bot in someone's own direct
 // messages, as the messenger's other lines from it (tellOwn).
 func (w *web) tellSlackbot(ctx context.Context, me caller, text string, blocks []any) (store.RequestCard, bool) {
 	channel, err := w.directBetween(ctx, me, me.user.PK)
@@ -183,7 +166,7 @@ func (w *web) tellSlackbot(ctx context.Context, me caller, text string, blocks [
 	return w.postSlackbot(ctx, me, channel, text, blocks)
 }
 
-// postSlackbot writes a line of Slackbot's in a conversation.
+// postSlackbot writes a line of the messenger's bot in a conversation.
 func (w *web) postSlackbot(ctx context.Context, me caller, channel store.Channel, text string, blocks []any) (store.RequestCard, bool) {
 	raw, err := json.Marshal(blocks)
 	if err != nil {

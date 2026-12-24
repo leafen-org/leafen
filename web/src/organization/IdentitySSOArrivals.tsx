@@ -12,6 +12,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { serverSignInApi } from "./ssoConnectionsApi";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * "신원"'s place of 계정 자동 생성, which is the documents' own: the
@@ -79,7 +80,7 @@ export function IdentitySSOArrivals({ session, workspaceId, state, onChanged }: 
               <tr key={workspace.id} data-saml-linked-workspace={workspace.id}>
                 <td>
                   <span className={local.linkedName}>
-                    {workspace.name}
+                    <span {...ownWords()}>{workspace.name}</span>
                     {workspace.id === workspaceId ? <span className={local.tag}>{t("current")}</span> : null}
                     {here.map((domain) => (
                       <span key={domain} className={local.tag} data-saml-new-accounts={domain}>{named("enterpriseLinkedNewAccounts", domain)}</span>

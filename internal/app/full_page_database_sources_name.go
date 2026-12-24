@@ -60,7 +60,7 @@ func nameUntitledDatabasesBySources(app core.App, closer func() searchMentionClo
 func untitledFullPageDatabaseSourceTitles(
 	app core.App, closer func() searchMentionCloser, ids []string,
 ) (map[string][]databaseSourceTitle, error) {
-	sources, err := untitledFullPageDatabaseSourceNames(app, ids)
+	sources, err := untitledFullPageDatabaseSourceNames(app, closer, ids)
 	titles := make(map[string][]databaseSourceTitle, len(sources))
 	for id, names := range sources {
 		for index := range names {
@@ -78,7 +78,7 @@ func untitledFullPageDatabaseSourceTitles(
 func untitledFullPageDatabaseSourceTitlesAsRead(
 	app core.App, closer func() searchMentionCloser, ids []string,
 ) (map[string][]databaseSourceTitle, error) {
-	sources, err := untitledFullPageDatabaseSourceNames(app, ids)
+	sources, err := untitledFullPageDatabaseSourceNames(app, closer, ids)
 	titles := make(map[string][]databaseSourceTitle, len(sources))
 	for id, names := range sources {
 		for _, name := range names {
@@ -89,8 +89,9 @@ func untitledFullPageDatabaseSourceTitlesAsRead(
 }
 
 // untitledFullPageDatabaseSourceNames reads those sources' names as written,
-// each with its spans.
-func untitledFullPageDatabaseSourceNames(app core.App, ids []string) (map[string][]databaseNameRead, error) {
+// each with its spans, those from other databases that open to who the closer
+// reads for among them (database_names_for_reader.go).
+func untitledFullPageDatabaseSourceNames(app core.App, closer func() searchMentionCloser, ids []string) (map[string][]databaseNameRead, error) {
 	names := map[string][]databaseNameRead{}
 	if len(ids) == 0 {
 		return names, nil
@@ -104,11 +105,11 @@ func untitledFullPageDatabaseSourceNames(app core.App, ids []string) (map[string
 		Title  string `db:"title"`
 		Spans  string `db:"title_spans"`
 		Gone   bool   `db:"gone"`
-		Linked bool   `db:"linked"`
+		From   string `db:"source_container_id"`
 	}{}
 	if err := app.DB().NewQuery(`
 		SELECT [[page]].[[id]] AS [[page_id]], [[source]].[[title]], COALESCE([[source]].[[title_spans]], '') AS [[title_spans]],
-			[[place]].[[source_container_id]] != '' AS [[linked]],
+			[[place]].[[source_container_id]],
 			[[place]].[[data_source_id]] IN (
 				SELECT [[gone]].[[value]] FROM json_each(COALESCE(NULLIF([[block]].[[content]], ''), '{}'),
 					'$.` + databaseTrashedWithViewsField + `') AS [[gone]]) AS [[gone]]
@@ -127,7 +128,8 @@ func untitledFullPageDatabaseSourceNames(app core.App, ids []string) (map[string
 	for _, row := range rows {
 		own[row.PageID]++
 		sources[row.PageID] = append(sources[row.PageID], databaseNameSource{
-			databaseNameRead: databaseNameRead{Title: row.Title, Spans: decodeStoredTextSpans(row.Spans), Linked: row.Linked}, Gone: row.Gone,
+			databaseNameRead: databaseNameRead{Title: row.Title, Spans: decodeStoredTextSpans(row.Spans), Linked: row.From != ""}, Gone: row.Gone,
+			Closed: row.From != "" && !linkedSourceNamed(closer, row.From),
 		})
 	}
 	// Those that name it on the screen, one it shows from another database
@@ -138,7 +140,9 @@ func untitledFullPageDatabaseSourceNames(app core.App, ids []string) (map[string
 		}
 		for _, source := range databaseNamingSources(listed,
 			func(source databaseNameSource) bool { return source.Gone }, func(source databaseNameSource) bool { return source.Linked }) {
-			names[id] = append(names[id], source.databaseNameRead)
+			if !source.Closed {
+				names[id] = append(names[id], source.databaseNameRead)
+			}
 		}
 	}
 	return names, nil

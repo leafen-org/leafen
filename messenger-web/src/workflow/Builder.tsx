@@ -1,25 +1,29 @@
-// A workflow's builder, as Slack's: its picture, name and what it says of
-// itself at the top with publishing beside it; below, what starts it and its
-// steps one under another, each opened by a press, branches and repeats with
-// their own steps within. What is changed is kept at once as a draft; what
-// runs stays as it was published.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+// A workflow's builder: its picture, name and what it says of itself at the top
+// with publishing beside it; below, what starts it and its steps one under
+// another, each opened by a press, branches and repeats with their own steps
+// within. What is changed is kept at once as a draft; what runs stays as it was
+// published.
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { acted, sayDone, sayWhy } from "../act";
 import { callMethod } from "../api";
 import { broadcast } from "../liveBus";
 import { Confirm } from "../Confirm";
+import { EmojiWords } from "../EmojiFace";
 import { ReadFailed, refusalWords } from "../FailedLine";
-import { EmojiFace } from "../EmojiFace";
 import * as I from "../icons";
 import { onLeaving } from "../leaving";
-import type { Word, Words } from "../words";
-import { BRANCH_COLORS } from "./Branches";
+import { messengerLanguage, type Word, type Words } from "../words";
+import { aboutWorkflow } from "./aboutWorkflow";
+import { BRANCH_COLORS, conditionsSaid, withBranch } from "./Branches";
 import { KnownHere, useKnown } from "./context";
 import { called, copyStep, inBlock, kindOf, QUESTIONS, started, valuesAt, whole, type Branch, type Definition, type Problem, type Question, type Step, type Workflow } from "./model";
-import { DetailsDialog, PermissionsDialog, PublishDialog } from "./PublishDialog";
-import { StepDialog, stepIcon, stepSays } from "./StepDialog";
-import { EVERY, ready, STARTS, TriggerDialog } from "./TriggerDialog";
+import { QuestionMark } from "./QuestionMark";
+import { DetailsDialog, PermissionsDialog, publishedAt, PublishDialog, Republished } from "./PublishDialog";
+import { messageSaid, StepDialog, stepIcon, StepMark, stepSays } from "./StepDialog";
+import { startLine } from "./startWords";
+import { ready, STARTS, TriggerDialog } from "./TriggerDialog";
+import { appKind } from "./appSteps";
 import { WorkflowMark } from "./WorkflowMark";
 import { WorkflowMenu } from "./WorkflowMenu";
 
@@ -73,7 +77,7 @@ export function Builder(props: Shared & { id: string; onClose: () => void; onOpe
 
 type Dialog =
   | { kind: "trigger" } | { kind: "step"; step: Step } | { kind: "add"; block: string; at: number; begin?: string } | { kind: "publish" } | { kind: "permissions" }
-  | { kind: "details" } | { kind: "remove"; step: Step } | null;
+  | { kind: "details" } | { kind: "remove"; step: Step } | { kind: "republished"; at: ReturnType<typeof publishedAt> } | null;
 
 function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Workflow) => void; reload: () => Promise<void>; onClose: () => void; onOpen: (id: string) => void; onLog: () => void }) {
   const { t, workflow } = props;
@@ -83,6 +87,10 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
   const [saving, setSaving] = useState<"" | "going" | "failed">("");
   // What keeps it from being published, as the server last said of what it keeps.
   const [problem, setProblem] = useState<Problem | null>(workflow.problem ?? null);
+  // How many things wait to be published, as the server last counted.
+  const [changes, setChanges] = useState(workflow.changes);
+  // What was changed on its way out: its button rests from the press on.
+  const [going, setGoing] = useState(false);
   useEffect(() => setProblem(workflow.problem ?? null), [workflow.problem]);
   // Changes go to the server one after another, the newest last.
   const waiting = useRef<Record<string, string> | null>(null);
@@ -97,7 +105,8 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
       busy.current = null;
       if (answer.ok) {
         if (!waiting.current) setSaving("");
-        setProblem((answer.problem as Problem | null | undefined) ?? null);
+        setProblem(("problem" in answer && answer.problem) || null);
+        if ("changes" in answer) setChanges(answer.changes);
         return true;
       }
       // A start changed in a workflow published meanwhile: it is read again as the server keeps it, and why said.
@@ -143,8 +152,8 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
     const from = [...(values.get(at) ?? [])].reverse().find((one) => order.get(one.from)?.step.type === "form")?.from;
     return from ? order.get(from)?.step : undefined;
   };
-  // What is left to fill in, by the card it is on, as Slack keeps a workflow from being published until it is
-  // whole: the start (unset, or without what it asks), a step, or the workflow itself.
+  // What is left to fill in, by the card it is on, as a workflow isn't published until it is whole: the start
+  // (unset, or without what it asks), a step, or the workflow itself.
   const startLeft = !start || !ready(definition.trigger) || (problem?.step === "" && /^(no|invalid)_trigger$/.test(problem.code));
   const stepLeft = (step: Step) => {
     if (!whole(step)) return t("wfStepUnfinished");
@@ -153,6 +162,15 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
   };
   const wholeLeft = problem && problem.step === "" && problem.code !== "no_steps" && !startLeft ? refusalWords(t, problem.code) : "";
   const unready = startLeft || definition.steps.length === 0 || [...order.values()].some(({ step }) => stepLeft(step) !== "") || Boolean(problem);
+  // What was changed in a published one goes out as it is, who may start it staying as it was.
+  const republish = async () => {
+    setGoing(true);
+    const answer = (await send()) ? await acted("workflows.publish", { workflow_id: workflow.id }) : null;
+    setGoing(false);
+    if (!answer?.ok) return;
+    void props.reload();
+    setDialog({ kind: "republished", at: publishedAt(answer) });
+  };
   const block = (id: string, steps: Step[]) => (
     <div className="m-wf-block" role="list">
       {steps.map((step, at) => (
@@ -161,6 +179,8 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
           step={step}
           at={order.get(step.id)?.at ?? ""}
           says={stepSays(step, named)}
+          message={messageSaid(step, labels)}
+          workflow={workflow}
           left={stepLeft(step)}
           first={at === 0}
           last={at === steps.length - 1}
@@ -172,14 +192,23 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
         >
           {step.branches?.map((branch, index) => (
             <section key={branch.id} className="m-wf-branch" data-color={branch.color ?? BRANCH_COLORS[index % BRANCH_COLORS.length]} aria-label={branchName(t, branch, index)}>
-              <h4>{branchName(t, branch, index)}</h4>
+              <h4>{String.fromCharCode(65 + index)}. <EmojiWords text={branchName(t, branch, index)} /></h4>
+              <p className="m-wf-branch-if">{conditionsSaid(t, branch, named)}</p>
               {block(branch.id, branch.steps ?? [])}
             </section>
           ))}
+          {step.branches && (
+            <button type="button" className="m-wf-add m-wf-add-branch" onClick={() => setDialog({ kind: "step", step: withBranch(step) })}><I.Plus size={16} /> {t("wfBranch")}</button>
+          )}
           {step.type === "repeat" && <section className="m-wf-branch" aria-label={t("wfEachTime")}><h4>{t("wfEachTime")}</h4>{block(step.id, step.steps ?? [])}</section>}
         </StepCard>
       ))}
-      <button type="button" className="m-wf-add" disabled={!start} onClick={() => setDialog({ kind: "add", block: id, at: steps.length })}><I.Plus size={16} /> {t("wfAddStep")}</button>
+      {/* The first stands as a step's card would, its mark a plus; after others, it is a line of its own. Before the
+          event that starts it: dimmed, its tip saying why, pressed doing nothing. */}
+      <button type="button" className={steps.length === 0 ? "m-wf-add m-wf-add-first" : "m-wf-add"} aria-disabled={!start || undefined} title={start ? undefined : t("wfAddStepFirst")}
+        onClick={() => start && setDialog({ kind: "add", block: id, at: steps.length })}>
+        {steps.length === 0 ? <span className="m-wf-mark"><I.Plus size={20} /></span> : <I.Plus size={16} />} {t("wfAddStep")}
+      </button>
     </div>
   );
   return (
@@ -189,7 +218,7 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
         <button type="button" className="m-wf-name" aria-label={t("wfEditDetails")} title={t("wfEditDetails")} onClick={() => setDialog({ kind: "details" })}>
           <WorkflowMark workflow={workflow} size={24} />
           <strong>{workflow.title}</strong>
-          <span>{workflow.description}</span>
+          <span>{aboutWorkflow(t, workflow)}</span>
         </button>
         <span className="m-viewer-gap" />
         {saving === "failed" ? (
@@ -197,14 +226,15 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
         ) : wholeLeft ? (
           <span className="m-wf-missing" role="status">{wholeLeft}</span>
         ) : (
-          <span className="m-dim">{workflow.is_published && !workflow.is_changed ? publishedAgo(t, props.language, workflow.published) : t(workflow.is_published ? "wfChangedSince" : "wfNotPublished")}</span>
+          <span className="m-dim">{workflow.is_published && !workflow.is_changed ? publishedAgo(t, props.language, workflow.published) : t(workflow.is_published ? "wfChangedSince" : workflow.trigger_fixed ? "wfUnpublishedKind" : "wfNotPublished")}</span>
         )}
         <button
           type="button"
           className="m-green"
-          disabled={unready || (workflow.is_published && !workflow.is_changed)}
-          onClick={() => void send().then((went) => went && setDialog({ kind: "publish" }))}
-        >{t(workflow.is_changed ? "wfPublishChanges" : "wfPublish")}</button>
+          disabled={unready || going || (workflow.is_published && !workflow.is_changed)}
+          aria-busy={going || undefined}
+          onClick={() => void (workflow.is_published ? republish() : send().then((went) => went && setDialog({ kind: "publish" })))}
+        >{t(workflow.is_changed ? "wfPublishChanges" : "wfPublish")}{workflow.is_changed && Boolean(changes) && <span className="m-wf-changes">{changes}</span>}</button>
         <WorkflowMenu
           t={t}
           workflow={workflow}
@@ -219,9 +249,12 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
       <div className="m-wf-canvas">
         {!start && <p className="m-wf-intro">{t("wfIntro")}</p>}
         <h3>{t("wfStartsWhen")}</h3>
-        <button type="button" className={startLeft ? "m-wf-card m-wf-unset" : "m-wf-card"} onClick={() => setDialog({ kind: "trigger" })}>
+        <button type="button" className="m-wf-card" onClick={() => setDialog({ kind: "trigger" })}>
           <span className="m-wf-mark">{start ? <StartIcon of={start[3]} /> : <I.Workflow size={18} />}</span>
-          <span><strong>{t(start ? start[1] : "wfPickEvent")}</strong><small>{start && startLeft ? startLeftSays(t, definition) : startSays(t, definition, named)}</small></span>
+          <span>
+            <strong>{start && !startLeft ? startLine(t, props.language, definition.trigger, named) : t(start ? start[1] : "wfPickEvent")}</strong>
+            {start && startLeft && <small>{startLeftSays(t, definition)}</small>}
+          </span>
           <I.Edit size={16} />
         </button>
         <h3>{t("wfThenDo")}</h3>
@@ -235,7 +268,7 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
           webhookUnread={workflow.webhook_unread}
           onNewWebhook={async () => {
             const answer = await acted("workflows.update", { workflow_id: workflow.id, new_webhook: "true" });
-            if (!answer.ok || typeof answer.webhook !== "string") return;
+            if (!answer.ok || !("webhook" in answer)) return;
             props.onWorkflow({ ...workflow, webhook: answer.webhook, webhook_unread: false });
             sayDone(t("wfAddressRenewed"));
           }}
@@ -260,7 +293,11 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
           values={values.get(`${dialog.block}/end`) ?? []}
           nameOf={nameOf}
           onClose={() => setDialog(null)}
-          onSave={(step, more = []) => (setDialog(null), change(dialog.block, (now) => [...now.slice(0, dialog.at), step, ...more, ...now.slice(dialog.at)]))}
+          onSave={(step, more = []) => {
+            setDialog(null);
+            change(dialog.block, (now) => [...now.slice(0, dialog.at), step, ...more, ...now.slice(dialog.at)]);
+            sayDone(t("wfStepAdded", { step: called(t, kindOf(step.type) ?? { word: "wfGoneStep" }) }));
+          }}
         />
       )}
       {dialog?.kind === "remove" && (
@@ -282,8 +319,10 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
           say={props.say}
           onClose={() => setDialog(null)}
           onPublished={() => void props.reload()}
+          onPermissions={() => setDialog({ kind: "permissions" })}
         />
       )}
+      {dialog?.kind === "republished" && <Republished workflow={workflow} {...dialog.at} say={props.say} onClose={() => setDialog(null)} />}
     </div>
   );
 }
@@ -291,34 +330,21 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
 const StartIcon = ({ of: Icon }: { of: typeof I.Thread }) => <Icon size={18} />;
 const branchName = (t: Words, branch: Branch, at: number) => branch.name || t("wfBranchNumber", { at: at + 1 });
 
-/** What starts a workflow, said under its name: its emoji as a picture. */
-function startSays(t: Words, definition: Definition, named: (value: string) => string): ReactNode {
-  const { trigger } = definition;
-  const places = (trigger.channels ?? []).map(named).join(", ");
-  if (trigger.type === "schedule") return `${(trigger.start ?? "").replace("T", " ")} · ${t(EVERY.find(([every]) => every === (trigger.every ?? "once"))?.[1] as Word)}`;
-  if (trigger.type === "reaction") return <>{trigger.emoji && <EmojiFace name={trigger.emoji} />} · {places}</>;
-  if (trigger.type === "keyword") return `${(trigger.groups ?? []).map((group) => group.join(" + ")).join(" / ")} · ${places}`;
-  if (trigger.type === "joined") return places;
-  if (trigger.type === "list_item") return named(trigger.list ?? "");
-  if (trigger.type === "webhook") return (trigger.variables ?? []).map((one) => one.key).join(", ");
-  return trigger.type === "link" ? t("wfStartLinkAbout") : "";
-}
-
-/** What a start still asks, said on its card: the channel it watches, as Slack's template asks for it
- * first ("워크플로를 시작할 채널 선택"), else that it is left to set up. */
+/** What a start still asks, said on its card: the channel it watches, as a template asks for it first
+ * ("워크플로를 시작할 채널 선택"), else that it is left to set up. */
 function startLeftSays(t: Words, definition: Definition): string {
   const { trigger } = definition;
   const watches = trigger.type === "joined" || trigger.type === "reaction" || trigger.type === "keyword";
   return watches && !trigger.channels?.length ? t("wfPickStartChannel") : t("wfStartUnfinished");
 }
 
-/** Each step by its ID with its number: 1, 2, 2.1 … */
+/** Each step by its ID with its number: 1, 2, a branch's by its letter (A1, B1), a repeat's after its own (2.1) … */
 function numbered(steps: Step[], before = ""): Map<string, { step: Step; at: string }> {
   const found = new Map<string, { step: Step; at: string }>();
   steps.forEach((step, index) => {
     const at = `${before}${index + 1}`;
     found.set(step.id, { step, at });
-    step.branches?.forEach((branch, letter) => numbered(branch.steps ?? [], `${at}${String.fromCharCode(97 + letter)}.`).forEach((value, key) => found.set(key, value)));
+    step.branches?.forEach((branch, letter) => numbered(branch.steps ?? [], `${before.replace(/[\d.]+$/, "")}${String.fromCharCode(65 + letter)}`).forEach((value, key) => found.set(key, value)));
     if (step.type === "repeat") numbered(step.steps ?? [], `${at}.`).forEach((value, key) => found.set(key, value));
   });
   return found;
@@ -344,6 +370,9 @@ function StepCard(props: {
   step: Step;
   at: string;
   says: string;
+  /** The words of the message it sends, "" for a step that sends none; and whose they go out as. */
+  message: string;
+  workflow: Workflow;
   // What is left to fill in on it, "" for none.
   left: string;
   first: boolean;
@@ -358,17 +387,18 @@ function StepCard(props: {
 }) {
   const { t } = useKnown();
   const Icon = stepIcon(props.step.type);
-  const kind = kindOf(props.step.type);
+  const kind = kindOf(props.step.type), app = appKind(props.step.type), ways = props.step.type === "branch";
   const done = props.left === "";
   const form = props.step.type === "form" && whole(props.step);
   return (
     <div role="listitem" className="m-wf-item">
-      <div className={done ? "m-wf-card" : "m-wf-card m-wf-unset"}>
+      <div className="m-wf-card">
         <button type="button" className="m-wf-open" onClick={props.onOpen}>
-          <span className="m-wf-mark"><Icon size={18} /></span>
+          <StepMark type={props.step.type} Icon={Icon} />
           <span>
-            <strong>{props.at}. {called(t, kind ?? { word: "wfGoneStep" })}</strong>
-            {(!form || !done) && <small>{done ? (props.step.type === "delay" ? waitSays(t, props.step) : props.says) : props.left}</small>}
+            <strong>{props.at}. {ways ? t("wfBranchCard") : called(t, kind ?? { word: "wfGoneStep" })}</strong>
+            {app && <small>{app.app}</small>}
+            {(!form || !done) && <small>{done ? (ways ? t("wfBranchCardSays") : props.step.type === "delay" ? waitSays(t, props.step) : props.says) : props.left}</small>}
           </span>
         </button>
         <span className="m-wf-tools">
@@ -379,18 +409,24 @@ function StepCard(props: {
           <button type="button" className="m-icon-button" aria-label={t("edit")} title={t("edit")} onClick={props.onOpen}><I.Edit size={16} /></button>
         </span>
         {form && <FormSays step={props.step} onOpen={props.onOpen} />}
+        {props.message && done && (
+          <button type="button" className="m-wf-form-says m-wf-message-says" onClick={props.onOpen}>
+            <WorkflowMark workflow={props.workflow} size={36} />
+            <span><strong>{props.workflow.title} <span className="m-bot-word">{t("wfWorkflowWord")}</span></strong><bdi>{props.message}</bdi></span>
+          </button>
+        )}
       </div>
       {props.children}
       {form && props.onSuggest && (
         <div className="m-wf-suggest">
-          <I.Workflow size={24} />
+          <I.Workflow size={34} />
           <span>
             <strong>{t("wfSuggested")}</strong>
             <small>{t("wfSuggestedAbout")}</small>
             <span className="m-wf-suggest-steps">
               {SUGGESTED.map(([type, word]) => {
                 const Mark = stepIcon(type);
-                return <button key={type} type="button" className="m-plain m-small" onClick={() => props.onSuggest!(type)}><Mark size={14} /> {t(word)}</button>;
+                return <button key={type} type="button" className="m-plain m-small" onClick={() => props.onSuggest!(type)}><Mark size={18} /> {t(word)}</button>;
               })}
             </span>
           </span>
@@ -400,16 +436,10 @@ function StepCard(props: {
   );
 }
 
-// What Slack offers after a form, where its answers may go (its Google Sheets aside: the messenger has no step for a sheet).
+// What is offered after a form, where its answers may go.
 const SUGGESTED: [string, Word][] = [["list_add", "lists"], ["sheet_add_row", "wfSheets"], ["send_channel", "wfChannelMessage"], ["branch", "wfBranch"]];
 
-// A question's kind, by its mark, as a saved form's card lists it.
-const QUESTION_ICONS: Record<string, typeof I.Thread> = {
-  short: I.TextField, long: I.Paragraph, rich_text: I.Formatting, select: I.PickOne, multi_select: I.Checklist, checkboxes: I.Checklist, radio: I.PickOne, files: I.Files,
-  user: I.Person, users: I.People, channel: I.Hash, channels: I.Hash, date: I.Calendar, datetime: I.Calendar, number: I.NumberField,
-};
-
-/** A saved form, as Slack's card shows it under the step: its title, then its questions each by its kind's mark. */
+/** A saved form, as its card shows under the step: its title, then its questions each by its kind's mark. */
 function FormSays(props: { step: Step; onOpen: () => void }) {
   const { t } = useKnown();
   const questions = (props.step.inputs?.questions as Question[] | undefined) ?? [];
@@ -417,8 +447,7 @@ function FormSays(props: { step: Step; onOpen: () => void }) {
     <button type="button" className="m-wf-form-says" onClick={props.onOpen}>
       <strong>{String(props.step.inputs?.title ?? "")}</strong>
       {questions.map((question) => {
-        const Icon = QUESTION_ICONS[question.type] ?? I.TextField;
-        return <span key={question.id} title={t(QUESTIONS.flat().find(([type]) => type === question.type)?.[1] ?? "wfShort")}><Icon size={14} /> {question.label}</span>;
+        return <span key={question.id} title={t(QUESTIONS.flat().find(([type]) => type === question.type)?.[1] ?? "wfShort")}><QuestionMark type={question.type} /> <bdi>{question.label}</bdi></span>;
       })}
     </button>
   );
@@ -427,7 +456,10 @@ function FormSays(props: { step: Step; onOpen: () => void }) {
 /** How long a delay waits, or until when. */
 function waitSays(t: Words, step: Step): string {
   const until = String(step.inputs?.until ?? "");
-  if (until) return until.startsWith("{{") ? t("wfWaitUntil") : until.replace("T", " ");
+  if (until) {
+    const at = new Date(until);
+    return Number.isNaN(at.getTime()) ? t("wfWaitUntil") : new Intl.DateTimeFormat(messengerLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(at);
+  }
   const seconds = Number(step.inputs?.seconds) || 0;
   const [word, size] = ([["wfDaysFor", 86400], ["wfHoursFor", 3600], ["wfMinutesFor", 60]] as const).find(([, one]) => seconds % one === 0) ?? ["wfMinutesFor", 60];
   return t(word, { count: Math.round(seconds / size) });

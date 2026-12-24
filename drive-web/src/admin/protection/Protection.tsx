@@ -1,10 +1,11 @@
-// The console's data protection, as the original's: the rules with what each
-// does, whether it runs and how many files it finds something in, the rules
-// to start from, and the organization's own detectors.
+// The console's data protection: the rules with what each does, whether it runs
+// and how many files it finds something in, the rules to start from, and the
+// organization's own detectors.
 import { useCallback, useEffect, useState } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { Dialog } from "../../dialogs/Dialog";
 import { formatWhen } from "../../format";
-import { t } from "../../i18n";
+import { formatNumber, t } from "../../i18n";
 import { Icon } from "../../icons";
 import { Menu } from "../../Menu";
 import { ConsoleLink, Crumbs } from "../parts";
@@ -44,7 +45,7 @@ export function ProtectionRules({ notify, open }: ScreenProps) {
           <p className="ac-hint"><Icon name="info" size={18} /><span>{t("dlp.intro")} <ConsoleLink path="reporting/audit/rules">{t("dlp.seeLog")}</ConsoleLink></span></p>
           <div className="ac-wide">
             <table className="ac-table">
-              <thead><tr><th>{t("admin.users.name")}</th><th>{t("dlp.actionFor")}</th><th>{t("dlp.severityName")}</th><th>{t("dlp.state")}</th><th className="number">{t("dlp.found")}</th><th>{t("dlp.changed")}</th><th /></tr></thead>
+              <thead><tr><th>{t("admin.thingName")}</th><th>{t("dlp.actionFor")}</th><th>{t("dlp.severityName")}</th><th>{t("dlp.state")}</th><th className="number">{t("dlp.found")}</th><th>{t("dlp.changed")}</th><th /></tr></thead>
               <tbody>
                 {rules?.length === 0 && <tr><td colSpan={7} className="muted">{t("dlp.none")}</td></tr>}
                 {rules?.map((rule) => (
@@ -53,12 +54,12 @@ export function ProtectionRules({ notify, open }: ScreenProps) {
                     <td>{actionName(rule)}</td>
                     <td>{t(severities[rule.severity])}</td>
                     <td>{rule.state === "INACTIVE" ? t("dlp.inactive") : rule.scanning ? t("dlp.scanning") : t("dlp.active")}</td>
-                    <td className="number">{rule.state === "ACTIVE" ? rule.matchedFiles.toLocaleString() : ""}</td>
+                    <td className="number">{rule.state === "ACTIVE" ? formatNumber(rule.matchedFiles) : ""}</td>
                     <td>{formatWhen(rule.updateTime)}</td>
                     <td className="ac-row-acts" onClick={(event) => event.stopPropagation()}>
                       <button className="icon-button small" aria-haspopup="menu" aria-label={t("admin.moreFor", { name: rule.displayName })} onClick={(event) => {
                         const at = event.currentTarget.getBoundingClientRect();
-                        setMenu({ rule, end: at.right, y: at.bottom });
+                        setMenu({ rule, end: endOf(at), y: at.bottom });
                       }}><Icon name="more" size={18} /></button>
                     </td>
                   </tr>

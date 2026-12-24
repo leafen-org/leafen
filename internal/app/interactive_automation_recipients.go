@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -114,8 +115,14 @@ func (formulas *interactiveAutomationFormulas) triggerPage() any {
 func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 	action interactiveAutomationAction, variables map[string]json.RawMessage,
 ) (interactiveAutomationAction, error) {
+	named := action.RecipientIDs
+	here, err := automationRecipientsHere(formulas.app, formulas.authorization.Workspace.WorkspaceID, named)
+	if err != nil {
+		return action, err
+	}
+	action.RecipientIDs = here
 	if len(action.RecipientSources) == 0 {
-		return action, nil
+		return formulas.recipientsReached(action, named)
 	}
 	if err := formulas.load(); err != nil {
 		return action, err
@@ -158,6 +165,9 @@ func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 		if err != nil {
 			return action, automationFieldAt(err, at)
 		}
+		if people, err = automationRecipientsHere(formulas.app, formulas.authorization.Workspace.WorkspaceID, people); err != nil {
+			return action, err
+		}
 		for _, id := range people {
 			if !seen[id] {
 				seen[id] = true
@@ -165,23 +175,30 @@ func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 			}
 		}
 	}
-	if len(ids) > 0 {
-		valid, err := databaseAutomationNotificationRecipients(formulas.app, formulas.authorization.Workspace.WorkspaceID, ids)
-		if err != nil {
-			return action, err
-		}
-		for place, id := range ids {
-			if _, found := valid[id]; found {
-				continue
-			}
-			if place < len(action.RecipientIDs) {
-				return action, automationRefused("recipientIds[%d] isn't a member of the workspace", place)
-			}
-			return action, automationRefused("recipientSources name someone who isn't a member of the workspace")
+	action.RecipientIDs, action.RecipientSources = ids, nil
+	return formulas.recipientsReached(action, named)
+}
+
+// recipientsReached leaves out of a step's recipients those its notice
+// reaches no more (automationNoticeRecipients). One the step names who is no
+// one on this server is refused, as a step that writes such a person is
+// (automationPeopleRefusal): it was never anyone.
+func (formulas *interactiveAutomationFormulas) recipientsReached(action interactiveAutomationAction, named []string) (interactiveAutomationAction, error) {
+	if len(action.RecipientIDs) == 0 {
+		return action, nil
+	}
+	workspaceID := formulas.authorization.Workspace.WorkspaceID
+	unknown, err := peopleNotHere(formulas.app, workspaceID, action.RecipientIDs)
+	if err != nil {
+		return action, err
+	}
+	for _, id := range unknown {
+		if place := slices.Index(named, id); place >= 0 {
+			return action, automationRefused("recipientIds[%d] names %q, who is no one on this server: name a person by the id the workspace's members or notion-get-users list", place, id)
 		}
 	}
-	action.RecipientIDs, action.RecipientSources = ids, nil
-	return action, nil
+	action.RecipientIDs, err = automationNoticeRecipients(formulas.app, workspaceID, "", action.RecipientIDs)
+	return action, err
 }
 
 // A recipient value is one user, a flat person list, or an undefined value. Text,
@@ -202,12 +219,6 @@ func interactiveAutomationRecipientPeople(value any) ([]string, error) {
 		reference, person := item.(databaseFormulaReference)
 		if !person || reference.Kind != "person" || !boundedAutomationString(reference.ID, interactiveAutomationMaxIdentifierRunes) {
 			return nil, errAutomationRecipientPeople
-		}
-		// A connection's bot a person value names (notion_people_value_bots.go)
-		// has no inbox, nor someone invited (people_value_invitees.go): the
-		// others are sent to.
-		if notionBotUserIDShape(reference.ID) || peopleValueInviteeIDShape(reference.ID) {
-			continue
 		}
 		ids = append(ids, reference.ID)
 	}

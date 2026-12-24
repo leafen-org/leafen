@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// ChannelRules are who may do what in a channel, as Slack's conversation
+// ChannelRules are who may do what in a channel, as the Web API's conversation
 // prefs; nil says anyone.
 type ChannelRules struct {
 	Post   *Who `json:"who_can_post,omitempty"`
@@ -21,6 +21,21 @@ type ChannelRules struct {
 	Channel *Switch `json:"enable_at_channel,omitempty"`
 	Tabs    *Switch `json:"can_change_tabs,omitempty"`
 	Guests  *Switch `json:"guest_access,omitempty"`
+	// Automated off has the workspace's automated messages say nothing there.
+	Automated *Switch `json:"automated_messages,omitempty"`
+	// What its members do themselves; off leaves it to those who manage it.
+	Archive   *Switch `json:"can_archive,omitempty"`
+	External  *Switch `json:"can_invite_external,omitempty"`
+	Workflows *Switch `json:"can_manage_workflows,omitempty"`
+	Purpose   *Switch `json:"can_set_purpose,omitempty"`
+	Topic     *Switch `json:"can_set_topic,omitempty"`
+}
+
+// Of are its switches, by the names the prefs give them.
+func (rules *ChannelRules) Of(name string) **Switch {
+	return map[string]**Switch{"can_huddle": &rules.Huddle, "enable_at_here": &rules.Here, "enable_at_channel": &rules.Channel, "can_change_tabs": &rules.Tabs,
+		"guest_access": &rules.Guests, "automated_messages": &rules.Automated, "can_archive": &rules.Archive, "can_invite_external": &rules.External,
+		"can_manage_workflows": &rules.Workflows, "can_set_purpose": &rules.Purpose, "can_set_topic": &rules.Topic}[name]
 }
 
 // Who are the people a rule lets: kinds of them ("admin", "ra" for every
@@ -76,7 +91,7 @@ func (store *Store) AnyChannel(ctx context.Context, viewer int64, org, id string
 type ChannelSearch struct {
 	Words, Kind string
 	// OrgWide keeps to the channels the whole organization shares; Shared,
-	// to those shared with another server's organization (Slack Connect's).
+	// to those shared with another server's organization.
 	OrgWide, Shared bool
 	Archived        int
 	QuietSince      int64
@@ -97,7 +112,7 @@ var channelOrders = map[string]string{"name": "c.name", "created": "c.created_at
 // SearchChannels are an organization's channels, some after some, and how
 // many there are in all.
 func (store *Store) SearchChannels(ctx context.Context, viewer int64, org string, what ChannelSearch, after, limit int) ([]Channel, int, error) {
-	where := `c.org = ?2 AND c.kind IN ('public', 'private') AND c.erased_at IS NULL AND (?3 = '' OR instr(c.name, ?3) > 0) AND (?4 = '' OR c.kind = ?4)
+	where := `c.org = ?2 AND c.kind IN ('public', 'private') AND c.erased_at IS NULL AND (?3 = '' OR instr(c.name, ?3) > 0 OR lower(c.id) = ?3) AND (?4 = '' OR c.kind = ?4)
 		AND (?5 = 0 OR (c.archived_at IS NOT NULL) = (?5 = 1)) AND (?6 = 0 OR ifnull(c.latest_ts, c.created_at * 1000000) < ?6)
 		AND (?7 = 0 OR (SELECT count(*) FROM conversation_members WHERE conversation = c.pk) <= ?7) AND (?9 = 0 OR c.org_wide = 1)
 		AND (?10 = 0 OR c.host_server IS NOT NULL OR EXISTS (SELECT 1 FROM connect_invites WHERE conversation = c.pk AND status = 'approved' AND direction = 'outgoing'))

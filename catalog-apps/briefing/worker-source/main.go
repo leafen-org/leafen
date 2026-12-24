@@ -143,7 +143,9 @@ func gather(tenancy string, offset int) (briefing, error) {
 		} `json:"dueCounts"`
 		Unreached []string `json:"unreached"`
 	}{}
-	asked := url.Values{"counts": {"due"}, "today": {today}, "soonUntil": {weekAhead}, "due": {"overdue,today,soon"}, "limit": {"200"}}
+	// Every task assigned to the person, not only those of the task databases My tasks
+	// shows them: until they pick some there it shows none.
+	asked := url.Values{"counts": {"due"}, "today": {today}, "soonUntil": {weekAhead}, "due": {"overdue,today,soon"}, "limit": {"200"}, "scope": {"all"}}
 	for _, id := range named["workspaceId"] {
 		asked.Add("workspaceId", id)
 	}

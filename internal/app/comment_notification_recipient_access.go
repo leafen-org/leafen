@@ -51,6 +51,10 @@ func authorizeCommentNotificationScope(
 	workspaceID string,
 	allowTrashed ...bool,
 ) (workspaceAuthorization, error) {
+	// A person's own inbox is theirs alone, and of no workspace.
+	if workspaceID == ownNoticeInbox {
+		return workspaceAuthorization{}, nil
+	}
 	if authorization, err := authorizeWorkspace(
 		app, principalID, workspaceID, permissionWorkspaceRead,
 	); err == nil {

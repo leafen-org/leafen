@@ -1,6 +1,6 @@
 {
   "title": "Tarmoq proksisi",
-  "serverMeta": "Bu server chiquvchi so‘rovlar uchun ishlatadigan proksi: havola ko‘rinishlari, vebhuklar, importlar va ulangan xizmatlar.",
+  "serverMeta": "Bu server chiquvchi so‘rovlar uchun ishlatadigan proksi: havolalarni oldindan ko‘rish, webhooklar, importlar va ulangan xizmatlar.",
   "computerMeta": "Bu kompyuterdagi Leafen tashqi ulanishlar uchun ishlatadigan proksi: ilova va uning o‘z serveri.",
   "inForce": {
     "system": "Tizim proksisi orqali ulanmoqda: {{address}}.",

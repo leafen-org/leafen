@@ -12,7 +12,7 @@
   color: var(--text-tertiary);
   font-size: 10px;
   line-height: 1.25;
-  opacity: 0.75;
+  opacity: var(--faint-opacity, 0.75);
   text-align: center;
 }
 

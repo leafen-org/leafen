@@ -1,14 +1,13 @@
 // Leafen's one set of icons for the services' screens — the drive's, the
-// office's and the messenger's. Each service keeps the original service's
-// icon places and their sizes, and draws every one of them from here, so an
-// icon means and looks the same in every service and alongside the
-// documents' (web/src/icons/leafen, drawn by the same rule on the same
-// Phosphor release). A service never imports Phosphor itself
+// office's and the messenger's. Each service keeps its own icon places and
+// their sizes, and draws every one of them from here, so an icon means and
+// looks the same in every service and alongside the documents'
+// (web/src/icons/leafen, drawn by the same rule on the same Phosphor release).
+// A service never imports Phosphor itself
 // (scripts/check-web-app-boundaries.mjs).
 //
 // The rule, one for every icon:
-//   - size: its box in px, the place's size in the original service, 20 by
-//     default;
+//   - size: its box in px, the place's size in its service, 20 by default;
 //   - weight: Phosphor's regular, and its fill for a chosen or on state only
 //     (the chosen row of a sidebar, a starred star, a pinned pin) — no other
 //     weight; a mark of lines alone (a check, an ✕, a letter, a list) has no
@@ -20,8 +19,9 @@
 //   - a screen reader passes it over unless it is given a label, for an icon
 //     that stands alone where no labelled control names it.
 //
-// The rule is drawn in iconRule.tsx; the icons of files and of talk stand in
-// iconsFiles.tsx and iconsTalk.tsx, all of them named from here.
+// The rule is drawn in iconRule.tsx; the icons of files, of talk and of work
+// stand in iconsFiles.tsx, iconsTalk.tsx and iconsWork.tsx, the groups of emoji's in iconsEmoji.tsx, all of them named
+// from here.
 //
 // An icon is named for what it shows or means, not for the place it stands:
 // a drive's Share and a messenger's "add people" are both AddPersonIcon. The
@@ -45,9 +45,11 @@ import {
   CaretLeft,
   CaretRight,
   CaretUp,
+  CaretUpDown,
   ChartBar,
   Check,
   CheckCircle,
+  Circle,
   CirclesThree,
   Clock,
   ClockCounterClockwise,
@@ -82,10 +84,12 @@ import {
   SquaresFour,
   TrendUp,
   User,
+  UserMinus,
   UserPlus,
   Users,
   UsersThree,
   Warning,
+  Wrench,
   WarningOctagon,
   X,
 } from "@phosphor-icons/react";
@@ -94,7 +98,9 @@ import { draw, lineMark, type LeafenIcon } from "./iconRule";
 export type { LeafenIcon, LeafenIconProps } from "./iconRule";
 // The rest of the set, by what they are of.
 export * from "./iconsFiles";
+export * from "./iconsEmoji";
 export * from "./iconsTalk";
+export * from "./iconsWork";
 
 // Every icon is a function of its own, so a service's build carries only the
 // icons it draws.
@@ -109,11 +115,13 @@ export const ArrowUpIcon: LeafenIcon = (props) => draw(ArrowUp, "arrow-up", prop
 export const ArrowDownIcon: LeafenIcon = (props) => draw(ArrowDown, "arrow-down", props);
 export const CaretDownIcon: LeafenIcon = (props) => draw(CaretDown, "caret-down", props);
 export const CaretUpIcon: LeafenIcon = (props) => draw(CaretUp, "caret-up", props);
+export const CaretUpDownIcon: LeafenIcon = (props) => draw(CaretUpDown, "caret-up-down", props);
 export const CaretLeftIcon: LeafenIcon = (props) => draw(CaretLeft, "caret-left", props);
 export const CaretRightIcon: LeafenIcon = (props) => draw(CaretRight, "caret-right", props);
 export const CloseIcon: LeafenIcon = (props) => lineMark(X, "close", props);
 export const CheckIcon: LeafenIcon = (props) => lineMark(Check, "check", props);
 /** Done, as a to-do's: a check in a circle. */
+export const CircleIcon: LeafenIcon = (props) => draw(Circle, "circle", props);
 export const CheckCircleIcon: LeafenIcon = (props) => draw(CheckCircle, "check-circle", props);
 export const PlusIcon: LeafenIcon = (props) => lineMark(Plus, "plus", props);
 /** More, three dots across. */
@@ -176,6 +184,7 @@ export const StorageIcon: LeafenIcon = (props) => draw(Cloud, "storage", props);
 /** Spam, a warning octagon. */
 export const SpamIcon: LeafenIcon = (props) => draw(WarningOctagon, "spam", props);
 /** A warning before something goes wrong or is lost, a triangle. */
+export const WrenchIcon: LeafenIcon = (props) => draw(Wrench, "wrench", props);
 export const WarningIcon: LeafenIcon = (props) => draw(Warning, "warning", props);
 /** The server doesn't answer, or this device has no connection: a cloud struck out. */
 export const OfflineIcon: LeafenIcon = (props) => draw(CloudSlash, "offline", props);
@@ -192,6 +201,8 @@ export const PersonIcon: LeafenIcon = (props) => draw(User, "person", props);
 export const PeopleIcon: LeafenIcon = (props) => draw(Users, "people", props);
 /** Adds people, shares with them. */
 export const AddPersonIcon: LeafenIcon = (props) => draw(UserPlus, "add-person", props);
+/** Takes someone off a list they are on. */
+export const RemovePersonIcon: LeafenIcon = (props) => draw(UserMinus, "remove-person", props);
 /** A directory of people. */
 export const DirectoryIcon: LeafenIcon = (props) => draw(AddressBook, "directory", props);
 /** A named group of people, three of them. */

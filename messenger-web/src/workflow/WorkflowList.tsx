@@ -1,7 +1,6 @@
-// The workflows page's lists, as Slack's: all of them — templates to begin
-// with folded above, then every workflow one may use by kind and order — and
-// those one manages, by whether published and when edited; each line's
-// start and its ⋮.
+// The workflows page's lists: all of them — templates to begin with folded
+// above, then every workflow one may use by kind and order — and those one
+// manages, by whether published and when edited; each line's start and its ⋮.
 import { useState } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
@@ -11,18 +10,23 @@ import { act, acted } from "../act";
 import { Confirm } from "../Confirm";
 import * as I from "../icons";
 import { broadcast } from "../liveBus";
+import { useMakesWorkflows } from "../guest";
 import { useNameRules } from "../quick";
 import { ReadEnd } from "../ReadEnd";
 import { saveAsFile } from "../saveAsFile";
+import { MenuParts } from "../MenuParts";
 import { Under } from "../Under";
 import type { Read } from "../useRead";
 import { setVip, useVips } from "../vips";
-import type { Word, Words } from "../words";
+import { asName, type Word, type Words } from "../words";
+import { aboutWorkflow } from "./aboutWorkflow";
 import { KnownHere } from "./context";
 import type { Workflow } from "./model";
 import { ShareDialog } from "./ShareDialog";
 import { TEMPLATES, type Spec } from "./starters";
 import { TemplateSetup } from "./TemplateSetup";
+import { StartsOn } from "./StartsOn";
+import { Unpublish } from "./Unpublish";
 import { WorkflowMark } from "./WorkflowMark";
 
 type Shared = {
@@ -34,7 +38,7 @@ type Shared = {
   say: (text: string) => void;
 };
 
-// What starts each, by Slack's kinds of them.
+// What starts each, by its kind.
 const KINDS: [string, Word, string[]][] = [
   ["", "wfAllKinds", []], ["link", "wfKindShortcut", ["link"]], ["event", "wfKindEvent", ["reaction", "keyword", "joined", "list_item"]],
   ["schedule", "wfKindScheduled", ["schedule"]], ["webhook", "wfKindWebhook", ["webhook"]],
@@ -79,7 +83,9 @@ export function WorkflowCards(props: Shared & {
   onManage: () => void;
 }) {
   const { t, read } = props;
-  // A template being set up, as Slack's: what it does, then its steps.
+  // Neither a guest nor a frontline member is offered a workflow to build (guest.ts).
+  const makes = useMakesWorkflows();
+  // A template being set up: what it does, then its steps.
   const [setting, setSetting] = useState<Spec | null>(null);
   const [find, setFind] = useState("");
   const [kind, setKind] = useState("");
@@ -102,7 +108,7 @@ export function WorkflowCards(props: Shared & {
   return (
     <div className="m-wf-list">
       <label className="m-wf-find"><I.Search size={16} /><input value={find} placeholder={t(props.mine ? "wfFindMine" : "wfFindAll")} onChange={(event) => setFind(event.target.value)} /></label>
-      {!props.mine && (
+      {!props.mine && makes && (
         <section className="m-wf-strip" aria-label={t("wfTemplates")}>
           <div className="m-wf-strip-head">
             <button type="button" className="m-plain" aria-expanded={!folded} onClick={() => setFolded(!folded)}><I.Caret size={10} /> {t("wfTemplates")}</button>
@@ -124,7 +130,7 @@ export function WorkflowCards(props: Shared & {
         <div className="m-wf-none">
           <I.Workflow size={36} />
           <p>{t("wfNoneYetIn", { place: props.place })}</p>
-          <button type="button" className="m-green" onClick={props.onNew}>{t("wfMakeOne")}</button>
+          {makes && <button type="button" className="m-green" onClick={props.onNew}>{t("wfMakeOne")}</button>}
         </div>
       ) : (
         <>
@@ -145,7 +151,7 @@ function Line(props: Shared & { workflow: Workflow; mine: boolean; onOpen: (id: 
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<"" | "unpublish" | "delete" | "share">("");
   const rules = useNameRules();
-  const code = workflow.link?.split("/").at(-1);
+  const address = workflow.share_link ?? workflow.link, code = address?.split("/").at(-1);
   const startable = workflow.is_published && workflow.trigger === "link";
   const copy = (text: string, said: string) => void copyText(text).then((copied) => copied && props.say(said));
   const exported = async () => {
@@ -155,37 +161,24 @@ function Line(props: Shared & { workflow: Workflow; mine: boolean; onOpen: (id: 
     saveAsFile(`${whole.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "workflow"}.json`, JSON.stringify({ title: whole.title, description: whole.description, definition: whole.definition }, null, 2), "application/json");
   };
   const duplicate = async () => {
-    const answer = await acted("workflows.duplicate", { workflow_id: workflow.id, title: t("copyOf", { name: workflow.title }).slice(0, 70) });
+    const answer = await acted("workflows.duplicate", { workflow_id: workflow.id, title: asName(t("copyOf", { name: workflow.title })).slice(0, 70) });
     if (answer.ok) props.onOpen(String(answer.workflow_id));
   };
   const manages = workflow.can_manage;
   const vip = useVips().ids.includes(workflow.id);
-  // Slack's ⋮ of a line, in its groups.
-  const items: ([Word, () => void] | [Word, () => void, true] | null)[] = [
-    ...(startable ? [["wfStart", () => broadcast({ type: "start_workflow", workflow: workflow.id, title: workflow.title })] as [Word, () => void], null] : []),
-    ...(code ? [["wfCopyLink", () => copy(`${linkOrigin()}${workflow.link}`, t("linkCopied"))] as [Word, () => void], ["wfSeeDetails", () => broadcast({ type: "open_workflow", link: code })] as [Word, () => void], null] : []),
-    // Slack's VIPs take workflows: what they post is heard of first.
-    [vip ? "vipRemove" : "vipAdd", () => void setVip(workflow.id, !vip, workflow.title)], null,
-    ...(workflow.app_id ? [] : [["wfSeeLog", () => props.onLog(workflow.id)] as [Word, () => void], null]),
-    ...(manages ? [["wfEdit", () => props.onOpen(workflow.id)] as [Word, () => void]] : []),
-    ...(manages && workflow.is_published ? [["wfUnpublishMenu", () => setAsking("unpublish")] as [Word, () => void]] : []),
-    ...(workflow.app_id ? [] : [["wfDuplicate", () => void duplicate()] as [Word, () => void], null]),
-    ...(manages && rules.workflowExport ? [["wfExport", () => void exported()] as [Word, () => void], null] : []),
-    ["wfCopyID", () => copy(workflow.id, t("wfIDCopied"))],
-    ...(code ? [["wfForward", () => setAsking("share")] as [Word, () => void]] : []),
-    ...(manages ? [null, ["wfDelete", () => setAsking("delete"), true] as [Word, () => void, true]] : []),
-  ];
+  const row = (word: Word, run: () => void, danger = false) => (
+    <button type="button" role="menuitem" className={danger ? "m-danger-item" : undefined} onClick={() => (setOpen(false), run())}><span>{t(word)}</span></button>
+  );
   const go = async () => {
-    const what = asking;
     setAsking("");
-    if (await act(`workflows.${what}`, { workflow_id: workflow.id })) broadcast({ type: "workflows_changed" });
+    if (await act("workflows.delete", { workflow_id: workflow.id })) broadcast({ type: "workflows_changed" });
   };
   return (
     <div className="m-wf-line">
       <WorkflowMark workflow={workflow} size={36} />
       <button type="button" onClick={() => (manages ? props.onOpen(workflow.id) : code && broadcast({ type: "open_workflow", link: code }))}>
-        <strong>{workflow.title}</strong>
-        <small>{workflow.description}</small>
+        <strong>{workflow.title}{!workflow.is_published && <span className="m-bot-word">{t(workflow.trigger_fixed ? "wfUnpublishedKind" : "wfNotPublished")}</span>}</strong>
+        <small><StartsOn t={t} trigger={workflow.trigger} then={aboutWorkflow(t, workflow)} /></small>
       </button>
       <span className="m-wf-line-tools">
         {props.mine ? manages && <button type="button" className="m-icon-button" aria-label={t("wfEdit")} title={t("wfEdit")} onClick={() => props.onOpen(workflow.id)}><I.Edit size={16} /></button>
@@ -195,29 +188,34 @@ function Line(props: Shared & { workflow: Workflow; mine: boolean; onOpen: (id: 
           {open && (
             <Under label={t("moreActions")} onClose={() => setOpen(false)}>
               <div role="menu">
-                {items.map((item, at) => item
-                  ? <button key={at} type="button" role="menuitem" className={item[2] ? "m-danger-item" : undefined} onClick={() => (setOpen(false), item[1]())}><span>{t(item[0])}</span></button>
-                  : <div key={at} className="m-menu-line" role="separator" />)}
+                <MenuParts t={t} menu="workflow" rows={{
+                  start: startable && row("wfStart", () => broadcast({ type: "start_workflow", workflow: workflow.id, title: workflow.title })),
+                  "copy-link": code && row("wfCopyLink", () => copy(`${linkOrigin()}${address}`, t("linkCopied"))),
+                  share: code && row("wfForward", () => setAsking("share")),
+                  "copy-id": row("wfCopyID", () => copy(workflow.id, t("wfIDCopied"))),
+                  details: code && row("wfSeeDetails", () => broadcast({ type: "open_workflow_details", workflow: workflow.id })),
+                  // What a workflow on the VIP list posts is heard of first.
+                  vip: row(vip ? "vipRemove" : "vipAdd", () => void setVip(workflow.id, !vip, workflow.title)),
+                  edit: manages && row("wfEdit", () => props.onOpen(workflow.id)),
+                  duplicate: !workflow.app_id && row("wfDuplicate", () => void duplicate()),
+                  "files-in-out": manages && rules.workflowExport && row("wfExport", () => void exported()),
+                  log: !workflow.app_id && row("wfSeeLog", () => props.onLog(workflow.id)),
+                  unpublish: manages && workflow.is_published && row("wfUnpublishMenu", () => setAsking("unpublish")),
+                  delete: manages && row("wfDelete", () => setAsking("delete"), true),
+                }} />
               </div>
             </Under>
           )}
         </span>
       </span>
-      {asking === "share" && workflow.link && (
+      {asking === "share" && address && (
         <KnownHere t={t} language={props.language} people={props.people} names={props.names} channels={props.channels} definition={{ trigger: {}, steps: [] }}>
-          <ShareDialog workflow={workflow} link={workflow.link} say={props.say} onClose={() => setAsking("")} />
+          <ShareDialog workflow={workflow} link={address} say={props.say} onClose={() => setAsking("")} />
         </KnownHere>
       )}
-      {(asking === "unpublish" || asking === "delete") && (
-        <Confirm
-          t={t}
-          title={t(asking === "delete" ? "wfDeleteConfirm" : "wfUnpublishConfirm", { name: workflow.title })}
-          help={t(asking === "delete" ? "wfDeleteHelp" : "wfUnpublishHelp")}
-          yes={t(asking === "delete" ? "wfDelete" : "wfUnpublish")}
-          danger={asking === "delete"}
-          onClose={() => setAsking("")}
-          onYes={() => void go()}
-        />
+      {asking === "unpublish" && <Unpublish t={t} workflow={workflow} onClose={() => setAsking("")} />}
+      {asking === "delete" && (
+        <Confirm t={t} title={t("wfDeleteConfirm", { name: workflow.title })} help={t("wfDeleteHelp")} yes={t("wfDelete")} danger onClose={() => setAsking("")} onYes={() => void go()} />
       )}
     </div>
   );

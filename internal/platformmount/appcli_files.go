@@ -12,8 +12,10 @@ const initWorker = `//go:build wasip1
 package main
 
 import (
+	"embed"
 	"encoding/json"
 	"strings"
+	"unicode/utf8"
 )
 
 type note struct {
@@ -23,13 +25,30 @@ type note struct {
 	At     string ` + "`json:\"at\"`" + `
 }
 
+// What the worker refuses with is a sentence its person reads, in their
+// language: words/<language>.json, English's where a language or a word is missing.
+//
+//go:embed words
+var words embed.FS
+
+func refuse(language, word string) int32 {
+	for _, each := range []string{language, "en"} {
+		said := map[string]string{}
+		file, _ := words.ReadFile("words/" + each + ".json")
+		if json.Unmarshal(file, &said) == nil && said[word] != "" {
+			return fail(said[word])
+		}
+	}
+	return fail(word)
+}
+
 // list answers the newest notes. It is in the manifest's reads: it changes nothing.
 //
 //go:wasmexport list
 func list() int32 {
 	kept, err := rows(` + "`SELECT id, author, body, at FROM notes ORDER BY id DESC LIMIT 50`" + `)
 	if err != nil {
-		return fail("The notes couldn't be read.")
+		return refuse(readTold().Language, "unread")
 	}
 	notes := []note{}
 	for _, row := range kept {
@@ -49,16 +68,16 @@ func list() int32 {
 func add() int32 {
 	from := readTold()
 	if from.Person == nil {
-		return fail("A note is written by a person.")
+		return refuse(from.Language, "person")
 	}
 	asked := struct {
 		Body string ` + "`json:\"body\"`" + `
 	}{}
-	if json.Unmarshal(from.Input, &asked) != nil || strings.TrimSpace(asked.Body) == "" || len(asked.Body) > 2000 {
-		return fail("Write a note of 1 to 2,000 characters.")
+	if json.Unmarshal(from.Input, &asked) != nil || strings.TrimSpace(asked.Body) == "" || utf8.RuneCountInString(asked.Body) > 2000 {
+		return refuse(from.Language, "length")
 	}
 	if err := exec(` + "`INSERT INTO notes (author, body, at) VALUES (?, ?, ?)`" + `, from.Person.Name, strings.TrimSpace(asked.Body), from.Now); err != nil {
-		return fail("The note wasn't kept.")
+		return refuse(from.Language, "unkept")
 	}
 	return output(map[string]any{"ok": true})
 }
@@ -67,21 +86,21 @@ func main() {}
 `
 
 const initScreen = `<!doctype html>
-<html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{{name}}</title>
 <style>
-  body { font: 15px/1.5 -apple-system, "Segoe UI", sans-serif; margin: 24px; max-width: 640px; }
+  body { font: 16px/1.5 -apple-system, "Segoe UI", sans-serif; margin: 24px; max-width: 640px; }
   [data-theme="dark"] body { background: #191919; color: #d4d4d4; }
   form { display: flex; gap: 8px; margin-bottom: 16px; }
   input { flex: 1; font: inherit; padding: 4px 8px; }
   li { margin: 6px 0; } small { opacity: 0.6; }
 </style>
 <body>
-<h1>{{name}}</h1>
-<form id="add"><input name="body" autocomplete="off"><button></button></form>
+<h1 data-say="title">Notes</h1>
+<form id="add"><input name="body" autocomplete="off" required maxlength="2000" data-say-label="write" aria-label="Write a note" placeholder="Write a note"><button data-say="add">Add</button></form>
 <p id="count"></p>
 <p id="problem" role="alert"></p>
 <ul id="notes"></ul>
@@ -92,15 +111,16 @@ const initScreen = `<!doctype html>
 
 const initScreenScript = `// The screen: it runs the app's actions through the page around it (leafen.js),
 // in its person's language — its words are ui/locales/<language>.json, English's
-// where a language or a word is missing.
+// where a language or a word is missing. index.html has English's, and names the
+// word of each: data-say its text's, data-say-label a field's name.
 import { context, run, words } from "./leafen.js";
 
 const list = document.getElementById("notes");
 const problem = document.getElementById("problem");
 const form = document.getElementById("add");
 const say = await words();
-form.body.placeholder = say("write");
-form.querySelector("button").textContent = say("add");
+for (const part of document.querySelectorAll("[data-say]")) part.textContent = say(part.dataset.say);
+for (const field of document.querySelectorAll("[data-say-label]")) field.placeholder = field.ariaLabel = say(field.dataset.sayLabel);
 
 async function draw() {
   const { notes } = await run("list");
@@ -134,6 +154,7 @@ draw().catch((error) => { problem.textContent = error.message; });
 // language Leafen speaks that the app lacks reads English.
 var initWords = map[string]string{
 	"en": `{
+  "title": "Notes",
   "write": "Write a note",
   "add": "Add",
   "count_one": "{{count}} note",
@@ -141,9 +162,28 @@ var initWords = map[string]string{
 }
 `,
 	"ko": `{
+  "title": "메모",
   "write": "메모 쓰기",
   "add": "추가",
   "count_other": "메모 {{count}}개"
+}
+`,
+}
+
+// initRefusals are the worker's words, what it refuses with, in the same languages.
+var initRefusals = map[string]string{
+	"en": `{
+  "unread": "The notes couldn't be read.",
+  "person": "A note is written by a person.",
+  "length": "Write a note of 1 to 2,000 characters.",
+  "unkept": "The note wasn't kept."
+}
+`,
+	"ko": `{
+  "unread": "메모를 읽지 못했습니다.",
+  "person": "메모는 사람만 쓸 수 있습니다.",
+  "length": "메모는 1자에서 2,000자까지 쓸 수 있습니다.",
+  "unkept": "메모를 저장하지 못했습니다."
 }
 `,
 }
@@ -153,6 +193,7 @@ const initIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><r
 
 const initReadme = "# {{name}}\n\nAn app for Leafen's app platform. `leafen-service-app.json` says what it is and what it may reach; `ui/` is its screen, " +
 	"`worker/` its Go worker, `data/` its SQL steps. The screen's words are `ui/locales/<language>.json`, a file for each of the 58 languages Leafen speaks " +
-	"(English's where one is missing). `AGENTS.md` is the short guide; `docs/platform-apps.md` in Leafen's source the full one.\n\n" +
+	"(English's where one is missing), and what the worker refuses with `worker/words/<language>.json`. `AGENTS.md` is the short guide; `docs/platform-apps.md` in Leafen's source the full one.\n\n" +
+	"    leafen app dev          try it on a Leafen of its own on this computer; `leafen app try` asks that one\n" +
 	"    leafen app build        pack it into <slug>-<version>.zip, building the worker\n\n" +
-	"Install the package in Server admin → Apps → Install from file, or have your agent install it as `AGENTS.md` says. `worker/host.go`, `ui/leafen.js` and `AGENTS.md` are the SDK's (Apache-2.0, `SDK-LICENSE`).\n"
+	"Install the package in Server admin → Apps → Install from file, or have your agent install it as `AGENTS.md` says. `worker/host.go`, `ui/leafen.js`, `ui/leafen-doc.js` and `AGENTS.md` are the SDK's (Apache-2.0, `SDK-LICENSE`).\n"

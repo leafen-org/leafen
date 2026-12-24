@@ -120,16 +120,25 @@ func (api *API) givePages(response http.ResponseWriter, request *http.Request, p
 	// says, so that no one is asked for them again and its readers are told
 	// there is no preview.
 	none := func(why string) {
-		if api.keepPages(ctx, person, item.ID, revision, sql.NullString{}, "", 0) == nil {
+		if err := api.keepPages(ctx, person, item.ID, revision, sql.NullString{}, "", 0); err == nil {
 			writeFailure(response, invalid(why))
 		} else {
-			writeBackendError(response)
+			writeBackendError(response, err)
 		}
+	}
+	shut, err := api.versionShut(ctx, item.ID, revision)
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
+	if shut {
+		none("The file is protected by a password, so no pages are kept of it.")
+		return
 	}
 	given, err := readGivenPages(pages)
 	if err != nil && !errors.Is(err, errPagesLarge) {
 		// A connection that broke off says nothing of the pages: they are asked for again.
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if err != nil {
@@ -143,12 +152,12 @@ func (api *API) givePages(response http.ResponseWriter, request *http.Request, p
 	var key sql.NullString
 	if len(given) > 0 {
 		if api.files == nil {
-			writeBackendError(response)
+			writeBackendError(response, errNoStoredFiles)
 			return
 		}
 		put, err := api.files.Put(ctx, bytes.NewReader(given), int64(len(given)))
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		key = sql.NullString{String: put.Key, Valid: true}
@@ -181,7 +190,7 @@ func (api *API) givePages(response http.ResponseWriter, request *http.Request, p
 	case errors.Is(err, errOtherVersion):
 		writeError(response, http.StatusConflict, "conflict", "The file has another version now.")
 	case err != nil:
-		writeBackendError(response)
+		writeBackendError(response, err)
 	default:
 		response.WriteHeader(http.StatusNoContent)
 	}
@@ -294,6 +303,12 @@ func (api *API) seenDocument(ctx context.Context, item *file, blob string) (pdfp
 		if err != nil {
 			return pdfpages.Source{}, err
 		}
+		if !key.Valid {
+			// None could be made: of one a password keeps shut, that is said.
+			if shut, err := api.keptShut(ctx, &content{key: blob}); err == nil && shut {
+				return pdfpages.Source{}, pdfpages.ErrProtected
+			}
+		}
 		blob = key.String
 	}
 	if blob == "" || isPDF(item.MimeType) && item.Size.Int64 > pdfpages.BytesMost {
@@ -303,9 +318,11 @@ func (api *API) seenDocument(ctx context.Context, item *file, blob string) (pdfp
 }
 
 // pdfAt is the PDF in the drive's content.
-func (api *API) pdfAt(blob string) pdfpages.Source {
-	return pdfpages.Source{Key: blob, Read: func(ctx context.Context) ([]byte, error) {
-		content, err := api.openContent(ctx, blob)
+func (api *API) pdfAt(blob string) pdfpages.Source { return api.pdfIn(&content{key: blob}) }
+
+func (api *API) pdfIn(body *content) pdfpages.Source {
+	return pdfpages.Source{Key: body.key, Read: func(ctx context.Context) ([]byte, error) {
+		content, err := api.openPut(ctx, body)
 		if err != nil {
 			return nil, err
 		}

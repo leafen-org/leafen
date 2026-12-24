@@ -1,17 +1,20 @@
-// Sharing a canvas or a list, as Slack's window: people and channels it is
-// given to — to read or to edit, the one picked told of it in a message if
-// one likes —, who has it, whether its owner alone shares it ("고급 설정"),
-// what everyone with its link may do, and its link.
-import { useContext, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject, type ReactNode } from "react";
+// The window sharing a canvas or a list: people and channels it is given to —
+// to read or to edit, the one picked told of it in a message if one likes —,
+// who has it, whether its owner alone shares it ("고급 설정"), what everyone
+// with its link may do, and its link.
+import { Fragment, useContext, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject, type ReactNode } from "react";
 
 import "./givenShare.css";
 import { act } from "./act";
 import { mayShare } from "./askShare";
+import { AT, ChannelWordsOf, MarkOf } from "./channelMark";
 import { copyText } from "@leafen/shared-web/copyText";
 import { Composer, type Taken } from "./Composer";
 import { Confirm, Over } from "./Confirm";
 import type { ConversationObject } from "./conversationsWire.generated";
+import { useChipPick } from "./chipPick";
 import * as I from "./icons";
+import type { GivenChannel, GivenUser } from "./listsWire.generated";
 import { KitPlaceContext } from "./kit/screen";
 import { broadcast } from "./liveBus";
 import { channelsByName } from "./nameOrder";
@@ -31,8 +34,8 @@ export type Given = {
   id: string;
   title?: string;
   owner: string;
-  users: { id: string; access: string }[];
-  channels: { id?: string; access: string }[];
+  users: GivenUser[];
+  channels: GivenChannel[];
   everyone: string;
   // Whether its owner alone may share it.
   owner_shares?: boolean;
@@ -62,6 +65,8 @@ export function GivenShare(props: ShareProps) {
   const { users } = useContext(PeopleContext);
   const [step, setStep] = useState<"" | "channels" | "advanced">("");
   const [find, setFind] = useState("");
+  // Who and where is found is listed as one types, until Esc puts the list away.
+  const [shut, setShut] = useState(false);
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<Place[]>([]);
   const [level, setLevel] = useState<Level>("write");
@@ -74,11 +79,11 @@ export function GivenShare(props: ShareProps) {
   const mine = info.owner === me;
   const home = info.channel_canvas_of;
   const given = new Set([info.owner, home ?? "", ...info.users.map((one) => one.id), ...info.channels.map((one) => one.id ?? ""), ...picked.map((one) => one.id)]);
-  // Slack takes people or channels at a time, not both.
+  // People or channels are taken at a time, not both.
   const kind = step === "channels" ? true : picked[0]?.channel;
   const wanted = find.trim().toLowerCase();
   const called = (one: Place) => calledBy(one, wanted) || Boolean(users[one.id]?.profile?.email?.toLowerCase().includes(wanted));
-  const found: Place[] = !wanted
+  const found: Place[] = !wanted || shut
     ? []
     : [
         ...(kind === true ? [] : Object.entries(names).map(([id, name]) => ({ id, name, channel: false }))),
@@ -100,9 +105,10 @@ export function GivenShare(props: ShareProps) {
     setAt(0);
     setStep("");
   };
-  // ↑ ↓ move among who matches, Enter takes one, then shares; Backspace on no words the last one back.
-  const onKey = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return;
+  const chips = useChipPick(picked.length, (index) => setPicked((now) => now.filter((_, other) => other !== index)));
+  // ↑ ↓ move among who matches, Enter takes one, then shares; the chips by their keys.
+  const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (chips.keys(event) || event.nativeEvent.isComposing) return;
     if (event.key === "Enter" && (found[at] || (!wanted && picked.length > 0))) {
       event.preventDefault();
       if (found[at]) take(found[at]);
@@ -110,7 +116,10 @@ export function GivenShare(props: ShareProps) {
     } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && found.length > 0) {
       event.preventDefault();
       setAt((now) => (now + (event.key === "ArrowDown" ? 1 : found.length - 1)) % found.length);
-    } else if (event.key === "Backspace" && !find && picked.length > 0) setPicked(picked.slice(0, -1));
+    } else if (event.key === "Escape" && found.length > 0) {
+      event.preventDefault();
+      setShut(true);
+    }
   };
   const itemLink = props.item && `${props.link}${props.link.includes("?") ? "&" : "?"}record_id=${encodeURIComponent(props.item)}`;
   // An item's link, or the canvas's or the list's.
@@ -121,7 +130,7 @@ export function GivenShare(props: ShareProps) {
   const give = async (asked = false) => {
     const to = picked.map((one) => one.id);
     if (going) return;
-    // An item is shared as its list, to be read: said first, as Slack asks.
+    // An item is shared as its list, to be read: said first.
     if (itemLink && !asked) return setAsking(true);
     if (!(await mayShare("canvas", picked[0]?.channel ? { channels: to } : { people: to }))) return;
     const said = telling ? note.current?.() : undefined;
@@ -135,7 +144,7 @@ export function GivenShare(props: ShareProps) {
     if (told) props.say(t(itemLink ? "itemShared" : "givenShared"));
   };
   const levels = (value: string, change: (next: string) => void, of: { owner?: boolean; away?: boolean }) => (
-    // As Slack's share window: its select, ✓ by what is chosen.
+    // Its select, ✓ by what is chosen.
     <SelectField small label={t("accessLevel")} value={value} onChange={change} options={[
       { value: "write", label: t("mayEdit") },
       ...(props.kind === "canvas" ? [{ value: "comment", label: t("mayComment") }] : []),
@@ -154,6 +163,16 @@ export function GivenShare(props: ShareProps) {
       </li>
     );
   };
+  // A channel it is given to: its name after its mark, over how many are in it.
+  const channelIn = (id: string) => {
+    const members = channels.find((one) => one.id === id)?.num_members;
+    return (
+      <span className="m-canvas-share-channel">
+        <strong><MarkOf id={id} size={15} />{props.channelName(id) ?? ""}</strong>
+        {members !== undefined && <small>{t("huddlesMembers", { count: members })}</small>}
+      </span>
+    );
+  };
   const way = (key: "channels" | "advanced", icon: ReactNode, title: string, about: ReactNode) => (
     <button type="button" className="m-canvas-share-way" onClick={() => (setFind(""), setStep(key))}>
       {icon}
@@ -161,26 +180,34 @@ export function GivenShare(props: ShareProps) {
       <I.CaretRight size={16} />
     </button>
   );
-  const channelNames = [...(home ? [home] : []), ...info.channels.map((one) => one.id)].map((id) => (id ? `# ${props.channelName(id) ?? ""}` : t("privateChannelMark")));
+  // Each named with its mark, a private one's lock (channelMark.tsx); one the reader may not see is a private channel.
+  const channelNames = [...(home ? [home] : []), ...info.channels.map((one) => one.id)].map((id, at) => (
+    <Fragment key={id || `hidden-${at}`}>
+      {at > 0 && ", "}
+      {id ? <ChannelWordsOf id={id} said={`#${AT}`} name={props.channelName(id) ?? ""} size={13} /> : t("privateChannelMark")}
+    </Fragment>
+  ));
   const field = (words: string) => (
     <div className="m-canvas-share-field">
       <div className="m-canvas-share-to">
-        {picked.map((one) => (
-          <span key={one.id} className="m-chip">
-            {one.channel ? <I.Hash size={16} /> : <Avatar name={one.name} size={20} id={one.id} />}
+        {picked.map((one, index) => (
+          <span key={one.id} className="m-chip" {...chips.chip(index)}>
+            {one.channel ? <MarkOf id={one.id} size={16} /> : <Avatar name={one.name} size={20} id={one.id} />}
             {one.name}
             <button type="button" aria-label={t("removeRecipient", { name: one.name })} onClick={() => setPicked((now) => now.filter((other) => other.id !== one.id))}><I.Close size={14} /></button>
           </span>
         ))}
-        <input key={step} autoFocus value={find} placeholder={picked.length > 0 ? "" : words} aria-label={words} onChange={(event) => (setFind(event.target.value), setAt(0))} onKeyDown={onKey} />
+        <input key={step} autoFocus value={find} placeholder={picked.length > 0 ? "" : words} aria-label={words}
+          onChange={(event) => (setFind(event.target.value), setShut(false), setAt(0))} {...chips.words} onKeyDown={onKey} />
       </div>
       {step === "" && picked.length > 0 && levels(level, (next) => setLevel(next as Level), { owner: mine && picked.length === 1 && !picked[0]!.channel })}
       {found.length > 0 && (
         <div className="m-menu m-canvas-share-found" role="listbox" aria-label={words}>
           {found.map((one, place) => (
-            <button key={one.id} type="button" role="option" aria-selected={place === at} onMouseEnter={() => setAt(place)} onClick={() => take(one)}>
-              {one.channel ? <I.Hash size={16} /> : <Avatar name={one.name} size={20} id={one.id} />}
+            <button key={one.id} type="button" role="option" aria-selected={place === at} onMouseMove={() => setAt(place)} onClick={() => take(one)}>
+              {one.channel ? <MarkOf id={one.id} size={16} /> : <Avatar name={one.name} size={20} id={one.id} />}
               <strong>{one.name}</strong>
+              {place === at && <span className="m-suggest-enter">{t("enterKey")}</span>}
             </button>
           ))}
         </div>
@@ -205,15 +232,14 @@ export function GivenShare(props: ShareProps) {
           <>
             {field(t("shareToChannel"))}
             <ul className="m-canvas-share-list">
-              {home && <li><I.Hash size={16} /><strong>{props.channelName(home) ?? ""}</strong><small>{t("mayEdit")}</small></li>}
+              {home && <li>{channelIn(home)}<small>{t("mayEdit")}</small></li>}
               {info.channels.map((one, at) =>
                 one.id ? (
                   <li key={one.id}>
-                    <I.Hash size={16} />
-                    <strong>{props.channelName(one.id) ?? ""}</strong>
+                    {channelIn(one.id)}
                     {levels(one.access, (next) => void set([{ id: one.id!, name: "", channel: true }], next), { away: true })}
                   </li>
-                ) : <li key={`hidden-${at}`}><I.Lock size={16} /><strong>{t("privateChannelMark")}</strong></li>,
+                ) : <li key={`hidden-${at}`}><span className="m-canvas-share-channel"><strong><I.Lock size={15} />{t("privateChannelMark")}</strong></span></li>,
               )}
             </ul>
           </>
@@ -234,7 +260,7 @@ export function GivenShare(props: ShareProps) {
                   {info.owner && person(info.owner, "owner")}
                   {info.users.map((one) => person(one.id, one.access))}
                 </ul>
-                {channelNames.length > 0 && way("channels", <I.Hash size={20} />, t("channelsWord"), channelNames.join(", "))}
+                {channelNames.length > 0 && way("channels", <I.Hash size={20} />, t("channelsWord"), channelNames)}
                 {way("advanced", <I.Gear size={20} />, t("advancedSettings"), t("shareLimits"))}
               </>
             )}
@@ -243,17 +269,18 @@ export function GivenShare(props: ShareProps) {
               {picked.length > 0 ? (
                 <button type="button" className="m-green" disabled={going} onClick={() => void give()}>{t("share")}</button>
               ) : (
-                // Who the link opens it to, as Slack's select (200 wide, 15px words).
+                // Who the link opens it to, a select (200 wide, 15px words).
                 <SelectField
                   small
+                  listLeast={322}
                   value={info.everyone}
                   label={t("anyoneWithLink", { workspace: props.workspace })}
                   onChange={(value) => void act(`${methods}.access.${value ? "set" : "delete"}`, { ...named, everyone: "true", ...(value ? { access_level: value } : {}) })}
                   options={[
-                    { value: "", label: t("linkNobody") },
-                    { value: "read", label: t("linkView", { workspace: props.workspace }) },
-                    ...(props.kind === "canvas" ? [{ value: "comment", label: t("linkComment", { workspace: props.workspace }) }] : []),
-                    { value: "write", label: t("linkEdit", { workspace: props.workspace }) },
+                    { value: "", label: t("linkNobody"), icon: <I.Lock size={16} /> },
+                    { value: "read", label: t("linkView", { workspace: props.workspace }), icon: <I.Eye size={16} /> },
+                    ...(props.kind === "canvas" ? [{ value: "comment", label: t("linkComment", { workspace: props.workspace }), icon: <I.Thread size={16} /> }] : []),
+                    { value: "write", label: t("linkEdit", { workspace: props.workspace }), icon: <I.Edit size={16} /> },
                   ]}
                 />
               )}

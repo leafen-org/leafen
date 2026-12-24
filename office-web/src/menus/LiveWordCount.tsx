@@ -1,12 +1,13 @@
-// Tools › Word count's 'Display word count while typing', as the original's:
-// a card at the foot of the page, on its start side, with the document's
-// words — counted again a moment after each key or press, not as each is
-// drawn —, or those of what is chosen while something is. Its list has the
-// pages and the characters too, each of what is chosen of all there is, and
-// puts the card away. Kept on or off for the person in this browser.
+// Tools › Word count's 'Display word count while typing': a card at the foot of
+// the page, on its start side, with the document's words — counted again a
+// moment after each key or press, not as each is drawn —, or those of what is
+// chosen while something is. Its list has the pages and the characters too,
+// each of what is chosen of all there is, and puts the card away. Kept on or
+// off for the person in this browser.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 import { aside, together, type Control } from "../engineCalls";
-import { t, type MessageKey } from "../i18n";
+import { formatNumber, t, type MessageKey } from "../i18n";
 import { Lines } from "./Lines";
 import type { Do, Here, Line, Page } from "./types";
 import "./live-count.css";
@@ -31,7 +32,7 @@ export function setLiveCount(on: boolean): void {
   watching.forEach((told) => told());
 }
 
-/** What is counted, by the engine's names, in the original's order. */
+/** What is counted, by the engine's names, in their order. */
 const counts = ["pages", "words", "charactersWithSpaces", "characters"] as const;
 export type Counts = Record<(typeof counts)[number], number>;
 const said: Record<(typeof counts)[number], MessageKey> = {
@@ -59,7 +60,7 @@ export function LiveWordCount({ control, here, page, onDo }: { control: Control;
   // While something is chosen the engine counts that alone: what the whole came to stands as it was counted last, as no one writes meanwhile.
   const [{ all, chosen }, setCounted] = useState<{ all: Counts | null; chosen: Counts | null }>({ all: null, chosen: null });
   const [shown, setShown] = useState<(typeof counts)[number]>("words");
-  const [open, setOpen] = useState<{ left: number; top: number } | null>(null);
+  const [open, setOpen] = useState<{ start: number; top: number } | null>(null);
   const card = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!on) return setCounted({ all: null, chosen: null });
@@ -86,20 +87,21 @@ export function LiveWordCount({ control, here, page, onDo }: { control: Control;
   if (!on || !now) return null;
   const lines: Line[] = [
     ...counts.map((what): Line => {
-      const bold = String(now[what]);
-      return { label: "menu.item", text: t(said[what], { count: chosen && all ? `${bold}/${all[what]}` : bold }), strong: () => bold, do: () => setShown(what) };
+      const bold = formatNumber(now[what]);
+      // What is chosen counts as its number of the whole's.
+      return { label: "menu.item", text: t(said[what], { count: (all ?? now)[what], countAs: chosen && all ? `${bold}/${formatNumber(all[what])}` : bold }), strong: () => bold, do: () => setShown(what) };
     }),
     { label: "count.hide", do: () => setLiveCount(false) },
   ];
-  const [before, after] = t(said[shown], { count: "\n" }).split("\n");
+  const [before, after] = t(said[shown], { count: now[shown], countAs: "\n" }).split("\n");
   return (
     <div className="live-count">
       <button ref={card} type="button" aria-haspopup="menu" aria-expanded={Boolean(open)} onPointerDown={(event) => event.preventDefault()}
         onClick={() => {
           const at = card.current?.getBoundingClientRect();
-          setOpen(open || !at ? null : { left: at.left, top: at.top });
+          setOpen(open || !at ? null : { start: sidesOf(at).start, top: at.top });
         }}>
-        <span role="status">{before}<b>{now[shown]}</b>{after}</span>
+        <span role="status">{before}<b>{formatNumber(now[shown])}</b>{after}</span>
         <svg width="10" height="5" viewBox="0 0 10 5" aria-hidden><path d="M0 0h10L5 5z" fill="currentColor" /></svg>
       </button>
       {open && <Lines lines={lines} here={here} page={page} at={open} label={t("tools.wordCount")} onDo={(act) => (setOpen(null), onDo(act))} onClose={() => setOpen(null)} />}

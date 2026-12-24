@@ -44,7 +44,7 @@ func mapPageWorkspaceMoveItems(app core.App, move storedPageWorkspaceMove) error
 		)
 		INSERT OR IGNORE INTO {{leafen_page_workspace_move_items}} ([[job_id]], [[kind]], [[item_id]])
 		SELECT {:jobId}, 'page', [[page]].[[id]] FROM [[tree]]
-		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]] AND [[page]].[[workspace]] = {:workspaceId}`,
+		CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]] AND [[page]].[[workspace]] = {:workspaceId}`,
 	}
 	for _, owned := range []struct{ kind, table string }{
 		{pageWorkspaceMoveItemSource, "leafen_data_sources"},
@@ -65,6 +65,8 @@ func mapPageWorkspaceMoveItems(app core.App, move storedPageWorkspaceMove) error
 	// (the plan counts it as shared), as does one a page keeps in a value of a
 	// property that stays (database_row_kept_files.go); a value kept for a
 	// property that moves takes the file with it.
+	// A page showing the file has it before one whose versions only name it.
+	named := "'" + productFileReferenceOwnerPageHistoryNamed + "'"
 	staying := " AND [[kept_property]].[[id]] NOT IN " + pageWorkspaceMoveInBundle(pageWorkspaceMoveItemProperty)
 	statements = append(statements, `
 		INSERT OR IGNORE INTO {{leafen_page_workspace_move_items}} ([[job_id]], [[kind]], [[item_id]])
@@ -76,7 +78,8 @@ func mapPageWorkspaceMoveItems(app core.App, move storedPageWorkspaceMove) error
 		WHERE [[item]].[[job_id]] = {:jobId} AND [[item]].[[kind]] = 'page'
 			AND NOT EXISTS (
 				SELECT 1 FROM {{leafen_file_references}} AS [[other]]
-				WHERE [[other]].[[file_id]] = [[reference]].[[file_id]] AND NOT EXISTS (
+				WHERE [[other]].[[file_id]] = [[reference]].[[file_id]]
+					AND ([[other]].[[owner_kind]] != `+named+` OR [[reference]].[[owner_kind]] = `+named+`) AND NOT EXISTS (
 					SELECT 1 FROM {{leafen_page_workspace_move_items}} AS [[moved]]
 					WHERE [[moved]].[[job_id]] = {:jobId} AND [[moved]].[[kind]] = 'page'
 						AND [[moved]].[[item_id]] = [[other]].[[page_id]]))
@@ -94,7 +97,7 @@ func mapPageWorkspaceMoveItems(app core.App, move storedPageWorkspaceMove) error
 		WHERE [[carried]].[[type]] = 'files'
 			AND NOT EXISTS (
 				SELECT 1 FROM {{leafen_file_references}} AS [[other]]
-				WHERE [[other]].[[file_id]] = [[file]].[[id]] AND NOT EXISTS (
+				WHERE [[other]].[[file_id]] = [[file]].[[id]] AND [[other]].[[owner_kind]] != `+named+` AND NOT EXISTS (
 					SELECT 1 FROM {{leafen_page_workspace_move_items}} AS [[moved]]
 					WHERE [[moved]].[[job_id]] = {:jobId} AND [[moved]].[[kind]] = 'page'
 						AND [[moved]].[[item_id]] = [[other]].[[page_id]]))
@@ -106,7 +109,7 @@ func mapPageWorkspaceMoveItems(app core.App, move storedPageWorkspaceMove) error
 			return err
 		}
 	}
-	return nil
+	return takePageWorkspaceMoveNamedFiles(app, params)
 }
 
 // pageWorkspaceMoveInBundle is SQL naming the move's items of a kind, for
@@ -135,7 +138,7 @@ func countPageWorkspaceMovePlan(app core.App, move storedPageWorkspaceMove, audi
 		{&plan.Rows, `SELECT COUNT(*) FROM ` + pageWorkspaceMoveInBundle(pageWorkspaceMoveItemRow)},
 		{&plan.Comments, `SELECT COUNT(*) FROM {{leafen_comments}} WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] IN ` + pages},
 		{&plan.Files, `SELECT COUNT(*) FROM ` + files},
-		{&plan.Cut.Shares, `SELECT COUNT(*) FROM {{leafen_page_permissions}} WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] IN ` + pages},
+		{&plan.Cut.Shares, `SELECT COUNT(*) FROM {{leafen_page_permissions}} WHERE [[workspace_id]] = {:workspaceId} AND [[rule_id]] = '' AND [[page_id]] IN ` + pages},
 		{&plan.Cut.PublicLinks, `SELECT
 			(SELECT COUNT(*) FROM {{leafen_public_share_links}} WHERE [[root_page_id]] IN ` + pages + `)
 			+ (SELECT COUNT(DISTINCT [[share_link_id]]) FROM {{leafen_public_share_graph_memberships}}
@@ -175,6 +178,9 @@ func countPageWorkspaceMovePlan(app core.App, move storedPageWorkspaceMove, audi
 	}
 	relations, err := pageWorkspaceMoveRelationCuts(app, move)
 	if err != nil {
+		return plan, err
+	}
+	if err := refuseUnderHold(app, relations.pages()...); err != nil {
 		return plan, err
 	}
 	plan.Cut.RelationProperties, plan.Cut.Rollups, plan.Cut.RelationValues, err = relations.counts(app)
@@ -296,22 +302,27 @@ func notePageWorkspaceMoveAudience(app core.App, move storedPageWorkspaceMove, a
 }
 
 // pageWorkspaceMovePersonOpens says whether someone opens the page, or has
-// a page under it shared with them, in the old workspace now.
+// a page under it shared with them, in the old workspace now: not one who has
+// only what its databases' page rules opened to them and opens it by those
+// where the page goes.
 func pageWorkspaceMovePersonOpens(app core.App, move storedPageWorkspaceMove, person string) (bool, error) {
 	if _, err := pageAccessDespiteHold(authorizePageAccessRole(app, person, move.RootPageID, pageAccessRoleView)); err == nil {
 		return true, nil
 	} else if !isPermissionDenied(err) {
 		return false, err
 	}
-	var shared int
-	err := app.DB().NewQuery(`
-		SELECT EXISTS(SELECT 1 FROM {{leafen_page_permissions}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[principal_type]] = 'user' AND [[principal_id]] = {:person}
-				AND [[page_id]] IN ` + pageWorkspaceMoveTreePagesSQL + `)
+	var byHand, byRule bool
+	if err := app.DB().NewQuery(`
+		SELECT COALESCE(MAX([[rule_id]] = ''), 0), COALESCE(MAX([[rule_id]] != ''), 0) FROM {{leafen_page_permissions}}
+		WHERE [[workspace_id]] = {:workspaceId} AND [[principal_type]] = 'user' AND [[principal_id]] = {:person}
+			AND [[page_id]] IN `+pageWorkspaceMoveTreePagesSQL+`
 	`).Bind(dbx.Params{
 		"rootId": move.RootPageID, "workspaceId": move.SourceWorkspaceID, "ownerId": move.SourceOwnerID, "person": person,
-	}).Row(&shared)
-	return shared == 1, err
+	}).Row(&byHand, &byRule); err != nil || byHand || !byRule {
+		return byHand, err
+	}
+	reached, err := ruleReachedAccounts(app, move.TargetWorkspaceID, []string{person})
+	return !reached[person], err
 }
 
 // pageWorkspaceMoveDestinationOpens says whether the place the page goes

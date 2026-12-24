@@ -1,0 +1,72 @@
+/* The messages a box forwards: small cards beside its files, ✕ at the corner as one is pointed at. */
+.m-box-cards > .m-forwards-waiting {
+  display: contents;
+}
+.m-forward-wait {
+  position: relative;
+  width: 260px;
+  max-width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+  background: var(--m-view);
+  font-size: 13px;
+  line-height: 16.25px;
+}
+.m-forward-wait-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.m-forward-wait-head > strong {
+  flex: 0 1 auto;
+  max-width: 70%;
+  overflow: hidden;
+  color: var(--m-text-bright);
+  font-weight: 900;
+  text-overflow: ellipsis;
+}
+.m-forward-wait-head > span:last-child {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding-inline-start: 4px;
+  border-inline-start: 1px solid var(--m-line);
+  margin-inline-start: -4px;
+  color: var(--m-text-dim);
+  font-weight: 900;
+  text-overflow: ellipsis;
+}
+.m-forward-wait > p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--m-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-forward-wait.m-forward-gone > p {
+  color: var(--m-danger);
+  white-space: normal;
+}
+.m-forward-wait:is(:hover, :focus-within) > .m-attached-remove {
+  z-index: 1;
+  display: grid;
+}
+/* One forwarded without words, in the list of drafts and of what is scheduled. */
+.m-forward-named {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding-inline: 2px;
+  border-radius: 2px;
+  background: var(--m-mention-bg);
+  color: var(--m-link);
+}
+.m-forward-named.m-forward-gone {
+  background: var(--m-raised);
+  color: var(--m-text-dim);
+}

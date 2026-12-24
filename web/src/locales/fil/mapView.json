@@ -1,10 +1,10 @@
 {
-  "addPin": "Paganahin ang mode ng pagdaragdag ng pin",
+  "addPin": "I-on ang mode ng pagdaragdag ng pin",
   "cancelAddPin": "Kanselahin ang mode ng pagdaragdag ng pin",
   "roleDescription": "mapa",
-  "zoomIn": "Palakihin",
-  "zoomOut": "Paliitin",
+  "zoomIn": "I-zoom in",
+  "zoomOut": "I-zoom out",
   "pinLimit_one": "Ipinapakita ang unang {{shown}} sa {{count}} lugar",
   "pinLimit_other": "Ipinapakita ang unang {{shown}} sa {{count}} lugar",
-  "naturalEarth": "Likas na Daigdig"
+  "naturalEarth": "Natural Earth"
 }

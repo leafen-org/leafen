@@ -1,6 +1,12 @@
 package app
 
-import "ganigeorgiev.com/pocketbase/pocketbase/core"
+import (
+	"database/sql"
+	"errors"
+
+	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+)
 
 // A scan's window lists each imported person once, however many blocks and
 // values in it name them: one line with what they count together
@@ -31,7 +37,7 @@ func appendImportedPeopleSources(result *notionImportedPeopleScanResult, sources
 			if len(result.People) == notionImportedPeopleItems {
 				break
 			}
-			result.People = append(result.People, notionImportedPerson{SourceID: source.SourceID})
+			result.People = append(result.People, notionImportedPerson{SourceID: source.SourceID, PlacePageID: source.PageID})
 			index = len(result.People) - 1
 		}
 		person := &result.People[index]
@@ -77,6 +83,39 @@ func nameImportedPeople(app core.App, workspaceID string, people []notionImporte
 		if email := importedPeopleOptionalString(person.Email); email != nil {
 			people[index].Email = email
 		}
+	}
+	return nil
+}
+
+// placeNamelessImportedPeople says, for each of the window's people no name or
+// email is kept for, one page or row that names them, by its title: a code
+// alone ("Notion 0AIU7YZ user") doesn't tell the person mapping them who they
+// are. One the asker can't open, or in the trash, isn't said.
+func placeNamelessImportedPeople(app core.App, principalID string, people []notionImportedPerson) error {
+	for index := range people {
+		person := &people[index]
+		place := person.PlacePageID
+		person.PlacePageID = ""
+		if place == "" || person.DisplayName != nil || person.Email != nil {
+			continue
+		}
+		if _, err := authorizePage(app, principalID, place, permissionWorkspaceRead); isPermissionDenied(err) || errors.Is(err, sql.ErrNoRows) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		page := struct {
+			Title string `db:"title"`
+		}{}
+		err := app.DB().NewQuery(`SELECT [[page]].[[title]] FROM {{leafen_pages}} [[page]] WHERE [[page]].[[id]]={:id} AND NOT ` + pageInTrashSQL("[[page]]")).
+			Bind(dbx.Params{"id": place}).One(&page)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		person.PlacePageID, person.PlaceTitle = place, page.Title
 	}
 	return nil
 }

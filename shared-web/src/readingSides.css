@@ -1,0 +1,49 @@
+@import "./fieldWords.css";
+/* The reading direction as a sign: 1 left to right, -1 right to left. A
+   shadow's or a slide's sideways offset has no start-or-end form, so it is
+   multiplied by this (`calc(-8px * var(--inline-sign, 1))`). And the margins
+   that keep a box narrower than its place at the screen's start, whichever way
+   the words it stands among read. */
+:root {
+  --inline-sign: 1;
+  --screen-left: 0;
+  --screen-right: auto;
+}
+:root[dir="rtl"] {
+  --inline-sign: -1;
+  --screen-left: auto;
+  --screen-right: 0;
+}
+/* An icon that points along the reading direction turns over with it: back and
+   forward, a submenu's or a row's caret, undo, redo, send, a message sent on, moved
+   to a folder and opened in a new tab. One whose meaning has no side (play, a
+   check, a clock, a call) stays as drawn. Only under a screen read from the
+   right, so any other draws them untouched — and not in a part of it laid from
+   the left whatever the language (dir="ltr"), as what stands on a file's page. */
+[dir="rtl"] :is([data-leafen-icon-glyph="arrow-left"], [data-leafen-icon-glyph="arrow-right"],
+  [data-leafen-icon-glyph="caret-left"], [data-leafen-icon-glyph="caret-right"], [data-leafen-icon-glyph="undo"], [data-leafen-icon-glyph="redo"],
+  [data-leafen-icon-glyph="send"], [data-leafen-icon-glyph="forward"], [data-leafen-icon-glyph="move"],
+  [data-leafen-icon-glyph="open-in-new"], [data-leafen-icon-glyph="shortcut"], [data-leafen-icon-glyph="submenu"]):not(:where([dir="rtl"] [dir="ltr"] *)) {
+  scale: -1 1;
+}
+/* A person's own words under a screen read from the right: a name or a title wherever it stands, what is typed in a
+   field (fieldWords.css), and what a component marks (data-own-words: a comment, a description, a file's name) read their own way,
+   lined up with the screen's start — an English comment ends with its full stop, not begins. A sentence of the
+   screen's own reads as the screen does. A style that places them elsewhere has its way. */
+:where(:root[dir="rtl"] :is(strong, small, em, dd, legend, h1, h2, h3, h4, [data-own-words])) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+/* The browser's own room beside a choice's mark, given by its left and right, turned over. */
+:where(:root[dir="rtl"] input[type="radio"]) {
+  margin-inline: 5px 3px;
+}
+:where(:root[dir="rtl"] input[type="checkbox"]) {
+  margin-inline: 4px 3px;
+}
+/* A shortcut's keys are read the way the screen is, as the pages' own are: its first key at the right, "C⌘" — and by
+   themselves, whatever word stands beside them. */
+:where(:root[dir="rtl"] kbd) {
+  unicode-bidi: isolate;
+}

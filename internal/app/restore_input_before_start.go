@@ -108,7 +108,7 @@ func restoreGivenBeforeStart(pb *pocketbase.PocketBase, command *cobra.Command, 
 		// A signal before the start is done ends the program by itself.
 		return checkRestoreCommandLine(context.Background(), pb.DataDir(), restoreCommandLine{input: file("input"), sha256: file("sha256"),
 			passwordFile: file("password-file"), codeFile: file("recovery-code-file"),
-			replica: replicaRestoreFlags{on: on("replica"), copyApart: on("test"), takeOver: on("take-over")}}, given)
+			replica: replicaRestoreFlags{on: on("replica"), copyApart: on("test"), takeOver: on("take-over"), without: on("without-missing")}}, given)
 	}
 }
 

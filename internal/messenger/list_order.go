@@ -2,9 +2,9 @@ package messenger
 
 import (
 	"context"
+	"slices"
 
 	"leafen.org/leafen/internal/messenger/listdoc"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -91,9 +91,66 @@ func (w *web) itemsArchive(ctx context.Context, call *slackapi.Call) (slackapi.R
 	})
 }
 
-// itemsDelete deletes items, their subtasks with them.
+// itemsDelete deletes items, their subtasks with them: whoever does may put
+// them back for a day (itemsRestore).
 func (w *web) itemsDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	return w.eachItem(ctx, call, false, func(writer *store.Writer, item store.ListItem) error { return writer.DeleteListItem(item.PK) })
+	by := int64(0)
+	if me, err := w.people.member(ctx, call); err != nil {
+		return nil, err
+	} else {
+		by = me.user.PK
+	}
+	return w.eachItem(ctx, call, false, func(writer *store.Writer, item store.ListItem) error {
+		return writer.DeleteListItem(item.PK, by, w.now())
+	})
+}
+
+// itemsRestore, the messenger's own slackLists.items.restore, puts back items
+// the caller deleted within the day, as they were and where they were, while they
+// may still change the list: all of those a call names (ids), or none.
+func (w *web) itemsRestore(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	open, err := w.list(ctx, call, "list_id", "write")
+	if err != nil {
+		return nil, err
+	}
+	names, err := itemNames(call)
+	if err != nil {
+		return nil, err
+	}
+	back := []store.ListItem{}
+	if err := open.me.data.Write(ctx, func(writer *store.Writer) error {
+		back = back[:0]
+		// The fields as they stand now: one may have gone meanwhile.
+		list, err := writer.ListOf(open.file.PK)
+		if err != nil {
+			return found(err, "list_not_found")
+		}
+		keeps := func(id string) bool {
+			return slices.ContainsFunc(list.Columns, func(column listdoc.Column) bool { return column.ID == id })
+		}
+		for _, id := range names {
+			items, err := writer.PutBackListItem(open.file.PK, open.me.user.PK, id, keeps, w.now())
+			if err != nil {
+				return found(err, "row_not_found")
+			}
+			for _, item := range items {
+				if err := w.holdPeopleAndFiles(writer, list, item); err != nil {
+					return err
+				}
+			}
+			back = append(back, items...)
+		}
+		if rows, err := writer.ListRows(open.file.PK); err != nil {
+			return err
+		} else if rows > listdoc.MostRows {
+			return slackapi.Refuse("over_row_maximum")
+		}
+		return writer.ListEdited(open.file.PK, open.me.user.PK, w.now())
+	}); err != nil {
+		return nil, err
+	}
+	_, err = w.itemsChanged(ctx, open, back, nil)
+	return slackapi.Result{}, err
 }
 
 // eachItem does something to the items a call names that takes them out of
@@ -124,7 +181,7 @@ func (w *web) eachItem(ctx context.Context, call *slackapi.Call, back bool, do f
 	}
 	if back {
 		w.lists.settleSoon(open.file.ID)
-		w.tellWatching(ctx, open.me, open.file, realtime.Event{"type": "list_changed", "list_id": open.file.ID, "whole": true})
+		w.tellWatching(ctx, open.me, open.file, listEvent(listChangedEventWire{Type: listChangedEvent, ListID: open.file.ID, Whole: true}))
 		return slackapi.Result{}, nil
 	}
 	_, err = w.itemsChanged(ctx, open, nil, list)

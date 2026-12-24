@@ -9,7 +9,9 @@ import { useEffect, useState } from "react";
 import { addressReach } from "./addressReach";
 import { isQuickTunnelAddress } from "./quickTunnelAddress";
 import { serverAdminFromHere } from "./serverAdministrator";
-import { hasPublishedAddress, linkOrigin, readRuntimeConfig, serverOrigin, setPublishedAddress, unreachedPublishedAddress } from "./serverOrigin";
+import {
+  hasPublishedAddress, linkOrigin, publishedAddressFault, readRuntimeConfig, serverOrigin, setPublishedAddress, unreachedIsStartAddress, unreachedPublishedAddress,
+} from "./serverOrigin";
 import { languageRead, wordsFrom } from "./sharedWords";
 import en from "./locales/en/serverFacts.json";
 
@@ -18,7 +20,7 @@ import en from "./locales/en/serverFacts.json";
  * none is given: "loopback" the server's computer alone, "home" its network
  * alone, "quick" anyone but only until Leafen starts again (a quick tunnel's,
  * which changes), "unreached" no one (the server's public address, which
- * links are made with, no longer reaches it), "" anyone.
+ * links are made with, doesn't lead to it), "" anyone.
  */
 export type LinkReach = "loopback" | "home" | "quick" | "unreached" | "";
 
@@ -79,7 +81,7 @@ const FRESH_MS = 30_000;
 export async function readServerFacts(): Promise<ServerFacts | null> {
   const config = await readRuntimeConfig(FRESH_MS);
   if (!config) return null;
-  setPublishedAddress(typeof config.publicAddress === "string" ? config.publicAddress : "", config.publicAddressUnreached === true);
+  setPublishedAddress(typeof config.publicAddress === "string" ? config.publicAddress : "", publishedAddressFault(config));
   return { mailSends: config.emailRecoveryAvailable === true, reach: linkReach() };
 }
 
@@ -110,7 +112,7 @@ export function reachSaid(reach: LinkReach, language?: string): { line: string; 
   if (!reach) return null;
   const word = wordsIn(languageRead(language));
   const here = addressReach(serverOrigin()) === "loopback";
-  const line = reach === "unreached" ? word("unreached").replace("{{address}}", unreachedPublishedAddress())
+  const line = reach === "unreached" ? word(unreachedIsStartAddress() ? "unreached" : "notOpening").replace("{{address}}", unreachedPublishedAddress())
     : reach === "quick" ? word(here ? "quick" : "quickAway")
     : word(reach === "home" ? "homeOnly" : here ? "loopbackOnly" : "loopbackServerOnly");
   const fix = word(reach === "unreached" ? "fixAddress" : reach === "quick" ? "keepAddress" : "turnOn");

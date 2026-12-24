@@ -1,5 +1,5 @@
-// Blocking someone outside the organization and reporting what they share, as
-// the original's windows ask them: a reported item goes in the person's spam.
+// Blocking someone outside the organization and reporting what they share: a
+// reported item goes in the person's spam.
 import { useState } from "react";
 import type { DriveFile } from "../api";
 import { t, type MessageKey } from "../i18n";
@@ -32,7 +32,6 @@ export function ReportDialog({ file }: { file: DriveFile }) {
       title={t("block.reportTitle")}
       foot={
         <>
-          <span className="grow" />
           <button className="text-button" onClick={closeDialog}>
             {t("share.cancel")}
           </button>
@@ -65,7 +64,6 @@ export function BlockDialog({ file }: { file: DriveFile }) {
       narrow title={t("block.title")}
       foot={
         <>
-          <span className="grow" />
           <button className="text-button" onClick={closeDialog}>
             {t("share.cancel")}
           </button>

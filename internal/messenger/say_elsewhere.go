@@ -194,9 +194,18 @@ func (w *web) carry(ctx context.Context, me caller, host store.RemoteServer, cha
 // and is its ID there: a host that takes the bytes and never answers is
 // waited for no longer than a server is for as much (askWait, askPace).
 func (w *web) upload(ctx context.Context, me caller, host store.RemoteServer, channel store.Channel, who speaker, name string, size int64, bytes io.Reader) (string, error) {
+	return w.uploadTo(ctx, me.data, host, size, bytes, func(ctx context.Context) (map[string]any, error) {
+		return w.forwardAs(ctx, me, host, channel, who, "file.upload", map[string]any{"filename": name, "length": strconv.FormatInt(size, 10)})
+	})
+}
+
+// uploadTo puts a file's bytes where a server answers they go (ask), and is
+// the file's ID there.
+func (w *web) uploadTo(ctx context.Context, data *store.Store, host store.RemoteServer, size int64, bytes io.Reader,
+	ask func(context.Context) (map[string]any, error)) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, askWait+time.Duration(size/askPace)*time.Second)
 	defer cancel()
-	answer, err := w.forwardAs(ctx, me, host, channel, who, "file.upload", map[string]any{"filename": name, "length": strconv.FormatInt(size, 10)})
+	answer, err := ask(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -210,7 +219,7 @@ func (w *web) upload(ctx context.Context, me caller, host store.RemoteServer, ch
 		return "", slackapi.Refuse("remote_unreachable")
 	}
 	put.ContentLength = size
-	answered, err := w.clientFor(ctx, me.data, host.Address).Do(put)
+	answered, err := w.clientFor(ctx, data, host.Address).Do(put)
 	if err != nil {
 		return "", slackapi.Refuse("remote_unreachable")
 	}

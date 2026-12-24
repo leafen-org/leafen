@@ -20,13 +20,13 @@ func (api *API) updateFile(response http.ResponseWriter, request *http.Request, 
 	}
 	id := request.PathValue("fileId")
 	ctx := request.Context()
-	if err := api.takeThumbnail(ctx, &wanted); err != nil {
+	if err := api.takeThumbnail(ctx, &wanted, id, nil); err != nil {
 		writeFailure(response, err)
 		return
 	}
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -35,23 +35,35 @@ func (api *API) updateFile(response http.ResponseWriter, request *http.Request, 
 		return
 	}
 	values := request.URL.Query()
+	if person.run != nil && person.run.Guest != nil {
+		if err := guestMay(wanted, values.Get("removeParents")); err != nil {
+			writeFailure(response, err)
+			return
+		}
+		if !atLeast(role, "writer") {
+			writeNotFound(response, id)
+			return
+		}
+	}
 	if err := api.applyUpdate(ctx, tx, person, item, role, wanted, values.Get("addParents"), values.Get("removeParents"), nil); err != nil {
 		writeFailure(response, err)
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
-	api.answerUpdated(response, request, person, item.ID)
+	// What a guest's run just changed is answered though it is theirs no more, as one put in the trash.
+	api.answerUpdated(response, request, person.whole(), item.ID, wanted)
 }
 
 // answerUpdated answers an item as a write left it. One taken out of the
-// folder that let the person in is out of their reach by it: what they had
+// folder that let the person in, or restored to its shared drive's top as
+// that folder is in the trash too, is out of their reach by it: what they had
 // of it, its name and kind, is all there is to answer.
-func (api *API) answerUpdated(response http.ResponseWriter, request *http.Request, person member, id string) {
+func (api *API) answerUpdated(response http.ResponseWriter, request *http.Request, person member, id string, wanted metadata) {
 	ctx, db, values := request.Context(), api.store.DB(), request.URL.Query()
-	if values.Get("removeParents") != "" && values.Get("addParents") == "" {
+	if values.Get("removeParents") != "" && values.Get("addParents") == "" || wanted.Trashed != nil && !*wanted.Trashed {
 		if _, _, err := api.find(ctx, db, person, id, "reader"); errors.Is(err, errNotFound) {
 			if item, err := loadFile(ctx, db, person, id); err == nil {
 				fields := values.Get("fields")
@@ -162,11 +174,12 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 		if !ok {
 			return invalid("Invalid value for folderColorRgb.")
 		}
-		if err := needWriter(); err != nil {
+		// A person's own, as a star is: whoever sees the folder gives it one, and no one else sees which.
+		if err := keepState(ctx, q, item.ID, person.UserID, "folder_color_rgb", color); err != nil {
 			return err
 		}
-		set("folder_color_rgb", color)
 	}
+	wanted.AppProperties = body.localeAmong(wanted.AppProperties, item.AppProperties)
 	for column, changes := range map[string]map[string]*string{"properties": wanted.Properties, "app_properties": wanted.AppProperties} {
 		if len(changes) == 0 {
 			continue
@@ -254,6 +267,11 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 		if left, err = api.move(ctx, q, person, item, role, addParents, removeParents); err != nil {
 			return err
 		}
+		if person.run != nil {
+			if err := settleInPlace(ctx, q, item); err != nil {
+				return err
+			}
+		}
 	}
 	if changed {
 		if wanted.ModifiedTime == nil {
@@ -270,6 +288,13 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 			return err
 		}
 	}
+	if _, named := wanted.AppProperties[localeProperty]; named {
+		// The current version is the file as it is now.
+		if _, err := q.ExecContext(ctx, `UPDATE revisions SET locale = `+localeOfFile+` WHERE id = (SELECT head_revision_id FROM files WHERE id = ?)`,
+			item.ID, item.ID); err != nil {
+			return err
+		}
+	}
 	hinted := wanted.ContentHints != nil && wanted.ContentHints.IndexableText != nil
 	if hinted {
 		if err := needWriter(); err != nil {
@@ -280,7 +305,7 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 		}
 	}
 	// A picture of the file as it now is changes nothing of the file itself.
-	if wanted.thumbnail != "" {
+	if wanted.thumbnail.key != "" {
 		if err := needWriter(); err != nil {
 			return err
 		}
@@ -302,7 +327,7 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 			return err
 		}
 		api.saw(person, item, eventView, nil)
-		if err := api.comeBack(ctx, q, person, item); err != nil {
+		if _, err := api.comeBack(ctx, q, person, item); err != nil {
 			return err
 		}
 	}
@@ -319,12 +344,12 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 		if role == "owner" || item.Drive.Valid {
 			return forbidden("insufficientFilePermissions", "Only an item someone else shared can be removed from the person's views.")
 		}
-		if err := keepState(ctx, q, item.ID, person.UserID, "removed", boolInt(*wanted.RemovedByMe)); err != nil {
-			return err
-		}
-		// Put back, it is in Shared with me as one shared now, as the original's.
-		if item.Removed && !*wanted.RemovedByMe {
-			if err := keepState(ctx, q, item.ID, person.UserID, "shared_with_me_time", Now()); err != nil {
+		if *wanted.RemovedByMe {
+			if err := keepState(ctx, q, item.ID, person.UserID, "removed", 1); err != nil {
+				return err
+			}
+		} else if item.Removed {
+			if _, err := api.comeBack(ctx, q, person, item); err != nil {
 				return err
 			}
 		}
@@ -334,26 +359,40 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 			return err
 		}
 	}
-	if len(sets) > 0 || hinted || wanted.Starred != nil || wanted.ViewedByMeTime != nil || wanted.RemovedByMe != nil ||
+	if len(sets) > 0 || hinted || wanted.Starred != nil || wanted.FolderColorRgb != nil || wanted.ViewedByMeTime != nil || wanted.RemovedByMe != nil ||
 		wanted.SpamByMe != nil || addParents != "" || removeParents != "" || wanted.ContentRestrictions != nil {
 		return noteChangeLeaving(ctx, q, item.ID, left)
 	}
 	return nil
 }
 
-// comeBack puts an item someone else shared in the person's Shared with me
-// as they open it, as Google's does: one they removed from their views, and
-// one they came to by a link, dated now — not one they see through a folder.
-func (api *API) comeBack(ctx context.Context, q querier, person member, item *file) error {
-	if !item.Owner.Valid || item.Owner.String == person.UserID || item.Drive.Valid {
-		return nil
+// comeBack puts an item someone else shared back in the person's views as
+// they open it, or undo taking it out. One shared with them itself is in Shared
+// with me, dated now: one they removed, and one they came to by a link. One
+// they see through a folder has no place there: removed, it is found again by a
+// search and in Recent. It answers whether it put it back.
+func (api *API) comeBack(ctx context.Context, q querier, person member, item *file) (bool, error) {
+	if !item.Owner.Valid || item.Owner.String == person.UserID || item.Drive.Valid || !item.Removed && item.SharedAt.Valid {
+		return false, nil
 	}
 	groups, err := api.groupsOf(ctx, q, person)
 	if err != nil {
-		return err
+		return false, err
 	}
-	_, err = q.ExecContext(ctx, `UPDATE file_user_state SET removed = 0, shared_with_me_time = ? WHERE file_id = ? AND user_id = ?
-		AND (removed = 1 OR shared_with_me_time IS NULL) AND EXISTS (SELECT 1 FROM permissions p WHERE p.file_id = ? AND
-			(`+theirs+` OR p.type IN ('anyone', 'domain')))`, Now(), item.ID, person.UserID, item.ID, person.UserID, groups)
-	return err
+	var itself bool
+	if err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM permissions p WHERE p.file_id = ? AND
+		(`+theirs+` OR p.type IN ('anyone', 'domain')))`, item.ID, person.UserID, groups).Scan(&itself); err != nil {
+		return false, err
+	}
+	if item.Removed {
+		if err := keepState(ctx, q, item.ID, person.UserID, "removed", 0); err != nil {
+			return false, err
+		}
+	}
+	if itself {
+		if err := keepState(ctx, q, item.ID, person.UserID, "shared_with_me_time", Now()); err != nil {
+			return false, err
+		}
+	}
+	return item.Removed || itself, nil
 }

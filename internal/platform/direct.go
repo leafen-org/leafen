@@ -41,8 +41,11 @@ func (manifest Manifest) checkDirect() error {
 }
 
 // throughServer says the server keeps every app's outside calls to its
-// relay; a server that can't say keeps them so.
+// relay, or shut them all (outside_closed.go); a server that can't say keeps them so.
 func (service *Service) throughServer(ctx context.Context) bool {
+	if service.outsideClosed(ctx) {
+		return true
+	}
 	if service.checks.AppsThroughServer == nil {
 		return true
 	}
@@ -85,10 +88,14 @@ func (service *Service) pageRules(request *http.Request, app *installed, ticket 
 			}
 		}
 	}
-	if len(direct) == 0 {
-		return frameRules
+	rules := frameRules
+	if app.manifest.computes() {
+		rules = openCompute(rules)
 	}
-	directives := strings.Split(frameRules, "; ")
+	if len(direct) == 0 {
+		return rules
+	}
+	directives := strings.Split(rules, "; ")
 	for index, directive := range directives {
 		name, sources, _ := strings.Cut(directive, " ")
 		kind := strings.TrimSuffix(name, "-src")

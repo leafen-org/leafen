@@ -10,6 +10,7 @@ import {
 } from "./outboxIndexedDbStorage";
 import { awaitLocalDurableStoreGate, resolveLocalDurableStoreBox } from "./localDurableStoreBox";
 import { onLocalEncryptionModeChange } from "./localLock";
+import { changesWent, letGoFirst } from "../../../shared-web/src/changesLetGo";
 import {
   createOutboxPendingSignals,
   type OutboxPendingSettlement,
@@ -290,6 +291,7 @@ function createReadyRuntime(
         // same user-scoped lock as every durable batch so no write lands
         // halfway through it, and the pending count drops with it.
         await runExclusive(() => storage.clear());
+        changesWent("changes", options.userId);
         pending.clearUser(options.userId);
         try {
           invalidation.schedule();
@@ -472,6 +474,8 @@ export async function createOutboxBrowserRuntime(
       },
     });
     if (!databaseStorage) return { kind: "unavailable" };
+    // What the person let go of while the store didn't answer goes before anything in it is read or sent.
+    await letGoFirst("changes", ({ upTo }) => databaseStorage.clear(upTo), options.userId);
     const storage = custody.kind === "sealed"
       ? createOutboxSealedStorage(databaseStorage, {
           box: custody.box,

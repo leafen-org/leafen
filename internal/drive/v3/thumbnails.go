@@ -21,14 +21,15 @@ import (
 	"leafen.org/leafen/internal/servedfiles"
 )
 
-// The small pictures of files, as Google's files resource gives them:
-// hasThumbnail, thumbnailLink and thumbnailVersion. The drive draws a
-// picture file's and a PDF's first page itself, the first time someone asks
-// for it, and keeps it for every version and copy with the same content. Of
-// any other kind — an office file, a film — it shows the one given with the file
-// (contentHints.thumbnail), as Google takes one where it can't draw its
-// own; new content leaves it behind. Whoever may see a file sees its picture,
-// one who may not take its content too, as its preview (seen.go).
+// The small pictures of files, as the Drive API's files resource gives them:
+// hasThumbnail, thumbnailLink and thumbnailVersion. The drive draws a picture
+// file's and a PDF's first page itself, the first time someone asks for it, and
+// keeps it for every version and copy with the same content. Of any other kind
+// — an office file, a film — it shows the one given with the file
+// (contentHints.thumbnail), which the API takes for a file that can't be drawn;
+// new content leaves it behind. Whoever may see a file sees its picture, one
+// who may not take its content too, as its preview (seen.go) — so a content a
+// password keeps shut has none (kept_shut.go).
 
 // ThumbnailPath is where the small pictures answer, under the drive's path.
 const ThumbnailPath = "/drive/thumbnail/"
@@ -40,7 +41,7 @@ const (
 	// thumbnailWait is how long a picture is waited for while others are
 	// being drawn.
 	thumbnailWait = 20 * time.Second
-	// givenMost is the largest picture given with a file, as Google's 2 MB.
+	// givenMost is the largest picture given with a file, the Drive API's 2 MB.
 	givenMost = 2 << 20
 )
 
@@ -98,13 +99,14 @@ func (item *file) thumbnailShown(person member, role string) thumbnailShown {
 	}
 	version := max(item.Thumbnail.made.Int64, 1)
 	shown.has, shown.version = true, strconv.FormatInt(version, 10)
-	shown.link = person.origin + thumbnailLink(person.UserID, item, version, time.Now())
+	shown.link = person.origin + thumbnailLink(person, item, version, time.Now())
 	return shown
 }
 
 // thumbnailLink is the address an item's picture is shown from: the
 // person's for the content the item has, so a new version's is another.
-func thumbnailLink(userID string, item *file, version int64, now time.Time) string {
+func thumbnailLink(person member, item *file, version int64, now time.Time) string {
+	userID := person.UserID
 	life := int64(thumbnailLife / time.Second)
 	until := strconv.FormatInt((now.Unix()/life+2)*life, 10)
 	mark := item.SHA256.String
@@ -112,6 +114,10 @@ func thumbnailLink(userID string, item *file, version int64, now time.Time) stri
 		mark = mark[:12]
 	}
 	mark += "-" + strconv.FormatInt(version, 36)
+	// Given to a screen that shows apps' files, it is asked again by that door.
+	if person.apps != nil && !person.apps.told {
+		mark += appsMark
+	}
 	return ThumbnailPath + strings.Join([]string{userID, item.ID, mark, until, thumbnailSignature(userID, item.ID, mark, until)}, ".")
 }
 
@@ -134,7 +140,8 @@ func (api *API) thumbnailByKey(response http.ResponseWriter, request *http.Reque
 		writeError(response, http.StatusForbidden, "forbidden", "This address has lapsed; read the file again.")
 		return
 	}
-	item, role, ok := api.addressed(response, request, fields[0], fields[1])
+	_, door := doorBy(fields[2])
+	item, role, ok := api.addressed(response, request, fields[0], fields[1], door)
 	if !ok {
 		return
 	}
@@ -144,6 +151,7 @@ func (api *API) thumbnailByKey(response http.ResponseWriter, request *http.Reque
 	}
 	key, err := api.thumbnailKey(request.Context(), item)
 	if err != nil {
+		noteFailure(err)
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 		return
 	}
@@ -153,13 +161,14 @@ func (api *API) thumbnailByKey(response http.ResponseWriter, request *http.Reque
 	}
 	picture, err := api.files.Open(request.Context(), key)
 	if err != nil {
+		noteFailure(err)
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 		return
 	}
 	defer picture.Close()
 	response.Header().Set("Cache-Control", "private, max-age=43200, immutable")
 	if err := servedfiles.ServeByAddress(response, request, servedfiles.File{Name: "thumbnail.jpg", Type: "image/jpeg"}, false, picture); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 	}
 }
 
@@ -247,8 +256,9 @@ func (api *API) drawFirstPage(ctx context.Context, blob string, _ int64) (thumbs
 // takeThumbnail draws the small picture of the one a client gave with a
 // file and puts it in the stored files, before the write that keeps it: what
 // came is drawn anew, so nothing of the client's bytes is served. No hint is
-// no key.
-func (api *API) takeThumbnail(ctx context.Context, wanted *metadata) error {
+// no key, and neither is one of a content a password keeps shut (keptShut):
+// body is the content it comes with, nil for what the file named id holds.
+func (api *API) takeThumbnail(ctx context.Context, wanted *metadata, id string, body *content) error {
 	if wanted.ContentHints == nil || wanted.ContentHints.Thumbnail == nil || wanted.ContentHints.Thumbnail.Image == "" || api.files == nil {
 		return nil
 	}
@@ -259,6 +269,21 @@ func (api *API) takeThumbnail(ctx context.Context, wanted *metadata) error {
 	}
 	waiting, stop := context.WithTimeout(ctx, thumbnailWait)
 	defer stop()
+	if body == nil {
+		body = &content{}
+		err := api.store.DB().QueryRowContext(ctx, `SELECT r.blob FROM files f JOIN revisions r ON r.id = f.head_revision_id WHERE f.id = ?`, id).Scan(&body.key)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+	// One whose content can't be read now isn't taken either: a picture is
+	// only a hint, and is given again.
+	if shut, err := api.keptShut(waiting, body); err != nil || shut {
+		return ctx.Err()
+	}
 	picture, err := thumbs.Draw(waiting, bytes.NewReader(given), int64(len(given)))
 	if errors.Is(err, thumbs.ErrNone) {
 		return invalid("contentHints.thumbnail.image isn't a picture the drive can read.")
@@ -270,21 +295,28 @@ func (api *API) takeThumbnail(ctx context.Context, wanted *metadata) error {
 	if err != nil {
 		return err
 	}
-	wanted.thumbnail = put.Key
+	wanted.thumbnail = givenThumbnail{key: put.Key, of: body}
 	return nil
 }
 
+// givenThumbnail is where a picture given with a file was put, and the
+// content it was looked at for; none has no key.
+type givenThumbnail struct {
+	key string
+	of  *content
+}
+
 // keepThumbnail keeps the picture given for an item's content as it now is
-// (takeThumbnail), in the transaction that writes the item; one the drive
-// draws itself keeps its own.
-func keepThumbnail(ctx context.Context, q querier, fileID, key string) error {
-	if key == "" {
+// (takeThumbnail), in the transaction that writes the item: not where the
+// item has another content by then. One the drive draws itself keeps its own.
+func keepThumbnail(ctx context.Context, q querier, fileID string, given givenThumbnail) error {
+	if given.key == "" {
 		return nil
 	}
 	var blob, mimeType string
 	err := q.QueryRowContext(ctx, `SELECT r.blob, f.mime_type FROM files f JOIN revisions r ON r.id = f.head_revision_id WHERE f.id = ?`, fileID).
 		Scan(&blob, &mimeType)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && thumbs.Draws(mimeType) {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && (thumbs.Draws(mimeType) || blob != given.of.key) {
 		return nil
 	}
 	if err != nil {
@@ -292,7 +324,7 @@ func keepThumbnail(ctx context.Context, q querier, fileID, key string) error {
 	}
 	_, err = q.ExecContext(ctx, `INSERT INTO thumbnails (blob, file_id, key, made) VALUES (?, ?, ?, ?)
 		ON CONFLICT (blob, file_id) DO UPDATE SET key = excluded.key, made = max(excluded.made, made + 1)`,
-		blob, fileID, key, time.Now().UnixMilli())
+		blob, fileID, given.key, time.Now().UnixMilli())
 	return err
 }
 

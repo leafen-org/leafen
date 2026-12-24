@@ -21,6 +21,11 @@ type workspaceMoveMade struct {
 // workspaceMoveInKept is a move coming in as it is kept.
 type workspaceMoveInKept struct {
 	Made workspaceMoveMade `json:"made"`
+	// Where the old server is, and what it has said it knows
+	// (workspace_move_in_heard.go).
+	From  string `json:"from,omitempty"`
+	Heard bool   `json:"heard,omitzero"`
+	Kept  bool   `json:"kept,omitzero"`
 }
 
 // readWorkspaceMoveInKept reads a kept move.

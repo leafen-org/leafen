@@ -1,5 +1,4 @@
-// Information barriers, as Slack's: groups whose people don't speak between
-// themselves.
+// Information barriers: groups whose people don't speak between themselves.
 import { useState } from "react";
 
 import { sayCant, sayWhy } from "./adminCalls";
@@ -11,6 +10,8 @@ import { ReadEnd } from "../ReadEnd";
 import { useRead } from "../useRead";
 import { enabledGroups } from "../usergroups";
 import { AdminHead, type AdminShared } from "./AdminPage";
+import { listed } from "../namesSaid";
+import "./bridges.css";
 
 type Group = { id: string; name?: string; handle?: string };
 type Barrier = { id: string; primary_usergroup: Group; barriered_from_usergroups: Group[] };
@@ -42,7 +43,7 @@ export default function Barriers({ t }: AdminShared) {
         <div key={one.id} className="m-admin-bridge">
           <span>{nameOf(one.primary_usergroup)}</span>
           <I.Lock size={14} />
-          <span>{one.barriered_from_usergroups.map(nameOf).join(", ")}</span>
+          <span>{listed(one.barriered_from_usergroups.map(nameOf))}</span>
           <button type="button" className="m-icon-button" aria-label={t("delete")} title={t("delete")} onClick={() => setDropping(one)}><I.Trash size={16} /></button>
         </div>
       ))}

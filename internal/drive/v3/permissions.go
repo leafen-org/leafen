@@ -9,7 +9,7 @@ import (
 )
 
 // A permission as the API names it: a person's is their ID, the same on
-// every item, as Google's permission IDs are; the link's is
+// every item, as the Drive API's permission IDs are; the link's is
 // "anyoneWithLink"; the organization's is its ID, and a group's the group's;
 // one waiting for an address no account has yet keeps an ID of its own.
 type permission struct {
@@ -31,10 +31,11 @@ type permission struct {
 }
 
 // detail is one place an access comes from: the item itself, or a folder
-// above it, unseen where who asks doesn't see that folder.
+// above it, unseen where who asks doesn't see that folder; and whether it is
+// membership of the item's shared drive.
 type detail struct {
 	role, inheritedFrom string
-	unseen              bool
+	unseen, member      bool
 }
 
 const anyoneID = "anyoneWithLink"
@@ -67,6 +68,9 @@ func (perm permission) resource(person member) permissionWire {
 	resource.PermissionDetails = make([]permissionDetailWire, len(details))
 	for i, from := range details {
 		resource.PermissionDetails[i] = permissionDetailWire{PermissionType: "file", Role: from.role, Inherited: from.inheritedFrom != ""}
+		if from.member {
+			resource.PermissionDetails[i].PermissionType = "member"
+		}
 		if !from.unseen {
 			resource.PermissionDetails[i].InheritedFrom = from.inheritedFrom
 		}
@@ -101,7 +105,7 @@ func (known *roles) shown(ctx context.Context, perms []permission) ([]permission
 func (api *API) answerPermission(response http.ResponseWriter, request *http.Request, person member, perm permission) {
 	list, err := api.rolesOf(api.store.DB(), person).shown(request.Context(), []permission{perm})
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	fields := request.URL.Query().Get("fields")
@@ -143,7 +147,7 @@ func (api *API) permissionsOf(ctx context.Context, q querier, item *file) ([]per
 	// of a folder above, or the drive, as inherited from it.
 	add := func(id, inherited, only string) error {
 		rows, err := q.QueryContext(ctx, `SELECT p.id, p.type, p.role, COALESCE(p.user_id, ''), COALESCE(p.email_address, m.email_address, ''),
-			COALESCE(m.display_name, ''), COALESCE(p.domain, ''), COALESCE(p.group_id, ''), COALESCE(p.expiration_time, ''), p.allow_file_discovery, p.pending_owner
+			COALESCE(m.display_name, ''), COALESCE(p.domain, ''), COALESCE(p.group_id, ''), COALESCE(p.expiration_time, ''), p.allow_file_discovery, p.pending_owner, p.drive_id IS NOT NULL
 			FROM permissions p LEFT JOIN members m ON m.user_id = p.user_id
 			WHERE (p.file_id = ? OR p.drive_id = ?) AND (p.expiration_time IS NULL OR p.expiration_time > ?) AND (? = '' OR p.role = ?)
 			ORDER BY p.created_time, p.id`, id, id, Now(), only, only)
@@ -153,17 +157,21 @@ func (api *API) permissionsOf(ctx context.Context, q querier, item *file) ([]per
 		defer rows.Close()
 		for rows.Next() {
 			var perm permission
+			var member bool
 			if err := rows.Scan(&perm.rowID, &perm.kind, &perm.role, &perm.userID, &perm.email, &perm.name, &perm.domain,
-				&perm.groupID, &perm.expiration, &perm.discoverable, &perm.pendingOwner); err != nil {
+				&perm.groupID, &perm.expiration, &perm.discoverable, &perm.pendingOwner, &member); err != nil {
 				return err
 			}
 			perm.inheritedFrom = inherited
 			perm.id = permissionID(perm)
-			perm.details = []detail{{role: perm.role, inheritedFrom: inherited}}
+			perm.details = []detail{{role: perm.role, inheritedFrom: inherited, member: member}}
 			put(perm)
 		}
 		return rows.Err()
 	}
+	// Whoever owns the nearest folder edits by it what is in it: those above it that are theirs too, up to the top of
+	// their drive, give them nothing more.
+	owners := map[string]bool{}
 	id, parent, limited := item.ID, item.Parent, item.InheritedOff
 	for depth := 0; depth < maxDepth; depth++ {
 		inherited := ""
@@ -192,7 +200,8 @@ func (api *API) permissionsOf(ctx context.Context, q querier, item *file) ([]per
 			}
 			return nil, err
 		}
-		if above.id = above.userID; above.userID != "" {
+		if above.id = above.userID; above.userID != "" && !owners[above.userID] {
+			owners[above.userID] = true
 			put(above)
 		}
 	}
@@ -200,8 +209,8 @@ func (api *API) permissionsOf(ctx context.Context, q querier, item *file) ([]per
 }
 
 // mayReadSharing says whether a role sees whom an item is shared with: an
-// editor's or more, as Google keeps it from who may only read or comment; a
-// shared drive's members are every member's to see.
+// editor's or more, and none who may only read or comment; a shared drive's
+// members are every member's to see.
 func mayReadSharing(item *file, role string) bool {
 	return item.isDriveTop() || atLeast(role, "writer")
 }
@@ -223,6 +232,13 @@ func permissionID(perm permission) string {
 func (api *API) listPermissions(response http.ResponseWriter, request *http.Request, person member) {
 	id := request.PathValue("fileId")
 	ctx := request.Context()
+	if of, err := api.inAppPlace(ctx, api.store.DB(), person, id); err != nil {
+		writeBackendError(response, err)
+		return
+	} else if of {
+		api.listViewers(response, request, person, id)
+		return
+	}
 	item, role, err := api.find(ctx, api.store.DB(), person, id, "reader")
 	if err == nil && !mayReadSharing(item, role) {
 		err = errInsufficient
@@ -232,10 +248,10 @@ func (api *API) listPermissions(response http.ResponseWriter, request *http.Requ
 	}
 	perms, err := api.permissionsOf(ctx, api.store.DB(), item)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
-	// As Google's: the whole list, until a page's size is asked for.
+	// As in the Drive API: the whole list, until a page's size is asked for.
 	size, offset, ok := pageOf(response, request, len(perms)+1)
 	if !ok {
 		return
@@ -243,7 +259,7 @@ func (api *API) listPermissions(response http.ResponseWriter, request *http.Requ
 	perms, next := pageFrom(perms, size, offset)
 	answer := permissionListWire{Kind: "drive#permissionList", NextPageToken: next}
 	if answer.Permissions, err = api.rolesOf(api.store.DB(), person).shown(ctx, perms); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	fields := request.URL.Query().Get("fields")
@@ -272,6 +288,10 @@ func (api *API) getPermission(response http.ResponseWriter, request *http.Reques
 	api.answerPermission(response, request, person, perm)
 }
 
+// permissionByID is the item's permission an ID names. One that waited for
+// an address takes its person's ID once they come by its invitation
+// (giveWaiting keeps the row): a list read before then names it still by the
+// ID it had, which names the person's now.
 func (api *API) permissionByID(ctx context.Context, q querier, item *file, permissionID string) (permission, error) {
 	perms, err := api.permissionsOf(ctx, q, item)
 	if err != nil {
@@ -279,6 +299,11 @@ func (api *API) permissionByID(ctx context.Context, q querier, item *file, permi
 	}
 	for _, perm := range perms {
 		if perm.id == permissionID {
+			return perm, nil
+		}
+	}
+	for _, perm := range perms {
+		if perm.kind == "user" && perm.userID != "" && perm.rowID == permissionID {
 			return perm, nil
 		}
 	}

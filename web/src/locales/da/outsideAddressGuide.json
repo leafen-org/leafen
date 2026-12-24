@@ -1,5 +1,5 @@
 {
-  "region": "Eksempel på at åbne Leafen fra hvor som helst",
+  "region": "Eksempel på, hvordan du åbner Leafen overalt",
   "shows": "Hvad en egen adresse gør",
   "scenes": [
     {
@@ -15,8 +15,8 @@
       "caption": "Leafen får sin egen internetadresse."
     },
     {
-      "title": "Åbn fra hvor som helst",
-      "caption": "Din telefon, dem, du arbejder sammen med, og AI-apps som Claude åbner Leafen på den adresse."
+      "title": "Åbn overalt",
+      "caption": "Din telefon, dem, du arbejder sammen med, og AI-apps åbner Leafen på den adresse."
     }
   ],
   "networkScene": {
@@ -27,7 +27,7 @@
     "pageTitle": "Kom godt i gang",
     "unreachable": "Webstedet kan ikke nås",
     "chatApp": "AI-app",
-    "chatAsk": "Find sidste uges mødenotater i Leafen",
-    "chatAnswer": "Fandt dem i Leafens “Mødenotater”"
+    "chatAsk": "Find sidste uges mødenoter i Leafen",
+    "chatAnswer": "Fandt dem i Leafens ”Mødenoter”"
   }
 }

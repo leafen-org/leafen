@@ -9,13 +9,12 @@ import (
 	"strings"
 )
 
-// The organization's template gallery, Leafen's resource beside Google's
-// (Google's editors have it, its API doesn't): files its people start new
-// ones from — by copying them, as anyone in the organization may, which is
-// what submitting one gives — in the categories an administrator keeps.
-// Who may submit, and whether an administrator looks first, is a unit's
-// setting (templatesSetting). A template taken from the gallery stays a file
-// as it was.
+// The organization's template gallery, a resource of Leafen's own, as the Drive
+// API has none: files its people start new ones from — by copying them, as
+// anyone in the organization may, which is what submitting one gives — in the
+// categories an administrator keeps. Who may submit, and whether an
+// administrator looks first, is a unit's setting (templatesSetting). A template
+// taken from the gallery stays a file as it was.
 
 // templatesAt is what a person's unit lets them do with the gallery, which
 // is the organization's: none is there for a guest.
@@ -42,12 +41,12 @@ func (api *API) listTemplates(response http.ResponseWriter, request *http.Reques
 	ctx := request.Context()
 	enabled, submission, administrator, err := api.templatesAt(ctx, person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	organizationName, err := api.directory.OrganizationName(ctx, person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer := templateListWire{Kind: "drive#templateList", Enabled: enabled, Submission: submission, OrganizationName: organizationName,
@@ -56,7 +55,7 @@ func (api *API) listTemplates(response http.ResponseWriter, request *http.Reques
 		db := api.store.DB()
 		categories, err := templateCategories(ctx, db)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		answer.Categories = categories
@@ -66,7 +65,7 @@ func (api *API) listTemplates(response http.ResponseWriter, request *http.Reques
 		}
 		templates, err := api.templatesSeen(ctx, db, person, administrator, types)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		answer.Templates = templates
@@ -145,7 +144,7 @@ func (api *API) submitTemplate(response http.ResponseWriter, request *http.Reque
 	ctx := request.Context()
 	enabled, submission, administrator, err := api.templatesAt(ctx, person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if !enabled || submission == "RESTRICTED" && !administrator {
@@ -158,7 +157,7 @@ func (api *API) submitTemplate(response http.ResponseWriter, request *http.Reque
 	}
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -167,7 +166,7 @@ func (api *API) submitTemplate(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerTemplate(response, request, person, id, administrator)
@@ -188,7 +187,7 @@ func (api *API) putInGallery(ctx context.Context, tx *sql.Tx, person member, wan
 		return "", err
 	}
 	if wanted.Copy {
-		if item, role, err = api.copyForGallery(ctx, tx, person, item); err != nil {
+		if item, role, err = api.copyForGallery(ctx, tx, person, item, strings.TrimSpace(wanted.Name)); err != nil {
 			return "", err
 		}
 	}
@@ -221,7 +220,12 @@ func (api *API) putInGallery(ctx context.Context, tx *sql.Tx, person member, wan
 	return item.ID, nil
 }
 
-func (api *API) copyForGallery(ctx context.Context, tx *sql.Tx, person member, source *file) (*file, string, error) {
+// copyForGallery makes the person's own copy of a file for the gallery, under
+// name, or the file's own where none is given.
+func (api *API) copyForGallery(ctx context.Context, tx *sql.Tx, person member, source *file, name string) (*file, string, error) {
+	if name == "" {
+		name = source.Name
+	}
 	var body *content
 	if source.HeadRevision.Valid {
 		revision, err := scanRevision(tx.QueryRowContext(ctx, revisionSelect+` WHERE r.file_id = ? AND r.id = ?`, source.ID, source.HeadRevision.String))
@@ -230,7 +234,7 @@ func (api *API) copyForGallery(ctx context.Context, tx *sql.Tx, person member, s
 		}
 		body = revision.content(source.MimeType)
 	}
-	wanted := metadata{fileChangeWire: fileChangeWire{Name: &source.Name, MimeType: &source.MimeType, Parents: []string{person.rootFolderID}}}
+	wanted := metadata{madeOf: source, fileChangeWire: fileChangeWire{Name: &name, MimeType: &source.MimeType, Parents: []string{person.rootFolderID}}}
 	wanted.Description, wanted.LeafenDescription = source.describes()
 	id, err := api.insertFile(ctx, tx, person, wanted, body)
 	if err != nil {
@@ -298,7 +302,7 @@ func (api *API) answerTemplate(response http.ResponseWriter, request *http.Reque
 	}
 	file, err := api.resourceOf(ctx, person, item, role, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, "*", one.resource(file, person, administrator || atLeast(role, "writer")))
@@ -342,7 +346,7 @@ func (api *API) updateTemplate(response http.ResponseWriter, request *http.Reque
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -354,7 +358,7 @@ func (api *API) updateTemplate(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerTemplate(response, request, person, id, administrator)
@@ -397,7 +401,7 @@ func (api *API) removeTemplate(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if _, err := api.store.DB().ExecContext(ctx, `DELETE FROM templates WHERE file_id = ?`, id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.WriteHeader(http.StatusNoContent)

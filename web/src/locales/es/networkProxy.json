@@ -28,7 +28,7 @@
   "save": "Guardar proxy",
   "saved": "El proxy está guardado y en uso",
   "loading": "Cargando el proxy de red…",
-  "managedByApp": "Este servidor es de la propia app de escritorio: su proxy se configura en los ajustes de la app, en Este dispositivo → Proxy de red.",
+  "managedByApp": "Este servidor es el de la propia app de escritorio: su proxy se define en la configuración de la app, en Este dispositivo → Proxy de red.",
   "readFailed": "No se pudo leer el proxy de red",
   "saveFailed": "No se pudo guardar el proxy de red"
 }

@@ -1,7 +1,7 @@
-// What a group direct message's (and a channel's) Settings hold beside
-// copying names, as Slack's: copying the members' email addresses, and
-// making a group direct message a private channel — named, said not to be
-// undone, and what new members will read.
+// What a group direct message's (and a channel's) Settings hold beside copying
+// names: copying the members' email addresses, and making a group direct
+// message a private channel — named, said not to be undone, and what new
+// members will read.
 import { useContext, useState } from "react";
 
 import { callMethod } from "./api";
@@ -12,6 +12,7 @@ import { Over } from "./Confirm";
 import { useNameRules } from "./quick";
 import { PeopleContext } from "./usePeople";
 import type { Words } from "./words";
+import { namesTogether } from "./namesSaid";
 
 /** "멤버 이메일 주소 복사": the addresses the workspace shows, one after another. */
 export function CopyEmails(o: { t: Words; ids: string[]; copied: { said: string; copy: (key: string, text: string) => Promise<boolean> } }) {
@@ -32,7 +33,7 @@ export function GroupToChannel(o: { t: Words; id: string; people: Person[]; onCl
   const { t } = o;
   const [name, setName] = useState("");
   const [refusal, setRefusal] = useState("");
-  const who = o.people.map((one) => one.name).join(t("groupAnd"));
+  const who = namesTogether(o.people.map((one) => one.name));
   return (
     <Over onClose={o.onClose}>
       <form

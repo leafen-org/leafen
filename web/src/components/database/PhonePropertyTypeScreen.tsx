@@ -7,7 +7,9 @@ import { SearchClearButton } from "../PageActionSearch";
 import { Search } from "../icons";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, phoneSheetStyles, usePhoneSheetHead } from "../shell/PhoneSheet";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
-import { editablePropertyTypes, propertyTypeFound } from "./propertyTypes";
+import { editablePropertyTypes, propertyTypeFound, type PropertyTypeChoiceRow } from "./propertyTypes";
+import { propertyTypesInParts } from "@/lib/menuChoiceParts";
+import { menuPartTitle, type MenuPartName } from "../MenuPartTitle";
 import { useEnglishAlsoRead } from "@/i18n/englishAlsoRead";
 import { PhoneSheetTick } from "./TablePropertyPhoneSheet";
 import styles from "./PhonePropertyTypeScreen.module.css";
@@ -18,8 +20,8 @@ import styles from "./PhonePropertyTypeScreen.module.css";
  * as it was, a drag closing the whole sheet. "유형" in grey stands over the
  * types with its 🔍, which opens "유형 검색 중…" in a white group under it, the
  * caret and the keyboard there, its "ⓧ" once it holds words; pressed again it
- * shuts the field and lists every type. The types are one white group, the
- * current one ticked; none found, nothing is listed. Outside a sheet it is a
+ * shuts the field and lists every type. The types' parts are white groups under
+ * their names, those a search finds one group, the current one ticked; none found, nothing is listed. Outside a sheet it is a
  * sheet of its own.
  */
 export function PhonePropertyTypeScreen({ property, onBack, onChoose }: {
@@ -34,7 +36,10 @@ export function PhonePropertyTypeScreen({ property, onBack, onChoose }: {
   const [search, setSearch] = useState<string | null>(null);
   // The types' English names (propertyTypeFound), asked for as a search is typed: it is drawn again as they come.
   useEnglishAlsoRead(Boolean(search?.trim()));
-  const types = editablePropertyTypes(property.type as PropertyType).filter(({ type }) => !search || propertyTypeFound(type, search));
+  // In their parts (propertyTypesInParts), each a white group; those a search finds in one, as it finds them.
+  const all = editablePropertyTypes(property.type as PropertyType);
+  const parts: { title?: MenuPartName; rows: PropertyTypeChoiceRow[] }[] = search ? [{ rows: all.filter(({ type }) => propertyTypeFound(type, search)) }]
+    : propertyTypesInParts(all, ({ type }) => type);
   function toggleSearch() {
     // Drawn and focused within the press, so a phone's keyboard comes up with the caret; the browser then brings
     // the field over the keyboard as it does a field tapped in a sheet (holdPhoneWindow leaves a layer's field to it).
@@ -62,15 +67,15 @@ export function PhonePropertyTypeScreen({ property, onBack, onChoose }: {
           </PhoneSheetGroup>
         )}
       </div>
-      {types.length ? (
-        <PhoneSheetGroup>
-          {types.map(({ type, label, disabled }) => (
+      {parts.filter((part) => part.rows.length > 0).map((part) => (
+        <PhoneSheetGroup key={part.title ?? ""} label={part.title ? menuPartTitle(part.title) : undefined}>
+          {part.rows.map(({ type, label, disabled }) => (
             <PhoneSheetRow key={type} icon={<PropertyTypeIcon type={type} size="regular" />} label={label} disabled={disabled} more={false}
               value={property.type === type ? <PhoneSheetTick /> : undefined} data={{ "data-property-type": type }}
               onPress={() => onChoose(type)} />
           ))}
         </PhoneSheetGroup>
-      ) : null}
+      ))}
     </div>
   );
   return inSheet ? screen : (

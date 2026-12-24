@@ -1,5 +1,6 @@
 import { formatFileSize } from "./database/files";
 import {
+  workspaceExportErrorCodes,
   type WorkspaceExportFormat,
   type WorkspaceExportJob,
 } from "@/workspaceExportWire.generated";
@@ -27,6 +28,11 @@ export function workspaceExportJobIsActive(job: WorkspaceExportJob | null) {
 
 export function workspaceExportJobCanRetry(job: WorkspaceExportJob | null) {
   return job?.status === "failed" && job.canRetry;
+}
+
+/** An archive that ended as its page leads to databases outside it. */
+export function workspaceExportEndedOutside(job: WorkspaceExportJob | null) {
+  return job?.status === "failed" && job.errorCode === workspaceExportErrorCodes.linkOutside;
 }
 
 export function workspaceExportJobFailure(

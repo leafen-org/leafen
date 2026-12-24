@@ -9,13 +9,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The folders at a conversation's top, as Slack's: each a tab that holds
-// links and files. Slack publishes the methods of the links in them
-// (bookmarks.add and the rest, parent_id naming the folder) and none of the
-// folders themselves, nor of putting a file in one: these ones' names are
-// ours, and bookmarks.list has links alone. One added with no folder named
-// goes in the conversation's first, made for it where there is none — with
-// no name, for each reader's screen to say in their language.
+// The folders at a conversation's top: each a tab that holds links and files.
+// The Web API has the methods of the links in them (bookmarks.add and the rest,
+// parent_id naming the folder) and none of the folders themselves, nor of
+// putting a file in one: these ones' names are ours, and bookmarks.list has
+// links alone. One added with no folder named goes in the conversation's first,
+// made for it where there is none — with no name, for each reader's screen to
+// say in their language.
 func (w *web) registerFolders(api *slackapi.API) {
 	api.Handle(bookmarksFoldersListMethod, reading(w.foldersList))
 	api.Handle(bookmarksFoldersAddMethod, changing(w.foldersAdd))
@@ -48,7 +48,7 @@ func kept(list []store.Bookmark) []store.Bookmark {
 	return links
 }
 
-// entityOf is the file a bookmark is, by its ID; nil for a link, as Slack's.
+// entityOf is the file a bookmark is, by its ID; nil for a link.
 func entityOf(one store.Bookmark) *string {
 	if one.Entity == "" {
 		return nil

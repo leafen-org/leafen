@@ -93,6 +93,13 @@
   font-size: 13px;
 }
 
+/* The sources to link, its rows as every list of them has (DataSourceListRow). */
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
 /* Nothing found, said: a menu row's height and type, in gray. */
 .empty {
   display: flex;

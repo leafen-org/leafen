@@ -1,16 +1,16 @@
 {
-  "title": "Atualizações e métricas",
-  "close": "Fechar atualizações e métricas",
+  "title": "Atualizações e análises",
+  "close": "Fechar atualizações e análises",
   "tabs": {
     "updates": "Atualizações",
-    "analytics": "Métricas"
+    "analytics": "Análises"
   },
   "updates": {
-    "description": "Revise as edições detalhadas e a atividade desta página no histórico de versão.",
+    "description": "Veja as edições detalhadas e a atividade desta página no histórico de versões.",
     "now": "Agora",
-    "minutesAgo": "{{minutes}}min atrás",
-    "hoursAgo": "{{hours}}h atrás",
-    "daysAgo": "{{days}}d atrás",
+    "minutesAgo": "há {{minutes}} min",
+    "hoursAgo": "há {{hours}} h",
+    "daysAgo": "há {{days}} d",
     "me": "Você",
     "someone": "Alguém",
     "editedBySelf": "Você editou <page>{{page}}</page>",
@@ -20,9 +20,9 @@
     "editedByMany_one": "<first>{{first}}</first> e mais {{count}} pessoa editaram <page>{{page}}</page>",
     "editedByMany_many": "<first>{{first}}</first> e mais {{count}} pessoas editaram <page>{{page}}</page>",
     "editedByMany_other": "<first>{{first}}</first> e mais {{count}} pessoas editaram <page>{{page}}</page>",
-    "editedThroughBySelf": "Você editou <page>{{page}}</page> por meio de {{connection}}",
-    "editedThroughByOne": "<who>{{name}}</who> editou <page>{{page}}</page> por meio de {{connection}}",
-    "editedThroughByTwo": "<first>{{first}}</first> e <who>{{second}}</who> editaram <page>{{page}}</page> por meio de {{connection}}",
+    "editedThroughBySelf": "Você editou <page>{{page}}</page> via {{connection}}",
+    "editedThroughByOne": "<who>{{name}}</who> editou <page>{{page}}</page> via {{connection}}",
+    "editedThroughByTwo": "<first>{{first}}</first> e <who>{{second}}</who> editaram <page>{{page}}</page> via {{connection}}",
     "editedThroughByMany_one": "<first>{{first}}</first> e mais {{count}} pessoa editaram <page>{{page}}</page> via {{connection}}",
     "editedThroughByMany_many": "<first>{{first}}</first> e mais {{count}} pessoas editaram <page>{{page}}</page> via {{connection}}",
     "editedThroughByMany_other": "<first>{{first}}</first> e mais {{count}} pessoas editaram <page>{{page}}</page> via {{connection}}",
@@ -52,33 +52,18 @@
     "empty": "Nada mudou nesta página ainda.",
     "viewVersion": "Ver versão",
     "commented": "Comentou em <page>{{page}}</page>",
-    "reply": "Responder",
-    "database": {
-      "self": "Você",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} a página <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} a visualização <icon></icon> <item>{{title}}</item> em <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} a propriedade <icon></icon> <item>{{title}}</item> em <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} a coleção <db>{{database}}</db>",
-      "verbs": {
-        "create": "criou",
-        "edit": "editou",
-        "delete": "excluiu",
-        "restore": "restaurou",
-        "move": "moveu"
-      }
-    }
+    "reply": "Responder"
   },
   "period": "Período",
   "ranges": {
     "7": "Últimos 7 dias",
     "28": "Últimos 28 dias",
     "90": "Últimos 90 dias",
-    "365": "Todo o histórico"
+    "365": "Todo o período"
   },
-  "loading": "Carregando métricas…",
+  "loading": "Carregando análises…",
   "empty": {
-    "heading": "Ainda não há métricas da página",
+    "heading": "Ainda sem análises",
     "description": "As visualizações podem demorar um pouco para aparecer aqui."
   },
   "noRecentViewers": "Nenhum visualizador identificado neste período.",
@@ -87,10 +72,10 @@
   "anonymousSummary_one": "{{count}} visita única anônima está incluída sem identidade de visualizador.",
   "anonymousSummary_many": "{{count}} visitas únicas anônimas estão incluídas sem identidades de visualizador.",
   "anonymousSummary_other": "{{count}} visitas únicas anônimas estão incluídas sem identidades de visualizador.",
-  "pageIdentifiedHistory": "Mostrar seu histórico de visualizações",
+  "pageIdentifiedHistory": "Exibir seu histórico de visualizações",
   "pageIdentifiedHistoryDescription": "As pessoas que podem editar esta página veem quando você a visualizou.",
   "views": "Visualizações",
-  "viewsTotal": "(total de {{total}})",
+  "viewsTotal": "({{total}} no total)",
   "chart": {
     "label_one": "Visualizações por dia, {{count}} no total",
     "label_many": "Visualizações por dia, {{count}} no total",
@@ -103,11 +88,11 @@
     "unique_many": "Visualizações únicas {{count}}",
     "unique_other": "Visualizações únicas {{count}}"
   },
-  "viewers": "Espectadores",
+  "viewers": "Visualizadores",
   "organizationShowsEveryone": "Sua organização mostra todos que visualizaram",
   "allow": "Permitir",
   "deny": "Não permitir",
   "editors": "Editores",
-  "createdBy": "Criada por",
-  "recentEditors": "Editada recentemente por"
+  "createdBy": "Criado por",
+  "recentEditors": "Editado recentemente por"
 }

@@ -34,6 +34,9 @@ export interface WorkspaceTransferJob {
   errorMessage?: string | null;
   /** The reference the server's log keeps a failed job's cause under. */
   diagnosticReference?: string | null;
+  /** The databases a page's archive leads to outside it, and whether it can be made with them. */
+  outsideDatabases?: { id: string; title: string }[];
+  canIncludeOutside?: boolean;
   attempts?: number;
   nextAttemptAt?: string | null;
   expiresAt?: string;

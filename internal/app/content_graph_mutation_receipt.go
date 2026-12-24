@@ -39,6 +39,9 @@ type storedGraphMutationReceipt struct {
 	// RelationsEmptied are the relations made another type, by ID, and how
 	// many cells of each lost their links (database_relations_emptied.go).
 	RelationsEmptied map[string]int `json:"relationsEmptied,omitempty"`
+	// MoveMade is what a row's move made in the database it went into, for
+	// the move that undoes it (database_row_page_move_made.go).
+	MoveMade *databaseRowPageMoveMade `json:"moveMade,omitempty"`
 	// What the change alone changed in its page's graph, when that is its
 	// rows and its databases' sources, views and properties
 	// (content_graph_changed_rows.go).
@@ -133,6 +136,7 @@ func storeGraphMutationReceipt(
 	receipt graphMutationReceipt,
 	dateUndo *databaseDateCommand,
 	changed graphChangedParts,
+	moveMade *databaseRowPageMoveMade,
 	createdAt int64,
 ) error {
 	countsJSON, err := json.Marshal(storedGraphMutationReceipt{
@@ -146,6 +150,7 @@ func storeGraphMutationReceipt(
 		DependencyShiftsDenied: receipt.DependencyShiftsDenied,
 		RelationsEmptied:       receipt.RelationsEmptied,
 		graphChangedParts:      changed,
+		MoveMade:               moveMade,
 	})
 	if err != nil {
 		return err

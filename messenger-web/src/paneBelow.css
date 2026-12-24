@@ -1,10 +1,9 @@
 /* A thread, a profile or a file's pane beside the conversation (paneRoom.ts)
-   stands under the view's head, as Slack's: the conversation's header and
-   tabs run over both columns, the pane starts where they end (their height
-   measured into --view-head), and what is under the head keeps out of the
-   pane's column; a page of the view whose head is its own (data-view-page,
-   the directory) the same. The split view's box stands beside the view
-   whole. */
+   stands under the view's head: the conversation's header and tabs run over both columns, the pane
+   starts where they end (their height measured into --view-head), and what is under the head keeps
+   out of the pane's column (its width measured into --pane-beside); a page of the view whose head
+   is its own (data-view-page: the directory; and a canvas or a list, which is one in its page) the
+   same. The split view's box stands beside the view whole. */
 .m-panel.m-pane-below {
   grid-template-rows: var(--view-head, 0px) minmax(0, 1fr);
 }
@@ -15,16 +14,25 @@
   grid-row: 1 / -1;
   grid-column: 2 / -1;
 }
-.m-panel.m-pane-below > .m-view > :not([data-view-head], [data-view-page]),
-.m-panel.m-pane-below > .m-view > [data-view-page] > :not([data-view-head]) {
-  margin-inline-end: var(--pane-in-view);
+.m-panel.m-pane-below > .m-view,
+.m-panel.m-pane-below > .m-view > [data-view-page],
+.m-panel.m-pane-below > .m-view > [data-view-page] > [data-view-page] {
+  padding-inline-end: var(--pane-beside, 0px);
+}
+.m-panel.m-pane-below > .m-view > :is([data-view-head], [data-view-page]),
+.m-panel.m-pane-below > .m-view > [data-view-page] > :is([data-view-head], [data-view-page]),
+.m-panel.m-pane-below > .m-view > [data-view-page] > [data-view-page] > [data-view-head] {
+  margin-inline-end: calc(-1 * var(--pane-beside, 0px));
+}
+.m-panel.m-pane-below .m-given-head[data-view-head] {
+  inline-size: auto;
 }
 .m-panel.m-pane-below > .m-thread {
   grid-row: 2;
   grid-column: 3;
 }
-/* The conversation's tab row is 38 high with its line, as Slack's, so the
-   pane under it starts where Slack's does. */
+/* The conversation's tab row is 38 high with its line, so the pane under it starts right where it
+   ends. */
 .m-tabs[data-view-head] {
   box-sizing: border-box;
 }

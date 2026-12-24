@@ -6,10 +6,10 @@ import (
 
 // What the organization may find, and each target audience of it: an item
 // shared with all in it to be found by a search, not only opened by its link
-// (allowFileDiscovery), and all in a folder shared so. A search finds it for each of them; no list
-// shows it, as Google's don't, until the person opens it or is given it.
-// The domains it is asked of are the sight's: none for a guest, who finds
-// nothing so.
+// (allowFileDiscovery), and all in a folder shared so. A search finds it for
+// each of them; no list shows it until the person opens it or is given it. The
+// domains it is asked of are the sight's: none for a guest, who finds nothing
+// so.
 
 // foundByAll says a permission row p lets everyone in one of the domains ?,
 // a JSON list, find its item.

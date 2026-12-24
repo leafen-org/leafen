@@ -1,6 +1,6 @@
-// Sending something's link in messages, as Slack's windows that share a
-// workflow, a canvas or a list do: to channels and to people — the direct
-// message with each —, under words of one's own if there are any.
+// Sending something's link in messages, from the windows that share a workflow,
+// a canvas or a list: to channels and to people — the direct message with each
+// —, under words of one's own if there are any.
 import { act, acted } from "./act";
 import type { Taken } from "./Composer";
 

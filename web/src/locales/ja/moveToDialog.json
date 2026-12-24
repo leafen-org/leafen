@@ -1,5 +1,5 @@
 {
-  "title": "ページの移動",
+  "title": "移動",
   "private": {
     "label": "プライベート",
     "path": "あなただけが閲覧できるページ"
@@ -9,8 +9,8 @@
   },
   "search": {
     "label": "移動先を検索",
-    "placeholder": "ページの移動先…",
-    "addToPlaceholder": "追加先ページを検索する..."
+    "placeholder": "移動先を検索…",
+    "addToPlaceholder": "追加先のページを検索…"
   },
   "dialog": {
     "closeLabel": "移動ダイアログを閉じる"
@@ -27,13 +27,14 @@
   },
   "toast": {
     "lockedParent": "ページはロックされた親ページ内にあります",
-    "locked": "ページはロックされています",
+    "locked": "ページはロック中です",
     "moved": "ページを移動しました",
     "moveFailed": "ページを移動できませんでした",
     "moveClosedPages": "このページの配下にあなたが開けないページがあるため、移動できません",
     "copied": "{{title}}を{{workspace}}に複製しました",
+    "copiedCount_other": "{{count}}件のページを{{workspace}}に複製しました",
     "copyFailed": "ページを複製できませんでした",
-    "copyBlockedByOrganization": "このワークスペースのセキュリティ設定により、ページを他のワークスペースへ移動したり複製したりできません",
+    "copyBlockedByOrganization": "このワークスペースのセキュリティ設定により、ページを他のワークスペースへ移動したり複製したりすることはできません",
     "movedCountTo_other": "{{count}}件のページを{{place}}に移動しました",
     "movedTo": "{{title}}を{{place}}に移動しました",
     "movedOne": "{{title}}を移動しました",
@@ -44,19 +45,22 @@
   "privateConfirm": "このページをプライベートにしますか？",
   "privateConfirmDetail": "このページを開けるのはあなただけになります。",
   "intoTeamspaceConfirm": "このページを{{teamspace}}に移動しますか？",
+  "intoTeamspaceConfirm_unnamed": "このページをこのチームスペースに移動しますか？",
   "intoTeamspaceConfirmDetail": "このページ独自の共有は、{{teamspace}}のメンバーのアクセス権に置き換わります。",
+  "intoTeamspaceConfirmDetail_unnamed": "このページ独自の共有は、このチームスペースのメンバーのアクセス権に置き換わります。",
   "intoTeamspaceConfirmAction": "移動",
-  "intoTeamspaceFallback": "このチームスペース",
   "tree": {
     "expand": "展開",
-    "collapse": "閉じる",
-    "empty": "ページがありません"
+    "collapse": "折りたたむ",
+    "empty": "中にページはありません"
   },
   "copy": {
     "notice": "ページはワークスペース間で移動できませんが、複製することはできます。",
-    "searchPlaceholder": "ページを複製する…",
-    "title": "ページは複製されますが、移動しません",
+    "searchPlaceholder": "複製先を検索…",
+    "title": "ページは移動されず、複製されます",
     "stays": "元のページはそのままここに残り、選択したワークスペースにコピーが作成されます。",
+    "titleMany": "ページは移動されず、複製されます",
+    "staysMany": "元のページはそのままここに残り、選択したワークスペースにコピーが作成されます。",
     "mayDiffer": "コピーではすべてが引き継がれるとは限りません。リンク、リレーション、権限、バージョン履歴などが壊れたり、正しく引き継がれなかったりする可能性があります。",
     "confirmAction": "複製",
     "progress": "ページを複製中",
@@ -68,11 +72,12 @@
     "chooseTitle": "ページを{{workspace}}に複製または移動",
     "closedPages_other": "このページの配下に、あなたが開けない{{count}}件のページがあるため移動できません。複製すると、開けるページのみがコピーされます。",
     "duplicateNote": "複製では元のページをここにそのまま残し、選択したワークスペースの新しいアドレスにコピーを作成します。コピーではすべてが引き継がれるとは限りません。リンク、リレーション、権限、バージョン履歴などが壊れたり、正しく引き継がれなかったりする可能性があります。",
-    "moveNote": "移動では、サブページとデータベースをアドレスを保ったまま、コメント、バージョン履歴、お気に入りと一緒に移し、ここには何も残りません。移動すると、以下に挙げるつながりが切れます。",
+    "moveNote": "移動では、サブページとデータベースをアドレスを保ったまま、コメント、バージョン履歴、お気に入りと一緒に移し、ここには何も残りません。",
+    "cutsFollow": "移動すると、以下に挙げるつながりが切れます。",
     "nothingCut": "解除されるリレーションや共有はありません。",
     "cutRelations_other": "ここに残るデータベースとの{{count}}件のリレーション（{{valuesText}}）は切断され、削除されたプロパティに移動します。",
     "cutRelationValues_other": "{{count}}件の値",
-    "cutPeople_other": "現在このページを開くことができる{{count}}名のユーザーが、開けなくなります。",
+    "cutPeople_other": "現在このページを開くことができる{{count}}人のユーザーが、開けなくなります。",
     "cutPeopleAtLeast_other": "現在このページを開ける{{count}}人以上のユーザーが、開けなくなります。",
     "cutShares_other": "{{count}}件の共有が終了します。",
     "cutLinks_other": "{{count}}件の公開リンクまたは招待リンクが終了します。",

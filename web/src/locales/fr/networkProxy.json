@@ -21,7 +21,7 @@
   "noProxy": "Accès direct",
   "username": "Utilisateur (facultatif)",
   "password": "Mot de passe",
-  "unchanged": "Inchangée",
+  "unchanged": "Inchangé",
   "clearPassword": "Oublier le mot de passe",
   "help": "Les hôtes contactés directement sont séparés par des virgules : noms (.corp.example pour ses sous-domaines), adresses et plages telles que 10.0.0.0/8. Les adresses de cet ordinateur sont toujours contactées directement. Le mot de passe est enregistré chiffré et n’est plus jamais affiché.",
   "invalid": "Saisissez une adresse http:// ou https:// avec son port.",

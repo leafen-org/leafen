@@ -1,10 +1,10 @@
 // The keys while an editor opens its file. The file is drawn to read the moment it comes (firstLook.ts) and looks like
 // one to write in, so what is pressed and typed over it is kept, in its order, and goes into the file once the editor
-// has it: each word where the person had pressed before it, as the original has it. Never anywhere else: where that
-// place isn't known nothing is written, and nothing is taken until the person presses one. The keys are taken by a field
-// of the page's own, unseen, so that an input method writes in it as anywhere; once the editor has them it has all.
-// Kept on the device as they come, until the editor has them (typedAhead.ts): a page gone before the file opened leaves
-// them to the file's next opening here.
+// has it: each word where the person had pressed before it. Never anywhere else: where that place isn't known nothing
+// is written, and nothing is taken until the person presses one. The keys are taken by a field of the page's own,
+// unseen, so that an input method writes in it as anywhere; once the editor has them it has all. Kept on the device as
+// they come, until the editor has them (typedAhead.ts): a page gone before the file opened leaves them to the file's
+// next opening here.
 import { windowOver } from "./keysBack";
 import { t } from "./i18n";
 import { typedAhead } from "./typedAhead";

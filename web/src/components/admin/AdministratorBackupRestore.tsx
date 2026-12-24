@@ -1,18 +1,15 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import {
-  type AdministratorBackupProgress as Progress,
+  administratorErrorCodes,
   type AdministratorReplica as Replica,
+  type AdministratorReplicaLacks,
   type AdministratorScheduledBackup as Schedule,
   type AdministratorScheduledBackupSnapshot as Snapshot,
 } from "../../administratorWire.generated";
 import { LeafenApiError } from "../../apiTransport";
-import dialogStyles from "../WorkspaceCreateDialog.module.css";
-import { styles as settingsStyles } from "../account/accountSettingsStyles";
 import { displayDateTime } from "@/lib/displayDate";
-import { Backdrop, useOverlayLayer } from "../../lib/overlayLayer";
 import { canRestartPackagedServer, restartPackagedServer } from "../../lib/packagedServerRestart";
 import { awaitRestoredServer, stopAwaitingRestoredServer } from "@/lib/restoredPlace";
 import { focusWhenFree } from "@/lib/focusThroughWaits";
@@ -22,18 +19,18 @@ import dataStyles from "./AdministratorDataManagement.module.css";
 import { BackupOpener } from "./BackupProtection";
 import { ReadFailed } from "../ReadFailed";
 import { BackupFolderRestoreCommand, type RestoreWay } from "./BackupRestoreCommand";
+import { BackupRestoreDialog, type RestoreAsk as Ask } from "./BackupRestoreDialog";
 import { BackupProgressLine } from "./BackupProgress";
 import { BackupSnapshotList, backupSnapshotLabel } from "./BackupSnapshotList";
 import { ServiceDataRestore, useServiceDataName, useServiceRestoreBack } from "./ServiceDataRestore";
 import { SettingRow } from "./AdministratorSettingRows";
+import { RestoreKept } from "./RestoreKept";
+import { ReplicaLacks } from "./ReplicaLacks";
 import { listMessage, restoreMessage } from "./backupRestoreMessages";
 import { backupFailureDetails, backupRefusalDetails } from "./scheduledBackupFailure";
 
 // While a backup is put together, its window looks at how far it has got this often.
 const PROGRESS_POLL_MS = 1500;
-
-type Ask = { kind: "restore"; snapshot: Snapshot } | { kind: "undo" } | { kind: "replica"; label: string }
-  | { kind: "service"; service: string; named: string; snapshot: Snapshot };
 
 /**
  * Restoring the server from one of its folder backups: the backup replaces
@@ -67,6 +64,8 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
   const [error, setError] = useState("");
   // A stopped restore's reason in the place's own words, under why it stopped.
   const [errorReason, setErrorReason] = useState("");
+  // What the replica asked for lacks: nothing was restored yet, and confirmed again it is restored without that.
+  const [lacks, setLacks] = useState<AdministratorReplicaLacks | null>(null);
   // A failed read of the list, said where it shows with a way to read again.
   const [readFailed, setReadFailed] = useState("");
   // Opening the backups with their code or password reads the list again.
@@ -127,6 +126,7 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
           setError(restoreMessage(new LeafenApiError(result.schedule.lastRestore.errorCode, 422, "", ""), result.schedule.target, t));
           const last = result.schedule.lastRestore;
           setErrorReason(backupFailureDetails(last.errorReason, last.errorCause, last.errorCode, t));
+          if (last.lacks) setLacks(last.lacks);
         }
       }, () => {
         if (!controller.signal.aborted) timer = window.setTimeout(look, PROGRESS_POLL_MS);
@@ -203,6 +203,10 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
         // What the place or the system said comes with the refusal itself: the
         // last restore kept may be another, one this refusal never reached.
         setErrorReason(backupRefusalDetails(cause, t));
+      }
+      if (cause instanceof LeafenApiError && cause.code === administratorErrorCodes.replicaIncomplete) {
+        const said = await api.scheduledBackup(session).catch(() => null);
+        if (mounted.current) setLacks(said?.schedule.lastRestore?.lacks ?? null);
       }
     } finally {
       if (mounted.current) setBusy(false);
@@ -297,11 +301,12 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
           <p className={styles.emailProviderMeta}>
             {t("restore.restored", { time: formatTime(schedule.restoredAt), name: snapshotTime(schedule.restoredSnapshot, t) })}
           </p>
+          {schedule.restoredWithout ? <ReplicaLacks lacks={schedule.restoredWithout} went /> : null}
           {schedule.restoreUndoUntil ? (
             <div className={dataStyles.actions}>
               <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => setAsk({ kind: "undo" })}
                 data-backup-restore-undo>
-                {t("restore.undo", { time: formatTime(schedule.restoreUndoUntil) })}
+                {t(schedule.restoreUndoUntilBackup ? "restore.undoUntilBackup" : "restore.undo", { time: formatTime(schedule.restoreUndoUntil) })}
               </button>
             </div>
           ) : null}
@@ -345,15 +350,17 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
           onChoose={(snapshot) => setAsk({ kind: "restore", snapshot })} />
       )}
       {!schedule.setByEnvironment && !pending && ((replica && !replica.readable) || snapshots?.some((snapshot) => snapshot.sealed && !snapshot.readable && !snapshot.damaged)) ? (
-        <BackupOpener session={session} onSchedule={(next) => { onSchedule(next); setOpened((count) => count + 1); }} />
+        <BackupOpener session={session} target={schedule.target} onSchedule={(next) => { onSchedule(next); setOpened((count) => count + 1); }} />
       ) : null}
       {readFailed && snapshots !== null ? <ReadFailed message={readFailed} onRetry={() => { setReadFailed(""); setOpened((count) => count + 1); }} /> : null}
       {error && snapshots !== null && !ask ? <p className={dataStyles.live} data-error="true" role="alert">{error}</p> : null}
       {error && errorReason && snapshots !== null && !ask ? <p className={dataStyles.live} data-backup-restore-reason>{errorReason}</p> : null}
       {ask ? (
-        <RestoreDialog
+        <BackupRestoreDialog session={session}
           ask={ask}
+          undoKeeps={schedule.restoreUndoKeeps === true}
           anyway={anyway}
+          lacks={lacks}
           label={ask.kind === "restore" || ask.kind === "service" ? backupSnapshotLabel(ask.snapshot, snapshots ?? [])
             : ask.kind === "replica" ? ask.label : ""}
           manual={manual}
@@ -361,14 +368,14 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
           progress={watching && schedule.progress?.kind === "restore" ? schedule.progress : null}
           error={error}
           reason={errorReason}
-          onClose={() => { if (!working) { setAsk(null); setError(""); setErrorReason(""); } }}
+          onClose={() => { if (!working) { setAsk(null); setError(""); setErrorReason(""); setLacks(null); } }}
           onConfirm={() => {
             // A server that starts itself again for it is waited for from
             // now: it may be back before this screen sees it go.
             if (!manual && ask.kind !== "service") awaitRestoredServer(session);
             void run(() => (ask.kind === "undo"
               ? api.undoScheduledBackupRestore(session)
-              : ask.kind === "replica" ? api.restoreReplica(session, anyway)
+              : ask.kind === "replica" ? api.restoreReplica(session, { takeOver: anyway, withoutMissing: lacks !== null })
                 : ask.kind === "service" ? api.restoreServiceFromBackup(session, ask.snapshot.name, ask.service)
                   : api.restoreScheduledBackup(session, ask.snapshot.name)));
           }}
@@ -382,73 +389,13 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
         {way?.restoreRuns ? <BackupFolderRestoreCommand way={way} schedule={schedule}
           newest={snapshots?.find((snapshot) => snapshot.readable || (snapshot.sealed && !snapshot.damaged)) ?? null} /> : null}
       </details> : null}
+      {/* Under the backups it isn't one of. */}
+      {!pending && !restarting ? <RestoreKept session={session} kept={schedule.restoreKept ?? []} locked={working} run={run} /> : null}
     </section>
     {/* A service's data alone, under the server's: its own file, back from a backup that holds it. */}
     <ServiceDataRestore services={schedule.services ?? []} snapshots={snapshots ?? []} locked={working || Boolean(pending) || restarting}
       serviceName={serviceName} nameOf={(name) => snapshotTime(name, t)} onChoose={(service, snapshot) => setAsk({ kind: "service", service, named: serviceName(service), snapshot })} />
   </>);
-}
-
-function RestoreDialog({ ask, anyway, label, manual, busy, progress, error, reason, onClose, onConfirm }: {
-  ask: Ask;
-  /** Its confirmation takes the replica over from a server still sending to it. */
-  anyway: boolean;
-  /** The chosen backup as the list names it. */
-  label: string;
-  manual: boolean;
-  busy: boolean;
-  /** How far the backup being put together has got. */
-  progress: Progress | null;
-  /** Why it was refused, here where it shows: the list behind the window is out of sight. */
-  error: string;
-  /** What the place or the system said of it. */
-  reason: string;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  const { t } = useTranslation(["serverConsole", "common"]);
-  const titleId = useId();
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  // A step that replaces the server's data starts on "cancel".
-  const { zIndex } = useOverlayLayer(true, { kind: "alertdialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: onClose,
-    initialFocus: cancelRef });
-
-  const undo = ask.kind === "undo";
-  const dialog = (
-    <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }}>
-      <Backdrop className={dialogStyles.backdrop} onClick={onClose} disabled={busy} />
-      <section ref={dialogRef} className={dialogStyles.dialog} role="alertdialog" aria-modal="true"
-        aria-labelledby={titleId} aria-busy={busy || undefined} tabIndex={-1} data-backup-restore-dialog>
-        <header className={dialogStyles.header}>
-          <h2 id={titleId}>{undo ? t("restore.undoTitle")
-            : ask.kind === "service" ? t("restore.serviceConfirmTitle", { service: ask.named }) : t("restore.confirmTitle")}</h2>
-        </header>
-        <div className={dialogStyles.body}>
-          <p className={dialogStyles.message}>{undo
-            ? t("restore.undoBody")
-            : ask.kind === "replica" ? t("restore.replicaConfirmBody", { name: label })
-              : ask.kind === "service" ? t("restore.serviceConfirmBody", { service: ask.named, time: label })
-                : t(ask.snapshot.otherServer ? "restore.confirmBodyOtherServer" : "restore.confirmBody", { time: label })}</p>
-          <p className={dialogStyles.message}>{manual ? t("restore.restartInApp") : t("restore.restartAutomatic")}</p>
-          {progress ? <BackupProgressLine progress={progress} /> : null}
-          {error ? <p className={dataStyles.live} data-error="true" role="alert">{error}</p> : null}
-          {error && reason ? <p className={dataStyles.live} data-backup-restore-reason>{reason}</p> : null}
-          <div className={dialogStyles.actions}>
-            <button ref={cancelRef} type="button" className={dialogStyles.cancel} onClick={onClose} disabled={busy}>
-              {t("common:actions.cancel")}
-            </button>
-            <button type="button" className={settingsStyles.dangerButton} onClick={onConfirm} disabled={busy}
-              data-backup-restore-confirm>
-              {busy ? t("restore.preparing") : undo ? t("restore.undoConfirm") : anyway ? t("restore.replicaTakeOverAnyway") : t("restore.confirm")}
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-  return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }
 
 /**
@@ -460,7 +407,7 @@ function RestoreDialog({ ask, anyway, label, manual, busy, progress, error, reas
  * started, whose reason shows here.
  */
 export function restoreShownWithoutPlace(schedule: Schedule) {
-  return Boolean((schedule.restorePending && schedule.restorePending !== "reset") || schedule.restoreUndoUntil || schedule.restoreFailed
+  return Boolean((schedule.restorePending && schedule.restorePending !== "reset") || schedule.restoreUndoUntil || schedule.restoreKept?.length || schedule.restoreFailed
     || schedule.services?.some((service) => service.maintenance));
 }
 
@@ -469,11 +416,14 @@ function formatTime(value: string) {
   return displayDateTime(value) || value;
 }
 
-// The continuous replica as the list names it: whose, and its last change.
+// The continuous replica as the list names it: whose, and its last change
+// where the server could read it — a sealed replica it can't open yet has none.
 function replicaLabel(replica: Replica, t: Translate) {
   const time = replica.lastChangeAt ? formatTime(replica.lastChangeAt) : "";
-  if (replica.owner === "this") return t("restore.replicaThis", { time });
-  return replica.ownerOrigin ? t("restore.replicaOther", { time, address: replica.ownerOrigin }) : t("restore.replicaOtherUnknown", { time });
+  const address = replica.ownerOrigin;
+  if (replica.owner === "this") return time ? t("restore.replicaThis", { time }) : t("restore.replicaThisUntimed");
+  if (address) return time ? t("restore.replicaOther", { time, address }) : t("restore.replicaOtherUntimed", { address });
+  return time ? t("restore.replicaOtherUnknown", { time }) : t("restore.replicaOtherUnknownUntimed");
 }
 
 // A snapshot is named by the time it was taken, as 20261004T063601Z; a

@@ -153,6 +153,12 @@ var parameterTypes = map[string]bool{"string": true, "boolean": true, "integer":
 // ("slack#/types/user_id").
 func (parameter Parameter) Kind() string { return strings.TrimPrefix(parameter.Type, "slack#/types/") }
 
+// Where a manifest is told what its functions need of its settings.
+const (
+	FunctionEventAt = "/settings/event_subscriptions/bot_events"
+	FunctionOrgAt   = "/settings/org_deploy_enabled"
+)
+
 func (manifest Manifest) checkFunctions(wrong func(pointer, format string, args ...any)) {
 	if len(manifest.Functions) > MostFunctions {
 		wrong("/functions", "At most %d", MostFunctions)
@@ -178,5 +184,12 @@ func (manifest Manifest) checkFunctions(wrong func(pointer, format string, args 
 	}
 	if len(manifest.Functions) > 0 && manifest.Settings.Events.URL == "" && !manifest.Settings.Socket && !manifest.Hosted() {
 		wrong("/functions", "Functions require either Request URL or Socket Mode Enabled")
+	}
+	// Those the app runs itself are told of each run by an event, wherever the app is let in.
+	if len(manifest.Functions) > 0 && !manifest.Hosted() && !slices.Contains(manifest.Settings.Events.Bot, "function_executed") {
+		wrong(FunctionEventAt, "A settings/event_subscriptions/bot_events function_executed event subscription is required when app has at least 1 function")
+	}
+	if manifest.Settings.Runtime == RuntimeRemote && !manifest.Settings.OrgDeploy {
+		wrong(FunctionOrgAt, "Function_runtime requires /settings/org_deploy_enabled to be true")
 	}
 }

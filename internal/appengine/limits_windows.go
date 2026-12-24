@@ -3,6 +3,7 @@
 package appengine
 
 import (
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -14,9 +15,8 @@ var workerJob windows.Handle
 
 // limitProcess puts the worker process in a job object of its own:
 // one process (it starts no others), at most 1 GB of committed memory, and
-// killed with the job; it also runs below the server's priority.
+// killed with the job.
 func limitProcess() {
-	_ = windows.SetPriorityClass(windows.CurrentProcess(), windows.BELOW_NORMAL_PRIORITY_CLASS)
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return
@@ -36,4 +36,25 @@ func limitProcess() {
 		return
 	}
 	workerJob = job
+}
+
+// runBelow puts the worker, all its threads, below the server's priority.
+func runBelow() {
+	_ = windows.SetPriorityClass(windows.CurrentProcess(), windows.BELOW_NORMAL_PRIORITY_CLASS)
+}
+
+// callPace watches the calls here, where a program below the others is given
+// a core only once none of them wants one: with every core busy, a call of a
+// few milliseconds waited for seconds, and again after each answer of its host.
+func callPace() *pace { return &pace{used: coreTime, lower: runBelow} }
+
+// coreTime is how long the worker's threads ran on a core, all together.
+func coreTime() time.Duration {
+	var made, ended, kernel, user windows.Filetime
+	if windows.GetProcessTimes(windows.CurrentProcess(), &made, &ended, &kernel, &user) != nil {
+		return 0
+	}
+	// Each is in hundreds of nanoseconds, in two halves.
+	whole := func(each windows.Filetime) int64 { return int64(each.HighDateTime)<<32 | int64(each.LowDateTime) }
+	return time.Duration(100 * (whole(kernel) + whole(user)))
 }

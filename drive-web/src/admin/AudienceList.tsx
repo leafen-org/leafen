@@ -5,7 +5,7 @@ import { Icon } from "../icons";
 import { ConsoleLink } from "./parts";
 import type { AdminData } from "./useAdmin";
 
-/** The most a setting offers, as the original's. */
+/** The most a setting offers. */
 const most = 5;
 
 /** The audiences of a setting's value, by their IDs. */

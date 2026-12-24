@@ -1,8 +1,8 @@
-// What the reader hears of an item and their reminder about it, as Slack's
-// item menu has them: "알림 받기" (none) or "알림 켬" with what is heard —
-// all their activity on it, its comments, its fields' updates or none — and
-// "이에 대한 리마인더 받기", or "리마인더 편집" with when it is due, a to-do of
-// the item at a time picked, or one of their own ("사용자 지정..."), or none.
+// What the reader hears of an item and their reminder about it, in the item's
+// menu: "알림 받기" (none) or "알림 켬" with what is heard — all their activity
+// on it, its comments, its fields' updates or none — and "이에 대한 리마인더
+// 받기", or "리마인더 편집" with when it is due, a to-do of the item at a time
+// picked, or one of their own ("사용자 지정..."), or none.
 import { useEffect, useState, type ReactNode } from "react";
 
 import { act } from "../act";
@@ -11,6 +11,7 @@ import { CustomTime } from "../CustomTime";
 import * as I from "../icons";
 import { reminderChoices } from "../schedule";
 import { Submenu, SubmenuRow } from "../Submenu";
+import type { TodoObject } from "../todosWire.generated";
 import { fromNow } from "../useTodos";
 import type { Word } from "../words";
 import { useList } from "./Cell";
@@ -32,12 +33,13 @@ type Notes = {
 export function useItemNotes(item: string, done: () => void): Notes {
   const list = useList();
   const { t } = list;
-  const [known, setKnown] = useState<{ level: string; reminder?: { id: string; date_due?: number } } | null>(null);
+  // The reader's reminder about it is their to-do of it, as todos.list has one.
+  const [known, setKnown] = useState<{ level: string; reminder?: TodoObject } | null>(null);
   const [custom, setCustom] = useState(false);
   useEffect(() => {
     let alive = true;
     void callMethod("subscriptions.listRecord.get", { list_id: list.id, id: item }).then((answer) => {
-      if (alive && answer.ok) setKnown({ level: String(answer.level), reminder: answer.reminder as { id: string; date_due?: number } | undefined });
+      if (alive && answer.ok) setKnown({ level: String(answer.level), reminder: answer.reminder as TodoObject | undefined });
     });
     return () => {
       alive = false;
@@ -57,6 +59,7 @@ export function useItemNotes(item: string, done: () => void): Notes {
     asking: custom && (
       <CustomTime
         t={t}
+        language={list.language}
         title={t("reminderTitle")}
         reminder
         onClose={done}
@@ -75,7 +78,7 @@ type RowProps = { notes: Notes; open: boolean; onOpen: () => void; onClose: () =
 function TwoLines(props: RowProps & { title: string; now: string; children: ReactNode }) {
   return (
     <SubmenuRow open={props.open} onOpen={props.onOpen} onClose={props.onClose} row={<><span className="m-menu-two"><span>{props.title}</span><small>{props.now}</small></span><I.CaretRight size={14} /></>}>
-      <Submenu className="m-submenu-right">{props.children}</Submenu>
+      <Submenu>{props.children}</Submenu>
     </SubmenuRow>
   );
 }
@@ -121,7 +124,7 @@ export function RemindRow(props: RowProps & { item: Item }) {
   if (due === undefined)
     return (
       <SubmenuRow open={props.open} onOpen={props.onOpen} onClose={props.onClose} row={<><span>{t("activityRemind")}</span><I.CaretRight size={14} /></>}>
-        <Submenu className="m-submenu-right">{choices}</Submenu>
+        <Submenu>{choices}</Submenu>
       </SubmenuRow>
     );
   return <TwoLines {...props} title={t("editReminder")} now={t("dueLine", { when: fromNow(list.language, due) })}>{choices}</TwoLines>;

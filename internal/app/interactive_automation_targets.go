@@ -185,7 +185,8 @@ func interactiveAutomationDatabasePage(app core.App, authorization pageAuthoriza
 	}
 	if pageID != authorization.Page.Id {
 		if err := authorizeInteractiveAutomationTargetPage(app, authorization, pageID); errors.Is(err, errInteractiveAutomationNotFound) {
-			return "", gone
+			words := automationDatabaseClosedWords(app, authorization.Workspace.PrincipalID, pageID)
+			return "", refusalKeepingHold(err, refusalOnPage(automationNotFound("target.databaseId %s", words), pageID))
 		} else if err != nil {
 			return "", err
 		}
@@ -195,10 +196,18 @@ func interactiveAutomationDatabasePage(app core.App, authorization pageAuthoriza
 
 // authorizeInteractiveAutomationTargetPage lets a run write a database on
 // another page: one in the same workspace, not in the trash, whose body the
-// person running may change. Anything else reads as not found.
+// person running may change. Anything else reads as not found; one an
+// operation holds for a while says so with it (refusedAsHeld).
 func authorizeInteractiveAutomationTargetPage(app core.App, authorization pageAuthorization, pageID string) error {
 	target, err := authorizePageBody(app, authorization.Workspace.PrincipalID, pageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
+		busy, heldErr := pageHeldForNow(app, pageID)
+		if heldErr != nil {
+			return heldErr
+		}
+		if busy != "" {
+			return heldRefusal{busy: busy, cause: errInteractiveAutomationNotFound}
+		}
 		return errInteractiveAutomationNotFound
 	}
 	if err != nil {

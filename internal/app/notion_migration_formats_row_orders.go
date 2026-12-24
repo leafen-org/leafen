@@ -66,8 +66,8 @@ func settleNotionMigrationReadRowOrders(app core.App, jobID, migrationID string)
 // it (RowsOf, takeNotionMigrationFormats), or the view's own from a reading
 // kept before. One whose order Leafen didn't take, or with more rows than a
 // view places, is left.
-func (matcher *notionMigrationFormatsMatcher) viewRows(viewType string, format *notionMigrationViewFormat, config map[string]any) error {
-	if _, manual := notionImportManualOrderViews[viewType]; !manual {
+func (matcher *notionMigrationFormatsMatcher) viewRows(view databaseViewAuthority, format *notionMigrationViewFormat, config map[string]any) error {
+	if _, manual := notionImportManualOrderViews[view.Type]; !manual {
 		return nil
 	}
 	if format.RowsNotTaken {
@@ -112,6 +112,21 @@ func (matcher *notionMigrationFormatsMatcher) viewRows(viewType string, format *
 		format.Left = append(format.Left, "rows")
 	} else {
 		config["rowOrder"] = order
+		return matcher.subitemsPlaced(view, config)
 	}
 	return nil
+}
+
+// subitemsPlaced keeps a view's sub-items in their parents' order beside the
+// order people put its rows in (notion_import_subitem_order.go).
+func (matcher *notionMigrationFormatsMatcher) subitemsPlaced(view databaseViewAuthority, config map[string]any) error {
+	pair, _, err := notionImportSubitemsOn(matcher.app, view.DataSourceID)
+	if err != nil || pair == nil || !notionImportShowsSubitemsNested(view.Type, config) {
+		return err
+	}
+	families, err := notionImportSubitemFamilies(matcher.app, view.DataSourceID, pair)
+	if err != nil {
+		return err
+	}
+	return placeNotionImportSubitems(config, families, nil)
 }

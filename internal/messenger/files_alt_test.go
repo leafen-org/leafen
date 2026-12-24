@@ -61,8 +61,8 @@ func TestFileAlt(t *testing.T) {
 	}
 }
 
-// A message with files reads as any message that carries them, as Slack's
-// (file_share is how it is told as it comes); its sender still edits it.
+// A message with files reads as any message that carries them (file_share is
+// how it is told as it comes); its sender still edits it.
 func TestFileShareSubtype(t *testing.T) {
 	routes, service := serverWith(t)
 	filesFor(service)

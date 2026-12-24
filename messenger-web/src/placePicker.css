@@ -1,0 +1,67 @@
+/* A workspace picked from the reader's (PlacePicker.tsx), and the list a channel's workspaces are
+   written into (ChannelPlaces.tsx) has under it. */
+.m-place-picker {
+  position: relative;
+}
+.m-place-picker-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m-text-bright);
+  font: inherit;
+  font-size: 18px;
+  text-align: start;
+}
+.m-place-picker-box > input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.m-place-picker-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  padding: 4px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  z-index: 6;
+}
+.m-place-picker-list[data-up] {
+  inset-block: auto calc(100% + 2px);
+}
+.m-place-picker-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-block: 4px; padding-inline: 8px 16px;
+  color: var(--m-text-bright);
+  text-align: start;
+}
+.m-place-picker-list button:is(:hover, [data-at], :focus-visible) {
+  background: var(--m-hover);
+}
+.m-place-picker-list button[aria-selected="true"] {
+  color: var(--m-link);
+}
+.m-place-picker-list .m-suggest-enter {
+  margin-inline-start: auto;
+}
+.m-place-picker-tick {
+  display: inline-flex;
+  width: 14px;
+}

@@ -141,6 +141,9 @@ type apiBodyKept struct {
 	io.ReadCloser
 	read  []byte
 	ended bool
+	// once is a body its route reads straight from its sender
+	// (readBodyOnce): past what is kept of it, it can't be read again.
+	once bool
 	apiBodyComing
 }
 

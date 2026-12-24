@@ -18,10 +18,11 @@ import (
 
 // The workflows an app brings, run by the workflows' own engine
 // (workflow_engine.go): each of its triggers is a workflow whose steps are
-// the app's functions and Slack's (app_workflow_steps.go). What its steps
-// do is done as the app's bot, which reaches no further than the app does.
+// the app's functions and the built-in ones (app_workflow_steps.go). What its
+// steps do is done as the app's bot, which reaches no further than the app
+// does.
 
-// slackStep begins the type of a step that is one of Slack's functions.
+// slackStep begins the type of a step that is one of the built-in functions.
 const slackStep = "slack:"
 
 // triggerKinds are what starts a workflow, by an app's kinds of triggers.
@@ -269,8 +270,8 @@ func givenInputs(call *slackapi.Call, workflow store.Workflow) (map[string]any, 
 	return kept, nil
 }
 
-// hookPasses reads a web request's body as what happened for an app's
-// trigger: flat, as Slack's; and whether its filter holds for it.
+// hookPasses reads a web request's body as what happened for an app's trigger:
+// flat; and whether its filter holds for it.
 func hookPasses(workflow store.Workflow, given map[string]any) (bool, error) {
 	for _, value := range given {
 		switch value.(type) {

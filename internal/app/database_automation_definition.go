@@ -181,6 +181,7 @@ func advanceDatabaseAutomationFrontierOf(
 	}).Row(&frontier)
 	if err == nil {
 		announceDatabaseAutomationsAfterCommit(app, pageID)
+		err = notePeopleRuleWaitsMayEnd(app, workspaceID)
 	}
 	return frontier, err
 }

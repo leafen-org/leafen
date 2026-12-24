@@ -1,0 +1,127 @@
+/* Someone, wherever they are shown: what is said of their account, the conversations with them, and
+   the card their name shows. */
+/* An account deactivated, or not made yet, said at the photo's foot. */
+.m-profile-state {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 36px;
+  padding-inline: 12px 16px;
+  border-radius: 0 0 12px 12px;
+  background: var(--m-photo-foot);
+  color: var(--m-on-accent);
+  font: 900 13px/19.5px var(--m-font);
+}
+.m-profile-state.m-profile-gone {
+  gap: 8px;
+  background: var(--m-raised);
+  color: var(--m-text-dim);
+}
+.m-profile-state-why {
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+/* A conversation with them: its picture, and who is in it. */
+.m-profile-talk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+  text-align: start;
+}
+.m-profile-talk > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-profile-talk:hover > span:last-child {
+  text-decoration: underline;
+}
+.m-profile-card {
+  position: fixed;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 342px;
+  padding: 0 0 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  box-shadow: 0 4px 12px var(--m-shadow);
+}
+/* Pressed open (a mention), it stands over what catches the press that closes it. */
+.m-menu-catch + .m-profile-card {
+  z-index: 30;
+}
+/* What someone is here, over who they are: the workspace's owner, or gone from it — then the
+   whole card is dimmer. */
+.m-profile-card-role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 7px 7px 0 0;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  font: 700 13px/19.5px var(--m-font);
+}
+.m-profile-card-gone {
+  background: var(--m-raised);
+}
+.m-profile-card-gone :is(.m-profile-card-role, .m-profile-card-who strong) {
+  color: var(--m-text-dim);
+}
+.m-profile-card-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 16px 20.5px;
+  border-bottom: 1px solid var(--m-line);
+  color: inherit;
+  text-align: start;
+}
+/* With nothing to do with them, it ends with who they are. */
+.m-profile-card-who:last-child {
+  border-bottom: 0;
+  padding-bottom: 4.5px;
+}
+.m-profile-card-who > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-profile-card-who strong {
+  color: var(--m-text);
+  font: 900 15px/22px var(--m-font);
+}
+.m-profile-card-who small {
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-profile-card .m-profile-line {
+  margin-top: 16px;
+  padding: 0 16px;
+  line-height: 22.5px;
+}
+.m-profile-card .m-profile-buttons {
+  margin-top: 12px;
+  padding: 0 18px;
+}
+/* With nothing between, its buttons stand clear of the line over them; alone, across the card. */
+.m-profile-card-who + .m-profile-buttons {
+  margin-top: 16px;
+  padding: 0 16px;
+}
+.m-profile-card .m-profile-buttons .m-outline {
+  min-height: 28px;
+  padding: 0 12px 1px;
+  border-radius: 4px;
+  background: var(--m-view);
+  font-size: 13px;
+}

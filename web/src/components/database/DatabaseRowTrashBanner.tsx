@@ -10,6 +10,7 @@ import { useTrashLegalHoldAnswer } from "@/lib/trashLegalHolds";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import type { Session } from "@/types";
 import styles from "../page/PageArchiveBanner.module.css";
+import { joinSentences } from "@/lib/sentenceGap";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -151,7 +152,8 @@ export function DatabaseRowTrashBanner({
     <div className={`${styles.banner} ${styles.trash}`} role="status" data-row-trash-banner
       data-hold-pending={holdKnown ? undefined : ""} aria-busy={holdKnown ? undefined : true}>
       <span className={styles.message}>
-        {`${sentenceWithTime((time) => t("rowBanner.movedToTrash", { actor, when: time }), when)} ${keptByHold ? t("rowBanner.keptByHold") : t("rowBanner.deletedIn", { count: daysLeft(trashedAt) })}`}
+        {joinSentences([sentenceWithTime((time) => t("rowBanner.movedToTrash", { actor, when: time }), when),
+          keptByHold ? t("rowBanner.keptByHold") : t("rowBanner.deletedIn", { count: daysLeft(trashedAt) })])}
       </span>
       {/* Its buttons go as one group: a wider touch screen wraps them under the words together. */}
       <span className={styles.actions}>

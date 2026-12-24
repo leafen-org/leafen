@@ -5,11 +5,10 @@ import (
 	"time"
 )
 
-// An app installed over a whole organization, as Slack's organization-wide
-// (org-ready) app: installed once, by an administrator of the
-// organization, it reaches no workspace until they add it to some — those
-// it is added to are where its tokens read and what it is told of, and
-// taking it out of one leaves it installed in the others.
+// An app installed over a whole organization (an org-ready app): installed
+// once, by an administrator of the organization, it reaches no workspace until
+// they add it to some — those it is added to are where its tokens read and what
+// it is told of, and taking it out of one leaves it installed in the others.
 
 // stepAppTeams keeps the workspaces each installation over a whole
 // organization is added to. One kept before reached every workspace of its
@@ -30,16 +29,15 @@ INSERT INTO app_installation_teams (installation, workspace, added_by, added_at)
 
 // stepGrantOrg keeps, with a person's yes an app trades for its tokens,
 // whether it was to install it over their whole organization and the
-// workspaces of it they chose to add it to now — as Slack's installing page
-// asks of an app that may be (org-ready).
+// workspaces of it they chose to add it to now — asked of an app that may be
+// (org-ready).
 const stepGrantOrg = `
 ALTER TABLE oauth_grants ADD COLUMN org_install INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE oauth_grants ADD COLUMN team_ids TEXT NOT NULL DEFAULT '';
 `
 
 // stepForNewTeams keeps whether an installation over a whole organization is
-// added to each workspace made in it later (Slack's "Default for future
-// workspaces").
+// added to each workspace made in it later (default for future workspaces).
 const stepForNewTeams = `
 ALTER TABLE app_installations ADD COLUMN for_new_teams INTEGER NOT NULL DEFAULT 0;
 `

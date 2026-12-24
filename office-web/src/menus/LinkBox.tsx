@@ -1,13 +1,14 @@
-// ⌘K, Insert › Link and the toolbar's link, as the original's box under what
-// is linked: a field to search or paste a link in, with Apply; under it the
-// drive's files most lately opened (or those whose names have what is typed),
-// and the file's own places — a document's headings and bookmarks, a sheet's
-// sheets, a presentation's slides — all of them behind "Headings and
-// bookmarks". The link goes in by each engine's own command.
+// ⌘K, Insert › Link and the toolbar's link, a box under what is linked: a field
+// to search or paste a link in, with Apply; under it the drive's files most
+// lately opened (or those whose names have what is typed), and the file's own
+// places — a document's headings and bookmarks, a sheet's sheets, a
+// presentation's slides — all of them behind "Headings and bookmarks". The link
+// goes in by each engine's own command.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { shownFileName } from "@leafen/shared-web/fileNames";
 import { ArrowRightIcon, ArrowLeftIcon, BookmarkIcon, FileIcon, GlobeIcon, SearchIcon } from "@leafen/shared-web/icons";
+import { fromStart } from "@leafen/shared-web/readingSides";
 import { entered } from "../entered";
 import { t, type MessageKey } from "../i18n";
 import { whyNot } from "../protectedSheet";
@@ -28,7 +29,7 @@ function linkIn(kind: Kind, control: Control, link: Record<string, unknown>, tex
   return control.execute("insert.link", { ...link, ...(text ? { text } : {}) });
 }
 
-/** The file's own places, as the original lists them: headings and bookmarks, sheets, slides. */
+/** The file's own places: headings and bookmarks, sheets, slides. */
 async function placesOf(kind: Kind, control: Control): Promise<Target[]> {
   if (kind === "docx") {
     const { headings = [], bookmarks = [] } = (await control.execute("link.targets").catch(() => ({}))) as { headings?: { block: number; text: string }[]; bookmarks?: { name: string }[] };
@@ -43,11 +44,12 @@ async function placesOf(kind: Kind, control: Control): Promise<Target[]> {
   return slides.map((slide, at): Target => ({ label: slide.title || t("link.slide", { n: at + 1 }), kind: "place", link: { slide: at } }));
 }
 
-/** The drive's files, the lately opened first or those named with what is typed. */
+/** The drive's files, the lately opened first — but shortcuts and what the person took out of their views — or those named with what is typed. */
 async function filesLike(text: string, signal: AbortSignal): Promise<Target[]> {
+  const which = text ? `name contains '${text.replace(/['\\]/gu, "\\$&")}'` : "removedByMe = false and mimeType != 'application/vnd.google-apps.shortcut'";
   const query = new URLSearchParams({
     pageSize: "5", fields: "files(id,name,webViewLink)", orderBy: "viewedByMeTime desc",
-    q: `trashed = false and mimeType != 'application/vnd.google-apps.folder'${text ? ` and name contains '${text.replace(/['\\]/gu, "\\$&")}'` : ""}`,
+    q: `trashed = false and mimeType != 'application/vnd.google-apps.folder' and ${which}`,
   });
   const answer = await fetchSignedIn(`/drive/v3/files?${query}`, { signal }).catch(() => null);
   if (!answer?.ok) return [];
@@ -64,18 +66,18 @@ export function LinkBox({ kind, control, selected, onClose }: { kind: Kind; cont
   const [refused, setRefused] = useState<MessageKey | null>(null);
   const [places, setPlaces] = useState<Target[]>([]);
   const [allPlaces, setAllPlaces] = useState(false);
-  const [where, setWhere] = useState<{ left: number; top: number }>({ left: Math.max(16, window.innerWidth / 2 - 162), top: 160 });
+  const [where, setWhere] = useState({ insetInlineStart: Math.max(16, window.innerWidth / 2 - 162), top: 160 });
   const field = useRef<HTMLInputElement>(null);
 
-  // Under the caret, as the original's, where the engine says where it is; else under the toolbar's middle.
+  // Under the caret, where the engine says where it is; else under the toolbar's middle.
   useEffect(() => {
     void (async () => {
       const seen = (await control.uiInspect?.().catch(() => null)) as { caret?: { x: number; y: number; h: number }; canvasRect?: { x: number; y: number } } | null;
       const canvas = document.querySelector<HTMLCanvasElement>(".office-stage canvas")?.getBoundingClientRect();
       if (seen?.caret && canvas) {
-        const left = Math.min(window.innerWidth - 340, Math.max(16, canvas.left + seen.caret.x - 24));
+        const insetInlineStart = Math.min(window.innerWidth - 340, Math.max(16, fromStart(canvas.left + seen.caret.x) - 24));
         const top = Math.min(window.innerHeight - 360, canvas.top + seen.caret.y + seen.caret.h + 6);
-        setWhere({ left, top });
+        setWhere({ insetInlineStart, top });
       }
     })();
     void placesOf(kind, control).then(setPlaces);
@@ -122,7 +124,7 @@ export function LinkBox({ kind, control, selected, onClose }: { kind: Kind; cont
   return (
     <>
       <div className="link-over" onPointerDown={onClose} />
-      <div className="link-box" role="dialog" aria-label={t("link.title")} style={{ left: where.left, top: where.top }}
+      <div className="link-box" role="dialog" aria-label={t("link.title")} style={where}
         onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), onClose())}>
         {allPlaces ? (
           <>

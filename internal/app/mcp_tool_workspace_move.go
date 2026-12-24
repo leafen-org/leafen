@@ -44,10 +44,10 @@ type leafenMCPWorkspaceMoveOutput struct {
 // named in the person's words (mcp_screen_names.go).
 func leafenMCPWorkspaceMoveInstructions(language string) string {
 	return "A workspace moves to a Leafen server that people already use, of this version or newer, into an empty workspace there. " +
-		"The person makes that empty workspace on the new server, opens its " + mcpScreen(language, "settings", "workspace", "general", "workspaceMove", "workspaceMoveIn") +
+		"The person makes that empty workspace on the new server, opens its " + mcpScreen(language, "settings", "general", "workspaceMove", "workspaceMoveIn") +
 		", and pastes the code into this workspace's " + mcpScreen(language, "workspaceMoveOut") + " themselves: never ask for the code in the chat. " +
 		"The screen offers each person here the account there with the same email; someone not matched is added by name and email, to be matched under " +
-		mcpScreen(language, "settings", "workspace", "import") + " once they have an account there. Left to do: matching the rest with the person, and that to them. " +
+		mcpScreen(language, "settings", "import") + " once they have an account there. Left to do: matching the rest with the person, and that to them. " +
 		"A guest (people role 'guest', someone pages here are shared with who isn't a member) matched stays a guest there with those pages; one not matched " +
 		"keeps them by their email there, and comes in as a guest once an account there proves that address. " +
 		"From the start of the move the workspace accepts no changes here. Its pages, files, comments, mentions, who made what and its pages' edit history go, " +
@@ -55,7 +55,9 @@ func leafenMCPWorkspaceMoveInstructions(language string) string {
 		"their account there, those of someone not matched stay here, where they still open them. Left to do before the move: which go and which stay, " +
 		"said to the person. A server the workspace was moved or imported to before refuses it, " +
 		"and a code made on this same server is refused when it is checked, since the workspace is already here. sending.report compares the counts on both " +
-		"sides once it has moved. On the new server, receiving.state 'importing' with jobStatus 'completed' means the workspace has moved in, with its counts; " +
+		"sides once it has moved. sending.step 'unheard' means the new server hasn't answered since sending.unheardSince and may have the workspace " +
+		"already: the person opens it, looks, and says where the workspace is in this workspace's settings; 'apart' means it is on both servers and each " +
+		"took changes, sending.apart naming the pages, for the person to choose where it goes on. Neither deletes anything. On the new server, receiving.state 'importing' with jobStatus 'completed' means the workspace has moved in, with its counts; " +
 		"'failed' means it did not. The workspace stays here, read-only; deleting it is the person's own decision."
 }
 

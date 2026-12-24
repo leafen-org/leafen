@@ -1,12 +1,9 @@
 package app
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -33,135 +30,6 @@ import (
 // notionUnnamedLinkedDatabaseTitle is what Notion's API calls a linked
 // database without a name of its own.
 const notionUnnamedLinkedDatabaseTitle = "Untitled"
-
-// notionImportLinkedSourceKey finds what the import calls a data source a
-// linked view shows: its database, for a database's first, or the key of its
-// others. It reports false when Notion won't say.
-func notionImportLinkedSourceKey(
-	ctx context.Context, client notionProviderClient, payload *notionImportJobPayload, dataSourceID string,
-) (string, bool, error) {
-	if key, known := payload.LinkedSourceKeys[dataSourceID]; known {
-		return key, key != "", nil
-	}
-	remember := func(key string) (string, bool, error) {
-		if payload.LinkedSourceKeys == nil {
-			payload.LinkedSourceKeys = map[string]string{}
-		}
-		payload.LinkedSourceKeys[dataSourceID] = key
-		return key, key != "", nil
-	}
-	source, err := client.dataSource(ctx, dataSourceID)
-	if notionProviderRefused(err) {
-		return remember("")
-	}
-	if err != nil {
-		return "", false, err
-	}
-	databaseID := source.Parent.DatabaseID
-	if source.Parent.Type != "database_id" || databaseID == "" {
-		return remember("")
-	}
-	named := remember
-	remember = func(key string) (string, bool, error) {
-		if payload.LinkedSourceNames == nil {
-			payload.LinkedSourceNames = map[string]string{}
-		}
-		payload.LinkedSourceNames[key] = notionObjectTitle(source)
-		return named(key)
-	}
-	listed := struct {
-		DataSources []notionProviderOtherDataSource `json:"data_sources"`
-	}{}
-	err = client.requestVersion(
-		ctx, notionProviderDataSourceAPIVersion, http.MethodGet, "/v1/databases/"+url.PathEscape(databaseID), nil, &listed,
-	)
-	if notionProviderRefused(err) {
-		return remember("")
-	}
-	if err != nil {
-		return "", false, err
-	}
-	if len(listed.DataSources) > 0 && !notionImportSameID(listed.DataSources[0].ID, dataSourceID) {
-		return remember(notionImportDataSourceKey(databaseID, dataSourceID))
-	}
-	return remember(databaseID)
-}
-
-// notionImportLinkedViewSources reads the views of a database block Notion
-// refused and stages them, its title hidden as Notion hides it, or nothing
-// when it is no linked database the import can follow; with them, each one
-// whose source Notion won't give, reported, and unavailable when it had only
-// such views.
-func notionImportLinkedViewSources(
-	ctx context.Context, client notionProviderClient, payload *notionImportJobPayload, databaseID string, titleHidden bool,
-) (sources []stagedNotionSource, unavailable bool, err error) {
-	ids, cursor := []string{}, ""
-	for {
-		page, err := client.databaseViews(ctx, databaseID, cursor)
-		if notionProviderRefused(err) {
-			return nil, false, nil
-		}
-		if err != nil {
-			return nil, false, err
-		}
-		ids = append(ids, page.IDs...)
-		if !page.HasMore {
-			break
-		}
-		cursor = page.NextCursor
-	}
-	views, withheld := []stagedNotionSource{}, []stagedNotionSource{}
-	for _, id := range ids {
-		view, err := client.view(ctx, id)
-		if notionProviderRefused(err) {
-			continue
-		}
-		if err != nil {
-			return nil, false, err
-		}
-		if view.DataSourceID == nil || *view.DataSourceID == "" {
-			continue
-		}
-		key, known, err := notionImportLinkedSourceKey(ctx, client, payload, *view.DataSourceID)
-		if err != nil {
-			return nil, false, err
-		}
-		name := notionImportViewName(view.Name, view.Type)
-		if !known {
-			withheld = append(withheld, notionImportViewIssueSource(
-				databaseID, notionImportViewSourceID(databaseID, view.ID), name, notionImportIssueLinkedSourceUnavailable, len(withheld),
-			))
-			continue
-		}
-		if notionMigrationSourceKey(key) == notionMigrationSourceKey(databaseID) {
-			continue
-		}
-		plan := notionImportViewPlan{
-			ID: view.ID, Name: notionImportViewGivenName(view.Name), Type: view.Type, DataSourceKey: key, LinkedBlock: databaseID,
-			TitleHidden: titleHidden, Filter: notionImportPresentJSON(view.Filter), Sorts: notionImportPresentJSON(view.Sorts),
-			QuickFilters:  notionImportPresentJSON(view.QuickFilters),
-			Configuration: notionImportPresentJSON(view.Configuration),
-		}
-		encoded, err := json.Marshal(plan)
-		if err != nil {
-			return nil, false, err
-		}
-		if len(encoded) > notionImportViewPlanBytes {
-			plan.Filter, plan.Sorts, plan.QuickFilters, plan.Configuration, plan.Truncated = nil, nil, nil, nil, true
-			if encoded, err = json.Marshal(plan); err != nil {
-				return nil, false, err
-			}
-		}
-		views = append(views, stagedNotionSource{
-			SourceID: notionImportViewSourceID(databaseID, view.ID), Kind: "view", ParentSourceID: databaseID,
-			Position: len(views), Title: name, Text: string(encoded),
-		})
-	}
-	if len(views) == 0 {
-		return nil, len(withheld) > 0, nil
-	}
-	return append(views, withheld...), false, nil
-}
 
 // stageNotionImportLinkedBlock turns a staged database into the block a linked
 // database holds its place with.
@@ -194,6 +62,11 @@ type linkedViewPlace struct {
 	dataSourceID   string
 	reference      linkedDatabaseReferenceRow
 	ownPage, given string
+	// own is a database with sources of its own whose view shows another's
+	// (notion_import_dashboards.go), defaultView the view its block shows
+	// until its first tab, that view, takes its place.
+	own         bool
+	defaultView string
 }
 
 // linkedViewPlace reads a linked view's place, or nil when its block did not
@@ -430,22 +303,30 @@ func (place *linkedViewPlace) blockOperation(viewID string, sourceTitle string) 
 // (database_container_linked_members.go), as one made in Leafen does
 // (2026-11-24: a template's linked database with a view of each of two
 // databases the move brought came with the first view alone, said nowhere
-// but in the run's check). It gives the block's write with the sources of
+// but in the run's check); a database with sources of its own holds the source
+// a tab or widget of it shows the same way. It gives the block's write with the sources of
 // all its members, which their views may name; nil when the source is one.
 func (place *linkedViewPlace) memberOperation(
-	app core.App, owner, workspaceID string,
+	app core.App, owner, workspaceID, viewID string,
 ) (*graphOperation, map[string]graphEntityReference, error) {
 	content, err := parseDatabaseContainerBlockContent(json.RawMessage(place.block.Content))
-	if err != nil || !content.LinkedDatabaseSource || slices.Contains(content.memberDataSourceIDs(), place.dataSourceID) {
+	held := slices.Contains(content.memberDataSourceIDs(), place.dataSourceID)
+	shows := place.defaultView != "" && content.ViewID == place.defaultView
+	if err != nil || !content.LinkedDatabaseSource && !place.own || held && !shows {
 		return nil, nil, err
 	}
 	stored := map[string]any{}
 	if err := json.Unmarshal([]byte(place.block.Content), &stored); err != nil {
 		return nil, nil, err
 	}
-	stored["linkedMembers"] = append(content.LinkedMembers, databaseContainerLinkedMember{
-		DataSourceID: place.dataSourceID, SourceContainerID: place.reference.SourceContainerID,
-	})
+	if shows {
+		stored["viewId"] = viewID
+	}
+	if !held {
+		stored["linkedMembers"] = append(content.LinkedMembers, databaseContainerLinkedMember{
+			DataSourceID: place.dataSourceID, SourceContainerID: place.reference.SourceContainerID,
+		})
+	}
 	members := map[string]graphEntityReference{}
 	for _, member := range content.linkedMemberList() {
 		row, err := loadLinkedDatabaseReference(app, owner, workspaceID, member.SourceContainerID, member.DataSourceID)

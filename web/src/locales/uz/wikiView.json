@@ -11,9 +11,9 @@
   "verifyForever": "Muddatsiz",
   "verifyPickDate": "Sanani tanlang",
   "removeVerification": "Tasdiqlashni olib tashlash",
-  "welcomeTitle": "Vikiyingiz tayyor!",
-  "welcomeBody": "O‘quvchilar sahifalarni avvalgidek ko‘radi; tahrirlovchilar ularni yangilash uchun yangi vositalar oladi.",
+  "welcomeTitle": "Vikingiz tayyor!",
+  "welcomeBody": "Ko‘ruvchilar sahifalarni avvalgidek ko‘radi. Tahrirlovchilar esa sahifalarni yangilab turish uchun yangi vositalar oladi",
   "viewsTitle": "Yangi ko‘rinishlar",
-  "viewsBody": "Vikiyingizdagi narsalarni bir qarashda ko‘rish uchun “Barcha sahifalar” va “Menga tegishli sahifalar” ko‘rinishlaridan foydalaning.",
+  "viewsBody": "Vikingizdagi narsalarni bir qarashda ko‘rish uchun “Barcha sahifalar” va “O‘zimning sahifalarim” ko‘rinishlaridan foydalaning",
   "search": "Qidirish"
 }

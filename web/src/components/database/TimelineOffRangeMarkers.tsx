@@ -36,7 +36,7 @@ const TITLE_PULLED_FROM = 50;
  * beside it (.timelineBarLabel), a narrower one's staying at its own start. Where the bar's
  * shown part is too short for its title, the title runs on past the bar's end, 5px after it
  * once that end comes nearer the edge than the pulled-out title, so it slides under the table
- * with the bar.
+ * with the bar. On a phone every title stays at its bar's own start, the arrow over it.
  * Pressing the arrow brings the bar 200px in from that edge, one near the window's end
  * followed as the window is drawn again (useTimelineBringing), one past the window by
  * drawing the window again around it (onBringAway), and chooses it alone, the focus left
@@ -73,7 +73,7 @@ export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, o
     const measure = () => {
       frame = 0;
       const view = scroller.getBoundingClientRect(), rtl = readsRightToLeft(scroller), cover = timelineTableCover(scroller);
-      const shownEnd = scroller.clientWidth, pinned = cover + TITLE_PULLED_IN;
+      const shownEnd = scroller.clientWidth, pinned = cover + TITLE_PULLED_IN, phone = scroller.closest('[data-phone="true"]') !== null;
       const next: Mark[] = [];
       const titlesOut: [HTMLElement, number | null][] = [];
       for (const item of items) {
@@ -83,7 +83,7 @@ export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, o
         const titleWidth = bar.querySelector<HTMLElement>(`.${styles.timelineBarLabel!.split(" ")[0]}`)?.scrollWidth ?? 0;
         // Pulled out past the start but too long for the bar's shown part: past its end, at most where it is pulled to;
         // a bar under 50px keeps it at its own start (BAR_PADDING in), where the sticky title would have pinned it.
-        const pulled = span.start + BAR_PADDING < pinned, kept = span.length < TITLE_PULLED_FROM;
+        const pulled = !phone && span.start + BAR_PADDING < pinned, kept = span.length < TITLE_PULLED_FROM;
         const out = pulled && !kept && spanEnd - BAR_PADDING < pinned + titleWidth ? Math.min(pinned, spanEnd + TITLE_AFTER_END) : null;
         titlesOut.push([bar, out !== null ? out - span.start : pulled && kept ? BAR_PADDING : null]);
         // A short bar's title runs on past its end (.timelineBar[data-narrow]); while that shows, it is not past.

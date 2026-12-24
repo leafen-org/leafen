@@ -20,6 +20,7 @@ import { useTeamspaceInviteLink } from "./useTeamspaceInviteLink";
 import styles from "./TeamspaceSettings.module.css";
 import { nameInitial } from "@/lib/nameInitial";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { listed } from "@/lib/sentenceGap";
 
 const PAGE_SECURITY = ["disablePublishing", "disableGuests", "disableExport"] as const;
 
@@ -153,7 +154,7 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
         <div className={styles.manageRow}>
           <span className={styles.rowWords}><strong>{t("manageSection.leave")}</strong><span>{t("manageSection.leaveDescription")}</span></span>
           {/* Its owners' plain, a member's red; its tip above saying why it is dim, or what it does. */}
-          <HoverTip label={leaveLock === "group" ? t("manageSection.leaveGroup", { groupNames: (selected.membershipGroups ?? []).join(",") })
+          <HoverTip label={leaveLock === "group" ? t("manageSection.leaveGroup", { groupNames: listed(selected.membershipGroups ?? []) })
             : t(leaveLock === "default" ? "manageSection.leaveDefault" : leaveLock === "onlyOwner"
               ? "manageSection.leaveOnlyOwner" : "manageSection.leaveTip")} placement="top" wide>
             <button type="button" className={ownsSelected ? styles.secondary : styles.dangerButton} disabled={busy || Boolean(leaveLock)}

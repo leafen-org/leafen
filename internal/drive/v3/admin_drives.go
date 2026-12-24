@@ -36,6 +36,9 @@ func (api *API) adminDriveRoutes(handle func(string, func(http.ResponseWriter, *
 	handle(orgUnitsMembershipsMoveHTTPMethod+" "+strings.TrimSuffix(orgUnitsMembershipsMovePath, ":move"), api.admin(api.moveMembership))
 }
 
+// The console's shared drives are people's: an app's place (place.go), which is
+// kept as one, is none of them, and nothing here changes one.
+
 // listAdminDrives answers the console's table of shared drives: all of them,
 // or the ones the person userKey names is a member of.
 func (api *API) listAdminDrives(response http.ResponseWriter, request *http.Request, person member) {
@@ -43,31 +46,31 @@ func (api *API) listAdminDrives(response http.ResponseWriter, request *http.Requ
 	db := api.store.DB()
 	units, err := api.directory.Units(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	userKey := request.URL.Query().Get("userKey")
 	cutoff := time.Now().Add(-driveKept).UTC().Format(timeLayout)
 	theirDomains, err := api.domainsOf(ctx, member{Identity: account.Identity{UserID: userKey}, organizationID: person.organizationID})
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	theirGroups, err := api.readGroupsOf(ctx, db, userKey)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	rows, err := db.QueryContext(ctx, `SELECT d.id, d.name, COALESCE(d.org_unit_id, ''), d.created_time, COALESCE(d.deleted_time, ''),
 		COALESCE(m.email_address, ''), COALESCE(u.bytes, 0), COALESCE(u.items, 0)
 		FROM drives d LEFT JOIN members m ON m.user_id = d.created_by LEFT JOIN usage u ON u.owner_id = '' AND u.drive_id = d.id
-		WHERE d.organization_id = ? AND (? = '' AND (d.deleted_time IS NULL OR d.deleted_time >= ?)
+		WHERE d.organization_id = ? AND d.app_id IS NULL AND (? = '' AND (d.deleted_time IS NULL OR d.deleted_time >= ?)
 			OR d.deleted_time IS NULL AND EXISTS (SELECT 1 FROM permissions p WHERE p.drive_id = d.id
 				AND (`+theirs+` OR `+toDomains+`)))
 		ORDER BY d.name COLLATE NOCASE`,
 		person.organizationID, userKey, cutoff, userKey, theirGroups, theirDomains)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	type row struct {
@@ -79,7 +82,7 @@ func (api *API) listAdminDrives(response http.ResponseWriter, request *http.Requ
 		var r row
 		if err := rows.Scan(&r.id, &r.name, &r.unit, &r.created, &r.deleted, &r.creator, &r.usage, &r.items); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		all = append(all, r)
@@ -100,7 +103,7 @@ func (api *API) listAdminDrives(response http.ResponseWriter, request *http.Requ
 			CreatedTime: r.created, CreatedBy: r.creator, UsageBytes: r.usage, ItemCount: r.items, DeletedTime: r.deleted}
 		// Its unit's, as limitFor has it for one drive.
 		if values, err := api.directory.Setting(ctx, r.unit, driveStorageLimit); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		} else if values.Flag("limitEnabled") {
 			limit := int64(values.Number("limitBytes"))
@@ -122,10 +125,10 @@ func (api *API) restoreDrive(response http.ResponseWriter, request *http.Request
 	ctx := request.Context()
 	db := api.store.DB()
 	cutoff := time.Now().Add(-driveKept).UTC().Format(timeLayout)
-	result, err := db.ExecContext(ctx, `UPDATE drives SET deleted_time = NULL WHERE id = ? AND organization_id = ? AND deleted_time >= ?`,
+	result, err := db.ExecContext(ctx, `UPDATE drives SET deleted_time = NULL WHERE id = ? AND organization_id = ? AND app_id IS NULL AND deleted_time >= ?`,
 		id, person.organizationID, cutoff)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if restored, _ := result.RowsAffected(); restored == 0 {
@@ -158,7 +161,7 @@ func (api *API) moveMembership(response http.ResponseWriter, request *http.Reque
 	var result sql.Result
 	err := api.directory.InUnit(ctx, unit, func(ctx context.Context) error {
 		var err error
-		result, err = db.ExecContext(ctx, `UPDATE drives SET org_unit_id = ? WHERE id = ? AND organization_id = ?`, unit, id, person.organizationID)
+		result, err = db.ExecContext(ctx, `UPDATE drives SET org_unit_id = ? WHERE id = ? AND organization_id = ? AND app_id IS NULL`, unit, id, person.organizationID)
 		return err
 	})
 	if errors.Is(err, directory.ErrNoUnit) {
@@ -166,7 +169,7 @@ func (api *API) moveMembership(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if moved, _ := result.RowsAffected(); moved == 0 {
@@ -190,7 +193,7 @@ func (api *API) movableToUnit(ctx context.Context, person member, id, unit strin
 		return invalid("Invalid destinationOrgUnit: orgUnits/" + unit)
 	}
 	var there bool
-	err = api.store.DB().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM drives WHERE id = ? AND organization_id = ?)`, id, person.organizationID).Scan(&there)
+	err = api.store.DB().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM drives WHERE id = ? AND organization_id = ? AND app_id IS NULL)`, id, person.organizationID).Scan(&there)
 	if err == nil && !there {
 		return &apiError{status: http.StatusNotFound, reason: "notFound", message: "Shared drive not found: " + id}
 	}

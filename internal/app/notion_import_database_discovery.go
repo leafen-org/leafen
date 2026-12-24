@@ -115,10 +115,12 @@ func (r *durableJobRunner) discoverNotionDatabaseChunk(
 					SourceID: pageSourceID, Kind: "page", ParentSourceID: staged.ParentSourceID,
 					ParentKind: staged.ParentKind, Position: staged.Position,
 					Title: notionObjectTitle(database), Text: notionImportPageSourceText(database),
+					// A wiki's page holds its Home's blocks, read later (notion_import_wiki.go).
+					DiscoveryStatus: notionImportWikiHomeDiscovery(database),
 				}}
 				staging = []stagedNotionSource{{
 					SourceID: databaseID, Kind: "database", ParentSourceID: pageSourceID,
-					ParentKind: "page", Position: 0, Title: staged.Title, Text: staged.Text,
+					ParentKind: "page", Position: notionImportHeldDatabasePosition(database), Title: staged.Title, Text: staged.Text,
 				}}
 			}
 		}
@@ -150,7 +152,7 @@ func (r *durableJobRunner) discoverNotionDatabaseChunk(
 			return errors.New(errorCodeNotionImportProviderFailed)
 		}
 		payload.ActiveDatabaseID = databaseID
-		payload.DatabaseDataSourceID = first.ID
+		payload.DatabaseDataSourceID, payload.DatabaseWiki = first.ID, notionProviderIsWiki(database)
 		payload.DatabasePropertyCursor = propertyCursor
 		payload.DatabasePropertyFingerprint = fingerprint
 		payload.DatabasePropertiesComplete = propertiesComplete
@@ -255,12 +257,13 @@ func notionDatabasePropertyChunk(
 		start = index + 1
 	}
 	end := min(start+limit, len(names))
+	titles := notionImportPropertyNames(database.Properties)
 	sources := make([]stagedNotionSource, 0, end-start)
 	issues := []stagedNotionSource{}
 	for offset, name := range names[start:end] {
 		property := database.Properties[name]
 		sourceID := notionPropertySourceID(database.ID, property.ID)
-		title := notionImportPropertyName(name, property)
+		title := titles[name]
 		plan, reasons, supported := notionImportPropertyPlanFor(database, name, property)
 		if !supported {
 			issues = append(issues, notionImportPropertyIssueSource(

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -9,6 +9,7 @@ import type {
 import { ComposeIcon, Copy, CountChevronDown, DotsHorizontal, DragHandleIcon, FileBlank, FlagIcon, ICON_SIZES, MenuIcon, Plus, RepeatIcon, SplitChevronDown, Trash } from "@/icons/leafen";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { graphPositionBetween } from "@/lib/graphPosition";
+import { arrangeMenu, type MenuLine } from "@/lib/menuOrder";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
 import { placeAround, placeBeside, popoverAnchorOf, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -25,6 +26,7 @@ import styles from "./databaseSheet";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { GuideHelpButton } from "@/components/GuideHelp";
+import { ownWords } from "@/lib/textDirection";
 
 /** Whether a database's templates were read, or kept here from a read before; "away" while the server isn't there to give them. */
 export type TemplatesRead = boolean | "away";
@@ -201,7 +203,7 @@ function TemplateMenuContent({ databaseTitle, templates, templatesRead, writable
     }
   }, { live: true });
   return <>
-    <div ref={headRef} className={styles.templateMenuHead}><span>{t("templateMenu.title")}</span><span>{databaseTitle}</span><GuideHelpButton place="templates" words="help" mark="regular" /></div>
+    <div ref={headRef} className={styles.templateMenuHead}><span>{t("templateMenu.title")}</span><span {...ownWords()}>{databaseTitle}</span><GuideHelpButton place="templates" words="help" mark="regular" /></div>
     {available.length >= TEMPLATE_FILTER_FROM ? <PageActionSearch className={styles.templateMenuFilter} label={t("templateMenu.filter")}
       value={query} inputRef={filterRef} marker="template-menu-filter" onChange={setQuery} /> : null}
     {shown.map((template, index) => (
@@ -263,7 +265,7 @@ export function DatabaseTemplateMenuBeside({ anchor, onClose, ...actions }: Data
   );
 }
 
-type TemplateMenuAction = { key: string; label: string; icon: React.ReactNode; value?: string; run(): void | Promise<boolean> };
+type TemplateMenuAction = { key: MenuLine; label: string; icon: React.ReactNode; value?: string; run(): void | Promise<boolean> };
 
 /**
  * A row of the template menu: using it makes a page from it; its "⋯" holds
@@ -287,6 +289,7 @@ function TemplateMenuRow({ lead, icon, name, isDefault, onUse, actions, repeat, 
   const { t } = useTranslation("databaseView");
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLDivElement>(null);
+  const parts = arrangeMenu("plain", actions, (action) => action.key);
   // Over the page, not inside the scrolling template menu: 12px left of
   // the "⋯", its top on the button's.
   const place = usePopoverPlacement(menuRef, open && buttonRef.current
@@ -295,8 +298,9 @@ function TemplateMenuRow({ lead, icon, name, isDefault, onUse, actions, repeat, 
     inside: () => [buttonRef.current], returnFocusRef: buttonRef });
   const [choosing, setChoosing] = useState(false), chooserRef = useRef<HTMLDivElement>(null);
   // Right under its "복제 주기" line, its start on the line's.
-  const chooserPlace = usePopoverPlacement(chooserRef, choosing && open && menuRef.current?.firstElementChild
-    ? (size, viewport) => placeAround(popoverAnchorOf(menuRef.current!.firstElementChild!), size, viewport, { align: "start", gap: 0 }) : null,
+  const repeatRow = choosing && open ? menuRef.current?.querySelector("[data-template-action='repeat']") : null;
+  const chooserPlace = usePopoverPlacement(chooserRef, repeatRow
+    ? (size, viewport) => placeAround(popoverAnchorOf(repeatRow), size, viewport, { align: "start", gap: 0 }) : null,
   // The chooser keeps its own layer: Escape and a press outside ask before dropping a change.
   [choosing, open], undefined, false);
   // A repeating template's blue mark before its "⋯" opens its "주기 편집" under it.
@@ -306,7 +310,7 @@ function TemplateMenuRow({ lead, icon, name, isDefault, onUse, actions, repeat, 
     ? (size, viewport) => placeAround(popoverAnchorOf(markRef.current!), size, viewport, { align: "start", gap: 2 }) : null,
   [marked], undefined, false);
   // Opened by the pointer it lights no row till the pointer or a key moves in, from the keyboard its first.
-  const menu = useNativeMenu({ items: actions, open, menuRef, label: t("templateMenu.actions", { name }), keyOf: (action) => action.key, quietOnPointer: true,
+  const menu = useNativeMenu({ items: parts.flatMap((part) => part.rows), open, menuRef, label: t("templateMenu.actions", { name }), keyOf: (action) => action.key, quietOnPointer: true,
     textOf: (action) => action.label, onAction: (action) => {
       if (action.key === "repeat" && repeat) { setChoosing(true); return; }
       // "기본으로 설정" asks over this menu, kept open behind the question: an answer closes it and gives the
@@ -342,15 +346,18 @@ function TemplateMenuRow({ lead, icon, name, isDefault, onUse, actions, repeat, 
       </button> : null}
       {open ? createPortal(<div {...menu.menuProps} ref={menuRef} className={styles.templateMenuActions}
         style={{ position: "fixed", ...popoverPlacementStyle(place) }}>
-        {actions.map((action) => (
-          <NativeMenuItem key={action.key} state={menu.state} itemKey={action.key} className={styles.templateMenuAction}>
+        {parts.map((part, at) => part.rows.map((action, index) => (
+          <Fragment key={action.key}>
+          {at > 0 && index === 0 ? <div className={styles.templateMenuActionRule} role="separator" /> : null}
+          <NativeMenuItem state={menu.state} itemKey={action.key} className={styles.templateMenuAction} data-template-action={action.key}>
             {({ labelProps }) => <>
               <span className={styles.templateMenuActionIcon} aria-hidden="true">{action.icon}</span>
               <span {...labelProps}>{action.label}</span>
               {action.value ? <span className={styles.templateMenuActionValue}>{action.value}<CountChevronDown size="tiny" aria-hidden="true" /></span> : null}
             </>}
           </NativeMenuItem>
-        ))}
+          </Fragment>
+        )))}
       </div>, document.body) : null}
       {open && choosing && repeat ? createPortal(
         <DatabaseTemplateRepeatChooser template={repeat.template} boxRef={chooserRef}

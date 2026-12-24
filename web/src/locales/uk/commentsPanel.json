@@ -4,7 +4,7 @@
   "closeAria": "Закрити коментарі",
   "originalGone": "Вміст, до якого залишено коментар, зник",
   "subtitle": {
-    "block": "Обговорення блоку",
+    "block": "Обговорення блока",
     "page": "Обговорення сторінки"
   },
   "status": {
@@ -17,8 +17,8 @@
     "commentingOnSelectedText": "Коментар до виділеного тексту",
     "selectedBlock": "Вибраний блок",
     "onSelectedText": "До виділеного тексту",
-    "onSelectedBlock": "До вибраного блоку",
-    "onABlock": "До блоку"
+    "onSelectedBlock": "До вибраного блока",
+    "onABlock": "До блока"
   },
   "composer": {
     "addBlockComment": "Додати коментар",
@@ -52,11 +52,14 @@
     "emptyReply": "(порожня відповідь)",
     "unread": "Не прочитано",
     "reactedSelf": "<name>Ви</name> відреагували",
-    "reacted": "відреагував(-ла)",
+    "reactedBy_one": "Відреагували: <names/>",
+    "reactedBy_few": "Відреагували: <names/>",
+    "reactedBy_many": "Відреагували: <names/>",
+    "reactedBy_other": "Відреагували: <names/>",
     "newLine": "Нове",
     "resolved": "Вирішено",
     "resolvedTitle": "Вирішене обговорення",
-    "resolvedNote": "Знову відкрийте, щоб відповісти тут."
+    "resolvedNote": "Відкрийте його знову, щоб відповісти тут."
   },
   "actions": {
     "showInPage": "Показати на сторінці",
@@ -66,7 +69,7 @@
     "reopen": "Відкрити знову",
     "accept": "Прийняти",
     "reject": "Відхилити",
-    "more": "Більше дій",
+    "more": "Інші дії",
     "closeMenu": "Закрити меню"
   },
   "reply": {
@@ -117,7 +120,10 @@
     "customEmoji": "емодзі робочого простору",
     "resolve": "Вирішити",
     "sheetTitle": "Реакції",
-    "tip": "{{names}} <dim>— реакція:</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>— реакція</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>— реакція</dim> <emoji/>",
+    "tip_many": "{{names}} <dim>— реакція</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>— реакція</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Позначити як непрочитане",
@@ -141,8 +147,8 @@
     "viewAll": "Переглянути всі",
     "newSection": "Нові",
     "earlierSection": "Раніше",
-    "replyPrefix": "Відповідь:",
-    "caughtUp": "Ви все переглянули",
+    "replied": "Відповідь: {{words}}",
+    "caughtUp": "Нічого нового для читання",
     "noOpen": "Немає відкритих обговорень",
     "noMatch": "Немає обговорень, які відповідають фільтру",
     "applyFilter": "Застосуйте фільтри, щоб побачити обговорення",
@@ -160,7 +166,7 @@
     "everyone": "Усі",
     "today": "Сьогодні",
     "yesterday": "Учора",
-    "youMark": "(Ви)"
+    "youMark": "(ви)"
   },
   "attachments": {
     "attach": "Прикріпити файл",
@@ -181,7 +187,7 @@
     "viewOriginal": "Переглянути оригінал",
     "downloadItem": "Завантажити",
     "download": "Завантажити {{name}}",
-    "more": "Більше для {{name}}",
+    "more": "Інші дії: {{name}}",
     "morePictures_one": "Ще {{count}} зображення",
     "morePictures_few": "Ще {{count}} зображення",
     "morePictures_many": "Ще {{count}} зображень",

@@ -54,7 +54,7 @@ func TestActivity(t *testing.T) {
 			t.Fatalf("%s: %v", kind, items)
 		}
 	}
-	// A reaction is on the list, unread, but never badges, as Slack's.
+	// A reaction is on the list, unread, but never badges.
 	if len(items) != 6 || unread != 5 {
 		t.Fatalf("items %d, unread %v: %v", len(items), unread, items)
 	}
@@ -68,9 +68,9 @@ func TestActivity(t *testing.T) {
 	if body("thread_v2")["message"].(map[string]any)["ts"] != reply || body("internal_channel_invite")["channel"] != plans {
 		t.Fatalf("the thread or invitation: %v %v", body("thread_v2"), body("internal_channel_invite"))
 	}
-	// Nobody hears of their own: the reply's author has no thread item, the
-	// admin nothing of the channel.
-	if others := ok(t, call(t, routes, third, "activity.feed", nil), "feed")["items"].([]any); len(others) != 2 {
+	// Nobody hears of their own: the reply's author has no thread item, but of
+	// the channel what calls on another there.
+	if others := ok(t, call(t, routes, third, "activity.feed", nil), "feed")["items"].([]any); len(others) != 3 {
 		t.Fatalf("third's: %v", others)
 	}
 	if picked, _ := read(map[string]string{"types": "at_user,at_channel"}); len(picked) != 2 {
@@ -171,11 +171,20 @@ func TestChannelNotifications(t *testing.T) {
 		return ok(t, call(t, routes, admin, "chat.postMessage", map[string]string{"channel": plans, "text": text}), "post")["ts"].(string)
 	}
 
-	// By default a channel's posts aren't activity; set to every new post,
-	// its newest is.
-	post("nothing for anyone")
+	// A channel left at a default of every new post has its newest on the
+	// activity, read with the channel; at one of mentions it has none, unless
+	// it is set so itself.
+	said := post("nothing for anyone")
+	if items, unread := kinds(); items["channel_post"] == nil || items["channel_post"]["is_unread"] != true || unread != 2 {
+		t.Fatalf("a default channel's post (%v unread): %v", unread, items)
+	}
+	ok(t, call(t, routes, member, "conversations.mark", map[string]string{"channel": plans, "ts": said}), "read")
+	if items, unread := kinds(); items["channel_post"]["is_unread"] != false || unread != 1 {
+		t.Fatalf("read with its channel (%v unread): %v", unread, items)
+	}
+	ok(t, call(t, routes, member, "users.prefs.set", map[string]string{"name": "notify_default", "value": "mentions"}), "mentions alone")
 	if items, _ := kinds(); items["channel_post"] != nil {
-		t.Fatalf("a default channel's post: %v", items)
+		t.Fatalf("a post of a channel heard of by mentions: %v", items)
 	}
 	ok(t, call(t, routes, member, "users.prefs.setNotifications", map[string]string{"channel_id": plans, "name": "desktop", "value": "everything"}), "desktop")
 	post("first news")
@@ -183,6 +192,24 @@ func TestChannelNotifications(t *testing.T) {
 	items, _ := kinds()
 	if items["channel_post"] == nil || items["channel_post"]["item"].(map[string]any)["message"].(map[string]any)["ts"] != newest {
 		t.Fatalf("every new post: %v", items["channel_post"])
+	}
+	// Cleared, it comes back with the next post.
+	mark := func(how string) {
+		t.Helper()
+		ok(t, call(t, routes, member, "activity.mark", map[string]string{"keys": items["channel_post"]["key"].(string), "mark": how}), how)
+	}
+	mark("clear")
+	if items, _ := kinds(); items["channel_post"] != nil {
+		t.Fatalf("a cleared channel: %v", items)
+	}
+	mark("unread")
+	if items, unread := kinds(); items["channel_post"]["is_unread"] != true || items["channel_post"]["unread_count"] != 2.0 || unread != 2 {
+		t.Fatalf("put back unread (%v): %v", unread, items)
+	}
+	mark("clear")
+	newest = post("more news")
+	if items, _ = kinds(); items["channel_post"] == nil || items["channel_post"]["item"].(map[string]any)["message"].(map[string]any)["ts"] != newest {
+		t.Fatalf("a post after it was cleared: %v", items)
 	}
 	prefs := ok(t, call(t, routes, member, "users.prefs.get", nil), "prefs.get")["prefs"].(map[string]any)
 	var notifications struct {
@@ -197,7 +224,7 @@ func TestChannelNotifications(t *testing.T) {
 	ok(t, call(t, routes, member, "users.prefs.setNotifications", map[string]string{"channel_id": plans, "name": "muted", "value": "true"}), "mute")
 	post("third news")
 	post("hey <@" + id + ">")
-	if items, _ = kinds(); items["channel_post"]["item"].(map[string]any)["message"].(map[string]any)["ts"] != newest || items["at_user"] == nil {
+	if items, _ = kinds(); items["channel_post"] != nil || items["at_user"] == nil {
 		t.Fatalf("muted: %v", items)
 	}
 	if got := call(t, routes, member, "users.prefs.setNotifications", map[string]string{"channel_id": plans, "name": "muted", "value": "true", "until": "1000"}); got["error"] != "invalid_until" {
@@ -211,6 +238,7 @@ func TestChannelNotifications(t *testing.T) {
 		t.Fatalf("an hour's mute: %v", notifications.Channels[plans])
 	}
 	ok(t, call(t, routes, member, "users.prefs.setNotifications", map[string]string{"channel_id": plans, "name": "desktop", "value": "default"}), "back to default")
+	ok(t, call(t, routes, member, "users.prefs.set", map[string]string{"name": "notify_default", "value": ""}), "every new post again")
 
 	// Keywords call on their person, whatever their case.
 	ok(t, call(t, routes, member, "users.prefs.set", map[string]string{"name": "highlight_words", "value": "launch, Beta"}), "keywords")

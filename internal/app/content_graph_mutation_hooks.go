@@ -92,8 +92,12 @@ type contentGraphMutationHooks struct {
 	// through its operations and text updates — its other steps record or
 	// answer, not edit — so search makes those blocks again, not the whole
 	// page (workspace_search_dirty_blocks.go).
-	SearchFromNamedBlocks          bool
-	StructuralAppend               bool
+	SearchFromNamedBlocks bool
+	StructuralAppend      bool
+	// ReturningDatabases names, by the database block a write brings back
+	// out of the trash under a new ID, the one it has there
+	// (database_kept_links.go).
+	ReturningDatabases             map[string]string
 	ExplicitStartBlockIDs          map[string]struct{}
 	WorkspaceImportReplaceJobID    string
 	WorkspaceImportReplaceRollback bool
@@ -111,6 +115,17 @@ type contentGraphMutationHooks struct {
 	// SuppressAutomationEvents keeps system rewrites, such as property type
 	// conversion, from firing row automations or notifications.
 	SuppressAutomationEvents bool
+	// MovedRows, set by a row's move into another database, are the rows it
+	// takes there, once the move is prepared: the database numbers them as
+	// rows it gains, though the move from another page has put their records
+	// in it already (assignDatabaseRowUniqueIDs). Such a write shifts no
+	// dates: the dependencies a row takes back as it returns are those it
+	// had, not links drawn now (expandDatabaseDependencyDateShifts).
+	MovedRows func() []string
+	// MoveMade, set by the same, is what the move made in that database, kept
+	// in the change's receipt for the move back that undoes it
+	// (database_row_page_move_made.go).
+	MoveMade func() *databaseRowPageMoveMade
 	// AutomationWrite is a database automation's write to another page's
 	// database, which sets off none of that database's automations
 	// (prepareDatabaseAutomationEvents) and still tells the rows' followers.
@@ -259,8 +274,16 @@ type contentGraphMutationPreparation struct {
 	Deferred                   bool
 }
 
+// bringsBackStored is whether the change writes back what was stored — an
+// import, a restore from the trash, a version's revert, an import's rollback —
+// whose databases stand as they did (settleDatabaseSourceHistory).
+func (hooks *contentGraphMutationHooks) bringsBackStored() bool {
+	return hooks.StoredBlocks || hooks.WorkspaceImportReplaceRollback || hooks.WorkspaceImportReplaceJobID != ""
+}
+
 // beforeOperations runs a change's steps just before its operations apply:
-// the files it may give (checkGivenFiles), its check (CheckOperations), then
+// the files it may give (checkGivenFiles), its check (CheckOperations), who it
+// names by an invitation they came in by (turnInviteesOperationsName), then
 // its own step (BeforeApplyOperations).
 func (hooks *contentGraphMutationHooks) beforeOperations(
 	app core.App, authorization pageAuthorization, doc *crdt.Doc, operations []graphOperation,
@@ -270,6 +293,11 @@ func (hooks *contentGraphMutationHooks) beforeOperations(
 	}
 	if hooks.CheckOperations != nil {
 		if err := hooks.CheckOperations(app, authorization, doc, operations); err != nil {
+			return err
+		}
+	}
+	if !hooks.LeafenOwn {
+		if err := turnInviteesOperationsName(app, authorization.Workspace.WorkspaceID, operations); err != nil {
 			return err
 		}
 	}

@@ -11,7 +11,7 @@ package main
 bool leafenDressTabWindow(void *window);
 bool leafenTabsButtonsAtStart(void *window);
 bool leafenMakeTab(void *window, unsigned int number, const char *id, const char *address, const char **own, const char *watch, const char *first,
-	const char *store);
+	const char *store, bool empty);
 void leafenShowTab(void *window, const char *id);
 void leafenRemoveTab(void *window, const char *id);
 void leafenTabGo(void *window, const char *id, const char *address);
@@ -114,7 +114,7 @@ func makeTabView(window *application.WebviewWindow, opening tabOpening) error {
 	defer C.free(unsafe.Pointer(store))
 	made := false
 	onTab(window, opening.id, func(native unsafe.Pointer, id *C.char) {
-		made = bool(C.leafenMakeTab(native, C.uint(window.ID()), id, address, own, watch, first, store))
+		made = bool(C.leafenMakeTab(native, C.uint(window.ID()), id, address, own, watch, first, store, C.bool(opening.empty)))
 	})
 	if !made {
 		return errors.New("the tab's web view couldn't be made")

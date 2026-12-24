@@ -26,7 +26,15 @@ var keptAsWritten = regexp.MustCompile("(?s)```.*?(?:```|\\z)|`[^`\\n]+`|<[^<>\\
 // what won't be kept.
 func textArg(call *slackapi.Call) string {
 	text, _ := call.Args["text"].(string)
-	if arg(call, "parse") == "none" || tooLong(text) {
+	if arg(call, "parse") == "none" {
+		return text
+	}
+	return linkedText(text)
+}
+
+// linkedText is a text with the addresses written in it made links.
+func linkedText(text string) string {
+	if tooLong(text) {
 		return text
 	}
 	var linked strings.Builder
@@ -40,10 +48,10 @@ func textArg(call *slackapi.Call) string {
 }
 
 // typedLinkOf is an address found in words as a link, the stops after it, a
-// closing bracket it didn't open and a < or > written as Slack's text writes
-// them (&lt; &gt;) left as words. Its brackets are counted once, each one
-// left off its end taken off the count, so the work goes with its length
-// (the screens' trimmedLink, messenger-web/src/typedLinks.ts, does the same).
+// closing bracket it didn't open and a < or > written as mrkdwn writes them
+// (&lt; &gt;) left as words. Its brackets are counted once, each one left off
+// its end taken off the count, so the work goes with its length (the screens'
+// trimmedLink, messenger-web/src/typedLinks.ts, does the same).
 func typedLinkOf(found string) string {
 	for _, sign := range []string{"&lt;", "&gt;"} {
 		if at := strings.Index(found, sign); at >= 0 {

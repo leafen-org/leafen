@@ -50,7 +50,7 @@ export const builtClassNames = {
   // NotionMoveLive.tsx: styles[way].
   'components/import/NotionMoveLive.module.css': ['out', 'in', 'between'],
   // PhoneSheet.tsx: headFit[titleFit].
-  'components/shell/PhoneSheetHeadFit.module.css': ['spills', 'shares'],
+  'components/shell/PhoneSheetHeadFit.module.css': ['shares'],
 }
 
 function walk(dir, out = []) {

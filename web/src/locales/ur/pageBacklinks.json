@@ -10,11 +10,11 @@
     "loading": "بیک لنکس لوڈ ہو رہے ہیں…"
   },
   "fallback": {
-    "linkedPageBlock": "منسلک صفحہ بلاک",
-    "linkedToPage": "اس صفحہ سے منسلک",
-    "mentioned": "اس صفحہ کا ذکر کیا"
+    "linkedPageBlock": "لنک شدہ صفحے کا بلاک",
+    "linkedToPage": "اس صفحے کا لنک دیا",
+    "mentioned": "اس صفحے کو مینشن کیا"
   },
   "popover": {
-    "title": "اس صفحہ سے منسلک"
+    "title": "اس صفحے کے لنکس"
   }
 }

@@ -27,7 +27,7 @@
     "placeSearchApiKeyId": "場所検索のAPIキーID",
     "proxyPassword": "プロキシパスワード",
     "appSecret": "シークレット値",
-    "standbyCode": "予備サーバーコード",
+    "standbyCode": "スタンバイサーバーコード",
     "secret": "シークレット",
     "tunnelToken": "トンネルトークン",
     "backupOpener": "リカバリーコードまたはパスワード",

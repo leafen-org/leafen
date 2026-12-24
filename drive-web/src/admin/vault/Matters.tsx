@@ -1,5 +1,5 @@
-// The console's legal matters, as Google Vault's: the matters by their
-// state, and one matter's page with its holds, its search and its exports.
+// The console's legal matters: the matters by their state, and one matter's
+// page with its holds, its search and its exports.
 import { useCallback, useEffect, useState } from "react";
 import { Dialog } from "../../dialogs/Dialog";
 import { formatWhen } from "../../format";
@@ -43,12 +43,12 @@ export function Matters({ notify, open }: ScreenProps) {
           </header>
           <p className="ac-hint"><Icon name="info" size={18} />{t("vault.mattersAbout")}</p>
           <table className="ac-table">
-            <thead><tr><th>{t("admin.users.name")}</th><th>{t("admin.unit.description")}</th><th className="number">{t("vault.holds")}</th><th>{t("admin.drive.creator")}</th><th>{t("admin.drive.created")}</th></tr></thead>
+            <thead><tr><th>{t("admin.thingName")}</th><th>{t("admin.unit.description")}</th><th className="number">{t("vault.holds")}</th><th>{t("admin.drive.creator")}</th><th>{t("admin.drive.created")}</th></tr></thead>
             <tbody>
               {list?.length === 0 && <tr><td colSpan={5} className="muted">{t("vault.noMatters")}</td></tr>}
               {list?.map((matter) => (
                 <tr key={matter.matterId} className="ac-opens" onClick={() => open(path(matter))}>
-                  <td><ConsoleLink path={path(matter)}>{matter.name}</ConsoleLink></td><td>{matter.description}</td>
+                  <td><ConsoleLink path={path(matter)}>{matter.name}</ConsoleLink></td><td data-own-words>{matter.description}</td>
                   <td className="number">{matter.holdCount}</td><td>{matter.createdBy}</td><td>{formatWhen(matter.createTime)}</td>
                 </tr>
               ))}
@@ -72,7 +72,7 @@ function MatterDialog({ matter, close, done, notify }: { matter?: Matter; close:
       </>
     }>
       <div className="ac-form">
-        <label>{t("admin.users.name")}<input autoFocus value={name} maxLength={100} onChange={(event) => setName(event.target.value)} /></label>
+        <label>{t("admin.thingName")}<input autoFocus value={name} maxLength={100} onChange={(event) => setName(event.target.value)} /></label>
         <label>{t("admin.unit.description")}<textarea rows={3} value={description} maxLength={1000} onChange={(event) => setDescription(event.target.value)} /></label>
       </div>
     </Dialog>

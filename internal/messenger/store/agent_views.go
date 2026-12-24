@@ -1,11 +1,15 @@
 package store
 
-import "context"
+import (
+	"context"
+	"database/sql"
+	"errors"
+)
 
-// stepAgentViews keeps a code channel's tabs its agents set, as Slack's
+// stepAgentViews keeps a code channel's tabs its agents set
 // (agents.conversations.setView): a page of HTML, a diff (the channel's Code
-// tab is one with no key), blocks, a canvas, a list or a pull request; each
-// its owner's to change, but the Code tab anyone's.
+// tab is one with no key), blocks, a canvas, a list or a pull request; each its
+// owner's to change, but the Code tab anyone's.
 const stepAgentViews = `
 CREATE TABLE agent_views (
 	conversation INTEGER NOT NULL REFERENCES conversations(pk) ON DELETE CASCADE,
@@ -59,6 +63,18 @@ func (w *Writer) PutAgentView(one AgentView) error {
 		ON CONFLICT (conversation, id) DO UPDATE SET type = excluded.type, name = excluded.name, body = excluded.body, version = excluded.version`,
 		one.Conversation, one.ID, one.Key, one.Type, one.Name, one.Owner, one.OwnerBot, one.Body, one.Version, one.AddedAt)
 	return err
+}
+
+// LastSaid is a conversation's newest message (not a reply) — whose, its kind
+// and its metadata —, none where nothing was said.
+func (w *Writer) LastSaid(conversation int64) (Stored, error) {
+	last := Stored{}
+	err := w.row(`SELECT ts, coalesce(user, 0), coalesce(subtype, ''), coalesce(metadata, '') FROM messages
+		WHERE conversation = ? AND lane = 0 AND deleted_at IS NULL ORDER BY ts DESC LIMIT 1`, conversation).Scan(&last.TS, &last.User, &last.Subtype, &last.Metadata)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Stored{}, nil
+	}
+	return last, err
 }
 
 func (w *Writer) DropAgentView(conversation int64, id string) error {

@@ -14,7 +14,7 @@ import { i18next } from "@/i18n";
  */
 export function agentConnectThisComputerText(): string {
   const t = (key: string, options?: Record<string, unknown>) =>
-    String(i18next.t(`agentPrompt:${key}`, { ...options, interpolation: { escapeValue: false } }));
+    String(i18next.t(`agentPrompt:${key}`, { ...options, copied: true, interpolation: { escapeValue: false } }));
   return [
     t("thisComputer", {
       command: `\`leafen connect --name "${t("nameHint")}"\``,

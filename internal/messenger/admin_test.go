@@ -129,8 +129,8 @@ func must[T any](value T, err error) T {
 	return value
 }
 
-// TestExport takes a workspace away in Slack's own form: what reads a Slack
-// export reads it.
+// TestExport takes a workspace away in the form of a Slack export: what reads a
+// Slack export reads it.
 func TestExport(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member = "admin00000000001", "member0000000002"

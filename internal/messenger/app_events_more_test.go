@@ -26,10 +26,10 @@ settings:
         event_type: task_created
 `
 
-// The events an app hears besides messages, as Slack's: a file shared, a
-// group's people changed — and the person added told by their own token —,
-// a guest made one, a message's metadata posted, changed and gone (of the
-// kinds it subscribes to), and its tokens revoked as it is uninstalled.
+// The events an app hears besides messages: a file shared, a group's people
+// changed — and the person added told by their own token —, a guest made one, a
+// message's metadata posted, changed and gone (of the kinds it subscribes to),
+// and its tokens revoked as it is uninstalled.
 func TestAppHearsMore(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -103,8 +103,7 @@ func TestAppHearsMore(t *testing.T) {
 }
 
 // A channel made private, made public again and its posting rule changed
-// says so in a line of its own each, as Slack's; saving the same rule again
-// says nothing.
+// says so in a line of its own each; saving the same rule again says nothing.
 func TestChannelLines(t *testing.T) {
 	routes := server(t)
 	const admin = "admin00000000001"
@@ -195,7 +194,7 @@ settings:
 `
 
 // An app installed in two workspaces of an organization and taken out of
-// one hears app_uninstalled_team for it, as an org-wide app does on Slack.
+// one hears app_uninstalled_team for it, as an org-wide app does.
 func TestAppUninstalledTeam(t *testing.T) {
 	routes := server(t)
 	const admin = "admin00000000001"
@@ -227,7 +226,7 @@ func TestAppUninstalledTeam(t *testing.T) {
 
 // An app installed in one workspace of an organization and then another
 // hears it may reach the second (team_access_granted), and taken out of it,
-// that it may not (team_access_revoked), as an org-wide app does on Slack.
+// that it may not (team_access_revoked), as an org-wide app does.
 func TestTeamAccess(t *testing.T) {
 	routes := server(t)
 	const admin = "admin00000000001"

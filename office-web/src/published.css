@@ -1,7 +1,7 @@
-/* A file published to the web (PublishedPage.tsx), as the original's page of one: a band that says how it is
-   published, 60px, its links on the end side; under it the file's name, 60px, and the five minutes it follows the
-   file by; the file under them. Embedded, the file alone. */
-.published-page { display: flex; flex-direction: column; flex: 1; min-height: 0; font-size: 16px; background: var(--paper); color: var(--publish-band-ink); color-scheme: light; }
+/* A file published to the web (PublishedPage.tsx): a band that says how it is published, 60px, its links on the
+   end side; under it the file's name, 60px, and the five minutes it follows the file by; the file under them.
+   Embedded, the file alone. */
+.published-page { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; font-size: 16px; background: var(--paper); color: var(--publish-band-ink); color-scheme: light; }
 .published-banners { flex: none; background: var(--paper); }
 .published-band { display: flex; height: 60px; background: var(--publish-band); border-block-end: 1px solid var(--publish-rule); }
 .published-band-icon { display: flex; margin: auto 20px; fill: var(--publish-link); }
@@ -24,7 +24,7 @@
 /* A Hangul file's pages on the page's white, each edged as the light view edges a Word file's, not on the preview's dark. */
 .published-stage > .hwp-pages { background: var(--paper); }
 .published-stage > .hwp-pages .hwp-page { box-shadow: 0 0 0 1px var(--line); }
-/* A workbook's sheets over it, as the original's page of one; one sheet alone has no tabs. A file made of it is told of in the middle. */
+/* A workbook's sheets over it; one sheet alone has no tabs. A file made of it is told of in the middle. */
 .published-stage > .sheets { order: -1; height: 36px; border-block-end: 1px solid var(--publish-rule); }
 .published-stage > .sheets[data-single] { display: none; }
 .published-given { display: grid; place-content: center; justify-items: center; gap: 16px; flex: 1; padding: 24px; text-align: center; }

@@ -1,11 +1,11 @@
 {
   "actions": {
-    "changeCover": "Ändra",
+    "changeCover": "Byt",
     "reposition": "Flytta",
     "remove": "Ta bort",
     "uploadFile": "Ladda upp fil",
-    "uploading": "Laddar upp …",
-    "submit": "Skicka in",
+    "uploading": "Laddar upp …",
+    "submit": "Använd",
     "savePosition": "Spara position"
   },
   "tabs": {
@@ -24,16 +24,16 @@
   "upload": {
     "error": "Det gick inte att ladda upp bilden",
     "defaultFileName": "Omslagsbild",
-    "idealSize": "Använd en bild som är minst 1500 pixlar bred för att omslaget ska bli skarpt.",
+    "idealSize": "Använd en bild som är minst 1 500 pixlar bred för att omslaget ska bli skarpt.",
     "invalid": "Välj en bildfil"
   },
   "reposition": {
-    "hint": "Dra bilden för att flytta"
+    "hint": "Dra i bilden för att flytta den"
   },
   "progress": {
-    "preparing": "Förbereder …",
+    "preparing": "Förbereder …",
     "finalizing": "Slutför",
-    "complete": "Slutfört",
+    "complete": "Klart",
     "uploading": "Laddar upp"
   },
   "toast": {
@@ -45,9 +45,9 @@
     "positionFromTop": "{{position}} % från toppen",
     "closeCoverMenu": "Stäng omslagsmenyn",
     "changePageCover": "Uppdatera sidans omslagsbild",
-    "repositionPageCover": "Flytta omslagsbilden",
+    "repositionPageCover": "Justera positionen för omslagsbilden",
     "removePageCover": "Ta bort sidomslag",
-    "changeCoverDialog": "Ändra omslag",
+    "changeCoverDialog": "Byt omslag",
     "coverSource": "Omslagskälla",
     "uploadFromDevice": "Ladda upp omslagsbild från den här enheten",
     "uploadingFile": "Laddar upp {{fileName}}",
@@ -58,7 +58,7 @@
     "photoBy": "Foto av"
   },
   "gallery": {
-    "colors": "Färg och övertoning",
+    "colors": "Färger och gradienter",
     "landscapes": "Leafen-landskap",
     "textures": "Leafen-mönster",
     "space": "Leafen-rymden",
@@ -66,23 +66,23 @@
     "color2": "Gul",
     "color3": "Blå",
     "color4": "Beige",
-    "gradient1": "Övertoning 1",
-    "gradient2": "Övertoning 2",
-    "gradient3": "Övertoning 3",
-    "gradient4": "Övertoning 4",
-    "gradient5": "Övertoning 5",
-    "gradient6": "Övertoning 6",
-    "gradient7": "Övertoning 7",
-    "gradient8": "Övertoning 8",
-    "gradient9": "Övertoning 9",
-    "gradient10": "Övertoning 10",
-    "gradient11": "Övertoning 11",
-    "gradient12": "Övertoning 12",
+    "gradient1": "Gradient 1",
+    "gradient2": "Gradient 2",
+    "gradient3": "Gradient 3",
+    "gradient4": "Gradient 4",
+    "gradient5": "Gradient 5",
+    "gradient6": "Gradient 6",
+    "gradient7": "Gradient 7",
+    "gradient8": "Gradient 8",
+    "gradient9": "Gradient 9",
+    "gradient10": "Gradient 10",
+    "gradient11": "Gradient 11",
+    "gradient12": "Gradient 12",
     "landscapes1": "Nattliga åsar",
     "landscapes2": "Varm kväll",
     "landscapes3": "Gröna kullar",
     "landscapes4": "Lugn kust",
-    "textures1": "Indigo diamanter",
+    "textures1": "Indigoblå ruter",
     "textures2": "Mjuka cirklar",
     "textures3": "Vävda vågor",
     "textures4": "Terrakottastreck",
@@ -92,7 +92,7 @@
     "space4": "Rosa omloppsbana"
   },
   "unsplash": {
-    "search": "Sök efter en bild ...",
+    "search": "Sök efter en bild …",
     "select": "Välj foto av {{author}}: {{description}}",
     "loading": "Läser in foton …",
     "applying": "Tillämpar omslag …",
@@ -100,7 +100,7 @@
     "error": "Det gick inte att läsa in foton. Försök igen.",
     "rateLimited": "Bildsökningen har nått sin gräns. Försök igen senare.",
     "retry": "Försök igen",
-    "more": "Läs in fler",
+    "more": "Visa fler",
     "previous": "Föregående foton"
   },
   "picker": {

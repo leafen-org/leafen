@@ -10,11 +10,11 @@ import (
 // one at least.
 var errOnlyVersion = errors.New("v3: a file's only version")
 
-// headBack makes the version before the current one current, as Google's
-// drive does when the current one is deleted: the file's content, size and
-// checksums become that version's, and every client hears the file changed.
-// Where the current version is no longer head (a newer one came meanwhile),
-// it is an older version like any other and nothing changes here.
+// headBack makes the version before the current one current when the current
+// one is deleted: the file's content, size and checksums become that version's,
+// and every client hears the file changed. Where the current version is no
+// longer head (a newer one came meanwhile), it is an older version like any
+// other and nothing changes here.
 func (api *API) headBack(ctx context.Context, tx *sql.Tx, item *file, head string) error {
 	var before string
 	var size int64

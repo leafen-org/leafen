@@ -87,8 +87,7 @@ function tabViewConfig(saved: TabView | undefined, pairId: string | undefined): 
  * The environment with a just-connected source read from its own page, so
  * the builder shows its pages at once, its view and properties set as
  * any tab's: their changes written to that page as the layout is applied
- * (usePageLayoutPropertyDraft), a board's new grouping property not made
- * before the database reads the source.
+ * (usePageLayoutPropertyDraft).
  */
 function usePreviewEnvironment(environment: PageLayoutTabEnvironment | null, dataSourceId: string, pageId: string | undefined) {
   const missing = Boolean(environment && pageId && !environment.dataSources.some((source) => source.id === dataSourceId));
@@ -104,7 +103,6 @@ function usePreviewEnvironment(environment: PageLayoutTabEnvironment | null, dat
   return useMemo(() => !environment || !missing || !preview || !pageId ? environment : {
     ...environment,
     sourcePages: { ...environment.sourcePages, [dataSourceId]: preview.dataSources.find((source) => source.id === dataSourceId)?.pageId ?? pageId },
-    boardAdapter: environment.boardAdapter && { ...environment.boardAdapter, addProperty: async () => null },
     dataSources: [...environment.dataSources, ...preview.dataSources.filter((source) => source.id === dataSourceId)],
     filterGraph: {
       properties: [...environment.filterGraph.properties, ...preview.properties.filter((property) => property.dataSourceId === dataSourceId)],

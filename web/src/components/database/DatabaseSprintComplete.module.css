@@ -57,6 +57,7 @@
   inset: 0;
   z-index: 1100;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px 16px;
 }
@@ -74,6 +75,7 @@
    24 high and 16 apart, its value at the end; the two buttons the
    window's width, 28 high and 8 apart. */
 .dialog {
+  composes: inShade from "../VerticalScroller.module.css";
   position: relative;
   display: flex;
   flex-direction: column;
@@ -227,7 +229,7 @@ button.rowValue:focus-visible {
 }
 
 .primary {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 500;
 }

@@ -2,7 +2,7 @@
   "title": "Nafasi mpya ya kazi",
   "name": {
     "label": "Jina la nafasi ya kazi",
-    "placeholder": "Kampuni yako"
+    "placeholder": "Studio ya Riverside"
   },
   "startLabel": "Anza na",
   "options": {
@@ -11,12 +11,12 @@
       "body": "Anza na kurasa za kuanzia pekee"
     },
     "notion": {
-      "title": "Leta kutoka Notion",
-      "body": "Unda nafasi ya kazi, kisha leta nafasi ya kazi ya Notion ndani yake."
+      "title": "Ingiza kutoka Notion",
+      "body": "Unda nafasi ya kazi, kisha uingize nafasi ya kazi ya Notion ndani yake."
     },
     "leafen": {
-      "title": "Leta kutoka Leafen nyingine",
-      "body": "Unda nafasi ya kazi, kisha leta nafasi ya kazi kutoka kwa seva au faili nyingine ya Leafen."
+      "title": "Ingiza kutoka Leafen nyingine",
+      "body": "Unda nafasi ya kazi, kisha uingize nafasi ya kazi kutoka kwenye seva nyingine ya Leafen au kutoka kwenye faili."
     },
     "move": {
       "title": "Hamisha kutoka seva nyingine",
@@ -25,7 +25,7 @@
   },
   "create": "Unda nafasi ya kazi",
   "creating": "Inaunda…",
-  "restricted": "Shirika lako linawaruhusu wamiliki na wasimamizi wake pekee kuunda nafasi mpya za kazi kwa kutumia kikoa cha barua pepe yako. Omba msimamizi akualike kwenye nafasi ya kazi.",
+  "restricted": "Shirika lako linawaruhusu wamiliki na wasimamizi wake pekee kuunda nafasi mpya za kazi kwa kutumia kikoa cha barua pepe yako. Mwombe msimamizi akualike kwenye nafasi ya kazi.",
   "join": {
     "title": "Nafasi za kazi unazoweza kujiunga nazo",
     "members_one": "Mwanachama {{count}}",

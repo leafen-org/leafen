@@ -6,9 +6,8 @@ import (
 )
 
 // ChannelCounts are what an administrator's list of channels says of each
-// beyond its people, as Slack's channel management does: those in it from
-// other servers and the servers they are of, its managers, and the canvases
-// and lists among its tabs.
+// beyond its people: those in it from other servers and the servers they are
+// of, its managers, and the canvases and lists among its tabs.
 type ChannelCounts struct {
 	Outside  int
 	Servers  []string

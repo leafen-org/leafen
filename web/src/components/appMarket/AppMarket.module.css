@@ -284,7 +284,7 @@
   min-height: 36px;
   padding: 0 18px;
   border-radius: 8px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 600;
@@ -329,7 +329,7 @@
 }
 
 .primaryButton {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 600;
 }

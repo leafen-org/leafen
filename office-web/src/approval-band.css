@@ -1,0 +1,15 @@
+/* The band of a file's approvals under an editor's tools (approvalBand.tsx): how they stand at its start, the person's
+   answers and ✕ at its end; words with no room beside each other go on under. */
+.approval-band { display: flex; align-items: center; min-height: 56px; margin: 0 16px 8px; padding: 4px; border-radius: 16px; background: var(--approval-band);
+  color: var(--approval-band-ink); line-height: 20px; }
+.office-banner + .approval-band { margin-block-start: 8px; }
+.approval-band > svg { flex: none; margin: 12px; }
+.approval-band-words { display: flex; flex: 1; flex-wrap: wrap; column-gap: 4px; min-width: 0; margin-block: 8px; margin-inline-end: 48px; overflow-wrap: anywhere; }
+.approval-band-words > b { font-weight: 700; }
+.approval-band-link { color: inherit; text-decoration: underline; }
+.approval-band-acts { display: flex; flex: none; gap: 8px; padding-inline: 8px; }
+.approval-band-acts > button { min-width: 64px; height: 40px; padding-inline: 12px; border-radius: 20px; font-weight: 500; }
+.approval-band-close { display: grid; flex: none; place-items: center; width: 40px; height: 40px; margin-inline: 4px; border-radius: 20px; }
+.approval-band-acts > button:hover, .approval-band-close:hover { background: color-mix(in srgb, var(--approval-band-ink) 8%, transparent); }
+/* A phone's width: the words take what room there is. */
+@media (max-width: 600px) { .approval-band { margin-inline: 8px; } .approval-band-words { margin-inline-end: 8px; } }

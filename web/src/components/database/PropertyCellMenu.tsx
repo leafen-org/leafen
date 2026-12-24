@@ -15,8 +15,10 @@ import { editorStepsPageHistory } from "./tableCellKeys";
 import { tabLeavesCellEditor } from "./tableCellEditorTab";
 import { revealOpenedCell } from "./tableCellReveal";
 import { whenPointersLetGo } from "@/lib/openingPress";
+import type { SearchKeys } from "@/lib/overlayKinds";
 import { Backdrop, layerOpenOver } from "@/lib/overlayLayer";
 import { placeAround, popoverBackdropStyle, popoverPlacementStyle, popoverRectOf, usePopoverPlacement, type PopoverRect, placeBesideRow } from "@/lib/popoverPlacement";
+import { inlineEndX, inlineStartX } from "@/lib/readingDirection";
 
 export function openEditorFromCellBackground(
   event: React.MouseEvent<HTMLDivElement>,
@@ -58,19 +60,19 @@ export function propertyValueCell(trigger: Element | null | undefined): HTMLElem
   return trigger?.closest<HTMLElement>(VALUE_CELLS) ?? null;
 }
 
-// The box a value's editor covers or hangs from, 1px left of the value: a
+// The box a value's editor covers or hangs from, by its start, 1px before the value: a
 // table's cell with the line over it, as wide as the cell; a page's value
 // level with its box, to its end; a row page's related page line from 48px
 // before it.
 function valueBox(cell: HTMLElement) {
   const rect = cell.getBoundingClientRect();
   if (cell.matches('[role="gridcell"], [data-timeline-table-cell]')) {
-    return { top: rect.top - 1, bottom: rect.bottom - 1, left: rect.left - 1, width: rect.width };
+    return { top: rect.top - 1, bottom: rect.bottom - 1, start: inlineStartX(rect, -1, cell), width: rect.width };
   }
   const inset = cell.matches("[data-row-property-value]") ? PAGE_VALUE_BOX_INSET
     : cell.matches("[data-row-relation-chip]") ? -RELATION_LINE_REACH : 0;
-  const left = rect.left + inset - 1;
-  return { top: rect.top, bottom: rect.bottom - 1, left, width: rect.right - left };
+  const start = inlineStartX(rect, inset - 1, cell);
+  return { top: rect.top, bottom: rect.bottom - 1, start, width: Math.abs(inlineEndX(rect, 0, cell) - start) };
 }
 
 /** A value's top, which a picker covering it opens from (or rises from). */
@@ -79,8 +81,8 @@ function valueCellTop(cell: HTMLElement): PopoverRect {
     contextElement: cell,
     get top() { return valueBox(cell).top; },
     get bottom() { return valueBox(cell).top; },
-    get left() { return valueBox(cell).left; },
-    get right() { return valueBox(cell).left; },
+    get left() { return valueBox(cell).start; },
+    get right() { return valueBox(cell).start; },
   };
 }
 
@@ -94,8 +96,8 @@ export function valueCellFoot(cell: HTMLElement): PopoverRect {
     contextElement: cell,
     get top() { return valueBox(cell).bottom; },
     get bottom() { return valueBox(cell).bottom; },
-    get left() { return valueBox(cell).left; },
-    get right() { return valueBox(cell).left; },
+    get left() { return valueBox(cell).start; },
+    get right() { return valueBox(cell).start; },
   };
 }
 
@@ -128,6 +130,7 @@ export function CellMenuPortal<T extends HTMLElement>({
   halfHigh = false,
   restoreFocus = true,
   shouldRestoreFocus,
+  searchKeys,
   focusFirst = true,
   tabLeavesCell = false,
   containFocus = true,
@@ -180,6 +183,8 @@ export function CellMenuPortal<T extends HTMLElement>({
    * Stops at half the window's height, all of it scrolling.
    */
   halfHigh?: boolean;
+  /** What ⌘K and ⌘P do over it (overlayKinds.ts); a date's editor keeps ⌘K. */
+  searchKeys?: SearchKeys;
   /** Whether its closing hands the focus back to its opener; a card's slot's leaves it on the page. */
   restoreFocus?: boolean;
   /** Asked as it closes: false leaves the focus on nothing, as a verification's chosen length does. */
@@ -228,7 +233,7 @@ export function CellMenuPortal<T extends HTMLElement>({
       { gap: cell ? 0 : gap, align: cell ? "start" : align, minHeight: 160, rise, holdSide: true, sideBy, ...(halfHigh ? { cap: viewport.height / 2 } : {}),
         // A value's own editor over its cell shows at once (popoverAppear.ts).
         ...(cell ? { appear: "none" as const } : {}) });
-  }, [triggerRef, shownWidth, cell, foot, beside, rise, sideBy, gap, align, halfHigh], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose,
+  }, [triggerRef, shownWidth, cell, foot, beside, rise, sideBy, gap, align, halfHigh], undefined, { kind: "menu", searchKeys: searchKeys ?? "over", onEscape: onClose, onOutsidePress: onClose,
     inside: () => [triggerRef.current, host?.buttonRef.current], restoreFocus, returnFocusRef, shouldRestoreFocus });
   const placed = popoverPlacementStyle(pos);
   // In a table, where Tab leaves it, the focus isn't held in it: a files

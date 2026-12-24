@@ -7,7 +7,7 @@
 // does two lines of one kind side by side (richtext.ts); what is done to "the
 // caret's line" first makes each part of it a line of its own. And a line it
 // takes away under an input method's word, put back in its kind.
-import { caretInto, choose, kindOf, lineAt, setIndent } from "./editing";
+import { caretInto, choose, kindOf, lineAt, setIndent, setKindOf } from "./editing";
 
 /** A break the browser put in a line: a <br> that does not just hold the
  * line's end open (the line's last), or a "\n" in its words. */
@@ -87,6 +87,6 @@ export function lineAfterWord(box: HTMLElement, lines: HTMLElement[]) {
   if (!began || began.isConnected || kindOf(began) === "p") return;
   const line = lineAt(box);
   if (!line || before.includes(line) || kindOf(line) !== "p") return;
-  line.dataset.kind = kindOf(began);
+  setKindOf(line, kindOf(began), Boolean(began.dataset.quoted));
   setIndent(line, Number(began.dataset.indent ?? 0));
 }

@@ -39,7 +39,9 @@ var userKeyPersonOnlySteps = map[string]userKeyPersonOnlyStep{
 	"/account/passkeys":                        {screen: []string{"settings", "accountSecurity"}, step: "they remove a passkey there, on their own device"},
 	"/account/sessions/current/second-factor":  {step: "they enter it in the browser that is logging in"},
 	"/account/reauth":                          {step: "they confirm it's them where the service's screen asks, right before what they press there"},
+	"/account/reauth/mail":                     {step: "they have the code mailed where their account's settings ask for it"},
 	"/account/reauth/passkey":                  {step: "they confirm it's them where the service's screen asks, right before what they press there"},
+	"/account/reauth/sso":                      {step: "they confirm it's them where the service's screen asks, right before what they press there"},
 	// A connection's own page opens from its row's "…" menu in the connected agents.
 	"/mcp/connections/{id}/token/reveal": {screen: []string{"settings", "agents", "agentsConnected", "agentsOpenPage"},
 		step: "they open it from that connection's “…” menu, and its key shows on that page"},

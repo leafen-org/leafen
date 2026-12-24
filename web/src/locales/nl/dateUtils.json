@@ -4,6 +4,6 @@
     "yesterday": "Gisteren",
     "tomorrow": "Morgen",
     "nextWeekday": "Volgende {{weekday}}",
-    "lastWeekday": "Vorige week {{weekday}}"
+    "lastWeekday": "Vorige {{weekday}}"
   }
 }

@@ -11,14 +11,14 @@ import (
 	"leafen.org/leafen/internal/delivery"
 )
 
-// Visitors: someone at an address with no account here whom an item is
-// shared with, as Google lets one in by an invitation mailed to them. The
-// share waits for the address (permissions.email_address), and its
-// invitation is the server's (account.Checks.InviteAddress): mailed, it
-// proves the address, and lets its person in where sign-up is closed, with a
-// name they give. Whether an account an invitation made is a guest, no part
-// of the organization, is the server's word (account.Account.Guest), until an
-// administrator puts them in a unit (directory.IsGuest).
+// Visitors: someone at an address with no account here whom an item is shared
+// with, let in by an invitation mailed to them. The share waits for the address
+// (permissions.email_address), and its invitation is the server's
+// (account.Checks.InviteAddress): mailed, it proves the address, and lets its
+// person in where sign-up is closed, with a name they give. Whether an account
+// an invitation made is a guest, no part of the organization, is the server's
+// word (account.Account.Guest), until an administrator puts them in a unit
+// (directory.IsGuest).
 //
 // Whoever comes by an invitation has the share it was for, and that alone:
 // a link copied from the screen says nothing of whose the address is. What
@@ -235,7 +235,7 @@ func (api *API) shareInvitation(response http.ResponseWriter, request *http.Requ
 		link, _, _, err = api.invitationLink(ctx, invitation.String)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(invitationLinkWire{Link: person.origin + link}))

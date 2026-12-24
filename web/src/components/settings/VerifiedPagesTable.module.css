@@ -1,0 +1,128 @@
+/* Three columns sharing the settings' width, the page's 320 to the owner's 180
+   and the day's 150, which grows with a longer date; a 32px head and rows of
+   two lines, 53px, under a line each. */
+.table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  height: 32px;
+  padding: 0 12px;
+  border-block: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: start;
+  white-space: nowrap;
+}
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-default);
+}
+/* The page's and the owner's keep to their share, their words ending in "…". */
+.table :is(th, td):nth-child(1):not([colspan]) {
+  width: 49.2%;
+  max-width: 0;
+}
+.table :is(th, td):nth-child(2) {
+  width: 27.7%;
+  max-width: 0;
+}
+.table .none {
+  padding: 10px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+.page {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+.page:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--icon-secondary);
+}
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.title {
+  overflow: hidden;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place {
+  font-size: 12px;
+  line-height: 15.6px;
+  opacity: 0.5;
+}
+.owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.owner > :first-child {
+  flex: none;
+}
+.ownerName {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more {
+  flex: none;
+  margin-inline-start: -2px;
+  color: var(--text-secondary);
+}
+/* The day starts 6px past its head. */
+.table .until {
+  padding-inline-start: 18px;
+  white-space: nowrap;
+}
+.table .until[data-verified-expired] {
+  color: var(--text-tertiary);
+}
+/* On a phone the names have the room and a day takes the row's two lines. */
+:global([data-phone="true"] [data-settings-phone]) .table :is(th, td) {
+  padding-inline: 8px;
+}
+:global([data-phone="true"] [data-settings-phone]) .table :is(th, td):nth-child(1):not([colspan]) {
+  width: 45%;
+}
+:global([data-phone="true"] [data-settings-phone]) .table :is(th, td):nth-child(2) {
+  width: 30%;
+}
+:global([data-phone="true"] [data-settings-phone]) .table .until {
+  width: 25%;
+  padding-inline-start: 8px;
+  line-height: 18px;
+  white-space: normal;
+}
+:global([data-phone="true"] [data-settings-phone]) .page {
+  gap: 8px;
+}

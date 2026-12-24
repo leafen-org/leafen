@@ -1,0 +1,50 @@
+/* Takes a window out into one of its own: before its ✕, which is out of the head's line. */
+.m-modal > .m-dialog-head > .m-apart-button {
+  position: absolute;
+  inset-block-start: 20px;
+  inset-inline-end: 60px;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 8px;
+  color: var(--m-icon);
+}
+.m-modal > .m-dialog-head > h2:has(+ .m-apart-button) {
+  padding-inline-end: 76px;
+}
+/* A window taken out of the messenger fills the browser window it is in: no
+   ground behind it, no edge of its own. */
+.m-apart {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: var(--m-raised);
+  color: var(--m-text);
+}
+.m-apart .m-modal-back {
+  position: absolute;
+  display: block;
+  background: none;
+}
+.m-apart .m-modal-back > .m-modal:is(.m-kit-window, .m-wf-form) {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  box-sizing: border-box;
+  /* In a tab as wide as the screen, its fields stay as wide as a window's. */
+  padding-inline: max(28px, 50% - 300px);
+}
+.m-apart-word {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  block-size: 100%;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+}

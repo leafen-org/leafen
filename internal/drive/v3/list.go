@@ -3,6 +3,7 @@ package v3
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -13,14 +14,14 @@ import (
 // letters before others (store.NameKey); the API has no such key.
 const latinName = "name latin"
 
-// defaultFileFields are the fields of a file Google answers when none are
-// asked for.
+// defaultFileFields are the fields of a file the Drive API answers when none
+// are asked for.
 const defaultFileFields = "kind,id,name,mimeType"
 
 // orderKeys are files.list's orderBy keys as SQL on files f and the
 // person's state s.
 var orderKeys = map[string]string{
-	// A shortcut to a folder goes with the folders, as the original lists it.
+	// A shortcut to a folder goes with the folders.
 	"folder":           "CASE WHEN " + amongFolders + " THEN 0 ELSE 1 END",
 	"modifiedTime":     "f.modified_time",
 	"modifiedByMeTime": "s.modified_by_me_time",
@@ -36,7 +37,7 @@ var orderKeys = map[string]string{
 	// Leafen's: when an item went in the trash, which the trash goes by.
 	"trashedTime": "f.trashed_time",
 	// Leafen's: when the person last opened or changed an item, which
-	// Recent goes by (Google's recency counts others' changes too).
+	// Recent goes by (the API's recency counts others' changes too).
 	"usedByMeTime": "MAX(COALESCE(s.viewed_by_me_time, ''), COALESCE(s.modified_by_me_time, ''))",
 }
 
@@ -96,7 +97,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		return
 	}
 	switch values.Get("corpora") {
-	case "", "user", "allDrives", "domain", "drive":
+	case "", "user", "allDrives", "domain", "drive", appsCorpus:
 	default:
 		writeInvalid(response, "Invalid Value")
 		return
@@ -106,7 +107,8 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 	// What the query asks the drive for may fail: that is the drive's failure,
 	// not a query written wrong.
 	var failed error
-	findText := api.findText(ctx, person)
+	asked := api.placeAsk(db, person, values)
+	findText := api.findText(ctx, person, asked)
 	var searched []string
 	q, err := parseQuery(values.Get("q"), person, func(text string, in within) (ids []string, more bool, err error) {
 		searched = append(searched, text)
@@ -117,7 +119,12 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		id, err = api.seenAs(ctx, person, address)
 		failed = errors.Join(failed, err)
 		return id, err
-	}, func() ([]string, error) {
+	}, func(folder string) ([]string, error) {
+		if folder != person.rootFolderID || person.run != nil {
+			loose, err := api.looseInPlace(ctx, db, person, folder)
+			failed = errors.Join(failed, err)
+			return loose, err
+		}
 		groups, err := api.groupsOf(ctx, db, person)
 		if err != nil {
 			return nil, err
@@ -158,7 +165,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		writeError(response, http.StatusBadRequest, "invalid", "Invalid Value")
 		return
 	}
-	if len(searched) > 0 && values.Get("pageToken") == "" {
+	if len(searched) > 0 && values.Get("pageToken") == "" && person.run == nil {
 		api.saw(person, nil, eventSearch, map[string]any{"search_query": strings.Join(searched, " ")})
 	}
 	order, ok := parseOrder(values.Get("orderBy"), func() bool { return !api.latinAfter(request.Context(), person) })
@@ -166,7 +173,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		writeInvalid(response, "Invalid Value")
 		return
 	}
-	// A search with no order asked lists the best match first, as Google's.
+	// A search with no order asked lists the best match first.
 	ranked := q.facts.found != "" && strings.TrimSpace(values.Get("orderBy")) == ""
 	after, ok := anchorOf(values.Get("pageToken"), len(order))
 	if !ok || after != nil && ranked != (after.Place > 0) {
@@ -174,6 +181,18 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		return
 	}
 	wanted := listing{q: q, order: order, size: size, after: after}
+	folder := q.parent
+	if folder == "" {
+		folder = q.facts.under
+	}
+	if wanted.places, err = asked.of(ctx, folder); err != nil {
+		writeBackendError(response, err)
+		return
+	}
+	if len(wanted.places) == 0 {
+		// Every other list is of the person's own drive, which holds no app's file.
+		person.apps = nil
+	}
 	if q.parent != "" {
 		// A folder the person may see shows all it holds.
 		_, _, err := api.find(ctx, db, person, q.parent, "reader")
@@ -181,7 +200,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		case err == nil:
 			wanted.folder = q.parent
 		case !errors.Is(err, errNotFound) && !errors.Is(err, errInsufficient):
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -189,6 +208,17 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 	// Google's API: includeItemsFromAllDrives, or the drive or allDrives
 	// corpora; the drive corpus is one shared drive's items.
 	switch corpora := values.Get("corpora"); {
+	case len(wanted.places) > 0:
+		// A list of apps' places is of what shows of them.
+		shows, args, err := api.visibleInPlaces(ctx, db, person, wanted.places)
+		if err != nil {
+			writeBackendError(response, err)
+			return
+		}
+		wanted.q.sql, wanted.q.args = "("+q.sql+") AND "+shows, append(slices.Clone(q.args), args...)
+	case corpora == appsCorpus:
+		writeFields(response, "*", fileListWire{Kind: "drive#fileList", Files: []*fileWire{}})
+		return
 	case corpora == "drive":
 		wanted.drive = values.Get("driveId")
 		if wanted.drive == "" || values.Get("includeItemsFromAllDrives") != "true" {
@@ -206,12 +236,12 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		ids, err = api.listIDs(ctx, db, person, wanted)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if q.suggested && !q.incomplete {
 		if q.incomplete, err = api.suggestionsBehind(ctx, db, person, wanted); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -221,7 +251,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		next := &anchor{ID: ids[size-1], Place: start + size}
 		if !ranked {
 			if next, err = wanted.anchorAt(ctx, db, person, ids[size-1]); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 		}
@@ -229,7 +259,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 	}
 	found, err := items(ctx, db, person, ids)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	list, listed := make([]*fileWire, 0, len(found)), make([]*file, 0, len(found))
@@ -237,7 +267,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 	for _, item := range found {
 		role, err := held.of(ctx, item)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if role == "" {
@@ -248,7 +278,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 			}
 			named, err := api.namedOnly(ctx, held, item)
 			if err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			if !named {
@@ -260,13 +290,13 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 			err = api.fromOutside(ctx, person, item, resource)
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list, listed = append(list, resource), append(listed, item)
 	}
 	if err := api.addLabels(ctx, person, values.Get("includeLabels"), list); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer.Files = list
@@ -275,7 +305,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		fields = "kind,incompleteSearch,nextPageToken,files(" + defaultFileFields + ")"
 	}
 	if err := api.addAccess(ctx, person, fields, "files", listed, list); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, fields, answer)
@@ -288,11 +318,13 @@ func (api *API) getFile(response http.ResponseWriter, request *http.Request, per
 	ctx := request.Context()
 	item, role, err := api.find(ctx, api.store.DB(), person, id, "reader")
 	media := request.URL.Query().Get("alt") == "media"
-	if errors.Is(err, errNotFound) && !media {
+	// An app's file it didn't give them says so itself (appDecides).
+	unseen := errors.Is(err, errNotFound) && !media && !errors.As(err, new(appDecides))
+	if unseen {
 		// A limited folder in one they see answers with its name.
 		item, err = api.loadNamed(ctx, api.store.DB(), person, id)
 	}
-	if errors.Is(err, errNotFound) && !media && api.goneFor(ctx, person, id) {
+	if unseen && errors.Is(err, errNotFound) && api.goneFor(ctx, person, id) {
 		writeGone(response, id)
 		return
 	}
@@ -324,7 +356,7 @@ func (api *API) getFile(response http.ResponseWriter, request *http.Request, per
 		err = api.addAccess(ctx, person, fields, "", []*file{item}, []*fileWire{resource})
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, fields, resource)
@@ -335,13 +367,19 @@ func (api *API) answerFind(response http.ResponseWriter, id string, err error) b
 	switch {
 	case err == nil:
 		return true
+	case errors.As(err, new(appDecides)):
+		decides := appDecides{}
+		errors.As(err, &decides)
+		decides.write(response, id)
 	case errors.Is(err, errNotFound):
 		writeNotFound(response, id)
+	case errors.Is(err, errAppManages):
+		writeAppManages(response)
 	case errors.Is(err, errInsufficient):
 		writeForbidden(response, "insufficientFilePermissions",
 			"The user does not have sufficient permissions for this file.")
 	default:
-		writeBackendError(response)
+		writeBackendError(response, err)
 	}
 	return false
 }

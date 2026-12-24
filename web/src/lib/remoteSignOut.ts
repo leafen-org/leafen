@@ -3,11 +3,12 @@ import type { SwitcherKeyList, SwitcherList } from "@/authWire.generated";
 import type { Session } from "@/types";
 import { isSignOutAddress } from "../../../shared-web/src/commonSignIn";
 import { loadSession, otherSessions, switchToOtherSession } from "./authSessionStore";
-import { leaveAccountOn, putBackAccountOn, signOutKeyOf, type LeftAccount } from "./browserServerAccounts";
+import { leaveAccountOn, putBackAccountOn, signOutKeysOf, type LeftAccount } from "./browserServerAccounts";
+import { givenKeyIds } from "./givenListKeys";
 import { isPackagedClient } from "./packagedClient";
 import { PAGES_PATH } from "./pagesEntrance";
 import { keepPlaceThroughLeave, putBackKeptPlace } from "./reloadKeepingPlace";
-import { listProfiles, profileAddress, serverProfileId, validListKey } from "./profileRegistry";
+import { listProfiles, LOCAL_PROFILE_ID, profileAddress, serverProfileId, validListKey } from "./profileRegistry";
 import { serverIdentity, serverOrigin } from "./serverOrigin";
 import { keepForTrip, takeFromTrip } from "./tripRecord";
 
@@ -114,21 +115,30 @@ export function startRemoteSignOut(targets: Array<string | SignOutTarget>, here:
   return continueRemoteSignOut({ state: randomState(), queue, here, returnPath: `${window.location.pathname}${window.location.search}` });
 }
 
+/** How a server answers a list key, 0 where it isn't reached. */
+async function listStatus(server: string, key: string): Promise<number> {
+  try {
+    return (await fetch(listUrl(profileAddress(server)), { headers: { authorization: `Bearer ${key}` },
+      cache: "no-store", signal: AbortSignal.timeout(REACH_MS) })).status;
+  } catch {
+    return 0;
+  }
+}
+
 /** Goes to the next server to sign out of, passing over one it cannot reach. */
 async function continueRemoteSignOut(pending: Outgoing): Promise<void> {
   for (let next = pending.queue.shift(); next; next = pending.queue.shift()) {
-    const key = signOutKeyOf(next.server, next.user);
+    const keys = signOutKeysOf(next.server, next.user);
     // Without a key this page holds no sign-in there to end.
-    if (!key) {
+    if (!keys.length) {
       leaveAccountOn(next.server, next.user);
       continue;
     }
     let status = 0;
-    try {
-      status = (await fetch(listUrl(profileAddress(next.server)), { headers: { authorization: `Bearer ${key}` },
-        cache: "no-store", signal: AbortSignal.timeout(REACH_MS) })).status;
-    } catch {
-      status = 0;
+    let key = "";
+    for (key of keys) {
+      status = await listStatus(next.server, key);
+      if (status !== 401) break;
     }
     // A key it no longer reads with leaves nothing to end from here.
     if (status === 401 || status === 403) {
@@ -256,19 +266,24 @@ export async function takeRemoteSignOutRequest(): Promise<RemoteSignOutRequest |
 
 /**
  * Takes back the list keys an account signing out here gave the other
- * servers' pages in this browser — each server this page knows, and the page
- * whose request this sign-out answers (`requester`) — however it signs out:
- * a key they hold, or handed on to another page, reads nothing more, and
- * their menus drop the account, the key saying it ended with a log out
- * (a key withdrawn in Settings › Server accounts offers to connect again).
- * Keys out for pages elsewhere stay.
+ * servers' pages in this browser, however it signs out: a key they hold, or
+ * handed on to another page, reads nothing more, and their menus drop the
+ * account, the key saying it ended with a log out (a key withdrawn in
+ * Settings › Server accounts offers to connect again). Its server ends them
+ * with the sign-in too, however that ends; here they end first, with those
+ * this browser gave before keys had a sign-in — by what it kept of them, or,
+ * where it kept none, the one the page whose request this sign-out answers
+ * (`requester`) can hold. The keys of the person's other computers stay.
  */
 export async function endListKeysGivenHere(session: Session, requester = ""): Promise<void> {
-  const holders = new Set([...listProfiles().map((profile) => profile.id), requester]
-    .map((holder) => serverProfileId(holder)).filter((holder) => holder && holder !== serverIdentity()));
-  if (!holders.size) return;
+  const given = givenKeyIds(session.user.id);
+  const asking = serverProfileId(requester);
+  if (!given.size && !asking && !listProfiles().some((profile) => profile.id !== serverIdentity() && profile.id !== LOCAL_PROFILE_ID)) return;
   const { keys } = await apiRequest<SwitcherKeyList>("/account/switcher-keys", {}, session);
-  await Promise.all(keys.filter((key) => holders.has(serverProfileId(key.holder))).map((key) => (
+  const mine = keys.filter((key) => key.here || given.has(key.id));
+  const ending = mine.some((key) => serverProfileId(key.holder) === asking) ? mine
+    : [...mine, ...keys.filter((key) => asking && !key.userAgent && serverProfileId(key.holder) === asking)];
+  await Promise.all(ending.map((key) => (
     apiRequest(`/account/switcher-keys/${encodeURIComponent(key.id)}?reason=signed-out`, { method: "DELETE" }, session).catch(() => undefined)
   )));
 }

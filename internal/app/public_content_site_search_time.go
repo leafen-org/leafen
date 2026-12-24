@@ -104,7 +104,7 @@ func loadPublicSiteSearchMembersByTime(
 	err := app.DB().NewQuery(`
 		SELECT ` + publicContentPageSummaryColumns + `,
 			't' || char(0) || [[page]].[[` + column + `]] || char(0) || [[member]].[[page_id]] AS [[sort_key]],
-			instr(lower([[page]].[[title]]), lower({:query})) > 0 AS [[titled]]
+			instr(leafen_folded([[page]].[[title]]), {:query}) > 0 AS [[titled]]
 		FROM {{leafen_public_share_graph_memberships}} [[member]]
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[member]].[[page_id]]
 		WHERE [[member]].[[share_link_id]] = {:authorityId}
@@ -113,14 +113,14 @@ func loadPublicSiteSearchMembersByTime(
 			AND [[member]].[[state]] = 'complete' AND ` + publicRootShownSQL("[[member]]") + `
 			AND [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
 			AND [[page]].[[notion_import_staging]] = 0 AND [[page]].[[in_trash]] = 0
-			AND (instr(lower([[page]].[[title]]), lower({:query})) > 0 OR {:bodies} AND [[page]].[[data_source_id]] = '')
+			AND (instr(leafen_folded([[page]].[[title]]), {:query}) > 0 OR {:bodies} AND [[page]].[[data_source_id]] = '')
 			AND ({:time} = '' OR [[page]].[[` + column + `]] ` + after + ` {:time}
 				OR [[page]].[[` + column + `]] = {:time} AND [[member]].[[page_id]] > {:page})
 		ORDER BY [[page]].[[` + column + `]] ` + direction + `, [[member]].[[page_id]] LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"authorityId": authorization.AuthorityID, "rootPageId": authorization.RootPageID, "rootContainerId": authorization.RootContainerID,
 		"sourceRevision": authorization.SourceRevision, "workspaceId": authorization.WorkspaceID,
-		"ownerId": authorization.Workspace.GetString("owner"), "query": query, "bodies": bodies,
+		"ownerId": authorization.Workspace.GetString("owner"), "query": foldSearchText(query), "bodies": bodies,
 		"time": time, "page": page, "limit": limit,
 	}).All(&window)
 	return window, err

@@ -34,7 +34,7 @@ func TestUserConnections(t *testing.T) {
 		}
 	}
 	if got := call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": `{"display_information":{"name":"Half"},"features":{"bot_user":{"display_name":"half"},
-		"user_connections":{"is_enabled":true}},"settings":{"socket_mode_enabled":true}}`}); got["error"] != "invalid_manifest" {
+		"user_connections":{"is_enabled":true}},"oauth_config":{"scopes":{"bot":["chat:write"]}},"settings":{"socket_mode_enabled":true}}`}); got["error"] != "invalid_manifest" {
 		t.Fatalf("sign-in without its events: %v", got)
 	}
 	app := ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": signInManifest}), "create")["app_id"].(string)

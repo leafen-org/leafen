@@ -8,7 +8,7 @@
     "Media": "Média",
     "Database": "Databáze",
     "Advanced": "Pokročilé bloky",
-    "Inline": "Vložené",
+    "Inline": "V textu",
     "Embed": "Vložené prvky",
     "Import": "Import",
     "TurnInto": "Převést na",
@@ -32,8 +32,8 @@
   "appMark": "Aplikace · {{app}}",
   "pluginMark": "Plugin stránky · {{app}}",
   "appBlockDescription": "Blok, který aplikace {{app}} zobrazuje ve vlastním rámečku.",
-  "pluginBlockDescription": "Blok, který aplikace {{app}} zobrazuje ve vlastním rámečku.",
+  "pluginBlockDescription": "Blok, který plugin {{app}} zobrazuje ve vlastním rámu.",
   "appActionDescription": "Spustí zde akci aplikace {{app}}.",
-  "pluginActionDescription": "Spustí zde akci aplikace {{app}}.",
+  "pluginActionDescription": "Spustí zde akci pluginu {{app}}.",
   "betaMark": "Beta"
 }

@@ -1,0 +1,1853 @@
+Goes in with 0042-words-written-in-the-workbooks-own-region.patch and out with it, never one without the other: with only one of them, a number written
+into words by a formula of a workbook with a region of its own (1.5&"" is "1,5" in de-DE) isn't read back as
+that number. The engine's test a_number_written_out_reads_back_as_itself fails with 0041 alone, and
+0042 doesn't build alone.
+
+diff --git a/crates/calc/src/eval.rs b/crates/calc/src/eval.rs
+index 816c0a0..3148977 100644
+--- a/crates/calc/src/eval.rs
++++ b/crates/calc/src/eval.rs
+@@ -197,6 +197,8 @@ pub struct Evaluator<'h> {
+     /// Computed criteria being evaluated, outermost first: one that is reached again from inside
+     /// itself counts as not met instead of repeating its work at every level.
+     active_criteria: Vec<(usize, CellRef)>,
++    /// While this is, words are read and written as the workbook's formulas do.
++    _words: gridcraft_core::words::Within,
+ }
+ 
+ struct FnCtx<'a, 'h> {
+@@ -211,9 +213,6 @@ impl Ctx for FnCtx<'_, '_> {
+     fn date_system(&self) -> gridcraft_core::DateSystem {
+         self.ev.host.workbook().date_system
+     }
+-    fn region(&self) -> &'static gridcraft_core::Region {
+-        self.ev.host.workbook().region
+-    }
+     fn now_serial(&self) -> f64 {
+         self.ev.host.now_serial()
+     }
+@@ -254,6 +253,7 @@ impl Ctx for FnCtx<'_, '_> {
+             work: self.ev.work,
+             exhausted: false,
+             active_criteria: std::mem::take(&mut self.ev.active_criteria),
++            _words: gridcraft_core::words::within(gridcraft_core::words::reading()),
+         };
+         ev.active_criteria.push((area.sheet, at));
+         let v = matches!(ev.value(&shifted).scalar().to_bool(), Ok(true));
+@@ -286,6 +286,7 @@ impl Ctx for FnCtx<'_, '_> {
+ 
+ impl<'h> Evaluator<'h> {
+     pub fn new(host: &'h mut dyn Host, sheet: usize, at: CellRef) -> Self {
++        let words = gridcraft_core::words::within(host.workbook().formula_reading());
+         Evaluator {
+             host,
+             sheet,
+@@ -298,6 +299,7 @@ impl<'h> Evaluator<'h> {
+             work: EVAL_WORK,
+             exhausted: false,
+             active_criteria: Vec::new(),
++            _words: words,
+         }
+     }
+ 
+diff --git a/crates/calc/src/recalc.rs b/crates/calc/src/recalc.rs
+index 6a28d8a..fe534eb 100644
+--- a/crates/calc/src/recalc.rs
++++ b/crates/calc/src/recalc.rs
+@@ -360,18 +360,6 @@ impl Calc {
+         self.standing = Standing::default();
+     }
+ 
+-    /// Recalculates what reads text as the workbook's region writes it (`DATEVALUE`, in a formula
+-    /// or in a name a formula may use), and what depends on it, after the region changed.
+-    pub fn region_changed(&mut self, wb: &mut Workbook) {
+-        const READS: &str = "DATEVALUE(";
+-        let named = wb.names.iter().any(|n| n.formula.to_ascii_uppercase().contains(READS));
+-        let reads = |k: &Key| wb.sheet(k.0).and_then(|s| s.cell(k.1)).and_then(|c| c.formula.as_ref()).is_some_and(|f| f.text.contains(READS));
+-        let changed: Vec<Key> = self.graph.nodes.keys().filter(|k| reads(k) || (named && self.graph.dynamic.contains(k))).copied().collect();
+-        if !changed.is_empty() {
+-            self.cells_changed(wb, &changed);
+-        }
+-    }
+-
+     /// Updates the graph for cells whose content changed and recalculates what depends on them.
+     pub fn cells_changed(&mut self, wb: &mut Workbook, changed: &[Key]) {
+         let mut cleared: Vec<(usize, RangeRef)> = Vec::new();
+diff --git a/crates/core/src/lib.rs b/crates/core/src/lib.rs
+index eebf010..0b12e37 100644
+--- a/crates/core/src/lib.rs
++++ b/crates/core/src/lib.rs
+@@ -9,6 +9,7 @@ pub mod date;
+ pub mod parse;
+ pub mod region;
+ pub mod value;
++pub mod words;
+ 
+ pub use addr::{
+     CategoryLevels, CellRef, MAX_COLS, MAX_ROWS, RangeRef, category_levels, col_to_letters, letters_to_col, quote_sheet, sheet_needs_quotes,
+@@ -17,3 +18,4 @@ pub use addr::{
+ pub use date::DateSystem;
+ pub use region::Region;
+ pub use value::{Array, CellError, MAX_TEXT_CHARS, Value, cap_text, cap_value, compare, compare_numbers, compare_text, number_to_text, sort_compare};
++pub use words::Reading;
+diff --git a/crates/core/src/parse.rs b/crates/core/src/parse.rs
+index 982d607..ca3dfe7 100644
+--- a/crates/core/src/parse.rs
++++ b/crates/core/src/parse.rs
+@@ -8,8 +8,9 @@
+ //! and AM/PM words.
+ 
+ use crate::date::{DateSystem, serial_from_ymd, time_fraction};
+-use crate::region::{DateOrder, EN_US, Grouping, Region};
++use crate::region::{DateOrder, Grouping};
+ use crate::value::{CellError, Value};
++use crate::words::Reading;
+ 
+ /// A parsed entry: its value and the number format Excel would apply automatically.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -21,12 +22,14 @@ pub struct Parsed {
+ /// Interprets typed cell input (not formulas) the en-US way. Text that isn't a number, date,
+ /// boolean or error stays text. A leading apostrophe forces text. Files and imports use this.
+ pub fn parse_input(s: &str, sys: DateSystem) -> Parsed {
+-    parse_input_in(s, sys, &EN_US)
++    parse_input_in(s, sys, Reading::usual())
+ }
+ 
+-/// [`parse_input`] for what a person types in `region`. The formats it returns are canonical
+-/// format codes (`m/d/yyyy` is the system short date, which the region's display decides).
+-pub fn parse_input_in(s: &str, sys: DateSystem, region: &Region) -> Parsed {
++/// [`parse_input`] for what a person types in a region (a [`Region`], or a [`Reading`] of a
++/// workbook's). The formats it returns are canonical format codes (`m/d/yyyy` is the system short
++/// date, which the region's display decides).
++pub fn parse_input_in(s: &str, sys: DateSystem, reading: impl Into<Reading>) -> Parsed {
++    let region = reading.into();
+     if s.is_empty() {
+         return Parsed { value: Value::Empty, format: None };
+     }
+@@ -49,15 +52,15 @@ pub fn parse_input_in(s: &str, sys: DateSystem, region: &Region) -> Parsed {
+     Parsed { value: Value::text(s), format: None }
+ }
+ 
+-/// Numeric text as arithmetic coerces it ("1,000", "50%", "$3", "1/2/2020", "10:00"). en-US:
+-/// worksheet text coercion does not follow the region.
++/// Numeric text as arithmetic coerces it ("1,000", "50%", "$3", "1/2/2020", "10:00"): in a
++/// formula as its workbook reads words ([`crate::words`]), elsewhere as en-US writes it.
+ pub fn parse_number_text(s: &str) -> Option<f64> {
+     parse_number_text_in(s, DateSystem::D1900)
+ }
+ 
+ /// Like [`parse_number_text`], with date text read in the given workbook date system.
+ pub fn parse_number_text_in(s: &str, sys: DateSystem) -> Option<f64> {
+-    parse_numeric(s.trim(), sys, &EN_US).map(|(n, _)| n)
++    parse_numeric(s.trim(), sys, crate::words::reading()).map(|(n, _)| n)
+ }
+ 
+ /// Whether typed cell input is meant as a formula: it starts with `=`, or, as Lotus 1-2-3 users
+@@ -81,13 +84,13 @@ pub fn number_stored_as_text(s: &str) -> Option<f64> {
+     // The same parentheses typed entry reads, accounting forms included: `$(5)`, `(5)%`.
+     match parenthesized(t) {
+         Some(inner) if inner.strip_prefix('$').map_or(inner.as_str(), str::trim_start).starts_with(['-', '+', '(']) => None,
+-        Some(inner) => parse_plain(&inner, &EN_US).map(|(n, _)| -n),
+-        None => parse_plain(t, &EN_US).map(|(n, _)| n),
++        Some(inner) => parse_plain(&inner, Reading::usual()).map(|(n, _)| -n),
++        None => parse_plain(t, Reading::usual()).map(|(n, _)| n),
+     }
+ }
+ 
+ /// Parse regional numeric text, rejecting signed or nested accounting parentheses.
+-fn parse_numeric(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, Option<&'static str>)> {
++fn parse_numeric(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, Option<&'static str>)> {
+     // Parenthesised negatives: (100) = -100, and the accounting forms `$(100)` and `(5)%`.
+     if let Some(inner) = parenthesized(t) {
+         // Excel reads no sign and no nested parentheses inside: `(-5)`, `($-5)`, `((5))`.
+@@ -101,7 +104,7 @@ fn parse_numeric(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, Option<&'
+ }
+ 
+ /// Try regional numbers, mixed fractions and date/time text without accounting parentheses.
+-fn parse_unparenthesised(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, Option<&'static str>)> {
++fn parse_unparenthesised(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, Option<&'static str>)> {
+     if t.is_empty() {
+         return None;
+     }
+@@ -151,7 +154,7 @@ fn groups_ok(groups: &[&str], grouping: Grouping) -> bool {
+ }
+ 
+ /// Signs, currency, group separators, percent, exponent.
+-fn parse_plain(t: &str, r: &Region) -> Option<(f64, Option<&'static str>)> {
++fn parse_plain(t: &str, r: Reading) -> Option<(f64, Option<&'static str>)> {
+     let mut s = t;
+     let mut neg = false;
+     let mut currency = false;
+@@ -241,7 +244,7 @@ fn parse_plain(t: &str, r: &Region) -> Option<(f64, Option<&'static str>)> {
+ 
+ /// The whole part of a mixed fraction, with the region's separators (`1.000` is a thousand in
+ /// de-DE). Regions with a point decimal read it as before.
+-fn whole_part(s: &str, r: &Region) -> Option<f64> {
++fn whole_part(s: &str, r: Reading) -> Option<f64> {
+     if r.decimal == '.' {
+         return plain_number(s, false);
+     }
+@@ -267,7 +270,7 @@ fn plain_number(s: &str, frac: bool) -> Option<f64> {
+ }
+ 
+ /// `1/2` (only with a whole part, else it's a date), `1 1/2`, `0 3/4`.
+-fn parse_fraction(t: &str, r: &Region) -> Option<f64> {
++fn parse_fraction(t: &str, r: Reading) -> Option<f64> {
+     let (whole, frac) = t.split_once(' ')?;
+     let neg = whole.starts_with('-');
+     let w = whole_part(whole.trim_start_matches('-'), r)?;
+@@ -285,14 +288,15 @@ fn parse_fraction(t: &str, r: &Region) -> Option<f64> {
+ }
+ 
+ /// Strips an AM/PM word from a lowercase time: the region's, `am`/`pm`, or a bare `a`/`p`
+-/// after the time. CJK regions put the word before the time (`午後3:30`).
+-fn split_ampm(lower: &str, r: &Region) -> (String, Option<bool>) {
++/// after the time. CJK regions put the word before the time (`午後3:30`), and only there.
++fn split_ampm(lower: &str, r: Reading) -> (String, Option<bool>) {
+     let region_am = r.am_pm[0].to_lowercase();
+     let region_pm = r.am_pm[1].to_lowercase();
+     let words: [(&str, bool); 4] = [(&region_am, false), (&region_pm, true), ("am", false), ("pm", true)];
+     for (w, pm) in words {
+         // Only a non-ASCII word (`午後`) may come first.
+-        let stripped = lower.strip_suffix(w).or_else(|| if w.is_ascii() { None } else { lower.strip_prefix(w) });
++        let after = if !r.before && !w.is_ascii() && r.date_order == DateOrder::Ymd { None } else { lower.strip_suffix(w) };
++        let stripped = after.or_else(|| if w.is_ascii() { None } else { lower.strip_prefix(w) });
+         if let Some(b) = stripped {
+             return (b.trim().to_string(), Some(pm));
+         }
+@@ -307,7 +311,7 @@ fn split_ampm(lower: &str, r: &Region) -> (String, Option<bool>) {
+ }
+ 
+ /// Time part: `h:mm`, `h:mm:ss`, `h:mm:ss.000`, `h AM`, with optional AM/PM.
+-fn parse_time(t: &str, r: &Region) -> Option<(f64, bool, bool)> {
++fn parse_time(t: &str, r: Reading) -> Option<(f64, bool, bool)> {
+     let lower = t.trim().to_lowercase();
+     let (body, ampm) = split_ampm(&lower, r);
+     let body = if r.time_sep == ':' { body } else { body.replace(r.time_sep, ":") };
+@@ -350,13 +354,13 @@ fn full_year(y: i64, digits: usize) -> i64 {
+ }
+ 
+ /// Words that join the parts of a long date in some regions (`25 de septiembre de 2026`).
+-fn is_connector(w: &str, r: &Region) -> bool {
++fn is_connector(w: &str, r: Reading) -> bool {
+     let w = w.to_lowercase();
+     (matches!(r.tag, "es-ES" | "pt-BR" | "pt-PT") && matches!(w.as_str(), "de" | "del")) || (r.tag == "ru-RU" && matches!(w.as_str(), "г" | "г."))
+ }
+ 
+ /// Read regional numeric or named-month dates into a workbook-system serial and canonical format.
+-fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str)> {
++fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str)> {
+     let t = t.trim().trim_end_matches(',');
+     let num = |s: &str| {
+         let s = s.trim();
+@@ -366,8 +370,17 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+         s.parse::<i64>().ok()
+     };
+     let month_name = |s: &str| r.month_from_name(s);
++    if let Some(date) = parse_marked_date(t, sys, r) {
++        return Some(date);
++    }
+     let seps: &[char] = &['/', '-', '.'];
+     let parts: Vec<&str> = t.split(seps).collect();
++    // Numbers with nothing but full stops between them (`1.2.2020`, `2020.01.02`) are a date only
++    // where a full stop isn't the decimal point, or is what the region parts a date with; with a
++    // space after each (`2020. 1. 2`) they are one anywhere.
++    if !r.before && r.decimal == '.' && r.date_sep != '.' && only_full_stops(t) {
++        return None;
++    }
+     if parts.len() == 3 {
+         let (a, b, c) = (parts.first()?.trim(), parts.get(1)?.trim(), parts.get(2)?.trim());
+         // Year first: ISO yyyy-mm-dd or yyyy/mm/dd.
+@@ -377,13 +390,14 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+             // A year-first region typing its own short date keeps the system short date; any other is shown
+             // as it was typed (2020-1-2, 2020/1/2), as Google Sheets shows it.
+             let own = r.date_order == DateOrder::Ymd && t.contains(r.date_sep) && r.date_sep != '-';
+-            let fmt = if own { Some("m/d/yyyy") } else { as_typed(t, [(a, "yyyy"), (b, "m"), (c, "d")]) };
++            let fmt = if own { Some("m/d/yyyy") } else { as_typed(t, [(a, "yyyy"), (b, "m"), (c, "d")]).filter(|_| !r.before) };
+             return valid_ymd(sys, y, m, d).map(|s| (s, fmt.unwrap_or("yyyy-mm-dd")));
+         }
+         if let (Some(x), Some(y), Some(z)) = (num(a), num(b), num(c)) {
+             // A year-first region reads a date that ends in a four-digit year day first (1/2/2020 is
+             // 1 February 2020 in Korean) and shows it as typed; one that is no such day stays text.
+-            if r.date_order == DateOrder::Ymd && c.len() == 4 && a.len() <= 2 && b.len() <= 2 {
++            // (By the rules of before, any that does is text: the year is read from its first number.)
++            if !r.before && r.date_order == DateOrder::Ymd && c.len() == 4 && a.len() <= 2 && b.len() <= 2 {
+                 let sep = year_last_separator(t)?;
+                 let code = format!("{}{sep}{}{sep}yyyy", digits(&[a, b], "d"), digits(&[a, b], "m"));
+                 return valid_ymd(sys, z, y, x).map(|s| (s, interned(code)));
+@@ -401,7 +415,7 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+                 DateOrder::Dmy => [(a, "d"), (b, "m"), (c, year)],
+                 DateOrder::Ymd => [(a, year), (b, "m"), (c, "d")],
+             };
+-            let fmt = as_typed(t, shape).unwrap_or("m/d/yyyy");
++            let fmt = as_typed(t, shape).filter(|_| !r.before).unwrap_or("m/d/yyyy");
+             return valid_ymd(sys, full_year(yy, ydigits), m, d).map(|s| (s, fmt));
+         }
+         // 4-Mar-2026
+@@ -409,8 +423,8 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+             return valid_ymd(sys, full_year(y, c.len()), m as i64, d).map(|s| (s, "d-mmm-yy"));
+         }
+     }
+-    // A day and month typed with a closing dot where the region writes one (`1.5.` in de-DE).
+-    let closed = r.date_sep == '.' && parts.len() == 3 && parts.last().is_some_and(|p| p.trim().is_empty());
++    // A day and month typed with a closing dot where a full stop parts a date (`1.5.` in de-DE and fr-FR).
++    let closed = !r.before && (r.date_sep == '.' || r.decimal != '.') && parts.len() == 3 && parts.last().is_some_and(|p| p.trim().is_empty());
+     let parts = if closed { parts.get(..2).unwrap_or(&[]).to_vec() } else { parts };
+     if parts.len() == 2 {
+         let (a, b) = (parts.first()?.trim(), parts.get(1)?.trim());
+@@ -429,7 +443,7 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+                     DateOrder::Mdy | DateOrder::Ymd => (digits(&[a, b], "m"), digits(&[a, b], "d")),
+                 };
+                 let code = format!("{first}{}{second}{}", literal_separator(t), if closed { "." } else { "" });
+-                return valid_ymd(sys, current_year(), m, d).map(|s| (s, interned(code)));
++                return valid_ymd(sys, current_year(), m, d).map(|s| (s, if r.before { "d-mmm" } else { interned(code) }));
+             }
+             // month/yyyy (and yyyy/month in year-first regions).
+             if b.len() == 4 && (1..=12).contains(&x) {
+@@ -463,6 +477,41 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+     None
+ }
+ 
++/// Whether `t` is three numbers with a full stop, and nothing else, between them.
++fn only_full_stops(t: &str) -> bool {
++    let parts: Vec<&str> = t.split('.').collect();
++    parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
++}
++
++/// A date written with the words for year, month and day after its numbers, as Korean, Japanese and
++/// Chinese write it: `2020년 1월 2일`, `2020年1月2日`, `1월 2일` (this year's). It is shown as typed.
++fn parse_marked_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str)> {
++    let marks = match r.tag.split('-').next() {
++        _ if r.before => return None,
++        Some("ko") => ['년', '월', '일'],
++        Some("ja" | "zh") => ['年', '月', '日'],
++        _ => return None,
++    };
++    let [year, month, day] = marks;
++    let number = |s: &str, most: usize| {
++        let s = s.trim();
++        (!s.is_empty() && s.len() <= most && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<i64>().ok()).flatten()
++    };
++    let (years, rest) = match t.split_once(year) {
++        Some((y, rest)) if matches!(y.len(), 2 | 4) => (Some((full_year(number(y, 4)?, y.len()), y.len())), rest),
++        Some(_) => return None,
++        None => (None, t),
++    };
++    let (m, rest) = rest.split_once(month)?;
++    let d = rest.strip_suffix(day)?;
++    let serial = valid_ymd(sys, years.map_or_else(current_year, |(y, _)| y), number(m, 2)?, number(d, 2)?)?;
++    // The spaces before the month and the day as they were typed.
++    let gap = |s: &str| " ".repeat(s.len() - s.trim_start().len());
++    let (month_code, day_code) = (digits(&[m.trim(), d.trim()], "m"), digits(&[m.trim(), d.trim()], "d"));
++    let year_code = years.map_or_else(String::new, |(_, typed)| format!("{}\"{year}\"{}", if typed == 2 { "yy" } else { "yyyy" }, gap(m)));
++    Some((serial, interned(format!("{year_code}{month_code}\"{month}\"{}{day_code}\"{day}\"", gap(d)))))
++}
++
+ /// The first separator typed in a date, as a format code writes it as it is: a slash escaped.
+ fn literal_separator(t: &str) -> &'static str {
+     match t.chars().find(|c| matches!(c, '/' | '-' | '.')) {
+@@ -546,7 +595,7 @@ pub fn current_year() -> i64 {
+ }
+ 
+ /// Read regional dates, times or bounded date/time tails without quadratic prefix retries.
+-fn parse_datetime(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, Option<&'static str>)> {
++fn parse_datetime(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, Option<&'static str>)> {
+     if let Some((tf, secs, ampm)) = parse_time(t, r) {
+         let f = match (secs, ampm) {
+             // 24 hours or more: elapsed hours, so 25:00 shows as 25:00:00, not 1:00.
+@@ -555,6 +604,8 @@ fn parse_datetime(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, Option<&
+             (true, false) => "h:mm:ss",
+             // With AM/PM typed, the region's own time, as Google Sheets shows it: 오후 3:59 in
+             // Korean, 15:59 in British English (Excel keeps 3:59 PM).
++            (false, true) if r.before => "h:mm AM/PM",
++            (true, true) if r.before => "h:mm:ss AM/PM",
+             (false, true) => r.short_time,
+             (true, true) => r.long_time,
+         };
+@@ -1013,6 +1064,56 @@ mod tests {
+         }
+         assert_eq!(d("en-US", "1/2/2020"), Value::Number(43832.0));
+         assert_eq!(d("de-DE", "1.2.2020"), Value::Number(43862.0));
++        // With full stops alone between its numbers: a date only where a full stop isn't the decimal
++        // point, or is what the region parts a date with; with spaces after them, one anywhere.
++        for (region, reads) in
++            [("en-US", false), ("en-GB", false), ("ko-KR", false), ("ja-JP", false), ("de-DE", true), ("fr-FR", true), ("de-CH", true)]
++        {
++            for typed in ["1.2.2020", "2020.01.02", "1.2.20"] {
++                assert_eq!(d(region, typed).is_number(), reads, "{typed} in {region}");
++            }
++            assert_eq!(d(region, "2020. 1. 2"), Value::Number(43832.0), "{region}");
++        }
++        assert_eq!(d("fr-FR", "1.5."), d("fr-FR", "1.5"));
++        // The numbers of a day marked year, month and day, as typed.
++        for (region, typed, serial, code) in [
++            ("ko-KR", "2020년 1월 2일", 43832.0, "yyyy\"년\" m\"월\" d\"일\""),
++            ("ko-KR", "2020년1월2일", 43832.0, "yyyy\"년\"m\"월\"d\"일\""),
++            ("ko-KR", "2020년 01월 02일", 43832.0, "yyyy\"년\" mm\"월\" dd\"일\""),
++            ("ko-KR", "20년 1월 2일", 43832.0, "yy\"년\" m\"월\" d\"일\""),
++            ("ja-JP", "2020年1月2日", 43832.0, "yyyy\"年\"m\"月\"d\"日\""),
++            ("zh-CN", "2020年1月2日 3:00", 43832.125, "m/d/yyyy h:mm"),
++        ] {
++            assert_eq!((d(region, typed), pin(region, typed).format), (Value::Number(serial), Some(code)), "{typed}");
++        }
++        assert_eq!(d("ko-KR", "1월 2일"), d("ko-KR", "1/2"));
++        for (region, typed) in
++            [("ko-KR", "2020년 13월 2일"), ("ko-KR", "2020년 1월"), ("ko-KR", "2020年1月2日"), ("ja-JP", "2020년 1월 2일"), ("en-US", "1월 2일")]
++        {
++            assert_eq!(d(region, typed), Value::text(typed), "{typed} in {region}");
++        }
++        // The word for the half of the day goes before the hour.
++        assert_eq!(d("ko-KR", "3:00 오후"), Value::text("3:00 오후"));
++        // By the rules of before, none of these, and a day or an hour takes the region's own format.
++        let old =
++            |region: &str, s: &str| parse_input_in(s, DateSystem::D1900, Reading { region: crate::region::find(region).unwrap(), before: true });
++        let before = |region: &str, s: &str| old(region, s).value;
++        for (region, typed, code) in [
++            ("en-US", "1.2.2020", "m/d/yyyy"),
++            ("de-DE", "1.2.20", "m/d/yyyy"),
++            ("en-US", "2020/1/2", "yyyy-mm-dd"),
++            ("de-DE", "1.5", "d-mmm"),
++            ("ko-KR", "오후 3:00", "h:mm AM/PM"),
++        ] {
++            assert_eq!(old(region, typed).format, Some(code), "{typed} in {region}");
++        }
++        for (region, typed) in [("ko-KR", "1/2/2020"), ("ko-KR", "2020년 1월 2일"), ("ja-JP", "2020年1月2日")] {
++            assert_eq!(before(region, typed), Value::text(typed), "{typed} in {region}");
++        }
++        assert_eq!(before("en-US", "1.2.2020"), Value::Number(43832.0));
++        assert_eq!(before("en-GB", "1.2.2020"), Value::Number(43862.0));
++        assert_eq!(before("ko-KR", "2020.01.02"), Value::Number(43832.0));
++        assert_eq!(before("ko-KR", "3:00 오후"), Value::Number(0.625));
+         assert_eq!(pin("en-GB", "9/2026").format, Some("mmm-yy"));
+         assert_eq!(pin("en-GB", "9/2026").value, Value::Number(46266.0));
+         assert_eq!(pin("ja-JP", "2026/9").value, Value::Number(46266.0));
+@@ -1104,8 +1205,8 @@ mod tests {
+         ];
+         for r in crate::region::all() {
+             for s in nasty {
+-                let _ = parse_input_in(s, DateSystem::D1900, r);
+-                let _ = parse_input_in(s, DateSystem::D1904, r);
++                let _ = parse_input_in(s, DateSystem::D1900, *r);
++                let _ = parse_input_in(s, DateSystem::D1904, *r);
+             }
+         }
+     }
+diff --git a/crates/core/src/words.rs b/crates/core/src/words.rs
+new file mode 100644
+index 0000000..8fcef47
+--- /dev/null
++++ b/crates/core/src/words.rs
+@@ -0,0 +1,112 @@
++//! What region words are read and written in: the numbers, dates and times written out in text.
++//!
++//! A workbook may have a region of its own (`Workbook::own_region`), kept with its file. All of its
++//! words are read and written there, whoever opens it: what is typed, pasted, imported, replaced or
++//! split, what its formulas read (`VALUE("1/2/2020")`, `"1,5"+0`, the criteria of `COUNTIF`) and what
++//! they write (`1.5&""`, `TEXT`). One without a region of its own is read as it was before workbooks
++//! had one, so that nothing in it changes until a person gives it one: what is typed in the region of
++//! whoever types, everything else as en-US writes it, and dates by the rules of then
++//! ([`Reading::before`]).
++//!
++//! Reading and writing go together: a formula that writes a number out and reads it again
++//! (`(1.5&"")+0`, `COUNTIF(A1:A9,">"&1.4)`) has the number it had only while both are in one region.
++//!
++//! A formula's functions have no workbook at hand, so the evaluator says which reading is in force
++//! while a formula is worked out ([`within`]); elsewhere it is en-US by the rules of before.
++
++use std::cell::Cell;
++use std::ops::Deref;
++
++use crate::region::{EN_US, Region};
++use crate::value::number_to_text;
++
++/// A region words are read in, and by which rules.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Reading {
++    pub region: &'static Region,
++    /// By the rules from before workbooks had a region of their own: a year-first region leaves a
++    /// date ending in its year as text (`1/2/2020`), and one with a decimal point reads dates with
++    /// full stops (`1.2.2020`); a day takes the short date's format, not the one it was typed in.
++    pub before: bool,
++}
++
++impl Reading {
++    /// en-US by the rules of now: what files, imports and commands write.
++    pub const fn usual() -> Reading {
++        Reading { region: &EN_US, before: false }
++    }
++}
++
++impl From<&'static Region> for Reading {
++    fn from(region: &'static Region) -> Reading {
++        Reading { region, before: false }
++    }
++}
++
++impl Deref for Reading {
++    type Target = Region;
++    fn deref(&self) -> &Region {
++        self.region
++    }
++}
++
++/// What words are read in where nothing says otherwise.
++const ELSEWHERE: Reading = Reading { region: &EN_US, before: true };
++
++thread_local! {
++    static READING: Cell<Reading> = const { Cell::new(ELSEWHERE) };
++}
++
++/// What words are read and written in now.
++pub fn reading() -> Reading {
++    READING.try_with(Cell::get).unwrap_or(ELSEWHERE)
++}
++
++/// Until the answer is dropped, words are read and written in `reading`.
++#[must_use = "words are read in it only while this is kept"]
++pub fn within(reading: Reading) -> Within {
++    Within { before: READING.try_with(|now| now.replace(reading)).unwrap_or(ELSEWHERE) }
++}
++
++/// Puts back, when dropped, what words were read in before it ([`within`]).
++#[derive(Debug)]
++pub struct Within {
++    before: Reading,
++}
++
++impl Drop for Within {
++    fn drop(&mut self) {
++        let _ = READING.try_with(|now| now.set(self.before));
++    }
++}
++
++/// A number as `&` writes it out ([`number_to_text`]), in the region words are written in now.
++pub fn number(n: f64) -> String {
++    let text = number_to_text(n);
++    match reading().decimal {
++        '.' => text,
++        decimal => text.replacen('.', decimal.encode_utf8(&mut [0; 4]), 1),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::parse::parse_number_text;
++    use crate::region::find;
++
++    #[test]
++    fn words_are_read_and_written_in_the_region_only_while_it_is_in_force() {
++        assert_eq!((parse_number_text("1,5"), number(1.5)), (None, "1.5".into()));
++        {
++            let _german = within(find("de-DE").unwrap().into());
++            assert_eq!((parse_number_text("1,5"), number(1.5)), (Some(1.5), "1,5".into()));
++            {
++                let _usual = within(Reading::usual());
++                assert_eq!((parse_number_text("1,5"), number(1.5)), (None, "1.5".into()));
++            }
++            assert_eq!((parse_number_text("1,5"), number(-1234567.891)), (Some(1.5), "-1234567,891".into()));
++        }
++        assert_eq!((parse_number_text("1,5"), number(1.5)), (None, "1.5".into()));
++    }
++}
+diff --git a/crates/engine/src/cf.rs b/crates/engine/src/cf.rs
+index 8129c52..780c0a9 100644
+--- a/crates/engine/src/cf.rs
++++ b/crates/engine/src/cf.rs
+@@ -290,6 +290,8 @@ impl CfCache {
+         if sh.cond_formats.is_empty() {
+             return None;
+         }
++        // A rule on a cell's text has a number's as the workbook's formulas write it (`1,5`).
++        let _words = gridcraft_core::words::within(wb.formula_reading());
+         let mut out = CfLook::default();
+         let mut any = false;
+         let mut rules: Vec<(usize, &CondFormat)> =
+diff --git a/crates/engine/src/cmd.rs b/crates/engine/src/cmd.rs
+index 89b0a58..379d407 100644
+--- a/crates/engine/src/cmd.rs
++++ b/crates/engine/src/cmd.rs
+@@ -274,6 +274,12 @@ pub(crate) fn typed_region(p: &Json, cmd: &str) -> Result<&'static gridcraft_cor
+         Some(_) => Err(bad(cmd, "`region` must be a tag such as \"pt-BR\"")),
+     }
+ }
++/// What the text in `p` is read in, as the workbook reads what a person typed ([`Workbook::reading`])
++/// where a `region` says that one did; a command's own text otherwise, which is canonical.
++pub(crate) fn typed_reading(p: &Json, cmd: &str, wb: &Workbook) -> Result<gridcraft_core::Reading> {
++    let typed = if p.get("region").is_some_and(|v| !v.is_null()) { Some(typed_region(p, cmd)?) } else { None };
++    Ok(wb.reading(typed))
++}
+ pub(crate) fn u32_param(p: &Json, key: &str) -> Option<u32> {
+     p.get(key).and_then(Json::as_u64).map(|v| v.min(u32::MAX as u64) as u32)
+ }
+diff --git a/crates/engine/src/cmd/data/filter.rs b/crates/engine/src/cmd/data/filter.rs
+index 44958ea..64ab396 100644
+--- a/crates/engine/src/cmd/data/filter.rs
++++ b/crates/engine/src/cmd/data/filter.rs
+@@ -538,6 +538,8 @@ impl<'a> PreparedFilter<'a> {
+                 }
+             }
+             FilterCriterion::Custom { a, b, and } => {
++                // As its file writes it, which is canonical.
++                let _words = gridcraft_core::words::within(wb.reading(None));
+                 let x = custom_ok(&v, &text, &a.0, &a.1);
+                 match b {
+                     Some(b) => {
+diff --git a/crates/engine/src/cmd/data/tools.rs b/crates/engine/src/cmd/data/tools.rs
+index 0e05525..1d7621a 100644
+--- a/crates/engine/src/cmd/data/tools.rs
++++ b/crates/engine/src/cmd/data/tools.rs
+@@ -128,8 +128,10 @@ pub(super) fn text_to_columns(s: &mut Session, p: &Json) -> Result<Json> {
+     let consecutive = bool_param(p, "treatConsecutive").unwrap_or(false);
+     let quote = str_param(p, "textQualifier").and_then(|q| q.chars().next()).unwrap_or('"');
+     let dest = cell_param_on(s, p, "destination", sheet)?.unwrap_or(r.start);
+-    let region = crate::cmd::typed_region(p, "data.textToColumns")?;
++    let region = crate::cmd::typed_reading(p, "data.textToColumns", &s.doc()?.wb)?;
+     edit(s, |cx| {
++        // A number split off is written out as it is read again.
++        let _words = gridcraft_core::words::within(region);
+         let Some(sh) = cx.wb.sheet(sheet) else { return Ok(()) };
+         let mut out: Vec<(CellRef, String)> = Vec::new();
+         for (i, row) in (r.start.row..=r.end.row).enumerate() {
+diff --git a/crates/engine/src/cmd/data/validation.rs b/crates/engine/src/cmd/data/validation.rs
+index cb57630..8aed22b 100644
+--- a/crates/engine/src/cmd/data/validation.rs
++++ b/crates/engine/src/cmd/data/validation.rs
+@@ -328,7 +328,9 @@ pub fn list_search_source(wb: &Workbook, sheet: usize, at: CellRef, dv: &Validat
+             }
+             out
+         }
+-        gridcraft_calc::Bounded::Value(v) if !v.is_empty() && !v.is_error() => ListSource { items: vec![entry_text(wb, &v, "General")], truncated: false },
++        gridcraft_calc::Bounded::Value(v) if !v.is_empty() && !v.is_error() => {
++            ListSource { items: vec![entry_text(wb, &v, "General")], truncated: false }
++        }
+         gridcraft_calc::Bounded::Value(_) => ListSource::default(),
+         gridcraft_calc::Bounded::Exhausted => ListSource { items: vec![], truncated: true },
+     }
+@@ -505,12 +507,18 @@ pub const REFUSED: &str = "The data you entered in cell {cell} violates the data
+ 
+ /// Checks typed input against the validation of a cell. `Ok(None)` = valid.
+ pub fn check_validation(wb: &Workbook, sheet: usize, at: CellRef, input: &str) -> Option<(Validation, String)> {
+-    check_validation_in(wb, sheet, at, input, &gridcraft_core::region::EN_US)
++    check_validation_in(wb, sheet, at, input, wb.reading(None))
+ }
+ 
+-/// [`check_validation`] for what a person typed in `region` (`1,5` is 1.5 in de-DE): a number or
++/// [`check_validation`] for what a person typed, read in `region` (`1,5` is 1.5 in de-DE): a number or
+ /// date is checked by its value, and found in a list by its text or by that value.
+-pub fn check_validation_in(wb: &Workbook, sheet: usize, at: CellRef, input: &str, region: &gridcraft_core::Region) -> Option<(Validation, String)> {
++pub fn check_validation_in(
++    wb: &Workbook,
++    sheet: usize,
++    at: CellRef,
++    input: &str,
++    region: impl Into<gridcraft_core::Reading>,
++) -> Option<(Validation, String)> {
+     let sh = wb.sheet(sheet)?;
+     let dv = sh.validations.iter().find(|d| d.ranges.iter().any(|r| r.contains(at)))?;
+     if dv.kind == ValidationKind::Any || !dv.show_error {
+@@ -523,7 +531,7 @@ pub fn check_validation_in(wb: &Workbook, sheet: usize, at: CellRef, input: &str
+     // An entry is found by its text, or a number or date by its value (`1000,12` is `1.000,12`).
+     let listed = |x: &str| {
+         x.eq_ignore_ascii_case(input)
+-            || matches!((&v, gridcraft_core::parse::parse_input_in(x, wb.date_system, wb.region).value), (Value::Number(a), Value::Number(b)) if *a == b)
++            || matches!((&v, gridcraft_core::parse::parse_input_in(x, wb.date_system, wb.reading(Some(wb.region))).value), (Value::Number(a), Value::Number(b)) if *a == b)
+     };
+     // The formulas are written for the top-left cell of all the areas and see the value being entered,
+     // as in Excel (a custom `=A1>10` on A1:A9 checks A5's new value at A5).
+@@ -566,11 +574,7 @@ pub fn check_validation_in(wb: &Workbook, sheet: usize, at: CellRef, input: &str
+     if ok {
+         return None;
+     }
+-    let msg = if dv.error_message.is_empty() {
+-        REFUSED.replace("{cell}", &at.a1())
+-    } else {
+-        dv.error_message.clone()
+-    };
++    let msg = if dv.error_message.is_empty() { REFUSED.replace("{cell}", &at.a1()) } else { dv.error_message.clone() };
+     Some((dv.clone(), msg))
+ }
+ 
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index b05fc5c..d325ed1 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -202,6 +202,7 @@ fn coalesce(cells: &[CellRef]) -> Vec<RangeRef> {
+ 
+ fn undo(s: &mut Session, p: &Json) -> Result<Json> {
+     let steps = u32_param(p, "steps").unwrap_or(1).max(1);
++    let shown_in = s.region();
+     let d = s.doc_mut()?;
+     let mut label = String::new();
+     let now = d.wb.clone();
+@@ -219,6 +220,8 @@ fn undo(s: &mut Session, p: &Json) -> Result<Json> {
+         crate::push_history(&mut d.redo, label.clone(), cur_wb, &d.wb, cur_selection);
+     }
+     super::extra::keep_watch_list(&now, &mut d.wb);
++    // A region of the workbook's own goes back with it; whoever has it open sees theirs otherwise.
++    d.show_in(shown_in);
+     d.calc.rebuild(&d.wb);
+     d.revision += 1;
+     Ok(json!({"undone": label}))
+@@ -226,6 +229,7 @@ fn undo(s: &mut Session, p: &Json) -> Result<Json> {
+ 
+ fn redo(s: &mut Session, p: &Json) -> Result<Json> {
+     let steps = u32_param(p, "steps").unwrap_or(1).max(1);
++    let shown_in = s.region();
+     let d = s.doc_mut()?;
+     let mut label = String::new();
+     let now = d.wb.clone();
+@@ -241,6 +245,7 @@ fn redo(s: &mut Session, p: &Json) -> Result<Json> {
+         crate::push_history(&mut d.undo, label.clone(), cur_wb, &d.wb, cur_selection);
+     }
+     super::extra::keep_watch_list(&now, &mut d.wb);
++    d.show_in(shown_in);
+     d.calc.rebuild(&d.wb);
+     d.revision += 1;
+     Ok(json!({"redone": label}))
+diff --git a/crates/engine/src/cmd/edit/cell.rs b/crates/engine/src/cmd/edit/cell.rs
+index 8a2c537..8880eff 100644
+--- a/crates/engine/src/cmd/edit/cell.rs
++++ b/crates/engine/src/cmd/edit/cell.rs
+@@ -16,10 +16,10 @@ pub(crate) fn is_formula_input(input: &str) -> bool {
+     gridcraft_core::parse::starts_formula(input)
+ }
+ 
+-/// [`is_formula_input`] for what a person typed in `region`: a `+…`/`-…` entry the region reads
+-/// as a number on its own (`-1,5` in de-DE) is that number. The formula boundary of the interface
++/// [`is_formula_input`] for what a person typed, read so: a `+…`/`-…` entry that reads as a
++/// number on its own (`-1,5` in de-DE) is that number. The formula boundary of the interface
+ /// asks the same, so the two never disagree.
+-pub fn is_formula_input_in(input: &str, sys: gridcraft_core::DateSystem, region: &gridcraft_core::Region) -> bool {
++pub fn is_formula_input_in(input: &str, sys: gridcraft_core::DateSystem, region: gridcraft_core::Reading) -> bool {
+     is_formula_input(input)
+         && (input.starts_with('=') || !matches!(gridcraft_core::parse::parse_input_in(input, sys, region).value, Value::Number(_)))
+ }
+@@ -28,7 +28,8 @@ pub fn is_formula_input_in(input: &str, sys: gridcraft_core::DateSystem, region:
+ /// format). Inherits the destination's cell, row or column style, including its number
+ /// format, before parsing. Errors when the formula can't be parsed.
+ pub(crate) fn input_to_cell(input: &str, sheet: usize, at: CellRef, wb: &mut gridcraft_model::Workbook) -> Result<Option<Cell>> {
+-    input_to_cell_in(input, sheet, at, wb, &gridcraft_core::region::EN_US)
++    let canonical = wb.reading(None);
++    input_to_cell_in(input, sheet, at, wb, canonical)
+ }
+ 
+ /// [`input_to_cell`] for what a person typed in `region`: its numbers, dates and times are read
+@@ -38,7 +39,7 @@ pub(crate) fn input_to_cell_in(
+     sheet: usize,
+     at: CellRef,
+     wb: &mut gridcraft_model::Workbook,
+-    region: &gridcraft_core::Region,
++    region: gridcraft_core::Reading,
+ ) -> Result<Option<Cell>> {
+     let style = wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();
+     if input.is_empty() {
+@@ -138,7 +139,7 @@ pub(super) fn entered_cell(
+     sheet: usize,
+     at: CellRef,
+     wb: &mut gridcraft_model::Workbook,
+-    region: &gridcraft_core::Region,
++    region: gridcraft_core::Reading,
+     keep: bool,
+ ) -> Result<Option<Cell>> {
+     let doubled = keep && input.starts_with("==");
+@@ -231,8 +232,8 @@ pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
+     let raw = p.get("input").or_else(|| p.get("value"));
+     let input = raw.map(json_to_input).ok_or_else(|| bad("cell.set", "missing `input` (or `value`)"))?;
+     // Text is read in the region it was typed in; a JSON number or boolean is a value already.
+-    let typed = crate::cmd::typed_region(p, "cell.set")?;
+-    let region = if raw.is_some_and(Json::is_string) { typed } else { gridcraft_core::region::default_region() };
++    let typed = crate::cmd::typed_reading(p, "cell.set", &s.doc()?.wb)?;
++    let region = if raw.is_some_and(Json::is_string) { typed } else { gridcraft_core::Reading::usual() };
+     let array = bool_param(p, "array").unwrap_or(false);
+     let keep = keeps_invalid(p, "cell.set")?;
+     let d = s.doc()?;
+@@ -382,7 +383,7 @@ fn values_block<'a>(s: &Session, p: &'a Json, default: bool) -> Result<(CellRef,
+ 
+ pub(super) fn range_set_values(s: &mut Session, p: &Json) -> Result<Json> {
+     let sheet = target_sheet(s, p)?;
+-    let region = crate::cmd::typed_region(p, "range.setValues")?;
++    let region = crate::cmd::typed_reading(p, "range.setValues", &s.doc()?.wb)?;
+     // Several blocks, wherever they are on the sheet, are written as one change: one undo step.
+     let blocks = match p.get("areas") {
+         None | Some(Json::Null) => vec![values_block(s, p, true)?],
+@@ -491,7 +492,7 @@ pub(super) fn range_fill(s: &mut Session, p: &Json) -> Result<Json> {
+     let sheet = target_sheet(s, p)?;
+     let ranges = target_ranges(s, p)?;
+     let input = str_param(p, "input").unwrap_or("").to_string();
+-    let region = crate::cmd::typed_region(p, "range.fill")?;
++    let region = crate::cmd::typed_reading(p, "range.fill", &s.doc()?.wb)?;
+     let keep = keeps_invalid(p, "range.fill")?;
+     let origin = s.doc()?.selection.active;
+     edit(s, |cx| {
+diff --git a/crates/engine/src/cmd/edit/clipboard.rs b/crates/engine/src/cmd/edit/clipboard.rs
+index fad9702..71b5c65 100644
+--- a/crates/engine/src/cmd/edit/clipboard.rs
++++ b/crates/engine/src/cmd/edit/clipboard.rs
+@@ -311,7 +311,7 @@ pub(super) fn range_move(s: &mut Session, p: &Json) -> Result<Json> {
+ }
+ 
+ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
+-    let region = crate::cmd::typed_region(p, "edit.paste")?;
++    let region = crate::cmd::typed_reading(p, "edit.paste", &s.doc()?.wb)?;
+     let keep = keeps_invalid(p, "edit.paste")?;
+     let sheet = target_sheet(s, p)?;
+     let at = cell_param_on(s, p, "at", sheet)?.unwrap_or(s.doc()?.selection.current().start);
+@@ -357,7 +357,7 @@ fn pasted_cell(
+     sheet: usize,
+     at: CellRef,
+     wb: &mut gridcraft_model::Workbook,
+-    region: &'static gridcraft_core::Region,
++    region: gridcraft_core::Reading,
+     keep: bool,
+ ) -> Result<Option<Cell>> {
+     let as_text = wb.sheet(sheet).is_some_and(|sh| wb.styles.get(sh.style_id(at)).num_fmt.as_str() == "@");
+diff --git a/crates/engine/src/cmd/edit/find.rs b/crates/engine/src/cmd/edit/find.rs
+index 961eaf5..7e557cc 100644
+--- a/crates/engine/src/cmd/edit/find.rs
++++ b/crates/engine/src/cmd/edit/find.rs
+@@ -189,7 +189,7 @@ pub(super) fn replace(s: &mut Session, p: &Json) -> Result<Json> {
+     let case = bool_param(p, "matchCase").unwrap_or(false);
+     let whole = bool_param(p, "wholeCell").unwrap_or(false);
+     let all = bool_param(p, "all").unwrap_or(true);
+-    let region = crate::cmd::typed_region(p, "edit.replace")?;
++    let region = crate::cmd::typed_reading(p, "edit.replace", &s.doc()?.wb)?;
+     let workbook = str_param(p, "within") == Some("workbook");
+     let selection = (str_param(p, "within") == Some("selection")).then(|| s.doc().map(|d| d.selection.clone())).transpose()?;
+     let active = s.doc()?.selection.active;
+@@ -203,7 +203,7 @@ pub(super) fn replace(s: &mut Session, p: &Json) -> Result<Json> {
+                 // A hidden formula's source is not searched: a count or error would reveal its text.
+                 cx.wb
+                     .sheet(si)
+-                    .map(|sh| sh.cells.iter().filter(|(c, cell)| cell.formula.is_none() && cell.py.is_none() || !crate::display::formula_hidden(&cx.wb, sh, *c)).map(|(c, _)| (c, sh.input_text(c))).collect())
++                    .map(|sh| sh.cells.iter().filter(|(c, cell)| cell.formula.is_none() && cell.py.is_none() || !crate::display::formula_hidden(&cx.wb, sh, *c)).map(|(c, cell)| (c, words_of(sh, c, cell, region))).collect())
+                     .unwrap_or_default();
+             for (c, text) in cells {
+                 if (!all && c != active) || selection.as_ref().is_some_and(|sel| !sel.contains(c)) {
+@@ -271,6 +271,18 @@ pub(super) fn replace(s: &mut Session, p: &Json) -> Result<Json> {
+     Ok(json!({"replaced": n}))
+ }
+ 
++/// A cell's text as its replacement is read again in `reading`: a number of its own with the decimal
++/// separator written there (`1,5`), or `1.5` with its 5 made a 6 would be the first of June in de-DE.
++fn words_of(sh: &gridcraft_model::Sheet, at: CellRef, cell: &Cell, reading: gridcraft_core::Reading) -> String {
++    let text = sh.input_text(at);
++    match cell.value {
++        Value::Number(_) if cell.formula.is_none() && cell.py.is_none() && reading.decimal != '.' => {
++            text.replacen('.', reading.decimal.encode_utf8(&mut [0; 4]), 1)
++        }
++        _ => text,
++    }
++}
++
+ /// Whether case-folding `s` maps every char to exactly one char of the same UTF-8 length, so
+ /// byte positions in the folded text still line up with the original's character boundaries.
+ fn folds_in_place(s: &str) -> bool {
+diff --git a/crates/engine/src/cmd/edit/tests.rs b/crates/engine/src/cmd/edit/tests.rs
+index a7aee79..02a57b9 100644
+--- a/crates/engine/src/cmd/edit/tests.rs
++++ b/crates/engine/src/cmd/edit/tests.rs
+@@ -254,8 +254,8 @@ fn set_values_reports_the_strings_typed_input_read() {
+     let r = s.execute("range.setValues", json!({"range": "A1", "values": [row.clone()]})).unwrap();
+     assert_eq!(r["cells"], 6, "{r}");
+     assert_eq!(r["convertedCount"], 4, "{r}");
+-    assert_eq!(r["converted"][0], json!({"cell": "A1", "input": "05.04.2026", "stored": "05.04.2026"}), "{r}");
+-    assert_eq!(r["converted"][1], json!({"cell": "B1", "input": "02/11/2026", "stored": "02/11/2026"}), "{r}");
++    assert_eq!(r["converted"][0], json!({"cell": "A1", "input": "05.04.2026", "stored": "5/4/2026"}), "{r}");
++    assert_eq!(r["converted"][1], json!({"cell": "B1", "input": "02/11/2026", "stored": "2/11/2026"}), "{r}");
+     assert_eq!(r["converted"][2], json!({"cell": "C1", "input": "2.500", "stored": "2.5"}), "{r}");
+     assert_eq!(r["converted"][3], json!({"cell": "D1", "input": "4.25 %", "stored": "4.25%"}), "{r}");
+     // The report is a diagnostic, not a second copy of the data: a long input is cut.
+@@ -341,11 +341,11 @@ fn set_values_text_survives_an_xlsx_roundtrip() {
+     assert_eq!(sh.value(CellRef::new(0, 3)), Value::number(2.0), "=1+1 is still a formula");
+     assert_eq!(sh.value(CellRef::new(0, 4)), Value::number(3.0));
+     assert_eq!(sh.value(CellRef::new(0, 5)), Value::Bool(true));
+-    // The default read the date, shown as it was typed, and the file keeps it as one.
++    // The default read the date, and the file keeps it as one.
+     let at = CellRef::new(2, 0);
+-    assert_eq!(crate::display::cell_text(&wb, sh, at), "05.04.2026");
++    assert_eq!(crate::display::cell_text(&wb, sh, at), "5/4/2026");
+     assert_eq!(sh.value(at), Value::number(46146.0));
+-    assert_eq!(wb.styles.get(sh.style_id(at)).num_fmt.as_str(), "mm.dd.yyyy");
++    assert_eq!(wb.styles.get(sh.style_id(at)).num_fmt.as_str(), "m/d/yyyy");
+ }
+ 
+ #[test]
+diff --git a/crates/engine/src/cmd/file.rs b/crates/engine/src/cmd/file.rs
+index 90896b1..823eaa5 100644
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -25,6 +25,15 @@ pub fn specs() -> Vec<CommandSpec> {
+             always,
+             options
+         ),
++        cmd!(
++            "file.region",
++            "Region of the Workbook",
++            [],
++            None,
++            "{region: \"de-DE\", locale?: \"de-AT\"} — gives the workbook a region of its own, which it is shown in, everything typed, pasted or imported in it is read in, and its formulas read and write words in (`VALUE(\"1/2/2020\")`, `1.5&\"\"`), whoever opens it. One undo step. XLSX has no place for it: whoever keeps the file keeps it (`app.region` reports it) and says it as the file opens (`app.region`'s `own`). `locale`: its name there, where it isn't the region's",
++            has_doc,
++            workbook_region
++        ),
+         cmd!(noundo "window.activate", "Switch Window", ["Window"], None, "{window} | {doc} | {index} (a window id, a workbook id, or the workbook's position in the list)", has_doc, activate_window),
+         cmd!(noundo "window.close", "Close Window", ["Window"], None, "{window?, doc?, force?: bool} → {closed, document}: closes a window (the active one by default); its workbook closes with its last window, asking first when it has unsaved changes unless `force`", has_doc, close_window),
+         cmd!(query "window.list", "Windows", ["Window"], None, "{} → [{window, doc, index, title, dirty, active, hidden}]", always, |s, _| Ok(s.window_list())),
+@@ -43,6 +52,27 @@ fn new_workbook(s: &mut Session, p: &Json) -> Result<Json> {
+     Ok(json!({"index": i, "title": s.doc()?.display_title()}))
+ }
+ 
++/// The region a tag in `p` names, and the name it is kept by.
++pub(super) fn own_region(p: &Json, cmd: &str) -> Result<(&'static gridcraft_core::Region, std::sync::Arc<str>)> {
++    let tag = str_param(p, "region").ok_or_else(|| bad(cmd, "`region` must be a tag such as \"pt-BR\""))?;
++    let region = crate::find_region(tag)?;
++    Ok((region, str_param(p, "locale").unwrap_or(region.tag).into()))
++}
++
++/// Gives the workbook a region of its own, and works everything in it out again there.
++fn workbook_region(s: &mut Session, p: &Json) -> Result<Json> {
++    let (region, locale) = own_region(p, "file.region")?;
++    let now = &s.doc()?.wb;
++    if now.own_region != Some(region) || now.own_locale.as_ref() != Some(&locale) {
++        edit(s, |cx| {
++            (cx.wb.own_region, cx.wb.own_locale, cx.wb.region) = (Some(region), Some(locale), region);
++            cx.recalc_all = true;
++            Ok(())
++        })?;
++    }
++    ok()
++}
++
+ fn open(s: &mut Session, p: &Json) -> Result<Json> {
+     let (name, bytes) = if let Some(b) = str_param(p, "base64") {
+         (str_param(p, "name").unwrap_or("Book.xlsx").to_string(), crate::io::base64_decode(b).ok_or_else(|| bad("file.open", "invalid base64"))?)
+@@ -98,6 +128,11 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
+     {
+         s.close_document(0);
+     }
++    // The region kept with the file, before anything in it is worked out.
++    if let Some((region, locale)) = s.opening_region.take() {
++        (wb.own_region, wb.own_locale) = (Some(region), Some(locale));
++    }
++    wb.region = wb.own_region.unwrap_or_else(|| s.region());
+     // Someone else may have made the file: its active content asks before it runs.
+     let mut doc = DocState::new(wb, path, title, crate::Trust::FromFile);
+     if read_only {
+diff --git a/crates/engine/src/cmd/insert.rs b/crates/engine/src/cmd/insert.rs
+index cb39a20..c84d4ce 100644
+--- a/crates/engine/src/cmd/insert.rs
++++ b/crates/engine/src/cmd/insert.rs
+@@ -217,7 +217,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Conditional Formatting",
+             ["Home", "Styles"],
+             None,
+-            "{range?, rule: {type: cellIs|expression|containsText|beginsWith|endsWith|blanks|noBlanks|errors|noErrors|duplicate|unique|top10|aboveAverage|timePeriod|colorScale|dataBar|iconSet, operator?, value?, value2?, formula?, text?, rank?, bottom?, percent?, below?, period?, colors?: [..], stops?: [{type: min|max|num|percent|percentile|formula, value?, color}], color?, set?, style?: {font?: {bold?, italic?, color?}, fill?: \"#FFC7CE\" | {pattern?, fg?, bg?}, borders?, num_fmt?} (colours \"#RRGGBB\") | preset?: lightRedFill|redText|yellowFill|greenFill|redBorder|lightRedFillDarkRedText…}; a text `value` is matched as text, or kept when already a quoted literal}",
++            "{range?, region?: \"de-DE\" (a person typed the rule's values there: `1,5` is 1.5), rule: {type: cellIs|expression|containsText|beginsWith|endsWith|blanks|noBlanks|errors|noErrors|duplicate|unique|top10|aboveAverage|timePeriod|colorScale|dataBar|iconSet, operator?, value?, value2?, formula?, text?, rank?, bottom?, percent?, below?, period?, colors?: [..], stops?: [{type: min|max|num|percent|percentile|formula, value?, color}], color?, set?, style?: {font?: {bold?, italic?, color?}, fill?: \"#FFC7CE\" | {pattern?, fg?, bg?}, borders?, num_fmt?} (colours \"#RRGGBB\") | preset?: lightRedFill|redText|yellowFill|greenFill|redBorder|lightRedFillDarkRedText…}; a text `value` is matched as text, or kept when already a quoted literal}",
+             has_doc,
+             add_cf
+         ),
+diff --git a/crates/engine/src/cmd/insert/cond_format.rs b/crates/engine/src/cmd/insert/cond_format.rs
+index 0241869..4536030 100644
+--- a/crates/engine/src/cmd/insert/cond_format.rs
++++ b/crates/engine/src/cmd/insert/cond_format.rs
+@@ -186,7 +186,8 @@ fn cf_value_kind(v: Option<&Json>, default: CfValueKind, cmd: &str) -> Result<Cf
+     })
+ }
+ 
+-fn cf_rule(rule: &Json, cmd: &str) -> Result<CfRule> {
++/// The rule `rule` describes. `typed`: what its values are read in where a person typed them.
++fn cf_rule(rule: &Json, cmd: &str, typed: Option<(gridcraft_core::Reading, gridcraft_core::DateSystem)>) -> Result<CfRule> {
+     let g = |k: &str| rule.get(k).and_then(Json::as_str).map(str::to_string);
+     let style = Box::new(cf_style(rule, cmd)?);
+     let kind = g("type").unwrap_or_else(|| "cellIs".into());
+@@ -207,6 +208,12 @@ fn cf_rule(rule: &Json, cmd: &str) -> Result<CfRule> {
+             let a = rule.get("value").map(crate::cmd::edit::json_to_input).unwrap_or_default();
+             let b = rule.get("value2").map(crate::cmd::edit::json_to_input);
+             let quote = |v: String| {
++                // A number, a date or a time as a person writes one (`1,5`, `1/2/2020`) is kept as its value.
++                if let Some((reading, sys)) = typed
++                    && let gridcraft_core::Value::Number(n) = gridcraft_core::parse::parse_input_in(&v, sys, reading).value
++                {
++                    return gridcraft_core::number_to_text(n);
++                }
+                 // A number, a formula, or text already written as a string literal (`"Closed"`, as
+                 // in the file and in openpyxl's `CellIsRule`) is kept; other text is quoted.
+                 if gridcraft_core::parse::parse_number_text(&v).is_some() || v.starts_with('=') {
+@@ -287,6 +294,15 @@ fn cf_rule(rule: &Json, cmd: &str) -> Result<CfRule> {
+     }
+ }
+ 
++/// What a rule's values in `p` are read in, where a `region` says that a person typed them.
++fn typed_values(s: &Session, p: &Json, cmd: &str) -> Result<Option<(gridcraft_core::Reading, gridcraft_core::DateSystem)>> {
++    if p.get("region").is_none_or(Json::is_null) {
++        return Ok(None);
++    }
++    let wb = &s.doc()?.wb;
++    Ok(Some((crate::cmd::typed_reading(p, cmd, wb)?, wb.date_system)))
++}
++
+ pub(super) fn add_cf(s: &mut Session, p: &Json) -> Result<Json> {
+     let ranges = target_ranges(s, p)?;
+     let sheet = target_sheet(s, p)?;
+@@ -294,7 +310,7 @@ pub(super) fn add_cf(s: &mut Session, p: &Json) -> Result<Json> {
+         s.ui_requests.push(crate::UiRequest::Dialog("newFormattingRule".into(), json!({})));
+         return ok();
+     };
+-    let rule = cf_rule(rule, "home.conditionalFormat")?;
++    let rule = cf_rule(rule, "home.conditionalFormat", typed_values(s, p, "home.conditionalFormat")?)?;
+     check_cf_rule("home.conditionalFormat", &rule)?;
+     edit(s, |cx| {
+         let sh = cx.sheet_mut(sheet)?;
+@@ -351,6 +367,7 @@ pub(super) fn manage_cf(s: &mut Session, p: &Json) -> Result<Json> {
+             .unwrap_or_default();
+         return Ok(json!({"rules": list}));
+     }
++    let typed = typed_values(s, p, "home.manageRules")?;
+     let edited = match (p.get("edit"), p.get("rule")) {
+         (None, _) => None,
+         (Some(_), None) => return Err(bad("home.manageRules", "missing `rule` for an edit")),
+@@ -359,7 +376,7 @@ pub(super) fn manage_cf(s: &mut Session, p: &Json) -> Result<Json> {
+             // A number too large for `usize` on this target names no rule: casting it would
+             // wrap to a real index and replace that rule instead of reporting out of range.
+             let i = usize::try_from(i).map_err(|_| bad("home.manageRules", format!("no conditional format at index {i}")))?;
+-            let rule = cf_rule(rule, "home.manageRules")?;
++            let rule = cf_rule(rule, "home.manageRules", typed)?;
+             check_cf_rule("home.manageRules", &rule)?;
+             Some((i, rule))
+         }
+diff --git a/crates/engine/src/cmd/view.rs b/crates/engine/src/cmd/view.rs
+index 652afff..328e211 100644
+--- a/crates/engine/src/cmd/view.rs
++++ b/crates/engine/src/cmd/view.rs
+@@ -69,7 +69,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Region",
+             [],
+             None,
+-            "{region?: \"en-US\"|\"en-GB\"|\"en-IN\"|\"es-ES\"|\"de-DE\"|\"fr-FR\"|\"it-IT\"|\"pt-BR\"|\"pt-PT\"|\"ru-RU\"|\"cs-CZ\"|\"ja-JP\"|\"ko-KR\"|\"zh-CN\"|\"zh-TW\"} — sets the region open workbooks and those opened after are shown in (separators, month and day names, AM/PM) without changing their dirty state. Input, the clipboard's text and CSV stay en-US; independent of interface language and not stored in XLSX. Without `region` reports the current one → {region, name, decimal, group, dateOrder, shortDate, longDate, available: [tags]}",
++            "{region?: \"en-US\"|\"en-GB\"|\"en-IN\"|\"es-ES\"|\"de-DE\"|\"fr-FR\"|\"it-IT\"|\"pt-BR\"|\"pt-PT\"|\"ru-RU\"|\"cs-CZ\"|\"ja-JP\"|\"ko-KR\"|\"zh-CN\"|\"zh-TW\"} — sets the region open workbooks and those opened after are shown in (separators, month and day names, AM/PM) without changing their dirty state, but for a workbook with a region of its own (`file.region`). Input, the clipboard's text and CSV stay en-US; independent of interface language and not stored in XLSX. `own?: {region, locale?}|null`: the region kept with the file about to be opened, which that workbook has as its own. Without `region` or `own` reports the one the active workbook is shown in → {region, name, decimal, group, dateOrder, shortDate, longDate, own: the locale of the active workbook's own region or null, available: [tags]}",
+             always,
+             region
+         ),
+@@ -175,11 +175,20 @@ pub fn specs() -> Vec<CommandSpec> {
+ 
+ /// Sets or reports the region workbooks are shown in; never opens a dialog.
+ fn region(s: &mut Session, p: &Json) -> Result<Json> {
+-    let r = match str_param(p, "region") {
+-        Some(tag) => s.set_region(tag)?,
++    match str_param(p, "region") {
++        Some(tag) => {
++            s.set_region(tag)?;
++        }
+         None if p.get("region").is_some_and(|v| !v.is_null()) => return Err(bad("app.region", "`region` must be a tag such as \"pt-BR\"")),
+-        None => s.region(),
+-    };
++        None => {}
++    }
++    match p.get("own") {
++        None => {}
++        Some(Json::Null) => s.opening_region = None,
++        Some(own) => s.opening_region = Some(super::file::own_region(own, "app.region")?),
++    }
++    let shown = s.active().map(|d| &d.wb);
++    let r = shown.map_or_else(|| s.region(), |wb| wb.region);
+     let order = match r.date_order {
+         gridcraft_core::region::DateOrder::Mdy => "MDY",
+         gridcraft_core::region::DateOrder::Dmy => "DMY",
+@@ -193,6 +202,7 @@ fn region(s: &mut Session, p: &Json) -> Result<Json> {
+         "dateOrder": order,
+         "shortDate": r.short_date,
+         "longDate": r.long_date,
++        "own": shown.and_then(|wb| wb.own_locale.as_deref()),
+         "available": gridcraft_core::region::all().iter().map(|r| r.tag).collect::<Vec<_>>(),
+     }))
+ }
+diff --git a/crates/engine/src/cmd/whatif.rs b/crates/engine/src/cmd/whatif.rs
+index 12265c4..1d7a718 100644
+--- a/crates/engine/src/cmd/whatif.rs
++++ b/crates/engine/src/cmd/whatif.rs
+@@ -174,7 +174,7 @@ fn json_value(v: &Json, wb: &Workbook) -> Value {
+         Json::Bool(b) => Value::Bool(*b),
+         Json::Number(n) => n.as_f64().map(Value::number).unwrap_or_default(),
+         Json::String(s) if s.is_empty() => Value::Empty,
+-        Json::String(s) => gridcraft_core::parse::parse_input(s, wb.date_system).value,
++        Json::String(s) => gridcraft_core::parse::parse_input_in(s, wb.date_system, wb.reading(None)).value,
+         other => Value::text(other.to_string()),
+     }
+ }
+diff --git a/crates/engine/src/cmd/whatif/advanced_filter.rs b/crates/engine/src/cmd/whatif/advanced_filter.rs
+index ece89fe..953237e 100644
+--- a/crates/engine/src/cmd/whatif/advanced_filter.rs
++++ b/crates/engine/src/cmd/whatif/advanced_filter.rs
+@@ -140,6 +140,8 @@ pub(super) fn advanced_filter(s: &mut Session, p: &Json) -> Result<Json> {
+     if u64::from(list.height()) * rows.len() as u64 > MAX_FILTER_TESTS {
+         return Err(bad(CMD, "the list and criteria ranges together are too large"));
+     }
++    // What the criteria cells say is read as the workbook's formulas read words.
++    let _words = gridcraft_core::words::within(wb.formula_reading());
+     let matches_row = |row: u32| -> bool {
+         if rows.is_empty() {
+             return true;
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 540b247..9eec3ae 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -51,8 +51,8 @@ pub fn format_in(v: &Value, code: &str, wb: &Workbook, region: &Region) -> Forma
+ /// Whether typing `t` back into a General cell would not give the text `t` again (it would parse
+ /// as a number, boolean, error, date or formula, or lose a leading apostrophe). Such text is shown
+ /// for editing with a leading `'`, as Excel does for text carrying a quote prefix, so that
+-/// committing the editor unchanged keeps the cell as text. `region` is the one the edit reads.
+-fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem, region: &Region) -> bool {
++/// committing the editor unchanged keeps the cell as text. `region` is what the edit is read in.
++fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem, region: gridcraft_core::Reading) -> bool {
+     if t.is_empty() {
+         return false;
+     }
+@@ -82,10 +82,11 @@ fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem, regio
+ pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+     let raw = sheet.input_text(c);
+     let Some(cell) = sheet.cell(c) else { return raw };
++    let reading = wb.reading(Some(wb.region));
+     if let Value::Text(t) = &cell.value
+         && cell.formula.is_none()
+         && wb.styles.get(cell.style).num_fmt.as_str() != "@"
+-        && text_needs_quote_prefix(t, wb.date_system, wb.region)
++        && text_needs_quote_prefix(t, wb.date_system, reading)
+     {
+         return format!("'{raw}");
+     }
+@@ -98,7 +99,7 @@ pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+     // (de-DE reads `-1.234` as -1234).
+     let raw = if wb.region.decimal == '.' { raw } else { raw.replacen('.', &wb.region.decimal.to_string(), 1) };
+     let reads_back =
+-        |s: &str| matches!(gridcraft_core::parse::parse_input_in(s, wb.date_system, wb.region).value, Value::Number(m) if (m - n).abs() < 1e-9);
++        |s: &str| matches!(gridcraft_core::parse::parse_input_in(s, wb.date_system, reading).value, Value::Number(m) if (m - n).abs() < 1e-9);
+     let fmt = parsed(code);
+     if fmt.is_percent() && !fmt.is_date() {
+         // A percentage as one, with all its digits (10,512345%), however few the format shows.
+diff --git a/crates/engine/src/lib.rs b/crates/engine/src/lib.rs
+index 4d9dc13..2046761 100644
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -379,17 +379,16 @@ impl DocState {
+     pub fn is_dirty(&self) -> bool {
+         !Arc::ptr_eq(&self.wb, &self.saved)
+     }
+-    /// Shows the workbook in `region` ([`Session::set_region`]): a setting of the application, not
+-    /// of the file, so the workbook stays as clean or as changed as it was. What reads text by the
+-    /// region (`DATEVALUE`) is recalculated in it.
+-    fn show_in(&mut self, region: &'static gridcraft_core::Region) {
++    /// Shows the workbook in its own region, or without one in `region`, that of whoever has it
++    /// open ([`Session::set_region`]): a setting of the application, not of the file, so the
++    /// workbook stays as clean or as changed as it was, and no formula reads by it.
++    pub(crate) fn show_in(&mut self, region: &'static gridcraft_core::Region) {
++        let region = self.wb.own_region.unwrap_or(region);
+         if *self.wb.region == *region {
+             return;
+         }
+         let dirty = self.is_dirty();
+-        let wb = Arc::make_mut(&mut self.wb);
+-        wb.region = region;
+-        self.calc.region_changed(wb);
++        Arc::make_mut(&mut self.wb).region = region;
+         if !dirty {
+             self.saved = self.wb.clone();
+         }
+@@ -591,8 +590,10 @@ pub struct Session {
+     /// Measures cell text for AutoFit Column Width. Without it (CLI, MCP) AutoFit uses
+     /// [`cmd::format::approx_text_width`].
+     pub text_width: Option<TextWidth>,
+-    /// The region every workbook is shown in (`app.region`); en-US until one is set. Not saved.
++    /// The region every workbook without one of its own is shown in (`app.region`); en-US until one is set. Not saved.
+     region: Option<&'static gridcraft_core::Region>,
++    /// The region kept with the file about to be opened (`app.region`'s `own`), which that workbook takes as its own.
++    pub(crate) opening_region: Option<(&'static gridcraft_core::Region, Arc<str>)>,
+ }
+ 
+ /// The region a tag names (`pt-BR`, case and `_` insensitive); an error listing the valid tags
+@@ -680,12 +681,14 @@ impl Session {
+             }
+         }
+     }
+-    /// The region numbers, dates and times are shown in, en-US until [`Session::set_region`].
++    /// The region numbers, dates and times are shown in where a workbook has none of its own, en-US
++    /// until [`Session::set_region`].
+     pub fn region(&self) -> &'static gridcraft_core::Region {
+         self.region.unwrap_or_else(gridcraft_core::region::default_region)
+     }
+-    /// Shows every open workbook, and each one opened after, in the region a tag names (`pt-BR`):
+-    /// its separators, month and day names and AM/PM. What is stored, typed and copied stays en-US.
++    /// Shows every open workbook without a region of its own, and each such one opened after, in the
++    /// region a tag names (`pt-BR`): its separators, month and day names and AM/PM. What is stored,
++    /// and what formulas read and write, stays en-US there.
+     pub fn set_region(&mut self, tag: &str) -> Result<&'static gridcraft_core::Region> {
+         let region = find_region(tag)?;
+         self.region = Some(region);
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 5fbf29f..47df019 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7462,6 +7462,7 @@ mod region_input;
+ mod region_lists;
+ mod rich_text;
+ mod semicolon_arguments;
++mod words;
+ 
+ #[test]
+ fn text_to_columns_keeps_a_mid_field_quote() {
+diff --git a/crates/engine/src/tests/formula_bar_values.rs b/crates/engine/src/tests/formula_bar_values.rs
+index 139fd27..623cabf 100644
+--- a/crates/engine/src/tests/formula_bar_values.rs
++++ b/crates/engine/src/tests/formula_bar_values.rs
+@@ -68,11 +68,11 @@ fn a_day_is_edited_as_the_cell_shows_it() {
+     let typed = typed.into_iter().chain([("de-DE", "1.5.20"), ("de-DE", "1. 5. 2020"), ("en-US", "01/02/2020"), ("en-US", "1-2-2020")]);
+     for (row, (region, text)) in typed.enumerate() {
+         let cell = format!("A{}", row + 1);
+-        s.execute("app.region", json!({"region": region})).unwrap();
++        s.execute("file.region", json!({"region": region})).unwrap();
+         s.execute("cell.set", json!({"cell": cell, "input": text, "region": region})).unwrap();
+         assert_eq!(edit_text(&s, &cell), text, "{text} in {region}");
+     }
+-    s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++    s.execute("file.region", json!({"region": "ko-KR"})).unwrap();
+     entered(&mut s, "B1", "43832", "yy. m. d");
+     entered(&mut s, "B2", "43832", "m. d");
+     entered(&mut s, "B3", "43832", "yyyy\"년\" m\"월\" d\"일\" dddd");
+diff --git a/crates/engine/src/tests/region_input.rs b/crates/engine/src/tests/region_input.rs
+index 40ffd86..36a7e6e 100644
+--- a/crates/engine/src/tests/region_input.rs
++++ b/crates/engine/src/tests/region_input.rs
+@@ -94,10 +94,10 @@ fn validation_reads_typed_input_in_its_region() {
+     assert!(crate::cmd::data::check_validation_in(&wb, 0, at, "2,5", de).is_some());
+ }
+ 
+-/// `DATEVALUE` reads text as a year-first region reads it typed, follows the region as it changes, and
+-/// gives a file opened again what it gave before; a date already in a cell stays the day it is.
++/// DATEVALUE reads text as it is read typed in the workbook's own region; in a workbook without one, in en-US by
++/// the rules of before, whatever region it is shown in, and saving it from there changes no value.
+ #[test]
+-fn datevalue_reads_text_as_typed_in_a_year_first_region() {
++fn datevalue_reads_text_as_typed_in_the_workbooks_own_region() {
+     let mut s = s();
+     let formulas = [
+         ("A1", "=DATEVALUE(\"1/2/2020\")"),
+@@ -109,34 +109,31 @@ fn datevalue_reads_text_as_typed_in_a_year_first_region() {
+     for (cell, formula) in formulas {
+         s.execute("cell.set", json!({"cell": cell, "input": formula})).unwrap();
+     }
+-    typed(&mut s, "B1", "1/2/2020", "en-US");
+-    typed(&mut s, "B2", "1/2/2020", "ko-KR");
+     s.execute("formulas.defineName", json!({"name": "First", "refersTo": "=DATEVALUE(\"1/2/2020\")"})).unwrap();
+-    s.execute("cell.set", json!({"cell": "B3", "input": "=First"})).unwrap();
+-    let read = |s: &Session| ["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3"].map(|cell| value(s, cell));
+-    let [jan, feb] = [43832.0, 43862.0].map(Value::Number);
+-    let no_date = Value::Error(gridcraft_core::CellError::Value);
+-    let month_first = [jan.clone(), Value::Number(43833.0), Value::Number(43874.0), jan.clone(), jan.clone(), jan.clone(), feb.clone(), jan.clone()];
+-    let day_first = [feb.clone(), Value::Number(43863.0), no_date.clone(), no_date, jan.clone(), jan.clone(), feb.clone(), feb.clone()];
+-    assert_eq!(read(&s), month_first);
++    s.execute("cell.set", json!({"cell": "B1", "input": "=First"})).unwrap();
++    let read = |s: &Session| ["A1", "A2", "A3", "A4", "A5", "B1"].map(|cell| value(s, cell));
++    let n = Value::Number;
++    let no_date = || Value::Error(gridcraft_core::CellError::Value);
++    let before = [n(43832.0), n(43833.0), n(43874.0), n(43832.0), n(43832.0), n(43832.0)];
++    let us = [n(43832.0), n(43833.0), n(43874.0), no_date(), n(43832.0), n(43832.0)];
++    let day_first = [n(43862.0), n(43863.0), no_date(), no_date(), n(43832.0), n(43862.0)];
++    let german = [n(43862.0), n(43863.0), no_date(), n(43862.0), n(43832.0), n(43862.0)];
++    for region in ["ko-KR", "de-DE", "ja-JP", "en-GB", "en-US"] {
++        s.execute("app.region", json!({"region": region})).unwrap();
++        assert_eq!(read(&s), before, "without one of its own, shown in {region}");
++        let saved = s.execute("file.saveBytes", json!({"format": "xlsx"})).unwrap();
++        let mut again = Session::new();
++        again.execute("app.region", json!({"region": region})).unwrap();
++        again.execute("file.open", json!({"name": "dates.xlsx", "base64": saved["base64"]})).unwrap();
++        assert_eq!(read(&again), before, "opened again in {region}");
++        assert!(!again.doc().unwrap().is_dirty());
++    }
+     for (region, expected) in
+-        [("ko-KR", &day_first), ("de-DE", &month_first), ("ja-JP", &day_first), ("zh-CN", &day_first), ("zh-TW", &day_first), ("en-US", &month_first)]
++        [("ko-KR", &day_first), ("de-DE", &german), ("ja-JP", &day_first), ("zh-CN", &day_first), ("zh-TW", &day_first), ("en-US", &us)]
+     {
+-        s.execute("app.region", json!({"region": region})).unwrap();
++        s.execute("file.region", json!({"region": region})).unwrap();
+         assert_eq!(&read(&s), expected, "{region}");
+     }
+-    s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
+-    let saved = s.execute("file.saveBytes", json!({"format": "xlsx"})).unwrap();
+-    for region_first in [true, false] {
+-        let mut s = Session::new();
+-        if region_first {
+-            s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
+-        }
+-        s.execute("file.open", json!({"name": "dates.xlsx", "base64": saved["base64"]})).unwrap();
+-        s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
+-        assert_eq!(read(&s), day_first, "opened again");
+-        assert!(!s.doc().unwrap().is_dirty(), "opening and showing in a region changes nothing in the file");
+-    }
+ }
+ 
+ /// Set values, Replace and Text to Columns read text in the `region` they are given as it is read typed or pasted
+@@ -190,7 +187,7 @@ fn a_csv_written_for_a_region_reads_back_in_it() {
+     };
+     for region in ["ko-KR", "ja-JP", "zh-CN", "zh-TW"] {
+         let mut s = s();
+-        s.execute("app.region", json!({"region": region})).unwrap();
++        s.execute("file.region", json!({"region": region})).unwrap();
+         let codes = ["m/d/yyyy", "m/d/yyyy h:mm", "d-mmm-yy", "d\\/m\\/yyyy", "yyyy-mm-dd", "h:mm AM/PM", "General"];
+         for (i, code) in codes.iter().enumerate() {
+             let cell = format!("A{}", i + 1);
+@@ -209,3 +206,33 @@ fn a_csv_written_for_a_region_reads_back_in_it() {
+         }
+     }
+ }
++
++/// Numbers too, whatever the region's decimal point: `1,5` in a German sheet's CSV, not `1.5`, which is a day there.
++#[test]
++fn a_csvs_numbers_read_back_in_every_region() {
++    let cells = [
++        (1.5, "General"),
++        (-1_234_567.891, "General"),
++        (123_456_789_012.5, "General"),
++        (0.000_000_123, "General"),
++        (1_234_567.89, "#,##0.00"),
++        (0.125, "0.0%"),
++        (1.5e20, "0.00E+00"),
++    ];
++    for region in ["en-US", "en-GB", "ko-KR", "ja-JP", "de-DE", "fr-FR"] {
++        let mut s = s();
++        s.execute("file.region", json!({"region": region})).unwrap();
++        for (i, (n, code)) in cells.iter().enumerate() {
++            let cell = format!("A{}", i + 1);
++            s.execute("cell.set", json!({"cell": cell, "value": n})).unwrap();
++            s.execute("home.numberFormat", json!({"range": cell, "code": code})).unwrap();
++        }
++        let saved = s.execute("file.saveBytes", json!({"format": "csv", "region": region})).unwrap();
++        let written = String::from_utf8(crate::io::base64_decode(saved["base64"].as_str().unwrap()).unwrap()).unwrap();
++        for (i, (line, (n, _))) in written.lines().zip(cells).enumerate() {
++            let line = line.trim_matches('"');
++            s.execute("range.setValues", json!({"range": format!("C{}", i + 1), "values": [[line]], "region": region})).unwrap();
++            assert_eq!(value(&s, &format!("C{}", i + 1)), Value::number(n), "{line} in {region}");
++        }
++    }
++}
+diff --git a/crates/engine/src/tests/words.rs b/crates/engine/src/tests/words.rs
+new file mode 100644
+index 0000000..20e1037
+--- /dev/null
++++ b/crates/engine/src/tests/words.rs
+@@ -0,0 +1,282 @@
++//! What words are read and written in ([`gridcraft_core::words`]): a workbook with a region of its
++//! own there, wherever they come from and whoever has it open; one without as before workbooks had
++//! one. The two never mix, in any of the places that read words.
++
++use gridcraft_core::region::find;
++use gridcraft_core::{CellRef, Value};
++use serde_json::json;
++
++use super::s;
++use crate::Session;
++
++const SIX: [&str; 6] = ["en-US", "en-GB", "ko-KR", "ja-JP", "de-DE", "fr-FR"];
++
++fn value(s: &Session, cell: &str) -> Value {
++    s.doc().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap())
++}
++
++fn set(s: &mut Session, cell: &str, input: &str) {
++    s.execute("cell.set", json!({"cell": cell, "input": input})).unwrap();
++}
++
++fn formula(s: &mut Session, formula: &str) -> Value {
++    set(s, "Z1", formula);
++    value(s, "Z1")
++}
++
++/// A workbook with this region of its own, opened by a person of another.
++fn of(region: &str) -> Session {
++    let mut s = s();
++    s.execute("app.region", json!({"region": if region == "de-DE" { "ko-KR" } else { "de-DE" }})).unwrap();
++    s.execute("file.region", json!({"region": region})).unwrap();
++    s
++}
++
++/// What `word` becomes in each place a person or a file puts it in a cell: typed, filled, pasted,
++/// imported (as the page does), a part of it replaced, split off. `region`: what the page says
++/// with the last three, which it only does in a workbook with a region of its own.
++fn put_in(s: &mut Session, word: &str, typed: &str, region: Option<&str>) -> [Value; 6] {
++    let with = |mut p: serde_json::Value| {
++        if let Some(region) = region {
++            p["region"] = json!(region);
++        }
++        p
++    };
++    s.execute("edit.clearAll", json!({"range": "A1:B6"})).unwrap();
++    s.execute("cell.set", json!({"cell": "A1", "input": word, "region": typed})).unwrap();
++    s.execute("range.fill", json!({"range": "A2", "input": word, "region": typed})).unwrap();
++    s.execute("edit.paste", json!({"at": "A3", "text": word, "region": typed})).unwrap();
++    s.execute("range.setValues", with(json!({"range": "A4", "values": [[word]]}))).unwrap();
++    set(s, "A5", &format!("'QQ{word}"));
++    s.execute("edit.replace", with(json!({"what": "QQ", "with": "", "all": true}))).unwrap();
++    set(s, "A6", &format!("'{word}|x"));
++    s.execute("data.textToColumns", with(json!({"range": "A6", "delimiters": [], "other": "|"}))).unwrap();
++    ["A1", "A2", "A3", "A4", "A5", "A6"].map(|cell| value(s, cell))
++}
++
++#[test]
++fn a_workbook_with_a_region_of_its_own_reads_a_word_alike_wherever_it_comes_from() {
++    for region in SIX {
++        let mut s = of(region);
++        for word in ["1/2/2020", "13/2/2020", "2/13/2020", "1.2.2020", "2020.1.2", "2020. 1. 2", "1,5", "1.5", "1.234,5", "12,5%", "3:00 PM"] {
++            let want = gridcraft_core::parse::parse_input_in(word, gridcraft_core::DateSystem::D1900, find(region).unwrap()).value;
++            // Whatever region the page of the person typing would name.
++            assert_eq!(put_in(&mut s, word, "ko-KR", Some(region)), [0; 6].map(|_| want.clone()), "{word} in {region}");
++        }
++    }
++}
++
++#[test]
++fn a_workbook_without_one_reads_as_before_workbooks_had_one() {
++    const JAN_2: f64 = 43832.0;
++    const FEB_1: f64 = 43862.0;
++    let n = |n: f64| Some(n);
++    // The word, what is typed by a person of each of the six, and what everything else reads.
++    let before: [(&str, [Option<f64>; 6], Option<f64>); 7] = [
++        ("1/2/2020", [n(JAN_2), n(FEB_1), None, None, n(FEB_1), n(FEB_1)], n(JAN_2)),
++        ("13/2/2020", [None, n(43874.0), None, None, n(43874.0), n(43874.0)], None),
++        ("2/13/2020", [n(43874.0), None, None, None, None, None], n(43874.0)),
++        ("1.2.2020", [n(JAN_2), n(FEB_1), None, None, n(FEB_1), n(FEB_1)], n(JAN_2)),
++        ("1,5", [None, None, None, None, n(1.5), n(1.5)], None),
++        ("2020년 1월 2일", [None; 6], None),
++        ("1/2/20", [n(JAN_2), n(FEB_1), n(36942.0), n(36942.0), n(FEB_1), n(FEB_1)], n(JAN_2)),
++    ];
++    for (word, typed, rest) in before {
++        for (region, typed) in SIX.iter().zip(typed) {
++            let mut s = s();
++            s.execute("app.region", json!({"region": region})).unwrap();
++            let as_value = |n: Option<f64>| n.map_or(Value::text(word), Value::Number);
++            let [a, b, c, d, e, f] = put_in(&mut s, word, region, None);
++            assert_eq!([a, b, c], [0; 3].map(|_| as_value(typed)), "{word} typed in {region}");
++            assert_eq!([d, e, f], [0; 3].map(|_| as_value(rest)), "{word} imported, replaced and split in {region}");
++            let as_result = rest.map_or(Value::Error(gridcraft_core::CellError::Value), Value::Number);
++            for f in [format!("=VALUE(\"{word}\")"), format!("=\"{word}\"+0"), format!("=SUM(\"{word}\")")] {
++                assert_eq!(formula(&mut s, &f), as_result, "{f} in {region}");
++            }
++            // And formulas write numbers as they did.
++            assert_eq!(formula(&mut s, "=1.5&\"\""), Value::text("1.5"));
++            assert_eq!(formula(&mut s, "=TEXT(1234.5,\"#,##0.00\")&DOLLAR(-1.5)"), Value::text("1,234.50($1.50)"));
++            assert_eq!(formula(&mut s, "=TEXT(43862,\"mmm d\")"), Value::text("Feb 1"));
++        }
++    }
++}
++
++/// A number a formula writes out and reads again is the number it was: reading and writing are in
++/// one region or not at all (either half without the other fails here).
++#[test]
++fn a_number_written_out_reads_back_as_itself() {
++    for region in SIX.into_iter().map(Some).chain([None]) {
++        let mut s = match region {
++            Some(region) => of(region),
++            None => s(),
++        };
++        for n in ["1.5", "-1.5", "1234567.891", "0.125", "-1234.5", "1.5E+20", "1E-10", "43862", "43862.5", "100"] {
++            let number = Value::Number(n.parse().unwrap());
++            set(&mut s, "A1", n);
++            for f in ["=(A1&\"\")+0", "=VALUE(A1&\"\")", "=SUM(A1&\"\")", "=VALUE(TEXT(A1,\"@\"))", "=NUMBERVALUE(A1)"] {
++                assert_eq!(formula(&mut s, f), number, "{f} of {n} in {region:?}");
++            }
++            for f in
++                ["=COUNTIF(A1,\"=\"&A1)", "=COUNTIF(A1,\">=\"&A1)", "=COUNTIF(A1,\"<=\"&A1)", "=1-COUNTIF(A1,\">\"&A1)", "=1-COUNTIF(A1,\"<>\"&A1)"]
++            {
++                assert_eq!(formula(&mut s, f), Value::Number(1.0), "{f} of {n} in {region:?}");
++            }
++        }
++        for (n, codes) in [
++            ("-1234.5", ["#,##0.00", "0.0", "0.00E+00"].as_slice()),
++            ("0.125", &["0.0%", "0.000"]),
++            ("43862", &["yyyy-mm-dd", "mmm d, yyyy", "d mmm yyyy"]),
++            ("0.625", &["hh:mm", "hh:mm:ss"]),
++        ] {
++            for code in codes {
++                let want = if *code == "0.00E+00" { -1230.0 } else { n.parse().unwrap() };
++                assert_eq!(formula(&mut s, &format!("=VALUE(TEXT({n},\"{code}\"))")), Value::Number(want), "{n} as {code} in {region:?}");
++            }
++        }
++        for f in ["=VALUE(FIXED(-1234.5,1))", "=VALUE(DOLLAR(-1234.5,1))"] {
++            assert_eq!(formula(&mut s, f), Value::Number(-1234.5), "{f} in {region:?}");
++        }
++    }
++}
++
++#[test]
++fn formulas_read_and_write_words_in_the_workbooks_region() {
++    let text = |t: &str| Value::text(t);
++    let n = Value::Number;
++    let error = || Value::Error(gridcraft_core::CellError::Value);
++    // The first of May of this year.
++    let may = gridcraft_core::date::serial_from_ymd(gridcraft_core::DateSystem::D1900, gridcraft_core::parse::current_year(), 5, 1).unwrap();
++    for (f, want) in [
++        ("=VALUE(\"1/2/2020\")", [n(43832.0), n(43862.0), n(43862.0), n(43862.0), n(43862.0), n(43862.0)]),
++        ("=DATEVALUE(\"1.2.2020\")", [error(), error(), error(), error(), n(43862.0), n(43862.0)]),
++        ("=TIMEVALUE(\"13/2/2020 3:00\")", [error(), n(0.125), n(0.125), n(0.125), n(0.125), n(0.125)]),
++        ("=\"1,5\"+0", [error(), error(), error(), error(), n(1.5), n(1.5)]),
++        ("=SUM(\"1.5\")", [n(1.5), n(1.5), n(1.5), n(1.5), n(may), n(may)]),
++        ("=DAY(\"1/2/2020\")", [n(2.0), n(1.0), n(1.0), n(1.0), n(1.0), n(1.0)]),
++        ("=COUNTIF(B1,\"1/2/2020\")", [n(0.0), n(1.0), n(1.0), n(1.0), n(1.0), n(1.0)]),
++        ("=COUNTIF(B2,\">1,4\")", [n(0.0), n(0.0), n(0.0), n(0.0), n(1.0), n(1.0)]),
++        ("=COUNTIF(B3,1.5)", [n(0.0), n(0.0), n(0.0), n(0.0), n(1.0), n(1.0)]),
++        ("=\"1,5\"=1.5", [0; 6].map(|_| Value::Bool(false))),
++        ("=1.5&\"|\"&LEFT(1.5,2)", [text("1.5|1."), text("1.5|1."), text("1.5|1."), text("1.5|1."), text("1,5|1,"), text("1,5|1,")]),
++        (
++            "=TEXT(1234.5,\"#,##0.00\")",
++            [text("1,234.50"), text("1,234.50"), text("1,234.50"), text("1,234.50"), text("1.234,50"), text("1\u{a0}234,50")],
++        ),
++        ("=TEXT(43862,\"m/d/yyyy\")", [0; 6].map(|_| text("2/1/2020"))),
++        ("=TEXT(43862,\"mmmm\")", [text("February"), text("February"), text("2월"), text("2月"), text("Februar"), text("février")]),
++        ("=TEXT(0.625,\"h:mm AM/PM\")", [text("3:00 PM"), text("3:00 pm"), text("3:00 오후"), text("3:00 午後"), text("3:00 PM"), text("3:00 PM")]),
++        (
++            "=DOLLAR(-1234.567)",
++            [text("-$1,234.57"), text("-£1,234.57"), text("-₩1,234.57"), text("-¥1,234.57"), text("-1.234,57 €"), text("-1\u{a0}234,57 €")],
++        ),
++        ("=COMPLEX(1.5,2)", [text("1.5+2i"), text("1.5+2i"), text("1.5+2i"), text("1.5+2i"), text("1,5+2i"), text("1,5+2i")]),
++        (
++            "=IMREAL(\"1,5+2i\")",
++            [
++                Value::Error(gridcraft_core::CellError::Num),
++                Value::Error(gridcraft_core::CellError::Num),
++                Value::Error(gridcraft_core::CellError::Num),
++                Value::Error(gridcraft_core::CellError::Num),
++                n(1.5),
++                n(1.5),
++            ],
++        ),
++    ] {
++        for (region, want) in SIX.iter().zip(want) {
++            let mut s = of(region);
++            set(&mut s, "B1", "=DATE(2020,2,1)");
++            set(&mut s, "B2", "1.5");
++            set(&mut s, "B3", "'1,5");
++            assert_eq!(formula(&mut s, f), want, "{f} in {region}");
++        }
++    }
++}
++
++#[test]
++fn what_a_formula_gives_is_the_same_whoever_has_the_workbook_open() {
++    for own in [None, Some("de-DE")] {
++        let mut s = s();
++        if let Some(own) = own {
++            s.execute("file.region", json!({"region": own})).unwrap();
++        }
++        set(&mut s, "A1", "=VALUE(\"1/2/2020\")&\"|\"&1.5&\"|\"&DATEVALUE(\"1/2/2020\")&\"|\"&TEXT(43862,\"mmm\")&DOLLAR(2)");
++        let first = value(&s, "A1");
++        for person in SIX {
++            s.execute("app.region", json!({"region": person})).unwrap();
++            assert_eq!(value(&s, "A1"), first, "{own:?} by {person}");
++            // Worked out again, too.
++            s.execute("formulas.calculateNow", json!({})).unwrap();
++            assert_eq!(value(&s, "A1"), first, "{own:?} by {person}");
++        }
++    }
++}
++
++#[test]
++fn a_region_given_to_a_workbook_is_undone_with_what_it_changed() {
++    let mut s = s();
++    s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++    set(&mut s, "A1", "=VALUE(\"1/2/2020\")");
++    s.execute("cell.set", json!({"cell": "A2", "input": "1/2/2020", "region": "ko-KR"})).unwrap();
++    let own = |s: &mut Session| {
++        let told = s.execute("app.region", json!({})).unwrap();
++        (told["region"].as_str().unwrap().to_string(), told["own"].as_str().map(String::from))
++    };
++    assert_eq!((value(&s, "A1"), own(&mut s)), (Value::Number(43832.0), ("ko-KR".into(), None)));
++    s.execute("file.region", json!({"region": "de-DE", "locale": "de-AT"})).unwrap();
++    assert_eq!((value(&s, "A1"), own(&mut s)), (Value::Number(43862.0), ("de-DE".into(), Some("de-AT".into()))));
++    // What was text stays the text it is.
++    assert_eq!(value(&s, "A2"), Value::text("1/2/2020"));
++    s.execute("edit.undo", json!({})).unwrap();
++    assert_eq!((value(&s, "A1"), own(&mut s)), (Value::Number(43832.0), ("ko-KR".into(), None)));
++    s.execute("edit.redo", json!({})).unwrap();
++    assert_eq!((value(&s, "A1"), own(&mut s)), (Value::Number(43862.0), ("de-DE".into(), Some("de-AT".into()))));
++    s.execute("edit.undo", json!({})).unwrap();
++    // A person's region isn't the workbook's: an undone change leaves it be.
++    s.execute("app.region", json!({"region": "fr-FR"})).unwrap();
++    s.execute("edit.undo", json!({})).unwrap();
++    assert_eq!(own(&mut s), ("fr-FR".into(), None));
++}
++
++#[test]
++fn a_file_opens_in_the_region_kept_with_it() {
++    let mut s = s();
++    set(&mut s, "A1", "=1.5&\"\"");
++    let saved = s.execute("file.saveBytes", json!({"format": "xlsx"})).unwrap()["base64"].as_str().unwrap().to_string();
++    s.execute("app.region", json!({"region": "ko-KR", "own": {"region": "de-DE", "locale": "de-AT"}})).unwrap();
++    s.execute("file.open", json!({"base64": saved, "name": "a.xlsx"})).unwrap();
++    assert_eq!(value(&s, "A1"), Value::text("1,5"));
++    assert_eq!(s.execute("app.region", json!({})).unwrap()["own"], json!("de-AT"));
++    assert!(!s.doc().unwrap().is_dirty());
++    // It was that file's alone.
++    s.execute("file.open", json!({"base64": saved, "name": "b.xlsx"})).unwrap();
++    assert_eq!(value(&s, "A1"), Value::text("1.5"));
++    let told = s.execute("app.region", json!({})).unwrap();
++    assert_eq!((&told["own"], &told["region"]), (&json!(null), &json!("ko-KR")));
++}
++
++#[test]
++fn a_rule_and_an_advanced_filter_read_their_values_in_the_workbooks_region() {
++    let shown = |s: &Session, cell: &str| {
++        let wb = &s.doc().unwrap().wb;
++        crate::cf::CfCache::new().look(wb, 0, CellRef::parse(cell).unwrap()).is_some_and(|look| look.style.is_some())
++    };
++    for (own, value, sees) in [(Some("de-DE"), "1,4", true), (Some("en-GB"), "1,4", false), (None, "1,4", false), (None, "1.4", true)] {
++        let mut s = own.map_or_else(s, of);
++        set(&mut s, "A1", "n");
++        set(&mut s, "A2", "1.5");
++        let mut rule = json!({"range": "A2", "rule": {"type": "cellIs", "operator": "greater", "value": value, "preset": "redText"}});
++        if let Some(own) = own {
++            rule["region"] = json!(own);
++        }
++        s.execute("home.conditionalFormat", rule).unwrap();
++        assert_eq!(shown(&s, "A2"), sees, "{value} in {own:?}");
++        s.execute("home.clearRules", json!({"sheet": true})).unwrap();
++        s.execute("home.conditionalFormat", json!({"range": "A2", "rule": {"type": "containsText", "text": "1,5", "preset": "redText"}})).unwrap();
++        assert_eq!(shown(&s, "A2"), own == Some("de-DE"), "text in {own:?}");
++        set(&mut s, "C1", "n");
++        set(&mut s, "C2", &format!("'>{value}"));
++        s.execute("data.advancedFilter", json!({"range": "A1:A2", "criteria": "C1:C2"})).unwrap();
++        let hidden = s.doc().unwrap().wb.active().unwrap().rows.get(&1).is_some_and(|r| r.hidden);
++        assert_eq!(!hidden, sees, "{value} filtered in {own:?}");
++    }
++}
+diff --git a/crates/functions/src/date.rs b/crates/functions/src/date.rs
+index cd6256c..fad0b9c 100644
+--- a/crates/functions/src/date.rs
++++ b/crates/functions/src/date.rs
+@@ -2,8 +2,7 @@
+ 
+ use gridcraft_core::date::{DateTime, datetime_from_serial, days_in_month, is_leap, serial_from_ymd, serial_in_system};
+ use gridcraft_core::parse::parse_input_in;
+-use gridcraft_core::region::{DateOrder, EN_US};
+-use gridcraft_core::{CellError, DateSystem, Region, Value};
++use gridcraft_core::{CellError, DateSystem, Value};
+ 
+ use crate::util::{R, S, arg, as_array, has, num, num_val, opt_bool, opt_num, scalar, text, to_int};
+ use crate::{Arg, Ctx, FnSpec};
+@@ -231,7 +230,9 @@ fn datedif(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+     num_val(r as f64)
+ }
+ 
+-fn parsed_text(a: &[Arg], sys: DateSystem, region: &Region) -> R<(f64, &'static str)> {
++/// A date or time written out, read as a formula reads words ([`gridcraft_core::words`]), as a
++/// person types it in the workbook's own region (`1/2/2020` is 1 February 2020 in Korean).
++fn parsed_text(a: &[Arg], sys: DateSystem) -> R<(f64, &'static str)> {
+     let v = scalar(arg(a, 0)?);
+     let Value::Text(t) = v else {
+         return Err(match v {
+@@ -239,19 +240,15 @@ fn parsed_text(a: &[Arg], sys: DateSystem, region: &Region) -> R<(f64, &'static
+             _ => CellError::Value,
+         });
+     };
+-    let p = parse_input_in(&t, sys, region);
++    let p = parse_input_in(&t, sys, gridcraft_core::words::reading());
+     match (p.value, p.format) {
+         (Value::Number(n), Some(f)) if f.contains(['d', 'y', 'h']) => Ok((n, f)),
+         _ => Err(CellError::Value),
+     }
+ }
+ 
+-/// DATEVALUE reads the text as it is typed into a cell of a year-first region (`1/2/2020` is
+-/// 1 February 2020 in Korean), and as en-US writes it in the others.
+ fn datevalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+-    let region = c.region();
+-    let region = if region.date_order == DateOrder::Ymd { region } else { &EN_US };
+-    let (n, f) = parsed_text(a, c.date_system(), region)?;
++    let (n, f) = parsed_text(a, c.date_system())?;
+     if !f.contains(['d', 'y']) {
+         return Err(CellError::Value);
+     }
+@@ -259,7 +256,7 @@ fn datevalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+ }
+ 
+ fn timevalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+-    let (n, _) = parsed_text(a, c.date_system(), &EN_US)?;
++    let (n, _) = parsed_text(a, c.date_system())?;
+     num_val(n - n.floor())
+ }
+ 
+diff --git a/crates/functions/src/engineering/complex.rs b/crates/functions/src/engineering/complex.rs
+index a04c19e..0870421 100644
+--- a/crates/functions/src/engineering/complex.rs
++++ b/crates/functions/src/engineering/complex.rs
+@@ -1,3 +1,5 @@
++use gridcraft_core::words;
++
+ use super::{Arg, CellError, Ctx, R, Value, flatten, has, num, num_val, number_to_text, scalar, text, text_val};
+ 
+ // ---------------------------------------------------------------------------------------------
+@@ -74,6 +76,11 @@ fn parse_real(s: &str) -> Option<f64> {
+     if s.is_empty() || s.contains(char::is_whitespace) {
+         return None;
+     }
++    // Where numbers take a decimal comma, as any number in words is read there (`1,5+2i`).
++    if words::reading().decimal != '.' {
++        let ok = s.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | 'e' | 'E' | '+' | '-'));
++        return if ok { gridcraft_core::parse::parse_number_text(s) } else { None };
++    }
+     let ok = s.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-'));
+     if !ok {
+         return None;
+diff --git a/crates/functions/src/lib.rs b/crates/functions/src/lib.rs
+index 66cb6d3..dfca164 100644
+--- a/crates/functions/src/lib.rs
++++ b/crates/functions/src/lib.rs
+@@ -106,10 +106,6 @@ impl Arg {
+ /// Services a function may need from the host.
+ pub trait Ctx {
+     fn date_system(&self) -> DateSystem;
+-    /// The region the workbook is typed and shown in; en-US without one.
+-    fn region(&self) -> &'static gridcraft_core::Region {
+-        gridcraft_core::region::default_region()
+-    }
+     /// Current local date-time serial.
+     fn now_serial(&self) -> f64;
+     /// Uniform in [0, 1).
+diff --git a/crates/functions/src/text.rs b/crates/functions/src/text.rs
+index 5d1b615..b36baf8 100644
+--- a/crates/functions/src/text.rs
++++ b/crates/functions/src/text.rs
+@@ -3,7 +3,7 @@
+ use std::collections::HashMap;
+ 
+ use gridcraft_core::parse::parse_number_text_in;
+-use gridcraft_core::{CellError, Value, number_to_text};
++use gridcraft_core::{CellError, Value, number_to_text, words};
+ 
+ use crate::criteria::wildcard_find;
+ use crate::util::{
+@@ -373,8 +373,16 @@ fn value(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+ 
+ fn numbervalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+     let s = text(a, 0)?;
+-    let dec = if a.len() > 1 { text(a, 1)?.chars().next().ok_or(CellError::Value)? } else { '.' };
+-    let grp = if a.len() > 2 { text(a, 2)?.chars().next().ok_or(CellError::Value)? } else { ',' };
++    // Without them, the separators words are written with here.
++    let here = words::reading();
++    let dec = if a.len() > 1 { text(a, 1)?.chars().next().ok_or(CellError::Value)? } else { here.decimal };
++    let grp = if a.len() > 2 {
++        text(a, 2)?.chars().next().ok_or(CellError::Value)?
++    } else if here.group == dec && here.decimal != '.' {
++        here.decimal
++    } else {
++        here.group
++    };
+     if dec == grp {
+         return Err(CellError::Value);
+     }
+@@ -406,6 +414,8 @@ fn numbervalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+             out.push(c);
+         }
+     }
++    // Written with a point now, whatever it was written with.
++    let _usual = words::within(gridcraft_core::Reading::usual());
+     let mut n = parse_number_text_in(&out, c.date_system()).ok_or(CellError::Value)?;
+     for _ in 0..pct {
+         n /= 100.0;
+diff --git a/crates/mcp/src/tests.rs b/crates/mcp/src/tests.rs
+index 9367361..9027fc5 100644
+--- a/crates/mcp/src/tests.rs
++++ b/crates/mcp/src/tests.rs
+@@ -265,7 +265,7 @@ fn write_range_can_store_strings_as_text() {
+     // Without it the strings are read like typed input, and the result says which.
+     let read = ok(&mut s, "write_range", json!({"range": "A3", "values": row}));
+     assert_eq!(read["convertedCount"], 3, "{read}");
+-    assert_eq!(read["converted"][0], json!({"cell": "A3", "input": "05.04.2026", "stored": "05.04.2026"}), "{read}");
++    assert_eq!(read["converted"][0], json!({"cell": "A3", "input": "05.04.2026", "stored": "5/4/2026"}), "{read}");
+ }
+ 
+ /// An agent builds a small monthly budget through MCP tool calls only.
+diff --git a/crates/model/src/workbook.rs b/crates/model/src/workbook.rs
+index f3eb521..8f0a63e 100644
+--- a/crates/model/src/workbook.rs
++++ b/crates/model/src/workbook.rs
+@@ -341,6 +341,15 @@ pub struct Workbook {
+     /// it on every document it holds. en-US until then.
+     #[serde(skip, default = "gridcraft_core::region::default_region")]
+     pub region: &'static gridcraft_core::Region,
++    /// The workbook's own region, where one is kept with its file: what all of its words are read
++    /// and written in, whoever opens it (see [`Workbook::reading`]), and the region it is shown in.
++    /// `None` for a workbook never given one. The file format has no place for it, so whoever opens
++    /// the file says it; it is part of the workbook, as undo is concerned.
++    #[serde(skip)]
++    pub own_region: Option<&'static gridcraft_core::Region>,
++    /// That region as whoever keeps it with the file names it (`de-AT`, drawn as `de-DE`).
++    #[serde(skip)]
++    pub own_locale: Option<Arc<str>>,
+     /// The file this workbook reports as its own, which is what `CELL("filename")` returns.
+     /// `None` = no file yet, which Excel reports as an empty string until the workbook has been
+     /// saved once. Deliberately separate from `source_dir`: that one names the folder relative
+@@ -454,6 +463,23 @@ fn rewrite_text(t: &mut String, f: &dyn Fn(Expr) -> Expr) -> bool {
+ }
+ 
+ impl Workbook {
++    /// What words of this workbook are read in: the one place that says it. `typed` is the region
++    /// of whoever typed, pasted or picked them; `None` for a command's own text, which is canonical.
++    ///
++    /// A workbook with a region of its own reads what anyone types there. One without reads as
++    /// workbooks did before they had one: in the region of whoever types, by the rules of then.
++    pub fn reading(&self, typed: Option<&'static gridcraft_core::Region>) -> gridcraft_core::Reading {
++        match (self.own_region, typed) {
++            (Some(own), Some(_)) => own.into(),
++            (Some(_), None) => gridcraft_core::Reading::usual(),
++            (None, typed) => gridcraft_core::Reading { region: typed.unwrap_or_else(gridcraft_core::region::default_region), before: true },
++        }
++    }
++    /// What this workbook's formulas, and the criteria its cells hold, read and write words in: its
++    /// own region, or en-US by the rules of before, so that they come to the same for everyone.
++    pub fn formula_reading(&self) -> gridcraft_core::Reading {
++        self.reading(self.own_region)
++    }
+     /// Rewrites every reference the workbook holds with `f`, given where each is held, in one
+     /// place: cell formulas (keeping their array and spill kind), defined names, conditional
+     /// formats and data validation (written for their range's top-left cell, so they move as
+@@ -654,6 +680,8 @@ impl Workbook {
+             preserved: None,
+             source_dir: None,
+             region: gridcraft_core::region::default_region(),
++            own_region: None,
++            own_locale: None,
+             source_path: None,
+         }
+     }
+diff --git a/crates/ui-egui/src/app/editing.rs b/crates/ui-egui/src/app/editing.rs
+index d55c56f..68394c2 100644
+--- a/crates/ui-egui/src/app/editing.rs
++++ b/crates/ui-egui/src/app/editing.rs
+@@ -189,7 +189,7 @@ impl SheetApp {
+         };
+         // Data validation.
+         if let Some(d) = self.session.active()
+-            && let Some((dv, msg)) = gridcraft_engine::cmd::data::check_validation_in(&d.wb, ed.sheet, ed.cell, &text, region)
++            && let Some((dv, msg)) = gridcraft_engine::cmd::data::check_validation_in(&d.wb, ed.sheet, ed.cell, &text, d.wb.reading(Some(region)))
+         {
+             // A rule that says nothing is explained in the interface language, naming the cell.
+             let msg = if dv.error_message.is_empty() {
+diff --git a/crates/ui-egui/src/formula_locale.rs b/crates/ui-egui/src/formula_locale.rs
+index 68c8135..5485eea 100644
+--- a/crates/ui-egui/src/formula_locale.rs
++++ b/crates/ui-egui/src/formula_locale.rs
+@@ -15,7 +15,7 @@ pub(crate) fn in_region(locale: FormulaLocale, region: &gridcraft_engine::core::
+ pub(crate) fn canonical(
+     text: &str,
+     locale: FormulaLocale,
+-    region: &gridcraft_engine::core::Region,
++    region: &'static gridcraft_engine::core::Region,
+     wb: &Workbook,
+     sheet: usize,
+     cell: gridcraft_engine::core::CellRef,
+@@ -42,7 +42,7 @@ pub(crate) fn canonical(
+     // or `-` entry is a formula when it reads as one and text when it doesn't, and a signed number
+     // in this locale or region (`-1,5`) is a number. The apostrophe keeps the engine from reading
+     // such text again in English syntax.
+-    if !body.starts_with('=') && !is_number && gridcraft_engine::cmd::edit::is_formula_input_in(body, wb.date_system, region) {
++    if !body.starts_with('=') && !is_number && gridcraft_engine::cmd::edit::is_formula_input_in(body, wb.date_system, wb.reading(Some(region))) {
+         return Ok(canonical(&format!("={body}"), locale, region, wb, sheet, cell).unwrap_or_else(|_| format!("'{body}")));
+     }
+     if body.starts_with('=') {

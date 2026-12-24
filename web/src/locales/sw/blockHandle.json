@@ -2,18 +2,17 @@
   "buttons": {
     "addBlockBelow": "Bofya ili kuongeza bloku chini, bofya kwa {{key}} ili kuongeza moja juu",
     "dragHint": "Buruta ili kusogeza, bofya ili kufungua menyu",
-    "clickHint": "Bofya kufungua menyu",
-    "closeBlockActions": "Funga vitendo vya bloku"
+    "clickHint": "Bofya kufungua menyu"
   },
   "menu": {
     "ariaLabel": "Vitendo vya bloku",
     "phoneTitle": "Vitendo",
-    "insertBelow": "Weka chini",
-    "duplicate": "Nakili",
+    "insertBelow": "Ingiza chini",
+    "duplicate": "Rudufisha",
     "turnInto": "Badilisha kuwa",
-    "turnIntoMention": "Geuza kuwa mtajo",
+    "turnIntoMention": "Badilisha kuwa mtajo",
     "copyCode": "Nakili msimbo",
-    "wrapCode": "Funga msimbo",
+    "wrapCode": "Vunja mistari ya msimbo",
     "codeLanguage": "Lugha",
     "formatCode": "Panga msimbo",
     "copyLinkToBlock": "Nakili kiungo cha bloku",
@@ -26,12 +25,12 @@
     "color": "Rangi",
     "phoneColorTitle": "Rangi ya bloku",
     "delete": "Futa",
-    "duplicateWithContent": "Nakili na maudhui",
-    "duplicateWithoutContent": "Nakili bila maudhui",
+    "duplicateWithContent": "Rudufisha pamoja na maudhui",
+    "duplicateWithoutContent": "Rudufisha bila maudhui",
     "listFormat": "Muundo wa orodha",
     "formatDefault": "Kawaida",
     "bullet": {
-      "disc": "Diski",
+      "disc": "Kitone",
       "circle": "Mduara",
       "square": "Mraba"
     },
@@ -47,17 +46,16 @@
       "confetti": "Konfeti",
       "none": "Hakuna"
     },
-    "turnIntoPage": "Geuza kuwa ukurasa",
-    "turnIntoInline": "Geuza kuwa hifadhidata ya ndani",
-    "turnIntoDatabase": "Geuza kuwa hifadhidata",
+    "turnIntoPage": "Badilisha kuwa ukurasa",
+    "turnIntoInline": "Badilisha kuwa hifadhidata ndani ya ukurasa",
+    "turnIntoDatabase": "Badilisha kuwa hifadhidata",
     "searchActions": "Tafuta vitendo…",
-    "textColorNamed": "Maandishi ya {{color}}",
     "textDirection": "Mwelekeo wa maandishi",
     "suggestEdits": "Pendekeza mabadiliko",
-    "headerRow": "Mstari wa kichwa",
+    "headerRow": "Safu mlalo ya kichwa",
     "headerColumn": "Safu wima ya kichwa",
-    "fitWidth": "Rekebisha kwa upana",
-    "presentHere": "Wasilisha kutoka hapa",
+    "fitWidth": "Tosheza upana",
+    "presentHere": "Wasilisha kuanzia hapa",
     "beta": "Beta",
     "blockCount_one": "Bloku {{count}}",
     "blockCount_other": "Bloku {{count}}",
@@ -70,12 +68,12 @@
   },
   "turnPageIn": {
     "title": "Mahali pa kuweka ukurasa",
-    "failed": "Haikuwezekana kuuweka kwenye ukurasa huo",
+    "failed": "Imeshindwa kuuweka kwenye ukurasa huo",
     "unavailable": "Kurasa haziwezi kwenda kwenye nafasi nyingine ya timu, wiki au hifadhidata"
   },
   "media": {
     "download": "Pakua",
-    "viewOriginal": "Tazama asili",
+    "viewOriginal": "Tazama faili asili",
     "openLink": "Fungua kiungo",
     "copySourceLink": "Nakili kiungo cha asili",
     "fullScreen": "Skrini nzima",
@@ -86,17 +84,17 @@
     "copyImage": "Nakili picha",
     "caption": "Maelezo",
     "moreOptions": "Chaguo zaidi",
-    "copyingImage": "Inanakili...",
+    "copyingImage": "Inanakili…",
     "copiedImage": "Picha imenakiliwa kwenye ubao wa kunakili",
     "couldNotCopyImage": "Imeshindwa kunakili picha kwenye ubao wa kunakili",
     "crop": "Kata picha",
     "fit": "Pangilia",
     "rename": "Badilisha jina",
-    "openWith": "Fungua na",
-    "allDocuments": "Nyaraka zote"
+    "openWith": "Fungua kwa",
+    "allDocuments": "Hati zote"
   },
   "align": {
-    "choose": "Chagua mpangilio wa picha",
+    "choose": "Chagua upangiliaji wa picha",
     "left": "Kushoto",
     "center": "Katikati",
     "right": "Kulia"
@@ -112,7 +110,7 @@
   "footer": {
     "editedBy": "Ilihaririwa mwisho na {{name}}",
     "lastEdited": "Ilihaririwa mwisho",
-    "via": "na {{name}}",
+    "via": "kupitia {{name}}",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_one": "neno {{count}}",
     "words_other": "maneno {{count}}",
@@ -125,10 +123,10 @@
     "timeYesterday": "Jana saa {{time}}"
   },
   "colorMenu": {
-    "recent": "Hivi karibuni",
+    "recent": "Zilizotumika karibuni",
     "textColor": "Rangi ya maandishi",
-    "backgroundColor": "Rangi ya usuli",
-    "defaultBackground": "Mandhari ya kawaida"
+    "backgroundColor": "Rangi ya mandharinyuma",
+    "defaultBackground": "Mandharinyuma ya kawaida"
   },
   "colors": {
     "default": "Kawaida",
@@ -141,15 +139,15 @@
     "purple": "Zambarau",
     "pink": "Waridi",
     "red": "Nyekundu",
-    "gray_background": "Mandhari ya kijivu",
-    "brown_background": "Mandhari ya kahawia",
-    "orange_background": "Mandhari ya chungwa",
-    "yellow_background": "Mandhari ya njano",
-    "green_background": "Mandhari ya kijani",
-    "blue_background": "Mandhari ya bluu",
-    "purple_background": "Mandhari ya zambarau",
-    "pink_background": "Mandhari ya waridi",
-    "red_background": "Mandhari ya nyekundu"
+    "gray_background": "Mandharinyuma ya kijivu",
+    "brown_background": "Mandharinyuma ya kahawia",
+    "orange_background": "Mandharinyuma ya chungwa",
+    "yellow_background": "Mandharinyuma ya njano",
+    "green_background": "Mandharinyuma ya kijani",
+    "blue_background": "Mandharinyuma ya bluu",
+    "purple_background": "Mandharinyuma ya zambarau",
+    "pink_background": "Mandharinyuma ya waridi",
+    "red_background": "Mandharinyuma nyekundu"
   },
   "notifications": {
     "couldNotFormatCode": "Imeshindwa kupanga msimbo",
@@ -159,13 +157,13 @@
     "copiedLinks": "Viungo vimenakiliwa kwenye ubao wa kunakili"
   },
   "turnInline": {
-    "title": "Badilisha kuwa ndani ya mstari",
+    "title": "Weka ndani ya ukurasa",
     "links": "Viungo vya ukurasa huu vitaendelea kuelekeza kwenye hifadhidata.",
-    "shares_one": "{{count}} ruhusa ya kushiriki iliyotolewa kwa ukurasa huu pekee itabaki na ukurasa wa zamani na haitatumika kwenye hifadhidata.",
-    "shares_other": "{{count}} ruhusa za kushiriki zilizotolewa kwa ukurasa huu pekee zitabaki na ukurasa wa zamani na hazitatumika kwenye hifadhidata.",
-    "comments_one": "{{count}} maoni ya ukurasa yatabaki na ukurasa wa zamani.",
-    "comments_other": "{{count}} maoni ya ukurasa yatabaki na ukurasa wa zamani.",
-    "confirm": "Badilisha kuwa ndani ya mstari"
+    "shares_one": "Ruhusa {{count}} ya kushiriki iliyotolewa kwa ukurasa huu pekee itabaki na ukurasa wa zamani na haitatumika kwenye hifadhidata.",
+    "shares_other": "Ruhusa {{count}} za kushiriki zilizotolewa kwa ukurasa huu pekee zitabaki na ukurasa wa zamani na hazitatumika kwenye hifadhidata.",
+    "comments_one": "Maoni {{count}} ya ukurasa yatabaki na ukurasa wa zamani.",
+    "comments_other": "Maoni {{count}} ya ukurasa yatabaki na ukurasa wa zamani.",
+    "confirm": "Weka ndani ya ukurasa"
   },
   "pageInPicker": {
     "label": "Mahali pa ukurasa",
@@ -173,7 +171,7 @@
     "expand": "Panua",
     "collapse": "Kunja",
     "empty": "Hakuna kurasa zilizopatikana",
-    "private": "Kurasa za binafsi za {{name}}"
+    "private": "Kurasa za faragha za {{name}}"
   },
   "direction": {
     "auto": "Tambua kiotomatiki",
@@ -192,9 +190,9 @@
       "n": "Tumia vitufe vya mishale kusogeza kishikio cha kukata cha kaskazini",
       "ne": "Tumia vitufe vya mishale kusogeza kishikio cha kukata cha kaskazini-mashariki",
       "e": "Tumia vitufe vya mishale kusogeza kishikio cha kukata cha mashariki",
-      "se": "Tumia vitufe vya mishale kusogeza kishikio cha kukata kusini-mashariki",
+      "se": "Tumia vitufe vya mishale kusogeza kishikio cha kukata cha kusini-mashariki",
       "s": "Tumia vitufe vya mishale kusogeza kishikio cha kukata cha kusini",
-      "sw": "Tumia vitufe vya mishale kusogeza kishikio cha kukata kusini-magharibi",
+      "sw": "Tumia vitufe vya mishale kusogeza kishikio cha kukata cha kusini-magharibi",
       "w": "Tumia vitufe vya mishale kusogeza kishikio cha kukata cha magharibi"
     }
   },
@@ -211,7 +209,7 @@
     "copyLink": "Nakili kiungo",
     "copiedLink": "Kiungo cha bloku kimenakiliwa kwenye ubao wa kunakili",
     "moveToTrash": "Hamisha kwenye Tupio",
-    "archive": "Arsifu",
+    "archive": "Weka kwenye kumbukumbu",
     "openInSidePeek": "Fungua kwenye mwonekano wa kando",
     "turnIntoSimpleTable": "Badilisha kuwa jedwali rahisi",
     "simpleTableNeedsFullAccess": "Wenye ufikiaji kamili pekee wanaweza kuibadilisha kuwa jedwali rahisi.",
@@ -222,10 +220,22 @@
   "tip": {
     "click": "Bofya",
     "below": "kuongeza chini",
-    "optionClick": "{{key}}-bofya",
-    "optionKey": "Chaguo",
+    "optionClick": "Bofya kwa {{key}}",
+    "optionKey": "Option",
     "above": "kuongeza juu",
     "drag": "Buruta <note>kusogeza</note>",
     "menu": "Bofya <note>au</note> <kbd>{{key}}</kbd> <note>kufungua menyu</note>"
+  },
+  "textColors": {
+    "default": "Maandishi ya kawaida",
+    "gray": "Maandishi ya kijivu",
+    "brown": "Maandishi ya kahawia",
+    "orange": "Maandishi ya chungwa",
+    "yellow": "Maandishi ya njano",
+    "green": "Maandishi ya kijani",
+    "blue": "Maandishi ya bluu",
+    "purple": "Maandishi ya zambarau",
+    "pink": "Maandishi ya waridi",
+    "red": "Maandishi mekundu"
   }
 }

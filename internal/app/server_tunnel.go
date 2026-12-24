@@ -151,6 +151,8 @@ type serverTunnel struct {
 	// that is (server_address_tls.go).
 	addressCheck      *serverAddressCheck
 	addressCheckRound int
+	// The own address someone came in through since it applied (server_public_address_check.go).
+	addressOpened string
 	// The address's certificate is being got, and the port it needed that
 	// another program holds (server_address_acme.go).
 	addressCertificateFetching bool
@@ -251,7 +253,7 @@ func (tunnel *serverTunnel) apply(settings serverTunnelSettings) error {
 	// An own address is checked at once, a tunnel of one's own once it connects (server_tunnel_cloudflared.go).
 	if settings.Mode == serverTunnelOwnAddress || settings.Mode == serverTunnelToken {
 		tunnel.mu.Lock()
-		tunnel.addressCheck = nil
+		tunnel.addressCheck, tunnel.addressOpened = nil, ""
 		tunnel.addressCheckRound++
 		tunnel.mu.Unlock()
 	}

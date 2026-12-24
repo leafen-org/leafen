@@ -3,11 +3,11 @@
   "scenes": [
     {
       "title": "Leafen ouvre Tailscale",
-      "caption": "Leafen ouvre la connexion à Tailscale dans le navigateur de cet ordinateur. Pour utiliser votre téléphone, scannez le QR code."
+      "caption": "Leafen ouvre la connexion à Tailscale dans le navigateur de cet ordinateur. Pour utiliser votre téléphone, scannez le code QR."
     },
     {
-      "title": "Le scanner avec votre téléphone",
-      "caption": "L’appareil photo de votre téléphone lit le QR code, et vous appuyez sur le lien login.tailscale.com qui s’affiche."
+      "title": "Scanner avec votre téléphone",
+      "caption": "L’appareil photo de votre téléphone lit le code QR, et vous appuyez sur le lien login.tailscale.com qui s’affiche."
     },
     {
       "title": "Se connecter à Tailscale",
@@ -15,11 +15,11 @@
     },
     {
       "title": "Autoriser l’adresse publique",
-      "caption": "Leafen affiche ensuite l’étape qui autorise une adresse publique ; dans un navigateur, appuyez sur « Ouvrir Tailscale » pour ouvrir sa page. Sur un téléphone, scannez le nouveau QR code."
+      "caption": "Leafen affiche ensuite l’étape qui autorise une adresse publique ; dans un navigateur, appuyez sur « Ouvrir Tailscale » pour ouvrir sa page. Sur un téléphone, scannez le nouveau code QR."
     },
     {
       "title": "Activer HTTPS et Funnel",
-      "caption": "Une fois les certificats HTTPS et Funnel activés, appuyez sur le bouton bleu. Le nom de l’adresse est inscrit dans les journaux publics des certificats."
+      "caption": "Une fois les certificats HTTPS et Funnel activés, appuyez sur le bouton bleu. Le nom de l’adresse est inscrit dans les journaux publics de certificats."
     },
     {
       "title": "Votre adresse publique",

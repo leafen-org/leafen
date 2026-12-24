@@ -17,7 +17,7 @@ features:
       description: "Ship: it"
 oauth_config:
   scopes:
-    bot: [commands, chat:write]
+    bot: [commands, chat:write, app_mentions:read]
 settings:
   event_subscriptions:
     request_url: https://example.com/events

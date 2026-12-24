@@ -14,9 +14,9 @@ import (
 // a time.
 
 const (
-	// conversationsAPage is how many a page holds where a call says none, as
-	// Slack's, and mostConversationsAPage the most one may ask for: a greater
-	// limit is taken as that.
+	// conversationsAPage is how many a page holds where a call says none, and
+	// mostConversationsAPage the most one may ask for: a greater limit is taken
+	// as that.
 	conversationsAPage, mostConversationsAPage = 100, 1000
 	// afterConversation begins a next_cursor: the rest is the conversation
 	// the page ended with.
@@ -76,8 +76,8 @@ func (w *web) usersConversations(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil || flag(call, "brief") {
 		return answer, err
 	}
-	// Who is in each, and whether the caller is, its list leaves out, as
-	// Slack's: conversations.info says it.
+	// Who is in each, and whether the caller is, its list leaves out:
+	// conversations.info says it.
 	listed := answer["channels"].([]conversationWire)
 	channels := make([]map[string]any, 0, len(listed))
 	for _, channel := range listed {
@@ -86,8 +86,7 @@ func (w *web) usersConversations(ctx context.Context, call *slackapi.Call) (slac
 		delete(fields, "num_members")
 		channels = append(channels, fields)
 	}
-	answer["channels"] = channels
-	return answer, nil
+	return slackapi.Answer(usersConversationsAnswer{Channels: channels, ResponseMetadata: answer["response_metadata"].(conversationsCursorWire)}), nil
 }
 
 // conversationsPage is the page of what its caller sees a call asks for:
@@ -97,9 +96,8 @@ func (w *web) conversationsPage(ctx context.Context, me caller, call *slackapi.C
 	if err != nil {
 		return nil, err
 	}
-	// A person's list is of all their workspaces, as Slack's screens of an
-	// organization; team_id keeps it to one of them (an app's token keeps to
-	// where the app is installed, as Slack's workspace tokens do).
+	// A person's list is of all their workspaces; team_id keeps it to one of
+	// them (an app's token keeps to where the app is installed).
 	ask := store.ConversationsAsk{Workspaces: me.placeIDs(), Kinds: kinds, Standing: flag(call, "exclude_archived"), With: whose}
 	if team := arg(call, "team_id"); team != "" && me.app == "" && me.bot == "" {
 		if _, ok := me.in(team); !ok {

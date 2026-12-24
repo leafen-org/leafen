@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/tryapps"
 )
 
 const upstreamRepositoryURL = "https://github.com/leafen-org/leafen"
@@ -72,10 +74,12 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		PublicAddress:           configuredPublicOrigin(),
 		// The start settings' address no longer reaching the server (server_address_reaches_here.go).
 		PublicAddressUnreached: startAddressUnreached(event.App) != "",
+		PublicAddressCheck:     publicAddressCheck(event.App, event.Request), // the chosen one's (server_public_address_check.go)
 		TailscaleAddress:       tailscaleAddressServed(event.App),
 		EarlierAddresses:       earlierServerAddresses(),
 		LinkedAddresses:        linkedServerAddresses(event.App), // others a link may name it by (server_own_origins.go)
 		CompanySignIn:          CompanySignInAvailable != nil && CompanySignInAvailable(event.App),
+		TriesApps:              tryapps.Here() != nil, // started to try apps on (try_apps.go), which its windows say
 		ServerMoved:            moved != nil,
 		MovedTo:                movedTo,
 		ServerPaused:           replicationPaused(event.App),
@@ -88,7 +92,7 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		UnsplashCoverEnabled:   unsplashCoverConfigured(),
 		Map:                    publicRuntimeMap(settings, err == nil),
 		PlaceSearchEnabled:     placeSearchAvailable(event.App, settings, err == nil),
-		// The workspace menu's GitHub line, unless this server turned it off (sponsor_credit.go).
+		// The administrators' praise card on the start screen, unless this server turned it off (sponsor_credit.go).
 		GitHubSupportLine: sponsorCreditShown(settings, err == nil),
 		// Where its pages start, which a desktop app signed in to it opens in the browser.
 		PagesEntrance: PagesEntrancePath,

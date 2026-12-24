@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-// A conversation has two lists of workflows, as Slack's: those it features,
-// which stand in its message box as buttons, and those bookmarked in its
-// Workflows tab. One workflow may be in both.
+// A conversation has two lists of workflows: those it features, which stand in
+// its message box as buttons, and those bookmarked in its Workflows tab. One
+// workflow may be in both.
 
 // ChannelList is one of a conversation's lists of workflows.
 type ChannelList string

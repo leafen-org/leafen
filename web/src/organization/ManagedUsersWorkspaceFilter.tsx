@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AppSelect } from "@/components/AppSelect";
 import type { Session } from "@/types";
 import { listManagedUserWorkspaces, type ManagedUserWorkspace } from "./organizationManagedUsers";
+import { noted } from "@/lib/sentenceGap";
 
 type Choices = { query: string; items: ManagedUserWorkspace[]; nextCursor: string };
 
@@ -49,7 +50,7 @@ export function ManagedUsersWorkspaceFilter({ session, organizationId, first, va
 
   const items = shown?.items ?? [];
   const listed = chosen && chosen.id === value && !items.some((workspace) => workspace.id === chosen.id) ? [...items, chosen] : items;
-  const label = (workspace: ManagedUserWorkspace) => workspace.external ? `${workspace.name} (${t("managedUsersExternal")})` : workspace.name;
+  const label = (workspace: ManagedUserWorkspace) => workspace.external ? noted(workspace.name, t("managedUsersExternal")) : workspace.name;
   return (
     <AppSelect value={value} aria-label={t("managedUsersFilterWorkspace")} data-managed-users-workspace
       search={{

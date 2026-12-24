@@ -82,7 +82,8 @@ export function PlacedPageMenu({ menuRef, anchor, hangsFrom, ahead, onClose, ini
   const place = usePopoverPlacement(menuRef, anchor ? (size, viewport) => placeAtPoint(anchor, size, viewport, { cap: cap(viewport) })
     : (size, viewport) => placeAround(popoverRectOf(hangsFrom()) ?? popoverRectAt({ top: 0, bottom: 0, left: viewport.width }), size, viewport,
       { align: "end", gap: 8, keepSide: true, cap: cap(viewport) }), [anchor], undefined, false);
-  const { zIndex } = useOverlayLayer(!ahead, { kind: "menu", floats: false, ref: menuRef, onEscape: onClose, onOutsidePress: onClose, initialFocus });
+  const { zIndex } = useOverlayLayer(!ahead, { kind: "menu", floats: false, searchKeys: variant === "sidebar" ? "none" : "over", ref: menuRef,
+    onEscape: onClose, onOutsidePress: onClose, initialFocus });
   const style = { ...(anchor ? { "--menu-x": `${anchor.x}px`, "--menu-y": `${anchor.y}px` } : {}), ...popoverPlacementStyle(place),
     ...(held ? accessHeldStyle : {}), zIndex } as CSSProperties;
   const close = (event: MouseEvent) => { event.stopPropagation(); onClose(); };

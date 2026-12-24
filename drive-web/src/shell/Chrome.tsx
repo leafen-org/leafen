@@ -6,20 +6,26 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "
 import { EarlyAccess } from "@leafen/shared-web/earlyAccess";
 import { serverAdminFromHere, useServerAdministrator } from "@leafen/shared-web/serverAdministrator";
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { madeHere } from "@leafen/shared-web/offlineKept";
+import { makesHere } from "@leafen/shared-web/offlineMade";
+import { endOf, startOf } from "@leafen/shared-web/readingSides";
 import { formatSize } from "../format";
 import { language, t } from "../i18n";
+import { useOffline } from "../offline/offline";
 import { OfflineStatus } from "../offline/OfflineStatus";
 import { Icon, KindIcon, type IconName } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
+import { menuInOrder, placesInParts, type PlaceName } from "../menuOrder";
 import { useActions } from "../files/actions";
 import { pickedFiles } from "../files/dropped";
 import { shownKey } from "../files/fileMenu";
-import { useEditor, type OfficeKind } from "../files/editors";
+import { kinds as officeKinds, useEditor, type OfficeKind } from "../files/editors";
 import { newOfficeFile } from "../files/newOfficeFile";
 import { ShortcutsDialog } from "../dialogs/Shortcuts";
-import { go, type Route } from "../router";
+import { go } from "../router";
 import { useDrive } from "../state";
 import { AccountMenu } from "./AccountMenu";
+import { announce } from "./announcing";
 import { NavBranch } from "./NavTree";
 import { SearchBox } from "./SearchBox";
 import { ImportDialog, importSources } from "../dialogs/ImportDialog";
@@ -27,6 +33,7 @@ import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIco
 import { useTreeKeys } from "./treeKeys";
 import { makeInApp, useInstalledApps } from "../files/apps";
 import { useSetupLine } from "../files/SetupCards";
+import { useAppPlaces } from "../files/appPlaces";
 import { FEEDBACK_URL, guideUrl, LICENSE_URL, openOutside } from "./guide";
 
 /** `alone`: over a page of its own, with no search. */
@@ -39,7 +46,7 @@ export function Header({ session, initialSearch, alone = false, onPlaces }: {
   const [menu, setMenu] = useState<{ x: number; end: number; y: number } | null>(null);
   const [helpAt, setHelpAt] = useState<{ x: number; y: number } | null>(null);
   const setup = useSetupLine();
-  // The help menu, as the original's: the setup guide's line while it has cards, the drive's chapter, the license, feedback.
+  // The help menu: the setup guide's line while it has cards, the drive's chapter, the license, feedback.
   const help: MenuItem[] = [
     ...(setup
       ? [{ label: t(setup.hidden ? "help.setupShow" : "help.setupHide"), icon: <span className="setup-progress" style={{ ["--done" as string]: `${setup.percent}%` }} aria-hidden />, onSelect: setup.toggle }, "separator" as const]
@@ -52,11 +59,12 @@ export function Header({ session, initialSearch, alone = false, onPlaces }: {
   ];
   const administrator = about.leafenOrganization?.administrator === true;
   const serverAdmin = useServerAdministrator();
-  // As the original's: its lines words alone, with no marks, keys or lines between.
+  // The settings' menu: its lines words alone, with no marks, keys or lines
+  // between.
   const gear: MenuItem[] = [
     { label: t("gear.settings"), onSelect: () => go("/drive/settings") },
     ...(settings.organization.restoreVersions ? [{ label: t("gear.restore"), onSelect: () => go("/drive/restore") }] : []),
-    // The console opens in a new tab, as the original's admin.google.com does.
+    // The console opens in a new tab.
     ...(administrator ? [{ label: t("gear.adminConsole"), onSelect: () => openPlace("/drive/ac") }] : []),
     // The server's administrator goes on to the server's management page, in the same tab.
     ...(serverAdmin ? [{ label: t("gear.serverAdmin"), onSelect: () => leaveFor(serverAdminFromHere()) }] : []),
@@ -89,7 +97,7 @@ export function Header({ session, initialSearch, alone = false, onPlaces }: {
           aria-haspopup="menu"
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
-            setHelpAt({ x: box.left, y: box.bottom });
+            setHelpAt({ x: startOf(box), y: box.bottom });
           }}
         >
           <Icon name="help" />
@@ -99,16 +107,16 @@ export function Header({ session, initialSearch, alone = false, onPlaces }: {
           aria-label={t("header.settings")}
           aria-haspopup="menu"
           onClick={(event) => {
-            // Under the button from its start, as the original's, or ending where it ends where the window has no room for it.
+            // Under the button from its start, or ending where it ends where the window has no room for it.
             const box = event.currentTarget.getBoundingClientRect();
-            setMenu({ x: box.left, end: box.right, y: box.bottom });
+            setMenu({ x: startOf(box), end: endOf(box), y: box.bottom });
           }}
         >
           <Icon name="settings" />
         </button>
         <AccountMenu session={session} />
       </div>
-      {menu && <Menu items={gear} x={menu.x} end={menu.end} y={menu.y} onClose={() => setMenu(null)} className="gear-menu" />}
+      {menu && <Menu label={t("header.settings")} items={gear} x={menu.x} end={menu.end} y={menu.y} onClose={() => setMenu(null)} className="gear-menu" />}
       {helpAt && <Menu items={help} x={helpAt.x} y={helpAt.y} onClose={() => setHelpAt(null)} label={t("header.help")} className="help-menu" />}
     </header>
   );
@@ -121,16 +129,23 @@ const noWords = {
   folder: "new.no.folder", upload: "new.no.upload", document: "new.no.document", spreadsheets: "new.no.spreadsheet", presentation: "new.no.presentation", hwp: "new.no.document",
 } as const;
 
-/** The New menu: a folder, uploads, and the office kinds. */
+/** The New menu: uploads and a folder, the office kinds, and what comes from another drive. */
 export function useNewMenu(folder: string): [ReactNode, (x: number, y: number) => void, NewCommands] {
   const actions = useActions();
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const files = useRef<HTMLInputElement>(null);
   const folders = useRef<HTMLInputElement>(null);
-  const { uploadFiles, fail, openDialog, settings, place, notify } = useDrive();
-  // In a folder they only see, each line says what they can't do there, as the original's.
+  // Choosing to upload is said to a screen reader as being done while the chooser opens.
+  const choose = (input: { current: HTMLInputElement | null }) => (announce(t("announce.working"), true), input.current?.click());
+  const { uploadFiles, fail, openDialog, settings, place, notify, refresh } = useDrive();
+  // In a folder they only see, each line says what they can't do there.
   const shut = place?.id === folder && place.shut === true;
-  const no = (what: "folder" | "upload" | OfficeKind) => (shut ? { disabled: true, tip: t(noWords[what]) } : {});
+  // One made here, without the server, no change of the drive's tells the lists of.
+  const make = (office: OfficeKind) => void newOfficeFile(office, folder).then((made) => madeHere(made.id) && refresh(), fail);
+  // Without the server a kind is made here once its editor is (shared-web offlineMaking.ts).
+  const { on, away, list } = useOffline();
+  const cut = (what: "folder" | "upload" | OfficeKind) => on && away && what !== "folder" && what !== "upload" && !makesHere(list, officeKinds[what].mimeTypes[0]);
+  const no = (what: "folder" | "upload" | OfficeKind) => (shut || cut(what) ? { disabled: true, tip: t(shut ? noWords[what] : "offline.notMade") } : {});
   const offices = useEditor("document");
   const office = useServiceAnswers("office");
   const apps = useInstalledApps();
@@ -144,7 +159,7 @@ export function useNewMenu(folder: string): [ReactNode, (x: number, y: number) =
         label: t("new.blank"),
         shortcut: shownKey(`^C ${key}`),
         disabled: !office || !settings.organization.createDocuments || !(office === "hwp" ? hangul : offices),
-        onSelect: office ? () => void newOfficeFile(office, folder).catch(fail) : undefined,
+        onSelect: office ? () => make(office) : undefined,
       },
       {
         label: t("new.template"),
@@ -153,29 +168,18 @@ export function useNewMenu(folder: string): [ReactNode, (x: number, y: number) =
       },
     ],
   });
-  const items: MenuItem[] = [
-    { label: t("new.folder"), icon: "newFolder", shortcut: shownKey("^C F"), onSelect: () => actions.newFolder(folder), ...no("folder") },
-    "separator",
-    { label: t("new.uploadFile"), icon: "upload", shortcut: shownKey("^C U"), disabled: !settings.organization.createFiles, onSelect: () => files.current?.click(), ...no("upload") },
-    { label: t("new.uploadFolder"), icon: "folderUpload", shortcut: shownKey("^C I"), disabled: !settings.organization.createFiles, onSelect: () => folders.current?.click(), ...no("upload") },
-    {
-      label: t("new.import"),
-      icon: "upload",
-      disabled: !settings.organization.createFiles,
-      items: importSources.map(({ source, label }) => ({ label: t(label), onSelect: () => openDialog(<ImportDialog source={source} folder={folder} />) })),
-      ...no("upload"),
-    },
-    "separator",
+  const items = menuInOrder("new", [
+    ["upload-file", { label: t("new.uploadFile"), icon: "upload", shortcut: shownKey("^C U"), disabled: !settings.organization.createFiles, onSelect: () => choose(files), ...no("upload") }],
+    ["upload-folder", { label: t("new.uploadFolder"), icon: "folderUpload", shortcut: shownKey("^C I"), disabled: !settings.organization.createFiles, onSelect: () => choose(folders), ...no("upload") }],
+    ["new-folder", { label: t("new.folder"), icon: "newFolder", shortcut: shownKey("^C F"), onSelect: () => actions.newFolder(folder), ...no("folder") }],
     // The office's kinds while the server has the office on (shared-web serverServices.ts).
-    ...(office ? [
-      kind("new.word", <KindIcon kind="word" size={16} />, "T", "document"),
-      kind("new.excel", <KindIcon kind="excel" size={16} />, "S", "spreadsheets"),
-      kind("new.powerpoint", <KindIcon kind="powerpoint" size={16} />, "P", "presentation"),
-    ] : []),
+    office && ["word", kind("new.word", <KindIcon kind="word" size={16} />, "T", "document")],
+    office && ["excel", kind("new.excel", <KindIcon kind="excel" size={16} />, "S", "spreadsheets")],
+    office && ["powerpoint", kind("new.powerpoint", <KindIcon kind="powerpoint" size={16} />, "P", "presentation")],
     // Making Hangul files is offered where the person has it on (Korean screens, or set).
-    ...(office && settings.hangulFiles ? [kind("new.hangul", <KindIcon kind="hangul" size={16} />, "H", "hwp")] : []),
+    office && settings.hangulFiles && ["hangul", kind("new.hangul", <KindIcon kind="hangul" size={16} />, "H", "hwp")],
     // More: what the apps installed on the server that the person connected make, and the window for others.
-    {
+    ["more-kinds", {
       label: t("new.more"),
       icon: "more",
       items: [
@@ -190,8 +194,15 @@ export function useNewMenu(folder: string): [ReactNode, (x: number, y: number) =
         ...(apps.some((app) => app.authorized && app.leafenMakes?.length) ? (["separator"] as MenuItem[]) : []),
         { label: t("apps.connectMoreMenu"), icon: "plus", onSelect: () => actions.connectApps() },
       ],
-    },
-  ];
+    }],
+    ["import", {
+      label: t("new.import"),
+      icon: "upload",
+      disabled: !settings.organization.createFiles,
+      items: importSources.map(({ source, label }) => ({ label: t(label), onSelect: () => openDialog(<ImportDialog source={source} folder={folder} />) })),
+      ...no("upload"),
+    }],
+  ]);
   const node = (
     <>
       <input id="drive-file-input" ref={files} type="file" multiple hidden onChange={(event) => (uploadFiles(pickedFiles([...(event.target.files ?? [])]), folder), (event.target.value = ""))} />
@@ -203,29 +214,30 @@ export function useNewMenu(folder: string): [ReactNode, (x: number, y: number) =
         {...({ webkitdirectory: "" } as object)}
         onChange={(event) => (uploadFiles(pickedFiles([...(event.target.files ?? [])]), folder), (event.target.value = ""))}
       />
-      {at && <Menu items={items} x={at.x} y={at.y} onClose={() => setAt(null)} className="new-menu" />}
+      {at && <Menu label={t("nav.new")} items={items} x={at.x} y={at.y} onClose={() => setAt(null)} className="new-menu" />}
     </>
   );
   const commands: NewCommands = {
     folder: () => (shut ? notify(t(noWords.folder)) : actions.newFolder(folder)),
-    uploadFile: () => (shut ? notify(t(noWords.upload)) : files.current?.click()),
-    uploadFolder: () => (shut ? notify(t(noWords.upload)) : folders.current?.click()),
+    uploadFile: () => (shut ? notify(t(noWords.upload)) : choose(files)),
+    uploadFolder: () => (shut ? notify(t(noWords.upload)) : choose(folders)),
     make: (office) => {
-      if (shut) return notify(t(noWords[office]));
-      if (office === "hwp" ? hangul && settings.hangulFiles : offices) void newOfficeFile(office, folder).catch(fail);
+      if (shut || cut(office)) return notify(t(shut ? noWords[office] : "offline.notMade"));
+      if (office === "hwp" ? hangul && settings.hangulFiles : offices) make(office);
     },
   };
   return [node, (x, y) => setAt({ x, y }), commands];
 }
 
-/** Each place in the menu, and the longer name its tip says where the original's says one. */
-const places: { page: Route["page"]; path: string; label: Parameters<typeof t>[0]; tip?: Parameters<typeof t>[0]; icon: IconName }[] = [
+/** Each place in the menu, in the parts menuOrder.ts lists them in, and the longer name its tip says where it has one. */
+const places: { page: PlaceName; path: string; label: Parameters<typeof t>[0]; tip?: Parameters<typeof t>[0]; icon: IconName }[] = [
   { page: "home", path: "/drive/home", label: "nav.home", icon: "home" },
   { page: "activity", path: "/drive/activity", label: "nav.activity", icon: "activity" },
   { page: "workspaces", path: "/drive/workspaces", label: "nav.workspaces", icon: "workspaces" },
   { page: "my-drive", path: "/drive/my-drive", label: "nav.myDrive", icon: "drive" },
   { page: "shared-drives", path: "/drive/shared-drives", label: "nav.sharedDrives", icon: "sharedDrive" },
   { page: "shared-with-me", path: "/drive/shared-with-me", label: "nav.sharedWithMe", tip: "nav.tip.sharedWithMe", icon: "people" },
+  { page: "app-files", path: "/drive/apps", label: "nav.appFiles", tip: "nav.tip.appFiles", icon: "apps" },
   { page: "recent", path: "/drive/recent", label: "nav.recent", tip: "nav.tip.recent", icon: "clock" },
   { page: "starred", path: "/drive/starred", label: "nav.starred", icon: "star" },
   { page: "spam", path: "/drive/spam", label: "nav.spam", icon: "spam" },
@@ -252,27 +264,29 @@ export function Nav({ onNew, noNew = false, open = false, onClose }: {
   const { about, settings } = useDrive();
   const administrator = about.leafenOrganization?.administrator === true;
   const tree = useTreeKeys();
+  // Someone no app gave a file has no such place.
+  const appPlaces = useAppPlaces();
   const here = window.location.pathname;
   const used = Number(about.storageQuota.usage);
   const limit = about.storageQuota.limit === undefined ? undefined : Number(about.storageQuota.limit);
   return (
     <nav ref={box} className={`nav${open ? " open" : ""}`} aria-label={t("app.name")} onKeyDown={(event) => event.key === "Escape" && onClose?.()}>
-      {/* Its menu opens over it, its corner on the button's, as the original's. */}
+      {/* Its menu opens over it, its corner on the button's. */}
       <button
         className="new-button" aria-haspopup="menu" disabled={noNew} data-tip={noNew ? t("refused.policy") : undefined}
-        onClick={(event) => (({ left, top }) => onNew(left, top))(event.currentTarget.getBoundingClientRect())}
+        onClick={(event) => ((box) => onNew(startOf(box), box.top))(event.currentTarget.getBoundingClientRect())}
       >
         <Icon name="plus" size={24} />
         <span>{t("nav.new")}</span>
       </button>
       <ul className="nav-list" aria-label={t("nav.places")} {...tree}>
-        {places
-          .filter((place) => place.page !== "workspaces" || settings.showWorkspaces)
-          .map((place) => {
-            // A folder's page, in My Drive, a shared drive or shared with the person, has no place of the tree current, as the original's.
+        {placesInParts(places.filter((place) => (place.page !== "workspaces" || settings.showWorkspaces) && (place.page !== "app-files" || Boolean(appPlaces?.length))), (place) => place.page).flatMap(({ rows }, part, parts) =>
+          rows.map((place, index) => {
+            const ends = part < parts.length - 1 && index === rows.length - 1;
+            // A folder's page, in My Drive, a shared drive or shared with the person, has no place of the tree current; nor has the
+            // page of hidden shared drives, which the list has no line for.
             const current =
               here === place.path ||
-              (place.page === "shared-drives" && here === "/drive/shared-drives-hidden") ||
               (place.page === "workspaces" && here.startsWith("/drive/workspaces")) ||
               (place.page === "trash" && here.startsWith("/drive/trash/"));
             if (place.page === "my-drive" || place.page === "shared-drives") {
@@ -280,13 +294,13 @@ export function Nav({ onNew, noNew = false, open = false, onClose }: {
               return (
                 <NavBranch
                   key={place.path}
-                  current={current}
+                  current={current} ends={ends}
                   branch={{ id: mine ? about.rootFolderId : "shared-drives", name: t(place.label), path: place.path, icon: { name: place.icon }, inside: mine ? "folders" : "drives" }}
                 />
               );
             }
             return (
-              <li key={place.path} role="none">
+              <li key={place.path} role="none" className={ends ? "part-end" : undefined}>
                 <button className={`nav-item${current ? " current" : ""}`} role="treeitem" tabIndex={-1} aria-level={1} aria-selected={current} aria-current={current ? "page" : undefined}
                   data-tip={t(place.tip ?? place.label)} onClick={() => go(place.path)}>
                   <Icon name={place.icon} />
@@ -294,22 +308,24 @@ export function Nav({ onNew, noNew = false, open = false, onClose }: {
                 </button>
               </li>
             );
-          })}
+          }))}
       </ul>
+      <div className={`storage${limit === undefined ? " unlimited" : ""}`}>
+        {limit !== undefined && (
+          <div className={`storage-bar${used >= limit * 0.9 ? " near" : ""}`} aria-hidden>
+            <span style={{ width: `${Math.min(100, Math.max(1, limit ? (used / limit) * 100 : 100))}%` }} />
+          </div>
+        )}
+        <span className="muted">
+          {limit === undefined ? t("nav.storageUsed", { used: formatSize(used) }) : t("nav.storageUsedOf", { used: formatSize(used), limit: formatSize(limit) })}
+        </span>
+      </div>
       {administrator && (
         <button className="nav-item nav-console" onClick={() => openPlace("/drive/ac")}>
           <Icon name="settings" />
           <span>{t("gear.adminConsole")}</span>
         </button>
       )}
-      <div className="storage">
-        <div className={`storage-bar${limit && used >= limit * 0.9 ? " near" : ""}`} aria-hidden>
-          <span style={{ width: `${Math.min(100, Math.max(1, limit ? (used / limit) * 100 : used / 1e8))}%` }} />
-        </div>
-        <span className="muted">
-          {limit === undefined ? t("nav.storageUsed", { used: formatSize(used) }) : t("nav.storageUsedOf", { used: formatSize(used), limit: formatSize(limit) })}
-        </span>
-      </div>
     </nav>
   );
 }

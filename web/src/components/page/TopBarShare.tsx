@@ -17,7 +17,7 @@ import type { GeneralAccessChange } from "./TopBarShareGeneralAccess";
 import type { WebLinkRole } from "./TopBarShareWebRole";
 import { useShareInheritanceActions } from "./TopBarShareInheritanceActions";
 import { TopBarEditRequest } from "./TopBarEditRequest";
-import { SharePhoneHelp, TopBarShareHead } from "./TopBarShareHead";
+import { ShareHelpFoot, SharePhoneHelp, TopBarShareHead } from "./TopBarShareHead";
 import access from "./TopBarShareAccess.module.css";
 import { publishSheetFill } from "./TopBarSitePublishIntro";
 import { copyText } from "@/lib/clipboard";
@@ -407,7 +407,7 @@ function ShareWindow({
   useFocusBackFromQuestion(question, dialogRef);
   const placement = usePopoverPlacement(dialogRef, (size, viewport) => placeAround(
     popoverRectOf(anchorRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "end", gap: 8 },
-  ), [page.id], undefined, { kind: "dialog", ...shareLayerUnder(question, close), modalOwned: () => [backdropRef.current],
+  ), [page.id], undefined, { kind: "dialog", searchKeys: "p-over", ...shareLayerUnder(question, close), modalOwned: () => [backdropRef.current],
     returnFocusRef, restoreFocus: true, onEscape: close });
   const { dialogProps } = useDialog({ "aria-label": t("topBar:shareDialog", { pageTitle: page.shareTitle || pageTitle(page, untitled) }) }, dialogRef);
   const privateTop = topOfPagesAbove(page, pages);
@@ -452,10 +452,10 @@ function ShareWindow({
               return <PageIconGlyph page={{ icon: above?.icon ?? "", iconType: above?.iconType ?? "none", kind: above?.kind,
                 hasContent: above?.hasContent, workspaceId: above?.workspaceId }} size={18} emojiBox={20} />; }}
             onParentDefaults={href => { close(); pushRoute(href); }} onRelink={() => void relinkSharing()}
+            // Said to whoever hands the link on: a reader can't change it, and has it from someone who could open it.
+            addressHint={state?.canManage ? <LocalAddressHint session={session} address={webLink || (pageUrl ?? absolutePageUrl(page.id))} onLeave={close}
+              className={phone ? `${styles.shareSecurityNote} ${sharePhoneStyles.note}` : styles.shareSecurityNote} /> : null}
             loadInheritedPeople={pageAboveId => publicMutationService.inheritedPeople(session, subject, pageAboveId)} />
-          {/* Said to whoever hands the link on: a reader can't change it, and has it from someone who could open it. */}
-          {state?.canManage ? <LocalAddressHint session={session} address={webLink || (pageUrl ?? absolutePageUrl(page.id))} onLeave={close}
-            className={phone ? `${styles.shareSecurityNote} ${sharePhoneStyles.note}` : styles.shareSecurityNote} /> : null}
           {!invite.guestRequest && !policyRefused && !errorAt ? <ShareErrorLine text={errorCode} className={styles.shareError}>
             {!state && !loading ? <> <button type="button" className={access.readStripRequest} data-share-load-retry
               onClick={() => setLoadAttempt(value => value + 1)}>{t("common:retry")}</button></> : null}</ShareErrorLine> : null}
@@ -467,6 +467,7 @@ function ShareWindow({
             onCopy={siteLink => void copyLink("site", siteLink)} runMutation={runMutation} inTrash={state?.inTrash === true && !restoring}
             onRestore={onRestore ? () => { setRestoring(true); void onRestore().then(ok => ok ? setLoadAttempt(value => value + 1) : setRestoring(false)); } : undefined}
             hydrate={next => hydrate(next)} close={close} closeNow={closeNow} t={t} />
+          {phone ? null : <ShareHelpFoot />}
         </TabPanel>
       </Tabs>
   );

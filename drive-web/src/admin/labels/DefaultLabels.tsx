@@ -3,6 +3,7 @@
 // keeps them as "<label>?<field>=<option>&…"). Only a published label with a
 // list of options may be one.
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { startOf } from "@leafen/shared-web/readingSides";
 import { t } from "../../i18n";
 import { Icon } from "../../icons";
 import { PickBox } from "../../labels/Picks";
@@ -11,6 +12,7 @@ import { failed, type Notify } from "../useAdmin";
 import { inDrive, labelAdminApi, type AdminLabel } from "./labelAdminApi";
 import "../../labels/labels.css";
 import "./labelAdmin.css";
+import { listed } from "../../i18n/joined";
 
 type Default = { label: string; values: Record<string, string[]> };
 
@@ -29,7 +31,7 @@ export const defaultsOf = (value: unknown): Default[] => wordsOf(value).map(read
 
 /** The names of the options a label's lists start with. */
 export const optionNames = (label: AdminLabel | undefined, values: Record<string, string[]>): string =>
-  (label?.fields ?? []).flatMap((field) => (field.selectionOptions?.choices ?? []).filter((choice) => values[field.id]?.includes(choice.id)).map((choice) => choice.properties.displayName)).join(", ");
+  listed((label?.fields ?? []).flatMap((field) => (field.selectionOptions?.choices ?? []).filter((choice) => values[field.id]?.includes(choice.id)).map((choice) => choice.properties.displayName)));
 
 // What the labels are called, read once and again as the field opens.
 let known: AdminLabel[] = [];
@@ -93,7 +95,7 @@ export function DefaultLabels({ value, off = false, change, notify }: { value: u
       {!chosen.length && <p className="muted">{t("admin.classification.none")}</p>}
       <button className="text-button" disabled={off || !left.length} aria-haspopup="menu" onClick={(event) => {
         const at = event.currentTarget.getBoundingClientRect();
-        setMenu({ x: at.left, y: at.bottom + 4 });
+        setMenu({ x: startOf(at), y: at.bottom + 4 });
       }}>
         <Icon name="plus" size={18} /> {t("admin.classification.add")}
       </button>

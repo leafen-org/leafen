@@ -1,5 +1,5 @@
 {
-  "addDate": "Додати {{name}}",
+  "addDate": "Додати: {{name}}",
   "markComplete": "Позначити {{title}} як виконане",
   "markIncomplete": "Позначити {{title}} як невиконане",
   "newPageIn": "Нова сторінка в {{dbTitle}}",

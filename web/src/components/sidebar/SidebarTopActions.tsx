@@ -89,8 +89,8 @@ export function SidebarTopActions({
   homeActive: boolean;
   inboxActive: boolean;
   /**
-   * Only with no workspace at all. While the workspace is still read as a page starts the inbox shows as it will, never dimmed, and a press then opens it
-   * once the workspace comes (useSidebarInbox); dimmed till then, it lit up about 1.5 s into each start.
+   * Only with no workspace at all, on a server that gives no inbox without one. While the workspace is still read as a page starts the inbox shows as it
+   * will, never dimmed, and a press then opens it once the workspace comes (useSidebarInbox); dimmed till then, it lit up about 1.5 s into each start.
    */
   inboxDisabled: boolean;
   /** How many notifications are unread; the inbox's row counts them. */

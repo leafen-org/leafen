@@ -1,8 +1,7 @@
-// The original's custom colour picker, as its theme colours side sheet has it
-// over the colour's hex and red, green and blue boxes: the colour in a round
-// mark with an A on it, a dropper that picks a colour from anywhere on the
-// screen, a square of the hue's saturation and brightness to point in, and a
-// strip of hues under them.
+// The custom colour picker, over the colour's hex and red, green and blue
+// boxes: the colour in a round mark with an A on it, a dropper that picks a
+// colour from anywhere on the screen, a square of the hue's saturation and
+// brightness to point in, and a strip of hues under them.
 import { useRef, type CSSProperties, type PointerEvent as Pressed } from "react";
 import { t } from "./i18n";
 import "./colour-picker.css";
@@ -61,7 +60,8 @@ export function ColourPicker({ hex, onPick }: { hex: string; onPick: (hex: strin
           </button>
         )}
       </div>
-      <div className="colour-picker-square" ref={square} role="slider" aria-label={t("picker.square")} aria-valuetext={`${Math.round(hsv.s * 100)}%, ${Math.round(hsv.v * 100)}%`}
+      {/* Laid from the left in every language, as its colours run (colour-picker.css). */}
+      <div dir="ltr" className="colour-picker-square" ref={square} role="slider" aria-label={t("picker.square")} aria-valuetext={`${Math.round(hsv.s * 100)}%, ${Math.round(hsv.v * 100)}%`}
         tabIndex={0} style={{ backgroundColor: `#${hexOfHsv({ h: hue.current, s: 1, v: 1 })}` }}
         onPointerDown={(event) => (event.currentTarget.setPointerCapture(event.pointerId), pointAt(event))} onPointerMove={pointAt}
         onKeyDown={(event) => {
@@ -72,7 +72,7 @@ export function ColourPicker({ hex, onPick }: { hex: string; onPick: (hex: strin
         }}>
         <span className="colour-picker-handle" style={{ insetInlineStart: `${hsv.s * 100}%`, insetBlockStart: `${(1 - hsv.v) * 100}%`, background: `#${shown}` }} />
       </div>
-      <input className="colour-picker-hue" type="range" min={0} max={360} step={1} aria-label={t("picker.hue")} value={Math.round(hue.current)}
+      <input dir="ltr" className="colour-picker-hue" type="range" min={0} max={360} step={1} aria-label={t("picker.hue")} value={Math.round(hue.current)}
         style={{ "--thumb": `#${hexOfHsv({ h: hue.current, s: 1, v: 1 })}` } as CSSProperties}
         onChange={(event) => {
           hue.current = Number(event.target.value);

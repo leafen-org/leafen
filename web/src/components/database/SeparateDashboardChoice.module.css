@@ -1,0 +1,48 @@
+.group {
+  padding: 4px;
+}
+
+.choice {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: start;
+  cursor: pointer;
+}
+
+.choice:hover,
+.choice:focus-visible {
+  outline: none;
+  background: var(--bg-hover);
+}
+
+.choice:disabled {
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.choice > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.text > small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

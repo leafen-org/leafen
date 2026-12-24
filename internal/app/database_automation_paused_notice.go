@@ -83,7 +83,7 @@ func automationSenderName(language, name, maker string) string {
 func databaseAutomationPausedReasonWords(language, reason string) string {
 	words := map[string][2]string{
 		databaseAutomationPausedReasonAction: {"An action can’t run — it may use a deleted property or database. Fix the actions, then turn it back on.",
-			"작업을 실행할 수 없어 멈췄습니다. 삭제한 속성이나 데이터베이스를 사용하는지 확인하고 작업을 수정한 뒤 다시 켜세요."},
+			"동작을 실행할 수 없어 멈췄습니다. 삭제한 속성이나 데이터베이스를 사용하는지 확인하고 동작을 수정한 뒤 다시 켜세요."},
 		databaseAutomationPausedReasonView: {"The view it applies to is gone. Choose where it applies, then turn it back on.",
 			"적용하는 보기가 없어 멈췄습니다. 적용 범위를 수정한 뒤 다시 켜세요."},
 		databaseAutomationPausedReasonSchedule: {"Its schedule can’t be read. Fix the schedule, then turn it back on.",
@@ -91,7 +91,7 @@ func databaseAutomationPausedReasonWords(language, reason string) string {
 		databaseAutomationPausedReasonPermission: {"Whoever last saved or turned it on can no longer edit this database. Someone who can edit it can turn it back on.",
 			"자동화를 마지막으로 저장하거나 켠 사람이 이 데이터베이스를 편집할 수 없게 되어 멈췄습니다. 편집할 수 있는 사람이 다시 켤 수 있습니다."},
 		databaseAutomationPausedReasonDlp: {"Your organization’s data rules blocked an action. Change the action, then turn it back on.",
-			"조직의 데이터 규칙이 작업을 막아 멈췄습니다. 작업을 수정한 뒤 다시 켜세요."},
+			"조직의 데이터 규칙이 동작을 막아 멈췄습니다. 동작을 수정한 뒤 다시 켜세요."},
 		databaseAutomationPausedReasonDelivery: {"A notification, email or webhook couldn’t be sent after several tries. Check where it goes, then turn it back on.",
 			"알림·메일·웹훅을 여러 번 보내지 못해 멈췄습니다. 받는 곳을 확인한 뒤 다시 켜세요."},
 		databaseAutomationPausedReasonWebhooksOff: {"Webhooks from automations are turned off in this workspace’s settings. Turn them on, then turn this back on.",

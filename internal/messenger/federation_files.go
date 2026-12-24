@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 
 	"leafen.org/leafen/internal/filenames"
@@ -95,24 +94,18 @@ func (w *web) serveFederatedFile(response http.ResponseWriter, request *http.Req
 	area := w.service.files
 	w.service.mu.RUnlock()
 	file, err := data.FileByID(ctx, request.PathValue("id"))
-	if err != nil || file.Deleted || file.Hidden || file.StoredKey == "" || area == nil {
+	if err != nil || file.Deleted || file.Hidden || area == nil || !sharedWith(ctx, data, file, "S"+strings.ToUpper(fingerprint(key))) {
 		http.NotFound(response, request)
 		return
 	}
-	server := "S" + strings.ToUpper(fingerprint(key))
-	shares, err := data.FileShares(ctx, file.PK)
-	if err != nil {
-		http.NotFound(response, request)
-		return
-	}
-	shared := false
-	for _, share := range shares {
-		if servers, err := data.SharedServers(ctx, share.Conversation); err == nil && slices.ContainsFunc(servers, func(one store.RemoteServer) bool { return one.ID == server }) {
-			shared = true
+	if file.StoredKey == "" {
+		// One in a third server's canvas or list at the top of a channel kept
+		// here is passed on from there.
+		if holders, err := data.MetElsewhere(ctx, file.PK); err != nil || len(holders) == 0 {
+			http.NotFound(response, request)
+			return
 		}
-	}
-	if !shared {
-		http.NotFound(response, request)
+		w.serveHostFile(response, request, file)
 		return
 	}
 	bytes, err := area.Open(ctx, file.StoredKey)
@@ -124,45 +117,39 @@ func (w *web) serveFederatedFile(response http.ResponseWriter, request *http.Req
 	_ = servedfiles.ServeByAddress(response, request, servedfiles.File{Name: filenames.Kept(file.Name), Type: file.Mimetype, Modified: bytes.ModTime()}, false, bytes)
 }
 
-// forwardFiles shares uploaded files in a channel kept elsewhere: each one's
-// bytes go to the host's own upload address, and the host shares them, as
-// the person; they come back here as the host's files.
-func (w *web) forwardFiles(ctx context.Context, me caller, host store.RemoteServer, channel store.Channel, files []map[string]any, call *slackapi.Call) (slackapi.Result, error) {
-	w.service.mu.RLock()
-	area := w.service.files
-	w.service.mu.RUnlock()
-	if area == nil {
-		return nil, slackapi.Refuse("service_unavailable")
-	}
+// forwardFiles shares files in a channel kept elsewhere: each one's bytes go
+// to the host's own upload address, and the host shares them, as the person;
+// they come back here as the host's files. comment is what is said with them,
+// as it was looked over here.
+func (w *web) forwardFiles(ctx context.Context, me caller, host store.RemoteServer, channel store.Channel, files []uploadWanted, comment string,
+	call *slackapi.Call) (slackapi.Result, error) {
 	who := speaker{pk: me.user.PK, id: me.user.ID, name: w.callerName(ctx, me), bot: me.bot != ""}
-	uploads, sent := []store.Upload{}, []map[string]any{}
+	going, sent := []putFile{}, []map[string]any{}
 	// All of them are looked over before any goes.
 	for _, one := range files {
-		upload, err := me.data.Upload(ctx, mcpArg(one, "id"))
-		if err != nil || upload.User != me.user.PK || upload.StoredKey == "" {
-			return nil, slackapi.Refuse("file_not_found")
+		put, err := w.putFile(ctx, me, one)
+		if err == nil {
+			err = w.mayGo(ctx, me, channel, put)
 		}
-		mimetype, _ := fileKind(upload.Filename)
-		if err := w.mayLeave(ctx, me, channel, sayingFile{key: upload.StoredKey, name: upload.Filename, mimetype: mimetype, size: upload.Length}); err != nil {
+		if err != nil {
 			return nil, err
 		}
-		uploads = append(uploads, upload)
+		going = append(going, put)
 	}
-	for at, one := range files {
-		upload := uploads[at]
-		bytes, err := area.Open(ctx, upload.StoredKey)
+	for _, put := range going {
+		bytes, err := put.open()
 		if err != nil {
-			return nil, slackapi.Refuse("file_not_found")
+			return nil, err
 		}
-		id, err := w.upload(ctx, me, host, channel, who, upload.Filename, upload.Length, bytes)
+		id, err := w.upload(ctx, me, host, channel, who, put.name, put.size, bytes)
 		bytes.Close()
 		if err != nil {
 			return nil, err
 		}
-		sent = append(sent, map[string]any{"id": id, "title": cmpOr(mcpArg(one, "title"), upload.Filename)})
+		sent = append(sent, map[string]any{"id": id, "title": put.title})
 	}
-	done, err := w.forward(ctx, me, host, channel, "file.complete", map[string]any{"files": sent, "initial_comment": arg(call, "initial_comment"),
-		"thread_ts": arg(call, "thread_ts")})
+	done, err := w.forward(ctx, me, host, channel, "file.complete", map[string]any{"files": sent, "initial_comment": comment,
+		"thread_ts": arg(call, "thread_ts"), "reply_broadcast": flag(call, "reply_broadcast")})
 	if err != nil {
 		return nil, err
 	}
@@ -188,6 +175,8 @@ func (w *web) takeFiles(ctx context.Context, data *store.Store, _ string, key ed
 		Files    []map[string]any `json:"files"`
 		Comment  string           `json:"initial_comment"`
 		ThreadTS string           `json:"thread_ts"`
+		// To the conversation too; a server that doesn't know it keeps the reply to its thread.
+		Broadcast bool `json:"reply_broadcast"`
 	}
 	me, channel, _, err := w.sharedFrom(ctx, data, key, body, &asked)
 	if err != nil {
@@ -199,7 +188,7 @@ func (w *web) takeFiles(ctx context.Context, data *store.Store, _ string, key ed
 		args["initial_comment"] = asked.Comment
 	}
 	if asked.ThreadTS != "" {
-		args["thread_ts"] = asked.ThreadTS
+		args["thread_ts"], args["reply_broadcast"] = asked.ThreadTS, asked.Broadcast
 	}
 	return w.filesCompleteUpload(ctx, &slackapi.Call{Args: args, As: me, Authed: true})
 }

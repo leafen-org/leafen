@@ -20,14 +20,17 @@ import (
 // has to act for whoever said yes.
 type grant struct {
 	bot, user []string
-	// org installs it over the caller's whole organization, as Slack's
-	// organization-wide app, not in their workspace.
+	// org installs it over the caller's whole organization, not in their
+	// workspace.
 	org bool
 }
 
 // install installs an app into the caller's workspace (or over their whole
 // organization), or grants what is installed more, and gives it new tokens:
-// its bot's, and the caller's when it acts for them.
+// its bot's, and the caller's when it acts for them. Installed again, the
+// tokens it had go on beside them — whoever runs it isn't cut off as someone
+// else lets it in —, its bot's for what it is granted now; a token is ended by
+// renewing it, giving it up or taking the app out.
 func (w *web) install(ctx context.Context, me caller, app store.App, manifest appdoc.Manifest, given grant) (store.Installation, map[string]string, error) {
 	now := w.now()
 	place := me.workspace
@@ -61,7 +64,12 @@ func (w *web) install(ctx context.Context, me caller, app store.App, manifest ap
 			return one, nil, err
 		}
 	}
-	one.BotScopes = given.bot
+	// What its bot was granted before stands beside what it is granted now, as
+	// long as the app still asks for it: let in again for less, or for a person
+	// alone, it loses nothing it works by.
+	one.BotScopes = append(slices.Clone(given.bot), slices.DeleteFunc(slices.Clone(one.BotScopes), func(scope string) bool {
+		return slices.Contains(given.bot, scope) || !slices.Contains(manifest.OAuth.Scopes.Bot, scope)
+	})...)
 	for _, scope := range given.user {
 		if !slices.Contains(one.UserScopes, scope) {
 			one.UserScopes = append(one.UserScopes, scope)
@@ -100,10 +108,12 @@ func (w *web) install(ctx context.Context, me caller, app store.App, manifest ap
 		if err := writer.Install(one, manifest.BotName()); err != nil {
 			return err
 		}
-		if token := tokens["bot"]; token != "" {
-			if err := writer.RevokeTokens(one.ID, "bot", 0, now); err != nil {
+		if !fresh {
+			if err := writer.Rescope(one.ID, one.BotScopes, one.UserScopes); err != nil {
 				return err
 			}
+		}
+		if token := tokens["bot"]; token != "" {
 			kept := store.Token{Kind: "bot", App: app.ID, Installation: one.ID, Scopes: one.BotScopes, Expires: expires}
 			if err := writer.AddToken(token, kept, now); err != nil {
 				return err
@@ -116,9 +126,6 @@ func (w *web) install(ctx context.Context, me caller, app store.App, manifest ap
 			}
 		}
 		if token := tokens["user"]; token != "" {
-			if err := writer.RevokeTokens(one.ID, "user", me.user.PK, now); err != nil {
-				return err
-			}
 			kept := store.Token{Kind: "user", App: app.ID, Installation: one.ID, User: me.user.PK, Scopes: given.user, Expires: expires}
 			if err := writer.AddToken(token, kept, now); err != nil {
 				return err
@@ -149,9 +156,9 @@ func (w *web) install(ctx context.Context, me caller, app store.App, manifest ap
 		if err := w.coverInstalls(ctx, me, one, given); err != nil {
 			return one, nil, err
 		}
-		w.sendToOrg(ctx, me, map[string]any{"type": "apps_changed"})
+		w.sendToOrg(ctx, me, appsChangedTold())
 	} else {
-		w.sendToWorkspace(ctx, me, map[string]any{"type": "apps_changed"})
+		w.sendToWorkspace(ctx, me, appsChangedTold())
 	}
 	if fresh {
 		w.tellAppInstalled(ctx, me, app)
@@ -173,7 +180,8 @@ func tokenPart(workspace string) string { return strings.ToLower(strings.TrimPre
 // manifest asks: its tokens are shown this once. One that may be installed
 // over a whole organization (org_deploy_enabled) is, by an administrator of
 // it, as is_enterprise_install asks — added to the workspaces team_ids
-// names, up to five, as Slack's installing page lets them choose.
+// names, up to five. One that asks for a webhook gets one in the channel named
+// (channel).
 func (w *web) appsInstall(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, app, manifest, err := w.app(ctx, call)
 	org := flag(call, "is_enterprise_install")
@@ -181,7 +189,7 @@ func (w *web) appsInstall(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	switch {
 	case err != nil:
 	case !org:
-		err = w.mayInstall(ctx, me, app.ID, askedScopes(manifest))
+		err = w.mayInstall(ctx, me, app.ID, manifest.OAuth.Scopes.Bot, manifest.OAuth.Scopes.User)
 	case !manifest.Settings.OrgDeploy:
 		err = slackapi.Refuse("org_deploy_not_enabled")
 	default:
@@ -195,6 +203,12 @@ func (w *web) appsInstall(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if len(manifest.OAuth.Scopes.Bot)+len(manifest.OAuth.Scopes.User) == 0 {
 		return nil, slackapi.Refuse("no_scopes")
 	}
+	hooked := store.Channel{}
+	if channel := arg(call, "channel"); channel != "" && slices.Contains(manifest.OAuth.Scopes.Bot, "incoming-webhook") {
+		if hooked, _, err = w.hookChannel(ctx, me, channel, org); err != nil {
+			return nil, err
+		}
+	}
 	installed, tokens, err := w.install(ctx, me, app, manifest, grant{bot: manifest.OAuth.Scopes.Bot, user: manifest.OAuth.Scopes.User, org: org})
 	if err == nil && len(teams) > 0 {
 		err = w.changeTeams(ctx, me, installed, teams, true)
@@ -202,78 +216,17 @@ func (w *web) appsInstall(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	result := slackapi.Result{"bot_token": tokens["bot"], "user_token": tokens["user"], "is_enterprise_install": org}
+	answer := appInstallAnswer{BotToken: tokens["bot"], UserToken: tokens["user"], IsEnterpriseInstall: org}
+	if hooked.PK != 0 {
+		hook, err := w.webhook(ctx, me, installed, hooked)
+		if err != nil {
+			return nil, err
+		}
+		answer.IncomingWebhook = &hook
+	}
 	// With token rotation, each with its refresh token.
-	if tokens["bot_refresh"] != "" || tokens["user_refresh"] != "" {
-		result["bot_refresh_token"], result["user_refresh_token"], result["expires_in"] = tokens["bot_refresh"], tokens["user_refresh"], int(rotationLife.Seconds())
+	if bot, user := tokens["bot_refresh"], tokens["user_refresh"]; bot != "" || user != "" {
+		answer.BotRefreshToken, answer.UserRefreshToken, answer.ExpiresIn = &bot, &user, int(rotationLife.Seconds())
 	}
-	return result, nil
-}
-
-// appsRemove takes an app out of the workspace, as whoever looks after it or
-// an admin may.
-func (w *web) appsRemove(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, app, _, err := w.app(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	installation, err := installationOf(ctx, me, app.ID)
-	if err != nil {
-		return nil, found(err, "app_not_installed")
-	}
-	return slackapi.Result{}, w.uninstall(ctx, me, installation, uninstalledByDeveloper)
-}
-
-// Why an app was taken out, as Slack's integration logs say it: by those
-// who look after the app, or by someone of the workspace.
-const (
-	uninstalledByDeveloper = "developer_uninstalled_app"
-	uninstalledByUser      = "user_uninstalled_app"
-)
-
-// uninstall takes an app out of a workspace, for a reason its integration
-// log keeps.
-func (w *web) uninstall(ctx context.Context, me caller, installation store.Installation, reason string) error {
-	// As Slack's: its tokens are revoked, then it is uninstalled.
-	w.tellRevoked(ctx, me, installation, true, nil)
-	// Taken out of one workspace of an organization it stays in elsewhere,
-	// it hears so (Slack's app_uninstalled_team, an org-wide app's) — and no
-	// app_uninstalled, which says it is gone everywhere.
-	stays := false
-	if all, err := me.data.Installations(ctx, installation.Org, installation.App); err == nil && len(all) > 1 && installation.Workspace != "" {
-		stays = true
-		w.tellApp(ctx, installation, map[string]any{"type": "app_uninstalled_team", "team_id": installation.Workspace})
-		// Where it stays, it hears its access to that workspace is gone
-		// (Slack's team_access_revoked).
-		for _, other := range all {
-			if other.ID != installation.ID {
-				w.tellApp(ctx, other, map[string]any{"type": "team_access_revoked", "team_ids": []string{installation.Workspace}})
-				break
-			}
-		}
-	}
-	if !stays {
-		w.tellApp(ctx, installation, map[string]any{"type": "app_uninstalled"})
-	}
-	// The record names the app as the others do, so the audit log says which.
-	app, err := me.data.AppByID(ctx, installation.App)
-	if err != nil && !errors.Is(err, store.ErrNotFound) {
-		return err
-	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.Uninstall(installation.ID, w.now()); err != nil {
-			return err
-		}
-		return w.audit(writer, me, "app_uninstalled", map[string]any{"type": "app", "app": map[string]any{"id": installation.App, "name": app.Name}}, map[string]any{"reason": reason})
-	}); err != nil {
-		return err
-	}
-	w.apps.forget()
-	// One over the whole organization goes from all of it.
-	if installation.Workspace == "" {
-		w.sendToOrg(ctx, me, map[string]any{"type": "apps_changed"})
-	} else {
-		w.sendToWorkspace(ctx, me, map[string]any{"type": "apps_changed"})
-	}
-	return nil
+	return slackapi.Answer(answer), nil
 }

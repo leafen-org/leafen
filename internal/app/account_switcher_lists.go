@@ -36,6 +36,7 @@ var errSwitcherKeyUnknown = errors.New(errorCodeSwitcherKeyUnknown)
 func registerSwitcherListRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/account/switcher-keys", issueSwitcherKeyRoute)
 	event.Router.GET(apiRoot+"/account/switcher-keys", listSwitcherKeysRoute)
+	event.Router.PUT(apiRoot+"/account/switcher-keys/{keyId}", keepSwitcherKeyRoute)
 	event.Router.DELETE(apiRoot+"/account/switcher-keys/{keyId}", revokeSwitcherKeyRoute)
 	event.Router.GET(apiRoot+"/switcher/list", readSwitcherListRoute)
 }
@@ -70,10 +71,13 @@ func switcherFailure(event *core.RequestEvent, err error) error {
 		"Couldn't read the workspace lists.", "switcher", "lists", errorCodeSwitcherFailed, err)
 }
 
-// issueSwitcherKeyRoute gives a page of another server a list key; a key
-// given to the same page before is taken back. An account holds one for each
-// server's pages, however many servers it reaches: none is taken back to make
-// room, which left that server's switcher without this account unsaid.
+// issueSwitcherKeyRoute gives a page of another server a list key; one the
+// same login gave that server's pages before ends, and so does the one this
+// device names as its own from before (`replaces`), but none of another
+// device's (account_switcher_key_logins.go). An account holds one for each
+// server's pages on each device, however many servers it reaches: none ends
+// to make room for another server's, which left that server's switcher
+// without this account unsaid.
 func issueSwitcherKeyRoute(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -98,18 +102,21 @@ func issueSwitcherKeyRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusForbidden, errorCodeSwitcherListsOff, "This server doesn't share workspace lists with other servers.")
 	}
 	key := switcherKeyPrefix + security.RandomStringWithAlphabet(switcherKeySecretSize, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
-	entry := switcherKeyResponse{ID: core.GenerateDefaultRandomId(), Holder: holder, CreatedAt: time.Now().UTC().UnixMilli()}
+	giver, userAgent := switcherKeyGiver(event)
+	entry := switcherKeyResponse{
+		ID: core.GenerateDefaultRandomId(), Holder: holder, CreatedAt: time.Now().UTC().UnixMilli(), UserAgent: userAgent, Here: giver != "",
+	}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
-		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_switcher_keys}} SET [[revoked_at]] = {:now}
-			WHERE [[user_id]] = {:user} AND [[holder]] = {:holder} AND [[revoked_at]] = 0`).
-			Bind(dbx.Params{"now": entry.CreatedAt, "user": user.Id, "holder": holder}).Execute(); err != nil {
+		if err := endOtherSwitcherKeysOfGiver(txApp, user.Id, holder, giver, entry.ID, input.Replaces, entry.CreatedAt); err != nil {
 			return err
 		}
-		_, err := txApp.DB().Insert("leafen_switcher_keys", dbx.Params{
+		if _, err := txApp.DB().Insert("leafen_switcher_keys", dbx.Params{
 			"id": entry.ID, "user_id": user.Id, "holder": holder, "key_hash": switcherKeyHash(key),
-			"created": entry.CreatedAt, "used_at": 0, "revoked_at": 0,
-		}).Execute()
-		return err
+			"created": entry.CreatedAt, "used_at": 0, "revoked_at": 0, "session_id": giver, "user_agent": userAgent,
+		}).Execute(); err != nil {
+			return err
+		}
+		return endSwitcherKeysPastRoom(txApp, user.Id, holder, entry.CreatedAt)
 	})
 	if err != nil {
 		return switcherFailure(event, err)
@@ -117,7 +124,9 @@ func issueSwitcherKeyRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, switcherKeyIssuedResponse{Key: key, Entry: entry})
 }
 
-// listSwitcherKeysRoute lists the pages that hold the person's list keys.
+// listSwitcherKeysRoute lists the pages that hold the person's list keys, on
+// each of their devices, for that person alone: what a key reads names
+// neither its device nor another key.
 func listSwitcherKeysRoute(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -128,19 +137,26 @@ func listSwitcherKeysRoute(event *core.RequestEvent) error {
 		return switcherFailure(event, err)
 	}
 	rows := []struct {
-		ID      string `db:"id"`
-		Holder  string `db:"holder"`
-		Created int64  `db:"created"`
-		UsedAt  int64  `db:"used_at"`
+		ID        string `db:"id"`
+		Holder    string `db:"holder"`
+		Created   int64  `db:"created"`
+		UsedAt    int64  `db:"used_at"`
+		SessionID string `db:"session_id"`
+		UserAgent string `db:"user_agent"`
 	}{}
-	if err := event.App.DB().NewQuery(`SELECT [[id]], [[holder]], [[created]], [[used_at]]
-		FROM {{leafen_switcher_keys}} WHERE [[user_id]] = {:user} AND [[revoked_at]] = 0 ORDER BY [[created]] DESC`).
-		Bind(dbx.Params{"user": user.Id}).All(&rows); err != nil {
+	if err := event.App.DB().NewQuery(`SELECT [[id]], [[holder]], [[created]], [[used_at]], [[session_id]], [[user_agent]]
+		FROM {{leafen_switcher_keys}} WHERE [[user_id]] = {:user} AND [[revoked_at]] = 0 AND NOT ` + switcherKeyLapsedSQL + `
+		ORDER BY [[created]] DESC`).
+		Bind(switcherKeyLapseParams(time.Now().UTC().UnixMilli(), dbx.Params{"user": user.Id})).All(&rows); err != nil {
 		return switcherFailure(event, err)
 	}
 	keys := []switcherKeyResponse{}
+	giver, _ := switcherKeyGiver(event)
 	for _, row := range rows {
-		keys = append(keys, switcherKeyResponse{ID: row.ID, Holder: row.Holder, CreatedAt: row.Created, UsedAt: row.UsedAt})
+		keys = append(keys, switcherKeyResponse{
+			ID: row.ID, Holder: row.Holder, CreatedAt: row.Created, UsedAt: row.UsedAt,
+			UserAgent: row.UserAgent, Here: giver != "" && row.SessionID == giver,
+		})
 	}
 	return event.JSON(http.StatusOK, switcherKeyListResponse{Keys: keys, Enabled: enabled})
 }
@@ -174,21 +190,8 @@ func switcherListUser(event *core.RequestEvent) (*core.Record, error) {
 		}
 		return nil, errSwitcherKeyUnknown
 	}
-	stored := struct {
-		ID     string `db:"id"`
-		UserID string `db:"user_id"`
-		UsedAt int64  `db:"used_at"`
-	}{}
-	err := event.App.DB().NewQuery(`SELECT [[id]], [[user_id]], [[used_at]] FROM {{leafen_switcher_keys}}
-		WHERE [[key_hash]] = {:hash} AND [[revoked_at]] = 0`).Bind(dbx.Params{"hash": switcherKeyHash(key)}).One(&stored)
-	if errors.Is(err, sql.ErrNoRows) {
-		if signedOut, err := switcherKeyEndedBySignOut(event.App, key); err != nil {
-			return nil, err
-		} else if signedOut {
-			return nil, errSwitcherKeySignedOut
-		}
-		return nil, errSwitcherKeyUnknown
-	}
+	now := time.Now().UTC().UnixMilli()
+	stored, err := switcherKeyShown(event.App, key, event.Request.Header.Get("Origin"), now)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +207,7 @@ func switcherListUser(event *core.RequestEvent) (*core.Record, error) {
 	} else if found && status != administratorAccountStatusActive {
 		return nil, errSwitcherKeyUnknown
 	}
-	if now := time.Now().UTC().UnixMilli(); now-stored.UsedAt > switcherKeyUseEvery {
+	if now-stored.UsedAt > switcherKeyUseEvery {
 		_, _ = event.App.DB().NewQuery(`UPDATE {{leafen_switcher_keys}} SET [[used_at]] = {:now} WHERE [[id]] = {:id}`).
 			Bind(dbx.Params{"now": now, "id": stored.ID}).Execute()
 	}

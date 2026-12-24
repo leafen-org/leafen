@@ -197,7 +197,7 @@ func reviewTools() []agenttools.Tool {
 			Name: "drive-request-approval", Title: "Ask people to approve a file",
 			Description: "Asks people in Leafen Drive to approve a file (reviewerEmails; drive-find-people finds their ids and addresses by " +
 				"name), with words and a due time if given; lockFile keeps it from changing while they review. Each reviewer " +
-				"has to be able to open the file.",
+				"has to be able to comment on the file: share it with them as a commenter first.",
 			Input: schema(map[string]any{
 				"fileId":         text("The file's id."),
 				"reviewerEmails": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "The reviewers' email addresses, or their ids from drive-find-people."},

@@ -1,11 +1,10 @@
 // What the messenger shows in place of itself while the reader is kept out:
 // their workspace asks everyone for a second factor and their sign-ins have
-// none, as Slack keeps out who hasn't set up two-factor authentication where
-// it is required — the step still missing asked for (secondFactorStep.ts:
-// set it up on the account, confirm this sign-in with a code, or sign out
-// the account's other sign-ins without one) —, or an administrator paused
-// their access (a frontline member's) or deactivated them, which is looked
-// at again now and then, so it opens by itself once they may come in.
+// none — the step still missing asked for (secondFactorStep.ts: set it up on
+// the account, confirm this sign-in with a code, or sign out the account's
+// other sign-ins without one) —, or an administrator paused their access (a
+// frontline member's) or deactivated them, which is looked at again now and
+// then, so it opens by itself once they may come in.
 import { confirmSecondFactor, readSecondFactorStep, signOutWithoutSecondFactor, type SecondFactorStep } from "@leafen/shared-web/secondFactorStep";
 import { useEffect, useState } from "react";
 

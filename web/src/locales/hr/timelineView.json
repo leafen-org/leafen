@@ -16,8 +16,8 @@
     "5_years": "5 godina"
   },
   "dependencies": {
-    "startFrom": "Započni ovisnost od {{title}}",
-    "makeDependOn": "Učini da {{title}} ovisi o {{predecessor}}"
+    "startFrom": "Započni ovisnost od stavke {{title}}",
+    "makeDependOn": "Učini da {{title}} ovisi o stavci {{predecessor}}"
   },
   "toolbar": {
     "today": "Danas",
@@ -33,7 +33,7 @@
   },
   "bar": {
     "openAriaLabelWithDates": "Otvori {{title}}, od {{start}} do {{end}}",
-    "newTitle": "Unesite naziv"
+    "newTitle": "Upiši naziv"
   },
   "lanes": {
     "noItemsInRange": "Nema stavki u ovom rasponu",

@@ -3,7 +3,7 @@ import { outsideAddress } from "./addressReach";
 import { isServerUnreachable } from "./serverReach";
 import { DEFAULT_LEGAL_LINKS, type LegalLinks } from "./legalLinks";
 import { DISABLED_MAP_TILES, normalizeMapConfig } from "./mapTileConfig";
-import { serverOrigin, serverScopedName, setEarlierAddresses, setLinkedAddresses, setPublishedAddress } from "./serverOrigin";
+import { publishedAddressFault, serverOrigin, serverScopedName, setEarlierAddresses, setLinkedAddresses, setPublishedAddress } from "./serverOrigin";
 import { isPackagedClient } from "./packagedOrigins";
 import { setPagesAddressesRead } from "./pagesAddressSpace.mjs";
 import { serverStandingOf } from "../../../shared-web/src/serverStanding";
@@ -128,6 +128,8 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     publicAddress: typeof record.publicAddress === "string" && /^https?:\/\/[^/\s]+$/u.test(record.publicAddress)
       ? record.publicAddress : "",
     publicAddressUnreached: record.publicAddressUnreached === true,
+    // What the server found at the one chosen in its settings (publishedAddressFault).
+    publicAddressCheck: typeof record.publicAddressCheck === "string" ? record.publicAddressCheck : "",
     // Earlier addresses that forward to this server now (2026-10-20).
     earlierAddresses: Array.isArray(record.earlierAddresses)
       ? record.earlierAddresses.filter((address): address is string => typeof address === "string" && /^https?:\/\/[^/\s]+$/u.test(address)).slice(0, 16)
@@ -147,13 +149,15 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     movedTo: standing.movedTo,
     serverPaused: standing.paused,
     standbyOf: standing.standbyOf,
+    // Apps are tried on it, which every page of it says (shared-web/src/triesMark.ts).
+    ...(record.triesApps === true ? { triesApps: true } : {}),
     // The other server of its standby pair, where a client looks once it stops answering.
     pairAddress: typeof record.pairAddress === "string" && /^https?:\/\/[^/\s]+$/u.test(record.pairAddress) ? record.pairAddress : "",
     // The hosting platform it runs on, whose computer it is (the agent window leaves out an agent on it).
     ...(record.hostingPlatform === "railway" ? { hostingPlatform: record.hostingPlatform } : {}),
     legal: normalizeLegalLinks(record.legal),
     map: normalizeMapConfig(record.map),
-    // The workspace menu's GitHub line, unless the server turned it off.
+    // The administrators' praise card on the start screen, unless the server turned it off.
     githubSupportLine: record.githubSupportLine === true,
     // The services beside the documents that answer now (lib/serverServices.ts).
     services: serviceNames(record.services),
@@ -203,7 +207,8 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
         .then((config) => {
           if (server() !== from) return load();
           loaded = { from, config };
-          setPublishedAddress(config.publicAddress ?? "", config.publicAddressUnreached === true);
+          if (config.triesApps) void import("../../../shared-web/src/triesMark").then(({ markTries }) => markTries(config)).catch(() => undefined);
+          setPublishedAddress(config.publicAddress ?? "", publishedAddressFault(config));
           setEarlierAddresses(config.earlierAddresses ?? []);
           setLinkedAddresses(config.linkedAddresses ?? []);
           notePagesAddresses(config);
@@ -231,7 +236,7 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
       if (isServerUnreachable(error)) {
         const kept = keptRuntimeConfig();
         if (kept) {
-          setPublishedAddress(kept.publicAddress ?? "", kept.publicAddressUnreached === true);
+          setPublishedAddress(kept.publicAddress ?? "", publishedAddressFault(kept));
           setEarlierAddresses(kept.earlierAddresses ?? []);
           setLinkedAddresses(kept.linkedAddresses ?? []);
           notePagesAddresses(kept);
@@ -257,9 +262,10 @@ export function subscribeRuntimeConfig(listener: (config: PublicRuntimeConfig) =
   runtimeConfigListeners.add(listener);
   return () => { runtimeConfigListeners.delete(listener); };
 }
-export async function refreshRuntimeConfig() {
+/** Reads them anew and tells who follows them; `within` ms of another's asking for them, by its answer. */
+export async function refreshRuntimeConfig(within = 0) {
   const generation = ++refreshGeneration;
-  const result = await fetchRuntimeConfig(true);
+  const result = await fetchRuntimeConfig(within ? { within } : true);
   if (generation === refreshGeneration) {
     for (const listener of runtimeConfigListeners) listener(result.config);
   }

@@ -4,12 +4,12 @@
   "you": "Tú",
   "youSuffix": "Tú",
   "roles": {
-    "owner": "propietario",
-    "admin": "admin",
-    "security_admin": "admin de seguridad",
-    "billing_admin": "Administrador de facturación",
-    "member": "miembro",
-    "guest": "invitado"
+    "owner": "Propietario",
+    "admin": "Admin",
+    "security_admin": "Admin de seguridad",
+    "billing_admin": "Admin de facturación",
+    "member": "Miembro",
+    "guest": "Invitado"
   },
   "statuses": {
     "deactivated": "Desactivado"

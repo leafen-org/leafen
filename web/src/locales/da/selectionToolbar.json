@@ -4,8 +4,8 @@
   },
   "turnInto": {
     "label": "Lav om til",
-    "currentText": "Almindelig tekst",
-    "multipleTypes": "Flere typer",
+    "currentText": "Normal tekst",
+    "multipleTypes": "Blandede typer",
     "options": {
       "text": "Tekst",
       "heading1": "Overskrift 1",
@@ -15,7 +15,7 @@
       "toDoList": "Opgaveliste",
       "bulletedList": "Punktliste",
       "numberedList": "Nummereret liste",
-      "toggleList": "Til/fra-liste",
+      "toggleList": "Foldeliste",
       "quote": "Citat",
       "callout": "Infoboks",
       "code": "Kode"
@@ -24,8 +24,8 @@
   "marks": {
     "bold": "Fed",
     "italic": "Kursiv",
-    "underline": "Understreg",
-    "strikethrough": "Gennemstregning",
+    "underline": "Understreget",
+    "strikethrough": "Gennemstreget",
     "code": "Kode",
     "link": "Link",
     "equation": "Ligning"
@@ -33,17 +33,17 @@
   "tips": {
     "color": "Tekstfarve",
     "bold": "Fed",
-    "italic": "Kursiv",
-    "underline": "Understreg",
+    "italic": "Kursivér",
+    "underline": "Understreget",
     "link": "Tilføj link",
-    "strikethrough": "Gennemstregning",
+    "strikethrough": "Gennemstreg",
     "code": "Markér som kode",
-    "equation": "Marker som ligning",
-    "reaction": "Reager på valgt tekst",
-    "suggest": "Foreslå redigeringer"
+    "equation": "Markér som ligning",
+    "reaction": "Reagér på markeret tekst",
+    "suggest": "Foreslå ændringer"
   },
   "comment": {
-    "label": "Kommentar"
+    "label": "Kommentér"
   },
   "reaction": "Tilføj reaktion",
   "colorButton": {
@@ -81,23 +81,23 @@
   },
   "linkEditor": {
     "ariaLabel": "Rediger link",
-    "placeholder": "Indsæt link, eller søg i sider",
+    "placeholder": "Indsæt link eller søg efter sider",
     "urlAriaLabel": "Link-URL",
     "open": "Åbn link",
     "copy": "Kopiér link",
     "copied": "Kopieret",
-    "copiedLink": "Kopieret link til udklipsholder",
+    "copiedLink": "Linket er kopieret til udklipsholderen",
     "remove": "Fjern",
     "recentPages": "Seneste sider",
-    "fullAddress": "Skriv en komplet webadresse, der skal linkes til",
+    "fullAddress": "Indtast en hel URL for at linke",
     "edit": "Rediger",
-    "pageOrUrl": "Side eller webadresse",
-    "editPlaceholder": "Rediger link, eller søg i sider",
+    "pageOrUrl": "Side eller URL",
+    "editPlaceholder": "Rediger link eller søg efter sider",
     "title": "Linktitel",
     "removeLink": "Fjern link",
     "webPageLink": "Link til webside"
   },
   "clearFormatting": "Ryd formatering",
-  "more": "Flere",
-  "suggestEdits": "Foreslå redigeringer"
+  "more": "Mere",
+  "suggestEdits": "Foreslå ændringer"
 }

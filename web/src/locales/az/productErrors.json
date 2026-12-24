@@ -19,32 +19,32 @@
         "operation": "Hesab dilini yadda saxlama",
         "deniedEffect": "Diliniz yadda saxlanmadı.",
         "uncertainEffect": "Leafen dilinizin yadda saxlanıldığını təsdiqləyə bilmədi.",
-        "stateCheckAction": "“Davam et”i yenidən basın."
+        "stateCheckAction": "“Davam et” düyməsini yenidən basın."
       }
     },
     "accountNotifications": {
       "read": {
-        "operation": "Bildiriş ayarlarını yüklə",
-        "deniedEffect": "Bildiriş ayarlarınız yüklənə bilmədi və saxlanılmış ayarlarınız dəyişdirilmədi.",
+        "operation": "Bildiriş parametrlərini yükləmə",
+        "deniedEffect": "Bildiriş parametrləriniz yüklənə bilmədi və yadda saxlanılmış parametrləriniz dəyişdirilmədi.",
         "uncertainEffect": "Leafen hansı bildirişləri aldığınızı təsdiqləyə bilmədi.",
-        "stateCheckAction": "Dəyişməzdən əvvəl bildiriş ayarlarınızı yükləmək üçün parametrləri bağlayıb yenidən açın."
+        "stateCheckAction": "Dəyişməzdən əvvəl bildiriş parametrlərinizi yükləmək üçün Parametrləri bağlayıb yenidən açın."
       },
       "update": {
-        "operation": "Bildiriş ayarlarını dəyiş",
-        "deniedEffect": "Bildiriş ayarlarınız dəyişdirilmədi və əvvəlki ayarlarınız saxlanılır.",
-        "uncertainEffect": "Leafen bildiriş ayarlarınızın dəyişdiyini təsdiqləyə bilmədi.",
-        "stateCheckAction": "Yenidən dəyişiklik etməzdən əvvəl bildiriş ayarlarınızı yoxlamaq üçün parametrləri bağlayıb yenidən açın."
+        "operation": "Bildiriş parametrlərini dəyişmə",
+        "deniedEffect": "Bildiriş parametrləriniz dəyişdirilmədi və əvvəlki parametrləriniz saxlanılır.",
+        "uncertainEffect": "Leafen bildiriş parametrlərinizin dəyişdiyini təsdiqləyə bilmədi.",
+        "stateCheckAction": "Yenidən dəyişiklik etməzdən əvvəl bildiriş parametrlərinizi yoxlamaq üçün Parametrləri bağlayıb yenidən açın."
       }
     },
     "accountProfile": {
       "read": {
-        "operation": "Hesab profilini yüklə",
-        "deniedEffect": "Adınız və fotoşəkiliniz yüklənə bilmədi və saxlanılmış profiliniz dəyişdirilmədi.",
-        "uncertainEffect": "Leafen cari adınızı və fotoşəkilinizi təsdiqləyə bilmədi.",
+        "operation": "Hesab profilini yükləmə",
+        "deniedEffect": "Adınız və fotoşəkliniz yüklənə bilmədi və yadda saxlanılmış profiliniz dəyişdirilmədi.",
+        "uncertainEffect": "Leafen cari adınızı və fotoşəklinizi təsdiqləyə bilmədi.",
         "stateCheckAction": "Dəyişməzdən əvvəl profilinizi yükləmək üçün parametrləri bağlayıb yenidən açın."
       },
       "update": {
-        "operation": "Hesab profilini saxla",
+        "operation": "Hesab profilini yadda saxlama",
         "deniedEffect": "Profiliniz dəyişdirilmədi.",
         "uncertainEffect": "Leafen hesab profilinin saxlanıldığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl hesab profilini və audit tarixçəsini yenidən yükləyin."
@@ -52,63 +52,63 @@
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "2 addımlı doğrulamanı dəyiş",
-        "deniedEffect": "Tələb olunan 2 addımlı doğrulama dəyişikliyi qəbul edilmədi; əvvəlki ayar qüvvədə qalır.",
-        "uncertainEffect": "Leafen cari 2 addımlı doğrulama vəziyyətini təsdiqləyə bilmədi.",
-        "stateCheckAction": "Başqa bir 2 addımlı doğrulama dəyişikliyi etməzdən əvvəl hesab təhlükəsizliyini yenidən yükləyin."
+        "operation": "İkiaddımlı doğrulamanı dəyişmə",
+        "deniedEffect": "İkiaddımlı doğrulama üzrə istənilən dəyişiklik qəbul edilmədi; əvvəlki parametr qüvvədə qalır.",
+        "uncertainEffect": "Leafen ikiaddımlı doğrulamanın cari vəziyyətini təsdiqləyə bilmədi.",
+        "stateCheckAction": "İkiaddımlı doğrulamada başqa dəyişiklik etməzdən əvvəl hesab təhlükəsizliyini yenidən yükləyin."
       },
       "password": {
-        "operation": "Hesab parolunu dəyiş",
+        "operation": "Hesab parolunu dəyişmə",
         "deniedEffect": "Parol dəyişdirilmədi və cari sessiyalar hələ də etibarlıdır.",
         "uncertainEffect": "Leafen parolun dəyişdirildiyini və digər sessiyaların sonlandırıldığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Əgər cari sessiya artıq işləmirsə, hesab təhlükəsizliyini yenidən yükləyin və yenidən daxil olun."
       },
       "read": {
-        "operation": "Hesab təhlükəsizliyini yüklə",
-        "deniedEffect": "Təhlükəsizlik ayarları və sessiyalar yüklənmədi; saxlanılmış hesab vəziyyəti dəyişdirilmədi.",
-        "uncertainEffect": "Leafen cari 2 addımlı doğrulama və sessiya vəziyyətini təsdiqləyə bilmədi.",
+        "operation": "Hesab təhlükəsizliyini yükləmə",
+        "deniedEffect": "Təhlükəsizlik parametrləri və sessiyalar yüklənmədi; hesabın yadda saxlanılmış vəziyyəti dəyişdirilmədi.",
+        "uncertainEffect": "Leafen ikiaddımlı doğrulamanın və sessiyaların cari vəziyyətini təsdiqləyə bilmədi.",
         "stateCheckAction": "Dəyişiklik etməzdən əvvəl hesab təhlükəsizliyini yenidən yükləyin."
       },
       "recovery": {
-        "operation": "Bərpa kodlarını dəyişdir",
+        "operation": "Bərpa kodlarını dəyişdirmə",
         "deniedEffect": "Yeni bərpa kodları qəbul edilmədi; əvvəllər istifadə olunmamış kodlar hələ də işləyir.",
         "uncertainEffect": "Leafen hansı bərpa kodlarının aktiv olduğunu təsdiqləyə bilmədi.",
         "stateCheckAction": "Kodları yenidən dəyişdirməyə qərar verməzdən əvvəl hesab təhlükəsizliyini yenidən yükləyin."
       },
       "sessionRevoke": {
-        "operation": "Hesab sessiyasını ləğv et",
-        "deniedEffect": "Seçilmiş sessiyanın ləğv edildiyi təsdiqlənmədi; digər sessiyalar dəyişdirilmədi.",
-        "uncertainEffect": "Leafen seçilmiş sessiyanın ləğv edilib-edilmədiyini təsdiqləyə bilmədi.",
+        "operation": "Hesab sessiyasını sonlandırma",
+        "deniedEffect": "Seçilmiş sessiyanın sonlandırıldığı təsdiqlənmədi; digər sessiyalar dəyişdirilmədi.",
+        "uncertainEffect": "Leafen seçilmiş sessiyanın sonlandırılıb-sonlandırılmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməyə qərar verməzdən əvvəl sessiya siyahısını yenidən yükləyin."
       }
     },
     "administratorBackup": {
       "cancel": {
-        "operation": "Server ehtiyat nüsxəsini ləğv et",
+        "operation": "Server ehtiyat nüsxəsini ləğv etmə",
         "deniedEffect": "Ehtiyat nüsxəsinin ləğv edildiyi təsdiqlənmədi.",
         "uncertainEffect": "Leafen ehtiyat nüsxəsinin ləğv edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən ləğv etməzdən əvvəl ehtiyat nüsxəsinin cari vəziyyətini yoxlayın."
       },
       "create": {
-        "operation": "Server ehtiyat nüsxəsini yarat",
+        "operation": "Server ehtiyat nüsxəsi yaratma",
         "deniedEffect": "Yeni ehtiyat nüsxəsi təsdiqlənmədi.",
         "uncertainEffect": "Leafen ehtiyat nüsxəsi sorğusunun qəbul edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa bir sorğu göndərməzdən əvvəl cari ehtiyat nüsxəsini yoxlayın."
       },
       "download": {
-        "operation": "Server ehtiyat nüsxəsini yüklə",
-        "deniedEffect": "Təsdiqlənmiş ehtiyat nüsxəsi faylı yüklənmədi.",
+        "operation": "Server ehtiyat nüsxəsini endirmə",
+        "deniedEffect": "Təsdiqlənmiş ehtiyat nüsxəsi faylı endirilmədi.",
         "uncertainEffect": "Leafen ehtiyat nüsxəsi faylını təsdiqləyə və ya ötürə bilmədi.",
-        "stateCheckAction": "Yenidən yükləməzdən əvvəl tamamlanmış ehtiyat nüsxəsinin vəziyyətini yoxlayın."
+        "stateCheckAction": "Yenidən endirməzdən əvvəl tamamlanmış ehtiyat nüsxəsinin vəziyyətini yoxlayın."
       },
       "retry": {
-        "operation": "Server ehtiyat nüsxəsinə yenidən cəhd et",
+        "operation": "Server ehtiyat nüsxəsinə yenidən cəhd",
         "deniedEffect": "Uğursuz ehtiyat nüsxəsi yenidən başladılmadı.",
         "uncertainEffect": "Leafen ehtiyat nüsxəsinin yenidən başladılıb-başladılmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl ehtiyat nüsxəsinin cari vəziyyətini yoxlayın."
       },
       "status": {
-        "operation": "Server ehtiyat nüsxəsinin statusunu yüklə",
+        "operation": "Server ehtiyat nüsxəsinin statusunu yükləmə",
         "deniedEffect": "Ehtiyat nüsxəsinin statusu yüklənmədi; ehtiyat nüsxəsinin vəziyyəti dəyişdirilmədi.",
         "uncertainEffect": "Leafen ehtiyat nüsxəsinin cari vəziyyətini təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa bir əməliyyat etməzdən əvvəl ehtiyat nüsxəsinin statusunu yenidən yükləyin."
@@ -116,7 +116,7 @@
     },
     "administratorReport": {
       "read": {
-        "operation": "Server hesabatını yüklə",
+        "operation": "Server hesabatını yükləmə",
         "deniedEffect": "Hesabat yüklənmədi; hesabatın vəziyyəti dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari hesabatın anlıq görüntüsünü təsdiqləyə bilmədi.",
         "stateCheckAction": "Yeniləməzdən əvvəl cari hesabatı yenidən yükləyin."
@@ -131,35 +131,35 @@
     "administratorScheduledBackup": {
       "read": {
         "operation": "Ehtiyat nüsxə cədvəlini yükləmə",
-        "deniedEffect": "Ehtiyat nüsxə cədvəli yüklənmədi; heç bir ayar dəyişdirilmədi.",
+        "deniedEffect": "Ehtiyat nüsxə cədvəli yüklənmədi; heç bir parametr dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari ehtiyat nüsxə cədvəlini təsdiqləyə bilmədi.",
         "stateCheckAction": "Dəyişməzdən əvvəl ehtiyat nüsxə cədvəlini yenidən yükləyin."
       },
       "restore": {
-        "operation": "Serveri ehtiyat nüsxədən bərpa etmə",
+        "operation": "Serveri ehtiyat nüsxəsindən bərpa etmə",
         "deniedEffect": "Serverin məlumatları dəyişdirilmədi.",
         "uncertainEffect": "Leafen bərpanın qurulub-qurulmadığını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Yenidən cəhd etməzdən əvvəl gözləyən bərpanın olub-olmadığını görmək üçün ehtiyat nüsxə ayarlarını yenidən yükləyin."
+        "stateCheckAction": "Yenidən cəhd etməzdən əvvəl gözləyən bərpanın olub-olmadığını görmək üçün ehtiyat nüsxə parametrlərini yenidən yükləyin."
       },
       "save": {
-        "operation": "Ehtiyat nüsxə cədvəlini saxlama",
+        "operation": "Ehtiyat nüsxə cədvəlini yadda saxlama",
         "deniedEffect": "Ehtiyat nüsxə cədvəli dəyişdirilmədi.",
         "uncertainEffect": "Leafen ehtiyat nüsxə cədvəlinin saxlanıb-saxlanmadığını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Yenidən saxlamazdan əvvəl qüvvədə olan ayarları görmək üçün ehtiyat nüsxə cədvəlini yenidən yükləyin."
+        "stateCheckAction": "Yenidən yadda saxlamazdan əvvəl qüvvədə olan parametrləri görmək üçün ehtiyat nüsxə cədvəlini yenidən yükləyin."
       }
     },
     "administratorRequestLog": {
       "read": {
         "operation": "Sorğu jurnalı parametrlərini yükləmə",
         "deniedEffect": "Sorğu jurnalı parametrləri yüklənmədi; heç bir parametr dəyişdirilmədi.",
-        "uncertainEffect": "Leafen cari sorğu jurnalı ayarlarını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Dəyişməzdən əvvəl sorğu jurnalı ayarlarını yenidən yükləyin."
+        "uncertainEffect": "Leafen cari sorğu jurnalı parametrlərini təsdiqləyə bilmədi.",
+        "stateCheckAction": "Dəyişməzdən əvvəl sorğu jurnalı parametrlərini yenidən yükləyin."
       },
       "save": {
-        "operation": "Sorğu jurnalı ayarlarını yadda saxla",
-        "deniedEffect": "Sorğu jurnalı ayarları dəyişdirilmədi.",
-        "uncertainEffect": "Leafen sorğu jurnalı ayarlarının saxlanıb-saxlanmadığını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Yenidən saxlamazdan əvvəl qüvvədə olan ayarları görmək üçün sorğu jurnalı ayarlarını yenidən yükləyin."
+        "operation": "Sorğu jurnalı parametrlərini yadda saxlama",
+        "deniedEffect": "Sorğu jurnalı parametrləri dəyişdirilmədi.",
+        "uncertainEffect": "Leafen sorğu jurnalı parametrlərinin yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
+        "stateCheckAction": "Yenidən yadda saxlamazdan əvvəl qüvvədə olanları görmək üçün sorğu jurnalı parametrlərini yenidən yükləyin."
       }
     },
     "administratorNetworkProxy": {
@@ -170,7 +170,7 @@
         "stateCheckAction": "Dəyişməzdən əvvəl şəbəkə proksisini yenidən yükləyin."
       },
       "save": {
-        "operation": "Şəbəkə proksisini yadda saxla",
+        "operation": "Şəbəkə proksisini yadda saxlama",
         "deniedEffect": "Şəbəkə proksisi dəyişdirilmədi.",
         "uncertainEffect": "Leafen şəbəkə proksisinin yadda saxlanılıb-saxlanılmadığını müəyyən edə bilmədi.",
         "stateCheckAction": "Yenidən yadda saxlamazdan əvvəl qüvvədə olanı görmək üçün şəbəkə proksisini yenidən yükləyin."
@@ -178,45 +178,45 @@
     },
     "administratorSettings": {
       "read": {
-        "operation": "Server ayarlarını yüklə",
-        "deniedEffect": "Ayarlar yüklənmədi və yadda saxlanılan ayarlar dəyişdirilmədi.",
-        "uncertainEffect": "Leafen cari server ayarlarını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Dəyişiklik etməzdən əvvəl ayarları yenidən yükləyin."
+        "operation": "Server parametrlərini yükləmə",
+        "deniedEffect": "Parametrlər yüklənmədi və yadda saxlanılan parametrlər dəyişdirilmədi.",
+        "uncertainEffect": "Leafen cari server parametrlərini təsdiqləyə bilmədi.",
+        "stateCheckAction": "Dəyişiklik etməzdən əvvəl parametrləri yenidən yükləyin."
       },
       "save": {
-        "operation": "Server parametrlərini yadda saxla",
-        "deniedEffect": "Yeni ayarlar qəbul edilmədi; əvvəl yadda saxlanılan ayarlar qüvvədə qalır.",
-        "uncertainEffect": "Leafen yeni ayarların yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Yenidən cəhd etməzdən əvvəl ayarları yenidən yükləyin və cari dəyərləri müqayisə edin."
+        "operation": "Server parametrlərini yadda saxlama",
+        "deniedEffect": "Yeni parametrlər qəbul edilmədi; əvvəl yadda saxlanılan parametrlər qüvvədə qalır.",
+        "uncertainEffect": "Leafen yeni parametrlərin yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
+        "stateCheckAction": "Yenidən cəhd etməzdən əvvəl parametrləri yenidən yükləyin və cari dəyərləri müqayisə edin."
       }
     },
     "auth": {
       "bootstrap": {
-        "operation": "Giriş statusunu yoxlayın",
+        "operation": "Giriş statusunu yoxlama",
         "deniedEffect": "Giriş sessiyası yaradılmadı və hesab məlumatları dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari giriş vəziyyətini təsdiqləyə bilmədi.",
         "stateCheckAction": "Səhifəni yenidən yükləyin, sonra yenidən daxil olun."
       },
       "deviceCode": {
-        "operation": "Bu cihazda daxil olun",
+        "operation": "Bu cihazda daxil olma",
         "deniedEffect": "Daxil olmadınız və hesab məlumatları dəyişdirilmədi.",
         "uncertainEffect": "Leafen bu cihazda giriş edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yeni kodla yenidən daxil olun."
       },
       "emailVerification": {
-        "operation": "E-poçt ünvanını təsdiqlə",
+        "operation": "E-poçt ünvanını təsdiqləmə",
         "deniedEffect": "E-poçt ünvanı təsdiqlənmədi və hesaba daxil olunmadı.",
         "uncertainEffect": "Leafen e-poçt təsdiqinin tamamlanıb-tamamlanmadığını müəyyən edə bilmədi.",
         "stateCheckAction": "Daxil olmağa cəhd edin; alınmasa, e-poçtdakı linki yenidən açın."
       },
       "mfa": {
-        "operation": "İkiaddımlı doğrulamanı tamamla",
+        "operation": "İkiaddımlı doğrulamanı tamamlama",
         "deniedEffect": "Daxil olmadınız və MFA təsdiqi hələ də tamamlanmayıb.",
         "uncertainEffect": "Leafen ikiaddımlı doğrulamanın tamamlanıb-tamamlanmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən daxil olmağa başlayın."
       },
       "passwordResetConfirm": {
-        "operation": "Parolu dəyiş",
+        "operation": "Parolu dəyişmə",
         "deniedEffect": "Parol dəyişdirilmədi.",
         "uncertainEffect": "Leafen parolun dəyişdirilib-dəyişdirilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yeni parolla daxil olmağa cəhd edin; alınmasa, yeni sıfırlama linki alın."
@@ -228,19 +228,19 @@
         "stateCheckAction": "Başqa sorğu göndərməzdən əvvəl e-poçtu gözləyin."
       },
       "providerExchange": {
-        "operation": "Xarici hesabla daxil olun",
+        "operation": "Xarici hesabla daxil olma",
         "deniedEffect": "Daxil olmadınız və hesab məlumatları dəyişdirilmədi.",
         "uncertainEffect": "Leafen xarici giriş nəticəsini təsdiqləyə bilmədi.",
         "stateCheckAction": "Eyni üsulla yenidən daxil olun."
       },
       "serverSetup": {
         "operation": "Leafen serverinin quraşdırılması",
-        "deniedEffect": "İnzibatçı hesabı yaradılmadı.",
+        "deniedEffect": "Administrator hesabı yaradılmadı.",
         "uncertainEffect": "Leafen server quraşdırmasının tamamlanıb-tamamlanmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl səhifəni yeniləyin və quraşdırma vəziyyətini yoxlayın."
       },
       "signIn": {
-        "operation": "Daxil olun",
+        "operation": "Daxil olma",
         "deniedEffect": "Daxil olmadınız və hesab məlumatları dəyişdirilmədi.",
         "uncertainEffect": "Leafen girişin tamamlandığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Səhifəni yeniləyin və yenidən daxil olun."
@@ -252,10 +252,10 @@
         "stateCheckAction": "Daxil olmağa çalışın; alınmasa, yenidən qeydiyyatdan keçin."
       },
       "passkey": {
-        "operation": "Keçid açarı ilə daxil olun",
+        "operation": "Giriş açarı ilə daxil olma",
         "deniedEffect": "Giriş qəbul edilmədi.",
         "uncertainEffect": "Leafen girişin tamamlandığını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Keçid açarınızla yenidən daxil olun."
+        "stateCheckAction": "Giriş açarınızla yenidən daxil olun."
       }
     },
     "contentGraph": {
@@ -318,13 +318,13 @@
         "stateCheckAction": "Yenidən tətbiq etməzdən əvvəl uyğunlaşdırma nəticələrini yeniləyin."
       },
       "refresh": {
-        "operation": "Şəxs uyğunlaşdırmalarını yenilə",
+        "operation": "Şəxs uyğunlaşdırmalarını yeniləmə",
         "deniedEffect": "Ən son uyğunlaşdırmalar yüklənmədi; yadda saxlanılmış uyğunlaşdırmalar dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari uyğunlaşdırma vəziyyətini təsdiqləyə bilmədi.",
         "stateCheckAction": "Davam etməzdən əvvəl uyğunlaşdırma panelini yeniləyin."
       },
       "scan": {
-        "operation": "İdxal edilmiş şəxsləri skan et",
+        "operation": "İdxal edilmiş şəxsləri skan etmə",
         "deniedEffect": "İdxal edilmiş şəxslər siyahıya alınmadı və mövcud uyğunlaşdırmalar dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari idxal edilmiş şəxslər siyahısını təsdiqləyə bilmədi.",
         "stateCheckAction": "Dəyişiklik etməzdən əvvəl uyğunlaşdırma panelini yeniləyin."
@@ -332,7 +332,7 @@
     },
     "interactiveAutomation": {
       "execute": {
-        "operation": "Düymə avtomatlaşdırmasını icra et",
+        "operation": "Düymə avtomatlaşdırmasını icra etmə",
         "deniedEffect": "Düymənin əməliyyatları icra olunmadı və səhifə məzmunu dəyişdirilmədi.",
         "uncertainEffect": "Leafen düymə avtomatlaşdırmasının icra edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl təsirlənən məzmunu və icra vəziyyətini yeniləyin."
@@ -340,25 +340,25 @@
     },
     "notionAdmin": {
       "clipboard": {
-        "operation": "Təşkilat API tokenini kopyala",
+        "operation": "Təşkilat API tokenini kopyalama",
         "deniedEffect": "Tokenin buferdə olduğu təsdiqlənmədi; tokenin özü dəyişdirilmədi.",
         "uncertainEffect": "Leafen buferə yazmanın tamamlanıb-tamamlanmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Tokeni yenidən kopyalamazdan əvvəl buferi yoxlayın."
       },
       "create": {
-        "operation": "Təşkilat API tokeni yarat",
+        "operation": "Təşkilat API tokeni yaratma",
         "deniedEffect": "Yeni tokenin yaradılması təsdiqlənmədi.",
         "uncertainEffect": "Leafen tokenin yaradılıb-yaradılmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa token yaratmazdan əvvəl token siyahısını yeniləyin."
       },
       "list": {
-        "operation": "Təşkilat API tokenlərini yüklə",
+        "operation": "Təşkilat API tokenlərini yükləmə",
         "deniedEffect": "Tokenlər yüklənmədi və mövcud tokenlər dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari token siyahısını təsdiqləyə bilmədi.",
         "stateCheckAction": "Dəyişiklik etməzdən əvvəl token siyahısını yeniləyin."
       },
       "revoke": {
-        "operation": "Təşkilat API tokenini ləğv et",
+        "operation": "Təşkilat API tokenini ləğv etmə",
         "deniedEffect": "Tokenin ləğv edilməsi təsdiqlənmədi.",
         "uncertainEffect": "Leafen tokenin ləğv edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa ləğvetməyə cəhd etməzdən əvvəl token siyahısını yeniləyin."
@@ -366,20 +366,20 @@
     },
     "page": {
       "bootstrap": {
-        "operation": "İş sahəsi səhifələrini yüklə",
+        "operation": "İş sahəsi səhifələrini yükləmə",
         "deniedEffect": "Səhifələr yüklənmədi və yadda saxlanmış iş sahəsi məlumatları dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari iş sahəsi səhifələrini təsdiqləyə bilmədi.",
         "stateCheckAction": "Redaktə etməzdən əvvəl iş sahəsini yeniləyin."
       },
       "create": {
-        "operation": "Səhifə yarat",
+        "operation": "Səhifə yaratma",
         "deniedEffect": "Yeni səhifə yaradılmadı və mövcud səhifələr dəyişdirilmədi.",
         "uncertainEffect": "Leafen səhifənin yaradılıb-yaradılmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl səhifə siyahısını yeniləyin və yeni səhifənin olub-olmadığını yoxlayın."
       },
       "title": {
         "update": {
-          "operation": "Səhifə başlığını yadda saxla",
+          "operation": "Səhifə başlığını yadda saxlama",
           "deniedEffect": "Başlıq dəyişikliyi qəbul edilmədi; yadda saxlanmış başlıq qüvvədə qalır.",
           "uncertainEffect": "Leafen dəyişikliyin yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
           "stateCheckAction": "Səhifəni yeniləyin və cari başlığı yoxlayın."
@@ -388,51 +388,51 @@
     },
     "pageAnalytics": {
       "analyticsRead": {
-        "operation": "Səhifə analitikasını yüklə",
+        "operation": "Səhifə analitikasını yükləmə",
         "deniedEffect": "Analitika yüklənmədi və səhifə məlumatları dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari analitikanı təsdiqləyə bilmədi.",
         "stateCheckAction": "Nəticə çıxarmazdan əvvəl analitikanı yenidən yükləyin."
       },
       "policyUpdate": {
-        "operation": "Analitika siyasətini yadda saxla",
+        "operation": "Analitika siyasətini yadda saxlama",
         "deniedEffect": "Yeni analitika siyasəti qəbul edilmədi.",
         "uncertainEffect": "Leafen siyasətin yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl siyasəti yenidən yükləyin və müqayisə edin."
       },
       "preferencesRead": {
-        "operation": "Analitika üstünlüklərini yüklə",
-        "deniedEffect": "Analitika üstünlükləri yüklənmədi və yadda saxlanmış ayarlar dəyişdirilmədi.",
-        "uncertainEffect": "Leafen cari analitika üstünlüklərini təsdiqləyə bilmədi.",
-        "stateCheckAction": "Üstünlükləri redaktə etməzdən əvvəl yenidən yükləyin."
+        "operation": "Analitika tərcihlərini yükləmə",
+        "deniedEffect": "Analitika tərcihləri yüklənmədi və yadda saxlanmış parametrlər dəyişdirilmədi.",
+        "uncertainEffect": "Leafen cari analitika tərcihlərini təsdiqləyə bilmədi.",
+        "stateCheckAction": "Tərcihləri redaktə etməzdən əvvəl yenidən yükləyin."
       },
       "preferencesUpdate": {
-        "operation": "Analitika üstünlüklərini yadda saxla",
-        "deniedEffect": "Yeni üstünlüklər qəbul edilmədi.",
-        "uncertainEffect": "Leafen üstünlüklərin yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Yenidən cəhd etməzdən əvvəl üstünlükləri yenidən yükləyin və müqayisə edin."
+        "operation": "Analitika tərcihlərini yadda saxlama",
+        "deniedEffect": "Yeni tərcihlər qəbul edilmədi.",
+        "uncertainEffect": "Leafen tərcihlərin yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
+        "stateCheckAction": "Yenidən cəhd etməzdən əvvəl tərcihləri yenidən yükləyin və müqayisə edin."
       }
     },
     "pageMutation": {
       "admission": {
-        "operation": "Oflayn dəyişikliyi təhlükəsiz yadda saxla",
+        "operation": "Oflayn dəyişikliyi təhlükəsiz yadda saxlama",
         "deniedEffect": "Dəyişiklik bu cihazda yadda saxlanmadı.",
         "uncertainEffect": "Leafen dəyişikliyin bu cihazda, yoxsa serverdə yadda saxlanıldığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Redaktə edilmiş məzmunu kopyalayın, sonra yenidən yükləyin və yadda saxlanmış vəziyyəti müqayisə edin."
       },
       "legacy": {
-        "operation": "Oflayn dəyişiklikləri köçür",
+        "operation": "Oflayn dəyişiklikləri köçürmə",
         "deniedEffect": "Köhnə oflayn dəyişikliklər saxlandıqları yerdə qalır və göndərilməyib.",
         "uncertainEffect": "Leafen hansı köhnə oflayn dəyişikliklərin köçürüldüyünü təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən redaktə etməzdən əvvəl bu tabı açıq saxlayın və yeniləyin."
       },
       "refresh": {
-        "operation": "Bərpa edilmiş dəyişiklikləri yenilə",
+        "operation": "Bərpa edilmiş dəyişiklikləri yenidən yükləmə",
         "deniedEffect": "Bərpa edilmiş dəyişikliklər göstərilmədi və yadda saxlanmış məlumatlar əvəz olunmadı.",
         "uncertainEffect": "Leafen bərpadan sonra cari səhifəni təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən redaktə etməzdən əvvəl səhifəni yeniləyin."
       },
       "replay": {
-        "operation": "Oflayn dəyişiklikləri göndər",
+        "operation": "Oflayn dəyişiklikləri göndərmə",
         "deniedEffect": "Növbədəki dəyişiklik gözləmə vəziyyətində qalır və server tərəfindən təsdiqlənməyib.",
         "uncertainEffect": "Leafen növbədəki dəyişikliklərdən hansılarının serverə çatdığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən redaktə etməzdən əvvəl bu tabı açıq saxlayın, yenidən qoşulun və yeniləyin."
@@ -440,19 +440,19 @@
     },
     "publicContent": {
       "search": {
-        "operation": "İctimai saytda axtar",
+        "operation": "İctimai saytda axtarış",
         "deniedEffect": "Axtarış nəticələri yüklənmədi və dərc edilmiş məzmun dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari axtarış nəticələrini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən axtarış etməzdən əvvəl saytın vəziyyətini yoxlayın."
       },
       "sharedPage": {
-        "operation": "Paylaşılan səhifəni yüklə",
+        "operation": "Paylaşılan səhifəni yükləmə",
         "deniedEffect": "Paylaşılan səhifə yüklənmədi və dərc edilmiş məzmun dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari paylaşılan səhifəni təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl paylaşım linkini yoxlayın."
       },
       "site": {
-        "operation": "İctimai saytı yüklə",
+        "operation": "İctimai saytı yükləmə",
         "deniedEffect": "İctimai sayt yüklənmədi və dərc edilmiş məzmun dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari ictimai saytı təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl sayt ünvanını yoxlayın."
@@ -460,16 +460,16 @@
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Form girişini bərpa et",
+        "operation": "Forma girişini bərpa etmə",
         "deniedEffect": "Üzv forması açılmadı və heç bir cavab göndərilmədi.",
         "uncertainEffect": "Leafen bu formanın cari giriş vəziyyətini təsdiqləyə bilmədi.",
         "stateCheckAction": "Formanı yenidən yükləyin və yenidən daxil olun."
       },
       "configurationWrite": {
-        "operation": "Form ayarlarını saxla",
-        "deniedEffect": "Form ayarlarının yadda saxlanıldığı təsdiqlənmədi.",
-        "uncertainEffect": "Leafen formun cari konfiqurasiyasını təsdiqləyə bilmədi.",
-        "stateCheckAction": "Yenidən saxlamaqdan əvvəl form ayarlarını yeniləyin."
+        "operation": "Forma parametrlərini yadda saxlama",
+        "deniedEffect": "Forma parametrlərinin yadda saxlanıldığı təsdiqlənmədi.",
+        "uncertainEffect": "Leafen formanın cari konfiqurasiyasını təsdiqləyə bilmədi.",
+        "stateCheckAction": "Yenidən yadda saxlamazdan əvvəl forma parametrlərini yenidən yükləyin."
       },
       "definitionRead": {
         "operation": "Formanı yükləmə",
@@ -478,13 +478,13 @@
         "stateCheckAction": "Cavab daxil etməzdən əvvəl formanı yenidən yükləyin."
       },
       "optionsRead": {
-        "operation": "Form seçimlərini yüklə",
+        "operation": "Forma seçimlərini yükləmə",
         "deniedEffect": "Tələb olunan seçimlər yüklənmədi və cavab qaralaması göndərilmədi.",
         "uncertainEffect": "Leafen cari seçimləri təsdiqləyə bilmədi.",
-        "stateCheckAction": "Formu göndərməzdən əvvəl seçimləri yenidən yükləyin."
+        "stateCheckAction": "Formanı göndərməzdən əvvəl seçimləri yenidən yükləyin."
       },
       "responseSubmit": {
-        "operation": "Form cavabını göndər",
+        "operation": "Forma cavabını göndərmə",
         "deniedEffect": "Cavab qəbul edilmədi.",
         "uncertainEffect": "Leafen cavabın qəbul edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Cavabı yenidən göndərməzdən əvvəl forma nəticəsini yoxlayın."
@@ -492,8 +492,8 @@
     },
     "runtimeConfig": {
       "read": {
-        "operation": "İş mühiti konfiqurasiyasını yüklə",
-        "deniedEffect": "İş mühiti konfiqurasiyası yüklənmədi; yadda saxlanmış server ayarları dəyişdirilmədi.",
+        "operation": "İş mühiti konfiqurasiyasını yükləmə",
+        "deniedEffect": "İş mühiti konfiqurasiyası yüklənmədi; yadda saxlanmış server parametrləri dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari iş mühiti konfiqurasiyasını təsdiqləyə bilmədi, buna görə təhlükəsiz ehtiyat dəyərlər aktivdir.",
         "stateCheckAction": "Cari server konfiqurasiyasını oxumaq üçün səhifəni yenidən yükləyin."
       }
@@ -506,7 +506,7 @@
         "stateCheckAction": "Bu tabı açıq saxlayın, yenidən qoşulun və təkrar cəhddən əvvəl yadda saxlanmış vəziyyəti yoxlayın."
       },
       "pendingRead": {
-        "operation": "Gözləyən dəyişiklikləri yoxla",
+        "operation": "Gözləyən dəyişiklikləri yoxlama",
         "deniedEffect": "Gözləyən dəyişikliklərin sayı yüklənmədi; növbədəki dəyişikliklər atılmadı.",
         "uncertainEffect": "Leafen hələ neçə dəyişikliyin gözlədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Bu tabı açıq saxlayın və sinxronlaşdırma statusunu yenidən yoxlayın."
@@ -520,26 +520,26 @@
     },
     "workspace": {
       "create": {
-        "operation": "İş sahəsi yarat",
+        "operation": "İş sahəsi yaratma",
         "deniedEffect": "Yeni iş sahəsi yaradılmadı və mövcud məlumatlar dəyişdirilmədi.",
         "uncertainEffect": "Leafen iş sahəsinin yaradılıb-yaradılmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl iş sahələrinin siyahısını yeniləyin və yeni iş sahəsinin olub-olmadığını yoxlayın."
       },
       "delete": {
-        "operation": "İş sahəsini həmişəlik sil",
+        "operation": "İş sahəsini həmişəlik silmə",
         "deniedEffect": "Silmə əməliyyatı qəbul edilmədi; iş sahəsi və mövcud məlumatlar dəyişdirilmədi.",
         "uncertainEffect": "Leafen iş sahəsinin silinib-silinmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl iş sahələrinin siyahısını yeniləyin."
       },
       "member": {
         "add": {
-          "operation": "İş sahəsi üzvünü əlavə et",
+          "operation": "İş sahəsi üzvü əlavə etmə",
           "deniedEffect": "Üzv əlavə edilmədi və heç nə dəyişdirilmədi.",
           "uncertainEffect": "Leafen iş sahəsi üzvünün əlavə edilib-edilmədiyini təsdiqləyə bilmədi.",
           "stateCheckAction": "Yenidən cəhd etməzdən əvvəl üzvləri, fəaliyyəti və audit tarixçəsini yeniləyin."
         },
         "revoke": {
-          "operation": "İş sahəsi üzvünü çıxar",
+          "operation": "İş sahəsi üzvünü çıxarma",
           "deniedEffect": "Üzv çıxarılmadı və heç nə dəyişdirilmədi.",
           "uncertainEffect": "Leafen iş sahəsi üzvünün çıxarılıb-çıxarılmadığını təsdiqləyə bilmədi.",
           "stateCheckAction": "Yenidən cəhd etməzdən əvvəl üzvləri, fəaliyyəti və audit tarixçəsini yeniləyin."
@@ -547,7 +547,7 @@
       },
       "settings": {
         "update": {
-          "operation": "İş sahəsi parametrlərini saxla",
+          "operation": "İş sahəsi parametrlərini yadda saxlama",
           "deniedEffect": "Parametrlərdə edilən dəyişiklik yadda saxlanmadı; əvvəlki parametrlər qüvvədə qalır.",
           "uncertainEffect": "Leafen iş sahəsi parametrlərinin yadda saxlanılıb-saxlanılmadığını təsdiqləyə bilmədi.",
           "stateCheckAction": "Yenidən cəhd etməzdən əvvəl iş sahəsi parametrlərini, fəaliyyəti və audit tarixçəsini yeniləyin."
@@ -556,43 +556,43 @@
     },
     "workspaceExport": {
       "cancel": {
-        "operation": "İş sahəsi ixracını ləğv et",
+        "operation": "İş sahəsi ixracını ləğv etmə",
         "deniedEffect": "İxrac ləğv edilmədi və hələ də davam edə bilər.",
         "uncertainEffect": "Leafen ixracın ləğv edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən ləğv etməzdən əvvəl ixracın statusunu yeniləyin."
       },
       "download": {
-        "operation": "İş sahəsi ixracını endir",
+        "operation": "İş sahəsi ixracını endirmə",
         "deniedEffect": "Arxiv endirilmədi; server ixracı dəyişdirilmədi.",
         "uncertainEffect": "Leafen arxivin endirilməsinin tamamlanıb-tamamlanmadığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən endirməzdən əvvəl endirmələr siyahısını yoxlayın."
       },
       "job": {
-        "operation": "İş sahəsini ixrac et",
+        "operation": "İş sahəsini ixrac etmə",
         "deniedEffect": "Arxiv yaradılmadı; mənbə iş sahəsi dəyişdirilmədi.",
         "uncertainEffect": "Leafen bu tapşırıq üçün istifadə edilə bilən arxivin olduğunu təsdiqləyə bilmədi.",
         "stateCheckAction": "Cari iş sahəsindən əvəzedici ixrac başladın."
       },
       "poll": {
-        "operation": "İş sahəsi ixracını gözlə",
+        "operation": "İş sahəsi ixracını gözləmə",
         "deniedEffect": "Son ixrac statusu yüklənmədi; ixrac tapşırığı dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari ixrac statusunu təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa əməliyyata başlamazdan əvvəl ixrac statusunu yeniləyin."
       },
       "retry": {
-        "operation": "İş sahəsi ixracını təkrar et",
+        "operation": "İş sahəsi ixracına yenidən cəhd",
         "deniedEffect": "Yenidən cəhd qəbul edilmədi; mövcud ixrac tapşırığı dəyişdirilmədi.",
         "uncertainEffect": "Leafen yenidən cəhdin qəbul edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl ixrac statusunu yeniləyin."
       },
       "start": {
-        "operation": "İş sahəsi ixracını başlat",
+        "operation": "İş sahəsi ixracını başlatma",
         "deniedEffect": "Yeni ixrac tapşırığı qəbul edilmədi; iş sahəsi dəyişdirilmədi.",
         "uncertainEffect": "Leafen ixrac tapşırığının qəbul edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa tapşırığa başlamazdan əvvəl son ixrac statusunu yeniləyin."
       },
       "status": {
-        "operation": "İş sahəsi ixrac statusunu yüklə",
+        "operation": "İş sahəsi ixrac statusunu yükləmə",
         "deniedEffect": "Son ixrac statusu yüklənmədi; ixrac tapşırığı dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari ixrac statusunu təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa əməliyyata başlamazdan əvvəl ixrac pəncərəsini yenidən açın."
@@ -600,25 +600,25 @@
     },
     "workspaceImport": {
       "cancel": {
-        "operation": "İdxalı ləğv et",
+        "operation": "İdxalı ləğv etmə",
         "deniedEffect": "İdxal ləğv edilmədi və hələ də davam edə bilər.",
         "uncertainEffect": "Leafen idxalın ləğv edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən ləğv etməzdən əvvəl idxal statusunu yeniləyin."
       },
       "job": {
-        "operation": "Fayl idxal et",
+        "operation": "Fayl idxal etmə",
         "deniedEffect": "Heç bir səhifə yaradılmadı; qismən idxal edilmiş məzmun silindi.",
         "uncertainEffect": "Leafen bu idxal üçün istifadə edilə bilən səhifənin olduğunu təsdiqləyə bilmədi.",
         "stateCheckAction": "Diaqnostik istinadı saxlayın və mənbə faylından yeni idxal başladın."
       },
       "start": {
-        "operation": "İdxalı başlat",
+        "operation": "İdxalı başlatma",
         "deniedEffect": "Yeni idxal qəbul edilmədi və heç bir səhifə yaradılmadı.",
         "uncertainEffect": "Leafen idxalın qəbul edilib-edilmədiyini təsdiqləyə bilmədi.",
         "stateCheckAction": "Leafen eyni sorğuya yenidən qoşula bilsin deyə, faylı dəyişmədən eyni faylla yenidən cəhd edin."
       },
       "status": {
-        "operation": "İdxal statusunu yüklə",
+        "operation": "İdxal statusunu yükləmə",
         "deniedEffect": "Son idxal statusu yüklənmədi; idxal tapşırığı dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari idxal statusunu təsdiqləyə bilmədi.",
         "stateCheckAction": "Başqa əməliyyat etməzdən əvvəl yadda saxlanmış işə yenidən qoşulmaq üçün idxal pəncərəsini yenidən açın."
@@ -626,13 +626,13 @@
     },
     "accountPasskeys": {
       "read": {
-        "operation": "Hesab giriş açarlarını yüklə",
+        "operation": "Hesab giriş açarlarını yükləmə",
         "deniedEffect": "Giriş açarlarının siyahısı yüklənmədi; yadda saxlanmış açarlar dəyişdirilmədi.",
         "uncertainEffect": "Leafen cari giriş açarları siyahısını təsdiqləyə bilmədi.",
         "stateCheckAction": "Dəyişiklik etməzdən əvvəl yenidən qoşulun və giriş açarları siyahısını yeniləyin."
       },
       "update": {
-        "operation": "Hesab giriş açarlarını idarə et",
+        "operation": "Hesab giriş açarlarını idarə etmə",
         "deniedEffect": "Server yadda saxlanmış giriş açarlarını dəyişmədi.",
         "uncertainEffect": "Leafen giriş açarı dəyişikliyinin tamamlandığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl giriş açarları siyahısını yeniləyin. Yeni açar yaradılıb, amma burada saxlanmayıbsa, cihazınızın açar menecerini yoxlayın."
@@ -646,7 +646,7 @@
         "stateCheckAction": "Parametri dəyişməzdən əvvəl onu yenidən yükləyin."
       },
       "save": {
-        "operation": "Xarici bağlantıları yandırma və ya söndürmə",
+        "operation": "Xarici bağlantıları aktivləşdirmə və ya deaktiv etmə",
         "deniedEffect": "Xarici bağlantılar olduğu kimi qaldı.",
         "uncertainEffect": "Leafen dəyişikliyin yadda saxlanıldığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən dəyişməzdən əvvəl xarici bağlantıların aktiv olub-olmadığını görmək üçün parametri yenidən yükləyin."
@@ -654,13 +654,13 @@
     },
     "administratorCommercialLicense": {
       "read": {
-        "operation": "Kommersiya lisenziyasını yükləmək",
+        "operation": "Kommersiya lisenziyasını yükləmə",
         "deniedEffect": "Kommersiya lisenziyası yüklənmədi; heç nə dəyişdirilmədi.",
         "uncertainEffect": "Leafen bu serverdə hansı lisenziya faylının olduğunu təsdiqləyə bilmədi.",
         "stateCheckAction": "Lisenziyanı dəyişməzdən əvvəl onu yenidən yükləyin."
       },
       "save": {
-        "operation": "Lisenziya faylını əlavə etmək, dəyişmək, silmək və ya yoxlamaq",
+        "operation": "Lisenziya faylını əlavə etmə, dəyişmə, çıxarma və ya yoxlama",
         "deniedEffect": "Lisenziya faylı olduğu kimi qaldı.",
         "uncertainEffect": "Leafen dəyişikliyin yadda saxlanıldığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən cəhd etməzdən əvvəl qüvvədə olan faylı görmək üçün lisenziyanı yenidən yükləyin."
@@ -668,12 +668,12 @@
     }
   },
   "correctable": {
-    "currentPassword": "Cari şifrə yanlışdır.",
+    "currentPassword": "Cari parol yanlışdır.",
     "currentPasswordNext": "Əgər parolu unutmusunuzsa, hesabdan çıxın və giriş səhifəsindən onu sıfırlayın.",
     "code": "Kod yanlışdır və ya artıq istifadə olunub.",
-    "codeNext": "Autentifikasiya tətbiqinizin indi göstərdiyi kodu daxil edin.",
-    "twoStepUnreadable": "Bu server hazırda ikiaddımlı kodları yoxlaya bilmir: onun ayarlar açarı yoxdur və ya kodların saxlandığı açar deyil.",
-    "twoStepUnreadableNext": "Bərpa kodu ilə daxil olun və ya serverin administratoruna deyin — serverdə leafen lost-settings-key nə etməli olduğunuzu göstərir.",
+    "codeNext": "Autentifikator tətbiqinizin indi göstərdiyi kodu daxil edin.",
+    "twoStepUnreadable": "Bu server hazırda ikiaddımlı doğrulama kodlarını yoxlaya bilmir: onun parametr açarı yoxdur və ya kodların saxlandığı açar deyil.",
+    "twoStepUnreadableNext": "Bərpa kodu ilə daxil olun və ya serverin administratoruna deyin — serverdə leafen lost-settings-key əmri nə etmək lazım olduğunu göstərir.",
     "recoveryCode": "Bərpa kodu yanlışdır və ya artıq istifadə olunub.",
     "recoveryCodeNext": "İstifadə etmədiyiniz bərpa kodunu daxil edin.",
     "accountDeactivated": "Bu hesab server administratoru tərəfindən deaktiv edilib.",
@@ -685,13 +685,15 @@
     "deviceCode": "Kod səhvdir, artıq istifadə edilib, vaxtı keçib və ya onu göstərən pəncərə bağlanıb.",
     "deviceCodeNext": "Yeni kod alın və onu yenidən daxil edin.",
     "setupCode": "Quraşdırma kodu yanlışdır.",
-    "setupCodeNext": "Serverin çap etdiyi quraşdırma linkini yenidən açın və ya onu işə salarkən verilən kodu yazın.",
+    "setupCodeNext": "Serverin göstərdiyi quraşdırma linkini yenidən açın və ya onu işə salarkən verilən kodu yazın.",
     "setupCodeMissing": "Quraşdırma kodunu daxil edin.",
-    "setupCodeMissingNext": "Serverin çap etdiyi quraşdırma linkini açmaq onu doldurur; server işə salınarkən verilən kod da keçərlidir.",
+    "setupCodeMissingNext": "Serverin göstərdiyi quraşdırma linkini açmaq onu doldurur; server işə salınarkən verilən kod da keçərlidir.",
     "sessionCapacity": "Bu hesab cihaz limitinə çatıb.",
-    "sessionCapacityNext": "Parametrlər → Hesab → Cihazlar bölməsində artıq istifadə etmədiyiniz cihazdan çıxış edin, sonra yenidən cəhd edin.",
+    "sessionCapacityNext": "Bu hesabın hələ də daxil olduğu cihazlardan artıq istifadə etmədiyiniz birini Parametrlər → Hesab → Cihazlar bölməsində hesabdan çıxarın, sonra yenidən cəhd edin.",
     "signInEnded": "Bu giriş sorğusu sona çatdı: vaxtı bitdi və ya kod dəfələrlə səhv daxil edildi.",
     "signInEndedNext": "E-poçtunuz və parolunuzla yenidən daxil olun.",
+    "loginEnded": "Giriş tamamlanmadı: çox uzun çəkdi və ya artıq istifadə olunub.",
+    "loginEndedNext": "Əvvəldən yenidən daxil olun.",
     "emailNotVerified": "Bu hesabın e-poçtu hələ təsdiqlənməyib.",
     "emailNotVerifiedNext": "Qeydiyyatdan keçərkən aldığınız e-poçtdakı linki açın, sonra daxil olun.",
     "registrationFailed": "Hesab yaradıla bilmədi.",
@@ -713,12 +715,12 @@
     "samlRetryAfterAdministrator": "Administrator yoxladıqdan sonra yenidən daxil olun.",
     "samlResponseInvalid": "Şirkət girişi cavabını təsdiqləmək mümkün olmadı.",
     "samlResponseInvalidNext": "Yenidən daxil olmağa başlayın. Bu davam edərsə, təşkilatınızın administratorundan SAML parametrlərini yoxlamasını xahiş edin.",
-    "samlConfigurationInvalid": "Bu təşkilatın şirkət giriş ayarlarında istifadə edilə bilməyən bir dəyər var.",
-    "samlSettingsCheckNext": "Təşkilatınızın administratorundan şirkət giriş ayarlarını yoxlamağı xahiş edin.",
+    "samlConfigurationInvalid": "Bu təşkilatın şirkət girişi parametrlərində istifadə edilə bilməyən bir dəyər var.",
+    "samlSettingsCheckNext": "Təşkilatınızın administratorundan şirkət girişi parametrlərini yoxlamasını xahiş edin.",
     "accountAlreadyExistsForEmailAddress": "Bu e-poçt ünvanı üçün artıq hesab mövcuddur.",
     "accountEmailCouldNotAdmittedFor": "Hesab e-poçtu göndərilə bilmədi.",
-    "administratorSettingsDoNotMeetServer": "Administrator ayarları server tələblərinə cavab vermir.",
-    "administratorSettingsNotAvailableCurrentAccount": "Cari hesab üçün administrator ayarları mövcud deyil.",
+    "administratorSettingsDoNotMeetServer": "Administrator parametrləri server tələblərinə cavab vermir.",
+    "administratorSettingsNotAvailableCurrentAccount": "Cari hesab üçün administrator parametrləri mövcud deyil.",
     "anotherAdministratorAlreadyCompletedServerSetup": "Başqa bir administrator artıq server quraşdırmasını tamamlayıb.",
     "anotherServerOperationTemporarilyLockedAccount": "Başqa bir server əməliyyatı hesab yaddaşını müvəqqəti olaraq kilidləyib.",
     "anotherServerOperationTemporarilyLockedDatabase": "Başqa bir server əməliyyatı verilənlər bazasını müvəqqəti olaraq kilidlədiyi üçün ixrac davam edə bilmədi.",
@@ -729,45 +731,45 @@
     "askOrganizationAdministratorToAllow": "Təşkilat administratorundan və ya komanda sahəsinin sahibindən buna icazə verməsini xahiş edin.",
     "askServerAdministratorCheckEmailDelivery": "Server administratorundan e-poçt çatdırılmasını yoxlamasını xahiş edin, sonra yenidən cəhd edin.",
     "backupArtifactNotCompleteYet": "Ehtiyat nüsxə faylı hələ tamamlanmayıb.",
-    "backupStateNoLongerPermitsControl": "Ehtiyat nüsxənin cari vəziyyəti artıq həmin əməliyyata icazə vermir.",
+    "backupStateNoLongerPermitsControl": "Ehtiyat nüsxəsinin cari vəziyyəti artıq həmin əməliyyata icazə vermir.",
     "causeCouldNotDetermined": "Səbəb müəyyən edilə bilmədi.",
     "changeSaveReceiptAndSynchronizationState": "Dəyişiklik yadda saxlanmadı və səhifə məzmunu dəyişməz qaldı.",
     "checkCurrentBackupBeforeRetrying": "Yenidən cəhd etməzdən əvvəl cari ehtiyat nüsxəsini yoxlayın.",
     "checkCurrentJobStateBeforeDeciding": "Yenidən cəhd edib-etməməyə qərar verməzdən əvvəl işin cari vəziyyətini yoxlayın.",
     "checkCurrentListBeforeTryingDifferent": "Başqa bir elementlə cəhd etməzdən əvvəl cari siyahını yoxlayın.",
-    "checkCurrentServerSettingsBeforeTrying": "Yenidən cəhd etməzdən əvvəl cari server ayarlarını yoxlayın.",
+    "checkCurrentServerSettingsBeforeTrying": "Yenidən cəhd etməzdən əvvəl cari server parametrlərini yoxlayın.",
     "checkCurrentServerSetupStateBefore": "Yenidən cəhd etməzdən əvvəl cari server quraşdırma vəziyyətini yoxlayın.",
     "checkCurrentStateAndUseNew": "Cari vəziyyəti yoxlayın və yalnız ehtiyacınız varsa yeni ehtiyat nüsxəsinə başlayın.",
-    "checkEmailAndPassword": "E-poçtu və şifrəni yoxlayın.",
-    "checkServerSecretStorageThenSave": "Serverdə məxfi məlumatların saxlanmasını yoxlayın, sonra eyni ayarları yenidən yadda saxlayın.",
-    "checkServerStateThenLoadSettings": "Serverin vəziyyətini yoxlayın, sonra ayarları yenidən yükləyin.",
+    "checkEmailAndPassword": "E-poçtu və parolu yoxlayın.",
+    "checkServerSecretStorageThenSave": "Serverdə məxfi məlumatların saxlanmasını yoxlayın, sonra eyni parametrləri yenidən yadda saxlayın.",
+    "checkServerStateThenLoadSettings": "Serverin vəziyyətini yoxlayın, sonra parametrləri yenidən yükləyin.",
     "createNewBackupAndInspectServer": "Xəta təkrarlanarsa, yeni ehtiyat nüsxəsi yaradın və server yaddaşını yoxlayın.",
     "currentAccountNotAuthorizedForOperation": "Cari hesabın bu əməliyyat üçün icazəsi yoxdur.",
     "currentStateMustCheckedBeforeRetry": "Yenidən cəhdi təhlükəsiz hesab etməzdən əvvəl cari vəziyyət yoxlanılmalıdır.",
     "currentStateMustCheckedBeforeRetrying": "Yenidən cəhd etməzdən əvvəl cari vəziyyət yoxlanılmalıdır.",
     "dnsVerificationServiceTemporarilyUnavailable": "DNS yoxlama xidməti müvəqqəti olaraq əlçatan deyil.",
     "doNotAssumeUnchangedRetrySafe": "Server yaddaşı bərpa olunana qədər yenidən cəhdin təhlükəsiz olduğunu güman etməyin.",
-    "doNotKeepRetryingIdentifierNew": "Bu sorğunu təkrar-təkrar cəhd etməyin; əvvəlcə yenidən yükləyin, sonra yeni cəhd təhlükəsizdir.",
+    "doNotKeepRetryingIdentifierNew": "Bu sorğunu təkrarlamağa davam etməyin. Əvvəlcə yenidən yükləyin, sonra yeni cəhd təhlükəsizdir.",
     "doNotResumeFailedJobStart": "Uğursuz işi davam etdirməyin; əvəzinə yeni ixraca başlayın.",
-    "doNotRetryBeforeLoadingLatest": "Ən son server ayarlarını yükləyənə qədər yenidən cəhd etməyin.",
-    "doNotRetryDirectRequestUnchanged": "Bu yükləməni olduğu kimi yenidən cəhd etməyin; davam etdirilə bilən yükləmədən istifadə edin.",
-    "doNotRetryDirectRequestUnchanged2": "Bu yükləməni olduğu kimi yenidən cəhd etməyin; davam etdirilə bilən arxiv yükləməsindən istifadə edin.",
+    "doNotRetryBeforeLoadingLatest": "Ən son server parametrlərini yükləyənə qədər yenidən cəhd etməyin.",
+    "doNotRetryDirectRequestUnchanged": "Bu yükləməni olduğu kimi təkrarlamayın. Davam etdirilə bilən yükləmədən istifadə edin.",
+    "doNotRetryDirectRequestUnchanged2": "Bu yükləməni olduğu kimi təkrarlamayın. Davam etdirilə bilən arxiv yükləməsindən istifadə edin.",
     "doNotRetrySetupRequestSign": "Bu quraşdırma sorğusunu yenidən cəhd etməyin; mövcud administrator hesabı ilə daxil olun.",
-    "doNotReuseInvalidArtifactCreate": "Etibarsız ehtiyat nüsxə faylını təkrar istifadə etməyin; yeni ehtiyat nüsxəsi yaradın.",
+    "doNotReuseInvalidArtifactCreate": "Etibarsız ehtiyat nüsxə faylından təkrar istifadə etməyin. Yeni ehtiyat nüsxəsi yaradın.",
     "doNotReuseLinkNewAction": "Bu linkdən yenidən istifadə etməyin; yeni əməliyyat təhlükəsizdir.",
-    "emailOrPasswordDidNotMatch": "E-poçt və ya şifrə uyğun gəlmədi.",
+    "emailOrPasswordDidNotMatch": "E-poçt və ya parol uyğun gəlmədi.",
     "externalSignInProviderCouldNot": "Xarici giriş provayderi sorğunu tamamlaya bilmədi.",
     "fileLargerThanOneDirectUpload": "Bu fayl birbaşa tək yükləmə üçün çox böyükdür.",
-    "formStorageTemporarilyLockedByAnother": "Form yaddaşı başqa server əməliyyatı tərəfindən müvəqqəti olaraq kilidlənib.",
+    "formStorageTemporarilyLockedByAnother": "Forma yaddaşı başqa server əməliyyatı tərəfindən müvəqqəti olaraq kilidlənmişdi.",
     "leafenArchiveLargerThanOneDirect": "Bu Leafen arxivi birbaşa tək idxal üçün çox böyükdür.",
     "leafenDidNotReceiveServerResponse": "Leafen server cavabı almadı.",
     "leafenRebuildingOrganizationStorageUsageState": "Leafen təşkilat yaddaşının istifadə vəziyyətini yenidən qurur.",
     "leafenServiceCouldNotCompleteOperation": "Leafen xidməti əməliyyatı tamamlaya bilmədi.",
     "isolatedRecordNotAppliedYourRequested": "Yarımçıq qeyd kənara qoyuldu, dəyişikliyiniz yadda saxlanmadı və səhifənin məzmunu dəyişməz qaldı.",
-    "jobCannotRetriedStartReplacementExport": "Bu iş yenidən cəhd edilə bilməz; əvəzedici ixracı başladın.",
+    "jobCannotRetriedStartReplacementExport": "Bu işi təkrarlamaq mümkün deyil. Onun yerinə yeni ixrac başladın.",
     "jobSArchiveNotPublishedAnd": "Bu işin arxivi yaradılmadı və mənbə iş sahəsi dəyişdirilmədi.",
     "keepDiagnosticReferenceAndAskServer": "Diaqnostik istinadı saxlayın və server administratorundan server yaddaşını bərpa etməsini xahiş edin.",
-    "lastConfirmedSavedStateRestoredSo": "Son təsdiqlənmiş yadda saxlanılmış vəziyyət bərpa edildi, buna görə də eyni dəyişikliyi yenidən cəhd etmək təhlükəsizdir.",
+    "lastConfirmedSavedStateRestoredSo": "Son təsdiqlənmiş yadda saxlanılmış vəziyyət bərpa edildi, buna görə də eyni dəyişikliyi təkrarlamaq təhlükəsizdir.",
     "loadCurrentReportAndUseNew": "Cari hesabatı yükləyin, sonra yenidən yeniləyin.",
     "loadCurrentReportBeforeRefreshingAgain": "Yenidən yeniləməzdən əvvəl cari hesabatı yükləyin.",
     "loadCurrentReportBeforeTryingAgain": "Yenidən cəhd etməzdən əvvəl cari hesabatı yükləyin.",
@@ -776,19 +778,22 @@
     "noNewSignInSessionCreated": "Yeni giriş sessiyası yaradılmadı və mövcud sessiyalar dəyişdirilmədi.",
     "notKnownWhetherRetryingSafeUntil": "Cari vəziyyət yoxlanılana qədər yenidən cəhdin təhlükəsiz olub-olmadığı bilinmir.",
     "organizationStorageAuthorityInconsistent": "Təşkilatın yaddaş istifadəsi qeydi uyğunsuzdur.",
-    "organizationDlpBlocksOperation": "Təşkilatınızın məlumat itkisinin qarşısının alınması siyasəti buna mane olur.",
+    "organizationDlpBlocksOperation": "Təşkilatınızın məlumat itkisindən qorunma siyasəti buna mane olur.",
     "takeOutTermOrAskAboutDlp": "Hər hansı həssas termini çıxarıb yenidən cəhd edin və ya əmin deyilsinizsə, təşkilat administratorundan soruşun.",
     "organizationSettingsDoNotAllowOperation": "Təşkilatınızın və ya komanda sahəsinizin parametrləri buna icazə vermir.",
     "organizationStorageLimitWouldExceeded": "Təşkilatın yaddaş həddi aşılacaq.",
     "serverDiskAlmostFull": "Serverin diski demək olar ki, dolub.",
     "askServerAdministratorToFreeSpace": "Serverin administratorundan yer boşaltmağı xahiş edin; yer açılan kimi yenidən işləyəcək.",
-    "safeRetryOnceServerHasRoom": "Serverdə yer açıldıqdan sonra eyni işi yenidən təhlükəsiz şəkildə cəhd edə bilərsiniz.",
+    "safeRetryOnceServerHasRoom": "Serverdə yer açıldıqdan sonra eyni əməliyyatı təhlükəsiz şəkildə təkrarlaya bilərsiniz.",
+    "serverStoppedInThisStep": "Server bu addımın gedişində üç dəfə dayandı; çox güman ki yaddaşı çatmadı.",
+    "askServerAdministratorForMoreMemory": "Serverin administratorundan ona daha çox yaddaş verməsini xahiş edin; serverin yaddaşı artanda bu əməliyyat baş tutacaq.",
+    "safeRetryOnceServerHasMoreMemory": "Serverin daha çox yaddaşı olduqda eyni şeyi yenidən sınamaq təhlükəsizdir.",
     "serverDiskTooSmall": "Serverin diski bunu saxlamaq üçün çox kiçikdir.",
     "askServerAdministratorForLargerDisk": "Server administratorundan daha böyük disk istəyin.",
     "freeServerDiskOrMoveDataFolder": "Serverin diskində boş yer açın və ya məlumat qovluğunu daha böyük diskə köçürün; yer olduqda yenidən işləyəcək.",
     "moveDataFolderToLargerDisk": "Məlumat qovluğunu daha böyük diskə köçürün.",
-    "railwayVolumeAlmostFull": "Serverin Railway həcmi demək olar ki, doludur.",
-    "railwayVolumeTooSmall": "Serverin Railway həcmi bunu saxlamaq üçün çox kiçikdir.",
+    "railwayVolumeAlmostFull": "Serverin Railway diski (volume) demək olar ki, doludur.",
+    "railwayVolumeTooSmall": "Serverin Railway diski (volume) bunu saxlamaq üçün çox kiçikdir.",
     "growRailwayVolume": "Railway layihəsində xidmətə qoşulmuş volume-u açın və Live Resize seçin. Volume-lar Hobby və Pro planlarında böyüdülə bilər; Trial və ya Free planında volume 0,5 GB olaraq qalır.",
     "storedFilesDiskAway": "Bu serverin faylları saxladığı disk qoşulmayıb.",
     "askServerAdministratorToConnectDisk": "Serverin administratorundan onu qoşmasını xahiş edin; geri qayıdandan sonra yenidən işləyəcək.",
@@ -803,38 +808,38 @@
     "requestIdentifierBelongsDifferentOperation": "Bu sorğu artıq fərqli əməliyyat üçün istifadə edilib.",
     "requestIdentifierBelongsDifferentReportRefresh": "Bu sorğu artıq fərqli hesabat yeniləməsi üçün istifadə edilib.",
     "requestedItemNoLongerExistsOr": "Sorğuda göstərilən element artıq mövcud deyil və ya bu hesab üçün görünmür.",
-    "retryExportAfterOtherServerOperation": "Digər server əməliyyatı bitdikdən sonra bu ixracı yenidən cəhd edin.",
-    "retryExportJobAfterServerStorage": "Server yaddaşı bərpa olunduqdan sonra bu ixrac işini yenidən cəhd edin.",
+    "retryExportAfterOtherServerOperation": "Digər server əməliyyatı bitdikdən sonra bu ixracı təkrarlayın.",
+    "retryExportJobAfterServerStorage": "Server yaddaşı bərpa olunduqdan sonra bu ixrac işini təkrarlayın.",
     "retryOnlyAfterAccountOrPermission": "Yalnız hesab və ya icazə dəyişdikdən sonra yenidən cəhd edin.",
-    "retryOnlyAfterOrganizationSettingChanges": "Yalnız həmin ayar dəyişdikdən sonra yenidən cəhd edin.",
-    "retrySameContentChangeAfterOther": "Digər server əməliyyatı bitdikdən sonra eyni məzmun dəyişikliyini yenidən cəhd edin.",
-    "retrySameContentChangeAfterServer": "Server yaddaşı bərpa olunduqdan sonra eyni məzmun dəyişikliyini yenidən cəhd edin.",
-    "retrySameContentChangeNow": "Eyni məzmun dəyişikliyini indi yenidən cəhd edin.",
+    "retryOnlyAfterOrganizationSettingChanges": "Yalnız həmin parametr dəyişdikdən sonra yenidən cəhd edin.",
+    "retrySameContentChangeAfterOther": "Digər server əməliyyatı bitdikdən sonra eyni məzmun dəyişikliyini təkrarlayın.",
+    "retrySameContentChangeAfterServer": "Server yaddaşı bərpa olunduqdan sonra eyni məzmun dəyişikliyini təkrarlayın.",
+    "retrySameContentChangeNow": "Eyni məzmun dəyişikliyini indi təkrarlayın.",
     "changeTooLargeForOneChange": "Bu, bir dəfəyə dəyişmək üçün çox böyükdür. Bir dəyişiklik mətn daxil olmaqla 64 MB-a qədərdir.",
     "pageKeepsWhatItHadBefore": "Səhifə əvvəlki vəziyyətindədir.",
-    "makeTheChangeInParts": "Bunu hissələrlə edin: əvvəlcə böyük açılan-qapanan blokun və ya bölmənin içindəki blokları hissələrlə silin, uzun mətni isə hissələrlə yapışdırın.",
+    "makeTheChangeInParts": "Bunu hissələrlə edin: əvvəlcə böyük açılıb-yığılan blokun və ya bölmənin içindəki blokları hissələrlə silin, uzun mətni isə hissələrlə yapışdırın.",
     "sameSizeIsRefusedAgain": "Eyni ölçü yenidən rədd edilir; bölündükdən sonra yenidən cəhd etmək təhlükəsizdir.",
     "linkCannotBeKeptHere": "Bu dəyişiklik burada əlaqələndirilə bilməyən səhifə və ya bloku əlaqələndirir.",
     "chooseAnotherPageOrRefresh": "Başqa səhifə seçin və ya səhifəni yeniləyib yenidən cəhd edin.",
-    "sameLinkIsRefusedAgain": "Eyni elementi yenidən əlaqələndirmək yenidən rədd edilir.",
-    "retrySameDomainVerificationAfterDns": "DNS təsdiqləmə xidməti bərpa olunduqdan sonra eyni domen təsdiqini yenidən cəhd edin.",
-    "retrySameFileOperationAfterOther": "Digər server əməliyyatı bitdikdən sonra eyni fayl əməliyyatını yenidən cəhd edin.",
-    "retrySameFileOperationAfterServer": "Server yaddaşı bərpa olunduqdan sonra eyni fayl əməliyyatını yenidən cəhd edin.",
-    "retrySameFormOperationAfterOther": "Digər server əməliyyatı bitdikdən sonra eyni forma əməliyyatını yenidən cəhd edin.",
-    "retrySameFormOperationAfterServer": "Server yaddaşı bərpa olunduqdan sonra eyni forma əməliyyatını yenidən cəhd edin.",
-    "retrySameOperationAfterOtherServer": "Digər server əməliyyatı bitdikdən sonra eyni əməliyyatı yenidən cəhd edin.",
-    "retrySameOperationAfterServerStorage": "Server yaddaşı bərpa olunduqdan sonra eyni əməliyyatı yenidən cəhd edin.",
+    "sameLinkIsRefusedAgain": "Eyni elementi yenidən əlaqələndirsəniz, yenə rədd ediləcək.",
+    "retrySameDomainVerificationAfterDns": "DNS təsdiqləmə xidməti bərpa olunduqdan sonra eyni domen təsdiqini təkrarlayın.",
+    "retrySameFileOperationAfterOther": "Digər server əməliyyatı bitdikdən sonra eyni fayl əməliyyatını təkrarlayın.",
+    "retrySameFileOperationAfterServer": "Server yaddaşı bərpa olunduqdan sonra eyni fayl əməliyyatını təkrarlayın.",
+    "retrySameFormOperationAfterOther": "Digər server əməliyyatı bitdikdən sonra eyni forma əməliyyatını təkrarlayın.",
+    "retrySameFormOperationAfterServer": "Server yaddaşı bərpa olunduqdan sonra eyni forma əməliyyatını təkrarlayın.",
+    "retrySameOperationAfterOtherServer": "Digər server əməliyyatı bitdikdən sonra eyni əməliyyatı təkrarlayın.",
+    "retrySameOperationAfterServerStorage": "Server yaddaşı bərpa olunduqdan sonra eyni əməliyyatı təkrarlayın.",
     "returnSignInWithExistingAccount": "Mövcud hesabla daxil olmağa qayıdın.",
-    "reviewAndCorrectEnteredServerSettings": "Daxil edilmiş server ayarlarını nəzərdən keçirin və düzəldin.",
+    "reviewAndCorrectEnteredServerSettings": "Daxil edilmiş server parametrlərini nəzərdən keçirin və düzəldin.",
     "reviewEnteredValuesAndCorrectHighlighted": "Daxil edilmiş dəyərləri nəzərdən keçirin və vurğulanmış məlumatı düzəldin.",
     "safeRetryAfterEmailDeliveryRestored": "E-poçt çatdırılması bərpa olunduqdan sonra yenidən cəhd etmək təhlükəsizdir.",
     "safeRetryAfterServerResourceChecks": "Server resurs yoxlamaları bərpa olunduqdan sonra yenidən cəhd etmək təhlükəsizdir.",
     "safeRetryAfterTemporaryLockClears": "Müvəqqəti kilid aradan qalxdıqdan sonra yenidən cəhd etmək təhlükəsizdir.",
-    "safeRetryRead": "Bu oxuma əməliyyatını yenidən cəhd etmək təhlükəsizdir.",
-    "safeRetrySameAuthenticationOperationAfter": "Yaddaş bərpa olunduqdan sonra eyni autentifikasiya əməliyyatını yenidən cəhd etmək təhlükəsizdir.",
-    "safeRetrySameContentChangeAfter": "Müvəqqəti kilid aradan qalxdıqdan sonra eyni məzmun dəyişikliyini yenidən cəhd etmək təhlükəsizdir.",
-    "safeRetrySameContentChangeAfter2": "Yaddaş bərpa olunduqdan sonra eyni məzmun dəyişikliyini yenidən cəhd etmək təhlükəsizdir.",
-    "safeRetrySameDlpPolicySave": "Yaddaş bərpa olunduqdan sonra eyni DLP siyasətinin yadda saxlanmasını yenidən cəhd etmək təhlükəsizdir.",
+    "safeRetryRead": "Bu oxuma əməliyyatını təkrarlamaq təhlükəsizdir.",
+    "safeRetrySameAuthenticationOperationAfter": "Yaddaş bərpa olunduqdan sonra eyni autentifikasiya əməliyyatını təkrarlamaq təhlükəsizdir.",
+    "safeRetrySameContentChangeAfter": "Müvəqqəti kilid aradan qalxdıqdan sonra eyni məzmun dəyişikliyini təkrarlamaq təhlükəsizdir.",
+    "safeRetrySameContentChangeAfter2": "Yaddaş bərpa olunduqdan sonra eyni məzmun dəyişikliyini təkrarlamaq təhlükəsizdir.",
+    "safeRetrySameDlpPolicySave": "Yaddaş bərpa olunduqdan sonra eyni DLP siyasətini yenidən yadda saxlamaq təhlükəsizdir.",
     "safeRetrySameDlpPolicySave2": "Müvəqqəti kilid aradan qalxdıqdan sonra eyni DLP siyasətini yenidən yadda saxlamağa cəhd etmək təhlükəsizdir.",
     "safeRetrySameDomainVerificationAfter": "Xidmət bərpa olunduqdan sonra eyni domen təsdiqini yenidən yerinə yetirməyə cəhd etmək təhlükəsizdir.",
     "safeRetrySameFileOperationAfter": "Yaddaş əlçatan olduqdan sonra eyni fayl əməliyyatını yenidən yerinə yetirməyə cəhd etmək təhlükəsizdir.",
@@ -844,7 +849,7 @@
     "safeRetrySameFormOperationAfter2": "Müvəqqəti kilid aradan qalxdıqdan sonra eyni forma əməliyyatını yenidən yerinə yetirməyə cəhd etmək təhlükəsizdir.",
     "safeRetrySameOperationAfterStorage": "Yaddaş bərpa olunduqdan sonra eyni əməliyyatı yenidən yerinə yetirməyə cəhd etmək təhlükəsizdir.",
     "safeRetrySameOperationAfterTemporary": "Müvəqqəti kilid aradan qalxdıqdan sonra eyni əməliyyatı yenidən yerinə yetirməyə cəhd etmək təhlükəsizdir.",
-    "safeRetrySameSettingsAfterSecret": "Gizli yaddaş bərpa olunduqdan sonra eyni parametrləri yenidən yadda saxlamağa cəhd etmək təhlükəsizdir.",
+    "safeRetrySameSettingsAfterSecret": "Məxfi məlumatların yaddaşı bərpa olunduqdan sonra eyni parametrləri yenidən yadda saxlamaq təhlükəsizdir.",
     "safeRetrySameSettingsSaveAfter": "Yanlış dəyərləri düzəltdikdən sonra eyni parametrləri yenidən yadda saxlamağa cəhd etmək təhlükəsizdir.",
     "safeRetryWithSameJobIdentifier": "Eyni işi yenidən yerinə yetirməyə cəhd etmək təhlükəsizdir.",
     "safeRetryWithSameJobIdentity": "Eyni işi yenidən yerinə yetirməyə cəhd etmək təhlükəsizdir.",
@@ -870,28 +875,28 @@
     "serverCouldNotLoadBackupState": "Server həmin ehtiyat nüsxə vəziyyətini yükləyə bilmədi.",
     "serverCouldNotProtectAdministratorSecret": "Server administratorun gizli dəyərlərini qoruya bilmədi.",
     "serverCouldNotReadAdministratorState": "Server administrator vəziyyətini oxuya bilmədi.",
-    "serverCouldNotReadOneExact": "Server ardıcıl hesabat görüntüsünü oxuya bilmədi.",
+    "serverCouldNotReadOneExact": "Server hesabatın bütöv anlıq görüntüsünü oxuya bilmədi.",
     "serverDetectedAndIsolatedIncompleteContent": "Server natamam məzmun qeydini aşkar edib kənara qoydu.",
-    "serverFileStorageTemporarilyUnavailable": "Server fayl yaddaşı müvəqqəti olaraq əlçatan deyil.",
-    "serverFormStorageTemporarilyUnavailable": "Server form yaddaşı müvəqqəti olaraq əlçatan deyil.",
-    "serverPageContentStorageTemporarilyUnavailable": "Server səhifə məzmunu yaddaşı müvəqqəti olaraq əlçatan deyil.",
+    "serverFileStorageTemporarilyUnavailable": "Serverin fayl yaddaşı müvəqqəti olaraq əlçatan deyil.",
+    "serverFormStorageTemporarilyUnavailable": "Serverin forma yaddaşı müvəqqəti olaraq əlçatan deyil.",
+    "serverPageContentStorageTemporarilyUnavailable": "Serverin səhifə məzmunu yaddaşı müvəqqəti olaraq əlçatan deyil.",
     "serverSettingsChangedAfterScreenLoaded": "Bu ekran yükləndikdən sonra server parametrləri dəyişdi.",
     "serverStorageTemporarilyUnavailable": "Server yaddaşı müvəqqəti olaraq əlçatan deyil.",
     "serverStorageTemporarilyUnavailableSoArchive": "Server yaddaşı müvəqqəti olaraq əlçatan olmadığı üçün arxiv yaradıla bilmədi.",
     "serverStorageTemporarilyUnavailableSoDlp": "Server yaddaşı müvəqqəti olaraq əlçatan olmadığı üçün DLP siyasəti yadda saxlanıla bilmədi.",
     "signInAttemptIdentifierAlreadyBelongs": "Bu giriş cəhdi artıq fərqli məlumatlarla istifadə edilib.",
-    "signInOrAccountActionLink": "Giriş və ya hesab əməliyyatı keçidi artıq etibarlı deyil.",
-    "signInWithAuthorizedAccountOr": "İcazəli hesabla daxil olun və ya administratorə giriş üçün müraciət edin.",
+    "signInOrAccountActionLink": "Giriş və ya hesab əməliyyatı linki artıq etibarlı deyil.",
+    "signInWithAuthorizedAccountOr": "İcazəli hesabla daxil olun və ya giriş icazəsi üçün administratora müraciət edin.",
     "signInWithExistingAdministratorAccount": "Mövcud administrator hesabı ilə daxil olun.",
-    "signInWithServerAdministratorAccount": "Server administratori hesabı ilə daxil olun və ya başqa administratorə giriş üçün müraciət edin.",
+    "signInWithServerAdministratorAccount": "Server administratoru hesabı ilə daxil olun və ya giriş icazəsi üçün başqa administratora müraciət edin.",
     "startAccountActionAgainGetNew": "Yeni link əldə etmək üçün hesab əməliyyatını yenidən başladın.",
-    "startReplacementExportFromLatestWorkspace": "Ən son iş sahəsindən əvəzedici ixracı başladın.",
+    "startReplacementExportFromLatestWorkspace": "İş sahəsinin ən son vəziyyətindən yeni ixrac başladın.",
     "storedBackupDidNotMatchVerified": "Saxlanılmış ehtiyat nüsxə yoxlanılmış faylla uyğun gəlmədi.",
     "submittedInformationDidNotMeetOperation": "Göndərilən məlumat əməliyyat tələblərinə uyğun gəlmədi.",
     "tooManyRequestsLimited": "Çox sayda sorğu göndərildiyi üçün bu əməliyyat məhdudlaşdırılıb.",
     "tooManyRequestsMadeSoOperation": "Çox sayda sorğu göndərildiyi üçün bu əməliyyat müvəqqəti məhdudlaşdırılıb.",
     "tooManyWrongProofs": "Şəxsiyyətinizi təsdiqləmək çox dəfə uğursuz oldu, buna görə bir müddət dayandırıldı.",
-    "tryAgainAfterServerStorageRecovers": "Server anbarı bərpa olunduqdan sonra yenidən cəhd edin.",
+    "tryAgainAfterServerStorageRecovers": "Server yaddaşı bərpa olunduqdan sonra yenidən cəhd edin.",
     "tryAgainInHours_one": "Təxminən bir saatdan sonra yenidən cəhd edin.",
     "tryAgainInHours_other": "Təxminən {{count}} saatdan sonra yenidən cəhd edin.",
     "tryAgainInMinutes_one": "Təxminən bir dəqiqədən sonra yenidən cəhd edin.",
@@ -901,9 +906,9 @@
     "useAnotherSignInMethodOr": "Başqa giriş üsulundan istifadə edin və ya bu provayderlə sonra yenidən cəhd edin.",
     "useResumableArchiveUploadSoProgress": "Saxlanılmış vəziyyətdən davam etmək üçün davam etdirilə bilən arxiv yükləməsindən istifadə edin.",
     "useResumableUploadSoProgressCan": "Saxlanılmış vəziyyətdən davam etmək üçün davam etdirilə bilən yükləmədən istifadə edin.",
-    "waitForCompletionThenRetryDownload": "Tamamlanmasını gözləyin, sonra endirməni yenidən cəhd edin.",
+    "waitForCompletionThenRetryDownload": "Tamamlanmasını gözləyin, sonra endirməni təkrarlayın.",
     "waitForOtherServerOperationFinish": "Digər server əməliyyatı bitənədək gözləyin, sonra yenidən cəhd edin.",
-    "waitForStorageReconciliationAdvanceThen": "Anbarın uyğunlaşması üçün bir az gözləyin, sonra eyni əməliyyatı yenidən cəhd edin.",
+    "waitForStorageReconciliationAdvanceThen": "Yaddaş məlumatlarının yenilənməsi üçün bir az gözləyin, sonra eyni əməliyyatı təkrarlayın.",
     "waitMomentBeforeTryingAgain": "Yenidən cəhd etməzdən əvvəl bir az gözləyin.",
     "workspaceChangedWhileExportRunning": "İxrac davam edərkən iş sahəsi dəyişdi.",
     "youNotSignedInAndNo": "Daxil olmamışdınız və hesab məlumatlarında heç bir dəyişiklik edilmədi.",
@@ -911,13 +916,13 @@
     "unlockPageThenTryAgain": "Səhifə menyusundan səhifənin kilidini özünüz üçün və ya hamı üçün açın, sonra yenidən cəhd edin.",
     "safeToRetryAfterUnlocking": "Səhifənin kilidini açdıqdan sonra yenidən cəhd etmək təhlükəsizdir.",
     "databaseIsLocked": "Verilənlər bazası kilidlidir, ona görə də onun xüsusiyyətləri və görünüşləri dəyişdirilə bilməz.",
-    "unlockDatabaseThenTryAgain": "Verilənlər bazasının “Kilid” düyməsindən onun kilidini özünüz üçün və ya hamı üçün açın, sonra yenidən cəhd edin.",
-    "databaseEditorsCanUnlock": "Verilənlər bazasını yalnız redaktə edə bilən şəxs kilidini aça bilər.",
+    "unlockDatabaseThenTryAgain": "Verilənlər bazasının “Kilidli” düyməsindən onun kilidini özünüz üçün və ya hamı üçün açın, sonra yenidən cəhd edin.",
+    "databaseEditorsCanUnlock": "Verilənlər bazasının kilidini yalnız onu redaktə edə bilən şəxs aça bilər.",
     "safeToRetryAfterDatabaseUnlocked": "Verilənlər bazasının kilidi açıldıqdan sonra yenidən cəhd etmək təhlükəsizdir.",
     "rowMoveNeedsFullAccess": "Onu köçürmək üçün ona tam giriş, köçürüləcəyi yerə isə redaktə icazəsi lazımdır.",
     "askFullAccessHolderToMoveIt": "Tam giriş icazəsi olan birindən onu köçürməsini xahiş edin və ya redaktə edə bildiyiniz yer seçin.",
     "rowMoveRefusedUntilAccess": "Həmin icazə sizdə olana qədər onu köçürmək yenidən rədd ediləcək.",
-    "otherWorkspaceCantMoveOrLink": "Elementləri iş sahələri arasında köçürmək və ya bağlamaq mümkün deyil.",
+    "otherWorkspaceCantMoveOrLink": "Elementləri iş sahələri arasında köçürmək və ya əlaqələndirmək mümkün deyil.",
     "makeItAnewInThatWorkspace": "Onu həmin iş sahəsində yaradın və məzmununu ora köçürün. Bütöv səhifəni Köçür menyusundan iş sahəsini seçərək ora köçürmək və ya kopyalamaq olar.",
     "otherWorkspaceRefusedAgain": "Yenidən cəhd etmək eyni səbəbdən rədd edilir.",
     "destinationReadOnly": "Köçürüləcəyi səhifə yalnız baxmaq və ya şərh yazmaq imkanı verdiyi üçün redaktə edilə bilməz.",
@@ -933,7 +938,7 @@
     "retryAfterTakingContentAnew": "Serverdən yenidən yüklədikdən sonra yenidən cəhd edin.",
     "propertyUsedByViewOrDependency": "Bu xüsusiyyət indi dəyişdirilə bilməz: o, başlıq xüsusiyyətidir və ya Silinmiş xüsusiyyətlər siyahısındadır.",
     "changeWhatUsesPropertyFirst": "Xüsusiyyətin indiki vəziyyətini görmək üçün səhifəni yenidən yükləyin.",
-    "retryAfterChangingWhatUsesProperty": "Onu dəyişmək üçün əvvəlcə silinmiş xüsusiyyəti bərpa edin.",
+    "retryAfterChangingWhatUsesProperty": "Silinmiş xüsusiyyəti dəyişmək üçün əvvəlcə onu bərpa edin.",
     "workspaceAlreadyHasContentForArchive": "Bu iş sahəsində artıq məzmun var, ona görə Leafen arxivi buraya yerləşdirilə bilməz.",
     "makeNewWorkspaceToImportArchive": "Yeni iş sahəsi yaradın və bu arxivi ora idxal edin.",
     "retryInNewWorkspace": "Onu yeni iş sahəsində yenidən idxal edə bilərsiniz.",
@@ -959,8 +964,11 @@
     "archiveChangedSince": "Səhifə bu arada başqa yerdə arxivləndi və ya arxivdən çıxarıldı, ona görə burada edilən dəyişiklik tətbiq olunmadı.",
     "placeChangedSince": "Səhifə bu arada başqa yerə köçürüldü, ona görə burada edilən köçürmə tətbiq olunmadı.",
     "trashChangedSince": "Səhifə bu arada başqa yerdə Zibil qutusuna köçürüldü və ya bərpa edildi, ona görə burada edilən dəyişiklik tətbiq olunmadı.",
-    "viewChangedSince": "Bu görünüş bu arada başqa yerdə silindi və ya eyni tənzimləmə dəyişdirildi, ona görə burada edilən dəyişiklik tətbiq olunmadı.",
+    "viewChangedSince": "Bu görünüş bu arada başqa yerdə silindi və ya eyni parametr dəyişdirildi, ona görə burada edilən dəyişiklik tətbiq olunmadı.",
     "databaseItemGoneSince": "Bu verilənlər bazası elementi bu arada başqa yerdə həmişəlik silindi və ya sizin üçün bağlandı, ona görə burada edilən dəyişiklik tətbiq olunmadı.",
+    "blockKindKept": "Sinxron kopyaların göstərdiyi və ya içində fayl, yaxud verilənlər bazası olan blok başqa növə çevrilsə, həmin məzmunu itirərdi, ona görə olduğu kimi saxlanıldı.",
+    "addBlockBelowInstead": "Orada mətn lazımdırsa, altına yeni blok əlavə edin.",
+    "sameTurnIsRefusedAgain": "Eyni blokla yenidən cəhd etmək nəticəni dəyişməyəcək.",
     "changeAgainAsItStands": "İndi necə olduğunu yoxlayın və hələ də istəyirsinizsə, yenidən dəyişdirin.",
     "tryAgainAsItStands": "İndiki vəziyyətdən yenidən dəyişdirmək təhlükəsizdir.",
     "tryAgainOnceDatabaseItemRestored": "Element bərpa olunana qədər yenidən cəhd etmək nəticə verməyəcək.",
@@ -968,7 +976,7 @@
     "takeCommaOutOrSplitOption": "Vergülü çıxarın və ya onu iki seçimə ayırın.",
     "optionRefusedUntilRenamed": "Adı dəyişdikdən sonra yenidən cəhd edin.",
     "optionNameTaken": "Bu xüsusiyyətdə artıq həmin adla seçim var.",
-    "useAnotherOptionName": "Başqa ad istifadə edin və ya artıq mövcud olan seçimi seçin.",
+    "useAnotherOptionName": "Başqa addan istifadə edin və ya artıq mövcud olan seçimi seçin.",
     "optionsInUseLeftOut": "Bu dəyişiklik səhifələrin istifadə etdiyi seçimləri kənarda qoyur.",
     "keepOptionsOrDeleteOneByOne": "Həmin seçimləri saxlayın və ya hər seçimin menyusundan onları bir-bir silin.",
     "optionsRefusedUntilKeptOrDeleted": "Olduğu kimi yenidən cəhd etmək eyni səbəbdən rədd edilir.",

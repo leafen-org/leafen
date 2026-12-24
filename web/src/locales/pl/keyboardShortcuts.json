@@ -15,7 +15,7 @@
     "editMove": "Edycja i przenoszenie",
     "markdown": "Markdown",
     "commands": "Polecenia",
-    "slash": "Polecenia slash"
+    "slash": "Polecenia /"
   },
   "sections": {
     "popular": "Popularne",
@@ -23,7 +23,7 @@
     "editMove": "Edycja i przenoszenie",
     "markdown": "Styl Markdown",
     "commands": "Polecenia",
-    "slash": "Polecenia slash"
+    "slash": "Polecenia /"
   },
   "groups": {
     "at": "Polecenia @",
@@ -94,14 +94,14 @@
       "heading3": "Utwórz nagłówek H3",
       "bulleted": "Utwórz listę punktowaną",
       "numbered": "Utwórz listę numerowaną",
-      "todo": "Utwórz pole wyboru zadań",
+      "todo": "Utwórz zadanie z polem wyboru",
       "toggle": "Utwórz listę rozwijaną",
       "quote": "Utwórz blok cytatu"
     },
     "commands": {
-      "person": "Wspomnij osobę",
-      "page": "Wspomnij stronę",
-      "date": "Wspomnij datę",
+      "person": "Wspomnij o osobie",
+      "page": "Wspomnij o stronie",
+      "date": "Wspomnij o dacie",
       "remind": "Dodaj przypomnienie",
       "subPage": "Utwórz podstronę",
       "newPage": "Utwórz nową stronę w innym miejscu",
@@ -120,13 +120,13 @@
       "heading2": "Utwórz nagłówek H2",
       "heading3": "Utwórz nagłówek H3",
       "pageLink": "Utwórz link do strony",
-      "mention": "Wspomnij osobę lub stronę",
+      "mention": "Wspomnij o osobie lub stronie",
       "date": "Dodaj datę lub przypomnienie",
       "equation": "Dodaj równanie TeX",
       "emoji": "Otwórz wybór emoji",
       "image": "Prześlij lub osadź obraz",
       "pdf": "Osadź PDF",
-      "bookmark": "Utwórz zakładkę internetową",
+      "bookmark": "Utwórz zakładkę WWW",
       "video": "Prześlij lub osadź wideo",
       "audio": "Prześlij lub osadź dźwięk",
       "code": "Utwórz blok kodu",
@@ -137,7 +137,7 @@
       "delete": "Usuń bieżący blok",
       "toc": "Utwórz spis treści",
       "button": "Utwórz przycisk szablonu",
-      "breadcrumb": "Wstaw menu nawigacji",
+      "breadcrumb": "Wstaw ścieżkę nawigacji",
       "math": "Dodaj równanie matematyczne"
     }
   },
@@ -177,7 +177,7 @@
     "moveBlockUp": "Przenieś zaznaczony blok w górę",
     "moveBlockDown": "Przenieś zaznaczony blok w dół",
     "blockColor": "Zastosuj ostatni kolor",
-    "openBlockMenu": "Otwórz działania bloku",
+    "openBlockMenu": "Otwórz akcje bloku",
     "toggleAllToggles": "Rozwiń/zwiń wszystkie listy rozwijane",
     "suggestEdits": "Zaproponuj zmiany",
     "inlineEquation": "Równanie w tekście",
@@ -187,7 +187,7 @@
     "toggleCaption": "Podpis",
     "imageLink": "Link do obrazu",
     "fullScreen": "Pełny ekran",
-    "unsyncAllSynced": "Odłącz wszystkie",
+    "unsyncAllSynced": "Wyłącz synchronizację wszystkich",
     "turnInto": "Zmień blok na inny typ",
     "toggleHighContrast": "Przełącz tryb wysokiego kontrastu",
     "switchWorkspace": "Przełącz między przestrzeniami roboczymi"

@@ -3,21 +3,23 @@
   "loading": "Ladataan jaettua sivua",
   "unavailable": "Tämä jaettu sivu ei ole saatavilla",
   "tryAgain": "Yritä uudelleen",
-  "viewSecretTitle": "Tämä näkymälinkki vaatii salaisuuden",
+  "viewSecretTitle": "Tämä katselulinkki vaatii salaisuutensa",
   "viewSecretHint": "Syötä salaisuus, jonka sait linkistä erikseen. Älä liitä sitä keskusteluun.",
-  "viewSecretLabel": "Näkymän salaisuus",
+  "viewSecretLabel": "Katselulinkin salaisuus",
   "viewSecretOpen": "Avaa",
   "viewSecretWrong": "Salaisuus ei ole oikein. Muutama väärä yritys lisää sulkee tämän linkin.",
   "pageNotFound": "Tätä sivua ei löytynyt",
   "pageNotFoundBody": "Tarkista linkki. Sivu on ehkä siirretty tai poistettu, tai sinulla ei ole käyttöoikeutta.",
+  "serviceOff": "Tämä palvelu on pois päältä tällä palvelimella",
+  "serviceOffBody": "Palvelimen ylläpitäjä poisti palvelun {{name}} käytöstä, joten tämä osoite ei avaudu. Palvelun poistaminen käytöstä ei poista siitä mitään, ja osoite avautuu taas, kun palvelu on päällä.",
   "linkAccess": {
     "canEdit": "Tämän sivun organisaation jäsenet voivat muokata tätä sivua.",
     "canComment": "Tämän sivun organisaation jäsenet voivat kommentoida tätä sivua.",
-    "edit": "Muokkaa Leafenissa",
-    "comment": "Kommentoi Leafenissa",
+    "edit": "Muokkaa Leafenissä",
+    "comment": "Kommentoi Leafenissä",
     "signInToComment": "Kirjaudu sisään kommentoidaksesi",
     "signInToEdit": "Kirjaudu sisään muokataksesi",
     "notInOrganization": "Vain tämän sivun organisaation jäsenet voivat työskennellä sivulla tämän linkin kautta.",
-    "failed": "Sivua ei voitu avata Leafenissa"
+    "failed": "Sivua ei voitu avata Leafenissä"
   }
 }

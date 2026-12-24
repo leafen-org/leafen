@@ -30,7 +30,7 @@ export function turnBookmarkIntoMention(adapter: NativeEditorGraphAdapter, block
   if (adapter.readOnly || !collaboration) return;
   const mention = (preview: LinkPreview) => {
     run(() => {
-      adapter.changeType([block.id], "paragraph");
+      adapter.changeType([block.id], "paragraph", { ownTurn: true });
       setBlockRichText(collaboration, block.id, [linkMentionSpan(url, preview)]);
     });
     focusEditableNextFrame(block.id, "end");

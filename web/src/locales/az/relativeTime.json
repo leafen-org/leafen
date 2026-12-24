@@ -6,7 +6,7 @@
   "editedDaysAgo": "{{days}} gün əvvəl redaktə edildi",
   "editedOn": "{{date}} tarixində redaktə edildi",
   "noEditsYet": "Hələ redaktə edilməyib",
-  "todayAt": "Bugün saat {{time}}",
+  "todayAt": "Bu gün saat {{time}}",
   "yesterdayAt": "Dünən saat {{time}}",
   "dateAt": "{{date}} saat {{time}}",
   "minutesAgo_one": "{{count}} dəqiqə əvvəl",

@@ -49,9 +49,14 @@ func validateNativeDatabaseAutomationPausedDetailSchema(app core.App) error {
 }
 
 // databaseAutomationPausedDetail is what a refusal that stopped an automation
-// says of its step, bounded; none when it names nothing.
+// says of its step, bounded: a refused change of its page that names no field
+// says its own words; none when it says nothing.
 func databaseAutomationPausedDetail(err error) string {
 	detail := strings.TrimSpace(refusalReason(err))
+	var refused *graphRequestError
+	if detail == "" && errors.As(err, &refused) {
+		detail = strings.TrimSpace(refused.message)
+	}
 	if utf8.RuneCountInString(detail) > databaseAutomationMaxPausedDetailRunes {
 		detail = string([]rune(detail)[:databaseAutomationMaxPausedDetailRunes-1]) + "…"
 	}

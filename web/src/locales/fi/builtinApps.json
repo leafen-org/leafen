@@ -1,10 +1,10 @@
 {
   "web-clip": {
     "name": "Verkkoleikkeet",
-    "description": "Tallentaa leikkaustyökalusi – MarkSnipin tai minkä tahansa webhookiin lähettävän työkalun – lähettämät verkkosivut oman Verkkoleikkeet-tietokantasi sivuina.",
+    "description": "Tallentaa leikeohjelmasi – MarkSnipin tai minkä tahansa webhookiin lähettävän työkalun – lähettämät verkkosivut oman Verkkoleikkeet-tietokantasi sivuina.",
     "endpoints": {
       "clip": {
-        "name": "Minne leikkaustyökalut lähettävät leikkeet"
+        "name": "Minne leikeohjelmat lähettävät leikkeet"
       }
     },
     "actions": {
@@ -16,6 +16,17 @@
           "limit": "Kuinka monta"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Verkkoleikkeet",
+      "title": "Otsikko",
+      "uRL": "URL-osoite",
+      "excerpt": "Ote",
+      "byline": "Kirjoittaja",
+      "keywords": "Avainsanat",
+      "note": "Muistiinpano",
+      "sentFrom": "Lähettävä ohjelma",
+      "received": "Vastaanotettu"
     }
   },
   "document-viewer": {
@@ -30,7 +41,7 @@
     }
   },
   "import-toolbox": {
-    "name": "Tuontityökalupakki",
+    "name": "Tuontityökalut",
     "description": "Siirtää tiloja ja muistiinpanoja muista työkaluista Leafeniin siirtymäsuunnitelman ja -raportin kautta: Confluence, Evernote, Logseq, SiYuan, Obsidian-holvit ja Markdown-viennit.",
     "surfaces": {
       "importSources": {
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Hyväksynnät",
-    "description": "Pyydä hyväksyntää, tee päätökset sinua odottavista pyynnöistä ja näe, missä vaiheessa kukin pyyntö on.",
+    "description": "Pyydä hyväksyntää, tee päätökset sinua odottavista pyynnöistä ja seuraa, missä vaiheessa kukin pyyntö on.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -129,14 +140,14 @@
         "name": "Hyväksy",
         "inputLabels": {
           "requestId": "Pyyntö",
-          "note": "Muistiinpano"
+          "note": "Huomautus"
         }
       },
       "reject": {
         "name": "Hylkää",
         "inputLabels": {
           "requestId": "Pyyntö",
-          "note": "Muistiinpano"
+          "note": "Huomautus"
         }
       },
       "pending": {
@@ -147,7 +158,7 @@
         "name": "Yleiskatsaus"
       },
       "more": {
-        "name": "Enemmän"
+        "name": "Näytä lisää"
       }
     },
     "slashItems": {
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Pyydä hyväksyntää"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Hyväksyntäpyynnöt",
+      "title": "Otsikko",
+      "status": "Tila",
+      "draft": "Luonnos",
+      "waiting": "Odottaa",
+      "approved": "Hyväksytty",
+      "rejected": "Hylätty",
+      "requester": "Pyytäjä",
+      "approver": "Hyväksyjä",
+      "amount": "Summa",
+      "reason": "Syy",
+      "relatedPage": "Liittyvä sivu",
+      "decisionNote": "Päätöshuomautus",
+      "decided": "Päätetty"
     }
   },
   "briefing": {
@@ -184,8 +211,8 @@
     }
   },
   "mail": {
-    "name": "Mail",
-    "description": "Sähköpostilaatikkosi organisaatiosi sähköpostipalvelimella tai Gmailissa: saapuneet ja muut kansiosi, jokainen viesti ja posti, jonka lähetät hyväksyttyäsi sen — sekä ilmoitus, kun uutta postia saapuu.",
+    "name": "Sähköposti",
+    "description": "Sähköpostilaatikkosi organisaatiosi sähköpostipalvelimella tai Gmailissa: saapuneet ja muut kansiosi, jokainen viesti ja posti, jonka lähetät hyväksyttyäsi sen – sekä ilmoitus, kun uutta postia saapuu.",
     "settings": {
       "imap": {
         "name": "Saapuvan sähköpostin palvelin (IMAP)",
@@ -232,23 +259,23 @@
     },
     "actions": {
       "inbox": {
-        "name": "Postilaatikko",
-        "description": "Henkilön saapuneiden kansiossa tai hänen muussa kansiossaan olevat uusimmat viestit."
+        "name": "Saapuneet",
+        "description": "Uusimmat viestit henkilön Saapuneet-kansiosta tai jostakin muusta hänen kansiostaan."
       },
       "folders": {
         "name": "Kansiot",
-        "description": "Henkilön sähköpostikansiot — saapuneet, lähetetyt, luonnokset, roskaposti, roskakori, omat kansiot ja Gmail-tunnisteet — kukin käyttötarkoituksineen sekä id, jonka inbox ja read ottavat folder-parametriksi; vastaus, jossa on next, sisältää vain osan: anna next takaisin cursor-parametrina loppuja varten."
+        "description": "Henkilön sähköpostikansiot – saapuneet, lähetetyt, luonnokset, roskaposti, roskakori, omat kansiot ja Gmail-tunnisteet – kukin käyttötarkoituksineen sekä id, jonka inbox ja read ottavat folder-parametriksi; vastaus, jossa on next, sisältää vain osan: anna next takaisin cursor-parametrina loppuja varten."
       },
       "read": {
         "name": "Lue viesti",
-        "description": "Yhden viestin teksti saapuneiden kansiosta tai muusta kansiosta, luetuksi merkittynä."
+        "description": "Yhden viestin teksti Saapuneet-kansiosta tai muusta kansiosta, luetuksi merkittynä."
       },
       "send": {
-        "name": "Lähetä postia",
+        "name": "Lähetä sähköpostia",
         "description": "Lähettää viestin henkilön sähköpostitililtä.",
         "inputLabels": {
-          "to": "kohteeseen",
-          "cc": "Kopio",
+          "to": "Kenelle",
+          "cc": "Cc",
           "subject": "Aihe",
           "body": "Viesti",
           "inReplyTo": "Vastauksena"
@@ -257,12 +284,12 @@
     }
   },
   "office-editor": {
-    "name": "Toimisto-editori",
+    "name": "Office-editori",
     "description": "Avaa sivuilla olevat Word-, Excel- ja PowerPoint-tiedostot (docx, xlsx, pptx) muokattaviksi selaimessa WordCraftilla, GridCraftilla ja DeckCraftilla ja tallentaa ne omaan muotoonsa.",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "Toimisto-editori",
+          "name": "Office-editori",
           "newFiles": {
             "0": {
               "name": "Word-asiakirja"
@@ -270,7 +297,7 @@
           }
         },
         "xlsx": {
-          "name": "Toimisto-editori",
+          "name": "Office-editori",
           "newFiles": {
             "0": {
               "name": "Excel-laskentataulukko"
@@ -278,7 +305,7 @@
           }
         },
         "pptx": {
-          "name": "Toimisto-editori",
+          "name": "Office-editori",
           "newFiles": {
             "0": {
               "name": "PowerPoint-esitys"
@@ -298,6 +325,36 @@
         "table-3": "Pöytä 3",
         "table-4": "Pöytä 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Tietovisan kysymykset",
+      "question": "Kysymys",
+      "choice1": "Vaihtoehto 1",
+      "choice2": "Vaihtoehto 2",
+      "choice3": "Vaihtoehto 3",
+      "choice4": "Vaihtoehto 4",
+      "answer": "Vastaus",
+      "theRightChoiceSNumber1": "Oikean vaihtoehdon numero (1–4)",
+      "whatOpensWhenYouTypeOn": "Mikä avautuu, kun kirjoitat merkin ”/” uudelle riville?",
+      "search": "Haku",
+      "theBlockMenu": "Lohkovalikko",
+      "settings": "Asetukset",
+      "trash": "Roskakori",
+      "howManyDaysAreInA": "Montako päivää viikossa on?",
+      "5Days": "5 päivää",
+      "6Days": "6 päivää",
+      "7Days": "7 päivää",
+      "8Days": "8 päivää",
+      "howManyColorsIsARainbow": "Montako väriä sateenkaaressa sanotaan tavallisesti olevan?",
+      "seven": "Seitsemän",
+      "five": "Viisi",
+      "nine": "Yhdeksän",
+      "three": "Kolme",
+      "quizResults": "Tietovisan tulokset",
+      "table": "Pöytä",
+      "ended": "Päättynyt",
+      "ranking": "Sijoitukset",
+      "questions": "Kysymykset"
     }
   },
   "vault": {
@@ -323,7 +380,7 @@
       "prepare": {
         "name": "Valmistele holvini",
         "inputLabels": {
-          "email": "Bitwardenin sähköposti"
+          "email": "Sähköposti Bitwardenia varten"
         }
       },
       "signout": {
@@ -352,11 +409,66 @@
           "link": "Ryhmä"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Holvin käyttäjätilit",
+      "vaultDevices": "Holvin laitteet",
+      "vaultFolders": "Holvin kansiot",
+      "vaultSharedVaults": "Holvin jaetut holvit",
+      "vaultSharedVaultMembers": "Holvin jaettujen holvien jäsenet",
+      "vaultCollections": "Holvin kokoelmat",
+      "vaultItems": "Holvin kohteet",
+      "vaultSettings": "Holvin asetukset",
+      "email": "Sähköposti",
+      "person": "Henkilö",
+      "status": "Tila",
+      "pending": "odottaa",
+      "active": "aktiivinen",
+      "closed": "suljettu",
+      "invited": "kutsuttu",
+      "accepted": "hyväksytty",
+      "confirmed": "vahvistettu",
+      "revoked": "mitätöity",
+      "name": "Nimi",
+      "hint": "Vihje",
+      "key": "Avain",
+      "publicKey": "Julkinen avain",
+      "privateKey": "Yksityinen avain",
+      "stamp": "Leima",
+      "hash": "Hash",
+      "salt": "Suola",
+      "kdf": "Kdf",
+      "iterations": "Iteraatiot",
+      "memory": "Muisti",
+      "parallelism": "Rinnakkaisuus",
+      "created": "Luotu",
+      "revision": "Muutettu",
+      "expires": "Vanhenee",
+      "identifier": "Tunniste",
+      "account": "Käyttäjätili",
+      "type": "Tyyppi",
+      "refresh": "Päivitystunnus",
+      "seen": "Nähty",
+      "billingEmail": "Laskutussähköposti",
+      "groups": "Ryhmät",
+      "organization": "Organisaatio",
+      "role": "Rooli",
+      "source": "Lähde",
+      "accessAll": "Käyttöoikeus kaikkiin",
+      "collections": "Kokoelmat",
+      "externalId": "Ulkoinen ID",
+      "kind": "Tyyppi",
+      "folder": "Kansio",
+      "favorite": "Suosikki",
+      "data": "Data",
+      "deleted": "Poistettu",
+      "places": "Paikat",
+      "value": "Arvo"
     }
   },
   "webdav": {
     "name": "WebDAV-asema",
-    "description": "Avaa Leafenin sivut ja tiedostot kansioina Finderissä, Windows Explorerissa ja Officessa WebDAVin kautta, ja tarjoaa paikan omille ja jaetuille tiedostoille.",
+    "description": "Avaa Leafenin sivut ja tiedostot kansioina Finderissä, Windowsin Resurssienhallinnassa ja Officessa WebDAVin kautta, ja tarjoaa paikan omille ja jaetuille tiedostoille.",
     "surfaces": {
       "importSources": {
         "obsidian": {
@@ -392,6 +504,10 @@
           "path": "Polku"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Omat tiedostot",
+      "sharedFiles": "Jaetut tiedostot"
     }
   }
 }

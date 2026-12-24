@@ -184,6 +184,9 @@
   "submitAnother": "Submit another",
   "setButtonColor": "Set color as {{color}}",
   "openFormToEdit": "Open the form builder to change this",
+  "heldFormTitle": "This form can’t take responses right now.",
+  "heldFormBody": "It opens automatically once a change under way in its database is done.",
+  "heldNotSent": "Your response couldn’t be sent just now. Everything you wrote is still here, so submit it again in a moment.",
   "closedFormTitle": "The form is no longer open, or it was deleted.",
   "closedFormBody": "If this seems wrong, ask the person who owns the form.",
   "invalidAnswer": {
@@ -207,8 +210,6 @@
   "conditionUnchecked": "Unchecked",
   "conditionWhenChecked": "checked",
   "conditionWhenUnchecked": "unchecked",
-  "conditionFilter": "filter",
-  "conditionFilterChosen": "filter is selected",
   "conditionAddAnother": "Add more questions",
   "conditionAddFirst": "Add or select questions",
   "conditionRemove": "Delete condition",
@@ -216,7 +217,6 @@
   "conditionExpand": "Expand",
   "conditionCount_one": "{{count}} question",
   "conditionCount_other": "{{count}} questions",
-  "conditionOf": "of",
   "conditionMatchAny": "any",
   "conditionMatchAll": "all",
   "customSelectionLimit": "Custom",
@@ -232,5 +232,11 @@
   "pageFilterAll": "All pages (including archived)",
   "pageFilterVerified": "Verified pages only",
   "pageFilterArchived": "Archived pages only",
-  "searchInDatabase": "Search in <b>{{name}}</b>"
+  "searchInDatabase": "Search in <b>{{name}}</b>",
+  "conditionSentence": {
+    "checkbox": "If the answer is {{answer}}",
+    "options": "If the answer is {{options}}",
+    "optionsOf": "If the answer is {{match}} of {{options}}"
+  },
+  "conditionMatch": "How many must be selected"
 }

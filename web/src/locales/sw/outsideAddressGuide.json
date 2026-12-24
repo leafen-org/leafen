@@ -1,6 +1,6 @@
 {
   "region": "Mfano wa kufungua Leafen kutoka mahali popote",
-  "shows": "Matokeo ya kuwa na anwani yake mwenyewe",
+  "shows": "Matokeo ya kuwa na anwani yake yenyewe",
   "scenes": [
     {
       "title": "Kompyuta hii pekee, leo",
@@ -11,12 +11,12 @@
       "caption": "Unaingia kwa akaunti ya bure ya Tailscale na kuiruhusu. Hakuna cha kusakinisha."
     },
     {
-      "title": "Anwani yake mwenyewe",
-      "caption": "Leafen inapata anwani yake mwenyewe ya mtandao."
+      "title": "Anwani yake yenyewe",
+      "caption": "Leafen inapata anwani yake yenyewe ya mtandao."
     },
     {
       "title": "Inafunguka popote",
-      "caption": "Simu yako, watu unaofanya nao kazi na programu za AI kama Claude hufungua Leafen kwenye anwani hiyo."
+      "caption": "Simu yako, watu unaofanya nao kazi na programu za AI hufungua Leafen kwenye anwani hiyo."
     }
   ],
   "networkScene": {
@@ -28,6 +28,6 @@
     "unreachable": "Tovuti hii haiwezi kufikiwa",
     "chatApp": "Programu ya AI",
     "chatAsk": "Tafuta madokezo ya mkutano wa wiki iliyopita kwenye Leafen",
-    "chatAnswer": "Nimezipata kwenye “Madokezo ya mkutano” ya Leafen"
+    "chatAnswer": "Nimeyapata kwenye “Madokezo ya mkutano” ya Leafen"
   }
 }

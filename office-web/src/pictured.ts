@@ -1,7 +1,7 @@
 // An editor takes the place of the pages read till then only once it has
 // drawn the file: it is let be seen under them first, and they go after.
 // Taken away as it was let be seen, they left an empty editor for a moment.
-const nextPicture = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+export const nextPicture = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 /** How long that is waited for: a tab no one looks at draws nothing. */
 const PICTURED_MS = 500;
 

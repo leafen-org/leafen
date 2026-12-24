@@ -18,9 +18,9 @@ type migration struct {
 // own. A released migration is never edited; a change is a new one.
 var migrations = []migration{
 	{1, `
--- The organization the Google Workspace-like family (drive, office, calendar,
--- mail) shares on a server. A server has one, made when a service of the
--- family is first used; the table keeps room for more.
+-- The organization the family of services (drive, office, calendar, mail)
+-- shares on a server. A server has one, made when a service of the family is
+-- first used; the table keeps room for more.
 CREATE TABLE organizations (
 	id           TEXT PRIMARY KEY,
 	name         TEXT NOT NULL DEFAULT '',
@@ -50,10 +50,10 @@ CREATE TABLE people (
 CREATE INDEX people_unit ON people(org_unit_id);
 
 -- The admin console's settings, by organizational unit: a unit holds only
--- the settings set on it, each a type as Google's policies name them, its
--- beginning the service's ("drive_and_docs.external_sharing"), with its
--- value as JSON; every other setting comes from the unit above it, the top
--- one's from the service's defaults.
+-- the settings set on it, each a type as the Policy API names them, its
+-- beginning the service's ("drive_and_docs.external_sharing"), with its value
+-- as JSON; every other setting comes from the unit above it, the top one's from
+-- the service's defaults.
 CREATE TABLE org_unit_settings (
 	org_unit_id  TEXT NOT NULL REFERENCES org_units(id) ON DELETE CASCADE,
 	setting_type TEXT NOT NULL,
@@ -111,11 +111,10 @@ CREATE TABLE custom_directory_groups (
 ) WITHOUT ROWID;
 `},
 	{3, `
--- The admin console's settings on the company's groups (Google's
--- configuration and access groups), which win over those of the units their
--- people are in. The groups are the server's, named by their ID alone; one
--- it no longer has holds for no one. Of several groups a person is in, the
--- one with the lowest place among a setting's goes.
+-- The admin console's settings on the company's groups, which win over those of
+-- the units their people are in. The groups are the server's, named by their ID
+-- alone; one it no longer has holds for no one. Of several groups a person is
+-- in, the one with the lowest place among a setting's goes.
 CREATE TABLE group_settings (
 	setting_type TEXT NOT NULL,
 	group_id     TEXT NOT NULL,

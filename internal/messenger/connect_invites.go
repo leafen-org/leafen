@@ -15,20 +15,20 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Sharing a channel with another Leafen server, as Slack Connect: one in the
-// channel invites someone of another organization (conversations.inviteShared)
-// and is given a link carrying this server's address, the invitation and its
-// one-use secret, and this server's key's fingerprint; on their own server
-// they accept it (connect_accept.go), which asks this one — signed — to take
-// them in. This server, the channel's host, keeps it: once the invitation is
-// approved (at once, as Slack's default here) their server is sent the
-// channel as it is and, from then on, what happens in it.
+// Sharing a channel with another Leafen server: one in the channel invites
+// someone of another organization (conversations.inviteShared) and is given a
+// link carrying this server's address, the invitation and its one-use secret,
+// and this server's key's fingerprint; on their own server they accept it
+// (connect_accept.go), which asks this one — signed — to take them in. This
+// server, the channel's host, keeps it: once the invitation is approved (at
+// once, by default) their server is sent the channel as it is and, from then
+// on, what happens in it.
 
 func (w *web) registerConnect(api *slackapi.API) {
-	api.Handle("conversations.inviteShared", changing(w.inviteShared))
-	api.Handle("conversations.listConnectInvites", reading(w.listConnectInvites))
-	api.Handle("conversations.acceptSharedInvite", changing(w.acceptSharedInvite))
-	api.Handle("conversations.inviteSharedDM", changing(w.inviteSharedDM))
+	api.Handle(conversationsInviteSharedMethod, changing(w.inviteShared))
+	api.Handle(conversationsListConnectInvitesMethod, reading(w.listConnectInvites))
+	api.Handle(conversationsAcceptSharedInviteMethod, changing(w.acceptSharedInvite))
+	api.Handle(conversationsInviteSharedDMMethod, changing(w.inviteSharedDM))
 	w.registerConnectApproval(api)
 	w.registerConnectTeams(api)
 	w.registerShareLinks(api)
@@ -61,11 +61,14 @@ func (w *web) inviteShared(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if len(emails)+len(users) > 1 {
 		return nil, slackapi.Refuse("too_many_emails")
 	}
+	if err := w.refuseAct(ctx, me, channel, "can_invite_external"); err != nil {
+		return nil, err
+	}
 	if err := w.mayInviteOutside(ctx, me); err != nil {
 		return nil, err
 	}
 	// What the inviter writes to them, mailed with it and shown where it
-	// waits (Slack's "Add a note").
+	// waits (a note of theirs).
 	if len([]rune(arg(call, "message"))) > mostInviteNote {
 		return nil, slackapi.Refuse("message_too_long")
 	}
@@ -101,10 +104,10 @@ func (w *web) inviteShared(ctx context.Context, call *slackapi.Call) (slackapi.R
 	}
 	if invite.Requested == 1 {
 		w.tellAsked(ctx, me, invite, map[string]any{"invite_id": invite.ID, "email": invite.Email})
-		return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false, "requested": true}, nil
+		return slackapi.Answer(inviteSharedAnswer{InviteID: invite.ID, Requested: true}), nil
 	}
 	w.mailConnect(ctx, invite)
-	return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false, "url": inviteLink(w.issuer(), invite.ID, secret, private)}, nil
+	return slackapi.Answer(inviteSharedAnswer{InviteID: invite.ID, URL: inviteLink(w.issuer(), invite.ID, secret, private)}), nil
 }
 
 // mostInviteNote is how long a note to another organization's person is.

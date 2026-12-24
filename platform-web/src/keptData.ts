@@ -1,0 +1,83 @@
+// What an app's screen leaves in this browser for its next opening, to draw
+// from at once while its action reads how things stand now: the screen, a
+// frame with no origin, has no storage, and asks this page for it
+// (sdk/platform/ui/leafen.js remember, recall, forget):
+//
+//   screen → frame: { leafen: "remember", id, key, text }  (answered { leafen: "result", id, ok, kept })
+//                 | { leafen: "recall", id, key }          (answered { leafen: "result", id, ok, text? })
+//                 | { leafen: "forget", id, key? }         (answered { leafen: "result", id, ok })
+//
+// Whose it is this page says, never the screen: its person's, its app's as it
+// is installed and allowed now, and the workspace's whose page it is drawn in
+// (shared-web appDataKept.ts). It answers only once the server gave the app
+// to the person, as nothing of the app is drawn before. Where the browser
+// keeps nothing — a private window that allows none, a place whose person is
+// signed in elsewhere than here (the phone app's page, seat.ts), whose
+// sign-out wouldn't reach it —, a screen is told so as it is told that
+// nothing was left, and goes on without. A guest has none (guest.ts).
+import { appDataAt, emptyAppPlace, keepAppData, MOST_KEPT, openAppPlace, type AppPlace } from "@leafen/shared-web/appDataKept";
+import { loadSession, otherSessions } from "@leafen/shared-web/authSessionStore";
+import type { Session } from "@leafen/shared-web/authWire.generated";
+
+/** The most a screen waits to hear what it left: past it, as where there is nothing, for the screen to go on. */
+const RECALL_MS = 1_000;
+
+type Keeping = {
+  slug: string;
+  /** The package installed now. */
+  digest?: string;
+  /** What the person lets the app do now, by what it uses. */
+  held?: object;
+  session: Session;
+  /** The workspace whose page the screen is drawn in, once the page said: "" for the app's own page, undefined where it isn't known. */
+  workspace: () => Promise<string | undefined>;
+  /** Says something to the screen. */
+  say: (message: object) => void;
+};
+
+/** Takes a message of the screen's where it is one of those above, and says whether it was. */
+type Takes = (message: { leafen: string; id?: unknown; key?: unknown; text?: unknown }) => boolean;
+
+const isKey = (key: unknown): key is string => typeof key === "string" && key.length > 0 && key.length <= MOST_KEPT.name;
+const signedInHere = (userId: string) => [loadSession(), ...otherSessions()].some((held) => held?.user.id === userId);
+
+/** Keeps what an app's screen leaves, and answers it what it left. */
+export function keepsData({ slug, digest, held, session, workspace, say }: Keeping): Takes {
+  const of = `${digest} ${JSON.stringify(Object.entries(held ?? {}).sort(([one], [other]) => (one < other ? -1 : 1)))}`;
+  // Opened as the screen first asks: most apps leave nothing.
+  let opening: Promise<AppPlace | null> | undefined;
+  const opened = async (): Promise<AppPlace | null> => {
+    const where = await workspace(), user = session.user.id;
+    if (!digest || where === undefined || !signedInHere(user)) return null;
+    const place = { user, slug, workspace: where };
+    return await openAppPlace(place, of) ? place : null;
+  };
+  // What is asked is done in the order it was, a text read after it was left included.
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(otherwise: T, does: (place: AppPlace) => Promise<T>): Promise<T> => {
+    const done = last.then(async () => {
+      const place = await (opening ??= opened());
+      return place ? does(place) : otherwise;
+    });
+    last = done.catch(() => undefined);
+    return done.catch(() => otherwise);
+  };
+  return ({ leafen, id, key, text }) => {
+    if (leafen !== "remember" && leafen !== "recall" && leafen !== "forget") return false;
+    if (typeof id !== "number") return true;
+    const answer = (told: object) => say({ leafen: "result", id, ok: true, ...told });
+    if (leafen === "remember") {
+      // Longer than a place holds, it isn't held here either while the ones before it are kept.
+      if (!isKey(key) || typeof text !== "string" || key.length + text.length > MOST_KEPT.characters) answer({ kept: false });
+      else void inTurn(false, (place) => keepAppData(place, of, key, text)).then((kept) => answer({ kept }));
+    } else if (leafen === "recall") {
+      const late = new Promise<undefined>((done) => { setTimeout(done, RECALL_MS); });
+      const read = isKey(key) ? inTurn<string | undefined>(undefined, (place) => appDataAt(place, of, key)) : undefined;
+      void Promise.race([read, late]).then((left) => answer(left === undefined ? {} : { text: left }));
+    } else {
+      const gone = key === undefined ? inTurn(false, (place) => emptyAppPlace(place, of)) : isKey(key) ? inTurn(false, (place) => keepAppData(place, of, key, null)) : undefined;
+      void Promise.resolve(gone).then(() => answer({}));
+    }
+    return true;
+  };
+}

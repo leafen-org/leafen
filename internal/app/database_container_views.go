@@ -173,8 +173,8 @@ func linkedDatabaseViewsOwnedBy(app core.App, pageID string, owners map[string]s
 }
 
 // recoverableLinkedDatabaseViews captures the views databases in a trashed
-// block tree own for the sources they link, so a restore brings them back with
-// their blocks.
+// block tree own for the sources they link, and the widgets of their
+// dashboards, so a restore brings them back with their blocks.
 func recoverableLinkedDatabaseViews(
 	app core.App, pageID string, blocks []recoverableBlockTrashBlock,
 ) ([]graphDatabaseView, error) {
@@ -184,19 +184,21 @@ func recoverableLinkedDatabaseViews(
 			owners[block.ID] = struct{}{}
 		}
 	}
-	views, err := linkedDatabaseViewsOwnedBy(app, pageID, owners)
-	if err != nil || len(views) == 0 {
-		return nil, err
-	}
-	return views, nil
+	return viewsLeavingWithDatabaseBlocks(app, pageID, owners, nil)
 }
 
 // restoreRecoverableLinkedDatabaseViews returns the captured views after the
-// blocks that own them, named as the trash entry kept them.
+// blocks that own them, named as the trash entry kept them. A widget of a
+// database's own source comes back once the entry is gone
+// (returnTrashedDashboardWidgets): while it waits, the source is kept from
+// every change.
 func restoreRecoverableLinkedDatabaseViews(snapshot recoverableBlockTrashSnapshot) []graphOperation {
 	operations := make([]graphOperation, 0, len(snapshot.Views))
 	for index := range snapshot.Views {
 		view := snapshot.Views[index]
+		if view.ContainerID == "" {
+			continue
+		}
 		view.Config = append(json.RawMessage(nil), view.Config...)
 		operations = append(operations, graphOperation{Kind: graphOperationKindUpsertView, View: &view})
 	}

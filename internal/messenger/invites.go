@@ -16,32 +16,31 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Invitations to a workspace, as Slack's "사용자 초대": to addresses, by mail,
-// with the channels they come into and as what (a member, or a guest of
-// those channels alone), or a link for whoever it is handed to. Their links
-// are the server's (account.Checks.InviteAddress), so someone new makes
-// their account by one even where its sign-up is closed. The methods' names
-// and shapes are ours: Slack's client does this without publishing it.
+// Invitations to a workspace: to addresses, by mail, with the channels they
+// come into and as what (a member, or a guest of those channels alone), or a
+// link for whoever it is handed to. Their links are the server's
+// (account.Checks.InviteAddress), so someone new makes their account by one
+// even where its sign-up is closed. The methods' names and shapes are ours, as
+// the Web API has none.
 func (w *web) registerInvites(api *slackapi.API) {
-	api.Handle("users.invites.send", changing(w.invitesSend))
-	api.Handle("users.invites.resend", changing(w.invitesResend))
-	api.Handle("users.invites.list", reading(w.invitesList))
-	api.Handle("users.invites.revoke", changing(w.invitesRevoke))
-	api.Handle("users.invites.revokeAll", changing(w.invitesRevokeAll))
-	api.Handle("users.invites.link", changing(w.invitesLink))
-	api.Handle("users.invites.accounts", reading(w.invitesAccounts))
+	api.Handle(usersInvitesSendMethod, changing(w.invitesSend))
+	api.Handle(usersInvitesResendMethod, changing(w.invitesResend))
+	api.Handle(usersInvitesListMethod, reading(w.invitesList))
+	api.Handle(usersInvitesRevokeMethod, changing(w.invitesRevoke))
+	api.Handle(usersInvitesRevokeAllMethod, changing(w.invitesRevokeAll))
+	api.Handle(usersInvitesLinkMethod, changing(w.invitesLink))
+	api.Handle(usersInvitesAccountsMethod, reading(w.invitesAccounts))
 	w.registerInviteLinks(api)
 }
 
 const (
-	// inviteLife is how long an invitation to an address works, as Slack's
-	// does.
+	// inviteLife is how long an invitation to an address works.
 	inviteLife = 30 * 24 * time.Hour
-	// inviteLinkLife is how long a workspace's link works, as Slack's does.
+	// inviteLinkLife is how long a workspace's link works.
 	inviteLinkLife = 30 * 24 * time.Hour
 	mostInvites    = 100
-	// mostInviteWords is how much an inviter writes to whom they invite, as
-	// Slack's window counts it down.
+	// mostInviteWords is how much an inviter writes to whom they invite, which
+	// the window counts down.
 	mostInviteWords = 560
 	inviteItem      = "i:"
 )
@@ -67,7 +66,8 @@ func isAdmin(role string) bool {
 	return role == "admin" || role == "owner" || role == "primary_owner"
 }
 
-func inviteObject(invite store.Invite, people map[int64]store.Person, now time.Time) map[string]any {
+// inviteObject is an invitation as the admin pages list it.
+func inviteObject(invite store.Invite, people map[int64]store.Person, now time.Time) inviteWire {
 	status := "pending"
 	switch {
 	case invite.AcceptedAt != 0:
@@ -77,13 +77,17 @@ func inviteObject(invite store.Invite, people map[int64]store.Person, now time.T
 	case !invite.Waits(now):
 		status = "expired"
 	}
-	object := map[string]any{"id": invite.ID, "email": invite.Email, "type": invite.Role, "status": status, "date_created": invite.CreatedAt, "date_expires": invite.ExpiresAt,
-		"date_accepted": invite.AcceptedAt}
+	object := inviteWire{ID: invite.ID, Email: invite.Email, Type: invite.Role, Status: status, DateCreated: invite.CreatedAt, DateExpires: invite.ExpiresAt,
+		DateAccepted: invite.AcceptedAt}
 	if by, ok := people[invite.InvitedBy]; ok {
-		object["invited_by"] = by.ID
+		object.InvitedBy = by.ID
 	}
 	if who, ok := people[invite.AcceptedBy]; ok {
-		object["user"] = who.ID
+		object.User = who.ID
+	}
+	// Until they come, as what it lets them in now.
+	if stands, ok := people[invite.Invitee]; ok && (status == "pending" || status == "expired") {
+		object.Type = comesAs(invite, stands.Role)
 	}
 	return object
 }
@@ -162,13 +166,13 @@ func (w *web) sendInvites(ctx context.Context, me caller, role string, call *sla
 	if err != nil {
 		return nil, err
 	}
-	results := []map[string]any{}
+	results := []inviteSentWire{}
 	for _, one := range addresses {
-		result := map[string]any{"email": one, "ok": false}
-		results = append(results, result)
+		results = append(results, inviteSentWire{Email: one})
+		result := &results[len(results)-1]
 		parsed, err := mail.ParseAddress(one)
 		if err != nil || !strings.Contains(parsed.Address, "@") {
-			result["error"] = "invalid_email"
+			result.Error = "invalid_email"
 			continue
 		}
 		address := strings.ToLower(parsed.Address)
@@ -176,9 +180,9 @@ func (w *web) sendInvites(ctx context.Context, me caller, role string, call *sla
 			return strings.EqualFold(person.Profile.Email, address) && person.Role != "" && !person.Invited
 		}); at >= 0 {
 			// One who was deactivated comes back by being activated.
-			result["error"] = "already_in_team"
+			result.Error = "already_in_team"
 			if members[at].Deactivated {
-				result["error"] = "user_disabled"
+				result.Error = "user_disabled"
 			}
 			continue
 		}
@@ -191,24 +195,25 @@ func (w *web) sendInvites(ctx context.Context, me caller, role string, call *sla
 		} else if err != nil {
 			return nil, err
 		}
+		before := invite
 		invite.Workspace, invite.Email, invite.Role, invite.Channels, invite.Message = me.workspace.ID, address, kind, channels, message
 		invite.InvitedBy, invite.ExpiresAt, invite.GuestUntil = me.user.PK, w.now().Add(inviteLife).Unix(), int64(until)
 		if asks {
 			if err := w.askInvite(ctx, me, invite); err != nil {
 				return nil, err
 			}
-			result["ok"], result["requested"] = true, true
+			result.OK, result.Requested = true, true
 			continue
 		}
-		if err := w.invite(ctx, me, invite); err != nil {
+		if err := w.inviteAs(ctx, me, before, &invite); err != nil {
 			return nil, err
 		}
-		result["ok"], result["id"] = true, invite.ID
-		if err := w.handInvite(ctx, me, invite, result); err != nil {
+		result.OK, result.ID = true, invite.ID
+		if result.Mailed, result.Link, err = w.handInvite(ctx, me, invite); err != nil {
 			return nil, err
 		}
 	}
-	return slackapi.Result{"invites": results}, nil
+	return slackapi.Answer(invitesSentAnswer{Invites: results}), nil
 }
 
 // mails says whether what the messenger mails goes out, as far as the
@@ -227,23 +232,28 @@ func (w *web) mails(ctx context.Context) (bool, error) {
 // handInvite gives whoever invited someone the invitation's link to hand
 // over themselves, where the server mails nothing (mailed false), or mails it
 // without its link, having no address others open it at (outsideOff,
-// delivery.InvitationWay).
-func (w *web) handInvite(ctx context.Context, me caller, invite store.Invite, result map[string]any) error {
+// delivery.InvitationWay); no word of either where it went with its link.
+func (w *web) handInvite(ctx context.Context, me caller, invite store.Invite) (mailed *bool, link string, err error) {
 	mails, err := w.mails(ctx)
 	if err != nil || mails && !w.outsideOff() {
-		return err
+		return nil, "", err
 	}
-	link, err := w.service.inviteLink(ctx, me.data, invite)
-	if err != nil {
-		return err
+	if link, err = w.service.inviteLink(ctx, me.data, invite); err != nil {
+		return nil, "", err
 	}
-	result["mailed"], result["link"] = mails, link
-	return nil
+	return &mails, link, nil
+}
+
+// inviteGiven answers with an invitation given its whole time, and its link
+// to hand over.
+func (w *web) inviteGiven(ctx context.Context, me caller, invite store.Invite) (slackapi.Result, error) {
+	mailed, link, err := w.handInvite(ctx, me, invite)
+	return slackapi.Answer(inviteAnewAnswer{ID: invite.ID, DateExpires: invite.ExpiresAt, Mailed: mailed, Link: link}), err
 }
 
 // invite keeps an invitation to an address and has it mailed, where the
-// server mails.
-func (w *web) invite(ctx context.Context, me caller, invite store.Invite) error {
+// server mails; anew says someone invited before is what it says now.
+func (w *web) invite(ctx context.Context, me caller, invite store.Invite, anew bool) error {
 	if w.checks.InviteAddress == nil {
 		return slackapi.Refuse("service_unavailable")
 	}
@@ -256,13 +266,17 @@ func (w *web) invite(ctx context.Context, me caller, invite store.Invite) error 
 				return err
 			}
 			invite.Invitee = person.PK
+		} else if anew {
+			if err := writer.InvitedAnew(me.workspace, invite.Invitee, invite.Role, invite.Channels, w.now()); err != nil {
+				return err
+			}
 		}
 		return writer.KeepInvite(invite)
 	}); err != nil {
 		return err
 	}
 	w.invitesChanged(ctx, me)
-	if made {
+	if made || anew {
 		w.tellInvitee(ctx, me, invite.Invitee)
 	}
 	if mails, err := w.mails(ctx); err != nil || !mails {
@@ -373,11 +387,10 @@ func (w *web) inviteAnew(ctx context.Context, me caller, invite store.Invite) (s
 		return nil, err
 	}
 	invite.CreatedAt, invite.ExpiresAt = w.now().Unix(), w.now().Add(inviteLife).Unix()
-	if err := w.invite(ctx, me, invite); err != nil {
+	if err := w.invite(ctx, me, invite, false); err != nil {
 		return nil, err
 	}
-	result := map[string]any{"id": invite.ID, "date_expires": invite.ExpiresAt}
-	return result, w.handInvite(ctx, me, invite, result)
+	return w.inviteGiven(ctx, me, invite)
 }
 
 func (w *web) invitesRevoke(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -385,21 +398,27 @@ func (w *web) invitesRevoke(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	// Taken back, the person it stood for goes with it.
+	return slackapi.Result{}, w.withdraw(ctx, me, invite)
+}
+
+// withdraw takes an invitation back, and the person it stood for with it.
+func (w *web) withdraw(ctx context.Context, me caller, invite store.Invite) error {
 	drop := invite.Invitee != 0 && invite.AcceptedAt == 0
+	left := []int64{}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.EndInvite(invite.ID, w.now()); err != nil || !drop {
-			return err
+		err := writer.EndInvite(invite.ID, w.now())
+		if err == nil && drop {
+			left, err = writer.DropInvitee(invite.Invitee)
 		}
-		return writer.DropInvitee(invite.Invitee)
+		return err
 	}); err != nil {
-		return nil, err
+		return err
 	}
 	w.invitesChanged(ctx, me)
 	if drop {
-		w.sendToWorkspace(ctx, me, realtime.Event{"type": "workspace_changed"})
+		w.tellInviteesGone(ctx, me, []int64{invite.Invitee}, left)
 	}
-	return slackapi.Result{}, nil
+	return nil
 }
 
 // tellInvitee puts someone just invited by address before the workspace's
@@ -407,14 +426,14 @@ func (w *web) invitesRevoke(ctx context.Context, call *slackapi.Call) (slackapi.
 func (w *web) tellInvitee(ctx context.Context, me caller, invitee int64) {
 	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{invitee})
 	if person, ok := people[invitee]; err == nil && ok {
-		w.sendToWorkspace(ctx, me, realtime.Event{"type": "user_change", "user": userObject(me.workspace, person)})
+		w.sendToWorkspace(ctx, me, userEvent(userEventWire{Type: userChangeEvent, User: userRecord(me.workspace, person)}))
 	}
 }
 
 // invitesChanged tells a workspace's administrators its invitations changed:
 // the admin pages' lists open on them read them again.
 func (w *web) invitesChanged(ctx context.Context, me caller) {
-	w.toAdministrators(ctx, me, realtime.Event{"type": "invites_changed"})
+	w.toAdministrators(ctx, me, realtime.Event(slackapi.Fields(invitesChangedEventWire{Type: invitesChangedEvent})))
 }
 
 // invitesList are the invitations to addresses: every one for an admin,
@@ -440,15 +459,15 @@ func (w *web) invitesList(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	}
 	users := []int64{}
 	for _, invite := range invites {
-		users = append(users, invite.InvitedBy, invite.AcceptedBy)
+		users = append(users, invite.InvitedBy, invite.AcceptedBy, invite.Invitee)
 	}
 	people, err := me.data.PeopleByPK(ctx, me.workspace, users)
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
+	objects := []inviteWire{}
 	for _, invite := range invites {
 		objects = append(objects, inviteObject(invite, people, w.now()))
 	}
-	return slackapi.Result{"invites": objects, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(invitesListAnswer{Invites: objects, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }

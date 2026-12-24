@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// A posted message's links get previews a moment later, as Slack's unfurl
-// attachments on it — a page with neither a picture nor an icon and one
-// that fails get none — and its writer alone removes one, which an edit
-// does not bring back.
+// A posted message's links get previews a moment later, as the Web API's unfurl
+// attachments on it — a page with neither a picture nor an icon and one that
+// fails get none — and its writer alone removes one, which an edit does not
+// bring back.
 func TestLinkPreviews(t *testing.T) {
 	routes, service := serverWith(t)
 	service.UseLinkPreviews(func(_ context.Context, _ string, link string) (LinkPreview, error) {

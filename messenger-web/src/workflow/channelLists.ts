@@ -1,19 +1,19 @@
-// A conversation's two lists of workflows, as Slack's: those it features —
-// its message box's buttons — and those bookmarked in its Workflows tab.
-// Each is read once for every screen that shows it (the tab, the tab row,
-// the message box, the details), kept for the conversation's next opening so
-// its box is drawn at once as it was, and read again as the live line says
-// it changed.
+// A conversation's two lists of workflows: those it features — its message
+// box's buttons — and those bookmarked in its Workflows tab. Each is read once
+// for every screen that shows it (the tab, the tab row, the message box, the
+// details), kept for the conversation's next opening so its box is drawn at
+// once as it was, and read again as the live line says it changed.
 import { useEffect, useSyncExternalStore } from "react";
 
 import { act } from "../act";
 import { callMethod } from "../api";
 import { listen } from "../liveBus";
+import type { ChannelWorkflows, ChannelWorkflowTrigger } from "../workflowsWire.generated";
 
 export type ChannelList = "featured" | "bookmarked";
 
 /** A workflow in a list; one of another server's is at its origin. */
-export type Listed = { id: string; title: string; workflow_id: string; description: string; origin?: string; trigger?: string };
+export type Listed = ChannelWorkflowTrigger;
 
 // Each list's methods and the key its answer comes under.
 const METHODS: Record<ChannelList, [string, string]> = {
@@ -21,7 +21,7 @@ const METHODS: Record<ChannelList, [string, string]> = {
   bookmarked: ["workflows.bookmarks", "bookmarked_workflows"],
 };
 
-/** How many workflows a list holds, as Slack's. */
+/** How many workflows a list holds. */
 export const MOST_LISTED = 15;
 
 type Kept = { items: Listed[]; known: boolean; why: string };
@@ -40,7 +40,7 @@ function read(list: ChannelList, channel: string): Promise<void> {
   if (going) return going;
   const read = callMethod(`${METHODS[list][0]}.list`, { channel_ids: channel })
     .then((answer) => {
-      const items = answer.ok ? (answer[METHODS[list][1]] as { triggers: Listed[] }[] | undefined)?.[0]?.triggers ?? [] : null;
+      const items = answer.ok ? (answer[METHODS[list][1]] as ChannelWorkflows[] | undefined)?.[0]?.triggers ?? [] : null;
       const old = kept.get(key) ?? NONE;
       kept.set(key, items ? { items, known: true, why: "" } : { ...old, why: String(answer.error ?? "network") });
     })

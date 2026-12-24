@@ -214,14 +214,14 @@ func raiseAddressCertificateAlert(app core.App, dir, address string, alert *addr
 	key := "address-certificate:" + appNoticeID("address-certificate", alert.Serial)
 	projections := []productNotificationProjection{}
 	for _, administrator := range administrators {
-		workspaceID, err := personNoticeWorkspace(app, administrator, "")
+		workspaceID, err := personNoticeInbox(app, administrator, "")
 		// dropped read: a notice only; unread, that administrator's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID("address-certificate", alert.Serial, administrator), EventID: appNoticeID("address-certificate-event", alert.Serial),
-			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system",
+			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
 			PageID: agentNoticePagePrefix + "address-certificate", Title: address,
 			Target: "/server/tunnel", OccurredAt: now,
 		})

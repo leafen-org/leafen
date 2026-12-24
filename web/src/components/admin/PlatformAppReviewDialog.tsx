@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { AppCatalogNewer } from "@/appPlatformWire.generated";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { appDeveloperName } from "./administratorAppsApi";
 import { AppOutsideNote } from "@/components/appMarket/AppOutsideNote";
@@ -8,14 +9,29 @@ import { changeWords, type AppChange } from "./appInstallWords";
 import { AppPackageReadingBody } from "./AppPackageReading";
 import { AppRowIcon } from "./AppRowIcon";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
-import { PlatformAppUses } from "./PlatformAppUses";
-import type { PlatformAgent, PlatformReach, PlatformUse, PlatformUseNamed } from "./platformAppsApi";
+import { PlatformAppAsks } from "./PlatformAppAsks";
+import { PlatformAppBoxes } from "./PlatformAppBoxes";
+import { PlatformAppFinalBoxes } from "./PlatformAppLinks";
+import { Named, sentenceWith } from "./PlatformAppNamed";
+import { PlatformAppSummary } from "./PlatformAppSummary";
+import { PlatformAppUnready } from "./PlatformAppUnready";
+import { PlatformAppWho, type PlatformWhoChoice } from "./PlatformAppWho";
+import { PlatformReviewGuests } from "./PlatformReviewGuests";
+import type { PlatformGuestsLine, PlatformInstallAnswers, PlatformReviewedLink, PlatformUseNamed } from "./platformAppsApi";
+import type { PlatformAskedBox, PlatformAskedLine, PlatformToGive, PlatformUnready, PlatformWho } from "./platformAskedApi";
+import { ChevronRight } from "@/icons/leafen";
+import type { Session } from "@/types";
+import { seen } from "../../../../shared-web/src/askedWords";
+import { fitsHereText } from "./selfUpdateWords";
 import type { AppPackageReading } from "./useAppPackageRead";
 import styles from "./AdministratorApps.module.css";
 import reviewStyles from "./AppPackageReviewDialog.module.css";
+import own from "./PlatformAppReview.module.css";
 
-/** An app on the app platform as it is read before it is installed: from a catalog's entry or its package's file. */
+/** An app on the app platform as the platform read its package, before it is installed. */
 export type PlatformReview = {
+  /** The app's id. */
+  id?: string;
   name: string;
   version: string;
   iconUrl?: string;
@@ -24,65 +40,62 @@ export type PlatformReview = {
   signedBy: string;
   /** Its source's license, as its manifest names it; none where it names none. */
   license?: string;
+  /** What it asks, line by line, with the services it uses and the actions of other apps, theirs and its own, in full beside them. */
+  asks: PlatformAskedLine[];
+  /** The server is older than the list of what an app asks: it may ask more than its answer says. */
+  olderServer?: boolean;
   uses: PlatformUseNamed[];
-  /** What it lets a person's agent do: by its actions from a file, whether at all from a catalog. */
-  agent?: PlatformAgent | boolean | null;
-  notices?: boolean;
-  /** Its schedules by name from a file, how many from a catalog. */
-  schedules?: string[] | number;
+  links?: PlatformReviewedLink[];
+  /** Whether Leafen's list reviewed it, what it reads of Leafen's, the boxes that open a part of it, and what of it wouldn't work here now. */
+  reviewed?: boolean;
+  reads?: readonly string[];
+  boxes?: readonly PlatformAskedBox[];
+  unready?: readonly PlatformUnready[];
+  /** What the administrator is to give it once it is installed, by name. */
+  toGive?: readonly PlatformToGive[];
+  /** What its maker says it is for, and that this version changed. */
+  description?: string;
+  changes?: string;
+  /** Who may use it once it is installed for the first time, unless the review says otherwise; none for an update, and from an older server. */
+  who?: PlatformWho;
   /** The version installed now, and what installing this one does to it; none for an app that isn't there. */
   installedVersion?: string;
   change?: AppChange;
-  installedUses?: PlatformUse[];
-  /**
-   * The outside addresses it reaches through Leafen, and those the version
-   * installed reached, for an update — unknown for a list's entry, which
-   * says where the new version reaches alone, so none is marked new there.
-   */
-  network?: PlatformReach[];
-  installedNetwork?: PlatformReach[];
-  /** The TCP and TLS addresses it opens, and what it asks each person to give it. */
-  sockets?: PlatformReach[];
-  credentials?: string[];
-  /** The outside logins it asks for, and what its screen loads directly. */
-  logins?: string[];
-  direct?: string[];
-  /** The calls outside services make to it, and where programs reach it. */
-  webhooks?: string[];
-  endpoints?: string[];
-  publicEndpoints?: string[];
-  tables?: string[];
-  events?: string[];
-  /** What its screen asks the browser for, and whether it keeps peer connections. */
-  device?: string[];
-  webrtc?: boolean;
-  /** How many people with no account a room of it takes by a link, once the administrator lets it. */
-  guests?: number;
+  /** What it asks of the guests it takes, a line to tick; none where it asks nothing. */
+  guestLinks?: PlatformGuestsLine;
   revoked?: string;
+  /** Its catalog's newest version, where this server is too old for that one. */
+  newer?: AppCatalogNewer;
   /** Read from outside the lists — a package's file, a GitHub release — and so not reviewed by Leafen. */
   outside?: "file" | "github";
 };
 
-/** Whether the app reaches past Leafen, or lets something past it in: the review says where. */
-const reachesOutside = (review: PlatformReview) => Boolean(
-  review.network?.length || review.sockets?.length || review.credentials?.length || review.logins?.length || review.direct?.length
-  || review.webhooks?.length || review.endpoints?.length || review.tables?.length || review.events?.length || review.device?.length
-  || review.webrtc || review.guests);
+/** What the review was left at: what the install says, and who may use the app where people or groups were chosen. */
+export type PlatformReviewed = PlatformInstallAnswers & { chosen?: { people: string[]; groups: string[] } };
 
 type ReviewProps = {
+  session: Session;
   review: PlatformReview;
   busy: boolean;
   error: string;
-  onInstall: (trustUnsigned: boolean) => void;
+  onInstall: (answers: PlatformReviewed) => void;
   onClose: () => void;
 };
 
 /**
  * What an app on the app platform asks for, before it is installed or
- * updated: who made it, its version, the key its package is signed by and
- * its source's license, what it does as the people at it, what it gives
- * their agents, and who may use it once installed. An unsigned package
- * installs only with its maker trusted, ticked here. Until its package is
+ * updated: who made it, its version and whether Leafen reviewed it; what it
+ * reads in Leafen, what goes out and who comes in, in a few rows
+ * (PlatformAppSummary.tsx) with every line in full in the details
+ * (PlatformAppAsks.tsx), where the key its package is signed by, its source's
+ * license and what its maker says of it are too; the boxes that open a part of
+ * it alone (PlatformAppBoxes.tsx); and, as it is first installed, who may use
+ * it. All of it is Leafen's own words, made of the app's manifest: a name the
+ * app gives stands apart in them. An unsigned package installs only with its
+ * maker trusted, ticked here. One that takes guests has a line that allows its
+ * invite links — or opens it to anyone with its address, which the line then
+ * says in full, whether ticked or not —, ticked as the server says it may
+ * start; an update has it only where it asks again. Until its package is
  * read the same window says what is being read (AppPackageReading.tsx).
  */
 export function PlatformAppReviewDialog({ review, reading, onReadAgain, ...props }: Omit<ReviewProps, "review"> & {
@@ -109,7 +122,7 @@ export function PlatformAppReviewDialog({ review, reading, onReadAgain, ...props
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || read === "reading" || undefined}>
-        {review ? <PlatformAppReviewBody key={read} {...props} review={review} titleId={titleId} installRef={focusRef} />
+        {review ? <PlatformAppReviewBody key={read} {...props} review={review} titleId={titleId} entryRef={focusRef} />
           : reading ? <AppPackageReadingBody reading={reading} titleId={titleId} focusRef={focusRef} onClose={onClose} onAgain={onReadAgain} />
             : null}
       </section>
@@ -118,95 +131,119 @@ export function PlatformAppReviewDialog({ review, reading, onReadAgain, ...props
   );
 }
 
-function PlatformAppReviewBody({ review, busy, error, onInstall, onClose, titleId, installRef }: ReviewProps & {
+function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClose, titleId, entryRef }: ReviewProps & {
   titleId: string;
-  installRef: RefObject<HTMLButtonElement | null>;
+  /** The button of its foot the focus is on as it opens. */
+  entryRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { t, i18n } = useTranslation(["serverConsole", "common"]);
   const [trusted, setTrusted] = useState(false);
+  const { guestLinks, boxes = [], who } = review;
+  const [guests, setGuests] = useState(guestLinks?.ticked === true);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(boxes.filter((box) => box.ticked).map((box) => box.door)));
+  const [detailed, setDetailed] = useState(false);
+  const [choice, setChoice] = useState<PlatformWhoChoice>({ of: who && who.of !== "everyone" ? "kept" : "everyone" });
+  const [unchosen, setUnchosen] = useState(false);
+  const detailsId = useId();
   const { change } = review;
-  const update = change !== undefined;
   // The very package installed: there is nothing to install.
   const unchanged = change === "unchanged";
   const unsigned = !review.signedBy;
-  const agent = review.agent;
-  const agentLines = agent && typeof agent === "object" ? [
-    ...(agent.asks?.length ? [`${t("apps.platform.agentAsks")}: ${agent.asks.join(", ")}`] : []),
-    ...(agent.does?.length ? [`${t("apps.platform.agentDoes")}: ${agent.does.join(", ")}`] : []),
-  ] : [];
-  const schedules = review.schedules;
+  // While "설치" is off the focus opens on "취소" beside it: left to the first control of the list, the window opened scrolled down to that, past all the app asks.
+  const off = unsigned || Boolean(review.revoked);
+  const asks = !unchanged && !review.revoked;
+  const tick = (set: typeof setTicked) => (name: string, on: boolean) => set((current) => new Set(on ? [...current, name] : [...current].filter((each) => each !== name)));
+  const why = review.uses.filter((use) => use.why);
+  const guestBox = guestLinks && asks ? guestLinks : undefined;
+  // What a box leaves off needs nothing set up, and comes of nothing people with no account do.
+  const left = new Set(boxes.filter((box) => !ticked.has(box.door)).map((box) => box.door));
+  const guestAlso = review.asks.filter((line) => line.items.some((item) => item.stands !== "shut")
+    && (line.kind === "guestFiles" || line.kind === "guestMail" && !left.has("network.mail") || line.kind === "guestReaches" && !left.has("network.relay")));
+  const said = change ? review.changes : review.description;
+  const chosen = choice.of === "some" ? { people: choice.people.map((person) => person.userId), groups: choice.groups.map((group) => group.ID) } : undefined;
+  const nobody = Boolean(who && chosen && !chosen.people.length && !chosen.groups.length);
+  const install = () => {
+    setUnchosen(nobody);
+    if (nobody) return;
+    onInstall({
+      trust: unsigned && trusted, ...(guestLinks ? { guests: guests ? guestLinks.yes : guestLinks.no } : {}), ...(opened.size ? { open: [...opened] } : {}),
+      let: boxes.filter((box) => box.kind === "wide" && ticked.has(box.door)).map((box) => box.door),
+      // An app's links with others are cut and let there, apart from its parts.
+      close: boxes.filter((box) => !ticked.has(box.door) && box.door !== "links").map((box) => box.door),
+      ...(who && choice.of !== "kept" ? { who: chosen ? "me" as const : choice.of === "me" ? "me" as const : "everyone" as const } : {}),
+      ...(who && chosen ? { chosen } : {}),
+    });
+  };
   return (
     <>
       <div className={reviewStyles.head}>
-        <AppRowIcon className={rowStyles.memberAvatar} name={review.name} iconUrl={review.iconUrl} />
-        <h2 id={titleId} className={styles.dialogTitle}>{t(change ? changeWords[change].title : "apps.review.title", { name: review.name })}</h2>
+        <AppRowIcon className={rowStyles.memberAvatar} name={seen(review.name)} iconUrl={review.iconUrl} />
+        <h2 id={titleId} className={`${styles.dialogTitle} ${own.title}`}>{sentenceWith((name) => t(change ? changeWords[change].title : "apps.review.title", { name }), [<Named key="name">{review.name}</Named>])}</h2>
       </div>
       <div className={styles.reviewMeta}>
-        <span>{t("apps.kind.service-app")}</span>
-        {review.developer ? <span>{t("apps.by", { developer: appDeveloperName(review.developer, i18n.language) })}</span> : null}
+        {review.reviewed === undefined || review.outside ? null : <span data-platform-app-review-reviewed={review.reviewed ? "true" : "false"}>{t(review.reviewed ? "apps.market.detail.reviewed" : "apps.market.detail.notReviewed")}</span>}
+        {review.developer ? <span>{sentenceWith((developer) => t("apps.by", { developer }), [<Named key="maker">{appDeveloperName(review.developer, i18n.language)}</Named>])}</span> : null}
         <span>{t("apps.version", { version: review.version })}</span>
-        <span data-platform-app-signed={unsigned ? "false" : "true"}>{t(unsigned ? "apps.platform.unsigned" : "apps.platform.signed")}</span>
-        {review.license ? <span data-platform-app-license>{t("apps.market.detail.license", { license: review.license })}</span> : null}
+        {unsigned ? <span data-platform-app-signed="false">{t("apps.platform.unsigned")}</span> : null}
       </div>
-      {review.signedBy ? (
-        <div className={styles.reviewMeta}>
-          <span className={reviewStyles.key}>{t("apps.catalogs.key", { fingerprint: review.signedBy })}</span>
-        </div>
-      ) : null}
       {review.outside ? <AppOutsideNote className={styles.note} /> : null}
       {review.revoked ? <p className={styles.note} role="alert" data-platform-app-review-revoked>{t("apps.platform.revoked", { reason: review.revoked })}</p> : null}
       {change ? (
         <p className={styles.note}>{t(changeWords[change].from, { current: review.installedVersion, next: review.version, version: review.version })}</p>
       ) : null}
-      <PlatformAppUses uses={review.uses} was={update ? review.installedUses : undefined} outside={Boolean(review.network?.length || review.sockets?.length)} />
-      {/* What its agent part lets: its actions from a file, of which an agent only reads where none change; whether at all from a catalog. */}
-      {agentLines.length ? agentLines.map((line) => <p key={line} className={styles.note}>{line}</p>)
-        : agent ? <p className={styles.note}>{t(typeof agent === "object" ? "apps.platform.agentReads" : "apps.platform.agentSome")}</p> : null}
-      {review.notices ? <p className={styles.note}>{t("apps.platform.sendsNotices")}</p> : null}
-      {Array.isArray(schedules) && schedules.length ? <p className={styles.note}>{`${t("apps.platform.schedules")}: ${schedules.join(", ")}`}</p>
-        : typeof schedules === "number" && schedules > 0 ? <p className={styles.note}>{t("apps.platform.scheduleCount", { count: schedules })}</p> : null}
-      {reachesOutside(review) ? (
-        <>
-          <div className={styles.permissionsTitle}>{t("apps.platform.reviewNetwork")}</div>
-          <ul className={styles.permissions} data-platform-app-review-network>
-            {(review.sockets ?? []).map((socket) => (
-              <li key={socket.url}>
-                {[socket.setting ? t("apps.platform.socketAtSetting", { name: socket.setting, kind: socket.url.split(":")[0] }) : socket.url,
-                  ...(socket.privateNetwork ? [t("apps.platform.privateNetwork")] : [])].join(" · ")}
-              </li>
-            ))}
-            {review.credentials?.length ? <li>{t("apps.platform.reviewCredentials", { names: review.credentials.join(", ") })}</li> : null}
-            {review.logins?.length ? <li>{t("apps.platform.reviewLogins", { names: review.logins.join(", ") })}</li> : null}
-            {review.direct?.length ? <li>{t("apps.platform.reviewDirect", { names: review.direct.join(", ") })}</li> : null}
-            {review.webhooks?.length ? <li>{t("apps.platform.reviewWebhooks", { names: review.webhooks.join(", ") })}</li> : null}
-            {review.endpoints?.length ? <li>{t("apps.platform.reviewEndpoints", { names: review.endpoints.join(", ") })}</li> : null}
-            {review.publicEndpoints?.length
-              ? <li>{t("apps.platform.reviewPublicEndpoints", { names: review.publicEndpoints.join(", ") })}</li> : null}
-            {review.tables?.length ? <li>{t("apps.platform.reviewTables", { names: review.tables.join(", ") })}</li> : null}
-            {review.events?.length ? <li>{t("apps.platform.reviewEvents", { names: review.events.join(", ") })}</li> : null}
-            {review.device?.length ? <li>{t("apps.platform.reviewDevice", { names: review.device.join(", ") })}</li> : null}
-            {review.webrtc ? <li>{t("apps.platform.reviewWebRTC")}</li> : null}
-            {review.guests ? <li>{t("apps.platform.reviewGuests", { count: review.guests })}</li> : null}
-            {(review.network ?? []).map((reach) => {
-              const fresh = update && review.installedNetwork !== undefined
-                && !review.installedNetwork.some((was) => was.url === reach.url && !!was.privateNetwork === !!reach.privateNetwork);
-              return (
-                <li key={reach.url}>
-                  {[reach.url, ...(reach.privateNetwork ? [t("apps.platform.privateNetwork")] : []),
-                    ...(reach.secrets?.length ? [t("apps.platform.reviewSecrets", { names: reach.secrets.join(", ") })] : []),
-                    ...(fresh ? [t("apps.platform.reviewNew")] : [])].join(" · ")}
-                </li>
-              );
-            })}
-          </ul>
-          {[...(review.network ?? []), ...(review.sockets ?? [])].some((reach) => reach.privateNetwork) ? <p className={styles.note}>{t("apps.platform.privateNetworkNote")}</p> : null}
-        </>
+      {review.newer ? <p className={styles.note} data-platform-app-review-newer={review.newer.version}>{fitsHereText(review.version, review.newer, t)}</p> : null}
+      {review.olderServer ? <p className={styles.nameWarning} role="note" data-platform-app-review-older-server>{t("apps.platform.reviewOlderServer")}</p> : null}
+      {unchanged ? null : <PlatformAppSummary asks={review.asks} update={Boolean(change)} guestsBelow={Boolean(guestBox)} onDetails={() => setDetailed(true)} />}
+      <button type="button" className={own.toggle} aria-expanded={detailed} aria-controls={detailsId} data-platform-app-review-details
+        onClick={() => setDetailed((now) => !now)}><ChevronRight size="tiny" aria-hidden="true" />{t("apps.platform.askDetails")}</button>
+      {detailed ? (
+        <div id={detailsId} className={own.details}>
+          <PlatformAppAsks id={review.id ?? ""} asks={review.asks} uses={review.uses} links={review.links ?? []} />
+          {why.length ? (
+            <section className={own.group} data-platform-app-review-maker>
+              <h3 className={styles.permissionGroupTitle}>{t("apps.platform.askMaker")}</h3>
+              {why.map((use) => <p key={use.service} className={own.maker} dir="auto">{seen(use.why ?? "")}</p>)}
+            </section>
+          ) : null}
+          <section className={own.group}>
+            <h3 className={styles.permissionGroupTitle}>{t("apps.platform.askPackage")}</h3>
+            <div className={styles.reviewMeta}>
+              <span>{t("apps.kind.service-app")}</span>
+              <span data-platform-app-signed={unsigned ? "false" : "true"}>{t(unsigned ? "apps.platform.unsigned" : "apps.platform.signed")}</span>
+              {review.license ? <span data-platform-app-license>{t("apps.market.detail.license", { license: review.license })}</span> : null}
+              {review.signedBy ? <span className={reviewStyles.key}>{t("apps.catalogs.key", { fingerprint: review.signedBy })}</span> : null}
+            </div>
+          </section>
+        </div>
       ) : null}
-      {!update ? (
+      {said && !unchanged ? (
+        <section className={own.group} data-platform-app-review-says={change ? "changes" : "description"}>
+          <h3 className={styles.permissionGroupTitle}>{t(change ? "apps.platform.askMakerChanges" : "apps.platform.askMaker")}</h3>
+          <p className={own.maker} dir="auto">{seen(said)}</p>
+        </section>
+      ) : null}
+      {asks ? <PlatformAppBoxes kind="wide" boxes={boxes} reads={review.reads ?? []} reviewed={review.reviewed} ticked={ticked} busy={busy} onTick={tick(setTicked)} /> : null}
+      {asks ? <PlatformAppFinalBoxes appId={review.id ?? ""} links={review.links ?? []} ticked={opened} busy={busy} onTick={tick(setOpened)} /> : null}
+      {asks ? <PlatformAppBoxes kind="spare" boxes={boxes} reads={[]} ticked={ticked} busy={busy} onTick={tick(setTicked)} /> : null}
+      {change || !asks ? null : who ? (
+        <>
+          <PlatformAppWho session={session} name={seen(review.name)} before={who} choice={choice} busy={busy} onChoose={(next) => { setUnchosen(false); setChoice(next); }} />
+          {unchosen ? <div className={styles.error} role="alert">{t("apps.platform.whoPickFirst")}</div> : null}
+        </>
+      ) : (
         <>
           <div className={styles.permissionsTitle}>{t("apps.review.whoTitle")}</div>
           <p className={styles.note} data-platform-app-review-reach>{t("apps.platform.whoNote")}</p>
         </>
+      )}
+      {guestBox ? (
+        <PlatformReviewGuests line={guestBox} also={guestAlso} reads={review.reads ?? []} checked={guests} disabled={busy} onChange={setGuests} />
+      ) : null}
+      {asks ? (
+        <PlatformAppUnready session={session} unready={(review.unready ?? []).filter((part) => !left.has(part.door))}
+          toGive={(review.toGive ?? []).filter((each) => each.doors.some((door) => !left.has(door))).map((each) => each.name)}
+          takesGuests={review.asks.some((line) => line.kind === "guests" || line.kind === "guestActions")} onLeave={onClose} />
       ) : null}
       {error ? <div className={styles.error} role="alert">{error}</div> : null}
       <div className={styles.dialogActions}>
@@ -217,12 +254,12 @@ function PlatformAppReviewBody({ review, busy, error, onInstall, onClose, titleI
           </label>
         ) : null}
         {unchanged ? (
-          <button ref={installRef} type="button" className={styles.primary} onClick={onClose}>{t("common:actions.close")}</button>
+          <button ref={entryRef} type="button" className={styles.primary} onClick={onClose}>{t("common:actions.close")}</button>
         ) : (
           <>
-            <button type="button" className={styles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
-            <button ref={installRef} type="button" className={styles.primary} disabled={busy || Boolean(review.revoked) || unsigned && !trusted}
-              data-platform-app-review-install onClick={() => onInstall(unsigned && trusted)}>
+            <button ref={off ? entryRef : undefined} type="button" className={styles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
+            <button ref={off ? undefined : entryRef} type="button" className={styles.primary} disabled={busy || Boolean(review.revoked) || unsigned && !trusted}
+              data-platform-app-review-install onClick={install}>
               {/* Its package comes from its catalog or GitHub, or goes up again, as it installs: that takes as long as it takes. */}
               {t(busy ? "apps.platform.installing" : change ? changeWords[change].action : "apps.review.install")}
             </button>

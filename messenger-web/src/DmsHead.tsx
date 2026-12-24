@@ -1,8 +1,7 @@
-// The DMs tab's head and card, as Slack's: "다이렉트 메시지 ▾" opens a menu —
-// "VIP 관리" (환경설정 › VIP) and "대화 필터링 ›", all people, the reader's
-// organization's or those of others only —, and under its find field the
-// "🐋 빠진 사람은 없나요?" card asks the reader to add coworkers (the
-// invitation window).
+// The DMs tab's head and card: "다이렉트 메시지 ▾" opens a menu — "VIP 관리"
+// (환경설정 › VIP) and "대화 필터링 ›", all people, the reader's organization's
+// or those of others only —, and under its find field the "🐋 빠진 사람은
+// 없나요?" card asks the reader to add coworkers (the invitation window).
 import { useState } from "react";
 
 import { EmojiFace } from "./EmojiFace";

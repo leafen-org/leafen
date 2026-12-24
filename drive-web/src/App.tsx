@@ -4,13 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { followSessionRenewals, followStoredSession, loadSession } from "@leafen/shared-web/authSessionStore";
 import { leaveForSignIn } from "@leafen/shared-web/commonSignIn";
-import { nameInstalledApp } from "@leafen/shared-web/installedApp";
-import { documentDirectionForLanguage } from "@leafen/shared-web/languages";
+import { fromStart, startOf, turnPage } from "@leafen/shared-web/readingSides";
 import { useAccountLanguage } from "./shell/accountLanguage";
 import { api, downloadFrom, onSignedOut, type About, type Settings as SettingsShape } from "./api";
 import { ApiError, saidOf } from "./refusals";
 import { Details } from "./files/Details";
 import { FileView } from "./files/FileView";
+import { askedBefore, RiskDialog } from "./files/risky";
 import { t, useLanguage, type MessageKey } from "./i18n";
 import { Icon } from "./icons";
 import { useTabTitle } from "./shell/tabTitle";
@@ -18,6 +18,7 @@ import { readLabels } from "./labels/labelsApi";
 import { go, useRoute, type Route } from "./router";
 import { Header, Nav, useNewMenu, type NewCommands } from "./shell/Chrome";
 import { focusIn, sendList, stepRegion, useAppKeys } from "./shell/keys";
+import { fromDetails, toDetails, toDetailsTab } from "./shell/DetailsButton";
 import { ShortcutsDialog } from "./dialogs/Shortcuts";
 import type { DetailsTab } from "./state";
 import { Imports } from "./shell/Imports";
@@ -30,7 +31,7 @@ import { useLook } from "./shell/look";
 import { announce, Announcer } from "./shell/announcing";
 import { pointOf } from "./shell/pointOf";
 import "./shell/a11y.css";
-import { DriveProvider, onPhone, useDrive } from "./state";
+import { detailsCover, DriveProvider, useDetailsCover, useDrive, usePlacesFolded } from "./state";
 import { useDriveActions } from "./drives/driveActions";
 import { SharedDrives } from "./drives/SharedDrives";
 import { Storage } from "./views/Storage";
@@ -46,17 +47,22 @@ import { AccessNeeded } from "./views/AccessNeeded";
 import { closePreview, usePreviewed } from "./preview/store";
 import { Restore } from "./views/Restore";
 import { Settings } from "./views/Settings";
-import { WorkspacePage, Workspaces } from "./views/Workspaces";
+import { Workspaces } from "./views/Workspaces";
+import { AppFiles } from "./views/AppFiles";
+import { readAppPlaces } from "./files/appPlaces";
 import { editorsAvailable, forgetEditors, readFontsAhead } from "./files/editors";
 import { startOffline } from "./offline/offline";
 import { keepImportsOf } from "./files/imports";
 import { keepUploadsOf } from "./files/uploads";
 import { AdminConsole } from "./admin/AdminConsole";
 import { CaptionsPage } from "./captions/CaptionsPage";
-import { Framed, framed } from "./views/Framed";
+import { framed } from "./framed";
+import { Framed } from "./views/Framed";
 import { Downloads } from "./shell/Downloads";
+import { FootPanels } from "./shell/FootPanel";
 import { Tips } from "./shell/Tips";
 import { LinkPage } from "./link/LinkPage";
+import { mayBeOpenToAnyone, shownAsTheirs } from "./link/openToAnyone";
 
 /** The signed-in session, kept in step with sign-ins and renewals in other tabs. */
 function useSession(): Session | null {
@@ -91,11 +97,7 @@ export function App() {
   useEffect(() => onSignedOut(setEnded), []);
   const language = useAccountLanguage(session?.user.id ?? "");
   const spoken = useLanguage(language);
-  useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = documentDirectionForLanguage(language);
-    nameInstalledApp(language);
-  }, [language]);
+  useEffect(() => turnPage(language), [language]);
   // Whether the office's editors are there is known before a file is opened.
   // Asked again for someone else: the packages' addresses are the person's.
   // A dialog framed in an editor's page opens no file: it leaves that to the editor, which has them already.
@@ -107,6 +109,8 @@ export function App() {
   // What someone else had on its way stops as the sign-in changes, and goes from the screen.
   useEffect(() => (keepUploadsOf(userId), keepImportsOf(userId)), [userId]);
   useEffect(() => {
+    // What the drive refused was the sign-in before this one.
+    setFailure(null);
     if (!session) return;
     // The organization's labels are read with the person's drive, not once its page shows: a menu opened as soon as the
     // files are there knows whether there are any, and one without has no Labels line even for a moment.
@@ -118,6 +122,7 @@ export function App() {
         if (settings.hangulFiles === null && language.toLowerCase().startsWith("ko")) {
           settings = await api.saveSettings({ hangulFiles: true }).catch(() => settings);
         }
+        shownAsTheirs();
         if (live) setLoaded({ about, settings, userId: session.user.id });
       },
       (error: unknown) => live && setFailure({ error }),
@@ -135,6 +140,8 @@ export function App() {
   if (!spoken) return null;
   // No one signed in: what the address names, where anyone with the link may open it (link/).
   if (!session) return <LinkPage />;
+  // A link anyone may open is being asked for with none (openToAnyone.ts).
+  if (ended === session.token && !framed && mayBeOpenToAnyone()) return <main className="center-page muted">{t("app.loading")}</main>;
   if (ended === session.token) {
     return (
       <main className="center-page">
@@ -176,12 +183,19 @@ function Frame({ session }: { session: Session }) {
   // The places opened over the page, in a narrow window, go as one is picked.
   const [places, setPlaces] = useState(false);
   useEffect(() => setPlaces(false), [address]);
-  // On a phone the details cover the page: another page opens without them.
-  useEffect(() => void (onPhone() && drive.setDetailsOpen(false)), [address]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The page restoring versions opened as the drive starts — at its address, or again — stands alone.
+  const [startedAtRestore, setStartedAtRestore] = useState(route.page === "restore");
+  useEffect(() => void (route.page !== "restore" && setStartedAtRestore(false)), [route.page]);
+  // Where the details cover the page, another page opens without them.
+  useEffect(() => void (detailsCover() && drive.setDetailsOpen(false)), [address]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => drive.setClosedFolder(null), [address]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Whether an app gave the person files, which the places at the left go by, and every file they open.
+  useEffect(() => void readAppPlaces(), []);
   // What labels the organization has, which the menus, the lists and the search go by, as the person goes about.
   useEffect(() => readLabels(), [address]);
   const { about, settings, detailsOpen, dialog, layout } = drive;
+  const covered = useDetailsCover();
+  const folded = usePlacesFolded(detailsOpen);
   const told = useRef(layout);
   useEffect(() => {
     if (told.current === layout) return;
@@ -191,7 +205,7 @@ function Frame({ session }: { session: Session }) {
   const folder = route.page === "folder" ? route.id : about.rootFolderId;
   const [newMenu, openFolderNew, make] = useNewMenu(folder);
   const driveActions = useDriveActions();
-  // On the shared drives page, New makes a shared drive, as the original's does.
+  // On the shared drives page, New makes a shared drive.
   const makesDrives = about.canCreateDrives !== false;
   const openNew = (x: number, y: number) => (route.page === "shared-drives" ? makesDrives && driveActions.create() : openFolderNew(x, y));
   useFrameKeys(openNew, make);
@@ -203,7 +217,9 @@ function Frame({ session }: { session: Session }) {
   useEffect(() => {
     if (!taken) return;
     go(window.location.pathname, true);
-    void api.contentLink(taken).then((found) => downloadFrom(found, ""), (error: unknown) => drive.fail(error));
+    const save = () => void api.contentLink(taken).then((found) => downloadFrom(found, ""), (error: unknown) => drive.fail(error));
+    // One that may harm is asked about here too; one that can't be read says why as it is saved.
+    void api.get(taken).then((file) => (askedBefore([file]).length ? drive.openDialog(<RiskDialog files={[file]} onDownload={save} />) : save()), save);
   }, [taken]);
   useLayoutEffect(() => {
     document.documentElement.dataset.density = settings.density;
@@ -231,6 +247,7 @@ function Frame({ session }: { session: Session }) {
     return (
       <>
         <Framed id={route.id} />
+        <Announcer />
         {dialog}
       </>
     );
@@ -248,6 +265,7 @@ function Frame({ session }: { session: Session }) {
     return (
       <>
         <Preview id={route.id} session={session} />
+        <Announcer />
         <Toasts />
         {dialog}
       </>
@@ -256,7 +274,7 @@ function Frame({ session }: { session: Session }) {
   if (route.page === "folder" && drive.closedFolder?.id === route.id) {
     return (
       <>
-        <AccessNeeded id={route.id} gone={drive.closedFolder.gone ? "folder" : undefined} />
+        <AccessNeeded id={route.id} gone={drive.closedFolder.gone ? "folder" : undefined} app={drive.closedFolder.app} />
         <Toasts />
         {dialog}
       </>
@@ -266,11 +284,11 @@ function Frame({ session }: { session: Session }) {
     return (
       <>
         <Settings session={session} />
-        <div className="foot-panels">
+        <FootPanels>
           <Downloads />
           <Uploads />
           <Imports />
-        </div>
+        </FootPanels>
         <Announcer />
         <Toasts />
         {dialog}
@@ -278,8 +296,8 @@ function Frame({ session }: { session: Session }) {
     );
   }
   if (route.page === "restore") {
-    // The details stay beside it where they were open, the page in the room left, as the original's.
-    const beside = detailsOpen && !onPhone();
+    // Reached from a page whose details were open, they stay beside it, the page in the room left.
+    const beside = detailsOpen && !covered && !startedAtRestore;
     return (
       <div className={`frame frame-alone${beside ? " with-details" : ""}`}>
         <Header session={session} initialSearch="" alone />
@@ -292,7 +310,7 @@ function Frame({ session }: { session: Session }) {
   }
   return (
     <>
-      <div className={`frame${detailsOpen ? " with-details" : ""}`} inert={previewed}>
+      <div className={`frame${detailsOpen ? " with-details" : ""}${folded ? " folded" : ""}`} inert={previewed}>
         <SkipLinks onShortcuts={() => drive.openDialog(<ShortcutsDialog />)} />
         <Header session={session} initialSearch={route.page === "search" ? route.text : ""} onPlaces={() => setPlaces(true)} />
         {places && <div className="places-behind" onClick={() => setPlaces(false)} />}
@@ -303,11 +321,11 @@ function Frame({ session }: { session: Session }) {
         </main>
         {detailsOpen && <Details />}
         {newMenu}
-        <div className="foot-panels">
+        <FootPanels>
           <Downloads />
           <Uploads />
           <Imports />
-        </div>
+        </FootPanels>
       </div>
       <PreviewHost />
       <Announcer />
@@ -327,7 +345,7 @@ function Page({ route, openNew }: { route: Route; openNew: (x: number, y: number
         openNew(x, event.detail > 0 ? y + 12 : y);
       }}
     >
-      {t("nav.myDrive")} <Icon name="drop" size={24} />
+      <span className="crumb-name">{t("nav.myDrive")}</span> <Icon name="drop" size={24} />
     </button>
   );
   switch (route.page) {
@@ -346,16 +364,18 @@ function Page({ route, openNew }: { route: Route; openNew: (x: number, y: number
       return <FileView source={{ kind: "shared" }} title={t("nav.sharedWithMe")} emptyTitle="empty.shared.title" emptyBody="empty.shared.body" />;
     case "search":
       return <FileView source={{ kind: "search", text: route.text }} title={t("search.results")} emptyTitle="empty.search.title" emptyBody="empty.search.body" />;
+    // A workspace named by the address is the same page, its window open over it.
     case "workspaces":
-      return <Workspaces />;
+    case "workspace":
+      return <Workspaces opened={route.page === "workspace" ? route.id : null} />;
     case "shared-drives":
       return <SharedDrives hidden={route.hidden} />;
+    case "app-files":
+      return <AppFiles text={route.text} />;
     case "trash":
       return <Trash driveId={route.driveId} />;
     case "activity":
       return <ActivityPage />;
-    case "workspace":
-      return <WorkspacePage id={route.id} />;
     case "storage":
       return <Storage />;
     case "spam":
@@ -372,7 +392,7 @@ function placeOf(route: Route): string | undefined {
   const names: Partial<Record<Route["page"], MessageKey>> = {
     root: "nav.home", home: "nav.home", recent: "nav.recent", starred: "nav.starred", "shared-with-me": "nav.sharedWithMe",
     search: "search.results", workspaces: "nav.workspaces", workspace: "nav.workspaces", "shared-drives": "nav.sharedDrives",
-    trash: "nav.trash", activity: "nav.activity", storage: "nav.storage", spam: "nav.spam",
+    trash: "nav.trash", "app-files": "nav.appFiles", activity: "nav.activity", storage: "nav.storage", spam: "nav.spam",
   };
   if (route.page === "shared-drives" && route.hidden) return t("drives.hidden");
   const key = names[route.page];
@@ -383,7 +403,7 @@ const densities = ["comfortable", "cozy", "compact"] as const;
 const viewTabs: Record<string, DetailsTab> = { D: "details", A: "activity", E: "approvals" };
 const madeKinds: Record<string, "document" | "spreadsheets" | "presentation" | "hwp"> = { T: "document", S: "spreadsheets", P: "presentation", H: "hwp" };
 
-/** The keys every page of the drive answers, as the original's shortcuts dialog lists them. */
+/** The keys every page of the drive answers, as the shortcuts dialog lists them. */
 function useFrameKeys(openNew: (x: number, y: number) => void, make: NewCommands) {
   const { openDialog, layout, setLayout, detailsOpen, setDetailsOpen, detailsTab, setDetailsTab, settings, saveSettings, repeatLast, undoLast, redoLast } = useDrive();
   useAppKeys({
@@ -391,9 +411,9 @@ function useFrameKeys(openNew: (x: number, y: number) => void, make: NewCommands
     search: () => document.getElementById("drive-search")?.focus(),
     newMenu: () => {
       const box = document.querySelector(".new-button")?.getBoundingClientRect();
-      openNew(box?.left ?? 16, box?.top ?? 71);
+      openNew(box ? startOf(box) : fromStart(16), box?.top ?? 71);
     },
-    // ⇧⌘S opens the gear's menu with the keyboard on its first item, Settings, as the original's.
+    // ⇧⌘S opens the gear's menu with the keyboard on its first item, Settings.
     settings: () => {
       document.querySelector<HTMLElement>(".gear-button")?.click();
       requestAnimationFrame(() => document.querySelector<HTMLElement>(".menu-layer .menu-item")?.focus());
@@ -404,20 +424,21 @@ function useFrameKeys(openNew: (x: number, y: number) => void, make: NewCommands
       if (letter === "L") return setLayout(layout === "list" ? "grid" : "list");
       const tab = viewTabs[letter];
       if (!tab) return;
-      // As the original's: the pane opens on the tab asked; asked again, activity or approvals give way to the details, and the details stay.
+      // The pane opens on the tab asked; asked again, activity or approvals give way to the details, and the details stay.
       setDetailsTab(detailsOpen && detailsTab === tab ? "details" : tab);
       setDetailsOpen(true);
+      toDetailsTab();
     },
     go: (letter) => {
       if (letter === "N" || letter === "F") focusIn(document.querySelector<HTMLElement>(".nav .nav-list"));
       else if (letter === "I") sendList("items");
-      // The page's content is its items, as the original's: the one picked, or the first.
+      // The page's content is its items: the one picked, or the first.
       else if (letter === "C") sendList("items");
-      // The pane opens with the keyboard on its title, as the original's.
-      else if (letter === "D") (setDetailsOpen(true), window.setTimeout(() => document.querySelector<HTMLElement>(".details .details-title")?.focus()));
+      // The pane opens with the keyboard on its title.
+      else if (letter === "D") (setDetailsOpen(true), toDetails());
       else if (letter === "U") focusIn(document.querySelector<HTMLElement>(".uploads:not(.downloads)"));
       else if (letter === "A") focusIn(document.querySelector<HTMLElement>(".downloads"));
-      // The top of the page is its first stop, the way past the frame to the main part, as the original's.
+      // The top of the page is its first stop, the way past the frame to the main part.
       else if (letter === "T") focusIn(document.querySelector<HTMLElement>(".skip-links") ?? document.querySelector<HTMLElement>(".header"));
       else if (letter === "P") sendList("up");
       else if (letter === "K") repeatLast();
@@ -428,7 +449,13 @@ function useFrameKeys(openNew: (x: number, y: number) => void, make: NewCommands
       else if (letter === "I") make.uploadFolder();
       else if (madeKinds[letter]) make.make(madeKinds[letter]);
     },
-    density: () => void saveSettings({ density: densities[(densities.indexOf(settings.density) + 1) % densities.length] }),
+    density: () => {
+      const density = densities[(densities.indexOf(settings.density) + 1) % densities.length];
+      void saveSettings({ density });
+      // The rows change without a word on the screen; a screen reader is told which density it now is.
+      announce(t(({ compact: "announce.densityCompact", cozy: "announce.densityCozy", comfortable: "announce.densityComfortable" } as const)[density]));
+    },
     regions: stepRegion,
+    leaveDetails: () => (setDetailsOpen(false), fromDetails()),
   });
 }

@@ -2,7 +2,7 @@
   "title": "{{title}}: preparado pelo seu agente",
   "preparedBy": "O seu agente {{agent}} preparou isto",
   "preparedByAgent": "O seu agente preparou isto",
-  "fieldsTitle": "Introduza-os aqui pessoalmente",
+  "fieldsTitle": "Introduza estes dados aqui pessoalmente",
   "fieldsNote": "O seu agente nunca os vê; o Leafen usa-os apenas para esta definição.",
   "save": "Guardar e ativar",
   "saving": "A guardar…",
@@ -34,9 +34,9 @@
     "accountPassword": "Palavra-passe da conta",
     "serviceToken": "Token de acesso",
     "servicePassword": "Palavra-passe",
-    "serviceKeyValue": "Chave da API",
+    "serviceKeyValue": "Chave de API",
     "temporaryPassword": "Palavra-passe temporária",
-    "firstLink": "Ligação para escolher a palavra-passe",
-    "firstLinkCode": "O código da ligação"
+    "firstLink": "Link para escolher a palavra-passe",
+    "firstLinkCode": "O código do link"
   }
 }

@@ -52,19 +52,29 @@ func personStepViewOf(app core.App, step storedPersonStep, operation personStepO
 	view := personStepView{ID: step.ID, State: step.state(now), Operation: step.Operation, Title: operation.titleOf(fields).in(language),
 		Section: operation.section(fields), Fields: fields, Keep: step.Keep, Kept: step.KeptAt > 0, Shows: personStepShows(operation, fields),
 		Agent: step.ConnectionName, FailureCode: step.FailureCode, Failure: step.Failure, CreatedAt: step.CreatedAt, ExpiresAt: step.ExpiresAt}
-	switch {
-	case operation.place != nil:
-		if body, err := personStepBody(step); err == nil {
-			view.Place = appOneLine(operation.place(body, step.Path), 200)
-		}
-	case operation.placeAt != nil:
+	if operation.placeAt != nil {
 		view.Place = appOneLine(operation.placeAt(app, step.Path), 200)
+	} else {
+		view.Place = operation.placeOfBody(step)
 	}
 	if forAgent {
 		view.Where = mcpScreen(language, operation.screen(fields)...)
 		view.Next = personStepNext(view)
 	}
 	return view
+}
+
+// placeOfBody names, without a secret, what the step's body acts on, "" where
+// its operation names none by it.
+func (operation personStepOperation) placeOfBody(step storedPersonStep) string {
+	if operation.place == nil {
+		return ""
+	}
+	body, err := personStepBody(step)
+	if err != nil {
+		return ""
+	}
+	return appOneLine(operation.place(body, step.Path), 200)
 }
 
 // personStepShows says a step shows its operation's answer to the person

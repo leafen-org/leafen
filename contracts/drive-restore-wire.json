@@ -12,7 +12,7 @@
     {
       "goName": "restoreSpan",
       "tsName": "RestoreSpan",
-      "about": "When what is brought back was deleted for good, as Google's admin console\nrestores a person's or a shared drive's data: RFC 3339 times within the\nlast 25 days, from them for none.",
+      "about": "When what is brought back, a person's or a shared drive's, was deleted for\ngood: RFC 3339 times within the last 25 days, from them for none.",
       "fields": [
         { "goName": "From", "jsonName": "from", "goType": "string", "tsType": "string" },
         { "goName": "To", "jsonName": "to", "goType": "string", "tsType": "string" }

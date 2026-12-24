@@ -35,9 +35,9 @@ import (
 // its own — at an app's endpoint too, by the same methods. A service whose
 // calls change or not whatever their method says so itself
 // (Service.Changes): an API that takes every call by GET as by
-// POST, as Slack's does, is refused the calls that write at such a server,
-// whichever way they come, and reads there with the rest — but at a server
-// whose data moved, where a read made with a key or an app password, a
+// POST, as the messenger's does, is refused the calls that write at such a
+// server, whichever way they come, and reads there with the rest — but at a
+// server whose data moved, where a read made with a key or an app password, a
 // program's, is refused as well (readTakenForData). A key that only reads is
 // refused them too, at every server (service_key_grade.go). The refusal is in
 // the service's own error form (datafiles.Refuse), as its client reads one.

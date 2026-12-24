@@ -1,29 +1,29 @@
 {
-  "title": "עדכונים וניתוח נתונים",
-  "close": "סגירת עדכונים וניתוח נתונים",
+  "title": "עדכונים ואנליטיקה",
+  "close": "סגירת עדכונים ואנליטיקה",
   "tabs": {
     "updates": "עדכונים",
-    "analytics": "ניתוח נתונים"
+    "analytics": "אנליטיקה"
   },
   "updates": {
-    "description": "יש לעיין בהיסטוריית הגרסאות בעריכות ובפעילות המפורטות של הדף הזה.",
+    "description": "אפשר לעיין בעריכות ובפעילות המפורטות של הדף הזה בהיסטוריית הגרסאות.",
     "now": "עכשיו",
-    "minutesAgo": "לפני {{minutes}} דקות",
-    "hoursAgo": "לפני {{hours}} שעות",
-    "daysAgo": "לפני {{days}} ימים",
+    "minutesAgo": "לפני {{minutes}} דק'",
+    "hoursAgo": "לפני {{hours}} שע'",
+    "daysAgo": "לפני {{days}} י'",
     "me": "אתם",
     "someone": "מישהו",
     "editedBySelf": "ערכתם את <page>{{page}}</page>",
     "editedByOne": "<who>{{name}}</who> ערך/ה את <page>{{page}}</page>",
     "editedByIntegration": "<who>{{name}}</who> ערך/ה את <page>{{page}}</page>",
     "editedByTwo": "<first>{{first}}</first> ו-<who>{{second}}</who> ערכו את <page>{{page}}</page>",
-    "editedByMany_one": "<first>{{first}}</first> ועוד {{count}} אחר ערך את <page>{{page}}</page>",
+    "editedByMany_one": "<first>{{first}}</first> ועוד {{count}} ערכו את <page>{{page}}</page>",
     "editedByMany_two": "<first>{{first}}</first> ועוד {{count}} אחרים ערכו את <page>{{page}}</page>",
     "editedByMany_other": "<first>{{first}}</first> ועוד {{count}} אחרים ערכו את <page>{{page}}</page>",
     "editedThroughBySelf": "ערכתם את <page>{{page}}</page> באמצעות {{connection}}",
     "editedThroughByOne": "<who>{{name}}</who> ערך/ה את <page>{{page}}</page> באמצעות {{connection}}",
     "editedThroughByTwo": "<first>{{first}}</first> ו-<who>{{second}}</who> ערכו את <page>{{page}}</page> באמצעות {{connection}}",
-    "editedThroughByMany_one": "<first>{{first}}</first> ועוד {{count}} אחר ערך את <page>{{page}}</page> דרך {{connection}}",
+    "editedThroughByMany_one": "<first>{{first}}</first> ועוד {{count}} ערכו את <page>{{page}}</page> דרך {{connection}}",
     "editedThroughByMany_two": "<first>{{first}}</first> ועוד {{count}} אחרים ערכו את <page>{{page}}</page> דרך {{connection}}",
     "editedThroughByMany_other": "<first>{{first}}</first> ועוד {{count}} אחרים ערכו את <page>{{page}}</page> דרך {{connection}}",
     "lockedBySelf": "נעלתם את <page>{{page}}</page>",
@@ -52,22 +52,7 @@
     "empty": "עדיין לא השתנה שום דבר בדף הזה.",
     "viewVersion": "הצגת גרסה",
     "commented": "הגיב/ה על <page>{{page}}</page>",
-    "reply": "מענה",
-    "database": {
-      "self": "אתם",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} את הדף <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} את התצוגה <icon></icon> <item>{{title}}</item> ב-<db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} את המאפיין <icon></icon> <item>{{title}}</item> ב-<db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} את האוסף <db>{{database}}</db>",
-      "verbs": {
-        "create": "יצר/ה",
-        "edit": "ערך/ה",
-        "delete": "מחק/ה",
-        "restore": "שחזר/ה",
-        "move": "העביר/ה"
-      }
-    }
+    "reply": "תשובה"
   },
   "period": "תקופה",
   "ranges": {
@@ -76,21 +61,21 @@
     "90": "90 הימים האחרונים",
     "365": "כל הזמנים"
   },
-  "loading": "טוען ניתוח נתונים…",
+  "loading": "טוען אנליטיקה…",
   "empty": {
-    "heading": "עדיין אין ניתוח נתונים עבור הדף",
+    "heading": "אין עדיין אנליטיקה לדף",
     "description": "ייתכן שיחלוף זמן עד שהצפיות יופיעו כאן."
   },
   "noRecentViewers": "אין צופים מזוהים בתקופה זו.",
   "viewersHidden": "הארגון שלכם אינו מציג מי צפה; הצפיות נספרות בלבד.",
-  "memberFallback": "חבר/ה בסביבת עבודה",
+  "memberFallback": "חבר/ה בסביבת העבודה",
   "anonymousSummary_one": "{{count}} ביקור אנונימי ייחודי נכלל ללא זהות הצופה.",
   "anonymousSummary_two": "{{count}} ביקורים אנונימיים ייחודיים נכללים ללא זהויות הצופים.",
   "anonymousSummary_other": "{{count}} ביקורים אנונימיים ייחודיים נכללים ללא זהויות הצופים.",
   "pageIdentifiedHistory": "הצגת היסטוריית הצפיות שלכם",
   "pageIdentifiedHistoryDescription": "אנשים שיכולים לערוך את הדף הזה רואים מתי צפיתם בו.",
   "views": "צפיות",
-  "viewsTotal": "({{total}} סה\"כ)",
+  "viewsTotal": "(סה\"כ {{total}})",
   "chart": {
     "label_one": "צפיות לפי יום, {{count}} בסך הכול",
     "label_two": "צפיות לפי יום, {{count}} בסך הכול",
@@ -105,9 +90,9 @@
   },
   "viewers": "צופים",
   "organizationShowsEveryone": "הארגון שלכם מציג את כל מי שצפה",
-  "allow": "לאפשר",
+  "allow": "אישור",
   "deny": "לא לאפשר",
   "editors": "עורכים",
   "createdBy": "נוצר על ידי",
-  "recentEditors": "נערך לאחרונה על ידי"
+  "recentEditors": "עורכים אחרונים"
 }

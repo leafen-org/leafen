@@ -14,9 +14,9 @@
 //   - internal/app depending, within the module, on a package not listed in
 //     shared below: a service is never one of them, and a package shared
 //     with the services joins the list when it is written;
-//   - the account package importing anything but the standard library, so a
-//     service built on it carries nothing of the documents' code or their
-//     framework;
+//   - the account package importing anything but the standard library and the
+//     lines a person is asked in (internal/meant), so a service built on it
+//     carries nothing of the documents' code or their framework;
 //   - the data files package (internal/datafiles) importing anything but the
 //     standard library and the SQLite driver, for the same reason;
 //   - the delivery package (internal/delivery), which every service sends
@@ -190,7 +190,9 @@ var mayUseDocuments = map[string]bool{modulePath + "/organization": true, module
 // the agent tools package (the tools
 // a service offers a person's agent), the handover package (an app's files
 // handed to the service taking its place), the app engine (apps' server code
-// run shut in, the page plugins' and the platform's), the app frame package
+// run shut in, the page plugins' and the platform's) and where it keeps their
+// machine code (internal/appengine/machinecode, apart from it for the edition
+// without apps), the app frame package
 // (what Leafen puts in the pages of both), the app listing package (what a
 // catalog entry carries for Leafen's list of apps, which both kinds' publish
 // commands write), the app words package (what an app's screen words lack,
@@ -205,10 +207,14 @@ var mayUseDocuments = map[string]bool{modulePath + "/organization": true, module
 // both kinds' as well), how a live room is closed while a change goes into it
 // (internal/roomclosing, the pages', the page plugins' and the messenger's
 // canvases'), the turns apps' own calls take (internal/appturns, both kinds'),
+// which new versions of apps come by themselves (internal/appupdate, the one
+// rule of both kinds),
 // a package's file kept zstd-compressed (internal/keptzstd, the drive's engines'
 // and the apps' frames'), the report of a problem in Leafen an agent drafts
 // (internal/bugreport), a sign-in at another service kept with its browser
-// (internal/signinreturn), the server's programs' helpers and the Office Editor's files.
+// (internal/signinreturn), how several values typed as one text are told
+// apart (internal/typedvalues), how a count says its noun
+// (internal/countwords), the server's programs' helpers and the Office Editor's files.
 var shared = map[string]bool{
 	accountPackage:                          true,
 	dataFilesPackage:                        true,
@@ -229,21 +235,29 @@ var shared = map[string]bool{
 	signInReturn:                            true,
 	modulePath + "/internal/webscreens":     true,
 	modulePath + "/internal/appbuild":       true,
+	appEngine + "/machinecode":              true,
 	modulePath + "/internal/appkv":          true,
 	modulePath + "/internal/approoms":       true,
 	modulePath + "/internal/appturns":       true,
+	modulePath + "/internal/appupdate":      true,
 	modulePath + "/internal/appwords":       true,
 	modulePath + "/internal/bugreport":      true,
 	modulePath + "/internal/commandline":    true,
 	modulePath + "/internal/containerstart": true,
+	modulePath + "/internal/countwords":     true,
+	modulePath + "/internal/csvcell":        true,
 	modulePath + "/internal/devicecode":     true,
 	modulePath + "/internal/keptzstd":       true,
 	modulePath + "/internal/netproxy":       true,
 	modulePath + "/internal/outbound":       true,
 	modulePath + "/internal/portmap":        true,
 	modulePath + "/internal/roomclosing":    true,
-	modulePath + "/sdk/app":                 true,
-	modulePath + "/web":                     true,
+	// Whether the server was started to try apps on, which what sends, keeps time and answers pages asks alike.
+	modulePath + "/internal/tryapps":     true,
+	modulePath + "/internal/typedvalues": true,
+	modulePath + "/internal/zipentry":    true,
+	modulePath + "/sdk/app":              true,
+	modulePath + "/web":                  true,
 
 	// The file preview's page and light view, which the office's engine
 	// package carries too.
@@ -291,7 +305,9 @@ func main() {
 	}
 	if account, ok := packages[accountPackage]; ok {
 		for _, imported := range sorted(account.outside) {
-			problems = append(problems, fmt.Sprintf("internal/account imports %s: it keeps to the standard library", imported))
+			if imported != meantLines {
+				problems = append(problems, fmt.Sprintf("internal/account imports %s: it keeps to the standard library and the lines a person is asked in", imported))
+			}
 		}
 	}
 	if dataFiles, ok := packages[dataFilesPackage]; ok {
@@ -336,6 +352,7 @@ func main() {
 		os.Exit(1)
 	}
 	problems = append(append(problems, answered...), fileNamesProblems(packages)...)
+	problems = append(append(problems, composedTextProblems(packages)...), meantLinesProblems(packages)...)
 	if engine, ok := packages[searchEngine]; ok {
 		// The module's own packages are outside the standard library too.
 		for _, imported := range sorted(engine.outside) {
@@ -346,11 +363,13 @@ func main() {
 		}
 	}
 	// The module's own packages are outside the standard library too; the
-	// package that works apart starts its process with internal/childstart.
+	// package that works apart starts its process with internal/childstart,
+	// and the page a login comes back to says names as questions do, in
+	// the screens' own words.
 	for _, name := range []string{apartPackage, childStart, agentTools, handoverPackage, appFrame, signInReturn, mediaDoor} {
 		if kept, ok := packages[name]; ok {
 			for _, imported := range sorted(kept.outside) {
-				if name != apartPackage || imported != childStart {
+				if (name != apartPackage || imported != childStart) && (name != signInReturn || imported != meantLines && imported != sharedWebWords) {
 					problems = append(problems, fmt.Sprintf("%s imports %s: it keeps to the standard library", short(name), short(imported)))
 				}
 			}

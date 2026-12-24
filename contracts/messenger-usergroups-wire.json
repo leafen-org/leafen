@@ -21,7 +21,7 @@
     {
       "goName": "usergroupWire",
       "tsName": "Usergroup",
-      "about": "A user group (@design-team), as Slack's usergroup object; its fields in\nthe order their names sort, as the answers write them.",
+      "about": "A user group (@design-team), as the Web API's usergroup object; its fields\nin the order their names sort, as the answers write them.",
       "fields": [
         { "goName": "AutoType", "jsonName": "auto_type", "goType": "*string", "tsType": "string | null" },
         { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string" },
@@ -48,7 +48,7 @@
     {
       "goName": "usergroupPrefsWire",
       "tsName": "UsergroupPrefs",
-      "about": "The channels a group's people are put in, as Slack's prefs.",
+      "about": "The channels a group's people are put in, as the Web API's prefs.",
       "fields": [
         { "goName": "Channels", "jsonName": "channels", "goType": "[]string", "tsType": "string[]" },
         { "goName": "Groups", "jsonName": "groups", "goType": "[]string", "tsType": "string[]" }

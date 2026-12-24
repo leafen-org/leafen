@@ -1,11 +1,11 @@
 package drive
 
 // A new presentation's empty boxes say what to put in them in the language
-// its person reads Leafen in, as the original's say it in theirs (제목을
-// 추가하려면 클릭하세요.): the blank file's layouts give their title, subtitle
-// and text boxes those words as prompts of their own, which the presentation
-// engine shows in such a box of a slide until something is written in it —
-// the slides added later from the same layouts too —, and PowerPoint as well.
+// its person reads Leafen in (제목을 추가하려면 클릭하세요.): the blank file's layouts give
+// their title, subtitle and text boxes those words as prompts of their own,
+// which the presentation engine shows in such a box of a slide until something
+// is written in it — the slides added later from the same layouts too —, and
+// PowerPoint as well.
 
 import (
 	"regexp"

@@ -23,8 +23,29 @@ const (
 	// GuestSessionsPerLink is one link's share of them: five times the most
 	// guests a room takes, for those who open it again and again.
 	GuestSessionsPerLink = 500
-	// GuestVisit is the longest a session lasts; a link that ends sooner ends it.
+	// GuestVisit is the longest a session by a link lasts; a link that ends sooner ends it.
 	GuestVisit = 2 * time.Hour
+	// AddressVisitsMost is how many sessions a server holds at a time of the
+	// guests who came by apps' own addresses, beside those by links, which
+	// they never push out, and AddressVisitsPerApp one app's share of them.
+	AddressVisitsMost   = 5_000
+	AddressVisitsPerApp = 2_000
+	// OwnLinkVisitsMost is how many sessions a server holds at a time of the
+	// guests who came by links apps made themselves, beside all others, with one
+	// app's share of them and one link's: such a link is one person's, on each
+	// of their devices, and its session lasts as long as it stands.
+	OwnLinkVisitsMost    = 20_000
+	OwnLinkVisitsPerApp  = 5_000
+	OwnLinkVisitsPerLink = 20
+	// AddressVisitsFreed is how many more than it needs a full share lets go
+	// at once: each look reads every visit of the app, too much for each one
+	// that comes to an app everyone opens.
+	AddressVisitsFreed = 50
+	// AddressVisit is how long such a session lasts. Nobody gives the guest
+	// another link, and a new session is a new guest, who has no place in the
+	// room they were playing in: so it outlasts an evening, and what bounds
+	// their number is the shares above.
+	AddressVisit = 12 * time.Hour
 )
 
 // GuestsSeen is when each guest who opened a session was last there, by
@@ -72,7 +93,7 @@ func (seen *GuestsSeen) Forget(now time.Time) {
 	seen.mu.Lock()
 	defer seen.mu.Unlock()
 	for guest, each := range seen.guests {
-		if each.sockets == 0 && now.Sub(each.last) > GuestVisit {
+		if each.sockets == 0 && now.Sub(each.last) > AddressVisit {
 			delete(seen.guests, guest)
 		}
 	}

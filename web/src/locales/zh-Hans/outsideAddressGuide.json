@@ -3,12 +3,12 @@
   "shows": "拥有专属地址后的效果",
   "scenes": [
     {
-      "title": "目前仅限这台电脑",
-      "caption": "目前只有这台电脑能打开 Leafen，手机无法访问。"
+      "title": "目前仅限这台计算机",
+      "caption": "目前只有这台计算机能打开 Leafen，手机无法访问。"
     },
     {
       "title": "登录 Tailscale",
-      "caption": "用免费的 Tailscale 帐号登录并允许即可，无需安装任何东西。"
+      "caption": "用免费的 Tailscale 账号登录并允许即可，无需安装任何东西。"
     },
     {
       "title": "拥有专属地址",
@@ -16,12 +16,12 @@
     },
     {
       "title": "随时随地打开",
-      "caption": "你的手机、与你协作的人以及 Claude 等 AI 应用，都能通过该地址打开 Leafen。"
+      "caption": "你的手机、与你协作的人以及 AI 应用，都能通过该地址打开 Leafen。"
     }
   ],
   "networkScene": {
     "title": "目前仅限此网络",
-    "caption": "目前只有同一网络中的手机和电脑可以打开 Leafen。离开该网络，它们就无法进入。"
+    "caption": "目前只有同一网络中的手机和计算机可以打开 Leafen。离开该网络后便无法访问。"
   },
   "mock": {
     "pageTitle": "入门",

@@ -48,6 +48,9 @@
 .grid {
   margin-top: 8px;
 }
+.calendar[data-still] .grid {
+  margin-top: 0;
+}
 .weekdays,
 .week {
   display: grid;

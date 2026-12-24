@@ -1,10 +1,10 @@
 {
-  "addPin": "पिन जोडणी मोड सक्षम करा",
+  "addPin": "पिन जोडणी मोड चालू करा",
   "cancelAddPin": "पिन जोडणी मोड रद्द करा",
   "roleDescription": "नकाशा",
   "zoomIn": "झूम इन करा",
   "zoomOut": "झूम आउट करा",
   "pinLimit_one": "{{count}} पैकी पहिले {{shown}} ठिकाण दाखवत आहे",
   "pinLimit_other": "{{count}} पैकी पहिली {{shown}} ठिकाणे दाखवत आहे",
-  "naturalEarth": "नॅचरल अर्थ"
+  "naturalEarth": "Natural Earth"
 }

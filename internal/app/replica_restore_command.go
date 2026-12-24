@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -20,7 +21,7 @@ import (
 // nothing to the place it came from.
 
 // replicaRestoreFlags are the restore command's flags for a replica.
-type replicaRestoreFlags struct{ on, copyApart, takeOver bool }
+type replicaRestoreFlags struct{ on, copyApart, takeOver, without bool }
 
 func (flags *replicaRestoreFlags) add(command *cobra.Command) {
 	command.Flags().BoolVar(&flags.on, "replica", false,
@@ -30,24 +31,29 @@ func (flags *replicaRestoreFlags) add(command *cobra.Command) {
 		"with --replica: restore a copy kept apart, with backups and replication off, never taking the replica over")
 	command.Flags().BoolVar(&flags.takeOver, "take-over", false,
 		"with --replica: take the replica over even while the server that writes it still sends to it; that server then saves no more changes")
+	command.Flags().BoolVar(&flags.without, "without-missing", false,
+		"with --replica: restore a replica that isn't whole without the files it lacks, and each database as of its last whole moment; "+
+			"what is left out is listed in "+replicaLacksListName)
 }
 
 // given is whether any of them was.
-func (flags replicaRestoreFlags) given() bool { return flags.on || flags.copyApart || flags.takeOver }
+func (flags replicaRestoreFlags) given() bool {
+	return flags.on || flags.copyApart || flags.takeOver || flags.without
+}
 
 // restore restores the replica as the flags say.
 func (flags replicaRestoreFlags) restore(ctx context.Context, pb *pocketbase.PocketBase, input string, secret scheduledBackupSecret) (replicaRestoreReceipt, error) {
 	switch {
 	case !flags.on:
-		return replicaRestoreReceipt{}, errors.New("--test and --take-over go with --replica")
+		return replicaRestoreReceipt{}, errors.New("--test, --take-over and --without-missing go with --replica")
 	case flags.copyApart && flags.takeOver:
 		return replicaRestoreReceipt{}, errors.New("give --test or --take-over, not both")
 	case flags.copyApart:
-		return restoreReplicaIntoFreshRoot(ctx, pb, input, secret, replicaRestoreCopy)
+		return restoreReplicaIntoFreshRoot(ctx, pb, input, secret, replicaRestoreCopy, flags.without)
 	case flags.takeOver:
-		return restoreReplicaIntoFreshRoot(ctx, pb, input, secret, replicaRestoreTakeOver)
+		return restoreReplicaIntoFreshRoot(ctx, pb, input, secret, replicaRestoreTakeOver, flags.without)
 	}
-	return restoreReplicaIntoFreshRoot(ctx, pb, input, secret, replicaRestoreAsFound)
+	return restoreReplicaIntoFreshRoot(ctx, pb, input, secret, replicaRestoreAsFound, flags.without)
 }
 
 // replicaRestoreReceipt is a restore's receipt, saying whether it took the
@@ -56,6 +62,10 @@ type replicaRestoreReceipt struct {
 	restoreReceipt
 	Replica string `json:"replica"`
 	Note    string `json:"note"`
+	// Databases is the last change each database holds.
+	Databases []administratorReplicaReach `json:"databases"`
+	// Without is what the replica lacked, all of it in replicaLacksListName.
+	Without *administratorReplicaLacks `json:"without,omitempty"`
 }
 
 // replicaRestoreMode is how a restore from the command line takes the replica.
@@ -80,8 +90,9 @@ const (
 // restoreReplicaIntoFreshRoot restores a replica from the command line: from
 // a "Leafen backups" folder given, or else from the place the backup
 // environment names, into a fresh data folder, then takes it over or keeps
-// the copy apart, as mode says.
-func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase, input string, secret scheduledBackupSecret, mode replicaRestoreMode) (replicaRestoreReceipt, error) {
+// the copy apart, as mode says; without has it go without what it lacks.
+func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase, input string, secret scheduledBackupSecret, mode replicaRestoreMode,
+	without bool) (replicaRestoreReceipt, error) {
 	var store scheduledBackupStore
 	place, folderGiven := "", ""
 	if strings.TrimSpace(input) != "" {
@@ -146,14 +157,25 @@ func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase,
 	// no longer for it.
 	watch := watchReplicaPrimary(ctx, source, "")
 	var bytes int64
+	var lacks *replicaLacks
 	replica, note := replicaRestoredTakenOver, ""
 	// Its audit line names it as a replica's restore in the app is named (replicaRestoreName).
 	// A stop gives it up as it is put together: past that it may have taken the replica over.
-	dataRoot, err := restoreDataRoot(context.WithoutCancel(ctx), pb, replicaRestoreName(time.Now()), func(extractedRoot string) error {
+	left := &restoreEpochMarker{Backup: replicaRestoreName(time.Now())}
+	dataRoot, err := restoreDataRoot(context.WithoutCancel(ctx), pb, left, func(extractedRoot string) error {
 		var assembleErr error
 		reading := *source
 		reading.store = storeReadUntil{scheduledBackupStore: store, ctx: ctx}
+		reading.without = without
 		_, bytes, assembleErr = reading.assemble(ctx, pb, extractedRoot)
+		lacks, source.lacks = reading.lacks, reading.lacks
+		var lacking errReplicaLacks
+		if errors.As(assembleErr, &lacking) {
+			if lacking.lacks.restorable() {
+				return fmt.Errorf("the replica isn't whole, so nothing was restored: %w. To restore everything else, add --without-missing", assembleErr)
+			}
+			return fmt.Errorf("the replica isn't whole, so nothing was restored: %w. Restore a backup instead", assembleErr)
+		}
 		if assembleErr != nil {
 			return restoreStoppedSaid(assembleErr, restoreDamagedReplicaMessage)
 		}
@@ -179,13 +201,26 @@ func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase,
 			return keepReplicaCopyApart(filepath.Join(extractedRoot, dataDatabaseFile))
 		}
 		note = "This server took the replica over: the server that wrote it takes no more changes once it reads that, and this one replicates there from its start."
+		left.TakesOver = true
 		// The restored folder carries this server's mark, now the owner's.
 		return source.takeOver(extractedRoot, place)
 	})
 	if err != nil {
 		return replicaRestoreReceipt{}, err
 	}
-	return replicaRestoreReceipt{restoreReceipt{Status: "restored", Path: dataRoot, Bytes: bytes}, replica, note}, nil
+	receipt := replicaRestoreReceipt{restoreReceipt: restoreReceipt{Status: "restored", Path: dataRoot, Bytes: bytes}, Replica: replica,
+		Databases: projectReplicaReaches(lacks.asOf)}
+	if lacks.gap {
+		note += " " + replicaListGapNote
+	}
+	if lacks.unsaid {
+		note += " " + replicaUnsaidNote
+	}
+	if receipt.Note = note; lacks.any() || lacks.gap {
+		// Not all of it: what is there was restored as asked to.
+		receipt.Status, receipt.Without = "restored-without", lacks.project()
+	}
+	return receipt, nil
 }
 
 // keepReplicaCopyApart turns off, in a restored database, what would write to

@@ -1,5 +1,4 @@
-/* The admin tables' "필터" box and the heads that order them, as Slack's
-   member and channel management (TableTools.tsx). Colors only by the
+/* The admin tables' "필터" box and the heads that order them (TableTools.tsx). Colors only by the
    palette's names (palettes.css). */
 .m-table-filter {
   display: inline-flex;
@@ -59,7 +58,7 @@
   font-size: 15px;
 }
 .m-table-filter-group > legend {
-  float: left;
+  float: inline-start;
   width: 100%;
   margin-bottom: 4px;
   font-weight: 700;
@@ -73,6 +72,15 @@
 .m-table-filter-group .m-field-pick,
 .m-table-filter-group select {
   width: 100%;
+}
+.m-log-days {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-log-days input {
+  flex: 1;
+  min-width: 0;
 }
 .m-sort-head {
   display: inline-flex;
@@ -88,8 +96,26 @@
   flex: 1;
 }
 .m-admin-bar > .m-admin-bar-gap ~ input {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 .m-table-filter-group > strong {
   margin-bottom: 4px;
+}
+.m-app-scopes.m-app-scopes-all {
+  max-width: 320px;
+  max-height: 320px;
+  margin: 0;
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+.m-own-emoji-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* Rows of short things, a line each: the table is as wide as they are. */
+.m-admin-rows :is(th, td) {
+  white-space: nowrap;
 }

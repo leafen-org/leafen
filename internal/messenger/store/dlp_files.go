@@ -32,8 +32,8 @@ CREATE INDEX dlp_alerts_file ON dlp_alerts(file) WHERE file IS NOT NULL;
 `
 
 // Look is a file that waits to be looked over: where it was shared, on what
-// message and by whom — none of them for a canvas —, and how often reading
-// it failed.
+// message and by whom — none of them for a canvas, who alone for a file in a
+// comment —, and how often reading it failed.
 type Look struct {
 	Seq                          int64
 	File, Conversation, TS, User int64
@@ -65,6 +65,13 @@ func (w *Writer) lookAtFile(file, conversation, ts, by int64) error {
 	return w.looksNoted(w.exec(`INSERT INTO dlp_waiting (file, conversation, ts, user)
 		SELECT f.pk, ?, ?, nullif(?, 0) FROM files AS f WHERE f.pk = ? AND f.stored_key IS NOT NULL AND f.hidden = 0 AND f.deleted_at IS NULL AND `+ruled,
 		conversation, ts, by, file))
+}
+
+// lookAtCommentFile writes down a file just put in a comment on a canvas or a
+// list, by the one who put it there, where rules look: it is on no message.
+func (w *Writer) lookAtCommentFile(file, by int64) error {
+	return w.looksNoted(w.exec(`INSERT INTO dlp_waiting (file, user) SELECT f.pk, nullif(?, 0) FROM files AS f
+		WHERE f.pk = ? AND f.stored_key IS NOT NULL AND f.hidden = 0 AND f.deleted_at IS NULL AND `+ruled, by, file))
 }
 
 // lookAtCanvas writes down a canvas someone else may open from now on, where
@@ -124,8 +131,7 @@ func (w *Writer) LookLater(seq int64, due time.Time) error {
 
 // DLPRulesOnFile are the rules that gave an alert of a file made since
 // (unix seconds) or still hiding it, true for those whose alert still
-// waits: one expired is gone from the alerts, as Slack's, and holds nothing
-// back.
+// waits: one expired is gone from the alerts, and holds nothing back.
 func (store *Store) DLPRulesOnFile(ctx context.Context, file, since int64) (map[string]bool, error) {
 	rows, err := store.db.QueryContext(ctx, `SELECT rule, max(resolved_at IS NULL) FROM dlp_alerts AS a WHERE file = ? AND `+shownAlerts+` GROUP BY rule`,
 		file, since)
@@ -146,6 +152,8 @@ func (store *Store) DLPRulesOnFile(ctx context.Context, file, since int64) (map[
 
 // HideFile hides a file from everyone, or shows it again.
 func (w *Writer) HideFile(file int64, hidden bool) error {
-	_, err := w.exec(`UPDATE files SET hidden = ? WHERE pk = ?`, hidden, file)
-	return err
+	if _, err := w.exec(`UPDATE files SET hidden = ? WHERE pk = ?`, hidden, file); err != nil {
+		return err
+	}
+	return w.noticeFile(file)
 }

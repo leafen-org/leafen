@@ -57,7 +57,7 @@ func admitDueDatabaseAutomationSchedules(
 			WHERE [[trigger_type]] = 'schedule' AND [[status]] = 'active'
 				AND [[next_run_at]] > 0 AND [[next_run_at]] <= {:dueAt}
 				AND ` + databaseSourceNotTrashedSQL("[[definition]].[[database_id]]") + `
-				AND ` + blockMovePageUnfencedSQL(`[[definition]].[[page_id]]`) + `
+				AND ` + blockMovePageUnfencedSQL(`[[definition]].[[page_id]]`) + ` AND ` + workspaceNotMovingSQL(`[[definition]].[[workspace_id]]`) + `
 			ORDER BY [[next_run_at]], [[id]] LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"dueAt": dueMillis, "limit": databaseAutomationScheduleAdmissionChunk + 1,
@@ -188,7 +188,7 @@ func admitDueDatabaseAutomationSchedules(
 				WHERE [[trigger_type]] = 'schedule' AND [[status]] = 'active'
 					AND [[next_run_at]] > 0 AND [[next_run_at]] <= {:dueAt}
 					AND ` + databaseSourceNotTrashedSQL("[[definition]].[[database_id]]") + `
-					AND ` + blockMovePageUnfencedSQL(`[[definition]].[[page_id]]`) + `
+					AND ` + blockMovePageUnfencedSQL(`[[definition]].[[page_id]]`) + ` AND ` + workspaceNotMovingSQL(`[[definition]].[[workspace_id]]`) + `
 				LIMIT 1
 			)
 		`).Bind(dbx.Params{"dueAt": dueMillis}).Row(&result.HasMore)

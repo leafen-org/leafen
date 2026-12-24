@@ -64,6 +64,9 @@ func (p *peer) creditLocked(n int) (charged bool) {
 // writeHandshake queues a peer's connect frames back to back and uncharged,
 // because a peer cannot ask for them again.
 func (p *peer) writeHandshake(frames ...[]byte) {
+	for i, f := range frames {
+		frames[i] = p.awarenessView.frame(p.roomName, f)
+	}
 	p.wmu.Lock()
 	defer p.wmu.Unlock()
 	p.handshakeFrom = p.enqueued

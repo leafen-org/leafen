@@ -1,37 +1,36 @@
 {
   "buttons": {
     "addBlockBelow": "Danna don ƙara tubali a ƙasa, danna {{key}} don ƙara ɗaya a sama",
-    "dragHint": "Ja don motsawa, danna don buɗe menu",
-    "clickHint": "Danna don buɗe menu",
-    "closeBlockActions": "Rufe ayyukan tubali"
+    "dragHint": "Ja don matsarwa, danna don buɗe menu",
+    "clickHint": "Danna don buɗe menu"
   },
   "menu": {
     "ariaLabel": "Ayyukan tubali",
     "phoneTitle": "Ayyuka",
     "insertBelow": "Saka a ƙasa",
-    "duplicate": "Kwafi",
+    "duplicate": "Yi kwafi",
     "turnInto": "Canza zuwa",
-    "turnIntoMention": "Juya zuwa ambato",
-    "copyCode": "Kwafi lambar",
-    "wrapCode": "Naɗa lambar",
+    "turnIntoMention": "Canza zuwa ambato",
+    "copyCode": "Kwafi kod",
+    "wrapCode": "Naɗe kod",
     "codeLanguage": "Harshe",
-    "formatCode": "Tsara lambar",
+    "formatCode": "Tsara kod",
     "copyLinkToBlock": "Kwafi hanyar haɗi zuwa tubali",
-    "copiedBlockLink": "An kwafi hanyar haɗi zuwa tubali zuwa allon kwafi",
+    "copiedBlockLink": "An kwafa hanyar haɗin tubali zuwa allon kwafi",
     "copyAllLinks": "Kwafi hanyoyin haɗi zuwa duka",
     "moveTo": "Matsar zuwa",
     "comment": "Yi sharhi",
-    "unsyncSyncedBlock": "Cire aiki tare",
+    "unsyncSyncedBlock": "Cire daidaitawa",
     "unsyncAllSyncedBlocks": "Cire daidaitawa duka",
     "color": "Launi",
     "phoneColorTitle": "Launin tubali",
-    "delete": "Share",
-    "duplicateWithContent": "Kwafi da abun ciki",
-    "duplicateWithoutContent": "Kwafi ba tare da abun ciki ba",
+    "delete": "Goge",
+    "duplicateWithContent": "Yi kwafi tare da abun ciki",
+    "duplicateWithoutContent": "Yi kwafi ba tare da abun ciki ba",
     "listFormat": "Tsarin jeri",
     "formatDefault": "Na asali",
     "bullet": {
-      "disc": "Faifai",
+      "disc": "Ɗigo",
       "circle": "Da'ira",
       "square": "Murabba'i"
     },
@@ -40,33 +39,32 @@
       "letters": "Haruffa",
       "roman": "Lambobin Romawa"
     },
-    "quoteSize": "Girman ambato",
+    "quoteSize": "Girman nakalto",
     "quoteLarge": "Babba",
     "clickEffect": "Tasirin dannawa",
     "clickEffects": {
       "confetti": "Confetti",
       "none": "Babu"
     },
-    "turnIntoPage": "Juya zuwa shafi",
-    "turnIntoInline": "Juya zuwa rumbun bayanai na cikin layi",
-    "turnIntoDatabase": "Juya zuwa rumbun bayanai",
+    "turnIntoPage": "Canza zuwa shafi",
+    "turnIntoInline": "Canza zuwa rumbun bayanai na cikin layi",
+    "turnIntoDatabase": "Canza zuwa rumbun bayanai",
     "searchActions": "Nemo ayyuka…",
-    "textColorNamed": "Rubutun {{color}}",
     "textDirection": "Alkiblar rubutu",
     "suggestEdits": "Ba da shawarar gyare-gyare",
     "headerRow": "Layin kai",
-    "headerColumn": "Ginshin kai",
+    "headerColumn": "Ginshiƙin kai",
     "fitWidth": "Daidaita da faɗi",
     "presentHere": "Gabatar daga nan",
     "beta": "Beta",
-    "blockCount_one": "{{count}} tubali",
-    "blockCount_other": "{{count}} tubalai",
+    "blockCount_one": "tubali {{count}}",
+    "blockCount_other": "tubalai {{count}}",
     "blockCountView_one": "tubali {{count}} · {{view}}",
     "blockCountView_other": "tubalai {{count}} · {{view}}"
   },
   "turnMenu": {
     "columns": "Ginshiƙai",
-    "pageIn": "Shafi a ciki"
+    "pageIn": "Shafi a cikin"
   },
   "turnPageIn": {
     "title": "Inda za a sa shafin",
@@ -82,11 +80,11 @@
     "addImageLink": "Ƙara hanyar haɗi ga hoto",
     "editImageLink": "Gyara hanyar haɗin hoto",
     "altText": "Rubutun madadi",
-    "replace": "Maye gurbin",
+    "replace": "Maye gurbi",
     "copyImage": "Kwafi hoto",
     "caption": "Bayani",
     "moreOptions": "Ƙarin zaɓuɓɓuka",
-    "copyingImage": "Ana kwafa...",
+    "copyingImage": "Ana kwafawa…",
     "copiedImage": "An kwafa hoto zuwa allon kwafi",
     "couldNotCopyImage": "An kasa kwafa hoto zuwa allon kwafi",
     "crop": "Yanke hoto",
@@ -96,7 +94,7 @@
     "allDocuments": "Duk takardu"
   },
   "align": {
-    "choose": "Zaɓi daidaiton hoto",
+    "choose": "Zaɓi daidaitawar hoto",
     "left": "Hagu",
     "center": "Tsakiya",
     "right": "Dama"
@@ -104,7 +102,7 @@
   "altText": {
     "title": "Rubutun madadi",
     "badgeHint": "Danna don duba da gyara rubutun madadi",
-    "windowHelp": "Rubutun madadin hoto yana bayyana hoton ga mutanen da suke makanta ko masu raunin gani, don su ma su iya amfani da shafin.",
+    "windowHelp": "Rubutun madadi yana bayyana hoton ga makafi ko masu raunin gani, don su ma su iya amfani da shafin.",
     "windowPlaceholder": "Ƙara rubutun madadi",
     "add": "Ƙara rubutun madadi",
     "addShort": "ALT"
@@ -119,13 +117,13 @@
     "characters_one": "harafi {{count}}",
     "characters_other": "haruffa {{count}}",
     "activity": "Ayyuka",
-    "activityEditor": "Wanda ya gyara",
-    "activityCreator": "Wanda ya ƙirƙira",
+    "activityEditor": "Mai gyara",
+    "activityCreator": "Mai ƙirƙira",
     "timeToday": "Yau da {{time}}",
     "timeYesterday": "Jiya da {{time}}"
   },
   "colorMenu": {
-    "recent": "Amfani na kwanan nan",
+    "recent": "An yi amfani da su kwanan nan",
     "textColor": "Launin rubutu",
     "backgroundColor": "Launin bango",
     "defaultBackground": "Bango na asali"
@@ -152,20 +150,20 @@
     "red_background": "Bangon ja"
   },
   "notifications": {
-    "couldNotFormatCode": "Ba a iya tsara lambar ba",
+    "couldNotFormatCode": "Ba a iya tsara kod ɗin ba",
     "copiedToClipboard": "An kwafa zuwa allon kwafi",
     "couldNotCopy": "Ba a iya kwafa ba",
     "couldNotCopyLink": "Ba a iya kwafa hanyar haɗi ba",
     "copiedLinks": "An kwafa hanyoyin haɗi zuwa allon kwafi"
   },
   "turnInline": {
-    "title": "Maida shi cikin layi",
+    "title": "Canza zuwa cikin layi",
     "links": "Hanyoyin haɗi zuwa wannan shafin za su ci gaba da kai zuwa rumbun bayanai.",
-    "shares_one": "{{count}} rabo da aka bayar ga wannan shafin kawai zai kasance tare da tsohon shafin kuma ba zai shafi rumbun bayanai ba.",
-    "shares_other": "{{count}} rabo da aka bayar ga wannan shafin kawai za su kasance tare da tsohon shafin kuma ba za su shafi rumbun bayanai ba.",
-    "comments_one": "{{count}} sharhin shafi zai kasance tare da tsohon shafin.",
-    "comments_other": "{{count}} sharhunan shafi za su kasance tare da tsohon shafin.",
-    "confirm": "Maida shi cikin layi"
+    "shares_one": "Rabawa {{count}} da aka yi wa wannan shafin kawai za ta kasance tare da tsohon shafin, ba za ta shafi rumbun bayanai ba.",
+    "shares_other": "Rabawa {{count}} da aka yi wa wannan shafin kawai za su kasance tare da tsohon shafin, ba za su shafi rumbun bayanai ba.",
+    "comments_one": "Sharhin shafi {{count}} zai kasance tare da tsohon shafin.",
+    "comments_other": "Sharhin shafi {{count}} za su kasance tare da tsohon shafin.",
+    "confirm": "Canza zuwa cikin layi"
   },
   "pageInPicker": {
     "label": "Shafi a cikin",
@@ -186,16 +184,16 @@
     "circle": "Da'ira",
     "square": "Murabba'i",
     "original": "Hoton asali don gyara",
-    "move": "Yi amfani da maɓallan kibiya don motsa yankin zaɓin yanke",
+    "move": "Yi amfani da maɓallan kibiya don matsar da yankin zaɓin yanke",
     "handles": {
-      "nw": "Yi amfani da maɓallan kibiya don motsa hannun yanke na arewa maso yamma",
-      "n": "Yi amfani da maɓallan kibiya don motsa hannun yanke na arewa",
-      "ne": "Yi amfani da maɓallan kibiya don motsa hannun yanke na arewa maso gabas",
-      "e": "Yi amfani da maɓallan kibiya don motsa hannun yanke na gabas",
-      "se": "Yi amfani da maɓallan kibiya don motsa hannun yanke na kudu maso gabas",
-      "s": "Yi amfani da maɓallan kibiya don motsa hannun yanke na kudu",
-      "sw": "Yi amfani da maɓallan kibiya don motsa hannun yanke na kudu maso yamma",
-      "w": "Yi amfani da maɓallan kibiya don motsa hannun yanke na yamma"
+      "nw": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na arewa maso yamma",
+      "n": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na arewa",
+      "ne": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na arewa maso gabas",
+      "e": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na gabas",
+      "se": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na kudu maso gabas",
+      "s": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na kudu",
+      "sw": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na kudu maso yamma",
+      "w": "Yi amfani da maɓallan kibiya don matsar da hannun yanke na yamma"
     }
   },
   "page": {
@@ -209,15 +207,15 @@
     "openAsPage": "Buɗe a matsayin shafi",
     "openInNewTab": "Buɗe a sabon tab",
     "copyLink": "Kwafi hanyar haɗi",
-    "copiedLink": "An kwafi hanyar haɗin tubalin zuwa allon kwafi",
-    "moveToTrash": "Matsar zuwa Kwandon shara",
-    "archive": "Ajiye",
+    "copiedLink": "An kwafa hanyar haɗin tubali zuwa allon kwafi",
+    "moveToTrash": "Matsar zuwa kwandon shara",
+    "archive": "Taskance",
     "openInSidePeek": "Buɗe a leƙen gefe",
-    "turnIntoSimpleTable": "Juya zuwa tebur mai sauƙi",
+    "turnIntoSimpleTable": "Canza zuwa tebur mai sauƙi",
     "simpleTableNeedsFullAccess": "Masu cikakken izini kaɗai za su iya canza wannan zuwa tebur mai sauƙi.",
     "tableTitleColumn": "Take",
     "tableColumn": "Ginshiƙi na {{count}}",
-    "tooLargeToTurn": "Ya yi girma da yawa don a juya shi lokaci ɗaya."
+    "tooLargeToTurn": "Ya yi girma da yawa don a canza shi lokaci ɗaya."
   },
   "tip": {
     "click": "Danna",
@@ -225,7 +223,19 @@
     "optionClick": "Danna da {{key}}",
     "optionKey": "Option",
     "above": "don ƙarawa a sama",
-    "drag": "Ja <note>don motsawa</note>",
+    "drag": "Ja <note>don matsarwa</note>",
     "menu": "Danna <note>ko</note> <kbd>{{key}}</kbd> <note>don buɗe menu</note>"
+  },
+  "textColors": {
+    "default": "Rubutu na asali",
+    "gray": "Rubutun toka",
+    "brown": "Rubutun ruwan ƙasa",
+    "orange": "Rubutun lemu",
+    "yellow": "Rubutun rawaya",
+    "green": "Rubutun kore",
+    "blue": "Rubutun shuɗi",
+    "purple": "Rubutun shunayya",
+    "pink": "Rubutun ruwan hoda",
+    "red": "Rubutun ja"
   }
 }

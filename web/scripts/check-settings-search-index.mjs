@@ -26,7 +26,7 @@ const LEFT_OUT = {
     'serverConsole:backup.lastFile', 'serverConsole:backup.keptFile', 'serverConsole:schedule.followsPrimary', 'serverConsole:schedule.kept',
     'serverConsole:schedule.lastAttempt', 'serverConsole:schedule.lastSuccess', 'serverConsole:schedule.next', 'serverConsole:schedule.openedTitle',
     'serverConsole:report.files', 'serverConsole:report.sessions', 'serverConsole:report.users', 'serverConsole:report.workspaces',
-    'serverConsole:updates.available', 'serverConsole:standby.versionPair', 'serverConsole:apps.usage.endpointPublic',
+    'serverConsole:updates.available', 'serverConsole:standby.versionPair', 'serverConsole:standby.olderUntil', 'serverConsole:apps.usage.endpointPublic',
     // What a held commercial license file says (AdministratorCommercialLicense.tsx).
     'serverConsole:license.status', 'serverConsole:license.number', 'serverConsole:license.licensee', 'serverConsole:license.term',
     'serverConsole:license.seats', 'serverConsole:license.support',
@@ -37,6 +37,10 @@ const LEFT_OUT = {
     // The backup made before the last reset, shown while it is kept (ServerResetSection.tsx).
     'serverConsole:reset.backupTitle',
     'firstInstall:agentsConnected',
+    // The last mail that couldn't be sent, shown while there is one (AdministratorMailFailure.tsx).
+    'serverConsole:email.unsent',
+    // One of the passkeys there are, in the window that manages them.
+    'workspaceSettingsDialog:passkeyNumbered',
     // The reader's own role in the organization, under its name.
     'workspaceSettingsDialog:organizationYourRole',
   ],
@@ -58,6 +62,8 @@ const LEFT_OUT = {
   ],
   // A line saying what a part needs first, beside the way to it: a backup place, under what a restore left.
   needsFirst: ['serverConsole:restore.needsBackup'],
+  // The name over the members' own list on a tablet, which the members' tab finds.
+  listHeading: ['workspaceSettingsDialog:membersManageTitle'],
   // One person's or one organization's own panel, opened from a list.
   detailPanel: [
     'workspaceSettingsDialog:managedUserDelete', 'workspaceSettingsDialog:managedUserDeletionScheduled',

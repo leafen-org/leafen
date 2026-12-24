@@ -39,6 +39,7 @@
     "listPage": 32,
     "deleteTurn": 32,
     "identifierRunes": 160,
+    "blockIdentifierRunes": 4096,
     "bodyBytes": 2097152,
     "cursorBytes": 1024,
     "notificationInboxDefault": 50,

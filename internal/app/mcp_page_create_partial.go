@@ -6,14 +6,17 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // A call of notion-create-pages makes its pages whole or none of them where
-// it can: under a page in one transaction, a database's items in one change,
-// refusals found before any is made. A database item's body, and a page's
-// body that makes sub-pages or databases, is written after the pages; what
-// stops the call part way through them — the server stopping, a write that
-// fails — leaves the pages made and the bodies before it written. Its
+// it can: under a page shown all at once (mcp_page_create_steps.go), a
+// database's items in one change, refusals found before any is made. A
+// database item's body, and a page's body that makes sub-pages or databases,
+// is written after the pages; what stops the call part way through them —
+// the server stopping, a write that fails — leaves the pages made and the
+// bodies before it written. Its
 // answer then says so: which pages were made, which of them are without
 // their bodies, and which to send in another call. Told only "busy, try
 // again" (2026-11-29: 8 of 60 rows made, the eighth without its body, during
@@ -46,7 +49,7 @@ func mcpCreatedPagesPartly(app core.App, made []notionMCPCreatedPage, total int,
 		return cause
 	}
 	why := mcpMadePartWhy(app, cause, "leafen mcp pages made in part", "made", len(made), "pages", total)
-	said := []string{fmt.Sprintf("%s: %d of the call's %d pages were made before %s", errorCodeMCPPagesPartlyMade, len(made), total, why)}
+	said := []string{countwords.Sprintf("%s: the call made %d of its %d pages before %s", errorCodeMCPPagesPartlyMade, len(made), total, why)}
 	if left := total - len(made); left > 0 {
 		said[0] += fmt.Sprintf("; the other %d weren't", left)
 		said = append(said, fmt.Sprintf("Send only pages %d–%d of pages in another call: the call as it was makes the first %d again",

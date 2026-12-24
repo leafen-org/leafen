@@ -46,7 +46,7 @@
     "closeCoverMenu": "បិទម៉ឺនុយគម្រប",
     "changePageCover": "ធ្វើបច្ចុប្បន្នភាពរូបភាពគម្របទំព័រ",
     "repositionPageCover": "ផ្លាស់ទីតាំងរូបភាពគម្រប",
-    "removePageCover": "លុបគម្របទំព័រ",
+    "removePageCover": "ដកគម្របទំព័រចេញ",
     "changeCoverDialog": "ប្តូរគម្រប",
     "coverSource": "ប្រភពគម្រប",
     "uploadFromDevice": "ផ្ទុកឡើងរូបភាពគម្របពីឧបករណ៍នេះ",
@@ -58,7 +58,7 @@
     "photoBy": "រូបថតដោយ"
   },
   "gallery": {
-    "colors": "ពណ៌ និងជម្រាល",
+    "colors": "ពណ៌ និងជម្រាលពណ៌",
     "landscapes": "ទេសភាព Leafen",
     "textures": "លំនាំ Leafen",
     "space": "អវកាស Leafen",
@@ -89,7 +89,7 @@
     "space1": "ភពខៀវ",
     "space2": "ភពលឿងទុំ",
     "space3": "គន្លងបៃតង",
-    "space4": "គន្លងផ្កាឈូក"
+    "space4": "គន្លងពណ៌ផ្កាឈូក"
   },
   "unsplash": {
     "search": "ស្វែងរករូបភាព…",

@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Ta naslov se odpre samo na tem računalniku: drugi ljudje in druge naprave ga ne morejo odpreti.",
+  "loopbackServerOnly": "Ta naslov se odpre samo na računalniku, na katerem teče Leafen: drugi ljudje in druge naprave, vključno s to, ga ne morejo odpreti.",
+  "homeOnly": "Ta naslov se odpre samo na napravah v istem omrežju (isti pisarniški ali domači Wi‑Fi): ljudje zunaj njega ga ne morejo odpreti.",
+  "unreached": "Povezave se ustvarjajo z naslovom {{address}}, ki ne vodi več do tega strežnika: dokler skrbnik ne spremeni začetnega naslova strežnika (LEAFEN_PUBLIC_URL), se ne bodo odprle.",
+  "notOpening": "Povezave se ustvarjajo z naslovom {{address}}, vendar se Leafen ob preverjanju s strežnika tam ni odprl. Odpirale se bodo, ko skrbnik popravi naslov.",
+  "quick": "To je začasen naslov: spremeni se vsakič, ko se Leafen znova zažene (po posodobitvi ali ponovnem zagonu tega računalnika ali Dockerja) in ko se tunel izklopi in znova vklopi, takrat pa prenehajo delovati agenti, telefoni in povezave, ki ga uporabljajo. Za naslov, ki ostane, uporabite svojo domeno, svoj tunel Cloudflare ali Tailscale pod Upravljanje strežnika → Dostop od zunaj.",
+  "quickAway": "To je začasen naslov: spremeni se vsakič, ko se Leafen znova zažene (po posodobitvi ali ponovnem zagonu računalnika, na katerem teče Leafen, ali Dockerja), in ko tunel izklopite in znova vklopite; takrat agenti, telefoni in povezave, ki ga uporabljajo, prenehajo delovati. Za naslov, ki ostane, uporabite lastno domeno, lastni tunel Cloudflare ali Tailscale pod Upravljanje strežnika → Dostop od zunaj.",
+  "turnOn": "Vklopi dostop od zunaj",
+  "fixAddress": "Spremeni naslov",
+  "keepAddress": "Nastavi trajni naslov"
+}

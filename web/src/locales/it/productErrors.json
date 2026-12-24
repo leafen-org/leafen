@@ -5,7 +5,7 @@
         "operation": "Carica indirizzi email dell'account",
         "deniedEffect": "Gli indirizzi email non sono stati caricati; gli indirizzi salvati non sono stati modificati.",
         "uncertainEffect": "Leafen non è riuscito a confermare gli indirizzi email attuali.",
-        "stateCheckAction": "Riconnetti e aggiorna l'elenco degli indirizzi email prima di apportare una modifica."
+        "stateCheckAction": "Riconnettiti e aggiorna l'elenco degli indirizzi email prima di apportare una modifica."
       },
       "update": {
         "operation": "Gestisci indirizzi email dell'account",
@@ -19,7 +19,7 @@
         "operation": "Salva la lingua dell'account",
         "deniedEffect": "La tua lingua non è stata salvata.",
         "uncertainEffect": "Leafen non è riuscito a confermare se la tua lingua è stata salvata.",
-        "stateCheckAction": "Premi di nuovo \"Continua\"."
+        "stateCheckAction": "Premi di nuovo “Continua”."
       }
     },
     "accountNotifications": {
@@ -198,13 +198,13 @@
         "stateCheckAction": "Ricarica la pagina, poi accedi di nuovo."
       },
       "deviceCode": {
-        "operation": "Accedi a questo dispositivo",
+        "operation": "Accedi su questo dispositivo",
         "deniedEffect": "Non hai effettuato l'accesso e i dati dell'account non sono stati modificati.",
         "uncertainEffect": "Leafen non è riuscito a confermare se questo dispositivo ha effettuato l'accesso.",
         "stateCheckAction": "Accedi di nuovo con un nuovo codice."
       },
       "emailVerification": {
-        "operation": "Verifica indirizzo email",
+        "operation": "Verifica email",
         "deniedEffect": "L'indirizzo email non è stato verificato e non è stato effettuato l'accesso all'account.",
         "uncertainEffect": "Leafen non ha potuto confermare se la verifica dell'indirizzo email è stata completata.",
         "stateCheckAction": "Prova ad accedere; se non funziona, apri di nuovo il link nell'email."
@@ -216,7 +216,7 @@
         "stateCheckAction": "Avvia di nuovo l'accesso."
       },
       "passwordResetConfirm": {
-        "operation": "Modifica password",
+        "operation": "Cambia password",
         "deniedEffect": "La password non è stata modificata.",
         "uncertainEffect": "Leafen non ha potuto confermare se la password è stata modificata.",
         "stateCheckAction": "Prova ad accedere con la nuova password; se non funziona, richiedi un nuovo link per reimpostare la password."
@@ -249,7 +249,7 @@
         "operation": "Crea account",
         "deniedEffect": "Non è stato creato un nuovo account.",
         "uncertainEffect": "Leafen non ha potuto confermare se l'account è stato creato.",
-        "stateCheckAction": "Prova ad accedere; se non funziona, iscriviti di nuovo."
+        "stateCheckAction": "Prova ad accedere; se non funziona, registrati di nuovo."
       },
       "passkey": {
         "operation": "Accedi con una passkey",
@@ -282,10 +282,10 @@
     },
     "enterpriseDlp": {
       "policyUpdate": {
-        "operation": "Salva politica DLP",
-        "deniedEffect": "La nuova politica DLP non è stata salvata; la politica precedente resta in vigore.",
-        "uncertainEffect": "Impossibile confermare se la politica DLP sia stata salvata.",
-        "stateCheckAction": "Ricarica la politica DLP e la cronologia di controllo dell'organizzazione prima di riprovare."
+        "operation": "Salva criterio DLP",
+        "deniedEffect": "Il nuovo criterio DLP non è stato salvato; resta in vigore il criterio precedente.",
+        "uncertainEffect": "Impossibile confermare se il criterio DLP sia stato salvato.",
+        "stateCheckAction": "Ricarica il criterio DLP e la cronologia di controllo dell'organizzazione prima di riprovare."
       }
     },
     "enterpriseSaml": {
@@ -394,19 +394,19 @@
         "stateCheckAction": "Ricarica le statistiche prima di trarre conclusioni."
       },
       "policyUpdate": {
-        "operation": "Salva policy di analisi",
-        "deniedEffect": "La nuova policy di analisi non è stata accettata.",
-        "uncertainEffect": "Leafen non è riuscito a confermare se la policy sia stata salvata.",
-        "stateCheckAction": "Ricarica la policy e confrontala prima di riprovare."
+        "operation": "Salva criterio delle statistiche",
+        "deniedEffect": "Il nuovo criterio delle statistiche non è stato accettato.",
+        "uncertainEffect": "Leafen non è riuscito a confermare se il criterio sia stato salvato.",
+        "stateCheckAction": "Ricarica il criterio e confrontalo prima di riprovare."
       },
       "preferencesRead": {
-        "operation": "Carica preferenze di analisi",
-        "deniedEffect": "Le preferenze di analisi non sono state caricate e le impostazioni salvate non sono state modificate.",
-        "uncertainEffect": "Leafen non è riuscito a confermare le attuali preferenze di analisi.",
+        "operation": "Carica preferenze delle statistiche",
+        "deniedEffect": "Le preferenze delle statistiche non sono state caricate e le impostazioni salvate non sono state modificate.",
+        "uncertainEffect": "Leafen non è riuscito a confermare le attuali preferenze delle statistiche.",
         "stateCheckAction": "Ricarica le preferenze prima di modificarle."
       },
       "preferencesUpdate": {
-        "operation": "Salva preferenze di analisi",
+        "operation": "Salva preferenze delle statistiche",
         "deniedEffect": "Le nuove preferenze non sono state accettate.",
         "uncertainEffect": "Leafen non è riuscito a confermare se le preferenze siano state salvate.",
         "stateCheckAction": "Ricarica le preferenze e confrontale prima di riprovare."
@@ -440,7 +440,7 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Cerca sito pubblico",
+        "operation": "Cerca nel sito pubblico",
         "deniedEffect": "I risultati della ricerca non sono stati caricati e i contenuti pubblicati non sono stati modificati.",
         "uncertainEffect": "Leafen non è riuscito a confermare i risultati della ricerca attuali.",
         "stateCheckAction": "Controlla lo stato del sito prima di cercare di nuovo."
@@ -460,7 +460,7 @@
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Ripristina accesso modulo",
+        "operation": "Ripristina l'accesso al modulo",
         "deniedEffect": "Il modulo per i membri non è stato aperto e nessuna risposta è stata inviata.",
         "uncertainEffect": "Leafen non ha potuto confermare lo stato di accesso attuale per questo modulo.",
         "stateCheckAction": "Ricarica il modulo e accedi di nuovo."
@@ -609,10 +609,10 @@
         "operation": "Importa un file",
         "deniedEffect": "Nessuna pagina è stata creata; il contenuto importato parzialmente è stato rimosso.",
         "uncertainEffect": "Impossibile confermare la presenza di una pagina utilizzabile per questa importazione.",
-        "stateCheckAction": "Mantieni il riferimento diagnostico e avvia una nuova importazione dal file di origine."
+        "stateCheckAction": "Conserva il riferimento diagnostico e avvia una nuova importazione dal file di origine."
       },
       "start": {
-        "operation": "Avvia l'importazione",
+        "operation": "Avvia importazione",
         "deniedEffect": "Una nuova importazione non è stata accettata e nessuna pagina è stata creata.",
         "uncertainEffect": "Impossibile confermare se l'importazione sia stata accettata.",
         "stateCheckAction": "Riprova con lo stesso file senza modificarlo, in modo che Leafen possa riconnettersi alla stessa richiesta."
@@ -672,12 +672,12 @@
     "currentPasswordNext": "Se l'hai dimenticata, esci e reimpostala dalla pagina di accesso.",
     "code": "Il codice non è corretto o è già stato utilizzato.",
     "codeNext": "Inserisci il codice che l'app di autenticazione mostra ora.",
-    "twoStepUnreadable": "Questo server al momento non può verificare i codici di verifica in due passaggi: la sua chiave delle impostazioni manca o non è quella con cui sono stati salvati.",
+    "twoStepUnreadable": "Questo server al momento non può verificare i codici dell'autenticazione a due fattori: la sua chiave delle impostazioni manca o non è quella con cui sono stati salvati.",
     "twoStepUnreadableNext": "Accedi con un codice di recupero o avvisa l'amministratore del server: il comando leafen lost-settings-key sul server indica cosa fare.",
     "recoveryCode": "Il codice di recupero non è corretto o è già stato utilizzato.",
     "recoveryCodeNext": "Inserisci un codice di recupero che non hai ancora utilizzato.",
-    "accountDeactivated": "Questo account è stato disabilitato dall'amministratore del server.",
-    "accountDeactivatedNext": "Chiedi all'amministratore di riabilitarlo.",
+    "accountDeactivated": "Questo account è stato disattivato dall'amministratore del server.",
+    "accountDeactivatedNext": "Chiedi all'amministratore di riattivarlo.",
     "organizationSSO": "Questa organizzazione consente l'accesso solo tramite Single Sign-On (SSO).",
     "organizationSSONext": "Accedi invece con il tuo account aziendale.",
     "organizationPasswordTwoStep": "La tua organizzazione richiede di accedere con una password e l'autenticazione a due fattori, non con un codice dispositivo.",
@@ -687,13 +687,15 @@
     "setupCode": "Il codice di configurazione non è corretto.",
     "setupCodeNext": "Apri di nuovo il link di configurazione stampato dal server oppure digita il codice con cui è stato avviato.",
     "setupCodeMissing": "Inserisci il codice di configurazione.",
-    "setupCodeMissingNext": "Aprire il link di configurazione stampato dal server lo compila; anche il codice con cui è stato avviato il server funziona.",
+    "setupCodeMissingNext": "Aprendo il link di configurazione stampato dal server, il codice viene inserito automaticamente; funziona anche il codice con cui è stato avviato il server.",
     "sessionCapacity": "Questo account ha raggiunto il limite di dispositivi.",
-    "sessionCapacityNext": "In Impostazioni → Account → Dispositivi, disconnetti un dispositivo che non usi più, poi riprova.",
+    "sessionCapacityNext": "Su un dispositivo in cui hai ancora accesso a questo account, disconnetti un dispositivo che non usi più in Impostazioni → Account → Dispositivi, poi riprova.",
     "signInEnded": "Questa richiesta di accesso è terminata: è scaduta oppure il codice è stato digitato in modo errato troppe volte.",
     "signInEndedNext": "Accedi di nuovo con la tua email e la tua password.",
+    "loginEnded": "L'accesso non si è concluso: ci è voluto troppo tempo o era già stato usato.",
+    "loginEndedNext": "Accedi di nuovo dall'inizio.",
     "emailNotVerified": "L'email di questo account non è ancora confermata.",
-    "emailNotVerifiedNext": "Apri il link nell'email ricevuta al momento dell'iscrizione, poi accedi.",
+    "emailNotVerifiedNext": "Apri il link nell'email ricevuta al momento della registrazione, poi accedi.",
     "registrationFailed": "Non è stato possibile creare l'account.",
     "registrationFailedNext": "Riprova tra qualche istante. Se il problema persiste, avvisa l'amministratore di questo server."
   },
@@ -703,7 +705,7 @@
   "meanings": {
     "addressNotLeafen": "Questo indirizzo non raggiunge Leafen al momento: qualcos'altro ha risposto al suo posto.",
     "temporaryAddressAskNew": "È un indirizzo temporaneo che cambia ogni volta che Leafen si riavvia. Inserisci quello nuovo che ti fornisce un amministratore nella barra in alto per continuare da lì.",
-    "askLeafenAddressNow": "Controlla l’indirizzo o, se l’indirizzo di Leafen è cambiato, inserisci quello nuovo nella barra in alto per continuare da lì.",
+    "askLeafenAddressNow": "Controlla l'indirizzo o, se l'indirizzo di Leafen è cambiato, inserisci quello nuovo nella barra in alto per continuare da lì.",
     "safeRetryAtLeafenAddress": "Non è arrivato nulla a Leafen, quindi puoi ripetere l'operazione senza rischi all'indirizzo di Leafen.",
     "samlAccountCreationOff": "Questa organizzazione non crea nuovi account tramite l'accesso aziendale.",
     "samlAccountCreationOffNext": "Chiedi all'amministratore della tua organizzazione di invitarti.",
@@ -713,8 +715,8 @@
     "samlRetryAfterAdministrator": "Accedi di nuovo dopo che l'amministratore ha verificato.",
     "samlResponseInvalid": "Impossibile verificare la risposta dell'accesso aziendale.",
     "samlResponseInvalidNext": "Avvia di nuovo l'accesso. Se il problema persiste, chiedi all'amministratore della tua organizzazione di verificare le impostazioni SAML.",
-    "samlConfigurationInvalid": "Le impostazioni di accesso aziendali di questa organizzazione contengono un valore che non può essere utilizzato.",
-    "samlSettingsCheckNext": "Chiedi all'amministratore della tua organizzazione di verificare le impostazioni di accesso aziendali.",
+    "samlConfigurationInvalid": "Le impostazioni dell'accesso aziendale di questa organizzazione contengono un valore che non può essere utilizzato.",
+    "samlSettingsCheckNext": "Chiedi all'amministratore della tua organizzazione di verificare le impostazioni dell'accesso aziendale.",
     "accountAlreadyExistsForEmailAddress": "Esiste già un account con questo indirizzo email.",
     "accountEmailCouldNotAdmittedFor": "Non è stato possibile inviare l'email dell'account.",
     "administratorSettingsDoNotMeetServer": "Le impostazioni dell'amministratore non soddisfano i requisiti del server.",
@@ -725,7 +727,7 @@
     "anotherServerOperationTemporarilyLockedDlp": "Un'altra operazione del server ha bloccato temporaneamente l'archiviazione dei criteri DLP.",
     "anotherServerOperationTemporarilyLockedFile": "Un'altra operazione del server ha bloccato temporaneamente l'archiviazione dei file.",
     "anotherServerOperationTemporarilyLockedPage": "Un'altra operazione del server ha bloccato temporaneamente l'archiviazione dei contenuti delle pagine.",
-    "anotherServerOperationTemporarilyLockedProduct": "Un'altra operazione del server ha bloccato temporaneamente l'archiviazione dei prodotti.",
+    "anotherServerOperationTemporarilyLockedProduct": "Un'altra operazione del server ha bloccato temporaneamente l'archiviazione di Leafen.",
     "askOrganizationAdministratorToAllow": "Chiedi a un amministratore dell'organizzazione o al proprietario del teamspace di consentirlo.",
     "askServerAdministratorCheckEmailDelivery": "Chiedi all'amministratore del server di controllare la consegna delle email, quindi riprova.",
     "backupArtifactNotCompleteYet": "Il file di backup non è ancora completo.",
@@ -776,13 +778,16 @@
     "noNewSignInSessionCreated": "Non è stata creata alcuna nuova sessione di accesso e le sessioni esistenti non sono state modificate.",
     "notKnownWhetherRetryingSafeUntil": "Non è possibile sapere se riprovare sia sicuro finché non viene verificato lo stato attuale.",
     "organizationStorageAuthorityInconsistent": "Il record di utilizzo dell'archiviazione dell'organizzazione non è coerente.",
-    "organizationDlpBlocksOperation": "La politica di prevenzione della perdita di dati della tua organizzazione blocca questa operazione.",
+    "organizationDlpBlocksOperation": "Il criterio di prevenzione della perdita di dati della tua organizzazione blocca questa operazione.",
     "takeOutTermOrAskAboutDlp": "Rimuovi eventuali termini sensibili e riprova, oppure chiedi a un amministratore dell'organizzazione se non sei sicuro.",
     "organizationSettingsDoNotAllowOperation": "Le impostazioni della tua organizzazione o del teamspace non lo consentono.",
     "organizationStorageLimitWouldExceeded": "Verrebbe superato il limite di archiviazione dell'organizzazione.",
     "serverDiskAlmostFull": "Il disco del server è quasi pieno.",
     "askServerAdministratorToFreeSpace": "Chiedi all'amministratore del server di liberare spazio; funziona di nuovo quando c'è spazio.",
     "safeRetryOnceServerHasRoom": "Puoi riprovare senza rischi la stessa operazione quando il server avrà spazio.",
+    "serverStoppedInThisStep": "Il server si è arrestato tre volte durante questo passaggio, molto probabilmente per mancanza di memoria.",
+    "askServerAdministratorForMoreMemory": "Chiedi all'amministratore del server di assegnargli più memoria; con più memoria l'operazione andrà a buon fine.",
+    "safeRetryOnceServerHasMoreMemory": "Puoi ripetere la stessa operazione senza rischi quando il server avrà più memoria.",
     "serverDiskTooSmall": "Il disco del server è troppo piccolo per contenere questi dati.",
     "askServerAdministratorForLargerDisk": "Chiedi all'amministratore del server un disco più grande.",
     "freeServerDiskOrMoveDataFolder": "Libera spazio sul disco del server o sposta la cartella dei dati su un disco più grande; tornerà a funzionare quando ci sarà spazio.",
@@ -812,7 +817,7 @@
     "retrySameContentChangeNow": "Riprova subito la stessa modifica ai contenuti.",
     "changeTooLargeForOneChange": "È troppo grande per essere modificato in una volta sola. Una modifica può contenere fino a 64 MB, testo incluso.",
     "pageKeepsWhatItHadBefore": "La pagina è rimasta com'era prima.",
-    "makeTheChangeInParts": "Fai la modifica in più parti: elimina prima in più parti i blocchi all'interno di un grande blocco Attiva/disattiva o di una sezione, e incolla il testo lungo in più parti.",
+    "makeTheChangeInParts": "Fai la modifica in più parti: elimina prima in più parti i blocchi all'interno di un grande elenco a discesa o di una sezione, e incolla il testo lungo in più parti.",
     "sameSizeIsRefusedAgain": "Una modifica della stessa dimensione viene rifiutata di nuovo; una volta suddivisa, puoi riprovare senza rischi.",
     "linkCannotBeKeptHere": "Questa modifica collega una pagina o un blocco che non può essere collegato qui.",
     "chooseAnotherPageOrRefresh": "Scegli un'altra pagina oppure aggiorna la pagina e riprova.",
@@ -857,13 +862,13 @@
     "serverDataMovedElsewhere": "I dati di questo server sono stati spostati su un altro server.",
     "doItOnNewServer": "Fallo sul nuovo server.",
     "serverDataMovedNoRetry": "Riprovando qui non verrà salvato.",
-    "serverIsStandby": "Questo server è un server di riserva: segue quello principale e non accetta modifiche proprie.",
+    "serverIsStandby": "Questo è un server di standby: segue il server principale e non accetta modifiche proprie.",
     "doItOnPrimary": "Fallo sul server principale.",
     "sameRequestIdentityCanRetriedSafely": "Puoi inviare di nuovo in tutta sicurezza la stessa richiesta dopo una breve attesa.",
     "saveSameDlpPolicyAgainAfter": "Salva di nuovo lo stesso criterio DLP dopo che l'archiviazione del server è stata ripristinata.",
     "saveSameDlpPolicyAgainAfter2": "Salva di nuovo lo stesso criterio DLP dopo che l'altra operazione del server è terminata.",
     "serverAccountStorageTemporarilyUnavailable": "L'archiviazione degli account del server è temporaneamente non disponibile.",
-    "serverCannotCurrentlyConfirmResourceState": "Al momento il server non è in grado di confermare lo stato della risorsa.",
+    "serverCannotCurrentlyConfirmResourceState": "Al momento il server non è in grado di confermare lo stato delle proprie risorse.",
     "serverCouldNotCompleteAdministratorSettings": "Il server non è riuscito a completare il salvataggio delle impostazioni dell'amministratore.",
     "serverCouldNotCompleteAdministratorSetup": "Il server non è riuscito a completare la richiesta di configurazione dell'amministratore.",
     "serverCouldNotCompleteBackupLifecycle": "Il server non è riuscito a completare il backup.",
@@ -890,7 +895,7 @@
     "submittedInformationDidNotMeetOperation": "Le informazioni inviate non soddisfano i requisiti dell'operazione.",
     "tooManyRequestsLimited": "Sono state effettuate troppe richieste, quindi questa operazione è limitata.",
     "tooManyRequestsMadeSoOperation": "Sono state effettuate troppe richieste, quindi questa operazione è temporaneamente limitata.",
-    "tooManyWrongProofs": "I tentativi di confermare la tua identità non sono riusciti troppe volte, quindi la procedura è sospesa per un po'.",
+    "tooManyWrongProofs": "Troppi tentativi non riusciti di confermare la tua identità: la procedura è sospesa per un po'.",
     "tryAgainAfterServerStorageRecovers": "Riprova dopo il ripristino dell'archiviazione del server.",
     "tryAgainInHours_one": "Riprova tra circa un'ora.",
     "tryAgainInHours_many": "Riprova tra circa {{count}} ore.",
@@ -913,18 +918,18 @@
     "pageIsLocked": "La pagina è bloccata, quindi non è possibile apportare modifiche.",
     "unlockPageThenTryAgain": "Sblocca la pagina solo per te o per tutti dal menu della pagina, poi riprova.",
     "safeToRetryAfterUnlocking": "Puoi riprovare senza rischi dopo aver sbloccato la pagina.",
-    "databaseIsLocked": "Il database è bloccato, quindi non è possibile modificarne le proprietà e le visualizzazioni.",
+    "databaseIsLocked": "Il database è bloccato, quindi non è possibile modificarne le proprietà e le viste.",
     "unlockDatabaseThenTryAgain": "Sblocca il database solo per te o per tutti dal pulsante Bloccato, quindi riprova.",
     "databaseEditorsCanUnlock": "Solo chi può modificare il database può sbloccarlo.",
     "safeToRetryAfterDatabaseUnlocked": "Puoi riprovare senza rischi dopo aver sbloccato il database.",
     "rowMoveNeedsFullAccess": "Per spostarlo servono l'accesso completo all'elemento e l'accesso in modifica alla destinazione.",
-    "askFullAccessHolderToMoveIt": "Chiedi a chi ha l'accesso completo di spostarlo, oppure scegli un luogo che puoi modificare.",
+    "askFullAccessHolderToMoveIt": "Chiedi a chi ha l'accesso completo di spostarlo, oppure scegli una posizione che puoi modificare.",
     "rowMoveRefusedUntilAccess": "Lo spostamento verrà rifiutato di nuovo finché non avrai quell'accesso.",
     "otherWorkspaceCantMoveOrLink": "Non è possibile spostare o collegare elementi tra spazi di lavoro.",
-    "makeItAnewInThatWorkspace": "Creala in quello spazio di lavoro e copiane il contenuto. Una pagina intera si sposta o si copia lì da Sposta in, scegliendo lo spazio di lavoro.",
+    "makeItAnewInThatWorkspace": "Crealo in quello spazio di lavoro e copiane il contenuto. Una pagina intera si sposta o si copia lì da Sposta in, scegliendo lo spazio di lavoro.",
     "otherWorkspaceRefusedAgain": "Un nuovo tentativo viene rifiutato per lo stesso motivo.",
     "destinationReadOnly": "La pagina di destinazione consente solo di visualizzare o commentare, quindi non è possibile modificarla.",
-    "chooseEditablePlaceOrAskEdit": "Scegli un luogo che puoi modificare oppure chiedi l'accesso in modifica a quella pagina.",
+    "chooseEditablePlaceOrAskEdit": "Scegli una destinazione che puoi modificare oppure chiedi l'accesso in modifica a quella pagina.",
     "destinationReadOnlyRefusedAgain": "I nuovi tentativi verranno rifiutati finché non potrai modificare quella pagina.",
     "signInEndedForThisBrowser": "L'accesso di questo browser è scaduto o è stato terminato.",
     "signInEndedForThisApp": "L'accesso di questa app è scaduto o è stato terminato.",
@@ -934,7 +939,7 @@
     "changeKeptOnThisDeviceOnly": "La modifica non è stata salvata sul server; è presente solo su questo dispositivo.",
     "takeServerContentAnew": "Scegli “Ricarica dal server” per ottenere il contenuto attuale del server.",
     "retryAfterTakingContentAnew": "Riprova dopo aver ricaricato dal server.",
-    "propertyUsedByViewOrDependency": "Al momento non è possibile modificare questa proprietà: è la proprietà titolo oppure si trova in Proprietà eliminate.",
+    "propertyUsedByViewOrDependency": "Al momento non è possibile modificare questa proprietà: è la proprietà Titolo oppure si trova in Proprietà eliminate.",
     "changeWhatUsesPropertyFirst": "Ricarica la pagina per vedere la proprietà com'è ora.",
     "retryAfterChangingWhatUsesProperty": "Ripristina prima una proprietà eliminata per poterla modificare.",
     "workspaceAlreadyHasContentForArchive": "Questo spazio di lavoro ha già dei contenuti, quindi non è possibile importarvi un archivio Leafen.",
@@ -948,22 +953,25 @@
     "sameFileRefusedAgain": "Importare di nuovo lo stesso file non funzionerà.",
     "pageBusyWithAnotherChange": "Questa pagina è occupata da un'altra modifica, quindi per il momento non è possibile modificarla.",
     "tryAgainOnceThatChangeIsDone": "Riprova una volta completata quella modifica.",
-    "importPageInTrash": "La pagina in cui deve essere importato è nel Cestino, quindi non è stato importato nulla.",
-    "restorePageThenImportAgain": "Ripristina la pagina dal Cestino, poi importa di nuovo.",
+    "importPageInTrash": "La pagina in cui deve essere importato è nel cestino, quindi non è stato importato nulla.",
+    "restorePageThenImportAgain": "Ripristina la pagina dal cestino, poi importa di nuovo.",
     "importPageDeletedForGood": "La pagina in cui deve essere importato è stata eliminata definitivamente, quindi non è stato importato nulla.",
-    "ownerBringsDeletedPageBack": "Entro 30 giorni il proprietario dello spazio di lavoro può ripristinarla in Sicurezza → Conservazione dei dati; poi ripristinala dal Cestino e importa di nuovo.",
+    "ownerBringsDeletedPageBack": "Entro 30 giorni il proprietario dello spazio di lavoro può ripristinarla in Sicurezza → Conservazione dei dati; poi ripristinala dal cestino e importa di nuovo.",
     "importAgainOnceRestored": "Riprovare non servirà a importarlo finché la pagina non viene ripristinata.",
-    "pageInTrashCantChange": "Una pagina nel Cestino non può essere modificata finché non viene ripristinata.",
-    "restorePageThenTryAgain": "Ripristina la pagina dal Cestino, poi riprova.",
+    "pageInTrashCantChange": "Una pagina nel cestino non può essere modificata finché non viene ripristinata.",
+    "restorePageThenTryAgain": "Ripristina la pagina dal cestino, poi riprova.",
     "tryAgainOnceRestored": "Riprovare non funzionerà finché la pagina non viene ripristinata.",
-    "databaseItemInTrashCantChange": "Un elemento di database nel Cestino non può essere modificato finché non viene ripristinato.",
-    "restoreDatabaseItemThenTryAgain": "Ripristina l'elemento dal Cestino e riprova.",
+    "databaseItemInTrashCantChange": "Un elemento di database nel cestino non può essere modificato finché non viene ripristinato.",
+    "restoreDatabaseItemThenTryAgain": "Ripristina l'elemento dal cestino e riprova.",
     "lockChangedSince": "Nel frattempo la pagina è stata bloccata o sbloccata altrove, quindi la modifica del blocco eseguita qui non è stata applicata.",
-    "archiveChangedSince": "Nel frattempo la pagina è stata archiviata o disarchiviata altrove, quindi la modifica eseguita qui non è stata applicata.",
+    "archiveChangedSince": "Nel frattempo la pagina è stata archiviata, o la sua archiviazione è stata annullata, altrove, quindi la modifica eseguita qui non è stata applicata.",
     "placeChangedSince": "Nel frattempo la pagina è stata spostata altrove, quindi lo spostamento eseguito qui non è stato applicato.",
-    "trashChangedSince": "Nel frattempo la pagina è stata spostata nel Cestino o ripristinata altrove, quindi la modifica eseguita qui non è stata applicata.",
+    "trashChangedSince": "Nel frattempo la pagina è stata spostata nel cestino o ripristinata altrove, quindi la modifica eseguita qui non è stata applicata.",
     "viewChangedSince": "Nel frattempo questa vista è stata eliminata o la stessa impostazione è stata modificata altrove, quindi la modifica eseguita qui non è stata applicata.",
     "databaseItemGoneSince": "Nel frattempo questo elemento del database è stato eliminato definitivamente altrove o non ti è più accessibile, quindi la modifica eseguita qui non è stata applicata.",
+    "blockKindKept": "Un blocco mostrato da copie sincronizzate, o che contiene un file o un database, perderebbe quel contenuto se trasformato in un altro tipo di blocco, quindi è stato lasciato com'è.",
+    "addBlockBelowInstead": "Se lì ti serve del testo, aggiungi un nuovo blocco sotto.",
+    "sameTurnIsRefusedAgain": "Riprovare con lo stesso blocco non cambierà nulla.",
     "changeAgainAsItStands": "Controlla com'è ora e modificalo di nuovo se lo vuoi ancora.",
     "tryAgainAsItStands": "È sicuro modificarlo di nuovo partendo da com'è ora.",
     "tryAgainOnceDatabaseItemRestored": "Non servirà riprovare finché l'elemento non viene ripristinato.",

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { i18next } from "@/i18n";
 import type { GraphView, GraphViewType } from "@/contentGraph";
 import {
@@ -11,8 +11,11 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import { useRouter } from "@/lib/router";
 import { PhoneSheet } from "../shell/PhoneSheet";
 import { DatabaseViewNameField } from "./DatabaseViewNameField";
-import { DatabaseViewSettingsItem as Item } from "./DatabaseViewSettingsPanel";
+import { structureRows, ViewSettingsList, type ViewSettingsRow } from "./ViewSettingsList";
+import { menuPartTitle } from "../MenuPartTitle";
+import { DatabaseViewSettingsItem as Item } from "./DatabaseViewSettingsItem";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { viewTypeTiles } from "./viewTypeParts";
 import { LAYOUT_VIEW_TYPES } from "./databaseToolbarModel";
 import { databaseViewLink, databaseViewLinkId, ViewTypeIcon } from "./databaseViewShared";
 import { PhoneSettingsListContext } from "./PropertySettingRow";
@@ -49,7 +52,7 @@ export function DatabaseLinkPendingSettings({ view, pageId, blockId, locked, ful
   const labels = databaseViewLabels();
   const toast = useOptionalProductToast();
   const router = useRouter();
-  const [screen, setScreen] = useState<"layout" | null>(null);
+  const [screen, setScreen] = useState<"layout" | "structure" | null>(null);
   const layoutGrid = useRef<HTMLDivElement>(null);
   const connect = () => { onClose(); onConnect(); };
   const updateConfig = (patch: Record<string, unknown>) => {
@@ -62,38 +65,34 @@ export function DatabaseLinkPendingSettings({ view, pageId, blockId, locked, ful
     const copied = await copyText(databaseViewLink(databaseViewLinkId({ pageId, blockId, ownPage: !fullPageHref }), view.id));
     toast?.notify(i18next.t(copied ? "databaseView:copiedViewLink" : "databaseView:copyViewLinkFailed"), copied ? "success" : "error");
   };
+  const rows: ViewSettingsRow[] = [
+    ["layout", <Item icon={<ViewTypeIcon type={view.type} size="regular" />} label={labels.layout} meta={labels.viewTypes[view.type]} marker="layout"
+      onClick={() => setScreen("layout")} />],
+    ["visibility", <Item icon={<EyeIcon size="regular" weight="regular" />} label={labels.propertyVisibility} marker="properties" onClick={connect} />],
+    ["filter", <Item icon={<FilterIcon size="regular" />} label={labels.filter} marker="filter" onClick={connect} />],
+    ["sort", <Item icon={<SortIcon size="regular" />} label={i18next.t("databaseView:settingsSort")} marker="sort" onClick={connect} />],
+    ["group", <Item icon={<GroupIcon size="regular" />} label={labels.group} marker="group" onClick={connect} />],
+    ["conditionalColor", <Item icon={<PaintRollerIcon size="regular" />} label={labels.conditionalColor} marker="color" onClick={connect} />],
+    ["view-link", <Item icon={<LinkIcon size="regular" />} label={i18next.t("databaseView:settingsCopyViewLink")} next={false} marker="link" onClick={() => void copyLink()} />],
+    ["edit-properties", <Item icon={<BulletedListIcon size="regular" />} label={labels.editProperties} marker="editProperties" disabled />],
+    ["convert-type", <Item icon={<ConvertIcon size="regular" />} label={i18next.t("databaseView:convertToTaskDatabase")} marker="convertType" disabled />],
+    ["archived", <Item icon={<ArchiveIcon size="regular" />} label={labels.viewArchivedPages} next={false} marker="archived" onClick={connect} />],
+    ["more-settings", <Item icon={<DotsHorizontal size="regular" />} label={labels.moreSettings} marker="settings" disabled />],
+    ["open-page", fullPageHref && <Item icon={<ExpandDiagonalIcon size="regular" />} label={labels.openAsFullPage} next={false} marker="fullPage"
+      onClick={() => { onClose(); router.push(fullPageHref); }} />],
+    ["data-sources", <Item icon={<DatabaseCylinderIcon size="regular" />} label={labels.manageDataSources} marker="dataSources" onClick={connect} />],
+    ["lock", <Item icon={locked ? <UnlockIcon size="regular" /> : <LockIcon size="regular" />} label={locked ? labels.unlockViews : labels.lockViews}
+      next={false} marker="lock" onClick={() => { onClose(); onLock(!locked); }} />],
+  ];
   const main = <>
     <DatabaseViewNameField view={view} newView={false} locked={false} onRename={(name) => onUpdateView({ ...view, name })} onUpdateConfig={updateConfig} />
-    <Item icon={<ViewTypeIcon type={view.type} size="regular" />} label={labels.layout} meta={labels.viewTypes[view.type]} marker="layout"
-      onClick={() => setScreen("layout")} />
-    <Item icon={<EyeIcon size="regular" weight="regular" />} label={labels.propertyVisibility} marker="properties" onClick={connect} />
-    <Item icon={<FilterIcon size="regular" />} label={labels.filter} marker="filter" onClick={connect} />
-    <Item icon={<SortIcon size="regular" />} label={i18next.t("databaseView:settingsSort")} marker="sort" onClick={connect} />
-    <Item icon={<GroupIcon size="regular" />} label={labels.group} marker="group" onClick={connect} />
-    <Item icon={<PaintRollerIcon size="regular" />} label={labels.conditionalColor} marker="color" onClick={connect} />
-    <Item icon={<LinkIcon size="regular" />} label={i18next.t("databaseView:settingsCopyViewLink")} next={false} marker="link"
-      onClick={() => void copyLink()} />
-    <div className={styles.divider} />
-    <div className={styles.section}>{labels.dataSourceSettings}</div>
-    <Item icon={<BulletedListIcon size="regular" />} label={labels.editProperties} marker="editProperties" disabled />
-    <Item icon={<ConvertIcon size="regular" />} label={i18next.t("databaseView:convertToTaskDatabase")} marker="convertType" disabled />
-    <Item icon={<ArchiveIcon size="regular" />} label={labels.viewArchivedPages} next={false} marker="archived" onClick={connect} />
-    <Item icon={<DotsHorizontal size="regular" />} label={labels.moreSettings} marker="settings" disabled />
-    {fullPageHref ? <>
-      <div className={styles.divider} />
-      <Item icon={<ExpandDiagonalIcon size="regular" />} label={labels.openAsFullPage} next={false} marker="fullPage"
-        onClick={() => { onClose(); router.push(fullPageHref); }} />
-    </> : null}
-    <div className={styles.divider} />
-    <Item icon={<DatabaseCylinderIcon size="regular" />} label={labels.manageDataSources} marker="dataSources" onClick={connect} />
-    <Item icon={locked ? <UnlockIcon size="regular" /> : <LockIcon size="regular" />} label={locked ? labels.unlockViews : labels.lockViews}
-      next={false} marker="lock" onClick={() => { onClose(); onLock(!locked); }} />
+    <ViewSettingsList rows={rows} onStructure={() => setScreen("structure")} />
   </>;
   // "레이아웃" turns its layout among the waiting views' (the screen's tiles; its options are a source's).
   const layout = (
     <div className={styles.screen} data-view-settings-screen="layout">
       <fieldset className={sheet.layoutFieldset}>
-        <NativeChoiceGrid items={types} keyOf={(type) => type} textOf={(type) => labels.viewTypes[type]} checkedKey={view.type}
+        <NativeChoiceGrid {...viewTypeTiles(types)} keyOf={(type) => type} textOf={(type) => labels.viewTypes[type]} checkedKey={view.type}
           disabledKeys={[view.type]} onAction={(type) => onUpdateView({ ...view, type })} listRef={layoutGrid} autoFocus={false}
           label={labels.databaseViewType} className={`${sheet.layoutTypeGrid} ${sheet.layoutTypeGridScreen}`} itemClassName={sheet.layoutTypeButton}>
           {(type) => <><ViewTypeIcon type={type} size="regular" /><span>{labels.viewTypes[type]}</span>
@@ -103,11 +102,12 @@ export function DatabaseLinkPendingSettings({ view, pageId, blockId, locked, ful
     </div>
   );
   return (
-    <PhoneSheet title={screen === "layout" ? labels.layout : labels.settings} label={labels.viewSettingsLabel} tone="settings" onClose={onClose}
+    <PhoneSheet title={screen === "layout" ? labels.layout : screen === "structure" ? menuPartTitle("structure") : labels.settings} label={labels.viewSettingsLabel} tone="settings" onClose={onClose}
       onBack={screen ? () => setScreen(null) : undefined}
       data={{ "data-database-view-settings": screen ?? "main", "data-link-pending-settings": blockId, "data-popover": "true" }}>
       <div className={styles.phoneList} data-phone-settings>
-        <PhoneSettingsListContext.Provider value={true}>{screen === "layout" ? layout : main}</PhoneSettingsListContext.Provider>
+        <PhoneSettingsListContext.Provider value={true}>{screen === "layout" ? layout : screen === "structure"
+          ? <div className={styles.screen} data-view-settings-screen="structure">{structureRows(rows).map(([line, row]) => <Fragment key={line}>{row}</Fragment>)}</div> : main}</PhoneSettingsListContext.Provider>
       </div>
     </PhoneSheet>
   );

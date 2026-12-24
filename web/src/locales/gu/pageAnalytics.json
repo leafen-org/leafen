@@ -6,7 +6,7 @@
     "analytics": "એનાલિટિક્સ"
   },
   "updates": {
-    "description": "આ પેજના વિગતવાર ફેરફારો અને પ્રવૃત્તિ આવૃત્તિ ઇતિહાસમાં તપાસો.",
+    "description": "આ પેજના વિગતવાર ફેરફારો અને પ્રવૃત્તિ વર્ઝન ઇતિહાસમાં તપાસો.",
     "now": "હમણાં",
     "minutesAgo": "{{minutes}} મિનિટ પહેલાં",
     "hoursAgo": "{{hours}} કલાક પહેલાં",
@@ -46,26 +46,11 @@
     "untrashedThroughByOne": "<who>{{name}}</who>એ {{connection}} દ્વારા <page>{{page}}</page> પુનઃસ્થાપિત કર્યું",
     "titleLabel": "શીર્ષક",
     "loading": "અપડેટ લોડ થઈ રહ્યાં છે…",
-    "loadError": "આ પેજના અપડેટ લોડ કરી શકાયા નહીં",
+    "loadError": "આ પેજના અપડેટ લોડ કરી શકાયાં નહીં",
     "empty": "આ પેજ પર હજી કંઈ બદલાયું નથી.",
-    "viewVersion": "આવૃત્તિ જુઓ",
+    "viewVersion": "વર્ઝન જુઓ",
     "commented": "<page>{{page}}</page> પર ટિપ્પણી કરી",
-    "reply": "જવાબ આપો",
-    "database": {
-      "self": "તમે",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> દ્વારા પેજ <item>{{title}}</item> {{verb}}",
-      "view": "<actor>{{name}}</actor> દ્વારા <db>{{database}}</db>માં <icon></icon> <item>{{title}}</item> વ્યૂ {{verb}}",
-      "property": "<actor>{{name}}</actor> દ્વારા <db>{{database}}</db>માં <icon></icon> <item>{{title}}</item> પ્રોપર્ટી {{verb}}",
-      "dataSource": "<actor>{{name}}</actor> દ્વારા <db>{{database}}</db> કલેક્શન {{verb}}",
-      "verbs": {
-        "create": "બનાવ્યું",
-        "edit": "સંપાદિત કર્યું",
-        "delete": "કાઢી નાખ્યું",
-        "restore": "પુનઃસ્થાપિત કર્યું",
-        "move": "ખસેડ્યું"
-      }
-    }
+    "reply": "જવાબ આપો"
   },
   "period": "સમયગાળો",
   "ranges": {
@@ -84,13 +69,13 @@
   "memberFallback": "વર્કસ્પેસ સભ્ય",
   "anonymousSummary_one": "{{count}} અનામી અનન્ય વ્યૂ દર્શકની ઓળખ વિના સામેલ છે.",
   "anonymousSummary_other": "{{count}} અનામી અનન્ય વ્યૂઝ દર્શકોની ઓળખ વિના સામેલ છે.",
-  "pageIdentifiedHistory": "તમારો વ્યૂ ઇતિહાસ દર્શાવો",
+  "pageIdentifiedHistory": "તમારો જોવાનો ઇતિહાસ બતાવો",
   "pageIdentifiedHistoryDescription": "આ પેજ સંપાદિત કરી શકનારા લોકોને તમે તેને ક્યારે જોયું તે દેખાય છે.",
   "views": "વ્યૂઝ",
   "viewsTotal": "(કુલ {{total}})",
   "chart": {
-    "label_one": "દિવસ મુજબ વ્યુઝ, કુલ {{count}}",
-    "label_other": "દિવસ મુજબ વ્યુઝ, કુલ {{count}}",
+    "label_one": "દિવસ મુજબ વ્યૂઝ, કુલ {{count}}",
+    "label_other": "દિવસ મુજબ વ્યૂઝ, કુલ {{count}}",
     "on": "{{date}}ના રોજ",
     "total_one": "કુલ વ્યૂઝ {{count}}",
     "total_other": "કુલ વ્યૂઝ {{count}}",
@@ -99,7 +84,7 @@
   },
   "viewers": "દર્શકો",
   "organizationShowsEveryone": "તમારી સંસ્થા જોનારા દરેકને દર્શાવે છે",
-  "allow": "પરવાનગી આપો",
+  "allow": "મંજૂરી આપો",
   "deny": "મંજૂરી ન આપો",
   "editors": "સંપાદકો",
   "createdBy": "બનાવનાર",

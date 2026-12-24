@@ -1,6 +1,5 @@
-/* A rail tab's preview (RailPeek.tsx), as Slack's: 360 wide and 65% of the
-   window high, 12 round, over the screen beside its tab; a head 44 high over
-   the tab's newest, a line between one and the next. */
+/* A rail tab's preview (RailPeek.tsx): 360 wide and 65% of the window high, 12 round, over the
+   screen beside its tab; a head 44 high over the tab's newest, a line between one and the next. */
 .m-peek {
   position: fixed;
   z-index: 9;

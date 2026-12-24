@@ -11,11 +11,11 @@
   "verifyForDays_other": "Na {{count}} dní",
   "verifyEndsOn": "Do {{date}}",
   "verifyForever": "Na neurčito",
-  "verifyPickDate": "Vybrat datum",
+  "verifyPickDate": "Vyberte datum",
   "removeVerification": "Odebrat ověření",
   "welcomeTitle": "Vaše wiki je připravená!",
-  "welcomeBody": "Čtenáři vidí stránky jako dřív, editoři dostávají nové nástroje, jak je udržovat aktuální",
+  "welcomeBody": "Čtenáři vidí stránky jako dřív, editoři dostávají nové nástroje, které jim je pomáhají udržovat aktuální",
   "viewsTitle": "Nová zobrazení",
-  "viewsBody": "Zobrazení Všechny stránky a Vlastněné stránky vám ukážou obsah wiki na první pohled",
+  "viewsBody": "Zobrazení Všechny stránky a Moje stránky vám ukážou obsah wiki na první pohled",
   "search": "Hledat"
 }

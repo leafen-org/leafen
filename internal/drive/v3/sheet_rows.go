@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/drive/sheetrows"
 	"leafen.org/leafen/internal/drive/wopi"
 )
@@ -70,13 +71,29 @@ const (
 	sheetsPage     = 100
 )
 
+// sheetMember is the person asking of their sheets from another service's
+// screens: one who has never opened the drive is a member of it from now on,
+// as opening it makes them, with what was shared with them before.
+func (api *API) sheetMember(ctx context.Context, who account.Identity) (member, error) {
+	person, err := api.editorMember(ctx, api.store.DB(), who.UserID)
+	if !errors.Is(err, wopi.ErrToken) {
+		return person, err
+	}
+	if _, err := api.join(ctx, who); err != nil {
+		return member{}, err
+	}
+	if person, err = api.editorMember(ctx, api.store.DB(), who.UserID); errors.Is(err, wopi.ErrToken) {
+		return member{}, ErrSheetNotFound
+	}
+	return person, err
+}
+
 // SheetFiles are the spreadsheets a person may change whose names have the
 // words, the latest changed first.
-func (api *API) SheetFiles(ctx context.Context, userID, words string) (SheetList, error) {
-	db := api.store.DB()
-	person, err := api.editorMember(ctx, db, userID)
+func (api *API) SheetFiles(ctx context.Context, who account.Identity, words string) (SheetList, error) {
+	person, err := api.sheetMember(ctx, who)
 	if err != nil {
-		return SheetList{}, ErrSheetNotFound
+		return SheetList{}, err
 	}
 	q := "mimeType = '" + SheetType + "' and trashed = false"
 	if words = strings.TrimSpace(words); words != "" {
@@ -182,13 +199,12 @@ func (api *API) sheetOf(ctx context.Context, q querier, person member, fileID st
 
 // SheetTabs are a spreadsheet's sheets, each with the columns its first row
 // names, for a person who may change it.
-func (api *API) SheetTabs(ctx context.Context, userID, fileID string) ([]sheetrows.Tab, error) {
-	db := api.store.DB()
-	person, err := api.editorMember(ctx, db, userID)
+func (api *API) SheetTabs(ctx context.Context, who account.Identity, fileID string) ([]sheetrows.Tab, error) {
+	person, err := api.sheetMember(ctx, who)
 	if err != nil {
-		return nil, ErrSheetNotFound
+		return nil, err
 	}
-	_, _, data, err := api.sheetOf(ctx, db, person, fileID)
+	_, _, data, err := api.sheetOf(ctx, api.store.DB(), person, fileID)
 	if err != nil {
 		return nil, err
 	}

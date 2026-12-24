@@ -1,6 +1,5 @@
-/* A list turned to the items it put away (ListArchived.tsx), as Slack's: its
-   title so marked, a search the list's width, the items read-only and dimmed,
-   and a band along its foot with the way back. */
+/* A list turned to the items it put away (ListArchived.tsx): its title so marked, a search the
+   list's width, the items read-only and dimmed, and a band along its foot with the way back. */
 .m-archived-view {
   position: relative;
   display: flex;

@@ -4,12 +4,12 @@ import { outsideAddress } from "@/lib/addressReach";
 import { makeAgentConnectionText } from "@/lib/agentConnectionText";
 import { copyText } from "@/lib/copyText";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
-import { serverOrigin } from "@/lib/serverOrigin";
+import { publishedAddressReached, serverOrigin } from "@/lib/serverOrigin";
 import { useConnectedAgents } from "@/lib/useConnectedAgents";
 import type { Session } from "@/types";
 import styles from "./ImportDialog.module.css";
 import own from "./NotionImportAgentFirst.module.css";
-import { joinSentences } from "@/lib/sentenceGap";
+import { joinSentences, listed } from "@/lib/sentenceGap";
 
 /**
  * "에이전트에게 맡기기" of the Notion window, at its start and at the end of
@@ -59,7 +59,7 @@ export function NotionAgentHandoff({ session, workspaceId, step, body, move, cop
       // The address the connection text gives agents: the outside one where the
       // server has it, else this page's (2026-11-22: an http address of this
       // computer's in LEAFEN_PUBLIC_URL was named as if it were the outside one).
-      const written = config.publicAddress ?? "";
+      const written = publishedAddressReached(config);
       const publicAddress = outsideAddress(written) ? written : "";
       const words = move(publicAddress || serverOrigin());
       if (kind === "move") {
@@ -83,7 +83,7 @@ export function NotionAgentHandoff({ session, workspaceId, step, body, move, cop
 
   const kind = connected ? "move" : "connect";
   const status = copied === "move" ? copiedMove
-    : joined.length > 0 ? t("importDialog:handoff.connectedNow", { names: joined.join(", ") })
+    : joined.length > 0 ? t("importDialog:handoff.connectedNow", { names: listed(joined) })
     : copied === "connect" ? t("importDialog:handoff.copiedConnect") : "";
   return (
     <section className={own.handoff} data-notion-hand-to-agent={step} data-notion-handoff-stage={staged ? (connected ? 2 : 1) : undefined}>
@@ -100,7 +100,7 @@ export function NotionAgentHandoff({ session, workspaceId, step, body, move, cop
                 {connected ? <small>{t("importDialog:handoff.sameConversation")}</small> : null}
               </li>
             </ol>
-          ) : connected ? <small className={own.agents} data-notion-agents>{t("importDialog:handoff.agents", { names: agents.map((agent) => agent.name).join(", ") })}</small> : null}
+          ) : connected ? <small className={own.agents} data-notion-agents>{t("importDialog:handoff.agents", { names: listed(agents.map((agent) => agent.name)) })}</small> : null}
           <span className={own.action}>
             {/* At the end the main thing is the imported page: this one is the second. */}
             <button type="button" className={step === "finish" ? own.quietButton : styles.primary} disabled={copying} data-notion-handoff-copy={kind}

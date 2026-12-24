@@ -9,7 +9,7 @@ import { displayPreferences } from "./displayPreferences";
  * for the weekday's name.
  */
 export function appDateContext() {
-  const word = (key: string) => String(i18next.t(`dateUtils:relative.${key}`, { weekday: "{{weekday}}" }));
+  const word = (key: string) => String(i18next.t(`dateUtils:relative.${key}`, { weekday: "{{weekday}}", copied: true }));
   return {
     dateFormat: displayPreferences().dateMentionFormat,
     dateWords: { today: word("today"), yesterday: word("yesterday"), tomorrow: word("tomorrow"),

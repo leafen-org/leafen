@@ -3,7 +3,7 @@
   "steps": [
     {
       "title": "複製文字",
-      "caption": "「複製文字」會複製要告訴代理程式的內容，你不必讀過。"
+      "caption": "「複製文字」會複製要告訴代理程式的內容，你不需要閱讀。"
     },
     {
       "title": "貼到對話中",
@@ -35,6 +35,6 @@
   "tried": "已用 Claude 應用程式（其 Code 分頁）、Claude Code 與 Codex 試過。",
   "chatOnly": {
     "otherWays": "只能對話的應用程式無法自行連接：請至<way>「{{ways}}」</way>連接。",
-    "publicAddress": "只能對話的應用程式無法自行連接：必須先有<way>公開地址</way>。"
+    "publicAddress": "只能對話的應用程式無法自行連接：必須先有<way>公開位址</way>。"
   }
 }

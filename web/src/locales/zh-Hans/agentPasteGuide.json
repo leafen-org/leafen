@@ -1,26 +1,26 @@
 {
-  "region": "如何将文本粘贴到你的代理中",
+  "region": "如何将文本粘贴到你的智能体中",
   "steps": [
     {
-      "title": "复制文本",
-      "caption": "“复制文本”会复制要告诉代理的内容。你不需要阅读。"
+      "title": "拷贝文本",
+      "caption": "“拷贝文本”会拷贝要告诉智能体的内容。你无需阅读。"
     },
     {
       "title": "粘贴到对话中",
-      "caption": "将它粘贴到在你电脑上运行的 AI 代理的对话中，然后发送。"
+      "caption": "将它粘贴到在你计算机上运行的 AI 智能体的对话中，然后发送。"
     },
     {
       "title": "允许",
-      "caption": "当代理询问是否可以时，选择允许。有些应用在这里显示“Yes”。"
+      "caption": "当智能体询问是否可以时，选择允许。有些应用在这里显示“Yes”。"
     },
     {
       "title": "已连接",
-      "caption": "当 Leafen 显示“已连接”和你的代理名称时，就完成了。"
+      "caption": "当 Leafen 显示“已连接”和你的智能体名称时，就完成了。"
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentName": "我的 AI 代理",
+    "agentName": "我的 AI 智能体",
     "agentGreeting": "我能帮你做什么？",
     "writeHint": "输入消息",
     "paste": "粘贴",
@@ -31,8 +31,8 @@
     "allowed": "已允许",
     "agentConnected": "已连接到 Leafen。"
   },
-  "shows": "将文本粘贴到代理中就会这样连接",
-  "tried": "试用过的应用：Claude 应用（Code 标签页）、Claude Code 和 Codex。",
+  "shows": "将文本粘贴到智能体后，会像这样连接",
+  "tried": "试用过的应用：Claude 应用（其中的 Code 选项卡）、Claude Code 和 Codex。",
   "chatOnly": {
     "otherWays": "只能聊天的应用无法自行连接：请在<way>“{{ways}}”</way>下连接。",
     "publicAddress": "只能聊天的应用无法自行连接：它需要先有<way>公开地址</way>。"

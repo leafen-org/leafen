@@ -4,7 +4,7 @@
   "linksGo": "すべての行で、このプロパティにリンクされているページが失われます",
   "linksComeBack": "30日以内に同じデータベースへのリレーションに戻すと、リンクは復元されます。",
   "twoWayEnds": "関連データベースとの双方向の同期も停止します",
-  "twoWayContinue": "続行",
+  "twoWayContinue": "種類を変更",
   "changedToast": "プロパティの種類を変更しました",
   "undo": "元に戻す",
   "restoredToast": "プロパティの種類を復元しました",

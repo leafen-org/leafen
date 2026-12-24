@@ -29,6 +29,11 @@ func databasePropertyConversionOperations(
 	if targetConfig == nil {
 		targetConfig = map[string]any{}
 	}
+	// The settings as they are before the turn's cells make options.
+	settings, err := json.Marshal(targetConfig)
+	if err != nil {
+		return nil, err
+	}
 	names, namesFailed := databasePropertyConversionNamesIn(app, conversion.ActorID)
 	rules, err := databasePropertyConversionRulesFor(conversion.ListedOptions, conversion.FromType, conversion.ToType,
 		fromConfig, targetConfig, names)
@@ -157,6 +162,13 @@ func databasePropertyConversionOperations(
 	config, err := json.Marshal(targetConfig)
 	if err != nil {
 		return nil, err
+	}
+	// The turn names the property only when its cells made it new options, or
+	// it writes no cell: named as it was, the property listed the change as
+	// one still converting cells, and every page reading the database read
+	// its whole graph again after each turn (graphChangeParts).
+	if len(operations) > 0 && string(config) == string(settings) {
+		return operations, nil
 	}
 	property := graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
 		ID: conversion.PropertyID, DataSourceID: conversion.DataSourceID, Type: conversion.ToType,

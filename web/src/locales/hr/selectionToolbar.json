@@ -1,11 +1,11 @@
 {
   "toolbar": {
-    "ariaLabel": "Formatiranje teksta"
+    "ariaLabel": "Oblikovanje teksta"
   },
   "turnInto": {
     "label": "Pretvori u",
-    "currentText": "Običan tekst",
-    "multipleTypes": "Više vrsta",
+    "currentText": "Obični tekst",
+    "multipleTypes": "Miješane vrste",
     "options": {
       "text": "Tekst",
       "heading1": "Naslov 1",
@@ -13,7 +13,7 @@
       "heading3": "Naslov 3",
       "heading4": "Naslov 4",
       "toDoList": "Popis zadataka",
-      "bulletedList": "Popis s grafičkim oznakama",
+      "bulletedList": "Popis s natuknicama",
       "numberedList": "Numerirani popis",
       "toggleList": "Sklopivi popis",
       "quote": "Citat",
@@ -81,7 +81,7 @@
   },
   "linkEditor": {
     "ariaLabel": "Uredi poveznicu",
-    "placeholder": "Zalijepite poveznicu ili pretražite stranice",
+    "placeholder": "Zalijepi poveznicu ili pretraži stranice",
     "urlAriaLabel": "URL poveznice",
     "open": "Otvori poveznicu",
     "copy": "Kopiraj poveznicu",
@@ -92,7 +92,7 @@
     "fullAddress": "Upišite cijeli URL za povezivanje",
     "edit": "Uredi",
     "pageOrUrl": "Stranica ili URL",
-    "editPlaceholder": "Uredite poveznicu ili pretražite stranice",
+    "editPlaceholder": "Uredi poveznicu ili pretraži stranice",
     "title": "Naslov poveznice",
     "removeLink": "Ukloni poveznicu",
     "webPageLink": "Poveznica na web-stranicu"

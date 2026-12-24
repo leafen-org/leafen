@@ -50,6 +50,7 @@ func registerProductSchema(pb *pocketbase.PocketBase) {
 	registerPageStyleMetadataHooks(pb)
 	registerComposedTextHooks(pb)
 	registerStoredFilesDisk(pb)
+	registerReplicaFilesCame(pb)
 	registerPersonRenameHooks(pb)
 	registerServiceAccountChangeHooks(pb)
 	registerMigrationAnswerHandOver(pb)
@@ -102,6 +103,7 @@ func registerProductRoutes(
 	event.Router.GET(apiRoot+"/pages/{id}", readPage)
 	event.Router.GET(apiRoot+"/pages/{id}/database-leftovers", readDatabasePageLeftovers)
 	registerPageDraftRoutes(event, roomInvalidator)
+	registerUnseenPages(event)
 	registerPageLinkTargetRoutes(event)
 	registerPageCopyMentionRoutes(event)
 	registerPageShareLinkedClosedRoutes(event)
@@ -327,10 +329,7 @@ func updatePage(event *core.RequestEvent) error {
 		return apiError(event, http.StatusConflict, errorCodeCursorConflict, pageCursorConflictMessage)
 	}
 	if status == pageMutationReplacementLocked {
-		return apiError(
-			event, http.StatusConflict, errorCodeWorkspaceImportTargetNotFresh,
-			"Other changes can't be applied while the page content is being replaced.",
-		)
+		return answerPageHeld(event, pageID, pageBusyReplacing)
 	}
 	if isDLPPolicyDecisionError(err) {
 		return writeDLPPolicyError(event, err, "page-update")

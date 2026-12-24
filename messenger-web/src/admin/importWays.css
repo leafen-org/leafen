@@ -1,0 +1,49 @@
+/* The ways messages come in, a line each, and the page of the file of lines. */
+.m-import-ways {
+  margin: 16px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-import-ways > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.m-import-ways > div + div {
+  border-block-start: 1px solid var(--m-line);
+}
+.m-import-ways > div > span {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-import-rules {
+  margin: 12px 0;
+  padding-inline-start: 20px;
+  line-height: 1.6;
+}
+.m-import-sample {
+  max-width: 684px;
+  margin: 0 0 20px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+  font-size: 13px;
+}
+.m-import-file {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 420px;
+}
+.m-import-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

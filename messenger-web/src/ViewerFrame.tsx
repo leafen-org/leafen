@@ -1,14 +1,15 @@
-// What stands around a file opened large, as Slack's: on dark over the page,
-// who sent it, when and where, its name and ✕ at the top; ← and → to the
-// message's files beside it; at the bottom what its kind has on the left
-// (turning and zooming a picture) and, on the right, downloading it, its
-// words (ALT), its message's thread and its details at the side, a window of
-// its own and its ⋮. ←→ go between the files; Esc closes, a menu or a window
-// over it first.
+// What stands around a file opened large: on dark over the page, who sent it,
+// when and where, its name and ✕ at the top; ← and → to the message's files
+// beside it; at the bottom what its kind has on the left (turning and zooming a
+// picture) and, on the right, downloading it, its words (ALT), its message's
+// thread and its details at the side, a window of its own and its ⋮. ←→ go
+// between the files; Esc closes, a menu or a window over it first.
 import { useEffect, type ReactNode } from "react";
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
+import { aheadKey, backKey } from "@leafen/shared-web/readingSides";
 
 import * as I from "./icons";
+import { mediaKey } from "./mediaKeys";
 import type { ShownFile } from "./MessageFiles";
 import { Avatar, IconButton } from "./ui";
 import { fromNow } from "./useTodos";
@@ -19,6 +20,8 @@ export type ViewerSide = "" | "thread" | "details";
 
 // What a key is typed into: the thread's box at the side.
 const WRITTEN_IN = "input:not([type=range]), textarea, select, [contenteditable=true]";
+// What is asked before a file opens: its password. Nothing of it is lost by Esc, which closes the file as anywhere in it.
+const PASSWORD = "input[type=password]";
 
 export function ViewerFrame(props: {
   t: Words;
@@ -47,11 +50,14 @@ export function ViewerFrame(props: {
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (document.querySelector(".m-viewer .m-menu-catch, .m-modal-back")) return;
-      const typed = event.target instanceof Element && event.target.closest(WRITTEN_IN);
-      if (event.key === "Escape" && !typed) (event.stopPropagation(), onClose());
+      const typed = event.target instanceof Element ? event.target.closest(WRITTEN_IN) : null;
+      // A box under the window, the focus left in it, is none of the window's.
+      if (event.key === "Escape" && (!typed?.closest(".m-viewer") || typed.matches(PASSWORD))) (event.stopPropagation(), onClose());
       if (typed || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key === "ArrowLeft") onBefore?.();
-      if (event.key === "ArrowRight") onAfter?.();
+      if (event.key === backKey()) onBefore?.();
+      if (event.key === aheadKey()) onAfter?.();
+      // A clip's own keys, over the window (mediaKeys.ts).
+      if (mediaKey(event, document.querySelector<HTMLMediaElement>(".m-viewer-main :is(video, audio)"))) (event.preventDefault(), event.stopPropagation());
     };
     // Before what stands under it hears the key.
     window.addEventListener("keydown", keys, true);

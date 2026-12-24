@@ -1,6 +1,7 @@
 // Before an approval is asked of someone who can't open the file: shared with
-// them, opened to the organization, or left to them to ask, as the original's
-// window has it.
+// them, opened to the organization, or left to them to ask. Opening it to
+// anyone with the link is the share window's alone: an approval is asked of
+// people named, and no one else has to see the file for it.
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useState, type ReactNode } from "react";
 import { api, type DriveFile } from "../api";
@@ -14,7 +15,7 @@ import { roleName, roles } from "../share/roles";
 import { guideUrl, openOutside } from "../shell/guide";
 import { useDrive } from "../state";
 
-type Way = "people" | "audience" | "anyone" | "none";
+type Way = "people" | "audience" | "none";
 
 export function ApprovalAccess({ file, people, busy, onBack, onSend }: { file: DriveFile; people: Chip[]; busy: boolean; onBack: () => void; onSend: (without: boolean) => Promise<void> }) {
   const { fail } = useDrive();
@@ -30,7 +31,7 @@ export function ApprovalAccess({ file, people, busy, onBack, onSend }: { file: D
     setSharing(true);
     try {
       if (way === "people") for (const chip of people) await api.share(file.id, { type: "user", emailAddress: keyOf(chip), role: roleOf(way) }, { sendNotificationEmail: false });
-      if (way === "audience" || way === "anyone") await openTo(file, way === "audience" ? wider.audience : null, roleOf(way));
+      if (way === "audience" && wider.audience) await openTo(file, wider.audience, roleOf(way));
       await onSend(way === "none");
     } catch (error) {
       fail(error);
@@ -67,7 +68,6 @@ export function ApprovalAccess({ file, people, busy, onBack, onSend }: { file: D
           </span>
         )))}
         {wider.audience && choice("audience", t("approval.openToOrganization", { organization: wider.name }))}
-        {wider.anyone && choice("anyone", t("share.openToAnyone"))}
         {choice("none", t("approval.leaveAccess"))}
         <div className="share-confirm-foot">
           <button className="text-button" onClick={onBack}>{t("share.cancel")}</button>

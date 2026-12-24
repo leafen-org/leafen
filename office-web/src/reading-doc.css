@@ -1,11 +1,11 @@
-/* A document only read (ReadingDoc.tsx), as the original's viewer: its outline beside it is the editors' (outline-pane.css). */
-/* The pages at their own size and 10 apart, as the original's, the box of them zoomed and placed by ReadingDoc.tsx (pagePlace.ts):
-   below the menus 11 and its room (5 at the zoom), the window scrolling sideways as far as its end and that room again. */
+/* A document only read (ReadingDoc.tsx): its outline beside it is the editors' (outline-pane.css). */
+/* The pages at their own size and 10 apart, the box of them zoomed and placed by ReadingDoc.tsx (pagePlace.ts): below the menus 11
+   and its room (5 at the zoom), the window scrolling sideways as far as its end and that room again. */
 .office-stage > main.light.docx.doc-read { padding-block-start: 11px; padding-inline: 0; }
 .office-stage > main.light.docx.doc-read .docx-wrapper { inline-size: max-content; padding-block-start: 5px; padding-inline-end: 5px; }
 .office-stage > main.light.docx.doc-read .docx-wrapper > section.docx, .office-stage > main.light.docx.doc-read .fit { margin-block-end: 10px; }
-/* Print layout off, as the original's: the pages one after another, a dotted line where one ends — the first's top margin and
-   the last's bottom kept, the margins between them, the headers and the footers left out. */
+/* Print layout off: the pages one after another, a dotted line where one ends — the first's top margin and the last's bottom
+   kept, the margins between them, the headers and the footers left out. */
 .office-stage > main.light.docx.compact .docx-wrapper > :is(section.docx, .fit) { margin-block-end: 0; }
 .office-stage > main.light.docx.compact section.docx { min-height: 0 !important; }
 .office-stage > main.light.docx.compact .docx-wrapper > :not(:last-child) :is(section.docx),
@@ -14,14 +14,14 @@
 .office-stage > main.light.docx.compact .docx-wrapper > * + * section.docx,
 .office-stage > main.light.docx.compact .docx-wrapper > section.docx + section.docx { padding-block-start: 0 !important; }
 .office-stage > main.light.docx.compact section.docx > :is(header, footer) { display: none; }
-/* Non-printing characters: each paragraph's end and each space, marked in the original's blue. */
+/* Non-printing characters: each paragraph's end and each space, marked in blue. */
 .office-stage > main.light.docx.marks section.docx > article p::after { content: "¶"; color: var(--marks); }
 .office-stage > main.light.docx.marks .doc-space { position: relative; }
 .office-stage > main.light.docx.marks .doc-space::after { content: "·"; position: absolute; inset-inline-start: 50%; transform: translateX(-50%); color: var(--marks); }
-/* A document's suggested changes (its tracked changes, drawn by the light view), as the original's viewer shows them, each in
-   its maker's colour (--person, docxMarks.ts): what is put in in that colour, what is taken out struck through with it, the
-   words left as they are; as if accepted or rejected while Review suggested edits previews it (ReadingReview.tsx); the one
-   chosen (ReadingMargin.tsx) in the words' own colour between its maker's two lines. */
+/* A document's suggested changes (its tracked changes, drawn by the light view), each in its maker's colour (--person,
+   docxMarks.ts): what is put in in that colour, what is taken out struck through with it, the words left as they are; as if
+   accepted or rejected while Review suggested edits previews it (ReadingReview.tsx); the one chosen (ReadingMargin.tsx) in
+   the words' own colour between its maker's two lines. */
 .office-stage > main.light.docx section.docx > article ins { color: var(--person, var(--suggested)); text-decoration: none; }
 .office-stage > main.light.docx section.docx > article del { text-decoration: line-through 2px color-mix(in srgb, var(--person, var(--suggested)) 70%, transparent); }
 .office-stage > main.light.docx.changes-accepted section.docx > article ins,

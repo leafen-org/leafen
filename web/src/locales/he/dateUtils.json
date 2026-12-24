@@ -4,6 +4,6 @@
     "yesterday": "אתמול",
     "tomorrow": "מחר",
     "nextWeekday": "{{weekday}} הבא",
-    "lastWeekday": "{{weekday}} האחרון"
+    "lastWeekday": "{{weekday}} שעבר"
   }
 }

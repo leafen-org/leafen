@@ -197,7 +197,7 @@ func (runner *reminderRunner) runTurn(ctx context.Context, now time.Time) (remin
 		// People's edits first (write_lane.go).
 		yieldToPeople(ctx)
 		began := time.Now()
-		if err := guardedError(runner.app, "page reminders", func() error { return projectPageReminders(ctx, runner.app, page, now) }); err != nil {
+		if err := guardedError(runner.app, "page reminders", func() error { return projectPageRemindersInWindow(ctx, runner.app, page, now) }); err != nil {
 			turnErrors = append(turnErrors, err)
 			// The pages after a busy one would each wait as long: the turn
 			// stops there and its next one goes on from it.
@@ -397,6 +397,12 @@ func reminderPreviewSpans(app core.App, pageID, blockID string, databaseDate boo
 
 // blockLineSpans is a block's line as it stands, none when it can't be read.
 func blockLineSpans(app core.App, pageID, blockID string) []graphTextSpan {
+	// Nor when the page's text is more than the server reads on its own
+	// (ygo_document_reach.go).
+	// dropped read: none when it can't be read, as said above
+	if beyond, err := ygoDocumentBeyondReach(app, ygoCollaborationStream, pageID); err != nil || beyond {
+		return nil
+	}
 	doc, found, err := loadYgoDoc(app, pageID)
 	// dropped read: none when it can't be read, as said above: the reminder goes without its line
 	if err != nil || !found {

@@ -31,10 +31,13 @@ import { GoingTo, useGoing } from "./going";
 import { EditRules } from "./EditRules";
 import { NotificationSettings } from "./NotificationSettings";
 import { OpenFile } from "./OpenFile";
-import { allVersions, nameVersion } from "./versions";
+import { allVersions, nameVersion, versionNameLongest } from "./versions";
 import type { DriveFacts } from "./wopi";
 import { refusalOf, Said, saidOf } from "./refusals";
 import { downloadedAs } from "./download";
+import { engineBase } from "./packages";
+import { officeFile } from "./shutFiles";
+import { giveFileLocale } from "./sheetFileLocale";
 
 /** The keys on a link as its window opens: React puts them only on a button or a field itself. */
 const atOnce = (link: HTMLAnchorElement | null) => link?.focus();
@@ -119,27 +122,30 @@ export function useFilePage({
       share: () => setOver("share"),
       download: (as) => {
         void (async () => {
-          if (!(await settle())) throw new Said(t("versions.unsaved"));
+          if (!(await settle())) throw new Said(t("save.unsavedFirst"));
           const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`);
           if (!response.ok) throw await refusalOf(response);
           const bytes = new Uint8Array(await response.arrayBuffer());
           if (as !== "ods") return download(bytes, name);
           // Made here, of the file the drive has, as the workbook as it is would be kept (ods/odsOf.ts).
-          const [{ odsOf }, { leftSaid }] = await Promise.all([import("./ods/odsOf"), import("./ods/odsSaid")]);
-          const made = await odsOf(bytes);
+          const [{ odsOf }, { leftSaid }, base] = await Promise.all([import("./ods/odsOf"), import("./ods/odsSaid"), engineBase()]);
+          // One a password keeps shut is made of what this page opened by it.
+          const book = await officeFile(base ?? "", "xlsx", bytes).catch((error: unknown) => Promise.reject((error as Error).name === "FileShut" ? new Said(t("sealed.openFirst")) : error));
+          const made = await odsOf(book.bytes);
           if (!made) throw new Said(t("ods.notMade"));
           download(made.bytes, downloadedAs(name, "ods"));
-          const left = leftSaid(made.left);
+          const left = leftSaid(made.left, book.seal !== null);
           if (left) setTold(left);
         })().catch(failed);
       },
       rename: may?.canRename ? onRename : null,
       move: may?.canMoveItemWithinDrive ? () => setOver("move") : null,
       shortcut: () => setOver("shortcut"),
+      activity: () => setOver("activity"),
       trash: may?.canTrash
         ? () => {
             void (async () => {
-              if (!(await settle())) throw new Said(t("versions.unsaved"));
+              if (!(await settle())) throw new Said(t("save.unsavedFirst"));
               await letGo();
               trashedHere.add(fileId);
               await trash(fileId, true).catch((error: unknown) => (trashedHere.delete(fileId), Promise.reject(error)));
@@ -156,7 +162,6 @@ export function useFilePage({
       fullScreen: onFullScreen,
       keys: () => setOver("keys"),
       templates: onTemplates,
-      activity: () => setOver("activity"),
       compare: home === "document" ? () => setOver("compare") : null,
       citations: home === "document" && onCitations ? onCitations : null,
       alternating: home === "spreadsheets" && onAlternating ? onAlternating : null,
@@ -166,6 +171,7 @@ export function useFilePage({
       publish: may?.leafenCanPublish ? () => setOver("publish") : null,
       sign: onSign && maySign ? () => (setTold(t("sign.making")), void onSign().catch((error: unknown) => setTold(saidOf(error)))) : null,
       askAccess: may && !may.canEdit ? () => setOver("access") : null,
+      locale: home === "spreadsheets" && may?.canEdit ? giveFileLocale : null,
     };
   }, [fileId, name, home, facts, settle, letGo, download, onRename, onVersions, onComment, onPresent, onFullScreen, onTemplates, onSign, maySign, onCitations, onAlternating, onPane, offline.on, asked,
     startGoing, stopGoing]);
@@ -204,9 +210,9 @@ export function useFilePage({
         {over === "compare" && <CompareDocuments fileId={fileId} name={name} person={session.user.id} author={session.user.name} language={language} settle={settle} onClose={close} />}
         {over === "name" && (
           <AskWindow onClose={close} onFailed={(error) => setTold(t("home.failed", { message: saidOf(error) }))} ask={{
-            title: "menu.nameVersion", fields: [{ name: "name", label: "versions.nameSaid", value: t("versions.untitled"), chosen: true, longest: 200 }], press: "versions.nameSave",
+            title: "menu.nameVersion", fields: [{ name: "name", label: "versions.nameSaid", value: t("versions.untitled"), chosen: true, longest: versionNameLongest }], press: "versions.nameSave",
             then: async ({ name: given }) => {
-              if (!(await settle())) throw new Said(t("versions.unsaved"));
+              if (!(await settle())) throw new Said(t("save.unsavedFirst"));
               const newest = (await allVersions(fileId)).at(-1);
               if (!newest) return;
               await nameVersion(fileId, newest.id, given);
@@ -218,7 +224,7 @@ export function useFilePage({
           <div className="scrim">
             <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="trashed-title">
               <h2 id="trashed-title">{t("menu.trashedTitle")}</h2>
-              {/* As the original's: when it goes for good, what sharing it means meanwhile, and how to have it back. */}
+              {/* When it goes for good, what sharing it means meanwhile, and how to have it back. */}
               <div className="fate-words">
                 <p>{t("fate.inTrashSaid", { name })}</p>
                 <p>{t("fate.takeOutToOpen")} <a href={TRASH_GUIDE} target="_blank" rel="noreferrer noopener">{t("fate.learnMore")}</a></p>

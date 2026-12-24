@@ -4,63 +4,63 @@
   "views": {
     "recents": "Gần đây",
     "favorites": "Yêu thích",
-    "shared": "Đã chia sẻ",
+    "shared": "Được chia sẻ",
     "private": "Riêng tư",
     "teamspaces": "Không gian nhóm",
     "documents": "Tài liệu"
   },
   "viewsLabel": "Chế độ xem thư viện",
-  "moreViews_other": "{{count}} mục khác…",
-  "searchViews": "Tìm trong chế độ xem...",
+  "moreViews_other": "{{count}} mục nữa…",
+  "searchViews": "Tìm chế độ xem…",
   "columns": {
     "name": "Tên trang",
-    "creator": "Được tạo bởi",
+    "creator": "Người tạo",
     "source": "Nguồn",
-    "edited": "Chỉnh sửa lần cuối",
+    "edited": "Sửa gần nhất",
     "visited": "Truy cập gần nhất",
     "created": "Thời gian tạo",
     "lastEditor": "Người chỉnh sửa gần nhất"
   },
   "sources": {
     "private": "Riêng tư",
-    "teamspace": "Không gian nhóm"
+    "teamspace": "Nhóm"
   },
   "table": "Trang trong {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Các trang yêu thích của bạn sẽ hiển thị tại đây",
+      "title": "Chưa có mục yêu thích nào",
       "body": "Thêm trang vào Yêu thích để mở nhanh từ mọi nơi trong không gian làm việc của bạn"
     },
     "shared": {
-      "title": "Các trang được chia sẻ của bạn sẽ hiển thị tại đây",
+      "title": "Chưa có trang được chia sẻ",
       "body": "Các trang bạn đã chia sẻ trong không gian làm việc sẽ hiển thị tại đây"
     },
     "recents": {
-      "title": "Các trang bạn vừa truy cập sẽ hiển thị tại đây",
+      "title": "Chưa có trang gần đây",
       "body": "Các trang bạn mở sẽ hiển thị tại đây để bạn dễ quay lại"
     },
     "private": {
-      "title": "Các trang riêng tư của bạn sẽ hiển thị tại đây",
+      "title": "Chưa có trang riêng tư",
       "body": "Trang riêng tư trong Leafen chỉ mình bạn thấy cho đến khi bạn chia sẻ"
     },
     "createPage": "Tạo trang mới"
   },
   "clearSearch": "Xóa tìm kiếm",
-  "editFilters": "Chỉnh sửa bộ lọc",
+  "editFilters": "Sửa bộ lọc",
   "noResults": "Không có kết quả",
   "noResultsTip": "Chế độ xem này không có gì để hiển thị và quyền của bạn không cho phép thêm mục.",
   "showMore": "Xem thêm",
   "loadFailed": "Không thể tải thông tin về người tạo trang và thời gian bạn truy cập.",
   "columnMenu": "Cột {{name}}",
   "sort": "Sắp xếp",
-  "wrapContent": "Ngắt dòng nội dung",
+  "wrapContent": "Xuống dòng nội dung",
   "sortText": {
     "ascending": "Sắp xếp A → Z",
-    "descending": "Sắp xếp từ Z → A"
+    "descending": "Sắp xếp Z → A"
   },
   "sortTime": {
-    "ascending": "Sắp xếp từ cũ → mới",
-    "descending": "Sắp xếp từ mới → cũ"
+    "ascending": "Sắp xếp cũ → mới",
+    "descending": "Sắp xếp mới → cũ"
   },
   "hide": "Ẩn",
   "search": "Tìm kiếm",
@@ -70,27 +70,26 @@
   "viewSettings": "Cài đặt chế độ xem",
   "closeSettings": "Đóng",
   "back": "Quay lại",
-  "propertyVisibility": "Chế độ hiển thị thuộc tính",
-  "searchProperties": "Tìm một thuộc tính…",
-  "shownInTable": "Hiển thị trong bảng tính",
-  "hiddenInTable": "Ẩn trong bảng dữ liệu",
+  "propertyVisibility": "Hiển thị thuộc tính",
+  "searchProperties": "Tìm thuộc tính…",
+  "shownInTable": "Hiển thị trong bảng",
+  "hiddenInTable": "Ẩn trong Bảng",
   "hideAll": "Ẩn tất cả",
   "showAll": "Hiển thị tất cả",
   "hideProperty": "Ẩn {{name}}",
   "showProperty": "Hiển thị {{name}}",
   "openRow": "Mở {{title}}",
-  "addPageInside": "Thêm trang bên trong",
+  "addPageInside": "Thêm trang con",
   "filter": "Bộ lọc",
   "addFilter": "Thêm bộ lọc",
-  "closeFilterMenu": "Đóng bộ lọc",
   "group": "Nhóm",
-  "noGrouping": "Không có",
-  "includeArchived": "Bao gồm các trang đã lưu trữ",
+  "noGrouping": "Không",
+  "includeArchived": "Bao gồm trang đã lưu trữ",
   "editProperty": "Chỉnh sửa thuộc tính",
   "teamspaceColumns": {
     "name": "Tên",
     "description": "Mô tả",
-    "security": "Truy cập",
+    "security": "Quyền",
     "members": "Thành viên"
   },
   "teamspaceHandle": "Kéo để di chuyển {{name}}",
@@ -101,12 +100,12 @@
     "no": "Không, giữ sắp xếp theo lần chỉnh sửa cuối."
   },
   "teamspaceSettings": "Cài đặt và thành viên của {{name}}",
-  "newTeamspace": "Không gian nhóm mới",
+  "newTeamspace": "Tạo không gian nhóm",
   "openTeamspace": "Hiển thị các trang của {{name}}",
   "addTeamspacePage": "Thêm mới",
   "myTeamspaces": "Không gian nhóm của tôi",
   "moreTeamspaces": "Không gian nhóm khác",
-  "noJoinedTeamspaces": "Chưa tham gia không gian nhóm nào",
+  "noJoinedTeamspaces": "Chưa tham gia không gian nhóm",
   "noTeamspacesToJoin": "Không có không gian nhóm để tham gia",
   "moreTeamspaceSettings": "Tham gia, xem thành viên hoặc nhân bản {{name}}",
   "moreClosedTeamspaceSettings": "Yêu cầu tham gia, xem thành viên hoặc nhân bản {{name}}",
@@ -120,7 +119,7 @@
     "clear_other": "Bỏ chọn {{count}} mục đã chọn",
     "more": "Hành động khác cho các mục đã chọn",
     "actions_other": "Hành động cho {{count}} mục đã chọn",
-    "removeRecent": "Xóa khỏi mục Gần đây",
+    "removeRecent": "Xóa khỏi Gần đây",
     "copyLinks": "Sao chép liên kết đến tất cả",
     "couldntRemoveRecent": "Không thể xóa khỏi mục Gần đây",
     "select": "Chọn {{title}}",
@@ -128,11 +127,11 @@
     "moveTeamspacesTop": "Di chuyển lên đầu không gian nhóm",
     "moveFavoritesTop": "Di chuyển lên đầu Yêu thích",
     "movePrivateTop": "Di chuyển lên đầu Riêng tư",
-    "searchActions": "Tìm kiếm hành động…"
+    "searchActions": "Tìm hành động"
   },
   "documentList": {
     "partial": {
-      "length": "Chỉ phần đầu là tìm kiếm được — phần còn lại vượt quá độ dài mà tìm kiếm bao phủ",
+      "length": "Chỉ phần đầu là tìm kiếm được — phần còn lại vượt quá độ dài mà tính năng tìm kiếm hỗ trợ",
       "size": "Không thể tìm kiếm nội dung — tệp lớn hơn 64 MB",
       "unread": "Không thể tìm kiếm nội dung — không đọc được tệp"
     },
@@ -140,12 +139,12 @@
     "columns": {
       "name": "Tên",
       "page": "Trang",
-      "creator": "Được tạo bởi",
-      "edited": "Chỉnh sửa lần cuối"
+      "creator": "Người tạo",
+      "edited": "Sửa gần nhất"
     },
     "kind": "Loại",
     "kinds": {
-      "all": "Tất cả các loại",
+      "all": "Mọi loại",
       "docx": "Word",
       "xlsx": "Excel",
       "pptx": "PowerPoint",
@@ -154,10 +153,10 @@
     },
     "sort": "Sắp xếp",
     "sorts": {
-      "recent": "Chỉnh sửa lần cuối",
+      "recent": "Sửa gần nhất",
       "name": "Tên"
     },
-    "searchPlaceholder": "Tìm kiếm tên và nội dung…",
+    "searchPlaceholder": "Tìm theo tên và nội dung…",
     "empty": "Không có tệp tài liệu nào trên các trang bạn có thể xem.",
     "noMatch": "Không tìm thấy tài liệu nào",
     "loadFailed": "Không thể tải tài liệu",
@@ -166,14 +165,14 @@
     "newDocument": "Tài liệu mới",
     "where": "Trong",
     "homeTitle": "Tài liệu",
-    "choosePage": "Tìm kiếm trang...",
+    "choosePage": "Tìm trang…",
     "createFailed": "Không thể tạo tài liệu",
     "pageConflict": "Không thể tạo tài liệu trong trang đó",
     "pageLocked": "Trang đó đã bị khóa nên không thể tạo tài liệu trong đó. Hãy mở khóa từ “Đã khóa” ở đầu trang trước.",
     "untitled": {
       "docx": "Tài liệu chưa có tiêu đề",
       "xlsx": "Bảng tính chưa có tiêu đề",
-      "pptx": "Bài thuyết trình chưa có tiêu đề",
+      "pptx": "Bản trình bày chưa có tiêu đề",
       "hwpx": "Tài liệu Hangul chưa có tiêu đề"
     }
   }

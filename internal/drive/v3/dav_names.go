@@ -221,7 +221,7 @@ func (api *API) davChildrenNamed(ctx context.Context, q querier, person member, 
 
 // davDrives are the shared drives the person is a member of, by name.
 func (api *API) davDrives(ctx context.Context, q querier, person member) ([]davChild, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id FROM drives WHERE organization_id = ? AND deleted_time IS NULL ORDER BY name COLLATE NOCASE, id`,
+	rows, err := q.QueryContext(ctx, `SELECT id FROM drives WHERE organization_id = ? AND app_id IS NULL AND deleted_time IS NULL ORDER BY name COLLATE NOCASE, id`,
 		person.organizationID)
 	if err != nil {
 		return nil, err

@@ -92,11 +92,11 @@ export function ChartView({
     chartFirstAxis(groupableProps)?.property;
   // A formula's or rollup's dates sort and group as a date property's.
   const settings = chartSettings((view.config ?? {}) as Record<string, unknown>, chartAxisKind(groupProp, props));
-  // The Y axis's "그룹화", which column, bar and line charts stack by.
-  const stackProp = chartType === "bar" || chartType === "horizontal_bar" || chartType === "line"
-    ? groupableProps.find((prop) => prop.id === settings.stackBy) : undefined;
   const aggregate: ChartAggregate =
     normalizedChartAggregate(view.config?.chartAggregate) ?? recovered.aggregate ?? "count";
+  // The Y axis's "그룹화", which column, bar and line charts stack by; one drawing each row's value stacks none.
+  const stackProp = (chartType === "bar" || chartType === "horizontal_bar" || chartType === "line") && aggregate !== "value"
+    ? groupableProps.find((prop) => prop.id === settings.stackBy) : undefined;
   const aggregateByRef = view.config?.chartAggregateBy ?? recovered.aggregateById;
   const configuredAggregateBy = props.find((prop) => prop.id === aggregateByRef);
   const aggregateBy = configuredAggregateBy &&
@@ -160,7 +160,7 @@ export function ChartView({
     rows: shown, groupProp, stackProp, settings, theme: view.config?.chartColorTheme,
     colorByValue: view.config?.chartColorByValue === true, slices: chartType === "donut", accumulate: chartCumulativeApplies(settings, aggregate),
     personBounds: snapshot.queryBounds.personValue, valueContext: { properties: props, pagesById, bounds: snapshot.summaryValueBounds, propertiesByDatabaseId: snapshot.propertiesByDatabaseId },
-    aggregate: dateCalculation ? () => null : valueOf, format: markText,
+    aggregate: dateCalculation ? () => null : valueOf, format: markText, perRow: aggregate === "value",
   }) : null;
   // In a dashboard widget it fills the card, less its own 4px top, 12px foot
   // and the 4px under its axis labels.

@@ -25,7 +25,7 @@
   "hideInside": "Bezárás",
   "actionsTitle": "Törlés, duplikálás és egyebek…",
   "favoriteActionsTitle": "Eltávolítás, átnevezés és egyebek…",
-  "openActions": "{{title}} oldalműveletek megnyitása",
+  "openActions": "{{title}} oldalműveleteinek megnyitása",
   "addInsideTitle": "Oldal hozzáadása ide",
   "addInside": "Oldal hozzáadása ezen belül: {{title}}",
   "subpages": "{{title}} aloldalai",

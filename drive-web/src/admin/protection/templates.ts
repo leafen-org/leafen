@@ -1,5 +1,5 @@
-// The rules to start from, as the original's templates: what each looks for,
-// blocking sharing outside until the administrator says otherwise.
+// The rules to start from: what each looks for, blocking sharing outside until
+// the administrator says otherwise.
 import { t, type MessageKey } from "../../i18n";
 import type { Rule } from "./protectionApi";
 

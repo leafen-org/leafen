@@ -45,7 +45,7 @@ const NONE: readonly FilterPick[] = [];
  * finger or pointer (DatabasePhoneChoiceWindow.module.css). Only the rows
  * around what the sheet shows are drawn once they are many (useFilterPickWindow).
  */
-export function PhoneChoiceList({ label, placeholder, leads = NONE, choices, value, pages, maker, onChange, onClear, clearStays, condition }: {
+export function PhoneChoiceList({ label, placeholder, leads = NONE, choices, others, empty, value, pages, maker, onChange, onClear, clearStays, condition }: {
   label: string;
   placeholder: string;
   /** "ⓧ" empties the words too and the field takes the keys, the list staying (an automation condition's pages). */
@@ -59,6 +59,10 @@ export function PhoneChoiceList({ label, placeholder, leads = NONE, choices, val
   /** Choices before the rest: people's "나", a relation's "이 페이지" or a sprint relation's places (useFilterPages); bare where without an icon. */
   leads?: readonly FilterPick[];
   choices: readonly FilterPick[];
+  /** Chosen pages the list doesn't offer (useFilterPages). */
+  others?: readonly FilterPick[];
+  /** There is none to offer (useFilterPages): "결과 없음" before any words. */
+  empty?: boolean;
   value: unknown;
   onChange(value: unknown): void;
   onClear(): void;
@@ -75,7 +79,7 @@ export function PhoneChoiceList({ label, placeholder, leads = NONE, choices, val
   const { made, unlisted } = pagesMade;
   // One made here is named by its words where the list doesn't name it yet.
   const known = useMemo(() => [...made, ...leads, ...choices], [choices, leads, made]);
-  const named = [...useChosenPicks(known, chosen), ...pagesMade.making];
+  const named = [...useChosenPicks(known, chosen, others), ...pagesMade.making];
   const toggle = (id: string) => {
     pagesMade.relist();
     onChange(chosenValue(chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id]));
@@ -125,7 +129,7 @@ export function PhoneChoiceList({ label, placeholder, leads = NONE, choices, val
           const making = isMakingPick(choice.id), lead = leads.some(({ id }) => id === choice.id);
           return (
             <span key={choice.id} className={styles.chip}>
-              {pages && !making && !lead ? <a className={styles.chipLink} href={pageHref(choice.id)}>{parts}</a> : parts}
+              {pages && !making && !lead && !choice.unseen ? <a className={styles.chipLink} href={pageHref(choice.id)}>{parts}</a> : parts}
               {/* Its "×" takes it out and leaves the focus in the field, the keyboard up, as the options' field does. */}
               <button type="button" aria-label={labels.sheetRemoveChoice(choice.label)} disabled={making}
                 onClick={() => { toggle(choice.id); inputRef.current?.focus({ preventScroll: true }); }}>
@@ -142,7 +146,7 @@ export function PhoneChoiceList({ label, placeholder, leads = NONE, choices, val
         inputRef={clearStays ? inputRef : undefined} onClear={clearStays ? () => { setQuery(""); onClear(); } : onClear} />
     </div>
   );
-  const none = shown.length === 0 && query.trim() ? (pages && maker
+  const none = shown.length === 0 && (empty || query.trim()) ? (pages && maker && query.trim()
     ? <PhoneFilterCreatePage words={query.trim()} database={maker.database} onPress={() => createPage(query.trim())} />
     : <PhoneSheetNoResults>{labels.noSearchResults}</PhoneSheetNoResults>) : null;
   const list = (

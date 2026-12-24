@@ -76,7 +76,8 @@ const (
 // font, small text, full width, table of contents and inline comment
 // display — its archive and trash marks, its reactions
 // (page_reaction_archive.go), and who made and last changed it and when
-// (workspace_import_archive_row_stamps.go) — among the people its workspace
+// (workspace_import_archive_row_stamps.go), by its place among the rows made,
+// which orders them there (database_row_made_order.go) — among the people its workspace
 // keeps by name too (workspace_move_kept_people.go) — so that an archive
 // brings it back as it was.
 var workspaceExportRowItemSQL = withWorkspaceExportPageReactions(`json_patch(json_object(
@@ -85,8 +86,7 @@ var workspaceExportRowItemSQL = withWorkspaceExportPageReactions(`json_patch(jso
 		'trashedAt', (SELECT strftime('%Y-%m-%dT%H:%M:%fZ', [[trashed_at]] / 1000.0, 'unixepoch')
 			FROM {{leafen_database_row_trash}} WHERE [[row_id]]=[[items]].[[id]]),
 		'trashRootId', (SELECT [[root_row_id]] FROM {{leafen_database_row_trash}} WHERE [[row_id]]=[[items]].[[id]]),
-		'createdAt', COALESCE((SELECT [[row_body]].[[created]] FROM {{leafen_database_row_pages}} AS [[row_body]]
-			WHERE [[row_body]].[[row_id]]=[[items]].[[id]]), [[items]].[[created]]),
+		'createdAt', [[items]].[[created]],
 		'updatedAt', COALESCE((SELECT [[row_body]].[[updated]] FROM {{leafen_database_row_pages}} AS [[row_body]]
 			WHERE [[row_body]].[[row_id]]=[[items]].[[id]]), [[items]].[[updated]])),
 	COALESCE((SELECT json_patch(json_object('icon', [[row_page]].[[icon]], 'iconType', [[row_page]].[[icon_type]],
@@ -214,7 +214,7 @@ func loadWorkspaceExportLinkedSourceWindow(app core.App, authorization workspace
 	params := scopedExportParams(authorization, job, payload)
 	params["afterPage"], params["afterId"], params["sources"] = after[0], after[1], sources
 	return queryWorkspaceExportStage(app, `
-		SELECT 'dataSource' AS [[kind]], '15:' || [[items]].[[page_id]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'dataSource' AS [[kind]], '15:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], json_object('id', [[items]].[[id]], 'pageId', [[items]].[[page_id]], 'title', [[items]].[[title]],
 				'icon', [[items]].[[icon]], 'iconType', [[items]].[[icon_type]], 'external', json('true')) AS [[payload]]
 		FROM {{leafen_data_sources}} AS [[items]]
@@ -280,7 +280,7 @@ func loadWorkspaceExportLinkedItemWindow(app core.App, authorization workspaceAu
 	params["afterPage"], params["afterPosition"], params["afterId"] = after[0], after[1], after[2]
 	params["sources"] = sources
 	return queryWorkspaceExportStage(app, `
-		SELECT '`+kind+`' AS [[kind]], '`+prefix+`:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT '`+kind+`' AS [[kind]], '`+prefix+`:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+valueSQL+` AS [[payload]]
 		FROM {{`+table+`}} AS [[items]]
 		WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId}

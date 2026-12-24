@@ -1,5 +1,6 @@
 import { departForProvider, placeAndTrip, PROVIDER_PLACE_PARAM, PROVIDER_RETURN_PATHS, providerReturnLoad } from "./providerTabStorage";
 import { isPublicAnonymousPath, isPublicFormPath } from "./router";
+import { placeHere } from "../../../shared-web/src/placeHere";
 import { isSignInAddress, isSignOutAddress, isSignUpAddress, nextNamedAt, STAYS_PARAM, STAYS_TAB_PARAM } from "@/components/auth/commonSignIn";
 
 const REAUTH_RETURN_PATH_KEY = "leafen:auth:reauth-return-to";
@@ -10,28 +11,21 @@ interface ReauthReturnPathRecord {
 }
 
 function privateRelativePath(value: unknown): string | null {
-  if (typeof value !== "string" || !value.startsWith("/")) return null;
-  if (value.startsWith("//") || value.startsWith("/\\")) return null;
-  try {
-    const parsed = new URL(value, "https://leafen.invalid");
-    if (parsed.origin !== "https://leafen.invalid") return null;
-    if (parsed.pathname.startsWith("/auth/")) return null;
-    // The sign-in side's own addresses are no place to come back to (commonSignIn.ts).
-    if (isSignInAddress(parsed.pathname) || isSignUpAddress(parsed.pathname) || isSignOutAddress(parsed.pathname)) return null;
-    // The root alone is the service chooser, no place of its own. Its query
-    // names one of the pages — a workspace (lib/workspaceAddress.ts), a
-    // teamspace's settings, a peeked page — which opens at the pages'
-    // entrance (lib/pagesEntrance.ts) and a link opened signed out keeps through the sign-in, as a
-    // page's address does (2026-12-02: the "added you to a workspace" email
-    // and notice opened the workspace last shown). What comes after "#" on
-    // the root is a sign-in's own (an invitation, a handoff), not a place.
-    if (parsed.pathname === "/") return parsed.search ? `/${parsed.search}` : null;
-    // A form's link is a place to come back to: signed in, it opens as a page of the app.
-    if (isPublicAnonymousPath(parsed.pathname) && !isPublicFormPath(parsed.pathname)) return null;
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return null;
-  }
+  const place = placeHere(value);
+  if (!place || place.pathname.startsWith("/auth/")) return null;
+  // The sign-in side's own addresses are no place to come back to (commonSignIn.ts).
+  if (isSignInAddress(place.pathname) || isSignUpAddress(place.pathname) || isSignOutAddress(place.pathname)) return null;
+  // The root alone is the service chooser, no place of its own. Its query
+  // names one of the pages — a workspace (lib/workspaceAddress.ts), a
+  // teamspace's settings, a peeked page — which opens at the pages'
+  // entrance (lib/pagesEntrance.ts) and a link opened signed out keeps through the sign-in, as a
+  // page's address does (2026-12-02: the "added you to a workspace" email
+  // and notice opened the workspace last shown). What comes after "#" on
+  // the root is a sign-in's own (an invitation), not a place.
+  if (place.pathname === "/") return place.search ? `/${place.search}` : null;
+  // A form's link is a place to come back to: signed in, it opens as a page of the app.
+  if (isPublicAnonymousPath(place.pathname) && !isPublicFormPath(place.pathname)) return null;
+  return `${place.pathname}${place.search}${place.hash}`;
 }
 
 // The place the screen shows: an app's address the sign-in shows over, or

@@ -1,6 +1,6 @@
 {
   "couldntCreateDatabase": "Hindi nagawa ang database",
-  "pasteRefused": "Masyadong malaki ang nilalaman ng clipboard na ito, masyadong malalim ang pagkaka-nest, o hindi ito sinusuportahan. Walang na-paste. Kopyahin ang mas maliit na bahagi at subukang muli.",
+  "pasteRefused": "Masyadong malaki ang nilalaman ng clipboard na ito, masyadong malalim ang pagkaka-nest, o hindi ito sinusuportahan. Walang na-paste. Kopyahin ang mas maliit na bahagi at subukan muli.",
   "pasteTooLarge": "Walang na-paste: hanggang {{lines}} linya lang ang isang paste. I-paste nang paunti-unti, o i-import bilang file.",
   "pasteLimits": "Tingnan ang limitasyon",
   "starter": {
@@ -13,7 +13,7 @@
     "database": "Database",
     "import": "I-import",
     "form": "Form",
-    "sources": "Mga kasalukuyang data source",
+    "sources": "Mga umiiral na data source",
     "chooseDatabase": "Pumili ng database",
     "loadFailed": "Hindi na-load ang mga data source.",
     "linkedTitle": "View ng {{title}}",
@@ -32,7 +32,7 @@
   "content": {
     "loadingPageBody": "Naglo-load ng katawan ng page",
     "pageBodyUnavailable": "Hindi mabuksan ang page na ito. Mabubuksan ito kapag bumalik ang koneksyon.",
-    "pageBodyAddressGone": "Hindi nabuksan ang page na ito: hindi na naaabot ng address na ito ang Leafen. Ilagay ang bagong address sa banda sa itaas para doon ito buksan.",
+    "pageBodyAddressGone": "Hindi nabuksan ang page na ito: hindi na naaabot ng address na ito ang Leafen. Ilagay ang bagong address sa bar sa itaas para mabuksan ito roon.",
     "pageBody": "Katawan ng page"
   },
   "colors": {
@@ -59,7 +59,7 @@
   "phoneToolbar": {
     "ariaLabel": "I-edit ang block",
     "add": "Idagdag",
-    "insert": "Ipasok ang block",
+    "insert": "Magpasok ng block",
     "turn": "Gawing",
     "mention": "I-mention",
     "comment": "Magkomento",

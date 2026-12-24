@@ -4,6 +4,7 @@ import (
 	"sync"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -54,14 +55,25 @@ type ygoDocumentCache struct {
 	entries map[string]*ygoCachedDocument
 	order   []string
 	bytes   int
+	// reads are the rooms whose document is being read (ygo_document_reads.go).
+	reads map[string]*ygoDocumentReads
+	// loads are the rooms whose document a reader reads from storage, ended
+	// when it has (ygo_document_reads.go).
+	loads map[string]chan struct{}
 }
 
-var ygoStructuralDocuments = &ygoDocumentCache{entries: map[string]*ygoCachedDocument{}}
+func newYgoDocumentCache() *ygoDocumentCache {
+	return &ygoDocumentCache{
+		entries: map[string]*ygoCachedDocument{}, reads: map[string]*ygoDocumentReads{}, loads: map[string]chan struct{}{},
+	}
+}
+
+var ygoStructuralDocuments = newYgoDocumentCache()
 
 // ygoTextDocuments keeps a page's text document an import's turn has just
 // written, the same way, for its next turn (2026-10-15: read from its stored
 // parts on each turn, at 15,000 blocks a seventh of the import's time).
-var ygoTextDocuments = &ygoDocumentCache{entries: map[string]*ygoCachedDocument{}}
+var ygoTextDocuments = newYgoDocumentCache()
 
 // ygoDocumentCacheFor is the cache that keeps a stream's documents.
 func ygoDocumentCacheFor(stream ygoStreamTables) *ygoDocumentCache {
@@ -80,11 +92,13 @@ func ygoStreamPartsBytes(parts [][]byte, more ...[]byte) int {
 	return total
 }
 
-// take hands out the room's document, and its stored size, when the stored
-// document has the mark, leaving the cache without it.
+// take hands out the room's document, and its stored size, to change when the
+// stored document has the mark, leaving the cache without it — once those
+// reading it are done (ygo_document_reads.go).
 func (cache *ygoDocumentCache) take(room string, mark int64) (*crdt.Doc, int) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
+	cache.awaitReads(room)
 	entry := cache.entries[room]
 	if entry == nil {
 		return nil, 0
@@ -120,6 +134,27 @@ func (cache *ygoDocumentCache) put(room string, mark int64, doc *crdt.Doc, bytes
 	for len(cache.order) > 1 && (len(cache.order) > ygoStructuralCacheEntries || int64(cache.bytes) > budget) {
 		cache.remove(cache.order[0])
 	}
+}
+
+// putAtCommit keeps the room's document app's transaction left, once that is
+// kept. Of a page's changes kept together it is kept at once, for the next
+// of them (writeRoomWhole): its mark is new, so until they are kept it stands
+// for no document anyone else reads, and never does if they aren't.
+func (cache *ygoDocumentCache) putAtCommit(app core.App, room string, mark int64, doc *crdt.Doc, bytes int) {
+	transaction := app.TxInfo()
+	if transaction == nil {
+		return
+	}
+	if inWholeRoomWrite(app) {
+		cache.put(room, mark, doc, bytes)
+		return
+	}
+	transaction.OnComplete(func(txErr error) error {
+		if txErr == nil {
+			cache.put(room, mark, doc, bytes)
+		}
+		return nil
+	})
 }
 
 // ygoDocumentCacheBudget is the stored size a cache's documents may come to.

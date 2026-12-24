@@ -1,7 +1,6 @@
 {
   "inlineDatabasePlaceholder": "ಹೊಸ ಡೇಟಾಬೇಸ್",
-  "sourcesAnd": " ಮತ್ತು ",
   "sourcesMore_one": "{{names}} ಮತ್ತು ಇನ್ನೂ {{count}}",
   "sourcesMore_other": "{{names}} ಮತ್ತು ಇನ್ನೂ {{count}}",
-  "dashboardTitle": "ಹೊಸ ಡ್ಯಾಶ್ಬೋರ್ಡ್"
+  "dashboardTitle": "ಹೊಸ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್"
 }

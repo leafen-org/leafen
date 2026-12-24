@@ -18,7 +18,9 @@ const notionMigrationIssuesTable = "leafen_notion_migration_issues"
 // settleNotionMigrationIssues makes the migration's standing problems those
 // still true after this run: a view's stays until a run makes that view again
 // (a run again keeps the views it made), any other's goes once this run read
-// its block, row, database or page again, and this run's own come in.
+// its block, row, database or page again, and this run's own come in. A
+// wiki's Home, a view a run before wikis came as wikis said didn't come, has
+// come as the wiki's page (notion_import_wiki.go).
 func settleNotionMigrationIssues(app core.App, job storedJob, migrationID string) error {
 	settled, err := notionMigrationIssuesSettled(app, migrationID)
 	if err != nil {
@@ -63,12 +65,15 @@ func settleNotionMigrationRunIssues(app core.App, jobID, workspaceID, migrationI
 			"migrationId": migrationID, "jobId": jobID, "workspaceId": workspaceID,
 			"propertyParent": notionImportPropertyIssueParentKind, "viewParent": notionImportViewIssueParentKind,
 			"file": notionMigrationFileIssueKind, "databaseHolder": notionDatabaseRootPageSourceID(""),
+			"viewsUnavailable": notionImportIssueViewsUnavailable,
 		}
 		if _, err := txApp.DB().NewQuery(`
 			DELETE FROM {{leafen_notion_migration_issues}}
 			WHERE [[migration_id]]={:migrationId} AND (
 				[[issue_id]] IN (SELECT [[source_id]] FROM {{leafen_notion_import_sources}}
 					WHERE [[job_id]]={:jobId} AND [[kind]]='issue')
+				OR ([[reason]]={:viewsUnavailable} AND [[item_source_id]] IN (SELECT [[source_id]] FROM {{leafen_notion_import_sources}}
+					WHERE [[job_id]]={:jobId} AND [[kind]]='database' AND ` + notionImportWikiMarkedSQL("[[text]]") + `))
 				OR ([[kind]] NOT IN ({:viewParent}, {:file}) AND (
 					[[item_source_id]] IN (SELECT [[source_id]] FROM {{leafen_notion_import_sources}} WHERE [[job_id]]={:jobId})
 					OR [[page_source_id]] IN (SELECT [[source_id]] FROM {{leafen_notion_import_sources}}

@@ -1,13 +1,13 @@
-// The keys of every menu in the messenger — an element of role "menu" —, as
-// Slack's, kept here once for them all rather than by each menu: a menu that
-// opens takes the focus, so ↓ goes to its first item and ↑ to its last; ↓ ↑
-// move between its items, round from the last to the first and back; Home
-// and End go to the first and the last; Enter and Space choose, as the item's
-// own press. Esc closes it (useShortcuts.ts), and one closed by a key gives
-// the focus back to what opened it. A menu whose opening something in it took
-// the focus for (a field to search), or that opens over a box being written
-// in (the formatting menus over a message), leaves the focus where it is. A
-// submenu's keys are its row's (Submenu.tsx).
+// The keys of every menu in the messenger — an element of role "menu" —, kept
+// here once for them all rather than by each menu: a menu that opens takes the
+// focus, so ↓ goes to its first item and ↑ to its last; ↓ ↑ move between its
+// items, round from the last to the first and back; Home and End go to the
+// first and the last; Enter and Space choose, as the item's own press. Esc
+// closes it (useShortcuts.ts), and one closed by a key gives the focus back to
+// what opened it. A menu whose opening something in it took the focus for (a
+// field to search), or that opens over a box being written in (the formatting
+// menus over a message), leaves the focus where it is. A submenu's keys are its
+// row's (Submenu.tsx).
 
 const ITEMS = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
 // A menu of plain buttons, with no item roles, moves between those.
@@ -32,6 +32,7 @@ const writing = (element: Element | null): boolean =>
 
 // Whether what the person did last was a key, not a press of the pointer.
 let byKey = false;
+export const byKeys = () => byKey;
 // The menus open now, each with what had the focus as it opened.
 const open = new Map<HTMLElement, HTMLElement | null>();
 

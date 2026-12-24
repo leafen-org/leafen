@@ -1,12 +1,11 @@
-// The original's window for a copy, of the file or of one of its versions:
-// the copy's name, the folder it goes in, and whether it is shared with the
-// same people. The copy is made on the server of the bytes it holds and
-// opens in a tab of its own. A copy of the file, as the original's Copy
-// document, is offered the name the drive gives a copy (the whole name,
-// "plan.docx의 사본") and keeps the file's ending after it ("plan.docx의
-// 사본.docx", as the original's), takes the file's comments with it, which the window says, and offers
-// sharing only to whom may share the file. A copy of a version takes the
-// comments too, as the original's Copy version window says.
+// The window for a copy, of the file or of one of its versions: the copy's
+// name, the folder it goes in, and whether it is shared with the same people.
+// The copy is made on the server of the bytes it holds and opens in a tab of
+// its own. A copy of the file is offered the name the drive gives a copy (the
+// whole name, "plan.docx의 사본") and keeps the file's ending after it
+// ("plan.docx의 사본.docx"), takes the file's comments with it, which the
+// window says, and offers sharing only to whom may share the file. A copy of a
+// version takes the comments too, which its window says.
 import { useCallback, useEffect, useState } from "react";
 import { FolderIcon } from "@leafen/shared-web/icons";
 import { copyVersion, folderOf } from "./api";
@@ -15,6 +14,7 @@ import { nameParts } from "./copyName";
 import { t } from "./i18n";
 import { editorAddress, homeOf, type HomeKind } from "./kinds";
 import { openOwnPlaceLater } from "@leafen/shared-web/ownPlaces";
+import { asName } from "@leafen/shared-web/countedWords";
 import { whenOf, type Version } from "./versions";
 import "./copy.css";
 import { Said } from "./refusals";
@@ -42,7 +42,7 @@ export function CopyVersion({ fileId, name, kind, mayShare = true, parent, versi
   // The name is offered and changed without its ending, which the copy keeps.
   const { stem, ending } = nameParts(name);
   const [named, setNamed] = useState(() =>
-    version ? t("versions.copyName", { name: stem, when: whenOf(version.modifiedTime, language) }) : t("keep.copyName", { name }));
+    asName(version ? t("versions.copyName", { name: stem, when: whenOf(version.modifiedTime, language) }) : t("keep.copyName", { name })));
   const [folder, setFolder] = useState<Folder | null>(null);
   const [picking, setPicking] = useState(false);
   const picked = useCallback(() => setPicking(false), []);
@@ -60,7 +60,7 @@ export function CopyVersion({ fileId, name, kind, mayShare = true, parent, versi
     setBusy(true);
     const tab = openOwnPlaceLater();
     try {
-      if (settle && !(await settle())) throw new Said(t("versions.unsaved"));
+      if (settle && !(await settle())) throw new Said(t("save.unsavedFirst"));
       const made = await copyVersion(fileId, version?.id ?? null, withEnding(named.trim(), ending), folder.id, same && mayShare, true);
       const kind = homeOf(made.mimeType);
       tab.to(kind ? editorAddress(kind, made.id) : `/drive/file/d/${encodeURIComponent(made.id)}/view`);

@@ -6,28 +6,37 @@
 .m-modal.m-wf-publish,
 .m-modal.m-wf-form,
 .m-modal.m-wf-question,
-.m-modal.m-wf-start,
-.m-modal.m-wf-log {
+.m-modal.m-wf-start {
   display: flex;
   flex-direction: column;
-  width: min(600px, calc(100% - 40px));
+  width: min(520px, calc(100% - 40px));
   max-height: min(760px, calc(100% - 40px));
   box-sizing: border-box;
 }
 .m-modal.m-wf-steps {
-  width: min(760px, calc(100% - 40px));
-  height: min(640px, calc(100% - 40px));
+  position: relative;
+  width: min(800px, calc(100% - 40px));
+  height: min(600px, calc(100% - 40px));
 }
-.m-modal.m-wf-log {
-  width: min(900px, calc(100% - 40px));
+/* Where a step is picked the search stands at the window's top: its name is said, not drawn, and ✕ stands at its corner.
+   A narrow window, its kinds in one row, keeps its head. */
+@media (min-width: 721px) {
+  .m-modal.m-wf-steps:has(> .m-wf-catalog) > .m-dialog-head {
+    position: absolute;
+    inset-block-start: 16px;
+    inset-inline-end: 20px;
+    z-index: 1;
+  }
+  .m-modal.m-wf-steps:has(> .m-wf-catalog) > .m-dialog-head > h2 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
 }
-/* A start from a web request's window is Slack's 520 wide. */
-.m-modal.m-wf-step.m-wf-step-hook {
-  width: min(520px, calc(100% - 40px));
-}
-/* The way back to what a start or a step is picked from, as Slack's: 31 by
-   36 on the title's line, which its height doesn't grow, the title 28 after. */
-.m-modal.m-wf-step > .m-dialog-head > .m-icon-button:first-child {
+/* The way back to what a start or a step is picked from: 31 by 36 on the title's line, which its
+   height doesn't grow, the title 28 after. */
+.m-modal:is(.m-wf-step, .m-wf-question) > .m-dialog-head > .m-icon-button:first-child {
   flex: none;
   width: 31px;
   height: 36px;
@@ -59,10 +68,11 @@
   flex: none;
   align-items: center;
   gap: 8px;
-  height: 32px;
+  min-height: 32px;
   padding: 0 10px;
   border-radius: 6px;
   color: var(--m-text);
+  text-align: start;
 }
 .m-wf-catalog nav button:hover {
   background: var(--m-hover);
@@ -104,7 +114,7 @@
   padding: 8px;
   border-radius: 8px;
   color: var(--m-icon);
-  text-align: left;
+  text-align: start;
 }
 .m-wf-kinds button:hover {
   background: var(--m-hover-faint);
@@ -139,7 +149,7 @@
 }
 .m-wf-field em,
 .m-wf-questions em {
-  margin-left: 2px;
+  margin-inline-start: 2px;
   color: var(--m-danger);
   font-style: normal;
 }
@@ -148,13 +158,13 @@
 .m-wf-field textarea,
 .m-wf-row input,
 .m-wf-options input,
+.m-wf-counted input,
 .m-wf-wait input[type="number"],
 .m-wf-wait input[type="datetime-local"],
 .m-wf-wait select,
 .m-wf-condition select,
 .m-wf-question-foot select,
-.m-wf-variable input,
-.m-wf-log select {
+.m-wf-variable input {
   min-width: 0;
   height: 36px;
   padding: 0 10px;
@@ -197,8 +207,8 @@
 .m-wf-option[aria-invalid] > input {
   border-color: var(--m-danger);
 }
-/* What is said under a field left empty that can't be, as Slack's: its
-   warning mark and words, 4px under the field. */
+/* What is said under a field left empty that can't be: its warning mark and words, 4px under the
+   field. */
 .m-wf-said {
   display: flex;
   align-items: center;
@@ -214,8 +224,8 @@
   flex-basis: 100%;
   margin-top: 0;
 }
-/* A workflow window's button dim until there is something to keep, as
-   Slack's: still pressed (it says nothing then), so the focus stays on it. */
+/* A workflow window's button dim until there is something to keep: still pressed (it says nothing
+   then), so the focus stays on it. */
 .m-modal .m-green[aria-disabled="true"] {
   background: var(--m-button-off);
   color: var(--m-icon);
@@ -264,7 +274,7 @@
   outline: none;
 }
 .m-var-text.m-blank::before {
-  float: left;
+  float: inline-start;
   height: 0;
   color: var(--m-text-faint);
   content: attr(data-placeholder);
@@ -334,11 +344,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-left: 22px;
+  padding-inline-start: 22px;
 }
 .m-wf-cells {
-  padding-left: 12px;
-  border-left: 2px solid var(--m-line);
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--m-line);
 }
 
 /* A form's questions, a message's buttons, a branch's rules. */
@@ -352,7 +362,7 @@
   align-items: center;
   gap: 4px;
   margin-bottom: 6px;
-  padding: 4px 8px 4px 12px;
+  padding-block: 4px; padding-inline: 12px 8px;
   border: 1px solid var(--m-line);
   border-radius: 8px;
 }
@@ -363,7 +373,7 @@
   align-items: flex-start;
   min-width: 0;
   color: var(--m-text-bright);
-  text-align: left;
+  text-align: start;
 }
 .m-wf-questions li small {
   color: var(--m-text-dim);
@@ -413,7 +423,7 @@
 .m-wf-branches fieldset > .m-icon-button {
   position: absolute;
   top: -14px;
-  right: 8px;
+  inset-inline-end: 8px;
   background: var(--m-view);
 }
 .m-wf-buttons > div {

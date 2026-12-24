@@ -124,7 +124,7 @@
   "idPrefixRefused": "Ξεκινήστε με ένα γράμμα και συνεχίστε με 1 έως 9 ακόμη γράμματα, αριθμούς ή παύλες.",
   "idPrefixTaken": "Το «{{prefix}}» δεν είναι διαθέσιμο",
   "idPrefixAdd": "Προσθήκη προθέματος ID",
-  "idPrefixUpdate": "Ενημέρωση προθέματος ID",
+  "idPrefixUpdate": "Αλλαγή προθέματος ID",
   "relatedPropertyName": "Όνομα σχετικής ιδιότητας",
   "thisDatabase": "{{name}} (αυτή η βάση δεδομένων)",
   "thisDatabaseSuffix": "αυτή η βάση δεδομένων",
@@ -134,7 +134,7 @@
   "notifyOptions": {
     "users_and_groups": "Χρήστες και ομάδες",
     "users": "Μόνο χρήστες",
-    "none": "Κανένα"
+    "none": "Κανένας"
   },
   "existingDataSources": "Υπάρχουσες πηγές δεδομένων",
   "relatedName": "Σχετική με {{name}}",
@@ -164,7 +164,7 @@
   "makeDefaultOption": "Ορισμός ως προεπιλογής",
   "changeDefaultQuestion": "Αλλαγή προεπιλογής σε «{{name}}»;",
   "changeDefaultDetail": "Οι νέες σελίδες θα ξεκινούν ως {{name}}. Οι υπάρχουσες σελίδες <b>των οποίων η κατάσταση δεν ορίστηκε ποτέ</b> αλλάζουν επίσης σε {{name}}.",
-  "changeDefaultContinue": "Συνέχεια",
+  "changeDefaultContinue": "Αλλαγή προεπιλογής",
   "twoWayRelationSetting": "Αμφίδρομη σχέση",
   "twoWayRelationTip": "Προσθέστε μια αντίστοιχη ιδιότητα στην άλλη βάση δεδομένων, ώστε η σχέση να φαίνεται και από τις δύο πλευρές",
   "relatedPropertyTip": "Για σχέση μέσα σε αυτή τη βάση δεδομένων, δώστε σε κάθε κατεύθυνση τη δική της ιδιότητα",

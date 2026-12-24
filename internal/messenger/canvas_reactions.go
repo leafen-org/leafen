@@ -12,16 +12,16 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Reactions on a canvas's sections, as Slack's "반응 추가" beside a line:
-// whoever opens the canvas puts one on a section and takes their own off,
-// and whoever has it open sees it at once. Like a comment it is kept beside
-// the canvas, not in it. The methods' names and shapes are ours.
+// Reactions on a canvas's sections: whoever opens the canvas puts one on a
+// section and takes their own off, and whoever has it open sees it at once.
+// Like a comment it is kept beside the canvas, not in it. The methods' names
+// and shapes are ours.
 func (w *web) registerCanvasReactions(api *slackapi.API) {
-	api.Handle("files.reactions.list", reading(w.canvasReactionsList))
-	api.Handle("files.reactions.add", changing(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	api.Handle(filesReactionsListMethod, reading(w.canvasReactionsList))
+	api.Handle(filesReactionsAddMethod, changing(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		return w.reactInCanvas(ctx, call, true)
 	}))
-	api.Handle("files.reactions.remove", changing(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	api.Handle(filesReactionsRemoveMethod, changing(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		return w.reactInCanvas(ctx, call, false)
 	}))
 }
@@ -54,19 +54,19 @@ func (w *web) canvasReactionsList(ctx context.Context, call *slackapi.Call) (sla
 	}
 	// Each name at a section once, with who put it there.
 	type pill struct{ anchor, name string }
-	objects, at := []map[string]any{}, map[pill]int{}
+	objects, at := []canvasReactionWire{}, map[pill]int{}
 	for _, one := range reactions {
 		key := pill{one.Anchor, one.Name}
 		place, known := at[key]
 		if !known {
 			place = len(objects)
 			at[key] = place
-			objects = append(objects, map[string]any{"anchor": one.Anchor, "name": one.Name, "quote": one.Quote, "users": []string{}, "count": 0})
+			objects = append(objects, canvasReactionWire{Anchor: one.Anchor, Name: one.Name, Quote: one.Quote})
 		}
-		objects[place]["users"] = append(objects[place]["users"].([]string), people[one.User].ID)
-		objects[place]["count"] = objects[place]["count"].(int) + 1
+		objects[place].Users = append(objects[place].Users, people[one.User].ID)
+		objects[place].Count++
 	}
-	return slackapi.Result{"reactions": objects}, nil
+	return slackapi.Answer(canvasReactionsAnswer{Reactions: objects}), nil
 }
 
 // reactInCanvas puts the caller's reaction on a section, or takes it off.
@@ -115,7 +115,8 @@ func (w *web) reactInCanvas(ctx context.Context, call *slackapi.Call, add bool) 
 	} else if !changed {
 		return nil, slackapi.Refuse("no_reaction")
 	}
-	w.tellWatching(ctx, me, file, realtime.Event{"type": "file_reaction", "file_id": file.ID, "anchor": one.Anchor, "name": one.Name, "quote": one.Quote, "user": me.user.ID, "added": add})
+	w.tellWatching(ctx, me, file, realtime.Event(slackapi.Fields(fileReactionEventWire{
+		Type: fileReactionEvent, FileID: file.ID, Anchor: one.Anchor, Name: one.Name, Quote: one.Quote, User: me.user.ID, Added: add})))
 	return slackapi.Result{}, nil
 }
 

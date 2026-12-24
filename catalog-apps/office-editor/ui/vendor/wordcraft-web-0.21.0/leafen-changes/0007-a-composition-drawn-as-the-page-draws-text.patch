@@ -1,0 +1,406 @@
+diff --git a/crates/ui-egui/src/canvas/caret.rs b/crates/ui-egui/src/canvas/caret.rs
+index 5b79d9c..e2396a4 100644
+--- a/crates/ui-egui/src/canvas/caret.rs
++++ b/crates/ui-egui/src/canvas/caret.rs
+@@ -20,6 +20,8 @@ use super::story::dims_body;
+ use super::{WordApp, preview_sel};
+ use crate::caret_glide::{Bar, Look, LookRequest, animates, blink_fading, look};
+ 
++mod composition;
++
+ /// Where the caret stands on screen in this pass's placement, and what the painters need of it.
+ struct Placement {
+     /// The caret's bar, pixel-snapped.
+@@ -52,6 +54,8 @@ struct TypingFace {
+     size: f32,
+     /// The run's baseline on screen.
+     baseline: f32,
++    /// The run on its page, which the composition is drawn in as the page draws text.
++    run: composition::Run,
+ }
+ 
+ /// The one rule for where the caret is, for the candidate window and the painter alike. `None`
+@@ -107,12 +111,18 @@ fn place(app: &WordApp, doc: &DocLayout, pages: &[PlacedPage]) -> Option<Placeme
+     };
+     // Word draws a composition in the font and size of the text it goes into; not in turned text, whose lines aren't
+     // horizontal.
++    let page_size = doc.pages.get(c.page).map_or((0.0, 0.0), |p| (p.w, p.h));
+     let typing = if c.width > 0.0 {
+         None
+     } else {
+-        doc.typing_style(&sel.focus, app.session.page_hint)
+-            .filter(|(run, base)| run.size.is_finite() && run.size > 0.0 && base.is_finite())
+-            .map(|(run, base)| TypingFace { face: run.requested_face, size: run.size * scale, baseline: pr.rect.min.y + base * scale })
++        doc.typing_style(&sel.focus, app.session.page_hint).filter(|(run, base)| run.size.is_finite() && run.size > 0.0 && base.is_finite()).map(
++            |(run, base)| TypingFace {
++                face: run.requested_face,
++                size: run.size * scale,
++                baseline: pr.rect.min.y + base * scale,
++                run: composition::Run::of(&run, (c.x, base), pr.rect, page_size),
++            },
++        )
+     };
+     Some(Placement {
+         bar,
+@@ -195,6 +205,9 @@ pub(crate) fn paint_caret(app: &mut WordApp, ui: &mut Ui, pass: &ToolPass, body:
+         app.canvas.glide.reset();
+         let text = app.canvas.ime_preedit.clone();
+         let cursor = preedit_cursor_chars(&text, app.canvas.ime_preedit_range.as_ref());
++        let color = ink(app);
++        let (ppp, max_side) = (ctx.pixels_per_point(), ctx.input(|i| i.max_texture_side));
++        let composed = pl.typing.and_then(|t| composition::compose(&t.run, &text, color, ppp, max_side));
+         composition = Some(Composition {
+             left: pl.left,
+             bottom: pl.bottom,
+@@ -202,8 +215,9 @@ pub(crate) fn paint_caret(app: &mut WordApp, ui: &mut Ui, pass: &ToolPass, body:
+             room: (pass.rect.right() - pl.left).max(0.0),
+             text,
+             cursor,
+-            color: ink(app),
++            color,
+             typing: pl.typing,
++            composed,
+         });
+     } else {
+         let look = step(app, request(pl.bar, shown));
+@@ -245,6 +259,8 @@ struct Composition {
+     color: Color32,
+     /// The face, size and baseline it is drawn in; without them, the interface font from the caret's bottom.
+     typing: Option<TypingFace>,
++    /// The text shaped and placed as the page draws it, where it can be.
++    composed: Option<composition::Composed>,
+ }
+ 
+ /// The style of the caret marks: the composition's ink.
+@@ -330,6 +346,17 @@ impl Component for CaretMarks {
+         }
+         let Some(c) = &self.composition else { return };
+         let color = DataColor::new(c.color);
++        if let Some(k) = &c.composed {
++            // The page renderer's picture of the text, on the page picture's pixels.
++            let texture = draw.cached_texture(k.key(), || k.image());
++            draw.texture(k.rect, texture, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)));
++            let (start, end) = (k.xs.first().copied().unwrap_or(c.left), k.xs.last().copied().unwrap_or(c.left));
++            draw.stroke(&PaintShape::Path(vec![pos2(start, k.bottom), pos2(end, k.bottom)]), StrokeWidth::Thin, color);
++            let x = k.xs.get(c.cursor).copied().unwrap_or(end).round() + 0.5;
++            draw.stroke(&PaintShape::Path(vec![pos2(x, k.top), pos2(x, k.bottom)]), StrokeWidth::Medium, color);
++            self.composition_caret = Some(x);
++            return;
++        }
+         let (layout, top, bottom) = match &c.typing {
+             // In the text's own face and size, its first baseline on the line's, as typed text would sit. Characters the
+             // face lacks (CJK in a Latin font) come from the interface fonts; a size past the font atlas is capped.
+diff --git a/crates/ui-egui/src/canvas/caret/composition.rs b/crates/ui-egui/src/canvas/caret/composition.rs
+new file mode 100644
+index 0000000..8d0af12
+--- /dev/null
++++ b/crates/ui-egui/src/canvas/caret/composition.rs
+@@ -0,0 +1,240 @@
++//! An input method's composition drawn as the page draws typed text: shaped in the faces the run's text takes and
++//! rasterised by the page renderer with the pages' text settings (darkening, hinting, baseline snapping) on the page
++//! picture's own pixel grid, so a letter being composed has the weight and the place it keeps once it is committed.
++//! Drawn through the interface's text path it was hinted, its x put on whole pixels and its ink heavier, and it moved
++//! as the input method committed it.
++
++use std::hash::{Hash, Hasher};
++
++use egui::{Color32, ColorImage, Rect, pos2, vec2};
++use wordcraft_doc::props::Rgb;
++use wordcraft_fonts::{FaceRef, FontDb};
++use wordcraft_layout::display::Draw;
++
++/// The typed run a composition goes into, and where it lies.
++#[derive(Clone, Copy)]
++pub(super) struct Run {
++    /// The face the run's font resolves to: the face typed text asks for.
++    pub(super) face: FaceRef,
++    /// The face that drew the character before the caret (a fallback face, the East Asian font for CJK), for the
++    /// characters `face` lacks.
++    pub(super) drawn: FaceRef,
++    pub(super) bold: bool,
++    pub(super) italic: bool,
++    pub(super) synth_bold: bool,
++    pub(super) synth_italic: bool,
++    /// The run's size, and its line's ascent and descent at that size, in points.
++    pub(super) size: f32,
++    pub(super) ascent: f32,
++    pub(super) descent: f32,
++    /// The caret's x and the run's baseline on the page, in points.
++    pub(super) at: (f32, f32),
++    /// The page's place on screen, in screen points, and its size in points.
++    pub(super) page: Rect,
++    pub(super) page_size: (f32, f32),
++}
++
++impl Run {
++    /// The run `run` (the style run at the caret) with the caret at `at` and its baseline, on a page placed at `page`
++    /// on screen and `page_size` points large.
++    pub(super) fn of(run: &wordcraft_layout::para::StyleRun, at: (f32, f32), page: Rect, page_size: (f32, f32)) -> Run {
++        Run {
++            face: run.requested_face,
++            drawn: run.face,
++            bold: run.rc.bold,
++            italic: run.rc.italic,
++            synth_bold: run.synth_bold,
++            synth_italic: run.synth_italic,
++            size: run.size,
++            ascent: run.ascent,
++            descent: run.descent,
++            at,
++            page,
++            page_size,
++        }
++    }
++}
++
++/// A composition ready to rasterise: its glyphs in page points, the area its picture covers and where the picture lands.
++pub(super) struct Composed {
++    key: u64,
++    glyphs: Vec<Draw>,
++    area: wordcraft_geom::Rect,
++    scale: f32,
++    options: wordcraft_render::RenderOptions,
++    /// Where the picture is painted, in screen points: whole device pixels, one picture pixel to each.
++    pub(super) rect: Rect,
++    /// The screen x of each character boundary of the text, from its start to its end.
++    pub(super) xs: Vec<f32>,
++    /// The line's top and bottom on screen.
++    pub(super) top: f32,
++    pub(super) bottom: f32,
++}
++
++impl Composed {
++    /// The picture, made by the page renderer the first time its key is painted.
++    pub(super) fn image(&self) -> ColorImage {
++        let img = wordcraft_render::render_items(&wordcraft_doc::Document::new(), &self.glyphs, self.area, self.scale, &self.options);
++        ColorImage::from_rgba_premultiplied([img.width as usize, img.height as usize], &img.pixels)
++    }
++
++    pub(super) fn key(&self) -> u64 {
++        self.key
++    }
++}
++
++/// `text` composed into `run` in `color`, on a screen of `ppp` device pixels per point whose textures are at most
++/// `max_side` pixels a side; `None` where the page's place or the run's size isn't a size, where a character is in
++/// no face the document has (the interface fonts draw the composition then), and for a picture past `max_side`.
++pub(super) fn compose(run: &Run, text: &str, color: Color32, ppp: f32, max_side: usize) -> Option<Composed> {
++    let (pw, ph) = run.page_size;
++    let fine = |v: f32| v.is_finite() && v > 0.0;
++    if !(fine(ppp) && fine(pw) && fine(ph) && fine(run.size) && run.at.0.is_finite() && run.at.1.is_finite()) {
++        return None;
++    }
++    // The page picture fills its place's whole device pixels: its pixel (0, 0) at the place's rounded corner, `sx`
++    // and `sy` pixels to a point.
++    let (x0, y0) = ((run.page.min.x * ppp).round(), (run.page.min.y * ppp).round());
++    let sx = ((run.page.max.x * ppp).round() - x0) / pw;
++    let sy = ((run.page.max.y * ppp).round() - y0) / ph;
++    if !(fine(sx) && fine(sy)) {
++        return None;
++    }
++    // Each character in the first of the run's face, the face before the caret and the fallback face that has it.
++    let mut pieces: Vec<(FaceRef, usize, usize)> = Vec::new();
++    for (at, c) in text.char_indices() {
++        let face = [run.face, run.drawn]
++            .into_iter()
++            .find(|f| c.is_whitespace() || c.is_control() || f.covers(c))
++            .or_else(|| FontDb::global().fallback_styled(c, run.face.id(), run.bold, run.italic).map(|f| FaceRef::of(&f)))?;
++        match pieces.last_mut() {
++            Some((f, _, end)) if f.id() == face.id() => *end = at + c.len_utf8(),
++            _ => pieces.push((face, at, at + c.len_utf8())),
++        }
++    }
++    // The glyphs, their x put where the page picture puts them (`sx` across) though drawn at one scale (`sy`).
++    let across = sx / sy;
++    let (left, base) = run.at;
++    let [r, g, b, a] = color.to_srgba_unmultiplied();
++    let (rgb, alpha) = (Rgb(r, g, b), f32::from(a) / 255.0);
++    let mut pen = 0.0_f32;
++    let mut starts: Vec<(usize, f32)> = Vec::new();
++    let mut glyphs = Vec::new();
++    for (face, start, end) in pieces {
++        let piece = text.get(start..end).unwrap_or_default();
++        let k = (f64::from(run.size) / face.upem.max(1.0)) as f32;
++        let mut placed = Vec::new();
++        for g in wordcraft_fonts::shape(&face, piece, &[], |c| c) {
++            starts.push((start + g.cluster, pen));
++            placed.push((g.gid, (left + pen + g.x_offset as f32 * k) * across, base - g.y_offset as f32 * k));
++            pen += g.x_advance as f32 * k;
++        }
++        glyphs.push(Draw::Glyphs {
++            face,
++            size: run.size,
++            glyphs: placed,
++            color: rgb,
++            alpha,
++            synth_bold: run.synth_bold,
++            synth_italic: run.synth_italic,
++            text: piece.to_string(),
++            link: None,
++            ranges: Vec::new(),
++            text_bg: None,
++            x_scale: 1.0,
++        });
++    }
++    // The picture's pixels, counted from the page picture's corner: the line's height and the text's advance, with
++    // room around them for what reaches past them (accents, slanted letters).
++    let room = (run.size * sy * 0.5).ceil() + 2.0;
++    let (ax, ay) = ((left * sx - room).floor(), ((base - run.ascent) * sy - room).floor());
++    let (bx, by) = (((left + pen) * sx + room).ceil(), ((base + run.descent) * sy + room).ceil());
++    let (w, h) = (bx - ax, by - ay);
++    if !(fine(w) && fine(h) && w <= max_side as f32 && h <= max_side as f32) {
++        return None;
++    }
++    // A hair short, so the renderer's rounding up gives exactly these pixels.
++    let area = wordcraft_geom::Rect::new(ax / sy, ay / sy, (w - 0.5) / sy, (h - 0.5) / sy);
++    let mut options = crate::canvas::screen_render_options();
++    crate::screen_text::current().apply(&mut options);
++    let mut hasher = std::collections::hash_map::DefaultHasher::new();
++    (text, run.size.to_bits(), color, (w as u32, h as u32), (run.synth_bold, run.synth_italic)).hash(&mut hasher);
++    (options.text_darkening.to_bits(), options.hinting, options.baseline_snap).hash(&mut hasher);
++    for g in &glyphs {
++        if let Draw::Glyphs { face, glyphs, .. } = g {
++            face.id().hash(&mut hasher);
++            for (gid, x, y) in glyphs {
++                (gid, (x * sy - ax).to_bits(), (y * sy - ay).to_bits()).hash(&mut hasher);
++            }
++        }
++    }
++    let screen = |px: f32| px / ppp;
++    let x_at = |byte: usize| starts.iter().find(|(at, _)| *at >= byte).map_or(pen, |(_, x)| *x);
++    let xs = text.char_indices().map(|(at, _)| at).chain([text.len()]).map(|at| screen(x0 + (left + x_at(at)) * sx)).collect();
++    Some(Composed {
++        key: hasher.finish(),
++        glyphs,
++        area,
++        scale: sy,
++        options,
++        rect: Rect::from_min_size(pos2(screen(x0 + ax), screen(y0 + ay)), vec2(screen(w), screen(h))),
++        xs,
++        top: screen(y0 + (base - run.ascent) * sy),
++        bottom: screen(y0 + (base + run.descent) * sy),
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use egui::{Color32, Rect, pos2, vec2};
++    use wordcraft_doc::{Document, Pos};
++
++    use super::{Run, compose};
++
++    /// A composition has the ink and the place the page gives the same letters once they are committed: the same
++    /// faces, size, rasteriser, text settings and pixel grid. Drawn through the interface's text path it was about a
++    /// fifth heavier (more on Linux) and a pixel off, and the letters seemed to thin and jump as they were committed.
++    #[test]
++    fn a_composition_has_the_ink_and_place_of_the_committed_text() {
++        let (typed, ppp) = ("tottori", 2.0);
++        let lay = |d: &Document| wordcraft_layout::layout(d, &mut wordcraft_layout::LayoutCache::new(), &Default::default());
++        let before = Document::from_text("Hello ");
++        let layout = lay(&before);
++        let at = Pos::body(0, 6);
++        let (style, base) = layout.typing_style(&at, 0).expect("the run text typed here takes");
++        let caret = layout.caret_on(&at, 0).expect("a caret");
++        let page = layout.pages.first().expect("a page");
++        // The page placed at the screen's corner, a screen point to a page point.
++        let place = Rect::from_min_size(pos2(0.0, 0.0), vec2(page.w, page.h));
++        let run = Run::of(&style, (caret.x, base), place, (page.w, page.h));
++        let composed = compose(&run, typed, Color32::BLACK, ppp, 8192).expect("the text's face draws it");
++        let picture = composed.image();
++        // The page with the letters committed, rasterised as the page view draws it, its pixels the screen's.
++        let after = Document::from_text(&format!("Hello {typed}"));
++        let committed = lay(&after);
++        let mut options = crate::canvas::screen_render_options();
++        crate::screen_text::current().apply(&mut options);
++        let raster = wordcraft_render::render_page(&after, committed.pages.first().expect("a page"), ppp, &options);
++        // Over the picture, from the caret on (before it lies the end of "Hello"): the picture's coverage is the ink the
++        // page has there, pixel for pixel.
++        let (x0, y0) = ((composed.rect.min.x * ppp).round() as i64, (composed.rect.min.y * ppp).round() as i64);
++        let from = (caret.x * ppp).floor() as i64;
++        let (mut drawn, mut kept, mut most) = (0_u64, 0_u64, 0_u8);
++        for y in 0..picture.size[1] {
++            for x in 0..picture.size[0] {
++                let (px, py) = (x0 + x as i64, y0 + y as i64);
++                if px < from || px < 0 || py < 0 {
++                    continue;
++                }
++                let alpha = picture.pixels.get(y * picture.size[0] + x).map_or(0, |c| c.a());
++                let ink = 255 - raster.pixel(px as u32, py as u32)[1];
++                drawn += u64::from(alpha);
++                kept += u64::from(ink);
++                most = most.max(alpha.abs_diff(ink));
++            }
++        }
++        assert!(drawn > 0, "the composition has ink");
++        assert!(drawn.abs_diff(kept) * 100 <= kept, "ink {drawn} composing, {kept} committed");
++        assert!(most <= 8, "a pixel differs by {most}");
++    }
++}
+diff --git a/crates/ui-egui/src/canvas/tests.rs b/crates/ui-egui/src/canvas/tests.rs
+index 606c551..31ee3f0 100644
+--- a/crates/ui-egui/src/canvas/tests.rs
++++ b/crates/ui-egui/src/canvas/tests.rs
+@@ -1538,10 +1538,11 @@ fn composition_font(t: &egui::epaint::TextShape) -> Option<egui::FontId> {
+     t.galley.job.sections.first().map(|s| s.format.font_id.clone())
+ }
+ 
+-/// A Japanese, Chinese or Korean composition in Latin text is drawn in the text's face, whose
+-/// chain goes on with the interface fonts, CJK included: the kana come from there. Production
+-/// borrowed a document face for them instead, but only one of 16 MB or less, and on Windows
+-/// Japanese falls back to Microsoft YaHei (19 MB): the composition was a box until committed.
++/// A Japanese, Chinese or Korean composition in Latin text is drawn as the page will draw it where
++/// a face of the document's has the letters; where none has, in the text's face, whose chain goes
++/// on with the interface fonts, CJK included: the kana come from there. Production borrowed a
++/// document face for them instead, but only one of 16 MB or less, and on Windows Japanese falls
++/// back to Microsoft YaHei (19 MB): the composition was a box until committed.
+ #[test]
+ fn a_cjk_composition_uses_the_cjk_ui_font() {
+     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+@@ -1557,6 +1558,10 @@ fn a_cjk_composition_uses_the_cjk_ui_font() {
+         h.app_frame();
+     }
+     assert_eq!(h.state().canvas.ime_preedit, "にほん");
++    if wordcraft_fonts::FontDb::global().fallback_styled('に', run.requested_face.id(), false, false).is_some() {
++        assert!(drawn_composition(&h, "にほん").is_none(), "a face of the document's draws it, as the page renderer does");
++        return;
++    }
+     let drawn = drawn_composition(&h, "にほん").expect("the composition is drawn");
+     let row = drawn.galley.rows.first().expect("a row");
+     assert_eq!(row.glyphs.len(), 3, "one glyph per composed kana");
+@@ -1574,7 +1579,9 @@ fn a_cjk_composition_uses_the_cjk_ui_font() {
+ 
+ /// The composition is drawn in the font and size of the text it goes into, as Word draws it, its
+ /// first baseline on the line's. It was drawn in the interface font at 0.8 of the line's height,
+-/// which made Latin letters look larger and heavier than the same letters once committed.
++/// which made Latin letters look larger and heavier than the same letters once committed; then in
++/// the text's face through the interface's text path, still heavier and a pixel off. The page
++/// renderer draws it now, with the ink the letters keep once committed (`caret::composition`).
+ #[test]
+ fn the_composition_takes_the_documents_font_and_size() {
+     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+@@ -1588,21 +1595,15 @@ fn the_composition_takes_the_documents_font_and_size() {
+     assert_eq!(run.size, 20.0, "the size of the text before the caret");
+     let caret = layout.caret(&h.state().session.sel.focus).expect("a caret");
+     assert!(base > caret.top && base < caret.top + caret.height, "the baseline lies within the caret: {base} in {caret:?}");
+-    // The caret's IME rectangle gives the caret's top and the page's scale on screen, before the composition moves it.
++    // The caret's IME rectangle, before the composition moves it.
+     let ime = h.output().platform_output.ime.as_ref().map(|i| i.cursor_rect).expect("the caret's IME rectangle");
+-    let scale = ime.height() / caret.height;
+     h.event(egui::Event::Ime(egui::ImeEvent::Preedit { text: "tottori".into(), active_range_chars: None }));
+     for _ in 0..4 {
+         h.app_frame();
+     }
+-    let drawn = drawn_composition(&h, "tottori").expect("the composition is drawn");
+-    let font = composition_font(&drawn).expect("a font");
+-    assert_eq!(font.family, egui::FontFamily::Name(format!("face+ui:{}", super::caret::face_key(run.requested_face)).into()), "the text's face");
+-    assert!((font.size - 20.0 * scale).abs() < 0.01, "{} at scale {scale}", font.size);
+-    let row = drawn.galley.rows.first().expect("a row");
+-    let baseline = drawn.pos.y + row.pos.y + row.glyphs.first().expect("a glyph").pos.y;
+-    let want = ime.min.y + (base - caret.top) * scale;
+-    assert!((baseline - want).abs() < 0.5, "drawn baseline {baseline}, the line's {want}");
++    assert!(drawn_composition(&h, "tottori").is_none(), "the page renderer draws it, not the interface's text path");
++    let after = h.output().platform_output.ime.as_ref().map(|i| i.cursor_rect).expect("the IME rectangle");
++    assert!(after.min.x > ime.min.x, "the candidate window sits at the composition's end: {after:?} after {ime:?}");
+     // A composition isn't text until it is committed.
+     assert_eq!(h.state().session.doc.plain_text(StoryRef::Body), "Hello");
+ }

@@ -76,7 +76,7 @@ export function WorkspaceAgentKeys({ session, workspace }: { session: Session; w
               <Fragment key={key.id}>
                 <tr data-workspace-agent-key={key.id} data-status={key.status}>
                   <td className={table.name} {...ownWords()}>{key.name}</td>
-                  <td>{key.person.name || t("connectionUnknownPerson")}</td>
+                  <td {...ownWords()}>{key.person.name || t("connectionUnknownPerson")}</td>
                   <td>{date(key.createdAt)}</td>
                   <td>{key.lastUsedAt ? date(key.lastUsedAt) : t("personalAccessTokenNeverUsed")}</td>
                   <td>{key.oauth ? t("keyRenewsShown") : key.expiresAt ? date(key.expiresAt) : t("keyNoExpiry")}</td>

@@ -69,7 +69,8 @@ func TestSaidOneWay(t *testing.T) {
 	if alerts := ok(t, call(t, routes, admin, "admin.dlp.alerts.list", nil), "alerts")["alerts"].([]any); len(alerts) != 3 {
 		t.Fatalf("alerts: %v", alerts)
 	}
-	if left := ok(t, call(t, routes, member, "chat.scheduledMessages.list", nil), "scheduled")["scheduled_messages"].([]any); len(left) != 0 {
+	// What waits still is the one for later, its call on everyone left as words.
+	if left := ok(t, call(t, routes, member, "chat.scheduledMessages.list", nil), "scheduled")["scheduled_messages"].([]any); len(left) != 1 || left[0].(map[string]any)["text"] != "@channel later" {
 		t.Fatalf("still waiting: %v", left)
 	}
 }

@@ -6,9 +6,9 @@ import (
 )
 
 // stepCanvasComments tells who reads a canvas from who may comment on it too
-// ("볼 수 있음", "코멘트할 수 있음" — Slack's canvases' alone), and keeps who
-// opened a canvas or a list. Whoever was given a canvas to read could comment
-// on it till now, and still can.
+// ("볼 수 있음", "코멘트할 수 있음" — a canvas's alone), and keeps who opened a
+// canvas or a list. Whoever was given a canvas to read could comment on it till
+// now, and still can.
 const stepCanvasComments = `
 ALTER TABLE file_access ADD COLUMN comments INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE files ADD COLUMN everyone_comments INTEGER NOT NULL DEFAULT 0;

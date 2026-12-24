@@ -22,6 +22,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 import { phoneFootRoom, phoneToolsRoom, watchPhoneToolsRoom } from "@/lib/phoneToolsRoom";
+import { windowFootRoom } from "@/lib/windowFootRoom";
 
 /**
  * How far the sidebar reaches into the window, read from its slot, the one
@@ -100,7 +101,8 @@ interface ToastStackPlacementTargets {
 // when one is open (2026-11-05: beside a small window, over the middle of the
 // settings window's content otherwise). Over a window too it stands clear of
 // the sync status notice at the window's foot, which it covered there
-// (2026-11-12, the settings window).
+// (2026-11-12, the settings window), and of a small window's own buttons
+// where a short screen brings them down there (windowFootRoom.ts).
 function placeToastStack(stack: HTMLDivElement): ToastStackPlacementTargets {
   const dialog = visibleModalDialogs().at(-1) ?? null;
   if (dialog) stack.dataset.modalPlacement = "footer";
@@ -112,10 +114,15 @@ function placeToastStack(stack: HTMLDivElement): ToastStackPlacementTargets {
   if (room === null) stack.style.removeProperty("--phone-tools-room");
   else stack.style.setProperty("--phone-tools-room", `${room}px`);
   const syncBadge = visibleSyncStatusBadge();
-  if (!syncBadge) {
-    clearSyncClearance(stack);
-    return { dialog, syncBadge: null };
-  }
+  if (!syncBadge) clearSyncClearance(stack);
+  else clearOfSyncBadge(stack, syncBadge);
+  const { left, right, height } = stack.getBoundingClientRect();
+  const buttons = windowFootRoom(dialog, { left, right, height, bottom: parseFloat(window.getComputedStyle(stack).bottom) || 0 });
+  if (buttons !== null) stack.style.setProperty("--phone-tools-room", `${Math.max(room ?? 0, buttons)}px`);
+  return { dialog, syncBadge };
+}
+
+function clearOfSyncBadge(stack: HTMLDivElement, syncBadge: HTMLElement) {
   const badgeRect = syncBadge.getBoundingClientRect();
   const stackRect = stack.getBoundingClientRect();
   const safeBottom = toastStackSyncClearance({
@@ -128,7 +135,6 @@ function placeToastStack(stack: HTMLDivElement): ToastStackPlacementTargets {
   });
   if (safeBottom === null) clearSyncClearance(stack);
   else stack.style.setProperty("--toast-stack-safe-bottom", `${safeBottom}px`);
-  return { dialog, syncBadge };
 }
 
 export interface ToastStackProps {

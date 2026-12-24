@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -99,6 +100,9 @@ func pageWorkspaceMoveError(event *core.RequestEvent, err error, stage string) e
 	if errors.Is(err, errOrganizationSharingSecurityBlocked) {
 		return writeSharingSecurityBlockedError(event)
 	}
+	if pageID, busy := namedPageHeld(event, err); busy != "" {
+		return answerPageHeld(event, pageID, busy)
+	}
 	status, code, message := http.StatusServiceUnavailable, errorCodePageWorkspaceMoveUnavailable, "Couldn't move the page."
 	switch {
 	case errors.Is(err, errPageWorkspaceMoveInvalid):
@@ -128,6 +132,10 @@ func pageWorkspaceMoveRequestHash(pageID string, input pageWorkspaceMoveInput) s
 func admitPageWorkspaceMove(app core.App, actorID, pageID string, input pageWorkspaceMoveInput) (pageWorkspaceMoveResponse, error) {
 	response := pageWorkspaceMoveResponse{}
 	requestHash := pageWorkspaceMoveRequestHash(pageID, input)
+	// The files the pages' versions name go with them.
+	if err := holdEveryFileVersionsName(context.Background(), app); err != nil {
+		return response, err
+	}
 	audience, err := readPageWorkspaceMoveAudienceFor(app, actorID, pageID, input)
 	if err != nil {
 		return response, err
@@ -152,6 +160,9 @@ func admitPageWorkspaceMove(app core.App, actorID, pageID string, input pageWork
 		}
 		move, err := preparePageWorkspaceMove(txApp, actorID, pageID, input, requestHash)
 		if err != nil {
+			return err
+		}
+		if err := takeLineCommentsWithPage(txApp, move.RootParentID, move.RootPageID); err != nil {
 			return err
 		}
 		if err := mapPageWorkspaceMoveItems(txApp, move); err != nil {
@@ -347,7 +358,8 @@ func refusePageWorkspaceMoveBusy(app core.App, move storedPageWorkspaceMove) err
 				OR [[duplication_target_job_id]] != '' OR [[notion_import_staging]] = TRUE))
 			OR EXISTS(SELECT 1 FROM {{leafen_block_move_jobs}} WHERE [[phase]] NOT IN ('completed','failed')
 				AND ([[source_page_id]] IN ` + pages + ` OR [[destination_page_id]] IN ` + pages + `))
-			OR EXISTS(SELECT 1 FROM {{leafen_workspace_import_replace_leases}} WHERE [[page_id]] IN ` + pages + `)
+			OR EXISTS(SELECT 1 FROM {{leafen_workspace_import_replace_leases}} AS [[lease]] WHERE [[lease]].[[page_id]] IN ` + pages + `
+				AND ` + workspaceMarkdownReplaceLeaseHeldSQL("[[lease]]") + `)
 			OR EXISTS(SELECT 1 FROM {{leafen_workspace_people_databases}} WHERE [[page_id]] IN ` + pages + `)
 			OR EXISTS(SELECT 1 FROM {{leafen_page_workspace_move_items}} AS [[other]]
 				JOIN {{leafen_page_workspace_moves}} AS [[move]] ON [[move]].[[job_id]] = [[other]].[[job_id]]

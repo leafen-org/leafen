@@ -1,8 +1,8 @@
 // Where in an engine's document the right button was pressed, and what is chosen there for the menu to act
-// on, as the original chooses it: pressed in what is chosen, that stays; elsewhere the caret, the cell, the
-// row or column, the shape or the slide under the pointer is chosen first. Each engine draws a menu of its
-// own on a right press; none shows here (ContextMenu.tsx keeps the press from the word processor and the
-// presentations, and the spreadsheet's closes before it has come up).
+// on: pressed in what is chosen, that stays; elsewhere the caret, the cell, the row or column, the shape
+// or the slide under the pointer is chosen first. Each engine draws a menu of its own on a right press;
+// none shows here (ContextMenu.tsx keeps the press from the word processor and the presentations, and the
+// spreadsheet's closes before it has come up).
 import type { Kind } from "../../engine";
 import { aside } from "../../engineCalls";
 import { objectChosen } from "../here";
@@ -23,7 +23,7 @@ export type Place =
   | { in: "cells"; rows: [number, number]; columns: [number, number]; whole: "rows" | "columns" | "sheet" | null; linked: Linked | null }
   | { in: "tab"; sheet: number; name: string; shown: number[]; at: Press }
   | { in: "words"; chosen: boolean; link: Linked | null; suggestions: string[]; table: { rows: number; columns: number } | null; unlisted: boolean }
-  | { in: "object"; picture: boolean }
+  | { in: "object"; picture: boolean; chart?: boolean }
   | { in: "slide"; slide: number; hidden: boolean }
   | { in: "strip"; slide: number; hidden: boolean }
   /** `what` the one object chosen is, where it is no shape, and the address a text's caret is in. */
@@ -125,7 +125,7 @@ function onTabs(x: number, sheets: Sheets["sheets"]): boolean {
   return x >= tabs.from && x <= tabs.from + wide;
 }
 
-/** In a workbook the engine took the press itself: it chose what is under it, as the original does, and its own menu is put away. */
+/** In a workbook the engine took the press itself: it chose what is under it, and its own menu is put away. */
 async function inSheets(control: Control, press: Press): Promise<Place | null> {
   type Seen = { window: [number, number]; grid: Rect | null; editor: unknown; dialog: unknown; selectedObject: { id: number; kind?: string } | null };
   const seen = (await control.uiInspect()) as Seen;
@@ -142,7 +142,7 @@ async function inSheets(control: Control, press: Press): Promise<Place | null> {
   }
   if (seen.selectedObject) {
     await control.request("ui.object.select", { id: seen.selectedObject.id, kind: seen.selectedObject.kind }).catch(() => undefined);
-    return { in: "object", picture: false };
+    return { in: "object", picture: false, chart: seen.selectedObject.kind === "chart" };
   }
   const address = typeof hyperlink === "string" ? hyperlink : hyperlink?.target;
   return { in: "cells", ...cellsOf(selection), linked: address ? { address } : null };
@@ -299,8 +299,8 @@ async function shapeNow(control: Control, id: number, text: Deck["selection"]["t
 }
 
 /**
- * Chooses what is under the press, and tells what is chosen then; null where the original's has no menu, or the
- * engine is asking something; "engine" where the menu is the engine's own: beside the document, in its panes.
+ * Chooses what is under the press, and tells what is chosen then; null where there is no menu, or the engine is
+ * asking something; "engine" where the menu is the engine's own: beside the document, in its panes.
  */
 export const placeAt: Record<Kind, (control: Control, press: Press) => Promise<Place | "engine" | null>> = { docx: inWords, xlsx: inSheets, pptx: inSlides };
 

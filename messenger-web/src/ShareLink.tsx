@@ -1,16 +1,17 @@
-// A channel's link for other organizations, as Slack's "링크 공유": its
-// window says anyone who has it may post and invite coworkers, for 14 days,
-// and each Copy link makes a new one and copies it — kept on the server as
-// a hash, the link is given then alone. As Slack's, the channel then hears
-// it was made (to the reader alone, with its Copy link) and the box offers
-// a word to the partners who come: the band above it, until closed or a
-// message goes, and while the box is empty its chip that writes a greeting
-// in it. On a server only this computer opens, the window says so above its
-// button, as every messenger window that hands a link on does (Slack's
-// always opens).
+// A channel's link for other organizations, "링크 공유": its window says anyone
+// who has it may post and invite coworkers, for 14 days, and each Copy link
+// makes a new one and copies it — kept on the server as a hash, the link is
+// given then alone. The channel then hears it was made (to the reader alone,
+// with its Copy link) and the box offers a word to the partners who come: the
+// band above it, until closed or a message goes, and while the box is empty its
+// chip that writes a greeting in it. On a server only this computer opens, the
+// window says so above its button, as every messenger window that hands a link
+// on does.
+import { boldWords } from "@leafen/shared-web/sentencePlaces";
 import { useState, useSyncExternalStore, type RefObject } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 
+import { AT, channelText, ChannelWords, useChannelLocked } from "./channelMark";
 import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { caretInto, escapeHTML } from "./editing";
@@ -34,6 +35,7 @@ export function ShareLinkWindow({ t, channel, onClose }: { t: Words; channel: { 
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState("");
+  const locked = useChannelLocked(channel.id);
   const make = async () => {
     setBusy(true);
     setFailed("");
@@ -51,9 +53,9 @@ export function ShareLinkWindow({ t, channel, onClose }: { t: Words; channel: { 
   };
   return (
     <Over onClose={onClose}>
-      <div className="m-modal m-edit-dialog m-share-link" role="dialog" aria-label={t("shareLinkTitle", { channel: `# ${channel.name}` })} onClick={(event) => event.stopPropagation()}>
+      <div className="m-modal m-edit-dialog m-share-link" role="dialog" aria-label={channelText(t("shareLinkTitle", { channel: `# ${AT}` }), channel.name, locked)} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
-          <h2>{t("shareLinkTitle", { channel: `# ${channel.name}` })}</h2>
+          <h2><ChannelWords said={t("shareLinkTitle", { channel: `# ${AT}` })} name={channel.name} locked={locked} size={18} /></h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={onClose}>
             <I.Close size={18} />
           </button>
@@ -76,8 +78,8 @@ export function ShareLinkWindow({ t, channel, onClose }: { t: Words; channel: { 
   );
 }
 
-/** Slack's band above the box once a link is made: a word now, for the
- * partners who come; closed, or gone as the reader writes there. */
+/** The band above the box once a link is made: a word now, for the partners who come; closed, or
+ * gone as the reader writes there. */
 export function ShareLinkBand({ t, channel }: { t: Words; channel: string }) {
   const shown = useSyncExternalStore(watch, () => banded.has(channel));
   const me = useSignedInID();
@@ -88,15 +90,14 @@ export function ShareLinkBand({ t, channel }: { t: Words; channel: string }) {
   if (!shown) return null;
   return (
     <div className="m-share-band" role="status">
-      <span><span aria-hidden="true">💬 </span><strong>{t("shareBandNow")}</strong> {t("shareBandRest")}</span>
+      <span><span aria-hidden="true">💬 </span>{boldWords(t("shareBand"))}</span>
       <button type="button" className="m-icon-button" aria-label={t("close")} onClick={close}><I.Close size={16} /></button>
     </div>
   );
 }
 
-/** Slack's chip in the empty box while the band shows: pressed, it writes
- * a greeting for the partners in the box — 👋 first, its [blanks] bold —,
- * the caret after it. */
+/** The chip in the empty box while the band shows: pressed, it writes a greeting for the partners
+ * in the box — 👋 first, its [blanks] bold —, the caret after it. */
 export function ShareGreeting({ t, channel, box, onFilled }: { t: Words; channel: string; box: RefObject<HTMLDivElement | null>; onFilled: () => void }) {
   const shown = useSyncExternalStore(watch, () => banded.has(channel));
   if (!shown) return null;

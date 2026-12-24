@@ -69,9 +69,9 @@ func (api *API) listNeeded(response http.ResponseWriter, request *http.Request, 
 	encoder := json.NewEncoder(response)
 	// A list cut short would read as nothing more to send: an error before
 	// its first line is answered as one, and a later one breaks it off.
-	broken := func(first bool) {
+	broken := func(first bool, err error) {
 		if first {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		panic(http.ErrAbortHandler)
@@ -79,7 +79,7 @@ func (api *API) listNeeded(response http.ResponseWriter, request *http.Request, 
 	for after, first := "", true; ; first = false {
 		page, last, err := run.neededAfter(ctx, one.id, condition, after)
 		if err != nil {
-			broken(first)
+			broken(first, err)
 			return
 		}
 		for _, each := range page {

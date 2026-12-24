@@ -107,6 +107,10 @@ func restoreDatabaseRowPageHistoryState(app core.App, rowID, actorID string, sta
 	if err != nil {
 		return err
 	}
+	// Its pictures gone since are left out, as an ordinary page's are.
+	if err := leavePageHistoryGoneLook(app, authority.WorkspaceID, &state.Icon, &state.IconType, &state.Cover); err != nil {
+		return err
+	}
 	iconType := state.IconType
 	if iconType == "" {
 		iconType = "none"
@@ -181,6 +185,9 @@ func (p *pocketBaseYgoPersistence) restoreDatabaseRowPageHistoryValues(
 		}
 		if err != nil || len(values) == 0 {
 			return contentGraphMutationPreparation{Deferred: err == nil}, err
+		}
+		if err := leavePageHistoryGoneFiles(txApp, current.WorkspaceID, values); err != nil {
+			return contentGraphMutationPreparation{}, err
 		}
 		return contentGraphMutationPreparation{Operations: []graphOperation{{
 			Kind: graphOperationKindUpsertRow,
@@ -278,6 +285,9 @@ func (p *pocketBaseYgoPersistence) revertDatabaseRowPageValues(
 		theirs, err := leavePageHistoryRelations(txApp, actorID, current, holder, values)
 		if err != nil || len(values) == 0 {
 			return contentGraphMutationPreparation{Deferred: err == nil}, gone, theirs, err
+		}
+		if err := leavePageHistoryGoneFiles(txApp, current.WorkspaceID, values); err != nil {
+			return contentGraphMutationPreparation{}, gone, theirs, err
 		}
 		return contentGraphMutationPreparation{Operations: []graphOperation{{
 			Kind: graphOperationKindUpsertRow,

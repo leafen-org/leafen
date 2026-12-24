@@ -107,6 +107,6 @@ func readInlineDatabaseLocation(
 		return inlineDatabaseLocation{}, nil
 	}
 	// Its name as its reader reads it (page_name_mentions.go).
-	title := databaseNameAsRead(readerCloser(app, principalID), source.Title, decodeStoredTextSpans(source.Spans))
-	return inlineDatabaseLocation{Inline: true, Title: title}, nil
+	read := databaseNameSpansAsRead(readerCloser(app, principalID), source.Title, decodeStoredTextSpans(source.Spans))
+	return inlineDatabaseLocation{Inline: true, Title: nameSaidNow(app, workspaceID, read)}, nil
 }

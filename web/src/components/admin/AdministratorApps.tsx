@@ -31,6 +31,7 @@ import { AppRowIcon } from "./AppRowIcon";
 import { AppDataFailureNotes } from "./AppDataFailureNotes";
 import { AppMarket } from "@/components/appMarket/AppMarket";
 import { AdministratorAppPolicies } from "./AdministratorAppPolicies";
+import { selfUpdateText, tooNewText, versionTooNew } from "./selfUpdateWords";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { AppGuestsDialog } from "./AppGuestsDialog";
 import { AdministratorAppsListEnd } from "./AdministratorAppsListEnd";
@@ -49,6 +50,7 @@ import { AppSelect } from "@/components/AppSelect";
 import { AppRowMenu } from "./AppRowMenu";
 import { pushRoute } from "@/lib/router";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The page plugins installed on the server, under the apps in "앱 관리" ›
@@ -61,7 +63,7 @@ import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
  * administrator installs them, and may administer no organization; a link
  * naming a plugin's row lands on it.
  */
-export function AdministratorApps({ session, appInstall, appRow, market: marketAsked = false }: {
+export function AdministratorApps({ session, appInstall, appRow, market: marketAsked = false, turn = 0 }: {
   session: Session;
   /** A catalog's plugin whose review opens, as a link names it ("<catalog>/<id>"). */
   appInstall?: string;
@@ -69,6 +71,8 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
   appRow?: string;
   /** Opens on the market of the page plugins. */
   market?: boolean;
+  /** Read again each time it changes: the lists of apps were, and plugins may have come to new versions. */
+  turn?: number;
 }) {
   const { t, i18n } = useTranslation("serverConsole");
   const [installs, setInstalls] = useState<AppInstall[]>([]);
@@ -140,9 +144,9 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
 
   useEffect(() => {
     void load();
-    // The list reloads when the session changes.
+    // The list reloads when the session changes, or on the word of who shows it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session]);
+  }, [session, turn]);
 
   const replace = (next: AppInstall) => {
     savedChanges.current += 1;
@@ -299,17 +303,25 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
         {installs.map((install) => {
           const name = appText(install.name, i18n.language);
           // Only a version later than the one installed now, in Browse apps' words (one read before an update offered it again).
-          const newer = updates.find((app) => app.id === install.appId && app.installedVersion === install.version && app.installedChange === "update");
+          const listed = updates.filter((app) => app.id === install.appId && app.installedVersion === install.version);
+          const newer = listed.find((app) => app.installedChange === "update" && app.fits);
+          const tooNew = listed.map(versionTooNew).find(Boolean);
           return (
             <div key={install.installId} className={styles.appRow} data-app-install={install.appId} data-status={install.status}>
               <AppRowIcon className={rowStyles.memberAvatar} name={name} iconUrl={install.iconUrl} />
               <span className={rowStyles.memberText}>
-                <strong>{name}</strong>
+                <strong {...ownWords()}>{name}</strong>
                 <span>{[t("apps.kind.page-plugin"), t("apps.version", { version: install.version }), ...(install.trust === "builtin" ? [] : [t("apps.by", { developer: appDeveloperName(install.developer.name, i18n.language) })]),
                   t(`apps.trust.${install.trust}`),
                   // A catalog's version is reviewed by Leafen only from the official catalog (Browse apps' words for its catalog).
                   ...(install.trust === "catalog" && updates.find((app) => app.id === install.appId)?.catalogKind === "partner"
                     ? [t("apps.market.detail.notReviewed")] : [])].join(" · ")}</span>
+                {newer && !install.removedAt && selfUpdateText(newer, t) ? (
+                  <span className={styles.trashNote} data-app-self-update={newer.selfUpdate}>
+                    {t("apps.updateLine", { version: newer.version, line: selfUpdateText(newer, t) })}
+                  </span>
+                ) : null}
+                {tooNew && !install.removedAt ? <span className={styles.trashNote} data-app-needs-leafen={tooNew.minLeafen}>{tooNewText(tooNew, t)}</span> : null}
                 {install.pausedReason === "budget" ? (
                   <span className={styles.trashNote} data-app-paused="budget">{t("apps.pausedBudget")}</span>
                 ) : null}

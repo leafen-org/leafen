@@ -17,12 +17,13 @@ import (
 )
 
 const (
-	mcpFileUploadCapabilityPath           = "/api/leafen/v1/mcp-file-uploads/{token}"
-	mcpFileUploadCapabilityVersion        = 1
-	mcpFileUploadCapabilityTTL            = 5 * time.Minute
-	mcpFileUploadMaximumBytes       int64 = 20 << 20
-	mcpFileUploadMultipartAllowance       = 1 << 20
-	mcpFileUploadCapabilityTokenMax       = 4096
+	mcpFileUploadCapabilityPath    = "/api/leafen/v1/mcp-file-uploads/{token}"
+	mcpFileUploadCapabilityVersion = 1
+	// mcpFileUploadCapabilityTTL is how long an upload may wait to begin;
+	// one begun goes on as long as its bytes come (mcp_file_upload_receive.go).
+	mcpFileUploadCapabilityTTL      = 5 * time.Minute
+	mcpFileUploadMultipartAllowance = 1 << 20
+	mcpFileUploadCapabilityTokenMax = 4096
 )
 
 var (
@@ -128,6 +129,7 @@ func mcpTimestamp(milliseconds int64, clock *time.Location) string {
 
 func uploadMCPFileWithCapability(event *core.RequestEvent) error {
 	token := strings.TrimSpace(event.Request.PathValue("token"))
+	// The address's minutes are judged as the request comes, before its body.
 	payload, err := openMCPFileUploadCapability(event.App, token)
 	if err != nil {
 		return writeMCPFileUploadCapabilityError(event, err, "capability-open")
@@ -135,28 +137,33 @@ func uploadMCPFileWithCapability(event *core.RequestEvent) error {
 	if err := authorizeMCPFileUploadCapability(event.App, payload); err != nil {
 		return writeMCPFileUploadCapabilityError(event, err, "capability-authorize")
 	}
-	uploads, err := sentFormFiles(event, mcpFileUploadFormField)
-	if event.Request.MultipartForm != nil {
-		defer event.Request.MultipartForm.RemoveAll()
-	}
-	if err != nil || len(uploads) != 1 || uploads[0].Size <= 0 {
-		return writeMCPFileUploadCapabilityError(event, mcpFileUploadBodyRefused(event, len(uploads), len(uploads) == 1), "multipart")
-	}
-	if uploads[0].Size > mcpFileUploadMaximumBytes {
-		return writeMCPFileUploadCapabilityError(event, fileUploadRefused("the file is %d bytes, over %d", uploads[0].Size, int64(mcpFileUploadMaximumBytes)), "multipart")
-	}
-	file := uploads[0]
-	if err := requireStoredFileRoom(event.App, file.Size); err != nil {
+	// The disks are asked before a byte of the body is read.
+	if err := requireMCPFileUploadRoom(event.App, event.Request.ContentLength); err != nil {
 		return writeServerDiskLow(event, "mcp-file-upload", err)
 	}
-	digest, err := fileDigest(file.Reader)
-	if err != nil {
-		return writeMCPFileUploadCapabilityError(event, err, "digest")
+	received, seen, err := receiveMCPFileUpload(event)
+	defer received.remove()
+	switch {
+	case errors.Is(err, errServerDiskLow):
+		return writeServerDiskLow(event, "mcp-file-upload", err)
+	case err != nil:
+		return writeMCPFileUploadCapabilityError(event, err, "multipart")
+	case received.size <= 0:
+		return writeMCPFileUploadCapabilityError(event, mcpFileUploadBodyRefused(seen), "multipart")
 	}
-	name, note := mcpUploadedFileName(payload, file.OriginalName)
+	// A connection that went while its file came keeps no file.
+	if err := authorizeMCPFileUploadCapability(event.App, payload); err != nil {
+		return writeMCPFileUploadCapabilityError(event, err, "capability-authorize")
+	}
+	name, note := mcpUploadedFileName(payload, received.name)
+	file, err := received.storedFile(name)
+	if err != nil {
+		return writeMCPFileUploadCapabilityError(event, err, "spool")
+	}
+	digest := received.digest
 	input := fileUploadPrepareInput{
 		RequestID: payload.RequestID, WorkspaceID: payload.WorkspaceID,
-		Name: name, Size: file.Size, ContentType: payload.ContentType,
+		Name: name, Size: received.size, ContentType: payload.ContentType,
 	}
 	if err := normalizeProductFileUploadInput(&input); err != nil {
 		return writeMCPFileUploadCapabilityError(event, err, "validate")

@@ -16,6 +16,17 @@
           "limit": "How many"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Web Clips",
+      "title": "Title",
+      "uRL": "URL",
+      "excerpt": "Excerpt",
+      "byline": "Byline",
+      "keywords": "Keywords",
+      "note": "Note",
+      "sentFrom": "Sent from",
+      "received": "Received"
     }
   },
   "document-viewer": {
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Ask for approval"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Approval requests",
+      "title": "Title",
+      "status": "Status",
+      "draft": "Draft",
+      "waiting": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "requester": "Requester",
+      "approver": "Approver",
+      "amount": "Amount",
+      "reason": "Reason",
+      "relatedPage": "Related page",
+      "decisionNote": "Decision note",
+      "decided": "Decided"
     }
   },
   "briefing": {
@@ -298,6 +325,36 @@
         "table-3": "Table 3",
         "table-4": "Table 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Quiz questions",
+      "question": "Question",
+      "choice1": "Choice 1",
+      "choice2": "Choice 2",
+      "choice3": "Choice 3",
+      "choice4": "Choice 4",
+      "answer": "Answer",
+      "theRightChoiceSNumber1": "The right choice's number (1-4)",
+      "whatOpensWhenYouTypeOn": "What opens when you type '/' on a new line?",
+      "search": "Search",
+      "theBlockMenu": "The block menu",
+      "settings": "Settings",
+      "trash": "Trash",
+      "howManyDaysAreInA": "How many days are in a week?",
+      "5Days": "5 days",
+      "6Days": "6 days",
+      "7Days": "7 days",
+      "8Days": "8 days",
+      "howManyColorsIsARainbow": "How many colors is a rainbow usually said to have?",
+      "seven": "Seven",
+      "five": "Five",
+      "nine": "Nine",
+      "three": "Three",
+      "quizResults": "Quiz results",
+      "table": "Table",
+      "ended": "Ended",
+      "ranking": "Ranking",
+      "questions": "Questions"
     }
   },
   "vault": {
@@ -352,6 +409,61 @@
           "link": "Group"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Vault accounts",
+      "vaultDevices": "Vault devices",
+      "vaultFolders": "Vault folders",
+      "vaultSharedVaults": "Vault shared vaults",
+      "vaultSharedVaultMembers": "Vault shared vault members",
+      "vaultCollections": "Vault collections",
+      "vaultItems": "Vault items",
+      "vaultSettings": "Vault settings",
+      "email": "Email",
+      "person": "Person",
+      "status": "Status",
+      "pending": "pending",
+      "active": "active",
+      "closed": "closed",
+      "invited": "invited",
+      "accepted": "accepted",
+      "confirmed": "confirmed",
+      "revoked": "revoked",
+      "name": "Name",
+      "hint": "Hint",
+      "key": "Key",
+      "publicKey": "Public key",
+      "privateKey": "Private key",
+      "stamp": "Stamp",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterations",
+      "memory": "Memory",
+      "parallelism": "Parallelism",
+      "created": "Created",
+      "revision": "Revision",
+      "expires": "Expires",
+      "identifier": "Identifier",
+      "account": "Account",
+      "type": "Type",
+      "refresh": "Refresh",
+      "seen": "Seen",
+      "billingEmail": "Billing email",
+      "groups": "Groups",
+      "organization": "Organization",
+      "role": "Role",
+      "source": "Source",
+      "accessAll": "Access all",
+      "collections": "Collections",
+      "externalId": "External id",
+      "kind": "Kind",
+      "folder": "Folder",
+      "favorite": "Favorite",
+      "data": "Data",
+      "deleted": "Deleted",
+      "places": "Places",
+      "value": "Value"
     }
   },
   "webdav": {
@@ -392,6 +504,10 @@
           "path": "Path"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "My files",
+      "sharedFiles": "Shared files"
     }
   }
 }

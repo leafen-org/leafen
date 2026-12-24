@@ -1,7 +1,6 @@
 // A bundle being added to a channel, as the channel shows it meanwhile
-// (Slack's "#채널 설정 — 채널이 준비되면 알림을 받게 됩니다"), then for a
-// moment that it is ready: until then, or until the reader says "확인" and
-// goes on while it is made.
+// ("#채널 설정"), then for a moment that it is ready: until then, or until the
+// reader says "확인" and goes on while it is made.
 import { useSyncExternalStore } from "react";
 
 export type Setting = "" | "running" | "done";
@@ -16,7 +15,7 @@ export function settingUp(channel: string, state: Setting) {
   if (state === "") states.delete(channel);
   else if (state === "running" || states.has(channel)) states.set(channel, state);
   tell();
-  // "준비가 완료되었습니다" stands a moment, as Slack's does, then the messages come back.
+  // That it is ready stands a moment, then the messages come back.
   if (state === "done") setTimeout(() => states.get(channel) === "done" && settingUp(channel, ""), 1500);
 }
 

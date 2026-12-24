@@ -1,53 +1,50 @@
 {
-  "searchActions": "Tìm kiếm hành động…",
-  "searchPageActions": "Tìm kiếm hành động…",
+  "searchActions": "Tìm hành động…",
+  "searchPageActions": "Tìm hành động…",
   "noResults": "Không có kết quả",
   "themeAndLayout": "Giao diện & bố cục",
-  "more": "Thêm",
+  "more": "Tùy chọn khác",
   "sections": {
     "page": "Trang",
-    "fontStyle": "Kiểu phông chữ",
+    "fontStyle": "Kiểu chữ",
     "theme": "Giao diện",
     "style": "Kiểu"
   },
   "aria": {
-    "closeDatabaseRowActions": "Đóng hành động hàng cơ sở dữ liệu",
-    "closePageActions": "Đóng hành động trang",
-    "databaseRowActionsFor": "Hành động hàng cơ sở dữ liệu cho {{title}}",
-    "pageActionsFor": "Hành động trang cho {{title}}",
+    "databaseRowActionsFor": "Hành động cho hàng cơ sở dữ liệu {{title}}",
+    "pageActionsFor": "Hành động cho trang {{title}}",
     "pageFont": "Phông chữ trang"
   },
   "actions": {
-    "addToFavorites": "Thêm vào mục Yêu thích",
+    "addToFavorites": "Thêm vào Yêu thích",
     "leave": "Rời khỏi",
-    "removeFromFavorites": "Xóa khỏi mục Yêu thích",
-    "unfavorite": "Xóa khỏi mục Yêu thích",
+    "removeFromFavorites": "Xóa khỏi Yêu thích",
+    "unfavorite": "Xóa khỏi Yêu thích",
     "editIcon": "Chỉnh sửa biểu tượng",
     "editProperties": "Chỉnh sửa thuộc tính",
     "openIn": "Mở trong",
-    "newTab": "Tab mới",
+    "newTab": "Mở trong tab mới",
     "openInNewTab": "Mở trong tab mới",
-    "openInSidePeek": "Mở ở chế độ xem nhanh bên",
+    "openInSidePeek": "Mở ở chế độ xem nhanh bên cạnh",
     "copyLink": "Sao chép liên kết",
-    "copyAllLinks": "Sao chép liên kết đến tất cả",
-    "duplicate": "Sao chép",
+    "copyAllLinks": "Sao chép mọi liên kết",
+    "duplicate": "Nhân bản",
     "moveTo": "Di chuyển đến",
     "moveToTrash": "Chuyển vào Thùng rác",
     "rename": "Đổi tên",
     "import": "Nhập",
-    "mergeCSV": "Hợp nhất với tệp CSV",
+    "mergeCSV": "Hợp nhất với CSV",
     "unlockPage": "Mở khóa trang",
     "lockPage": "Khóa trang",
     "pageHistory": "Lịch sử phiên bản",
     "undo": "Hoàn tác",
     "archive": "Lưu trữ",
-    "unarchive": "Hủy lưu trữ",
+    "unarchive": "Bỏ lưu trữ",
     "export": "Xuất",
-    "duplicateWithContent": "Sao chép kèm nội dung",
-    "duplicateWithoutContent": "Sao chép không bao gồm nội dung",
-    "duplicateToPrivate": "Sao chép vào mục Riêng tư",
+    "duplicateWithContent": "Nhân bản kèm nội dung",
+    "duplicateWithoutContent": "Nhân bản không kèm nội dung",
+    "duplicateToPrivate": "Nhân bản vào Riêng tư",
     "unlockForMe": "Mở khóa cho tôi",
-    "lockForMeAgain": "Khóa lại cho tôi",
     "suggestEdits": "Đề xuất chỉnh sửa",
     "stopSuggesting": "Dừng",
     "connections": "Kết nối",
@@ -57,26 +54,26 @@
     "databaseLock": "Khóa cơ sở dữ liệu",
     "viewLock": "Khóa chế độ xem",
     "customizeLayout": "Tùy chỉnh bố cục",
-    "presentationMode": "Trình bày",
+    "presentationMode": "Trình chiếu",
     "beta": "Beta",
     "readLog": "Lịch sử đọc",
     "send": "Gửi"
   },
   "dimmed": {
-    "copyContents": "Khách không có quyền truy cập đầy đủ không thể sao chép nội dung của trang này.",
-    "export": "Khách không có quyền truy cập đầy đủ không thể xuất trang này.",
+    "copyContents": "Khách không có toàn quyền truy cập không thể sao chép nội dung của trang này.",
+    "export": "Khách không có toàn quyền truy cập không thể xuất trang này.",
     "copyContentsOff": "Tổ chức của bạn hoặc không gian nhóm của trang này đã tắt tính năng xuất nên cũng không thể sao chép nội dung của trang.",
     "exportsOff": "Tổ chức của bạn hoặc không gian nhóm của trang này đã tắt tính năng xuất.",
-    "move": "Di chuyển trang này cần có quyền truy cập đầy đủ vào trang.",
-    "moveAbove": "Để di chuyển trang này, bạn cần quyền chỉnh sửa trang ở phía trên.",
-    "trash": "Để chuyển trang này vào Thùng rác, bạn cần quyền chỉnh sửa trang ở trên."
+    "move": "Để di chuyển trang này, bạn cần toàn quyền truy cập trang.",
+    "moveAbove": "Để di chuyển trang này, bạn cần quyền chỉnh sửa trang cha của trang này.",
+    "trash": "Để chuyển trang này vào Thùng rác, bạn cần quyền chỉnh sửa trang cha của trang này."
   },
   "customize": {
-    "pageComments": "Lượt thảo luận trên trang",
+    "pageComments": "Thảo luận trang",
     "tableOfContents": "Mục lục",
     "inlineComments": "Bình luận nội tuyến",
     "inlineDefault": "Mặc định",
-    "inlineMinimal": "Tối thiểu"
+    "inlineMinimal": "Tối giản"
   },
   "fonts": {
     "default": "Mặc định",
@@ -85,15 +82,15 @@
   },
   "style": {
     "smallText": "Chữ nhỏ",
-    "fullWidth": "Bề rộng tối đa"
+    "fullWidth": "Toàn chiều rộng"
   },
   "meta": {
     "wordCount_other": "{{count}} từ",
     "cannotEdit": "Trang này bị hạn chế nên bạn không thể chỉnh sửa."
   },
   "toast": {
-    "subscribedAllComments": "Đã đăng ký tất cả bình luận",
-    "subscribedRepliesAndMentions": "Đã đăng ký lượt trả lời và @đề cập",
+    "subscribedAllComments": "Đã đăng ký nhận tất cả bình luận",
+    "subscribedRepliesAndMentions": "Đã đăng ký nhận câu trả lời và lượt nhắc đến",
     "copiedLink": "Đã sao chép liên kết trang vào khay nhớ tạm",
     "couldntChangeIcon": "Không thể đổi biểu tượng",
     "couldntChangeCover": "Không thể thay đổi ảnh bìa",
@@ -106,54 +103,52 @@
     "couldntRestorePage": "Không thể khôi phục trang",
     "couldntMoveToTrash": "Không thể chuyển vào Thùng rác",
     "couldntLeavePage": "Không thể rời khỏi trang",
-    "archivedPage": "Trang đã lưu trữ",
+    "archivedPage": "Đã lưu trữ trang",
     "couldntArchivePage": "Không thể lưu trữ trang",
-    "couldntUnarchivePage": "Không thể hủy lưu trữ trang",
+    "couldntUnarchivePage": "Không thể bỏ lưu trữ trang",
     "couldntUpdateNotifications": "Không thể cập nhật thông báo",
     "deletedPageForever": "Đã xóa vĩnh viễn",
-    "legalHoldKeepsPage": "Trang này đang được bảo vệ bởi một lệnh lưu giữ pháp lý đang có hiệu lực nên không thể xóa. Có thể xóa trang sau khi lệnh lưu giữ được gỡ bỏ.",
+    "legalHoldKeepsPage": "Trang này đang được một lệnh lưu giữ pháp lý bảo vệ nên không thể xóa. Có thể xóa trang sau khi lệnh lưu giữ được gỡ.",
     "couldntDeletePageForever": "Không thể xóa trang",
     "pageGoneMeanwhile": "Trong lúc đó, trang này đã bị xóa vĩnh viễn ở nơi khác hoặc bạn không còn mở được trang này nữa.",
     "destinationGoneMeanwhile": "Trang mà bạn đang di chuyển đến đã bị xóa vĩnh viễn trong lúc đó hoặc bạn không còn mở được trang đó nữa.",
-    "couldntChangePageLock": "Không thể thay đổi khóa trang",
-    "couldntChangeLockForMe": "Không thể thay đổi khóa trang cho bạn",
+    "couldntChangePageLock": "Không thể thay đổi trạng thái khóa của trang",
+    "couldntChangeLockForMe": "Không thể thay đổi trạng thái khóa trang cho riêng bạn",
     "copiedContents": "Đã sao chép nội dung trang",
     "couldntCopyContents": "Không thể sao chép nội dung trang",
     "nothingToCopy": "Không có gì trên trang này để sao chép",
     "alreadyDuplicatingPage": "Trang này đang được nhân bản. Bản sao sẽ xuất hiện trong thanh bên khi hoàn tất.",
-    "couldntConvertToTeamspace": "Không thể đặt trang làm không gian nhóm"
+    "couldntConvertToTeamspace": "Không thể chuyển trang thành không gian nhóm"
   },
   "leaveKeepsFullAccess": {
-    "message": "Bạn là người duy nhất có quyền truy cập đầy đủ vào trang này. Hãy cấp quyền truy cập đầy đủ cho người khác trước khi rời trang này, hoặc chuyển trang vào Thùng rác.",
+    "message": "Bạn là người duy nhất có toàn quyền truy cập trang này. Hãy cấp toàn quyền truy cập cho người khác trước khi rời trang này, hoặc chuyển trang vào Thùng rác.",
     "ok": "OK"
   },
   "notify": {
-    "label": "Thông báo cho tôi",
-    "allComments": "Tất cả bình luận",
-    "repliesAndMentions": "Lượt trả lời và @đề cập",
-    "allUpdates": "Tất cả cập nhật",
+    "label": "Báo cho tôi",
+    "allComments": "Mọi bình luận",
+    "repliesAndMentions": "Câu trả lời và lượt nhắc đến",
+    "allUpdates": "Mọi cập nhật",
     "shortAll": "Bình luận",
     "shortAllUpdates": "Tất cả",
-    "shortMentions": "Lượt đề cập",
-    "allUpdatesHint": "Tất cả bình luận và thay đổi thuộc tính",
+    "shortMentions": "Nhắc đến",
+    "allUpdatesHint": "Mọi bình luận và thay đổi thuộc tính",
     "importantUpdates": "Cập nhật quan trọng",
     "shortImportant": "Quan trọng",
-    "importantUpdatesHint": "Tất cả bình luận và thay đổi về trạng thái, người được phân công hoặc hạn chót",
-    "loadFailed": "Không tải được"
+    "importantUpdatesHint": "Tất cả bình luận và thay đổi về trạng thái, người được giao hoặc ngày đến hạn",
+    "loadFailed": "Không thể tải"
   },
   "moveConfirm": {
-    "title": "Xác nhận di chuyển",
     "body": "Các giá trị này không thể di chuyển đến {{title}} và sẽ bị xóa:",
-    "confirm": "Vẫn di chuyển",
-    "cancel": "Hủy",
-    "checkFailed": "Không thể kiểm tra việc di chuyển"
+    "staysGone": "Hoàn tác việc di chuyển sẽ không khôi phục {{names}}.",
+    "confirm": "Vẫn di chuyển"
   },
-  "moveSearch": "Tìm kiếm trang và cơ sở dữ liệu",
+  "moveSearch": "Tìm trang và cơ sở dữ liệu",
   "moveTopLevel": "Gốc không gian làm việc",
   "developer": {
     "label": "Nhà phát triển",
     "copyPageId": "Sao chép ID trang",
-    "toggleBar": "Bật hoặc tắt thanh dành cho nhà phát triển",
+    "toggleBar": "Bật/tắt thanh nhà phát triển",
     "copiedPageId": "Đã sao chép ID trang",
     "couldntCopyPageId": "Không thể sao chép ID trang"
   },
@@ -162,10 +157,10 @@
     "appName": "{{name}} (ứng dụng)",
     "loadFailed": "Không thể tải các kết nối",
     "failed": "Không thể thay đổi kết nối",
-    "none": "Không",
-    "search": "Tìm kiếm kết nối",
+    "none": "Không có",
+    "search": "Tìm kết nối",
     "manage": "Quản lý kết nối",
-    "fullAccessOnly": "Chỉ những người có quyền truy cập đầy đủ mới có thể kết nối ứng dụng tại đây.",
+    "fullAccessOnly": "Chỉ những người có toàn quyền truy cập mới có thể kết nối ứng dụng tại đây.",
     "fromParent": "Đã kết nối qua trang cấp trên",
     "active": "Các kết nối đang hoạt động",
     "creator": "Được tạo bởi {{name}}",
@@ -176,12 +171,12 @@
     "source": "Kết nối qua",
     "capabilities": "Khả năng",
     "disconnect": "Ngắt kết nối",
-    "removeTitle": "Xóa {{name}}",
-    "removeDetail": "{{name}} sẽ bị ngắt kết nối khỏi trang này. Tiếp tục?",
-    "removeConfirm": "Xác nhận",
+    "removeTitle": "Gỡ {{name}}",
+    "removeDetail": "{{name}} sẽ bị ngắt kết nối khỏi trang này.",
+    "removeConfirm": "Ngắt kết nối",
     "added": "{{name}} giờ đây có thể truy cập trang này và các trang bên dưới.",
-    "unlinkInheritedTitle": "Bạn muốn ngắt kết nối {{name}} và ngừng theo dõi chia sẻ của trang gốc?",
-    "unlinkInheritedDetail": "Trang này sẽ ngừng theo dõi cài đặt chia sẻ của trang gốc và giữ cài đặt riêng của mình. Quản trị viên vẫn có thể khôi phục cài đặt của trang gốc sau này.",
+    "unlinkInheritedTitle": "Ngắt kết nối {{name}} và ngừng dùng chung cài đặt chia sẻ của trang cha?",
+    "unlinkInheritedDetail": "Trang này sẽ không còn theo cài đặt chia sẻ của trang cha mà giữ cài đặt riêng. Sau này quản trị viên vẫn có thể khôi phục cài đặt của trang cha.",
     "unlinkInheritedConfirm": "Ngắt kết nối và hủy liên kết",
     "capability": {
       "read_content": {
@@ -211,33 +206,33 @@
   },
   "trashDatabase": {
     "title": "Chuyển cơ sở dữ liệu vào Thùng rác?",
-    "detail": "Tất cả các trang sẽ được chuyển vào Thùng rác",
+    "detail": "Tất cả trang sẽ được chuyển vào Thùng rác",
     "detailSources_other": "{{count}} nguồn dữ liệu của nó cùng mọi trang bên trong sẽ được chuyển vào Thùng rác",
     "restore": "Khôi phục",
     "sprintsTitle": "Xóa {{name}}?",
-    "sprintsDetail": "Sprint {{name}} đang được kết nối. Bỏ lại chúng có thể gây ra sự cố sau khi chúng tách ra.",
+    "sprintsDetail": "Các sprint của {{name}} đang được kết nối. Nếu để chúng lại, việc tách rời có thể gây ra sự cố.",
     "sprintsAlone": "Chỉ xóa {{name}}",
-    "sprintsBoth": "Xóa cả Sprint {{name}}"
+    "sprintsBoth": "Xóa cả các sprint của {{name}}"
   },
   "trashRows": {
     "titleOne": "Chuyển mục này vào Thùng rác?",
     "titleMany": "Chuyển các mục này vào Thùng rác?",
     "detailOne_other": "{{count}} mục con bên dưới nó cũng sẽ vào Thùng rác",
     "detailMany_other": "{{count}} mục con bên dưới chúng cũng sẽ vào Thùng rác",
-    "detailUncounted": "Các mục phụ bên dưới nó cũng được chuyển vào Thùng rác."
+    "detailUncounted": "Các mục con bên dưới nó cũng sẽ vào Thùng rác"
   },
   "phone": {
     "page": "Trang",
     "title": "Hành động",
     "customize": "Tùy chỉnh trang",
     "updates": "Cập nhật trang",
-    "pageLocked": "Trang đã bị khóa"
+    "pageLocked": "Trang đã khóa"
   },
   "convert": {
     "teamspace": "Không gian nhóm",
     "teamspaceNote": "Không gian có thành viên và quyền truy cập riêng",
     "wiki": "Wiki",
-    "question": "Đặt trang này làm không gian nhóm?",
-    "detail": "Trang này, các trang phụ và những thành viên được chia sẻ trang sẽ được chuyển vào một không gian nhóm mới."
+    "question": "Chuyển trang này thành không gian nhóm?",
+    "detail": "Trang này, các trang con và những thành viên được chia sẻ trang sẽ được chuyển vào một không gian nhóm mới."
   }
 }

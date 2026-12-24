@@ -3,14 +3,11 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"log/slog"
-	"os"
 	"slices"
 	"strings"
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/servicelinks"
 )
@@ -18,8 +15,8 @@ import (
 // An administrator turns each service beside the pages off for the whole
 // server, as an organization's admin console turns a service off for
 // everyone: in "앱 관리" (Server admin → Apps), or, for a server set up by a script,
-// with LEAFEN_SERVICES given at its start, which then sets every service's
-// switch and shows them locked on that screen. Every service is on unless
+// with LEAFEN_SERVICES given at its start (service_switches_setting.go), which
+// then sets every service's switch and shows them locked on that screen. Every service is on unless
 // turned off; the pages are always on. A service needing another (Needs) is
 // off while that one is.
 //
@@ -37,10 +34,6 @@ import (
 // while both stay in every backup, restore, replica and copy, so turning it
 // on again brings back all it kept. What happens to the server's accounts
 // meanwhile waits for it to be on again (service_switch_waits.go).
-
-// servicesEnvironment, when set, names the services on at the server's
-// start, the pages with or without being named: "pages,messenger".
-const servicesEnvironment = "LEAFEN_SERVICES"
 
 // mountedServices are every service the program's entry mounted, on or off.
 var mountedServices []Service
@@ -85,33 +78,6 @@ func switchedServices() []Service {
 	return switched
 }
 
-// servicesFromEnvironment reads LEAFEN_SERVICES: whether it is set, and then
-// the services it leaves off, and the names in it no service mounted here
-// answers to.
-func servicesFromEnvironment() (set bool, off map[string]bool, unknown []string) {
-	value := strings.TrimSpace(os.Getenv(servicesEnvironment))
-	if value == "" {
-		return false, nil, nil
-	}
-	on := map[string]bool{}
-	for _, name := range strings.FieldsFunc(strings.ToLower(value), func(r rune) bool { return r == ',' || r == ' ' || r == ';' }) {
-		on[name] = true
-	}
-	off = map[string]bool{}
-	for _, service := range switchedServices() {
-		if !on[service.Name] {
-			off[service.Name] = true
-		}
-		delete(on, service.Name)
-	}
-	delete(on, account.AppPages)
-	for name := range on {
-		unknown = append(unknown, name)
-	}
-	slices.Sort(unknown)
-	return true, off, unknown
-}
-
 // storedServicesOff reads the services its administrators turned off, as
 // Server admin → Apps saved them; none on a server that never had the
 // setting.
@@ -154,8 +120,9 @@ func joinServiceNames(names map[string]bool) string {
 // wantedServicesOff are the services off as the server's environment, else
 // its administrators, set them, those needing one that's off with them.
 func wantedServicesOff(app core.App) (map[string]bool, error) {
-	set, off, _ := servicesFromEnvironment()
-	if !set {
+	setting := servicesFromEnvironment()
+	off := setting.off
+	if !setting.set {
 		stored, err := storedServicesOff(app)
 		if err != nil {
 			return nil, err
@@ -175,10 +142,7 @@ func wantedServicesOff(app core.App) (map[string]bool, error) {
 // before any service's file opens, which services are on: services holds
 // those alone from then, the files of those off stay closed and their links
 // read as none. A server started again in the same program reads them anew.
-func chooseServices(app core.App, logger *slog.Logger) error {
-	if _, _, unknown := servicesFromEnvironment(); len(unknown) > 0 && logger != nil {
-		logger.Warn(servicesEnvironment+" names services this server doesn't have; they are left out", "names", strings.Join(unknown, ","))
-	}
+func chooseServices(app core.App) error {
 	off, err := wantedServicesOff(app)
 	if err != nil {
 		return err

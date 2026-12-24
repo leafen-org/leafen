@@ -26,17 +26,19 @@
   "accessRequest_not-found": "Tiada halaman di sini untuk diminta.",
   "accessRequest_failed": "Permintaan tidak dapat dihantar. Cuba lagi.",
   "guestMFATitle": "Pengesahan 2 langkah diperlukan",
-  "guestMFABody": "Organisasi ini memerlukan tetamunya menggunakan pengesahan 2 langkah. Hidupkannya dalam tetapan keselamatan akaun anda untuk terus melihat.",
+  "guestMFABody": "Organisasi ini mewajibkan tetamunya menggunakan pengesahan 2 langkah. Hidupkannya dalam tetapan keselamatan akaun anda untuk terus melihat.",
   "guestMFAOpenSecurity": "Buka keselamatan akaun",
-  "guestMFAConfirmBody": "Log masuk ini tidak melalui pengesahan dua langkah. Masukkan kod daripada aplikasi pengesah anda untuk mengesahkannya.",
+  "guestMFAConfirmBody": "Log masuk ini tidak melalui pengesahan 2 langkah. Masukkan kod daripada aplikasi pengesah anda untuk mengesahkannya.",
   "guestMFACodeLabel": "Kod pengesahan",
   "guestMFAConfirm": "Sahkan",
   "guestMFAConfirmFailed": "Kod tidak betul. Cuba kod baharu.",
-  "guestMFAOthersBody_other": "{{count}} log masuk ke akaun anda tidak melalui pengesahan dua langkah. Log keluar semuanya untuk terus melihat.",
+  "guestMFAOthersBody_other": "{{count}} log masuk ke akaun anda tidak melalui pengesahan 2 langkah. Log keluar semuanya untuk terus melihat.",
   "guestMFASignOutOthers": "Log keluar sesi itu",
   "guestMFASignOutFailed": "Tidak dapat log keluar sesi itu. Cuba lagi.",
   "guestMFARetry": "Cuba lagi",
   "pageNotFoundTitle": "Halaman ini tidak dapat ditemui",
   "pageNotFoundBody": "Semak pautan. Halaman mungkin telah dipindahkan atau dipadamkan, atau anda tiada akses.",
-  "pageNotFoundBack": "Kembali ke kandungan saya"
+  "pageNotFoundBack": "Kembali ke kandungan saya",
+  "pageDeletedTitle": "Halaman ini telah dipadam",
+  "pageDeletedBody": "Halaman ini dipadam secara kekal di tempat lain dan tidak boleh dibuka lagi."
 }

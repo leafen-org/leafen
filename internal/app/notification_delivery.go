@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -32,6 +33,11 @@ type productNotificationProjection struct {
 	// ActorConnection names the connection whose write it is, when an
 	// integration's (noticeConnection); the actor stays its person.
 	ActorConnection string
+	// Anew marks a notification of something asked again once the one before
+	// under its key was over: it takes that one's place as a new one, unread,
+	// with a mail and a push of its own (giveNoticePlaces). Its ID is its
+	// own, not the key's, since the mail and the push sent are kept by it.
+	Anew bool
 }
 
 type storedProductNotificationIdentity struct {
@@ -87,6 +93,20 @@ func upsertProductNotifications(
 		}
 		positions[key] = len(normalized)
 		normalized = append(normalized, projection)
+	}
+	if slices.ContainsFunc(normalized, func(projection productNotificationProjection) bool { return projection.Anew }) {
+		if app.TxInfo() == nil {
+			// The one before goes and the new one comes, or neither.
+			count := 0
+			err := app.RunInTransaction(func(tx core.App) (err error) {
+				count, err = upsertProductNotifications(ctx, tx, normalized, now)
+				return err
+			})
+			return count, err
+		}
+		if err := giveNoticePlaces(ctx, app, normalized); err != nil {
+			return 0, err
+		}
 	}
 	params := dbx.Params{"now": now}
 	existingValues := make([]string, 0, len(normalized))
@@ -185,6 +205,28 @@ func upsertProductNotifications(
 		return 0, err
 	}
 	return len(normalized) - len(existing), nil
+}
+
+// giveNoticePlaces takes away the notifications whose place one asked anew
+// takes. What a mail, a push or an agent's inbox keeps of one is by its ID,
+// so the new one is told of again, and one still waiting to be sent of the
+// old isn't sent.
+func giveNoticePlaces(ctx context.Context, app core.App, projections []productNotificationProjection) error {
+	for _, projection := range projections {
+		if !projection.Anew {
+			continue
+		}
+		if _, err := app.DB().NewQuery(`
+			DELETE FROM {{leafen_notifications}}
+			WHERE [[workspace_id]] = {:workspaceId} AND [[user_id]] = {:userId} AND [[activity_key]] = {:activityKey}
+				AND [[id]] <> {:id}
+		`).WithContext(ctx).Bind(dbx.Params{
+			"workspaceId": projection.WorkspaceID, "userId": projection.UserID, "activityKey": projection.ActivityKey, "id": projection.ID,
+		}).Execute(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func upsertProductNotification(

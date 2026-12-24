@@ -1,6 +1,6 @@
 {
-  "unknown": "නොදන්නා පරිශීලක",
-  "notionUser": "Notion {{identifier}} පරිශීලක",
+  "unknown": "නොදන්නා පරිශීලකයා",
+  "notionUser": "Notion පරිශීලකයා {{identifier}}",
   "you": "ඔබ",
   "youSuffix": "ඔබ",
   "roles": {
@@ -12,7 +12,7 @@
     "guest": "අමුත්තා"
   },
   "statuses": {
-    "deactivated": "අක්‍රීයයි"
+    "deactivated": "අක්‍රියයි"
   },
   "avatarIcons": {
     "cat": "පූසා",
@@ -34,7 +34,7 @@
     "leaf": "කොළය",
     "palm": "පොල් ගස",
     "plant": "පෝච්චි පැළය",
-    "acorn": "අක්‍රෝන්",
+    "acorn": "ඕක් ගෙඩිය",
     "clover": "ක්ලෝවර්",
     "coffee": "කෝපි",
     "icecream": "අයිස්ක්‍රීම්",
@@ -45,7 +45,7 @@
     "cookie": "කුකී",
     "pizza": "පීසා",
     "cake": "කේක්",
-    "avocado": "ඇවකාඩෝ",
+    "avocado": "අලිගැට පේර",
     "popcorn": "පොප්කෝන්",
     "guitar": "ගිටාරය",
     "note": "සංගීත ස්වරය",
@@ -55,7 +55,7 @@
     "basketball": "පැසිපන්දු",
     "rocket": "රොකට්",
     "plane": "කඩදාසි යානය",
-    "train": "දුම්රිය",
+    "train": "දුම්‍රිය",
     "sailboat": "රුවල් බෝට්ටුව",
     "bicycle": "පාපැදිය",
     "balloon": "බැලූනය",

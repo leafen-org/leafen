@@ -107,7 +107,10 @@ func changeDatabaseTemplateTrash(
 			if errors.Is(err, errDatabaseToolbarConfigConflict) {
 				return errDatabaseRowPageConflict
 			}
-			return err
+			if err != nil {
+				return err
+			}
+			return settleWaitingComments(txApp)
 		}
 		if _, err := authorizeWorkspace(txApp, principalID, authority.WorkspaceID, permissionWorkspaceOwner); err != nil {
 			return err

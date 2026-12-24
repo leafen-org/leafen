@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+
+	"leafen.org/leafen/internal/meant"
 )
 
 // An app installed on the server acts as the person who uses it, and only
@@ -128,6 +130,11 @@ type AppQuestion struct {
 	// Final is one that can't be undone.
 	Final    bool   `json:"final,omitempty"`
 	Language string `json:"language"`
+	// Means is Does, Details and Effect by what each line means, for a
+	// screen that says them in its person's language (internal/meant): the
+	// sentences are Korean or English alone. A line without a meaning reads
+	// as its sentence there.
+	Means *meant.Question `json:"means,omitempty"`
 	// Kind names what kind of change it is among the service's own, such as
 	// "files.delete": an agent's person may then say yes to that kind for an
 	// hour (app.Service's AgentAsks). "" offers them this once alone.
@@ -136,6 +143,21 @@ type AppQuestion struct {
 	// says — one handed everything without asking too — and never for an
 	// hour: installing an app on the server, say.
 	Always bool `json:"-"`
+}
+
+// Say has a question say its lines: as sentences in language, and by what
+// each means.
+func (question *AppQuestion) Say(language string, does meant.Line, details, effect []meant.Line) {
+	question.Does, question.Details, question.Effect = does.In(language), nil, ""
+	for _, line := range details {
+		question.Details = append(question.Details, line.In(language))
+	}
+	said := make([]string, 0, len(effect))
+	for _, line := range effect {
+		said = append(said, line.In(language))
+	}
+	question.Effect = strings.Join(said, " ")
+	question.Means = meant.Asked(does, details, effect)
 }
 
 // Key names a question by all it says: a yes is to that, and a request that
@@ -159,11 +181,11 @@ func (AppRefusal) Error() string { return "the service refuses it" }
 
 // AppService is a service an app may ask a person to let it use. Says,
 // where set, is what letting an app do that much there means, beyond reading
-// or changing as the person — a line they read before they let it, in their
-// language; "" for nothing more.
+// or changing as the person — a line they read before they let it; none for
+// nothing more.
 type AppService struct {
 	Name, Title string
-	Says        func(language string, may AppMay) string
+	Says        func(may AppMay) meant.Line
 }
 
 // AppWorkspace is a workspace of the pages an app reaches as a person.

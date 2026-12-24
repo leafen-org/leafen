@@ -1,0 +1,12 @@
+{
+  "title": "Forbind en konto",
+  "body": "Forbind din konto hos {service} med den Leafen, der tilhører {name}",
+  "app": "Appen {app} kommer til at bruge denne konto.",
+  "help": "Vælg kun Forbind, hvis du selv har startet dette. Hvis navnet ikke er dit, skal du vælge Annuller.",
+  "connect": "Forbind",
+  "cancel": "Annuller",
+  "trialTitle": "Test et login",
+  "trialBody": "Vis {name}, hvad {service} oplyser om dig",
+  "trialHelp": "Vælg kun Vis, hvis du selv er ved at teste dette login. Hvis navnet ikke er dit, skal du vælge Annuller.",
+  "trialConnect": "Vis"
+}

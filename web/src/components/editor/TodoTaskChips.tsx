@@ -14,6 +14,7 @@ import {
   todoAssignees, todoAssigneesChange, todoDue, todoDueChange, todoDueLabel, todoDueOnReaderClock, useTodoMenuPreview, type TodoDue,
 } from "./todoTask";
 import styles from "./TodoTaskChips.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { inlineStartX } from "@/lib/readingDirection";
 
 type TaskProps = {
@@ -73,7 +74,7 @@ function TodoTaskChips({ adapter, block, run }: TaskProps) {
   };
   const shownPeople = preview?.userId && !assignees.includes(preview.userId) ? [...assignees, preview.userId] : assignees;
   const shownDue: TodoDue | null = preview?.due ?? due;
-  const names = assignees.map((id) => personLabel(id, adapter.mentionSnapshot?.currentUserId, false)).join(", ");
+  const names = listed(assignees.map((id) => personLabel(id, adapter.mentionSnapshot?.currentUserId, false)));
   if (!editable && !assignees.length && !due) return null;
   const addPerson = editable && !assignees.length && !preview?.userId, addDue = editable && !due && !preview?.due;
   return (

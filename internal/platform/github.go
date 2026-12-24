@@ -67,22 +67,23 @@ func (service *Service) fromGitHub(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusBadRequest, "github_package_refused", err.Error())
 		return
 	}
-	pack, err := readPackage(got.Data)
+	pack, err := service.readForHere(got.Data)
 	if err != nil {
-		refuse(response, http.StatusBadRequest, "package_invalid", err.Error())
+		refuseAs(response, packageRefused("package_invalid", err))
 		return
 	}
 	if asked.App != "" && pack.Manifest.Slug != asked.App {
 		refuse(response, http.StatusConflict, "github_release_other_app", "The repository's newest release is another app's.")
 		return
 	}
-	if err := service.follows(request.Context(), pack); err != nil {
+	if err := service.installsHere(request.Context(), pack); err != nil {
 		refuseInstall(response, pack, err)
 		return
 	}
 	from := source{Kind: sourceGitHub, Repo: got.Repo, Tag: got.Tag}
 	if asked.SHA256 == "" {
-		about := service.packageAbout(request.Context(), pack, service.language(request.Context(), identity.UserID))
+		nothingChanged(request.Context())
+		about := service.packageAbout(request.Context(), pack, from, service.language(request.Context(), identity.UserID))
 		about["source"], about["file"], about["sha256"] = from, got.File, got.SHA256
 		answer(response, about)
 		return
@@ -98,10 +99,5 @@ func (service *Service) fromGitHub(response http.ResponseWriter, request *http.R
 	if service.refusedRevoked(response, request.Context(), pack) {
 		return
 	}
-	if err := service.install(request.Context(), pack, identity.UserID, from); err != nil {
-		refuseInstall(response, pack, err)
-		return
-	}
-	answer(response, map[string]any{"ok": true, "slug": pack.Manifest.Slug, "version": pack.Manifest.Version, "digest": pack.Digest,
-		"signedBy": pack.SignedBy, "source": from})
+	service.installReviewed(response, request, identity, pack, from, map[string]any{"source": from})
 }

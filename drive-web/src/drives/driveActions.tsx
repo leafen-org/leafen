@@ -1,5 +1,6 @@
 // What can be done to a shared drive, from its row in the list and from the
 // menu under its name: members, settings, theme, name, hiding, deleting.
+import { boldWords, sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useMemo } from "react";
 import { api, type SharedDrive } from "../api";
 import { Dialog, PromptDialog } from "../dialogs/Dialog";
@@ -9,6 +10,7 @@ import { DriveLabels } from "../labels/DriveLabels";
 import { searchWithin } from "../files/searchQuery";
 import { labelsMayBe } from "../labels/labelsApi";
 import type { MenuItem } from "../Menu";
+import { menuInOrder } from "../menuOrder";
 import { go } from "../router";
 import { guideUrl } from "../shell/guide";
 import { useDrive } from "../state";
@@ -65,7 +67,7 @@ export function useDriveActions() {
         refreshAside();
       },
       remove(drive: SharedDrive) {
-        // As the original asks: 560 across, its gravest words in bold, a way to read more, and Delete a text button with the keyboard on it.
+        // The question is 560 across, its gravest words in bold, a way to read more, and Delete a text button with the keyboard on it.
         openDialog(
           <Dialog
             wide="options"
@@ -102,15 +104,13 @@ export function useDriveActions() {
             }
           >
             <p className="dialog-text drive-delete-said">
-              {t("drives.deleteBefore", { name: drive.name })}
-              <strong>{t("drives.deleteStrong")}</strong>
-              {t("drives.deleteAfter")}
+              {sentencePlaces({ name: drive.name }, (at) => t("drives.deleteBody", at), boldWords)}
               <a href={guideUrl("shared-drives")} target="_blank" rel="noreferrer">{t("share.learnMore")}</a>
             </p>
           </Dialog>,
         );
       },
-      /** The menu of a shared drive, as the original's under its name and on its row. */
+      /** The menu of a shared drive, under its name and on its row. */
       menu(drive: SharedDrive): MenuItem[] {
         const can = drive.capabilities;
         const show = (tab: "details" | "activity", part?: "limits") => {
@@ -119,16 +119,21 @@ export function useDriveActions() {
           setDetailsPart(part ?? null);
           setDetailsOpen(true);
         };
-        return [
-          { label: t(can.canManageMembers ? "drives.manageMembers" : "drives.viewMembers"), icon: "people", onSelect: () => actions.members(drive) },
-          { label: t("drives.emailMembers"), icon: "mail", onSelect: () => actions.email(drive) },
-          { label: t("drives.settings"), icon: "settings", onSelect: () => actions.members(drive, "settings") },
-          // A drive's labels are its managers' to manage, as the original greys them for everyone else.
-          {
-            label: t("drives.labels"), icon: "tune", disabled: !labelsMayBe() || !can.canManageMembers, tip: can.canManageMembers ? undefined : t("drives.labelsRefused"),
-            onSelect: () => openDialog(<DriveLabels name={drive.name} />),
-          },
-          {
+        return menuInOrder("drive", [
+          ["members", { label: t(can.canManageMembers ? "drives.manageMembers" : "drives.viewMembers"), icon: "people", onSelect: () => actions.members(drive) }],
+          ["email-members", { label: t("drives.emailMembers"), icon: "mail", onSelect: () => actions.email(drive) }],
+          ["info", {
+            label: t("drives.info"),
+            icon: "info",
+            items: [
+              { label: t("drives.details"), icon: "info", shortcut: shownKey("⌘V D"), onSelect: () => show("details") },
+              { label: t("drives.restrictions"), icon: "shield", onSelect: () => show("details", "limits") },
+              { label: t("drives.activity"), icon: "activity", shortcut: shownKey("⌘V A"), onSelect: () => show("activity") },
+              { label: t("drives.searchWithin", { name: drive.name }), icon: "search", onSelect: () => go(searchWithin(drive.id)) },
+            ],
+          }],
+          ["drive-trash", { label: t("drives.trash"), icon: "trash", onSelect: () => go(`/drive/trash/${drive.id}`) }],
+          ["theme", {
             label: t("drives.theme"),
             icon: "palette",
             disabled: !can.canChangeDriveBackground,
@@ -139,34 +144,27 @@ export function useDriveActions() {
                   { label: t("drives.themeCustom"), icon: "upload", onSelect: () => openDialog(<PictureTheme drive={drive} />) },
                 ]
               : undefined,
-          },
-          {
+          }],
+          ["rename", {
             label: t("drives.rename"), icon: "edit", shortcut: oneKey("⌥⌘E"), disabled: !can.canRenameDrive, tip: can.canRenameDrive ? undefined : t("drives.renameRefused"),
             onSelect: () => actions.rename(drive),
-          },
-          {
-            label: t("drives.info"),
-            icon: "info",
-            items: [
-              { label: t("drives.details"), icon: "info", shortcut: shownKey("⌘V D"), onSelect: () => show("details") },
-              { label: t("drives.restrictions"), icon: "shield", onSelect: () => show("details", "limits") },
-              { label: t("drives.activity"), icon: "activity", shortcut: shownKey("⌘V A"), onSelect: () => show("activity") },
-              { label: t("drives.searchWithin", { name: drive.name }), icon: "search", onSelect: () => go(searchWithin(drive.id)) },
-            ],
-          },
-          "separator",
-          drive.hidden
+          }],
+          // A drive's labels are its managers' to manage, greyed for everyone else.
+          ["drive-labels", {
+            label: t("drives.labels"), icon: "tune", disabled: !labelsMayBe() || !can.canManageMembers, tip: can.canManageMembers ? undefined : t("drives.labelsRefused"),
+            onSelect: () => openDialog(<DriveLabels name={drive.name} />),
+          }],
+          ["drive-settings", { label: t("drives.settings"), icon: "settings", onSelect: () => actions.members(drive, "settings") }],
+          ["hide-drive", drive.hidden
             ? { label: t("drives.unhide"), icon: "eye", onSelect: () => void actions.hide(drive, false) }
-            : { label: t("drives.hide"), icon: "eye", onSelect: () => void actions.hide(drive, true) },
-          "separator",
-          { label: t("drives.trash"), icon: "trash", onSelect: () => go(`/drive/trash/${drive.id}`) },
-          {
-            // A manager may delete only an empty drive; the others not at all — each told why, as the original.
+            : { label: t("drives.hide"), icon: "eye", onSelect: () => void actions.hide(drive, true) }],
+          ["delete", {
+            // A manager may delete only an empty drive; the others not at all — each told why.
             label: t("drives.delete"), icon: "close", disabled: !can.canDeleteDrive,
             tip: can.canDeleteDrive ? undefined : t(can.canManageMembers ? "drives.deleteNotEmpty" : "drives.deleteRefused"),
             onSelect: () => actions.remove(drive),
-          },
-        ];
+          }],
+        ]);
       },
     };
     return actions;

@@ -15,8 +15,9 @@ func messageChanged(channel store.Channel, now messageWire, before *messageWire,
 }
 
 // messageDeleted is the live line's word that a message (deleted, its time)
-// was deleted, as Slack's message_deleted; at is when.
-func messageDeleted(channel store.Channel, deleted int64, at string) realtime.Event {
+// was deleted, as Slack's message_deleted; at is when, and thread, of a
+// reply, its thread's first message as it stands without it.
+func messageDeleted(channel store.Channel, deleted int64, thread map[string]any, at string) realtime.Event {
 	return realtime.Event(slackapi.Fields(messageDeletedEventWire{Type: "message", Subtype: "message_deleted", Hidden: true,
-		Channel: channel.ID, ChannelType: channelType(channel.Kind), DeletedTS: store.TS(deleted), TS: at, EventTS: at}))
+		Channel: channel.ID, ChannelType: channelType(channel.Kind), DeletedTS: store.TS(deleted), Thread: thread, TS: at, EventTS: at}))
 }

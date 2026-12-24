@@ -6,7 +6,7 @@
   "keysFor": "Teclas para {{action}}",
   "more": "mais…",
   "search": "Pesquisar…",
-  "clearSearch": "Limpar entrada",
+  "clearSearch": "Limpar campo",
   "noResults": "Nenhum resultado encontrado",
   "noResultsHint": "Pesquise com outra palavra ou veja as categorias acima.",
   "tabs": {
@@ -27,7 +27,7 @@
   },
   "groups": {
     "at": "Comandos com @",
-    "plus": "Criar comandos",
+    "plus": "Comandos com +",
     "bracket": "Comandos com [[",
     "basic": "Básico",
     "inline": "Em linha",
@@ -44,8 +44,8 @@
       "navigateForward": "Avançar uma página",
       "peekAbove": "Pré-visualizar o conteúdo acima",
       "peekBelow": "Pré-visualizar o conteúdo abaixo",
-      "toggleTheme": "Alternar modo escuro",
-      "toggleHighContrast": "Alternar o modo de alto contraste"
+      "toggleTheme": "Ativar/desativar o modo escuro",
+      "toggleHighContrast": "Ativar/desativar o modo de alto contraste"
     },
     "createStyle": {
       "insertLine": "Inserir linha de texto",
@@ -60,10 +60,10 @@
       "clearFormatting": "Limpar a formatação do texto selecionado",
       "indent": "Aumentar avanço",
       "unindent": "Diminuir avanço",
-      "turnInto": "Transformar o bloco noutro tipo",
+      "turnInto": "Converter o bloco noutro tipo",
       "zoomIn": "Ampliar",
       "zoomOut": "Reduzir",
-      "openParentPage": "Ir para a página principal",
+      "openParentPage": "Ir para a página superior",
       "duplicateBlock": "Duplicar blocos selecionados"
     },
     "editMove": {
@@ -81,7 +81,7 @@
       "editBlock": "Editar/alterar blocos selecionados",
       "moveBlockUp": "Mover o bloco selecionado para cima",
       "moveBlockDown": "Mover o bloco selecionado para baixo",
-      "toggleAllToggles": "Expandir/fechar todas as listas de alternância",
+      "toggleAllToggles": "Expandir/fechar todas as listas recolhíveis",
       "highlight": "Realçar o texto selecionado"
     },
     "markdown": {
@@ -94,8 +94,8 @@
       "heading3": "Criar título H3",
       "bulleted": "Criar lista com marcas",
       "numbered": "Criar lista numerada",
-      "todo": "Criar caixa de tarefas",
-      "toggle": "Criar lista de alternância",
+      "todo": "Criar caixa de verificação de tarefa",
+      "toggle": "Criar lista recolhível",
       "quote": "Criar bloco de citação"
     },
     "commands": {
@@ -105,7 +105,7 @@
       "remind": "Adicionar um lembrete",
       "subPage": "Criar uma subpágina",
       "newPage": "Criar nova página noutro local",
-      "pageLink": "Ligação para uma página"
+      "pageLink": "Link para uma página"
     },
     "slash": {
       "text": "Criar bloco de texto",
@@ -113,8 +113,8 @@
       "bulleted": "Criar lista com marcas",
       "numbered": "Criar lista numerada",
       "todo": "Criar lista de tarefas",
-      "toggle": "Criar lista de alternância",
-      "divider": "Criar separador",
+      "toggle": "Criar lista recolhível",
+      "divider": "Criar divisor",
       "quote": "Criar bloco de citação",
       "heading1": "Criar título H1",
       "heading2": "Criar título H2",
@@ -126,7 +126,7 @@
       "emoji": "Abrir seletor de emojis",
       "image": "Carregar ou incorporar imagem",
       "pdf": "Incorporar PDF",
-      "bookmark": "Criar marcador web",
+      "bookmark": "Criar marcador Web",
       "video": "Carregar ou incorporar vídeo",
       "audio": "Carregar ou incorporar áudio",
       "code": "Criar bloco de código",
@@ -137,7 +137,7 @@
       "delete": "Eliminar bloco atual",
       "toc": "Criar índice",
       "button": "Criar botão de modelo",
-      "breadcrumb": "Inserir menu de navegação",
+      "breadcrumb": "Inserir caminho",
       "math": "Adicionar equação matemática"
     }
   },
@@ -153,11 +153,11 @@
     "sharePage": "Abrir o menu de partilha",
     "navigateBack": "Retroceder uma página",
     "navigateForward": "Avançar uma página",
-    "toggleTheme": "Alternar modo escuro",
-    "openParentPage": "Abrir página principal",
+    "toggleTheme": "Ativar/desativar o modo escuro",
+    "openParentPage": "Abrir página superior",
     "movePage": "Mover a página atual",
-    "renamePage": "Renomear a página atual",
-    "toggleSidebar": "Alternar barra lateral",
+    "renamePage": "Mudar o nome da página atual",
+    "toggleSidebar": "Mostrar/ocultar barra lateral",
     "openInbox": "Abrir caixa de entrada",
     "closeSidePanel": "Fechar painel",
     "previousPeekPage": "Página anterior",
@@ -167,7 +167,7 @@
     "underline": "Sublinhado",
     "strikethrough": "Rasurado",
     "inlineCode": "Código em linha",
-    "addLink": "Adicionar ligação",
+    "addLink": "Adicionar link",
     "addComment": "Adicionar comentário",
     "moveBlock": "Mover bloco para outra página",
     "copyBlockLink": "Copiar link do bloco",
@@ -178,18 +178,18 @@
     "moveBlockDown": "Mover o bloco selecionado para baixo",
     "blockColor": "Aplicar última cor utilizada",
     "openBlockMenu": "Abrir ações do bloco",
-    "toggleAllToggles": "Expandir/fechar todos os alternadores",
+    "toggleAllToggles": "Expandir/fechar todas as listas recolhíveis",
     "suggestEdits": "Sugerir edições",
     "inlineEquation": "Equação em linha",
     "clearFormatting": "Limpar formatação",
     "openInNewTab": "Abrir num novo separador",
     "presentPage": "Iniciar apresentação",
     "toggleCaption": "Legenda",
-    "imageLink": "Ligação da imagem",
+    "imageLink": "Link da imagem",
     "fullScreen": "Ecrã inteiro",
     "unsyncAllSynced": "Dessincronizar tudo",
-    "turnInto": "Transformar o bloco noutro tipo",
-    "toggleHighContrast": "Alternar o modo de alto contraste",
+    "turnInto": "Converter o bloco noutro tipo",
+    "toggleHighContrast": "Ativar/desativar o modo de alto contraste",
     "switchWorkspace": "Alternar entre espaços de trabalho"
   }
 }

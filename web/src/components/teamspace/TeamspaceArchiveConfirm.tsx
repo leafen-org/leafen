@@ -5,10 +5,12 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { WarningCircleIcon } from "@/icons/leafen";
 import styles from "./TeamspaceSettings.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { typedNameMatches } from "../../../../shared-web/src/typedName";
 
 /**
  * "이 팀스페이스를 보관하시겠습니까?": the teamspace's name typed in its own
- * box archives it; another name says what to type and stays.
+ * box archives it, as a keyboard types it (typedNameMatches); another name
+ * says what to type and stays.
  */
 export function TeamspaceArchiveConfirm({ name, onArchive, onClose }: {
   name: string; onArchive(): Promise<boolean>; onClose(): void;
@@ -27,7 +29,7 @@ export function TeamspaceArchiveConfirm({ name, onArchive, onClose }: {
 
   async function archive() {
     if (busy) return;
-    if (typed.trim() !== name.trim()) {
+    if (!typedNameMatches(typed, name)) {
       setMismatch(true);
       inputRef.current?.focus();
       return;

@@ -328,13 +328,14 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 		}
 		place += " (" + entity.Kind + ")"
 		kept = append(kept, workspaceImportArchiveKeptPeopleOf(entity.Value)...)
-		if err := inventoryWorkspaceImportArchiveFileReferences(tx, "", entity.Value); err != nil {
+		if whole, err := takeWorkspaceImportArchiveFiles(tx, entity.Kind, entity.Value); err != nil {
 			return workspaceImportAt(err, place)
-		}
-		if err := storeWorkspaceImportArchiveEntity(
-			tx, workspaceImportArchiveIDSalt(job.ID, payload), state.EntitySequence, state.Descriptor.FormatVersion, entity,
-		); err != nil {
-			return workspaceImportAt(err, place)
+		} else if whole {
+			if err := storeWorkspaceImportArchiveEntity(
+				tx, workspaceImportArchiveIDSalt(job.ID, payload), state.EntitySequence, state.Descriptor.FormatVersion, entity,
+			); err != nil {
+				return workspaceImportAt(err, place)
+			}
 		}
 		if streamed != nil {
 			_, err = io.Copy(hasher, io.NewSectionReader(file, dataOffset+state.EntityOffset, length))
@@ -367,6 +368,9 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 			}
 			return workspaceImportInvalid(fmt.Sprintf("%s's SHA-256 or its lines of each kind (pages, blocks, …) aren't what %s gives",
 				workspaceExportEntitiesPath, workspaceExportDescriptorPath))
+		}
+		if state.MissingFiles, err = workspaceImportArchiveMissing(tx); err != nil {
+			return err
 		}
 		state.Phase = workspaceImportArchivePreparePhaseTextMaterialize
 	}

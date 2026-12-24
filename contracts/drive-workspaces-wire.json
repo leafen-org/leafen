@@ -18,7 +18,7 @@
     {
       "goName": "workspaceWire",
       "tsName": "Workspace",
-      "about": "A set of files a person is working on, Leafen's resource beside Google's\n(Google Drive has them, its API doesn't). It points at files; each stays\nin its one place, and one the person may no longer see isn't among them.",
+      "about": "A set of files a person is working on, a resource of Leafen's own, as the\nDrive API has none. It points at files; each stays in its one place, and one the\nperson may no longer see isn't among them.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#workspace\"" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },

@@ -57,6 +57,9 @@ export const SIGN_OUT_PATH = "/logout";
 /** The account's own page, beside the settings an app keeps of it. */
 export const ACCOUNT_PAGE_PATH = "/account";
 
+/** The language on it, which every service speaks: where one with no choice of its own leads. */
+export const ACCOUNT_LANGUAGE_PLACE = `${ACCOUNT_PAGE_PATH}#language`;
+
 /** The query name the sign-in side's addresses carry the place to come back to by. */
 export const NEXT_PARAM = "next";
 
@@ -237,7 +240,15 @@ export function isServicePlace(place: string): boolean {
  * draws it.
  */
 export function openServicePlace(place: string, replace: boolean): void {
-  const address = serverPath(place);
+  const address = new URL(serverPath(place), window.location.href), here = new URL(window.location.href);
+  // Where only what follows the # differs, or nothing does, a browser stays on
+  // the page it has: at an invitation's address a device link already left
+  // here (/a/<app>/_/guest#…), that is this page, which draws nothing there.
+  if (address.hash && address.href.split("#")[0] === here.href.split("#")[0]) {
+    window.history[replace ? "replaceState" : "pushState"](null, "", address);
+    window.location.reload();
+    return;
+  }
   if (replace) window.location.replace(address);
   else window.location.assign(address);
 }

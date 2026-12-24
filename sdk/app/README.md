@@ -11,7 +11,7 @@ Leafen itself is.
 | Manifest schema | `schema/leafen-app.schema.json` | JSON Schema of `leafen-app.json` |
 | Go worker helper | `go/leafen` (module `leafen.org/leafen/sdk/app/go`) | Inputs, outputs and Leafen's host functions for a Go worker |
 | Rust worker helper | `rust/leafen` (crate `leafen`, no other crates) | The same for a Rust worker, with a small JSON module |
-| Example | `examples/hello` | A screen and a worker in Go (`worker/`), Rust (`worker-rust/`) or JavaScript (`worker-js/`) |
+| Example | `examples/hello` | A screen and a worker in Go (`worker/`), Rust (`worker-rust/`) or JavaScript (`worker-js/`): `leafen app dev sdk/app/examples/hello` tries it with the Go one |
 | Notes for agents | `AGENTS.md` | The short version for coding agents; `leafen app init` puts it in each new app |
 
 The package is not published to npm yet: `leafen app init` writes
@@ -90,7 +90,7 @@ func main() {}
 Build it as a WebAssembly reactor and name it in the manifest's `workers`:
 
 ```sh
-GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o workers/hello.wasm .
+GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o workers/main.wasm .
 ```
 
 Each trigger gives its function a call to decode: `ActionCall` (an action
@@ -135,7 +135,7 @@ Make the crate a `cdylib` that depends on `rust/leafen` by path, then:
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo build --release --target wasm32-unknown-unknown
-cp target/wasm32-unknown-unknown/release/<crate>.wasm workers/hello.wasm
+cp target/wasm32-unknown-unknown/release/<crate>.wasm workers/main.wasm
 ```
 
 `leafen::input_json()` reads any trigger's call as JSON; `api`, `relay`,
@@ -157,7 +157,7 @@ takes the line itself. Build it with `extism-js`, which needs binaryen's
 `wasm-merge` and `wasm-opt` on the `PATH`:
 
 ```sh
-extism-js index.js -i index.d.ts -o ../workers/hello.wasm
+extism-js index.js -i index.d.ts -o ../workers/main.wasm
 ```
 
 ## Building this SDK

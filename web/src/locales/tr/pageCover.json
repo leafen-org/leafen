@@ -4,7 +4,7 @@
     "reposition": "Konumlandır",
     "remove": "Kaldır",
     "uploadFile": "Dosya yükle",
-    "uploading": "Yükleniyor...",
+    "uploading": "Yükleniyor…",
     "submit": "Gönder",
     "savePosition": "Konumu kaydet"
   },
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Bir görsel bağlantısı yapıştırın…",
+    "placeholder": "Görsel bağlantısını yapıştırın…",
     "hint": "İnternetteki herhangi bir görselin adresini yapıştırın.",
     "unavailable": "Bu bir görsel bağlantısına benzemiyor.",
     "checking": "Görsel kontrol ediliyor…",
@@ -58,7 +58,7 @@
     "photoBy": "Fotoğraf:"
   },
   "gallery": {
-    "colors": "Renk ve Gradyan",
+    "colors": "Renkler ve gradyanlar",
     "landscapes": "Leafen manzaraları",
     "textures": "Leafen desenleri",
     "space": "Leafen uzayı",
@@ -82,10 +82,10 @@
     "landscapes2": "Sıcak akşam",
     "landscapes3": "Yeşil tepeler",
     "landscapes4": "Sessiz kıyı",
-    "textures1": "Çivit baklavalar",
+    "textures1": "Çivit mavisi baklava deseni",
     "textures2": "Yumuşak daireler",
     "textures3": "Dokuma dalgalar",
-    "textures4": "Terracotta çizgileri",
+    "textures4": "Terakota çizgiler",
     "space1": "Mavi gezegen",
     "space2": "Kehribar gezegen",
     "space3": "Yeşil yörünge",
@@ -99,7 +99,7 @@
     "empty": "Görsel bulunamadı. Başka bir arama deneyin.",
     "error": "Fotoğraflar yüklenemedi. Tekrar deneyin.",
     "rateLimited": "Görsel arama sınırına ulaşıldı. Daha sonra tekrar deneyin.",
-    "retry": "Yeniden dene",
+    "retry": "Tekrar dene",
     "more": "Daha fazla yükle",
     "previous": "Önceki fotoğraflar"
   },

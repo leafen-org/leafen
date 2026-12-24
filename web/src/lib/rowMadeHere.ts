@@ -259,8 +259,8 @@ export function keepRowBodyMadeHere(session: Session, rowId: string, blocks: Gra
     localFirstProductCache.graph.writeCache({
       complete: true, key: rowId, principalId, serverKey: serverIdentity(), version: 1, value: pageCopy(blocks),
     }),
-    // As this tab's own writing of the page, which its room takes from the copy too.
-    appendYgoRecoveryUpdate(principalId, rowId, words, true),
+    // As this tab's own writing of the page, which its room takes from the copy too; its words are the template's, no one's here.
+    appendYgoRecoveryUpdate(principalId, rowId, words, true, []),
   ])).then(() => undefined, () => undefined);
   copiesKept.set(rowId, kept);
   return waitAtMostAMoment(kept);

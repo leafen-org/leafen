@@ -1,7 +1,6 @@
 // Signatures in a PDF's preview: the band and the details of a request, and
 // for one who edits the PDF, the fields to sign placed on it and asked for.
-// Placing has a window of its own, as the original's: a preview over a list
-// opens one.
+// Placing has a window of its own: a preview over a list opens one.
 import { holds } from "../shell/holding";
 import { openPlace } from "../shell/openPlace";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
@@ -32,12 +31,9 @@ export function useSigning({ file, pdf, doc, at, alone, redrawn }: {
   const [source, setSource] = useState<{ id: string; revision?: string }>();
   const [selected, setSelected] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
-  // A field just put on a page takes the keyboard, whose arrows move it.
-  const [placed, setPlaced] = useState<string | null>(null);
-  useEffect(() => {
-    if (placed) doc.current?.querySelector<HTMLElement>(`[data-field="${placed}"]`)?.focus({ preventScroll: true });
-  }, [placed, doc]);
-  const boxes = usePageBoxes(doc, ...redrawn, places !== null, details, signature !== null);
+  // The panel closed leaves the fields on their pages: a field's window, and the button that asks for signatures, open it again.
+  const [folded, setFolded] = useState(false);
+  const boxes = usePageBoxes(doc, ...redrawn, places !== null, folded, details, signature !== null);
   useLeaving(selected !== null, () => setSelected(null));
   const id = pdf ? file?.id : undefined;
   useEffect(() => (setPlaces(null), setChanged(false), setDetails(false), setSignature(null)), [id]);
@@ -71,6 +67,7 @@ export function useSigning({ file, pdf, doc, at, alone, redrawn }: {
     const kept = from.places;
     setPlaces({ signers: kept.signers.length ? kept.signers : [t("sign.labelOf", { n: 1 })], fields: kept.fields });
     setSigner(0);
+    setFolded(false);
   };
   if (!file || !signature) return { band: null, layer: null, panel: null, save: null, offer: null };
   const change = (next: Places) => {
@@ -82,6 +79,7 @@ export function useSigning({ file, pdf, doc, at, alone, redrawn }: {
   const keep = () => places && signaturesApi.savePlaces(file.id, places).then((now) => (setSignature(now), setChanged(false), notify(t("sign.saved"))), fail);
   const isRequest = signature.status !== "NONE";
   const open = () => {
+    if (places) return setFolded(false);
     if (isRequest) return setDetails(true);
     if (!alone) return void openPlace(`/drive/file/d/${file.id}/view?${ASK_SIGNATURES}=1`);
     start(signature);
@@ -93,12 +91,14 @@ export function useSigning({ file, pdf, doc, at, alone, redrawn }: {
   return {
     offer,
     band: isRequest && <SignatureBand signature={signature} onChange={told} onSign={sign} onDetails={() => setDetails(true)} open={details} />,
-    layer: places ? <PlacingLayer boxes={boxes} places={places} selected={selected} onSelect={setSelected} onChange={change} /> : isRequest ? <SignedLayer boxes={boxes} signature={signature} /> : null,
-    panel: places ? (
+    layer: places ? (
+      <PlacingLayer boxes={boxes} places={places} selected={selected} onSelect={setSelected} onChange={change} folded={folded} onFold={setFolded} />
+    ) : isRequest ? <SignedLayer boxes={boxes} signature={signature} /> : null,
+    panel: places && folded ? null : places ? (
       <SignPanel
-        places={places} signer={signer} onSigner={setSigner} onPlaces={change} onPlaced={setPlaced} boxes={boxes} doc={() => doc.current} at={at}
-        onRequest={() => openDialog(<RequestDialog file={file} places={places} source={source} onAsked={() => (setPlaces(null), setChanged(false), refresh())} />)}
-        onClose={() => (setPlaces(null), setChanged(false))}
+        places={places} signer={signer} onSigner={setSigner} onPlaces={change} boxes={boxes} doc={() => doc.current} at={at}
+        onRequest={() => openDialog(<RequestDialog file={file} places={places} source={source} onAsked={refresh} />)}
+        onClose={() => setFolded(true)}
       />
     ) : details ? <SignatureDetails signature={signature} onChange={told} onClose={() => setDetails(false)} /> : null,
     save: places && changed ? <button className="sign-save" onClick={() => void keep()}>{t("sign.save")}</button> : null,

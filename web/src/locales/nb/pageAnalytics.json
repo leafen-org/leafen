@@ -1,17 +1,17 @@
 {
-  "title": "Oppdateringer og analyser",
-  "close": "Lukk oppdateringer og analyser",
+  "title": "Oppdateringer og analyse",
+  "close": "Lukk oppdateringer og analyse",
   "tabs": {
     "updates": "Oppdateringer",
     "analytics": "Analyse"
   },
   "updates": {
-    "description": "Se denne sidens detaljerte redigeringer og aktivitet i versjonshistorikken.",
+    "description": "Se detaljerte redigeringer og aktivitet på denne siden i versjonshistorikken.",
     "now": "Nå",
-    "minutesAgo": "for {{minutes}}m siden",
-    "hoursAgo": "for {{hours}}t siden",
-    "daysAgo": "for {{days}}d siden",
-    "me": "Deg",
+    "minutesAgo": "for {{minutes}} min siden",
+    "hoursAgo": "for {{hours}} t siden",
+    "daysAgo": "for {{days}} d siden",
+    "me": "Du",
     "someone": "Noen",
     "editedBySelf": "Du redigerte <page>{{page}}</page>",
     "editedByOne": "<who>{{name}}</who> redigerte <page>{{page}}</page>",
@@ -50,29 +50,14 @@
     "empty": "Ingenting er endret på denne siden ennå.",
     "viewVersion": "Vis versjon",
     "commented": "Kommenterte <page>{{page}}</page>",
-    "reply": "Svar",
-    "database": {
-      "self": "Du",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} siden <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} visningen <icon></icon> <item>{{title}}</item> i <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} egenskapen <icon></icon> <item>{{title}}</item> i <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} samlingen <db>{{database}}</db>",
-      "verbs": {
-        "create": "opprettet",
-        "edit": "redigerte",
-        "delete": "slettet",
-        "restore": "gjenopprettet",
-        "move": "flyttet"
-      }
-    }
+    "reply": "Svar"
   },
   "period": "Periode",
   "ranges": {
     "7": "Siste 7 dager",
     "28": "Siste 28 dager",
     "90": "Siste 90 dager",
-    "365": "Gjennom tidene"
+    "365": "Hele perioden"
   },
   "loading": "Laster inn analyse …",
   "empty": {
@@ -87,7 +72,7 @@
   "pageIdentifiedHistory": "Vis visningshistorikken din",
   "pageIdentifiedHistoryDescription": "Personer som kan redigere denne siden, ser når du har sett på den.",
   "views": "Visninger",
-  "viewsTotal": "(totalt {{total}})",
+  "viewsTotal": "({{total}} i alt)",
   "chart": {
     "label_one": "Visninger per dag, {{count}} totalt",
     "label_other": "Visninger per dag, {{count}} totalt",
@@ -101,7 +86,7 @@
   "organizationShowsEveryone": "Organisasjonen din viser alle som har sett",
   "allow": "Tillat",
   "deny": "Ikke tillat",
-  "editors": "Redaktører",
+  "editors": "Redigerere",
   "createdBy": "Opprettet av",
   "recentEditors": "Nylig redigert av"
 }

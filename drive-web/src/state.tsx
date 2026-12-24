@@ -9,15 +9,20 @@ import { api, type About, type DriveFile, type Settings, type SettingsChange, ty
 import type { Sent } from "./files/dropped";
 import { uploadInto } from "./files/uploading";
 import { UploadOptions } from "./files/uploadOptions";
-import { t } from "./i18n";
+import type { DecidingApp } from "./refusals";
+import { sentences, t } from "./i18n";
+import { announce } from "./shell/announcing";
 import { lookSoon, onSent } from "./offline/offline";
 import { endedUploadsOf, uploadAgainInto } from "./files/uploads";
 import { hearStopped, personNow } from "./asPerson";
 import { edited, fileEdits } from "./files/shown";
 import { followChanges, useLostHeard } from "./files/following";
+import { listed, namesTogether } from "./i18n/joined";
 
 /** The details pane's tabs. */
 export type DetailsTab = "details" | "activity" | "approvals";
+/** A folder the page can't show: gone for good, an app's that says who sees it, or one to ask for. */
+export type ClosedFolder = { id: string; gone?: boolean; app?: DecidingApp };
 
 /** A notice and what it offers; `redo` does again what its Undo took back. */
 export type Toast = { id: number; text: string; actions?: ToastAction[] };
@@ -37,7 +42,7 @@ type Drive = {
   runToast: (toast: Toast, action: ToastAction) => void;
   /** Runs the last notice's Undo (⌘Z), once. */
   undoLast: () => void;
-  /** Keeps an undo for ⌘Z of an action the original tells nothing of, as making a folder. */
+  /** Keeps an undo for ⌘Z of an action nothing is told of, as making a folder. */
   keepUndo: (run: () => void, redo?: () => void) => void;
   /** Does again what was undone last (⌘Y), until something else is done. */
   redoLast: () => void;
@@ -52,7 +57,8 @@ type Drive = {
   detailsTab: DetailsTab;
   setDetailsTab: (tab: DetailsTab) => void;
   /** The one part of the details the pane was opened for, unfolded alone: what limits the item. */
-  detailsPart: "limits" | null;
+  /** The part the pane was opened for, one of its own each time it is asked for. */
+  detailsPart: { readonly name: "limits" } | null;
   setDetailsPart: (part: "limits" | null) => void;
   /** All that is picked in the list. */
   picked: DriveFile[];
@@ -63,8 +69,8 @@ type Drive = {
   place: Place | null;
   setPlace: (place: Place | null) => void;
   /** The folder of the address the person has no access to, which its page asks for. */
-  closedFolder: { id: string; gone?: boolean } | null;
-  setClosedFolder: (closed: { id: string; gone?: boolean } | null) => void;
+  closedFolder: ClosedFolder | null;
+  setClosedFolder: (closed: ClosedFolder | null) => void;
   /** The shared drive the page shows a folder of, if it is in one. */
   currentDrive: SharedDrive | null;
   setCurrentDrive: (drive: SharedDrive | null) => void;
@@ -97,33 +103,54 @@ export function useDrive(): Drive {
 
 let nextId = 1;
 
-/** Whether the window is a phone's width, as styles-phone.css has it; usePhone follows it as the window changes. */
-const phoneWidth = "(max-width: 600px)";
-export const onPhone = () => window.matchMedia(phoneWidth).matches;
-const watchPhone = (change: () => void) => {
-  const query = window.matchMedia(phoneWidth);
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-};
-export const usePhone = () => useSyncExternalStore(watchPhone, onPhone);
+/** Whether the window is at most so wide, and the same followed as the window changes. */
+function atMost(width: number) {
+  const asked = `(max-width: ${width}px)`;
+  const is = () => window.matchMedia(asked).matches;
+  const watch = (change: () => void) => {
+    const query = window.matchMedia(asked);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  };
+  return { is, use: () => useSyncExternalStore(watch, is) };
+}
+
+/** A phone's width, as styles-phone.css has it. */
+export const usePhone = atMost(600).use;
+
+/** A window where the details take the page's place, as styles-views.css has it: the list would have less than 350 beside them. */
+export const { is: detailsCover, use: useDetailsCover } = atMost(700);
+
+const noRoomForPlaces = atMost(900), noRoomBesideDetails = atMost(959);
+/** Whether the places fold into a button in the head: the page has no room beside them, or the list less than 350 between them and the details. */
+export function usePlacesFolded(detailsOpen: boolean): boolean {
+  const alone = noRoomForPlaces.use(), beside = noRoomBesideDetails.use();
+  return alone || (detailsOpen && beside);
+}
 
 export function DriveProvider({ about, initialSettings, children }: { about: About; initialSettings: Settings; children: ReactNode }) {
   const [settings, setSettings] = useState(initialSettings);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [dialog, setDialog] = useState<ReactNode>(null);
-  // The pane stays as it was left, beside the list; on a phone it covers the page, so a page opens without it.
-  const [detailsOpen, setDetailsOpenState] = useState(() => !onPhone() && localStorage.getItem("leafen:drive:details") === "open");
+  // The pane stays as it was left, beside the list; where it covers the page, a page opens without it.
+  const [detailsOpen, setDetailsOpenState] = useState(() => !detailsCover() && localStorage.getItem("leafen:drive:details") === "open");
   const setDetailsOpen = useCallback((open: boolean) => {
-    if (!onPhone()) localStorage.setItem("leafen:drive:details", open ? "open" : "closed");
+    if (!detailsCover()) localStorage.setItem("leafen:drive:details", open ? "open" : "closed");
     setDetailsOpenState(open);
   }, []);
   const [currentDrive, setCurrentDrive] = useState<SharedDrive | null>(null);
-  const [detailsTab, setDetailsTab] = useState<DetailsTab>("details");
-  const [detailsPart, setDetailsPart] = useState<"limits" | null>(null);
+  // The tab it was left at comes back too, on whatever it tells of next; approvals, which not every item has, as the one beside them.
+  const [detailsTab, setDetailsTabState] = useState<DetailsTab>(() => (localStorage.getItem("leafen:drive:details-tab") === "activity" ? "activity" : "details"));
+  const setDetailsTab = useCallback((tab: DetailsTab) => {
+    localStorage.setItem("leafen:drive:details-tab", tab === "details" ? "details" : "activity");
+    setDetailsTabState(tab);
+  }, []);
+  const [detailsPart, keepDetailsPart] = useState<{ name: "limits" } | null>(null);
+  const setDetailsPart = useCallback((name: "limits" | null) => keepDetailsPart(name && { name }), []);
   const [focused, setFocused] = useState<DriveFile | null>(null);
   const [picked, setPicked] = useState<DriveFile[]>([]);
   const [place, setPlace] = useState<Place | null>(null);
-  const [closedFolder, setClosedFolder] = useState<{ id: string; gone?: boolean } | null>(null);
+  const [closedFolder, setClosedFolder] = useState<ClosedFolder | null>(null);
   const [layout, setLayoutState] = useState<"list" | "grid">(() => (localStorage.getItem("leafen:drive:layout") === "grid" ? "grid" : "list"));
   const [tick, setTick] = useState(0);
   const [aside, setAside] = useState(0);
@@ -134,10 +161,20 @@ export function DriveProvider({ about, initialSettings, children }: { about: Abo
     window.clearTimeout(timers.current.get(id));
     timers.current.delete(id);
   }, []);
+  // What ⌘Z takes back, and what was last told, as it was: an action may keep an undo with nothing told.
   const last = useRef<Toast | null>(null);
+  const told = useRef<Toast | null>(null);
   const undone = useRef<(() => void) | null>(null);
-  // An action done again by ⌘Y tells only that, as the original's: "작업 다시실행", its undo kept for ⌘Z.
+  // An action done again by ⌘Y tells only that: "작업 다시실행", its undo kept for ⌘Z.
   const redoing = useRef(false);
+  // One notice at a time: a new one takes the place of the one before.
+  const tell = useCallback((toast: Toast) => {
+    told.current = toast;
+    for (const timer of timers.current.values()) window.clearTimeout(timer);
+    timers.current.clear();
+    setToasts([toast]);
+    timers.current.set(toast.id, window.setTimeout(() => dismiss(toast.id), 8000));
+  }, [dismiss]);
   const notify = useCallback(
     (text: string, actions?: Toast["actions"]) => {
       const id = nextId++;
@@ -145,25 +182,29 @@ export function DriveProvider({ about, initialSettings, children }: { about: Abo
       if (actions?.some((action) => action.redo)) undone.current = null;
       const redone = redoing.current && Boolean(actions?.length);
       redoing.current = false;
-      const shown = redone ? { id, text: t("toast.redone") } : { id, text, actions };
-      // One notice at a time, as the original's: a new one takes the place of the one before.
-      for (const timer of timers.current.values()) window.clearTimeout(timer);
-      timers.current.clear();
-      setToasts([shown]);
-      timers.current.set(id, window.setTimeout(() => dismiss(id), 8000));
+      tell(redone ? { id, text: t("toast.redone") } : { id, text, actions });
     },
-    [dismiss],
+    [tell],
   );
+  // The same words again, and nothing where nothing was told. Its undo comes with it only while that is what ⌘Z would take back:
+  // with something else done since, the words would say one thing and the undo do another.
   const repeatLast = useCallback(() => {
-    if (last.current) notify(last.current.text, last.current.actions);
-  }, [notify]);
+    const was = told.current;
+    if (!was) return;
+    const id = nextId++;
+    const stands = last.current?.id === was.id;
+    if (last.current && stands) last.current = { ...last.current, id };
+    tell({ ...was, id, actions: stands ? was.actions : was.actions?.filter((action) => action.label !== t("toast.undo")) });
+  }, [tell]);
   const runToast = useCallback((toast: Toast, action: ToastAction) => {
-    if (last.current?.id === toast.id) last.current = null;
+    // An undo is said to a screen reader as it is being done, and told of once done; anything else a notice offers leaves ⌘Z what it takes back.
+    const undo = action.label === t("toast.undo");
+    if (undo && last.current?.id === toast.id) last.current = null;
     dismiss(toast.id);
+    if (undo) announce(t("announce.undoing"), true);
     action.run();
     if (action.redo) undone.current = action.redo;
-    // As the original's, an undone action is told of.
-    if (action.label === t("toast.undo")) notify(t("toast.undone"));
+    if (undo) notify(t("toast.undone"));
   }, [dismiss, notify]);
   const undoLast = useCallback(() => {
     const toast = last.current;
@@ -197,21 +238,21 @@ export function DriveProvider({ about, initialSettings, children }: { about: Abo
   const lost = useLostHeard();
   // What was going up or being done as the sign-in changed, told of on the next person's screen without its names.
   useEffect(() => hearStopped(({ files, items }) => {
-    notify([files && t("upload.signInChanged", { count: files }), items && t("work.signInChanged", { count: items })].filter(Boolean).join(" "));
+    notify(sentences([files > 0 && t("upload.signInChanged", { count: files }), items > 0 && t("work.signInChanged", { count: items })]));
   }), [notify]);
   // What the server's ending of their sign-in kept from going up, told by name as they are back, with the way to send it again.
   useEffect(() => {
     const ended = endedUploadsOf(personNow());
     if (!ended) return;
     const named = ended.names.map(fileNameInLine);
-    const names = named.length > 3 ? t("upload.namesMore", { names: named.slice(0, 3).join(", "), count: named.length - 3 }) : named.join(", ");
+    const names = named.length > 3 ? t("upload.namesMore", { names: listed(named.slice(0, 3)), count: named.length - 3 }) : namesTogether(named);
     notify(t("upload.endedNotSent", { count: ended.count, names }), [{ label: t("upload.again"), run: () => uploadAgainInto(ended.parent, about.rootFolderId) }]);
   }, [notify]); // eslint-disable-line react-hooks/exhaustive-deps
   // What was made and changed without the server, told of as it gets there.
   useEffect(() => {
     onSent(({ change, how }) => {
       if (how === "failed") return;
-      notify(t(how === "copied" ? "offline.sentCopy" : "offline.sent", { name: fileNameInLine(change.facts.name ?? "") }));
+      if (how !== "gone") notify(t(({ saved: "offline.sent", rooted: "offline.sentRoot", copied: "offline.sentCopy" } as const)[how], { name: fileNameInLine(change.facts.name ?? "") }));
       refresh();
     });
   }, [notify, refresh]);
@@ -232,7 +273,7 @@ export function DriveProvider({ about, initialSettings, children }: { about: Abo
   );
   const uploadFiles = useCallback(
     (sent: Sent, parent: string) =>
-      uploadInto(sent, parent, { refresh, fail, ask: (one, go) => setDialog(<UploadOptions one={one} onUpload={go} />) }),
+      uploadInto(sent, parent, { refresh, fail, ask: (one, answer) => setDialog(<UploadOptions one={one} onAnswer={answer} />) }),
     [refresh, fail],
   );
 

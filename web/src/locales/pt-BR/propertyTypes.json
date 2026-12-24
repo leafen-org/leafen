@@ -3,7 +3,7 @@
     "title": "Título",
     "rich_text": "Texto",
     "number": "Número",
-    "select": "Selecionar",
+    "select": "Seleção",
     "multi_select": "Seleção múltipla",
     "status": "Status",
     "date": "Data",
@@ -16,7 +16,7 @@
     "formula": "Fórmula",
     "relation": "Relação",
     "rollup": "Rollup",
-    "created_time": "Criado em",
+    "created_time": "Data de criação",
     "created_by": "Criado por",
     "last_edited_time": "Última edição",
     "last_edited_by": "Última edição por",
@@ -24,7 +24,7 @@
     "button": "Botão",
     "location": "Localização",
     "verification": "Verificação",
-    "last_visited_time": "Última visita em",
+    "last_visited_time": "Última visita",
     "place": "Local"
   }
 }

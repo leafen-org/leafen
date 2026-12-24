@@ -1,6 +1,6 @@
-/* An address whose item went for good, as the original's plain pages, light in every theme. A file's: 13px words in the middle
-   of a column 670 across, its box under a hairline in the pale paper. A folder's: the server's own page, 15/22 words 390 across,
-   their column 595 with the picture's room and its top 7% of the width down. */
+/* An address whose item went for good, on plain pages, light in every theme. A file's: 13px words in the middle of a column 670
+   across, its box under a hairline in the pale paper. A folder's: the server's own page, 15/22 words 390 across, their column
+   595 with the picture's room and its top 7% of the width down. */
 .gone-page {
   position: relative; flex: 1 0 auto; box-sizing: border-box; padding-inline: max(40px, calc((100% - 670px) / 2)); background: var(--panel);
   color: var(--gone-ink); font: 13px Arial, sans-serif;

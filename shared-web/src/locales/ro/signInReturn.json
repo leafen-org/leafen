@@ -1,0 +1,12 @@
+{
+  "title": "Conectarea unui cont",
+  "body": "Conectează-ți contul {service} la contul Leafen al utilizatorului {name}",
+  "app": "Aplicația {app} va folosi acest cont.",
+  "help": "Alege „Conectează” doar dacă ai început chiar tu acest lucru. Dacă numele nu este al tău, alege „Anulează”.",
+  "connect": "Conectează",
+  "cancel": "Anulează",
+  "trialTitle": "Testarea unei conectări",
+  "trialBody": "Afișează utilizatorului {name} ce spune {service} despre tine",
+  "trialHelp": "Alege „Afișează” doar dacă testezi chiar tu această conectare. Dacă numele nu este al tău, alege „Anulează”.",
+  "trialConnect": "Afișează"
+}

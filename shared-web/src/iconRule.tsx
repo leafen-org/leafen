@@ -5,7 +5,7 @@ import type { Icon as PhosphorGlyph } from "@phosphor-icons/react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 export type LeafenIconProps = Omit<ComponentPropsWithoutRef<"svg">, "children" | "color"> & {
-  /** Its box in px: the place's size in the original service. 20 by default. */
+  /** Its box in px: the place's size in its service. 20 by default. */
   size?: number;
   /** A chosen or on state's glyph — the chosen row of a sidebar, a starred star: Phosphor's fill. */
   filled?: boolean;

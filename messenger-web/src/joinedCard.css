@@ -1,0 +1,44 @@
+/* The card over a channel's end as the reader has just come into it (JoinedCard.tsx). */
+.m-came {
+  position: relative;
+  margin: 8px 20px 16px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 10px;
+  background: var(--m-raised);
+}
+.m-came > strong {
+  display: block;
+  padding-inline-end: 32px;
+  color: var(--m-text);
+  font: 900 15px/22.5px var(--m-font);
+}
+.m-came > p {
+  margin-block: 2px 8px;
+  margin-inline: 0 32px;
+  color: var(--m-text);
+  font-size: 13px;
+  line-height: 19px;
+}
+.m-came-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.m-came-buttons .m-outline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--m-view);
+  font-size: 13px;
+}
+.m-came-close {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  width: 28px;
+  height: 28px;
+}

@@ -1,29 +1,33 @@
-/* The homes' list of files (Home.tsx), after styles.css: its heading and rows as the original's at every width. */
-/* As the original's list heading, over the whole column: the title 45% of it after 16 and 30 before the owners' list,
-   which shares what is left evenly with the order, each at least as wide as its words (the list 24 more), the buttons
-   174 at the end; where all can't have that the title gives way. */
+/* The homes' list of files (Home.tsx), after styles.css: its heading and rows. */
+/* The list's heading, over the whole column: the title 45% of it after 16 and 30 before the owners' list, which
+   shares what is left evenly with the order, each at least as wide as its words (the list 24 more), the buttons 174
+   at the end; where all can't have that the title gives way. */
 .recent-bar.list { display: grid; grid-template-columns: minmax(0, calc(45% + 46px)) minmax(min-content, 1fr) minmax(min-content, 1fr) 174px; gap: 0; }
-.recent-bar.list { margin-bottom: 19px; }
-.recent-bar.list h2 { margin: 1px 30px 0 0; padding-inline-start: 16px; }
+.recent-bar.list h2 { margin-block: 1px 0; margin-inline: 0 30px; padding-inline-start: 16px; }
 .recent-bar.list .chip { justify-self: start; margin-inline-end: 24px; }
 .recent-bar.list .recent-tools { padding-inline-end: 24px; }
 .rows { display: grid; width: calc(100% - 20px); }
-/* As the original's list: rows 20 short of the column, 50 high, the kind's mark at 16 and the name at 70 in 45% of the
-   row, then the owner and the time sharing what is left 10 to 16, each 16 short of the next, and the menu (36). */
+/* The list: rows 20 short of the column, 50 high, the kind's mark at 16 and the name at 70 in 45% of the row, then the
+   owner and the time sharing what is left 10 to 16, each 16 short of the next, and the menu (36). */
 .row { display: grid; grid-template-columns: calc(45% + 80px) minmax(0, 10fr) minmax(0, 16fr) 36px; align-items: center; min-height: 50px;
-  padding: 0 11px 0 16px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+  padding-block: 0; padding-inline: 16px 11px; border-bottom: 1px solid var(--rule); cursor: pointer; }
 .row > .row-name { padding-inline-end: 14px; }
-/* The owner and the time in the original's second ink, the name in its first. */
+.row:last-child { border-bottom: 0; }
+/* The owner and the time in the second ink, the name in its first. */
 .row > :is(:nth-child(2), :nth-child(3)) { padding-inline-end: 16px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
-/* A phone's list: its heading under its title and each file's name and time. */
+/* A phone's list: its heading under its title, and each file's time under its name, which has the row's width. */
 @media (max-width: 600px) {
-  .recent-bar.list { display: flex; flex-wrap: wrap; gap: 4px; width: calc(100% - 20px); padding: 0 11px 0 16px; }
+  .recent-bar.list { display: flex; flex-wrap: wrap; gap: 4px; padding-block: 0; padding-inline: calc(var(--side) + 8px) var(--side); }
   .recent-bar.list h2 { flex-basis: 100%; margin-inline-end: 0; padding-inline-start: 0; }
-  .recent-bar.list .chip { margin-inline: -21px 0; }
+  .recent-bar.list .chip { margin-inline: -12px 0; }
   .recent-bar.list .recent-order { margin-inline-start: -8px; }
   .recent-bar.list .recent-tools { margin-inline-start: auto; padding-inline-end: 0; }
-  .row { grid-template-columns: minmax(0, 1fr) auto 40px; gap: 8px; }
+  .rows { width: auto; }
+  .recent .period { padding-inline-start: 8px; line-height: 48px; }
+  .row { grid-template-columns: minmax(0, 1fr) 40px; row-gap: 2px; align-content: center; min-height: 60px; padding-inline: 8px 0; }
+  .row > .row-name { padding-inline-end: 4px; }
   .row > :nth-child(2) { display: none; }
-  .row > :nth-child(3) { padding-inline-end: 0; }
-  .row > .round { margin-inline-end: 0; }
+  .row > :nth-child(3) { grid-area: 2 / 1; padding-inline: 36px 4px; font-size: 12px; line-height: 16px; }
+  .row > .round { grid-area: 1 / 2 / span 2; }
+  .row-name > .kind-mark.tiny { margin-inline: 0 4px; }
 }

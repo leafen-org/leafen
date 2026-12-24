@@ -70,9 +70,10 @@ func pageTrashedAtOrSourceSQL(alias string) string {
 			JOIN {{leafen_database_container_trash}} AS [[source_trash]]
 				ON [[source_trash]].[[container_id]] = [[source_own]].[[container_id]] AND [[source_trash]].[[kind]] = 'source'
 			WHERE [[source_own]].[[data_source_id]] = ` + alias + `.[[data_source_id]] AND [[source_own]].[[source_container_id]] = ''),
-		(SELECT ` + at("MAX([[source_deleted]].[[deleted_at]])") + ` FROM {{leafen_deleted_databases}} AS [[source_deleted]],
-			json_each([[source_deleted]].[[data_source_ids]]) AS [[source_member]]
-			WHERE [[source_member]].[[value]] = ` + alias + `.[[data_source_id]]),
+		(SELECT ` + at("MAX([[source_deleted]].[[deleted_at]])") + ` FROM {{leafen_data_sources}} AS [[source_deleted_own]]
+			CROSS JOIN {{leafen_deleted_databases}} AS [[source_deleted]] ON [[source_deleted]].[[page_id]] = [[source_deleted_own]].[[page_id]]
+			CROSS JOIN json_each([[source_deleted]].[[data_source_ids]]) AS [[source_member]]
+			WHERE [[source_deleted_own]].[[id]] = ` + alias + `.[[data_source_id]] AND [[source_member]].[[value]] = [[source_deleted_own]].[[id]]),
 		(SELECT NULLIF([[template_state]].[[deleted_at]], '') FROM {{leafen_database_toolbar_template_state}} AS [[template_state]]
 			WHERE [[template_state]].[[template_id]] = ` + alias + `.[[id]] AND ` + alias + `.[[` + databaseTemplatePageField + `]])) END, '')`
 }
@@ -101,9 +102,10 @@ func pageTrashedByOrSourceSQL(alias string) string {
 				ON [[source_tombstone]].[[root_block_id]] = [[source_trash_by]].[[root_block_id]]
 			WHERE [[source_own_by]].[[data_source_id]] = ` + alias + `.[[data_source_id]] AND [[source_own_by]].[[source_container_id]] = ''
 			ORDER BY [[source_trash_by]].[[deleted_at]] DESC LIMIT 1),
-		(SELECT NULLIF([[source_deleted_by]].[[deleted_by]], '') FROM {{leafen_deleted_databases}} AS [[source_deleted_by]],
-			json_each([[source_deleted_by]].[[data_source_ids]]) AS [[source_member_by]]
-			WHERE [[source_member_by]].[[value]] = ` + alias + `.[[data_source_id]]
+		(SELECT NULLIF([[source_deleted_by]].[[deleted_by]], '') FROM {{leafen_data_sources}} AS [[source_deleted_by_own]]
+			CROSS JOIN {{leafen_deleted_databases}} AS [[source_deleted_by]] ON [[source_deleted_by]].[[page_id]] = [[source_deleted_by_own]].[[page_id]]
+			CROSS JOIN json_each([[source_deleted_by]].[[data_source_ids]]) AS [[source_member_by]]
+			WHERE [[source_deleted_by_own]].[[id]] = ` + alias + `.[[data_source_id]] AND [[source_member_by]].[[value]] = [[source_deleted_by_own]].[[id]]
 			ORDER BY [[source_deleted_by]].[[deleted_at]] DESC LIMIT 1),
 		(SELECT NULLIF([[template_state_by]].[[deleted_by]], '') FROM {{leafen_database_toolbar_template_state}} AS [[template_state_by]]
 			WHERE [[template_state_by]].[[template_id]] = ` + alias + `.[[id]] AND ` + alias + `.[[` + databaseTemplatePageField + `]]

@@ -24,6 +24,27 @@
   color: var(--text-tertiary);
 }
 
+/* A value that is a button and takes two lines starts where the others do. */
+.value {
+  text-align: start;
+}
+
+/* What an app runs later: each kind's name with how much of it waits under it. */
+.later {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.later > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.title:has(+ .later) {
+  align-self: start;
+}
+
 /* Under who may use it, in its column. */
 .pages {
   grid-column: 2;
@@ -122,4 +143,80 @@
   padding: 24px 4px;
   color: var(--text-secondary);
   font-size: 14px;
+}
+
+/* An app's connection with another app, its button beside it. */
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+/* The fields of an account, one under another where a secret's one field stands. */
+.fields {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The kept rooms window: each room by its name, and its copies under it, each with the way back to it. */
+
+.find {
+  box-sizing: border-box;
+  width: 100%;
+  height: 30px;
+  margin-block: 8px 4px;
+  padding: 1px 9px;
+  border: 0; box-shadow: var(--name-field-ring);
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  color: var(--text-default);
+  font: inherit;
+  font-size: 13px;
+}
+
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--border-default);
+  font-size: 13px;
+}
+
+.room > strong {
+  overflow-wrap: anywhere;
+}
+
+.room > span, .room > ul span {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.room > ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding-block: 3px;
+}
+
+/* The way back stays on one line, under the copy's own where both don't fit beside each other. */
+.room > ul > li > span {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.room > ul > li > button {
+  flex: none;
+  margin-inline-start: auto;
+  white-space: nowrap;
 }

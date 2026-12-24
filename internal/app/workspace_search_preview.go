@@ -124,7 +124,7 @@ func readPagePreview(event *core.RequestEvent) error {
 	response := pagePreviewResponse{
 		Title: projection.Title, Icon: page.GetString("icon"), IconType: page.GetString("icon_type"),
 		Lines: pagePreviewLines(projection.Body), ContainerPageID: database.ContainerPageID,
-		DatabaseTitle: databaseNameAsRead(named, database.Title, decodeStoredTextSpans(database.Spans)),
+		DatabaseTitle: nameSaidNow(event.App, page.GetString("workspace"), databaseNameSpansAsRead(named, database.Title, decodeStoredTextSpans(database.Spans))),
 		InTrash:       inTrash, TrashedAt: trashMark.At, TrashedBy: trashMark.By,
 		VerifiedAt: verification.VerifiedAt, VerificationExpiresAt: verification.VerificationExpiresAt,
 	}
@@ -331,7 +331,7 @@ func readDatabaseMentionPreview(event *core.RequestEvent) error {
 	// without a name of several sources by their titles.
 	titles, sources, err := databaseContainerNamesAsRead(event.App, readerCloser(event.App, user.Id), []string{containerID})
 	if err == nil && deleted {
-		titles[containerID], sources[containerID], err = deletedDatabaseMentionNames(event.App, readerCloser(event.App, user.Id), containerID)
+		titles[containerID], sources[containerID], err = deletedDatabaseMentionNames(event.App, user.Id, containerID)
 	}
 	if err != nil {
 		return workspaceSearchInternalError(

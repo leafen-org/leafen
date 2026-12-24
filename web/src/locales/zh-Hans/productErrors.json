@@ -2,13 +2,13 @@
   "contexts": {
     "accountEmails": {
       "read": {
-        "operation": "加载帐号电子邮件地址",
+        "operation": "加载账号电子邮件地址",
         "deniedEffect": "未能加载电子邮件地址；已保存的地址未更改。",
         "uncertainEffect": "Leafen 无法确认当前的电子邮件地址。",
         "stateCheckAction": "请先重新连接并刷新电子邮件列表，然后再进行更改。"
       },
       "update": {
-        "operation": "管理帐号电子邮件地址",
+        "operation": "管理账号电子邮件地址",
         "deniedEffect": "电子邮件请求未被接受；已保存的地址未更改。",
         "uncertainEffect": "Leafen 无法确认电子邮件请求是否已完成。",
         "stateCheckAction": "请刷新电子邮件列表并查看验证邮件，然后再试一次。"
@@ -16,7 +16,7 @@
     },
     "accountLanguage": {
       "save": {
-        "operation": "保存帐号语言",
+        "operation": "保存账号语言",
         "deniedEffect": "你的语言未被保存。",
         "uncertainEffect": "Leafen 无法确认你的语言是否已保存。",
         "stateCheckAction": "再次按“继续”。"
@@ -38,16 +38,16 @@
     },
     "accountProfile": {
       "read": {
-        "operation": "加载帐号档案",
-        "deniedEffect": "无法加载你的姓名和照片，已保存的档案未更改。",
+        "operation": "加载账号个人资料",
+        "deniedEffect": "无法加载你的姓名和照片，已保存的个人资料未更改。",
         "uncertainEffect": "Leafen 无法确认你当前的姓名和照片。",
-        "stateCheckAction": "请关闭并重新打开设置以加载你的档案，然后再进行更改。"
+        "stateCheckAction": "请关闭并重新打开设置以加载你的个人资料，然后再进行更改。"
       },
       "update": {
-        "operation": "保存帐号档案",
-        "deniedEffect": "你的档案未更改。",
-        "uncertainEffect": "Leafen 无法确认帐号档案是否已保存。",
-        "stateCheckAction": "请在重试之前重新加载帐号档案和审计历史记录。"
+        "operation": "保存账号个人资料",
+        "deniedEffect": "你的个人资料未更改。",
+        "uncertainEffect": "Leafen 无法确认账号个人资料是否已保存。",
+        "stateCheckAction": "请在重试之前重新加载账号个人资料和审计历史记录。"
       }
     },
     "accountSecurity": {
@@ -55,28 +55,28 @@
         "operation": "更改两步验证",
         "deniedEffect": "请求的两步验证更改未被接受，之前的设置仍然有效。",
         "uncertainEffect": "Leafen 无法确认当前的两步验证状态。",
-        "stateCheckAction": "请先重新加载帐号安全，然后再尝试其他两步验证更改。"
+        "stateCheckAction": "请先重新加载账号安全，然后再尝试其他两步验证更改。"
       },
       "password": {
-        "operation": "更改帐号密码",
+        "operation": "更改账号密码",
         "deniedEffect": "密码未更改，当前会话仍然有效。",
         "uncertainEffect": "Leafen 无法确认密码是否已更改以及其他会话是否已结束。",
-        "stateCheckAction": "重新加载帐号安全；如果当前会话不再有效，请重新登录。"
+        "stateCheckAction": "请重新加载账号安全页面；如果当前会话已失效，请重新登录。"
       },
       "read": {
-        "operation": "加载帐号安全",
-        "deniedEffect": "安全设置和会话未能加载，已保存的帐号状态未更改。",
+        "operation": "加载账号安全",
+        "deniedEffect": "安全设置和会话未能加载，已保存的账号状态未更改。",
         "uncertainEffect": "Leafen 无法确认当前的两步验证和会话状态。",
-        "stateCheckAction": "请在更改前重新加载帐号安全。"
+        "stateCheckAction": "请在更改前重新加载账号安全。"
       },
       "recovery": {
         "operation": "替换恢复代码",
         "deniedEffect": "替换的恢复代码未被接受，之前未使用的代码仍然有效。",
         "uncertainEffect": "Leafen 无法确认哪些恢复代码仍然有效。",
-        "stateCheckAction": "请在决定是否再次替换代码之前，重新加载帐号安全。"
+        "stateCheckAction": "请在决定是否再次替换代码之前，重新加载账号安全。"
       },
       "sessionRevoke": {
-        "operation": "撤销帐号会话",
+        "operation": "撤销账号会话",
         "deniedEffect": "未能确认所选会话已撤销，其他会话未更改。",
         "uncertainEffect": "Leafen 无法确认所选会话是否已撤销。",
         "stateCheckAction": "请在决定是否重试之前重新加载会话列表。"
@@ -193,19 +193,19 @@
     "auth": {
       "bootstrap": {
         "operation": "检查登录状态",
-        "deniedEffect": "未建立登录会话，帐号数据也未更改。",
+        "deniedEffect": "未建立登录会话，账号数据也未更改。",
         "uncertainEffect": "Leafen 无法确认当前登录状态。",
         "stateCheckAction": "重新加载页面，然后重新登录。"
       },
       "deviceCode": {
         "operation": "登录此设备",
-        "deniedEffect": "你未登录，帐号数据也未更改。",
+        "deniedEffect": "你未登录，账号数据也未更改。",
         "uncertainEffect": "Leafen 无法确认此设备是否已登录。",
         "stateCheckAction": "使用新代码重新登录。"
       },
       "emailVerification": {
         "operation": "验证电子邮件地址",
-        "deniedEffect": "电子邮件地址未验证，帐号也未登录。",
+        "deniedEffect": "电子邮件地址未验证，账号也未登录。",
         "uncertainEffect": "Leafen 无法确认电子邮件验证是否已完成。",
         "stateCheckAction": "请尝试登录；如果不行，请重新打开电子邮件中的链接。"
       },
@@ -228,34 +228,34 @@
         "stateCheckAction": "等待邮件送达后再发起另一次请求。"
       },
       "providerExchange": {
-        "operation": "使用外部帐号登录",
-        "deniedEffect": "你未登录，帐号数据也未更改。",
+        "operation": "使用外部账号登录",
+        "deniedEffect": "你未登录，账号数据也未更改。",
         "uncertainEffect": "Leafen 无法确认外部登录的结果。",
         "stateCheckAction": "以相同方式重新登录。"
       },
       "serverSetup": {
         "operation": "设置 Leafen 服务器",
-        "deniedEffect": "管理员帐号未创建。",
+        "deniedEffect": "管理员账号未创建。",
         "uncertainEffect": "Leafen 无法确认服务器设置是否已完成。",
         "stateCheckAction": "重新加载页面并检查设置状态，然后再试一次。"
       },
       "signIn": {
         "operation": "登录",
-        "deniedEffect": "你未登录，帐号数据也未更改。",
+        "deniedEffect": "你未登录，账号数据也未更改。",
         "uncertainEffect": "Leafen 无法确认登录是否完成。",
         "stateCheckAction": "请刷新页面并重新登录。"
       },
       "signUp": {
-        "operation": "创建帐号",
-        "deniedEffect": "未创建新帐号。",
-        "uncertainEffect": "Leafen 无法确认帐号是否已创建。",
+        "operation": "创建账号",
+        "deniedEffect": "未创建新账号。",
+        "uncertainEffect": "Leafen 无法确认账号是否已创建。",
         "stateCheckAction": "请尝试登录；如果无法登录，请重新注册。"
       },
       "passkey": {
-        "operation": "使用密钥登录",
+        "operation": "使用通行密钥登录",
         "deniedEffect": "登录未被接受。",
         "uncertainEffect": "Leafen 无法确认登录是否已完成。",
-        "stateCheckAction": "请使用密钥重新登录。"
+        "stateCheckAction": "请使用通行密钥重新登录。"
       }
     },
     "contentGraph": {
@@ -423,7 +423,7 @@
         "operation": "迁移离线更改",
         "deniedEffect": "较早的离线更改仍保留在原存储位置，未发送。",
         "uncertainEffect": "Leafen 无法确认哪些较早的离线更改已迁移。",
-        "stateCheckAction": "请保持此选项卡打开，并在再次编辑前重新加载。"
+        "stateCheckAction": "请保持此标签页打开，并在再次编辑前重新加载。"
       },
       "refresh": {
         "operation": "重新加载已恢复的更改",
@@ -435,7 +435,7 @@
         "operation": "发送离线更改",
         "deniedEffect": "已排队的更改仍处于待处理状态，尚未获得服务器确认。",
         "uncertainEffect": "Leafen 无法确认哪些已排队的更改已到达服务器。",
-        "stateCheckAction": "请保持此选项卡打开，重新连接并重新加载后再编辑。"
+        "stateCheckAction": "请保持此标签页打开，重新连接并重新加载后再编辑。"
       }
     },
     "publicContent": {
@@ -446,9 +446,9 @@
         "stateCheckAction": "再次搜索前请检查网站状态。"
       },
       "sharedPage": {
-        "operation": "加载分享的页面",
-        "deniedEffect": "分享的页面未能加载，已发布的内容未发生更改。",
-        "uncertainEffect": "Leafen 无法确认当前分享的页面。",
+        "operation": "加载共享页面",
+        "deniedEffect": "共享页面未能加载，已发布的内容未发生更改。",
+        "uncertainEffect": "Leafen 无法确认当前的共享页面。",
         "stateCheckAction": "请先检查分享链接，然后再试一次。"
       },
       "site": {
@@ -503,13 +503,13 @@
         "operation": "同步待处理的更改",
         "deniedEffect": "待处理的更改仍留在队列中，服务器未予确认。",
         "uncertainEffect": "Leafen 无法确认哪些待处理的更改已到达服务器。",
-        "stateCheckAction": "请保持此选项卡打开，重新连接，并在重试前检查已保存的状态。"
+        "stateCheckAction": "请保持此标签页打开，重新连接，并在重试前检查已保存的状态。"
       },
       "pendingRead": {
         "operation": "检查待处理的更改",
         "deniedEffect": "未能加载待处理更改的数量；队列中的更改未被丢弃。",
         "uncertainEffect": "Leafen 无法确认还有多少更改处于待处理状态。",
-        "stateCheckAction": "请保持此选项卡打开，并再次检查同步状态。"
+        "stateCheckAction": "请保持此标签页打开，并再次检查同步状态。"
       },
       "retry": {
         "operation": "重试同步",
@@ -609,7 +609,7 @@
         "operation": "导入文件",
         "deniedEffect": "未创建页面；部分导入的内容已被移除。",
         "uncertainEffect": "Leafen 无法确认此次导入是否有可用页面。",
-        "stateCheckAction": "请保留诊断参考信息，并从源文件开始新的导入。"
+        "stateCheckAction": "请保留诊断参考编号，并从源文件开始新的导入。"
       },
       "start": {
         "operation": "开始导入",
@@ -619,23 +619,23 @@
       },
       "status": {
         "operation": "加载导入状态",
-        "deniedEffect": "未能加载最新导入状态；导入任务未发生更改。",
+        "deniedEffect": "未能加载最新导入状态；导入作业未发生更改。",
         "uncertainEffect": "Leafen 无法确认当前的导入状态。",
-        "stateCheckAction": "请重新打开导入对话框，以重新连接到已保存的任务，然后再执行其他操作。"
+        "stateCheckAction": "请重新打开导入对话框，以重新连接到已保存的作业，然后再执行其他操作。"
       }
     },
     "accountPasskeys": {
       "read": {
-        "operation": "加载帐号密钥",
-        "deniedEffect": "未能加载密钥列表；已保存的密钥未发生更改。",
-        "uncertainEffect": "Leafen 无法确认当前的密钥列表。",
-        "stateCheckAction": "请重新连接并刷新密钥列表，然后再进行更改。"
+        "operation": "加载账号通行密钥",
+        "deniedEffect": "未能加载通行密钥列表；已保存的通行密钥未发生更改。",
+        "uncertainEffect": "Leafen 无法确认当前的通行密钥列表。",
+        "stateCheckAction": "请重新连接并刷新通行密钥列表，然后再进行更改。"
       },
       "update": {
-        "operation": "管理帐号密钥",
-        "deniedEffect": "服务器未更改已保存的密钥。",
-        "uncertainEffect": "Leafen 无法确认密钥更改是否已完成。",
-        "stateCheckAction": "请先刷新密钥列表，然后再试一次。如果已创建新密钥但未保存在此处，请检查设备的密钥管理器。"
+        "operation": "管理账号通行密钥",
+        "deniedEffect": "服务器未更改已保存的通行密钥。",
+        "uncertainEffect": "Leafen 无法确认通行密钥更改是否已完成。",
+        "stateCheckAction": "请先刷新通行密钥列表，然后再试一次。如果已创建新的通行密钥但未保存在此处，请检查设备的密钥管理器。"
       }
     },
     "administratorOutwardConnections": {
@@ -669,17 +669,17 @@
   },
   "correctable": {
     "currentPassword": "当前密码错误。",
-    "currentPasswordNext": "如果忘记了密码，请登出，然后在登录页面重置密码。",
+    "currentPasswordNext": "如果忘记了密码，请退出登录，然后在登录页面重置密码。",
     "code": "验证码错误或已被使用。",
     "codeNext": "请输入身份验证器应用当前显示的验证码。",
     "twoStepUnreadable": "此服务器目前无法检查两步验证码：设置密钥缺失，或与保存这些验证码时所用的密钥不一致。",
     "twoStepUnreadableNext": "请使用恢复代码登录，或告知服务器管理员——在服务器上运行 leafen lost-settings-key 即可了解该怎么做。",
     "recoveryCode": "恢复代码错误或已被使用。",
     "recoveryCodeNext": "请输入尚未使用的恢复代码。",
-    "accountDeactivated": "此帐号已被服务器管理员禁用。",
-    "accountDeactivatedNext": "请联系管理员重新启用此帐号。",
+    "accountDeactivated": "此账号已被服务器管理员停用。",
+    "accountDeactivatedNext": "请联系管理员重新启用此账号。",
     "organizationSSO": "此组织仅允许通过单点登录（SSO）登录。",
-    "organizationSSONext": "请改用公司帐号登录。",
+    "organizationSSONext": "请改用公司账号登录。",
     "organizationPasswordTwoStep": "你的组织要求使用密码和两步验证登录，而不是设备代码。",
     "organizationPasswordTwoStepNext": "请使用电子邮件和密码登录；如果没有密码，请向管理员索取一次性密码。",
     "deviceCode": "代码有误、已被使用、已过期，或者显示代码的窗口已关闭。",
@@ -688,24 +688,26 @@
     "setupCodeNext": "重新打开服务器输出的设置链接，或输入服务器启动时使用的代码。",
     "setupCodeMissing": "请输入设置代码。",
     "setupCodeMissingNext": "打开服务器打印出的设置链接即可填入；使用服务器启动时所用的代码也可以。",
-    "sessionCapacity": "此帐号已达到设备数量上限。",
-    "sessionCapacityNext": "请在设置 → 帐号 → 设备中登出不再使用的设备，然后再试一次。",
+    "sessionCapacity": "此账号已达到设备数量上限。",
+    "sessionCapacityNext": "请在仍登录此账号的设备上，前往 设置 → 账号 → 设备，让不再使用的设备退出登录，然后再试一次。",
     "signInEnded": "此登录请求已结束：已超时，或验证码输错次数过多。",
     "signInEndedNext": "请使用电子邮件和密码重新登录。",
-    "emailNotVerified": "此帐号的电子邮件尚未确认。",
+    "loginEnded": "登录未完成：耗时过长，或该登录已被使用。",
+    "loginEndedNext": "请从头重新登录。",
+    "emailNotVerified": "此账号的电子邮件尚未确认。",
     "emailNotVerifiedNext": "请打开注册时收到的邮件中的链接，然后登录。",
-    "registrationFailed": "无法创建帐号。",
+    "registrationFailed": "无法创建账号。",
     "registrationFailedNext": "请稍后再试一次。如果仍然失败，请告知此服务器的管理员。"
   },
   "labels": {
-    "reference": "参考来源"
+    "reference": "参考编号"
   },
   "meanings": {
     "addressNotLeafen": "此地址目前无法访问 Leafen：有别的服务替代它作出了回应。",
     "temporaryAddressAskNew": "这是一个临时地址，Leafen 每次重新启动时都会变化。请在顶部横条中输入管理员提供的新地址，以便继续在该地址使用。",
     "askLeafenAddressNow": "检查地址；如果 Leafen 的地址已变化，请在顶部横条中输入新地址，以便继续在该地址使用。",
     "safeRetryAtLeafenAddress": "没有任何内容到达 Leafen，因此可以在 Leafen 的地址上放心重试。",
-    "samlAccountCreationOff": "此组织不会在公司登录时创建新帐号。",
+    "samlAccountCreationOff": "此组织不会在公司登录时创建新账号。",
     "samlAccountCreationOffNext": "请让组织管理员邀请你。",
     "samlRetryAfterInvite": "收到邀请后请重新登录。",
     "samlIdentityDenied": "此电子邮件地址无法使用此组织的公司登录。",
@@ -715,12 +717,12 @@
     "samlResponseInvalidNext": "请重新开始登录。如果问题仍然存在，请让组织管理员检查 SAML 设置。",
     "samlConfigurationInvalid": "此组织的公司登录设置中包含无法使用的值。",
     "samlSettingsCheckNext": "请联系你所在组织的管理员检查公司登录设置。",
-    "accountAlreadyExistsForEmailAddress": "此电子邮件地址的帐号已存在。",
-    "accountEmailCouldNotAdmittedFor": "无法发送帐号电子邮件。",
+    "accountAlreadyExistsForEmailAddress": "此电子邮件地址的账号已存在。",
+    "accountEmailCouldNotAdmittedFor": "无法发送账号电子邮件。",
     "administratorSettingsDoNotMeetServer": "管理员设置不符合服务器要求。",
-    "administratorSettingsNotAvailableCurrentAccount": "当前帐号无法使用管理员设置。",
+    "administratorSettingsNotAvailableCurrentAccount": "当前账号无法使用管理员设置。",
     "anotherAdministratorAlreadyCompletedServerSetup": "其他管理员已完成服务器设置。",
-    "anotherServerOperationTemporarilyLockedAccount": "另一项服务器操作暂时锁定了帐号存储空间。",
+    "anotherServerOperationTemporarilyLockedAccount": "另一项服务器操作暂时锁定了账号存储空间。",
     "anotherServerOperationTemporarilyLockedDatabase": "另一项服务器操作暂时锁定了数据库，因此无法继续导出。",
     "anotherServerOperationTemporarilyLockedDlp": "另一个服务器操作暂时锁定了 DLP 策略存储空间。",
     "anotherServerOperationTemporarilyLockedFile": "另一个服务器操作暂时锁定了文件存储空间。",
@@ -742,7 +744,7 @@
     "checkServerSecretStorageThenSave": "请检查服务器密钥存储空间，然后再次保存相同的设置。",
     "checkServerStateThenLoadSettings": "请检查服务器状态，然后重新加载设置。",
     "createNewBackupAndInspectServer": "创建新备份；如果错误重复出现，请检查服务器存储空间。",
-    "currentAccountNotAuthorizedForOperation": "当前帐号无权执行此操作。",
+    "currentAccountNotAuthorizedForOperation": "当前账号无权执行此操作。",
     "currentStateMustCheckedBeforeRetry": "在确认重试安全之前，必须先检查当前状态。",
     "currentStateMustCheckedBeforeRetrying": "重试前必须先检查当前状态。",
     "dnsVerificationServiceTemporarilyUnavailable": "DNS 验证服务暂时不可用。",
@@ -751,12 +753,12 @@
     "doNotResumeFailedJobStart": "请勿恢复失败的作业，而应开始新的导出。",
     "doNotRetryBeforeLoadingLatest": "在加载最新服务器设置之前，请勿重试。",
     "doNotRetryDirectRequestUnchanged": "请勿按原样重试此上传；请改用断点续传上传。",
-    "doNotRetryDirectRequestUnchanged2": "请勿按原样重试此上传；请改用存档断点续传上传。",
-    "doNotRetrySetupRequestSign": "请勿重试此设置请求；请使用现有管理员帐号登录。",
+    "doNotRetryDirectRequestUnchanged2": "请勿按原样重试此上传；请改用归档断点续传上传。",
+    "doNotRetrySetupRequestSign": "请勿重试此设置请求；请使用现有管理员账号登录。",
     "doNotReuseInvalidArtifactCreate": "请勿重复使用无效的备份文件；请创建新的备份。",
     "doNotReuseLinkNewAction": "请勿重复使用此链接；执行新操作是安全的。",
     "emailOrPasswordDidNotMatch": "电子邮件或密码不匹配。",
-    "externalSignInProviderCouldNot": "外部登录服务商无法完成请求。",
+    "externalSignInProviderCouldNot": "外部登录提供商无法完成请求。",
     "fileLargerThanOneDirectUpload": "此文件过大，无法通过单次直接上传完成。",
     "formStorageTemporarilyLockedByAnother": "另一项服务器操作暂时锁定了表单存储空间。",
     "leafenArchiveLargerThanOneDirect": "此 Leafen 归档过大，无法通过单次直接导入完成。",
@@ -783,6 +785,9 @@
     "serverDiskAlmostFull": "服务器磁盘几乎已满。",
     "askServerAdministratorToFreeSpace": "请联系服务器管理员释放空间；腾出空间后即可恢复使用。",
     "safeRetryOnceServerHasRoom": "服务器腾出空间后，可以放心地再次尝试同一操作。",
+    "serverStoppedInThisStep": "执行此步骤时，服务器已中途停止了三次，很可能是内存不足。",
+    "askServerAdministratorForMoreMemory": "请让服务器管理员为其增加内存；内存增加后即可完成。",
+    "safeRetryOnceServerHasMoreMemory": "服务器内存增加后，可以放心地再次尝试同样的操作。",
     "serverDiskTooSmall": "服务器磁盘太小，无法容纳此内容。",
     "askServerAdministratorForLargerDisk": "请联系服务器管理员，换用更大的磁盘。",
     "freeServerDiskOrMoveDataFolder": "清理服务器磁盘上的空间，或将数据文件夹移到更大的磁盘；有空间后即可恢复正常。",
@@ -799,13 +804,13 @@
     "reloadCurrentStateBeforeDecidingWhether": "请重新加载当前状态，然后再决定是否重试。",
     "reloadSignInPageAndStart": "请刷新登录页面并重新登录。",
     "removeUnneededFilesOrAskOrganization": "请删除不需要的文件，或联系组织账单管理员提高限额。",
-    "reportChangedAfterScreenLoaded": "此屏幕加载后，报告已发生变化。",
+    "reportChangedAfterScreenLoaded": "此界面加载后，报告已发生变化。",
     "requestIdentifierBelongsDifferentOperation": "此请求已用于其他操作。",
     "requestIdentifierBelongsDifferentReportRefresh": "此请求已用于其他报告刷新。",
-    "requestedItemNoLongerExistsOr": "所请求的项目已不存在，或对此帐号不可见。",
+    "requestedItemNoLongerExistsOr": "所请求的项目已不存在，或对此账号不可见。",
     "retryExportAfterOtherServerOperation": "请在其他服务器操作完成后重试此导出。",
     "retryExportJobAfterServerStorage": "请在服务器存储空间恢复后重试此导出作业。",
-    "retryOnlyAfterAccountOrPermission": "仅在帐号或权限更改后再重试。",
+    "retryOnlyAfterAccountOrPermission": "仅在账号或权限更改后再重试。",
     "retryOnlyAfterOrganizationSettingChanges": "仅在该设置更改后再重试。",
     "retrySameContentChangeAfterOther": "请在其他服务器操作完成后重试相同的内容更改。",
     "retrySameContentChangeAfterServer": "请在服务器存储空间恢复后重试相同的内容更改。",
@@ -824,7 +829,7 @@
     "retrySameFormOperationAfterServer": "请在服务器存储空间恢复后重试相同的表单操作。",
     "retrySameOperationAfterOtherServer": "请在其他服务器操作完成后重试相同的操作。",
     "retrySameOperationAfterServerStorage": "请在服务器存储空间恢复后重试相同的操作。",
-    "returnSignInWithExistingAccount": "请返回并使用现有帐号登录。",
+    "returnSignInWithExistingAccount": "请返回并使用现有账号登录。",
     "reviewAndCorrectEnteredServerSettings": "检查并修正已输入的服务器设置。",
     "reviewEnteredValuesAndCorrectHighlighted": "检查已输入的值，并修正高亮显示的信息。",
     "safeRetryAfterEmailDeliveryRestored": "电子邮件发送恢复后，可安全地重试。",
@@ -848,21 +853,21 @@
     "safeRetrySameSettingsSaveAfter": "修正无效的值后，可安全地重试同一设置的保存。",
     "safeRetryWithSameJobIdentifier": "可安全地重试同一作业。",
     "safeRetryWithSameJobIdentity": "可安全地重试同一作业。",
-    "safeSignInInsteadCreatingAnother": "可以安全地登录，无需再创建其他帐号。",
-    "safeStartNewProviderSignIn": "可以稍后再重新发起身份验证服务商登录。",
+    "safeSignInInsteadCreatingAnother": "可以安全地登录，无需再创建其他账号。",
+    "safeStartNewProviderSignIn": "稍后可以放心地重新通过登录提供商登录。",
     "safeTryAgainAfterCorrectingDetails": "更正详细信息后，可安全地重试。",
     "safeTryAgainAfterCorrectingInput": "更正输入内容后，可安全地重试。",
     "safeTryAgainAfterWait": "等待结束后，可安全地重试。",
     "serverTakesNoChangesNow": "此服务器无法连接到其备份位置，因此目前不接收更改。",
-    "serverDataMovedElsewhere": "此服务器的数据已移至另一台服务器。",
+    "serverDataMovedElsewhere": "此服务器的数据已迁移到另一台服务器。",
     "doItOnNewServer": "请在新服务器上执行此操作。",
     "serverDataMovedNoRetry": "在此处重试无法保存。",
-    "serverIsStandby": "此服务器是备用服务器：它跟随主服务器，不接受对其自身所做的更改。",
+    "serverIsStandby": "此服务器是备用服务器：它跟随主服务器，自身不接受任何更改。",
     "doItOnPrimary": "请在主服务器上执行此操作。",
     "sameRequestIdentityCanRetriedSafely": "稍等片刻后，即可安全地重试同一请求。",
     "saveSameDlpPolicyAgainAfter": "服务器存储空间恢复后，请再次保存同一 DLP 策略。",
     "saveSameDlpPolicyAgainAfter2": "其他服务器操作完成后，请再次保存同一 DLP 策略。",
-    "serverAccountStorageTemporarilyUnavailable": "服务器的帐号存储空间暂时不可用。",
+    "serverAccountStorageTemporarilyUnavailable": "服务器的账号存储空间暂时不可用。",
     "serverCannotCurrentlyConfirmResourceState": "服务器目前无法确认其资源状态。",
     "serverCouldNotCompleteAdministratorSettings": "服务器无法完成管理员设置的保存。",
     "serverCouldNotCompleteAdministratorSetup": "服务器无法完成管理员设置请求。",
@@ -875,16 +880,16 @@
     "serverFileStorageTemporarilyUnavailable": "服务器文件存储空间暂时不可用。",
     "serverFormStorageTemporarilyUnavailable": "服务器表单存储空间暂时不可用。",
     "serverPageContentStorageTemporarilyUnavailable": "服务器页面内容存储空间暂时不可用。",
-    "serverSettingsChangedAfterScreenLoaded": "加载此屏幕后，服务器设置发生了更改。",
+    "serverSettingsChangedAfterScreenLoaded": "加载此界面后，服务器设置发生了更改。",
     "serverStorageTemporarilyUnavailable": "服务器存储空间暂时不可用。",
-    "serverStorageTemporarilyUnavailableSoArchive": "服务器存储空间暂时不可用，因此无法创建存档。",
+    "serverStorageTemporarilyUnavailableSoArchive": "服务器存储空间暂时不可用，因此无法创建归档。",
     "serverStorageTemporarilyUnavailableSoDlp": "服务器存储空间暂时不可用，因此无法保存 DLP 策略。",
-    "signInAttemptIdentifierAlreadyBelongs": "此登录尝试已用于其他登录详情。",
-    "signInOrAccountActionLink": "登录或帐号操作链接已失效。",
-    "signInWithAuthorizedAccountOr": "请使用已获授权的帐号登录，或向管理员请求访问权限。",
-    "signInWithExistingAdministratorAccount": "请使用现有的管理员帐号登录。",
-    "signInWithServerAdministratorAccount": "请使用服务器管理员帐号登录，或向其他管理员请求访问权限。",
-    "startAccountActionAgainGetNew": "请重新开始帐号操作，以获取新链接。",
+    "signInAttemptIdentifierAlreadyBelongs": "此次登录尝试已用于其他登录信息。",
+    "signInOrAccountActionLink": "登录或账号操作链接已失效。",
+    "signInWithAuthorizedAccountOr": "请使用已获授权的账号登录，或向管理员申请访问权限。",
+    "signInWithExistingAdministratorAccount": "请使用现有的管理员账号登录。",
+    "signInWithServerAdministratorAccount": "请使用服务器管理员账号登录，或向其他管理员申请访问权限。",
+    "startAccountActionAgainGetNew": "请重新开始账号操作，以获取新链接。",
     "startReplacementExportFromLatestWorkspace": "请从最新的工作空间开始替代导出。",
     "storedBackupDidNotMatchVerified": "存储的备份与已验证的文件不匹配。",
     "submittedInformationDidNotMeetOperation": "提交的信息不符合操作要求。",
@@ -895,7 +900,7 @@
     "tryAgainInHours_other": "请在约 {{count}} 小时后再试。",
     "tryAgainInMinutes_other": "请在约 {{count}} 分钟后再试。",
     "tryAgainInSeconds_other": "请在约 {{count}} 秒后再试。",
-    "useAnotherSignInMethodOr": "请使用其他登录方式，或稍后再试此服务商。",
+    "useAnotherSignInMethodOr": "请使用其他登录方式，或稍后再试此提供商。",
     "useResumableArchiveUploadSoProgress": "请使用断点续传方式上传归档，以便从已保存的状态继续进度。",
     "useResumableUploadSoProgressCan": "请使用断点续传，以便从已保存的状态继续进度。",
     "waitForCompletionThenRetryDownload": "请等待完成，然后重试下载。",
@@ -903,16 +908,16 @@
     "waitForStorageReconciliationAdvanceThen": "请稍等片刻，待存储空间同步后再重试同一操作。",
     "waitMomentBeforeTryingAgain": "请稍等片刻后再试一次。",
     "workspaceChangedWhileExportRunning": "导出运行期间工作空间发生了更改。",
-    "youNotSignedInAndNo": "你尚未登录，帐号数据未做任何更改。",
+    "youNotSignedInAndNo": "你尚未登录，账号数据未做任何更改。",
     "pageIsLocked": "页面已锁定，无法进行更改。",
     "unlockPageThenTryAgain": "请在页面菜单中为自己或所有人解锁页面，然后再试一次。",
     "safeToRetryAfterUnlocking": "解锁页面后，可以放心地再试一次。",
     "databaseIsLocked": "数据库已锁定，因此无法更改其属性和视图。",
-    "unlockDatabaseThenTryAgain": "使用数据库的“锁定”按钮为自己或所有人解锁，然后重试。",
+    "unlockDatabaseThenTryAgain": "使用数据库的“已锁定”按钮为自己或所有人解锁，然后重试。",
     "databaseEditorsCanUnlock": "只有有权编辑该数据库的人才能解锁。",
     "safeToRetryAfterDatabaseUnlocked": "数据库解锁后，可以安全地重试。",
-    "rowMoveNeedsFullAccess": "移动它需要对其拥有完整访问权限，以及对目标位置的编辑权限。",
-    "askFullAccessHolderToMoveIt": "请让拥有完整访问权限的人来移动它，或选择你可以编辑的位置。",
+    "rowMoveNeedsFullAccess": "移动它需要对其拥有全部权限，以及对目标位置的编辑权限。",
+    "askFullAccessHolderToMoveIt": "请让拥有全部权限的人来移动它，或选择你可以编辑的位置。",
     "rowMoveRefusedUntilAccess": "在你获得该权限之前，再次移动仍会被拒绝。",
     "otherWorkspaceCantMoveOrLink": "无法在工作空间之间移动或关联内容。",
     "makeItAnewInThatWorkspace": "在该工作空间中新建，并将内容拷贝过去。整个页面可在“移动到”中选择该工作空间，从而移动或拷贝到那里。",
@@ -928,13 +933,13 @@
     "changeKeptOnThisDeviceOnly": "更改未保存到服务器，仅保存在此设备上。",
     "takeServerContentAnew": "选择“从服务器重新加载”以获取服务器的当前内容。",
     "retryAfterTakingContentAnew": "从服务器重新加载后再试一次。",
-    "propertyUsedByViewOrDependency": "此属性目前无法更改：它是标题属性，或位于“已删除属性”中。",
+    "propertyUsedByViewOrDependency": "此属性目前无法更改：它是标题属性，或位于“已删除的属性”中。",
     "changeWhatUsesPropertyFirst": "重新加载页面以查看该属性的当前状态。",
     "retryAfterChangingWhatUsesProperty": "请先恢复已删除的属性，然后再更改。",
     "workspaceAlreadyHasContentForArchive": "此工作空间已有内容，因此无法将 Leafen 归档放入其中。",
     "makeNewWorkspaceToImportArchive": "新建工作空间，并在其中导入此归档。",
     "retryInNewWorkspace": "你可以在新工作空间中再次导入。",
-    "workspaceMoveLargerThanServerTakes": "新服务器以规模超出其可接受范围为由，拒绝了移动的最后一步：此工作空间中需要配对的人数超过了一次移动所能承载的数量。",
+    "workspaceMoveLargerThanServerTakes": "新服务器以规模超出其可接受范围为由，拒绝了迁移的最后一步：此工作空间中需要配对的人数超过了一次迁移所能承载的数量。",
     "askNewServerAboutMoveSize": "工作空间仍保持原样留在这里。请向新服务器的管理者询问那里一次请求最多可以承载多少内容。",
     "sameMoveStopsAgain": "再次移动同一工作空间时，会在同一步骤停止。",
     "importFileDoesNotFitFormat": "该文件不符合 Leafen 可读取的格式，因此未导入任何内容。",
@@ -950,23 +955,26 @@
     "pageInTrashCantChange": "垃圾箱中的页面在恢复之前无法更改。",
     "restorePageThenTryAgain": "从垃圾箱中恢复页面，然后重试。",
     "tryAgainOnceRestored": "页面恢复之前，再次尝试也不会成功。",
-    "databaseItemInTrashCantChange": "垃圾箱中的数据库项目在恢复之前无法更改。",
-    "restoreDatabaseItemThenTryAgain": "请从垃圾箱中恢复该项目，然后再试一次。",
+    "databaseItemInTrashCantChange": "垃圾箱中的数据库条目在恢复之前无法更改。",
+    "restoreDatabaseItemThenTryAgain": "请从垃圾箱中恢复该条目，然后再试一次。",
     "lockChangedSince": "在此期间，此页面已在其他地方被锁定或解锁，因此此处所做的锁定更改未应用。",
     "archiveChangedSince": "在此期间，此页面已在其他地方被归档或取消归档，因此此处所做的更改未应用。",
     "placeChangedSince": "在此期间，此页面已在其他地方被移动，因此此处所做的移动未应用。",
     "trashChangedSince": "在此期间，此页面已在其他地方被移至垃圾箱或恢复，因此此处所做的更改未应用。",
     "viewChangedSince": "在此期间，此视图已在其他地方被删除，或相同设置已在其他地方被更改，因此此处所做的更改未应用。",
     "databaseItemGoneSince": "在此期间，此数据库条目已在其他地方被永久删除，或你已无法再打开它，因此此处所做的更改未应用。",
+    "blockKindKept": "同步副本所显示的区块，或包含文件或数据库的区块，转换为其他类型后会丢失这些内容，因此保持原样。",
+    "addBlockBelowInstead": "如果那里需要文本，请在它下方添加一个新区块。",
+    "sameTurnIsRefusedAgain": "对同一区块再试一次，也无法转换。",
     "changeAgainAsItStands": "请查看当前状态，如果仍然想更改，请再次更改。",
     "tryAgainAsItStands": "基于当前状态再次更改是安全的。",
-    "tryAgainOnceDatabaseItemRestored": "在项目恢复之前，重试不会成功。",
+    "tryAgainOnceDatabaseItemRestored": "在条目恢复之前，重试不会成功。",
     "optionNameHasComma": "选项名称不能包含逗号（,）。",
     "takeCommaOutOrSplitOption": "请去掉逗号，或将其拆分为两个选项。",
     "optionRefusedUntilRenamed": "更改名称后再试一次。",
     "optionNameTaken": "此属性中已有同名选项。",
     "useAnotherOptionName": "请使用其他名称，或选择已有的选项。",
-    "optionsInUseLeftOut": "此更改会遗漏页面正在使用的选项。",
+    "optionsInUseLeftOut": "此更改未包含页面正在使用的选项。",
     "keepOptionsOrDeleteOneByOne": "请保留这些选项，或从各选项的菜单中逐一删除。",
     "optionsRefusedUntilKeptOrDeleted": "按原样重试会因同样的原因被拒绝。",
     "providerEmailUnverified": "登录提供商未说明此电子邮件地址已经过验证。",

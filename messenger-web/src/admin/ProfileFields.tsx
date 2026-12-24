@@ -1,14 +1,14 @@
-// 관리 › 프로필, as Slack's profile configuration ("프로필 구성"): the
-// profile's sections, each a card with its fields — the ones everyone has
-// (photo, name, title, pronouns, the name's recording and how it is said,
-// the email address, the start date), the organization's standard ones
-// (filled by the API or by the company's directory over SCIM) and those its
-// administrators added —, each with its kind, who fills it, its edit window
-// and a switch; a section's own switch; "+ 데이터 요소 추가" (in the people
-// section "+ 사용자 추가"). What is changed waits for "변경사항 게시",
-// which publishes it to everyone at once — what was changed here alone: what
-// another administrator published meanwhile stays as they made it. A field
-// is deleted with what everyone wrote in it, asked first.
+// 관리 › 프로필, the profile configuration ("프로필 구성"): the profile's
+// sections, each a card with its fields — the ones everyone has (photo, name,
+// title, pronouns, the name's recording and how it is said, the email address,
+// the start date), the organization's standard ones (filled by the API or by
+// the company's directory over SCIM) and those its administrators added —, each
+// with its kind, who fills it, its edit window and a switch; a section's own
+// switch; "+ 데이터 요소 추가" (in the people section "+ 사용자 추가"). What is
+// changed waits for "변경사항 게시", which publishes it to everyone at once —
+// what was changed here alone: what another administrator published meanwhile
+// stays as they made it. A field is deleted with what everyone wrote in it,
+// asked first.
 import { useEffect, useState } from "react";
 
 import { act } from "./adminCalls";
@@ -68,7 +68,7 @@ export default function ProfileFields({ t, say }: AdminShared) {
     const [profile, settings] = await Promise.all([callMethod("team.profile.get"), callMethod("admin.settings.get")]);
     if (!profile.ok || !settings.ok) return setWhy(String(profile.ok ? settings.error : profile.error));
     const set = settings.settings as ProfileSet;
-    const layout = { fields: (profile.profile as { fields: Field[] }).fields, hidden: set.profile_hidden ?? [], pronouns: Boolean(set.allow_display_pronouns) };
+    const layout = { fields: profile.profile.fields, hidden: set.profile_hidden ?? [], pronouns: Boolean(set.allow_display_pronouns) };
     setWhy("");
     setKept(layout);
     setNow(layout);

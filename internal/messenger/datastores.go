@@ -13,36 +13,36 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A server-run app's datastores, as Slack's apps.datastore.* keep a
-// Slack-run app's: the tables its manifest names (datastores), each item an
-// object of the table's attributes under its primary key. Its bot's token
-// calls them (datastore:read, datastore:write); a person's token of it, or a
-// configuration token of someone who looks after it, names the app
-// (app_id). An app whose functions run on its own computer keeps none here:
-// app_not_hosted, as Slack's.
+// A server-run app's datastores, as the Web API's apps.datastore.* keep them:
+// the tables its manifest names (datastores), each item an object of the
+// table's attributes under its primary key. Its bot's token calls them
+// (datastore:read, datastore:write); a person's token of it, or a configuration
+// token of someone who looks after it, names the app (app_id). An app whose
+// functions run on its own computer keeps none here: app_not_hosted.
 
 const (
-	// mostItemBytes is the most an item is, as DynamoDB's under Slack's.
+	// mostItemBytes is the most an item is, as DynamoDB's.
 	mostItemBytes = 400 << 10
 	// mostBulk is the most items a bulk call names.
 	mostBulk = 25
 	// mostPage is the most items a page of a query reads, 100 unless asked,
 	// and pageBytesRead how much of them: one page is never more than about
-	// that, whatever its items hold, as Slack's is 1 MB.
+	// that, whatever its items hold.
 	mostPage      = 1000
 	pageBytesRead = 1 << 20
 )
 
 func (w *web) registerDatastores(api *slackapi.API) {
-	api.Handle("apps.datastore.put", changing(w.datastorePut(false)))
-	api.Handle("apps.datastore.update", changing(w.datastorePut(true)))
-	api.Handle("apps.datastore.bulkPut", changing(w.datastoreBulkPut))
-	api.Handle("apps.datastore.get", reading(w.datastoreGet))
-	api.Handle("apps.datastore.bulkGet", reading(w.datastoreBulkGet))
-	api.Handle("apps.datastore.delete", changing(w.datastoreDelete))
-	api.Handle("apps.datastore.bulkDelete", changing(w.datastoreBulkDelete))
-	api.Handle("apps.datastore.query", reading(w.datastoreQuery(false)))
-	api.Handle("apps.datastore.count", reading(w.datastoreQuery(true)))
+	// Each says what a step's code asked in its app's activity (datastore_activity.go).
+	api.Handle(appsDatastorePutMethod, changing(w.datastoreSays("put", false, w.datastorePut(false))))
+	api.Handle(appsDatastoreUpdateMethod, changing(w.datastoreSays("update", false, w.datastorePut(true))))
+	api.Handle(appsDatastoreBulkPutMethod, changing(w.datastoreSays("batch-put", true, w.datastoreBulkPut)))
+	api.Handle(appsDatastoreGetMethod, reading(w.datastoreSays("get", false, w.datastoreGet)))
+	api.Handle(appsDatastoreBulkGetMethod, reading(w.datastoreSays("get", true, w.datastoreBulkGet)))
+	api.Handle(appsDatastoreDeleteMethod, changing(w.datastoreSays("del", false, w.datastoreDelete)))
+	api.Handle(appsDatastoreBulkDeleteMethod, changing(w.datastoreSays("del", true, w.datastoreBulkDelete)))
+	api.Handle(appsDatastoreQueryMethod, reading(w.datastoreSays("query", false, w.datastoreQuery(false))))
+	api.Handle(appsDatastoreCountMethod, reading(w.datastoreSays("count", false, w.datastoreQuery(true))))
 }
 
 // datastoreAt is the datastore a call names, of the app it is for.
@@ -73,7 +73,7 @@ func (w *web) datastoreOf(ctx context.Context, call *slackapi.Call) (datastoreAt
 		if err != nil {
 			return at, err
 		}
-		// A person's token names its app, as Slack's asks of one.
+		// A person's token names its app.
 		if id := arg(call, "app_id"); me.bot == "" && id != me.app || id != "" && id != me.app {
 			return at, slackapi.Refuse("invalid_app_id")
 		}
@@ -172,7 +172,7 @@ func (w *web) datastorePut(update bool) func(context.Context, *slackapi.Call) (s
 		if err != nil {
 			return nil, err
 		}
-		return slackapi.Result{"datastore": at.name, "item": item}, nil
+		return slackapi.Answer(datastoreItemAnswer{Datastore: at.name, Item: item}), nil
 	}
 }
 
@@ -223,7 +223,7 @@ func (w *web) datastoreBulkPut(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
-	answer := slackapi.Result{"datastore": at.name, "failed_items": failed}
+	answer := slackapi.Answer(datastoreBulkPutAnswer{Datastore: at.name, FailedItems: failed})
 	if len(failed) > 0 {
 		return answer, slackapi.Refuse("partial_failure")
 	}
@@ -272,12 +272,12 @@ func (w *web) datastoreGet(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	// One that isn't there is an empty item, as Slack answers it.
+	// One that isn't there is an empty item, as the Web API answers it.
 	item, ok := items[id]
 	if !ok {
-		return slackapi.Result{"item": map[string]any{}}, nil
+		return slackapi.Answer(datastoreItemAnswer{Item: map[string]any{}}), nil
 	}
-	return slackapi.Result{"datastore": at.name, "item": item}, nil
+	return slackapi.Answer(datastoreItemAnswer{Datastore: at.name, Item: item}), nil
 }
 
 func (w *web) datastoreBulkGet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -299,7 +299,7 @@ func (w *web) datastoreBulkGet(ctx context.Context, call *slackapi.Call) (slacka
 			items = append(items, item)
 		}
 	}
-	return slackapi.Result{"datastore": at.name, "items": items, "failed_items": []map[string]any{}}, nil
+	return slackapi.Answer(datastoreBulkGetAnswer{Datastore: at.name, Items: items, FailedItems: []map[string]any{}}), nil
 }
 
 func (w *web) datastoreDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -314,7 +314,7 @@ func (w *web) datastoreDelete(ctx context.Context, call *slackapi.Call) (slackap
 	}); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"datastore": at.name}, nil
+	return slackapi.Answer(datastoreNamed{Datastore: at.name}), nil
 }
 
 func (w *web) datastoreBulkDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -333,11 +333,11 @@ func (w *web) datastoreBulkDelete(ctx context.Context, call *slackapi.Call) (sla
 		return nil, err
 	}
 	// The keys that failed to go: none, a key not there being gone already.
-	return slackapi.Result{"datastore": at.name, "ids": []string{}}, nil
+	return slackapi.Answer(datastoreBulkDeleteAnswer{Datastore: at.name, IDs: []string{}}), nil
 }
 
-// datastoreQuery reads a page of items and keeps those its filter keeps, as
-// Slack's query does; count reads every page and says how many.
+// datastoreQuery reads a page of items and keeps those its filter keeps; count
+// reads every page and says how many.
 func (w *web) datastoreQuery(count bool) func(context.Context, *slackapi.Call) (slackapi.Result, error) {
 	return func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		at, err := w.datastoreOf(ctx, call)
@@ -373,7 +373,7 @@ func (w *web) datastoreQuery(count bool) func(context.Context, *slackapi.Call) (
 			if err != nil {
 				return nil, err
 			}
-			return slackapi.Result{"datastore": at.name, "count": total}, nil
+			return slackapi.Answer(datastoreCountAnswer{Datastore: at.name, Count: total}), nil
 		}
 		now, items, total := w.now(), []map[string]any{}, 0
 		for {
@@ -402,12 +402,12 @@ func (w *web) datastoreQuery(count bool) func(context.Context, *slackapi.Call) (
 			}
 		}
 		if count {
-			return slackapi.Result{"datastore": at.name, "count": total}, nil
+			return slackapi.Answer(datastoreCountAnswer{Datastore: at.name, Count: total}), nil
 		}
 		next := ""
 		if after != "" {
 			next = base64.RawURLEncoding.EncodeToString([]byte(after))
 		}
-		return slackapi.Result{"datastore": at.name, "items": items, "response_metadata": map[string]any{"next_cursor": next}}, nil
+		return slackapi.Answer(datastoreQueryAnswer{Datastore: at.name, Items: items, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 	}
 }

@@ -17,7 +17,7 @@ export type { DriveCapabilities, DriveRestrictions } from "./drivesWire.generate
 export type { FileCapabilities } from "./filesWire.generated";
 
 export const FOLDER = "application/vnd.google-apps.folder";
-/** How deep folders go, as the drive (and Google) keeps them: a hundred levels below a drive's top. */
+/** How deep folders go, as the drive keeps them: a hundred levels below a drive's top. */
 export const FOLDER_DEPTH = 100;
 export const SHORTCUT = "application/vnd.google-apps.shortcut";
 /** Who the drive's log says read a file by a link, with no sign-in (internal/drive/v3/anonymous.go). */
@@ -29,13 +29,7 @@ export type DriveUser = Pick<UserRecord, "displayName" | "emailAddress" | "me"> 
 /** A file, with the fields a screen asks for of it. */
 export type DriveFile = Pick<FileResource, "id" | "name" | "mimeType"> & Partial<FileResource>;
 
-export const FILE_FIELDS =
-  "id,name,mimeType,description,leafenDescription,starred,trashed,parents,size,quotaBytesUsed,modifiedTime,createdTime," +
-  "viewedByMeTime,modifiedByMeTime,sharedWithMeTime,ownedByMe,shared,owners(displayName,emailAddress,me),sharingUser(displayName,emailAddress,me)," +
-  "lastModifyingUser(displayName,emailAddress,me),folderColorRgb,shortcutDetails,capabilities,fileExtension,version," +
-  "writersCanShare,copyRequiresWriterPermission,inheritedPermissionsDisabled,driveId,explicitlyTrashed,trashedTime," +
-  "trashingUser(displayName,me),contentRestrictions(readOnly,reason,ownerRestricted),headRevisionId," +
-  "downloadRestrictions,leafenSearchedText,leafenFromOutside,spamByMeTime,hasThumbnail,thumbnailLink,imageMediaMetadata,labelInfo,leafenPagesWanted,leafenSignature";
+export { FILE_FIELDS } from "@leafen/shared-web/driveFileFields";
 
 /** A file's version, with the fields the versions window asks for of it. */
 export type Revision = Pick<RevisionRecord, "id" | "mimeType" | "modifiedTime" | "keepForever" | "size"> & Partial<RevisionRecord>;
@@ -47,7 +41,8 @@ export type ActivityPermission = {
   role: string;
   anyone?: object;
   domain?: object;
-  user?: { displayName?: string; emailAddress?: string };
+  group?: { name?: string; title?: string };
+  user?: { knownUser?: { personName: string }; displayName?: string; emailAddress?: string };
 };
 
 
@@ -67,7 +62,7 @@ export type { Settings, SettingsChange } from "./settingsWire.generated";
 export type { Inbox, InboxItem } from "./inboxWire.generated";
 
 /** A change to a file's content, as the page that restores versions lists it. */
-export type { VersionChange as Change } from "./versionsWire.generated";
+export type { VersionChange as Change, VersionReach } from "./versionsWire.generated";
 
 /** Who has an item and how, with the fields a screen asks for of it. */
 export type Permission = Pick<PermissionRecord, "id" | "type" | "role"> & Partial<PermissionRecord>;

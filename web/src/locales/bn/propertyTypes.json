@@ -11,10 +11,10 @@
     "files": "ফাইল ও মিডিয়া",
     "checkbox": "চেকবক্স",
     "url": "URL",
-    "email": "ইমেইল",
+    "email": "ইমেল",
     "phone": "ফোন",
     "formula": "সূত্র",
-    "relation": "সম্পর্ক",
+    "relation": "রিলেশন",
     "rollup": "রোলআপ",
     "created_time": "তৈরির সময়",
     "created_by": "নির্মাতা",
@@ -24,7 +24,7 @@
     "button": "বোতাম",
     "location": "অবস্থান",
     "verification": "যাচাইকরণ",
-    "last_visited_time": "সর্বশেষ পরিদর্শনের সময়",
+    "last_visited_time": "সর্বশেষ দেখার সময়",
     "place": "স্থান"
   }
 }

@@ -16,7 +16,7 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// channelManagerRole is Slack's role ID for a channel manager.
+// channelManagerRole is the Web API's role ID for a channel manager.
 const channelManagerRole = "Rl0A"
 
 func (w *web) registerChannelRoles(api *slackapi.API) {

@@ -1,10 +1,13 @@
-// The reader's direct and group direct messages as rows, the newest first, as
-// Slack's: each with its picture, name, when its newest message came and that
-// message's words. The DMs tab lists them, and the preview over its rail tab
+// The reader's direct and group direct messages as rows, the newest first: each
+// with its picture, name, when its newest message came and that message's
+// words. The DMs tab lists them, and the preview over its rail tab
 // (RailPeek.tsx).
 import { useContext, useEffect } from "react";
 
 import { callMethod } from "./api";
+import type { ClientDM } from "./clientWire.generated";
+import type { ConversationObject } from "./conversationsWire.generated";
+import { conversationLine } from "./conversationLine";
 import type { DmsWho } from "./DmsHead";
 import type { Conversation, Group, Person } from "./Frame";
 import { HiddenFace, useCovered, useNamed } from "./hidePeople";
@@ -14,11 +17,12 @@ import { Avatar } from "./ui";
 import { PeopleContext } from "./usePeople";
 import { useRead } from "./useRead";
 import type { Words } from "./words";
+import { heldWords } from "./messageHeld";
+import { noted } from "./namesSaid";
 
-type Raw = {
-  channel: { id: string; is_mpim?: boolean; user?: string; members?: string[]; name?: string };
-  latest?: { ts?: string; text?: string; subtype?: string; user?: string; name?: string; old_name?: string };
-};
+// A row as client.dms answers it — the conversation, and its newest message
+// on one line —, or the reader's own, drawn before it holds anything.
+export type Raw = Omit<ClientDM, "channel"> & { channel: Pick<ConversationObject, "id"> & Partial<ConversationObject> };
 export type DmItem = { raw: Raw; group?: Group; person?: Person; name: string; unread: number };
 
 /** Whose they are: what the tab and the preview are given of the workspace. */
@@ -26,18 +30,19 @@ export type DmsOf = { t: Words; language: string; me: Person | null; names: Reco
 
 /** The words a DM's newest message shows: its text with the names it
  * mentions, one's own said to be, a group's name line in the screen's
- * language (Slack's list says these in it, unlike the line itself); one of a
- * person the reader hid, covered as it is in the conversation. */
-function preview(o: DmsOf, latest: Raw["latest"], self: boolean, covered: (user?: string) => boolean): string {
+ * language (the list says these in it, unlike the line itself); one of a person the reader hid,
+ * covered as it is in the conversation, and of one without words what it holds. */
+export function preview(o: DmsOf, latest: Raw["latest"], self: boolean, covered: (user?: string) => boolean, held?: Raw["held"]): string {
   const { t } = o;
   if (!latest) return self ? t("selfDmPreview") : "";
   if (covered(latest.user)) return t("hiddenPersonMessage");
   if (latest.subtype === "mpim_name") {
     return latest.name ? t("groupNamedPreview", { name: latest.name }) : t("groupUnnamedPreview", { name: latest.old_name ?? "" });
   }
+  if (latest.subtype === "huddle_thread") return conversationLine(t, { subtype: latest.subtype, text: latest.text, room: latest.room as { has_ended?: boolean } | undefined }) ?? "";
   // A newcomer's arrival says it in the screen's words, as the line does.
   if (latest.subtype === "joiner_notification_for_inviter") return t("joinedByInvite", { name: "" });
-  const words = withEmoji(plainLines(latest.text ?? "", o.names));
+  const words = withEmoji(plainLines(latest.text ?? "", o.names)) || heldWords(t, held);
   return latest.user && latest.user === o.me?.id && words ? t("ownPreview", { words }) : words;
 }
 
@@ -63,7 +68,7 @@ export function useDms(o: DmsOf & { on: boolean }, unreadOnly = false, find = ""
   const read = useRead<Raw>(o.on ? "dms" : "", async (cursor) => {
     const answer = await callMethod("client.dms", { limit: "100", cursor });
     if (!answer.ok) return { why: answer.error };
-    return { items: (answer.ims as Raw[]) ?? [], next: (answer.response_metadata as { next_cursor?: string })?.next_cursor ?? "" };
+    return { items: answer.ims, next: answer.response_metadata.next_cursor };
   });
   const rows = read.items;
   // Read when shown, and again as their newest messages change.
@@ -72,22 +77,22 @@ export function useDms(o: DmsOf & { on: boolean }, unreadOnly = false, find = ""
     if (o.on && read.known) read.reload();
   }, [newest]);
   const wanted = find.trim().toLowerCase();
-  // One the reader hid is listed unnamed, their face covered, as Slack's
-  // (hidePeople.tsx), and so are they among a group's names.
+  // One the reader hid is listed unnamed, their face covered (hidePeople.tsx),
+  // and so are they among a group's names.
   const named = useNamed(t, o.language, o.me?.id);
   const items: DmItem[] = rows
     .map((raw) => {
       const group = raw.channel.is_mpim ? o.groups.find((one) => one.id === raw.channel.id) : undefined;
       const person = raw.channel.user ? o.people.find((one) => one.id === raw.channel.user) : undefined;
-      const name = group ? group.name || named.group(group.people) : person ? named.name(person) + (person.me ? ` (${t("you")})` : "") : (raw.channel.user && o.names[raw.channel.user]) || "";
+      const name = group ? group.name || named.group(group.people) : person ? person.me ? noted(named.name(person), t("you")) : named.name(person) : (raw.channel.user && o.names[raw.channel.user]) || "";
       const unread = group?.unread ?? person?.unread ?? 0;
       return { raw, group, person, name, unread };
     })
     .filter((item) => (item.group || item.person) && (!unreadOnly || item.unread > 0) && (!wanted || item.name.toLowerCase().includes(wanted)))
     .filter((item) => who === "all" || inside(item.raw) === (who === "internal"));
-  // The reader's own, as Slack's lists it before it holds anything.
+  // The reader's own, listed before it holds anything.
   const self = o.people.find((one) => one.me);
-  const selfName = self ? `${self.name} (${t("you")})` : "";
+  const selfName = self ? noted(self.name, t("you")) : "";
   if (self && read.known && !read.left && !rows.some((raw) => raw.channel.user === self.id) && !unreadOnly && who !== "external" && (!wanted || selfName.toLowerCase().includes(wanted))) {
     items.push({ raw: { channel: { id: self.id, user: self.id } }, person: self, name: selfName, unread: 0 });
   }
@@ -117,7 +122,7 @@ export function DmRow({ of, item, open, onOpen }: { of: DmsOf; item: DmItem; ope
           <strong>{name}</strong>
           <span className="m-dms-when">{when(of.t, of.language, raw.latest?.ts)}</span>
         </span>
-        <span className="m-dms-preview"><Faces text={preview(of, raw.latest, Boolean(person?.me), covered)} /></span>
+        <span className="m-dms-preview"><Faces text={preview(of, raw.latest, Boolean(person?.me), covered, raw.held)} /></span>
       </span>
     </button>
   );

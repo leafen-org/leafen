@@ -7,9 +7,11 @@ import { AddAccountWindow } from "@/components/auth/AddAccountWindow";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { useSignedOutPageGone } from "@/components/auth/usePageLoginWall";
 import { PublicNotFound } from "@/components/PublicNotFound";
+import { ServiceNotHere } from "@/components/ServiceNotHere";
 import {
   authAddressSpent, authLinkWaitsWhileSignedIn, invitationBesideDeviceLink, keepLinkStillToSay, linkLeftAtSignIn,
-  linkLeftWhileSignedIn, settleLinkLeftWhileSignedIn, signedInAuthAddress, signInAddressHeldForInvitation, type LinkLeftWhileSignedIn,
+  linkLeftWhileSignedIn, openedAtPath, settleLinkLeftWhileSignedIn, signedInAuthAddress, signInAddressHeldForInvitation,
+  type LinkLeftWhileSignedIn,
 } from "@/components/auth/initialAuthEntry";
 import { SignedInLinkNotice } from "@/components/auth/SignedInLinkNotice";
 import { goOnByInvitationSignedIn, goOnByLeftInvitation } from "@/components/auth/takeSignupInvitation";
@@ -29,11 +31,13 @@ import { fetchRuntimeConfig, refreshRuntimeConfig } from "@/lib/runtimeConfigSer
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { clearSessionIfCurrent, followSessionRenewals, followStoredSession, loadSession } from "@/lib/authSessionStore";
 import { rememberReauthReturnPath, signedInSignInAddressGoesTo, signOutComesBackTo } from "@/lib/reauthReturnPath";
-import { isSignOutAddress, openSignOut, signInAddress } from "@/components/auth/commonSignIn";
+import { isPackagedClient } from "@/lib/packagedOrigins";
+import { isServicePlace, isSignOutAddress, openSignOut, signInAddress } from "@/components/auth/commonSignIn";
 import { goOnSignedInToService, servicePlaceAhead, signInStanding } from "@/components/auth/signInGoesOn";
 import { useFirstSteps } from "@/components/auth/useFirstSteps";
 import { endedSignIn, markEndedByServer, signedOutByHand, signedOutByServer, type SessionEndedBy } from "@/lib/signOutMarks";
-import { followTabSignInsRefused, tabsWaitFor } from "@/lib/windowTab";
+import { followServersMoved, followTabSignInsRefused, tabsWaitFor } from "@/lib/windowTab";
+import { hearSignInEnded } from "../../shared-web/src/openOnServer";
 import { activeProfileId } from "@/lib/profileRegistry";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { addingAccount, checkOtherAccount, endAddingAccount, subscribeServerAccounts } from "@/lib/serverAccounts";
@@ -57,6 +61,17 @@ import { quickSearchWithoutSearch } from "@/lib/quickSearchWindow";
 const AuthenticatedSession = lazyScreen(() => loadAuthenticatedSession().then((module) => ({
   default: module.AuthenticatedSession,
 })), { entry: true });
+/**
+ * Fetches the signed-in page's code, to the screen the address opens at, and
+ * has its parts stand ready to be drawn in one pass (lazyScreen.tsx): a page
+ * drawn before them shows its loading screen, which React then keeps up for
+ * 300 ms though the code came at once. The sign-in's own address opens the
+ * place it leads to.
+ */
+export async function preloadSignedIn(path: string): Promise<void> {
+  await AuthenticatedSession.preload();
+  await (await loadAuthenticatedSession()).preloadScreenAt(signedInSignInAddressGoesTo() ?? path);
+}
 const PasskeyBrowserPage = lazyScreen(() => import("@/components/auth/PasskeyBrowserPage").then((module) => ({
   default: module.PasskeyBrowserPage,
 })), { entry: true });
@@ -69,6 +84,10 @@ const AuthorizationFailedPage = lazyScreen(() => import("@/components/mcp/Author
 const passkeyBrowserEntry = window.location.pathname === "/auth/passkey";
 // An app signing in through this browser (AppSignInBrowserPage).
 const appSignInBrowserEntry = window.location.pathname === "/auth/app";
+// A service's address the server has no service for (ServiceNotHere): the router never brings this page to one (router.ts),
+// and a device code's link that goes on at one was opened at its own address. An app's own page starts over at one as it
+// goes to another server for it, and opens it from there (AuthenticatedSession.tsx, ServiceWindow.tsx).
+const serviceNotHere = !isPackagedClient() && isServicePlace(openedAtPath) ? openedAtPath : "";
 
 // Another account goes on in this tab: the place shown was the last one's, so
 // it starts at the start — but at the sign-in's address on its way to a
@@ -122,7 +141,7 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
     setLeftLinks(links);
   }, []);
   const leftLink = leftLinks[0] ?? null;
-  // The person's own device link to a service's page is nothing to say: this app waits and leaves for it.
+  // A device link to a service's page is nothing to say: this app waits and leaves for it.
   const [serviceAhead, setServiceAhead] = useState(() => !!initialSession && deviceLinkGoesToService());
   // The sign-in's first steps, shown before it goes on to a service.
   const { show: showFirstSteps, shown: inFirstSteps, screen: firstSteps } = useFirstSteps(session, setSession);
@@ -138,7 +157,10 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
       if (current && standing === "steps" && (toService || toInvitation)) await new Promise<void>(showFirstSteps);
       // Its password chosen in them, the sign-in is another.
       const held = () => heldSession.current ?? initialSession;
-      if (current && live && toService && await ownDeviceLinkRetired(held(), link)) {
+      // The code of the person's own sign-in ends; one an app of theirs made as another account isn't used, and the
+      // service opens as who is signed in here, as its own address does.
+      if (current && live && toService) {
+        await ownDeviceLinkRetired(held(), link);
         settleLinkLeftWhileSignedIn();
         leaveForDeviceLinkService();
         return;
@@ -150,7 +172,7 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
       // A sign-in of the person's own carried here from another address goes on with nothing said, its code ended
       // (ownDeviceLink.ts); an invitation in the page it went on at is then taken or said — after someone else's
       // device link, which is said first (2026-12-11: the invitation went without a word).
-      const own = !toService && await ownDeviceLinkRetired(held(), link);
+      const own = await ownDeviceLinkRetired(held(), link);
       const beside = invitationBesideDeviceLink(link);
       const links = [...(own ? [] : [link]), ...(beside ? [beside] : [])];
       if (current && links[0] && await serverDataChangedFor(initialSession.user.id)) {
@@ -230,7 +252,7 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
 
   // What a service beside the pages keeps here of an account whose sign-in ended goes, whichever app was open then.
   useEffect(() => afterStart(() => {
-    void import("@/lib/accountDeviceCopies").then(({ letGoOfEndedSignInsInServices }) => letGoOfEndedSignInsInServices(), () => undefined);
+    void import("@/lib/accountDeviceCopies").then(({ forgetCopiesLeftHere, letGoOfEndedSignInsInServices }) => { letGoOfEndedSignInsInServices(); forgetCopiesLeftHere(); }, () => undefined);
   }), [session?.user.id]);
 
   useEffect(() => followStoredSession(() => heldSession.current, (next) => {
@@ -247,11 +269,16 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   // The server refused the sign-in the app keeps for an account of this server as a tab of it signed in again: a
   // request of this page's learns whether its own is over, which then goes as below — another account's, with that
   // account's own sign-in, as its list is read (serverAccounts.ts).
+  useEffect(() => followServersMoved(), []);
   useEffect(() => (session ? followTabSignInsRefused((profile, userId) => {
     if (profile !== activeProfileId()) return;
     if (userId === session.user.id) void api.listAuthSessions(session).catch(() => undefined);
     else void checkOtherAccount(userId);
   }) : undefined), [session]);
+
+  // A screen that holds the server open and asks it nothing meanwhile — the start screen, the account's page — hears
+  // from its socket that the sign-in ended: a request of this page's learns whether it is over, which then goes as below.
+  useEffect(() => (session ? hearSignInEnded(() => void api.listAuthSessions(session).catch(() => undefined)) : undefined), [session]);
 
   // The server no longer takes this browser's sign-in: the sign-in screen
   // says so, and signing in as the same person opens this place again. The
@@ -370,8 +397,10 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
 
   if (firstSteps) return firstSteps;
   if (serviceAhead) return <ProductLoadingScreen source="workspace" />;
-  // The sign-in's address on its way to a service — its invitation being taken, or the sign-in asked about first: the documents draw nothing meanwhile.
-  if ((signedInAuthAddress(pathname) === "home" && signInAddressHeldForInvitation()) || servicePlaceAhead(pathname)) return <ProductLoadingScreen source="workspace" />;
+  // The sign-in side's own address goes on from here alone, by the effect above: at once, or its invitation taken or the
+  // sign-in asked about for a service first. The documents draw nothing there: drawn, a screen of theirs read the address as
+  // one of its own and sent it to the start, its place lost.
+  if (signedInAuthAddress(pathname) === "home") return <ProductLoadingScreen source="workspace" />;
 
   return (
     <Suspense fallback={<ProductLoadingScreen source="workspace" />}>
@@ -435,7 +464,8 @@ export default function App({ initialSession }: { initialSession: Session | null
             ? <Suspense fallback={<ProductLoadingScreen source="auth" />}><PasskeyBrowserPage initialSession={initialSession} /></Suspense>
             : appSignInBrowserEntry
               ? <Suspense fallback={<ProductLoadingScreen source="auth" />}><AppSignInBrowserPage initialSession={initialSession} /></Suspense>
-              : <ProductApp initialSession={initialSession} />}
+              : serviceNotHere ? <ServiceNotHere address={serviceNotHere} />
+                : <ProductApp initialSession={initialSession} />}
         </ProductToastProvider>
       </PageAnalyticsRuntimeProvider>
     </ErrorBoundary>

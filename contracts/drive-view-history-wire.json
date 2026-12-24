@@ -12,7 +12,7 @@
     {
       "goName": "viewHistoryWire",
       "tsName": "ViewHistory",
-      "about": "What a file's activity dashboard shows, as the original's, Leafen's\nresource: whether the person's own views show, and to an editor of the\norganization the file's comments and, where the organization lets them\nsee views, who opened it and when. The numbers are counted of everyone:\nthe lists stop at a few hundred, and say so.",
+      "about": "What a file's activity dashboard shows, a resource of Leafen's own:\nwhether the person's own views show, and to an editor of the organization the\nfile's comments and, where the organization lets them see views, who opened it\nand when. The numbers are counted of everyone: the lists stop at a few hundred,\nand say so.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#viewHistory\"" },
         { "goName": "You", "jsonName": "you", "goType": "viewHistoryOwnWire", "tsType": "ViewHistoryOwn" },

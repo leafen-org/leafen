@@ -1,7 +1,7 @@
 {
   "web-clip": {
     "name": "קליפי אינטרנט",
-    "description": "שומר את דפי האינטרנט שהקליפר שלכם שולח — MarkSnip או כל כלי שמפרסם ל-Webhook — כדפים במאגר קליפי האינטרנט שלכם.",
+    "description": "שומר את דפי האינטרנט שהקליפר שלכם שולח — MarkSnip או כל כלי ששולח ל-Webhook — כדפים במאגר קליפי האינטרנט שלכם.",
     "endpoints": {
       "clip": {
         "name": "לאן הקליפרים שולחים קליפים"
@@ -16,6 +16,17 @@
           "limit": "כמה"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "קליפי אינטרנט",
+      "title": "כותרת",
+      "uRL": "כתובת URL",
+      "excerpt": "קטע טקסט",
+      "byline": "שורת קרדיט",
+      "keywords": "מילות מפתח",
+      "note": "הערה",
+      "sentFrom": "נשלח מ-",
+      "received": "התקבל"
     }
   },
   "document-viewer": {
@@ -43,11 +54,11 @@
           "description": "מחברות מייצוא ה-ENEX שלהן"
         },
         "logseq": {
-          "name": "לוגסק",
+          "name": "Logseq",
           "description": "תיקיית גרף, כקובץ ZIP"
         },
         "siyuan": {
-          "name": "סייואן",
+          "name": "SiYuan",
           "description": "תיקיית data או ייצוא .sy.zip של מחברת"
         },
         "markdown": {
@@ -58,7 +69,7 @@
     },
     "credentials": {
       "confluence": {
-        "name": "חשבון קונפלואנס",
+        "name": "חשבון Confluence",
         "help": "כתובת האימייל של חשבון ה-Atlassian שלכם ואסימון API שיוצרים ב-id.atlassian.com › Security › API tokens (גם אסימון עם הרשאה לקרוא Confluence מתאים) — לא הסיסמה שלכם.",
         "fields": {
           "email": {
@@ -72,15 +83,15 @@
     }
   },
   "hwp-viewer": {
-    "name": "מסמכי הנגול",
+    "name": "מסמכי Hangul",
     "description": "פתיחת מסמכי Hangul (HWP ו-HWPX) בדפים כדי לקרוא ולערוך אותם בלי Hancom Office, ושמירתם בפורמט המקורי שלהם.",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "מסמכי הנגול",
+          "name": "מסמכי Hangul",
           "newFiles": {
             "0": {
-              "name": "מסמך הנגול"
+              "name": "מסמך Hangul"
             }
           }
         }
@@ -99,7 +110,7 @@
     },
     "schedules": {
       "morning": {
-        "name": "תזכורת בימי חול לאישורים שממתינים"
+        "name": "תזכורת בימים שני עד שישי לאישורים שממתינים"
       }
     },
     "actions": {
@@ -120,7 +131,7 @@
       },
       "discard": {
         "name": "מחיקת טיוטה",
-        "description": "מוחק טיוטה משלכם שלא נשלחה.",
+        "description": "מוחק את אחת הטיוטות של האדם שלא נשלחו.",
         "inputLabels": {
           "requestId": "בקשה"
         }
@@ -159,6 +170,22 @@
       "draft": {
         "name": "בקשת אישור"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "בקשות אישור",
+      "title": "כותרת",
+      "status": "סטטוס",
+      "draft": "טיוטה",
+      "waiting": "ממתינה",
+      "approved": "אושרה",
+      "rejected": "נדחתה",
+      "requester": "מבקש/ת",
+      "approver": "מאשר/ת",
+      "amount": "סכום",
+      "reason": "סיבה",
+      "relatedPage": "דף קשור",
+      "decisionNote": "הערת החלטה",
+      "decided": "מועד ההחלטה"
     }
   },
   "briefing": {
@@ -185,7 +212,7 @@
   },
   "mail": {
     "name": "דואר",
-    "description": "תיבת הדואר שלכם בשרת המייל של הארגון או ב-Gmail: תיבת הדואר הנכנס ושאר התיקיות, כל הודעה, ומייל שנשלח לאחר אישור — עם התראה כשמגיע מייל חדש.",
+    "description": "תיבת הדואר שלכם בשרת הדואר של הארגון או ב-Gmail: תיבת הדואר הנכנס ושאר התיקיות, כל הודעה, ודואר שנשלח לאחר אישור שלכם — עם התראה כשמגיע דואר חדש.",
     "settings": {
       "imap": {
         "name": "שרת דואר נכנס (IMAP)",
@@ -205,7 +232,7 @@
             "name": "כתובת אימייל"
           },
           "user": {
-            "name": "שם משתמש/ת"
+            "name": "שם משתמש"
           },
           "password": {
             "name": "סיסמה"
@@ -227,7 +254,7 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "הודעת דואר חדש"
+        "name": "התראה על דואר חדש"
       }
     },
     "actions": {
@@ -237,7 +264,7 @@
       },
       "folders": {
         "name": "תיקיות",
-        "description": "תיקיות המייל של האדם — תיבת הדואר הנכנס, דואר שנשלח, טיוטות, ספאם, פח האשפה, תיקיות שהאדם יצר ותוויות Gmail — לכל תיקייה שימוש מיוחד, וה-id ש-inbox ו-read מקבלים בתור folder; תשובה שיש בה next מכילה רק חלק מהן: יש להעביר את next בחזרה בתור cursor כדי לקבל את השאר."
+        "description": "תיקיות הדואר של האדם — תיבת הדואר הנכנס, דואר שנשלח, טיוטות, ספאם, פח האשפה, תיקיות שהאדם יצר ותוויות Gmail — לכל תיקייה שימוש מיוחד, וה-id ש-inbox ו-read מקבלים בתור folder; תשובה שיש בה next מכילה רק חלק מהן: יש להעביר את next בחזרה בתור cursor כדי לקבל את השאר."
       },
       "read": {
         "name": "קריאת הודעה",
@@ -247,8 +274,8 @@
         "name": "שליחת אימייל",
         "description": "שליחת הודעה מחשבון הדואר של האדם.",
         "inputLabels": {
-          "to": "ל:",
-          "cc": "CC",
+          "to": "אל",
+          "cc": "עותק",
           "subject": "נושא",
           "body": "הודעה",
           "inReplyTo": "בתגובה ל"
@@ -258,7 +285,7 @@
   },
   "office-editor": {
     "name": "עורך Office",
-    "description": "פותח קבצי Word, Excel ו-PowerPoint (docx, xlsx, pptx) בדפים כדי לערוך אותם בדפדפן עם WordCraft, GridCraft ו-DeckCraft, ולשמור אותם בפורמט המקורי שלהם.",
+    "description": "פותח קובצי Word, Excel ו-PowerPoint (docx, xlsx, pptx) בדפים כדי לערוך אותם בדפדפן עם WordCraft, GridCraft ו-DeckCraft, ולשמור אותם בפורמט המקורי שלהם.",
     "surfaces": {
       "fileOpeners": {
         "docx": {
@@ -289,8 +316,8 @@
     }
   },
   "team-quiz": {
-    "name": "שאלון צוות",
-    "description": "שאלון ליד שולחן עבור הצוות והאורחים שלו, משאלות שהצוות מוסיף.",
+    "name": "חידון צוות",
+    "description": "חידון סביב שולחן עבור הצוות והאורחים שלו, עם שאלות שהצוות מוסיף.",
     "guests": {
       "names": {
         "table-1": "שולחן 1",
@@ -298,6 +325,36 @@
         "table-3": "שולחן 3",
         "table-4": "שולחן 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "שאלות החידון",
+      "question": "שאלה",
+      "choice1": "אפשרות 1",
+      "choice2": "אפשרות 2",
+      "choice3": "אפשרות 3",
+      "choice4": "אפשרות 4",
+      "answer": "תשובה",
+      "theRightChoiceSNumber1": "מספר האפשרות הנכונה (1-4)",
+      "whatOpensWhenYouTypeOn": "מה נפתח כשמקלידים \"/\" בשורה חדשה?",
+      "search": "חיפוש",
+      "theBlockMenu": "תפריט הבלוקים",
+      "settings": "הגדרות",
+      "trash": "פח האשפה",
+      "howManyDaysAreInA": "כמה ימים יש בשבוע?",
+      "5Days": "5 ימים",
+      "6Days": "6 ימים",
+      "7Days": "7 ימים",
+      "8Days": "8 ימים",
+      "howManyColorsIsARainbow": "כמה צבעים נהוג לומר שיש לקשת?",
+      "seven": "שבעה",
+      "five": "חמישה",
+      "nine": "תשעה",
+      "three": "שלושה",
+      "quizResults": "תוצאות החידון",
+      "table": "שולחן",
+      "ended": "הסתיים",
+      "ranking": "דירוג",
+      "questions": "שאלות"
     }
   },
   "vault": {
@@ -310,7 +367,7 @@
     },
     "schedules": {
       "tidy": {
-        "name": "סידור לילי של כספות סגורות ובלתי בשימוש"
+        "name": "סידור לילי של כספות סגורות ושל כספות שאינן בשימוש"
       },
       "follow": {
         "name": "כספות משותפות עוקבות אחרי הקבוצות שלהן"
@@ -352,6 +409,61 @@
           "link": "קבוצה"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "חשבונות Vault",
+      "vaultDevices": "התקני Vault",
+      "vaultFolders": "תיקיות Vault",
+      "vaultSharedVaults": "כספות משותפות של Vault",
+      "vaultSharedVaultMembers": "חברי כספות משותפות של Vault",
+      "vaultCollections": "אוספים של Vault",
+      "vaultItems": "פריטי Vault",
+      "vaultSettings": "הגדרות Vault",
+      "email": "אימייל",
+      "person": "אדם",
+      "status": "סטטוס",
+      "pending": "בהמתנה",
+      "active": "פעיל",
+      "closed": "סגור",
+      "invited": "הוזמן/ה",
+      "accepted": "קיבל/ה את ההזמנה",
+      "confirmed": "אושר/ה",
+      "revoked": "בוטל",
+      "name": "שם",
+      "hint": "רמז",
+      "key": "מפתח",
+      "publicKey": "מפתח ציבורי",
+      "privateKey": "מפתח פרטי",
+      "stamp": "חותם",
+      "hash": "גיבוב",
+      "salt": "מלח",
+      "kdf": "Kdf",
+      "iterations": "איטרציות",
+      "memory": "זיכרון",
+      "parallelism": "מקביליות",
+      "created": "נוצר",
+      "revision": "עדכון אחרון",
+      "expires": "תפוגה",
+      "identifier": "מזהה",
+      "account": "חשבון",
+      "type": "סוג",
+      "refresh": "רענון",
+      "seen": "נראה לאחרונה",
+      "billingEmail": "אימייל לחיוב",
+      "groups": "קבוצות",
+      "organization": "ארגון",
+      "role": "תפקיד",
+      "source": "מקור",
+      "accessAll": "גישה להכול",
+      "collections": "אוספים",
+      "externalId": "מזהה חיצוני",
+      "kind": "סוג",
+      "folder": "תיקייה",
+      "favorite": "מועדף",
+      "data": "נתונים",
+      "deleted": "נמחק",
+      "places": "מקומות",
+      "value": "ערך"
     }
   },
   "webdav": {
@@ -360,8 +472,8 @@
     "surfaces": {
       "importSources": {
         "obsidian": {
-          "name": "אובסידיאן",
-          "description": "כספת שמסונכרנת ל-Drive, או קובץ ZIP של כספת"
+          "name": "Obsidian",
+          "description": "כספת שמסונכרנת אל הכונן, או קובץ ZIP של כספת"
         }
       }
     },
@@ -372,8 +484,8 @@
     },
     "actions": {
       "vaults": {
-        "name": "כספות אובסידיאן",
-        "description": "כספות ה-Obsidian של האדם, מסונכרנות לתיקיות של ה-Drive."
+        "name": "כספות Obsidian",
+        "description": "כספות ה-Obsidian של האדם, שמסונכרנות לתיקיות של הכונן."
       },
       "notes": {
         "name": "חיפוש הערות",
@@ -392,6 +504,10 @@
           "path": "נתיב"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "הקבצים שלי",
+      "sharedFiles": "קבצים משותפים"
     }
   }
 }

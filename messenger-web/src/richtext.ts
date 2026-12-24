@@ -1,10 +1,10 @@
-// What the composer holds, as Slack sends it: rich text blocks (Slack's
-// rich_text: sections, lists, quotes, preformatted code, headings and
-// dividers, their words bold, italic, struck, underlined or code, links and
-// people among them) and the same in Slack's text format for readers that
-// show text alone.
+// What the composer holds, as it is sent: rich text blocks (Block Kit's
+// rich_text: sections, lists, quotes, preformatted code, headings and dividers,
+// their words bold, italic, struck, underlined or code, links and people among
+// them) and the same in mrkdwn for readers that show text alone.
+import type { AskedLine } from "@leafen/shared-web/askedWords";
 import { channelWords } from "./channelNames";
-import { wordsIn } from "./simpleLink";
+import { messageChip, withoutCards, wordsIn } from "./simpleLink";
 import { emojiChar, ownEmojiPicture } from "./emoji";
 import { handleOf } from "./usergroups";
 import { TYPED_LINK, trimmedLink } from "./typedLinks";
@@ -12,7 +12,8 @@ import { TYPED_LINK, trimmedLink } from "./typedLinks";
 export type Style = { bold?: true; italic?: true; strike?: true; underline?: true; code?: true };
 export type Inline =
   | { type: "text"; text: string; style?: Style }
-  | { type: "link"; url: string; text?: string; style?: Style }
+  // Its writer took away the card of the message it names, where card is false.
+  | { type: "link"; url: string; text?: string; style?: Style; card?: false }
   | { type: "user"; user_id: string }
   | { type: "broadcast"; range: string }
   | { type: "usergroup"; usergroup_id: string }
@@ -21,10 +22,10 @@ export type Inline =
   // A value a workflow puts in its message as it runs.
   // A workflow's value: its shape ("format", "" its kind's own) kept, the kind (the shapes it has) only drawn.
   | { type: "variable"; name: string; label?: string; format?: string; kind?: string; style?: Style };
-export type Section = { type: "rich_text_section"; elements: Inline[] };
+export type Section = { type: "rich_text_section"; elements: Inline[]; asked?: AskedLine };
 export type RichElement =
   | Section
-  | { type: "rich_text_list"; style: "bullet" | "ordered"; indent: number; offset?: number; elements: Section[] }
+  | { type: "rich_text_list"; style: "bullet" | "ordered"; indent: number; offset?: number; border?: number; elements: Section[] }
   | { type: "rich_text_quote"; elements: Inline[] }
   | { type: "rich_text_preformatted"; elements: Inline[] }
   | { type: "rich_text_header"; level: number; elements: Inline[] }
@@ -72,8 +73,7 @@ function text_(text: string, style: Style): Inline {
   return Object.keys(style).length > 0 ? { type: "text", text, style: { ...style } } : { type: "text", text };
 }
 
-// A run of words with the addresses in it made links, as Slack's composer
-// sends them; in code they stay words.
+// A run of words with the addresses in it made links; in code they stay words.
 function linkedWords(text: string, style: Style): Inline[] {
   if (style.code) return [text_(text, style)];
   const out: Inline[] = [];
@@ -90,7 +90,7 @@ function linkedWords(text: string, style: Style): Inline[] {
   return out;
 }
 
-// A run of inline nodes as Slack's inline elements, adjacent words of one
+// A run of inline nodes as Block Kit's inline elements, adjacent words of one
 // style joined.
 function inline(nodes: Iterable<Node>, style: Style, picked: Record<string, string>): Inline[] {
   const out: Inline[] = [];
@@ -105,7 +105,8 @@ function inline(nodes: Iterable<Node>, style: Style, picked: Record<string, stri
       // The one that holds an empty line open is no line of its own: the line is.
       if (node.nextSibling || !node.parentElement?.dataset.kind) out.push(text_("\n", style));
     } else if (tag === "span" && node.dataset.emoji) {
-      // A skin tone rides on the name in the composer ("wave::skin-tone-3"), on its own in Slack's element.
+      // A skin tone rides on the name in the composer ("wave::skin-tone-3"), on its own in Block Kit's
+      // element.
       const [name, skin] = node.dataset.emoji.split("::skin-tone-");
       out.push({ type: "emoji", name, ...(skin ? { skin_tone: Number(skin) } : {}) });
     } else if (tag === "span" && node.dataset.variable) {
@@ -128,7 +129,7 @@ function inline(nodes: Iterable<Node>, style: Style, picked: Record<string, stri
   return together(out);
 }
 
-// Words of one style side by side as one run, as Slack's, lines of them too.
+// Words of one style side by side as one run, lines of them too.
 function together(items: Inline[]): Inline[] {
   const joined: Inline[] = [];
   for (const item of items) {
@@ -163,11 +164,12 @@ function trimLines(elements: Inline[]): Inline[] {
 // list; each heading and divider its own. A line's kind is its data-kind
 // (the composer's line model); words outside a line are a plain line.
 export function fromEditor(box: HTMLElement, picked: Record<string, string>): RichElement[] {
-  type Line = { kind: string; node: Node; indent: number };
+  type Line = { kind: string; node: Node; indent: number; quoted: boolean };
   const lines: Line[] = [...box.childNodes].map((node) => ({
     kind: (node instanceof HTMLElement && node.dataset.kind) || "p",
     node,
     indent: node instanceof HTMLElement ? Number(node.dataset.indent ?? 0) || 0 : 0,
+    quoted: node instanceof HTMLElement && Boolean(node.dataset.quoted),
   }));
   const content = (node: Node) => (node instanceof HTMLElement ? node.childNodes : [node]);
   const joined = (group: Line[]) => {
@@ -180,15 +182,15 @@ export function fromEditor(box: HTMLElement, picked: Record<string, string>): Ri
   };
   const elements: RichElement[] = [];
   // How many items each level of a numbered list has had so far, so a list
-  // a deeper one interrupted goes on counting (Slack's offset).
+  // a deeper one interrupted goes on counting (Block Kit's offset).
   const counted: number[] = [];
   for (let at = 0; at < lines.length; ) {
     const kind = lines[at].kind;
-    const indent = lines[at].indent;
+    const { indent, quoted } = lines[at];
     const listed = kind === "bullet" || kind === "ordered";
     let end = at + 1;
     const groups = kind === "p" || kind === "quote" || kind === "pre" || listed;
-    while (groups && end < lines.length && lines[end].kind === kind && (!listed || lines[end].indent === indent)) end++;
+    while (groups && end < lines.length && lines[end].kind === kind && (!listed || (lines[end].indent === indent && lines[end].quoted === quoted))) end++;
     const group = lines.slice(at, end);
     at = end;
     if (!listed) counted.length = 0;
@@ -204,28 +206,29 @@ export function fromEditor(box: HTMLElement, picked: Record<string, string>): Ri
       const offset = kind === "ordered" ? (counted[indent] ?? 0) : 0;
       counted[indent] = kind === "ordered" ? offset + items.length : 0;
       if (items.length > 0) {
-        elements.push({ type: "rich_text_list", style: kind === "ordered" ? "ordered" : "bullet", indent, ...(offset ? { offset } : {}), elements: items });
+        elements.push({ type: "rich_text_list", style: kind === "ordered" ? "ordered" : "bullet", indent, ...(offset ? { offset } : {}), ...(quoted ? { border: 1 } : {}), elements: items });
       }
     } else elements.push({ type: "rich_text_section", elements: joined(group) });
   }
-  return elements.filter((element) => !("elements" in element) || element.elements.length > 0);
+  return withoutCards(box, elements.filter((element) => !("elements" in element) || element.elements.length > 0));
 }
 
-/** A message without the spaces it begins with, as Slack's sent message has none. */
+/** A message without the spaces it begins with, as a sent message has none, nor those a quote begins with (typed after its ">"). */
 export function trimmedStart(elements: RichElement[]): RichElement[] {
-  const [first, ...rest] = elements;
-  if (first?.type !== "rich_text_section") return elements;
-  const [lead, ...after] = first.elements;
-  if (lead?.type !== "text") return elements;
-  const text = lead.text.replace(/^[ \t\u00a0]+/, "");
-  return [{ ...first, elements: text ? [{ ...lead, text }, ...after] : after }, ...rest];
+  return elements.map((element, at) => {
+    if (element.type !== "rich_text_quote" && !(at === 0 && element.type === "rich_text_section")) return element;
+    const [lead, ...after] = element.elements;
+    if (lead?.type !== "text") return element;
+    const text = lead.text.replace(/^[ \t\u00a0]+/, "");
+    return { ...element, elements: text ? [{ ...lead, text }, ...after] : after };
+  });
 }
 
 function escape(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-// Inline elements in Slack's text format.
+// Inline elements in mrkdwn.
 function mrkdwn(elements: Inline[]): string {
   return elements
     .map((element) => {
@@ -247,7 +250,7 @@ function mrkdwn(elements: Inline[]): string {
     .join("");
 }
 
-/** The same message in Slack's text format, for readers of text alone. */
+/** The same message in mrkdwn, for readers of text alone. */
 export function toText(elements: RichElement[]): string {
   return elements
     .map((element) => {
@@ -285,7 +288,7 @@ function escapeHTML(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-/** An emoji element's Slack name with its skin tone ("wave::skin-tone-3"). */
+/** An emoji element's short name with its skin tone ("wave::skin-tone-3"). */
 export function toned(element: { name: string; skin_tone?: number }): string {
   return element.skin_tone && element.skin_tone > 1 ? `${element.name}::skin-tone-${element.skin_tone}` : element.name;
 }
@@ -309,6 +312,8 @@ export function variableSpan(name: string, label: string, more: { format?: strin
 // typed — changed, it is another address —; one named otherwise keeps where
 // it goes under its name.
 function linkHTML(link: Extract<Inline, { type: "link" }>): string {
+  const chip = link.text ? null : messageChip(link.url, link.card === false);
+  if (chip) return chip;
   const said = link.text || link.url;
   const typed = linkedWords(said, {});
   const same = typed.length === 1 && typed[0]!.type === "link" && typed[0]!.url === link.url;
@@ -353,8 +358,8 @@ export function toEditor(elements: RichElement[], names: Record<string, string>)
         return html;
       })
       .join("");
-  const line = (kind: string, html: string, indent = 0) =>
-    `<div data-kind="${kind}"${indent ? ` data-indent="${indent}" style="--indent: ${indent}"` : ""}>${html || "<br>"}</div>`;
+  const line = (kind: string, html: string, indent = 0, quoted = false) =>
+    `<div data-kind="${kind}"${quoted ? ' data-quoted="1"' : ""}${indent ? ` data-indent="${indent}" style="--indent: ${indent}"` : ""}>${html || "<br>"}</div>`;
   const lines = (kind: string, items: Inline[]) => inlineHTML(items).split("\n").map((part) => line(kind, part));
   const html = elements
     .flatMap((element) => {
@@ -368,7 +373,7 @@ export function toEditor(elements: RichElement[], names: Record<string, string>)
         case "rich_text_preformatted":
           return lines("pre", element.elements);
         case "rich_text_list":
-          return element.elements.map((item) => line(element.style === "ordered" ? "ordered" : "bullet", inlineHTML(item.elements), element.indent ?? 0));
+          return element.elements.map((item) => line(element.style === "ordered" ? "ordered" : "bullet", inlineHTML(item.elements), element.indent ?? 0, Boolean(element.border)));
         case "rich_text_divider":
           return ['<div data-kind="divider" contenteditable="false"></div>'];
       }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -38,7 +39,8 @@ func serveFormDocument(event *core.RequestEvent) error {
 // publicFormFrameable says whether the form a link names answers anyone who
 // opens it, as its definition does for someone signed out
 // (authorizeFormDefinition): open to the web, not closed or gone, and its
-// organization and teamspace letting it be published. A form refused for any
+// organization and teamspace letting it be published. One held for a while is
+// one still, which says so in its frame (form_held.go). A form refused for any
 // other reason is not; only the database failing to answer fails the page.
 func publicFormFrameable(app core.App, token string) (bool, error) {
 	link, err := loadStoredFormLinkByToken(app, token)
@@ -48,7 +50,7 @@ func publicFormFrameable(app core.App, token string) (bool, error) {
 	if link.Audience != formAudienceWeb {
 		return false, nil
 	}
-	if err := authorizeFormDefinition(app, "", link); err != nil {
+	if err := authorizeFormDefinition(app, "", link); err != nil && !errors.As(err, new(*formHeldError)) {
 		return false, storageFailureOnly(err)
 	}
 	return true, nil

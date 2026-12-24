@@ -2,25 +2,29 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import dialogs from "@/components/settings/DeveloperSettings.module.css";
 import { useConnectedAgents } from "@/lib/useConnectedAgents";
+import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
 import type { Session } from "@/types";
 import { AgentConnect } from "./AgentConnect";
 import { SettingsFormDialog } from "./SettingsFormDialog";
 
 /**
  * "AI 에이전트 연결" from the workspace menu (2026-11-12: the text lay three
- * levels down, Settings → 기능 → 에이전트): the same connect as there —
+ * levels down, Settings → 에이전트): the same connect as there —
  * "문구 복사" first, the moving guide, the other ways folded — in a window
  * of its own, which says at once which agent connected with the text made
  * here. The settings keep the list of connected agents.
  */
 export function AgentConnectDialog({ session, workspaceId, guest = false, onClose }: {
   session: Session;
-  workspaceId: string;
+  /** Null for someone in no workspace (AgentConnect). */
+  workspaceId: string | null;
   /** The person is a guest in the workspace (AgentConnect). */
   guest?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation(["sidebar", "workspaceSettingsDialog", "common"]);
+  // An outside address opened from here has the phone offered: once this closes (windowsBesideProduct.ts).
+  useWindowBesideProduct(true);
   const connected = useConnectedAgents(session, workspaceId);
   // The agents there were when a text was made: one that connects since is new.
   const [before, setBefore] = useState<Set<string> | null>(null);

@@ -1,17 +1,4 @@
-/* A sheet head whose title does not keep to its third (PhoneSheet's
-   `titleFit`). */
-
-/* "spills": the title runs on past its third, uncut — where its letters
-   run wider than its third holds (the account
-   sheet's "계정과 워크스페이스" at 390px; "적용할 페이지 위치" at 411) — but only into the
-   room its sides leave: the sides share what the title does not take and
-   never get less than what they hold, so a title that fits stays in the
-   middle as in thirds, a longer one moves off the "완료" it would run into,
-   and one wider than the head and its "완료" allow is cut with "…" before it
-   ("Accounts en werkruimten" beside "Gereed" at 390). */
-.spills[data-title-fit] {
-  grid-template-columns: minmax(auto, 1fr) minmax(0, max-content) minmax(auto, 1fr);
-}
+/* A sheet head shared by what its parts hold (PhoneSheet's `titleFit`). */
 
 /* "shares": "‹", the title and "완료" each as wide as what they hold, spread
    to the head's edges, giving way together where they do not fit — "‹"

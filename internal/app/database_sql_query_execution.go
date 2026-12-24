@@ -48,6 +48,10 @@ func executeDatabaseSQLQuery(
 		return job, err
 	}
 	job.State = databaseSQLQueryStateExecuting
+	kept, err := loadDatabaseSQLKeptValues(app, job.ID)
+	if err != nil {
+		return job, err
+	}
 	executionContext, cancel := context.WithTimeout(ctx, databaseSQLExecutionTimeout)
 	defer cancel()
 	// On a connection that only reads (database_sql_query_connection.go);
@@ -84,7 +88,7 @@ func executeDatabaseSQLQuery(
 		// Its columns in the query's order.
 		result := mcpResultRow{}
 		for index, name := range outputNames {
-			result.set(name, normalizeDatabaseSQLResultValue(values[index]))
+			result.set(name, kept.of(normalizeDatabaseSQLResultValue(values[index])))
 		}
 		encoded, err := mcpFetchJSON(result)
 		if err != nil {

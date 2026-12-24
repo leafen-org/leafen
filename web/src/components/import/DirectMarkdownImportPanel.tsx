@@ -5,6 +5,7 @@ import {
   readRememberedDirectWorkspaceImport,
 } from "@/lib/directWorkspaceImportMemory";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
+import { isJobCancelTooLate } from "@/lib/jobCancelLate";
 import { pageHref } from "@/lib/navigation";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
 import { useReadGeneration } from "@/lib/useReadGeneration";
@@ -29,6 +30,7 @@ import {
   workspaceImportEndedAs, workspaceImportFailure, workspaceImportJobHeading, workspaceImportJobItems,
 } from "./directLeafenArchiveImportModel";
 import { UploadProgressBar } from "./UploadProgressBar";
+import { WorkspaceImportCancelLate } from "./ImportCancelLate";
 import styles from "./ImportDialog.module.css";
 
 type DirectMarkdownImportPanelProps = {
@@ -184,7 +186,8 @@ export function DirectMarkdownImportPanel({
     try {
       setJob(await api.cancelWorkspaceImport(session, workspaceId, job.id));
     } catch (caught) {
-      setError(productErrorMessage(caught, "workspaceImport.cancel"));
+      // Too late: the job as read next says it in the button's place, or ended.
+      if (!isJobCancelTooLate(caught)) setError(productErrorMessage(caught, "workspaceImport.cancel"));
     } finally {
       setBusy(false);
     }
@@ -238,6 +241,7 @@ export function DirectMarkdownImportPanel({
           {cancellable(job) ? (
             <button type="button" className={styles.secondary} disabled={busy} onClick={() => void cancel()}>{t("common:actions.cancel")}</button>
           ) : null}
+          <WorkspaceImportCancelLate job={job} />
         </div>
       )}
       {/* Its kind's mark is all the window takes of a name. */}

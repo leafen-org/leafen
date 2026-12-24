@@ -1,18 +1,23 @@
 /* A shared drive's page and its windows (drives/). */
-/* As the original's: its buttons where every list has them, its picture 95 down, the members' count 6 under the name, the chips 176 down. */
-.view-head.at-drive { min-height: 94px; align-items: flex-start; padding-top: 7px; }
+/* A shared drive's head: its buttons where every list has them, its picture 95 down, the members' count 6 under the name, the chips 176
+   down. */
+.view-head.at-drive { min-height: 95px; align-items: start; padding-top: 7px; }
+/* With no room for its picture and name beside its buttons, on a phone or with the details open, they go under them. */
+.view-head.at-drive { flex-wrap: wrap-reverse; }
+.view-head.at-drive > .view-title { flex: 1 1 240px; }
+.view-head.at-drive > .view-tools { margin-inline-start: auto; }
 .view-head.at-drive .view-tools { min-height: 40px; }
 .view-head.at-drive .view-tools > .members-link { margin-top: -4px; }
-/* Its empty page's words 42 under the picture, as the original's (its picture is Leafen's own). */
+/* Its empty page's words 42 under the picture. */
 .file-view:has(.view-head.at-drive) .empty h2 { margin-top: 20px; }
 .drive-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; margin-top: 16px; }
 .drive-face { flex: none; display: inline-block; border-radius: 16px; background-color: var(--theme-sky); background-position: center; background-size: cover; }
 .drive-face.round { border-radius: 50%; }
-/* A tile's picture fills its body, as the original's theme under a drive's name. */
+/* A tile's picture fills its body, as a theme does under a drive's name. */
 .drive-face.fill { width: 100%; height: 100%; border-radius: 0; }
 /* A gallery theme's colour, after the face's own (the first theme's, under a picture): the drive's
    theme wherever its face is — its row and tile in the list, its head, its place in a file's row —
-   as the original shows the theme it was given there. */
+   so a drive is known by it everywhere. */
 .theme-sky { background-color: var(--theme-sky); }
 .theme-meadow { background-color: var(--theme-meadow); }
 .theme-dune { background-color: var(--theme-dune); }
@@ -21,101 +26,112 @@
 .theme-violet { background-color: var(--theme-violet); }
 .theme-teal { background-color: var(--theme-teal); }
 .theme-sunset { background-color: var(--theme-sunset); }
-/* The drives' tiles right under the name box, as the original's: no room over them as over a folder's. */
+/* The drives' tiles right under the name box: no room over them as over a folder's. */
 .file-grid.drives-grid { padding-top: 1px; }
 .drive-titles { display: grid; justify-items: start; min-width: 0; margin-top: -2px; }
-.drive-name { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 36px; padding: 0 10px 0 16px; border-radius: 18px; font-size: 24px; line-height: 32px; }
+.drive-name {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 36px; padding-block: 0; padding-inline: 16px 10px; border-radius: 18px; font-size: 24px;
+  line-height: 32px;
+}
 .drive-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drive-name:hover, .drive-name[aria-expanded="true"] { background: var(--hover); }
-.drive-count { margin-top: 4px; padding-left: 16px; font-size: 14px; line-height: 20px; }
+.drive-count { margin-top: 4px; padding-inline-start: 16px; font-size: 14px; line-height: 20px; }
 
-/* The theme gallery as the original's: a panel 995 by 615 on the middle, its head 68 with the close, tiles 140 high in two columns 16 apart,
-   one picked framed and marked, and a bar 54 high at the foot that sets it. */
+/* The theme gallery: a panel 995 by 615 on the middle, its head 68 with the close, tiles 140 high in two columns 16 apart, one picked framed
+   and marked, and a bar 54 high at the foot that sets it. */
 .theme-panel {
   display: flex; flex-direction: column; width: min(995px, calc(100vw - 32px)); height: min(615px, calc(100vh - 108px)); overflow: hidden;
   border-radius: 8px; background: var(--dialog-tint, var(--panel)); color: var(--text); box-shadow: 0 8px 28px var(--shade-28);
 }
-.theme-panel-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 68px; padding: 0 16px 0 24px; }
+.theme-panel-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 68px; padding-block: 0; padding-inline: 24px 16px; }
 .theme-panel-head .dialog-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 400; }
-.theme-gallery { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 140px; gap: 16px; padding: 12px 14px 24px 24px; overflow-y: auto; }
+.theme-gallery { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 140px; gap: 16px; padding-block: 12px 24px; padding-inline: 24px 14px; overflow-y: auto; }
 .theme-gallery::-webkit-scrollbar { width: 8px; }
 .theme-gallery::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
 .theme-tile { position: relative; display: block; border-radius: 8px; overflow: hidden; }
 .theme-shown { display: block; height: 100%; border-radius: 8px; }
 .theme-tile[aria-checked="true"] { padding: 4px; background: var(--accent-soft); }
-.theme-check { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 40px; height: 36px; border-radius: 8px 0 16px 0; background: var(--accent-soft); color: var(--accent); }
-/* Its corner solid over the picture, the mark a filled round with the check in white, 20 across, as the original's. */
+.theme-check {
+  position: absolute; top: 0; inset-inline-start: 0; display: grid; place-items: center; width: 40px; height: 36px; border-start-start-radius: 8px;
+  border-start-end-radius: 0; border-end-end-radius: 16px; border-end-start-radius: 0; background: var(--accent-soft); color: var(--accent);
+}
+/* Its corner solid over the picture, the mark a filled round with the check in white, 20 across. */
 .theme-tile .theme-check { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--dialog-tint, var(--panel)); }
 .theme-check > .icon { box-sizing: content-box; padding: 3px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .theme-shown, .drive-face[class*="theme-"] { background-image: linear-gradient(160deg, var(--sheen), transparent 55%); }
 .theme-tile:hover .theme-shown { box-shadow: 0 1px 4px var(--shade-30); }
-.theme-picked { flex: none; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 14px 0 18px; background: var(--accent-soft); color: var(--accent); }
+.theme-picked { flex: none; display: flex; align-items: center; gap: 10px; height: 54px; padding-block: 0; padding-inline: 18px 14px; background: var(--accent-soft); color: var(--accent); }
 .picture-list { display: grid; align-content: start; min-height: 280px; }
-.picture-row { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border-radius: 8px; text-align: left; }
+.picture-row { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border-radius: 8px; text-align: start; }
 .picture-row .file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picture-row:hover { background: var(--hover); }
 .picture-row[aria-selected="true"] { background: var(--selected); }
 
-/* A shared drive's settings as the original's window: its words 2 in and its boxes 3 in from the body's edge, 26 between,
-   the first row 46 under its heading, each later heading 43 under the row before, and the Done 68 under the last. */
-.share-settings.drive-settings { padding: 0 8px 0 0; }
-.share-settings.drive-settings h3 { padding-left: 2px; }
-.share-settings.drive-settings h3:first-child { margin-bottom: 13px; }
+/* A shared drive's settings: its words 2 in and its boxes 3 in from the body's edge, 26 between, the first row 46 under
+   its heading, each later heading 43 under the row before, and the Done 68 under the last. */
+.share-settings.drive-settings { padding-block: 0; padding-inline: 0 8px; }
+.share-settings.drive-settings h3 { padding-inline-start: 2px; }
+.share-settings.drive-settings h3:first-child { margin-block: 7px 13px; }
 .share-settings.drive-settings h3:not(:first-child) { margin-top: 12px; }
-.share-settings.drive-settings .share-check { gap: 26px; padding-left: 3px; }
-/* A shared drive's deletion asked as the original asks: its words grey with the gravest dark, the way to read more on a line of its own. */
+.share-settings.drive-settings .share-check { gap: 26px; padding-inline-start: 3px; }
+/* A shared drive's deletion asked: its words grey with the gravest dark, the way to read more on a line of its own. */
 .drive-delete-said { color: var(--muted); }
 .drive-delete-said > strong { font-weight: 700; }
 .drive-delete-said > a { display: block; width: fit-content; color: var(--accent); }
-/* Who may change a drive's settings, as the original says it under them: an info mark and its words on the note's ground, 48 high, as wide as its words. */
+/* Who may change a drive's settings, said under them: an info mark and its words on the note's ground, 48 high, as wide as its words. */
 .share-settings.drive-settings .drive-settings-note {
   display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; width: fit-content; min-height: 48px;
-  margin: 15px 0 0 -2px; padding: 0 16px 0 14px;
+  margin-block: 15px 0; margin-inline: -2px 0; padding-block: 0; padding-inline: 14px 16px;
 }
-/* A theme cut from a picture, picked as in the original's picker: its head the drive's mark and a search 46 high, the places as tabs
-   32 apart over a line, a note 48 high (a warning for a picture too small), list or tiles at the right, tiles 180 by 193 five to a row. */
+/* A theme cut from a picture: its head the drive's mark and a search 46 high, the places as tabs 32 apart over a line, a note 48 high
+   (a warning for a picture too small), list or tiles at the right, tiles 180 by 193 five to a row. */
 .picture-panel { position: relative; background: var(--bg); }
-.picture-head { flex: none; display: flex; align-items: center; gap: 16px; height: 72px; padding: 0 16px 0 24px; }
+.picture-head { flex: none; display: flex; align-items: center; gap: 16px; height: 72px; padding-block: 0; padding-inline: 24px 16px; }
 .picture-brand { flex: none; display: flex; align-items: center; gap: 10px; width: 236px; font-size: 22px; line-height: 28px; }
 .picture-search { flex: 1; display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 16px; border-radius: 23px; background: var(--search); }
 .picture-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 16px; }
 .picture-tabs { flex: none; display: flex; gap: 32px; height: 48px; padding: 0 40px; border-bottom: 1px solid var(--line); }
 .picture-tabs button { position: relative; padding: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
 .picture-tabs button[aria-selected="true"] { color: var(--accent); }
-.picture-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
-.picture-main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 24px 0 12px; overflow: hidden; }
+.picture-tabs button[aria-selected="true"]::after {
+  content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent);
+}
+.picture-main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-block: 12px 0; padding-inline: 12px 24px; overflow: hidden; }
 .picture-note { flex: none; display: flex; align-items: center; gap: 14px; height: 48px; margin: 0 0 23px; padding: 0 18px; border-radius: 8px; background: var(--panel); font-size: 14px; }
 .picture-note.wrong { background: var(--bad-soft); color: var(--bad-ink); }
 .picture-views { flex: none; align-self: flex-end; margin-bottom: 11px; }
 .picture-views.segmented { gap: 2px; border: 0; overflow: visible; }
 .picture-views button { display: grid; place-items: center; width: 54px; height: 32px; background: var(--fill); }
-.picture-views button:first-child { border-radius: 16px 4px 4px 16px; }
-.picture-views button:last-child { border-radius: 4px 16px 16px 4px; }
+.picture-views button:first-child { border-start-start-radius: 16px; border-start-end-radius: 4px; border-end-end-radius: 4px; border-end-start-radius: 16px; }
+.picture-views button:last-child { border-start-start-radius: 4px; border-start-end-radius: 16px; border-end-end-radius: 16px; border-end-start-radius: 4px; }
 .picture-views button[aria-checked="true"] { background: var(--chip-on); }
 .picture-found { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
-.picture-group h4 { margin: 0; padding: 16px 0 16px 27px; font-size: 14px; line-height: 20px; font-weight: 500; }
-.picture-found.grid .picture-items { display: grid; grid-template-columns: repeat(auto-fill, 180px); gap: 8px; padding-left: 4px; }
+.picture-group h4 { margin: 0; padding-block: 16px; padding-inline: 27px 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+.picture-found.grid .picture-items { display: grid; grid-template-columns: repeat(auto-fill, 180px); gap: 8px; padding-inline-start: 4px; }
 .picture-found.grid .picture-item {
   display: grid; grid-template-rows: 138px auto; gap: 0; width: 180px;
-  height: 193px; padding: 9px 8px 0; border-radius: 8px; background: var(--panel); text-align: left;
+  height: 193px; padding: 9px 8px 0; border-radius: 8px; background: var(--panel); text-align: start;
 }
 .picture-thumb { display: grid; place-items: center; overflow: hidden; border-radius: 4px; }
 .picture-thumb .thumbnail { width: 100%; height: 100%; object-fit: cover; }
-.picture-found.grid .picture-name { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 0 0 13px; height: 46px; }
+.picture-found.grid .picture-name { display: flex; align-items: center; gap: 10px; min-width: 0; padding-block: 0; padding-inline: 13px 0; height: 46px; }
 .picture-name .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picture-found.list .picture-list-head { padding: 12px 23px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 500; background: var(--panel); border-radius: 8px 8px 0 0; }
 .picture-found.list .picture-items { display: grid; }
 .picture-found.list .picture-group { background: var(--panel); }
-.picture-found.list .picture-item { display: flex; align-items: center; height: 48px; padding: 0 0 0 58px; border-bottom: 1px solid var(--line); text-align: left; }
+.picture-found.list .picture-item { display: flex; align-items: center; height: 48px; padding-block: 0; padding-inline: 58px 0; border-bottom: 1px solid var(--line); text-align: start; }
 .picture-item:hover { background: var(--hover); }
 .picture-found .picture-item[aria-selected="true"] { background: linear-gradient(var(--selected), var(--selected)), var(--panel); color: var(--accent); }
 .picture-empty { display: grid; justify-items: center; gap: 8px; padding-top: 40px; text-align: center; }
 .picture-empty h3 { margin: 16px 0 0; font-size: 22px; line-height: 28px; font-weight: 400; }
 .picture-empty p { margin: 0; color: var(--muted); font-size: 16px; }
-.picture-panel > .theme-picked { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); }
+.picture-panel > .theme-picked {
+  position: absolute; inset-inline-start: 0; inset-inline-end: 0; bottom: 0; height: 52px;
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel);
+}
 
-/* A shared drive's new name, asked in the original's older window: 470 across and rounded 8, a × 18 in from its corner, the name
-   in a field 42 high and 14 a letter 17 under the title, and Cancel and Rename 32 high, 24 under it and 10 in from the edge. */
+/* A shared drive's new name, asked in a window of its own: 470 across and rounded 8, a × 18 in from its corner, the name in a
+   field 42 high and 14 a letter 17 under the title, and Cancel and Rename 32 high, 24 under it and 10 in from the edge. */
 .dialog.dialog-driveName { position: relative; width: min(470px, calc(100vw - 32px)); padding: 25px 24px; border-radius: 8px; gap: 0; }
 .dialog-driveName .dialog-title { padding-inline: 1px 40px; }
 .dialog-driveName .dialog-body { margin-block-start: 17px; overflow: visible; }

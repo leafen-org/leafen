@@ -187,7 +187,7 @@ func (w *web) dndEndSnooze(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	// No snooze to end: Slack answers where Do Not Disturb stands.
+	// No snooze to end: the Web API answers where Do Not Disturb stands.
 	if state := w.dndOf(prefs); !state.Snoozed {
 		return slackapi.Answer(dndStatus(state, true)), nil
 	}
@@ -198,8 +198,8 @@ func (w *web) dndEndSnooze(ctx context.Context, call *slackapi.Call) (slackapi.R
 	return slackapi.Answer(dndStatus(state, true)), nil
 }
 
-// dndEndDnd resumes notifications now, as Slack's "알림 재개": a snooze
-// ends, and a scheduled pause holds no more until it would have ended.
+// dndEndDnd resumes notifications now: a snooze ends, and a scheduled pause
+// holds no more until it would have ended.
 func (w *web) dndEndDnd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {

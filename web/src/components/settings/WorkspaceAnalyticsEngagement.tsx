@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { activeDateLocale } from "@/lib/i18n";
 import { workspaceAnalyticsChange, type WorkspaceAnalytics } from "./workspaceAnalyticsModel";
 import analyticsStyles from "./WorkspaceAnalytics.module.css";
+import { labelled } from "@/lib/sentenceGap";
 
 /**
  * User engagement, on the overview and the members tab: how many
@@ -65,7 +66,7 @@ export function WorkspaceAnalyticsActiveMembersChart({ data }: { data: Workspace
             const height = Math.max(day.count ? 2 : 0, (day.count / peak) * 38);
             return (
               <rect key={day.day} data-active-day={day.day} x={index * 4 + 0.5} y={40 - height} width={3} height={height}>
-                <title>{`${dayLabel(day.day)}: ${t("workspaceAnalytics:membersCount", { count: day.count })}`}</title>
+                <title>{labelled(dayLabel(day.day), t("workspaceAnalytics:membersCount", { count: day.count }))}</title>
               </rect>
             );
           })}

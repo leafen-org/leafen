@@ -8,14 +8,13 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// "Add from this server's accounts", where Slack's invite window offers
-// "Add from Google Workspace" and a new workspace's step "Add from Google
-// Contacts": the people an inviter picks from are those with an account on
-// this server — as the server's directory lets the inviter find them, the
-// one rule of whom a person finds that the drive's share dialog and the
-// other services keep — and the people of the inviter's other workspaces,
-// whom the messenger shows them anyway. Each picked comes into the invite
-// field as an address. Nothing outside the server is asked.
+// "Add from this server's accounts", in the invite window and a new workspace's
+// steps: the people an inviter picks from are those with an account on this
+// server — as the server's directory lets the inviter find them, the one rule
+// of whom a person finds that the drive's share dialog and the other services
+// keep — and the people of the inviter's other workspaces, whom the messenger
+// shows them anyway. Each picked comes into the invite field as an address.
+// Nothing outside the server is asked.
 
 // ServerPerson is someone of the server as the server's directory lets a
 // person find them: their account's ID, name, the address they are
@@ -102,12 +101,12 @@ func (w *web) invitesAccounts(ctx context.Context, call *slackapi.Call) (slackap
 		keep(ServerPerson{ID: person.AccountID, Name: person.Name(), Email: person.Profile.Email, Photo: photoURL(person.Profile)})
 	}
 	slices.SortStableFunc(found, func(a, b ServerPerson) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
-	people := []map[string]any{}
+	people := []inviteAccountWire{}
 	for _, one := range found {
-		people = append(people, map[string]any{"id": one.ID, "name": one.Name, "email": one.Email, "image": one.Photo,
-			"is_member": here[one.ID] || hereAt[strings.ToLower(one.Email)]})
+		people = append(people, inviteAccountWire{ID: one.ID, Name: one.Name, Email: one.Email, Image: one.Photo,
+			IsMember: here[one.ID] || hereAt[strings.ToLower(one.Email)]})
 	}
-	return slackapi.Result{"people": people}, nil
+	return slackapi.Answer(inviteAccountsAnswer{People: people}), nil
 }
 
 // startsWord says whether a word of one of the names, or an address, starts

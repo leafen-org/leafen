@@ -1,6 +1,6 @@
 /* The split view's pane (SplitPane.tsx) stands in the thread's place. While
    it stands, the open conversation's own thread covers the conversation, a
-   way back to it at its head, and the pane stays beside it, as Slack's. */
+   way back to it at its head, and the pane stays beside it. */
 .m-panel.m-thread-over > .m-view {
   grid-area: 1 / 2;
   visibility: hidden;
@@ -20,8 +20,8 @@
 .m-split-conversation .m-header {
   min-inline-size: 0;
 }
-/* Beside the conversation, as Slack's: a box of its own 8px from it, its
-   faint line all round and its corners rounded. */
+/* Beside the conversation: a box of its own 8px from it, its faint line all round and its corners
+   rounded. */
 .m-panel:not(.m-pane-over) > .m-split-pane {
   margin-inline-start: 8px;
   border: 1px solid var(--m-row-line);
@@ -38,4 +38,9 @@
 }
 .m-panel:not(.m-pane-over) > .m-split-pane > .m-resizer.m-pane-resizer {
   inset-inline-start: -8px;
+}
+/* A thread in the split view: its title as large as a conversation's head
+   (18px), then where it is. */
+.m-thread.m-split-pane .m-thread-head strong {
+  font-size: 18px;
 }

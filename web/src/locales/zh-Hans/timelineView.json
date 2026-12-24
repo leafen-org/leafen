@@ -9,10 +9,10 @@
     "hours": "小时",
     "day": "天",
     "week": "周",
-    "month": "月度",
+    "month": "月",
     "bi_week": "双周",
     "quarter": "季度",
-    "year": "年度",
+    "year": "年",
     "5_years": "5 年"
   },
   "dependencies": {
@@ -36,8 +36,8 @@
     "newTitle": "输入名称"
   },
   "lanes": {
-    "noItemsInRange": "此范围内无项目",
-    "noDatedItems": "尚无带日期的项目",
+    "noItemsInRange": "此范围内没有条目",
+    "noDatedItems": "尚无带日期的条目",
     "jumpTo": "跳转到 {{date}}"
   }
 }

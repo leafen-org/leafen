@@ -2,6 +2,7 @@
 // from one of the drive's is PictureTheme.tsx).
 import { useState } from "react";
 import { api, THEMES, type SharedDrive } from "../api";
+import { useDialogKeyboard } from "../dialogs/dialogKeyboard";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { useEscape } from "../share/parts";
@@ -30,9 +31,9 @@ export function useTheme(drive: SharedDrive) {
 }
 
 /**
- * The theme gallery as the original's: a wide panel of tiles in two columns, its
- * close at the top; one picked is marked and a bar at the foot sets it.
- * Leafen's themes are colours (its pictures are its own); each says its name.
+ * The theme gallery: a wide panel of tiles in two columns, its close at the top; one picked is
+ * marked and a bar at the foot sets it. Leafen's themes are colours (its pictures are its own);
+ * each says its name.
  */
 export function ThemeGallery({ drive }: { drive: SharedDrive }) {
   const { closeDialog, notify, fail, refreshAside } = useDrive();
@@ -43,9 +44,10 @@ export function ThemeGallery({ drive }: { drive: SharedDrive }) {
     void changeDrive(drive, { themeId }).then(() => notify(t("drives.themeChanged", { name: drive.name })), fail).finally(refreshAside);
   };
   useEscape(closeDialog);
+  const keyboard = useDialogKeyboard();
   return (
     <div className="scrim" onMouseDown={(event) => event.target === event.currentTarget && closeDialog()}>
-      <div className="theme-panel" role="dialog" aria-label={t("drives.galleryTitle")}>
+      <div className="theme-panel" {...keyboard}>
         <header className="theme-panel-head">
           <h2 className="dialog-title">{t("drives.galleryTitle")}</h2>
           <button className="icon-button" aria-label={t("dialog.close")} onClick={closeDialog}>

@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphView } from "@/contentGraph";
 import { AddCircleFillIcon, CheckIcon, DotsHorizontal, DragHandleIcon, Plus, SquareOnSquarePlusIcon } from "@/icons/leafen";
@@ -9,6 +9,8 @@ import { useDragReorder } from "@/lib/useDragReorder";
 import { touchScreen } from "@/lib/screenKind";
 import { dimmedRowTip } from "@/lib/dimmedRowTips";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { DatabaseDataSourcesContext, sourceGoesBeside } from "./databaseDataSourcesContext";
+import { SourceBesideNote } from "./SourceBesideNote";
 import { ViewIcon, viewDisplayName } from "./databaseViewShared";
 import styles from "./DatabaseViewList.module.css";
 import { ownWords } from "@/lib/textDirection";
@@ -60,8 +62,11 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
   // but for a wiki's, its Home among them, which has none however many views
   // it holds, from "홈 ⌄" or from a view's own picker.
   const searchable = !lead && views.length > 1;
+  // A new source going beside the database counts nothing toward its views.
+  const sourceBeside = sourceGoesBeside(useContext(DatabaseDataSourcesContext), "own");
   // Its search lights the first view it finds, never "새 보기" under them (searchLights).
-  const menu = useNativeMenu({ items, open, menuRef: ref, label, quietOnPointer: true, disabledKeys: addRefusal ? [ADD, SOURCE] : [],
+  const disabledKeys = [...(addRefusal ? [ADD] : []), ...((sourceBeside ? !sourceBeside.room : addRefusal) ? [SOURCE] : [])];
+  const menu = useNativeMenu({ items, open, menuRef: ref, label, quietOnPointer: true, disabledKeys,
     searchLights: key => key !== ADD && key !== SOURCE,
     focusOwnerRef: searchable ? search : undefined, keyOf: item => typeof item === "string" ? item : item.id, textOf: text,
     onAction: item => item === LEAD ? lead?.onSelect() : item === ADD ? onAddView?.(ref.current?.querySelector<HTMLElement>("[data-view-list-add]") ?? null)
@@ -124,13 +129,14 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
       {/* "새 보기" offers its layouts beside it when chosen, not as the pointer passes. */}
       <NativeMenuItem itemKey={item} state={menu.state} className={`${styles.item} ${styles.action}${item === ADD && touch ? ` ${styles.addRow}` : ""}`}
         data-view-list-add={item === ADD ? "" : undefined}
-        disabled={Boolean(addRefusal)} {...dimmedRowTip(addRefusal)}>
+        {...(item === SOURCE && sourceBeside ? { disabled: !sourceBeside.room } : { disabled: Boolean(addRefusal), ...dimmedRowTip(addRefusal) })}>
         {() => item === ADD && touch ? <>
           {/* A touch screen's is two lines under a blue round "+", as the phone sheet's. */}
           <AddCircleFillIcon size="regular" aria-hidden="true" className={styles.addCircle} />
           <span className={styles.addText}><span className={styles.itemName}>{text(item)}</span><span className={styles.addKinds}>{labels.newViewKinds}</span></span>
         </> : <>{item === ADD ? <Plus size="regular" aria-hidden="true" /> : <SquareOnSquarePlusIcon size="regular" aria-hidden="true" />}<span className={styles.itemName}>{text(item)}</span></>}
       </NativeMenuItem>
+      {item === SOURCE && <SourceBesideNote kind="own" inset />}
     </Fragment> : <div key={item.id} {...reorder.row(item.id, () => !readOnly)} className={styles.row} data-view-list-row={item.id}>
       {!readOnly && handle(item.id, viewDisplayName(item))}
       <NativeMenuItem itemKey={item.id} state={menu.state} className={styles.item} aria-current={item.id === activeId && !lead?.current ? "true" : undefined}>

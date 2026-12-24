@@ -29,6 +29,8 @@ import { pageMapOf } from "@/lib/pageIndex";
 import { pageHref } from "@/lib/navigation";
 import { rememberInlineDatabaseAddress } from "@/lib/inlineDatabaseAddress";
 import { useProductPagesSelect } from "../product/productPagesStore";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
+import { listed } from "@/lib/sentenceGap";
 import { keysFocusHolder } from "@/lib/lastPress";
 import { ownWords } from "@/lib/textDirection";
 
@@ -44,10 +46,13 @@ function activityTime(at: string, now: number, t: (key: string, options?: Record
 }
 
 /** Who made an update: names in the page's weight unless it is the reader's own. */
-type ActivityActorParts = { lead?: string; leadBold?: boolean; join?: string; who: string; bold: boolean; tail?: string };
+type ActivityActorParts = { lead?: string; leadBold?: boolean; join?: string; who: string; bold: boolean; tail?: string;
+  /** The words it is named among ("〈name〉, through 〈app〉,"). */
+  among?(who: ReactNode): ReactNode };
 
 function ActivityActor({ parts, children }: { parts: ActivityActorParts; children?: ReactNode }) {
   const name = (text: ReactNode, bold?: boolean) => bold ? <strong className={styles.activityName}>{text}</strong> : text;
+  if (parts.among) return <>{parts.among(name(children, parts.bold))}</>;
   return <>{parts.lead ? <>{name(parts.lead, parts.leadBold)}{parts.join}</> : null}{name(children, parts.bold)}{parts.tail}</>;
 }
 
@@ -146,7 +151,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         const subject = koreanActorSubject(self ? "reader" : profile?.displayName ? "person" : "unnamed");
         // An integration's edit is named by it alone, and beside its person
         // when they edited too ("나와 〈integration〉님").
-        const integration = item.integrations?.join(", ") ?? "";
+        const integration = listed(item.integrations ?? []);
         // An app's own account is named as an integration is: its name alone
         // on a connection's face, never "〈app〉 님이" (the page's history marks it "(앱)").
         const app = !self && profile?.app === true;
@@ -159,8 +164,8 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         // the page's history names them ("내가 〈app〉을 통해").
         const through = item.through ?? "";
         const actor: ActivityActorParts = bot ? { who: app ? person : integration, bold: true, tail: ko ? koreanActorSubject("service") : "" }
-          : through ? { who: person, bold: !self, tail: t(`updatesPanel:inbox.activity.${self ? "throughSelf" : "throughOther"}`,
-            { connection: through, object: KOREAN_OBJECT_PAIR, subject }) }
+          : through ? { who: person, bold: !self, among: (who) => sentencePlaces({ who },
+            (at) => t(`updatesPanel:inbox.activity.${self ? "selfThrough" : "otherThrough"}`, { connection: through, object: KOREAN_OBJECT_PAIR, subject, ...at })) }
           : integration ? ko
             ? self ? { lead: koreanWithAnd(t("updatesPanel:rows.bySelf")), join: " ", who: integration, bold: true, tail: "님이" }
               : { lead: person, leadBold: true, join: ", ", who: integration, bold: true, tail: "님이" }
@@ -184,10 +189,6 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         // A share of the reader's given, changed or taken away (workspace_activity_permission_notices.go)
         // reads as their inbox read it, its person and roles under it; who did it bold, the reader not.
         const permission = item.action === "permission";
-        const entity = permission ? "" : t(`updatesPanel:inbox.activity.entities.${item.entityType}`);
-        // After its kind's own word the particle is that word's ("페이지를", "블록을")
-        // — no pair after a set word.
-        const entityObject = permission ? "" : t(`updatesPanel:inbox.activity.objectParticles.${item.entityType}`, { defaultValue: "" });
         // A row back from the trash comes as made again, any other page as its block restored (the server's reading).
         const action = item.action;
         // A page's own made and deleted lines say where it is now — "개인 페이지로",
@@ -195,7 +196,9 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         const sentence = item.scope && item.entityType === "page" && (action === "create" || action === "delete") ? `${item.scope}${action === "create" ? "Create" : "Delete"}` : action;
         const database = databaseEntities.has(item.entityType);
         const databaseName = titleWithClosedMentions(item.databaseName ?? "").trim() || untitledActivityName("dataSource", "");
-        const databaseVerb = t(`updatesPanel:inbox.activity.database.verbs.${databaseVerbs.has(action) ? action : "edit"}`);
+        // A sentence for each thing and what was done to it, and the reader's own apart: a language's article and verb go by both.
+        const did = `updatesPanel:inbox.activity.did.${item.entityType}.${database ? databaseVerbs.has(action) ? action : "edit" : sentence}`;
+        const context = self && !bot && !integration ? "self" : undefined;
         // What the sentence names is its link: the page, the database, a view
         // with its database showing it — an inline
         // database opened alone, by its block, not the page holding it.
@@ -224,13 +227,13 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
                   context={permissionLineContext(item.actorId, actorId)} values={{ name: person, title, subject }}
                   components={{ name: <ActivityActor parts={{ who: person, bold: !self }}/>, page: <ActivityTarget href={href} onOpen={follow}/> }}/>
                 : database
-                ? <Trans t={t} i18nKey={`updatesPanel:inbox.activity.database.${item.entityType}`}
-                  values={{ name: actor.who, title, database: databaseName, verb: databaseVerb }}
+                ? <Trans t={t} i18nKey={did} context={context}
+                  values={{ name: actor.who, title, database: databaseName }}
                   components={{ actor: <ActivityActor parts={actor}/>, db: <ActivityTarget href={href} onOpen={follow}/>,
                     target: <ActivityDatabasePart entityType={item.entityType} kind={item.kind} onOpen={follow}
                       href={item.entityType === "view" ? pageHref(databaseId, new URLSearchParams({ v: item.entityId })) : undefined}/> }}/>
-                : <Trans t={t} i18nKey={`updatesPanel:inbox.activity.actions.${sentence}`}
-                  values={{ name: actor.who, title, entity, previousName, object: entityObject }}
+                : <Trans t={t} i18nKey={did} context={context}
+                  values={{ name: actor.who, title, previousName }}
                   components={{ actor: <ActivityActor parts={actor}/>,
                     target: <ActivityTarget page={linePage} href={href} onOpen={follow}/> }}/>}
               </span>

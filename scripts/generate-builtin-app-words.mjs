@@ -7,7 +7,9 @@
 // though Leafen's own words are for its translations to carry. The other
 // languages translate this namespace as they do any other, and a screen
 // reads an app's words in its language by their English
-// (web/src/lib/leafenAppWords.ts). What only agents read (an app's "agent"
+// (web/src/lib/leafenAppWords.ts). The names an app's data takes come with
+// them, for the server to make that data in each language
+// (generate-mcp-screen-names.mjs, internal/app/app_platform_data_names.go). What only agents read (an app's "agent"
 // part) stays in English and Korean.
 //
 // Usage: node scripts/generate-builtin-app-words.mjs --write
@@ -77,6 +79,28 @@ function setAt(root, path, value) {
   at[path.at(-1)] = value
 }
 
+// What an app's data is named (its setup files' "names"): a title, a column, an option, by its English.
+function collectData(folder, manifest, en, ko) {
+  const files = [...new Set((manifest.data ?? []).map((data) => data.file))].sort()
+  const held = new Map()
+  for (const file of files) {
+    const { language = 'en', names = {} } = JSON.parse(readFileSync(resolve(folder, file), 'utf8'))
+    for (const written of Object.keys(names[language === 'en' ? 'ko' : 'en'] ?? {})) {
+      const said = (tag) => (language === tag ? written : names[tag]?.[written])
+      const [english, korean] = [said('en'), said('ko')]
+      if (!english || held.has(english)) continue
+      const words = english.replace(/[^A-Za-z0-9 ]/gu, ' ').trim().split(/\s+/u).slice(0, 6)
+      const base = words.map((word, index) => (index ? word[0].toUpperCase() + word.slice(1) : word[0].toLowerCase() + word.slice(1))).join('')
+      let key = base
+      for (let number = 2; [...held.values()].includes(key); number += 1) key = `${base}${number}`
+      held.set(english, key)
+      const path = [manifest.slug.replace(/[.:]/gu, '-'), 'dataNames', key]
+      setAt(en, path, english)
+      setAt(ko, path, korean || english)
+    }
+  }
+}
+
 const en = {}
 const ko = {}
 for (const file of manifests) {
@@ -86,6 +110,7 @@ for (const file of manifests) {
     process.exit(1)
   }
   collect(manifest, [manifest.slug.replace(/[.:]/gu, '-')], en, ko)
+  collectData(dirname(file), manifest, en, ko)
 }
 
 const text = (catalog) => `${JSON.stringify(catalog, null, 2)}\n`

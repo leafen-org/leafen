@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "아이콘 선택기 닫기",
     "label": "아이콘 선택"
   },
   "tabs": {
@@ -20,7 +19,6 @@
     "gridLabel": "이모지",
     "noResults": "“{{query}}”과(와) 일치하는 아이콘이 없습니다. 다른 단어로 검색하거나 필터를 지우세요.",
     "noMatches": "결과 없음",
-    "clearFilter": "입력 값 지우기",
     "skinTone": "피부색 선택",
     "tones": {
       "0": "기본",
@@ -31,7 +29,7 @@
       "5": "검은 피부"
     },
     "groups": {
-      "recent": "최근 사용한 항목",
+      "recent": "최근",
       "callout": "콜아웃",
       "people": "사람",
       "nature": "동물과 자연",
@@ -40,7 +38,7 @@
       "travel": "여행과 장소",
       "objects": "사물",
       "symbols": "기호",
-      "flags": "국기",
+      "flags": "깃발",
       "custom": "사용자 지정"
     },
     "groupsLabel": "이모지 분류",
@@ -55,22 +53,22 @@
     "colorGroupLabel": "아이콘 색상",
     "setColorLabel": "색상을 {{color}}(으)로 설정",
     "sectionLabel": "아이콘",
-    "recentLabel": "최근 항목",
+    "recentLabel": "최근",
     "gridLabel": "아이콘",
     "colors": {
       "gray": "기본값",
-      "lightgray": "옅은 회색",
+      "lightgray": "연한 회색",
       "brown": "갈색",
-      "yellow": "노란색",
-      "orange": "오렌지색",
-      "green": "초록색",
-      "blue": "파란색",
-      "purple": "보라색",
-      "pink": "분홍색",
-      "red": "빨간색"
+      "yellow": "노랑",
+      "orange": "주황",
+      "green": "초록",
+      "blue": "파랑",
+      "purple": "보라",
+      "pink": "분홍",
+      "red": "빨강"
     },
-    "chooseEachTime": "매번 선택하기",
-    "noColor": "색상 없음",
+    "chooseEachTime": "매번 묻기",
+    "noColor": "색 없음",
     "colorChoicesLabel": "{{name}} 아이콘 색",
     "groupsLabel": "아이콘 분류",
     "groups": {
@@ -104,18 +102,18 @@
       "hint": "추가한 이모지는 워크스페이스의 모든 사람이 쓸 수 있습니다.",
       "upload": "이미지 업로드",
       "name": "이모지 이름",
-      "namePlaceholder": "이모지로 재미를 더하세요.",
+      "namePlaceholder": "신난-잎사귀",
       "cancel": "취소",
       "save": "저장",
       "preview": "미리 보기",
       "unreadable": "이 이미지를 읽을 수 없습니다.",
-      "replace": "바꾸기"
+      "replace": "교체"
     },
     "edit": {
       "title": "사용자 지정 이모지 편집"
     },
     "deleted": "(삭제됨)",
-    "edited": "{{name}} 이모지가 수정되었습니다."
+    "edited": "{{name}}을(를) 편집했습니다"
   },
   "pageIconCard": {
     "title": "페이지 아이콘"

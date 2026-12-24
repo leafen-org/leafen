@@ -5,6 +5,7 @@ import { HoverTip } from "@/components/IconTipButton";
 import { TeamspaceRequestWindow } from "./TeamspaceRequestWindow";
 import type { DialogTeamspace, TeamspaceLeaveLock } from "./teamspaceDialogModel";
 import styles from "./TeamspaceJoinButton.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 /**
  * The pill beside a teamspace's name — in its settings window's head and in
@@ -42,7 +43,7 @@ export function TeamspaceJoinButton({ teamspace, leaveLock, busy = false, onJoin
   }
   if (teamspace.joined) {
     const tip = leaveLock === "group"
-      ? t("teamspaceDialog:manageSection.leaveGroup", { groupNames: (teamspace.membershipGroups ?? []).join(",") })
+      ? t("teamspaceDialog:manageSection.leaveGroup", { groupNames: listed(teamspace.membershipGroups ?? []) })
       : t(leaveLock === "default" ? "teamspaceDialog:manageSection.leaveDefault"
         : leaveLock === "onlyOwner" ? "teamspaceDialog:manageSection.leaveOnlyOwner" : "teamspaceDialog:manageSection.leaveTip");
     const dim = Boolean(leaveLock) || busy;

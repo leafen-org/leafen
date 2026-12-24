@@ -26,7 +26,7 @@ export type WholeFolder = {
 export type CutFile = { address: string; size: number };
 
 /** Whether the browser keeps what a frame with no origin reads, where the page has it too: Chrome keeps none of it, its page aside. */
-const FRAMES_KEPT = typeof navigator !== "undefined" && !/Chrom(e|ium)\//u.test(navigator.userAgent);
+export const FRAMES_KEPT = typeof navigator !== "undefined" && !/Chrom(e|ium)\//u.test(navigator.userAgent);
 
 /** How long nothing may come of a file fetched anew. */
 const STALLED_MS = 30_000;

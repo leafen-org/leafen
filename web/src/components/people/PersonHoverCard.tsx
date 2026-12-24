@@ -8,6 +8,7 @@ import { personCardOnce, personLocalTime, usePeopleProfileSettings, type PersonC
 import type { Session } from "@/types";
 import { PersonAvatar } from "./PersonAvatar";
 import styles from "./PersonHoverCard.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { mouseBringsTips } from "@/lib/tipTiming";
 import { namedByOwnTip } from "@/lib/overflowTitles";
 
@@ -138,7 +139,7 @@ function PersonCard({ card, anchor, note, cardRef }: {
   const time = personLocalTime(card.timeZone, i18n.language);
   const names = (card.groups?.length ? card.groups : card.teamspaces).slice(0, HOVER_NAMES).map((entry) => entry.name);
   const role = ROLE_LINE[card.membership];
-  const subtitle = names.length ? names.join(", ") : role ? t(role) : "";
+  const subtitle = names.length ? listed(names) : role ? t(role) : "";
   return createPortal(
     <div ref={cardRef} className={styles.card} role="tooltip" data-person-hover-card={card.userId} data-noted={note ? "true" : undefined}
       style={popoverPlacementStyle(place)}>

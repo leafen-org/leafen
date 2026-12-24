@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Zamknij okno wyboru ikony",
     "label": "Wybierz ikonę"
   },
   "tabs": {
@@ -20,8 +19,7 @@
     "gridLabel": "Emoji",
     "noResults": "Żadna ikona nie pasuje do „{{query}}”. Spróbuj innego słowa lub wyczyść filtr.",
     "noMatches": "Brak wyników",
-    "clearFilter": "Wyczyść pole",
-    "skinTone": "Wybierz odcień skóry",
+    "skinTone": "Wybierz kolor skóry",
     "tones": {
       "0": "Domyślny",
       "1": "Jasny kolor skóry",
@@ -53,7 +51,7 @@
     "colorLabel": "Wybierz kolor ikony, wybrano: {{color}}",
     "colorTip": "Wybierz kolor ikony",
     "colorGroupLabel": "Kolor ikony",
-    "setColorLabel": "Ustaw kolor na {{color}}",
+    "setColorLabel": "Ustaw kolor: {{color}}",
     "sectionLabel": "Ikony",
     "recentLabel": "Ostatnie",
     "gridLabel": "Ikony",
@@ -104,7 +102,7 @@
       "hint": "Każdy w przestrzeni roboczej może używać dodanych przez Ciebie emoji",
       "upload": "Prześlij obraz",
       "name": "Nazwa emoji",
-      "namePlaceholder": "dobrej-zabawy",
+      "namePlaceholder": "wesoły-mały-liść",
       "cancel": "Anuluj",
       "save": "Zapisz",
       "preview": "Podgląd",

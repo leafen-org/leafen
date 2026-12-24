@@ -348,23 +348,7 @@ func (w *Writer) ShareOld(file OldFile, conversation, ts int64) (pk int64, fresh
 		if file.ID, err = w.free("files", file.ID, func() (string, error) { return ids.New(ids.File) }); err != nil {
 			return 0, false, err
 		}
-		var user any
-		if file.User != 0 {
-			user = file.User
-		}
-		// A file brought in keeps its name and title as every file name is kept (filenames.Kept).
-		file.Name = filenames.Kept(file.Name)
-		title := filenames.Kept(file.Title)
-		if title == "" {
-			title = file.Name
-		}
-		result, err := w.exec(`INSERT INTO files (id, user, org, name, title, mimetype, filetype, size, external_url, search_terms, created_at, updated_at, import_job)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), ?, ?, ?, nullif(?, ''))`,
-			file.ID, user, file.Org, file.Name, title, file.Mimetype, file.Filetype, file.Size, file.URL, searchTerms(file.Name+" "+title), file.CreatedAt, file.CreatedAt, file.Job)
-		if err != nil {
-			return 0, false, err
-		}
-		if pk, err = result.LastInsertId(); err != nil {
+		if pk, err = w.addOldFile(file); err != nil {
 			return 0, false, err
 		}
 		fresh = true
@@ -377,6 +361,27 @@ func (w *Writer) ShareOld(file OldFile, conversation, ts int64) (pk int64, fresh
 	}
 	_, err = w.exec(`UPDATE messages SET marks = marks | ? WHERE conversation = ? AND ts = ?`, MarkFile, conversation, ts)
 	return pk, fresh, err
+}
+
+// addOldFile keeps a file brought over, by its ID, its bytes elsewhere still.
+func (w *Writer) addOldFile(file OldFile) (int64, error) {
+	var user any
+	if file.User != 0 {
+		user = file.User
+	}
+	// A file brought in keeps its name and title as every file name is kept (filenames.Kept).
+	file.Name = filenames.Kept(file.Name)
+	title := filenames.Kept(file.Title)
+	if title == "" {
+		title = file.Name
+	}
+	result, err := w.exec(`INSERT INTO files (id, user, org, name, title, mimetype, filetype, size, external_url, search_terms, created_at, updated_at, import_job)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), ?, ?, ?, nullif(?, ''))`,
+		file.ID, user, file.Org, file.Name, title, file.Mimetype, file.Filetype, file.Size, file.URL, searchTerms(file.Name+" "+title), file.CreatedAt, file.CreatedAt, file.Job)
+	if err != nil {
+		return 0, err
+	}
+	return result.LastInsertId()
 }
 
 // Elsewhere are the files whose bytes are still where Slack keeps them, some

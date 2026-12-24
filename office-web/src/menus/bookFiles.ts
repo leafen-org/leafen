@@ -1,7 +1,8 @@
-// A document kept as the original's Download keeps it where the engine has no
-// such format: a web page zipped with its pictures beside it, and an EPUB
-// publication — both made of the engine's own web page, its pictures (written
-// into it) taken out into files of their own.
+// A document downloaded where the engine has no such format: a web page zipped
+// with its pictures beside it, and an EPUB publication — both made of the
+// engine's own web page, its pictures (written into it) taken out into files of
+// their own.
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 
 /** The bytes' CRC-32, as a zip file's entries carry it. */
 const table = Array.from({ length: 256 }, (_, n) => {
@@ -70,20 +71,20 @@ export const encoded = (text: string) => new TextEncoder().encode(text);
 const escaped = (text: string) => text.replace(/[&<>"]/gu, (mark) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[mark] ?? mark);
 
 /**
- * The name a zipped web page's page goes by inside it, as the original names it after the file: a bracket becomes an
- * underscore, and any other mark but a dot or an underscore, a space or a letter outside a–z goes ("plan (2)-x.docx"
- * holds "plan_2_x.docx.html").
+ * The name a zipped web page's page goes by inside it, made of the file's: a bracket becomes an underscore, and any
+ * other mark but a dot or an underscore, a space or a letter outside a–z goes ("plan (2)-x.docx" holds
+ * "plan_2_x.docx.html").
  */
 export const pageNameOf = (name: string): string => name.replace(/[()]/gu, "_").replace(/[^A-Za-z0-9._]/gu, "");
 
-/** The original's Web page (.html, zipped): the page and its pictures in a folder beside it. */
+/** Web page (.html, zipped): the page and its pictures in a folder beside it. */
 export function zippedPage(html: Uint8Array, stem: string): Uint8Array<ArrayBuffer> {
   const { page, pictures } = pageOf(html, "images");
   const text = `<!DOCTYPE html>\n${page.documentElement.outerHTML}`;
   return zipOf([[`${pageNameOf(stem)}.html`, encoded(text)], ...pictures.map(({ name, bytes }): [string, Uint8Array] => [name, bytes])]);
 }
 
-/** The original's EPUB publication: the page as XHTML, its pictures, and the contents of its headings. */
+/** EPUB publication: the page as XHTML, its pictures, and the contents of its headings. */
 export function epubOf(html: Uint8Array, stem: string): Uint8Array<ArrayBuffer> {
   const { page, pictures } = pageOf(html, "images");
   const title = page.title || stem;
@@ -104,7 +105,7 @@ export function epubOf(html: Uint8Array, stem: string): Uint8Array<ArrayBuffer> 
   const opf = `<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:identifier id="id">urn:uuid:${crypto.randomUUID()}</dc:identifier>
+<dc:identifier id="id">urn:uuid:${randomUUID()}</dc:identifier>
 <dc:title>${escaped(title)}</dc:title>
 <dc:language>${escaped(language)}</dc:language>
 <meta property="dcterms:modified">${made}</meta>

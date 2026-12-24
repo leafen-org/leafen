@@ -219,7 +219,7 @@ func guestsAdminRoute(change bool) func(*core.RequestEvent) error {
 			if asked, err := askBeforeActing(event); asked {
 				return err
 			}
-			enabled := 0
+			enabled, was := 0, appGuestsEnabled(event.App, install.ID)
 			if input.Enabled {
 				enabled = 1
 			}
@@ -231,7 +231,7 @@ func guestsAdminRoute(change bool) func(*core.RequestEvent) error {
 				}).Execute(); err != nil {
 					return err
 				}
-				return recordAppAudit(tx, install, "guests", user.Id, map[string]any{"enabled": input.Enabled})
+				return recordAppAudit(tx, install, "guests", user.Id, map[string]any{"enabled": input.Enabled, "was": was})
 			}); err != nil {
 				return appPlatformFailure(event, err)
 			}
@@ -275,7 +275,7 @@ func revokeAppGuestLinkRoute(event *core.RequestEvent) error {
 			return nil
 		}
 		revoked = true
-		return recordAppAudit(tx, install, "guest-link-revoke", user.Id, map[string]any{"link": linkID})
+		return recordAppAudit(tx, install, "guest-link-revoke", user.Id, map[string]any{"link": linkID, "administrator": true})
 	})
 	if err != nil {
 		return appPlatformFailure(event, err)
@@ -283,6 +283,8 @@ func revokeAppGuestLinkRoute(event *core.RequestEvent) error {
 	if revoked {
 		endAppGuests(install.ID, linkID)
 		appRoomRegistry.closeGuests(install.ID, linkID)
+	} else {
+		administratorRequestChangedNothing(event)
 	}
 	guests, err := loadAppGuests(event.App, install, manifest)
 	if err != nil {

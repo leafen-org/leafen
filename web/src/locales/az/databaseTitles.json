@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Yeni verilənlər bazası",
-  "sourcesAnd": " və ",
   "sourcesMore_one": "{{names}} və daha {{count}}",
   "sourcesMore_other": "{{names}} və daha {{count}}",
   "dashboardTitle": "Yeni idarə paneli"

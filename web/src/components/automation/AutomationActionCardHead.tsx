@@ -12,14 +12,14 @@ import { AutomationAddPageTemplate } from "./AutomationAddPageFields";
 import { AutomationRecipientKindChip, automationRecipientsOfKind, type AutomationRecipientKind } from "./AutomationRecipientKind";
 import { addedPageStepDropped, earlierAddedPages, editStepChoices } from "./automationStepResults";
 import type { useAutomationTargetDatabases } from "./automationTargetDatabases";
-import styles from "./automationActionEditor.module.css";
+import { type AutomationCardHeading } from "./AutomationActionCard";
 
 // Where a heading's chip sits in its sentence, each language's word order
 // being its own ("{{target}}에 페이지 추가", "Add page to {{target}}").
-const CHIP = "\u0000";
-const headingAround = (sentence: string) => {
-  const [before = "", after = ""] = sentence.split(CHIP);
-  return { before: before.trim(), after: after.trim() };
+const CHIP = "\u0000", SECOND = "\u0001";
+const headingAround = (sentence: string): AutomationCardHeading => {
+  const [before = "", first, after = "", , end = ""] = sentence.split(/([\u0000\u0001])/);
+  return { before: before.trim(), after: after.trim(), end: end.trim(), secondFirst: first === SECOND };
 };
 
 /** What a card's head needs of its editor (AutomationActionEditor). */
@@ -27,7 +27,6 @@ export type AutomationCardHeadContext = {
   t: TFunction;
   actions: readonly AutomationAction[];
   properties: DbProperty[];
-  pages: Page[];
   views: DbView[];
   databases: Page[];
   ownDatabase?: Page;
@@ -50,8 +49,8 @@ export type AutomationCardHeadContext = {
  * kind: a notification's chip's.
  */
 export function automationCardHead(context: AutomationCardHeadContext, action: AutomationAction, index: number,
-  pickedOnly: boolean, kind: AutomationRecipientKind | null): { prefix?: ReactNode; suffix?: ReactNode; heading?: { before: string; after: string } } {
-  const { t, actions, properties, pages, views, databases, ownDatabase, targets, databaseTitle, draftContext, savedIds,
+  pickedOnly: boolean, kind: AutomationRecipientKind | null): { prefix?: ReactNode; suffix?: ReactNode; heading?: AutomationCardHeading } {
+  const { t, actions, properties, views, databases, ownDatabase, targets, databaseTitle, draftContext, savedIds,
     problemOf, shownProblem, goneTip, editThisPage, replace } = context;
   const number = index + 1;
   // An edit naming an add step that isn't before it reads as one with no data source chosen, its scope too:
@@ -61,10 +60,10 @@ export function automationCardHead(context: AutomationCardHeadContext, action: A
   const prefix = action.type === "insert_blocks" ? <AutomationInsertionPosition action={action} number={number} onChange={next => replace(action.id, next)} />
     // A chosen database's edit reads "[작업 전체 ⌄] 편집 [T ⌄] 에서".
     // An archive's reads "보관 [페이지 전체 ⌄] [T ⌄] 에서".
-    : unsetEdit ? <AutomationEditPagesScope action={unsetEdit} number={number} properties={properties} pages={pages} onChange={() => undefined} />
+    : unsetEdit ? <AutomationEditPagesScope action={unsetEdit} number={number} properties={properties} onChange={() => undefined} />
     : (action.type === "edit_pages" || action.type === "archive_pages") && action.target.type === "database" && action.target.databaseId
       ? <AutomationEditPagesScope action={action} number={number} properties={properties}
-        pages={pages} targets={targets} context={draftContext} onChange={next => replace(action.id, next)} />
+        targets={targets} context={draftContext} onChange={next => replace(action.id, next)} />
       : action.type === "add_page" || action.type === "edit_pages" || action.type === "archive_pages" ? <AutomationTargetDatabasePicker number={number}
         warnEmpty={savedIds.has(action.id) && problemOf(action) !== null} invalidTip={goneTip}
         value={action.type === "add_page" ? action.databaseId : action.target.databaseId} databases={databases}
@@ -82,19 +81,21 @@ export function automationCardHead(context: AutomationCardHeadContext, action: A
       : action.type === "send_notification" && !pickedOnly ? <AutomationRecipientKindChip kind={kind} number={number}
         warn={!kind && savedIds.has(action.id)} onChoose={next => replace(action.id, automationRecipientsOfKind(action, next))} />
       : undefined;
+  const pagesOfDatabase = (action.type === "edit_pages" || action.type === "archive_pages")
+    && Boolean(unsetEdit || action.target.type === "database" && action.target.databaseId);
+  const opensInPlace = action.type === "open_page" && Boolean(action.pageId || action.target || action.openIn) || action.type === "open_form" && Boolean(action.viewId);
   const suffix = action.type === "add_page" && action.databaseId ? <AutomationAddPageTemplate action={action} number={number}
     templates={targets.targets[action.databaseId]?.templates} onChange={next => replace(action.id, next)} />
-    : (action.type === "edit_pages" || action.type === "archive_pages") && (unsetEdit || action.target.type === "database" && action.target.databaseId) ? <>
-      <AutomationTargetDatabasePicker number={number} warnEmpty={savedIds.has(action.id) && (!unsetEdit || problemOf(action) !== null)} invalidTip={goneTip}
+    : pagesOfDatabase ? <AutomationTargetDatabasePicker number={number} warnEmpty={savedIds.has(action.id) && (!unsetEdit || problemOf(action) !== null)} invalidTip={goneTip}
         value={unsetEdit ? "" : action.target.databaseId} databases={databases}
         targets={targets.targets} search={targets.search} thisPage={editThisPage(action)}
         steps={action.type === "edit_pages" ? editStepChoices(actions, index, action, next => replace(action.id, next)) : undefined}
         onChange={databaseId => replace(action.id, retargetEditPages(action, databaseId))} />
-      <span className={styles.actionTitleText} data-head-word>{t("databaseView:editPagesIn")}</span>
-    </>
-      : (action.type === "open_page" && (action.pageId || action.target || action.openIn)) || (action.type === "open_form" && action.viewId)
-        ? <AutomationOpenInChip value={action.openIn} number={number} onChange={openIn => replace(action.id, { ...action, openIn })} /> : undefined;
-  const heading = action.type === "add_page" || action.type === "edit_pages" || action.type === "archive_pages" || (action.type === "send_notification" && !pickedOnly)
+      : opensInPlace ? <AutomationOpenInChip value={action.openIn} number={number} onChange={openIn => replace(action.id, { ...action, openIn })} /> : undefined;
+  const heading = pagesOfDatabase
+    ? headingAround(t(`databaseView:actionHeadings.${action.type === "edit_pages" ? "edit_pages_in" : "archive_pages_in"}`, { target: CHIP, database: SECOND }))
+    : opensInPlace ? headingAround(t("databaseView:actionHeadings.open_in", { target: CHIP, place: SECOND }))
+    : action.type === "add_page" || action.type === "edit_pages" || action.type === "archive_pages" || (action.type === "send_notification" && !pickedOnly)
     ? headingAround(t(action.type === "add_page" && targets.targets[action.databaseId]?.tasks ? "databaseView:actionHeadings.add_task" : `databaseView:actionHeadings.${action.type}`, { target: CHIP }))
     : action.type === "open_page" || action.type === "open_form" || action.type === "open_url"
       ? headingAround(t("databaseView:actionHeadings.open", { target: CHIP }))

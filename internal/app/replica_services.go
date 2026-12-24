@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -50,6 +51,9 @@ func serviceReplicaClient(store scheduledBackupStore, key *scheduledBackupKey, n
 // replicaServices are a sending session's services' files' replicas, and
 // its watch of the files registered while it goes.
 type replicaServices struct {
+	// mu holds databases, which a turn adds to while the screen is told how
+	// far they are.
+	mu        sync.Mutex
 	databases []*litestream.DB
 	// stopWatch ends the watch (datafiles.Watch), nil until the session's
 	// first turn; registered is a file registered since its last look.
@@ -67,8 +71,21 @@ func (session *replicationSession) serviceDatabases(dataDir string) []*litestrea
 			databases = append(databases, database)
 		}
 	}
-	session.services.databases = databases
+	session.services.add(databases...)
 	return databases
+}
+
+func (services *replicaServices) add(databases ...*litestream.DB) {
+	services.mu.Lock()
+	defer services.mu.Unlock()
+	services.databases = append(services.databases, databases...)
+}
+
+// sent are those the session sends.
+func (services *replicaServices) sent() []*litestream.DB {
+	services.mu.Lock()
+	defer services.mu.Unlock()
+	return slices.Clone(services.databases)
 }
 
 // serviceDatabase is the replica of a service's file, nil while the service
@@ -81,7 +98,8 @@ func (session *replicationSession) serviceDatabase(dataDir string, file datafile
 		return nil
 	}
 	client := serviceReplicaClient(session.store, session.key, file.Name)
-	client.spool, client.guard = leafenTempDir(dataDir), session.guard
+	client.spool, client.guard, client.mayGo = leafenTempDir(dataDir), session.guard, session.files.mayGo
+	client.kept = session.aside.kept(file.Name, time.Now())
 	database := litestream.NewDB(path)
 	database.Replica = litestream.NewReplicaWithClient(database, client)
 	return database
@@ -106,7 +124,7 @@ func (session *replicationSession) addServices() error {
 	}
 	dataDir := session.runner.app.DataDir()
 	for _, file := range datafiles.Services() {
-		if slices.ContainsFunc(services.databases, func(database *litestream.DB) bool {
+		if slices.ContainsFunc(services.sent(), func(database *litestream.DB) bool {
 			return filepath.Base(database.Path()) == file.Name
 		}) {
 			continue
@@ -116,6 +134,11 @@ func (session *replicationSession) addServices() error {
 			services.registered.Store(true)
 			continue
 		}
+		// The replica says it is to hold it before any of it goes.
+		if err := session.sayContents(database); err != nil {
+			services.registered.Store(true)
+			return err
+		}
 		// The store gives it the session's logger and closing wait, as it
 		// gave the files it started with (newReplicaStore), and starts
 		// sending it.
@@ -123,7 +146,7 @@ func (session *replicationSession) addServices() error {
 			services.registered.Store(true)
 			return fmt.Errorf("starting the replica of %s: %w", file.Name, err)
 		}
-		services.databases = append(services.databases, database)
+		services.add(database)
 	}
 	return nil
 }
@@ -138,7 +161,7 @@ func (session *replicationSession) stopWatchingServices() {
 // syncServices sends what the services' files hold that the replica lacks,
 // as a handover answers only once everything is there.
 func (session *replicationSession) syncServices(ctx context.Context) error {
-	for _, database := range session.services.databases {
+	for _, database := range session.services.sent() {
 		if err := database.SyncAndWait(ctx); err != nil {
 			return err
 		}
@@ -150,7 +173,7 @@ func (session *replicationSession) syncServices(ctx context.Context) error {
 // sent, by its name, for a handover's answer.
 func (session *replicationSession) servicePositions() (map[string]uint64, error) {
 	positions := map[string]uint64{}
-	for _, database := range session.services.databases {
+	for _, database := range session.services.sent() {
 		position, err := database.Pos()
 		if err != nil {
 			return nil, err
@@ -199,9 +222,10 @@ func replicaServiceNames(store scheduledBackupStore) ([]string, error) {
 
 // assembleReplicaServices writes the replica of each service's file it
 // holds into target, each as of its last change, noting in app's log
-// (readingReplica).
-func assembleReplicaServices(ctx context.Context, app core.App, store scheduledBackupStore, key *scheduledBackupKey, target string) (int, int64, error) {
-	files, bytes := 0, int64(0)
+// (readingReplica) and in lacks as of when, and what is lacking.
+func assembleReplicaServices(ctx context.Context, app core.App, store scheduledBackupStore, key *scheduledBackupKey, target string,
+	contents *replicaContents, lacks *replicaLacks) (int, int64, error) {
+	files, bytes, there := 0, int64(0), map[string]bool{}
 	names, err := replicaServiceNames(store)
 	if err != nil {
 		return 0, 0, err
@@ -213,36 +237,42 @@ func assembleReplicaServices(ctx context.Context, app core.App, store scheduledB
 		} else if txid == 0 {
 			continue
 		}
-		options := litestream.NewRestoreOptions()
-		options.OutputPath = filepath.Join(target, name)
-		options.IntegrityCheck = litestream.IntegrityCheckQuick
-		if err := readingReplica(app, client, name).Restore(ctx, options); err != nil {
+		there[name] = true
+		output := filepath.Join(target, name)
+		reach, err := restoreReplicaDatabase(ctx, app, client, name, output)
+		if err != nil {
+			return 0, 0, err
+		}
+		if err := lacks.asOfRestored(ctx, client, name, contents, reach); err != nil {
 			return 0, 0, err
 		}
 		files++
-		if info, err := os.Stat(options.OutputPath); err == nil {
+		if info, err := os.Stat(output); err == nil {
 			bytes += info.Size()
 		}
+	}
+	// What the replica was to hold and has nothing of (replica_contents.go).
+	sentBy, err := replicaSentBy(store)
+	if err != nil {
+		return 0, 0, err
+	}
+	expected, unsaid, err := replicaExpects(ctx, contents, target, sentBy)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, name := range expected {
+		if there[name] {
+			continue
+		}
+		lacks.reaches(&replicaReach{name: name, unsaid: unsaid})
 	}
 	return files, bytes, nil
 }
 
-// dropServiceFileEntries leaves out of a replica's file list a service's
-// file a server sent as a file before its service's file had a replica of
-// its own: none of the set's, as in a snapshot from before.
-func dropServiceFileEntries(held map[string]scheduledBackupEntry) {
-	for path := range held {
-		if serviceDataFileEntry(strings.SplitN(path, "/", 2)[0]) {
-			delete(held, path)
-		}
-	}
-}
-
-// followCannotResume is a follow that can't go on from the replica as it is
-// now, or from a copy whose log holds changes the follow didn't put there:
-// the copy is only a copy, so it is read anew.
-func followCannotResume(err error) bool {
-	return strings.Contains(err.Error(), "cannot resume follow mode") || strings.Contains(err.Error(), "cannot follow database with non-empty WAL")
+// replicaServiceFile is whether a path of a replica's file list is a
+// service's file, or one kept beside it.
+func replicaServiceFile(path string) bool {
+	return serviceDataFileEntry(strings.SplitN(path, "/", 2)[0])
 }
 
 // standbyService is a standby following one service's file's replica.
@@ -270,21 +300,10 @@ func (session *standbySession) followServices(ctx context.Context, app core.App)
 		followCtx, cancel := context.WithCancel(context.Background())
 		follower := standbyService{name: name, cancel: cancel, done: make(chan error, 1)}
 		session.services = append(session.services, follower)
-		output := filepath.Join(session.folder, name)
 		go func() {
 			// A defect in following ends the follow with its error (panic_guard.go).
 			follower.done <- guardedError(app, "standby service follow", func() error {
-				replica := readingReplica(app, client, name)
-				options := litestream.NewRestoreOptions()
-				options.OutputPath = output
-				options.Follow = true
-				options.FollowInterval = time.Second
-				err := replica.Restore(followCtx, options)
-				if err != nil && followCannotResume(err) {
-					removeFollowedCopy(output)
-					err = replica.Restore(followCtx, options)
-				}
-				return err
+				return session.followReplicaDatabase(followCtx, app, client, name)
 			})
 		}()
 	}

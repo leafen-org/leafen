@@ -1,0 +1,83 @@
+package platform
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"leafen.org/leafen/internal/appengine"
+	"leafen.org/leafen/internal/outbound"
+)
+
+// Why the platform says no to an app, by one list of names, whichever of its
+// functions was asked: a worker is told it as reason, and a screen as its
+// error's code. An app goes by the name; the sentence beside it is for whoever
+// writes the app, and at a screen for its person. A new function takes its
+// names from here, and one that needs another adds it here and to the guide.
+const (
+	// reasonNotHere: this Leafen hasn't it.
+	reasonNotHere = "not_here"
+	// reasonNotDeclared: the manifest doesn't say the app does it.
+	reasonNotDeclared = "not_declared"
+	// reasonNotApproved: the administrator hasn't opened it.
+	reasonNotApproved = "not_approved"
+	// reasonNotSet: the administrator hasn't given what it needs, such as
+	// mail settings, an address or a secret.
+	reasonNotSet = "not_set"
+	// reasonGuests: people without an account can't, nor what they set going.
+	reasonGuests = "guests"
+	// reasonChanges: an action that only reads (reads) can't.
+	reasonChanges = "changes_something"
+	// reasonRequest: it wasn't asked as the function takes it.
+	reasonRequest = "request"
+	// reasonSize: it is larger than the function takes.
+	reasonSize = "size"
+	// reasonBusy: no place for it came free in time.
+	reasonBusy = "busy"
+	// reasonTooMany: more than is let in a while; retryAfter says for how many seconds.
+	reasonTooMany = "too_many"
+	// reasonDiskLow: the server is short of disk space, so nothing new is kept.
+	reasonDiskLow = "disk_low"
+	// reasonLogin: the mail server turned away the account Leafen logged a socket in with.
+	reasonLogin = outbound.WhyLogin
+	// reasonGone: the link, the file or the room is over.
+	reasonGone = "gone"
+	// reasonFailed: Leafen itself couldn't, and it may go another time.
+	reasonFailed = "failed"
+)
+
+// hostNo is a host function's no, as its worker is told it.
+type hostNo struct {
+	Message string `json:"error"`
+	Reason  string `json:"reason"`
+	// RetryAfter is in how many seconds it may be asked again, with reasonTooMany.
+	RetryAfter int `json:"retryAfter,omitzero"`
+}
+
+func (no *hostNo) Error() string { return no.Message }
+
+// saysNo is a host function's no for a reason.
+func saysNo(reason, format string, values ...any) *hostNo {
+	return &hostNo{Message: fmt.Sprintf(format, values...), Reason: reason}
+}
+
+// toldNo is the answer a worker is given for a host function's error, false
+// for one that has no reason of its own.
+func toldNo(err error) ([]byte, bool) {
+	no := (*hostNo)(nil)
+	if !errors.As(err, &no) {
+		return nil, false
+	}
+	answer, _ := json.Marshal(no)
+	return answer, true
+}
+
+// notHere answers a host function this Leafen doesn't have: one named for a
+// part that isn't built, or one a worker made for a later Leafen calls
+// (appengine.Call.Unknown). The worker runs all the same, and goes on without.
+func notHere(name string) appengine.HostFunc {
+	return func(context.Context, []byte) ([]byte, error) {
+		return nil, saysNo(reasonNotHere, "This Leafen has no %s.", name)
+	}
+}

@@ -3,7 +3,8 @@ import { Fragment, isValidElement, startTransition, useCallback, useEffect, useR
 import { CheckIcon } from "@/icons/leafen";
 import { afterNextPaint } from "@/lib/afterPress";
 import { NativeActionMenu, NativeActionMenuItem, NativeMenuHeader, NativeMenuSection, NativeMenuSeparator } from "@/lib/nativeActionMenu";
-import { menuRowLine, menuRowSearchWords } from "@/lib/menuEnglishNames";
+import { menuListWords, menuRowLine, NO_MENU_LISTS, type MenuListWords } from "@/lib/menuEnglishNames";
+import { arrangeMenu, type MenuLayoutName, type MenuLine } from "@/lib/menuOrder";
 import { useEnglishAlsoRead } from "@/i18n/englishAlsoRead";
 import { actionMenuScore } from "@/lib/menuSearch";
 import { pointerMoved, pointerStill } from "@/lib/pointerHover";
@@ -36,9 +37,12 @@ export type PageMenuSection = {
   rows: PageMenuEntry[];
 };
 
+/** A row's name: a line of the menus (menuOrder), or a row of a list one of them opens. */
+export type PageMenuRowName = MenuLine | "inline" | "outline" | "page-comments" | "small-text" | "full-width" | `font-${string}` | `inline-${string}` | `notify-${string}`;
+
 /** A page menu row whose rows open beside it. */
 export type PageMenuSubmenu = {
-  submenu: string;
+  submenu: MenuLine | "inline";
   label: string;
   /** The words a search finds it by, where they aren't its name's (menuSearchName). */
   search?: string;
@@ -54,6 +58,8 @@ export type PageMenuSubmenu = {
    * Without them a search shows the row itself when its name matches.
    */
   sections?: (show: PageMenuShow, searching: boolean) => PageMenuSection[];
+  /** The menu whose order and parts its rows are listed in, whatever sections they are made in. */
+  layout?: MenuLayoutName;
   /** Choices of its own beside the row, in place of a list of the menu's rows; onCloseAll closes the lists it stands in too. */
   panel?: (row: HTMLElement, onClose: () => void, onCloseAll: () => void) => ReactNode;
   /** Chosen in place of opening (a list that couldn't be read reads again); the pointer doesn't open it. */
@@ -74,7 +80,7 @@ export type PageMenuItemOptions = {
 
 /** The page menu's rows: one shows where it has an action and `show` leaves its name. */
 export function pageMenuItem(busy: boolean) {
-  return (show: PageMenuShow, key: string, label: string, icon: ReactNode, onClick: (() => void) | undefined, options: PageMenuItemOptions = {}) => {
+  return (show: PageMenuShow, key: PageMenuRowName, label: string, icon: ReactNode, onClick: (() => void) | undefined, options: PageMenuItemOptions = {}) => {
     if (!onClick || !show(label)) return null;
     const content = (on?: boolean) => <>
       {icon}
@@ -232,6 +238,11 @@ function namesOf(node: ReactNode): { label: string; search?: string } | null {
   return typeof label === "string" ? { label, search: typeof search === "string" ? search : undefined } : null;
 }
 
+/** The line of the menus a row is: the list it opens, or the name its element goes by. */
+function lineOf(entry: PageMenuEntry) {
+  return (isSubmenu(entry) ? entry.submenu : isValidElement(entry) ? entry.key : "more") as MenuLine;
+}
+
 function sectionOf({ header, own, rows }: { header?: string; own?: boolean; rows: ReactNode[] }) {
   return header && !own ? (
     <NativeMenuSection aria-label={header}>
@@ -252,8 +263,13 @@ function nestedEntries(entry: PageMenuSubmenu): PageMenuEntry[] {
 
 /**
  * A page menu's rows and the rows beside them: `list` draws the menu's own
- * (its groups between dividers, or a search's matches in sections), `overlay`
- * the open lists beside it, and the menu passes its pointer moves on.
+ * (in the menus' order between dividers, or a search's matches in sections),
+ * `overlay` the open lists beside it, and the menu passes its pointer moves
+ * on. The groups a menu makes its rows in are its search's, which lists equal
+ * matches in their order; what the menu shows is ordered and parted by
+ * menuOrder. Rows that search for themselves, as apps' lines, are given apart
+ * (`own`), each named by its key: they stand in their place in the menu, and
+ * after what a search finds.
  */
 export function usePageMenu(query: string) {
   // Trimmed, in lower case, without a "/" before it.
@@ -282,13 +298,12 @@ export function usePageMenu(query: string) {
       onOpen={(element) => (entry.onChoose ? entry.onChoose() : onOpen(entry.submenu, element))} data={entry.data ?? {}} />
   );
 
-  const list = (groups: PageMenuEntry[][]): ReactNode => {
+  const list = (groups: PageMenuEntry[][], own: ReactNode[] = []): ReactNode => {
     if (!needle) {
-      const shown = groups.map((group) => group.filter(Boolean)).filter((group) => group.length > 0);
-      return shown.map((group, index) => (
-        <Fragment key={index}>
+      return arrangeMenu("page", [...groups.flat(), ...own].filter(Boolean), lineOf).map(({ rows }, index) => (
+        <Fragment key={lineOf(rows[0])}>
           {index > 0 ? <NativeMenuSeparator className={styles.divider} /> : null}
-          {group.map((entry) => (isSubmenu(entry) ? rowOf(entry, open, openOuter) : entry))}
+          {rows.map((entry) => (isSubmenu(entry) ? rowOf(entry, open, openOuter) : entry))}
         </Fragment>
       ));
     }
@@ -302,42 +317,43 @@ export function usePageMenu(query: string) {
     // they tie, gathered under their lists' names in the order each name
     // first comes; the menu's own rows, from every group, under none ("m":
     // 더 보기 first, by "Mac 앱에서 열기").
-    const rowsOf = (entries: PageMenuEntry[], header: string | undefined, words: string, above: string, depth: number): Found[] => {
-      const lists: Found[] = [], own: Found[] = [];
+    const rowsOf = (entries: PageMenuEntry[], header: string | undefined, words: MenuListWords, above: MenuListWords, depth: number): Found[] => {
+      const lists: Found[] = [], plain: Found[] = [];
       for (const entry of entries) {
         if (!entry) continue;
         if (isSubmenu(entry) && entry.sections && depth < 2) {
-          const name = menuRowSearchWords(entry.label, entry.search);
+          const within = menuListWords(above, entry.label, entry.search);
           for (const section of entry.sections(everyRow, true)) {
-            const named = section.header ? menuRowSearchWords(section.header, section.searchHeader) : "";
-            lists.push(...rowsOf(section.rows, section.header ?? entry.label, [above, name, named].filter(Boolean).join(" "),
-              depth === 0 ? [above, name].filter(Boolean).join(" ") : "", depth === 0 ? 1 : 2));
+            lists.push(...rowsOf(section.rows, section.header ?? entry.label,
+              section.header ? menuListWords(within, section.header, section.searchHeader) : within,
+              depth === 0 ? within : NO_MENU_LISTS, depth === 0 ? 1 : 2));
           }
           continue;
         }
         const names = isSubmenu(entry) ? { label: entry.label, search: entry.search } : namesOf(entry);
         // A row that names nothing a search could find stays out of it.
         if (!names) continue;
-        own.push({ node: isSubmenu(entry) ? rowOf(entry, open, openOuter) : entry, line: menuRowLine(names.label, names.search, words), header });
+        plain.push({ node: isSubmenu(entry) ? rowOf(entry, open, openOuter) : entry, line: menuRowLine(names.label, names.search, words), header });
       }
-      return [...lists, ...own];
+      return [...lists, ...plain];
     };
-    const found = groups.flatMap((group) => rowsOf(group, undefined, "", "", 0))
+    const found = groups.flatMap((group) => rowsOf(group, undefined, NO_MENU_LISTS, NO_MENU_LISTS, 0))
       .map((row, order) => ({ ...row, order, score: actionMenuScore(needle, row.line) }))
       .filter((row) => row.score > 0).sort((left, right) => right.score - left.score || left.order - right.order);
     const named = new Map<string | undefined, ReactNode[]>();
     for (const row of found) named.set(row.header, [...(named.get(row.header) ?? []), row.node]);
-    return [...named].map(([header, rows], index) => (
+    return [...[...named].map(([header, rows], index) => (
       <Fragment key={header ?? ""}>
         {index > 0 ? <NativeMenuSeparator className={styles.divider} /> : null}
         {sectionOf({ header, rows })}
       </Fragment>
-    ));
+    )), ...own];
   };
 
   const panelRows = (entry: PageMenuSubmenu, opened: Opened, onOpen: (kind: string, row: HTMLElement) => void) => {
-    const sections = (entry.sections?.(everyRow, false) ?? [])
+    const made = (entry.sections?.(everyRow, false) ?? [])
       .map((section) => ({ ...section, rows: section.rows.filter(Boolean) })).filter((section) => section.rows.length > 0);
+    const sections: PageMenuSection[] = entry.layout ? arrangeMenu(entry.layout, made.flatMap((section) => section.rows), lineOf) : made;
     // A list's groups part with a divider; a named one with its name.
     return sections.map((section, index) => (
       <Fragment key={index}>

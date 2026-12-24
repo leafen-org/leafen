@@ -27,7 +27,7 @@
 
 .rowCheck[data-on] {
   border-color: transparent;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
 }
 
 .rowCheck > svg {

@@ -6,9 +6,9 @@ import (
 	"errors"
 )
 
-// stepAppManagers keeps which app manages another (Slack's manager apps):
-// the one now, "" once let go, and the first one, which alone may take it
-// up again.
+// stepAppManagers keeps which app manages another (the Web API's manager apps):
+// the one now, "" once let go, and the first one, which alone may take it up
+// again.
 const stepAppManagers = `
 CREATE TABLE app_managers (
 	app TEXT PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,

@@ -1,8 +1,8 @@
 {
-  "title": "新工作空間",
+  "title": "新增工作空間",
   "name": {
     "label": "工作空間名稱",
-    "placeholder": "Acme Inc."
+    "placeholder": "河畔工作室"
   },
   "startLabel": "開始方式",
   "options": {

@@ -27,7 +27,7 @@
     "placeSearchApiKeyId": "Pleksoek-API-sleutel-ID",
     "proxyPassword": "Proxy-wagwoord",
     "appSecret": "Geheime waarde",
-    "standbyCode": "Reserwe-bedienerkode",
+    "standbyCode": "Reserwebedienerkode",
     "secret": "Geheim",
     "tunnelToken": "Tonnel-token",
     "backupOpener": "Herstelkode of wagwoord",

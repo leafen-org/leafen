@@ -20,6 +20,9 @@ type storedSearchDirty struct {
 	// (workspace_search_dirty_blocks.go).
 	Blocks        string `db:"blocks"`
 	BlocksVersion int    `db:"blocks_version"`
+	// held is a page whose entry ended the server again and again
+	// (workspace_search_item_window.go).
+	held bool
 }
 
 type storedSearchBlock struct {
@@ -92,7 +95,9 @@ var searchTextBlockTypesJSON = func() string {
 // are made; the rest wait for the indexer.
 //
 // A page whose making or writing meets a defect fails alone, its panic
-// logged, and rests (projectionPace.rest) outside the window meanwhile.
+// logged, and rests (projectionPace.rest) outside the window meanwhile. A
+// page whose making ended the server again and again is made without its
+// words (workspace_search_item_window.go).
 func drainWorkspaceSearchProjection(app core.App, workspaceID string, background bool, maxDocumentBytes int) (int, bool, error) {
 	dirty := []storedSearchDirty{}
 	params := dbx.Params{"workspaceId": workspaceID, "maxBytes": maxDocumentBytes, "limit": workspaceSearchProjectionWindow + 1}
@@ -104,7 +109,7 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 				SELECT LENGTH([[stored]].[[state]]) + [[head]].[[pending_bytes]]
 				FROM {{leafen_ygo_documents}} [[head]] JOIN {{leafen_ygo_document_states}} [[stored]] USING ([[room]])
 				WHERE [[head]].[[room]] = [[dirty]].[[page_id]]
-			), 0) <= {:maxBytes})` + searchProjectionPace.withoutResting("[[dirty]].[[page_id]]", params, time.Now()) + `
+			), 0) <= {:maxBytes})` + searchDirtyPublished("[[dirty]]") + searchProjectionPace.withoutResting("[[dirty]].[[page_id]]", params, time.Now()) + `
 		ORDER BY [[dirty]].[[page_id]]
 		LIMIT {:limit}
 	`).Bind(params).All(&dirty)
@@ -155,7 +160,12 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 		began := time.Now()
 		projection := searchPageProjection{}
 		err := guardedError(app, "search index page", func() (err error) {
-			projection, err = buildSearchPageForIndex(app, dirtyItem)
+			item, ended := dirtyItem, func() {}
+			if ended, item.held, err = searchPageWindow(app, dirtyItem); err != nil {
+				return err
+			}
+			defer ended()
+			projection, err = buildSearchPageForIndex(app, item)
 			if err == nil && !projection.Deleted && !projection.Prepared {
 				// Made here, not while the index is written: a long page's held
 				// the one write connection (2026-10-15).

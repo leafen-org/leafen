@@ -27,7 +27,7 @@ export function DateEditorFrame({ label, triggerRef, onClose, children }: {
   if (touch) return <DateEditorSheet label={label} help onClose={onClose}>{children}</DateEditorSheet>;
   return (
     <CellMenuPortal rise under triggerRef={triggerRef} onClose={onClose} ariaLabel={label} className={styles.dateMenu}
-      backdropClassName={styles.menuBackdrop} width={248} widestLine>
+      backdropClassName={styles.menuBackdrop} width={248} widestLine searchKeys="p-over">
       {children}
     </CellMenuPortal>
   );

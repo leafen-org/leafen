@@ -90,7 +90,7 @@ func trashMCPPage(ctx context.Context, app core.App, workspaceID, pageID string,
 	case pageMetadataCursorConflict:
 		return nil, mcpPageMutationOutput{}, errMCPCursorConflict
 	case pageMetadataReplacementLocked:
-		return nil, mcpPageMutationOutput{}, mcpInvalid("the page's content is being replaced: try again when that is done")
+		return nil, mcpPageMutationOutput{}, mcpPageReplacing()
 	}
 	if err != nil {
 		var requestError *graphRequestError

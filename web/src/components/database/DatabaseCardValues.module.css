@@ -76,8 +76,8 @@
   text-overflow: ellipsis;
 }
 .cardCheckbox[data-checked="true"] {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
   color: #fff;
 }
 /* A link's line keeps its text inline so its faint line sits under the
@@ -115,24 +115,6 @@
   color: var(--text-tertiary);
   font-size: 13px;
   line-height: 1.4;
-}
-.viewEmptyAction {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  margin-top: 8px;
-  padding: 0 8px;
-  border-radius: 4px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-}
-.viewEmptyAction:hover,
-.viewEmptyAction:focus-visible {
-  background: var(--bg-hover);
-  color: var(--text-default);
-  outline: none;
 }
 /* A column's "+ 새 페이지" is a card of its own: 40px, its "+" 10px in and its
    15px words at 32, 10px round, ringed as the column's cards, in the tertiary
@@ -265,15 +247,15 @@
 /* A default option's column rings its cards and "+ 새 페이지" as a grey one
    does. */
 .board[data-column-colors="true"] .boardCol[data-group-color="default"] { --card-ring: var(--c-card-ring-gray); }
-.board[data-column-colors="true"] .boardCol[data-group-color="gray"] { --group-add: rgb(142, 139, 134); }
-.board[data-column-colors="true"] .boardCol[data-group-color="brown"] { --group-add: rgb(182, 137, 101); }
-.board[data-column-colors="true"] .boardCol[data-group-color="orange"] { --group-add: rgb(213, 128, 59); }
-.board[data-column-colors="true"] .boardCol[data-group-color="yellow"] { --group-add: rgb(216, 163, 47); }
-.board[data-column-colors="true"] .boardCol[data-group-color="green"] { --group-add: rgb(70, 161, 113); }
-.board[data-column-colors="true"] .boardCol[data-group-color="blue"] { --group-add: rgb(39, 131, 222); }
-.board[data-column-colors="true"] .boardCol[data-group-color="purple"] { --group-add: rgb(181, 119, 214); }
-.board[data-column-colors="true"] .boardCol[data-group-color="pink"] { --group-add: rgb(219, 105, 153); }
-.board[data-column-colors="true"] .boardCol[data-group-color="red"] { --group-add: rgb(229, 100, 88); }
+.board[data-column-colors="true"] .boardCol[data-group-color="gray"] { --group-add: var(--c-accent-gray); }
+.board[data-column-colors="true"] .boardCol[data-group-color="brown"] { --group-add: var(--c-accent-brown); }
+.board[data-column-colors="true"] .boardCol[data-group-color="orange"] { --group-add: var(--c-accent-orange); }
+.board[data-column-colors="true"] .boardCol[data-group-color="yellow"] { --group-add: var(--c-accent-yellow); }
+.board[data-column-colors="true"] .boardCol[data-group-color="green"] { --group-add: var(--c-accent-green); }
+.board[data-column-colors="true"] .boardCol[data-group-color="blue"] { --group-add: var(--c-accent-blue); }
+.board[data-column-colors="true"] .boardCol[data-group-color="purple"] { --group-add: var(--c-accent-purple); }
+.board[data-column-colors="true"] .boardCol[data-group-color="pink"] { --group-add: var(--c-accent-pink); }
+.board[data-column-colors="true"] .boardCol[data-group-color="red"] { --group-add: var(--c-accent-red); }
 
 /* Compact cards: the values side by side, each in its own 28px box 5px in
    on both sides, wrapping to the next row. */

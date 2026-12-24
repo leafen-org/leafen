@@ -50,12 +50,12 @@ func (w *web) usersInfos(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
-	objects := make([]map[string]any, 0, len(people))
+	objects := make([]userWire, 0, len(people))
 	for _, person := range people {
-		objects = append(objects, ofTeam(userObject(me.workspace, person), teams[person.ID]))
+		objects = append(objects, ofTeam(userRecord(me.workspace, person), teams[person.ID]))
 	}
 	if err := w.putLocales(ctx, me, call, people, objects); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"users": objects, "missing": missing}, nil
+	return slackapi.Answer(usersInfosAnswer{Users: objects, Missing: missing}), nil
 }

@@ -5,7 +5,7 @@ package app
 // the columns a view shows, hides, orders, wraps or ticks, a row page's
 // property order, a column's width and a table's totals keyed by property, a
 // timeline's dates and its table's columns, a board's sub-groups, a chart's
-// axis, a map's place and a card's cover. A copy — a duplicated page or a
+// axis and stacks, a map's place and a card's cover. A copy — a duplicated page or a
 // restored archive — gives its properties new IDs, so these name the copy's
 // properties too. A setting may still name a property since deleted, or a
 // word ("page_cover"), so a name with no copy stays as it is.
@@ -16,11 +16,13 @@ var databaseViewPropertyFields = map[string]bool{
 	"visibleProperties": true, "hiddenProperties": true, "propertyOrder": true, "rowPagePropertyOrder": true,
 	"wrappedColumns": true, "statusCheckboxColumns": true, "statusCheckboxPropertyId": true,
 	"timelineBy": true, "timelineEndBy": true, "dependencyProperty": true, "coverProperty": true,
-	"subGroupBy": true, "chartGroupBy": true, "chartAggregateBy": true, "mapBy": true,
+	"subGroupBy": true, "chartGroupBy": true, "chartStackBy": true, "chartAggregateBy": true, "mapBy": true,
 }
 
 // databaseViewPropertyKeyedFields are the settings keyed by property IDs.
-var databaseViewPropertyKeyedFields = map[string]bool{"propertyWidths": true, "tableCalculations": true}
+var databaseViewPropertyKeyedFields = map[string]bool{
+	"propertyWidths": true, "calculations": true, "tableCalculations": true,
+}
 
 // databaseViewTimelineColumns lists a timeline's table columns, each naming
 // its property by "id".

@@ -3,12 +3,12 @@
 // read it (languages.ts), else the browser's own; the account's is read as
 // the screen opens, whenever its tab comes back, and as another tab of this
 // browser keeps a new one — chosen there, or read there — so a tab behind
-// others follows a choice at once, as Slack's do; and it is kept for the next
-// start. Without it a person who reached a service without the pages app — on
-// a new device, in the desktop app's window — read it in the browser's
-// language, not the one they chose, while its mail and the apps' questions
-// followed the account (2026-12-14: an account set to English, its drive in
-// Korean in a Korean browser).
+// others follows a choice at once; and it is kept for the next start. Without
+// it a person who reached a service without the pages app — on a new device, in
+// the desktop app's window — read it in the browser's language, not the one
+// they chose, while its mail and the apps' questions followed the account
+// (2026-12-14: an account set to English, its drive in Korean in a Korean
+// browser).
 import { cacheLanguagePreference, isSelectableLanguagePreference, languageStorageKey } from "./languages";
 import { fetchSignedIn } from "./signedInRequests";
 

@@ -3,7 +3,6 @@ package messenger
 import (
 	"context"
 	"encoding/json"
-	"html/template"
 	"io"
 	"net/http"
 	"net/url"
@@ -229,7 +228,7 @@ func (w *web) serveAuthReturn(response http.ResponseWriter, request *http.Reques
 // authQuestion is what someone is asked who came back with a state in a
 // browser that isn't known to have started it, or why there is nothing to ask.
 func (w *web) authQuestion(request *http.Request, state string) (signinreturn.Question, string) {
-	question := signinreturn.Question{Language: publicLanguage(request), Icon: authIcon}
+	question := signinreturn.Question{Language: signinreturn.LanguageOf(request), Icon: authIcon}
 	asked, ok := w.asking.look(state, w.now())
 	if !ok {
 		return question, "expired"
@@ -323,52 +322,16 @@ const authIcon = "/service-icons/messenger-32.png"
 
 // sayAuth answers someone who came back with how it went.
 func (w *web) sayAuth(response http.ResponseWriter, request *http.Request, came authCame) {
-	language := publicLanguage(request)
-	words := authWords[language]
-	page := map[string]string{"Language": language, "Icon": authIcon, "Title": words.done,
-		"Body": strings.NewReplacer("{service}", came.service, "{account}", came.account).Replace(words.doneHelp)}
+	told := signinreturn.Told{Title: signinreturn.FailedTitle, Body: signinreturn.FailedBody, Icon: authIcon, Status: http.StatusBadRequest}
 	switch came.why {
 	case "":
+		told.Title, told.Body, told.Status = signinreturn.DoneTitle, signinreturn.DoneBody, 0
+		told.Service, told.Account = came.service, came.account
 	case "canceled":
-		page["Title"], page["Body"] = words.canceled, words.canceledHelp
+		told.Title, told.Body, told.Status = signinreturn.CanceledTitle, signinreturn.CanceledBody, 0
 	case "expired":
-		page["Title"], page["Body"] = words.failed, words.failedHelp
 	default:
-		page["Title"], page["Body"], page["Code"] = words.failed, words.failedHelp, came.why
+		told.Code = came.why
 	}
-	signinreturn.Seal(response.Header())
-	if came.why != "" && came.why != "canceled" {
-		response.WriteHeader(http.StatusBadRequest)
-	}
-	_ = authPage.Execute(response, page)
+	signinreturn.Tell(response, request, told)
 }
-
-type authSaid struct{ done, doneHelp, failed, failedHelp, canceled, canceledHelp string }
-
-var authWords = map[string]authSaid{
-	"en": {done: "You’re connected", doneHelp: "Your {service} account ({account}) is connected. Close this tab and go back to the messenger.",
-		failed: "Couldn’t connect your account", failedHelp: "Close this tab and try again from the messenger.",
-		canceled: "Nothing was connected", canceledHelp: "You canceled, so your account wasn’t connected. Close this tab."},
-	"ko": {done: "연결되었습니다", doneHelp: "{service} 계정({account})이 연결되었습니다. 이 탭을 닫고 메신저로 돌아가세요.",
-		failed: "계정을 연결하지 못했습니다", failedHelp: "이 탭을 닫고 메신저에서 다시 시도하세요.",
-		canceled: "연결을 취소했습니다", canceledHelp: "계정은 연결되지 않았습니다. 이 탭을 닫으세요."},
-}
-
-var authPage = template.Must(template.New("auth").Parse(`<!doctype html>
-<html lang="{{.Language}}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} | Leafen</title>
-<link rel="icon" type="image/png" sizes="32x32" href="{{.Icon}}">
-<style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;color:#1d1c1d;font:15px/1.46668 Lato,"Noto Sans KR",-apple-system,"Segoe UI",sans-serif}
-main{max-width:440px;padding:32px;text-align:center}
-h1{margin:16px 0 8px;font-size:24px;line-height:1.3}
-p{margin:0;color:#616061}
-code{display:block;margin-top:16px;font-size:12px}
-</style>
-</head>
-<body><main><img src="{{.Icon}}" alt="" width="32" height="32"><h1>{{.Title}}</h1><p>{{.Body}}</p>{{if .Code}}<code>{{.Code}}</code>{{end}}</main></body>
-</html>
-`))

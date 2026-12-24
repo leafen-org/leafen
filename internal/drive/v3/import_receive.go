@@ -37,7 +37,7 @@ func (api *API) receiveArchive(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if one.state != "receiving" {
@@ -55,7 +55,7 @@ func (api *API) receiveArchive(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if err := importReceived(ctx, api.store.DB(), id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.importSoon()

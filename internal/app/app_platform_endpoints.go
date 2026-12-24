@@ -244,6 +244,9 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 				"You keep as much through this app as its administrator allows; remove files you don't need.")
 		}
 	}
+	// Read once, straight from its sender: a body of gigabytes goes to its
+	// spool through no copy of the router's (readBodyOnce).
+	readBodyOnce(event)
 	body, err := io.ReadAll(io.LimitReader(event.Request.Body, appEndpointBodyMaxBytes+1))
 	if err != nil {
 		return appEndpointPlain(event, http.StatusBadRequest, "Leafen couldn't read the request.")
@@ -251,8 +254,7 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 	// A body past a megabyte is kept as a file the worker gets instead.
 	var bodyFile *fileTransferFile
 	if len(body) > appEndpointBodyMaxBytes || (asFile && len(body) > 0) {
-		// A body read to its end is whole: the request's reader would only
-		// start over (PocketBase lets a body be read again).
+		// A body read to its end is whole, with nothing after it.
 		rest := io.Reader(event.Request.Body)
 		if len(body) <= appEndpointBodyMaxBytes {
 			rest = strings.NewReader("")

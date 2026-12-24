@@ -3,13 +3,15 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { AutomationValueExpression, DbProperty } from "@/lib/types";
 import { formulaStaticResult, type FormulaProblem, type FormulaScopeName } from "@/components/database/formulaEditorModel";
+import { listed } from "@/lib/sentenceGap";
 
 /**
  * The types a formula may give a property an automation sets: a date a date, a number a number, a
- * status a text or a list of texts — each beside "정의되지 않은 유형". Words
- * (a title, a text) take any; the types not seen take any here.
+ * status a text or a list of texts, people a person or a list of them, a relation a page or a list of
+ * pages — each beside "정의되지 않은 유형". Words (a title, a text) take any; the types not seen take any here.
  */
-const ALLOWED: Readonly<Record<string, readonly string[]>> = { date: ["date"], number: ["number"], status: ["text", "list:text"] };
+const ALLOWED: Readonly<Record<string, readonly string[]>> = { date: ["date"], number: ["number"], status: ["text", "list:text"],
+  person: ["person", "list:person"], relation: ["block", "list:block"] };
 
 /** A result as one kind: its type, or "list:text" for a list of texts. */
 function resultKind(result: ReturnType<typeof formulaStaticResult>) {
@@ -30,6 +32,8 @@ export function automationFormulaResultProblem(
   const result = formulaStaticResult(expression, properties, names);
   if (result.type === "unknown" && !result.mixed || result.type === "undefined") return null;
   const kind = resultKind(result);
+  // A list of what this editor can't tell may be one the property takes.
+  if (kind === "list" && allowed.some((type) => type.startsWith("list:"))) return null;
   return allowed.includes(kind) ? null : { kind, allowed };
 }
 
@@ -47,7 +51,7 @@ export function automationFormulaResultWords(
   t: TFunction, problem: { kind: string; allowed: readonly string[] }, length: number,
 ): FormulaProblem {
   const name = (kind: string) => kind.startsWith("list:") ? t(`formulaEditor:listTypes.${kind.slice(5)}`) : t(`formulaEditor:types.${kind}`);
-  return { key: "resultType", type: name(problem.kind), name: problem.allowed.map(name).join(", "), start: 0, end: length };
+  return { key: "resultType", type: name(problem.kind), name: listed(problem.allowed.map(name)), start: 0, end: length };
 }
 
 /**

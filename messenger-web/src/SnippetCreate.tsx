@@ -1,20 +1,22 @@
-// A snippet made from the box, as Slack's "코드조각 생성" (⇧⌘Enter, or the
-// box's + › 텍스트 코드조각): the box's words moved into it, its title
-// (optional), its kind, its words in a fixed face with each line numbered,
-// whether long lines wrap, a message to go with it, and where it is shared —
-// where the box writes (in a thread, that thread, said with who else is in
-// it), another conversation, or not shared at all. Esc in its words stops
-// editing them and Enter takes it up again; Esc there does nothing more, the
-// window staying. Create makes it a file of words and shares it. Closed
-// without it, the words go back in the box.
+// A snippet made from the box, "코드조각 생성" (⇧⌘Enter, or the box's + ›
+// 텍스트 코드조각): the box's words moved into it, its title (optional), its
+// kind, its words in a fixed face with each line numbered, whether long lines
+// wrap, a message to go with it, and where it is shared — where the box writes
+// (in a thread, that thread, said with who else is in it), another
+// conversation, or not shared at all. Esc in its words stops editing them and
+// Enter takes it up again; Esc there does nothing more, the window staying.
+// Create makes it a file of words and shares it. Closed without it, the words
+// go back in the box.
 import { useEffect, useRef, useState } from "react";
 
+import { MarkOf } from "./channelMark";
 import { sayWhy } from "./act";
 import { callMethod, list } from "./api";
 import { KEPT, mayShare, reachOf } from "./askShare";
 import { Over } from "./Confirm";
 import { Composer, type Taken } from "./Composer";
 import { whyWords } from "./FailedLine";
+import { useNamed } from "./hidePeople";
 import { conversationName } from "./Frame";
 import * as I from "./icons";
 import { useLive } from "./liveBus";
@@ -24,6 +26,7 @@ import type { SnippetAsk } from "./snippetKeys";
 import { SNIPPET_TYPES, snippetName } from "./snippetTypes";
 import { upload } from "./useAttachments";
 import type { Words } from "./words";
+import { listed } from "./namesSaid";
 
 /** The window, as a box or its menu asks for it, with the box's words. */
 export function SnippetWindows(props: { t: Words; language: string; me: string; channels: { id: string; name: string }[]; names: Record<string, string> }) {
@@ -70,7 +73,8 @@ function SnippetCreate(props: {
   const frame = useRef<HTMLDivElement>(null);
   // The words being written, or stopped (Esc) with the frame in hand, or neither.
   const [hand, setHand] = useState<"writing" | "stopped" | "">("writing");
-  const others = useThreadOthers(asked, props.me, props.names);
+  // One the reader hid is "name hidden" there too, as everywhere names are listed (hidePeople.tsx).
+  const others = useThreadOthers(asked, props.me, useNamed(t, props.language, props.me).names(props.names));
   const take = useRef<(() => Taken) | null>(null);
   const people = Object.entries(props.names).map(([id, name]) => ({ id, name }));
   // The caret at the words' end, as the box's words come in.
@@ -81,8 +85,8 @@ function SnippetCreate(props: {
   const kinds = [{ value: "auto", label: t("snippetAuto") }, { value: "txt", label: t("snippetPlain") }, ...SNIPPET_TYPES.map(([label, ending]) => ({ value: ending, label }))];
   const here = asked.current, hereName = here ? conversationName(here) : "";
   const places = [
-    { value: "", label: here?.kind === "channel" ? `# ${hereName}` : hereName || t("newMessage") },
-    ...props.channels.filter((one) => one.id !== here?.id).map((one) => ({ value: one.id, label: `# ${one.name}` })),
+    { value: "", label: hereName || t("newMessage"), ...(here?.kind === "channel" && { icon: <MarkOf id={here.id} size={14} /> }) },
+    ...props.channels.filter((one) => one.id !== here?.id).map((one) => ({ value: one.id, label: one.name, icon: <MarkOf id={one.id} size={14} /> })),
   ];
   // The message goes as the box gives it: taken by Create, or already by Enter in the box.
   const create = async (given?: { text: string; blocks?: string }): Promise<string | null> => {
@@ -154,7 +158,7 @@ function SnippetCreate(props: {
           {asked.thread ? (
             <span className="m-snippet-thread">
               <strong>{t("snippetShareThread")}</strong>
-              {others.length > 0 && <small>{t("snippetThreadWith", { names: others.join(", ") })}</small>}
+              {others.length > 0 && <small>{t("snippetThreadWith", { names: listed(others) })}</small>}
             </span>
           )
             : <SelectField label={t("snippetShareTo")} value={to} search disabled={!share} options={places} onChange={setTo} />}

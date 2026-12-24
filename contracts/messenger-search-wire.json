@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-search",
+  "methods": [
+    { "goName": "searchMessages", "tsName": "messages", "name": "search.messages", "answer": "SearchMessagesAnswer" },
+    { "goName": "searchFiles", "tsName": "files", "name": "search.files", "answer": "SearchFilesAnswer" },
+    { "goName": "searchAll", "tsName": "all", "name": "search.all", "answer": ["SearchAllAnswer", "SearchKindsAnswer"] }
+  ],
+  "records": [
+    {
+      "goName": "searchGroupWire",
+      "tsName": "SearchGroup",
+      "typeParameters": ["Match"],
+      "about": "One kind of a search's matches as the Web API answers them: the matches of\na page, with both of its page counts (paging, pagination) and their total;\ntotal_more says a total that stopped counting. Its fields in name order, as a\nmap's.",
+      "fields": [
+        { "goName": "Matches", "jsonName": "matches", "goType": "[]map[string]any", "tsType": "Match[]", "about": "Each found, as the method writes it." },
+        { "goName": "Pagination", "jsonName": "pagination", "goType": "searchPaginationWire", "tsType": "SearchPagination" },
+        { "goName": "Paging", "jsonName": "paging", "goType": "searchPagingWire", "tsType": "SearchPaging" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" },
+        { "goName": "TotalMore", "jsonName": "total_more", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "searchPagingWire",
+      "tsName": "SearchPaging",
+      "about": "Which page, of how many, as the Web API's paging. Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Page", "jsonName": "page", "goType": "int", "tsType": "number" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "searchPaginationWire",
+      "tsName": "SearchPagination",
+      "about": "Which page, of how many, and which of the matches it holds (first and\nlast, from 1; 0 on an empty page), as the Web API's pagination. Its fields in\nname order, as a map's.",
+      "fields": [
+        { "goName": "First", "jsonName": "first", "goType": "int", "tsType": "number" },
+        { "goName": "Last", "jsonName": "last", "goType": "int", "tsType": "number" },
+        { "goName": "Page", "jsonName": "page", "goType": "int", "tsType": "number" },
+        { "goName": "PageCount", "jsonName": "page_count", "goType": "int", "tsType": "number" },
+        { "goName": "PerPage", "jsonName": "per_page", "goType": "int", "tsType": "number" },
+        { "goName": "TotalCount", "jsonName": "total_count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "searchChannelWire",
+      "tsName": "SearchChannel",
+      "about": "The conversation a message was found in, as the Web API's search names it.\nIts fields in name order, as a map's.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsArchived", "jsonName": "is_archived", "goType": "bool", "tsType": "boolean", "optional": true,
+          "about": "Ours: the channel is archived, as its results say beside its name." },
+        { "goName": "IsChannel", "jsonName": "is_channel", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsExtShared", "jsonName": "is_ext_shared", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsGroup", "jsonName": "is_group", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsIm", "jsonName": "is_im", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsMpim", "jsonName": "is_mpim", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsOrgShared", "jsonName": "is_org_shared", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsPendingExtShared", "jsonName": "is_pending_ext_shared", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsPrivate", "jsonName": "is_private", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsShared", "jsonName": "is_shared", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "PendingShared", "jsonName": "pending_shared", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "searchMessageMatchWire",
+      "tsName": "SearchMessageMatch",
+      "about": "What a message found carries besides itself, as Slack's search.messages:\nthe conversation it is in, its own id among the matches (iid — the same\nin every search), how high it stands (score) and its address, a reply's\nwith its thread.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "searchChannelWire", "tsType": "SearchChannel" },
+        { "goName": "IID", "jsonName": "iid", "goType": "string", "tsType": "string" },
+        { "goName": "Permalink", "jsonName": "permalink", "goType": "string", "tsType": "string" },
+        { "goName": "Score", "jsonName": "score", "goType": "float64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "searchMessagesAnswer",
+      "tsName": "SearchMessagesAnswer",
+      "about": "The messages a search finds, as Slack's search.messages: each the\nmessage as the live line carries it (who wrote it by name too) and what\na match carries; with brief, an agent's short line of each.",
+      "fields": [
+        { "goName": "Messages", "jsonName": "messages", "goType": "searchGroupWire", "tsType": "SearchGroup<Omit<MessageObject, \"channel\"> & SearchMessageMatch>" },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "searchFilesAnswer",
+      "tsName": "SearchFilesAnswer",
+      "about": "The files a search finds, as Slack's search.files: each whole, as\nfiles.info has it.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "searchGroupWire", "tsType": "SearchGroup<FileObject>" },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "searchAllAnswer",
+      "tsName": "SearchAllAnswer",
+      "about": "The messages and the files a search finds, as Slack's search.all.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "searchGroupWire", "tsType": "SearchGroup<FileObject>" },
+        { "goName": "Messages", "jsonName": "messages", "goType": "searchGroupWire", "tsType": "SearchGroup<Omit<MessageObject, \"channel\"> & SearchMessageMatch>" },
+        { "goName": "Posts", "jsonName": "posts", "goType": "searchPostsWire", "tsType": "SearchPosts" },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "searchPostsWire",
+      "tsName": "SearchPosts",
+      "about": "Posts, a kind search.all still answers though none are made any longer:\nnone found, as the Web API's answer has them.",
+      "fields": [
+        { "goName": "Matches", "jsonName": "matches", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "searchKindCountWire",
+      "tsName": "SearchKindCount",
+      "about": "How many of a kind a search finds; total_more says a total that stopped\ncounting.",
+      "fields": [
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" },
+        { "goName": "TotalMore", "jsonName": "total_more", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "searchKindsWire",
+      "tsName": "SearchKinds",
+      "about": "How many of each kind a search finds, as its kinds say beside each:\nmessages, direct messages, files and canvases. Its fields in name order,\nas a map's.",
+      "fields": [
+        { "goName": "Canvases", "jsonName": "canvases", "goType": "searchKindCountWire", "tsType": "SearchKindCount" },
+        { "goName": "Dms", "jsonName": "dms", "goType": "searchKindCountWire", "tsType": "SearchKindCount" },
+        { "goName": "Files", "jsonName": "files", "goType": "searchKindCountWire", "tsType": "SearchKindCount" },
+        { "goName": "Messages", "jsonName": "messages", "goType": "searchKindCountWire", "tsType": "SearchKindCount" }
+      ]
+    },
+    {
+      "goName": "searchKindsAnswer",
+      "tsName": "SearchKindsAnswer",
+      "about": "search.all asked with kinds (the messenger's own): how many of each kind\nit finds, each counted and none read.",
+      "fields": [
+        { "goName": "Kinds", "jsonName": "kinds", "goType": "searchKindsWire", "tsType": "SearchKinds" },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

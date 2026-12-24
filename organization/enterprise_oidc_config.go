@@ -14,11 +14,15 @@ import (
 )
 
 // The settings of an SSO connection's OIDC login (internal/app/sso_oidc_providers.go),
-// saved as its SAML ones are: whole, but for the client's secret, which is
-// never shown again and stays when left out, and the rules a request doesn't
-// name, which stay as they are. A connection signs its people in one way at
-// a time, so turning this one on turns its SAML login off, and the other
-// way round; what each was set to is kept for going back.
+// saved as its SAML ones are: a save changes what its request names, and
+// what it leaves out stays as the login has it when the save is written —
+// the client's secret, which is never shown again, when left empty too. So a
+// screen sends only what was changed in it, and a setting another
+// administrator changed meanwhile isn't put back to what that screen read
+// (2026-12-22: a save of the scopes alone put the login button's name back).
+// A connection signs its people in one way at a time, so turning this one on
+// turns its SAML login off, and the other way round; what each was set to is
+// kept for going back.
 //
 // Whom it signs in is bounded by who set it up. The connection's
 // administrators hold their connection's domains and no more, so their login
@@ -47,14 +51,44 @@ type oidcSettings struct {
 	ServerNetwork bool
 }
 
-// oidcSettingsToSave reads a request's settings over the connection's, or
-// refuses them, naming the field.
-func oidcSettingsToSave(app core.App, access ssoConnectionAccess, input leafen.OIDCConfigurationInput) (current leafen.StoredOIDCProvider, next oidcSettings, err error) {
+// oidcSentFields is which of a save's always-held settings its request
+// sent: one left out, or sent null, stays as the login has it, as the rules
+// left out do.
+type oidcSentFields struct {
+	Enabled  *bool   `json:"enabled"`
+	Issuer   *string `json:"issuer"`
+	ClientID *string `json:"clientId"`
+}
+
+// oidcRequest is a save of a connection's OIDC login as its request asked it.
+type oidcRequest struct {
+	input leafen.OIDCConfigurationInput
+	sent  oidcSentFields
+}
+
+// oidcIssuerAsked is the issuer a save asked its provider about, and the one
+// to keep for it: the provider's own spelling.
+type oidcIssuerAsked struct {
+	typed string
+	saved string
+}
+
+// oidcSettingsToSave reads a request's settings over the connection's as
+// they are now, or refuses them, naming the field.
+func oidcSettingsToSave(app core.App, access ssoConnectionAccess, request oidcRequest) (current leafen.StoredOIDCProvider, next oidcSettings, err error) {
 	current, err = leafen.OIDCProviderOfConnection(app, access.ConnectionID)
 	first := errors.Is(err, leafen.ErrAuthProviderNotFound)
 	if err != nil && !first {
 		return current, next, err
 	}
+	next, err = oidcSettingsOver(app, access, current, first, request)
+	return current, next, err
+}
+
+// oidcSettingsOver is a request's settings over the login as it is
+// (current, none yet when first), or why they are refused, naming the field.
+func oidcSettingsOver(app core.App, access ssoConnectionAccess, current leafen.StoredOIDCProvider, first bool, request oidcRequest) (next oidcSettings, err error) {
+	input, sent := request.input, request.sent
 	kept := func(given, stored, fallback string) string {
 		if given = strings.TrimSpace(given); given != "" {
 			return given
@@ -65,35 +99,45 @@ func oidcSettingsToSave(app core.App, access ssoConnectionAccess, input leafen.O
 		return fallback
 	}
 	next = oidcSettings{
-		Enabled: input.Enabled, Issuer: strings.TrimSpace(input.Issuer), ClientID: strings.TrimSpace(input.ClientID), Secret: input.ClientSecret,
+		Enabled: current.Enabled == 1, Issuer: current.Issuer, ClientID: current.ClientID, Secret: input.ClientSecret,
 		Enforcement:     kept(input.Enforcement, current.Enforcement, leafen.SAMLEnforcementOptional),
 		AccountCreation: kept(input.AccountCreation, current.AccountCreation, leafen.SAMLAccountCreationOff),
+	}
+	if sent.Enabled != nil {
+		next.Enabled = *sent.Enabled
+	}
+	if sent.Issuer != nil {
+		next.Issuer = strings.TrimSpace(*sent.Issuer)
+	}
+	if sent.ClientID != nil {
+		next.ClientID = strings.TrimSpace(*sent.ClientID)
 	}
 	if first {
 		// What the connection requires already goes on with this login.
 		required, err := connectionSSOEnforcement(app, access.ConnectionID)
 		if err != nil {
-			return current, next, err
+			return next, err
 		}
 		next.Enforcement = kept(input.Enforcement, required, leafen.SAMLEnforcementOptional)
 	}
+	// Turned off, it requires nothing, unless the request says otherwise.
 	if !next.Enabled && strings.TrimSpace(input.Enforcement) == "" {
 		next.Enforcement = leafen.SAMLEnforcementOptional
 	}
 	if next.Scopes, err = oidcScopes(input.Scopes, current.Scopes); err != nil {
-		return current, next, err
+		return next, err
 	}
 	if next.Name = kept(input.Name, current.Name, ""); next.Name == "" {
 		if err := app.DB().NewQuery(`SELECT [[name]] FROM {{leafen_sso_connections}} WHERE [[id]] = {:id}`).
 			Bind(dbx.Params{"id": access.ConnectionID}).Row(&next.Name); err != nil {
-			return current, next, err
+			return next, err
 		}
 	}
 	if next.People, err = oidcPeople(app, access, strings.TrimSpace(input.People), current); err != nil {
-		return current, next, err
+		return next, err
 	}
 	next.ServerNetwork = leafen.OIDCServerNetworkToSave(current, next.Issuer, access.Administrator)
-	return current, next, checkOIDCSettings(current, next)
+	return next, checkOIDCSettings(current, next)
 }
 
 // oidcPeople is whom the login takes: as asked, else as it was; a first one
@@ -196,13 +240,25 @@ func oidcChanges(app core.App, current leafen.StoredOIDCProvider, next oidcSetti
 }
 
 // saveOIDCConfiguration keeps the connection's OIDC login; settings it has
-// already change nothing, with no new revision and no audit line.
-func saveOIDCConfiguration(app core.App, access ssoConnectionAccess, next oidcSettings) (leafen.StoredOIDCProvider, error) {
+// already change nothing, with no new revision and no audit line. The
+// request is read over the login as it is in the save's own transaction:
+// what it left out is what the login holds then, a change another
+// administrator made while the provider was asked included, and the issuer
+// asked about is kept as its provider spells it.
+func saveOIDCConfiguration(app core.App, access ssoConnectionAccess, request oidcRequest, asked oidcIssuerAsked) (leafen.StoredOIDCProvider, error) {
 	saved := leafen.StoredOIDCProvider{}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		current, err := leafen.OIDCProviderOfConnection(txApp, access.ConnectionID)
-		if err != nil && !errors.Is(err, leafen.ErrAuthProviderNotFound) {
+		first := errors.Is(err, leafen.ErrAuthProviderNotFound)
+		if err != nil && !first {
 			return err
+		}
+		next, err := oidcSettingsOver(txApp, access, current, first, request)
+		if err != nil {
+			return err
+		}
+		if next.Issuer == asked.typed {
+			next.Issuer = asked.saved
 		}
 		changes, err := oidcChanges(txApp, current, next)
 		if err != nil {

@@ -14,6 +14,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 const (
@@ -88,7 +90,7 @@ func organizationUserKeyDenial(policy organizationUserKeyPolicy, created int64, 
 
 // organizationKeyDaysDenial is the denial of an organization that holds keys to days.
 func organizationKeyDaysDenial(days int) string {
-	return fmt.Sprintf("%s requires keys to expire within %d days.", organizationKeySubject, days)
+	return countwords.Sprintf("%s requires keys to expire within %d days.", organizationKeySubject, days)
 }
 
 func registerOrganizationUserKeyPolicyRoutes(event *core.ServeEvent) {

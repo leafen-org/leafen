@@ -10,7 +10,8 @@ import (
 // remapBlockCopyContent names a linked view copied by itself as a copy
 // (nameBlockCopyLinkedView) and points a copied block's references to other copied
 // blocks, to the copied databases' sources and views and, with pages, to the
-// copied pages and rows (block_copy_page_links.go); a database block's
+// copied pages and rows (block_copy_page_links.go), a button's steps' among
+// them (page_duplication_button_steps.go); a database block's
 // uploaded icons at the copies of their files (block_kept_file.go). A
 // database block, sourceBlockID, goes without its sources in the trash
 // (database_copy_trash.go) and, into another workspace, keeps its linked
@@ -62,6 +63,9 @@ func remapBlockCopyContent(
 		}
 	}
 	rewritePageDuplicationReferences(content, false, pageMappings, blocks, dataSources, views)
+	if err := nameCopiedButtonSteps(app, jobID, []map[string]any{content}); err != nil {
+		return nil, err
+	}
 	// A synced copy of an original copied with it shows the original's copy
 	// (synced_block_duplication.go).
 	originals, err := copiedSyncedOriginals(app, jobID, []map[string]any{content})

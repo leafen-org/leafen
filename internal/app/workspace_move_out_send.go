@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,74 +19,17 @@ import (
 )
 
 // The sending steps of a workspace's move (workspace_move_out.go): making
-// its bundle, sending its pages' history, and waiting for the new server to
-// bring it in, each through the new server's side of the move.
-
-// awaitBringIn waits for the new server to bring the workspace in, and ends
-// the move moved or failed; a server stopping leaves it waiting, for its
-// next start to ask again.
-func (out *workspaceMoveOut) awaitBringIn(ctx context.Context, workspaceID, actorID string, code serverMoveCode, origin string) {
-	app := out.app
-	failWith := func(code string, err error) {
-		app.Logger().Warn("workspace move: it stopped", "workspaceId", workspaceID, "stage", "bring-in", "error", err)
-		_ = setWorkspaceMove(app, workspaceID, actorID, origin, workspaceMoveFailed, "bring-in", code, nil)
-	}
-	deadline := time.Now().Add(workspaceMoveImportWait)
-	for time.Now().Before(deadline) {
-		if !waitUnlessStopped(ctx, 2*workspaceMovePoll) {
-			return
-		}
-		response, err := workspaceMoveAsk(ctx, code, origin, http.MethodGet, "/status", nil, "", 30*time.Second)
-		if err != nil {
-			continue
-		}
-		if response.StatusCode == http.StatusUnauthorized {
-			_ = response.Body.Close()
-			failWith(errorCodeWorkspaceMoveFailed, errors.New("the new server no longer holds the move"))
-			return
-		}
-		status := workspaceMoveInStatus{}
-		decodeErr := json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&status)
-		_ = response.Body.Close()
-		if decodeErr != nil || response.StatusCode != http.StatusOK {
-			continue
-		}
-		if status.State != workspaceMoveInImporting {
-			failWith(errorCodeWorkspaceMoveFailed, errors.New("the new server didn't receive the move"))
-			return
-		}
-		switch {
-		// A cancelled import's job says "canceled" (workspace_move_undo.go).
-		case workspaceMoveJobFailed(status.JobStatus):
-			// What stopped it there is what this side says, a server that has
-			// the workspace's pages already among them.
-			code := errorCodeWorkspaceMoveFailed
-			if status.ErrorCode != "" {
-				code = status.ErrorCode
-			}
-			failWith(code, errors.New(status.ErrorCode))
-			return
-		case status.JobStatus == workspaceImportStatusCompleted:
-			// The report compares what went: counts not read are read again
-			// on the next look, not reported as none.
-			pages, files, comments, err := countWorkspaceMoveContents(app, workspaceID)
-			// dropped read: as said above: the counts are read again on the next look, not told as none
-			if err != nil {
-				continue
-			}
-			report := workspaceMoveReport{Here: workspaceMoveCounts{Pages: pages, Files: files, Comments: comments},
-				There: workspaceMoveCounts{Pages: status.Pages, Files: status.Files, Comments: status.Comments}}
-			_ = setWorkspaceMove(app, workspaceID, actorID, origin, workspaceMoveMoved, "", "", report)
-			return
-		}
-	}
-	failWith(errorCodeWorkspaceMoveFailed, errors.New("the new server didn't finish bringing the workspace in"))
-}
+// its bundle and sending its pages' history, each through the new server's
+// side of the move. Waiting for the new server to bring it in is
+// workspace_move_await.go.
 
 // sendHistoryTo sends the history of the pages a bundle carries to a path of
 // the move and gives its SHA-256; "" from a server that doesn't take
-// history, which keeps the history its import writes.
-func (out *workspaceMoveOut) sendHistoryTo(ctx context.Context, code serverMoveCode, origin, path, workspaceID, bundlePath string) (string, error) {
+// history, which keeps the history its import writes. The accounts the
+// history names are noted in named.
+func (out *workspaceMoveOut) sendHistoryTo(
+	ctx context.Context, code serverMoveCode, origin, path, workspaceID, bundlePath string, named *workspaceMoveNamed,
+) (string, error) {
 	written := bundlePath + ".history.ndjson"
 	defer os.Remove(written)
 	sum, size, err := writeWorkspaceMoveHistory(out.app, workspaceID, bundlePath, written)
@@ -95,6 +39,9 @@ func (out *workspaceMoveOut) sendHistoryTo(ctx context.Context, code serverMoveC
 	if size == 0 {
 		// No page has history to send: the move goes without.
 		return "", nil
+	}
+	if err := named.history(written); err != nil {
+		return "", errors.Join(errors.New("couldn't read the pages' history back"), err)
 	}
 	file, err := os.Open(written)
 	if err != nil {
@@ -138,7 +85,9 @@ func (out *workspaceMoveOut) export(ctx context.Context, actorID, workspaceID st
 		result, err = admitWorkspaceExportInTransaction(txApp, workspaceExportAdmissionInput{
 			ActorID: actorID, WorkspaceID: workspaceID, Format: workspaceExportFormatNativeArchive,
 			Scope: workspaceExportScope{Kind: workspaceExportScopeWorkspace}, Options: options, CarriedPrivateOf: carried,
-			RequestID: func(revision string) string { return "workspace-move:" + revision + workspaceMoveCarriedKey(carried) },
+			RequestID: func(revision string) string {
+				return workspaceMoveBundleRequest(txApp, actorID, workspaceID, "workspace-move:"+revision+workspaceMoveCarriedKey(carried))
+			},
 		})
 		return err
 	})
@@ -163,6 +112,46 @@ func (out *workspaceMoveOut) export(ctx context.Context, actorID, workspaceID st
 		}
 	}
 	return "", errors.New("the bundle took too long")
+}
+
+// workspaceMoveBundleRequest is the request a move asks for its bundle
+// under, first for a revision of the workspace and the people whose pages
+// it carries. A move tried again takes the bundle of that request, being
+// made or made — but not one that failed or was cancelled, or whose file is
+// gone, which a move tried again would meet at once till the workspace
+// changed: it makes the bundle anew under the next request.
+func workspaceMoveBundleRequest(app core.App, actorID, workspaceID, first string) string {
+	request := first
+	for again := 1; ; again++ {
+		job, err := loadStoredJobByRequest(app, actorID, request)
+		// dropped read: none there or unread, the request goes as it is: its admission reads it again and answers a read that failed
+		if err != nil || workspaceMoveBundleUsable(app, job, actorID, workspaceID) {
+			return request
+		}
+		request = first + ":again-" + strconv.Itoa(again)
+	}
+}
+
+// workspaceMoveBundleUsable says whether a move's bundle asked for before
+// can still be sent: one being made, or made whose file opens.
+func workspaceMoveBundleUsable(app core.App, job storedJob, actorID, workspaceID string) bool {
+	payload := workspaceExportJobPayload{}
+	if job.ID != "" && (json.Unmarshal([]byte(job.PayloadJSON), &payload) != nil ||
+		payload.Taken == nil && (payload.InventoryCursor != "" || job.Status == workspaceExportStatusCompleted)) {
+		// Made, or begun, by a version whose bundles could lack lines of a long body.
+		return false
+	}
+	switch job.Status {
+	case workspaceExportStatusFailed, workspaceExportStatusCancelled, durableJobStatusCanceled:
+		return false
+	case workspaceExportStatusCompleted:
+		_, file, err := openWorkspaceExportArtifact(app, job.ID, actorID, workspaceID)
+		if err != nil {
+			return false
+		}
+		_ = file.Close()
+	}
+	return true
 }
 
 // workspaceMoveCarriedKey tells apart the bundles of one workspace's

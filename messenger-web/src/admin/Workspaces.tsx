@@ -1,9 +1,9 @@
-// The organization's workspaces, as a Grid's organization pages list them
-// (Workspaces › All workspaces): each by its icon and name, how the
+// The organization's workspaces (Workspaces › All workspaces), as an
+// organization of several lists them: each by its icon and name, how the
 // organization's people come in, its domain and how many are in it, found
 // by name; and, for the server's administrator — who makes workspaces here —
-// "워크스페이스 생성" (WorkspaceCreate.tsx), where a Grid's organization makes
-// one, not the switcher.
+// "워크스페이스 생성" (WorkspaceCreate.tsx), where one is made beside the
+// others, not in the switcher.
 import { useServerAdministrator } from "@leafen/shared-web/serverAdministrator";
 import { useState } from "react";
 
@@ -46,7 +46,7 @@ export default function Workspaces(props: AdminShared) {
         {makes && <button type="button" className="m-green" onClick={() => setMaking(true)}>{t("createWorkspaceButton")}</button>}
       </AdminHead>
       <div className="m-admin-bar m-ws-bar">
-        <span>{teams.known && !teams.why && (count === 1 ? t("adminWorkspaceOne") : t("adminWorkspacesCount", { count }))}</span>
+        <span>{teams.known && !teams.why && t("adminWorkspacesCount", { count })}</span>
         <input value={find} placeholder={t("filterByName")} aria-label={t("filterByName")} onChange={(event) => setFind(event.target.value)} />
       </div>
       <div className="m-admin-table">

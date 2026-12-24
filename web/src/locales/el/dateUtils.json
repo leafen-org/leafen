@@ -3,7 +3,7 @@
     "today": "Σήμερα",
     "yesterday": "Χθες",
     "tomorrow": "Αύριο",
-    "nextWeekday": "Επόμενη {{weekday}}",
-    "lastWeekday": "Προηγούμενη {{weekday}}"
+    "nextWeekday": "{{weekday}} επόμενης εβδομάδας",
+    "lastWeekday": "{{weekday}} προηγούμενης εβδομάδας"
   }
 }

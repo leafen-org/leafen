@@ -1,5 +1,5 @@
 {
-  "region": "Ukázka otevření Leafen odkudkoli",
+  "region": "Ukázka otevření Leafenu odkudkoli",
   "shows": "K čemu slouží vlastní adresa",
   "scenes": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "title": "Otevřete odkudkoli",
-      "caption": "Váš telefon, lidé, se kterými pracujete, a AI aplikace jako Claude otevřou Leafen na této adrese."
+      "caption": "Váš telefon, lidé, se kterými pracujete, a AI aplikace otevřou Leafen na této adrese."
     }
   ],
   "networkScene": {
@@ -27,7 +27,7 @@
     "pageTitle": "Začínáme",
     "unreachable": "Tento web není dostupný",
     "chatApp": "AI aplikace",
-    "chatAsk": "Najdi v Leafen zápisy z porad z minulého týdne",
-    "chatAnswer": "Mám je na stránce „Zápisy z porad“ v Leafen."
+    "chatAsk": "Najdi v Leafenu zápisy z porad z minulého týdne",
+    "chatAnswer": "Mám je na stránce „Zápisy z porad“ v Leafenu"
   }
 }

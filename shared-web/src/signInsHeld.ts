@@ -9,15 +9,17 @@
 // is, and says which accounts' sign-ins end: some (`ends`), or all but some
 // (`keeps`). It ends each on the server, then takes it out of the storage and
 // off the disk, the others' staying — those the storage holds first, before
-// the disk is read, which it waits for a while only: a store there answering
-// no opening has the app ask again later, the server's end done already —
+// the disk is read, which it waits for a while only, as for the caches: one
+// that doesn't answer has the app ask again later, the server's end done already —
 // and answers who is signed in there still,
 // the one used now first — by their ids alone, never with a token. What an
 // account wrote that the server doesn't have yet stays for it, as after a
 // sign-in the server ended (keptByServices.ts): it is counted before the
 // person logs out (`counts`), and goes only as they let go of it (`forgets`).
+// What the installed apps' screens left for an account goes with its sign-in.
 // With nobody named to end or to keep it ends nobody's: an empty list is one
 // that couldn't be read.
+import { APP_DATA } from "./appDataKept";
 import { OTHER_SESSIONS_KEY, SESSION_KEY } from "./authSessionStore";
 import { keptFirstNames } from "./keptFirst";
 import { kept as keptByServices, OWNER } from "./keptByServices";
@@ -48,7 +50,8 @@ const HELD = `(is) => async (asked) => {
       opened.onerror = () => done(null);
     });
     const unanswered = {}, until = Date.now() + is.waits;
-    const answered = () => Promise.race([opening, new Promise((done) => setTimeout(done, Math.max(0, until - Date.now()), unanswered))]);
+    const soon = (work) => Promise.race([work, new Promise((done) => setTimeout(done, Math.max(0, until - Date.now()), unanswered))]);
+    const answered = () => soon(opening);
     const onDisk = (disk, change) => new Promise((done, failed) => {
       if (!disk) return done({});
       const work = disk.transaction(is.store, change ? "readwrite" : "readonly"), kept = work.objectStore(is.store), reading = kept.get(is.kept);
@@ -99,9 +102,10 @@ const HELD = `(is) => async (asked) => {
     const before = (whose) => Object.keys(localStorage).filter((key) => key === "leafen-messenger-offline-drafts:" + whose || key.startsWith("leafen:office:entered:" + whose + ":"));
     if (asked.counts) {
       const disk = await answered();
-      // What the disk keeps unread is unknown, never none.
-      if (disk === unanswered) return answer({ may: false, held: [] });
-      return answer({ may: true, held: [], unsent: await written(disk, asked.counts) + await changed(asked.counts) + before(asked.counts).length });
+      // What the disk or the caches keep unread is unknown, never none.
+      const offline = disk === unanswered ? unanswered : await soon(changed(asked.counts));
+      if (offline === unanswered) return answer({ may: false, held: [] });
+      return answer({ may: true, held: [], unsent: await written(disk, asked.counts) + offline + before(asked.counts).length });
     }
     // Each sign-in of those that go ends on the server, the storage's first, then the disk's the storage lost; each
     // ended is named where the next page reads it (signInsOnDisk.ts), so that a copy the disk keeps isn't taken back
@@ -129,8 +133,9 @@ const HELD = `(is) => async (asked) => {
     for (const [name, value] of [[is.session, now.session], [is.others, now.others]]) {
       if (value) localStorage.setItem(name, value); else localStorage.removeItem(name);
     }
+    let unread = false;
     if (asked.forgets) {
-      await changed(asked.forgets, true);
+      unread = await soon(changed(asked.forgets, true)) === unanswered;
       for (const key of [...before(asked.forgets), ...is.first.map((name) => name.replace("{user}", encodeURIComponent(asked.forgets)))]) localStorage.removeItem(key);
     }
     const disk = await answered();
@@ -142,7 +147,20 @@ const HELD = `(is) => async (asked) => {
     await onDisk(disk, ({ session, others, ...rest }) => ({ ...rest, ...without(session, others) }));
     if (namedBefore === null) localStorage.removeItem(is.ended); else localStorage.setItem(is.ended, namedBefore);
     const stay = [now.session, now.others, left.session, left.others].flatMap(list).map(({ user }) => user.id);
-    answer({ may: true, held: [...new Set(stay)] });
+    // What the screens of the installed apps left here goes with its person's sign-in (appDataKept.ts); none was, no database.
+    await Promise.race([new Promise((done) => setTimeout(done, is.waits)), new Promise((done) => {
+      const opened = indexedDB.open(is.apps.database, 1);
+      opened.onupgradeneeded = () => opened.transaction.abort();
+      opened.onerror = done;
+      opened.onsuccess = () => {
+        const work = opened.result.transaction([is.apps.places, is.apps.values], "readwrite"), places = work.objectStore(is.apps.places), keys = places.getAllKeys();
+        keys.onsuccess = () => {
+          for (const key of keys.result) if (!stay.includes(key[0])) { places.delete(key); work.objectStore(is.apps.values).delete(IDBKeyRange.bound(key, [...key, []])); }
+        };
+        work.oncomplete = work.onabort = () => { opened.result.close(); done(); };
+      };
+    })]);
+    answer(unread ? { may: false, held: [] } : { may: true, held: [...new Set(stay)] });
   } catch {
     answer({ may: false, held: [] });
   }
@@ -154,7 +172,7 @@ const DISK_WAITS_MS = 5_000;
 /** The script, a function of what is asked, as the app runs it. */
 export function signInsHeldScript(): string {
   const is = { session: SESSION_KEY, others: OTHER_SESSIONS_KEY, database: DATABASE, store: STORE, kept: `leafen-sign-ins:${SESSION_KEY}`, mark: TAB_REST_MARK,
-    written: writtenNames, services: keptByServices, owner: OWNER, first: Object.values(keptFirstNames),
+    written: writtenNames, services: keptByServices, owner: OWNER, first: Object.values(keptFirstNames), apps: APP_DATA,
     ended: SIGN_INS_ENDED, endedKept: SIGN_INS_ENDED_KEPT, waits: DISK_WAITS_MS };
   return `(${HELD})(${JSON.stringify(is)})`;
 }

@@ -2,10 +2,12 @@ package messenger
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"time"
 
-	"leafen.org/leafen/internal/messenger/realtime"
+	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
@@ -50,7 +52,9 @@ func (imports *importer) resume() {
 	for imports.web.service.Data() == nil {
 		time.Sleep(2 * time.Second)
 	}
-	imports.web.goOnTakingBack(imports.web.service.Data())
+	data := imports.web.service.Data()
+	guard.Go("workspace exports gone on with", func() { imports.web.goOnExporting(data) })
+	imports.web.goOnTakingBack(data)
 	imports.goOn()
 }
 
@@ -59,7 +63,7 @@ func (imports *importer) run(ctx context.Context, data *store.Store, one store.I
 	w, plan := imports.web, importPlan{}
 	err := json.Unmarshal([]byte(one.Progress), &plan)
 	if err == nil {
-		err = imports.bring(ctx, data, &one, &plan)
+		err = imports.begun(ctx, one, func() error { return imports.bring(ctx, data, &one, &plan) })
 	}
 	if ctx.Err() != nil {
 		// Stopped by an administrator while the server goes on: noted so
@@ -83,6 +87,32 @@ func (imports *importer) run(ctx context.Context, data *store.Store, one store.I
 	imports.tellAll(data, one)
 }
 
+// begun brings an import in as work the server may end in (web.begun): an
+// export's list of files is held whole. Named with how far the import had
+// come, one that gets on between two ends isn't counted as stuck. One held
+// fails, and may be started again.
+func (imports *importer) begun(ctx context.Context, one store.Import, bring func() error) error {
+	come := sha256.Sum256([]byte(one.Progress))
+	return imports.web.begun("import", one.ID+"-"+hex.EncodeToString(come[:8]), imports.web.exportSize(ctx, one.StoredKey), bring)
+}
+
+// exportSize is how large an export kept in the server's files is, 0 where
+// it can't be opened, as bringing it in then says.
+func (w *web) exportSize(ctx context.Context, key string) int64 {
+	w.service.mu.RLock()
+	area := w.service.files
+	w.service.mu.RUnlock()
+	if area == nil {
+		return 0
+	}
+	kept, err := area.Open(ctx, key)
+	if err != nil {
+		return 0
+	}
+	defer kept.Close()
+	return kept.Size()
+}
+
 // tellAll has the workspace's screens read its channels and people anew.
 func (imports *importer) tellAll(data *store.Store, one store.Import) {
 	ctx := context.Background()
@@ -92,7 +122,7 @@ func (imports *importer) tellAll(data *store.Store, one store.Import) {
 	}
 	for _, workspace := range workspaces {
 		if workspace.Org == one.Org {
-			imports.web.sendToWorkspace(ctx, caller{data: data, workspace: workspace}, realtime.Event{"type": "workspace_changed"})
+			imports.web.sendToWorkspace(ctx, caller{data: data, workspace: workspace}, workspaceChanged(workspaceChangedEventWire{}))
 		}
 	}
 }

@@ -11,10 +11,10 @@
     "nextWeek": "अर्को हप्ता",
     "nextMonth": "अर्को महिना"
   },
-  "gridAriaLabel": "{{title}} पात्रो",
+  "gridAriaLabel": "{{title}} क्यालेन्डर",
   "cell": {
-    "ariaLabel_one": "{{date}}, {{count}} वस्तु",
-    "ariaLabel_other": "{{date}}, {{count}} वस्तुहरू",
+    "ariaLabel_one": "{{date}}, {{count}} आइटम",
+    "ariaLabel_other": "{{date}}, {{count}} आइटमहरू",
     "newRowAriaLabel": "{{date}} मा नयाँ पङ्क्ति"
   },
   "card": {
@@ -26,6 +26,6 @@
   "phone": {
     "previousDay": "अघिल्लो दिनमा जानुहोस्",
     "nextDay": "अर्को दिनमा जानुहोस्",
-    "newItem": "नयाँ वस्तु"
+    "newItem": "नयाँ आइटम"
   }
 }

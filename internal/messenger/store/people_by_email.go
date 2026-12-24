@@ -17,8 +17,7 @@ CREATE INDEX profiles_email ON profiles(org, lower(email)) WHERE email != '';
 // case of its letters aside, and who are still in it — neither deactivated
 // nor gone from it —, by real name as People has them. Every place that
 // finds someone by their email asks here: an app's users.lookupByEmail, a
-// webhook's "사용자 이메일", another server asking, a Slack bridge's
-// newcomer.
+// webhook's "사용자 이메일", another server asking, a bridge's newcomer.
 func (store *Store) PeopleByEmail(ctx context.Context, workspace Workspace, email string) ([]Person, error) {
 	email = strings.TrimSpace(email)
 	if email == "" {

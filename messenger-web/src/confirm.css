@@ -1,0 +1,115 @@
+/* A question in a window (Confirm.tsx): 520 wide and 24 in from its sides, or 28 where it is roomy.
+   Its title and its buttons stay in sight, what is between them scrolling where the window has no
+   more room: it leaves 28 over it and under it. */
+.m-modal.m-confirm {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 40px));
+  max-height: calc(100% - 56px);
+  margin-block: 28px;
+  padding: 0;
+  font: 15px/22.5px var(--m-font);
+}
+.m-confirm > .m-dialog-head {
+  padding: 19px 24px;
+}
+.m-confirm > .m-dialog-head > h2 {
+  line-height: 30px;
+}
+.m-confirm > .m-dialog-head > .m-icon-button:last-child {
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+}
+/* With room at its edges for a field's ring. */
+.m-confirm-in {
+  overflow-y: auto;
+  margin-block: -4px;
+  padding: 4px 24px;
+}
+/* Its parts, 16 apart. */
+.m-confirm > .m-confirm-in > *,
+.m-confirm-body > * {
+  margin-block: 0;
+}
+.m-confirm > .m-confirm-in > * + *,
+.m-confirm-body > * + * {
+  margin-block-start: 16px;
+}
+/* Points stand right under the words that lead to them, with 16 more under the last of it all. */
+.m-confirm-body {
+  padding-block-end: 16px;
+}
+.m-confirm-body > p + ul {
+  margin-block-start: 0;
+}
+.m-confirm-body.m-section-ask {
+  padding-block-end: 0;
+}
+.m-section-ask > p + ul {
+  margin-block-start: 12px;
+}
+.m-confirm > .m-modal-buttons {
+  margin: 0;
+  padding: 20px 24px;
+}
+.m-confirm-roomy > .m-dialog-head {
+  padding: 21px 28px 21.5px;
+}
+.m-confirm-roomy > .m-dialog-head > h2 {
+  line-height: 27.5px;
+}
+.m-confirm-roomy > .m-dialog-head > .m-icon-button:last-child {
+  inset-block-start: 20px;
+  inset-inline-end: 20px;
+}
+.m-confirm-roomy > .m-confirm-in {
+  padding-inline: 28px;
+}
+.m-confirm-roomy > .m-modal-buttons {
+  padding: 24px 28px;
+}
+/* What a change does, in points. */
+.m-confirm-in ul {
+  padding-inline-start: 20px;
+}
+.m-confirm-in li + li {
+  margin-block-start: 4px;
+}
+
+/* What is asked about, on a card under the question: its mark, its name over who made it and when. */
+.m-ask-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 62px;
+  padding: 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 12px;
+}
+.m-ask-card > .m-file-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.m-ask-card-words {
+  display: grid;
+  min-width: 0;
+  margin-block: -2px;
+}
+.m-ask-card-words strong {
+  overflow: hidden;
+  color: var(--m-text);
+  font: 700 15px / 22px var(--m-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-ask-card-words small {
+  display: flex;
+  gap: 6px;
+  color: var(--m-text-dim);
+  font: 400 13px / 18px var(--m-font);
+}

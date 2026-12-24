@@ -1,0 +1,12 @@
+{
+  "title": "連接帳號",
+  "body": "將你的 {service} 帳號連接到 {name} 的 Leafen",
+  "app": "{app} 應用程式將會使用此帳號。",
+  "help": "只有在這項操作是由你自己開始時，才選取「連接」。如果顯示的不是你的名字，請選取「取消」。",
+  "connect": "連接",
+  "cancel": "取消",
+  "trialTitle": "測試登入",
+  "trialBody": "向 {name} 顯示 {service} 所提供的你的資訊",
+  "trialHelp": "只有在你自己正在測試此登入時，才選取「顯示」。如果顯示的不是你的名字，請選取「取消」。",
+  "trialConnect": "顯示"
+}

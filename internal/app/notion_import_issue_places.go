@@ -62,18 +62,21 @@ func notionImportIssuePlacesOf(issues []storedNotionImportBlockIssue) map[string
 // one's does, and is said there by the database's name, not by its own page
 // and the name again (2026-12-09: "프로젝트 DB · 프로젝트 DB" beside "견본 ·
 // 할 일 DB"). One the move took as a root has no page above it and stays on
-// its own page, said by that page alone (on_itself).
-const (
+// its own page, said by that page alone (on_itself). A wiki's page is a page
+// of its own, its Home (notion_import_wiki.go): a problem on it, or of the
+// wiki's database, is on that page (2026-12-22: links on a wiki's Home were
+// reported on the page above the wiki).
+var (
 	// notionImportIssueWalkOnSQL is whether a problem's step up goes on.
 	notionImportIssueWalkOnSQL = `([[issue]].[[ancestor_kind]] IN ('block', {:propertyParent}, {:viewParent})
 		OR [[issue]].[[ancestor_kind]] = 'page' AND substr([[issue]].[[ancestor_id]], 1, length({:databaseHolder})) = {:databaseHolder}
-			AND COALESCE([[parent]].[[parent_source_id]], '') <> '')`
+			AND COALESCE([[parent]].[[parent_source_id]], '') <> '' AND NOT ` + notionImportWikiMarkedSQL("[[parent]].[[text]]") + `)`
 	// notionImportIssueOnPageSQL is whether a step is the page a problem was on.
 	notionImportIssueOnPageSQL = `[[issue]].[[ancestor_kind]] IN ('page', 'row') AND NOT (
 		substr([[issue]].[[ancestor_id]], 1, length({:databaseHolder})) = {:databaseHolder} AND EXISTS (
 			SELECT 1 FROM {{leafen_notion_import_sources}} AS [[held]]
 			WHERE [[held]].[[job_id]] = {:jobId} AND [[held]].[[source_id]] = [[issue]].[[ancestor_id]]
-				AND COALESCE([[held]].[[parent_source_id]], '') <> ''))`
+				AND COALESCE([[held]].[[parent_source_id]], '') <> '' AND NOT ` + notionImportWikiMarkedSQL("[[held]].[[text]]") + `))`
 	// notionImportIssueOnItselfSQL is whether a place is a database's own page
 	// its problem names by the database's name.
 	notionImportIssueOnItselfSQL = `(substr([[page_source_id]], 1, length({:databaseHolder})) = {:databaseHolder}

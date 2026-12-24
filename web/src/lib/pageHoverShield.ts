@@ -31,6 +31,7 @@
 // a page with a table of 30 rows by 40 properties (2026-11-12, on this Mac).
 
 import { afterNextPaint } from "./afterPress";
+import { holdFramesUnderFloating } from "./framesBehind";
 import { overlayRoot } from "./overlayRoot";
 
 /**
@@ -130,6 +131,7 @@ function backdropElement(): HTMLElement {
 export function syncPageShield(shield: PageShield | null): HTMLElement | null {
   if (typeof document === "undefined") return null;
   wanted = shield;
+  holdFramesUnderFloating(shield?.open ?? null);
   if (drawn) {
     const was = drawn;
     // Closed, the whole page waits under it, unless a press goes on to its

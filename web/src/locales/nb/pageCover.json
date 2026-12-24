@@ -1,11 +1,11 @@
 {
   "actions": {
     "changeCover": "Endre",
-    "reposition": "Flytt",
+    "reposition": "Endre posisjon",
     "remove": "Fjern",
     "uploadFile": "Last opp fil",
-    "uploading": "Laster opp …",
-    "submit": "Send inn",
+    "uploading": "Laster opp …",
+    "submit": "Bruk",
     "savePosition": "Lagre posisjon"
   },
   "tabs": {
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Lim inn en bildelenke ...",
+    "placeholder": "Lim inn en bildelenke …",
     "hint": "Lim inn nettadressen til et bilde på nettet.",
     "unavailable": "Dette ser ikke ut som en bildelenke.",
     "checking": "Sjekker bildet …",
@@ -28,37 +28,37 @@
     "invalid": "Velg en bildefil"
   },
   "reposition": {
-    "hint": "Dra bildet for å omplassere"
+    "hint": "Dra bildet for å endre posisjon"
   },
   "progress": {
-    "preparing": "Forbereder ...",
+    "preparing": "Forbereder …",
     "finalizing": "Fullfører",
-    "complete": "Fullført",
+    "complete": "Ferdig",
     "uploading": "Laster opp"
   },
   "toast": {
     "downloadFailed": "Kunne ikke laste ned forsidebildet"
   },
   "aria": {
-    "pageCover": "Forside",
+    "pageCover": "Forsidebilde",
     "coverVerticalPosition": "Forsidebildets vertikale posisjon",
     "positionFromTop": "{{position}} % fra toppen",
     "closeCoverMenu": "Lukk forsidebildemenyen",
     "changePageCover": "Oppdater sidens forsidebilde",
-    "repositionPageCover": "Flytt forsidebildet",
+    "repositionPageCover": "Endre posisjon på forsidebildet",
     "removePageCover": "Fjern forsidebildet",
-    "changeCoverDialog": "Endre forside",
-    "coverSource": "Forsidekilde",
+    "changeCoverDialog": "Endre forsidebilde",
+    "coverSource": "Kilde for forsidebilde",
     "uploadFromDevice": "Last opp forsidebilde fra denne enheten",
     "uploadingFile": "Laster opp {{fileName}}",
-    "coverImageLink": "Forsidebildelenke",
+    "coverImageLink": "Lenke til forsidebilde",
     "downloadCoverImage": "Last ned forsidebildet"
   },
   "credit": {
     "photoBy": "Foto av"
   },
   "gallery": {
-    "colors": "Farge og gradient",
+    "colors": "Farger og gradienter",
     "landscapes": "Leafen-landskap",
     "textures": "Leafen-mønstre",
     "space": "Leafen-verdensrom",
@@ -82,7 +82,7 @@
     "landscapes2": "Varm kveld",
     "landscapes3": "Grønne åser",
     "landscapes4": "Rolig kyst",
-    "textures1": "Indigodiamanter",
+    "textures1": "Indigoblå ruter",
     "textures2": "Myke sirkler",
     "textures3": "Vevde bølger",
     "textures4": "Terrakottastrøk",
@@ -92,18 +92,18 @@
     "space4": "Rosa bane"
   },
   "unsplash": {
-    "search": "Søk etter et bilde ...",
+    "search": "Søk etter et bilde …",
     "select": "Velg bilde av {{author}}: {{description}}",
     "loading": "Laster inn bilder …",
-    "applying": "Bruker forsidebilde …",
+    "applying": "Legger inn forsidebildet …",
     "empty": "Fant ingen bilder. Prøv et annet søk.",
     "error": "Kunne ikke laste inn bilder. Prøv på nytt.",
-    "rateLimited": "Bildesøket har nådd hastighetsgrensen. Prøv på nytt senere.",
+    "rateLimited": "Bildesøket har nådd grensen for antall søk. Prøv på nytt senere.",
     "retry": "Prøv på nytt",
     "more": "Last inn flere",
     "previous": "Forrige bilder"
   },
   "picker": {
-    "title": "Forside"
+    "title": "Forsidebilde"
   }
 }

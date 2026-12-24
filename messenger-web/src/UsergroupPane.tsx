@@ -1,9 +1,9 @@
-// A user group, as Slack's: the pane in the thread's place — its name and
-// handle, editing its members and channels, its ⋮ (its details edited, its
-// ID copied, turned off and on again), its members and channels in tabs —
-// and the windows that make one in two steps or edit one. A guest, whom
-// Slack lets neither join nor mention a group, changes none (guest.ts): its
-// pane offers them its ID to copy and its people's profiles alone.
+// A user group: the pane in the thread's place — its name and handle, editing
+// its members and channels, its ⋮ (its details edited, its ID copied, turned
+// off and on again), its members and channels in tabs — and the windows that
+// make one in two steps or edit one. A guest, who may neither join nor mention
+// a group, changes none (guest.ts): its pane offers them its ID to copy and its
+// people's profiles alone.
 import { useContext, useState, type ReactNode } from "react";
 
 import { sayCant } from "./act";
@@ -12,14 +12,16 @@ import { Confirm, Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
 import type { Channel } from "./Frame";
 import * as I from "./icons";
-import { usePaneOver } from "./paneRoom";
+import { usePaneHead } from "./sidePane";
 import { PeoplePicker, type Choice } from "./PeoplePicker";
 import { useGuest } from "./guest";
-import { Face } from "./Presence";
+import { PresenceMark } from "./Presence";
+import { TabCount } from "./TabCount";
 import { Avatar } from "./ui";
 import { keepUsergroup, useUsergroups, type Usergroup } from "./usergroups";
 import { PeopleContext } from "./usePeople";
 import type { Word, Words } from "./words";
+import { noted } from "./namesSaid";
 
 type Names = { names: Record<string, string>; channels: Channel[] };
 
@@ -189,7 +191,7 @@ export function UsergroupPane(props: Names & {
   const [editing, setEditing] = useState<"details" | "users" | "channels" | null>(null);
   const [asking, setAsking] = useState<"off" | string | null>(null);
   const guest = useGuest();
-  const over = usePaneOver();
+  const head = usePaneHead(props.onClose);
   if (!group) return null;
   // A company group's handle and channels are the administrators' to change
   // (the server refuses anyone else), and its people the server's.
@@ -205,7 +207,7 @@ export function UsergroupPane(props: Names & {
   };
   const menu = (id: string, items: [string, () => void, boolean?][]) => (
     <span className="m-activity-filterholder">
-      <button type="button" className={id === "group" ? "m-outline m-profile-dots" : "m-icon-button"} aria-label={t("moreActions")} onClick={() => setMore(more === id ? null : id)}><I.Kebab size={16} /></button>
+      <button type="button" className="m-outline m-profile-dots" aria-label={t("moreActions")} onClick={() => setMore(more === id ? null : id)}><I.Kebab size={20} /></button>
       {more === id && (
         <>
           <div className="m-menu-catch" role="presentation" onClick={() => setMore(null)} />
@@ -219,44 +221,57 @@ export function UsergroupPane(props: Names & {
     </span>
   );
   return (
-    <aside className="m-thread m-profile" aria-label={t("usergroup")}>
+    <aside className="m-thread m-profile m-group-pane" aria-label={t("usergroup")}>
       <div className="m-thread-head">
         <div>
-          {over && <button type="button" className="m-icon-button" aria-label={t("back")} title={t("back")} onClick={props.onClose}><I.CaretLeft size={18} /></button>}
+          {head.back && <button type="button" className="m-icon-button" aria-label={t("back")} title={t("back")} onClick={head.back}><I.CaretLeft size={18} /></button>}
           <span className="m-shortcuts-title">{t("usergroup")}</span>
         </div>
-        {!over && <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={props.onClose}><I.Close size={18} /></button>}
+        {head.close && <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={head.close}><I.Close size={18} /></button>}
       </div>
       <div className="m-profile-body">
         <div className="m-profile-name"><h2>{group.name}</h2></div>
-        <p className="m-profile-quiet">@{group.handle}{off && ` · ${t("kindDeactivated")}`}</p>
+        <p className="m-profile-quiet"><bdi>@{group.handle}</bdi>{off && ` · ${t("kindDeactivated")}`}</p>
         {group.description && <p className="m-profile-line">{group.description}</p>}
         {group.is_idp_group && <p className="m-profile-quiet">{t("groupFromServer")}</p>}
         <div className="m-profile-buttons">
           {peopled && <button type="button" className="m-outline" disabled={off} onClick={() => setEditing("users")}>{t("editMembers")}</button>}
           {changes && <button type="button" className="m-outline" disabled={off} onClick={() => setEditing("channels")}>{t("editChannels")}</button>}
           {menu("group", changes ? [
-            [t("editUsergroupDots"), () => setEditing("details")],
             [t("copyGroupID"), () => props.onCopy(group.id, t("copied"))],
+            [t("editUsergroupDots"), () => setEditing("details")],
             off ? [t("enableGroup"), () => void run("usergroups.enable", {})] : [t("disableGroup"), () => setAsking("off"), true],
           ] : [[t("copyGroupID"), () => props.onCopy(group.id, t("copied"))]])}
         </div>
       </div>
       <div className="m-tabs m-group-tabs" role="tablist">
-        <button type="button" role="tab" className="m-tab" aria-selected={tab === "members"} onClick={() => setTab("members")}>{t("membersTab", { count: users.length })}</button>
-        <button type="button" role="tab" className="m-tab" aria-selected={tab === "channels"} onClick={() => setTab("channels")}>{t("channelsTab", { count: channels.length })}</button>
+        <button type="button" role="tab" className="m-tab" aria-selected={tab === "members"} onClick={() => setTab("members")}><TabCount t={t} word="membersTab" count={users.length} /></button>
+        <button type="button" role="tab" className="m-tab" aria-selected={tab === "channels"} onClick={() => setTab("channels")}><TabCount t={t} word="channelsTab" count={channels.length} /></button>
       </div>
       {tab === "members"
         ? users.map((id) => (
             <div key={id} className="m-member-row">
-              <Face t={t} name={props.names[id] ?? id} id={id} size={36} />
-              <button type="button" className="m-sender-button" onClick={() => people.open?.(id)}>{props.names[id] ?? id}{id === props.me && ` (${t("meWord")})`}</button>
+              {/* The row opens the person's profile, their picture and their full name too. */}
+              <button type="button" className="m-group-person" onClick={() => people.open?.(id)}>
+                <Avatar name={props.names[id] ?? id} size={36} id={id} />
+                <strong>{id === props.me ? noted(props.names[id] ?? id, t("meWord")) : props.names[id] ?? id}</strong>
+                <PresenceMark t={t} id={id} size={15} />
+                {id !== props.me && people.users[id]?.profile?.display_name && <span>{people.users[id]?.profile?.real_name}</span>}
+              </button>
               {menu(id, peopled ? [
                 [t("viewProfile"), () => people.open?.(id)],
                 [t("removeFromGroup"), () => setAsking(id), true],
               ] : [[t("viewProfile"), () => people.open?.(id)]])}
             </div>
           ))
+        : channels.length === 0
+        ? (
+          <div className="m-group-none">
+            <strong>{t("groupNoChannels")}</strong>
+            <p>{t("groupChannelsHelp")}</p>
+            {changes && <button type="button" className="m-outline" disabled={off} onClick={() => setEditing("channels")}>{t("editChannels")}</button>}
+          </div>
+        )
         : channels.map((id) => {
             const channel = props.channels.find((one) => one.id === id);
             return (

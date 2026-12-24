@@ -10,10 +10,10 @@
     "day": "Jour",
     "week": "Semaine",
     "month": "Mois",
-    "bi_week": "Quinzaine",
+    "bi_week": "2 semaines",
     "quarter": "Trimestre",
     "year": "Année",
-    "5_years": "5 ans"
+    "5_years": "5 ans"
   },
   "dependencies": {
     "startFrom": "Créer une dépendance depuis {{title}}",

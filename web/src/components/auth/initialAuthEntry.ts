@@ -124,6 +124,12 @@ function withAppComputerMark(path: string, query: URLSearchParams): string {
 }
 
 const initialAuthEntry = consumeInitialAuthEntry();
+/**
+ * The path the page was opened at, as the server was asked for it: a device
+ * code's link has had the page it goes on at put in the address by now, which
+ * may be a service's that a sign-in here comes first of (ownDeviceLink.ts).
+ */
+export const openedAtPath = initialAuthEntry.pathname;
 // The address's link (a sign-in's return, an email link, a join code) is
 // spent once it has had its go — signed in, refused, or left by a signed-in
 // browser: signed out later in the same load, the sign-in screen opens plain

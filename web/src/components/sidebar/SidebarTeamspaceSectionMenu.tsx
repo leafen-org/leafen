@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
-import { SidebarActionMenu, type SidebarMenuRow } from "./SidebarActionMenu";
+import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { teamspaceMenuRows } from "./SidebarTeamspaceMenu";
 import { useSidebarCustomizing } from "./sidebarCustomizing";
 import type { SidebarTeamspaceAction } from "./useSidebarTeamspaceActions";
@@ -64,8 +64,8 @@ export function SidebarTeamspaceSectionMenu({
 
   const action = (key: string) => ({ "data-sidebar-section-action": key });
   const needle = query.trim().toLocaleLowerCase();
-  const rows: SidebarMenuRow[] = [
-    { key: "teamspace", label: t("sidebar:teamspaces"), icon: <TeamspaceIcon size="regular" aria-hidden="true" />, value: teamspace.name,
+  const rows = sidebarRowsInOrder([
+    { key: "teamspace" as const, label: t("sidebar:teamspaces"), icon: <TeamspaceIcon size="regular" aria-hidden="true" />, value: teamspace.name,
       data: action("teamspace"), submenu: {
         label: t("sidebar:teamspaces"), width: 280, data: { "data-sidebar-section-choices": "teamspace" },
         search: { label: t("sidebar:searchTeamspaces"), query, onQuery: setQuery, remembers: "teamspace", empty: t("sidebar:noTeamspaceChoices") },
@@ -79,18 +79,15 @@ export function SidebarTeamspaceSectionMenu({
         })),
       } },
     ...teamspaceMenuRows({ t, teamspace, canCreate, onManage, onAct, close }),
-    ...(canMoveUp ? [{ key: "move-up", label: t("sidebar:sectionMoveUp"), icon: <ArrowUp size="regular" aria-hidden="true" />,
+    ...(canMoveUp ? [{ key: "move-up" as const, label: t("sidebar:sectionMoveUp"), icon: <ArrowUp size="regular" aria-hidden="true" />,
       data: action("move-up"), run: () => { onMove(-1); close(); } }] : []),
-    ...(canMoveDown ? [{ key: "move-down", label: t("sidebar:sectionMoveDown"), icon: <ArrowDown size="regular" aria-hidden="true" />,
+    ...(canMoveDown ? [{ key: "move-down" as const, label: t("sidebar:sectionMoveDown"), icon: <ArrowDown size="regular" aria-hidden="true" />,
       data: action("move-down"), run: () => { onMove(1); close(); } }] : []),
-    ...(customizing ? [] : [{ key: "remove", label: t("sidebar:sectionRemove"), icon: <X size="regular" aria-hidden="true" />,
+    ...(customizing ? [] : [{ key: "remove" as const, label: t("sidebar:sectionRemove"), icon: <X size="regular" aria-hidden="true" />,
       data: action("remove"), run: () => { close(); onRemove(); } }]),
-    ...(onCustomize ? [{ key: "customize", label: t("sidebar:customizeSidebar"), icon: <SlidersIcon size="regular" aria-hidden="true" />,
-      separatorBefore: true, data: action("customize"), run: () => { close(); onCustomize(); } }] : []),
-  ];
-  // A line parts the section's own rows from the teamspace's.
-  const moves = rows.findIndex((row) => row.key === "move-up" || row.key === "move-down" || row.key === "remove");
-  if (moves > 0) rows[moves] = { ...rows[moves], separatorBefore: true };
+    ...(onCustomize ? [{ key: "customize-sidebar" as const, label: t("sidebar:customizeSidebar"), icon: <SlidersIcon size="regular" aria-hidden="true" />,
+      data: action("customize"), run: () => { close(); onCustomize(); } }] : []),
+  ] satisfies SidebarOrderedRow[]);
   const label = customizing ? t("sidebar:sectionMenu", { name: teamspace.name }) : t("sidebar:manageTeamspace", { name: teamspace.name });
 
   return (

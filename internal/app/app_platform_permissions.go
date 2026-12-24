@@ -249,6 +249,7 @@ func appPackagePermissions(app core.App, packageHash string, manifest appManifes
 			continue
 		}
 		if setup, err := parseAppDataSetup(raw); err == nil {
+			setup.ownWords(manifest.Slug)
 			for _, step := range setup.Steps {
 				steps[step.Key] = step
 			}

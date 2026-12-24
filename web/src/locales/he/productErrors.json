@@ -4,13 +4,13 @@
       "read": {
         "operation": "טעינת כתובות האימייל של החשבון",
         "deniedEffect": "כתובות האימייל לא נטענו; הכתובות השמורות לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את כתובות האימייל הנוכחיות.",
-        "stateCheckAction": "יש להתחבר מחדש ולרענן את רשימת האימיילים לפני ביצוע שינוי."
+        "uncertainEffect": "לא ניתן היה לאשר את כתובות האימייל הנוכחיות.",
+        "stateCheckAction": "יש לחדש את החיבור ולרענן את רשימת האימיילים לפני ביצוע שינוי."
       },
       "update": {
         "operation": "ניהול כתובות האימייל של החשבון",
         "deniedEffect": "בקשת האימייל לא התקבלה; הכתובות השמורות לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם בקשת האימייל הושלמה.",
+        "uncertainEffect": "לא ניתן היה לאשר אם בקשת האימייל הושלמה.",
         "stateCheckAction": "יש לרענן את רשימת האימיילים ולבדוק אם התקבלה הודעת אימות לפני ניסיון נוסף."
       }
     },
@@ -18,7 +18,7 @@
       "save": {
         "operation": "שמירת שפת החשבון",
         "deniedEffect": "השפה שלכם לא נשמרה.",
-        "uncertainEffect": "Leafen לא הצליחה לאשר אם השפה שלכם נשמרה.",
+        "uncertainEffect": "לא ניתן היה לאשר אם השפה שלכם נשמרה.",
         "stateCheckAction": "יש ללחוץ שוב על \"המשך\"."
       }
     },
@@ -26,13 +26,13 @@
       "read": {
         "operation": "טעינת הגדרות ההתראות",
         "deniedEffect": "לא ניתן היה לטעון את הגדרות ההתראות שלכם, והגדרותיכם השמורות לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אילו התראות אתם מקבלים.",
+        "uncertainEffect": "לא ניתן היה לאשר אילו התראות אתם מקבלים.",
         "stateCheckAction": "יש לסגור ולפתוח מחדש את ההגדרות כדי לטעון את הגדרות ההתראות לפני שינויין."
       },
       "update": {
         "operation": "שינוי הגדרות התראות",
         "deniedEffect": "הגדרות ההתראות שלכם לא שונו, והגדרותיכם הקודמות נשמרות.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם הגדרות ההתראות שלכם השתנו.",
+        "uncertainEffect": "לא ניתן היה לאשר אם הגדרות ההתראות שלכם השתנו.",
         "stateCheckAction": "יש לסגור ולפתוח מחדש את ההגדרות כדי לבדוק את הגדרות ההתראות לפני שתשנו אותן שוב."
       }
     },
@@ -40,13 +40,13 @@
       "read": {
         "operation": "טעינת פרופיל החשבון",
         "deniedEffect": "לא ניתן היה לטעון את השם והתמונה שלכם, והפרופיל השמור לא השתנה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את השם והתמונה הנוכחיים שלכם.",
+        "uncertainEffect": "לא ניתן היה לאשר את השם והתמונה הנוכחיים שלכם.",
         "stateCheckAction": "יש לסגור ולפתוח מחדש את ההגדרות כדי לטעון את הפרופיל לפני שתשנו אותו."
       },
       "update": {
         "operation": "שמירת פרופיל החשבון",
         "deniedEffect": "הפרופיל שלכם לא השתנה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם פרופיל החשבון נשמר.",
+        "uncertainEffect": "לא ניתן היה לאשר אם פרופיל החשבון נשמר.",
         "stateCheckAction": "יש לטעון מחדש את פרופיל החשבון ואת היסטוריית הביקורת לפני שתנסו שוב."
       }
     },
@@ -54,31 +54,31 @@
       "mfa": {
         "operation": "שינוי האימות הדו-שלבי",
         "deniedEffect": "שינוי האימות הדו-שלבי שביקשתם לא התקבל, וההגדרה הקודמת נשארת בתוקף.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את מצב האימות הדו-שלבי הנוכחי.",
+        "uncertainEffect": "לא ניתן היה לאשר את מצב האימות הדו-שלבי הנוכחי.",
         "stateCheckAction": "יש לטעון מחדש את אבטחת החשבון לפני שתנסו לשנות שוב את האימות הדו-שלבי."
       },
       "password": {
         "operation": "שינוי סיסמת החשבון",
         "deniedEffect": "הסיסמה לא שונתה, והסשנים הנוכחיים נשארים תקפים.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם הסיסמה שונתה ואם הסשנים האחרים הסתיימו.",
-        "stateCheckAction": "יש לטעון מחדש את אבטחת החשבון ולהתחבר שוב אם ההפעלה הנוכחית כבר לא עובדת."
+        "uncertainEffect": "לא ניתן היה לאשר אם הסיסמה שונתה ואם הסשנים האחרים הסתיימו.",
+        "stateCheckAction": "יש לטעון מחדש את אבטחת החשבון ולהתחבר שוב אם הסשן הנוכחי כבר לא פועל."
       },
       "read": {
         "operation": "טעינת אבטחת החשבון",
         "deniedEffect": "הגדרות האבטחה והסשנים לא נטענו, ומצב החשבון השמור לא השתנה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את מצב האימות הדו-שלבי והסשנים הנוכחיים.",
+        "uncertainEffect": "לא ניתן היה לאשר את מצב האימות הדו-שלבי והסשנים הנוכחיים.",
         "stateCheckAction": "יש לטעון מחדש את אבטחת החשבון לפני ביצוע שינוי."
       },
       "recovery": {
         "operation": "החלפת קודי השחזור",
         "deniedEffect": "קודי השחזור החדשים לא התקבלו, והקודים שלא נוצלו קודם עדיין תקפים.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אילו קודי שחזור פעילים.",
+        "uncertainEffect": "לא ניתן היה לאשר אילו קודי שחזור פעילים.",
         "stateCheckAction": "יש לטעון מחדש את אבטחת החשבון לפני שתחליטו אם להחליף שוב את הקודים."
       },
       "sessionRevoke": {
         "operation": "ביטול סשן החשבון",
         "deniedEffect": "לא אושר שהסשן שנבחר בוטל, והסשנים האחרים לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם הסשן שנבחר בוטל.",
+        "uncertainEffect": "לא ניתן היה לאשר אם הסשן שנבחר בוטל.",
         "stateCheckAction": "יש לטעון מחדש את רשימת הסשנים לפני שתחליטו אם לנסות שוב."
       }
     },
@@ -86,13 +86,13 @@
       "cancel": {
         "operation": "ביטול גיבוי השרת",
         "deniedEffect": "לא אושר שהגיבוי בוטל.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם הגיבוי בוטל.",
+        "uncertainEffect": "לא ניתן היה לאשר אם הגיבוי בוטל.",
         "stateCheckAction": "יש לבדוק את מצב הגיבוי הנוכחי לפני שתנסו לבטל שוב."
       },
       "create": {
         "operation": "יצירת גיבוי שרת",
         "deniedEffect": "לא אושר שגיבוי חדש נוצר.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם בקשת הגיבוי התקבלה.",
+        "uncertainEffect": "לא ניתן היה לאשר אם בקשת הגיבוי התקבלה.",
         "stateCheckAction": "יש לבדוק את הגיבוי הנוכחי לפני שליחת בקשה נוספת."
       },
       "download": {
@@ -104,13 +104,13 @@
       "retry": {
         "operation": "ניסיון חוזר לגיבוי השרת",
         "deniedEffect": "הגיבוי שנכשל לא הופעל מחדש.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם הגיבוי הופעל מחדש.",
+        "uncertainEffect": "לא ניתן היה לאשר אם הגיבוי הופעל מחדש.",
         "stateCheckAction": "יש לבדוק את מצב הגיבוי הנוכחי לפני שתנסו שוב."
       },
       "status": {
         "operation": "טעינת מצב גיבוי השרת",
         "deniedEffect": "מצב הגיבוי לא נטען, ולא שונה שום מצב גיבוי.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את מצב הגיבוי הנוכחי.",
+        "uncertainEffect": "לא ניתן היה לאשר את מצב הגיבוי הנוכחי.",
         "stateCheckAction": "יש לטעון מחדש את מצב הגיבוי לפני שתבצעו פעולה נוספת."
       }
     },
@@ -118,13 +118,13 @@
       "read": {
         "operation": "טעינת דוח השרת",
         "deniedEffect": "הדוח לא נטען, ולא שונה שום מצב דוח.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את תמונת המצב הנוכחית של הדוח.",
+        "uncertainEffect": "לא ניתן היה לאשר את תמונת המצב הנוכחית של הדוח.",
         "stateCheckAction": "יש לטעון מחדש את הדוח הנוכחי לפני שתרעננו אותו."
       },
       "refresh": {
         "operation": "רענון דוח השרת",
         "deniedEffect": "לא אושר שנוצרה תמונת מצב חדשה של הדוח.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם תמונת המצב של הדוח השתנתה.",
+        "uncertainEffect": "לא ניתן היה לאשר אם תמונת המצב של הדוח השתנתה.",
         "stateCheckAction": "יש לטעון את הדוח הנוכחי לפני שמרעננים שוב."
       }
     },
@@ -132,19 +132,19 @@
       "read": {
         "operation": "טעינת לוח הזמנים של הגיבוי",
         "deniedEffect": "לוח הזמנים של הגיבוי לא נטען, ולא שונתה שום הגדרה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את לוח הזמנים הנוכחי של הגיבוי.",
+        "uncertainEffect": "לא ניתן היה לאשר את לוח הזמנים הנוכחי של הגיבוי.",
         "stateCheckAction": "יש לטעון מחדש את לוח הזמנים של הגיבוי לפני ביצוע שינויים."
       },
       "restore": {
         "operation": "שחזור השרת מגיבוי",
         "deniedEffect": "נתוני השרת לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם השחזור הוכן.",
+        "uncertainEffect": "לא ניתן היה לאשר אם השחזור הוכן.",
         "stateCheckAction": "יש לטעון מחדש את הגדרות הגיבוי כדי לבדוק אם שחזור ממתין לפני ניסיון נוסף."
       },
       "save": {
         "operation": "שמירת לוח הזמנים של הגיבוי",
         "deniedEffect": "לוח הזמנים של הגיבוי לא השתנה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם לוח הזמנים של הגיבוי נשמר.",
+        "uncertainEffect": "לא ניתן היה לאשר אם לוח הזמנים של הגיבוי נשמר.",
         "stateCheckAction": "יש לטעון מחדש את לוח הזמנים של הגיבוי כדי לראות את ההגדרות התקפות לפני שמירה נוספת."
       }
     },
@@ -152,13 +152,13 @@
       "read": {
         "operation": "טעינת הגדרות יומן הבקשות",
         "deniedEffect": "הגדרות יומן הבקשות לא נטענו, ולא שונתה שום הגדרה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את הגדרות יומן הבקשות הנוכחיות.",
+        "uncertainEffect": "לא ניתן היה לאשר את הגדרות יומן הבקשות הנוכחיות.",
         "stateCheckAction": "יש לטעון מחדש את הגדרות יומן הבקשות לפני ביצוע שינויים."
       },
       "save": {
         "operation": "שמירת הגדרות יומן הבקשות",
         "deniedEffect": "הגדרות יומן הבקשות לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם הגדרות יומן הבקשות נשמרו.",
+        "uncertainEffect": "לא ניתן היה לאשר אם הגדרות יומן הבקשות נשמרו.",
         "stateCheckAction": "יש לטעון מחדש את הגדרות יומן הבקשות כדי לראות את ההגדרות התקפות לפני שמירה נוספת."
       }
     },
@@ -166,13 +166,13 @@
       "read": {
         "operation": "טעינת שרת ה-proxy של הרשת",
         "deniedEffect": "שרת ה-proxy של הרשת לא נטען, ולא שונתה שום הגדרה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את שרת ה-proxy הנוכחי של הרשת.",
+        "uncertainEffect": "לא ניתן היה לאשר את שרת ה-proxy הנוכחי של הרשת.",
         "stateCheckAction": "יש לטעון מחדש את שרת ה-proxy של הרשת לפני ביצוע שינויים."
       },
       "save": {
         "operation": "שמירת שרת ה-proxy של הרשת",
         "deniedEffect": "שרת ה-proxy של הרשת לא השתנה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם שרת ה-proxy של הרשת נשמר.",
+        "uncertainEffect": "לא ניתן היה לאשר אם שרת ה-proxy של הרשת נשמר.",
         "stateCheckAction": "יש לטעון מחדש את שרת ה-proxy של הרשת כדי לראות מהו ה-proxy התקף לפני שמירה נוספת."
       }
     },
@@ -180,13 +180,13 @@
       "read": {
         "operation": "טעינת הגדרות השרת",
         "deniedEffect": "ההגדרות לא נטענו, וההגדרות השמורות לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את הגדרות השרת הנוכחיות.",
+        "uncertainEffect": "לא ניתן היה לאשר את הגדרות השרת הנוכחיות.",
         "stateCheckAction": "יש לטעון מחדש את ההגדרות לפני ביצוע שינויים."
       },
       "save": {
         "operation": "שמירת הגדרות השרת",
         "deniedEffect": "ההגדרות החדשות לא התקבלו, וההגדרות ששמרתם קודם נשארות בתוקף.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם ההגדרות החדשות נשמרו.",
+        "uncertainEffect": "לא ניתן היה לאשר אם ההגדרות החדשות נשמרו.",
         "stateCheckAction": "יש לטעון מחדש את ההגדרות ולהשוות את הערכים הנוכחיים לפני ניסיון נוסף."
       }
     },
@@ -194,31 +194,31 @@
       "bootstrap": {
         "operation": "בדיקת מצב ההתחברות",
         "deniedEffect": "לא נוצרה התחברות, ונתוני החשבון לא השתנו.",
-        "uncertainEffect": "לא ניתן היה לאשר באמצעות Leafen את מצב ההתחברות הנוכחי.",
+        "uncertainEffect": "לא ניתן היה לאשר את מצב ההתחברות הנוכחי.",
         "stateCheckAction": "יש לטעון מחדש את הדף ואז להתחבר שוב."
       },
       "deviceCode": {
         "operation": "התחברות של המכשיר הזה",
         "deniedEffect": "לא בוצעה התחברות, ונתוני החשבון לא השתנו.",
-        "uncertainEffect": "לא ניתן היה לאשר באמצעות Leafen אם המכשיר הזה התחבר.",
+        "uncertainEffect": "לא ניתן היה לאשר אם המכשיר הזה התחבר.",
         "stateCheckAction": "יש להתחבר שוב עם קוד חדש."
       },
       "emailVerification": {
         "operation": "אימות כתובת אימייל",
         "deniedEffect": "כתובת האימייל לא אומתה, ולא בוצעה התחברות לחשבון.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם אימות האימייל הושלם.",
+        "uncertainEffect": "לא ניתן היה לאשר אם אימות האימייל הושלם.",
         "stateCheckAction": "יש לנסות להתחבר; אם זה לא עובד, יש לפתוח שוב את הקישור שבאימייל."
       },
       "mfa": {
         "operation": "השלמת האימות הדו-שלבי",
         "deniedEffect": "לא בוצעה התחברות, ואתגר ה-MFA לא הושלם.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם האימות הדו-שלבי הושלם.",
+        "uncertainEffect": "לא ניתן היה לאשר אם האימות הדו-שלבי הושלם.",
         "stateCheckAction": "יש להתחיל את ההתחברות מחדש."
       },
       "passwordResetConfirm": {
-        "operation": "שינוי הסיסמה",
+        "operation": "שינוי סיסמה",
         "deniedEffect": "הסיסמה לא שונתה.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם הסיסמה שונתה.",
+        "uncertainEffect": "לא ניתן היה לאשר אם הסיסמה שונתה.",
         "stateCheckAction": "יש לנסות להתחבר עם הסיסמה החדשה; אם זה לא עובד, יש לבקש קישור איפוס חדש."
       },
       "passwordResetRequest": {
@@ -230,7 +230,7 @@
       "providerExchange": {
         "operation": "התחברות עם חשבון חיצוני",
         "deniedEffect": "לא בוצעה התחברות, ונתוני החשבון לא השתנו.",
-        "uncertainEffect": "לא ניתן היה לאשר באמצעות Leafen את תוצאת ההתחברות החיצונית.",
+        "uncertainEffect": "לא ניתן היה לאשר את תוצאת ההתחברות החיצונית.",
         "stateCheckAction": "יש להתחבר שוב באותו אופן."
       },
       "serverSetup": {
@@ -242,7 +242,7 @@
       "signIn": {
         "operation": "התחברות",
         "deniedEffect": "לא בוצעה התחברות, ונתוני החשבון לא השתנו.",
-        "uncertainEffect": "לא ניתן היה לאשר באמצעות Leafen אם ההתחברות הושלמה.",
+        "uncertainEffect": "לא ניתן היה לאשר אם ההתחברות הושלמה.",
         "stateCheckAction": "יש לרענן את הדף ולהתחבר שוב."
       },
       "signUp": {
@@ -253,8 +253,8 @@
       },
       "passkey": {
         "operation": "התחברות באמצעות מפתח גישה",
-        "deniedEffect": "הכניסה לא אושרה.",
-        "uncertainEffect": "Leafen לא אישרה אם הכניסה הושלמה.",
+        "deniedEffect": "ההתחברות לא התקבלה.",
+        "uncertainEffect": "לא ניתן היה לאשר אם ההתחברות הושלמה.",
         "stateCheckAction": "יש להתחבר שוב באמצעות מפתח הגישה שלכם."
       }
     },
@@ -274,9 +274,9 @@
     },
     "databaseAutomation": {
       "write": {
-        "operation": "שמירת אוטומציה למאגר ידע",
+        "operation": "שמירת אוטומציה למאגר נתונים",
         "deniedEffect": "האוטומציה לא שונתה.",
-        "uncertainEffect": "לא ניתן היה לאשר אם השינוי באוטומציה למאגר הידע נשמר.",
+        "uncertainEffect": "לא ניתן היה לאשר אם השינוי באוטומציה למאגר הנתונים נשמר.",
         "stateCheckAction": "יש לטעון מחדש את האוטומציה לפני ניסיון נוסף."
       }
     },
@@ -291,7 +291,7 @@
     "enterpriseSaml": {
       "domainVerification": {
         "operation": "אימות דומיין SAML",
-        "deniedEffect": "הדומיין נשאר בהמתנה; תצורת SAML, היסטוריית הביקורת וסשני הכניסה לא השתנו.",
+        "deniedEffect": "הדומיין נשאר בהמתנה; תצורת SAML, היסטוריית הביקורת וסשני ההתחברות לא השתנו.",
         "uncertainEffect": "לא ניתן היה לאשר את מצב אימות הדומיין הנוכחי של SAML.",
         "stateCheckAction": "יש לטעון מחדש את מצב הדומיין של SAML לפני ניסיון נוסף."
       }
@@ -347,7 +347,7 @@
       },
       "create": {
         "operation": "יצירת אסימון API של הארגון",
-        "deniedEffect": "אסימון חדש לא אושר.",
+        "deniedEffect": "לא אושר שנוצר אסימון חדש.",
         "uncertainEffect": "לא ניתן היה לאשר אם האסימון נוצר.",
         "stateCheckAction": "יש לטעון מחדש את רשימת האסימונים לפני יצירת אסימון נוסף."
       },
@@ -359,7 +359,7 @@
       },
       "revoke": {
         "operation": "ביטול אסימון API של הארגון",
-        "deniedEffect": "ביטול האסימון לא אושר.",
+        "deniedEffect": "לא אושר שהאסימון בוטל.",
         "uncertainEffect": "לא ניתן היה לאשר אם האסימון בוטל.",
         "stateCheckAction": "יש לטעון מחדש את רשימת האסימונים לפני ניסיון ביטול נוסף."
       }
@@ -388,25 +388,25 @@
     },
     "pageAnalytics": {
       "analyticsRead": {
-        "operation": "טעינת ניתוח נתונים של הדף",
-        "deniedEffect": "ניתוח הנתונים לא נטען, ונתוני הדף לא שונו.",
-        "uncertainEffect": "לא ניתן היה לאשר את ניתוח הנתונים הנוכחי.",
-        "stateCheckAction": "יש לטעון מחדש את ניתוח הנתונים לפני הסקת מסקנות."
+        "operation": "טעינת אנליטיקה של הדף",
+        "deniedEffect": "האנליטיקה לא נטענה, ונתוני הדף לא שונו.",
+        "uncertainEffect": "לא ניתן היה לאשר את האנליטיקה הנוכחית.",
+        "stateCheckAction": "יש לטעון מחדש את האנליטיקה לפני הסקת מסקנות."
       },
       "policyUpdate": {
-        "operation": "שמירת מדיניות ניתוח נתונים",
-        "deniedEffect": "מדיניות ניתוח הנתונים החדשה לא התקבלה.",
+        "operation": "שמירת מדיניות אנליטיקה",
+        "deniedEffect": "מדיניות האנליטיקה החדשה לא התקבלה.",
         "uncertainEffect": "לא ניתן היה לאשר אם המדיניות נשמרה.",
         "stateCheckAction": "יש לטעון מחדש את המדיניות ולהשוות אותה לפני ניסיון נוסף."
       },
       "preferencesRead": {
-        "operation": "טעינת העדפות ניתוח נתונים",
-        "deniedEffect": "העדפות ניתוח הנתונים לא נטענו, והגדרות שמורות לא שונו.",
-        "uncertainEffect": "לא ניתן היה לאשר את העדפות ניתוח הנתונים הנוכחיות.",
+        "operation": "טעינת העדפות אנליטיקה",
+        "deniedEffect": "העדפות האנליטיקה לא נטענו, והגדרות שמורות לא שונו.",
+        "uncertainEffect": "לא ניתן היה לאשר את העדפות האנליטיקה הנוכחיות.",
         "stateCheckAction": "יש לטעון מחדש את ההעדפות לפני עריכתן."
       },
       "preferencesUpdate": {
-        "operation": "שמירת העדפות ניתוח נתונים",
+        "operation": "שמירת העדפות אנליטיקה",
         "deniedEffect": "ההעדפות החדשות לא התקבלו.",
         "uncertainEffect": "לא ניתן היה לאשר אם ההעדפות נשמרו.",
         "stateCheckAction": "יש לטעון מחדש את ההעדפות ולהשוות אותן לפני ניסיון נוסף."
@@ -435,7 +435,7 @@
         "operation": "שליחת שינויים לא מקוונים",
         "deniedEffect": "השינוי שבתור נשאר ממתין ולא אושר על ידי השרת.",
         "uncertainEffect": "לא ניתן היה לאשר אילו שינויים מהתור הגיעו לשרת.",
-        "stateCheckAction": "יש להשאיר את הכרטיסייה הזו פתוחה, להתחבר מחדש ולטעון מחדש לפני עריכה נוספת."
+        "stateCheckAction": "יש להשאיר את הכרטיסייה הזו פתוחה, לחדש את החיבור ולטעון מחדש לפני עריכה נוספת."
       }
     },
     "publicContent": {
@@ -460,9 +460,9 @@
     },
     "publicForm": {
       "authRestore": {
-        "operation": "שחזור כניסה לטופס",
+        "operation": "שחזור ההתחברות לטופס",
         "deniedEffect": "טופס החברים לא נפתח, ולא נשלחה תשובה.",
-        "uncertainEffect": "Leafen לא אישרה את מצב הכניסה הנוכחי עבור הטופס הזה.",
+        "uncertainEffect": "לא ניתן היה לאשר את מצב ההתחברות הנוכחי בטופס הזה.",
         "stateCheckAction": "יש לטעון מחדש את הטופס ולהתחבר שוב."
       },
       "configurationWrite": {
@@ -472,7 +472,7 @@
         "stateCheckAction": "יש לטעון מחדש את הגדרות הטופס לפני שמירה נוספת."
       },
       "definitionRead": {
-        "operation": "טעינת טפסים",
+        "operation": "טעינת טופס",
         "deniedEffect": "הטופס לא נטען, ולא נשלחה תשובה.",
         "uncertainEffect": "לא ניתן היה לאשר את הגדרת הטופס הנוכחית.",
         "stateCheckAction": "יש לטעון מחדש את הטופס לפני הזנת תשובה."
@@ -503,7 +503,7 @@
         "operation": "סנכרון שינויים בהמתנה",
         "deniedEffect": "השינויים בהמתנה נשארו בתור ולא אושרו על ידי השרת.",
         "uncertainEffect": "לא ניתן היה לאשר אילו שינויים בהמתנה הגיעו לשרת.",
-        "stateCheckAction": "יש להשאיר את הכרטיסייה פתוחה, להתחבר מחדש ולבדוק את מצב השמירה לפני ניסיון חוזר."
+        "stateCheckAction": "יש להשאיר את הכרטיסייה הזו פתוחה, לחדש את החיבור ולבדוק את המצב השמור לפני ניסיון חוזר."
       },
       "pendingRead": {
         "operation": "בדיקת שינויים בהמתנה",
@@ -513,7 +513,7 @@
       },
       "retry": {
         "operation": "ניסיון חוזר של הסנכרון",
-        "deniedEffect": "הסנכרון לא אושר; השינויים בהמתנה נשארו בתור.",
+        "deniedEffect": "לא אושר שהסנכרון בוצע; השינויים בהמתנה נשארו בתור.",
         "uncertainEffect": "לא ניתן היה לאשר את תוצאת הסנכרון האחרונה.",
         "stateCheckAction": "יש לבדוק את מצב השמירה ואת החיבור לפני ניסיון חוזר נוסף."
       }
@@ -526,7 +526,7 @@
         "stateCheckAction": "יש לטעון מחדש את רשימת סביבות העבודה ולבדוק אם סביבת העבודה החדשה קיימת לפני שמנסים שוב."
       },
       "delete": {
-        "operation": "מחיקת סביבת העבודה לצמיתות",
+        "operation": "מחיקת סביבת עבודה לצמיתות",
         "deniedEffect": "המחיקה לא התקבלה; סביבת העבודה והנתונים הקיימים לא השתנו.",
         "uncertainEffect": "לא ניתן היה לאשר אם סביבת העבודה נמחקה.",
         "stateCheckAction": "יש לטעון מחדש את רשימת סביבות העבודה לפני שמנסים שוב."
@@ -609,7 +609,7 @@
         "operation": "ייבוא קובץ",
         "deniedEffect": "לא נוצר דף; תוכן שיובא באופן חלקי הוסר.",
         "uncertainEffect": "לא ניתן היה לאשר שקיים דף שאפשר להשתמש בו עבור ייבוא זה.",
-        "stateCheckAction": "יש לשמור את מזהה האבחון ולהתחיל ייבוא חדש מקובץ המקור."
+        "stateCheckAction": "יש לשמור את האסמכתא לאבחון ולהתחיל ייבוא חדש מקובץ המקור."
       },
       "start": {
         "operation": "התחלת ייבוא",
@@ -628,13 +628,13 @@
       "read": {
         "operation": "טעינת מפתחות הגישה של החשבון",
         "deniedEffect": "רשימת מפתחות הגישה לא נטענה; המפתחות השמורים לא השתנו.",
-        "uncertainEffect": "Leafen לא הצליח לאשר את רשימת מפתחות הגישה הנוכחית.",
-        "stateCheckAction": "יש להתחבר מחדש ולרענן את רשימת מפתחות הגישה לפני ביצוע שינוי."
+        "uncertainEffect": "לא ניתן היה לאשר את רשימת מפתחות הגישה הנוכחית.",
+        "stateCheckAction": "יש לחדש את החיבור ולרענן את רשימת מפתחות הגישה לפני ביצוע שינוי."
       },
       "update": {
         "operation": "ניהול מפתחות הגישה של החשבון",
         "deniedEffect": "השרת לא שינה את מפתחות הגישה השמורים.",
-        "uncertainEffect": "Leafen לא הצליח לאשר אם שינוי מפתח הגישה הושלם.",
+        "uncertainEffect": "לא ניתן היה לאשר אם שינוי מפתח הגישה הושלם.",
         "stateCheckAction": "יש לרענן את רשימת מפתחות הגישה לפני שמנסים שוב. אם נוצר מפתח חדש אך לא נשמר כאן, יש לבדוק את מנהל המפתחות של המכשיר."
       }
     },
@@ -643,13 +643,13 @@
         "operation": "טעינת הגדרת החיבורים החיצוניים",
         "deniedEffect": "הגדרת החיבורים החיצוניים לא נטענה; דבר לא השתנה.",
         "uncertainEffect": "לא ניתן היה לאשר אם החיבורים החיצוניים מופעלים.",
-        "stateCheckAction": "יש לטעון את ההגדרה מחדש לפני שינוי שלה."
+        "stateCheckAction": "יש לטעון מחדש את ההגדרה לפני שמשנים אותה."
       },
       "save": {
         "operation": "הפעלה או כיבוי של החיבורים החיצוניים",
         "deniedEffect": "החיבורים החיצוניים נותרו כפי שהיו.",
         "uncertainEffect": "לא ניתן היה לאשר אם השינוי נשמר.",
-        "stateCheckAction": "יש לטעון את ההגדרה מחדש כדי לבדוק אם החיבורים החיצוניים מופעלים לפני שינוי נוסף שלה."
+        "stateCheckAction": "יש לטעון מחדש את ההגדרה ולבדוק אם החיבורים החיצוניים מופעלים לפני שמשנים אותה שוב."
       }
     },
     "administratorCommercialLicense": {
@@ -669,16 +669,16 @@
   },
   "correctable": {
     "currentPassword": "הסיסמה הנוכחית שגויה.",
-    "currentPasswordNext": "אם שכחתם את הסיסמה, יש להתנתק ולאפס אותה מדף הכניסה.",
+    "currentPasswordNext": "אם שכחתם את הסיסמה, יש להתנתק ולאפס אותה מדף ההתחברות.",
     "code": "הקוד שגוי או שכבר נעשה בו שימוש.",
     "codeNext": "יש להזין את הקוד שמוצג כעת באפליקציית האימות.",
     "twoStepUnreadable": "לא ניתן לבדוק כרגע קודי אימות דו-שלבי בשרת הזה: מפתח ההגדרות שלו חסר או שאינו המפתח שאיתו נשמרו.",
-    "twoStepUnreadableNext": "יש להתחבר באמצעות קוד שחזור או להודיע למנהל השרת — הפקודה leafen lost-settings-key בשרת מסבירה מה לעשות.",
+    "twoStepUnreadableNext": "יש להתחבר באמצעות קוד שחזור או להודיע למנהל/ת השרת — הפקודה leafen lost-settings-key בשרת מסבירה מה לעשות.",
     "recoveryCode": "קוד השחזור שגוי או שכבר נעשה בו שימוש.",
     "recoveryCodeNext": "יש להזין קוד שחזור שטרם נעשה בו שימוש.",
     "accountDeactivated": "החשבון הזה הושבת על ידי מנהל/ת השרת.",
     "accountDeactivatedNext": "יש לבקש ממנהל/ת המערכת להפעיל אותו מחדש.",
-    "organizationSSO": "הארגון הזה מאפשר כניסה רק באמצעות כניסה יחידה (SSO).",
+    "organizationSSO": "הארגון הזה מאפשר התחברות רק באמצעות כניסה יחידה (SSO).",
     "organizationSSONext": "יש להתחבר במקום זאת באמצעות חשבון החברה שלכם.",
     "organizationPasswordTwoStep": "הארגון שלכם דורש מכם להתחבר באמצעות סיסמה ואימות דו-שלבי, ולא באמצעות קוד מכשיר.",
     "organizationPasswordTwoStepNext": "יש להתחבר באמצעות כתובת האימייל והסיסמה שלכם; אם אין לכם סיסמה, יש לבקש ממנהל/ת מערכת סיסמה חד-פעמית.",
@@ -689,45 +689,47 @@
     "setupCodeMissing": "יש להזין את קוד ההגדרה.",
     "setupCodeMissingNext": "פתיחת קישור ההגדרה שהשרת הדפיס ממלאת את השדה; גם הקוד שאיתו הופעל השרת מתאים.",
     "sessionCapacity": "החשבון הזה הגיע למגבלת המכשירים.",
-    "sessionCapacityNext": "יש להתנתק ממכשיר שאינכם משתמשים בו עוד בהגדרות ← חשבון ← מכשירים, ואז לנסות שוב.",
-    "signInEnded": "בקשת הכניסה הזו הסתיימה: הזמן הקצוב תם או שהקוד הוזן לא נכון יותר מדי פעמים.",
+    "sessionCapacityNext": "במכשיר שבו החשבון הזה עדיין מחובר, יש לנתק מכשיר שכבר לא בשימוש תחת הגדרות ← חשבון ← מכשירים, ואז לנסות שוב.",
+    "signInEnded": "בקשת ההתחברות הזו הסתיימה: הזמן הקצוב עבר או שהוזן קוד שגוי יותר מדי פעמים.",
     "signInEndedNext": "יש להתחבר שוב באמצעות כתובת האימייל והסיסמה שלכם.",
+    "loginEnded": "ההתחברות לא הושלמה: היא ארכה זמן רב מדי, או שכבר השתמשו בה.",
+    "loginEndedNext": "יש להתחבר שוב מההתחלה.",
     "emailNotVerified": "האימייל של החשבון הזה עדיין לא אומת.",
     "emailNotVerifiedNext": "יש לפתוח את הקישור בהודעת האימייל שקיבלתם כשנרשמתם, ואז להתחבר.",
     "registrationFailed": "לא ניתן היה ליצור את החשבון.",
-    "registrationFailedNext": "אפשר לנסות שוב עוד מעט. אם הבעיה נמשכת, יש לפנות למנהל/ת המערכת של השרת הזה."
+    "registrationFailedNext": "יש לנסות שוב בעוד רגע. אם הבעיה נמשכת, יש לפנות למנהל/ת השרת הזה."
   },
   "labels": {
-    "reference": "מקור מידע"
+    "reference": "אסמכתא"
   },
   "meanings": {
     "addressNotLeafen": "הכתובת הזו לא מגיעה ל-Leafen כרגע: משהו אחר ענה במקומה.",
     "temporaryAddressAskNew": "זו כתובת זמנית שמשתנה בכל פעם ש-Leafen מופעל מחדש. יש להזין את הכתובת החדשה שמנהל/ת מערכת נותן/ת לכם ברצועה שלמעלה כדי להמשיך שם.",
     "askLeafenAddressNow": "יש לבדוק את הכתובת; אם הכתובת של Leafen השתנתה, יש להזין את החדשה ברצועה שלמעלה כדי להמשיך שם.",
     "safeRetryAtLeafenAddress": "שום דבר לא הגיע ל-Leafen, כך שאפשר לעשות זאת שוב בבטחה בכתובת של Leafen.",
-    "samlAccountCreationOff": "הארגון הזה לא יוצר חשבונות חדשים בעת כניסה באמצעות חשבון החברה.",
+    "samlAccountCreationOff": "הארגון הזה לא יוצר חשבונות חדשים בהתחברות באמצעות חשבון החברה.",
     "samlAccountCreationOffNext": "יש לבקש ממנהל/ת המערכת של הארגון להזמין אתכם.",
     "samlRetryAfterInvite": "יש להתחבר שוב לאחר שהוזמנתם.",
-    "samlIdentityDenied": "כתובת האימייל הזו לא יכולה להשתמש בכניסת החברה של הארגון הזה.",
+    "samlIdentityDenied": "לא ניתן להשתמש בכתובת האימייל הזו בהתחברות של החברה בארגון הזה.",
     "samlIdentityDeniedNext": "יש לבקש ממנהל/ת המערכת של הארגון לבדוק את דומיין האימייל ואת החברות שלכם.",
     "samlRetryAfterAdministrator": "יש להתחבר שוב לאחר בדיקה של מנהל/ת המערכת.",
-    "samlResponseInvalid": "לא ניתן היה לאמת את תגובת כניסת החברה.",
-    "samlResponseInvalidNext": "יש להתחיל את תהליך הכניסה מחדש. אם זה ממשיך לקרות, יש לבקש ממנהל/ת המערכת של הארגון שלכם לבדוק את הגדרות SAML.",
+    "samlResponseInvalid": "לא ניתן היה לאמת את תגובת ההתחברות של החברה.",
+    "samlResponseInvalidNext": "יש להתחיל את ההתחברות מחדש. אם זה ממשיך לקרות, יש לבקש ממנהל/ת המערכת של הארגון שלכם לבדוק את הגדרות SAML.",
     "samlConfigurationInvalid": "הגדרות ההתחברות של החברה בארגון הזה מכילות ערך שלא ניתן להשתמש בו.",
-    "samlSettingsCheckNext": "יש לבקש ממנהל המערכת של הארגון לבדוק את הגדרות ההתחברות של החברה.",
+    "samlSettingsCheckNext": "יש לבקש ממנהל/ת המערכת של הארגון לבדוק את הגדרות ההתחברות של החברה.",
     "accountAlreadyExistsForEmailAddress": "כבר קיים חשבון עבור כתובת האימייל הזו.",
     "accountEmailCouldNotAdmittedFor": "לא ניתן היה לשלוח את אימייל החשבון.",
     "administratorSettingsDoNotMeetServer": "הגדרות מנהל/ת המערכת אינן עומדות בדרישות השרת.",
     "administratorSettingsNotAvailableCurrentAccount": "הגדרות מנהל/ת המערכת אינן זמינות לחשבון הנוכחי.",
     "anotherAdministratorAlreadyCompletedServerSetup": "מנהל/ת מערכת אחר/ת כבר השלים/ה את הגדרת השרת.",
     "anotherServerOperationTemporarilyLockedAccount": "פעולת שרת אחרת נעלה זמנית את אחסון החשבונות.",
-    "anotherServerOperationTemporarilyLockedDatabase": "פעולת שרת אחרת נעלה זמנית את מאגר הידע, ולכן לא ניתן היה להמשיך בייצוא.",
+    "anotherServerOperationTemporarilyLockedDatabase": "פעולת שרת אחרת נעלה זמנית את מסד הנתונים, ולכן לא ניתן היה להמשיך בייצוא.",
     "anotherServerOperationTemporarilyLockedDlp": "פעולת שרת אחרת נעלה זמנית את אחסון מדיניות ה-DLP.",
     "anotherServerOperationTemporarilyLockedFile": "פעולת שרת אחרת נעלה זמנית את אחסון הקבצים.",
     "anotherServerOperationTemporarilyLockedPage": "פעולת שרת אחרת נעלה זמנית את אחסון תוכן הדפים.",
     "anotherServerOperationTemporarilyLockedProduct": "פעולת שרת אחרת נעלה זמנית את אחסון המוצר.",
-    "askOrganizationAdministratorToAllow": "יש לבקש ממנהל/ת מערכת של הארגון או מבעל/ת מרחב הצוות לאפשר זאת.",
-    "askServerAdministratorCheckEmailDelivery": "יש לבקש ממנהל/ת המערכת של השרת לבדוק את שליחת האימייל, ואז לנסות שוב.",
+    "askOrganizationAdministratorToAllow": "יש לבקש ממנהל/ת מערכת של הארגון או מבעלי מרחב הצוות לאפשר זאת.",
+    "askServerAdministratorCheckEmailDelivery": "יש לבקש ממנהל/ת השרת לבדוק את משלוח האימייל, ואז לנסות שוב.",
     "backupArtifactNotCompleteYet": "קובץ הגיבוי עדיין לא הושלם.",
     "backupStateNoLongerPermitsControl": "המצב הנוכחי של הגיבוי כבר אינו מאפשר את הפעולה הזו.",
     "causeCouldNotDetermined": "לא ניתן היה לקבוע את הסיבה.",
@@ -756,7 +758,7 @@
     "doNotReuseInvalidArtifactCreate": "אין להשתמש שוב בקובץ הגיבוי הלא תקין. יש ליצור גיבוי חדש.",
     "doNotReuseLinkNewAction": "אין להשתמש שוב בקישור הזה. אפשר להתחיל פעולה חדשה בבטחה.",
     "emailOrPasswordDidNotMatch": "האימייל או הסיסמה אינם תואמים.",
-    "externalSignInProviderCouldNot": "ספק הכניסה החיצוני לא הצליח להשלים את הבקשה.",
+    "externalSignInProviderCouldNot": "ספק ההתחברות החיצוני לא הצליח להשלים את הבקשה.",
     "fileLargerThanOneDirectUpload": "הקובץ הזה גדול מדי להעלאה ישירה אחת.",
     "formStorageTemporarilyLockedByAnother": "אחסון הטפסים ננעל זמנית על ידי פעולת שרת אחרת.",
     "leafenArchiveLargerThanOneDirect": "ארכיון Leafen הזה גדול מדי לייבוא ישיר אחד.",
@@ -766,38 +768,41 @@
     "isolatedRecordNotAppliedYourRequested": "הרשומה החלקית הוצאה הצידה, השינוי שלכם לא נשמר, ותוכן הדף לא השתנה.",
     "jobCannotRetriedStartReplacementExport": "אי אפשר לנסות שוב את המשימה הזו. יש להתחיל ייצוא חלופי.",
     "jobSArchiveNotPublishedAnd": "הארכיון של המשימה הזו לא נוצר, וסביבת העבודה המקורית לא השתנתה.",
-    "keepDiagnosticReferenceAndAskServer": "יש לשמור את מזהה האבחון ולבקש ממנהל/ת המערכת של השרת לתקן את אחסון השרת.",
+    "keepDiagnosticReferenceAndAskServer": "יש לשמור את האסמכתא לאבחון ולבקש ממנהל/ת השרת לתקן את אחסון השרת.",
     "lastConfirmedSavedStateRestoredSo": "המצב השמור האחרון שאושר שוחזר, ולכן אפשר לנסות שוב את אותו שינוי בבטחה.",
     "loadCurrentReportAndUseNew": "יש לטעון את הדוח הנוכחי, ואז לרענן שוב.",
     "loadCurrentReportBeforeRefreshingAgain": "יש לטעון את הדוח הנוכחי לפני שמרעננים שוב.",
     "loadCurrentReportBeforeTryingAgain": "יש לטעון את הדוח הנוכחי לפני שמנסים שוב.",
     "newerOrIncompatibleStatePreventedOperation": "מצב חדש יותר או לא תואם מנע את הפעולה הזו.",
     "noNewArchivePublishedAndSource": "לא נוצר ארכיון חדש, וסביבת העבודה המקורית והארכיונים הקודמים לא השתנו.",
-    "noNewSignInSessionCreated": "לא נוצר סשן כניסה חדש והסשנים הקיימים לא השתנו.",
+    "noNewSignInSessionCreated": "לא נוצר סשן התחברות חדש, והסשנים הקיימים לא השתנו.",
     "notKnownWhetherRetryingSafeUntil": "לא ידוע אם ניסיון חוזר בטוח עד שהמצב הנוכחי ייבדק.",
     "organizationStorageAuthorityInconsistent": "רשומת השימוש באחסון של הארגון אינה עקבית.",
-    "organizationDlpBlocksOperation": "מדיניות מניעת דליפת הנתונים של הארגון שלכם חוסמת את הפעולה הזו.",
+    "organizationDlpBlocksOperation": "מדיניות מניעת אובדן הנתונים של הארגון שלכם חוסמת את הפעולה הזו.",
     "takeOutTermOrAskAboutDlp": "יש להסיר כל מונח רגיש ולנסות שוב, או לפנות למנהל/ת מערכת של הארגון אם אינכם בטוחים.",
     "organizationSettingsDoNotAllowOperation": "הגדרות הארגון או מרחב הצוות שלכם אינן מאפשרות זאת.",
     "organizationStorageLimitWouldExceeded": "הפעולה תחרוג ממגבלת האחסון של הארגון.",
     "serverDiskAlmostFull": "הדיסק של השרת כמעט מלא.",
-    "askServerAdministratorToFreeSpace": "יש לבקש ממנהל השרת לפנות מקום; זה יעבוד שוב כשיהיה מקום.",
+    "askServerAdministratorToFreeSpace": "יש לבקש ממנהל/ת השרת לפנות מקום; זה יעבוד שוב כשיהיה מקום.",
     "safeRetryOnceServerHasRoom": "אפשר לנסות שוב את אותה פעולה בבטחה כשיהיה מקום בשרת.",
-    "serverDiskTooSmall": "הדיסק של השרת קטן מדי מכדי להכיל את זה.",
+    "serverStoppedInThisStep": "השרת נעצר שלוש פעמים באמצע השלב הזה, ככל הנראה בגלל מחסור בזיכרון.",
+    "askServerAdministratorForMoreMemory": "יש לבקש ממנהל/ת השרת להקצות לו יותר זיכרון; הפעולה תצליח כשלשרת יהיה יותר זיכרון.",
+    "safeRetryOnceServerHasMoreMemory": "אפשר לנסות שוב את אותה פעולה בבטחה כשלשרת יהיה יותר זיכרון.",
+    "serverDiskTooSmall": "הדיסק של השרת קטן מכדי להכיל את זה.",
     "askServerAdministratorForLargerDisk": "יש לבקש ממנהל/ת השרת דיסק גדול יותר.",
     "freeServerDiskOrMoveDataFolder": "יש לפנות מקום בדיסק שלו, או להעביר את תיקיית הנתונים לדיסק גדול יותר; הכול יחזור לעבוד ברגע שיהיה מקום.",
     "moveDataFolderToLargerDisk": "יש להעביר את תיקיית הנתונים לדיסק גדול יותר.",
-    "railwayVolumeAlmostFull": "הנפח של Railway בשרת כמעט מלא.",
-    "railwayVolumeTooSmall": "הנפח של Railway בשרת קטן מדי מכדי להכיל את זה.",
-    "growRailwayVolume": "בפרויקט Railway יש לפתוח את הנפח שמחובר לשירות ולבחור ב-Live Resize. נפחים גדלים בתוכניות Hobby ו-Pro; נפח בתוכנית Trial או Free נשאר 0.5 GB.",
+    "railwayVolumeAlmostFull": "ה-Volume של השרת ב-Railway כמעט מלא.",
+    "railwayVolumeTooSmall": "ה-Volume של השרת ב-Railway קטן מכדי להכיל את זה.",
+    "growRailwayVolume": "בפרויקט ב-Railway יש לפתוח את ה-Volume שמחובר לשירות ולבחור Live Resize. אפשר להגדיל Volume בתוכניות Hobby ו-Pro; בתוכנית Trial או Free הוא נשאר 0.5 GB.",
     "storedFilesDiskAway": "הדיסק שבו השרת הזה שומר קבצים אינו מחובר.",
-    "askServerAdministratorToConnectDisk": "יש לבקש ממנהל השרת לחבר אותו; הוא יפעל שוב לאחר שיחזור.",
+    "askServerAdministratorToConnectDisk": "יש לבקש ממנהל/ת השרת לחבר אותו; הוא יפעל שוב לאחר שיחזור.",
     "connectStoredFilesDisk": "יש לחבר את הדיסק מחדש (האחסון שבתיקיית הנתונים של השרת); הוא יפעל שוב לאחר שיחזור.",
     "readDoesNotChangeSavedData": "הקריאה הזו אינה משנה נתונים שמורים, ולכן אפשר לנסות שוב בבטחה.",
     "reloadCurrentBackupBeforeChoosingAnother": "יש לטעון מחדש את הגיבוי הנוכחי לפני שבוחרים פעולה אחרת.",
     "reloadCurrentBackupStateBeforeContinuing": "יש לטעון מחדש את מצב הגיבוי הנוכחי לפני שממשיכים.",
     "reloadCurrentStateBeforeDecidingWhether": "יש לטעון מחדש את המצב הנוכחי לפני שמחליטים אם לנסות שוב.",
-    "reloadSignInPageAndStart": "יש לרענן את דף הכניסה ולהתחבר שוב.",
+    "reloadSignInPageAndStart": "יש לרענן את דף ההתחברות ולהתחבר שוב.",
     "removeUnneededFilesOrAskOrganization": "יש להסיר קבצים מיותרים או לבקש ממנהל/ת החיוב של הארגון להגדיל את המגבלה.",
     "reportChangedAfterScreenLoaded": "הדוח השתנה לאחר שהמסך הזה נטען.",
     "requestIdentifierBelongsDifferentOperation": "כבר נעשה שימוש בבקשה הזו עבור פעולה אחרת.",
@@ -812,7 +817,7 @@
     "retrySameContentChangeNow": "יש לנסות שוב עכשיו את אותו שינוי בתוכן.",
     "changeTooLargeForOneChange": "השינוי גדול מדי לביצוע בבת אחת. שינוי אחד יכול להכיל עד 64 MB, כולל טקסט.",
     "pageKeepsWhatItHadBefore": "הדף נשאר כפי שהיה קודם.",
-    "makeTheChangeInParts": "יש לבצע זאת בחלקים: תחילה למחוק בחלקים את הבלוקים שבתוך בלוק רשימה נפתחת או מקטע גדולים, ולהדביק טקסט ארוך בחלקים.",
+    "makeTheChangeInParts": "יש לבצע זאת בחלקים: תחילה למחוק בחלקים את הבלוקים שבתוך רשימה מתקפלת או קטע גדולים, ולהדביק טקסט ארוך בחלקים.",
     "sameSizeIsRefusedAgain": "אותו גודל יידחה שוב. לאחר החלוקה אפשר לנסות שוב בבטחה.",
     "linkCannotBeKeptHere": "השינוי הזה מקשר דף או בלוק שאי אפשר לקשר כאן.",
     "chooseAnotherPageOrRefresh": "יש לבחור דף אחר, או לרענן את הדף ולנסות שוב.",
@@ -824,45 +829,45 @@
     "retrySameFormOperationAfterServer": "יש לנסות שוב את אותה פעולת טופס לאחר שאחסון השרת יתאושש.",
     "retrySameOperationAfterOtherServer": "יש לנסות שוב את אותה פעולה לאחר שפעולת השרת האחרת תסתיים.",
     "retrySameOperationAfterServerStorage": "יש לנסות שוב את אותה פעולה לאחר שאחסון השרת יחזור לפעול.",
-    "returnSignInWithExistingAccount": "יש לחזור לדף הכניסה ולהתחבר באמצעות החשבון הקיים.",
+    "returnSignInWithExistingAccount": "יש לחזור לדף ההתחברות ולהתחבר באמצעות החשבון הקיים.",
     "reviewAndCorrectEnteredServerSettings": "יש לבדוק ולתקן את הגדרות השרת שהוזנו.",
     "reviewEnteredValuesAndCorrectHighlighted": "יש לבדוק את הערכים שהוזנו ולתקן את הפרטים המסומנים.",
-    "safeRetryAfterEmailDeliveryRestored": "ניתן לנסות שוב בבטחה לאחר שמשלוח האימייל יחזור לפעול.",
-    "safeRetryAfterServerResourceChecks": "ניתן לנסות שוב בבטחה לאחר שבדיקות משאבי השרת יחזרו לפעול.",
-    "safeRetryAfterTemporaryLockClears": "ניתן לנסות שוב בבטחה לאחר שהנעילה הזמנית תיפתח.",
-    "safeRetryRead": "ניתן לנסות שוב את הקריאה הזו בבטחה.",
-    "safeRetrySameAuthenticationOperationAfter": "ניתן לנסות שוב בבטחה את אותה פעולת אימות לאחר שהאחסון יחזור לפעול.",
-    "safeRetrySameContentChangeAfter": "ניתן לנסות שוב בבטחה את אותו שינוי בתוכן לאחר שהנעילה הזמנית תיפתח.",
-    "safeRetrySameContentChangeAfter2": "ניתן לנסות שוב בבטחה את אותו שינוי בתוכן לאחר שהאחסון יחזור לפעול.",
-    "safeRetrySameDlpPolicySave": "ניתן לנסות שוב בבטחה לשמור את אותה מדיניות DLP לאחר שהאחסון יחזור לפעול.",
-    "safeRetrySameDlpPolicySave2": "ניתן לנסות שוב בבטחה לשמור את אותה מדיניות DLP לאחר שהנעילה הזמנית תיפתח.",
-    "safeRetrySameDomainVerificationAfter": "ניתן לנסות שוב בבטחה את אותו אימות דומיין לאחר שהשירות יחזור לפעול.",
-    "safeRetrySameFileOperationAfter": "ניתן לנסות שוב בבטחה את אותה פעולת קובץ לאחר שיתפנה מקום באחסון.",
-    "safeRetrySameFileOperationAfter2": "ניתן לנסות שוב בבטחה את אותה פעולת קובץ לאחר שהאחסון יחזור לפעול.",
-    "safeRetrySameFileOperationAfter3": "ניתן לנסות שוב בבטחה את אותה פעולת קובץ לאחר שהנעילה הזמנית תיפתח.",
-    "safeRetrySameFormOperationAfter": "ניתן לנסות שוב בבטחה את אותה פעולת טופס לאחר שהאחסון יחזור לפעול.",
-    "safeRetrySameFormOperationAfter2": "ניתן לנסות שוב בבטחה את אותה פעולת טופס לאחר שהנעילה הזמנית תיפתח.",
-    "safeRetrySameOperationAfterStorage": "ניתן לנסות שוב בבטחה את אותה פעולה לאחר שהאחסון יחזור לפעול.",
-    "safeRetrySameOperationAfterTemporary": "ניתן לנסות שוב בבטחה את אותה פעולה לאחר שהנעילה הזמנית תיפתח.",
-    "safeRetrySameSettingsAfterSecret": "ניתן לנסות שוב בבטחה את אותן הגדרות לאחר שאחסון הסודות יחזור לפעול.",
-    "safeRetrySameSettingsSaveAfter": "ניתן לנסות שוב בבטחה לשמור את אותן הגדרות לאחר תיקון הערכים הלא תקינים.",
-    "safeRetryWithSameJobIdentifier": "ניתן לנסות שוב בבטחה את אותה משימה.",
-    "safeRetryWithSameJobIdentity": "ניתן לנסות שוב בבטחה את אותה משימה.",
+    "safeRetryAfterEmailDeliveryRestored": "אפשר לנסות שוב בבטחה לאחר שמשלוח האימייל יחזור לפעול.",
+    "safeRetryAfterServerResourceChecks": "אפשר לנסות שוב בבטחה לאחר שבדיקות משאבי השרת יחזרו לפעול.",
+    "safeRetryAfterTemporaryLockClears": "אפשר לנסות שוב בבטחה לאחר שהנעילה הזמנית תיפתח.",
+    "safeRetryRead": "אפשר לנסות שוב את הקריאה הזו בבטחה.",
+    "safeRetrySameAuthenticationOperationAfter": "אפשר לנסות שוב בבטחה את אותה פעולת אימות לאחר שהאחסון יחזור לפעול.",
+    "safeRetrySameContentChangeAfter": "אפשר לנסות שוב בבטחה את אותו שינוי בתוכן לאחר שהנעילה הזמנית תיפתח.",
+    "safeRetrySameContentChangeAfter2": "אפשר לנסות שוב בבטחה את אותו שינוי בתוכן לאחר שהאחסון יחזור לפעול.",
+    "safeRetrySameDlpPolicySave": "אפשר לנסות שוב בבטחה לשמור את אותה מדיניות DLP לאחר שהאחסון יחזור לפעול.",
+    "safeRetrySameDlpPolicySave2": "אפשר לנסות שוב בבטחה לשמור את אותה מדיניות DLP לאחר שהנעילה הזמנית תיפתח.",
+    "safeRetrySameDomainVerificationAfter": "אפשר לנסות שוב בבטחה את אותו אימות דומיין לאחר שהשירות יחזור לפעול.",
+    "safeRetrySameFileOperationAfter": "אפשר לנסות שוב בבטחה את אותה פעולת קובץ לאחר שהאחסון יהיה זמין.",
+    "safeRetrySameFileOperationAfter2": "אפשר לנסות שוב בבטחה את אותה פעולת קובץ לאחר שהאחסון יחזור לפעול.",
+    "safeRetrySameFileOperationAfter3": "אפשר לנסות שוב בבטחה את אותה פעולת קובץ לאחר שהנעילה הזמנית תיפתח.",
+    "safeRetrySameFormOperationAfter": "אפשר לנסות שוב בבטחה את אותה פעולת טופס לאחר שהאחסון יחזור לפעול.",
+    "safeRetrySameFormOperationAfter2": "אפשר לנסות שוב בבטחה את אותה פעולת טופס לאחר שהנעילה הזמנית תיפתח.",
+    "safeRetrySameOperationAfterStorage": "אפשר לנסות שוב בבטחה את אותה פעולה לאחר שהאחסון יחזור לפעול.",
+    "safeRetrySameOperationAfterTemporary": "אפשר לנסות שוב בבטחה את אותה פעולה לאחר שהנעילה הזמנית תיפתח.",
+    "safeRetrySameSettingsAfterSecret": "אפשר לנסות שוב בבטחה את אותן הגדרות לאחר שאחסון הסודות יחזור לפעול.",
+    "safeRetrySameSettingsSaveAfter": "אפשר לנסות שוב בבטחה לשמור את אותן הגדרות לאחר תיקון הערכים הלא תקינים.",
+    "safeRetryWithSameJobIdentifier": "אפשר לנסות שוב בבטחה את אותה משימה.",
+    "safeRetryWithSameJobIdentity": "אפשר לנסות שוב בבטחה את אותה משימה.",
     "safeSignInInsteadCreatingAnother": "אפשר להתחבר בבטחה במקום ליצור חשבון נוסף.",
-    "safeStartNewProviderSignIn": "אפשר להתחיל התחברות חדשה עם ספק הזהות מאוחר יותר.",
-    "safeTryAgainAfterCorrectingDetails": "ניתן לנסות שוב בבטחה לאחר תיקון הפרטים.",
-    "safeTryAgainAfterCorrectingInput": "ניתן לנסות שוב בבטחה לאחר תיקון הקלט.",
-    "safeTryAgainAfterWait": "ניתן לנסות שוב בבטחה לאחר ההמתנה.",
-    "serverTakesNoChangesNow": "השרת הזה לא מצליח להתחבר למקום הגיבוי שלו, ולכן הוא לא מקבל שינויים כרגע.",
+    "safeStartNewProviderSignIn": "אפשר להתחיל בבטחה התחברות חדשה דרך הספק מאוחר יותר.",
+    "safeTryAgainAfterCorrectingDetails": "אפשר לנסות שוב בבטחה לאחר תיקון הפרטים.",
+    "safeTryAgainAfterCorrectingInput": "אפשר לנסות שוב בבטחה לאחר תיקון הקלט.",
+    "safeTryAgainAfterWait": "אפשר לנסות שוב בבטחה לאחר ההמתנה.",
+    "serverTakesNoChangesNow": "השרת הזה לא מצליח להתחבר למיקום הגיבוי שלו, ולכן הוא לא מקבל שינויים כרגע.",
     "serverDataMovedElsewhere": "הנתונים של השרת הזה הועברו לשרת אחר.",
     "doItOnNewServer": "יש לבצע זאת בשרת החדש.",
     "serverDataMovedNoRetry": "ניסיון חוזר כאן לא ישמור את השינוי.",
-    "serverIsStandby": "השרת הזה הוא שרת משנה: הוא עוקב אחרי השרת הראשי ואינו מקבל שינויים משל עצמו.",
+    "serverIsStandby": "השרת הזה הוא שרת המתנה: הוא עוקב אחרי השרת הראשי ואינו מקבל שינויים משל עצמו.",
     "doItOnPrimary": "יש לעשות זאת בשרת הראשי.",
     "sameRequestIdentityCanRetriedSafely": "ניתן לנסות שוב את אותה בקשה בבטחה לאחר המתנה קצרה.",
     "saveSameDlpPolicyAgainAfter": "יש לשמור שוב את אותה מדיניות DLP לאחר שאחסון השרת יחזור לפעול.",
     "saveSameDlpPolicyAgainAfter2": "יש לשמור שוב את אותה מדיניות DLP לאחר שפעולת השרת האחרת תסתיים.",
-    "serverAccountStorageTemporarilyUnavailable": "אחסון החשבון בשרת אינו זמין באופן זמני.",
+    "serverAccountStorageTemporarilyUnavailable": "אחסון החשבונות בשרת אינו זמין באופן זמני.",
     "serverCannotCurrentlyConfirmResourceState": "לא ניתן כרגע לאשר את מצב המשאבים של השרת.",
     "serverCouldNotCompleteAdministratorSettings": "לא ניתן היה להשלים את שמירת הגדרות המנהל/ת בשרת.",
     "serverCouldNotCompleteAdministratorSetup": "לא ניתן היה להשלים את בקשת הגדרת המנהל/ת בשרת.",
@@ -902,37 +907,37 @@
     "tryAgainInSeconds_two": "יש לנסות שוב בעוד כ-{{count}} שניות.",
     "tryAgainInSeconds_other": "יש לנסות שוב בעוד כ-{{count}} שניות.",
     "useAnotherSignInMethodOr": "יש להשתמש בשיטת התחברות אחרת או לנסות את הספק הזה מאוחר יותר.",
-    "useResumableArchiveUploadSoProgress": "יש להשתמש בהעלאת ארכיון הניתנת להמשך כדי שההתקדמות תמשיך מהמצב השמור.",
-    "useResumableUploadSoProgressCan": "יש להשתמש בהעלאה הניתנת להמשך כדי שההתקדמות תמשיך מהמצב השמור.",
+    "useResumableArchiveUploadSoProgress": "יש להשתמש בהעלאת ארכיון הניתנת לחידוש כדי שההתקדמות תמשיך מהמצב השמור.",
+    "useResumableUploadSoProgressCan": "יש להשתמש בהעלאה הניתנת לחידוש כדי שההתקדמות תמשיך מהמצב השמור.",
     "waitForCompletionThenRetryDownload": "יש להמתין לסיום ואז לנסות שוב את ההורדה.",
     "waitForOtherServerOperationFinish": "יש להמתין לסיום פעולת השרת האחרת ולנסות שוב.",
     "waitForStorageReconciliationAdvanceThen": "יש להמתין רגע עד שהאחסון יתעדכן ואז לנסות שוב את אותה פעולה.",
     "waitMomentBeforeTryingAgain": "יש להמתין רגע לפני שמנסים שוב.",
     "workspaceChangedWhileExportRunning": "סביבת העבודה השתנתה בזמן שהייצוא רץ.",
-    "youNotSignedInAndNo": "לא הייתם מחוברים, ונתוני החשבון לא שונו.",
+    "youNotSignedInAndNo": "לא בוצעה התחברות, ונתוני החשבון לא השתנו.",
     "pageIsLocked": "הדף נעול, ולכן לא ניתן לבצע שינויים.",
     "unlockPageThenTryAgain": "יש לבטל את נעילת הדף עבורכם או עבור כולם מתפריט הדף ואז לנסות שוב.",
-    "safeToRetryAfterUnlocking": "ניתן לנסות שוב בבטחה לאחר ביטול נעילת הדף.",
-    "databaseIsLocked": "מאגר הידע נעול, ולכן לא ניתן לשנות את המאפיינים והתצוגות שלו.",
-    "unlockDatabaseThenTryAgain": "יש לבטל את נעילת מאגר הידע עבורכם או עבור כולם מהלחצן \"נעול\" שלו, ולאחר מכן לנסות שוב.",
-    "databaseEditorsCanUnlock": "רק מי שיכול לערוך את מאגר הידע יכול לבטל את הנעילה שלו.",
-    "safeToRetryAfterDatabaseUnlocked": "אפשר לנסות שוב בבטחה לאחר ביטול נעילת מאגר הידע.",
+    "safeToRetryAfterUnlocking": "אפשר לנסות שוב בבטחה לאחר ביטול נעילת הדף.",
+    "databaseIsLocked": "מאגר הנתונים נעול, ולכן לא ניתן לשנות את המאפיינים והתצוגות שלו.",
+    "unlockDatabaseThenTryAgain": "יש לבטל את נעילת מאגר הנתונים עבורכם או עבור כולם מהלחצן \"נעול\" שלו, ולאחר מכן לנסות שוב.",
+    "databaseEditorsCanUnlock": "רק מי שיכול לערוך את מאגר הנתונים יכול לבטל את הנעילה שלו.",
+    "safeToRetryAfterDatabaseUnlocked": "אפשר לנסות שוב בבטחה לאחר ביטול נעילת מאגר הנתונים.",
     "rowMoveNeedsFullAccess": "העברתו דורשת גישה מלאה אליו והרשאת עריכה למקום שאליו הוא עובר.",
     "askFullAccessHolderToMoveIt": "יש לבקש ממישהו בעל גישה מלאה להעביר אותו, או לבחור מקום שיש לכם הרשאת עריכה בו.",
     "rowMoveRefusedUntilAccess": "העברתו תידחה שוב עד שתהיה לכם הגישה הזו.",
     "otherWorkspaceCantMoveOrLink": "לא ניתן להעביר או לקשר דברים בין סביבות עבודה.",
-    "makeItAnewInThatWorkspace": "יש ליצור אותו בסביבת העבודה הזו ולהעתיק לשם את התוכן שלו. אפשר להעביר או להעתיק לשם דף שלם מחלון 'העברה אל', בבחירת סביבת העבודה.",
+    "makeItAnewInThatWorkspace": "יש ליצור אותו באותה סביבת עבודה ולהעתיק לשם את התוכן שלו. דף שלם אפשר להעביר או להעתיק לשם דרך \"העברה\", בבחירת סביבת העבודה.",
     "otherWorkspaceRefusedAgain": "ניסיון נוסף יידחה מאותה סיבה.",
     "destinationReadOnly": "הדף שאליו הוא יעבור מאפשר לכם רק לצפות או להגיב, ולכן לא ניתן לערוך אותו.",
-    "chooseEditablePlaceOrAskEdit": "יש לבחור מקום שאתם יכולים לערוך בו, או לבקש הרשאת עריכה לדף הזה.",
-    "destinationReadOnlyRefusedAgain": "ניסיון חוזר יידחה עד שתוכלו לערוך את הדף הזה.",
-    "signInEndedForThisBrowser": "ההתחברות בדפדפן הזה פגה תוקף או הסתיימה.",
-    "signInEndedForThisApp": "ההתחברות באפליקציה הזו פגה תוקף או הסתיימה.",
+    "chooseEditablePlaceOrAskEdit": "יש לבחור מקום שאתם יכולים לערוך בו, או לבקש הרשאת עריכה לאותו דף.",
+    "destinationReadOnlyRefusedAgain": "ניסיון חוזר יידחה עד שתוכלו לערוך את אותו דף.",
+    "signInEndedForThisBrowser": "תוקף ההתחברות בדפדפן הזה פג, או שהיא הופסקה.",
+    "signInEndedForThisApp": "תוקף ההתחברות באפליקציה הזו פג, או שהיא הופסקה.",
     "signInAgainToContinue": "יש להתחבר שוב כדי להמשיך.",
     "retryAfterSigningInAgain": "יש לנסות שוב לאחר התחברות מחדש.",
     "serverRestoredSinceDeviceCopies": "הנתונים בשרת הזה השתנו, והעותקים במכשיר הזה הם מלפני השינוי.",
     "changeKeptOnThisDeviceOnly": "השינוי לא נשמר בשרת; הוא נמצא רק במכשיר הזה.",
-    "takeServerContentAnew": "יש לבחור “טעינה מחדש מהשרת” כדי לקבל את התוכן הנוכחי של השרת.",
+    "takeServerContentAnew": "יש לבחור \"טעינה מחדש מהשרת\" כדי לקבל את התוכן הנוכחי של השרת.",
     "retryAfterTakingContentAnew": "יש לנסות שוב לאחר הטעינה מחדש מהשרת.",
     "propertyUsedByViewOrDependency": "אי אפשר לשנות את המאפיין כרגע: הוא הכותרת, או שהוא נמצא במאפיינים שנמחקו.",
     "changeWhatUsesPropertyFirst": "יש לטעון את הדף מחדש כדי לראות את המאפיין כפי שהוא עכשיו.",
@@ -953,19 +958,22 @@
     "importPageDeletedForGood": "הדף שאליו הייבוא מיועד נמחק לצמיתות, ולכן לא יובא דבר.",
     "ownerBringsDeletedPageBack": "בתוך 30 יום יכול הבעלים של סביבת העבודה לשחזר אותו תחת אבטחה ← שמירת נתונים; לאחר מכן יש לשחזר אותו מפח האשפה ולייבא שוב.",
     "importAgainOnceRestored": "ניסיון חוזר לא ייבא אותו עד שהדף ישוחזר.",
-    "pageInTrashCantChange": "לא ניתן לשנות דף בפח האשפה עד שיוחזר.",
+    "pageInTrashCantChange": "לא ניתן לשנות דף בפח האשפה עד שישוחזר.",
     "restorePageThenTryAgain": "יש לשחזר את הדף מפח האשפה ואז לנסות שוב.",
     "tryAgainOnceRestored": "ניסיון חוזר לא יצליח עד שהדף ישוחזר.",
-    "databaseItemInTrashCantChange": "לא ניתן לשנות פריט במאגר ידע שנמצא בפח האשפה עד לשחזורו.",
+    "databaseItemInTrashCantChange": "לא ניתן לשנות פריט במאגר נתונים שנמצא בפח האשפה עד לשחזורו.",
     "restoreDatabaseItemThenTryAgain": "יש לשחזר את הפריט מפח האשפה ואז לנסות שוב.",
     "lockChangedSince": "הדף ננעל או שהנעילה הוסרה במקום אחר בינתיים, ולכן שינוי הנעילה שנעשה כאן לא הוחל.",
     "archiveChangedSince": "הדף הועבר לארכיון או הוצא ממנו במקום אחר בינתיים, ולכן השינוי שנעשה כאן לא הוחל.",
     "placeChangedSince": "הדף הועבר למקום אחר בינתיים, ולכן ההעברה שבוצעה כאן לא הוחלה.",
     "trashChangedSince": "הדף הועבר לפח האשפה או שוחזר במקום אחר בינתיים, ולכן השינוי שנעשה כאן לא הוחל.",
     "viewChangedSince": "תצוגה זו נמחקה או שאותה הגדרה שונתה במקום אחר בינתיים, ולכן השינוי שנעשה כאן לא הוחל.",
-    "databaseItemGoneSince": "פריט זה במאגר הידע נמחק לצמיתות במקום אחר, או שהגישה אליו נחסמה לכם בינתיים, ולכן השינוי שנעשה כאן לא הוחל.",
+    "databaseItemGoneSince": "פריט זה במאגר הנתונים נמחק לצמיתות במקום אחר, או שהגישה אליו נחסמה לכם בינתיים, ולכן השינוי שנעשה כאן לא הוחל.",
+    "blockKindKept": "בלוק שמוצג בעותקים מסונכרנים, או בלוק שיש בו קובץ או מאגר נתונים, היה מאבד את התוכן הזה אם היה הופך לבלוק מסוג אחר, ולכן הוא נשאר כפי שהוא.",
+    "addBlockBelowInstead": "אם צריך שם טקסט, הוסיפו בלוק חדש מתחתיו.",
+    "sameTurnIsRefusedAgain": "ניסיון נוסף עם אותו בלוק לא ישנה אותו.",
     "changeAgainAsItStands": "יש לבדוק מה המצב עכשיו, ולשנות שוב אם עדיין רוצים.",
-    "tryAgainAsItStands": "בטוח לשנות שוב מהמצב הנוכחי.",
+    "tryAgainAsItStands": "אפשר לשנות שוב בבטחה מהמצב הנוכחי.",
     "tryAgainOnceDatabaseItemRestored": "לא ניתן לנסות שוב עד שהפריט ישוחזר.",
     "optionNameHasComma": "לא ניתן לכלול פסיק (,) בשם של אפשרות.",
     "takeCommaOutOrSplitOption": "יש להסיר את הפסיק או לפצל לשתי אפשרויות.",
@@ -975,7 +983,7 @@
     "optionsInUseLeftOut": "השינוי הזה משמיט אפשרויות שדפים משתמשים בהן.",
     "keepOptionsOrDeleteOneByOne": "יש להשאיר את האפשרויות האלה, או למחוק אותן אחת-אחת מהתפריט של כל אפשרות.",
     "optionsRefusedUntilKeptOrDeleted": "ניסיון נוסף ללא שינוי יידחה מאותה סיבה.",
-    "providerEmailUnverified": "ספק הכניסה לא מציין שכתובת האימייל הזו מאומתת.",
-    "providerEmailUnverifiedNext": "יש לבקש ממנהל המערכת שלכם שהספק ישלח אותה כמאומתת, או שיוסיף אתכם דרך ספריית החברה."
+    "providerEmailUnverified": "ספק ההתחברות לא מציין שכתובת האימייל הזו מאומתת.",
+    "providerEmailUnverifiedNext": "יש לבקש ממנהל/ת המערכת שלכם לדאוג שהספק ישלח אותה כמאומתת, או להוסיף אתכם דרך ספריית החברה."
   }
 }

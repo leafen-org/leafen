@@ -246,13 +246,13 @@
 /* The input named by its own class, which ties it to the marker after it: a
    `type` ties nothing, every button carrying one (check-css-sibling-invalidation.mjs). */
 .choiceInput:checked + .choiceMarker {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
-  box-shadow: inset 0 0 0 4px var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
+  box-shadow: inset 0 0 0 4px var(--accent-blue-ground);
 }
 
 .choiceInput:checked + .choiceMarker[data-radio] {
-  box-shadow: inset 0 0 0 4.5px var(--accent-blue);
+  box-shadow: inset 0 0 0 4.5px var(--accent-blue-ground);
   background: white;
 }
 
@@ -367,7 +367,7 @@
   box-shadow: var(--name-field-ring-focus);
 }
 
-/* A file question's grey bar: 8 under its title, palTraGra100, 8 in, 12 round; "[📄 업로드]", a white button on whiButBac,
+/* A file question's grey bar: 8 under its title, 8 in, 12 round; "[📄 업로드]", a white button on it,
    36 tall, 12 in, its mark 8 before 16px words in 500, and the 14px limits 8 after it; the files sent listed under it by name. */
 .fileAnswer {
   display: flex;

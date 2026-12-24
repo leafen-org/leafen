@@ -1,8 +1,7 @@
 /* The invite window (InviteDialog.tsx, InviteLink.tsx). Colors only by the
    palette's names (palettes.css). */
-/* Inviting people, as Slack's window (650 wide): its two tabs on a faint
-   line, each field 36 high with its label over it, the guest link at the
-   right, suggested channels as chips, a guest's time limit. */
+/* The window inviting people (650 wide): its two tabs on a faint line, each field 36 high with its
+   label over it, the guest link at the right, suggested channels as chips, a guest's time limit. */
 .m-modal.m-invite {
   width: min(594px, calc(100% - 96px));
   padding-bottom: 28px;
@@ -45,7 +44,7 @@
   min-height: 36px;
   box-sizing: border-box;
   margin-top: 0;
-  padding: 0 28px 0 12px;
+  padding-block: 0; padding-inline: 12px 28px;
   border: 1px solid var(--m-composer-border);
   border-radius: 8px;
   background: var(--m-view);
@@ -68,7 +67,7 @@
   display: block;
   width: 100%;
   height: 80px;
-  padding: 8px 46.5px 4px 12px;
+  padding-block: 8px 4px; padding-inline: 12px 46.5px;
   border: 1px solid var(--m-composer-border);
   border-radius: 8px;
   background: var(--m-view);
@@ -80,7 +79,7 @@
 .m-invite-words textarea::placeholder {
   color: var(--m-field-hint);
 }
-/* The letters left, as Slack's: at the box's right top while one writes. */
+/* The letters left: at the box's right top while one writes. */
 .m-invite-count {
   position: absolute;
   inset-block-start: 0;
@@ -95,7 +94,7 @@
 }
 .m-invite-guest.m-marker-link {
   display: block;
-  margin: 8px 0 0 auto;
+  margin-block: 8px 0; margin-inline: auto 0;
   color: var(--m-action-link);
   font: 15px/22.5px var(--m-font);
 }
@@ -130,7 +129,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 24px;
+  height: fit-content;
+  min-height: 24px;
   padding: 0 4px;
   border-radius: 4px;
   background: var(--m-saved);
@@ -142,7 +142,7 @@
 }
 .m-invite-channels .m-picker-box {
   min-height: 36px;
-  padding: 0 28px 0 4px;
+  padding-block: 0; padding-inline: 4px 28px;
   background: var(--m-view);
 }
 .m-invite-channels .m-picker-box:has(.m-chip) {
@@ -159,7 +159,7 @@
   color: var(--m-text-bright);
   font: 700 15px/26px var(--m-font);
 }
-/* A guest of one channel is let into more, as Slack's box under the field says. */
+/* A guest of one channel is let into more, as the box under the field says. */
 .m-invite-more {
   display: flex;
   align-items: center;
@@ -227,8 +227,7 @@
   text-overflow: ellipsis;
   box-sizing: border-box;
 }
-/* Copy and its menu, as Slack's: one green button in two parts, and the
-   tip over it that says it was copied. */
+/* Copy and its menu: one green button in two parts, and the tip over it that says it was copied. */
 .m-invite-copy {
   position: relative;
   display: inline-flex;
@@ -238,16 +237,16 @@
   align-items: center;
   gap: 4px;
   min-width: 80px;
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px 1px;
-  border-radius: 8px 0 0 8px;
+  border-start-start-radius: 8px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 8px;
   font: 700 15px var(--m-font);
 }
 .m-invite-copy > .m-green + .m-green {
   min-width: 31px;
   margin-inline-start: 0;
-  padding: 0 8px 1px 7px;
-  border-radius: 0 8px 8px 0;
+  padding-block: 0 1px; padding-inline: 7px 8px;
+  border-start-start-radius: 0; border-start-end-radius: 8px; border-end-end-radius: 8px; border-end-start-radius: 0;
 }
 .m-copied-tip {
   position: absolute;
@@ -260,11 +259,11 @@
   color: var(--m-on-tip);
   font: 700 13px/16.25px var(--m-font);
   white-space: nowrap;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% * var(--inline-sign, 1)));
   pointer-events: none;
 }
-/* Slack's "초대 설정": a small title over its help, the choice and the
-   check under it, what comes off on the left, back and save on the right. */
+/* "초대 설정": a small title over its help, the choice and the check under it, what comes off on
+   the left, back and save on the right. */
 .m-link-settings .m-dialog-head {
   align-items: flex-start;
   margin-top: -1px;
@@ -310,9 +309,8 @@
 .m-link-settings-buttons > button {
   min-width: 80px;
 }
-/* The QR code's window, as Slack's (520 wide): a filled check before its
-   title and the days left after it, the picture framed in the middle, how to
-   use it in a narrower column, and back to inviting. */
+/* The QR code's window (520 wide): a filled check before its title and the days left after it, the
+   picture framed in the middle, how to use it in a narrower column, and back to inviting. */
 .m-modal.m-qr-window {
   width: min(464px, calc(100% - 96px));
 }
@@ -365,9 +363,8 @@
 .m-qr-window > .m-modal-buttons {
   margin-top: 52px;
 }
-/* Where else people come from, at the right of the addresses' label, as
-   Slack's "Google 워크스페이스에서 추가": a 20 icon, 8 apart, a link's words
-   (ServerAccounts.tsx). */
+/* Where else people come from, at the right of the addresses' label: a 20 icon, 8 apart, a link's
+   words (ServerAccounts.tsx). */
 .m-invite-label-row {
   display: flex;
   align-items: flex-start;

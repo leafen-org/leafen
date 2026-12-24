@@ -3,7 +3,9 @@ import { newId } from "./ids";
 import { localBoxIfSettled, localEncryptionMode } from "./localLock";
 import { serverScopedName } from "./serverOrigin";
 import type { TextSpan } from "./types";
+import { changesWent, letGoFirst } from "../../../shared-web/src/changesLetGo";
 import { openWrittenDown, sealWrittenDown, writtenDownSealed } from "./writtenDownSeal";
+import { opensInTime } from "./storeOpensInTime";
 
 const encoder = new TextEncoder();
 
@@ -140,7 +142,18 @@ function createTypedDrafts(name: string, userId: string) {
     opening.onupgradeneeded = () => {
       if (!opening.result.objectStoreNames.contains(STORE)) opening.result.createObjectStore(STORE, { keyPath: "key" });
     };
-    const made = await request(opening);
+    const made = await opensInTime(request(opening));
+    await letGoFirst("typed", async ({ upTo }) => {
+      const transaction = made.transaction(STORE, "readwrite");
+      const reading = transaction.objectStore(STORE).openCursor();
+      reading.onsuccess = () => {
+        const cursor = reading.result;
+        if (!cursor) return;
+        if ((cursor.value as Row).typedAt <= upTo) cursor.delete();
+        cursor.continue();
+      };
+      await done(transaction);
+    }, userId);
     // Another tab's newer version, or the store cleared: opened again when next needed.
     made.onversionchange = () => { made.close(); database = null; };
     // So is one the browser closed itself (a tab long in the back).
@@ -296,6 +309,7 @@ function createTypedDrafts(name: string, userId: string) {
       const transaction = db.transaction(STORE, "readwrite");
       transaction.objectStore(STORE).clear();
       await done(transaction);
+      changesWent("typed", userId);
     },
   };
 }

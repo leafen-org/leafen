@@ -3,26 +3,26 @@
     "ariaLabel": "עיצוב טקסט"
   },
   "turnInto": {
-    "label": "הפיכה ל:",
+    "label": "המרה לסוג אחר",
     "currentText": "טקסט רגיל",
-    "multipleTypes": "סוגים מרובים",
+    "multipleTypes": "סוגים שונים",
     "options": {
       "text": "טקסט",
       "heading1": "כותרת 1",
       "heading2": "כותרת 2",
       "heading3": "כותרת 3",
       "heading4": "כותרת 4",
-      "toDoList": "רשימת משימות לביצוע",
-      "bulletedList": "רשימת תבליטים",
+      "toDoList": "רשימת משימות",
+      "bulletedList": "רשימה עם תבליטים",
       "numberedList": "רשימה ממוספרת",
-      "toggleList": "רשימה נפתחת",
+      "toggleList": "רשימה מתקפלת",
       "quote": "ציטוט",
-      "callout": "הדגשה",
+      "callout": "תיבת הדגשה",
       "code": "קוד"
     }
   },
   "marks": {
-    "bold": "הדגשה",
+    "bold": "מודגש",
     "italic": "נטוי",
     "underline": "קו תחתון",
     "strikethrough": "קו חוצה",
@@ -32,20 +32,20 @@
   },
   "tips": {
     "color": "צבע טקסט",
-    "bold": "הדגשה",
-    "italic": "הוספת עיצוב נטוי",
+    "bold": "מודגש",
+    "italic": "נטוי",
     "underline": "קו תחתון",
     "link": "הוספת קישור",
     "strikethrough": "קו חוצה",
     "code": "סימון כקוד",
     "equation": "סימון כמשוואה",
-    "reaction": "הוספת אמוג'י לטקסט שנבחר",
-    "suggest": "הצעת פעולות עריכה"
+    "reaction": "תגובת אמוג'י לטקסט הנבחר",
+    "suggest": "הצעת עריכות"
   },
   "comment": {
-    "label": "תגובה"
+    "label": "הוספת תגובה"
   },
-  "reaction": "הוספת אמוג'י",
+  "reaction": "הוספת תגובת אמוג'י",
   "colorButton": {
     "ariaLabel": "צבע טקסט: {{color}}"
   },
@@ -80,24 +80,24 @@
     "recent": "אחרונים"
   },
   "linkEditor": {
-    "ariaLabel": "עריכת הקישור",
-    "placeholder": "הדבקת קישור או חיפוש דפים",
+    "ariaLabel": "עריכת קישור",
+    "placeholder": "הדביקו קישור או חפשו דפים",
     "urlAriaLabel": "כתובת URL של הקישור",
-    "open": "לפתוח את הקישור",
-    "copy": "העתקת קישור",
-    "copied": "הועתקה",
+    "open": "פתיחת הקישור",
+    "copy": "העתקת הקישור",
+    "copied": "הועתק",
     "copiedLink": "הקישור הועתק ללוח",
     "remove": "הסרה",
     "recentPages": "דפים אחרונים",
-    "fullAddress": "יש להקליד כתובת URL מלאה לקישור",
+    "fullAddress": "הקלידו כתובת URL מלאה כדי לקשר",
     "edit": "עריכה",
     "pageOrUrl": "דף או כתובת URL",
-    "editPlaceholder": "עריכת קישור או חיפוש דפים",
-    "title": "שם הקישור",
+    "editPlaceholder": "ערכו קישור או חפשו דפים",
+    "title": "כותרת הקישור",
     "removeLink": "הסרת הקישור",
     "webPageLink": "קישור לדף אינטרנט"
   },
   "clearFormatting": "ניקוי עיצוב",
   "more": "עוד",
-  "suggestEdits": "הצעת פעולות עריכה"
+  "suggestEdits": "הצעת עריכות"
 }

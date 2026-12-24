@@ -131,6 +131,10 @@ func (a *ygoRoomAuthorization) evaluateRoomAccessAs(userID, sessionID, room stri
 	if rowPage, err := isDatabaseRowPageRoom(a.app, room); err != nil {
 		return ygoRoomAccess{}, false
 	} else if rowPage {
+		// dropped read: unread, the room is refused, the narrower side; the socket asks again
+		if leased, leaseErr := workspaceMarkdownReplacePageLeased(a.app, room, ""); leaseErr != nil || leased {
+			return ygoRoomAccess{}, false
+		}
 		access.RowPage = true
 		access.WorkspaceID, access.ReadOnly, err = authorizeDatabaseRowBodyRoom(a.app, userID, room)
 		access.ViewOnly = access.ReadOnly

@@ -5,7 +5,7 @@
     "add": "<add>Добавете свойство за дата</add> към базата данни, за да се покаже тази хронология."
   },
   "zoom": {
-    "ariaLabel": "Мащаб на времевата линия",
+    "ariaLabel": "Мащаб на хронологията",
     "hours": "Часове",
     "day": "Ден",
     "week": "Седмица",
@@ -16,7 +16,7 @@
     "5_years": "5 години"
   },
   "dependencies": {
-    "startFrom": "Начало на зависимостта от {{title}}",
+    "startFrom": "Създаване на зависимост от {{title}}",
     "makeDependOn": "{{title}} да зависи от {{predecessor}}"
   },
   "toolbar": {
@@ -25,7 +25,7 @@
     "nextRange": "Следващ период",
     "showTable": "Показване на таблица",
     "hideTable": "Скриване на таблица",
-    "createInCanvas": "Нов"
+    "createInCanvas": "Ново"
   },
   "table": {
     "ariaLabel": "Таблица на хронологията",

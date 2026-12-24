@@ -1,15 +1,15 @@
 {
-  "archivedBy": "{{actor}} {{date}} dátummal archiválta ezt az oldalt.",
+  "archivedBy": "{{actor}} archiválta ezt az oldalt {{date}} napján.",
   "automationActor": "Automatizálás",
   "archivedWithParent": "„{{title}}” oldallal együtt archiválta: {{actor}} · {{date}}",
   "unarchive": "Archiválás visszavonása",
   "unarchived": "Oldal archiválása visszavonva",
   "couldntUnarchive": "Nem sikerült visszavonni az oldal archiválását",
-  "inArchivedTeamspace": "A hozzá tartozó, archivált <name>{{name}}</name> csapattérrel együtt ez az oldal is archívumba került.",
+  "inArchivedTeamspace": "Azzal az archivált <name>{{name}}</name> csapattérrel együtt került archívumba, amelyhez tartozik.",
   "viewArchivedPages": "Archivált oldalak megtekintése",
   "exitViewingArchivedPages": "Kilépés az archívumnézetből",
   "viewingArchivedPages": "Archivált oldalak megjelenítése",
   "exitArchivedPages": "Kilépés",
   "archivedPage": "Archivált oldal",
-  "archivedPages": "Archivált oldalak"
+  "archivedPages": "Oldalak archiválva"
 }

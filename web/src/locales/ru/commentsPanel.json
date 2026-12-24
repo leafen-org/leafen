@@ -33,15 +33,15 @@
     "you": "Вы"
   },
   "list": {
-    "threadsAria": "Ветки комментариев",
+    "threadsAria": "Обсуждения",
     "empty": "Комментариев пока нет",
     "noOpen": "Нет открытых комментариев",
     "noResolved": "Нет решённых комментариев."
   },
   "card": {
-    "commentAria": "Комментарий от {{author}}, {{time}}",
-    "commentAriaResolved": "Комментарий от {{author}}, {{time}}, решён",
-    "replyAria": "Ответ от {{author}}, {{time}}",
+    "commentAria": "Комментарий: {{author}}, {{time}}",
+    "commentAriaResolved": "Комментарий: {{author}}, {{time}}, решён",
+    "replyAria": "Ответ: {{author}}, {{time}}",
     "customAuthor": "{{name}} (через {{connection}})",
     "repliesAria_one": "{{count}} ответ",
     "repliesAria_few": "{{count}} ответа",
@@ -52,7 +52,10 @@
     "emptyReply": "(пустой ответ)",
     "unread": "Не прочитано",
     "reactedSelf": "<name>Вы</name> отреагировали",
-    "reacted": "отреагировал(а)",
+    "reactedBy_one": "Отреагировали: <names/>",
+    "reactedBy_few": "Отреагировали: <names/>",
+    "reactedBy_many": "Отреагировали: <names/>",
+    "reactedBy_other": "Отреагировали: <names/>",
     "newLine": "Новое",
     "resolved": "Решено",
     "resolvedTitle": "Решённое обсуждение",
@@ -62,7 +65,7 @@
     "showInPage": "Показать на странице",
     "open": "Открыть",
     "reply": "Ответить",
-    "resolve": "Решить",
+    "resolve": "Отметить решённым",
     "reopen": "Открыть снова",
     "accept": "Принять",
     "reject": "Отклонить",
@@ -93,7 +96,7 @@
     "delete": "Удалить: «{{text}}»",
     "replaceOld": "Заменить: «{{text}}»",
     "replaceNew": "на: «{{text}}»",
-    "bold": "Полужирный: «{{text}}»",
+    "bold": "Жирный: «{{text}}»",
     "italic": "Курсив: «{{text}}»",
     "underline": "Подчёркнутый: «{{text}}»",
     "strikethrough": "Зачёркнутый: «{{text}}»",
@@ -115,9 +118,12 @@
     "add": "Добавить реакцию",
     "chip": "{{emoji}}, реакция: {{count}}",
     "customEmoji": "эмодзи рабочего пространства",
-    "resolve": "Решить",
+    "resolve": "Отметить решённым",
     "sheetTitle": "Реакции",
-    "tip": "{{names}} <dim>поставил(а) реакцию</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>— реакция</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>— реакция</dim> <emoji/>",
+    "tip_many": "{{names}} <dim>— реакция</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>— реакция</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Отметить как непрочитанное",
@@ -141,8 +147,8 @@
     "viewAll": "Показать все",
     "newSection": "Новые",
     "earlierSection": "Ранее",
-    "replyPrefix": "Ответ:",
-    "caughtUp": "Вы всё прочитали",
+    "replied": "Ответ: {{words}}",
+    "caughtUp": "Ничего нового для чтения",
     "noOpen": "Нет открытых обсуждений",
     "noMatch": "Нет обсуждений, соответствующих фильтру",
     "applyFilter": "Примените фильтры, чтобы увидеть обсуждения",
@@ -160,7 +166,7 @@
     "everyone": "Все",
     "today": "Сегодня",
     "yesterday": "Вчера",
-    "youMark": "(Вы)"
+    "youMark": "(вы)"
   },
   "attachments": {
     "attach": "Прикрепить файл",
@@ -181,7 +187,7 @@
     "viewOriginal": "Открыть оригинал",
     "downloadItem": "Скачать",
     "download": "Скачать {{name}}",
-    "more": "Ещё для {{name}}",
+    "more": "Другие действия: {{name}}",
     "morePictures_one": "Ещё {{count}} изображение",
     "morePictures_few": "Ещё {{count}} изображения",
     "morePictures_many": "Ещё {{count}} изображений",
@@ -189,7 +195,7 @@
   },
   "margin": {
     "label": "Обсуждения на полях страницы",
-    "open": "Открыть обсуждение {{author}}",
+    "open": "Открыть обсуждение: {{author}}",
     "more": "Показать ещё",
     "unfold": "Развернуть",
     "moreReplies_one": "Показать {{count}} ответ",
@@ -209,6 +215,6 @@
     "copyWords": "Скопировать написанное"
   },
   "property": {
-    "title": "Комментарии к {{name}}"
+    "title": "Комментарии к свойству «{{name}}»"
   }
 }

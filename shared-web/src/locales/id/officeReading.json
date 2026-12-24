@@ -1,0 +1,12 @@
+{
+  "pickCell": "Pilih sel untuk melihat nilainya",
+  "sheetsLeft": "Gulir sheet ke kiri",
+  "sheetsRight": "Gulir sheet ke kanan",
+  "unreadable": "Sheet ini tidak dapat ditampilkan di sini.",
+  "unreadableWhy": "File rusak atau bukan buku kerja Excel.",
+  "noSlides": "Presentasi ini tidak memiliki slide untuk ditampilkan.",
+  "heldChanging": "Dokumen ini disimpan untuk distribusi, sehingga tidak dapat diedit.",
+  "heldCopying": "Dokumen ini disimpan untuk distribusi, sehingga tidak dapat diedit atau disalin isinya.",
+  "heldPrinting": "Dokumen ini disimpan untuk distribusi, sehingga tidak dapat diedit atau dicetak.",
+  "heldBoth": "Dokumen ini disimpan untuk distribusi, sehingga tidak dapat diedit, disalin isinya, atau dicetak."
+}

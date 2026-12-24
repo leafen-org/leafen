@@ -1,6 +1,6 @@
-// A member's profile as an administrator edits it from the member table, as
-// Slack's "프로필 편집": their full name and display name, and the address
-// they sign in with, which stays the account's.
+// A member's profile as an administrator edits it from the member table
+// ("프로필 편집"): their full name and display name, and the address they sign
+// in with, which stays the account's.
 import { useState } from "react";
 
 import { callMethod } from "./adminCalls";

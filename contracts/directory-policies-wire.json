@@ -71,7 +71,7 @@
     {
       "goName": "groupPrioritiesWire",
       "tsName": "GroupPriorities",
-      "about": "Leafen's beside Google's, whose API only reads it: the groups a setting is\nset on in an order, the first the one that wins.",
+      "about": "Leafen's own, as the Policy API only reads it: the groups a setting is set\non in an order, the first the one that wins.",
       "fields": [
         { "goName": "Groups", "jsonName": "groups", "goType": "[]string", "tsType": "string[]" },
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" }
@@ -80,7 +80,7 @@
     {
       "goName": "effectiveSettingsWire",
       "tsName": "EffectiveSettings",
-      "about": "Leafen's beside Google's, whose API leaves it to whoever reads the policies:\nwhat a person (userKey) goes by for every setting.",
+      "about": "Leafen's own, as the Policy API leaves it to whoever reads the policies:\nwhat a person (userKey) goes by for every setting.",
       "fields": [
         { "goName": "Settings", "jsonName": "settings", "goType": "[]effectiveSettingWire", "tsType": "EffectiveSetting[]" },
         { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" }

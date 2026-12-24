@@ -543,7 +543,7 @@
   white-space: nowrap;
 }
 
-/* The title texAccPri, "—" texSec and the place texTer. */
+/* The title stands out, "—" is softer and the place the faintest. */
 .compactTitle {
   flex: 0 1 auto;
   min-width: 0;

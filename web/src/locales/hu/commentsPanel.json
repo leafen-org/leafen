@@ -2,7 +2,7 @@
   "openComments": "Megjegyzések megnyitása",
   "title": "Megjegyzések",
   "closeAria": "Megjegyzések bezárása",
-  "originalGone": "A tartalom, amelyre ezt hagyták, már nincs meg",
+  "originalGone": "Az a tartalom, amelyhez ezt írták, már nincs meg",
   "subtitle": {
     "block": "Blokkbeszélgetés",
     "page": "Oldalbeszélgetés"
@@ -10,15 +10,15 @@
   "status": {
     "aria": "Megjegyzés állapota",
     "open": "Nyitott",
-    "resolved": "Megoldott"
+    "resolved": "Lezárt"
   },
   "anchor": {
     "commentingOn": "Megjegyzés ehhez:",
     "commentingOnSelectedText": "Megjegyzés a kijelölt szöveghez",
     "selectedBlock": "Kijelölt blokk",
-    "onSelectedText": "Kijelölt szövegen",
-    "onSelectedBlock": "Kijelölt blokkon",
-    "onABlock": "Egy blokkon"
+    "onSelectedText": "Kijelölt szöveghez",
+    "onSelectedBlock": "Kijelölt blokkhoz",
+    "onABlock": "Egy blokkhoz"
   },
   "composer": {
     "addBlockComment": "Megjegyzés hozzáadása",
@@ -36,11 +36,11 @@
     "threadsAria": "Megjegyzésszálak",
     "empty": "Még nincsenek megjegyzések",
     "noOpen": "Nincsenek nyitott megjegyzések",
-    "noResolved": "Nincsenek megoldott megjegyzések."
+    "noResolved": "Nincsenek lezárt megjegyzések."
   },
   "card": {
     "commentAria": "{{author}} megjegyzése, {{time}}",
-    "commentAriaResolved": "{{author}} megjegyzése, {{time}}, megoldva",
+    "commentAriaResolved": "{{author}} megjegyzése, {{time}}, lezárva",
     "replyAria": "{{author}} válasza, {{time}}",
     "customAuthor": "{{name}} ({{connection}} révén)",
     "repliesAria_one": "{{count}} válasz",
@@ -50,17 +50,18 @@
     "emptyReply": "(üres válasz)",
     "unread": "Olvasatlan",
     "reactedSelf": "<name>Te</name> reagáltál",
-    "reacted": "reagált",
+    "reactedBy_one": "Reagált: <names/>",
+    "reactedBy_other": "Reagált: <names/>",
     "newLine": "Új",
-    "resolved": "Megoldva",
-    "resolvedTitle": "Megoldott beszélgetés",
+    "resolved": "Lezárva",
+    "resolvedTitle": "Lezárt beszélgetés",
     "resolvedNote": "Nyisd meg újra, hogy itt ismét válaszolhass."
   },
   "actions": {
     "showInPage": "Megjelenítés az oldalon",
     "open": "Megnyitás",
     "reply": "Válasz",
-    "resolve": "Megoldás",
+    "resolve": "Lezárás",
     "reopen": "Újranyitás",
     "accept": "Elfogadás",
     "reject": "Elutasítás",
@@ -71,18 +72,18 @@
     "placeholder": "Válasz…",
     "addComment": "Megjegyzés hozzáadása…",
     "send": "Megjegyzés küldése",
-    "discardConfirm": "Elveti a választ, amelyet éppen írt?",
+    "discardConfirm": "Elveted az éppen írt választ?",
     "discard": "Elvetés"
   },
   "edit": {
     "aria": "Megjegyzés szerkesztése",
     "cancel": "Megjegyzés szerkesztésének megszakítása",
     "save": "Megjegyzés frissítése",
-    "discardConfirm": "Elveti a hozzászóláson végzett módosításait?",
+    "discardConfirm": "Elveted a megjegyzésen végzett módosításaidat?",
     "discard": "Elvetés"
   },
   "delete": {
-    "commentConfirm": "Törli ezt a megjegyzést?"
+    "commentConfirm": "Törlöd ezt a megjegyzést?"
   },
   "suggestion": {
     "insert": "Hozzáadás: „{{text}}”",
@@ -99,11 +100,11 @@
     "format": "Formátum: „{{text}}”"
   },
   "errors": {
-    "notAllowed": "Ezt a módosítást nem hajthatja végre a beszélgetésen.",
+    "notAllowed": "Ezt a módosítást nem hajthatod végre a beszélgetésen.",
     "changed": "A beszélgetés időközben megváltozott. Próbáld újra.",
-    "gone": "Ezt a hozzászólást vagy beszélgetést időközben máshol törölték.",
-    "replyKeptInPageField": "Ezt a beszélgetést időközben máshol törölték, ezért az éppen írt válaszodat átvittük az oldal „Hozzászólás hozzáadása” mezőjébe.",
-    "resolvedMeanwhile": "Ezt a beszélgetést időközben máshol már megoldották.",
+    "gone": "Ezt a megjegyzést vagy beszélgetést időközben máshol törölték.",
+    "replyKeptInPageField": "Ezt a beszélgetést időközben máshol törölték, ezért az éppen írt válaszodat átvittük az oldal „Megjegyzés hozzáadása” mezőjébe.",
+    "resolvedMeanwhile": "Ezt a beszélgetést időközben máshol már lezárták.",
     "reopenedMeanwhile": "Ezt a beszélgetést időközben máshol már újranyitották.",
     "failed": "Nem sikerült módosítani a beszélgetést. Próbáld újra.",
     "suggestFailed": "Nem sikerült elküldeni a javaslatot. Próbáld újra.",
@@ -113,22 +114,23 @@
     "add": "Reakció hozzáadása",
     "chip": "{{emoji}} reakció, {{count}}",
     "customEmoji": "munkaterületi emoji",
-    "resolve": "Megoldás",
+    "resolve": "Lezárás",
     "sheetTitle": "Reakciók",
-    "tip": "{{names}} <dim>reagált ezzel</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reakciója:</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reakciója:</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Megjelölés olvasatlanként",
     "markRead": "Megjelölés olvasottként",
     "edit": "Szerkesztés",
-    "copyLink": "Hivatkozás másolása",
+    "copyLink": "Link másolása",
     "muteReplies": "Válaszok némítása",
     "unmuteReplies": "Válaszok némításának feloldása",
     "delete": "Törlés"
   },
   "toast": {
-    "linkCopied": "Hivatkozás a vágólapra másolva",
-    "linkCopyFailed": "Nem sikerült a hivatkozás másolása",
+    "linkCopied": "Link a vágólapra másolva",
+    "linkCopyFailed": "Nem sikerült másolni a linket",
     "repliesMuted": "A beszélgetésre érkező válaszok némítva",
     "repliesUnmuted": "A beszélgetésre érkező válaszok némítása feloldva"
   },
@@ -139,12 +141,12 @@
     "viewAll": "Összes megtekintése",
     "newSection": "Új",
     "earlierSection": "Korábbi",
-    "replyPrefix": "Válasz:",
-    "caughtUp": "Mindenről értesült",
+    "replied": "Válasz: {{words}}",
+    "caughtUp": "Nincs új olvasnivaló",
     "noOpen": "Nincsenek nyitott beszélgetések",
     "noMatch": "Nincs a szűrőnek megfelelő beszélgetés",
     "applyFilter": "A beszélgetések megtekintéséhez alkalmazz szűrőket",
-    "resolvedHere": "Ezen az oldalon vannak megoldott beszélgetésszálak",
+    "resolvedHere": "Ezen az oldalon vannak lezárt beszélgetésszálak",
     "filter": "Szűrő",
     "type": "Típus",
     "comments": "Megjegyzések",
@@ -153,7 +155,7 @@
     "open": "Nyitott",
     "unread": "Olvasatlan",
     "read": "Olvasott",
-    "resolved": "Megoldott",
+    "resolved": "Lezárt",
     "people": "Személyek",
     "everyone": "Mindenki",
     "today": "Ma",
@@ -166,8 +168,8 @@
     "remove": "Fájl eltávolítása",
     "slideBack": "Korábbi fájlok megjelenítése",
     "slideOn": "További fájlok megjelenítése",
-    "uploadFailed": "Nem sikerült a {{name}} feltöltése",
-    "failed": "Feltöltés sikertelen",
+    "uploadFailed": "Nem sikerült feltölteni: {{name}}",
+    "failed": "Nem sikerült feltölteni",
     "limit_one": "Egy megjegyzéshez legfeljebb {{count}} fájl csatolható",
     "limit_other": "Egy megjegyzéshez legfeljebb {{count}} fájl csatolható",
     "limitOk": "OK",
@@ -194,13 +196,13 @@
     "hideReplies": "Válaszok elrejtése"
   },
   "draft": {
-    "unfinished": "Befejezi a megjegyzés piszkozatát?",
+    "unfinished": "Befejezed a megkezdett megjegyzésedet?",
     "unfinishedDetail": "Az új megjegyzés lecseréli az éppen írt piszkozatot, amely törlődik.",
-    "back": "Vissza a tervezethez",
-    "commentingEnded": "Ezen az oldalon már nem lehet hozzászólni.",
+    "back": "Vissza a piszkozathoz",
+    "commentingEnded": "Ezen az oldalon már nem írhatsz megjegyzést",
     "copyWords": "A beírt szöveg másolása"
   },
   "property": {
-    "title": "{{name}} megjegyzései"
+    "title": "Megjegyzések ehhez: {{name}}"
   }
 }

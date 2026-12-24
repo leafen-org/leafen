@@ -396,7 +396,7 @@ func readPublicMutationState(
 	if err := populatePublicMutationInheritedWebLink(ctx, app, authorization.Workspace.PrincipalID, &state); err != nil {
 		return publicMutationState{}, err
 	}
-	state.ViewerRole = publicMutationRoleFor(authorization.AccessRole)
+	state.ViewerRole = publicMutationRoleFor(authorization.apartFromHold().AccessRole)
 	// Read as it is, changed once restored (refusePublicMutationInTrash).
 	if state.InTrash, err = pageInTrashPath(app, state.PageID); err != nil {
 		return publicMutationState{}, err

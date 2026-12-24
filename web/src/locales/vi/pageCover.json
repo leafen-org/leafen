@@ -1,11 +1,11 @@
 {
   "actions": {
-    "changeCover": "Thay đổi",
-    "reposition": "Thay đổi vị trí",
+    "changeCover": "Đổi",
+    "reposition": "Đổi vị trí",
     "remove": "Xóa",
     "uploadFile": "Tải tệp lên",
-    "uploading": "Đang tải lên...",
-    "submit": "Gửi",
+    "uploading": "Đang tải lên…",
+    "submit": "Áp dụng",
     "savePosition": "Lưu vị trí"
   },
   "tabs": {
@@ -28,10 +28,10 @@
     "invalid": "Chọn tệp hình ảnh"
   },
   "reposition": {
-    "hint": "Kéo hình ảnh để định vị lại"
+    "hint": "Kéo hình ảnh để đổi vị trí"
   },
   "progress": {
-    "preparing": "Đang chuẩn bị...",
+    "preparing": "Đang chuẩn bị…",
     "finalizing": "Đang hoàn tất",
     "complete": "Hoàn tất",
     "uploading": "Đang tải lên"
@@ -40,44 +40,44 @@
     "downloadFailed": "Không thể tải ảnh bìa xuống"
   },
   "aria": {
-    "pageCover": "Bìa trang",
+    "pageCover": "Ảnh bìa trang",
     "coverVerticalPosition": "Vị trí dọc ảnh bìa",
     "positionFromTop": "{{position}}% từ trên xuống",
     "closeCoverMenu": "Đóng menu ảnh bìa",
-    "changePageCover": "Cập nhật ảnh bìa của trang",
-    "repositionPageCover": "Thay đổi vị trí ảnh bìa",
+    "changePageCover": "Cập nhật ảnh bìa trang",
+    "repositionPageCover": "Điều chỉnh vị trí ảnh bìa",
     "removePageCover": "Xóa ảnh bìa trang",
     "changeCoverDialog": "Đổi ảnh bìa",
     "coverSource": "Nguồn ảnh bìa",
     "uploadFromDevice": "Tải ảnh bìa lên từ thiết bị này",
-    "uploadingFile": "Đang tải {{fileName}} lên",
+    "uploadingFile": "Đang tải lên {{fileName}}",
     "coverImageLink": "Liên kết ảnh bìa",
-    "downloadCoverImage": "Tải ảnh bìa xuống"
+    "downloadCoverImage": "Tải xuống ảnh bìa"
   },
   "credit": {
     "photoBy": "Ảnh của"
   },
   "gallery": {
-    "colors": "Màu & Gradient",
+    "colors": "Màu và chuyển sắc",
     "landscapes": "Phong cảnh Leafen",
     "textures": "Họa tiết Leafen",
     "space": "Vũ trụ Leafen",
     "color1": "Đỏ",
     "color2": "Vàng",
-    "color3": "Xanh lam",
+    "color3": "Xanh dương",
     "color4": "Be",
-    "gradient1": "Gradient 1",
-    "gradient2": "Gradient 2",
-    "gradient3": "Gradient 3",
-    "gradient4": "Gradient 4",
-    "gradient5": "Gradient 5",
-    "gradient6": "Gradient 6",
-    "gradient7": "Gradient 7",
-    "gradient8": "Gradient 8",
-    "gradient9": "Gradient 9",
-    "gradient10": "Gradient 10",
-    "gradient11": "Gradient 11",
-    "gradient12": "Gradient 12",
+    "gradient1": "Chuyển sắc 1",
+    "gradient2": "Chuyển sắc 2",
+    "gradient3": "Chuyển sắc 3",
+    "gradient4": "Chuyển sắc 4",
+    "gradient5": "Chuyển sắc 5",
+    "gradient6": "Chuyển sắc 6",
+    "gradient7": "Chuyển sắc 7",
+    "gradient8": "Chuyển sắc 8",
+    "gradient9": "Chuyển sắc 9",
+    "gradient10": "Chuyển sắc 10",
+    "gradient11": "Chuyển sắc 11",
+    "gradient12": "Chuyển sắc 12",
     "landscapes1": "Rặng núi đêm",
     "landscapes2": "Buổi tối ấm áp",
     "landscapes3": "Đồi xanh",
@@ -92,10 +92,10 @@
     "space4": "Quỹ đạo hồng"
   },
   "unsplash": {
-    "search": "Tìm kiếm hình ảnh…",
+    "search": "Tìm hình ảnh…",
     "select": "Chọn ảnh của {{author}}: {{description}}",
     "loading": "Đang tải ảnh…",
-    "applying": "Đang áp dụng bìa…",
+    "applying": "Đang áp dụng ảnh bìa…",
     "empty": "Không tìm thấy hình ảnh nào. Hãy thử tìm kiếm khác.",
     "error": "Không thể tải ảnh. Hãy thử lại.",
     "rateLimited": "Tìm kiếm hình ảnh đã đạt giới hạn tần suất. Vui lòng thử lại sau.",
@@ -104,6 +104,6 @@
     "previous": "Ảnh trước"
   },
   "picker": {
-    "title": "Bìa trang"
+    "title": "Ảnh bìa trang"
   }
 }

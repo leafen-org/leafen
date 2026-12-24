@@ -1,6 +1,6 @@
 {
   "partial": "Noen dokumenter her blir bare delvis gjennomsøkt",
-  "searchPlaceholder": "Søk i {{workspace}}…",
+  "searchPlaceholder": "Søk i {{workspace}} …",
   "scope": {
     "label": "Alle arbeidsområder",
     "tip": "Søk i alle arbeidsområder du er medlem av",
@@ -16,37 +16,37 @@
     "favorites": "Favoritter",
     "results": "Resultater"
   },
-  "searchingDetail": "Søker …",
+  "searchingDetail": "Søker …",
   "searchingPageContent": "Søker i sideinnholdet …",
   "indexBacklog": "Noen nylige endringer blir fortsatt indeksert og vises kanskje ikke ennå.",
-  "noPagesFound": "Ingen sider funnet",
+  "noPagesFound": "Fant ingen sider",
   "contentState": {
     "label": "Innhold",
-    "active": "Alle sider (unntatt arkiverte)",
+    "active": "Alle sider (uten arkiverte)",
     "archived": "Kun arkiverte sider",
-    "all": "Alle sider (inkludert arkiverte)",
-    "verified": "Bare verifiserte sider"
+    "all": "Alle sider (med arkiverte)",
+    "verified": "Kun bekreftede sider"
   },
   "filters": {
     "label": "Søkefiltre",
     "titleOnly": "Bare tittel",
     "createdBy": "Opprettet av",
     "teamspace": "Teamområde",
-    "in": "Søk i",
+    "in": "I",
     "date": "Dato",
     "sort": "Sorter",
     "count": "{{label}} · {{count}}",
     "me": "Meg",
     "searchPeople": "Søk etter personer",
-    "searchPages": "Søk sider",
+    "searchPages": "Søk etter sider",
     "show": "Vis filtre",
     "hide": "Skjul filtre",
     "add": "Filtrer",
-    "inEmpty": "Søk i",
-    "searchTeamspaces": "Søk i teamområder",
+    "inEmpty": "I",
+    "searchTeamspaces": "Søk etter teamområder",
     "remove": "Fjern",
     "clearChosen": "Tøm",
-    "noPages": "Ingen resultater",
+    "noPages": "Ingen treff",
     "unchoose": "Fjern {{name}}",
     "sheet": "Filtre",
     "sortBy": "Sorter etter"
@@ -70,27 +70,27 @@
   },
   "databaseBadge": "Database",
   "templateBadge": "Mal",
-  "currentPage": "Gjeldende side",
+  "currentPage": "Denne siden",
   "resultsHead": "Søkeresultater",
   "resultsCount": "Søkeresultater ({{count}})",
   "resultsCountMore": "Søkeresultater ({{count}}+)",
   "editedAt": "Redigert {{time}}",
   "editedTime": {
-    "now": "Akkurat nå",
-    "minutes": "for {{minutes}}m siden",
-    "hours": "for {{hours}}t siden",
-    "days": "for {{days}}d siden"
+    "now": "akkurat nå",
+    "minutes": "for {{minutes}} min siden",
+    "hours": "for {{hours}} t siden",
+    "days": "for {{days}} d siden"
   },
   "highlights": {
-    "label": "Høydepunkter",
-    "show": "Vis uthevingsrute",
-    "hide": "Skjul uthevingsrute",
+    "label": "Uthevinger",
+    "show": "Vis uthevingspanel",
+    "hide": "Skjul uthevingspanel",
     "copyLink": "Kopier lenke",
-    "copiedLink": "Lenke kopiert",
+    "copiedLink": "Lenken er kopiert",
     "open": "Åpne"
   },
   "footer": {
-    "openInNewTab": "Åpne i en ny fane",
+    "openInNewTab": "Åpne i ny fane",
     "commandSearch": "Kommandosøk",
     "commandSearchEdit": "Klikk for å redigere hurtigtasten",
     "commandSearchTipHeader": "Bruk søk hvor som helst",
@@ -98,10 +98,10 @@
   },
   "settings": {
     "label": "Søkeinnstillinger",
-    "keepFilters": "Behold filtre på tvers av økter"
+    "keepFilters": "Behold filtre mellom økter"
   },
   "noResults": {
-    "title": "Ingen resultater",
+    "title": "Ingen treff",
     "inTrash": "Slettede sider kan ha det du leter etter",
     "searchTrash": "Søk i slettede sider"
   },
@@ -120,7 +120,7 @@
     "audio": "Lyd",
     "video": "Video",
     "bookmark": "Bokmerke",
-    "embed": "Bygg inn",
+    "embed": "Innbygging",
     "table": "Tabell",
     "database": "Database",
     "databasePage": "Database"

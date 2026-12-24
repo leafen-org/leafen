@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -72,10 +73,8 @@ func registerAccount(event *core.RequestEvent) error {
 	// hashed for a new one, before the transaction (password_outside_transaction.go).
 	var existingPassword passwordCheck
 	password := preparedPassword{plain: input.Password}
-	if existing, err := findAccountByEmail(event.App, input.Email); err == nil {
-		if !matchedAccountEmailVerified(existing, input.Email) {
-			existingPassword = checkPassword(existing, input.Password)
-		}
+	if existing, err := findAccountByEmail(event.App, input.Email); err == nil && !matchedAccountEmailVerified(existing, input.Email) {
+		existingPassword = checkPassword(existing, input.Password)
 		// The server's mail may take the address from it, or the account be
 		// made without it (account_email_proof.go).
 		if mailed || input.WithoutEmail {
@@ -85,6 +84,8 @@ func registerAccount(event *core.RequestEvent) error {
 		// An account not read is the server's failure, never a new address.
 		return err
 	} else {
+		// An address an account has is hashed for too: a refusal that comes
+		// before the address counts takes as long there.
 		password = preparePassword(event.App, "users", input.Password)
 	}
 	// A guest invite link shares its pages as it is taken, under their sharing locks.
@@ -93,8 +94,12 @@ func registerAccount(event *core.RequestEvent) error {
 	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
 	asked := askServiceInvitations(event.Request.Context(), event.App, input.Invitation, input.Email)
 	err := event.App.RunInTransaction(func(txApp core.App) error {
-		address := input.Email
-		if existing, err := findAccountByEmail(txApp, input.Email); err == nil {
+		existing, err := findAccountByEmail(txApp, input.Email)
+		taken := err == nil
+		if !taken && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if taken {
 			existingOwnerID = existing.Id
 			if !matchedAccountEmailVerified(existing, input.Email) && existingPassword.holds(existing, input.Password) {
 				record = existing
@@ -104,20 +109,10 @@ func registerAccount(event *core.RequestEvent) error {
 					authAuditMethodPasswordSignup, authAuditPhaseVerify,
 				)
 			}
-			// An invitation the server mailed takes the address from an
-			// account that never proved it (account_email_proof.go); by a
-			// copied one the account is made without it, once its person says
-			// so, its password for when it has an address to log in with.
-			given, err := freeAddressForInvitation(txApp, input.Invitation, input.Email, "", mailed, input.WithoutEmail, asked)
-			if err != nil {
-				return err
-			}
-			if !given {
-				address = ""
-			}
-		} else if !errors.Is(err, sql.ErrNoRows) {
-			return err
 		}
+		// Who may make an account here is asked before whether the address has
+		// one: a server closed to whoever asks says so of every address, and
+		// never which are its people's.
 		admission, err := resolveSignupAdmission(txApp, input.Invitation, input.Email, time.Now(), asked)
 		if err != nil {
 			return err
@@ -130,6 +125,20 @@ func registerAccount(event *core.RequestEvent) error {
 		settings, err := authorizeSelfServiceAccountCreation(txApp, admission)
 		if err != nil {
 			return err
+		}
+		address := input.Email
+		if taken {
+			// An invitation the server mailed takes the address from an
+			// account that never proved it (account_email_proof.go); by a
+			// copied one the account is made without it, once its person says
+			// so, its password for when it has an address to log in with.
+			given, err := freeAddressForInvitation(txApp, input.Invitation, input.Email, "", mailed, input.WithoutEmail, asked)
+			if err != nil {
+				return err
+			}
+			if !given {
+				address = ""
+			}
 		}
 		users, err := txApp.FindCollectionByNameOrId("users")
 		if err != nil {
@@ -218,7 +227,7 @@ func registerAccount(event *core.RequestEvent) error {
 	}
 	if refused {
 		return recordRejectedAuthAttemptWithCause(
-			event, "", input.Email, authAuditMethodPasswordSignup, authAuditPhaseVerify,
+			event, existingOwnerID, input.Email, authAuditMethodPasswordSignup, authAuditPhaseVerify,
 			failure.Status, failure.Code, failure.Message, diagnosticOperation(event),
 			failure.Stage, failure.CauseCode, err,
 		)
@@ -237,7 +246,7 @@ func registerAccount(event *core.RequestEvent) error {
 		}
 	}
 	if requiresVerification {
-		if err := createAndDeliverAuthMessage(event, record, authMessageVerification); err != nil {
+		if err := sendSignupVerification(event, record); err != nil {
 			return authEmailDeliveryAPIError(event, "Couldn't send the verification email.", err)
 		}
 		return event.JSON(http.StatusAccepted, registrationVerificationResponse{VerificationRequired: true})
@@ -264,10 +273,11 @@ func loginAccount(event *core.RequestEvent) error {
 	}
 	replay, replayOK := passwordLoginReplayIdentity(input)
 	if !replayOK {
+		requestID := strings.TrimSpace(input.RequestID)
 		return recordRejectedAuthAttempt(
 			event, "", input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
 			http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the login details.",
-				newIDProblem("requestId", strings.TrimSpace(input.RequestID), maxAuthLoginRequestIDRunes)),
+				cmp.Or(serverRequestIDProblem(requestID), newIDProblem("requestId", requestID, maxAuthLoginRequestIDRunes))),
 		)
 	}
 	metadata := browserSessionMetadataFromEvent(event)
@@ -329,26 +339,33 @@ func loginAccount(event *core.RequestEvent) error {
 	if storageFailure(err) {
 		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
 	}
+	checked, wait, accountID := false, personCheckWait{}, ""
 	if err != nil {
-		// No account of the address, so none to count by: refused as a wrong password is.
-		_, err = signIn()
+		// No account of the address: refused as a wrong password is, as slowly
+		// and counted alike (sign_in_no_account.go), so nothing tells there is none.
+		err = countedNoAccountCheck(event.App, input.Email, func() error {
+			checked = true
+			checkNoAccountPassword(event.App, input.Password)
+			_, err := signIn()
+			return err
+		})
 	} else {
-		checked, wait := false, personCheckWait{}
-		err = countedCheck(event.App, account.Id, func() (bool, error) {
+		accountID = account.Id
+		err = countedCheck(event.App, accountID, func() (bool, error) {
 			checked = true
 			password = checkPassword(account, input.Password)
 			return signIn()
 		})
-		if errors.As(err, &wait) {
-			event.Response.Header().Set("Retry-After", strconv.Itoa(wait.seconds()))
-			return recordRejectedAuthAttempt(
-				event, account.Id, input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
-				http.StatusTooManyRequests, errorCodePasswordWait, "Too many wrong passwords or codes for this account; try again later.",
-			)
-		}
-		if err != nil && !checked {
-			return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
-		}
+	}
+	if errors.As(err, &wait) {
+		event.Response.Header().Set("Retry-After", strconv.Itoa(wait.seconds()))
+		return recordRejectedAuthAttempt(
+			event, accountID, input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
+			http.StatusTooManyRequests, errorCodePasswordWait, "Too many wrong passwords or codes for this account; try again later.",
+		)
+	}
+	if err != nil && !checked {
+		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
 	}
 	if errors.Is(err, errLoginCredentials) {
 		return recordRejectedAuthAttempt(

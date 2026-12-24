@@ -277,7 +277,7 @@ func readPersonFormOptions(
 	// What the respondent typed narrows the people to those whose name has it.
 	named := ""
 	if cursor.Snapshot.Query != "" {
-		named = ` WHERE [[candidate]].[[user_id]] IN (SELECT [[id]] FROM {{users}} WHERE lower([[name]]) LIKE {:search} ESCAPE '\')`
+		named = ` WHERE [[candidate]].[[user_id]] IN (SELECT [[id]] FROM {{users}} WHERE leafen_folded([[name]]) LIKE {:search} ESCAPE '\')`
 	}
 	err := app.DB().NewQuery(`
 		SELECT [[candidate]].[[user_id]] FROM (
@@ -373,7 +373,7 @@ func readRelationFormOptions(
 	// What the respondent typed narrows the pages to those whose title has it.
 	titled := ""
 	if cursor.Snapshot.Query != "" {
-		titled = ` AND lower(COALESCE(json_extract([[title]].[[value]], '$'), '')) LIKE {:search} ESCAPE '\'`
+		titled = ` AND leafen_folded(COALESCE(json_extract([[title]].[[value]], '$'), '')) LIKE {:search} ESCAPE '\'`
 	}
 	// The list's filter: the pages not archived, all, the verified or the
 	// archived ones.
@@ -495,7 +495,7 @@ func finishRelationFormOptionWindow(
 	}, nil
 }
 
-// formOptionSearch is a lower-cased LIKE pattern holding what was typed.
+// formOptionSearch is a LIKE pattern holding what was typed, folded as search folds it (leafen_folded).
 func formOptionSearch(query string) string {
-	return "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.ToLower(query)) + "%"
+	return "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(foldSearchText(query)) + "%"
 }

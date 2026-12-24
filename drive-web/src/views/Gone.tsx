@@ -1,6 +1,7 @@
 // What an address shows once its item was deleted forever, to someone who
-// saw it, as the original's: a file's says the file isn't there and points
-// to the drive; a folder's is the server's plain page that it found nothing.
+// saw it: a file's says the file isn't there and points to the drive; a
+// folder's is the server's plain page that it found nothing.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useEffect } from "react";
 import { t } from "../i18n";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
@@ -30,7 +31,7 @@ export function Gone({ folder = false }: { folder?: boolean }) {
         <div className="gone-box">
           <p><strong>{t("gone.useDrive")}</strong></p>
           <p>{t("gone.useDriveBody")}</p>
-          <p>{t("gone.learnBefore")}<a href="/drive/">{home}</a>{t("gone.learnMore")}</p>
+          <p>{sentencePlaces({ address: <a href="/drive/">{home}</a> }, (at) => t("gone.filesAt", at))}</p>
         </div>
       </div>
     </main>

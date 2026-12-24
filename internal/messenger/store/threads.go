@@ -7,7 +7,8 @@ import (
 )
 
 // The threads a person follows: those they began or replied in, were named
-// in, or chose to, less those they stopped following.
+// in, or chose to — one, or every one of a conversation —, less those they
+// stopped following.
 
 // What thread_subscriptions says of a person and a thread: they stopped
 // following it, follow it, or have only read it.
@@ -31,9 +32,21 @@ func (w *Writer) FollowThread(user, conversation, thread int64, follow, asked bo
 	return err
 }
 
+// followEveryThread has whoever follows every thread of a conversation
+// follow this one, as someone else replies in it; but for those who stopped
+// following it.
+func (w *Writer) followEveryThread(conversation, thread, sender int64, at time.Time) error {
+	_, err := w.exec(`INSERT INTO thread_subscriptions (user, conversation, thread_ts, subscribed, updated_at)
+		SELECT cm.user, cm.conversation, ?2, ?5, ?4 FROM conversation_members AS cm INDEXED BY conversation_members_followers
+		WHERE cm.conversation = ?1 AND cm.follow_threads = 1 AND cm.user != ?3
+		ON CONFLICT (user, conversation, thread_ts) DO UPDATE SET subscribed = ?5, updated_at = ?4 WHERE subscribed = ?6`,
+		conversation, thread, sender, at.Unix(), threadFollowed, threadOnlyRead)
+	return err
+}
+
 // Follows says whether a person follows a thread: one they began, before its
-// first reply too (they hear of it, as Slack's writer does), or replied in,
-// unless they said otherwise.
+// first reply too (its writer hears of it), or replied in, unless they said
+// otherwise.
 func (store *Store) Follows(ctx context.Context, user, conversation, thread int64) (bool, error) {
 	follows, err := store.FollowsAll(ctx, user, conversation, []int64{thread})
 	return follows[thread], err
@@ -70,25 +83,77 @@ func (store *Store) FollowsAll(ctx context.Context, user, conversation int64, th
 	return follows, rows.Err()
 }
 
-// FollowedThread is one of them: where it is, how far its person read it.
+// ThreadWaiting is how far a person has read a thread, and how many of its
+// replies wait for them: none where nothing of it is unread among their
+// activity.
+type ThreadWaiting struct {
+	Read   int64
+	Unread int
+}
+
+// ThreadsWaiting are a person's of a conversation's threads, by the thread's time.
+func (store *Store) ThreadsWaiting(ctx context.Context, user, conversation int64, threads []int64) (map[int64]ThreadWaiting, error) {
+	waiting := map[int64]ThreadWaiting{}
+	if len(threads) == 0 {
+		return waiting, nil
+	}
+	listed, err := json.Marshal(threads)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := store.db.QueryContext(ctx, `SELECT t.value, ifnull(s.last_read, 0), CASE WHEN EXISTS (SELECT 1 FROM activity INDEXED BY activity_place
+				WHERE user = ?1 AND conversation = ?2 AND thread_ts = t.value AND read_at IS NULL AND cleared_at IS NULL AND kind IN ('thread_v2', 'at_user', 'at_channel', 'at_everyone', 'keyword'))
+			THEN (SELECT count(*) FROM messages WHERE conversation = ?2 AND thread_ts = t.value AND ts != t.value AND ts > ifnull(s.last_read, 0) AND user != ?1 AND deleted_at IS NULL) ELSE 0 END
+		FROM json_each(?3) AS t LEFT JOIN thread_subscriptions AS s ON s.user = ?1 AND s.conversation = ?2 AND s.thread_ts = t.value`,
+		user, conversation, string(listed))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var thread int64
+		one := ThreadWaiting{}
+		if err := rows.Scan(&thread, &one.Read, &one.Unread); err != nil {
+			return nil, err
+		}
+		waiting[thread] = one
+	}
+	return waiting, rows.Err()
+}
+
+// FollowedThread is one of them: where it is, how far its person read it, and
+// whether something in it still waits for them, as their activity says.
 type FollowedThread struct {
 	Conversation, Thread int64
 	Latest, Read         int64
+	Unread               bool
 }
 
-// FollowedThreads are a person's, the one with the latest reply first, from
-// before a time on; what is said with an app one talks with is had there
-// alone.
-func (store *Store) FollowedThreads(ctx context.Context, user, before int64, limit int) ([]FollowedThread, error) {
+// ThreadsBefore is where a page of someone's threads goes on from: after the
+// one with this latest reply, among the unread ones or, those all given, the rest.
+type ThreadsBefore struct {
+	Unread bool
+	Latest int64
+}
+
+// FollowedThreads are a person's, those with something unread before the rest,
+// each lot by its latest reply, the newest first, from a place on; what is
+// said with an app one talks with is had there alone.
+func (store *Store) FollowedThreads(ctx context.Context, user int64, before ThreadsBefore, limit int) ([]FollowedThread, error) {
 	rows, err := store.db.QueryContext(ctx, `WITH mine AS (
 			SELECT DISTINCT conversation, thread_ts FROM messages INDEXED BY messages_sender WHERE user = ?1 AND thread_ts IS NOT NULL AND deleted_at IS NULL
-			UNION SELECT conversation, thread_ts FROM thread_subscriptions WHERE user = ?1 AND subscribed = 1)
-		SELECT m.conversation, m.ts, m.latest_reply, ifnull(s.last_read, 0)
-		FROM mine JOIN messages AS m ON m.conversation = mine.conversation AND m.ts = mine.thread_ts
-		JOIN conversation_members AS cm ON cm.conversation = m.conversation AND cm.user = ?1
-		LEFT JOIN thread_subscriptions AS s ON s.user = ?1 AND s.conversation = m.conversation AND s.thread_ts = m.ts
-		WHERE m.reply_count > 0 AND m.subtype != 'assistant_app_thread' AND m.latest_reply < ?2 AND ifnull(s.subscribed, 2) != 0
-		ORDER BY m.latest_reply DESC LIMIT ?3`, user, before, limit)
+			UNION SELECT conversation, thread_ts FROM thread_subscriptions WHERE user = ?1 AND subscribed = 1),
+		waiting AS MATERIALIZED (SELECT DISTINCT conversation, thread_ts FROM activity WHERE user = ?1 AND read_at IS NULL AND cleared_at IS NULL
+			AND thread_ts IS NOT NULL AND kind IN ('thread_v2', 'at_user', 'at_channel', 'at_everyone', 'keyword')),
+		followed AS (SELECT m.conversation, m.ts, m.latest_reply, ifnull(s.last_read, 0) AS last_read,
+				EXISTS (SELECT 1 FROM waiting AS a WHERE a.conversation = m.conversation AND a.thread_ts = m.ts) AS unread
+			FROM mine JOIN messages AS m ON m.conversation = mine.conversation AND m.ts = mine.thread_ts
+			JOIN conversation_members AS cm ON cm.conversation = m.conversation AND cm.user = ?1
+			LEFT JOIN thread_subscriptions AS s ON s.user = ?1 AND s.conversation = m.conversation AND s.thread_ts = m.ts
+			WHERE m.reply_count > 0 AND m.subtype != 'assistant_app_thread' AND ifnull(s.subscribed, 2) != 0)
+		SELECT conversation, ts, latest_reply, last_read, unread FROM followed
+		WHERE unread < ?2 OR unread = ?2 AND latest_reply < ?3
+		ORDER BY unread DESC, latest_reply DESC LIMIT ?4`, user, before.Unread, before.Latest, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +161,7 @@ func (store *Store) FollowedThreads(ctx context.Context, user, before int64, lim
 	threads := []FollowedThread{}
 	for rows.Next() {
 		one := FollowedThread{}
-		if err := rows.Scan(&one.Conversation, &one.Thread, &one.Latest, &one.Read); err != nil {
+		if err := rows.Scan(&one.Conversation, &one.Thread, &one.Latest, &one.Read, &one.Unread); err != nil {
 			return nil, err
 		}
 		threads = append(threads, one)

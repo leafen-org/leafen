@@ -1,7 +1,7 @@
-// What stands beside a file's Share button, as the original's: while someone
-// waits for an answer to their request a dot is on the button, and under the
-// arrow beside it are the quick things — answer the request, copy the link,
-// mail the file — and who can open it now.
+// What stands beside a file's Share button: while someone waits for an answer
+// to their request a dot is on the button, and under the arrow beside it are
+// the quick things — answer the request, copy the link, mail the file — and who
+// can open it now.
 import { useEffect, useState } from "react";
 import { api, type AccessProposal, type DriveFile } from "../api";
 import { useActions } from "../files/actions";
@@ -14,13 +14,16 @@ import { sharingApi } from "./sharingApi";
 
 type Beside = Awaited<ReturnType<typeof sharingApi.beside>>;
 
-/** Opens a letter that mails a file to the people it is shared with — those of `only`'s addresses, where given — or, for someone who may not share it, the link to send. */
+/**
+ * Opens a letter that mails a file to the people it is shared with — those of `only`'s addresses, where given; of a file no one else has yet, to
+ * whoever is picked in it — or, for someone who may not share it, the link to send.
+ */
 export function useEmailFile(): (file: DriveFile, only?: string[]) => void {
   const { openDialog } = useDrive();
   const actions = useActions();
   return (file, only) =>
     file.capabilities?.canShare !== false
-      ? openDialog(<LetterFor item={file} only={only} title={t("share.letterTitle")} />)
+      ? openDialog(<LetterFor item={file} only={only} title={t(file.shared ? "share.letterTitle" : "share.emailFile")} />)
       : actions.share(file);
 }
 
@@ -48,15 +51,16 @@ export function useQuickShare(file: DriveFile | null): { items: MenuItem[]; wait
   if (!file) return { items: [], waiting: 0, outside: false };
   const general = beside.leafenGeneral?.type;
   const who = general === "anyone" ? t("share.anyone") : general === "domain" ? openedTo(beside.leafenGeneral ?? {}, organization) : t(file.shared ? "share.someCanOpen" : "share.onlyYou");
-  const answer: MenuItem[] = requests.length ? [{ label: t("share.requestsCount", { count: requests.length }), icon: "share", onSelect: () => actions.share(file, requests[0].proposalId) }] : [];
+  const count = requests.length;
+  const badge = { text: String(count), said: t("share.requestsCount", { count }) };
+  const answer: MenuItem[] = count ? [{ label: t("share.requests"), badge, icon: "share", onSelect: () => actions.share(file, requests[0].proposalId) }] : [];
   return {
     items: [
       ...answer,
       { label: t("share.copyLink"), icon: "link", onSelect: () => void actions.copyLink([file]) },
-      // A file of one's own alone has no one to mail it to.
-      ...(file.shared ? [{ label: t("share.emailFile"), icon: "mail" as const, onSelect: () => email(file) }] : []),
+      { label: t("share.emailFile"), icon: "mail", onSelect: () => email(file) },
       "separator",
-      { label: who, icon: general === "anyone" ? "globe" : general === "domain" ? "building" : file.shared ? "people" : "lock", disabled: !mayShare, onSelect: () => actions.share(file) },
+      { label: who, heading: true },
     ],
     waiting: requests.length,
     // Whether such a file is marked is the organization's to say.

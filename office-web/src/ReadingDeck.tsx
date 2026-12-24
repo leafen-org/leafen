@@ -1,20 +1,20 @@
-// A deck only read, laid out as the original's viewer lays it out: the
-// filmstrip down the side, one slide at a time — the wheel and Page Down
-// going to the next —, its speaker notes under it, and under the filmstrip
-// the buttons for the grid of all the slides and for hiding the filmstrip.
-// View › Show speaker notes and Show filmstrip turn the two on and off, as
-// the person keeps them in the editors (viewKept.ts); Grid view, and its
-// keys, shows every slide to pick one. Nothing of it changes the file: it is
-// drawn by what draws the deck read (the light view's pptx-renderer), its
+// A deck only read: the filmstrip down the side, one slide at a time — the
+// wheel and Page Down going to the next —, its speaker notes under it, and
+// under the filmstrip the buttons for the grid of all the slides and for hiding
+// the filmstrip. View › Show speaker notes and Show filmstrip turn the two on
+// and off, as the person keeps them in the editors (viewKept.ts); Grid view,
+// and its keys, shows every slide to pick one. Nothing of it changes the file:
+// it is drawn by what draws the deck read (the light view's pptx-renderer), its
 // notes read from the file (deckFile.ts).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AppsIcon, CaretLeftIcon, CaretRightIcon } from "@leafen/shared-web/icons";
 import { slideNotes, slideWidthOf } from "./deckFile";
 import { t, type MessageKey } from "./i18n";
+import { useBesidePage } from "./menus/besidePage";
 import { keepView, keptView, viewFromAccount } from "./menus/viewKept";
 import type { Line } from "./menus/types";
-import { vendor } from "./read";
+import { asTheFileReads, vendor } from "./read";
 import { slideShown } from "./readingShow";
 import { ReadingBuilder, type Drawer } from "./ReadingBuilder";
 import "./reading-deck.css";
@@ -42,6 +42,7 @@ function useThumbnails(on: boolean, base: string | null, bytes: () => Uint8Array
     // Out of sight: what draws them small lays a slide out at its own size first, in a box it places itself.
     const room = Object.assign(document.createElement("div"), { className: "deck-drawing-room" });
     const drawn = room.appendChild(document.createElement("div"));
+    asTheFileReads(room);
     document.body.append(room);
     void (async () => {
       const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = (await import(/* @vite-ignore */ vendor(base, "pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js"))) as Renderer;
@@ -78,7 +79,7 @@ function Thumbnail({ viewer, index, width }: { viewer: Viewer | null; index: num
     };
   }, [viewer, index, width]);
   const height = viewer ? (width * viewer.slideHeight) / Math.max(1, viewer.slideWidth) : (width * 9) / 16;
-  return <div className="deck-thumb-face" ref={box} style={{ width, height }} />;
+  return <div dir="ltr" className="deck-thumb-face" ref={box} style={{ width, height }} />;
 }
 
 /**
@@ -125,19 +126,19 @@ export type ReadingDeck = {
   grid: Line;
   notes: Line;
   strip: Line;
-  /** View's zoom, as the original viewer's: Fit, the sizes, zooming in and out; and its toolbar's list. */
+  /** View's zoom: Fit, the sizes, zooming in and out; and its toolbar's list. */
   zoom: Line[];
   zoomTools: Line[];
   /** What is drawn in the stage beside the deck read. */
   node: ReactNode;
 };
 
-/** The sizes the original's zoom offers, and the one Mod+0 goes to. */
+/** The sizes the zoom offers, and the one Mod+0 goes to. */
 const sizes = [50, 75, 90, 100, 125, 150, 200];
 
 export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string | null; bytes: () => Uint8Array | null }): ReadingDeck {
   const kept = keptView("pptx");
-  const [strip, setStrip] = useState(kept.thumbnails ?? true);
+  const [strip, toggleStrip] = useBesidePage("pptx", on);
   const [notesShown, setNotesShown] = useState(kept.notes ?? true);
   const [grid, setGrid] = useState(false);
   // Theme builder, open over the slides: while it is, the filmstrip, the notes and the grid wait (ReadingBuilder.tsx).
@@ -156,7 +157,6 @@ export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string 
     if (!on) return;
     void viewFromAccount().then(() => {
       const kept = keptView("pptx");
-      setStrip(kept.thumbnails ?? true);
       setNotesShown(kept.notes ?? true);
     });
   }, [on]);
@@ -164,7 +164,7 @@ export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string 
     const file = bytes();
     if (on && file) void slideNotes(file).then(setNotes, () => setNotes([]));
   }, [on, bytes]);
-  // Fit as the deck opens, as the original's; a size picked draws the slide at that share of its own width.
+  // Fit as the deck opens; a size picked draws the slide at that share of its own width.
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const [natural, setNatural] = useState(0);
   useEffect(() => {
@@ -202,7 +202,6 @@ export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string 
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => go(index)));
   }, [go]);
   const toggleGrid = useCallback(() => (state.current.grid ? leaveGrid(at.current) : setGrid(true)), [leaveGrid]);
-  const toggleStrip = useCallback(() => setStrip((was) => (keepView("pptx", "thumbnails", !was), !was)), []);
   // Leaving the theme builder shows the slide shown before it.
   const toggleMaster = useCallback(() => (state.current.master ? (setMaster(false), leaveGrid(at.current)) : (setGrid(false), setMaster(true))), [leaveGrid]);
   state.current = { strip, notesShown, grid, master, zoom };
@@ -267,7 +266,7 @@ export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string 
       )}
       <div className="deck-notes" role="region" aria-label={t("qa.speakerNotes")} hidden={!notesShown || grid}>
         <span className="deck-notes-handle" aria-hidden />
-        <div className="deck-notes-words">{said}</div>
+        <div className="deck-notes-words" dir="auto">{said}</div>
       </div>
       <div className="deck-foot">
         <button type="button" className="round" aria-pressed={grid} title={t("slides.sorter")} aria-label={t("slides.sorter")} onClick={toggleGrid}>

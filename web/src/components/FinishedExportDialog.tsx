@@ -13,6 +13,7 @@ import { workspaceExportService } from "@/lib/workspaceExportService";
 import { saveFinishedExport } from "./nativeExport";
 import { ExportJobCard, ExportJobCardLoading } from "./ExportJobCard";
 import {
+  workspaceExportEndedOutside,
   workspaceExportFailureMessage,
   workspaceExportJobCanRetry,
   workspaceExportJobIsActive,
@@ -90,12 +91,18 @@ export function FinishedExportDialog({ session, workspaceId, workspaceName, jobI
     }
   }
 
+  // An archive that leads to databases outside its page is made anew with them.
+  const together = workspaceExportEndedOutside(job) && job?.canIncludeOutside === true;
+
   async function retry() {
     if (!job || busy) return;
     setAction("retry");
     setError("");
     try {
-      const restarted = (await workspaceExportService.retry(session, workspaceId, job.id)).job;
+      const restarted = (together
+        ? await workspaceExportService.start(session, { workspaceId, format: job.format, scope: job.scope,
+          options: { includeFiles: true, includeLinkedDatabases: true } })
+        : await workspaceExportService.retry(session, workspaceId, job.id)).job;
       setJob(restarted);
       await workspaceExportService.wait(session, workspaceId, restarted, { onProgress: setJob }).then(setJob);
     } catch (cause) {
@@ -120,6 +127,11 @@ export function FinishedExportDialog({ session, workspaceId, workspaceName, jobI
           <button type="button" className={dialogStyles.secondary} onClick={onClose} disabled={busy}>
             {t("common:actions.close")}
           </button>
+          {together ? (
+            <button type="button" className={dialogStyles.primary} onClick={() => void retry()} disabled={busy}>
+              {t("pageExport:exportTogether")}
+            </button>
+          ) : null}
           {job && workspaceExportJobCanRetry(job) ? (
             <button type="button" className={dialogStyles.secondary} onClick={() => void retry()} disabled={busy}>
               {action === "retry" ? t("sidebar:workspaceExportRetrying") : t("sidebar:workspaceExportRetry")}

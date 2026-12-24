@@ -20,21 +20,21 @@
   "wholeWorkspace": "Todo o espaço de trabalho",
   "kinds": {
     "viewedLog": "leu o registro de leitura",
-    "watchOn": "ativou a gravação",
-    "watchOff": "desativou a gravação",
+    "watchOn": "ativou o registro de visualizações",
+    "watchOff": "desativou o registro de visualizações",
     "readersCompliance": "limitou este registro a administradores de conformidade",
     "readersFullAccess": "permitiu que todos com acesso completo vissem este registro"
   },
   "via": {
-    "appOpen": "Aberto no aplicativo",
-    "appList": "Exibido em uma lista no aplicativo",
+    "appOpen": "Aberto no app",
+    "appList": "Exibido em uma lista no app",
     "api": "API",
     "apiClient": "API · {{client}}",
     "mcp": "Agente",
     "mcpClient": "Agente · {{client}}",
     "share": "Link de compartilhamento",
-    "export": "Exportar",
+    "export": "Exportação",
     "fileLink": "Link do arquivo",
-    "app": "Aplicativo"
+    "app": "App"
   }
 }

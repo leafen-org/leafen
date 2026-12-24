@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -19,12 +20,16 @@ var channelIDRule = regexp.MustCompile(`^[CGD][A-Z0-9]{2,30}$`)
 // userIDRule is a person's (or a bot's) ID as a preference names one.
 var userIDRule = regexp.MustCompile(`^[UWB][A-Z0-9]{2,30}$`)
 
-// vipIDRule is a VIP's ID: a person's, a bot's, or a workflow's (Wf…), as
-// Slack's VIP list takes people, apps and workflows.
+// vipIDRule is a VIP's ID: a person's, a bot's, or a workflow's (Wf…): the list
+// takes people, apps and workflows.
 var vipIDRule = regexp.MustCompile(`^(?:[UWB][A-Z0-9]{2,30}|Wf[A-Z0-9]{2,30})$`)
 
 // fileIDRule is a file's ID as a preference names one.
 var fileIDRule = regexp.MustCompile(`^F[A-Z0-9]{2,30}$`)
+
+// listViewRule is a list and a view of it — the one it opens on for them, or
+// one they pinned —, "F…:View…".
+var listViewRule = regexp.MustCompile(`^F[A-Z0-9]{2,30}:View[A-Z0-9]{2,30}$`)
 
 // listPrefs are the preferences that are lists, of people, of
 // conversations or of files, by the IDs each takes: comma separated, as
@@ -32,6 +37,7 @@ var fileIDRule = regexp.MustCompile(`^F[A-Z0-9]{2,30}$`)
 // (☆ — the Files tab's Starred).
 var listPrefs = map[string]*regexp.Regexp{
 	"vip_users": vipIDRule, "hidden_users": userIDRule, "search_exclude": channelIDRule, "alone_channels": channelIDRule, "unsuggested_channels": channelIDRule, "starred_files": fileIDRule,
+	"list_default_views": listViewRule, "list_pinned_views": listViewRule,
 }
 
 // mostListed is how long a list may be, written: some thousands in it.
@@ -43,19 +49,20 @@ func listIn(rule *regexp.Regexp) func(string) bool {
 	}
 }
 
-// prefRules are the preferences a person keeps on the server, by Slack's
-// names, and the values each takes: the emoji skin tone they picked
-// ("1" the default chosen, "2"–"6" Slack's skin-tone-2…6; "" none chosen),
-// so every device of theirs shows emoji in it; their keywords, comma
-// separated (highlight_words); and what their Activity shows — direct
-// messages, channels set to every new post, to-dos' reminders ("0" not,
-// "" as by default, shown).
+// prefRules are the preferences a person keeps on the server, by their names,
+// and the values each takes: the emoji skin tone they picked ("1" the default
+// chosen, "2"–"6" skin-tone-2…6; "" none chosen), so every device of theirs
+// shows emoji in it; their keywords, comma separated (highlight_words); and
+// what their Activity shows — direct messages, channels set to every new post,
+// to-dos' reminders ("0" not, "" as by default, shown).
 var prefRules = map[string]func(string) bool{
 	"preferred_skin_tone": func(value string) bool { return value == "" || (len(value) == 1 && value[0] >= '1' && value[0] <= '6') },
 	"highlight_words":     func(value string) bool { return utf8.RuneCountInString(value) <= 1000 },
 	"activity_dms":        onOff,
 	"activity_all_posts":  onOff,
 	"activity_todos":      onOff,
+	// The views they made of it, tabs beside its own (activity_views.go).
+	"activity_views": activityViewsOK,
 	// Working hours (Do Not Disturb's schedule) and the time zone they're
 	// in; how a conversation left at its default is heard of.
 	"dnd_enabled":    trueOrFalse,
@@ -70,6 +77,8 @@ var prefRules = map[string]func(string) bool{
 	// default, on) and outside working hours ("" as by default, off).
 	prefFocusStatus: trueOrFalse,
 	prefOffHours:    trueOrFalse,
+	// The statuses set lately, offered again (status_recents.go).
+	recentStatusesPref: recentStatusesRule,
 	// Asked for a picture's words as one is uploaded ("" as by default, not).
 	"alt_text_reminder": trueOrFalse,
 	// VIPs: the people, apps and workflows put first, comma separated;
@@ -152,6 +161,13 @@ var prefRules = map[string]func(string) bool{
 	// (sections.go).
 	"temporary_section_sort":   func(value string) bool { return value == "" || sectionSorts[value] },
 	"temporary_section_filter": func(value string) bool { return value == "" || sectionFilters[value] },
+	// The agents' code channels' section: the same, "" the latest first and
+	// active only, whether it is folded, and how many of its rows show before
+	// the rest are asked for ("" five).
+	"code_section_sort":   func(value string) bool { return value == "" || sectionSorts[value] },
+	"code_section_filter": func(value string) bool { return value == "" || sectionFilters[value] },
+	"code_section_folded": trueOrFalse,
+	"code_section_rows":   func(value string) bool { return value == "" || value == "10" || value == "all" },
 	// 오디오 및 비디오: the microphone's gain and noise kept ("" on), and
 	// joining a huddle muted ("" off).
 	"huddle_auto_gain":  trueOrFalse,
@@ -191,11 +207,14 @@ var prefRules = map[string]func(string) bool{
 	// separated), and the order searches start in ("" most relevant,
 	// "newest", "oldest", "last" the one used last).
 	"search_exclude": listIn(channelIDRule),
-	// The channels the reader said are just for them (Slackbot's word to one alone).
+	// The channels the reader said are just for them (the bot's word to one alone).
 	"alone_channels": listIn(channelIDRule),
 	// The channels the reader wants no word in of people mentioned who aren't there.
 	"unsuggested_channels": listIn(channelIDRule),
 	"starred_files":        listIn(fileIDRule),
+	// The lists one opens on a view of one's own ("기본 보기로 설정 › 본인용").
+	"list_default_views": listIn(listViewRule),
+	"list_pinned_views":  listIn(listViewRule),
 	// The sections they made of files in the Files tab (file_sections.go).
 	"file_sections": fileSectionsOK,
 	"search_sort": func(value string) bool {
@@ -215,10 +234,10 @@ var prefRules = map[string]func(string) bool{
 	"theme": ownTheme,
 	// A new workspace's maker (teams.go): the list of what is left to set up
 	// ("setup"), "" once that is done — "welcome", where a maker stood while
-	// Slack's two welcome questions were still asked first, is read as
-	// "setup" and no longer written; and the steps of the list done that
-	// nothing else keeps (comma separated). The answers those questions
-	// kept (welcome_experience, welcome_uses) are taken no more.
+	// two welcome questions were still asked first, is read as "setup" and no
+	// longer written; and the steps of the list done that nothing else keeps
+	// (comma separated). The answers those questions kept (welcome_experience,
+	// welcome_uses) are taken no more.
 	onboardingPref: func(value string) bool { return value == "" || value == "setup" },
 	"setup_done":   oneOfEach("channel"),
 }
@@ -270,7 +289,7 @@ func sidebarRows(value string) bool {
 		return true
 	}
 	for _, one := range strings.Split(value, ",") {
-		if !slices.Contains([]string{"threads", "huddles", "drafts", "saved", "directory"}, one) {
+		if !slices.Contains([]string{"threads", "huddles", "drafts", "saved", "directory", "sessions"}, one) {
 			return false
 		}
 	}
@@ -292,7 +311,7 @@ func vipHeard(prefs map[string]string, sender string) bool {
 
 func onOff(value string) bool { return value == "" || value == "0" || value == "1" }
 
-// usersPrefsGet answers a person's kept preferences, as Slack's.
+// usersPrefsGet answers a person's kept preferences.
 func (w *web) usersPrefsGet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -306,10 +325,8 @@ func (w *web) usersPrefsGet(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	prefs := map[string]any{"all_notifications_prefs": notifications}
-	for name, value := range kept {
-		prefs[name] = value
-	}
+	prefs := map[string]string{"all_notifications_prefs": notifications}
+	maps.Copy(prefs, kept)
 	// Whether they are a frontline member, for their screens to offer what
 	// they may do (frontline_limits.go).
 	if frontline, err := w.isFrontline(ctx, me); err != nil {
@@ -317,13 +334,18 @@ func (w *web) usersPrefsGet(ctx context.Context, call *slackapi.Call) (slackapi.
 	} else if frontline {
 		prefs[frontlinePref] = "true"
 	}
-	return slackapi.Result{"prefs": prefs}, nil
+	return slackapi.Answer(prefsAnswer{Prefs: prefs}), nil
 }
 
-// usersPrefsSet keeps one preference (name, value), as Slack's, and tells
-// the person's other windows (pref_change). One that is a list is changed
-// by what is put in it or taken out (add, remove: the messenger's own
-// arguments), so two of the person's devices changing it lose nothing.
+// prefChanged tells someone's windows one of their preferences changed.
+func prefChanged(name, value string) realtime.Event {
+	return realtime.Event(slackapi.Fields(prefChangeEventWire{Type: prefChangeEvent, Name: name, Value: value}))
+}
+
+// usersPrefsSet keeps one preference (name, value), and tells the person's
+// other windows (pref_change). One that is a list is changed by what is put in
+// it or taken out (add, remove: the messenger's own arguments), so two of the
+// person's devices changing it lose nothing.
 func (w *web) usersPrefsSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -361,7 +383,7 @@ func (w *web) usersPrefsSet(ctx context.Context, call *slackapi.Call) (slackapi.
 	}); err != nil {
 		return nil, err
 	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "pref_change", "name": name, "value": value})
+	w.live.Send([]string{me.account.UserID}, prefChanged(name, value))
 	if name == "tz" {
 		// Everyone reads the person's local time.
 		if _, err := w.announceUser(ctx, me); err != nil {

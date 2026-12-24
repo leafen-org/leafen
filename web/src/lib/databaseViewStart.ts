@@ -1,13 +1,14 @@
 import { createGraphProperty, createInlineDatabase, type GraphBlock, type GraphOperation, type GraphProperty, type GraphRow, type GraphView, type GraphViewType, type InlineDatabaseNames } from "@/contentGraph";
 import { newViewDefaults } from "@/components/database/viewLayoutDefaults";
 import { i18next } from "@/i18n";
+import { noteDatabaseMadeWith } from "@/lib/databaseMadeWith";
 import { newId } from "@/lib/ids";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { createDefaultFormViewConfig } from "@/lib/formViewProjection";
 import { createDefaultStatusConfig } from "@/lib/statusPropertyDefaults";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
 
-const label = (key: string, values?: Record<string, unknown>) => String(i18next.t(`common:generated.${key}`, values ?? {}));
+const label = (key: string, values?: Record<string, unknown>) => String(i18next.t(`common:generated.${key}`, { ...values, copied: true }));
 
 function day(offset: number) {
   const now = new Date();
@@ -170,6 +171,7 @@ export function createStartedDatabase(
     ...extraViews.map((extra) => ({ kind: "upsertView" as const, view: extra })),
     ...rows.map((row) => ({ kind: "upsertRow" as const, row })),
   ];
+  noteDatabaseMadeWith({ dataSource: created.dataSource, properties, rows, views: [view, ...extraViews] });
   return {
     ...created,
     container: { ...created.container, viewIds: [view.id, ...extraViews.map(({ id }) => id)] },

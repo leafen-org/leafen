@@ -1,0 +1,12 @@
+{
+  "title": "Koble til en konto",
+  "body": "Koble kontoen din hos {service} til Leafen-kontoen til {name}",
+  "app": "Appen {app} kommer til å bruke denne kontoen.",
+  "help": "Velg «Koble til» bare hvis du startet dette selv. Hvis navnet ikke er ditt, velger du «Avbryt».",
+  "connect": "Koble til",
+  "cancel": "Avbryt",
+  "trialTitle": "Test en innlogging",
+  "trialBody": "Vis {name} det {service} oppgir om deg",
+  "trialHelp": "Velg «Vis» bare hvis du tester denne innloggingen selv. Hvis navnet ikke er ditt, velger du «Avbryt».",
+  "trialConnect": "Vis"
+}

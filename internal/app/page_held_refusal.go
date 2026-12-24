@@ -74,7 +74,63 @@ func routeRefusedPageHeld(event *core.RequestEvent, err error) (pageID, busy str
 	if pageID == "" {
 		return "", ""
 	}
-	return pageID, pageHeldForMember(event.App, principalID, pageID)
+	busy = pageHeldForMember(event.App, principalID, pageID)
+	// A held way back leaves the page to read: a road that reads refuses on its own (undo_hold_reading.go).
+	if pageHoldLeavesReading(busy) && requestReads(event.Request) {
+		return "", ""
+	}
+	return pageID, busy
+}
+
+// namedPageHeld is the page a refusal itself names (refusalOnPage) and the
+// operation holding it from the person asking, "" when it names none or
+// none holds it: a road whose change reaches a page its address doesn't name
+// — a button adding to a database there, a relation naming an item there —
+// answers that page held, whatever its refusal reads as otherwise.
+func namedPageHeld(event *core.RequestEvent, err error) (pageID, busy string) {
+	var named pageNamingRefusal
+	if event.Auth == nil || !errors.As(err, &named) || named.refusedPage() == "" {
+		return "", ""
+	}
+	return named.refusedPage(), pageHeldForMember(event.App, event.Auth.Id, named.refusedPage())
+}
+
+// answerNamedPageHeld answers a refusal that says itself which operation
+// holds its page (pageBusyError) and names that page, naming both; false for
+// any other, which the road answers its own way. A page's text that has been
+// coming in too long for a job to wait on (page_text_coming_in.go) is told a
+// person as text still coming in.
+func answerNamedPageHeld(event *core.RequestEvent, err error) (bool, error) {
+	var held *pageBusyRefusal
+	var named pageNamingRefusal
+	if !errors.As(err, &named) || named.refusedPage() == "" {
+		return false, nil
+	}
+	if errors.Is(err, errTextStillComingIn) {
+		return true, answerPageHeld(event, named.refusedPage(), pageBusyAdding)
+	}
+	if !errors.As(err, &held) {
+		return false, nil
+	}
+	return true, answerPageHeld(event, named.refusedPage(), held.reason)
+}
+
+// answerDecisionHeld answers a decision refused only because an operation
+// holds the page it was made on (page_access_hold.go) as held, that page
+// named: a database's, which a road on one of its items or its settings
+// doesn't name; false for any other. It goes by the refusal: by the time a
+// road looks again the operation may be over, and a refusal it left was told
+// as an item, or a database's settings, that isn't there.
+func answerDecisionHeld(event *core.RequestEvent, err error) (bool, error) {
+	busy := pageAccessHeld(err)
+	if busy == "" {
+		return false, nil
+	}
+	pageID, _ := pageAccessHeldOn(err)
+	if pageID == "" {
+		pageID = failurePageAddress(event)
+	}
+	return true, answerPageHeld(event, pageID, busy)
 }
 
 // answerPageHeld answers a road refused on the page pageID, which the

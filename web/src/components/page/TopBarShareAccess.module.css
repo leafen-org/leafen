@@ -56,7 +56,7 @@
   height: 24px;
   padding: 2px 4px;
   border-radius: 4px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-default);
   font-size: 14px;
   line-height: 20px;
@@ -99,7 +99,7 @@
   height: 32px;
   padding: 0 12px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;
@@ -195,8 +195,8 @@
 }
 
 .check[data-checked="true"] {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
 }
 
 .candidateRole {
@@ -248,7 +248,7 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--icon-secondary);
 }
 
@@ -299,8 +299,8 @@
   background: transparent;
 }
 
-/* The foot across the window under a line, 12px in: "고급" and a framed
-   "링크 복사", both 32px. */
+/* The foot across the window under a line, 12px in: "고급" and the help,
+   both 32px. */
 .foot {
   display: flex;
   align-items: center;
@@ -311,7 +311,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-/* The card under the foot: words to read, not to press, and × to put it away. */
+/* The card under the people: words to read, not to press, and × to put it away. */
 .agentCard {
   display: flex;
   align-items: center;
@@ -343,7 +343,7 @@
   background: var(--bg-hover);
 }
 
-/* A phone's, under "링크 복사" as wide as it, 20px below: 44px, its words
+/* A phone's, under the people as wide as they are, 20px below: 44px, its words
    16px 12px in, past the side safe areas. */
 .agentCard[data-phone="true"] {
   margin: 20px 0 0; padding-inline: calc(12px + var(--phone-safe-start, 0px)) calc(12px + var(--phone-safe-end, 0px));
@@ -410,7 +410,7 @@
   height: 48px;
   border: 0;
   border-radius: 12px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 16px;
   font-weight: 500;

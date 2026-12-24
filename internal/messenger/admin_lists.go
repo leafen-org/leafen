@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,9 +12,9 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The rest of what Slack's administrators read and do by its Web API: who
-// looks after the workspace, the workflows whoever made them, an invitation as admin.users.invite
-// says one, and what the workspace is set to.
+// The rest of what administrators read and do by the Web API: who looks after the workspace, the
+// workflows whoever made them, an invitation as admin.users.invite says one, and what the
+// workspace is set to.
 
 func (w *web) registerAdminLists(api *slackapi.API) {
 	api.Handle("admin.teams.list", reading(w.adminTeams))
@@ -21,13 +22,13 @@ func (w *web) registerAdminLists(api *slackapi.API) {
 	api.Handle("admin.teams.owners.list", reading(w.adminTeamRoles("owner_ids", "owner", "primary_owner")))
 	api.Handle("admin.users.getExpiration", reading(w.adminExpiration))
 	api.Handle("admin.users.invite", changing(w.adminUserInvite))
-	api.Handle("admin.workflows.search", reading(w.adminWorkflows))
-	api.Handle("admin.workflows.unpublish", changing(w.adminWorkflowsUnpublish))
-	api.Handle("admin.workflows.collaborators.add", changing(w.adminWorkflowPeople(true)))
-	api.Handle("admin.workflows.collaborators.remove", changing(w.adminWorkflowPeople(false)))
-	api.Handle("team.preferences.list", reading(w.teamPreferences))
-	api.Handle("team.billableInfo", reading(w.teamBillable))
-	api.Handle("team.integrationLogs", reading(w.teamIntegrations))
+	api.Handle(adminWorkflowsSearchMethod, reading(w.adminWorkflows))
+	api.Handle(adminWorkflowsUnpublishMethod, changing(w.adminWorkflowsUnpublish))
+	api.Handle(adminWorkflowsCollaboratorsAddMethod, changing(w.adminWorkflowPeople(true)))
+	api.Handle(adminWorkflowsCollaboratorsRemoveMethod, changing(w.adminWorkflowPeople(false)))
+	api.Handle(teamPreferencesListMethod, reading(w.teamPreferences))
+	api.Handle(teamBillableInfoMethod, reading(w.teamBillable))
+	api.Handle(teamIntegrationLogsMethod, reading(w.teamIntegrations))
 }
 
 func (w *web) adminTeams(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -39,7 +40,7 @@ func (w *web) adminTeams(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
-	// Every workspace of the organization, as Slack's Grid lists them.
+	// Every workspace of the organization.
 	all, err := me.data.Workspaces(ctx)
 	if err != nil {
 		return nil, err
@@ -100,9 +101,9 @@ func (w *web) adminExpiration(ctx context.Context, call *slackapi.Call) (slackap
 		"is_restricted": strings.HasSuffix(person.Role, "_guest"), "is_ultra_restricted": person.Role == "single_channel_guest"}}, nil
 }
 
-// adminUserInvite invites one person as Slack's administrators do: into the
-// workspace the call names (team_id), as an administrator of it or of its
-// organization.
+// adminUserInvite invites one person as an administrator does by the Web API:
+// into the workspace the call names (team_id), as an administrator of it or of
+// its organization.
 func (w *web) adminUserInvite(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminIn(ctx, call)
 	if err != nil {
@@ -116,61 +117,17 @@ func (w *web) adminUserInvite(ctx context.Context, call *slackapi.Call) (slackap
 	}
 	call.Args["emails"], call.Args["type"], call.Args["message"] = arg(call, "email"), kind, arg(call, "custom_message")
 	answer, err := w.sendInvites(ctx, me, "admin", call)
+	// A channel it can't invite into is said as Slack's admin.users.invite says it.
+	if refusal := (*slackapi.Error)(nil); errors.As(err, &refusal) && refusal.Code == "channel_not_found" {
+		return nil, slackapi.Refuse("failed_to_validate_channels")
+	}
 	if err != nil {
 		return nil, err
 	}
-	if sent, ok := answer["invites"].([]map[string]any); ok && len(sent) == 1 && sent[0]["ok"] != true {
-		why, _ := sent[0]["error"].(string)
-		return nil, slackapi.Refuse(why)
+	if sent, ok := answer["invites"].([]inviteSentWire); ok && len(sent) == 1 && !sent[0].OK {
+		return nil, slackapi.Refuse(sent[0].Error)
 	}
 	return answer, nil
-}
-
-// adminWorkflows are the workspace's, whoever manages them.
-func (w *web) adminWorkflows(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	after, _ := strconv.Atoi(arg(call, "cursor"))
-	limit, err := number(call, "limit", 20)
-	if err != nil || limit < 1 || limit > 100 {
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	list, err := me.data.AllWorkflows(ctx, me.workspace.ID, strings.TrimSpace(arg(call, "query")), max(0, after), limit+1)
-	if err != nil {
-		return nil, err
-	}
-	next := ""
-	if len(list) > limit {
-		list, next = list[:limit], strconv.Itoa(max(0, after)+limit)
-	}
-	objects := []map[string]any{}
-	for _, workflow := range list {
-		managers, _, err := me.data.WorkflowPeople(ctx, workflow.ID)
-		if err != nil {
-			return nil, err
-		}
-		people, err := me.data.PeopleByPK(ctx, me.workspace, append([]int64{workflow.UpdatedBy}, managers...))
-		if err != nil {
-			return nil, err
-		}
-		look := []string{}
-		for _, pk := range managers {
-			if person, ok := people[pk]; ok {
-				look = append(look, person.ID)
-			}
-		}
-		wanted := listed(call, "collaborator_ids")
-		if flag(call, "no_collaborators") && len(look) > 0 ||
-			len(wanted) > 0 && !slices.ContainsFunc(look, func(one string) bool { return slices.Contains(wanted, one) }) {
-			continue
-		}
-		objects = append(objects, map[string]any{"id": workflow.ID, "team_id": me.workspace.ID, "title": workflow.Title, "description": workflow.About,
-			"is_published": workflow.Published != "", "date_updated": workflow.UpdatedAt, "last_updated_by": people[workflow.UpdatedBy].ID,
-			"collaborators": look, "source": "workflow_builder"})
-	}
-	return slackapi.Result{"workflows": objects, "total_found": len(objects), "response_metadata": map[string]any{"next_cursor": next}}, nil
 }
 
 // onWorkflows does something to each workflow an administrator's call
@@ -255,7 +212,8 @@ func (w *web) adminWorkflowPeople(add bool) func(context.Context, *slackapi.Call
 	}
 }
 
-// teamPreferences are the workspace's rules as Slack's preferences say them.
+// teamPreferences are the workspace's rules as the Web API's preferences say
+// them.
 func (w *web) teamPreferences(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -269,8 +227,8 @@ func (w *web) teamPreferences(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"msg_edit_window_mins": set.Edits, "allow_message_deletion": set.Deletes != "admins", "display_real_names": shown.RealNames,
-		"disable_file_uploads": "allow_all", "who_can_post_general": "ra"}, nil
+	return slackapi.Answer(teamPreferencesAnswer{MsgEditWindowMins: set.Edits, AllowMessageDeletion: set.Deletes != "admins", DisplayRealNames: shown.RealNames,
+		DisableFileUploads: "allow_all", WhoCanPostGeneral: "ra"}), nil
 }
 
 func (w *web) teamBillable(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -282,13 +240,13 @@ func (w *web) teamBillable(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	billed := map[string]any{}
+	billed := map[string]billableWire{}
 	for _, one := range members {
 		if user := arg(call, "user"); user == "" || user == one.ID {
-			billed[one.ID] = map[string]any{"billing_active": !one.Deactivated}
+			billed[one.ID] = billableWire{BillingActive: !one.Deactivated}
 		}
 	}
-	return slackapi.Result{"billable_info": billed, "response_metadata": map[string]any{"next_cursor": ""}}, nil
+	return slackapi.Answer(billableInfoAnswer{BillableInfo: billed}), nil
 }
 
 // teamIntegrations are the apps put in and taken out, the latest first.
@@ -317,16 +275,16 @@ func (w *web) teamIntegrations(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
-	logs := []map[string]any{}
+	logs := []integrationLogWire{}
 	for _, one := range list {
-		logs = append(logs, map[string]any{"app_id": one.AppID, "app_type": one.AppType, "user_id": one.UserID, "user_name": one.UserName,
-			"date": strconv.FormatInt(one.Date, 10), "change_type": one.ChangeType})
+		logs = append(logs, integrationLogWire{AppID: one.AppID, AppType: one.AppType, UserID: one.UserID, UserName: one.UserName,
+			Date: strconv.FormatInt(one.Date, 10), ChangeType: one.ChangeType})
 	}
-	return slackapi.Result{"logs": logs, "paging": map[string]any{"count": count, "total": total, "page": page, "pages": max(1, (total+count-1)/count)}}, nil
+	return slackapi.Answer(integrationLogsAnswer{Logs: logs, Paging: searchPagingWire{Count: count, Total: total, Page: page, Pages: max(1, (total+count-1)/count)}}), nil
 }
 
-// integrationLog is an app put into an organization or taken out of it, as
-// Slack's integration logs say it: the API's answer and an export's
+// integrationLog is an app put into an organization or taken out of it, as the
+// Web API's integration logs say it: the API's answer and an export's
 // integration_logs.json alike.
 type integrationLog struct {
 	UserID     string `json:"user_id"`

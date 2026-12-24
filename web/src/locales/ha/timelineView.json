@@ -1,12 +1,12 @@
 {
   "empty": {
     "title": "Babu sifar kwanan wata",
-    "description": "Timeline yana jera shafuka bisa kwanan wata, don haka yana buƙatar sifa ta kwanan wata.",
-    "add": "<add>Ƙara sifa ta kwanan wata</add> a rumbun bayanai don nuna wannan timeline."
+    "description": "Layin lokaci yana jera shafuka bisa kwanan wata, don haka yana buƙatar sifar kwanan wata.",
+    "add": "<add>Ku ƙara sifar kwanan wata</add> a rumbun bayanai don nuna wannan layin lokaci."
   },
   "zoom": {
-    "ariaLabel": "Zuƙar jadawalin lokaci",
-    "hours": "Awanni",
+    "ariaLabel": "Zuƙowar layin lokaci",
+    "hours": "Sa'o'i",
     "day": "Rana",
     "week": "Mako",
     "month": "Wata",
@@ -28,7 +28,7 @@
     "createInCanvas": "Sabo"
   },
   "table": {
-    "ariaLabel": "Teburin lokaci",
+    "ariaLabel": "Teburin layin lokaci",
     "nameHeader": "Suna"
   },
   "bar": {
@@ -38,6 +38,6 @@
   "lanes": {
     "noItemsInRange": "Babu abubuwa a wannan kewayo",
     "noDatedItems": "Babu abubuwa masu kwanan wata tukuna",
-    "jumpTo": "Tsallake zuwa {{date}}"
+    "jumpTo": "Je zuwa {{date}}"
   }
 }

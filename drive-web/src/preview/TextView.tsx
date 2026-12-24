@@ -1,6 +1,7 @@
 // Text as it is, Markdown as it reads or as it is written, and a table of
 // comma- or tab-separated values with the sheet's letters and numbers.
 import { useEffect, useRef, useState } from "react";
+import { readsFromRight } from "@leafen/shared-web/readingSides";
 import { api } from "../api";
 import { pictureOfPreview } from "../files/pictures";
 import { formatSize } from "../format";
@@ -45,14 +46,17 @@ export function TextView({ file, zoom, onDrawn, onFailed, as }: ViewerProps & { 
   return (
     <div className={`pv-paper ${as === "markdown" ? "pv-markdown" : as === "written" ? "pv-markdown pv-written" : "pv-text"}`}>
       {note}
-      <div data-text="" style={sized}>
+      <div data-text="" style={sized} dir={as === "markdown" ? ownWay() : undefined}>
         {as === "markdown" ? <Markdown text={read.text} /> : as === "written" ? <Numbered text={read.text} /> : read.text}
       </div>
     </div>
   );
 }
 
-/** A text as it is written, its lines numbered, as the original's. The numbers are the page's, not the text's: what is picked, found and commented on is the text alone. */
+// A document reads its own way under a screen read from the right: an English one, or a table begun in English, from the left.
+const ownWay = () => (readsFromRight() ? "auto" : undefined);
+
+/** A text as it is written, its lines numbered. The numbers are the page's, not the text's: what is picked, found and commented on is the text alone. */
 function Numbered({ text }: { text: string }) {
   const lines = text.split("\n");
   if (lines.length > NUMBERED_MOST) return <>{text}</>;
@@ -107,7 +111,7 @@ function Table({ text, tabs, zoom, note }: { text: string; tabs: boolean; zoom: 
     <div className="pv-table-wrap">
       {note || (cut && <p className="pv-cut">{t("preview.rowsCut", { count: ROWS_MOST })}</p>)}
       {widest > COLUMNS_MOST && <p className="pv-cut">{t("preview.columnsCut", { count: COLUMNS_MOST })}</p>}
-      <table className="pv-table" style={{ zoom: zoom / 100 }}>
+      <table className="pv-table" dir={ownWay()} style={{ zoom: zoom / 100 }}>
         <thead>
           <tr>
             <th aria-hidden />

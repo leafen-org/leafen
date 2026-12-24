@@ -83,17 +83,29 @@ func (manifest Manifest) checkSchedules() error {
 func (service *Service) startSchedules() {
 	ctx := service.openings.Now()
 	ctx.Once(func() {
+		// What came back from a backup is settled before anything of the apps
+		// runs, or a request is answered (restored_marks.go).
+		guarded("what tries left", func() {
+			if err := service.leaveTries(ctx); err != nil {
+				panicLog.Error("leafen apps: what trying apps left here couldn't be let go of, and is at the next start", "service", Name, "error", err)
+			}
+		})
+		guarded("the apps' data that came back", func() { service.settleRestores(ctx) })
+		service.startLater(ctx)
+		service.startTakeouts(ctx)
 		ctx.Go("the schedules", func() {
 			guarded("the schedules' start", func() {
 				// One the server stopped in the middle of may have done something: it isn't run again.
-				_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'failed', error = 'the server stopped', ended_at = ? WHERE state = 'running'`, stamp(time.Now()))
+				_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'failed', error = 'the server stopped', ended_at = ? WHERE state = 'running'`, stamp(appNow()))
 				// One that came due more than lateRuns before the server was on again isn't run: its moment passed while it was off.
 				// One that waits its turn while the server runs goes however late it gets (runOne).
 				_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'skipped', error = 'the server was off when it came due', ended_at = ?
-					WHERE state = 'waiting' AND due_at < ?`, stamp(time.Now()), stamp(time.Now().Add(-lateRuns)))
+					WHERE state = 'waiting' AND due_at < ?`, stamp(appNow()), stamp(appNow().Add(-lateRuns)))
 			})
 			// The apps hear their events, and their places keep to who may use them (tables.go).
 			service.startTables(ctx)
+			// What people without an account sent and no app took goes after a day (guest_files.go).
+			ctx.Go("the guests' files", func() { service.forgetGuestFiles(ctx) })
 			// What outside services sent waits for its app's action, run as it arrives (hooks.go).
 			lines := appturns.New(hooksAtOnce)
 			ctx.Go("the webhooks", func() {
@@ -102,14 +114,18 @@ func (service *Service) startSchedules() {
 					defer ticks.Stop()
 					for ticked := true; !ctx.Over(); {
 						if service.Answers(ctx) {
-							service.runHooks(ctx, lines)
+							if !service.held() {
+								service.runHooks(ctx, lines)
+							}
 							// What is cleared and kept is looked at on the tick alone: a call that came wakes the runner for itself.
 							if ticked {
 								service.clearHooks(ctx)
 								service.clearLostEvents(ctx)
+								service.doFilesLeft(ctx)
+								service.endNobody(ctx)
 								// The actions apps keep running, and their stores' keys that ran out (live.go).
 								service.keepLongRuns(ctx)
-								appkv.Default.Sweep(time.Now())
+								appkv.Default.Sweep(appNow())
 							}
 						}
 						select {
@@ -134,12 +150,20 @@ func (service *Service) startSchedules() {
 							lookedRevoked = time.Now()
 						}
 						// What comes due is queued each minute, a batch of runs under way or not.
-						service.queueDue(ctx, time.Now())
+						if !service.held() {
+							service.queueDue(ctx, appNow())
+						}
 						// The guests' sessions and links that ended go (guests.go).
 						service.clearGuests(ctx)
+						service.forgetRooms(ctx)
+						service.lookOverRooms(ctx)
+						service.kept.tellAll()
 						// Someone who left the group an app is given to, or whose account was turned off, leaves its rooms (audience.go).
 						service.endTakenBack(ctx, service.installedApps()...)
-						service.runWaiting(ctx)
+						service.endLeft(ctx)
+						if !service.held() {
+							service.runWaiting(ctx)
+						}
 					}
 					select {
 					case <-ticks.C:
@@ -197,17 +221,16 @@ func (service *Service) queueSchedule(ctx context.Context, app *installed, each 
 	if err != nil {
 		return
 	}
-	// The people whose run came due go in at once, in one write.
-	tx, err := service.records().BeginTx(ctx, nil)
-	if err != nil {
-		return
-	}
-	defer func() { _ = tx.Commit() }()
-	queue := func(userID string, due time.Time) {
-		_, _ = tx.ExecContext(ctx, `INSERT INTO schedule_runs (app_id, schedule, user_id, due_at, state, turn) VALUES (?, ?, ?, ?, 'waiting', ?)
-			ON CONFLICT DO NOTHING`, actorID(app.manifest.ID), each.Key, userID, stamp(due), turnOf(stamp(due), userID))
-	}
-	if !each.PerPerson {
+	// Whose run came due, and when, is found out before the write below begins:
+	// it reads everyone's clock, and most minutes nothing is due.
+	whose, came := []string{}, []time.Time{}
+	if each.PerPerson {
+		for _, userID := range service.scheduledPeople(ctx, app, each.Key) {
+			if due, comes := dueIn(parsed, service.clock(ctx, userID), looked, minute); comes {
+				whose, came = append(whose, userID), append(came, due)
+			}
+		}
+	} else {
 		clock := time.Local
 		if each.TimeZone != "" {
 			if clock, err = time.LoadLocation(each.TimeZone); err != nil {
@@ -215,14 +238,22 @@ func (service *Service) queueSchedule(ctx context.Context, app *installed, each 
 			}
 		}
 		if due, comes := dueIn(parsed, clock, looked, minute); comes {
-			queue("", due)
+			whose, came = append(whose, ""), append(came, due)
 		}
+	}
+	if len(whose) == 0 {
 		return
 	}
-	for _, userID := range service.scheduledPeople(ctx, app, each.Key) {
-		if due, comes := dueIn(parsed, service.clock(ctx, userID), looked, minute); comes {
-			queue(userID, due)
-		}
+	// The people whose run came due go in at once, in one write.
+	tx, err := service.records().BeginTx(ctx, nil)
+	if err != nil {
+		return
+	}
+	defer func() { _ = tx.Commit() }()
+	for index, userID := range whose {
+		due := stamp(came[index])
+		_, _ = tx.ExecContext(ctx, `INSERT INTO schedule_runs (app_id, schedule, user_id, due_at, state, turn) VALUES (?, ?, ?, ?, 'waiting', ?)
+			ON CONFLICT DO NOTHING`, actorID(app.manifest.ID), each.Key, userID, due, turnOf(due, userID))
 	}
 }
 
@@ -236,7 +267,7 @@ func (service *Service) clock(ctx context.Context, userID string) *time.Location
 	service.clocks.mu.Lock()
 	kept, held := service.clocks.kept[userID]
 	service.clocks.mu.Unlock()
-	if held && time.Now().Before(kept.until) {
+	if held && appNow().Before(kept.until) {
 		return kept.clock
 	}
 	clock := service.checks.Clock(ctx, userID)
@@ -244,7 +275,7 @@ func (service *Service) clock(ctx context.Context, userID string) *time.Location
 	if service.clocks.kept == nil || len(service.clocks.kept) > maxClocksKept {
 		service.clocks.kept = map[string]keptClock{}
 	}
-	service.clocks.kept[userID] = keptClock{clock: clock, until: time.Now().Add(clockKept)}
+	service.clocks.kept[userID] = keptClock{clock: clock, until: appNow().Add(clockKept)}
 	service.clocks.mu.Unlock()
 	return clock
 }
@@ -357,7 +388,7 @@ type failedRun struct {
 func (service *Service) lastFailure(ctx context.Context, app *installed, language string) *failedRun {
 	key, failed := "", failedRun{}
 	err := service.records().QueryRowContext(ctx, `SELECT schedule, ended_at, error FROM schedule_runs WHERE app_id = ? AND state = 'failed' AND due_at >= ?
-		ORDER BY ended_at DESC LIMIT 1`, actorID(app.manifest.ID), stamp(time.Now().Add(-24*time.Hour))).Scan(&key, &failed.At, &failed.Error)
+		ORDER BY ended_at DESC LIMIT 1`, actorID(app.manifest.ID), stamp(appNow().Add(-24*time.Hour))).Scan(&key, &failed.At, &failed.Error)
 	if err != nil {
 		return nil
 	}
@@ -382,7 +413,7 @@ type scheduleTrouble struct {
 func (service *Service) troubles(ctx context.Context, app *installed, language string) []scheduleTrouble {
 	rows, err := service.records().QueryContext(ctx, `SELECT schedule, state, COUNT(*) FROM schedule_runs
 		WHERE app_id = ? AND state IN ('skipped', 'failed') AND ended_at >= ? GROUP BY schedule, state ORDER BY schedule`,
-		actorID(app.manifest.ID), stamp(time.Now().Add(-24*time.Hour)))
+		actorID(app.manifest.ID), stamp(appNow().Add(-24*time.Hour)))
 	if err != nil {
 		return nil
 	}

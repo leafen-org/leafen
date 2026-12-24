@@ -2,7 +2,7 @@
 // the place its backups are in, what that place holds, and the answer to a
 // restore asked for.
 
-import type { AdministratorBackupProgress } from "@/administratorWire.generated";
+import type { AdministratorBackupProgress, AdministratorReplicaLacks } from "@/administratorWire.generated";
 
 export type SetupRestorePlaceInput = {
   setupCode?: string;
@@ -43,13 +43,18 @@ export type SetupRestorePlace = {
  * signIn: the pass this browser signs in with once, as the restored server's owner, when it starts again.
  * watch and progress: a restore still being put together, followed by its watch (server: setup_restore_apart.go).
  */
-export type SetupRestoreResult = { restart: "automatic" | "manual"; signIn?: string; watch?: string; progress?: AdministratorBackupProgress | null };
+export type SetupRestoreResult = { restart: "automatic" | "manual"; signIn?: string; watch?: string; progress?: AdministratorBackupProgress | null;
+  /** The replica isn't whole, and nothing was restored: the screen asks whether to go without what it lacks. */
+  failure?: SetupRestoreFailure };
+
+/** Why a restore stopped, with what the replica lacks where that is why. */
+export type SetupRestoreFailure = { code: string; message: string; reason?: string; cause?: string; lacks?: AdministratorReplicaLacks };
 
 /** How far a restore followed by its watch has got: its progress, done once it waits for the restart, or why it stopped. */
 export type SetupRestoreProgress = {
   progress: AdministratorBackupProgress | null;
   done: boolean;
-  failure?: { code: string; message: string; reason?: string; cause?: string };
+  failure?: SetupRestoreFailure;
 };
 
 const SIGN_IN_KEY = "leafen:setup-restore-sign-in";

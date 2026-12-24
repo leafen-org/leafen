@@ -14,13 +14,22 @@ func init() {
 	for id, note := range map[string]string{
 		"GET /admin/apps": "Beside the installed apps it reads the server's app settings an administrator sets: " +
 			"tenancies[] (each organization's key, with strict — strict app mode — and overseen — oversight), " +
-			"and settings (strictNetwork: strict mode for every app on the server, homeScreenAppsOff, unsignedAppsOff, maxPackageBytes); " +
+			"and settings (strictNetwork: strict mode for every app on the server, homeScreenAppsOff, unsignedAppsOff, maxPackageBytes, " +
+			"autoUpdateOff: new versions of the apps, games and page plugins from Leafen's own list come by themselves unless it is true — " +
+			"one that asks for more, or changes data in people's pages, waits for an administrator either way); " +
 			"PUT /admin/apps/strict, /oversight and /settings change them.",
 		"PUT /admin/apps/strict": appsRead + ": tenancies[].strict, one organization's strict mode, by its key (tenancies[].key, org: and its ID). " +
 			"Strict mode for every app on the server at once is settings.strictNetwork, changed with PUT /admin/apps/settings.",
 		"PUT /admin/apps/oversight": appsRead + ": tenancies[].overseen, by the organization's key (tenancies[].key).",
 		"PUT /admin/apps/settings": appsRead + " (settings). It takes the settings whole: send all of them as read there, " +
-			"with what you change — strictNetwork true puts every app on the server under strict mode.",
+			"with what you change — strictNetwork true puts every app on the server under strict mode, autoUpdateOff true keeps every app " +
+			"at its version until an administrator updates it, and false, or leaving it out, has the ones from Leafen's list update themselves.",
+		"POST /admin/apps/updates/check": "It reads the lists of apps again, once however many ask within seconds, has the apps that update themselves do so, " +
+			"and answers what is left as GET /admin/apps/catalogs does: apps[] with installedVersion, installedChange \"update\" where version is newer, and " +
+			"selfUpdate — \"comes\" by itself, \"off\" where the server's own updates are, or why it waits for an administrator (asks_more, page_data, " +
+			"others_use, went_back, elsewhere: not installed from Leafen's own list, needs_leafen, failed …). catalogs[].lastError says why a list couldn't be read. " +
+			"Install an app's newer version with platform-admin-install-app and its id, which asks the administrator; a page plugin's with " +
+			"POST /admin/apps/catalogs/{catalogId}/apps/{appId}/fetch, then POST /admin/apps/installs.",
 		"POST /admin/server-version/update":      "Read it back in GET /admin/server-version (update: state, version), or with the MCP tool leafen_server_version — after a restart, the version it runs.",
 		"PUT /admin/backups/replication":         backupsRead + " (replication: enabled, state, lastSyncAt).",
 		"PUT /admin/backups/protection/password": backupsRead + " (protection: password, code, opened).",

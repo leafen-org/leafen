@@ -4,9 +4,11 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { pageHref } from "@/lib/navigation";
 import { pageIconSource, usePageNames } from "@/lib/pageNames";
 import { PageIconGlyph } from "../page/PageIcon";
+import { pageNamedTitle, UnseenPageIcon, unseenPageWords } from "../page/PageNamed";
 import { PhoneSheetRowMore, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterValueText } from "./databaseFilterValueText";
+import { useFilterPagesNamed } from "./filterPickLists";
 import styles from "./PhoneRulePagesValue.module.css";
 
 /**
@@ -24,7 +26,7 @@ export function PhoneRulePagesValue({ value, property, snapshot, onOptions }: {
   onOptions(): void;
 }) {
   const pageNames = usePageNames();
-  const items = Array.isArray(value) ? value : [value];
+  const items = Array.isArray(value) ? value : [value], pageNamed = useFilterPagesNamed([{ property, value }], snapshot);
   const press = (event: MouseEvent<HTMLDivElement>) => {
     if (!(event.target instanceof Element && event.target.closest("a[href]"))) onOptions();
   };
@@ -39,8 +41,15 @@ export function PhoneRulePagesValue({ value, property, snapshot, onOptions }: {
       <span className={sheetStyles.rowIcon} aria-hidden="true" data-phone-sheet-part="icon" />
       <span className={`${sheetStyles.rowLabel} ${styles.chips}`}>
         {items.map((item, index) => {
-          const page = typeof item === "string" ? snapshot.pagesById[item] : undefined;
-          if (!page) return <span key={`${index}`} className={styles.words}>{filterValueText(item, property)}</span>;
+          const page = typeof item === "string" ? pageNamed(item) : undefined;
+          if (page === "unseen") return (
+            <span key={`${index}`} className={styles.chip}>
+              <span className={styles.icon} aria-hidden="true"><UnseenPageIcon box={22} /></span>
+              <span className={styles.name}>{unseenPageWords()}</span>
+            </span>
+          );
+          if (typeof page !== "object") return <span key={`${index}`} className={styles.words}>
+            {filterValueText(item, property, (id) => pageNamedTitle(pageNamed(id), pageNames))}</span>;
           return (
             <a key={page.id} className={styles.chip} href={pageHref(page.id)}>
               <span className={styles.icon} aria-hidden="true"><PageIconGlyph page={pageIconSource(page)} size={22} emojiBox={20} /></span>

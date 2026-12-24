@@ -12,7 +12,7 @@ import (
 )
 
 // Setting is a setting a service lets an administrator set on a unit or a
-// group, as Google's policies name them.
+// group, named as the Policy API names one.
 type Setting struct {
 	// Type is its name, its beginning the service's: "drive_and_docs.…",
 	// "calendar.…", "gmail.…".

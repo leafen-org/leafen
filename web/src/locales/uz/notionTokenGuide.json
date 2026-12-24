@@ -2,32 +2,36 @@
   "region": "Notion tokeni qo‘llanmasi",
   "steps": [
     {
-      "title": "Leafen'dan token sahifasini ochish",
-      "caption": "Leafen'da “Open Notion token page” tugmasi Notion'ning dasturchi vositalarini yangi varaqda ochadi."
+      "title": "Leafen’dan token sahifasini ochish",
+      "caption": "Leafen’da “Notion token sahifasini ochish” tugmasi Notion’ning dasturchi vositalarini yangi varaqda ochadi."
     },
     {
       "title": "Ulanish yaratish",
-      "caption": "app.notion.com/developers/connections sahifasida (Notion'ning dasturchi vositalaridagi Developer connections bo'limida) “New connection” tugmasini bosasiz."
+      "caption": "app.notion.com/developers/connections sahifasida (Notion’ning dasturchi vositalaridagi “Developer connections”) “New connection” tugmasini bosasiz."
     },
     {
-      "title": "Nom berib, yaratish",
-      "caption": "“Connection name” maydoniga nom yozasiz, masalan Leafen, “API token”ni o'zgartirmay “Create connection” tugmasini bosasiz."
+      "title": "Nom berish va yaratish",
+      "caption": "“Connection name” maydoniga Leafen kabi nom yozasiz, “API token”ni qoldirasiz, “Token expiration”ni “No expiration” holida qoldirasiz va “Create connection” tugmasini bosasiz."
     },
     {
-      "title": "Ko'chiriladigan sahifalarni tanlash",
-      "caption": "Ulanishning “Content access” bo'limida “Edit access”ni bosib, ko'chiriladigan eng yuqori sahifalarni tanlaysiz va “Save”ni bosasiz."
+      "title": "Ko‘chiriladigan sahifalarni tanlash",
+      "caption": "Ulanishning “Content access” bo‘limida “Edit access” tugmasini bosasiz, guruhlarni (jamoa maydonlaringiz, shaxsiy sahifalaringiz va hokazo) ochasiz, ko‘chiriladigan eng yuqori sahifalarni belgilaysiz va “Save” tugmasini bosasiz."
     },
     {
-      "title": "API tokenni nusxalash",
-      "caption": "“Configuration” bo'limida “Read content” belgilanganini tekshirasiz va “API token” yonidagi nusxalash tugmasi bilan tokenni (ntn_…) nusxalaysiz."
+      "title": "U nimani o‘qiy olishini tanlash",
+      "caption": "“Configuration” bo‘limining pastrog‘ida, “Capabilities” ostida “Read content” va “Read comments” belgilanadi, “Read user information including email addresses” tanlanadi."
     },
     {
-      "title": "Tokenni Leafen'ga kiritish",
-      "caption": "Leafen'ga qaytib, tokenni “Notion API token” maydoniga qo'yasiz va “Save token” tugmasini bosasiz."
+      "title": "API tokenini nusxalash",
+      "caption": "“Configuration” bo‘limining yuqorisida “API token” yonidagi nusxalash tugmasi bilan tokenni (ntn_…) nusxalaysiz."
     },
     {
-      "title": "Nimani ko'chirishni tanlash",
-      "caption": "Ulanish yeta oladigan sahifalar va ma'lumotlar bazalaridan ko'chirmoqchi bo'lganlaringizni tanlaysiz. Qidiruv orqali chuqurroq sahifalarni ham topish mumkin."
+      "title": "Tokenni Leafen’ga qo‘yish",
+      "caption": "Leafen’ga qaytib, tokenni “Notion API tokeni” maydoniga qo‘yasiz va “Tokenni saqlash” tugmasini bosasiz."
+    },
+    {
+      "title": "Ko‘chiriladigan narsalarni tanlash",
+      "caption": "Ulanish yeta oladigan sahifalar va ma’lumotlar bazalaridan ko‘chiriladiganlarini tanlaysiz. Qidiruv chuqurroqdagi sahifalarni ham topadi."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Dasturchi vositalari",
-    "devConnections": "Dasturchi ulanishlari",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Boshlash",
-      "Workerlar",
-      "Dasturchi ulanishlari",
-      "Shaxsiy kirish tokenlari",
-      "MCP tokenlari"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Yangi",
-    "newConnection": "Yangi ulanish",
-    "columns": [
-      "Ulanish",
-      "Oʻrnatish mumkin",
-      "Autentifikatsiya turi",
-      "Egasi",
-      "Yaratilgan"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Mening ish maydonim",
-    "modalTitle": "Yangi ulanish",
-    "modalLead": "Ulanish ilovalar, agentlar va ish oqimlariga Notion’ga kirish imkonini beradi. U bitta yoki bir nechta ish maydonini qamrab olishi mumkin.",
-    "nameLabel": "Ulanish nomi",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Autentifikatsiya usuli",
-    "apiToken": "API tokeni",
-    "apiTokenDesc": "Bitta ish maydoni uchun doimiy API token; hamkorlar uni birgalikda ishlatadi va uning o‘z kirish sozlamalari bor. Uni Marketplace’ga qo‘yib bo‘lmaydi.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "Har bir foydalanuvchi uchun OAuth 2.0 — faqat tizimga kirgan foydalanuvchi yeta oladigan narsalarni qamrab oladi. U bir nechta ish maydonlarida ishlaydi va Marketplace’da joylashishi mumkin.",
-    "terms": "Ulanish yaratish Notionning Dasturchi shartlarini qabul qilishni anglatadi.",
-    "createButton": "Ulanish yaratish",
-    "connectionTabs": [
-      "Konfiguratsiya",
-      "Kontentga kirish",
-      "Agentlar kirishi",
-      "Webhooklar",
-      "Egalar"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Bu ulanish foydalana oladigan sahifalar va ma’lumotlar bazalari",
-    "editAccess": "Kirishni tahrirlash",
-    "contentSearch": "Sahifalar yoki jamoa maydonlarini qidirish",
-    "pageAccessTitle": "Sahifa kirishini boshqarish",
-    "pageAccessDesc": "Bu ulanish qaysi sahifalarga yeta olishini belgilang. Bog‘lanmagan sahifalarni qidiruv orqali qo‘shish mumkin.",
-    "pagePick": "Sahifalarni tanlash",
-    "pageSearch": "Sahifalarni qidirish",
-    "privatePages": "Shaxsiy",
-    "topPages": "Yuqori darajali sahifalar",
-    "selectAll": "Hammasini tanlash",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Jamoa wikisi",
-      "Uchrashuv qaydlari"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Bekor qilish",
-    "save": "Saqlash",
-    "tokenSectionTitle": "Integratsiya tokeni",
-    "tokenSectionDesc": "Ushbu ish maydoniga yuboriladigan API so‘rovlari shu token orqali autentifikatsiya qilinadi. Tokenga ega har kim bu ulanish sifatida harakat qilishi mumkin, shuning uchun uni maxfiy saqlang.",
-    "wsLabel": "O‘rnatish mumkin:",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Imkoniyatlar",
-    "capabilitiesDesc": "Bu ulanish API tokeni bilan chaqirilganda bajara oladigan amallar",
-    "contentCapabilities": "Kontent imkoniyatlari",
-    "readContent": "Kontentni o‘qish",
-    "readContentDesc": "Mavjud sahifalar va ma’lumotlar bazasi yozuvlarini ko‘rish"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Notion tokenini yaratish va uni Leafen’ga berish"
 }

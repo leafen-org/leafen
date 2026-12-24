@@ -37,8 +37,8 @@ import { CLDR_VERSION, cldrNotice, eachOnce, emoticonsOf, searchText, tagsOf, ro
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const localesRoot = resolve(productRoot, 'web/src/locales')
 const emojibaseRoot = resolve(productRoot, 'web/node_modules/emojibase-data')
-const catalogPath = resolve(productRoot, 'web/src/emojiCatalog.generated.json')
-const outputRoot = resolve(productRoot, 'web/src/emojiNames')
+const catalogPath = resolve(productRoot, 'shared-web/src/emojiCatalog.generated.json')
+const outputRoot = resolve(productRoot, 'shared-web/src/emojiNames')
 const manifestPath = resolve(outputRoot, 'manifest.json')
 
 // Korean and English are the catalog's own lists.

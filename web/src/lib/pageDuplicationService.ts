@@ -7,6 +7,7 @@ import { sentUntilAnswered } from "@/lib/unansweredRequests";
 import type { Page, Session } from "@/types";
 import { pageTextStored } from "@/lib/pageTextStored";
 import { errorField } from "@/lib/errorField";
+import { pageBusyNoticeKey } from "@/lib/pageBusy";
 
 // A copy goes beside its page, or into the page parentId names ("" for the
 // top of the page's place), in another workspace when workspaceId names one,
@@ -31,6 +32,8 @@ export function pageDuplicationDestinationLocked(error: unknown) {
 export function pageDuplicationRefusal(error: unknown) {
   const code = errorField(error, "code");
   if (code === pageDuplicationErrorCodes.destinationLocked) return "rowMenu:toast.cantDuplicateIntoLockedPage";
+  // Held by an operation, or a copy that waited too long for the page's text to come in, which its job says by the code alone.
+  if (code === "LEAFEN_PAGE_BUSY") return pageBusyNoticeKey(String(errorField(error, "causeKey") || "adding"));
   return code === pageDuplicationErrorCodes.conflict ? "rowMenu:toast.alreadyDuplicatingPage" : "rowMenu:toast.couldntDuplicatePage";
 }
 

@@ -1,19 +1,19 @@
 // Picking a canvas or a list the reader may open — to put in another as a
 // card, or at a conversation's top — by its title, or starting from a
-// template. At a conversation's top ("tab", Slack's "탭 추가") both are listed,
-// and what makes a new one stands at its foot.
+// template. At a conversation's top ("tab", "탭 추가") both are listed, and
+// what makes a new one stands at its foot.
 import { useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { EmojiWords } from "./EmojiFace";
+import type { FileObject } from "./filesWire.generated";
+import { GivenFace } from "./GivenFace";
 import * as I from "./icons";
 import { ReadEnd } from "./ReadEnd";
 import { useSoon } from "./readFiles";
 import { useRead } from "./useRead";
 import type { Words } from "./words";
-
-type Listed = { id: string; title?: string; user?: string; filetype?: string };
 
 export function GivenPick(props: {
   t: Words; names: Record<string, string>; except?: string; kind?: "canvas" | "list" | "tab"; templates?: boolean; title?: string; foot?: ReactNode;
@@ -27,11 +27,11 @@ export function GivenPick(props: {
   const { t, kind = "canvas" } = props;
   const [find, setFind] = useState("");
   const asked = useSoon(find.trim());
-  const read = useRead<Listed>(`${kind}|${props.templates ? "templates" : "all"}|${asked}`, async (cursor) => {
+  const read = useRead<FileObject>(`${kind}|${props.templates ? "templates" : "all"}|${asked}`, async (cursor) => {
     const page = Number(cursor || 1);
     const answer = await callMethod("files.list", { types: kind === "tab" ? "canvas,list" : kind, count: "50", page: String(page), query: asked, ...(props.templates ? { templates: "true" } : {}) });
     if (!answer.ok) return { why: answer.error };
-    const files = (answer.files as Listed[]) ?? [];
+    const files = answer.files ?? [];
     return { items: files, next: files.length === 50 ? String(page + 1) : "" };
   });
   const title = props.title ?? t("addCanvasCard");
@@ -51,7 +51,7 @@ export function GivenPick(props: {
           {shown.map((one) => (
             <button key={one.id} type="button" role="option" aria-selected={props.chosen === one.id} className="m-files-line"
               onClick={() => props.onPick(one.id, kind === "list" || one.filetype === "list" ? "list" : "canvas")}>
-              <span className="m-file-mark">{kind === "list" || one.filetype === "list" ? <I.ListTable size={18} /> : <I.Canvas size={18} />}</span>
+              <GivenFace kind={kind === "list" || one.filetype === "list" ? "list" : "canvas"} />
               <span className="m-attached-words">
                 <strong><EmojiWords text={one.title || t("untitled")} /></strong>
                 <small>{props.names[one.user ?? ""] ?? ""}</small>

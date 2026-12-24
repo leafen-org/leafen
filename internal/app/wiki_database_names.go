@@ -15,10 +15,17 @@ import (
 // language. A conversion keeps the names in its job until it makes the
 // database; a job without them names the database in English.
 
-// wikiDatabaseJobPayload is what a wiki conversion keeps for its database
-// until it completes.
+// wikiDatabaseJobPayload is what a wiki change keeps until it completes: a
+// conversion the names of the database it makes, or the database it takes
+// back (wiki_database_back.go); an undo the restore it was started for
+// (page_history_restore_wiki.go), or that it is no one's act
+// (wiki_database_lost.go).
 type wikiDatabaseJobPayload struct {
-	Names *wikiDatabaseNames `json:"names,omitempty"`
+	Names   *wikiDatabaseNames    `json:"names,omitempty"`
+	Back    *wikiDatabaseBack     `json:"back,omitempty"`
+	Restore *pageHistoryAfterWiki `json:"restore,omitempty"`
+	// LeafenOwn marks a change Leafen makes on its own.
+	LeafenOwn bool `json:"leafenOwn,omitzero"`
 }
 
 // completeWikiDatabaseNames trims the names a request sends and takes the
@@ -49,29 +56,44 @@ func completeWikiDatabaseNames(names *wikiDatabaseNames, defaults wikiDatabaseNa
 	return complete, nil
 }
 
-// wikiDatabaseJobPayloadJSON is the payload a conversion job starts with.
-func wikiDatabaseJobPayloadJSON(names wikiDatabaseNames) (string, error) {
-	encoded, err := json.Marshal(wikiDatabaseJobPayload{Names: &names})
-	return string(encoded), err
+// loadWikiDatabaseJobPayload reads what a wiki change keeps, nothing for one
+// that keeps none.
+func loadWikiDatabaseJobPayload(app core.App, jobID string) (wikiDatabaseJobPayload, error) {
+	payload, stored := wikiDatabaseJobPayload{}, ""
+	err := app.DB().NewQuery(`
+		SELECT [[payload_json]] FROM {{leafen_jobs}} WHERE [[id]] = {:jobId} AND [[kind]] = {:kind}
+	`).Bind(dbx.Params{"jobId": jobID, "kind": wikiMutationJobKind}).Row(&stored)
+	if errors.Is(err, sql.ErrNoRows) {
+		return payload, nil
+	}
+	if err != nil {
+		return payload, err
+	}
+	if json.Unmarshal([]byte(stored), &payload) != nil {
+		return wikiDatabaseJobPayload{}, nil
+	}
+	return payload, nil
+}
+
+// saveWikiDatabaseJobPayload keeps what a wiki change still to be done goes
+// on with.
+func saveWikiDatabaseJobPayload(app core.App, jobID string, payload wikiDatabaseJobPayload) error {
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	_, err = app.DB().NewQuery(`
+		UPDATE {{leafen_jobs}} SET [[payload_json]] = {:payload} WHERE [[id]] = {:jobId} AND [[status]] = 'queued'
+	`).Bind(dbx.Params{"payload": string(encoded), "jobId": jobID}).Execute()
+	return err
 }
 
 // loadWikiDatabaseNames reads the names a conversion job keeps for its
 // database.
 func loadWikiDatabaseNames(app core.App, jobID string) (wikiDatabaseNames, error) {
-	english := generatedNamesIn(accountLanguageEn).Wiki
-	payload := ""
-	err := app.DB().NewQuery(`
-		SELECT [[payload_json]] FROM {{leafen_jobs}} WHERE [[id]] = {:jobId} AND [[kind]] = {:kind}
-	`).Bind(dbx.Params{"jobId": jobID, "kind": wikiMutationJobKind}).Row(&payload)
-	if errors.Is(err, sql.ErrNoRows) {
-		return english, nil
-	}
+	payload, err := loadWikiDatabaseJobPayload(app, jobID)
 	if err != nil {
 		return wikiDatabaseNames{}, err
 	}
-	decoded := wikiDatabaseJobPayload{}
-	if json.Unmarshal([]byte(payload), &decoded) != nil {
-		return english, nil
-	}
-	return completeWikiDatabaseNames(decoded.Names, english)
+	return completeWikiDatabaseNames(payload.Names, generatedNamesIn(accountLanguageEn).Wiki)
 }

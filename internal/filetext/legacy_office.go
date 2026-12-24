@@ -81,7 +81,7 @@ func wordText(file *compoundFile, collected *textCollector) error {
 		return errors.New("not a Word document")
 	}
 	flags := binary.LittleEndian.Uint16(document[0x0a:])
-	if flags&wordEncrypted != 0 {
+	if wordShut(document) {
 		return nil
 	}
 	if binary.LittleEndian.Uint16(document[2:]) < wordFirstFib97 {
@@ -217,8 +217,7 @@ const (
 // their order — the slides' and the notes' — leaving out the masters'
 // placeholder text.
 func powerPointText(file *compoundFile, collected *textCollector) error {
-	if user, err := file.stream("Current User"); err == nil && len(user) >= 16 &&
-		binary.LittleEndian.Uint32(user[12:]) == powerPointEncryptedUser {
+	if user, err := file.stream("Current User"); err == nil && powerPointShut(user) {
 		return nil
 	}
 	stream, err := file.stream("PowerPoint Document")

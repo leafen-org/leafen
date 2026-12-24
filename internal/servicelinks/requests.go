@@ -10,12 +10,13 @@ import (
 // Requests for access are told beyond the service holding the thing: a
 // page's or a drive file's request goes to whoever may grant it in the
 // holding service's own inbox, and, told here, in a service that tells
-// people — the messenger's direct message, as Google Drive for Slack tells a
-// file's owner in Slack. A holding service tells each request it makes
-// (TellRequest) once it is kept; a service that tells people hears them
-// (HearRequests); and a grantor's answer given there is decided by the
+// people — the messenger's direct message. A holding service tells each request
+// it makes (TellRequest) once it is kept; a service that tells people hears
+// them (HearRequests); and a grantor's answer given there is decided by the
 // holding service, by the same approval as its own screen's (Decide,
-// Provider.Decide) — the grantor's rights, its sharing rules, no more.
+// Provider.Decide) — the grantor's rights, its sharing rules, no more. Once
+// one is answered, wherever it was, the holding service tells that as well
+// (TellAnswer), and whoever asked hears of it where they talk (HearAnswers).
 
 // Request is someone's request for access to a thing, as its holding service
 // tells it.
@@ -63,6 +64,48 @@ func (set *Set) TellRequest(ctx context.Context, request Request) {
 	for _, each := range hearers {
 		if on == nil || on(each.service) {
 			each.hear(ctx, request)
+		}
+	}
+}
+
+// Answer is a request answered, as its holding service tells it.
+type Answer struct {
+	// Service, Address, Kind and Title are the thing's, as Request's: its
+	// title is for someone who may open it now, and not for one declined.
+	Service, Address, Kind, Title string
+	// Requester is the account that asked, and Decider the one that answered.
+	Requester, Decider string
+	Approved           bool
+	// Message is what the decider said with it, if anything.
+	Message string
+}
+
+// HearAnswers has service's hear told every answer a holding service tells,
+// as HearRequests has it told the requests.
+func (set *Set) HearAnswers(service string, hear func(ctx context.Context, answer Answer)) {
+	set.mu.Lock()
+	defer set.mu.Unlock()
+	set.answerers = append(set.answerers, answerer{service: service, hear: hear})
+}
+
+// answerer is a service that hears answers (HearAnswers).
+type answerer struct {
+	service string
+	hear    func(ctx context.Context, answer Answer)
+}
+
+// TellAnswer tells an answer to every service that hears them. A holding
+// service calls it once the answer is kept, outside its transaction.
+func (set *Set) TellAnswer(ctx context.Context, answer Answer) {
+	if answer.Service == "" || answer.Requester == "" || answer.Requester == answer.Decider {
+		return
+	}
+	set.mu.RLock()
+	answerers, on := slices.Clone(set.answerers), set.on
+	set.mu.RUnlock()
+	for _, each := range answerers {
+		if on == nil || on(each.service) {
+			each.hear(ctx, answer)
 		}
 	}
 }

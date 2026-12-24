@@ -1,0 +1,12 @@
+{
+  "pickCell": "Dəyərini görmək üçün xana seçin",
+  "sheetsLeft": "Vərəqləri sola sürüşdür",
+  "sheetsRight": "Vərəqləri sağa sürüşdür",
+  "unreadable": "Bu vərəqi burada göstərmək mümkün deyil.",
+  "unreadableWhy": "Fayl zədələnib və ya Excel iş dəftəri deyil.",
+  "noSlides": "Bu təqdimatda göstəriləcək slayd yoxdur.",
+  "heldChanging": "Bu sənəd paylanma üçün saxlanılıb, ona görə redaktə edilə bilməz.",
+  "heldCopying": "Bu sənəd paylanma üçün saxlanılıb, ona görə redaktə edilə və ondan mətn kopyalana bilməz.",
+  "heldPrinting": "Bu sənəd paylanma üçün saxlanılıb, ona görə redaktə edilə və çap edilə bilməz.",
+  "heldBoth": "Bu sənəd paylanma üçün saxlanılıb, ona görə redaktə edilə, ondan mətn kopyalana və çap edilə bilməz."
+}

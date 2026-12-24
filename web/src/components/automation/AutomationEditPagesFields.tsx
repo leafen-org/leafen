@@ -8,7 +8,7 @@ import { automationFormulaWords } from "./automationFormulaWords";
 import { automationFormulaNames, automationFormulaPageProperties, automationRunHasPage, automationVariablesKey, type AutomationVariableList } from "./automationFormulaNames";
 import { AutomationPageLine } from "./AutomationPageLine";
 import { automationValueTypeWords, useAutomationResultProblem } from "./automationValueTypes";
-import { automationValueFormulaWords } from "./automationFormulaFault";
+import { automationValueFormulaWords, automationValueStepGone } from "./automationFormulaFault";
 import type { AutomationEditorSurface } from "./automationActionModel";
 import { useTranslation } from "react-i18next";
 import { advancedFilterParts } from "@/components/database/DatabaseAdvancedFilter";
@@ -21,7 +21,7 @@ import type { ArchivePagesAutomationAction, AutomationAction, DbProperty, EditPa
 import { DatabaseTaskRowsContext } from "@/components/database/untitledRowName";
 import { automationPropertyOrder, defaultLineValue } from "./automationActionModel";
 import { AutomationPropertyValueField } from "./AutomationPropertyValueField";
-import { useAutomationRelationRows } from "./automationRelationRows";
+import { AutomationRelationRowsContext } from "./automationRelationRows";
 import type { useAutomationTargetDatabases } from "./automationTargetDatabases";
 import styles from "./automationActionEditor.module.css";
 import chipStyles from "./automationHeadChip.module.css";
@@ -61,8 +61,8 @@ export function aimEditPagesAtThisPage<A extends PagesAutomationAction>(action: 
  * ("[작업 전체 ⌄] 편집 [T ⌄] 에서"): all of them, or
  * those its filter matches, set in the filter window it opens.
  */
-export function AutomationEditPagesScope({ action, number, properties: own, pages, targets, context, onChange }: {
-  action: PagesAutomationAction; number: number; properties: DbProperty[]; pages: Page[];
+export function AutomationEditPagesScope({ action, number, properties: own, targets, context, onChange }: {
+  action: PagesAutomationAction; number: number; properties: DbProperty[];
   targets?: ReturnType<typeof useAutomationTargetDatabases>; context?: NativeEditorGraphAdapter;
   onChange(action: AutomationAction): void;
 }) {
@@ -74,17 +74,16 @@ export function AutomationEditPagesScope({ action, number, properties: own, page
   const tasks = targets?.targets[action.target.databaseId]?.tasks ?? (ownTasks && own.some((property) => property.databaseId === action.target.databaseId));
   const [filterOpen, setFilterOpen] = useState(false);
   const filterButton = useRef<HTMLButtonElement>(null);
-  const relationRows = useAutomationRelationRows();
+  const relationRows = useContext(AutomationRelationRowsContext);
   const targetProperties = properties.filter(property => property.databaseId === action.target.databaseId);
   const snapshot = useMemo<DatabaseFilterSnapshot>(() => {
     if (context) return nativeDatabaseFilterSnapshot({ currentUserId: context.session?.user.id ?? "", graph: context.graph,
       snapshotIdentity: `${context.pageId}/${context.generation}`, workspaceId: context.workspaceId });
-    const byDatabase: Record<string, DbProperty[]> = {}, rows: Record<string, Page[]> = {};
+    const byDatabase: Record<string, DbProperty[]> = {}, rows: Record<string, readonly Page[] | undefined> = { ...relationRows };
     for (const property of properties) (byDatabase[property.databaseId] ??= []).push(property);
-    for (const databaseId of Object.keys(byDatabase)) rows[databaseId] = relationRows?.(databaseId) ?? pages.filter(page => page.parentId === databaseId && page.kind === "page");
     return { snapshotIdentity: action.id, currentUserId: "", organizationProfiles: [], workspaceMembers: [],
-      propertiesByDatabase: byDatabase, rowsByDatabase: rows, pagesById: Object.fromEntries(Object.values(rows).flat().map(page => [page.id, page])) };
-  }, [context, properties, pages, relationRows, action.id]);
+      propertiesByDatabase: byDatabase, rowsByDatabase: rows, pagesById: Object.fromEntries(Object.keys(byDatabase).flatMap(databaseId => rows[databaseId] ?? []).map(page => [page.id, page])) };
+  }, [context, properties, relationRows, action.id]);
   const legacyIds = Array.isArray(action.target.filter.rowIds) ? action.target.filter.rowIds : null;
   const group = Array.isArray(action.target.filter.filters) ? action.target.filter as unknown as FilterGroup : emptyFilter();
   const commitFilter = (filter: FilterGroup) => onChange({ ...action, target: { ...action.target,
@@ -155,7 +154,8 @@ export function AutomationEditPagesFields({ action, number, surface, properties:
       const property = changed(change.propertyId);
       const gone = targetProperties.length > 0 && !property;
       // What its formula's editor names first, else a type its property can't take, under the value.
-      const problem = automationValueFormulaWords(t, change.value, reads, names) ?? automationValueTypeWords(t, change.value, property, reads);
+      const problem = automationValueFormulaWords(t, change.value, reads, names) ?? automationValueTypeWords(t, change.value, property, reads)
+        ?? (automationValueStepGone(change.value, property, names) ? t("actionProblems.relationStep") : null);
       return <AutomationPageLine key={index} property={gone ? null : property ?? null} name={gone ? t("automationGoneProperty") : labelOf[change.propertyId] ?? ""}
         left={left.map(({ property }) => property)} labels={labelOf} problem={problem} data={{ "data-automation-change-line": String(index) }}
         onPick={(next) => setChange(index, { propertyId: next.id, value: defaultLineValue(next) })}

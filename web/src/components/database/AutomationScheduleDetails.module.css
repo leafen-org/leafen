@@ -110,7 +110,7 @@ div.details > [aria-haspopup] {
 }
 
 .circle[data-selected] {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: #fff;
 }
 

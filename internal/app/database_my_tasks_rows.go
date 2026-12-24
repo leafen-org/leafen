@@ -53,7 +53,7 @@ func myTaskRowsFrom(principalID, owner string, database storedMyTaskDatabase, ro
 const myTaskRowsSelect = `
 		SELECT [[row]].[[id]], [[row]].[[position]], COALESCE([[row_record]].[[icon]], '') AS [[icon]],
 			COALESCE(NULLIF([[row_record]].[[icon_type]], ''), 'none') AS [[icon_type]],
-			COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]], COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
+			[[row]].[[created]], COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
 			` + databaseRowKeptCreatedBySQL + ` AS [[created_by]], ` + databaseRowKeptLastEditedBySQL + ` AS [[last_edited_by]]`
 
 // myTaskSight is how a person sees a task database's tasks: its title

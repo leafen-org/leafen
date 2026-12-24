@@ -1,9 +1,8 @@
-// What is being made ready to download, as the original's download status:
-// a folder, or several items, is zipped before the browser takes it, and a
-// line stays at the page's foot while it is — stopped by the person, or
-// saying it failed — and once it is ready, saying how many files it zipped,
-// until the panel is closed. The browser's own download list takes it from
-// there.
+// What is being made ready to download: a folder, or several items, is zipped
+// before the browser takes it, and a line stays at the page's foot while it is
+// — stopped by the person, or saying it failed — and once it is ready, saying
+// how many files it zipped, until the panel is closed. The browser's own
+// download list takes it from there.
 import { useSyncExternalStore } from "react";
 import { saveFrom } from "../api";
 import { holds } from "../shell/holding";

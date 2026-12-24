@@ -62,11 +62,11 @@
 
 .box[data-tick="on"],
 .box[data-tick="mixed"] {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   box-shadow: none;
 }
 .box[data-tick="on"] {
-  background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
+  background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
 }
 
 /* "−", 7.5 of 16 by 1.5 drawn in 12px. */

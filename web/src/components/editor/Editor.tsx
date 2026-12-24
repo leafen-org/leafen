@@ -29,7 +29,7 @@ import { PagePresenceFaces } from "./PagePresenceFaces";
 import { trackPagePresenceCaret } from "@/lib/pagePresenceCaret";
 import { useKeptChoice } from "@/lib/selectionMemory";
 import { listenForBlockSelection } from "./editorCommands";
-import { besideEditor, dropTextRangeIn, editorOwnsKeyboard, editorRootOf, notePointedEditor } from "./editorScope";
+import { besideEditor, dropTextRangeIn, editorOwnsKeyboard, editorRootOf, editorsUndoing, notePointedEditor } from "./editorScope";
 import type { EditorProps, EditorSelection } from "./editorRuntimeTypes";
 import styles from "./NativeTiptap.module.css";
 import { PageButtonExecutionScope } from "./pageButtonExecutionState";
@@ -41,7 +41,7 @@ import { usePublicRichtextLinks } from "./publicRichtext";
 import { richtextLinkHref } from "./richtextPageLinks";
 import { textLinkHref } from "./richtextUrlPolicy";
 import { recordCommittedNativeEditorCommand, recordShownNativeEditorCommand } from "./nativeEditorUndoOwner";
-import { nativeEditorScope, nativeEditorScopeKey, nativeEditorScopeUndoable, nativeEditorStepsBegun } from "./nativeEditorUndoScopes";
+import { nativeEditorScope, nativeEditorScopeKey, nativeEditorScopeUndoable, nativeEditorStepsBegun, pageUndoingNext } from "./nativeEditorUndoScopes";
 import { listenForPageChoose, listenForPageGraphChange, listenForPageHistoryStep, listenForPageUndo } from "./pageUndo";
 import { holdReaderPageHistory, stepReaderPageHistory } from "./readerPageHistory";
 import { listenForBodyStartPaste, listenForBodyStartSplit } from "./pageBodyStart";
@@ -185,9 +185,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
   useEffect(() => readerScope ? holdReaderPageHistory(readerScope) : undefined, [readerScope]);
   useEffect(() => { if (handles) rehearseBlockMenu(); }, [handles]);
   useEffect(() => controller && !nested && !onlyBlockId && !adapter.fixedBody
-    ? listenForBodyStartPaste(adapter.pageId, () => rootRef.current, (blocks) => {
+    ? listenForBodyStartPaste(adapter.pageId, () => rootRef.current, (blocks, titleStep) => {
       if (loadingRef.current) return false;
-      const made = controller.pasteAtStart(withFilesBroughtTo(blocks, adapter.workspaceId));
+      const made = controller.pasteAtStart(withFilesBroughtTo(blocks, adapter.workspaceId), titleStep);
       if (!made) return false;
       // Chosen with no caret, and this editor's
       // keys act on them, whichever other editor shows.
@@ -300,8 +300,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
         && besideEditor(target, rootRef.current)) setSelection(current => current.size ? new Set() : current);
     }
     function undo(event: KeyboardEvent) {
-      if (event.defaultPrevented || latest.current.readOnly && (nested || !latest.current.session)
-        || !editorOwnsKeyboard(rootRef.current, nested) || !primaryModifier(event)) return;
+      if (event.defaultPrevented || latest.current.readOnly && (nested || !latest.current.session) || !primaryModifier(event)) return;
       // A field typed in keeps its own; a checkbox just pressed does not —
       // its change is the page's step.
       const active = document.activeElement;
@@ -310,6 +309,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       const key = chordLetter(event);
       if (key !== "z" && key !== "y") return;
       const forward = event.shiftKey || key === "y";
+      // The latest step of the pages open here is the one taken, whichever of them was pressed since; with none, the keys are where they were.
+      const next = nested ? null : pageUndoingNext(editorsUndoing().map((root) => root.getAttribute("data-editor-page") ?? ""), forward);
+      if (next ? next !== latest.current.pageId || !editorsUndoing().includes(rootRef.current!) : !editorOwnsKeyboard(rootRef.current, nested)) return;
       // A page they read takes back what they changed on it that is theirs to change (readerPageHistory.ts).
       if (latest.current.readOnly) {
         if (stepReaderPageHistory(nativeEditorScopeKey(latest.current), forward)) event.preventDefault();
@@ -330,9 +332,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       if (forward) controller.editor.commands.redo(); else controller.editor.commands.undo();
       const { session, workspaceId, pageId } = latest.current;
       return nativeEditorStepsBegun(`${workspaceId}/${pageId}/${session?.user.id ?? ""}`);
-    }, () => {
+    }, (forward) => {
       const { readOnly, session, workspaceId, pageId } = latest.current;
-      return !readOnly && Boolean(controller) && nativeEditorScopeUndoable(`${workspaceId}/${pageId}/${session?.user.id ?? ""}`);
+      return !readOnly && Boolean(controller) && nativeEditorScopeUndoable(`${workspaceId}/${pageId}/${session?.user.id ?? ""}`, forward);
     }) : undefined;
     const stopPageChanges = !nested ? listenForPageGraphChange(adapter.pageId, ({ before, after, operations, unwritten }) => {
       latest.current.localGraphChanged(before, after, operations);

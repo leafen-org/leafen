@@ -13,6 +13,9 @@ import { newId } from "@/lib/ids";
 import { sourceNameTarget } from "@/lib/databaseNameTarget";
 import { asPartOfStep, choosePageBlocks } from "../editor/pageUndo";
 import { requestDatabaseStartPanel } from "@/lib/databaseStartPanel";
+import { databaseTakesLinkedSources, databaseTakesOwnSources } from "@/lib/databaseSourceHistory";
+import { useSourcesBeside } from "./useSourcesBeside";
+import { isDashboardWidget } from "@/lib/dashboardLayout";
 import type { Page, Session } from "@/types";
 import type { NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import type { NativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
@@ -52,6 +55,7 @@ import type { RichTextCellHandle } from "./RichTextCellEditor";
 import { useDatabaseHolderMarks } from "./databaseBlockRowMarks";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { NamedSource } from "./NamedSource";
+import { useGraphWithPagesAlone } from "./relatedPagesAloneGraph";
 
 const styles = { ...databaseStyles, ...editorStyles };
 
@@ -114,6 +118,7 @@ function InlineDatabaseView({
   pageLock,
   ...viewProps
 }: InlineDatabaseProps) {
+  const filterGraph = useGraphWithPagesAlone(viewProps.filterGraph, block, viewProps.dataSources, viewProps.session, viewProps.workspaceId);
   // An untitled source is "새 데이터 소스" once the database shows more than
   // one, its own or one it links (databaseNamingSourceIds).
   const namingSources = databaseNamingSourceIds(block);
@@ -215,7 +220,7 @@ function InlineDatabaseView({
     setIconAt(editing === "icon" && header ? databaseIconPlace(header, iconRow.current) : null);
     if (!(editing === "rename" || (editing === "icon" && viewBlock && !header))) { setRenameAt(null); return; }
     const box = (header ?? wrapperRef.current?.querySelector("[data-database-chrome]") ?? wrapperRef.current)?.getBoundingClientRect();
-    if (box) setRenameAt(viewBlockNameAt(box.left, box.bottom, POPOVER_MARGIN));
+    if (box) setRenameAt(viewBlockNameAt(box, box.bottom, POPOVER_MARGIN));
     // Its rename leaves nothing chosen, before Escape or after.
     if (editing === "rename") choosePageBlocks(viewProps.pageId, []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,6 +231,8 @@ function InlineDatabaseView({
     setEditing(null);
   };
   const manager = databaseViewAdapter.dataSources;
+  // What it takes no longer goes beside it (lib/databaseSourceHistory.ts).
+  const beside = useSourcesBeside({ block, pageId: viewProps.pageId, workspaceId: viewProps.workspaceId, session: viewProps.session, placing: databaseViewAdapter, ownPage });
   const linkedSourceHref = useLinkedSourceHref();
   // A reader lists the sources too, changing nothing.
   const naming = namingSources.length;
@@ -233,8 +240,10 @@ function InlineDatabaseView({
     if (!manager) return null;
     const members = databaseBlockMembers(block);
     const titleOf = (id: string) => viewProps.dataSources.find((candidate) => candidate.id === id)?.title ?? "";
+    const takesLinked = databaseTakesLinkedSources(block, members), takesOwn = databaseTakesOwnSources(block, members);
     // A view block's unnamed source isn't among its sources (databaseListedOwnSourceIds).
     return {
+      takesLinked, takesOwn, beside,
       databaseId: block.id,
       pageId: viewProps.pageId,
       workspaceId: viewProps.workspaceId,
@@ -246,9 +255,10 @@ function InlineDatabaseView({
       }),
       linked: members.linked.map(({ dataSourceId, sourceContainerId }) => {
         const linked = viewProps.dataSources.find((candidate) => candidate.id === dataSourceId);
-        return { dataSourceId, title: titleOf(dataSourceId), href: linked && linkedSourceHref(linked, sourceContainerId), sourceContainerId, pageId: linked?.pageId };
+        return { dataSourceId, title: titleOf(dataSourceId), titleSpans: linked?.titleSpans, href: linked && linkedSourceHref(linked, sourceContainerId), sourceContainerId, pageId: linked?.pageId };
       }),
       add: async () => {
+        if (!takesOwn) { beside?.own(); return Boolean(beside); }
         const labels = databaseViewLabels();
         // The new source's view shows at once, under the "새 데이터
         // 소스" panel, unnamed.
@@ -264,6 +274,7 @@ function InlineDatabaseView({
       },
       // A linked source comes as a new view that asks which of its views to take.
       link: async (candidate) => {
+        if (!takesLinked) { beside?.linked(candidate); return Boolean(beside); }
         const viewId = newId();
         const linked = await manager.link(block, candidate, { viewId, name: "" });
         if (linked) writeDatabaseViewChoice(viewProps.session?.user.id, block.id, viewId);
@@ -276,8 +287,12 @@ function InlineDatabaseView({
         databaseTitle: inlineDatabaseName(block, namingSources.map((id) => ({ id, title: titleOf(id) }))).title } : {}),
       viewCounts: viewProps.views.reduce<Record<string, number>>((counts, view) => ({ ...counts, [view.dataSourceId]: (counts[view.dataSourceId] ?? 0) + 1 }), {}),
       // A dashboard's widget turns too, from its settings' "데이터베이스".
-      switchView: (viewId, candidate) => {
+      switchView: (viewId, candidate, made) => {
         const view = [...viewProps.views, ...(viewProps.dashboardWidgets ?? [])].find(({ id }) => id === viewId);
+        if (view && beside && !takesLinked && !members.own.includes(candidate.dataSourceId)) {
+          if (isDashboardWidget(view)) beside.dashboard(); else beside.linked(candidate, made ? { type: view.type } : undefined, made ? { viewId } : undefined);
+          return Promise.resolve("beside" as const);
+        }
         return view ? manager.switchView(block, viewId, candidate, layoutDefaults(view.type, [])) : Promise.resolve(false);
       },
       unlink: (dataSourceId) => manager.unlink(block, dataSourceId),
@@ -291,7 +306,7 @@ function InlineDatabaseView({
       loadPages: manager.loadPages,
       reread: manager.reread,
     };
-  }, [block, linkedSourceHref, locked, manager, naming, readOnly, viewProps.dashboardWidgets, viewProps.dataSources, viewProps.pageId,
+  }, [beside, block, linkedSourceHref, locked, manager, naming, readOnly, viewProps.dashboardWidgets, viewProps.dataSources, viewProps.pageId,
     viewProps.session, viewProps.views, viewProps.workspaceId]);
   // A view of a source another database owns is titled by that source (InlineDatabaseLinkedTitle).
   const linkedMembers = databaseBlockMembers(block).linked;
@@ -401,6 +416,7 @@ function InlineDatabaseView({
     >
       <NativeDatabaseViewMount
         {...viewProps}
+        filterGraph={filterGraph}
         block={block}
         source={source}
         displayTitle={titleDisplay.text}

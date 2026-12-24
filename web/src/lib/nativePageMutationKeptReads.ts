@@ -41,14 +41,14 @@ export function createNativeKeptChangeReads(options: {
     })
   );
   // What the store keeps for the page, then what was kept past it and isn't
-  // in it yet; rows going to or out of the trash as they show (rowTrashShown),
+  // in it yet; rows going to or out of the trash as they show (rowTrashShown), one moved where it went,
   // a database item's copies as drawn (rowCopyShown), and a row's values
   // written by its own route with them (keptRowChanges.ts), a form as saved too.
   const pendingGraphWrites = async (pageId: string) => {
     const kept = await held(async (result) => (await result.owner.pendingGraph()).get(pageId) ?? [], []);
     const past = (await leaving.keptChanges()).flatMap((change) => change.kind === "graph" && change.input.pageId === pageId ? [change.input] : []);
-    return keptPastStoreAfter(kept, past).map(({ mutationId, operations, rowTrash, rowCopy, rowValues, formSave }) => ({
-      mutationId, operations: rowTrash ? rowTrashShown(rowTrash) : rowCopy ? rowCopyShown(rowCopy) : operations, ...(rowValues ? { rowValues } : {}),
+    return keptPastStoreAfter(kept, past).map(({ mutationId, operations, rowTrash, rowCopy, rowMove, rowValues, formSave }) => ({
+      mutationId, operations: rowTrash ? rowTrashShown(rowTrash) : rowCopy ? rowCopyShown(rowCopy) : rowMove?.shown ?? operations, ...(rowValues ? { rowValues } : {}),
       ...(formSave ? { formSave } : {}),
     }));
   };

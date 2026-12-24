@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -253,7 +252,7 @@ func queryMCPDataSourceRows(
 	mentions := mcpQueryMentions(authority)
 	// Answered directly in a read snapshot when it can be, in its job
 	// otherwise (database_query_direct.go).
-	pending := false
+	pending, jobCursor, offLane := false, "", &databaseQueryOffLane{}
 	answer := func(txApp core.App, mode databaseQueryTurnMode) error {
 		var turn databaseQueryTurn
 		var err error
@@ -261,7 +260,7 @@ func queryMCPDataSourceRows(
 			// As the API's query, a call goes on for the turn's budget
 			// (2026-11-06: one step a call asked an agent 668 calls, 7-9s,
 			// for a 236-row source; now about 34, 2s).
-			turn, err = advanceDatabaseQueryJobTurns(txApp, authority.PrincipalID, location.PageID, queryInput, rawCursor, queryHash, mentions)
+			turn, err = advanceDatabaseQueryJobTurns(txApp, authority.PrincipalID, location.PageID, queryInput, rawCursor, queryHash, mentions, offLane)
 		} else {
 			turn, err = advanceDatabaseQueryTurnWith(
 				txApp, authority.PrincipalID, location.PageID, queryInput, rawCursor, queryHash, mode, mentions,
@@ -274,7 +273,7 @@ func queryMCPDataSourceRows(
 			return errMCPOutsideConnection
 		}
 		output.HasMore = turn.Response.HasMore
-		pending = turn.Response.State == databaseQueryStatePending
+		pending, jobCursor = turn.Response.State == databaseQueryStatePending, cmpOr(optionalText(turn.Response.NextCursor), jobCursor)
 		if pending {
 			action, err := mcpRowsQueryPendingAction(txApp, turn)
 			output.markPending(action)
@@ -341,8 +340,16 @@ func queryMCPDataSourceRows(
 			err = app.RunInTransaction(func(txApp core.App) error {
 				return answer(withAccessMemo(txApp), databaseQueryJobTurn)
 			})
-			if err != nil || !pending || ctx.Err() != nil || time.Since(started) >= mcpDataSourceSQLCallBudget {
+			if err != nil || !pending || ctx.Err() != nil ||
+				time.Since(started) >= mcpDataSourceSQLCallBudget && !offLane.asksFirst() {
 				break
+			}
+			// What the turn asked for is read outside the write connection
+			// (database_query_off_lane.go).
+			if offLane.isAsked() {
+				if err = offLane.read(ctx, app, authority.PrincipalID, location.PageID, queryInput, jobCursor, queryHash, mentions); err != nil {
+					break
+				}
 			}
 		}
 	}
@@ -351,39 +358,6 @@ func queryMCPDataSourceRows(
 	}
 	recordMCPReads(app, authority, workspace.WorkspaceID, listed)
 	return nil, withMCPQueryNotices(app, output, dataSourceID), nil
-}
-
-// mcpRowsQueryPendingAction says how far a rows or view query's job got
-// when a call's budget ran out before its rows were worked out: the rows
-// looked at of the source's, and the formula or rollup being worked out on
-// one, so an agent reading no results can tell it is going on.
-func mcpRowsQueryPendingAction(app core.App, turn databaseQueryTurn) (string, error) {
-	job := turn.Job
-	var total int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_database_rows}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
-			AND ` + databaseRowNotTrashedSQL("[[id]]") + `
-	`).Bind(dbx.Params{
-		"owner": job.ContentOwnerID, "pageId": job.PageID, "dataSourceId": job.DataSourceID,
-	}).Row(&total); err != nil {
-		return "", err
-	}
-	working := ""
-	if job.DependencySourceID != "" && job.DependencyPhase == databaseQueryDependencyPhaseEvaluation {
-		queryContext, err := loadDatabaseQueryContext(app, job)
-		if err != nil {
-			return "", err
-		}
-		if index := job.DependencyEvaluationProperty; index >= 0 && index < len(queryContext.Properties) {
-			working = fmt.Sprintf(", now working out %q on a row", queryContext.Properties[index].Name)
-		}
-	}
-	return fmt.Sprintf(
-		"Leafen is still working out this query's formulas and rollups: %d of the source's %d rows looked at so far%s. "+
-			"Call notion-query-data-sources again with the same arguments to go on from there.",
-		turn.Response.Scanned, total, working,
-	), nil
 }
 
 // mcpSQLSourceNames reads each of a SQL query's data_source_urls that names
@@ -523,8 +497,7 @@ func mcpDataSourceQueryError(err error) error {
 	if isPermissionDenied(err) {
 		return errMCPCantRead
 	}
-	// What an ID names is gone, or never was: the tool says so, not that
-	// it couldn't finish (2026-11-13: an unknown database_id did).
+	// What an ID names is gone, or never was: the tool says so (2026-11-13).
 	if errors.Is(err, sql.ErrNoRows) {
 		return errMCPGoneOrUnreached
 	}
@@ -538,12 +511,12 @@ func mcpDataSourceQueryError(err error) error {
 	switch err.Error() {
 	case errorCodePageNotFound, errorCodeDatabaseQueryNotFound:
 		return mcpFoundNone(errorCodePageNotFound, "that page or query is gone, or isn't one this connection reaches")
-	case errorCodeDatabaseQueryInvalid, errorCodeDatabaseQueryCursorInvalid,
-		errorCodeDatabaseQueryDependencyLimit:
-		return mcpInvalid("the query didn't read: check its filter and sorts against the data source's properties (notion-fetch), or start_cursor against the one it gave")
-	default:
-		return mcpReasoned(err)
+	case errorCodeDatabaseQueryCursorInvalid:
+		return mcpInvalid("start_cursor isn't one this same query gave, or the sorts, filters or order it reads by changed since. To go on, make the call again without start_cursor and read it from its first page, in place of the rows read so far")
+	case errorCodeDatabaseQueryInvalid, errorCodeDatabaseQueryDependencyLimit:
+		return mcpInvalid("the query didn't read: check its filter and sorts against the data source's properties (notion-fetch)")
 	}
+	return mcpReasoned(err)
 }
 
 // mcpSQLQueryInvalid is a refused SQL query as the tool says it: why, where

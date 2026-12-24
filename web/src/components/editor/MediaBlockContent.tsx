@@ -21,6 +21,7 @@ import { useImageLoadFailure } from "@/lib/imageLoadFailure";
 import { ImageLoadFailure } from "./ImageLoadFailure";
 import { CoverCredit } from "../page/CoverCredit";
 import { ManagedEmbedBlock } from "./ManagedEmbedBlock";
+import { SiteFrame } from "./SiteFrame";
 import { EmbedBlock } from "./LinkEmbedBlock";
 import { AppEmbedBlock } from "./AppEmbedBlock";
 import { HtmlEmbedEmpty, HtmlEmbedFrame } from "./HtmlEmbedBlock";
@@ -37,7 +38,7 @@ import { embedShowsPdf } from "./pdfEmbedRule";
 import { fileBlockAlignment, uploadedFrameBox } from "./blockFileMenuModel";
 import { imageAlignPlaces, uploadSpansColumn } from "./imagePlacement";
 import { keptFullWidth, keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
-import { linkPlaysAsVideo, PROVIDER_FRAME_ALLOW, providerFrameSrc, streamingVideoEmbed, WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
+import { linkPlaysAsVideo, PROVIDER_FRAME_ALLOW, providerFrameSrc, streamingVideoEmbed, WEB_FRAME_ALLOW, WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
 import { useStreamedVideoShape } from "./streamedVideoShape";
 import { useVideoPoster } from "./videoPoster";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -360,10 +361,10 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
       data-native-controls={video && !streamed && !webPage && WEBKIT_MEDIA_CONTROLS && !touchScreen() ? "top" : undefined}
       data-pressed={pressed ? "true" : undefined} onPointerLeave={() => setPressed(false)}
       onPointerDown={(event) => { hold.release(); if (event.target === videoRef.current) setPressed(true); }} onKeyDown={hold.release}>
-      {streamed ? <iframe className={styles.videoPlayer} src={providerFrameSrc(streamed)} title={blockItemText("media.embeddedVideo")}
+      {streamed ? <SiteFrame className={styles.videoPlayer} src={providerFrameSrc(streamed)} title={blockItemText("media.embeddedVideo")}
         allow={PROVIDER_FRAME_ALLOW} allowFullScreen style={streamedShape ? { aspectRatio: streamedShape } : undefined} />
-        : webPage ? <iframe className={styles.videoPlayer} data-web-page src={url} title={blockItemText("media.embeddedVideo")} loading="lazy"
-          referrerPolicy={WEB_FRAME_REFERRER} allow="fullscreen" sandbox={webFrameSandbox(url)} />
+        : webPage ? <SiteFrame className={styles.videoPlayer} data-web-page src={url} title={blockItemText("media.embeddedVideo")} loading="lazy"
+          referrerPolicy={WEB_FRAME_REFERRER} allow={WEB_FRAME_ALLOW} sandbox={webFrameSandbox(url)} />
         : video ? <video ref={videoRef} className={styles.videoPlayer} autoPlay={hold.autoPlay} {...player} playsInline poster={poster || undefined} data-shape={shaped ? undefined : "unknown"}
           onLoadedMetadata={(event) => { playerSource.events.onLoadedMetadata(event); setShaped(event.currentTarget.videoWidth > 0); }}
           onPlay={(event) => { if (hold.stopped(event)) return; playerSource.events.onPlay(); setStarted(true); }} onLoadStart={hold.onLoadStart} />

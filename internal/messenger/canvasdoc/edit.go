@@ -7,16 +7,19 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Change is one edit of a canvas, as Slack's canvases.edit names them:
+// Change is one edit of a canvas, as the Web API's canvases.edit names them:
 // insert_after, insert_before, replace and delete take a section's ID (a
-// replace of none, everything but the title), insert_at_start and
-// insert_at_end none, and rename a title's line. A rewrite, which Slack's
-// has no name for, makes every one of its stretches at once (rewrite.go).
+// replace of none, everything but the title), insert_at_start and insert_at_end
+// none, and rename a title's line. A rewrite, which that method has no name
+// for, makes every one of its stretches at once (rewrite.go).
 type Change struct {
 	Operation string
 	Section   string
 	Blocks    []Node
 	Stretches []Stretch
+	// Markdown says the blocks were read from Markdown, which has code as words
+	// alone (WithNames).
+	Markdown bool
 	// Cover is a rename's cover picture, the one the title had when none.
 	Cover string
 }
@@ -46,11 +49,15 @@ func Apply(fragment *crdt.YXmlFragment, txn *crdt.Transaction, change Change) er
 		return nil
 	case "insert_at_end":
 		at := fragment.Len()
-		// The empty line a canvas ends with gives way to what is written there.
+		// The empty line a canvas ends with gives way to what is written there —
+		// one whose words were deleted stays after it, for whoever deleted them to
+		// have them back in it.
 		if children := fragment.Children(); at > first(fragment) {
 			if last, ok := children[at-1].(*crdt.YXmlElement); ok && last.NodeName == Paragraph && isEmpty(last) {
-				fragment.Delete(txn, at-1, 1)
 				at--
+				if len(last.Children()) == 0 {
+					fragment.Delete(txn, at, 1)
+				}
 			}
 		}
 		insert(txn, fragment, at, blocks)

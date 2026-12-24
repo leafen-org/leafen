@@ -84,7 +84,9 @@ func (r *durableJobRunner) cancelWorkspaceExport(event *core.RequestEvent) error
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceExportNotFound, "Export not found.")
 	}
 	if outcome.unavailable {
-		return apiError(event, http.StatusConflict, errorCodeJobCancelUnavailable, "This export can't be canceled.")
+		return refuseJobCancel(event, errorCodeJobCancelUnavailable, jobCancelLate{
+			noun: "export", ended: outcome.status, after: workspaceExportAfterLateCancel(outcome.status),
+		})
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceExportControlFailed, "Couldn't cancel the export.", err)
@@ -94,4 +96,13 @@ func (r *durableJobRunner) cancelWorkspaceExport(event *core.RequestEvent) error
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceExportReadFailed, "Couldn't read the export.", err)
 	}
 	return event.JSON(http.StatusOK, workspaceExportJobResult{Cancelled: true, Job: response})
+}
+
+// workspaceExportAfterLateCancel is what to do with an export that ended
+// before its cancel came (job_cancel_refusal.go).
+func workspaceExportAfterLateCancel(status string) string {
+	if status == durableJobStatusCompleted {
+		return "Its file is ready: download it from the export window, or leave it there."
+	}
+	return "Start a new export if you still need one."
 }

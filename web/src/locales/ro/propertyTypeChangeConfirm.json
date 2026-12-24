@@ -1,10 +1,10 @@
 {
   "unsupportedTitle": "Acest tip nu poate fi schimbat în siguranță",
-  "unsupportedMessage": "Leafen nu poate converti în siguranță această proprietate în {{typeLabel}} fără o migrare a valorilor administrată de server. În schimb, creează o proprietate de tip {{typeLabel}} și mută valorile din „{{propName}}”.",
+  "unsupportedMessage": "Leafen nu poate converti în siguranță această proprietate în {{typeLabel}} fără o migrare a valorilor administrată de server. Creează mai bine o proprietate de tip {{typeLabel}} și mută valorile din „{{propName}}”.",
   "linksGo": "Fiecare rând pierde paginile conectate în această proprietate",
-  "linksComeBack": "Schimbă-o înapoi în relație cu aceeași bază de date în termen de 30 de zile și conectările revin.",
+  "linksComeBack": "Schimb-o înapoi în relație cu aceeași bază de date în termen de 30 de zile și paginile conectate revin.",
   "twoWayEnds": "Se oprește și sincronizarea bidirecțională cu baza de date legată",
-  "twoWayContinue": "Continuă",
+  "twoWayContinue": "Schimbă tipul",
   "changedToast": "Tipul proprietății a fost modificat",
   "undo": "Anulează",
   "restoredToast": "Tipul proprietății a fost restaurat",

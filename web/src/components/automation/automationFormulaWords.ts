@@ -26,7 +26,7 @@ function chipsOf(tokens: readonly FormulaToken[], names: readonly FormulaScopeNa
       const field = name.fields?.find(({ property }) => property.name === reference!.value);
       const property = field?.property ?? properties.find((candidate) => candidate.name === reference!.value);
       chips.push({ start: token.start ?? 0, end: close!.end ?? 0, chip: {
-        text: t(name.fields ? "databaseView:thisPageProperty" : "databaseView:triggerPageProperty", { name: field?.label ?? reference!.value }),
+        text: t(name.fields ? "databaseView:thisPageProperty" : "databaseView:triggerPageProperty", { name: field?.label ?? reference!.value, copied: true }),
         mention: "automation", automation: `${name.name}.prop(${JSON.stringify(reference!.value)})`, automationType: property?.type ?? "" } });
       index += 5;
       continue;

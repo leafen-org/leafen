@@ -26,8 +26,8 @@ func mcpPageBusy(reason string) error {
 
 // mcpPageHeld is the operation holding a page this connection reaches — in a
 // workspace it was given, among its pages when its pages are narrowed — for a
-// while, told to a member of the page's workspace (pageHeldForMember); "" for
-// any other page.
+// while, told to a member it opens to and to a guest it is shared with
+// (pageHeldForMember); "" for any other page.
 func mcpPageHeld(app core.App, authority mcpAuthority, pageID string) string {
 	page, err := findRecordRemembered(app, pagesCollection, strings.TrimSpace(pageID))
 	// dropped read: words only; unread, the page isn't said to be held
@@ -35,7 +35,7 @@ func mcpPageHeld(app core.App, authority mcpAuthority, pageID string) string {
 		return ""
 	}
 	workspaceID := page.GetString("workspace")
-	workspace, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{WorkspaceID: workspaceID}, permissionWorkspaceRead)
+	workspace, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{WorkspaceID: workspaceID, PageChecked: true}, permissionWorkspaceRead)
 	if err != nil || workspace.WorkspaceID != workspaceID {
 		return ""
 	}
@@ -55,11 +55,26 @@ func mcpPageReadRefusal(app core.App, authority mcpAuthority, pageID string, err
 	return mcpRefusedUnlessStorage(errMCPCantRead, err)
 }
 
+// mcpPageReplacing is a call refused while a Markdown replacement holds its
+// page (page_replacing_refusal.go): held too, though it reads as always. Said
+// as a page changed since it was read, an agent read it again and sent the
+// same change to the same refusal till the replacement ended.
+func mcpPageReplacing() error {
+	return fmt.Errorf("%w: an import is replacing this page's content from Markdown, and until it ends the page takes no other "+
+		"change; nothing was changed. Reading the page again doesn't get past it: send the same call again once the import is "+
+		"done, a few seconds for a short text and some minutes for a long one", errMCPPageBusy)
+}
+
 // mcpHeldPageFailure is a call's failure as the page busy, when what failed
 // it (failure, its tool's error) is a held page's refusal (pageHeldRefusal)
-// and its words are a failure's (mcpStopFailures); any other is as it was.
+// and its words are a failure's (mcpStopFailures), or is a page's being
+// replaced (pageReplacingRefused), in whatever words but those of a change
+// partly made; any other is as it was.
 func mcpHeldPageFailure(failure error, text string) string {
 	code, _, _ := strings.Cut(strings.TrimSpace(text), ":")
+	if pageReplacingRefused(failure) && !mcpAnswersThroughStop[code] {
+		return mcpPageReplacing().Error()
+	}
 	if !mcpStopFailures[code] {
 		return text
 	}

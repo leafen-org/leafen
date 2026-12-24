@@ -3,31 +3,35 @@
   "steps": [
     {
       "title": "Buɗe shafin token daga Leafen",
-      "caption": "A cikin Leafen, “Buɗe shafin token na Notion” yana buɗe kayan aikin masu haɓakawa na Notion a sabon shafi."
+      "caption": "A cikin Leafen, “Buɗe shafin token na Notion” yana buɗe kayan aikin masu haɓakawa na Notion a sabon tab."
     },
     {
-      "title": "Ƙirƙira haɗi",
-      "caption": "A app.notion.com/developers/connections (Haɗin masu haɓakawa a cikin kayan aikin masu haɓakawa na Notion), danna “Sabon haɗi”."
+      "title": "Ƙirƙiri haɗi",
+      "caption": "A app.notion.com/developers/connections (“Developer connections” a kayan aikin masu haɓakawa na Notion), ku danna “New connection”."
     },
     {
-      "title": "Ba shi suna sannan ƙirƙira shi",
-      "caption": "Ba shi suna a “Sunan haɗi”, kamar Leafen, bar “Token na API” sannan danna “Ƙirƙira haɗi”."
+      "title": "Ba shi suna ku ƙirƙire shi",
+      "caption": "Ku ba shi suna a “Connection name”, misali Leafen, ku bar “API token”, ku bar “Token expiration” a “No expiration” sannan ku danna “Create connection”."
     },
     {
-      "title": "Zaɓi shafukan da za a motsa",
-      "caption": "A cikin “Damar abun ciki” na haɗin, danna “Gyara damar shiga”, zaɓi manyan shafukan da za a motsa sannan danna “Ajiye”."
+      "title": "Zaɓi shafukan da za a matsar",
+      "caption": "A “Content access” na haɗin, ku danna “Edit access”, ku buɗe rukunonin (sararin ƙungiyoyinku, shafukan sirri da sauransu), ku yi wa shafukan matakin farko da za a matsar alama, sannan ku danna “Save”."
+    },
+    {
+      "title": "Zaɓi abin da zai iya karantawa",
+      "caption": "A ƙasa a “Configuration”, ƙarƙashin “Capabilities”, an yi wa “Read content” da “Read comments” alama kuma an zaɓi “Read user information including email addresses”."
     },
     {
       "title": "Kwafi token ɗin API",
-      "caption": "A cikin “Tsari”, duba cewa an yi wa “Karanta abun ciki” alama sannan kwafi token ɗin (ntn_…) da ke gefen “Token na API”."
+      "caption": "A saman “Configuration”, ku kwafi token ɗin (ntn_…) da maɓallin kwafi da ke gefen “API token”."
     },
     {
       "title": "Saka token ɗin cikin Leafen",
-      "caption": "Komawa cikin Leafen, liƙa token ɗin a cikin filin “Token na API na Notion” sannan danna “Ajiye token”."
+      "caption": "Bayan kun koma Leafen, ku manna token ɗin a filin “Token ɗin API na Notion” sannan ku danna “Ajiye token”."
     },
     {
-      "title": "Zaɓi abin da za a motsa",
-      "caption": "Zaɓi shafuka da rumbun bayanai da za a motsa daga abin da haɗin ya kai. Bincike yana samun shafuka masu zurfi kuma."
+      "title": "Zaɓi abin da za a matsar",
+      "caption": "Ku zaɓi shafuka da rumbunan bayanan da za a matsar daga abin da haɗin ya kai. Bincike yana gano shafukan da suka fi zurfi ma."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Kayan aikin haɓakawa",
-    "devConnections": "Haɗin masu haɓakawa",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Fara aiki",
+      "Get started",
       "Workers",
-      "Haɗin masu haɓakawa",
-      "Token na shiga na kai",
-      "Token na MCP"
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Sabo",
-    "newConnection": "Sabon haɗi",
-    "columns": [
-      "Haɗi",
-      "Shigarwa a",
-      "Nau'in tabbatarwa",
-      "Mai shi",
-      "An ƙirƙira"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Wurin aikina",
-    "modalTitle": "Sabon haɗi",
-    "modalLead": "Haɗi yana ba manhajoji, wakilai da hanyoyin aiki damar shiga Notion. Yana iya rufe wurin aiki ɗaya ko da yawa.",
-    "nameLabel": "Sunan haɗi",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Hanyar tabbatarwa",
-    "apiToken": "Token ɗin API",
-    "apiTokenDesc": "Tabbataccen token ɗin API na wurin aiki ɗaya, wanda masu aiki tare ke rabawa, yana da nasa saitunan samun dama. Ba za a iya saka shi a Marketplace ba.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 na kowane mai amfani, yana isa kawai ga abin da mai amfani da ya shiga zai iya. Yana aiki a tsakanin wuraren aiki kuma ana iya saka shi a Marketplace.",
-    "terms": "Ƙirƙirar haɗi yana nufin karɓar Sharuɗɗan Masu Haɓakawa na Notion.",
-    "createButton": "Ƙirƙiri haɗi",
-    "connectionTabs": [
-      "Tsari",
-      "Damar abun ciki",
-      "Damar wakilai",
-      "Webhooks",
-      "Masu shi"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Shafuka da database da wannan haɗin zai iya amfani da su",
-    "editAccess": "Damar gyara",
-    "contentSearch": "Nemo shafuka ko wuraren ƙungiya",
-    "pageAccessTitle": "Sarrafa damar shafi",
-    "pageAccessDesc": "Saita shafukan da wannan haɗin zai iya isa. Ana iya ƙara shafukan da ba a haɗa su ba ta hanyar bincike.",
-    "pagePick": "Zaɓi shafuka",
-    "pageSearch": "Nemo shafuka",
-    "privatePages": "Na sirri",
-    "topPages": "Manyan shafuka",
-    "selectAll": "Zaɓi duka",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Wikin ƙungiya",
-      "Bayanan taro"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Soke",
-    "save": "Ajiye",
-    "tokenSectionTitle": "Token haɗin kai",
-    "tokenSectionDesc": "Buƙatun API zuwa wannan wurin aiki suna tabbatar da asali da wannan taken. Duk wanda ya riƙe shi zai iya yin aiki a matsayin wannan haɗin, don haka a ɓoye shi.",
-    "wsLabel": "Shigarwa a",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Iyawa",
-    "capabilitiesDesc": "Abin da wannan haɗin zai iya yi idan an kira shi da token ɗin API nasa",
-    "contentCapabilities": "Iyawar abun ciki",
-    "readContent": "Karanta abun ciki",
-    "readContentDesc": "Duba shafukan da ke akwai da shigarwar database."
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Yadda ake ƙirƙirar token ɗin Notion da ba da shi ga Leafen"
 }

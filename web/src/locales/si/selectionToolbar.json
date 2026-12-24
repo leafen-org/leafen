@@ -1,11 +1,11 @@
 {
   "toolbar": {
-    "ariaLabel": "පෙළ හැඩතැබීම"
+    "ariaLabel": "පෙළ ආකෘතිකරණය"
   },
   "turnInto": {
     "label": "බවට හරවන්න",
     "currentText": "සාමාන්‍ය පෙළ",
-    "multipleTypes": "විවිධ වර්ග",
+    "multipleTypes": "මිශ්‍ර වර්ග",
     "options": {
       "text": "පෙළ",
       "heading1": "ශීර්ෂය 1",
@@ -17,12 +17,12 @@
       "numberedList": "අංකිත ලැයිස්තුව",
       "toggleList": "ටොගල් ලැයිස්තුව",
       "quote": "උද්ධෘතය",
-      "callout": "ඉස්මතු කිරීම",
+      "callout": "ඉස්මතු කොටුව",
       "code": "කේතය"
     }
   },
   "marks": {
-    "bold": "තදකුරු",
+    "bold": "තද අකුරු",
     "italic": "ඇල අකුරු",
     "underline": "යටින් ඉරි",
     "strikethrough": "මැදින් ඉරි",
@@ -32,20 +32,20 @@
   },
   "tips": {
     "color": "පෙළ වර්ණය",
-    "bold": "තදකුරු",
+    "bold": "තද අකුරු",
     "italic": "ඇල අකුරු",
     "underline": "යටින් ඉරි",
-    "link": "සබැඳිය එක් කරන්න",
+    "link": "සබැඳියක් එක් කරන්න",
     "strikethrough": "මැදින් ඉරි",
     "code": "කේතය ලෙස සලකුණු කරන්න",
     "equation": "සමීකරණය ලෙස සලකුණු කරන්න",
-    "reaction": "තෝරාගත් පෙළට ප්‍රතිචාර දක්වන්න",
+    "reaction": "තෝරාගත් පෙළට ප්‍රතික්‍රියා දක්වන්න",
     "suggest": "සංස්කරණ යෝජනා කරන්න"
   },
   "comment": {
     "label": "අදහස් දක්වන්න"
   },
-  "reaction": "ප්‍රතිචාරයක් එක් කරන්න",
+  "reaction": "ප්‍රතික්‍රියාවක් එක් කරන්න",
   "colorButton": {
     "ariaLabel": "පෙළ වර්ණය: {{color}}"
   },

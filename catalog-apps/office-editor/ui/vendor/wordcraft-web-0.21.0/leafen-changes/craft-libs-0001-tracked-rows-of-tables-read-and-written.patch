@@ -1,0 +1,162 @@
+diff --git a/crates/docx/src/read/story/blocks.rs b/crates/docx/src/read/story/blocks.rs
+index 0a723b7e2e..a786aeb32a 100644
+--- a/crates/docx/src/read/story/blocks.rs
++++ b/crates/docx/src/read/story/blocks.rs
+@@ -386,6 +386,10 @@ impl Reader<'_> {
+                 let old = ch.child("w:trPr").map(trpr).unwrap_or_default();
+                 row.props.fmt_change = PropChange::boxed(self.revision(RevisionKind::Format, ch), old);
+             }
++            if let Some(p) = tr.child("w:trPr") {
++                row.props.ins = p.child("w:ins").map(|c| self.revision(RevisionKind::Insert, c));
++                row.props.del = p.child("w:del").map(|c| self.revision(RevisionKind::Delete, c));
++            }
+             let mut tcs = Vec::new();
+             collect(tr, "w:tc", &mut tcs, &mut Vec::new(), 0);
+             for (tc, cell_controls) in tcs.into_iter().take(MAX_COLS) {
+diff --git a/crates/docx/src/write/props.rs b/crates/docx/src/write/props.rs
+index 086d0cad5a..33ad19cda2 100644
+--- a/crates/docx/src/write/props.rs
++++ b/crates/docx/src/write/props.rs
+@@ -616,18 +616,22 @@ fn tblpr_inner(w: &mut W, t: &TableProps) {
+     }
+ }
+ 
+-/// `w:trPr` (when the row has any), with a tracked change last as for [`tblpr`].
+-pub fn trpr(w: &mut W, r: &RowProps, change: Option<&ChangeAttrs>) {
++/// `w:trPr` (when the row has any), with its tracked insertion and deletion (`marks`: the element and its attributes)
++/// after its properties and a tracked change of them last as for [`tblpr`].
++pub fn trpr(w: &mut W, r: &RowProps, marks: &[(&'static str, ChangeAttrs)], change: Option<&ChangeAttrs>) {
+     if let Some(x) = &r.exceptions {
+         tblprex(w, x);
+     }
+     let change = change.zip(r.fmt_change.as_ref());
+     let gaps = r.grid_before > 0 || r.grid_after > 0 || r.w_before.is_some() || r.w_after.is_some();
+-    if r.height.is_none() && !r.header && !r.cant_split && !gaps && change.is_none() {
++    if r.height.is_none() && !r.header && !r.cant_split && !gaps && marks.is_empty() && change.is_none() {
+         return;
+     }
+     w.open("w:trPr", &[]);
+     trpr_inner(w, r);
++    for (tag, a) in marks {
++        empty_change(w, tag, a);
++    }
+     if let Some((a, ch)) = change {
+         change_el(w, "w:trPrChange", "w:trPr", a, |w| trpr_inner(w, &ch.old));
+     }
+diff --git a/crates/docx/src/write/story/blocks.rs b/crates/docx/src/write/story/blocks.rs
+index c65fc734fc..903450b6c4 100644
+--- a/crates/docx/src/write/story/blocks.rs
++++ b/crates/docx/src/write/story/blocks.rs
+@@ -110,8 +110,10 @@ impl Writer<'_> {
+                 open_rows += 1;
+             }
+             w.open("w:tr", &[]);
++            let marks: Vec<_> =
++                [("w:ins", r.props.ins), ("w:del", r.props.del)].into_iter().filter_map(|(tag, rev)| Some((tag, self.change_attrs(rev?)))).collect();
+             let chg = r.props.fmt_change.as_ref().map(|c| self.change_attrs(c.rev));
+-            trpr(w, &r.props, chg.as_ref());
++            trpr(w, &r.props, &marks, chg.as_ref());
+             let mut open_cells = 0u32;
+             for c in &r.cells {
+                 for ctl in &c.controls.open {
+diff --git a/crates/docx/tests/it/main.rs b/crates/docx/tests/it/main.rs
+index e556c1dedf..6f5abfbf94 100644
+--- a/crates/docx/tests/it/main.rs
++++ b/crates/docx/tests/it/main.rs
+@@ -40,6 +40,7 @@ mod positional_tabs;
+ mod privacy;
+ mod roundtrip;
+ mod row_property_exceptions;
++mod row_revisions;
+ mod run_props;
+ mod section_form_protection;
+ mod section_metadata_preservation;
+diff --git a/crates/docx/tests/it/row_property_exceptions.rs b/crates/docx/tests/it/row_property_exceptions.rs
+index 20d41ff2e1..591b0e2d5f 100644
+--- a/crates/docx/tests/it/row_property_exceptions.rs
++++ b/crates/docx/tests/it/row_property_exceptions.rs
+@@ -3,7 +3,7 @@
+ 
+ use std::io::{Read, Write};
+ 
+-fn docx(body: &str) -> Vec<u8> {
++pub fn docx(body: &str) -> Vec<u8> {
+     let root = r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
+     let doc = format!(
+         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}</w:body></w:document>"#
+@@ -16,7 +16,7 @@ fn docx(body: &str) -> Vec<u8> {
+     zw.finish().unwrap().into_inner()
+ }
+ 
+-fn document_xml(bytes: &[u8]) -> String {
++pub fn document_xml(bytes: &[u8]) -> String {
+     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+     let mut s = String::new();
+     z.by_name("word/document.xml").unwrap().read_to_string(&mut s).unwrap();
+diff --git a/crates/docx/tests/it/row_revisions.rs b/crates/docx/tests/it/row_revisions.rs
+new file mode 100644
+index 0000000000..546c2bb04e
+--- /dev/null
++++ b/crates/docx/tests/it/row_revisions.rs
+@@ -0,0 +1,30 @@
++//! Tracked insertion and deletion of whole table rows (`w:ins` and `w:del` in `w:trPr`, ECMA-376 Part 1 §17.13.5). The
++//! fixture is hand-written from the spec.
++
++use craft_wordmodel::RevisionKind;
++
++/// They are read, and written back after the row's properties and before a tracked change of them, as the schema has
++/// them; a row without one has none.
++#[test]
++fn tracked_rows_round_trip() {
++    let mark = |tag: &str, id: u32| format!(r#"<w:{tag} w:id="{id}" w:author="Ada" w:date="2026-01-02T03:04:05Z"/>"#);
++    let row = |props: &str| format!(r#"<w:tr>{props}<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/></w:tcPr><w:p/></w:tc></w:tr>"#);
++    let change = r#"<w:trPrChange w:id="3" w:author="Ada" w:date="2026-01-02T03:04:05Z"><w:trPr/></w:trPrChange>"#;
++    let rows = [
++        row(""),
++        row(&format!("<w:trPr>{}</w:trPr>", mark("ins", 1))),
++        row(&format!("<w:trPr><w:cantSplit/>{}{change}</w:trPr>", mark("del", 2))),
++    ];
++    let body = format!(r#"<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid>{}</w:tbl><w:p/>"#, rows.concat());
++    let first = craft_docx::read(&crate::row_property_exceptions::docx(&body)).unwrap();
++    let out = craft_docx::write(&first).unwrap();
++    let xml = crate::row_property_exceptions::document_xml(&out);
++    let (at, then) = (xml.find("<w:del ").unwrap(), xml.find("<w:trPrChange ").unwrap());
++    assert!(xml.find("<w:cantSplit").unwrap() < at && at < then, "{xml}");
++    for d in [first, craft_docx::read(&out).unwrap()] {
++        let kind = |rev: Option<u32>| rev.map(|r| (d.revisions[r as usize].kind, d.revisions[r as usize].author.clone()));
++        let t = d.body.iter().find_map(|b| b.as_table()).unwrap();
++        let marks: Vec<_> = t.rows.iter().map(|r| (kind(r.props.ins), kind(r.props.del))).collect();
++        assert_eq!(marks, [(None, None), (Some((RevisionKind::Insert, "Ada".into())), None), (None, Some((RevisionKind::Delete, "Ada".into())))]);
++    }
++}
+diff --git a/crates/wordmodel/src/edit.rs b/crates/wordmodel/src/edit.rs
+index 7f7e3c913d..c32f8517f2 100644
+--- a/crates/wordmodel/src/edit.rs
++++ b/crates/wordmodel/src/edit.rs
+@@ -392,6 +392,9 @@ impl Relink<'_> {
+                     }
+                     for row in t.rows.iter_mut() {
+                         self.shift_change(&mut row.props.fmt_change);
++                        for mark in [&mut row.props.ins, &mut row.props.del] {
++                            *mark = mark.and_then(|r| self.rev_id(r));
++                        }
+                         for cell in row.cells.iter_mut() {
+                             self.shift_change(&mut cell.props.fmt_change);
+                             todo.extend(cell.blocks.iter_mut().map(Arc::make_mut));
+diff --git a/crates/wordmodel/src/props/table_props.rs b/crates/wordmodel/src/props/table_props.rs
+index 312644d8bb..cda2cab010 100644
+--- a/crates/wordmodel/src/props/table_props.rs
++++ b/crates/wordmodel/src/props/table_props.rs
+@@ -245,6 +245,12 @@ pub struct RowProps {
+     pub grid_after: u32,
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub w_after: Option<f32>,
++    /// Tracked insertion of the whole row (`w:trPr/w:ins`): index into `Document::revisions`.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub ins: Option<u32>,
++    /// Tracked deletion of the whole row (`w:trPr/w:del`): index into `Document::revisions`.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub del: Option<u32>,
+     /// Tracked formatting change (`w:trPrChange`).
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub fmt_change: Option<Box<PropChange<RowProps>>>,

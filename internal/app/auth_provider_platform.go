@@ -68,12 +68,20 @@ func (adapter *authProviderPlatformAdapter) close() {
 	adapter.cancel()
 }
 
-func (adapter *authProviderPlatformAdapter) authorizationURL(state, nonce, verifier string) (string, error) {
-	raw := adapter.provider.BuildAuthURL(
-		state,
-		oauth2.S256ChallengeOption(verifier),
-		oauth2.SetAuthURLParam("nonce", nonce),
-	)
+// authorizationURL is the provider's login address for a request; again has
+// it ask the person to log in rather than answer from a login it holds.
+func (adapter *authProviderPlatformAdapter) authorizationURL(state, nonce, verifier string, again bool) (string, error) {
+	options := []oauth2.AuthCodeOption{oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("nonce", nonce)}
+	if again {
+		// max_age also has the provider say when the login was made. Google
+		// refuses a prompt it doesn't list, "login" among them.
+		prompt := "login"
+		if adapter.config.Issuer == googleOIDCIssuer {
+			prompt = "select_account"
+		}
+		options = append(options, oauth2.SetAuthURLParam("max_age", "0"), oauth2.SetAuthURLParam("prompt", prompt))
+	}
+	raw := adapter.provider.BuildAuthURL(state, options...)
 	parsed, err := url.Parse(raw)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", errorCodeAuthProviderResponseInvalid, err)
@@ -118,8 +126,8 @@ func (adapter *authProviderPlatformAdapter) validateProfile(
 	issuer, _ := user.RawUser["iss"].(string)
 	nonce, _ := user.RawUser["nonce"].(string)
 	// A connection's login may name its person by the subject alone, with no
-	// email or one its provider didn't verify (sso_oidc_people.go); Google's
-	// always proves one.
+	// email or one its provider didn't verify (sso_oidc_people.go); a Google
+	// login always proves one.
 	said, _ := user.RawUser["email"].(string)
 	email, emailOK := normalizeEmailIdentity(said)
 	verified, denied := emailVerifiedClaim(user.RawUser["email_verified"])

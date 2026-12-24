@@ -9,8 +9,8 @@
   },
   "search": {
     "label": "Cerca dove spostare",
-    "placeholder": "Sposta pagina in...",
-    "addToPlaceholder": "Cerca pagina da aggiungere a…"
+    "placeholder": "Sposta pagina in…",
+    "addToPlaceholder": "Cerca la pagina a cui aggiungere…"
   },
   "dialog": {
     "closeLabel": "Chiudi finestra di spostamento"
@@ -23,15 +23,18 @@
     "teamspaces": "Teamspace"
   },
   "locked": {
-    "parent": "Principale bloccato"
+    "parent": "Pagina superiore bloccata"
   },
   "toast": {
-    "lockedParent": "La pagina si trova in una pagina principale bloccata",
-    "locked": "La pagina è bloccata",
+    "lockedParent": "La pagina si trova in una pagina superiore bloccata",
+    "locked": "Pagina bloccata",
     "moved": "Pagina spostata",
     "moveFailed": "Impossibile spostare la pagina",
-    "moveClosedPages": "Sotto questa pagina ci sono pagine chiuse per te, quindi non può essere spostata",
-    "copied": "{{title}} duplicato in {{workspace}}",
+    "moveClosedPages": "Sotto questa pagina ci sono pagine a cui non hai accesso, quindi non può essere spostata",
+    "copied": "Duplicata {{title}} in {{workspace}}",
+    "copiedCount_one": "{{count}} pagina duplicata in {{workspace}}",
+    "copiedCount_many": "{{count}} pagine duplicate in {{workspace}}",
+    "copiedCount_other": "{{count}} pagine duplicate in {{workspace}}",
     "copyFailed": "Impossibile duplicare la pagina",
     "copyBlockedByOrganization": "Le impostazioni di sicurezza di questo spazio di lavoro impediscono di spostare o duplicare le sue pagine in altri spazi di lavoro",
     "movedCountTo_one": "Spostata {{count}} pagina in {{place}}",
@@ -42,43 +45,47 @@
     "movedCount_one": "{{count}} pagina spostata",
     "movedCount_many": "{{count}} pagine spostate",
     "movedCount_other": "{{count}} pagine spostate",
-    "go": "Visita",
+    "go": "Apri",
     "undo": "Annulla"
   },
   "privateConfirm": "Vuoi rendere questa pagina privata?",
   "privateConfirmDetail": "Nessun altro oltre a te potrà aprire questa pagina.",
   "intoTeamspaceConfirm": "Spostare questa pagina in {{teamspace}}?",
-  "intoTeamspaceConfirmDetail": "La condivisione della pagina viene sostituita dall’accesso dei membri di {{teamspace}}.",
+  "intoTeamspaceConfirm_unnamed": "Spostare questa pagina in questo teamspace?",
+  "intoTeamspaceConfirmDetail": "La condivisione della pagina viene sostituita dall'accesso dei membri di {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "La condivisione della pagina viene sostituita dall'accesso dei membri del teamspace.",
   "intoTeamspaceConfirmAction": "Sposta",
-  "intoTeamspaceFallback": "questo teamspace",
   "tree": {
     "expand": "Espandi",
-    "collapse": "Riduci",
-    "empty": "Nessuna pagina all'interno"
+    "collapse": "Comprimi",
+    "empty": "Nessuna pagina"
   },
   "copy": {
     "notice": "Le pagine non possono essere spostate tra spazi di lavoro, ma puoi duplicarle.",
     "searchPlaceholder": "Duplica pagina…",
     "title": "La pagina verrà duplicata, non spostata",
     "stays": "L'originale resta qui invariato. Una copia viene creata nello spazio di lavoro che hai scelto.",
+    "titleMany": "Le pagine verranno duplicate, non spostate",
+    "staysMany": "Gli originali restano qui invariati. Le copie vengono create nello spazio di lavoro che hai scelto.",
     "mayDiffer": "La copia potrebbe non riportare tutto: link, relazioni, autorizzazioni, cronologia delle versioni e altre parti potrebbero non funzionare.",
     "confirmAction": "Duplica",
-    "progress": "Duplicazione della pagina in corso",
+    "progress": "Duplicazione pagina",
     "dismiss": "Chiudi"
   },
   "move": {
-    "notice": "Puoi spostarlo o duplicarlo in un altro spazio di lavoro. Lo spostamento interrompe le condivisioni di questo spazio di lavoro e le relazioni con i database che restano qui.",
-    "preparing": "Verifica spostamenti…",
+    "notice": "Puoi spostarla o duplicarla in un altro spazio di lavoro. Lo spostamento interrompe le condivisioni di questo spazio di lavoro e le relazioni con i database che restano qui.",
+    "preparing": "Verifica di ciò che verrà spostato…",
     "chooseTitle": "Duplica o sposta la pagina in {{workspace}}",
-    "closedPages_one": "{{count}} pagina sotto questa è chiusa per te, quindi non può essere spostata. La duplicazione porta solo le pagine che puoi aprire.",
-    "closedPages_many": "{{count}} pagine sotto questa sono chiuse per te, quindi non può essere spostata. La duplicazione porta solo le pagine che puoi aprire.",
-    "closedPages_other": "{{count}} pagine sotto questa sono chiuse per te, quindi non può essere spostata. La duplicazione porta solo le pagine che puoi aprire.",
+    "closedPages_one": "Non hai accesso a {{count}} pagina sotto questa, che quindi non può essere spostata. Duplica copia solo le pagine che puoi aprire.",
+    "closedPages_many": "Non hai accesso a {{count}} pagine sotto questa, che quindi non può essere spostata. Duplica copia solo le pagine che puoi aprire.",
+    "closedPages_other": "Non hai accesso a {{count}} pagine sotto questa, che quindi non può essere spostata. Duplica copia solo le pagine che puoi aprire.",
     "duplicateNote": "Duplica lascia l'originale qui invariato e crea una copia a un nuovo indirizzo nello spazio di lavoro che hai scelto. La copia potrebbe non trasferire tutto: link, relazioni, autorizzazioni, cronologia delle versioni e altre parti potrebbero non funzionare.",
-    "moveNote": "Sposta porta con sé le sottopagine e i database, mantenendone gli indirizzi, insieme a commenti, cronologia delle versioni e preferiti, e non lascia nulla qui. Lo spostamento interrompe ciò che segue.",
+    "moveNote": "Sposta porta con sé le sottopagine e i database, mantenendone gli indirizzi, insieme a commenti, cronologia delle versioni e preferiti, e non lascia nulla qui.",
+    "cutsFollow": "Lo spostamento interrompe ciò che segue.",
     "nothingCut": "Nessuna relazione o condivisione viene interrotta.",
-    "cutRelations_one": "{{count}} relazione con un database che resta qui ({{valuesText}}) viene tagliata e passa alle proprietà eliminate.",
-    "cutRelations_many": "{{count}} relazioni con database che restano qui ({{valuesText}}) vengono tagliate e passano alle proprietà eliminate.",
-    "cutRelations_other": "{{count}} relazioni con database che restano qui ({{valuesText}}) vengono tagliate e passano alle proprietà eliminate.",
+    "cutRelations_one": "{{count}} relazione con un database che resta qui ({{valuesText}}) viene interrotta e passa alle proprietà eliminate.",
+    "cutRelations_many": "{{count}} relazioni con database che restano qui ({{valuesText}}) vengono interrotte e passano alle proprietà eliminate.",
+    "cutRelations_other": "{{count}} relazioni con database che restano qui ({{valuesText}}) vengono interrotte e passano alle proprietà eliminate.",
     "cutRelationValues_one": "{{count}} valore",
     "cutRelationValues_many": "{{count}} valori",
     "cutRelationValues_other": "{{count}} valori",

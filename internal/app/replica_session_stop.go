@@ -112,6 +112,7 @@ func (session *replicationSession) close() {
 	defer cancel()
 	session.stopWatchingServices()
 	session.stopBeat()
+	session.runner.sending.Store(nil)
 	// A file on its way stops at its next reading.
 	session.stopFiles()
 	session.beating.Wait()

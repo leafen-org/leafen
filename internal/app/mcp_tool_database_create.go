@@ -22,19 +22,11 @@ const (
 	mcpCreateDatabaseMaximumSchemaBytes = 64 << 10
 )
 
-// notionMCPCreateDatabaseParent is Notion's parent, its kind named or not
-// (seen 2026-11-13: {"page_id": …, "type": "page_id"} taken), as
-// create-pages' and move-pages' parents take it.
-type notionMCPCreateDatabaseParent struct {
-	Type   string `json:"type,omitempty" jsonschema:"page_id, or left out"`
-	PageID string `json:"page_id,omitempty" jsonschema:"The page's ID or address"`
-}
-
 type notionMCPCreateDatabaseInput struct {
-	Parent       notionMCPCreateDatabaseParent `json:"parent,omitempty" jsonschema:"The page the database goes under; left out, a private database at the top of the workspace (workspace_id's, where this connection reaches several)"`
+	Parent       notionMCPCreateDatabaseParent `json:"parent,omitempty" jsonschema:"Where the database goes: under a page, or at the top of a teamspace; left out, a private database at the top of the workspace (workspace_id's, where this connection reaches several)"`
 	Title        string                        `json:"title,omitempty" jsonschema:"Database title; left out, the table's name in the schema, or no title, which screens show in their reader's language"`
 	DatabaseType string                        `json:"database_type,omitempty" jsonschema:"tasks or projects: the database with the properties Notion gives that type, instead of a schema; skills isn't one Leafen has"`
-	Schema       string                        `json:"schema,omitempty" jsonschema:"CREATE TABLE schema with double-quoted property names and their types, a type's options and other text in single quotes; without a TITLE column, \"Name\" is added. SELECT('opt':color, ...) and MULTI_SELECT('opt':color, ...) take options, STATUS('opt':color:group, ...) a status's (groups to_do, in_progress, complete), NUMBER FORMAT 'dollar' a format, FORMULA('expression') a formula, RELATION('ds') a relation (RELATION('ds', DUAL) or RELATION('ds', DUAL 'Name') two-way), ROLLUP('relation', 'property', 'function') a rollup, UNIQUE_ID PREFIX 'PR' a prefix (2-10 characters: a letter, then letters, digits or hyphens), and any column COMMENT 'description text'. Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red; an option without one is default."`
+	Schema       string                        `json:"schema,omitempty" jsonschema:"CREATE TABLE schema with double-quoted property names and their types, a type's options and other text in single quotes; without a TITLE column, \"Name\" is added. SELECT('opt':color, ...) and MULTI_SELECT('opt':color, ...) take options, STATUS('opt':color:group, ...) a status's (groups to_do, in_progress, complete), NUMBER FORMAT 'dollar' a format (FORMAT 'dollar' after a FORMULA(…) or ROLLUP(…) too), FORMULA('expression') a formula, RELATION('ds') a relation (RELATION('ds', DUAL) or RELATION('ds', DUAL 'Name') two-way), ROLLUP('relation', 'property', 'function') a rollup, UNIQUE_ID PREFIX 'PR' a prefix (2-10 characters: a letter, then letters, digits or hyphens), and any column COMMENT 'description text'. Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red; an option without one is default."`
 }
 
 // notionMCPCreatedDatabaseProperty is a property as an MCP answer names
@@ -141,8 +133,8 @@ var mcpDatabaseSchemaArgumentTypes = map[string]bool{
 func registerMCPDatabaseCreateTool(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-create-database", Title: "Create a Leafen database",
-		Description: "Create a full-page database, as a sub-page of the parent page, with its table view and property schema, atomically. <database inline=\"true\"> in page content makes an inline one. " +
-			"Answers with the database as fetch gives it: its data source's schema and SQLite table, and its collection:// URL in the <data-source> tag, for notion-update-data-source and notion-query-data-sources, and warnings naming each two-way relation's other side.",
+		Description: "Create a full-page database, under a page or at the top of a teamspace, with its table view and property schema, atomically. <database inline=\"true\"> in page content makes an inline one. " +
+			"Answers with the database as fetch gives it: its data source's schema and SQLite table, its collection:// URL in the <data-source> tag, for notion-update-data-source and notion-query-data-sources, and its view:// URL in <view>, for notion-update-view; and warnings naming each two-way relation's other side.",
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPCreateDatabaseInput) (*mcp.CallToolResult, notionMCPDatabaseAnswer, error) {
 		result, created, err := createMCPDatabase(ctx, request, app, input)
 		if err != nil || result != nil {
@@ -162,7 +154,6 @@ func createMCPDatabase(
 	if err != nil {
 		return nil, notionMCPCreateDatabaseOutput{}, err
 	}
-	parentID := mcpLocalID(app, input.Parent.PageID)
 	// Its title keeps the spaces at its ends, as a database's name does
 	// through Notion's API and its Markdown (seen 2026-11-13); one of spaces
 	// alone is none.
@@ -200,45 +191,21 @@ func createMCPDatabase(
 	if title == "" {
 		title = table
 	}
-	parentType := strings.TrimSpace(input.Parent.Type)
-	if len(parentID) > maxWorkspacePermissionIdentifierLength || parentType != "" && (parentType != "page_id" || parentID == "") {
-		return nil, notionMCPCreateDatabaseOutput{}, mcpInvalid("parent.page_id names the page the database goes under, its type page_id or left out; without a parent, the database is a private one at the top")
-	}
 	if utf8.RuneCountInString(title) > maxGraphTitleRunes {
 		return nil, notionMCPCreateDatabaseOutput{}, mcpInvalid("a database's title is at most %d characters", maxGraphTitleRunes)
 	}
-	// Without a parent, a private database at the top of the one workspace
-	// the connection reaches, as Notion's.
-	parent := pageAuthorization{}
-	var workspace workspaceAuthorization
-	if parentID == "" {
-		workspace, err = selectMCPWorkspace(app, authority, mcpWorkspaceInput{AllowImplicit: true}, permissionWorkspaceWrite)
-		if errors.Is(err, errMCPWorkspaceRequired) {
-			return nil, notionMCPCreateDatabaseOutput{}, mcpWorkspaceNeeded(authority, " or a parent page in one")
-		}
-		if err != nil {
-			return nil, notionMCPCreateDatabaseOutput{}, err
-		}
-		parent = pageAuthorization{Workspace: workspace}
-	} else {
-		parent, err = authorizePageBody(app, authority.PrincipalID, parentID, permissionWorkspaceRead)
-		if err != nil {
-			return nil, notionMCPCreateDatabaseOutput{}, mcpDatabaseCreateError(err)
-		}
-		workspace, err = selectMCPWorkspace(app, authority, mcpWorkspaceInput{PageChecked: true,
-			WorkspaceID: parent.Workspace.WorkspaceID,
-		}, permissionWorkspaceWrite)
-		if err != nil || workspace.WorkspaceID != parent.Workspace.WorkspaceID {
-			return nil, notionMCPCreateDatabaseOutput{}, mcpRefusedUnlessStorage(errMCPOutsideConnection, err)
-		}
+	place, err := mcpDatabaseCreatePlace(app, authority, input.Parent)
+	if err != nil {
+		return nil, notionMCPCreateDatabaseOutput{}, err
 	}
+	workspace, parentID := place.Workspace, place.ParentID
 	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
 	if !ok || persistence == nil {
 		return nil, notionMCPCreateDatabaseOutput{}, errMCPToolFailed
 	}
 	seed, keyed := mcpKeyedCallSeed(ctx, "notion-create-database")
 	ids := mcpDatabaseCreateIdentity(authority.ConnectionID, seed, len(properties))
-	requestHash, err := mcpDatabaseCreateRequestHash(parentID, title, properties)
+	requestHash, err := mcpDatabaseCreateRequestHash(place.named(), title, properties)
 	if err != nil {
 		return nil, notionMCPCreateDatabaseOutput{}, failedBecause(errMCPToolFailed, err)
 	}
@@ -257,7 +224,7 @@ func createMCPDatabase(
 					return pageAuthorization{}, mcpRefusedUnlessStorage(errMCPOutsideConnection, err)
 				}
 				created, status, err := admitPageCreationTransactionWithLock(txApp, authority.PrincipalID, pageCreationAdmissionInput{
-					RequestID: ids.MutationID, WorkspaceID: workspace.WorkspaceID, ParentID: parentID,
+					RequestID: ids.MutationID, WorkspaceID: workspace.WorkspaceID, TeamspaceID: place.TeamspaceID, ParentID: parentID,
 					Title: title, ContentInBody: true, PreparedPageID: pageID, Kind: pageKindDatabase,
 				}, pageLockIgnored)
 				if err != nil {

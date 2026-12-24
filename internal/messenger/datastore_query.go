@@ -7,15 +7,15 @@ import (
 	"unicode"
 )
 
-// A datastore query's filter, as Slack's apps.datastore.query takes it in
+// A datastore query's filter, as the Web API's apps.datastore.query takes it in
 // DynamoDB's words: comparisons (= <> < <= > >=), BETWEEN … AND …, IN (…),
-// begins_with, contains, attribute_exists and attribute_not_exists, joined
-// by AND, OR and NOT and grouped by parentheses; #names stand for attributes
-// (expression_attributes) and :names for values (expression_values). Each
-// item a page reads is kept or not by it, as Slack filters after reading.
-// It holds as much as DynamoDB's: so long a text, so many operators and so
-// many choices in an IN, so reading it and looking an item over by it take
-// no more than a little, however it is nested.
+// begins_with, contains, attribute_exists and attribute_not_exists, joined by
+// AND, OR and NOT and grouped by parentheses; #names stand for attributes
+// (expression_attributes) and :names for values (expression_values). Each item
+// a page reads is kept or not by it, after it is read. It holds as much as
+// DynamoDB's: so long a text, so many operators and so many choices in an IN,
+// so reading it and looking an item over by it take no more than a little,
+// however it is nested.
 
 const (
 	mostExpression = 4 << 10

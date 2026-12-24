@@ -2,6 +2,7 @@
 
 <!-- guide-sources:
 web/src/components/account/AccountPreferences.tsx
+web/src/components/account/AccountLanguageRow.tsx
 web/src/lib/displayPreferences.ts
 shared-web/src/languages.ts
 shared-web/src/authWire.generated.ts
@@ -21,7 +22,9 @@ Theme and the other preferences are in [The interface](interface.md#settings).
 
 Settings › **Preferences** › **Language & time** › **Language** sets the
 language Leafen's screens use. It lists 58 languages and **System**, which
-follows the device's language. The first run asks for it once
+follows the device's language. The account's own page (`/account` on the
+server) has the same **Language**; Drive's and the office's settings lead
+there. The first run asks for it once
 ([Getting started](getting-started.md)); before you log in, the login
 screens follow the browser's language. The phone apps have no such row and
 ask nothing: they always speak the phone's language, before your account's,
@@ -36,7 +39,7 @@ Hrvatski, Српски, Slovenščina, Български, Українська,
 Melayu, Filipino, မြန်မာ, ខ្មែរ, Türkçe, Azərbaycanca, Қазақша, Oʻzbekcha,
 Kiswahili, አማርኛ, Afrikaans and Hausa.
 
-Your language also sets the language of the **Getting Started** page in a
+Your language also sets the language of the **Getting started** page in a
 workspace you make.
 
 ## Numbers

@@ -1,6 +1,6 @@
-// File › Language, as the original's: the languages a file may be written
-// in, each by its own name, in the original's order, and the tag the engines
-// write for it — the language words are checked in and hyphenated by.
+// File › Language: the languages a file may be written in, each by its own
+// name, in their order, and the tag the engines write for it — the language
+// words are checked in and hyphenated by.
 import { named, type Line } from "./types";
 
 const listed: [name: string, tag: string][] = [

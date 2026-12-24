@@ -21,7 +21,7 @@
   border-collapse: separate;
   border-spacing: 0;
   color: var(--text-default);
-  font-size: 14px;
+  font-size: var(--history-cell-size, 14px);
   line-height: 21px;
 }
 
@@ -39,6 +39,7 @@
   padding: 0;
   box-shadow: inset 0 -1px 0 var(--border-subtle);
   color: var(--text-secondary);
+  font-size: var(--history-head-size, 14px);
   font-weight: 400;
   vertical-align: middle;
 }
@@ -46,10 +47,10 @@
 .head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--history-head-gap, 7px);
   min-width: 0;
   padding-block: 0;
-  padding-inline: 9px 8px;
+  padding-inline: var(--history-head-start, 9px) 8px;
 }
 
 .headIcon {
@@ -65,8 +66,8 @@
 }
 
 .table td {
-  height: 37px;
-  padding: 7.5px 8px;
+  height: calc(22px + 2 * var(--history-cell-room, 7.5px));
+  padding: var(--history-cell-room, 7.5px) 8px;
   border-inline-end: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--history-row-line, var(--border-subtle));
 }
@@ -102,7 +103,7 @@
   justify-content: center;
   width: 22px;
   margin-block: 0;
-  margin-inline: -2px 4px;
+  margin-inline: -2px var(--history-title-gap, 4px);
   color: var(--text-secondary);
   line-height: 1;
 }
@@ -112,6 +113,46 @@
   overflow: hidden;
   font-weight: 500;
   text-overflow: ellipsis;
+}
+
+/* On a touch screen it runs on to both sides of the screen, scrolling
+   sideways on its own, as far as the place it stands in says they are
+   (--history-page-table-side). */
+[data-page-history-touch-preview] .scroll {
+  max-width: none;
+  margin-inline: calc(-1 * var(--history-page-table-side, 0px)) calc(-1 * var(--history-page-table-end, var(--history-page-table-side, 0px)));
+  padding-inline: var(--history-page-table-side, 0px) var(--history-page-table-end, var(--history-page-table-side, 0px));
+}
+
+[data-page-history-touch-preview] .scroll > .table {
+  width: max(100%, var(--history-table-width, 0px));
+}
+
+/* Its heads' words are 15px and their icons 18px, and a phone's rows 45px,
+   their words 16px, as the database's own there. */
+[data-page-history-touch-preview] .scroll {
+  --history-head-size: 15px;
+  --history-title-gap: 7px;
+  --history-head-gap: 6px;
+  --history-head-start: 8px;
+}
+
+:global([data-phone="true"]) [data-page-history-touch-preview] .scroll {
+  --history-cell-room: 11.5px;
+  --history-cell-size: 16px;
+}
+
+[data-page-history-touch-preview] .table th svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A touch history's "열기" at the end of a row's name, 10px down its row and
+   4px short of its column's end, the name cut where it starts. */
+.title > :global([data-table-row-open]) {
+  align-self: flex-start;
+  margin-block: calc(10px - var(--history-cell-room, 7.5px)) -8px;
+  margin-inline: auto -4px;
 }
 
 /* What the version changed in its rows: a new row, a changed value and a renamed

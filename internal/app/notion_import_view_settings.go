@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -86,19 +87,24 @@ func (converter *notionImportViewConverter) configuration(
 	if _, given := settings["cover"]; !given && (viewType == graphViewTypeBoard || viewType == graphViewTypeGallery) {
 		settings["cover"] = nil
 	}
+	// A chart drawing each row keeps its two properties as one (notion_import_view_chart_rows.go).
+	requests := converter.chartRows(viewType, settings, reasons)
 	fields := make([]string, 0, len(settings))
 	for field := range settings {
 		fields = append(fields, field)
 	}
 	sort.Strings(fields)
-	requests := []json.RawMessage{}
 	for _, field := range fields {
 		// What a setting sets aside is kept whole, as Notion gave it
-		// (notion_import_view_dropped.go).
+		// (notion_import_view_dropped.go), or the properties of its list alone.
 		own := notionImportViewReasons{}
 		value, keep := converter.setting(viewType, field, settings[field], own)
-		for _, reason := range own.sorted() {
-			reasons.drop(field, reason, settings[field])
+		if parts := own.dropped(); len(parts) > 0 {
+			maps.Copy(reasons, own)
+		} else {
+			for _, reason := range own.sorted() {
+				reasons.drop(field, reason, settings[field])
+			}
 		}
 		if keep {
 			requests = append(requests, notionImportJSON(map[string]any{"type": viewType, field: value}))
@@ -120,7 +126,7 @@ func (converter *notionImportViewConverter) setting(
 		// once its widgets are known.
 		return nil, false
 	case field == "properties" && !in(graphViewTypeForm, graphViewTypeChart, graphViewTypeDashboard):
-		return converter.viewProperties(value, reasons)
+		return converter.viewProperties(field, value, reasons)
 	case field == "table_properties" && in(graphViewTypeTimeline):
 		return converter.timelineTableProperties(value, reasons)
 	case (field == "group_by" || field == "sub_group_by") && notionViewTakesField(viewType, field):
@@ -209,33 +215,6 @@ func (converter *notionImportViewConverter) setting(
 	return nil, false
 }
 
-// subtasks reads how a view shows sub-items, pointed at the imported
-// relation and toggle column.
-func (converter *notionImportViewConverter) subtasks(value any, reasons notionImportViewReasons) (any, bool) {
-	subtasks, _ := value.(map[string]any)
-	if subtasks == nil {
-		return nil, false
-	}
-	// Each field as Notion's API keeps it, alone too (applyOfficialViewSubtasks).
-	result := map[string]any{}
-	for _, field := range []string{"display_mode", "filter_scope"} {
-		if subtasks[field] != nil {
-			result[field] = subtasks[field]
-		}
-	}
-	for _, field := range []string{"property_id", "toggle_column_id"} {
-		if subtasks[field] == nil {
-			continue
-		}
-		id, keep := converter.propertySetting(subtasks[field], reasons, nil)
-		if !keep {
-			return nil, false
-		}
-		result[field] = id
-	}
-	return result, len(result) > 0
-}
-
 // notionImportNoFrozenColumn reads the -1 Notion gives a view that freezes none.
 func notionImportNoFrozenColumn(value any) bool {
 	number, isNumber := value.(float64)
@@ -265,7 +244,7 @@ func (converter *notionImportViewConverter) propertySetting(
 // wrapping. A hidden property the import did not bring is reported apart:
 // hiding it changes nothing. Notion's views keep settings of properties long
 // gone from their database, shown or not; those were never anything to bring.
-func (converter *notionImportViewConverter) viewProperties(value any, reasons notionImportViewReasons) (any, bool) {
+func (converter *notionImportViewConverter) viewProperties(field string, value any, reasons notionImportViewReasons) (any, bool) {
 	items, _ := value.([]any)
 	kept, seen := []any{}, map[string]int{}
 	for _, raw := range items {
@@ -280,7 +259,7 @@ func (converter *notionImportViewConverter) viewProperties(value any, reasons no
 			case item["visible"] == false:
 				reasons.add(notionImportIssueViewStaleHiddenProperty)
 			default:
-				reasons.add(notionImportIssueViewPropertyUnresolved)
+				reasons.drop(field, notionImportIssueViewPropertyUnresolved, item)
 			}
 			continue
 		}
@@ -305,11 +284,11 @@ func (converter *notionImportViewConverter) viewProperties(value any, reasons no
 				if setting == "checkbox" && property.NativeType == graphValueTypeStatus {
 					entry[key] = setting
 				} else if setting != "select" && notionImportMeaningful(key, setting) {
-					reasons.add(notionImportIssueViewSettingOmitted)
+					reasons.drop(field, notionImportIssueViewSettingOmitted, item)
 				}
 			default:
 				if notionImportMeaningful(key, setting) {
-					reasons.add(notionImportIssueViewSettingOmitted)
+					reasons.drop(field, notionImportIssueViewSettingOmitted, item)
 				}
 			}
 		}
@@ -347,7 +326,7 @@ func (converter *notionImportViewConverter) viewProperties(value any, reasons no
 // keeps a view's properties, its title among them: hidden or placed after
 // another property as Notion's list has it (notion_view_timeline_table.go).
 func (converter *notionImportViewConverter) timelineTableProperties(value any, reasons notionImportViewReasons) (any, bool) {
-	return converter.viewProperties(value, reasons)
+	return converter.viewProperties("table_properties", value, reasons)
 }
 
 // group reads a group, sub-group or chart axis over one property. A table's

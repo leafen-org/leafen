@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Nie udało się skopiować linku",
   "skipToMain": "Przejdź do głównej treści",
-  "navigationComplete": "Przejście do {{destination}}",
+  "navigationComplete": "Otwarto: {{destination}}",
   "route": {
     "trash": "Kosz",
     "settings": "Ustawienia",

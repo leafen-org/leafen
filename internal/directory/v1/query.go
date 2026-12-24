@@ -5,9 +5,9 @@ import (
 	"strings"
 )
 
-// A clause is one condition of a search (Google's query parameter): a field,
-// how its value must match, and the value. One with no field is a word
-// looked for in names and addresses.
+// A clause is one condition of a search (the API's query parameter): a field,
+// how its value must match, and the value. One with no field is a word looked
+// for in names and addresses.
 type clause struct {
 	field, value string
 	// whole is for "=", the value whole; prefix for ":value*".

@@ -4,9 +4,15 @@
   cursor: default;
 }
 
-/* A list, a gallery and a calendar keep to the row, 8px short of its end. */
+/* A list, a gallery and a calendar keep to the row, 8px short of its end,
+   and a full-page database's and a phone's to all of it (--history-kind-short). */
 .kind:is([data-history-database-kind="list"], [data-history-database-kind="gallery"], [data-history-database-kind="calendar"]) {
-  margin-inline-end: 8px;
+  margin-inline-end: var(--history-kind-short, 8px);
+}
+
+/* A phone's small month's lines run to the row's end. */
+.kind > :global([data-phone-calendar]) {
+  padding-inline-end: 0;
 }
 
 /* Its values take their shares of the list's width (HistoryList). */
@@ -35,6 +41,23 @@
 /* A board scrolls on past the row as the table does (PageHistoryDatabaseRow). */
 .board {
   margin-inline-end: calc(-1 * var(--history-database-past, 0px));
+}
+
+/* On a touch screen to both its sides, as the table (PageHistoryDatabaseTable). */
+[data-page-history-touch-preview] .board {
+  margin-inline: calc(-1 * var(--history-page-table-side, 0px)) calc(-1 * var(--history-page-table-end, var(--history-page-table-side, 0px)));
+  padding-inline: var(--history-page-table-side, 0px) var(--history-page-table-end, var(--history-page-table-side, 0px));
+}
+
+/* With nothing under it to make a page by, a view's word that it needs a
+   property stands in the middle of its box less the room over it. */
+.kind > [data-view-property-missing] {
+  padding-block-end: 0;
+}
+/* A full-page database's timeline to them too, a phone's in a page 8px past
+   the text on both. */
+[data-page-history-touch-preview] .timeline[class] {
+  margin-inline: calc(-1 * var(--history-timeline-side, 8px)) calc(-1 * var(--history-timeline-side, 0px));
 }
 
 /* A list's line, as the list's own (DatabaseSecondaryViews .listTreeRow): its
@@ -76,6 +99,11 @@
   align-items: center;
   min-width: 0;
   padding: 3px;
+}
+
+/* No value's name starts at the head's own start. */
+.boardHead[data-no-value] {
+  padding-inline-start: 0;
 }
 
 /* A calendar's weeks from right under the tab bar, with no month row or
@@ -122,6 +150,10 @@
   max-width: none;
   margin-top: 4px;
   margin-inline-start: -8px;
+}
+/* Its month and "‹ 오늘 ›" where the text ends, the days running on past it. */
+.timeline [data-history-timeline-controls] {
+  inset-inline-end: 8px;
 }
 .timelineCanvas[class] {
   padding-bottom: 4px;

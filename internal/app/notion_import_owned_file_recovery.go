@@ -14,7 +14,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -199,10 +198,11 @@ func (r *durableJobRunner) commitRecoveredNotionOwnedFile(
 	if err != nil {
 		return notionImportFileOutcome{}, err
 	}
-	upload, err := filesystem.NewFileFromPath(fetched.Path)
+	stored, err := storeNotionFile(r.app, job, payload, task, fetched)
 	if err != nil {
 		return notionImportFileOutcome{}, err
 	}
+	defer stored.letGoUnkept()
 	nowMillis := time.Now().UTC().UnixMilli()
 	quotaRelease, err := prepareProductOrganizationStorageAdmission(ctx, r.app, job.WorkspaceID, nowMillis)
 	if err != nil {
@@ -215,7 +215,7 @@ func (r *durableJobRunner) commitRecoveredNotionOwnedFile(
 	// database's page takes it in a change of its own.
 	graph := target.DataSourceID != "" || target.PropertyID != "" || target.BlockID != ""
 	store := func(txApp core.App) (*core.Record, error) {
-		record, err := storeRecoveredNotionFile(txApp, job, payload, task, upload, fetched, nowMillis)
+		record, err := storeRecoveredNotionFile(txApp, job, payload, task, stored, nowMillis)
 		if err != nil || record == nil {
 			return record, err
 		}

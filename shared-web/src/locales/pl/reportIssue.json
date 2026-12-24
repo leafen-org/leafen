@@ -1,7 +1,7 @@
 {
   "title": "Coś poszło nie tak.",
-  "detail": "Spróbuj ponownie. Jeśli problem nadal występuje, zgłoś go, podając poniższy numer referencyjny.",
-  "reference": "Odwołanie do błędu: {{reference}}",
+  "detail": "Spróbuj ponownie. Jeśli problem będzie się powtarzać, zgłoś go, podając poniższy numer referencyjny.",
+  "reference": "Numer referencyjny błędu: {{reference}}",
   "retry": "Spróbuj ponownie",
   "report": "Zgłoś problem"
 }

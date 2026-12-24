@@ -151,7 +151,7 @@ func notionMigrationRestructures(app core.App, ownerID string, payload notionImp
 	if err != nil {
 		return nil, err
 	}
-	pairs := notionMigrationPeoplePairs(plan.People, emails, remembered)
+	pairs := notionMigrationPeoplePairs(plan.People, emails, pairedByInvitation(stored.WorkspaceID, remembered, emails))
 	group := map[string]string{}
 	for index, pair := range pairs {
 		group[pair.NotionID] = pair.Target
@@ -169,6 +169,13 @@ func notionMigrationRestructures(app core.App, ownerID string, payload notionImp
 		steps = append(steps, notionMigrationStep{Kind: notionMigrationStepPlace}, notionMigrationStep{Kind: notionMigrationStepRemove})
 	}
 	steps = append(steps, notionMigrationStep{Kind: notionMigrationStepFormats})
+	// What a bundle's databases have beside what the API gives of them
+	// (notion_bundle_settings.go).
+	if staging, err := notionBundleStagingID(app, payload.ConnectionID); err != nil {
+		return nil, err
+	} else if staging != "" {
+		steps = append(steps, notionMigrationStep{Kind: notionMigrationStepBundleSettings})
+	}
 	// With the content done, the comments (notionMigrationRunOrder).
 	if comments && payload.CommentsLast {
 		steps = append(steps, notionMigrationStep{Kind: notionMigrationStepComments})
@@ -252,8 +259,8 @@ func restructureNotionDatabase(app core.App, job storedJob, payload notionImport
 				}
 				for _, option := range options {
 					if fields, ok := option.(map[string]any); ok {
-						if id, _ := fields["id"].(string); property.Values[notionNames[id]] != "" {
-							fields["name"] = property.Values[notionNames[id]]
+						if id, _ := fields["id"].(string); property.Values[comparedText(notionNames[id])] != "" {
+							fields["name"] = property.Values[comparedText(notionNames[id])]
 						}
 					}
 				}
@@ -314,6 +321,11 @@ func (r *durableJobRunner) restructureNotionImportChunk(runner context.Context, 
 	steps, err := notionMigrationRestructures(r.app, job.Owner, payload)
 	if err != nil {
 		return err
+	}
+	// With the content made, the templates standing as rows become templates
+	// before the steps after it (notion_import_templates_early.go).
+	if notionImportTemplatesDue(steps, payload) {
+		return r.makeNotionImportTemplatesTurn(job, payload)
 	}
 	// Comments, people, a run again's places and removals, the ledger and
 	// the report each go in changes of their own, outside the turn's.
@@ -442,6 +454,8 @@ func restructureNotionStep(app core.App, job storedJob, payload notionImportJobP
 		return clearNotionMigrationReportedProperty(app, job, payload, step)
 	case notionMigrationStepFormats:
 		return applyNotionMigrationFormats(app, job, payload)
+	case notionMigrationStepBundleSettings:
+		return bringNotionBundleSettings(app, job, payload)
 	}
 	return nil
 }

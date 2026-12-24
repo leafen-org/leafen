@@ -1,7 +1,7 @@
 {
   "web-clip": {
-    "name": "Clipes da Web",
-    "description": "Mantém as páginas web enviadas pelo seu clipper — o MarkSnip ou qualquer ferramenta que envie para um webhook — como páginas na sua própria base de dados Web Clips.",
+    "name": "Clipes da web",
+    "description": "Mantém as páginas web enviadas pelo seu clipper — o MarkSnip ou qualquer ferramenta que envie para um webhook — como páginas na sua própria base de dados Clipes da web.",
     "endpoints": {
       "clip": {
         "name": "Onde os clippers enviam os clipes"
@@ -9,13 +9,24 @@
     },
     "actions": {
       "find": {
-        "name": "Buscar web clips",
+        "name": "Buscar clipes da web",
         "description": "Os clipes da pessoa, mais recentes primeiro, por palavras no título, endereço ou resumo.",
         "inputLabels": {
           "query": "Palavras",
-          "limit": "Quantos"
+          "limit": "Quantidade"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Clipes da web",
+      "title": "Título",
+      "uRL": "URL",
+      "excerpt": "Trecho",
+      "byline": "Autoria",
+      "keywords": "Palavras-chave",
+      "note": "Anotação",
+      "sentFrom": "Enviado de",
+      "received": "Recebido em"
     }
   },
   "document-viewer": {
@@ -31,7 +42,7 @@
   },
   "import-toolbox": {
     "name": "Ferramentas de importação",
-    "description": "Move espaços e notas de outras ferramentas para o Leafen por meio do plano e do relatório da migração: Confluence, Evernote, Logseq, SiYuan, cofres do Obsidian e exportações em Markdown.",
+    "description": "Move espaços e anotações de outras ferramentas para o Leafen por meio do plano e do relatório da migração: Confluence, Evernote, Logseq, SiYuan, cofres do Obsidian e exportações em Markdown.",
     "surfaces": {
       "importSources": {
         "confluence": {
@@ -133,7 +144,7 @@
         }
       },
       "reject": {
-        "name": "Recusar",
+        "name": "Rejeitar",
         "inputLabels": {
           "requestId": "Solicitação",
           "note": "Anotação"
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Solicitar aprovação"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Solicitações de aprovação",
+      "title": "Título",
+      "status": "Status",
+      "draft": "Rascunho",
+      "waiting": "Aguardando",
+      "approved": "Aprovado",
+      "rejected": "Rejeitado",
+      "requester": "Solicitante",
+      "approver": "Aprovador",
+      "amount": "Valor",
+      "reason": "Motivo",
+      "relatedPage": "Página relacionada",
+      "decisionNote": "Anotação da decisão",
+      "decided": "Decidido em"
     }
   },
   "briefing": {
@@ -173,18 +200,18 @@
     },
     "schedules": {
       "hourly": {
-        "name": "Briefing diário na hora que você escolher"
+        "name": "Resumo diário na hora que você escolher"
       }
     },
     "actions": {
       "today": {
-        "name": "Briefing de hoje",
-        "description": "As tarefas abertas da pessoa por prazo de vencimento e suas menções não lidas."
+        "name": "Resumo de hoje",
+        "description": "As tarefas abertas da pessoa por prazo e suas menções não lidas."
       }
     }
   },
   "mail": {
-    "name": "Mail",
+    "name": "E-mail",
     "description": "Sua caixa de e-mail no servidor de e-mail da sua organização ou no Gmail: a caixa de entrada e suas outras pastas, cada mensagem e os e-mails que você envia depois de aprovar — com um aviso quando chega um novo e-mail.",
     "settings": {
       "imap": {
@@ -248,7 +275,7 @@
         "description": "Envia uma mensagem da conta de e-mail da pessoa.",
         "inputLabels": {
           "to": "Para",
-          "cc": "CC",
+          "cc": "Cc",
           "subject": "Assunto",
           "body": "Mensagem",
           "inReplyTo": "Em resposta a"
@@ -298,11 +325,41 @@
         "table-3": "Mesa 3",
         "table-4": "Mesa 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Perguntas do quiz",
+      "question": "Pergunta",
+      "choice1": "Opção 1",
+      "choice2": "Opção 2",
+      "choice3": "Opção 3",
+      "choice4": "Opção 4",
+      "answer": "Resposta",
+      "theRightChoiceSNumber1": "Número da opção correta (1-4)",
+      "whatOpensWhenYouTypeOn": "O que abre quando você digita “/” em uma nova linha?",
+      "search": "Busca",
+      "theBlockMenu": "O menu de blocos",
+      "settings": "Configurações",
+      "trash": "Lixeira",
+      "howManyDaysAreInA": "Quantos dias tem uma semana?",
+      "5Days": "5 dias",
+      "6Days": "6 dias",
+      "7Days": "7 dias",
+      "8Days": "8 dias",
+      "howManyColorsIsARainbow": "Quantas cores se costuma dizer que um arco-íris tem?",
+      "seven": "Sete",
+      "five": "Cinco",
+      "nine": "Nove",
+      "three": "Três",
+      "quizResults": "Resultados do quiz",
+      "table": "Mesa",
+      "ended": "Encerrado em",
+      "ranking": "Ranking",
+      "questions": "Perguntas"
     }
   },
   "vault": {
     "name": "Cofre",
-    "description": "Um cofre de senhas que os aplicativos do Bitwarden usam como servidor: criptografado nos seus dispositivos, então nem o Leafen consegue lê-lo. Cofres compartilhados (beta) seguem os grupos da sua organização.",
+    "description": "Um cofre de senhas que os apps do Bitwarden usam como servidor: criptografado nos seus dispositivos, então nem o Leafen consegue lê-lo. Cofres compartilhados (beta) seguem os grupos da sua organização.",
     "endpoints": {
       "bw": {
         "name": "Servidor para apps do Bitwarden"
@@ -327,7 +384,7 @@
         }
       },
       "signout": {
-        "name": "Fazer logout em todos os dispositivos"
+        "name": "Fazer logout de todos os dispositivos"
       },
       "reset": {
         "name": "Excluir meu cofre e recomeçar"
@@ -352,10 +409,65 @@
           "link": "Grupo"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Contas do Cofre",
+      "vaultDevices": "Dispositivos do Cofre",
+      "vaultFolders": "Pastas do Cofre",
+      "vaultSharedVaults": "Cofres compartilhados",
+      "vaultSharedVaultMembers": "Membros dos cofres compartilhados",
+      "vaultCollections": "Coleções do Cofre",
+      "vaultItems": "Itens do Cofre",
+      "vaultSettings": "Configurações do Cofre",
+      "email": "E-mail",
+      "person": "Pessoa",
+      "status": "Status",
+      "pending": "pendente",
+      "active": "ativo",
+      "closed": "fechado",
+      "invited": "convidado",
+      "accepted": "aceito",
+      "confirmed": "confirmado",
+      "revoked": "revogado",
+      "name": "Nome",
+      "hint": "Dica",
+      "key": "Chave",
+      "publicKey": "Chave pública",
+      "privateKey": "Chave privada",
+      "stamp": "Selo",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterações",
+      "memory": "Memória",
+      "parallelism": "Paralelismo",
+      "created": "Criado em",
+      "revision": "Revisão",
+      "expires": "Expira",
+      "identifier": "Identificador",
+      "account": "Conta",
+      "type": "Tipo",
+      "refresh": "Atualização",
+      "seen": "Visto em",
+      "billingEmail": "E-mail de cobrança",
+      "groups": "Grupos",
+      "organization": "Organização",
+      "role": "Função",
+      "source": "Origem",
+      "accessAll": "Acessar tudo",
+      "collections": "Coleções",
+      "externalId": "ID externo",
+      "kind": "Tipo",
+      "folder": "Pasta",
+      "favorite": "Favorito",
+      "data": "Dados",
+      "deleted": "Excluído em",
+      "places": "Locais",
+      "value": "Valor"
     }
   },
   "webdav": {
-    "name": "Unidade WebDAV",
+    "name": "Drive WebDAV",
     "description": "Abre as páginas e os arquivos do Leafen como pastas no Finder, no Windows Explorer e no Office via WebDAV, com um lugar para seus próprios arquivos e os compartilhados.",
     "surfaces": {
       "importSources": {
@@ -376,7 +488,7 @@
         "description": "Os cofres do Obsidian da pessoa sincronizados nas pastas do drive."
       },
       "notes": {
-        "name": "Encontrar notas",
+        "name": "Buscar anotações",
         "description": "Anotações em um cofre pelas palavras nos nomes ou no texto.",
         "inputLabels": {
           "vault": "Cofre",
@@ -392,6 +504,10 @@
           "path": "Caminho"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Meus arquivos",
+      "sharedFiles": "Arquivos compartilhados"
     }
   }
 }

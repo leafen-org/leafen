@@ -75,6 +75,22 @@
   color: var(--danger);
 }
 
+/* The files a replica lacks: as many as show, the rest scrolled to. */
+.lacked {
+  max-height: 160px;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 13px;
+  line-height: 18px;
+  list-style: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
 @container settings (max-width: 600px) {
   .summaryRow {
     align-items: flex-start;

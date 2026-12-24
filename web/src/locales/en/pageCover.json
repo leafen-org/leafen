@@ -4,7 +4,7 @@
     "reposition": "Reposition",
     "remove": "Remove",
     "uploadFile": "Upload file",
-    "uploading": "Uploading...",
+    "uploading": "Uploading…",
     "submit": "Submit",
     "savePosition": "Save position"
   },
@@ -58,7 +58,7 @@
     "photoBy": "Photo by"
   },
   "gallery": {
-    "colors": "Color & Gradient",
+    "colors": "Colors and gradients",
     "landscapes": "Leafen landscapes",
     "textures": "Leafen patterns",
     "space": "Leafen space",

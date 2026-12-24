@@ -20,13 +20,14 @@
     "percent_unchecked": "% неозначених",
     "earliest_date": "Најранији датум",
     "latest_date": "Најкаснији датум",
-    "date_range": "Опсег датума"
+    "date_range": "Опсег датума",
+    "value": "Вредност"
   },
   "chartAria": "Графикон: {{name}}",
   "chartType": "Тип графикона",
   "chartTypes": {
-    "bar": "Вертикална трака",
-    "horizontal_bar": "Хоризонтална трака",
+    "bar": "Вертикални стубићи",
+    "horizontal_bar": "Хоризонтални стубићи",
     "line": "Линија",
     "donut": "Прстен",
     "number": "Број"
@@ -41,18 +42,19 @@
   "noGroupPropertyDesc": "Додајте својство типа избор, статус, особа, поље за потврду, датум, број или текст да бисте груписали овај графикон.",
   "total": "Укупно",
   "donutCenterNames": {
-    "sum": "Збир {{property}}",
-    "average": "Просек {{property}}",
-    "median": "Медијана {{property}}",
-    "min": "Минимум {{property}}",
-    "max": "Максимум {{property}}",
-    "unique": "Различито {{property}}"
+    "sum": "Збир: {{property}}",
+    "average": "Просек: {{property}}",
+    "median": "Медијана: {{property}}",
+    "min": "Минимум: {{property}}",
+    "max": "Максимум: {{property}}",
+    "unique": "Различито: {{property}}"
   },
-  "unsupportedAggregateDesc": "{{aggregate}} не може да се израчуна на основу {{property}}. Изаберите одговарајуће својство или прорачун.",
+  "unsupportedAggregateDesc": "Овај прорачун није могућ: {{aggregate}}, {{property}}. Изаберите одговарајуће својство или прорачун.",
   "unsupportedAggregateTitle": "Овај прорачун графикона није доступан",
   "untitledProperty": "Без наслова",
   "xAxis": "X оса",
   "yAxis": "Y оса",
+  "scale": "Скала",
   "showAs": "Шта приказати",
   "sortBy": "Сортирај по",
   "omitZero": "Изостави нулте вредности",
@@ -90,7 +92,7 @@
   },
   "lineLimit": "Графикон може да има до 10 референтних линија.",
   "dashes": {
-    "dash": "Цртица",
+    "dash": "Испрекидана",
     "solid": "Пуна"
   },
   "style": "Стил",
@@ -100,8 +102,8 @@
     "orange": "Наранџаста"
   },
   "themes": {
-    "auto": "Ауто",
-    "colorful": "Шарено",
+    "auto": "Аутоматски",
+    "colorful": "Шарена",
     "gray": "Без боје",
     "blue": "Плава",
     "yellow": "Жута",
@@ -144,7 +146,7 @@
   "legendPositions": {
     "off": "Искључено",
     "bottom": "Доле",
-    "side": "Страна"
+    "side": "Са стране"
   },
   "dataLabels": "Ознаке података",
   "donutLabelChoices": {
@@ -175,11 +177,11 @@
   "countAll": "Изброј све",
   "dynamicColor": "Динамичка боја",
   "defaultColor": "Подразумевано",
-  "ruleValue": "Ако вредност",
+  "ruleValue": "Ако је вредност",
   "ruleValuePlaceholder": "Вредност",
   "addRule": "Додај правило",
   "deleteRule": "Избриши правило",
-  "moveRule": "Преместите правило {{index}}",
+  "moveRule": "Премести правило {{index}}",
   "operators": {
     "greater": "Веће од",
     "greaterOrEqual": "Веће или једнако",
@@ -216,13 +218,12 @@
   "copyPng": "Копирај као PNG",
   "downloadPng": "Преузми PNG",
   "downloadSvg": "Преузми SVG",
-  "pictureCopied": "Графикон копиран",
   "pictureFailed": "Није могуће сачувати графикон",
   "pictureFileName": "Графикон",
   "editChart": "Уреди графикон",
   "chartSettings": "Подешавања графикона",
   "valueOfProperty": "{{property}} ({{aggregate}})",
-  "numberTitle": "{{aggregate}} за {{property}}",
+  "numberTitle": "{{aggregate}}: {{property}}",
   "dateBy": {
     "relative": "Релативно",
     "day": "Дан",

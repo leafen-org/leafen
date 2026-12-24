@@ -12,21 +12,20 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The organizations of other servers this one shares channels with, as
-// Slack Connect's: listed with their channels (team.externalTeams.list),
-// disconnected from every channel at once (team.externalTeams.disconnect)
-// or from one (admin.conversations.disconnectShared), their people moved
-// between posting only and inviting too
-// (conversations.externalInvitePermissions.set); and whether someone of
-// theirs is reachable by email (users.discoverableContacts.lookup). A
-// server cut from a channel has its copy archived (channel.unshared), the
-// history kept.
+// The organizations of other servers this one shares channels with: listed with
+// their channels (team.externalTeams.list), disconnected from every channel at
+// once (team.externalTeams.disconnect) or from one
+// (admin.conversations.disconnectShared), their people moved between posting
+// only and inviting too (conversations.externalInvitePermissions.set); and
+// whether someone of theirs is reachable by email
+// (users.discoverableContacts.lookup). A server cut from a channel has its copy
+// archived (channel.unshared), the history kept.
 
 func (w *web) registerConnectTeams(api *slackapi.API) {
-	api.Handle("team.externalTeams.list", reading(w.externalTeamsList))
-	api.Handle("team.externalTeams.disconnect", changing(w.externalTeamsDisconnect))
+	api.Handle(teamExternalTeamsListMethod, reading(w.externalTeamsList))
+	api.Handle(teamExternalTeamsDisconnectMethod, changing(w.externalTeamsDisconnect))
 	api.Handle("admin.conversations.disconnectShared", changing(w.disconnectShared))
-	api.Handle("conversations.externalInvitePermissions.set", changing(w.externalInvitePermissions))
+	api.Handle(conversationsExternalInvitePermissionsSetMethod, changing(w.externalInvitePermissions))
 	api.Handle("users.discoverableContacts.lookup", reading(w.discoverableContacts))
 }
 
@@ -40,7 +39,7 @@ func (w *web) externalTeamsList(ctx context.Context, call *slackapi.Call) (slack
 		return nil, err
 	}
 	status := arg(call, "connection_status_filter")
-	organizations := []map[string]any{}
+	organizations := []externalTeamWire{}
 	for _, team := range teams {
 		// A copy cut off from its host is shared no more: the invitation it
 		// was taken by is revoked with it.
@@ -58,21 +57,17 @@ func (w *web) externalTeamsList(ctx context.Context, call *slackapi.Call) (slack
 		if status != "" && status != state {
 			continue
 		}
-		organization := map[string]any{"team_id": team.ID, "team_name": team.Name, "team_domain": "",
-			"public_channel_count": counts["public"], "private_channel_count": counts["private"], "im_channel_count": 0, "mpim_channel_count": 0,
-			"connected_workspaces": []map[string]any{{"workspace_id": me.workspace.ID, "workspace_name": me.workspace.Name}}, "slack_connect_prefs": map[string]any{},
-			"connection_status": state, "last_active_timestamp": team.ConnectedAt, "is_sponsored": false}
+		organization := externalTeamWire{TeamID: team.ID, TeamName: team.Name,
+			PublicChannelCount: counts["public"], PrivateChannelCount: counts["private"],
+			ConnectedWorkspaces: []connectedWorkspaceWire{{WorkspaceID: me.workspace.ID, WorkspaceName: me.workspace.Name}}, SlackConnectPrefs: map[string]any{},
+			ConnectionStatus: state, LastActiveTimestamp: team.ConnectedAt}
 		// Leafen's own: why a connection goes nowhere now (federation_plain.go).
 		if stopped := w.stoppedWith(ctx, me.data, team.Server); stopped != "" && state != "DISCONNECTED" {
-			organization["stopped"] = stopped
+			organization.Stopped = stopped
 		}
 		organizations = append(organizations, organization)
 	}
-	answer := slackapi.Result{"organizations": organizations, "total_count": len(organizations), "response_metadata": map[string]any{"next_cursor": ""}}
-	if stopped := w.plainWith(""); stopped != "" {
-		answer["stopped"] = stopped
-	}
-	return answer, nil
+	return slackapi.Answer(externalTeamsAnswer{Organizations: organizations, TotalCount: len(organizations), Stopped: w.plainWith("")}), nil
 }
 
 // unshare cuts a server from a channel kept here: its invitations end, its
@@ -91,8 +86,8 @@ func (w *web) letGo(ctx context.Context, me caller, channel store.Channel, serve
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.Unshare(channel.PK, server, w.now()) }); err != nil {
 		return err
 	}
-	// Direct messages with them are archived for everyone in them, as
-	// Slack's, their history kept: nobody leaves them.
+	// Direct messages with them are archived for everyone in them, their
+	// history kept: nobody leaves them.
 	if channel.Kind == "im" || channel.Kind == "mpim" {
 		w.federation.forget()
 		if channel.Archived {
@@ -202,9 +197,9 @@ func (w *web) externalTeamsDisconnect(ctx context.Context, call *slackapi.Call) 
 }
 
 // takeTeamCut is a server's word that its organization disconnected from
-// this one: as in Slack, disconnecting ends it for both, so its
-// organizations are disconnected here too, until a new invitation connects
-// them again. What it kept of each channel it told before.
+// this one: disconnecting ends it for both, so its organizations are
+// disconnected here too, until a new invitation connects them again. What it
+// kept of each channel it told before.
 func (w *web) takeTeamCut(ctx context.Context, data *store.Store, _ string, key ed25519.PublicKey, _ []byte) (map[string]any, error) {
 	server := "S" + strings.ToUpper(fingerprint(key))
 	teams, err := data.ExternalTeams(ctx)
@@ -302,9 +297,8 @@ func (w *web) disconnectShared(ctx context.Context, call *slackapi.Call) (slacka
 		return nil, slackapi.Refuse("channel_not_found")
 	}
 	if host, _ := me.data.HostOf(ctx, pk); host != "" {
-		// Another organization's channel: this one takes itself off it, as
-		// Slack's "remove your organization" — its copy here kept archived,
-		// frozen —, never its host.
+		// Another organization's channel: this one takes itself off it — its
+		// copy here kept archived, frozen —, never its host.
 		if leaving := listed(call, "leaving_team_ids"); len(leaving) != 1 || leaving[0] != me.workspace.ID || channel.Frozen {
 			return nil, slackapi.Refuse("cannot_kick_home_team")
 		}

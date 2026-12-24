@@ -10,11 +10,11 @@
   "steps": {
     "copy": {
       "title": "Skopiuj adres",
-      "caption": "W aplikacji Leafen naciśnij przycisk „Skopiuj adres”. To adres, z którym łączy się {{app}}."
+      "caption": "W aplikacji Leafen naciśnij przycisk „Kopiuj adres”. To adres, z którym łączy się {{app}}."
     },
     "signIn": {
       "title": "Logowanie do Leafen",
-      "caption": "Jeśli Leafen poprosi o zalogowanie, wpisz kod, który znajdziesz w nazwie przestrzeni roboczej na pasku bocznym → Dodaj urządzenie, na zalogowanym urządzeniu."
+      "caption": "Jeśli Leafen poprosi o zalogowanie, wpisz kod z innego, już zalogowanego urządzenia: nazwa przestrzeni roboczej na pasku bocznym → Dodaj urządzenie."
     },
     "allow": {
       "title": "Zezwól na połączenie",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Dodaj niestandardowy łącznik",
-        "caption": "W Claude w przeglądarce lub wersji desktopowej otwórz Dostosuj → Łączniki, a następnie + Dodaj → Dodaj niestandardowy łącznik."
+        "caption": "W Claude w przeglądarce lub wersji desktopowej otwórz Customize → Connectors, a następnie + Add → Add custom connector."
       },
       "address": {
         "title": "Nazwa i adres",
-        "caption": "Wpisz nazwę, wklej adres w pole URL serwera MCP i naciśnij przycisk „Kontynuuj”."
+        "caption": "Wpisz nazwę, wklej adres w pole „MCP server URL” i naciśnij przycisk „Continue”."
       },
       "auth": {
         "title": "Sposób logowania",
-        "caption": "W sekcji Uwierzytelnianie pozostaw opcję „Zaloguj się teraz”, a w sekcji Klient OAuth wybierz opcję „Zarejestruj automatycznie”. Naciśnij przycisk „Dodaj”."
+        "caption": "W sekcji „Authentication” pozostaw opcję „Sign in now”, a w sekcji „OAuth client” wybierz opcję „Register automatically”. Naciśnij przycisk „Add”."
       },
       "connect": {
         "title": "Połącz",
-        "caption": "Leafen jest już na liście. Naciśnij przycisk „Połącz” obok niego."
+        "caption": "Leafen jest już na liście. Naciśnij przycisk „Connect” obok niego."
       },
       "done": {
         "title": "Połączono",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Nowy",
-      "search": "Szukaj",
-      "projects": "Projekty",
-      "artifacts": "Artefakty",
-      "customize": "Dostosuj",
-      "skills": "Umiejętności",
-      "connectors": "Łączniki",
-      "plugins": "Wtyczki",
-      "yours": "Twoje",
-      "discover": "Odkrywaj",
-      "add": "Dodaj",
-      "addCustom": "Dodaj niestandardowy łącznik",
-      "connector": "Łącznik",
-      "type": "Typ",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
       "status": "Status",
       "web": "Web",
-      "connect": "Połącz",
-      "intro": "Połącz Claude z Twoimi danymi i narzędziami.",
-      "name": "Nazwa",
-      "nameHint": "Wyświetlana na liście łączników.",
-      "url": "Adres URL serwera MCP",
-      "urlHint": "Adres HTTPS, pod którym serwer przyjmuje żądania MCP, na przykład https://mcp.example.com/mcp.",
-      "cancel": "Anuluj",
-      "continue": "Kontynuuj",
-      "authentication": "Uwierzytelnianie",
-      "signInNow": "Zaloguj się teraz",
-      "signInWhenNeeded": "Zaloguj się w razie potrzeby",
-      "noSignIn": "Bez logowania",
-      "oauthClient": "Klient OAuth",
-      "publishedIdentity": "Użyj opublikowanej tożsamości Claude’a",
-      "recommended": "Zalecane",
-      "registerAutomatically": "Zarejestruj automatycznie",
-      "ownClient": "Użyj własnego klienta OAuth",
-      "connected": "Połączono z {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {

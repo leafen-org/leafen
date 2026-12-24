@@ -1,6 +1,6 @@
 {
   "unknown": "Neznámý uživatel",
-  "notionUser": "Uživatel Notion {{identifier}}",
+  "notionUser": "Uživatel Notionu {{identifier}}",
   "you": "Vy",
   "youSuffix": "vy",
   "roles": {
@@ -77,7 +77,7 @@
     "key": "Klíč",
     "ghost": "Duch",
     "anchor": "Kotva",
-    "camera": "Kamera",
+    "camera": "Fotoaparát",
     "glasses": "Brýle",
     "book": "Kniha",
     "pencil": "Tužka",

@@ -1,0 +1,79 @@
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index fa82917..404f4be 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -200,6 +200,16 @@ impl SheetApp {
+     pub fn ui(&mut self, ui: &mut egui::Ui) {
+         let ctx = ui.ctx().clone();
+         if !self.fonts_ready || self.fonts_rebind {
++            // `begin_pass` took what came for this pass, and nothing in it is looked at: the keys go
++            // to the next one, behind those an earlier pass held, or the first letter of the cell
++            // after a new number format's (12 as 2) was lost.
++            self.replay_held_keys(&ctx);
++            self.hold_keys(&ctx);
++            // What has the keyboard keeps it: egui takes it from a widget a pass didn't draw, and the keys held
++            // would come to a cell's editor without it.
++            if let Some(id) = ctx.memory(|m| m.focused()) {
++                ctx.check_for_id_clash(id, egui::Rect::NOTHING, "");
++            }
+             ctx.request_repaint();
+             return;
+         }
+@@ -454,6 +464,33 @@ mod lifecycle_tests {
+         assert!(app.synthetic.is_empty(), "the real UI pass applied the step");
+     }
+ 
++    #[test]
++    /// Keys that come for a font-gated pass, which looks at none, go in at the next, behind those an earlier pass held.
++    fn keys_that_come_for_a_font_gated_pass_go_in_at_the_next() {
++        let ctx = egui::Context::default();
++        crate::framework::install_headless(&ctx);
++        ctx.set_fonts(theme::font_definitions());
++        let mut app = app();
++        app.fonts_ready = true;
++        app.fonts_set = true;
++        let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| app.logic(ctx));
++        let typed = |text: &str| {
++            let mut raw = raw_with_size(egui::vec2(900.0, 700.0));
++            raw.events.extend(text.chars().map(|c| egui::Event::Text(c.to_string())));
++            raw
++        };
++        // The grid takes the keyboard; the first letter opens the edit, and the second is held.
++        let _ = ui_pass(&ctx, typed(""), |ui| app.ui(ui));
++        let _ = ui_pass(&ctx, typed("12"), |ui| app.ui(ui));
++        app.fonts_rebind = true;
++        let _ = ui_pass(&ctx, typed("3"), |ui| app.ui(ui));
++        app.fonts_rebind = false;
++        for _ in 0..4 {
++            let _ = ui_pass(&ctx, typed(""), |ui| app.ui(ui));
++        }
++        assert_eq!(app.editor.as_ref().map(|e| e.text.as_str()), Some("123"));
++    }
++
+     #[test]
+     /// A language-driven font rebuild waits while a synthetic step is pending and proceeds once it is clear.
+     fn a_pending_step_delays_a_font_change() {
+diff --git a/crates/ui-egui/src/app/fonts.rs b/crates/ui-egui/src/app/fonts.rs
+index c7bab9f..0a66b42 100644
+--- a/crates/ui-egui/src/app/fonts.rs
++++ b/crates/ui-egui/src/app/fonts.rs
+@@ -19,7 +19,9 @@ impl SheetApp {
+ 
+     /// The font names the open workbooks use: every style's font plus the theme's heading/body
+     /// fonts. These are the families [`fonts`] binds an installed file for. Every workbook's, as
+-    /// each may be showing in a window of its own.
++    /// each may be showing in a window of its own. Each name once: a new style in a font already
++    /// used (a date's, bold) changes nothing here, and the font set isn't built and applied again,
++    /// a pass that paints nothing, for it.
+     pub fn used_fonts(&self) -> Vec<String> {
+         let mut names: Vec<String> = Vec::new();
+         for d in self.session.documents() {
+@@ -29,6 +31,8 @@ impl SheetApp {
+             // Text boxes and shapes name their own typefaces.
+             names.extend(d.wb.sheets.iter().flat_map(|sh| sh.shapes.iter().filter_map(|s| s.format.font.clone())));
+         }
++        let mut seen = std::collections::HashSet::new();
++        names.retain(|name| seen.insert(name.clone()));
+         names
+     }
+ 

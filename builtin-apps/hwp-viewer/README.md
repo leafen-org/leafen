@@ -22,8 +22,10 @@ screen. Before 0.10.0 it was a built-in page plugin, installed at first.
   after the app's Save it focuses again what was typed in when the app's bar
   took the focus, so the next key lands at the caret; as the file opens,
   Leafen's word that the frame has the focus (`ui/frame-keys.js`) has the
-  first key land there too. What is written in a box of the studio's own,
-  Find's say, is told as no edit. An Enter pressed within a Korean letter
+  first key land there too. A file a password keeps shut the office's page, or
+  the app (`ui/shut-file.js`), asks the password of, and the bridge answers
+  the studio's own window with it. What is written in a box of the studio's
+  own, Find's say, is told as no edit. An Enter pressed within a Korean letter
   makes its line, which the studio dropped. The studio's windows
   (its dialogs, Find, the document's history) have the keys while they are
   up — what is typed goes into them, not the document behind, and Escape
@@ -49,9 +51,20 @@ screen. Before 0.10.0 it was a built-in page plugin, installed at first.
   starts the studio's workers (a form's command button, a PDF brought in)
   from copies of their scripts, read as the frame reads the studio's other
   files, and what they read of their folder goes through the bridge too.
+  A file saved for distribution is read by everyone, with copying and printing
+  held back as whoever made it chose (`ui/held-back.js`).
   A phone (a touch screen under 600px) only reads, and so
   does a frame where the studio didn't start within 30 seconds; a wider touch
   screen reads first, with "Open in the editor".
+- Formulas: rhwp writes a formula's letters, digits and signs in Hancom's own
+  formula fonts (HyhwpEQ, HancomEQN), by the private code points those have
+  them at, which without those fonts drew boxes. `formula-font/` holds a font
+  that has them, made from Latin Modern Math by `build-formula-font.py` under
+  the GUST Font License (its license and what was changed beside it), and the
+  build puts it with the studio's fonts. `studio-formulas.js`, a script of the
+  studio's page (`leafen-formulas.js`), draws them with it there and puts it in
+  the pages that go to print; `ui/style.css` names it for the pages to read, and
+  the office's own reader takes it on itself (`office-web/src/formulaFont.ts`).
 - New documents: the library's "New document" starts an HWPX from
   `templates/blank.hwpx`, rhwp's own blank document written as HWPX, which
   `build-rhwp.mjs` makes along with the rest.
@@ -93,12 +106,22 @@ reader's pages are drawn with:
   studio's status line, and its print, print preview, downloads and Save ask
   the bridge where it offers `window.leafenHost` (`studio-bridge.js` says
   more), where its embed profile keeps them; its alert, confirm and
-  prompt show as its own dialogs there; and a font it loads is drawn from
-  `document.fonts` alone, without the `@font-face` line with a `blob:`
-  address an app's frame refuses. Its
+  prompt show as its own dialogs there; what is typed, pasted, deleted,
+  copied, given a look or found beside a picture or an equation in the text is
+  the letters the caret is by (`studio-caret.ts`, put in by
+  `build-rhwp-caret.mjs`): the studio's caret counts such an object as one
+  place, where most of the engine's ways in and out count letters alone;
+  several paragraphs copied whose first holds a picture or a table are pasted
+  whole, and words with a picture go on in the line they are pasted in, where
+  the studio put the first paragraph in alone, as one of its own; a letter
+  typed is drawn without going through the whole document for letters to
+  measure, which waits until the typing rests (`build-rhwp-typing.mjs`); and a
+  font it loads is drawn from `document.fonts` alone, without the
+  `@font-face` line with a `blob:` address an app's frame refuses. Its
   licenses are `LICENSE`, `THIRD_PARTY_LICENSES.md` (its serde_json row names
   the version built) and `fonts/LICENSE-OFL-1.1.txt`, with the
-  fonts' list in `fonts/FONTS.md`.
+  fonts' list in `fonts/FONTS.md`; Leafen's formula font's is
+  `fonts/LICENSE-GUST.txt`.
 - rhwp files its security advisories in its own GitHub repository, which the
   known-vulnerability check reads (`scripts/vendored-libraries.json`'s
   `advisories`).

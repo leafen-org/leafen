@@ -31,7 +31,7 @@ import {
 } from "@/lib/productErrorStorageMeaning";
 import { moveRefusalClass, type MoveRefusalClass } from "@/lib/productErrorMoveMeaning";
 import { optionRefusalClass, type OptionRefusalClass } from "@/lib/productErrorOptionMeaning";
-import { heldRefusalClass, isHeldRefusal, type HeldRefusalClass } from "@/lib/productErrorHeldMeaning";
+import { heldBackText, heldRefusalClass, isHeldRefusal, type HeldRefusalClass } from "@/lib/productErrorHeldMeaning";
 import { samlRefusalClass, type SAMLRefusalClass } from "@/lib/productErrorSAMLClass";
 import { meaningFor } from "@/lib/productErrorClassMeaning";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
@@ -111,6 +111,8 @@ export type FailureClass =
   | "organization-storage-state-invalid"
   // The server's disk is under the room it keeps (data_disk_floor.go), whatever was refused.
   | "server-disk-low"
+  // A step of long work ended the server again and again (jobs_window_marks.go).
+  | "server-stopped-in-work"
   | "persistent-write-database-busy"
   | "persistent-write-storage-unavailable"
   | "provider-unavailable"
@@ -283,6 +285,7 @@ function failureClass(
     return "organization-storage-state-invalid";
   }
   if (code === fileTransferErrorCodes.serverDiskLow) return "server-disk-low";
+  if (code === "LEAFEN_JOB_SERVER_STOPPED") return "server-stopped-in-work";
   if ((code === fileTransferErrorCodes.uploadDatabaseBusy
     || code === fileLifecycleErrorCodes.deleteDatabaseBusy)
     && contextKey.startsWith("file.")) {
@@ -328,10 +331,10 @@ function failureClass(
 // service failure, with a reference).
 const CORRECTABLE = new Set<FailureClass>([
   "organization-policy-blocked", "organization-dlp-blocked", "workspace-import-file-refused", "workspace-import-target-not-fresh",
-  "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "server-disk-low", "address-not-leafen",
+  "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "server-disk-low", "server-stopped-in-work", "address-not-leafen",
   "invalid-credentials", "current-password-invalid", "mfa-code-invalid", "mfa-secret-unreadable", "recovery-code-invalid", "expired-auth", "account-deactivated", "sign-in-request-ended", "email-not-verified",
   "device-code-invalid", "setup-code-invalid", "setup-code-required", "organization-sso-required", "organization-password-two-step", "auth-session-capacity",
-  "saml-provider-not-found", "saml-configuration-invalid",
+  "saml-provider-not-found", "saml-configuration-invalid", "login-ended",
 ]);
 
 function correctable(classification: FailureClass, contextKey: ProductErrorContext) {
@@ -462,6 +465,8 @@ const REFUSAL_REASONS = new Set<FailureClass>([
 
 /** Why the server refused, as its screens say it, or "" when it named no reason to act on. */
 export function productRefusalReason(error: unknown, contextKey: ProductErrorContext): string {
+  const heldBack = heldBackText(error);
+  if (heldBack) return heldBack;
   const { code, status } = errorIdentity(error);
   const classification = failureClass(code, status, contextKey);
   if (!REFUSAL_REASONS.has(classification)) return "";
@@ -479,5 +484,5 @@ export function productLockRefusalReason(error: unknown): string {
 
 // A DLP refusal that names its rule, or the line of a term, says that (lib/dlpRuleRefusal.ts).
 export function productErrorMessage(error: unknown, contextKey: ProductErrorContext): string {
-  return dlpRuleRefusal(error) ?? productErrorPresentation(error, contextKey).message;
+  return dlpRuleRefusal(error) ?? (heldBackText(error) || productErrorPresentation(error, contextKey).message);
 }

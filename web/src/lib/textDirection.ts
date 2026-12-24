@@ -94,12 +94,37 @@ export function ownWords(kind: "words" | "ltr" | "frame" | "cell" | "ltrCell" | 
   // With no letter to read by, a dir="auto" box takes the frame's way, here from the right.
   return wordsNameDirection(words) && wordsDirection(words) === "ltr" ? WORDS_READ_FROM_LEFT : WORDS_READ_FROM_RIGHT;
 }
-type OwnWords = Readonly<{ dir?: "auto" | "ltr"; "data-own-words": "" | "cell" | "lines"; "data-reads"?: "ltr" | "rtl" }>;
+/** A choice's words in a list of the app's own: read from the left where every letter does ("C#", a page's English name), else the frame's way. */
+export const choiceWords = (words: string): OwnWords | undefined => (appReadsFromRight() && !RIGHT_LETTER.test(words) ? WORDS_THEIR_WAY : undefined);
+
+/**
+ * How a line of a page is drawn where the page itself isn't: in search's preview, on a card or in a feed. It reads the way its block is set to; else, under a screen read from the right, as the page draws it, its own way from its
+ * own start, its bullet or box at that side; under any other, the frame's.
+ */
+export function pageLineWords(content?: Record<string, unknown>): OwnWords | undefined {
+  const set = blockTextDirection(content);
+  return set !== "auto" ? { dir: set, "data-own-words": "lines" } : appReadsFromRight() ? WORDS_ON_THEIR_LINES : undefined;
+}
+
+/**
+ * How a line of a page's version is drawn: as its page draws it, under any screen — the way its block is set to, else by its
+ * `words`, whose first letter says it and not its number's ("a."). A line read from the right in a screen read from the left
+ * starts at the right, its bullet, its box or its quote's line with it.
+ */
+export function versionLineWords(words: string, content?: Record<string, unknown>): OwnWords | undefined {
+  if (blockTextDirection(content) !== "auto" || !wordsNameDirection(words)) return pageLineWords(content);
+  if (wordsDirection(words) === "rtl") return LINE_FROM_RIGHT;
+  return appReadsFromRight() ? LINE_FROM_LEFT : undefined;
+}
+
+type OwnWords = Readonly<{ dir?: TextDirection; "data-own-words": "" | "cell" | "lines"; "data-reads"?: "ltr" | "rtl" }>;
 // The same objects each time, so a field given them is not set again at each drawing.
 const LEFT_TO_RIGHT_VALUE: OwnWords = Object.freeze({ dir: "ltr", "data-own-words": "" });
 const LEFT_TO_RIGHT_CELL: OwnWords = Object.freeze({ dir: "ltr", "data-own-words": "cell" });
 const WORDS_IN_A_CELL: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "cell" });
 const WORDS_ON_THEIR_LINES: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "lines" });
+const LINE_FROM_RIGHT: OwnWords = Object.freeze({ dir: "rtl", "data-own-words": "lines" });
+const LINE_FROM_LEFT: OwnWords = Object.freeze({ dir: "ltr", "data-own-words": "lines" });
 const WORDS_THEIR_WAY: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "" });
 const WORDS_READ_FROM_LEFT: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "", "data-reads": "ltr" });
 const WORDS_READ_FROM_RIGHT: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "", "data-reads": "rtl" });

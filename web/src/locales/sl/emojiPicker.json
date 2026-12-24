@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Zapri izbirnik ikon",
     "label": "Izberi ikono"
   },
   "tabs": {
@@ -18,9 +17,8 @@
     "searchLabel": "Iskanje ikon",
     "randomLabel": "Naključno",
     "gridLabel": "Emoji",
-    "noResults": "Nobena ikona se ne ujema z „{{query}}“. Poskusite z drugo besedo ali počistite filter.",
+    "noResults": "Nobena ikona se ne ujema z »{{query}}«. Poskusite z drugo besedo ali počistite filter.",
     "noMatches": "Ni rezultatov",
-    "clearFilter": "Počisti vnos",
     "skinTone": "Izberi odtenek kože",
     "tones": {
       "0": "Privzeto",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "Nedavno",
-      "callout": "Poziv",
+      "callout": "Poudarek",
       "people": "Ljudje",
       "nature": "Živali in narava",
       "food": "Hrana in pijača",
@@ -53,7 +51,7 @@
     "colorLabel": "Izberite barvo ikone, izbrano: {{color}}",
     "colorTip": "Izberi barvo ikone",
     "colorGroupLabel": "Barva ikone",
-    "setColorLabel": "Nastavi barvo na {{color}}",
+    "setColorLabel": "Nastavi barvo: {{color}}",
     "sectionLabel": "Ikone",
     "recentLabel": "Nedavno",
     "gridLabel": "Ikone",
@@ -85,13 +83,13 @@
     }
   },
   "custom": {
-    "uploadFailed": "Slike ni bilo mogoče naložiti.",
+    "uploadFailed": "Slike ni bilo mogoče naložiti",
     "added": "{{name}} je zdaj v vašem delovnem prostoru",
     "addToLibrary": "Dodaj v knjižnico emojijev delovnega prostora",
     "back": "Nazaj",
     "link": {
       "or": "ali",
-      "placeholder": "Prilepite povezavo do slike…",
+      "placeholder": "Prilepite povezavo do slike …",
       "next": "Naprej",
       "noImage": "Na tej povezavi ni slike.",
       "pasteAnother": "Poskusite prilepiti drugo povezavo s {{mod}}+V."
@@ -101,10 +99,10 @@
     "add": {
       "button": "Dodaj emoji",
       "title": "Dodaj emoji po meri",
-      "hint": "Emoji, ki ga dodate, lahko uporabljajo vsi v delovnem prostoru.",
+      "hint": "Emoji, ki ga dodate, lahko uporabljajo vsi v delovnem prostoru",
       "upload": "Naloži sliko",
       "name": "Ime emojija",
-      "namePlaceholder": "zabavaj-se",
+      "namePlaceholder": "veseli-mali-list",
       "cancel": "Prekliči",
       "save": "Shrani",
       "preview": "Predogled",

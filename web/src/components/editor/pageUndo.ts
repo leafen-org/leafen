@@ -163,17 +163,18 @@ export function listenForPageChoose(pageId: string, listener: (ids: readonly str
 }
 
 const pageUndoHeldEvent = "leafen:page-undo-held";
-type PageUndoHeld = { pageId: string; held: boolean };
+type PageUndoHeld = { pageId: string; forward: boolean; held: boolean };
 
 /**
  * Whether the page's history holds a step "실행 취소" would take back now. The
  * page menu's "더 보기 › 실행 취소" is there only then, for whoever may edit
  * the page — its owner, a member or a guest given edit (on a database's
  * "⋯": none on opening, there once a cell is typed in, gone once it has
- * taken the letter back; never for a guest given view).
+ * taken the letter back; never for a guest given view). `forward`: one "다시
+ * 실행" would do again, which a phone's sheet of the page offers beside it.
  */
-export function pageHoldsUndo(pageId: string) {
-  const detail: PageUndoHeld = { pageId, held: false };
+export function pageHoldsUndo(pageId: string, forward = false) {
+  const detail: PageUndoHeld = { pageId, forward, held: false };
   document.dispatchEvent(new CustomEvent<PageUndoHeld>(pageUndoHeldEvent, { detail }));
   return detail.held;
 }
@@ -181,9 +182,9 @@ export function pageHoldsUndo(pageId: string) {
 /**
  * Runs undo for the page's requests while listening: whether it took the
  * step, or when the step it took began; `holds` says whether it has a step
- * to take back (pageHoldsUndo).
+ * to take back, or, forward, to do again (pageHoldsUndo).
  */
-export function listenForPageUndo(pageId: string, undo: (forward: boolean) => boolean | Promise<void>, holds: () => boolean) {
+export function listenForPageUndo(pageId: string, undo: (forward: boolean) => boolean | Promise<void>, holds: (forward: boolean) => boolean) {
   const listener = (event: Event) => {
     const detail = (event as CustomEvent<PageUndoDetail>).detail;
     if (!detail || detail.handled || detail.pageId !== pageId) return;
@@ -193,7 +194,7 @@ export function listenForPageUndo(pageId: string, undo: (forward: boolean) => bo
   };
   const asked = (event: Event) => {
     const detail = (event as CustomEvent<PageUndoHeld>).detail;
-    if (detail && !detail.held && detail.pageId === pageId) detail.held = holds();
+    if (detail && !detail.held && detail.pageId === pageId) detail.held = holds(detail.forward);
   };
   document.addEventListener(pageUndoEvent, listener);
   document.addEventListener(pageUndoHeldEvent, asked);

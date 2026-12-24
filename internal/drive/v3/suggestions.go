@@ -10,13 +10,13 @@ import (
 )
 
 // Which files hold suggested edits — a Word file's tracked changes, an HWPX's,
-// an OpenDocument text's —, as the original's followup:suggestions finds them:
-// read with a version's words, and gone with the version that took or turned
-// down the last of them. A version whose reading didn't look at all of it —
-// larger than is read, stopped at a bound or failed part way —, or that
-// couldn't be read, isn't taken for one that holds none: it waits in
-// suggestions_unread as one not known, and a search for them that could find
-// it says it is incomplete.
+// an OpenDocument text's —, as a search's followup:suggestions finds them: read
+// with a version's words, and gone with the version that took or turned down
+// the last of them. A version whose reading didn't look at all of it — larger
+// than is read, stopped at a bound or failed part way —, or that couldn't be
+// read, isn't taken for one that holds none: it waits in suggestions_unread as
+// one not known, and a search for them that could find it says it is
+// incomplete.
 
 // suggestionTurn is how many files one turn reads again for them, and
 // suggestionTries how often one whose content can't be reached is tried: one
@@ -155,8 +155,8 @@ func (api *API) suggestionsBehind(ctx context.Context, q querier, person member,
 	return len(ids) > 0, err
 }
 
-// suggestions selects what holds suggested edits and the person may edit, as
-// the original's followup:suggestions does.
+// suggestions selects what holds suggested edits and the person may edit (a
+// search's followup:suggestions).
 func (parser *queryParser) suggestions() (string, error) {
 	parser.suggested = true
 	// Its argument, 0, takes the files not known as well when suggestionsBehind makes it 1.

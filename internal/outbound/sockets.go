@@ -2,7 +2,6 @@ package outbound
 
 import (
 	"context"
-	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
@@ -11,6 +10,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
@@ -106,6 +106,9 @@ type SocketEntry struct {
 	Credentials []string
 	Setting     string
 	Unset       bool
+	// Login is how Leafen logs in there before the run has the socket
+	// ("imap", "smtp"; login.go), "" for an address that is only connected to.
+	Login string
 }
 
 // SocketRecord is what a connection leaves in its app's record.
@@ -130,6 +133,11 @@ type Sockets struct {
 	SettingPlace string
 	// Record keeps each connection in its app's record, when it ends or is refused.
 	Record func(SocketRecord)
+	// Owner is whose the sockets are, for what ends those open (Cut), and
+	// Closed why the app's sockets open no more, nil while they do: asked once
+	// the socket counts among them.
+	Owner  string
+	Closed func() error
 
 	open map[int]*socket
 	next int
@@ -139,11 +147,14 @@ type socket struct {
 	conn net.Conn
 	SocketRecord
 	credentials []string
+	// user is whom Leafen logged in as there, where the run is told.
+	user string
 	// What it sent that waits, in case it is the start of a secret, or past
 	// what the run asked to read at once.
 	pending []byte
 	// ended is how its stream ended, kept until what waits has gone out.
 	ended error
+	held  *held
 }
 
 type socketRequest struct {
@@ -151,7 +162,9 @@ type socketRequest struct {
 	Host   string `json:"host"`
 	Port   int    `json:"port"`
 	TLS    bool   `json:"tls"`
-	Data   string `json:"data"`
+	// Login names the credential Leafen logs in with, at an entry that says how (login.go).
+	Login string `json:"login"`
+	Data  string `json:"data"`
 	// Measure is data to measure, not send: how many bytes it comes to once
 	// its credentials are filled.
 	Measure string `json:"measure"`
@@ -159,10 +172,18 @@ type socketRequest struct {
 	WaitMs  int    `json:"waitMs"`
 }
 
+// SocketTakes is what a call of a socket function may hold.
+var SocketTakes = reflect.TypeFor[socketRequest]()
+
 func socketAnswer(value any) ([]byte, error) { return json.Marshal(value) }
 
 func socketRefusal(message string) ([]byte, error) {
 	return socketAnswer(map[string]string{"error": message})
+}
+
+// socketNo is a refusal with why, by the names every no of the platform's has (refused.go).
+func socketNo(why, message string) ([]byte, error) {
+	return socketAnswer(map[string]string{"error": message, "reason": why})
 }
 
 // Call answers leafen_socket_open, _write, _read and _close.
@@ -302,7 +323,7 @@ func (run *Sockets) openSocket(ctx context.Context, request socketRequest) ([]by
 	}
 	if entry == nil {
 		run.record(SocketRecord{Address: address, Opened: time.Now(), Outcome: "not approved"})
-		return socketRefusal("the address isn't among the app's approved sockets")
+		return socketNo(WhyListed, "the address isn't among the app's approved sockets")
 	}
 	// An address the administrator sets but hasn't yet is said so, by its
 	// setting's name: the app is fine, and the setting is where to look.
@@ -316,38 +337,25 @@ func (run *Sockets) openSocket(ctx context.Context, request socketRequest) ([]by
 		if place == "" {
 			place = "Server admin › Apps › the app's outside connections"
 		}
-		return socketRefusal(fmt.Sprintf("the administrator hasn't set the app's %q yet (%s)", name, place))
+		return socketNo(WhyNotSet, fmt.Sprintf("the administrator hasn't set the app's %q yet (%s)", name, place))
 	}
 	if len(run.open) >= SocketsPerRun {
 		return socketRefusal("a run keeps at most 4 sockets open")
 	}
-	ctx, cancel := context.WithTimeout(ctx, SocketDial)
-	defer cancel()
-	opened := &socket{SocketRecord: SocketRecord{Address: address, Opened: time.Now()}}
-	conn, err := DialContext(ctx, "tcp", address, entry.PrivateNetwork)
-	if err == nil && entry.TLS {
-		secured := tls.Client(conn, &tls.Config{ServerName: entry.Host, MinVersion: tls.VersionTLS12, RootCAs: socketRoots})
-		if err = secured.HandshakeContext(ctx); err != nil {
-			_ = conn.Close()
-		}
-		conn = secured
-	}
-	if err != nil {
-		opened.Outcome = "refused"
+	opened := &socket{SocketRecord: SocketRecord{Address: address, Opened: time.Now()}, credentials: entry.Credentials}
+	if why, says := run.connect(ctx, opened, entry, request.Login); says != "" {
 		run.record(opened.SocketRecord)
-		reason := "the address can't be reached"
-		if refused := new(UnreachableError); errors.As(err, &refused) {
-			reason = "the address reaches " + refused.Reason
-		}
-		return socketRefusal(reason)
+		return socketNo(why, says)
 	}
-	opened.conn, opened.credentials = conn, entry.Credentials
 	run.next++
 	if run.open == nil {
 		run.open = map[int]*socket{}
 	}
 	run.open[run.next] = opened
-	return socketAnswer(map[string]int{"socket": run.next})
+	return socketAnswer(struct {
+		Socket int    `json:"socket"`
+		User   string `json:"user,omitempty"`
+	}{run.next, opened.user})
 }
 
 func (run *Sockets) close(id int, outcome string) {
@@ -356,6 +364,7 @@ func (run *Sockets) close(id int, outcome string) {
 		return
 	}
 	delete(run.open, id)
+	opened.held.release()
 	_ = opened.conn.Close()
 	opened.Outcome = outcome
 	run.record(opened.SocketRecord)

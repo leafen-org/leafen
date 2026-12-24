@@ -4,7 +4,7 @@
     "reposition": "Spremeni položaj",
     "remove": "Odstrani",
     "uploadFile": "Naloži datoteko",
-    "uploading": "Nalaganje…",
+    "uploading": "Nalaganje …",
     "submit": "Potrdi",
     "savePosition": "Shrani položaj"
   },
@@ -15,10 +15,10 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Prilepite povezavo do slike…",
+    "placeholder": "Prilepite povezavo do slike …",
     "hint": "Prilepite naslov poljubne slike s spleta.",
     "unavailable": "To ni videti kot povezava do slike.",
-    "checking": "Preverjanje slike…",
+    "checking": "Preverjanje slike …",
     "acknowledge": "V redu"
   },
   "upload": {
@@ -31,7 +31,7 @@
     "hint": "Povlecite sliko, da spremenite položaj"
   },
   "progress": {
-    "preparing": "Pripravljanje…",
+    "preparing": "Priprava …",
     "finalizing": "Dokončevanje",
     "complete": "Dokončano",
     "uploading": "Nalaganje"
@@ -50,8 +50,8 @@
     "changeCoverDialog": "Spremeni naslovnico",
     "coverSource": "Vir naslovnice",
     "uploadFromDevice": "Naloži sliko naslovnice iz te naprave",
-    "uploadingFile": "Nalaganje {{fileName}}",
-    "coverImageLink": "Povezava slike naslovnice",
+    "uploadingFile": "Nalaganje datoteke {{fileName}}",
+    "coverImageLink": "Povezava do slike naslovnice",
     "downloadCoverImage": "Prenesi sliko naslovnice"
   },
   "credit": {
@@ -92,10 +92,10 @@
     "space4": "Rožnata orbita"
   },
   "unsplash": {
-    "search": "Poiščite sliko …",
+    "search": "Iskanje slike …",
     "select": "Izberi fotografijo avtorja {{author}}: {{description}}",
     "loading": "Nalaganje fotografij …",
-    "applying": "Nanašanje naslovnice …",
+    "applying": "Nastavljanje naslovnice …",
     "empty": "Ni najdenih slik. Poskusite z drugim iskanjem.",
     "error": "Fotografij ni bilo mogoče naložiti. Poskusite znova.",
     "rateLimited": "Dosežena je omejitev iskanja slik. Poskusite pozneje.",

@@ -7,27 +7,31 @@ import (
 	"slices"
 	"strings"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// An organization's several workspaces, as Slack's Grid administers them:
-// the workspace a call is about (team_id), its workspaces listed and how
-// each is found, a person put in one, channels moved to one, and a user
-// group filled from a file.
+// An organization's several workspaces as its administrators look after them:
+// the workspace a call is about (team_id), its workspaces listed and how each
+// is found, a person put in one, channels moved to one, and a user group filled
+// from a file.
 
 func (w *web) registerAdminPlaces(api *slackapi.API) {
 	api.Handle("admin.teams.settings.setDiscoverability", changing(w.adminDiscoverability))
 	api.Handle("admin.users.assign", changing(w.adminAssign))
 	// The messenger's own, for its screens: what goes with the workspace as
-	// it is deleted, and deleting it (Slack's own page does both).
+	// it is deleted, and deleting it (the Web API has neither).
 	api.Handle("admin.workspace.deletion", reading(w.workspaceDeletion))
 	api.Handle("admin.workspace.delete", changing(w.workspaceDelete))
+	// Likewise what every member may know of the workspace.
+	api.Handle("workspaces.about", reading(w.workspaceAbout))
+	// Likewise handing the workspace on to another primary owner.
+	api.Handle("admin.workspace.ownership", reading(w.workspaceOwnership))
+	api.Handle("admin.workspace.transferOwnership", changing(w.workspaceTransfer))
 	api.Handle("admin.conversations.bulkMove", changing(w.adminBulkMove))
 	api.Handle("admin.usergroups.uploadUsers", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: groupFileMost + 1<<20, Run: w.adminGroupUpload})
 	// The messenger's own, for its screens: the organization's workspaces a
-	// person may find, and joining an open one (Slack's workspace directory).
+	// person may find, and joining an open one (the workspace directory).
 	api.Handle("workspaces.list", reading(w.workspacesList))
 	api.Handle("workspaces.join", changing(w.workspacesJoin))
 	api.Handle("workspaces.request", changing(w.workspacesRequest))
@@ -81,9 +85,9 @@ func (w *web) orgWorkspace(ctx context.Context, me caller, id string) (store.Wor
 	return store.Workspace{}, slackapi.Refuse("team_not_found")
 }
 
-// discoverabilities are Slack's API words for how a workspace is found, and
-// what the messenger keeps them as (Slack's Open, By request, By invite
-// only and Hidden).
+// discoverabilities are the Web API's words for how a workspace is found, and
+// what the messenger keeps them as (open to all, by request, by invitation only
+// and hidden).
 var discoverabilities = map[string]string{"open": "open", "invite_only": "request", "closed": "invite_only", "unlisted": "hidden"}
 
 // discoverabilityWord is what the API says of how a workspace is found.
@@ -103,12 +107,12 @@ func (w *web) adminDiscoverability(ctx context.Context, call *slackapi.Call) (sl
 	}
 	value, ok := discoverabilities[arg(call, "discoverability")]
 	if !ok {
-		return nil, slackapi.Refuse("invalid_discoverability")
+		return nil, slackapi.Refuse("discoverability_setting_invalid")
 	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetDiscoverability(me.workspace.ID, value) }); err != nil {
 		return nil, err
 	}
-	w.sendToOrg(ctx, me, realtime.Event{"type": "workspace_changed"})
+	w.sendToOrg(ctx, me, workspaceChanged(workspaceChangedEventWire{}))
 	return slackapi.Result{}, nil
 }
 
@@ -157,9 +161,10 @@ func (w *web) adminAssign(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	return slackapi.Result{}, nil
 }
 
-// putIn puts a person in a workspace with a role, in its general channels
-// (a member) and in some more, as Slack's do when someone comes in, and has
-// their screens and the workspace's know it.
+// putIn puts a person in a workspace with a role — by themselves, or by an
+// administrator, back in the channels they were in —, in its general channels
+// (a member) and in some more, and has their screens and the workspace's know
+// it.
 func (w *web) putIn(ctx context.Context, me caller, place store.Workspace, person store.Person, role string, channels []store.Channel, action string) error {
 	now := w.now()
 	joined := map[int64]int64{}
@@ -168,7 +173,11 @@ func (w *web) putIn(ctx context.Context, me caller, place store.Workspace, perso
 		return err
 	}
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.JoinWorkspace(place.ID, person.PK, role, now); err != nil {
+		join := writer.HaveBack
+		if person.PK == me.user.PK {
+			join = writer.JoinWorkspace
+		}
+		if err := join(place.ID, person.PK, role, now); err != nil {
 			return err
 		}
 		var into []int64
@@ -199,7 +208,7 @@ func (w *web) putIn(ctx context.Context, me caller, place store.Workspace, perso
 	user := store.User{PK: person.PK, ID: person.ID}
 	w.people.tellCame(ctx, me.data, user, place)
 	w.people.announceJoins(ctx, me.data, user, place, joined)
-	w.live.Send([]string{person.AccountID}, realtime.Event{"type": "workspace_changed"})
+	w.live.Send([]string{person.AccountID}, workspaceChanged(workspaceChangedEventWire{}))
 	_, err = w.personChanged(ctx, me, person.PK)
 	return err
 }
@@ -215,7 +224,7 @@ func (w *web) adminBulkMove(ctx context.Context, call *slackapi.Call) (slackapi.
 	}
 	target, err := w.orgWorkspace(ctx, me, arg(call, "target_team_id"))
 	if err != nil {
-		return nil, slackapi.Refuse("invalid_target_team")
+		return nil, slackapi.Refuse("target_team_not_found")
 	}
 	ids := listed(call, "channel_ids")
 	if len(ids) == 0 {
@@ -239,7 +248,10 @@ func (w *web) adminBulkMove(ctx context.Context, call *slackapi.Call) (slackapi.
 			notMoved = append(notMoved, id)
 			continue
 		}
-		before := channel.Workspaces
+		readers, err := me.data.Readers(ctx, channel.PK)
+		if err != nil {
+			return nil, err
+		}
 		if err := me.data.Write(ctx, func(writer *store.Writer) error {
 			if err := writer.PlaceChannel(channel.PK, []string{target.ID}, false); err != nil {
 				return err
@@ -249,13 +261,9 @@ func (w *web) adminBulkMove(ctx context.Context, call *slackapi.Call) (slackapi.
 		}); err != nil {
 			return nil, err
 		}
-		if accounts, err := me.data.PlacesAccounts(ctx, append(before, target.ID)); err == nil {
-			w.live.Send(accounts, realtime.Event{"type": "channel_created", "channel": map[string]any{
-				"id": channel.ID, "name": channel.Name, "created": channel.CreatedAt, "creator": channel.Creator, "context_team_id": target.ID,
-			}})
-		}
+		w.tellMoved(ctx, me, channel, target.ID, readers)
 	}
-	answer := slackapi.Result{"bulk_action_id": "Ba" + strings.ToUpper(newSecret("", 4))}
+	answer := slackapi.Result{"bulk_action_id": bulkActionID()}
 	if len(notMoved) > 0 {
 		answer["not_moved_ids"] = notMoved
 	}
@@ -263,7 +271,7 @@ func (w *web) adminBulkMove(ctx context.Context, call *slackapi.Call) (slackapi.
 }
 
 // groupFileMost is how large a CSV of a group's people may be: 15,000 lines,
-// as Slack's limit, of an ID and an address each.
+// the Web API's limit, of an ID and an address each.
 const groupFileMost = 15000 * 512
 
 // adminGroupUpload adds to a user group the people a CSV names, a line each —
@@ -359,3 +367,7 @@ func uploadedText(call *slackapi.Call, field string, most int64) (string, error)
 	}
 	return "", slackapi.Refuse("unable_to_parse_csv")
 }
+
+// bulkActionID names a bulk change of channels, as the Web API's answer names
+// the job it runs (bulk_action_id); here it is done by the time it is answered.
+func bulkActionID() string { return "Ba" + strings.ToUpper(newSecret("", 4)) }

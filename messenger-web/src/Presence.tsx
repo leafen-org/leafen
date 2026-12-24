@@ -1,7 +1,7 @@
-// The marks beside people, as Slack's: whether they are active (a filled
-// green dot) or away (an empty one), each with a z while their notifications
-// are paused — on the corner of a photo or beside a name — and their
-// status's emoji, which says the status and until when while hovered.
+// The marks beside people: whether they are active (a filled green dot) or away
+// (an empty one), each with a z while their notifications are paused — on the
+// corner of a photo or beside a name — and their status's emoji, which says the
+// status and until when while hovered.
 import { useContext } from "react";
 
 import { emojiChar } from "./emoji";
@@ -12,16 +12,17 @@ import { Avatar } from "./ui";
 import type { Word, Words } from "./words";
 import { clockShape } from "./myPrefs";
 
-/** A standing in Slack's words: "Active, notifications snoozed". */
+/** A standing in words: "Active, notifications snoozed". */
 export function presenceWords(t: Words, presence: Presence): string {
   return t(presence.active ? (presence.paused ? "presenceOnPaused" : "presenceOn") : presence.paused ? "presenceAwayPaused" : "presenceAway");
 }
 
 /** A person's mark; its size is the square it is drawn in. A bot is
- * neither here nor away, and has none. */
+ * neither here nor away, nor is someone who left, and they have none. */
 export function PresenceMark({ t, id, size = 14 }: { t: Words; id: string; size?: number }) {
   const presence = usePresence(id);
-  if (useContext(PeopleContext).users[id]?.is_bot) return null;
+  const user = useContext(PeopleContext).users[id];
+  if (user?.is_bot || user?.deleted) return null;
   return <PresenceDot presence={presence} size={size} label={presenceWords(t, presence)} />;
 }
 
@@ -60,6 +61,12 @@ export function Face({ t, name, id, size }: { t: Words; name: string; id: string
 // The suggestions a status may have been taken from, each person reading it
 // in their own language.
 const SUGGESTED: Record<string, Word> = {
+  "Meeting now": "statusMeetingNow",
+  "On the way": "statusOnTheWay",
+  "Working from home": "statusFromHome",
+  "On vacation": "statusOnVacation",
+  "Sick day": "statusSickDay",
+  // What a workspace made before those suggests.
   "In a meeting": "statusMeeting",
   Commuting: "statusCommuting",
   "Out sick": "statusSick",
@@ -69,6 +76,9 @@ const SUGGESTED: Record<string, Word> = {
   "Outside working hours": "statusOffHours",
   "In a huddle": "statusHuddle",
 };
+
+/** Whether a status is a suggestion's of being away on vacation: it takes its days and pauses notifications. */
+export const isVacation = (canonical?: string) => canonical === "On vacation" || canonical === "Vacationing";
 
 /** A status's words: a suggestion's in the reader's language, else as written. */
 export function statusWords(t: Words, text: string, canonical?: string): string {
@@ -90,7 +100,7 @@ export function untilWords(t: Words, language: string, expires: number): string 
   });
 }
 
-/** "External" beside the name of someone of another organization, as Slack Connect marks them. */
+/** "External" beside the name of someone of another organization. */
 export function ExternalMark({ t, id }: { t: Words; id?: string }) {
   const user: User | undefined = useContext(PeopleContext).users[id ?? ""];
   if (!user?.is_external) return null;

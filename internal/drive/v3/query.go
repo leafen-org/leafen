@@ -7,16 +7,16 @@ import (
 	"unicode"
 )
 
-// A query is files.list's q, Google Drive's search syntax, read into an SQL
+// A query is files.list's q, the Drive API's search syntax, read into an SQL
 // condition on files f joined with the person's file_user_state s.
 //
-// Terms: name (=, !=, contains — word-prefix, as Google's), fullText
-// contains (name and description until the drive indexes content),
-// mimeType (=, !=, contains), modifiedTime / createdTime / viewedByMeTime /
-// sharedWithMeTime (=, !=, <, <=, >, >=), trashed and starred (=, != true
-// or false), sharedWithMe, and 'x' in parents / owners / writers / readers;
-// joined by and, or, not and parentheses. A term Google has and the drive
-// doesn't yet answers invalid, as a term Google doesn't know does.
+// Terms: name (=, !=, contains — word-prefix), fullText contains (name and
+// description until the drive indexes content), mimeType (=, !=, contains),
+// modifiedTime / createdTime / viewedByMeTime / sharedWithMeTime (=, !=, <, <=,
+// >, >=), trashed and starred (=, != true or false), sharedWithMe, and 'x' in
+// parents / owners / writers / readers; joined by and, or, not and parentheses.
+// A term the API has and the drive doesn't yet answers invalid, as one the API
+// doesn't know does.
 type query struct {
 	sql        string
 	args       []any
@@ -128,12 +128,13 @@ var errQueryTooComplex = errors.New("The query is too complex: it may hold at mo
 // person an address in owners, writers or readers names — an address the
 // server has proven someone's, or no one ("").
 //
-// loose answers the person's own items in folders they don't see, which a
-// listing of My Drive shows; groups, what the person is in, as labels are
+// loose answers what a listing of a folder shows besides what is in it: of My
+// Drive, the person's own items in folders they don't see, and of an app's
+// place, what they were given in such; groups, what the person is in, as labels are
 // given to them; guests, as a JSON list, the people here who are outside the
 // organization; reach, the groups and the domains whose permissions reach the
 // person.
-func parseQuery(text string, person member, find textFinder, who func(address string) (string, error), loose func() ([]string, error),
+func parseQuery(text string, person member, find textFinder, who func(address string) (string, error), loose func(folder string) ([]string, error),
 	groups, guests func() (string, error), reach func() (groups, domains string, err error)) (query, error) {
 	tokens, err := tokenize(text)
 	if err != nil {
@@ -244,9 +245,10 @@ type queryParser struct {
 	find      textFinder
 	texts     []pendingText
 	who       func(address string) (string, error)
-	loose     func() ([]string, error)
-	// looseIDs are the IDs loose answered, as JSON, once asked.
-	looseIDs string
+	loose     func(folder string) ([]string, error)
+	// looseIDs are the IDs loose answered last, as JSON, and looseIn the folder
+	// it was asked of.
+	looseIDs, looseIn string
 	// groups are what the person is in as labels are given to them (labelWho),
 	// as JSON; asked once a term names a label.
 	groups func() (string, error)

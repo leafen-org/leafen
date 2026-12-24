@@ -1,19 +1,24 @@
 // The sidebar's rows from what the App has read: the channels the reader is
 // in (and one looked at from outside), their group direct messages and the
-// workspace's people, each with what waits unread.
+// workspace's people, each with what waits unread. Someone who left keeps the
+// direct message the reader had with them: it stands among the conversations
+// (talks), and they are among nobody to choose (people).
 import type { Counts, RawChannel } from "./raw";
 import type { Channel, Conversation, Group, Person } from "./Frame";
 import { inNameOrder, nameOrder } from "./nameOrder";
 import { isOutsider } from "./outsiders";
 import type { Gone } from "./workspace";
+import { listed } from "./namesSaid";
 
 export function sidebarOf(from: {
   channels: RawChannel[];
   names: Record<string, string>;
-  // Who has left or is a bot, left out of the people.
+  // Who has left or is a bot.
   gone: Gone;
   unread: Counts;
   mentioned: Counts;
+  // Those whose badge counts every new message (useNotifyPrefs).
+  badged?: ReadonlySet<string>;
   me: Person | null;
   language: string;
   current: Conversation | null;
@@ -22,11 +27,11 @@ export function sidebarOf(from: {
   // The open one a message was marked unread in: waiting though it is open.
   marked?: string;
   // The workspaces the reader shows (of everyPlace they are in) and the one
-  // their sidebar keeps to ("" for all of them — Slack's Grid).
+  // their sidebar keeps to ("" for all of them).
   places?: Place[];
   everyPlace?: number;
   view?: string;
-}): { channels: Channel[]; people: Person[]; groups: Group[]; picks: Channel[] } {
+}): { channels: Channel[]; people: Person[]; talks: Person[]; groups: Group[]; picks: Channel[] } {
   const { channels, names, unread, mentioned, me, language, current } = from;
   const order = nameOrder(language);
   const looked = current?.kind === "channel" && current.member === false ? current.id : "";
@@ -43,21 +48,24 @@ export function sidebarOf(from: {
     archived: channel.is_archived,
     unread: unread[channel.id] ?? 0,
     mentions: mentioned[channel.id] ?? 0,
+    badge: (from.badged?.has(channel.id) ? unread : mentioned)[channel.id] ?? 0,
     draft: from.drafted.has(channel.id), marked: from.marked === channel.id,
     starred: channel.is_starred,
     temporary: channel.temporary_until,
     latest: Number(channel.latest_ts ?? 0),
     places: placesOf(channel),
     agent: channel.record_channel?.record_type === "agent_channel",
+    // A code channel the reader took off their list, till they open it again.
+    hidden: (channel.record_channel?.record_type === "agent_channel" && channel.is_open === false && channel.id !== current?.id) || undefined,
     shared: channel.is_ext_shared,
   });
-  // Alphabetical in the reader's language, as Slack's sidebar: on a Korean
-  // screen Hangul names come before Latin ones.
+  // Alphabetical in the reader's language: on a Korean screen Hangul names come
+  // before Latin ones.
   const byName = (a: Channel, b: Channel) => order(a.name, b.name);
   const shownChannels = kept.filter((channel) => !from.view || inPlace(channel, from.view)).map(row).sort(byName);
   if (!from.view) tellApart(shownChannels, from.places ?? []);
-  // What a channel picker offers (a workflow's), as Slack's: the channels one
-  // is in of every workspace shown, whichever one the sidebar keeps to.
+  // What a channel picker offers (a workflow's): the channels one is in of
+  // every workspace shown, whichever one the sidebar keeps to.
   const picks = tellApart(kept.filter((channel) => channel.is_member && !channel.is_archived).map(row).sort(byName), from.places ?? []);
   picked = picks;
   putAway = from.channels.filter((channel) => channel.is_archived && channel.name && !channel.is_im && !channel.is_mpim).map(row).sort(byName);
@@ -74,14 +82,17 @@ export function sidebarOf(from: {
     latestOf[channel.id] = Number(channel.latest_ts ?? 0);
     if (channel.is_im && channel.user && channel.is_starred) starredWith.add(channel.user);
   }
-  const people: Person[] = inNameOrder(names, language)
+  const talks: Person[] = inNameOrder(names, language)
     // A bot that wrote to the reader has its conversation here, as a person;
-    // so has someone of another organization, only with one.
-    .filter(([id]) => id !== me?.id && (!from.gone.has(id) || (from.gone.get(id) === "bot" && Boolean(dmOf[id]))) && (!isOutsider(id) || Boolean(dmOf[id])))
+    // so has someone of another organization, only with one, and someone who
+    // left, with one that something was said in.
+    .filter(([id]) => id !== me?.id && ((!from.gone.has(id) && !isOutsider(id)) || Boolean(dmOf[id])))
+    .filter(([id]) => from.gone.get(id) !== "left" || latestOf[dmOf[id]] > 0 || dmOf[id] === current?.id)
     .map(([id, name]) => ({
       id,
       name,
       bot: from.gone.get(id) === "bot" || undefined,
+      left: from.gone.get(id) === "left" || undefined,
       unread: dmOf[id] ? (unread[dmOf[id]] ?? 0) : 0,
       draft: Boolean(dmOf[id] && from.drafted.has(dmOf[id])), marked: Boolean(from.marked) && from.marked === dmOf[id],
       starred: starredWith.has(id),
@@ -91,7 +102,7 @@ export function sidebarOf(from: {
     }));
   if (me) {
     const self = dmOf[me.id];
-    people.push({ ...me, name: names[me.id] ?? me.name, unread: self ? (unread[self] ?? 0) : 0, starred: starredWith.has(me.id), conversation: self, latest: self ? latestOf[self] : 0 });
+    talks.push({ ...me, name: names[me.id] ?? me.name, unread: self ? (unread[self] ?? 0) : 0, starred: starredWith.has(me.id), conversation: self, latest: self ? latestOf[self] : 0 });
   }
   const groups: Group[] = channels
     .filter((channel) => channel.is_mpim && channel.is_member && channel.members)
@@ -108,7 +119,7 @@ export function sidebarOf(from: {
       latest: Number(channel.latest_ts ?? 0),
       hidden: hidden.has(channel.id) || undefined,
     }));
-  return { channels: shownChannels, people, groups, picks };
+  return { channels: shownChannels, people: talks.filter((one) => !one.left), talks, groups, picks };
 }
 
 // The channels a picker offers, as the screen last read them: the box's "#" lists them.
@@ -119,8 +130,8 @@ let putAway: Channel[] = [];
 export const archivedPicks = () => putAway;
 
 /** Two channels of one name (each of its own workspace) told apart by their
- * workspace's name after it, as Slack's Grid does in its sidebar and its
- * channel pickers; a name listed once has none. */
+ * workspace's name after it, in the sidebar and the channel pickers; a name listed once has
+ * none. */
 export function tellApart(channels: Channel[], places: Place[]): Channel[] {
   if (places.length < 2) return channels;
   const seen = new Map<string, number>();
@@ -159,14 +170,14 @@ export function picksIn<One extends { id: string }>(picks: One[], channels: RawC
 /** The conversation before (by -1) or after (by 1) the open one in the
  * sidebar's order: channels, group messages, people. */
 export function neighbour(
-  sidebar: { channels: Channel[]; groups: Group[]; people: Person[] },
+  sidebar: { channels: Channel[]; groups: Group[]; talks: Person[] },
   current: Conversation | null,
   by: number,
   placeOf: (id: string) => Conversation | null,
   // Only those with something unread (⌥⇧↑ ⌥⇧↓), the nearest that way.
   unreadOnly = false,
 ): Conversation | null {
-  const rows = [...sidebar.channels, ...sidebar.groups.filter((one) => !one.hidden), ...sidebar.people.filter((one) => !one.hidden)];
+  const rows = [...sidebar.channels.filter((one) => !one.hidden), ...sidebar.groups.filter((one) => !one.hidden), ...sidebar.talks.filter((one) => !one.hidden)];
   const order = rows.map((row) => row.id);
   const at = order.indexOf(current?.kind === "dm" ? current.person.id : (current?.id ?? ""));
   let next = order[Math.min(Math.max(at + by, 0), order.length - 1)];
@@ -180,12 +191,12 @@ export function neighbour(
     }
     if (!next) return null;
   }
-  const person = sidebar.people.find((one) => one.id === next);
+  const person = sidebar.talks.find((one) => one.id === next);
   return person ? { kind: "dm", id: person.id, person } : placeOf(next ?? "");
 }
 
 /** A group's people's names one after another: its name until it is named,
  * and the grey words after its name once it is. */
 export function peopleNames(people: Person[]): string {
-  return people.map((person) => person.name).join(", ");
+  return listed(people.map((person) => person.name));
 }

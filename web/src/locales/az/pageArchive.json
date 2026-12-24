@@ -1,7 +1,7 @@
 {
   "archivedBy": "{{actor}} bu səhifəni {{date}} tarixində arxivləşdirdi.",
   "automationActor": "Avtomatlaşdırma",
-  "archivedWithParent": "{{actor}} tərəfindən “{{title}}” ilə arxivləndi · {{date}}",
+  "archivedWithParent": "{{actor}} tərəfindən “{{title}}” ilə birlikdə arxivləşdirilib · {{date}}",
   "unarchive": "Arxivdən çıxar",
   "unarchived": "Səhifə arxivdən çıxarıldı",
   "couldntUnarchive": "Səhifə arxivdən çıxarıla bilmədi",

@@ -111,12 +111,6 @@ p.empty {
   overflow-wrap: anywhere;
 }
 
-.narrowDialog,
-.dialogWide {
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-}
-
 section.narrowDialog {
   width: min(420px, calc(100vw - 32px));
 }
@@ -343,15 +337,15 @@ section.dialogWide {
   font: inherit;
 }
 
+/* Empty, it is as wide as what it says ("No limit"). */
+.inlineField input:placeholder-shown { width: auto; min-width: 72px; field-sizing: content; }
 .fieldError {
   color: var(--danger);
   font-size: 12px;
   line-height: 16px;
 }
 
-.inlineField .rowButton {
-  margin: 0;
-}
+.inlineField .rowButton { margin: 0; }
 
 .choices {
   display: grid;

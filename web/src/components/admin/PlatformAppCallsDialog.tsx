@@ -71,7 +71,7 @@ export function PlatformAppCallsDialog({ session, app, onClose }: { session: Ses
                     {read.calls.map((call) => (
                       <tr key={call.id}>
                         <td>{displayDateTime(call.at)}</td>
-                        <td>{call.userName || "—"}</td>
+                        <td>{call.byName ? t(call.userName ? "apps.platform.links.callBy" : "apps.platform.links.callByApp", { app: call.byName, name: call.userName }) : call.userName || "—"}</td>
                         <td>{`${call.method} ${call.path}`}</td>
                         <td>{call.status ? String(call.status) : "—"}</td>
                       </tr>

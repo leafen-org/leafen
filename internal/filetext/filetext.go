@@ -1,6 +1,6 @@
 // Package filetext reads the words of office and PDF files — pdf, docx,
 // xlsx, pptx, HWP, HWPX, OpenDocument (odt, ods, odp) and older Office (doc,
-// xls, ppt) — lightly: the text only, no layout, a line a paragraph, cell or
+// xls, ppt), and what a ZIP holds — lightly: the text only, no layout, a line a paragraph, cell or
 // slide line. It is how the documents and every service beside them find a
 // file by the words in it without anyone opening it: each keeps the text it
 // reads beside its own file and searches it as it searches its own words.
@@ -95,34 +95,55 @@ func extractHere(kind string, source io.ReaderAt, size int64, deadline time.Time
 			collected.fail(fmt.Errorf("the %s reader failed: %v", kind, recovered))
 		}
 		read.Text, read.Cut, err = collected.result()
-		read.Suggested = err == nil && collected.suggested
+		// A ZIP's own are none, whatever the files in it hold.
+		read.Suggested = err == nil && collected.suggested && NotesSuggested(kind)
 		read.SuggestedUnseen = collected.seeking && !read.Suggested && (collected.over || collected.partStopped || collected.err != nil)
 	}()
+	if kind == ArchiveKind {
+		collected.fail(archiveText(source, size, collected))
+	} else {
+		collected.fail(kindText(kind, source, size, collected))
+	}
+	return
+}
+
+// kindText reads a file of a kind KindOf gives.
+func kindText(kind string, source io.ReaderAt, size int64, collected *textCollector) error {
+	// A Hangul file is read as what it is, whichever of the two its type says.
+	if kind == "hwp" && isZip(source) {
+		kind = "hwpx"
+	}
 	switch kind {
 	case "pdf":
-		collected.fail(pdfText(source, size, collected))
+		return pdfText(source, size, collected)
 	case "docx", "xlsx", "pptx", "hwpx", "odt", "ods", "odp":
-		archive, openErr := zip.NewReader(source, size)
-		if openErr != nil {
-			collected.fail(openErr)
-			return
+		archive, err := zip.NewReader(source, size)
+		if err != nil {
+			return err
+		}
+		// One a password keeps shut keeps its words (kept.go).
+		if shut, err := archiveShut(archive, collected); err != nil || shut {
+			return err
 		}
 		switch kind {
 		case "hwpx":
-			collected.fail(hwpxText(archive, collected))
+			return hwpxText(archive, collected)
 		case "odt", "ods", "odp":
-			collected.fail(odfText(archive, kind, collected))
-		default:
-			collected.fail(ooxmlText(archive, kind, collected))
+			return odfText(archive, kind, collected)
 		}
+		return ooxmlText(archive, kind, collected)
 	case "hwp":
-		collected.fail(hwpText(source, size, collected))
+		return hwpText(source, size, collected)
 	case "doc", "xls", "ppt":
-		collected.fail(legacyOfficeText(kind, source, size, collected))
-	default:
-		collected.fail(errors.New("no reader for this file"))
+		return legacyOfficeText(kind, source, size, collected)
 	}
-	return
+	return errors.New("no reader for this file")
+}
+
+func isZip(source io.ReaderAt) bool {
+	var head [4]byte
+	_, err := source.ReadAt(head[:], 0)
+	return err == nil && string(head[:]) == "PK\x03\x04"
 }
 
 var ooxmlNumbered = regexp.MustCompile(`(\d+)\.xml$`)

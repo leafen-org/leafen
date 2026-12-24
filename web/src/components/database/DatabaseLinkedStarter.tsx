@@ -28,7 +28,7 @@ const SHOWN_VIEWS = 7;
  * open, a search when the source has more than seven views, "+ 새 표 보기" ("+ 새 보드 보기" for a board), then
  * its views under its name, seven and "N개 더 보기". A view chosen is copied — its name as typed, its
  * filters and sorts saved with it, its own order of rows (viewTakenAfter, the same copy a new view's
- * "〈소스〉의 조회수" makes) — and its settings open with the keys in that name (focusPickedViewName). "+ 새 표
+ * "〈소스〉의 보기" makes) — and its settings open with the keys in that name (focusPickedViewName). "+ 새 표
  * 보기" leaves it the layout it waited as, unnamed, its rows the newest first (linkedStarterViewConfig),
  * and goes on to the new view window every new view has, in this window's place
  * (DatabaseViewSettingsPanel). Left unchosen, it stays that unnamed layout. Right after its source

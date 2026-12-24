@@ -1,17 +1,16 @@
 package app
 
-import "golang.org/x/text/unicode/norm"
-
 // A SQL query compares text composed (NFC), the snapshot's values, the
 // query's strings and its parameters alike, so text kept decomposed (NFD,
 // as a file name a Mac wrote) matches as it reads: "광동이샹" kept as its
 // letters' parts is found by =, IN and LIKE as typed (2026-11-16: an import
-// left such titles, which = and IN missed and only part of a LIKE found).
-// Results give the text composed.
+// left such titles, which = and IN missed and only part of a LIKE found), and
+// so does a character kept as it came that another stands for (comparedText).
+// Results give a value as it is kept (database_sql_query_kept_values.go).
 func databaseSQLComposed(value any) any {
 	switch typed := value.(type) {
 	case string:
-		return norm.NFC.String(typed)
+		return comparedText(typed)
 	case []any:
 		composed := make([]any, len(typed))
 		for index, item := range typed {
@@ -21,7 +20,7 @@ func databaseSQLComposed(value any) any {
 	case []string:
 		composed := make([]string, len(typed))
 		for index, item := range typed {
-			composed[index] = norm.NFC.String(item)
+			composed[index] = comparedText(item)
 		}
 		return composed
 	case map[string]any:

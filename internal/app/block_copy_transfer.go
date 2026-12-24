@@ -69,10 +69,14 @@ func advanceBlockCopyForward(app core.App, job storedBlockMoveJob) (bool, error)
 		if err := copyBlockCopyTaskFeatures(app, job); err != nil {
 			return false, err
 		}
-		return true, copyDatabaseTemplates(
+		if err := copyDatabaseTemplates(
 			app, job.ID, job.sourceOwner(), job.sourceWorkspace(), job.OwnerID, job.WorkspaceID, job.ActorID,
 			job.SourcePageID, job.DestinationPageID,
-		)
+		); err != nil {
+			return false, err
+		}
+		pending, err := blockCopyFilesPending(app, job.ID)
+		return !pending, err
 	}
 	return false, copyBlockCopyDatabaseWindow(app, job, state)
 }
@@ -143,33 +147,23 @@ func copyBlockCopyWindow(
 	if len(items) == 0 || len(items) > maxBlockMoveItemsPerTurn {
 		return fmt.Errorf("block copy window size %d: %w", len(items), errBlockMoveConflict)
 	}
-	source, err := loadPageDuplicationStructuralDocument(app, job.SourcePageID)
-	if err != nil {
-		return err
-	}
-	// A body written with its page, before anyone's change, has its structure
-	// from its stored blocks, as a change to it reads it
-	// (loadStructuralMutationBatch): a page made with blocks through the
-	// Public API, copied, had none, and its copy failed (2026-11-14).
-	if len(source.GetMap(ygoBlockMetadataRoot).Keys()) == 0 {
-		if err := seedStructuralGraphDocument(app, job.SourcePageID, source); err != nil {
-			return err
-		}
-	}
 	structures := newBlockMoveStructures()
 	destination, err := structures.load(app, job.DestinationPageID)
 	if err != nil {
 		return err
 	}
-	sourceText, targetText, err := loadBlockMoveTextDocuments(
-		app, job.SourcePageID, job.DestinationPageID,
-	)
+	targetText, err := loadBlockMoveText(app, job.DestinationPageID)
 	if err != nil {
 		return err
 	}
+	source, err := readBlockCopySource(app, job, items[0], destination.doc, targetText.doc)
+	if err != nil {
+		return err
+	}
+	defer source.done()
 	// The copied blocks' own metadata, not the page's every block's; the
 	// destination's orders kept through the window (block_move_orders.go).
-	metadata := newStructuralMetadataView(source)
+	metadata := newStructuralMetadataView(source.structure)
 	target := newBlockMoveDocument(destination.doc)
 	placement, err := loadBlockMovePlacement(app, job.ID)
 	if err != nil {
@@ -226,16 +220,16 @@ func copyBlockCopyWindow(
 		}).Execute(); err != nil {
 			return err
 		}
-		if err := recordWorkspaceCopiedBlock(app, job.ActorID, job.ID, job.DestinationPageID, item.TargetBlockID, entry.Type, now, true); err != nil {
+		if err := recordWorkspaceCopiedBlock(app, job.ActorID, job.ID, job.DestinationPageID, item.TargetBlockID, entry.Type, now); err != nil {
 			return err
 		}
 		block := &graphBlock{ID: item.TargetBlockID, Type: entry.Type, Content: content}
 		if err := replaceProductFileBlockReference(
-			app, job.WorkspaceID, job.DestinationPageID, block,
+			app, job.WorkspaceID, job.DestinationPageID, block, recordFileWriter{ActorID: job.ActorID},
 		); err != nil {
 			return err
 		}
-		if err := copyBlockCopyText(app, job.ID, sourceText, targetText, item.BlockID, item.TargetBlockID); err != nil {
+		if err := copyBlockCopyText(app, job.ID, source.text, targetText.doc, item.BlockID, item.TargetBlockID); err != nil {
 			return err
 		}
 		affected[targetParentID] = struct{}{}
@@ -258,7 +252,7 @@ func copyBlockCopyWindow(
 	if err := projectBlockCopyDatabaseContainers(app, job, containers); err != nil {
 		return err
 	}
-	return captureNativeBlockCopyUndoWindow(app, job, items)
+	return captureNativeBlockCopyUndoWindow(app, job, destination.doc, items)
 }
 
 // projectBlockCopyDatabaseContainers shows each copied database block's data
@@ -302,7 +296,7 @@ func rollbackBlockCopyWindow(
 	if err != nil {
 		return err
 	}
-	_, targetText, err := loadBlockMoveTextDocuments(app, job.SourcePageID, job.DestinationPageID)
+	targetText, err := loadBlockMoveText(app, job.DestinationPageID)
 	if err != nil {
 		return err
 	}
@@ -338,9 +332,9 @@ func rollbackBlockCopyWindow(
 		}).Execute(); err != nil {
 			return err
 		}
-		text := targetText.GetText(ygoBlockTextRootPrefix + item.TargetBlockID)
+		text := targetText.doc.GetText(ygoBlockTextRootPrefix + item.TargetBlockID)
 		if text.Len() > 0 {
-			targetText.Transact(func(transaction *crdt.Transaction) {
+			targetText.doc.Transact(func(transaction *crdt.Transaction) {
 				text.Delete(transaction, 0, text.Len())
 			})
 		}
@@ -423,7 +417,7 @@ func saveBlockCopyDestination(
 	job storedBlockMoveJob,
 	structures *blockMoveStructures,
 	target *blockMoveDocument,
-	targetText *crdt.Doc,
+	targetText *blockMoveText,
 	affected map[string]struct{},
 	rollback bool,
 	count int,
@@ -459,9 +453,7 @@ func saveBlockCopyDestination(
 	}
 	// Its history keeps the copied blocks once the copy ends
 	// (recordBlockMoveHistory).
-	return replaceYgoSnapshot(
-		app, job.DestinationPageID, crdt.EncodeStateAsUpdateV1(targetText, nil),
-	)
+	return targetText.store(app)
 }
 
 func updateBlockCopyProgress(app core.App, jobID string, count int, rollback bool) error {

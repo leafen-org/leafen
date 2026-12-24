@@ -2,7 +2,7 @@
   "title": "Espaços de equipe",
   "tabs": {
     "create": "Novo espaço de equipe",
-    "archived": "Arquivado"
+    "archived": "Arquivados"
   },
   "noneJoined": "Você ainda não entrou em nenhum espaço de equipe",
   "create": "Criar espaço de equipe",
@@ -19,7 +19,7 @@
   "owner": "Proprietário",
   "remove": "Remover",
   "approve": "Aprovar",
-  "deny": "Recusar",
+  "deny": "Negar",
   "ownersOnlyCreate": "Somente proprietários do espaço de trabalho podem criar espaços de equipe",
   "archive": "Arquivar espaço de equipe",
   "restore": "Restaurar",
@@ -34,21 +34,21 @@
   "access": {
     "open": "Aberto",
     "closed": "Fechado",
-    "private": "Particular"
+    "private": "Privado"
   },
   "notice": {
     "created": "Espaço de equipe criado",
-    "membershipRequested": "Solicitou com sucesso a inclusão como membro",
+    "membershipRequested": "Pedido de participação enviado",
     "saved": "Espaço de equipe atualizado",
     "memberAdded": "Membro adicionado",
     "memberUpdated": "Função do membro atualizada",
-    "memberRemoved": "Membro removido",
+    "memberRemoved": "Membro removido.",
     "approved": "Solicitação aprovada",
-    "denied": "Solicitação negada",
+    "denied": "Solicitação recusada",
     "policySaved": "Política de criação de espaços de equipe atualizada",
     "defaultSet": "Espaço de equipe padrão atualizado",
-    "archived": "Arquivou {{name}}",
-    "restored": "Restaurou {{name}}",
+    "archived": "{{name}} arquivado",
+    "restored": "{{name}} restaurado",
     "left": "Saiu do espaço de equipe",
     "joinedName": "Entrou em {{name}}",
     "leftName": "Saiu de {{name}}",
@@ -58,12 +58,12 @@
   "error": {
     "load": "Não foi possível carregar os detalhes do espaço de equipe",
     "action": "Não foi possível concluir essa ação do espaço de equipe.",
-    "membershipRequest": "Falha ao solicitar inclusão como membro",
-    "privateDefault": "Um espaço de equipe particular não pode ser o espaço de equipe padrão, que inclui todos os membros.",
+    "membershipRequest": "Não foi possível solicitar participação",
+    "privateDefault": "Um espaço de equipe privado não pode ser o espaço de equipe padrão, que inclui todos os membros.",
     "defaultMember": "Todos no espaço de trabalho estão no espaço de equipe padrão, então ninguém pode ser removido dele.",
     "lastOwner": "Um espaço de equipe precisa de pelo menos um proprietário. Torne outra pessoa proprietária primeiro.",
     "defaultRequired": "Um espaço de trabalho deve manter pelo menos um espaço de equipe padrão.",
-    "conflict": "O espaço de equipe mudou nesse meio tempo. Verifique e tente novamente.",
+    "conflict": "O espaço de equipe mudou nesse meio-tempo. Verifique e tente novamente.",
     "membersDenied": "Você não pode alterar os membros deste espaço de equipe. Peça a um dos proprietários.",
     "archiveDenied": "Somente os proprietários deste espaço de equipe podem arquivá-lo ou restaurá-lo. Peça a um deles.",
     "defaultDenied": "Somente um proprietário do espaço de trabalho que também seja proprietário deste espaço de equipe pode torná-lo um espaço de equipe padrão.",
@@ -79,8 +79,8 @@
     "name": "Nome",
     "role": "Função",
     "ownerRole": "Proprietário do espaço de equipe",
-    "ownerRoleDescription": "Gerencia as configurações do espaço de equipe e tem acesso total a todas as páginas.",
-    "memberRole": "Membro do espaço de equipe",
+    "ownerRoleDescription": "Gerencia as configurações do espaço de equipe e tem acesso completo a todas as páginas.",
+    "memberRole": "Membro",
     "memberRoleDescription": "Abre as páginas do espaço de equipe, mas não pode alterar as configurações.",
     "remove": "Remover",
     "removeDefault": "Não é possível remover membros de um espaço de equipe padrão.",
@@ -98,25 +98,25 @@
     "dropOwnConfirmLabel": "Alterar acesso",
     "roleMenu": "Função de {{name}}",
     "noMatch": "Nenhum membro ou grupo encontrado",
-    "youMark": "(você)",
+    "youMark": "(Você)",
     "workspaceOwner": "Proprietário",
     "restricted": "Restrito"
   },
   "inviteDialog": {
     "title": "Convidar pessoas para",
-    "placeholder": "Pesquise pessoas ou grupos",
+    "placeholder": "Buscar pessoas ou grupos",
     "choose": "Selecione pessoas",
     "invite": "Convidar",
     "removeChip": "Remover {{name}}",
     "close": "Fechar",
-    "noMatch": "Nenhuma pessoa correspondente",
-    "added_one": "Adicionou {{count}} pessoa a {{teamspace}}",
-    "added_many": "Adicionou {{count}} pessoas a {{teamspace}}",
-    "added_other": "Adicionou {{count}} pessoas a {{teamspace}}",
-    "skip": "Ignorar",
-    "copyLink": "Copiar link do convite",
+    "noMatch": "Ninguém encontrado",
+    "added_one": "{{count}} pessoa adicionada a {{teamspace}}",
+    "added_many": "{{count}} pessoas adicionadas a {{teamspace}}",
+    "added_other": "{{count}} pessoas adicionadas a {{teamspace}}",
+    "skip": "Pular",
+    "copyLink": "Copiar link de convite",
     "linkCopied": "Link copiado para a área de transferência",
-    "linkCopyFailed": "Não foi possível copiar o link do convite"
+    "linkCopyFailed": "Não foi possível copiar o link de convite"
   },
   "sidebarAddMembers": "Adicionar membros",
   "sidebarSettings": "Configurações do espaço de equipe",
@@ -126,12 +126,12 @@
   "sidebarViewMembers": "Ver membros",
   "sidebarJoinAsMember": "Entrar como membro",
   "sidebarJoinAsOwner": "Entrar como proprietário",
-  "sidebarBecomeOwner": "Virar proprietário",
+  "sidebarBecomeOwner": "Tornar-se proprietário",
   "privileged": {
-    "title": "Essa ação é privilegiada",
-    "becomeOwner": "Tornar-se proprietário do espaço de equipe é uma ação privilegiada e é registrada no log de auditoria do espaço de trabalho.",
-    "join": "Entrar em um espaço de equipe particular ou fechado dessa forma é uma ação privilegiada e é registrada no log de auditoria do espaço de trabalho.",
-    "continue": "Continuar assim mesmo"
+    "title": "Esta é uma ação privilegiada",
+    "becomeOwner": "Tornar-se proprietário do espaço de equipe é uma ação privilegiada e fica no registro de auditoria do espaço de trabalho.",
+    "join": "Entrar em um espaço de equipe privado ou fechado dessa forma é uma ação privilegiada e fica no registro de auditoria do espaço de trabalho.",
+    "continue": "Continuar mesmo assim"
   },
   "settingsTabs": {
     "settings": "Configurações",
@@ -142,11 +142,11 @@
     "memberCount_one": "{{count}} membro",
     "memberCount_many": "{{count}} membros",
     "memberCount_other": "{{count}} membros",
-    "joined": "Entrou",
+    "joined": "Você participa",
     "rename": "Renomear",
-    "changeIcon": "Alterar o ícone",
-    "closedTip": "Entrar em um espaço de equipe particular requer aprovação.",
-    "privateTip": "Somente pessoas convidadas podem ver ou entrar em um espaço de equipe particular."
+    "changeIcon": "Alterar ícone",
+    "closedTip": "Entrar em um espaço de equipe privado requer aprovação.",
+    "privateTip": "Somente pessoas convidadas podem ver ou entrar em um espaço de equipe privado."
   },
   "general": {
     "descriptionEmpty": "Sem descrição"
@@ -158,17 +158,17 @@
     "open": "Aberto",
     "openDescription": "Qualquer pessoa pode ver e entrar neste espaço de equipe",
     "closed": "Fechado",
-    "closedDescription": "Qualquer pessoa pode encontrá-lo, mas é preciso um convite para participar",
-    "private": "Particular",
+    "closedDescription": "Qualquer pessoa pode encontrá-lo, mas é preciso um convite para entrar",
+    "private": "Privado",
     "privateDescription": "Oculto para todos, exceto para os membros",
     "onlyDefaultLocked": "As permissões do espaço de equipe podem ser alteradas quando outro espaço de equipe também for padrão",
     "notAdminLocked": "Somente administradores do espaço de trabalho podem alterar esta configuração"
   },
   "securityChange": {
     "defaultTitle": "Definir {{name}} como espaço de equipe padrão?",
-    "openTitle": "Tornar {{name}} uma equipe aberta?",
-    "closedTitle": "Tornar {{name}} uma equipe fechada?",
-    "privateTitle": "Tornar {{name}} uma equipe particular?",
+    "openTitle": "Tornar {{name}} aberto?",
+    "closedTitle": "Tornar {{name}} fechado?",
+    "privateTitle": "Tornar {{name}} privado?",
     "defaultDescription": "Todos os membros atuais e futuros do espaço de trabalho entram automaticamente neste espaço de equipe.",
     "openDescription": "Qualquer membro do espaço de trabalho pode abrir este espaço de equipe e tudo o que há nele.",
     "closedDescription": "As pessoas ainda podem encontrar o espaço de equipe, mas só entram por convite.",
@@ -176,13 +176,13 @@
     "noLongerDefault": "{{name}} também deixa de ser um espaço de equipe padrão, então os membros do espaço de trabalho não são mais adicionados a ele automaticamente.",
     "ownersOnlyCreateTitle": "Permitir que apenas os proprietários do espaço de trabalho criem espaços de equipe?",
     "everyoneCreateTitle": "Permitir que todos os membros do espaço de trabalho criem espaços de equipe?",
-    "confirm": "Confirmar"
+    "confirm": "Alterar"
   },
   "pageRoleRaise": "Aumentar o acesso dos membros elimina o acesso separado dos membros que ficarem abaixo desse nível. Deseja continuar?",
   "roleRows": {
-    "owner": "Proprietários de espaços de equipe",
+    "owner": "Proprietários do espaço de equipe",
     "member": "Membros do espaço de equipe",
-    "others": "Todas as outras pessoas no espaço {{workspace}}",
+    "others": "Todos os demais em {{workspace}}",
     "privateNone": "Sem acesso • Somente pessoas convidadas podem entrar"
   },
   "pageRoles": {
@@ -220,28 +220,28 @@
   "securityTab": {
     "title": "Segurança do espaço de equipe",
     "invite": "Quem pode convidar ou remover membros do espaço de equipe",
-    "sidebar": "Quem pode editar a barra lateral do espaço da equipe",
+    "sidebar": "Quem pode editar a barra lateral do espaço de equipe",
     "sidebarDescription": "Adicionar, remover ou reordenar as páginas da barra lateral",
-    "ownersOnly": "Somente proprietários de espaços de equipe",
-    "everyMember": "Qualquer membro do espaço de equipe",
+    "ownersOnly": "Só proprietários",
+    "everyMember": "Qualquer membro",
     "inviteLink": "Link de convite",
     "inviteLinkDescription": "O link de convite é mostrado apenas para quem pode convidar membros",
     "pageSecurity": "Segurança da página",
-    "disablePublishing": "Desabilite a publicação de sites, formulários e links públicos",
+    "disablePublishing": "Desativar publicação de sites, formulários e links públicos",
     "disablePublishingDescription": "Os membros não podem publicar as páginas deste espaço de equipe na web.",
-    "disableGuests": "Desabilitar convidados",
+    "disableGuests": "Desativar convidados",
     "disableGuestsDescription": "As páginas deste espaço de equipe não podem ser compartilhadas com pessoas fora do espaço de trabalho.",
     "disableExport": "Desativar exportação de páginas",
     "disableExportDescription": "Os membros não podem exportar as páginas deste espaço de equipe.",
-    "inviteLinkLoadFailed": "Não foi possível carregar o link do convite.",
-    "inviteLinkChangeFailed": "Não foi possível alterar o link do convite. Tente novamente."
+    "inviteLinkLoadFailed": "Não foi possível carregar o link de convite.",
+    "inviteLinkChangeFailed": "Não foi possível alterar o link de convite. Tente novamente."
   },
   "archiveConfirm": {
     "title": "Arquivar este espaço de equipe?",
     "body": "Todos os membros perdem o acesso e o espaço de equipe desaparece das barras laterais. Para continuar, digite o nome dele.",
     "nameLabel": "Nome do espaço de equipe",
-    "mismatch": "Escreva \"{{name}}\" para continuar",
-    "confirm": "Arquivar equipe"
+    "mismatch": "Digite “{{name}}” para continuar",
+    "confirm": "Arquivar espaço de equipe"
   },
   "sidebarDuplicate": "Duplicar espaço de equipe",
   "sidebarDuplicateDescription": "Copia apenas permissões e configurações — sem páginas nem membros",
@@ -251,7 +251,7 @@
     "title": "Criar espaço de equipe",
     "subtitle": "Um espaço de equipe reúne as páginas, os membros e as permissões de uma equipe",
     "iconAndName": "Ícone e nome",
-    "namePlaceholder": "p. ex., Engenharia",
+    "namePlaceholder": "ex.: Engenharia",
     "descriptionPlaceholder": "Descreva para que a equipe usa este espaço",
     "security": "Segurança",
     "submit": "Criar espaço de equipe",
@@ -262,7 +262,7 @@
       "memberDescription": "Os membros do grupo podem acessar o espaço de equipe",
       "owner": "Proprietário",
       "ownerDescription": "Os membros do grupo podem gerenciar o espaço de equipe",
-      "submit": "Criar um espaço de equipe"
+      "submit": "Criar espaço de equipe"
     }
   }
 }

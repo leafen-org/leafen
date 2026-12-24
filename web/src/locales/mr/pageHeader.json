@@ -28,7 +28,7 @@
     "someone": "कोणीतरी",
     "verifiedUntil": "{{date}} पर्यंत",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> यांनी कालबाह्यता तारखेशिवाय सत्यापित केले",
-    "verifiedUntilTip": "<name>{{name}}</name> यांनी {{date}} पर्यंत सत्यापित केले",
+    "verifiedUntilTip": "<name>{{name}}</name> यांनी सत्यापित केले · या वेळेपर्यंत वैध: {{date}}",
     "owners": "मालक",
     "ownersMore_one": "{{name}} आणि आणखी {{count}} व्यक्ती",
     "ownersMore_other": "{{name}} आणि आणखी {{count}} जण",

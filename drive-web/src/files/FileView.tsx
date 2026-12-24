@@ -1,16 +1,16 @@
 // A list of items: My Drive, a folder, Recent, Starred, Shared with me, a
 // search, an entrance's kind. Its head names it (a folder's path), its chips
 // narrow it, its sort orders it; items are picked, opened, dropped in.
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { api, FOLDER, FOLDER_DEPTH, SHORTCUT, type DriveFile, type SharedDrive } from "../api";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { api, FOLDER, FOLDER_DEPTH, type DriveFile, type SharedDrive } from "../api";
 import { DriveHead, MembersButton } from "../drives/DriveHead";
 import { shownDrives } from "../drives/drivesShown";
 import { t, type MessageKey } from "../i18n";
-import { ApiError } from "../refusals";
-import { Icon } from "../icons";
+import { ApiError, decidingApp } from "../refusals";
 import { Menu, type MenuItem } from "../Menu";
 import { folderPath, go } from "../router";
 import { DetailsButton } from "../shell/DetailsButton";
+import { offItems, ViewList, ViewTop } from "../shell/View";
 import { editedThing } from "../shownThings";
 import { useDrive } from "../state";
 import { useIntoWorkspaces } from "../views/workspaceDeeds";
@@ -19,28 +19,30 @@ import { FolderPath, receivedTrail } from "./FolderPath";
 import { fileMenu, shownKey } from "./fileMenu";
 import type { Column } from "./columns";
 import { DRAG_TYPE, FileTable } from "./FileTable";
-import { columnsFor, keepSort, orderFor, queryFor, sortKeys, sortOf, timeColumns, type Sort, type SortKey, type Source } from "./listing";
+import { columnsFor, keepSort, orderFor, pageOf, queryFor, sortKeys, sortOf, timeColumns, type Sort, type SortKey, type Source } from "./listing";
 import { ListEnd, usePages } from "./pages";
 import { SetupCards } from "./SetupCards";
-import { allCan, canPutAway, onlyTakenOut } from "./each";
+import { comeToNext } from "./listKeyboard";
 import { useListKeys } from "./listKeys";
 import { droppedFiles } from "./dropped";
 import { DropHint } from "./fileDrop";
 import { ChipBar } from "./SearchChips";
-import { asksMore, parseSearch, searchAddress, wordsOf, writeSearch, type Search } from "./searchQuery";
+import { asksMore, chipMade, parseSearch, searchAddress, wordsOf, writeSearch, type Search } from "./searchQuery";
 import { SortButton, sortedBy, SortRow } from "./Sorting";
 import { isNamedOnly } from "./NamedOnly";
 import { letGoOfPick, stillToPick, usePicking } from "./picking";
 import { useNames } from "./names";
 import { dateGroup, recency } from "./dateGroups";
 import { announce } from "../shell/announcing";
-import { pointOf } from "../shell/pointOf";
 import { useTabTitle } from "../shell/tabTitle";
-import { tipWith } from "../shell/Tips";
 import { LayoutToggle } from "./LayoutToggle";
+import { SelectionBar } from "./SelectionBar";
 import { edited, fileEdits, keptFiles, knowFolders, orderOf, ruleFor } from "./shown";
 import { knownDrives, knownTrail, ruleOf } from "./listShown";
 import { outOfReach, useHeard } from "./following";
+import { openedFolder } from "./opened";
+import { appPlaceOf, placesKnown, useAppPlaces } from "./appPlaces";
+import { AppBand, AppsToo } from "../views/AppBand";
 
 export function FileView({ source, title, emptyTitle, emptyBody, setup = false }: {
   source: Source; title?: ReactNode; emptyTitle: MessageKey; emptyBody: MessageKey;
@@ -55,11 +57,13 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
   const root = about.rootFolderId;
   // What narrows the list is in the address, so going back widens it again:
   // a search's own words, or the chips' over any other list.
-  const asked = search ? source.text : (new URLSearchParams(window.location.search).get("q") ?? "");
+  const asked = search ? source.text : source.kind === "apps" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "");
   const chips = useMemo(() => ({ ...parseSearch(asked, root), ...(search ? {} : { words: "", title: undefined, place: undefined }) }), [asked, root, search]);
   const narrow = (next: Search) => {
     const text = writeSearch(next, root);
-    go(search ? (text ? searchAddress(text) : "/drive/my-drive") : window.location.pathname + (text ? `?q=${encodeURIComponent(text)}` : ""));
+    chipMade(text);
+    // A search let go of all it asked stays one, of everything.
+    go(search ? searchAddress(text) : window.location.pathname + (text ? `?q=${encodeURIComponent(text)}` : ""));
   };
   const narrowing = asksMore(chips);
   const [sort, setSort] = useState<Sort>(() => sortOf(source, settings.foldersFirst));
@@ -84,14 +88,16 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
   const listKey = `${query}\n${order}`;
   // What the list holds and in what order, so what is done to an item shows in it before the server says so.
   ruleFor(listKey, ruleOf(source, narrowing, orderOf(order), inTrash));
-  const heard = useHeard(source.kind === "folder" && !narrowing);
+  // A search stays as it was found until it is asked again: what is done to an item in it — a label taken off, a name
+  // changed — shows on the item where it is, and doesn't take it from under the person's hands.
+  const heard = useHeard(search || (source.kind === "folder" && !narrowing));
   // The folder shown here, once its way was read, and one of them gone from the person's reach meanwhile: what went
   // out of their reach elsewhere has the list, and the way to the folder, read again (following.ts).
   const showing = useRef<string | null>(null);
   const [lost, setLost] = useState<string | null>(null);
   const gone = lost === key;
   const { items: files, more, all, cut } = usePages(
-    (token) => api.list(query, order, token).then((answer) => ({ items: answer.files, next: answer.nextPageToken, cut: answer.incompleteSearch })),
+    (token) => (source.kind === "apps" ? api.inApps : api.list)(query, order, token).then((answer) => ({ ...pageOf(source, answer.files, answer.nextPageToken), cut: answer.incompleteSearch })),
     // A list only the server can say holds an item changed elsewhere reads again as one does.
     listKey, `${tick} ${heard} ${lostHeard}`, fail, {
       keep: keptFiles, edits: fileEdits,
@@ -104,20 +110,23 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
     },
   );
   useEffect(() => void (files && knowFolders(files)), [files]);
-  // The shared drives what a search found is in, for its place chip, as the original's lists them.
+  // The shared drives what a search found is in, for its place chip.
   const foundDrives = useMemo(() => (search ? [...new Set((files ?? []).flatMap((file) => (file.driveId ? [file.driveId] : [])))] : []), [search, files]);
   // The place listed: a folder, or what the list is of. An item to be picked here is this list's alone.
   const here = source.kind === "folder" ? source.id : source.kind;
-  const { selected, setSelected, clear, picked, select, anchor, setAnchor, cursor, setCursor } = usePicking(files, here);
-  useEffect(() => clear(), [key, clear]);
+  const { selected, setSelected, clear, letGo, picked, select, anchor, setAnchor, cursor, setCursor, sought } = usePicking(files, here);
+  // Before the item to be picked here is, which a list kept from before shows at once.
+  useLayoutEffect(() => clear(), [key, clear]);
   // An item to be picked that isn't on the list's first pages is read on to, a page at a time until it shows;
   // the list left, it is let go, so that no other list reads on for it.
   useEffect(() => {
     const id = stillToPick(here);
     if (id && files && more && !files.some((file) => file.id === id)) more();
-  }, [key, files, more]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, files, more, sought]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => letGoOfPick(here), [here]);
 
+  const opening = useRef(true);
+  useEffect(() => void (opening.current = true), [key]);
   useEffect(() => {
     if (source.kind !== "folder" || source.id === about.rootFolderId) return void (setTrail([]), setShared(null));
     // The way to a folder the screens know of shows at once; the server's says the rest.
@@ -149,18 +158,24 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
       }
       // A shared drive's folders lead up to the drive, whose page heads with it.
       const top = path[0];
-      const inDrive = top?.driveId && top.id === top.driveId ? await api.drive(top.driveId) : null;
+      if (top?.driveId) await placesKnown();
+      // An app's place is none of the shared drives, and has nothing of one's in its head.
+      const inDrive = top?.driveId && top.id === top.driveId && !appPlaceOf(top) ? await api.drive(top.driveId) : null;
       if (inDrive) knownDrives.set(inDrive.id, inDrive);
       knowFolders(path);
-      if (live) (setTrail(path), setShared(inDrive), (showing.current = key));
+      if (!live) return;
+      (setTrail(path), setShared(inDrive), (showing.current = key));
+      // Its first reading is its opening; read again while it stays open, one taken out of the views meanwhile stays out.
+      if (opening.current) openedFolder(path);
+      opening.current = false;
     })().catch((error: unknown) => {
       if (!live) return;
       setTrail([]);
       setShared(null);
-      // One shown here that went out of their reach shows nothing more of it, as the original's empties;
-      // a folder they have no access to is asked for on a page of its own, as the original's.
+      // One shown here that went out of their reach shows nothing more of it; a folder they have no
+      // access to is asked for on a page of its own.
       if (showing.current === key && outOfReach(error)) setLost(key);
-      else if (error instanceof ApiError && error.status === 404) setClosedFolder({ id: source.id, gone: error.gone });
+      else if (error instanceof ApiError && error.status === 404) setClosedFolder({ id: source.id, gone: error.gone, app: decidingApp(error) });
     });
     return () => {
       live = false;
@@ -181,7 +196,10 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
   const listedDrive = shared !== null && trail.length === 1;
   // A folder they only see takes nothing in: no new item, no file dropped.
   const shut = !listedRoot && last?.id === listedId && last?.capabilities?.canAddChildren === false;
-  const received = !listedRoot && shared === null && receivedTrail(trail, about.rootFolderId);
+  // A folder of an app's place: it says whose it is over the list, and takes nothing in (appPlaces.ts).
+  const places = useAppPlaces();
+  const app = source.kind === "folder" && last ? appPlaceOf(last) : undefined;
+  const received = !listedRoot && !app && shared === null && receivedTrail(trail, about.rootFolderId);
   useTabTitle(listedId ? (gone ? t("place.folder") : listedName) : undefined);
   useEffect(() => {
     setPlace(listedId && listedName !== undefined ? { id: listedId, name: listedName, root: listedRoot, drive: listedDrive, shut, received, folder: listedRoot || listedDrive ? undefined : last } : null);
@@ -198,10 +216,12 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
     announce(narrowed ? t("announce.filters", { count: narrowed }) : t("announce.noFilters"));
   }, [narrowed]);
 
-  const menuOf = (files: DriveFile[], trashed?: () => void) =>
+  const menuOf = (files: DriveFile[], title?: { trashed: () => void }) =>
     fileMenu(files, actions, {
-      trashed,
+      trashed: title?.trashed,
+      title: title !== undefined,
       elsewhere: source.kind !== "folder",
+      viewsOnly: source.kind === "recent" || source.kind === "search",
       asksToSign: about.leafenCanRequestSignatures,
       into,
       showDetails: (_file, tab, part) => (setDetailsTab(tab ?? "details"), setDetailsPart(part ?? null), setDetailsOpen(true)),
@@ -211,13 +231,14 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
     const targets = selected.has(file.id) ? picked : [file];
     setMenu({ items: menuOf(targets.length ? targets : [file]), x, y });
   };
-  // A folder's own title, as the original's: a new folder in it, then the folder's own menu — what it is, not what is made;
-  // put in the trash from there, the list goes up to the folder it was in.
+  // A folder's own title: a new folder in it, where they may make one, then the folder's own menu — what it is, not what is
+  // made; put in the trash from there, the list goes up to the folder it was in.
   const openFolderMenu = (folder: DriveFile, x: number, y: number) =>
     setMenu({
       items: [
-        { label: t("new.folder"), icon: "newFolder", shortcut: shownKey("^C F"), onSelect: () => actions.newFolder(folder.id) }, "separator",
-        ...menuOf([folder], () => go(folderPath(folder.parents?.[0] ?? about.rootFolderId, about.rootFolderId))),
+        { label: t("new.folder"), icon: "newFolder", shortcut: shownKey("^C F"), onSelect: () => actions.newFolder(folder.id),
+          ...(folder.capabilities?.canAddChildren === false ? { disabled: true, tip: t("new.no.folder") } : {}) }, "separator",
+        ...menuOf([folder], { trashed: () => go(folderPath(folder.parents?.[0] ?? about.rootFolderId, about.rootFolderId)) }),
       ],
       x,
       y,
@@ -231,8 +252,8 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
   useListKeys({
     files, all, picked, setSelected, anchor, setAnchor, cursor, setCursor, layout, area, actions,
     folder: listedFolder,
-    goUp: trail.length ? () => go(folderPath(trail[trail.length - 2]?.id ?? about.rootFolderId, about.rootFolderId)) : null,
-    // ^⇧A takes the keyboard to the folder's title, as the original's, whose menu Enter then opens.
+    goUp: trail.length ? () => (comeToNext(), go(folderPath(trail[trail.length - 2]?.id ?? about.rootFolderId, about.rootFolderId))) : null,
+    // ^⇧A takes the keyboard to the folder's title whose menu Enter then opens.
     openMenu, openFolderMenu: source.kind === "folder" ? () => document.querySelector<HTMLElement>(".view-title .crumb.current, .view-title .drive-name")?.focus() : null,
     showCard: setCard, sounds: settings.sounds, notify,
   });
@@ -261,12 +282,12 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
     : atDrive && shared ? { name: shared.name, icon: "sharedDrive" as const } : { name: last.name, icon: "folder" as const };
   const head =
     source.kind === "folder" && trail.length && !atDrive ? (
-      <FolderPath trail={trail} inDrive={shared !== null} dropOn={dropOn} onMenu={openFolderMenu} onShare={(folder) => actions.share([folder])} />
+      <FolderPath trail={trail} inDrive={shared !== null} app={Boolean(app)} dropOn={dropOn} onMenu={openFolderMenu} onShare={(folder) => actions.share([folder])} />
     ) : (
       title
     );
 
-  const { columns, main } = columnsFor(source, sort, chips, shared !== null);
+  const { columns, main } = columnsFor(source, sort, chips, shared !== null || Boolean(app));
   const names = useNames(files, about.rootFolderId, columns.includes("location"));
   // The heads that order the list: the name's, and that of the time it shows.
   const heads: Partial<Record<Column | "name", SortKey>> = {};
@@ -281,7 +302,7 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
   // A list by time is cut into dates, unless its folders come before its files.
   const group =
     source.kind === "recent" ? (file: DriveFile) => dateGroup(recency(file))
-    : search || sort.foldersFirst ? undefined
+    : sort.foldersFirst ? undefined
     : sort.key === "sharedWithMeTime" ? (file: DriveFile) => dateGroup(file.sharedWithMeTime)
     : sort.key === "modifiedTime" ? (file: DriveFile) => dateGroup(file.modifiedTime)
     : sort.key === "modifiedByMeTime" ? (file: DriveFile) => dateGroup(file.modifiedByMeTime, t("group.neverChanged"))
@@ -296,21 +317,24 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
       onClick={(event) => {
         // A click that ends drawing the box keeps what the box picked.
         if (banded.current) return void (banded.current = false);
-        if (event.target === area.current) clear();
+        if (offItems(event)) letGo();
       }}
       onMouseDown={(event) => {
         // Dragging from an empty part of the list draws a box that picks the items it crosses.
         const start = event.target as HTMLElement;
-        if (event.button !== 0 || start.closest("[data-id], button, input, .chip-bar, .selection-bar, .setup, .view-head")) return;
-        const box = area.current?.getBoundingClientRect();
-        if (!box) return;
+        const list = start.closest<HTMLElement>(".view-scroll");
+        if (event.button !== 0 || !list || start.closest("[data-id], button, input, .setup")) return;
+        // Pressed on the list's scroll bar, it scrolls.
+        const across = event.nativeEvent.offsetX;
+        if (start === list && (across < 0 || across >= list.clientWidth)) return;
+        const box = list.getBoundingClientRect();
         const from = { x: event.clientX, y: event.clientY };
         const kept = event.metaKey || event.ctrlKey ? new Set(selected) : new Set<string>();
         const moveTo = (move: globalThis.MouseEvent) => {
           const rect = { x: Math.min(from.x, move.clientX), y: Math.min(from.y, move.clientY), w: Math.abs(move.clientX - from.x), h: Math.abs(move.clientY - from.y) };
           if (rect.w < 4 && rect.h < 4) return;
           banded.current = true;
-          setBand({ x: rect.x - box.left, y: rect.y - box.top + (area.current?.scrollTop ?? 0), w: rect.w, h: rect.h });
+          setBand({ x: rect.x - box.left, y: rect.y - box.top + list.scrollTop, w: rect.w, h: rect.h });
           const next = new Set(kept);
           area.current?.querySelectorAll<HTMLElement>("[data-id]").forEach((row) => {
             const r = row.getBoundingClientRect();
@@ -343,139 +367,93 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
       }}
     >
       {dropTarget && (dropping || filesOver) && <DropHint area={area} name={dropPlace.name} icon={dropPlace.icon} />}
-      <div className={`view-head${atDrive ? " at-drive" : ""}`}>
-        <h1 className="view-title">{atDrive ? <DriveHead drive={shared} /> : head}</h1>
-        <div className="view-tools">
-          {/* Its managers have the members at hand over the list; the original shows others none there. */}
-          {atDrive && shared.capabilities.canManageMembers && <MembersButton drive={shared} />}
-          <LayoutToggle />
-          <DetailsButton />
+      <ViewTop>
+        <div className={`view-head${atDrive ? " at-drive" : ""}`}>
+          <h1 className="view-title">{atDrive ? <DriveHead drive={shared} /> : head}</h1>
+          <div className="view-tools">
+            {/* Its managers have the members at hand over the list; others are shown none there. */}
+            {atDrive && shared.capabilities.canManageMembers && <MembersButton drive={shared} />}
+            <LayoutToggle />
+            <DetailsButton />
+          </div>
         </div>
-      </div>
-      {picked.length > 0 ? (
-        <SelectionBar files={picked} inFolder={source.kind === "folder"} onClear={clear} onMore={(x, y) => openMenu(picked[0], x, y)} />
-      ) : (
-        // An empty folder keeps its chips, as the original's.
-        <ChipBar search={chips} onChange={narrow} found={search} drives={foundDrives} />
-      )}
-      {/* Where the folder is known to be the person's, not a shared drive's nor one gone from their reach, as the original's. */}
-      {setup && !shared && !gone && (listedRoot || trail.length > 0) && <SetupCards />}
-      {layout === "grid" && files !== null && files.length > 0 && <SortRow source={source} sort={sort} onSort={reorder} />}
-      {files === null ? (
-        <>
-          {/* A list not read yet still shows its heads, the order picked among them, while it is. */}
-          {layout === "list" && <FileTable files={[]} columns={columns} main={main} sorted={sorted} headEnd={<SortButton source={source} sort={sort} onSort={reorder} />}
-            layout={layout} selected={selected} onSelect={select} onOpen={actions.open} onMenu={openMenu} onAction={actions.inRow} />}
-          <div className="muted pad">{t("app.loading")}</div>
-        </>
-      ) : files.length === 0 ? (
-        <div className={`empty${source.kind === "folder" ? " in-folder" : ""}`}>
-          <div className="empty-art" aria-hidden />
-          {atDrive ? (
-            <>
-              <h2>{t("drives.emptyDriveTitle")}</h2>
-              <p>{t("drives.emptyDriveBody")}</p>
-            </>
-          ) : (
-            <>
-              <h2>{t(emptyTitle)}</h2>
-              <p>{t(emptyBody)}</p>
-              {cut && <p>{t("list.cut")}</p>}
-              {(narrowing || (search && chips.rest.length > 0)) && (
-                <button className="pill-button primary empty-narrow" onClick={() => narrow(wordsOf(chips))}>
-                  {t("chip.clearActive")}
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      ) : (
-        <>
-        <FileTable
-          files={files}
-          columns={columns}
-          main={main}
-          sorted={sorted}
-          headEnd={<SortButton source={source} sort={sort} onSort={reorder} />}
-          layout={layout}
-          selected={selected}
-          onSelect={select}
-          onOpen={actions.open}
-          onMenu={openMenu}
-          onAction={actions.inRow}
-          location={(file) => (file.parents?.[0] === about.rootFolderId ? t("nav.myDrive") : names.get(file.parents?.[0] ?? "") ?? (file.ownedByMe || file.driveId ? "" : t("nav.sharedWithMe")))}
-          // What a search finds in a shared drive is marked so and has no owner shown, as the original's.
-          owner={(file) => (file.driveId ? (search ? "" : names.get(file.driveId)) : undefined)}
-          markDrives={search}
-          // A shared drive's folders name who changed each item last, after its date, as the original's.
-          whoModified={shared !== null && source.kind === "folder"}
-          onDropOnto={dropOnto}
-          // As the original, a folder's rows take the computer's files only on a folder's own screen.
-          onFilesOnto={dropTarget ? (folder, data) => void droppedFiles(data).then((sent) => (setDropping(false), uploadFiles(sent, folder.id)), fail) : undefined}
-          onFilesOver={setFilesOver}
-          hoverCards={settings.hoverCards}
-          group={group}
-          cursor={cursor}
-          card={card}
-          onCardClosed={() => setCard(null)}
-        />
-        <ListEnd more={more} cut={cut} />
-        </>
-      )}
+        {picked.length > 0 ? (
+          <SelectionBar files={picked} inFolder={source.kind === "folder"} onClear={clear} onMore={(x, y) => openMenu(picked[0], x, y)} />
+        ) : (
+          // An empty folder keeps its chips.
+          source.kind !== "apps" && <ChipBar search={chips} onChange={narrow} people={!app} found={search} drives={foundDrives} />
+        )}
+        {app && <AppBand place={app} />}
+      </ViewTop>
+      <ViewList of={key}>
+        {/* Where the folder is known to be the person's, not a shared drive's nor one gone from their reach. */}
+        {setup && !shared && !app && !gone && (listedRoot || trail.length > 0) && <SetupCards />}
+        {layout === "grid" && files !== null && files.length > 0 && <SortRow source={source} sort={sort} onSort={reorder} />}
+        {files === null ? (
+          <>
+            {/* A list not read yet still shows its heads, the order picked among them, while it is. */}
+            {layout === "list" && <FileTable files={[]} columns={columns} main={main} sorted={sorted} headEnd={<SortButton source={source} sort={sort} onSort={reorder} />}
+              layout={layout} selected={selected} onSelect={select} onOpen={actions.open} onMenu={openMenu} onAction={actions.inRow} />}
+            <div className="muted pad">{t("app.loading")}</div>
+          </>
+        ) : files.length === 0 ? (
+          <div className={`empty${source.kind === "folder" ? " in-folder" : ""}`}>
+            <div className="empty-art" aria-hidden />
+            {atDrive ? (
+              <>
+                <h2>{t("drives.emptyDriveTitle")}</h2>
+                <p>{t("drives.emptyDriveBody")}</p>
+              </>
+            ) : (
+              <>
+                <h2>{t(app ? "apps.files.emptyFolderTitle" : emptyTitle)}</h2>
+                <p>{t(app ? "apps.files.emptyFolderBody" : emptyBody)}</p>
+                {cut && <p>{t("list.cut")}</p>}
+                {(narrowing || (search && chips.rest.length > 0)) && (
+                  <button className="pill-button primary empty-narrow" onClick={() => narrow(wordsOf(chips))}>
+                    {t("chip.clearActive")}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+          <FileTable
+            files={files}
+            columns={columns}
+            main={main}
+            sorted={sorted}
+            headEnd={<SortButton source={source} sort={sort} onSort={reorder} />}
+            layout={layout}
+            selected={selected}
+            onSelect={select}
+            onOpen={actions.open}
+            onMenu={openMenu}
+            onAction={actions.inRow}
+            location={(file) => (file.parents?.[0] === about.rootFolderId ? t("nav.myDrive") : names.get(file.parents?.[0] ?? "") ?? appPlaceOf(file)?.name ?? (file.ownedByMe || file.driveId ? "" : t("nav.sharedWithMe")))}
+            // What a search finds in a shared drive is marked so and has no owner shown.
+            owner={(file) => (file.driveId ? (search ? "" : names.get(file.driveId)) : undefined)}
+            markDrives={source.kind === "shared" ? "alone" : source.kind !== "folder"}
+            datesAlone={search}
+            onDropOnto={dropOnto}
+            // A folder's rows take the computer's files only on a folder's own screen.
+            onFilesOnto={dropTarget ? (folder, data) => void droppedFiles(data).then((sent) => (setDropping(false), uploadFiles(sent, folder.id)), fail) : undefined}
+            onFilesOver={setFilesOver}
+            hoverCards={settings.hoverCards}
+            group={group}
+            cursor={cursor}
+            card={card}
+            onCardClosed={() => setCard(null)}
+          />
+          <ListEnd more={more} cut={cut} />
+          </>
+        )}
+        {/* What an app keeps is in no search of the drive: at the end of one is the way to look there too. */}
+        {search && files !== null && !more && Boolean(places?.length) && chips.words && <AppsToo words={chips.words} />}
+        {band && <div className="select-band" style={{ left: band.x, top: band.y, width: band.w, height: band.h }} aria-hidden />}
+      </ViewList>
       {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="item-menu" />}
-      {band && <div className="select-band" style={{ left: band.x, top: band.y, width: band.w, height: band.h }} aria-hidden />}
-    </div>
-  );
-}
-
-export function SelectionBar({ files, inFolder = false, onClear, onMore }: {
-  files: DriveFile[];
-  /** Whether the list is the folder the items are in. */
-  inFolder?: boolean;
-  onClear: () => void; onMore: (x: number, y: number) => void;
-}) {
-  const actions = useActions();
-  const movable = files.every((file) => file.capabilities?.canMoveItemWithinDrive !== false);
-  // A shortcut's menu has what its item and it can do apart: here is only what a press means one thing for.
-  const shortcut = files.length === 1 && files[0].mimeType === SHORTCUT;
-  // Nor of a folder seen by its name alone, whose menu has all there is.
-  const named = files.some(isNamedOnly);
-  const putAway = canPutAway(files, inFolder);
-  return (
-    <div className="selection-bar" role="toolbar" aria-label={t("selection.label")}>
-      <button className="icon-button small" aria-label={t("selection.clear")} onClick={onClear}>
-        <Icon name="close" size={18} />
-      </button>
-      <span className="selection-count">{t("selection.count", { count: files.length })}</span>
-      {!shortcut && !named && (
-        <>
-          <button className="icon-button small" aria-label={t("row.share")} data-tip={tipWith(t("row.share"), "⌥⌘A")} onClick={() => actions.share(files)}>
-            <Icon name="share" size={18} />
-          </button>
-          {/* Not offered at all where it may not be done, as the original leaves it out of the bar. */}
-          {allCan(files, "canDownload") && (
-            <button className="icon-button small" aria-label={t("row.download")} onClick={() => void actions.download(files)}>
-              <Icon name="download" size={18} />
-            </button>
-          )}
-          <button className="icon-button small" aria-label={t("selection.move")} data-tip={tipWith(t("selection.move"), "⌥⌘M")} disabled={!movable} onClick={() => actions.move(files)}>
-            <Icon name="move" size={18} />
-          </button>
-        </>
-      )}
-      {!named && (
-        <button className="icon-button small" aria-label={t(putAway && files.some(onlyTakenOut) ? "menu.takeOut" : "selection.trash")} disabled={!putAway} onClick={() => actions.trash(files)}>
-          <Icon name="trash" size={18} />
-        </button>
-      )}
-      {!shortcut && !named && (
-        <button className="icon-button small" aria-label={t("selection.copyLink")} onClick={() => void actions.copyLink(files)}>
-          <Icon name="link" size={18} />
-        </button>
-      )}
-      <button className="icon-button small" aria-label={t("row.more")} aria-haspopup="menu" onClick={(event) => (({ x, y }) => onMore(x, y))(pointOf(event))}>
-        <Icon name="more" size={18} />
-      </button>
     </div>
   );
 }

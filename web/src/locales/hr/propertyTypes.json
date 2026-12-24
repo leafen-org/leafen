@@ -3,7 +3,7 @@
     "title": "Naslov",
     "rich_text": "Tekst",
     "number": "Broj",
-    "select": "Odaberi",
+    "select": "Odabir",
     "multi_select": "Višestruki odabir",
     "status": "Status",
     "date": "Datum",
@@ -17,14 +17,14 @@
     "relation": "Relacija",
     "rollup": "Rollup",
     "created_time": "Vrijeme stvaranja",
-    "created_by": "Stvorio/la",
-    "last_edited_time": "Vrijeme zadnjeg uređivanja",
-    "last_edited_by": "Posljednji uredio",
+    "created_by": "Autor",
+    "last_edited_time": "Vrijeme zadnje izmjene",
+    "last_edited_by": "Autor zadnje izmjene",
     "unique_id": "ID",
     "button": "Gumb",
     "location": "Lokacija",
-    "verification": "Verifikacija",
-    "last_visited_time": "Zadnje posjećeno",
+    "verification": "Potvrda",
+    "last_visited_time": "Vrijeme zadnjeg posjeta",
     "place": "Mjesto"
   }
 }

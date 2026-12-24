@@ -70,10 +70,13 @@ type ViewColumn struct {
 // View is one way a list is shown to everyone who reads it: as a table or
 // as a board, what of it, and in what order.
 type View struct {
-	ID            string       `json:"id"`
-	Name          string       `json:"name"`
-	Type          string       `json:"type"`
-	AllItems      bool         `json:"is_all_items_view"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Type     string `json:"type"`
+	AllItems bool   `json:"is_all_items_view"`
+	// Default is the view the list opens on for whoever chose none of their
+	// own; while no view is, its first.
+	Default       bool         `json:"is_default_view,omitempty"`
 	ShowCompleted bool         `json:"show_completed_items"`
 	GroupBy       string       `json:"group_by,omitempty"`
 	Filters       []Filter     `json:"filters,omitempty"`
@@ -91,6 +94,10 @@ func AllItems(by string, at int64) (View, error) {
 	id, err := ids.Named("View", 10)
 	return View{ID: id, Name: "All items", Type: "table", AllItems: true, ShowCompleted: true, CreatedBy: by, CreatedAt: at}, err
 }
+
+// Viewer is, among the people a view is filtered by, whoever looks at it:
+// each sees their own ("조회자").
+const Viewer = "viewer"
 
 var operators = []string{"is", "is_not", "contains", "not_contains", "is_empty", "is_not_empty", "greater", "less"}
 
@@ -142,26 +149,45 @@ func (view View) Shows(item Item, columns []Column, names Names) bool {
 }
 
 // Order puts items in the view's order, those it orders alike as they
-// came.
+// came. What a sort reads of each item's cell is worked out once for the
+// item, not again at each of its comparisons: a cell's words are read out
+// of its text and folded to lower case once.
 func (view View) Order(items []Item, columns []Column, names Names) {
+	type keyed struct {
+		item Item
+		key  sortKey
+	}
+	sorting := make([]keyed, len(items))
 	for _, sort := range slices.Backward(view.Sorts) {
 		column, ok := ColumnOf(columns, sort.Column)
 		if !ok {
 			continue
 		}
-		slices.SortStableFunc(items, func(a, b Item) int {
-			one, other := a.Cell(column), b.Cell(column)
+		for i, item := range items {
+			sorting[i] = keyed{item, column.sortKey(item.Cell(column), names)}
+		}
+		slices.SortStableFunc(sorting, func(a, b keyed) int {
 			// Empty cells stand last, whichever way the rest is sorted.
-			if len(one) == 0 || len(other) == 0 {
-				return cmp.Compare(min(len(other), 1), min(len(one), 1))
+			if a.key.empty || b.key.empty {
+				return cmp.Compare(btoi(a.key.empty), btoi(b.key.empty))
 			}
-			order := column.compare(one, other, names)
+			order := a.key.compare(b.key)
 			if sort.Descending {
 				return -order
 			}
 			return order
 		})
+		for i := range sorting {
+			items[i] = sorting[i].item
+		}
 	}
+}
+
+func btoi(yes bool) int {
+	if yes {
+		return 1
+	}
+	return 0
 }
 
 // OrderKey is of an item only what the view's order reads: its own fields
@@ -205,7 +231,12 @@ func (column Column) fits(value json.RawMessage, filter Filter, names Names) boo
 	switch column.Holds() {
 	case "select", "user", "channel", "vote", "attachment", "canvas":
 		held := Strings(value)
-		some := slices.ContainsFunc(filter.Values, func(wanted string) bool { return slices.Contains(held, wanted) })
+		some := slices.ContainsFunc(filter.Values, func(wanted string) bool {
+			if wanted == Viewer {
+				wanted = names.Viewer
+			}
+			return slices.Contains(held, wanted)
+		})
 		return some == (filter.Operator == "is" || filter.Operator == "contains")
 	case "checkbox":
 		return (len(value) > 0) == (strings.EqualFold(filter.Values[0], "true") == (filter.Operator == "is"))
@@ -219,11 +250,16 @@ func (column Column) fits(value json.RawMessage, filter Filter, names Names) boo
 		return order > 0 && filter.Operator == "greater" || order < 0 && filter.Operator == "less"
 	}
 	text, wanted := strings.ToLower(column.Text(value, names)), strings.ToLower(filter.Values[0])
+	// A number is the one it is, however few of its decimals its field shows.
+	same := text == wanted
+	if number, err := strconv.ParseFloat(strings.TrimSpace(wanted), 64); err == nil && column.Holds() == "number" && len(value) > 0 {
+		same = same || size(value) == number
+	}
 	switch filter.Operator {
 	case "is":
-		return text == wanted
+		return same
 	case "is_not":
-		return text != wanted
+		return !same
 	case "contains":
 		return strings.Contains(text, wanted)
 	default:
@@ -231,17 +267,36 @@ func (column Column) fits(value json.RawMessage, filter Filter, names Names) boo
 	}
 }
 
-// compare orders two cells of a column: numbers by size, choices in their
-// column's order, days by time, the rest by their words.
-func (column Column) compare(a, b json.RawMessage, names Names) int {
-	if name := column.Holds(); name == "select" {
-		return cmp.Compare(column.place(a), column.place(b))
-	} else if name == "number" || name == "rating" || name == "" && strings.HasSuffix(column.Type, "_time") {
-		return cmp.Compare(size(a), size(b))
-	} else if name == "vote" {
-		return cmp.Compare(len(Strings(a)), len(Strings(b)))
+// sortKey is what a column's order reads of a cell: numbers by size,
+// choices in their column's order, days by time, votes by how many, the
+// rest by their words.
+type sortKey struct {
+	empty  bool
+	number float64
+	words  string
+}
+
+func (column Column) sortKey(value json.RawMessage, names Names) sortKey {
+	if len(value) == 0 {
+		return sortKey{empty: true}
 	}
-	return strings.Compare(strings.ToLower(column.Text(a, names)), strings.ToLower(column.Text(b, names)))
+	if name := column.Holds(); name == "select" {
+		return sortKey{number: float64(column.place(value))}
+	} else if name == "number" || name == "rating" || name == "" && strings.HasSuffix(column.Type, "_time") {
+		return sortKey{number: size(value)}
+	} else if name == "vote" {
+		return sortKey{number: float64(len(Strings(value)))}
+	}
+	return sortKey{words: strings.ToLower(column.Text(value, names))}
+}
+
+// compare orders two keys of one column: only one of their number and
+// their words is ever set.
+func (key sortKey) compare(other sortKey) int {
+	if order := cmp.Compare(key.number, other.number); order != 0 {
+		return order
+	}
+	return strings.Compare(key.words, other.words)
 }
 
 // against orders a cell beside a word of a filter.

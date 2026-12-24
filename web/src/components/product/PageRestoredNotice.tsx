@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CheckCircleFillIcon, X } from "@/icons/leafen";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import styles from "./PageRestoredNotice.module.css";
-import { languageIntlLocale } from "@/lib/i18n";
+import { together } from "@/lib/sentenceGap";
 
 // The page a version was just restored on, wherever its history window
 // opened, with the names of the databases the restore left as they are.
@@ -36,7 +36,7 @@ export function announcePageRestored(pageId: string, kept: readonly string[] = [
  * or its peek, until it is closed or another page is opened.
  */
 export function PageRestoredNotice({ pageId }: { pageId: string }) {
-  const { t, i18n } = useTranslation(["updatesPanel", "common"]);
+  const { t } = useTranslation(["updatesPanel", "common"]);
   const restored = useSyncExternalStore(subscribe, () => restoredPage);
   useEffect(() => {
     if (restoredPage !== null && restoredPage.pageId !== pageId) setRestoredPage(null);
@@ -48,7 +48,7 @@ export function PageRestoredNotice({ pageId }: { pageId: string }) {
       <CheckCircleFillIcon size="small" className={styles.icon} aria-hidden="true" />
       <span className={styles.text}>{kept.length > 0
         ? t("updatesPanel:versions.restoredKeptDatabases", {
-          count: kept.length, names: new Intl.ListFormat(languageIntlLocale(i18n.language), { type: "conjunction" }).format(kept),
+          count: kept.length, names: together(kept),
         })
         : t("updatesPanel:versions.restoredPrevious")}</span>
       <button type="button" className={styles.close} onClick={() => setRestoredPage(null)}

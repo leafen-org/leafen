@@ -11,6 +11,7 @@ import styles from "./WorkspaceAddMembersDialog.module.css";
 import roleStyles from "./WorkspaceMemberRoleMenu.module.css";
 import phoneCss from "./WorkspaceAddMembersPhone.module.css";
 import own from "./WorkspaceAddMembersRole.module.css";
+import { labelled } from "@/lib/sentenceGap";
 
 /** The role "멤버 추가하기" brings: 멤버, or 제한된 멤버 where the organization module gives it. */
 export type AddMembersRole = "member" | "restricted";
@@ -45,7 +46,7 @@ export function AddMembersRoleCard({ value, roles, disabled, onChange }: {
   if (!choosable) return <div className={styles.role} data-add-members-role={value}>{body}</div>;
   return <>
     <button {...buttonProps} ref={trigger} type="button" className={`${styles.role} ${own.roleChoice}`} data-add-members-role={value}
-      aria-label={`${t("memberRoleMenuTitle")}: ${t(roleName(value))}`}>
+      aria-label={labelled(t("memberRoleMenuTitle"), t(roleName(value)))}>
       {body}<ChevronDown size="small" className={own.roleChevron} aria-hidden="true" />
     </button>
     {state.isOpen ? createPortal(<div ref={menu} className={`${roleStyles.menu} ${own.roleMenu}`} data-add-members-role-menu
@@ -80,7 +81,7 @@ export function AddMembersRoleRow({ value, roles, wide, disabled, onChange }: {
   const label = t("memberRoleMenuTitle");
   return <>
     <button type="button" className={phoneCss.row} data-add-members-role={value} aria-haspopup="dialog" aria-expanded={open}
-      aria-label={`${label}: ${t(roleName(value))}`} disabled={disabled} onClick={() => setOpen(true)}>
+      aria-label={labelled(label, t(roleName(value)))} disabled={disabled} onClick={() => setOpen(true)}>
       {t(roleName(value))}<ChevronRight size="page" aria-hidden="true" />
     </button>
     {open && wide ? <SettingsTouchMenuWindow title={label} label={label} current={value} close={close}

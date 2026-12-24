@@ -23,7 +23,7 @@
     {
       "goName": "commentWire",
       "tsName": "Comment",
-      "about": "A comment on a file, as Google Drive's Comment, kept beside the file, not\nin it. One deleted keeps its place without its words, for who asks for\nthose.",
+      "about": "A comment on a file, as the Drive API's Comment, kept beside the file, not\nin it. One deleted keeps its place without its words, for who asks for those.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#comment\"" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
@@ -53,7 +53,7 @@
     {
       "goName": "replyWire",
       "tsName": "Reply",
-      "about": "A reply in a comment's thread, as Google Drive's Reply, which may also\nresolve the comment or open it again.",
+      "about": "A reply in a comment's thread, as the Drive API's Reply, which may also\nresolve the comment or open it again.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#reply\"" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
@@ -103,7 +103,7 @@
     {
       "goName": "commentNotificationsWire",
       "tsName": "CommentNotifications",
-      "about": "Which comments on a file the person is told of — all, those that concern\nthem, none —, Leafen's: Google keeps it outside its API.",
+      "about": "Which comments on a file the person is told of — all, those that concern\nthem, none —, Leafen's own: the Drive API has no such setting.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#commentNotifications\"" },
         { "goName": "Level", "jsonName": "level", "goType": "string", "tsType": "\"all\" | \"mine\" | \"none\"" }

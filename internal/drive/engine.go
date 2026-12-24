@@ -17,6 +17,7 @@ import (
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/drive/store"
 	v3 "leafen.org/leafen/internal/drive/v3"
+	"leafen.org/leafen/internal/keptzstd"
 	"leafen.org/leafen/internal/servedfiles"
 	"leafen.org/leafen/internal/webscreens"
 )
@@ -265,6 +266,10 @@ func (service *Service) serveEngine(response http.ResponseWriter, request *http.
 	}
 	response.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	webscreens.AnswerEveryOrigin(response.Header())
+	if err == nil {
+		// However it is sent, a page that keeps it for good tells by its size whether it came whole (shared-web/src/engineFiles.ts).
+		keptzstd.SayUnpacked(response.Header(), info.Size())
+	}
 	if service.serveEngineGzipped(response, request, pkg, name) {
 		return
 	}
@@ -303,16 +308,16 @@ func (service *Service) serveTemplate(response http.ResponseWriter, request *htt
 	identity, _ := account.FromRequest(request)
 	which, known := blankTemplates[name]
 	if !known {
-		unavailable(response, http.StatusNotFound, "There is no blank file of this kind here.")
+		unavailable(response, http.StatusNotFound, "not_found", "There is no blank file of this kind here.")
 		return
 	}
 	pkg, found, err := service.engineFor(request.Context(), identity.UserID, which)
 	if err != nil {
-		unavailable(response, http.StatusServiceUnavailable, "The editors can't be read now.")
+		unavailable(response, http.StatusServiceUnavailable, "service_unavailable", "The editors can't be read now.")
 		return
 	}
 	if !found {
-		unavailable(response, http.StatusNotFound, "There is no blank file of this kind here.")
+		unavailable(response, http.StatusNotFound, "not_found", "There is no blank file of this kind here.")
 		return
 	}
 	// Asked again each time: its address stays when the package's version brings a new one.

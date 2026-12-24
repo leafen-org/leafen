@@ -4,31 +4,27 @@
   "messenger": "即时通讯",
   "messengerKinds": "Slack · Microsoft Teams · Discord 等工具",
   "building": "建设中",
-  "messengerBuilding": "消息应用正在构建中。",
+  "messengerBuilding": "即时通讯正在构建中。",
   "drive": "云端硬盘",
   "driveKinds": "Google Drive · Dropbox · OneDrive 等工具",
   "office": "办公套件",
   "officeKinds": "Microsoft Office · Google Docs · Hancom Office 等工具",
   "agentsConnected_other": "已连接 {{count}} 个",
   "officeDocument": "Word 文件",
-  "officeSpreadsheets": "Excel 文件",
-  "officePresentation": "PowerPoint 文件",
-  "officeHwp": "Hangul 文件",
   "opening": "正在浏览器中打开…",
   "opened": "已在浏览器中打开。",
-  "openedApart": "这台电脑的应用窗口每个服务器只保留一个帐号，因此已在浏览器中打开。",
+  "openedApart": "这台计算机的应用窗口每个服务器只保留一个账号，因此已在浏览器中打开。",
   "openFailed": "无法在浏览器中打开。请再按一次。",
   "switchService": "切换服务",
   "startScreen": "开始屏幕",
   "openOnWeb": "在网页中打开",
-  "sendingFirst": "正在将此窗口中的更改发送到服务器。全部发送后即会在网页上打开。",
-  "sendingAway": "服务器没有响应，因此此窗口中的部分更改尚未发送。服务器恢复响应后便会发送这些更改，然后在网页上打开。",
-  "sendingLeave": "正在将此窗口中的更改发送到服务器。全部发送后返回服务。",
+  "sendingFirst": "正在将此窗口中的更改发送到服务器。全部发送后即会在网页中打开。",
+  "sendingAway": "服务器没有响应，因此此窗口中的部分更改尚未发送。服务器恢复响应后便会发送这些更改，然后在网页中打开。",
   "sendingStop": "停止",
   "openAppFailed": "无法打开。请再按一次。",
   "pagesWindow": {
     "atLaunchTitle": "Leafen 启动时打开页面",
-    "atLaunchHelpHere": "Leafen 启动时，页面会直接在选项卡中打开，而不是显示选择服务的屏幕。新建选项卡会显示该屏幕。"
+    "atLaunchHelpHere": "Leafen 启动时，页面会直接在标签页中打开，而不是显示选择服务的界面。新建标签页会显示该界面。"
   },
   "serverTitle": "服务器",
   "server": {
@@ -60,6 +56,18 @@
     "featuredInstall": "安装",
     "featuredAbout": "安装后，它会出现在此服务器所有人的开始屏幕上。只有管理员能看到此内容。",
     "setAside": "忽略",
+    "praise": {
+      "title": "留下鼓励的话",
+      "about": "这对我们意义重大",
+      "opens": "打开 GitHub 讨论",
+      "account": "使用 GitHub 账号留言",
+      "label": "{{title}}。{{about}}，在新标签页中打开"
+    },
+    "star": {
+      "opens": "打开 {{address}}",
+      "account": "使用 GitHub 账号加星标",
+      "label": "在 GitHub 上为 Leafen 加星标，新标签页"
+    },
     "hiddenApps": "隐藏的应用",
     "unread_other": "{{count}} 条未读通知",
     "updateWaits": "有可用更新",
@@ -69,12 +77,13 @@
     "serverMenu": "服务器菜单",
     "saveFailed": "无法保存开始屏幕。请再试一次。",
     "open": "打开",
-    "openNewTab": "在新选项卡中打开",
-    "openOnWeb": "在网页上打开",
+    "openNewTab": "在新标签页中打开",
+    "openOnWeb": "在网页中打开",
     "mayDo": "可执行的操作",
+    "manageApp": "管理此应用",
     "about": "应用详情和权限",
     "update": "更新",
-    "hide": "从我的屏幕中隐藏",
+    "hide": "从我的开始屏幕中隐藏",
     "show": "再次显示",
     "turnOff": "在此服务器上关闭…",
     "removeApp": "从此服务器中移除…",
@@ -83,7 +92,7 @@
     "goesFromUsers": "所有可以使用它的人都将不再看到它。",
     "off": {
       "title": {
-        "messenger": "是否要关闭消息应用？",
+        "messenger": "是否要关闭即时通讯？",
         "drive": "是否要关闭云端硬盘？",
         "office": "是否要关闭办公套件？"
       },
@@ -92,6 +101,7 @@
       "keptDrive": "其中的文件不会被删除，重新开启后会恢复。",
       "keptOffice": "其中的文档仍会保留在云端硬盘中，重新开启后可以继续编辑。",
       "office": "办公套件也会随之关闭。",
+      "apps": "在重新开启之前，以下应用无法使用其文件：{{names}}",
       "restarts": "服务器会短暂重启。",
       "manual": "此操作将在服务器重启时生效。"
     },
@@ -100,15 +110,16 @@
       "action": "移除",
       "setUpAgain": "以下内容也会一并移除，再次安装时需要重新设置：{{list}}",
       "withData": "同时删除应用的数据",
-      "withDataNote": "（无法撤销）",
+      "withDataNote": "（无法撤消）",
       "dataStays": "其数据会保留，再次安装同一应用后即可恢复。",
       "goes": {
         "allowed": "已授予的权限",
         "logins": "外部登录",
         "secrets": "密钥和凭据",
         "webhooks": "Webhook",
-        "schedules": "设定的时间",
-        "guests": "访客链接"
+        "schedules": "定时任务",
+        "guests": "邀请链接",
+        "links": "与其他应用的连接"
       }
     }
   },
@@ -139,7 +150,22 @@
     "paused": "已停止",
     "restarting": "服务器正在重启…",
     "removedData": "已移除应用的数据",
+    "takenData": "已导出的数据",
+    "leftManaged": "仍保留文件的应用",
+    "leftManagedNote": "其数据已删除，但部分文件因保留规则或保全而仍被保留",
+    "leftManagedRestored": "所恢复的备份中没有此应用，但它的部分文件仍在云端硬盘中",
     "deleteData": "删除数据",
-    "meta": "在一处管理此服务器上的应用：添加、更新和移除应用，并为所有人关闭或开启即时通讯、云端硬盘和办公应用。"
+    "meta": "在一处管理此服务器上的应用：添加、更新和移除应用，并为所有人关闭或开启即时通讯、云端硬盘和办公套件。",
+    "check": "检查更新",
+    "checking": "正在检查…",
+    "lastChecked": "上次检查：{{time}}",
+    "neverChecked": "尚未检查过新版本",
+    "autoUpdateOn": "应用自动更新已开启",
+    "autoUpdateOff": "应用自动更新已关闭",
+    "checkOutwardOff": "此服务器的外部连接已关闭，因此不会检查新版本。请在服务器管理 → 从外部访问中开启。",
+    "checkFailed": "无法检查新版本。请稍后再试。",
+    "newerLeft": "等待更新：{{what}}",
+    "newerApps_other": "{{count}} 个应用",
+    "newerPlugins_other": "{{count}} 个页面插件"
   }
 }

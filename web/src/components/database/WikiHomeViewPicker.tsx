@@ -57,11 +57,11 @@ export function WikiHomeViewPicker({ label, homeLabel, homeIndex, views, readOnl
     const act = (action: string) => () => { close(); onRequest({ viewId: view.id, action }); };
     const others = views.filter(({ dataSourceId }) => dataSourceId === view.dataSourceId).length > 1;
     return [
-      { id: "rename", label: labels.renameView, icon: <Pencil size="regular" />, act: act("rename") },
-      { id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: act("edit") },
-      { id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />, grouped: true, act: act("link") },
-      { id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, grouped: true, act: act("duplicate") },
-      ...(others ? [{ id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: act("delete") }] : []),
+      { line: "rename", id: "rename", label: labels.renameView, icon: <Pencil size="regular" />, act: act("rename") },
+      { line: "edit", id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: act("edit") },
+      { line: "view-link", id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />, act: act("link") },
+      { line: "duplicate", id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, act: act("duplicate") },
+      ...(others ? [{ line: "delete" as const, id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: act("delete") }] : []),
     ];
   };
   const select = (view: GraphView) => { close(); onSelectView(view.id); };
@@ -92,7 +92,7 @@ export function WikiHomeViewPicker({ label, homeLabel, homeIndex, views, readOnl
       </DatabaseViewActionsBeside>}
       {/* Home's "⋯" holds "이름 바꾸기" alone. */}
       {listActions?.viewId === WIKI_HOME_VIEW_ID && <DatabaseViewActionsBeside anchor={listActions.anchor} onClose={() => setListActions(null)}>
-        {(open) => <DatabaseViewActionChoices open={open} label={labels.openActions(homeLabel)} actions={[{ id: "rename", label: labels.renameView,
+        {(open) => <DatabaseViewActionChoices open={open} label={labels.openActions(homeLabel)} actions={[{ line: "rename", id: "rename", label: labels.renameView,
           icon: <Pencil size="regular" />, act: () => { close(); onRenameHome(); } }]} />}
       </DatabaseViewActionsBeside>}
     </div>

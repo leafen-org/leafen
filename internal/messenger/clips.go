@@ -12,14 +12,14 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Clips, as Slack's: an audio or a video message recorded in the messenger.
-// A clip is a file like any other that says more of itself — how long it
-// lasts, the shape of its sound, a still picture — named in Slack's file
-// object as Slack names them (subtype slack_audio or slack_video,
-// media_display_type, duration_ms, audio_wave_samples, thumb_video).
+// Clips: an audio or a video message recorded in the messenger. A clip is a
+// file like any other that says more of itself — how long it lasts, the shape
+// of its sound, a still picture — named as the Web API's file object names them
+// (subtype slack_audio or slack_video, media_display_type, duration_ms,
+// audio_wave_samples, thumb_video).
 
-// clipMost is the longest a clip lasts, as Slack's five minutes, with a
-// little over for where the recorder stops.
+// clipMost is the longest a clip lasts, five minutes, with a little over for
+// where the recorder stops.
 const clipMost = 5*time.Minute + 10*time.Second
 
 // waveMost is the most samples a clip's sound is drawn from.
@@ -72,8 +72,15 @@ func keepClip(writer *store.Writer, file *store.File, media clipMedia, thumb str
 	return err
 }
 
-// clipObject adds to a file's object what a clip says of itself.
-func (w *web) clipObject(ctx context.Context, file store.File, object map[string]any) {
+// clipObject adds to a file's object what a clip says of itself, and a video's
+// still picture.
+func (w *web) clipObject(ctx context.Context, file store.File, object *fileWire) {
+	if file.ThumbKey != "" && file.App == "" {
+		until := w.now().Add(linkLife).Truncate(time.Hour).Add(time.Hour).Unix()
+		if sig, err := w.sign(ctx, "thumb:"+file.ID, until); err == nil {
+			object.ThumbVideo = fmt.Sprintf("%sfiles/%s/thumb.jpg?thumb=1&exp=%d&sig=%s", Prefix, file.ID, until, sig)
+		}
+	}
 	if file.Media == "" {
 		return
 	}
@@ -81,16 +88,6 @@ func (w *web) clipObject(ctx context.Context, file store.File, object map[string
 	if json.Unmarshal([]byte(file.Media), &media) != nil {
 		return
 	}
-	object["subtype"] = media.Subtype
-	object["media_display_type"] = strings.TrimPrefix(media.Subtype, "slack_")
-	object["duration_ms"] = media.Duration
-	if len(media.Samples) > 0 {
-		object["audio_wave_samples"] = media.Samples
-	}
-	if file.ThumbKey != "" {
-		until := w.now().Add(linkLife).Truncate(time.Hour).Add(time.Hour).Unix()
-		if sig, err := w.sign(ctx, "thumb:"+file.ID, until); err == nil {
-			object["thumb_video"] = fmt.Sprintf("%sfiles/%s/thumb.jpg?thumb=1&exp=%d&sig=%s", Prefix, file.ID, until, sig)
-		}
-	}
+	object.Subtype, object.MediaDisplayType = media.Subtype, strings.TrimPrefix(media.Subtype, "slack_")
+	object.DurationMS, object.AudioWaveSamples = &media.Duration, media.Samples
 }

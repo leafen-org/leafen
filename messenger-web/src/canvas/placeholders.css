@@ -1,0 +1,74 @@
+/* A placeholder: a dashed box as wide as the words, its mark over its title over what goes there. */
+.m-canvas-place {
+  margin-block: 20px;
+}
+.m-canvas-place > :is(button, div) {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 144px;
+  padding: 16px;
+  border: 1px dashed var(--m-link);
+  border-radius: 12px;
+  color: var(--m-text);
+  text-align: center;
+}
+.m-canvas-place > button:hover {
+  background: var(--m-hover);
+}
+.m-canvas-place.m-chosen > :is(button, div) {
+  box-shadow: 0 0 0 2px var(--m-link);
+}
+.m-canvas-place span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-block-end: 12px;
+  border-radius: 8px;
+  background: var(--m-mention-bg);
+  color: var(--m-link);
+}
+.m-canvas-place strong {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--m-text-bright);
+  font: 700 15px / 22px var(--m-font);
+  text-overflow: ellipsis;
+}
+.m-canvas-place small {
+  min-height: 18px;
+  margin-block-start: 4px;
+  color: var(--m-text);
+  font: 400 13px / 18px var(--m-font);
+}
+
+/* The title it is put in by, and a link's address. */
+.m-place-ask > .m-confirm-in {
+  padding-block-end: 28px;
+}
+.m-place-title {
+  display: grid;
+  gap: 8px;
+}
+.m-place-title > strong {
+  color: var(--m-text-bright);
+  font: 700 15px / 22px var(--m-font);
+}
+.m-place-title > span {
+  color: var(--m-text);
+  font: 400 15px / 22px var(--m-font);
+}
+.m-place-title > input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--m-text-bright);
+  font: 15px / 22px var(--m-font);
+}

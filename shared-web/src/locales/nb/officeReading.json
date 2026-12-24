@@ -1,0 +1,12 @@
+{
+  "pickCell": "Velg en celle for å se verdien",
+  "sheetsLeft": "Rull ark mot venstre",
+  "sheetsRight": "Rull ark mot høyre",
+  "unreadable": "Dette arket kan ikke vises her.",
+  "unreadableWhy": "Filen er skadet eller er ikke en Excel-arbeidsbok.",
+  "noSlides": "Denne presentasjonen har ingen lysbilder å vise.",
+  "heldChanging": "Dette dokumentet er lagret for distribusjon, så det kan ikke redigeres.",
+  "heldCopying": "Dette dokumentet er lagret for distribusjon, så det kan verken redigeres eller kopieres fra.",
+  "heldPrinting": "Dette dokumentet er lagret for distribusjon, så det kan verken redigeres eller skrives ut.",
+  "heldBoth": "Dette dokumentet er lagret for distribusjon, så det kan ikke redigeres, kopieres fra eller skrives ut."
+}

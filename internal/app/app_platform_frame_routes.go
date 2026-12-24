@@ -194,7 +194,7 @@ func openAppSessionRoute(event *core.RequestEvent) error {
 		InstallID: session.App.Install.ID, Slug: session.App.Install.Slug, Version: session.App.Manifest.Version, Digest: session.App.Install.PackageHash,
 		Name: session.App.Manifest.Name, Developer: appDeveloper(session.App.Manifest, ""), Builtin: builtin,
 		TenancyKey: session.App.TenancyKey,
-		FrameURL:   appFramePrefix + session.Ticket + "/" + entry, Device: append([]string{}, session.App.Manifest.Device...),
+		FrameURL:   appFramePrefix + session.Ticket + "/" + entry, Device: appFrameDevice(session.App.Manifest), Location: appAsksLocation(session.App.Manifest),
 		Token: session.Token, ExpiresAt: session.ExpiresAt, WorkspaceID: workspaceID,
 		HomeURL: origin + pagesAddress("/apps/"+session.App.Install.Slug), ManifestURL: manifestURL, Administrator: administrator,
 		DrawHomeScreenIcon: drawIcon,
@@ -265,6 +265,9 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 	// A large file streams from the file storage, ranges and all.
 	var stream io.ReadSeekCloser
 	if own := appFrameOwnScript(filePath); own != nil {
+		if filePath == appFrameWaitPath || filePath == appFrameKeptPath {
+			appframe.Rest(event.Request)
+		}
 		file.ContentType, file.Data = "text/javascript; charset=utf-8", own
 	} else {
 		file, err = findAppPackageFile(event.App, install.PackageHash, filePath)
@@ -282,7 +285,21 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 			if file.Data, err = loadAppPackageFile(event.App, install.PackageHash, filePath); err != nil {
 				return event.NoContent(failedStatus(event, http.StatusInternalServerError, errorCodeAppPlatformFailed, err))
 			}
-			file.Data = appframe.WithFirstScript(file.Data, appFramePrefix+ticket+"/"+appFrameFirstScriptPath(webrtc))
+			// What it asks for next is named in it, beside its first script (appframe.ModulesAhead).
+			modules := appframe.ModulesAhead(install.PackageHash, filePath, file.Data, func(name string) ([]byte, error) {
+				data, err := loadAppPackageFile(event.App, install.PackageHash, name)
+				if errors.Is(err, sql.ErrNoRows) {
+					return nil, nil
+				}
+				return data, err
+			})
+			// So is the script that has it read what is kept for it, in the pages Leafen's own page is around (appframe.Kept).
+			handed := ""
+			if appScreenEntry(manifest, filePath) {
+				handed = strings.TrimPrefix(appFrameKeptPath, appPackageTopFolderUI)
+			}
+			file.Data = appframe.WithAhead(file.Data, appFramePrefix+ticket+"/"+appPackageTopFolderUI,
+				strings.TrimPrefix(appFrameFirstScriptPath(webrtc), appPackageTopFolderUI), handed, modules)
 		} else if !file.inRow() && !kept {
 			fsys, reader, err := openAppPackageFile(event.App, file)
 			if err != nil {
@@ -306,7 +323,7 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 		manifest.Network.Direct = nil
 	}
 	inner := appFrameHTML(file.ContentType) && !appScreenEntry(manifest, filePath)
-	header.Set("Content-Security-Policy", appFramePolicy(origins, ticket, manifest, inner))
+	appframe.Hold(header, appFramePolicy(origins, ticket, manifest, inner), webrtc)
 	// The policy says who frames it (frameAncestorsDirective, or anyone for an
 	// inner page); the server's SAMEORIGIN would refuse the app's page.
 	header.Del("X-Frame-Options")
@@ -331,7 +348,7 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 	if stream != nil {
 		return sendAppFrameStream(event, file, filePath, stream)
 	}
-	return writeFrameBody(event.Response, event.Request, file.ContentType, filePath, file.Data, gzipNow(file.Data))
+	return appframe.WriteBody(event.Response, event.Request, file.ContentType, filePath, file.Data, appframe.GzipNow(file.Data))
 }
 
 // appScreenEntry says a file is a page Leafen opens one of the app's screens

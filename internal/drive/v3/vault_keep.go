@@ -14,15 +14,14 @@ import (
 	"leafen.org/leafen/internal/drive/dlp"
 )
 
-// What is kept from going for good, as Google Vault keeps Drive's files, is
-// decided here alone (keeper). A hold keeps the files of the people it names,
-// or of a unit's, without end: those they own, those shared with them, and
-// where it says so those of the shared drives they are members of. A
-// retention rule keeps files for its days from when they were made, changed
-// or trashed, or from a date on a label: the rules of a file's owner, or of
-// its shared drive, with the default rule where none holds; those of the
-// people it is shared with only lengthen that. A rule for what is trashed
-// stands before the others of its owner, and a hold before all.
+// What is kept from going for good is decided here alone (keeper). A hold keeps
+// the files of the people it names, or of a unit's, without end: those they
+// own, those shared with them, and where it says so those of the shared drives
+// they are members of. A retention rule keeps files for its days from when they
+// were made, changed or trashed, or from a date on a label: the rules of a
+// file's owner, or of its shared drive, with the default rule where none holds;
+// those of the people it is shared with only lengthen that. A rule for what is
+// trashed stands before the others of its owner, and a hold before all.
 //
 // Everything that lets a file's bytes go for good asks: what was deleted 25
 // days ago (forget), a shared drive deleted as long (purgeDrives), versions
@@ -30,8 +29,7 @@ import (
 // A person still deletes as they like: what is kept leaves their drive, and
 // stands where the administrators' matters find it. An editor's automatic save
 // written over the one before it, in the same sitting (editor_saves.go), doesn't
-// ask: the two are one version, as Google's history has them, and what is put
-// aside is versions.
+// ask: the two are one version, and what is put aside is versions.
 
 // vaultHold is a hold of a matter that isn't deleted.
 type vaultHold struct {
@@ -385,8 +383,9 @@ func KeepUnits(ctx context.Context, db querier, shared *directory.Directory, per
 }
 
 // sharedWith are the people a file is shared with by name, on itself and on
-// the folders above it, with the members of its shared drive: not whom a
-// group or the organization lets in to a person's file.
+// the folders above it, with the members of its shared drive, and whom an app
+// lets see its own file: not whom a group or the organization lets in to a
+// person's file.
 func (deciding *keeper) sharedWith(ctx context.Context, item keptFile) ([]string, error) {
 	people, err := idsOf(ctx, deciding.q, `WITH RECURSIVE up(id, parent, shut, depth) AS (
 		SELECT id, parent_id, inherited_permissions_disabled, 0 FROM files WHERE id = ?1
@@ -394,7 +393,9 @@ func (deciding *keeper) sharedWith(ctx context.Context, item keptFile) ([]string
 		UNION ALL SELECT f.id, f.parent_id, f.inherited_permissions_disabled, up.depth + 1 FROM up JOIN files f ON f.id = up.parent WHERE up.shut = 0 AND up.depth < 100
 		UNION ALL SELECT f.id, f.parent_id, f.inherited_permissions_disabled, up.depth + 1 FROM up JOIN purged_files f ON f.id = up.parent WHERE up.shut = 0 AND up.depth < 100)
 		SELECT p.user_id FROM up CROSS JOIN permissions p ON p.file_id = up.id WHERE p.user_id IS NOT NULL
-		UNION SELECT p.user_id FROM up CROSS JOIN purged_permissions p ON p.file_id = up.id WHERE p.user_id IS NOT NULL`, item.id)
+		UNION SELECT p.user_id FROM up CROSS JOIN purged_permissions p ON p.file_id = up.id WHERE p.user_id IS NOT NULL
+		UNION SELECT v.user_id FROM up CROSS JOIN place_viewers v ON v.file_id = up.id WHERE v.user_id <> ''
+		UNION SELECT r.kept ->> '$.user_id' FROM up CROSS JOIN purged_rows r ON r.file_id = up.id WHERE r.source = 'place_viewers' AND r.kept ->> '$.user_id' <> ''`, item.id)
 	if err != nil || item.drive == "" {
 		return people, err
 	}

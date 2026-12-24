@@ -11,6 +11,7 @@ import styles from "./ChartPanelMenus.module.css";
 import phoneStyles from "./ChartPhoneMenu.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { Backdrop } from "@/lib/overlayLayer";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 /**
  * The pieces a chart's settings are made of: a row with an icon, its name,
@@ -241,7 +242,7 @@ export function ChartChoiceList({ label, options, value, onPick, marker, search:
     const rank = filter.rank(option.value, needle);
     return rank === undefined ? [] : [{ option, rank, at }];
   }).sort((one, other) => one.rank - other.rank || one.at - other.at).map(({ option }) => option)
-    : options.filter((option) => option.label.toLocaleLowerCase().includes(needle));
+    : options.filter((option) => asName(option.label).toLocaleLowerCase().includes(needle));
   const menu = useNativeMenu({ items: [...shown], open: true, menuRef: ref, label, keyOf: (option) => option.value,
     textOf: (option) => option.label, onAction: (option) => onPick(option.value), focusOwnerRef: search ? searchRef : undefined,
     disabledKeys: shown.filter((option) => option.disabled).map((option) => option.value),

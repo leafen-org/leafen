@@ -15,9 +15,11 @@ import (
 // databases brings them back (planPageHistoryDatabaseRestore). Their IDs are
 // the views' own, so a tab chosen there is the person's view of the
 // database. A version that kept no views of the block (one from before the
-// history kept views) reads none.
+// history kept views) reads none. The order each gives its rows is noted in
+// orders, by its ID.
 func pageHistoryVersionViews(
 	blockID string, entry structuralBlockMetadata, states map[string]pageHistoryDatabaseState,
+	orders map[string]databaseNaturalOrder,
 ) ([]pageHistoryDatabaseViewWire, bool) {
 	content, read := pageHistoryDatabaseContent(entry)
 	if !read {
@@ -55,6 +57,7 @@ func pageHistoryVersionViews(
 		if dashboardWidgetOwner([]byte(config)) != "" {
 			continue
 		}
+		orders[entry.view.ID] = parseDatabaseNaturalOrder(config)
 		views = append(views, pageHistoryDatabaseViewWire{
 			ID: entry.view.ID, Name: entry.view.Name, Type: entry.view.Type, PropertyWidths: pageHistoryViewPropertyWidths(config),
 			DataSourceID: entry.sourceID, Display: pageHistoryViewDisplay(config),

@@ -269,7 +269,7 @@ function SelectionSheet({ sheet, adapter, onClose, onColor, onLink }: {
 function useColorName() {
   const { t } = useTranslation(["editor", "blockHandle"]);
   return (token: string) => token === "default_background" ? t("blockHandle:colorMenu.defaultBackground")
-    : token.endsWith("_background") ? t(`blockHandle:colors.${token}`) : t("blockHandle:menu.textColorNamed", { color: t(`blockHandle:colors.${token}`) });
+    : token.endsWith("_background") ? t(`blockHandle:colors.${token}`) : t(`blockHandle:textColors.${token}`);
 }
 
 /**

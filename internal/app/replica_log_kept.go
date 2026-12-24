@@ -73,9 +73,10 @@ func replicaLogHeld(app core.App, logBytes int64) bool {
 	return logBytes < replicaLogHoldMostBytes && time.Now().Before(hold.until)
 }
 
-// releaseReplicaLog lets the checkpoints go: the replica has opened the file,
-// or none sends from here.
-func releaseReplicaLog(app core.App) {
+// releaseReplicaLog lets the checkpoints go: the replica has opened the files
+// and runs, or none sends from here.
+func releaseReplicaLog(app core.App, runs bool) {
+	datafiles.ReplicaRuns(runs)
 	hold := replicaLogHoldOf(app)
 	hold.once.Do(func() {})
 	hold.mu.Lock()

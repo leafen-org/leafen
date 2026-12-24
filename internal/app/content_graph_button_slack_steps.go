@@ -25,12 +25,16 @@ import (
 // refuseGraphChangeBeforeSaving is why a content change is refused for what it
 // holds before its transaction: a row's presentation
 // (refuseRowPresentationChanges), a block under one that takes none
-// (refuseBlocksUnderLeafBlocks), or a button's Slack step that can't post.
+// (refuseBlocksUnderLeafBlocks), a block turned into a kind that loses what it
+// holds (refuseBlockTurnsThatLose), or a button's Slack step that can't post.
 func refuseGraphChangeBeforeSaving(request *http.Request, app core.App, pageID string, input graphMutationInput) error {
 	if err := refuseRowPresentationChanges(app, pageID, input); err != nil {
 		return err
 	}
 	if err := refuseBlocksUnderLeafBlocks(app, pageID, input); err != nil {
+		return err
+	}
+	if err := refuseBlockTurnsThatLose(app, pageID, input.Operations); err != nil {
 		return err
 	}
 	return refuseButtonSlackSteps(request, app, pageID, input)

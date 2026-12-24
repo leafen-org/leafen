@@ -21,7 +21,8 @@ import (
 // runner gives each such database its block: a page holding nothing else
 // becomes its full-page database, as the import now makes, and any other
 // page shows it as an inline database at the end of its body. The import's
-// databases are known by the place it gave their first view. A database it
+// databases are known by the place it gave their first view. One in the trash
+// of deleted databases, which has no block either, stays there. A database it
 // can't fill waits for the next archive import.
 
 const (
@@ -142,6 +143,7 @@ func loadUnshownImportedDatabases(ctx context.Context, app core.App, limit int) 
 				SELECT 1 FROM {{leafen_database_container_sources}} AS [[member]]
 				WHERE [[member]].[[data_source_id]] = [[source]].[[id]]
 			)
+			AND NOT ` + databaseSourceDeletedSQL("[[source]].[[id]]") + `
 			AND NOT EXISTS (
 				SELECT 1 FROM {{leafen_database_mutation_jobs}} AS [[deletion]]
 				WHERE [[deletion]].[[target_kind]] = 'source' AND [[deletion]].[[target_id]] = [[source]].[[id]]

@@ -1,14 +1,13 @@
 {
   "buttons": {
-    "addBlockBelow": "Kliknutím přidáte blok pod ním, kliknutím s {{key}} blok nad ním",
-    "dragHint": "Přetažením přesunout, kliknutím otevřít nabídku",
-    "clickHint": "Kliknutím otevřete nabídku",
-    "closeBlockActions": "Zavřít akce bloku"
+    "addBlockBelow": "Kliknutím přidáte blok níže, kliknutím s {{key}} blok výše",
+    "dragHint": "Přetažením přesunete, kliknutím otevřete nabídku",
+    "clickHint": "Kliknutím otevřete nabídku"
   },
   "menu": {
     "ariaLabel": "Akce bloku",
     "phoneTitle": "Akce",
-    "insertBelow": "Vložit pod",
+    "insertBelow": "Vložit níže",
     "duplicate": "Duplikovat",
     "turnInto": "Převést na",
     "turnIntoMention": "Převést na zmínku",
@@ -21,7 +20,7 @@
     "copyAllLinks": "Kopírovat odkazy na všechny",
     "moveTo": "Přesunout do",
     "comment": "Komentovat",
-    "unsyncSyncedBlock": "Odpojit",
+    "unsyncSyncedBlock": "Zrušit synchronizaci",
     "unsyncAllSyncedBlocks": "Zrušit synchronizaci všech",
     "color": "Barva",
     "phoneColorTitle": "Barva bloku",
@@ -51,7 +50,6 @@
     "turnIntoInline": "Převést na vloženou databázi",
     "turnIntoDatabase": "Převést na databázi",
     "searchActions": "Hledat akce…",
-    "textColorNamed": "Text: {{color}}",
     "textDirection": "Směr textu",
     "suggestEdits": "Navrhnout úpravy",
     "headerRow": "Řádek záhlaví",
@@ -109,7 +107,7 @@
     "title": "Alternativní text",
     "badgeHint": "Kliknutím zobrazíte a upravíte alternativní text",
     "windowHelp": "Alternativní text popisuje obrázek pro nevidomé a slabozraké, aby mohli stránku také používat.",
-    "windowPlaceholder": "Přidat alternativní text",
+    "windowPlaceholder": "Přidejte alternativní text",
     "add": "Přidat alternativní text",
     "addShort": "ALT"
   },
@@ -194,7 +192,7 @@
   },
   "crop": {
     "ratio": "Poměr stran",
-    "free": "Volný tvar",
+    "free": "Volný poměr",
     "circle": "Kruh",
     "square": "Čtverec",
     "original": "Původní obrázek k úpravě",
@@ -232,12 +230,24 @@
     "tooLargeToTurn": "Příliš velké pro převedení najednou."
   },
   "tip": {
-    "click": "Klikněte",
-    "below": "pro přidání níže",
-    "optionClick": "{{key}}-klikněte",
+    "click": "Kliknutím",
+    "below": "přidáte níže",
+    "optionClick": "Kliknutím s {{key}}",
     "optionKey": "Option",
-    "above": "pro přidání výše",
-    "drag": "Přetažením <note>přesunout</note>",
-    "menu": "Klikněte <note>nebo</note> stiskněte <kbd>{{key}}</kbd> <note>pro otevření nabídky</note>"
+    "above": "přidáte výše",
+    "drag": "Přetažením <note>přesunete</note>",
+    "menu": "Kliknutím <note>nebo</note> <kbd>{{key}}</kbd> <note>otevřete nabídku</note>"
+  },
+  "textColors": {
+    "default": "Výchozí text",
+    "gray": "Šedý text",
+    "brown": "Hnědý text",
+    "orange": "Oranžový text",
+    "yellow": "Žlutý text",
+    "green": "Zelený text",
+    "blue": "Modrý text",
+    "purple": "Fialový text",
+    "pink": "Růžový text",
+    "red": "Červený text"
   }
 }

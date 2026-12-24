@@ -24,12 +24,15 @@ func pageCreationInputProblem(input pageCreationAdmissionInput) string {
 	}
 	for _, field := range []struct {
 		name, value string
+		most        int
 		required    bool
 	}{
-		{"workspaceId", input.WorkspaceID, true}, {"teamspaceId", input.TeamspaceID, false},
-		{"parentId", input.ParentID, false}, {"anchorBlockId", input.AnchorBlockID, false},
+		{"workspaceId", input.WorkspaceID, maxWorkspacePermissionIdentifierLength, true},
+		{"teamspaceId", input.TeamspaceID, maxWorkspacePermissionIdentifierLength, false},
+		{"parentId", input.ParentID, maxWorkspacePermissionIdentifierLength, false},
+		{"anchorBlockId", input.AnchorBlockID, maxGraphBlockIdentifierLength, false},
 	} {
-		if problem := identifierFieldProblem(field.name, field.value, maxWorkspacePermissionIdentifierLength, field.required); problem != "" {
+		if problem := identifierFieldProblem(field.name, field.value, field.most, field.required); problem != "" {
 			return problem
 		}
 	}

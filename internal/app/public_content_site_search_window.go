@@ -22,7 +22,7 @@ func loadPublicContentSearchRows(
 	query, sort, cursor string,
 ) ([]storedPublicContentPage, error) {
 	// A body holds the query's keywords as the app's search reads them; a query of no word, nothing.
-	loose := strings.TrimSpace(workspaceSearchMatchFor(query).Loose)
+	loose := strings.TrimSpace(workspaceSearchMatchFor(foldSearchText(query)).Loose)
 	bodies := &publicSiteSearchBodies{app: app, authorization: authorization, loose: loose}
 	if _, byTime := publicSiteSearchTimeOrders[sort]; byTime {
 		return loadPublicSiteSearchRowsByTime(app, authorization, query, bodies, sort, cursor)
@@ -93,14 +93,14 @@ func loadPublicSiteSearchMembers(
 			AND [[member]].[[state]] = 'complete' AND ` + publicRootShownSQL("[[member]]") + `
 			AND [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
 			AND [[page]].[[notion_import_staging]] = 0 AND [[page]].[[in_trash]] = 0
-			AND (instr(lower([[page]].[[title]]), lower({:query})) > 0) = ({:part} = '0')
+			AND (instr(leafen_folded([[page]].[[title]]), {:query}) > 0) = ({:part} = '0')
 			AND ({:part} = '0' OR [[page]].[[data_source_id]] = '')
 			AND ([[member]].[[position]] || char(0) || [[member]].[[page_id]]) > {:cursor}
 		ORDER BY [[member]].[[position]], [[member]].[[page_id]] LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"authorityId": authorization.AuthorityID, "rootPageId": authorization.RootPageID, "rootContainerId": authorization.RootContainerID,
 		"sourceRevision": authorization.SourceRevision, "workspaceId": authorization.WorkspaceID,
-		"ownerId": authorization.Workspace.GetString("owner"), "query": query,
+		"ownerId": authorization.Workspace.GetString("owner"), "query": foldSearchText(query),
 		"part": part, "cursor": from, "limit": limit,
 	}).All(&window)
 	return window, err

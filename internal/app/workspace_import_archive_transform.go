@@ -220,8 +220,9 @@ func workspaceImportArchiveTableParentAndFirstRow(
 
 func (w *workspaceImportArchiveChunkWriter) flush(last bool) error {
 	// A bundle with nothing in it, a moved workspace without pages, is one
-	// empty last chunk.
-	if len(w.pending) == 0 && (!last || w.index != 0) {
+	// empty last chunk; so is the end of one whose last entities were left
+	// out.
+	if len(w.pending) == 0 && !last {
 		return workspaceImportInputError()
 	}
 	chunk := workspaceImportStagedChunk{

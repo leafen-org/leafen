@@ -9,10 +9,11 @@ import { Check, Field, MessageField, nameOf, ShareWindow } from "./parts";
 import { keyOf, PeopleField, type Chip } from "./PeopleField";
 import { driveRoles, roleName } from "./roles";
 import { sharingApi } from "./sharingApi";
+import { listed } from "../i18n/joined";
 
 /** Says whom a letter couldn't go to, when that is why it was refused. */
 export function notSentLine(error: unknown): string | null {
-  return error instanceof ApiError && error.about.length ? t("share.notSent", { who: error.about.join(", ") }) : null;
+  return error instanceof ApiError && error.about.length ? t("share.notSent", { who: listed(error.about) }) : null;
 }
 
 function chipFor(perm: Permission): Chip {
@@ -46,7 +47,7 @@ export function LetterPage({ item, people, title, inDrive = false, onBack }: {
     try {
       const { notSent } = await sharingApi.write(item.id, { to: chips.filter((chip) => !chip.groupId).map(keyOf), groupIds: chips.flatMap((chip) => chip.groupId ?? []), subject, message, copyToMe: copy });
       closeDialog();
-      notify(notSent.length ? t("share.notSent", { who: notSent.join(", ") }) : t("share.letterSent"));
+      notify(notSent.length ? t("share.notSent", { who: listed(notSent) }) : t("share.letterSent"));
     } catch (refused) {
       const line = notSentLine(refused);
       if (!line) fail(refused);
@@ -59,7 +60,6 @@ export function LetterPage({ item, people, title, inDrive = false, onBack }: {
       title={title} onBack={onBack} busy={!people}
       foot={
         <>
-          <span className="grow" />
           <button className="text-button" onClick={onBack ?? closeDialog}>
             {t("share.cancel")}
           </button>
@@ -82,7 +82,7 @@ export function LetterPage({ item, people, title, inDrive = false, onBack }: {
         })}
         <Check checked={copy} label={t("share.copyToMe")} onChange={setCopy} />
       </div>
-      <PeopleField label={t("share.letterTo")} chips={chips} onChips={setChips} focus={false} />
+      <PeopleField label={t("share.letterTo")} chips={chips} onChips={setChips} focus={people !== null && !others.length} />
       <Field label={t("share.subject")} filled={Boolean(subject)}>
         <input aria-label={t("share.subject")} value={subject} onChange={(event) => setSubject(event.target.value)} />
       </Field>

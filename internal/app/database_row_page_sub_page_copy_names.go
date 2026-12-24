@@ -28,6 +28,10 @@ func nameRowPageSubPageCopies(app core.App, actorID, pageID string, jobIDs []str
 		return nil
 	}
 	return app.RunInTransaction(func(txApp core.App) error {
+		completed, err := completedPageCopies(txApp, jobIDs)
+		if err != nil {
+			return err
+		}
 		page, err := txApp.FindRecordById(pagesCollection, pageID)
 		if err != nil {
 			return err
@@ -47,9 +51,9 @@ func nameRowPageSubPageCopies(app core.App, actorID, pageID string, jobIDs []str
 		}
 		sort.Strings(ids)
 		mappings := func(pageIDs, blockIDs map[string]struct{}) (map[string]string, map[string]string, error) {
-			return rowPageSubPageCopyMappings(txApp, jobIDs, pageIDs, blockIDs)
+			return rowPageSubPageCopyMappings(txApp, completed, pageIDs, blockIDs)
 		}
-		operations, err := rowPageSubPageCopyNameOperations(txApp, pageID, page.GetString("owner"), ids, metadata, mappings)
+		operations, err := rowPageSubPageCopyNameOperations(txApp, pageID, page.GetString("owner"), ids, completed, metadata, mappings)
 		if err != nil {
 			return err
 		}
@@ -65,25 +69,28 @@ func nameRowPageSubPageCopies(app core.App, actorID, pageID string, jobIDs []str
 	})
 }
 
-// rowPageSubPageCopyMappings names the copies the sub-pages' copies made of
-// the pages and row pages (pages) and of the blocks (blocks) among these;
-// a copy that failed names none, its link staying as it was.
-func rowPageSubPageCopyMappings(
-	app core.App, jobIDs []string, pageIDs, blockIDs map[string]struct{},
-) (map[string]string, map[string]string, error) {
-	pages, blocks := map[string]string{}, map[string]string{}
+// completedPageCopies are those of the page duplications jobIDs that made
+// their copy; one that failed names none, a link to it staying as it was.
+func completedPageCopies(app core.App, jobIDs []string) ([]string, error) {
 	encoded, err := json.Marshal(jobIDs)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	completed := []string{}
-	if err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[job_id]] FROM {{leafen_page_duplication_jobs}}
 		WHERE [[job_id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[phase]] = 'completed'
 		ORDER BY [[job_id]]
-	`).Bind(dbx.Params{"ids": string(encoded)}).Column(&completed); err != nil {
-		return nil, nil, err
-	}
+	`).Bind(dbx.Params{"ids": string(encoded)}).Column(&completed)
+	return completed, err
+}
+
+// rowPageSubPageCopyMappings names the copies the sub-pages' copies made of
+// the pages and row pages (pages) and of the blocks (blocks) among these.
+func rowPageSubPageCopyMappings(
+	app core.App, completed []string, pageIDs, blockIDs map[string]struct{},
+) (map[string]string, map[string]string, error) {
+	pages, blocks := map[string]string{}, map[string]string{}
 	for _, jobID := range completed {
 		found, err := pageDuplicationMentionTargetMappings(app, jobID, referenceIDs(pageIDs))
 		if err != nil {
@@ -103,20 +110,27 @@ func rowPageSubPageCopyMappings(
 }
 
 // rowPageSubPageCopyNameOperations are the changes that point the rich text
-// the page's blocks ids hold in their own content at the copies.
+// the page's blocks ids hold in their own content, and their buttons' steps,
+// at the copies the page duplications completed made.
 func rowPageSubPageCopyNameOperations(
-	app core.App, pageID, ownerID string, ids []string, metadata map[string]structuralBlockMetadata,
+	app core.App, pageID, ownerID string, ids, completed []string, metadata map[string]structuralBlockMetadata,
 	mappings func(pageIDs, blockIDs map[string]struct{}) (map[string]string, map[string]string, error),
 ) ([]graphOperation, error) {
 	references := pageDuplicationReferenceSet{
 		pageIDs: map[string]struct{}{}, blockIDs: map[string]struct{}{},
 		dataSourceIDs: map[string]struct{}{}, viewIDs: map[string]struct{}{},
 	}
+	stepNames := buttonStepNames{}
 	for _, id := range ids {
 		collectPageDuplicationReferences(metadata[id].Content, false, &references)
+		stepNames.collect(metadata[id].Content)
 	}
 	pages, blocks, err := mappings(references.pageIDs, references.blockIDs)
-	if err != nil || len(pages)+len(blocks) == 0 {
+	if err != nil {
+		return nil, err
+	}
+	steps, err := stepNames.copies(app, completed...)
+	if err != nil || len(pages)+len(blocks) == 0 && steps.none() {
 		return nil, err
 	}
 	operations := []graphOperation{}
@@ -131,6 +145,7 @@ func rowPageSubPageCopyNameOperations(
 			return nil, err
 		}
 		rewritePageDuplicationReferences(content, false, pages, blocks, map[string]string{}, map[string]string{})
+		steps.rewrite(content)
 		after, err := json.Marshal(content)
 		if err != nil {
 			return nil, err

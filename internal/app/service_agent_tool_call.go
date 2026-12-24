@@ -73,7 +73,7 @@ func callServiceAgentTool(ctx context.Context, app core.App, authority mcpAuthor
 			made.Header = http.Header{}
 		}
 		made.Header.Set(userKeyConfirmationHeader, approval)
-		return callServiceAgentRouteAsks(runServiceAgentToolRequest(ctx, app, authority, made), func(id string) string {
+		return callServiceAgentRouteAsks(runServiceAgentToolRequest(ctx, app, authority, found.tool, made), func(id string) string {
 			return mcpPassYesOn(ctx, found.tool.Name, serviceAgentApprovalArgument, id, found.tool.Top)
 		})
 	}
@@ -84,7 +84,7 @@ func callServiceAgentTool(ctx context.Context, app core.App, authority mcpAuthor
 			return answer
 		}
 	}
-	return runServiceAgentToolRequest(ctx, app, authority, made)
+	return runServiceAgentToolRequest(ctx, app, authority, found.tool, made)
 }
 
 // serviceAgentToolRequest is the request one of a tool's makers (its Request,
@@ -93,7 +93,12 @@ func callServiceAgentTool(ctx context.Context, app core.App, authority mcpAuthor
 func serviceAgentToolRequest(ctx context.Context, found serviceAgentTool,
 	maker func(context.Context, json.RawMessage) (*http.Request, error), input json.RawMessage) (*http.Request, error) {
 	made, err := maker(ctx, input)
-	if err != nil {
+	switch {
+	case err != nil && mcpSaysItsCode(err):
+		// The server's own word on what the call named — an upload that isn't
+		// there, one the connection may not read — is the refusal already.
+		return nil, err
+	case err != nil:
 		return nil, mcpInvalid("%s", err.Error())
 	}
 	if made != nil && (made.URL == nil || !serviceAgentToolRoute(found.service, made.URL.Path)) {
@@ -108,15 +113,24 @@ func serviceAgentToolBroken(found serviceAgentTool, does string) error {
 }
 
 // runServiceAgentToolRequest runs a request a tool made through the server's
-// own routes under the connection's key, its answer the tool's.
-func runServiceAgentToolRequest(ctx context.Context, app core.App, authority mcpAuthority, made *http.Request) *mcp.CallToolResult {
-	var body []byte
+// own routes under the connection's key, its answer the tool's. A body whose
+// length the tool gives goes on as the route reads it — an uploaded file from
+// where it is kept (agenttools.Upload.Request) —, any other is read whole
+// for its length first. An answer that refuses what was asked is the tool's
+// error, whether its status says so or its body (agenttools.Tool.Refused): an
+// agent whose program goes by that mark took a message refused for one sent.
+func runServiceAgentToolRequest(ctx context.Context, app core.App, authority mcpAuthority, tool agenttools.Tool,
+	made *http.Request) *mcp.CallToolResult {
+	body := innerRequestBody{Reader: http.NoBody}
 	if made.Body != nil {
-		var err error
-		body, err = io.ReadAll(made.Body)
-		_ = made.Body.Close()
-		if err != nil {
-			return serviceAgentToolRefusal(failedBecause(errMCPToolFailed, err))
+		defer made.Body.Close()
+		body = innerRequestBody{Reader: made.Body, length: made.ContentLength}
+		if body.length <= 0 {
+			whole, err := io.ReadAll(made.Body)
+			if err != nil {
+				return serviceAgentToolRefusal(failedBecause(errMCPToolFailed, err))
+			}
+			body = innerRequestBytes(whole)
 		}
 	}
 	result, err := serveInnerOperation(withOperationAnswerDownloads(ctx, app), mcpNativeKey(authority), made.Method,
@@ -135,7 +149,7 @@ func runServiceAgentToolRequest(ctx context.Context, app core.App, authority mcp
 		return serviceAgentToolRefusal(failedBecause(errMCPToolFailed, err))
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: data}}, StructuredContent: result,
-		IsError: operationAnswerFailed(result.Status)}
+		IsError: operationAnswerFailed(result.Status) || tool.Refused != nil && tool.Refused(result.Body)}
 }
 
 // serviceAgentToolRoute says whether a path is one of the service's own
@@ -216,7 +230,7 @@ func checkServiceAgentTool(ctx context.Context, app core.App, authority mcpAutho
 	if !serviceRequestReads(found.service, made) {
 		return nil, serviceAgentToolBroken(found, "checks with a request that may change what the service keeps")
 	}
-	answer := runServiceAgentToolRequest(ctx, app, authority, made)
+	answer := runServiceAgentToolRequest(ctx, app, authority, found.tool, made)
 	if result, ran := answer.StructuredContent.(nativeOperationResult); ran &&
 		(result.Status == http.StatusNotFound || result.Status == http.StatusForbidden) {
 		return answer, nil
@@ -241,7 +255,7 @@ func serviceAgentToolAsk(app core.App, authority mcpAuthority, found serviceAgen
 	final := kind == agenttools.AskDelete
 	effect := mcpActionAskEffect("", string(kind), nil, final, authority.Agent, language)
 	if kind == agenttools.AskMembers {
-		effect = strings.Join([]string{serviceAgentAskMembers.in(language), mcpActionAskChangedBack.in(language),
+		effect = strings.Join([]string{serviceAgentAskMembers.in(language), mcpActionAskChangedBack.In(language),
 			mcpActionAskEffect("", "", nil, false, authority.Agent, language)}, " ")
 	}
 	question := append([]string{fmt.Sprintf(serviceAgentAskDo.in(language), serviceCalled(found.service), firstNonempty(found.tool.Title, found.tool.Name))},

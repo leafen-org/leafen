@@ -15,16 +15,16 @@
     },
     {
       "title": "Dovolite javni naslov",
-      "caption": "Nato Leafen prikaže korak, ki dovoli javni naslov; v brskalniku pritisnete „Open Tailscale“, da se odpre njegova stran. Na telefonu skenirate novo kodo QR."
+      "caption": "Nato Leafen prikaže korak, ki dovoli javni naslov; v brskalniku pritisnete »Odpri Tailscale«, da se odpre njegova stran. Na telefonu skenirate novo kodo QR."
     },
     {
       "title": "Vklopite HTTPS in Funnel",
-      "caption": "Ko so vključena potrdila HTTPS in Funnel, se dotaknete modrega gumba. Ime naslova se zapiše v javne dnevnike potrdil."
+      "caption": "Ko so potrdila HTTPS in Funnel vklopljeni, se dotaknete modrega gumba. Ime naslova se zapiše v javne dnevnike potrdil."
     },
     {
       "title": "Vaš javni naslov",
       "caption": "V nekaj sekundah Leafen prikaže javni naslov, prek katerega se povezujejo telefoni in agenti na internetu."
     }
   ],
-  "shows": "Kaj sledi na telefonu in v Tailscale"
+  "shows": "Kaj sledi na telefonu in v storitvi Tailscale"
 }

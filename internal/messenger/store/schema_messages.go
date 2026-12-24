@@ -3,13 +3,13 @@ package store
 // stepMessages is the messages and what hangs on them.
 //
 // A message's address is its conversation and its time (ts): the time is kept
-// as whole microseconds since 1970, which the Web API writes as Slack does,
-// seconds and six digits after the point ("1797064696.615409"); it is unique
-// in its conversation and rises with each message (postTime). A thread's
-// parent has thread_ts equal to its own ts, a reply an earlier one; a reply
-// also sent to the channel shows in the channel's view too. The parent keeps
-// its thread's count, its repliers in the order they first replied and its
-// newest reply, written with each reply.
+// as whole microseconds since 1970, which the Web API writes in seconds and six
+// digits after the point ("1797064696.615409"); it is unique in its
+// conversation and rises with each message (postTime). A thread's parent has
+// thread_ts equal to its own ts, a reply an earlier one; a reply also sent to
+// the channel shows in the channel's view too. The parent keeps its thread's
+// count, its repliers in the order they first replied and its newest reply,
+// written with each reply.
 //
 // A deleted message keeps its row, emptied, until retention and legal holds
 // let the clean-up remove it; the clean-up gives the same result however often

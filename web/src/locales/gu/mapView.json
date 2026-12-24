@@ -4,7 +4,7 @@
   "roleDescription": "નકશો",
   "zoomIn": "ઝૂમ ઇન કરો",
   "zoomOut": "ઝૂમ આઉટ કરો",
-  "pinLimit_one": "{{count}} સ્થળમાંથી પહેલું {{shown}} બતાવી રહ્યા છીએ",
-  "pinLimit_other": "{{count}} સ્થળોમાંથી પહેલાં {{shown}} બતાવી રહ્યા છીએ",
-  "naturalEarth": "નેચરલ અર્થ"
+  "pinLimit_one": "{{count}} સ્થળમાંથી પહેલું {{shown}} બતાવાય છે",
+  "pinLimit_other": "{{count}} સ્થળોમાંથી પહેલાં {{shown}} બતાવાય છે",
+  "naturalEarth": "Natural Earth"
 }

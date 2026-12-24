@@ -35,8 +35,11 @@ type workspaceMarkdownReplaceLease struct {
 	WorkspaceID  string `db:"workspace_id"`
 	PageRevision int    `db:"page_revision"`
 	PageCursor   int    `db:"page_cursor"`
+	Created      int64  `db:"created"`
 }
 
+// workspaceMarkdownReplaceSnapshot is a block of the page as a replacement an
+// earlier release began kept it before taking it out (workspace_import_replace_cleanup.go).
 type workspaceMarkdownReplaceSnapshot struct {
 	BlockID  string `db:"block_id"`
 	ParentID string `db:"parent_id"`
@@ -54,12 +57,12 @@ func (r *durableJobRunner) createWorkspaceMarkdownReplace(event *core.RequestEve
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
-	authorization, err := authorizePage(event.App, user.Id, pageID, permissionWorkspaceWrite)
-	if isPermissionDenied(err) || (err == nil && authorization.Workspace.WorkspaceID != workspaceID) {
+	// Markdown takes the place of a page's body, as a database page's body
+	// takes it under its row's permission, while the page takes changes
+	// (workspace_import_target_gone.go): asked as an append is.
+	authorization, err := admitWorkspaceImportTarget(event.App, user.Id, workspaceID, pageID, "")
+	if isPermissionDenied(err) {
 		return workspaceImportPageRefused(event, user.Id, pageID, err, "authorize-replace")
-	}
-	if err == nil {
-		err = workspaceImportTargetGone(event.App, pageID)
 	}
 	if err != nil {
 		return workspaceImportAPIError(event, err, "authorize-replace")
@@ -95,11 +98,20 @@ func workspaceMarkdownReplacePrefix(jobID string) string {
 	return workspaceMarkdownReplaceBlockPrefix + jobID + "-"
 }
 
+// workspaceMarkdownReplaceLeaseHeldSQL holds for a replacement's hold on
+// its page (the lease row aliased) while its import is under way: however
+// the import ends, its hold goes with it, a row left behind by an end that
+// didn't take it out included (workspace_import_failure.go).
+func workspaceMarkdownReplaceLeaseHeldSQL(lease string) string {
+	return `EXISTS (SELECT 1 FROM {{leafen_jobs}} AS [[lease_job]]
+		WHERE [[lease_job]].[[id]] = ` + lease + `.[[job_id]] AND [[lease_job]].[[status]] = 'queued')`
+}
+
 func workspaceMarkdownReplacePageLeased(app core.App, pageID, allowedJobID string) (bool, error) {
 	var jobID string
 	err := app.DB().NewQuery(`
-		SELECT [[job_id]] FROM {{leafen_workspace_import_replace_leases}}
-		WHERE [[page_id]] = {:pageId}
+		SELECT [[lease]].[[job_id]] FROM {{leafen_workspace_import_replace_leases}} AS [[lease]]
+		WHERE [[lease]].[[page_id]] = {:pageId} AND ` + workspaceMarkdownReplaceLeaseHeldSQL("[[lease]]") + `
 	`).Bind(dbx.Params{"pageId": pageID}).Row(&jobID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
@@ -118,10 +130,7 @@ func refuseWhileWorkspaceMarkdownReplaces(app core.App, pageID, allowedJobID str
 		return err
 	}
 	if leased {
-		return graphConflictError(
-			errorCodeWorkspaceImportTargetNotFresh,
-			"Other changes can't be applied while the page content is being replaced.",
-		)
+		return refusalOnPage(pageReplacingError(), pageID)
 	}
 	return nil
 }
@@ -132,6 +141,13 @@ func insertWorkspaceMarkdownReplaceLease(
 	authorization pageAuthorization,
 	created int64,
 ) error {
+	// A hold its ended import left behind holds nothing.
+	if _, err := app.DB().NewQuery(`
+		DELETE FROM {{leafen_workspace_import_replace_leases}} AS [[lease]]
+		WHERE [[lease]].[[page_id]] = {:pageId} AND NOT ` + workspaceMarkdownReplaceLeaseHeldSQL("[[lease]]") + `
+	`).Bind(dbx.Params{"pageId": authorization.Page.Id}).Execute(); err != nil {
+		return err
+	}
 	_, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_workspace_import_replace_leases}}
 			([[job_id]], [[page_id]], [[owner]], [[workspace_id]], [[page_revision]], [[page_cursor]], [[created]])
@@ -167,7 +183,7 @@ func authorizeWorkspaceMarkdownReplace(
 func loadWorkspaceMarkdownReplaceLease(app core.App, job storedJob) (workspaceMarkdownReplaceLease, error) {
 	lease := workspaceMarkdownReplaceLease{}
 	if err := app.DB().NewQuery(`
-		SELECT [[job_id]], [[page_id]], [[owner]], [[workspace_id]], [[page_revision]], [[page_cursor]]
+		SELECT [[job_id]], [[page_id]], [[owner]], [[workspace_id]], [[page_revision]], [[page_cursor]], [[created]]
 		FROM {{leafen_workspace_import_replace_leases}} WHERE [[job_id]] = {:jobId}
 	`).Bind(dbx.Params{"jobId": job.ID}).One(&lease); err != nil {
 		return lease, err
@@ -187,7 +203,7 @@ func authorizeWorkspaceMarkdownReplaceAs(
 	if err != nil {
 		return pageAuthorization{}, lease, err
 	}
-	authorization, err := subject.authorizePage(app, job.PageID, permissionWorkspaceWrite)
+	authorization, err := subject.authorizePageBody(app, job.PageID, permissionWorkspaceWrite)
 	if err != nil || authorization.Workspace.WorkspaceID != job.WorkspaceID ||
 		authorization.Workspace.OwnerID != lease.Owner ||
 		authorization.Page.GetInt("revision") != lease.PageRevision ||
@@ -245,95 +261,4 @@ func workspaceMarkdownReplaceMutationHooks(
 			return hex.EncodeToString(digest[:]), nil
 		},
 	}, nil
-}
-
-func (r *durableJobRunner) snapshotWorkspaceMarkdownReplace(
-	job storedJob,
-	payload workspaceImportJobPayload,
-) error {
-	if !payload.SourceVerified {
-		source, err := loadStoredWorkspaceImportSource(r.app, job.ID)
-		if err != nil {
-			return workspaceImportStateErrorAt("replace-source")
-		}
-		if err := verifyWorkspaceImportSource(r.app.DataDir(), source); err != nil {
-			return err
-		}
-	}
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, err := loadStoredJob(txApp, job.ID, job.Owner)
-		if err != nil || current.Status != durableJobStatusQueued {
-			return err
-		}
-		currentPayload, err := decodeWorkspaceImportPayload(current)
-		if err != nil || !currentPayload.ReplaceExistingPage || currentPayload.Phase != workspaceImportPhaseStaged ||
-			currentPayload.ReplaceSnapshotCursor != payload.ReplaceSnapshotCursor {
-			if err != nil {
-				return err
-			}
-			return workspaceImportStateErrorAt("replace-snapshot-frontier")
-		}
-		if currentPayload.CancelRequested {
-			currentPayload.Phase = workspaceImportPhaseCleanup
-			return r.updateWorkspaceImportPayload(
-				txApp, current, currentPayload, current.Cursor, current.Processed, false,
-			)
-		}
-		authorization, _, err := authorizeWorkspaceMarkdownReplace(txApp, current)
-		if err != nil {
-			return err
-		}
-		rows := []workspaceMarkdownReplaceSnapshot{}
-		err = txApp.DB().NewQuery(`
-			SELECT [[id]] AS [[block_id]], [[parent_id]], [[position]], [[type]], [[content]], '' AS [[text]],
-				'snapshot' AS [[state]]
-			FROM {{leafen_blocks}}
-			WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[id]] > {:cursor}
-			ORDER BY [[id]] LIMIT {:limit}
-		`).Bind(dbx.Params{
-			"owner": authorization.Workspace.OwnerID, "pageId": current.PageID,
-			"cursor": currentPayload.ReplaceSnapshotCursor, "limit": workspaceImportMutationTurnItems,
-		}).All(&rows)
-		if err != nil {
-			return err
-		}
-		if len(rows) == 0 {
-			currentPayload.SourceVerified = true
-			currentPayload.Phase = workspaceImportPhaseApply
-			return r.updateWorkspaceImportPayload(
-				txApp, current, currentPayload, current.Cursor, current.Processed, true,
-			)
-		}
-		documents := map[string]*notionYgoDocument{}
-		document, err := loadNotionYgoDocument(txApp, current.PageID, documents)
-		if err != nil {
-			return err
-		}
-		now := r.clock.now().UnixMilli()
-		for _, row := range rows {
-			row.Text = document.doc.GetText(ygoBlockTextRootPrefix + row.BlockID).ToString()
-			if _, err := txApp.DB().NewQuery(`
-				INSERT INTO {{leafen_workspace_import_replace_snapshots}}
-					([[job_id]], [[block_id]], [[owner]], [[workspace_id]], [[page_id]], [[parent_id]],
-					 [[position]], [[type]], [[content]], [[text]], [[state]], [[created]])
-				VALUES
-					({:jobId}, {:blockId}, {:owner}, {:workspaceId}, {:pageId}, {:parentId},
-					 {:position}, {:type}, {:content}, {:text}, 'snapshot', {:created})
-				ON CONFLICT ([[job_id]], [[block_id]]) DO NOTHING
-			`).Bind(dbx.Params{
-				"jobId": current.ID, "blockId": row.BlockID, "owner": authorization.Workspace.OwnerID,
-				"workspaceId": current.WorkspaceID, "pageId": current.PageID, "parentId": row.ParentID,
-				"position": row.Position, "type": row.Type, "content": row.Content,
-				"text": row.Text, "created": now,
-			}).Execute(); err != nil {
-				return err
-			}
-		}
-		currentPayload.SourceVerified = true
-		currentPayload.ReplaceSnapshotCursor = rows[len(rows)-1].BlockID
-		currentPayload.ReplaceSnapshotItems += len(rows)
-		return r.updateWorkspaceImportPayload(
-			txApp, current, currentPayload, current.Cursor, current.Processed, true,
-		)
-	})
 }

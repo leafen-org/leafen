@@ -6,29 +6,42 @@
 // looking at. Where the file is read and not edited, what was drawn first is
 // what is read. Where the opening waits for a save a page of the person's left
 // here to reach the drive, that is what is drawn meanwhile (looksAt).
+import { becameAddress } from "@leafen/shared-web/offlineMade";
 import { takeOpening } from "./openingBegun";
 import { prepareEngine, pressedPlace, readInLight, type EngineControl, type Kind, type Presses } from "./engine";
 import { editorTakes } from "./editorTakes";
+import type { Control } from "./engineCalls";
 import type { HeldKeys } from "./keptKeys";
 import { openFile, type Reached } from "./offline";
 import { engineBase, hangulBase } from "./packages";
 import { leftHere, same } from "./leftSaves";
+import { besideShown, foldSlides } from "./menus/besidePage";
 import { keptView } from "./menus/viewKept";
-import { canvasClear, engineRuler, placeEdited, sideOf, startCanvas } from "./pagePlace";
+import { canvasClear, commentsColumn, engineRuler, placeEdited, sideOf, startCanvas } from "./pagePlace";
 import { pictured } from "./pictured";
 import { readyLight } from "./read";
 import { driveFacts, type DriveFacts } from "./wopi";
 import "./first-look.css";
 import { followPlace } from "./tabPlace";
+import { takeFileLocale } from "./sheetFileLocale";
+import { knownBeside } from "./keptBeside";
+import { entriesOf, partOf } from "./zip";
 
 /**
  * Where the package is, what the drive keeps of the file and how to open it,
  * as the page began them as it started (begin.ts) — once: the editor's own
- * askings after it are its own —, else asked now.
+ * askings after it are its own —, else asked now. A workbook takes the locale
+ * kept with it, which what draws it first writes its numbers in; what the drive
+ * keeps beside the file is known to the page, for a copy it may make of it.
  */
 export async function begunOpening(fileId: string, hangul: boolean): Promise<[string | null, DriveFacts, () => Promise<Reached>]> {
+  // A file made on this device, opened again where it was once it is in the drive: there.
+  const there = await becameAddress(fileId, window.location.href);
+  if (there) return window.location.replace(there), new Promise(() => undefined);
   const taken = takeOpening(fileId);
   const [base, facts] = await Promise.all([taken?.base ?? (hangul ? hangulBase() : engineBase()), taken?.facts ?? driveFacts(fileId)]);
+  knownBeside(fileId, facts);
+  if (!hangul) takeFileLocale(facts);
   return [base, facts, async () => (await taken?.reached) ?? openFile(fileId)];
 }
 
@@ -111,6 +124,8 @@ export function firstLook(base: string, kind: Kind, bytes: () => Promise<Uint8Ar
   // Where the person presses in it, for an editor: what is typed next goes there.
   let presses: Presses | null = null;
   let pressed = false;
+  // What the editor keeps beside a document's page: the column of its comments, where it has any.
+  let beside = 0;
   const places = editing ? pressedPlace(base) : null;
   void places?.catch(() => undefined);
   // The editor's taking over, let go of where the file is read after all.
@@ -127,6 +142,7 @@ export function firstLook(base: string, kind: Kind, bytes: () => Promise<Uint8Ar
     if (!at || !under) return;
     // Pages to be edited are drawn at the size the editor will show them at, not as wide as the window.
     if (editing) at.dataset.fit = "down";
+    if (kind === "pptx") at.toggleAttribute("data-alone", !besideShown("pptx"));
     // Watched from before it shows: no press in it is missed.
     if (places) {
       const heard = (place: object | null) => ((pressed = true), keys()?.press(place));
@@ -135,11 +151,14 @@ export function firstLook(base: string, kind: Kind, bytes: () => Promise<Uint8Ar
       if (!part) at.addEventListener("pointerdown", () => heard(null));
     }
     // Placed as its first page comes, and again once all of it has: drawn in the middle first, it moved as it was shown.
-    const placed = editing && kind === "docx" && !gone ? standAsEdited(at) : null;
+    const placed = editing && kind === "docx" && !gone ? standAsEdited(at, { beside: () => beside }) : null;
     if (placed) unplace = placed.stop;
-    // A document's suggested changes shown, as the original's viewer and the editor's markup show them.
-    await readInLight(base, kind, await bytes(), name, language, at, under, { changes: true });
+    const content = await bytes();
+    const commented = placed && withComments(content).then((has) => void (beside = has ? commentsColumn : 0), () => undefined);
+    // A document's suggested changes shown, as the editor's markup shows them.
+    await readInLight(base, kind, content, name, language, at, under, { changes: true });
     tabsShown = !under.hidden;
+    await commented;
     placed?.place();
     if (gone) putAway();
   };
@@ -162,9 +181,11 @@ export function firstLook(base: string, kind: Kind, bytes: () => Promise<Uint8Ar
     },
     takeOver: (live, say) => {
       gone = true;
-      if (kind === "docx") clearOutline(root());
+      if (kind === "docx") clearOutline(root(), beside);
       say("under");
-      const mine: Promise<void> = pictured().then(() => {
+      // A deck's slides down its side folded away in it, where they are to be, before it is seen (menus/besidePage.ts).
+      const deck = kind === "pptx" && !besideShown("pptx") ? (globalThis as unknown as { deckcraft?: Control }).deckcraft : undefined;
+      const mine: Promise<void> = pictured(deck && (() => foldSlides(deck))).then(() => {
         if (taking !== mine || !live()) return;
         const at = root();
         unplace();
@@ -209,10 +230,11 @@ export function firstLook(base: string, kind: Kind, bytes: () => Promise<Uint8Ar
  * A document's page drawn for one who will edit it stands where its editor will draw it once the outline beside it has come
  * (pagePlace.ts placeEdited), not where it would move from as the editor comes: in the middle, or clear of the outline the
  * person keeps open or folded, past the ruler they keep. `previewed`, as the editor stands a page while its suggestions are
- * previewed settled, as the original's: with no ruler, in the middle of the room left of the scroll bar. Placed again as the
- * window changes.
+ * previewed settled: with no ruler, in the middle of the room left of the scroll bar. Placed again as the window changes.
+ * `beside` what the editor will keep beside the page.
  */
-export function standAsEdited(root: HTMLElement, { previewed = false }: { previewed?: boolean } = {}): { place: () => void; stop: () => void } {
+export function standAsEdited(root: HTMLElement, { previewed = false, beside = () => 0 }: { previewed?: boolean; beside?: () => number } = {}):
+  { place: () => void; stop: () => void } {
   let stopped = false;
   const wrapper = () => root.querySelector<HTMLElement>(":scope > .docx-wrapper");
   const place = () => {
@@ -223,9 +245,10 @@ export function standAsEdited(root: HTMLElement, { previewed = false }: { previe
     first.disconnect();
     box.style.removeProperty("inset-inline-start");
     const [ruler, side] = besidePage();
-    const left = previewed ? placeEdited(root.clientWidth, page.offsetWidth, 0, side) : placeEdited(stage.clientWidth, page.offsetWidth, ruler, side);
+    const left = previewed ? placeEdited(root.clientWidth, page.offsetWidth, 0, side)
+      : placeEdited(stage.clientWidth, page.offsetWidth, ruler, side, beside());
     const now = page.getBoundingClientRect().left - stage.getBoundingClientRect().left;
-    if (left > now) box.style.setProperty("inset-inline-start", `${left - now}px`);
+    if (Math.abs(left - now) > 0.5) box.style.setProperty("inset-inline-start", `${left - now}px`);
   };
   const first = new MutationObserver(place);
   first.observe(root, { childList: true, subtree: true });
@@ -242,15 +265,21 @@ export function standAsEdited(root: HTMLElement, { previewed = false }: { previe
 /** What stands beside a document's page in its editor, as the person keeps it: the ruler's width and the outline's. */
 const besidePage = (): [number, number] => {
   const kept = keptView("docx");
-  return [kept.ruler === false ? 0 : engineRuler, sideOf(kept.outline ?? true)];
+  return [kept.ruler === false ? 0 : engineRuler, sideOf(besideShown("docx"))];
 };
 
 /** The editor's page, about to be drawn under the one read, clear of the outline to come: it stood in the middle till that came. */
-function clearOutline(root: HTMLElement | null): void {
+function clearOutline(root: HTMLElement | null, beside: number): void {
   const page = root?.querySelector<HTMLElement>("section.docx");
   const stage = root?.parentElement;
   const canvas = stage?.querySelector("canvas");
-  if (page && stage && canvas) startCanvas(canvas, canvasClear(stage.clientWidth, page.offsetWidth, ...besidePage()));
+  if (page && stage && canvas) startCanvas(canvas, canvasClear(stage.clientWidth, page.offsetWidth, ...besidePage(), beside));
+}
+
+/** Whether a Word file has comments, which its editor shows in a column beside the page. */
+async function withComments(bytes: Uint8Array): Promise<boolean> {
+  const entry = entriesOf(bytes)?.find((one) => one.name === "word/comments.xml");
+  return Boolean(entry) && /<w:comment\b/u.test(new TextDecoder().decode(await partOf(bytes, entry!)));
 }
 
 /** The slide in view of a deck drawn to read, counted from 0: the first whose bottom is below the top third of the view. */

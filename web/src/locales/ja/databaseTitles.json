@@ -1,6 +1,5 @@
 {
-  "inlineDatabasePlaceholder": "新規データベース",
-  "sourcesAnd": "AND",
+  "inlineDatabasePlaceholder": "新しいデータベース",
   "sourcesMore_other": "{{names}}、他{{count}}件",
   "dashboardTitle": "新しいダッシュボード"
 }

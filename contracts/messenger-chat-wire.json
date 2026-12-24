@@ -10,7 +10,15 @@
     { "goName": "chatGetPermalink", "tsName": "getPermalink", "name": "chat.getPermalink", "answer": "ChatGetPermalinkAnswer" },
     { "goName": "chatScheduleMessage", "tsName": "scheduleMessage", "name": "chat.scheduleMessage", "answer": "ChatScheduleMessageAnswer" },
     { "goName": "chatScheduledMessagesList", "tsName": "scheduledMessagesList", "name": "chat.scheduledMessages.list", "answer": "ChatScheduledMessagesListAnswer" },
-    { "goName": "chatDeleteScheduledMessage", "tsName": "deleteScheduledMessage", "name": "chat.deleteScheduledMessage" }
+    { "goName": "chatDeleteScheduledMessage", "tsName": "deleteScheduledMessage", "name": "chat.deleteScheduledMessage" },
+    { "goName": "chatSendScheduledMessage", "tsName": "sendScheduledMessage", "name": "chat.sendScheduledMessage" },
+    { "goName": "chatShareMessage", "tsName": "shareMessage", "name": "chat.shareMessage", "answer": ["ChatPostMessageAnswer", "ChatScheduleMessageAnswer"] },
+    { "goName": "chatSentMessagesList", "tsName": "sentMessagesList", "name": "chat.sentMessages.list", "answer": "ChatSentMessagesListAnswer" },
+    { "goName": "chatNotifyAnyway", "tsName": "notifyAnyway", "name": "chat.notifyAnyway" },
+    { "goName": "chatDeleteAttachment", "tsName": "deleteAttachment", "name": "chat.deleteAttachment" },
+    { "goName": "chatInfos", "tsName": "infos", "name": "chat.infos", "answer": "ChatInfosAnswer" },
+    { "goName": "usersShareContact", "tsName": "shareContact", "name": "users.shareContact", "answer": "ChatPostMessageAnswer" },
+    { "goName": "filesShare", "tsName": "shareFile", "name": "files.share", "answer": "ChatPostMessageAnswer" }
   ],
   "records": [
     {
@@ -26,7 +34,7 @@
     {
       "goName": "chatMeMessageAnswer",
       "tsName": "ChatMeMessageAnswer",
-      "about": "What someone does, said of them: where and when — no message, as\nSlack's.",
+      "about": "What someone does, said of them: where and when — no message.",
       "fields": [
         { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
         { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" }
@@ -40,7 +48,7 @@
         { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
         { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
         { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
-        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "Omit<MessageObject, \"ts\">", "optional": true, "about": "The message without its ts, which stands beside it, as Slack's; none\nwhere another server holds the conversation: it is told there." }
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "Omit<MessageObject, \"ts\">", "optional": true, "about": "The message without its ts, which stands beside it; none where another\nserver holds the conversation: it is told there." }
       ]
     },
     {
@@ -57,6 +65,26 @@
       "about": "When a message shown one person alone was shown: it is kept nowhere.",
       "fields": [
         { "goName": "MessageTS", "jsonName": "message_ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "chatInfoWire",
+      "tsName": "ChatInfo",
+      "about": "A message asked about by where and when it is, as its reader reads it\nnow; no message where there is none for them — one they may not read and\none that is gone are told alike.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "ChannelName", "jsonName": "channel_name", "goType": "string", "tsType": "string", "optional": true, "about": "The channel's name; none for a direct message." },
+        { "goName": "IsPrivate", "jsonName": "is_private", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "*messageWire", "tsType": "MessageObject", "optional": true }
+      ]
+    },
+    {
+      "goName": "chatInfosAnswer",
+      "tsName": "ChatInfosAnswer",
+      "about": "The messages asked about, in their order.",
+      "fields": [
+        { "goName": "Messages", "jsonName": "messages", "goType": "[]chatInfoWire", "tsType": "ChatInfo[]" }
       ]
     },
     {
@@ -79,9 +107,19 @@
       ]
     },
     {
+      "goName": "chatSentMessagesListAnswer",
+      "tsName": "ChatSentMessagesListAnswer",
+      "about": "The reader's own newest messages, one a conversation or thread, a page at\na time: each with its conversation.",
+      "fields": [
+        { "goName": "HasMore", "jsonName": "has_more", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Messages", "jsonName": "messages", "goType": "[]map[string]any", "tsType": "MessageObject[]", "about": "Each message as the live line carries it, with its conversation." },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
       "goName": "chatMessageToBeWire",
       "tsName": "MessageToBe",
-      "about": "The message a scheduled one will be, as Slack's answer says it: its\nwriter (an app's bot as its messages say it), words, thread, blocks and\nattachments — no time yet.",
+      "about": "The message a scheduled one will be, as the Web API's answer says it: its\nwriter (an app's bot as its messages say it), words, thread, blocks and\nattachments — no time yet.",
       "fields": [
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
         { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" },
@@ -98,7 +136,7 @@
     {
       "goName": "chatScheduledMessageWire",
       "tsName": "ScheduledMessage",
-      "about": "A message waiting to go, as Slack's list says it — with its thread,\nblocks and attachments, by which the screens edit it.",
+      "about": "A message waiting to go, as the Web API's list says it — with its thread,\nblocks, attachments and files, by which the screens edit it.",
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
@@ -106,8 +144,11 @@
         { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
         { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
         { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ReplyBroadcast", "jsonName": "reply_broadcast", "goType": "bool", "tsType": "boolean", "optional": true, "about": "A reply that goes to its conversation too." },
         { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
-        { "goName": "Attachments", "jsonName": "attachments", "goType": "json.RawMessage", "tsType": "unknown", "optional": true }
+        { "goName": "Attachments", "jsonName": "attachments", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Files", "jsonName": "files", "goType": "json.RawMessage", "tsType": "unknown[]", "optional": true, "about": "The files it goes with, each as a draft's; none when there are none." },
+        { "goName": "Forwards", "jsonName": "forwards", "goType": "[]waitingForwardWire", "tsType": "WaitingForward[]", "optional": true, "about": "The messages it forwards, each with its card as it goes; none when there are none." }
       ]
     },
     {
@@ -121,7 +162,7 @@
     {
       "goName": "messageChangedEventWire",
       "tsName": "MessageChangedEvent",
-      "about": "The live line's word that a message says something else now — edited,\nits previews or its state changed —, as Slack's message event of subtype\nmessage_changed: hidden, the message as it stands and as it was.",
+      "about": "The live line's word that a message says something else now — edited,\nits previews or its state changed —, as the Events API's message event of\nsubtype message_changed: hidden, the message as it stands and as it was.",
       "fields": [
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" },
         { "goName": "Subtype", "jsonName": "subtype", "goType": "string", "tsType": "\"message_changed\"" },
@@ -137,7 +178,7 @@
     {
       "goName": "messageDeletedEventWire",
       "tsName": "MessageDeletedEvent",
-      "about": "The live line's word that a message was deleted, as Slack's message\nevent of subtype message_deleted: hidden, and its time.",
+      "about": "The live line's word that a message was deleted, as the Events API's\nmessage event of subtype message_deleted: hidden, and its time.",
       "fields": [
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" },
         { "goName": "Subtype", "jsonName": "subtype", "goType": "string", "tsType": "\"message_deleted\"" },
@@ -145,6 +186,7 @@
         { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
         { "goName": "ChannelType", "jsonName": "channel_type", "goType": "string", "tsType": "string" },
         { "goName": "DeletedTS", "jsonName": "deleted_ts", "goType": "string", "tsType": "string" },
+        { "goName": "Thread", "jsonName": "thread", "goType": "map[string]any", "tsType": "MessageObject", "optional": true, "about": "The first message of the thread it was a reply in, as it stands now." },
         { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
         { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string" }
       ]

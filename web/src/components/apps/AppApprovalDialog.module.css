@@ -94,3 +94,8 @@
   background: var(--bg-hover);
   outline: none;
 }
+
+/* Its answers while its presses wait, as it shows (shared-web pressGuard.ts). */
+.dialog[data-presses-wait] .action {
+  opacity: 0.5;
+}

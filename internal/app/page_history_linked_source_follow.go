@@ -62,7 +62,7 @@ func followPageHistoryDatabaseLinks(
 		}
 	}
 	// Its databases own the sources they own now (page_history_source_owners.go).
-	if err := keepPageHistorySourceOwners(app, target, then, now, away); err != nil {
+	if err := keepPageHistorySourceOwners(app, authorization.Workspace.WorkspaceID, target, then, now, away); err != nil {
 		return err
 	}
 	if then, err = structuralMetadata(target.Structural); err != nil {
@@ -120,7 +120,7 @@ func followPageHistoryDatabaseLinks(
 	}
 	followed, err := settleDatabaseSourceMembership(
 		app, target.Structural, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
-		authorization.Page.Id, operations,
+		authorization.Page.Id, operations, true,
 	)
 	if err != nil {
 		return err
@@ -174,7 +174,7 @@ func pageHistoryDatabasesStanding(
 	sort.Strings(ids)
 	for changed := true; changed; {
 		changed = false
-		write := databasesRewritten{blocks: append([]string{}, away...)}
+		write := databasesRewritten{blocks: append([]string{}, away...), linksThen: true}
 		for _, id := range ids {
 			if standing[id] {
 				write.blocks = append(write.blocks, id)

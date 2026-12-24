@@ -7,7 +7,6 @@
   "moreProperties_few": "Još {{count}} svojstva",
   "moreProperties_other": "Još {{count}} svojstava",
   "newPropertyType": "Nova vrsta svojstva",
-  "noPropertyTypesFound": "Nema pronađenih vrsta svojstava",
   "properties": "Svojstva",
   "searchPropertyTypes": "Pretraži vrste svojstava",
   "propertyOptions": "Opcije svojstva {{name}}",
@@ -38,10 +37,10 @@
   "layoutContentTab": "Sadržaj",
   "layoutTabLinkExisting": "Poveži postojeće",
   "layoutTabLinkExistingEmpty": "Poveži postojeće",
-  "layoutTabLinkSearch": "Pretraži stranicu…",
+  "layoutTabLinkSearch": "Pretraži stranice…",
   "layoutTabLinkNone": "Nema stranica za povezivanje",
   "layoutTabs": "Kartice stranice",
   "layoutTabUnreadable": "Ne možete vidjeti ovaj izvor podataka",
   "untitledPage": "Bez naslova",
-  "customizeLayout": "Prilagodi izgled"
+  "customizeLayout": "Prilagodi raspored"
 }

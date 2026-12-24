@@ -17,6 +17,7 @@ import { WorkspaceGuestPhoneList } from "./WorkspaceGuestPhoneList";
 import guestStyles from "./WorkspaceGuestList.module.css";
 import tableStyles from "./WorkspaceMemberTable.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
+import { ownWords } from "@/lib/textDirection";
 
 function guestLabel(guest: WorkspaceGuestDirectoryItem) {
   return guest.displayName.trim() || guest.email.trim() || guest.userId;
@@ -213,7 +214,7 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
                 <div role="cell" className={tableStyles.userCell}>
                   <PersonAvatar className={tableStyles.avatar} userId={guest.userId || undefined} name={label} size={28} />
                   <span className={styles.memberText}>
-                    <strong>{label}</strong>
+                    <strong {...ownWords()}>{label}</strong>
                     <span className={tableStyles.userSub}>{guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")}</span>
                   </span>
                 </div>

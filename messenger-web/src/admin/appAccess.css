@@ -1,0 +1,41 @@
+/* Who an installed app is open to (AppAccess.tsx): each a line with ending it at its end. */
+.m-app-access ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.m-app-access li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-block-end: 1px solid var(--m-line);
+  overflow-wrap: anywhere;
+}
+.m-app-access li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.m-app-access h3 {
+  margin: 0;
+  font: 700 15px/22px var(--m-font);
+}
+.m-app-access-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-text);
+  font-weight: 700;
+}
+.m-app-access-over {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+.m-app-access-over p {
+  margin: 0;
+}

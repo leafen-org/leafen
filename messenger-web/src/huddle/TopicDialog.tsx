@@ -1,6 +1,6 @@
-// A past huddle's topic edited from the Huddles view, as Slack's 주제 편집
-// window: a field for the new topic, what it means, Cancel and Save — Save
-// only once something is written.
+// A past huddle's topic edited from the Huddles view, the 주제 편집 window: a
+// field for the new topic, what it means, Cancel and Save — Save only once
+// something is written.
 import { useState } from "react";
 
 import { Over } from "../Confirm";

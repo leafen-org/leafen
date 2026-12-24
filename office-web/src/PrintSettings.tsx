@@ -1,17 +1,18 @@
-// A sheet's printing (⌘P, File › Print, the toolbar's), as the original's
-// Print settings over the whole page: its pages as they will be printed, and
-// beside them what is printed, the paper, how it is scaled, the margins, the
-// grid and the order of the pages, and what the header and the footer say.
-// The settings are the workbook's own, as Excel keeps them with each sheet:
-// they are put there as they are chosen, so that the pages drawn are the ones
-// printed, taken back by Cancel, and one step to undo where Next keeps them.
-// File › Download › PDF opens the same, as the original's does, to export:
-// what is chosen is kept as a PDF instead of printed (`keeping`).
+// A sheet's printing (⌘P, File › Print, the toolbar's), the Print settings over
+// the whole page: its pages as they will be printed, and beside them what is
+// printed, the paper, how it is scaled, the margins, the grid and the order of
+// the pages, and what the header and the footer say. The settings are the
+// workbook's own, as Excel keeps them with each sheet: they are put there as
+// they are chosen, so that the pages drawn are the ones printed, taken back by
+// Cancel, and one step to undo where Next keeps them. File › Download › PDF
+// opens the same to export: what is chosen is kept as a PDF instead of printed
+// (`keeping`).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftIcon, CaretDownIcon, CaretUpIcon, PlusIcon } from "@leafen/shared-web/icons";
+import { joinSentences } from "@leafen/shared-web/sentenceGap";
 import { together, type Call, type Control } from "./engineCalls";
 import { entered } from "./entered";
-import { t, type MessageKey } from "./i18n";
+import { formatNumber, t, type MessageKey } from "./i18n";
 import { PageBreaks } from "./PageBreaks";
 import type { Breaks, PageList } from "./pageBreakLines";
 import { drawAside, drawPage, putDrawn, readPdf, type Drawable } from "./printPages";
@@ -28,6 +29,7 @@ type Size = { width: number; height: number };
 type Pages = { pdf: Drawable; bytes: Uint8Array; sizes: Size[]; drawn: Map<number, HTMLCanvasElement> };
 type Room = { wide: number; tall: number };
 
+const inTenths = (value: number) => formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const scalings: [Scaling, MessageKey][] = [["normal", "print.scaleNormal"], ["width", "print.fitWidth"], ["height", "print.fitHeight"], ["page", "print.fitPage"], ["custom", "print.custom"]];
 const marginNames: [Margins, MessageKey][] = [["normal", "print.marginsNormal"], ["narrow", "print.marginsNarrow"], ["wide", "print.marginsWide"], ["custom", "print.custom"]];
 const fieldNames: [Field, MessageKey][] = [["page", "print.pageNumbers"], ["title", "print.workbookTitle"], ["sheet", "print.sheetName"], ["date", "print.date"], ["time", "print.time"]];
@@ -219,7 +221,7 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
       onCancel={() => (setBreakingAt(null), (breaks.current = before), draw(what, chosen))}
       onDone={(next) => (setBreakingAt(null), setCustomScale(false), setBreaks(next.rows.length + next.columns.length ? next : null))} />;
   }
-  /** Turned off, the pages are as wide as the paper, as the original has them; turned on, the breaks they had are back. */
+  /** Turned off, the pages are as wide as the paper; turned on, the breaks they had are back. */
   const turnBreaks = (on: boolean, way: Scaling = "width", percent = 100) => {
     if (on) return heldBreaks.current ? setBreaks(heldBreaks.current) : setBreakingAt({ rows: [], columns: [], scale: Math.round(setup?.scale ?? 100) });
     heldBreaks.current = breaksNow;
@@ -232,7 +234,7 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
     <div className="print-settings" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="print-title" onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), void cancel())}>
       <header>
         <h2 id="print-title">{t("print.title")}</h2>
-        <span role="status">{pages ? t("print.pages", { n: pages.sizes.length.toLocaleString() }) : failed ? "" : t("app.loading")}</span>
+        <span role="status">{pages ? t("print.pages", { n: pages.sizes.length, count: pages.sizes.length }) : failed ? "" : t("app.loading")}</span>
         <button type="button" onClick={() => void cancel()}>{t("home.cancel")}</button>
         <button type="button" className="go" disabled={!pages} onClick={next}>{t(keeping ? "print.export" : "print.next")}</button>
       </header>
@@ -254,7 +256,7 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
               choices={[["active", t("print.thisSheet")], ["all", t("print.workbook")], ["range", t("print.chosen", { range: chosen })]]} />
             <Choice label={t("print.paper")} value={papers.find(({ paper }) => paper === setup.paper)?.paper ?? setup.paper} onChoose={(paper) => change({ paper })}
               choices={[...(papers.some(({ paper }) => paper === setup.paper) ? [] : [[setup.paper, setup.paper] as [string, string]]),
-                ...papers.map(({ paper, name, wide, tall }): [string, string] => [paper, t("print.paperSize", { name, wide: wide.toFixed(1), tall: tall.toFixed(1) })])]} />
+                ...papers.map(({ paper, name, wide, tall }): [string, string] => [paper, t("print.paperSize", { name, wide: inTenths(wide), tall: inTenths(tall) })])]} />
             <fieldset className="print-turn">
               <legend>{t("print.orientation")}</legend>
               {(["landscape", "portrait"] as const).map((way) => (
@@ -425,7 +427,7 @@ function HeaderFields({ setup, onClose, onDone }: { setup: Setup; onClose: () =>
   const row = (where: "header" | "footer") => (
     <div className={`print-row ${where}`}>
       {(["left", "center", "right"] as const).map((side, at) => (
-        <input key={side} value={words[where][at]} placeholder={t("print.addText")} aria-label={`${t(where === "header" ? "print.header" : "print.footer")} ${t(`print.${side}`)}`}
+        <input key={side} value={words[where][at]} placeholder={t("print.addText")} aria-label={joinSentences([t(where === "header" ? "print.header" : "print.footer"), t(`print.${side}`)])}
           onChange={(event) => setWords({ ...words, [where]: words[where].map((text, n) => (n === at ? event.target.value : text)) })} />
       ))}
     </div>

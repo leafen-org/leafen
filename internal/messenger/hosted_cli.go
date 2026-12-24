@@ -15,14 +15,14 @@ import (
 // (developer.apps.owners.list), whose names it reads (users.info).
 
 func (w *web) registerAppTooling(api *slackapi.API) {
-	api.Handle("apps.status", reading(w.appsStatus))
-	api.Handle("developer.apps.owners.list", reading(w.appOwners))
+	api.Handle(appsStatusMethod, reading(w.appsStatus))
+	api.Handle(developerAppsOwnersListMethod, reading(w.appOwners))
 }
 
 // appsStatus says of each app named whether it is installed in the
 // workspace, for whoever looks after it.
 func (w *web) appsStatus(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, admin, err := w.appMaker(ctx, call)
+	me, _, err := w.appMaker(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,18 @@ func (w *web) appsStatus(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if given, err := structured(call, "app_ids", &named); err != nil || !given {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	apps := []map[string]any{}
+	// The workspaces an app over the organization is added to, of those the
+	// caller may know of: all, to its administrators.
+	all, _, err := orgPlaces(ctx, me)
+	if refusal := (*slackapi.Error)(nil); err == nil {
+		if err = overseesOrg(ctx, me, me.workspace.Org); errors.As(err, &refusal) {
+			all, err = loginPlaces(me), nil
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	apps := []appStatusWire{}
 	for _, id := range named {
 		app, err := me.data.AppByID(ctx, id)
 		if errors.Is(err, store.ErrNotFound) || err == nil && (app.Deleted || app.Org != me.workspace.Org) {
@@ -38,22 +49,45 @@ func (w *web) appsStatus(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		} else if err != nil {
 			return nil, err
 		}
-		if !admin {
-			look, err := me.data.Collaborators(ctx, app.ID)
-			if err != nil {
-				return nil, err
-			}
-			if !slices.Contains(look, me.user.PK) {
-				continue
-			}
-		}
-		_, err = me.data.InstallationIn(ctx, app.ID, me.workspace)
-		if err != nil && !errors.Is(err, store.ErrNotFound) {
+		// Whoever may change it, or take it out of somewhere.
+		at, err := me.data.Standings(ctx, app.ID, me.user.PK)
+		if err != nil {
 			return nil, err
 		}
-		apps = append(apps, map[string]any{"app_id": app.ID, "is_installed": err == nil})
+		if !tends(at) && !slices.ContainsFunc(at, func(one store.Standing) bool { return one.Installation != "" && mayTakeOut(one) == nil }) {
+			continue
+		}
+		installations, err := me.data.Installations(ctx, me.workspace.Org, app.ID)
+		if err != nil {
+			return nil, err
+		}
+		apps = append(apps, statusOf(me, app.ID, installations, all, overOrg(me, call)))
 	}
-	return slackapi.Result{"apps": apps}, nil
+	return slackapi.Answer(appsStatusAnswer{Apps: apps}), nil
+}
+
+// statusOf says whether an app is installed in the caller's workspace, or, for
+// a CLI logged in to a whole organization (over), over it — and then which of
+// all its workspaces it is added to — or in a workspace of the caller's.
+func statusOf(me caller, app string, installations []store.Installation, all []store.Workspace, over bool) appStatusWire {
+	status := appStatusWire{AppID: app}
+	for _, one := range installations {
+		switch {
+		case !over:
+			status.IsInstalled = status.IsInstalled || one.Covers(me.workspace.ID)
+		case one.Workspace != "":
+			_, in := me.in(one.Workspace)
+			status.IsInstalled = status.IsInstalled || in
+		default:
+			status.IsInstalled = true
+			for _, place := range all {
+				if one.Covers(place.ID) {
+					status.EnterpriseGrants = append(status.EnterpriseGrants, enterpriseGrantWire{WorkspaceID: place.ID, WorkspaceDomain: place.Domain})
+				}
+			}
+		}
+	}
+	return status
 }
 
 // appOwners are who looks after an app.
@@ -70,11 +104,11 @@ func (w *web) appOwners(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	owners := []map[string]any{}
+	owners := []appOwnerWire{}
 	for _, user := range look {
 		if person, ok := people[user]; ok {
-			owners = append(owners, map[string]any{"user_id": person.ID})
+			owners = append(owners, appOwnerWire{UserID: person.ID})
 		}
 	}
-	return slackapi.Result{"owners": owners}, nil
+	return slackapi.Answer(appOwnersAnswer{Owners: owners}), nil
 }

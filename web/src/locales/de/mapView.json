@@ -1,6 +1,6 @@
 {
-  "addPin": "Modus zum Hinzufügen von Pin aktivieren",
-  "cancelAddPin": "Modus zum Hinzufügen von Pin abbrechen",
+  "addPin": "Modus „Pin hinzufügen“ aktivieren",
+  "cancelAddPin": "Pin-Modus abbrechen",
   "roleDescription": "Karte",
   "zoomIn": "Vergrößern",
   "zoomOut": "Verkleinern",

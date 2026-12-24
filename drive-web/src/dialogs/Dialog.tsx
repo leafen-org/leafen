@@ -5,13 +5,16 @@ import { t } from "../i18n";
 import { useDrive, useDriveIfAny } from "../state";
 import { useDialogKeyboard } from "./dialogKeyboard";
 
-type DialogProps = { title: ReactNode; children: ReactNode; actions?: ReactNode; wide?: boolean | "options" | "search" | "prompt" | "picker" | "lock" | "named" | "versions" | "fit" | "approval" | "signers" | "keys" | "driveName" | "toDrive"; onClose?: () => void };
+/** Its width and shape, by what it asks (styles-dialogs.css). */
+type Wide = "options" | "search" | "prompt" | "picker" | "lock" | "named" | "versions" | "fit" | "approval" | "signers" | "asked" | "adopt" | "keys" | "driveName" | "toDrive" | "finding" | "rewind" | "risk";
+type DialogProps = { title: ReactNode; children: ReactNode; actions?: ReactNode; wide?: boolean | Wide; onClose?: () => void;
+  /** It opens on itself, not on the button that ends it: there is first something to read, or to do, in it. */ onItself?: boolean };
 
-export function Dialog({ title, children, actions, wide = false, onClose }: DialogProps) {
+export function Dialog({ title, children, actions, wide = false, onClose, onItself = false }: DialogProps) {
   // One that closes itself is drawn where no drive is open too, as a file read with no sign-in.
   const drive = useDriveIfAny();
   const close = onClose ?? drive?.closeDialog ?? (() => undefined);
-  const keyboard = useDialogKeyboard();
+  const keyboard = useDialogKeyboard(onItself ? "" : undefined);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
@@ -33,10 +36,10 @@ export function Dialog({ title, children, actions, wide = false, onClose }: Dial
   );
 }
 
-/** A dialog that asks for a name: a new folder, a rename, a workspace — the original's, narrow for a new name and wide for a rename. */
+/** A dialog that asks for a name: a new folder, a rename, a workspace —, narrow for a new name and wide for a rename. */
 export function PromptDialog({ title, initial, action, select = "all", wide = false, narrow = false, onSubmit }: {
   title: string; initial: string; action: string; select?: "all" | "stem"; wide?: boolean;
-  /** The original's narrowest: 280 across, its field as wide as twenty letters — a new shared drive's. */ narrow?: boolean;
+  /** The narrowest: 280 across, its field as wide as twenty letters — a new shared drive's. */ narrow?: boolean;
   /** Answers what follows once the dialog is closed, where something does. */
   onSubmit: (value: string) => Promise<void | (() => void)>;
 }) {

@@ -1,18 +1,18 @@
 {
   "couldntCopyLink": "ਲਿੰਕ ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕਿਆ",
   "skipToMain": "ਮੁੱਖ ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ",
-  "navigationComplete": "{{destination}} 'ਤੇ ਨੈਵੀਗੇਟ ਕੀਤਾ",
+  "navigationComplete": "ਹੁਣ ਇੱਥੇ: {{destination}}",
   "route": {
     "trash": "ਰੱਦੀ",
     "settings": "ਸੈਟਿੰਗਾਂ",
     "apps": "ਪੇਜ ਪਲੱਗਇਨ",
     "people": "ਲੋਕ",
-    "noAccess": "ਪੰਨਾ ਜਿਸ ਤੱਕ ਤੁਹਾਡੀ ਪਹੁੰਚ ਨਹੀਂ ਹੈ",
-    "notFound": "ਪੰਨਾ ਨਹੀਂ ਮਿਲਿਆ"
+    "noAccess": "ਅਜਿਹਾ ਪੇਜ ਜਿਸ ਤੱਕ ਤੁਹਾਡੀ ਪਹੁੰਚ ਨਹੀਂ ਹੈ",
+    "notFound": "ਪੇਜ ਨਹੀਂ ਮਿਲਿਆ"
   },
   "developerBar": {
     "label": "ਡਿਵੈਲਪਰ ਬਾਰ",
-    "user": "ਉਪਭੋਗਤਾ",
+    "user": "ਵਰਤੋਂਕਾਰ",
     "workspace": "ਵਰਕਸਪੇਸ",
     "page": "ਪੇਜ",
     "copy": "ID ਕਾਪੀ ਕਰੋ ({{id}})",

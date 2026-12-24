@@ -3,9 +3,9 @@
   "pageLocked": "Naka-lock ang page",
   "pageAccessRequired": "Kailangan ng access sa page",
   "addOffline": "Hindi maabot ang server, kaya hindi ito naidagdag. Subukan muli kapag nakakonekta na ito.",
-  "copiedBlocks_one": "Nakopya ang block sa page",
+  "copiedBlocks_one": "Nakopya ang {{count}} na block sa page",
   "copiedBlocks_other": "Nakopya ang {{count}} na block sa page",
-  "movedBlocks_one": "Inilipat ang block sa page",
+  "movedBlocks_one": "Inilipat ang {{count}} na block sa page",
   "movedBlocks_other": "Inilipat ang {{count}} na block sa page",
   "cantCopyPageHere": "Hindi makokopya ang page dito",
   "cantCopyIntoLockedPage": "Hindi makokopya sa naka-lock na page",
@@ -28,7 +28,7 @@
   "openActions": "Buksan ang mga aksyon ng page para sa {{title}}",
   "addInsideTitle": "Magdagdag ng page sa loob",
   "addInside": "Magdagdag ng page sa loob ng {{title}}",
-  "subpages": "Mga subpage ng {{title}}",
+  "subpages": "Mga sub-page ng {{title}}",
   "archived": "Naka-archive",
   "archivedPage": "Naka-archive na page"
 }

@@ -157,7 +157,7 @@ func keepMigrationRecoveryFiles(app core.App, target string, kept *migrationReco
 	if walkErr != nil {
 		return walkErr
 	}
-	if err := markRestoredDataRootForNewEpoch(target, ""); err != nil {
+	if err := markRestoredDataRootForNewEpoch(target, restoreEpochMarker{Made: momentSaid(time.Now())}); err != nil {
 		return err
 	}
 	work := restoreWorkDir(target)

@@ -11,10 +11,10 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A workspace's rules, as its administrators set them in Slack's settings
-// and permissions: who may invite, add emoji, make apps and groups, call
-// everyone; how long one's own message may be changed; and how long
-// messages and files are kept. One never set is as Slack's begins.
+// A workspace's rules, as its administrators set them in the settings and
+// permissions: who may invite, add emoji, make apps and groups, call everyone;
+// how long one's own message may be changed; and how long messages and files
+// are kept. One never set is as a new workspace's begins.
 type rules struct {
 	// Invites, Emoji, Apps, Groups, Deletes and Everyone are who may: "all"
 	// (every full member) or "admins". Deletes is one's own messages,
@@ -36,12 +36,11 @@ type rules struct {
 	// prefixes: "all" or "admins".
 	AutoReplies string `json:"auto_replies"`
 	// SecondFactor asks every person of the workspace to sign in with a
-	// second factor (Slack's two-factor authentication requirement) — a
-	// rule stricter than the server's, which each service may keep.
+	// second factor — a rule stricter than the server's, which each service may
+	// keep.
 	SecondFactor bool `json:"second_factor"`
-	// PublicFiles lets members make a file's link for anyone (Slack's
-	// "Public File Sharing"); turned off, every link of the organization's
-	// files is taken away (files_public.go).
+	// PublicFiles lets members make a file's link for anyone; turned off, every
+	// link of the organization's files is taken away (files_public.go).
 	PublicFiles bool `json:"public_file_sharing"`
 }
 
@@ -139,8 +138,15 @@ func (w *web) rulesSet(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if set.Edits < -1 || set.Edits > 60*24*365 || set.KeepMessages < 0 || set.KeepMessages > 36_500 || set.KeepFiles < 0 || set.KeepFiles > 36_500 {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	// Whoever asks everyone for a second factor has one already, as Slack
-	// asks, so the rule never shuts out the one who set it.
+	// How long messages and files are kept, and asking everyone for a second
+	// factor, are the owners' to change (owners.go).
+	if set.KeepMessages != was.KeepMessages || set.KeepFiles != was.KeepFiles || set.SecondFactor != was.SecondFactor {
+		if err := w.ownerOnly(ctx, me); err != nil {
+			return nil, err
+		}
+	}
+	// Whoever asks everyone for a second factor has one already, so the rule
+	// never shuts out the one who set it.
 	if set.SecondFactor && !was.SecondFactor {
 		if has, err := w.people.hasSecondFactor(ctx, me.account.UserID); err != nil {
 			return nil, err
@@ -173,18 +179,18 @@ func (w *web) rulesSet(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	}); err != nil {
 		return nil, err
 	}
-	w.sendToWorkspace(ctx, me, realtime.Event{"type": "team_pref_change", "name": rulesKey, "value": set})
+	w.sendToWorkspace(ctx, me, teamPrefChanged(rulesKey, set))
 	if set.SecondFactor && !was.SecondFactor {
 		w.dropWithoutSecondFactor(ctx, me)
 	}
 	if was.PublicFiles != set.PublicFiles {
-		w.sendToWorkspace(ctx, me, realtime.Event{"type": "team_pref_change", "name": "disallow_public_file_urls", "value": !set.PublicFiles})
+		w.sendToWorkspace(ctx, me, teamPrefChanged("disallow_public_file_urls", !set.PublicFiles))
 	}
 	return slackapi.Result{"rules": set}, nil
 }
 
 // audit records what an administrator, or anyone at something that counts,
-// did, as Slack's audit log words it.
+// did, as the Audit Logs API words it.
 func (w *web) audit(writer *store.Writer, me caller, action string, entity, details map[string]any) error {
 	id, err := ids.Named("", 16)
 	if err != nil {
@@ -213,7 +219,7 @@ func userEntity(person store.Person) map[string]any {
 }
 
 func (w *web) logsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -221,7 +227,30 @@ func (w *web) logsList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if err != nil {
 		return nil, slackapi.Refuse("invalid_cursor")
 	}
-	list, next, err := me.data.AuditedBefore(ctx, me.workspace.Org, arg(call, "action"), int64(before), 50)
+	// Narrowed, where asked, to what was done to things of some kinds
+	// (auditActions), by someone, between two times.
+	ask := store.AuditAsk{Actor: arg(call, "actor"), Before: int64(before)}
+	if action := arg(call, "action"); action != "" {
+		ask.Actions = []string{action}
+	}
+	for _, kind := range listed(call, "kinds") {
+		names, known := auditActions[kind]
+		if !known {
+			return nil, slackapi.Refuse("invalid_arguments")
+		}
+		ask.Actions = append(ask.Actions, strings.Fields(names)...)
+	}
+	for name, kept := range map[string]*int64{"oldest": &ask.Oldest, "latest": &ask.Latest} {
+		at, err := number(call, name, 0)
+		if err != nil {
+			return nil, slackapi.Refuse("invalid_arguments")
+		}
+		*kept = int64(at)
+	}
+	if ask.Limit, err = number(call, "limit", 50); err != nil || ask.Limit < 1 || ask.Limit > 1000 {
+		return nil, slackapi.Refuse("invalid_limit")
+	}
+	list, next, err := me.data.AuditedLike(ctx, me.workspace.Org, ask)
 	entries := []map[string]any{}
 	for _, one := range list {
 		entries = append(entries, map[string]any{"id": one.ID, "date_create": one.At, "action": one.Action, "actor": json.RawMessage(one.Actor), "entity": json.RawMessage(one.Entity), "details": json.RawMessage(one.Details)})
@@ -230,8 +259,8 @@ func (w *web) logsList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 }
 
 // The admin.teams.settings methods are about the workspace a call names
-// (team_id), as Slack's: looked after by its administrators or its
-// organization's (adminIn), one of no such ID team_not_found.
+// (team_id): looked after by its administrators or its organization's
+// (adminIn), one of no such ID team_not_found.
 
 func (w *web) teamSettings(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminIn(ctx, call)
@@ -247,7 +276,7 @@ func (w *web) teamSettings(ctx context.Context, call *slackapi.Call) (slackapi.R
 		"enterprise_id": me.workspace.Org, "default_channels": defaults, "url": w.workspaceURL(me.workspace.Domain)}}, err
 }
 
-// teamIcon is a workspace's picture as Slack says one: one size here.
+// teamIcon is a workspace's picture as the Web API says one: one size here.
 func teamIcon(workspace store.Workspace) teamIconWire {
 	address := photoURL(store.Profile{PhotoKey: workspace.Icon})
 	if address == "" {
@@ -266,6 +295,11 @@ func (w *web) teamIconSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	}
 	key := ""
 	if !flag(call, "clear") {
+		// The Web API's is given by its address (image_url); here it is
+		// uploaded, and a call with neither lacks it as that one would.
+		if uploaded := call.Request != nil && call.Request.MultipartForm != nil && len(call.Request.MultipartForm.File["image"]) > 0; !uploaded && arg(call, "image_url") == "" {
+			return nil, &slackapi.Error{Code: "invalid_arguments", Messages: []string{slackapi.MissingField("image_url")}}
+		}
 		if key, err = w.keepPhoto(ctx, call); err != nil {
 			return nil, err
 		}
@@ -304,8 +338,8 @@ func (w *web) teamNamed(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	} else if len([]rune(about)) > 250 {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	// Only a new name is a renaming, as Slack's: what the workspace says of
-	// itself changes quietly, and apps hear no team_rename for it.
+	// Only a new name is a renaming: what the workspace says of itself changes
+	// quietly, and apps hear no team_rename for it.
 	renamed := name != me.workspace.Name
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
 		if err := writer.NameWorkspace(me.workspace.ID, name, about); err != nil {
@@ -321,7 +355,7 @@ func (w *web) teamNamed(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	}
 	w.people.forgetAll()
 	if !renamed {
-		w.sendToWorkspace(ctx, me, realtime.Event{"type": "workspace_changed", placesKey: []string{me.workspace.ID}})
+		w.sendToWorkspace(ctx, me, workspaceChanged(workspaceChangedEventWire{}, me.workspace.ID))
 		return slackapi.Result{}, nil
 	}
 	w.sendToWorkspace(ctx, me, realtime.Event{"type": "team_rename", "name": name, placesKey: []string{me.workspace.ID}})

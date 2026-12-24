@@ -4,9 +4,12 @@
  * itself: a dashed sheet of a soft color around the drawn screen, and nothing
  * drawn takes the pointer (no hover, focus or pointing hand). */
 
+/* A layer of its own: what a scene lifts over the rest of it (a window it
+   opens) stays under what is around the guide, like a window's fixed foot. */
 .guide {
   display: grid;
   gap: 8px;
+  isolation: isolate;
 }
 
 .player {
@@ -141,6 +144,7 @@
   --rec-menu-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   --rec-backdrop: rgba(15, 15, 15, 0.25);
   --rec-blue: var(--accent-blue);
+  --rec-blue-ground: var(--accent-blue-ground);
   --rec-badge-bg: rgba(35, 131, 226, 0.12);
   --rec-badge-text: var(--accent-blue);
   --rec-selected-bg: rgba(35, 131, 226, 0.06);

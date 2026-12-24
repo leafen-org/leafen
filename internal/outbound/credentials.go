@@ -21,7 +21,8 @@ import (
 // joined, KEY.USER:PASSWORD|base64, give HTTP Basic's.
 
 // SecretMin is the fewest characters a secret field holds: one shorter
-// isn't masked, as it would mask the same letters everywhere.
+// isn't masked, as it would mask the same letters everywhere. The windows'
+// words name it (credential.short).
 const SecretMin = 4
 
 var (
@@ -42,6 +43,9 @@ type Credentials struct {
 	Open func(key string) (map[string]string, error)
 	// Secret says a credential's field is marked secret.
 	Secret func(key, field string) bool
+	// Told says a run is told whom Leafen logged it in as with a credential
+	// (its user), nil for none.
+	Told func(key string) bool
 
 	mu     sync.Mutex
 	opened map[string]map[string]string

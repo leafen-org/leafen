@@ -3,18 +3,14 @@
 // opened at a plain address on its network (http://192.168.…, a NAS or
 // another device joining the account), where it isn't (2026-10-26: no change could
 // be kept on the device there, uploads failed, and the page said the
-// connection was lost). Every use of it goes through here, which does the
-// same work in script where the browser has none — with the audited, widely
-// used @noble implementations, fetched only then (browserCryptoScript.ts).
-// Random bytes (crypto.getRandomValues) are there on every origin.
+// connection was lost). Every use of it in the documents goes through here,
+// which does the same work in script where the browser has none — with the
+// audited, widely used @noble implementations, fetched only then
+// (browserCryptoScript.ts). The browser's crypto itself, random bytes and IDs
+// are every app's (shared-web/src/browserCrypto.ts).
+import { browserSubtle, bytesHex, randomBytes, randomUUID } from "../../../shared-web/src/browserCrypto";
 
-function browserSubtle(): SubtleCrypto | null {
-  try {
-    return globalThis.crypto?.subtle ?? null;
-  } catch {
-    return null;
-  }
-}
+export { randomBytes, randomUUID };
 
 type ScriptCrypto = typeof import("./browserCryptoScript");
 
@@ -38,24 +34,6 @@ function bytesOf(data: ArrayBuffer | Uint8Array): Uint8Array<ArrayBuffer> {
 
 function owned(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   return new Uint8Array(bytes);
-}
-
-export function randomBytes(length: number): Uint8Array<ArrayBuffer> {
-  return globalThis.crypto.getRandomValues(new Uint8Array(length));
-}
-
-/** A random (version 4) UUID. */
-export function randomUUID(): string {
-  if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID();
-  const bytes = randomBytes(16);
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = bytesHex(bytes);
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-function bytesHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
 export type DigestAlgorithm = "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512";

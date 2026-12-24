@@ -53,12 +53,15 @@ func advanceWikiMutation(ctx context.Context, app core.App, jobID string) error 
 		}
 		switch job.Phase {
 		case wikiMutationPhaseDiscovering:
-			done, discoverErr := discoverWikiMutationWindow(txApp, job)
-			if discoverErr != nil {
-				return discoverErr
-			}
-			if done {
-				return advanceWikiMutationPhase(txApp, job, wikiMutationPhaseApplying)
+			// A step goes through as many pages as it may find, not one page.
+			for range maxWikiMutationItemsPerTurn {
+				done, discoverErr := discoverWikiMutationWindow(txApp, job)
+				if discoverErr != nil {
+					return discoverErr
+				}
+				if done {
+					return advanceWikiMutationPhase(txApp, job, wikiMutationPhaseApplying)
+				}
 			}
 		case wikiMutationPhaseApplying:
 			done, applyErr := applyWikiMutationWindow(job)
@@ -176,6 +179,17 @@ func publishWikiMutation(app core.App, job storedWikiMutation, target *core.Reco
 	target.Set("wiki_active_job_id", "")
 	if err := app.Save(target); err != nil {
 		return err
+	}
+	if job.Operation == wikiOperationUndo {
+		// The restore the wiki was undone for, on the page it is now.
+		if err := restorePageHistoryAfterWiki(app, job); err != nil {
+			return err
+		}
+		restored, err := app.FindRecordById(pagesCollection, job.TargetPageID)
+		if err != nil {
+			return err
+		}
+		target = restored
 	}
 	return completeWikiMutation(app, job, target)
 }

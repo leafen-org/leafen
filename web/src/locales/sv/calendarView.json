@@ -24,8 +24,8 @@
     "dateDefaultName": "Datum"
   },
   "phone": {
-    "previousDay": "Navigera till föregående dag",
-    "nextDay": "Navigera till nästa dag",
-    "newItem": "Nytt objekt"
+    "previousDay": "Gå till föregående dag",
+    "nextDay": "Gå till nästa dag",
+    "newItem": "Ny post"
   }
 }

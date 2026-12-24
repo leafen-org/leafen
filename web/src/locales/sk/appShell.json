@@ -1,11 +1,11 @@
 {
   "couldntCopyLink": "Nepodarilo sa skopírovať odkaz",
   "skipToMain": "Preskočiť na hlavný obsah",
-  "navigationComplete": "Prešli ste na {{destination}}",
+  "navigationComplete": "Prešli ste na: {{destination}}",
   "route": {
     "trash": "Kôš",
     "settings": "Nastavenia",
-    "apps": "Doplnky stránky",
+    "apps": "Pluginy stránok",
     "people": "Ľudia",
     "noAccess": "Stránka, ku ktorej nemáte prístup",
     "notFound": "Stránka sa nenašla"

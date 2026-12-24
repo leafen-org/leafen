@@ -340,6 +340,9 @@ func notionDatabaseRowPageRequestValue(
 		}
 		// Whom the value holds already stays (notion_people_value_held.go).
 		held, err := notionPeopleValueHeld(app, authorization.Authority.RowID, property.ID)
+		if err == nil {
+			err = addNotionPeopleValueKept(app, authorization.Identity.WorkspaceID, named, held)
+		}
 		if err != nil {
 			return graphRowValue{}, err
 		}
@@ -369,7 +372,7 @@ func notionDatabaseRowPageRequestValue(
 			}
 			if _, isUUID := normalizeNotionUUIDRequest(id); err != nil && isUUID && !known && !notionPeopleValueUserShaped(id) {
 				return graphRowValue{}, notionDatabaseRowPageRequestInvalid("%s", notionPeopleValueGroupRefused)
-			} else if err != nil && isUUID {
+			} else if err != nil && (isUUID || validImportedPeopleSourceID(id)) {
 				return graphRowValue{}, &notionDatabaseRowPageUserMissing{id: id}
 			}
 			if err != nil {

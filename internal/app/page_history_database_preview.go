@@ -13,21 +13,22 @@ import (
 // A version's inline database shows its table then: the properties the
 // version kept, and the
 // first rows it had with the values they had at the version's time; a row
-// taken away by then is not among them. Rows keep their own history; a row
+// taken away by then is not among them, in its first view's order
+// (page_history_row_order.go). Rows keep their own history; a row
 // whose history begins after the version reads the earliest values it knows.
 
 // fillPageHistoryDatabaseTable sets an inline database's properties and
 // first rows as they were at a version's time.
 func fillPageHistoryDatabaseTable(
-	app core.App, database *pageHistoryDatabaseWire, sourceID string, kept pageHistoryDatabaseState, at int64,
+	app core.App, database *pageHistoryDatabaseWire, sourceID string, kept pageHistoryDatabaseState, then *pageHistoryThen,
 ) error {
-	return fillPageHistoryDatabaseTableRows(app, database, sourceID, kept, at, pageHistoryDatabasePreviewRows)
+	return fillPageHistoryDatabaseTableRows(app, database, sourceID, kept, then, pageHistoryDatabasePreviewRows)
 }
 
 // fillPageHistoryDatabaseTableRows reads at most limit rows, telling with
 // HasMoreRows whether there are more.
 func fillPageHistoryDatabaseTableRows(
-	app core.App, database *pageHistoryDatabaseWire, sourceID string, kept pageHistoryDatabaseState, at int64, limit int,
+	app core.App, database *pageHistoryDatabaseWire, sourceID string, kept pageHistoryDatabaseState, then *pageHistoryThen, limit int,
 ) error {
 	properties := kept.Properties
 	if len(properties) == 0 {
@@ -55,32 +56,8 @@ func fillPageHistoryDatabaseTableRows(
 			ID: property.ID, Name: property.Name, Type: property.Type, Config: config,
 		})
 	}
-	// Each row's page names it with its icon as a table does: its own, or
-	// a page's, with lines when it holds anything (now: the history keeps a
-	// row's icon, not when its body filled). They are read in their order from
-	// the row index up to the limit; their creation time is read after (+),
-	// or SQLite, which keeps no statistics, takes the index by creation time
-	// and sorts every row of the source.
-	// Whether each had come back from trash by then, which a version that
-	// brings it back marks as the row alone (the web's pageHistoryChanges.ts).
-	rows := []struct {
-		ID         string `db:"id"`
-		HasContent bool   `db:"has_content"`
-		Returned   bool   `db:"returned"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[row]].[[id]], COALESCE(` + pageHasContentSQL + `, 0) AS [[has_content]],
-			` + databaseRowBackByAtSQL("[[row]].[[id]]") + ` AS [[returned]]
-		FROM {{leafen_database_rows}} AS [[row]]
-		LEFT JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[row]].[[id]]
-		LEFT JOIN {{leafen_database_row_trash}} AS [[trash]] ON [[trash]].[[row_id]] = [[row]].[[id]]
-		WHERE ` + databaseSourceRowsSQL("[[row]]", "{:sourceId}") + ` AND +[[row]].[[created]] <= {:at}
-			AND ([[trash]].[[row_id]] IS NULL OR [[trash]].[[trashed_at]] > {:at})
-			AND NOT ` + databaseRowAwayAtSQL("[[row]].[[id]]") + `
-		ORDER BY [[row]].[[position]], [[row]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"sourceId": sourceID, "at": at, "limit": limit + 1,
-	}).All(&rows); err != nil {
+	rows, err := pageHistoryPreviewRows(app, sourceID, database.firstRowOrder(kept), then, limit+1)
+	if err != nil {
 		return err
 	}
 	if len(rows) > limit {
@@ -92,12 +69,12 @@ func fillPageHistoryDatabaseTableRows(
 		types[property.ID] = property.Type
 	}
 	for _, row := range rows {
-		state, err := pageHistoryRowStateAt(app, row.ID, at)
+		state, err := pageHistoryRowStateAt(app, row.ID, then.At)
 		if err != nil {
 			return err
 		}
 		// Each row's automatic properties as they were then (page_history_automatic_values.go).
-		if err := fillPageHistoryAutomaticValues(app, row.ID, -1, at, types, state.Values); err != nil {
+		if err := fillPageHistoryAutomaticValues(app, row.ID, -1, then.At, types, state.Values); err != nil {
 			return err
 		}
 		database.Rows = append(database.Rows, pageHistoryDatabaseRowWire{

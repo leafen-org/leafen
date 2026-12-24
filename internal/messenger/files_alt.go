@@ -7,10 +7,10 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// A picture's words for what it shows, as Slack's alt text: given as its
-// upload begins (files.getUploadURLExternal's alt_txt) or completes, or by
-// its uploader after (files.edit, files_edit.go — the screens' "ALT"), and written in the
-// file's alt_txt.
+// A picture's words for what it shows, its alt text: given as its upload begins
+// (files.getUploadURLExternal's alt_txt) or completes, or by its uploader after
+// (files.edit, files_edit.go — the screens' "ALT"), and written in the file's
+// alt_txt.
 
 // mostAlt is the longest a picture's words may be.
 const mostAlt = 1000

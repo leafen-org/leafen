@@ -3,7 +3,7 @@
     "today": "Hôm nay",
     "yesterday": "Hôm qua",
     "tomorrow": "Ngày mai",
-    "nextWeekday": "{{weekday}} tới",
-    "lastWeekday": "{{weekday}} qua"
+    "nextWeekday": "{{weekday}} tuần sau",
+    "lastWeekday": "{{weekday}} tuần trước"
   }
 }

@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "Transformă în",
     "currentText": "Text normal",
-    "multipleTypes": "Mai multe tipuri",
+    "multipleTypes": "Tipuri mixte",
     "options": {
       "text": "Text",
       "heading1": "Titlu 1",
@@ -13,19 +13,19 @@
       "heading3": "Titlu 3",
       "heading4": "Titlu 4",
       "toDoList": "Listă de sarcini",
-      "bulletedList": "Listă cu puncte",
+      "bulletedList": "Listă cu marcatori",
       "numberedList": "Listă numerotată",
       "toggleList": "Listă pliabilă",
       "quote": "Citat",
-      "callout": "Casetă de evidențiere",
+      "callout": "Casetă evidențiată",
       "code": "Cod"
     }
   },
   "marks": {
     "bold": "Aldin",
     "italic": "Cursiv",
-    "underline": "Subliniere",
-    "strikethrough": "Tăiere",
+    "underline": "Subliniat",
+    "strikethrough": "Tăiat",
     "code": "Cod",
     "link": "Link",
     "equation": "Ecuație"
@@ -34,9 +34,9 @@
     "color": "Culoare text",
     "bold": "Aldin",
     "italic": "Cursiv",
-    "underline": "Subliniere",
+    "underline": "Subliniat",
     "link": "Adaugă link",
-    "strikethrough": "Tăiere",
+    "strikethrough": "Tăiat",
     "code": "Marchează ca cod",
     "equation": "Marchează ca ecuație",
     "reaction": "Reacționează la textul selectat",
@@ -98,6 +98,6 @@
     "webPageLink": "Link către o pagină web"
   },
   "clearFormatting": "Șterge formatarea",
-  "more": "Mai mult",
+  "more": "Mai multe",
   "suggestEdits": "Sugerează modificări"
 }

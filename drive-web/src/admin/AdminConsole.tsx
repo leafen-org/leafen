@@ -1,11 +1,10 @@
-// The admin console, at /drive/ac/…, as Google's (admin.google.com/ac/…):
-// Drive and Office's own organization — its people, groups and units, and
-// what they find of each other — and Drive and Office itself: whom it is on
-// for, its settings, storage, the shared drives, ownership transfer, data restore
-// and the log of what administrators did here. It runs these services alone: accounts, sign-in, SSO and
-// every other service are the server's own administration's, and the
-// documents and the messenger have their own. It is the server
-// administrator's alone.
+// The admin console, at /drive/ac/…: Drive and Office's own organization — its
+// people, groups and units, and what they find of each other — and Drive and
+// Office itself: whom it is on for, its settings, storage, the shared drives,
+// ownership transfer, data restore and the log of what administrators did here.
+// It runs these services alone: accounts, sign-in, SSO and every other service
+// are the server's own administration's, and the documents and the messenger
+// have their own. It is the server administrator's alone.
 import { Fragment, useEffect, useState } from "react";
 import { serverAdminFromHere, useServerAdministrator } from "@leafen/shared-web/serverAdministrator";
 import { t, type MessageKey } from "../i18n";
@@ -81,7 +80,7 @@ const menu: Place[] = [
   // Taking all the organization's data out is the server's backups: the server's administrator's, on its management page.
   { path: "data", label: "admin.nav.data", icon: "move", under: [{ path: "data/importexport", label: "admin.nav.importExport", under: [
     { path: "data/migration", label: "migration.title" }, { path: "data/export", label: "admin.nav.dataExport", server: "backups" },
-    { path: "data/takeout", label: "admin.takeout.title" },
+    { path: "data/mydriveexport", label: "admin.takeout.title", holds: ["data/takeout"] },
   ] }] },
   { path: "reporting", label: "admin.nav.reporting", icon: "list", under: [
     { path: "reporting/audit/drive", label: "admin.driveLog.title" }, { path: "reporting/audit/rules", label: "dlp.log.title" }, { path: "reporting/audit/admin", label: "admin.log.title" },
@@ -121,7 +120,7 @@ function Console({ section: address }: { section: string }) {
   const [opened, setOpened] = useState<string | null>(null);
   const [inner, setInner] = useState<string | null>(null);
   const section = address.split("/").map(decodeURIComponent).join("/");
-  // A label being edited has the window to itself, as the original's editor has no menu of the console's beside it.
+  // A label being edited has the window to itself, with no menu of the console's beside it.
   const editingLabel = section.startsWith("dc/labels/");
   // On a narrow screen the menu stands above the page, so it is away until asked for; and while a label is edited.
   const [folded, setFolded] = useState(() => narrow() || editingLabel);
@@ -221,7 +220,7 @@ function Body({ section, ...props }: ScreenProps & { section: string }) {
   const [label, part] = under("dc/labels").split("/");
   if (label) return <LabelEditor key={label} {...props} id={label} rules={part === "rules"} />;
   if (under("matters")) return <MatterDetail key={under("matters")} {...props} id={under("matters")} />;
-  // A source's page of steps, as the original's: "new" alone is the first source's.
+  // A source's page of steps: "new" alone is the first source's.
   const [made, source] = under("data/migration").split("/");
   if (made === "new") return <MigrationSteps key={source} {...props} source={(["googleDrive", "dropbox", "oneDrive", "sharePoint"].includes(source) ? source : "googleDrive") as ImportSource} />;
   if (under("data/migration")) return <MigrationPage key={under("data/migration")} {...props} id={under("data/migration")} />;
@@ -285,8 +284,10 @@ function Body({ section, ...props }: ScreenProps & { section: string }) {
       return <StorageSettings {...props} />;
     case "security/apicontrols":
       return <SettingsSection {...props} section={apiControls} place={{ subject: { name: t("admin.apps.title"), icon: "shield" }, path: "security/apicontrols", steps: [{ name: t("admin.nav.security") }] }} />;
+    case "data/mydriveexport":
+    // The address it had before.
     case "data/takeout":
-      return <SettingsSection {...props} section={takeout} place={{ subject: { name: t("admin.takeout.title"), icon: "move" }, path: "data/takeout", steps: [{ name: t("admin.nav.data") }, { name: t("admin.nav.importExport") }] }} />;
+      return <SettingsSection {...props} section={takeout} place={{ subject: { name: t("admin.takeout.title"), icon: "move" }, path: "data/mydriveexport", steps: [{ name: t("admin.nav.data") }, { name: t("admin.nav.importExport") }] }} />;
     default:
       return <Home data={props.data} />;
   }
@@ -317,7 +318,7 @@ function Home({ data }: { data: AdminData }) {
   );
 }
 
-/** Drive and Office's sections in the original's order, its shared drives and ownership transfer among them. */
+/** Drive and Office's sections in their order, its shared drives and ownership transfer among them. */
 function DriveAndOffice({ data }: { data: AdminData }) {
   const on = { all: "admin.service.stateOn", none: "admin.service.stateOff", some: "admin.service.stateSome" } as const;
   const state = <span className={serviceOn(data) === "none" ? "" : "ac-good"}>{t(on[serviceOn(data)])}</span>;

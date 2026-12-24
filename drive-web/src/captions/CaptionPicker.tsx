@@ -1,17 +1,18 @@
-// The window that picks a caption track's file, as the original's "Select a
-// caption file": its search over the drive, and its tabs — recent files, an
-// upload from the computer, My Drive, the shared drives and what is shared
-// with the person — their files as cards or as a list, a folder walked into.
+// The window that picks a caption track's file: its search over the drive, and
+// its tabs — recent files, an upload from the computer, My Drive, the shared
+// drives and what is shared with the person — their files as cards or as a
+// list, a folder walked into.
 import { Fragment, useEffect, useRef, useState } from "react";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
 import { readText } from "@leafen/shared-web/readText";
-import { api, ApiError, FOLDER, quoted, type DriveFile } from "../api";
+import { api, ApiError, FOLDER, quoted, SHORTCUT, type DriveFile } from "../api";
 import { formatDate, shownKind } from "../format";
 import { t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
 import { dateGroup, recency } from "../files/dateGroups";
 import { ListEnd, usePages } from "../files/pages";
 import { Thumbnail } from "../files/Thumbnail";
+import { useKeyboardBack } from "../shell/keyboardPlace";
 import { useDrive } from "../state";
 
 type Tab = "recent" | "upload" | "my-drive" | "drives" | "shared";
@@ -27,6 +28,7 @@ export type PickedCaption = { name: string; sourceFileId?: string; content?: str
 
 export function CaptionPicker({ onPick, onClose }: { onPick: (picked: PickedCaption) => void; onClose: () => void }) {
   const { about, fail } = useDrive();
+  useKeyboardBack();
   const [tab, setTab] = useState<Tab>("recent");
   const [trail, setTrail] = useState<DriveFile[]>([]);
   const [words, setWords] = useState("");
@@ -40,7 +42,8 @@ export function CaptionPicker({ onPick, onClose }: { onPick: (picked: PickedCapt
     linked ? ["", ""]
     : searching ? [`name contains ${quoted(words.trim())} and ${live}`, "folder,name"]
     : here ? [`${quoted(here.id)} in parents and ${live}`, "folder,name"]
-    : tab === "recent" ? [`mimeType != ${quoted(FOLDER)} and ${live}`, "recency desc"]
+    // What the person took out of their views is found by its name, not among the recent, where a file opened by its shortcut is itself.
+    : tab === "recent" ? [`mimeType != ${quoted(FOLDER)} and mimeType != ${quoted(SHORTCUT)} and removedByMe = false and ${live}`, "recency desc"]
     : tab === "my-drive" ? [`${quoted(about.rootFolderId)} in parents and ${live}`, "folder,name"]
     : tab === "shared" ? [`sharedWithMe = true and ${live}`, "folder,name"]
     : ["", ""];
@@ -63,7 +66,7 @@ export function CaptionPicker({ onPick, onClose }: { onPick: (picked: PickedCapt
     api.get(linked).then((file) => on && setLinkedFile(file), () => undefined);
     return () => void (on = false);
   }, [linked]);
-  // Recent files are under the day they were last used, as the original's "Today".
+  // Recent files are under the day they were last used.
   const grouped = tab === "recent" && !here && !searching && !linked;
   const shown = linked ? (linkedFile ? [linkedFile] : []) : items;
   const choose = (file: DriveFile) => (file.mimeType === FOLDER ? (setTrail([...trail, file]), setWords(""), setPicked(null)) : onPick({ name: file.name, sourceFileId: file.id }));
@@ -82,7 +85,7 @@ export function CaptionPicker({ onPick, onClose }: { onPick: (picked: PickedCapt
       onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), onClose())}>
       <div className="caption-picker" role="dialog" aria-label={t("captions.pickTitle")}>
         <div className="caption-picker-head">
-          {/* While searching, the head leads back instead of naming the window, and the tabs give way, as the original's. */}
+          {/* While searching, the head leads back instead of naming the window, and the tabs give way. */}
           {searching ? (
             <button className="text-button caption-picker-back" onClick={() => (setWords(""), setPicked(null))}>
               <Icon name="back" size={20} /> {t("captions.back")}

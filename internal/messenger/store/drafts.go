@@ -11,8 +11,8 @@ import (
 	"leafen.org/leafen/internal/messenger/richtext"
 )
 
-// Draft is what someone left unsent in a conversation or thread, kept for
-// all their devices as Slack keeps drafts.
+// Draft is what someone left unsent in a conversation or thread, kept for all
+// their devices.
 type Draft struct {
 	ID           string
 	Conversation int64
@@ -21,7 +21,9 @@ type Draft struct {
 	Text         string
 	Blocks       string
 	// Files are the uploads waiting in its box, as JSON ([] for none).
-	Files     string
+	Files string
+	// Forwards are the messages it is to forward (waiting_forwards.go).
+	Forwards  []MessageAt
 	UpdatedAt int64
 }
 
@@ -52,73 +54,96 @@ func (w *Writer) SaveDraft(id string, user, conversation, thread int64, text, bl
 	return id, err
 }
 
-// JoinDraft keeps words as a person's draft for a conversation (and thread)
-// beside what they left there: after the draft there already, on lines of
-// their own, else as a new draft (id). It answers the draft's ID.
-func (w *Writer) JoinDraft(id string, user, conversation, thread int64, text, blocks string, at time.Time) (string, error) {
-	var kept, keptBlocks string
-	err := w.row(`SELECT text, ifnull(blocks, '') FROM drafts WHERE user = ? AND conversation = ? AND ifnull(thread_ts, 0) = ? AND deleted_at IS NULL`,
-		user, conversation, thread).Scan(&kept, &keptBlocks)
+// DraftUpdatedAt is when a person's draft for a conversation (and thread)
+// last changed, 0 for none there.
+func (w *Writer) DraftUpdatedAt(user, conversation, thread int64) (int64, error) {
+	var at int64
+	err := w.row(`SELECT updated_at FROM drafts WHERE user = ? AND conversation = ? AND ifnull(thread_ts, 0) = ? AND deleted_at IS NULL`,
+		user, conversation, thread).Scan(&at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return at, err
+}
+
+// DraftUpdated is when one of a person's drafts last changed; ErrNotFound
+// when it isn't theirs or is gone.
+func (w *Writer) DraftUpdated(user int64, id string) (int64, error) {
+	var at int64
+	err := w.row(`SELECT updated_at FROM drafts WHERE id = ? AND user = ? AND deleted_at IS NULL`, id, user).Scan(&at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	return at, err
+}
+
+// JoinDraft keeps words and files ("" for none) as a person's draft for a
+// conversation (and thread) beside what they left there: after the draft there
+// already, the words on lines of their own, else as a new draft (id). It
+// answers the draft's ID.
+func (w *Writer) JoinDraft(id string, user, conversation, thread int64, text, blocks, files string, at time.Time) (string, error) {
+	var kept, keptBlocks, keptFiles string
+	err := w.row(`SELECT text, ifnull(blocks, ''), files FROM drafts WHERE user = ? AND conversation = ? AND ifnull(thread_ts, 0) = ? AND deleted_at IS NULL`,
+		user, conversation, thread).Scan(&kept, &keptBlocks, &keptFiles)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", err
 	}
-	if err == nil && strings.TrimSpace(kept) != "" {
+	if strings.TrimSpace(text) == "" {
+		text, blocks = kept, keptBlocks
+	} else if strings.TrimSpace(kept) != "" {
 		if keptBlocks != "" || blocks != "" {
-			blocks = joinBlocks(richText(kept, keptBlocks), richText(text, blocks))
+			blocks = richtext.Joined(richtext.Elements(kept, keptBlocks), richtext.Elements(text, blocks))
 		}
 		text = kept + "\n" + text
 	}
-	return w.SaveDraft(id, user, conversation, thread, text, blocks, "", at)
+	if files, err = joinedFiles(keptFiles, files); err != nil {
+		return "", err
+	}
+	return w.SaveDraft(id, user, conversation, thread, text, blocks, files, at)
 }
 
-// richText are a draft's rich text elements: its blocks', or the rich text
-// its words say.
-func richText(text, blocks string) []any {
-	elements := []any{}
-	var list []map[string]any
-	if blocks != "" && json.Unmarshal([]byte(blocks), &list) == nil {
-		for _, block := range list {
-			if parts, ok := block["elements"].([]any); ok && block["type"] == "rich_text" {
-				elements = append(elements, parts...)
-			}
+// joinedFiles are a draft's waiting files with more after them, each once; ""
+// where nothing is added.
+func joinedFiles(kept, more string) (string, error) {
+	all, added := []json.RawMessage{}, []json.RawMessage{}
+	if more == "" {
+		return "", nil
+	}
+	if kept != "" {
+		if err := json.Unmarshal([]byte(kept), &all); err != nil {
+			return "", err
 		}
 	}
-	if len(elements) == 0 {
-		elements = richtext.FromText(text)
+	if err := json.Unmarshal([]byte(more), &added); err != nil {
+		return "", err
 	}
-	return elements
-}
-
-func joinBlocks(first, then []any) string {
-	// Words after words go on a line of their own in the same section, as a
-	// box keeps two lines of words: one line break, no empty line between.
-	if last := len(first) - 1; last >= 0 && len(then) > 0 {
-		before, _ := first[last].(map[string]any)
-		after, _ := then[0].(map[string]any)
-		if before["type"] == "rich_text_section" && after["type"] == "rich_text_section" {
-			parts, _ := before["elements"].([]any)
-			more, _ := after["elements"].([]any)
-			words := append(append(append([]any{}, parts...), map[string]any{"type": "text", "text": "\n"}), more...)
-			first = append(first[:last:last], map[string]any{"type": "rich_text_section", "elements": words})
-			then = then[1:]
+	named := func(raw json.RawMessage) string {
+		var one struct{ ID string }
+		_ = json.Unmarshal(raw, &one)
+		return one.ID
+	}
+	here := map[string]bool{}
+	for _, one := range all {
+		here[named(one)] = true
+	}
+	for _, one := range added {
+		if id := named(one); !here[id] {
+			here[id], all = true, append(all, one)
 		}
 	}
-	blocks, err := json.Marshal([]any{map[string]any{"type": "rich_text", "elements": append(first, then...)}})
-	if err != nil {
-		return ""
-	}
-	return string(blocks)
+	joined, err := json.Marshal(all)
+	return string(joined), err
 }
 
-// UpdateDraft changes one of a person's drafts; ErrNotFound when it isn't
-// theirs or is gone.
-func (w *Writer) UpdateDraft(id string, user int64, text, blocks string, at time.Time) error {
+// UpdateDraft changes one of a person's drafts, its files where they are given
+// ("" leaves those it has); ErrNotFound when it isn't theirs or is gone.
+func (w *Writer) UpdateDraft(id string, user int64, text, blocks, files string, at time.Time) error {
 	var blocksValue any
 	if blocks != "" {
 		blocksValue = blocks
 	}
-	result, err := w.exec(`UPDATE drafts SET text = ?, blocks = ?, updated_at = ? WHERE id = ? AND user = ? AND deleted_at IS NULL`,
-		text, blocksValue, at.UnixMicro(), id, user)
+	result, err := w.exec(`UPDATE drafts SET text = ?, blocks = ?, files = coalesce(nullif(?, ''), files), updated_at = ? WHERE id = ? AND user = ? AND deleted_at IS NULL`,
+		text, blocksValue, files, at.UnixMicro(), id, user)
 	if err != nil {
 		return err
 	}
@@ -174,7 +199,21 @@ func (store *Store) Drafts(ctx context.Context, user int64) ([]Draft, error) {
 		}
 		drafts = append(drafts, draft)
 	}
-	return drafts, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(drafts))
+	for at, draft := range drafts {
+		ids[at] = draft.ID
+	}
+	forwards, err := store.forwardsOf(ctx, "draft", ids)
+	if err != nil {
+		return nil, err
+	}
+	for at := range drafts {
+		drafts[at].Forwards = forwards[drafts[at].ID]
+	}
+	return drafts, nil
 }
 
 // Draft is one of a person's drafts; ErrNotFound when it isn't theirs.
@@ -187,6 +226,11 @@ func (store *Store) Draft(ctx context.Context, user int64, id string) (Draft, er
 	if errors.Is(err, sql.ErrNoRows) {
 		return draft, ErrNotFound
 	}
+	if err != nil {
+		return draft, err
+	}
+	forwards, err := store.forwardsOf(ctx, "draft", []string{id})
+	draft.Forwards = forwards[id]
 	return draft, err
 }
 
@@ -279,8 +323,8 @@ type SentCursor struct {
 
 // Sent are a person's newest messages, one a place (a conversation, or a
 // thread in it), newest first from after a cursor, up to places of them —
-// what Slack's "sent" list shows — and where the next page starts (zero when
-// this one reached the end).
+// what the "sent" list shows — and where the next page starts (zero when this
+// one reached the end).
 func (store *Store) Sent(ctx context.Context, user int64, after SentCursor, places int) ([]Stored, SentCursor, error) {
 	start := after
 	if start.TS == 0 {

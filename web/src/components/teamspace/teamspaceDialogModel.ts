@@ -8,6 +8,7 @@ import type {
   TeamspaceSnapshotResponse,
   TeamspaceSummary,
 } from "@/teamspaceWire.generated";
+import { listed } from "@/lib/sentenceGap";
 
 export type DialogView = "browse" | "create" | "manage" | "archived";
 
@@ -78,7 +79,7 @@ export function teamspaceLeaveGroups(teamspace: Pick<DialogTeamspace, "membershi
 export function teamspaceLeftNotice(teamspace: Pick<DialogTeamspace, "name" | "membershipSource" | "membershipGroups">) {
   const groups = teamspace.membershipSource === "explicit" ? (teamspace.membershipGroups ?? []).filter((name) => name.trim()) : [];
   return groups.length
-    ? { key: "notice.leftKeptByGroups", values: { name: teamspace.name, groupNames: groups.join(", ") } }
+    ? { key: "notice.leftKeptByGroups", values: { name: teamspace.name, groupNames: listed(groups) } }
     : { key: "notice.leftName", values: { name: teamspace.name } };
 }
 

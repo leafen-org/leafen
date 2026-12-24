@@ -16,7 +16,9 @@ import { FailedTab } from "./FailedTab";
 import { WindowTabs } from "./WindowTabs";
 import "@/app/typography.css";
 import "@/app/globals.css";
-import { appOf, isEntrance } from "@/lib/windowTabs/apps";
+import "@/app/grounds.css";
+import "@/app/contrast.css";
+import { appOf, isEntrance, shownAtHome } from "@/lib/windowTabs/apps";
 
 // The row of tabs across the top of the app's window, a small page of its own
 // (desktop/window_tabs.go): it is there as the window opens and stays while
@@ -69,7 +71,7 @@ async function start(root: HTMLElement) {
   }
   const [said] = await Promise.all([windowSide.start(), speak()]);
   window.addEventListener("storage", () => void speak());
-  const row = windowRow(windowSide, said, { isService: (address) => isServicePlace(new URL(address).pathname), active: () => activeProfileId(), appOf, isEntrance });
+  const row = windowRow(windowSide, said, { isService: (address) => isServicePlace(new URL(address).pathname), active: () => activeProfileId(), appOf, isEntrance, shownAtHome });
   createRoot(root).render(<StrictMode><WindowTabs row={row} start={said} side={windowSide} /></StrictMode>);
 }
 

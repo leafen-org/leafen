@@ -9,6 +9,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What an agent's action waiting for its person reads as — the question
@@ -24,24 +25,25 @@ import (
 // and JSON alone told the person nothing of what they allowed).
 
 type mcpActionWords struct {
-	Action  string            `json:"action"`
-	Final   bool              `json:"final"`
-	Targets []mcpActionTarget `json:"targets,omitempty"`
-	Changes []mcpActionChange `json:"changes,omitempty"`
+	Action meant.Line
+	Final  bool
+	// Targets are the names of what it is done to, the outermost first.
+	Targets []meant.Value
+	Changes []mcpActionChange
 	// How many fields the request sends as they already are: not listed, so
 	// the question shows only what changes (2026-11-13).
-	Unchanged int `json:"unchanged,omitzero"`
+	Unchanged int
 }
 
-type mcpActionTarget struct {
-	Kind string `json:"kind"`
-	Name string `json:"name"`
-}
-
+// mcpActionChange is a field the action sets, by the name it is sent by
+// (Key) and by its own where it has one (Named); Sent is its value as sent.
 type mcpActionChange struct {
-	Field  string `json:"field"`
-	Before string `json:"before,omitempty"`
-	After  string `json:"after"`
+	Key    string
+	Named  bool
+	Sent   any
+	Field  meant.Line
+	Before *meant.Value
+	After  meant.Value
 }
 
 // Routes whose effect stays once done, beside deleting for good: a session
@@ -113,20 +115,6 @@ func mcpActionFinal(operation string, body []byte) bool {
 	return picks && slices.Contains(actions, mcpActionBodyAction(body))
 }
 
-// mcpActionName is what the action does, in the language.
-func mcpActionName(operation string, body []byte, language string) string {
-	if words, found := mcpActionBodyNames[operation][mcpActionBodyAction(body)]; found {
-		return words.in(language)
-	}
-	if words, found := mcpActionNames[operation]; found {
-		return words.in(language)
-	}
-	if words, found := mcpActionFamilyNames[mcpActionFamily(operation)]; found {
-		return words.in(language)
-	}
-	return operation
-}
-
 // mcpActionRequestParts splits a kept request ("METHOD /path?query" and its
 // body on the lines after) into its path and body.
 func mcpActionRequestParts(preview string) (string, []byte) {
@@ -141,16 +129,16 @@ func mcpActionRequestParts(preview string) (string, []byte) {
 // does, for what a change replaces (mcp_action_current_values.go).
 func describeMCPAction(app core.App, current func(path string) map[string]any, personID, operation, preview, language string) mcpActionWords {
 	path, body := mcpActionRequestParts(preview)
-	words := mcpActionWords{Action: mcpActionName(operation, body, language), Final: mcpActionFinal(operation, body)}
+	words := mcpActionWords{Action: mcpActionCalled(operation, body, language), Final: mcpActionFinal(operation, body)}
 	namer := newMCPActionNamer(app, personID, operation, language)
 	values := mcpActionPathValues(operation, path)
 	// Done to the person themself, the action is what that does.
 	if self, named := mcpActionSelfNames[operation]; named && slices.Contains(values, [2]string{"userId", personID}) {
-		words.Action = self.in(language)
+		words.Action = self.line(language)
 	}
 	for _, value := range values {
-		if kind, name, found := namer.pathValue(mcpActionPathName(operation, value[0]), value[1], values); found {
-			words.Targets = append(words.Targets, mcpActionTarget{Kind: mcpActionKindNames[kind].in(language), Name: name})
+		if name, found := namer.pathValue(mcpActionPathName(operation, value[0]), value[1], values); found {
+			words.Targets = append(words.Targets, meant.Name(name))
 		}
 	}
 	fields := map[string]any{}
@@ -160,7 +148,9 @@ func describeMCPAction(app core.App, current func(path string) map[string]any, p
 		return words
 	}
 	if takenAway, found := mcpActionTakenAway[operation]; found && current != nil {
-		words.Changes = append(words.Changes, takenAway(current, fields, language)...)
+		for _, taken := range takenAway(current, fields, language) {
+			words.Changes = append(words.Changes, taken.change())
+		}
 	}
 	now := mcpActionFlatten("", mcpActionNow(current, operation, path, values, fields), map[string]any{})
 	for _, field := range mcpActionBodyFields(body) {
@@ -176,24 +166,29 @@ func describeMCPAction(app core.App, current func(path string) map[string]any, p
 		if alias, found := mcpActionFieldAliases[operation][key]; found {
 			named = alias
 		}
-		change := mcpActionChange{Field: key, After: namer.value(named, field.Value, fields, values, language)}
-		if label, found := mcpActionFieldNames[named]; found {
-			change.Field = label.in(language)
+		change := mcpActionChange{Key: key, Named: true, Sent: field.Value, After: namer.value(named, field.Value, fields, values, language)}
+		if line, found := mcpActionFieldLines[named]; found {
+			change.Field = line
+		} else if label, found := mcpActionFieldNames[named]; found {
+			change.Field = label.line(language)
+		} else {
+			change.Field, change.Named = meant.Plain(key), false
 		}
 		if mcpActionSecret(key) {
-			change.After = mcpWordsHidden.in(language)
+			change.After = meant.Said(meant.Hidden)
 		} else if before, found := now[key]; found {
-			said := namer.value(named, before, now, values, language)
-			if said == change.After {
+			was := namer.value(named, before, now, values, language)
+			if was.In(language) == change.After.In(language) {
 				words.Unchanged++
 				continue
 			}
-			change.Before = said
+			change.Before = &was
 		}
 		if words.Changes = append(words.Changes, change); len(words.Changes) == mcpActionChangesMax {
 			break
 		}
 	}
+	words.Changes = withWhatComesToBe(operation, body, words.Changes)
 	return words
 }
 
@@ -229,16 +224,16 @@ func (namer *mcpActionNamer) remembered(kind, id string, name func() (string, bo
 	return said, said != ""
 }
 
-// pathValue names one of the route's path values: its kind and name.
-func (namer *mcpActionNamer) pathValue(name, id string, values [][2]string) (string, string, bool) {
-	kind := map[string]string{"workspaceId": "workspace", "pageId": "page", "rowId": "page", "dataSourceId": "database",
-		"blockId": "database", "propertyId": "property", "userId": "person", "accountId": "person", "organizationId": "organization",
-		"invitationId": "invitation", "fileId": "file", "legalHoldId": "legalHold", "installId": "app", "service": "service"}[name]
-	if kind == "" {
-		return "", "", false
+// mcpActionPathNamed are the path values a question names what they are of.
+var mcpActionPathNamed = map[string]bool{"workspaceId": true, "pageId": true, "rowId": true, "dataSourceId": true, "blockId": true, "propertyId": true,
+	"userId": true, "accountId": true, "organizationId": true, "invitationId": true, "fileId": true, "legalHoldId": true, "installId": true, "service": true}
+
+// pathValue names one of the route's path values.
+func (namer *mcpActionNamer) pathValue(name, id string, values [][2]string) (string, bool) {
+	if !mcpActionPathNamed[name] {
+		return "", false
 	}
-	said, found := namer.named(name, id, values)
-	return kind, said, found
+	return namer.named(name, id, values)
 }
 
 // named is the name of what a path value or a body field names, when the
@@ -251,6 +246,8 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 	switch field {
 	case "service":
 		return namer.serviceKnown(id)
+	case "serviceWorkspaceId", "newOwnerId":
+		return namer.remembered(field, id, func() (string, bool) { return namer.serviceNamed(field, id, values) })
 	case "workspaceId", "workspaceIds":
 		return namer.remembered("workspace", id, func() (string, bool) {
 			if role, _ := workspaceRoleOf(app, person, id); role == "" && !namer.admin { // dropped read: fails closed
@@ -267,7 +264,9 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 			}
 			// One without a title as fetch calls it, in the person's language (mcp_untitled_names.go).
 			title := closedMentionsInTitle(pageTitleAsRead(app, namer.personID, page), namer.language)
-			return mcpNamedOrCalled(title, func() string { return mcpUntitledPageNameIn(app, namer.personID, namer.language, page) }), true
+			return mcpNamedOrCalled(title, func() string {
+				return mcpUntitledPageNameIn(app, readerCloser(app, namer.personID), namer.language, page)
+			}), true
 		})
 	case "rowId":
 		return namer.remembered("row", id, func() (string, bool) {
@@ -278,7 +277,7 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 			}
 			return mcpNamedOrCalled(closedMentionsInTitle(rowTitleAsRead(app, namer.personID, id, databaseRowPageTitle(app, id)), namer.language), func() string {
 				row, _ := app.FindRecordById(pagesCollection, id) // dropped read: unread, it is called untitled
-				return mcpUntitledPageNameIn(app, namer.personID, namer.language, row)
+				return mcpUntitledPageNameIn(app, readerCloser(app, namer.personID), namer.language, row)
 			}), true
 		})
 	case "dataSourceId", "blockId":
@@ -426,27 +425,30 @@ func (namer *mcpActionNamer) sharesOrganization(userID string) bool {
 
 // value words one value a body sets, or the route reads now: a word for
 // what the field takes, the name of what an ID names, or the value as sent.
-func (namer *mcpActionNamer) value(field string, value any, fields map[string]any, values [][2]string, language string) string {
+func (namer *mcpActionNamer) value(field string, value any, fields map[string]any, values [][2]string, language string) meant.Value {
 	switch typed := value.(type) {
 	case nil:
-		return mcpWordsNothing.in(language)
+		return meant.Said(meant.Nothing)
 	case bool:
 		if typed {
-			return mcpWordsYes.in(language)
+			return meant.Said(meant.Yes)
 		}
-		return mcpWordsNo.in(language)
+		return meant.Said(meant.No)
 	case json.Number:
-		return typed.String()
+		return meant.Name(typed.String())
 	case string:
 		if strings.TrimSpace(typed) == "" {
-			return mcpWordsNothing.in(language)
+			return meant.Said(meant.Nothing)
+		}
+		if line, found := mcpActionValueLines[field][typed]; found {
+			return meant.Said(line)
 		}
 		if words, found := mcpActionValueNames[field][typed]; found {
-			return words.in(language)
+			return meant.Said(words.line(language))
 		}
 		// A backup by when it was made, on the person's clock.
 		if at, named := scheduledBackupSnapshotAt(typed); field == "snapshot" && named {
-			return personClockText(at, personLocation(namer.app, namer.personID))
+			return meant.Name(personClockText(at, personLocation(namer.app, namer.personID)))
 		}
 		lookup := field
 		if alias, found := mcpActionIDFields[field]; found {
@@ -460,37 +462,25 @@ func (namer *mcpActionNamer) value(field string, value any, fields map[string]an
 				publicMutationPrincipalWorkspace: "workspaceId"}[kind]
 		}
 		if name, found := namer.named(lookup, typed, values); found {
-			return name
+			return meant.Name(name)
 		}
-		return appOneLine(typed, 120)
+		return meant.Name(typed)
 	case []any:
 		if len(typed) == 0 {
-			return mcpWordsNothing.in(language)
+			return meant.Said(meant.Nothing)
 		}
-		said := []string{}
+		said := []meant.Value{}
 		for _, item := range typed {
 			if _, object := item.(map[string]any); object {
-				return fmt.Sprintf(mcpWordsCount.in(language), len(typed))
+				return meant.PlainWords(fmt.Sprintf(mcpWordsCount.in(language), len(typed)))
 			}
 			if len(said) == 5 {
-				return strings.Join(said, ", ") + " " + fmt.Sprintf(mcpWordsMore.in(language), len(typed)-len(said))
+				return meant.Said(meant.AndMore(len(typed)-len(said), meant.List(said)))
 			}
 			said = append(said, namer.value(field, item, fields, values, language))
 		}
-		return strings.Join(said, ", ")
+		return meant.List(said)
 	}
 	encoded, _ := json.Marshal(value)
-	return appOneLine(string(encoded), 120)
-}
-
-// mcpActionLine is the action in one line: what it does, to what.
-func mcpActionLine(words mcpActionWords) string {
-	names := make([]string, 0, len(words.Targets))
-	for _, target := range words.Targets {
-		names = append(names, "‘"+target.Name+"’")
-	}
-	if len(names) == 0 {
-		return words.Action
-	}
-	return words.Action + " · " + strings.Join(names, " › ")
+	return meant.Name(string(encoded))
 }

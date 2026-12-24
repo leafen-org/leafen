@@ -136,10 +136,10 @@ func installedBot(t *testing.T, routes http.Handler, who string) (app, bot, own 
 	return app, bot, own
 }
 
-// TestApp runs an app as Slack's are: made of its manifest, installed,
-// calling with its bot's token what it was granted and nothing else, hearing
-// over its own connection what it asked to hear where its bot is, and
-// answering a press, a command and a window.
+// TestApp runs an app: made of its manifest, installed, calling with its bot's
+// token what it was granted and nothing else, hearing over its own connection
+// what it asked to hear where its bot is, and answering a press, a command and
+// a window.
 func TestApp(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -211,7 +211,7 @@ func TestApp(t *testing.T) {
 	heard := []string{}
 	for len(heard) < 2 {
 		event := app.next(t, "events_api")["event"].(map[string]any)
-		// It hears its own words too, as Slack's bots do.
+		// It hears its own words too, as bots do.
 		if event["bot_id"] == who["bot_id"] || event["subtype"] == "channel_join" {
 			continue
 		}
@@ -311,7 +311,7 @@ func TestWebhookAndOAuth(t *testing.T) {
 	routes, _, _ := listServer(t)
 	const admin, member = "admin00000000001", "member0000000002"
 	channel := channelOf(t, routes, admin, "alerts")
-	id, _, _ := installedBot(t, routes, admin)
+	id, first, _ := installedBot(t, routes, admin)
 	hook := ok(t, call(t, routes, admin, "apps.webhooks.create", map[string]string{"app_id": id, "channel": channel}), "webhook")["webhook"].(map[string]any)["url"].(string)
 	post := func(address, body string) (int, string) {
 		request := httptest.NewRequest(http.MethodPost, address, strings.NewReader(body))
@@ -326,8 +326,11 @@ func TestWebhookAndOAuth(t *testing.T) {
 	if code, said := post(hook+"x", `{"text":"no"}`); code != http.StatusNotFound || said != "no_service" {
 		t.Fatalf("a webhook nobody made: %d %s", code, said)
 	}
-	if code, said := post(hook, `{}`); code != http.StatusBadRequest || said != "no_text" {
+	if code, said := post(hook, `{"text":""}`); code != http.StatusBadRequest || said != "no_text" {
 		t.Fatalf("a webhook with no words: %d %s", code, said)
+	}
+	if code, said := post(hook, `{}`); code != http.StatusBadRequest || said != "invalid_payload" {
+		t.Fatalf("a webhook told nothing to post: %d %s", code, said)
 	}
 
 	about := ok(t, call(t, routes, admin, "apps.info", map[string]string{"app_id": id}), "apps.info")["app"].(map[string]any)["credentials"].(map[string]any)
@@ -346,9 +349,13 @@ func TestWebhookAndOAuth(t *testing.T) {
 		t.Fatalf("a code traded without the secret: %v", got)
 	}
 	given := ok(t, call(t, routes, "", "oauth.v2.access", trade), "access")
-	if !strings.HasPrefix(given["access_token"].(string), "xoxb-") || given["scope"] != "chat:write,commands" {
+	// Let in again for less by someone else, the app keeps what it was granted,
+	// and the token it runs by goes on.
+	if !strings.HasPrefix(given["access_token"].(string), "xoxb-") || !strings.HasPrefix(given["scope"].(string), "chat:write,commands,") || !strings.Contains(given["scope"].(string), "channels:history") {
 		t.Fatalf("what a code trades for: %v", given)
 	}
+	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": channel, "users": given["bot_user_id"].(string)}), "the bot in")
+	ok(t, asToken(t, routes, first, "conversations.history", map[string]any{"channel": channel}), "the token it had")
 	if got := call(t, routes, "", "oauth.v2.access", trade); got["error"] != "invalid_code" {
 		t.Fatalf("a code traded twice: %v", got)
 	}

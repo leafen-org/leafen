@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "新資料庫",
-  "sourcesAnd": "且",
   "sourcesMore_other": "{{names}} 及其他 {{count}} 個",
-  "dashboardTitle": "新的儀表板"
+  "dashboardTitle": "新儀表板"
 }

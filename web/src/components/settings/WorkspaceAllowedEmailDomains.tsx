@@ -17,6 +17,7 @@ import { styles } from "./workspaceSettingsOverviewStyles";
 import general from "./WorkspaceGeneral.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { onComingBack } from "../../../../shared-web/src/comingBack";
 
 /**
  * "허용된 이메일 도메인" in 일반: a field taking
@@ -47,8 +48,8 @@ export function WorkspaceAllowedEmailDomains({ session, workspaceId }: { session
     return () => controller.abort();
   }, [attempt, session, workspaceId]);
 
-  // The domains as the server holds them, read again: when the window comes
-  // back to the front, as another owner may have changed them meanwhile, and
+  // The domains as the server holds them, read again: as the person comes
+  // back to the page, as another owner may have changed them meanwhile, and
   // after a change that found them changed (2026-12-09: a domain another
   // owner had taken out stayed, and its × said only to try again).
   const readAgain = useCallback(() => {
@@ -58,17 +59,7 @@ export function WorkspaceAllowedEmailDomains({ session, workspaceId }: { session
       () => undefined,
     );
   }, [session, workspaceId]);
-  useEffect(() => {
-    const follow = () => {
-      if (document.visibilityState === "visible") void readAgain();
-    };
-    window.addEventListener("focus", follow);
-    document.addEventListener("visibilitychange", follow);
-    return () => {
-      window.removeEventListener("focus", follow);
-      document.removeEventListener("visibilitychange", follow);
-    };
-  }, [readAgain]);
+  useEffect(() => onComingBack(() => void readAgain()), [readAgain]);
 
   async function change(run: () => Promise<AllowedEmailDomains>) {
     generation.current += 1;

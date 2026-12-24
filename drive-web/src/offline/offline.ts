@@ -4,19 +4,24 @@
 // (shared-web/src/offlineMarks.ts). It is turned on for one person in one
 // browser, and off it removes all it kept; another person signing in here,
 // or an organization that stopped allowing it, removes it too.
-import { changedHere, FILES, forget, readList, register, writeList, type KeptList } from "@leafen/shared-web/offlineKept";
-import { offlineNow, onAsked, setOffline as set, subscribeOffline, type Progress } from "@leafen/shared-web/offlineMarks";
+import { changedHere, FILES, forget, forgetChanges, readList, register, writeList, type KeptList } from "@leafen/shared-web/offlineKept";
+import { nowHere, offlineNow, onAsked, setOffline as set, subscribeOffline, type Progress } from "@leafen/shared-web/offlineMarks";
+import { keepAll, turnToKeep } from "@leafen/shared-web/offlineKeeping";
+import { within } from "@leafen/shared-web/withinTime";
 import { forgetEditors } from "../files/editors";
 import { api, onAnswer } from "../api";
 import { uploadsLeft } from "../files/uploads";
 import { changesHere, sendChanges, type Sent } from "./changes";
-import { keepAll } from "./keeping";
 
 export { ask, isAsked, isHere, offlineNow, useOffline, type Offline } from "@leafen/shared-web/offlineMarks";
 
 /** How long after a change, and how often without one, what is here is looked over. */
 const SOON_MS = 4000;
 const AGAIN_MS = 10 * 60_000;
+/** How long a person waits for this browser to say what is here, or to turn its worker on or off: one that never answers fails the switch. */
+const ANSWERS_MS = 10_000;
+/** And signing out, where the sign-out itself asks again and takes what is left (web/src/lib/accountDeviceCopies.ts). */
+const LEAVES_MS = 2_000;
 /** While something made or changed here still waits, though the server answers: someone edits the file now, or it was refused. */
 const WAITING_MS = 60_000;
 const AWAY_MS = 20_000;
@@ -26,6 +31,8 @@ let timer = 0;
 let busy = false;
 /** Something was asked for, or changed, while what is here was being looked over: it is looked over once more after. */
 let again = false;
+/** Files were asked for by name meanwhile: the round under way ends, and the next begins with them. */
+let asked = false;
 
 subscribeOffline(() => document.documentElement.toggleAttribute("data-away", offlineNow().on && offlineNow().away));
 
@@ -61,26 +68,32 @@ async function look(): Promise<void> {
   if (offlineNow().away && navigator.onLine !== false) await api.about().catch(() => undefined);
   plan(offlineNow().away ? AWAY_MS : AGAIN_MS);
   if (busy) return void (again = true);
-  if (offlineNow().away || navigator.onLine === false || uploadsLeft() > 0) return;
+  if (offlineNow().away || navigator.onLine === false) return set({ waiting: await count() });
+  if (uploadsLeft() > 0) return;
   busy = true;
+  asked = false;
   const owner = person;
+  let full = false;
   try {
-    // One tab keeps for all of them.
-    await navigator.locks.request("leafen-drive-offline", { ifAvailable: true }, async (lock) => {
+    // One tab keeps for all of them; where a page of the office's has the turn, for a file asked for there, this one's comes soon after.
+    await navigator.locks.request(turnToKeep, { ifAvailable: true }, async (lock) => {
+      if (!lock) plan(SOON_MS);
       const live = () => offlineNow().on && person === owner && navigator.onLine !== false;
       // What was made and changed here goes first: what is kept is brought up to it after.
       set({ waiting: await count() });
       if (lock && offlineNow().waiting) set({ waiting: await sendChanges(owner, (sent) => live() && heardSent(sent)) });
-      // The files asked for are the screen's own to say: it hears of one as it is asked.
-      const told = (progress: Progress, list: KeptList) =>
-        set({ progress: progress.done < progress.of ? progress : null, list: { ...list, asked: offlineNow().list?.asked ?? list.asked } });
-      if (lock) await keepAll(owner, live, told);
+      const told = (progress: Progress, list: KeptList) => nowHere(list, progress.done < progress.of ? progress : null);
+      if (!lock) return;
+      full = !(await keepAll(owner, () => live() && !asked, told, { recent: true, atRest: () => live() && !asked && !again && !uploadsLeft() }));
+      // What the drive asks as it starts, in its own words: the page that turned offline on had asked it before there was a worker.
+      if (live() && !asked) await Promise.allSettled([api.about(), api.settings()]);
     });
-  } catch {
-    // A full disk, or the page going: the next look goes on from what is here.
+  } catch (error) {
+    // A full disk, which the settings say, or the page going: the next look goes on from what is here.
+    full = (error as { name?: string } | null)?.name === "QuotaExceededError";
   } finally {
     busy = false;
-    if (offlineNow().on && person === owner) set({ progress: null, list: await readList(), waiting: await count() });
+    if (offlineNow().on && person === owner) set({ full, progress: null, list: await readList(), waiting: await count() });
     if (offlineNow().waiting && !offlineNow().away) plan(WAITING_MS);
     if (again) plan(0);
     again = false;
@@ -110,13 +123,15 @@ export async function startOffline(userId: string, allowed: boolean): Promise<vo
     return set({ on: false, list: null });
   }
   set({ on: true, list });
-  await register().catch(() => undefined);
+  await inTime(register()).catch(() => undefined);
   set({ waiting: await count() });
   plan(SOON_MS);
 }
 
+const inTime = <T>(work: Promise<T>) => within(work, ANSWERS_MS, "This browser didn't answer in time.");
+
 export async function turnOn(): Promise<void> {
-  await register();
+  await inTime(register());
   await writeList({ owner: person, files: [], asked: [] });
   // The browser may clear what it keeps when its disk fills, unless asked not to.
   void navigator.storage?.persist?.();
@@ -127,16 +142,22 @@ export async function turnOn(): Promise<void> {
 
 /** Turns it off and removes everything kept; what the person changed here and didn't send goes only with `changes`, and what anyone else did stays for them. */
 export async function turnOff({ changes = false }: { changes?: boolean } = {}): Promise<void> {
-  set({ on: false, list: null, progress: null });
+  set({ on: false, list: null, progress: null, full: false });
   window.clearTimeout(timer);
-  await forget({ changesOf: changes ? person : undefined });
+  await inTime(forget({ changesOf: changes ? person : undefined }));
 }
 
 /** How many files changed here aren't in the drive yet. */
-export const unsentHere = async (): Promise<number> => (person ? (await changedHere(person)).length : 0);
+export const unsentHere = async (): Promise<number> => (person ? (await inTime(changedHere(person))).length : 0);
+
+/** The same, for whoever signs out: none where this browser doesn't say, as the sign-out itself asks then. */
+export const unsentLeaving = (): Promise<number> => within(unsentHere(), LEAVES_MS, "What was changed offline couldn't be read in time.").catch(() => 0);
+
+/** Lets go of what the person changed here and didn't send, once they said so signing out; the sign-out takes the rest. */
+export const letGoLeaving = (): Promise<void> => within(forgetChanges(person), LEAVES_MS, "What was changed offline didn't go in time.").catch(() => undefined);
 
 // Files asked for, or no longer, here or in another tab of the drive's or the office's: what is here is looked over now.
-onAsked(() => plan(0));
+onAsked(() => ((asked = true), plan(0)));
 
 window.addEventListener("online", () => (set({ away: false }), lookSoon()));
 window.addEventListener("offline", () => set({ away: true }));

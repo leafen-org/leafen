@@ -1,0 +1,42 @@
+/* A conversation's days (DayLine.tsx): 14 over a day's name, 8 under it, a line across at its middle.
+   The name stays 6 under the list's top while its day goes by, the next day's pushing it away; the
+   line goes with the messages. */
+.m-day-rows {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.m-day-rule {
+  position: relative;
+  top: 28px;
+  height: 0;
+  border-block-end: 1px solid var(--m-line);
+  margin-block-end: -1px;
+}
+.m-day {
+  position: sticky;
+  top: 6px;
+  z-index: 3;
+  align-self: center;
+  margin: 14px 0 8px;
+}
+/* What it opens stands over all. */
+.m-day:has(.m-under) {
+  z-index: 31;
+}
+.m-day > .m-menu-holder > button,
+.m-day-plain > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding-inline: 16px 8px;
+  border-radius: 24px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  box-shadow: 0 0 0 1px var(--m-line);
+  font: 700 13px/28px var(--m-font);
+}
+.m-day-plain > span {
+  padding-inline: 16px;
+}

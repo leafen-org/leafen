@@ -35,9 +35,28 @@ type storedAuthSessionReplay struct {
 	Issued int64 `db:"token_issued_generation"`
 }
 
+// serverSignInRequests begin the request IDs the server writes itself on the
+// sign-ins it makes, each read for what it says: a passkey's, answered once
+// more (auth_passkey_login.go), and that of one on its way from the server's
+// earlier address, which no list shows and no count takes
+// (address_handoff_arrives.go).
+var serverSignInRequests = []string{passkeyLoginRequests, signInArrivesPrefix}
+
+// serverRequestIDProblem is why an ID a client gave can't name its sign-in
+// where it begins as the server's own do, "" for any other. Whatever way in
+// takes one from outside asks here.
+func serverRequestIDProblem(requestID string) string {
+	for _, own := range serverSignInRequests {
+		if strings.HasPrefix(requestID, own) {
+			return fmt.Sprintf("requestId begins with %s, as only the server's own do: give a new id of yours", own)
+		}
+	}
+	return ""
+}
+
 func passwordLoginReplayIdentity(input loginInput) (authSessionReplayIdentity, bool) {
 	requestID := strings.TrimSpace(input.RequestID)
-	if requestID == "" || utf8.RuneCountInString(requestID) > maxAuthLoginRequestIDRunes {
+	if requestID == "" || utf8.RuneCountInString(requestID) > maxAuthLoginRequestIDRunes || serverRequestIDProblem(requestID) != "" {
 		return authSessionReplayIdentity{}, false
 	}
 	semantic := "password-login:v1:replace-oldest=" + strconv.FormatBool(input.ReplaceOldestSession)
@@ -71,6 +90,11 @@ func issueAuthenticatedBrowserSessionWithReplayInTransaction(
 			return sessionResponse{}, err
 		}
 	}
+	if method == samlAuthenticationMethodSAML || (method == samlAuthenticationMethodOAuth && providerID != "" && providerID != authProviderGoogle) {
+		if err := companyLoggedIn(app, user.Id); err != nil {
+			return sessionResponse{}, err
+		}
+	}
 	return issueBrowserSessionWithReplayInTransaction(app, user, metadata, replaceOldest, replay,
 		authSessionProof{Method: method, SecondFactor: secondFactor})
 }
@@ -101,12 +125,13 @@ func issueBrowserSessionWithReplayInTransaction(
 		}
 	}
 
-	var liveCount int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_auth_sessions}}
-		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND [[expires_at]] > {:now}
-	`).Bind(dbx.Params{"ownerId": user.Id, "now": nowMillis}).Row(&liveCount); err != nil {
+	liveCount, err := liveAuthSessionCount(app, user.Id, nowMillis)
+	if err != nil {
 		return response, err
+	}
+	// One to take another's place leaves as many as there were.
+	if metadata.TakesPlaceOf != "" {
+		liveCount--
 	}
 	if liveCount > authSessionLimit {
 		return response, errAuthSessionCapacity
@@ -130,20 +155,11 @@ func issueBrowserSessionWithReplayInTransaction(
 	}
 
 	sessionID := authSessionIDPrefix + security.RandomString(authSessionIDRandomLength)
-	// A sign-in lasts as long without use as a renewal makes it last — a
-	// device that joined with a code until it is cut off — and a managed
-	// user's no longer than their organization's session duration.
-	duration := authSessionIdleLifetime
-	if proof.Method == authSessionMethodDevice {
-		duration = authDeviceSessionLifetime
-	}
 	deadline, err := managedUserSessionDeadline(app, user, now)
 	if err != nil {
 		return response, err
 	}
-	if deadline > 0 && time.Duration(deadline-nowMillis)*time.Millisecond < duration {
-		duration = time.Duration(deadline-nowMillis) * time.Millisecond
-	}
+	duration := signInLasts(proof.Method, deadline, now)
 	expiresAt := now.Add(duration).UnixMilli()
 	token, err := newBrowserSessionToken(user, sessionID, 0, duration)
 	if err != nil {
@@ -157,6 +173,7 @@ func issueBrowserSessionWithReplayInTransaction(
 		"request_id": replay.RequestID, "request_hash": replay.RequestHash,
 		"sign_in_method": boundedAuthSessionMetadata(proof.Method, 32), "second_factor": secondFactor,
 		"provider_second_factor": providerSecondFactor, "created_by_connection": metadata.CreatedByConnection,
+		"proved_at":  newSignInProved(proof.Method, metadata, nowMillis),
 		"created_at": nowMillis, "updated_at": nowMillis,
 	}).Execute()
 	if err != nil {
@@ -167,6 +184,21 @@ func issueBrowserSessionWithReplayInTransaction(
 	}
 	notifyAuthSessionCleanupAfterCommit(app)
 	return browserSessionResponse(user, sessionID, token), nil
+}
+
+// signInLasts is how long a sign-in made at now lasts: as long without use as
+// a renewal makes it last — a device that joined with a code until it is cut
+// off — and a managed user's no longer than their organization's session
+// duration.
+func signInLasts(method string, deadline int64, now time.Time) time.Duration {
+	duration := authSessionIdleLifetime
+	if method == authSessionMethodDevice {
+		duration = authDeviceSessionLifetime
+	}
+	if left := time.Duration(deadline-now.UnixMilli()) * time.Millisecond; deadline > 0 && left < duration {
+		return left
+	}
+	return duration
 }
 
 func recoverBrowserSessionReplay(

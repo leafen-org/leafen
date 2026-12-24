@@ -240,21 +240,7 @@ function percentFormatter(decimals: number | undefined, chosen: ChosenSeparators
 // Chosen places pad with zeros ("3" with 2 places shows "3.00"). The
 // separators are the account's "숫자 형식" choice where it made one.
 export function formatNumberValue(value: unknown, format: NumberFormat = "number", decimals?: number) {
-  return numberValueText(value, format, decimals, numberSeparators());
-}
-
-/**
- * A number a table's calculation works out: in its property's format and
- * decimal places as a cell writes one, in the language's separators alone —
- * with the account's "숫자 형식" set to 1.000.000,00 the cells read "1.913,25"
- * and "₩1.500" while the foot kept "합계 2,001.25", "평균 12,345.50" and "합계
- * ₩12,346".
- */
-export function formatCalculatedNumber(value: number, format: NumberFormat, decimals?: number) {
-  return numberValueText(value, format, decimals, null);
-}
-
-function numberValueText(value: unknown, format: NumberFormat, decimals: number | undefined, chosen: ChosenSeparators) {
+  const chosen = numberSeparators();
   if (value == null) return "";
   if (typeof value === "string" && value.trim() === "") return "";
   const n = typeof value === "number" ? value : Number(value);
@@ -274,6 +260,16 @@ function numberValueText(value: unknown, format: NumberFormat, decimals: number 
   }
   const fixed = decimals === undefined ? {} : { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
   return intlNumberText(new Intl.NumberFormat(ownDigitsNumberLocale(chosen), { style: "currency", currency: CURRENCIES[format], ...fixed }), n, chosen);
+}
+
+/**
+ * Digits already worked out ("66.733", "1234.5"), a rollup's plain sum or a
+ * share's before its "%", at the decimal mark every number on the screen
+ * takes (writtenSeparators): one column never reads "1.234,5" in its cells
+ * and "66.733%" under them, where a point groups thousands.
+ */
+export function plainDigitsText(digits: string) {
+  return digits.replace(".", writtenSeparators(numberSeparators()).decimal);
 }
 
 /**

@@ -2,6 +2,7 @@
 // them, right and left open a folder's and leave it, and a letter goes to
 // the next that starts with it.
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import { aheadKey, backKey } from "@leafen/shared-web/readingSides";
 
 const itemsOf = (tree: HTMLElement) => [...tree.querySelectorAll<HTMLElement>("[role=treeitem]")];
 
@@ -28,8 +29,8 @@ export function useTreeKeys() {
     else if (event.key === "ArrowUp") to = items[at - 1];
     else if (event.key === "Home") to = items[0];
     else if (event.key === "End") to = items[items.length - 1];
-    else if (event.key === "ArrowLeft") to = items[at].closest("ul")?.closest("li")?.querySelector<HTMLElement>("[role=treeitem]") ?? undefined;
-    else if (event.key === "ArrowRight") to = items[at].closest("li")?.querySelector<HTMLElement>(":scope ul [role=treeitem]") ?? undefined;
+    else if (event.key === backKey()) to = items[at].closest("ul")?.closest("li")?.querySelector<HTMLElement>("[role=treeitem]") ?? undefined;
+    else if (event.key === aheadKey()) to = items[at].closest("li")?.querySelector<HTMLElement>(":scope ul [role=treeitem]") ?? undefined;
     else if (event.key.length === 1 && event.key.trim()) {
       const letter = event.key.toLocaleLowerCase();
       to = [...items.slice(at + 1), ...items.slice(0, at)].find((item) => item.textContent?.trim().toLocaleLowerCase().startsWith(letter));

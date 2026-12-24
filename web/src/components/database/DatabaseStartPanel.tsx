@@ -15,13 +15,16 @@ import { blockPeekedAlone, shownBlockElement } from "@/lib/shownBlockCopy";
 import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
 import { ArrowUpRightIcon, ImportIcon, Plus, X } from "@/icons/leafen";
 import type { EditorDatabaseStartActions } from "@/components/editor/editorRuntimeTypes";
-import { inlineDatabasePlaceholderTitle } from "@/components/editor/databaseTitles";
 import { DatabaseStarterCustomizer } from "./DatabaseStarterCustomizer";
 import { useStarterTip } from "./DatabaseStarterTip";
 import { bringNewDatabaseUp } from "./newDatabaseScroll";
 import windowStyles from "@/components/sidebar/AddPageWindow.module.css";
 import styles from "./DatabaseStartPanel.module.css";
 import { useDockedPanelTop } from "./useDockedPanelTop";
+import { besideWords } from "./databaseDataSourcesContext";
+import { useSourcesBeside } from "./useSourcesBeside";
+import type { DatabaseBesidePlacing } from "@/lib/databasePlacedBeside";
+import type { GraphBlock } from "@/contentGraph";
 import { holdingTyping, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { focusNextFrame } from "@/components/editor/focus";
 import dockColumn from "./dockedPanelColumn.module.css";
@@ -45,7 +48,7 @@ const CsvImportDialog = lazyScreen(() => import("@/components/import/CsvImportDi
  * and "비어 있는 새 데이터 소스" keep the empty database.
  */
 export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, blockId, dataSourceId, viewId, addedSource,
-  link = false, existing, relink = false, sources = false, docked: alone = false, chart = false, slash = false, onBlank, actions,
+  link = false, existing, relink = false, sources = false, docked: alone = false, chart = false, slash = false, onBlank, actions, block, placing,
   onClose }: {
   session: Session; workspaceId: string; pageId: string; pageTitle: string; blockId: string; dataSourceId: string;
   /** Opened by a database just made from "/" on the page: put away, the caret goes to the page title's start. */
@@ -76,9 +79,13 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   onBlank?(name?: string): void;
   /** Opened for a source just added ("새 데이터 소스", with a search over the items). */
   addedSource: boolean;
+  /** Its database and what puts another beside it: where another database's source goes then, the empty one gone, its database holding several of its own (useSourcesBeside). */
+  block?: GraphBlock;
+  placing?: Partial<DatabaseBesidePlacing>;
   actions: EditorDatabaseStartActions; onClose(): void;
 }) {
   const { t } = useTranslation(["databaseView", "editor", "common", "formView", "sidebar"]);
+  const beside = useSourcesBeside({ block, pageId, workspaceId, session, placing, ownPage: alone });
   // Opened alone in a side peek rather than on its own page, it floats
   // instead of hanging at the page's side.
   const [peeked] = useState(() => alone && blockPeekedAlone(blockId));
@@ -258,10 +265,14 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   const settingsAfter = useRef(false);
   useEffect(() => () => { if (settingsAfter.current) requestInlineDatabase(`settings:${blockId}`, "view"); }, [blockId]);
   const linkSource = async (source: DatabaseContainerSource) => {
-    const ofNew = !link && !only && (!relink || linkedInPlaceOfNewDatabase(blockId));
-    const linked = await actions.linkSource(blockId, source, only, viewId);
+    if (only) {
+      if (beside?.room) beside.linked(source, undefined, { dataSourceId: only });
+      return beside?.room === true;
+    }
+    const ofNew = !link && (!relink || linkedInPlaceOfNewDatabase(blockId));
+    const linked = await actions.linkSource(blockId, source, viewId);
     if (linked) noteLinkedInPlaceOfNew(blockId, ofNew);
-    if (linked && chart && !only && !link && !relink) settingsAfter.current = true;
+    if (linked && chart && !link && !relink) settingsAfter.current = true;
     return linked;
   };
   // A suggestion with nothing to choose is made at once (databaseStarterMadeAtOnce).
@@ -288,7 +299,8 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
         onApply={(selection) => void apply((signal) => actions.applyTemplate(blockId, selection, signal, only))} />
     </StarterWindow>;
   }
-  const heading = addedSource ? t("newDataSource") : inlineDatabasePlaceholderTitle();
+  const heading = addedSource ? t("newDataSource") : t("startPanel.heading");
+  const blankLabel = t(addedSource ? "startPanel.blankSource" : "startPanel.blank");
   const existingOnly = link && existing !== undefined;
   const rowsTakeKeys = fresh && !searchFirst && !link && screen === "start"; // ↓ ↑ Enter for its rows, with no search
   return createPortal(<div ref={panelRef} role="dialog" aria-label={screen === "link" || existingOnly ? t("linkExistingDataSource") : heading}
@@ -325,11 +337,11 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
         onChoose={(source) => { noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }}
         onNamed={() => { if (ownAgain) blankAgain(named); else { onBlank?.(named); putAway(); } }} onCsv={() => ownAgain ? csvAgain() : setScreen("csv")} />
       : <>
-      {(!relink || ownAgain) && shown(t("startPanel.blank")) ?
+      {(!relink || ownAgain) && shown(blankLabel) ?
         <button ref={firstRef} type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} {...row("blank")}
           onClick={ownAgain ? () => blankAgain() : startBlank}>
           <span className={styles.mark} aria-hidden="true"><Plus size="regular" /></span>
-          {t("startPanel.blank")}
+          {blankLabel}
         </button> :
         null}
       {(!relink || ownAgain) && shown(t("startPanel.csv")) ? <button type="button" className={`${styles.item} ${styles.start}`} {...row("csv")}
@@ -352,7 +364,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
       </StartRowLit.Provider>
       </div>
     </> : <SourceList searchRef={searchRef} busy={busy} failed={failed} load={load} own={relink ? "" : dataSourceId}
-      ownCounted suggest={relink ? [dataSourceId] : undefined}
+      ownCounted suggest={relink ? [dataSourceId] : undefined} note={only ? besideWords(beside, "linked").words : undefined}
       onBack={() => { setScreen("start"); setFailed(false); }} onClose={() => putAway()}
       onChoose={(source) => {
         if (relink) keepLinkedViewWindowPlace(panelRef.current, place);
@@ -387,7 +399,7 @@ function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoo
     <span className={styles.mark} aria-hidden="true"><Plus size="small" /></span><span className={styles.blankName}>{label}</span></button>;
   return <>
     <header className={styles.head}>
-      <strong>{inlineDatabasePlaceholderTitle()}</strong>
+      <strong>{t("startPanel.heading")}</strong>
       <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}><X size="tiny" /></button></header>
     <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkAddOrConnect")} aria-label={t("startPanel.linkAddOrConnect")}
       disabled={busy} onKeyDown={rows.onKeyDown} onChange={(event) => {

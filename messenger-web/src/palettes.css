@@ -1,20 +1,16 @@
 /* The messenger's colors, by name. Screen code names a color only through
    these tokens (scripts/check-colors.mjs refuses a raw color outside this
    file and the theme files), so a theme swaps every color at once and
-   nothing else moves. This file holds the page's two sets, as Slack's: the
-   dark one and the light one (the color mode: light, dark or the computer's,
-   palette.ts). The theme drawn — the root's data-palette — names the colors
-   of its own on top of them (themes-dark.css, themes-light.css, and the
-   rules of themes.css): its ground under the top bar, the rail and the
-   sidebar, the sidebar's words and its chosen row, the rail's counts and
-   tabs, the search box, the accent and the swatch a picker shows. Purple,
-   Slack's own colors, is drawn when no other is chosen, so the baseline
-   compares pixel for pixel with it.
-   The top bar, the rail, the sidebar and the lists that take its place
-   (.m-dms: direct messages, files, tools) stand on the theme's own ground,
-   so in the light mode their words and lines are named apart there — light
-   on a dark ground, unless the theme's ground is light (themes.css) — and
-   what opens from them takes the page's set again. */
+   nothing else moves. This file holds the page's two sets: the dark one and the light one (the
+   color mode: light, dark or the computer's, palette.ts). The theme drawn — the root's data-palette
+   — names the colors of its own on top of them (themes-dark.css, themes-light.css, and the rules of
+   themes.css): its ground under the top bar, the rail and the sidebar, the sidebar's words and its
+   chosen row, the rail's counts and tabs, the search box, the accent and the swatch a picker shows.
+   Gray is drawn where no one chose (palette.ts). The top bar, the rail, the sidebar and the lists
+   that take its place (.m-dms: direct messages, files, tools) stand on the theme's own ground, so
+   in the light mode their words and lines are named apart there — light on a dark ground, unless
+   the theme's ground is light (themes.css) — and what opens from them takes the page's set
+   again. */
 :root {
   --m-font: "Leafen Lato", "Leafen Noto Sans KR", -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
   /* The card every app shows words to copy by hand on, in these colors. */
@@ -25,7 +21,7 @@
   --copy-by-hand-text: var(--m-text);
   --copy-by-hand-hint: var(--m-text-dim);
 }
-/* A Korean screen draws Korean's face first, as Slack's does. */
+/* A Korean screen draws Korean's face first. */
 :root:lang(ko) {
   --m-font: "Leafen Noto Sans KR", "Leafen Lato", -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
 }
@@ -37,7 +33,7 @@
   --m-backdrop: rgba(0, 0, 0, 0.6);
   --m-badge: rgb(205, 37, 83);
   --m-band: rgb(0, 26, 45);
-  /* Slack's huddles band, its own green in either mode. */
+  /* The huddles band, its own green in either mode. */
   --m-huddle-band: rgb(0, 36, 15);
   /* A huddle reply's "라이브" mark while it goes on: mint, its words deep green. */
   --m-huddle-live: rgb(140, 214, 180);
@@ -45,6 +41,10 @@
   --m-band-link: rgb(43, 165, 206);
   --m-clear: rgba(0, 0, 0, 0);
   --m-clip-ground: rgba(29, 28, 29, 0.75);
+  /* What stands over a picture, whatever its colors: its ground and its edge. */
+  --m-over-picture: rgba(16, 18, 20, 0.6);
+  --m-over-line: rgba(121, 124, 129, 0.3);
+  --m-photo-foot: rgba(29, 28, 29, 0.9);
   --m-code-bg: rgba(232, 232, 232, 0.04);
   --m-code-line: rgba(232, 232, 232, 0.13);
   --m-code: rgb(232, 145, 45);
@@ -55,12 +55,17 @@
   --m-danger-words: rgb(222, 103, 138);
   --m-new-line: rgb(222, 78, 43);
   --m-kit-good: rgb(46, 184, 134);
+  /* A chart's third line, beside its green and blue. */
+  --m-chart-warm: rgb(240, 150, 70);
   --m-kit-warning: rgb(218, 160, 56);
   --m-divider: rgba(121, 124, 129, 0.5);
   --m-done-band: rgba(248, 248, 248, 0.06);
   /* The square behind each way of "+ 워크스페이스 추가"'s window. */
   --m-way-icon: rgba(248, 248, 248, 0.06);
-  /* Slack's tooltips, a field's help under it, the check of something done. */
+  /* The letters typed, in a name they found. */
+  --m-typed: rgb(222, 167, 0);
+  --m-typed-ground: rgba(160, 115, 0, 0.18);
+  /* The tooltips, a field's help under it, the check of something done. */
   --m-tooltip: rgb(33, 36, 40);
   --m-help-text: rgba(232, 232, 232, 0.7);
   --m-done: rgb(61, 170, 124);
@@ -77,6 +82,8 @@
   --m-line: rgba(232, 232, 232, 0.13);
   --m-link-soft: rgba(29, 155, 209, 0.1);
   --m-link: rgb(29, 155, 209);
+  --m-template-badge: rgb(51, 73, 171);
+  --m-template-badge-text: rgb(199, 206, 235);
   --m-action-link: rgb(43, 165, 206);
   --m-field-hint: rgb(154, 155, 158);
   --m-mention-bg: rgba(3, 102, 150, 0.25);
@@ -94,7 +101,7 @@
   --m-quiet: rgba(255, 255, 255, 0.03);
   --m-quote-bar: rgb(185, 186, 189);
   --m-raised: rgb(33, 36, 40);
-  /* The cards at a channel's beginning, each its own color, as Slack's. */
+  /* The cards at a channel's beginning, each its own color. */
   --m-card-purple: rgb(32, 2, 33);
   --m-card-teal: rgb(3, 49, 58);
   --m-card-orange: rgb(75, 34, 0);
@@ -112,7 +119,7 @@
   --m-shadow: rgba(0, 0, 0, 0.4);
   --m-setup-done: rgb(85, 119, 18);
   --m-text-bright: rgb(248, 248, 248);
-  /* A canvas's words, a touch softer than the page's as Slack's; a list's table: its frame and the lines between its cells. */
+  /* A canvas's words, a touch softer than the page's; a list's table: its frame and the lines between its cells. */
   --m-canvas-text: rgb(230, 230, 230);
   --m-list-frame: rgb(16, 18, 20);
   --m-list-cell-line: rgb(33, 36, 40);
@@ -131,7 +138,7 @@
   --m-theme-picked-ground: rgb(26, 29, 33);
   --m-tip: rgb(0, 0, 0);
   --m-todo-picked: rgba(160, 115, 0, 0.18);
-  /* A row of the simplified layout's lists, as Slack's: the sidebar's hover color, stronger. */
+  /* A row of the simplified layout's lists: the sidebar's hover color, stronger. */
   --m-simple-row: rgb(from var(--m-sidebar-hover) r g b / 0.18);
   /* Under a file opened large, dark in either mode. */
   --m-viewer-ground: rgb(26, 29, 33);
@@ -150,6 +157,23 @@
   --m-choice-purple: rgba(142, 80, 190, 0.42);
   --m-choice-red: rgba(214, 60, 70, 0.42);
   --m-choice-yellow: rgba(222, 170, 20, 0.42);
+  /* People's own colors, their names drawn in the compact theme (nameColors.ts). */
+  --m-name-red: rgb(232, 98, 98);
+  --m-name-orange: rgb(240, 140, 60);
+  --m-name-amber: rgb(222, 170, 40);
+  --m-name-lime: rgb(140, 190, 60);
+  --m-name-green: rgb(60, 180, 120);
+  --m-name-teal: rgb(40, 180, 170);
+  --m-name-cyan: rgb(60, 170, 220);
+  --m-name-blue: rgb(90, 150, 240);
+  --m-name-indigo: rgb(130, 130, 240);
+  --m-name-violet: rgb(170, 120, 240);
+  --m-name-pink: rgb(230, 110, 180);
+  --m-name-rose: rgb(220, 90, 130);
+  /* A ground set into the page: a character set apart in a preference's words, a camera's preview;
+     and a step of a microphone's level not reached. */
+  --m-inset: rgb(33, 36, 40);
+  --m-meter-step: rgb(221, 221, 221);
 }
 
 :root[data-mode="light"],
@@ -166,6 +190,10 @@
   --m-band-link: rgb(18, 100, 163);
   --m-clear: rgba(255, 255, 255, 0);
   --m-clip-ground: rgba(29, 28, 29, 0.75);
+  /* What stands over a picture, whatever its colors: its ground and its edge. */
+  --m-over-picture: rgba(16, 18, 20, 0.6);
+  --m-over-line: rgba(121, 124, 129, 0.3);
+  --m-photo-foot: rgba(29, 28, 29, 0.9);
   --m-code: rgb(192, 19, 67);
   --m-code-bg: rgba(29, 28, 29, 0.04);
   --m-code-line: rgba(29, 28, 29, 0.13);
@@ -175,11 +203,15 @@
   --m-danger-words: rgb(224, 30, 90);
   --m-new-line: rgb(222, 78, 43);
   --m-kit-good: rgb(46, 184, 134);
+  --m-chart-warm: rgb(190, 92, 14);
   --m-kit-warning: rgb(218, 160, 56);
   --m-divider: rgba(94, 93, 96, 0.3);
   --m-done-band: rgba(29, 28, 29, 0.04);
   --m-way-icon: rgba(29, 28, 29, 0.04);
-  /* Slack's tooltips, a field's help under it, the check of something done. */
+  /* The letters typed, in a name they found. */
+  --m-typed: rgb(125, 90, 0);
+  --m-typed-ground: rgba(236, 178, 46, 0.24);
+  /* The tooltips, a field's help under it, the check of something done. */
   --m-tooltip: rgb(29, 28, 29);
   --m-help-text: rgba(29, 28, 29, 0.7);
   --m-done: rgb(0, 122, 90);
@@ -198,6 +230,8 @@
   --m-action-link: rgb(18, 100, 163);
   --m-field-hint: rgb(94, 93, 96);
   --m-link-soft: rgba(29, 155, 209, 0.1);
+  --m-template-badge: rgb(220, 227, 250);
+  --m-template-badge-text: rgb(40, 64, 169);
   --m-mention-me: rgb(107, 80, 0);
   --m-mention: rgb(18, 100, 163);
   --m-mention-bg: rgba(54, 197, 240, 0.13);
@@ -213,7 +247,7 @@
   --m-quiet: rgba(29, 28, 29, 0.03);
   --m-quote-bar: rgb(221, 221, 221);
   --m-raised: rgb(255, 255, 255);
-  /* The cards at a channel's beginning, each its own color, as Slack's. */
+  /* The cards at a channel's beginning, each its own color. */
   --m-card-purple: rgb(249, 237, 255);
   --m-card-teal: rgb(197, 246, 247);
   --m-card-orange: rgb(253, 226, 190);
@@ -248,7 +282,7 @@
   --m-theme-picked-ground: rgb(248, 248, 248);
   --m-tip: rgb(29, 28, 29);
   --m-todo-picked: rgba(255, 198, 0, 0.18);
-  /* A row of the simplified layout's lists, as Slack's: the sidebar's hover color, stronger. */
+  /* A row of the simplified layout's lists: the sidebar's hover color, stronger. */
   --m-simple-row: rgb(from var(--m-sidebar-hover) r g b / 0.18);
   /* Under a file opened large, dark in either mode. */
   --m-viewer-ground: rgb(26, 29, 33);
@@ -267,10 +301,24 @@
   --m-choice-purple: rgba(142, 80, 190, 0.22);
   --m-choice-red: rgba(214, 60, 70, 0.22);
   --m-choice-yellow: rgba(222, 170, 20, 0.22);
+  --m-name-red: rgb(196, 40, 48);
+  --m-name-orange: rgb(196, 90, 10);
+  --m-name-amber: rgb(150, 110, 0);
+  --m-name-lime: rgb(80, 120, 10);
+  --m-name-green: rgb(20, 130, 70);
+  --m-name-teal: rgb(0, 120, 112);
+  --m-name-cyan: rgb(0, 110, 160);
+  --m-name-blue: rgb(30, 90, 200);
+  --m-name-indigo: rgb(80, 70, 200);
+  --m-name-violet: rgb(120, 60, 200);
+  --m-name-pink: rgb(180, 40, 130);
+  --m-name-rose: rgb(170, 30, 80);
+  --m-inset: rgba(29, 28, 29, 0.06);
+  --m-meter-step: rgb(221, 221, 221);
 }
 
-/* A file opened large stands on dark in either mode, as Slack's: its words,
-   lines and buttons are the dark set's, whatever the page's. */
+/* A file opened large stands on dark in either mode: its words, lines and buttons are the dark
+   set's, whatever the page's. */
 :root[data-mode="light"] .m-viewer {
   --m-danger: rgb(224, 30, 90);
   --m-danger-ground: rgb(211, 48, 93);
@@ -304,6 +352,6 @@
   --m-text: rgb(209, 210, 211);
   --m-text-bright: rgb(248, 248, 248);
   --m-text-dim: rgb(171, 171, 173);
-  /* Slack's search box on a dark top bar in the light mode: white. */
+  /* The search box on a dark top bar in the light mode: white. */
   --m-search-text: rgb(255, 255, 255);
 }

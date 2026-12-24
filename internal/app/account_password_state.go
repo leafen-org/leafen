@@ -17,10 +17,6 @@ const (
 	accountPasswordStateReadOperation = "account_password_state.read"
 )
 
-type storedAccountPasswordState struct {
-	MustChangePassword int `db:"must_change_password"`
-}
-
 func registerAccountPasswordStateRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/account/state", readAccountPasswordState)
 }
@@ -50,40 +46,6 @@ func readAccountPasswordState(event *core.RequestEvent) error {
 			"storage-read", errorCodeAccountStateReadFailed, err,
 		)
 	}
-	stored := storedAccountPasswordState{}
-	err = event.App.DB().NewQuery(`
-		SELECT [[must_change_password]] FROM {{leafen_account_password_state}}
-		WHERE [[owner_id]] = {:ownerId}
-	`).Bind(dbx.Params{"ownerId": user.Id}).One(&stored)
-	if errors.Is(err, sql.ErrNoRows) {
-		known, err := accountPasswordKnown(event.App, user.Id)
-		if err != nil {
-			return apiErrorWithCause(
-				event, http.StatusInternalServerError, errorCodeAccountStateReadFailed,
-				"Couldn't load the account security state.", accountPasswordStateReadOperation,
-				"storage-read", errorCodeAccountStateReadFailed, err,
-			)
-		}
-		wayBack, err := accountWayBack(event.App, user, currentBrowserSessionID(event), known)
-		if err != nil {
-			return apiErrorWithCause(
-				event, http.StatusInternalServerError, errorCodeAccountStateReadFailed,
-				"Couldn't load the account security state.", accountPasswordStateReadOperation,
-				"storage-read", errorCodeAccountStateReadFailed, err,
-			)
-		}
-		return event.JSON(http.StatusOK, accountPasswordStateResponse{MustChangePassword: steps.Password,
-			Administrator: administrator, PasswordSet: known, WayBack: wayBack,
-			TwoStepRequired: steps.TwoStep, TwoStepConfirmRequired: steps.Code})
-	}
-	if err != nil {
-		return apiErrorWithCause(
-			event, http.StatusInternalServerError, errorCodeAccountStateReadFailed,
-			"Couldn't load the account security state.", accountPasswordStateReadOperation,
-			"storage-read", errorCodeAccountStateReadFailed, err,
-		)
-	}
-	mustChange := stored.MustChangePassword == 1
 	known, err := accountPasswordKnown(event.App, user.Id)
 	if err != nil {
 		return apiErrorWithCause(
@@ -92,22 +54,13 @@ func readAccountPasswordState(event *core.RequestEvent) error {
 			"storage-read", errorCodeAccountStateReadFailed, err,
 		)
 	}
-	if mustChange && known {
-		// The new password replaces a temporary one typed to sign in; a
-		// device that joined with a code, a passkey or a provider has none
-		// to replace (passwords are a backup sign-in). The next sign-in with the
-		// password asks. One nobody knows — an administrator's new account or
-		// reset (administrator_account_links.go) — is chosen by whichever
-		// sign-in comes first, the account's link's above all.
-		method, err := browserSessionSignInMethod(event.App, currentBrowserSessionID(event), user.Id)
-		if err != nil {
-			return apiErrorWithCause(
-				event, http.StatusInternalServerError, errorCodeAccountStateReadFailed,
-				"Couldn't load the account security state.", accountPasswordStateReadOperation,
-				"storage-read", errorCodeAccountStateReadFailed, err,
-			)
-		}
-		mustChange = method == "" || method == samlAuthenticationMethodPassword
+	mustChange, err := firstPasswordAsked(event.App, user.Id, currentBrowserSessionID(event), known)
+	if err != nil {
+		return apiErrorWithCause(
+			event, http.StatusInternalServerError, errorCodeAccountStateReadFailed,
+			"Couldn't load the account security state.", accountPasswordStateReadOperation,
+			"storage-read", errorCodeAccountStateReadFailed, err,
+		)
 	}
 	wayBack, err := accountWayBack(event.App, user, currentBrowserSessionID(event), known)
 	if err != nil {

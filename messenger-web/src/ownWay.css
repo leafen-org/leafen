@@ -1,0 +1,55 @@
+/* A person's words where they are cut to a line or two — a channel's name in the sidebar, a topic, a
+   file's name, the beginning of a message — under a screen read from the right: they read their own
+   way and are cut at their own end, lined up with the screen's start while they fit. An English name
+   is "a-very-long-channel…" there too, not its last letters after a "…". Under a screen read from the
+   left they read as its lines do. (Whole messages: text.css; a name in a line of the messenger's:
+   words.ts.) */
+:root[dir="rtl"] :is(
+  .m-tab-words, .m-activity-text, .m-activity-reacted, .m-profile-title, .m-profile-update > button > span, .m-cell-choices > button > span,
+  .m-select > button, .m-person-open span, .m-talk-line > span,
+  .m-activity-who, .m-activity-place, .m-activity-line, .m-broadcast-link, .m-title-name, .m-header-topic, .m-section-label,
+  .m-workspace-name > span, .m-move-name, .m-hidden-name, .m-quick-name, .m-dms-top strong, .m-dms-preview,
+  .m-peek-words > strong, .m-peek-words > span, .m-outbox-text > span, .m-code-card-words > strong,
+  .m-attached-words strong, .m-link-card-text, .m-files-nav-name, .m-files-recent > [data-leads] > span,
+  .m-file-template > strong, .m-folder-head > h2, .m-given-head strong, .m-given-wait strong, .m-given-name,
+  .m-given-list :is(th, td), .m-canvas-share > .m-dialog-head > h2 > small, .m-canvas-share-list > li > strong,
+  .m-canvas-side-line > span, .m-history-sitting > button > strong, .m-ask-card-words strong,
+  .m-canvas-list-head > button:first-child, .m-talk-line small, .m-talk-quote, .m-huddle-window > header strong,
+  .m-huddle-name, .m-huddles-what small > span:first-child, .m-huddles-what strong > span, .m-invite-address,
+  .m-server-person-names > *, .m-kit-select > span, .m-list-head > .m-menu-holder > button > span, .m-cell-words,
+  .m-cell-message > span, .m-view-row > button > strong, .m-suggest-lines > *, .m-workspace-card small, .m-found-place p,
+  .m-profile-as-words, .m-search-top > strong, .m-search-name, .m-quick-match .m-search-text, .m-search-dm .m-search-text,
+  .m-crumbs > button:last-child, .m-todo-words, .m-viewer-who small, .m-wf-name strong, .m-wf-listed-words strong,
+  .m-featured-row > button > span, .m-wf-pill > button:first-child > span:last-child
+) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+:root[dir="rtl"] .m-quick-input input {
+  text-align: start;
+}
+/* A canvas's lines begin on their words' own side (canvas/ownWay.ts). */
+:root[dir="rtl"] .m-canvas-words :is(h1, h2, h3) {
+  text-align: start;
+}
+/* A sidebar row's name with what stands after it: its place, "you", a status. */
+:root[dir="rtl"] .m-row-name {
+  display: flex;
+  gap: 0.25em;
+}
+:root[dir="rtl"] .m-row-name > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* An address, a key or a command the messenger shows reads from the left in any language. */
+:root[dir="rtl"] :is(.m-app-secret code, .m-config-token code, .m-admin-url > .m-dim) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* Time goes from left to right along a sound's or a film's line in every language, as a clock's figures do. */
+.m-wave,
+.m-film,
+:is(.m-clip-line input, .m-clip-scrub)[type="range"] {
+  direction: ltr;
+}

@@ -1,20 +1,24 @@
-// A message's text in Slack's format: &, < and > escaped, people named as
-// <@U…>, everyone as <!here> and <!channel>, links as <https://…|label>.
-// The composer writes it; a message shows it.
+// A message's text in mrkdwn: &, < and > escaped, people named as <@U…>,
+// everyone as <!here> and <!channel>, links as <https://…|label>. The composer
+// writes it; a message shows it.
 import type { ReactNode } from "react";
+import { typedValues } from "@leafen/shared-web/typedValues";
 
 import { ChannelMention } from "./ChannelMention";
 import { channelWords, useChannelNames } from "./channelNames";
 import { emojiChar, ownEmojiPicture } from "./emoji";
 import { EmojiFace } from "./EmojiFace";
+import { EMOJI_LETTER, emojiWritten } from "./emojiNames";
 import { prefNow } from "./myPrefs";
 import { GroupMention } from "./GroupMention";
+import { messageAt } from "./messageLinks";
+import { MessageMention } from "./MessageMention";
 import { useMentionNames } from "./quick";
 import { handleOf, inGroup, useUsergroups } from "./usergroups";
 import { unseenName, UserMention } from "./UserMention";
 
-/** The words a person typed, escaped as Slack's text is, with the @names they
- * picked from the list as Slack's mentions. */
+/** The words a person typed, escaped as mrkdwn is, with the @names they picked from the list as its
+ * mentions. */
 export function toSlackText(typed: string, picked: Record<string, string>): string {
   let text = typed.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   // Longest names first, so "@Ada Admin" wins over "@Ada".
@@ -30,21 +34,23 @@ function unescape(text: string): string {
   return withEmoji(text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
 }
 
-/** Text with Slack's :name: emoji shown as their characters. */
+/** Text with its :name: emoji shown as their characters. */
 export function withEmoji(text: string): string {
   if (prefNow("emoji_plain") === "true") return text;
-  return text.replace(/:([a-z0-9_+'-]+(?:::skin-tone-\d)?):/g, (whole, name: string) => emojiChar(name) ?? whole);
+  return text.replace(emojiWritten(), (whole, name: string) => emojiChar(name) ?? whole);
 }
+
+const WRITTEN = new RegExp(`(:${EMOJI_LETTER}+:)`, "u");
 
 /** Words with the workspace's own emoji in them drawn. */
 export function Faces({ text }: { text: string }): ReactNode {
-  return text.split(/(:[\p{Ll}\p{Lo}\p{N}_+'-]+:)/u).map((part, at) =>
+  return text.split(WRITTEN).map((part, at) =>
     at % 2 === 1 && ownEmojiPicture(part.slice(1, -1)) ? <EmojiFace key={at} name={part} /> : <Swatches key={at} text={part} />,
   );
 }
 
-/** A colour's hex value with a swatch of it beside, as Slack's (환경설정 ›
- * 메시지 및 미디어, on as it comes). */
+/** A colour's hex value with a swatch of it beside (환경설정 › 메시지 및 미디어, on as it
+ * comes). */
 function Swatches({ text }: { text: string }): ReactNode {
   if (prefNow("color_swatches") === "false" || !/#[0-9a-fA-F]{6}\b/.test(text)) return text;
   return text.split(/(#[0-9a-fA-F]{6})\b/).map((part, at) =>
@@ -52,14 +58,19 @@ function Swatches({ text }: { text: string }): ReactNode {
   );
 }
 
-/** Whether a message's text calls on a person: by name, by a group they are in, or everyone. */
-export function mentions(text: string, user: string): boolean {
-  if (text.includes(`<@${user}>`) || /<!(here|channel|everyone)(\|[^>]*)?>/.test(text)) return true;
-  return [...text.matchAll(/<!subteam\^([^>|]+)/g)].some(([, group]) => inGroup(group, user));
+/** Whether a message's text calls on the reader: by name, by a group they
+ * are in, everyone — but where they turned that off (everyone false) —, or
+ * one of their keywords (환경설정 › 알림 — they act as mentions do: the
+ * channel's badge counts them). */
+export function mentions(text: string, user: string, everyone = true): boolean {
+  if (text.includes(`<@${user}>`) || (everyone && /<!(here|channel|everyone)(\|[^>]*)?>/.test(text))) return true;
+  if ([...text.matchAll(/<!subteam\^([^>|]+)/g)].some(([, group]) => inGroup(group, user))) return true;
+  const lower = text.toLowerCase();
+  return typedValues(prefNow("highlight_words")).some((word) => lower.includes(word.toLowerCase()));
 }
 
 /** A message's text drawn: mentions as chips (the reader's own and
- * everyone's highlighted, as Slack's), links as links. */
+ * everyone's highlighted), links as links. */
 export function SlackText({ text, names: authors, me }: { text: string; names: Record<string, string>; me: string }): ReactNode {
   // A mention shows the name mentions do (admin › settings).
   const names = useMentionNames(authors);
@@ -78,15 +89,18 @@ export function SlackText({ text, names: authors, me }: { text: string; names: R
     } else if (sigil === "!") {
       const word = target.split("^")[0];
       parts.push(
-        <span key={key++} className="m-mention m-mention-me">
+        <span key={key++} dir="auto" className="m-mention m-mention-me">
           @{label ?? word}
         </span>,
       );
     } else if (sigil === "#") {
       parts.push(<ChannelMention key={key++} id={target} kept={label || undefined} />);
+    } else if (!label && messageAt(target)) {
+      parts.push(<MessageMention key={key++} url={target} names={names} me={me} />);
     } else if (linkTarget(target)) {
+      // Its & is written escaped, as the words around it are.
       parts.push(
-        <a key={key++} href={target} target="_blank" rel="noreferrer noopener">
+        <a key={key++} href={target.replace(/&amp;/g, "&")} dir={label && label !== target ? undefined : "ltr"} target="_blank" rel="noreferrer noopener">
           <Faces text={unescape(label ?? target)} />
         </a>,
       );
@@ -113,10 +127,9 @@ export function fileTarget(url: string): string | null {
 }
 
 /** A message's text as it reads, in one line of plain words: links, people
- * and channels by their names — one whose name isn't known as Slack's
- * private user or private channel, never by their ID —, without the
- * format's marks. What draws such lines draws them again as the names come
- * (useNamesInLines). */
+ * and channels by their names — one whose name isn't known as a private user or private channel,
+ * never by their ID —, without the format's marks. What draws such lines draws them again as the
+ * names come (useNamesInLines). */
 export function plainText(text: string, names: Record<string, string>): string {
   return plainLine(text.split("\n")[0]!, names);
 }

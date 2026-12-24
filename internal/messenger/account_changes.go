@@ -11,10 +11,10 @@ import (
 // server saves it (Service.AccountChanged): its person's profile in each of
 // their organizations takes it up — the name only where they kept the
 // account's own, as a call of theirs does (people.go) — and the people of
-// those organizations hear it at once (user_change), as Slack's clients hear
-// a profile change: the sidebar, a message's header and a member list show
-// the new name without being opened again. One the messenger didn't hear of
-// is taken up at the person's next call, as before.
+// those organizations hear it at once (user_change): the sidebar, a message's
+// header and a member list show the new name without being opened again. One
+// the messenger didn't hear of is taken up at the person's next call, as
+// before.
 
 // AccountChanged takes up an account's name and address, and says so.
 func (service *Service) AccountChanged(ctx context.Context, userID string) {

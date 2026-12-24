@@ -1,9 +1,10 @@
-// A file of words alone on a message, as Slack's: its name, its first five
-// lines, each numbered, and how many there are in all to open its details.
-// Read once it is near the screen, and anew as the file changes; a read that
-// failed says why, with trying again, and is read again as the live line
-// comes back — it is never kept as a file with no words to show.
+// A file of words alone on a message: its name, its first five lines, each
+// numbered, and how many there are in all to open its details. Read once it is
+// near the screen, and anew as the file changes; a read that failed says why,
+// with trying again, and is read again as the live line comes back — it is
+// never kept as a file with no words to show.
 import { useEffect, useRef, useState } from "react";
+import { readsFromRight } from "@leafen/shared-web/readingSides";
 
 import { callMethod } from "./api";
 import { ReadFailed } from "./FailedLine";
@@ -20,7 +21,7 @@ const known = new Map<string, Read | null>();
 async function read(file: string): Promise<Read | null | { why: string }> {
   const answer = await callMethod("files.info", { file, content: "true" });
   if (!answer.ok) return { why: answer.error || "network" };
-  const read = answer.file as { content?: string; content_next?: number; lines?: number } | undefined;
+  const read = answer.file;
   if (read?.content === undefined) return null;
   const lines = read.content.split("\n");
   // The first part alone is read: its lines are all of them only when nothing comes after.
@@ -53,7 +54,7 @@ export function WordsPreview({ t, file, onOpen }: { t: Words; file: string; onOp
   if (shown === null) return null;
   return (
     <div className="m-words-preview" ref={place} aria-busy={shown === undefined}>
-      <ol>{(shown?.lines ?? Array<string>(SHOWN).fill("")).map((line, at) => <li key={at}>{line || "\u200b"}</li>)}</ol>
+      <ol dir={readsFromRight() ? "auto" : undefined}>{(shown?.lines ?? Array<string>(SHOWN).fill("")).map((line, at) => <li key={at}>{line || "\u200b"}</li>)}</ol>
       {shown?.more && <button type="button" onClick={onOpen}>{shown.of ? t("wordsMore", { count: shown.of }) : t("wordsMoreUncounted")}</button>}
     </div>
   );

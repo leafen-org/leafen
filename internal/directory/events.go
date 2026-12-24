@@ -12,16 +12,16 @@ import (
 )
 
 // The administrators' log: what an administrator changed in the admin
-// console, or an agent of theirs through its tools, as Google's admin log
-// events tell it — each act by Google's own name for it where it has one.
-// A change to the organization writes its act with it, both or neither; a
-// service tells the directory of what an administrator did in its own file
-// (Record): moving someone's files to another, bringing back what was
-// deleted. What the server does itself — a person's going, an organization
-// carried over — is no administrator's act and isn't here.
+// console, or an agent of theirs through its tools — each act by the Reports
+// API's name for it where it has one. A change to the organization writes its
+// act with it, both or neither; a service tells the directory of what an
+// administrator did in its own file (Record): moving someone's files to
+// another, bringing back what was deleted. What the server does itself — a
+// person's going, an organization carried over — is no administrator's act and
+// isn't here.
 
-// Act is one thing done: its name among Google's admin events, the group of
-// events it is in, and what it names.
+// Act is one thing done: its name among the Reports API's admin events, the
+// group of events it is in, and what it names.
 type Act struct {
 	Type       string      `json:"type"`
 	Name       string      `json:"name"`
@@ -142,8 +142,8 @@ func (directory *Directory) AdminEvents(ctx context.Context, wanted EventsWanted
 }
 
 // settingActs are the acts of setting a setting, or taking it off (a nil
-// after), where a target names: one for each field that changes, as Google's
-// log has one for each setting. A service's status is an act of its own.
+// after), where a target names: one for each field that changes, so a line of
+// the log says one thing. A service's status is an act of its own.
 func settingActs(settingType string, before, after Values, existed bool, target ...string) []Act {
 	application, _, _ := strings.Cut(settingType, ".")
 	about := append([]string{"APPLICATION_NAME", application}, target...)

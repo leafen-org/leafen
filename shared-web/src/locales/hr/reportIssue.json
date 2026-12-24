@@ -1,7 +1,7 @@
 {
-  "title": "Nešto je pošlo po krivu.",
+  "title": "Nešto je pošlo po zlu.",
   "detail": "Pokušajte ponovno. Ako se problem nastavi, prijavite ga s referencom u nastavku.",
   "reference": "Referenca pogreške: {{reference}}",
-  "retry": "Pokušajte ponovno",
-  "report": "Prijavite problem"
+  "retry": "Pokušaj ponovno",
+  "report": "Prijavi problem"
 }

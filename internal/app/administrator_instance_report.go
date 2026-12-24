@@ -21,15 +21,20 @@ const administratorInstanceReportPath = "/admin/reports"
 // or a connection's own account never signs in and is no person, as the
 // server's users list and every count of a workspace's people leave it out
 // (2026-12-12: an app installed made the usage's users one more than the
-// people). It is the users the counter keeps as each account comes and
+// people), and an account deleted is no person here any more, though its
+// record stays, emptied, for what it made to name (deletedAccountEmail); one
+// turned off is. It is the users the counter keeps as each record comes and
 // goes, less the apps' and connections' own accounts — one each, gone with
-// it —, so reading it costs the same on a server of any size; counted
-// account by account, the services' line and the usage report took longer
-// the more accounts the server held. The other counts are of the server's
+// it — and the deleted, read alone by their status, so reading it takes no
+// longer the more accounts the server holds; counted account by account, the
+// services' line and the usage report did. The other counts are of the server's
 // holdings — its workspaces, an app's own among them, its sessions, files
 // and sign-in log — and stay as the counters keep them.
 var administratorReportUsersSQL = `MAX({{leafen_instance_report_authority}}.[[users_count]] - ` +
-	`(SELECT COUNT(*) FROM {{leafen_integration_accounts}}), 0)`
+	`(SELECT COUNT(*) FROM {{leafen_integration_accounts}}) - ` +
+	`(SELECT COUNT(*) FROM {{leafen_administrator_account_states}} AS [[state]] ` +
+	`WHERE [[state]].[[status]] = '` + administratorAccountStatusDeleted + `' AND NOT EXISTS (` +
+	`SELECT 1 FROM {{leafen_integration_accounts}} AS [[own]] WHERE [[own]].[[user_id]] = [[state]].[[user_id]])), 0)`
 
 type storedAdministratorInstanceReport struct {
 	Owner             string `db:"owner"`

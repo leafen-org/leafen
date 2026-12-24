@@ -41,9 +41,24 @@ func remapPageDuplicationDatabaseJSON(
 	if err != nil {
 		return nil, err
 	}
-	result := make([]json.RawMessage, len(values))
+	records := []map[string]any{}
 	for index := range decoded {
 		rewritePageDuplicationDatabaseReferences("", decoded[index], mappings)
+		// A files value is a list, whose files are the caller's to name.
+		if record, ok := decoded[index].(map[string]any); ok {
+			records = append(records, record)
+		}
+	}
+	// A button's steps name more by ID than the settings' fields tell (page_duplication_button_steps.go).
+	if err := nameCopiedButtonSteps(app, jobID, records); err != nil {
+		return nil, err
+	}
+	// Into another workspace, a cover, an icon and what a button puts in are the copy's own files.
+	if err := nameCopiedRecordFiles(app, jobID, records); err != nil {
+		return nil, err
+	}
+	result := make([]json.RawMessage, len(values))
+	for index := range decoded {
 		result[index], err = json.Marshal(decoded[index])
 		if err != nil {
 			return nil, err

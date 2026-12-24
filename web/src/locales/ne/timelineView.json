@@ -16,8 +16,8 @@
     "5_years": "5 वर्ष"
   },
   "dependencies": {
-    "startFrom": "{{title}}बाट निर्भरता सुरु गर्नुहोस्",
-    "makeDependOn": "{{title}}लाई {{predecessor}}मा निर्भर बनाउनुहोस्"
+    "startFrom": "{{title}} बाट निर्भरता सुरु गर्नुहोस्",
+    "makeDependOn": "{{title}} लाई {{predecessor}} मा निर्भर बनाउनुहोस्"
   },
   "toolbar": {
     "today": "आज",

@@ -1,0 +1,12 @@
+{
+  "title": "Hisobni ulash",
+  "body": "{service} hisobingizni {name}ning Leafen’iga ulash",
+  "app": "Bu hisobdan {app} ilovasi foydalanadi.",
+  "help": "“Ulash”ni faqat buni o‘zingiz boshlagan bo‘lsangiz tanlang. Yuqoridagi ism sizniki bo‘lmasa, “Bekor qilish”ni tanlang.",
+  "connect": "Ulash",
+  "cancel": "Bekor qilish",
+  "trialTitle": "Kirishni sinash",
+  "trialBody": "{service} siz haqingizda nima aytishini {name}ga ko‘rsatish",
+  "trialHelp": "“Ko‘rsatish”ni faqat bu kirishni o‘zingiz sinayotgan bo‘lsangiz tanlang. Yuqoridagi ism sizniki bo‘lmasa, “Bekor qilish”ni tanlang.",
+  "trialConnect": "Ko‘rsatish"
+}

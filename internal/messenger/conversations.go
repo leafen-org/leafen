@@ -15,6 +15,7 @@ import (
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/messenger/huddle"
 	"leafen.org/leafen/internal/messenger/huddle/media"
+	"leafen.org/leafen/internal/messenger/nameform"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -53,6 +54,8 @@ type web struct {
 	// cliTickets the Slack CLI's tickets to log in with.
 	bundles    uploads
 	cliTickets authTickets
+	// handed are the windows on their way to a browser window of their own.
+	handed handedWindows
 	// asking are the people sent to sign in to a service an app works with,
 	// and refreshing has each of those tokens got anew by one call at a
 	// time, any number of them at once (app_auth_exchange.go).
@@ -107,6 +110,8 @@ type web struct {
 	// keeping is whether the hourly clean-up runs; holdsSettled whether what
 	// released holds kept was let go of since a hold last changed.
 	keeping, holdsSettled atomic.Bool
+	// useDays are the days' use the analytics pages put together.
+	useDays useDays
 }
 
 // reading is a method of a signed-in person that changes nothing the
@@ -122,11 +127,11 @@ func changing(run func(context.Context, *slackapi.Call) (slackapi.Result, error)
 // register adds the messenger's methods to its Web API.
 func (w *web) register(api *slackapi.API) {
 	api.Handle(teamInfoMethod, reading(w.teamInfo))
-	api.Handle("team.billing.info", reading(w.teamBilling))
+	api.Handle(teamBillingInfoMethod, reading(w.teamBilling))
 	api.Handle("admin.teams.create", changing(w.teamsCreate))
-	api.Handle("users.list", reading(w.usersList))
-	api.Handle("users.info", reading(w.usersInfo))
-	api.Handle("users.infos", reading(w.usersInfos))
+	api.Handle(usersListMethod, reading(w.usersList))
+	api.Handle(usersInfoMethod, reading(w.usersInfo))
+	api.Handle(usersInfosMethod, reading(w.usersInfos))
 	api.Handle(conversationsListMethod, reading(w.conversationsList))
 	api.Handle(conversationsInfoMethod, reading(w.conversationsInfo))
 	api.Handle(conversationsCreateMethod, changing(w.conversationsCreate))
@@ -137,7 +142,7 @@ func (w *web) register(api *slackapi.API) {
 	api.Handle(conversationsMarkMethod, changing(w.conversationsMark))
 	api.Handle(conversationsMarkAllMethod, changing(w.markAll))
 	api.Handle(chatPostMessageMethod, changing(w.chatPostMessage))
-	api.Handle("client.counts", reading(w.clientCounts))
+	api.Handle(clientCountsMethod, reading(w.clientCounts))
 	w.registerMore(api)
 	w.registerMembers(api)
 	w.registerPins(api)
@@ -148,6 +153,8 @@ func (w *web) register(api *slackapi.API) {
 	w.registerShare(api)
 	w.registerContacts(api)
 	w.registerArchive(api)
+	w.registerAddToDirect(api)
+	w.registerOwnWindows(api)
 	w.registerSections(api)
 	w.registerActivity(api)
 	w.registerDND(api)
@@ -191,15 +198,16 @@ func (w *web) register(api *slackapi.API) {
 	w.registerUsergroups(api)
 	w.registerIdPGroups(api)
 	w.registerFocus(api)
-	api.Handle("chat.notifyAnyway", changing(w.chatNotifyAnyway))
-	api.Handle("client.dms", reading(w.clientDMs))
-	api.Handle("users.prefs.get", reading(w.usersPrefsGet))
-	api.Handle("users.theme.get", reading(w.usersThemeGet))
-	api.Handle("users.prefs.set", changing(w.usersPrefsSet))
-	api.Handle("users.prefs.setNotifications", changing(w.usersPrefsSetNotifications))
+	api.Handle(chatNotifyAnywayMethod, changing(w.chatNotifyAnyway))
+	api.Handle(clientDMsMethod, reading(w.clientDMs))
+	api.Handle(usersPrefsGetMethod, reading(w.usersPrefsGet))
+	api.Handle(usersThemeGetMethod, reading(w.usersThemeGet))
+	api.Handle(usersPrefsSetMethod, changing(w.usersPrefsSet))
+	api.Handle(usersPrefsSetNotificationsMethod, changing(w.usersPrefsSetNotifications))
 	w.registerPermalink(api)
 	w.registerLinks(api)
 	w.registerAnalytics(api)
+	w.registerAdvisor(api)
 	w.registerAnalyticsActivity(api)
 	w.registerAnalyticsMetadata(api)
 	w.registerAdminAppACL(api)
@@ -242,7 +250,7 @@ func flag(call *slackapi.Call, name string) bool {
 	return false
 }
 
-// channelType is the Slack name of a conversation's kind for events.
+// channelType is the Events API's name of a conversation's kind for events.
 func channelType(kind string) string {
 	return map[string]string{"public": "channel", "private": "group", "im": "im", "mpim": "mpim"}[kind]
 }
@@ -264,9 +272,12 @@ func (w *web) conversation(ctx context.Context, me caller, call *slackapi.Call) 
 	return channel, err
 }
 
-// channelNameRule is what a channel's name may hold, as Slack's: lower-case
-// letters of any script, digits, hyphens and underscores, at most 80.
-var channelNameRule = regexp.MustCompile(`^[\p{Ll}\p{Lo}\p{Lm}\p{N}_-]+$`)
+// mostChannelName is how long a channel's name may be.
+const mostChannelName = 80
+
+// channelNameRule is what a channel's name may hold: lower-case letters of any
+// script, digits, hyphens and underscores, at most 80.
+var channelNameRule = regexp.MustCompile(`^[` + nameform.Lower + `_-]+$`)
 
 // channelName is the name a call gives a channel.
 func channelName(call *slackapi.Call) (string, error) {
@@ -274,7 +285,7 @@ func channelName(call *slackapi.Call) (string, error) {
 	switch {
 	case name == "":
 		return "", slackapi.Refuse("invalid_name_required")
-	case utf8.RuneCountInString(name) > 80:
+	case utf8.RuneCountInString(name) > mostChannelName:
 		return "", slackapi.Refuse("invalid_name_maxlength")
 	case !channelNameRule.MatchString(name):
 		return "", slackapi.Refuse("invalid_name_specials")
@@ -287,20 +298,23 @@ func channelName(call *slackapi.Call) (string, error) {
 // makes one through it, as a code channel started from a public channel's
 // message.
 func (w *web) conversationsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	return w.makeConversation(ctx, call, true)
+	return w.makeConversation(ctx, call, true, false)
 }
 
 // makeConversation makes a channel; byKind asks the caller's kind of
 // account whether they may make a public one, which an administrator's own
-// tool (admin.conversations.create) doesn't.
-func (w *web) makeConversation(ctx context.Context, call *slackapi.Call, byKind bool) (slackapi.Result, error) {
+// tool (admin.conversations.create) doesn't. A code channel (code) is named
+// as its session is (agent_channel_name.go), beside others of the same
+// name, and begins with no line of its maker coming in. That tool's org_wide
+// makes it the whole organization's, whose people are told of it once.
+func (w *web) makeConversation(ctx context.Context, call *slackapi.Call, byKind, code bool) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
 		return nil, err
 	}
 	// team_id is the workspace to make it in, one the caller is in (the
-	// first when none is given, and an app's token makes it where the app
-	// is installed, as Slack's).
+	// first when none is given, and an app's token makes it where the app is
+	// installed).
 	place := me.workspace
 	if team := arg(call, "team_id"); team != "" && me.app == "" && me.bot == "" {
 		found, ok := me.in(team)
@@ -319,14 +333,16 @@ func (w *web) makeConversation(ctx context.Context, call *slackapi.Call, byKind 
 			return nil, err
 		}
 	}
-	name, err := channelName(call)
-	if err != nil {
-		return nil, err
-	}
-	if taken, err := me.data.NameTakenIn(ctx, me.workspace.Org, name, []string{place.ID}, 0); err != nil {
-		return nil, err
-	} else if taken {
-		return nil, slackapi.Refuse("name_taken")
+	name := arg(call, "name")
+	if !code {
+		if name, err = channelName(call); err != nil {
+			return nil, err
+		}
+		if taken, err := me.data.NameTakenIn(ctx, me.workspace.Org, name, []string{place.ID}, 0); err != nil {
+			return nil, err
+		} else if taken {
+			return nil, slackapi.Refuse("name_taken")
+		}
 	}
 	now := w.now()
 	var made store.Made
@@ -339,8 +355,13 @@ func (w *web) makeConversation(ctx context.Context, call *slackapi.Call, byKind 
 		if err != nil {
 			return err
 		}
-		// Who makes a channel manages it, as in Slack.
-		if err := writer.SetManager(made.PK, me.user.PK, true, now.Unix()); err != nil {
+		if !byKind && !code && flag(call, "org_wide") {
+			if err := writer.PlaceChannel(made.PK, nil, true); err != nil {
+				return err
+			}
+		}
+		// Who makes a channel manages it.
+		if err := writer.SetManager(made.PK, me.user.PK, true, now.Unix()); err != nil || code {
 			return err
 		}
 		joined, err = writer.Post(store.Message{Conversation: made.PK, User: me.user.PK, Subtype: "channel_join", At: now})
@@ -358,11 +379,13 @@ func (w *web) makeConversation(ctx context.Context, call *slackapi.Call, byKind 
 	}
 	object := conversationObject(me, channel, nil)
 	if kind == "public" {
-		w.sendToPlaces(ctx, me, channel, realtime.Event{"type": "channel_created", "channel": map[string]any{
+		w.tellChannel(ctx, me, channel, realtime.Event{"type": "channel_created", "channel": map[string]any{
 			"id": made.ID, "name": name, "created": channel.CreatedAt, "creator": me.user.ID, "context_team_id": place.ID,
 		}})
 	}
-	w.sendMessage(ctx, me, channel, joinMessage(me.user.ID, joined))
+	if !code {
+		w.sendMessage(ctx, me, channel, joinMessage(me.user.ID, joined))
+	}
 	return slackapi.Answer(conversationsChannelAnswer{Channel: object}), nil
 }
 
@@ -417,7 +440,7 @@ func (w *web) conversationsJoin(ctx context.Context, call *slackapi.Call) (slack
 			return restrictedRefusal(err)
 		}
 		if until > 0 {
-			// Joined for a while, as Slack's: no line in the channel.
+			// Joined for a while: no line in the channel.
 			return writer.SetLeaveAt(channel.PK, me.user.PK, until)
 		}
 		if said, err := writer.JoinLineSaid(channel.PK, true, shown); err != nil || !said {
@@ -448,20 +471,4 @@ func (w *web) conversationsJoin(ctx context.Context, call *slackapi.Call) (slack
 			"channel_type": memberChannelType(channel.Kind), "team": me.workspace.ID})
 	}
 	return w.joinedAnswer(ctx, me, channel, false)
-}
-
-func (w *web) conversationsMembers(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	channel, err := w.conversation(ctx, me, call)
-	if err != nil {
-		return nil, err
-	}
-	members, err := me.data.MemberIDs(ctx, channel.PK)
-	if err != nil {
-		return nil, err
-	}
-	return slackapi.Answer(conversationsMembersAnswer{Members: members}), nil
 }

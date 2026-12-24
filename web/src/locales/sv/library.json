@@ -4,15 +4,15 @@
   "views": {
     "recents": "Senaste",
     "favorites": "Favoriter",
-    "shared": "Delade",
+    "shared": "Delat",
     "private": "Privat",
     "teamspaces": "Teamutrymmen",
     "documents": "Dokument"
   },
   "viewsLabel": "Biblioteksvyer",
-  "moreViews_one": "{{count}} fler…",
-  "moreViews_other": "{{count}} fler…",
-  "searchViews": "Sök efter visningar ...",
+  "moreViews_one": "{{count}} fler …",
+  "moreViews_other": "{{count}} fler …",
+  "searchViews": "Sök efter en vy …",
   "columns": {
     "name": "Sidnamn",
     "creator": "Skapad av",
@@ -29,19 +29,19 @@
   "table": "Sidor i {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Dina favoritsidor visas här",
+      "title": "Inga favoriter än",
       "body": "Gör en sida till favorit för att snabbt nå den var du än är i arbetsytan"
     },
     "shared": {
-      "title": "Dina delade sidor kommer att visas här",
+      "title": "Inga delade sidor än",
       "body": "Sidor du har delat med andra i din arbetsyta visas här"
     },
     "recents": {
-      "title": "Dina nyligen besökta sidor kommer att visas här",
+      "title": "Inga senaste sidor än",
       "body": "Sidor du öppnar visas här, så att du enkelt hittar tillbaka"
     },
     "private": {
-      "title": "Dina privata sidor kommer att visas här",
+      "title": "Inga privata sidor än",
       "body": "En privat sida i Leafen är bara din tills du delar den"
     },
     "createPage": "Skapa ny sida"
@@ -60,31 +60,30 @@
     "descending": "Sortera Ö → A"
   },
   "sortTime": {
-    "ascending": "Sortera gammalt → nytt",
-    "descending": "Sortera nytt → gammalt"
+    "ascending": "Sortera äldst → nyast",
+    "descending": "Sortera nyast → äldst"
   },
   "hide": "Dölj",
   "search": "Sök",
-  "searchPlaceholder": "Skriv för att söka …",
-  "closeSearch": "Stäng sökning",
+  "searchPlaceholder": "Sök …",
+  "closeSearch": "Stäng sök",
   "settings": "Inställningar",
   "viewSettings": "Vyinställningar",
   "closeSettings": "Stäng",
   "back": "Tillbaka",
-  "propertyVisibility": "Egenskapens synlighet",
+  "propertyVisibility": "Egenskapssynlighet",
   "searchProperties": "Sök efter en egenskap …",
-  "shownInTable": "Visas i tabell",
-  "hiddenInTable": "Dold i tabell",
+  "shownInTable": "Visas i tabellen",
+  "hiddenInTable": "Dolda i tabellen",
   "hideAll": "Dölj alla",
   "showAll": "Visa alla",
   "hideProperty": "Dölj {{name}}",
   "showProperty": "Visa {{name}}",
   "openRow": "Öppna {{title}}",
-  "addPageInside": "Lägg till en sida inuti",
-  "filter": "Filtrera",
+  "addPageInside": "Lägg till undersida",
+  "filter": "Filter",
   "addFilter": "Lägg till filter",
-  "closeFilterMenu": "Stäng filtret",
-  "group": "Gruppera",
+  "group": "Grupp",
   "noGrouping": "Ingen",
   "includeArchived": "Inkludera arkiverade sidor",
   "editProperty": "Redigera egenskap",
@@ -95,7 +94,7 @@
     "members": "Medlemmar"
   },
   "teamspaceHandle": "Dra för att flytta {{name}}",
-  "rowHandle": "Dra för att flytta, klicka för att öppna menyn",
+  "rowHandle": "Dra för att flytta, klicka för menyn",
   "manualSort": {
     "question": "Byt till manuell sortering?",
     "yes": "Ja, använd manuell sortering.",
@@ -104,35 +103,35 @@
   "teamspaceSettings": "Inställningar och medlemmar för {{name}}",
   "newTeamspace": "Nytt teamutrymme",
   "openTeamspace": "Visa sidorna i {{name}}",
-  "addTeamspacePage": "Lägg till ny",
+  "addTeamspacePage": "Lägg till ny sida",
   "myTeamspaces": "Mina teamutrymmen",
   "moreTeamspaces": "Fler teamutrymmen",
-  "noJoinedTeamspaces": "Inte anslutit till några teamutrymmen",
+  "noJoinedTeamspaces": "Inte med i några teamutrymmen",
   "noTeamspacesToJoin": "Inga teamutrymmen att gå med i",
-  "moreTeamspaceSettings": "Gå med, visa medlemmar eller kopiera {{name}}",
-  "moreClosedTeamspaceSettings": "Begär att gå med, visa medlemmar eller kopiera {{name}}",
+  "moreTeamspaceSettings": "Gå med, visa medlemmar eller duplicera {{name}}",
+  "moreClosedTeamspaceSettings": "Begär att gå med, visa medlemmar eller duplicera {{name}}",
   "editView": "Redigera vy",
   "hideSidebarSection": "Dölj avsnitt i sidofältet",
   "showSidebarSection": "Visa avsnitt i sidofältet",
   "viewOptions": "Alternativ för vyn {{name}}",
   "moveView": "Flytta vyn {{name}}",
   "selection": {
-    "count_one": "{{count}} har valts",
-    "count_other": "{{count}} har valts",
-    "clear_one": "Rensa de {{count}} valda",
-    "clear_other": "Rensa de {{count}} valda",
+    "count_one": "{{count}} vald",
+    "count_other": "{{count}} valda",
+    "clear_one": "Avmarkera {{count}} vald",
+    "clear_other": "Avmarkera {{count}} valda",
     "more": "Fler åtgärder för de valda",
     "actions_one": "Åtgärder för {{count}} vald",
     "actions_other": "Åtgärder för {{count}} valda",
     "removeRecent": "Ta bort från Senaste",
-    "copyLinks": "Kopiera länkar till alla",
+    "copyLinks": "Kopiera länkar till alla valda",
     "couldntRemoveRecent": "Det gick inte att ta bort från Senaste",
-    "select": "Välj {{title}}",
-    "selectAll": "Välj alla",
+    "select": "Markera {{title}}",
+    "selectAll": "Markera alla",
     "moveTeamspacesTop": "Flytta längst upp i teamutrymmen",
     "moveFavoritesTop": "Flytta längst upp i Favoriter",
     "movePrivateTop": "Flytta längst upp i Privat",
-    "searchActions": "Sökåtgärder…"
+    "searchActions": "Sök åtgärder"
   },
   "documentList": {
     "partial": {
@@ -144,7 +143,7 @@
     "columns": {
       "name": "Namn",
       "page": "Sida",
-      "creator": "Skapades av",
+      "creator": "Skapad av",
       "edited": "Senast redigerad"
     },
     "kind": "Typ",
@@ -170,7 +169,7 @@
     "newDocument": "Nytt dokument",
     "where": "I",
     "homeTitle": "Dokument",
-    "choosePage": "Sök efter en sida …",
+    "choosePage": "Sök efter en sida …",
     "createFailed": "Det gick inte att skapa dokumentet",
     "pageConflict": "Ett dokument kan inte skapas på den sidan",
     "pageLocked": "Den sidan är låst, så det går inte att starta ett dokument i den. Lås upp den via ”Låst” högst upp på sidan först.",

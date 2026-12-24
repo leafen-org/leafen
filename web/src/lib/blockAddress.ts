@@ -18,7 +18,9 @@ export function sameAddressId(left: string, right: string) {
   return Boolean(left) && plainId(left) === plainId(right);
 }
 
-const BLOCK_ANCHOR = /^#block-([A-Za-z0-9_-]{1,128})$/u;
+// A block of a duplicated item may have an ID of its item's and its own
+// joined by ":", which the anchor writes as %3A (blockAnchor).
+const BLOCK_ANCHOR = /^#block-((?:[A-Za-z0-9_:-]|%3A)+)$/iu;
 // Notion's form, the block's ID without its dashes, as page Markdown writes a
 // block it can't hold (`/p/<page>#<block>`, 2026-11-10).
 const NOTION_BLOCK_ANCHOR = /^#([0-9a-f]{32})$/iu;
@@ -26,9 +28,14 @@ const NOTION_BLOCK_ANCHOR = /^#([0-9a-f]{32})$/iu;
 /** The block an address's block link (`#block-<id>`, or Notion's `#<32 hex>`) names. */
 export function blockLinkTarget(hash: string): string | null {
   const own = BLOCK_ANCHOR.exec(hash)?.[1];
-  if (own) return own;
+  if (own) return decodeURIComponent(own);
   const hex = NOTION_BLOCK_ANCHOR.exec(hash)?.[1]?.toLowerCase();
   return hex ? `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}` : null;
+}
+
+/** Whether what a page hangs on is a line, by its block's ID, not a page's title ("title") or a database page's cell ("cell:" and its property). */
+export function hangsOnLine(anchor: string) {
+  return anchor !== "title" && !anchor.startsWith("cell:") && /^[A-Za-z0-9_:-]+$/u.test(anchor);
 }
 
 /** Whether a block ID names the page itself (its own ID, or the address its full-page database goes by). */

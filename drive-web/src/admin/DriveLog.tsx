@@ -1,6 +1,5 @@
-// The console's log of what was done with files, as the original's Drive
-// log events: who viewed, took, made, changed, shared or deleted which file,
-// when and through what.
+// The console's log of what was done with files: who viewed, took, made,
+// changed, shared or deleted which file, when and through what.
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { NO_SIGN_IN } from "../driveTypes";
 import { kindName, kindOf } from "../format";
@@ -10,6 +9,8 @@ import { adminApi, type AdminAct } from "./adminApi";
 import { LogPage, stamp, type LogLine } from "./LogPage";
 import { through } from "./logWords";
 import type { ScreenProps } from "./useAdmin";
+import { labelled } from "../i18n/joined";
+import { fromTo } from "@leafen/shared-web/fromTo";
 
 const events = {
   view: "admin.driveLog.view", download: "admin.driveLog.download", access_item_content: "admin.driveLog.access", sync_item_content: "admin.driveLog.sync", search: "admin.driveLog.search",
@@ -40,20 +41,20 @@ function told(act: AdminAct, of: (name: string) => string): string {
     case "change_user_access":
     case "change_document_visibility": {
       const target = of("target_user") === "anyone" ? t("admin.driveLog.public") : of("target_user") || t("admin.driveLog.organization");
-      return `${target}: ${role(before)} → ${role(after)}`;
+      return labelled(target, fromTo(role(before), role(after)));
     }
     case "publish_change": {
       const said = (word: string) => (word === "unpublished" ? t("admin.driveLog.unpublished") : visibilityName(word));
-      return `${said(before)} → ${said(after)}`;
+      return fromTo(said(before), said(after));
     }
     case "label_added":
     case "label_removed":
     case "label_field_value_changed":
       return [of("label_title"), of("rule_name") && t("admin.driveLog.byRule", { rule: of("rule_name") })].filter(Boolean).join(" · ");
     case "rename":
-      return `${fileNameInLine(before)} → ${fileNameInLine(after)}`;
+      return fromTo(fileNameInLine(before), fileNameInLine(after));
     case "move":
-      return `${folder(before)} → ${folder(after)}`;
+      return fromTo(folder(before), folder(after));
     case "copy":
       return t("admin.driveLog.copiedFrom", { name: fileNameInLine(before) });
     case "source_copy":
@@ -61,7 +62,7 @@ function told(act: AdminAct, of: (name: string) => string): string {
     case "search":
       return of("search_query");
     case "takeout":
-      return t("admin.driveLog.takeoutFiles", { count: of("files") });
+      return t("admin.driveLog.takeoutFiles", { count: Number(of("files")) });
   }
   return eventName(act.name);
 }

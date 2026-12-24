@@ -4,17 +4,18 @@ import { useEffect, useState } from "react";
 
 import { act } from "../act";
 import { callMethod } from "../api";
+import type { FileVersion, ListVersionAnswer } from "../listsWire.generated";
 import { Over } from "../Confirm";
 import { ReadFailed } from "../FailedLine";
 import * as I from "../icons";
 import { ReadEnd } from "../ReadEnd";
 import { useRead } from "../useRead";
 import { CellView, useList } from "./Cell";
-import { columnsOf, worded, type Column, type Item, type View } from "./model";
+import { columnsOf, worded, type View } from "./model";
 import { clockShape } from "../myPrefs";
 
-type Version = { version: number; title: string; edited: number; user?: string };
-type State = { title: string; schema: Column[]; views: View[]; todo_mode: boolean; items: Item[] };
+type Version = FileVersion;
+type State = ListVersionAnswer;
 
 export function ListVersions(props: { id: string; onClose: () => void }) {
   const list = useList();
@@ -35,7 +36,7 @@ export function ListVersions(props: { id: string; onClose: () => void }) {
     void callMethod("slackLists.versions.get", { list_id: props.id, version: String(at) }).then((answer) => {
       if (!alive) return;
       if (!answer.ok) return setWhy(answer.error);
-      setShown(answer as unknown as State);
+      setShown(answer);
     });
     return () => {
       alive = false;

@@ -4,9 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"leafen.org/leafen/internal/storedfiles"
 )
 
 // syncPath makes a file's contents, or a folder's entries, durable. Windows
@@ -40,21 +43,48 @@ func syncDirectory(path string) error {
 	return syncPath(path)
 }
 
+// syncRestoredTree makes what a restore put together under root last, before
+// anything follows it: what fills it doesn't wait for the disk
+// (restoreScheduledBackupFile). The writes go out to the disk together first,
+// where the system can; then each file, and each folder once what it holds is
+// done, is synced by synchronize — syncWritten, or what asks more of it —,
+// and then the drive as a whole.
 func syncRestoredTree(root string, synchronize func(string) error) error {
-	if err := visitDirectoryEntries(root, func(path string, info os.FileInfo) error {
-		if info.Mode().IsRegular() {
+	folder, err := os.Open(root)
+	if err != nil {
+		return err
+	}
+	// What the system can't do here, each file's own sync does.
+	_ = diskWriteback(folder)
+	if err := folder.Close(); err != nil {
+		return err
+	}
+	return errors.Join(syncRestoredEntries(root, "", synchronize), syncPath(root))
+}
+
+// syncRestoredBeside is syncRestoredTree for a data folder whose stored files
+// the disk has already (restoredFiles): it goes through the rest.
+func syncRestoredBeside(root string, synchronize func(string) error) error {
+	return errors.Join(syncRestoredEntries(root, storedfiles.Folder, synchronize), syncPath(root))
+}
+
+// syncRestoredEntries syncs what root holds, then root; the folder in it
+// named done isn't gone through.
+func syncRestoredEntries(root, done string, synchronize func(string) error) error {
+	if err := visitDirectoryEntries(root, func(path string, entry fs.DirEntry) error {
+		if entry.Type().IsRegular() {
 			return synchronize(path)
 		}
-		if !info.IsDir() && !storagePartLink(path) {
+		if !entry.IsDir() && !storagePartLink(path) {
 			return fmt.Errorf("restore contains an unsupported entry: %s", filepath.Base(path))
 		}
 		return nil
 	}); err != nil {
 		return err
 	}
-	if err := visitDirectoryEntries(root, func(path string, info os.FileInfo) error {
-		if info.IsDir() {
-			return syncRestoredTree(path, synchronize)
+	if err := visitDirectoryEntries(root, func(path string, entry fs.DirEntry) error {
+		if entry.IsDir() && (done == "" || entry.Name() != done) {
+			return syncRestoredEntries(path, "", synchronize)
 		}
 		return nil
 	}); err != nil {
@@ -63,26 +93,26 @@ func syncRestoredTree(root string, synchronize func(string) error) error {
 	return synchronize(root)
 }
 
-func visitDirectoryEntries(root string, visit func(string, os.FileInfo) error) error {
+// visitDirectoryEntries hands visit what root holds, as its listing names
+// them: asking the disk after each, in no order it keeps them in, took a
+// server with little memory longer than all else.
+func visitDirectoryEntries(root string, visit func(string, fs.DirEntry) error) error {
 	directory, err := os.Open(root)
 	if err != nil {
 		return err
 	}
 	defer directory.Close()
 	for {
-		entries, err := directory.ReadDir(1)
+		entries, err := directory.ReadDir(256)
+		for _, entry := range entries {
+			if err := visit(filepath.Join(root, entry.Name()), entry); err != nil {
+				return err
+			}
+		}
 		if errors.Is(err, io.EOF) {
 			return nil
 		}
 		if err != nil {
-			return err
-		}
-		entry := entries[0]
-		info, err := entry.Info()
-		if err != nil {
-			return err
-		}
-		if err := visit(filepath.Join(root, entry.Name()), info); err != nil {
 			return err
 		}
 	}

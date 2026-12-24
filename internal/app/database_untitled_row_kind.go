@@ -16,9 +16,9 @@ import (
 // turned into a task database by hand names an untitled row so in its
 // title's place, its window, its path, a sub-page's path below it, the
 // sidebar and its template menu alike, where a plain database's reads "새
-// 페이지" and a task tracker's "신규 작업" — a Sprints
+// 페이지" — a Sprints
 // database "새 스프린트", one made as projects "새 프로젝트", as meeting notes
-// "신규 회의", from the docs hub "새 문서", from the goal tracker "새 목표". The web names them by the same
+// "새 회의", from the docs hub "새 문서", from the goal tracker "새 목표". The web names them by the same
 // kinds in the same order, in its reader's language (web/src/lib/
 // untitledRowNames.ts databaseKindRowName); a list the server writes for a
 // reader, and an agent's answer, carry the word in Korean or English as the
@@ -37,7 +37,7 @@ const (
 // language.
 var databaseUntitledKindWords = map[string]map[string]string{
 	accountLanguageKo: {
-		databaseRowKindSprint: "새 스프린트", databaseRowKindProject: "새 프로젝트", databaseRowKindMeeting: "신규 회의",
+		databaseRowKindSprint: "새 스프린트", databaseRowKindProject: "새 프로젝트", databaseRowKindMeeting: "새 회의",
 		databaseRowKindDocs: "새 문서", databaseRowKindGoal: "새 목표", databaseRowKindTask: "새 작업",
 	},
 	accountLanguageEn: {

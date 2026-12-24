@@ -10,13 +10,12 @@ import (
 	"strings"
 )
 
-// Comments on a file, as Google Drive's comments and replies resources:
-// kept beside the file, not in it, so a person who may comment — a
-// commenter, an editor, the owner — comments even while an editor holds the
-// file. Each comment's author edits or deletes it; a reply may resolve the
-// comment or reopen it. A deleted comment keeps its place, without its
-// words, as Google's does. They are answered with the records of
-// contracts/drive-comments-wire.json.
+// Comments on a file, as the Drive API's comments and replies resources: kept
+// beside the file, not in it, so a person who may comment — a commenter, an
+// editor, the owner — comments even while an editor holds the file. Each
+// comment's author edits or deletes it; a reply may resolve the comment or
+// reopen it. A deleted comment keeps its place, without its words. They are
+// answered with the records of contracts/drive-comments-wire.json.
 
 func (api *API) commentRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
 	// comments.list answers with no sign-in too (anonymous.go openRoutes).
@@ -48,7 +47,8 @@ func (api *API) commentable(response http.ResponseWriter, request *http.Request,
 	return item, true
 }
 
-// commentFields asks for fields, as Google's comments methods require them.
+// commentFields asks for fields, as the Drive API's comments methods require
+// them.
 func commentFields(response http.ResponseWriter, request *http.Request) (string, bool) {
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
@@ -131,7 +131,7 @@ func (api *API) listComments(response http.ResponseWriter, request *http.Request
 	rows, err := db.QueryContext(ctx, `SELECT id FROM comments WHERE file_id = ? AND (deleted = 0 OR ?) AND modified_time >= ?
 		ORDER BY created_time, id`, item.ID, withDeleted, request.URL.Query().Get("startModifiedTime"))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var ids []string
@@ -139,7 +139,7 @@ func (api *API) listComments(response http.ResponseWriter, request *http.Request
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		ids = append(ids, id)
@@ -156,7 +156,7 @@ func (api *API) listComments(response http.ResponseWriter, request *http.Request
 			}
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -177,7 +177,7 @@ func (api *API) answerComment(response http.ResponseWriter, request *http.Reques
 		resource, err = api.commentResource(ctx, db, person, row, withDeleted)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFieldsStatus(response, status, fields, resource)
@@ -190,7 +190,7 @@ func (api *API) commented(response http.ResponseWriter, request *http.Request, p
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return false
 	}
 	defer tx.Rollback()
@@ -201,7 +201,7 @@ func (api *API) commented(response http.ResponseWriter, request *http.Request, p
 		err = tx.Commit()
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return false
 	}
 	return true
@@ -261,7 +261,7 @@ func (api *API) writeComment(response http.ResponseWriter, request *http.Request
 	// Found before the transaction: an address is looked up in the server's accounts.
 	named, err := api.namedIn(ctx, person, text)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return false
 	}
 	err = func() error {
@@ -317,7 +317,7 @@ func (api *API) ownComment(response http.ResponseWriter, request *http.Request, 
 		return nil, commentRow{}, false
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return nil, commentRow{}, false
 	}
 	return item, row, true
@@ -347,7 +347,7 @@ func (api *API) updateComment(response http.ResponseWriter, request *http.Reques
 	}
 	if _, err := api.store.DB().ExecContext(request.Context(), `UPDATE comments SET content = ?, modified_time = ? WHERE id = ?`,
 		*wanted.Content, Now(), row.id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerComment(response, request, person, item.ID, row.id, fields, http.StatusOK)

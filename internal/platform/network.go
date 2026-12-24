@@ -3,20 +3,16 @@ package platform
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -57,6 +53,11 @@ type networkPart struct {
 	OAuth []outbound.Provider `json:"oauth,omitempty"`
 	// Direct are addresses its screen reaches itself (direct.go).
 	Direct []directEntry `json:"direct,omitempty"`
+	// Web lets it read any public address, and Outside is where its screen opens new tabs (outside_doors.go).
+	Web     bool         `json:"web,omitzero"`
+	Outside outsidePages `json:"outside,omitzero"`
+	// Mail lets it send mail (mail.go).
+	Mail *mailPart `json:"mail,omitempty"`
 }
 
 // relayEntry is an address the worker reaches through Leafen: scheme, host
@@ -111,11 +112,16 @@ func (manifest Manifest) checkNetwork() error {
 
 // relayEntries are the manifest's entries as the relay reads them.
 func (manifest Manifest) relayEntries() []outbound.Entry {
-	if manifest.Network == nil {
-		return nil
-	}
+	return relayedTo(partOf(manifest.Network).Relay)
+}
+
+func relayedTo(relays []relayEntry) []outbound.Entry {
 	entries := []outbound.Entry{}
-	for _, entry := range manifest.Network.Relay {
+	for _, entry := range relays {
+		// One at an address the administrator gives is none of these until it is given.
+		if _, named := outbound.SettingName(entry.URL); named {
+			continue
+		}
 		entries = append(entries, outbound.Entry{URL: entry.URL, Secrets: entry.Secrets, PrivateNetwork: entry.PrivateNetwork,
 			Credentials: entry.Credentials, OAuth: entry.OAuth})
 	}
@@ -141,38 +147,6 @@ func (manifest Manifest) secretNames() []string {
 	}
 	slices.Sort(names)
 	return names
-}
-
-// relayer is leafen_relay for a run: one request to an approved address,
-// answered masked. An action that only reads (reads) sends only what changes
-// nothing there either (outbound.Reads).
-func (service *Service) relayer(app *installed, person account.Identity, filler *outbound.Credentials, reads bool) appengine.HostFunc {
-	return func(ctx context.Context, payload []byte) ([]byte, error) {
-		request := outbound.Request{}
-		if err := json.Unmarshal(payload, &request); err != nil {
-			return nil, fmt.Errorf(`%w: it takes {"method", "url", "headers", "body", "bodyBase64"}`, errRelayDenied)
-		}
-		if reads && !outbound.Reads(request.Method) {
-			return nil, fmt.Errorf("%w: the manifest says this action only reads (reads): it sends %s alone",
-				errRelayDenied, strings.Join(outbound.ReadingMethods, ", "))
-		}
-		secrets, err := service.secretValues(ctx, app.manifest.ID)
-		if err != nil {
-			return nil, fmt.Errorf("%w: the app's secrets couldn't be read", errRelayFailed)
-		}
-		call := outbound.Call{
-			Entries: app.manifest.relayEntries(), Errors: relayErrors, Secrets: secrets, SignIn: service.signIn(app, person),
-			Admit: func() (func(), bool) { return relayLimits.Admit(app.manifest.ID, person.UserID, time.Now()) },
-		}
-		// A person's credentials go only where an entry names them, in a run for them.
-		call.Mentions, call.Credential, call.Credentials = outbound.Mentions, filler.Fill, filler.Values
-		response, record, err := outbound.Do(ctx, call, request)
-		service.recordRelay(context.WithoutCancel(ctx), app.manifest.ID, person, record)
-		if err != nil {
-			return nil, err
-		}
-		return json.Marshal(response)
-	}
 }
 
 // recordRelay keeps what a call through the relay did, for the
@@ -226,13 +200,17 @@ type relayView struct {
 	URL            string       `json:"url"`
 	PrivateNetwork bool         `json:"privateNetwork,omitempty"`
 	Secrets        []secretView `json:"secrets,omitempty"`
+	// Setting names the address the administrator gives, for an entry at one: URL is it once given.
+	Setting string `json:"setting,omitempty"`
 }
 
 // networkOf is what an app reaches outside, with its secrets as set.
-func (service *Service) networkOf(ctx context.Context, app *installed) []relayView {
+func (service *Service) networkOf(ctx context.Context, app *installed, language string) []relayView {
 	if app.manifest.Network == nil {
 		return nil
 	}
+	// dropped read: unread, an address the administrator gave shows as its setting
+	settings, _ := service.settingValues(ctx, app.manifest.ID)
 	kept := map[string]secretView{}
 	rows, err := service.db.QueryContext(ctx, `SELECT name, sealed, last4 FROM app_secrets WHERE app_id = ?`, app.manifest.ID)
 	if err == nil {
@@ -254,8 +232,8 @@ func (service *Service) networkOf(ctx context.Context, app *installed) []relayVi
 	clients := map[int][]string{}
 	for _, provider := range app.manifest.Network.OAuth {
 		if target, err := url.Parse(provider.TokenURL); err == nil {
-			for index, entry := range app.manifest.relayEntries() {
-				if _, under := outbound.EntryFor([]outbound.Entry{entry}, target); under {
+			for index, entry := range app.manifest.Network.Relay {
+				if _, under := outbound.EntryFor([]outbound.Entry{{URL: entry.URL}}, target); under {
 					id, secret := outbound.ClientNames(provider.Key)
 					clients[index] = append(clients[index], id, secret)
 					break
@@ -266,6 +244,12 @@ func (service *Service) networkOf(ctx context.Context, app *installed) []relayVi
 	views := []relayView{}
 	for index, entry := range app.manifest.Network.Relay {
 		view := relayView{URL: entry.URL, PrivateNetwork: entry.PrivateNetwork}
+		if key, named := outbound.SettingName(entry.URL); named {
+			view.Setting = nameIn(app.manifest.setting(key).Name, language)
+			if settings[key] != "" {
+				view.URL = settings[key]
+			}
+		}
 		for _, name := range append(slices.Clone(entry.Secrets), clients[index]...) {
 			secret, set := kept[name]
 			if !set {
@@ -276,6 +260,19 @@ func (service *Service) networkOf(ctx context.Context, app *installed) []relayVi
 		views = append(views, view)
 	}
 	return views
+}
+
+// withoutEnds puts dots in place of the last characters of the secrets an
+// app's addresses carry, for someone whose secrets they aren't: a window from
+// before apps were passed on says them of each secret that is set.
+func withoutEnds(views []relayView) {
+	for _, view := range views {
+		for index := range view.Secrets {
+			if view.Secrets[index].Last4 != "" {
+				view.Secrets[index].Last4 = "····"
+			}
+		}
+	}
 }
 
 // setSecret seals a secret the app's entries carry; an empty value clears it.
@@ -305,10 +302,10 @@ func (service *Service) setSecret(ctx context.Context, app *installed, name, val
 	return err
 }
 
-// adminSecret sets or clears one of an installed app's secrets:
+// adminSecret sets or clears one of an installed app's secrets, as whoever manages it does:
 // {"app": "app:<slug>", "name": "API_KEY", "value": "…"}, "" to clear.
 func (service *Service) adminSecret(response http.ResponseWriter, request *http.Request) {
-	identity, ok := service.administratorThemself(response, request)
+	identity, ok := service.manager(response, request)
 	if !ok {
 		return
 	}
@@ -323,17 +320,17 @@ func (service *Service) adminSecret(response http.ResponseWriter, request *http.
 	}
 	service.installing.Lock()
 	defer service.installing.Unlock()
-	slug, ok := appSlug(asked.App)
-	app, held := service.app(slug)
-	if !ok || !held {
-		refuse(response, http.StatusNotFound, "app_not_found", "No such installed app.")
+	app, ok := service.managed(response, request.Context(), asked.App, identity, dutySecrets)
+	if !ok {
 		return
 	}
+	was := service.stood(request.Context(), `SELECT 1 FROM app_secrets WHERE app_id = ? AND name = ?`, app.manifest.ID, asked.Name)
 	if err := service.setSecret(request.Context(), app, asked.Name, asked.Value, identity.UserID); err != nil {
 		refuse(response, http.StatusBadRequest, "secret_refused", err.Error())
 		return
 	}
-	answer(response, map[string]any{"ok": true, "network": service.networkOf(request.Context(), app)})
+	service.notedGiven(request.Context(), identity.UserID, account.AppSecret, app, calledIn(nil, asked.Name), was, asked.Value != "")
+	answer(response, map[string]any{"ok": true, "network": service.networkOf(request.Context(), app, service.language(request.Context(), identity.UserID))})
 }
 
 // dropSecrets forgets an app's secrets as it is removed: a later install
@@ -404,117 +401,4 @@ func (service *Service) adminRelay(response http.ResponseWriter, request *http.R
 		body["calls"], body["next"] = calls[:100], calls[99].ID
 	}
 	answer(response, body)
-}
-
-// reachView is an address an app reaches outside, as its review shows it
-// before the administrator installs it: where, the secrets it carries, and
-// whether it reaches the private network.
-type reachView struct {
-	URL            string   `json:"url"`
-	PrivateNetwork bool     `json:"privateNetwork,omitempty"`
-	Secrets        []string `json:"secrets,omitempty"`
-	// Setting names the address the administrator sets, for a socket that opens there.
-	Setting string `json:"setting,omitempty"`
-}
-
-// reach is what installing the app lets it reach outside.
-func (manifest Manifest) reach() []reachView {
-	views := []reachView{}
-	if manifest.Network != nil {
-		for _, entry := range manifest.Network.Relay {
-			views = append(views, reachView{URL: entry.URL, PrivateNetwork: entry.PrivateNetwork, Secrets: entry.Secrets})
-		}
-	}
-	return views
-}
-
-// socketReach are the TCP and TLS addresses an app opens, as its review and
-// the administration show them: host and port, or the setting the
-// administrator gives the address in.
-func (manifest Manifest) socketReach(language string) []reachView {
-	views := []reachView{}
-	if manifest.Network != nil {
-		for _, socket := range manifest.Network.Sockets {
-			kind := "tcp://"
-			if socket.TLS {
-				kind = "tls://"
-			}
-			view := reachView{URL: kind + net.JoinHostPort(socket.Host, strconv.Itoa(socket.Port)), PrivateNetwork: socket.PrivateNetwork}
-			if key, named := outbound.SettingName(socket.Host); named {
-				view.URL, view.Setting = kind+key, nameIn(manifest.setting(key).Name, language)
-			}
-			views = append(views, view)
-		}
-	}
-	return views
-}
-
-// credentialNames are what the app asks each person to give it, by name.
-func (manifest Manifest) credentialNames(language string) []string {
-	names := []string{}
-	for _, credential := range manifest.Credentials {
-		names = append(names, nameIn(credential.Name, language))
-	}
-	return names
-}
-
-// CatalogReaches is what else an app reaches past Leafen, and lets in, as a
-// catalog's entry names it (leafen app publish) for the review before it is
-// installed from the list: its sockets, the credentials it asks people
-// for, its outside logins, its screen's own addresses, its webhooks and
-// endpoints, what its screen asks the browser for and whether it keeps
-// peer connections — with their names in every language, nil for none.
-func (manifest Manifest) CatalogReaches() map[string]any {
-	reaches := map[string]any{}
-	sockets := []map[string]any{}
-	for index, view := range manifest.socketReach("") {
-		socket := map[string]any{"url": view.URL}
-		if view.PrivateNetwork {
-			socket["privateNetwork"] = true
-		}
-		if key, named := outbound.SettingName(manifest.Network.Sockets[index].Host); named {
-			socket["setting"] = manifest.setting(key).Name
-		}
-		sockets = append(sockets, socket)
-	}
-	credentials := []map[string]string{}
-	for _, credential := range manifest.Credentials {
-		credentials = append(credentials, credential.Name)
-	}
-	webhooks := []map[string]string{}
-	for _, hook := range manifest.Webhooks {
-		name := hook.Name
-		if len(name) == 0 {
-			name = map[string]string{"en": hook.Key}
-		}
-		webhooks = append(webhooks, name)
-	}
-	endpoints := []map[string]any{}
-	for _, endpoint := range manifest.Endpoints {
-		entry := map[string]any{"name": endpoint.Name}
-		if endpoint.Public {
-			entry["public"] = true
-		}
-		endpoints = append(endpoints, entry)
-	}
-	keep := func(key string, value any, count int) {
-		if count > 0 {
-			reaches[key] = value
-		}
-	}
-	logins, direct, device := manifest.loginNames(), manifest.directReach(), manifest.deviceAllowed()
-	keep("sockets", sockets, len(sockets))
-	keep("credentials", credentials, len(credentials))
-	keep("logins", logins, len(logins))
-	keep("direct", direct, len(direct))
-	keep("webhooks", webhooks, len(webhooks))
-	keep("endpoints", endpoints, len(endpoints))
-	keep("device", device, len(device))
-	if manifest.keepsWebRTC() {
-		reaches["webrtc"] = true
-	}
-	if len(reaches) == 0 {
-		return nil
-	}
-	return reaches
 }

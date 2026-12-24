@@ -28,8 +28,10 @@ export type NativeEditorHistoryScope = {
   holds(key: string): boolean;
   /** Takes the history's latest step back, as ⌘Z on its page does. */
   back(): void;
-  /** Whether it has a step to take back. */
-  undoable(): boolean;
+  /** Whether it has a step to take back, or, `forward`, one to do again. */
+  undoable(forward?: boolean): boolean;
+  /** When the step ⌘Z would take back was done, or, `forward`, the one ⌘⇧Z would do again was taken back; undefined for none. */
+  lastAt(forward?: boolean): number | undefined;
   /** A step outside the page's graph and text that the next action made within `within` ms, and that `takes`, takes with it, as one ⌘Z. */
   joinNext(step: (forward: boolean) => void, within: number, takes?: (graph: ContentGraph) => boolean): void;
   /** Once the ⌘Z and ⌘⇧Z pressed so far have begun: at once, or as the last of those waiting their turn goes. */
@@ -59,9 +61,25 @@ export function nativeEditorScope(scope: string) {
   return scopes.get(scope);
 }
 
-/** Whether the history of a page/principal has a step to take back. */
-export function nativeEditorScopeUndoable(scope: string) {
-  return scopes.get(scope)?.undoable() ?? false;
+/** Whether the history of a page/principal has a step to take back, or, `forward`, one to do again. */
+export function nativeEditorScopeUndoable(scope: string, forward = false) {
+  return scopes.get(scope)?.undoable(forward) ?? false;
+}
+
+/**
+ * Whose ⌘Z, or, `forward`, ⌘⇧Z it is with several pages open at once — a
+ * page and the side peek over it — and the focus in no text: that of the page
+ * whose step is the latest, wherever was pressed since, as one history over
+ * all of them would have it. By their editors' pages; null where none of them
+ * has a step.
+ */
+export function pageUndoingNext(pageIds: readonly string[], forward: boolean): string | null {
+  let next: string | null = null, latest = Number.NEGATIVE_INFINITY;
+  for (const [scope, history] of scopes) {
+    const pageId = scope.split("/")[1], at = pageIds.includes(pageId) ? history.lastAt(forward) : undefined;
+    if (at !== undefined && at > latest) [next, latest] = [pageId, at];
+  }
+  return next;
 }
 
 /**

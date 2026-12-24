@@ -65,9 +65,10 @@ func deletedDatabaseMentionPlace(app core.App, blockID string) (databaseMentionP
 // deletedDatabaseMentionNames are a deleted database's name and its sources'
 // as its reader reads them, as the trash names it (deleted_database_name.go).
 func deletedDatabaseMentionNames(
-	app core.App, closer func() searchMentionCloser, blockID string,
+	app core.App, readerID, blockID string,
 ) (string, []databaseSourceTitle, error) {
-	names, err := deletedDatabaseNames(app, []string{blockID})
+	closer := readerCloser(app, readerID)
+	names, err := deletedDatabaseNamesFor(app, closer, []string{blockID})
 	if err != nil {
 		return "", nil, err
 	}

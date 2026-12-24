@@ -1,0 +1,248 @@
+Goes in with 0041-words-read-in-the-workbooks-own-region.patch and out with it, never one without the other: with only one of them, a number written
+into words by a formula of a workbook with a region of its own (1.5&"" is "1,5" in de-DE) isn't read back as
+that number. The engine's test a_number_written_out_reads_back_as_itself fails with 0041 alone, and
+0042 doesn't build alone.
+
+diff --git a/crates/calc/src/pivotdata.rs b/crates/calc/src/pivotdata.rs
+index 90296cd..d4f8384 100644
+--- a/crates/calc/src/pivotdata.rs
++++ b/crates/calc/src/pivotdata.rs
+@@ -17,6 +17,15 @@ fn same_text(a: &str, b: &str) -> bool {
+     a.trim().to_lowercase() == b.trim().to_lowercase()
+ }
+ 
++/// A value as a report's items and fields are labelled: a number canonically, whatever region the
++/// workbook's formulas write words in.
++fn label(v: &Value) -> Result<String, CellError> {
++    match v {
++        Value::Number(n) => Ok(gridcraft_core::number_to_text(*n)),
++        v => v.to_text(),
++    }
++}
++
+ /// A number matches an item with that value (dates as serials) or with that label; anything
+ /// else matches the label as text. With `exact`, a number matches only an item of that value.
+ fn item_matches(item: &PivotItemRef, v: &Value, exact: bool) -> bool {
+@@ -33,7 +42,7 @@ fn item_matches(item: &PivotItemRef, v: &Value, exact: bool) -> bool {
+     if let Value::Bool(b) = v {
+         return item.value == Value::Bool(*b);
+     }
+-    v.to_text().is_ok_and(|t| same_text(&t, &item.label))
++    label(v).is_ok_and(|t| same_text(&t, &item.label))
+ }
+ 
+ /// Whether `cell` is the value field asked for with exactly these items.
+@@ -53,7 +62,7 @@ fn is_axis_field(pt: &PivotTable, field: &str) -> bool {
+ /// formatted as `0`), so a label hit counts only when no item has the exact value.
+ fn find<'a>(cells: &'a PivotLookup, data_field: &str, pairs: &[(String, Value)]) -> Option<&'a PivotDataCell> {
+     let labels: Option<Vec<(&str, String, bool)>> =
+-        pairs.iter().map(|(f, v)| v.to_text().ok().map(|t| (f.as_str(), t, matches!(v, Value::Bool(_))))).collect();
++        pairs.iter().map(|(f, v)| label(v).ok().map(|t| (f.as_str(), t, matches!(v, Value::Bool(_))))).collect();
+     let hit = labels.as_ref().and_then(|labels| {
+         let refs: Vec<(&str, &str, bool)> = labels.iter().map(|(f, t, b)| (*f, t.as_str(), *b)).collect();
+         cells.find(data_field, &refs)
+@@ -92,7 +101,7 @@ impl Evaluator<'_> {
+         if rest.len() % 2 != 0 || rest.len() / 2 > MAX_PAIRS {
+             return Err(CellError::Ref);
+         }
+-        let data_field = self.scalar_arg(field_expr)?.to_text()?;
++        let data_field = label(&self.scalar_arg(field_expr)?)?;
+         let area = match self.eval(table_expr) {
+             Ev::R(areas) => areas.first().copied().ok_or(CellError::Ref)?,
+             Ev::V(Value::Error(e)) => return Err(e),
+@@ -101,7 +110,7 @@ impl Evaluator<'_> {
+         let mut pairs: Vec<(String, Value)> = Vec::with_capacity(rest.len() / 2);
+         for pair in rest.chunks(2) {
+             let (Some(f), Some(i)) = (pair.first(), pair.get(1)) else { return Err(CellError::Ref) };
+-            let field = self.scalar_arg(f)?.to_text()?;
++            let field = label(&self.scalar_arg(f)?)?;
+             let item = self.scalar_arg(i)?;
+             if pairs.iter().any(|(g, _)| same_text(g, &field)) {
+                 return Err(CellError::Ref);
+@@ -120,7 +129,7 @@ impl Evaluator<'_> {
+             }
+             let filter = pt.filters.iter().find(|f| same_text(&f.source_col, &field)).ok_or(CellError::Ref)?;
+             let shown = match filter.selected.as_deref() {
+-                Some([one]) => item.to_text().is_ok_and(|t| same_text(&t, one)),
++                Some([one]) => label(&item).is_ok_and(|t| same_text(&t, one)),
+                 _ => false,
+             };
+             if !shown {
+diff --git a/crates/core/src/value.rs b/crates/core/src/value.rs
+index 3eb80e4..c09a8df 100644
+--- a/crates/core/src/value.rs
++++ b/crates/core/src/value.rs
+@@ -264,11 +264,12 @@ impl Value {
+             Value::Array(a) => a.data.first().map(|v| v.to_number_in(sys)).unwrap_or(Ok(0.0)),
+         }
+     }
+-    /// Coercion to text as `&` does it.
++    /// Coercion to text as `&` does it: in a formula, a number as its workbook writes words
++    /// (`1,5` in a German one, [`crate::words`]).
+     pub fn to_text(&self) -> Result<String, CellError> {
+         match self {
+             Value::Empty => Ok(String::new()),
+-            Value::Number(n) => Ok(number_to_text(*n)),
++            Value::Number(n) => Ok(crate::words::number(*n)),
+             Value::Bool(b) => Ok(if *b { "TRUE".into() } else { "FALSE".into() }),
+             Value::Text(t) => Ok(t.to_string()),
+             Value::Error(e) => Err(*e),
+diff --git a/crates/functions/src/engineering/complex.rs b/crates/functions/src/engineering/complex.rs
+index 0870421..bbdcca4 100644
+--- a/crates/functions/src/engineering/complex.rs
++++ b/crates/functions/src/engineering/complex.rs
+@@ -1,6 +1,6 @@
+ use gridcraft_core::words;
+ 
+-use super::{Arg, CellError, Ctx, R, Value, flatten, has, num, num_val, number_to_text, scalar, text, text_val};
++use super::{Arg, CellError, Ctx, R, Value, flatten, has, num, num_val, scalar, text, text_val};
+ 
+ // ---------------------------------------------------------------------------------------------
+ // Complex numbers
+@@ -156,11 +156,11 @@ fn fmt_complex(z: Cx, suffix: char) -> R<Value> {
+     let im = clean(z.im);
+     let mut s = String::new();
+     if im == 0.0 {
+-        s.push_str(&number_to_text(re));
++        s.push_str(&words::number(re));
+         return text_val(s);
+     }
+     if re != 0.0 {
+-        s.push_str(&number_to_text(re));
++        s.push_str(&words::number(re));
+         if im > 0.0 {
+             s.push('+');
+         }
+@@ -168,7 +168,7 @@ fn fmt_complex(z: Cx, suffix: char) -> R<Value> {
+     if im == -1.0 {
+         s.push('-');
+     } else if im != 1.0 {
+-        s.push_str(&number_to_text(im));
++        s.push_str(&words::number(im));
+     }
+     s.push(suffix);
+     text_val(s)
+diff --git a/crates/functions/src/text.rs b/crates/functions/src/text.rs
+index b36baf8..9e20c98 100644
+--- a/crates/functions/src/text.rs
++++ b/crates/functions/src/text.rs
+@@ -3,7 +3,8 @@
+ use std::collections::HashMap;
+ 
+ use gridcraft_core::parse::parse_number_text_in;
+-use gridcraft_core::{CellError, Value, number_to_text, words};
++use gridcraft_core::region::Grouping;
++use gridcraft_core::{CellError, Value, words};
+ 
+ use crate::criteria::wildcard_find;
+ use crate::util::{
+@@ -423,7 +424,8 @@ fn numbervalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+     num_val(n)
+ }
+ 
+-/// Formats `x` (already rounded) with `decimals` places and optional thousands separators.
++/// Formats `x` (already rounded) with `decimals` places and optional thousands separators, as words
++/// are written here.
+ fn format_fixed(x: f64, decimals: i64, commas: bool) -> String {
+     let d = decimals.max(0) as usize;
+     let s = x.abs().to_string();
+@@ -431,12 +433,18 @@ fn format_fixed(x: f64, decimals: i64, commas: bool) -> String {
+         Some((i, f)) => (i, f),
+         None => (s.as_str(), ""),
+     };
++    let here = words::reading();
+     let int_part = if commas {
+         let b = int_part.as_bytes();
+         let mut o = String::new();
+         for (i, ch) in b.iter().enumerate() {
+-            if i > 0 && (b.len() - i) % 3 == 0 {
+-                o.push(',');
++            let left = b.len() - i;
++            let parted = match here.grouping {
++                Grouping::Thousands => left % 3 == 0,
++                Grouping::Indian => left == 3 || left > 3 && left % 2 == 1,
++            };
++            if i > 0 && parted {
++                o.push(here.group);
+             }
+             o.push(char::from(*ch));
+         }
+@@ -447,7 +455,7 @@ fn format_fixed(x: f64, decimals: i64, commas: bool) -> String {
+     let mut out = int_part;
+     if d > 0 {
+         let frac_len = frac.len().min(d);
+-        out.push('.');
++        out.push(here.decimal);
+         out.push_str(&frac[..frac_len]);
+         out.extend(std::iter::repeat_n('0', d - frac_len));
+     }
+@@ -482,7 +490,14 @@ fn dollar(a: &[Arg], _c: &mut dyn Ctx) -> R<Value> {
+     let (r, d) = rounded(a, 2.0)?;
+     let negative = r < 0.0 || (r == 0.0 && d >= 0 && num(a, 0)? < 0.0);
+     let body = format_fixed(r, d, true);
+-    let out = if negative { format!("(${body})") } else { format!("${body}") };
++    let here = words::reading();
++    let out = if here.before {
++        if negative { format!("(${body})") } else { format!("${body}") }
++    } else {
++        // The region's currency where the region writes it, a minus before all of it.
++        let amount = here.currency_format_int.replace('"', "").replacen("#,##0", &body, 1);
++        if negative { format!("-{amount}") } else { amount }
++    };
+     if out.len() > 254 {
+         return Err(CellError::Value);
+     }
+@@ -763,7 +778,6 @@ fn value_text(v: &Value, strict: bool) -> String {
+         Value::Text(t) if strict => format!("\"{}\"", t.replace('"', "\"\"")),
+         Value::Text(t) => t.to_string(),
+         Value::Error(e) => e.as_str().to_string(),
+-        Value::Number(n) => number_to_text(*n),
+         other => other.to_text().unwrap_or_default(),
+     }
+ }
+diff --git a/crates/numfmt/src/lib.rs b/crates/numfmt/src/lib.rs
+index 3c6ddcb..65f2649 100644
+--- a/crates/numfmt/src/lib.rs
++++ b/crates/numfmt/src/lib.rs
+@@ -357,7 +357,7 @@ impl NumberFormat {
+ 
+     /// [`format_number`](Self::format_number) for a code that is already the one to show.
+     fn format_resolved(&self, n: f64, sys: DateSystem, region: &Region, full: bool) -> (Formatted, bool) {
+-        let general_text = |n: f64, width: usize| if full { Some(general_full(n)) } else { general_fit_in(n, width, region) };
++        let general_text = |n: f64, width: usize| if full { Some(general_full(n, region)) } else { general_fit_in(n, width, region) };
+         let general =
+             |n: f64| Formatted { text: general_text(n, GENERAL_WIDTH).unwrap_or_else(|| OVERFLOW.into()), color: None, fill: None, numeric: true };
+         if self.is_general() {
+@@ -501,16 +501,18 @@ pub fn format_value_full_in(v: &Value, fmt: &NumberFormat, sys: DateSystem, regi
+ /// on the next save. Where `&` writes an exponent, a number of 1 or more is written as the
+ /// shortest digits that read back as the same value (every integer f64 holds below 1e16 exactly,
+ /// so 16-digit card numbers survive), and a smaller one as its 15 significant digits in full.
+-fn general_full(n: f64) -> String {
++/// Its decimal point is the region's, as on a cell, or the file read back there has another number.
++fn general_full(n: f64, region: &Region) -> String {
+     let text = gridcraft_core::number_to_text(n);
+-    if !text.contains('E') {
++    let text = if !text.contains('E') {
+         text
+     } else if n.abs() >= 1.0 {
+         format!("{n}")
+     } else {
+         let mag: i32 = format!("{n:.14e}").split_once('e').and_then(|(_, e)| e.parse().ok()).unwrap_or(0);
+         gridcraft_core::value::trim_decimal(&format!("{:.*}", (14 - mag).max(0) as usize, n))
+-    }
++    };
++    if region.decimal == '.' { text } else { text.replacen('.', region.decimal.encode_utf8(&mut [0; 4]), 1) }
+ }
+ 
+ fn format_value_with(v: &Value, fmt: &NumberFormat, sys: DateSystem, region: &Region, full: bool) -> Formatted {
+@@ -634,7 +636,9 @@ pub fn text_function(v: &Value, code: &str, sys: DateSystem) -> Result<String, C
+     if !n.is_finite() {
+         return Err(CellError::Num);
+     }
+-    let (f, overflow) = fmt.format_number(n, sys, &EN_US, false);
++    // The code is written the en-US way whatever the region, and what it gives as words are written
++    // here (`1.234,50`); `m/d/yyyy` is that very order, not the system short date it is on a cell.
++    let (f, overflow) = fmt.format_resolved(n, sys, gridcraft_core::words::reading().region, false);
+     if overflow { Err(CellError::Value) } else { Ok(f.text) }
+ }
+ 

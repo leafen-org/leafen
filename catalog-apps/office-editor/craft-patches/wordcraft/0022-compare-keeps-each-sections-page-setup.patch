@@ -1,0 +1,574 @@
+diff --git a/crates/engine/src/cmd/review/changes.rs b/crates/engine/src/cmd/review/changes.rs
+index dcd99de..1f5713f 100644
+--- a/crates/engine/src/cmd/review/changes.rs
++++ b/crates/engine/src/cmd/review/changes.rs
+@@ -66,7 +66,7 @@ fn resolve_para(
+         let sectioned = story == StoryRef::Body
+             && path.0.len() == 1
+             && s.doc.para(story, path).is_some_and(|p| p.is_empty() && p.section.is_some())
+-            && crate::cmd::has_next_para(s, story, path);
++            && s.doc.block(story, &path.with_last(path.last().saturating_add(1))).is_some();
+         if sectioned {
+             s.doc.remove_section_break(path.last());
+         }
+@@ -174,13 +174,15 @@ pub(crate) struct ReviewTarget {
+ }
+ 
+ /// Which of the changes at the start of a table cell a change is: the table's formatting, its
+-/// row's, the cell's, or the cell's tracked merge or split.
++/// row's, the cell's, or the cell's tracked merge or split; or the page setup of the section that
++/// ends at the paragraph's end.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) enum Scope {
+     Table,
+     Row,
+     Cell,
+     Merge,
++    Section,
+ }
+ 
+ /// The navigated style change, when the selection is still the one navigation made.
+@@ -221,6 +223,9 @@ fn is_target(c: &Change, t: &ReviewTarget) -> bool {
+ /// Accept or reject the one table, row or cell change `scope` of the table cell `path` is in.
+ /// Returns whether it was still there.
+ fn resolve_scope(s: &mut Session, story: StoryRef, path: &wordcraft_doc::Path, scope: Scope, accept: bool) -> Result<bool, CmdError> {
++    if scope == Scope::Section {
++        return resolve_setup(s, story, path, accept);
++    }
+     let Some((tp, r, c)) = path.cell() else { return Ok(false) };
+     let Some(t) = s.doc.table(story, &tp) else { return Ok(false) };
+     let cell = t.rows.get(r).and_then(|x| x.cells.get(c));
+@@ -229,6 +234,7 @@ fn resolve_scope(s: &mut Session, story: StoryRef, path: &wordcraft_doc::Path, s
+         Scope::Row => t.rows.get(r).is_some_and(|x| x.props.fmt_change.is_some()),
+         Scope::Cell => cell.is_some_and(|x| x.props.fmt_change.is_some()),
+         Scope::Merge => cell.is_some_and(|x| x.props.merge_change.is_some()),
++        Scope::Section => false,
+     };
+     if !there {
+         return Ok(false);
+@@ -258,10 +264,33 @@ fn resolve_scope(s: &mut Session, story: StoryRef, path: &wordcraft_doc::Path, s
+                 cell.props.merge_change = None;
+             }
+         }
++        Scope::Section => {}
+     }
+     Ok(true)
+ }
+ 
++/// Accept or reject the change of page setup of the section that ends with the paragraph at `path`: at its break, or
++/// the last section's at the end of the document. Returns whether there was one.
++fn resolve_setup(s: &mut Session, story: StoryRef, path: &wordcraft_doc::Path, accept: bool) -> Result<bool, CmdError> {
++    if story != StoryRef::Body {
++        return Ok(false);
++    }
++    if s.doc.para(story, path).is_some_and(|p| p.section.as_ref().is_some_and(|x| x.fmt_change.is_some())) {
++        let p = s.doc.para_mut(story, path)?;
++        if let Some(sec) = p.section.as_deref_mut() {
++            fmt_revisions::resolve_section(sec, accept);
++        }
++        p.touch();
++        return Ok(true);
++    }
++    let last = s.doc.last_section.fmt_change.is_some() && s.doc.end_of(story).path == *path;
++    if last {
++        fmt_revisions::resolve_section(&mut s.doc.last_section, accept);
++        s.relayout();
++    }
++    Ok(last)
++}
++
+ /// A tracked change, for navigation and the Reviewing Pane: its range, kind (`insert`,
+ /// `delete`, `format`, `cellMerge`, `cellSplit`), revision, and for a formatting change the
+ /// properties it set; for a style-definition change, the style's id; whether it is a table's,
+@@ -1126,7 +1155,8 @@ fn resolve_sel(s: &mut Session, accept: bool, next: bool) -> CmdResult {
+                 (a.clone(), a)
+             }
+             None => {
+-                if resolve_cell(s, a.story, &a.path, accept)? {
++                let at_end = s.doc.para_at(&a).is_some_and(|p| a.off == p.len());
++                if (at_end && resolve_setup(s, a.story, &a.path, accept)?) || resolve_cell(s, a.story, &a.path, accept)? {
+                     return if next { select_next_unresolved(s) } else { sel_result(s) };
+                 }
+                 return nav_change(s, 1);
+@@ -1164,6 +1194,9 @@ fn resolve_sel(s: &mut Session, accept: bool, next: bool) -> CmdResult {
+     }
+     crate::cmd::moves::resolve(s, &moves, accept)?;
+     resolve_styles_sel(s, whole_body, accept)?;
++    if whole_body {
++        fmt_revisions::resolve_section(&mut s.doc.last_section, accept);
++    }
+     s.sel = Selection::caret(a);
+     s.clamp_selection();
+     if next { select_next_unresolved(s) } else { sel_result(s) }
+@@ -1295,12 +1328,13 @@ fn changes(s: &Session) -> Vec<Change> {
+         }
+         if let Some(ch) = p.section.as_ref().and_then(|x| x.fmt_change.as_ref().map(|ch| (ch.rev, x))) {
+             let end = mk(&path, p.len());
+-            out.push(Change::format(end.clone(), end, ch.0, fmt_revisions::section_diff(ch.1)));
++            out.push(Change { scope: Some(Scope::Section), ..Change::format(end.clone(), end, ch.0, fmt_revisions::section_diff(ch.1)) });
+         }
+     }
+     if let Some(ch) = &s.doc.last_section.fmt_change {
+         let end = s.doc.end_of(StoryRef::Body);
+-        out.push(Change::format(end.clone(), end, ch.rev, fmt_revisions::section_diff(&s.doc.last_section)));
++        let props = fmt_revisions::section_diff(&s.doc.last_section);
++        out.push(Change { scope: Some(Scope::Section), ..Change::format(end.clone(), end, ch.rev, props) });
+     }
+     out
+ }
+diff --git a/crates/engine/src/cmd/tools/compare.rs b/crates/engine/src/cmd/tools/compare.rs
+index 1fd9e0f..95be862 100644
+--- a/crates/engine/src/cmd/tools/compare.rs
++++ b/crates/engine/src/cmd/tools/compare.rs
+@@ -10,6 +10,7 @@ use wordcraft_doc::para::OBJ;
+ mod definitions;
+ mod look;
+ mod rows;
++mod sections;
+ mod tables;
+ 
+ /// Compare and Combine take the same settings.
+@@ -151,12 +152,15 @@ pub(super) fn compare(s: &mut Session, v: &Value) -> CmdResult {
+             given: look::Given::default(),
+         };
+         let out = diff_blocks(&mut s.doc, &old, &new, &mut ctx, 0);
++        let last = s.doc.last_section.clone();
++        s.doc.last_section = sections::paired(&mut s.doc, &last, &revised.last_section, &mut ctx);
+         if compare_notes {
+             diff_notes(&mut s.doc, &revised, &mut raw_media, &mut media_map, &notes, &mut ctx);
+         }
+         (out, ctx.changes)
+     };
+     s.doc.body = out;
++    sections::head_new_sections(&mut s.doc, ins);
+     s.doc.ensure_nonempty();
+     s.note_body_replaced();
+     s.math = None;
+@@ -444,13 +448,18 @@ fn diff_blocks(doc: &mut Document, old: &[Arc<Block>], new: &[Arc<Block>], ctx:
+                 {
+                     out.push(x.clone());
+                 } else if let (Some(Block::Para(pa)), Some(Block::Para(pb))) = (a.map(|x| &**x), b.map(|x| &**x)) {
+-                    if !same_objects(&doc.parts, ctx.opts, pa, pb) {
++                    if sections::only_one_breaks(pa, pb, ctx) {
++                        out.extend(a.map(|x| Arc::new(Only::Original(ctx.del).block(x))));
++                        out.extend(b.map(|x| Arc::new(Only::Revised(ctx.ins).block(x))));
++                        ctx.changes = ctx.changes.saturating_add(1);
++                    } else if !same_objects(&doc.parts, ctx.opts, pa, pb) {
+                         // Same text, but objects (text boxes, pictures…) differ: diffed, so the
+                         // original's objects aren't lost.
+                         out.push(para_block(word_diff(doc, pa, pb, ctx)));
+                         ctx.changes = ctx.changes.saturating_add(1);
+                     } else {
+                         let mut p = pb.clone();
++                        p.section = sections::paired_break(doc, pa, pb, ctx);
+                         if ctx.opts.formatting && pa.text == pb.text {
+                             if !ctx.plain_revised {
+                                 look::paragraph_words(doc, &ctx.given, pa, &mut p);
+@@ -494,7 +503,9 @@ fn diff_blocks(doc: &mut Document, old: &[Arc<Block>], new: &[Arc<Block>], ctx:
+                         let a = gone.get(from_a + x).filter(|_| from_a + x < to_a);
+                         let b = come.get(from_b + x).filter(|_| from_b + x < to_b);
+                         match (a.map(|x| &**x), b.map(|x| &**x)) {
+-                            (Some(Block::Para(pa)), Some(Block::Para(pb))) => out.push(para_block(word_diff(doc, pa, pb, ctx))),
++                            (Some(Block::Para(pa)), Some(Block::Para(pb))) if !sections::only_one_breaks(pa, pb, ctx) => {
++                                out.push(para_block(word_diff(doc, pa, pb, ctx)));
++                            }
+                             _ => {
+                                 out.extend(a.map(|x| Arc::new(Only::Original(ctx.del).block(x))));
+                                 out.extend(b.map(|x| Arc::new(Only::Revised(ctx.ins).block(x))));
+@@ -2168,6 +2179,7 @@ fn word_diff(doc: &mut Document, a: &Paragraph, b: &Paragraph, ctx: &mut DiffCtx
+     // a short interior match need folding back into its surrounding edit.
+     let ops = if chars { collapse_noise_matches(&ops) } else { ops };
+     let mut p = Paragraph::new();
++    p.section = sections::paired_break(doc, a, b, ctx);
+     // The revised paragraph's properties are used with its revision bookkeeping stripped, like runs
+     // (`SideProps::props_of`) and the mark, because `fmt_change`/`num_change` are indices into the revised
+     // document's own revision table and are meaningless in the result document. A plain-text
+diff --git a/crates/engine/src/cmd/tools/compare/sections.rs b/crates/engine/src/cmd/tools/compare/sections.rs
+new file mode 100644
+index 0000000..935a6b2
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/compare/sections.rs
+@@ -0,0 +1,75 @@
++//! Page setup in Compare: a section's size, margins, columns and the rest are the original's, and what the revised document
++//! sets otherwise is a tracked change of them. A paragraph compared by its words lost the break it carries, and one of the
++//! same words took the revised document's setup with nothing told.
++//!
++//! Headers and footers aren't compared: the original's stay, and with them whether a first page has its own. The revised
++//! document's are parts of its own, whose numbers name other parts here.
++
++use std::sync::Arc;
++
++use wordcraft_doc::section::DocGridType;
++use wordcraft_doc::{Block, Document, Paragraph, SectionProps};
++
++use super::{DiffCtx, record_prop_change};
++
++/// Whether only one of the two paragraphs ends a section: they aren't one paragraph changed, as a break put in or taken
++/// out goes with its paragraph. A revised text has no breaks to tell of.
++pub(super) fn only_one_breaks(a: &Paragraph, b: &Paragraph, ctx: &DiffCtx<'_>) -> bool {
++    !ctx.plain_revised && a.section.is_some() != b.section.is_some()
++}
++
++/// The section break of a paragraph both documents have.
++pub(super) fn paired_break(doc: &mut Document, a: &Paragraph, b: &Paragraph, ctx: &mut DiffCtx<'_>) -> Option<Box<SectionProps>> {
++    let a = a.section.as_deref()?;
++    Some(Box::new(b.section.as_deref().map_or_else(|| untracked(a), |b| paired(doc, a, b, ctx))))
++}
++
++/// `a`, the original's page setup, as `b`, the revised document's, has it, tracked where they differ.
++pub(super) fn paired(doc: &mut Document, a: &SectionProps, b: &SectionProps, ctx: &mut DiffCtx<'_>) -> SectionProps {
++    let was = untracked(a);
++    if ctx.plain_revised || !ctx.opts.formatting {
++        return was;
++    }
++    let mut is = headed_as(untracked(b), &was);
++    if settled(&was) == settled(&is) {
++        return was;
++    }
++    is.fmt_change = record_prop_change(doc, ctx, was.clone(), &is);
++    if is.fmt_change.is_some() { is } else { was }
++}
++
++/// Gives each section break the revised document puts into `doc`, marked with `ins`, the headers and footers of the
++/// section of the original it is put into: its pages had them.
++pub(super) fn head_new_sections(doc: &mut Document, ins: u32) {
++    let mut around = doc.last_section.clone();
++    for b in doc.body.iter_mut().rev() {
++        let Block::Para(p) = &**b else { continue };
++        let Some(own) = p.section.as_deref() else { continue };
++        if p.mark.ins != Some(ins) {
++            around = own.clone();
++        } else if let Block::Para(p) = Arc::make_mut(b) {
++            p.section = p.section.take().map(|own| Box::new(headed_as(*own, &around)));
++            p.touch();
++        }
++    }
++}
++
++fn headed_as(s: SectionProps, of: &SectionProps) -> SectionProps {
++    SectionProps { headers: of.headers.clone(), footers: of.footers.clone(), title_page: of.title_page, ..s }
++}
++
++/// `s` without what only says how its file wrote it: a default said outright, or a grid of no kind.
++fn settled(s: &SectionProps) -> SectionProps {
++    SectionProps {
++        text_direction_set: false,
++        page_num_set: false,
++        form_prot: s.form_prot.filter(|on| *on),
++        no_endnote: s.no_endnote.filter(|on| *on),
++        doc_grid: s.doc_grid.filter(|g| g.kind != DocGridType::Default),
++        ..s.clone()
++    }
++}
++
++fn untracked(s: &SectionProps) -> SectionProps {
++    SectionProps { fmt_change: None, ..s.clone() }
++}
+diff --git a/crates/engine/src/cmd/tools/tests.rs b/crates/engine/src/cmd/tools/tests.rs
+index ef42db1..7f86a3c 100644
+--- a/crates/engine/src/cmd/tools/tests.rs
++++ b/crates/engine/src/cmd/tools/tests.rs
+@@ -3,6 +3,7 @@ use super::*;
+ mod compare_bytes;
+ mod compare_formatting;
+ mod compare_rows;
++mod compare_sections;
+ mod compare_stage0;
+ mod compare_tables;
+ 
+diff --git a/crates/engine/src/cmd/tools/tests/compare_sections.rs b/crates/engine/src/cmd/tools/tests/compare_sections.rs
+new file mode 100644
+index 0000000..efe8b96
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/tests/compare_sections.rs
+@@ -0,0 +1,202 @@
++//! Compare of documents of several sections: a section keeps its break and its own headers, and what its page setup is
++//! otherwise in is told, comes in when accepted and goes when rejected.
++
++use super::compare_formatting::{reopened, told};
++use super::*;
++use wordcraft_doc::PartKind;
++
++use wordcraft_doc::section::{NumFormat, SectionProps};
++
++type Setup<'a> = &'a dyn Fn(&mut SectionProps);
++
++const PLAIN: Setup<'static> = &|_| {};
++const WIDE: Setup<'static> = &|s| s.set_landscape(true);
++const COLUMNS: Setup<'static> = &|s| (s.columns.count, s.columns.space) = (2, 36.0);
++const NARROW: Setup<'static> = &|s| (s.margin_left, s.margin_right) = (144.0, 100.0);
++const NUMBERED: Setup<'static> = &|s| (s.page_num_start, s.page_num_format) = (Some(5), NumFormat::LowerRoman);
++
++/// A document of sections: the lines of each, its setup and the words of its own header, if it has one. The last line of
++/// each but the last carries its break.
++fn sectioned(sections: &[(&[&str], Setup<'_>, Option<&str>)]) -> Document {
++    let mut doc = Document::from_text("");
++    doc.body.clear();
++    for (at, (lines, setup, header)) in sections.iter().enumerate() {
++        let mut props = SectionProps::default();
++        setup(&mut props);
++        props.headers.default = header.map(|h| doc.add_part(PartKind::Header, vec![para_block(Paragraph::with_text(h, CharProps::default()))]));
++        for (line, text) in lines.iter().enumerate() {
++            let mut p = Paragraph::with_text(text, CharProps::default());
++            if at + 1 < sections.len() && line + 1 == lines.len() {
++                p.section = Some(Box::new(props.clone()));
++            }
++            doc.body.push(para_block(p));
++        }
++        doc.last_section = props;
++    }
++    doc
++}
++
++/// Each section's setup, headers aside.
++fn setups(doc: &Document) -> Vec<SectionProps> {
++    let breaks = doc.body.iter().filter_map(|b| b.as_para()?.section.as_deref().cloned());
++    let plain = |s: SectionProps| SectionProps { headers: Default::default(), footers: Default::default(), ..s };
++    breaks.chain([doc.last_section.clone()]).map(plain).collect()
++}
++
++/// The words of the header the pages of each section show, one that has none showing that of the section before.
++fn headers(doc: &Document) -> Vec<String> {
++    let own = doc.body.iter().filter_map(|b| Some(b.as_para()?.section.as_deref()?.headers.default)).chain([doc.last_section.headers.default]);
++    let words = |id: u32| doc.parts[&id].blocks.iter().filter_map(|b| b.as_para()).map(|p| p.text.clone()).collect::<String>();
++    own.scan(String::new(), |shown, id| {
++        if let Some(id) = id {
++            *shown = words(id);
++        }
++        Some(shown.clone())
++    })
++    .collect()
++}
++
++fn texts(doc: &Document) -> Vec<String> {
++    doc.body.iter().map(|b| b.as_para().map_or("table".into(), |p| p.text.clone())).collect()
++}
++
++/// The two compared: accepting everything gives the revised document's text and setups with nothing left to tell, and
++/// rejecting it the original's, with its headers. Answers each change's kind, words and properties, and the headers once
++/// all is accepted.
++fn compared(original: &Document, revised: &Document) -> (Vec<(String, String, Vec<String>)>, Vec<String>) {
++    let same = |a: &Document, b: &Document| texts(a) == texts(b) && setups(a) == setups(b);
++    let changes = told(original, revised, &same);
++    let data = crate::cmd::insert::base64_encode(&crate::io::save_bytes("b.docx", revised).unwrap());
++    let compare = |doc: &Document| {
++        let mut s = Session::new(reopened(doc));
++        s.run("review.compare", &json!({"path": "b.docx", "data": data})).unwrap();
++        s
++    };
++    let mut rejected = compare(original);
++    rejected.run("review.rejectAll", &json!({})).unwrap();
++    assert_eq!(headers(&rejected.doc), headers(original), "each section has its own header again");
++    let mut accepted = compare(original);
++    accepted.run("review.acceptAll", &json!({})).unwrap();
++    let shown = headers(&accepted.doc);
++    assert_eq!(headers(&reopened(&accepted.doc)), shown, "and in the file");
++    let again = compare(&accepted.doc).run("review.changes", &json!({})).unwrap();
++    assert_eq!(again, json!([]), "what was accepted came in");
++    let of = |c: &Value| {
++        let props: Vec<String> = c["props"].as_array().into_iter().flatten().map(|p| p["prop"].as_str().unwrap_or("").to_string()).collect();
++        let kind = c["kind"].as_str().unwrap_or("").to_string();
++        assert!(kind != "format" || !props.is_empty(), "a change of formatting says of what: {c}");
++        (kind, c["text"].as_str().unwrap_or("").trim().to_string(), props)
++    };
++    (changes.iter().map(of).collect(), shown)
++}
++
++/// The paragraph with a section's break keeps it when a word in it changes: the break was gone, accepted or rejected.
++#[test]
++fn a_changed_paragraph_keeps_its_section_break() {
++    let one = sectioned(&[(&["One.", "Middle words."], WIDE, None), (&["Two."], PLAIN, None)]);
++    let other = sectioned(&[(&["One.", "Middle other."], WIDE, None), (&["Two."], PLAIN, None)]);
++    let (changes, _) = compared(&one, &other);
++    assert_eq!(changes.iter().map(|(kind, ..)| kind.as_str()).collect::<Vec<_>>(), ["delete", "insert"]);
++}
++
++/// Every section's way up, columns, margins and page numbers are told where they differ, in the middle and at the end.
++#[test]
++fn page_setup_that_differs_is_told_for_each_section() {
++    let lines: [&[&str]; 4] = [&["a", "b"], &["c"], &["d", "e"], &["f"]];
++    let doc = |setups: [Setup<'_>; 4]| sectioned(&[0, 1, 2, 3].map(|at| (lines[at], setups[at], None)));
++    let one = doc([PLAIN, WIDE, COLUMNS, PLAIN]);
++    assert_eq!(compared(&one, &one).0, []);
++    let (changes, _) = compared(&one, &doc([WIDE, WIDE, NARROW, NUMBERED]));
++    let of: Vec<Vec<&str>> = changes.iter().map(|(_, _, props)| props.iter().map(String::as_str).collect()).collect();
++    assert_eq!(of.len(), 3, "{changes:?}");
++    assert!(of[0].contains(&"landscape") && of[1].contains(&"columns") && of[1].contains(&"marginLeft") && of[2].contains(&"pageNumStart"), "{of:?}");
++    // Only the end's, and all of them the other way.
++    assert_eq!(compared(&one, &doc([PLAIN, WIDE, COLUMNS, NARROW])).0.len(), 1);
++    assert_eq!(compared(&doc([WIDE, PLAIN, NUMBERED, COLUMNS]), &one).0.len(), 4);
++}
++
++/// A break put in or taken out goes with its paragraph, whether alone in it or at the end of its words, before a table
++/// too; and no section takes a header of another's.
++#[test]
++fn sections_more_or_fewer_keep_each_ones_header() {
++    let three = sectioned(&[(&["a", ""], PLAIN, Some("First")), (&["b", ""], WIDE, Some("Second")), (&["c"], COLUMNS, Some("Third"))]);
++    let two = sectioned(&[(&["a", ""], PLAIN, Some("Other 1")), (&["b", "c"], COLUMNS, Some("Other 2"))]);
++    let (changes, shown) = compared(&three, &two);
++    assert!(!changes.is_empty());
++    assert_eq!(shown, ["First", "Third"]);
++    let (_, shown) = compared(&two, &three);
++    assert_eq!(shown, ["Other 1", "Other 2", "Other 2"], "a section put in shows the header its pages had");
++    // The first section put in, where the original has one alone.
++    let alone = sectioned(&[(&["a", "b", "c"], COLUMNS, Some("Alone"))]);
++    assert_eq!(compared(&alone, &three).1, ["Alone", "Alone", "Alone"]);
++    assert_eq!(compared(&three, &alone).1, ["Third"]);
++    // One header for all of them: those after the first take the one before.
++    let shared = sectioned(&[(&["a", ""], PLAIN, Some("Shared")), (&["b", ""], WIDE, None), (&["c"], COLUMNS, None)]);
++    assert_eq!(compared(&shared, &two).1, ["Shared", "Shared"]);
++    // At the end of its words.
++    let (ends, runs) =
++        (sectioned(&[(&["a", "b"], WIDE, Some("First")), (&["c"], PLAIN, Some("Second"))]), sectioned(&[(&["a", "b", "c"], PLAIN, None)]));
++    assert_eq!(compared(&ends, &runs).1, ["Second"]);
++    assert_eq!(compared(&runs, &ends).1, ["", ""]);
++}
++
++/// A break put in before a table goes when it is rejected: nothing after it could take its section's place.
++#[test]
++fn a_break_put_in_before_a_table_is_rejected() {
++    let with_table = |mut doc: Document| {
++        doc.body.insert(2, Arc::new(Block::Table(wordcraft_doc::table::Table::new(1, 2, 200.0))));
++        doc
++    };
++    let one = with_table(sectioned(&[(&["a", "b", "c"], PLAIN, Some("Only"))]));
++    let other = with_table(sectioned(&[(&["a", "b"], WIDE, None), (&["c"], PLAIN, None)]));
++    assert_eq!(compared(&one, &other).1, ["Only", "Only"]);
++    assert_eq!(compared(&other, &one).1, [""]);
++}
++
++/// A page setup said in other words is no change.
++#[test]
++fn a_page_setup_said_in_other_words_is_no_change() {
++    let one = sectioned(&[(&["a", ""], PLAIN, None), (&["b"], PLAIN, None)]);
++    let said: Setup<'_> = &|s| (s.page_num_set, s.text_direction_set, s.form_prot) = (true, true, Some(false));
++    let other = sectioned(&[(&["a", ""], said, None), (&["b"], said, None)]);
++    let data = crate::cmd::insert::base64_encode(&crate::io::save_bytes("b.docx", &other).unwrap());
++    let mut s = Session::new(reopened(&one));
++    assert_eq!(s.run("review.compare", &json!({"path": "b.docx", "data": data})).unwrap()["changes"], 0);
++}
++
++/// Each change of page setup is accepted or rejected by itself, where the review goes to it or the caret is put at the
++/// section's end: it stayed, and only all of them at once went.
++#[test]
++fn page_setup_is_accepted_and_rejected_one_by_one() {
++    let lines: [&[&str]; 3] = [&["a", "b"], &["c"], &["d", "e"]];
++    let doc = |setups: [Setup<'_>; 3]| reopened(&sectioned(&[0, 1, 2].map(|at| (lines[at], setups[at], None))));
++    let (one, other) = (doc([PLAIN, PLAIN, PLAIN]), doc([WIDE, NARROW, NUMBERED]));
++    let data = crate::cmd::insert::base64_encode(&crate::io::save_bytes("b.docx", &other).unwrap());
++    let mut compared = Session::new(one.clone());
++    compared.run("review.compare", &json!({"path": "b.docx", "data": data})).unwrap();
++    let left = |s: &mut Session| s.run("review.changes", &json!({})).unwrap().as_array().unwrap().len();
++    assert_eq!(left(&mut compared), 3);
++    let ends: Vec<_> = compared.doc.para_paths(StoryRef::Body).into_iter().filter(|p| [1, 2, 4].contains(&p.last())).collect();
++    for by_caret in [false, true] {
++        for mix in 0..8u32 {
++            let mut s = Session::new(compared.doc.clone());
++            for (step, end) in ends.iter().enumerate() {
++                if by_caret {
++                    let off = s.doc.para(StoryRef::Body, end).unwrap().len();
++                    s.sel = Selection::caret(Pos { story: StoryRef::Body, path: end.clone(), off });
++                } else {
++                    s.run("caret.docStart", &json!({})).unwrap();
++                    s.run("review.nextChange", &json!({})).unwrap();
++                }
++                s.run(if mix >> step & 1 == 1 { "review.accept" } else { "review.reject" }, &json!({})).unwrap();
++                assert_eq!(left(&mut s), 2 - step, "mix {mix:b}, step {step}, by the caret {by_caret}");
++            }
++            let want: Vec<_> = (0..3).map(|at| setups(if mix >> at & 1 == 1 { &other } else { &one })[at].clone()).collect();
++            assert_eq!(setups(&s.doc), want, "mix {mix:b}, by the caret {by_caret}");
++        }
++    }
++    // All of the text selected: the last section's too.
++    compared.run("select.all", &json!({})).unwrap();
++    compared.run("review.accept", &json!({})).unwrap();
++    assert_eq!((left(&mut compared), setups(&compared.doc)), (0, setups(&other)));
++}
+diff --git a/crates/ui-egui/src/panes/inspector.rs b/crates/ui-egui/src/panes/inspector.rs
+index 7b6b84e..1a613a8 100644
+--- a/crates/ui-egui/src/panes/inspector.rs
++++ b/crates/ui-egui/src/panes/inspector.rs
+@@ -98,7 +98,14 @@ pub(crate) fn describe_props(list: &[Value]) -> Vec<String> {
+         let main = goes_with(prop).and_then(|main| list.iter().find(|o| o["prop"] == main));
+         main.is_none_or(|main| matches!(prop, "fontCs" | "fontEa") && d["value"].is_string() && d["value"] != main["value"])
+     };
+-    list.iter().take(64).filter(|d| told(d)).map(|d| describe(d["prop"].as_str().unwrap_or(""), &d["value"])).collect()
++    let mut out: Vec<String> = Vec::new();
++    for words in list.iter().take(64).filter(|d| told(d)).map(|d| describe(d["prop"].as_str().unwrap_or(""), &d["value"])) {
++        // Several measures told by one name, as a page's margins are, are told once.
++        if !out.contains(&words) {
++            out.push(words);
++        }
++    }
++    out
+ }
+ 
+ /// The property a person knows `prop` as: its own for complex scripts, East Asian text, characters or auto spacing.
+@@ -119,12 +126,20 @@ fn goes_with(prop: &str) -> Option<&'static str> {
+         "partialMargins" => "margins",
+         "description" => "caption",
+         "textDirectionSet" => "textDirection",
++        "marginTop" | "marginBottom" | "marginLeft" | "marginRight" | "gutter" | "footer" | "headerGap" | "footerGap" => "pageMargins",
++        "pageNumStart" | "pageNumFormat" | "pageNumSet" | "chapterStyle" | "chapterSep" => "pageNumbers",
+         _ => return None,
+     })
+ }
+ 
+ /// "Bold", "Not Italic", "Font: Arial", "Size: 14 pt"…
+ fn describe(prop: &str, v: &Value) -> String {
++    // A page's way up is one of two, and its distance to the header one of its margins: a row's `header` is yes or no.
++    let prop = match (prop, v) {
++        ("landscape", Value::Bool(on)) => return tl!(if *on { "Landscape" } else { "Portrait" }).to_string(),
++        ("header", Value::Number(_)) => "footer",
++        _ => prop,
++    };
+     // Counted in characters or shares, a slot of the theme's, or several measures at once: named without its value.
+     let bare = matches!(
+         prop,
+@@ -140,7 +155,12 @@ fn describe(prop: &str, v: &Value) -> String {
+             | "caption"
+             | "description"
+             | "textDirectionSet"
+-    );
++            | "columns"
++            | "lineNumbers"
++            | "docGrid"
++            | "footnotePr"
++            | "endnotePr"
++    ) || matches!(goes_with(prop), Some("pageMargins" | "pageNumbers"));
+     let (prop, v) = (goes_with(prop).unwrap_or(prop), if bare { &Value::Null } else { v });
+     let words = camel_words(prop);
+     let label = match prop {
+@@ -214,6 +234,14 @@ fn describe(prop: &str, v: &Value) -> String {
+         "cantSplit" => "Allow row to break across pages",
+         "noWrap" => "Wrap Text",
+         "bidiVisual" => "Right-to-left",
++        // A section's.
++        "pageW" => "Width",
++        "pageH" => "Height",
++        "pageMargins" => "Margins",
++        "pageNumbers" => "Page Number Format",
++        "columns" => "Columns",
++        "lineNumbers" => "Line Numbers",
++        "pageBorders" => "Page Borders",
+         "overflowPunct" => "Allow hanging punctuation",
+         "topLinePunct" => "Compress punctuation at the start of a line",
+         "autoSpaceDE" => "Add space between Asian and Latin text",
+diff --git a/crates/ui-egui/src/panes/tests.rs b/crates/ui-egui/src/panes/tests.rs
+index 44f0898..2fb1738 100644
+--- a/crates/ui-egui/src/panes/tests.rs
++++ b/crates/ui-egui/src/panes/tests.rs
+@@ -756,6 +756,13 @@ fn a_formatting_change_is_told_once_in_words() {
+     assert_eq!(own("width", json!(75.0)), ["Width: 75 pt"]);
+     assert_eq!(own("cellMargins", json!([0.0, 5.4, 0.0, 5.4])), ["Cell Margins"]);
+     assert_eq!(own("cantSplit", json!(true)), ["Not Allow row to break across pages"]);
++    // And a section's: its margins once, its way up by its name.
++    let page =
++        [("pageW", json!(792.0)), ("landscape", json!(true)), ("marginTop", json!(90.0)), ("marginLeft", json!(72.0)), ("header", json!(30.0))];
++    let page: Vec<serde_json::Value> = page.into_iter().map(|(prop, value)| json!({"prop": prop, "value": value})).collect();
++    assert_eq!(super::describe_props(&page), ["Width: 792 pt", "Landscape", "Margins"]);
++    assert_eq!(own("columns", json!({"count": 2})), ["Columns"]);
++    assert_eq!(own("pageNumStart", json!(5)), ["Page Number Format"]);
+     assert_eq!(
+         super::describe_props(&[json!({"prop": "height", "value": 20.0}), json!({"prop": "heightRule", "value": "exact"})]),
+         ["Height: 20 pt"]

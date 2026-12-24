@@ -103,10 +103,18 @@ them in its own way.
    domain signs in through one connection only. **Choose connection
    administrators** lets other people keep one connection's settings,
    company groups and managed people, and nothing else of the server.
+   Saving it, or a company group's **Choose people**, adds and removes only
+   the emails you changed there: people another administrator added or
+   removed while it was open stay as they left them.
    Deleting a connection takes its settings, directory and policies away;
    the suspensions it made, the people its directory turned off and the
    deletions it scheduled stay, and the server's administrators lift them
-   in **Managed accounts**.
+   in **Managed accounts**. People who came in by its login alone are asked
+   for it no more: each sets a password of their own, so ask them to before
+   they log out. The question before you delete it says how many there are.
+   A login that is only turned off is still asked for, so they can't set one
+   until it is on again, the connection is deleted, or an administrator resets
+   their password.
 2. **Verified domains**: the server keeps one list. Add your company's email
    domain and put the TXT record the screen gives in its DNS; Leafen checks
    it, and DNS changes can take minutes to hours. Each domain shows the
@@ -126,6 +134,10 @@ them in its own way.
    may use any method; the server's administrators and the connection's
    administrators can always log in with a password. **Automatic account
    creation** makes a Leafen account for a new person who logs in through SSO.
+   An account the connection's login or directory made confirms it's its person
+   through this login too. Leafen asks your provider to have them log in
+   again; if your provider is set not to ask again, this check passes without
+   asking them either, and the server's **Audit log** says so.
 4. **SCIM provisioning** → **Use SCIM provisioning**: your identity provider
    creates and deactivates the connection's users and company groups at the
    **Base URL** shown, with a token from **SCIM tokens** → **Create token**. A
@@ -303,7 +315,7 @@ the page neither moves nor is duplicated there.
 | Record | Where | Who reads it |
 | --- | --- | --- |
 | Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads, edits and deletions for good of its pages, which each page's read log, the workspace's updates and the deleted pages under **Security** → **Data retention** show. Filter by person, kind and dates; **Export CSV**. A change made through an agent's or an integration's connection names it beside the person, an answer it gives an anonymous form being no one's; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
-| Server audit log | Server admin → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, a restore and its undoing (kept in the data the restore brought back, naming the backup), and an agent connected with an administrator's rights. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
+| Server audit log | Server admin → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, a restore and its undoing (kept in the data the restore brought back, naming the backup, and the app or service whose data alone it was), an agent connected with an administrator's rights, and what someone in no workspace, whom no organization's log covers, answered an agent that asked to connect, with the agents they connected. What is done to an app or a page plugin — installed, updated, stopped, removed or its data deleted, who can use it and who manages it, a part of it turned on or off, an address, a secret or an account given to it, a request about it declined, its data exported and that export downloaded — names the app and says what changed: who can use it by how many people and groups, and a secret by its name, never its value. An app updated automatically, or stopped by the server, is the server's own line. A setting changed, or something done to an account, through an agent names the agent beside the person. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
 | Server administrator log | Settings → **Security** → **Server administrator log** | The workspace's owner and its organization's admins: what server administrators opened or changed in this workspace before its content was its owners' to see. What the owners open or change in **Usage** → **Pages and files** is in the organization audit log. |
 | Request log | Server admin → **Audit log** → **Request log** | Server administrators, to find out what went wrong. |
 | Read log | On unless a server administrator turns off **Record reads** in Server admin → **Audit log** | People with full access and the organization's compliance admins: who read each page, item and file, when and how, from the page's **⋯** › **More** › **Read log**. |

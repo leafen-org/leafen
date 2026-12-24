@@ -4,14 +4,18 @@
   max-height: var(--visual-viewport-height, var(--app-height, 100dvh)) !important;
   border: 0 !important; border-radius: 0 !important; padding: 0 !important; overflow-y: auto; }
 /* On a touch screen wider than a phone's, the sheet its editing tools open
-   ("블록 삽입", "전환") stands in the middle, 10 over the window's centre, 414
-   wide and 692 high where the window has room, with 12 corners, over the
-   page shaded 60%. */
+   ("블록 삽입", "전환", a color) stands in the middle, 10 over the centre of
+   what shows and never less than 44 from its top and 20 from its foot, 414
+   wide and 692 high where there is room, with 12 corners, over the page
+   shaded 60%. */
 @media (min-width: 600px) {
-  .menu { inset: 0 0 20px !important; width: min(414px, calc(100vw - 24px)) !important; margin: auto;
-    height: min(692px, calc(var(--visual-viewport-height, 100dvh) - 44px)) !important;
-    max-height: min(692px, calc(var(--visual-viewport-height, 100dvh) - 44px)) !important;
+  .menu { --sheet-height: min(692px, calc(var(--visual-viewport-height, 100dvh) - 64px));
+    inset: calc(var(--visual-viewport-top, 0px) + max(44px, calc((var(--visual-viewport-height, 100dvh) - 20px - var(--sheet-height)) / 2))) 0 auto !important;
+    width: min(414px, calc(100vw - 24px)) !important; margin-inline: auto;
+    height: var(--sheet-height) !important; max-height: var(--sheet-height) !important;
     border-radius: 12px !important; box-shadow: 0 0 0 100vmax rgba(15, 15, 15, 0.6), var(--shadow-menu) !important; }
+  /* A list over the block's own sheet, which has shaded the page. */
+  .menu[data-block-submenu] { box-shadow: var(--shadow-menu) !important; }
 }
 /* Every list the editing tools open over the screen — "블록 삽입", "전환",
    "블록 색상", chosen words' "텍스트 색", light and dark alike: on the soft
@@ -112,3 +116,29 @@
 .menu[data-phone-insert] :global([data-phone-insert-row]) > :global([data-phone-menu-mark]) svg { width: 20px; height: 20px; color: var(--icon-primary); }
 .menu[data-phone-insert] :global([data-phone-insert-row] [data-slash-name]) { font-size: 16px; line-height: 19.2px; }
 .menu[data-phone-insert] :global([data-phone-insert-row] [data-slash-shortcut]) { margin-inline-end: 2px; color: var(--text-tertiary); font-size: 12px; }
+/* On a touch screen wider than a phone's the sheet has room for few of these
+   rows, and its lists are a menu's: the rows 28 high on the sheet's own
+   ground, 4 in from its sides and 1 apart, with no line between them, a mark
+   20 (a color's box 26) 8 in, the 14px name 8 after it, a tick or "›" 8 from
+   the row's end; a group's name 12px 500 grey over its rows; and a line 12 in
+   from either side between two groups. */
+:global(body:not([data-phone="true"])) .menu .section,
+:global(body:not([data-phone="true"])) .menu[data-phone-insert] :global([data-phone-insert-section]) {
+  position: relative; gap: 1px; margin: 0; padding: 4px; }
+:global(body:not([data-phone="true"])) .menu .section + .section,
+:global(body:not([data-phone="true"])) .menu[data-phone-insert] :global([data-phone-insert-section] + [data-phone-insert-section]) {
+  margin-block-start: 6px; padding-block-start: 6px; }
+:global(body:not([data-phone="true"])) .menu .section + .section::before,
+:global(body:not([data-phone="true"])) .menu[data-phone-insert] :global([data-phone-insert-section] + [data-phone-insert-section])::before {
+  content: ""; position: absolute; display: block; inset-block-start: -1px; inset-inline: 12px; width: auto; height: 1px; margin: 0; background: var(--border-subtle); }
+:global(body:not([data-phone="true"])) .menu .label,
+:global(body:not([data-phone="true"])) .menu[data-phone-insert] :global([data-phone-insert-label]) {
+  margin: 6px 0 8px; padding: 0 8px; font-size: 12px; line-height: 14.4px; }
+:global(body:not([data-phone="true"])) .menu .rows { display: flex; flex-direction: column; gap: 1px; margin: 0; box-shadow: none; }
+:global(body:not([data-phone="true"])) .menu .label + .rows { margin-block-start: 9px; }
+:global(body:not([data-phone="true"])) .menu .row,
+:global(body:not([data-phone="true"])) .menu[data-phone-insert] :global([data-phone-insert-row]) {
+  column-gap: 8px; height: auto; min-height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; font-size: 14px; }
+:global(body:not([data-phone="true"])) .menu.list .row[data-focused="true"] { background: transparent; }
+:global(body:not([data-phone="true"])) .menu:is(.list, [data-phone-insert]) :is(.row, :global([data-phone-insert-row])):active { background: var(--bg-hover); }
+:global(body:not([data-phone="true"])) .menu[data-phone-insert] :global([data-phone-insert-row] [data-slash-name]) { font-size: 14px; line-height: 16.8px; }

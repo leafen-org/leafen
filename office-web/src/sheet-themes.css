@@ -1,0 +1,11 @@
+/* A spreadsheet's themes (SheetThemes.tsx): the one it has over a list of cards, 252 by 156 each, its name under it. */
+.theme-now { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block-end: 12px; border-block-end: 1px solid var(--line); }
+.theme-now > span { display: grid; gap: 4px; }
+.theme-now small { font-size: 12px; }
+.theme-now strong { font-size: 13px; font-weight: 400; }
+.theme-cards { display: grid; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.theme-card { display: grid; gap: 8px; inline-size: 100%; font-size: 13px; text-align: start; }
+.theme-sample { display: block; inline-size: 100%; border: 1px solid var(--line); border-radius: 4px; direction: ltr; }
+.theme-card:hover .theme-sample { border-color: var(--muted); }
+.theme-card[aria-pressed="true"] .theme-sample { border-color: var(--ok); outline: 1px solid var(--ok); }
+.theme-parts { display: grid; gap: 8px; }

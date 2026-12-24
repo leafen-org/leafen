@@ -12,7 +12,7 @@ const LINK_MOST = 2048;
 
 type Marks = Omit<DescriptionRun, "text">;
 
-/** The address of what was typed as a link, as the original reads it: a web page's where it names no kind, a person's where it is one; none when it is no web or mail address. */
+/** The address of what was typed as a link: a web page's where it names no kind, a person's where it is one; none when it is no web or mail address. */
 export function linkAddress(typed: string): string | null {
   const said = typed.trim();
   if (!said || /\s/.test(said)) return null;

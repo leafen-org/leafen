@@ -1,10 +1,9 @@
 .host {
+  composes: windowToEdges from "./VerticalScroller.module.css";
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  min-height: 100vh;
   padding: 24px 16px;
-  box-sizing: border-box;
   background: var(--bg-sidebar);
 }
 

@@ -1,5 +1,5 @@
 {
-  "region": "Matnni agentingizga qanday joylashtirish haqida",
+  "region": "Matnni agentingizga qanday qo‘yish kerak",
   "steps": [
     {
       "title": "Matnni nusxalash",
@@ -24,15 +24,15 @@
     "agentGreeting": "Nima bilan yordam bera olaman?",
     "writeHint": "Xabar yozing",
     "paste": "Qo‘yish",
-    "pasted": "Mening Leafenimga ulaning.",
-    "agentBegins": "Leafenga ulanaman.",
-    "agentAsks": "Leafenni qo‘shsam maylimi?",
-    "allow": "Ruxsat",
+    "pasted": "Mening Leafen’imga ulaning.",
+    "agentBegins": "Leafen’ga ulanaman.",
+    "agentAsks": "Leafen’ni qo‘shsam maylimi?",
+    "allow": "Ruxsat berish",
     "allowed": "Ruxsat berildi",
-    "agentConnected": "Leafenga ulandi."
+    "agentConnected": "Leafen’ga ulandim."
   },
-  "shows": "Matnni agentga joylashtirsangiz, u shunday ulanadi",
-  "tried": "Claude ilovasi (Code yorlig‘i), Claude Code va Codex bilan sinab ko‘rildi.",
+  "shows": "Matnni agentga qo‘ysangiz, u shunday ulanadi",
+  "tried": "Claude ilovasi (Code varag‘i), Claude Code va Codex bilan sinab ko‘rildi.",
   "chatOnly": {
     "otherWays": "Faqat chat qiladigan ilova o‘zini o‘zi ulay olmaydi: uni <way>“{{ways}}”</way> bo‘limida ulang.",
     "publicAddress": "Faqat chat qiladigan ilova o‘zini o‘zi ulay olmaydi: unga avval <way>ochiq manzil</way> kerak."

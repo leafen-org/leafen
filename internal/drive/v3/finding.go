@@ -18,17 +18,17 @@ import (
 // match first — in the folder the query lists, or else among those the
 // person may find: their own, and what they see of others' — until there
 // are as many as a listing takes; past that, or while the index hasn't read
-// the last changes, the answer says the search is incomplete, as Google's
-// does.
-func (api *API) findText(ctx context.Context, person member) textFinder {
+// the last changes, the answer says the search is incomplete, in the API's own
+// field for it. A list of apps' places, which asked says, finds what is in
+// these alone.
+func (api *API) findText(ctx context.Context, person member, asked *placeAsk) textFinder {
 	return func(text string, in within) ([]string, bool, error) {
 		index := api.searchIndex()
 		if index == nil {
 			return nil, false, nil
 		}
-		// A phrase's words of Korean are found as Google's search, which
-		// reads them by their morphemes, finds them: side by side, a particle
-		// joined to the last ("사과나무 심기" finds "사과나무 심기에").
+		// A phrase's words of Korean are found side by side, a particle joined
+		// to the last ("사과나무 심기" finds "사과나무 심기에").
 		query := searchengine.Query{PhraseRule: searchengine.PhraseInRun}
 		trimmed := strings.TrimSpace(text)
 		if len(trimmed) > 1 && strings.HasPrefix(trimmed, `"`) && strings.HasSuffix(trimmed, `"`) {
@@ -47,6 +47,15 @@ func (api *API) findText(ctx context.Context, person member) textFinder {
 		seen, err := api.sightOf(ctx, db, person)
 		if err != nil {
 			return nil, false, err
+		}
+		folder := in.folder
+		if folder == "" {
+			folder = in.under
+		}
+		if places, err := asked.of(ctx, folder); err != nil {
+			return nil, false, err
+		} else if len(places) > 0 {
+			seen = &sight{domains: "[]", drives: idsOfPlaces(places)}
 		}
 		// What the organization may find, where the query doesn't name a folder or the person's own.
 		var discovered []string

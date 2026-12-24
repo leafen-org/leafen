@@ -70,7 +70,7 @@ func TestAnalyticsActivity(t *testing.T) {
 		return found
 	}
 	public := channels("")
-	if one := public[plans]; one == nil || one["message_count"] != float64(1) || one["members_who_reacted_count"] != float64(1) {
+	if one := public[plans]; one == nil || one["member_message_count"] != float64(1) || one["message_count"].(float64) <= 1 || one["members_who_reacted_count"] != float64(1) {
 		t.Fatalf("the channel's day: %v", public)
 	}
 	if _, there := public[hidden]; there {

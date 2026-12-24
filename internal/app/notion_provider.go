@@ -49,6 +49,8 @@ type notionProviderObject struct {
 	HasChildren bool   `json:"has_children"`
 	IsArchived  bool   `json:"is_archived"`
 	IsInline    *bool  `json:"is_inline,omitempty"`
+	// "wiki" for a wiki (notion_import_wiki.go).
+	DatabaseType string `json:"database_type,omitempty"`
 	// What holds it; a data source names its database here.
 	Parent      notionProviderParent `json:"parent"`
 	CreatedTime string               `json:"created_time,omitempty"`
@@ -279,6 +281,7 @@ func (client notionProviderClient) requestOnce(
 		if retryAt, ok := notionProviderAskedToWaitUntil(client.now(), response.StatusCode, response.Header, answer); ok {
 			if admissionLane != nil {
 				client.admission.noteRetryAfter(admissionLane, retryAt)
+				client.admission.noteBudgetLimit(client.connectionID, response.StatusCode, answer)
 			}
 			return &notionProviderRateLimitError{retryAt: retryAt}
 		}

@@ -6,15 +6,15 @@
     "favorites": "Ulubione",
     "shared": "Udostępnione",
     "private": "Prywatne",
-    "teamspaces": "Przestrzenie zespołu",
+    "teamspaces": "Przestrzenie zespołów",
     "documents": "Dokumenty"
   },
   "viewsLabel": "Widoki biblioteki",
-  "moreViews_one": "{{count}} więcej…",
-  "moreViews_few": "{{count}} więcej…",
-  "moreViews_many": "{{count}} więcej…",
-  "moreViews_other": "{{count}} więcej…",
-  "searchViews": "Szukaj widoku...",
+  "moreViews_one": "Jeszcze {{count}}…",
+  "moreViews_few": "Jeszcze {{count}}…",
+  "moreViews_many": "Jeszcze {{count}}…",
+  "moreViews_other": "Jeszcze {{count}}…",
+  "searchViews": "Szukaj widoku…",
   "columns": {
     "name": "Nazwa strony",
     "creator": "Autor",
@@ -28,23 +28,23 @@
     "private": "Prywatne",
     "teamspace": "Przestrzeń zespołu"
   },
-  "table": "Strony w {{view}}",
+  "table": "Strony: {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Twoje ulubione strony pojawią się tutaj",
+      "title": "Brak ulubionych",
       "body": "Dodaj stronę do ulubionych, aby mieć do niej szybki dostęp w całej przestrzeni roboczej"
     },
     "shared": {
-      "title": "Twoje udostępnione strony pojawią się tutaj",
-      "body": "Tutaj znajdziesz strony udostępnione innym w Twojej przestrzeni roboczej."
+      "title": "Brak udostępnionych stron",
+      "body": "Tutaj znajdziesz strony udostępnione innym w Twojej przestrzeni roboczej"
     },
     "recents": {
-      "title": "Twoje ostatnio odwiedzone strony pojawią się tutaj",
-      "body": "Tutaj znajdziesz otwierane strony, więc łatwo do nich wrócić."
+      "title": "Brak ostatnich stron",
+      "body": "Tutaj znajdziesz otwierane strony, więc łatwo do nich wrócić"
     },
     "private": {
-      "title": "Twoje prywatne strony pojawią się tutaj",
-      "body": "Prywatna strona w Leafen jest tylko Twoja, dopóki jej nie udostępnisz."
+      "title": "Brak prywatnych stron",
+      "body": "Prywatna strona w Leafen jest tylko Twoja, dopóki jej nie udostępnisz"
     },
     "createPage": "Utwórz nową stronę"
   },
@@ -75,17 +75,16 @@
   "back": "Wstecz",
   "propertyVisibility": "Widoczność właściwości",
   "searchProperties": "Szukaj właściwości…",
-  "shownInTable": "Wyświetlane w tabeli",
+  "shownInTable": "Widoczne w tabeli",
   "hiddenInTable": "Ukryte w tabeli",
   "hideAll": "Ukryj wszystko",
   "showAll": "Pokaż wszystko",
-  "hideProperty": "Ukryj {{name}}",
-  "showProperty": "Pokaż {{name}}",
-  "openRow": "Otwórz {{title}}",
+  "hideProperty": "Ukryj: {{name}}",
+  "showProperty": "Pokaż: {{name}}",
+  "openRow": "Otwórz stronę „{{title}}”",
   "addPageInside": "Dodaj podstronę",
   "filter": "Filtr",
   "addFilter": "Dodaj filtr",
-  "closeFilterMenu": "Zamknij filtr",
   "group": "Grupuj",
   "noGrouping": "Brak",
   "includeArchived": "Uwzględnij zarchiwizowane strony",
@@ -96,7 +95,7 @@
     "security": "Dostęp",
     "members": "Członkowie"
   },
-  "teamspaceHandle": "Przeciągnij, aby przenieść {{name}}",
+  "teamspaceHandle": "Przeciągnij, aby przenieść: {{name}}",
   "rowHandle": "Przeciągnij, aby przenieść; kliknij, aby otworzyć menu",
   "manualSort": {
     "question": "Zmienić na sortowanie ręczne?",
@@ -105,12 +104,12 @@
   },
   "teamspaceSettings": "Ustawienia i członkowie: {{name}}",
   "newTeamspace": "Nowa przestrzeń zespołu",
-  "openTeamspace": "Pokaż strony {{name}}",
+  "openTeamspace": "Pokaż strony: {{name}}",
   "addTeamspacePage": "Dodaj",
   "myTeamspaces": "Moje przestrzenie",
   "moreTeamspaces": "Więcej przestrzeni",
-  "noJoinedTeamspaces": "Brak dołączonych przestrzeni zespołu",
-  "noTeamspacesToJoin": "Brak przestrzeni zespołu do dołączenia",
+  "noJoinedTeamspaces": "Nie należysz do żadnej przestrzeni zespołu",
+  "noTeamspacesToJoin": "Brak przestrzeni zespołów, do których można dołączyć",
   "moreTeamspaceSettings": "Dołącz, wyświetl członków lub zduplikuj: {{name}}",
   "moreClosedTeamspaceSettings": "Poproś o dołączenie, zobacz członków lub zduplikuj {{name}}",
   "editView": "Edytuj widok",
@@ -135,12 +134,12 @@
     "removeRecent": "Usuń z ostatnich",
     "copyLinks": "Kopiuj linki do wszystkich",
     "couldntRemoveRecent": "Nie udało się usunąć z ostatnich",
-    "select": "Zaznacz {{title}}",
+    "select": "Zaznacz: {{title}}",
     "selectAll": "Zaznacz wszystko",
-    "moveTeamspacesTop": "Przenieś na górę przestrzeni",
+    "moveTeamspacesTop": "Przenieś na górę listy przestrzeni zespołów",
     "moveFavoritesTop": "Przenieś na górę Ulubionych",
     "movePrivateTop": "Przenieś na górę „Prywatne”",
-    "searchActions": "Szukaj działań"
+    "searchActions": "Szukaj akcji"
   },
   "documentList": {
     "partial": {
@@ -169,14 +168,14 @@
       "recent": "Ostatnio edytowane",
       "name": "Nazwa"
     },
-    "searchPlaceholder": "Szukaj nazw i zawartości…",
+    "searchPlaceholder": "Szukaj według nazwy i zawartości…",
     "empty": "Na widocznych stronach nie ma plików dokumentów.",
     "noMatch": "Nie znaleziono dokumentów",
     "loadFailed": "Nie udało się wczytać dokumentów",
     "loading": "Wczytywanie dokumentów…",
-    "open": "Otwórz {{name}}",
+    "open": "Otwórz dokument „{{name}}”",
     "newDocument": "Nowy dokument",
-    "where": "W",
+    "where": "W:",
     "homeTitle": "Dokumenty",
     "choosePage": "Szukaj strony…",
     "createFailed": "Nie udało się utworzyć dokumentu",

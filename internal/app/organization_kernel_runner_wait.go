@@ -15,6 +15,13 @@ var (
 	HoldSettleAfterSend = holdSettleAfterSend
 )
 
+// SendQueuedSMTP sends a mail that waits in a row of the organization
+// module's, which goes once however the server ends (auth_smtp.go): of one
+// that stopped short, SMTPDeliveryStopped, nothing is written.
+var SendQueuedSMTP = sendQueuedSMTP
+
+const SMTPDeliveryStopped = smtpDeliveryStopped
+
 // EmailSettleHold is how long that write holds on after a turn began.
 const EmailSettleHold = emailSettleHold
 

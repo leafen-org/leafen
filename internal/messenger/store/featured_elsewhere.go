@@ -4,8 +4,8 @@ import "strings"
 
 // stepFeaturedElsewhere keeps, for a channel kept here and shared with other
 // servers, the workflows of theirs its people there put at its top that
-// people of other organizations may run: one list for the channel, as
-// Slack's, each workflow run at its own server.
+// people of other organizations may run: one list for the channel, each
+// workflow run at its own server.
 const stepFeaturedElsewhere = `
 CREATE TABLE featured_elsewhere (
 	conversation INTEGER NOT NULL REFERENCES conversations(pk) ON DELETE CASCADE,

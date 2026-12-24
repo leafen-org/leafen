@@ -6,7 +6,7 @@ import {
 } from "@/icons/leafen";
 import type { SidebarLayoutShortcut, SidebarOpenMode } from "@/workspaceMembershipWire.generated";
 import { sidebarShortcutOpenMode } from "./sidebarLayoutModel";
-import { SidebarActionMenu, type SidebarMenuRow } from "./SidebarActionMenu";
+import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { useSidebarCustomizing } from "./sidebarCustomizing";
 import { styles } from "./sidebarStyles";
 import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
@@ -34,7 +34,7 @@ export function sidebarOpenModeLabel(mode: SidebarOpenMode, t: (key: string) => 
 
 /**
  * A shortcut's moving and removing rows: "위로 옮기기" unless it is first, "아래로 옮기기"
- * unless it is last, "단축키 제거", then a line and "사이드바 사용자 지정". In a customize list
+ * unless it is last, "사이드바 사용자 지정", and "단축키 제거" last. In a customize list
  * the row's × removes it.
  */
 export function sidebarShortcutArrangeRows(t: (key: string) => string, { close, onMove, onRemove, onCustomize, customizing = false }: {
@@ -43,25 +43,25 @@ export function sidebarShortcutArrangeRows(t: (key: string) => string, { close, 
   onRemove(): void;
   onCustomize?(): void;
   customizing?: boolean;
-}): SidebarMenuRow[] {
+}): SidebarOrderedRow[] {
   const data = (key: string) => ({ "data-sidebar-shortcut-action": key });
   return [
-    ...(onMove.up ? [{ key: "move-up", label: t("sectionMoveUp"), icon: <ArrowUp size="regular" aria-hidden="true" />, data: data("move-up"),
+    ...(onMove.up ? [{ key: "move-up" as const, label: t("sectionMoveUp"), icon: <ArrowUp size="regular" aria-hidden="true" />, data: data("move-up"),
       run: () => { close(); onMove.up?.(); } }] : []),
-    ...(onMove.down ? [{ key: "move-down", label: t("sectionMoveDown"), icon: <ArrowDown size="regular" aria-hidden="true" />, data: data("move-down"),
+    ...(onMove.down ? [{ key: "move-down" as const, label: t("sectionMoveDown"), icon: <ArrowDown size="regular" aria-hidden="true" />, data: data("move-down"),
       run: () => { close(); onMove.down?.(); } }] : []),
-    ...(customizing ? [] : [{ key: "remove", label: t("shortcutRemove"), icon: <X size="regular" aria-hidden="true" />, data: data("remove"),
+    ...(customizing ? [] : [{ key: "remove" as const, label: t("shortcutRemove"), icon: <X size="regular" aria-hidden="true" />, data: data("remove"),
       run: () => { close(false); onRemove(); } }]),
-    ...(onCustomize ? [{ key: "customize", label: t("customizeSidebar"), icon: <SlidersIcon size="regular" aria-hidden="true" />,
-      separatorBefore: true, data: data("customize"), run: () => { close(false); onCustomize(); } }] : []),
+    ...(onCustomize ? [{ key: "customize-sidebar" as const, label: t("customizeSidebar"), icon: <SlidersIcon size="regular" aria-hidden="true" />,
+      data: data("customize"), run: () => { close(false); onCustomize(); } }] : []),
   ];
 }
 
 /**
  * A shortcut's menu: a
- * new page's has "단축키 이름 변경", "다음에서 열기" with where the page opens
+ * new page's has "다음에서 열기" with where the page opens
  * beside it (사이드 보기, 중앙에서 보기 or 전체 페이지 보기, the last at
- * first), "<page> 열기" for the page it goes in; a page's has "다음에서 열기";
+ * first), "<page> 열기" for the page it goes in, "단축키 이름 변경"; a page's has "다음에서 열기";
  * then, after a line, its moving and removing rows, which a new database's
  * and the others' have alone.
  */
@@ -101,20 +101,17 @@ export function SidebarShortcutMenu({
   }
 
   const action = (key: string) => ({ "data-sidebar-shortcut-action": key });
-  const choices: SidebarMenuRow[] = [
-    ...(shortcut.kind === "new_page" ? [{ key: "rename", label: t("shortcutRename"), icon: <ComposeIcon size="regular" aria-hidden="true" />,
+  const choices: SidebarOrderedRow[] = [
+    ...(shortcut.kind === "new_page" ? [{ key: "rename" as const, label: t("shortcutRename"), icon: <ComposeIcon size="regular" aria-hidden="true" />,
       data: action("rename"), run: () => { close(false); onRename(); } }] : []),
-    ...(opens ? [{ key: "open-in", label: t("openIn"), icon: MODE_ICONS[mode], value: sidebarOpenModeLabel(mode, t), data: action("open-in"),
+    ...(opens ? [{ key: "open-in" as const, label: t("openIn"), icon: MODE_ICONS[mode], value: sidebarOpenModeLabel(mode, t), data: action("open-in"),
       submenu: { label: t("openIn"), radio: true, data: { "data-sidebar-shortcut-choices": "open" }, choices: MODES.map((choice) => ({
         key: choice, label: sidebarOpenModeLabel(choice, t), icon: MODE_ICONS[choice], checked: mode === choice,
         data: { "data-sidebar-shortcut-open": choice }, run: () => { onOpenIn(choice); close(); } })) } }] : []),
-    ...(shortcut.kind === "new_page" && onOpenPlace && placeTitle ? [{ key: "open-place", label: t("openPlace", { title: placeTitle }),
+    ...(shortcut.kind === "new_page" && onOpenPlace && placeTitle ? [{ key: "open-place" as const, label: t("openPlace", { title: placeTitle }),
       icon: <OpenAsPage size="regular" aria-hidden="true" />, data: action("open-place"), run: () => { close(false); onOpenPlace(); } }] : []),
   ];
-  const arrange = sidebarShortcutArrangeRows(t, { close, onMove, onRemove, onCustomize, customizing });
-  // A line sets moving and removing apart from the choices.
-  if (choices.length && arrange.length) arrange[0] = { ...arrange[0], separatorBefore: true };
-  const rows = [...choices, ...arrange];
+  const rows = sidebarRowsInOrder([...choices, ...sidebarShortcutArrangeRows(t, { close, onMove, onRemove, onCustomize, customizing })]);
   // With nothing to set or move, a customize row has its × alone.
   if (rows.length === 0) return null;
 

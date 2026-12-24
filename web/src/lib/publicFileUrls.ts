@@ -28,7 +28,7 @@ export function publicEmojiPictureUrl(token: string) {
   return token && shownEmojiUrl ? shownEmojiUrl(token) : "";
 }
 
-function publicContentFileUrl(source: PublicFileSource, fileId: string) {
+function publicContentFileUrl(source: { kind: PublicFileSource["kind"] | "form"; key: string }, fileId: string) {
   return serverPath(`${API_ROOT}/public-content/${source.kind}/${encodeURIComponent(source.key)}/files/${encodeURIComponent(fileId)}`);
 }
 
@@ -43,6 +43,11 @@ export function publicFileUrlsFor(source: PublicFileSource): PublicFileUrl {
   );
   shownEmojiUrl = fileUrl.emoji;
   return fileUrl;
+}
+
+/** Where a form open to the web has its uploaded cover and icon read from, by its link; the server gives no other file there. */
+export function formPictureUrlFor(token: string): PublicFileUrl {
+  return (fileId) => publicContentFileUrl({ kind: "form", key: token }, fileId);
 }
 
 /** The public page's file address builder, or null outside published pages. */

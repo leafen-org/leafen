@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/drive"
 	"leafen.org/leafen/internal/drive/sheetrows"
 	v3 "leafen.org/leafen/internal/drive/v3"
@@ -22,8 +23,8 @@ func handSheets(drives *drive.Service) {
 		return
 	}
 	mountedMessenger.UseSheets(messenger.Sheets{
-		Files: func(ctx context.Context, userID, words string) ([]messenger.SheetFile, bool, error) {
-			found, err := drives.SheetFiles(ctx, userID, words)
+		Files: func(ctx context.Context, who account.Identity, words string) ([]messenger.SheetFile, bool, error) {
+			found, err := drives.SheetFiles(ctx, who, words)
 			if err != nil {
 				return nil, false, sheetRefusal(err)
 			}
@@ -33,8 +34,8 @@ func handSheets(drives *drive.Service) {
 			}
 			return files, found.Incomplete, nil
 		},
-		Tabs: func(ctx context.Context, userID, fileID string) ([]messenger.SheetTab, error) {
-			found, err := drives.SheetTabs(ctx, userID, fileID)
+		Tabs: func(ctx context.Context, who account.Identity, fileID string) ([]messenger.SheetTab, error) {
+			found, err := drives.SheetTabs(ctx, who, fileID)
 			if err != nil {
 				return nil, sheetRefusal(err)
 			}

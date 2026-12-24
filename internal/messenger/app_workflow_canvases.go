@@ -28,13 +28,13 @@ func (turn *turn) canvasFrom(ctx context.Context, step workflowdoc.Step, channel
 			values[name] = appdoc.Written(value)
 		}
 	}
-	made, err := turn.call(ctx, "canvases.copy", map[string]any{"canvas_id": from, "title": turn.inWords(step, "title"), "variables": values})
+	made, err := turn.call(ctx, canvasesCopyMethod, map[string]any{"canvas_id": from, "title": turn.inWords(step, "title"), "variables": values})
 	if err != nil {
 		return err
 	}
 	id, _ := made["canvas_id"].(string)
 	turn.out(step, "canvas_id", id)
-	if err := turn.shareGiven(ctx, "canvases.access.set", "canvas_id", id, turn.inIDs(step, "owner_id"), "", "write"); err != nil {
+	if err := turn.shareGiven(ctx, canvasesAccessSetMethod, "canvas_id", id, turn.inIDs(step, "owner_id"), "", "write"); err != nil {
 		return err
 	}
 	return turn.canvasTab(ctx, step, channel)

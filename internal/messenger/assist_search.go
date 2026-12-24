@@ -28,8 +28,8 @@ var (
 	assistPlaces = map[string]string{"public_channel": "public", "private_channel": "private", "mpim": "mpim", "im": "im"}
 )
 
-// Contents it searches. Slack's "enterprise" (other companies' tools) has
-// nothing behind it here and is said to have failed, as Slack says it.
+// Contents it searches. The Web API's "enterprise" (other companies' tools) has
+// nothing behind it here and is said to have failed, as that API says it.
 var assistContents = []string{"messages", "files", "channels", "users", "enterprise"}
 
 const (
@@ -164,7 +164,7 @@ func (w *web) assistSearch(ctx context.Context, call *slackapi.Call) (slackapi.R
 		case "files":
 			found, left, err = w.assistFiles(ctx, me, call, ask)
 		case "channels":
-			found, left, err = w.assistChannels(ctx, me, ask, flag(call, "include_archived_channels"))
+			found, left, err = w.assistChannels(ctx, me, call, ask, flag(call, "include_archived_channels"))
 		case "users":
 			found, left, err = w.assistPeople(ctx, me, call, ask)
 		default:
@@ -207,10 +207,8 @@ func (ask *assistAsk) paged(blocks bool) map[string]any {
 }
 
 // leftOf says whether a search's answer has matches past its page.
-func (ask *assistAsk) leftOf(box map[string]any, page int) bool {
-	total, _ := box["total"].(int)
-	past, _ := box["total_more"].(bool)
-	return total > ask.offset()+ask.limit || past && page > 0
+func (ask *assistAsk) leftOf(box searchGroupWire, page int) bool {
+	return box.Total > ask.offset()+ask.limit || box.TotalMore && page > 0
 }
 
 func (w *web) assistMessages(ctx context.Context, me caller, call *slackapi.Call, ask assistAsk) ([]map[string]any, bool, error) {
@@ -219,7 +217,7 @@ func (w *web) assistMessages(ctx context.Context, me caller, call *slackapi.Call
 	if err != nil {
 		return nil, false, err
 	}
-	matches, _ := box["matches"].([]map[string]any)
+	matches := box.Matches
 	messages := make([]map[string]any, 0, len(matches))
 	for _, match := range matches {
 		channel, _ := match["channel"].(map[string]any)
@@ -283,7 +281,7 @@ func (w *web) assistFiles(ctx context.Context, me caller, call *slackapi.Call, a
 	if err != nil {
 		return nil, false, err
 	}
-	matches, _ := box["matches"].([]map[string]any)
+	matches := box.Matches
 	files := make([]map[string]any, 0, len(matches))
 	for _, file := range matches {
 		files = append(files, map[string]any{"file_id": file["id"], "title": file["title"], "file_type": file["filetype"], "team_id": me.workspace.ID,
@@ -318,7 +316,11 @@ func pageOf[T any](ask assistAsk, found []T) ([]T, bool) {
 }
 
 // assistChannels finds channels by name; archived ones only when asked for.
-func (w *web) assistChannels(ctx context.Context, me caller, ask assistAsk, archived bool) ([]map[string]any, bool, error) {
+func (w *web) assistChannels(ctx context.Context, me caller, call *slackapi.Call, ask assistAsk, archived bool) ([]map[string]any, bool, error) {
+	origin, err := w.api.Origin(call)
+	if err != nil {
+		return nil, false, err
+	}
 	all, err := me.data.ConversationsIn(ctx, me.user.PK, me.workspace.Org, me.placeIDs())
 	if err != nil {
 		return nil, false, err
@@ -340,7 +342,7 @@ func (w *web) assistChannels(ctx context.Context, me caller, ask assistAsk, arch
 			kind = "private_channel"
 		}
 		object := map[string]any{"team_id": me.workspace.ID, "channel_id": channel.ID, "creator_user_id": channel.Creator, "date_created": channel.CreatedAt, "name": channel.Name,
-			"topic": channel.Topic, "purpose": channel.Purpose, "permalink": Prefix + "archives/" + channel.ID, "is_archived": channel.Archived, "channel_type": kind}
+			"topic": channel.Topic, "purpose": channel.Purpose, "permalink": origin + Prefix + "archives/" + channel.ID, "is_archived": channel.Archived, "channel_type": kind}
 		if maker, err := me.data.PersonByID(ctx, me.workspace, channel.Creator); err == nil {
 			object["creator_name"] = maker.Name()
 		}
@@ -355,6 +357,10 @@ func (w *web) assistPeople(ctx context.Context, me caller, call *slackapi.Call, 
 	if err := mayAssist(call, "search:read.users"); err != nil {
 		return nil, false, err
 	}
+	origin, err := w.api.Origin(call)
+	if err != nil {
+		return nil, false, err
+	}
 	people, err := w.people.named(ctx, me)
 	if err != nil {
 		return nil, false, err
@@ -364,15 +370,14 @@ func (w *web) assistPeople(ctx context.Context, me caller, call *slackapi.Call, 
 		if person.Kind == "bot" || person.Deactivated && !flag(call, "include_deleted_users") {
 			continue
 		}
-		object := userObject(me.workspace, person)
-		profile, _ := object["profile"].(map[string]any)
-		email, _ := profile["email"].(string)
+		object := userRecord(me.workspace, person)
+		email := object.Profile.Email
 		if !ask.asked(strings.Join([]string{person.RealName, person.DisplayName, person.Profile.Title, email}, " ")) {
 			continue
 		}
-		one := map[string]any{"user_id": person.ID, "full_name": cmp.Or(person.RealName, person.Name()), "title": person.Profile.Title, "timezone": object["tz"],
-			"permalink": Prefix + "team/" + person.ID}
-		if photo := profile["image_512"]; photo != nil {
+		one := map[string]any{"user_id": person.ID, "full_name": cmp.Or(person.RealName, person.Name()), "title": person.Profile.Title, "timezone": object.TZ,
+			"permalink": origin + Prefix + "team/" + person.ID}
+		if photo := object.Profile.Image512; photo != "" {
 			one["profile_pic_permalink"] = photo
 		}
 		if email != "" {

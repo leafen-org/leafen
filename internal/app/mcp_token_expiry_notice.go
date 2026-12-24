@@ -109,7 +109,7 @@ func noticeEndingMCPTokens(app core.App, now time.Time) error {
 }
 
 func noticeEndingMCPToken(app core.App, row endingMCPToken, now time.Time) error {
-	workspaceID, err := personNoticeWorkspace(app, row.OwnerID, "")
+	workspaceID, err := personNoticeInbox(app, row.OwnerID, "")
 	if err != nil {
 		return err
 	}

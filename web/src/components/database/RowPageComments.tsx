@@ -21,7 +21,8 @@ type RowDiscussionsProps = {
 /**
  * A database page's own comments under its properties: its head ("토론"), its
  * open threads and, always, the field for a new one. A phone has no head:
- * its threads and field follow the properties.
+ * its threads and field follow the properties. A press on the head takes
+ * nothing: the caret stays where it is, in the body or a value.
  */
 export function RowPageComments({ autoFocus = false, ...row }: RowDiscussionsProps & {
   /** Puts the caret in the field for a new one, as a wiki page's "댓글 추가" does. */
@@ -31,7 +32,8 @@ export function RowPageComments({ autoFocus = false, ...row }: RowDiscussionsPro
   const { phone } = useSidebarLayout(true);
   return (
     <>
-      {phone ? null : <div className={styles.rowPageCommentsHeading} data-row-page-comments-head>{t(ROW_DISCUSSIONS_HEAD)}</div>}
+      {phone ? null : <div className={styles.rowPageCommentsHeading} data-row-page-comments-head
+        onMouseDown={(event) => event.preventDefault()}>{t(ROW_DISCUSSIONS_HEAD)}</div>}
       <RowPageDiscussions {...row} autoFocus={autoFocus} className={styles.rowPageComments} />
     </>
   );

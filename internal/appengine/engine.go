@@ -24,13 +24,33 @@ type Config struct {
 	// Least is the fewest children Plan leaves the engine; without it the
 	// engine runs Children whatever the memory.
 	Least int
+	// Readers are how many children more run calls that only read
+	// (Call.Reads), beside Children: a call that changes something never
+	// waits behind them, nor they behind it. Plan leaves a small server
+	// fewer; with FewReaders of them or less, down to none, reading calls
+	// take one of either, whichever comes first.
+	Readers int
+	// Called are how many children more run the calls another call waits for
+	// (Call.Called), at least one whatever the memory: a call that waits for
+	// one holds a child itself, and with places of their own these always end.
+	Called int
+	// Spare are how many children more run the calls of owners who have none
+	// under way while one other owner's calls hold every place (spare.go), on
+	// a server that plans for SparePlanned or more.
+	Spare int
 	// Wait is how long a call waits for a free child before it is answered
 	// that the engine is busy (ErrBusy; default 10 s).
 	Wait time.Duration
 	// Idle is how long a child rests between calls before it ends, and the
 	// modules it compiled with it (default 5 minutes).
 	Idle time.Duration
+	// Ahead is how far ahead of the wall's the clock the modules read is, for
+	// a server apps are tried on; nil for never.
+	Ahead func() time.Duration
 }
+
+// FewReaders is how many Readers are too few for reading calls to keep to.
+const FewReaders = 2
 
 // ErrBusy is a call no child came free for in time.
 var ErrBusy = errors.New("every app engine is busy")
@@ -53,6 +73,13 @@ type Call struct {
 	// Hosts are the host functions the module may call, by name; a module
 	// that imports any other doesn't load.
 	Hosts map[string]HostFunc
+	// Unknown answers the platform's functions a module imports that Hosts
+	// hasn't, by their name, so a module made for a later Leafen loads
+	// (imports.go); nil where such a module doesn't.
+	Unknown func(ctx context.Context, name string) []byte
+	// Printed hears what the module prints as it does, for whoever makes it;
+	// nil where that goes nowhere, as it may hold what people typed (printed.go).
+	Printed func(said []byte)
 	// MaxHostCalls bounds the host calls of one run (default 200); past it
 	// the run ends. Below zero the engine keeps no count: the caller bounds
 	// them in its host functions, ending the run with EndRun.
@@ -64,6 +91,21 @@ type Call struct {
 	// a while: it may run up to MaxLongCall, and ends, its child with it, as
 	// the ctx it is run with ends.
 	Long bool
+	// Reads says the call only reads: it takes one of Config.Readers'
+	// places, or another where the engine has none.
+	Reads bool
+	// Called says another call under way waits for this one: it takes one of
+	// Config.Called's places. The caller sees that it waits for no call itself.
+	Called bool
+	// Owner is whose call this is, an app's name, for the engine to tell one
+	// owner's calls from another's (spare.go).
+	Owner string
+	// Unhurried says no one waits for the call at a screen: it takes no spare
+	// child.
+	Unhurried bool
+	// Until, where set, is when the call's time is over whatever Timeout
+	// says; one that comes by its child past it isn't run (ErrBusy).
+	Until time.Time
 	// Resident names an instance the child keeps for the next call with the
 	// same name on it, with the same module, memory and host functions,
 	// rather than one made for each call; a call that fails ends it.
@@ -85,6 +127,8 @@ type Call struct {
 	// caller whose call may have waited long says whether it still stands.
 	// Its error is the call's, the function never called.
 	Ready func(ctx context.Context) error
+	// load has the child take the module in and run nothing (spare.go).
+	load bool
 }
 
 // Engine runs calls in a few children. One starts as a call needs it and
@@ -92,9 +136,12 @@ type Call struct {
 // used now and then keeps one, or none, and a busy one as many as it may.
 type Engine struct {
 	config Config
-	// places holds a place for each call running; Plan may make them anew,
-	// and a call gives its place back where it took it.
-	places atomic.Pointer[chan struct{}]
+	// places holds a place for each call running, readers one for each that
+	// only reads, and called one for each another call waits for; Plan may make them anew, and a call gives its place
+	// back where it took it.
+	places, readers, called atomic.Pointer[chan struct{}]
+	// owners tells who holds the places, and spares the children besides.
+	owners owners
 	mu     sync.Mutex
 	// resting are the children no call runs on, the one used last at the end.
 	resting []restingChild
@@ -123,8 +170,11 @@ func New(config Config) *Engine {
 		config.Idle = 5 * time.Minute
 	}
 	engine := &Engine{config: config}
-	places := make(chan struct{}, config.Children)
-	engine.places.Store(&places)
+	for places, most := range map[*atomic.Pointer[chan struct{}]]int{&engine.places: config.Children, &engine.readers: config.Readers, &engine.called: config.Called} {
+		made := make(chan struct{}, most)
+		places.Store(&made)
+	}
+	engine.owners.size(config.Spare)
 	return engine
 }
 
@@ -138,15 +188,43 @@ func (engine *Engine) Plan(planned int64) int {
 	children := Children(planned, engine.config.Children, engine.config.Least)
 	engine.mu.Lock()
 	defer engine.mu.Unlock()
-	if cap(*engine.places.Load()) != children {
-		places := make(chan struct{}, children)
-		engine.places.Store(&places)
+	resize(&engine.places, children)
+	resize(&engine.readers, Children(planned, engine.config.Readers, 0))
+	resize(&engine.called, Children(planned, engine.config.Called, min(engine.config.Called, 1)))
+	if planned > 0 && planned < SparePlanned {
+		engine.owners.size(0)
+	} else {
+		engine.owners.size(engine.config.Spare)
 	}
 	return children
 }
 
+// resize makes places anew where they are to be another number.
+func resize(places *atomic.Pointer[chan struct{}], most int) {
+	if cap(*places.Load()) != most {
+		made := make(chan struct{}, most)
+		places.Store(&made)
+	}
+}
+
 // Children is how many children the engine runs calls in at once.
 func (engine *Engine) Children() int { return cap(*engine.places.Load()) }
+
+// Readers is how many children more run calls that only read.
+func (engine *Engine) Readers() int { return cap(*engine.readers.Load()) }
+
+// placesFor are the places a call takes one of, of the one kind or the other.
+func (engine *Engine) placesFor(call Call) (places, others chan struct{}) {
+	switch readers := *engine.readers.Load(); {
+	case call.Called:
+		return *engine.called.Load(), nil
+	case call.Reads && cap(readers) > FewReaders:
+		return readers, nil
+	case call.Reads && cap(readers) > 0:
+		return readers, *engine.places.Load()
+	}
+	return *engine.places.Load(), nil
+}
 
 // Run runs a call and answers its output. A Refusal is the module's own
 // reason; a PastLimit is a run its time ended. It waits for a free child
@@ -154,15 +232,25 @@ func (engine *Engine) Children() int { return cap(*engine.places.Load()) }
 // its host calls too: each gets a context that ends with it, counted from the
 // first, as compiling the module comes before and isn't the call's time.
 func (engine *Engine) Run(ctx context.Context, call Call) ([]byte, error) {
-	places := *engine.places.Load()
-	if err := engine.Take(ctx, places, engine.config.Wait); err != nil {
+	leave, err := engine.takePlace(ctx, call)
+	if err != nil {
 		return nil, err
 	}
-	defer func() { <-places }()
+	defer leave()
 	if call.Ready != nil {
 		if err := call.Ready(ctx); err != nil {
 			return nil, err
 		}
+	}
+	if !call.Until.IsZero() {
+		left := time.Until(call.Until)
+		if left <= 0 {
+			return nil, ErrBusy
+		}
+		if call.Timeout <= 0 {
+			call.Timeout = 10 * time.Second
+		}
+		call.Timeout = min(call.Timeout, left)
 	}
 	key := moduleKey(callFrame(call))
 	child, err := engine.take(key)
@@ -188,18 +276,48 @@ func (engine *Engine) Run(ctx context.Context, call Call) ([]byte, error) {
 // busy is counted anew from when the modules that were compiling run, and a
 // server's first calls wait a little longer and are answered.
 func (engine *Engine) Take(ctx context.Context, places chan struct{}, busy time.Duration) error {
+	_, err := engine.TakeOne(ctx, places, nil, busy)
+	return err
+}
+
+// TakeOne is Take of a place of either kind, the first that comes free; it
+// answers how to give it back. others is nil for one kind alone.
+func (engine *Engine) TakeOne(ctx context.Context, places, others chan struct{}, busy time.Duration) (leave func(), err error) {
+	taken, err := engine.takeOne(ctx, places, others, busy, nil)
+	if err != nil {
+		return nil, err
+	}
+	return func() { <-taken }, nil
+}
+
+// takeOne is TakeOne of a spare child's place too, where besides says there
+// is one for the call: it answers those places, or nil, and what closes once
+// that may be otherwise. It answers the places it took one of.
+func (engine *Engine) takeOne(
+	ctx context.Context, places, others chan struct{}, busy time.Duration, besides func() (spares chan struct{}, otherwise <-chan struct{}),
+) (chan struct{}, error) {
 	came, waited := time.Now(), time.NewTimer(busy)
 	defer waited.Stop()
 	for {
+		var spares chan struct{}
+		var otherwise <-chan struct{}
+		if besides != nil {
+			spares, otherwise = besides()
+		}
 		select {
 		case places <- struct{}{}:
-			return nil
+			return places, nil
+		case others <- struct{}{}:
+			return others, nil
+		case spares <- struct{}{}:
+			return spares, nil
+		case <-otherwise:
 		case <-ctx.Done():
-			return ctx.Err()
+			return nil, ctx.Err()
 		case <-waited.C:
 			left := engine.patience(came, busy)
 			if left <= 0 {
-				return ErrBusy
+				return nil, ErrBusy
 			}
 			waited.Reset(left)
 		}
@@ -251,15 +369,29 @@ func hostsWithin(call Call, up func()) map[string]HostFunc {
 	if timeout <= 0 {
 		timeout = 10 * time.Second
 	}
-	until := time.Time{}
+	began := time.Time{}
 	hosts := make(map[string]HostFunc, len(call.Hosts))
 	for name, host := range call.Hosts {
 		hosts[name] = func(ctx context.Context, payload []byte) ([]byte, error) {
-			if until.IsZero() {
+			if began.IsZero() {
 				up()
-				until = time.Now().Add(timeout)
+				began = time.Now()
 			}
-			ctx, cancel := context.WithDeadline(ctx, until)
+			under := ctx
+			if of, is := ctx.Value(longerKey{}).(*longer); is && !call.Long {
+				under = of.under
+				ctx = withLonger(ctx, under, func(lasts time.Duration) time.Time {
+					if !call.Until.IsZero() {
+						lasts = min(lasts, call.Until.Sub(began))
+					}
+					if lasts > timeout {
+						timeout = lasts
+						of.until(lasts)
+					}
+					return began.Add(timeout)
+				})
+			}
+			ctx, cancel := context.WithDeadline(ctx, began.Add(timeout))
 			defer cancel()
 			return host(ctx, payload)
 		}
@@ -341,7 +473,11 @@ func (engine *Engine) start() (*Child, error) {
 	if err != nil {
 		return nil, err
 	}
-	return StartChild(command)
+	child, err := StartChild(command)
+	if err == nil {
+		child.ahead = engine.config.Ahead
+	}
+	return child, err
 }
 
 // Close ends the engine's resting children, and each one a call runs on as

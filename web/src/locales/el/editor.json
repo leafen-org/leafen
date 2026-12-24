@@ -19,11 +19,11 @@
     "linkedTitle": "Προβολή {{title}}",
     "formDefaults": {
       "newForm": "Νέα φόρμα",
-      "builder": "Δημιουργός φόρμας",
+      "builder": "Σχεδίαση φόρμας",
       "responses": "Απαντήσεις",
       "question": "Ερώτηση {{count}}",
       "option": "Επιλογή {{count}}",
-      "respondent": "Απαντών",
+      "respondent": "Ερωτώμενος",
       "submittedAt": "Ώρα υποβολής"
     },
     "loading": "Φόρτωση…",

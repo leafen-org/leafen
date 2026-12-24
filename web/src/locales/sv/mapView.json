@@ -1,7 +1,7 @@
 {
-  "addPin": "Aktivera läget Lägg till nål",
-  "cancelAddPin": "Avbryt läget Lägg till nål",
-  "roleDescription": "Karta",
+  "addPin": "Aktivera läget för att lägga till en nål",
+  "cancelAddPin": "Avbryt läget för att lägga till nål",
+  "roleDescription": "karta",
   "zoomIn": "Zooma in",
   "zoomOut": "Zooma ut",
   "pinLimit_one": "Visar den första platsen ({{shown}} av {{count}})",

@@ -1,8 +1,9 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useContext, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphView } from "@/contentGraph";
 import { useProductToast } from "@/lib/productToast";
 import type { DatabaseViewOperationContext, DatabaseViewOperations, DatabaseViewSnapshot } from "./DatabaseView";
+import { copyViewBeside, DatabaseDataSourcesContext } from "./databaseDataSourcesContext";
 import { viewDisplayName } from "./databaseViewShared";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
@@ -31,6 +32,7 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
   // Each step asks as of the database it then shows: making the view changes it.
   const latest = useRef({ snapshot, setOwnQuery });
   latest.current = { snapshot, setOwnQuery };
+  const dataSources = useContext(DatabaseDataSourcesContext);
   return useCallback(async (view: GraphView) => {
     const context = (requestKey: string): DatabaseViewOperationContext => ({
       contextIdentity: latest.current.snapshot.contextIdentity, dataSourceId: latest.current.snapshot.dataSource.id,
@@ -40,15 +42,24 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
     // As a copied view: shown at once with its name and settings, chosen on
     // the press's own frame, and written behind.
     let shown = false;
+    const copyNamed = () => {
+      const taken = new Set(latest.current.snapshot.views.map(viewDisplayName));
+      let copies = 1;
+      while (taken.has(`${viewDisplayName(view)} (${copies})`)) copies += 1;
+      return `${viewDisplayName(view)} (${copies})`;
+    };
+    // A view its database takes no other of goes beside it.
+    if (copyViewBeside(dataSources, { ...view, config: { ...effectiveView(view).config } }, copyNamed())) {
+      resetOwnQuery(view.id);
+      notify(t("toast.savedFiltersForEveryone"), "success");
+      return;
+    }
     const made = (created: GraphView) => {
       if (shown) return;
       shown = true;
       keepSheetUnder?.();
-      const taken = new Set(latest.current.snapshot.views.map(viewDisplayName));
-      let copies = 1;
-      while (taken.has(`${viewDisplayName(view)} (${copies})`)) copies += 1;
       const seen = effectiveView(view);
-      const saved = { ...created, name: `${viewDisplayName(view)} (${copies})`, config: { ...seen.config } };
+      const saved = { ...created, name: copyNamed(), config: { ...seen.config } };
       const configured = context(`view:save-as-new-config:${created.id}`);
       void operations.updateViews([saved], configured).catch((error) => operations.onError(error, configured));
       void operations.selectView(created, context(`view:select:${created.id}`));
@@ -72,5 +83,5 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
     } catch (error) {
       operations.onError(error, context(`view:save-as-new:${view.id}`));
     }
-  }, [effectiveView, keepSheetUnder, notify, openSettings, operations, resetOwnQuery, signal, t]);
+  }, [dataSources, effectiveView, keepSheetUnder, notify, openSettings, operations, resetOwnQuery, signal, t]);
 }

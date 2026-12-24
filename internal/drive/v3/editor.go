@@ -55,9 +55,14 @@ func hashToken(token string) string {
 
 // tokenOf is whom an editor's token was given to: an outside editor, by its
 // ID, and the origin its person has Leafen open at, which its links and its
-// page's messages go by, both "" for Leafen's own; and signIn, the person's
-// sign-in it was made in, as it is kept, which the token ends with.
-type tokenOf struct{ outside, origin, signIn string }
+// page's messages go by, both "" for Leafen's own; signIn, the person's
+// sign-in it was made in, as it is kept, which the token ends with; and page,
+// the name the page that opened the file goes by ("" where it gave none).
+// apps says the page shows installed apps' files (place.go).
+type tokenOf struct {
+	outside, origin, signIn, page string
+	apps                          bool
+}
 
 // mintEditorToken gives an access token for one file and one person.
 func (api *API) mintEditorToken(ctx context.Context, q querier, fileID, userID string, of tokenOf) (string, time.Time, error) {
@@ -68,8 +73,8 @@ func (api *API) mintEditorToken(ctx context.Context, q querier, fileID, userID s
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	expires := time.Now().Add(editorTokenLife)
 	_, _ = q.ExecContext(ctx, `DELETE FROM editor_tokens WHERE expires_time < ?`, Now())
-	_, err := q.ExecContext(ctx, `INSERT INTO editor_tokens (token_hash, file_id, user_id, expires_time, outside, origin, sign_in)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`, hashToken(token), fileID, userID, expires.UTC().Format(timeLayout), of.outside, of.origin, of.signIn)
+	_, err := q.ExecContext(ctx, `INSERT INTO editor_tokens (token_hash, file_id, user_id, expires_time, outside, origin, sign_in, page, app_files)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, hashToken(token), fileID, userID, expires.UTC().Format(timeLayout), of.outside, of.origin, of.signIn, of.page, boolInt(of.apps))
 	return token, expires, err
 }
 
@@ -77,7 +82,8 @@ func (api *API) mintEditorToken(ctx context.Context, q querier, fileID, userID s
 // needs to open the file for the person — its WOPI address and the access
 // token, with when the token lapses (WOPI's access_token_ttl); and, for one
 // of the outside editors (outside, its ID), the editor's page (actionUrl),
-// which the token is posted to.
+// which the token is posted to. The page asking names itself (page), so that
+// its openings are known from another's as it goes (editor_untouched.go).
 func (api *API) openEditor(response http.ResponseWriter, request *http.Request, person member) {
 	id := request.PathValue("fileId")
 	ctx := request.Context()
@@ -90,41 +96,73 @@ func (api *API) openEditor(response http.ResponseWriter, request *http.Request, 
 		writeForbidden(response, "fileNotEditable", "Only files open in an editor.")
 		return
 	}
+	page := request.URL.Query().Get("page")
+	if len(page) > longestPageName {
+		writeInvalid(response, "Give page: a name the page opening the file goes by, 100 bytes at most.")
+		return
+	}
 	// Opened again, a file left as it was made stays, or comes back (editor_untouched.go).
-	if item, role, err = api.openedAgain(ctx, person, item, role); err != nil {
-		writeBackendError(response)
+	if item, role, err = api.openedAgain(ctx, person, item, role, page); err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	locked, _ := item.locked()
-	write := atLeast(role, "writer") && !locked
-	var page string
-	of := tokenOf{signIn: signInOf(person)}
+	held, err := api.heldBack(ctx, item, item.HeadRevision.String, item.MimeType)
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
+	write := atLeast(role, "writer") && !locked && !held.Changing
+	var address string
+	of := tokenOf{signIn: signInOf(person), page: page, apps: person.apps != nil}
+	app, _, err := api.managedPlace(ctx, db, person, item)
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
 	if outside := request.URL.Query().Get("outside"); outside != "" {
+		// An app's file is shown on Leafen's own pages alone.
+		if app != "" {
+			writeAppManages(response)
+			return
+		}
 		of.outside, of.origin = outside, person.origin
-		if page, err = api.outsidePage(ctx, outside, item, write, person.origin, request.URL.Query().Get("language")); err != nil {
+		if address, err = api.outsidePage(ctx, outside, item, write, person.origin, request.URL.Query().Get("language")); err != nil {
 			writeFailure(response, err)
 			return
 		}
 	}
 	token, expires, err := api.mintEditorToken(ctx, db, item.ID, person.UserID, of)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
-	// A file opened in its editor is one the person viewed, as the original
-	// counts it: its kind's home lists it by when they last opened it.
-	if err := keepState(ctx, db, item.ID, person.UserID, "viewed_by_me_time", Now()); err != nil {
-		writeBackendError(response)
-		return
+	// A file opened in its editor is one the person viewed: its kind's home
+	// lists it by when they last opened it.
+	// An app's file is in none of a person's lists.
+	if app == "" {
+		if err := keepState(ctx, db, item.ID, person.UserID, "viewed_by_me_time", Now()); err != nil {
+			writeBackendError(response, err)
+			return
+		}
 	}
 	api.saw(person, item, eventView, nil)
+	// One they had taken out of their views is back in them by it, as by its preview.
+	back, err := api.comeBack(ctx, db, person, item)
+	if err == nil && back {
+		err = noteChange(ctx, db, item.ID)
+	}
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
 	who, err := api.editing(ctx, db, person, item.ID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer := editorOpeningWire{WopiSrc: wopi.Root + "files/" + item.ID, AccessToken: token, AccessTokenTTL: expires.UnixMilli(), CanWrite: write,
-		Editing: who, ActionURL: page}
+		Editing: who, ActionURL: address}
 	writeJSON(response, http.StatusOK, written(answer))
 }
 
@@ -133,8 +171,9 @@ func (api *API) openEditor(response http.ResponseWriter, request *http.Request, 
 // person has logged out from elsewhere is neither read nor written there.
 func (api *API) editorPerson(ctx context.Context, q querier, token, fileID string) (member, *file, string, error) {
 	var userID, expires, tokenFile, signIn string
-	err := q.QueryRowContext(ctx, `SELECT file_id, user_id, expires_time, sign_in FROM editor_tokens WHERE token_hash = ?`, hashToken(token)).Scan(
-		&tokenFile, &userID, &expires, &signIn)
+	var apps bool
+	err := q.QueryRowContext(ctx, `SELECT file_id, user_id, expires_time, sign_in, app_files FROM editor_tokens WHERE token_hash = ?`, hashToken(token)).Scan(
+		&tokenFile, &userID, &expires, &signIn, &apps)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (expires < Now() || tokenFile != fileID) {
 		return member{}, nil, "", wopi.ErrToken
 	}
@@ -149,6 +188,9 @@ func (api *API) editorPerson(ctx context.Context, q querier, token, fileID strin
 	person, err := api.editorMember(ctx, q, userID)
 	if err != nil {
 		return member{}, nil, "", err
+	}
+	if apps {
+		person.apps = &appDoor{}
 	}
 	item, role, err := api.find(ctx, q, person, fileID, "reader")
 	if errors.Is(err, errNotFound) || errors.Is(err, errInsufficient) {
@@ -180,17 +222,19 @@ func (api *API) CheckFileInfo(ctx context.Context, token, fileID string) (wopi.F
 		return wopi.FileInfo{}, err
 	}
 	locked, _ := item.locked()
-	writer := atLeast(role, "writer") && !locked
+	writer, takes := atLeast(role, "writer") && !locked, mayTakeContent(item, role)
+	// What whoever made the file holds back of it holds for everyone.
+	held, err := api.heldBack(ctx, item, item.HeadRevision.String, item.MimeType)
+	if err != nil {
+		return wopi.FileInfo{}, err
+	}
+	changes := writer && !held.Changing
 	var size int64
 	if item.Size.Valid {
 		size = item.Size.Int64
 	}
-	parentWriter := false
-	if item.Parent.Valid {
-		if _, parentRole, err := api.find(ctx, api.store.DB(), person, item.Parent.String, "reader"); err == nil {
-			parentWriter = atLeast(parentRole, "writer")
-		}
-	}
+	// Whether a copy may be made beside the file, as PutRelativeFile refuses it; not known, it isn't offered.
+	beside := api.mayWriteBeside(ctx, api.store.DB(), person, item)
 	owner := item.Owner.String
 	if item.Drive.Valid {
 		owner = item.Drive.String
@@ -198,11 +242,12 @@ func (api *API) CheckFileInfo(ctx context.Context, token, fileID string) (wopi.F
 	info := wopi.FileInfo{
 		BaseFileName: item.Name, OwnerID: owner, Size: size, UserID: person.UserID,
 		UserFriendlyName: person.Name, Version: item.HeadRevision.String, LastModifiedTime: item.Modified,
-		FileExtension: path.Ext(item.Name), UserCanWrite: writer, ReadOnly: !writer,
-		UserCanRename: writer, SupportsRename: true, UserCanNotWriteRelative: !parentWriter,
+		FileExtension: path.Ext(item.Name), UserCanWrite: changes, ReadOnly: !changes,
+		UserCanRename: writer, SupportsRename: true, UserCanNotWriteRelative: beside != nil || held.Changing,
 		SupportsLocks: true, SupportsGetLock: true, SupportsExtendedLockLength: true, SupportsUpdate: true,
 		SupportsDeleteFile: true, IsAnonymousUser: false,
-		DisablePrint: !mayTakeContent(item, role), DisableExport: !mayTakeContent(item, role),
+		// Every other form of the file could be copied from, and its PDF printed.
+		DisablePrint: !takes || held.Printing, DisableExport: !takes || held.Copying || held.Printing, DisableCopy: !takes || held.Copying,
 		HostEditURL: "/office/" + officeKind(item.MimeType) + "/d/" + item.ID + "/edit",
 	}
 	of, err := api.tokenGivenTo(ctx, api.store.DB(), token)
@@ -242,12 +287,17 @@ func (api *API) GetFile(response http.ResponseWriter, request *http.Request, tok
 			status = http.StatusUnauthorized
 		case errors.Is(err, wopi.ErrNotFound):
 			status = http.StatusNotFound
+		default:
+			noteFailure(err)
 		}
 		response.WriteHeader(status)
 		return
 	}
 	if item.HeadRevision.Valid {
 		response.Header().Set("X-WOPI-ItemVersion", item.HeadRevision.String)
+	}
+	if item.MimeType == officeTypes[".xlsx"] {
+		response.Header().Set(localeHeader, cmp.Or(localeKept(item.AppProperties), localeNone))
 	}
 	api.serveContent(response, request, item, role)
 }
@@ -263,7 +313,7 @@ func (api *API) editorState(response http.ResponseWriter, request *http.Request,
 	}
 	who, err := api.editing(ctx, db, person, id)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(editorStateWire{Editing: who}))

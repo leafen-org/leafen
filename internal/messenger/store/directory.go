@@ -11,10 +11,9 @@ import (
 	"time"
 )
 
-// stepRealNames keeps each person's account name on their profile, the
-// name Slack calls real_name: the account's, as it was the last time the
-// person used the messenger, so everyone else sees it without asking the
-// account service.
+// stepRealNames keeps each person's account name on their profile, the Web
+// API's real_name: the account's, as it was the last time the person used the
+// messenger, so everyone else sees it without asking the account service.
 const stepRealNames = `
 ALTER TABLE profiles ADD COLUMN real_name TEXT NOT NULL DEFAULT '';
 `
@@ -25,8 +24,8 @@ type Workspace struct {
 	// Icon is its picture's key, "" for its initials.
 	Icon string
 	// Discoverability is who of its organization finds it to join: open,
-	// request, invite_only or hidden (Slack's Open, By request, By invite
-	// only, Hidden).
+	// request, invite_only or hidden (to all, by request, by invitation only,
+	// to nobody).
 	Discoverability string
 }
 
@@ -150,8 +149,7 @@ type Profile struct {
 // bot of an app installed in it.
 func (person Person) Here() bool { return person.Role != "" || person.App != "" }
 
-// Name is the name a person goes by: their display name, else their real
-// name, as Slack shows them.
+// Name is the name a person goes by: their display name, else their real name.
 func (person Person) Name() string {
 	if strings.TrimSpace(person.DisplayName) != "" {
 		return person.DisplayName
@@ -161,9 +159,9 @@ func (person Person) Name() string {
 
 // personColumns read a person of a workspace (its member row at wm). Their
 // role there is the higher of theirs in the workspace and theirs in its
-// organization, as Slack's Grid: an organization's owners and admins are
-// owners and admins of each of its workspaces they are in (an owner of it
-// an owner, the workspace keeping its own primary owner); a guest stays one.
+// organization: an organization's owners and admins are owners and admins of
+// each of its workspaces they are in (an owner of it an owner, the workspace
+// keeping its own primary owner); a guest stays one.
 const personColumns = `u.pk, u.id, u.kind, ifnull(u.account_id, ''),
 	coalesce(nullif(p.real_name, ''), u.tomb_name, ''), ifnull(p.display_name, ''),
 	CASE WHEN wm.role IS NULL THEN ''
@@ -199,7 +197,16 @@ func scanPerson(scan func(...any) error) (Person, error) {
 
 // People are a workspace's members, by real name.
 func (store *Store) People(ctx context.Context, workspace Workspace) ([]Person, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT `+personColumns+`
+	return peopleOf(ctx, store.db.QueryContext, workspace)
+}
+
+// People are a workspace's members as they are at this write.
+func (w *Writer) People(workspace Workspace) ([]Person, error) {
+	return peopleOf(w.ctx, w.tx.QueryContext, workspace)
+}
+
+func peopleOf(ctx context.Context, query func(context.Context, string, ...any) (*sql.Rows, error), workspace Workspace) ([]Person, error) {
+	rows, err := query(ctx, `SELECT `+personColumns+`
 		FROM workspace_members AS wm JOIN users AS u ON u.pk = wm.user
 		LEFT JOIN profiles AS p ON p.user = u.pk AND p.org = ?
 		WHERE wm.workspace = ? ORDER BY lower(coalesce(nullif(p.real_name, ''), u.tomb_name, u.id))`, workspace.Org, workspace.ID)

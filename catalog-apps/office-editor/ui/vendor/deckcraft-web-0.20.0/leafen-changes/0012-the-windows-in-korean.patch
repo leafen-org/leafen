@@ -1,0 +1,3613 @@
+diff --git a/crates/ui-egui/src/canvas/context_menu.rs b/crates/ui-egui/src/canvas/context_menu.rs
+index 532521d..990e624 100644
+--- a/crates/ui-egui/src/canvas/context_menu.rs
++++ b/crates/ui-egui/src/canvas/context_menu.rs
+@@ -21,7 +21,7 @@ pub(super) fn context_menu(app: &mut SlideApp, resp: &egui::Response) {
+         }
+         let has_sel = app.session.active().is_some_and(|d| !d.selection.shapes.is_empty());
+         for (l, id) in [("Cut", "edit.cut"), ("Copy", "edit.copy"), ("Paste", "edit.paste")] {
+-            if ui.add_enabled(crate::ribbon::enabled(app, id), egui::Button::new(l)).clicked() {
++            if ui.add_enabled(crate::ribbon::enabled(app, id), egui::Button::new(crate::words::t(l))).clicked() {
+                 let _ = app.run(id, json!({}));
+                 ui.close();
+             }
+@@ -43,20 +43,20 @@ fn edit_points_menu(app: &mut SlideApp, ui: &mut egui::Ui, sh: &deckcraft_model:
+     if let Some((path, index)) = app.session.tool.edit_segment {
+         let cur = deckcraft_engine::cmd::points::segment_kind_of(sh, path, index);
+         for (l, k) in [("Straight Segment", "straight"), ("Curved Segment", "curved")] {
+-            if ui.radio(cur == Some(k), l).clicked() {
++            if ui.radio(cur == Some(k), crate::words::t(l)).clicked() {
+                 let _ = app.run("shape.segmentType", json!({"path": path, "segment": index, "type": k}));
+                 ui.close();
+             }
+         }
+         // Each of these renumbers the points, so the picked segment is dropped.
+-        if ui.button("Add Point").clicked() {
++        if ui.button(crate::words::t("Add Point")).clicked() {
+             let t = app.session.tool.edit_segment_t.unwrap_or(0.5);
+             let _ = app.run("shape.addPoint", json!({"path": path, "segment": index, "t": t}));
+             app.session.tool.edit_segment = None;
+             ui.close();
+         }
+         let closed = deckcraft_engine::cmd::points::closed_at(sh, path, index);
+-        if ui.add_enabled(closed == Some(true), egui::Button::new("Delete Segment")).clicked() {
++        if ui.add_enabled(closed == Some(true), egui::Button::new(crate::words::t("Delete Segment"))).clicked() {
+             let _ = app.run("shape.deleteSegment", json!({"path": path, "segment": index}));
+             app.session.tool.edit_segment = None;
+             ui.close();
+@@ -66,7 +66,7 @@ fn edit_points_menu(app: &mut SlideApp, ui: &mut egui::Ui, sh: &deckcraft_model:
+             Some(false) => ("Close Path", "shape.closePath", index),
+             _ => ("Open Path", "shape.openPath", deckcraft_engine::cmd::points::segment_start_of(sh, path, index).unwrap_or(index)),
+         };
+-        if ui.button(label).clicked() {
++        if ui.button(crate::words::t(label)).clicked() {
+             let _ = app.run(id, json!({"path": path, "index": at}));
+             app.session.tool.edit_segment = None;
+             ui.close();
+@@ -75,12 +75,12 @@ fn edit_points_menu(app: &mut SlideApp, ui: &mut egui::Ui, sh: &deckcraft_model:
+     } else if let Some((path, index)) = app.session.tool.edit_vertex {
+         let cur = deckcraft_engine::cmd::points::kind_of(sh, path, index);
+         for (l, k) in [("Smooth Point", "smooth"), ("Straight Point", "straight"), ("Corner Point", "corner")] {
+-            if ui.radio(cur == Some(k), l).clicked() {
++            if ui.radio(cur == Some(k), crate::words::t(l)).clicked() {
+                 let _ = app.run("shape.pointType", json!({"path": path, "index": index, "type": k}));
+                 ui.close();
+             }
+         }
+-        if ui.button("Delete Point").clicked() {
++        if ui.button(crate::words::t("Delete Point")).clicked() {
+             let _ = app.run("shape.deletePoint", json!({"path": path, "index": index}));
+             app.session.tool.edit_vertex = None;
+             ui.close();
+@@ -89,7 +89,7 @@ fn edit_points_menu(app: &mut SlideApp, ui: &mut egui::Ui, sh: &deckcraft_model:
+             Some(false) => ("Close Path", "shape.closePath"),
+             _ => ("Open Path", "shape.openPath"),
+         };
+-        if ui.button(label).clicked() {
++        if ui.button(crate::words::t(label)).clicked() {
+             let _ = app.run(id, json!({"path": path, "index": index}));
+             // The points are numbered from the new start now.
+             app.session.tool.edit_vertex = None;
+@@ -97,7 +97,7 @@ fn edit_points_menu(app: &mut SlideApp, ui: &mut egui::Ui, sh: &deckcraft_model:
+         }
+         ui.separator();
+     }
+-    if ui.button("Exit Edit Points").clicked() {
++    if ui.button(crate::words::t("Exit Edit Points")).clicked() {
+         let _ = app.run("shape.editPoints", json!({"on": false}));
+         ui.close();
+     }
+@@ -105,7 +105,7 @@ fn edit_points_menu(app: &mut SlideApp, ui: &mut egui::Ui, sh: &deckcraft_model:
+ 
+ fn spelling_menu(app: &mut SlideApp, ui: &mut egui::Ui, w: &crate::squiggles::MenuWord) {
+     if let Some(from) = w.delete_from {
+-        if ui.button(egui::RichText::new("Delete Repeated Word").strong()).clicked() {
++        if ui.button(egui::RichText::new(crate::words::t("Delete Repeated Word")).strong()).clicked() {
+             let cut: String = format!("{}{}", " ".repeat(w.start - from), w.word);
+             // The gap is spaces; take it from the text so tabs or no-break spaces match.
+             let gap = app
+@@ -142,7 +142,7 @@ fn spelling_menu(app: &mut SlideApp, ui: &mut egui::Ui, w: &crate::squiggles::Me
+             ui.close();
+         }
+     } else if w.suggestions.is_empty() {
+-        ui.label(egui::RichText::new("(no spelling suggestions)").weak());
++        ui.label(egui::RichText::new(crate::words::t("(no spelling suggestions)")).weak());
+     }
+     for to in &w.suggestions {
+         if ui.button(egui::RichText::new(to).strong()).clicked() {
+@@ -158,12 +158,12 @@ fn spelling_menu(app: &mut SlideApp, ui: &mut egui::Ui, w: &crate::squiggles::Me
+             ui.close();
+         }
+     }
+-    if ui.button("Ignore All").clicked() {
++    if ui.button(crate::words::t("Ignore All")).clicked() {
+         app.squiggles.ignore(&w.word);
+         app.squiggles.menu_word = None;
+         ui.close();
+     }
+-    if ui.button("Add to Dictionary").clicked() {
++    if ui.button(crate::words::t("Add to Dictionary")).clicked() {
+         if let Err(e) = app.session.execute("review.addToDictionary", &json!({"word": w.word})) {
+             app.set_status(e.to_string());
+         }
+@@ -174,44 +174,44 @@ fn spelling_menu(app: &mut SlideApp, ui: &mut egui::Ui, w: &crate::squiggles::Me
+ }
+ 
+ fn text_items(app: &mut SlideApp, ui: &mut egui::Ui) {
+-    if ui.button("Paragraph…").clicked() {
++    if ui.button(crate::words::t("Paragraph…")).clicked() {
+         app.dialog = Some(crate::dialogs::Dialog::new("paragraph"));
+         ui.close();
+     }
+     for (l, id) in [("Bullets", "format.bullets"), ("Numbering", "format.numbering")] {
+-        if ui.add_enabled(crate::ribbon::enabled(app, id), egui::Button::new(l)).clicked() {
++        if ui.add_enabled(crate::ribbon::enabled(app, id), egui::Button::new(crate::words::t(l))).clicked() {
+             let _ = app.run(id, json!({}));
+             ui.close();
+         }
+     }
+-    if ui.button("Link…").clicked() {
++    if ui.button(crate::words::t("Link…")).clicked() {
+         app.dialog = Some(crate::dialogs::Dialog::new("hyperlink"));
+         ui.close();
+     }
+     ui.separator();
+-    if ui.button("Format Shape…").clicked() {
++    if ui.button(crate::words::t("Format Shape…")).clicked() {
+         let _ = app.run("view.pane", json!({"pane": "format"}));
+         ui.close();
+     }
+ }
+ 
+ fn shape_items(app: &mut SlideApp, ui: &mut egui::Ui) {
+-    if ui.button("Edit Text").clicked() {
++    if ui.button(crate::words::t("Edit Text")).clicked() {
+         let _ = app.run("text.edit", json!({}));
+         ui.close();
+     }
+     if crate::ribbon::enabled(app, "shape.editPoints")
+         && app.session.active().is_some_and(|d| d.selection.shapes.len() == 1 && d.selected_shapes().iter().all(|s| !s.is_line()))
+-        && ui.button("Edit Points").clicked()
++        && ui.button(crate::words::t("Edit Points")).clicked()
+     {
+         let _ = app.run("shape.editPoints", json!({"on": true}));
+         ui.close();
+     }
+-    if ui.button("Font…").clicked() {
++    if ui.button(crate::words::t("Font…")).clicked() {
+         let _ = app.run("format.fontDialog", json!({}));
+         ui.close();
+     }
+-    if ui.button("Paragraph…").clicked() {
++    if ui.button(crate::words::t("Paragraph…")).clicked() {
+         let _ = app.run("format.paragraphDialog", json!({}));
+         ui.close();
+     }
+@@ -234,27 +234,27 @@ fn shape_items(app: &mut SlideApp, ui: &mut egui::Ui) {
+     }
+     let picture =
+         app.session.active().is_some_and(|d| d.selected_shapes().iter().any(|s| matches!(s.kind, deckcraft_model::ShapeKind::Picture { .. })));
+-    if picture && ui.button("Change Picture…").clicked() {
++    if picture && ui.button(crate::words::t("Change Picture…")).clicked() {
+         let _ = app.run("app.changePictureDialog", json!({}));
+         ui.close();
+     }
+-    if ui.button("Link…").clicked() {
++    if ui.button(crate::words::t("Link…")).clicked() {
+         app.dialog = Some(crate::dialogs::Dialog::new("hyperlink"));
+         ui.close();
+     }
+-    if ui.button("Edit Alt Text…").clicked() {
++    if ui.button(crate::words::t("Edit Alt Text…")).clicked() {
+         app.dialog = Some(crate::dialogs::Dialog::new("altText"));
+         ui.close();
+     }
+-    if ui.button("Set as Default Shape").clicked() {
++    if ui.button(crate::words::t("Set as Default Shape")).clicked() {
+         let _ = app.run("shape.setDefault", json!({}));
+         ui.close();
+     }
+-    if ui.button("Size and Position…").clicked() {
++    if ui.button(crate::words::t("Size and Position…")).clicked() {
+         let _ = app.run("shape.sizePosition", json!({}));
+         ui.close();
+     }
+-    if ui.button("Format Shape…").clicked() {
++    if ui.button(crate::words::t("Format Shape…")).clicked() {
+         let _ = app.run("view.pane", json!({"pane": "format"}));
+         ui.close();
+     }
+@@ -276,26 +276,26 @@ fn slide_items(app: &mut SlideApp, ui: &mut egui::Ui) {
+     });
+     ui.menu_button("Grid and Guides", |ui| {
+         let mut on = app.ui.guides;
+-        if ui.checkbox(&mut on, "Guides").clicked() {
++        if ui.checkbox(&mut on, crate::words::t("Guides")).clicked() {
+             let _ = app.run("view.guides", json!({"on": on}));
+         }
+         for (label, vertical) in [("Add Vertical Guide", true), ("Add Horizontal Guide", false)] {
+-            if ui.button(label).clicked() {
++            if ui.button(crate::words::t(label)).clicked() {
+                 let _ = app.run("guide.add", json!({"vertical": vertical}));
+                 let _ = app.run("view.guides", json!({"on": true}));
+                 ui.close();
+             }
+         }
+     });
+-    if ui.button("Reset Slide").clicked() {
++    if ui.button(crate::words::t("Reset Slide")).clicked() {
+         let _ = app.run("slide.reset", json!({}));
+         ui.close();
+     }
+-    if ui.button("Format Background…").clicked() {
++    if ui.button(crate::words::t("Format Background…")).clicked() {
+         let _ = app.run("view.pane", json!({"pane": "background"}));
+         ui.close();
+     }
+-    if ui.button("New Comment").clicked() {
++    if ui.button(crate::words::t("New Comment")).clicked() {
+         app.dialog = Some(crate::dialogs::Dialog::new("comment"));
+         ui.close();
+     }
+diff --git a/crates/ui-egui/src/control.rs b/crates/ui-egui/src/control.rs
+index 451a6fd..e72eb0b 100644
+--- a/crates/ui-egui/src/control.rs
++++ b/crates/ui-egui/src/control.rs
+@@ -290,6 +290,10 @@ pub fn handle(app: &mut SlideApp, ctx: &egui::Context, req: &ControlRequest) ->
+             if let Some(prompt) = p.get("notesPrompt") {
+                 crate::status::set_notes_prompt(prompt.as_str());
+             }
++            // The interface's language, where the app keeps a table of its words (`words.rs`).
++            if let Some(language) = s("language") {
++                crate::words::set_language(language);
++            }
+             if let Some(ft) = s("formatTab") {
+                 app.ui.format_tab = ft.to_string();
+             }
+diff --git a/crates/ui-egui/src/dialogs.rs b/crates/ui-egui/src/dialogs.rs
+index c00c4ee..22c2b92 100644
+--- a/crates/ui-egui/src/dialogs.rs
++++ b/crates/ui-egui/src/dialogs.rs
+@@ -86,7 +86,7 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
+     };
+     let mut open = true;
+     let mut close = false;
+-    let mut window = egui::Window::new(title(&d.id))
++    let mut window = egui::Window::new(crate::words::t(title(&d.id)))
+         .id(egui::Id::unique(("dialog", d.id.clone())))
+         .collapsible(false)
+         .resizable(false)
+@@ -134,6 +134,7 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
+ }
+ 
+ fn buttons(ui: &mut Ui, ok_label: &str) -> (bool, bool) {
++    let ok_label = crate::words::t(ok_label);
+     let mut ok = false;
+     let mut cancel = false;
+     ui.add_space(8.0);
+@@ -144,7 +145,7 @@ fn buttons(ui: &mut Ui, ok_label: &str) -> (bool, bool) {
+         {
+             ok = true;
+         }
+-        if ui.add(egui::Button::new("Cancel").min_size(vec2(72.0, 24.0))).clicked() {
++        if ui.add(egui::Button::new(crate::words::t("Cancel")).min_size(vec2(72.0, 24.0))).clicked() {
+             cancel = true;
+         }
+     });
+@@ -154,17 +155,19 @@ fn buttons(ui: &mut Ui, ok_label: &str) -> (bool, bool) {
+ /// Draw a labelled single-line field bound to `key`, falling back to `default`, and store the
+ /// edited value in the dialog.
+ fn field(ui: &mut Ui, d: &mut Dialog, label: &str, key: &str, default: &str) {
++    let label = crate::words::t(label);
+     let mut v = d.get(key, default);
+     ui.horizontal(|ui| {
+-        let l = ui.add_sized(vec2(120.0, 20.0), egui::Label::new(label));
++        let l = ui.add_sized(vec2(120.0, 20.0), egui::Label::new(crate::words::t(label)));
+         ui.add(egui::TextEdit::singleline(&mut v).desired_width(180.0)).labelled_by(l.id);
+     });
+     d.fields.insert(key.into(), v);
+ }
+ 
+ fn check(ui: &mut Ui, d: &mut Dialog, label: &str, key: &str, default: bool) -> bool {
++    let label = crate::words::t(label);
+     let mut v = d.get(key, if default { "1" } else { "0" }) == "1";
+-    ui.checkbox(&mut v, label);
++    ui.checkbox(&mut v, crate::words::t(label));
+     d.fields.insert(key.into(), if v { "1".into() } else { "0".into() });
+     v
+ }
+@@ -199,9 +202,10 @@ fn exact_of(d: &Dialog, key: &str) -> Option<f64> {
+ 
+ /// Draw a labelled single-line text row bound to a dialog key and store the edited value.
+ fn text_row(ui: &mut Ui, d: &mut Dialog, label: &str, key: &str) {
++    let label = crate::words::t(label);
+     let mut v = field_of(d, key);
+     ui.horizontal(|ui| {
+-        let l = ui.add_sized(vec2(148.0, 20.0), egui::Label::new(label));
++        let l = ui.add_sized(vec2(148.0, 20.0), egui::Label::new(crate::words::t(label)));
+         ui.add(egui::TextEdit::singleline(&mut v).desired_width(96.0)).labelled_by(l.id);
+     });
+     d.fields.insert(key.into(), v);
+@@ -267,11 +271,12 @@ fn color_label(v: &Value) -> String {
+ /// Draw a uniquely identified accessible choice combo box and store the selected key;
+ /// the caller supplies the visible label.
+ fn choice(ui: &mut Ui, d: &mut Dialog, salt: &str, name: &str, key: &str, choices: &[(&str, &str)]) {
++    let name = crate::words::t(name);
+     let cur = d.get(key, "");
+-    let label = choices.iter().find(|(v, _)| *v == cur).map(|(_, l)| *l).unwrap_or(cur.as_str());
+-    let combo = egui::ComboBox::from_id_salt(salt).selected_text(label).width(140.0).show_ui(ui, |ui| {
++    let label = choices.iter().find(|(v, _)| *v == cur).map(|(_, l)| crate::words::t(l)).unwrap_or(cur.as_str());
++    let combo = egui::ComboBox::from_id_salt(salt).selected_text(crate::words::t(label)).width(140.0).show_ui(ui, |ui| {
+         for (v, l) in choices {
+-            if ui.selectable_label(cur == *v, *l).clicked() {
++            if ui.selectable_label(cur == *v, crate::words::t(l)).clicked() {
+                 d.fields.insert((*key).into(), (*v).into());
+             }
+         }
+@@ -280,8 +285,9 @@ fn choice(ui: &mut Ui, d: &mut Dialog, salt: &str, name: &str, key: &str, choice
+ }
+ 
+ fn labeled_text(ui: &mut Ui, d: &mut Dialog, label: &str, key: &str, width: f32) -> String {
++    let label = crate::words::t(label);
+     let mut v = d.get(key, "");
+-    let l = ui.label(label);
++    let l = ui.label(crate::words::t(label));
+     ui.add(egui::TextEdit::singleline(&mut v).desired_width(width)).labelled_by(l.id);
+     d.fields.insert(key.into(), v.clone());
+     v
+diff --git a/crates/ui-egui/src/dialogs/body.rs b/crates/ui-egui/src/dialogs/body.rs
+index c61452f..8215d73 100644
+--- a/crates/ui-egui/src/dialogs/body.rs
++++ b/crates/ui-egui/src/dialogs/body.rs
+@@ -99,17 +99,18 @@ fn dlg_slide_size(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         put_slide_dim(d, "w", cur.width, ppu);
+         put_slide_dim(d, "h", cur.height, ppu);
+     }
+-    let label = ui.label("Slides sized for:");
++    let label = ui.label(crate::words::t("Slides sized for:"));
+     let preset = d.get("preset", "");
+-    let combo = egui::ComboBox::from_id_salt("sizes").selected_text(if preset.is_empty() { "Custom" } else { &preset }).show_ui(ui, |ui| {
+-        for (label, w, h) in deckcraft_model::defaults::SLIDE_SIZES {
+-            if ui.selectable_label(preset == *label, *label).clicked() {
+-                d.fields.insert("preset".into(), label.to_string());
+-                put_slide_dim(d, "w", *w, ppu);
+-                put_slide_dim(d, "h", *h, ppu);
++    let combo =
++        egui::ComboBox::from_id_salt("sizes").selected_text(crate::words::t(if preset.is_empty() { "Custom" } else { &preset })).show_ui(ui, |ui| {
++            for (label, w, h) in deckcraft_model::defaults::SLIDE_SIZES {
++                if ui.selectable_label(preset == *label, crate::words::t(label)).clicked() {
++                    d.fields.insert("preset".into(), label.to_string());
++                    put_slide_dim(d, "w", *w, ppu);
++                    put_slide_dim(d, "h", *h, ppu);
++                }
+             }
+-        }
+-    });
++        });
+     let _ = combo.response.labelled_by(label.id);
+     let abbr = unit_abbr(len);
+     let (w_seed, h_seed) = (field_of(d, "w"), field_of(d, "h"));
+@@ -117,9 +118,9 @@ fn dlg_slide_size(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     field(ui, d, &format!("Height ({abbr}):"), "h", &h_seed);
+     let (w, h) = (slide_dim_points(d, "w", ppu, cur.width), slide_dim_points(d, "h", ppu, cur.height));
+     ui.horizontal(|ui| {
+-        ui.label("Orientation:");
+-        let portrait = ui.radio(h > w, "Portrait").clicked();
+-        let landscape = ui.radio(w >= h, "Landscape").clicked();
++        ui.label(crate::words::t("Orientation:"));
++        let portrait = ui.radio(h > w, crate::words::t("Portrait")).clicked();
++        let landscape = ui.radio(w >= h, crate::words::t("Landscape")).clicked();
+         // Picking the other orientation swaps the width and height fields.
+         if portrait && w > h || landscape && h > w {
+             put_slide_dim(d, "w", h, ppu);
+@@ -148,7 +149,7 @@ fn dlg_header_footer(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let label = rows.iter().find(|(k, _)| *k == fmt).map(|(_, s)| s.clone()).unwrap_or_else(|| fmt.clone());
+     ui.add_enabled_ui(date && automatic, |ui| {
+         ui.horizontal(|ui| {
+-            ui.label("  Format:");
++            ui.label(crate::words::t("  Format:"));
+             egui::ComboBox::from_id_salt("hf-date-format").selected_text(label).width(200.0).show_ui(ui, |ui| {
+                 for (kind, sample) in &rows {
+                     if ui.selectable_label(fmt == *kind, sample).clicked() {
+@@ -166,9 +167,9 @@ fn dlg_header_footer(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let mut apply_all = false;
+     let mut apply = false;
+     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+-        apply_all = ui.button("Apply to All").clicked();
+-        apply = ui.button("Apply").clicked();
+-        if ui.button("Cancel").clicked() {
++        apply_all = ui.button(crate::words::t("Apply to All")).clicked();
++        apply = ui.button(crate::words::t("Apply")).clicked();
++        if ui.button(crate::words::t("Cancel")).clicked() {
+             d.fields.insert("cancel".into(), "1".into());
+         }
+     });
+@@ -198,13 +199,13 @@ fn dlg_hyperlink(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let slide_default = seed.slide.to_string();
+     let mode = d.get("mode", seed.mode);
+     ui.horizontal(|ui| {
+-        if ui.selectable_label(mode == "url", "Web Page or File").clicked() {
++        if ui.selectable_label(mode == "url", crate::words::t("Web Page or File")).clicked() {
+             d.fields.insert("mode".into(), "url".into());
+         }
+-        if ui.selectable_label(mode == "slide", "This Document").clicked() {
++        if ui.selectable_label(mode == "slide", crate::words::t("This Document")).clicked() {
+             d.fields.insert("mode".into(), "slide".into());
+         }
+-        if ui.selectable_label(mode == "email", "Email Address").clicked() {
++        if ui.selectable_label(mode == "email", crate::words::t("Email Address")).clicked() {
+             d.fields.insert("mode".into(), "email".into());
+         }
+     });
+@@ -245,13 +246,13 @@ fn dlg_hyperlink(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+ fn dlg_setup_show(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let sh = app.session.active().map(|s| s.doc.show.clone()).unwrap_or_default();
+     let ty = d.get("type", &sh.show_type);
+-    ui.label("Show type");
++    ui.label(crate::words::t("Show type"));
+     for (l, v) in [
+         ("Presented by a speaker (full screen)", "speaker"),
+         ("Browsed by an individual (window)", "browsed"),
+         ("Browsed at a kiosk (full screen)", "kiosk"),
+     ] {
+-        if ui.radio(ty == v, l).clicked() {
++        if ui.radio(ty == v, crate::words::t(l)).clicked() {
+             d.fields.insert("type".into(), v.into());
+         }
+     }
+@@ -262,10 +263,10 @@ fn dlg_setup_show(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let kc = check(ui, d, "Keep mouse cursor visible", "kc", app.ui.show_keep_cursor);
+     let names: Vec<String> = app.session.active().map(|s| s.doc.custom_shows.iter().map(|c| c.name.clone()).collect()).unwrap_or_default();
+     let chosen = d.fields.entry("custom".into()).or_insert_with(|| sh.custom_show.clone().unwrap_or_default()).clone();
+-    let field = ui.label("Slides");
++    let field = ui.label(crate::words::t("Slides"));
+     let label = if chosen.is_empty() { "All slides".to_string() } else { chosen.clone() };
+-    let combo = egui::ComboBox::from_id_salt("setup_custom").selected_text(label).show_ui(ui, |ui| {
+-        if ui.selectable_label(chosen.is_empty(), "All slides").clicked() {
++    let combo = egui::ComboBox::from_id_salt("setup_custom").selected_text(crate::words::t(&label)).show_ui(ui, |ui| {
++        if ui.selectable_label(chosen.is_empty(), crate::words::t("All slides")).clicked() {
+             d.fields.insert("custom".into(), String::new());
+         }
+         for n in &names {
+@@ -294,19 +295,20 @@ fn dlg_quit(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+     }
+     let what = if names.len() == 1 { format!("“{}”", names[0]) } else { format!("{} presentations", names.len()) };
+     ui.label(egui::RichText::new(format!("Do you want to save the changes you made to {what}?")).strong());
+-    ui.label("Your changes will be lost if you don't save them.");
++    ui.label(crate::words::t("Your changes will be lost if you don't save them."));
+     ui.add_space(8.0);
+     let mut done = false;
+     ui.horizontal(|ui| {
+         let t = Tokens::get(ui.ctx());
+-        if ui.add(egui::Button::new("Don't Save").min_size(vec2(84.0, 24.0))).clicked() {
++        if ui.add(egui::Button::new(crate::words::t("Don't Save")).min_size(vec2(84.0, 24.0))).clicked() {
+             let _ = app.session.execute("file.recovery.discard", &json!({}));
+             app.quit_confirmed = true;
+             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+             done = true;
+         }
+         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+-            let save = ui.add(egui::Button::new(egui::RichText::new("Save").color(t.accent_text)).fill(t.accent).min_size(vec2(72.0, 24.0)));
++            let save = ui
++                .add(egui::Button::new(egui::RichText::new(crate::words::t("Save")).color(t.accent_text)).fill(t.accent).min_size(vec2(72.0, 24.0)));
+             if save.clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                 if app.save_all() {
+                     app.quit_confirmed = true;
+@@ -314,7 +316,7 @@ fn dlg_quit(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+                 }
+                 done = true;
+             }
+-            if ui.add(egui::Button::new("Cancel").min_size(vec2(72.0, 24.0))).clicked() {
++            if ui.add(egui::Button::new(crate::words::t("Cancel")).min_size(vec2(72.0, 24.0))).clicked() {
+                 done = true;
+             }
+         });
+@@ -326,17 +328,18 @@ fn dlg_close(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+     // File › Close and Ctrl+W on a presentation with unsaved changes.
+     let Some(name) = app.session.active().map(|d| d.title()) else { return true };
+     ui.label(egui::RichText::new(format!("Do you want to save the changes you made to “{name}”?")).strong());
+-    ui.label("Your changes will be lost if you don't save them.");
++    ui.label(crate::words::t("Your changes will be lost if you don't save them."));
+     ui.add_space(8.0);
+     let mut done = false;
+     ui.horizontal(|ui| {
+         let t = Tokens::get(ui.ctx());
+-        if ui.add(egui::Button::new("Don't Save").min_size(vec2(84.0, 24.0))).clicked() {
++        if ui.add(egui::Button::new(crate::words::t("Don't Save")).min_size(vec2(84.0, 24.0))).clicked() {
+             run(app, "file.close", json!({}));
+             done = true;
+         }
+         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+-            let save = ui.add(egui::Button::new(egui::RichText::new("Save").color(t.accent_text)).fill(t.accent).min_size(vec2(72.0, 24.0)));
++            let save = ui
++                .add(egui::Button::new(egui::RichText::new(crate::words::t("Save")).color(t.accent_text)).fill(t.accent).min_size(vec2(72.0, 24.0)));
+             if save.clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                 app.save();
+                 // In the browser a save is a download: the presentation stays "unsaved". A page
+@@ -347,7 +350,7 @@ fn dlg_close(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+                 }
+                 done = true;
+             }
+-            if ui.add(egui::Button::new("Cancel").min_size(vec2(72.0, 24.0))).clicked() {
++            if ui.add(egui::Button::new(crate::words::t("Cancel")).min_size(vec2(72.0, 24.0))).clicked() {
+                 done = true;
+             }
+         });
+@@ -357,7 +360,7 @@ fn dlg_close(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+ 
+ fn dlg_comment(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let mut v = d.get("text", "");
+-    ui.add(egui::TextEdit::multiline(&mut v).hint_text("Comment").desired_rows(4).desired_width(320.0));
++    ui.add(egui::TextEdit::multiline(&mut v).hint_text(crate::words::t("Comment")).desired_rows(4).desired_width(320.0));
+     d.fields.insert("text".into(), v.clone());
+     let (ok, cancel) = buttons(ui, "Post");
+     if ok && !v.trim().is_empty() {
+@@ -374,7 +377,7 @@ fn dlg_bullets(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let tab = d.get("tab", if numbered { "numbered" } else { "bulleted" });
+     ui.horizontal(|ui| {
+         for (k, l) in [("bulleted", "Bulleted"), ("numbered", "Numbered")] {
+-            if ui.selectable_label(tab == k, l).clicked() {
++            if ui.selectable_label(tab == k, crate::words::t(l)).clicked() {
+                 d.fields.insert("tab".into(), k.into());
+             }
+         }
+@@ -399,7 +402,7 @@ fn dlg_bullets(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         for (i, (k, l)) in styles.iter().enumerate() {
+             let r = ui.add_sized(
+                 vec2(if tab == "numbered" { 88.0 } else { 44.0 }, 40.0),
+-                egui::Button::selectable(current == *k, egui::RichText::new(*l).size(16.0)),
++                egui::Button::selectable(current == *k, egui::RichText::new(crate::words::t(l)).size(16.0)),
+             );
+             if r.clicked() {
+                 d.fields.insert(style_key.into(), (*k).into());
+@@ -427,12 +430,12 @@ fn dlg_bullets(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     ];
+     let color = d.get("color", "");
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(120.0, 20.0), egui::Label::new("Color:"));
++        let field = ui.add_sized(vec2(120.0, 20.0), egui::Label::new(crate::words::t("Color:")));
+         let combo = egui::ComboBox::from_id_salt("bullet-color")
+             .selected_text(colors.iter().find(|c| c.0 == color).map_or("Automatic", |c| c.1))
+             .show_ui(ui, |ui| {
+                 for (k, l) in colors {
+-                    if ui.selectable_label(color == k, l).clicked() {
++                    if ui.selectable_label(color == k, crate::words::t(l)).clicked() {
+                         d.fields.insert("color".into(), k.into());
+                     }
+                 }
+@@ -440,7 +443,7 @@ fn dlg_bullets(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         let _ = combo.response.labelled_by(field.id);
+     });
+     ui.horizontal(|ui| {
+-        if ui.button("None").on_hover_text("Remove bullets and numbering").clicked() {
++        if ui.button(crate::words::t("None")).on_hover_text(crate::words::t("Remove bullets and numbering")).clicked() {
+             d.fields.insert("none".into(), "1".into());
+         }
+     });
+@@ -501,7 +504,7 @@ fn dlg_action(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     };
+     ui.horizontal(|ui| {
+         for (k, l) in [("click", "Mouse Click"), ("hover", "Mouse Over")] {
+-            if ui.selectable_label(tab == k, l).clicked() && tab != k {
++            if ui.selectable_label(tab == k, crate::words::t(l)).clicked() && tab != k {
+                 d.fields.clear();
+                 d.fields.insert("tab".into(), k.into());
+             }
+@@ -512,13 +515,13 @@ fn dlg_action(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let kind = d.get("kind", cur_kind);
+     let hyperlink = !matches!(kind.as_str(), "none" | "program" | "playMedia");
+     let pick = |d: &mut Dialog, ui: &mut Ui, k: &str, l: &str| {
+-        if ui.radio(d.get("kind", cur_kind) == k, l).clicked() {
++        if ui.radio(d.get("kind", cur_kind) == k, crate::words::t(l)).clicked() {
+             d.fields.insert("kind".into(), k.into());
+         }
+     };
+     pick(d, ui, "none", "None");
+     ui.horizontal(|ui| {
+-        let field = ui.radio(hyperlink, "Hyperlink to:");
++        let field = ui.radio(hyperlink, crate::words::t("Hyperlink to:"));
+         if field.clicked() && !hyperlink {
+             d.fields.insert("kind".into(), "next".into());
+         }
+@@ -535,9 +538,9 @@ fn dlg_action(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         ];
+         let shown = targets.iter().find(|t| t.0 == kind).map_or("Next Slide", |t| t.1);
+         ui.add_enabled_ui(hyperlink, |ui| {
+-            let combo = egui::ComboBox::from_id_salt("action-target").selected_text(shown).show_ui(ui, |ui| {
++            let combo = egui::ComboBox::from_id_salt("action-target").selected_text(crate::words::t(shown)).show_ui(ui, |ui| {
+                 for (k, l) in targets {
+-                    if ui.selectable_label(kind == k, l).clicked() {
++                    if ui.selectable_label(kind == k, crate::words::t(l)).clicked() {
+                         d.fields.insert("kind".into(), k.into());
+                     }
+                 }
+@@ -560,7 +563,7 @@ fn dlg_action(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         }
+         "customShow" => {
+             if shows.is_empty() {
+-                ui.label("This presentation has no custom shows (Slide Show ▸ Custom Slide Show).");
++                ui.label(crate::words::t("This presentation has no custom shows (Slide Show ▸ Custom Slide Show)."));
+             }
+             let sel = d.get("arg", if cur_kind == "customShow" { &cur_arg } else { shows.first().map_or("", String::as_str) });
+             for n in &shows {
+@@ -605,9 +608,9 @@ fn dlg_alt_text(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             (cur, deco)
+         })
+         .unwrap_or_default();
+-    ui.label("How would you describe this object and its context to someone who is blind or has low vision?");
++    ui.label(crate::words::t("How would you describe this object and its context to someone who is blind or has low vision?"));
+     let mut v = d.get("text", &cur);
+-    ui.add(egui::TextEdit::multiline(&mut v).hint_text("Alt text").desired_rows(4).desired_width(340.0));
++    ui.add(egui::TextEdit::multiline(&mut v).hint_text(crate::words::t("Alt text")).desired_rows(4).desired_width(340.0));
+     d.fields.insert("text".into(), v.clone());
+     let deco = check(ui, d, "Mark as decorative", "deco", deco_now);
+     let (ok, cancel) = buttons(ui, "OK");
+@@ -618,9 +621,9 @@ fn dlg_alt_text(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+ }
+ 
+ fn dlg_outline(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+-    ui.label("Paste or type an outline. Unindented lines become slide titles; tab-indented lines become bullets.");
++    ui.label(crate::words::t("Paste or type an outline. Unindented lines become slide titles; tab-indented lines become bullets."));
+     let mut v = d.get("text", "");
+-    ui.add(egui::TextEdit::multiline(&mut v).hint_text("Outline").desired_rows(10).desired_width(380.0).code_editor());
++    ui.add(egui::TextEdit::multiline(&mut v).hint_text(crate::words::t("Outline")).desired_rows(10).desired_width(380.0).code_editor());
+     d.fields.insert("text".into(), v.clone());
+     let (ok, cancel) = buttons(ui, "Insert");
+     if ok {
+@@ -648,12 +651,12 @@ fn dlg_reuse_slides(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     // Unticked slides are remembered by index; everything starts ticked.
+     let off = |d: &Dialog, i: usize| d.fields.get(&format!("off{i}")).is_some_and(|v| v == "1");
+     ui.horizontal(|ui| {
+-        if ui.small_button("Select All").clicked() {
++        if ui.small_button(crate::words::t("Select All")).clicked() {
+             for (i, _) in &slides {
+                 d.fields.remove(&format!("off{i}"));
+             }
+         }
+-        if ui.small_button("Select None").clicked() {
++        if ui.small_button(crate::words::t("Select None")).clicked() {
+             for (i, _) in &slides {
+                 d.fields.insert(format!("off{i}"), "1".into());
+             }
+@@ -673,7 +676,7 @@ fn dlg_reuse_slides(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         }
+     });
+     let mut keep = d.params.get("keep").and_then(Value::as_bool).unwrap_or(false);
+-    if ui.checkbox(&mut keep, "Keep source formatting").changed()
++    if ui.checkbox(&mut keep, crate::words::t("Keep source formatting")).changed()
+         && let Some(o) = d.params.as_object_mut()
+     {
+         o.insert("keep".into(), json!(keep));
+@@ -711,7 +714,7 @@ fn dlg_rename_section(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+ /// outline, animated GIF, RTF) and its options; Export hands them to [`SlideApp::export_as`].
+ /// Returns true when the dialog should close.
+ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+-    ui.label("Export the presentation as:");
++    ui.label(crate::words::t("Export the presentation as:"));
+     let fmt = d.get("fmt", "pdf");
+     for (l, f) in [
+         ("PDF document (.pdf)", "pdf"),
+@@ -724,7 +727,7 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         ("Animated GIF (.gif)", "gif"),
+         ("Outline/RTF (.rtf)", "rtf"),
+     ] {
+-        if ui.radio(fmt == f, l).clicked() {
++        if ui.radio(fmt == f, crate::words::t(l)).clicked() {
+             d.fields.insert("fmt".into(), f.into());
+         }
+     }
+@@ -732,9 +735,9 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     if fmt == "pdf" {
+         ui.add_space(4.0);
+         ui.horizontal(|ui| {
+-            let field = ui.label("Print layout:");
++            let field = ui.label(crate::words::t("Print layout:"));
+             let combo = egui::ComboBox::from_id_salt("pdf_layout")
+-                .selected_text(match pdf_layout.as_str() {
++                .selected_text(crate::words::t(match pdf_layout.as_str() {
+                     "notes" => "Notes Pages",
+                     "h1" => "Handouts (1 slide per page)",
+                     "h2" => "Handouts (2 slides per page)",
+@@ -743,7 +746,7 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+                     "h6" => "Handouts (6 slides per page)",
+                     "h9" => "Handouts (9 slides per page)",
+                     _ => "Full Page Slides",
+-                })
++                }))
+                 .show_ui(ui, |ui| {
+                     for (k, l) in [
+                         ("slides", "Full Page Slides"),
+@@ -755,7 +758,7 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+                         ("h6", "Handouts (6 slides per page)"),
+                         ("h9", "Handouts (9 slides per page)"),
+                     ] {
+-                        if ui.selectable_label(pdf_layout == k, l).clicked() {
++                        if ui.selectable_label(pdf_layout == k, crate::words::t(l)).clicked() {
+                             d.fields.insert("pdfLayout".into(), k.into());
+                         }
+                     }
+@@ -763,7 +766,7 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             let _ = combo.response.labelled_by(field.id);
+         });
+         let mut hidden = d.get("pdfHidden", "false") == "true";
+-        if ui.checkbox(&mut hidden, "Include hidden slides").changed() {
++        if ui.checkbox(&mut hidden, crate::words::t("Include hidden slides")).changed() {
+             d.fields.insert("pdfHidden".into(), hidden.to_string());
+         }
+     }
+@@ -772,8 +775,8 @@ fn dlg_export(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         ui.add_space(4.0);
+         let mut clear = d.get("pngTransparent", "false") == "true";
+         if ui
+-            .checkbox(&mut clear, "Transparent background")
+-            .on_hover_text("Leave the slide background out: only what is on the slide is drawn")
++            .checkbox(&mut clear, crate::words::t("Transparent background"))
++            .on_hover_text(crate::words::t("Leave the slide background out: only what is on the slide is drawn"))
+             .changed()
+         {
+             d.fields.insert("pngTransparent".into(), clear.to_string());
+@@ -817,7 +820,7 @@ fn dlg_replace_fonts(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let mut from = d.get("from", used.first().map(String::as_str).unwrap_or(""));
+     let mut to = d.get("to", "");
+     egui::Grid::new("replace_fonts").num_columns(2).spacing(vec2(10.0, 8.0)).show(ui, |ui| {
+-        let field = ui.label("Replace:");
++        let field = ui.label(crate::words::t("Replace:"));
+         let combo = egui::ComboBox::from_id_salt("rf_from").width(240.0).selected_text(from.clone()).show_ui(ui, |ui| {
+             for f in &used {
+                 ui.selectable_value(&mut from, f.clone(), f);
+@@ -825,9 +828,9 @@ fn dlg_replace_fonts(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         });
+         let _ = combo.response.labelled_by(field.id);
+         ui.end_row();
+-        ui.label("With:");
++        ui.label(crate::words::t("With:"));
+         ui.vertical(|ui| {
+-            ui.add(egui::TextEdit::singleline(&mut to).desired_width(240.0).hint_text("Font name"));
++            ui.add(egui::TextEdit::singleline(&mut to).desired_width(240.0).hint_text(crate::words::t("Font name")));
+             let needle = to.trim().to_lowercase();
+             egui::ScrollArea::vertical().max_height(140.0).id_salt("rf_list").show(ui, |ui| {
+                 for f in crate::ribbon::font_families(app).iter().filter(|f| needle.is_empty() || f.to_lowercase().contains(&needle)).take(200) {
+@@ -857,7 +860,7 @@ fn dlg_replace_fonts(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+ }
+ 
+ fn dlg_symbol(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+-    ui.label("Click a symbol to insert it at the insertion point.");
++    ui.label(crate::words::t("Click a symbol to insert it at the insertion point."));
+     let groups: [(&str, &str); 6] = [
+         ("Punctuation", "–—‘’“”…•·§¶†‡‰′″‹›«»¡¿"),
+         ("Currency", "$€£¥¢₹₩₽₺₿"),
+@@ -884,9 +887,9 @@ fn dlg_symbol(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+ }
+ 
+ fn dlg_equation(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+-    ui.label("Type an equation in linear form (e.g. a^2+b^2=c^2, x=(-b±√(b^2-4ac))/2a).");
++    ui.label(crate::words::t("Type an equation in linear form (e.g. a^2+b^2=c^2, x=(-b±√(b^2-4ac))/2a)."));
+     let mut v = d.get("eq", "");
+-    ui.add(egui::TextEdit::singleline(&mut v).hint_text("Equation").desired_width(340.0).font(theme::font(15.0)));
++    ui.add(egui::TextEdit::singleline(&mut v).hint_text(crate::words::t("Equation")).desired_width(340.0).font(theme::font(15.0)));
+     d.fields.insert("eq".into(), v.clone());
+     let (ok, cancel) = buttons(ui, "Insert");
+     if ok && !v.is_empty() {
+@@ -910,10 +913,10 @@ fn dlg_paste_special(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     ];
+     let has_shapes = !app.session.clipboard.shapes.is_empty();
+     let mut cur = d.get("as", "destinationTheme");
+-    ui.label("As:");
++    ui.label(crate::words::t("As:"));
+     for (id, label) in OPTS {
+         let ok = has_shapes || matches!(id, "destinationTheme" | "text");
+-        ui.add_enabled_ui(ok, |ui| ui.radio_value(&mut cur, id.to_string(), label));
++        ui.add_enabled_ui(ok, |ui| ui.radio_value(&mut cur, id.to_string(), crate::words::t(label)));
+     }
+     d.fields.insert("as".into(), cur.clone());
+     let (ok, cancel) = buttons(ui, "OK");
+@@ -932,16 +935,21 @@ fn dlg_spelling(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let info = app.session.execute("review.dictionary", &json!({})).unwrap_or_default();
+     let available = info.get("available").and_then(Value::as_bool).unwrap_or(false);
+     match info.get("found").and_then(Value::as_str) {
+-        Some(f) if available => ui.label(egui::RichText::new(format!("Dictionary: {}", f.rsplit(['/', '\\']).next().unwrap_or(f))).small().weak()),
+-        _ if available => {
+-            ui.label(egui::RichText::new(format!("Dictionary: {}", info.get("lang").and_then(Value::as_str).unwrap_or(""))).small().weak())
++        Some(f) if available => {
++            ui.label(egui::RichText::new(crate::words::tf("Dictionary: {}", &[f.rsplit(['/', '\\']).next().unwrap_or(f)])).small().weak())
+         }
++        _ if available => ui
++            .label(egui::RichText::new(crate::words::tf("Dictionary: {}", &[info.get("lang").and_then(Value::as_str).unwrap_or("")])).small().weak()),
+         // Said to the person checking, not to whoever installs dictionaries: no language code, no
+         // file names and no folder of the computer the program runs on.
+-        _ => ui.label(egui::RichText::new("No dictionary for this language is installed, so only common misspellings are found.").small().weak()),
++        _ => ui.label(
++            egui::RichText::new(crate::words::t("No dictionary for this language is installed, so only common misspellings are found."))
++                .small()
++                .weak(),
++        ),
+     };
+     if list.is_empty() {
+-        ui.label("The spelling check is complete. No issues found.");
++        ui.label(crate::words::t("The spelling check is complete. No issues found."));
+     }
+     let mut add_ignore = None;
+     egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+@@ -950,15 +958,15 @@ fn dlg_spelling(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             let slide = item.get("slide").cloned().unwrap_or_default();
+             let shape = item.get("shape").cloned().unwrap_or_default();
+             ui.horizontal(|ui| {
+-                ui.label(format!("Slide {}: “{w}”", slide.as_u64().unwrap_or(0) + 1));
+-                if ui.small_button("Go to").clicked() {
++                ui.label(crate::words::tf("Slide {}: “{}”", &[&(slide.as_u64().unwrap_or(0) + 1).to_string(), w]));
++                if ui.small_button(crate::words::t("Go to")).clicked() {
+                     let _ = app.run("slide.go", json!({"index": slide}));
+                     let _ = app.run("edit.select", json!({"ids": [shape]}));
+                 }
+-                if ui.small_button("Ignore All").clicked() {
++                if ui.small_button(crate::words::t("Ignore All")).clicked() {
+                     add_ignore = Some(w.to_string());
+                 }
+-                if ui.small_button("Add to Dictionary").clicked()
++                if ui.small_button(crate::words::t("Add to Dictionary")).clicked()
+                     && let Err(e) = app.session.execute("review.addToDictionary", &json!({"word": w}))
+                 {
+                     app.set_status(e.to_string());
+@@ -972,8 +980,8 @@ fn dlg_spelling(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             if item.get("repeated").and_then(Value::as_bool).unwrap_or(false) && !item.get("notes").and_then(Value::as_bool).unwrap_or(false) {
+                 ui.horizontal(|ui| {
+                     ui.add_space(16.0);
+-                    ui.label(egui::RichText::new("Repeated word").weak());
+-                    if ui.small_button("Delete Repeated Word").clicked() {
++                    ui.label(egui::RichText::new(crate::words::t("Repeated word")).weak());
++                    if ui.small_button(crate::words::t("Delete Repeated Word")).clicked() {
+                         let from = item.get("deleteFrom").and_then(Value::as_u64).unwrap_or(0) as usize;
+                         let end = item.get("end").and_then(Value::as_u64).unwrap_or(0) as usize;
+                         let para = item.get("para").and_then(Value::as_u64).unwrap_or(0) as usize;
+@@ -1001,9 +1009,9 @@ fn dlg_spelling(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             if !sug.is_empty() {
+                 ui.horizontal_wrapped(|ui| {
+                     ui.add_space(16.0);
+-                    ui.label(egui::RichText::new("Change to:").weak());
++                    ui.label(egui::RichText::new(crate::words::t("Change to:")).weak());
+                     for to in &sug {
+-                        let r = ui.small_button(to.as_str()).on_hover_text("Click to change this one; Shift-click to change all");
++                        let r = ui.small_button(to.as_str()).on_hover_text(crate::words::t("Click to change this one; Shift-click to change all"));
+                         if r.clicked() {
+                             let all = ui.input(|i| i.modifiers.shift);
+                             if item.get("notes").and_then(Value::as_bool).unwrap_or(false) {
+@@ -1060,7 +1068,7 @@ fn dlg_accessibility(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+     let v = app.session.execute("review.accessibility", &json!({})).unwrap_or_default();
+     let list = v.as_array().cloned().unwrap_or_default();
+     if list.is_empty() {
+-        ui.label("No accessibility issues found. People with disabilities should not have difficulty reading this document.");
++        ui.label(crate::words::t("No accessibility issues found. People with disabilities should not have difficulty reading this document."));
+     }
+     egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+         for item in &list {
+@@ -1071,7 +1079,7 @@ fn dlg_accessibility(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
+                     item.get("issue").and_then(Value::as_str).unwrap_or(""),
+                     item.get("name").and_then(Value::as_str).map(|n| format!(" — {n}")).unwrap_or_default()
+                 ));
+-                if ui.small_button("Go to").clicked() {
++                if ui.small_button(crate::words::t("Go to")).clicked() {
+                     let _ = app.run("slide.go", json!({"index": item.get("slide").cloned().unwrap_or_default()}));
+                     if let Some(id) = item.get("shape") {
+                         let _ = app.run("edit.select", json!({"ids": [id]}));
+@@ -1093,12 +1101,12 @@ fn dlg_language(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let has_sel = deckcraft_engine::cmd::has_text_or_shapes(&app.session).is_ok();
+     let mut all = !has_sel || d.get("scope", "") == "all";
+     ui.horizontal(|ui| {
+-        ui.label("Apply to:");
++        ui.label(crate::words::t("Apply to:"));
+         if ui.add_enabled(has_sel, egui::RadioButton::new(!all, "Selected text")).clicked() {
+             d.fields.insert("scope".into(), "sel".into());
+             all = false;
+         }
+-        if ui.radio(all, "Whole presentation").clicked() {
++        if ui.radio(all, crate::words::t("Whole presentation")).clicked() {
+             d.fields.insert("scope".into(), "all".into());
+             all = true;
+         }
+@@ -1120,8 +1128,8 @@ fn dlg_language(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         }
+     });
+     ui.add_space(4.0);
+-    ui.label(egui::RichText::new("Spelling is checked for languages marked (dictionary).").small().weak());
+-    if ui.checkbox(&mut no_proof, "Do not check spelling or grammar").changed() {
++    ui.label(egui::RichText::new(crate::words::t("Spelling is checked for languages marked (dictionary).")).small().weak());
++    if ui.checkbox(&mut no_proof, crate::words::t("Do not check spelling or grammar")).changed() {
+         d.fields.insert("noProof".into(), if no_proof { "1".into() } else { String::new() });
+     }
+     let (ok, cancel) = buttons(ui, "OK");
+@@ -1138,11 +1146,11 @@ fn dlg_custom_show(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     for s in &shows {
+         ui.horizontal(|ui| {
+             ui.label(format!("{} ({} slides)", s.name, s.slides.len()));
+-            if ui.small_button("Show").clicked() {
++            if ui.small_button(crate::words::t("Show")).clicked() {
+                 run(app, "show.start", json!({"custom": s.name}));
+                 started = true;
+             }
+-            if ui.small_button("Delete").clicked() {
++            if ui.small_button(crate::words::t("Delete")).clicked() {
+                 let _ = app.run("show.customShow", json!({"name": s.name, "delete": true}));
+             }
+         });
+@@ -1168,11 +1176,11 @@ fn dlg_chart_data(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             .find_map(|x| if let deckcraft_model::ShapeKind::Chart(c) = &x.kind { Some(((**c).clone(), x.id)) } else { None })
+     });
+     let Some((c, id)) = ch else {
+-        ui.label("Select a chart first.");
++        ui.label(crate::words::t("Select a chart first."));
+         let (ok, cancel) = buttons(ui, "Close");
+         return ok || cancel;
+     };
+-    ui.label("Edit the data: first row = series names, first column = categories.");
++    ui.label(crate::words::t("Edit the data: first row = series names, first column = categories."));
+     let mut grid: Vec<Vec<String>> = d.params.get("grid").and_then(|g| serde_json::from_value(g.clone()).ok()).unwrap_or_else(|| {
+         let mut g = vec![std::iter::once(String::new()).chain(c.series.iter().map(|s| s.name.clone())).collect::<Vec<_>>()];
+         for (i, cat) in c.categories.iter().enumerate() {
+@@ -1187,17 +1195,17 @@ fn dlg_chart_data(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     egui::Grid::new("chartdata").striped(true).show(ui, |ui| {
+         for row in grid.iter_mut() {
+             for cell in row.iter_mut() {
+-                ui.add(egui::TextEdit::singleline(cell).hint_text("Chart cell").desired_width(70.0));
++                ui.add(egui::TextEdit::singleline(cell).hint_text(crate::words::t("Chart cell")).desired_width(70.0));
+             }
+             ui.end_row();
+         }
+     });
+     ui.horizontal(|ui| {
+-        if ui.button("+ Row").clicked() {
++        if ui.button(crate::words::t("+ Row")).clicked() {
+             let n = grid.first().map(Vec::len).unwrap_or(2);
+             grid.push(vec![String::new(); n]);
+         }
+-        if ui.button("+ Series").clicked() {
++        if ui.button(crate::words::t("+ Series")).clicked() {
+             for r in grid.iter_mut() {
+                 r.push(String::new());
+             }
+@@ -1237,7 +1245,7 @@ fn dlg_trim(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+ }
+ 
+ fn dlg_smartart(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+-    ui.label("Pick a graphic; type one item per line.");
++    ui.label(crate::words::t("Pick a graphic; type one item per line."));
+     let kind = d.get("kind", "process");
+     ui.horizontal_wrapped(|ui| {
+         for (k, l) in [
+@@ -1248,13 +1256,13 @@ fn dlg_smartart(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             ("pyramid", "Pyramid"),
+             ("matrix", "Matrix"),
+         ] {
+-            if ui.selectable_label(kind == k, l).clicked() {
++            if ui.selectable_label(kind == k, crate::words::t(l)).clicked() {
+                 d.fields.insert("kind".into(), k.into());
+             }
+         }
+     });
+     let mut v = d.get("text", "Plan\nBuild\nLaunch");
+-    ui.add(egui::TextEdit::multiline(&mut v).hint_text("Diagram items").desired_rows(5).desired_width(320.0));
++    ui.add(egui::TextEdit::multiline(&mut v).hint_text(crate::words::t("Diagram items")).desired_rows(5).desired_width(320.0));
+     d.fields.insert("text".into(), v.clone());
+     let (ok, cancel) = buttons(ui, "Insert");
+     if ok {
+@@ -1268,7 +1276,7 @@ fn dlg_about(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let tab = d.get("tab", "about");
+     ui.horizontal(|ui| {
+         for (k, l) in [("about", "About"), ("contributors", "Contributors"), ("models", "Models")] {
+-            if ui.selectable_label(tab == k, l).clicked() {
++            if ui.selectable_label(tab == k, crate::words::t(l)).clicked() {
+                 d.fields.insert("tab".into(), k.into());
+             }
+         }
+@@ -1286,23 +1294,23 @@ fn dlg_about(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+ 
+ fn dlg_autocorrect(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let pr = &mut app.session.prefs;
+-    ui.checkbox(&mut pr.ac_two_initials, "Correct TWo INitial CApitals");
+-    ui.checkbox(&mut pr.ac_sentence_caps, "Capitalize first letter of sentences");
+-    ui.checkbox(&mut pr.ac_days, "Capitalize names of days");
+-    ui.checkbox(&mut pr.ac_caps_lock, "Correct accidental use of cAPS LOCK key");
+-    ui.checkbox(&mut pr.ac_fractions, "Replace fractions (1/2) with fraction characters (½)");
+-    ui.checkbox(&mut pr.ac_ordinals, "Ordinals (1st) with superscript");
+-    ui.checkbox(&mut pr.ac_lists, "Automatic bulleted and numbered lists");
+-    ui.checkbox(&mut pr.autocorrect, "Replace text as you type");
++    ui.checkbox(&mut pr.ac_two_initials, crate::words::t("Correct TWo INitial CApitals"));
++    ui.checkbox(&mut pr.ac_sentence_caps, crate::words::t("Capitalize first letter of sentences"));
++    ui.checkbox(&mut pr.ac_days, crate::words::t("Capitalize names of days"));
++    ui.checkbox(&mut pr.ac_caps_lock, crate::words::t("Correct accidental use of cAPS LOCK key"));
++    ui.checkbox(&mut pr.ac_fractions, crate::words::t("Replace fractions (1/2) with fraction characters (½)"));
++    ui.checkbox(&mut pr.ac_ordinals, crate::words::t("Ordinals (1st) with superscript"));
++    ui.checkbox(&mut pr.ac_lists, crate::words::t("Automatic bulleted and numbered lists"));
++    ui.checkbox(&mut pr.autocorrect, crate::words::t("Replace text as you type"));
+     ui.add_space(4.0);
+     let mut from = d.get("from", "");
+     let mut to = d.get("to", "");
+     ui.horizontal(|ui| {
+-        let l = ui.label("Replace");
++        let l = ui.label(crate::words::t("Replace"));
+         ui.add(egui::TextEdit::singleline(&mut from).desired_width(90.0)).labelled_by(l.id);
+-        let l = ui.label("With");
++        let l = ui.label(crate::words::t("With"));
+         ui.add(egui::TextEdit::singleline(&mut to).desired_width(130.0)).labelled_by(l.id);
+-        if ui.add_enabled(!from.trim().is_empty(), egui::Button::new("Add")).clicked() {
++        if ui.add_enabled(!from.trim().is_empty(), egui::Button::new(crate::words::t("Add"))).clicked() {
+             run(app, "text.autocorrect", json!({"add": [from.trim(), to]}));
+             from.clear();
+             to.clear();
+@@ -1318,7 +1326,7 @@ fn dlg_autocorrect(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+             for (k, v) in entries.iter().filter(|(k, _)| q.is_empty() || k.to_lowercase().starts_with(&q)) {
+                 ui.label(k);
+                 ui.label(v);
+-                if ui.small_button("Delete").clicked() {
++                if ui.small_button(crate::words::t("Delete")).clicked() {
+                     run(app, "text.autocorrect", json!({"remove": k}));
+                 }
+                 ui.end_row();
+@@ -1335,9 +1343,9 @@ fn dlg_preferences(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     if d.params.get("before").is_none() {
+         d.params = json!({ "before": preferences_snapshot(app) });
+     }
+-    ui.label(egui::RichText::new("General").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("General")).font(theme::bold(13.0)));
+     let mut dark = app.ui.brightness == theme::Brightness::Dark;
+-    if ui.checkbox(&mut dark, "Dark appearance").changed() {
++    if ui.checkbox(&mut dark, crate::words::t("Dark appearance")).changed() {
+         let _ = app.run("view.dark", json!({"on": dark}));
+     }
+     // While the pointer holds the slider its value only waits in the dialog: applying it
+@@ -1349,7 +1357,7 @@ fn dlg_preferences(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     // the slider's own text and kept only its accessible name, which left a bare "1.00".
+     let r = ui
+         .horizontal(|ui| {
+-            ui.label("Interface size:");
++            ui.label(crate::words::t("Interface size:"));
+             ui.add(egui::Slider::new(&mut scale, 0.75..=1.75))
+         })
+         .inner;
+@@ -1367,18 +1375,18 @@ fn dlg_preferences(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     }
+     // PowerPoint takes the unit from the system's measurement setting; DeckCraft asks here.
+     ui.horizontal(|ui| {
+-        ui.label("Measurement units:");
++        ui.label(crate::words::t("Measurement units:"));
+         let units = &mut app.session.prefs.units;
+-        ui.radio_value(units, deckcraft_geom::Unit::Inches, "Inches");
+-        ui.radio_value(units, deckcraft_geom::Unit::Centimeters, "Centimeters");
++        ui.radio_value(units, deckcraft_geom::Unit::Inches, crate::words::t("Inches"));
++        ui.radio_value(units, deckcraft_geom::Unit::Centimeters, crate::words::t("Centimeters"));
+     });
+-    ui.label(egui::RichText::new("Editing").font(theme::bold(13.0)));
+-    ui.checkbox(&mut app.session.prefs.smart_guides, "Show smart guides");
+-    ui.checkbox(&mut app.session.prefs.snap_to_grid, "Snap objects to grid");
+-    ui.checkbox(&mut app.session.prefs.smart_quotes, "Replace straight quotes with smart quotes");
++    ui.label(egui::RichText::new(crate::words::t("Editing")).font(theme::bold(13.0)));
++    ui.checkbox(&mut app.session.prefs.smart_guides, crate::words::t("Show smart guides"));
++    ui.checkbox(&mut app.session.prefs.snap_to_grid, crate::words::t("Snap objects to grid"));
++    ui.checkbox(&mut app.session.prefs.smart_quotes, crate::words::t("Replace straight quotes with smart quotes"));
+     ui.horizontal(|ui| {
+-        ui.checkbox(&mut app.session.prefs.autocorrect, "AutoCorrect as you type");
+-        if ui.button("AutoCorrect Options…").clicked() {
++        ui.checkbox(&mut app.session.prefs.autocorrect, crate::words::t("AutoCorrect as you type"));
++        if ui.button(crate::words::t("AutoCorrect Options…")).clicked() {
+             *d = Dialog::new("autocorrect");
+         }
+     });
+@@ -1386,7 +1394,7 @@ fn dlg_preferences(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         return false;
+     }
+     ui.horizontal(|ui| {
+-        let label = ui.label("Your name (comments):");
++        let label = ui.label(crate::words::t("Your name (comments):"));
+         // Name the field for assistive technology; a bare text edit next to a label is an
+         // unnamed input in egui 0.37's accessibility tree.
+         let _ = ui.add(egui::TextEdit::singleline(&mut app.session.prefs.author)).labelled_by(label.id);
+diff --git a/crates/ui-egui/src/dialogs/date_time.rs b/crates/ui-egui/src/dialogs/date_time.rs
+index 487ccc5..eb0cb39 100644
+--- a/crates/ui-egui/src/dialogs/date_time.rs
++++ b/crates/ui-egui/src/dialogs/date_time.rs
+@@ -30,7 +30,7 @@ pub(super) fn date_rows(lang: &str) -> Vec<(&'static str, String)> {
+ /// whether the dialog should close.
+ pub(super) fn date_time_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     ui.set_min_width(440.0);
+-    ui.label("Available formats:");
++    ui.label(crate::words::t("Available formats:"));
+     let lang = d.get("language", "en-US");
+     let rows = date_rows(&lang);
+     if !rows.iter().any(|(k, _)| *k == d.get("format", "datetime1"))
+@@ -48,10 +48,10 @@ pub(super) fn date_time_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog)
+     });
+     let lang_label = DATE_LANGS.iter().find(|(k, _)| *k == lang).map(|(_, l)| *l).unwrap_or("English (United States)");
+     ui.horizontal(|ui| {
+-        ui.label("Language:");
++        ui.label(crate::words::t("Language:"));
+         let opened = egui::ComboBox::from_id_salt("date-lang").selected_text(lang_label).width(240.0).show_ui(ui, |ui| {
+             for (k, l) in DATE_LANGS {
+-                if ui.selectable_label(lang == *k, *l).clicked() {
++                if ui.selectable_label(lang == *k, crate::words::t(l)).clicked() {
+                     d.fields.insert("language".into(), (*k).to_string());
+                 }
+             }
+@@ -64,7 +64,7 @@ pub(super) fn date_time_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog)
+         });
+     });
+     ui.label(
+-        egui::RichText::new("Month names and AM/PM are listed for English. Other languages list the numeric date and 24-hour time.")
++        egui::RichText::new(crate::words::t("Month names and AM/PM are listed for English. Other languages list the numeric date and 24-hour time."))
+             .size(11.0)
+             .color(Tokens::get(ui.ctx()).text_dim),
+     );
+diff --git a/crates/ui-egui/src/dialogs/export.rs b/crates/ui-egui/src/dialogs/export.rs
+index d4dad56..4e2c9e8 100644
+--- a/crates/ui-egui/src/dialogs/export.rs
++++ b/crates/ui-egui/src/dialogs/export.rs
+@@ -15,7 +15,7 @@ pub(super) fn gif_options(app: &SlideApp, ui: &mut Ui, d: &mut Dialog) -> Result
+     };
+     ui.add_space(4.0);
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(120.0, 20.0), egui::Label::new("Size:"));
++        let field = ui.add_sized(vec2(120.0, 20.0), egui::Label::new(crate::words::t("Size:")));
+         let combo = egui::ComboBox::from_id_salt("gif_size").selected_text(size_label(&size)).show_ui(ui, |ui| {
+             for k in SIZE_PRESETS.iter().map(|(k, _)| *k).chain(["custom"]) {
+                 if ui.selectable_label(size == k, size_label(k)).clicked() {
+diff --git a/crates/ui-egui/src/dialogs/find.rs b/crates/ui-egui/src/dialogs/find.rs
+index c702db9..03191fa 100644
+--- a/crates/ui-egui/src/dialogs/find.rs
++++ b/crates/ui-egui/src/dialogs/find.rs
+@@ -6,7 +6,7 @@ pub(super) fn find_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+     // "Find what:" has the keyboard when the dialog opens, so Ctrl+F and typing finds (#951).
+     let mut what = d.get("text", "");
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(120.0, 20.0), egui::Label::new("Find what:"));
++        ui.add_sized(vec2(120.0, 20.0), egui::Label::new(crate::words::t("Find what:")));
+         let r = ui.add(egui::TextEdit::singleline(&mut what).desired_width(180.0));
+         // Enter finds the next match and leaves the keyboard here, so the search can be changed.
+         if !d.fields.contains_key("focused") || (r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
+@@ -27,11 +27,11 @@ pub(super) fn find_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+     ui.add_space(6.0);
+     ui.horizontal(|ui| {
+         let has = !text.is_empty();
+-        if ui.add_enabled(has, egui::Button::new("Find Next")).clicked() || (has && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
++        if ui.add_enabled(has, egui::Button::new(crate::words::t("Find Next"))).clicked() || (has && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
+             find_next = true;
+         }
+         if replace_mode {
+-            if ui.add_enabled(has, egui::Button::new("Replace")).clicked() {
++            if ui.add_enabled(has, egui::Button::new(crate::words::t("Replace"))).clicked() {
+                 let cur: Option<Value> = serde_json::from_str(&d.get("cur", "")).ok();
+                 if let Some(at) = cur {
+                     let mut p = q.clone();
+@@ -44,20 +44,20 @@ pub(super) fn find_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+                 }
+                 find_next = true;
+             }
+-            if ui.add_enabled(has, egui::Button::new("Replace All")).clicked() {
++            if ui.add_enabled(has, egui::Button::new(crate::words::t("Replace All"))).clicked() {
+                 let mut p = q.clone();
+                 p["with"] = json!(d.get("with", ""));
+                 let msg = match app.session.execute("text.replace", &p) {
+-                    Ok(v) => format!("Replaced {} occurrence(s).", v.get("replaced").and_then(Value::as_u64).unwrap_or(0)),
++                    Ok(v) => crate::words::tf("Replaced {} occurrence(s).", &[&v.get("replaced").and_then(Value::as_u64).unwrap_or(0).to_string()]),
+                     Err(_) => format!("DeckCraft can't find “{text}”."),
+                 };
+                 d.fields.insert("status".into(), msg);
+                 d.fields.remove("cur");
+             }
+-        } else if ui.button("Replace…").clicked() {
++        } else if ui.button(crate::words::t("Replace…")).clicked() {
+             d.fields.insert("replace".into(), "1".into());
+         }
+-        if ui.button("Close").clicked() {
++        if ui.button(crate::words::t("Close")).clicked() {
+             close = true;
+         }
+     });
+diff --git a/crates/ui-egui/src/dialogs/font.rs b/crates/ui-egui/src/dialogs/font.rs
+index 9a18e1b..05bd9b8 100644
+--- a/crates/ui-egui/src/dialogs/font.rs
++++ b/crates/ui-egui/src/dialogs/font.rs
+@@ -25,7 +25,7 @@ pub(super) fn font_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+         fams.insert(0, family.clone());
+     }
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(88.0, 20.0), egui::Label::new("Font"));
++        let field = ui.add_sized(vec2(88.0, 20.0), egui::Label::new(crate::words::t("Font")));
+         let combo = egui::ComboBox::from_id_salt("font_dialog_family")
+             .selected_text(if family.is_empty() { " " } else { family.as_str() })
+             .width(300.0)
+@@ -47,7 +47,7 @@ pub(super) fn font_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+         check(ui, d, "Italic", "italic", false);
+     });
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(88.0, 20.0), egui::Label::new("Underline"));
++        ui.add_sized(vec2(88.0, 20.0), egui::Label::new(crate::words::t("Underline")));
+         choice(
+             ui,
+             d,
+@@ -60,34 +60,34 @@ pub(super) fn font_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+         let _ = labeled_text(ui, d, "Color", "color", 110.0);
+     });
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(88.0, 20.0), egui::Label::new("Strikethrough"));
++        ui.add_sized(vec2(88.0, 20.0), egui::Label::new(crate::words::t("Strikethrough")));
+         choice(ui, d, "font_dialog_strike", "Strikethrough", "strike", &[("none", "None"), ("sng", "Single"), ("dbl", "Double")]);
+     });
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(88.0, 20.0), egui::Label::new("Baseline"));
++        ui.add_sized(vec2(88.0, 20.0), egui::Label::new(crate::words::t("Baseline")));
+         choice(ui, d, "font_dialog_baseline", "Baseline", "baseline", &[("none", "None"), ("super", "Superscript"), ("sub", "Subscript")]);
+         ui.add_space(8.0);
+-        ui.label("Caps");
++        ui.label(crate::words::t("Caps"));
+         choice(ui, d, "font_dialog_caps", "Caps", "caps", &[("none", "None"), ("small", "Small caps"), ("all", "All caps")]);
+     });
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(88.0, 20.0), egui::Label::new("Spacing"));
++        ui.add_sized(vec2(88.0, 20.0), egui::Label::new(crate::words::t("Spacing")));
+         let mut spacing = d.get("spacing", "0");
+-        let edited = ui.add(egui::TextEdit::singleline(&mut spacing).desired_width(64.0).hint_text("pt"));
++        let edited = ui.add(egui::TextEdit::singleline(&mut spacing).desired_width(64.0).hint_text(crate::words::t("pt")));
+         let mut picked = None;
+         let combo = egui::ComboBox::from_id_salt("font_dialog_spacing")
+-            .selected_text(match spacing.as_str() {
++            .selected_text(crate::words::t(match spacing.as_str() {
+                 "-3" => "Very tight",
+                 "-1.5" => "Tight",
+                 "0" => "Normal",
+                 "3" => "Loose",
+                 "6" => "Very loose",
+                 other => other,
+-            })
++            }))
+             .width(120.0)
+             .show_ui(ui, |ui| {
+                 for (v, l) in [("-3", "Very tight"), ("-1.5", "Tight"), ("0", "Normal"), ("3", "Loose"), ("6", "Very loose")] {
+-                    if ui.selectable_label(spacing == v, l).clicked() {
++                    if ui.selectable_label(spacing == v, crate::words::t(l)).clicked() {
+                         picked = Some(v.to_string());
+                     }
+                 }
+@@ -105,7 +105,7 @@ pub(super) fn font_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+     let underline = d.get("underline", "none");
+     let strike = d.get("strike", "none");
+     let shown = finite_pt(&d.get("size", "18")).unwrap_or(18.0).clamp(12.0, 28.0) as f32;
+-    let mut sample = egui::RichText::new("AaBbCcDd").size(shown);
++    let mut sample = egui::RichText::new(crate::words::t("AaBbCcDd")).size(shown);
+     if bold {
+         sample = sample.strong();
+     }
+diff --git a/crates/ui-egui/src/dialogs/grid_options.rs b/crates/ui-egui/src/dialogs/grid_options.rs
+index 0e7f9c9..fa5949c 100644
+--- a/crates/ui-egui/src/dialogs/grid_options.rs
++++ b/crates/ui-egui/src/dialogs/grid_options.rs
+@@ -10,13 +10,13 @@ fn format_spacing(v: f64) -> String {
+ /// Grid Options: spacing, snap and whether the grid and guides are drawn. OK applies one
+ /// `view.gridOptions` call; Cancel leaves the presentation as it was.
+ pub(super) fn grid_options(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+-    ui.label(egui::RichText::new("Snap").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Snap")).font(theme::bold(13.0)));
+     let snap = check(ui, d, "Snap objects to grid", "snap", app.session.prefs.snap_to_grid);
+     let smart = check(ui, d, "Snap objects to other objects", "smart", app.session.prefs.smart_guides);
+     let spacing_default = format_spacing(app.session.prefs.grid_spacing);
+     field(ui, d, "Spacing (pt):", "spacing", &spacing_default);
+     ui.add_space(6.0);
+-    ui.label(egui::RichText::new("Display").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Display")).font(theme::bold(13.0)));
+     let gridlines = check(ui, d, "Display grid on screen", "gridlines", app.ui.gridlines);
+     let guides = check(ui, d, "Display drawing guides on screen", "guides", app.ui.guides);
+     if let Some(err) = d.fields.get("error").cloned().filter(|s| !s.is_empty()) {
+diff --git a/crates/ui-egui/src/dialogs/paragraph.rs b/crates/ui-egui/src/dialogs/paragraph.rs
+index 89f4a08..3610e68 100644
+--- a/crates/ui-egui/src/dialogs/paragraph.rs
++++ b/crates/ui-egui/src/dialogs/paragraph.rs
+@@ -58,7 +58,7 @@ pub(super) fn paragraph_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog)
+     ui.set_min_width(460.0);
+     seed_paragraph_fields(d);
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(110.0, 20.0), egui::Label::new("Alignment"));
++        ui.add_sized(vec2(110.0, 20.0), egui::Label::new(crate::words::t("Alignment")));
+         choice(
+             ui,
+             d,
+@@ -75,32 +75,32 @@ pub(super) fn paragraph_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog)
+             ],
+         );
+     });
+-    ui.label(egui::RichText::new("Indentation").strong());
++    ui.label(egui::RichText::new(crate::words::t("Indentation")).strong());
+     ui.horizontal(|ui| {
+         let _ = labeled_text(ui, d, "Before text", "before", 64.0);
+-        ui.label("in");
++        ui.label(crate::words::t("in"));
+         ui.add_space(12.0);
+         let _ = labeled_text(ui, d, "After text", "after", 64.0);
+-        ui.label("in");
++        ui.label(crate::words::t("in"));
+     });
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(110.0, 20.0), egui::Label::new("Special"));
++        ui.add_sized(vec2(110.0, 20.0), egui::Label::new(crate::words::t("Special")));
+         choice(ui, d, "paragraph_special", "Special", "special", &[("none", "None"), ("first", "First line"), ("hanging", "Hanging")]);
+         ui.add_space(8.0);
+         let _ = labeled_text(ui, d, "By", "by", 64.0);
+-        ui.label("in");
++        ui.label(crate::words::t("in"));
+     });
+-    ui.label(egui::RichText::new("Spacing").strong());
++    ui.label(egui::RichText::new(crate::words::t("Spacing")).strong());
+     ui.horizontal(|ui| {
+         let _ = labeled_text(ui, d, "Spacing before", "spaceBefore", 64.0);
+-        ui.label("pt");
++        ui.label(crate::words::t("pt"));
+         ui.add_space(12.0);
+         let _ = labeled_text(ui, d, "Spacing after", "spaceAfter", 64.0);
+-        ui.label("pt");
++        ui.label(crate::words::t("pt"));
+     });
+     let mut picked: Option<(&'static str, Option<&'static str>)> = None;
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(110.0, 20.0), egui::Label::new("Line spacing"));
++        let field = ui.add_sized(vec2(110.0, 20.0), egui::Label::new(crate::words::t("Line spacing")));
+         let kind = d.get("lineKind", "multiple");
+         let value = d.get("lineValue", "1");
+         let combo = egui::ComboBox::from_id_salt("paragraph_line").selected_text(line_preset_label(&kind, &value)).width(140.0).show_ui(ui, |ui| {
+@@ -111,7 +111,7 @@ pub(super) fn paragraph_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog)
+                 ("Multiple", "multiple", None),
+                 ("Exactly", "exactly", None),
+             ] {
+-                if ui.selectable_label(line_preset_label(&kind, &value) == label, label).clicked() {
++                if ui.selectable_label(line_preset_label(&kind, &value) == label, crate::words::t(label)).clicked() {
+                     picked = Some((k, v));
+                 }
+             }
+@@ -132,7 +132,7 @@ pub(super) fn paragraph_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog)
+     }
+     let mut open_tabs = false;
+     ui.horizontal(|ui| {
+-        if ui.button("Tabs…").clicked() {
++        if ui.button(crate::words::t("Tabs…")).clicked() {
+             open_tabs = true;
+         }
+     });
+diff --git a/crates/ui-egui/src/dialogs/photo_album.rs b/crates/ui-egui/src/dialogs/photo_album.rs
+index 333c0dd..673606d 100644
+--- a/crates/ui-egui/src/dialogs/photo_album.rs
++++ b/crates/ui-egui/src/dialogs/photo_album.rs
+@@ -67,11 +67,12 @@ fn pick_album_picture(app: &mut SlideApp) -> Option<Value> {
+ /// Draw an accessible album combo box, preserving its current/default selection and storing a
+ /// newly chosen key; the caller supplies the visible label.
+ fn album_choice(ui: &mut Ui, d: &mut Dialog, id: &str, name: &str, key: &str, default: &str, choices: &[(&str, &str)]) {
++    let name = crate::words::t(name);
+     let cur = d.get(key, default);
+     let label = choices.iter().find(|(k, _)| *k == cur).map(|(_, l)| *l).unwrap_or(default);
+-    let opened = egui::ComboBox::from_id_salt(id).selected_text(label).width(220.0).show_ui(ui, |ui| {
++    let opened = egui::ComboBox::from_id_salt(id).selected_text(crate::words::t(label)).width(220.0).show_ui(ui, |ui| {
+         for (k, l) in choices {
+-            if ui.selectable_label(cur == *k, *l).clicked() {
++            if ui.selectable_label(cur == *k, crate::words::t(l)).clicked() {
+                 d.fields.insert(key.into(), (*k).to_string());
+             }
+         }
+@@ -154,13 +155,13 @@ pub(super) fn photo_album_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+     ui.set_min_width(440.0);
+     egui::ScrollArea::vertical().max_height(520.0).id_salt("album_body").show(ui, |ui| {
+         ui.set_min_width(420.0);
+-        ui.label("Pictures in album");
++        ui.label(crate::words::t("Pictures in album"));
+         let items = album_items(d).unwrap_or_default();
+         let mut sel = d.get("sel", "0").parse::<usize>().unwrap_or(0);
+         // Fixed height so adding pictures does not push Create past the window.
+         egui::ScrollArea::vertical().max_height(120.0).min_scrolled_height(120.0).auto_shrink([false, false]).id_salt("album_list").show(ui, |ui| {
+             if items.is_empty() {
+-                ui.label(egui::RichText::new("No pictures yet").color(Tokens::get(ui.ctx()).text_dim));
++                ui.label(egui::RichText::new(crate::words::t("No pictures yet")).color(Tokens::get(ui.ctx()).text_dim));
+             }
+             for (i, item) in items.iter().enumerate() {
+                 if ui.selectable_label(sel == i, album_item_label(item)).clicked() {
+@@ -170,7 +171,7 @@ pub(super) fn photo_album_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+         });
+         d.fields.insert("sel".into(), sel.to_string());
+         ui.horizontal(|ui| {
+-            if ui.button("Add Pictures…").clicked()
++            if ui.button(crate::words::t("Add Pictures…")).clicked()
+                 && let Some(item) = pick_album_picture(app)
+             {
+                 match album_items(d) {
+@@ -184,7 +185,7 @@ pub(super) fn photo_album_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+                     None => app.set_status("The picture list is invalid"),
+                 }
+             }
+-            if ui.button("New Text Box").clicked() {
++            if ui.button(crate::words::t("New Text Box")).clicked() {
+                 let text = d.get("boxText", "Text Box");
+                 let text = text.trim();
+                 if text.is_empty() {
+@@ -202,7 +203,7 @@ pub(super) fn photo_album_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+                     }
+                 }
+             }
+-            if ui.button("Remove").clicked()
++            if ui.button(crate::words::t("Remove")).clicked()
+                 && let Some(mut list) = album_items(d)
+                 && let Some(i) = d.get("sel", "0").parse::<usize>().ok()
+                 && i < list.len()
+@@ -218,36 +219,36 @@ pub(super) fn photo_album_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+         ui.label(album_picture_status(&items, sel));
+         ui.horizontal_wrapped(|ui| {
+             ui.add_enabled_ui(picture, |ui| {
+-                if ui.button("Rotate Left").clicked() {
++                if ui.button(crate::words::t("Rotate Left")).clicked() {
+                     with_selected_picture(d, |obj| {
+                         let cur = obj.get("rot").and_then(Value::as_f64).unwrap_or(0.0);
+                         let next = ((cur - 90.0) % 360.0 + 360.0) % 360.0;
+                         obj.insert("rot".into(), json!(next));
+                     });
+                 }
+-                if ui.button("Rotate Right").clicked() {
++                if ui.button(crate::words::t("Rotate Right")).clicked() {
+                     with_selected_picture(d, |obj| {
+                         let cur = obj.get("rot").and_then(Value::as_f64).unwrap_or(0.0);
+                         let next = ((cur + 90.0) % 360.0 + 360.0) % 360.0;
+                         obj.insert("rot".into(), json!(next));
+                     });
+                 }
+-                if ui.button("More Brightness").clicked() {
++                if ui.button(crate::words::t("More Brightness")).clicked() {
+                     nudge_picture(d, "brightness", 0.1);
+                 }
+-                if ui.button("Less Brightness").clicked() {
++                if ui.button(crate::words::t("Less Brightness")).clicked() {
+                     nudge_picture(d, "brightness", -0.1);
+                 }
+-                if ui.button("More Contrast").clicked() {
++                if ui.button(crate::words::t("More Contrast")).clicked() {
+                     nudge_picture(d, "contrast", 0.1);
+                 }
+-                if ui.button("Less Contrast").clicked() {
++                if ui.button(crate::words::t("Less Contrast")).clicked() {
+                     nudge_picture(d, "contrast", -0.1);
+                 }
+             });
+         });
+         ui.add_space(4.0);
+-        ui.label("Picture layout");
++        ui.label(crate::words::t("Picture layout"));
+         album_choice(
+             ui,
+             d,
+@@ -265,7 +266,7 @@ pub(super) fn photo_album_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+                 ("4title", "4 pictures with title"),
+             ],
+         );
+-        ui.label("Frame shape");
++        ui.label(crate::words::t("Frame shape"));
+         album_choice(
+             ui,
+             d,
+@@ -277,7 +278,7 @@ pub(super) fn photo_album_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+         );
+         check(ui, d, "Captions under pictures", "captions", false);
+         check(ui, d, "ALL pictures black and white", "grayscale", false);
+-        ui.label("Album theme");
++        ui.label(crate::words::t("Album theme"));
+         album_choice(ui, d, "album_theme", "Album theme", "theme", "DeckCraft", &ALBUM_THEMES.iter().map(|n| (*n, *n)).collect::<Vec<_>>());
+     });
+     let captions = d.fields.get("captions").is_some_and(|v| v == "1");
+diff --git a/crates/ui-egui/src/dialogs/size_position.rs b/crates/ui-egui/src/dialogs/size_position.rs
+index 73e6274..7a9df41 100644
+--- a/crates/ui-egui/src/dialogs/size_position.rs
++++ b/crates/ui-egui/src/dialogs/size_position.rs
+@@ -180,7 +180,7 @@ fn size_position_value(d: &Dialog) -> Result<Value, String> {
+ 
+ pub(super) fn size_position_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     seed_size_position(app, d);
+-    ui.label(egui::RichText::new("Size").strong());
++    ui.label(egui::RichText::new(crate::words::t("Size")).strong());
+     text_row(ui, d, "Height (in):", "h");
+     text_row(ui, d, "Width (in):", "w");
+     text_row(ui, d, "Rotation (°):", "rot");
+@@ -188,8 +188,8 @@ pub(super) fn size_position_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dial
+     text_row(ui, d, "Scale width (%):", "scaleW");
+     check(ui, d, "Lock aspect ratio", "lock", false);
+     ui.add_space(8.0);
+-    ui.label(egui::RichText::new("Position").strong());
+-    ui.label("From the top-left corner of the slide");
++    ui.label(egui::RichText::new(crate::words::t("Position")).strong());
++    ui.label(crate::words::t("From the top-left corner of the slide"));
+     text_row(ui, d, "Horizontal (in):", "x");
+     text_row(ui, d, "Vertical (in):", "y");
+     reconcile_size_fields(d);
+diff --git a/crates/ui-egui/src/dialogs/tabs.rs b/crates/ui-egui/src/dialogs/tabs.rs
+index a74760c..e054d44 100644
+--- a/crates/ui-egui/src/dialogs/tabs.rs
++++ b/crates/ui-egui/src/dialogs/tabs.rs
+@@ -26,17 +26,17 @@ pub(super) fn tabs_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+         .collect();
+     field(ui, d, "Default tab stops (in):", "default", "1");
+     ui.add_space(6.0);
+-    ui.label("Tab stops:");
++    ui.label(crate::words::t("Tab stops:"));
+     let mut remove = None;
+     egui::Grid::new("tab_stops").num_columns(3).spacing(vec2(12.0, 4.0)).show(ui, |ui| {
+         if stops.is_empty() {
+-            ui.label("(none)");
++            ui.label(crate::words::t("(none)"));
+             ui.end_row();
+         }
+         for (i, (pos, align)) in stops.iter().enumerate() {
+             ui.label(format!("{pos:.2}\""));
+             ui.label(TAB_KINDS.iter().find(|k| k.0 == align).map(|k| k.1).unwrap_or("Left"));
+-            if ui.small_button("Clear").on_hover_text(format!("Clear the tab at {pos:.2}\"")).clicked() {
++            if ui.small_button(crate::words::t("Clear")).on_hover_text(format!("Clear the tab at {pos:.2}\"")).clicked() {
+                 remove = Some(i);
+             }
+             ui.end_row();
+@@ -47,22 +47,22 @@ pub(super) fn tabs_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+     }
+     ui.add_space(6.0);
+     ui.horizontal(|ui| {
+-        let l = ui.label("Tab stop position (in):");
++        let l = ui.label(crate::words::t("Tab stop position (in):"));
+         let mut v = d.get("newpos", "");
+         ui.add(egui::TextEdit::singleline(&mut v).desired_width(60.0)).labelled_by(l.id);
+         d.fields.insert("newpos".into(), v);
+     });
+     let cur = d.get("newalign", "l");
+     ui.horizontal(|ui| {
+-        ui.label("Alignment:");
++        ui.label(crate::words::t("Alignment:"));
+         for (k, label) in TAB_KINDS {
+-            if ui.radio(cur == k, label).clicked() {
++            if ui.radio(cur == k, crate::words::t(label)).clicked() {
+                 d.fields.insert("newalign".into(), k.into());
+             }
+         }
+     });
+     ui.horizontal(|ui| {
+-        if ui.button("Set").clicked()
++        if ui.button(crate::words::t("Set")).clicked()
+             && let Some(p) = Some(num(d, "newpos", f64::NAN)).filter(|v| v.is_finite() && *v >= 0.0 && *v <= 56.0)
+         {
+             stops.retain(|(q, _)| (q - p).abs() > 0.005);
+@@ -70,7 +70,7 @@ pub(super) fn tabs_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+             stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+             d.fields.insert("newpos".into(), String::new());
+         }
+-        if ui.button("Clear All").clicked() {
++        if ui.button(crate::words::t("Clear All")).clicked() {
+             stops.clear();
+         }
+     });
+diff --git a/crates/ui-egui/src/dialogs/theme_colors.rs b/crates/ui-egui/src/dialogs/theme_colors.rs
+index 250dfea..4e1af37 100644
+--- a/crates/ui-egui/src/dialogs/theme_colors.rs
++++ b/crates/ui-egui/src/dialogs/theme_colors.rs
+@@ -70,7 +70,7 @@ pub(super) fn theme_colors_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialo
+     ui.add_space(6.0);
+     let mut name = d.get("schemeName", "");
+     ui.horizontal(|ui| {
+-        ui.label("Name:");
++        ui.label(crate::words::t("Name:"));
+         let resp = ui.add(egui::TextEdit::singleline(&mut name).desired_width(280.0).id_salt("schemeName"));
+         let shown = name.clone();
+         resp.widget_info(move || {
+@@ -80,7 +80,7 @@ pub(super) fn theme_colors_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialo
+         });
+     });
+     d.fields.insert("schemeName".into(), name);
+-    ui.label(egui::RichText::new("Applies to this presentation's theme colours.").size(11.0).color(Tokens::get(ui.ctx()).text_dim));
++    ui.label(egui::RichText::new(crate::words::t("Applies to this presentation's theme colours.")).size(11.0).color(Tokens::get(ui.ctx()).text_dim));
+     let (ok, cancel) = buttons(ui, "Save");
+     if ok {
+         match theme_color_payload(d) {
+diff --git a/crates/ui-egui/src/dialogs/theme_fonts.rs b/crates/ui-egui/src/dialogs/theme_fonts.rs
+index 8975a77..e0ea443 100644
+--- a/crates/ui-egui/src/dialogs/theme_fonts.rs
++++ b/crates/ui-egui/src/dialogs/theme_fonts.rs
+@@ -30,6 +30,7 @@ fn theme_font_choices(app: &SlideApp, selected: &str) -> Vec<String> {
+ /// Draw an accessible font combo box and update the selected family; the caller supplies the
+ /// visible label.
+ fn font_combo(ui: &mut Ui, label: &str, choices: &[String], selected: &mut String) {
++    let label = crate::words::t(label);
+     let resp = egui::ComboBox::from_id_salt(label).selected_text(selected.as_str()).width(240.0).show_ui(ui, |ui| {
+         for face in choices {
+             if ui.selectable_label(selected == face, face).clicked() {
+@@ -72,11 +73,11 @@ pub(super) fn theme_fonts_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+     let mut major = major;
+     let mut minor = minor;
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(110.0, 18.0), egui::Label::new("Heading:"));
++        ui.add_sized(vec2(110.0, 18.0), egui::Label::new(crate::words::t("Heading:")));
+         font_combo(ui, "Heading font", &headings, &mut major);
+     });
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(110.0, 18.0), egui::Label::new("Body:"));
++        ui.add_sized(vec2(110.0, 18.0), egui::Label::new(crate::words::t("Body:")));
+         font_combo(ui, "Body font", &bodies, &mut minor);
+     });
+     d.fields.insert("major".into(), major.clone());
+@@ -89,7 +90,7 @@ pub(super) fn theme_fonts_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+     ui.add_space(4.0);
+     let mut name = d.get("schemeName", "");
+     ui.horizontal(|ui| {
+-        ui.add_sized(vec2(110.0, 18.0), egui::Label::new("Name:"));
++        ui.add_sized(vec2(110.0, 18.0), egui::Label::new(crate::words::t("Name:")));
+         let resp = ui.add(egui::TextEdit::singleline(&mut name).desired_width(240.0).id_salt("schemeName"));
+         let shown = name.clone();
+         resp.widget_info(move || {
+@@ -99,7 +100,7 @@ pub(super) fn theme_fonts_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog
+         });
+     });
+     d.fields.insert("schemeName".into(), name);
+-    ui.label(egui::RichText::new("Heading and body fonts for this presentation.").size(11.0).color(Tokens::get(ui.ctx()).text_dim));
++    ui.label(egui::RichText::new(crate::words::t("Heading and body fonts for this presentation.")).size(11.0).color(Tokens::get(ui.ctx()).text_dim));
+     let (ok, cancel) = buttons(ui, "Save");
+     if ok {
+         match theme_font_payload(d) {
+diff --git a/crates/ui-egui/src/dialogs/zoom.rs b/crates/ui-egui/src/dialogs/zoom.rs
+index e257b9f..89c4667 100644
+--- a/crates/ui-egui/src/dialogs/zoom.rs
++++ b/crates/ui-egui/src/dialogs/zoom.rs
+@@ -23,8 +23,8 @@ pub(super) fn zoom_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+     }
+     let mut mode = d.get("mode", "percent");
+     let mut percent = d.get("percent", "100");
+-    ui.label("Zoom to");
+-    if ui.radio(mode == "fit", "Fit").clicked() {
++    ui.label(crate::words::t("Zoom to"));
++    if ui.radio(mode == "fit", crate::words::t("Fit")).clicked() {
+         mode = "fit".into();
+     }
+     for pct in ZOOM_PRESETS {
+@@ -35,7 +35,7 @@ pub(super) fn zoom_dialog(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bo
+         }
+     }
+     ui.horizontal(|ui| {
+-        let l = ui.label("Percent:");
++        let l = ui.label(crate::words::t("Percent:"));
+         let edit = ui.add(egui::TextEdit::singleline(&mut percent).desired_width(72.0)).labelled_by(l.id);
+         if edit.changed() {
+             mode = "percent".into();
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 8d6e2cf..32448c2 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -40,6 +40,7 @@ pub mod theme;
+ pub mod toast;
+ pub mod uifonts;
+ pub mod widgets;
++pub mod words;
+ 
+ use std::collections::HashMap;
+ use std::sync::mpsc::Receiver;
+diff --git a/crates/ui-egui/src/panels.rs b/crates/ui-egui/src/panels.rs
+index dee8d6b..530be48 100644
+--- a/crates/ui-egui/src/panels.rs
++++ b/crates/ui-egui/src/panels.rs
+@@ -53,7 +53,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
+                 _ => "Pane",
+             };
+             ui.horizontal(|ui| {
+-                ui.label(egui::RichText::new(title).font(theme::bold(16.0)));
++                ui.label(egui::RichText::new(crate::words::t(title)).font(theme::bold(16.0)));
+                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                     let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
+                     if resp.hovered() {
+@@ -98,7 +98,7 @@ fn color_button(
+ ) {
+     let sc = scheme(app);
+     ui.horizontal(|ui| {
+-        ui.label(label);
++        ui.label(crate::words::t(label));
+         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+             let r = widgets::drop_button(ui, "Color", vec2(70.0, 22.0), true);
+             widgets::color_popup(&r).show(|ui| {
+diff --git a/crates/ui-egui/src/panels/animation.rs b/crates/ui-egui/src/panels/animation.rs
+index 22d3c68..95e2469 100644
+--- a/crates/ui-egui/src/panels/animation.rs
++++ b/crates/ui-egui/src/panels/animation.rs
+@@ -29,7 +29,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
+             (false, Some(_)) => "▶ Play From",
+             (false, None) => "▶ Play All",
+         };
+-        if ui.button(label).clicked() {
++        if ui.button(crate::words::t(label)).clicked() {
+             let p = match (playing, from) {
+                 (false, Some(i)) => json!({"on": true, "from": i}),
+                 _ => json!({"on": !playing}),
+@@ -39,7 +39,9 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
+     });
+     ui.separator();
+     if anims.is_empty() {
+-        ui.label(egui::RichText::new("Select an object on the slide and add an animation from the Animations tab.").color(t.text_dim));
++        ui.label(
++            egui::RichText::new(crate::words::t("Select an object on the slide and add an animation from the Animations tab.")).color(t.text_dim),
++        );
+         return;
+     }
+     let bars = animtimeline::bars(anims.len(), &effects);
+@@ -146,23 +148,23 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
+         }
+         resp.context_menu(|ui| {
+             for (l, v) in [("Start On Click", "onClick"), ("Start With Previous", "withPrevious"), ("Start After Previous", "afterPrevious")] {
+-                if ui.button(l).clicked() {
++                if ui.button(crate::words::t(l)).clicked() {
+                     run(app, "animation.timing", json!({"index": i, "start": v}));
+                     ui.close();
+                 }
+             }
+             ui.separator();
+-            if ui.button("Move Up").clicked() {
++            if ui.button(crate::words::t("Move Up")).clicked() {
+                 ui.data_mut(|m| m.remove::<usize>(pick_id));
+                 run(app, "animation.move", json!({"index": i, "to": i.saturating_sub(1)}));
+                 ui.close();
+             }
+-            if ui.button("Move Down").clicked() {
++            if ui.button(crate::words::t("Move Down")).clicked() {
+                 ui.data_mut(|m| m.remove::<usize>(pick_id));
+                 run(app, "animation.move", json!({"index": i, "to": i + 1}));
+                 ui.close();
+             }
+-            if ui.button("Remove").clicked() {
++            if ui.button(crate::words::t("Remove")).clicked() {
+                 ui.data_mut(|m| m.remove::<usize>(pick_id));
+                 run(app, "animation.remove", json!({"index": i}));
+                 ui.close();
+diff --git a/crates/ui-egui/src/panels/background.rs b/crates/ui-egui/src/panels/background.rs
+index 35cadf2..95d236a 100644
+--- a/crates/ui-egui/src/panels/background.rs
++++ b/crates/ui-egui/src/panels/background.rs
+@@ -16,7 +16,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
+     };
+     // What "Apply to All" re-applies: the current slide's background as command params.
+     let mut current: Option<Value> = None;
+-    ui.label(egui::RichText::new("Fill").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Fill")).font(theme::bold(13.0)));
+     for (l, k) in [
+         ("Solid fill", "solid"),
+         ("Gradient fill", "gradient"),
+@@ -24,7 +24,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
+         ("Pattern fill", "pattern"),
+         ("Follow the layout", "auto"),
+     ] {
+-        if ui.radio(kind == k, l).clicked() && kind != k {
++        if ui.radio(kind == k, crate::words::t(l)).clicked() && kind != k {
+             match k {
+                 "solid" => run(app, "design.background", json!({"color": "bg1"})),
+                 "gradient" => {
+@@ -50,7 +50,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
+         Some(Fill::Solid { color }) => {
+             current = Some(json!({"color": cref_param(color)}));
+             ui.horizontal(|ui| {
+-                ui.label("Color");
++                ui.label(crate::words::t("Color"));
+                 let r = widgets::drop_button(ui, "Color", vec2(70.0, 20.0), true);
+                 widgets::color_popup(&r).show(|ui| {
+                     if let Some(Some(c)) = widgets::color_grid(ui, &sc, None) {
+@@ -76,7 +76,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
+             }
+         }
+         Some(Fill::Picture(pf)) => {
+-            if ui.button("Insert picture from file…").clicked()
++            if ui.button(crate::words::t("Insert picture from file…")).clicked()
+                 && let Some(pick) = app.services.pick_open.as_mut()
+                 && let Some(path) = pick("picture")
+                 && let Some(Ok(bytes)) = app.services.read.as_ref().map(|r| r(&path))
+@@ -90,13 +90,13 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
+     ui.add_space(4.0);
+     let hide = app.session.active().and_then(|d| d.current_slide().map(|s| !s.show_master_shapes)).unwrap_or(false);
+     let mut h = hide;
+-    if ui.checkbox(&mut h, "Hide background graphics").changed() {
++    if ui.checkbox(&mut h, crate::words::t("Hide background graphics")).changed() {
+         run(app, "design.hideBackgroundGraphics", json!({"hide": h}));
+     }
+     ui.add_space(8.0);
+     let picture = matches!(fill, Some(Fill::Picture(_)));
+     ui.horizontal(|ui| {
+-        if ui.add_enabled(current.is_some() || picture, egui::Button::new("Apply to All")).clicked() {
++        if ui.add_enabled(current.is_some() || picture, egui::Button::new(crate::words::t("Apply to All"))).clicked() {
+             if let Some(Value::Object(mut o)) = current.clone() {
+                 o.insert("all".into(), json!(true));
+                 run(app, "design.background", Value::Object(o));
+@@ -104,7 +104,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
+                 run(app, "design.background", json!({"copy": true}));
+             }
+         }
+-        if ui.button("Reset Background").clicked() {
++        if ui.button(crate::words::t("Reset Background")).clicked() {
+             run(app, "design.background", json!({"reset": true}));
+         }
+     });
+@@ -120,7 +120,7 @@ fn picture_background_options(app: &mut SlideApp, ui: &mut Ui, pf: &deckcraft_mo
+         run(app, "design.background", json!({"transparency": (f64::from(tr) / 100.0).clamp(0.0, 1.0)}));
+     }
+     let mut tile = matches!(pf.mode, PictureMode::Tile { .. });
+-    if ui.checkbox(&mut tile, "Tile picture as texture").changed() {
++    if ui.checkbox(&mut tile, crate::words::t("Tile picture as texture")).changed() {
+         run(app, "design.background", json!({"pictureProps": {"tile": tile}}));
+     }
+     let PictureMode::Tile { tx, ty, sx, sy, flip, align } = &pf.mode else { return };
+@@ -131,7 +131,7 @@ fn picture_background_options(app: &mut SlideApp, ui: &mut Ui, pf: &deckcraft_mo
+         ("Scale Y", "bg-sy", *sy * 100.0, "%", 0.01),
+     ] {
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(72.0, 20.0), egui::Label::new(label));
++            ui.add_sized(vec2(72.0, 20.0), egui::Label::new(crate::words::t(label)));
+             if let Some(v) = widgets::spinner(ui, id, label, value, if scale < 1.0 { 5.0 } else { 1.0 }, suffix, 64.0) {
+                 let key = match id {
+                     "bg-ox" => "offsetX",
+@@ -155,7 +155,7 @@ fn picture_background_options(app: &mut SlideApp, ui: &mut Ui, pf: &deckcraft_mo
+         _ => "Top Left",
+     };
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(72.0, 20.0), egui::Label::new("Alignment"));
++        let field = ui.add_sized(vec2(72.0, 20.0), egui::Label::new(crate::words::t("Alignment")));
+         let combo = egui::ComboBox::from_id_salt("bg-align").selected_text(align_name).width(140.0).show_ui(ui, |ui| {
+             for (k, l) in [
+                 ("tl", "Top Left"),
+@@ -168,7 +168,7 @@ fn picture_background_options(app: &mut SlideApp, ui: &mut Ui, pf: &deckcraft_mo
+                 ("b", "Bottom"),
+                 ("br", "Bottom Right"),
+             ] {
+-                if ui.selectable_label(align == k, l).clicked() {
++                if ui.selectable_label(align == k, crate::words::t(l)).clicked() {
+                     run(app, "design.background", json!({"pictureProps": {"align": k}}));
+                 }
+             }
+@@ -182,10 +182,10 @@ fn picture_background_options(app: &mut SlideApp, ui: &mut Ui, pf: &deckcraft_mo
+         _ => "None",
+     };
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(72.0, 20.0), egui::Label::new("Mirror"));
++        let field = ui.add_sized(vec2(72.0, 20.0), egui::Label::new(crate::words::t("Mirror")));
+         let combo = egui::ComboBox::from_id_salt("bg-mirror").selected_text(mirror_name).width(140.0).show_ui(ui, |ui| {
+             for (k, l) in [("none", "None"), ("x", "Horizontal"), ("y", "Vertical"), ("xy", "Both")] {
+-                if ui.selectable_label(flip == k, l).clicked() {
++                if ui.selectable_label(flip == k, crate::words::t(l)).clicked() {
+                     run(app, "design.background", json!({"pictureProps": {"mirror": k}}));
+                 }
+             }
+diff --git a/crates/ui-egui/src/panels/comments.rs b/crates/ui-egui/src/panels/comments.rs
+index 5acb714..8561a50 100644
+--- a/crates/ui-egui/src/panels/comments.rs
++++ b/crates/ui-egui/src/panels/comments.rs
+@@ -5,18 +5,20 @@ use super::{Align2, Color32, CornerRadius, Sense, SlideApp, Stroke, Tokens, Ui,
+ pub(super) fn revisions(app: &mut SlideApp, ui: &mut Ui) {
+     let t = Tokens::get(ui.ctx());
+     let Ok(v) = app.session.execute("review.revisions", &json!({})) else {
+-        ui.label(egui::RichText::new("Compare this presentation with a revised copy from Review › Compare.").color(t.text_dim));
++        ui.label(egui::RichText::new(crate::words::t("Compare this presentation with a revised copy from Review › Compare.")).color(t.text_dim));
+         return;
+     };
+     let changes = v["changes"].as_array().cloned().unwrap_or_default();
+     ui.label(egui::RichText::new(format!("Compared with {}", v["name"].as_str().unwrap_or("?"))).color(t.text_dim));
+     if v["byPosition"].as_bool() == Some(true) {
+-        ui.label(egui::RichText::new("Not a copy of this presentation: slides are matched by position.").size(11.0).color(t.text_faint));
++        ui.label(
++            egui::RichText::new(crate::words::t("Not a copy of this presentation: slides are matched by position.")).size(11.0).color(t.text_faint),
++        );
+     }
+     ui.add_space(4.0);
+     if changes.is_empty() {
+-        ui.label("No differences left.");
+-        if ui.button("End Review").clicked() {
++        ui.label(crate::words::t("No differences left."));
++        if ui.button(crate::words::t("End Review")).clicked() {
+             run(app, "review.endCompare", json!({}));
+             app.ui.pane = None;
+         }
+@@ -48,10 +50,10 @@ pub(super) fn revisions(app: &mut SlideApp, ui: &mut Ui) {
+                     run(app, "slide.go", json!({"index": (slide as usize).min(max)}));
+                 }
+                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+-                    if ui.small_button("Reject").clicked() {
++                    if ui.small_button(crate::words::t("Reject")).clicked() {
+                         run(app, "review.reject", json!({"index": i}));
+                     }
+-                    if ui.small_button("Accept").clicked() {
++                    if ui.small_button(crate::words::t("Accept")).clicked() {
+                         run(app, "review.accept", json!({"index": i}));
+                     }
+                 });
+@@ -66,7 +68,7 @@ pub(super) fn revisions(app: &mut SlideApp, ui: &mut Ui) {
+ 
+ pub(super) fn comments(app: &mut SlideApp, ui: &mut Ui) {
+     let t = Tokens::get(ui.ctx());
+-    if ui.button("+ New Comment").clicked() {
++    if ui.button(crate::words::t("+ New Comment")).clicked() {
+         app.dialog = Some(crate::dialogs::Dialog::new("comment"));
+     }
+     ui.separator();
+@@ -76,7 +78,7 @@ pub(super) fn comments(app: &mut SlideApp, ui: &mut Ui) {
+         .map(|st| st.doc.slides.iter().enumerate().filter(|(_, sl)| !sl.comments.is_empty()).map(|(i, sl)| (i, sl.comments.clone())).collect())
+         .unwrap_or_default();
+     if threads.is_empty() {
+-        ui.label(egui::RichText::new("No comments.").color(t.text_dim));
++        ui.label(egui::RichText::new(crate::words::t("No comments.")).color(t.text_dim));
+         return;
+     }
+     let focus = app.ui.comment_focus;
+@@ -150,7 +152,7 @@ fn comment_card(app: &mut SlideApp, ui: &mut Ui, slide: usize, index: usize, c:
+                     }
+                     let id = ui.scope_id().with(("reply", slide, index));
+                     let mut txt: String = ui.data_mut(|d| d.get_temp(id).unwrap_or_default());
+-                    let r = ui.add(egui::TextEdit::singleline(&mut txt).hint_text("Reply…").desired_width(ui.available_width()));
++                    let r = ui.add(egui::TextEdit::singleline(&mut txt).hint_text(crate::words::t("Reply…")).desired_width(ui.available_width()));
+                     if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !txt.trim().is_empty() {
+                         focus_comment(app, slide, index);
+                         run(app, "comment.reply", json!({"index": index, "text": txt}));
+diff --git a/crates/ui-egui/src/panels/designer.rs b/crates/ui-egui/src/panels/designer.rs
+index 16000b7..84c7d46 100644
+--- a/crates/ui-egui/src/panels/designer.rs
++++ b/crates/ui-egui/src/panels/designer.rs
+@@ -13,7 +13,7 @@ struct IdeaThumbs {
+ /// `design.applyIdea` or `design.theme`.
+ pub(super) fn designer(app: &mut SlideApp, ui: &mut Ui) {
+     let t = Tokens::get(ui.ctx());
+-    ui.label(egui::RichText::new("Pick a design for this slide. Ideas are generated on your device.").color(t.text_dim));
++    ui.label(egui::RichText::new(crate::words::t("Pick a design for this slide. Ideas are generated on your device.")).color(t.text_dim));
+     ui.add_space(6.0);
+     let Some(st) = app.session.active() else { return };
+     let doc = st.doc.clone();
+@@ -71,12 +71,12 @@ pub(super) fn designer(app: &mut SlideApp, ui: &mut Ui) {
+             Stroke::new(if resp.hovered() { 2.5 } else { 1.0 }, if resp.hovered() { t.accent } else { t.border }),
+             egui::StrokeKind::Outside,
+         );
+-        let clicked = resp.on_hover_text(tip).clicked();
++        let clicked = resp.on_hover_text(crate::words::t(tip)).clicked();
+         ui.add_space(8.0);
+         clicked
+     };
+     if ideas.is_empty() {
+-        ui.label(egui::RichText::new("Add a title with a picture or some text to get layout ideas.").color(t.text_dim));
++        ui.label(egui::RichText::new(crate::words::t("Add a title with a picture or some text to get layout ideas.")).color(t.text_dim));
+     }
+     for (id, label) in &ideas {
+         if thumb(ui, &format!("layout:{id}"), label) {
+@@ -84,7 +84,7 @@ pub(super) fn designer(app: &mut SlideApp, ui: &mut Ui) {
+         }
+     }
+     ui.add_space(4.0);
+-    ui.label(egui::RichText::new("Themes (whole presentation)").color(t.text_dim));
++    ui.label(egui::RichText::new(crate::words::t("Themes (whole presentation)")).color(t.text_dim));
+     ui.add_space(4.0);
+     for th in &themes {
+         if thumb(ui, &format!("theme:{}", th.name), &th.name) {
+diff --git a/crates/ui-egui/src/panels/effect_presets.rs b/crates/ui-egui/src/panels/effect_presets.rs
+index 3d7b8f7..74628c4 100644
+--- a/crates/ui-egui/src/panels/effect_presets.rs
++++ b/crates/ui-egui/src/panels/effect_presets.rs
+@@ -76,6 +76,7 @@ pub(super) fn soft_edge_row(ui: &mut Ui, current: f64) -> Option<f64> {
+ }
+ 
+ fn tile(ui: &mut Ui, label: &str, selected: bool, paint: impl FnOnce(&Painter, Rect)) -> egui::Response {
++    let label = crate::words::t(label);
+     let t = Tokens::get(ui.ctx());
+     let (rect, resp) = ui.allocate_exact_size(TILE, Sense::click());
+     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, label));
+@@ -85,7 +86,7 @@ fn tile(ui: &mut Ui, label: &str, selected: bool, paint: impl FnOnce(&Painter, R
+     paint(&p.with_clip_rect(rect.shrink(1.0)), rect);
+     let stroke = if selected { Stroke::new(2.0, t.accent) } else { Stroke::new(1.0, t.border) };
+     p.rect_stroke(rect, round, stroke, StrokeKind::Inside);
+-    resp.on_hover_text(label)
++    resp.on_hover_text(crate::words::t(label))
+ }
+ 
+ /// The sample card every preview draws on, centred in `tile`.
+diff --git a/crates/ui-egui/src/panels/fillui.rs b/crates/ui-egui/src/panels/fillui.rs
+index a83281a..6e67e66 100644
+--- a/crates/ui-egui/src/panels/fillui.rs
++++ b/crates/ui-egui/src/panels/fillui.rs
+@@ -115,7 +115,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+     let mut sel: usize = ui.data_mut(|d| d.get_temp(sel_id).unwrap_or(0)).min(g.stops.len().saturating_sub(1));
+ 
+     // Preset variations of the first stop's colour.
+-    ui.label("Preset gradients");
++    ui.label(crate::words::t("Preset gradients"));
+     ui.horizontal_wrapped(|ui| {
+         let base = g.stops.first().map(|s| s.color.clone()).unwrap_or(ColorRef::scheme(SchemeSlot::Accent1));
+         let mut light = base.clone();
+@@ -173,7 +173,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+         GradientShape::Path { .. } => "Radial",
+     };
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(70.0, 20.0), egui::Label::new("Type"));
++        let field = ui.add_sized(vec2(70.0, 20.0), egui::Label::new(crate::words::t("Type")));
+         let combo = egui::ComboBox::from_id_salt((id, "kind")).selected_text(kind).width(120.0).show_ui(ui, |ui| {
+             for k in ["Linear", "Radial", "Rectangular", "Path"] {
+                 if ui.selectable_label(kind == k, k).clicked() && kind != k {
+@@ -194,12 +194,12 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+         let _ = combo.response.labelled_by(field.id);
+     });
+     ui.horizontal_wrapped(|ui| {
+-        ui.add_sized(vec2(70.0, 20.0), egui::Label::new("Direction"));
++        ui.add_sized(vec2(70.0, 20.0), egui::Label::new(crate::words::t("Direction")));
+         match &g.shape {
+             GradientShape::Linear { angle, .. } => {
+                 for (l, a) in DIRECTIONS_LINEAR {
+                     let on = (angle - a).abs() < 0.5;
+-                    if ui.selectable_label(on, l).on_hover_text(format!("{a}°")).clicked() {
++                    if ui.selectable_label(on, crate::words::t(l)).on_hover_text(format!("{a}°")).clicked() {
+                         out = Some(Gradient { shape: GradientShape::Linear { angle: a, scaled: false }, ..g.clone() });
+                     }
+                 }
+@@ -207,7 +207,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+             GradientShape::Path { path, focus } => {
+                 for (l, f) in DIRECTIONS_PATH {
+                     let on = focus.iter().zip(f).all(|(a, b)| (a - b).abs() < 1e-3);
+-                    if ui.selectable_label(on, l.trim_start_matches("From ")).on_hover_text(l).clicked() {
++                    if ui.selectable_label(on, l.trim_start_matches("From ")).on_hover_text(crate::words::t(l)).clicked() {
+                         out = Some(Gradient { shape: GradientShape::Path { path: path.clone(), focus: f }, ..g.clone() });
+                     }
+                 }
+@@ -216,7 +216,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+     });
+     if let GradientShape::Linear { angle, .. } = &g.shape {
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(70.0, 20.0), egui::Label::new("Angle"));
++            ui.add_sized(vec2(70.0, 20.0), egui::Label::new(crate::words::t("Angle")));
+             if let Some(a) = widgets::spinner(ui, &format!("{id}-angle"), "Angle", *angle, 15.0, "°", 70.0) {
+                 out = Some(Gradient { shape: GradientShape::Linear { angle: a.rem_euclid(360.0), scaled: false }, ..g.clone() });
+             }
+@@ -225,7 +225,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+ 
+     // Stop bar: click to add, drag a stop to move it.
+     ui.add_space(4.0);
+-    ui.label("Gradient stops");
++    ui.label(crate::words::t("Gradient stops"));
+     let (bar, bar_resp) = ui.allocate_exact_size(vec2(ui.available_width().min(260.0), 18.0), Sense::click());
+     bar_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Unknown, true, "Gradient bar"));
+     paint_bar(ui, bar, g, sc);
+@@ -289,7 +289,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+     // The selected stop.
+     if let Some(s) = g.stops.get(sel) {
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(70.0, 20.0), egui::Label::new("Color"));
++            ui.add_sized(vec2(70.0, 20.0), egui::Label::new(crate::words::t("Color")));
+             let (sw, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+             ui.painter().rect(sw, CornerRadius::same(3), c32(&s.color, sc), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+             let r = widgets::drop_button(ui, "", vec2(24.0, 20.0), true);
+@@ -306,7 +306,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+                 }
+             });
+             let can_remove = g.stops.len() > 2;
+-            if ui.add_enabled(can_remove, egui::Button::new("Remove stop")).clicked() {
++            if ui.add_enabled(can_remove, egui::Button::new(crate::words::t("Remove stop"))).clicked() {
+                 let mut ng = g.clone();
+                 ng.stops.remove(sel);
+                 sel = sel.saturating_sub(1);
+@@ -314,7 +314,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+             }
+         });
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(70.0, 20.0), egui::Label::new("Position"));
++            ui.add_sized(vec2(70.0, 20.0), egui::Label::new(crate::words::t("Position")));
+             if let Some(v) = widgets::spinner(ui, &format!("{id}-pos-{sel}"), "Position", (s.pos * 100.0).round(), 5.0, "%", 70.0) {
+                 let mut ng = g.clone();
+                 ng.stops[sel].pos = (v / 100.0).clamp(0.0, 1.0);
+@@ -323,7 +323,7 @@ pub fn gradient_editor(ui: &mut Ui, id: &str, g: &Gradient, sc: &ColorScheme) ->
+             }
+         });
+         ui.horizontal(|ui| {
+-            let label = ui.add_sized(vec2(70.0, 20.0), egui::Label::new("Transparency"));
++            let label = ui.add_sized(vec2(70.0, 20.0), egui::Label::new(crate::words::t("Transparency")));
+             let key = ui.scope_id().with((id, "tr", sel));
+             let mut tr: f32 = ui.data_mut(|d| d.get_temp(key).unwrap_or(((1.0 - alpha_of(&s.color)) * 100.0) as f32));
+             let r = ui.add(egui::Slider::new(&mut tr, 0.0..=100.0).suffix("%")).labelled_by(label.id);
+@@ -490,7 +490,7 @@ pub fn pattern_editor(ui: &mut Ui, pt: &PatternFill, sc: &ColorScheme) -> Option
+     let t = Tokens::get(ui.ctx());
+     let mut out: Option<PatternFill> = None;
+     let (fg, bg) = (c32(&pt.fg, sc), c32(&pt.bg, sc));
+-    ui.label("Pattern");
++    ui.label(crate::words::t("Pattern"));
+     ui.horizontal_wrapped(|ui| {
+         ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
+         for name in pattern_gallery() {
+@@ -501,14 +501,14 @@ pub fn pattern_editor(ui: &mut Ui, pt: &PatternFill, sc: &ColorScheme) -> Option
+             ui.painter().rect_stroke(r.shrink(1.0), CornerRadius::same(2), stroke, egui::StrokeKind::Inside);
+             let label = pattern_label(name);
+             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, label));
+-            if resp.on_hover_text(label).clicked() && !on {
++            if resp.on_hover_text(crate::words::t(label)).clicked() && !on {
+                 out = Some(PatternFill { preset: name.to_string(), ..pt.clone() });
+             }
+         }
+     });
+     for (label, foreground) in [("Foreground", true), ("Background", false)] {
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(80.0, 20.0), egui::Label::new(label));
++            ui.add_sized(vec2(80.0, 20.0), egui::Label::new(crate::words::t(label)));
+             let cur = if foreground { &pt.fg } else { &pt.bg };
+             let (sw, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+             ui.painter().rect(sw, CornerRadius::same(3), c32(cur, sc), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+diff --git a/crates/ui-egui/src/panels/format_shape.rs b/crates/ui-egui/src/panels/format_shape.rs
+index d2dfbc9..918bf58 100644
+--- a/crates/ui-egui/src/panels/format_shape.rs
++++ b/crates/ui-egui/src/panels/format_shape.rs
+@@ -47,7 +47,7 @@ fn format_tabs(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+ }
+ 
+ fn effects_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+-    ui.label(egui::RichText::new("Shadow").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Shadow")).font(theme::bold(13.0)));
+     let fx = sh.effects.clone().unwrap_or_default();
+     if let Some(v) = effect_presets::shadow_row(ui, effect_presets::shadow_preset_id(&fx)) {
+         run(app, "shape.effects", json!({"shadow": v}));
+@@ -73,10 +73,10 @@ fn effects_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+         fx_slider(app, ui, ("shadow", sh.id.0, "d"), "Distance", sw.dist, 0.0..=200.0, " pt", "shadowProps", "dist", 1.0);
+     }
+     ui.add_space(6.0);
+-    ui.label(egui::RichText::new("Reflection").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Reflection")).font(theme::bold(13.0)));
+     ui.horizontal_wrapped(|ui| {
+         for (l, v) in [("None", "none"), ("Tight", "tight"), ("Half", "half"), ("Full", "full")] {
+-            if ui.button(l).clicked() {
++            if ui.button(crate::words::t(l)).clicked() {
+                 run(app, "shape.effects", json!({"reflection": v}));
+             }
+         }
+@@ -99,7 +99,7 @@ fn effects_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+         fx_slider(app, ui, ("refl", sh.id.0, "b"), "Blur", r.blur, 0.0..=100.0, " pt", "reflectionProps", "blur", 1.0);
+     }
+     ui.add_space(6.0);
+-    ui.label(egui::RichText::new("Glow").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Glow")).font(theme::bold(13.0)));
+     let radius = fx.glow.as_ref().map_or(0.0, |g| g.radius);
+     if let Some(r) = effect_presets::glow_row(ui, radius) {
+         run(app, "shape.effects", json!({"glowProps": {"radius": r}}));
+@@ -120,7 +120,7 @@ fn effects_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+             0.01,
+         );
+     }
+-    ui.label(egui::RichText::new("Soft Edges").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Soft Edges")).font(theme::bold(13.0)));
+     let mut s = sh.effects.as_ref().and_then(|e| e.soft_edge).unwrap_or(0.0);
+     if let Some(r) = effect_presets::soft_edge_row(ui, s) {
+         run(app, "shape.effects", json!({"softEdges": r}));
+@@ -130,7 +130,7 @@ fn effects_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+     }
+     let raw3d = sh.effects.as_ref().and_then(|e| e.raw3d.clone());
+     three_d_options(app, ui, sh.id.0, raw3d.as_deref());
+-    if ui.button("Reset Effects").clicked() {
++    if ui.button(crate::words::t("Reset Effects")).clicked() {
+         run(app, "shape.effects", json!({"reset": true}));
+     }
+ }
+@@ -178,7 +178,7 @@ fn size_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape, x: dec
+     let mut fields = |ui: &mut Ui, label: &str, id: &str, v: f64, key: &str, cmd: &str, angle: bool| {
+         let (unit, suffix) = if angle { (1.0, "°") } else { (len.points_per_unit(), len.suffix()) };
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++            ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+             if let Some(nv) = widgets::spinner(ui, id, label, v / unit, 0.1, suffix, 70.0) {
+                 let mut p = json!({key: nv * unit});
+                 if cmd == "shape.resize" && locked {
+@@ -188,14 +188,14 @@ fn size_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape, x: dec
+             }
+         });
+     };
+-    ui.label(egui::RichText::new("Size").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Size")).font(theme::bold(13.0)));
+     fields(ui, "Height", "fh", x.h, "h", "shape.resize", false);
+     fields(ui, "Width", "fw", x.w, "w", "shape.resize", false);
+     fields(ui, "Rotation", "fr", x.rot, "deg", "shape.rotate", true);
+     for (label, id, cur, base, key) in [("Scale Height", "fsh", x.h, base_h, "h"), ("Scale Width", "fsw", x.w, base_w, "w")] {
+         ui.add_enabled_ui(single, |ui| {
+             ui.horizontal(|ui| {
+-                ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++                ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+                 let pct = if base > 0.0 { cur / base * 100.0 } else { 100.0 };
+                 if let Some(nv) = widgets::spinner(ui, id, label, pct, 1.0, "%", 70.0)
+                     && nv > 0.0
+@@ -209,18 +209,19 @@ fn size_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape, x: dec
+             })
+         });
+     }
+-    if ui.checkbox(&mut lock, "Lock aspect ratio").changed() {
++    if ui.checkbox(&mut lock, crate::words::t("Lock aspect ratio")).changed() {
+         ui.data_mut(|d| d.insert_temp(lock_id, lock));
+     }
+     ui.add_space(6.0);
+-    ui.label(egui::RichText::new("Position").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Position")).font(theme::bold(13.0)));
+     ui.add_enabled_ui(single, |ui| {
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(90.0, 20.0), egui::Label::new("From"));
+-            let combo =
+-                egui::ComboBox::from_id_salt("fmt-origin").selected_text(if center { "Center" } else { "Top Left Corner" }).show_ui(ui, |ui| {
+-                    ui.selectable_value(&mut center, false, "Top Left Corner");
+-                    ui.selectable_value(&mut center, true, "Center");
++            ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t("From")));
++            let combo = egui::ComboBox::from_id_salt("fmt-origin")
++                .selected_text(crate::words::t(if center { "Center" } else { "Top Left Corner" }))
++                .show_ui(ui, |ui| {
++                    ui.selectable_value(&mut center, false, crate::words::t("Top Left Corner"));
++                    ui.selectable_value(&mut center, true, crate::words::t("Center"));
+                 });
+             combo.response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, "From"));
+         })
+@@ -234,7 +235,7 @@ fn size_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape, x: dec
+     let (px, py) = (x.x + dx, x.y + dy);
+     let mut pos = |ui: &mut Ui, label: &str, id: &str, v: f64, off: f64, key: &str| {
+         ui.horizontal(|ui| {
+-            ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++            ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+             if let Some(nv) = widgets::spinner(ui, id, label, v / len.points_per_unit(), 0.1, len.suffix(), 70.0) {
+                 run(app, "shape.move", json!({key: nv * len.points_per_unit() - off}));
+             }
+@@ -243,11 +244,11 @@ fn size_tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape, x: dec
+     pos(ui, "Horizontal", "fx", px, dx, "x");
+     pos(ui, "Vertical", "fy", py, dy, "y");
+     ui.add_space(6.0);
+-    ui.label(egui::RichText::new("Alt Text").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("Alt Text")).font(theme::bold(13.0)));
+     let id = ui.scope_id().with(("alt", uid, sh.id.0));
+     let stored: Option<(String, String)> = ui.data_mut(|d| d.get_temp(id));
+     let mut alt = widgets::text_draft(stored, &sh.descr);
+-    let r = ui.add(egui::TextEdit::multiline(&mut alt).hint_text("Alt text").desired_rows(3).desired_width(f32::INFINITY));
++    let r = ui.add(egui::TextEdit::multiline(&mut alt).hint_text(crate::words::t("Alt text")).desired_rows(3).desired_width(f32::INFINITY));
+     if r.lost_focus() && alt != sh.descr {
+         run(app, "shape.altText", json!({"text": alt}));
+     }
+@@ -259,7 +260,7 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+     let t = Tokens::get(ui.ctx());
+     let Some(st) = app.session.active() else { return };
+     let Some(sh) = st.selected_shapes().first().map(|s| (*s).clone()) else {
+-        ui.label(egui::RichText::new("Select a shape to format it.").color(t.text_dim));
++        ui.label(egui::RichText::new(crate::words::t("Select a shape to format it.")).color(t.text_dim));
+         return;
+     };
+     let x = deckcraft_engine::cmd::xfrm_of(&st.doc, &st.selection, &sh);
+@@ -272,35 +273,35 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+         "effects" => effects_tab(app, ui, &sh),
+         "size" => size_tab(app, ui, &sh, x, single, uid),
+         "text" => {
+-            ui.label(egui::RichText::new("Text Fill").font(theme::bold(13.0)));
++            ui.label(egui::RichText::new(crate::words::t("Text Fill")).font(theme::bold(13.0)));
+             color_button(app, ui, "Color", None, |c| match c {
+                 Some(c) => ("format.color".into(), json!({"color": cref_param(&c)})),
+                 None => ("format.color".into(), json!({"color": "tx1"})),
+             });
+             text_transparency_slider(app, ui, &sh);
+             ui.add_space(6.0);
+-            ui.label(egui::RichText::new("Text Box").font(theme::bold(13.0)));
++            ui.label(egui::RichText::new(crate::words::t("Text Box")).font(theme::bold(13.0)));
+             ui.horizontal(|ui| {
+-                ui.label("Vertical alignment");
++                ui.label(crate::words::t("Vertical alignment"));
+                 for (l, a) in [("Top", "top"), ("Middle", "middle"), ("Bottom", "bottom")] {
+-                    if ui.small_button(l).clicked() {
++                    if ui.small_button(crate::words::t(l)).clicked() {
+                         run(app, "format.anchor", json!({"anchor": a}));
+                     }
+                 }
+             });
+             ui.horizontal_wrapped(|ui| {
+                 for (l, m) in [("Do not Autofit", "none"), ("Shrink text on overflow", "shrink"), ("Resize shape to fit text", "resize")] {
+-                    if ui.small_button(l).clicked() {
++                    if ui.small_button(crate::words::t(l)).clicked() {
+                         run(app, "format.autofit", json!({"mode": m}));
+                     }
+                 }
+             });
+             let wrap = sh.text.as_ref().and_then(|t| t.body.wrap).unwrap_or(true);
+             let mut w = wrap;
+-            if ui.checkbox(&mut w, "Wrap text in shape").changed() {
++            if ui.checkbox(&mut w, crate::words::t("Wrap text in shape")).changed() {
+                 run(app, "format.wrap", json!({"on": w}));
+             }
+-            ui.label("Margins (pt)");
++            ui.label(crate::words::t("Margins (pt)"));
+             let b = sh.text.as_ref().map(|t| t.body.clone()).unwrap_or_default();
+             for (l, k, v) in [
+                 ("Left", "left", b.inset_l.unwrap_or(7.2)),
+@@ -309,20 +310,20 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+                 ("Bottom", "bottom", b.inset_b.unwrap_or(3.6)),
+             ] {
+                 ui.horizontal(|ui| {
+-                    ui.add_sized(vec2(60.0, 20.0), egui::Label::new(l));
++                    ui.add_sized(vec2(60.0, 20.0), egui::Label::new(crate::words::t(l)));
+                     if let Some(nv) = widgets::spinner(ui, &format!("m{k}"), l, v, 1.0, " pt", 60.0) {
+                         run(app, "format.margins", json!({k: nv.max(0.0)}));
+                     }
+                 });
+             }
+             ui.horizontal(|ui| {
+-                ui.label("Columns");
++                ui.label(crate::words::t("Columns"));
+                 for n in 1..=3 {
+                     if ui.small_button(n.to_string()).clicked() {
+                         run(app, "format.columns", json!({"count": n, "spacing": 18}));
+                     }
+                 }
+-                if ui.small_button("Columns…").clicked() {
++                if ui.small_button(crate::words::t("Columns…")).clicked() {
+                     run(app, "format.columns", json!({}));
+                 }
+             });
+@@ -346,13 +347,13 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+             if ui.add(egui::Slider::new(&mut tr, 0.0..=1.0).text("Transparency")).drag_stopped() {
+                 run(app, "picture.adjust", json!({"transparency": tr}));
+             }
+-            if ui.button("Reset Picture").clicked() {
++            if ui.button(crate::words::t("Reset Picture")).clicked() {
+                 run(app, "picture.reset", json!({}));
+             }
+         }
+         _ => {
+             // Fill & Line.
+-            ui.label(egui::RichText::new("Fill").font(theme::bold(13.0)));
++            ui.label(egui::RichText::new(crate::words::t("Fill")).font(theme::bold(13.0)));
+             let members_background = members_have_background_fill(&sh);
+             let kind = match &sh.fill {
+                 _ if members_background => "background",
+@@ -378,7 +379,7 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+                 if k == "background" && !background_ok {
+                     continue;
+                 }
+-                if ui.radio(kind == k, l).clicked() {
++                if ui.radio(kind == k, crate::words::t(l)).clicked() {
+                     match k {
+                         "none" => run(app, "shape.fill", json!({"none": true})),
+                         "solid" => run(app, "shape.fill", json!({"color": "accent1"})),
+@@ -410,7 +411,7 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+                 if !transparency {
+                     return;
+                 }
+-                let label = ui.label("Transparency");
++                let label = ui.label(crate::words::t("Transparency"));
+                 // Seed from this shape. A shared temp defaulted to 0, so a shape that was
+                 // already 40% transparent showed as opaque, and leaving the slider wrote 0.
+                 let seed = match &sh.fill {
+@@ -441,7 +442,7 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+                     run(app, "shape.fill", json!({"gradient": crate::fillui::gradient_json(&ng)}));
+                 }
+                 let mut rot = g.rotate_with_shape;
+-                if ui.checkbox(&mut rot, "Rotate with shape").changed() {
++                if ui.checkbox(&mut rot, crate::words::t("Rotate with shape")).changed() {
+                     let ng = deckcraft_model::style::Gradient { rotate_with_shape: rot, ..g.clone() };
+                     run(app, "shape.fill", json!({"gradient": crate::fillui::gradient_json(&ng)}));
+                 }
+@@ -452,15 +453,15 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+                 run(app, "shape.fill", json!({"pattern": crate::fillui::pattern_json(&np)}));
+             }
+             ui.add_space(8.0);
+-            ui.label(egui::RichText::new("Line").font(theme::bold(13.0)));
++            ui.label(egui::RichText::new(crate::words::t("Line")).font(theme::bold(13.0)));
+             let none = matches!(sh.line.as_ref().and_then(|l| l.fill.as_ref()), Some(Fill::None));
+-            if ui.radio(none, "No line").clicked() {
++            if ui.radio(none, crate::words::t("No line")).clicked() {
+                 run(app, "shape.line", json!({"none": true}));
+             }
+-            if ui.radio(!none && sh.line.is_some(), "Solid line").clicked() {
++            if ui.radio(!none && sh.line.is_some(), crate::words::t("Solid line")).clicked() {
+                 run(app, "shape.line", json!({"color": "tx1", "width": 1}));
+             }
+-            if ui.radio(sh.line.is_none(), "Automatic").clicked() {
++            if ui.radio(sh.line.is_none(), crate::words::t("Automatic")).clicked() {
+                 run(app, "shape.line", json!({"reset": true}));
+             }
+             color_button(app, ui, "Color", Some("No Outline"), |c| match c {
+@@ -468,16 +469,16 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+                 None => ("shape.line".into(), json!({"none": true})),
+             });
+             ui.horizontal(|ui| {
+-                ui.label("Width");
++                ui.label(crate::words::t("Width"));
+                 let w = sh.line.as_ref().and_then(|l| l.width).unwrap_or(0.75);
+                 if let Some(v) = widgets::spinner(ui, "lw", "Width", w, 0.25, " pt", 60.0) {
+                     run(app, "shape.line", json!({"width": v.max(0.0)}));
+                 }
+             });
+             ui.horizontal_wrapped(|ui| {
+-                ui.label("Dash");
++                ui.label(crate::words::t("Dash"));
+                 for (l, d) in [("—", "solid"), ("···", "sysDot"), ("- -", "dash"), ("-·-", "dashDot"), ("— —", "lgDash")] {
+-                    if ui.small_button(l).clicked() {
++                    if ui.small_button(crate::words::t(l)).clicked() {
+                         run(app, "shape.line", json!({"dash": d}));
+                     }
+                 }
+@@ -490,12 +491,13 @@ pub(super) fn format_shape(app: &mut SlideApp, ui: &mut Ui) {
+ /// A labelled drop-down on the Format Shape pane: picks one of `items` (label, value) and runs
+ /// `shape.line` with `{key: value}`.
+ fn line_choice(app: &mut SlideApp, ui: &mut Ui, label: &str, key: &str, current: &str, items: &[(&str, &str)]) {
++    let label = crate::words::t(label);
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+         let shown = items.iter().find(|(_, v)| *v == current).map_or(current, |(l, _)| *l);
+-        let combo = egui::ComboBox::from_id_salt(("fmt-line", key)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
++        let combo = egui::ComboBox::from_id_salt(("fmt-line", key)).selected_text(crate::words::t(shown)).width(120.0).show_ui(ui, |ui| {
+             for (l, v) in items {
+-                if ui.selectable_label(*v == current, *l).clicked() {
++                if ui.selectable_label(*v == current, crate::words::t(l)).clicked() {
+                     run(app, "shape.line", json!({key: v}));
+                 }
+             }
+@@ -564,7 +566,7 @@ fn fx_slider(
+     scale: f64,
+ ) {
+     ui.horizontal(|ui| {
+-        let label = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++        let label = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+         // Hold the value while dragging; otherwise follow the shape.
+         let sid = ui.scope_id().with(id);
+         let mut v: f64 = ui.data_mut(|d| d.get_temp(sid)).unwrap_or(value);
+@@ -608,8 +610,9 @@ fn pick_fill_picture(app: &mut SlideApp) {
+ /// A number field for one picture-fill option; runs `shape.fill` with `{pictureProps: {key: v × scale}}`
+ /// when it changes.
+ fn pic_drag(app: &mut SlideApp, ui: &mut Ui, label: &str, value: f64, suffix: &str, key: &str, scale: f64) {
++    let label = crate::words::t(label);
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+         let mut v = value;
+         let r = ui.add(egui::DragValue::new(&mut v).suffix(suffix).max_decimals(1)).labelled_by(field.id);
+         if r.drag_stopped() || r.lost_focus() || (r.changed() && !r.dragged()) {
+@@ -622,13 +625,13 @@ fn pic_drag(app: &mut SlideApp, ui: &mut Ui, label: &str, value: f64, suffix: &s
+ fn picture_fill_options(app: &mut SlideApp, ui: &mut Ui, id: u32, pf: &deckcraft_model::style::PictureFill) {
+     use deckcraft_model::style::PictureMode;
+     ui.horizontal(|ui| {
+-        ui.label("Picture source");
+-        if ui.button("Insert…").clicked() {
++        ui.label(crate::words::t("Picture source"));
++        if ui.button(crate::words::t("Insert…")).clicked() {
+             pick_fill_picture(app);
+         }
+     });
+     let mut tile = matches!(pf.mode, PictureMode::Tile { .. });
+-    if ui.checkbox(&mut tile, "Tile picture as texture").changed() {
++    if ui.checkbox(&mut tile, crate::words::t("Tile picture as texture")).changed() {
+         run(app, "shape.fill", json!({"pictureProps": {"tile": tile}}));
+     }
+     match &pf.mode {
+@@ -651,11 +654,11 @@ fn picture_fill_options(app: &mut SlideApp, ui: &mut Ui, id: u32, pf: &deckcraft
+             let mirrors = [("none", "None"), ("x", "Horizontal"), ("y", "Vertical"), ("xy", "Both")];
+             for (label, key, opts, cur) in [("Alignment", "align", &aligns[..], align), ("Mirror type", "mirror", &mirrors[..], flip)] {
+                 ui.horizontal(|ui| {
+-                    let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++                    let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+                     let shown = opts.iter().find(|(k, _)| k == cur).map_or(opts[0].1, |(_, l)| *l);
+-                    let combo = egui::ComboBox::from_id_salt(("picfill", id, key)).selected_text(shown).show_ui(ui, |ui| {
++                    let combo = egui::ComboBox::from_id_salt(("picfill", id, key)).selected_text(crate::words::t(shown)).show_ui(ui, |ui| {
+                         for (k, l) in opts {
+-                            if ui.selectable_label(*k == cur.as_str(), *l).clicked() {
++                            if ui.selectable_label(*k == cur.as_str(), crate::words::t(l)).clicked() {
+                                 run(app, "shape.fill", json!({"pictureProps": {key: k}}));
+                             }
+                         }
+@@ -667,7 +670,7 @@ fn picture_fill_options(app: &mut SlideApp, ui: &mut Ui, id: u32, pf: &deckcraft
+         PictureMode::Stretch { fill_rect } => {
+             for (i, label) in ["Offset left", "Offset top", "Offset right", "Offset bottom"].into_iter().enumerate() {
+                 ui.horizontal(|ui| {
+-                    let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++                    let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+                     let mut v = fill_rect[i] * 100.0;
+                     let r = ui.add(egui::DragValue::new(&mut v).suffix("%").max_decimals(0)).labelled_by(field.id);
+                     if r.drag_stopped() || r.lost_focus() || (r.changed() && !r.dragged()) {
+@@ -680,7 +683,7 @@ fn picture_fill_options(app: &mut SlideApp, ui: &mut Ui, id: u32, pf: &deckcraft
+         }
+     }
+     let mut rot = !pf.upright;
+-    if ui.checkbox(&mut rot, "Rotate with shape").changed() {
++    if ui.checkbox(&mut rot, crate::words::t("Rotate with shape")).changed() {
+         run(app, "shape.fill", json!({"pictureProps": {"rotateWithShape": rot}}));
+     }
+ }
+@@ -703,8 +706,9 @@ fn preset_label(name: &str) -> String {
+ 
+ /// A drop-down of `options`; picking one runs `shape.effects` with `{threeD: {key: option}}`.
+ fn three_d_combo(app: &mut SlideApp, ui: &mut Ui, id: u32, label: &str, key: &str, cur: &str, options: &[&str]) {
++    let label = crate::words::t(label);
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+         let combo = egui::ComboBox::from_id_salt(("3d", id, key)).selected_text(preset_label(cur)).width(170.0).show_ui(ui, |ui| {
+             for o in options {
+                 if ui.selectable_label(*o == cur, preset_label(o)).clicked() {
+@@ -718,8 +722,9 @@ fn three_d_combo(app: &mut SlideApp, ui: &mut Ui, id: u32, label: &str, key: &st
+ 
+ /// A number field running `shape.effects` with `{threeD: {key: value}}` when it changes.
+ fn three_d_drag(app: &mut SlideApp, ui: &mut Ui, label: &str, value: f64, suffix: &str, key: &str) {
++    let label = crate::words::t(label);
+     ui.horizontal(|ui| {
+-        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(label));
++        let field = ui.add_sized(vec2(90.0, 20.0), egui::Label::new(crate::words::t(label)));
+         let mut v = value;
+         let r = ui.add(egui::DragValue::new(&mut v).suffix(suffix).max_decimals(1)).labelled_by(field.id);
+         if r.drag_stopped() || r.lost_focus() || (r.changed() && !r.dragged()) {
+@@ -734,7 +739,7 @@ fn three_d_options(app: &mut SlideApp, ui: &mut Ui, id: u32, raw: Option<&str>)
+     let s3 = raw.map(Shape3d::parse).unwrap_or_default();
+     let with_none: Vec<&str> = std::iter::once("none").chain(BEVELS.iter().copied()).collect();
+     ui.add_space(6.0);
+-    ui.label(egui::RichText::new("3-D Format").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("3-D Format")).font(theme::bold(13.0)));
+     for (label, key, b) in [("Top bevel", "bevelTop", &s3.top), ("Bottom bevel", "bevelBottom", &s3.bottom)] {
+         three_d_combo(app, ui, id, label, key, b.as_ref().map_or("none", |b| b.preset.as_str()), &with_none);
+         if let Some(b) = b {
+@@ -747,14 +752,14 @@ fn three_d_options(app: &mut SlideApp, ui: &mut Ui, id: u32, raw: Option<&str>)
+     three_d_combo(app, ui, id, "Material", "material", &s3.material, MATERIALS);
+     three_d_combo(app, ui, id, "Lighting", "lighting", &s3.light, LIGHTS);
+     ui.add_space(6.0);
+-    ui.label(egui::RichText::new("3-D Rotation").font(theme::bold(13.0)));
++    ui.label(egui::RichText::new(crate::words::t("3-D Rotation")).font(theme::bold(13.0)));
+     three_d_combo(app, ui, id, "Presets", "camera", &s3.camera, CAMERAS);
+     let (rx, ry, rz) = s3.rot.unwrap_or((0.0, 0.0, 0.0));
+     three_d_drag(app, ui, "X Rotation", rx, "°", "rotX");
+     three_d_drag(app, ui, "Y Rotation", ry, "°", "rotY");
+     three_d_drag(app, ui, "Z Rotation", rz, "°", "rotZ");
+     three_d_drag(app, ui, "Distance from ground", s3.z, " pt", "z");
+-    if ui.add_enabled(raw.is_some(), egui::Button::new("Reset 3-D")).clicked() {
++    if ui.add_enabled(raw.is_some(), egui::Button::new(crate::words::t("Reset 3-D"))).clicked() {
+         run(app, "shape.effects", json!({"threeD": {"reset": true}}));
+     }
+ }
+@@ -772,7 +777,7 @@ pub(crate) fn text_transparency_of(sh: &deckcraft_model::Shape) -> f64 {
+ /// Text Fill › Transparency, as in PowerPoint's Format Shape › Text Options (#32).
+ pub(crate) fn text_transparency_slider(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) {
+     ui.horizontal(|ui| {
+-        let label = ui.label("Transparency");
++        let label = ui.label(crate::words::t("Transparency"));
+         let id = ui.scope_id().with(("text-transparency", sh.id));
+         let stored = (text_transparency_of(sh) * 100.0) as f32;
+         let mut v: f32 = ui.data_mut(|d| d.get_temp(id).unwrap_or(stored));
+diff --git a/crates/ui-egui/src/panels/selpane.rs b/crates/ui-egui/src/panels/selpane.rs
+index c4aa5a8..0f79aa0 100644
+--- a/crates/ui-egui/src/panels/selpane.rs
++++ b/crates/ui-egui/src/panels/selpane.rs
+@@ -107,6 +107,7 @@ fn row_id(id: u32) -> Id {
+ 
+ /// Draw a small labelled icon button and return its interaction response.
+ fn small_icon_button(ui: &mut Ui, icon: Icon, label: &str, enabled: bool) -> egui::Response {
++    let label = crate::words::t(label);
+     let t = Tokens::get(ui.ctx());
+     let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+@@ -115,15 +116,15 @@ fn small_icon_button(ui: &mut Ui, icon: Icon, label: &str, enabled: bool) -> egu
+     }
+     ui.painter().rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+     icons::paint(ui.painter(), rect.shrink(4.0), icon, t.text, !enabled);
+-    resp.on_hover_text(label)
++    resp.on_hover_text(crate::words::t(label))
+ }
+ 
+ fn toolbar(app: &mut SlideApp, ui: &mut Ui, t: &Tokens, has_sel: bool) {
+     ui.horizontal(|ui| {
+-        if ui.add(egui::Button::new("Show All").stroke(Stroke::new(1.0, t.border))).clicked() {
++        if ui.add(egui::Button::new(crate::words::t("Show All")).stroke(Stroke::new(1.0, t.border))).clicked() {
+             run(app, "selection.showAll", json!({}));
+         }
+-        if ui.add(egui::Button::new("Hide All").stroke(Stroke::new(1.0, t.border))).clicked() {
++        if ui.add(egui::Button::new(crate::words::t("Hide All")).stroke(Stroke::new(1.0, t.border))).clicked() {
+             run(app, "selection.hideAll", json!({}));
+         }
+         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+@@ -205,8 +206,10 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
+         let renaming = app.selpane.renaming.as_ref().filter(|(id, _)| *id == row.id).map(|(_, s)| s.clone());
+         if let Some(mut buf) = renaming {
+             let edit_id = ui.scope_id().with(("rename", row.id));
+-            let out =
+-                ui.put(name_rect, egui::TextEdit::singleline(&mut buf).id(edit_id).hint_text("Name").font(theme::font(12.5)).margin(vec2(2.0, 1.0)));
++            let out = ui.put(
++                name_rect,
++                egui::TextEdit::singleline(&mut buf).id(edit_id).hint_text(crate::words::t("Name")).font(theme::font(12.5)).margin(vec2(2.0, 1.0)),
++            );
+             if !app.selpane.rename_started {
+                 out.request_focus();
+                 if let Some(mut s) = egui::TextEdit::load_state(ui.ctx(), edit_id) {
+@@ -392,13 +395,13 @@ fn context_menu(app: &mut SlideApp, resp: &egui::Response, row: &Row) {
+             ("Send Backward", "arrange.sendBackward"),
+             ("Send to Back", "arrange.sendToBack"),
+         ] {
+-            if ui.button(label).clicked() {
++            if ui.button(crate::words::t(label)).clicked() {
+                 run(app, cmd, json!({"ids": [row.id]}));
+                 ui.close();
+             }
+         }
+         ui.separator();
+-        if ui.button("Rename").clicked() {
++        if ui.button(crate::words::t("Rename")).clicked() {
+             app.selpane.renaming = Some((row.id, row.name.clone()));
+             app.selpane.rename_started = false;
+             ui.close();
+diff --git a/crates/ui-egui/src/panels/smartart.rs b/crates/ui-egui/src/panels/smartart.rs
+index 6f098a5..492bc80 100644
+--- a/crates/ui-egui/src/panels/smartart.rs
++++ b/crates/ui-egui/src/panels/smartart.rs
+@@ -4,7 +4,7 @@ use super::{SlideApp, Tokens, Ui, Value, json, run};
+ /// Shift+Tab demote and promote, Backspace in an empty line removes it.
+ pub(super) fn smartart(app: &mut SlideApp, ui: &mut Ui) {
+     let Some((gid, d)) = app.session.active().and_then(deckcraft_engine::cmd::smartart::selected) else {
+-        ui.label("Select a Diagram graphic to edit its text.");
++        ui.label(crate::words::t("Select a Diagram graphic to edit its text."));
+         return;
+     };
+     let texts: Vec<String> = d.nodes.iter().map(|n| n.text.clone()).collect();
+@@ -16,7 +16,7 @@ pub(super) fn smartart(app: &mut SlideApp, ui: &mut Ui) {
+     let mut action: Option<(&str, Value)> = None;
+     let mut commit: Option<usize> = None;
+     let mut focus_row: Option<usize> = None;
+-    ui.label(egui::RichText::new("Type your text here").color(Tokens::get(ui.ctx()).text_dim));
++    ui.label(egui::RichText::new(crate::words::t("Type your text here")).color(Tokens::get(ui.ctx()).text_dim));
+     ui.add_space(4.0);
+     for (i, node) in d.nodes.iter().enumerate() {
+         let Some(draft) = drafts.get_mut(i) else { break };
+@@ -25,7 +25,8 @@ pub(super) fn smartart(app: &mut SlideApp, ui: &mut Ui) {
+             ui.add_space(16.0 * node.level as f32);
+             ui.label("•");
+             // The line keeps Tab for its own command; Escape leaves it.
+-            let te = egui::TextEdit::singleline(draft).id(id).hint_text("Diagram text").desired_width(f32::INFINITY).lock_focus(true);
++            let te =
++                egui::TextEdit::singleline(draft).id(id).hint_text(crate::words::t("Diagram text")).desired_width(f32::INFINITY).lock_focus(true);
+             let r = ui.add(te);
+             if app.ui.smartart_focus == Some(i) {
+                 r.request_focus();
+@@ -58,10 +59,10 @@ pub(super) fn smartart(app: &mut SlideApp, ui: &mut Ui) {
+     }
+     ui.add_space(6.0);
+     ui.horizontal(|ui| {
+-        if ui.button("+ Add").clicked() {
++        if ui.button(crate::words::t("+ Add")).clicked() {
+             action = Some(("smartArt.addNode", json!({"index": app.ui.smartart_row.min(d.nodes.len().saturating_sub(1)), "position": "after"})));
+         }
+-        if ui.button("Remove").clicked() && !d.nodes.is_empty() {
++        if ui.button(crate::words::t("Remove")).clicked() && !d.nodes.is_empty() {
+             action = Some(("smartArt.removeNode", json!({"index": app.ui.smartart_row.min(d.nodes.len() - 1)})));
+         }
+     });
+diff --git a/crates/ui-egui/src/panels/thesaurus.rs b/crates/ui-egui/src/panels/thesaurus.rs
+index ca4e513..ceaa900 100644
+--- a/crates/ui-egui/src/panels/thesaurus.rs
++++ b/crates/ui-egui/src/panels/thesaurus.rs
+@@ -5,18 +5,18 @@ use super::{SlideApp, Tokens, Ui, json, run, theme};
+ pub(super) fn thesaurus(app: &mut SlideApp, ui: &mut Ui) {
+     let t = Tokens::get(ui.ctx());
+     let mut q = app.thesaurus_query.clone();
+-    let edit = ui.add(egui::TextEdit::singleline(&mut q).hint_text("Search for a word").desired_width(f32::INFINITY));
++    let edit = ui.add(egui::TextEdit::singleline(&mut q).hint_text(crate::words::t("Search for a word")).desired_width(f32::INFINITY));
+     if edit.changed() {
+         app.thesaurus_query = q.clone();
+     }
+     ui.add_space(6.0);
+     let senses = deckcraft_engine::thesaurus::lookup(&q);
+     if q.trim().is_empty() {
+-        ui.label(egui::RichText::new("Select a word on the slide, or type one above.").color(t.text_dim));
++        ui.label(egui::RichText::new(crate::words::t("Select a word on the slide, or type one above.")).color(t.text_dim));
+         return;
+     }
+     if senses.is_empty() {
+-        ui.label(egui::RichText::new(format!("No synonyms for \"{}\".", q.trim())).color(t.text_dim));
++        ui.label(egui::RichText::new(crate::words::tf("No synonyms for \"{}\".", &[q.trim()])).color(t.text_dim));
+         return;
+     }
+     let editing = app.session.active().is_some_and(|d| d.selection.text.is_some());
+diff --git a/crates/ui-egui/src/panels/thumbs.rs b/crates/ui-egui/src/panels/thumbs.rs
+index cb44aeb..abec0d4 100644
+--- a/crates/ui-egui/src/panels/thumbs.rs
++++ b/crates/ui-egui/src/panels/thumbs.rs
+@@ -172,25 +172,25 @@ fn list(app: &mut SlideApp, ui: &mut Ui) {
+                 t.text_dim,
+             );
+             resp.context_menu(|ui| {
+-                if ui.button("Rename Section…").clicked() {
++                if ui.button(crate::words::t("Rename Section…")).clicked() {
+                     let mut d = crate::dialogs::Dialog::new("renameSection");
+                     d.params = json!({"index": si, "name": sec.name});
+                     app.dialog = Some(d);
+                     ui.close();
+                 }
+-                if ui.button("Remove Section").clicked() {
++                if ui.button(crate::words::t("Remove Section")).clicked() {
+                     let _ = app.run("section.remove", json!({"index": si}));
+                     ui.close();
+                 }
+-                if ui.button("Remove Section & Slides").clicked() {
++                if ui.button(crate::words::t("Remove Section & Slides")).clicked() {
+                     let _ = app.run("section.remove", json!({"index": si, "slides": true}));
+                     ui.close();
+                 }
+-                if ui.button("Move Section Up").clicked() {
++                if ui.button(crate::words::t("Move Section Up")).clicked() {
+                     let _ = app.run("section.move", json!({"index": si, "to": si.saturating_sub(1)}));
+                     ui.close();
+                 }
+-                if ui.button("Move Section Down").clicked() {
++                if ui.button(crate::words::t("Move Section Down")).clicked() {
+                     let _ = app.run("section.move", json!({"index": si, "to": si + 1}));
+                     ui.close();
+                 }
+@@ -315,26 +315,26 @@ pub fn slide_menu(app: &mut SlideApp, ui: &mut Ui, i: usize) {
+         ("Copy", "edit.copy", json!({"scope": "slides"})),
+         ("Paste", "edit.paste", json!({"scope": "slides"})),
+     ] {
+-        if ui.button(l).clicked() {
++        if ui.button(crate::words::t(l)).clicked() {
+             let _ = app.run(id, p);
+             ui.close();
+         }
+     }
+     ui.separator();
+-    if ui.button("New Slide").clicked() {
++    if ui.button(crate::words::t("New Slide")).clicked() {
+         let _ = app.run("slide.new", json!({}));
+         ui.close();
+     }
+-    if ui.button("Duplicate Slide").clicked() {
++    if ui.button(crate::words::t("Duplicate Slide")).clicked() {
+         let _ = app.run("slide.duplicate", json!({}));
+         ui.close();
+     }
+-    if ui.button("Delete Slide").clicked() {
++    if ui.button(crate::words::t("Delete Slide")).clicked() {
+         let _ = app.run("slide.delete", json!({}));
+         ui.close();
+     }
+     ui.separator();
+-    if ui.button("Add Section").clicked() {
++    if ui.button(crate::words::t("Add Section")).clicked() {
+         let _ = app.run("section.add", json!({"at": i}));
+         ui.close();
+     }
+@@ -351,11 +351,11 @@ pub fn slide_menu(app: &mut SlideApp, ui: &mut Ui, i: usize) {
+             }
+         }
+     });
+-    if ui.button("Reset Slide").clicked() {
++    if ui.button(crate::words::t("Reset Slide")).clicked() {
+         let _ = app.run("slide.reset", json!({}));
+         ui.close();
+     }
+-    if ui.button("Format Background…").clicked() {
++    if ui.button(crate::words::t("Format Background…")).clicked() {
+         let _ = app.run("view.pane", json!({"pane": "background"}));
+         ui.close();
+     }
+diff --git a/crates/ui-egui/src/tests.rs b/crates/ui-egui/src/tests.rs
+index 7008b74..52b103d 100644
+--- a/crates/ui-egui/src/tests.rs
++++ b/crates/ui-egui/src/tests.rs
+@@ -1926,6 +1926,24 @@ fn inspect_says_where_the_dialog_is() {
+     assert!(crate::control::inspect(h.state(), &h.ctx)["dialogRect"].is_null(), "closed");
+ }
+ 
++/// A page that embeds the app in Korean (`ui.set {"language": "ko"}`) gets its windows' words in
++/// Korean; before, they were English whatever the page said. (The test's fonts have no Hangul, so
++/// the words are checked as the table gives them.)
++#[test]
++fn windows_speak_the_language_the_page_sets() {
++    let mut h = harness();
++    let ctx = h.ctx.clone();
++    let (req, _reply) = ControlRequest::new("ui.set", json!({"language": "ko"}));
++    let _ = crate::control::handle(h.state_mut(), &ctx, &req);
++    assert_eq!(crate::words::language(), "ko");
++    for (english, korean) in [("Cancel", "취소"), ("OK", "확인"), ("Font", "글꼴"), ("Spelling", "맞춤법"), ("Thesaurus", "유의어 사전")] {
++        assert_eq!(crate::words::t(english), korean);
++    }
++    let (req, _reply) = ControlRequest::new("ui.set", json!({"language": "en"}));
++    let _ = crate::control::handle(h.state_mut(), &ctx, &req);
++    assert_eq!(crate::words::t("Cancel"), "Cancel");
++}
++
+ /// A hidden/logic-only iteration drains control requests and autosave/screenshot queues; it does
+ /// not need a painted frame for those side effects.
+ #[test]
+diff --git a/crates/ui-egui/src/widgets.rs b/crates/ui-egui/src/widgets.rs
+index 238259e..0e92426 100644
+--- a/crates/ui-egui/src/widgets.rs
++++ b/crates/ui-egui/src/widgets.rs
+@@ -244,6 +244,7 @@ fn split_popup_id(main: &Response) -> egui::Id {
+ /// A menu choice ticked in the icon column (Align to Slide…), its text lined up with the
+ /// [`small_button`] items around it.
+ pub fn check_item(ui: &mut Ui, label: &str, enabled: bool, on: bool) -> Response {
++    let label = crate::words::t(label);
+     let t = Tokens::get(ui.ctx());
+     let font = theme::font(12.0);
+     let tw = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), t.text).size().x) + 5.0;
+@@ -333,6 +334,7 @@ pub fn rows<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+ /// `label` is what assistive technology calls it ("Font", "Start"); `current` is exposed as its
+ /// value, so an empty box is still announced by its purpose and never by an internal key (#1956).
+ pub fn dropdown(ui: &mut Ui, label: &str, current: &str, width: f32, enabled: bool, add_items: impl FnOnce(&mut Ui)) -> Response {
++    let label = crate::words::t(label);
+     let t = Tokens::get(ui.ctx());
+     let (rect, resp) = ui.allocate_exact_size(vec2(width, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+     let painter = ui.painter_at(rect);
+@@ -521,6 +523,7 @@ pub fn gallery(
+ /// A number field with up/down steppers, named by the visible label of its row. Returns the new
+ /// value when committed.
+ pub fn spinner(ui: &mut Ui, id: &str, label: &str, value: f64, step: f64, suffix: &str, width: f32) -> Option<f64> {
++    let label = crate::words::t(label);
+     let t = Tokens::get(ui.ctx());
+     let key = ui.scope_id().with(id);
+     let mut text: String = ui.data_mut(|d| d.get_temp::<String>(key)).unwrap_or_else(|| fmt_num(value, suffix));
+@@ -577,6 +580,7 @@ pub fn text_draft(stored: Option<(String, String)>, current: &str) -> String {
+ 
+ /// Section header inside panes.
+ pub fn section(ui: &mut Ui, title: &str, open: bool) -> bool {
++    let title = crate::words::t(title);
+     let t = Tokens::get(ui.ctx());
+     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
+     let p = ui.painter();
+@@ -593,6 +597,7 @@ pub fn section(ui: &mut Ui, title: &str, open: bool) -> bool {
+ 
+ /// A button with an optional label and a painted dropdown chevron (the UI font has no ▾).
+ pub fn drop_button(ui: &mut Ui, label: &str, size: egui::Vec2, enabled: bool) -> egui::Response {
++    let label = crate::words::t(label);
+     let t = Tokens::get(ui.ctx());
+     let r = ui
+         .add_enabled(enabled, egui::Button::new(if label.is_empty() { String::new() } else { format!("{label}   ") }).min_size(size))
+diff --git a/crates/ui-egui/src/words.rs b/crates/ui-egui/src/words.rs
+new file mode 100644
+index 0000000..87bdd1b
+--- /dev/null
++++ b/crates/ui-egui/src/words.rs
+@@ -0,0 +1,79 @@
++//! The interface's words in the language a page that embeds the app asks for
++//! (`ui.set {"language": "ko"}`), where a table of them is kept: Korean (`words/ko.tsv`). The code
++//! keeps its English, which is the lookup key; a string without a row shows in English, as before.
++//! Command ids, the labels commands return, presentation text, the control channel, the CLI and
++//! MCP never see these words. What they reach: the dialogs, the task panes and the menus the
++//! slide's right button opens.
++
++use std::cell::Cell;
++use std::collections::HashMap;
++use std::sync::LazyLock;
++
++/// The languages with a table, and the table's rows: `English<TAB>translation`, `#` lines and blank
++/// lines left out.
++static KOREAN: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| rows(include_str!("words/ko.tsv")));
++
++fn rows(table: &'static str) -> HashMap<&'static str, &'static str> {
++    table.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).filter_map(|l| l.split_once('\t')).collect()
++}
++
++thread_local! {
++    /// Whether the interface speaks Korean on this thread: a page that embeds the app says so.
++    static KOREAN_ON: Cell<bool> = const { Cell::new(false) };
++}
++
++/// Sets the interface's language by its code (`ko`, `ko-KR`; anything else is English). Answers
++/// whether it has a table.
++pub fn set_language(code: &str) -> bool {
++    let korean = code.split(['-', '_']).next().is_some_and(|l| l.eq_ignore_ascii_case("ko"));
++    KOREAN_ON.with(|on| on.set(korean));
++    korean
++}
++
++/// The language the interface speaks: `ko` or `en`.
++pub fn language() -> &'static str {
++    if KOREAN_ON.with(Cell::get) { "ko" } else { "en" }
++}
++
++/// `english` in the interface's language, where its table has it.
++pub fn t(english: &str) -> &str {
++    if KOREAN_ON.with(Cell::get)
++        && let Some(said) = KOREAN.get(english)
++    {
++        return said;
++    }
++    english
++}
++
++/// [`t`] of a template with `{}` placeholders, filled in order with `args`.
++pub fn tf(template: &str, args: &[&str]) -> String {
++    let mut out = String::new();
++    let mut args = args.iter();
++    let mut parts = t(template).split("{}");
++    if let Some(first) = parts.next() {
++        out.push_str(first);
++    }
++    for part in parts {
++        out.push_str(args.next().copied().unwrap_or(""));
++        out.push_str(part);
++    }
++    out
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn words_follow_the_language_and_fall_back_to_english() {
++        set_language("en");
++        assert_eq!(t("Cancel"), "Cancel");
++        assert_eq!(set_language("ko-KR"), true);
++        assert_eq!(t("Cancel"), "취소");
++        assert_eq!(t("No row is kept for this"), "No row is kept for this");
++        assert_eq!(tf("No synonyms for \"{}\".", &["좋다"]), "‘좋다’의 비슷한 말이 없습니다.");
++        assert!(rows(include_str!("words/ko.tsv")).iter().all(|(en, ko)| en.matches("{}").count() == ko.matches("{}").count()), "placeholders kept");
++        set_language("en");
++        assert_eq!(tf("No synonyms for \"{}\".", &["good"]), "No synonyms for \"good\".");
++    }
++}
+diff --git a/crates/ui-egui/src/words/ko.tsv b/crates/ui-egui/src/words/ko.tsv
+new file mode 100644
+index 0000000..c48d301
+--- /dev/null
++++ b/crates/ui-egui/src/words/ko.tsv
+@@ -0,0 +1,704 @@
++# 한국어 (ko): DeckCraft's interface words as the Office Editor shows them (Leafen). English<TAB>Korean.
++# Written from the plain meaning of each English string; no other product's translation was consulted.
++# `{}` placeholders are kept in both columns. A string without a row shows in English.
++Insert Table	표 삽입
++Slide Size	슬라이드 크기
++Size and Position	크기 및 위치
++Header and Footer	머리글 및 바닥글
++Insert Hyperlink	하이퍼링크 삽입
++Set Up Slide Show	슬라이드 쇼 설정
++Zoom	확대/축소
++New Comment	새 댓글
++Alt Text	대체 텍스트
++Slides from Outline	개요에서 슬라이드 만들기
++Rename Section	구역 이름 바꾸기
++Reuse Slides	슬라이드 다시 사용
++Rename	이름 바꾸기
++Rename Layout	레이아웃 이름 바꾸기
++Paragraph	단락
++Tabs	탭
++Font	글꼴
++About DeckCraft	DeckCraft 정보
++Preferences	환경 설정
++AutoCorrect	자동 고침
++Grid Options	눈금 옵션
++Columns	단
++Export	내보내기
++Symbol	기호
++Photo Album	사진 앨범
++Replace Font	글꼴 바꾸기
++Equation	수식
++Date and Time	날짜 및 시간
++Spelling	맞춤법
++Paste Special	선택하여 붙여넣기
++Find and Replace	찾기 및 바꾸기
++Accessibility Checker	접근성 검사
++Language	언어
++Custom Shows	사용자 지정 쇼
++Chart Data	차트 데이터
++Trim Media	미디어 자르기
++Choose a Diagram Graphic	다이어그램 그래픽 선택
++Bullets and Numbering	글머리 기호 및 번호 매기기
++Action Settings	실행 설정
++Create New Theme Colors	새 테마 색 만들기
++Create New Theme Fonts	새 테마 글꼴 만들기
++Cancel	취소
++OK	확인
++Format Shape	도형 서식
++Format Background	배경 서식
++Animation Pane	애니메이션 창
++Selection	선택
++Comments	댓글
++Design Ideas	디자인 아이디어
++Text Pane	텍스트 창
++Thesaurus	유의어 사전
++Revisions	수정 내용
++Pane	창
++Color	색
++Transparency	투명도
++Slide background fill	슬라이드 배경 채우기
++Automatic	자동
++Pattern fill	패턴 채우기
++Rotate with shape	도형과 함께 회전
++Cut	잘라내기
++Copy	복사
++Paste	붙여넣기
++Straight Segment	직선 세그먼트
++Curved Segment	곡선 세그먼트
++Add Point	점 추가
++Delete Segment	세그먼트 삭제
++Close Path	경로 닫기
++Open Path	경로 열기
++Smooth Point	부드러운 점
++Straight Point	직선 점
++Corner Point	꼭짓점
++Delete Point	점 삭제
++Exit Edit Points	점 편집 끝내기
++Delete Repeated Word	반복된 단어 삭제
++(no spelling suggestions)	(추천 단어 없음)
++Ignore All	모두 무시
++Add to Dictionary	사전에 추가
++Paragraph…	단락…
++Bullets	글머리 기호
++Numbering	번호 매기기
++Link…	링크…
++Format Shape…	도형 서식…
++Edit Text	텍스트 편집
++Edit Points	점 편집
++Font…	글꼴…
++Bring to Front	맨 앞으로 가져오기
++Bring Forward	앞으로 가져오기
++Send to Back	맨 뒤로 보내기
++Send Backward	뒤로 보내기
++Group	그룹화
++Ungroup	그룹 해제
++Unlock	잠금 해제
++Lock	잠금
++Change Picture…	그림 바꾸기…
++Edit Alt Text…	대체 텍스트 편집…
++Set as Default Shape	기본 도형으로 설정
++Size and Position…	크기 및 위치…
++Layout	레이아웃
++Grid and Guides	눈금 및 안내선
++Guides	안내선
++Add Vertical Guide	세로 안내선 추가
++Add Horizontal Guide	가로 안내선 추가
++Reset Slide	슬라이드 원래대로
++Format Background…	배경 서식…
++Options	옵션
++Theme Colors	테마 색
++Standard Colors	표준 색
++Eyedropper	스포이트
++Click the slide to take the colour under the pointer	슬라이드를 누르면 포인터 아래의 색을 가져옵니다
++Paste options	붙여넣기 옵션
++More options	옵션 더 보기
++Font size	글꼴 크기
++Start	시작
++Pick	고르기
++Number of columns:	열 개수:
++Number of rows:	행 개수:
++Insert	삽입
++Slides sized for:	슬라이드 크기:
++Custom	사용자 지정
++Orientation:	방향:
++Portrait	세로
++Landscape	가로
++Maximize content (else ensure fit)	내용 최대화(아니면 맞춤 확인)
++Date and time	날짜 및 시간
++  Fixed date (empty = update automatically):	  고정 날짜(비워 두면 자동 업데이트):
++  Format:	  형식:
++Slide number	슬라이드 번호
++Footer	바닥글
++  Footer text:	  바닥글 텍스트:
++Don't show on title slide	제목 슬라이드에는 표시 안 함
++Apply to All	모두 적용
++Apply	적용
++Web Page or File	웹 페이지 또는 파일
++This Document	현재 문서
++Email Address	전자 메일 주소
++Email address:	전자 메일 주소:
++Address:	주소:
++ScreenTip:	화면 설명:
++Show type	보기 형식
++Presented by a speaker (full screen)	발표자가 진행(전체 화면)
++Browsed by an individual (window)	웹 형식으로 진행(창)
++Browsed at a kiosk (full screen)	대화형 자동 진행(전체 화면)
++Loop continuously until 'Esc'	<Esc> 키를 누를 때까지 계속 실행
++Show without narration	설명 없이 보기
++Show without animation	애니메이션 없이 보기
++Use timings, if present	설정된 시간 사용
++Keep mouse cursor visible	마우스 포인터 계속 표시
++Slides	슬라이드
++All slides	모든 슬라이드
++Your changes will be lost if you don't save them.	저장하지 않으면 변경 내용이 없어집니다.
++Don't Save	저장 안 함
++Save	저장
++Comment	댓글
++Post	게시
++Bulleted	글머리 기호
++Numbered	번호 매기기
++Custom character:	사용자 지정 문자:
++Start at:	시작 번호:
++Size (% of text):	크기(텍스트의 %):
++Text	텍스트
++Accent 1	강조 1
++Accent 2	강조 2
++Accent 3	강조 3
++Accent 4	강조 4
++Accent 5	강조 5
++Accent 6	강조 6
++Color:	색:
++None	없음
++Remove bullets and numbering	글머리 기호 및 번호 없애기
++Mouse Click	마우스 클릭
++Mouse Over	마우스를 위에 올릴 때
++Action on mouse over	마우스를 올릴 때 실행
++Action on click	클릭할 때 실행
++Hyperlink to:	하이퍼링크:
++Next Slide	다음 슬라이드
++Previous Slide	이전 슬라이드
++First Slide	첫째 슬라이드
++Last Slide	마지막 슬라이드
++Last Slide Viewed	마지막으로 본 슬라이드
++End Show	쇼 마침
++Custom Show…	사용자 지정 쇼…
++Slide…	슬라이드…
++URL…	URL…
++This presentation has no custom shows (Slide Show ▸ Custom Slide Show).	이 프레젠테이션에는 사용자 지정 쇼가 없습니다(슬라이드 쇼 ▸ 사용자 지정 슬라이드 쇼).
++Run program:	프로그램 실행:
++Program:	프로그램:
++Play the shape's media	도형의 미디어 재생
++Highlight click	클릭할 때 강조
++How would you describe this object and its context to someone who is blind or has low vision?	앞이 보이지 않거나 잘 보이지 않는 사람에게 이 개체와 그 맥락을 어떻게 설명하시겠습니까?
++Alt text	대체 텍스트
++Mark as decorative	장식용으로 표시
++Paste or type an outline. Unindented lines become slide titles; tab-indented lines become bullets.	개요를 붙여넣거나 입력하세요. 들여쓰지 않은 줄은 슬라이드 제목이 되고, 탭으로 들여쓴 줄은 글머리 기호가 됩니다.
++Outline	개요
++Select All	모두 선택
++Select None	모두 선택 해제
++Keep source formatting	원본 서식 유지
++Tick at least one slide to insert	넣을 슬라이드를 하나 이상 고르세요
++Name:	이름:
++Export the presentation as:	프레젠테이션 내보내기 형식:
++PDF document (.pdf)	PDF 문서(.pdf)
++PNG images (current slide)	PNG 이미지(현재 슬라이드)
++PNG images (all slides)	PNG 이미지(모든 슬라이드)
++JPEG image (current slide)	JPEG 이미지(현재 슬라이드)
++JPEG images (all slides)	JPEG 이미지(모든 슬라이드)
++PowerPoint Presentation (.pptx)	PowerPoint 프레젠테이션(.pptx)
++Outline (.txt)	개요(.txt)
++Animated GIF (.gif)	애니메이션 GIF(.gif)
++Outline/RTF (.rtf)	개요/RTF(.rtf)
++Print layout:	인쇄 모양:
++Notes Pages	슬라이드 노트
++Handouts (1 slide per page)	유인물(한 쪽에 슬라이드 1개)
++Handouts (2 slides per page)	유인물(한 쪽에 슬라이드 2개)
++Handouts (3 slides per page)	유인물(한 쪽에 슬라이드 3개)
++Handouts (4 slides per page)	유인물(한 쪽에 슬라이드 4개)
++Handouts (6 slides per page)	유인물(한 쪽에 슬라이드 6개)
++Handouts (9 slides per page)	유인물(한 쪽에 슬라이드 9개)
++Full Page Slides	전체 페이지 슬라이드
++Include hidden slides	숨긴 슬라이드 포함
++Transparent background	투명한 배경
++Leave the slide background out: only what is on the slide is drawn	슬라이드 배경은 빼고 슬라이드 위의 것만 그립니다
++Replace:	바꿀 글꼴:
++With:	새 글꼴:
++Font name	글꼴 이름
++Replace	바꾸기
++Click a symbol to insert it at the insertion point.	기호를 누르면 삽입 지점에 넣습니다.
++Punctuation	문장 부호
++Currency	통화
++Math	수학
++Greek	그리스 문자
++Arrows	화살표
++Shapes	도형
++Close	닫기
++Type an equation in linear form (e.g. a^2+b^2=c^2, x=(-b±√(b^2-4ac))/2a).	수식을 한 줄 형식으로 입력하세요(예: a^2+b^2=c^2, x=(-b±√(b^2-4ac))/2a).
++Use Destination Theme	대상 테마 사용
++Keep Source Formatting	원본 서식 유지
++Picture (PNG)	그림(PNG)
++Keep Text Only	텍스트만 유지
++As:	형식:
++Dictionary: {}	사전: {}
++No dictionary for this language is installed, so only common misspellings are found.	이 언어의 사전이 없어 흔히 틀리는 단어만 찾습니다.
++The spelling check is complete. No issues found.	맞춤법 검사를 마쳤습니다. 찾은 문제가 없습니다.
++Slide {}: “{}”	슬라이드 {}: “{}”
++Go to	이동
++Repeated word	반복된 단어
++Change to:	바꿀 단어:
++Click to change this one; Shift-click to change all	누르면 이것만, Shift를 누른 채 누르면 모두 바꿉니다
++No accessibility issues found. People with disabilities should not have difficulty reading this document.	접근성 문제가 없습니다. 장애가 있는 사람도 이 문서를 읽는 데 어려움이 없을 것입니다.
++Apply to:	적용 대상:
++Selected text	선택한 텍스트
++Whole presentation	프레젠테이션 전체
++Mark all text in the presentation as:	프레젠테이션의 모든 텍스트 언어:
++Mark selected text as:	선택한 텍스트 언어:
++Spelling is checked for languages marked (dictionary).	(사전) 표시가 있는 언어만 맞춤법을 검사합니다.
++Do not check spelling or grammar	맞춤법 및 문법 검사 안 함
++Show	보기
++Delete	삭제
++New show name:	새 쇼 이름:
++Slides (e.g. 1,3,5):	슬라이드(예: 1,3,5):
++Create	만들기
++Custom Show	사용자 지정 쇼
++Select a chart first.	먼저 차트를 선택하세요.
++Edit the data: first row = series names, first column = categories.	데이터를 편집하세요: 첫 행은 계열 이름, 첫 열은 항목입니다.
++Chart cell	차트 셀
+++ Row	+ 행
+++ Series	+ 계열
++Start time (s):	시작 시간(초):
++End trim (s):	끝 자르기(초):
++Fade in (s):	페이드 인(초):
++Fade out (s):	페이드 아웃(초):
++Pick a graphic; type one item per line.	그래픽을 고르고 한 줄에 항목 하나씩 입력하세요.
++Basic List	기본 목록형
++Basic Process	기본 프로세스형
++Basic Cycle	기본 주기형
++Hierarchy	계층 구조형
++Pyramid	피라미드형
++Matrix	행렬형
++Diagram items	다이어그램 항목
++About	정보
++Contributors	기여자
++Models	모델
++Correct TWo INitial CApitals	첫 두 글자가 대문자이면 고치기
++Capitalize first letter of sentences	문장의 첫 글자를 대문자로
++Capitalize names of days	요일 이름의 첫 글자를 대문자로
++Correct accidental use of cAPS LOCK key	Caps Lock 키를 잘못 눌러 생긴 대/소문자 고치기
++Replace fractions (1/2) with fraction characters (½)	분수(1/2)를 분수 문자(½)로 바꾸기
++Ordinals (1st) with superscript	서수(1st)를 위 첨자로
++Automatic bulleted and numbered lists	자동 글머리 기호 및 번호 매기기 목록
++Replace text as you type	입력할 때 텍스트 바꾸기
++With	바꿀 텍스트
++Add	추가
++General	일반
++Dark appearance	어두운 모양
++Interface size:	화면 크기:
++Interface size	화면 크기
++Measurement units:	측정 단위:
++Inches	인치
++Centimeters	센티미터
++Editing	편집
++Show smart guides	스마트 가이드 표시
++Snap objects to grid	개체를 눈금에 맞춤
++Replace straight quotes with smart quotes	곧은 따옴표를 둥근 따옴표로 바꾸기
++AutoCorrect as you type	입력할 때 자동 고침
++AutoCorrect Options…	자동 고침 옵션…
++Your name (comments):	이름(댓글):
++Done	완료
++Number must be a whole number from 1 to 16	개수는 1에서 16 사이의 정수여야 합니다
++Spacing must be from 0 to 22 inches	간격은 0에서 22인치 사이여야 합니다
++Number:	개수:
++Spacing (in):	간격(인치):
++English (United States)	영어(미국)
++English (United Kingdom)	영어(영국)
++French (France)	프랑스어(프랑스)
++Japanese	일본어
++Swedish	스웨덴어
++Available formats:	사용할 수 있는 형식:
++Language:	언어:
++Month names and AM/PM are listed for English. Other languages list the numeric date and 24-hour time.	월 이름과 AM/PM은 영어에만 있습니다. 다른 언어에는 숫자 날짜와 24시간 시각이 나옵니다.
++Update automatically	자동으로 업데이트
++Small (640 px wide)	작게(너비 640px)
++Large (1280 px wide)	크게(너비 1280px)
++Extra Large (1920 px wide)	아주 크게(너비 1920px)
++Custom width	사용자 지정 너비
++Medium (960 px wide)	보통(너비 960px)
++Size:	크기:
++Width (pixels):	너비(픽셀):
++Seconds per slide:	슬라이드당 초:
++From slide:	시작 슬라이드:
++To slide:	끝 슬라이드:
++Loop forever	계속 반복
++Find what:	찾을 내용:
++Replace with:	바꿀 내용:
++Match case	대/소문자 구분
++Find whole words only	단어 단위로
++Find Next	다음 찾기
++Replace All	모두 바꾸기
++Replaced {} occurrence(s).	{}개를 바꿨습니다.
++Replace…	바꾸기…
++Size	크기
++Bold	굵게
++Italic	기울임꼴
++Underline	밑줄
++Single	한 줄
++Double	이중
++Heavy	굵게
++Dotted	점선
++Dash	대시
++Wavy	물결
++Strikethrough	취소선
++Baseline	기준선
++Superscript	위 첨자
++Subscript	아래 첨자
++Caps	대문자
++Small caps	작은 대문자
++All caps	모두 대문자
++Spacing	간격
++Very tight	매우 좁게
++Tight	좁게
++Normal	보통
++Loose	넓게
++Very loose	매우 넓게
++Choose a font	글꼴을 고르세요
++Font size must be a number	글꼴 크기는 숫자여야 합니다
++Character spacing must be a number	문자 간격은 숫자여야 합니다
++Snap	맞춤
++Snap objects to other objects	개체를 다른 개체에 맞춤
++Spacing (pt):	간격(pt):
++Display	표시
++Display grid on screen	화면에 눈금 표시
++Display drawing guides on screen	화면에 그리기 안내선 표시
++Exactly	고정
++1.5 lines	1.5줄
++Multiple	배수
++Alignment	맞춤
++Left	왼쪽
++Center	가운데
++Right	오른쪽
++Justify	양쪽 맞춤
++Justify low	양쪽 맞춤(아래)
++Distributed	균등 분할
++Indentation	들여쓰기
++Before text	텍스트 앞
++After text	텍스트 뒤
++Special	첫 줄
++First line	첫 줄
++Hanging	내어쓰기
++By	값
++Spacing before	단락 앞
++Spacing after	단락 뒤
++Line spacing	줄 간격
++At	값
++Tabs…	탭…
++Indent before text must be a number of inches	텍스트 앞 들여쓰기는 인치 단위 숫자여야 합니다
++Indent after text must be a number of inches	텍스트 뒤 들여쓰기는 인치 단위 숫자여야 합니다
++Special indent must be a number of inches	첫 줄 들여쓰기는 인치 단위 숫자여야 합니다
++Spacing before must be a number	단락 앞 간격은 숫자여야 합니다
++Spacing after must be a number	단락 뒤 간격은 숫자여야 합니다
++Line spacing must be a number	줄 간격은 숫자여야 합니다
++Text Box	텍스트 상자
++Picture	그림
++That file is empty	파일이 비어 있습니다
++That picture is larger than 32 MB	그림이 32MB보다 큽니다
++Pictures in album	앨범의 그림
++No pictures yet	아직 그림이 없습니다
++Add Pictures…	그림 추가…
++A photo album holds at most 48 pictures or text boxes	사진 앨범에는 그림이나 텍스트 상자를 48개까지 넣을 수 있습니다
++The picture list is invalid	그림 목록이 올바르지 않습니다
++New Text Box	새 텍스트 상자
++Type the text for the new text box	새 텍스트 상자의 텍스트를 입력하세요
++Text is longer than 400 characters	텍스트가 400자보다 깁니다
++Remove	제거
++Text box:	텍스트 상자:
++Rotate Left	왼쪽으로 회전
++Rotate Right	오른쪽으로 회전
++More Brightness	밝기 높이기
++Less Brightness	밝기 낮추기
++More Contrast	대비 높이기
++Less Contrast	대비 낮추기
++Picture layout	그림 레이아웃
++Fit to slide	슬라이드에 맞춤
++1 picture	그림 1개
++2 pictures	그림 2개
++4 pictures	그림 4개
++1 picture with title	제목과 그림 1개
++2 pictures with title	제목과 그림 2개
++4 pictures with title	제목과 그림 4개
++Frame shape	틀 모양
++Rectangle	사각형
++Rounded	둥근 모서리
++Simple, white	단순형, 흰색
++Captions under pictures	그림 아래에 캡션
++ALL pictures black and white	모든 그림을 흑백으로
++Album theme	앨범 테마
++Update	업데이트
++Add a picture or a text box first	먼저 그림이나 텍스트 상자를 추가하세요
++Select a picture to rotate it or change brightness and contrast	그림을 선택하면 회전하거나 밝기와 대비를 바꿀 수 있습니다
++Text boxes have no picture options	텍스트 상자에는 그림 옵션이 없습니다
++Horizontal	가로
++Vertical	세로
++Rotation	회전
++Width	너비
++Scale width	너비 배율
++Height	높이
++Scale height	높이 배율
++Height (in):	높이(인치):
++Width (in):	너비(인치):
++Rotation (°):	회전(°):
++Scale height (%):	높이 배율(%):
++Scale width (%):	너비 배율(%):
++Lock aspect ratio	가로 세로 비율 고정
++Position	위치
++From the top-left corner of the slide	슬라이드 왼쪽 위 모서리부터
++Horizontal (in):	가로(인치):
++Vertical (in):	세로(인치):
++Decimal	소수점
++Default tab stops (in):	기본 탭 간격(인치):
++Tab stops:	탭 위치:
++(none)	(없음)
++Clear	지우기
++Tab stop position (in):	탭 위치(인치):
++Alignment:	맞춤:
++Set	설정
++Clear All	모두 지우기
++Enter a scheme name.	구성표 이름을 입력하세요.
++Scheme name	구성표 이름
++Applies to this presentation's theme colours.	이 프레젠테이션의 테마 색에 적용합니다.
++Choose a heading font.	제목 글꼴을 고르세요.
++Choose a body font.	본문 글꼴을 고르세요.
++Heading:	제목:
++Heading font	제목 글꼴
++Body:	본문:
++Body font	본문 글꼴
++Heading and body fonts for this presentation.	이 프레젠테이션의 제목과 본문 글꼴입니다.
++Zoom to	배율
++Fit	맞춤
++Percent:	퍼센트:
++Enter a zoom percent	배율을 퍼센트로 입력하세요
++■ Stop	■ 중지
++▶ Play From	▶ 여기부터 재생
++▶ Play All	▶ 모두 재생
++Select an object on the slide and add an animation from the Animations tab.	슬라이드에서 개체를 선택하고 애니메이션 탭에서 애니메이션을 추가하세요.
++Start On Click	클릭할 때 시작
++Start With Previous	이전 효과와 함께 시작
++Start After Previous	이전 효과 다음에 시작
++Move Up	위로 이동
++Move Down	아래로 이동
++Fill	채우기
++Solid fill	단색 채우기
++Gradient fill	그라데이션 채우기
++Picture or texture fill	그림 또는 질감 채우기
++Follow the layout	레이아웃 따르기
++Insert picture from file…	파일에서 그림 삽입…
++Hide background graphics	배경 그래픽 숨기기
++Reset Background	배경 원래대로
++Tile picture as texture	그림을 질감으로 바둑판식 배열
++Offset X	X 오프셋
++Offset Y	Y 오프셋
++Scale X	X 배율
++Scale Y	Y 배율
++Top	위쪽
++Top Right	오른쪽 위
++Bottom Left	왼쪽 아래
++Bottom	아래쪽
++Bottom Right	오른쪽 아래
++Top Left	왼쪽 위
++Both	둘 다
++Mirror	대칭
++Compare this presentation with a revised copy from Review › Compare.	검토 › 비교에서 이 프레젠테이션을 수정본과 비교하세요.
++Not a copy of this presentation: slides are matched by position.	이 프레젠테이션의 사본이 아니어서 슬라이드를 위치로 맞춥니다.
++No differences left.	남은 차이가 없습니다.
++End Review	검토 끝내기
++Reject	거부
++Accept	적용
+++ New Comment	+ 새 댓글
++No comments.	댓글이 없습니다.
++Reopen	다시 열기
++Resolve	해결
++Reply…	답글…
++Pick a design for this slide. Ideas are generated on your device.	이 슬라이드의 디자인을 고르세요. 아이디어는 이 기기에서 만들어집니다.
++Add a title with a picture or some text to get layout ideas.	제목과 그림이나 텍스트를 넣으면 레이아웃 아이디어가 나옵니다.
++Themes (whole presentation)	테마(프레젠테이션 전체)
++No shadow	그림자 없음
++Outer shadow	바깥쪽 그림자
++Bottom shadow	아래쪽 그림자
++Centered shadow	가운데 그림자
++Inner shadow	안쪽 그림자
++Perspective shadow	원근감 그림자
++No glow	네온 없음
++No soft edges	부드러운 가장자리 없음
++From center	가운데에서
++From top left	왼쪽 위에서
++From top right	오른쪽 위에서
++From bottom left	왼쪽 아래에서
++From bottom right	오른쪽 아래에서
++Preset gradients	기본 그라데이션
++Linear	선형
++Rectangular	사각형
++Path	경로
++Radial	방사형
++Type	종류
++Direction	방향
++Angle	각도
++Gradient stops	그라데이션 중지점
++Gradient bar	그라데이션 막대
++Stop color	중지점 색
++Remove stop	중지점 제거
++Light horizontal	밝은 가로
++Light vertical	밝은 세로
++Dark horizontal	어두운 가로
++Dark vertical	어두운 세로
++Narrow horizontal	좁은 가로
++Narrow vertical	좁은 세로
++Dashed horizontal	가로 대시
++Dashed vertical	세로 대시
++Cross	십자
++Downward diagonal	오른쪽 아래 대각선
++Upward diagonal	오른쪽 위 대각선
++Light downward diagonal	밝은 오른쪽 아래 대각선
++Light upward diagonal	밝은 오른쪽 위 대각선
++Dark downward diagonal	어두운 오른쪽 아래 대각선
++Dark upward diagonal	어두운 오른쪽 위 대각선
++Wide downward diagonal	넓은 오른쪽 아래 대각선
++Wide upward diagonal	넓은 오른쪽 위 대각선
++Dashed downward diagonal	오른쪽 아래 대각선 대시
++Dashed upward diagonal	오른쪽 위 대각선 대시
++Diagonal cross	대각선 십자
++Small checkerboard	작은 바둑판
++Large checkerboard	큰 바둑판
++Small grid	작은 눈금
++Large grid	큰 눈금
++Dotted grid	점선 눈금
++Small confetti	작은 색종이
++Large confetti	큰 색종이
++Horizontal brick	가로 벽돌
++Diagonal brick	대각선 벽돌
++Solid diamond	채운 다이아몬드
++Outlined diamond	윤곽 다이아몬드
++Dotted diamond	점선 다이아몬드
++Plaid	격자무늬
++Sphere	구
++Weave	짜임
++Divot	잔디
++Shingle	비늘
++Wave	물결
++Trellis	격자
++Zig zag	지그재그
++Pattern	패턴
++Foreground	전경
++Background	배경
++Fill & Line	채우기 및 선
++Effects	효과
++Size & Properties	크기 및 속성
++Text Options	텍스트 옵션
++Shadow	그림자
++Blur	흐리게
++Distance	거리
++Reflection	반사
++Half	절반
++Full	전체
++Glow	네온
++Soft Edges	부드러운 가장자리
++Reset Effects	효과 원래대로
++Scale Height	높이 배율
++Scale Width	너비 배율
++From	기준
++Top Left Corner	왼쪽 위 모서리
++Select a shape to format it.	서식을 지정할 도형을 선택하세요.
++Text Fill	텍스트 채우기
++Vertical alignment	세로 맞춤
++Middle	가운데
++Do not Autofit	자동 맞춤 안 함
++Shrink text on overflow	넘칠 때 텍스트 크기 조정
++Resize shape to fit text	텍스트에 맞게 도형 크기 조정
++Wrap text in shape	도형의 텍스트 줄 바꿈
++Margins (pt)	여백(pt)
++Columns…	단…
++Brightness	밝기
++Contrast	대비
++Saturation	채도
++Reset Picture	그림 원래대로
++No fill	채우기 없음
++No Fill	채우기 없음
++Line	선
++No line	선 없음
++Solid line	실선
++No Outline	윤곽선 없음
++Compound type	겹선 종류
++Thick Thin	굵고 가늘게
++Thin Thick	가늘고 굵게
++Triple	삼중
++Cap type	끝 모양
++Flat	평면
++Round	둥글게
++Square	사각
++Join type	연결 모양
++Bevel	빗면
++Miter	각지게
++Arrow	화살표
++Open Arrow	열린 화살표
++Stealth	스텔스 화살표
++Diamond	다이아몬드
++Oval	타원
++Small	작게
++Medium	보통
++Large	크게
++Begin arrow	시작 화살표
++Begin size	시작 크기
++End arrow	끝 화살표
++End size	끝 크기
++Picture source	그림 원본
++Insert…	삽입…
++Top left	왼쪽 위
++Top right	오른쪽 위
++Bottom left	왼쪽 아래
++Bottom right	오른쪽 아래
++Mirror type	대칭 종류
++Offset left	왼쪽 오프셋
++Offset top	위쪽 오프셋
++Offset right	오른쪽 오프셋
++Offset bottom	아래쪽 오프셋
++3-D Format	3차원 서식
++Top bevel	위쪽 입체
++Bottom bevel	아래쪽 입체
++   Width	   너비
++   Height	   높이
++Depth	깊이
++Contour	윤곽선
++Material	재질
++Lighting	조명
++3-D Rotation	3차원 회전
++Presets	기본 설정
++X Rotation	X 회전
++Y Rotation	Y 회전
++Z Rotation	Z 회전
++Distance from ground	지면으로부터의 거리
++Reset 3-D	3차원 원래대로
++Show All	모두 표시
++Hide All	모두 숨기기
++Collapse	축소
++Expand	확장
++Name	이름
++Hide	숨기기
++Select a Diagram graphic to edit its text.	텍스트를 편집할 다이어그램 그래픽을 선택하세요.
++Type your text here	여기에 텍스트를 입력하세요
++Diagram text	다이어그램 텍스트
+++ Add	+ 추가
++Search for a word	단어 검색
++Select a word on the slide, or type one above.	슬라이드에서 단어를 선택하거나 위에 입력하세요.
++No synonyms for "{}".	‘{}’의 비슷한 말이 없습니다.
++Look up	찾아보기
++Rename Section…	구역 이름 바꾸기…
++Remove Section	구역 제거
++Remove Section & Slides	구역 및 슬라이드 제거
++Move Section Up	구역을 위로 이동
++Move Section Down	구역을 아래로 이동
+++ New Slide	+ 새 슬라이드
++New Slide	새 슬라이드
++Duplicate Slide	슬라이드 복제
++Delete Slide	슬라이드 삭제
++Add Section	구역 추가
++Show Slide	슬라이드 표시
++Hide Slide	슬라이드 숨기기

@@ -4,9 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -241,31 +239,22 @@ func parseDatabaseNaturalOrder(raw string) databaseNaturalOrder {
 	if len(*config.RowOrder) == 0 {
 		return databaseNaturalOrder{Mode: databaseNaturalOrderNewest}
 	}
-	// A row placed twice keeps its first place; the order lists each row once,
-	// so reading rows from it never gives one twice.
-	placed := make(map[string]int, len(*config.RowOrder))
-	order := make([]string, 0, len(*config.RowOrder))
-	for _, id := range *config.RowOrder {
+	return databaseNaturalOrderOf(*config.RowOrder)
+}
+
+// databaseNaturalOrderOf is the order of a view that placed its rows as ids
+// says. A row placed twice keeps its first place; the order lists each row
+// once, so reading rows from it never gives one twice.
+func databaseNaturalOrderOf(ids []string) databaseNaturalOrder {
+	placed := make(map[string]int, len(ids))
+	order := make([]string, 0, len(ids))
+	for _, id := range ids {
 		if _, seen := placed[id]; !seen {
 			placed[id] = len(order)
 			order = append(order, id)
 		}
 	}
 	return databaseNaturalOrder{Mode: databaseNaturalOrderPlaced, Placed: placed, Order: order}
-}
-
-// key orders one row under the natural order, last in a query's sort key.
-func (order databaseNaturalOrder) key(row databaseQueryRow) string {
-	switch order.Mode {
-	case databaseNaturalOrderNewest:
-		return reverseDatabaseSortKey(row.CreatedAt) + databaseCodePointOrderKey(row.ID)
-	case databaseNaturalOrderPlaced:
-		if index, ok := order.Placed[row.ID]; ok {
-			return fmt.Sprintf("0%08d", index)
-		}
-		return "1" + reverseDatabaseSortKey(row.CreatedAt) + databaseCodePointOrderKey(row.ID)
-	}
-	return databaseStableSourceOrderKey(row.Position, row.ID)
 }
 
 // loadDatabaseNaturalOrder reads the order of a query's view, or of its
@@ -292,102 +281,4 @@ func loadDatabaseNaturalOrder(app core.App, job storedDatabaseQueryJob, viewConf
 		return databaseNaturalOrder{}, err
 	}
 	return parseDatabaseNaturalOrder(config), nil
-}
-
-// loadDatabaseQueryDirectRows reads a page of a query answered in its
-// natural order straight from its source's rows, after the row its cursor
-// names: by position; newest first by the rows' created times, which an
-// index keeps in order (2026-11-06 on 100,000 rows: 0.03-0.06 s, as by
-// position, where evaluating the whole source took 4-17 s after a change),
-// those of one time by their IDs; or the placed rows in their order, then
-// the rest newest first.
-func loadDatabaseQueryDirectRows(
-	app core.App, scope string, params dbx.Params, order databaseNaturalOrder, cursor databaseQueryCursorState, limit int,
-) ([]storedDatabaseQueryRow, error) {
-	readFrom := func(scope, clause, orderBy string, extra dbx.Params, max int) ([]storedDatabaseQueryRow, error) {
-		bound := dbx.Params{}
-		for key, value := range params {
-			bound[key] = value
-		}
-		for key, value := range extra {
-			bound[key] = value
-		}
-		bound["limit"] = max
-		rows := []storedDatabaseQueryRow{}
-		err := app.DB().NewQuery(databaseQuerySourceHeadersSQL + scope + clause + orderBy + ` LIMIT {:limit}`).Bind(bound).All(&rows)
-		return rows, err
-	}
-	read := func(clause, orderBy string, extra dbx.Params, max int) ([]storedDatabaseQueryRow, error) {
-		return readFrom(scope, clause, orderBy, extra, max)
-	}
-	after := func(prefix string) (int64, bool) {
-		value, ok := strings.CutPrefix(cursor.SortKey, prefix)
-		if !ok || cursor.RowID == "" {
-			return 0, false
-		}
-		number, err := strconv.ParseInt(value, 10, 64)
-		return number, err == nil
-	}
-	switch order.Mode {
-	case databaseNaturalOrderNewest:
-		clause, extra := "", dbx.Params{}
-		if created, ok := after("n"); ok {
-			clause = ` AND ([[row]].[[created]] < {:afterCreated} OR ([[row]].[[created]] = {:afterCreated} AND [[row]].[[id]] > {:afterId}))`
-			extra = dbx.Params{"afterCreated": created, "afterId": cursor.RowID}
-		}
-		return read(clause, ` ORDER BY [[row]].[[created]] DESC, [[row]].[[id]]`, extra, limit)
-	case databaseNaturalOrderPlaced:
-		encoded, err := json.Marshal(order.Order)
-		if err != nil {
-			return nil, err
-		}
-		rows := []storedDatabaseQueryRow{}
-		restAfter, inRest := after("r")
-		if !inRest {
-			index, ok := after("p")
-			if !ok {
-				index = -1
-			}
-			// The placed ids lead the join, so only their rows are read and
-			// checked: with the source's rows first, SQLite took its index on
-			// the source and checked every row of it (2026-11-06, 100,000
-			// rows, 10 placed: 0.3 s a page).
-			const rowsFrom = `FROM {{leafen_database_rows}} AS [[row]]`
-			if !strings.Contains(scope, rowsFrom) {
-				return nil, errors.New("database query scope does not start from its rows")
-			}
-			placedScope := strings.Replace(scope, rowsFrom,
-				`FROM json_each({:placed}) AS [[place]] CROSS JOIN {{leafen_database_rows}} AS [[row]]`, 1)
-			placed, err := readFrom(placedScope, ` AND [[row]].[[id]] = [[place]].[[value]] AND [[place]].[[key]] > {:afterIndex}`,
-				` ORDER BY [[place]].[[key]]`, dbx.Params{"placed": string(encoded), "afterIndex": index}, limit)
-			if err != nil || len(placed) >= limit {
-				return placed, err
-			}
-			rows = placed
-		}
-		clause := ` AND [[row]].[[id]] NOT IN (SELECT [[value]] FROM json_each({:placed}))`
-		extra := dbx.Params{"placed": string(encoded)}
-		if inRest {
-			clause += ` AND ([[row]].[[created]] < {:afterCreated} OR ([[row]].[[created]] = {:afterCreated} AND [[row]].[[id]] > {:afterId}))`
-			extra["afterCreated"], extra["afterId"] = restAfter, cursor.RowID
-		}
-		rest, err := read(clause, ` ORDER BY [[row]].[[created]] DESC, [[row]].[[id]]`, extra, limit-len(rows))
-		return append(rows, rest...), err
-	}
-	return read("", ` ORDER BY [[row]].[[position]], [[row]].[[id]]`, nil, limit)
-}
-
-// cursorKey is what a direct page's cursor keeps of its last row to go on
-// after it under the natural order.
-func (order databaseNaturalOrder) cursorKey(row storedDatabaseQueryRow) string {
-	switch order.Mode {
-	case databaseNaturalOrderNewest:
-		return "n" + strconv.FormatInt(row.RowCreated, 10)
-	case databaseNaturalOrderPlaced:
-		if index, ok := order.Placed[row.ID]; ok {
-			return "p" + strconv.Itoa(index)
-		}
-		return "r" + strconv.FormatInt(row.RowCreated, 10)
-	}
-	return row.Position
 }

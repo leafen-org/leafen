@@ -1,7 +1,9 @@
-// A group direct message's name, as Slack's "대화 이름 편집" window: any of
-// its people names it — free text, shown to all of them — and a blank name
-// takes it away; the conversation says so (the server's line). And its
-// beginning, as Slack's: the others' faces and whom it is with.
+// A group direct message's name, its "대화 이름 편집" window: any of its people
+// names it — free text, shown to all of them — and a blank name takes it away;
+// the conversation says so (the server's line). Saved by its button alone:
+// Enter in its field saves nothing. And its beginning: the others' faces and
+// whom it is with.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { Fragment, useState } from "react";
 
 import { callMethod } from "./api";
@@ -15,16 +17,15 @@ import type { Words } from "./words";
 
 export function GroupWelcome(props: { t: Words; language: string; people: Person[] }) {
   const list = new Intl.ListFormat(props.language, { type: "conjunction" }).formatToParts(props.people.map((person) => `@${person.name}`));
-  const [before, after] = props.t("groupIntro", { names: "\u0000" }).split("\u0000");
   return (
     <div className="m-welcome m-dm-welcome">
       <div className="m-group-faces">
         {props.people.map((person) => <Avatar key={person.id} name={person.name} size={56} id={person.id} />)}
       </div>
       <p>
-        {before}
-        {list.map((part, index) => (part.type === "element" ? <span key={index} className="m-mention">{part.value}</span> : <Fragment key={index}>{part.value}</Fragment>))}
-        {after}
+        {sentencePlaces({
+          names: list.map((part, index) => (part.type === "element" ? <span key={index} className="m-mention">{part.value}</span> : <Fragment key={index}>{part.value}</Fragment>)),
+        }, (at) => props.t("groupIntro", at))}
       </p>
     </div>
   );
@@ -44,20 +45,10 @@ export function GroupNameDialog(props: { t: Words; id: string; name: string; peo
     setRefusal(whyWords(t, answer.error));
     setSent(false);
   }
-  const [before, after] = t("groupNameHelp", { people: "\u0000" }).split("\u0000");
   if (sent) return null;
   return (
     <Over onClose={props.onClose}>
-      <form
-        className="m-modal m-edit-dialog"
-        role="dialog"
-        aria-label={t("groupNameTitle")}
-        onClick={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
+      <div className="m-modal m-edit-dialog" role="dialog" aria-label={t("groupNameTitle")} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           <h2>{t("groupNameTitle")}</h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
@@ -67,17 +58,13 @@ export function GroupNameDialog(props: { t: Words; id: string; name: string; peo
         <div className="m-name-field m-about-field">
           <input autoFocus value={value} maxLength={80} placeholder={t("groupNameAdd")} onChange={(event) => setValue(event.target.value)} />
         </div>
-        <p className="m-field-help">
-          {before}
-          <strong>{props.people}</strong>
-          {after}
-        </p>
+        <p className="m-field-help">{sentencePlaces({ people: <strong>{props.people}</strong> }, (at) => t("groupNameHelp", at))}</p>
         {refusal && <p className="m-start-error">{refusal}</p>}
         <div className="m-modal-buttons">
           <button type="button" className="m-plain" onClick={props.onClose}>{t("cancel")}</button>
-          <button type="submit" className="m-green" disabled={value.trim() === props.name}>{t("save")}</button>
+          <button type="button" className="m-green" disabled={value.trim() === props.name} onClick={() => void save()}>{t("save")}</button>
         </div>
-      </form>
+      </div>
     </Over>
   );
 }

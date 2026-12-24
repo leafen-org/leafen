@@ -68,6 +68,9 @@ export async function cellsOf(engine: Engine, which: "all" | "chosen"): Promise<
   return { sheet, used, range, written, shown, merged };
 }
 
+/** What a range of a sheet has, as a person wrote it. */
+export const cellsIn = (engine: Engine, sheet: string, range: Range): Promise<Cell[][]> => read(engine, sheet, range, true);
+
 /** The values a column of the sheet shown has, from its first row to the last the sheet uses. */
 export async function columnOf(engine: Engine, column: number): Promise<{ values: Cell[]; columns: number }> {
   const { sheet, used } = await sheetShown(engine);
@@ -148,8 +151,7 @@ export async function putTrimmed(engine: Engine, sheet: string, found: { column:
  * Puts a range's rows in another order, undone at once, as the engine's sort moves them, told the order: all that is in a
  * row's cells goes along — their formatting, text formatted in part, readings, links and notes — and no cell is written
  * again. A column a formula fills stays, as what fills it does: the columns beside it are put in order, a block at a
- * time. A range with cells merged down rows is put in no order, as the original refuses one: the first of them is
- * answered, to be told.
+ * time. A range with cells merged down rows is put in no order: the first of them is answered, to be told.
  */
 export async function putInOrder(engine: Engine, cells: Cells & { used: Range }, order: number[]): Promise<Range | null> {
   const { sheet, range, merged } = cells;

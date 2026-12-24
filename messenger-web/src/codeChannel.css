@@ -1,10 +1,170 @@
-/* A code channel made from a message: Slack's window, its title after the
-   code mark, its two numbered fields (the agent's 36 high), the asking's
-   box four lines high, a line of help under it and the message's card. */
+/* The head of a code channel (CodeHeader.tsx): its mark in a box 28 high, its name with a pencil after
+   it while the pointer is there — the name giving way to it —, and a line under it where it has no tabs.
+   Colors only by the palette's names (palettes.css). */
+.m-code-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--m-theme-deep);
+  color: var(--m-accent-page);
+}
+.m-code-head:has(+ .m-tabs[hidden]) {
+  box-shadow: inset 0 -1px var(--m-line);
+}
+.m-code-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.m-code-title .m-title {
+  padding-inline: 4px;
+}
+.m-header .m-code-pencil {
+  display: none;
+  flex: none;
+  margin-inline-start: 4px;
+}
+.m-code-title:hover > .m-code-pencil,
+.m-code-title:focus-within > .m-code-pencil {
+  display: inline-grid;
+}
+/* What is said there goes to the agent's app, small under what it is. */
+.m-made-head.m-code-start h2.m-made-title {
+  margin-block-end: 5px;
+}
+.m-code-start .m-made-about {
+  margin-block-end: 0;
+}
+.m-code-terms {
+  margin: 0 0 16px;
+  color: var(--m-icon);
+  font: 12px/18px var(--m-font);
+}
+/* Over the box: the agent working at the start, what it put there at the end. */
+.m-code-channel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 27px;
+  margin-inline: 20px;
+  padding-inline: 8px;
+  color: var(--m-text-faint);
+  font: 12px/15px var(--m-font);
+}
+.m-code-working-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: var(--m-icon);
+}
+.m-code-working-now > .m-code-mark {
+  color: var(--m-link);
+}
+button.m-code-working-now:hover {
+  background: var(--m-hover);
+}
+.m-code-channel-end {
+  min-width: 0;
+  margin-inline-start: auto;
+}
+.m-context-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 16px;
+}
+.m-context-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+.m-context-item > svg {
+  flex: none;
+}
+.m-context-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.m-context-item:hover,
+a.m-context-item:hover {
+  color: var(--m-text-bright);
+  text-decoration: underline;
+}
+/* The work done, over the box: putting the channel away. */
+.m-code-finished {
+  position: relative;
+  margin: 8px 20px 14px;
+  padding: 16px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+}
+.m-code-finished > strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-text-bright);
+  font: 900 15px/22px var(--m-font);
+}
+.m-code-finished > p {
+  margin-block: 4px 12px;
+  margin-inline: 0 32px;
+  color: var(--m-text);
+  font: 15px/22px var(--m-font);
+}
+.m-code-finished > .m-icon-button {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  width: 28px;
+  height: 28px;
+}
+.m-code-finished > .m-outline {
+  min-height: 28px;
+  padding: 0 12px 1px;
+  font-size: 13px;
+}
+/* A code channel made from a message: a window, its title after the code mark, its two numbered
+   fields (the agent's 36 high), the asking's box four lines high, a line of help under it and the
+   message's card. */
 .m-code-new .m-dialog-head h2 {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+/* Its fields scroll between its title and its buttons where the window is lower than they are. */
+.m-code-new-body {
+  max-height: calc(100vh - 230px);
+  margin-inline: -28px;
+  padding-inline: 28px;
+  overflow-y: auto;
+}
+.m-code-new-about {
+  margin: 0 0 20px;
+  font: 15px/22px var(--m-font);
+}
+.m-code-new-seen {
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+}
+.m-code-new-seen > legend {
+  padding: 0;
+}
+.m-code-new .m-code-new-name {
+  height: 36px;
 }
 .m-code-new .m-code-new-label {
   margin: 0 0 8px;
@@ -12,6 +172,10 @@
 }
 .m-code-new .m-select > input {
   height: 36px;
+  font-size: 15px;
+}
+.m-code-new .m-select > input:not(:placeholder-shown) {
+  font-weight: 700;
 }
 .m-code-new .m-select + .m-code-new-label {
   margin-block-start: 20px;

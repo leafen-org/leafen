@@ -10,7 +10,7 @@
   "includeContent": "Səhifə məzmunu",
   "content": {
     "everything": "Hər şey",
-    "noFiles": "Fayl və şəkilləri çıxar"
+    "noFiles": "Fayl və şəkillər olmadan"
   },
   "includeSubpages": "Alt səhifələri daxil et",
   "includePrivatePages": "Şəxsi səhifələri daxil et",
@@ -19,24 +19,30 @@
   "pageFormat": "Səhifə formatı",
   "scale": "Miqyas faizi",
   "pdfNote": "Çap pəncərəsi açılır. Fayl kimi saxlamaq üçün “PDF kimi saxla” seçin.",
-  "archiveNote": "Bu səhifənin və alt səhifələrinin fayllarla birlikdə itkisiz surətidir və Leafen onu yenidən idxal edə bilər.",
+  "archiveNote": "Bu səhifənin və alt səhifələrinin verilənlər bazaları, şərhləri və faylları ilə birlikdə Leafen-in yenidən idxal edə biləcəyi kopyası.",
   "cancel": "Ləğv et",
   "export": "İxrac et",
+  "exportTogether": "Birlikdə ixrac et",
   "exporting": "İxrac edilir…",
-  "toldWhenEnded": "Yükləmə linkini gələnlər qutunuza da göndərəcəyik.",
-  "exported": "İxrac yükləndi",
+  "toldWhenEnded": "Endirmə linkini gələnlər qutunuza da göndərəcəyik.",
+  "exported": "İxrac faylı endirildi",
   "printing": "Çap pəncərəsi açıldı",
   "failed": "Bu səhifəni ixrac etmək mümkün olmadı. Yenidən cəhd edin.",
   "failure": {
     "changed": "İxrac edilərkən bu səhifə və ya içindəki fayl dəyişdi. Yenidən cəhd edin.",
     "storage": "Server bu səhifənin fayllarından birini oxuya bilmədi, ona görə ixrac edilmədi. Server administratoruna xəbər verin.",
     "busy": "Server başqa işlərlə məşğul idi, ona görə səhifə ixrac edilmədi. Bir azdan yenidən cəhd edin.",
+    "tooLarge": "Burada bir səhifədə bu serverin eyni anda emal edə biləcəyindən daha çox mətn var, ona görə də ixrac olunmadı. Serverə daha çox yaddaş ayırın və ya səhifəni hissələrə bölün, sonra yenidən cəhd edin.",
     "permission": "Bu səhifəni və ya onun içindəki səhifəni ixrac etmək üçün giriş hüququnuz yoxdur.",
     "save": "Fayl hazırlandı, amma bu brauzer onu saxlaya bilmədi. Boş yeri yoxlayın və yenidən cəhd edin.",
     "saveApp": "Fayl yaradıldı, amma bu cihazda saxlanıla bilmədi. Cihazın boş yaddaşını yoxlayıb yenidən cəhd edin.",
     "reference": "Xəta istinadı: {{reference}}"
   },
-  "linkOutside": "Bu səhifədəki bağlantılı verilənlər bazası və ya əlaqə ondan kənarda olan verilənlər bazasına istinad edir, buna görə bu səhifə təkbaşına Leafen arxivi kimi ixrac edilə bilməz. Onu mənbəyi ilə birlikdə ixrac etmək üçün “İş sahəsi arxivini ixrac et” seçimindən istifadə edin.",
+  "linkOutside": "Bu səhifədəki əlaqəli verilənlər bazası və ya əlaqə səhifədən kənardakı verilənlər bazasına istinad edir, buna görə bu səhifə təkbaşına Leafen arxivi kimi ixrac edilə bilməz. İş sahəsinin sahibi Parametrlər → Ümumi → İxrac bölməsində bütün iş sahəsini ixrac etməklə onu mənbəyi ilə birlikdə ixrac edə bilər.",
+  "outside_one": "Bu səhifə özündə olmayan verilənlər bazasından istifadə edir: {{names}}. Leafen arxivində o da olmalıdır, ona görə onun yerləşdiyi səhifə də üzərindəki hər şeylə birlikdə ixrac edilir.",
+  "outside_other": "Bu səhifə özündə olmayan verilənlər bazalarından istifadə edir: {{names}}. Leafen arxivində onlar da olmalıdır, ona görə onların yerləşdiyi səhifələr də üzərindəki hər şeylə birlikdə ixrac edilir.",
+  "outsideMore_one": "daha {{count}}",
+  "outsideMore_other": "daha {{count}}",
   "turnedOff": "İxrac təşkilatınız və ya bu səhifənin komanda sahəsi tərəfindən deaktiv edilib. İxraca ehtiyacınız varsa, iş sahəsi administratoruna müraciət edin.",
   "includeDatabases": "Verilənlər bazası görünüşləri",
   "databaseView": {

@@ -1,0 +1,59 @@
+/* What stands beside a film (FilmSide.tsx): 320 wide, its head 56 high over a line, the search staying over the passages. */
+.pv-side > .film-side {
+  display: flex; flex-direction: column; box-sizing: border-box; height: 100%; margin-inline-start: 8px; border-radius: 16px; overflow: hidden;
+  background: var(--preview-source); color: var(--preview-ink);
+}
+.film-side-head { display: flex; flex: none; align-items: center; gap: 8px; box-sizing: border-box; height: 57px; padding-inline: 16px 8px; border-bottom: 1px solid var(--preview-line); }
+.film-side-head h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 500; line-height: 24px; }
+.film-side-list { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
+.film-search { position: sticky; top: 0; z-index: 1; padding: 16px 20px 8px; background: var(--preview-source); }
+.film-search label { display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 44px; padding-inline: 12px 16px; border-radius: 22px; background: var(--preview-card); }
+.film-search label:focus-within { background: color-mix(in srgb, var(--preview-ink) 10%, var(--preview-card)); }
+.film-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; font-size: 16px; }
+.film-search input::placeholder { color: var(--preview-number); }
+.film-search input::-webkit-search-cancel-button { display: none; }
+.film-none { margin: 8px 20px; color: var(--preview-number); text-align: center; }
+/* A passage: when it is said in bold, its words after, and the button for a link to it at its end while it is pointed at. */
+.film-passage { position: relative; display: flex; align-items: center; min-height: 64px; border-inline-start: 2px solid transparent; }
+.film-passage:hover, .film-passage[aria-current] { background: color-mix(in srgb, var(--preview-ink) 8%, transparent); }
+.film-passage[aria-current] { border-inline-start-color: var(--preview-focus); }
+.film-go {
+  flex: 1; align-self: stretch; display: flex; align-items: flex-start; gap: 20px; min-width: 0; padding-block: 12px; padding-inline: 18px 80px;
+  color: var(--preview-number); font-size: 12px; line-height: 16px; text-align: start;
+}
+.film-go b { flex: none; color: var(--preview-focus); font-variant-numeric: tabular-nums; }
+.film-go span { min-width: 0; overflow-wrap: anywhere; }
+.film-link { position: absolute; inset-inline-end: 20px; width: 40px; height: 40px; opacity: 0; }
+.film-passage:hover .film-link, .film-link:focus-visible { opacity: 1; }
+@media (hover: none) { .film-link { opacity: 1; } }
+/* The tools that open them, a group of their own; one open is lit. */
+.pv-film-tool { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 16px; font-weight: 500; }
+.pv-film-tool:hover:not(:disabled) { background: var(--preview-hover); }
+.pv-film-tool[aria-pressed="true"] { background: color-mix(in srgb, var(--preview-ink) 16%, transparent); }
+.pv-film-tool:disabled { opacity: 0.38; }
+.pv-tool-group.film { border-radius: 24px; gap: 8px; }
+.pv-tool-group.film:has(+ .rest:empty) { flex: 1; }
+/* A film leaves the pane its room. */
+.pv-video { max-width: calc(100vw - 180px - var(--pane, 0px)); }
+/* The player's pills in a film narrower than them: closer first, then without the speed and the chapters, which its settings and the
+   bar over it have too, and then without the ten seconds. */
+.pv-film-bar { container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 700px) {
+  .pv-film-row { gap: 4px; }
+  .pv-film-row > .pv-film-play { flex: none; width: 72px; height: 48px; }
+  .pv-film-row > .pv-film-pill { gap: 0; height: 48px; padding-inline: 8px; }
+  .pv-film-row > .pv-film-pill > button { min-width: 40px; height: 40px; }
+  .pv-film-row > .pv-film-pill > .pv-film-time { padding-inline: 8px; font-size: 14px; }
+}
+@container (max-width: 540px) { .pv-film-row > .pv-film-pill > .pv-film-rate, .pv-film-row > .pv-film-pill:has(> .pv-film-rate:only-child) { display: none; } }
+@container (max-width: 420px) {
+  .pv-film-row > .pv-film-play { width: 48px; }
+  .pv-film-row > .pv-film-pill > .pv-film-skip { display: none; }
+  .pv-film-row > .pv-film-pill { padding-inline: 4px; }
+  .pv-film-row > .pv-film-pill > button { min-width: 32px; }
+  .pv-film-row > .pv-film-pill > .pv-film-time { padding-inline: 4px; font-size: 12px; }
+}
+@media (max-width: 700px) {
+  .pv-side:has(> .film-side) { inset-block: auto 0; inset-inline: 0; width: auto; height: 50%; }
+  .pv-side > .film-side { margin: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+}

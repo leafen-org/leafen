@@ -4,6 +4,7 @@ import { confirmAction } from "@/components/ConfirmActionDialog";
 import { useSuggestedIdPrefix, useUniqueIdPrefixTaken } from "@/lib/databaseUniqueIdState";
 import { Plus } from "../icons";
 import styles from "./IdPrefixConfig.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /** The prefixes the public API takes (notion_unique_id_prefix.go). */
@@ -41,7 +42,7 @@ export function IdPrefixConfig({ dataSourceId, propertyId, prefix, databaseTitle
   const taken = useUniqueIdPrefixTaken(dataSourceId, propertyId, draft, !offered && draft !== prefix && draft !== "" && !refused)
     ?? (offerRefused ? draft : null);
   const settable = draft !== prefix && !refused && !taken;
-  const numbers = [1, 2, 3].map((number) => draft ? `${draft}-${number}` : String(number)).join(", ");
+  const numbers = listed([1, 2, 3].map((number) => draft ? `${draft}-${number}` : String(number)));
   const label = prefix ? t("idPrefixUpdate") : t("idPrefixAdd");
 
   // A prefix it has changes only once asked: the third-party automations that

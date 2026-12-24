@@ -6,7 +6,7 @@
   "keepingAlways": "Chaque consultation ici est enregistrée et conservée",
   "serverOff": "Les administrateurs de ce serveur ont désactivé le journal de lecture ; seul ce qui a été enregistré avant s’affiche.",
   "readers": "Qui peut lire ce journal",
-  "readersFullAccess": "Toute personne disposant d’un accès complet",
+  "readersFullAccess": "Toutes les personnes ayant un accès complet",
   "readersCompliance": "Administrateurs de la conformité uniquement",
   "readersFrom": "Limité aux administrateurs de la conformité dans {{name}}",
   "empty": "Rien d’enregistré pour le moment",
@@ -33,7 +33,7 @@
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Lien de partage",
-    "export": "Exporter",
+    "export": "Exportation",
     "fileLink": "Lien du fichier",
     "app": "Application"
   }

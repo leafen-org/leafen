@@ -1,6 +1,6 @@
 {
   "label": "Inawasilisha {{title}}",
-  "previous": "Slaidi iliyopita",
+  "previous": "Slaidi iliyotangulia",
   "next": "Slaidi inayofuata",
   "count": "{{current}} kati ya {{total}}",
   "copyLink": "Nakili kiungo cha slaidi",
@@ -8,6 +8,6 @@
   "linkCopyFailed": "Imeshindwa kunakili kiungo cha slaidi",
   "fullscreen": "Ingia skrini nzima",
   "exitFullscreen": "Toka skrini nzima",
-  "exit": "Toka uwasilishaji",
-  "exitHint": "Toka uwasilishaji (Esc)"
+  "exit": "Toka kwenye wasilisho",
+  "exitHint": "Toka kwenye wasilisho (Esc)"
 }

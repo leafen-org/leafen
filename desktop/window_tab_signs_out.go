@@ -118,6 +118,11 @@ func (*Tabs) EndSignIn(ctx context.Context, left TabSignInLeft) (bool, error) {
 		return now != "", nil
 	}
 	tabs.accountGoes(window, left)
+	if isEarlier(left.Profile, left.Origin) {
+		// The server moved since: the sign-in comes along to where it is now, and ends there.
+		tabStores.carries(window, left.Profile, left.User, carryGoes, true)
+		left.Origin = menuBarOrigin(left.Profile)
+	}
 	if !serverAnswersAt(ctx, left.Origin) {
 		return false, nil
 	}

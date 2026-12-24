@@ -1,6 +1,6 @@
-// A workflow's ⋮ menu, as Slack's: its link copied, it shared in a message,
-// its ID copied; who may do what with it, what it did, its forms' answers as
-// a file; copied, a new one, taken out and read from a file (a submenu);
+// A workflow's ⋮ menu: its link copied, it shared in a message, its ID
+// copied; copied, a new one, taken out and read from a file (a submenu); who
+// may do what with it, what it did, its forms' answers as a file;
 // unpublished and deleted.
 import { useRef, useState } from "react";
 
@@ -10,14 +10,16 @@ import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 import { act, acted, sayCant } from "../act";
 import { Confirm } from "../Confirm";
 import * as I from "../icons";
+import { MenuParts } from "../MenuParts";
 import { useNameRules } from "../quick";
 import { saveAsFile } from "../saveAsFile";
 import { Submenu, SubmenuRow } from "../Submenu";
 import { Under } from "../Under";
-import type { Words } from "../words";
+import { asName, type Words } from "../words";
 import { makeWorkflow } from "./Builder";
 import type { Definition, Workflow } from "./model";
 import { ShareDialog } from "./ShareDialog";
+import { Unpublish } from "./Unpublish";
 
 const fileName = (title: string) => title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "workflow";
 
@@ -37,6 +39,7 @@ export function WorkflowMenu(props: {
   const [sub, setSub] = useState(false);
   const [sharing, setSharing] = useState(false);
   const rules = useNameRules();
+  const address = workflow.share_link ?? workflow.link;
   const exported = () => {
     const blueprint = { title: workflow.title, description: workflow.description, definition: workflow.definition };
     saveAsFile(`${fileName(workflow.title)}.json`, JSON.stringify(blueprint, null, 2), "application/json");
@@ -52,7 +55,7 @@ export function WorkflowMenu(props: {
     window.location.assign(String(answer.download_url).replace("/answers.csv?", `/${encodeURIComponent(`${fileName(workflow.title)}.csv`)}?`));
   };
   const duplicate = async () => {
-    const answer = await acted("workflows.duplicate", { workflow_id: workflow.id, title: t("copyOf", { name: workflow.title }).slice(0, 70) });
+    const answer = await acted("workflows.duplicate", { workflow_id: workflow.id, title: asName(t("copyOf", { name: workflow.title })).slice(0, 70) });
     if (answer.ok) props.onOpen(String(answer.workflow_id));
   };
   const read = async (from: File | undefined) => {
@@ -62,32 +65,16 @@ export function WorkflowMenu(props: {
     const id = await makeWorkflow(given.title || t("wfUntitled"), given.definition, given.description);
     if (id) props.onOpen(id);
   };
-  type Item = [string, () => void] | [string, () => void, true] | "files" | null;
-  const items: Item[] = [
-    ...(workflow.link ? [[t("wfCopyLink"), () => copy(`${linkOrigin()}${workflow.link}`, t("linkCopied"))] as Item, [t("wfShare"), () => setSharing(true)] as Item] : []),
-    [t("wfCopyID"), () => copy(workflow.id, t("wfIDCopied"))],
-    null,
-    ...(props.onPermissions ? [[t("wfPermissions"), props.onPermissions] as Item] : []),
-    [t("wfLog"), props.onLog],
-    // What the workspace lets be downloaded and exported (admin › permissions, settings).
-    ...(workflow.is_published && rules.answers ? [[t("wfDownloadAnswers"), () => void answers()] as Item] : []),
-    null,
-    [t("wfDuplicate"), () => void duplicate()],
-    [t("wfMakeNew"), () => void makeWorkflow(t("wfUntitled"), undefined, t("wfNewAbout")).then((id) => id && props.onOpen(id))],
-    "files",
-    null,
-    ...(workflow.is_published ? [[t("wfUnpublishMenu"), () => setAsking("unpublish")] as Item] : []),
-    [t("wfDelete"), () => setAsking("delete"), true],
-  ];
-  const row = (item: [string, () => void] | [string, () => void, true], at: number | string) => (
-    <button key={at} type="button" role="menuitem" className={item[2] ? "m-danger-item" : undefined} onClick={() => (setOpen(false), setSub(false), item[1]())}><span>{item[0]}</span></button>
+  const row = (words: string, run: () => void, Icon?: typeof I.LinkIcon, danger = false) => (
+    <button type="button" role="menuitem" className={danger ? "m-danger-item" : undefined} onClick={() => (setOpen(false), setSub(false), run())}>
+      {Icon && <Icon size={18} />}<span>{words}</span>
+    </button>
   );
+  // Whether anyone answers anything in it: its answers are a form's.
+  const asks = JSON.stringify(workflow.definition?.steps ?? []).includes('"type":"form"');
   const go = async () => {
-    const what = asking;
     setAsking("");
-    if (!(await act(`workflows.${what}`, { workflow_id: workflow.id }))) return;
-    if (what === "delete") props.onGone();
-    else props.onChanged();
+    if (await act("workflows.delete", { workflow_id: workflow.id })) props.onGone();
   };
   return (
     <span className="m-menu-holder">
@@ -95,29 +82,35 @@ export function WorkflowMenu(props: {
       {open && (
         <Under label={t("moreActions")} onClose={() => setOpen(false)}>
           <div role="menu">
-            {items.map((item, at) => item === "files" ? (
-              <SubmenuRow key={at} open={sub} onOpen={() => setSub(true)} onClose={() => setSub(false)} row={<><span>{t("wfExportImport")}</span><I.CaretRight size={14} /></>}>
-                <Submenu className="m-submenu-left">
-                  {row([t("wfImport"), () => file.current?.click()], "import")}
-                  {rules.workflowExport && row([t("wfExport"), exported], "export")}
-                </Submenu>
-              </SubmenuRow>
-            ) : item ? row(item, at) : <div key={at} className="m-menu-line" role="separator" />)}
+            <MenuParts t={t} menu="workflow" rows={{
+              "copy-link": address && row(t("wfCopyLink"), () => copy(`${linkOrigin()}${address}`, t("linkCopied")), I.LinkIcon),
+              share: address && row(t("wfShare"), () => setSharing(true), I.Forward),
+              "copy-id": row(t("wfCopyID"), () => copy(workflow.id, t("wfIDCopied")), I.Copy),
+              duplicate: row(t("wfDuplicate"), () => void duplicate()),
+              "make-new": row(t("wfMakeNew"), () => void makeWorkflow(t("wfUntitled")).then((id) => id && props.onOpen(id))),
+              "files-in-out": (
+                <SubmenuRow open={sub} onOpen={() => setSub(true)} onClose={() => setSub(false)} row={<><span>{t("wfExportImport")}</span><I.CaretRight size={14} /></>}>
+                  <Submenu>
+                    {row(t("wfImport"), () => file.current?.click())}
+                    {rules.workflowExport && row(t("wfExport"), exported)}
+                  </Submenu>
+                </SubmenuRow>
+              ),
+              permissions: props.onPermissions && row(t("wfPermissions"), props.onPermissions, I.Lock),
+              log: row(t("wfLog"), props.onLog, I.Clock),
+              // What the workspace lets be downloaded (admin › permissions, settings).
+              answers: workflow.is_published && asks && rules.answers && row(t("wfDownloadAnswers"), () => void answers(), I.ArrowDown),
+              unpublish: workflow.is_published && row(t("wfUnpublishMenu"), () => setAsking("unpublish")),
+              delete: row(t("wfDelete"), () => setAsking("delete"), undefined, true),
+            }} />
           </div>
         </Under>
       )}
-      {sharing && workflow.link && <ShareDialog workflow={workflow} link={workflow.link} say={props.say} onClose={() => setSharing(false)} />}
+      {sharing && address && <ShareDialog workflow={workflow} link={address} say={props.say} onClose={() => setSharing(false)} />}
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={(event) => (void read(event.target.files?.[0]), (event.target.value = ""))} />
-      {asking && (
-        <Confirm
-          t={t}
-          title={t(asking === "delete" ? "wfDeleteConfirm" : "wfUnpublishConfirm", { name: workflow.title })}
-          help={t(asking === "delete" ? "wfDeleteHelp" : "wfUnpublishHelp")}
-          yes={t(asking === "delete" ? "wfDelete" : "wfUnpublish")}
-          danger={asking === "delete"}
-          onClose={() => setAsking("")}
-          onYes={() => void go()}
-        />
+      {asking === "unpublish" && <Unpublish t={t} workflow={workflow} onClose={() => setAsking("")} onDone={props.onChanged} />}
+      {asking === "delete" && (
+        <Confirm t={t} title={t("wfDeleteConfirm", { name: workflow.title })} help={t("wfDeleteHelp")} yes={t("wfDelete")} danger onClose={() => setAsking("")} onYes={() => void go()} />
       )}
     </span>
   );

@@ -80,7 +80,7 @@ func (api *API) importFolders(response http.ResponseWriter, request *http.Reques
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT id, name, created_time FROM files WHERE (parent_id = ? OR id = ?) AND origin_source = ?
 		AND origin_path = '' AND trashed = 0 ORDER BY id = ? DESC, created_time DESC LIMIT 20`, parentID, folderID, "import:"+source, folderID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -88,7 +88,7 @@ func (api *API) importFolders(response http.ResponseWriter, request *http.Reques
 	for rows.Next() {
 		var id, name, created string
 		if err := rows.Scan(&id, &name, &created); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		folders = append(folders, importFolderWire{ID: id, Name: name, CreatedTime: created})

@@ -54,7 +54,7 @@ func eraseNotionPageContentThen(
 			return err
 		}
 		projection, err = projectNotionPageMarkdown(
-			txApp, current.Workspace.OwnerID, current.Page.Id, publicPageID, notionMarkdownReader{},
+			txApp, current.Workspace.OwnerID, current.Page.Id, publicPageID, notionMarkdownReader{Stored: true},
 		)
 		if err == nil && projection.Truncated {
 			// A page longer than one read erases by all its top blocks, not

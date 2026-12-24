@@ -24,6 +24,8 @@ import { callsOnCurrentInstall } from "./appInstallMove";
 import { saveAppFile, type AppFileSaveTarget } from "./appFileSave";
 import { askServerForApp } from "./appAskServer";
 import { pageUsed, pressedInFrame } from "./appFramePress";
+import { askFromApp } from "./appWindows";
+import { pressesWaitPast } from "../../../../shared-web/src/pressGuard";
 import { downloadAppFile, focusFrameAfterPrint, printAppPages } from "./appHandOver";
 import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 import { readAppScreenWords } from "./appScreenWords";
@@ -112,12 +114,12 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
     const credential = list.credentials.find((item) => item.key === key);
     if (!credential) throw appBridgeRefusal("invalidCall");
     if (!list.enabled) throw appBridgeRefusal("credentialsOff");
-    await enterAppCredential({
+    await askFromApp({ app: app.installId, frame: frame?.(), refused: false, answered: (saved) => saved, open: () => enterAppCredential({
       appName: name, credential, language,
       save: async (values) => {
         await request<AppCredentialList>(path(appPlatformOperations.setCredential.path), { method: "PUT", body: JSON.stringify({ values }) }, session);
       },
-    });
+    }) });
     return answer(await listed());
   }
 
@@ -191,10 +193,11 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       const asked = body.approval;
       const decided = (verb: "approve" | "decline") =>
         fill(appPlatformOperations[verb].path, { installId: app.installId, approvalId: asked.approvalId });
-      const choice = asked.pressApproves && await pressed ? "once" : await askAppApproval({
-        appName: name, actionName: appText(asked.actionName, language), risk: asked.risk, fields: asked.fields ?? [], allowHour: asked.allowHour,
-        externalEffect: asked.externalEffect,
-      });
+      const choice = asked.pressApproves && await pressed ? "once" : await askFromApp({ app: app.installId, frame: frame?.(), refused: "decline",
+        answered: (chosen) => chosen !== "decline", open: () => askAppApproval({
+          appName: name, actionName: appText(asked.actionName, language), risk: asked.risk, fields: asked.fields ?? [], allowHour: asked.allowHour,
+          externalEffect: asked.externalEffect,
+        }) });
       if (choice === "decline") {
         await request(decided("decline"), { method: "POST" }, session).catch(() => undefined);
         // Said as the platform's other refusals are, "code: sentence", so an
@@ -338,22 +341,29 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
         const serverPage = legacyServerAdminAddress(url.pathname, url.search);
         if (serverPage || routeInfoFromPath(url.pathname).kind === "server") {
           noteServerAdminCameFrom(`${window.location.pathname}${window.location.search}`);
+          pressesWaitPast(frame?.());
           pushRoute(serverPage ?? `${url.pathname}${url.search}`);
           return true;
         }
         const setting = legacySettingsAddress(url.pathname, url.search);
         if (setting) {
-          requestSettingsWindow(setting.state);
-          return true;
+          // Nothing says whether the person wanted it: an app that opens it on and on has to wait for a press too.
+          return askFromApp({ app: app.installId, frame: frame?.(), refused: false, answered: () => false, open: async () => {
+            requestSettingsWindow(setting.state);
+            return true;
+          } });
         }
         const route = routeInfoFromPath(url.pathname).kind;
         // Its own passwords on the apps page are where the app's link lands.
         if (route === "apps" && url.hash === "#app-passwords" && !url.searchParams.has("install")) url.searchParams.set("install", app.installId);
-        if (route !== "unknown" && route !== "invalid") pushRoute(`${url.pathname}${url.search}${url.hash}`);
-        else window.open(url.href, "_blank", "noopener,noreferrer");
+        if (route !== "unknown" && route !== "invalid") {
+          pressesWaitPast(frame?.());
+          pushRoute(`${url.pathname}${url.search}${url.hash}`);
+        } else window.open(url.href, "_blank", "noopener,noreferrer");
         return true;
       }
-      const go = await confirmAction({ message: t("appHost.openLink", { host: url.host }), confirmLabel: t("appHost.openLinkAction") });
+      const go = await askFromApp({ app: app.installId, frame: frame?.(), refused: false, answered: (yes) => yes,
+        open: () => confirmAction({ message: t("appHost.openLink", { host: url.host }), confirmLabel: t("appHost.openLinkAction") }) });
       if (go) window.open(url.href, "_blank", "noopener,noreferrer");
       return go;
     }
@@ -362,6 +372,7 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       const pageId = String(params.pageId ?? "");
       // A row of an app's table is a page too, under its own longer ID.
       if (!/^[A-Za-z0-9_-]{1,255}$/u.test(pageId)) throw appBridgeRefusal("invalidCall");
+      pressesWaitPast(frame?.());
       pushRoute(pagesPagePath(pageId));
       return null;
     }

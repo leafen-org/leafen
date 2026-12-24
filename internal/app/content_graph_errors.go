@@ -144,10 +144,8 @@ func writeGraphError(event *core.RequestEvent, err error, stage, fallbackCode, f
 		return writeDLPPolicyError(event, err, "content-graph-"+stage)
 	}
 	// A held page a refusal names is named, with what holds it (page_write_refusal.go).
-	var held *pageBusyRefusal
-	var named pageNamingRefusal
-	if errors.As(err, &held) && errors.As(err, &named) && named.refusedPage() != "" {
-		return answerPageHeld(event, named.refusedPage(), held.reason)
+	if held, answer := answerNamedPageHeld(event, err); held {
+		return answer
 	}
 	var requestError *graphRequestError
 	if errors.As(err, &requestError) {

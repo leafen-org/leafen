@@ -1,4 +1,4 @@
-/* The dates an export takes, as Slack's export page asks them: its name over
+/* The dates an export takes, as its page asks them: their name over
    them, a choice 225 wide, and for a span of days two fields joined in one
    frame, 258 each and 40 high. */
 .m-export-range-label {
@@ -33,4 +33,11 @@
 .m-export-days > .m-date-field:last-child .m-pick-field {
   border-start-end-radius: 8px;
   border-end-end-radius: 8px;
+}
+/* The exports made: their list stands apart from what follows it. */
+.m-exports-made {
+  margin-block-end: 28px;
+}
+.m-exports-made a.m-outline {
+  text-decoration: none;
 }

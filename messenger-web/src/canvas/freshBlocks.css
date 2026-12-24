@@ -1,0 +1,17 @@
+/* A block someone else put in: lit, a line of words 8 out on either side; one that was seen goes out. */
+.m-canvas-words .m-canvas-fresh {
+  border-radius: 6px;
+  background: var(--m-saved);
+}
+.m-canvas-words > .m-canvas-fresh:is(p, h1, h2, h3) {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+.m-canvas-words .m-canvas-fresh-going {
+  animation: m-canvas-goes-out 1s 4s forwards;
+}
+@keyframes m-canvas-goes-out {
+  to {
+    background: transparent;
+  }
+}

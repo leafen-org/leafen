@@ -1,0 +1,81 @@
+/* Comments on a canvas or a list. */
+.m-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.m-talk .m-composer {
+  margin: 0;
+}
+.m-talk-quote {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--m-text);
+  font: 15px / 22px var(--m-font);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.m-talk-by {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-talk-by > strong {
+  color: var(--m-text-bright);
+  font-weight: 900;
+}
+/* How many comments a canvas's thread has, a line running on after it ("1개의 코멘트"). */
+.m-talk-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--m-icon);
+  font: 400 13px / 16px var(--m-font);
+}
+.m-talk-count::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--m-line);
+}
+.m-talk-settled {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.m-comment {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+.m-comment > div {
+  flex: 1;
+  min-width: 0;
+}
+.m-comment strong {
+  color: var(--m-text-bright);
+}
+/* A canvas's comment names its writer in the heaviest weight. */
+.m-canvas-talks .m-comment strong {
+  font-weight: 900;
+}
+.m-comment-tools {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: 0;
+  display: none;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-comment:hover > .m-comment-tools,
+.m-comment:focus-within > .m-comment-tools {
+  display: flex;
+}
+/* The files of a comment, in the narrow thread beside a canvas or an item: pictures half as wide as
+   a message's, several in rows 121 high. */
+.m-comment .m-files-media {
+  --picture-wide: 215px;
+}

@@ -24,6 +24,8 @@ type vaultSearch struct {
 	conditions []string
 	args       []any
 	held       string // the matter whose holds must keep what is found, "" for any file
+	// without are the apps passed on, whose files it doesn't find (place_handed.go).
+	without []handedPlace
 }
 
 // everyFile is the drive's files and those deleted for good that it keeps: of those near names, where it does.
@@ -42,7 +44,8 @@ const (
 	ofPeople = `SELECT f.id FROM json_each(?) w CROSS JOIN files f INDEXED BY files_owner ON f.owner_id = w.value WHERE f.drive_id IS NULL
 		UNION SELECT f.id FROM json_each(?) w CROSS JOIN purged_files f INDEXED BY purged_files_owner ON f.owner_id = w.value WHERE f.drive_id IS NULL
 		UNION SELECT p.file_id FROM json_each(?) w CROSS JOIN permissions p INDEXED BY permissions_user ON p.user_id = w.value WHERE p.file_id IS NOT NULL
-		UNION SELECT p.file_id FROM json_each(?) w CROSS JOIN purged_permissions p INDEXED BY purged_permissions_user ON p.user_id = w.value WHERE p.file_id IS NOT NULL`
+		UNION SELECT p.file_id FROM json_each(?) w CROSS JOIN purged_permissions p INDEXED BY purged_permissions_user ON p.user_id = w.value WHERE p.file_id IS NOT NULL
+		UNION SELECT v.file_id FROM json_each(?) w CROSS JOIN place_viewers v INDEXED BY place_viewers_user ON v.user_id = w.value`
 )
 
 // ofNear has everyFile read the files near names alone.
@@ -72,6 +75,13 @@ func (api *API) prepareSearch(ctx context.Context, matter string, query vaultQue
 	if query.Corpus != "" && query.Corpus != "DRIVE" {
 		return search, invalid("A search here is of Drive's files: corpus is DRIVE.")
 	}
+	var err error
+	if search.without, err = api.handedPlaces(ctx, api.store.DB(), readerOf(ctx)); err != nil {
+		return search, err
+	}
+	if len(search.without) > 0 {
+		meet(`(e.drive_id IS NULL OR e.drive_id NOT IN (SELECT value FROM json_each(?)))`, handedDrives(search.without))
+	}
 	switch query.DataScope {
 	case "", "ALL_DATA":
 	case "HELD_DATA":
@@ -93,7 +103,7 @@ func (api *API) prepareSearch(ctx context.Context, matter string, query vaultQue
 		// What they own, and what is shared with them by name; with the shared
 		// drives, all in those they are members of.
 		whose := listed(people)
-		search.near, search.nearArgs = ofPeople, []any{whose, whose, whose, whose}
+		search.near, search.nearArgs = ofPeople, []any{whose, whose, whose, whose, whose}
 		if query.Options != nil && query.Options.Shared == "INCLUDED" {
 			drives, err := api.drivesOf(ctx, people)
 			if err != nil {
@@ -396,15 +406,15 @@ func (api *API) searchMatter(response http.ResponseWriter, request *http.Request
 	}
 	found, next, err := api.findFor(ctx, search, wanted.PageToken, vaultPage)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
-	answer := matterSearchResultWire{Files: orEmptyFound(found), NextPageToken: next}
+	answer := matterSearchResultWire{Files: orEmptyFound(found), NextPageToken: next, LeftOutApps: handedNames(search.without)}
 	if wanted.PageToken == "" {
 		if search.held == "" {
 			var count int
 			if err := api.store.DB().QueryRowContext(ctx, `SELECT COUNT(*) FROM (`+search.ask()+`)`, search.asks()...).Scan(&count); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			answer.Count = strconv.Itoa(count)

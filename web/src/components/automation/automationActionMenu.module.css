@@ -117,3 +117,14 @@
   margin-inline-start: auto;
   color: var(--icon-tertiary);
 }
+
+/* The list in a phone's sheet: a part's name in its own band over its rows,
+   each of which has its line; a part without one, 8px of the same ground. */
+h3.phonePart {
+  padding-block: 14px 6px;
+  background: var(--bg-subtle);
+}
+.phoneGap {
+  height: 8px;
+  background: var(--bg-subtle);
+}

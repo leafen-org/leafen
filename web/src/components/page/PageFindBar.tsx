@@ -10,7 +10,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { motionSafeScrollBehavior } from "@/lib/motion";
+import { bringRangeToMiddle, bringToMiddle } from "@/lib/bringToMiddle";
+import { letMarksPaint } from "@/lib/markedWords";
 import { pageFindTextRanges } from "@/lib/pageFindText";
 import { PAGE_FIND_SOURCE_ATTRIBUTE, pageFindSourceOf, pageFindSourcesIn } from "@/lib/pageFindSources";
 import { ArrowDown, ArrowUp, Search, X } from "@/icons/leafen";
@@ -84,6 +85,7 @@ function clearPageFindHighlights() {
   const api = pageFindApi();
   api?.registry.delete(FIND_MATCH_HIGHLIGHT);
   api?.registry.delete(FIND_ACTIVE_HIGHLIGHT);
+  letMarksPaint(FIND_MATCH_HIGHLIGHT, []);
 }
 
 // The page's text, walked as it is asked for.
@@ -96,11 +98,14 @@ function* searchableTextNodes(root: HTMLElement): Generator<Text> {
       if (!parent) return NodeFilter.FILTER_REJECT;
       if (
         parent.closest(
-          `script, style, noscript, button, input, select, textarea, [aria-hidden="true"], [data-page-find-exclude], [${PAGE_FIND_SOURCE_ATTRIBUTE}]`,
+          `script, style, noscript, input, select, textarea, [aria-hidden="true"], [data-page-find-exclude], [${PAGE_FIND_SOURCE_ATTRIBUTE}]`,
         )
       ) {
         return NodeFilter.FILTER_REJECT;
       }
+      // A button's words are the app's own, but for a row's drawn as one, as a calendar's day has them.
+      const button = parent.closest("button");
+      if (button && !button.contains(parent.closest("[data-search-text]"))) return NodeFilter.FILTER_REJECT;
       const editableAncestor = parent.closest('[contenteditable="true"]');
       if (!editableAncestor && parent.closest('[contenteditable="false"]')) {
         return NodeFilter.FILTER_REJECT;
@@ -149,6 +154,7 @@ function applyPageFindHighlights(matches: FindMatch[], activeIndex: number) {
   api.registry.delete(FIND_MATCH_HIGHLIGHT);
   api.registry.delete(FIND_ACTIVE_HIGHLIGHT);
   const drawn = matches.map((match) => match.range()).filter((range): range is AbstractRange => range !== null);
+  letMarksPaint(FIND_MATCH_HIGHLIGHT, drawn);
   if (drawn.length === 0) return;
   api.registry.set(FIND_MATCH_HIGHLIGHT, new api.Highlight(...drawn));
   const active = matches[activeIndex]?.range();
@@ -253,37 +259,23 @@ export function PageFindBar({
     if (!open || activeIndex < 0) return;
     const match = matches[activeIndex];
     if (!match) return;
-    // A match found from data is drawn first, then brought to the middle.
-    match.reveal?.();
-    let frames = 0;
-    let frame = 0;
-    const show = () => {
+    // A match found from data is drawn first, then brought to the middle by
+    // its own element: its block may be a long list that would carry it out of
+    // the drawn rows.
+    const { reveal } = match;
+    if (reveal) return bringToMiddle(() => match.range()?.startContainer.parentElement ?? null, () => reveal());
+    let stop = () => undefined as void;
+    const frame = window.requestAnimationFrame(() => {
       const found = match.range();
       const range = found && measurable(found);
-      if (!range) {
-        if (++frames < 20) frame = window.requestAnimationFrame(show);
-        return;
-      }
+      if (!range) return;
       applyPageFindHighlights(matches, activeIndex);
-      const rect = range.getBoundingClientRect();
-      const target = rect.width > 0 || rect.height > 0
-        ? document.elementFromPoint(rect.left, rect.top)
-        : null;
-      // A match found from data is centred by its own element: its block may
-      // be a long list that would carry it out of the drawn rows.
-      const element = match.reveal ? range.startContainer.parentElement :
-        target?.closest<HTMLElement>("[data-block-id]") ??
-        target?.closest<HTMLElement>("[data-page-search-root]") ??
-        target?.closest<HTMLElement>("[data-row-peek-search-root]") ??
-        range.commonAncestorContainer.parentElement;
-      element?.scrollIntoView({
-        block: "center",
-        inline: "nearest",
-        behavior: motionSafeScrollBehavior(),
-      });
+      stop = bringRangeToMiddle(range);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      stop();
     };
-    frame = window.requestAnimationFrame(show);
-    return () => window.cancelAnimationFrame(frame);
   }, [activeIndex, matches, open]);
 
   useEffect(() => clearPageFindHighlights, []);

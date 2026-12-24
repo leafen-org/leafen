@@ -33,14 +33,14 @@
       "pasteAndMatchStyle": "Vložit a přizpůsobit styl",
       "selectAll": "Vybrat vše",
       "speech": "Řeč",
-      "startSpeaking": "Začít mluvit",
-      "stopSpeaking": "Přestat mluvit"
+      "startSpeaking": "Spustit předčítání",
+      "stopSpeaking": "Zastavit předčítání"
     },
     "view": {
       "title": "Zobrazení",
-      "reload": "Znovu načíst",
-      "forceReload": "Vynutit obnovení",
-      "developerTools": "Přepnout nástroje pro vývojáře",
+      "reload": "Načíst znovu",
+      "forceReload": "Vynutit opětovné načtení",
+      "developerTools": "Zobrazit/skrýt nástroje pro vývojáře",
       "sidebar": "Zobrazit/skrýt postranní panel",
       "zoomIn": "Přiblížit",
       "zoomOut": "Oddálit",
@@ -55,7 +55,7 @@
     "window": {
       "title": "Okno",
       "minimize": "Minimalizovat",
-      "zoom": "Přiblížit",
+      "zoom": "Zvětšit okno",
       "nextTab": "Další karta",
       "previousTab": "Předchozí karta",
       "bringAllToFront": "Přesunout vše do popředí"
@@ -84,15 +84,15 @@
     "openDownload": "Otevřít stránku ke stažení"
   },
   "tray": {
-    "serving": "Hostovat pracovní prostor",
+    "serving": "Obsluhuje tento pracovní prostor",
     "open": "Otevřít Leafen",
-    "toggleCommandSearch": "Přepnout vyhledávání příkazů",
-    "changeCommandSearchKey": "Změnit zkratku vyhledávání příkazů",
+    "toggleCommandSearch": "Zobrazit/skrýt rychlé hledání",
+    "changeCommandSearchKey": "Změnit zkratku rychlého hledání",
     "menuBarIcon": "Zobrazit Leafen v řádku nabídek",
     "quit": "Ukončit Leafen",
-    "launch": "Otevřít předvolby",
+    "launch": "Předvolby spouštění",
     "openAtLogin": "Otevřít Leafen při přihlášení",
-    "quickSearch": "Povolit rychlé vyhledávání",
+    "quickSearch": "Zapnout rychlé hledání",
     "keepInBackground": "Ponechat na pozadí",
     "showImmediately": "Zobrazit okamžitě"
   },
@@ -132,15 +132,20 @@
     "useMicrophone": "Povolit webu {{site}} používat váš mikrofon?",
     "useCameraAndMicrophone": "Povolit webu {{site}} používat vaši kameru a mikrofon?",
     "shareScreen": "Povolit webu {{site}} sdílet vaši obrazovku?",
+    "useLocation": "Povolit webu {{site}} používat vaši polohu?",
     "allow": "Povolit",
-    "dontAllow": "Nepovolit"
+    "dontAllow": "Nepovolit",
+    "notOnWebYet": "Toto na webu zatím nejde otevřít",
+    "notOnWebYetWhy": "Půjde to otevřít, jakmile server bude mít vše, co jste v této kartě změnili. Zkuste to za chvíli znovu.",
+    "tryAgain": "Zkusit znovu",
+    "cancel": "Zrušit"
   },
   "fatal": {
     "windowFailed": "Aplikaci Leafen se nepodařilo otevřít okno: {{error}}",
     "webviewMissing": "Aplikace Leafen ke svému oknu potřebuje modul runtime Microsoft Edge WebView2. Zvolte OK, otevře se stránka s nabídkou modulu, ten nainstalujte a Leafen znovu otevřete.",
     "sandboxTitle": "Leafen zde nemůže otevřít okno",
     "sandboxWhy": "Okno aplikace Leafen zobrazuje webové stránky, například weby, které vkládáte, a aplikace, které vytvořili jiní lidé. Udržuje je v sandboxu, mimo vaše soubory. Tento počítač nedovolí aplikaci Leafen takový sandbox vytvořit, takže se aplikace Leafen neotevřela.",
-    "sandboxDeb": "Místo toho nainstalujte ze stránky ke stažení balíček .deb. Ten sandbox nastaví. Vaše data v aplikaci Leafen zůstanou beze změny.",
+    "sandboxDeb": "Místo toho nainstalujte ze stránky ke stažení balíček .deb. Ten sandbox nastaví. Vaše data v Leafenu zůstanou beze změny.",
     "sandboxGuide": "Instalační příručka uvádí, co máte na tomto systému udělat.",
     "sandboxMissing": "Okno aplikace Leafen zobrazuje webové stránky, například weby, které vkládáte, a aplikace, které vytvořili jiní lidé. Udržuje je v sandboxu, mimo vaše soubory. Sandbox potřebuje {{programs}}, tento počítač je však nemá, a proto se aplikace Leafen neotevřela.",
     "sandboxInstall": "Nainstalujte {{programs}} pomocí správce balíčků tohoto systému a poté Leafen znovu otevřete.",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen používá vaši polohu jen tehdy, když pro místo zvolíte „Aktuální poloha“.",
     "camera": "Leafen používá kameru jen tehdy, když se rozhodnete naskenovat QR kód serveru.",
-    "microphone": "Leafen používá mikrofon jen tehdy, když o to požádá obrazovka, kterou používáte, například klip nebo huddle v messengeru nebo aplikace, která nahrává zvuk.",
-    "computerCamera": "Leafen používá kameru jen tehdy, když o to požádá obrazovka, kterou používáte, například videoklip nebo huddle v messengeru nebo aplikace, která kameru používá."
+    "microphone": "Leafen používá mikrofon jen tehdy, když o to požádá obrazovka, kterou používáte, například klip nebo hovor v messengeru nebo aplikace, která nahrává zvuk.",
+    "computerCamera": "Leafen používá kameru jen tehdy, když o to požádá obrazovka, kterou používáte, například videoklip nebo hovor v messengeru nebo aplikace, která kameru používá."
   },
   "phonePush": {
     "newNotice": "Nové oznámení"

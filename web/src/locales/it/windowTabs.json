@@ -6,7 +6,7 @@
   "find": "Trova una scheda",
   "noneFound": "Nessuna scheda corrisponde",
   "pin": "Fissa",
-  "unpin": "Sblocca",
+  "unpin": "Non fissare più",
   "duplicate": "Duplica",
   "openOnWeb": "Apri sul web",
   "close": "Chiudi",
@@ -37,12 +37,12 @@
     "unsaved": {
       "title": "Qualcosa qui non è salvato",
       "detail": "Se chiudi la scheda, andrà perso.",
-      "close": "Ignora e chiudi"
+      "close": "Scarta e chiudi"
     },
     "ending": {
       "title": "Qualcosa qui non è salvato",
       "detail": "Se esci dall'app, andrà perso.",
-      "close": "Ignora ed esci"
+      "close": "Scarta ed esci"
     }
   }
 }

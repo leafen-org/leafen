@@ -3,31 +3,35 @@
   "steps": [
     {
       "title": "Leafen ਤੋਂ ਟੋਕਨ ਪੇਜ ਖੋਲ੍ਹੋ",
-      "caption": "Leafen ਵਿੱਚ, “Notion ਟੋਕਨ ਪੇਜ ਖੋਲ੍ਹੋ” ਨਵੀਂ ਟੈਬ ਵਿੱਚ Notion ਦੇ ਡਿਵੈਲਪਰ ਟੂਲ ਖੋਲ੍ਹਦਾ ਹੈ।"
+      "caption": "Leafen ਵਿੱਚ, “Notion ਟੋਕਨ ਪੇਜ ਖੋਲ੍ਹੋ” Notion ਦੇ ਡਿਵੈਲਪਰ ਟੂਲ ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਖੋਲ੍ਹਦਾ ਹੈ।"
     },
     {
       "title": "ਕਨੈਕਸ਼ਨ ਬਣਾਓ",
-      "caption": "app.notion.com/developers/connections (Notion ਦੇ ਡਿਵੈਲਪਰ ਟੂਲਾਂ ਵਿੱਚ ਡਿਵੈਲਪਰ ਕਨੈਕਸ਼ਨ) 'ਤੇ, ਤੁਸੀਂ “ਨਵਾਂ ਕਨੈਕਸ਼ਨ” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
+      "caption": "app.notion.com/developers/connections 'ਤੇ (Notion ਦੇ ਡਿਵੈਲਪਰ ਟੂਲਾਂ ਵਿੱਚ “Developer connections”), ਤੁਸੀਂ “New connection” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
     },
     {
       "title": "ਨਾਮ ਰੱਖੋ ਅਤੇ ਬਣਾਓ",
-      "caption": "ਤੁਸੀਂ “ਕਨੈਕਸ਼ਨ ਨਾਮ” ਵਿੱਚ ਇਸਦਾ ਨਾਮ ਰੱਖਦੇ ਹੋ, ਜਿਵੇਂ Leafen, “API ਟੋਕਨ” ਨੂੰ ਉਵੇਂ ਰੱਖਦੇ ਹੋ ਅਤੇ “ਕਨੈਕਸ਼ਨ ਬਣਾਓ” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
+      "caption": "ਤੁਸੀਂ “Connection name” ਵਿੱਚ ਇਸਦਾ ਨਾਮ ਰੱਖਦੇ ਹੋ, ਜਿਵੇਂ Leafen, “API token” ਨੂੰ ਉਵੇਂ ਹੀ ਰੱਖਦੇ ਹੋ, “Token expiration” ਨੂੰ “No expiration” 'ਤੇ ਛੱਡਦੇ ਹੋ ਅਤੇ “Create connection” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
     },
     {
-      "title": "ਮੂਵ ਕਰਨ ਲਈ ਪੇਜ ਚੁਣੋ",
-      "caption": "ਕਨੈਕਸ਼ਨ ਦੀ “ਸਮੱਗਰੀ ਪਹੁੰਚ” ਵਿੱਚ, ਤੁਸੀਂ “ਪਹੁੰਚ ਸੋਧੋ” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ, ਮੂਵ ਕਰਨ ਲਈ ਉੱਪਰਲੇ ਪੇਜ ਚੁਣਦੇ ਹੋ ਅਤੇ “ਸੇਵ ਕਰੋ” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
+      "title": "ਲਿਆਉਣ ਲਈ ਪੇਜ ਚੁਣੋ",
+      "caption": "ਕਨੈਕਸ਼ਨ ਦੀ “Content access” ਵਿੱਚ, ਤੁਸੀਂ “Edit access” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ, ਗਰੁੱਪ (ਤੁਹਾਡੇ ਟੀਮਸਪੇਸ, ਨਿੱਜੀ ਪੇਜ ਆਦਿ) ਖੋਲ੍ਹਦੇ ਹੋ, ਸਿਖਰਲੇ ਪੱਧਰ ਦੇ ਜੋ ਪੇਜ ਲਿਆਉਣੇ ਹਨ, ਉਨ੍ਹਾਂ 'ਤੇ ਟਿੱਕ ਕਰਦੇ ਹੋ ਅਤੇ “Save” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
+    },
+    {
+      "title": "ਚੁਣੋ ਕਿ ਇਹ ਕੀ ਪੜ੍ਹ ਸਕਦਾ ਹੈ",
+      "caption": "“Configuration” ਵਿੱਚ ਹੋਰ ਹੇਠਾਂ, “Capabilities” ਅਧੀਨ, “Read content” ਅਤੇ “Read comments” 'ਤੇ ਟਿੱਕ ਹੁੰਦੀ ਹੈ ਅਤੇ “Read user information including email addresses” ਚੁਣਿਆ ਹੁੰਦਾ ਹੈ।"
     },
     {
       "title": "API ਟੋਕਨ ਕਾਪੀ ਕਰੋ",
-      "caption": "“ਸੰਰਚਨਾ” ਵਿੱਚ, ਤੁਸੀਂ ਜਾਂਚਦੇ ਹੋ ਕਿ “ਸਮੱਗਰੀ ਪੜ੍ਹੋ” ਟਿੱਕ ਹੈ ਅਤੇ “API ਟੋਕਨ” ਦੇ ਕੋਲ ਟੋਕਨ (ntn_…) ਕਾਪੀ ਕਰਦੇ ਹੋ।"
+      "caption": "“Configuration” ਦੇ ਸਿਖਰ 'ਤੇ, ਤੁਸੀਂ “API token” ਦੇ ਕੋਲ ਵਾਲੇ ਕਾਪੀ ਬਟਨ ਨਾਲ ਟੋਕਨ (ntn_…) ਕਾਪੀ ਕਰਦੇ ਹੋ।"
     },
     {
-      "title": "Leafen ਵਿੱਚ ਟੋਕਨ ਪਾਓ",
-      "caption": "Leafen 'ਤੇ ਵਾਪਸ ਆ ਕੇ, ਤੁਸੀਂ ਟੋਕਨ ਨੂੰ “Notion API ਟੋਕਨ” ਖੇਤਰ ਵਿੱਚ ਪੇਸਟ ਕਰਦੇ ਹੋ ਅਤੇ “ਟੋਕਨ ਸੇਵ ਕਰੋ” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
+      "title": "ਟੋਕਨ ਨੂੰ Leafen ਵਿੱਚ ਪਾਓ",
+      "caption": "Leafen ਵਿੱਚ ਵਾਪਸ ਆ ਕੇ, ਤੁਸੀਂ ਟੋਕਨ ਨੂੰ “Notion API ਟੋਕਨ” ਫੀਲਡ ਵਿੱਚ ਪੇਸਟ ਕਰਦੇ ਹੋ ਅਤੇ “ਟੋਕਨ ਸੰਭਾਲੋ” 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹੋ।"
     },
     {
-      "title": "ਮੂਵ ਕਰਨ ਲਈ ਸਮੱਗਰੀ ਚੁਣੋ",
-      "caption": "ਤੁਸੀਂ ਕਨੈਕਸ਼ਨ ਦੁਆਰਾ ਪਹੁੰਚ ਵਾਲੇ ਪੇਜਾਂ ਅਤੇ ਡੇਟਾਬੇਸਾਂ ਵਿੱਚੋਂ ਮੂਵ ਕਰਨ ਵਾਲੇ ਚੁਣਦੇ ਹੋ। ਖੋਜ ਹੋਰ ਡੂੰਘੇ ਪੇਜ ਵੀ ਲੱਭਦੀ ਹੈ।"
+      "title": "ਕੀ ਲਿਆਉਣਾ ਹੈ ਚੁਣੋ",
+      "caption": "ਜਿਨ੍ਹਾਂ ਪੇਜਾਂ ਅਤੇ ਡੇਟਾਬੇਸਾਂ ਤੱਕ ਕਨੈਕਸ਼ਨ ਪਹੁੰਚਦਾ ਹੈ, ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਤੁਸੀਂ ਲਿਆਉਣ ਵਾਲੇ ਚੁਣਦੇ ਹੋ। ਖੋਜ ਹੋਰ ਡੂੰਘੇ ਪੇਜ ਵੀ ਲੱਭਦੀ ਹੈ।"
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "ਡਿਵੈਲਪਰ ਟੂਲਜ਼",
-    "devConnections": "ਡਿਵੈਲਪਰ ਕਨੈਕਸ਼ਨ",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "ਸ਼ੁਰੂ ਕਰੋ",
-      "ਵਰਕਰ",
-      "ਡਿਵੈਲਪਰ ਕਨੈਕਸ਼ਨ",
-      "ਨਿੱਜੀ ਪਹੁੰਚ ਟੋਕਨ",
-      "MCP ਟੋਕਨ"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "ਨਵਾਂ",
-    "newConnection": "ਨਵਾਂ ਕਨੈਕਸ਼ਨ",
-    "columns": [
-      "ਕਨੈਕਸ਼ਨ",
-      "ਇੰਸਟਾਲ ਕਰਨ ਯੋਗ",
-      "ਪ੍ਰਮਾਣਿਕਤਾ ਕਿਸਮ",
-      "ਮਾਲਕ",
-      "ਬਣਾਇਆ"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "ਮੇਰਾ ਵਰਕਸਪੇਸ",
-    "modalTitle": "ਨਵਾਂ ਕਨੈਕਸ਼ਨ",
-    "modalLead": "ਇੱਕ ਕਨੈਕਸ਼ਨ ਐਪਾਂ, ਏਜੰਟਾਂ ਅਤੇ ਵਰਕਫਲੋਜ਼ ਨੂੰ Notion ਵਿੱਚ ਲੌਗ ਇਨ ਕਰਨ ਦਿੰਦਾ ਹੈ। ਇਹ ਇੱਕ ਜਾਂ ਕਈ ਵਰਕਸਪੇਸਾਂ ਨੂੰ ਕਵਰ ਕਰ ਸਕਦਾ ਹੈ।",
-    "nameLabel": "ਕਨੈਕਸ਼ਨ ਦਾ ਨਾਮ",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "ਪ੍ਰਮਾਣਿਕਤਾ ਵਿਧੀ",
-    "apiToken": "API ਟੋਕਨ",
-    "apiTokenDesc": "ਇੱਕ ਵਰਕਸਪੇਸ ਲਈ ਸਥਿਰ API ਟੋਕਨ, ਜੋ ਸਹਿਯੋਗੀਆਂ ਦੁਆਰਾ ਸਾਂਝਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਇਸ ਦੀਆਂ ਆਪਣੀਆਂ ਪਹੁੰਚ ਸੈਟਿੰਗਾਂ ਹੁੰਦੀਆਂ ਹਨ। ਇਸਨੂੰ Marketplace 'ਤੇ ਨਹੀਂ ਰੱਖਿਆ ਜਾ ਸਕਦਾ।",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "ਹਰ ਉਪਭੋਗਤਾ ਲਈ OAuth 2.0, ਜੋ ਸਿਰਫ਼ ਉਸ ਚੀਜ਼ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ ਜਿਸ ਤੱਕ ਲੌਗ ਇਨ ਕੀਤਾ ਉਪਭੋਗਤਾ ਪਹੁੰਚ ਸਕਦਾ ਹੈ। ਇਹ ਕਈ ਵਰਕਸਪੇਸਾਂ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਹੈ ਅਤੇ ਮਾਰਕੀਟਪਲੇਸ ਤੇ ਵੀ ਜਾ ਸਕਦਾ ਹੈ।",
-    "terms": "ਕਨੈਕਸ਼ਨ ਬਣਾਉਣ ਦਾ ਮਤਲਬ ਹੈ Notion ਦੀਆਂ ਡਿਵੈਲਪਰ ਸ਼ਰਤਾਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰਨਾ।",
-    "createButton": "ਕਨੈਕਸ਼ਨ ਬਣਾਓ",
-    "connectionTabs": [
-      "ਸੰਰਚਨਾ",
-      "ਸਮੱਗਰੀ ਪਹੁੰਚ",
-      "ਏਜੰਟ ਪਹੁੰਚ",
-      "ਵੈੱਬਹੁੱਕ",
-      "ਮਾਲਕ"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "ਪੰਨੇ ਅਤੇ ਡੇਟਾਬੇਸ ਜੋ ਇਹ ਕਨੈਕਸ਼ਨ ਵਰਤ ਸਕਦਾ ਹੈ",
-    "editAccess": "ਸੋਧ ਪਹੁੰਚ",
-    "contentSearch": "ਪੇਜ ਜਾਂ ਟੀਮਸਪੇਸ ਖੋਜੋ",
-    "pageAccessTitle": "ਪੇਜ ਪਹੁੰਚ ਪ੍ਰਬੰਧ",
-    "pageAccessDesc": "ਸੈੱਟ ਕਰੋ ਕਿ ਇਹ ਕਨੈਕਸ਼ਨ ਕਿਹੜੇ ਪੰਨਿਆਂ ਤੱਕ ਪਹੁੰਚ ਸਕਦਾ ਹੈ। ਨਾ-ਜੁੜੇ ਪੰਨੇ ਖੋਜ ਰਾਹੀਂ ਸ਼ਾਮਲ ਕੀਤੇ ਜਾ ਸਕਦੇ ਹਨ।",
-    "pagePick": "ਪੇਜ ਚੁਣੋ",
-    "pageSearch": "ਪੇਜ ਖੋਜੋ",
-    "privatePages": "ਨਿੱਜੀ",
-    "topPages": "ਉੱਪਰਲੇ ਪੱਧਰ ਦੇ ਪੇਜ",
-    "selectAll": "ਸਾਰੇ ਚੁਣੋ",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "ਟੀਮ ਵਿਕੀ",
-      "ਮੀਟਿੰਗ ਨੋਟਸ"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "ਰੱਦ ਕਰੋ",
-    "save": "ਸੇਵ ਕਰੋ",
-    "tokenSectionTitle": "ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਟੋਕਨ",
-    "tokenSectionDesc": "ਇਸ ਵਰਕਸਪੇਸ ਲਈ API ਬੇਨਤੀਆਂ ਇਸ ਟੋਕਨ ਨਾਲ ਪ੍ਰਮਾਣਿਤ ਹੁੰਦੀਆਂ ਹਨ। ਜਿਸ ਕੋਲ ਵੀ ਇਹ ਹੋਵੇਗਾ, ਉਹ ਇਸ ਕਨੈਕਸ਼ਨ ਵਜੋਂ ਕੰਮ ਕਰ ਸਕਦਾ ਹੈ, ਇਸ ਲਈ ਇਸਨੂੰ ਗੁਪਤ ਰੱਖੋ।",
-    "wsLabel": "ਇੰਸਟਾਲ ਕਰਨ ਯੋਗ",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "ਸਮਰੱਥਾਵਾਂ",
-    "capabilitiesDesc": "ਇਸ ਕਨੈਕਸ਼ਨ ਦੇ API ਟੋਕਨ ਨਾਲ ਕਾਲ ਕਰਨ 'ਤੇ ਇਹ ਕੀ ਕਰ ਸਕਦਾ ਹੈ",
-    "contentCapabilities": "ਸਮੱਗਰੀ ਸਮਰੱਥਾਵਾਂ",
-    "readContent": "ਸਮੱਗਰੀ ਪੜ੍ਹੋ",
-    "readContentDesc": "ਮੌਜੂਦਾ ਪੇਜ ਅਤੇ ਡੇਟਾਬੇਸ ਐਂਟਰੀਆਂ ਦੇਖੋ"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Notion ਟੋਕਨ ਬਣਾ ਕੇ Leafen ਨੂੰ ਦੇਣਾ"
 }

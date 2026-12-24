@@ -10,16 +10,15 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The Huddles view, as Slack's: the huddles going on in the caller's
-// conversations, then those of late they took part in or missed — a direct
-// message's that rang them as it began, which they didn't join —, a page at
-// a time, the latest first. Its filters, as Slack's: missed only
-// (type=missed), of some conversations (channels), with some people (with),
-// begun within some days (after, until — Unix seconds), whose thread has a
-// reply (has=thread). Each says whether the caller missed it and how many
-// replies its thread holds; the first page names too the conversations
-// they huddled in most this past week, for the view to suggest one there
-// again.
+// The Huddles view: the huddles going on in the caller's conversations, then
+// those of late they took part in or missed — a direct message's that rang them
+// as it began, which they didn't join —, a page at a time, the latest first.
+// Its filters: missed only (type=missed), of some conversations (channels),
+// with some people (with), begun within some days (after, until — Unix
+// seconds), whose thread has a reply (has=thread). Each says whether the caller
+// missed it and how many replies its thread holds; the first page names too the
+// conversations they huddled in most this past week, for the view to suggest
+// one there again.
 
 // huddleSuggestionsSince is how far back the view's suggestions look.
 const huddleSuggestionsSince = 7 * 24 * 60 * 60

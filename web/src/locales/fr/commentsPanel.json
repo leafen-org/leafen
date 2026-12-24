@@ -23,10 +23,10 @@
   "composer": {
     "addBlockComment": "Ajouter un commentaire",
     "addPageComment": "Ajouter un commentaire",
-    "blockPlaceholder": "Ajouter un commentaire",
+    "blockPlaceholder": "Ajouter un commentaire…",
     "pagePlaceholder": "Ajouter un commentaire…",
     "submit": "Commenter",
-    "pageInlinePlaceholder": "Ajouter un commentaire"
+    "pageInlinePlaceholder": "Ajouter un commentaire…"
   },
   "mention": {
     "trigger": "Mentionner des personnes",
@@ -35,7 +35,7 @@
   "list": {
     "threadsAria": "Fils de discussion",
     "empty": "Aucun commentaire pour l’instant",
-    "noOpen": "Aucun commentaire ouvert",
+    "noOpen": "Aucun commentaire non résolu",
     "noResolved": "Aucun commentaire résolu."
   },
   "card": {
@@ -43,16 +43,18 @@
     "commentAriaResolved": "Commentaire de {{author}}, {{time}}, résolu",
     "replyAria": "Réponse de {{author}}, {{time}}",
     "customAuthor": "{{name}} (via {{connection}})",
-    "repliesAria_one": "{{count}} réponse",
-    "repliesAria_many": "{{count}} réponses",
-    "repliesAria_other": "{{count}} réponses",
+    "repliesAria_one": "{{count}} réponse",
+    "repliesAria_many": "{{count}} réponses",
+    "repliesAria_other": "{{count}} réponses",
     "edited": "(modifié)",
     "emptyComment": "(commentaire vide)",
     "emptyReply": "(réponse vide)",
-    "unread": "Non lus",
+    "unread": "Non lu",
     "reactedSelf": "<name>Vous</name> avez réagi",
-    "reacted": "a réagi",
-    "newLine": "Nouveau",
+    "reactedBy_one": "<names/> a réagi",
+    "reactedBy_many": "Réactions : <names/>",
+    "reactedBy_other": "Réactions : <names/>",
+    "newLine": "Nouv.",
     "resolved": "Résolu",
     "resolvedTitle": "Discussion résolue",
     "resolvedNote": "Rouvrez-la pour répondre ici."
@@ -70,17 +72,17 @@
   },
   "reply": {
     "placeholder": "Répondre…",
-    "addComment": "Ajouter un commentaire",
-    "send": "Envoyer le commentaire",
+    "addComment": "Ajouter un commentaire…",
+    "send": "Envoyer",
     "discardConfirm": "Abandonner la réponse en cours de rédaction ?",
     "discard": "Abandonner"
   },
   "edit": {
     "aria": "Modifier le commentaire",
-    "cancel": "Annuler la modification du commentaire",
-    "save": "Modifier le commentaire",
+    "cancel": "Annuler la modification",
+    "save": "Mettre à jour",
     "discardConfirm": "Abandonner vos modifications de ce commentaire ?",
-    "discard": "Ignorer"
+    "discard": "Abandonner"
   },
   "delete": {
     "commentConfirm": "Supprimer ce commentaire ?"
@@ -88,7 +90,7 @@
   "suggestion": {
     "insert": "Ajouter : « {{text}} »",
     "lineBreak": "Ajouter : saut de ligne",
-    "block": "Ajout : bloc",
+    "block": "Ajouter : bloc",
     "delete": "Supprimer : « {{text}} »",
     "replaceOld": "Remplacer : « {{text}} »",
     "replaceNew": "par : « {{text}} »",
@@ -116,45 +118,47 @@
     "customEmoji": "émoji d’espace de travail",
     "resolve": "Résoudre",
     "sheetTitle": "Réactions",
-    "tip": "{{names}} <dim>a réagi avec</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>a réagi avec</dim> <emoji/>",
+    "tip_many": "{{names}} <dim>ont réagi avec</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>ont réagi avec</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Marquer comme non lu",
     "markRead": "Marquer comme lu",
     "edit": "Modifier",
     "copyLink": "Copier le lien",
-    "muteReplies": "Désactiver les réponses",
+    "muteReplies": "Mettre les réponses en sourdine",
     "unmuteReplies": "Réactiver les réponses",
     "delete": "Supprimer"
   },
   "toast": {
     "linkCopied": "Lien copié dans le presse-papiers",
     "linkCopyFailed": "Impossible de copier le lien",
-    "repliesMuted": "Réponses mises en sourdine à cette discussion",
-    "repliesUnmuted": "Réponses non mises en sourdine à cette discussion"
+    "repliesMuted": "Réponses à cette discussion mises en sourdine",
+    "repliesUnmuted": "Réponses à cette discussion réactivées"
   },
   "discussions": {
     "title": "Discussions",
     "all": "Toutes les discussions",
-    "notifications": "Paramètres de notification des pages",
-    "viewAll": "Tout afficher",
+    "notifications": "Notifications de la page",
+    "viewAll": "Voir tout",
     "newSection": "Nouveau",
     "earlierSection": "Plus tôt",
-    "replyPrefix": "Réponse :",
-    "caughtUp": "Vous êtes à jour",
+    "replied": "Réponse : {{words}}",
+    "caughtUp": "Rien de nouveau à lire",
     "noOpen": "Aucune discussion n’est ouverte",
     "noMatch": "Aucune discussion ne correspond à ce filtre",
-    "applyFilter": "Appliquer des filtres pour voir les discussions",
-    "resolvedHere": "Des fils de discussion sont résolus sur cette page",
+    "applyFilter": "Appliquez des filtres pour voir les discussions",
+    "resolvedHere": "Cette page contient des discussions résolues",
     "filter": "Filtrer",
     "type": "Type",
     "comments": "Commentaires",
     "suggestions": "Suggestions",
     "status": "État",
-    "open": "Non résolus",
-    "unread": "Non lus",
-    "read": "Lus",
-    "resolved": "Résolus",
+    "open": "Ouvertes",
+    "unread": "Non lues",
+    "read": "Lues",
+    "resolved": "Résolues",
     "people": "Personnes",
     "everyone": "Tout le monde",
     "today": "Aujourd’hui",
@@ -164,7 +168,7 @@
   "attachments": {
     "attach": "Joindre un fichier",
     "uploading": "Chargement de {{name}}…",
-    "remove": "Supprimer le fichier",
+    "remove": "Retirer le fichier",
     "slideBack": "Afficher les fichiers précédents",
     "slideOn": "Afficher les fichiers suivants",
     "uploadFailed": "Impossible de charger {{name}}",
@@ -179,7 +183,7 @@
     "viewOriginal": "Voir l’original",
     "downloadItem": "Télécharger",
     "download": "Télécharger {{name}}",
-    "more": "Autres options pour {{name}}",
+    "more": "Plus d’options pour {{name}}",
     "morePictures_one": "{{count}} image de plus",
     "morePictures_many": "{{count}} images de plus",
     "morePictures_other": "{{count}} images de plus"
@@ -188,7 +192,7 @@
     "label": "Discussions en marge de la page",
     "open": "Ouvrir la discussion de {{author}}",
     "more": "Afficher plus",
-    "unfold": "Agrandir",
+    "unfold": "Déplier",
     "moreReplies_one": "Afficher {{count}} réponse",
     "moreReplies_many": "Afficher {{count}} réponses",
     "moreReplies_other": "Afficher {{count}} réponses"
@@ -201,7 +205,7 @@
     "unfinished": "Terminer votre brouillon de commentaire ?",
     "unfinishedDetail": "Un nouveau commentaire remplace le brouillon que vous étiez en train d’écrire, qui est supprimé.",
     "back": "Revenir au brouillon",
-    "commentingEnded": "Vous ne pouvez plus commenter cette page.",
+    "commentingEnded": "Vous ne pouvez plus commenter cette page",
     "copyWords": "Copier ce que vous avez écrit"
   },
   "property": {

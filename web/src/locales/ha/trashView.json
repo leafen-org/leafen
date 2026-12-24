@@ -1,73 +1,75 @@
 {
   "trash": "Kwandon shara",
-  "searchTrash": "Nemo shafuka a Shara",
-  "deletedPages": "Shafukan da aka share",
+  "searchTrash": "Nemo shafuka a kwandon shara",
+  "deletedPages": "Shafukan da aka goge",
   "noSearchMatches": "Babu sakamako",
-  "noSearchMatchesHint": "Duba kuskuren rubutu.",
-  "clearSearch": "Share shigarwa",
+  "noSearchMatchesHint": "Ku duba ko akwai kuskuren rubutu.",
+  "clearSearch": "Goge abin da aka rubuta",
   "actions": {
-    "restore": "Mayar da",
-    "deleteForever": "Share har abada"
+    "restore": "Maido",
+    "deleteForever": "Goge har abada"
   },
   "aria": {
     "openFromTrash": "Buɗe {{title}} daga Kwandon shara",
-    "restorePage": "Mayar da {{title}}",
-    "deletePageForever": "Share {{title}} har abada"
+    "restorePage": "Maido da {{title}}",
+    "deletePageForever": "Goge {{title}} har abada"
   },
   "confirm": {
-    "legalHoldError": "Riƙon doka mai aiki yana kare wannan shafin, don haka ba za a iya share shi ba. Za a iya share shi da zarar an saki riƙon.",
-    "legalHoldErrorDatabase": "Wani riƙon doka mai aiki yana kare wannan rumbun bayanai, don haka ba za a iya share shi ba. Za a iya share shi da zarar an saki riƙon.",
-    "deletePage": "Share wannan shafin har abada?",
-    "restoreToPrivate": "Mayar da wannan shafin?",
-    "restoreToPrivateDetail": "An share mahaifinsa, don haka shafin zai koma cikin shafukan sirri, kuma za a cire tsohon izininsa."
+    "legalHoldError": "Riƙon doka mai aiki yana kare wannan shafin, don haka ba za a iya goge shi ba. Za a iya goge shi da zarar an saki riƙon.",
+    "legalHoldErrorDatabase": "Wani riƙon doka mai aiki yana kare wannan rumbun bayanai, don haka ba za a iya goge shi ba. Za a iya goge shi da zarar an saki riƙon.",
+    "deletePage": "A goge wannan shafin har abada?",
+    "restoreToPrivate": "A maido da wannan shafin?",
+    "restoreToPrivateDetail": "An goge babban shafinsa, don haka shafin zai koma cikin shafukanku na sirri, kuma za a cire tsoffin izininsa."
   },
   "toast": {
-    "deletedForever": "An share har abada",
-    "couldntDelete": "An kasa share shafin",
-    "couldntRestore": "An kasa mayar da shafin",
-    "deletingAlready": "An riga an fara share wannan shafin har abada. Zai bar Kwandon shara da zarar an gama.",
-    "restoredMeanwhile": "An dawo da wannan shafi a wani wuri a tsakanin haka, don haka ba a share shi har abada ba.",
-    "databaseGoneMeanwhile": "An share wannan tarin bayanai har abada a wani wuri, ko kuma an rufe shi gare ku, a tsakanin haka.",
-    "databaseRestoredMeanwhile": "An dawo da wannan tarin bayanai a wani wuri a tsakanin haka, don haka ba a share shi har abada ba."
+    "deletedForever": "An goge har abada",
+    "couldntDelete": "An kasa goge shafin",
+    "couldntRestore": "An kasa maido da shafin",
+    "deletingAlready": "An riga an fara goge wannan shafin har abada. Zai bar Kwandon shara da zarar an gama.",
+    "restoredMeanwhile": "An maido da wannan shafi a wani wuri ana cikin haka, don haka ba a goge shi har abada ba.",
+    "databaseGoneMeanwhile": "An goge wannan rumbun bayanai har abada a wani wuri, ko kuma an rufe shi gare ku, ana cikin haka.",
+    "databaseRestoredMeanwhile": "An maido da wannan rumbun bayanai a wani wuri ana cikin haka, don haka ba a goge shi har abada ba.",
+    "tabsLeftOut_one": "Tab {{count}} da ke nuna wani rumbun bayanai bai dawo ba. An goge wannan rumbun bayanai, ko kuma ba ku da damar shiga gare shi.",
+    "tabsLeftOut_other": "Tabs {{count}} da ke nuna wasu rumbunan bayanai ba su dawo ba. An goge waɗannan rumbunan bayanai, ko kuma ba ku da damar shiga gare su."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} ya saka wannan shafin a Shara {{when}}.",
-    "deletedIn_one": "Bayan {{count}} ƙarin kwana, za a share shi har abada.",
-    "deletedIn_other": "Bayan {{count}} ƙarin kwanaki, za a share shi har abada.",
+    "movedToTrash": "An saka wannan shafin a kwandon shara {{when}}, ta hannun {{actor}}.",
+    "deletedIn_one": "Za a goge shi har abada bayan ƙarin kwana {{count}}.",
+    "deletedIn_other": "Za a goge shi har abada bayan ƙarin kwanaki {{count}}.",
     "when": {
-      "justNow": "yanzu haka",
+      "justNow": "yanzun nan",
       "minutes_one": "minti {{count}} da ya wuce",
       "minutes_other": "minti {{count}} da suka wuce",
-      "hours_one": "sa'a {{count}} da ya wuce",
+      "hours_one": "sa'a {{count}} da ta wuce",
       "hours_other": "sa'o'i {{count}} da suka wuce",
       "days_one": "kwana {{count}} da ya wuce",
       "days_other": "kwanaki {{count}} da suka wuce"
     },
-    "keptByHold": "Wani riƙon doka mai aiki yana kare shi, don haka ba za a share shi har abada ba.",
-    "restore": "Mayar da shafi",
-    "deleteForever": "Share har abada"
+    "keptByHold": "Wani riƙon doka mai aiki yana kare shi, don haka ba za a goge shi har abada ba.",
+    "restore": "Maido da shafi",
+    "deleteForever": "Goge har abada"
   },
   "close": "Rufe kwandon shara",
   "filters": {
     "label": "Tacewar kwandon shara",
-    "editedBy": "Wanda ya gyara na ƙarshe",
-    "in": "A ciki",
+    "editedBy": "Mai gyaran ƙarshe",
+    "in": "A cikin",
     "teamspace": "Sararin ƙungiya",
     "me": "Ni",
     "searchPeople": "Nemo mutane",
     "searchPages": "Nemo shafuka"
   },
-  "retention": "Ana share shafuka ta atomatik bayan kwanaki 30 a Kwandon shara",
-  "retentionHeld": "— amma ba shafukan da riƙon doka mai aiki ke karewa ba, waɗanda suke nan har sai an saki riƙon.",
+  "retention": "Ana goge shafuka ta atomatik bayan kwanaki 30 a Kwandon shara",
+  "retentionWithHeld": "Ana goge shafuka ta atomatik bayan kwanaki 30 a Kwandon shara — ban da shafukan da riƙon doka mai aiki yake karewa, waɗanda za su zauna har sai an saki riƙon.",
   "phone": {
     "nothingToShow": "Babu sakamakon da za a nuna",
-    "searchClear": "Share bincike",
+    "searchClear": "Goge bincike",
     "noResults": "Babu sakamako",
     "searchPages": "Nemo shafuka",
-    "searchTeamspaces": "Nemo wuraren ƙungiya",
-    "meMark": "(Kai)",
+    "searchTeamspaces": "Nemo sararin ƙungiyoyi",
+    "meMark": "(Ku)",
     "removeChoice": "Cire {{name}}"
   },
-  "deleteForeverNotAllowed": "Share wannan shafin har abada yana buƙatar izinin da ba ka da shi.",
-  "restoreNotAllowed": "Dawo da wannan shafi yana buƙatar izinin gyara. Ka roƙi wanda zai iya gyara shi ya dawo da shi."
+  "deleteForeverNotAllowed": "Goge wannan shafin har abada yana buƙatar izinin da ba ku da shi.",
+  "restoreNotAllowed": "Maido da wannan shafi yana buƙatar izinin gyara. Ku roƙi wanda zai iya gyara shi ya maido da shi."
 }

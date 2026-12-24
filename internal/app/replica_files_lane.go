@@ -45,6 +45,23 @@ func (lane *replicaFilesLane) give(files []replicaFile) {
 	}
 }
 
+// goFirst has the lane send these before the others that wait.
+func (lane *replicaFilesLane) goFirst(files []replicaFile) {
+	lane.mu.Lock()
+	waiting := slices.DeleteFunc(slices.Clone(lane.waiting), func(file replicaFile) bool {
+		return slices.ContainsFunc(files, func(first replicaFile) bool { return first.path == file.path })
+	})
+	lane.mu.Unlock()
+	lane.give(append(slices.Clone(files), waiting...))
+}
+
+// idle is whether the lane has nothing to send.
+func (lane *replicaFilesLane) idle() bool {
+	lane.mu.Lock()
+	defer lane.mu.Unlock()
+	return len(lane.waiting) == 0 && lane.going == ""
+}
+
 // tryNow ends the lane's rest, as its place answers again: what failed
 // failed for the place, and is on its way anew.
 func (lane *replicaFilesLane) tryNow() {

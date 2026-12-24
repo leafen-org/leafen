@@ -2,11 +2,12 @@
 // frames here and handed on by the server.
 import { CAMERA, SCREEN, SCREEN_SOUND, VOICE, type Frame, type HuddlePerson, type Lines } from "./lines";
 import { canShow, Seer, Shower } from "./pictures";
-import { Sounds } from "./sounds";
+import { canHear, Sounds } from "./sounds";
 import type { Loud, Way } from "./way";
 
 export class OwnLines implements Way {
-  private sounds: Sounds;
+  // None in a browser that has nothing to make sound of its pieces with: the huddle is followed without it, and the call says why.
+  private sounds: Sounds | null;
   private showers = new Map<number, Shower>();
   private seers = new Map<string, Seer>();
   private wide = new Map<string, number>();
@@ -17,11 +18,11 @@ export class OwnLines implements Way {
     private lines: Lines,
     loud: Loud,
   ) {
-    this.sounds = new Sounds(lines, loud);
+    this.sounds = canHear() ? new Sounds(lines, loud) : null;
   }
 
   take(frame: Frame) {
-    if (frame.kind === VOICE || frame.kind === SCREEN_SOUND) return this.sounds.hear(frame);
+    if (frame.kind === VOICE || frame.kind === SCREEN_SOUND) return this.sounds?.hear(frame);
     if (canShow()) this.seer(`${frame.from}:${frame.kind & ~1}`).take(frame);
   }
 
@@ -31,14 +32,14 @@ export class OwnLines implements Way {
   }
 
   async send(kind: number, track: MediaStreamTrack | null) {
-    if (kind === VOICE || kind === SCREEN_SOUND) return this.sounds.send(kind, track);
+    if (kind === VOICE || kind === SCREEN_SOUND) return this.sounds?.send(kind, track);
     this.showers.get(kind)?.stop();
     this.showers.delete(kind);
     if (track && canShow()) this.showers.set(kind, new Shower(this.lines, kind as typeof CAMERA | typeof SCREEN, track));
   }
 
   mute(muted: boolean) {
-    this.sounds.muted = muted;
+    if (this.sounds) this.sounds.muted = muted;
   }
 
   private seer(key: string): Seer {
@@ -85,7 +86,7 @@ export class OwnLines implements Way {
   keep(people: HuddlePerson[]) {
     this.people = people;
     const numbers = new Set(people.map((one) => one.n));
-    this.sounds.keep(numbers);
+    this.sounds?.keep(numbers);
     for (const [key, seer] of this.seers) {
       if (numbers.has(Number(key.split(":")[0]))) continue;
       seer.close();
@@ -93,17 +94,17 @@ export class OwnLines implements Way {
     }
   }
 
-  through(speaker: string) {
-    return this.sounds.through(speaker);
+  async through(speaker: string) {
+    await this.sounds?.through(speaker);
   }
 
-  wake() {
-    return this.sounds.wake();
+  async wake() {
+    await this.sounds?.wake();
   }
 
   close() {
     for (const one of this.showers.values()) one.stop();
     for (const one of this.seers.values()) one.close();
-    this.sounds.close();
+    this.sounds?.close();
   }
 }

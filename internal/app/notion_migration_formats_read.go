@@ -6,7 +6,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,12 +15,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // What Notion's API doesn't give a connection — each page's, row's and
 // template's full width, small text and font; each picture's, video's and
-// PDF's size and alignment; each database's page layout
-// and the title its block keeps apart from its sources' names;
+// PDF's size and alignment; each database's page layout, the title its block
+// keeps apart from its sources' names and how its numbers show;
 // each view's groups as set by hand (their order, which are hidden, whether
 // empty ones hide, a board's column colors, their counts), its wrap, the order people put
 // its rows in, its own default template and its conditions on properties
@@ -89,6 +90,17 @@ type notionMigrationDatabaseFormat struct {
 	Visibility map[string]string `json:"visibility"`
 	Title      *string           `json:"title,omitempty"`
 	Matched    bool              `json:"matched,omitzero"`
+	// Subitems is the relation naming a row's sub-items, "" with none on (notion_migration_formats_subitems.go).
+	Subitems string `json:"subitems,omitempty"`
+	// Sources are its data sources' own layouts, where it has several, and
+	// SourcesMatched whether the run set each (notion_migration_formats_sources.go).
+	Sources        map[string]notionMigrationSourceFormat `json:"sources,omitempty"`
+	SourcesMatched map[string]bool                        `json:"sourcesMatched,omitempty"`
+	// Numbers are how its data sources' properties show their numbers, by the
+	// data source and the property (nil: a reader before it read none), and
+	// NumbersMatched what the run set of them (notion_migration_formats_numbers.go).
+	Numbers        map[string]map[string]notionMigrationNumberFormat `json:"numbers,omitempty"`
+	NumbersMatched *notionMigrationNumbersMatched                    `json:"numbersMatched,omitempty"`
 	// Like names a database of the same reading with the same layout, as the
 	// reader sends it once (notion_migration_formats_parts.go).
 	Like string `json:"like,omitempty"`
@@ -304,7 +316,7 @@ func receiveNotionMigrationFormatsRoute(event *core.RequestEvent) error {
 		at := time.UnixMilli(reader.UsedAt).In(personLocation(event.App, found.Owner)).Format("2006-01-02 15:04")
 		words := notionMigrationFormatsUsedWords
 		return notionMigrationFormatsAnswer(event, http.StatusConflict, back, language,
-			notionMigrationFormatsWords{fmt.Sprintf(words[0], at), fmt.Sprintf(words[1], at)})
+			notionMigrationFormatsWords{countwords.Sprintf(words[0], at), countwords.Sprintf(words[1], at)})
 	case took != notionMigrationFormatsKeyLive:
 		return notionMigrationFormatsAnswer(event, http.StatusForbidden, back, language, notionMigrationFormatsEndedWords)
 	case refused != "":
@@ -427,12 +439,12 @@ func registerMCPNotionMigrationFormatsTool(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_notion_migration_formats", Title: "Read what Notion's API doesn't give",
 		Description: "Gives the reader that reads in the person's logged-in Notion what Notion's API doesn't give a connection — " +
-			"pages', rows' and templates' full width, small text and font, pictures', videos' and PDFs' sizes, databases' page layouts, " +
+			"pages', rows' and templates' full width, small text and font, pictures', videos' and PDFs' sizes, databases' page layouts and how their numbers show, " +
 			"views' hand-set groups and their counts, wrap, a table's calculations, row order, default template and conditions on deleted properties, " +
 			"and forms' words and who may answer — " +
 			"and hands it straight to Leafen, which matches it in the migration's run (at once when the run is done already, writing its report again). " +
 			"`reader_page` is Leafen's page for it: opened in a tab of your own, its button opens Notion where the person is logged in, in a new tab, or in that same tab in a browser that opens none. In that Notion tab, `reader_start` — a line of a few hundred characters, to run with your browser tool's JavaScript — " +
-			"takes the reader Leafen's page handed the tab and runs it with its key, only when it is Leafen's own, answering once it has handed in (if it says there is no reader or not Leafen's, nothing ran: open the tab with the button again); `reader` is the same reader whole (about 27,000 characters, with its comments), for a person to read, or to run in a Notion tab opened otherwise. " +
+			"takes the reader Leafen's page handed the tab and runs it with its key, only when it is Leafen's own, answering once it has handed in (if it says there is no reader or not Leafen's, nothing ran: open the tab with the button again); `reader` is the same reader whole (about 30,000 characters, with its comments), for a person to read, or to run in a Notion tab opened otherwise. " +
 			"It tells Leafen how far it is as it reads; the tab goes to Leafen and back. It reads settings and which blocks have comments, so the run asks only those — never page text — and what it reads doesn't pass through you. " +
 			"Then this tool's `read` says what Leafen got. Until a reading comes in, it gives the same `reader` and `reader_start` and doesn't stop the one reading.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationOfInput) (*mcp.CallToolResult, leafenMCPNotionMigrationFormatsOutput, error) {
@@ -473,7 +485,7 @@ func registerMCPNotionMigrationFormatsTool(server *mcp.Server, app core.App) {
 // it, where it is asked; the scan's said it too, and agents named the same
 // paragraph read twice (2026-12-11).
 const notionMigrationReadingAsk = "that you'll open Notion in your browser to read how their pages and databases look (full width, font, picture sizes, page layouts, " +
-	"board groups, rows put in order by hand, forms) and which blocks have comments, so Leafen sets them as in Notion; that it reads no page text; " +
+	"numbers shown as bars, rings and in their formats, board groups, rows put in order by hand, forms) and which blocks have comments, so Leafen sets them as in Notion; that it reads no page text; " +
 	"that without it they come in as Leafen's defaults, listed in the report, and the comments take far longer, since Notion gives comments block " +
 	"by block and Leafen then asks about every block (about three hours more for 30,000 blocks) instead of only those with open comments; " +
 	"their yes to the question covers it"

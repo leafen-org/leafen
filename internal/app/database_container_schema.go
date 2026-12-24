@@ -14,7 +14,9 @@ const (
 	databaseContainerKindLinked = "linked"
 )
 
-func deleteDatabaseContainerBlocks(app core.App, blockIDs []string, actorID string) error {
+// deleteDatabaseContainerBlocks takes away the databases of blocks leaving
+// their page; deletedViews are the views the same change deletes on their own.
+func deleteDatabaseContainerBlocks(app core.App, blockIDs []string, actorID string, deletedViews map[string]struct{}) error {
 	if len(blockIDs) == 0 {
 		return nil
 	}
@@ -32,7 +34,7 @@ func deleteDatabaseContainerBlocks(app core.App, blockIDs []string, actorID stri
 		}
 		// A source database whose block goes goes to the trash, with its
 		// public ID (notion_deleted_database_reads.go).
-		if err := recordDeletedDatabase(app, blockID, actorID); err != nil {
+		if err := recordDeletedDatabase(app, blockID, actorID, deletedViews); err != nil {
 			return err
 		}
 		if err := deleteDatabaseContainerProjection(app, blockID); err != nil {
@@ -192,11 +194,14 @@ func moveDatabaseContainerProjection(
 func deleteDatabaseContainerViewProjection(
 	app core.App, owner, workspaceID, pageID, viewID string,
 ) error {
-	var dataSourceID string
+	var dataSourceID, config string
 	if err := app.DB().NewQuery(`
-		SELECT [[data_source_id]] FROM {{leafen_database_views}}
+		SELECT [[data_source_id]], [[config]] FROM {{leafen_database_views}}
 		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[id]] = {:id}
-	`).Bind(dbx.Params{"owner": owner, "pageId": pageID, "id": viewID}).Row(&dataSourceID); err != nil {
+	`).Bind(dbx.Params{"owner": owner, "pageId": pageID, "id": viewID}).Row(&dataSourceID, &config); err != nil {
+		return err
+	}
+	if err := letGoOfRecordFiles(app, workspaceID, pageID, productFileReferenceOwnerDatabaseView, viewID); err != nil {
 		return err
 	}
 	if err := deleteDatabaseEntityProjection(app, "leafen_database_views", owner, pageID, viewID); err != nil {
@@ -208,6 +213,9 @@ func deleteDatabaseContainerViewProjection(
 		DELETE FROM {{leafen_database_view_property_refs}}
 		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[view_id]] = {:id}
 	`).Bind(dbx.Params{"owner": owner, "pageId": pageID, "id": viewID}).Execute(); err != nil {
+		return err
+	}
+	if err := settleRecordNamedFiles(app, workspaceID, config, ""); err != nil {
 		return err
 	}
 	return refreshDatabaseContainerViewsForDataSource(app, owner, workspaceID, dataSourceID)

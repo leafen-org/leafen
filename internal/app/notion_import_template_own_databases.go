@@ -132,15 +132,21 @@ func notionImportTemplateDatabaseChangedSince(app core.App, dataSourceIDs []stri
 	changed := 0
 	err = app.DB().NewQuery(`
 		WITH [[member]]([[id]]) AS (SELECT [[value]] FROM json_each({:members})),
-			[[row]]([[id]]) AS (SELECT [[id]] FROM {{leafen_database_rows}} WHERE [[data_source_id]] IN (SELECT [[id]] FROM [[member]]))
+			[[row]]([[id]]) AS (SELECT [[held]].[[id]] FROM [[member]]
+				CROSS JOIN {{leafen_database_rows}} AS [[held]] ON ` + databaseSourceRowsSQL("[[held]]", "[[member]].[[id]]") + `)
 		SELECT EXISTS(SELECT 1 FROM {{leafen_data_sources}} WHERE [[id]] IN (SELECT [[id]] FROM [[member]]) AND [[updated]]>{:since})
 			OR EXISTS(SELECT 1 FROM {{leafen_database_properties}} WHERE [[data_source_id]] IN (SELECT [[id]] FROM [[member]])
 				AND MAX([[created]], [[updated]])>{:since})
 			OR EXISTS(SELECT 1 FROM {{leafen_database_property_trash}} AS [[trash]]
 				JOIN {{leafen_database_properties}} AS [[property]] ON [[property]].[[id]]=[[trash]].[[property_id]]
 				WHERE [[property]].[[data_source_id]] IN (SELECT [[id]] FROM [[member]]) AND [[trash]].[[deleted_at]]>{:since})
-			OR EXISTS(SELECT 1 FROM {{leafen_database_views}} WHERE [[data_source_id]] IN (SELECT [[id]] FROM [[member]])
-				AND MAX([[created]], [[updated]])>{:since})
+			OR EXISTS(SELECT 1 FROM [[member]] CROSS JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]]=[[member]].[[id]]
+				CROSS JOIN {{leafen_database_views}} AS [[view]] ON [[view]].[[data_source_id]]=[[source]].[[id]]
+					AND [[view]].[[page_id]] IN (SELECT [[source]].[[page_id]] UNION
+						SELECT [[place]].[[page_id]] FROM {{leafen_database_container_sources}} AS [[place]]
+						WHERE [[place]].[[owner]]=[[source]].[[owner]] AND [[place]].[[workspace_id]]=[[source]].[[workspace_id]]
+							AND [[place]].[[data_source_id]]=[[source]].[[id]])
+				WHERE MAX([[view]].[[created]], [[view]].[[updated]])>{:since})
 			OR EXISTS(SELECT 1 FROM {{leafen_database_rows}} WHERE [[id]] IN (SELECT [[id]] FROM [[row]])
 				AND MAX([[created]], [[updated]])>{:since})
 			OR EXISTS(SELECT 1 FROM {{leafen_database_row_values}} WHERE [[row_id]] IN (SELECT [[id]] FROM [[row]]) AND [[updated]]>{:since})

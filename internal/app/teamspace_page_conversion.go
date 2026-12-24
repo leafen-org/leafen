@@ -34,6 +34,10 @@ import (
 
 const teamspacePageConversionPath = "/pages/{pageId}/teamspace-conversion"
 
+// teamspacePageConversionAccess is who joins a teamspace made of a page: those
+// its owners invite. Its settings change it.
+const teamspacePageConversionAccess = teamspaceAccessClosed
+
 type teamspacePageConversionInput struct {
 	// RequestID is a new id of the caller's, so the same conversion sent
 	// again isn't made twice.
@@ -222,7 +226,7 @@ func applyTeamspacePageConversion(
 	}
 	create := teamspaceMutationInput{
 		Action: teamspaceActionCreate, Name: name, Icon: teamspaceIconOfPage(txApp, authority, page),
-		Access: teamspaceAccessClosed, MemberPageRole: teamspacePageRoleFullAccess, OpenPageRole: outside,
+		Access: teamspacePageConversionAccess, MemberPageRole: teamspacePageRoleFullAccess, OpenPageRole: outside,
 		MembersCanInvite: pointer(true), MembersCanEditSidebar: pointer(true),
 	}
 	if err := teamspaceSettingsRefusal(create); err != nil {

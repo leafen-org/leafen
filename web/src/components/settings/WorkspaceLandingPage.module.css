@@ -45,7 +45,7 @@
 }
 
 .reset:hover:not(:disabled) {
-  color: var(--accent-blue-hover);
+  color: var(--accent-blue-words-hover, var(--accent-blue-hover));
 }
 
 /* An outlined chooser: 28px, 8px in, the chosen page's 16px

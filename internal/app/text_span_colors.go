@@ -32,8 +32,8 @@ func notionSpanColor(color, background string) string {
 	return "default"
 }
 
-// splitNotionSpanColor puts a color Notion names, which may be a background,
-// on the span's own field.
+// splitNotionSpanColor puts a color the compatible API names, which may be a
+// background, on the span's own field.
 func splitNotionSpanColor(color string) (text, background string) {
 	if color == "" || color == "default" {
 		return "", ""
@@ -41,8 +41,8 @@ func splitNotionSpanColor(color string) (text, background string) {
 	return textSpanColors(color, "")
 }
 
-// validNotionSpanBackground is a span's own background: one of Notion's
-// background colors.
+// validNotionSpanBackground is a span's own background: one of the compatible
+// API's background colors.
 func validNotionSpanBackground(background string) bool {
 	return strings.HasSuffix(background, "_background") && validNotionBlockColor(background)
 }

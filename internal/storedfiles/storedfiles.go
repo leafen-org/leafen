@@ -140,7 +140,7 @@ type Area struct {
 var (
 	areas       []Area
 	areasMu     sync.Mutex
-	servicePart = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
+	servicePart = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
 )
 
 // Register gives a service its area in the large-file folder; the

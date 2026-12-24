@@ -18,8 +18,6 @@ import (
 // so it gives the list as it is then, and nothing to one who may no longer
 // read it.
 
-const listDownloadMethod = "slackLists.download.get"
-
 // hostListAddress is where someone here downloads a list another server
 // keeps, which named it address there.
 func (w *web) hostListAddress(ctx context.Context, me caller, call *slackapi.Call, address string) (string, error) {
@@ -67,7 +65,7 @@ func (w *web) hostList(ctx context.Context, data *store.Store, host store.Remote
 	if err != nil {
 		return nil, err
 	}
-	answer, err := w.federate(ctx, data, host.Address, "api.call", map[string]any{"method": listDownloadMethod, "args": args, "user": map[string]any{"id": who, "name": names[who]}})
+	answer, err := w.federate(ctx, data, host.Address, "api.call", map[string]any{"method": slackListsDownloadGetMethod, "args": args, "user": map[string]any{"id": who, "name": names[who]}})
 	if err != nil {
 		return nil, err
 	}

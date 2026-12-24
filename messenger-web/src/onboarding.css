@@ -1,6 +1,6 @@
-/* A new workspace's first steps, as Slack's: its name's domain box and the
-   step adding people (Start.tsx, StartTeam.tsx), and the setup card at the
-   sidebar's foot with its logo window (SetupCard.tsx, SetupLogo.tsx). */
+/* A new workspace's first steps: its name's domain box and the step adding people (Start.tsx,
+   StartTeam.tsx), and the setup card at the sidebar's foot with its logo window (SetupCard.tsx,
+   SetupLogo.tsx). */
 .m-start-card .m-start-check {
   display: flex;
   align-items: flex-start;
@@ -45,7 +45,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  block-size: 44px;
+  min-block-size: 44px;
   padding: 0 20px;
   border-radius: 8px;
   font: 700 15px var(--m-font);
@@ -130,7 +130,7 @@
   align-items: center;
   gap: 8px;
   block-size: 28px;
-  padding: 0 0 8px 8px;
+  padding-block: 0 8px; padding-inline: 8px 0;
   box-sizing: border-box;
 }
 .m-setup-track {

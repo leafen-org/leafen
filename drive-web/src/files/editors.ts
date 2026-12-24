@@ -5,7 +5,8 @@ import { openPlace } from "../shell/openPlace";
 import { useEffect, useState } from "react";
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
-import { serviceAnswers } from "@leafen/shared-web/serverServices";
+import { serviceAnswers, useServiceAnswers } from "@leafen/shared-web/serverServices";
+import { windowGoesItself } from "@leafen/shared-web/appWindow";
 import type { DriveFile } from "../api";
 import type { EngineInfo } from "../engineWire.generated";
 import type { t } from "../i18n";
@@ -16,7 +17,8 @@ export type OfficeKind = "document" | "spreadsheets" | "presentation" | "hwp";
 /** The packages the office's editors come in: Word, Excel and PowerPoint's, and Hangul's. */
 export type Pack = "office" | "hwp";
 
-export const kinds: Record<OfficeKind, { mimeTypes: string[]; ext: string; untitled: Parameters<typeof t>[0]; pack: Pack }> = {
+/** `makes`: the type a new file of the kind is of, where that isn't the first of those it opens. */
+export const kinds: Record<OfficeKind, { mimeTypes: string[]; makes?: string; ext: string; untitled: Parameters<typeof t>[0]; pack: Pack }> = {
   document: { mimeTypes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], ext: "docx", untitled: "new.untitledDocument", pack: "office" },
   spreadsheets: { mimeTypes: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], ext: "xlsx", untitled: "new.untitledSpreadsheet", pack: "office" },
   presentation: {
@@ -24,7 +26,7 @@ export const kinds: Record<OfficeKind, { mimeTypes: string[]; ext: string; untit
   },
   hwp: {
     mimeTypes: ["application/x-hwp", "application/hwp+zip", "application/haansofthwp", "application/vnd.hancom.hwp", "application/vnd.hancom.hwpx"],
-    ext: "hwpx", untitled: "new.untitledHangul", pack: "hwp",
+    makes: "application/hwp+zip", ext: "hwpx", untitled: "new.untitledHangul", pack: "hwp",
   },
 };
 
@@ -52,6 +54,11 @@ const checked: Partial<Record<Pack, Promise<string | null>>> = {};
 /** Whether the server has the office off, once asked (packBase): its editors are named nowhere then, "Open with" included. */
 let officeOff = false;
 export const officeIsOff = (): boolean => officeOff;
+/** The same for a screen, drawn again as it is known. */
+export function useOfficeOff(): boolean {
+  const answers = useServiceAnswers("office");
+  return officeOff || !answers;
+}
 const known: Record<Pack, boolean> = { office: false, hwp: false };
 
 /** Forgets what was asked about the editors: the addresses the server gives a package are the person's. */
@@ -136,7 +143,7 @@ export function useEditor(kind: OfficeKind | null): boolean {
   return available;
 }
 
-/** Opens a file's editor in a new tab, as the original opens its editors. */
+/** Opens a file's editor in a new tab. */
 export function openEditor(file: DriveFile): void {
   const address = editorAddress(file);
   if (address) openPlace(address);
@@ -146,9 +153,10 @@ export function openEditor(file: DriveFile): void {
 // read.ts), which the editors' pages read with too: what a file someone else
 // uploaded may draw on the server's own pages is judged in one place.
 type Reader = {
-  readInLight: (base: string, kind: string, bytes: Uint8Array, name: string, language: string, root: HTMLElement, tabs: HTMLElement) => Promise<void>;
-  readPages: (base: string, bytes: Uint8Array, root: HTMLElement) => Promise<void>;
-  readAhead: (base: string, language: string, kinds?: string[]) => void;
+  readInLight: (base: string, kind: string, bytes: Uint8Array, name: string, language: string, root: HTMLElement, tabs: HTMLElement,
+    options?: { fileId?: string; password?: string }) => Promise<void>;
+  readPages: (base: string, bytes: Uint8Array, root: HTMLElement, password?: string) => Promise<void>;
+  readAhead: (base: string, language: string, kinds?: string[], leaves?: boolean) => void;
 };
 /** The module for a package as it is at its address: it names the package's files by their version, so another package's page gets it anew. */
 const readModule = (base: string) => import(/* @vite-ignore */ new URL(`/office/read.js?for=${base.split("/")[3]}`, window.location.origin).href) as Promise<Reader>;
@@ -179,30 +187,33 @@ async function withPack(pack: Pack, read: (base: string, reader: Reader) => Prom
  */
 export async function readFontsAhead(language: string): Promise<void> {
   const [office, hangul] = await Promise.all([packBase("office"), packBase("hwp")]);
-  if (office) (await readModule(office)).readAhead(office, language);
-  if (hangul) (await readModule(hangul)).readAhead(hangul, language, ["hwp"]);
+  if (office) (await readModule(office)).readAhead(office, language, undefined, windowGoesItself());
+  if (hangul) (await readModule(hangul)).readAhead(hangul, language, ["hwp"], windowGoesItself());
 }
 
 /**
  * Draws a Word, Excel or PowerPoint file to read in the preview with the
  * editors' package's light view, the one their pages read with; false where
- * there is no package or the file isn't one of its kinds.
+ * there is no package or the file isn't one of its kinds. One kept shut by a
+ * password is by the one given, and fails saying why.
  */
-export async function drawLight(file: DriveFile, bytes: Uint8Array, root: HTMLElement, tabs: HTMLElement): Promise<boolean> {
+export async function drawLight(file: DriveFile, bytes: Uint8Array, root: HTMLElement, tabs: HTMLElement, password?: string): Promise<boolean> {
   const kind = editorKind(file.mimeType);
   if (!kind || kinds[kind].pack !== "office") return false;
   const ext = kinds[kind].ext;
   const name = file.name.toLowerCase().endsWith(`.${ext}`) ? file.name : `${file.name}.${ext}`;
-  return withPack("office", (base, reader) => reader.readInLight(base, ext, bytes, name, document.documentElement.lang, root, tabs));
+  // A workbook in the locale the drive keeps with it, as the office's editor opens it.
+  return withPack("office", (base, reader) => reader.readInLight(base, ext, bytes, name, document.documentElement.lang, root, tabs, { fileId: file.id, password }));
 }
 
 /**
  * Draws a Hangul file's pages to read in the preview with rhwp's core from
- * the Hangul Documents app, as they come near; false without the app.
+ * the Hangul Documents app, as they come near; false without the app. One
+ * kept shut by a password is by the one given, and fails saying why.
  */
-export async function drawHangul(bytes: Uint8Array, root: HTMLElement): Promise<boolean> {
+export async function drawHangul(bytes: Uint8Array, root: HTMLElement, password?: string): Promise<boolean> {
   return withPack("hwp", (base, reader) => {
     root.classList.add("hwp-pages");
-    return reader.readPages(base, bytes, root);
+    return reader.readPages(base, bytes, root, password);
   });
 }

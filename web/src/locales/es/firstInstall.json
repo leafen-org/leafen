@@ -1,5 +1,5 @@
 {
-  "serverSubtitle": "Comenzar",
+  "serverSubtitle": "Primeros pasos",
   "connectTitle": "Iniciar sesión",
   "connectBody": "Inicia sesión en un Leafen que ya uses: en un servidor de empresa o de equipo, en otro dispositivo o en una instancia que se ejecute por separado en esta computadora.",
   "phoneConnectBody": "Inicia sesión en un Leafen que ya uses: en un servidor de empresa o de equipo, o en otro dispositivo.",
@@ -17,14 +17,14 @@
   "startFailed": "No se pudo iniciar Leafen aquí. Inténtalo de nuevo.",
   "later": "Más tarde",
   "agentsTitle": "Conecta tus agentes de IA",
-  "agentsBody": "Copia el texto y pégalo en el chat con un agente de IA que trabaja en tu computadora: se conecta solo.",
+  "agentsBody": "Copia el texto y pégalo en el chat con un agente de IA que trabaje en tu computadora: se conecta automáticamente.",
   "agentsConnected": "Conectado: {{names}}",
   "agentsConnectedBody": "Ahora tu agente puede leer y escribir en Leafen con tu acceso.",
   "agentsContinue": "Continuar",
   "agentsSkipCost": "Puedes conectar uno más adelante desde el nombre del espacio de trabajo en la barra lateral → {{connectAgent}}.",
   "managedServer": "Tu organización estableció el servidor que usa esta computadora",
   "freshBody": "Si eres nuevo: Leafen vive en esta computadora y puedes moverlo a otro lugar más adelante.",
-  "phoneLeftData": "Este teléfono aún guarda los datos de Leafen que una versión anterior de esta app ejecutaba en el propio teléfono. Ahora la app inicia sesión en un servidor; lo que guardó permanece en este teléfono, intacto.",
+  "phoneLeftData": "Este teléfono aún guarda los datos del Leafen que una versión anterior de esta app ejecutaba en el propio teléfono. Ahora la app inicia sesión en un servidor; lo que guardó permanece en este teléfono, intacto.",
   "phoneNoLeafenYet": "¿Aún no tienes Leafen?",
   "otherConnect": "Iniciar sesión",
   "otherConnectNote": "Si ya usas Leafen: en un servidor de empresa o de equipo, en otro dispositivo, o en uno que se ejecute por separado en esta computadora"

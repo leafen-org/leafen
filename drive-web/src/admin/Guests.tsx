@@ -1,6 +1,6 @@
-// The console's guests, as the original's: accounts an invitation to a file
-// made, no part of the organization, in the unit guests go in. Moved to
-// another unit they are one of its people.
+// The console's guests: accounts an invitation to a file made, no part of the
+// organization, in the unit guests go in. Moved to another unit they are one of
+// its people.
 import { useState } from "react";
 import { formatWhen } from "../format";
 import { t } from "../i18n";

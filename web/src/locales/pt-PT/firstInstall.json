@@ -11,7 +11,7 @@
   "scanCode": "Ler código QR",
   "scanUnavailable": "A câmara não pode ser utilizada aqui. Cole o link de convite ou o endereço.",
   "notLeafen": "Nenhum Leafen responde nesse endereço",
-  "plainAddressRefused": "Aqui, o Leafen só se liga a um endereço seguro (https://). Introduza o endereço https do servidor ou leia o código QR ou abra o link de convite que aparece no ecrã do servidor.",
+  "plainAddressRefused": "Aqui, o Leafen só se liga a um endereço seguro (https://). Introduza o endereço https do servidor, leia o código QR ou abra o link de convite que aparece no ecrã do servidor.",
   "choiceHead": "Como gostaria de começar?",
   "fresh": "Começar do zero neste computador",
   "startFailed": "Não foi possível iniciar o Leafen aqui. Tente novamente.",

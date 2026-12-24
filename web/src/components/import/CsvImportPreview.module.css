@@ -159,8 +159,8 @@
 }
 
 /* A new table no column is the title of: the
-   whole pane holds a struck eye (32px, graIcoDis) over "미리보기 사용 불가"
-   (14/500) and why (14/400), both texSec, 9px apart, a little above its
+   whole pane holds a struck eye (32px, greyed as a mark that does nothing) over "미리보기 사용 불가"
+   (14/500) and why (14/400), both in the softer grey, 9px apart, a little above its
    middle. */
 .preview[data-unavailable="true"] {
   padding-block-start: 36px;
@@ -251,7 +251,7 @@
 }
 
 .checkbox[data-checked="true"] {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   box-shadow: none;
 }
 

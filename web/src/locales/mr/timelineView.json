@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "startFrom": "{{title}} पासून अवलंबित्व सुरू करा",
-    "makeDependOn": "{{title}}ला {{predecessor}}वर अवलंबून ठेवा"
+    "makeDependOn": "{{title}} ला {{predecessor}} वर अवलंबून ठेवा"
   },
   "toolbar": {
     "today": "आज",
@@ -33,10 +33,10 @@
   },
   "bar": {
     "openAriaLabelWithDates": "{{title}} उघडा, {{start}} ते {{end}}",
-    "newTitle": "नाव प्रविष्ट करा"
+    "newTitle": "नाव टाका"
   },
   "lanes": {
-    "noItemsInRange": "या श्रेणीत कोणतेही आयटम नाहीत",
+    "noItemsInRange": "या कालावधीत कोणतेही आयटम नाहीत",
     "noDatedItems": "अद्याप तारीख असलेले आयटम नाहीत",
     "jumpTo": "{{date}} वर जा"
   }

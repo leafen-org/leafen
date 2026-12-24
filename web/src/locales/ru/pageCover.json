@@ -58,7 +58,7 @@
     "photoBy": "Фото:"
   },
   "gallery": {
-    "colors": "Цвет и градиент",
+    "colors": "Цвета и градиенты",
     "landscapes": "Пейзажи Leafen",
     "textures": "Узоры Leafen",
     "space": "Космос Leafen",
@@ -92,8 +92,8 @@
     "space4": "Розовая орбита"
   },
   "unsplash": {
-    "search": "Найти изображение…",
-    "select": "Выбрать фото {{author}}: {{description}}",
+    "search": "Поиск изображения…",
+    "select": "Выбрать фото, автор {{author}}: {{description}}",
     "loading": "Загрузка фото…",
     "applying": "Применение обложки…",
     "empty": "Изображения не найдены. Попробуйте другой запрос.",

@@ -302,8 +302,14 @@ func beginPageWorkspaceMoveRollback(app core.App, move storedPageWorkspaceMove, 
 }
 
 // failPageWorkspaceMove ends a move taken back: its pages are where they
-// were, indexed for search there again, and let go.
+// were, indexed for search there again, and let go, held no more (undo_holds.go).
 func failPageWorkspaceMove(app core.App, move storedPageWorkspaceMove) error {
+	if err := forgetUndoHeld(app, move.JobID); err != nil {
+		return err
+	}
+	if err := bringLineComments(app, move.RootParentID, move.RootPageID); err != nil {
+		return err
+	}
 	if err := reindexPageWorkspaceMovePages(app, move, move.SourceWorkspaceID); err != nil {
 		return err
 	}
@@ -377,7 +383,7 @@ func schedulePageWorkspaceMoveFailure(app core.App, jobID, reference string, app
 	}
 	now := time.Now().UTC().UnixMilli()
 	if move.Phase == pageWorkspaceMovePhaseMoving && job.Attempt+1 >= job.MaxAttempts {
-		err = turnPageWorkspaceMoveBack(app, move, reference)
+		err = turnPageWorkspaceMoveBack(app, move, jobStoppedCode(applyErr, errorCodePageWorkspaceMoveUnavailable), reference)
 		if err == nil {
 			logDurableJobDiagnostic(app, errorCodePageWorkspaceMoveUnavailable, reference, jobID,
 				"page-workspace-move.apply", "rollback-scheduled", applyErr)
@@ -406,10 +412,10 @@ func schedulePageWorkspaceMoveFailure(app core.App, jobID, reference string, app
 }
 
 // turnPageWorkspaceMoveBack begins the way back of a move going forward,
-// whose attempts count from 0.
-func turnPageWorkspaceMoveBack(app core.App, move storedPageWorkspaceMove, reference string) error {
+// whose attempts count from 0, saying why with code.
+func turnPageWorkspaceMoveBack(app core.App, move storedPageWorkspaceMove, code, reference string) error {
 	return app.RunInTransaction(func(txApp core.App) error {
-		if err := beginPageWorkspaceMoveRollback(txApp, move, errorCodePageWorkspaceMoveUnavailable); err != nil {
+		if err := beginPageWorkspaceMoveRollback(txApp, move, code); err != nil {
 			return err
 		}
 		_, err := txApp.DB().NewQuery(`

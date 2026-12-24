@@ -1,17 +1,13 @@
 package app
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"io/fs"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
-
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/storedfiles"
 )
@@ -68,47 +64,45 @@ func (sync *replicaFileSync) look(ctx context.Context) error {
 			return err
 		}
 	}
-	present, changed, err := sync.walk(ctx)
+	found := sending.finds(began, toldBuiltinAppFiles(sync.app))
+	// Files put in meanwhile don't wait for a large folder to be gone through.
+	if err := sync.walkBetween(ctx, found.add, func() { sync.sendCame(ctx) }); err != nil {
+		return err
+	}
+	removed, lost, more, err := sync.deleted(ctx)
+	if err == nil {
+		err = sync.askLost(ctx)
+	}
 	if err != nil {
 		return err
 	}
-	removed, err := sync.deleted(ctx, present)
-	if err != nil {
-		return err
-	}
-	// Since when each waits: found before, since then; else since it was put
-	// in, which the look before would have found, had it been earlier.
-	leafens := builtinAppFilesAmong(sync.app, changed)
-	waits, found := make(map[string]replicaFileWait, len(changed)), false
-	for _, file := range changed {
-		wait, waiting := sending.waits[file.path]
-		since := wait.since
-		if !waiting {
-			found, since = true, file.modified
-			if since.Before(sending.lookedAt) {
-				since = sending.lookedAt
-			}
-			if since.After(began) {
-				since = began
-			}
+	quick, long := found.files()
+	waits := make(map[string]replicaFileWait, len(quick)+len(long)+len(removed)+len(lost))
+	for _, files := range [][]replicaFile{quick, long} {
+		for _, file := range files {
+			wait, first := found.wait(file)
+			waits[file.path], more = wait, more || first
 		}
-		waits[file.path] = replicaFileWait{since: since, bytes: file.bytes, left: !leafens[file.path] && replicaLeftPathTaken(file.path)}
 	}
-	sending.removed = removed
-	for _, path := range removed {
-		waits[path] = replicaFileWait{since: began}
+	for _, paths := range [][]string{removed, lost} {
+		for _, path := range paths {
+			waits[path] = replicaFileWait{since: began}
+		}
 	}
 	for path := range sending.failed {
-		if _, waiting := waits[path]; !waiting {
+		if _, waiting := waits[path]; !waiting && found.beyond.files() == 0 {
 			delete(sending.failed, path)
 		}
 	}
-	sending.waits = waits
-	sending.quick, sending.long = sending.order(changed)
+	sending.waits, sending.beyond = waits, found.beyond
+	sending.quick, sending.long, sending.removed, sending.lost = quick, long, removed, lost
+	if !sending.looked {
+		sending.firstLook = began
+	}
 	sending.lookedAt, sending.looked = began, true
 	// One that finds something new looks again soon, as more is often on its way.
 	sending.rest = replicaFilesEvery
-	if !found {
+	if !more {
 		sending.rest = max(replicaFilesEvery, min(10*time.Since(began), replicaFilesRest))
 	}
 	sending.restFrom = time.Now()
@@ -116,49 +110,87 @@ func (sync *replicaFileSync) look(ctx context.Context) error {
 }
 
 // deleted are the paths on the list whose files are gone and no record names
-// any more, in order; a file a record names still is kept, and most of a
-// folder's gone is an error.
-func (sync *replicaFileSync) deleted(ctx context.Context, present map[string]bool) ([]string, error) {
-	gone, now := []string{}, time.Now()
-	for path := range sync.missing {
-		if _, listed := sync.known[path]; present[path] || !listed {
-			delete(sync.missing, path)
-		}
+// any more, in order, and whether there are more than are taken at once; a
+// file a record names still is kept and brought back (replica_files_back.go),
+// or lost where the place lacks its content too (replica_files_lost.go), and
+// most of a folder's gone is an error.
+func (sync *replicaFileSync) deleted(ctx context.Context) (deleted, lost []string, more bool, err error) {
+	now, asks := time.Now(), false
+	// What turned out not to be at the place is asked about at once.
+	for _, path := range sync.back.told() {
+		delete(sync.missing, replicaFileMarkOf(path))
 	}
-	for path := range sync.known {
-		if !present[path] && now.Sub(sync.missing[path]) >= replicaFileMissingAsked {
-			gone = append(gone, path)
+	for mark, asked := range sync.missing {
+		if !sync.sent.misses(mark) {
+			delete(sync.missing, mark)
+			continue
 		}
+		asks = asks || now.Sub(asked) >= replicaFileMissingAsked
+	}
+	// The paths are read only where some are to be asked about.
+	if sync.sent.lost() == len(sync.missing) && !asks {
+		return nil, nil, false, nil
+	}
+	dataRoot, err := filepath.Abs(sync.app.DataDir())
+	if err != nil {
+		return nil, nil, false, err
+	}
+	// The files of a service halfway through its restore stay on the list as they were (service_restored_halfway.go).
+	waiting := servicePathsWaiting(dataRoot)
+	gone, states := []string{}, map[string]replicaFileState{}
+	if err := sync.sent.each(ctx, func(path string, state replicaFileState) error {
+		mark := replicaFileMarkOf(path)
+		if !sync.sent.misses(mark) || now.Sub(sync.missing[mark]) < replicaFileMissingAsked || waiting(path) {
+			return nil
+		}
+		if more = len(gone) == replicaFilesHeldMost; more {
+			return fs.SkipAll
+		}
+		gone = append(gone, path)
+		states[path] = state
+		return nil
+	}); err != nil && !errors.Is(err, fs.SkipAll) {
+		return nil, nil, false, err
 	}
 	if len(gone) == 0 {
-		return nil, nil
-	}
-	if err := requireStoredFiles(ctx, sync.app, gone...); err != nil {
-		return nil, err
+		return nil, nil, false, nil
 	}
 	slices.Sort(gone)
-	deleted, kept := []string{}, []string{}
+	if err := requireStoredFiles(ctx, sync.app, gone...); err != nil {
+		return nil, nil, false, err
+	}
+	kept, back := []string{}, []scheduledBackupEntry{}
 	for _, path := range gone {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, nil, false, err
 		}
 		// A record that can't be asked, its service under maintenance, keeps
 		// the file.
-		if named, err := sync.named(ctx, path); named || err != nil {
-			if sync.missing[path].IsZero() {
+		mark, state := replicaFileMarkOf(path), states[path]
+		if named, err := sync.named(ctx, path); named && err == nil && sync.back.proved(path, state.SHA256) {
+			delete(sync.missing, mark)
+			lost = append(lost, path)
+			continue
+		} else if named || err != nil {
+			// Missing for a minute, or not at the place either as it seems, it
+			// is brought back, or found lost.
+			if seen := !sync.missing[mark].IsZero(); err == nil && (seen || sync.sent.lacks(mark)) {
+				back = append(back, scheduledBackupEntry{Path: path, SHA256: state.SHA256, Bytes: state.Bytes})
+			} else if !seen {
 				kept = append(kept, path)
 			}
-			sync.missing[path] = now
+			sync.missing[mark] = now
 			continue
 		}
-		delete(sync.missing, path)
+		delete(sync.missing, mark)
 		deleted = append(deleted, path)
 	}
 	if len(kept) > 0 {
 		sync.app.Logger().Warn("replica: files Leafen's records name aren't in the data folder; the replica keeps its copies of them",
 			"files", len(kept), "first", kept[0])
 	}
-	return deleted, nil
+	sync.bringBack(ctx, back)
+	return deleted, lost, more, nil
 }
 
 // named is whether a record names the file at a path still.
@@ -170,23 +202,26 @@ func (sync *replicaFileSync) named(ctx context.Context, path string) (bool, erro
 	return storedFileNamed(ctx, sync.app, key)
 }
 
-// walk is every path of the data folder the replica keeps, and the files
-// whose size or time isn't what was sent.
-func (sync *replicaFileSync) walk(ctx context.Context) (map[string]bool, []replicaFile, error) {
+// walk goes through the files of the data folder the replica keeps, handing
+// over those whose size or time isn't what was sent.
+func (sync *replicaFileSync) walk(ctx context.Context, lacks func(replicaFile)) error {
+	return sync.walkBetween(ctx, lacks, nil)
+}
+
+// walkBetween is walk, with between called before each file.
+func (sync *replicaFileSync) walkBetween(ctx context.Context, lacks func(replicaFile), between func()) error {
 	dataRoot, err := filepath.Abs(sync.app.DataDir())
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	present, changed := map[string]bool{}, []replicaFile{}
-	// The files of a service halfway through its restore stay on the list as they were (service_restored_halfway.go).
 	waiting := servicePathsWaiting(dataRoot)
-	for path := range sync.known {
-		if waiting(path) {
-			present[path] = true
+	sync.sent.begins()
+	return walkScheduledBackupFiles(ctx, dataRoot, func(_, key string, entry fs.DirEntry) error {
+		if between != nil {
+			between()
 		}
-	}
-	err = walkScheduledBackupFiles(ctx, dataRoot, func(_, key string, entry fs.DirEntry) error {
 		if waiting(key) {
+			sync.sent.find(key, 0, 0)
 			return nil
 		}
 		info, err := entry.Info()
@@ -197,75 +232,9 @@ func (sync *replicaFileSync) walk(ctx context.Context) (map[string]bool, []repli
 		if err != nil {
 			return err
 		}
-		present[key] = true
-		if known, ok := sync.known[key]; !ok || known.Bytes != info.Size() || known.ModifiedNS != info.ModTime().UnixNano() {
-			changed = append(changed, replicaFile{path: key, bytes: info.Size(), modified: info.ModTime()})
+		if !sync.sent.find(key, info.Size(), info.ModTime().UnixNano()) {
+			lacks(replicaFile{path: key, bytes: info.Size(), modified: info.ModTime()})
 		}
 		return nil
 	})
-	return present, changed, err
-}
-
-// order puts files in the order they go, the quick ones apart from those
-// that take long: the server's own few files first — its secrets and keys,
-// without which nothing restored opens —, then what people put in, the
-// newest first, as that is nowhere else yet, then their larger files, the
-// smaller first, then the apps' files, which can be installed again, and
-// last what an upload has brought so far, gone once its file is whole. One
-// that failed goes after the others, so it never holds them up.
-func (sending *replicaFilesSending) order(files []replicaFile) (quick, long []replicaFile) {
-	for _, file := range files {
-		if replicaFileRank(file) <= replicaRankPerson {
-			quick = append(quick, file)
-		} else {
-			long = append(long, file)
-		}
-	}
-	for _, some := range [][]replicaFile{quick, long} {
-		slices.SortFunc(some, func(left, right replicaFile) int {
-			rank := replicaFileRank(left)
-			order := cmp.Or(compareFalseFirst(sending.failed[left.path], sending.failed[right.path]), cmp.Compare(rank, replicaFileRank(right)))
-			if order == 0 && rank == replicaRankPerson {
-				order = right.modified.Compare(left.modified)
-			}
-			return cmp.Or(order, cmp.Compare(left.bytes, right.bytes), cmp.Compare(left.path, right.path))
-		})
-	}
-	return quick, long
-}
-
-const (
-	replicaRankServer = iota
-	replicaRankPerson
-	replicaRankPersonLong
-	replicaRankApp
-	replicaRankUnfinished
-)
-
-// replicaFileWriting is the name of a file the storage is still writing.
-var replicaFileWriting = regexp.MustCompile(`\.[0-9a-f]{14,16}\.tmp$`)
-
-func replicaFileRank(file replicaFile) int {
-	stored, inStorage := strings.CutPrefix(file.path, core.LocalStorageDirName+"/")
-	switch {
-	case strings.HasPrefix(stored, productFileUploadStoragePrefix), inStorage && replicaFileWriting.MatchString(stored):
-		return replicaRankUnfinished
-	case strings.HasPrefix(stored, appPackageFileStorePrefix):
-		return replicaRankApp
-	case file.bytes > replicaFileQuickBytes:
-		return replicaRankPersonLong
-	case !inStorage:
-		return replicaRankServer
-	}
-	return replicaRankPerson
-}
-
-func compareFalseFirst(left, right bool) int {
-	switch {
-	case left == right:
-		return 0
-	case right:
-		return -1
-	}
-	return 1
 }

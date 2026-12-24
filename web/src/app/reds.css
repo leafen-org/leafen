@@ -38,6 +38,9 @@
   /* An automation's unfinished chip, asked for with nothing chosen: its red
      words (--danger) on this pale red, the same in both themes. */
   --unfinished-chip-ground: rgb(253, 245, 242);
+  /* An unread mark with no count in it, a dot on the page's ground: the
+     pill's red, lighter than it in dark high contrast (contrast.css). */
+  --unread-dot: var(--unread-mark);
   /* An unread count's words on its --unread-mark pill: the red scale's words on red. */
   --unread-mark-text: #fdf6f6;
   /* White words on the danger fill (--danger-fill) rather than the red

@@ -48,7 +48,7 @@ import (
 // A linked database in the trash is left out and keeps its old link until it
 // comes back, when the write bringing it back links it as the source stands
 // then. A source no database owns — its database in the trash, or gone for
-// good — keeps its links as they are (database_trashed_source_links.go). A
+// good — keeps its links as they are (database_kept_links.go). A
 // database in the trash leaves a source another database takes to it and
 // stays there with the rest (deleted_database_sources_taken.go).
 // Before, a move written as one change refused or went through by which of
@@ -61,7 +61,23 @@ import (
 // settleDatabaseSourceMembership points the links of a write's database
 // blocks on one page, and of the page's other databases linking a source one
 // of them takes, at the database that owns each source once it is written.
+//
+// It then says which kinds of source each has held, and refuses a write that
+// gives a database one it takes no longer (database_source_history.go), but
+// for one bringing back what was stored (asStored).
 func settleDatabaseSourceMembership(
+	app core.App, doc *crdt.Doc, owner, workspaceID, pageID string, operations []graphOperation, asStored bool,
+) ([]graphOperation, error) {
+	followed, err := followDatabaseSourceOwners(app, doc, owner, workspaceID, pageID, operations)
+	if err != nil {
+		return nil, err
+	}
+	return settleDatabaseSourceHistory(app, workspaceID, pageID, followed, asStored)
+}
+
+// followDatabaseSourceOwners points the write's links, and those following
+// it on the page, at the databases that own their sources once it is made.
+func followDatabaseSourceOwners(
 	app core.App, doc *crdt.Doc, owner, workspaceID, pageID string, operations []graphOperation,
 ) ([]graphOperation, error) {
 	change := readChangeDatabaseBlocks(operations)

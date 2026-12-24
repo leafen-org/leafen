@@ -1,7 +1,7 @@
-// A message in a list's message field, as Slack's: a card with its writer's
-// face, name and words, read once by its link — as its cell is drawn, so a
-// long list reads those in sight — and kept; pressed, the message opens.
-// Until it is read, or where it can't be, the link's words stand.
+// A message in a list's message field: a card with its writer's face, name and
+// words, read once by its link — as its cell is drawn, so a long list reads
+// those in sight — and kept; pressed, the message opens. Until it is read, or
+// where it can't be, the link's words stand.
 import { useEffect, useState } from "react";
 
 import { ownAddress } from "../address";

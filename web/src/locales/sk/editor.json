@@ -5,9 +5,9 @@
   "pasteLimits": "Zobraziť limity",
   "starter": {
     "getStarted": "Začať",
-    "region": "Štartér stránky",
-    "actions": "Akcie štartéra stránky",
-    "moreOptions": "Ďalšie možnosti štartéra",
+    "region": "Začiatok stránky",
+    "actions": "Akcie na začatie stránky",
+    "moreOptions": "Ďalšie možnosti na začatie stránky",
     "more": "Viac",
     "creating": "Vytvára sa…",
     "database": "Databáza",
@@ -69,7 +69,7 @@
     "indent": "Zväčšiť odsadenie",
     "moveUp": "Presunúť nahor",
     "moveDown": "Presunúť nadol",
-    "undo": "Späť",
+    "undo": "Vrátiť späť",
     "redo": "Znova",
     "color": "Farba",
     "textColor": "Farba textu",
@@ -83,7 +83,7 @@
       "close": "Zavrieť",
       "gallery": "Otvoriť galériu",
       "photo": "Odfotiť",
-      "video": "Nahrať video"
+      "video": "Natočiť video"
     }
   }
 }

@@ -1,11 +1,10 @@
 package store
 
-// audienceQuestions keeps a presentation's audience questions (v3/audience.go),
-// as the original's Q&A: each session a presenter opened, by the short code
-// its audience asks at, who may ask (anyone with the link, or the
-// organization's people), whether it still takes questions and the question
-// shown on the slides; each question asked in it, and each vote on one. They
-// go with the presentation.
+// audienceQuestions keeps a presentation's audience questions (v3/audience.go):
+// each session a presenter opened, by the short code its audience asks at, who
+// may ask (anyone with the link, or the organization's people), whether it
+// still takes questions and the question shown on the slides; each question
+// asked in it, and each vote on one. They go with the presentation.
 const audienceQuestions = `
 CREATE TABLE audience_sessions (
 	id           TEXT PRIMARY KEY,

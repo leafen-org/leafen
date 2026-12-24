@@ -31,10 +31,35 @@ func (w *Writer) QueueDelivery(one Delivery) error {
 	return err
 }
 
-// DueDeliveries are those whose time came, the oldest first.
-func (store *Store) DueDeliveries(ctx context.Context, now time.Time, limit int) ([]Delivery, error) {
+// stepDeliveriesByInstallation finds what waits for one app at once, however
+// much waits for another.
+const stepDeliveriesByInstallation = `
+DROP INDEX event_deliveries_due;
+CREATE INDEX event_deliveries_due ON event_deliveries(installation, next_at) WHERE status = 'pending';
+`
+
+// DueInstallations are the installations something is due to be told.
+func (store *Store) DueInstallations(ctx context.Context, now time.Time) ([]string, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT DISTINCT installation FROM event_deliveries WHERE status = 'pending' AND next_at <= ?`, now.UnixMilli())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	due := []string{}
+	for rows.Next() {
+		var installation string
+		if err := rows.Scan(&installation); err != nil {
+			return nil, err
+		}
+		due = append(due, installation)
+	}
+	return due, rows.Err()
+}
+
+// DueDeliveries are an installation's whose time came, the oldest first.
+func (store *Store) DueDeliveries(ctx context.Context, installation string, now time.Time, limit int) ([]Delivery, error) {
 	rows, err := store.db.QueryContext(ctx, `SELECT id, installation, event_id, payload, attempts, next_at, created_at, last_error FROM event_deliveries
-		WHERE status = 'pending' AND next_at <= ? ORDER BY next_at, id LIMIT ?`, now.UnixMilli(), limit)
+		WHERE installation = ? AND status = 'pending' AND next_at <= ? ORDER BY next_at, id LIMIT ?`, installation, now.UnixMilli(), limit)
 	if err != nil {
 		return nil, err
 	}

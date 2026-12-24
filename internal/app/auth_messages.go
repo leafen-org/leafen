@@ -20,45 +20,38 @@ var (
 
 const authMessageSendingUncertainAfter = 2*authSMTPTimeout + time.Second
 
+// Each mail sent with a link is a row of its own, and its link lives for as
+// long as its kind's do (authMessageLifetime): a second mail leaves the first
+// one's link open, so whichever of them its person opens works, and using one
+// ends the others. An address gets authMailLiveLinks of a kind whose links are
+// still open at most, each authMailIntervalSeconds after the one before,
+// whoever asks. Asked for past that, no mail goes and no link is pushed out:
+// those its mailbox has still open it. What the mail server surely didn't
+// take counts for nothing, as it brought no one a link.
+
 type storedAuthMessage struct {
-	ID                string `db:"id"`
-	UserID            string `db:"user_id"`
-	Kind              string `db:"kind"`
-	Recipient         string `db:"recipient"`
-	TokenHash         string `db:"token_hash"`
-	TokenCipher       string `db:"token_cipher"`
-	PreviousTokenHash string `db:"previous_token_hash"`
-	Status            string `db:"status"`
-	ExpiresAt         int64  `db:"expires_at"`
-	PreviousExpiresAt int64  `db:"previous_expires_at"`
-	MatchedExpiresAt  int64  `db:"matched_expires_at"`
-	UpdatedAt         int64  `db:"updated_at"`
-	FormatVersion     int    `db:"format_version"`
+	ID        string `db:"id"`
+	UserID    string `db:"user_id"`
+	Recipient string `db:"recipient"`
+	Status    string `db:"status"`
+	ExpiresAt int64  `db:"expires_at"`
 }
 
 type authMessageDeliveryClaim struct {
 	Token               string
 	ID                  string
 	Dispatch            bool
-	Recovered           bool
 	ReconciledUncertain bool
 }
 
-// claimAuthMessageDelivery is the sole same-user/kind dispatch owner. It
-// commits sending before provider I/O; exact retries of a sending, delivered
-// or uncertain effect therefore never re-enter non-idempotent SMTP.
-func claimAuthMessageDelivery(app core.App, userID, kind string, ttl time.Duration) (authMessageDeliveryClaim, error) {
-	user, err := app.FindRecordById("users", userID)
-	if err != nil {
-		return authMessageDeliveryClaim{}, err
-	}
-	return claimAuthMessageDeliveryForRecipient(app, userID, kind, ttl, normalizePageShareEmail(user.Email()))
-}
-
-func claimAuthMessageDeliveryForRecipient(app core.App, userID, kind string, ttl time.Duration, recipient string) (authMessageDeliveryClaim, error) {
-	now := time.Now().UTC()
+// claimAuthMessageDelivery is the sole owner of whether an address gets a mail
+// asked for at a moment, and commits it as sending before the mail server is
+// asked: one a stop of the server cut short is never sent again by itself, as
+// it may have gone.
+func claimAuthMessageDelivery(app core.App, userID, kind, recipient string, asked time.Time) (authMessageDeliveryClaim, error) {
 	claim := authMessageDeliveryClaim{}
 	err := app.RunInTransaction(func(txApp core.App) error {
+		now := time.Now().UTC()
 		current, err := findAccountByEmail(txApp, recipient)
 		if err != nil || current.Id != userID || (kind == authMessageVerification && normalizePageShareEmail(current.Email()) != recipient) {
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -66,213 +59,120 @@ func claimAuthMessageDeliveryForRecipient(app core.App, userID, kind string, ttl
 			}
 			return refusedUnlessStorage(errAuthMessageInvalid, err)
 		}
-		stored := storedAuthMessage{}
-		err = txApp.DB().NewQuery(`
-			SELECT [[id]], [[user_id]], [[kind]], [[recipient]], [[token_hash]], [[token_cipher]],
-				[[previous_token_hash]], [[status]], [[expires_at]],
-				[[previous_expires_at]], [[updated_at]], [[format_version]]
-			FROM {{leafen_auth_messages}}
-			WHERE [[user_id]] = {:userId} AND [[kind]] = {:kind} AND [[format_version]] = 3
-			LIMIT 1
-		`).Bind(dbx.Params{"userId": userID, "kind": kind}).One(&stored)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		if claim.ReconciledUncertain, err = settleCutAuthMessages(txApp, userID, kind, now); err != nil {
 			return err
 		}
-		if err == nil && stored.Recipient == recipient && stored.Status != authMessageConsumed && stored.ExpiresAt > now.UnixMilli() {
-			claim = authMessageDeliveryClaim{ID: stored.ID}
-			switch stored.Status {
-			case authMessageSending:
-				claim.ReconciledUncertain, err = reconcileStaleAuthMessageSending(
-					txApp, stored, now,
-				)
-				return err
-			case authMessageUncertain:
-				return nil
-			}
-			existing, err := decryptAdministratorSetting(txApp, stored.TokenCipher)
-			if err != nil || existing == "" || hashAuthMessageToken(existing) != stored.TokenHash {
-				newToken, newHash, newCipher, err := newAuthMessageToken(txApp)
-				if err != nil {
-					return err
-				}
-				claim, err = recoverCorruptAuthMessageClaim(
-					txApp, stored, newToken, newHash, newCipher,
-					now.Add(ttl).UnixMilli(), now.UnixMilli(),
-				)
-				return err
-			}
-			claim.Token = existing
-			switch stored.Status {
-			case authMessageDelivered:
-				return nil
-			case authMessagePending, authMessageFailed:
-				result, err := txApp.DB().NewQuery(`
-					UPDATE {{leafen_auth_messages}}
-					SET [[status]] = {:sending}, [[updated_at]] = {:updatedAt}
-					WHERE [[id]] = {:id} AND [[format_version]] = 3
-						AND [[status]] = {:priorStatus}
-				`).Bind(dbx.Params{
-					"sending": authMessageSending, "updatedAt": now.UnixMilli(),
-					"id": stored.ID, "priorStatus": stored.Status,
-				}).Execute()
-				if err != nil {
-					return err
-				}
-				changed, err := result.RowsAffected()
-				if err != nil || changed != 1 {
-					return refusedUnlessStorage(errAuthMessageInvalid, err)
-				}
-				claim.Dispatch = true
-				return nil
-			default:
-				return errAuthMessageInvalid
-			}
+		if due, err := authMessageDue(txApp, userID, kind, recipient, asked, now); err != nil || !due {
+			return err
 		}
-
-		newToken, newHash, newCipher, err := newAuthMessageToken(txApp)
+		if err := dropEndedAuthMessages(txApp, userID, kind, now); err != nil {
+			return err
+		}
+		token, hash, err := newAuthMessageToken()
 		if err != nil {
 			return err
 		}
-		claim = authMessageDeliveryClaim{Token: newToken, ID: stored.ID, Dispatch: true}
-		if claim.ID == "" {
-			claim.ID = "ham3_" + newHash[:20]
-			_, err = txApp.DB().Insert(authMessagesTable, dbx.Params{
-				"id": claim.ID, "user_id": userID, "kind": kind, "recipient": recipient, "token_hash": newHash,
-				"token_cipher": newCipher, "format_version": 3,
-				"status": authMessageSending, "expires_at": now.Add(ttl).UnixMilli(),
-				"consumed_at": 0, "created_at": now.UnixMilli(), "updated_at": now.UnixMilli(),
-			}).Execute()
-		} else {
-			_, err = txApp.DB().NewQuery(`
-				UPDATE {{leafen_auth_messages}}
-				SET [[token_hash]] = {:tokenHash}, [[token_cipher]] = {:tokenCipher}, [[recipient]] = {:recipient},
-					[[status]] = {:sending}, [[expires_at]] = {:expiresAt},
-					[[previous_token_hash]] = '', [[previous_expires_at]] = 0,
-					[[consumed_at]] = 0, [[updated_at]] = {:updatedAt}
-				WHERE [[id]] = {:id} AND [[format_version]] = 3
-			`).Bind(dbx.Params{
-				"tokenHash": newHash, "tokenCipher": newCipher, "recipient": recipient,
-				"sending": authMessageSending, "expiresAt": now.Add(ttl).UnixMilli(),
-				"updatedAt": now.UnixMilli(), "id": claim.ID,
-			}).Execute()
-		}
-		if err != nil {
-			return err
-		}
-		return nil
+		claim.Token, claim.ID, claim.Dispatch = token, "ham3_"+hash[:20], true
+		_, err = txApp.DB().Insert(authMessagesTable, dbx.Params{
+			"id": claim.ID, "user_id": userID, "kind": kind, "recipient": recipient, "token_hash": hash, "format_version": 3,
+			"status": authMessageSending, "expires_at": now.Add(authMessageLifetime(kind)).UnixMilli(),
+			"consumed_at": 0, "created_at": asked.UnixMilli(), "updated_at": now.UnixMilli(),
+		}).Execute()
+		return err
 	})
 	return claim, err
 }
 
-func reconcileStaleAuthMessageSending(
-	app core.App,
-	stored storedAuthMessage,
-	now time.Time,
-) (bool, error) {
-	if stored.UpdatedAt > now.Add(-authMessageSendingUncertainAfter).UnixMilli() {
-		return false, nil
-	}
-	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_auth_messages}}
-		SET [[status]] = {:uncertain}, [[updated_at]] = {:updatedAt}
-		WHERE [[id]] = {:id} AND [[user_id]] = {:userId} AND [[kind]] = {:kind}
-			AND [[format_version]] = 3 AND [[status]] = {:sending}
-			AND [[updated_at]] = {:priorUpdatedAt}
+// authMessageDue says whether a mail asked for goes to the address. A mail's
+// created_at is when it was asked for, so one asked for a whole interval after
+// another is due however long the first waited to be sent, and one a stop of
+// the server left is found sent already when it is asked for again
+// (product_afterwork_kept.go). A mail of a later moment than now, from before
+// the server's clock was set back, holds up none.
+func authMessageDue(app core.App, userID, kind, recipient string, asked, now time.Time) (bool, error) {
+	sent := struct {
+		Open int   `db:"open"`
+		Last int64 `db:"last"`
+	}{}
+	err := app.DB().NewQuery(`
+		SELECT COALESCE(SUM([[status]] <> {:consumed} AND [[expires_at]] > {:now}), 0) AS [[open]],
+			COALESCE(MAX(CASE WHEN [[created_at]] <= {:now} THEN [[created_at]] END), 0) AS [[last]]
+		FROM {{` + authMessagesTable + `}}
+		WHERE [[user_id]] = {:userId} AND [[kind]] = {:kind} AND [[recipient]] = {:recipient} AND [[status]] <> {:failed}
 	`).Bind(dbx.Params{
-		"uncertain": authMessageUncertain, "updatedAt": now.UnixMilli(),
-		"id": stored.ID, "userId": stored.UserID, "kind": stored.Kind,
-		"sending": authMessageSending, "priorUpdatedAt": stored.UpdatedAt,
+		"consumed": authMessageConsumed, "failed": authMessageFailed, "now": now.UnixMilli(),
+		"userId": userID, "kind": kind, "recipient": recipient,
+	}).One(&sent)
+	return sent.Open < authMailLiveLinks && asked.UnixMilli()-sent.Last >= authMailIntervalSeconds*1000, err
+}
+
+// settleCutAuthMessages records an account's mails a stop of the server cut
+// short as not known to have gone, and says whether there were any.
+func settleCutAuthMessages(app core.App, userID, kind string, now time.Time) (bool, error) {
+	result, err := app.DB().NewQuery(`
+		UPDATE {{` + authMessagesTable + `}}
+		SET [[status]] = {:uncertain}, [[failure_code]] = {:reason}, [[updated_at]] = {:now}
+		WHERE [[user_id]] = {:userId} AND [[kind]] = {:kind} AND [[status]] = {:sending} AND [[updated_at]] <= {:cut}
+	`).Bind(dbx.Params{
+		"uncertain": authMessageUncertain, "reason": errorCodeEmailDeliveryUncertain, "now": now.UnixMilli(),
+		"userId": userID, "kind": kind, "sending": authMessageSending, "cut": now.Add(-authMessageSendingUncertainAfter).UnixMilli(),
 	}).Execute()
 	if err != nil {
 		return false, err
 	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return false, err
-	}
-	return changed == 1, nil
+	settled, err := result.RowsAffected()
+	return settled > 0, err
 }
 
-func newAuthMessageToken(app core.App) (string, string, string, error) {
-	random := make([]byte, 32)
-	if _, err := rand.Read(random); err != nil {
-		return "", "", "", err
-	}
-	token := "lat_" + base64.RawURLEncoding.EncodeToString(random)
-	hash := hashAuthMessageToken(token)
-	cipher, err := encryptAdministratorSetting(app, cipherAuthMessage, token)
-	return token, hash, cipher, err
-}
-
-func recoverCorruptAuthMessageClaim(
-	app core.App,
-	stored storedAuthMessage,
-	newToken string,
-	newHash string,
-	newCipher string,
-	newExpiresAt int64,
-	now int64,
-) (authMessageDeliveryClaim, error) {
-	previousHash := stored.PreviousTokenHash
-	previousExpiresAt := stored.PreviousExpiresAt
-	if previousExpiresAt <= now || !validAuthMessageHash(previousHash) {
-		previousHash = ""
-		previousExpiresAt = 0
-	}
-	switch stored.Status {
-	case authMessageSending, authMessageDelivered, authMessageUncertain:
-		if stored.ExpiresAt > now && validAuthMessageHash(stored.TokenHash) {
-			previousHash = stored.TokenHash
-			previousExpiresAt = stored.ExpiresAt
+// dropEndedAuthMessages lets go of every mail whose link has ended, whoever's
+// it was, but one whose failure the administrators are still told
+// (auth_mail_failure.go); and of this account's that failed, as the one about
+// to go says anew whether its mail goes.
+func dropEndedAuthMessages(app core.App, userID, kind string, now time.Time) error {
+	for _, ended := range []string{
+		`[[expires_at]] <= {:now} AND ([[failure_code]] = '' OR [[updated_at]] <= {:told})`,
+		`[[user_id]] = {:userId} AND [[kind]] = {:kind} AND ([[status]] = {:failed} OR [[expires_at]] <= {:now})`,
+	} {
+		if _, err := app.DB().NewQuery(`DELETE FROM {{` + authMessagesTable + `}} WHERE ` + ended).Bind(dbx.Params{
+			"now": now.UnixMilli(), "told": now.Add(-authMailFailureShown).UnixMilli(),
+			"userId": userID, "kind": kind, "failed": authMessageFailed,
+		}).Execute(); err != nil {
+			return err
 		}
 	}
-	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_auth_messages}}
-		SET [[token_hash]] = {:tokenHash}, [[token_cipher]] = {:tokenCipher},
-			[[previous_token_hash]] = {:previousTokenHash},
-			[[previous_expires_at]] = {:previousExpiresAt},
-			[[status]] = {:sending}, [[expires_at]] = {:expiresAt},
-			[[consumed_at]] = 0, [[updated_at]] = {:updatedAt}
-		WHERE [[id]] = {:id} AND [[format_version]] = 3
-			AND [[token_hash]] = {:storedTokenHash}
-			AND [[token_cipher]] = {:storedTokenCipher}
-	`).Bind(dbx.Params{
-		"tokenHash": newHash, "tokenCipher": newCipher,
-		"previousTokenHash": previousHash, "previousExpiresAt": previousExpiresAt,
-		"sending": authMessageSending, "expiresAt": newExpiresAt,
-		"updatedAt": now, "id": stored.ID,
-		"storedTokenHash": stored.TokenHash, "storedTokenCipher": stored.TokenCipher,
-	}).Execute()
-	if err != nil {
-		return authMessageDeliveryClaim{}, err
-	}
-	changed, err := result.RowsAffected()
-	if err != nil || changed != 1 {
-		return authMessageDeliveryClaim{}, refusedUnlessStorage(errAuthMessageInvalid, err)
-	}
-	return authMessageDeliveryClaim{
-		Token: newToken, ID: stored.ID, Dispatch: true, Recovered: true,
-	}, nil
+	return nil
 }
 
-func recordAuthMessageDelivery(app core.App, id string, status string, token string) error {
+// newAuthMessageToken makes a link's token, which only its mail holds: what is
+// kept is its hash.
+func newAuthMessageToken() (token, hash string, err error) {
+	random := make([]byte, 32)
+	if _, err := rand.Read(random); err != nil {
+		return "", "", err
+	}
+	token = "lat_" + base64.RawURLEncoding.EncodeToString(random)
+	return token, hashAuthMessageToken(token), nil
+}
+
+// recordAuthMessageDelivery keeps what became of a mail; why one didn't go is
+// told apart (tellAuthMailFailure). One its person used, or that ended,
+// before the mail server had answered stays so. The link of one that surely
+// didn't go ends, as no one has it.
+func recordAuthMessageDelivery(app core.App, id string, status string) error {
 	switch status {
 	case authMessageDelivered, authMessageFailed, authMessageUncertain:
 	default:
 		return errAuthMessageInvalid
 	}
+	now := time.Now().UTC().UnixMilli()
 	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_auth_messages}}
-		SET [[status]] = CASE
-			WHEN [[token_hash]] != {:tokenHash} THEN [[status]]
-			WHEN [[status]] = {:consumed} THEN [[status]]
-			WHEN [[status]] != {:sending} THEN [[status]]
-			ELSE {:status}
-		END, [[updated_at]] = CASE WHEN [[token_hash]] = {:tokenHash} THEN {:updated} ELSE [[updated_at]] END
-		WHERE [[id]] = {:id} AND [[format_version]] = 3
+		UPDATE {{` + authMessagesTable + `}}
+		SET [[status]] = CASE WHEN [[status]] = {:sending} THEN {:status} ELSE [[status]] END,
+			[[expires_at]] = CASE WHEN [[status]] = {:sending} AND {:status} = {:failed} THEN {:now} ELSE [[expires_at]] END,
+			[[updated_at]] = {:now}
+		WHERE [[id]] = {:id}
 	`).Bind(dbx.Params{
-		"consumed": authMessageConsumed, "sending": authMessageSending, "status": status,
-		"updated": time.Now().UTC().UnixMilli(), "id": id, "tokenHash": hashAuthMessageToken(token),
+		"sending": authMessageSending, "status": status, "failed": authMessageFailed, "now": now, "id": id,
 	}).Execute()
 	if err != nil {
 		return err
@@ -282,6 +182,30 @@ func recordAuthMessageDelivery(app core.App, id string, status string, token str
 		return refusedUnlessStorage(errAuthMessageInvalid, err)
 	}
 	return nil
+}
+
+// endPasswordResetLinks ends every reset link the account was mailed, as its
+// password became another: whoever held one could choose it again.
+func endPasswordResetLinks(app core.App, userID string) error {
+	return endAuthMessages(app, `[[user_id]] = {:userId} AND [[kind]] = {:reset}`,
+		dbx.Params{"userId": userID, "reset": authMessagePasswordReset})
+}
+
+// endAuthMessagesOfLeftAddresses ends the links mailed to addresses the
+// account has no more.
+func endAuthMessagesOfLeftAddresses(app core.App, userID string) error {
+	return endAuthMessages(app, `[[user_id]] = {:userId}
+		AND [[recipient]] NOT IN (SELECT [[email]] FROM {{leafen_account_emails}} WHERE [[user_id]] = {:userId})`, dbx.Params{"userId": userID})
+}
+
+// endAuthMessages ends the links of the mails where picks. When a mail failed
+// (updated_at) stays as the administrators are told it.
+func endAuthMessages(app core.App, where string, params dbx.Params) error {
+	params["consumed"], params["now"] = authMessageConsumed, time.Now().UTC().UnixMilli()
+	_, err := app.DB().NewQuery(`UPDATE {{` + authMessagesTable + `}}
+		SET [[status]] = {:consumed}, [[consumed_at]] = {:now}
+		WHERE [[status]] <> {:consumed} AND ` + where).Bind(params).Execute()
+	return err
 }
 
 // checkAuthMessage finds the unused, unexpired message a token names, as
@@ -300,7 +224,7 @@ func checkAuthMessage(app core.App, token string, kind string) error {
 	if message.Status == authMessageConsumed {
 		return errAuthMessageConsumed
 	}
-	if message.MatchedExpiresAt <= time.Now().UTC().UnixMilli() {
+	if message.ExpiresAt <= time.Now().UTC().UnixMilli() {
 		return errAuthMessageInvalid
 	}
 	user, err := app.FindRecordById("users", message.UserID)
@@ -339,8 +263,7 @@ func consumeAuthMessage(
 		if message.Status == authMessageConsumed {
 			return errAuthMessageConsumed
 		}
-		now := time.Now().UTC().UnixMilli()
-		if message.MatchedExpiresAt <= now {
+		if message.ExpiresAt <= time.Now().UTC().UnixMilli() {
 			return errAuthMessageInvalid
 		}
 		user, err := txApp.FindRecordById("users", message.UserID)
@@ -351,32 +274,10 @@ func consumeAuthMessage(
 		if err != nil || identity.Id != user.Id || (kind == authMessageVerification && normalizePageShareEmail(user.Email()) != message.Recipient) {
 			return refusedUnlessStorage(errAuthMessageInvalid, err)
 		}
-		result, err := txApp.DB().NewQuery(`
-			UPDATE {{leafen_auth_messages}}
-			SET [[status]] = {:consumed}, [[consumed_at]] = {:now}, [[updated_at]] = {:now}
-			WHERE [[id]] = {:id} AND [[status]] != {:consumed}
-				AND (([[token_hash]] = {:hash} AND [[expires_at]] > {:now})
-					OR ([[previous_token_hash]] = {:hash} AND [[previous_expires_at]] > {:now}))
-		`).Bind(dbx.Params{
-			"consumed": authMessageConsumed, "now": now, "id": message.ID,
-			"hash": tokenHash,
-		}).Execute()
-		if err != nil {
-			return err
-		}
-		changed, err := result.RowsAffected()
-		if err != nil || changed != 1 {
-			return refusedUnlessStorage(errAuthMessageConsumed, err)
-		}
-		if _, err := txApp.DB().NewQuery(`
-			UPDATE {{leafen_auth_messages}}
-			SET [[status]] = {:consumed}, [[consumed_at]] = {:now}, [[updated_at]] = {:now}
-			WHERE [[user_id]] = {:userId} AND [[kind]] = {:kind}
-				AND [[id]] != {:id} AND [[status]] != {:consumed}
-		`).Bind(dbx.Params{
-			"consumed": authMessageConsumed, "now": now,
-			"userId": message.UserID, "kind": kind, "id": message.ID,
-		}).Execute(); err != nil {
+		// The account's other links of the kind end with this one: they would do
+		// what it does.
+		if err := endAuthMessages(txApp, `[[user_id]] = {:userId} AND [[kind]] = {:kind}`,
+			dbx.Params{"userId": message.UserID, "kind": kind}); err != nil {
 			return err
 		}
 		if err := apply(txApp, user); err != nil {
@@ -391,25 +292,9 @@ func consumeAuthMessage(
 func findAuthMessageForConsume(app core.App, tokenHash string, kind string) (storedAuthMessage, error) {
 	message := storedAuthMessage{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[user_id]], [[kind]], [[recipient]], [[token_hash]], [[token_cipher]],
-			[[previous_token_hash]], [[status]], [[expires_at]],
-			[[previous_expires_at]], [[format_version]],
-			[[expires_at]] AS [[matched_expires_at]]
+		SELECT [[id]], [[user_id]], [[recipient]], [[status]], [[expires_at]]
 		FROM {{leafen_auth_messages}}
 		WHERE [[token_hash]] = {:hash} AND [[kind]] = {:kind}
-		LIMIT 1
-	`).Bind(dbx.Params{"hash": tokenHash, "kind": kind}).One(&message)
-	if err == nil || !errors.Is(err, sql.ErrNoRows) {
-		return message, err
-	}
-	err = app.DB().NewQuery(`
-		SELECT [[id]], [[user_id]], [[kind]], [[recipient]], [[token_hash]], [[token_cipher]],
-			[[previous_token_hash]], [[status]], [[expires_at]],
-			[[previous_expires_at]], [[format_version]],
-			[[previous_expires_at]] AS [[matched_expires_at]]
-		FROM {{leafen_auth_messages}}
-		WHERE [[previous_token_hash]] = {:hash} AND [[previous_token_hash]] <> ''
-			AND [[kind]] = {:kind}
 		LIMIT 1
 	`).Bind(dbx.Params{"hash": tokenHash, "kind": kind}).One(&message)
 	return message, err
@@ -418,12 +303,4 @@ func findAuthMessageForConsume(app core.App, tokenHash string, kind string) (sto
 func hashAuthMessageToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])
-}
-
-func validAuthMessageHash(value string) bool {
-	if len(value) != sha256.Size*2 {
-		return false
-	}
-	decoded, err := hex.DecodeString(value)
-	return err == nil && len(decoded) == sha256.Size
 }

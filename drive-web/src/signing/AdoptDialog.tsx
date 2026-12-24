@@ -3,6 +3,7 @@
 import { useRef, useState, type PointerEvent as Press } from "react";
 import { Dialog } from "../dialogs/Dialog";
 import { t } from "../i18n";
+import { Icon } from "../icons";
 import { MarkShown, pathOf } from "./MarkShown";
 import type { Mark } from "./signatures";
 
@@ -42,8 +43,13 @@ export function AdoptDialog({ name: first, initials = false, onAdopt, onClose }:
   };
   return (
     <Dialog
-      wide
-      title={t(initials ? "sign.adoptInitials" : "sign.adopt")}
+      wide="adopt"
+      title={
+        <>
+          <span data-dialog-name>{t(initials ? "sign.adoptInitials" : "sign.adopt")}</span>
+          <button className="icon-button" autoFocus aria-label={t("dialog.close")} onClick={onClose}><Icon name="close" size={24} /></button>
+        </>
+      }
       onClose={onClose}
       actions={
         <>
@@ -52,10 +58,10 @@ export function AdoptDialog({ name: first, initials = false, onAdopt, onClose }:
         </>
       }
     >
-      <p className="muted">{t("sign.adoptLead")}</p>
-      <label className="sign-name-field">
-        {t("sign.fullName")}
-        <input className="text-field" autoFocus required maxLength={200} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+      <p className="adopt-lead">{t("sign.adoptLead")}</p>
+      <label className="adopt-name">
+        <span>{t("sign.fullName")}<span aria-hidden>*</span></span>
+        <input className="text-field" required maxLength={200} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
       <div className="tabs sign-ways" role="tablist">
         <button role="tab" aria-selected={way === "typed"} className={`tab${way === "typed" ? " selected" : ""}`} onClick={() => setWay("typed")}>{t("sign.typed")}</button>

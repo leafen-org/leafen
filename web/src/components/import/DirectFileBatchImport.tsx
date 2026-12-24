@@ -241,7 +241,7 @@ export function DirectFileBatchImport({
       }
     }
     const plan = await planImportBatch(sources, [...skipped, ...left], activePersistentGeneratedLabels().untitled,
-      (name) => t("importDialog:batch.archiveRoot", { date: today, name: name.replace(/\.zip$/iu, "") }), layouts, kept);
+      (name) => t("importDialog:batch.archiveRoot", { date: today, name: name.replace(/\.zip$/iu, ""), copied: true }), layouts, kept);
     const items = new Map<number, WorkspaceImportBatchItem>();
     for (let at = 0; at < plan.items.length; at += workspaceImportBounds.batchItemsPerRequest) {
       const window = plan.items.slice(at, at + workspaceImportBounds.batchItemsPerRequest);

@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! cargo build --release --target wasm32-unknown-unknown
-//! cp target/wasm32-unknown-unknown/release/hello_worker.wasm ../workers/hello.wasm
+//! cp target/wasm32-unknown-unknown/release/hello_worker.wasm ../workers/main.wasm
 //! ```
 
 use leafen::Value;

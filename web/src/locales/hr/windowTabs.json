@@ -19,30 +19,30 @@
   "unread_one": "{{count}} nepročitano",
   "unread_few": "{{count}} nepročitana",
   "unread_other": "{{count}} nepročitanih",
-  "offline": "Izvan mreže · Ono što ste napisali nalazi se na ovom računalu.",
+  "offline": "Izvan mreže · Ono što ste napisali nalazi se na ovom računalu",
   "failed": "Nije moguće povezati se s poslužiteljem",
-  "again": "Pokušajte ponovno",
+  "again": "Pokušaj ponovno",
   "asks": {
-    "keep": "Ostavite otvoreno",
+    "keep": "Ostavi otvoreno",
     "call": {
       "title": "U pozivu ste",
       "detail": "Zatvaranjem kartice poziv završava.",
-      "close": "Završite i zatvorite"
+      "close": "Završi i zatvori"
     },
     "upload": {
-      "title": "Datoteke se još učitavaju",
-      "detail": "Ostatak se neće učitati.",
-      "close": "Zaustavite i zatvorite"
+      "title": "Datoteke se još prenose",
+      "detail": "Ostatak se neće prenijeti.",
+      "close": "Zaustavi i zatvori"
     },
     "unsaved": {
       "title": "Nešto ovdje nije spremljeno",
       "detail": "Izgubit će se ako zatvorite karticu.",
-      "close": "Odbacite i zatvorite"
+      "close": "Odbaci i zatvori"
     },
     "ending": {
       "title": "Nešto ovdje nije spremljeno",
       "detail": "Izgubit će se ako izađete iz aplikacije.",
-      "close": "Odbacite i izađite"
+      "close": "Odbaci i izađi"
     }
   }
 }

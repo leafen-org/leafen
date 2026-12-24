@@ -1,7 +1,7 @@
 {
   "title": "Log bacaan",
   "keeping_other": "Setiap paparan di sini direkodkan · disimpan selama {{count}} hari",
-  "keepingAlways": "Setiap paparan di sini direkodkan dan disimpan",
+  "keepingAlways": "Setiap bacaan di sini direkodkan dan disimpan",
   "serverOff": "Pentadbir pelayan ini telah mematikan log bacaan; hanya rekod sebelum ini yang dipaparkan.",
   "readers": "Siapa yang boleh membaca log ini",
   "readersFullAccess": "Semua orang dengan akses penuh",
@@ -18,8 +18,8 @@
   "wholeWorkspace": "Seluruh ruang kerja",
   "kinds": {
     "viewedLog": "membaca log bacaan",
-    "watchOn": "menghidupkan rakaman",
-    "watchOff": "mematikan rakaman",
+    "watchOn": "menghidupkan perekodan",
+    "watchOff": "mematikan perekodan",
     "readersCompliance": "mengehadkan log ini kepada pentadbir pematuhan",
     "readersFullAccess": "membenarkan semua orang dengan akses penuh melihat log ini"
   },

@@ -11,7 +11,7 @@
 //
 // Whoever has the address can have a copy made, so what one costs is bounded
 // whatever the file says of itself, and a part that can't be read is an error,
-// never a part passed on as it was. The original is never the answer.
+// never a part passed on as it was. The file itself is never the answer.
 package webcopy
 
 import (

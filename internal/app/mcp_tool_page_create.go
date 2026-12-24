@@ -10,7 +10,6 @@ import (
 	"maps"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -232,7 +231,7 @@ func createMCPPagesIn(
 		}
 	}
 	mcpBringMarkdownUploads(app, authority, parent.Workspace.WorkspaceID, mcpCreatePagesUploads(input.Pages)...)
-	seed, _ := mcpKeyedCallSeed(ctx, "notion-create-pages")
+	seed, keyed := mcpKeyedCallSeed(ctx, "notion-create-pages")
 	admissions := make([]pageCreationAdmissionInput, len(input.Pages))
 	bodies := make([][]newRowPageBlock, len(input.Pages))
 	// A body that makes sub-pages or databases is written as notion-update-page
@@ -373,56 +372,22 @@ func createMCPPagesIn(
 			return nil, notionMCPCreatePagesOutput{}, mcpInvalid("the page's content didn't make blocks: simplify it, or write it with notion-update-page after")
 		}
 	}
-	output := notionMCPCreatePagesOutput{Pages: make([]notionMCPCreatedPage, 0, len(admissions))}
+	output := notionMCPCreatePagesOutput{}
 	for index := range said {
 		output.said(index, said[index])
 	}
-	create := func(txApp core.App) error {
-		defer namePageHistoryConnection(txApp, ctx)()
-		output.Pages = output.Pages[:0]
-		now := time.Now().UTC().UnixMilli()
-		for index, admissionInput := range admissions {
-			admissionInput.Place.After = mcpPageMadeBefore(output.Pages)
-			response, status, err := admitPageCreationTransactionWithLock(
-				txApp, authority.PrincipalID, admissionInput, pageLockIgnored,
-			)
-			if err != nil {
-				return err
-			}
-			if status != pageCreationApplied {
-				return &mcpPageCreationFailure{status: status}
-			}
-			if !response.Duplicate && len(bodies[index]) > 0 {
-				page, err := txApp.FindRecordById(pagesCollection, response.Page.ID)
-				if err != nil {
-					return err
-				}
-				if err := writeNewPageBody(txApp, page, authority.PrincipalID, bodies[index], now); err != nil {
-					return err
-				}
-			}
-			if !response.Duplicate && presentations[index] != nil {
-				if err := applyMCPPageMetadata(
-					ctx, txApp, authority.PrincipalID, parent.Workspace.WorkspaceID, response.Page.ID, nil, *presentations[index],
-				); err != nil {
-					return err
-				}
-			}
-			output.Pages = append(output.Pages, notionMCPCreatedPage{
-				ID: response.Page.ID, URL: mcpPageURL(authority, response.Page.ID), Duplicate: response.Duplicate,
-				Properties: mcpCreatedUntitledLeftOut(mcpCreatedPageProperties(definitionProperties(input.Pages, index))),
-			})
-		}
-		return nil
-	}
-	// A commit that failed is asked about by the pages' request IDs (transaction_outcome.go).
-	if err := onceMoreWhenUnsure(func() error { return app.RunInTransaction(create) }); err != nil {
+	made, err := mcpPagesToMake{
+		authority: authority, parent: parent, definitions: input.Pages,
+		admissions: admissions, bodies: bodies, presentations: presentations, seed: seed, keyed: keyed,
+	}.make(ctx, app)
+	if err != nil {
 		failure := &mcpPageCreationFailure{}
 		if errors.As(err, &failure) {
 			return nil, notionMCPCreatePagesOutput{}, mcpPageCreationError(nil, failure.status)
 		}
 		return nil, notionMCPCreatePagesOutput{}, mcpPageCreationError(err, pageCreationApplied)
 	}
+	output.Pages = made
 	// Its warnings were said as its Markdown was first read; whom it mentions
 	// who can't open the page, once it is made (mcp_mention_unnotified.go).
 	for index, definition := range input.Pages {
@@ -447,11 +412,15 @@ func createMCPPagesIn(
 	return nil, output, nil
 }
 
+// mcpPageCreationRequestPrefix begins the request ID of every page a
+// notion-create-pages call makes.
+const mcpPageCreationRequestPrefix = "mcp-page-create-"
+
 func mcpPageCreationRequestID(connectionID, seed string, index int) string {
 	digest := sha256.Sum256([]byte(
 		"leafen:mcp-page-creation:v1\x00" + connectionID + "\x00" + seed + "\x00" + strconv.Itoa(index),
 	))
-	return "mcp-page-create-" + hex.EncodeToString(digest[:])
+	return mcpPageCreationRequestPrefix + hex.EncodeToString(digest[:])
 }
 
 // notionMarkdownMakesObjects tells a plan that makes more than blocks: sub-pages,

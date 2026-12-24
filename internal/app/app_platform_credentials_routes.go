@@ -279,6 +279,7 @@ func setAppCredentialsPolicyRoute(event *core.RequestEvent) error {
 // or stops them: the administrator's switch, or their install's approval,
 // which turns it on unless they turned it off there.
 func setAppCredentialPolicy(tx core.App, install storedAppInstall, enabled bool, actorID string) error {
+	was := pluginHas(tx, "leafen_app_credential_policies", dbx.HashExp{"install_id": install.ID, "enabled": true})
 	if _, err := tx.DB().NewQuery(`INSERT INTO {{leafen_app_credential_policies}} ([[install_id]], [[enabled]], [[updated_by]], [[updated_at]])
 		VALUES ({:install}, {:enabled}, {:actor}, {:now})
 		ON CONFLICT ([[install_id]]) DO UPDATE SET [[enabled]] = excluded.[[enabled]], [[updated_by]] = excluded.[[updated_by]],
@@ -286,7 +287,7 @@ func setAppCredentialPolicy(tx core.App, install storedAppInstall, enabled bool,
 		Bind(dbx.Params{"install": install.ID, "enabled": enabled, "actor": actorID, "now": time.Now().UnixMilli()}).Execute(); err != nil {
 		return err
 	}
-	return recordAppAudit(tx, install, "credential-policy", actorID, map[string]any{"enabled": enabled})
+	return recordAppAudit(tx, install, "credential-policy", actorID, map[string]any{"enabled": enabled, "was": was})
 }
 
 // revokeAppCredentialsRoute takes back what everyone gave the app.

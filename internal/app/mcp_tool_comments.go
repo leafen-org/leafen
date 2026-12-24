@@ -51,8 +51,10 @@ type notionMCPComment struct {
 	ReplyTo string
 	// URL opens its discussion at it; UserURL names its author as user://ID, with
 	// their email where the reader's directory gives it.
-	URL, UserURL, Email string
-	ByYou               bool
+	// WrittenBy is who wrote one an import brought from someone with no
+	// account here (imported_comment_writers.go).
+	URL, UserURL, Email, WrittenBy string
+	ByYou                          bool
 	// Body is its text as inline "v2" page Markdown.
 	Body string
 	// Files and Images count the files attached to it: pictures, and the rest.
@@ -84,7 +86,7 @@ type notionMCPDiscussion struct {
 }
 
 // notionMCPGetCommentsOutput is get-comments' answer, as Notion's (seen
-// 2026-11-11): the discussions as text, none when there are none.
+// 2026-11-11): the discussions as text, which says so when there are none.
 type notionMCPGetCommentsOutput struct {
 	// SuggestedEditsStatus says suggested edits are listed, as Notion's
 	// answer says whether they could be (available).
@@ -127,7 +129,7 @@ func registerMCPCommentTools(
 ) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-get-comments", Title: "Get Leafen comments",
-		Description: "List a page's discussions — on the page, on its blocks and on words in them — as <discussions> in the page's order, each comment with its address, its author (user://), its time, whether you wrote it (by-you), its reactions (reactions, and reacted-by-you for yours) and its text as inline Markdown. The comments left on the page itself make one discussion, open while any of its threads is, each reply naming the comment it answers (reply-to-comment-id). An answer holds as many discussions as fit, shown-count of total-count, with next_cursor when more follow; a discussion too long for it shows its newest comments, with its next-cursor for the older ones; left_out names the page's discussions it leaves out — resolved ones, ones on words since taken out, five an answer — and how to read them.",
+		Description: "List a page's discussions — on the page, on its blocks and on words in them — as <discussions> in the page's order, each comment with its address, its author (user://; written-by names who wrote one an import brought from someone with no account here), its time, whether you wrote it (by-you), its reactions (reactions, and reacted-by-you for yours) and its text as inline Markdown. The comments left on the page itself make one discussion, open while any of its threads is, each reply naming the comment it answers (reply-to-comment-id). An answer holds as many discussions as fit, shown-count of total-count, with next_cursor when more follow; a discussion too long for it shows its newest comments, with its next-cursor for the older ones; left_out names the page's discussions it leaves out — resolved ones, ones on words since taken out, five an answer — and how to read them.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPGetCommentsInput) (*mcp.CallToolResult, notionMCPGetCommentsOutput, error) {
 		result, output, err := getMCPComments(ctx, app, input)
@@ -311,8 +313,12 @@ func getMCPComments(
 	if leftOutOnly {
 		discussions, window.cut = nil, false
 	}
+	text := window.text(discussions)
+	if text == "" && !leftOutOnly {
+		text = mcpNoDiscussions(input, window, leftOut)
+	}
 	return nil, notionMCPGetCommentsOutput{
-		SuggestedEditsStatus: "available", Text: window.text(discussions), NextCursor: window.nextCursor(), LeftOut: leftOut,
+		SuggestedEditsStatus: "available", Text: text, NextCursor: window.nextCursor(), LeftOut: leftOut,
 	}, nil
 }
 
@@ -387,6 +393,11 @@ func createMCPComment(
 		if err != nil {
 			return nil, notionMCPCreateCommentOutput{}, mcpCommentError(err)
 		}
+	}
+	if onPage, err := mcpSubPageLineTarget(app, authority, target, blockID, parentID); err != nil {
+		return nil, notionMCPCreateCommentOutput{}, mcpCommentError(err)
+	} else if onPage != nil {
+		target, blockID, quote, quoteRange = *onPage, "", "", nil
 	}
 	// Given the page alone, it starts a discussion of its own (mcp_tool_comment_place.go).
 	said := &mcpMarkdownSaid{}

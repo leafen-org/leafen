@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { IconChoiceButton } from "@/components/page/IconChoiceButton";
-import { AnchoredIconPicker, PICKER_WIDTH } from "@/components/page/AnchoredEmojiPicker";
-import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
+import { AnchoredIconPicker, leftByHandle } from "@/components/page/AnchoredEmojiPicker";
 import { blockItemText } from "./blockItemLabels";
 import { storedBlockIcon } from "./blockIconModel";
 import { listenForBlockIconEdit } from "./CalloutIcon";
@@ -28,15 +27,14 @@ export function PageButtonIcon({ adapter, block, picker = false }: {
     onChoose={next => pick(next ? { icon: next.icon, iconType: next.iconType } : { icon: "", iconType: "none" })} />;
 }
 
-// Its middle by the block's handle, 21px left of the button, and its top 2px
+// Its middle by the block's handle, 21px before the button, and its top 2px
 // under the button.
 function underButtonHandle(button: HTMLElement | null) {
   if (!button) return null;
-  const width = () => Math.min(PICKER_WIDTH, window.innerWidth - 2 * POPOVER_MARGIN);
   return {
     get top() { return button.getBoundingClientRect().top; },
     get bottom() { return button.getBoundingClientRect().bottom; },
-    get left() { return button.getBoundingClientRect().left - 21 - width() / 2; },
+    get left() { return leftByHandle(button, 21); },
     contextElement: button,
   };
 }

@@ -16,6 +16,7 @@ import { statusGroupTitle } from "./StatusGroupLabel";
 import titleStyles from "./CardRowTitle.module.css";
 import { CardTitleIcon } from "./CardTitleIcon";
 import styles from "./DatabaseStarterGallery.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
 import { displayDate } from "@/lib/displayDate";
 import { AvatarIconGlyph } from "@/components/people/PersonAvatar";
@@ -63,7 +64,7 @@ function value(property: GraphProperty, format: (text: string) => string, small:
   // A relation names the example rows it relates to, of its template's other source.
   if (row && property.type === "relation") {
     const names = (Array.isArray(raw) ? raw : []).flatMap(id => related?.get(String(id)) ?? []);
-    return names.length ? names.map(format).join(", ") : null;
+    return names.length ? listed(names.map(format)) : null;
   }
   if (row && (property.type === "select" || property.type === "status")) {
     const option = options(property).find(o => o.id === raw);

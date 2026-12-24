@@ -3,10 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"io"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -32,7 +29,6 @@ import (
 const (
 	workspaceMoveOutStoreKey = "leafenWorkspaceMoveOut"
 	workspaceMoveExportWait  = 2 * time.Hour
-	workspaceMoveImportWait  = 4 * time.Hour
 	workspaceMovePoll        = time.Second
 )
 
@@ -75,6 +71,15 @@ type workspaceMoveCheck struct {
 type workspaceMoveReport struct {
 	Here  workspaceMoveCounts `json:"here"`
 	There workspaceMoveCounts `json:"there"`
+	// Sent are the bodies the bundle carries, kept while the new server
+	// brings it in (workspace_move_bodies.go).
+	Sent *workspaceMoveBodies `json:"sent,omitempty"`
+	// Unheard is a move whose end this server hasn't heard, Apart one whose
+	// workspace took changes in both places (workspace_move_unheard.go), and
+	// Told that the new server knows this one heard it is there.
+	Unheard *workspaceMoveUnheard `json:"unheard,omitempty"`
+	Apart   *workspaceMoveApart   `json:"apart,omitempty"`
+	Told    bool                  `json:"told,omitzero"`
 }
 
 type workspaceMoveCounts struct {
@@ -89,6 +94,10 @@ type workspaceMoveOutStatus struct {
 	MovedTo   string               `json:"movedTo,omitempty"`
 	ErrorCode string               `json:"errorCode,omitempty"`
 	Report    *workspaceMoveReport `json:"report,omitempty"`
+	// UnheardSince is when the new server last answered, while it doesn't.
+	UnheardSince string `json:"unheardSince,omitempty"`
+	// Apart is told the workspace's owner alone.
+	Apart *workspaceMoveApart `json:"apart,omitempty"`
 }
 
 func (out *workspaceMoveOut) read(event *core.RequestEvent) error {
@@ -108,6 +117,10 @@ func (out *workspaceMoveOut) read(event *core.RequestEvent) error {
 		}
 		return event.JSON(http.StatusOK, workspaceMoveOutStatus{State: status.State, MovedTo: status.MovedTo})
 	}
+	// dropped read: whom to tell; unread, no one is told this time
+	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner); err != nil {
+		status.Apart = nil
+	}
 	return event.JSON(http.StatusOK, status)
 }
 
@@ -126,8 +139,15 @@ func readWorkspaceMoveOut(app core.App, workspaceID string) workspaceMoveOutStat
 	}
 	status := workspaceMoveOutStatus{State: stored.State, Step: stored.Step, MovedTo: stored.MovedTo, ErrorCode: stored.ErrorCode}
 	report := workspaceMoveReport{}
-	if json.Unmarshal([]byte(stored.Report), &report) == nil && (report.Here.Pages > 0 || report.There.Pages > 0) {
-		status.Report = &report
+	if json.Unmarshal([]byte(stored.Report), &report) != nil {
+		return status
+	}
+	if report.Unheard != nil {
+		status.UnheardSince = time.UnixMilli(report.Unheard.Since).UTC().Format(time.RFC3339)
+	}
+	status.Apart = report.Apart
+	if report.There.Pages > 0 {
+		status.Report = &workspaceMoveReport{Here: report.Here, There: report.There}
 	}
 	return status
 }
@@ -158,6 +178,9 @@ func (out *workspaceMoveOut) owner(event *core.RequestEvent, input *workspaceMov
 		_ = apiError(event, http.StatusForbidden, errorCodePermissionDenied, "Only the workspace's owner moves a workspace.")
 		return workspaceAuthorization{}, serverMoveCode{}, false
 	}
+	if refuseMovedWorkspaceMove(event, authorization.WorkspaceID) {
+		return workspaceAuthorization{}, serverMoveCode{}, false
+	}
 	if strings.TrimSpace(input.Code) == "" {
 		_ = refuseMissingInput(event, errorCodeWorkspaceMoveCodeInvalid, "code", "the workspace move code the workspace it moves to shows.")
 		return workspaceAuthorization{}, serverMoveCode{}, false
@@ -176,116 +199,6 @@ func (out *workspaceMoveOut) owner(event *core.RequestEvent, input *workspaceMov
 	return authorization, code, true
 }
 
-// check reads the new server and offers each person here an account there.
-func (out *workspaceMoveOut) check(event *core.RequestEvent) error {
-	input := workspaceMoveOutInput{}
-	authorization, code, ok := out.owner(event, &input)
-	if !ok {
-		return nil
-	}
-	check, _, err := workspaceMoveCheckOf(event.Request.Context(), event.App, authorization, code)
-	if errors.Is(err, errWorkspaceMoveCodeRefused) {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveCodeInvalid, "That move code isn't open any more; make a new one there.")
-	}
-	if err != nil {
-		return apiErrorWithCause(event, http.StatusBadGateway, errorCodeWorkspaceMoveFailed,
-			"The server the code is from didn't answer; check its address is reachable from here.", "workspace_move", "check", errorCodeWorkspaceMoveFailed, err)
-	}
-	return event.JSON(http.StatusOK, check)
-}
-
-// workspaceMoveCheckOf asks the new server, at the address that answers.
-func workspaceMoveCheckOf(ctx context.Context, app core.App, authorization workspaceAuthorization, code serverMoveCode) (workspaceMoveCheck, string, error) {
-	answer := workspaceMoveAccountsAnswer{}
-	reached := ""
-	var lastErr error
-	for _, origin := range []string{code.To, code.Also} {
-		if origin == "" {
-			continue
-		}
-		if answer, lastErr = workspaceMoveAccountsAt(ctx, code, origin); lastErr == nil {
-			reached = origin
-			break
-		}
-	}
-	if reached == "" {
-		return workspaceMoveCheck{}, "", errors.Join(errors.New("no answer"), lastErr)
-	}
-	schema, err := dataSchemaVersion(app)
-	if err != nil {
-		return workspaceMoveCheck{}, "", err
-	}
-	if answer.SchemaVersion < schema {
-		return workspaceMoveCheck{}, "", errors.New("the new server is older than this one; update it first")
-	}
-	people, err := workspaceMovePeopleOf(app, authorization)
-	if err != nil {
-		return workspaceMoveCheck{}, "", err
-	}
-	byEmail := map[string]string{}
-	for _, account := range answer.Accounts {
-		if account.Email != "" {
-			byEmail[strings.ToLower(account.Email)] = account.ID
-		}
-	}
-	for index := range people {
-		people[index].Suggestion = byEmail[strings.ToLower(people[index].Email)]
-	}
-	pages, _, _, err := countWorkspaceMoveContents(app, authorization.WorkspaceID)
-	if err != nil {
-		return workspaceMoveCheck{}, "", err
-	}
-	stays, err := workspaceMoveKeptPagesOf(app, authorization)
-	if err != nil {
-		return workspaceMoveCheck{}, "", err
-	}
-	return workspaceMoveCheck{To: reached, Release: answer.Release, People: people, Accounts: answer.Accounts, PagesHere: pages, Stays: stays}, reached, nil
-}
-
-type workspaceMoveAccountsAnswer struct {
-	Release       string                 `json:"release"`
-	SchemaVersion int                    `json:"schemaVersion"`
-	State         string                 `json:"state"`
-	Accounts      []workspaceMoveAccount `json:"accounts"`
-	NextCursor    string                 `json:"nextCursor"`
-}
-
-// workspaceMoveAccountsAt reads the new server's accounts at one address, a
-// window at a time to the last.
-func workspaceMoveAccountsAt(ctx context.Context, code serverMoveCode, origin string) (workspaceMoveAccountsAnswer, error) {
-	all := workspaceMoveAccountsAnswer{}
-	for cursor, first := "", true; first || cursor != ""; first = false {
-		path := "/accounts"
-		if cursor != "" {
-			path += "?cursor=" + url.QueryEscape(cursor)
-		}
-		response, err := workspaceMoveAsk(ctx, code, origin, http.MethodGet, path, nil, "", 30*time.Second)
-		if err != nil {
-			return all, err
-		}
-		if response.StatusCode != http.StatusOK {
-			err = workspaceMoveError(response)
-			_ = response.Body.Close()
-			return all, err
-		}
-		answer := workspaceMoveAccountsAnswer{}
-		err = json.NewDecoder(io.LimitReader(response.Body, 8<<20)).Decode(&answer)
-		_ = response.Body.Close()
-		if err != nil {
-			return all, err
-		}
-		accounts := append(all.Accounts, answer.Accounts...)
-		all, all.Accounts = answer, accounts
-		// A cursor that doesn't move on ends the list rather than ask again.
-		if answer.NextCursor == cursor {
-			break
-		}
-		cursor = answer.NextCursor
-	}
-	all.NextCursor = ""
-	return all, nil
-}
-
 // start checks the code again, stops the workspace's changes and moves it.
 func (out *workspaceMoveOut) start(event *core.RequestEvent) error {
 	input := workspaceMoveOutInput{}
@@ -294,12 +207,8 @@ func (out *workspaceMoveOut) start(event *core.RequestEvent) error {
 		return nil
 	}
 	check, reached, err := workspaceMoveCheckOf(event.Request.Context(), event.App, authorization, code)
-	if errors.Is(err, errWorkspaceMoveCodeRefused) {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveCodeInvalid, "That move code isn't open any more; make a new one there.")
-	}
 	if err != nil {
-		return apiErrorWithCause(event, http.StatusBadGateway, errorCodeWorkspaceMoveFailed,
-			"The server the code is from didn't answer; check its address is reachable from here.", "workspace_move", "check", errorCodeWorkspaceMoveFailed, err)
+		return workspaceMoveCheckRefused(event, err)
 	}
 	accounts := map[string]bool{}
 	for _, account := range check.Accounts {
@@ -324,7 +233,11 @@ func (out *workspaceMoveOut) start(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMoveFailed, "Couldn't read the workspace's people.", err)
 	}
-	people = append(people, kept...)
+	toBe, err := workspaceMoveMembersToBe(event.App, authorization.WorkspaceID)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMoveFailed, "Couldn't read the workspace's people.", err)
+	}
+	people = append(append(people, kept...), toBe...)
 	// A key's call asks its person once the new server answered, every
 	// person's account is one it offered and the workspace isn't moving
 	// already (user_key_acting_ask.go).
@@ -337,11 +250,16 @@ func (out *workspaceMoveOut) start(event *core.RequestEvent) error {
 	if !out.claim(authorization.WorkspaceID, false) {
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceMoveFailed, "This workspace is moving now.")
 	}
+	// Where the new server says to look for a workspace this one hasn't heard is there.
+	from := serverMoveRequestOrigin(event.Request)
+	if public := requestOrigin(event.Request); public != "" {
+		from = public
+	}
 	if err := setWorkspaceMove(event.App, authorization.WorkspaceID, authorization.PrincipalID, reached, workspaceMoveSending, "export", "", nil); err != nil {
 		out.done(authorization.WorkspaceID)
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMoveFailed, "Couldn't start the move.", err)
 	}
-	if !serverBackgroundOf(event.App).run("workspace move", func(ctx context.Context) { out.move(ctx, authorization, code, reached, people, members) }) {
+	if !serverBackgroundOf(event.App).run("workspace move", func(ctx context.Context) { out.move(ctx, authorization, code, reached, from, people, members) }) {
 		out.done(authorization.WorkspaceID)
 	}
 	return event.JSON(http.StatusAccepted, readWorkspaceMoveOut(event.App, authorization.WorkspaceID))
@@ -371,20 +289,21 @@ func (out *workspaceMoveOut) done(workspaceID string) {
 // server to bring it in. A failure lifts the fence: the workspace is as it was.
 // A server stopping (ctx) is no failure: the move stays as it stands, for the
 // server's next start to go on with (workspace_move_resume.go).
-func (out *workspaceMoveOut) move(ctx context.Context, authorization workspaceAuthorization, code serverMoveCode, origin string,
+func (out *workspaceMoveOut) move(ctx context.Context, authorization workspaceAuthorization, code serverMoveCode, origin, from string,
 	people []workspaceImportPerson, members []string) {
 	app := out.app
 	workspaceID, actorID := authorization.WorkspaceID, authorization.PrincipalID
 	defer out.done(workspaceID)
+	report := workspaceMoveReport{}
 	step := func(name string) {
-		_ = setWorkspaceMove(app, workspaceID, actorID, origin, workspaceMoveSending, name, "", nil)
+		_ = setWorkspaceMove(app, workspaceID, actorID, origin, workspaceMoveSending, name, "", report)
 	}
 	failWith := func(stage, code string, err error) {
 		if ctx.Err() != nil {
 			return
 		}
 		app.Logger().Warn("workspace move: it stopped", "workspaceId", workspaceID, "stage", stage, "error", err)
-		_ = setWorkspaceMove(app, workspaceID, actorID, origin, workspaceMoveFailed, stage, code, nil)
+		failWorkspaceMove(app, workspaceID, actorID, origin, stage, code)
 	}
 	fail := func(stage string, err error) { failWith(stage, errorCodeWorkspaceMoveFailed, err) }
 	// Changes on their way when the fence went up land before the bundle.
@@ -404,6 +323,10 @@ func (out *workspaceMoveOut) move(ctx context.Context, authorization workspaceAu
 		fail("export", err)
 		return
 	}
+	if report.Sent, err = workspaceMoveSentBodies(app, jobID, actorID); err != nil {
+		fail("export", err)
+		return
+	}
 	step("send")
 	artifact, file, err := openWorkspaceExportArtifact(app, jobID, actorID, workspaceID)
 	if err != nil {
@@ -411,6 +334,18 @@ func (out *workspaceMoveOut) move(ctx context.Context, authorization workspaceAu
 		return
 	}
 	bundlePath := file.Name()
+	// Who the workspace names that is in it no more goes too, not paired
+	// (workspace_move_former_people.go), and who isn't in it yet
+	// (workspace_move_invitees.go).
+	named, err := newWorkspaceMoveNamed(app, workspaceID, people)
+	if err == nil {
+		err = named.bundle(bundlePath)
+	}
+	if err != nil {
+		_ = file.Close()
+		fail("send", err)
+		return
+	}
 	response, err := workspaceMoveAsk(ctx, code, origin, http.MethodPut, "/bundle", file, "application/vnd.leafen.archive+zip", 6*time.Hour)
 	_ = file.Close()
 	if err != nil {
@@ -429,7 +364,7 @@ func (out *workspaceMoveOut) move(ctx context.Context, authorization workspaceAu
 		return
 	}
 	_ = response.Body.Close()
-	history, err := out.sendHistoryTo(ctx, code, origin, "/history", workspaceID, bundlePath)
+	history, err := out.sendHistoryTo(ctx, code, origin, "/history", workspaceID, bundlePath, named)
 	if err != nil {
 		fail("send", err)
 		return
@@ -453,8 +388,8 @@ func (out *workspaceMoveOut) move(ctx context.Context, authorization workspaceAu
 		return
 	}
 	response, err = workspaceMoveAsk(ctx, code, origin, http.MethodPost, "/finish",
-		workspaceMoveFinishInput{SHA256: sent.SHA256, History: history, People: people, Members: members,
-			HistoryFiles: historyFiles, Access: access}, "", time.Minute)
+		workspaceMoveFinishInput{SHA256: sent.SHA256, History: history, People: append(people, named.people()...), Members: members,
+			HistoryFiles: historyFiles, Access: access, From: from}, "", time.Minute)
 	if err != nil {
 		fail("bring-in", err)
 		return

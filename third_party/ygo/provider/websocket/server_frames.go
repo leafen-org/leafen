@@ -47,14 +47,19 @@ func (s *Server) SendServerFrame(room string, tag uint64, payload string) error 
 		targets = append(targets, p)
 	}
 	rm.mu.Unlock()
-	data := encoding.EncodeBytes(func(enc *encoding.Encoder) {
-		enc.WriteVarUint(tag)
-		enc.WriteVarString(payload)
-	})
+	data := serverFrame(tag, payload)
 	for _, p := range targets {
 		p.write(data)
 	}
 	return nil
+}
+
+// serverFrame is a frame of the embedding application's own.
+func serverFrame(tag uint64, payload string) []byte {
+	return encoding.EncodeBytes(func(enc *encoding.Encoder) {
+		enc.WriteVarUint(tag)
+		enc.WriteVarString(payload)
+	})
 }
 
 // BroadcastStateless sends a server-originated Stateless (tag 5) message to
@@ -62,27 +67,42 @@ func (s *Server) SendServerFrame(room string, tag uint64, payload string) error 
 // to a peer's stateless message, for instance. A room that isn't resident is
 // ErrRoomNotFound. (Leafen fork.)
 func (s *Server) BroadcastStateless(room, payload string) error {
+	_, err := s.SendStatelessTo(room, payload, func(any) bool { return true })
+	return err
+}
+
+// SendStatelessTo is BroadcastStateless for the peers to says of alone, by the
+// identity each came with (ConnectionConfig.Identity), and says how many it
+// went to. It is for a server whose Authorize gives the identity, as it stands
+// from before the peer is in the room; one a token changes later (OnTokenAuth)
+// is read as it was or as it is. (Leafen fork.)
+func (s *Server) SendStatelessTo(room, payload string, to func(identity any) bool) (int, error) {
 	select {
 	case <-s.shutdownCh:
-		return ErrServerShutdown
+		return 0, ErrServerShutdown
 	default:
 	}
 	s.rmu.RLock()
 	rm, ok := s.rooms[room]
 	s.rmu.RUnlock()
 	if !ok {
-		return ErrRoomNotFound
+		return 0, ErrRoomNotFound
 	}
 	<-rm.ready
 	if rm.loadErr != nil {
-		return ErrRoomNotFound
+		return 0, ErrRoomNotFound
 	}
 	rm.mu.Lock()
 	targets := make([]*peer, 0, len(rm.peers))
 	for p := range rm.peers {
-		targets = append(targets, p)
+		if to(p.identity) {
+			targets = append(targets, p)
+		}
 	}
 	rm.mu.Unlock()
+	if len(targets) == 0 {
+		return 0, nil
+	}
 	data := encoding.EncodeBytes(func(enc *encoding.Encoder) {
 		enc.WriteVarUint(msgStateless)
 		enc.WriteVarString(payload)
@@ -90,5 +110,5 @@ func (s *Server) BroadcastStateless(room, payload string) error {
 	for _, p := range targets {
 		p.write(data)
 	}
-	return nil
+	return len(targets), nil
 }

@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 
-	"leafen.org/leafen/internal/messenger/realtime"
+	"leafen.org/leafen/internal/meant"
+	"leafen.org/leafen/internal/messenger/listdoc"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// mostShared is how many people or channels one call gives a canvas or a
-// list to, as Slack's.
+// mostShared is how many people or channels one call gives a canvas or a list
+// to.
 const mostShared = 20
 
 // givenByID is a canvas or a list as a person may open it, and what they may
@@ -32,8 +33,10 @@ func (w *web) givenByID(ctx context.Context, me caller, id string) (store.File, 
 }
 
 // shared reads whom a call names: people (user_ids) or channels
-// (channel_ids), never both. A direct message takes a canvas or a list by its people.
-func (w *web) shared(ctx context.Context, me caller, call *slackapi.Call) ([]store.FileGrant, error) {
+// (channel_ids), never both. A direct message is given a canvas or a list by
+// its people; what a tab at its top gave it is taken back by its own ID
+// (taking), by whoever is in it.
+func (w *web) shared(ctx context.Context, me caller, call *slackapi.Call, taking bool) ([]store.FileGrant, error) {
 	users, err := names(call, "user_ids")
 	if err != nil {
 		return nil, err
@@ -57,7 +60,8 @@ func (w *web) shared(ctx context.Context, me caller, call *slackapi.Call) ([]sto
 	}
 	for _, id := range channels {
 		channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, id)
-		if errors.Is(err, store.ErrNotFound) || (err == nil && channel.Kind != "public" && channel.Kind != "private") {
+		talk := err == nil && channel.Kind != "public" && channel.Kind != "private"
+		if errors.Is(err, store.ErrNotFound) || (talk && !(taking && channel.IsMember)) {
 			return nil, slackapi.Refuse("channel_not_found")
 		} else if err != nil {
 			return nil, err
@@ -88,11 +92,11 @@ func (w *web) accessSet(ctx context.Context, me caller, file store.File, access 
 		return w.givenAccess(ctx, me, file, func(writer *store.Writer) error { return writer.SetFileEveryone(file.PK, level, comments) })
 	}
 	if file.Home != 0 && level != "owner" && me.app != "" {
-		// To an app a channel's own canvas is its members' alone, as Slack
-		// answers; a person gives it to others from its window, as there.
+		// To an app a channel's own canvas is its members' alone, as the Web
+		// API answers; a person gives it to others from its window.
 		return nil, slackapi.Refuse("canvas_not_found")
 	}
-	grants, err := w.shared(ctx, me, call)
+	grants, err := w.shared(ctx, me, call, false)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +109,13 @@ func (w *web) accessSet(ctx context.Context, me caller, file store.File, access 
 		}
 		return w.givenAccess(ctx, me, file, func(writer *store.Writer) error { return writer.SetFileOwner(file.PK, grants[0].User) })
 	}
+	// The items of a list these people were just named in, told to them now.
+	items, err := names(call, "item_ids")
+	if err != nil || len(items) > listdoc.MostRows {
+		return nil, slackapi.Refuse("invalid_arguments")
+	}
 	return w.givenAccess(ctx, me, file, func(writer *store.Writer) error {
+		people := []int64{}
 		for _, grant := range grants {
 			if grant.User == file.User && grant.User != 0 {
 				continue
@@ -114,8 +124,9 @@ func (w *web) accessSet(ctx context.Context, me caller, file store.File, access 
 			if err := writer.GrantFile(file.PK, grant); err != nil {
 				return err
 			}
+			people = append(people, grant.User)
 		}
-		return nil
+		return w.tellGivenItems(writer, me, file, items, people)
 	})
 }
 
@@ -128,7 +139,7 @@ func (w *web) accessDelete(ctx context.Context, me caller, file store.File, call
 	if flag(call, "everyone") {
 		return w.givenAccess(ctx, me, file, func(writer *store.Writer) error { return writer.SetFileEveryone(file.PK, "", false) })
 	}
-	grants, err := w.shared(ctx, me, call)
+	grants, err := w.shared(ctx, me, call, true)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +161,7 @@ func (w *web) givenAccess(ctx context.Context, me caller, file store.File, chang
 		return nil, err
 	}
 	w.canvases.recheck(file.ID)
-	w.live.SendWatching(file.ID, w.live.Watchers(file.ID), realtime.Event{"type": "file_access_changed", "file_id": file.ID})
+	w.live.SendWatching(file.ID, w.live.Watchers(file.ID), fileEvent(fileEventWire{Type: fileAccessChangedEvent, FileID: file.ID}))
 	w.announceGiven(ctx, me, file)
 	return slackapi.Result{}, nil
 }
@@ -176,31 +187,32 @@ func (asked *question) limited() error {
 	if err != nil {
 		return err
 	}
-	asked.to = quoted(file.Title)
+	asked.on(titled(file.Title))
 	if flag(asked.call, "owner_only") {
-		asked.add("공유할 수 있는 사람: 소유자만", "Who can share it: only its owner")
+		asked.tell(meant.MessengerOnlyOwnerShares)
 	} else {
-		asked.add("공유할 수 있는 사람: 편집할 수 있는 모두", "Who can share it: everyone who can edit it")
+		asked.tell(meant.MessengerEditorsShare)
 	}
 	return nil
 }
 
 // sharing is whom a canvas or a list is given to, as its windows show it.
-func (w *web) sharing(ctx context.Context, me caller, grants []store.FileGrant, people map[int64]store.Person) (users, channels []map[string]any) {
-	users, channels = []map[string]any{}, []map[string]any{}
+func (w *web) sharing(ctx context.Context, me caller, grants []store.FileGrant, people map[int64]store.Person) (users []givenUserWire, channels []givenChannelWire) {
+	users, channels = []givenUserWire{}, []givenChannelWire{}
+	conversations := []int64{}
+	for _, grant := range grants {
+		conversations = append(conversations, grant.Conversation)
+	}
+	reads, _ := me.data.ReadableIDs(ctx, me.user.PK, conversations)
 	for _, grant := range grants {
 		if person, ok := people[grant.User]; ok {
-			users = append(users, map[string]any{"id": person.ID, "access": grant.Level()})
+			users = append(users, givenUserWire{ID: person.ID, Access: grant.Level()})
 		}
 		if grant.Conversation == 0 {
 			continue
 		}
 		// A channel the caller doesn't read is only counted.
-		shown := map[string]any{"access": grant.Level()}
-		if channel, err := me.data.ChannelByPK(ctx, me.user.PK, grant.Conversation); err == nil && (channel.IsMember || channel.Kind == "public") {
-			shown["id"] = channel.ID
-		}
-		channels = append(channels, shown)
+		channels = append(channels, givenChannelWire{ID: reads[grant.Conversation], Access: grant.Level()})
 	}
 	return users, channels
 }
@@ -209,7 +221,7 @@ func (w *web) sharing(ctx context.Context, me caller, grants []store.FileGrant, 
 // about it changed besides what is in it; their screens read it again.
 func (w *web) announceGiven(ctx context.Context, me caller, file store.File) {
 	if accounts, err := me.data.FileAccounts(ctx, file.PK); err == nil {
-		changed := realtime.Event{"type": "file_change", "file_id": file.ID, "file": map[string]any{"id": file.ID}, "event_ts": store.TS(w.now().UnixMicro())}
+		changed := fileEvent(w.fileSaid(fileChangeEvent, file.ID))
 		w.placeFileEvent(ctx, me.data, file, me.workspace.ID, nil, changed)
 		w.live.Send(accounts, changed)
 		w.tellServers(ctx, me.data, file.ID, changed)

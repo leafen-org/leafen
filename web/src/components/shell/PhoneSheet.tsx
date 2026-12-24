@@ -166,7 +166,7 @@ function useShadePress(onClose: () => void, overAnother: () => boolean) {
  * Shown, it holds that layer, which a window, menu or sheet opened after it
  * goes over (sheetLayers.ts).
  */
-function useSheetLayer(zIndex: number | undefined) {
+export function useSheetLayer(zIndex?: number) {
   const parent = useContext(SheetContext);
   const [overLayers] = useState(() => {
     const top = sheetLayerTop(topLayerZIndex() ?? -1);
@@ -206,8 +206,8 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
   plain?: boolean;
   /** The title 17px/700. */
   titleLarge?: boolean;
-  /** A title past its third: "spills" runs on past it uncut, where its letters run wide (the account sheet, "적용할 페이지 위치"); "shares" shares the head by what each part holds (PhoneSheetHeadFit.module.css). */
-  titleFit?: "spills" | "shares";
+  /** "shares" shares the head by what "‹", the title and "완료" each hold (PhoneSheetHeadFit.module.css). */
+  titleFit?: "shares";
   /** Whether it draws its head; a screen that heads itself (with its own "‹") says false. */
   head?: boolean;
   /** Its name for assistive technology, when the title is not text alone. */

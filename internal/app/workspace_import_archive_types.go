@@ -8,6 +8,8 @@ type workspaceImportArchiveStage struct {
 	TotalItems int
 	Pages      int
 	Losses     []workspaceBundleLoss
+	// MissingFiles is what the bundle's records named and it doesn't hold.
+	MissingFiles *workspaceImportAbsentFiles
 }
 
 // workspaceImportArchivePages is the pages a bundle brings, its database pages
@@ -125,6 +127,8 @@ type workspaceImportStagedComment struct {
 	// of the person not paired who wrote it (imported_comment_authors.go).
 	AuthorID   string `json:"authorId,omitempty"`
 	KeptAuthor string `json:"keptAuthor,omitempty"`
+	// Waits says its block is on another page, where it goes once the import is done.
+	Waits bool `json:"waits,omitempty"`
 }
 
 type workspaceImportStagedTemplate struct {
@@ -141,6 +145,8 @@ type workspaceImportStagedTemplate struct {
 	IsDefault     bool            `json:"isDefault"`
 	Position      string          `json:"position"`
 	CreatedAt     string          `json:"createdAt"`
+	// SubPageIDs are its page's sub-pages, made before it.
+	SubPageIDs []string `json:"subPageIds,omitempty"`
 	// The look of its page (workspace_archive_page_look.go).
 	workspaceImportStagedPageLook
 }
@@ -260,6 +266,14 @@ type archiveDataSourceValue struct {
 	DependencyBinding *archiveDependencyBinding `json:"dependencyBinding,omitempty"`
 	// StarterIdentity is what it was made as (data_source_starter_identity.go).
 	StarterIdentity *archiveDataSourceStarterIdentity `json:"starterIdentity,omitempty"`
+	// PageLayout is how its database's pages are laid out
+	// (workspace_import_archive_page_layout.go).
+	PageLayout json.RawMessage `json:"pageLayout,omitempty"`
+	// Sprints are the sprints its tasks run in, and DeletedDatabase the
+	// trash's record of the deleted database it is the first data source of
+	// (workspace_import_archive_database_settings.go).
+	Sprints         json.RawMessage `json:"sprints,omitempty"`
+	DeletedDatabase json.RawMessage `json:"deletedDatabase,omitempty"`
 	// CustomEmoji is its workspace emoji icon's picture, in a page's archive
 	// (workspace_archive_custom_emoji_icon.go).
 	CustomEmoji *archiveCustomEmojiPicture `json:"customEmoji,omitempty"`

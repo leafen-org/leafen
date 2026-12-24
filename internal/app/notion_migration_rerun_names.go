@@ -33,9 +33,18 @@ func notionMigrationNameFollows(app core.App, payload notionImportJobPayload, so
 // what has one of them takes the name a run gives it now; any other name is
 // one a person gave in Leafen, and stays. A column a run made for a Notion
 // property elsewhere goes by it too (notion_migration_rerun_column_names.go).
+// Names that read the same are one name (comparedText).
 func notionMigrationGivenNameFollows(current, name string, given map[string]bool) bool {
-	current = strings.TrimSpace(current)
-	return current != strings.TrimSpace(name) && given[current]
+	current = comparedText(strings.TrimSpace(current))
+	if current == comparedText(strings.TrimSpace(name)) {
+		return false
+	}
+	for known, gave := range given {
+		if gave && comparedText(known) == current {
+			return true
+		}
+	}
+	return false
 }
 
 // syncNotionMigrationDatabaseTitle gives a database made before Notion's new

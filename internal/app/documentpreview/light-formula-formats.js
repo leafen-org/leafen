@@ -1,8 +1,7 @@
-// The number format a formula's value is shown in where its cell has none of its own ("General"), as Google Sheets and
-// its file viewer show one: a date function's a date, a cell's or a range's that of the cells it takes the value from,
-// and a sum's that of what is added — a date less a date is a number of days, and what is multiplied or divided is plain.
-// Where that isn't sure, as for a range of cells in several formats, it is plain: a number shown as a date it isn't is
-// worse than one shown as it is.
+// The number format a formula's value is shown in where its cell has none of its own ("General"): a date function's a
+// date, a cell's or a range's that of the cells it takes the value from, and a sum's that of what is added — a date
+// less a date is a number of days, and what is multiplied or divided is plain. Where that isn't sure, as for a range
+// of cells in several formats, it is plain: a number shown as a date it isn't is worse than one shown as it is.
 import { piecesOf, placeOf } from "./light-formula-refs.js";
 
 const OF_A_DAY = { today: "day", date: "day", edate: "day", eomonth: "day", workday: "day", "workday.intl": "day", now: "moment", time: "hour" };

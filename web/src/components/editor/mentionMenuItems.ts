@@ -152,8 +152,7 @@ function mentionDateDistance(typed: { date: string; withTime: boolean }, now: Da
   const minutes = typed.withTime ? (new Date(typed.date).getTime() - now.getTime()) / 60_000 : days * 1440;
   const size = Math.abs(minutes);
   const [unit, length] = DISTANCE_UNITS.filter(([, unitLength]) => size >= unitLength).pop() ?? DISTANCE_UNITS[0];
-  const distance = blockItemText(`mention.distance${unit}`, { count: Math.max(1, Math.round(size / length)) });
-  return blockItemText(minutes > 0 ? "mention.fromNow" : "mention.ago", { distance });
+  return blockItemText(`mention.${minutes > 0 ? "from" : "ago"}${unit}`, { count: Math.max(1, Math.round(size / length)) });
 }
 
 // The languages whose reminder on a day of next week names its date ("Remind

@@ -6,6 +6,8 @@
 // Firefox read it a moment later, and the desktop app's save panel comes
 // between. An address taken back at once saves nothing there, so it is kept
 // a while before its memory is let go.
+import { asName } from "@leafen/shared-web/countedWords";
+
 const KEPT_MS = 40_000;
 
 /** Saves words as a file named so, of the type given. */
@@ -23,5 +25,5 @@ const cell = (word: string) => `"${word.replace(/"/g, '""').replace(/^([=+\-@])/
 
 /** Saves rows as a CSV file a spreadsheet opens with its letters intact. */
 export function saveAsCsv(name: string, rows: string[][]) {
-  saveAsFile(name, `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}`, "text/csv");
+  saveAsFile(name, `\uFEFF${rows.map((row) => row.map((words) => cell(asName(words))).join(",")).join("\r\n")}`, "text/csv");
 }

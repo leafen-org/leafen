@@ -5,7 +5,6 @@ import (
 	"errors"
 	"maps"
 	"slices"
-	"strings"
 	"time"
 
 	"leafen.org/leafen/internal/messenger/slackexport"
@@ -44,7 +43,14 @@ func (imports *importer) bring(ctx context.Context, data *store.Store, one *stor
 	}
 	workspace := workspaces[at]
 	carry := &carrier{org: one.Org, users: map[string]store.User{}, channels: map[string]store.Made{}, origin: w.origin(), place: workspace, canvases: map[string]string{},
-		canvasIDs: map[string]string{}}
+		canvasIDs: map[string]string{}, apps: export.Apps(), groups: map[string]bool{}}
+	groups, err := data.Usergroups(ctx, one.Org, true)
+	if err != nil {
+		return err
+	}
+	for _, group := range groups {
+		carry.groups[group.ID] = true
+	}
 	canvases, err := export.Canvases()
 	if err != nil {
 		return err
@@ -97,12 +103,42 @@ func (imports *importer) bring(ctx context.Context, data *store.Store, one *stor
 }
 
 // people makes whoever of the export has no one here a name, and the bots
-// that wrote.
+// that wrote. One who came as a name before and is someone here now has what
+// they wrote then too: the ID they had on Slack says it was them.
 func (imports *importer) people(ctx context.Context, data *store.Store, one store.Import, plan *importPlan, export *slackexport.Export, carry *carrier) error {
 	w := imports.web
 	users := map[string]slackexport.User{}
 	for _, user := range export.Users {
 		users[user.ID] = user
+	}
+	brought, err := data.BroughtPeople(ctx, one.SourceTeam)
+	if err != nil {
+		return err
+	}
+	for _, person := range plan.People {
+		before, known := brought[person.ID]
+		if person.As == "" || !known || before.Account || before.ID == person.As || person.Bot {
+			continue
+		}
+		pks := map[string]int64{}
+		if err := data.Write(ctx, func(writer *store.Writer) error {
+			for _, id := range []string{before.ID, person.As} {
+				pk, err := writer.UserNumber(id)
+				if err != nil && !errors.Is(err, store.ErrNotFound) {
+					return err
+				}
+				pks[id] = pk
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		if pks[before.ID] == 0 || pks[person.As] == 0 {
+			continue
+		}
+		if err := w.claimInTurns(ctx, data, store.User{PK: pks[before.ID], ID: before.ID}, store.User{PK: pks[person.As], ID: person.As}); err != nil {
+			return err
+		}
 	}
 	return inTurns(ctx, data, len(plan.People), func(writer *store.Writer, at int) error {
 		person := plan.People[at]
@@ -110,11 +146,13 @@ func (imports *importer) people(ctx context.Context, data *store.Store, one stor
 			return nil
 		}
 		as := person.As
-		if as == "" {
-			var err error
-			if as, err = writer.Brought(one.SourceTeam, person.ID); err != nil {
-				return err
-			}
+		if before := brought[person.ID]; as == "" && !(person.Apart && before.Account) {
+			as = before.ID
+		}
+		own := false
+		if as == "" && carry.place.ID == one.SourceTeam {
+			// This workspace's own export names everyone as they are.
+			as, own = person.ID, true
 		}
 		user, from := store.User{ID: as}, users[person.ID]
 		var err error
@@ -126,6 +164,7 @@ func (imports *importer) people(ctx context.Context, data *store.Store, one stor
 			}
 		}
 		if as == "" {
+			own = false
 			if user, err = writer.ImportedUser(one.Org, person.ID, person.Name, person.Email, from.Profile.Title, person.Bot, w.now()); err != nil {
 				return err
 			}
@@ -134,7 +173,13 @@ func (imports *importer) people(ctx context.Context, data *store.Store, one stor
 		if from.Profile.BotID != "" {
 			carry.users["bot:"+from.Profile.BotID] = user
 		}
-		return writer.Bring(one.SourceTeam, person.ID, "user", user.ID, one.ID)
+		if own {
+			return nil
+		}
+		if err := writer.Bring(one.SourceTeam, person.ID, "user", user.ID, one.ID); err != nil || !person.Said {
+			return err
+		}
+		return writer.Decide(one.SourceTeam, person.ID)
 	}, nil)
 }
 
@@ -294,7 +339,8 @@ func (imports *importer) messages(ctx context.Context, data *store.Store, one *s
 					threads[old.ThreadTS] = true
 				}
 				if !fresh {
-					return nil
+					// Changed on Slack since an earlier export was brought.
+					return writer.RenewOld(old)
 				}
 				added++
 				for _, file := range message.Files {
@@ -345,55 +391,4 @@ func (imports *importer) messages(ctx context.Context, data *store.Store, one *s
 		}
 		return writer.SettleOld(made.PK, newest)
 	})
-}
-
-// writers makes a name for each bot and app that wrote and is no user of
-// the export.
-func (imports *importer) writers(ctx context.Context, data *store.Store, one store.Import, messages []slackexport.Message, carry *carrier) error {
-	for _, message := range messages {
-		if _, ok := carry.writer(message); ok || message.User == slackbotID {
-			continue
-		}
-		key, wanted, bot := message.User, message.User, false
-		name := message.UserProfile.RealName
-		if key == "" {
-			bot = true
-			for _, given := range []string{message.BotID, message.Username} {
-				if key == "" && given != "" {
-					key = "bot:" + given
-				}
-			}
-			name = message.BotProfile.Name
-			if name == "" {
-				name = message.Username
-			}
-		}
-		if key == "" {
-			continue
-		}
-		if name == "" {
-			name = strings.TrimPrefix(key, "bot:")
-		}
-		if err := data.Write(ctx, func(writer *store.Writer) error {
-			as, err := writer.Brought(one.SourceTeam, key)
-			if err != nil {
-				return err
-			}
-			if as != "" {
-				if pk, err := writer.UserNumber(as); err == nil {
-					carry.users[key] = store.User{PK: pk, ID: as}
-					return nil
-				}
-			}
-			user, err := writer.ImportedUser(one.Org, wanted, name, "", "", bot, imports.web.now())
-			if err != nil {
-				return err
-			}
-			carry.users[key] = user
-			return writer.Bring(one.SourceTeam, key, "user", user.ID, one.ID)
-		}); err != nil {
-			return err
-		}
-	}
-	return nil
 }

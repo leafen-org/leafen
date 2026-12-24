@@ -29,7 +29,7 @@ func serveNotionDatabaseRowPageMoveAcross(
 		}),
 		SourcePageID: admission.Authority.ContainerPageID, TargetPageID: target.Container.PageID,
 		TargetDataSourceID: target.Container.DataSource, AddsNone: addsNone,
-		Accept: func(string) bool { return true },
+		Accept: func(databaseRowPageMoveDroppedProperty) bool { return true },
 	}, databaseRowPageMoveAccess{
 		row: func(txApp core.App) (databaseRowPageAuthority, error) {
 			current, err := authorizeNotionDatabaseRowPageCurrent(txApp, identity, rowID, permissionWorkspaceWrite)

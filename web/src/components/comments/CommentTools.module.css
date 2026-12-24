@@ -1,8 +1,8 @@
 /* A comment field's tools — 📎, @ and send: 24px, 6px round, 6px apart. The
-   📎 and @ marks are 20px in icoSec on a hover tint; the send is a round mark
-   with its arrow cut out filling its button (SendCircleIcon) — icoSec at 40%
-   while there is nothing to send, then blue, on a blue tint when pointed at
-   (caBluBacIntTra: light #0079e413, dark #4499ff1e). */
+   📎 and @ marks are 20px in the soft icon grey on a hover tint; the send is a
+   round mark with its arrow cut out filling its button (SendCircleIcon) — that
+   grey at 40% while there is nothing to send, then blue, on a blue tint when
+   pointed at (light #0079e413, dark #4499ff1e). */
 .tool {
   display: inline-flex;
   flex: none;

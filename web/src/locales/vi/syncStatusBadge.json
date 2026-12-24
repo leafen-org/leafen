@@ -2,7 +2,7 @@
   "status": {
     "loadingScreen": "Đang tải màn hình…",
     "openingFromCache": "Đang mở từ bộ nhớ đệm cục bộ…",
-    "synced": "Đã đồng bộ hóa",
+    "synced": "Đã đồng bộ",
     "usingOfflineCache": "Đang sử dụng bộ nhớ đệm ngoại tuyến",
     "retryAfterReconnect": "Sẽ thử lại sau khi kết nối lại",
     "offlineChangesSaved": "Đã lưu thay đổi ngoại tuyến",
@@ -17,24 +17,24 @@
     "linkedDatabaseAdded": "Đã thêm cơ sở dữ liệu được liên kết",
     "databaseStartFailed": "Không thể chuyển trang thành cơ sở dữ liệu",
     "pageContent": "Nội dung trang",
-    "pageContentPlaceholder": "Nhập nội dung…"
+    "pageContentPlaceholder": "Nhập nội dung"
   },
   "collaboration": {
     "connecting": "Đang kết nối cộng tác trực tiếp…",
     "connected": "Đã kết nối cộng tác trực tiếp",
     "disconnected": "Đã ngắt kết nối cộng tác — thay đổi cục bộ được giữ lại trên thiết bị này",
-    "storageError": "Việc lưu cộng tác đang tạm dừng do vấn đề dung lượng lưu trữ của máy chủ — các thay đổi được giữ trong bản sao khôi phục trên thiết bị này và sẽ tự động được thử lại.",
-    "storageRecovered": "Dung lượng lưu trữ của máy chủ đã được khôi phục và các thay đổi cộng tác đang chờ xử lý đã được tự động lưu.",
+    "storageError": "Việc lưu cộng tác đang tạm dừng do sự cố ở kho lưu trữ của máy chủ — các thay đổi được giữ trong bản sao khôi phục trên thiết bị này và sẽ tự động được thử lại.",
+    "storageRecovered": "Kho lưu trữ của máy chủ đã hoạt động trở lại và các thay đổi cộng tác đang chờ đã được tự động lưu.",
     "recoveryFailed": "Không thể lưu bản sao khôi phục trên thiết bị này — các thay đổi của bạn chưa được lưu vào đó. Thao tác này sẽ không tự động thử lại, vì vậy hãy sao chép nội dung của bạn để giữ lại."
   },
   "restored": {
     "title": "Dữ liệu máy chủ đã thay đổi",
     "cause": {
-      "restore": "Máy chủ đã được khôi phục từ bản sao lưu vào {{when}}.",
-      "undo": "Bản khôi phục của máy chủ đã bị hoàn tác vào {{when}}.",
-      "takeover": "Máy chủ dự phòng hoặc bản sao đã tiếp nhận dữ liệu của máy chủ vào {{when}}.",
+      "restore": "Vào {{when}}, máy chủ đã được khôi phục từ bản sao lưu.",
+      "undo": "Một lần khôi phục máy chủ đã được hoàn tác vào {{when}}.",
+      "takeover": "Máy chủ dự phòng hoặc bản sao đã tiếp quản dữ liệu của máy chủ vào {{when}}.",
       "move": "Dữ liệu của một máy chủ khác đã được chuyển sang máy chủ này vào {{when}}.",
-      "reset": "Chủ sở hữu máy chủ đã đặt lại máy chủ thành một máy chủ trống vào {{when}}.",
+      "reset": "Vào {{when}}, chủ sở hữu máy chủ đã đặt lại máy chủ thành một máy chủ trống.",
       "unknown": "Dữ liệu của máy chủ đã thay đổi vào {{when}}: được khôi phục từ bản sao lưu hoặc được thay bằng dữ liệu của máy chủ khác."
     },
     "causeUnread": "Máy chủ đã được khôi phục từ bản sao lưu hoặc được thay thế bằng một máy chủ khác.",
@@ -51,8 +51,8 @@
   },
   "disconnected": "Mất kết nối · Thay đổi sẽ được gửi khi bạn trực tuyến trở lại",
   "disconnectedReadOnly": "Mất kết nối · Đang kết nối lại",
-  "addressGone": "Địa chỉ này không còn kết nối được tới Leafen · Các thay đổi được giữ trên thiết bị này và sẽ được gửi đến địa chỉ mới khi bạn nhập địa chỉ đó vào thanh ở trên cùng",
-  "addressGoneReadOnly": "Địa chỉ này không còn kết nối được tới Leafen · Nhập địa chỉ mới vào thanh ở trên cùng để tiếp tục ở đó",
+  "addressGone": "Địa chỉ này không còn kết nối được tới Leafen · Các thay đổi được giữ trên thiết bị này và sẽ được gửi đến địa chỉ mới khi bạn nhập địa chỉ đó vào dải ở trên cùng",
+  "addressGoneReadOnly": "Địa chỉ này không còn kết nối được tới Leafen · Nhập địa chỉ mới vào dải ở trên cùng để tiếp tục ở đó",
   "disconnectedPending_other": "Mất kết nối · Các thay đổi được lưu trên thiết bị này và sẽ được gửi khi bạn trực tuyến trở lại",
   "serverMovedPending_other": "Dữ liệu của máy chủ này đã được chuyển sang máy chủ khác · Các thay đổi chỉ có trên thiết bị này và sẽ không được lưu",
   "serverPausedPending_other": "Máy chủ này hiện không nhận thay đổi · Các thay đổi được lưu trên thiết bị này và sẽ được gửi khi máy chủ nhận lại",
@@ -61,30 +61,42 @@
   "retry": "Thử lại",
   "retrying": "Đang kiểm tra…",
   "dismiss": "Đóng",
-  "refusedEdits": "Bạn không thể chỉnh sửa trang này nữa, nên các thay đổi được thực hiện ở đây mà không thể gửi đã bị xóa. Hãy sao chép trang ở trạng thái tại đây để giữ lại chúng.",
+  "refusedEdits": "Bạn không thể chỉnh sửa trang này nữa, nên các thay đổi được thực hiện ở đây mà không thể gửi đã bị xóa. Hãy sao chép trang như đã có ở đây để giữ lại chúng.",
   "keptChangeRefused": "Máy chủ không chấp nhận một thay đổi được lưu trên thiết bị này nên thay đổi đó đã bị xóa khỏi đây.",
   "dlpRefusedEdits": "Chính sách phòng chống mất dữ liệu của tổ chức bạn chặn một cụm từ nhạy cảm trong nội dung bạn viết nên trang này không được lưu. Bỏ cụm từ đó đi thì trang sẽ được lưu; cho đến lúc đó, trang chỉ nằm trên thiết bị này.",
   "dlpRefusedEditsInLine": "Chính sách phòng chống mất dữ liệu của tổ chức bạn chặn một cụm từ nhạy cảm trong dòng bắt đầu bằng “{{line}}” nên trang này không được lưu. Bỏ cụm từ đó khỏi dòng ấy thì trang sẽ được lưu; cho đến lúc đó, trang chỉ nằm trên thiết bị này.",
-  "heldNotice": "Chưa lưu · Trang này có một thuật ngữ bị tổ chức của bạn chặn",
+  "heldNotice": "Chưa lưu · Trang này có một cụm từ bị tổ chức của bạn chặn",
   "heldShowNotice": "Xem thông báo",
   "lockRefusedKept": "Các thay đổi được thực hiện ở đây nhưng không thể gửi đi đã bị xóa. Hãy sao chép nội dung bạn đã viết để giữ lại.",
   "lockRefusedFormHeld": "Các thay đổi của bạn trên biểu mẫu vẫn còn trong trình tạo biểu mẫu. Sau khi hết khóa, chúng sẽ được lưu ngay khi bạn thay đổi biểu mẫu lần nữa hoặc chuyển sang trang khác.",
   "unsavedChanges": "Không thể giữ thay đổi của bạn trên thiết bị này nên nó chưa được lưu. Hãy để tab này mở — thay đổi sẽ được gửi lại khi máy chủ hoặc thiết bị này nhận được.",
-  "storeUnread": "Những gì được giữ trên thiết bị này hiện không thể đọc được · Các thay đổi mới được lưu trực tiếp lên máy chủ, và bất kỳ thay đổi nào được giữ ở đây sẽ được gửi đi khi có thể đọc được.",
+  "storeUnread": "Những gì được giữ trên thiết bị này hiện không thể đọc được · Các thay đổi mới được lưu trực tiếp lên máy chủ, và bất kỳ thay đổi nào được giữ ở đây sẽ được gửi đi khi có thể đọc được",
   "copyRefusedEdits": "Sao chép",
-  "refusedEditsCopied": "Đã sao chép trang ở trạng thái tại đây",
-  "refusedEditsNotCopied": "Không thể sao chép trang ở trạng thái tại đây",
+  "refusedEditsCopied": "Đã sao chép trang như đã có ở đây",
+  "refusedEditsNotCopied": "Không thể sao chép trang như đã có ở đây",
+  "pageGoneText": "Không thể lưu nội dung bạn viết bắt đầu bằng “{{line}}”. Trang chứa nội dung đó đã bị xóa, hoặc bạn không còn mở được trang.",
+  "pageClosedText": "Không thể lưu nội dung bạn viết bắt đầu bằng “{{line}}”. Trang chứa nội dung đó đang ở trong Thùng rác, hoặc bạn không còn chỉnh sửa được trang.",
+  "pageRefusedText": "Không thể lưu nội dung bạn viết bắt đầu bằng “{{line}}”. Trang đã thay đổi trong lúc đó, nên máy chủ không nhận nội dung này.",
+  "pagesGoneText_other": "Không thể lưu nội dung bạn viết trên {{count}} trang, bắt đầu bằng “{{line}}”. Các trang này đã bị xóa, hoặc bạn không còn chỉnh sửa được.",
+  "pageGoneTextKept": "Nội dung này được giữ trên thiết bị này cho đến khi bạn sao chép.",
+  "pageGoneTextCopyFirst": "Hãy sao chép nội dung này trước khi đóng thông báo.",
+  "writtenWordsCopied": "Đã sao chép những gì bạn viết",
+  "writtenWordsNotCopied": "Không thể sao chép nội dung bạn viết",
   "dlpHeldEditsCopied": "Đã sao chép trang ở trạng thái hiện tại",
   "dlpHeldEditsNotCopied": "Không thể sao chép trang ở trạng thái hiện tại",
   "pageBusy": {
     "copying": "Trang này đang được sao chép nên tạm thời không thể chỉnh sửa. Bạn có thể chỉnh sửa lại khi quá trình sao chép hoàn tất.",
-    "moving": "Các thành phần nội dung của trang này đang được di chuyển nên tạm thời không thể chỉnh sửa. Bạn có thể chỉnh sửa lại khi hoàn tất.",
+    "moving": "Các khối của trang này đang được di chuyển nên tạm thời không thể chỉnh sửa. Bạn có thể chỉnh sửa lại khi hoàn tất.",
+    "replacing": "Nội dung của trang này đang được thay bằng Markdown đã nhập nên tạm thời không thể chỉnh sửa. Bạn có thể chỉnh sửa lại khi hoàn tất.",
+    "adding": "Một văn bản dài đã nhập vẫn đang được thêm vào trang này nên chưa thể nhân bản trang. Hãy thử lại khi văn bản đã được thêm đầy đủ.",
     "wiki": "Trang này đang được chuyển đổi sang hoặc từ wiki nên tạm thời không thể chỉnh sửa. Bạn có thể chỉnh sửa lại khi hoàn tất.",
     "deleting": "Trang này đang bị xóa vĩnh viễn",
     "other": "Trang này đang bận với một thay đổi khác nên tạm thời không thể chỉnh sửa. Bạn có thể chỉnh sửa lại khi hoàn tất.",
     "workspaceMoved": "Không gian làm việc của trang này đã được chuyển sang máy chủ khác nên không thể chỉnh sửa tại đây.",
     "workspaceSending": "Không gian làm việc của trang này đang được chuyển sang máy chủ khác nên không thể chỉnh sửa tại đây.",
-    "workspaceMoving": "Trang này đang được di chuyển sang một không gian làm việc khác nên tạm thời không thể mở được. Trang sẽ mở lại khi đã chuyển xong."
+    "workspaceMoving": "Trang này đang được di chuyển sang một không gian làm việc khác nên tạm thời không thể mở được. Trang sẽ mở lại khi đã chuyển xong.",
+    "movingBack": "Hiện chỉ có thể đọc trang này, vì các khối được di chuyển giữa trang này và một trang khác đang bị kẹt khi chuyển về chỗ cũ. Không có gì bị mất. Bạn có thể chỉnh sửa lại khi các khối đã về chỗ cũ; nếu bị kẹt khoảng một ngày, quản trị viên máy chủ có thể giải phóng trang trong Quản trị máy chủ → Bản sao lưu.",
+    "workspaceMovingBack": "Hiện chỉ có thể đọc trang này, vì trang đang bị kẹt khi chuyển về từ không gian làm việc khác. Không có gì bị mất. Bạn có thể chỉnh sửa lại khi trang đã về chỗ cũ; nếu bị kẹt khoảng một ngày, quản trị viên máy chủ có thể giải phóng trang trong Quản trị máy chủ → Bản sao lưu."
   },
   "offlinePill": {
     "label": "Ngoại tuyến",
@@ -96,15 +108,15 @@
     "heldHint": "Nhấn để xem lại thông báo"
   },
   "unsavedMark": {
-    "saving": "Đang lưu...",
+    "saving": "Đang lưu…",
     "lateIn_other": "Chưa được lưu. Sẽ gửi lại sau {{count}} giây.",
     "lateNow": "Chưa được lưu. Đang gửi lại ngay.",
     "tip_other": "{{count}} chỉnh sửa được giữ trên thiết bị này và sẽ được lưu ngay khi máy chủ nhận được chúng.",
     "retryHint": "Nhấn để gửi ngay",
-    "notice_other": "{{count}} chỉnh sửa chưa được lưu · Chúng đang được giữ trên thiết bị này và sẽ được gửi lại cho đến khi được lưu."
+    "notice_other": "{{count}} chỉnh sửa chưa được lưu · Chúng đang được giữ trên thiết bị này và sẽ được gửi lại cho đến khi được lưu"
   },
   "offlineMark": {
-    "title": "Không có kết nối tới máy chủ",
+    "title": "Không có kết nối đến máy chủ",
     "body": "Kết nối lại với máy chủ để sử dụng mọi thứ."
   }
 }

@@ -3,18 +3,18 @@
     "ariaLabel": "متن کی فارمیٹنگ"
   },
   "turnInto": {
-    "label": "میں تبدیل کریں",
+    "label": "اس میں تبدیل کریں",
     "currentText": "عام متن",
-    "multipleTypes": "متعدد اقسام",
+    "multipleTypes": "مختلف اقسام",
     "options": {
       "text": "متن",
       "heading1": "سرخی 1",
       "heading2": "سرخی 2",
       "heading3": "سرخی 3",
       "heading4": "سرخی 4",
-      "toDoList": "ٹو ڈو فہرست",
-      "bulletedList": "بلٹ شدہ فہرست",
-      "numberedList": "نمبر شدہ فہرست",
+      "toDoList": "کاموں کی فہرست",
+      "bulletedList": "بلٹ والی فہرست",
+      "numberedList": "نمبر والی فہرست",
       "toggleList": "ٹوگل فہرست",
       "quote": "اقتباس",
       "callout": "کال آؤٹ",
@@ -24,8 +24,8 @@
   "marks": {
     "bold": "بولڈ",
     "italic": "ترچھا",
-    "underline": "خط کشیدہ",
-    "strikethrough": "خط تنسیخ",
+    "underline": "انڈر لائن",
+    "strikethrough": "اسٹرائیک تھرو",
     "code": "کوڈ",
     "link": "لنک",
     "equation": "مساوات"
@@ -34,12 +34,12 @@
     "color": "متن کا رنگ",
     "bold": "بولڈ",
     "italic": "ترچھا کریں",
-    "underline": "خط کشیدہ کریں",
+    "underline": "انڈر لائن کریں",
     "link": "لنک شامل کریں",
-    "strikethrough": "خط تنسیخ",
-    "code": "کوڈ کے بطور نشان زد کریں",
-    "equation": "مساوات کے بطور نشان زد کریں",
-    "reaction": "منتخب متن پر ردعمل دیں",
+    "strikethrough": "اسٹرائیک تھرو کریں",
+    "code": "کوڈ کے طور پر نشان زد کریں",
+    "equation": "مساوات کے طور پر نشان زد کریں",
+    "reaction": "منتخب متن پر ری ایکشن دیں",
     "suggest": "ترامیم تجویز کریں"
   },
   "comment": {
@@ -81,7 +81,7 @@
   },
   "linkEditor": {
     "ariaLabel": "لنک میں ترمیم کریں",
-    "placeholder": "لنک چسپاں کریں یا صفحات تلاش کریں",
+    "placeholder": "لنک پیسٹ کریں یا صفحات تلاش کریں",
     "urlAriaLabel": "لنک URL",
     "open": "لنک کھولیں",
     "copy": "لنک کاپی کریں",
@@ -95,7 +95,7 @@
     "editPlaceholder": "لنک میں ترمیم کریں یا صفحات تلاش کریں",
     "title": "لنک کا عنوان",
     "removeLink": "لنک ہٹائیں",
-    "webPageLink": "ویب صفحہ سے لنک کریں"
+    "webPageLink": "ویب صفحے سے لنک کریں"
   },
   "clearFormatting": "فارمیٹنگ صاف کریں",
   "more": "مزید",

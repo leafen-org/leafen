@@ -30,7 +30,7 @@ export function useCommenting({ file, doc, select, pages, drawn, zoom, room, off
   room: object;
   /** Nothing is shown to comment on. */
   off: boolean;
-  /** A film: its comments are made at the moment it is at, or on the whole of it, as the original's. */
+  /** A film: its comments are made at the moment it is at, or on the whole of it. */
   timed?: boolean;
 }) {
   // Read with no sign-in, a file's comments are only read (link/LinkFile.tsx): no drive is round it to tell of a failure.
@@ -74,7 +74,7 @@ export function useCommenting({ file, doc, select, pages, drawn, zoom, room, off
     () => new Map(visible.map((comment) => [comment.id, timed ? (moments.rank.get(comment.id) ?? 0) : topOf(marks.get(comment.id))])),
     [visible, marks, timed, moments],
   );
-  /** Opens a comment to read; one at a film's moment takes the film there, as the original's. */
+  /** Opens a comment to read; one at a film's moment takes the film there. */
   const setActive = (id: string | null) => {
     setOpen(id);
     const time = id === null ? undefined : moments.at.get(id);
@@ -97,12 +97,12 @@ export function useCommenting({ file, doc, select, pages, drawn, zoom, room, off
     if (!allowed) return;
     if (draft || picking) return (setDraft(null), setPicking(false));
     if (selected) return begin(selected.draft);
-    // A film takes one at the moment it stops at, as the original's; another kind with no part to pick, one on the whole of it.
+    // A film takes one at the moment it stops at; another kind with no part to pick, one on the whole of it.
     if (timed) return begin({ regions: [{ time: stopFilm() }] });
     if (!select) return begin({ regions: [] });
     setPicking(true);
   };
-  /** A film's comment button's other ways, as the original's ▾: at the moment it is at, or on the whole file. */
+  /** A film's comment button's other ways, behind its ▾: at the moment it is at, or on the whole file. */
   const kinds: MenuItem[] | undefined = timed && allowed
     ? [
         { label: t("comment.withTime"), onSelect: () => begin({ regions: [{ time: stopFilm() }] }) },

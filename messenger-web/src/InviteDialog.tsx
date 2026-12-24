@@ -1,13 +1,14 @@
-// "사용자 초대", as Slack's window: by mail to some addresses, with words of
-// one's own (a line put in as one starts writing, the letters left counted),
-// as a member or a guest of some channels — those one is in suggested — and,
-// a guest, until when; or by one's link (InviteLink.tsx). Closed with
-// something written, it asks.
+// The window "사용자 초대": by mail to some addresses, with words of one's own
+// (a line put in as one starts writing, the letters left counted), as a member
+// or a guest of some channels — those one is in suggested — and, a guest, until
+// when; or by one's link (InviteLink.tsx). Closed with something written, it
+// asks.
 import { useEffect, useState } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
+import { channelChoice } from "./channelMark";
 import { acted } from "./act";
 import { callMethod } from "./api";
 import { Confirm, Over } from "./Confirm";
@@ -17,6 +18,7 @@ import * as I from "./icons";
 import { useGuest } from "./guest";
 import { GuideLink } from "./guide";
 import { LinkSettings, LinkTab, type Link } from "./InviteLink";
+import type { InviteSent } from "./invitesWire.generated";
 import { broadcast, useLive } from "./liveBus";
 import { PeoplePicker } from "./PeoplePicker";
 import { ReachLine } from "./ReachLine";
@@ -26,23 +28,24 @@ import { FromServerLink, ServerAccounts } from "./ServerAccounts";
 import { picksIn } from "./sidebar";
 import type { TeamInfo } from "./teamWire.generated";
 import type { Word, Words } from "./words";
+import { labelled } from "./namesSaid";
 
-// As Slack's window offers them: a member, or a guest of the channels picked —
-// one of a single channel unless let into more.
+// A member, or a guest of the channels picked — one of a single channel unless
+// let into more.
 type Kind = "member" | "multi_channel_guest";
 const KINDS: [Kind, Word, Word][] = [
   ["member", "roleMember", "roleMemberAbout"],
   ["multi_channel_guest", "roleGuest", "roleGuestAbout"],
 ];
-// The most an inviter writes, as Slack's window counts it down.
+// The most an inviter writes, which the window counts down.
 const MOST_WORDS = 560;
-// How long a guest stays one, as Slack's "만료 날짜 설정" offers it.
+// How long a guest stays one, as "만료 날짜 설정" offers it.
 const GUEST_TIMES: [string, Word][] = [["", "guestNoLimit"], ["7", "guestDays7"], ["30", "guestDays30"], ["60", "guestDays60"], ["custom", "guestCustom"]];
 // How many of one's channels are suggested.
 const SUGGESTED = 3;
 // An invitation made; its link, to hand over oneself, where the server mails
 // nothing, or mails it without its link (mailed), having no public address.
-export type Sent = { email: string; ok: boolean; error?: string; link?: string; mailed?: boolean; requested?: boolean };
+export type Sent = InviteSent;
 type Place = { id: string; name: string; isPrivate?: boolean; latest?: number };
 
 /** Opens as anything asks for it (open_invite) — for a guest, who invites
@@ -63,8 +66,8 @@ export function Invites(props: {
   return <InviteDialog {...props} channels={picksIn(props.picks, props.every, props.place)} given={open} emails={emails} onClose={() => setOpen(null)} />;
 }
 
-// When a guest stops being one: the end (11:59 p.m., as Slack's window says)
-// of the day some days on, or of the day picked; 0 for never.
+// When a guest stops being one: the end (11:59 p.m., which the window says) of
+// the day some days on, or of the day picked; 0 for never.
 function guestUntil(choice: string, day: string): number {
   const end = choice === "custom" ? (day ? new Date(`${day}T23:59:00`) : null) : choice ? new Date() : null;
   if (!end) return 0;
@@ -79,12 +82,12 @@ function InviteDialog(props: {
 }) {
   const { t, workspace } = props;
   const [tab, setTab] = useState<"mail" | "link">("mail");
-  // One's link with its settings open (Slack's "초대 설정"), and as they left it.
+  // One's link with its settings open ("초대 설정"), and as they left it.
   const [settings, setSettings] = useState<Link | null>(null);
   const [kept, setKept] = useState<Link | undefined>();
   // The server's accounts to pick from (ServerAccounts.tsx), open over it.
   const [fromServer, setFromServer] = useState(false);
-  // The addresses taken, each a chip as Slack's, and what is being typed.
+  // The addresses taken, each a chip, and what is being typed.
   const [chips, setChips] = useState<string[]>(() => splitAddresses(props.emails ?? ""));
   const [emails, setEmails] = useState("");
   const [message, setMessage] = useState("");
@@ -135,11 +138,11 @@ function InviteDialog(props: {
     });
     setGoing(false);
     if (!answer.ok) return;
-    const left = (answer.invites as Sent[]).filter((one) => !one.ok);
-    const byHand = (answer.invites as Sent[]).filter((one) => one.link);
+    const left = answer.invites.filter((one) => !one.ok);
+    const byHand = answer.invites.filter((one) => one.link);
     if (byHand.length > 0) return setLinks(byHand);
     const went = addresses.length - left.length;
-    const asked = (answer.invites as Sent[]).some((one) => one.requested);
+    const asked = answer.invites.some((one) => one.requested);
     if (went > 0) props.say(t(asked ? "invitesAsked" : "invitesSent", { count: went }));
     if (left.length === 0) return props.onClose();
     // What wasn't invited stays to be looked at.
@@ -147,7 +150,7 @@ function InviteDialog(props: {
     setChips(left.map((one) => one.email));
     setEmails("");
   };
-  // As Slack's: a member whose invitations an administrator approves asks for them.
+  // A member whose invitations an administrator approves asks for them.
   const asking = !props.admin && (approval || guest);
   const title = t(asking ? "inviteAskTo" : "inviteTo", { workspace });
   if (settings) {
@@ -182,20 +185,20 @@ function InviteDialog(props: {
         ) : (
           <div className="m-invite-mail">
             <div className="m-invite-field">
-              {/* As Slack's: the label, and at its right where else people come from. */}
+              {/* The label, and at its right where else people come from. */}
               <span className="m-invite-label-row"><span className="m-invite-label">{t("emailAddresses")}</span><FromServerLink t={t} onOpen={() => setFromServer(true)} /></span>
               <EmailChips t={t} chips={chips} typing={emails} autoFocus placeholder={t("inviteEmailsExample", { domain: props.domain || "example.com" })}
                 onChips={(next) => (setRefused([]), setChips(next))} onTyping={(words) => (setRefused([]), setEmails(words))} />
             </div>
             {refused.map((one) => (
-              <small key={one.email} className="m-wf-missing" role="alert">{one.email}: {one.error === "already_in_team" ? t("alreadyHere") : one.error === "user_disabled" ? t("inviteDeactivated") : one.error === "invalid_email" ? t("notAnAddress") : whyWords(t, one.error ?? "")}</small>
+              <small key={one.email} className="m-wf-missing" role="alert">{labelled(one.email, one.error === "already_in_team" ? t("alreadyHere") : one.error === "user_disabled" ? t("inviteDeactivated") : one.error === "invalid_email" ? t("notAnAddress") : whyWords(t, one.error ?? ""))}</small>
             ))}
             <span className="m-invite-words">
               <textarea rows={3} maxLength={MOST_WORDS} value={message} aria-label={t("inviteWords")} placeholder={t("inviteWords")}
                 onFocus={() => (setWriting(true), message || setMessage(opening))} onBlur={() => setWriting(false)} onChange={(event) => setMessage(event.target.value)} />
               {writing && <span className="m-invite-count" aria-hidden="true">{MOST_WORDS - message.length}</span>}
             </span>
-            {/* As Slack's: the link stays, the role list under it. */}
+            {/* The link stays, the role list under it. */}
             <button type="button" className="m-marker-link m-invite-guest" onClick={() => setRoles(true)}>{t("inviteGuest")}</button>
             {roles && (
               <div className="m-invite-as">
@@ -204,7 +207,7 @@ function InviteDialog(props: {
               </div>
             )}
             <div className="m-invite-field m-invite-channels">
-              <span className="m-invite-label"><strong>{t("addToChannels")}</strong>{t(guest ? "requiredWord" : "optionalWord")}</span>
+              <span className="m-invite-label"><strong>{t("addToChannels")}</strong> {t(guest ? "requiredWord" : "optionalWord")}</span>
               {suggested.length > 0 && (
                 <div className="m-invite-suggested">
                   <span>{t("suggestedWord")}</span>
@@ -219,7 +222,7 @@ function InviteDialog(props: {
                 t={t}
                 label={t("addToChannels")}
                 placeholder={t("searchChannels")}
-                choices={props.channels.map(({ id, name }) => ({ id, name: `#${name}` }))}
+                choices={props.channels.map(channelChoice)}
                 picked={channels}
                 onPick={setChannels}
               />

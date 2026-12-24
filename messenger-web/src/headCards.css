@@ -1,6 +1,5 @@
-/* The cards at a channel's beginning (HeadCards.tsx), as Slack's: 180 wide,
-   231 high (264 where they have a line under their names), 16 apart,
-   rounded 12, no edge, 16 and 12 inside, each its own color. */
+/* The cards at a channel's beginning (HeadCards.tsx): 180 wide, 231 high (264 where they have a
+   line under their names), 16 apart, rounded 12, no edge, 16 and 12 inside, each its own color. */
 .m-head-cards {
   display: flex;
   gap: 8px 16px;

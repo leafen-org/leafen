@@ -96,14 +96,16 @@ func (r *durableJobRunner) mapNotionMigrationPeople(job storedJob, payload *noti
 		return true, nil
 	}
 	payload.PeopleContinuation = ""
+	run, err := loadNotionMigration(r.app, job.Owner, job.WorkspaceID, payload.MigrationID)
+	if err != nil {
+		return false, err
+	}
 	// Those it invited are mapped too, to who they become once they join: the
 	// report counts them as invited (peopleInvited), not among the members.
-	invitees := 0
-	for _, target := range mappings {
-		if peopleValueInviteeIDShape(target) {
-			invitees++
-		}
+	if err := rememberInvitedImportedPeople(r.app, job.WorkspaceID, mappings, run.RunStarted); err != nil {
+		return false, err
 	}
+	invitees := len(importedPeopleInviteesNamed(mappings))
 	return false, updateNotionMigrationRunReport(r.app, payload.MigrationID, func(report *notionMigrationRunReport) {
 		report.PeopleMapped += max(result.MappedPeople-invitees, 0)
 		report.PeopleSkippedPages += result.SkippedPages

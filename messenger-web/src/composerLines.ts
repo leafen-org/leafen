@@ -1,14 +1,14 @@
-// The message box's lines, as Slack's: the caret's line made a heading,
-// quote, code block or list item (or plain again), a divider under it,
-// and the keys that change lines —
-// Slack's formatting keys beyond the browser's own ⌘B ⌘I ⌘U, Tab and
+// The message box's lines: the caret's line made a heading, quote, code block
+// or list item (or plain again), a divider under it, and the keys that change
+// lines — the formatting keys beyond the browser's own ⌘B ⌘I ⌘U, Tab and
 // Shift+Tab in a list, and Shift+Enter's next line. The box itself
 // (Composer.tsx) says what it holds after each.
 import { keyboardAnew } from "@leafen/shared-web/keyboardAnew";
 import type { KeyboardEvent } from "react";
 
-import { caretInto, ensureLines, kindOf, lineAt, removeWholeBefore, setIndent, type LineKind } from "./editing";
+import { caretInto, ensureLines, kindOf, lineAt, removeWholeBefore, setIndent, setKindOf, type LineKind } from "./editing";
 import { ownLine } from "./lineBreaks";
+import { plainAtStart } from "./lineMarks";
 
 /** The caret's line made a kind, or back to a plain line when it is one already. */
 export function setLineKind(box: HTMLElement, kind: LineKind) {
@@ -21,7 +21,7 @@ export function setLineKind(box: HTMLElement, kind: LineKind) {
     box.append(line);
     caretInto(line);
   }
-  line.dataset.kind = kindOf(line) === kind ? "p" : kind;
+  setKindOf(line, kindOf(line) === kind ? "p" : kind);
 }
 
 /** A divider under the caret's line, and a plain line after it to go on in. */
@@ -54,7 +54,7 @@ export function lineKeys(event: KeyboardEvent<HTMLDivElement>, box: HTMLElement 
 }
 
 function answerKey(event: KeyboardEvent<HTMLDivElement>, box: HTMLElement | null, o: LineTools) {
-  // Slack's formatting keys beyond the browser's own ⌘B ⌘I ⌘U.
+  // The formatting keys beyond the browser's own ⌘B ⌘I ⌘U.
   if ((event.metaKey || event.ctrlKey) && event.shiftKey) {
     const keyed: Record<string, () => void> = event.altKey
       ? { KeyC: () => o.setKind("pre") }
@@ -67,9 +67,13 @@ function answerKey(event: KeyboardEvent<HTMLDivElement>, box: HTMLElement | null
     }
   }
   if (!box) return;
-  if (event.key === "Backspace" && !(event.metaKey || event.ctrlKey || event.altKey) && removeWholeBefore(box)) return void event.preventDefault();
-  // Tab puts a list's line a level deeper, Shift+Tab a level back, as
-  // Slack's box (eight levels at most).
+  if (event.key === "Backspace" && !(event.metaKey || event.ctrlKey || event.altKey) && (removeWholeBefore(box) || plainAtStart(box))) {
+    event.preventDefault();
+    o.kept();
+    return;
+  }
+  // Tab puts a list's line a level deeper, Shift+Tab a level back (eight levels
+  // at most).
   if (event.key === "Tab") {
     const line = lineAt(box);
     const kind = kindOf(line);
@@ -80,14 +84,14 @@ function answerKey(event: KeyboardEvent<HTMLDivElement>, box: HTMLElement | null
       return;
     }
   }
-  // Shift+Enter starts the next line: a list's, quote's or code block's
+  // Shift+Enter (⌥Enter too) starts the next line: a list's, quote's or code block's
   // next line goes on in its kind (an empty list item ends the list), a
-  // heading's is plain, as Slack's box. In a plain, quote or code line, that
-  // is the browser's own line break, and the box is left as it is under the
-  // key (lineBreaks.ts).
+  // heading's is plain. In a plain, quote or code line, that is the browser's
+  // own line break, and the box is left as it is under the key (lineBreaks.ts).
   if (event.key === "Enter" && !(event.metaKey || event.ctrlKey)) {
-    const at = event.shiftKey ? lineAt(box) : null;
-    if (at && ["p", "quote", "pre"].includes(kindOf(at))) return;
+    // ⌥Enter is Shift+Enter's, the browser's own line break put in as its is.
+    const at = event.shiftKey || event.altKey ? lineAt(box) : null;
+    if (at && ["p", "quote", "pre"].includes(kindOf(at))) return void (!event.shiftKey && (event.preventDefault(), document.execCommand("insertLineBreak")));
     event.preventDefault();
     ensureLines(box);
     const line = lineAt(box);
@@ -95,14 +99,14 @@ function answerKey(event: KeyboardEvent<HTMLDivElement>, box: HTMLElement | null
     if (line && (kind === "bullet" || kind === "ordered") && !line.textContent?.replace(/​/g, "")) {
       // An empty item goes a level back; at the first level it ends the list.
       if (Number(line.dataset.indent ?? 0) > 0) setIndent(line, Number(line.dataset.indent) - 1);
-      else line.dataset.kind = "p";
+      else setKindOf(line, "p");
       return;
     }
     document.execCommand("insertParagraph");
     const next = lineAt(box);
     if (next && next !== line) {
       const goesOn = kind === "bullet" || kind === "ordered" || kind === "quote" || kind === "pre" ? kind : "p";
-      if (kindOf(next) !== goesOn || !next.dataset.kind) next.dataset.kind = goesOn;
+      setKindOf(next, goesOn, Boolean(line?.dataset.quoted) && goesOn === kind);
       setIndent(next, kind === "bullet" || kind === "ordered" ? Number(line?.dataset.indent ?? 0) : 0);
     }
   }

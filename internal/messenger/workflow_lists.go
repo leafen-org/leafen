@@ -43,22 +43,22 @@ func (turn *turn) list(ctx context.Context, step workflowdoc.Step) error {
 			cells = append(cells, cell)
 		}
 		if step.Type == "list_update" {
-			_, err := turn.call(ctx, "slackLists.items.update", map[string]any{"list_id": open.file.ID, "cells": cells})
+			_, err := turn.call(ctx, slackListsItemsUpdateMethod, map[string]any{"list_id": open.file.ID, "cells": cells})
 			if err != nil {
 				return err
 			}
 			return turn.giveItem(ctx, step, open, item)
 		}
-		made, err := turn.call(ctx, "slackLists.items.create", map[string]any{"list_id": open.file.ID, "initial_fields": cells})
+		made, err := turn.call(ctx, slackListsItemsCreateMethod, map[string]any{"list_id": open.file.ID, "initial_fields": cells})
 		if err != nil {
 			return err
 		}
-		id, _ := made["item"].(map[string]any)["id"].(string)
-		return turn.giveItem(ctx, step, open, id)
+		kept, _ := made["item"].(listRecordWire)
+		return turn.giveItem(ctx, step, open, kept.ID)
 	case "list_item":
 		return turn.giveItem(ctx, step, open, item)
 	case "list_delete":
-		_, err := turn.call(ctx, "slackLists.items.delete", map[string]any{"list_id": open.file.ID, "id": item})
+		_, err := turn.call(ctx, slackListsItemsDeleteMethod, map[string]any{"list_id": open.file.ID, "id": item})
 		return err
 	case "list_find":
 		view := listdoc.View{ShowCompleted: true}
@@ -101,7 +101,7 @@ func (turn *turn) list(ctx context.Context, step workflowdoc.Step) error {
 		if name == "" {
 			name = open.file.Title
 		}
-		made, err := turn.call(ctx, "slackLists.create", map[string]any{"name": name, "copy_from_list_id": open.file.ID, "include_copied_list_records": true})
+		made, err := turn.call(ctx, slackListsCreateMethod, map[string]any{"name": name, "copy_from_list_id": open.file.ID, "include_copied_list_records": true})
 		if err != nil {
 			return err
 		}
@@ -109,7 +109,7 @@ func (turn *turn) list(ctx context.Context, step workflowdoc.Step) error {
 		turn.give(step, "list", workflowdoc.List, turn.given(workflowdoc.List, id, name))
 		return nil
 	case "list_share":
-		return turn.shareGiven(ctx, "slackLists.access.set", "list_id", open.file.ID, turn.people(step, "users"), turn.id(step, "channel"), step.Word("access"))
+		return turn.shareGiven(ctx, slackListsAccessSetMethod, "list_id", open.file.ID, turn.people(step, "users"), turn.id(step, "channel"), step.Word("access"))
 	case "list_due_digest", "list_due_remind":
 		return turn.dueItems(ctx, step, open)
 	case "list_notify":

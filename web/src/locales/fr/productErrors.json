@@ -5,13 +5,13 @@
         "operation": "Charger les adresses e-mail du compte",
         "deniedEffect": "Les adresses e-mail n’ont pas été chargées ; les adresses enregistrées n’ont pas été modifiées.",
         "uncertainEffect": "Leafen n’a pas pu confirmer les adresses e-mail actuelles.",
-        "stateCheckAction": "Reconnectez-vous et actualisez la liste des e-mails avant d’apporter une modification."
+        "stateCheckAction": "Reconnectez-vous et actualisez la liste des adresses e-mail avant d’apporter une modification."
       },
       "update": {
         "operation": "Gérer les adresses e-mail du compte",
-        "deniedEffect": "La demande d’e-mail n’a pas été acceptée ; les adresses enregistrées n’ont pas été modifiées.",
-        "uncertainEffect": "Leafen n’a pas pu confirmer si la demande d’e-mail a abouti.",
-        "stateCheckAction": "Actualisez la liste des e-mails et vérifiez le message de vérification avant de réessayer."
+        "deniedEffect": "La demande concernant l’adresse e-mail n’a pas été acceptée ; les adresses enregistrées n’ont pas été modifiées.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer si la demande concernant l’adresse e-mail a abouti.",
+        "stateCheckAction": "Actualisez la liste des adresses e-mail et vérifiez si vous avez reçu le message de vérification avant de réessayer."
       }
     },
     "accountLanguage": {
@@ -47,7 +47,7 @@
         "operation": "Enregistrer le profil du compte",
         "deniedEffect": "Votre profil n’a pas été modifié.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si le profil du compte a été enregistré.",
-        "stateCheckAction": "Rechargez le profil du compte et l’historique des audits avant de réessayer."
+        "stateCheckAction": "Rechargez le profil du compte et l’historique d’audit avant de réessayer."
       }
     },
     "accountSecurity": {
@@ -58,7 +58,7 @@
         "stateCheckAction": "Rechargez la sécurité du compte avant de tenter une autre modification de la vérification en 2 étapes."
       },
       "password": {
-        "operation": "Modifier le mot de passe",
+        "operation": "Changer le mot de passe",
         "deniedEffect": "Le mot de passe n’a pas été modifié et les sessions actuelles restent valides.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si le mot de passe a été modifié et si les autres sessions ont été fermées.",
         "stateCheckAction": "Rechargez la sécurité du compte et reconnectez-vous si la session actuelle ne fonctionne plus."
@@ -71,7 +71,7 @@
       },
       "recovery": {
         "operation": "Remplacer les codes de récupération",
-        "deniedEffect": "Les nouveaux codes de récupération n’ont pas été acceptés ; les codes précédemment inutilisés fonctionnent toujours.",
+        "deniedEffect": "Les nouveaux codes de récupération n’ont pas été acceptés ; les anciens codes non utilisés fonctionnent toujours.",
         "uncertainEffect": "Leafen n’a pas pu confirmer quels codes de récupération sont actifs.",
         "stateCheckAction": "Rechargez la sécurité du compte avant de décider si vous devez remplacer à nouveau les codes."
       },
@@ -195,11 +195,11 @@
         "operation": "Vérifier l’état de connexion",
         "deniedEffect": "Aucune session de connexion n’a été établie et aucune donnée du compte n’a été modifiée.",
         "uncertainEffect": "Leafen n’a pas pu confirmer l’état de connexion actuel.",
-        "stateCheckAction": "Rechargez la page, puis reconnectez-vous."
+        "stateCheckAction": "Actualisez la page, puis reconnectez-vous."
       },
       "deviceCode": {
         "operation": "Connecter cet appareil",
-        "deniedEffect": "Vous n’avez pas été connecté·e et aucune donnée du compte n’a été modifiée.",
+        "deniedEffect": "Vous n’avez pas été connecté et aucune donnée du compte n’a été modifiée.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si cet appareil a bien été connecté.",
         "stateCheckAction": "Reconnectez-vous avec un nouveau code."
       },
@@ -211,12 +211,12 @@
       },
       "mfa": {
         "operation": "Terminer la vérification en 2 étapes",
-        "deniedEffect": "Vous n’avez pas été connecté·e et la validation MFA n’a pas été effectuée.",
+        "deniedEffect": "Vous n’avez pas été connecté et la validation MFA n’a pas été effectuée.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si la vérification en 2 étapes a été effectuée.",
         "stateCheckAction": "Recommencez la connexion."
       },
       "passwordResetConfirm": {
-        "operation": "Modifier le mot de passe",
+        "operation": "Changer le mot de passe",
         "deniedEffect": "Le mot de passe n’a pas été modifié.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si le mot de passe a été modifié.",
         "stateCheckAction": "Essayez de vous connecter avec le nouveau mot de passe ; si cela ne fonctionne pas, demandez un nouveau lien de réinitialisation."
@@ -229,7 +229,7 @@
       },
       "providerExchange": {
         "operation": "Se connecter avec un compte externe",
-        "deniedEffect": "Vous n’avez pas été connecté·e et aucune donnée du compte n’a été modifiée.",
+        "deniedEffect": "Vous n’avez pas été connecté et aucune donnée du compte n’a été modifiée.",
         "uncertainEffect": "Leafen n’a pas pu confirmer le résultat de la connexion externe.",
         "stateCheckAction": "Reconnectez-vous de la même manière."
       },
@@ -237,11 +237,11 @@
         "operation": "Configurer le serveur Leafen",
         "deniedEffect": "Le compte administrateur n’a pas été créé.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si la configuration du serveur a été terminée.",
-        "stateCheckAction": "Rechargez la page et vérifiez l’état de la configuration avant de réessayer."
+        "stateCheckAction": "Actualisez la page et vérifiez l’état de la configuration avant de réessayer."
       },
       "signIn": {
-        "operation": "Connexion",
-        "deniedEffect": "Vous n’avez pas été connecté·e et aucune donnée du compte n’a été modifiée.",
+        "operation": "Se connecter",
+        "deniedEffect": "Vous n’avez pas été connecté et aucune donnée du compte n’a été modifiée.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si la connexion a abouti.",
         "stateCheckAction": "Actualisez la page, puis reconnectez-vous."
       },
@@ -312,22 +312,22 @@
     },
     "importedPeople": {
       "apply": {
-        "operation": "Appliquer les mappages de personnes",
-        "deniedEffect": "Les nouveaux mappages n’ont pas été acceptés.",
-        "uncertainEffect": "Leafen n’a pas pu confirmer quels mappages ont été appliqués.",
-        "stateCheckAction": "Rechargez les résultats des mappages avant de les appliquer à nouveau."
+        "operation": "Appliquer les associations de personnes",
+        "deniedEffect": "Les nouvelles associations n’ont pas été acceptées.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer quelles associations ont été appliquées.",
+        "stateCheckAction": "Rechargez les résultats des associations avant de les appliquer à nouveau."
       },
       "refresh": {
-        "operation": "Actualiser les mappages de personnes",
-        "deniedEffect": "Les derniers mappages n’ont pas été chargés ; les mappages enregistrés n’ont pas été modifiés.",
-        "uncertainEffect": "Leafen n’a pas pu confirmer l’état actuel des mappages.",
-        "stateCheckAction": "Rechargez le panneau des mappages avant de continuer."
+        "operation": "Actualiser les associations de personnes",
+        "deniedEffect": "Les dernières associations n’ont pas été chargées ; les associations enregistrées n’ont pas été modifiées.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer l’état actuel des associations.",
+        "stateCheckAction": "Rechargez le panneau des associations avant de continuer."
       },
       "scan": {
         "operation": "Analyser les personnes importées",
-        "deniedEffect": "Les personnes importées n’ont pas été listées et les mappages existants n’ont pas été modifiés.",
+        "deniedEffect": "Les personnes importées n’ont pas été listées et les associations existantes n’ont pas été modifiées.",
         "uncertainEffect": "Leafen n’a pas pu confirmer la liste actuelle des personnes importées.",
-        "stateCheckAction": "Rechargez le panneau des mappages avant d’effectuer des modifications."
+        "stateCheckAction": "Rechargez le panneau des associations avant d’effectuer des modifications."
       }
     },
     "interactiveAutomation": {
@@ -360,7 +360,7 @@
       "revoke": {
         "operation": "Révoquer le jeton d’API de l’organisation",
         "deniedEffect": "La révocation du jeton n’a pas été confirmée.",
-        "uncertainEffect": "Impossible de confirmer si le jeton a été révoqué.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer si le jeton a été révoqué.",
         "stateCheckAction": "Rechargez la liste des jetons avant de tenter une nouvelle révocation."
       }
     },
@@ -368,47 +368,47 @@
       "bootstrap": {
         "operation": "Charger les pages de l’espace de travail",
         "deniedEffect": "Les pages n’ont pas été chargées et les données enregistrées de l’espace de travail n’ont pas été modifiées.",
-        "uncertainEffect": "Impossible de confirmer les pages actuelles de l’espace de travail.",
-        "stateCheckAction": "Actualisez l’espace de travail avant de modifier."
+        "uncertainEffect": "Leafen n’a pas pu confirmer les pages actuelles de l’espace de travail.",
+        "stateCheckAction": "Actualisez l’espace de travail avant toute modification."
       },
       "create": {
         "operation": "Créer une page",
         "deniedEffect": "Aucune nouvelle page n’a été créée et les pages existantes n’ont pas été modifiées.",
-        "uncertainEffect": "Impossible de confirmer si la page a été créée.",
-        "stateCheckAction": "Actualisez la liste des pages et vérifiez que la nouvelle page y figure avant de réessayer."
+        "uncertainEffect": "Leafen n’a pas pu confirmer si la page a été créée.",
+        "stateCheckAction": "Actualisez la liste des pages et vérifiez si la nouvelle page y figure avant de réessayer."
       },
       "title": {
         "update": {
           "operation": "Enregistrer le titre de la page",
           "deniedEffect": "La modification du titre n’a pas été acceptée ; le titre enregistré reste en vigueur.",
-          "uncertainEffect": "Impossible de confirmer si la modification a été enregistrée.",
+          "uncertainEffect": "Leafen n’a pas pu confirmer si la modification a été enregistrée.",
           "stateCheckAction": "Actualisez la page et vérifiez le titre actuel."
         }
       }
     },
     "pageAnalytics": {
       "analyticsRead": {
-        "operation": "Charger les données analytiques de la page",
-        "deniedEffect": "Les données analytiques n’ont pas été chargées et les données de la page n’ont pas été modifiées.",
-        "uncertainEffect": "Impossible de confirmer les données analytiques actuelles.",
-        "stateCheckAction": "Rechargez les données analytiques avant d’en tirer des conclusions."
+        "operation": "Charger les statistiques de la page",
+        "deniedEffect": "Les statistiques n’ont pas été chargées et les données de la page n’ont pas été modifiées.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer les statistiques actuelles.",
+        "stateCheckAction": "Rechargez les statistiques avant d’en tirer des conclusions."
       },
       "policyUpdate": {
-        "operation": "Enregistrer la politique d’analyse",
-        "deniedEffect": "La nouvelle politique d’analyse n’a pas été acceptée.",
-        "uncertainEffect": "Impossible de confirmer si la politique a été enregistrée.",
+        "operation": "Enregistrer la politique des statistiques",
+        "deniedEffect": "La nouvelle politique des statistiques n’a pas été acceptée.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer si la politique a été enregistrée.",
         "stateCheckAction": "Rechargez la politique et comparez-la avant de réessayer."
       },
       "preferencesRead": {
-        "operation": "Charger les préférences d’analyse",
-        "deniedEffect": "Les préférences d’analyse n’ont pas été chargées et les paramètres enregistrés n’ont pas été modifiés.",
-        "uncertainEffect": "Impossible de confirmer les préférences d’analyse actuelles.",
+        "operation": "Charger les préférences des statistiques",
+        "deniedEffect": "Les préférences des statistiques n’ont pas été chargées et les paramètres enregistrés n’ont pas été modifiés.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer les préférences actuelles des statistiques.",
         "stateCheckAction": "Rechargez les préférences avant de les modifier."
       },
       "preferencesUpdate": {
-        "operation": "Enregistrer les préférences d’analyse",
+        "operation": "Enregistrer les préférences des statistiques",
         "deniedEffect": "Les nouvelles préférences n’ont pas été acceptées.",
-        "uncertainEffect": "Impossible de confirmer si les préférences ont été enregistrées.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer si les préférences ont été enregistrées.",
         "stateCheckAction": "Rechargez les préférences et comparez-les avant de réessayer."
       }
     },
@@ -423,7 +423,7 @@
         "operation": "Migrer les modifications hors ligne",
         "deniedEffect": "Les anciennes modifications hors ligne restent là où elles étaient stockées et n’ont pas été envoyées.",
         "uncertainEffect": "Leafen n’a pas pu confirmer quelles anciennes modifications hors ligne ont été migrées.",
-        "stateCheckAction": "Gardez cet onglet ouvert et actualisez la page avant de modifier à nouveau."
+        "stateCheckAction": "Gardez cet onglet ouvert et actualisez la page avant toute nouvelle modification."
       },
       "refresh": {
         "operation": "Recharger les modifications récupérées",
@@ -435,12 +435,12 @@
         "operation": "Envoyer les modifications hors ligne",
         "deniedEffect": "La modification en file d’attente reste en suspens et n’a pas été confirmée par le serveur.",
         "uncertainEffect": "Leafen n’a pas pu confirmer quelles modifications en file d’attente ont atteint le serveur.",
-        "stateCheckAction": "Gardez cet onglet ouvert, reconnectez-vous et actualisez la page avant de modifier à nouveau."
+        "stateCheckAction": "Gardez cet onglet ouvert, reconnectez-vous et actualisez la page avant toute nouvelle modification."
       }
     },
     "publicContent": {
       "search": {
-        "operation": "Chercher sur le site public",
+        "operation": "Rechercher sur le site public",
         "deniedEffect": "Les résultats de recherche n’ont pas été chargés et le contenu publié n’a pas été modifié.",
         "uncertainEffect": "Leafen n’a pas pu confirmer les résultats de recherche actuels.",
         "stateCheckAction": "Vérifiez l’état du site avant de lancer une nouvelle recherche."
@@ -463,7 +463,7 @@
         "operation": "Restaurer la connexion au formulaire",
         "deniedEffect": "Le formulaire de membre n’a pas été ouvert et aucune réponse n’a été soumise.",
         "uncertainEffect": "Leafen n’a pas pu confirmer l’état de connexion actuel pour ce formulaire.",
-        "stateCheckAction": "Rechargez le formulaire, puis reconnectez-vous."
+        "stateCheckAction": "Actualisez le formulaire, puis reconnectez-vous."
       },
       "configurationWrite": {
         "operation": "Enregistrer les paramètres du formulaire",
@@ -526,7 +526,7 @@
         "stateCheckAction": "Rechargez la liste des espaces de travail et vérifiez si le nouvel espace de travail y figure avant de réessayer."
       },
       "delete": {
-        "operation": "Supprimer définitivement cet espace",
+        "operation": "Supprimer définitivement l’espace de travail",
         "deniedEffect": "La suppression n’a pas été acceptée ; l’espace de travail et les données existantes n’ont pas été modifiés.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si l’espace de travail a été supprimé.",
         "stateCheckAction": "Rechargez la liste des espaces de travail avant de réessayer."
@@ -539,9 +539,9 @@
           "stateCheckAction": "Rechargez les membres, l’activité et l’historique d’audit avant de réessayer."
         },
         "revoke": {
-          "operation": "Supprimer le membre de l’espace de travail",
-          "deniedEffect": "Le membre n’a pas été supprimé et rien n’a été modifié.",
-          "uncertainEffect": "Leafen n’a pas pu confirmer si le membre de l’espace de travail a été supprimé.",
+          "operation": "Retirer un membre de l’espace de travail",
+          "deniedEffect": "Le membre n’a pas été retiré et rien n’a été modifié.",
+          "uncertainEffect": "Leafen n’a pas pu confirmer si le membre a été retiré de l’espace de travail.",
           "stateCheckAction": "Rechargez les membres, l’activité et l’historique d’audit avant de réessayer."
         }
       },
@@ -612,14 +612,14 @@
         "stateCheckAction": "Conservez la référence de diagnostic et démarrez une nouvelle importation depuis le fichier source."
       },
       "start": {
-        "operation": "Démarrer l’importation",
+        "operation": "Lancer l’importation",
         "deniedEffect": "Une nouvelle importation n’a pas été acceptée et aucune page n’a été créée.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si l’importation a été acceptée.",
         "stateCheckAction": "Réessayez avec le même fichier sans le modifier pour que Leafen puisse se reconnecter à la même requête."
       },
       "status": {
         "operation": "Charger l’état de l’importation",
-        "deniedEffect": "L’état de la dernière importation n’a pas pu être chargé ; la tâche d’importation n’a pas été modifiée.",
+        "deniedEffect": "L’état le plus récent de l’importation n’a pas été chargé ; la tâche d’importation n’a pas été modifiée.",
         "uncertainEffect": "Leafen n’a pas pu confirmer l’état actuel de l’importation.",
         "stateCheckAction": "Rouvrez la fenêtre d’importation pour vous reconnecter à la tâche enregistrée avant toute autre action."
       }
@@ -640,13 +640,13 @@
     },
     "administratorOutwardConnections": {
       "read": {
-        "operation": "Chargement du paramètre des connexions extérieures",
+        "operation": "Charger le paramètre des connexions extérieures",
         "deniedEffect": "Le paramètre des connexions extérieures n’a pas été chargé ; rien n’a été modifié.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si les connexions extérieures sont activées.",
         "stateCheckAction": "Rechargez le paramètre avant de le modifier."
       },
       "save": {
-        "operation": "Activation ou désactivation des connexions extérieures",
+        "operation": "Activer ou désactiver les connexions extérieures",
         "deniedEffect": "Les connexions extérieures n’ont pas été modifiées.",
         "uncertainEffect": "Leafen n’a pas pu confirmer si la modification a été enregistrée.",
         "stateCheckAction": "Rechargez le paramètre pour vérifier si les connexions extérieures sont activées avant de le modifier à nouveau."
@@ -672,12 +672,12 @@
     "currentPasswordNext": "Si vous l’avez oublié, déconnectez-vous et réinitialisez-le depuis la page de connexion.",
     "code": "Le code est incorrect ou a déjà été utilisé.",
     "codeNext": "Saisissez le code actuellement affiché par votre application d’authentification.",
-    "twoStepUnreadable": "Ce serveur ne peut pas vérifier les codes de validation en deux étapes pour le moment : sa clé de paramètres est absente ou n’est pas celle qui a servi à enregistrer ces codes.",
-    "twoStepUnreadableNext": "Connectez-vous avec un code de secours ou prévenez l’administrateur du serveur — la commande leafen lost-settings-key sur le serveur indique quoi faire.",
-    "recoveryCode": "Le code de secours est incorrect ou a déjà été utilisé.",
-    "recoveryCodeNext": "Saisissez un code de secours que vous n’avez pas encore utilisé.",
-    "accountDeactivated": "Ce compte a été désactivé par l’administrateur·rice du serveur.",
-    "accountDeactivatedNext": "Demandez à l’administrateur·rice de le réactiver.",
+    "twoStepUnreadable": "Ce serveur ne peut pas vérifier les codes de la vérification en 2 étapes pour le moment : sa clé de paramètres est absente ou n’est pas celle qui a servi à les enregistrer.",
+    "twoStepUnreadableNext": "Connectez-vous avec un code de récupération ou prévenez l’administrateur du serveur — la commande leafen lost-settings-key sur le serveur indique quoi faire.",
+    "recoveryCode": "Le code de récupération est incorrect ou a déjà été utilisé.",
+    "recoveryCodeNext": "Saisissez un code de récupération que vous n’avez pas encore utilisé.",
+    "accountDeactivated": "Ce compte a été désactivé par l’administrateur du serveur.",
+    "accountDeactivatedNext": "Demandez à l’administrateur de le réactiver.",
     "organizationSSO": "Cette organisation autorise uniquement la connexion via l’authentification unique (SSO).",
     "organizationSSONext": "Connectez-vous plutôt avec votre compte d’entreprise.",
     "organizationPasswordTwoStep": "Votre organisation exige une connexion avec un mot de passe et la vérification en 2 étapes, et non un code d’appareil.",
@@ -685,13 +685,15 @@
     "deviceCode": "Le code est incorrect, a déjà été utilisé, a expiré ou la fenêtre qui l’affichait a été fermée.",
     "deviceCodeNext": "Obtenez un nouveau code et saisissez-le à nouveau.",
     "setupCode": "Le code de configuration est incorrect.",
-    "setupCodeNext": "Rouvrez le lien de configuration imprimé par le serveur ou saisissez le code avec lequel il a été démarré.",
+    "setupCodeNext": "Rouvrez le lien de configuration affiché par le serveur ou saisissez le code avec lequel il a été démarré.",
     "setupCodeMissing": "Saisissez le code de configuration.",
-    "setupCodeMissingNext": "Ouvrir le lien de configuration imprimé par le serveur le remplit ; le code avec lequel le serveur a été démarré fonctionne aussi.",
+    "setupCodeMissingNext": "Le lien de configuration affiché par le serveur remplit ce code automatiquement ; le code avec lequel le serveur a été démarré fonctionne aussi.",
     "sessionCapacity": "Ce compte a atteint sa limite d’appareils.",
-    "sessionCapacityNext": "Déconnectez un appareil que vous n’utilisez plus dans Paramètres → Compte → Appareils, puis réessayez.",
-    "signInEnded": "Cette demande de connexion est terminée : le délai d’attente a été dépassé ou le code a été erroné trop de fois.",
+    "sessionCapacityNext": "Sur un appareil où ce compte est encore connecté, déconnectez un appareil que vous n’utilisez plus dans Paramètres → Compte → Appareils, puis réessayez.",
+    "signInEnded": "Cette demande de connexion est terminée : le délai a expiré ou un code incorrect a été saisi trop de fois.",
     "signInEndedNext": "Reconnectez-vous avec votre adresse e-mail et votre mot de passe.",
+    "loginEnded": "La connexion n’a pas abouti : elle a pris trop de temps ou a déjà été utilisée.",
+    "loginEndedNext": "Reconnectez-vous depuis le début.",
     "emailNotVerified": "L’adresse e-mail de ce compte n’est pas encore confirmée.",
     "emailNotVerifiedNext": "Ouvrez le lien contenu dans l’e-mail reçu lors de votre inscription, puis connectez-vous.",
     "registrationFailed": "Le compte n’a pas pu être créé.",
@@ -702,19 +704,19 @@
   },
   "meanings": {
     "addressNotLeafen": "Cette adresse ne mène pas à Leafen pour le moment : quelque chose d’autre a répondu à sa place.",
-    "temporaryAddressAskNew": "C’est une adresse temporaire qui change chaque fois que Leafen redémarre. Saisissez celle qu’un administrateur vous donne dans le bandeau en haut pour continuer à cet endroit.",
-    "askLeafenAddressNow": "Vérifiez l’adresse ou, si celle de Leafen a changé, saisissez la nouvelle dans le bandeau en haut pour continuer à cet endroit.",
+    "temporaryAddressAskNew": "C’est une adresse temporaire qui change chaque fois que Leafen redémarre. Saisissez la nouvelle, fournie par un administrateur, dans le bandeau en haut pour continuer à cette adresse.",
+    "askLeafenAddressNow": "Vérifiez l’adresse ou, si celle de Leafen a changé, saisissez la nouvelle dans le bandeau en haut pour continuer à cette adresse.",
     "safeRetryAtLeafenAddress": "Rien n’a atteint Leafen : vous pouvez donc réessayer sans risque à l’adresse de Leafen.",
     "samlAccountCreationOff": "Cette organisation ne crée pas de nouveaux comptes via la connexion d’entreprise.",
     "samlAccountCreationOffNext": "Demandez à l’administrateur de votre organisation de vous inviter.",
     "samlRetryAfterInvite": "Reconnectez-vous une fois que vous avez reçu une invitation.",
     "samlIdentityDenied": "Cette adresse e-mail ne peut pas utiliser la connexion d’entreprise de cette organisation.",
-    "samlIdentityDeniedNext": "Demandez à l’administrateur de votre organisation de vérifier le domaine de messagerie et votre adhésion.",
+    "samlIdentityDeniedNext": "Demandez à l’administrateur de votre organisation de vérifier le domaine e-mail et votre adhésion.",
     "samlRetryAfterAdministrator": "Reconnectez-vous une fois que l’administrateur a vérifié.",
     "samlResponseInvalid": "Impossible de vérifier la réponse de la connexion d’entreprise.",
     "samlResponseInvalidNext": "Relancez la connexion. Si le problème persiste, demandez à l’administrateur de votre organisation de vérifier les paramètres SAML.",
-    "samlConfigurationInvalid": "Les paramètres de connexion de l’entreprise de cette organisation contiennent une valeur qui ne peut pas être utilisée.",
-    "samlSettingsCheckNext": "Demandez à l’administrateur de votre organisation de vérifier les paramètres de connexion de l’entreprise.",
+    "samlConfigurationInvalid": "Les paramètres de la connexion d’entreprise de cette organisation contiennent une valeur qui ne peut pas être utilisée.",
+    "samlSettingsCheckNext": "Demandez à l’administrateur de votre organisation de vérifier les paramètres de la connexion d’entreprise.",
     "accountAlreadyExistsForEmailAddress": "Cette adresse e-mail est déjà associée à un compte.",
     "accountEmailCouldNotAdmittedFor": "L’e-mail du compte n’a pas pu être envoyé.",
     "administratorSettingsDoNotMeetServer": "Les paramètres de l’administrateur ne répondent pas aux exigences du serveur.",
@@ -766,7 +768,7 @@
     "isolatedRecordNotAppliedYourRequested": "L’enregistrement incomplet a été mis de côté, votre modification n’a pas été enregistrée et le contenu de la page est resté inchangé.",
     "jobCannotRetriedStartReplacementExport": "Cette tâche ne peut pas être relancée. Démarrez une exportation de remplacement.",
     "jobSArchiveNotPublishedAnd": "L’archive de cette tâche n’a pas été créée et l’espace de travail source n’a pas été modifié.",
-    "keepDiagnosticReferenceAndAskServer": "Conservez la référence de diagnostic et demandez à l’administrateur·rice du serveur de réparer le stockage du serveur.",
+    "keepDiagnosticReferenceAndAskServer": "Conservez la référence de diagnostic et demandez à l’administrateur du serveur de réparer le stockage du serveur.",
     "lastConfirmedSavedStateRestoredSo": "Le dernier état enregistré confirmé a été restauré. Vous pouvez donc réessayer la même modification sans risque.",
     "loadCurrentReportAndUseNew": "Chargez le rapport actuel, puis actualisez à nouveau.",
     "loadCurrentReportBeforeRefreshingAgain": "Chargez le rapport actuel avant d’actualiser à nouveau.",
@@ -777,15 +779,18 @@
     "notKnownWhetherRetryingSafeUntil": "Il est impossible de savoir si une nouvelle tentative est sans risque avant d’avoir vérifié l’état actuel.",
     "organizationStorageAuthorityInconsistent": "L’enregistrement de l’utilisation du stockage de l’organisation est incohérent.",
     "organizationDlpBlocksOperation": "La politique de prévention des pertes de données de votre organisation bloque cette action.",
-    "takeOutTermOrAskAboutDlp": "Retirez tout terme sensible et réessayez, ou demandez à un·e administrateur·rice de l’organisation si vous avez un doute.",
+    "takeOutTermOrAskAboutDlp": "Retirez tout terme sensible et réessayez, ou demandez à un administrateur de l’organisation si vous avez un doute.",
     "organizationSettingsDoNotAllowOperation": "Les paramètres de votre organisation ou de votre espace d’équipe ne l’autorisent pas.",
     "organizationStorageLimitWouldExceeded": "La limite de stockage de l’organisation serait dépassée.",
     "serverDiskAlmostFull": "Le disque du serveur est presque plein.",
     "askServerAdministratorToFreeSpace": "Demandez à l’administrateur du serveur de libérer de l’espace ; tout refonctionne dès qu’il y a de la place.",
     "safeRetryOnceServerHasRoom": "Vous pouvez réessayer la même opération sans risque dès que le serveur a de la place.",
+    "serverStoppedInThisStep": "Le serveur s’est arrêté trois fois au cours de cette étape, très probablement par manque de mémoire.",
+    "askServerAdministratorForMoreMemory": "Demandez à l’administrateur du serveur de lui attribuer plus de mémoire ; l’opération aboutira une fois que le serveur en aura davantage.",
+    "safeRetryOnceServerHasMoreMemory": "Vous pouvez refaire la même chose sans risque une fois que le serveur aura plus de mémoire.",
     "serverDiskTooSmall": "Le disque du serveur est trop petit pour contenir cela.",
-    "askServerAdministratorForLargerDisk": "Demandez un disque plus grand à l’administrateur·rice du serveur.",
-    "freeServerDiskOrMoveDataFolder": "Libérez de l’espace sur son disque ou déplacez le dossier de données vers un disque plus grand ; tout refonctionne dès qu’il y a de la place.",
+    "askServerAdministratorForLargerDisk": "Demandez un disque plus grand à l’administrateur du serveur.",
+    "freeServerDiskOrMoveDataFolder": "Libérez de l’espace sur son disque ou déplacez le dossier de données vers un disque plus grand ; tout fonctionnera à nouveau dès qu’il y aura de la place.",
     "moveDataFolderToLargerDisk": "Déplacez le dossier de données vers un disque plus grand.",
     "railwayVolumeAlmostFull": "Le volume Railway du serveur est presque plein.",
     "railwayVolumeTooSmall": "Le volume Railway du serveur est trop petit pour contenir cela.",
@@ -798,7 +803,7 @@
     "reloadCurrentBackupStateBeforeContinuing": "Rechargez l’état actuel de la sauvegarde avant de continuer.",
     "reloadCurrentStateBeforeDecidingWhether": "Rechargez l’état actuel avant de décider si vous devez réessayer.",
     "reloadSignInPageAndStart": "Actualisez la page de connexion, puis reconnectez-vous.",
-    "removeUnneededFilesOrAskOrganization": "Supprimez les fichiers inutiles ou demandez à un·e administrateur·rice de la facturation de l’organisation d’augmenter la limite.",
+    "removeUnneededFilesOrAskOrganization": "Supprimez les fichiers inutiles ou demandez à un administrateur de la facturation de l’organisation d’augmenter la limite.",
     "reportChangedAfterScreenLoaded": "Le rapport a été modifié après le chargement de cet écran.",
     "requestIdentifierBelongsDifferentOperation": "Cette requête a déjà été utilisée pour une autre action.",
     "requestIdentifierBelongsDifferentReportRefresh": "Cette requête a déjà été utilisée pour l’actualisation d’un autre rapport.",
@@ -812,11 +817,11 @@
     "retrySameContentChangeNow": "Réessayez la même modification de contenu maintenant.",
     "changeTooLargeForOneChange": "C’est trop volumineux pour être modifié en une seule fois. Une modification peut contenir jusqu’à 64 Mo, texte inclus.",
     "pageKeepsWhatItHadBefore": "La page est telle qu’elle était avant.",
-    "makeTheChangeInParts": "Faites-le en plusieurs fois : supprimez d’abord par étapes les blocs à l’intérieur d’un grand bloc bascule ou d’une grande section, puis collez le texte long par étapes.",
+    "makeTheChangeInParts": "Faites-le en plusieurs fois : supprimez d’abord par étapes les blocs à l’intérieur d’un grand bloc dépliable ou d’une grande section, puis collez le texte long par étapes.",
     "sameSizeIsRefusedAgain": "La même taille est de nouveau refusée ; une fois la modification scindée, vous pouvez réessayer sans risque.",
     "linkCannotBeKeptHere": "Cette modification lie une page ou un bloc qui ne peut pas être lié ici.",
     "chooseAnotherPageOrRefresh": "Choisissez une autre page ou actualisez la page, puis réessayez.",
-    "sameLinkIsRefusedAgain": "Lier de nouveau le même élément est de nouveau refusé.",
+    "sameLinkIsRefusedAgain": "Lier le même élément sera de nouveau refusé.",
     "retrySameDomainVerificationAfterDns": "Réessayez la même vérification de domaine une fois le service de vérification DNS rétabli.",
     "retrySameFileOperationAfterOther": "Réessayez la même opération de fichier une fois l’autre opération du serveur terminée.",
     "retrySameFileOperationAfterServer": "Réessayez la même opération de fichier une fois le stockage du serveur rétabli.",
@@ -863,7 +868,7 @@
     "saveSameDlpPolicyAgainAfter": "Enregistrez à nouveau la même politique DLP une fois le stockage du serveur rétabli.",
     "saveSameDlpPolicyAgainAfter2": "Enregistrez à nouveau la même politique DLP une fois l’autre opération sur le serveur terminée.",
     "serverAccountStorageTemporarilyUnavailable": "Le stockage des comptes du serveur est temporairement indisponible.",
-    "serverCannotCurrentlyConfirmResourceState": "Le serveur ne peut pas confirmer l’état de sa ressource pour le moment.",
+    "serverCannotCurrentlyConfirmResourceState": "Le serveur ne peut pas confirmer l’état de ses ressources pour le moment.",
     "serverCouldNotCompleteAdministratorSettings": "Le serveur n’a pas pu terminer l’enregistrement des paramètres d’administrateur.",
     "serverCouldNotCompleteAdministratorSetup": "Le serveur n’a pas pu terminer la demande de configuration de l’administrateur.",
     "serverCouldNotCompleteBackupLifecycle": "Le serveur n’a pas pu terminer la sauvegarde.",
@@ -881,9 +886,9 @@
     "serverStorageTemporarilyUnavailableSoDlp": "Impossible d’enregistrer la politique DLP, car le stockage du serveur est temporairement indisponible.",
     "signInAttemptIdentifierAlreadyBelongs": "Cette tentative de connexion a déjà été utilisée avec d’autres informations.",
     "signInOrAccountActionLink": "Le lien de connexion ou d’action sur le compte n’est plus valide.",
-    "signInWithAuthorizedAccountOr": "Connectez-vous avec un compte autorisé ou demandez l’accès à un administrateur ou à une administratrice.",
+    "signInWithAuthorizedAccountOr": "Connectez-vous avec un compte autorisé ou demandez l’accès à un administrateur.",
     "signInWithExistingAdministratorAccount": "Connectez-vous avec le compte administrateur existant.",
-    "signInWithServerAdministratorAccount": "Connectez-vous avec un compte administrateur du serveur ou demandez l’accès à un autre administrateur ou à une autre administratrice.",
+    "signInWithServerAdministratorAccount": "Connectez-vous avec un compte administrateur du serveur ou demandez l’accès à un autre administrateur.",
     "startAccountActionAgainGetNew": "Relancez l’action sur le compte pour obtenir un nouveau lien.",
     "startReplacementExportFromLatestWorkspace": "Lancez une exportation de remplacement depuis l’espace de travail le plus récent.",
     "storedBackupDidNotMatchVerified": "La sauvegarde enregistrée ne correspond pas au fichier vérifié.",
@@ -909,16 +914,16 @@
     "waitForStorageReconciliationAdvanceThen": "Patientez le temps que le stockage se mette à jour, puis réessayez la même opération.",
     "waitMomentBeforeTryingAgain": "Attendez un instant avant de réessayer.",
     "workspaceChangedWhileExportRunning": "L’espace de travail a été modifié pendant l’exportation.",
-    "youNotSignedInAndNo": "Vous n’étiez pas connecté·e et aucune donnée de compte n’a été modifiée.",
+    "youNotSignedInAndNo": "Vous n’avez pas été connecté et aucune donnée du compte n’a été modifiée.",
     "pageIsLocked": "La page est verrouillée : aucune modification ne peut être apportée.",
     "unlockPageThenTryAgain": "Déverrouillez la page pour vous-même ou pour tout le monde depuis le menu de la page, puis réessayez.",
     "safeToRetryAfterUnlocking": "Vous pouvez réessayer sans risque après avoir déverrouillé la page.",
     "databaseIsLocked": "La base de données est verrouillée : ses propriétés et ses vues ne peuvent pas être modifiées.",
-    "unlockDatabaseThenTryAgain": "Déverrouillez la base de données pour vous ou pour tout le monde depuis son bouton « Verrouillé », puis réessayez.",
+    "unlockDatabaseThenTryAgain": "Déverrouillez la base de données pour vous ou pour tout le monde depuis son bouton « Verrouillée », puis réessayez.",
     "databaseEditorsCanUnlock": "Seule une personne qui peut modifier la base de données peut la déverrouiller.",
     "safeToRetryAfterDatabaseUnlocked": "Vous pouvez réessayer sans risque une fois la base de données déverrouillée.",
     "rowMoveNeedsFullAccess": "Pour le déplacer, il faut l’accès complet à cet élément et l’accès en modification à sa destination.",
-    "askFullAccessHolderToMoveIt": "Demandez à une personne disposant d’un accès complet de le déplacer, ou choisissez un emplacement que vous pouvez modifier.",
+    "askFullAccessHolderToMoveIt": "Demandez à une personne disposant d’un accès complet de la déplacer, ou choisissez un emplacement que vous pouvez modifier.",
     "rowMoveRefusedUntilAccess": "Son déplacement sera de nouveau refusé tant que vous n’aurez pas cet accès.",
     "otherWorkspaceCantMoveOrLink": "Les éléments ne peuvent pas être déplacés ou liés entre les espaces de travail.",
     "makeItAnewInThatWorkspace": "Créez-le dans cet espace de travail et copiez-y son contenu. Une page entière peut être déplacée ou copiée dans cet espace depuis Déplacer vers, en choisissant l’espace de travail.",
@@ -929,13 +934,13 @@
     "signInEndedForThisBrowser": "La connexion de ce navigateur a expiré ou a été interrompue.",
     "signInEndedForThisApp": "La connexion de cette application a expiré ou a été interrompue.",
     "signInAgainToContinue": "Reconnectez-vous pour continuer.",
-    "retryAfterSigningInAgain": "Réessayez après vous être reconnecté·e.",
+    "retryAfterSigningInAgain": "Réessayez après vous être reconnecté.",
     "serverRestoredSinceDeviceCopies": "Les données de ce serveur ont changé et les copies de cet appareil datent d’avant.",
     "changeKeptOnThisDeviceOnly": "La modification n’a pas été enregistrée sur le serveur ; elle n’existe que sur cet appareil.",
     "takeServerContentAnew": "Choisissez « Recharger depuis le serveur » pour obtenir le contenu actuel du serveur.",
     "retryAfterTakingContentAnew": "Réessayez après avoir rechargé depuis le serveur.",
     "propertyUsedByViewOrDependency": "Cette propriété ne peut pas être modifiée pour le moment : il s’agit du titre, ou elle figure dans les propriétés supprimées.",
-    "changeWhatUsesPropertyFirst": "Rechargez la page pour voir la propriété telle qu’elle est maintenant.",
+    "changeWhatUsesPropertyFirst": "Actualisez la page pour voir la propriété telle qu’elle est maintenant.",
     "retryAfterChangingWhatUsesProperty": "Restaurez d’abord une propriété supprimée pour pouvoir la modifier.",
     "workspaceAlreadyHasContentForArchive": "Cet espace de travail a déjà du contenu : une archive Leafen ne peut donc pas y être importée.",
     "makeNewWorkspaceToImportArchive": "Créez un nouvel espace de travail et importez-y cette archive.",
@@ -964,6 +969,9 @@
     "trashChangedSince": "La page a été déplacée dans la corbeille ou restaurée ailleurs entre-temps, la modification effectuée ici n’a donc pas été appliquée.",
     "viewChangedSince": "Cette vue a été supprimée ou le même paramètre a été modifié ailleurs entre-temps, la modification effectuée ici n’a donc pas été appliquée.",
     "databaseItemGoneSince": "Cet élément de base de données a été supprimé définitivement ailleurs entre-temps, ou vous n’y avez plus accès ; la modification effectuée ici n’a donc pas été appliquée.",
+    "blockKindKept": "Un bloc affiché par des copies synchronisées, ou contenant un fichier ou une base de données, perdrait ce contenu en devenant un autre type de bloc ; il a donc été laissé tel quel.",
+    "addBlockBelowInstead": "Si vous avez besoin de texte à cet endroit, ajoutez un nouveau bloc en dessous.",
+    "sameTurnIsRefusedAgain": "Réessayer avec le même bloc n’y changera rien.",
     "changeAgainAsItStands": "Vérifiez l’état actuel et modifiez-le à nouveau si vous le souhaitez toujours.",
     "tryAgainAsItStands": "Vous pouvez renouveler la modification sans risque à partir de l’état actuel.",
     "tryAgainOnceDatabaseItemRestored": "Réessayer ne servira à rien tant que l’élément n’est pas restauré.",

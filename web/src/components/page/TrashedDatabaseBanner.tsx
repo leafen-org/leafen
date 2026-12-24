@@ -71,7 +71,8 @@ export function useTrashedDatabasePage(session: Session, page: Page | null | und
   const trashed = useTrashedDatabaseAlone(session, page?.id, aloneId, shown);
   const pageId = page?.id ?? "", workspaceId = page?.workspaceId ?? "";
   const withBanner = useCallback((view: InlineDatabasePage | undefined) => view && trashed && view.blockId === trashed.blockId ? {
-    ...view, trashBanner: <TrashedDatabaseBanner trashed={trashed} session={session} workspaceId={workspaceId}
+    // Going by its sources' names it shows none in large: it can't be named here, and each tab names its own.
+    ...view, onceNamed: Boolean(view.placeholder), trashBanner: <TrashedDatabaseBanner trashed={trashed} session={session} workspaceId={workspaceId}
       canDeleteForever={canDeleteForever} canRestore={canRestore} onGone={() => pushRoute(pageHref(pageId))} />,
   } : view, [canDeleteForever, canRestore, pageId, session, trashed, workspaceId]);
   return { trashed, withBanner };

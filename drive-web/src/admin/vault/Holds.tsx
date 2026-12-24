@@ -9,6 +9,7 @@ import { called, PersonField, UnitPicker } from "../parts";
 import { bareId, failed, unitName, type AdminData, type Notify, type ScreenProps } from "../useAdmin";
 import { refused } from "./Matters";
 import { vaultApi, type Hold, type Matter } from "./vaultApi";
+import { labelled, listed } from "../../i18n/joined";
 
 const fresh: Hold = { holdId: "", name: "", accounts: [], query: { driveQuery: { includeSharedDriveFiles: true } } };
 
@@ -20,7 +21,7 @@ export function Holds({ data, matter, changed, notify }: ScreenProps & { matter:
   const open = matter.state === "OPEN";
   const whom = (hold: Hold) => {
     const unit = hold.orgUnit && data.units.find((each) => bareId(each) === hold.orgUnit!.orgUnitId);
-    return hold.orgUnit ? `${t("vault.scope.unit")}: ${unit ? unitName(data, unit) : t("dlp.unitGone")}` : (hold.accounts ?? []).map((account) => account.displayName || account.email).join(", ");
+    return hold.orgUnit ? labelled(t("vault.scope.unit"), unit ? unitName(data, unit) : t("dlp.unitGone")) : listed((hold.accounts ?? []).map((account) => account.displayName || account.email));
   };
   const done = () => {
     setEditing(null);
@@ -31,7 +32,7 @@ export function Holds({ data, matter, changed, notify }: ScreenProps & { matter:
     <>
       {open && <p className="ac-results"><button className="ac-link" onClick={() => setEditing(fresh)}>{t("vault.newHold")}</button></p>}
       <table className="ac-table">
-        <thead><tr><th>{t("admin.users.name")}</th><th>{t("dlp.scope")}</th><th>{t("drives.title")}</th><th /></tr></thead>
+        <thead><tr><th>{t("admin.thingName")}</th><th>{t("dlp.scope")}</th><th>{t("drives.title")}</th><th /></tr></thead>
         <tbody>
           {list?.length === 0 && <tr><td colSpan={4} className="muted">{t("vault.noHolds")}</td></tr>}
           {list?.map((hold) => (
@@ -61,7 +62,7 @@ function HoldDialog({ data, matter, hold: given, close, done, notify }: { data: 
       </>
     }>
       <div className="ac-form vault-form">
-        <label>{t("admin.users.name")}<input autoFocus value={hold.name} maxLength={100} onChange={(event) => setHold({ ...hold, name: event.target.value })} /></label>
+        <label>{t("admin.thingName")}<input autoFocus value={hold.name} maxLength={100} onChange={(event) => setHold({ ...hold, name: event.target.value })} /></label>
         <fieldset className="ac-field">
           <legend>{t("dlp.scope")}</legend>
           <label className="ac-choice"><input type="radio" name="whom" checked={!hold.orgUnit} onChange={() => setHold({ ...hold, orgUnit: undefined, accounts: [] })} />{t("vault.accounts")}</label>

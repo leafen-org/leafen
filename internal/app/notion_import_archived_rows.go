@@ -151,6 +151,7 @@ func finishNotionImportDatabase(payload *notionImportJobPayload) {
 	payload.DatabaseViewPrimary = false
 	payload.DatabaseViewManualOrder = false
 	payload.DatabaseTitleHidden = false
+	payload.DatabaseWiki = false
 }
 
 // startNotionImportDatabaseViews moves discovery on from a database's rows to

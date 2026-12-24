@@ -3,8 +3,8 @@
   "relationUnavailable": "Éléments de relation indisponibles",
   "unavailable": "Indisponible",
   "checkbox": {
-    "checked": "Cochée",
-    "unchecked": "Non cochée"
+    "checked": "Coché",
+    "unchecked": "Non coché"
   },
   "openRelation": "Ouvrir {{title}}",
   "openOrDownloadFile": "Ouvrir ou télécharger {{name}}",

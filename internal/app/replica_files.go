@@ -1,18 +1,24 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
+	"maps"
+	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/tryapps"
 )
 
 // The replica's files: everything of the data folder a
@@ -24,9 +30,9 @@ import (
 // and the ones after it. What this server has sent is kept in its log
 // database, which nothing copies, so a server restored elsewhere starts by
 // comparing its files with the replica's list rather than sending them
-// again. Here is the list; what the replica lacks is found in
-// replica_files_look.go and sent in replica_files_send.go, the long files
-// in replica_files_lane.go.
+// again. Here is the list, read in replica_files_read.go; what the replica
+// lacks is found in replica_files_look.go and sent in replica_files_send.go,
+// the long files in replica_files_lane.go.
 
 const (
 	replicaFilesName       = "files"
@@ -50,6 +56,8 @@ var scheduledBackupMachineOnly = map[string]bool{
 	// The serving process's lock (server_data_lock.go), which Windows keeps
 	// from being read while it is held.
 	serverDataLockName: true,
+	// Apps are tried in this folder (try_apps.go), not in what is made of its backup.
+	tryapps.MarkName: true,
 	// The note of a service's restore being switched in, and the one of where
 	// stored files are.
 	serviceSwitchName: true, storedFilesThereName: true,
@@ -66,69 +74,68 @@ type replicaFilesPiece struct {
 	Removed []string               `json:"removed,omitempty"`
 }
 
-// replicaFileState is what the replica holds for a path, and the file's
-// size and time when it was sent.
-type replicaFileState struct {
-	Bytes      int64
-	ModifiedNS int64
-	SHA256     string
-}
-
 type replicaFileSync struct {
 	app   core.App
 	store scheduledBackupStore
 	// root is the backup root, where the contents are; the pieces are in
 	// its replica folder.
-	root  string
-	key   *scheduledBackupKey
-	known map[string]replicaFileState
+	root string
+	key  *scheduledBackupKey
+	// sent is what the list says now, as this server sent it (replica_files_sent.go).
+	sent *replicaFilesSent
 	// missing are the files on the list that aren't in the data folder though
 	// a record names them still, and when that was asked (replica_files_look.go).
-	missing    map[string]time.Time
+	missing map[replicaFileMark]time.Time
+	// lostAskedAt is when a record was last asked of the files the replica
+	// lost (replica_files_lost.go).
+	// lost, and lostSoughtAt when their contents were last looked for there.
+	lostAskedAt, lostSoughtAt time.Time
+	// back brings those missing here back from the place (replica_files_back.go).
+	back       replicaFilesBack
 	next       int64
 	sinceWhole int
+	// mayGo is a place that may go and leave an empty folder where it was
+	// (replica_files_place_held.go).
+	mayGo bool
 	// guard says, before the list is written, that the replica is still
 	// this server's to write.
 	guard func(context.Context) error
+	// databases compares the databases beside the files, as the session gives it.
+	databases func(context.Context, *replicaComparePace) error
 	// sending is what waits and how it goes (replica_files_send.go). One
 	// goroutine has it, the list above and what this server knows was sent:
 	// the files' own, then, at the end, the session's closing one.
 	sending replicaFilesSending
+	// comparing goes through the replica beside it (replica_files_compare.go).
+	comparing replicaComparing
 }
 
 func replicaFilesFolder(root string) string {
 	return scheduledBackupStoreJoin(root, replicaFolderName, replicaFilesName)
 }
 
-// ensureReplicaFileTable makes the log database's table of what was sent.
-func ensureReplicaFileTable(app core.App) error {
-	_, err := app.AuxDB().NewQuery(`CREATE TABLE IF NOT EXISTS {{leafen_replica_files}} (
-		[[path]] TEXT PRIMARY KEY NOT NULL,
-		[[bytes]] INTEGER NOT NULL,
-		[[modified_ns]] INTEGER NOT NULL,
-		[[sha256]] TEXT NOT NULL
-	)`).Execute()
-	return err
-}
-
 // openReplicaFileSync reads what was sent: the log database's table where
 // the replica's list goes on from it, else the replica's own list with no
 // file times, so each file is compared by its content.
 func openReplicaFileSync(app core.App, store scheduledBackupStore, root string, key *scheduledBackupKey) (*replicaFileSync, error) {
-	if err := ensureReplicaFileTable(app); err != nil {
-		return nil, err
-	}
-	sync := &replicaFileSync{app: app, store: store, root: root, key: key, known: map[string]replicaFileState{},
-		missing: map[string]time.Time{}}
-	sync.sending.start(time.Now())
 	pieces, err := listReplicaFilePieces(store, root, key)
 	if err != nil {
 		return nil, err
 	}
+	return openReplicaFileSyncOn(app, store, root, key, pieces)
+}
+
+// openReplicaFileSyncOn is that with the list's pieces, as they were listed.
+func openReplicaFileSyncOn(app core.App, store scheduledBackupStore, root string, key *scheduledBackupKey, pieces []replicaFilePieceName) (*replicaFileSync, error) {
+	sent, err := openReplicaFilesSent(app)
+	if err != nil {
+		return nil, err
+	}
+	sync := &replicaFileSync{app: app, store: store, root: root, key: key, sent: sent, missing: map[replicaFileMark]time.Time{}}
+	sync.sending.start(time.Now())
 	if len(pieces) == 0 {
 		// A replica starting afresh gets everything.
-		_, err := app.AuxDB().NewQuery(`DELETE FROM {{leafen_replica_files}}`).Execute()
-		return sync, err
+		return sync, sent.forgetAll()
 	}
 	sync.next = pieces[len(pieces)-1].number + 1
 	for _, piece := range pieces {
@@ -136,39 +143,30 @@ func openReplicaFileSync(app core.App, store scheduledBackupStore, root string, 
 			sync.sinceWhole++
 		}
 	}
-	if sync.known, err = replicaFilesSent(app); err != nil || len(sync.known) > 0 {
-		return sync, err
+	if len(sent.held) > 0 {
+		sayReplicaFilesLost(slices.Sorted(maps.Keys(sent.lostPaths)))
+		sync.keepLostContents()
+		return sync, nil
 	}
-	held, err := readReplicaFileList(store, root, key)
+	listed, err := gatherReplicaFiles(store, root, key, app.DataDir())
 	if err != nil {
 		return nil, err
 	}
-	for path, entry := range held {
-		sync.known[path] = replicaFileState{Bytes: entry.Bytes, SHA256: entry.SHA256}
+	defer listed.drop()
+	if err := sent.takeOver(listed); err != nil {
+		return nil, err
 	}
 	return sync, nil
-}
-
-// replicaFilesSent is what this server's log database says was sent.
-func replicaFilesSent(app core.App) (map[string]replicaFileState, error) {
-	rows := []struct {
-		Path       string `db:"path"`
-		Bytes      int64  `db:"bytes"`
-		ModifiedNS int64  `db:"modified_ns"`
-		SHA256     string `db:"sha256"`
-	}{}
-	err := app.AuxDB().NewQuery(`SELECT [[path]], [[bytes]], [[modified_ns]], [[sha256]] FROM {{leafen_replica_files}}`).All(&rows)
-	sent := make(map[string]replicaFileState, len(rows))
-	for _, row := range rows {
-		sent[row.Path] = replicaFileState{Bytes: row.Bytes, ModifiedNS: row.ModifiedNS, SHA256: row.SHA256}
-	}
-	return sent, err
 }
 
 type replicaFilePieceName struct {
 	name   string
 	number int64
 	whole  bool
+	// size and modified are as the place listed it: a piece written again
+	// under its name says so there (replica_files_followed.go).
+	size     int64
+	modified time.Time
 }
 
 // listReplicaFilePieces lists the pieces from the last whole one on, in
@@ -199,123 +197,19 @@ func listReplicaFilePieces(store scheduledBackupStore, root string, key *schedul
 		if err != nil || number < 0 {
 			continue
 		}
-		pieces = append(pieces, replicaFilePieceName{name: entry.Name, number: number, whole: whole})
+		pieces = append(pieces, replicaFilePieceName{name: entry.Name, number: number, whole: whole, size: entry.Size, modified: entry.Modified})
 	}
-	sort.Slice(pieces, func(left, right int) bool { return pieces[left].number < pieces[right].number })
+	// A whole piece that took the place of another under its number says all.
+	sort.Slice(pieces, func(left, right int) bool {
+		one, other := pieces[left], pieces[right]
+		return one.number < other.number || one.number == other.number && !one.whole && other.whole
+	})
 	for index := len(pieces) - 1; index >= 0; index-- {
 		if pieces[index].whole {
 			return pieces[index:], nil
 		}
 	}
 	return pieces, nil
-}
-
-// readReplicaFileList is what the replica holds now, path by path. A piece
-// gone since the pieces were listed gave way to a whole one written
-// meanwhile, so they are listed again.
-func readReplicaFileList(store scheduledBackupStore, root string, key *scheduledBackupKey) (map[string]scheduledBackupEntry, error) {
-	for try := 1; ; try++ {
-		held, err := readReplicaFileListOnce(store, root, key)
-		if try == 3 || !errors.Is(err, fs.ErrNotExist) {
-			return held, err
-		}
-	}
-}
-
-func readReplicaFileListOnce(store scheduledBackupStore, root string, key *scheduledBackupKey) (map[string]scheduledBackupEntry, error) {
-	pieces, err := listReplicaFilePieces(store, root, key)
-	if err != nil {
-		return nil, err
-	}
-	held := map[string]scheduledBackupEntry{}
-	for _, piece := range pieces {
-		if err := readReplicaFilePiece(store, key, scheduledBackupStoreJoin(replicaFilesFolder(root), piece.name), held); err != nil {
-			return nil, err
-		}
-	}
-	return held, nil
-}
-
-var errReplicaFileListInvalid = errors.New("the replica's file list is not valid")
-
-// readReplicaFilePiece reads a piece of the list into held an entry at a
-// time (replica_list_read.go): a whole piece says all of it, so what held had
-// goes; another removes and sets, a path it both removes and sets being as
-// set. What says the piece's form, and whether it is whole, are written before
-// its entries and known before any of them is taken.
-func readReplicaFilePiece(store scheduledBackupStore, key *scheduledBackupKey, path string, held map[string]scheduledBackupEntry) error {
-	reader, err := key.reader(store, path)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
-	list := newReplicaListReader(reader, errReplicaFileListInvalid)
-	format, version, whole, began := "", 0, false, false
-	known := func() bool { return format == replicaFilesFormat && version == replicaFilesVersion }
-	begin := func() error {
-		if !known() {
-			return errReplicaFileListInvalid
-		}
-		if whole && !began {
-			clear(held)
-		}
-		began = true
-		return nil
-	}
-	// The paths this piece sets, which its removals leave as set. Of a whole
-	// one, removals remove nothing: held was cleared before what it sets.
-	set := map[string]bool{}
-	err = list.object(func(name string) error {
-		switch name {
-		case "format":
-			return list.value(&format)
-		case "version":
-			return list.value(&version)
-		case "whole":
-			if began {
-				return errReplicaFileListInvalid
-			}
-			return list.value(&whole)
-		case "set":
-			if err := begin(); err != nil {
-				return err
-			}
-			return list.values(func() error {
-				entry := scheduledBackupEntry{}
-				if err := list.value(&entry); err != nil {
-					return err
-				}
-				if !sha256Pattern.MatchString(entry.SHA256) || !scheduledBackupEntryPathValid(entry.Path) || entry.Bytes < 0 {
-					return errors.New("the replica's file list names a file it can't hold")
-				}
-				held[entry.Path] = entry
-				if !whole {
-					set[entry.Path] = true
-				}
-				return nil
-			})
-		case "removed":
-			if err := begin(); err != nil {
-				return err
-			}
-			return list.values(func() error {
-				removed := ""
-				if err := list.value(&removed); err != nil {
-					return err
-				}
-				if !whole && !set[removed] {
-					delete(held, removed)
-				}
-				return nil
-			})
-		}
-		return list.skip()
-	})
-	if err == nil {
-		// One that sets and removes nothing says as much.
-		err = begin()
-	}
-	return err
 }
 
 // writePiece writes the next piece of the list.
@@ -325,6 +219,10 @@ func (sync *replicaFileSync) writePiece(piece replicaFilesPiece, whole bool) err
 	if err != nil {
 		return err
 	}
+	return sync.writePieceFrom(bytes.NewReader(raw), whole)
+}
+
+func (sync *replicaFileSync) writePieceFrom(raw io.Reader, whole bool) error {
 	name := fmt.Sprintf("%016d", sync.next)
 	if whole {
 		name += replicaFilesWholeTag
@@ -347,74 +245,45 @@ func (sync *replicaFileSync) writePiece(piece replicaFilesPiece, whole bool) err
 	if err != nil {
 		return errors.Join(err, output.Close(), sync.store.RemoveAll(target))
 	}
-	_, writeErr := sealed.Write(raw)
+	_, writeErr := io.Copy(sealed, raw)
 	if err := errors.Join(writeErr, sealed.Close(), output.Close()); err != nil {
 		return errors.Join(err, sync.store.RemoveAll(target))
+	}
+	if err := sync.pieceHeld(target); err != nil {
+		return err
 	}
 	sync.next++
 	return nil
 }
 
 // writeWhole writes a piece with all of the list and lets the earlier ones
-// go.
-func (sync *replicaFileSync) writeWhole() error {
+// go. It is put together beside the data first, so what fails while it is
+// leaves the place as it was.
+func (sync *replicaFileSync) writeWhole(ctx context.Context) error {
 	earlier, err := listReplicaFilePieces(sync.store, sync.root, sync.key)
 	if err != nil {
 		return err
 	}
-	piece := replicaFilesPiece{Format: replicaFilesFormat, Version: replicaFilesVersion, Set: []scheduledBackupEntry{}}
-	paths := make([]string, 0, len(sync.known))
-	for path := range sync.known {
-		paths = append(paths, path)
+	spool, err := serverSpoolFile(sync.app.DataDir(), "replica-whole")
+	if err != nil {
+		return err
 	}
-	sort.Strings(paths)
-	for _, path := range paths {
-		state := sync.known[path]
-		entry := scheduledBackupEntry{Path: path, SHA256: state.SHA256, Bytes: state.Bytes}
-		if sync.key != nil {
-			entry.Blob = sync.key.blobName(state.SHA256)
-		}
-		piece.Set = append(piece.Set, entry)
+	defer func() {
+		_ = spool.Close()
+		_ = os.Remove(spool.Name())
+	}()
+	if err := sync.sent.writeWholeTo(ctx, spool, sync.key); err != nil {
+		return err
 	}
-	if err := sync.writePiece(piece, true); err != nil {
+	if _, err := spool.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	if err := sync.writePieceFrom(spool, true); err != nil {
 		return err
 	}
 	sync.sinceWhole = 0
 	for _, old := range earlier {
 		_ = sync.store.RemoveAll(scheduledBackupStoreJoin(replicaFilesFolder(sync.root), old.name))
-	}
-	return nil
-}
-
-// remember keeps what was sent in the log database.
-func (sync *replicaFileSync) remember(updates map[string]replicaFileState, removed []string) error {
-	err := sync.app.AuxRunInTransaction(func(txApp core.App) error {
-		tx := txApp.AuxDB()
-		for _, path := range removed {
-			if _, err := tx.NewQuery(`DELETE FROM {{leafen_replica_files}} WHERE [[path]] = {:path}`).
-				Bind(dbx.Params{"path": path}).Execute(); err != nil {
-				return err
-			}
-		}
-		for path, state := range updates {
-			if _, err := tx.NewQuery(`INSERT INTO {{leafen_replica_files}} ([[path]], [[bytes]], [[modified_ns]], [[sha256]])
-				VALUES ({:path}, {:bytes}, {:modified}, {:sha256})
-				ON CONFLICT ([[path]]) DO UPDATE SET [[bytes]] = excluded.[[bytes]],
-					[[modified_ns]] = excluded.[[modified_ns]], [[sha256]] = excluded.[[sha256]]`).
-				Bind(dbx.Params{"path": path, "bytes": state.Bytes, "modified": state.ModifiedNS, "sha256": state.SHA256}).Execute(); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	for _, path := range removed {
-		delete(sync.known, path)
-	}
-	for path, state := range updates {
-		sync.known[path] = state
 	}
 	return nil
 }

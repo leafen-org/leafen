@@ -5,7 +5,7 @@ import { applyDatabaseStarter } from "@/databaseStarterApi";
 import { i18next } from "@/i18n";
 import { changeReached } from "@/components/editor/editorPagesMadeHere";
 import { contentGraphOutboxOf } from "./contentGraphSend";
-import { databaseStartFollowed } from "./databaseStartRefusal";
+import { databaseStartFollowed, noteDatabaseStartRefused } from "./databaseStartRefusal";
 import { recoverFailedDatabaseCreation, startChosenDatabase, withPageCursorRetry, type DatabaseStarterCreationChoice, type PageDatabaseChoice } from "./databaseStarterCreation";
 import { readGraphAfter } from "./graphReadAhead";
 import { newId } from "./ids";
@@ -60,12 +60,19 @@ async function sendDatabaseStart(session: Session, pageId: string, asked: Databa
 /**
  * Whether a page's database start reached the server, once it has, whichever
  * turn of the outbox sent it (changeReached). Refused, the page stays the
- * page it was, at its own address, before its sender says so
- * (databaseStartRefusal.ts).
+ * page it was, at its own address, before its sender says so, with what
+ * the server said (databaseStartRefusal.ts).
  */
 export function databaseStartMade(session: Session, pageId: string, asked: DatabaseStartAsked): Promise<boolean> {
-  return databaseStartFollowed(pageId, changeReached(session, pageId, () => sendDatabaseStart(session, pageId, asked).then(() => true))
-    .catch(() => false), Boolean(asked.replace));
+  let sent: Promise<unknown> = Promise.resolve();
+  return databaseStartFollowed(pageId, changeReached(session, pageId, () => {
+    const sending = sendDatabaseStart(session, pageId, asked);
+    sent = sending.catch((error: unknown) => noteDatabaseStartRefused(pageId, error));
+    return sending.then(() => true);
+  }).then(async (done) => {
+    if (!done) await sent;
+    return done;
+  }).catch(() => false), Boolean(asked.replace));
 }
 
 /**
@@ -92,10 +99,9 @@ export async function sendKeptDatabaseStart(session: Session, input: { mutationI
           title: page.title, mutationId, ...(start.replacesPage ? { replacesPage: true } : {}) }, signal);
       }
       if (choice.kind !== "template") throw Object.assign(new Error("Only a template takes an empty database's place."), { status: 400 });
-      const { blockId, dataSourceId } = start.replace;
+      const replacing = replacedOnTheWire(start.replace);
       return await withPageCursorRetry(session, pageId, signal, (cursor = page.cursor) => applyDatabaseStarter(session, pageId, {
-        mutationId, ...choice.selection, language: i18next.resolvedLanguage ?? "en", replaceBlockId: blockId,
-        ...(dataSourceId ? { replaceDataSourceId: dataSourceId } : {}), basePageCursor: cursor, baseGraphRevision,
+        mutationId, ...choice.selection, language: i18next.resolvedLanguage ?? "en", ...replacing, basePageCursor: cursor, baseGraphRevision,
       }, signal));
     } catch (error) {
       const code = errorField(error, "code");
@@ -174,10 +180,14 @@ function startAsHeld(session: Session, { mutationId, pageId, start }: { mutation
       ...(start.replacesPage ? { replacesPage: true } : {}) }, signal);
   }
   if (choice.kind !== "template") return Promise.reject(Object.assign(new Error("Only a template takes an empty database's place."), { status: 400 }));
-  const { blockId, dataSourceId } = start.replace;
-  return applyDatabaseStarter(session, pageId, { ...held, ...choice.selection, language: i18next.resolvedLanguage ?? "en", replaceBlockId: blockId,
-    ...(dataSourceId ? { replaceDataSourceId: dataSourceId } : {}) }, signal);
+  return applyDatabaseStarter(session, pageId, { ...held, ...choice.selection, language: i18next.resolvedLanguage ?? "en",
+    ...replacedOnTheWire(start.replace) }, signal);
 }
+
+/** The empty database a template replaces, as its request names it. */
+const replacedOnTheWire = ({ blockId, dataSourceId, madeWith }: NonNullable<NativeDatabaseStart["replace"]>) => ({
+  replaceBlockId: blockId, ...(dataSourceId ? { replaceDataSourceId: dataSourceId } : {}), ...(madeWith?.length ? { madeWith } : {}),
+});
 
 // At hand for the outbox as the page goes (keptChangeRoutes.ts).
 keptChangeRoutes.start = sendKeptDatabaseStart;

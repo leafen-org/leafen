@@ -1,19 +1,21 @@
-// The channel invitations other organizations sent the reader by name, as
-// Slack's External tab lists them: each joined here, or ignored — it goes,
-// its sender told nothing — and then, if one likes, whoever sent it blocked:
-// no invitation of theirs comes again until one lets them
-// (환경설정 › 비공개 및 가시성, BlockedInvites).
+// The channel invitations other organizations sent the reader by name, listed
+// in the External tab: each joined here, or ignored — it goes, its sender told
+// nothing — and then, if one likes, whoever sent it blocked: no invitation of
+// theirs comes again until one lets them (환경설정 › 비공개 및 가시성,
+// BlockedInvites).
 import { useState } from "react";
 
+import { AT, ChannelWords } from "./channelMark";
 import { acted } from "./act";
 import { callMethod } from "./api";
 import { Confirm } from "./Confirm";
+import type { ConnectInvite } from "./connectWire.generated";
 import { whyWords } from "./FailedLine";
 import { broadcast } from "./liveBus";
 import { ShareWhy } from "./ShareWhy";
 import type { Words } from "./words";
 
-export type Incoming = { invite: { id: string; inviting_team?: { name?: string }; inviting_user?: { name?: string }; message?: string }; channel?: { name?: string } };
+export type Incoming = ConnectInvite;
 
 const from = (one: Incoming) => ({ person: one.invite.inviting_user?.name ?? "", team: one.invite.inviting_team?.name ?? "" });
 
@@ -59,7 +61,7 @@ export function ReceivedInvites(props: { t: Words; list: Incoming[]; changed: ()
       {list.filter((one) => !gone.has(one.invite.id)).map((one) => (
         <div key={one.invite.id} className="m-connect-incoming">
           <div>
-            <strong># {one.channel?.name ?? ""}</strong>
+            <strong><ChannelWords said={`# ${AT}`} name={one.channel?.name ?? ""} locked={one.channel?.is_private} /></strong>
             <p className="m-dim">{t("connectIncomingFrom", from(one))}</p>
             {one.invite.message && <p className="m-connect-note">{one.invite.message}</p>}
           </div>

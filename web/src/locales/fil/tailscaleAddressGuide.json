@@ -3,15 +3,15 @@
   "scenes": [
     {
       "title": "Binubuksan ng Leafen ang Tailscale",
-      "caption": "Binubuksan ng Leafen ang sign-in ng Tailscale sa browser ng computer na ito. Para gamitin ang telepono, i-scan ang QR code."
+      "caption": "Binubuksan ng Leafen ang login ng Tailscale sa browser ng computer na ito. Para gamitin ang telepono mo, i-scan ang QR code."
     },
     {
       "title": "I-scan ito gamit ang telepono",
       "caption": "Binabasa ng camera ng telepono mo ang QR code, at i-tap mo ang link na login.tailscale.com na lumalabas."
     },
     {
-      "title": "Mag-sign in sa Tailscale",
-      "caption": "Mag-sign in gamit ang account tulad ng Google, Microsoft, GitHub o Apple. Kung wala ka nito, dito ito gagawin."
+      "title": "Mag-log in sa Tailscale",
+      "caption": "Mag-log in gamit ang account tulad ng Google, Microsoft, GitHub o Apple. Kung wala ka pa, dito ito gagawin."
     },
     {
       "title": "Payagan ang pampublikong address",
@@ -19,7 +19,7 @@
     },
     {
       "title": "I-on ang HTTPS at Funnel",
-      "caption": "Kapag naka-on ang HTTPS certificates at Funnel, i-tap ang asul na button. Mapupunta ang pangalan ng address sa mga public certificate log."
+      "caption": "Kapag naka-on ang HTTPS certificates at Funnel, i-tap ang asul na button. Mapupunta ang pangalan ng address sa mga pampublikong log ng certificate."
     },
     {
       "title": "Ang pampublikong address mo",

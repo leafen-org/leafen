@@ -5,18 +5,18 @@
     "count_other": "{{count}} de linkuri inverse",
     "partial_one": "{{count}}+ link invers",
     "partial_few": "{{count}}+ linkuri inverse",
-    "partial_other": "{{count}}+ linkuri inverse"
+    "partial_other": "{{count}}+ de linkuri inverse"
   },
   "private": "Privat",
   "more": {
     "loading": "Se încarcă linkurile inverse…"
   },
   "fallback": {
-    "linkedPageBlock": "Bloc de pagină conectată",
-    "linkedToPage": "Conectat la această pagină",
+    "linkedPageBlock": "Bloc de pagină asociată",
+    "linkedToPage": "Link către această pagină",
     "mentioned": "A menționat această pagină"
   },
   "popover": {
-    "title": "Conectat la această pagină"
+    "title": "Linkuri către această pagină"
   }
 }

@@ -88,7 +88,7 @@ export function UnitTurn({ data, row, turn }: { data: AdminData; row: UnitRow; t
 
 /**
  * The units as a tree to choose one from — or, with `many`, several, each turned on and off —, found by a few letters in
- * the original's round search box; a dot beside those `marked` says hold a setting of their own.
+ * the round search box; a dot beside those `marked` says hold a setting of their own.
  */
 export function UnitTree({ data, current, choose, marked, many, under }: {
   data: AdminData; current: string | null; choose: (id: string) => void; marked?: (id: string) => boolean; many?: string[];

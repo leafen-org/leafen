@@ -237,7 +237,7 @@ saved yet asks before you leave it, as a browser does.
 
 A service opens at the server's own address, logged in to your account by a
 one-time device code. When it asks for the microphone or the camera (a clip
-or a huddle in the messenger), the window asks you first, as a browser does.
+or a call in the messenger), the window asks you first, as a browser does.
 
 The window and the browser each keep their own login, their own copies of
 the pages for when the server can't be reached, and the changes they haven't
@@ -344,7 +344,7 @@ computer**, from the app menu's **Preferences…** or the tray) hold the switche
 | The desktop app | The system's notifications while the app runs, with or without a window open, for every Leafen it is logged in to, and the unread count on its Dock icon (on Windows, on its taskbar button while a window is open, and a dot on its tray icon; on Linux, a dot on its tray icon). The other services' notifications come the same way: the messenger's direct messages, mentions and replies in your threads, the drive's shares and comments, and installed apps' notices, each as that service's own settings allow, and what waits unread in them counts on the icon too, as each service counts it on its own screens: the messenger's **Activity**, and an installed app's notices until you open the app. Clicking one opens its page, or its place in the service, in your browser, logged in — in the app's window instead while it is open on a service you opened there. When the computer wakes from sleep, the app shows what came while it slept. A browser the app opened on the same computer leaves these notifications to the app while it runs and while the computer sleeps, so each arrives once; once you quit the app, that browser gets them again at once. |
 | Android, in the browser | Web Push, as on a desktop browser. |
 | iPhone or iPad, in Safari | Only after adding Leafen to the Home Screen (iOS 16.4 or later) — in Safari 26 and later, the **≡ or ⋯ menu in the address bar → Share → View More → Add to Home Screen**; before that, the **Share button → Add to Home Screen**: open Leafen from the Home Screen and turn notifications on there. |
-| The phone apps | Push, through Leafen's push relay, unless the server's administrator turned it off in Server admin → **Access from outside**. While open, the app keeps the unread count on its icon. When the phone lets it check in the background, at most every 15 minutes, it asks the server what came since and notifies you. |
+| The phone apps | Push, through Leafen's push relay, unless the server's administrator turned it off in Server admin → **Access from outside**. While open, the app keeps the unread count on its icon. When the phone lets it check in the background, at most every 15 minutes, it asks the server what came since and notifies you. Each phone app's push is for its own service; installed apps' notices, which have no phone app of their own, come to the Leafen app by push, and pressing one opens the app in the phone's browser, logged in as you are in the Leafen app. |
 
 Push notifications are for mentions, replies and pages you follow that you
 have not seen after 10 seconds. The messenger's reach your computers at once
@@ -365,7 +365,10 @@ its data folder (its permissions changed, or a read-only disk) or a newer Leafen
 the data (open that newer Leafen again, or update this one), or it takes
 longer than 15 seconds, the window says why. It offers to try again, copy the details,
 save the log and open the data folder, and, where the database won't open, to
-restore the last scheduled backup (see [Backups](backups.md)).
+restore the last scheduled backup (see [Backups](backups.md)). What was
+changed after that backup is kept aside until the next backup, for up to 7
+days: **Undo the restore** in Server admin › **Restore and move** brings it
+back.
 
 ## Names, limits and defaults
 

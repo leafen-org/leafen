@@ -113,13 +113,29 @@ function group(bucket: ChartBucket, hidden: ReadonlySet<string>): ChartGroup {
 }
 
 /**
+ * A chart drawing each row (its calculation "value"): a bar, point or slice a
+ * row, in the order its X axis's groups go, named as the row's group is —
+ * rows of one name side by side, none for a group with no row. A row in two
+ * groups (two of a multi-select's options) is drawn in each.
+ */
+export function chartRowBuckets(buckets: readonly ChartBucket[]): ChartBucket[] {
+  const seen = new Set<string>();
+  return buckets.flatMap((bucket) => bucket.rows.map((row) => {
+    const key = seen.has(row.id) ? `${row.id}:${bucket.key}` : row.id;
+    seen.add(row.id);
+    return { ...bucket, key, rows: [row] };
+  })).map((bucket, index) => bucket.automatic ? { ...bucket, color: chartAutomaticGroupColor(index) } : bucket);
+}
+
+/**
  * What a chart draws from its rows: each X group's value (the sum of its
  * stacked parts when it stacks) in the chart's order, without the groups
  * hidden or, when asked, those at zero, colored by the theme and, when
  * asked, shaded by value; bars and a line can add each value to the ones
- * before it, "누적", a donut's slices never.
+ * before it, "누적", a donut's slices never. One drawing each row (`perRow`)
+ * takes each row as a group of its own (chartRowBuckets).
  */
-export function chartData({ rows, groupProp, stackProp, settings, theme, colorByValue, slices = false, accumulate = false, personBounds, valueContext, aggregate, format }: {
+export function chartData({ rows, groupProp, stackProp, settings, theme, colorByValue, slices = false, accumulate = false, personBounds, valueContext, aggregate, format, perRow = false }: {
   rows: readonly Page[];
   groupProp: DbProperty;
   stackProp?: DbProperty;
@@ -134,6 +150,7 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
   valueContext?: ChartValueContext;
   aggregate(rows: Page[]): number | null;
   format(value: number): string;
+  perRow?: boolean;
 }): ChartData {
   const numericAxis = groupProp.type === "number" && !slices && !settings.sort.startsWith("y_")
     ? { descending: settings.sort === "x_descending" } : undefined;
@@ -144,7 +161,8 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
   const byValue = settings.sort === "y_ascending" || settings.sort === "y_descending";
   const timeAxis = CHART_DATE_TYPES.has(groupProp.type) && !slices && settings.dateBy !== "relative" && !byValue
     ? { unit: settings.dateBy, descending: settings.ownSort === "x_descending" } : undefined;
-  const buckets = chartBuckets(rows, groupProp, personBounds, valueContext, settings);
+  const grouped = chartBuckets(rows, groupProp, personBounds, valueContext, settings);
+  const buckets = perRow ? chartRowBuckets(grouped) : grouped;
   const dated = chartDateAxis(groupProp, valueContext?.properties ?? []);
   // Stacked groups keep "〈속성〉 없음" first either way round where the X axis does.
   const stackBuckets = stackProp ? ordered(chartBuckets(rows, stackProp, personBounds, valueContext, chartStackGrouping(settings)), settings.stackSort, settings.stackOrder,

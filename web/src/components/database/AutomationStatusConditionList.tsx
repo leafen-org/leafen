@@ -35,7 +35,7 @@ export const AutomationStatusConditionList = forwardRef<StatusConditionKeys, {
   rows.push({ key: "all", tick: choices.all, content: <span className={styles.words}>{t("databaseView:automationTriggerAllOptions")}</span>,
     press: choices.toggleAll, data: { "data-automation-condition-all": "" } });
   for (const group of choices.groups) {
-    const key = statusGroupLabelKey(group.name);
+    const key = statusGroupLabelKey(choices.groups, group);
     if (group.id) rows.push({ key: `group:${group.id}`, tick: choices.group(group), press: () => choices.toggleGroup(group),
       content: <span className={styles.group}>
         <StatusGroupLabel stage={group.stage} color={group.color} label={key ? t(`propertyCell:${key}`) : group.name} />

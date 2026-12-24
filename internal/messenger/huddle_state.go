@@ -3,7 +3,6 @@ package messenger
 import (
 	"context"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
@@ -38,17 +37,15 @@ func (w *web) tellHuddleState(ctx context.Context, data *store.Store, huddle, pe
 				someone = again
 			}
 		}
-		user := userObject(workspace, someone)
-		profile, _ := user["profile"].(map[string]any)
-		if profile != nil {
-			profile["huddle_state"], profile["huddle_state_call_id"], profile["huddle_state_expiration_ts"] = "default_unset", "", 0
-			if in {
-				profile["huddle_state"], profile["huddle_state_call_id"] = "in_a_huddle", huddle
-			}
+		user := userRecord(workspace, someone)
+		which, until := "", int64(0)
+		user.Profile.HuddleState, user.Profile.HuddleStateCallID, user.Profile.HuddleStateExpirationTS = "default_unset", &which, &until
+		if in {
+			user.Profile.HuddleState, which = "in_a_huddle", huddle
 		}
 		now := w.now()
 		w.sendPersonToOrg(ctx, caller{data: data, workspace: workspace, user: store.User{PK: someone.PK, ID: someone.ID}}, someone.PK,
-			realtime.Event{"type": "user_huddle_changed", "user": user, "cache_ts": now.Unix(), "event_ts": store.TS(now.UnixMicro())})
+			userEvent(userEventWire{Type: userHuddleChangedEvent, User: user, CacheTS: now.Unix(), EventTS: store.TS(now.UnixMicro())}))
 		if changed {
 			// Its status shows where the person's profile does, and apps hear
 			// it as their profile and status changed, as any status change.
@@ -59,10 +56,10 @@ func (w *web) tellHuddleState(ctx context.Context, data *store.Store, huddle, pe
 	}
 }
 
-// huddleStatus is the status a huddle puts on someone, as Slack's 환경설정 ›
-// 가용성 › "허들용 🎧 허들 내": "In a huddle" as they come in, where they let
-// it (auto_status_huddle, on by default) and have none of their own; taken
-// off as they leave, if it is still the huddle's. Whether it changed.
+// huddleStatus is the status a huddle puts on someone: that they are in one, as
+// they come in, where they let it (auto_status_huddle, on by default) and have
+// none of their own; taken off as they leave, if it is still the huddle's.
+// Whether it changed.
 func (w *web) huddleStatus(ctx context.Context, data *store.Store, workspace store.Workspace, someone store.Person, in bool) (bool, error) {
 	text, canonical, emoji, _ := statusNow(someone.Profile, w.now())
 	var words, name, picture string

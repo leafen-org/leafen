@@ -163,7 +163,7 @@ func readScheduledBackupKeyRecords(store scheduledBackupStore, path string) ([]s
 	records := []scheduledBackupKeyRecord{}
 	if raw, err := scheduledBackupStoreReadAll(store, path); err == nil {
 		if err := json.Unmarshal(raw, &records); err != nil {
-			return nil, errors.New("the backup folder's keys.json is not valid")
+			return nil, errBackupKeysDamaged
 		}
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
@@ -229,11 +229,7 @@ func scheduledBackupKeyIn(store scheduledBackupStore, root string, secret schedu
 			} else {
 				records[index] = *secret.Record
 			}
-			encoded, err := json.MarshalIndent(records, "", " ")
-			if err != nil {
-				return nil, err
-			}
-			if err := store.Replace(path, encoded); err != nil {
+			if err := writeScheduledBackupKeyRecords(store, path, records); err != nil {
 				return nil, err
 			}
 		}
@@ -282,11 +278,7 @@ func scheduledBackupKeyIn(store scheduledBackupStore, root string, secret schedu
 		return nil, err
 	}
 	record.Check = key.check()
-	encoded, err := json.MarshalIndent(append(records, record), "", " ")
-	if err != nil {
-		return nil, err
-	}
-	return key, store.Replace(path, encoded)
+	return key, writeScheduledBackupKeyRecords(store, path, append(records, record))
 }
 
 func mustJSON(value any) []byte {

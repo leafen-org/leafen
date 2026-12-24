@@ -3,7 +3,6 @@ package app
 import (
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"strconv"
 	"strings"
 
@@ -165,7 +164,7 @@ func workspaceImportArchiveRowBlockOperation(db *sql.DB, mode, encoded string) (
 	if !validMode {
 		return workspaceImportStagedItem{}, workspaceImportInputError()
 	}
-	rowID, err := workspaceImportArchiveReference(db, value.RowID, workspaceExportItemRow)
+	rowID, err := workspaceImportArchiveRowPageReference(db, value.RowID)
 	if err != nil {
 		return workspaceImportStagedItem{}, err
 	}
@@ -183,25 +182,21 @@ func workspaceImportArchiveRowBlockOperation(db *sql.DB, mode, encoded string) (
 			}
 			parent = &mapped
 		}
-		var predecessor string
-		err := db.QueryRow(`
-			SELECT source_id FROM entities INDEXED BY entities_row_block_order
-			WHERE kind = ? AND json_extract(value_json, '$.rowId') = ? AND parent_id = ?
-				AND (position < ? OR (position = ? AND source_id < ?))
-			ORDER BY position DESC, source_id DESC LIMIT 1
-		`, workspaceExportItemRowPageBlock, value.RowID, value.ParentID, value.Position, value.Position, value.ID).
-			Scan(&predecessor)
-		if errors.Is(err, sql.ErrNoRows) {
-			start = true
-		} else if err != nil {
-			return workspaceImportStagedItem{}, workspaceImportStorageError(err)
-		} else {
-			mapped, err := workspaceImportArchiveReference(db, predecessor, workspaceExportItemRowPageBlock)
+		before, err := workspaceImportArchiveBlockBefore(db, workspaceExportItemRowPageBlock, mode,
+			workspaceImportArchiveBlockPlace{HostID: value.RowID, ParentID: value.ParentID, Position: value.Position, SourceID: value.ID})
+		if err != nil {
+			return workspaceImportStagedItem{}, err
+		}
+		if start = before == ""; !start {
+			mapped, err := workspaceImportArchiveReference(db, before, workspaceExportItemRowPageBlock)
 			if err != nil {
 				return workspaceImportStagedItem{}, err
 			}
 			afterID = &mapped
 		}
+	}
+	if value.Content, err = workspaceImportArchiveShownView(db, value.Type, value.ID, value.Content); err != nil {
+		return workspaceImportStagedItem{}, err
 	}
 	rewritten, err := rewriteWorkspaceImportArchiveJSON(db, value.Content)
 	if err != nil {
@@ -227,6 +222,13 @@ func workspaceImportArchiveRowBlockOperation(db *sql.DB, mode, encoded string) (
 		return workspaceImportStagedItem{}, err
 	} else if selected != "" {
 		if content, err = workspaceImportArchiveLinkedBlockContent(content, selected); err != nil {
+			return workspaceImportStagedItem{}, err
+		}
+	}
+	// As a page's: with its own sources first, and with others' once every
+	// database holding a source has come in.
+	if mode == "root_source" {
+		if content, err = workspaceImportArchiveWithoutLinkedMembers(db, value.ID, value.Content, content); err != nil {
 			return workspaceImportStagedItem{}, err
 		}
 	}
@@ -286,7 +288,7 @@ func validWorkspaceImportArchiveRowBlockID(value string) bool {
 // validWorkspaceImportArchiveGraphID is any graph identifier an archive
 // carries.
 func validWorkspaceImportArchiveGraphID(value string) bool {
-	return value != "" && strings.TrimSpace(value) == value && len(value) <= maxGraphIdentifierLength
+	return value != "" && strings.TrimSpace(value) == value && len(value) <= maxGraphBlockIdentifierLength
 }
 
 func validWorkspaceImportArchiveOptionalRowBlockID(value string) bool {
@@ -322,16 +324,14 @@ func appendWorkspaceImportArchiveRowBlocks(w *workspaceImportArchiveChunkWriter,
 }
 
 func (r *durableJobRunner) applyWorkspaceArchiveRowPageBlocks(job storedJob, payload workspaceImportJobPayload, chunk workspaceImportStagedChunk, nextOffset int64) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, currentPayload, authorization, err := loadWorkspaceImportRowBlockTurn(txApp, job, payload)
-		if err != nil {
-			return err
-		}
+	return r.applyWorkspaceArchiveItems(job, payload, chunk, nextOffset, func(
+		txApp core.App, current storedJob, authorization workspaceAuthorization, items []workspaceImportStagedItem,
+	) error {
 		// An archived database page body becomes the row page's body, one
 		// part per chunk.
 		bodies := map[string][]newRowPageBlock{}
 		order := []string{}
-		for _, item := range chunk.Items {
+		for _, item := range items {
 			block := item.RowPageBlock
 			if block == nil || item.PageID == "" || block.ID == "" || block.RowID == "" {
 				return workspaceImportStateError()
@@ -360,11 +360,13 @@ func (r *durableJobRunner) applyWorkspaceArchiveRowPageBlocks(job storedJob, pay
 				return err
 			}
 		}
-		return finishWorkspaceImportRowBlockTurn(r, txApp, current, currentPayload, chunk, nextOffset)
+		return nil
 	})
 }
 
-func loadWorkspaceImportRowBlockTurn(app core.App, job storedJob, payload workspaceImportJobPayload) (storedJob, workspaceImportJobPayload, workspaceAuthorization, error) {
+// loadWorkspaceImportItemTurn reads an import whose turn writes a chunk's
+// items; one with no ID is an import that has moved on since.
+func loadWorkspaceImportItemTurn(app core.App, job storedJob, payload workspaceImportJobPayload) (storedJob, workspaceImportJobPayload, workspaceAuthorization, error) {
 	current, err := loadStoredJob(app, job.ID, job.Owner)
 	if err != nil || current.Status != durableJobStatusQueued || current.Cursor != job.Cursor {
 		return storedJob{}, workspaceImportJobPayload{}, workspaceAuthorization{}, err
@@ -400,7 +402,7 @@ func validateWorkspaceImportRowBlockOwner(app core.App, job storedJob, authoriza
 	return nil
 }
 
-func finishWorkspaceImportRowBlockTurn(r *durableJobRunner, app core.App, current storedJob, payload workspaceImportJobPayload, chunk workspaceImportStagedChunk, nextOffset int64) error {
+func finishWorkspaceImportItemTurn(r *durableJobRunner, app core.App, current storedJob, payload workspaceImportJobPayload, chunk workspaceImportStagedChunk, nextOffset int64) error {
 	payload.SourceVerified = true
 	payload.ItemOffset = 0
 	payload.ChunkIndex++

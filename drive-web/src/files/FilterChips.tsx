@@ -1,12 +1,13 @@
-// The chips that narrow a list, as the original's: each names its filter and
-// opens its choices; one chosen takes the choice's name and an ✕ that lets it
-// go.
+// The chips that narrow a list: each names its filter and opens its choices;
+// one chosen takes the choice's name and an ✕ that lets it go.
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { fromStart, startOf } from "@leafen/shared-web/readingSides";
 import { formatDays } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
 import { dayFromToday } from "./searchQuery";
+import { labelled } from "../i18n/joined";
 
 type Point = { x: number; y: number };
 
@@ -21,11 +22,11 @@ export function Chip({ label, chosen, onClear, children }: { label: string; chos
         className="chip-part"
         aria-haspopup="menu"
         aria-expanded={at !== null}
-        aria-label={chosen ? `${label}: ${chosen}` : undefined}
+        aria-label={chosen ? labelled(label, chosen) : undefined}
         data-tip={chosen ?? label}
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          setAt(at ? null : { x: box.left, y: box.bottom });
+          setAt(at ? null : { x: startOf(box), y: box.bottom });
         }}
       >
         <span className="chip-label">{chosen ?? label}</span> <Icon name="drop" size={18} />
@@ -56,10 +57,10 @@ export function ChipPanel({ at, keep, label, className, onClose, children }: {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
-  const [left, setLeft] = useState(at.x);
+  const [start, setStart] = useState(fromStart(at.x));
   useEffect(() => {
     const width = box.current?.offsetWidth ?? 0;
-    setLeft(Math.max(8, Math.min(at.x, window.innerWidth - width - 8)));
+    setStart(Math.max(8, Math.min(fromStart(at.x), window.innerWidth - width - 8)));
     if (!box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true });
     const away = (event: MouseEvent) => event.target instanceof Element && !event.target.closest(".menu-layer") && !event.target.closest(keep) && close.current();
     const key = (event: KeyboardEvent) => {
@@ -89,7 +90,7 @@ export function ChipPanel({ at, keep, label, className, onClose, children }: {
   };
   return (
     <div className="menu-layer">
-      <div className={`menu ${className}`} role="dialog" aria-label={label} ref={box} tabIndex={-1} style={{ left, top: at.y }} onKeyDown={onKeyDown}>
+      <div className={`menu ${className}`} role="dialog" aria-label={label} ref={box} tabIndex={-1} style={{ insetInlineStart: start, top: at.y }} onKeyDown={onKeyDown}>
         {children}
       </div>
     </div>
@@ -118,7 +119,7 @@ function daysOf(range: Range): Days {
 
 function rangeName(range: Range): string {
   const year = new Date().getFullYear();
-  return t(`modified.${range}` as MessageKey, { year: range === "lastYear" ? year - 1 : year });
+  return t(`modified.${range}` as MessageKey, { year: String(range === "lastYear" ? year - 1 : year) });
 }
 
 /** When items changed: a span counted from today, which applies at once, or days of one's own. */

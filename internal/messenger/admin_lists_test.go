@@ -7,7 +7,7 @@ import (
 
 // TestAdminLists reads who looks after a workspace, puts a user group's
 // people in a channel, finds a workflow its maker alone manages and hands
-// it on, and has the workspace's settings and apps as Slack says them.
+// it on, and has the workspace's settings and apps as the Web API says them.
 func TestAdminLists(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member, third = "admin00000000001", "member0000000002", "third00000000003"
@@ -23,7 +23,7 @@ func TestAdminLists(t *testing.T) {
 	if look := ok(t, call(t, routes, admin, "admin.teams.admins.list", map[string]string{"team_id": team["id"].(string)}), "admins")["admin_ids"].([]any); len(look) != 2 {
 		t.Fatalf("who looks after it: %v", look)
 	}
-	if owners := ok(t, call(t, routes, admin, "admin.teams.owners.list", nil), "owners")["owner_ids"].([]any); len(owners) != 1 {
+	if owners := ok(t, call(t, routes, admin, "admin.teams.owners.list", map[string]string{"team_id": team["id"].(string)}), "owners")["owner_ids"].([]any); len(owners) != 1 {
 		t.Fatalf("its owners: %v", owners)
 	}
 
@@ -42,7 +42,7 @@ func TestAdminLists(t *testing.T) {
 	}
 
 	workflow := ok(t, call(t, routes, third, "workflows.create", map[string]string{"title": "Requests"}), "a workflow")["workflow_id"].(string)
-	found := ok(t, call(t, routes, admin, "admin.workflows.search", map[string]string{"query": "request"}), "search")["workflows"].([]any)
+	found := ok(t, call(t, routes, admin, "admin.workflows.search", map[string]string{"query": "request", "publish_status": "all"}), "search")["workflows"].([]any)
 	if len(found) != 1 || found[0].(map[string]any)["id"] != workflow {
 		t.Fatalf("the workflows: %v", found)
 	}

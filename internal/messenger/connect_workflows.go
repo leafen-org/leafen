@@ -11,19 +11,18 @@ import (
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// Workflows across organizations, as Slack Connect's workflow usage has it.
-// A workflow runs on the server that keeps it, and that server says whether
-// someone of another organization may start it or go on with it: its
-// workspace lets people of other organizations run its workflows (those
-// with steps of apps made elsewhere only where it lets those too), the
-// workflow lets connected organizations find and run it, and it does
-// nothing they may never do. The person's own server says whether they may
-// run other organizations' workflows at all, and tells it with whatever it
-// asks for them (outsiderRuns); what it never told is taken as no.
+// Workflows across organizations. A workflow runs on the server that keeps it,
+// and that server says whether someone of another organization may start it or
+// go on with it: its workspace lets people of other organizations run its
+// workflows (those with steps of apps made elsewhere only where it lets those
+// too), the workflow lets connected organizations find and run it, and it does
+// nothing they may never do. The person's own server says whether they may run
+// other organizations' workflows at all, and tells it with whatever it asks for
+// them (outsiderRuns); what it never told is taken as no.
 
 // neverForOutsiders are the steps a workflow someone of another
-// organization starts or goes on with may not take, as Slack's: making or
-// archiving a channel, making a user group or changing who is in one.
+// organization starts or goes on with may not take: making or archiving a
+// channel, making a user group or changing who is in one.
 var neverForOutsiders = map[string]bool{"channel_create": true, "channel_archive": true, "group_create": true, "group_add": true, "group_remove": true}
 
 // outsiderMay refuses someone of another organization a workflow, as what

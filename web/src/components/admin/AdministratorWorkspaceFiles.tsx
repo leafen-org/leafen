@@ -155,7 +155,7 @@ export function AdministratorWorkspaceFiles({ session, workspaceId, onChanged }:
           {(people ?? []).map((person) => (
             <div key={person.userId} className={own.item}>
               <span className={own.itemText}>
-                <strong>{person.name || person.email || t("workspaceContent.unknownPerson")}</strong>
+                <strong {...ownWords()}>{person.name || person.email || t("workspaceContent.unknownPerson")}</strong>
                 <span>{[person.email, t("workspaceContent.files.personFiles", { count: person.fileCount })].filter(Boolean).join(" · ")}</span>
               </span>
               <span className={own.tag}>{formatFileSize(person.storageBytes)}</span>

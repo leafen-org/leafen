@@ -8,10 +8,10 @@
     "multipleTypes": "여러 유형",
     "options": {
       "text": "텍스트",
-      "heading1": "제목1",
-      "heading2": "제목2",
-      "heading3": "제목3",
-      "heading4": "제목4",
+      "heading1": "제목 1",
+      "heading2": "제목 2",
+      "heading3": "제목 3",
+      "heading4": "제목 4",
       "toDoList": "할 일 목록",
       "bulletedList": "글머리 기호 목록",
       "numberedList": "번호 매기기 목록",
@@ -23,7 +23,7 @@
   },
   "marks": {
     "bold": "굵게",
-    "italic": "기울임꼴",
+    "italic": "기울임",
     "underline": "밑줄",
     "strikethrough": "취소선",
     "code": "코드",
@@ -31,21 +31,21 @@
     "equation": "수학 공식"
   },
   "tips": {
-    "color": "텍스트 색",
+    "color": "텍스트 색상",
     "bold": "굵게",
-    "italic": "기울임꼴로 표시",
+    "italic": "기울임",
     "underline": "밑줄",
     "link": "링크 추가",
     "strikethrough": "취소선",
     "code": "코드로 표시",
-    "equation": "방정식으로 표시",
-    "reaction": "선택한 텍스트에 리액션",
-    "suggest": "편집할 내용을 제안합니다."
+    "equation": "수학 공식으로 표시",
+    "reaction": "선택한 텍스트에 반응 달기",
+    "suggest": "편집 제안"
   },
   "comment": {
     "label": "댓글"
   },
-  "reaction": "리액션 추가",
+  "reaction": "반응 추가",
   "colorButton": {
     "ariaLabel": "글자 색: {{color}}"
   },
@@ -56,13 +56,13 @@
       "default": "기본",
       "gray": "회색",
       "brown": "갈색",
-      "orange": "주황색",
-      "yellow": "노란색",
-      "green": "초록색",
-      "blue": "파란색",
-      "purple": "보라색",
-      "pink": "분홍색",
-      "red": "빨간색"
+      "orange": "주황",
+      "yellow": "노랑",
+      "green": "초록",
+      "blue": "파랑",
+      "purple": "보라",
+      "pink": "분홍",
+      "red": "빨강"
     },
     "background": {
       "heading": "배경 색상",
@@ -86,18 +86,18 @@
     "open": "링크 열기",
     "copy": "링크 복사",
     "copied": "복사됨",
-    "copiedLink": "링크 복사 완료",
+    "copiedLink": "링크 복사됨",
     "remove": "제거",
     "recentPages": "최근 페이지",
-    "fullAddress": "연결할 전체 URL 입력",
+    "fullAddress": "링크하려면 전체 URL을 입력하세요",
     "edit": "편집",
     "pageOrUrl": "페이지 또는 URL",
-    "editPlaceholder": "링크 수정 또는 페이지 검색",
+    "editPlaceholder": "링크 편집 또는 페이지 검색",
     "title": "링크 제목",
-    "removeLink": "링크 제거",
-    "webPageLink": "웹 페이지 링크"
+    "removeLink": "링크 삭제",
+    "webPageLink": "웹 페이지로 링크"
   },
-  "clearFormatting": "형식 초기화",
+  "clearFormatting": "서식 지우기",
   "more": "더 보기",
   "suggestEdits": "편집 제안"
 }

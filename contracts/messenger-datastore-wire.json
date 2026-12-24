@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-datastore",
+  "methods": [
+    { "goName": "appsDatastorePut", "tsName": "put", "name": "apps.datastore.put", "answer": "DatastoreItemAnswer" },
+    { "goName": "appsDatastoreUpdate", "tsName": "update", "name": "apps.datastore.update", "answer": "DatastoreItemAnswer" },
+    { "goName": "appsDatastoreBulkPut", "tsName": "bulkPut", "name": "apps.datastore.bulkPut", "answer": "DatastoreBulkPutAnswer" },
+    { "goName": "appsDatastoreGet", "tsName": "get", "name": "apps.datastore.get", "answer": "DatastoreItemAnswer" },
+    { "goName": "appsDatastoreBulkGet", "tsName": "bulkGet", "name": "apps.datastore.bulkGet", "answer": "DatastoreBulkGetAnswer" },
+    { "goName": "appsDatastoreDelete", "tsName": "delete", "name": "apps.datastore.delete", "answer": "DatastoreNamed" },
+    { "goName": "appsDatastoreBulkDelete", "tsName": "bulkDelete", "name": "apps.datastore.bulkDelete", "answer": "DatastoreBulkDeleteAnswer" },
+    { "goName": "appsDatastoreQuery", "tsName": "query", "name": "apps.datastore.query", "answer": "DatastoreQueryAnswer" },
+    { "goName": "appsDatastoreCount", "tsName": "count", "name": "apps.datastore.count", "answer": "DatastoreCountAnswer" }
+  ],
+  "records": [
+    {
+      "goName": "datastoreItemAnswer",
+      "tsName": "DatastoreItemAnswer",
+      "about": "An item of a server-run app's datastore, as the Web API's\napps.datastore.put, .update and .get answer it: an object of the datastore's\nattributes, keyed by its primary key. One get finds no more is an empty item,\nthe datastore unnamed, as the Web API answers it.",
+      "fields": [
+        { "goName": "Datastore", "jsonName": "datastore", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Item", "jsonName": "item", "goType": "map[string]any", "tsType": "Record<string, unknown>" }
+      ]
+    },
+    {
+      "goName": "datastoreBulkPutAnswer",
+      "tsName": "DatastoreBulkPutAnswer",
+      "about": "Items put at once: those that couldn't be kept are answered as they were\ngiven (partial_failure, beside them).",
+      "fields": [
+        { "goName": "Datastore", "jsonName": "datastore", "goType": "string", "tsType": "string" },
+        { "goName": "FailedItems", "jsonName": "failed_items", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]" }
+      ]
+    },
+    {
+      "goName": "datastoreBulkGetAnswer",
+      "tsName": "DatastoreBulkGetAnswer",
+      "about": "The items of the keys asked that are there and haven't run out, in the\norder asked.",
+      "fields": [
+        { "goName": "Datastore", "jsonName": "datastore", "goType": "string", "tsType": "string" },
+        { "goName": "Items", "jsonName": "items", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]" },
+        { "goName": "FailedItems", "jsonName": "failed_items", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]" }
+      ]
+    },
+    {
+      "goName": "datastoreNamed",
+      "tsName": "DatastoreNamed",
+      "about": "An item deleted: the datastore it was in.",
+      "fields": [
+        { "goName": "Datastore", "jsonName": "datastore", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "datastoreBulkDeleteAnswer",
+      "tsName": "DatastoreBulkDeleteAnswer",
+      "about": "Items deleted at once.",
+      "fields": [
+        { "goName": "Datastore", "jsonName": "datastore", "goType": "string", "tsType": "string" },
+        { "goName": "IDs", "jsonName": "ids", "goType": "[]string", "tsType": "string[]", "about": "The keys that failed to go: none, a key not there being gone already." }
+      ]
+    },
+    {
+      "goName": "datastoreQueryAnswer",
+      "tsName": "DatastoreQueryAnswer",
+      "about": "A page of the items a query's expression keeps, about 1 MB at most.",
+      "fields": [
+        { "goName": "Datastore", "jsonName": "datastore", "goType": "string", "tsType": "string" },
+        { "goName": "Items", "jsonName": "items", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "datastoreCountAnswer",
+      "tsName": "DatastoreCountAnswer",
+      "about": "How many items a query's expression keeps, over every page.",
+      "fields": [
+        { "goName": "Datastore", "jsonName": "datastore", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
+      ]
+    }
+  ]
+}

@@ -270,14 +270,14 @@ func joinNotionMergedOptions(
 		fields, _ := option.(map[string]any)
 		name, _ := fields["name"].(string)
 		id, _ := fields["id"].(string)
-		names[strings.ToLower(strings.TrimSpace(name))], ids[id] = true, true
+		names[strings.ToLower(strings.TrimSpace(comparedText(name)))], ids[id] = true, true
 	}
 	joined := []string{}
 	for _, option := range added {
 		fields, _ := option.(map[string]any)
 		name, _ := fields["name"].(string)
 		id, _ := fields["id"].(string)
-		if folded := strings.ToLower(strings.TrimSpace(name)); folded == "" || names[folded] || id == "" || ids[id] {
+		if folded := strings.ToLower(strings.TrimSpace(comparedText(name))); folded == "" || names[folded] || id == "" || ids[id] {
 			continue
 		} else {
 			names[folded], ids[id] = true, true
@@ -337,7 +337,7 @@ func notionMergedOptionValue(
 	_ = json.Unmarshal([]byte(columnConfig), &config)
 	known, byName := map[string]bool{}, map[string]string{}
 	for _, option := range config.Options {
-		known[option.ID], byName[strings.ToLower(strings.TrimSpace(option.Name))] = true, option.ID
+		known[option.ID], byName[strings.ToLower(strings.TrimSpace(comparedText(option.Name)))] = true, option.ID
 	}
 	ids := []string{}
 	switch typed := value.Value.(type) {
@@ -369,7 +369,7 @@ func notionMergedOptionValue(
 	_ = json.Unmarshal([]byte(text), &plan)
 	own := run.finalOptionNames(propertySource, plan)
 	for id, name := range own {
-		own[id] = strings.ToLower(strings.TrimSpace(name))
+		own[id] = strings.ToLower(strings.TrimSpace(comparedText(name)))
 	}
 	translated := make([]any, 0, len(ids))
 	for _, id := range ids {

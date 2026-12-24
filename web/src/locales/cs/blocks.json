@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Text",
-      "description": "Stačí začít psát prostým textem",
-      "placeholder": "Stiskněte / pro vložení bloků"
+      "description": "Napsat běžný odstavec textu",
+      "placeholder": "Stisknutím / vložíte bloky"
     },
     "child_page": {
       "label": "Stránka",
-      "description": "Vloží podstránku do této stránky"
+      "description": "Vytvořit novou stránku uvnitř této"
     },
     "link_to_page": {
       "label": "Odkaz na stránku",
-      "description": "Vytvoří odkaz na existující stránku"
+      "description": "Odkaz na stránku, kterou už máte"
     },
     "heading_1": {
       "label": "Nadpis 1",
-      "description": "Velký nadpis oddílu",
+      "description": "Pro hlavní části stránky",
       "placeholder": "Nadpis 1"
     },
     "toggle_heading_1": {
-      "label": "Rozbalovací nadpis 1",
-      "description": "Skryje obsah uvnitř velkého nadpisu",
+      "label": "Sbalitelný nadpis 1",
+      "description": "Nadpis úrovně 1, který sbalí obsah pod ním",
       "placeholder": "Nadpis 1"
     },
     "heading_2": {
       "label": "Nadpis 2",
-      "description": "Střední nadpis oddílu",
+      "description": "Pro sekce v rámci části",
       "placeholder": "Nadpis 2"
     },
     "toggle_heading_2": {
-      "label": "Rozbalovací nadpis 2",
-      "description": "Skryje obsah uvnitř středního nadpisu",
+      "label": "Sbalitelný nadpis 2",
+      "description": "Nadpis úrovně 2, který sbalí obsah pod ním",
       "placeholder": "Nadpis 2"
     },
     "heading_3": {
       "label": "Nadpis 3",
-      "description": "Malý nadpis oddílu",
+      "description": "Pro témata v rámci sekce",
       "placeholder": "Nadpis 3"
     },
     "toggle_heading_3": {
-      "label": "Rozbalovací nadpis 3",
-      "description": "Skryje obsah uvnitř malého nadpisu",
+      "label": "Sbalitelný nadpis 3",
+      "description": "Nadpis úrovně 3, který sbalí obsah pod ním",
       "placeholder": "Nadpis 3"
     },
     "heading_4": {
       "label": "Nadpis 4",
-      "description": "Menší nadpis oddílu",
+      "description": "Pro body v rámci tématu",
       "placeholder": "Nadpis 4"
     },
     "toggle_heading_4": {
-      "label": "Rozbalovací nadpis 4",
-      "description": "Skryje obsah uvnitř menšího nadpisu",
+      "label": "Sbalitelný nadpis 4",
+      "description": "Nadpis úrovně 4, který sbalí obsah pod ním",
       "placeholder": "Nadpis 4"
     },
     "to_do": {
       "label": "Seznam úkolů",
-      "description": "Sledovat úkoly pomocí seznamu úkolů",
+      "description": "Položky, které můžete odškrtnout",
       "placeholder": "Úkol"
     },
     "bulleted_list_item": {
       "label": "Seznam s odrážkami",
-      "description": "Vytvořit jednoduchý seznam s odrážkami",
+      "description": "Položky seznamu v libovolném pořadí",
       "placeholder": "Seznam"
     },
     "numbered_list_item": {
       "label": "Číslovaný seznam",
-      "description": "Vytvořit číslovaný seznam",
+      "description": "Seznam, který se sám čísluje",
       "placeholder": "Seznam"
     },
     "toggle": {
-      "label": "Přepínací seznam",
-      "description": "Přepínače umožňují skrýt a zobrazit vnitřní obsah",
-      "placeholder": "Přepínač"
+      "label": "Sbalitelný seznam",
+      "description": "Sbalit podrobnosti, dokud je nepotřebujete",
+      "placeholder": "Sbalitelný blok"
     },
     "quote": {
       "label": "Citace",
-      "description": "Zachytit citaci",
+      "description": "Odlišit slova někoho jiného",
       "placeholder": "Prázdná citace"
     },
     "callout": {
       "label": "Zvýraznění",
-      "description": "Nechat text vyniknout",
+      "description": "Vložit poznámku do barevného rámečku",
       "placeholder": "Napište něco…"
     },
     "divider": {
       "label": "Oddělovač",
-      "description": "Vizuálně oddělit bloky"
+      "description": "Nakreslit čáru mezi bloky"
     },
     "code": {
       "label": "Kód",
-      "description": "Zachytit úryvek kódu"
+      "description": "Zobrazit kód se zvýrazněním syntaxe"
     },
     "equation": {
       "label": "Bloková rovnice",
-      "description": "Zobrazit samostatnou matematickou rovnici"
+      "description": "Vysázet matematiku na samostatný řádek"
     },
     "table_of_contents": {
       "label": "Obsah",
-      "description": "Zobrazit osnovu stránky"
+      "description": "Vypsat nadpisy této stránky jako odkazy"
     },
     "synced_block": {
       "label": "Synchronizovaný blok",
-      "description": "Synchronizovat obsah mezi stránkami"
+      "description": "Zobrazit stejný obsah na několika místech"
     },
     "button": {
       "label": "Tlačítko",
-      "description": "Spouštět vlastní automatizace jedním kliknutím"
+      "description": "Spustit několik kroků jedním stisknutím"
     },
     "tab": {
       "label": "Karty",
-      "description": "Uspořádat obsah do karet",
+      "description": "Rozdělit obsah na karty",
       "placeholder": "Karty"
     },
     "breadcrumb": {
       "label": "Drobečková navigace",
-      "description": "Zobrazit aktuální umístění stránky"
+      "description": "Zobrazit, pod které stránky tato patří"
     },
     "action_copy_link": {
       "label": "Kopírovat odkaz na blok",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tabulka",
-      "description": "Přidat na stránku jednoduchý tabulkový obsah"
+      "description": "Řádky a sloupce textu bez databáze"
     },
     "column_list_2": {
       "label": "2 sloupce",
-      "description": "Vytvořit 2 sloupce bloků"
+      "description": "Uspořádat bloky do 2 sloupců"
     },
     "column_list_3": {
       "label": "3 sloupce",
-      "description": "Vytvořit 3 sloupce bloků"
+      "description": "Uspořádat bloky do 3 sloupců"
     },
     "column_list_4": {
       "label": "4 sloupce",
-      "description": "Vytvořit 4 sloupce bloků"
+      "description": "Uspořádat bloky do 4 sloupců"
     },
     "column_list_5": {
       "label": "5 sloupců",
-      "description": "Vytvořit 5 sloupců bloků"
+      "description": "Uspořádat bloky do 5 sloupců"
     },
     "code_mermaid": {
       "label": "Kód – Mermaid",
-      "description": "Vytvořit diagram pomocí kódu"
+      "description": "Nakreslit diagram z kódu Mermaid"
     },
     "image": {
       "label": "Obrázek",
-      "description": "Nahrát nebo vložit pomocí odkazu"
+      "description": "Přidat obrázek ze svého zařízení nebo z odkazu"
     },
     "video": {
       "label": "Video",
-      "description": "Vložit z YouTube, Vimeo…"
+      "description": "Přehrát nahrané video nebo odkaz na YouTube"
     },
     "audio": {
       "label": "Zvuk",
-      "description": "Vložit z SoundCloud, Spotify…"
+      "description": "Přehrát nahraný zvukový soubor nebo odkaz na Spotify"
     },
     "bookmark": {
       "label": "Webová záložka",
-      "description": "Uložit odkaz jako vizuální záložku"
+      "description": "Zobrazit odkaz jako kartu s náhledem"
     },
     "embed": {
       "label": "Vložení",
-      "description": "Pro PDF, Google Maps a další"
+      "description": "Zobrazit obsah jiného webu na stránce"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Nahrát nebo propojit soubor HTML"
+      "description": "Zobrazit nahraný nebo odkazovaný soubor HTML"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Vložit dokument Google, tabulku Google…"
+      "description": "Zobrazit soubor z Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Vložit mapu Google"
+      "description": "Zobrazit místo v Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Vložit soubor z Figmy"
+      "description": "Zobrazit návrh z aplikace Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Vložit tabuli Miro"
+      "description": "Zobrazit tabuli Miro na stránce"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Vložit tabuli Excalidraw"
+      "description": "Zobrazit kresbu Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Vložit nahrávku Loom"
+      "description": "Přehrát video Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Vložit formulář Typeform"
+      "description": "Umožnit lidem vyplnit Typeform přímo zde"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Vložit CodePen"
+      "description": "Spustit CodePen na stránce"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Vložit REPL"
+      "description": "Zobrazit projekt Replit"
     },
     "file": {
       "label": "Soubor",
       "insertLabel": "Soubor",
-      "description": "Nahrát nebo vložit pomocí odkazu"
+      "description": "Připojit soubor ze zařízení nebo přes odkaz"
     },
     "child_database": {
-      "label": "Databáze – celá stránka",
-      "description": "Přidat novou databázi jako podstránku"
+      "label": "Celostránková databáze",
+      "description": "Založit databázi na samostatné stránce"
     },
     "inline_database": {
-      "label": "Databáze – vložená",
+      "label": "Vložená databáze",
       "description": "Vložit novou databázi přímo do této stránky"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "Zobrazení nástěnky",
-      "description": "Vytvořit databázové zobrazení kanbanové nástěnky"
+      "description": "Zobrazit stránky jako karty, které přesouváte mezi sloupci"
     },
     "inline_database_list": {
       "label": "Zobrazení seznamu",
-      "description": "Vytvořit databázové zobrazení seznamu"
+      "description": "Zobrazit stránky jako jednoduchý seznam"
     },
     "inline_database_timeline": {
       "label": "Zobrazení časové osy",
-      "description": "Vytvořit databázové zobrazení časové osy"
+      "description": "Zobrazit stránky jako pruhy od počátečního do koncového data"
     },
     "inline_database_calendar": {
       "label": "Zobrazení kalendáře",
-      "description": "Vytvořit databázové zobrazení kalendáře"
+      "description": "Zobrazit stránky podle data v kalendáři"
     },
     "inline_database_gallery": {
       "label": "Zobrazení galerie",
-      "description": "Vytvořit databázové zobrazení galerie"
+      "description": "Procházet stránky jako karty s obrázky"
     },
     "inline_database_feed": {
       "label": "Zobrazení feedu",
-      "description": "Vytvořit databázové zobrazení feedu"
+      "description": "Číst stránky jednu po druhé"
     },
     "inline_database_dashboard": {
       "label": "Zobrazení přehledu",
-      "description": "Vytvořit databázové zobrazení přehledu"
+      "description": "Mít několik grafů a zobrazení na jedné obrazovce"
     },
     "inline_database_map": {
       "label": "Zobrazení mapy",
-      "description": "Vytvořit databázové zobrazení mapy"
+      "description": "Zobrazit stránky na mapě podle místa"
     },
     "chart_bar": {
       "label": "Svislý sloupcový graf",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "Spojnicový graf",
-      "description": "Vytvořit spojnicový graf z databáze"
+      "description": "Zobrazit hodnoty databáze jako čáru"
     },
     "chart_donut": {
       "label": "Prstencový graf",
-      "description": "Vytvořit prstencový graf z databáze"
+      "description": "Zobrazit rozdělení celku jako prstenec"
     },
     "chart_number": {
       "label": "Číselný graf",
-      "description": "Vytvořit číselný graf z databáze"
+      "description": "Zobrazit počet, součet nebo průměr jako jedno číslo"
     },
     "inline_database_form": {
       "label": "Formulář",
-      "description": "Vytvořit formulář od začátku"
+      "description": "Sbírat odpovědi v databázi"
     },
     "inline_database_linked": {
       "label": "Propojené zobrazení zdroje dat",
@@ -378,7 +378,7 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Vložit PDF"
+      "description": "Číst PDF přímo na stránce"
     },
     "inline_person": {
       "label": "Zmínit osobu",
@@ -390,7 +390,7 @@
     },
     "inline_date": {
       "label": "Datum nebo připomínka",
-      "description": "Vložit datum nebo připomínku do textu"
+      "description": "Přidat datum, případně s připomínkou"
     },
     "inline_emoji": {
       "label": "Emoji",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Vložená rovnice",
-      "description": "Vložit matematické symboly do textu"
+      "description": "Vysázet matematiku uvnitř věty"
     },
     "turn_into": {
       "label": "Převést na",
@@ -406,7 +406,7 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Importovat data z CSV do Leafen"
+      "description": "Importovat data z CSV do Leafenu"
     },
     "import_markdown": {
       "label": "Text a Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "Importovat dokumenty z Microsoft Word do Leafen"
+      "description": "Importovat dokumenty z Microsoft Wordu do Leafenu"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Importovat data z jiných nástrojů do Leafen"
+      "description": "Importovat data z jiných nástrojů do Leafenu"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Importovat data z PDF do Leafen"
+      "description": "Importovat data z PDF do Leafenu"
     }
   }
 }

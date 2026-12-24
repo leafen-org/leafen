@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -118,7 +119,7 @@ func newMCPServer(app core.App, surface mcpToolSurface) *mcp.Server {
 	// workspace given to a tool that takes none is taken (mcp_tool_arguments.go).
 	server.AddReceivingMiddleware(mcpSharedArguments(checkedMCPToolArguments(server, surface)))
 	// A refusal that came bare gets its kind's reason (mcp_tool_errors.go); its writes answer once their relations' other sides follow (database_relation_pair_settle.go).
-	server.AddReceivingMiddleware(mcpToolReasons(app))
+	server.AddReceivingMiddleware(mcpToolReasons(app, sync.OnceValue(func() map[string]bool { return mcpReadOnlyTools(server) })))
 	server.AddReceivingMiddleware(mcpToolRequestWindows(app), mcpToolScopeGuard(app))
 	// The native endpoint's instructions also say which server this is and
 	// the outside services it reaches (mcp_session_instructions.go).

@@ -1,7 +1,7 @@
 {
   "noPagesInside": "Nu conține pagini",
-  "pageLocked": "Pagină blocată",
-  "pageAccessRequired": "Acces la pagină necesar",
+  "pageLocked": "Pagina este blocată",
+  "pageAccessRequired": "Ai nevoie de acces la pagină",
   "addOffline": "Serverul nu răspunde, așa că nu s-a adăugat. Încearcă din nou după reconectare.",
   "copiedBlocks_one": "Bloc copiat în pagină",
   "copiedBlocks_few": "{{count}} blocuri copiate în pagină",

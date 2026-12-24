@@ -1,0 +1,12 @@
+{
+  "pickCell": "Wybierz komórkę, aby zobaczyć jej wartość",
+  "sheetsLeft": "Przewiń arkusze w lewo",
+  "sheetsRight": "Przewiń arkusze w prawo",
+  "unreadable": "Nie można tutaj wyświetlić tego arkusza.",
+  "unreadableWhy": "Plik jest uszkodzony lub nie jest skoroszytem programu Excel.",
+  "noSlides": "Ta prezentacja nie ma slajdów do wyświetlenia.",
+  "heldChanging": "Ten dokument zapisano do rozpowszechniania, więc nie można go edytować.",
+  "heldCopying": "Ten dokument zapisano do rozpowszechniania, więc nie można go edytować ani niczego z niego kopiować.",
+  "heldPrinting": "Ten dokument zapisano do rozpowszechniania, więc nie można go edytować ani drukować.",
+  "heldBoth": "Ten dokument zapisano do rozpowszechniania, więc nie można go edytować ani drukować, ani niczego z niego kopiować."
+}

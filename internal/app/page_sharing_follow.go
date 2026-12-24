@@ -44,16 +44,10 @@ func notePageSharingChangedAfterCommit(app core.App, workspaceID string) {
 		return
 	}
 	note := func() {
-		workspacePageListWatches.Range(func(_, watch any) bool {
-			w := watch.(*workspacePageListWatch)
-			w.mu.Lock()
-			for waiter := range w.waiters {
-				if waiter.workspaceID == workspaceID {
-					waiter.sharing = true
-				}
+		markWaiters(func(waiter *workspacePageListWaiter) {
+			if waiter.workspaceID == workspaceID {
+				waiter.sharing = true
 			}
-			w.mu.Unlock()
-			return true
 		})
 	}
 	if transaction := app.TxInfo(); transaction != nil {

@@ -119,6 +119,7 @@ export function AccountDevicesSection({ session, security, notices, onClickCaptu
           {shown.map((item) => {
             const device = sessionDevice(item.userAgent ?? "");
             const Icon = device?.mobile ? DeviceMobileIcon : LaptopIcon;
+            const place = item.addressHidden ? t("locationHidden") : item.country || t("unknownLocation");
             return (
               <tr key={item.id} data-account-session={item.current ? "current" : "other"}>
                 <td title={item.userAgent || undefined}>
@@ -131,8 +132,8 @@ export function AccountDevicesSection({ session, security, notices, onClickCaptu
                     </span>
                   </span>
                 </td>
-                <td>{item.current ? t("deviceActiveNow") : formatLastUse(lastUse(item))}</td>
-                <td title={item.ip || undefined}>{item.addressHidden ? t("locationHidden") : item.country || t("unknownLocation")}</td>
+                <td>{item.current ? t("deviceActiveNow") : formatLastUse(lastUse(item))} <span className={devices.phonePlace}>{place}</span></td>
+                <td title={item.ip || undefined}>{place}</td>
                 <td>
                   {item.current ? null : (
                     <button type="button" className={devices.rowButton} onClick={() => void security.revokeSession(item)}

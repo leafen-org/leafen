@@ -27,7 +27,7 @@ export function VariableMenu(props: { of?: string[]; label?: string; plain?: boo
   const close = () => (setOpen(false), setFind(""));
   const whole = props.onPickAll && !props.of && !wanted;
   const option = (one: Value) => <button key={one.name} type="button" role="option" aria-selected="false" onClick={() => (close(), props.onPick(one))}>{one.label}</button>;
-  // A place's values; a step's own before the line, then all of it, when it started and ended (Slack's order).
+  // A place's values; a step's own before the line, then all of it, when it started and ended.
   const listed = (from: string) => {
     const these = shown.filter((one) => one.from === from);
     if (!whole) return these.map(option);

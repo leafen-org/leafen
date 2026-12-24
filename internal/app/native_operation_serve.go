@@ -11,7 +11,7 @@ import (
 // target its path and query as a request line carries them, path and query
 // as the answer is read by, its body sent with these headers and the
 // confirmation an earlier call returned.
-func serveInnerOperation(ctx context.Context, key userKeyAuthority, method, target, path, query string, body []byte, header http.Header,
+func serveInnerOperation(ctx context.Context, key userKeyAuthority, method, target, path, query string, body innerRequestBody, header http.Header,
 	confirmation string) (nativeOperationResult, error) {
 	mux, _, err := nativeOperationRuntime()
 	if err != nil {
@@ -28,7 +28,7 @@ func serveInnerOperation(ctx context.Context, key userKeyAuthority, method, targ
 	defer cancel()
 	defer context.AfterFunc(ctx, cancel)()
 	// Whatever the path holds, the call answers (inner_request_target.go).
-	request, err := newInnerRequest(withServerInnerRequest(context.WithValue(base, userKeyInternalContextKey{}, key)), method, target, body)
+	request, err := newInnerRequestReading(withServerInnerRequest(context.WithValue(base, userKeyInternalContextKey{}, key)), method, target, body)
 	if err != nil {
 		return nativeOperationResult{}, err
 	}

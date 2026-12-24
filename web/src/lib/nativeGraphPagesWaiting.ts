@@ -6,6 +6,7 @@ import { tellPagesNotYetMade } from "./pagesNotYetMade";
 import { notePageMade, notePageMaking } from "./pagesMadeAheadOfLists";
 import type { NativeLaneAnswers } from "./nativeLaneKeeping";
 import { hearRefusedElsewhere, tellRefused, tellRowsRefused } from "./refusedElsewhere";
+import { createOwnGraphChangesUnanswered } from "./ownGraphChangesUnanswered";
 
 // How long the outbox stays still before a tab whose pages wait reads it again, and the longest it waits so.
 const STILL_MS = 1_000;
@@ -60,6 +61,8 @@ export interface NativeGraphPagesTracker {
   /** A change kept before this tab opened, moved into the outbox as it opens (one kept past it as a page went). */
   keptBefore(input: Pick<NativeGraphMutation, "mutationId" | "pageId">): void;
   settle(input: NativeGraphMutation): void;
+  /** A change of this tab's not yet answered is in the store by now, where the lane finds it as it next reads what is kept. */
+  inStore(input: NativeGraphMutation): void;
   /** Marks a settings change or a text that stays kept here as this tab's, which hears another tab's turn refused it (refusedElsewhere.ts). */
   waitsHere<Delivery extends { state: string }>(input: { mutationId: string }, delivered: Promise<Delivery>): Promise<Delivery>;
   /**
@@ -155,11 +158,8 @@ export function createNativeGraphPagesTracker(options: {
   let creationsAnswered = 0;
   let waitingRead: Promise<void> | null = null;
   let rereadTimer: ReturnType<typeof setTimeout> | null = null;
-  // A page's graph changes kept or sent from this tab and not yet answered,
-  // in the order made: what a change made as the page goes may not overtake.
-  const unsettledGraph = new Map<string, string[]>();
-  // Those changes as made, by their IDs.
-  const unsettledChanges = new Map<string, NativeGraphMutation>();
+  // This tab's changes kept or sent and not yet answered, and when a page's change was last told kept (performance.now()).
+  const own = createOwnGraphChangesUnanswered(), toldKeptAt = new Map<string, number>();
   // A page's graph changes the outbox kept before this tab opened, as its
   // first read of the outbox found them, until each is answered, the lane
   // drains or a read no longer finds it (another tab sent it). Kept before a
@@ -199,10 +199,7 @@ export function createNativeGraphPagesTracker(options: {
     return true;
   };
   const unsettle = (input: NativeGraphMutation) => {
-    const kept = unsettledGraph.get(input.pageId) ?? [];
-    if (!kept.includes(input.mutationId)) kept.push(input.mutationId);
-    unsettledGraph.set(input.pageId, kept);
-    unsettledChanges.set(input.mutationId, input);
+    own.add(input);
     const sources = dataSourcesUpserted(input.operations);
     if (sources.length && !sourcesOfChange.has(input.mutationId)) sourcesOfChange.set(input.mutationId, sources);
   };
@@ -216,13 +213,9 @@ export function createNativeGraphPagesTracker(options: {
   // an icon given from a favorite never reached the page's database title).
   const settle = (input: Pick<NativeGraphMutation, "mutationId" | "pageId">) => {
     answeredWhileOpening?.add(input.mutationId);
-    unsettledChanges.delete(input.mutationId);
-    const wentPast = past.delete(input.mutationId), kept = unsettledGraph.get(input.pageId) ?? [];
-    const left = kept.filter((id) => id !== input.mutationId);
-    if (left.length) unsettledGraph.set(input.pageId, left);
-    else unsettledGraph.delete(input.pageId);
+    const wentPast = past.delete(input.mutationId), went = own.remove(input);
     const before = forgetKeptBefore(input.pageId, (id) => id !== input.mutationId);
-    if (sourceChangeAnswered(input.mutationId) || left.length !== kept.length || before || wentPast) announceWaiting();
+    if (sourceChangeAnswered(input.mutationId) || went || before || wentPast) announceWaiting();
   };
   const addKeptBefore = (pageId: string, mutationId: string) => {
     const kept = keptBeforeOpening.get(pageId) ?? [];
@@ -240,25 +233,29 @@ export function createNativeGraphPagesTracker(options: {
     return left.length !== kept.length;
   };
   const olderGraphUnsettled = (input: NativeGraphMutation) => {
-    const kept = unsettledGraph.get(input.pageId) ?? [];
-    const at = kept.indexOf(input.mutationId);
+    const kept = own.of(input.pageId), at = kept.indexOf(input.mutationId);
     return (at < 0 ? kept.length : at) > 0 || waiting.has(input.pageId);
   };
   const announceWaiting = () => {
     for (const listener of [...waitingListeners]) listener();
   };
   const onGraphLane = (event: NativeGraphLaneEvent) => {
+    if (event.kind === "kept") toldKeptAt.set(event.pageId, performance.now());
     if (event.kind === "kept" && !waiting.has(event.pageId)) {
       waiting.add(event.pageId);
       announceWaiting();
     } else if (event.kind === "drained") {
       drains += 1;
-      if (waiting.size > 0 || sourcesOfChange.size > 0 || unsettledGraph.size > 0 || keptBeforeOpening.size > 0) {
-        unsettledGraph.clear();
-        unsettledChanges.clear();
+      if (waiting.size > 0 || sourcesOfChange.size > 0 || own.pages().length > 0 || keptBeforeOpening.size > 0) {
+        const since = own.drained(event.listedAt);
         keptBeforeOpening.clear();
         waiting.clear();
         sourcesOfChange.clear();
+        for (const input of since) {
+          unsettle(input);
+          // Told kept since the lane read what it sent, one waits for the server still.
+          if ((toldKeptAt.get(input.pageId) ?? -1) >= event.listedAt) waiting.add(input.pageId);
+        }
         // What is kept past the store the store's lane didn't send.
         for (const input of past.values()) unsettle(input);
         announceWaiting();
@@ -284,7 +281,7 @@ export function createNativeGraphPagesTracker(options: {
   const readWaiting = async () => {
     for (let attempt = 0; attempt < 3 && !disposed; attempt += 1) {
       const before = new Set(waiting);
-      const madeBefore = new Set(creating);
+      const madeBefore = new Set(creating), storedBefore = own.stored();
       const drained = drains;
       const answered = creationsAnswered;
       const sourcesAnswered = sourceChangesAnswered;
@@ -337,7 +334,9 @@ export function createNativeGraphPagesTracker(options: {
           }
         }
       }
-      const onItsWay = new Set([...unsettledGraph.values()].flat());
+      // One of this tab's that was in the store before this read, and isn't in it now, another tab sent.
+      for (const input of storedBefore) if (!keptChanges.has(input.mutationId) && !past.has(input.mutationId)) changed = own.remove(input) || changed;
+      const onItsWay = own.ids();
       for (const mutationId of [...sourcesOfChange.keys()]) {
         if (!keptChanges.has(mutationId) && !onItsWay.has(mutationId)) changed = sourcesOfChange.delete(mutationId) || changed;
       }
@@ -384,10 +383,10 @@ export function createNativeGraphPagesTracker(options: {
   };
   const pages: NativeGraphPagesWaiting = {
     has: (pageId) => waiting.has(pageId) || creating.has(pageId) || pastWaits(pageId),
-    unanswered: (pageId) => [...unsettledGraph.get(pageId) ?? []],
+    unanswered: (pageId) => [...own.of(pageId)],
     ownUnanswered: (pageId) => {
-      const own = unsettledGraph.get(pageId) ?? [];
-      return [...(keptBeforeOpening.get(pageId) ?? []).filter((id) => !own.includes(id)), ...own];
+      const here = own.of(pageId);
+      return [...(keptBeforeOpening.get(pageId) ?? []).filter((id) => !here.includes(id)), ...here];
     },
     ready: () => waitingRead ??= readWaiting().catch(() => undefined),
     subscribe(listener) {
@@ -420,16 +419,17 @@ export function createNativeGraphPagesTracker(options: {
     },
     unsettle,
     unansweredChanges(pageId) {
-      const own = unsettledGraph.get(pageId) ?? [];
-      if ((keptBeforeOpening.get(pageId) ?? []).some((id) => !own.includes(id))) return null;
-      const changes = own.map((id) => unsettledChanges.get(id));
+      const here = own.of(pageId);
+      if ((keptBeforeOpening.get(pageId) ?? []).some((id) => !here.includes(id))) return null;
+      const changes = here.map((id) => own.change(id));
       return changes.every((change): change is NativeGraphMutation => change !== undefined) ? changes : null;
     },
-    pagesUnanswered: () => [...unsettledGraph.keys()],
+    pagesUnanswered: () => own.pages(),
     keptBefore(input) {
       if (!disposed && addKeptBefore(input.pageId, input.mutationId)) announceWaiting();
     },
     settle,
+    inStore: ({ mutationId }) => own.inStore(mutationId),
     waitsHere: elsewhere.waitsHere,
     keptPast(input) {
       if (disposed) return;

@@ -2,32 +2,36 @@
   "region": "Gabay sa Notion token",
   "steps": [
     {
-      "title": "Buksan ang token page mula sa Leafen",
-      "caption": "Sa Leafen, binubuksan ng “Buksan ang Notion token page” ang developer tools ng Notion sa bagong tab."
+      "title": "Buksan ang page ng token mula sa Leafen",
+      "caption": "Sa Leafen, binubuksan ng “Buksan ang Notion token page” ang mga developer tool ng Notion sa bagong tab."
     },
     {
       "title": "Gumawa ng koneksyon",
-      "caption": "Sa app.notion.com/developers/connections (Mga koneksyon ng developer sa developer tools ng Notion), pindutin ang “Bagong koneksyon”."
+      "caption": "Sa app.notion.com/developers/connections (Developer connections sa mga developer tool ng Notion), i-click ang “New connection”."
     },
     {
-      "title": "Pangalanan at likhain",
-      "caption": "Pangalanan ito sa “Pangalan ng koneksyon”, gaya ng Leafen, panatilihin ang “API token” at pindutin ang “Gumawa ng koneksyon”."
+      "title": "Pangalanan ito at gawin",
+      "caption": "Pangalanan ito sa “Connection name”, tulad ng Leafen, panatilihin ang “API token”, iwanan ang “Token expiration” sa “No expiration” at i-click ang “Create connection”."
     },
     {
       "title": "Piliin ang mga page na ililipat",
-      "caption": "Sa “Access sa content” ng koneksyon, pindutin ang “I-edit ang access”, piliin ang mga top page na ililipat at pindutin ang “I-save”."
+      "caption": "Sa “Content access” ng koneksyon, i-click ang “Edit access”, buksan ang mga grupo (ang iyong mga teamspace, pribadong page at iba pa), lagyan ng check ang mga page sa pinakataas na antas na ililipat at i-click ang “Save”."
+    },
+    {
+      "title": "Piliin ang maaaring basahin nito",
+      "caption": "Sa ibaba pa ng “Configuration”, sa ilalim ng “Capabilities”, may check ang “Read content” at “Read comments” at napili ang “Read user information including email addresses”."
     },
     {
       "title": "Kopyahin ang API token",
-      "caption": "Sa “Pagsasaayos”, tiyakin na naka-check ang “Basahin ang content” at kopyahin ang token (ntn_…) sa tabi ng “API token”."
+      "caption": "Sa itaas ng “Configuration”, kopyahin ang token (ntn_…) gamit ang button ng kopya sa tabi ng “API token”."
     },
     {
       "title": "Ilagay ang token sa Leafen",
-      "caption": "Pagbalik sa Leafen, i-paste ang token sa field na “Notion API token” at pindutin ang “I-save ang token”."
+      "caption": "Pagbalik sa Leafen, i-paste ang token sa field na “Notion API token” at i-click ang “I-save ang token”."
     },
     {
-      "title": "Piliin ang ililipat",
-      "caption": "Piliin ang mga page at database na ililipat mula sa mga naaabot ng koneksyon. Makakahanap din ang paghahanap ng mas malalalim na page."
+      "title": "Piliin kung ano ang ililipat",
+      "caption": "Piliin ang mga page at database na ililipat mula sa naaabot ng koneksyon. Nahahanap din ng paghahanap ang mga mas malalim na page."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Mga developer tool",
-    "devConnections": "Mga koneksyon ng developer",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Magsimula",
-      "Mga Worker",
-      "Mga koneksyon ng developer",
-      "Mga personal na access token",
-      "Mga MCP token"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Bago",
-    "newConnection": "Bagong koneksyon",
-    "columns": [
-      "Koneksyon",
-      "Mai-install sa",
-      "Uri ng auth",
-      "May-ari",
-      "Ginawa"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Aking Workspace",
-    "modalTitle": "Bagong koneksyon",
-    "modalLead": "Ang isang koneksyon ay nagbibigay-daan sa mga app, agent, at workflow na mag-log in sa Notion. Maaari itong sumaklaw sa isa o maraming workspace.",
-    "nameLabel": "Pangalan ng koneksyon",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Paraan ng auth",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
     "apiToken": "API token",
-    "apiTokenDesc": "Isang nakapirming API token para sa isang workspace, ibinabahagi ng mga collaborator, at may sariling mga setting ng access. Hindi ito maaaring ilagay sa Marketplace.",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 para sa bawat user, na umaabot lamang sa mga kayang ma-access ng naka-log in na user. Gumagana ito sa iba't ibang workspace at maaaring ilagay sa Marketplace.",
-    "terms": "Ang paggawa ng koneksyon ay nangangahulugang tinatanggap mo ang Mga Tuntunin ng Developer ng Notion.",
-    "createButton": "Gumawa ng koneksyon",
-    "connectionTabs": [
-      "Pagsasaayos",
-      "Access sa content",
-      "Access ng agent",
-      "Webhooks",
-      "Mga may-ari"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Mga pahina at database na magagamit ng koneksyong ito",
-    "editAccess": "I-edit ang access",
-    "contentSearch": "Maghanap ng mga page o teamspace",
-    "pageAccessTitle": "Pamahalaan ang access sa page",
-    "pageAccessDesc": "Itakda kung aling mga pahina ang maaaring ma-access ng koneksyong ito. Maaaring idagdag ang mga hindi naka-link na pahina sa pamamagitan ng paghahanap.",
-    "pagePick": "Pumili ng mga page",
-    "pageSearch": "Maghanap ng page",
-    "privatePages": "Pribado",
-    "topPages": "Mga top-level na page",
-    "selectAll": "Piliin lahat",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Wiki ng team",
-      "Mga tala sa pulong"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Kanselahin",
-    "save": "I-save",
-    "tokenSectionTitle": "Token ng integration",
-    "tokenSectionDesc": "Ang mga API request sa workspace na ito ay nagpapatotoo gamit ang token na ito. Sinumang may hawak nito ay maaaring kumilos bilang koneksyong ito, kaya panatilihin itong lihim.",
-    "wsLabel": "Mai-install sa",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Mga kakayahan",
-    "capabilitiesDesc": "Ang maaaring gawin ng koneksyong ito kapag tinawag gamit ang API token nito",
-    "contentCapabilities": "Kakayahan sa nilalaman",
-    "readContent": "Basahin ang nilalaman",
-    "readContentDesc": "Tingnan ang mga kasalukuyang page at database entry"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Paggawa ng Notion token at pagbibigay nito sa Leafen"
 }

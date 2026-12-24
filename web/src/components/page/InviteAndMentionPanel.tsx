@@ -27,6 +27,7 @@ import { finishInviteDraft, isInviteAddress, principalForInvite, type SelectedPr
 import access from "./TopBarShareAccess.module.css";
 import css from "./InviteAndMentionPanel.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { pasteAsValues, takesValues } from "../../../../shared-web/src/typedValues";
 
 type Target = "member" | "guest";
 
@@ -130,8 +131,8 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
   }, [placed]);
 
   function takeDraft(next: string) {
-    if (!next.includes(",")) { setDraft(next); return; }
-    const { typing, addresses } = finishInviteDraft(next);
+    const { typing, addresses, finished } = finishInviteDraft(next);
+    if (!finished) { setDraft(next); return; }
     setChips(current => [...current, ...addresses.filter(address => !current.some(chip => chip.principalId === address))
       .map(address => principalForInvite(address, null))]);
     setDraft(typing);
@@ -228,7 +229,7 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
             <span className={access.chips}>{chips.map(chip => <InviteChip key={chip.principalId} chip={chip} disabled={busy}
               onRemove={() => { setChips(current => current.filter(other => other !== chip)); inputRef.current?.focus(); }} />)}</span>
             <input ref={inputRef} value={draft} placeholder={chips.length ? "" : t("inviteMention.emails")} disabled={busy}
-              aria-label={t("inviteMention.emails")} onChange={event => takeDraft(event.currentTarget.value)}
+              aria-label={t("inviteMention.emails")} {...takesValues(takeDraft, setDraft)} onPaste={pasteAsValues}
               onKeyDown={event => {
                 if (imeComposing(event)) return;
                 if (event.key === "Backspace" && !draft && chips.length) { event.preventDefault(); setChips(current => current.slice(0, -1)); }

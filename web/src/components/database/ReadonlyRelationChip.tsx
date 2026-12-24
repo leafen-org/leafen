@@ -6,8 +6,10 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { mergeStyleModules } from "@/lib/styleModules";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
 import { PageIconGlyph } from "../page/PageIcon";
+import { UnseenPageIcon, unseenPageWords } from "../page/PageNamed";
 import databaseStyles from "./database.module.css";
 import sheet from "./databaseSheet";
+import { ownWords } from "@/lib/textDirection";
 
 const styles: Record<string, string> = mergeStyleModules(sheet, databaseStyles);
 
@@ -48,12 +50,27 @@ export const ReadonlyRelationChip = memo(function ReadonlyRelationChip({ page, h
           onClick={(e) => ways.current.click(page.id, e)}
           onAuxClick={(e) => e.stopPropagation()}
         >
-          <span className={styles.relationChipName}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
+          <span className={styles.relationChipName} {...ownWords()}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
         </a>
       ) : (
-        <span className={styles.relationChipText}><span className={styles.relationChipName}>
+        <span className={styles.relationChipText}><span className={styles.relationChipName} {...ownWords()}>
           <TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span></span>
       )}
     </span>
   );
 });
+
+/**
+ * The pages a relation names out of its reader's sight, for whoever edits it
+ * too: one mark for them all, where the first of them stands
+ * (unseenRelationPlace), which opens nothing.
+ */
+export function UnseenRelationChip() {
+  useTranslation("propertyCell");
+  return (
+    <span className={styles.relationChip} data-row-relation-chip data-row-relation-missing="no-access">
+      <span className={styles.relationPageIcon} aria-hidden="true"><UnseenPageIcon box={20} /></span>
+      <span className={styles.relationChipText}><span className={styles.relationChipName}>{unseenPageWords()}</span></span>
+    </span>
+  );
+}

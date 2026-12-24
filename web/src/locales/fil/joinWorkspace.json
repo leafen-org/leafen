@@ -1,19 +1,19 @@
 {
   "loading": "Sinusuri ang imbitasyon…",
   "invalidTitle": "Hindi mabuksan ang link ng imbitasyon na ito",
-  "invalidBody": "Na-disable ang link o pinalitan ito ng bago. Humingi ng bagong link sa may-ari ng workspace.",
-  "failed": "Hindi ma-check ang imbitasyon. Subukan muli mamaya.",
+  "invalidBody": "In-off ang link o pinalitan ito ng bago. Humingi ng bagong link sa may-ari ng workspace.",
+  "failed": "Hindi ma-check ang imbitasyon. Subukan muli sa ilang sandali.",
   "joinFailed": "Hindi makasali. Subukan muli sa ilang sandali.",
   "requestFailed": "Hindi maipadala ang kahilingan. Subukan muli sa ilang sandali.",
   "title": "Sumali sa {{name}}",
-  "teamspaceTitle": "Sumali sa {{name}} teamspace",
+  "teamspaceTitle": "Sumali sa teamspace na {{name}}",
   "teamspaceBody": "Sumali para makita ang mga page nito sa sidebar mo",
   "teamspaceJoin": "Sumali sa teamspace",
   "teamspaceAlreadyMember": "Miyembro ka na ng teamspace na ito",
   "teamspaceJoined": "Sumali ka sa teamspace",
   "notMemberTitle": "Hindi ka miyembro ng workspace na ito.",
-  "notMemberBody": "Kapag naaprubahan na ang request mo, mabubuksan mo na ang workspace.",
-  "backToContent": "Bumalik sa content ko",
+  "notMemberBody": "Kapag naaprubahan na ang kahilingan mo, mabubuksan mo na ang workspace.",
+  "backToContent": "Bumalik sa nilalaman ko",
   "openTeamspace": "Buksan ang teamspace",
   "untitledWorkspace": "Walang pamagat na workspace",
   "body": "Kapag sumali ka, magiging miyembro ka ng workspace na ito.",
@@ -22,5 +22,5 @@
   "pending": "Humiling ka na sumali. Makakapasok ka kapag naaprubahan ng may-ari ng workspace.",
   "alreadyMember": "Miyembro ka na ng workspace na ito.",
   "open": "Buksan ang workspace",
-  "serverAdminSeesAll": "Ang mga administrator ng server na ito ang namamahala sa mga account at sa paraan ng pag-log in, at nagba-back up ng buong server."
+  "serverAdminSeesAll": "Pinamamahalaan ng mga administrator ng server na ito ang mga account at kung paano nagla-log in ang mga tao, at bina-back up nila ang buong server."
 }

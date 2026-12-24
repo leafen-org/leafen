@@ -13,17 +13,16 @@ import (
 	"leafen.org/leafen/internal/servedfiles"
 )
 
-// A film's caption tracks, as the original's "Manage caption tracks": files
-// of timed words, SubRip or WebVTT, its editors attach to it, each in a
-// language and with a title if they give one, which the player of whoever
-// may see the film shows while it is on. Leafen's resource beside Google's (Google Drive
-// has them, its API doesn't); kept beside the film, not in it, as its
-// comments are, and gone with it.
+// A film's caption tracks: files of timed words, SubRip or WebVTT, its editors
+// attach to it, each in a language and with a title if they give one, which the
+// player of whoever may see the film shows while it is on. A resource of
+// Leafen's own, as the Drive API has none; kept beside the film, not in it, as
+// its comments are, and gone with it.
 
 // captionLimit is the most a track's file may hold.
 const captionLimit = 1 << 20
 
-// captionTitleLimit is the longest a track's title may be, as the original's box allows.
+// captionTitleLimit is the longest a track's title may be.
 const captionTitleLimit = 100
 
 func (api *API) captionRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
@@ -63,9 +62,14 @@ func (api *API) listCaptions(response http.ResponseWriter, request *http.Request
 		return
 	}
 	ctx := request.Context()
+	chapters, reading, err := api.filmParts(ctx, item)
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
 	rows, err := api.store.DB().QueryContext(ctx, captionSelect+` WHERE c.file_id = ? ORDER BY c.created_time, c.id`, item.ID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -73,16 +77,16 @@ func (api *API) listCaptions(response http.ResponseWriter, request *http.Request
 	for rows.Next() {
 		caption, err := captionResource(person, rows)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list = append(list, caption)
 	}
-	if rows.Err() != nil {
-		writeBackendError(response)
+	if err := rows.Err(); err != nil {
+		writeBackendError(response, err)
 		return
 	}
-	writeFields(response, fieldsOr(request, "*"), captionListWire{Kind: "drive#captionList", Captions: list})
+	writeFields(response, fieldsOr(request, "*"), captionListWire{Kind: "drive#captionList", Captions: list, Chapters: chapters, Reading: reading})
 }
 
 // getCaption answers a track, or with alt=media its file: as it was given, or
@@ -116,7 +120,7 @@ func captionFound(response http.ResponseWriter, id string, err error) bool {
 		return false
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return false
 	}
 	return true
@@ -159,7 +163,7 @@ func (api *API) createCaption(response http.ResponseWriter, request *http.Reques
 	if _, err := api.store.DB().ExecContext(request.Context(), `INSERT INTO caption_tracks (id, file_id, language, name, file_name, format,
 		content, enabled, author_id, created_time, modified_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, item.ID, language, name, fileName, format, content, wanted.Enabled == nil || *wanted.Enabled, person.UserID, now, now); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerCaption(response, request, person, item.ID, id)
@@ -190,7 +194,7 @@ func (api *API) updateCaption(response http.ResponseWriter, request *http.Reques
 	if !ok {
 		return
 	}
-	set, args := `language = ?, name = ?, modified_time = ?`, []any{language, name, Now()}
+	set, args := `language = ?, name = ?, modified_time = ?, own = 0`, []any{language, name, Now()}
 	if format != "" {
 		set, args = set+`, file_name = ?, format = ?, content = ?`, append(args, fileName, format, content)
 	}
@@ -198,7 +202,7 @@ func (api *API) updateCaption(response http.ResponseWriter, request *http.Reques
 		set, args = set+`, enabled = ?`, append(args, *wanted.Enabled)
 	}
 	if _, err := api.store.DB().ExecContext(ctx, `UPDATE caption_tracks SET `+set+` WHERE id = ? AND file_id = ?`, append(args, id, item.ID)...); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerCaption(response, request, person, item.ID, id)
@@ -212,7 +216,7 @@ func (api *API) deleteCaption(response http.ResponseWriter, request *http.Reques
 	id := request.PathValue("captionId")
 	result, err := api.store.DB().ExecContext(request.Context(), `DELETE FROM caption_tracks WHERE id = ? AND file_id = ?`, id, item.ID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if gone, _ := result.RowsAffected(); gone == 0 {
@@ -292,7 +296,7 @@ func (api *API) readCaptionSource(response http.ResponseWriter, request *http.Re
 	}
 	var key string
 	if err := api.store.DB().QueryRowContext(ctx, `SELECT blob FROM revisions WHERE id = ?`, source.HeadRevision.String).Scan(&key); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return "", "", false
 	}
 	content, ok := api.openKey(response, request, key)
@@ -302,7 +306,7 @@ func (api *API) readCaptionSource(response http.ResponseWriter, request *http.Re
 	defer content.Close()
 	read, err := io.ReadAll(io.LimitReader(content, captionLimit+1))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return "", "", false
 	}
 	// Read as its writer saved it, as the screens read one from the computer (readText.ts).

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 
 // The screens turn over with their language: in Arabic, Hebrew, Persian or
-// Urdu the sidebar, the menus and every row read from the right. So the
+// Urdu the sidebar, the menus and every row read from the right — the
+// documents' screens and the other services' alike (messenger-web, drive-web,
+// office-web, platform-web, and what they share, shared-web). So the
 // styles say where a thing sits in the reading direction, not on the page's
 // left or right: `margin-inline-start`, `inset-inline-end`,
 // `padding-inline: 16px 12px`, `border-start-end-radius`, `text-align: start`.
@@ -17,7 +19,7 @@
 // A style that must keep the page's own side says why on its line, as
 // `left: 50%; /* physical: centred on its own box in either direction */`.
 // A sideways shadow, slide or fade multiplies its offset by
-// `var(--inline-sign, 1)` (styles.css). The generated editor styles are
+// `var(--inline-sign, 1)` (styles.css; shared-web/src/readingSides.css). The generated editor styles are
 // made from sources this check reads.
 //
 // Leafen's own app packages (the built-in apps and the catalog apps kept
@@ -37,6 +39,8 @@ const appRoots = [
   // The office's Hangul engine's package, kept in its source folder.
   resolve(webRoot, '..', 'builtin-apps', 'hwp-viewer', 'ui'),
 ]
+// The other services' screens, each a web app of its own beside this one.
+const serviceRoots = ['messenger-web', 'drive-web', 'office-web', 'platform-web', 'shared-web'].map((name) => resolve(webRoot, '..', name, 'src'))
 const NOT_OURS = new Set(['vendor', 'site', 'node_modules'])
 
 const SIDE_PROPERTY = /^(?:(?:margin|padding|scroll-margin|scroll-padding)-(?:left|right)|border-(?:left|right)(?:-(?:width|style|color))?|left|right|border-(?:top|bottom)-(?:left|right)-radius)$/u
@@ -86,7 +90,7 @@ function physical(property, value) {
 }
 
 const offenders = []
-for (const path of [styleFiles(sourceRoot), ...appRoots.map((root) => styleFiles(root, NOT_OURS))].flat()) {
+for (const path of [sourceRoot, ...serviceRoots].map((root) => styleFiles(root)).concat(appRoots.map((root) => styleFiles(root, NOT_OURS))).flat()) {
   const source = readFileSync(path, 'utf8')
   const lines = source.split('\n')
   // Comments become spaces, so a commented-out style is not read and every
@@ -120,7 +124,7 @@ function codeFiles(directory) {
   }
   return files
 }
-for (const path of codeFiles(sourceRoot)) {
+for (const path of [sourceRoot, ...serviceRoots].flatMap(codeFiles)) {
   const lines = readFileSync(path, 'utf8').split('\n')
   lines.forEach((text, index) => {
     if (ALLOWED_CODE.test(text)) return

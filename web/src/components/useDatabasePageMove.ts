@@ -7,9 +7,11 @@ import { createDatabaseRowPageService, type DatabaseRowMoveDestination } from "@
 import { newId } from "@/lib/ids";
 import { holdPageThroughMove } from "@/lib/pageBecomingRow";
 import { useOpenPageGraphStore, type PageGraphStore } from "@/lib/pageGraphStore";
+import { holdRowsMoved } from "@/lib/rowsMovedAtPress";
 import { holdRowsGone, rowsDrawn } from "@/lib/rowsShownAtPress";
 import type { Bootstrap, Page, Session } from "@/types";
-import type { MoveToDialogRow } from "./MoveToDialog";
+import { moveRowPagesAsking } from "./database/rowPagesMove";
+import type { MoveToDialogRow } from "./useRowPagesMoved";
 import { appendMovePosition } from "./pageMoveDialogModel";
 import { useProductPages } from "./product/productPagesContext";
 
@@ -45,9 +47,11 @@ export function useDatabasePageMove(
     if (given || !page) return given;
     const withinWiki = (target: DatabaseRowMoveDestination) => target.kind === "page" && target.id !== page.id
       && (target.id === page.wikiRootId || pagesRef.current[target.id]?.wikiRootId === page.wikiRootId);
-    // The database it came from, read when it moves, and where it was listed
-    // and drawn at the press, for "실행 취소".
-    let source = "", listedBefore: Page | undefined, drawn: readonly GraphRow[] = [];
+    // The database it came from and its place there, read when it moves, and
+    // where it was listed and drawn at the press, for "실행 취소".
+    let source = "", position: string | undefined, listedBefore: Page | undefined, drawn: readonly GraphRow[] = [];
+    // The press's hold, let go or taken back; and its move, which its way back waits for: the server says where it came from.
+    let letGo: (refused?: boolean) => void = () => undefined, going: Promise<unknown> = Promise.resolve();
     // Out of the database or the wiki's place it went to, back where it was.
     // Moved within its wiki, it is a change of its place kept and sent as its
     // menu's changes are (keepAndSendPageMetadata, by the wiki's route).
@@ -63,48 +67,61 @@ export function useDatabasePageMove(
       }
       if (!source) return;
       if (target.kind === "page") {
-        await movePageIntoDatabase(session, page.id, { requestId: newId(), dataSourceId: source }, new AbortController().signal);
+        await movePageIntoDatabase(session, page.id, { requestId: newId(), dataSourceId: source, ...(position ? { position } : {}) }, new AbortController().signal);
         return;
       }
       await service.refresh(page.id);
-      await service.move(page.id, { kind: "database", id: source }, []);
+      await service.move(page.id, { kind: "database", id: source, position }, [], { step: { from: target.id, back: true } });
+    };
+    const leave = (target: DatabaseRowMoveDestination) => {
+      const listed = pagesRef.current[page.id];
+      listedBefore = listed;
+      drawn = withinWiki(target) ? [] : rowsDrawn(store, [page.id]);
+      const shown = listed && withinWiki(target) ? { ...listed, parentId: target.id, position: appendMovePosition({ ...pagesRef.current }, target.id, page.id) } : null;
+      const gone = withinWiki(target) ? () => undefined : target.kind === "database" && target.id ? holdRowsMoved(store, drawn, target.id) : holdRowsGone(store, drawn);
+      // Into another database, the open one is drawn till it is its row there (pageBecomingRow.ts).
+      const turned = target.kind === "database" ? holdPageThroughMove(session, [page.id]) : () => undefined;
+      if (setData && listed) {
+        setData((current) => ({ ...current, pages: shown
+          ? current.pages.map((item) => item.id === page.id ? shown : item) : current.pages.filter(({ id }) => id !== page.id) }));
+      }
+      letGo = (refused = false) => {
+        gone(refused);
+        if (refused && setData && listed) setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => id !== page.id), listed] }));
+        turned(refused);
+      };
+    };
+    const go: MoveToDialogRow["move"] = async (target, ask, again) => {
+      if (withinWiki(target)) {
+        await placeInWiki({ parentId: target.id });
+        await listAgain();
+        return { count: 1 };
+      }
+      const held = (await service.refresh(page.id))?.row;
+      [source, position] = [held?.dataSourceId ?? "", held?.position];
+      const step = again && source ? { from: source, back: false } : undefined;
+      const { moved, refused } = await moveRowPagesAsking([page.id], { ask, send: (rowId, accepted) => service.move(rowId, target, accepted, { step }),
+        preview: (rowId) => service.previewMove(rowId, target), waiting: () => letGo(true), going: () => leave(target) });
+      if (refused) throw refused;
+      await listAgain();
+      return { count: moved.length };
     };
     return {
       page,
-      leave: (target: DatabaseRowMoveDestination) => {
-        const listed = pagesRef.current[page.id];
-        listedBefore = listed;
-        drawn = withinWiki(target) ? [] : rowsDrawn(store, [page.id]);
-        const shown = listed && withinWiki(target) ? { ...listed, parentId: target.id, position: appendMovePosition({ ...pagesRef.current }, target.id, page.id) } : null;
-        const gone = withinWiki(target) ? () => undefined : holdRowsGone(store, drawn);
-        // Into another database, the open one is drawn till it is its row there (pageBecomingRow.ts).
-        const turned = target.kind === "database" ? holdPageThroughMove(session, [page.id]) : () => undefined;
-        if (setData && listed) {
-          setData((current) => ({ ...current, pages: shown
-            ? current.pages.map((item) => item.id === page.id ? shown : item) : current.pages.filter(({ id }) => id !== page.id) }));
-        }
-        return (refused = false) => {
-          gone(refused);
-          if (refused && setData && listed) setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => id !== page.id), listed] }));
-          turned(refused);
-        };
+      leave: (target) => {
+        leave(target);
+        return (refused) => letGo(refused);
       },
-      preview: (target: DatabaseRowMoveDestination) => withinWiki(target) ? Promise.resolve([]) : service.previewMove(page.id, target),
-      move: async (target: DatabaseRowMoveDestination, accepted: string[]) => {
-        if (withinWiki(target)) {
-          const moved = await placeInWiki({ parentId: target.id });
-          await listAgain();
-          return moved;
-        }
-        source = (await service.refresh(page.id))?.row.dataSourceId ?? "";
-        const moved = await service.move(page.id, target, accepted);
-        await listAgain();
-        return moved;
+      move: (target, ask, again) => {
+        const moving = go(target, ask, again);
+        going = moving;
+        return moving;
       },
       undo: async (target: DatabaseRowMoveDestination) => {
         const listed = listedBefore, back = holdRowsGone(store, drawn, true);
         if (setData && listed) setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => id !== page.id), listed] }));
         try {
+          await going.catch(() => undefined);
           await putBack(target);
           back();
         } catch (error) {

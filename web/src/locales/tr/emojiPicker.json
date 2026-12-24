@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Simge seçiciyi kapat",
     "label": "Simge seç"
   },
   "tabs": {
@@ -15,12 +14,11 @@
   },
   "emoji": {
     "searchPlaceholder": "Filtrele",
-    "searchLabel": "Simgelerde ara",
+    "searchLabel": "Simge ara",
     "randomLabel": "Rastgele",
     "gridLabel": "Emoji",
     "noResults": "“{{query}}” ile eşleşen simge yok. Farklı bir sözcük deneyin veya filtreyi temizleyin.",
     "noMatches": "Sonuç yok",
-    "clearFilter": "Girişi temizle",
     "skinTone": "Cilt tonunu seç",
     "tones": {
       "0": "Varsayılan",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "Son kullanılanlar",
-      "callout": "Vurgu",
+      "callout": "Bilgi kutusu",
       "people": "Kişiler",
       "nature": "Hayvanlar ve doğa",
       "food": "Yiyecek ve içecek",
@@ -85,8 +83,8 @@
     }
   },
   "custom": {
-    "uploadFailed": "Bu görsel karşıya yüklenemedi.",
-    "added": "{{name}} çalışma alanınıza eklendi.",
+    "uploadFailed": "Bu görsel yüklenemedi",
+    "added": "{{name}} çalışma alanınıza eklendi",
     "addToLibrary": "Çalışma alanı emoji kitaplığına ekle",
     "back": "Geri",
     "link": {
@@ -97,14 +95,14 @@
       "pasteAnother": "{{mod}}+V ile başka bir bağlantı yapıştırmayı deneyin."
     },
     "pasteHint": "veya görsel ya da bağlantı yapıştırmak için {{mod}}+V",
-    "pasteLinkHint": "Görsel bağlantısını {{mod}}+V ile yapıştırın.",
+    "pasteLinkHint": "Görsel bağlantısını {{mod}}+V ile yapıştırın",
     "add": {
       "button": "Emoji ekle",
       "title": "Özel emoji ekle",
-      "hint": "Eklediğiniz emojiyi çalışma alanındaki herkes kullanabilir.",
+      "hint": "Eklediğiniz emojiyi çalışma alanındaki herkes kullanabilir",
       "upload": "Görsel yükle",
       "name": "Emoji adı",
-      "namePlaceholder": "bununla-eğlen",
+      "namePlaceholder": "mutlu-kucuk-yaprak",
       "cancel": "İptal",
       "save": "Kaydet",
       "preview": "Önizleme",
@@ -115,7 +113,7 @@
       "title": "Özel emojiyi düzenle"
     },
     "deleted": "(silindi)",
-    "edited": "{{name}} düzenlendi."
+    "edited": "{{name}} düzenlendi"
   },
   "pageIconCard": {
     "title": "Sayfa simgesi"

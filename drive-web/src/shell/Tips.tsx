@@ -1,23 +1,32 @@
-// The original's tooltips, one layer for the whole drive: a small dark label
-// under what the pointer rests on, or the keyboard comes to, a moment later —
-// over it where the element asks (a row's quick buttons) or there is no room
-// below. It says the element's data-tip; else its title, which it takes over
-// so the browser's own doesn't show too; else the name of a button that shows
-// only an icon. A key that does the same is written in the words (tipWith).
+// Tooltips, one layer for the whole drive: a small dark label under what the
+// pointer rests on, or the keyboard comes to, a moment later — over it where
+// the element asks (a row's quick buttons) or there is no room below. It says
+// the element's data-tip; else its title, which it takes over so the browser's
+// own doesn't show too; else the name of a button that shows only an icon;
+// else the whole of a text cut short there. A key that does the same is
+// written in the words (tipWith).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { cutTextAt } from "@leafen/shared-web/overflowTitles";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 import { shownKey } from "../files/fileMenu";
 import { t } from "../i18n";
 
 type Shown = { text: string; box: DOMRect; above: boolean; titled: boolean };
 
-/** How long the pointer rests before the tip comes, as the original's. */
+/** How long the pointer rests before the tip comes. */
 const WAIT = 300;
 
 const TIPPED = "[data-tip], [title], button[aria-label], a[aria-label], [role=button][aria-label]";
 
 /** A tip's words with the keys that do the same: "목록 레이아웃(⌥V 다음 L)". */
 export const tipWith = (label: string, keys: string) => t("tip.withKeys", { label, keys: shownKey(keys) });
+
+/** What a button that shows only an icon says where keys do the same: its name to a screen reader and its tip alike, the keys in both. */
+export const keyed = (label: string, keys: string) => {
+  const said = tipWith(label, keys);
+  return { "aria-label": said, "data-tip": said };
+};
 
 /** What a tip on this element would say, or null for none. */
 function tipOf(element: HTMLElement): string | null {
@@ -56,11 +65,12 @@ export function Tips() {
       if (!element) return;
       on = element;
       timer = window.setTimeout(() => {
-        const text = on?.isConnected ? tipOf(on) : null;
-        if (on && text) setShown({ text, box: on.getBoundingClientRect(), above: on.dataset.tipPlace === "above", titled: on.dataset.tipTitled !== undefined });
+        if (!on?.isConnected) return;
+        const said = tipOf(on), short = said ? null : cutTextAt(on), element = short?.element ?? on, text = said ?? short?.text;
+        if (text) setShown({ text, box: element.getBoundingClientRect(), above: element.dataset.tipPlace === "above", titled: element.dataset.tipTitled !== undefined });
       }, WAIT);
     };
-    const over = (event: PointerEvent) => event.pointerType === "mouse" && soon(tippedFrom(event.target));
+    const over = (event: PointerEvent) => event.pointerType === "mouse" && soon(tippedFrom(event.target) ?? (event.target instanceof HTMLElement ? event.target : null));
     const out = (event: PointerEvent) => on && !(event.relatedTarget instanceof Node && on.contains(event.relatedTarget)) && hide();
     // The keyboard shows the tip of what it comes to itself, not of what that is in.
     const focus = (event: FocusEvent) => {
@@ -96,7 +106,8 @@ export function Tips() {
     const under = shown.box.bottom + 1;
     const over = shown.box.top - 4 - height;
     const top = shown.above ? (over >= 0 ? over : under) : under + height <= window.innerHeight ? under : over;
-    box.style.left = `${Math.max(0, Math.min(shown.box.left + shown.box.width / 2 - width / 2, window.innerWidth - width))}px`;
+    const { start, end } = sidesOf(shown.box);
+    box.style.insetInlineStart = `${Math.max(0, Math.min((start + end) / 2 - width / 2, window.innerWidth - width))}px`;
     box.style.top = `${top}px`;
     box.style.visibility = "visible";
   }, [shown]);

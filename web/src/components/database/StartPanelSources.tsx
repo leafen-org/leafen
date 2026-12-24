@@ -47,7 +47,7 @@ export function ExistingSources({ query, first, most, busy, failed, load, own, f
     {shown.map((source) => <DataSourceListRow key={`${source.id}:${source.dataSourceId}`} className={styles.source}
       disabled={busy} data-start-source={source.dataSourceId} data-key={sourceRowKey(source)}
       data-active={lit === sourceRowKey(source) ? "true" : undefined} onClick={() => onChoose(source)}
-      source={source} name={dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)} place={foundDatabaseSourcePlace(source, pagesById)} />)}
+      source={source} name={dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1)} place={foundDatabaseSourcePlace(source, pagesById)} />)}
     {loading ? <p className={styles.note} role="status">{t("editor:starter.loading")}</p> : null}
     {loadFailed || failed ? <p className={styles.note} role="alert">{t("editor:starter.loadFailed")}</p> : null}
     {more && !loading ? <button type="button" className={`${styles.item} ${styles.more}`} disabled={busy}

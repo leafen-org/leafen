@@ -21,7 +21,10 @@ import (
 // a name of its folder's no other file has; under a name the editor gives
 // exactly, the file of that name is saved over — as its new version — only
 // when the editor asks to and the person may change it, and never while
-// someone holds it.
+// someone holds it. One who may make no file in the folder makes none there,
+// a copy or over a file (mayWriteBeside). A new copy keeps what the drive
+// keeps beside the file, as files.copy does: a workbook read in its locale
+// reads so in the copy too.
 
 // besideCopy is where a copy goes: a new file under name, or over, the file
 // of that name in the folder it is saved over (role the person's on it).
@@ -39,6 +42,36 @@ type besideCopy struct {
 // that offers no Save As there, worded so that Leafen's editors say why.
 var cannotAddBeside = &apiError{status: http.StatusNotImplemented, reason: "insufficientFilePermissions",
 	message: "The user may not save a file of that name in this folder."}
+
+// notBesideDistributed is savedForDistribution as WOPI has a copy refused.
+var notBesideDistributed = &apiError{status: http.StatusNotImplemented, reason: savedForDistribution.reason, message: savedForDistribution.message}
+
+// mayWriteBeside refuses a person who may make no new file beside the file
+// as WOPI does, 501: one who may not add to its folder — who doesn't see the
+// folder, or only reads it — or whom the organization has make no files.
+// CheckFileInfo tells an editor the same of them (UserCanNotWriteRelative),
+// and PutRelativeFile answers them so whatever it is asked, as WOPI has the
+// one follow the other; a folder they don't see is not said to be missing,
+// which an editor would read as the file gone.
+func (api *API) mayWriteBeside(ctx context.Context, q querier, person member, item *file) error {
+	if !item.Parent.Valid {
+		return cannotAddBeside
+	}
+	_, _, err := api.find(ctx, q, person, item.Parent.String, "writer")
+	if errors.Is(err, errNotFound) || errors.Is(err, errInsufficient) {
+		return cannotAddBeside
+	}
+	if err != nil {
+		return err
+	}
+	var refusal *apiError
+	if err := api.mayMakeFiles(ctx, person.UserID); errors.As(err, &refusal) {
+		return &apiError{status: http.StatusNotImplemented, reason: refusal.reason, message: refusal.message}
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
 
 // AnswerWOPI answers a refusal of the drive's API to an editor as the API
 // answers it, its status and its reason (wopi.Worded) — a storage that is
@@ -67,6 +100,12 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 	}
 	first, err := aim(check)
 	_ = check.Rollback()
+	if err == nil {
+		err = api.mayBeChanged(ctx, first.item)
+	}
+	if errors.Is(err, savedForDistribution) {
+		err = notBesideDistributed
+	}
 	if err != nil {
 		return wopi.RelativeFile{}, err
 	}
@@ -74,6 +113,7 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 	if err != nil {
 		return wopi.RelativeFile{}, err
 	}
+	stored.locale = localeSaid(request.Header, first.mimeType)
 	var of tokenOf
 	var made besideCopy
 	newID, newToken, same, err := func() (string, string, bool, error) {
@@ -91,10 +131,8 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 			stored.mimeType = made.mimeType
 			_, same, err = api.saveFromEditor(ctx, tx, made.person, made.over, made.role, stored, made.mimeType, savedKind)
 		} else {
-			newID, err = api.insertFile(ctx, tx, made.person, metadata{fileChangeWire: fileChangeWire{Name: &made.name, Parents: []string{made.item.Parent.String}}}, stored)
-			if errors.Is(err, errInsufficient) {
-				return "", "", false, cannotAddBeside
-			}
+			newID, err = api.insertFile(ctx, tx, made.person, metadata{madeOf: made.item,
+				fileChangeWire: fileChangeWire{Name: &made.name, Parents: []string{made.item.Parent.String}}}, stored)
 			if err == nil {
 				err = api.roomFor(ctx, tx, newID, stored.size)
 			}
@@ -139,6 +177,9 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 func (api *API) aimCopy(ctx context.Context, tx *sql.Tx, token, fileID, name string, suggested, overwrite bool, head []byte) (besideCopy, error) {
 	person, item, _, err := api.editorPerson(ctx, tx, token, fileID)
 	if err != nil {
+		return besideCopy{}, err
+	}
+	if err := api.mayWriteBeside(ctx, tx, person, item); err != nil {
 		return besideCopy{}, err
 	}
 	aimed := besideCopy{person: person, item: item, name: name}

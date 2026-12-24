@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/richtext"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -87,9 +86,9 @@ func (w *web) conversationsHistory(ctx context.Context, call *slackapi.Call) (sl
 	return slackapi.Answer(conversationsHistoryAnswer{Messages: read.records, HasMore: more, PinCount: read.pins, ResponseMetadata: nextPage(next)}), nil
 }
 
-// messageRecords are a conversation's messages as Slack's methods answer
-// them to their caller: with their files, what the caller did with them, and
-// the organization of a writer of another server's.
+// messageRecords are a conversation's messages as the Web API answers them to
+// their caller: with their files, what the caller did with them, and the
+// organization of a writer of another server's.
 func (w *web) messageRecords(ctx context.Context, me caller, channel store.Channel, page []store.Stored) ([]messageWire, error) {
 	read, err := w.messagesRead(ctx, me, channel, page)
 	return read.records, err
@@ -148,7 +147,7 @@ func (w *web) messagesRead(ctx context.Context, me caller, channel store.Channel
 	}
 	err = writersTeams(ctx, me.data, people, records)
 	for at := range records {
-		records[at].goesOut()
+		records[at].goesOut(me.app != "")
 	}
 	return pageRead{records: records, people: people, pins: marked.pinned()}, err
 }
@@ -165,10 +164,10 @@ func nextPage(cursor string) *conversationsCursorWire {
 // a page read from the oldest; one without it reads back from its time.
 const forwardCursor = "a"
 
-// historyRange is the part of a conversation conversations.history reads,
-// as Slack's: latest and oldest bound it (each taking a message at it only
-// with inclusive), a page read from oldest alone starts there and reads on,
-// and a cursor carries the way the last page read.
+// historyRange is the part of a conversation conversations.history reads:
+// latest and oldest bound it (each taking a message at it only with inclusive),
+// a page read from oldest alone starts there and reads on, and a cursor carries
+// the way the last page read.
 func historyRange(call *slackapi.Call) (store.Range, error) {
 	bounds, err := timeBounds(call)
 	if err != nil {
@@ -190,8 +189,8 @@ func historyRange(call *slackapi.Call) (store.Range, error) {
 	return bounds, nil
 }
 
-// timeBounds are a call's latest and oldest, as Slack's history and replies
-// take them: each bounds what is read, taking a message at it only with
+// timeBounds are a call's latest and oldest, as the Web API's history and
+// replies take them: each bounds what is read, taking a message at it only with
 // inclusive.
 func timeBounds(call *slackapi.Call) (store.Range, error) {
 	bounds := store.Range{}
@@ -222,64 +221,7 @@ func timeBounds(call *slackapi.Call) (store.Range, error) {
 	return bounds, nil
 }
 
-func (w *web) conversationsMark(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	channel, err := w.conversation(ctx, me, call)
-	if err != nil {
-		return nil, err
-	}
-	if !channel.IsMember {
-		return nil, slackapi.Refuse("not_in_channel")
-	}
-	ts, ok := store.ParseTS(arg(call, "ts"))
-	if !ok {
-		return nil, slackapi.Refuse("invalid_timestamp")
-	}
-	// The cursor goes where it is told, back too (marking a message unread),
-	// as Slack's — unless the call says only to go on (forward), as a screen
-	// showing a message does, whose word may come late; the person's other
-	// windows hear where it is and how many are left unread.
-	err = me.data.Write(ctx, func(writer *store.Writer) error {
-		if !flag(call, "forward") {
-			return writer.MarkRead(channel.PK, me.user.PK, ts)
-		}
-		if err := writer.ReadUpTo([]store.ReadPosition{{Conversation: channel.PK, User: me.user.PK, TS: ts}}); err != nil {
-			return err
-		}
-		ts, err = writer.ReadCursor(channel.PK, me.user.PK)
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	unread, err := me.data.UnreadAfter(ctx, channel.PK, ts)
-	if err != nil {
-		return nil, err
-	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": channelType(channel.Kind) + "_marked", "channel": channel.ID, "ts": store.TS(ts),
-		"unread_count": unread, "unread_count_display": unread})
-	return slackapi.Result{}, nil
-}
-
-// markAll reads every conversation of the caller's to its end, as Slack's
-// client does on ⇧Esc (its own method isn't published; this one's name is
-// ours). The person's other windows hear that all is read.
-func (w *web) markAll(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.ReadAll(me.user.PK, w.now()) }); err != nil {
-		return nil, err
-	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "all_marked"})
-	return slackapi.Result{}, nil
-}
-
-// maxText is the most a message's text may hold, as Slack's.
+// maxText is the most a message's text may hold.
 const maxText = 40000
 
 func (w *web) chatPostMessage(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -296,7 +238,7 @@ func (w *web) chatPostMessage(ctx context.Context, call *slackapi.Call) (slackap
 
 // placeToPost is the conversation a call posts in: one its caller is in, by
 // its ID or a channel's name with its #; an app's bot may post in a public one it isn't in when granted that, and to a
-// person by their ID, as Slack's bots do.
+// person by their ID.
 func (w *web) placeToPost(ctx context.Context, me caller, call *slackapi.Call) (store.Channel, error) {
 	channel, err := w.conversation(ctx, me, call)
 	if named := arg(call, "channel"); err != nil && (me.app != "" || strings.HasPrefix(named, "#")) {
@@ -339,11 +281,15 @@ func (w *web) placeNamed(ctx context.Context, me caller, named string, not error
 // an app's bot or an app acting for someone.
 func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call *slackapi.Call) (slackapi.Result, error) {
 	text, blocks, attachments, err := saidArg(call)
+	// What it forwards may be all it says (takeAlong).
+	if refusal := (*slackapi.Error)(nil); asRefusal(err, &refusal) && refusal.Code == "no_text" && call.Args["forwards"] != nil {
+		err = nil
+	}
 	if err != nil {
 		return nil, err
 	}
 	said := saying{text: text, blocks: blocks, attachments: attachments, client: arg(call, "client_msg_id"), broadcast: flag(call, "reply_broadcast"),
-		plain: call.Person.App.ID != "" || call.Args["unfurl_links"] != nil && !flag(call, "unfurl_links")}
+		plain: keepsLinks(call)}
 	if thread := arg(call, "thread_ts"); thread != "" {
 		var ok bool
 		if said.thread, ok = store.ParseTS(thread); !ok {
@@ -361,6 +307,10 @@ func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call
 	if said.metadata, err = saidByApp(ctx, me, call); err != nil {
 		return nil, err
 	}
+	taken, err := w.takeAlong(ctx, me, channel, call, &said)
+	if err != nil {
+		return nil, err
+	}
 	if call.Method == chatMeMessageMethod {
 		said.subtype = "me_message"
 	} else if call.Method == webhookPosts {
@@ -376,10 +326,10 @@ func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call
 		}
 	}
 	posted, object, err := w.say(ctx, me, channel, said, func(writer *store.Writer, ts int64) error {
-		if me.app != "" {
-			return nil
+		if err := w.shareAlong(writer, me, channel, ts, taken); err != nil || me.app != "" {
+			return err
 		}
-		// What was sent from a place was its draft, as on Slack.
+		// What was sent from a place was its draft.
 		var err error
 		if dropped, err = writer.DropDraftAt(me.user.PK, channel.PK, said.thread, w.now()); err != nil {
 			return err
@@ -393,17 +343,9 @@ func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call
 	if err != nil {
 		return nil, err
 	}
-	if _, elsewhere := w.hostElsewhere(ctx, me.data, channel); !elsewhere {
-		// A message may say a keyword the workspace answers (automated.go):
-		// the answer comes before the call is answered, as Slack's at once,
-		// whether or not its links unfold.
-		w.answerAutomatically(ctx, me, channel, posted)
-		// Nothing an installed app does has the server go out to an address.
-		if !said.plain {
-			w.unfurlLater(me, channel, posted.TS, posted.Text, posted.Blocks, false)
-		}
-	}
-	// /me is answered where and when alone, as Slack's.
+	w.tellAlong(ctx, me, channel, taken)
+	w.followSaid(ctx, me, channel, posted, said.plain)
+	// /me is answered where and when alone.
 	if call.Method == chatMeMessageMethod {
 		return slackapi.Answer(chatMeMessageAnswer{Channel: channel.ID, TS: store.TS(posted.TS)}), nil
 	}
@@ -425,10 +367,10 @@ func saidByApp(ctx context.Context, me caller, call *slackapi.Call) (string, err
 		return string(raw), err
 	}
 	if me.bot == "" {
-		// A person's token of an app: the message is theirs, and says which
-		// app sent it, as Slack's "Sent using …" (its MCP server's too).
+		// A person's token of an app: the message is theirs, and says which app
+		// sent it (an MCP server's too).
 		if app, err := me.data.AppByID(ctx, me.app); err == nil && app.Name != "" {
-			kept["via"] = app.Name
+			kept["via"], kept["via_app"] = app.Name, app.ID
 		}
 	}
 	if call.Token != nil && call.Token.Scopes["chat:write.customize"] || call.Token == nil {
@@ -437,6 +379,14 @@ func saidByApp(ctx context.Context, me caller, call *slackapi.Call) (string, err
 				kept[name] = word
 			}
 		}
+	}
+	// What is posted to an incoming webhook's address is told by its app's name, not its bot's.
+	if call.Method == webhookPosts {
+		app, err := me.data.AppByID(ctx, me.app)
+		if err != nil {
+			return "", err
+		}
+		kept["username"] = app.Name
 	}
 	if event, given, err := metadataArg(call); err != nil {
 		return "", err
@@ -464,9 +414,13 @@ func (w *web) clientCounts(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	threads := map[string]any{"has_unreads": waits}
+	works, err := me.data.HasThreadSession(ctx, me.user.PK, me.workspace.Org)
+	if err != nil {
+		return nil, err
+	}
+	threads := clientThreadsWire{HasUnreads: waits, HasAgentSessions: works}
 	if arg(call, "only") == "threads" {
-		return slackapi.Result{"threads": threads}, nil
+		return slackapi.Answer(clientCountsAnswer{Threads: threads}), nil
 	}
 	unreads, err := me.data.Unreads(ctx, me.user.PK)
 	if err != nil {
@@ -476,19 +430,19 @@ func (w *web) clientCounts(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	lists := map[string][]map[string]any{"channels": {}, "ims": {}, "mpims": {}}
+	answer := clientCountsAnswer{Channels: []clientUnreadWire{}, Ims: []clientUnreadWire{}, Mpims: []clientUnreadWire{}, Threads: threads}
 	for _, unread := range unreads {
-		list := "channels"
+		list := &answer.Channels
 		switch unread.Kind {
 		case "im":
-			list = "ims"
+			list = &answer.Ims
 		case "mpim":
-			list = "mpims"
+			list = &answer.Mpims
 		}
-		lists[list] = append(lists[list], map[string]any{
-			"id": unread.ID, "last_read": store.TS(unread.LastRead), "latest": store.TS(unread.Latest),
-			"has_unreads": unread.Count > 0, "unread_count": unread.Count, "mention_count": mentioned[unread.ID],
+		*list = append(*list, clientUnreadWire{
+			ID: unread.ID, LastRead: store.TS(unread.LastRead), Latest: store.TS(unread.Latest),
+			HasUnreads: unread.Count > 0, UnreadCount: unread.Count, MentionCount: mentioned[unread.ID],
 		})
 	}
-	return slackapi.Result{"channels": lists["channels"], "ims": lists["ims"], "mpims": lists["mpims"], "threads": threads}, nil
+	return slackapi.Answer(answer), nil
 }

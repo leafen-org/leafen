@@ -220,6 +220,9 @@ func pageHistoryChangesBetween(app core.App, pageID string, start, low, through 
 			if err != nil {
 				return nil, err
 			}
+			if envelope.GraphDeltas, err = reader.withoutWikiLinkSwaps(envelope.GraphDeltas, version.VersionCursor); err != nil {
+				return nil, err
+			}
 			// The page and blocks whose blocks the version added or deleted
 			// (page_history_block_list_changes.go), in their order.
 			added, deleted, err := reader.listChanges(envelope.GraphDeltas, version.VersionCursor, pageHistoryConnectionKind(version.ConnectionID))

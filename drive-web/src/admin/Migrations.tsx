@@ -1,10 +1,10 @@
-// The admin console's data import, as the original's: where from — each
-// source opens its page of steps (MigrationSteps) — and the organization's
-// imports so far, each with its status report (MigrationPage).
+// The admin console's data import: where from — each source opens its page of
+// steps (MigrationSteps) — and the organization's imports so far, each with its
+// status report (MigrationPage).
 import { useCallback, useEffect, useState } from "react";
 import type { ImportSource } from "../files/imports";
 import { formatSize, formatTime } from "../format";
-import { language, t, type MessageKey } from "../i18n";
+import { formatNumber, t, type MessageKey } from "../i18n";
 import { go } from "../router";
 import { migrationsApi, type Migration, type MigrationState, type Pair, type RefusedLine } from "./migrationsApi";
 import { addressOf, Crumbs } from "./parts";
@@ -19,11 +19,11 @@ const refusals: Record<string, MessageKey> = {
   noSource: "migration.line.noSource", noTarget: "migration.line.noTarget", targetNotFound: "migration.line.targetNotFound",
   manyDrives: "migration.line.manyDrives", notMember: "migration.line.notMember", notOurs: "migration.line.notOurs",
 };
-export const counted = (value: number) => value.toLocaleString(language());
+export const counted = (value: number) => formatNumber(value);
 const sourceAbout: Record<ImportSource, MessageKey> = {
   googleDrive: "migration.sourceAbout.googleDrive", dropbox: "migration.sourceAbout.dropbox", oneDrive: "migration.sourceAbout.oneDrive", sharePoint: "migration.sourceAbout.sharePoint",
 };
-/** The sources, as the original's landing groups its own. */
+/** The sources, grouped by what they hold. */
 const fromWhere: { title: MessageKey; sources: ImportSource[] }[] = [
   { title: "migration.from.microsoft", sources: ["oneDrive", "sharePoint"] },
   { title: "migration.from.google", sources: ["googleDrive"] },
@@ -88,7 +88,7 @@ export function Migrations({ notify }: ScreenProps) {
   );
 }
 
-/** A table of two columns, typed, pasted from a spreadsheet, or read from a CSV file; with an example of its file's form, as the original's. */
+/** A table of two columns, typed, pasted from a spreadsheet, or read from a CSV file; with an example of its file's form. */
 export function PairTable({ label, body, value, onChange, sample, example }: {
   label: string; body: string; value: string; onChange: (text: string) => void; sample?: () => void; example?: string[][];
 }) {
@@ -126,7 +126,7 @@ export function RefusedLines({ lines }: { lines: RefusedLine[] }) {
   if (!lines.length) return null;
   return (
     <div className="ac-refused" role="alert">
-      <strong>{t("migration.refused", { count: counted(lines.length) })}</strong>
+      <strong>{t("migration.refused", { count: lines.length })}</strong>
       <ul>
         {lines.slice(0, 50).map((line) => (
           <li key={line.line}>{t("migration.refusedLine", { line: counted(line.line), source: line.source, target: line.target })} — {t(refusals[line.reason] ?? "migration.line.targetNotFound")}</li>

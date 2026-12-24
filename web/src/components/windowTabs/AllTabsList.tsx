@@ -51,7 +51,7 @@ export function AllTabsList({ tabs, onShow, onClose, list: ref, input, style, wh
           <button key={tab.id} type="button" role="option" aria-selected={tab.id === now} tabIndex={-1} className={css.tabLine} data-tab-line={tab.id}
             data-first={index > 0 && found[index - 1].icon !== tab.icon ? true : undefined} data-resting={tab.resting || undefined}
             onPointerMove={() => setPicked(tab.id)} onClick={() => show(tab.id)}>
-            {tab.icon ? <TabIcon src={tab.icon} /> : <span className={css.noIcon} />}
+            <TabIcon className={css.tabIcon} tab={tab} />
             <span className={css.tabName} {...ownWords()}>{(isStartTab(tab) ? "" : tab.name) || newTab}</span>
             {tab.state.unread ? <span className={css.count}>{tab.state.unread}</span> : null}
           </button>

@@ -1,0 +1,566 @@
+diff --git a/crates/calc/src/eval.rs b/crates/calc/src/eval.rs
+index 27f13d7..816c0a0 100644
+--- a/crates/calc/src/eval.rs
++++ b/crates/calc/src/eval.rs
+@@ -211,6 +211,9 @@ impl Ctx for FnCtx<'_, '_> {
+     fn date_system(&self) -> gridcraft_core::DateSystem {
+         self.ev.host.workbook().date_system
+     }
++    fn region(&self) -> &'static gridcraft_core::Region {
++        self.ev.host.workbook().region
++    }
+     fn now_serial(&self) -> f64 {
+         self.ev.host.now_serial()
+     }
+diff --git a/crates/calc/src/recalc.rs b/crates/calc/src/recalc.rs
+index fe534eb..6a28d8a 100644
+--- a/crates/calc/src/recalc.rs
++++ b/crates/calc/src/recalc.rs
+@@ -360,6 +360,18 @@ impl Calc {
+         self.standing = Standing::default();
+     }
+ 
++    /// Recalculates what reads text as the workbook's region writes it (`DATEVALUE`, in a formula
++    /// or in a name a formula may use), and what depends on it, after the region changed.
++    pub fn region_changed(&mut self, wb: &mut Workbook) {
++        const READS: &str = "DATEVALUE(";
++        let named = wb.names.iter().any(|n| n.formula.to_ascii_uppercase().contains(READS));
++        let reads = |k: &Key| wb.sheet(k.0).and_then(|s| s.cell(k.1)).and_then(|c| c.formula.as_ref()).is_some_and(|f| f.text.contains(READS));
++        let changed: Vec<Key> = self.graph.nodes.keys().filter(|k| reads(k) || (named && self.graph.dynamic.contains(k))).copied().collect();
++        if !changed.is_empty() {
++            self.cells_changed(wb, &changed);
++        }
++    }
++
+     /// Updates the graph for cells whose content changed and recalculates what depends on them.
+     pub fn cells_changed(&mut self, wb: &mut Workbook, changed: &[Key]) {
+         let mut cleared: Vec<(usize, RangeRef)> = Vec::new();
+diff --git a/crates/core/src/parse.rs b/crates/core/src/parse.rs
+index 9e0a577..f5c26ab 100644
+--- a/crates/core/src/parse.rs
++++ b/crates/core/src/parse.rs
+@@ -380,6 +380,13 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+             return valid_ymd(sys, y, m, d).map(|s| (s, fmt));
+         }
+         if let (Some(x), Some(y), Some(z)) = (num(a), num(b), num(c)) {
++            // A year-first region reads a date that ends in a four-digit year day first (1/2/2020 is
++            // 1 February 2020 in Korean) and shows it as typed; one that is no such day stays text.
++            if r.date_order == DateOrder::Ymd && c.len() == 4 && a.len() <= 2 && b.len() <= 2 {
++                let sep = year_last_separator(t)?;
++                let code = format!("{}{sep}{}{sep}yyyy", digits(a, "d"), digits(b, "m"));
++                return valid_ymd(sys, z, y, x).map(|s| (s, interned(code)));
++            }
+             let (m, d, yy, ydigits) = match r.date_order {
+                 DateOrder::Mdy => (x, y, z, c.len()),
+                 DateOrder::Dmy => (y, x, z, c.len()),
+@@ -455,6 +462,19 @@ fn literal_separator(t: &str) -> &'static str {
+     }
+ }
+ 
++/// What sets the numbers of a date ending in its year apart in a year-first region, as a format
++/// code writes it: a slash, a hyphen, or a full stop and a space (`1. 2. 2020`), the same both
++/// times. Any other (`1.2.2020`, `1/2-2020`) is not a date there.
++fn year_last_separator(t: &str) -> Option<&'static str> {
++    let mut between = t.split(|c: char| c.is_ascii_digit()).filter(|s| !s.is_empty());
++    match (between.next(), between.next(), between.next()) {
++        (Some("/"), Some("/"), None) => Some("\\/"),
++        (Some("-"), Some("-"), None) => Some("-"),
++        (Some(". "), Some(". "), None) => Some(". "),
++        _ => None,
++    }
++}
++
+ /// A date part's code with as many digits as were typed for it: `d` or `dd`, `m` or `mm`.
+ fn digits(typed: &str, part: &'static str) -> &'static str {
+     match (part, typed.len() > 1) {
+@@ -919,6 +939,38 @@ mod tests {
+         assert_eq!(pin("de-DE", "1.5.").value, pin("de-DE", "1.5").value);
+         assert_eq!(pin("en-US", "9/26").format, Some("m\\/dd"));
+         assert_eq!(pin("en-GB", "26-9").format, Some("dd-m"));
++        // A year-first region reads a date ending in its year day first, shown as typed.
++        for region in ["ko-KR", "ja-JP", "zh-CN", "zh-TW"] {
++            for (typed, code) in
++                [("1/2/2020", "d\\/m\\/yyyy"), ("01/02/2020", "dd\\/mm\\/yyyy"), ("1-2-2020", "d-m-yyyy"), ("1. 2. 2020", "d. m. yyyy")]
++            {
++                assert_eq!(d(region, typed), Value::Number(43862.0), "{typed} in {region}");
++                assert_eq!(pin(region, typed).format, Some(code), "{typed} in {region}");
++            }
++            assert_eq!(d(region, "13/2/2020"), Value::Number(43874.0));
++            assert_eq!(d(region, "1/2/2020 3:00"), Value::Number(43862.125));
++            // No such day, or its numbers set apart otherwise: text.
++            for typed in [
++                "2/13/2020",
++                "12-31-2020",
++                "31/4/2020",
++                "2/13/2020 3:00",
++                "1.2.2020",
++                "13.2.2020",
++                "1.2.2020 3:00",
++                "1. 2.2020",
++                "1/2-2020",
++                "1 / 2 / 2020",
++            ] {
++                assert_eq!(d(region, typed), Value::text(typed), "{typed} in {region}");
++            }
++            // The year first, or no year: as before.
++            assert_eq!(d(region, "2020/1/2"), Value::Number(43832.0));
++            assert_eq!(d(region, "1/2/20"), Value::Number(36942.0));
++            assert_eq!(d(region, "1/2"), pin("en-US", "1/2").value);
++        }
++        assert_eq!(d("en-US", "1/2/2020"), Value::Number(43832.0));
++        assert_eq!(d("de-DE", "1.2.2020"), Value::Number(43862.0));
+         assert_eq!(pin("en-GB", "9/2026").format, Some("mmm-yy"));
+         assert_eq!(pin("en-GB", "9/2026").value, Value::Number(46266.0));
+         assert_eq!(pin("ja-JP", "2026/9").value, Value::Number(46266.0));
+diff --git a/crates/engine/src/cmd/data.rs b/crates/engine/src/cmd/data.rs
+index b0cfc8b..cc07494 100644
+--- a/crates/engine/src/cmd/data.rs
++++ b/crates/engine/src/cmd/data.rs
+@@ -90,7 +90,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Text to Columns",
+             ["Data", "Data Tools"],
+             None,
+-            "{range?, delimiters?: [\",\", \"\\t\", \" \", \";\"], other?: \"|\", fixedWidths?: [5, 10], treatConsecutive?: bool, textQualifier?: \"\\\"\", destination?: \"B1\"}",
++            "{range?, delimiters?: [\",\", \"\\t\", \" \", \";\"], other?: \"|\", fixedWidths?: [5, 10], treatConsecutive?: bool, textQualifier?: \"\\\"\", destination?: \"B1\", region?: the tag the pieces are read in as typed there (default canonical en-US)}",
+             has_doc,
+             text_to_columns
+         ),
+diff --git a/crates/engine/src/cmd/data/tools.rs b/crates/engine/src/cmd/data/tools.rs
+index 2d0ffc3..0e05525 100644
+--- a/crates/engine/src/cmd/data/tools.rs
++++ b/crates/engine/src/cmd/data/tools.rs
+@@ -128,6 +128,7 @@ pub(super) fn text_to_columns(s: &mut Session, p: &Json) -> Result<Json> {
+     let consecutive = bool_param(p, "treatConsecutive").unwrap_or(false);
+     let quote = str_param(p, "textQualifier").and_then(|q| q.chars().next()).unwrap_or('"');
+     let dest = cell_param_on(s, p, "destination", sheet)?.unwrap_or(r.start);
++    let region = crate::cmd::typed_region(p, "data.textToColumns")?;
+     edit(s, |cx| {
+         let Some(sh) = cx.wb.sheet(sheet) else { return Ok(()) };
+         let mut out: Vec<(CellRef, String)> = Vec::new();
+@@ -153,7 +154,7 @@ pub(super) fn text_to_columns(s: &mut Session, p: &Json) -> Result<Json> {
+             }
+         }
+         for (c, t) in out {
+-            let cell = match crate::cmd::edit::input_to_cell(&t, sheet, c, &mut cx.wb) {
++            let cell = match crate::cmd::edit::input_to_cell_in(&t, sheet, c, &mut cx.wb, region) {
+                 Ok(cell) => cell,
+                 // `=PY(…)` doesn't make a Python cell (that takes python.set): the piece is kept
+                 // as text rather than lost.
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 94ab3a0..b05fc5c 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -21,7 +21,7 @@ mod selection;
+ 
+ pub use cell::is_formula_input_in;
+ use cell::{cell_set, range_fill, range_set_values};
+-pub(crate) use cell::{check_arg_counts, input_to_cell, is_formula_input, json_to_input, parse_typed_formula};
++pub(crate) use cell::{check_arg_counts, input_to_cell, input_to_cell_in, is_formula_input, json_to_input, parse_typed_formula};
+ #[cfg(test)]
+ pub(crate) use clipboard::parse_tsv;
+ use clipboard::{clear_clipboard, copy, cut, paste, range_move};
+@@ -55,7 +55,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Set Values",
+             [],
+             None,
+-            "{range?: \"A1\", values: [[...]], or areas: [{range, values, parse?}, ..] (several blocks of one sheet, written as one undo step), sheet?; values are (rows of numbers/strings/bools/null; strings starting with = are formulas), parse?: bool (default true: a string goes through typed input, so \"05.04.2026\" becomes a date and \"2.500\" a number, by en-US rules; false stores every other string as the text it is, so a dd.mm.yyyy date or a thousands separator survives, a leading ' is kept and an empty string clears the cell)} → {cells, convertedCount, converted: [{cell, input, stored}] (up to 20 of the strings typed input read as a number, date, time, boolean or error, so a script can notice)}",
++            "{range?: \"A1\", values: [[...]], or areas: [{range, values, parse?}, ..] (several blocks of one sheet, written as one undo step), sheet?; values are (rows of numbers/strings/bools/null; strings starting with = are formulas), parse?: bool (default true: a string goes through typed input, so \"05.04.2026\" becomes a date and \"2.500\" a number, by en-US rules; false stores every other string as the text it is, so a dd.mm.yyyy date or a thousands separator survives, a leading ' is kept and an empty string clears the cell), region?: the tag that typed input is read in instead of en-US} → {cells, convertedCount, converted: [{cell, input, stored}] (up to 20 of the strings typed input read as a number, date, time, boolean or error, so a script can notice)}",
+             has_doc,
+             range_set_values
+         ),
+@@ -159,7 +159,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Replace…",
+             ["Home", "Editing", "Find & Select"],
+             Some("Ctrl+H"),
+-            "{what, with, matchCase?, wholeCell?, all?: true, within?: sheet|workbook|selection} → {replaced, skipped?} (in a Python cell the code is edited; skipped counts Python cells whose code would no longer fit)",
++            "{what, with, matchCase?, wholeCell?, all?: true, within?: sheet|workbook|selection, region?} → {replaced, skipped?} (`region` is the tag the changed cells are read in as typed there, default canonical en-US; in a Python cell the code is edited; skipped counts Python cells whose code would no longer fit)",
+             has_doc,
+             replace
+         ),
+diff --git a/crates/engine/src/cmd/edit/cell.rs b/crates/engine/src/cmd/edit/cell.rs
+index 7ecaca5..8a2c537 100644
+--- a/crates/engine/src/cmd/edit/cell.rs
++++ b/crates/engine/src/cmd/edit/cell.rs
+@@ -33,7 +33,7 @@ pub(crate) fn input_to_cell(input: &str, sheet: usize, at: CellRef, wb: &mut gri
+ 
+ /// [`input_to_cell`] for what a person typed in `region`: its numbers, dates and times are read
+ /// the way the region writes them (`1.234,5`, `25.09.2026`); a formula is canonical either way.
+-fn input_to_cell_in(
++pub(crate) fn input_to_cell_in(
+     input: &str,
+     sheet: usize,
+     at: CellRef,
+@@ -382,6 +382,7 @@ fn values_block<'a>(s: &Session, p: &'a Json, default: bool) -> Result<(CellRef,
+ 
+ pub(super) fn range_set_values(s: &mut Session, p: &Json) -> Result<Json> {
+     let sheet = target_sheet(s, p)?;
++    let region = crate::cmd::typed_region(p, "range.setValues")?;
+     // Several blocks, wherever they are on the sheet, are written as one change: one undo step.
+     let blocks = match p.get("areas") {
+         None | Some(Json::Null) => vec![values_block(s, p, true)?],
+@@ -444,7 +445,7 @@ pub(super) fn range_set_values(s: &mut Session, p: &Json) -> Result<Json> {
+                             Some(Cell { value: gridcraft_core::cap_value(Value::Text(text.as_str().into())), formula: None, style, py: None })
+                         }
+                     }
+-                    _ => input_to_cell(&input, sheet, at, &mut cx.wb)?,
++                    _ => input_to_cell_in(&input, sheet, at, &mut cx.wb, region)?,
+                 };
+                 // A string that became a formula was written as one (`=`), which is deliberate;
+                 // only a number (dates and times included), boolean or error is a reading of the
+diff --git a/crates/engine/src/cmd/edit/find.rs b/crates/engine/src/cmd/edit/find.rs
+index 94ab150..961eaf5 100644
+--- a/crates/engine/src/cmd/edit/find.rs
++++ b/crates/engine/src/cmd/edit/find.rs
+@@ -1,4 +1,4 @@
+-use super::cell::input_to_cell;
++use super::cell::input_to_cell_in;
+ use super::{Cell, CellRef, EngineError, Json, Result, Session, Value, bad, bool_param, edit, json, str_param};
+ 
+ // ---------------------------------------------------------------- find & replace
+@@ -189,6 +189,7 @@ pub(super) fn replace(s: &mut Session, p: &Json) -> Result<Json> {
+     let case = bool_param(p, "matchCase").unwrap_or(false);
+     let whole = bool_param(p, "wholeCell").unwrap_or(false);
+     let all = bool_param(p, "all").unwrap_or(true);
++    let region = crate::cmd::typed_region(p, "edit.replace")?;
+     let workbook = str_param(p, "within") == Some("workbook");
+     let selection = (str_param(p, "within") == Some("selection")).then(|| s.doc().map(|d| d.selection.clone())).transpose()?;
+     let active = s.doc()?.selection.active;
+@@ -250,7 +251,7 @@ pub(super) fn replace(s: &mut Session, p: &Json) -> Result<Json> {
+                     n += 1;
+                     continue;
+                 }
+-                let cell = input_to_cell(&new, si, c, &mut cx.wb).unwrap_or_else(|_| Some(Cell::value(Value::text(new.as_str()))));
++                let cell = input_to_cell_in(&new, si, c, &mut cx.wb, region).unwrap_or_else(|_| Some(Cell::value(Value::text(new.as_str()))));
+                 let sh = cx.sheet_mut(si)?;
+                 match cell {
+                     Some(cell) => sh.set_cell(c, cell),
+diff --git a/crates/engine/src/cmd/file.rs b/crates/engine/src/cmd/file.rs
+index 1887b06..90896b1 100644
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -11,7 +11,7 @@ pub fn specs() -> Vec<CommandSpec> {
+         cmd!(noundo "file.open", "Open…", ["File"], Some("Cmd+O"), "{path} | {name, base64}, plus {password} for a password-protected workbook, {modifyPassword} for one with a password to modify (or {readOnly: true} to open it without; Save then asks for a new file), and {csvAsText?: bool} to keep every csv/tsv/txt field as text, with no number or date conversion (xlsx, xlsm, xls import, xlsb and ods data import, csv, tsv, txt, json)", always, open),
+         cmd!(noundo "file.save", "Save", ["File"], Some("Cmd+S"), "{path?} (xlsx by default; .csv/.tsv/.json/.html/.pdf by extension)", has_doc, save),
+         cmd!(noundo "file.saveAs", "Save As…", ["File"], Some("Cmd+Shift+S"), "{path} (.xlsx, .csv, .tsv, .json, .html, or .pdf: a PDF of the active sheet)", has_doc, save_as),
+-        cmd!(query "file.saveBytes", "Encode Workbook", [], None, "{format?: xlsx|csv|tsv|json|html} → {base64}", has_doc, save_bytes),
++        cmd!(query "file.saveBytes", "Encode Workbook", [], None, "{format?: xlsx|csv|tsv|json|html, region?} → {base64} (`region`: a csv or tsv has its cells as they show there, default en-US)", has_doc, save_bytes),
+         cmd!(noundo "file.close", "Close", ["File"], Some("Cmd+W"), "{force?: bool, document?: bool} (closes the active window, or with `document` the workbook and all its windows; the workbook closes with its last window)", has_doc, close),
+         cmd!(noundo "file.exportCsv", "Export as CSV", ["File", "Export"], None, "{path, sheet?, values?: bool} → {path, bytes}: writes the cells as displayed, like Excel's Save As CSV; `values: true` writes raw values instead (full-precision numbers, ISO 8601 dates and times, TRUE/FALSE)", has_doc, |s, p| export(s, p, "csv")),
+         cmd!(noundo "file.exportHtml", "Save as Web Page", ["File", "Export"], None, "{path}", has_doc, |s, p| export(s, p, "html")),
+@@ -214,7 +214,12 @@ fn save_bytes(s: &mut Session, p: &Json) -> Result<Json> {
+     let d = s.doc()?;
+     let name = format!("{}.{fmt}", std::path::Path::new(&d.display_title()).file_stem().and_then(|x| x.to_str()).unwrap_or("Book"));
+     // The file name goes into a PivotChart's link to its PivotTable.
+-    let bytes = crate::io::save_bytes(&d.wb, &name)?;
++    let bytes = match p.get("region").and(crate::io::FileKind::from_path(&name)) {
++        Some(kind @ (crate::io::FileKind::Csv | crate::io::FileKind::Tsv)) => {
++            crate::io::separated_bytes(&d.wb, kind, crate::cmd::typed_region(p, "file.saveBytes")?)?
++        }
++        _ => crate::io::save_bytes(&d.wb, &name)?,
++    };
+     if fmt == "xlsx" && !distinct_count_fields(&d.wb).is_empty() {
+         s.ui_requests.push(crate::UiRequest::Message(DISTINCT_COUNT_NOTICE.into()));
+     }
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 3655ece..6e53e6d 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -5,7 +5,7 @@ use std::sync::Mutex;
+ 
+ use gridcraft_core::{CellRef, RangeRef, Region, Value};
+ use gridcraft_model::{Sheet, Workbook};
+-use gridcraft_numfmt::{Formatted, NumberFormat, format_value_full, format_value_in};
++use gridcraft_numfmt::{Formatted, NumberFormat, format_value_full_in, format_value_in};
+ 
+ /// Parsed number formats are cached by code.
+ pub(crate) fn parsed(code: &str) -> NumberFormat {
+@@ -199,8 +199,13 @@ pub fn cell_text_in(wb: &Workbook, sheet: &Sheet, c: CellRef, region: &Region) -
+ /// integer below 1e16 exactly). Excel writes the cell display. Always en-US, whatever the
+ /// workbook's region: CSV is read back with en-US rules, so a region's separators must not reach it.
+ pub fn value_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
++    value_text_in(wb, sheet, c, &gridcraft_core::region::EN_US)
++}
++
++/// [`value_text`] as the cell shows in `region`, for a file read back in it.
++pub fn value_text_in(wb: &Workbook, sheet: &Sheet, c: CellRef, region: &Region) -> String {
+     let style = wb.styles.get(sheet.style_id(c));
+-    with_fill_space(format_value_full(&sheet.value(c), &parsed(style.num_fmt.as_str()), wb.date_system))
++    with_fill_space(format_value_full_in(&sheet.value(c), &parsed(style.num_fmt.as_str()), wb.date_system, region))
+ }
+ 
+ /// A cell's value through its number format in `region`, General at the 11-character cell width.
+diff --git a/crates/engine/src/io.rs b/crates/engine/src/io.rs
+index 728582c..4a6c8ba 100644
+--- a/crates/engine/src/io.rs
++++ b/crates/engine/src/io.rs
+@@ -539,8 +539,7 @@ pub fn save_bytes_as(wb: &Workbook, path: &str, kind: FileKind) -> Result<Vec<u8
+             Err(EngineError::Other("SYLK (.slk) is supported for import only. Save as .xlsx or another supported export format.".into()))
+         }
+         // A workbook read from CSV keeps the separator it was read with (a `;` file stays `;`).
+-        FileKind::Csv => wb.sheet(sheet).map(|sh| csv(wb, sh, Some(wb.csv_delimiter.unwrap_or(b',')))).transpose().map(Option::unwrap_or_default),
+-        FileKind::Tsv => wb.sheet(sheet).map(|sh| csv(wb, sh, None)).transpose().map(Option::unwrap_or_default),
++        FileKind::Csv | FileKind::Tsv => separated_bytes(wb, kind, &gridcraft_core::region::EN_US),
+         FileKind::Json => crate::macros::json_bytes(wb),
+         FileKind::Html => to_html(wb, sheet).map(String::into_bytes),
+     }
+@@ -566,6 +565,13 @@ pub fn source_path(path: &str) -> Option<std::path::PathBuf> {
+     std::path::absolute(path).ok()
+ }
+ 
++/// The active sheet as CSV, or tab-separated for any other `kind`, its cells as they show in `region`:
++/// en-US for a file any region reads back ([`save_bytes`]), else the region it is read back in.
++pub fn separated_bytes(wb: &Workbook, kind: FileKind, region: &gridcraft_core::Region) -> Result<Vec<u8>> {
++    let delimiter = (kind == FileKind::Csv).then(|| wb.csv_delimiter.unwrap_or(b','));
++    wb.sheet(wb.active_sheet()).map(|sh| csv(wb, sh, delimiter, region)).transpose().map(Option::unwrap_or_default)
++}
++
+ /// Save As CSV/Text writes "the text and values as they are displayed in cells" with "all
+ /// characters in each cell" (Microsoft Support, *Excel formatting and features that are not
+ /// transferred to other file formats*): number formats applied, never column-width `#####`.
+@@ -575,8 +581,8 @@ pub fn source_path(path: &str) -> Option<std::path::PathBuf> {
+ /// the same value (every integer below 1e16 exactly, so long identifiers survive); small numbers
+ /// that `&` writes in scientific notation as their 15 digits in full.
+ /// `delimiter` `None` writes a tab-separated file (`.tsv`, `.txt`).
+-fn csv(wb: &Workbook, sh: &Sheet, delimiter: Option<u8>) -> Result<Vec<u8>> {
+-    let text = |c| crate::display::value_text(wb, sh, c);
++fn csv(wb: &Workbook, sh: &Sheet, delimiter: Option<u8>, region: &gridcraft_core::Region) -> Result<Vec<u8>> {
++    let text = |c| crate::display::value_text_in(wb, sh, c, region);
+     match delimiter {
+         Some(d) => gridcraft_xlsx::write_csv(sh, d, text),
+         None => gridcraft_xlsx::write_tsv(sh, text),
+diff --git a/crates/engine/src/lib.rs b/crates/engine/src/lib.rs
+index 1b9480a..4d9dc13 100644
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -380,13 +380,16 @@ impl DocState {
+         !Arc::ptr_eq(&self.wb, &self.saved)
+     }
+     /// Shows the workbook in `region` ([`Session::set_region`]): a setting of the application, not
+-    /// of the file, so the workbook stays as clean or as changed as it was.
++    /// of the file, so the workbook stays as clean or as changed as it was. What reads text by the
++    /// region (`DATEVALUE`) is recalculated in it.
+     fn show_in(&mut self, region: &'static gridcraft_core::Region) {
+         if *self.wb.region == *region {
+             return;
+         }
+         let dirty = self.is_dirty();
+-        Arc::make_mut(&mut self.wb).region = region;
++        let wb = Arc::make_mut(&mut self.wb);
++        wb.region = region;
++        self.calc.region_changed(wb);
+         if !dirty {
+             self.saved = self.wb.clone();
+         }
+diff --git a/crates/engine/src/tests/region_input.rs b/crates/engine/src/tests/region_input.rs
+index 6fd8752..40ffd86 100644
+--- a/crates/engine/src/tests/region_input.rs
++++ b/crates/engine/src/tests/region_input.rs
+@@ -93,3 +93,119 @@ fn validation_reads_typed_input_in_its_region() {
+     assert!(crate::cmd::data::check_validation(&wb, 0, at, "1,5").is_some());
+     assert!(crate::cmd::data::check_validation_in(&wb, 0, at, "2,5", de).is_some());
+ }
++
++/// `DATEVALUE` reads text as a year-first region reads it typed, follows the region as it changes, and
++/// gives a file opened again what it gave before; a date already in a cell stays the day it is.
++#[test]
++fn datevalue_reads_text_as_typed_in_a_year_first_region() {
++    let mut s = s();
++    let formulas = [
++        ("A1", "=DATEVALUE(\"1/2/2020\")"),
++        ("A2", "=A1+1"),
++        ("A3", "=DATEVALUE(\"2/13/2020\")"),
++        ("A4", "=DATEVALUE(\"1.2.2020\")"),
++        ("A5", "=DATEVALUE(\"2020-01-02\")"),
++    ];
++    for (cell, formula) in formulas {
++        s.execute("cell.set", json!({"cell": cell, "input": formula})).unwrap();
++    }
++    typed(&mut s, "B1", "1/2/2020", "en-US");
++    typed(&mut s, "B2", "1/2/2020", "ko-KR");
++    s.execute("formulas.defineName", json!({"name": "First", "refersTo": "=DATEVALUE(\"1/2/2020\")"})).unwrap();
++    s.execute("cell.set", json!({"cell": "B3", "input": "=First"})).unwrap();
++    let read = |s: &Session| ["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3"].map(|cell| value(s, cell));
++    let [jan, feb] = [43832.0, 43862.0].map(Value::Number);
++    let no_date = Value::Error(gridcraft_core::CellError::Value);
++    let month_first = [jan.clone(), Value::Number(43833.0), Value::Number(43874.0), jan.clone(), jan.clone(), jan.clone(), feb.clone(), jan.clone()];
++    let day_first = [feb.clone(), Value::Number(43863.0), no_date.clone(), no_date, jan.clone(), jan.clone(), feb.clone(), feb.clone()];
++    assert_eq!(read(&s), month_first);
++    for (region, expected) in
++        [("ko-KR", &day_first), ("de-DE", &month_first), ("ja-JP", &day_first), ("zh-CN", &day_first), ("zh-TW", &day_first), ("en-US", &month_first)]
++    {
++        s.execute("app.region", json!({"region": region})).unwrap();
++        assert_eq!(&read(&s), expected, "{region}");
++    }
++    s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++    let saved = s.execute("file.saveBytes", json!({"format": "xlsx"})).unwrap();
++    for region_first in [true, false] {
++        let mut s = Session::new();
++        if region_first {
++            s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++        }
++        s.execute("file.open", json!({"name": "dates.xlsx", "base64": saved["base64"]})).unwrap();
++        s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++        assert_eq!(read(&s), day_first, "opened again");
++        assert!(!s.doc().unwrap().is_dirty(), "opening and showing in a region changes nothing in the file");
++    }
++}
++
++/// Set values, Replace and Text to Columns read text in the `region` they are given as it is read typed or pasted
++/// there, and in en-US without one; a cell none of them puts text in stays what it is.
++#[test]
++fn text_put_in_by_a_command_is_read_as_typed_in_its_region() {
++    let texts = ["1/2/2020", "13/2/2020", "1/13/2020", "1.2.2020", "2020/1/2", "2020-01-02", "2020. 1. 2", "1/2", "1,000.5"];
++    for region in [None, Some("ko-KR"), Some("ja-JP"), Some("zh-TW"), Some("en-US"), Some("en-GB"), Some("de-DE")] {
++        let mut s = s();
++        let given = |mut p: serde_json::Value| {
++            if let Some(tag) = region {
++                p["region"] = json!(tag);
++            }
++            p
++        };
++        s.execute("app.region", json!({"region": region.unwrap_or("en-US")})).unwrap();
++        for (i, text) in texts.iter().enumerate() {
++            let row = i + 1;
++            s.execute("cell.set", given(json!({"cell": format!("A{row}"), "input": text}))).unwrap();
++            s.execute("range.setValues", given(json!({"range": format!("B{row}"), "values": [[text]]}))).unwrap();
++            s.execute(
++                "range.setValues",
++                json!({"range": format!("C{row}:D{row}"), "values": [[format!("x{text}"), format!("{text}|{text}")]], "parse": false}),
++            )
++            .unwrap();
++            s.execute("data.textToColumns", given(json!({"range": format!("D{row}"), "delimiters": ["|"]}))).unwrap();
++        }
++        s.execute("cell.set", json!({"cell": "F1", "input": "1/2/2020"})).unwrap();
++        let day = value(&s, "F1");
++        s.execute("edit.replace", given(json!({"what": "x", "with": ""}))).unwrap();
++        for (i, text) in texts.iter().enumerate() {
++            let row = i + 1;
++            let typed = (value(&s, &format!("A{row}")), code(&s, &format!("A{row}")));
++            for column in ["B", "C", "D", "E"] {
++                let cell = format!("{column}{row}");
++                assert_eq!((value(&s, &cell), code(&s, &cell)), typed, "{text} in {region:?}, {cell}");
++            }
++        }
++        assert_eq!(value(&s, "F1"), day, "a cell with nothing to replace");
++        assert!(s.execute("edit.replace", json!({"what": "x", "with": "", "region": "xx-YY"})).is_err());
++    }
++}
++
++/// A CSV written for a region has its cells as they show there, and read back there gives the same days, times and
++/// amounts; without one it is written in en-US, whatever region the workbook is shown in.
++#[test]
++fn a_csv_written_for_a_region_reads_back_in_it() {
++    let csv = |s: &mut Session, region: serde_json::Value| {
++        let saved = s.execute("file.saveBytes", json!({"format": "csv", "region": region})).unwrap();
++        String::from_utf8(crate::io::base64_decode(saved["base64"].as_str().unwrap()).unwrap()).unwrap()
++    };
++    for region in ["ko-KR", "ja-JP", "zh-CN", "zh-TW"] {
++        let mut s = s();
++        s.execute("app.region", json!({"region": region})).unwrap();
++        let codes = ["m/d/yyyy", "m/d/yyyy h:mm", "d-mmm-yy", "d\\/m\\/yyyy", "yyyy-mm-dd", "h:mm AM/PM", "General"];
++        for (i, code) in codes.iter().enumerate() {
++            let cell = format!("A{}", i + 1);
++            s.execute("cell.set", json!({"cell": cell, "value": if code.contains('h') { 43832.125 } else { 43832.0 }})).unwrap();
++            s.execute("home.numberFormat", json!({"range": cell, "code": code})).unwrap();
++        }
++        assert_eq!(csv(&mut s, json!(null)).lines().next(), Some("1/2/2020"), "{region}: en-US without a region");
++        let written = csv(&mut s, json!(region));
++        let d = s.doc().unwrap();
++        let shown = crate::display::cell_text(&d.wb, d.wb.active().unwrap(), CellRef::parse("A1").unwrap());
++        assert!(shown.starts_with("2020"), "{shown}");
++        assert_eq!(written.lines().next(), Some(shown.as_str()), "{region}: as the cell shows");
++        for (i, line) in written.lines().enumerate().filter(|(i, _)| codes.get(*i).is_some_and(|code| *code != "h:mm AM/PM")) {
++            s.execute("range.setValues", json!({"range": format!("C{}", i + 1), "values": [[line]], "region": region})).unwrap();
++            assert_eq!(value(&s, &format!("C{}", i + 1)), value(&s, &format!("A{}", i + 1)), "{line} in {region}");
++        }
++    }
++}
+diff --git a/crates/functions/src/date.rs b/crates/functions/src/date.rs
+index a3c21eb..cd6256c 100644
+--- a/crates/functions/src/date.rs
++++ b/crates/functions/src/date.rs
+@@ -1,8 +1,9 @@
+ //! Date and time functions.
+ 
+ use gridcraft_core::date::{DateTime, datetime_from_serial, days_in_month, is_leap, serial_from_ymd, serial_in_system};
+-use gridcraft_core::parse::parse_input;
+-use gridcraft_core::{CellError, DateSystem, Value};
++use gridcraft_core::parse::parse_input_in;
++use gridcraft_core::region::{DateOrder, EN_US};
++use gridcraft_core::{CellError, DateSystem, Region, Value};
+ 
+ use crate::util::{R, S, arg, as_array, has, num, num_val, opt_bool, opt_num, scalar, text, to_int};
+ use crate::{Arg, Ctx, FnSpec};
+@@ -230,7 +231,7 @@ fn datedif(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+     num_val(r as f64)
+ }
+ 
+-fn parsed_text(a: &[Arg], c: &mut dyn Ctx) -> R<(f64, &'static str)> {
++fn parsed_text(a: &[Arg], sys: DateSystem, region: &Region) -> R<(f64, &'static str)> {
+     let v = scalar(arg(a, 0)?);
+     let Value::Text(t) = v else {
+         return Err(match v {
+@@ -238,15 +239,19 @@ fn parsed_text(a: &[Arg], c: &mut dyn Ctx) -> R<(f64, &'static str)> {
+             _ => CellError::Value,
+         });
+     };
+-    let p = parse_input(&t, c.date_system());
++    let p = parse_input_in(&t, sys, region);
+     match (p.value, p.format) {
+         (Value::Number(n), Some(f)) if f.contains(['d', 'y', 'h']) => Ok((n, f)),
+         _ => Err(CellError::Value),
+     }
+ }
+ 
++/// DATEVALUE reads the text as it is typed into a cell of a year-first region (`1/2/2020` is
++/// 1 February 2020 in Korean), and as en-US writes it in the others.
+ fn datevalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+-    let (n, f) = parsed_text(a, c)?;
++    let region = c.region();
++    let region = if region.date_order == DateOrder::Ymd { region } else { &EN_US };
++    let (n, f) = parsed_text(a, c.date_system(), region)?;
+     if !f.contains(['d', 'y']) {
+         return Err(CellError::Value);
+     }
+@@ -254,7 +259,7 @@ fn datevalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+ }
+ 
+ fn timevalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+-    let (n, _) = parsed_text(a, c)?;
++    let (n, _) = parsed_text(a, c.date_system(), &EN_US)?;
+     num_val(n - n.floor())
+ }
+ 
+diff --git a/crates/functions/src/lib.rs b/crates/functions/src/lib.rs
+index dfca164..66cb6d3 100644
+--- a/crates/functions/src/lib.rs
++++ b/crates/functions/src/lib.rs
+@@ -106,6 +106,10 @@ impl Arg {
+ /// Services a function may need from the host.
+ pub trait Ctx {
+     fn date_system(&self) -> DateSystem;
++    /// The region the workbook is typed and shown in; en-US without one.
++    fn region(&self) -> &'static gridcraft_core::Region {
++        gridcraft_core::region::default_region()
++    }
+     /// Current local date-time serial.
+     fn now_serial(&self) -> f64;
+     /// Uniform in [0, 1).
+diff --git a/crates/numfmt/src/lib.rs b/crates/numfmt/src/lib.rs
+index 1155345..bfa4ba6 100644
+--- a/crates/numfmt/src/lib.rs
++++ b/crates/numfmt/src/lib.rs
+@@ -480,7 +480,12 @@ pub fn format_value_in(v: &Value, fmt: &NumberFormat, sys: DateSystem, region: &
+ /// not narrowed to the cell width but written by `general_full`: `124412140710`, not
+ /// `1.24412E+11`. Excel writes the cell display here; GridCraft keeps the digits.
+ pub fn format_value_full(v: &Value, fmt: &NumberFormat, sys: DateSystem) -> Formatted {
+-    format_value_with(v, fmt, sys, &EN_US, true)
++    format_value_full_in(v, fmt, sys, &EN_US)
++}
++
++/// [`format_value_full`] as `region` writes it.
++pub fn format_value_full_in(v: &Value, fmt: &NumberFormat, sys: DateSystem, region: &Region) -> Formatted {
++    format_value_with(v, fmt, sys, region, true)
+ }
+ 
+ /// General for Save As CSV/Text: the text `&` gives (15 significant digits), but never with an

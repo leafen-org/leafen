@@ -14,7 +14,7 @@
   "fullAccessEveryone": "همه افراد با دسترسی کامل",
   "fullAccess": "دسترسی کامل",
   "fullAccessTip": "این ویژگی از پایگاه داده پیروی می‌کند: دسترسی کامل در آنجا یعنی دسترسی کامل اینجا",
-  "fullAccessStays": "دسترسی کامل به پایگاه‌داده باعث می‌شود این ویژگی برای {{who}} همچنان قابل مشاهده و ویرایش بماند. برای پنهان کردن آن از این افراد، آن دسترسی را در اشتراک‌گذاری پایگاه‌داده کاهش دهید.",
+  "fullAccessStays": "دسترسی کامل به پایگاه داده باعث می‌شود این ویژگی برای {{who}} همچنان قابل مشاهده و ویرایش بماند. برای پنهان کردن آن از این افراد، آن دسترسی را در اشتراک‌گذاری پایگاه داده کاهش دهید.",
   "holderWorkspace": "همهٔ اعضای فضای کاری",
   "holderTeamspaceMembers": "اعضای فضای تیمی",
   "holderTeamspaceOwners": "مالکان فضای تیمی",
@@ -22,7 +22,7 @@
   "holdersMore_other": "{{count}} مورد دیگر",
   "addException": "افزودن فرد، گروه یا ویژگی شخص",
   "searchPrincipals": "جستجوی افراد یا گروه‌ها",
-  "pageCreator": "سازنده صفحه",
+  "pageCreator": "ایجادکننده صفحه",
   "unknownGroup": "گروه حذف‌شده",
   "unknownProperty": "ویژگی حذف‌شده",
   "unknownPerson": "فرد ناشناس",
@@ -47,7 +47,7 @@
     "unnamedGroupException": "از طریق یک استثنای گروه",
     "defaultAccess": "از طریق دسترسی پیش‌فرض"
   },
-  "commentLevel": "می‌تواند نظر دهد",
+  "commentLevel": "اجازه نظر دادن",
   "previewVia": {
     "teamspace": "به ارث رسیده از دسترسی فضای تیمی",
     "workspace": "به ارث رسیده از دسترسی فضای کاری",
@@ -70,21 +70,23 @@
   "level": {
     "inherit": "ارث‌بری از پایگاه داده",
     "inheritDescription": "هر فرد دسترسی فعلی خود به این پایگاه داده را حفظ می‌کند",
-    "edit": "امکان ویرایش ویژگی و مقادیر",
-    "editDescription": "ویرایش مقدارها و تنظیمات این ویژگی",
-    "edit_values": "امکان ویرایش فقط مقادیر",
-    "edit_valuesDescription": "ویرایش مقدارهای این ویژگی",
-    "view": "امکان مشاهده ویژگی و مقادیر",
+    "edit": "اجازه ویرایش ویژگی و مقادیر",
+    "editDescription": "ویرایش مقادیر و تنظیمات این ویژگی",
+    "edit_values": "فقط اجازه ویرایش مقادیر",
+    "edit_valuesDescription": "ویرایش مقادیر این ویژگی",
+    "view": "اجازه مشاهده ویژگی و مقادیر",
     "viewDescription": "مشاهده این ویژگی و مقادیر آن",
-    "view_property": "امکان مشاهده فقط ویژگی",
+    "view_property": "فقط اجازه مشاهده ویژگی",
     "view_propertyDescription": "مشاهده این ویژگی بدون مقادیر آن",
     "none": "بدون دسترسی",
     "noneDescription": "امکان مشاهده ویژگی یا مقادیر آن وجود ندارد",
-    "viewPersonProperty": "امکان مشاهده فقط مقادیر",
+    "viewPersonProperty": "فقط اجازه مشاهده مقادیر",
     "viewPersonPropertyDescription": "مشاهده مقادیر این ویژگی",
     "nonePersonProperty": "بدون دسترسی",
     "nonePersonPropertyDescription": "مقادیر این ویژگی قابل مشاهده نیست"
   },
   "principalsLoadFailed": "بارگذاری گروه‌ها و برنامه‌ها ممکن نشد",
-  "previewFailed": "پیش‌نمایش بارگذاری نشد."
+  "previewFailed": "پیش‌نمایش بارگذاری نشد.",
+  "holdersNamedMore_one": "{{names}} و {{count}} مورد دیگر",
+  "holdersNamedMore_other": "{{names}} و {{count}} مورد دیگر"
 }

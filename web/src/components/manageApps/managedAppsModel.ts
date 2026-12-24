@@ -1,7 +1,10 @@
 import type { AdministratorService, AdministratorServiceList } from "@/administratorWire.generated";
 import { administratorServiceIds, administratorServiceStates } from "@/administratorWire.generated";
-import type { AppCatalogEntry } from "@/appPlatformWire.generated";
-import type { PlatformApp, PlatformOverview, PlatformRemoved } from "@/components/admin/platformAppsApi";
+import type { AppCatalogEntry, AppCatalogNewer } from "@/appPlatformWire.generated";
+import { versionTooNew } from "@/components/admin/selfUpdateWords";
+import type { PlatformApp, PlatformOverview } from "@/components/admin/platformAppsApi";
+import type { PlatformRemoved, PlatformTaken } from "@/components/admin/platformExportApi";
+import type { PlatformLeftManaged } from "@/components/admin/platformManagersApi";
 
 // What "앱 관리" lists, one line an app: the services Leafen makes and the
 // apps installed on the app platform, read from the two that know them — the
@@ -12,8 +15,10 @@ import type { PlatformApp, PlatformOverview, PlatformRemoved } from "@/component
 export type AppUpdate = { app: PlatformApp; entry: AppCatalogEntry };
 
 export type ManagedApps = {
-  /** The newest version of each installed app that has one. */
+  /** The newest version this server can run of each installed app that has one. */
   updates: AppUpdate[];
+  /** The newest version of each app that needs a newer Leafen than this server runs for it: the app's line says so. */
+  tooNew: { app: PlatformApp; newer: AppCatalogNewer }[];
   /** The services on, the pages first; then the apps installed with no newer version. */
   services: AdministratorService[];
   apps: PlatformApp[];
@@ -21,15 +26,30 @@ export type ManagedApps = {
   off: AdministratorService[];
   /** The apps removed whose data is kept. */
   removed: PlatformRemoved[];
+  /** Those whose data was deleted, and that the reader exported before. */
+  taken: PlatformTaken[];
+  /** Those of nothing but files a rule keeps, which someone else managed. */
+  left: PlatformLeftManaged[];
 };
 
 /** What a service runs as once a change that waits for the server's start applies. */
 export const serviceOn = (service: AdministratorService) => (service.next ?? service.state) !== administratorServiceStates.off;
 
-/** A newer version of an installed app, as a trusted catalog lists it: later than the one installed, and not revoked since. */
-export function updateOf(app: PlatformApp, catalog: readonly AppCatalogEntry[]): AppCatalogEntry | undefined {
-  return catalog.find((entry) => entry.kind === "service-app" && entry.slug === app.slug && entry.installedVersion === app.version
-    && entry.installedChange === "update" && !entry.revoked);
+/** What the trusted catalogs list of an installed app at the version installed, but for a version revoked since. */
+const listedOf = (app: PlatformApp, catalog: readonly AppCatalogEntry[]) => catalog.filter((entry) => entry.kind === "service-app"
+  && entry.slug === app.slug && entry.installedVersion === app.version && !entry.revoked);
+
+/** The version a trusted catalog has to update an installed app to: later than the one installed, and one this server can run. */
+export const newerVersionOf = (app: PlatformApp, catalog: readonly AppCatalogEntry[]): AppCatalogEntry | undefined =>
+  listedOf(app, catalog).find((entry) => entry.installedChange === "update" && entry.fits);
+
+/** Its newest version, where that needs a newer Leafen than this server runs. */
+export function tooNewVersionOf(app: PlatformApp, catalog: readonly AppCatalogEntry[]): AppCatalogNewer | undefined {
+  for (const entry of listedOf(app, catalog)) {
+    const newer = versionTooNew(entry);
+    if (newer) return newer;
+  }
+  return undefined;
 }
 
 /** The services Leafen makes among the server's lines; an installed app has a line there too, which the platform says more of. */
@@ -39,15 +59,21 @@ export function managedApps(list: AdministratorServiceList | null, platform: Pla
   const services = (list?.items ?? []).filter(isService);
   const apps = platform?.apps ?? [];
   const updates = apps.flatMap((app) => {
-    const entry = updateOf(app, catalog);
+    const entry = newerVersionOf(app, catalog);
     return entry ? [{ app, entry }] : [];
   });
   return {
     updates,
+    tooNew: apps.flatMap((app) => {
+      const newer = tooNewVersionOf(app, catalog);
+      return newer ? [{ app, newer }] : [];
+    }),
     services: services.filter(serviceOn),
     apps: apps.filter((app) => !updates.some((update) => update.app.id === app.id)),
     off: services.filter((service) => !serviceOn(service)),
     removed: platform?.removed ?? [],
+    taken: platform?.taken ?? [],
+    left: platform?.leftManaged ?? [],
   };
 }
 

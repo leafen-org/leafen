@@ -164,15 +164,21 @@ Right before what can't be taken back — a workspace deleted for good, a legal
 hold taken off in the drive's admin console — a
 service may have its person prove again that it is them, and the server does
 the asking, one way for every service: with their password, a passkey for the
-server's address or a 2-step verification code, or, for an account that has
-none of them, as the desktop app's own owner has, the server's name typed, as
-the server's own reset asks. Going into a place that holds a whole company —
-its admin console — asks the same of an account that has one of those ways,
-and nothing of one that has none: being signed in is all it could show, and
-its request shows that already. The service's screen opens the shared window
+server's address or a 2-step verification code; for an account with none of
+them, the login it comes in by gone through again, Google's or its company's;
+or, where it has no such login either, as the desktop app's own owner hasn't,
+the server's name typed, as the server's own reset asks. Going into a place
+that holds a whole company — its admin console — asks the same of an account
+that has a password, a passkey, a code or a company that made it, and nothing
+of any other: being signed in is all most could show, and what can't be
+undone in there asks by itself. The service's screen opens the shared window
 for it (`shared-web/src/reauthWindow.ts`), naming the action and whether it
 opens a place; the person answers to the server (`/account/reauth`), never to
-the service; and the proof the screen gets goes with the request it is for.
+the service. A login gone through again goes on in a window of the browser's
+or, from a tab of the desktop app, in the computer's browser: the app opens
+it, waits for it at a loopback address with a verifier of its own, and gives
+what came back to that tab alone (`desktop/window_tab_logins.go`).
+The proof the screen gets goes with the request it is for.
 The service takes it as it acts (`account.Checks.TakeReauth`, or
 `TakeReauthToOpen` for a place): it is good once, within five minutes, for
 that action, from the login it was made on, and a request without it is
@@ -192,6 +198,15 @@ for an account an invitation made, as the first sign-in starts one for
 whoever has none; being made a member does, at once. A service with members
 of its own says how accounts stand in it (`account.Standings`), from its own
 records.
+
+Work a service takes up again by itself as the server starts, and whose memory
+grows with what it works on — an import's archive, a large PDF being signed —
+is begun through `account.Checks.Begin`, which every service is handed: a mark
+stands in the data folder while it runs, one still there at a start is work
+the server ended in, and at the third such end the piece is set aside
+(`account.ErrSetAside`) rather than ending the server at every start, and the
+server's log says which. Work bounded by itself — read in parts, held to a
+size, or done in a process of its own (`internal/apart`) — needs none.
 
 Such a service's own invitations let people in where the server's sign-up is
 closed, by the same rules as the documents' invitations. The service asks the
@@ -304,27 +319,61 @@ one workspace. Each is checked against the person's current authorization when
 used. See [MCP.md](../MCP.md).
 
 A person logged in on several Leafen servers in one browser sees all their
-workspaces in the switcher. Each server's page holds, for every other server,
-a list key the person allowed on that server, and one for each other account
-signed in there, which that server's page hands over as the person goes from
-it: `GET /api/leafen/v1/switcher/list` answers a key with its account's ID,
-name and email and the workspace and app list (names, icons, guest, unread)
-and nothing else, and no other route accepts it. A page gives another
-server's pages a key only where none is out for that account, so a key one
-holds is never taken back by another. A full login never leaves its own
-server's pages. People see and take back the pages holding their keys in
-Settings → This device; the administrator can turn the lists off. Each
-account signed in on another server is a group of its own in the switcher;
-opening it opens that server's page in that account, and logging out of it
-from a page's menu ends that account's login in the browser there, and the
-list keys it gave the page, so no copy of them reads the list any more; the
-server's other accounts stay logged in. However an account logs out on its
-own server's page, the keys it gave the other servers' pages in that browser
-end with it, and those pages drop it from their switchers
-(`LEAFEN_SWITCHER_KEY_SIGNED_OUT`); a key taken back in Settings → Server
-accounts leaves its group offering to connect again. The packaged client asks the same
-route with every login it keeps for each server, so each account signed in
-on a server is listed, and opened or logged out of, from any other.
+workspaces in the switcher. Each server's page holds, for every other server, a
+list key the person allowed on that server, and one for each other account
+signed in there, which that server's page hands over as the person allows it —
+the question names every account, as the window that asks for the other server's
+address names the ones on this side — and whenever they go from it: `GET
+/api/leafen/v1/switcher/list` answers a key with its account's ID, name and
+email and the workspace and app list (names, icons, guest, unread) and nothing
+else, and no other route accepts it.
+
+A key belongs to the login that gave it, one for each other server's pages, so
+a person's computers each have their own for the same two servers and none ends
+another's. It ends with that login, however the login is ended, except that a
+device going on in a new login — its password changed there, the server at a
+new address, the same account logged in again — takes its keys along (`PUT
+/api/leafen/v1/account/switcher-keys/{keyId}`). A login that only ran out
+leaves them: they go on reading until nothing has read them for 90 days. An
+account has at most as many keys for one server's pages as it may have logins,
+those with no login left ending first, the one read longest ago before the
+others. A key given before keys had a login gets its browser's as that browser
+next opens the server, and otherwise ends with the last login that could have
+given it.
+
+The pages of a person's servers hand the keys they hold on to each other, so a
+page can come to hold one given to another server's. It reads with its own
+where it has one, and with another's only until that server's page gives it
+its own, or where its own turns out ended as it comes from another's page.
+A key taken back or ended reads for no one, wherever it is shown from. And a
+page whose own key the person took back is refused with every other key of
+that login too, by the address its browser names as it asks (`Origin`), until
+the person allows it again; that address only ever refuses, and makes no key
+read.
+
+A page gives another server's pages a key only where its own login gave none
+for that account, so a key one holds is never taken back by another;
+connecting the two servers anew gives a new one, but not for another account
+whose key the person took back. A full login never leaves its own server's
+pages. People see and take back the pages holding their keys, on each of their
+devices, in Settings → This device — the device's name shows there alone, never
+in what a key reads; the administrator can turn the lists off. Each account
+signed in on another server is a group of its own in the switcher; opening it
+opens that server's page in that account, and logging out of it from a page's
+menu ends that account's login in the browser there, and the list keys it gave
+the page, so no copy of them reads the list any more; the server's other
+accounts stay logged in. However an account logs out on its own server's page,
+the keys it gave the other servers' pages in that browser end with it, and
+those pages drop it from their switchers (`LEAFEN_SWITCHER_KEY_SIGNED_OUT`).
+An account closed there leaves them the same way: of its keys the server keeps
+only that they ended. A key taken back in Settings → This device, or whose
+login was ended from elsewhere — another device, a changed password, an
+administrator — leaves its account's group offering to connect again, and
+logging in there again and coming back from that server's page takes the group
+up with no question. The packaged
+client asks the same route with every login it keeps for each server, so each
+account signed in on a server is listed, and opened or logged out of, from any
+other.
 
 The packaged app opens `leafen:` links: `leafen://open?url=<address>`,
 `leafen://<host>/<path>` (the scheme of a server it knows, https otherwise),
@@ -445,11 +494,12 @@ on a separate application node, cache, message broker, or database service.
 ## Dependencies and PocketBase updates
 
 Leafen's Go dependencies are the modules its `go.mod` files name (the server's,
-`desktop/go.mod` and `third_party/ygo/go.mod`), fetched through the Go module
+`desktop/go.mod`, `third_party/ygo/go.mod` and `third_party/litestream/go.mod`), fetched through the Go module
 proxy (`GOPROXY`, proxy.golang.org unless set otherwise) and checked against
 `go.sum` and the Go checksum database (sum.golang.org): nothing is vendored.
-`third_party/ygo` is Leafen's modified copy of Ygo, a module of its own the
-server's `go.mod` joins with a `replace`. The browser libraries kept in the
+`third_party/ygo` is Leafen's modified copy of Ygo and `third_party/litestream`
+of Litestream, each a module of its own the server's `go.mod` joins with a
+`replace`. The browser libraries kept in the
 tree as published are listed with their sources and checksums in
 `scripts/vendored-libraries.json`.
 

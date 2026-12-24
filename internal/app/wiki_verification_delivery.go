@@ -8,6 +8,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // A verification's reminder goes out through the server's own mail, the one
@@ -45,6 +46,10 @@ type wikiVerificationEmailResult struct {
 	ProviderID string
 	ErrorCode  string
 }
+
+// wikiVerificationEmailStopped is the error code of a mail that stopped short
+// of its end, as the server is stopping.
+const wikiVerificationEmailStopped = "stopped_short"
 
 type wikiVerificationEmailProvider interface {
 	Deliver(context.Context, wikiVerificationEmailPayload, string) wikiVerificationEmailResult
@@ -91,14 +96,20 @@ func (sender serverWikiVerificationEmail) Deliver(
 	}
 	message := buildNotificationEmail(settings, payload.RecipientEmail, language,
 		[]storedNotificationEmailItem{item}, nil, othersLinkOrigin(), "", accountLocation(sender.app, payload.UserID))
-	outcome, sendErr := sendConfiguredSMTP(settings, password, payload.RecipientEmail, message)
+	outcome, sendErr := sendQueuedSMTP(ctx, settings, password, payload.RecipientEmail, message, func() error {
+		_, err := sender.app.DB().NewQuery(`UPDATE {{leafen_wiki_verification_email_deliveries}} SET [[error_code]]={:ending} WHERE [[id]]={:id}`).
+			WithContext(ctx).Bind(dbx.Params{"ending": delivery.MailEnding, "id": deliveryID}).Execute()
+		return err
+	})
 	switch outcome {
+	case smtpDeliveryStopped:
+		return wikiVerificationEmailResult{State: wikiVerificationEmailRetryable, ErrorCode: wikiVerificationEmailStopped}
 	case smtpDeliveryAccepted:
 		return wikiVerificationEmailResult{State: wikiVerificationEmailSent, ProviderID: "smtp:" + deliveryID}
 	case smtpDeliveryUncertain:
 		// The mail server may have taken it: sending it again could send it twice.
 		logNotificationEmailFailure(sender.app, "wiki-verification-uncertain", sendErr)
-		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "delivery_uncertain"}
+		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: delivery.MailUncertain}
 	default:
 		logNotificationEmailFailure(sender.app, "wiki-verification-failed", sendErr)
 		return wikiVerificationEmailResult{State: wikiVerificationEmailRetryable, ErrorCode: "delivery_failed"}
@@ -134,6 +145,9 @@ func claimWikiVerificationEmailDeliveries(
 	claimed := []storedWikiVerificationEmailDelivery{}
 	hasMore := false
 	err := app.RunInTransaction(func(txApp core.App) error {
+		if err := settleWikiVerificationEmailsEnded(ctx, txApp, now); err != nil {
+			return err
+		}
 		released, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_wiki_verification_email_deliveries}}
 			SET [[status]]='retryable',[[lease_token]]='',[[lease_until]]=0,
@@ -213,6 +227,34 @@ func claimWikiVerificationEmailDeliveries(
 		return nil
 	})
 	return claimed, hasMore, err
+}
+
+// settleWikiVerificationEmailsEnded settles the claims that lapsed as their
+// mail's end was sent, the server gone: the mail server may have them, so
+// they never go again (sendQueuedSMTP).
+func settleWikiVerificationEmailsEnded(ctx context.Context, app core.App, now time.Time) error {
+	ended := []storedWikiVerificationEmailDelivery{}
+	if err := app.DB().NewQuery(`
+		SELECT [[id]],[[page_id]],[[data_source_id]],[[generation]] FROM {{leafen_wiki_verification_email_deliveries}}
+		INDEXED BY [[idx_leafen_wiki_verification_email_claimed]]
+		WHERE [[status]]='claimed' AND [[lease_until]] <= {:now} AND [[error_code]]={:ending}
+	`).WithContext(ctx).Bind(dbx.Params{"now": now.UnixMilli(), "ending": delivery.MailEnding}).All(&ended); err != nil {
+		return err
+	}
+	for _, each := range ended {
+		if _, err := app.DB().NewQuery(`
+			UPDATE {{leafen_wiki_verification_email_deliveries}}
+			SET [[status]]='failed',[[attempts]]=[[attempts]]+1,[[next_attempt_at]]=0,[[lease_token]]='',
+				[[lease_until]]=0,[[error_code]]={:uncertain},[[updated_at]]={:now}
+			WHERE [[id]]={:id}
+		`).WithContext(ctx).Bind(dbx.Params{"uncertain": delivery.MailUncertain, "now": now.UnixMilli(), "id": each.ID}).Execute(); err != nil {
+			return err
+		}
+		if err := settleWikiVerificationQueueDelivery(ctx, app, each, now); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // holdWikiVerificationEmailsToInactive keeps back the emails to an account
@@ -309,7 +351,10 @@ func settleWikiVerificationEmailDeliveries(
 			attempts := delivery.Attempts + 1
 			nextAttemptAt := int64(0)
 			sentAt := int64(0)
-			if status == wikiVerificationEmailRetryable && attempts < wikiVerificationEmailMaxAttempts {
+			if status == wikiVerificationEmailRetryable && result.ErrorCode == wikiVerificationEmailStopped {
+				// It goes again as it stood, no try spent.
+				attempts, nextAttemptAt = delivery.Attempts, now.UnixMilli()
+			} else if status == wikiVerificationEmailRetryable && attempts < wikiVerificationEmailMaxAttempts {
 				nextAttemptAt = now.Add(wikiVerificationEmailRetryDelay(attempts)).UnixMilli()
 			} else if status == wikiVerificationEmailRetryable {
 				status = wikiVerificationEmailFailed

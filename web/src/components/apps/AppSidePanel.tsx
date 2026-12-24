@@ -8,6 +8,7 @@ import { appPlaceName, AppUnavailableNotice, turnedOffInPages, usePagesAppAvaila
 import styles from "./AppSidePanel.module.css";
 import { usableAppFor } from "./useUsableApps";
 import { usePagesApps } from "./platformPageApps";
+import { useAppDataOfWorkspaces } from "./useAppDataOfWorkspaces";
 import { PlatformSeatFrame } from "./PlatformSeatFrame";
 
 // An app beside a page (docs/app-platform.md 2), docked where the
@@ -18,16 +19,18 @@ import { PlatformSeatFrame } from "./PlatformSeatFrame";
 // for it (PlatformSeatFrame), as its blocks are; one it has that doesn't
 // draw here says why as the platform knows it (usePagesAppAvailability).
 
-export function AppSidePanel({ session, appId, pageId, organizationId, docked = true, onClose }: {
+export function AppSidePanel({ session, appId, pageId, workspaceId, organizationId, docked = true, onClose }: {
   session: Session;
   appId: string;
   pageId: string;
+  workspaceId: string;
   organizationId?: string;
   docked?: boolean;
   onClose(): void;
 }) {
   const { t, i18n } = useTranslation("common");
   const pages = usePagesApps(session, organizationId);
+  useAppDataOfWorkspaces(session, pages, workspaceId);
   const { plugins, platform: platformApps, loaded } = pages;
   const platform = platformApps.find((app) => app.id === appId && app.sidePanel);
   const usable = platform ? undefined : usableAppFor(plugins.filter((app) => app.sidePanel), appId, organizationId);
@@ -41,7 +44,7 @@ export function AppSidePanel({ session, appId, pageId, organizationId, docked = 
 
   const body = platform ? (
     <PlatformSeatFrame app={platform} seat="panel" title={name} style={{ flex: "1 1 auto", minHeight: 0 }}
-      context={{ pageId }} />
+      context={{ pageId, workspaceId }} />
   ) : usable ? (
     <AppPlaceFrame session={session} usable={usable} place="sidePanel" opens={{ surface: "sidePanel" }} title={name} style={{ flex: "1 1 auto", minHeight: 0 }}
       context={() => ({ pageId })} port={port} />

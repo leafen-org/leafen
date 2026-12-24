@@ -1,0 +1,22 @@
+/* The chart editor (ChartEditor.tsx): the kinds drawn small, a chart's series, and what is opened a part at a time. */
+.chart-mark { flex: none; color: var(--accent); fill: currentColor; }
+.chart-mark .soft { fill: color-mix(in srgb, currentColor 55%, var(--panel)); }
+.chart-mark .faint { fill: color-mix(in srgb, currentColor 28%, var(--panel)); }
+.chart-mark .line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.chart-mark .thin { stroke: var(--muted); stroke-width: .8; }
+.chart-mark .pale { stroke: color-mix(in srgb, currentColor 55%, var(--panel)); }
+.chart-kind > button { justify-content: flex-start; gap: 10px; min-block-size: 40px; padding-inline: 10px 8px; }
+.chart-kind > button > span { flex: 1; text-align: start; }
+.chart-kinds { display: grid; gap: 12px; }
+.chart-kinds h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; }
+.chart-kinds section > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chart-kinds button { display: grid; place-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 4px; }
+.chart-kinds button:hover { border-color: var(--muted); }
+.chart-kinds button[aria-pressed="true"] { border-color: var(--ok); outline: 1px solid var(--ok); }
+.chart-series { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chart-series li { display: flex; align-items: center; gap: 10px; min-block-size: 36px; padding-inline: 14px 4px; border-radius: 18px; background: var(--home-strip); }
+.chart-series span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-series i { flex: none; inline-size: 10px; block-size: 10px; border-radius: 50%; border: 1px solid var(--line); }
+.chart-folds { display: grid; gap: 8px; }
+.chart-folds section > button { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 44px; font-size: 14px; font-weight: 500; text-align: start; }
+.chart-folds section > div { display: grid; gap: 12px; padding-block: 4px 12px; padding-inline: 4px; border-block-end: 1px solid var(--line); }

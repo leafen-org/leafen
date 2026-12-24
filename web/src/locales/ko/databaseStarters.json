@@ -97,7 +97,7 @@
   "inReview": "검토 중",
   "inferred": "추론",
   "itemName": {
-    "newIdea": "신규  아이디어"
+    "newIdea": "새 아이디어"
   },
   "jobTitle": "직함",
   "journal": "일지",
@@ -127,12 +127,12 @@
   "name": "이름",
   "needMoreInfo": "추가 정보 필요",
   "negotiation": "협상",
-  "newDoc": "신규 문서",
-  "newGoal": "신규 목표",
+  "newDoc": "새 문서",
+  "newGoal": "새 목표",
   "newIdea": "새 아이디어",
-  "newMeeting": "신규 회의",
-  "newProject": "신규 프로젝트",
-  "newTask": "신규 작업",
+  "newMeeting": "새 회의",
+  "newProject": "새 프로젝트",
+  "newTask": "새 작업",
   "newestFirst": "최신순",
   "notStarted": "시작 전",
   "oneHomeForYourTeamDocuments": "팀 문서를 한곳에서 함께 씁니다.",

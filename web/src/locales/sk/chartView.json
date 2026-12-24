@@ -20,7 +20,8 @@
     "percent_unchecked": "Percento nezačiarknutých",
     "earliest_date": "Najskorší dátum",
     "latest_date": "Najneskorší dátum",
-    "date_range": "Rozsah dátumov"
+    "date_range": "Rozsah dátumov",
+    "value": "Hodnota"
   },
   "chartAria": "Graf {{name}}",
   "chartType": "Typ grafu",
@@ -38,7 +39,7 @@
   "noData": "Žiadne údaje",
   "noDataInRange": "Žiadne údaje kvôli rozsahu osí",
   "noGroupProperty": "Zatiaľ nie je čo zobraziť v grafe",
-  "noGroupPropertyDesc": "Pridajte vlastnosť typu výber, stav, osoba, zaškrtávacie pole, dátum, číslo alebo text na zoskupenie tohto grafu.",
+  "noGroupPropertyDesc": "Pridajte vlastnosť typu výber, stav, osoba, zaškrtávacie políčko, dátum, číslo alebo text na zoskupenie tohto grafu.",
   "total": "Celkom",
   "donutCenterNames": {
     "sum": "Súčet {{property}}",
@@ -53,6 +54,7 @@
   "untitledProperty": "Bez názvu",
   "xAxis": "Os X",
   "yAxis": "Os Y",
+  "scale": "Mierka",
   "showAs": "Čo zobraziť",
   "sortBy": "Zoradiť podľa",
   "omitZero": "Vynechať nulové hodnoty",
@@ -129,8 +131,8 @@
   "gridLines": "Čiary mriežky",
   "gridLineChoices": {
     "none": "Žiadne",
-    "horizontal": "Horizontálne",
-    "vertical": "Vertikálne",
+    "horizontal": "Vodorovné",
+    "vertical": "Zvislé",
     "both": "Obe"
   },
   "axisNames": "Názov osi",
@@ -143,9 +145,9 @@
   "colorByValue": "Farba podľa hodnoty",
   "legendOption": "Legenda",
   "legendPositions": {
-    "off": "Vyp.",
+    "off": "Vypnuté",
     "bottom": "Dole",
-    "side": "Strana"
+    "side": "Vedľa"
   },
   "dataLabels": "Popisky údajov",
   "donutLabelChoices": {
@@ -166,14 +168,14 @@
   "calculate": "Vypočítať",
   "format": "Formát",
   "numberFormat": "Formát čísla",
-  "numberFormatFilter": "Filtrovať číselné formáty…",
+  "numberFormatFilter": "Filtrovať formáty čísel…",
   "decimals": "Desatinné miesta",
   "inherit": "Zdediť",
   "defaultSetting": "Predvolené",
   "searchProperties": "Hľadať vlastnosti",
   "custom": "Vlastné",
   "none": "Žiadne",
-  "countAll": "Spočítať všetko",
+  "countAll": "Počet všetkých",
   "dynamicColor": "Dynamická farba",
   "defaultColor": "Predvolená",
   "ruleValue": "Ak hodnota",
@@ -192,8 +194,8 @@
   "manual": "Ručne",
   "ascending": "{{name}} vzostupne",
   "descending": "{{name}} zostupne",
-  "valueAscending": "{{name}} nízka → vysoká",
-  "valueDescending": "{{name}} vysoká → nízka",
+  "valueAscending": "{{name}} nízke → vysoké",
+  "valueDescending": "{{name}} vysoké → nízke",
   "dateAscending": "Staré → Nové",
   "dateDescending": "Nové → Staré",
   "alphaAscending": "{{name}} A → Z",
@@ -217,7 +219,6 @@
   "copyPng": "Kopírovať ako PNG",
   "downloadPng": "Stiahnuť PNG",
   "downloadSvg": "Stiahnuť SVG",
-  "pictureCopied": "Graf skopírovaný",
   "pictureFailed": "Graf sa nepodarilo uložiť",
   "pictureFileName": "Graf",
   "editChart": "Upraviť graf",

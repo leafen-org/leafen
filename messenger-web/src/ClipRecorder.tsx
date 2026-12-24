@@ -1,15 +1,17 @@
-// "비디오 클립 기록", as Slack's: the camera's picture (mirrored, as one
-// sees oneself) with its camera, microphone and device buttons; a video to
-// upload instead, a screen to share, and recording — three seconds' notice,
-// then up to five minutes, paused and gone on with — and what was recorded
-// to look at again, start over, pick a still of, download or put in the box.
+// "비디오 클립 기록": the camera's picture (mirrored, as one sees oneself) with
+// its camera, microphone and device buttons; a video to upload instead, a
+// screen to share, and recording — three seconds' notice, then up to five
+// minutes, paused and gone on with — and what was recorded to look at again,
+// start over, pick a still of, download or put in the box.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ClipBackdrop } from "./ClipBackdrop";
 import { Over } from "./Confirm";
+import { devicesClosed } from "./devicesHere";
 import { cameraWith, huddleBackdrop, type Backdrop } from "./huddle/background";
 import * as I from "./icons";
 import { CLIP_MOST, clockOf, Recording, Stage, stillOf, type Recorded } from "./recorder";
+import { StillPicker } from "./StillPicker";
 import { initials } from "./ui";
 import type { ClipFacts } from "./useAttachments";
 import type { Words } from "./words";
@@ -120,6 +122,7 @@ export function ClipRecorder(props: { t: Words; me: { name: string; photo?: stri
       setScreen(null);
       return;
     }
+    if (devicesClosed()) return setNoAccess(true);
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
       stream.getVideoTracks()[0]?.addEventListener("ended", () => setScreen(null));
@@ -234,13 +237,13 @@ export function ClipRecorder(props: { t: Words; me: { name: string; photo?: stri
               {ready && noAccess && (
                 <div className="m-clip-warning" role="alert">
                   <strong>{t("noDevices")}</strong>
-                  <span>{t("noDevicesHelp")}</span>
+                  <span>{t(devicesClosed() ? "huddleNeedsHttps" : "noDevicesHelp")}</span>
                   <button type="button" className="m-icon-button" aria-label={t("close")} onClick={() => setNoAccess(false)}><I.Close size={14} /></button>
                 </div>
               )}
               <div className={`m-clip-picture${camera && !screen ? " m-mirrored" : ""}`}>
                 <canvas ref={preview} width={960} height={540} />
-                {step === "counting" && <strong className="m-clip-count" role="status">{t("recordingIn", { seconds: count })}</strong>}
+                {step === "counting" && <strong className="m-clip-count" role="status">{t("recordingIn", { seconds: count, count })}</strong>}
                 {step !== "counting" && (
                   <div className="m-clip-buttons">
                     <button type="button" className={camera ? "" : "m-off"} aria-pressed={Boolean(camera)} aria-label={t(camera ? "cameraOff" : "cameraOn")} title={t(camera ? "cameraOff" : "cameraOn")} onClick={() => toggle("camera")}>
@@ -368,53 +371,5 @@ function Review({ t, made, onDone }: { t: Words; made: Recorded & { url: string 
         />
       )}
     </>
-  );
-}
-
-function StillPicker(props: { t: Words; url: string; duration: number; onClose: () => void; onPick: (still: Blob | null) => void }) {
-  const { t, duration } = props;
-  const video = useRef<HTMLVideoElement>(null);
-  const [at, setAt] = useState(100);
-  const [film, setFilm] = useState<string[]>([]);
-  useEffect(() => {
-    let alive = true;
-    const reader = document.createElement("video");
-    reader.muted = true;
-    reader.preload = "auto";
-    reader.src = props.url;
-    const urls: string[] = [];
-    reader.onloadeddata = async () => {
-      for (let i = 0; i < 5 && alive; i++) {
-        const still = await stillOf(reader, ((i + 0.1) / 5) * (duration / 1000));
-        if (still) urls.push(URL.createObjectURL(still));
-        if (alive) setFilm([...urls]);
-      }
-    };
-    return () => {
-      alive = false;
-      for (const url of urls) URL.revokeObjectURL(url);
-    };
-  }, [props.url, duration]);
-  useEffect(() => {
-    if (video.current) video.current.currentTime = at / 1000;
-  }, [at]);
-  return (
-    <Over onClose={props.onClose}>
-      <div className="m-modal m-still-dialog" role="dialog" aria-label={t("pickStill")} onClick={(event) => event.stopPropagation()}>
-        <div className="m-dialog-head">
-          <h2>{t("pickStill")}</h2>
-          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={18} /></button>
-        </div>
-        <video ref={video} src={props.url} muted playsInline preload="auto" />
-        <div className="m-film">
-          {film.map((url) => <img key={url} src={url} alt="" />)}
-          <input type="range" min={0} max={duration} step={50} value={at} aria-label={t("pickStill")} onChange={(event) => setAt(Number(event.target.value))} />
-        </div>
-        <div className="m-modal-buttons">
-          <button type="button" className="m-outline" onClick={props.onClose}>{t("cancel")}</button>
-          <button type="button" className="m-green" onClick={() => video.current && void stillOf(video.current, at / 1000).then(props.onPick)}>{t("pickWord")}</button>
-        </div>
-      </div>
-    </Over>
   );
 }

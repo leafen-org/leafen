@@ -10,10 +10,10 @@
     "day": "Dag",
     "week": "Uke",
     "month": "Måned",
-    "bi_week": "Annenhver uke",
+    "bi_week": "2 uker",
     "quarter": "Kvartal",
     "year": "År",
-    "5_years": "5 år"
+    "5_years": "5 år"
   },
   "dependencies": {
     "startFrom": "Start avhengighet fra {{title}}",
@@ -21,8 +21,8 @@
   },
   "toolbar": {
     "today": "I dag",
-    "previousRange": "Forrige område",
-    "nextRange": "Neste område",
+    "previousRange": "Forrige periode",
+    "nextRange": "Neste periode",
     "showTable": "Vis tabell",
     "hideTable": "Skjul tabell",
     "createInCanvas": "Ny"
@@ -36,7 +36,7 @@
     "newTitle": "Skriv inn et navn"
   },
   "lanes": {
-    "noItemsInRange": "Ingen elementer i dette området",
+    "noItemsInRange": "Ingen elementer i denne perioden",
     "noDatedItems": "Ingen daterte elementer ennå",
     "jumpTo": "Gå til {{date}}"
   }

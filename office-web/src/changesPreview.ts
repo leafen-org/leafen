@@ -1,22 +1,22 @@
-// A document edited, shown as if all its suggestions were accepted, or all rejected, while Review suggested edits previews
-// it (EditorReview.tsx), as the original's: the words they put in kept or gone, those they took out gone or back, nothing
-// marked, to read only. The engine has no way to show it so, so the file as saved is drawn by the light view over the
-// editor, its suggestions settled one way (reading-doc.css), its page where the editor would draw it with no ruler, which
-// the original hides meanwhile, the document's tabs beside it (firstLook.ts, changes-preview.css); what was typed and not
-// yet saved is saved first and drawn as it comes. The editor takes no key or press meanwhile, and is as it was when the
-// preview ends. The toolbar is the original's short one then (menus/word.ts wordPreviewTools), and the head's history and
-// comments stand aside (changes-preview.css).
+// A document edited, shown as if all its suggestions were accepted, or all rejected, while Review suggested edits
+// previews it (EditorReview.tsx): what they put in kept or gone, what they took out gone or back, nothing marked, to read
+// only. The engine has no way to show it so, so the file as saved is drawn by the light view over the editor, its
+// suggestions settled one way (reading-doc.css), its page where the editor would draw it with no ruler, which is hidden
+// meanwhile, the document's tabs beside it (firstLook.ts, changes-preview.css); what was typed and not yet saved is saved
+// first and drawn as it comes. The editor takes no key or press meanwhile, and is as it was when the preview ends. The
+// toolbar is a short one then (menus/word.ts wordPreviewTools), and the head's history and comments stand aside
+// (changes-preview.css).
 import { useEffect } from "react";
 import { standAsEdited } from "./firstLook";
 import { editorAside } from "./keysBack";
 import { engineBase } from "./packages";
-import { readInLight } from "./read";
+import { readInLight, type Settled } from "./read";
 import "./changes-preview.css";
 
 type Run = (command: string, params?: object) => Promise<unknown>;
 
 /** The ways the document is shown as if its suggestions were settled. */
-export type AsIf = "accepted" | "rejected";
+export type AsIf = Settled;
 
 /** How long a save asked for as the preview opens is waited for, to draw what it saved. */
 const savedWithin = 3_000;
@@ -44,7 +44,7 @@ export function useChangesPreview(asIf: AsIf | null, bytes: () => Uint8Array | n
       const base = await engineBase();
       if (!live || !base) return;
       root.replaceChildren();
-      await readInLight(base, "docx", file, "document.docx", document.documentElement.lang || "en", root, document.createElement("nav"), { changes: true });
+      await readInLight(base, "docx", file, "document.docx", document.documentElement.lang || "en", root, document.createElement("nav"), { changes: asIf ?? true });
       if (live) placed.place();
     }).catch(() => undefined));
     void draw(first);

@@ -10,7 +10,7 @@
 .primaryNotice { margin: 60px 0 24px; }
 /* With no notice (an account without an email), the add button keeps the notice's distance from the lead. */
 .lead + .tableHeader { margin-top: 60px; }
-.add { height: 28px; padding: 0 8px; border-radius: 6px; background: var(--accent-blue); color: var(--accent-blue-text); font-size: 14px; font-weight: 500; text-align: start; }
+.add { height: 28px; padding: 0 8px; border-radius: 6px; background: var(--accent-blue-ground); color: var(--accent-blue-text); font-size: 14px; font-weight: 500; text-align: start; }
 /* One that can't add looks so, as the settings' other blue buttons that can't
    ("멤버 추가하기", 0.4): an account whose addresses its
    organization manages, or one at its limit, read as broken. */
@@ -24,6 +24,9 @@
 .address td:last-child { padding-inline-end: min(60px, 5vw); }
 /* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13, a table row 65 ms). */
 :where(.address) td:not(td:first-of-type) { text-align: end; }
+/* In a window ("패스키 관리") the lines end with the window's own words: there is no side to run on through, and the wider table gave it a sideways scroll. */
+.dialog .addresses { width: 100%; }
+.dialog .address td:last-child { padding-inline-end: 0; }
 .email { overflow-wrap: anywhere; font-size: 13px; }
 .badge { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
 /* A row with its verify button too goes on to a second line on a narrow screen rather than break a button's words. */
@@ -48,12 +51,12 @@
 .dialog input:focus-visible { outline: none; box-shadow: var(--name-field-ring-focus); }
 .footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
 .footer button { padding: 6px 12px; border: 1px solid var(--button-outline); border-radius: 4px; font-size: 13px; }
-.footer .primary { background: var(--accent-blue); border-color: var(--accent-blue); color: var(--accent-blue-text); }
+.footer .primary { background: var(--accent-blue-ground); border-color: var(--accent-blue-ground); color: var(--accent-blue-text); }
 .footer .resend { margin-inline-end: auto; border-color: transparent; color: var(--text-secondary); }
 .dialog .error { color: var(--danger); }
 .passkeySuggestion { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 24px; }
 .passkeySuggestion > p { align-self: stretch; margin: 0; }
-.passkeySuggestion > button { height: 28px; padding: 0 8px; border-radius: 6px; background: var(--accent-blue); color: var(--accent-blue-text); font-size: 14px; font-weight: 500; }
+.passkeySuggestion > button { height: 28px; padding: 0 8px; border-radius: 6px; background: var(--accent-blue-ground); color: var(--accent-blue-text); font-size: 14px; font-weight: 500; }
 /* A phone's head names this page already (SettingsPhoneScreen.tsx): its
    heading stays for a screen reader only, the title shown once. */
 :global([data-phone="true"]) .heading { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

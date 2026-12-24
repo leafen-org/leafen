@@ -1,6 +1,5 @@
-// 환경설정 › 탐색, as Slack's: the rail's tabs to show, dragged into their
-// order (홈 and 내 활동 always there), and whether they show as icons and words or
-// icons alone. Slack's AI agents' rows are Slack AI's, not Leafen's.
+// 환경설정 › 탐색: the rail's tabs to show, dragged into their order (홈 and 내
+// 활동 always there), and whether they show as icons and words or icons alone.
 import { useState } from "react";
 
 import * as I from "./icons";

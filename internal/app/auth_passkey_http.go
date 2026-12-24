@@ -87,7 +87,7 @@ func exchangePasskeyApp(event *core.RequestEvent) error {
 		}
 		var remaining, generation int64
 		if err := tx.DB().NewQuery(`SELECT [[expires_at]], [[token_issued_generation]] FROM {{leafen_auth_sessions}}
-			WHERE [[id]] = {:id} AND [[owner_id]] = {:user} AND [[revoked_at]] = 0 AND [[request_id]] GLOB 'passkey-login:*'`).
+			WHERE [[id]] = {:id} AND [[owner_id]] = {:user} AND [[revoked_at]] = 0 AND [[request_id]] GLOB '`+passkeyLoginRequests+`*'`).
 			Bind(map[string]any{"id": receipt.SessionID, "user": receipt.UserID}).Row(&remaining, &generation); err != nil {
 			return refusedUnlessStorage(errPasskeyInvalid, err)
 		}

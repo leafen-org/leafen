@@ -6,15 +6,15 @@ import (
 	"time"
 )
 
-// How many items a folder holds at most, as Google's My Drive: 500,000
-// directly in one — folders, files and shortcuts —, what is in the folders
-// in it aside, and any number at My Drive's own top. What is in the trash
-// isn't counted. A folder of that many still lists its first page in well
-// under a tenth of a second, as every list reads only as far as it shows.
+// How many items a folder holds at most: 500,000 directly in one — folders,
+// files and shortcuts —, what is in the folders in it aside, and any number at
+// My Drive's own top. What is in the trash isn't counted. A folder of that many
+// still lists its first page in well under a tenth of a second, as every list
+// reads only as far as it shows.
 const folderItemsMost = 500_000
 
 // How many items an account and a shared drive have at most, what is in the
-// trash among them, as Google's.
+// trash among them.
 const (
 	accountItemsMost = 500_000_000
 	driveItemsMost   = 1_000_000
@@ -24,6 +24,9 @@ const (
 // have an item more, by what the drive keeps of each (the usage table).
 func (api *API) oneMoreOf(ctx context.Context, q querier, userID, driveID string) error {
 	if driveID != "" {
+		if app, err := api.appOf(ctx, q, driveID); err != nil || app != "" {
+			return err
+		}
 		userID = ""
 	}
 	var items int

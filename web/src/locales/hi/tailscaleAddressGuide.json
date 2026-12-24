@@ -3,15 +3,15 @@
   "scenes": [
     {
       "title": "Leafen Tailscale खोलता है",
-      "caption": "Leafen इस कंप्यूटर के ब्राउज़र में Tailscale का साइन-इन खोलता है। फ़ोन से करने के लिए QR कोड स्कैन करें।"
+      "caption": "Leafen इस कंप्यूटर के ब्राउज़र में Tailscale का लॉगिन पेज खोलता है। फ़ोन से करने के लिए QR कोड स्कैन करें।"
     },
     {
       "title": "इसे फ़ोन से स्कैन करें",
       "caption": "फ़ोन का कैमरा QR कोड पढ़ता है, और आप उसमें दिखने वाले login.tailscale.com लिंक पर टैप करते हैं।"
     },
     {
-      "title": "Tailscale में साइन इन करें",
-      "caption": "Google, Microsoft, GitHub या Apple जैसे खाते से साइन इन करें। खाता न हो तो यहीं बन जाता है।"
+      "title": "Tailscale में लॉग इन करें",
+      "caption": "Google, Microsoft, GitHub या Apple जैसे खाते से लॉग इन करें। खाता न हो तो यहीं बन जाता है।"
     },
     {
       "title": "सार्वजनिक पते की अनुमति दें",

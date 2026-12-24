@@ -2,16 +2,16 @@
   "contexts": {
     "accountEmails": {
       "read": {
-        "operation": "Hisob e-pochta manzillarini yuklash",
-        "deniedEffect": "E-pochta manzillari yuklanmadi; saqlangan manzillar o‘zgartirilmadi.",
-        "uncertainEffect": "Leafen joriy e-pochta manzillarini tasdiqlay olmadi.",
-        "stateCheckAction": "O‘zgartirish kiritishdan oldin qayta ulaning va e-pochta ro‘yxatini yangilang."
+        "operation": "Hisobning email manzillarini yuklash",
+        "deniedEffect": "Email manzillari yuklanmadi; saqlangan manzillar o‘zgartirilmadi.",
+        "uncertainEffect": "Leafen joriy email manzillarini tasdiqlay olmadi.",
+        "stateCheckAction": "O‘zgartirish kiritishdan oldin qayta ulaning va email manzillari ro‘yxatini yangilang."
       },
       "update": {
-        "operation": "Hisob e-pochta manzillarini boshqarish",
-        "deniedEffect": "E-pochta so‘rovi qabul qilinmadi; saqlangan manzillar o‘zgartirilmadi.",
-        "uncertainEffect": "Leafen elektron pochta so‘rovi bajarilganini tasdiqlay olmadi.",
-        "stateCheckAction": "Qayta urinishdan oldin elektron pochta ro‘yxatini yangilang va tasdiqlash xabarini tekshiring."
+        "operation": "Hisobning email manzillarini boshqarish",
+        "deniedEffect": "Email so‘rovi qabul qilinmadi; saqlangan manzillar o‘zgartirilmadi.",
+        "uncertainEffect": "Leafen email so‘rovi bajarilganini tasdiqlay olmadi.",
+        "stateCheckAction": "Qayta urinishdan oldin email manzillari ro‘yxatini yangilang va tasdiqlash xati kelgan-kelmaganini tekshiring."
       }
     },
     "accountLanguage": {
@@ -65,7 +65,7 @@
       },
       "read": {
         "operation": "Hisob xavfsizligini yuklash",
-        "deniedEffect": "Xavfsizlik sozlamalari va sessiyalar yuklanmadi; saqlangan hisob holati o‘zgartirilmadi.",
+        "deniedEffect": "Xavfsizlik sozlamalari va seanslar yuklanmadi; saqlangan hisob holati o‘zgartirilmadi.",
         "uncertainEffect": "Leafen hozirgi ikki bosqichli tasdiqlash va seans holatini tasdiqlay olmadi.",
         "stateCheckAction": "O‘zgartirishdan oldin hisob xavfsizligini qayta yuklang."
       },
@@ -118,13 +118,13 @@
       "read": {
         "operation": "Server hisobotini yuklash",
         "deniedEffect": "Hisobot yuklanmadi; hech qanday hisobot holati o‘zgartirilmadi.",
-        "uncertainEffect": "Leafen joriy hisobot snapshotini tasdiqlay olmadi.",
+        "uncertainEffect": "Leafen hisobotning joriy nusxasini tasdiqlay olmadi.",
         "stateCheckAction": "Yangilashdan oldin joriy hisobotni qayta yuklang."
       },
       "refresh": {
         "operation": "Server hisobotini yangilash",
-        "deniedEffect": "Yangi hisobot snapshoti tasdiqlanmadi.",
-        "uncertainEffect": "Leafen hisobot snapshoti o‘zgarganini tasdiqlay olmadi.",
+        "deniedEffect": "Hisobotning yangi nusxasi tasdiqlanmadi.",
+        "uncertainEffect": "Leafen hisobot nusxasi o‘zgarganini tasdiqlay olmadi.",
         "stateCheckAction": "Yana yangilashdan oldin joriy hisobotni yuklang."
       }
     },
@@ -139,7 +139,7 @@
         "operation": "Serverni zaxira nusxasidan tiklash",
         "deniedEffect": "Server ma’lumotlari o‘zgartirilmadi.",
         "uncertainEffect": "Leafen tiklash sozlanganini tasdiqlay olmadi.",
-        "stateCheckAction": "Qayta urinishdan oldin tiklash kutilmoqda yoki yo‘qligini bilish uchun zaxira sozlamalarini qayta yuklang."
+        "stateCheckAction": "Qayta urinishdan oldin tiklash kutilayotgan-kutilmayotganini bilish uchun zaxira sozlamalarini qayta yuklang."
       },
       "save": {
         "operation": "Zaxira jadvalini saqlash",
@@ -204,10 +204,10 @@
         "stateCheckAction": "Yangi kod bilan qayta kiring."
       },
       "emailVerification": {
-        "operation": "E-pochta manzilini tasdiqlash",
-        "deniedEffect": "Elektron pochta manzili tasdiqlanmadi va hisobga kirilmadi.",
-        "uncertainEffect": "Leafen elektron pochtani tasdiqlash yakunlanganini tasdiqlay olmadi.",
-        "stateCheckAction": "Kirishga urinib ko‘ring; agar ishlamasa, elektron pochtadagi havolani qayta oching."
+        "operation": "Email manzilini tasdiqlash",
+        "deniedEffect": "Email manzili tasdiqlanmadi va hisobga kirilmadi.",
+        "uncertainEffect": "Leafen emailni tasdiqlash yakunlanganini aniqlay olmadi.",
+        "stateCheckAction": "Kirishga urinib ko‘ring; agar ishlamasa, emaildagi havolani qayta oching."
       },
       "mfa": {
         "operation": "Ikki bosqichli tasdiqlashni yakunlash",
@@ -219,13 +219,13 @@
         "operation": "Parolni o‘zgartirish",
         "deniedEffect": "Parol o‘zgartirilmadi.",
         "uncertainEffect": "Leafen parol o‘zgarganini tasdiqlay olmadi.",
-        "stateCheckAction": "Yangi parol bilan kirishga urinib ko‘ring; agar ishlamasa, yangi parolni tiklash havolasini oling."
+        "stateCheckAction": "Yangi parol bilan kirishga urinib ko‘ring; agar ishlamasa, yangi tiklash havolasini oling."
       },
       "passwordResetRequest": {
         "operation": "Parolni tiklashni so‘rash",
         "deniedEffect": "Parolni tiklash xabari yetkazish uchun qabul qilinmadi.",
         "uncertainEffect": "Leafen tiklash so‘rovi qabul qilinganini tasdiqlay olmadi.",
-        "stateCheckAction": "Yana so‘rov yuborishdan oldin elektron xatni kuting."
+        "stateCheckAction": "Yana so‘rov yuborishdan oldin xat kelishini kuting."
       },
       "providerExchange": {
         "operation": "Tashqi hisob bilan kirish",
@@ -291,7 +291,7 @@
     "enterpriseSaml": {
       "domainVerification": {
         "operation": "SAML domenini tasdiqlash",
-        "deniedEffect": "Domen kutilmoqda holatida qoldi; SAML konfiguratsiyasi, audit tarixi va kirish sessiyalari o‘zgartirilmadi.",
+        "deniedEffect": "Domen kutilmoqda holatida qoldi; SAML konfiguratsiyasi, audit tarixi va kirish seanslari o‘zgartirilmadi.",
         "uncertainEffect": "Leafen SAML domenini tasdiqlashning joriy holatini aniqlay olmadi.",
         "stateCheckAction": "Qayta urinishdan oldin SAML domeni holatini qayta yuklang."
       }
@@ -341,9 +341,9 @@
     "notionAdmin": {
       "clipboard": {
         "operation": "Tashkilot API tokenini nusxalash",
-        "deniedEffect": "Token vaqtinchalik xotirada tasdiqlanmadi; tokenning o‘zi o‘zgartirilmadi.",
-        "uncertainEffect": "Leafen vaqtinchalik xotiraga yozish tugaganligini tasdiqlay olmadi.",
-        "stateCheckAction": "Tokenni qayta nusxalashdan oldin vaqtinchalik xotirani tekshiring."
+        "deniedEffect": "Token buferga nusxalangani tasdiqlanmadi; tokenning o‘zi o‘zgartirilmadi.",
+        "uncertainEffect": "Leafen buferga yozish tugaganini tasdiqlay olmadi.",
+        "stateCheckAction": "Tokenni qayta nusxalashdan oldin buferni tekshiring."
       },
       "create": {
         "operation": "Tashkilot API tokenini yaratish",
@@ -388,28 +388,28 @@
     },
     "pageAnalytics": {
       "analyticsRead": {
-        "operation": "Sahifa tahlilini yuklash",
-        "deniedEffect": "Tahlil ma’lumotlari yuklanmadi va sahifa ma’lumotlari o‘zgartirilmadi.",
-        "uncertainEffect": "Leafen joriy tahlil ma’lumotlarini tasdiqlay olmadi.",
-        "stateCheckAction": "Xulosa chiqarishdan oldin tahlilni qayta yuklang."
+        "operation": "Sahifa analitikasini yuklash",
+        "deniedEffect": "Analitika yuklanmadi va sahifa ma’lumotlari o‘zgartirilmadi.",
+        "uncertainEffect": "Leafen joriy analitikani tasdiqlay olmadi.",
+        "stateCheckAction": "Xulosa chiqarishdan oldin analitikani qayta yuklang."
       },
       "policyUpdate": {
-        "operation": "Tahlil siyosatini saqlash",
-        "deniedEffect": "Yangi tahlil siyosati qabul qilinmadi.",
+        "operation": "Analitika siyosatini saqlash",
+        "deniedEffect": "Yangi analitika siyosati qabul qilinmadi.",
         "uncertainEffect": "Leafen siyosat saqlanganini tasdiqlay olmadi.",
-        "stateCheckAction": "Qayta urinishdan oldin siyosatni yangilang va taqqoslang."
+        "stateCheckAction": "Qayta urinishdan oldin siyosatni qayta yuklang va taqqoslang."
       },
       "preferencesRead": {
-        "operation": "Tahlil sozlamalarini yuklash",
-        "deniedEffect": "Tahlil sozlamalari yuklanmadi va saqlangan sozlamalar o‘zgartirilmadi.",
-        "uncertainEffect": "Leafen joriy tahlil sozlamalarini tasdiqlay olmadi.",
+        "operation": "Analitika sozlamalarini yuklash",
+        "deniedEffect": "Analitika sozlamalari yuklanmadi va saqlangan sozlamalar o‘zgartirilmadi.",
+        "uncertainEffect": "Leafen joriy analitika sozlamalarini tasdiqlay olmadi.",
         "stateCheckAction": "Sozlamalarni tahrirlashdan oldin ularni qayta yuklang."
       },
       "preferencesUpdate": {
-        "operation": "Tahlil sozlamalarini saqlash",
+        "operation": "Analitika sozlamalarini saqlash",
         "deniedEffect": "Yangi sozlamalar qabul qilinmadi.",
         "uncertainEffect": "Leafen sozlamalar saqlanganini tasdiqlay olmadi.",
-        "stateCheckAction": "Qayta urinishdan oldin sozlamalarni yangilang va taqqoslang."
+        "stateCheckAction": "Qayta urinishdan oldin sozlamalarni qayta yuklang va taqqoslang."
       }
     },
     "pageMutation": {
@@ -417,7 +417,7 @@
         "operation": "Oflayn o‘zgarishni xavfsiz saqlash",
         "deniedEffect": "O‘zgarish bu qurilmada saqlanmadi.",
         "uncertainEffect": "Leafen o‘zgarish bu qurilmada yoki serverda saqlanganini tasdiqlay olmadi.",
-        "stateCheckAction": "Tahrirlangan tarkibni nusxalab oling, so‘ng sahifani yangilang va saqlangan holatni taqqoslang."
+        "stateCheckAction": "Tahrirlangan kontentni nusxalab oling, so‘ng sahifani qayta yuklang va saqlangan holatni taqqoslang."
       },
       "legacy": {
         "operation": "Oflayn o‘zgarishlarni ko‘chirish",
@@ -440,21 +440,21 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Ommaviy saytni qidirish",
-        "deniedEffect": "Qidiruv natijalari yuklanmadi va nashr etilgan kontent o‘zgartirilmadi.",
+        "operation": "Ochiq sayt ichidan qidirish",
+        "deniedEffect": "Qidiruv natijalari yuklanmadi va nashr qilingan kontent o‘zgartirilmadi.",
         "uncertainEffect": "Leafen joriy qidiruv natijalarini tasdiqlay olmadi.",
         "stateCheckAction": "Yana qidirishdan oldin sayt holatini tekshiring."
       },
       "sharedPage": {
         "operation": "Ulashilgan sahifani yuklash",
-        "deniedEffect": "Ulashilgan sahifa yuklanmadi va nashr etilgan kontent o‘zgartirilmadi.",
+        "deniedEffect": "Ulashilgan sahifa yuklanmadi va nashr qilingan kontent o‘zgartirilmadi.",
         "uncertainEffect": "Leafen joriy ulashilgan sahifani tasdiqlay olmadi.",
         "stateCheckAction": "Yana urinishdan oldin ulashish havolasini tekshiring."
       },
       "site": {
-        "operation": "Ommaviy saytni yuklash",
-        "deniedEffect": "Ommaviy sayt yuklanmadi va nashr etilgan kontent o‘zgartirilmadi.",
-        "uncertainEffect": "Leafen joriy ommaviy saytni tasdiqlay olmadi.",
+        "operation": "Ochiq saytni yuklash",
+        "deniedEffect": "Ochiq sayt yuklanmadi va nashr qilingan kontent o‘zgartirilmadi.",
+        "uncertainEffect": "Leafen joriy ochiq saytni tasdiqlay olmadi.",
         "stateCheckAction": "Yana urinishdan oldin sayt manzilini tekshiring."
       }
     },
@@ -512,7 +512,7 @@
         "stateCheckAction": "Bu varaqni ochiq qoldiring va sinxronizatsiya holatini yana tekshiring."
       },
       "retry": {
-        "operation": "Sinxronizatsiyani qayta urinib ko‘rish",
+        "operation": "Sinxronlashga qayta urinish",
         "deniedEffect": "Sinxronizatsiya tasdiqlanmadi; kutilayotgan o‘zgarishlar navbatda qolmoqda.",
         "uncertainEffect": "Leafen oxirgi sinxronizatsiya natijasini tasdiqlay olmadi.",
         "stateCheckAction": "Qayta urinishdan oldin saqlangan holat va ulanishni tekshiring."
@@ -539,9 +539,9 @@
           "stateCheckAction": "Qayta urinishdan oldin a’zolar, faoliyat va audit tarixini qayta yuklang."
         },
         "revoke": {
-          "operation": "Ish maydoni a’zosini olib tashlash",
-          "deniedEffect": "A’zo olib tashlanmadi va hech narsa o‘zgartirilmadi.",
-          "uncertainEffect": "Leafen ish maydoni a’zosi olib tashlanganini tasdiqlay olmadi.",
+          "operation": "Ish maydoni a’zosini chiqarish",
+          "deniedEffect": "A’zo chiqarilmadi va hech narsa o‘zgartirilmadi.",
+          "uncertainEffect": "Leafen ish maydoni a’zosi chiqarilganini tasdiqlay olmadi.",
           "stateCheckAction": "Qayta urinishdan oldin a’zolar, faoliyat va audit tarixini qayta yuklang."
         }
       },
@@ -571,7 +571,7 @@
         "operation": "Ish maydonini eksport qilish",
         "deniedEffect": "Arxiv yaratilmadi; manba ish maydoni o‘zgartirilmadi.",
         "uncertainEffect": "Leafen bu vazifa uchun yaroqli arxiv mavjudligini tasdiqlay olmadi.",
-        "stateCheckAction": "Joriy ish maydonidan o‘rnini bosuvchi eksportni boshlang."
+        "stateCheckAction": "Joriy ish maydonidan o‘rniga yangi eksport boshlang."
       },
       "poll": {
         "operation": "Ish maydoni eksportini kutish",
@@ -580,7 +580,7 @@
         "stateCheckAction": "Boshqa amalni bajarishdan oldin eksport holatini yangilang."
       },
       "retry": {
-        "operation": "Eksportni qayta urinib ko‘rish",
+        "operation": "Ish maydoni eksportiga qayta urinish",
         "deniedEffect": "Qayta urinish qabul qilinmadi; mavjud eksport vazifasi o‘zgartirilmadi.",
         "uncertainEffect": "Leafen qayta urinish qabul qilinganini tasdiqlay olmadi.",
         "stateCheckAction": "Yana qayta urinishdan oldin eksport holatini yangilang."
@@ -609,7 +609,7 @@
         "operation": "Faylni import qilish",
         "deniedEffect": "Sahifa yaratilmadi; qisman import qilingan kontent olib tashlandi.",
         "uncertainEffect": "Leafen bu import uchun yaroqli sahifani tasdiqlay olmadi.",
-        "stateCheckAction": "Diagnostika havolasini saqlab qoling va manba fayldan yangi import boshlang."
+        "stateCheckAction": "Diagnostika kodini saqlab qoling va manba fayldan yangi import boshlang."
       },
       "start": {
         "operation": "Importni boshlash",
@@ -646,9 +646,9 @@
         "stateCheckAction": "O‘zgartirishdan oldin sozlamani qayta yuklang."
       },
       "save": {
-        "operation": "Tashqi ulanishlarni yoqish yoki o‘chirish",
+        "operation": "Tashqi ulanishlarni yoqish yoki o‘chirib qo‘yish",
         "deniedEffect": "Tashqi ulanishlar avvalgidek qoldi.",
-        "uncertainEffect": "Leafen o‘zgarish saqlanganligini tasdiqlay olmadi.",
+        "uncertainEffect": "Leafen o‘zgarish saqlanganini tasdiqlay olmadi.",
         "stateCheckAction": "Yana o‘zgartirishdan oldin tashqi ulanishlar yoqilganligini bilish uchun sozlamani qayta yuklang."
       }
     },
@@ -669,19 +669,19 @@
   },
   "correctable": {
     "currentPassword": "Joriy parol noto‘g‘ri.",
-    "currentPasswordNext": "Agar uni esdan chiqargan bo‘lsangiz, tizimdan chiqing va kirish sahifasidan uni qayta o‘rnating.",
+    "currentPasswordNext": "Uni unutgan bo‘lsangiz, hisobdan chiqing va kirish sahifasida parolni tiklang.",
     "code": "Kod noto‘g‘ri yoki allaqachon ishlatilgan.",
     "codeNext": "Autentifikator ilovangiz hozir ko‘rsatib turgan kodni kiriting.",
-    "twoStepUnreadable": "Bu server hozir 2 bosqichli kodlarni tekshira olmaydi: sozlamalar kaliti yo‘q yoki u kodlar saqlangan kalitga to‘g‘ri kelmaydi.",
-    "twoStepUnreadableNext": "Tiklash kodi bilan kiring yoki server administratoriga xabar bering — serverdagi leafen lost-settings-key nima qilish kerakligini aytadi.",
+    "twoStepUnreadable": "Bu server hozir ikki bosqichli tasdiqlash kodlarini tekshira olmaydi: sozlamalar kaliti yo‘q yoki u kodlar saqlangan kalitga to‘g‘ri kelmaydi.",
+    "twoStepUnreadableNext": "Tiklash kodi bilan kiring yoki server administratoriga xabar bering — serverda leafen lost-settings-key buyrug‘i nima qilish kerakligini ko‘rsatadi.",
     "recoveryCode": "Tiklash kodi noto‘g‘ri yoki allaqachon ishlatilgan.",
     "recoveryCodeNext": "Hali ishlatilmagan tiklash kodini kiriting.",
     "accountDeactivated": "Bu hisob server administratori tomonidan faolsizlantirilgan.",
     "accountDeactivatedNext": "Uni qayta faollashtirishni administratordan so‘rang.",
     "organizationSSO": "Bu tashkilot faqat yagona kirish (SSO) orqali tizimga kirishga ruxsat beradi.",
     "organizationSSONext": "Buning o‘rniga kompaniya hisobingiz bilan tizimga kiring.",
-    "organizationPasswordTwoStep": "Tashkilotingiz qurilma kodi emas, parol va ikki bosqichli tekshiruv bilan tizimga kirishni talab qiladi.",
-    "organizationPasswordTwoStepNext": "Elektron pochta va parolingiz bilan tizimga kiring; agar parolingiz bo‘lmasa, administratordan bir martalik parol so‘rang.",
+    "organizationPasswordTwoStep": "Tashkilotingiz qurilma kodi emas, parol va ikki bosqichli tasdiqlash bilan tizimga kirishni talab qiladi.",
+    "organizationPasswordTwoStepNext": "Email va parolingiz bilan tizimga kiring; agar parolingiz bo‘lmasa, administratordan bir martalik parol so‘rang.",
     "deviceCode": "Kod noto‘g‘ri, allaqachon ishlatilgan, muddati o‘tgan yoki kodni ko‘rsatgan oyna yopilgan.",
     "deviceCodeNext": "Yangi kod oling va uni qaytadan kiriting.",
     "setupCode": "Sozlash kodi noto‘g‘ri.",
@@ -689,16 +689,18 @@
     "setupCodeMissing": "Sozlash kodini kiriting.",
     "setupCodeMissingNext": "Server chiqargan sozlash havolasini ochsangiz, u avtomatik to‘ldiriladi; server ishga tushirilganda berilgan kod ham ishlaydi.",
     "sessionCapacity": "Bu hisob qurilmalar soni chegarasiga yetdi.",
-    "sessionCapacityNext": "Endi ishlatmaydigan qurilmangizni Sozlamalar → Hisob → Qurilmalar bo‘limida tizimdan chiqaring, so‘ng qayta urinib ko‘ring.",
+    "sessionCapacityNext": "Bu hisobga hali kirilgan qurilmada Sozlamalar → Hisob → Qurilmalar bo‘limida endi foydalanmayotgan qurilmangizni hisobdan chiqaring, so‘ng qayta urinib ko‘ring.",
     "signInEnded": "Bu kirish so‘rovi tugadi: vaqt tugadi yoki kod juda ko‘p marta noto‘g‘ri kiritildi.",
-    "signInEndedNext": "Elektron pochta va parolingiz bilan qaytadan tizimga kiring.",
-    "emailNotVerified": "Bu hisobning elektron pochta manzili hali tasdiqlanmagan.",
+    "signInEndedNext": "Email va parolingiz bilan qaytadan tizimga kiring.",
+    "loginEnded": "Kirish yakunlanmadi: u juda uzoq davom etdi yoki allaqachon ishlatilgan.",
+    "loginEndedNext": "Boshidan qayta kiring.",
+    "emailNotVerified": "Bu hisobning email manzili hali tasdiqlanmagan.",
     "emailNotVerifiedNext": "Ro‘yxatdan o‘tganda olgan xatingizdagi havolani oching, so‘ng tizimga kiring.",
     "registrationFailed": "Hisob yaratilmadi.",
     "registrationFailedNext": "Birozdan so‘ng qayta urinib ko‘ring. Muammo davom etsa, bu server administratoriga xabar bering."
   },
   "labels": {
-    "reference": "Referens"
+    "reference": "Xato kodi"
   },
   "meanings": {
     "addressNotLeafen": "Bu manzil hozir Leafen’ga yetib bormaydi: uning o‘rniga boshqa narsa javob berdi.",
@@ -708,15 +710,15 @@
     "samlAccountCreationOff": "Bu tashkilot kompaniya hisobi orqali kirishda yangi hisob yaratmaydi.",
     "samlAccountCreationOffNext": "Tashkilotingiz administratoridan sizni taklif qilishni so‘rang.",
     "samlRetryAfterInvite": "Taklif olganingizdan so‘ng qaytadan tizimga kiring.",
-    "samlIdentityDenied": "Bu elektron pochta bu tashkilotning kompaniya hisobi orqali kirishidan foydalana olmaydi.",
+    "samlIdentityDenied": "Bu email bilan tashkilotning kompaniya hisobi orqali kirib bo‘lmaydi.",
     "samlIdentityDeniedNext": "Tashkilotingiz administratoridan email domeni va a’zoligingizni tekshirishni so‘rang.",
     "samlRetryAfterAdministrator": "Administrator tekshirgandan so‘ng qaytadan tizimga kiring.",
     "samlResponseInvalid": "Kompaniya hisobi orqali kirish javobini tekshirib bo‘lmadi.",
     "samlResponseInvalidNext": "Tizimga kirishni qaytadan boshlang. Bu takrorlanaversa, tashkilotingiz administratoridan SAML sozlamalarini tekshirishni so‘rang.",
     "samlConfigurationInvalid": "Bu tashkilotning kompaniya kirish sozlamalarida foydalanib bo‘lmaydigan qiymat mavjud.",
     "samlSettingsCheckNext": "Tashkilotingiz administratoridan kompaniya kirish sozlamalarini tekshirishni so‘rang.",
-    "accountAlreadyExistsForEmailAddress": "Bu elektron pochta manzili uchun hisob allaqachon mavjud.",
-    "accountEmailCouldNotAdmittedFor": "Hisob elektron xatini yuborib bo‘lmadi.",
+    "accountAlreadyExistsForEmailAddress": "Bu email manzili uchun hisob allaqachon mavjud.",
+    "accountEmailCouldNotAdmittedFor": "Hisob haqidagi xatni yuborib bo‘lmadi.",
     "administratorSettingsDoNotMeetServer": "Administrator sozlamalari server talablariga javob bermaydi.",
     "administratorSettingsNotAvailableCurrentAccount": "Administrator sozlamalari joriy hisob uchun mavjud emas.",
     "anotherAdministratorAlreadyCompletedServerSetup": "Boshqa administrator server sozlashni allaqachon tugatgan.",
@@ -727,7 +729,7 @@
     "anotherServerOperationTemporarilyLockedPage": "Boshqa server amali sahifa mazmuni xotirasini vaqtincha qulfladi.",
     "anotherServerOperationTemporarilyLockedProduct": "Boshqa server amali mahsulot xotirasini vaqtincha qulfladi.",
     "askOrganizationAdministratorToAllow": "Tashkilot administratori yoki jamoa maydoni egasidan ruxsat berishini so‘rang.",
-    "askServerAdministratorCheckEmailDelivery": "Server administratoridan email yetkazib berishni tekshirishni so‘rang, so‘ng qayta urinib ko‘ring.",
+    "askServerAdministratorCheckEmailDelivery": "Server administratoridan email yuborish sozlamalarini tekshirishni so‘rang, so‘ng qayta urinib ko‘ring.",
     "backupArtifactNotCompleteYet": "Zaxira nusxa fayli hali tugallanmagan.",
     "backupStateNoLongerPermitsControl": "Zaxira nusxaning joriy holati endi bu amalga ruxsat bermaydi.",
     "causeCouldNotDetermined": "Sababni aniqlab bo‘lmadi.",
@@ -738,51 +740,54 @@
     "checkCurrentServerSettingsBeforeTrying": "Qayta urinishdan oldin joriy server sozlamalarini tekshiring.",
     "checkCurrentServerSetupStateBefore": "Qayta urinishdan oldin joriy server sozlash holatini tekshiring.",
     "checkCurrentStateAndUseNew": "Joriy holatni tekshiring va yangi zaxira nusxani faqat kerak bo‘lganda yarating.",
-    "checkEmailAndPassword": "Elektron pochta va parolni tekshiring.",
-    "checkServerSecretStorageThenSave": "Server maxfiy saqlash omborini tekshiring, so‘ngra o‘sha sozlamalarni qayta saqlang.",
+    "checkEmailAndPassword": "Email va parolni tekshiring.",
+    "checkServerSecretStorageThenSave": "Serverda maxfiy qiymatlar saqlanadigan joyni tekshiring, so‘ng o‘sha sozlamalarni qayta saqlang.",
     "checkServerStateThenLoadSettings": "Server holatini tekshiring, so‘ngra sozlamalarni qayta yuklang.",
     "createNewBackupAndInspectServer": "Yangi zaxira nusxa yarating va xato takrorlansa, server xotirasini tekshiring.",
-    "currentAccountNotAuthorizedForOperation": "Joriy hisob bu amaliyotni bajarishga ruxsat etilmagan.",
+    "currentAccountNotAuthorizedForOperation": "Joriy hisobga bu amalni bajarish uchun ruxsat berilmagan.",
     "currentStateMustCheckedBeforeRetry": "Qayta urinishni xavfsiz deb hisoblashdan oldin joriy holat tekshirilishi kerak.",
     "currentStateMustCheckedBeforeRetrying": "Qayta urinishdan oldin joriy holat tekshirilishi kerak.",
     "dnsVerificationServiceTemporarilyUnavailable": "DNS tekshirish xizmati vaqtincha mavjud emas.",
     "doNotAssumeUnchangedRetrySafe": "Server xotirasi tuzatilmaguncha qayta urinishni xavfsiz deb hisoblamang.",
-    "doNotKeepRetryingIdentifierNew": "Bu so‘rovni qayta-qayta urinmang; avval qayta yuklang, shundan keyin yangi urinish xavfsiz.",
+    "doNotKeepRetryingIdentifierNew": "Bu so‘rovni qayta-qayta yubormang; avval sahifani qayta yuklang, shundan keyin yangi urinish xavfsiz.",
     "doNotResumeFailedJobStart": "Muvaffaqiyatsiz vazifani davom ettirmang; uning o‘rniga yangi eksportni boshlang.",
     "doNotRetryBeforeLoadingLatest": "Eng so‘nggi server sozlamalarini yuklamaguningizcha qayta urinmang.",
-    "doNotRetryDirectRequestUnchanged": "Bu yuklashni shu holicha qayta urinmang; davom ettiriladigan yuklashdan foydalaning.",
-    "doNotRetryDirectRequestUnchanged2": "Bu yuklashni shu holicha qayta urinmang; davom ettiriladigan arxiv yuklashdan foydalaning.",
-    "doNotRetrySetupRequestSign": "Bu sozlash so‘rovini qayta urinmang; mavjud administrator hisobi bilan tizimga kiring.",
+    "doNotRetryDirectRequestUnchanged": "Bu yuklashni shu holicha takrorlamang; davom ettiriladigan yuklashdan foydalaning.",
+    "doNotRetryDirectRequestUnchanged2": "Bu yuklashni shu holicha takrorlamang; davom ettiriladigan arxiv yuklashdan foydalaning.",
+    "doNotRetrySetupRequestSign": "Bu sozlash so‘rovini takrorlamang; mavjud administrator hisobi bilan tizimga kiring.",
     "doNotReuseInvalidArtifactCreate": "Yaroqsiz zaxira faylini qayta ishlatmang; yangi zaxira nusxa yarating.",
-    "doNotReuseLinkNewAction": "Bu havolani qayta ishlatmang; yangi amaliyot xavfsiz.",
-    "emailOrPasswordDidNotMatch": "Elektron pochta yoki parol mos kelmadi.",
+    "doNotReuseLinkNewAction": "Bu havolani qayta ishlatmang; yangi amal xavfsiz.",
+    "emailOrPasswordDidNotMatch": "Email yoki parol mos kelmadi.",
     "externalSignInProviderCouldNot": "Tashqi kirish provayderi so‘rovni bajara olmadi.",
     "fileLargerThanOneDirectUpload": "Bu fayl bitta to‘g‘ridan-to‘g‘ri yuklash uchun juda katta.",
-    "formStorageTemporarilyLockedByAnother": "Forma xotirasi boshqa server amaliyoti tomonidan vaqtincha qulflandi.",
+    "formStorageTemporarilyLockedByAnother": "Boshqa server amali forma xotirasini vaqtincha qulfladi.",
     "leafenArchiveLargerThanOneDirect": "Bu Leafen arxivi bitta to‘g‘ridan-to‘g‘ri import qilish uchun juda katta.",
     "leafenDidNotReceiveServerResponse": "Leafen serverdan javob olmadi.",
     "leafenRebuildingOrganizationStorageUsageState": "Leafen tashkilot xotirasidan foydalanish holatini qayta tiklamoqda.",
     "leafenServiceCouldNotCompleteOperation": "Leafen xizmati amalni bajara olmadi.",
     "isolatedRecordNotAppliedYourRequested": "Tugallanmagan yozuv chetga olindi, o‘zgartirishingiz saqlanmadi va sahifa mazmuni o‘zgarmadi.",
-    "jobCannotRetriedStartReplacementExport": "Bu vazifani qayta urinish mumkin emas; uning o‘rniga yangi eksportni boshlang.",
+    "jobCannotRetriedStartReplacementExport": "Bu vazifani takrorlab bo‘lmaydi; uning o‘rniga yangi eksport boshlang.",
     "jobSArchiveNotPublishedAnd": "Bu vazifaning arxivi yaratilmadi va manba ish maydoni o‘zgartirilmadi.",
-    "keepDiagnosticReferenceAndAskServer": "Diagnostika ma’lumotnomasini saqlab qoling va server administratoridan server xotirasini tiklashni so‘rang.",
-    "lastConfirmedSavedStateRestoredSo": "Oxirgi tasdiqlangan saqlangan holat tiklandi, shuning uchun o‘sha o‘zgarishni qayta urinib ko‘rish xavfsiz.",
+    "keepDiagnosticReferenceAndAskServer": "Diagnostika kodini saqlab qoling va server administratoridan server xotirasini tuzatishni so‘rang.",
+    "lastConfirmedSavedStateRestoredSo": "Oxirgi tasdiqlangan saqlangan holat tiklandi, shuning uchun o‘sha o‘zgarishni takrorlash xavfsiz.",
     "loadCurrentReportAndUseNew": "Joriy hisobotni yuklang, so‘ng qayta yangilang.",
     "loadCurrentReportBeforeRefreshingAgain": "Yana yangilashdan oldin joriy hisobotni yuklang.",
     "loadCurrentReportBeforeTryingAgain": "Qayta urinishdan oldin joriy hisobotni yuklang.",
     "newerOrIncompatibleStatePreventedOperation": "Yangiroq yoki mos kelmaydigan holat bu amalni bajarishga to‘sqinlik qildi.",
     "noNewArchivePublishedAndSource": "Yangi arxiv yaratilmadi, manba ish maydoni va oldingi arxivlar o‘zgarmadi.",
-    "noNewSignInSessionCreated": "Yangi kirish sessiyasi yaratilmadi va mavjud sessiyalar o‘zgartirilmadi.",
+    "noNewSignInSessionCreated": "Yangi kirish seansi yaratilmadi va mavjud seanslar o‘zgartirilmadi.",
     "notKnownWhetherRetryingSafeUntil": "Joriy holat tekshirilmaguncha qayta urinish xavfsizligi noma’lum.",
-    "organizationStorageAuthorityInconsistent": "Tashkilotning saqlash hajmi yozuvi nomuvofiq.",
+    "organizationStorageAuthorityInconsistent": "Tashkilotning xotira sarfi yozuvi nomuvofiq.",
     "organizationDlpBlocksOperation": "Tashkilotingizning ma’lumotlar yo‘qolishining oldini olish siyosati bunga yo‘l qo‘ymaydi.",
     "takeOutTermOrAskAboutDlp": "Maxfiy atamani olib tashlab qayta urinib ko‘ring, agar ishonchingiz komil bo‘lmasa, tashkilot administratoridan so‘rang.",
     "organizationSettingsDoNotAllowOperation": "Tashkilotingiz yoki jamoa maydoni sozlamalari bunga ruxsat bermaydi.",
-    "organizationStorageLimitWouldExceeded": "Tashkilotning saqlash hajmi chegarasidan oshib ketadi.",
+    "organizationStorageLimitWouldExceeded": "Tashkilotning xotira chegarasidan oshib ketadi.",
     "serverDiskAlmostFull": "Server diskida joy deyarli tugadi.",
     "askServerAdministratorToFreeSpace": "Server administratoridan joy bo‘shatishni so‘rang; joy ochilgach yana ishlaydi.",
     "safeRetryOnceServerHasRoom": "Serverda joy ochilgach, o‘sha ishni qayta sinab ko‘rish xavfsiz.",
+    "serverStoppedInThisStep": "Server ushbu bosqich o‘rtasida uch marta to‘xtadi, katta ehtimol bilan xotirasi yetmadi.",
+    "askServerAdministratorForMoreMemory": "Server administratoridan unga ko‘proq xotira berishni so‘rang; serverda xotira ko‘paygach, u bajariladi.",
+    "safeRetryOnceServerHasMoreMemory": "Serverda ko‘proq xotira bo‘lgach, xuddi shu ishni qayta sinab ko‘rish xavfsiz.",
     "serverDiskTooSmall": "Server diski buni saqlash uchun juda kichik.",
     "askServerAdministratorForLargerDisk": "Server administratoridan kattaroq disk so‘rang.",
     "freeServerDiskOrMoveDataFolder": "Server diskida joy bo‘shating yoki ma’lumotlar papkasini kattaroq diskka ko‘chiring; joy paydo bo‘lgach, u yana ishlaydi.",
@@ -803,8 +808,8 @@
     "requestIdentifierBelongsDifferentOperation": "Bu so‘rov allaqachon boshqa amal uchun ishlatilgan.",
     "requestIdentifierBelongsDifferentReportRefresh": "Bu so‘rov allaqachon boshqa hisobotni yangilash uchun ishlatilgan.",
     "requestedItemNoLongerExistsOr": "So‘ralgan element endi mavjud emas yoki bu hisob uchun ko‘rinmaydi.",
-    "retryExportAfterOtherServerOperation": "Boshqa server amali tugagach, ushbu eksportni qayta urinib ko‘ring.",
-    "retryExportJobAfterServerStorage": "Server xotirasi tiklangach, ushbu eksport vazifasini qayta urinib ko‘ring.",
+    "retryExportAfterOtherServerOperation": "Boshqa server amali tugagach, bu eksportni takrorlang.",
+    "retryExportJobAfterServerStorage": "Server xotirasi tiklangach, bu eksport vazifasini takrorlang.",
     "retryOnlyAfterAccountOrPermission": "Hisob yoki ruxsat o‘zgargandan keyingina qayta urinib ko‘ring.",
     "retryOnlyAfterOrganizationSettingChanges": "O‘sha sozlama o‘zgargandan keyingina qayta urinib ko‘ring.",
     "retrySameContentChangeAfterOther": "Boshqa server amali tugagach, xuddi shu kontent o‘zgarishini qayta bajarishga urinib ko‘ring.",
@@ -812,7 +817,7 @@
     "retrySameContentChangeNow": "Xuddi shu kontent o‘zgarishini hoziroq qayta bajarishga urinib ko‘ring.",
     "changeTooLargeForOneChange": "Bu bir martada o‘zgartirish uchun juda katta. Bitta o‘zgarish matn bilan birga 64 MB gacha sig‘adi.",
     "pageKeepsWhatItHadBefore": "Sahifa avvalgidek qoladi.",
-    "makeTheChangeInParts": "Buni qismlarga bo‘lib bajaring: katta ochiladigan blok yoki bo‘lim ichidagi bloklarni avval qismlarga bo‘lib o‘chiring, uzun matnni esa qismlarga bo‘lib joylashtiring.",
+    "makeTheChangeInParts": "Buni qismlarga bo‘lib bajaring: katta ochiladigan blok yoki bo‘lim ichidagi bloklarni avval qismlarga bo‘lib o‘chiring, uzun matnni esa qismlarga bo‘lib qo‘ying.",
     "sameSizeIsRefusedAgain": "Xuddi shu hajm yana rad etiladi; bo‘lingandan keyin qayta urinish xavfsiz.",
     "linkCannotBeKeptHere": "Bu o‘zgarish shu yerda bog‘lab bo‘lmaydigan sahifa yoki blokni bog‘laydi.",
     "chooseAnotherPageOrRefresh": "Boshqa sahifani tanlang yoki sahifani yangilab, qayta urinib ko‘ring.",
@@ -827,7 +832,7 @@
     "returnSignInWithExistingAccount": "Mavjud hisob bilan tizimga kirishga qayting.",
     "reviewAndCorrectEnteredServerSettings": "Kiritilgan server sozlamalarini ko‘rib chiqing va tuzating.",
     "reviewEnteredValuesAndCorrectHighlighted": "Kiritilgan qiymatlarni ko‘rib chiqing va ajratib ko‘rsatilgan ma’lumotlarni tuzating.",
-    "safeRetryAfterEmailDeliveryRestored": "Elektron pochta yetkazilishi tiklangach, qayta urinish xavfsiz.",
+    "safeRetryAfterEmailDeliveryRestored": "Email yuborish tiklangach, qayta urinish xavfsiz.",
     "safeRetryAfterServerResourceChecks": "Server resurslarini tekshirish tiklangach, qayta urinish xavfsiz.",
     "safeRetryAfterTemporaryLockClears": "Vaqtinchalik qulf ochilgach, qayta urinish xavfsiz.",
     "safeRetryRead": "Bu o‘qishni qayta bajarishga urinish xavfsiz.",
@@ -836,18 +841,18 @@
     "safeRetrySameContentChangeAfter2": "Xotira tiklangach, xuddi shu kontent o‘zgarishini qayta bajarishga urinish xavfsiz.",
     "safeRetrySameDlpPolicySave": "Xotira tiklangach, xuddi shu DLP siyosatini qayta saqlashga urinish xavfsiz.",
     "safeRetrySameDlpPolicySave2": "Vaqtinchalik qulf ochilgach, xuddi shu DLP siyosatini qayta saqlashga urinish xavfsiz.",
-    "safeRetrySameDomainVerificationAfter": "Xizmat tiklangach, xuddi shu domen tekshiruvini qayta urinish xavfsiz.",
-    "safeRetrySameFileOperationAfter": "Saqlash xotirasi mavjud bo‘lgach, xuddi shu fayl amalini qayta urinish xavfsiz.",
-    "safeRetrySameFileOperationAfter2": "Saqlash xotirasi tiklangach, xuddi shu fayl amalini qayta urinish xavfsiz.",
+    "safeRetrySameDomainVerificationAfter": "Xizmat tiklangach, xuddi shu domen tekshiruvini qayta bajarish xavfsiz.",
+    "safeRetrySameFileOperationAfter": "Saqlash xotirasi ishlay boshlagach, xuddi shu fayl amalini qayta bajarish xavfsiz.",
+    "safeRetrySameFileOperationAfter2": "Saqlash xotirasi tiklangach, xuddi shu fayl amalini qayta bajarish xavfsiz.",
     "safeRetrySameFileOperationAfter3": "Vaqtinchalik qulf ochilgach, xuddi shu fayl amalini qayta bajarishga urinish xavfsiz.",
-    "safeRetrySameFormOperationAfter": "Saqlash xotirasi tiklangach, xuddi shu forma amalini qayta urinish xavfsiz.",
-    "safeRetrySameFormOperationAfter2": "Vaqtinchalik qulf ochilgach, xuddi shu form amalini qayta bajarishga urinish xavfsiz.",
-    "safeRetrySameOperationAfterStorage": "Saqlash xotirasi tiklangach, xuddi shu amalni qayta urinish xavfsiz.",
+    "safeRetrySameFormOperationAfter": "Saqlash xotirasi tiklangach, xuddi shu forma amalini qayta bajarish xavfsiz.",
+    "safeRetrySameFormOperationAfter2": "Vaqtinchalik qulf ochilgach, xuddi shu forma amalini qayta bajarish xavfsiz.",
+    "safeRetrySameOperationAfterStorage": "Saqlash xotirasi tiklangach, xuddi shu amalni qayta bajarish xavfsiz.",
     "safeRetrySameOperationAfterTemporary": "Vaqtinchalik qulf ochilgach, xuddi shu amalni qayta bajarishga urinish xavfsiz.",
-    "safeRetrySameSettingsAfterSecret": "Maxfiy xotira tiklangach, xuddi shu sozlamalarni qayta urinish xavfsiz.",
-    "safeRetrySameSettingsSaveAfter": "Noto‘g‘ri qiymatlarni tuzatgach, xuddi shu sozlamalarni saqlashni qayta urinish xavfsiz.",
-    "safeRetryWithSameJobIdentifier": "Xuddi shu vazifani qayta urinish xavfsiz.",
-    "safeRetryWithSameJobIdentity": "Xuddi shu vazifani qayta urinish xavfsiz.",
+    "safeRetrySameSettingsAfterSecret": "Maxfiy qiymatlar xotirasi tiklangach, xuddi shu sozlamalarni qayta saqlash xavfsiz.",
+    "safeRetrySameSettingsSaveAfter": "Noto‘g‘ri qiymatlarni tuzatgach, xuddi shu sozlamalarni qayta saqlash xavfsiz.",
+    "safeRetryWithSameJobIdentifier": "Xuddi shu vazifani qayta bajarish xavfsiz.",
+    "safeRetryWithSameJobIdentity": "Xuddi shu vazifani qayta bajarish xavfsiz.",
     "safeSignInInsteadCreatingAnother": "Boshqa hisob yaratish o‘rniga tizimga kirish xavfsiz.",
     "safeStartNewProviderSignIn": "Keyinroq yangi provayder orqali tizimga kirishni boshlash xavfsiz.",
     "safeTryAgainAfterCorrectingDetails": "Ma’lumotlarni to‘g‘rilagach, qayta urinish xavfsiz.",
@@ -859,7 +864,7 @@
     "serverDataMovedNoRetry": "Bu yerda qayta urinish uni saqlab qolmaydi.",
     "serverIsStandby": "Bu server zaxira server: u asosiy serverga ergashadi va o‘ziga hech qanday o‘zgarish qabul qilmaydi.",
     "doItOnPrimary": "Buni asosiy serverda bajaring.",
-    "sameRequestIdentityCanRetriedSafely": "Qisqa kutishdan so‘ng xuddi shu so‘rovni xavfsiz qayta urinish mumkin.",
+    "sameRequestIdentityCanRetriedSafely": "Biroz kutgach, xuddi shu so‘rovni bemalol qayta yuborish mumkin.",
     "saveSameDlpPolicyAgainAfter": "Server xotirasi tiklangach, xuddi shu DLP siyosatini qayta saqlang.",
     "saveSameDlpPolicyAgainAfter2": "Boshqa server amali tugagach, xuddi shu DLP siyosatini qayta saqlang.",
     "serverAccountStorageTemporarilyUnavailable": "Serverning hisob xotirasi vaqtincha mavjud emas.",
@@ -870,7 +875,7 @@
     "serverCouldNotLoadBackupState": "Server o‘sha zaxira holatini yuklay olmadi.",
     "serverCouldNotProtectAdministratorSecret": "Server administratorning maxfiy qiymatlarini himoya qila olmadi.",
     "serverCouldNotReadAdministratorState": "Server administrator holatini o‘qiy olmadi.",
-    "serverCouldNotReadOneExact": "Server izchil hisobot snapshotini o‘qiy olmadi.",
+    "serverCouldNotReadOneExact": "Server hisobotning izchil nusxasini o‘qiy olmadi.",
     "serverDetectedAndIsolatedIncompleteContent": "Server tugallanmagan kontent yozuvini aniqladi va uni chetga ajratdi.",
     "serverFileStorageTemporarilyUnavailable": "Server fayl xotirasi vaqtincha mavjud emas.",
     "serverFormStorageTemporarilyUnavailable": "Server forma xotirasi vaqtincha mavjud emas.",
@@ -883,9 +888,9 @@
     "signInOrAccountActionLink": "Kirish yoki hisob amali havolasi endi yaroqli emas.",
     "signInWithAuthorizedAccountOr": "Vakolatli hisob bilan tizimga kiring yoki administratordan kirish huquqini so‘rang.",
     "signInWithExistingAdministratorAccount": "Mavjud administrator hisobi bilan tizimga kiring.",
-    "signInWithServerAdministratorAccount": "Server administratori hisobi bilan tizimga kiring yoki boshqa administratorдан kirish huquqini so‘rang.",
+    "signInWithServerAdministratorAccount": "Server administratori hisobi bilan tizimga kiring yoki boshqa administratordan kirish huquqini so‘rang.",
     "startAccountActionAgainGetNew": "Yangi havola olish uchun hisob amalini qaytadan boshlang.",
-    "startReplacementExportFromLatestWorkspace": "Eng so‘nggi ish maydonidan almashtiruvchi eksportni boshlang.",
+    "startReplacementExportFromLatestWorkspace": "Ish maydonining hozirgi holatidan yangi eksportni boshlang.",
     "storedBackupDidNotMatchVerified": "Saqlangan zaxira nusxasi tekshirilgan faylga mos kelmadi.",
     "submittedInformationDidNotMeetOperation": "Yuborilgan ma’lumotlar amal talablariga javob bermadi.",
     "tooManyRequestsLimited": "Juda ko‘p so‘rov yuborilgani uchun bu amal cheklangan.",
@@ -901,12 +906,12 @@
     "useAnotherSignInMethodOr": "Boshqa kirish usulidan foydalaning yoki bu provayderni keyinroq sinab ko‘ring.",
     "useResumableArchiveUploadSoProgress": "Saqlangan holatdan davom etish uchun arxivni to‘xtagan joyidan yuklash usulidan foydalaning.",
     "useResumableUploadSoProgressCan": "Saqlangan holatdan davom etish uchun to‘xtagan joyidan yuklash usulidan foydalaning.",
-    "waitForCompletionThenRetryDownload": "Tugashini kuting, so‘ng yuklab olishni qayta urinib ko‘ring.",
+    "waitForCompletionThenRetryDownload": "Tugashini kuting, so‘ng qayta yuklab oling.",
     "waitForOtherServerOperationFinish": "Boshqa server amali tugashini kuting, so‘ng qayta urinib ko‘ring.",
-    "waitForStorageReconciliationAdvanceThen": "Xotira yangilanishi uchun biroz kuting, so‘ng xuddi shu amalni qayta urinib ko‘ring.",
+    "waitForStorageReconciliationAdvanceThen": "Xotira yangilanishi uchun biroz kuting, so‘ng xuddi shu amalni qayta bajaring.",
     "waitMomentBeforeTryingAgain": "Qayta urinishdan oldin biroz kuting.",
     "workspaceChangedWhileExportRunning": "Eksport bajarilayotganda ish maydoni o‘zgardi.",
-    "youNotSignedInAndNo": "Tizimga kirmagansiz va hisob ma’lumotlari o‘zgartirilmagan.",
+    "youNotSignedInAndNo": "Siz tizimga kirmadingiz va hisob ma’lumotlari o‘zgartirilmadi.",
     "pageIsLocked": "Sahifa qulflangan, shuning uchun o‘zgartirish kiritib bo‘lmaydi.",
     "unlockPageThenTryAgain": "Sahifa menyusidan sahifani o‘zingiz uchun yoki hamma uchun qulfdan chiqaring, so‘ng qayta urinib ko‘ring.",
     "safeToRetryAfterUnlocking": "Sahifani qulfdan chiqargandan so‘ng qayta urinish xavfsiz.",
@@ -914,11 +919,11 @@
     "unlockDatabaseThenTryAgain": "Ma’lumotlar bazasini “Qulflangan” tugmasi orqali o‘zingiz yoki hamma uchun qulfdan chiqaring, so‘ng qayta urinib ko‘ring.",
     "databaseEditorsCanUnlock": "Faqat ma’lumotlar bazasini tahrirlay oladigan kishi uni qulfdan chiqara oladi.",
     "safeToRetryAfterDatabaseUnlocked": "Ma’lumotlar bazasi qulfdan chiqarilgandan so‘ng qayta urinish xavfsiz.",
-    "rowMoveNeedsFullAccess": "Uni ko‘chirish uchun unga to‘liq kirish huquqi, ko‘chiriladigan joyga esa tahrirlash huquqi kerak.",
-    "askFullAccessHolderToMoveIt": "Uni ko‘chirish uchun to‘liq ruxsatga ega odamdan so‘rang yoki o‘zingiz tahrirlay oladigan joyni tanlang.",
+    "rowMoveNeedsFullAccess": "Uni ko‘chirish uchun unga to‘liq ruxsat, ko‘chiriladigan joyga esa tahrirlash ruxsati kerak.",
+    "askFullAccessHolderToMoveIt": "Uni ko‘chirib berishni to‘liq ruxsatga ega odamdan so‘rang yoki o‘zingiz tahrirlay oladigan joyni tanlang.",
     "rowMoveRefusedUntilAccess": "Sizda o‘sha ruxsat bo‘lmaguncha uni ko‘chirish yana rad etiladi.",
     "otherWorkspaceCantMoveOrLink": "Elementlarni ish maydonlari o‘rtasida ko‘chirish yoki bog‘lash mumkin emas.",
-    "makeItAnewInThatWorkspace": "Uni o‘sha ish maydonida yarating va mazmunini ko‘chirib o‘tkazing. Butun sahifa «Ko‘chirish» oynasida ish maydonini tanlab, u yerga ko‘chiriladi yoki nusxalanadi.",
+    "makeItAnewInThatWorkspace": "Uni o‘sha ish maydonida yarating va mazmunini u yerga nusxalang. Butun sahifani esa “Ko‘chirish” oynasida ish maydonini tanlab, u yerga ko‘chirish yoki nusxalash mumkin.",
     "otherWorkspaceRefusedAgain": "Qayta urinish xuddi shu sabab bilan rad etiladi.",
     "destinationReadOnly": "U joylashtiriladigan sahifa faqat ko‘rish yoki izoh qoldirishga ruxsat beradi, shuning uchun uni tahrirlab bo‘lmaydi.",
     "chooseEditablePlaceOrAskEdit": "Tahrirlashingiz mumkin bo‘lgan joyni tanlang yoki o‘sha sahifaga tahrirlash ruxsatini so‘rang.",
@@ -942,12 +947,12 @@
     "sameMoveStopsAgain": "Xuddi shu ish maydonini yana ko‘chirish ham xuddi shu bosqichda to‘xtaydi.",
     "importFileDoesNotFitFormat": "Fayl Leafen o‘qiydigan formatga mos kelmaydi, shuning uchun hech narsa import qilinmadi.",
     "exportFileAgainToImport": "Faylni yaratilgan joyidan qayta eksport qiling, so‘ngra o‘sha faylni import qiling.",
-    "sameFileRefusedAgain": "Bir xil faylni qayta import qilib bo‘lmaydi.",
+    "sameFileRefusedAgain": "O‘sha faylni qayta import qilish natija bermaydi.",
     "pageBusyWithAnotherChange": "Bu sahifa boshqa o‘zgarish bilan band, shuning uchun uni bir oz vaqt tahrirlab bo‘lmaydi.",
     "tryAgainOnceThatChangeIsDone": "O‘sha o‘zgarish tugagach, qayta urinib ko‘ring.",
-    "importPageInTrash": "Joylashtiriladigan sahifa savatda, shuning uchun hech narsa import qilinmadi.",
+    "importPageInTrash": "Import qilinadigan kontent qo‘shiladigan sahifa savatda, shuning uchun hech narsa import qilinmadi.",
     "restorePageThenImportAgain": "Sahifani savatdan tiklang, so‘ng qayta import qiling.",
-    "importPageDeletedForGood": "Joylashtiriladigan sahifa butunlay o‘chirilgan, shuning uchun hech narsa import qilinmadi.",
+    "importPageDeletedForGood": "Import qilinadigan kontent qo‘shiladigan sahifa butunlay o‘chirilgan, shuning uchun hech narsa import qilinmadi.",
     "ownerBringsDeletedPageBack": "30 kun ichida ish maydoni egasi uni Xavfsizlik → Ma’lumotlarni saqlash bo‘limida tiklab olishi mumkin; so‘ng uni savatdan tiklang va qayta import qiling.",
     "importAgainOnceRestored": "Sahifa tiklanmaguncha qayta urinish ham uni import qilmaydi.",
     "pageInTrashCantChange": "Savatdagi sahifani tiklamaguncha o‘zgartirib bo‘lmaydi.",
@@ -958,9 +963,12 @@
     "lockChangedSince": "Sahifa shu orada boshqa joyda qulflangan yoki qulfdan ochilgan, shuning uchun bu yerda qilingan qulflash o‘zgarishi qo‘llanmadi.",
     "archiveChangedSince": "Sahifa shu orada boshqa joyda arxivlangan yoki arxivdan chiqarilgan, shuning uchun bu yerda qilingan o‘zgarish qo‘llanmadi.",
     "placeChangedSince": "Sahifa shu orada boshqa joyga ko‘chirilgan, shuning uchun bu yerda qilingan ko‘chirish qo‘llanmadi.",
-    "trashChangedSince": "Sahifa shu orada boshqa joyda Axlat qutisiga ko‘chirilgan yoki tiklangan, shuning uchun bu yerda qilingan o‘zgarish qo‘llanmadi.",
+    "trashChangedSince": "Sahifa shu orada boshqa joyda Savatga ko‘chirilgan yoki tiklangan, shuning uchun bu yerda qilingan o‘zgarish qo‘llanmadi.",
     "viewChangedSince": "Bu ko‘rinish shu orada boshqa joyda o‘chirilgan yoki xuddi shu sozlama o‘zgartirilgan, shuning uchun bu yerda qilingan o‘zgarish qo‘llanmadi.",
     "databaseItemGoneSince": "Bu ma’lumotlar bazasi elementi shu orada boshqa joyda butunlay o‘chirilgan yoki siz uchun yopilgan, shuning uchun bu yerda qilingan o‘zgarish qo‘llanmadi.",
+    "blockKindKept": "Sinxronlangan nusxalarda ko‘rinadigan yoki ichida fayl yoxud ma’lumotlar bazasi bor blok boshqa turga o‘tkazilsa, o‘sha kontentni yo‘qotardi, shuning uchun u o‘z holicha qoldirildi.",
+    "addBlockBelowInstead": "U yerda matn kerak bo‘lsa, uning ostiga yangi blok qo‘shing.",
+    "sameTurnIsRefusedAgain": "Shu blokda qayta urinish buni o‘zgartirmaydi.",
     "changeAgainAsItStands": "Hozirgi holatini tekshirib, agar hali ham xohlasangiz, uni qayta o‘zgartiring.",
     "tryAgainAsItStands": "Uni hozirgi holatidan qayta o‘zgartirish xavfsiz.",
     "tryAgainOnceDatabaseItemRestored": "Element tiklanmaguncha qayta urinish ish bermaydi.",
@@ -972,7 +980,7 @@
     "optionsInUseLeftOut": "Bu o‘zgarish sahifalar foydalanadigan variantlarni chiqarib tashlaydi.",
     "keepOptionsOrDeleteOneByOne": "O‘sha variantlarni saqlab qoling yoki ularni har bir variant menyusidan birma-bir o‘chiring.",
     "optionsRefusedUntilKeptOrDeleted": "Shu holicha qayta urinish xuddi shu sabab bilan rad etiladi.",
-    "providerEmailUnverified": "Kirish provayderi bu elektron pochta manzilini tasdiqlangan deb ko‘rsatmaydi.",
+    "providerEmailUnverified": "Kirish provayderi bu email manzilini tasdiqlangan deb ko‘rsatmaydi.",
     "providerEmailUnverifiedNext": "Administratoringizdan provayder uni tasdiqlangan deb yuborishini yoki sizni kompaniya katalogi orqali qo‘shishini so‘rang."
   }
 }

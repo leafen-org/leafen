@@ -9,3 +9,44 @@
 [data-theme="dark"] {
   --bg-tertiary: #383836;
 }
+
+/* The grounds a line is drawn in the tint of (globals.css: --border-subtle,
+   --border-default, --button-outline), for what sits under words, a key or
+   a mark: a key's chip, a workspace's letter, a round close, a reaction's or
+   an invitee's chip, a share row's tile. High contrast strengthens the lines
+   and leaves these as they are (contrast.css), so the words on them keep
+   their ground. */
+:root,
+[data-theme="light"] {
+  --bg-subtle: rgba(42, 28, 0, 0.07);
+  --bg-line-tone: #e6e5e3;
+  --bg-outline-tint: rgba(28, 19, 1, 0.11);
+}
+
+[data-theme="dark"] {
+  --bg-subtle: rgba(255, 255, 243, 0.082);
+  --bg-line-tone: #383836;
+  --bg-outline-tint: rgba(255, 255, 235, 0.1);
+}
+
+/* The strong grounds under white words or a white mark: a blue button, a
+   ticked box and a switch turned on, the featured app's green arrow. The
+   colour's own token (--accent-blue, --c-green) is for words, icons, lines,
+   dots and bars on the page's ground; the two are one colour in standard
+   contrast and part in dark high contrast, where words turn lighter and a
+   ground under white words must turn darker (contrast.css). */
+:root {
+  --accent-blue-ground: var(--accent-blue);
+  --green-ground: var(--c-green);
+}
+
+/* The sidebar search's ⌘K chip: a step lighter than --bg-subtle in the dark
+   theme, where the key's grey words would sink into it. */
+:root,
+[data-theme="light"] {
+  --search-key-bg: var(--bg-subtle);
+}
+
+[data-theme="dark"] {
+  --search-key-bg: var(--bg-outline-tint);
+}

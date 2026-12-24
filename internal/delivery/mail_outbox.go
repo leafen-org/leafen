@@ -15,7 +15,8 @@ import (
 const (
 	// MailLease is how long a turn holds a person's due mail while it sends
 	// it; a claim that lapses — the server stopped mid-send — returns it to
-	// the queue.
+	// the queue, or, where the mail server may have the mail, settles it
+	// (mail_ending.go).
 	MailLease = 2 * time.Minute
 	// MailBatch is the most items one mail carries: more due go in the next.
 	MailBatch = 20
@@ -49,6 +50,12 @@ type MailQueue struct {
 	// rather than people, invitations and notices, which keep queues of their
 	// own — and when the next of it falls due (-1 for none); nil for none.
 	Also func(ctx context.Context, now time.Time) (int64, error)
+	// Behind has its mail stand behind the server's own that can't wait, each
+	// item a mail of its own (mail_behind.go); nil for a service's notices.
+	Behind *MailBehind
+	// Placeless says its table keeps an item of no place (Queued.Place "")
+	// without one, its places being rows of the same file.
+	Placeless bool
 }
 
 // Letter is what a service makes of a person's due mail as it goes.
@@ -60,6 +67,12 @@ type Letter struct {
 	// Write is the one mail the rest become; it is asked only when some go
 	// and a mail server is set.
 	Write func(ctx context.Context) (Mail, error)
+	// Address is where a mail from behind that names no person goes.
+	Address string
+	// Unread is why a mail from behind couldn't be put together just now — a
+	// file of it not to be read —: it waits and is tried again as one the mail
+	// server refused, and holds up none of the others.
+	Unread error
 }
 
 // MailOutbox sends a service's mail: each person's due items as one mail.
@@ -69,6 +82,8 @@ type MailOutbox struct {
 	// settleHold is how long the write of what a mail server answered holds
 	// on: the time a claim keeps the mail.
 	settleHold time.Duration
+	// line is how mail from behind stands now, held with turnMu.
+	line mailLine
 
 	// turnMu keeps one turn at a time; wakeMu guards wake, which a turn
 	// under way never holds up.
@@ -123,7 +138,7 @@ func (outbox *MailOutbox) Queue(ctx context.Context, in Store, now int64, items 
 		}
 		rows = append(rows, queuedRow{ID: item.ID, Place: item.Place, UserID: recipient, Due: item.Due})
 	}
-	if err := insertQueued(ctx, store, outbox.table(), now, rows, true); err != nil {
+	if err := insertQueued(ctx, store, outbox.table(), now, rows, true, outbox.queue.Placeless); err != nil {
 		return err
 	}
 	if in == nil && len(items) > 0 {
@@ -152,11 +167,17 @@ func (outbox *MailOutbox) SkipPending(in Store, userID, reason string, now time.
 func (outbox *MailOutbox) Turn(ctx context.Context, now time.Time) (Turn, error) {
 	outbox.turnMu.Lock()
 	defer outbox.turnMu.Unlock()
+	if err := letGoOfTries(ctx, outbox.queue.Store, outbox.queue.Table, true); err != nil {
+		return Turn{Next: -1}, err
+	}
+	if outbox.queue.Behind != nil {
+		return outbox.turnBehind(ctx, now)
+	}
 	turn := Turn{Next: -1}
 	if err := outbox.releaseLapsedClaims(ctx, now); err != nil {
 		return turn, err
 	}
-	if err := outbox.prune(ctx, now); err != nil {
+	if err := outbox.prune(ctx, now.Add(-MailRetention)); err != nil {
 		return turn, err
 	}
 	recipients, err := outbox.dueRecipients(ctx, now, mailRecipientsPerTurn+1)
@@ -203,21 +224,29 @@ func (outbox *MailOutbox) Turn(ctx context.Context, now time.Time) (Turn, error)
 	return turn, errors.Join(turnErrors...)
 }
 
+// releaseLapsedClaims returns the mail of claims that lapsed to the queue, but
+// one whose end may have been sent, which is settled as of a fate unknown.
 func (outbox *MailOutbox) releaseLapsedClaims(ctx context.Context, now time.Time) error {
 	_, err := outbox.queue.Store.DB().NewQuery(`
 		UPDATE ` + outbox.table() + `
-		SET [[status]] = 'pending', [[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = {:now}
+		SET [[status]] = CASE [[error_code]] WHEN {:ending} THEN 'failed' ELSE 'pending' END,
+			[[attempts]] = [[attempts]] + ([[error_code]] = {:ending}),
+			[[settled_at]] = CASE [[error_code]] WHEN {:ending} THEN {:now} ELSE 0 END,
+			[[error_code]] = CASE [[error_code]] WHEN {:ending} THEN {:uncertain} ELSE [[error_code]] END,
+			[[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = {:now}
 		WHERE [[rowid]] IN (
 			SELECT [[rowid]] FROM ` + outbox.table() + `
 			INDEXED BY ` + outbox.index("claimed") + `
 			WHERE [[status]] = 'claimed' AND [[lease_until]] <= {:now}
 			ORDER BY [[lease_until]], [[notification_id]] LIMIT {:limit}
 		)
-	`).WithContext(ctx).Bind(dbx.Params{"now": now.UnixMilli(), "limit": CleanupLimit}).Execute()
+	`).WithContext(ctx).Bind(dbx.Params{
+		"now": now.UnixMilli(), "limit": CleanupLimit, "ending": MailEnding, "uncertain": MailUncertain,
+	}).Execute()
 	return err
 }
 
-func (outbox *MailOutbox) prune(ctx context.Context, now time.Time) error {
+func (outbox *MailOutbox) prune(ctx context.Context, before time.Time) error {
 	_, err := outbox.queue.Store.DB().NewQuery(`
 		DELETE FROM ` + outbox.table() + `
 		WHERE [[rowid]] IN (
@@ -227,7 +256,7 @@ func (outbox *MailOutbox) prune(ctx context.Context, now time.Time) error {
 			ORDER BY [[settled_at]], [[notification_id]] LIMIT {:limit}
 		)
 	`).WithContext(ctx).Bind(dbx.Params{
-		"before": now.Add(-MailRetention).UnixMilli(), "limit": CleanupLimit,
+		"before": before.UnixMilli(), "limit": CleanupLimit,
 	}).Execute()
 	return err
 }
@@ -292,7 +321,7 @@ func (outbox *MailOutbox) claim(ctx context.Context, userID string, now time.Tim
 	}
 	err := outbox.queue.Store.RunInTransaction(func(store Store) error {
 		if err := store.DB().NewQuery(`
-			SELECT [[notification_id]], [[workspace_id]], [[user_id]], [[attempts]]
+			SELECT [[notification_id]], COALESCE([[workspace_id]], '') AS [[workspace_id]], [[user_id]], [[attempts]]
 			FROM ` + outbox.table() + `
 			INDEXED BY ` + outbox.index("due") + `
 			WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:gather} AND [[user_id]] = {:userId}
@@ -366,12 +395,12 @@ func (outbox *MailOutbox) settle(
 
 // settleAfterSend settles items a mail server has taken, or may have, while
 // their claim keeps them: the write holds on through a busy store
-// (HoldAfterSend).
+// (HoldAfterSend), and is made though the server is stopping.
 func (outbox *MailOutbox) settleAfterSend(
 	ctx context.Context, lease string, rows []storedMail, status, code string, now time.Time,
 ) error {
 	return outbox.server.holdAfterSend(ctx, outbox.queue.Operation, now.Add(outbox.settleHold), func() error {
-		return outbox.settle(ctx, lease, rows, status, code, now)
+		return outbox.settle(context.WithoutCancel(ctx), lease, rows, status, code, now)
 	})
 }
 
@@ -392,7 +421,8 @@ func mailRetryDelay(attempt int) time.Duration {
 // send sends one person's claimed items as one mail. A person without an
 // address, or whose account may not act, gets none; the service drops what
 // no longer goes (Letter). Only a mail never sent is tried again, so a send
-// whose fate is unknown never repeats.
+// whose fate is unknown never repeats, the server gone as it went included
+// (mail_ending.go).
 func (outbox *MailOutbox) send(ctx context.Context, lease string, rows []storedMail, now time.Time) error {
 	if len(rows) == 0 {
 		return nil
@@ -456,15 +486,17 @@ func (outbox *MailOutbox) send(ctx context.Context, lease string, rows []storedM
 			return outbox.holdBack(ctx, lease, sending[0], settled, now)
 		}
 	}
-	outcome, sendErr := SendMail(mailServer, recipient, WriteMail(mailServer.Sender, recipient, mail))
+	outcome, sendErr := deliverQueued(ctx, mailServer, recipient, mail, func() error { return outbox.markEnding(ctx, lease) })
 	switch outcome {
 	case Accepted:
 		return outbox.settleAfterSend(ctx, lease, sending, "sent", "", now)
 	case Uncertain:
 		server.config.Log.Failed(outbox.queue.Operation, "delivery-uncertain", sendErr)
-		return outbox.settleAfterSend(ctx, lease, sending, "failed", "delivery_uncertain", now)
+		return outbox.settleAfterSend(ctx, lease, sending, "failed", MailUncertain, now)
+	case Stopped:
+		return errors.Join(sendErr, outbox.release(context.WithoutCancel(ctx), lease))
 	default:
 		server.config.Log.Failed(outbox.queue.Operation, "delivery-failed", sendErr)
-		return outbox.settle(ctx, lease, sending, "retry", "delivery_failed", now)
+		return outbox.settle(context.WithoutCancel(ctx), lease, sending, "retry", "delivery_failed", now)
 	}
 }

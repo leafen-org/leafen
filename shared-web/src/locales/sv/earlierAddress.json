@@ -1,0 +1,13 @@
+{
+  "stays": "Leafens adress har ändrats. Den här webbläsaren har fortfarande ändringar här som inte har skickats, så den blir kvar på den gamla adressen tills de har skickats.",
+  "opens": "Öppna {{part}}",
+  "pages": "Sidor",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Fortsätt utan dem",
+  "left": "Den här webbläsaren har fortfarande ändringar som inte har skickats på Leafens gamla adress, {{address}}. Öppna Leafen där för att skicka dem.",
+  "openEarlier": "Öppna den gamla adressen",
+  "leftInApp": "En del av det du skrev på Leafens gamla adress, {{address}}, har inte kunnat flyttas hit ännu. Appen försöker igen nästa gång den startas.",
+  "dismiss": "Stäng"
+}

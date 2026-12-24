@@ -13,7 +13,7 @@
   "codeKept": "Salvei este código em outro lugar que não este servidor",
   "show": "Exibir",
   "showNote": "Ele aparece apenas para você, desta vez. Seu agente nunca o vê.",
-  "ended": "Isto terminou. Peça ao seu agente para preparar novamente.",
+  "ended": "Esta etapa foi encerrada. Peça ao seu agente para prepará-la novamente.",
   "skip": "Não criar",
   "fields": {
     "s3AccessKey": "Chave de acesso",
@@ -27,7 +27,7 @@
     "placeSearchApiKeyId": "ID da chave de API da busca de locais",
     "proxyPassword": "Senha do proxy",
     "appSecret": "Valor secreto",
-    "standbyCode": "Código do servidor reserva",
+    "standbyCode": "Código do servidor de reserva",
     "secret": "Segredo",
     "tunnelToken": "Token do túnel",
     "backupOpener": "Código de recuperação ou senha",

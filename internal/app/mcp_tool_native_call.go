@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 )
@@ -90,6 +91,11 @@ func mcpNativeRefusalNamed(result nativeOperationResult, names mcpToolFieldNames
 		// had the call wait before any of it ran (memory_pressure.go): so is
 		// the agent, to call again shortly, as the app asks again.
 		return errMCPServerBusy
+	case answer.Error.Code == errorCodePageBusy && message == pageBusyMessage(pageBusyReplacing):
+		return mcpPageReplacing()
+	case answer.Error.Code == errorCodePageBusy:
+		// Its page held, as every tool says it (mcp_page_held.go).
+		return fmt.Errorf("%w: %s", errMCPPageBusy, message)
 	case result.Status >= 500:
 		return errMCPToolFailed
 	case message == "":

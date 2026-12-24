@@ -48,6 +48,32 @@ func notionPeopleValueHeld(app core.App, rowID, propertyID string) (map[string]a
 	return held, nil
 }
 
+// addNotionPeopleValueKept adds to held those of the named a move kept by name
+// in the workspace, so a value read from one row is written to another as it
+// read: they have no account, and the ID a value names them by is the only
+// one there is (2026-12-22: a lead read from one row was refused in the next
+// as "an invalid user"). Each is held as a move writes them, but for their
+// email, which the workspace keeps with their name.
+func addNotionPeopleValueKept(app core.App, workspaceID string, named []string, held map[string]any) error {
+	ids := []string{}
+	for _, id := range named {
+		if held[id] == nil && validImportedPeopleSourceID(id) {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	people, err := keptImportedPeople(app, workspaceID, ids)
+	if err != nil {
+		return err
+	}
+	for _, person := range people {
+		held[person.ID] = map[string]any{"id": person.ID, "userId": person.ID, "displayName": person.Name, "email": nil}
+	}
+	return nil
+}
+
 // notionPeopleValueItem is a person a value is written with: the record the
 // value holds them by, or their ID.
 func notionPeopleValueItem(held map[string]any, id string) any {

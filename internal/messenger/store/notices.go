@@ -137,12 +137,12 @@ func (store *Store) Spreads(ctx context.Context, limit int) ([]Spread, error) {
 }
 
 // EveryPostListeners are a conversation's people who hear of every post in
-// it: set so, or left at a default of every post; not muted at now; not its
-// author.
+// it: set so — for their phones alone too —, or left at a default of every
+// post; not muted at now; not its author.
 func (store *Store) EveryPostListeners(ctx context.Context, conversation, author, now int64) ([]int64, error) {
 	rows, err := store.db.QueryContext(ctx, `SELECT cm.user FROM conversation_members AS cm JOIN users AS u ON u.pk = cm.user
 		WHERE cm.conversation = ? AND cm.user != ? AND u.kind = 'person' AND u.deactivated_at IS NULL AND NOT `+mutedNow+`
-			AND (cm.notify = 'all' OR (cm.notify = 'default' AND (NOT EXISTS (SELECT 1 FROM user_prefs AS up
+			AND (cm.notify = 'all' OR cm.mobile_level = 'all' OR (cm.notify = 'default' AND (NOT EXISTS (SELECT 1 FROM user_prefs AS up
 				WHERE up.user = cm.user AND up.key = 'notify_default' AND up.value IN ('mentions', 'nothing'))
 				OR `+phoneHearsAll+`)))`,
 		conversation, author, now)
@@ -168,7 +168,8 @@ const phoneHearsAll = `(EXISTS (SELECT 1 FROM user_prefs WHERE user = cm.user AN
 
 // NoticeState is where a person stands with a conversation as a notice of
 // one of its messages falls due: in it or not, how far they read it (and
-// the message's thread), how they hear of it, and their default.
+// the message's thread), how they hear of it, what of that is set for it
+// apart from their own settings, and their default.
 type NoticeState struct {
 	Member bool
 	// Paused is whether their access to the organization is paused now.
@@ -178,19 +179,26 @@ type NoticeState struct {
 	Notify     string
 	MutedUntil int64
 	Default    string
+	NotifyApart
 }
 
 // Notice reads a person's NoticeState for a conversation and a thread (0
 // for none).
 func (store *Store) Notice(ctx context.Context, user, conversation, thread int64) (NoticeState, error) {
 	state := NoticeState{}
-	err := store.db.QueryRowContext(ctx, `SELECT cm.last_read, cm.notify, cm.muted FROM conversation_members AS cm
-		WHERE cm.conversation = ? AND cm.user = ?`, conversation, user).Scan(&state.LastRead, &state.Notify, &state.MutedUntil)
+	err := store.db.QueryRowContext(ctx, `SELECT cm.last_read, cm.notify, cm.muted, `+notifyApart+` FROM conversation_members AS cm
+		WHERE cm.conversation = ? AND cm.user = ?`, conversation, user).
+		Scan(append([]any{&state.LastRead, &state.Notify, &state.MutedUntil}, state.scan()...)...)
 	if err == sql.ErrNoRows {
 		return state, nil
 	}
 	if err != nil {
 		return state, err
+	}
+	// Taken out of every workspace, they hear of nothing: of a direct message,
+	// which they are still in, neither.
+	if away, err := store.TurnedAway(ctx, user); err != nil || away {
+		return NoticeState{}, err
 	}
 	state.Member = true
 	if err := store.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM conversations AS c JOIN org_members AS om ON om.org = c.org AND om.user = ?

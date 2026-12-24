@@ -192,7 +192,9 @@ restored only with the `leafen restore` command, into an empty data folder
    size.
 2. Press **Restore this backup** on the one you want, then **Restore**.
 
-Everything on the server goes back to that time. On Linux and macOS the
+Everything on the server goes back to that time, but for who manages an app
+that was passed on to someone: that stays as it was right before the restore
+([Who manages an app](apps.md#who-manages-an-app)). On Linux and macOS the
 server starts itself again and the page reloads. The desktop app's own server
 and a server on Windows restore the next time they start: on the desktop
 app's own server **Restart now**, beside the waiting restore, starts it again
@@ -296,9 +298,11 @@ leafen --dir=<new empty data folder> restore \
 names it. Start Leafen on that folder only once the command answers
 `"status":"restored"`; to put it at the old server's address and port, stop
 the old server first. Its next scheduled backup comes one interval after that
-first start, not at once. An encrypted backup takes its recovery code with
-`--recovery-code-file` or its password with `--password-file`; the command
-on the screen asks for the one its backups have. A backup on a
+first start, not at once. A large backup takes a while; every 15 seconds the
+command says on its error output how far it has got. An encrypted backup
+takes its recovery code with `--recovery-code-file` or its password with
+`--password-file`; the command on the screen asks for the one its backups
+have. A backup on a
 WebDAV server or in S3 storage is downloaded whole first, and a backup file
 takes the SHA-256 the page showed with `--sha256`
 ([Self-hosting: Restore](../self-hosting.md#restore)).
@@ -332,9 +336,18 @@ part way through going back, as their data would be left split between two
 places: a page moved to another workspace (its pages in one workspace, some of
 their blocks, comments or files in the other) and blocks moved to another page
 with a database among them (the database's rows and views on both pages).
-While going back keeps failing, the server holds their pages — they show as
-loading — and tries again every 5 minutes, so an update that fixes the cause
-brings them back by itself.
+While going back keeps failing, the server holds their pages and tries again
+every 5 minutes, so an update that fixes the cause brings them back by itself.
+Meanwhile the pages open for reading — in the app, over the API and to
+agents, in search and in exports — and take no changes: a row or a block made
+then would be left behind when the rest goes back. A band at the top of each
+says so, with what frees it, and any change to one is refused with the same
+words (423 `LEAFEN_PAGE_BUSY` over the API) — one made on another page too,
+such as a button that adds a row to the held database or a relation to one of
+its rows. An automation elsewhere that adds to it waits, and runs once it takes
+changes again; a form on it says it can't take responses right now, and opens
+again then. A database that was on its way may show only in part until it is
+whole again.
 
 Once one has failed for about a day without getting further, the server's
 administrators get a notice in their inbox, and **Moves stuck going back**
@@ -344,7 +357,7 @@ would stay if let go. For each, an administrator chooses:
 
 - **Keep waiting**: nothing changes; the page notes who chose it and when.
 - **Let go split**: a window shows again where the data would stay. Confirmed,
-  going back stops, the pages open again with their data split as shown, and
+  going back stops, the pages can be edited again with their data split as shown, and
   whoever opens one of them is told so in a band at its top, until they close
   it. This can't be undone.
 
@@ -375,11 +388,11 @@ the owner makes its first workspace, as on a new server.
 
 Only the server's owner resets it. They confirm with their password, or with a
 passkey where the account has no password, and type the server's name as the
-page shows it. An account with neither a password nor a passkey — as the
-desktop app's own owner, made with a name alone — types the server's name
-alone. An account with no password whose passkeys were all made at another
-address can't confirm here: set a password in **Settings → My account**, or
-open the server at the address the passkey was made at.
+page shows it. An owner who logs in with Google or a company account, with
+neither a password nor a passkey, logs in there again instead. An account with
+none of these — as the desktop app's own owner, made with a name alone — types
+the server's name alone. Passkeys made for an address the server no longer goes
+by can't confirm: set a password in **Settings → Account** first.
 
 Before anything is erased, the whole server is backed up automatically into
 the data folder's own backups folder, which the reset leaves alone. It shows on
@@ -402,6 +415,7 @@ to take it back.
 | Recovery code | 32 letters and digits | Shown once. |
 | Backup password | At least 12 characters | Not a common password. |
 | Undo a restore | 7 days | Or until the next scheduled backup succeeds, whichever is first. |
+| What a standby held before it took over | 30 days | Under **Earlier data set aside** in Restore and move, with **Delete**. Backups leave it. |
 | Backup from before the reset | The last reset's | Kept in the data folder until the next reset. |
 | Backup file | Kept on the server for 7 days | Restored only with `leafen restore`. |
 | Standby takeover | 30 seconds without the primary | Can be turned off; **Take over now** switches once the files on their way to the standby have come. |

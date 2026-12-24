@@ -1,11 +1,11 @@
 {
-  "partial": "Buradakı bəzi sənədlər yalnız qismən axtarılır.",
+  "partial": "Buradakı bəzi sənədlər yalnız qismən axtarılır",
   "searchPlaceholder": "{{workspace}} daxilində axtar…",
   "scope": {
     "label": "Bütün iş sahələri",
     "tip": "Üzv olduğunuz bütün iş sahələrində axtarın",
     "narrowed": "Filtr bu axtarışı yalnız bu iş sahəsi ilə məhdudlaşdırır",
-    "placeholder": "Bütün iş sahələrində axtarın…"
+    "placeholder": "Bütün iş sahələrində axtar…"
   },
   "quickFind": "Leafen-də axtar",
   "closeSearch": "Axtarışı bağla",
@@ -16,8 +16,8 @@
     "favorites": "Sevimlilər",
     "results": "Nəticələr"
   },
-  "searchingDetail": "Axtarılır...",
-  "searchingPageContent": "Səhifə məzmunu axtarılır...",
+  "searchingDetail": "Axtarılır…",
+  "searchingPageContent": "Səhifə məzmunu axtarılır…",
   "indexBacklog": "Bəzi son dəyişikliklər hələ indeksləşdirilir, ona görə də görünməyə bilər.",
   "noPagesFound": "Səhifə tapılmadı",
   "contentState": {
@@ -32,7 +32,7 @@
     "titleOnly": "Yalnız başlıq",
     "createdBy": "Yaradan",
     "teamspace": "Komanda sahəsi",
-    "in": "İçində",
+    "in": "Yer",
     "date": "Tarix",
     "sort": "Sırala",
     "count": "{{label}} · {{count}}",
@@ -42,17 +42,17 @@
     "show": "Filtrləri göstər",
     "hide": "Filtrləri gizlət",
     "add": "Filtr",
-    "inEmpty": "İçində",
+    "inEmpty": "Yer",
     "searchTeamspaces": "Komanda sahələrini axtar",
     "remove": "Çıxar",
     "clearChosen": "Təmizlə",
     "noPages": "Nəticə yoxdur",
-    "unchoose": "{{name}} çıxar",
+    "unchoose": "Çıxar: {{name}}",
     "sheet": "Filtrlər",
     "sortBy": "Sıralama"
   },
   "date": {
-    "today": "Bugün",
+    "today": "Bu gün",
     "week": "Son 7 gün",
     "month": "Son 30 gün",
     "reset": "Sıfırla",
@@ -63,8 +63,8 @@
   },
   "sort": {
     "best": "Ən yaxşı uyğunluqlar",
-    "edited_desc": "Son dəyişiklik: ən yenilər əvvəlcə",
-    "edited_asc": "Son dəyişiklik: ən köhnələr əvvəlcə",
+    "edited_desc": "Son redaktə: ən yenilər əvvəlcə",
+    "edited_asc": "Son redaktə: ən köhnələr əvvəlcə",
     "created_desc": "Yaradılma: ən yenilər əvvəlcə",
     "created_asc": "Yaradılma: ən köhnələr əvvəlcə"
   },
@@ -74,7 +74,7 @@
   "resultsHead": "Axtarış nəticələri",
   "resultsCount": "Axtarış nəticələri ({{count}})",
   "resultsCountMore": "Axtarış nəticələri ({{count}}+)",
-  "editedAt": "Dəyişdirilib {{time}}",
+  "editedAt": "Redaktə: {{time}}",
   "editedTime": {
     "now": "indicə",
     "minutes": "{{minutes}} dəq əvvəl",
@@ -91,7 +91,7 @@
   },
   "footer": {
     "openInNewTab": "Yeni tabda aç",
-    "commandSearch": "Komanda axtarışı",
+    "commandSearch": "Əmr axtarışı",
     "commandSearchEdit": "Qısayolu redaktə etmək üçün klikləyin",
     "commandSearchTipHeader": "Hər yerdə axtarış",
     "commandSearchTip": "Leafen kiçildilmiş olsa belə, istənilən vaxt axtarın: {{shortcut}} düymələrini basın və ya menyu çubuğundakı <icon></icon> ikonuna klikləyin."
@@ -102,11 +102,11 @@
   },
   "noResults": {
     "title": "Nəticə yoxdur",
-    "inTrash": "Axtardığınız şey silinmiş səhifələrdə ola bilər.",
+    "inTrash": "Axtardığınız şey silinmiş səhifələrdə ola bilər",
     "searchTrash": "Silinmiş səhifələrdə axtar"
   },
   "visits": {
-    "today": "Bugün",
+    "today": "Bu gün",
     "yesterday": "Dünən",
     "week": "Son 7 gün",
     "month": "Son 30 gün",

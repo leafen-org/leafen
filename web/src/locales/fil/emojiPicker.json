@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Isara ang icon picker",
     "label": "Pumili ng icon"
   },
   "tabs": {
@@ -18,17 +17,16 @@
     "searchLabel": "Maghanap ng icon",
     "randomLabel": "Random",
     "gridLabel": "Emoji",
-    "noResults": "Walang icon na tumutugma sa “{{query}}”. Sumubok ng ibang salita o burahin ang filter.",
+    "noResults": "Walang icon na tumutugma sa “{{query}}”. Sumubok ng ibang salita o i-clear ang filter.",
     "noMatches": "Walang resulta",
-    "clearFilter": "Burahin ang input",
     "skinTone": "Piliin ang kulay ng balat",
     "tones": {
       "0": "Default",
-      "1": "Maliwanag na balat",
-      "2": "Medyo maliwanag na balat",
-      "3": "Katamtamang balat",
-      "4": "Medyo madilim na balat",
-      "5": "Madilim na balat"
+      "1": "Light na kulay ng balat",
+      "2": "Medium-light na kulay ng balat",
+      "3": "Medium na kulay ng balat",
+      "4": "Medium-dark na kulay ng balat",
+      "5": "Dark na kulay ng balat"
     },
     "groups": {
       "recent": "Kamakailan",
@@ -37,10 +35,10 @@
       "nature": "Mga hayop at kalikasan",
       "food": "Pagkain at inumin",
       "activity": "Aktibidad",
-      "travel": "Paglalakbay at lugar",
+      "travel": "Paglalakbay at mga lugar",
       "objects": "Mga bagay",
       "symbols": "Mga simbolo",
-      "flags": "Mga bandila",
+      "flags": "Mga watawat",
       "custom": "Custom"
     },
     "groupsLabel": "Mga grupo ng emoji",
@@ -85,8 +83,8 @@
     }
   },
   "custom": {
-    "uploadFailed": "Hindi ma-upload ang larawang iyon.",
-    "added": "Naidagdag ang {{name}} sa iyong workspace.",
+    "uploadFailed": "Hindi ma-upload ang larawang iyon",
+    "added": "Naidagdag ang {{name}} sa iyong workspace",
     "addToLibrary": "Idagdag sa library ng emoji ng workspace",
     "back": "Bumalik",
     "link": {
@@ -101,20 +99,20 @@
     "add": {
       "button": "Magdagdag ng emoji",
       "title": "Magdagdag ng custom na emoji",
-      "hint": "Magagamit ng lahat sa workspace ang idaragdag mong emoji.",
+      "hint": "Magagamit ng lahat sa workspace ang idaragdag mong emoji",
       "upload": "Mag-upload ng larawan",
       "name": "Pangalan ng emoji",
-      "namePlaceholder": "magpakasaya-tayo",
+      "namePlaceholder": "masayang-munting-dahon",
       "cancel": "Kanselahin",
       "save": "I-save",
-      "preview": "Paunang tingin",
+      "preview": "Preview",
       "unreadable": "Hindi mabasa ang larawang ito.",
       "replace": "Palitan"
     },
     "edit": {
       "title": "I-edit ang custom na emoji"
     },
-    "deleted": "(binura)",
+    "deleted": "(na-delete)",
     "edited": "Na-edit na ang {{name}}"
   },
   "pageIconCard": {

@@ -8,10 +8,15 @@ import { forgetPageAccessWrittenDown } from "@/lib/pageAccessWrittenDown";
 import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
 import { logProductError } from "@/lib/safeErrorLog";
 import { countKeptTemplateDrafts, forgetTemplateDrafts, templateDraftsLockedAway } from "@/lib/templateDraftsKept";
-import { loadSession, otherSessions } from "@/lib/authSessionStore";
+import { loadSession, otherSessions, signInsUnread } from "@/lib/authSessionStore";
 import { forgetKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import { forgetKeptByServices, letGoOfEndedSignIns } from "../../../shared-web/src/keptByServices";
+import { accountsLeftHere, letAccountGo } from "../../../shared-web/src/leavingAccounts";
 import { forgetInTabs } from "@/lib/windowTab";
+import { changesLetGo } from "../../../shared-web/src/changesLetGo";
+import { OUTBOX_DATABASE_BOUNDS, unopenedOutbox } from "@/lib/outboxUnopened";
+import { serverScopedName } from "@/lib/serverOrigin";
+import { openTypedDrafts } from "@/lib/typedDrafts";
 
 // What this device keeps of an account once its sign-in ends: a sign-out by
 // hand and one the server made — the device signed out from another, the
@@ -43,7 +48,9 @@ async function forgetPageCopiesBut(userId: string, kept: ReadonlySet<string>): P
  * and what the services keep of it. With `keptPages`, as a sign-in the
  * server ended does: the copies of the pages named, which hold edits still to
  * send, stay, and the services' go as that sign-in's do
- * (letGoOfEndedSignInsInServices). Done once all of it has gone.
+ * (letGoOfEndedSignInsInServices). Done once all of it has gone; what a
+ * browser that doesn't answer keeps after a sign-out by hand goes as the next
+ * page starts (forgetCopiesLeftHere).
  */
 export function forgetAccountOnDevice(userId: string, keptPages?: ReadonlySet<string>): Promise<void> {
   const services = keptPages ? Promise.resolve() : forgetKeptByServices(userId).catch((error) => {
@@ -55,13 +62,43 @@ export function forgetAccountOnDevice(userId: string, keptPages?: ReadonlySet<st
   });
   forgetTemplateDrafts(userId);
   forgetKeptTeamspaces(userId);
-  const records = recordCache.clear(userId).catch(() => undefined);
-  // A shared device keeps no copy of the signed-out account's pages.
-  const pages = forgetPageCopiesBut(userId, keptPages ?? new Set()).catch((error) => {
-    logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.signOutForget" });
-  });
-  return Promise.all([services, records, pages]).then(() => undefined);
+  const copies = keptPages ? forgetCopies(userId, keptPages).then(() => undefined) : letAccountGo(userId, "pages", () => forgetCopies(userId));
+  return Promise.all([services, copies]).then(() => undefined);
 }
+
+// Its records and its page copies: whether they went.
+async function forgetCopies(userId: string, keptPages: ReadonlySet<string> = new Set()): Promise<boolean> {
+  const gone = await Promise.all([
+    recordCache.clear(userId).then(() => true, () => false),
+    // A shared device keeps no copy of the signed-out account's pages.
+    forgetPageCopiesBut(userId, keptPages).then(() => true, (error: unknown) => {
+      logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.signOutForget" });
+      return false;
+    }),
+  ]);
+  return gone.every(Boolean);
+}
+
+/** Tries again, as the app starts, what sign-outs by hand left here of the pages of accounts not signed in now (shared-web leavingAccounts.ts). */
+export function forgetCopiesLeftHere(): void {
+  takeOffChangesLetGo();
+  // Who is signed in isn't known yet: the next start tries.
+  if (signInsUnread()) return;
+  for (const userId of accountsLeftHere("pages", accountsSignedIn())) void letAccountGo(userId, "pages", () => forgetCopies(userId));
+}
+
+// Opens, as the app starts, the stores that still have what someone let go of as they signed out, which take it off as
+// they open (shared-web changesLetGo.ts): an account's own stores are opened by nothing else till it signs in again.
+function takeOffChangesLetGo(): void {
+  const here = serverScopedName(""), failed = (error: unknown) => logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.signOutDiscard" });
+  for (const { user, upTo, scope } of changesLetGo("changes")) {
+    if (scope === here) void unopenedOutbox({ bounds: OUTBOX_DATABASE_BOUNDS, scope, userId: user }).clear(upTo).catch(failed);
+  }
+  for (const { user, scope } of changesLetGo("typed")) if (scope === here) openTypedDrafts(user).openAhead();
+  if (changesLetGo("text").length || changesLetGo("older").length) void withNativeOfflineLegacyDatabase(async () => undefined).catch(failed);
+}
+
+const accountsSignedIn = () => [loadSession(), ...otherSessions()].flatMap((held) => held ? [held.user.id] : []);
 
 /**
  * Lets go of what the services keep here of accounts no longer signed in in
@@ -70,8 +107,7 @@ export function forgetAccountOnDevice(userId: string, keptPages?: ReadonlySet<st
  * service's screen was the one open counts too.
  */
 export function letGoOfEndedSignInsInServices(): void {
-  const signedIn = [loadSession(), ...otherSessions()].flatMap((held) => held ? [held.user.id] : []);
-  void letGoOfEndedSignIns(signedIn).catch((error) => {
+  void letGoOfEndedSignIns(accountsSignedIn()).catch((error) => {
     logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.endedSignInServices" });
   });
 }

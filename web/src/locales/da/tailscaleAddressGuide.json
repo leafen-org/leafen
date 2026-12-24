@@ -15,7 +15,7 @@
     },
     {
       "title": "Tillad den offentlige adresse",
-      "caption": "Derefter viser Leafen det trin, der tillader en offentlig adresse. I en browser trykker du på “Åbn Tailscale” for at åbne siden. På en telefon scanner du den nye QR-kode."
+      "caption": "Derefter viser Leafen det trin, der tillader en offentlig adresse. I en browser trykker du på ”Åbn Tailscale” for at åbne siden. På en telefon scanner du den nye QR-kode."
     },
     {
       "title": "Slå HTTPS og Funnel til",

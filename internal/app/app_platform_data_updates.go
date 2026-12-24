@@ -50,6 +50,7 @@ func loadAppDataSteps(app core.App, packageHash string, manifest appManifest) ([
 		if err != nil {
 			return nil, err
 		}
+		setup.ownWords(manifest.Slug)
 		steps = append(steps, setup.Steps...)
 	}
 	return steps, nil

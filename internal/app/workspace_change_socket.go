@@ -19,8 +19,9 @@ import (
 // {"layout":<revision>} when their sidebar layout changed and
 // {"people":true} when the workspace's People did, {"workspaces":true} when
 // a workspace of the person's was renamed or given another icon
-// (workspace_look_follow.go), {"server":true} to an administrator when the
-// server's settings changed (server_settings_follow.go), whose open settings
+// (workspace_look_follow.go), {"server":true} to an administrator (an SSO
+// connection's too) when the server's settings changed
+// (server_settings_follow.go), whose open settings
 // then read them again, {"apps":true} to everyone when the server's apps or
 // who may use them changed (apps_changed_follow.go), whose open app lists and
 // app places then read them again, {"standing":true} to everyone when whether
@@ -37,19 +38,26 @@ import (
 // revision, reads its workspaces again, or reads those pages again. Like a
 // page's socket it carries its token in a subprotocol (socket_sign_in.go),
 // opens only from the app's own pages, and counts toward the person's live
-// sockets (collaborationSocketsPerPerson).
+// sockets (collaborationSocketsPerPerson). As it opens it says what its
+// screen missed since it started, or since it last heard, where the screen
+// asks (workspace_change_missed.go, workspace_change_heard.go).
 
 const workspaceChangeSocketPath = "/workspaces/{workspaceId}/change-socket"
 
 // Its origin is checked before it opens, as a page socket's is.
-var workspaceChangeSocketUpgrader = websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }, Subprotocols: socketSubprotocols}
+// Of the subprotocols it agrees to, "leafen.missed" first: a screen that
+// offers it hears what it missed as it opens.
+var workspaceChangeSocketUpgrader = websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true },
+	Subprotocols: append([]string{socketMissedSubprotocol}, socketSubprotocols...)}
 
 func registerWorkspaceChangeSocketRoute(event *core.ServeEvent) {
+	keepMarksFromNow()
 	event.Router.GET(apiRoot+workspaceChangeSocketPath, serveWorkspaceChangeSocket)
 	registerServerSettingsFollow(event)
 }
 
 func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
+	asked := time.Now()
 	if !socketOriginAllowed(event.Request, socketOriginsOf(event.App)) {
 		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "This page can't open the workspace's changes.")
 	}
@@ -91,6 +99,9 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 	// two waits ends the next (workspacePageListWatch.hold).
 	waiter := watch.hold(workspaceID, user.Id)
 	defer watch.release(waiter)
+	if !tellMissedOnOpening(event.App, conn, watch, waiter, event.Request, asked) {
+		return nil
+	}
 	// The screen says only which pages' content its sidebar draws
 	// (workspace_change_graphs.go); a read ends when it closes.
 	conn.SetReadLimit(workspaceChangeSocketReadLimit)
@@ -117,18 +128,22 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 	// already told of, and never reached the open sidebar).
 	var seenByGuest *guestSeen
 	since, member := workspacePageListSince(event.App, user.Id, workspaceID)
+	// A screen that hears what it missed is told how far it has heard, with
+	// each word or, nothing changing, every so often alone (workspace_change_heard.go).
+	hears, heardLast := conn.Subprotocol() == socketMissedSubprotocol, time.Time{}
 	for ctx.Err() == nil {
 		started := time.Now()
 		var end workspacePageListWaitEnd
 		guestChanged := false
 		if member {
-			end = watch.waitHeld(ctx, event.App, waiter, since, true, 0, false, workspacePageListWaitLimit)
+			end = watch.waitHeld(ctx, event.App, waiter, since, true, 0, false, firstWaitShort(workspacePageListWaitLimit, hears && heardLast.IsZero()))
 		} else {
 			if seenByGuest == nil {
 				first := readGuestSeen(event.App, user.Id, workspaceID)
 				seenByGuest = &first
 			}
-			end, guestChanged = waitGuestWorkspaceChange(ctx, event.App, watch, waiter, seenByGuest)
+			end, guestChanged = waitGuestWorkspaceChange(ctx, event.App, watch, waiter, seenByGuest,
+				firstWaitShort(workspaceGuestNoticeWait, hears && heardLast.IsZero()))
 		}
 		if ctx.Err() != nil {
 			return nil
@@ -188,8 +203,17 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 			if end.sharing {
 				said["sharing"] = true
 			}
+			if hears {
+				said["heard"], heardLast = heardAt(end.at), end.at
+			}
 			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if err := conn.WriteJSON(said); err != nil {
+				return nil
+			}
+		} else if hears && end.at.Sub(heardLast) >= changeSocketHeardAlone {
+			heardLast = end.at
+			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			if err := conn.WriteJSON(map[string]string{"heard": heardAt(end.at)}); err != nil {
 				return nil
 			}
 		} else if time.Since(started) < time.Second {
@@ -204,6 +228,15 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 	return nil
 }
 
+// firstWaitShort is a wait's limit: none for a socket's first where its
+// screen is still to be told how far it has heard, which it then is at once.
+func firstWaitShort(limit time.Duration, first bool) time.Duration {
+	if first {
+		return 0
+	}
+	return limit
+}
+
 // waitGuestWorkspaceChange is a guest screen's wait: its notices and layout,
 // and what it may see there — the pages shared with it, and the workspace's
 // pages as its ten-second check followed them (its change snapshot). It ends
@@ -214,10 +247,10 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 // had (2026-11-11: with the socket open the guest's screen never asked, and
 // newly shared pages showed only after a reload).
 func waitGuestWorkspaceChange(
-	ctx context.Context, app core.App, watch *workspacePageListWatch, waiter *workspacePageListWaiter, seen *guestSeen,
+	ctx context.Context, app core.App, watch *workspacePageListWatch, waiter *workspacePageListWaiter, seen *guestSeen, limit time.Duration,
 ) (workspacePageListWaitEnd, bool) {
 	workspaceID, userID := waiter.workspaceID, waiter.userID
-	var end workspacePageListWaitEnd
+	end := workspacePageListWaitEnd{at: time.Now()}
 	// The access revision is read first: a change after it ends the wait,
 	// and one before it the snapshot read after it already holds.
 	access, accessErr := currentAccessRevision(app)
@@ -225,7 +258,7 @@ func waitGuestWorkspaceChange(
 		return end, true
 	}
 	// dropped read: unread, the guest's list is taken as unreadable and read again at the next change
-	end = watch.waitHeld(ctx, app, waiter, 0, false, access, accessErr == nil, workspaceGuestNoticeWait)
+	end = watch.waitHeld(ctx, app, waiter, 0, false, access, accessErr == nil, limit)
 	if ctx.Err() != nil {
 		return end, false
 	}

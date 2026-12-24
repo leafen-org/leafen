@@ -5,7 +5,7 @@
   "showPreview": "Previzualizează",
   "hidePreview": "Ascunde previzualizarea",
   "addRule": "Adaugă o regulă nouă",
-  "searchProperties": "Caută tipuri de proprietăți…",
+  "searchProperties": "Caută tipuri de proprietate…",
   "close": "Închide",
   "defaultTitle": "Acces implicit",
   "defaultDescription": "Se aplică tuturor persoanelor, agenților și conexiunilor",
@@ -80,12 +80,15 @@
     "view_property": "Poate vedea doar proprietatea",
     "view_propertyDescription": "Vizualizează proprietatea, dar nu și valorile ei",
     "none": "Fără acces",
-    "noneDescription": "Nu poți vedea proprietatea sau valorile ei",
+    "noneDescription": "Nu poate vedea proprietatea sau valorile ei",
     "viewPersonProperty": "Poate vedea doar valorile",
     "viewPersonPropertyDescription": "Vizualizează valorile acestei proprietăți",
     "nonePersonProperty": "Fără acces",
-    "nonePersonPropertyDescription": "Nu poți vedea valorile proprietății"
+    "nonePersonPropertyDescription": "Nu poate vedea valorile proprietății"
   },
   "principalsLoadFailed": "Nu s-au putut încărca grupurile și aplicațiile",
-  "previewFailed": "Nu s-a putut încărca previzualizarea."
+  "previewFailed": "Nu s-a putut încărca previzualizarea.",
+  "holdersNamedMore_one": "{{names}} și încă {{count}}",
+  "holdersNamedMore_few": "{{names}} și încă {{count}}",
+  "holdersNamedMore_other": "{{names}} și încă {{count}}"
 }

@@ -15,16 +15,16 @@ import (
 	"leafen.org/leafen/internal/servedfiles"
 )
 
-// A person's name in their own voice, as Slack's profile "이름 기록": a
-// recording of at most ten seconds, kept in the messenger's file area as
-// the photo is, served at an address no one can guess and shown on the
-// profile as a button that plays it. users.setNameRecording puts one on
-// (the sound as "file", how long it lasts in milliseconds as "duration" and
-// its loudness along it as "samples"), users.deleteNameRecording takes it
-// off; each change goes to the workspace as user_change.
+// A person's name in their own voice, on their profile: a recording of at most
+// ten seconds, kept in the messenger's file area as the photo is, served at an
+// address no one can guess and shown on the profile as a button that plays it.
+// users.setNameRecording puts one on (the sound as "file", how long it lasts in
+// milliseconds as "duration" and its loudness along it as "samples"),
+// users.deleteNameRecording takes it off; each change goes to the workspace as
+// user_change.
 
 const (
-	// nameRecordingLongest is the longest a recording lasts, as Slack's.
+	// nameRecordingLongest is the longest a recording lasts.
 	nameRecordingLongest = 10_000
 	// nameRecordingMost is the most a recording's file may weigh: ten
 	// seconds of sound well past any browser's recorder.
@@ -32,20 +32,23 @@ const (
 )
 
 func (w *web) registerNameRecordings(api *slackapi.API) {
-	api.Handle("users.setNameRecording", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: nameRecordingMost + 64<<10, Run: w.setNameRecording})
-	api.Handle("users.deleteNameRecording", changing(w.deleteNameRecording))
+	api.Handle(usersSetNameRecordingMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: nameRecordingMost + 64<<10, Run: w.setNameRecording})
+	api.Handle(usersDeleteNameRecordingMethod, changing(w.deleteNameRecording))
 }
 
 // nameRecordingObject is a profile's recording as its profile object
 // carries it, nil for none.
-func nameRecordingObject(recording store.NameRecording) map[string]any {
+func nameRecordingObject(recording store.NameRecording) *nameRecordingWire {
 	if recording.Key == "" {
 		return nil
 	}
 	_, name, _ := strings.Cut(recording.Key, "/")
 	samples := []int{}
 	_ = json.Unmarshal([]byte(recording.Shape), &samples)
-	return map[string]any{"url": Prefix + "name-recordings/" + name, "duration": recording.Duration, "samples": samples}
+	if samples == nil {
+		samples = []int{}
+	}
+	return &nameRecordingWire{URL: Prefix + "name-recordings/" + name, Duration: recording.Duration, Samples: samples}
 }
 
 // soundKind says what kind of sound a file's first bytes begin, from the
@@ -158,7 +161,7 @@ func (w *web) changeNameRecording(ctx context.Context, me caller, recording stor
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"name_recording": nameRecordingObject(person.Profile.NameRecording)}, nil
+	return slackapi.Answer(nameRecordingAnswer{NameRecording: nameRecordingObject(person.Profile.NameRecording)}), nil
 }
 
 // dropNameRecording lets a stored recording nobody has any more go.

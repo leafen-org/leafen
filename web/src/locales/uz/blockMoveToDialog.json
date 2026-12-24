@@ -1,8 +1,8 @@
 {
   "title": "Blokni ko‘chirish",
   "search": {
-    "label": "Ko‘chirish manzillarini qidirish",
-    "placeholder": "Sahifani ko‘chirish…"
+    "label": "Ko‘chiriladigan joyni qidirish",
+    "placeholder": "Sahifa qayerga ko‘chirilsin…"
   },
   "dialog": {
     "closeLabel": "Ko‘chirish oynasini yopish"

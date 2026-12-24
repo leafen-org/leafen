@@ -109,6 +109,9 @@ type storedBootstrapPage struct {
 	// not, whose ID its address names (fullPageDatabaseBlockSQL).
 	DatabaseBlockID string `db:"database_block_id"`
 	HasContent      bool   `db:"has_content"`
+	// HoldsNothing is what its rows say of a page in the trash holding
+	// nothing, which the trash's list leaves out (page_trash_holds_nothing.go).
+	HoldsNothing int `db:"holds_nothing"`
 	// WikiRevision is a page's own, which a page that was a wiki keeps, so
 	// the next change to its wiki state starts from it.
 	WikiRevision int `db:"wiki_revision"`

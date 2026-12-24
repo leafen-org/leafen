@@ -84,6 +84,8 @@ type myTasksDueTarget struct {
 	workspace workspaceAuthorization
 	only      []string
 	everyone  bool
+	// picked are the workspace's My tasks sources, which mark its tasks.
+	picked map[string]bool
 }
 
 // myTasksByDue is what a read by when tasks are due found: each kind's

@@ -15,7 +15,6 @@ import (
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/listdoc"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -74,7 +73,7 @@ func (w *web) listsVersions(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, err
 	}
 	list, err := w.versionObjects(ctx, open.me, versions)
-	return slackapi.Result{"versions": list}, err
+	return slackapi.Answer(listVersionsAnswer{Versions: list}), err
 }
 
 func (w *web) listVersion(ctx context.Context, call *slackapi.Call, least string) (openList, store.ListState, error) {
@@ -100,7 +99,7 @@ func (w *web) listsVersion(ctx context.Context, call *slackapi.Call) (slackapi.R
 		return nil, err
 	}
 	docs = slices.DeleteFunc(docs, func(item listdoc.Item) bool { return item.Archived })
-	return slackapi.Result{"title": state.Title, "schema": state.List.Columns, "views": state.List.Views, "todo_mode": state.List.Tasks, "items": docs}, nil
+	return slackapi.Answer(listVersionAnswer{Title: state.Title, Schema: state.List.Columns, Views: state.List.Views, TodoMode: state.List.Tasks, Items: docs}), nil
 }
 
 // listsRestore puts a list back as one of its versions kept it, as an edit
@@ -130,13 +129,13 @@ func (w *web) listsRestore(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	w.tellWatching(ctx, open.me, open.file, realtime.Event{"type": "list_changed", "list_id": open.file.ID, "whole": true})
+	w.tellWatching(ctx, open.me, open.file, listEvent(listChangedEventWire{Type: listChangedEvent, ListID: open.file.ID, Whole: true}))
 	return slackapi.Result{}, nil
 }
 
-// A list is written out as Slack's: the call starts it and answers a job,
-// and the job its address, signed for a while for the one who asked. Ours
-// is written as its address is read, so every job is done.
+// A list is written out as the Web API writes one: the call starts it and
+// answers a job, and the job its address, signed for a while for the one who
+// asked. Ours is written as its address is read, so every job is done.
 
 func (w *web) listsDownloadStart(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	if _, err := w.list(ctx, call, "list_id", "read"); err != nil {
@@ -146,7 +145,7 @@ func (w *web) listsDownloadStart(ctx context.Context, call *slackapi.Call) (slac
 		return nil, err
 	}
 	job, err := ids.Named(exportJob, 10)
-	return slackapi.Result{"job_id": job}, err
+	return slackapi.Answer(listDownloadStartAnswer{JobID: job}), err
 }
 
 func exportFormat(call *slackapi.Call) (string, error) {
@@ -178,7 +177,7 @@ func (w *web) listsDownloadGet(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"status": "COMPLETED", "download_url": address}, nil
+	return slackapi.Answer(listDownloadAnswer{Status: "COMPLETED", DownloadURL: address}), nil
 }
 
 // exportJob begins the ID of a job writing a list out.
@@ -271,7 +270,11 @@ func (w *web) serveList(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 	if format == "json" {
-		items := itemObjects(file.ID, open.list.Columns, docs)
+		// Written out as a file, each item takes its thread and files beside it.
+		items := []map[string]any{}
+		for _, record := range itemObjects(file.ID, open.list.Columns, docs) {
+			items = append(items, slackapi.Fields(record))
+		}
 		if err := w.exportBesides(ctx, open, items, with); err != nil {
 			http.Error(response, "service_unavailable", http.StatusServiceUnavailable)
 			return
@@ -354,5 +357,5 @@ func (w *web) listsImport(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"list_id": file.ID}, nil
+	return slackapi.Answer(listImportAnswer{ListID: file.ID}), nil
 }

@@ -513,6 +513,13 @@
           "goType": "string",
           "tsType": "string",
           "optional": true
+        },
+        {
+          "goName": "LinkedTabsLeftOut",
+          "jsonName": "linkedTabsLeftOut",
+          "goType": "int",
+          "tsType": "number",
+          "optional": true
         }
       ]
     }

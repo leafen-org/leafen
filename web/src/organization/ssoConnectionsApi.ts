@@ -26,7 +26,7 @@ import type {
   EnterpriseOperationContext,
 } from "@/lib/enterpriseSettingsAdapter";
 import type { Session } from "@/types";
-import { emailListRefusal } from "./ssoEmailListRefusal";
+import { type EmailListChange, emailListRefusal } from "./ssoEmailListRefusal";
 
 // The server's single sign-on (internal/app/sso_connections.go): its SSO
 // connections — each a SAML setting, the domains it signs in and a SCIM
@@ -49,9 +49,11 @@ export const ssoConnectionsApi = {
   rename: (session: Session, connectionId: string, name: string) =>
     request<{ id: string; name: string }>(connectionPath(connectionId), json("PATCH", { name }), session),
   remove: (session: Session, connectionId: string) => request<void>(connectionPath(connectionId), { method: "DELETE" }, session),
-  setAdministrators: (session: Session, connectionId: string, emails: string[]) =>
-    request<{ administrators: SSOConnectionAdministrator[] }>(`${connectionPath(connectionId)}/administrators`, json("PUT", { emails }), session)
-      .catch((error: unknown) => { throw emailListRefusal(error, emails, "administrators"); }),
+  // Who the save puts on the list and takes off it; whoever else another
+  // administrator changed meanwhile stays as they left it.
+  setAdministrators: (session: Session, connectionId: string, change: EmailListChange) =>
+    request<{ administrators: SSOConnectionAdministrator[] }>(`${connectionPath(connectionId)}/administrators`, json("PUT", change), session)
+      .catch((error: unknown) => { throw emailListRefusal(error, change.add, "administrators"); }),
   dismissNotice: (session: Session, noticeId: string) =>
     request<void>(`/admin/sso/notices/${encodeURIComponent(noticeId)}/dismiss`, { method: "POST" }, session),
   addDomain: (session: Session, domain: string, connectionId: string) =>
@@ -62,8 +64,8 @@ export const ssoConnectionsApi = {
   removeDomain: (session: Session, domain: string) => request<void>(domainPath(domain), { method: "DELETE" }, session),
   listGroups: (session: Session, connectionId: string, signal?: AbortSignal) =>
     request<CompanyGroupList>(`/admin/sso/company-groups?connection=${encodeURIComponent(connectionId)}`, { signal }, session),
-  // Every one of the group's people, a window at a time to the last: what
-  // the members dialog holds is saved whole as the group's list.
+  // Every one of the group's people, a window at a time to the last: the
+  // members dialog shows them all and saves the lines changed in it.
   readGroupMembers: async (session: Session, groupId: string, signal?: AbortSignal) => {
     const people: SSOConnectionAdministrator[] = [];
     let cursor = "";
@@ -85,9 +87,9 @@ export const ssoConnectionsApi = {
     request<CompanyGroup>(`${connectionPath(connectionId)}/company-groups`, json("POST", { name }), session),
   renameGroup: (session: Session, groupId: string, name: string) => request<CompanyGroup>(groupPath(groupId), json("PATCH", { name }), session),
   removeGroup: (session: Session, groupId: string) => request<void>(groupPath(groupId), { method: "DELETE" }, session),
-  setGroupMembers: (session: Session, groupId: string, emails: string[]) =>
-    request<CompanyGroup>(`${groupPath(groupId)}/members`, json("PUT", { emails }), session)
-      .catch((error: unknown) => { throw emailListRefusal(error, emails, "group"); }),
+  setGroupMembers: (session: Session, groupId: string, change: EmailListChange) =>
+    request<CompanyGroup>(`${groupPath(groupId)}/members`, json("PUT", change), session)
+      .catch((error: unknown) => { throw emailListRefusal(error, change.add, "group"); }),
 };
 
 /**
@@ -132,7 +134,7 @@ export function createConnectionIdentityService(session: Session): EnterpriseIde
     return connectionIdentitySnapshot(connection, snapshot.domains, 0).saml;
   };
   return {
-    updateSAML: async (context, input: SAMLConfigurationInput) => {
+    updateSAML: async (context, input: Partial<SAMLConfigurationInput>) => {
       await request<SAMLProvider>(`${connectionPath(context.organizationId)}/saml`, json("PUT", input, context.signal), session);
       return saml(context);
     },

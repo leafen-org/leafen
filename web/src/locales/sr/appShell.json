@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Није могуће копирати линк",
   "skipToMain": "Прескочи на главни садржај",
-  "navigationComplete": "Прешли сте на {{destination}}",
+  "navigationComplete": "Отворено: {{destination}}",
   "route": {
     "trash": "Корпа",
     "settings": "Подешавања",
@@ -11,12 +11,12 @@
     "notFound": "Страница није пронађена"
   },
   "developerBar": {
-    "label": "Развојна трака",
+    "label": "Трака за програмере",
     "user": "Корисник",
     "workspace": "Радни простор",
     "page": "Страница",
-    "copy": "Копирај ID ({{id}})",
-    "hide": "Сакриј развојну траку"
+    "copy": "Копирај ИД ({{id}})",
+    "hide": "Сакриј траку за програмере"
   },
   "closeSidebar": "Затвори бочну траку"
 }

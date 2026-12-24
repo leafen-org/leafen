@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/outbound"
 )
@@ -84,7 +85,7 @@ func (manifest Manifest) hook(key string) (hookPart, bool) {
 
 // receiveHook takes an outside service's call: POST /a/<slug>/_/hooks/<key>.
 func (service *Service) receiveHook(response http.ResponseWriter, request *http.Request) {
-	ctx, now := request.Context(), time.Now()
+	ctx, now := request.Context(), appNow()
 	app, held := service.app(request.PathValue("slug"))
 	hook, declared := hookPart{}, false
 	if held {
@@ -98,6 +99,12 @@ func (service *Service) receiveHook(response http.ResponseWriter, request *http.
 		refuse(response, http.StatusServiceUnavailable, "hook_stopped", "The app is stopped; send it again later.")
 		return
 	}
+	// Kept in platform.db until its action runs: not under the apps' disk line (disk_room.go).
+	if service.diskLow() {
+		response.Header().Set("Retry-After", "300")
+		refuse(response, http.StatusServiceUnavailable, reasonDiskLow, errDiskLow.Message)
+		return
+	}
 	body, err := io.ReadAll(io.LimitReader(request.Body, outbound.HookBodyBytes+1))
 	if err != nil || len(body) > outbound.HookBodyBytes {
 		refuse(response, http.StatusRequestEntityTooLarge, "hook_too_large", "A webhook's body is at most 1 MB.")
@@ -109,7 +116,7 @@ func (service *Service) receiveHook(response http.ResponseWriter, request *http.
 		service.checks.Unseal != nil {
 		secret, _ = service.checks.Unseal(sealed)
 	}
-	delivery, ok := outbound.VerifyHook(request, body, hook.Verify, secret, now)
+	delivery, ok := outbound.VerifyHook(request, body, hook.Verify, secret, time.Now())
 	if !ok {
 		refuse(response, http.StatusUnauthorized, "hook_refused", "The call doesn't carry the webhook's secret.")
 		return
@@ -244,17 +251,19 @@ func (service *Service) adminHook(response http.ResponseWriter, request *http.Re
 		refuse(response, http.StatusBadRequest, "hook_invalid", "The app has no such webhook.")
 		return
 	}
+	was := service.stood(request.Context(), `SELECT 1 FROM hook_secrets WHERE app_id = ? AND key = ?`, app.manifest.ID, hook.Key)
 	secret := hookID() + hookID()
 	sealed, err := service.checks.Seal(secret)
 	if err == nil {
 		_, err = service.db.ExecContext(request.Context(), `INSERT INTO hook_secrets (app_id, key, sealed, made_by, made_at) VALUES (?, ?, ?, ?, ?)
 			ON CONFLICT (app_id, key) DO UPDATE SET sealed = excluded.sealed, made_by = excluded.made_by, made_at = excluded.made_at`,
-			app.manifest.ID, hook.Key, sealed, identity.UserID, stamp(time.Now()))
+			app.manifest.ID, hook.Key, sealed, identity.UserID, stamp(appNow()))
 	}
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "hook_unsaved", "The secret wasn't made.")
 		return
 	}
+	service.notedGiven(request.Context(), identity.UserID, account.AppHookSecret, app, calledIn(hook.Name, hook.Key), was, true)
 	address := ""
 	if views := service.hooksOf(request, app, service.language(request.Context(), identity.UserID)); len(views) > 0 {
 		for _, view := range views {

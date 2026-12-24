@@ -1,14 +1,14 @@
 /* The page dimmed at once while one of the drive's dialogs comes in its frame (DriveDialog.tsx), the frame unseen till
    the dialog shows: the same scrim as the dialog's own in the frame, which takes its place. A spinner in its middle says
-   it is coming where that takes more than a moment, as the original's dialog says it with its own. */
+   it is coming where that takes more than a moment. */
 .drive-wait { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--drive-scrim); outline: none; }
 .drive-wait-spinner { width: 28px; height: 28px; box-sizing: border-box; border: 3px solid var(--accent); border-block-start-color: transparent;
   border-radius: 50%; animation: drive-wait-turn 1s linear infinite, drive-wait-later 1ms 100ms both; }
 @keyframes drive-wait-turn { to { transform: rotate(360deg); } }
 @keyframes drive-wait-later { from { visibility: hidden; } }
 .drive-frame[data-waiting], .drive-pane[data-waiting] { visibility: hidden; }
-/* A pane's place says it is coming the same way till the pane shows (DrivePane.tsx): its frame fills it, or, loaded
-   ahead, lies over it. */
+/* A pane's place says it is coming the same way till the pane shows (DrivePane.tsx): its frame lies over the page, cut to
+   that place but while a window opened in it, or what goes past its sides, has the page. */
 .drive-pane-place { position: relative; display: grid; place-items: center; }
-.drive-pane-place > iframe { position: absolute; inset: 0; border: 0; }
-.drive-pane-over { position: fixed; z-index: 1; }
+.drive-pane.drive-pane-over { position: fixed; inset: 0; z-index: 1; border: 0; background: transparent; clip-path: inset(var(--pane, 0)); }
+.drive-pane.drive-pane-over[data-past] { z-index: 35; clip-path: none; }

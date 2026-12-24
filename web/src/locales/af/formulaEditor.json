@@ -1,13 +1,12 @@
 {
   "title": "Wysig formule",
-  "helperToggle": "Wissel formule-assistent",
+  "helperToggle": "Wys of versteek formule-assistent",
   "discard": "Verwerp alle veranderinge",
   "placeholder": "Jou formule",
   "preview": "Voorskou:",
   "previewSearch": "Soek",
   "pickPreview": "Kies bladsy",
   "previewSheetTitle": "Voorskou van ’n bladsy se formule-uitslag",
-  "noRows": "Geen bladsye om te voorskou nie",
   "syntaxCheck": "Sintaksisvalidasie",
   "valid": "Geldig",
   "noResult": "Geen resultate",
@@ -55,7 +54,7 @@
     "url": "URL-eienskap.",
     "email": "E-pos-eienskap.",
     "phone": "Telefoonnommer-eienskap.",
-    "relation": "Verwantskap-eienskap, lys.",
+    "relation": "Relasie-eienskap, lys.",
     "rollup": "Rollup-eienskap.",
     "unique_id": "ID-eienskap.",
     "created_time": "Skeppingstyd-eienskap.",
@@ -96,12 +95,12 @@
     "noArguments": "{{name}}() neem geen waardes nie, dus kan dit nie ná 'n waarde gebruik word nie.",
     "identifierExpected": "Hier hoort 'n naam te wees.",
     "roundNonInteger": "Afrunding vereis ’n heelgetal as aantal desimale plekke, nie {{precision}} nie.",
-    "roundTooManyPlaces": "Afrunding stop by 12 desimale plekke, so {{precision}} sal nie werk nie.",
+    "roundTooManyPlaces": "Afrunding stop by 12 desimale plekke, dus sal {{precision}} nie werk nie.",
     "toNumberList": "’n Lys kan nie in toNumber() ingaan nie; gebruik first() of at() vir een item, of map() vir elke item.",
     "durationUnit": "“{{unit}}” is nie ’n tydeenheid wat {{name}}() ken nie.",
     "workdayCalendar": "“{{calendar}}” is nie ’n kalender wat {{name}}() ken nie. Leafen het: {{calendars}}.",
     "numberFormat": "Ongeldige getalformaat “{{format}}”.",
-    "unsafePattern": "Reguliere uitdrukkings kan nie ’n groep herhaal wat reeds herhaal nie, soos (a+)+.",
+    "unsafePattern": "Regulêre uitdrukkings kan nie ’n groep herhaal wat reeds herhaal nie, soos (a+)+.",
     "libraryCall": "{{name}}() kon nie uitgevoer word nie.",
     "cycle": "Hierdie formule lees uiteindelik homself en kan dus nie ’n waarde bereken nie."
   },
@@ -237,7 +236,7 @@
     "date": "lys van datums",
     "person": "lys van persone",
     "page": "lys van bladsye",
-    "block": "lys blokke",
+    "block": "lys van blokke",
     "list": "lys van lyste"
   }
 }

@@ -1,7 +1,7 @@
-// A kind's home, /office/<kind>: the original's — the main menu between the
-// kinds, a search of the kind's files, a strip to start a new file, which the
-// person may put away, and the kind's recent files, by owner and order, as
-// cards or a list, with a window to open any other file.
+// A kind's home, /office/<kind>: the main menu between the kinds, a search of
+// the kind's files, a strip to start a new file, which the person may put away,
+// and the kind's recent files, by owner and order, as cards or a list, and a
+// window to open any other file.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { EarlyAccess } from "@leafen/shared-web/earlyAccess";
@@ -19,12 +19,14 @@ import { spokenBundle, t, type MessageKey } from "./i18n";
 import { editorAddress, homeAddress, homeKinds, homeOf, kindInfo, type HomeKind } from "./kinds";
 import { toastFor } from "./motion";
 import {
-  AdminIcon, AppsIcon, ArrowLeftIcon, BulletListIcon, CaretDownIcon, CloseIcon, EditIcon, FolderOpenIcon, GridIcon, MenuIcon, MoreVerticalIcon, OnDeviceIcon, OpenInNewIcon, PeopleIcon, PlusIcon,
+  AdminIcon, AppsIcon, ArrowLeftIcon, BulletListIcon, CaretDownIcon, CloseIcon, EditIcon, FileIcon, FolderOpenIcon, GridIcon, MenuIcon, MoreVerticalIcon, OnDeviceIcon, OpenInNewIcon,
+  PeopleIcon, PlusIcon,
   HelpIcon, RobotIcon, SearchIcon, SettingsIcon, SortIcon, TrashIcon,
 } from "@leafen/shared-web/icons";
 import { RenameDialog, TrashDialog } from "./HomeDialogs";
 import { HomeSettings } from "./HomeSettings";
 import { useFollowedList } from "./homeFollow";
+import { useGoneUnder, useLastUnder } from "./goneUnder";
 import { ListEnd, usePages } from "./listPages";
 import { Menu, type MenuItem } from "./Menu";
 import { copyOfTemplate } from "./organization";
@@ -37,6 +39,7 @@ import { readAhead } from "./read";
 import { PagePicture } from "./PagePicture";
 import { periodOf, shownTime } from "./times";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
+import { putInWith } from "@leafen/shared-web/workbookLocale";
 import { Refusal, saidOf } from "./refusals";
 
 const orders: { order: Order; label: MessageKey }[] = [
@@ -53,8 +56,7 @@ const owners: { owner: Owner; label: MessageKey }[] = [
 
 /**
  * The office's chapter of Leafen's guide, where the main menu's help line
- * goes (as the original's goes to its help center): Leafen's own
- * documentation, never another product's.
+ * goes: Leafen's own documentation, never another product's.
  */
 const guide = "https://github.com/leafen-org/leafen/blob/main/docs/guide/office.md";
 
@@ -94,9 +96,13 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   // The server's administrator goes on from the drawer to the server's management page, beside the settings.
   const serverAdmin = useServerAdministrator();
   const menuButton = useRef<HTMLButtonElement>(null);
+  const head = useRef<HTMLElement>(null);
+  const list = useRef<HTMLElement>(null);
+  const listTop = useRef<HTMLDivElement>(null);
+  const listHead = useRef<HTMLDivElement>(null);
   const drawerNav = useRef<HTMLElement>(null);
-  // The drawer, as the original's, lays no scrim: a press outside it closes it and still does
-  // what it presses, Escape closes it back to the menu button, and it takes the keys when it opens.
+  // The drawer lays no scrim: a press outside it closes it and still does what it presses, Escape
+  // closes it back to the menu button, and it takes the keys when it opens.
   useEffect(() => {
     if (!drawer) return;
     drawerNav.current?.focus();
@@ -118,6 +124,8 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   // The strip to start from, shown unless the person put it away.
   const [strip, setStrip] = useState(() => stored("templates", "1") === "1");
   const showStrip = (shown: boolean) => (setStrip(shown), keep("templates", shown ? "1" : "0"));
+  // Put away from the strip's menu, the home says where they come back from.
+  const hideStrip = () => (showStrip(false), setToast({ text: t("home.templatesHidden") }));
   const [renaming, setRenaming] = useState<OfficeFile | null>(null);
   const [trashing, setTrashing] = useState<OfficeFile | null>(null);
   // The button a file's menu opened from, which takes the keys back as the window its line opened goes.
@@ -133,7 +141,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   const read = useCallback((token?: string) => kindPage(info.mimeTypes, owner, order, searched, token), [info.mimeTypes, owner, order, searched]);
   const listed = usePages(read, JSON.stringify([info.mimeTypes, owner, order, searched]), tick, fail);
   const files = listed.items;
-  // What changes elsewhere shows in the list within a moment, as the original's (homeFollow.ts).
+  // What changes elsewhere shows in the list within a moment (homeFollow.ts).
   useFollowedList(session.user.id, info.mimeTypes, files, load);
   // The tab's title in the words the screens are in: again once a newly chosen language's words have come.
   const spoken = spokenBundle();
@@ -141,7 +149,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   useEffect(() => {
     void (info.pack === "hwp" ? hangulBase() : engineBase()).then((base) => {
       setEditors(Boolean(base));
-      if (base) readAhead(base, language, [info.engine ?? "hwp"]);
+      if (base) readAhead(base, language, [info.engine ?? "hwp"], true);
     }, () => setEditors(false));
   }, [info.title, info.pack, language]);
   useEffect(() => {
@@ -152,8 +160,8 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   // A file opened or made: the editor's page drawn at once while the browser goes there (going.tsx).
   const going = useGoing();
   const open = (file: OfficeFile) => going.go(editorAddress(kind, file.id));
-  // Files dropped on the home go to My Drive, as the original's Upload tab
-  // takes them: one opens in its kind's editor, several stay listed here.
+  // Files dropped on the home go to My Drive: one opens in its kind's editor,
+  // several stay listed here.
   const [dropping, setDropping] = useState(false);
   const [uploading, setUploading] = useState(0);
   const drop = async (dropped: File[]) => {
@@ -161,7 +169,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
     setUploading(dropped.length);
     try {
       const made: OfficeFile[] = [];
-      for (const file of dropped) made.push(await uploadFile(file));
+      for (const file of dropped) made.push(await uploadFile(file, undefined, putInWith(file)));
       const only = made.length === 1 ? made[0] : null;
       const itsKind = only ? homeOf(only.mimeType) : null;
       if (only && itsKind) return going.go(editorAddress(itsKind, only.id));
@@ -174,8 +182,10 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
     }
   };
   const [gallery, setGallery] = useGallery();
+  // The list's head stays under the page's as the list goes on, and a button to start a file floats then.
+  const stuck = useGoneUnder(listTop, head, !gallery && !off);
   const disabled = editors ? undefined : t(info.pack === "hwp" ? "editor.noHangul" : "editor.noEngine");
-  // A blank file made is marked as just made: left as it was made, it goes as the original's untitled files do.
+  // A blank file made is marked as just made: left as it was made, it goes again (untouchedNew.ts).
   const started = (made: Promise<OfficeFile>, blank = false) => {
     going.start();
     made.then((made) => going.go(blank ? madeNew(editorAddress(kind, made.id), made.version) : editorAddress(kind, made.id)), (error: unknown) =>
@@ -205,7 +215,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
       items: [
         { label: t("home.rename"), icon: <EditIcon size={24} />, disabled: file.capabilities?.canRename === false, why: t("home.offByOwner"), onSelect: () => setRenaming(file) },
         {
-          // A file of someone else's goes out of the person's lists alone, as the original's Remove takes it.
+          // A file of someone else's goes out of the person's lists alone.
           label: t("home.remove"), icon: <TrashIcon size={24} />,
           disabled: !others(file) && file.capabilities?.canTrash === false,
           onSelect: () => (others(file) ? take(file) : setTrashing(file)),
@@ -213,7 +223,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
         { label: t("home.newTab"), icon: <OpenInNewIcon size={24} />, onSelect: () => openNewTab(editorAddress(kind, file.id)) },
         {
           label: t("home.offline"), icon: <OnDeviceIcon size={24} />, toggle: true, checked: isAsked(file.id), disabled: !offline.on || file.capabilities?.canDownload === false,
-          why: offline.on ? undefined : t("home.offlineOff"), onSelect: () => void askOffline([file.id], !isAsked(file.id)),
+          why: offline.on ? undefined : t(offline.possible ? "home.offlineOff" : "offline.notPossible"), onSelect: () => void askOffline([file.id], !isAsked(file.id)),
         },
       ],
     });
@@ -231,7 +241,9 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
     if (last && last.period === period) last.files.push(file);
     else groups.push({ period, files: [file] });
   }
-  const first = groups[0]?.period;
+  // Its head is titled by the period under it.
+  const passed = useLastUnder(list, head, listHead, groups.map(({ period }) => period).join());
+  const first = groups[passed + 1]?.period;
   const title = searched ? t("home.results", { words: searched }) : first ? t(first) : order === "name_natural" ? t(info.byTitle) : t(info.recent);
   return (
     <div
@@ -253,12 +265,12 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
       )}
       {gallery && <Gallery kind={kind} language={language} disabled={disabled} onStart={startFrom} onOwn={(template) => started(copyOfTemplate(template))}
         onClose={() => setGallery(false)} />}
-      <header className={`home-head${searching ? " searching" : ""}`} hidden={gallery}>
+      <header ref={head} className={`home-head${searching ? " searching" : ""}`} hidden={gallery}>
         <div className="home-side">
           <button ref={menuButton} className="round" aria-label={t("home.mainMenu")} aria-expanded={drawer} onClick={() => setDrawer(true)}>
             <MenuIcon size={24} />
           </button>
-          {/* The kind's mark and name, one link to its home, as the original's: named and shown by its name, its words underlined as it takes the keys. */}
+          {/* The kind's mark and name, one link to its home: named and shown by its name, its words underlined as it takes the keys. */}
           <a className="home-brand" href={homeAddress(kind)} aria-label={t(info.title)} title={t(info.title)}>
             <span className={`kind-mark kind-${kind}`} aria-hidden>{info.mark}</span>
             <span className="home-title">{t(info.title)}</span>
@@ -293,7 +305,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
       </header>
       {drawer && (
         <nav ref={drawerNav} className="drawer" tabIndex={-1} aria-label={t("home.mainMenu")}>
-          {/* As the original's: the maker's name, then the home's own, alike in size. */}
+          {/* The maker's name, then the home's own, alike in size. */}
           <div className="drawer-brand">
             <span className="drawer-maker">{t("app.name")}</span>
             <span>{t(info.title)}</span>
@@ -322,13 +334,14 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
           <p>{t("home.off")}</p>
         </div>
       )}
-      {!off && !searched && strip && !gallery && (
-        <Start kind={kind} language={language} disabled={disabled} onBlank={start} onStart={startFrom} onGallery={() => setGallery(true)}
-          onHide={(event) => pick(event, [{ label: t("home.hideTemplates"), onSelect: () => showStrip(false) }])} />
+      {!off && !searched && !gallery && (
+        <Start kind={kind} language={language} disabled={disabled} bare={!strip} onBlank={start} onStart={startFrom} onGallery={() => setGallery(true)}
+          onHide={(event) => pick(event, [{ label: t("home.hideTemplates"), onSelect: hideStrip }])} />
       )}
-      {/* The gallery is a page of its own, as the original's: no recent files under it. */}
-      <main className="recent" hidden={gallery || off}>
-        <div className={`recent-bar${grid ? "" : " list"}`}>
+      {/* The gallery is a page of its own: no recent files under it. */}
+      <main ref={list} className="recent" hidden={gallery || off}>
+        <div ref={listTop} />
+        <div ref={listHead} className={`recent-bar${grid ? "" : " list"}${stuck ? " stuck" : ""}`}>
           <h2>{title}</h2>
           {grid && <span className="head-gap" />}
           <button
@@ -371,14 +384,14 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
                 grid ? (
                   <div key={file.id} className={`card${menu?.of === file.id ? " picked" : ""}`} role="link" tabIndex={0} onClick={() => open(file)} onKeyDown={(event) => event.key === "Enter" && open(file)}>
                     <div className={`card-page${kind === "presentation" ? " wide" : ""}`}>
-                      <PagePicture link={file.thumbnailLink} kind={kind} />
+                      <PagePicture link={file.thumbnailLink} />
                     </div>
                     <div className="card-name" title={file.name}>{file.name}</div>
                     <div className="card-foot">
                       <span className={`kind-mark tiny kind-${kind}`} aria-hidden>{info.mark}</span>
                       {file.shared && <span className="card-shared" title={t("home.shared")}><PeopleIcon size={16} /></span>}
                       <span className="card-time">
-                        {order === "viewedByMeTime desc" && file.viewedByMeTime && <span className="card-opened">{t("home.lastOpened")}</span>}
+                        {order === "viewedByMeTime desc" && file.viewedByMeTime && periodOf(file.viewedByMeTime) === "home.period.today" && <span className="card-opened">{t("home.lastOpened")}</span>}
                         <span>{shownTime(timeOf(file, order), language)}</span>
                       </span>
                       <button className="round small" aria-label={t("home.more")} onClick={(event) => (event.stopPropagation(), fileMenu(file, event.currentTarget))}>
@@ -406,15 +419,27 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
         ))}
         <ListEnd more={listed.more} />
       </main>
-      {!strip && !searched && editors && (
-        <button className="start-float" aria-label={t(info.blank)} title={t(info.blank)} onClick={start}><PlusIcon size={28} /></button>
+      {/* A blank file at a press; and with the templates put away, over it as it is pointed at, the gallery. */}
+      {stuck && !searched && editors && (
+        <div className="start-float-room">
+          <div className={`start-float${strip ? " plain" : ""}`}>
+            {!strip && (
+              <button className="start-float-pick" aria-label={t("home.pickTemplate")} title={t("home.pickTemplate")} onClick={() => setGallery(true)}>
+                <FileIcon size={20} />
+              </button>
+            )}
+            <button className="start-float-new" aria-label={t(info.create)} title={t(info.create)} onClick={start}>
+              <PlusIcon className="at-rest" size={24} />{!strip && <EditIcon className="pointed" size={24} />}
+            </button>
+          </div>
+        </div>
       )}
       {picking && (
         <OpenFile kind={kind} language={language} onClose={() => setPicking(false)}
           onOpen={(file) => going.go(editorAddress(homeOf(file.mimeType) ?? kind, file.id))} onUpload={(files) => (setPicking(false), void drop(files))} />
       )}
       {settings && (
-        <HomeSettings language={language} templates={strip} hangul={hangul} onTemplates={showStrip} offline={offline.on}
+        <HomeSettings kind={kind} language={language} templates={strip} hangul={hangul} onTemplates={showStrip} offline={offline.on}
           onClose={() => setSettings(false)} onFailed={(error) => setToast({ text: t("home.failed", { message: saidOf(error) }) })}
           onHangul={(offered) => (setHangul(offered), void offerHangul(offered).catch((error: unknown) => setToast({ text: t("home.failed", { message: saidOf(error) }) })))} />
       )}

@@ -48,6 +48,9 @@ var agentRules = func() *http.ServeMux {
 		{true, "organization.labels"}: {"DELETE " + LabelsRoot + "labels/{label}", "POST " + LabelsRoot + "labels/{label}/permissions",
 			"DELETE " + LabelsRoot + "labels/{label}/permissions/{permission}"},
 		{true, "organization"}: {"/drive/admin/", "/drive/v1/"},
+		// What no app does and an agent asks each time: how the person hears of a
+		// file's changes, a report to the administrators, an editor's own word.
+		{true, ""}: {"PATCH " + Root + "files/{fileId}/editNotifications", "POST " + Root + "files/{fileId}/leafenReport", "POST " + Root + "files/{fileId}/editor/untouched"},
 		{false, ""}: {
 			// What the person asked for and nothing is opened by: asking for
 			// access, and a file's pages drawn for its viewers.

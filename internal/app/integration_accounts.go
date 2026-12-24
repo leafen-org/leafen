@@ -159,7 +159,7 @@ func removeIntegrationMembership(app core.App, actorID, userID, workspaceID stri
 	}).Row(&member); err != nil || member == 0 {
 		return err
 	}
-	_, err := revokeWorkspaceMembershipInTransaction(app, actorID, workspaceID, userID)
+	_, err := takeOutOfWorkspaceInTransaction(app, actorID, workspaceID, userID)
 	return err
 }
 

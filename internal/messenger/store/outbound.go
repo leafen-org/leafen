@@ -1,9 +1,9 @@
 package store
 
 // What is to go out of the messenger — to the apps that hear of what
-// happens, to the Slack channels joined to ones here — written down as it
-// comes, so a server started anew, or one telling slower than things
-// happen, sends it all the same.
+// happens, to the channels elsewhere joined to ones here — written down as it
+// comes, so a server started anew, or one telling slower than things happen,
+// sends it all the same.
 
 import (
 	"context"
@@ -103,5 +103,11 @@ func (w *Writer) SentOutgoingUpTo(target string, seq int64) error {
 // FailedOutgoing notes something didn't go this time, and why.
 func (w *Writer) FailedOutgoing(seq int64, why string) error {
 	_, err := w.exec(`UPDATE outbound SET tries = tries + 1, last_error = ? WHERE seq = ?`, why, seq)
+	return err
+}
+
+// ForgetOutgoing lets go of everything to go to a target.
+func (w *Writer) ForgetOutgoing(target string) error {
+	_, err := w.exec(`DELETE FROM outbound WHERE target = ?`, target)
 	return err
 }

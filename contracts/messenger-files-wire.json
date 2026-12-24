@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-files",
+  "methods": [
+    { "goName": "filesInfo", "tsName": "info", "name": "files.info", "answer": "FileInfoAnswer" },
+    { "goName": "filesInfos", "tsName": "infos", "name": "files.infos", "answer": "FilesInfosAnswer" },
+    { "goName": "filesBring", "tsName": "bring", "name": "files.bring", "answer": "FilesBroughtAnswer" },
+    { "goName": "filesList", "tsName": "list", "name": "files.list", "answer": "FilesListAnswer" },
+    { "goName": "filesAddresses", "tsName": "addresses", "name": "files.addresses", "answer": "FilesAddressesAnswer" },
+    { "goName": "filesGetUploadURLExternal", "tsName": "getUploadURL", "name": "files.getUploadURLExternal", "answer": "FileUploadURLAnswer" },
+    { "goName": "filesCompleteUploadExternal", "tsName": "completeUpload", "name": "files.completeUploadExternal", "answer": "FilesUploadedAnswer" },
+    { "goName": "filesEdit", "tsName": "edit", "name": "files.edit", "answer": "FileAnswer" },
+    { "goName": "filesDelete", "tsName": "delete", "name": "files.delete" },
+    { "goName": "filesListDeleted", "tsName": "listDeleted", "name": "files.listDeleted", "answer": "FilesDeletedAnswer" },
+    { "goName": "filesRestore", "tsName": "restore", "name": "files.restore", "answer": "FileAnswer" },
+    { "goName": "filesSharedPublicURL", "tsName": "sharedPublicURL", "name": "files.sharedPublicURL", "answer": "FileMadePublicAnswer" },
+    { "goName": "filesRevokePublicURL", "tsName": "revokePublicURL", "name": "files.revokePublicURL", "answer": "FileAnswer" },
+    { "goName": "filesAccessRequest", "tsName": "requestAccess", "name": "files.access.request" },
+    { "goName": "filesSharingLimit", "tsName": "limitSharing", "name": "files.sharing.limit" },
+    { "goName": "filesCommentsList", "tsName": "comments", "name": "files.comments.list", "answer": "FileCommentsAnswer" },
+    { "goName": "filesCommentsAdd", "tsName": "addComment", "name": "files.comments.add", "answer": "FileCommentAnswer" },
+    { "goName": "filesCommentsSchedule", "tsName": "scheduleComment", "name": "files.comments.schedule", "answer": "ScheduledCommentAnswer" },
+    { "goName": "filesCommentsScheduledList", "tsName": "scheduledComments", "name": "files.comments.scheduled.list", "answer": "ScheduledCommentsAnswer" },
+    { "goName": "filesCommentsScheduledDelete", "tsName": "unscheduleComment", "name": "files.comments.scheduled.delete" },
+    { "goName": "filesCommentsScheduledSend", "tsName": "commentNow", "name": "files.comments.scheduled.send", "answer": "FileCommentAnswer" },
+    { "goName": "filesCommentsEdit", "tsName": "editComment", "name": "files.comments.edit", "answer": "FileCommentAnswer" },
+    { "goName": "filesCommentsDelete", "tsName": "deleteComment", "name": "files.comments.delete" },
+    { "goName": "filesCommentsResolve", "tsName": "resolveComment", "name": "files.comments.resolve", "answer": "FileCommentAnswer" },
+    { "goName": "filesReactionsList", "tsName": "reactions", "name": "files.reactions.list", "answer": "CanvasReactionsAnswer" },
+    { "goName": "filesReactionsAdd", "tsName": "addReaction", "name": "files.reactions.add" },
+    { "goName": "filesReactionsRemove", "tsName": "removeReaction", "name": "files.reactions.remove" },
+    { "goName": "filesRemoteAdd", "tsName": "remoteAdd", "name": "files.remote.add", "answer": "FileAnswer" },
+    { "goName": "filesRemoteUpdate", "tsName": "remoteUpdate", "name": "files.remote.update", "answer": "FileAnswer" },
+    { "goName": "filesRemoteInfo", "tsName": "remoteInfo", "name": "files.remote.info", "answer": "FileAnswer" },
+    { "goName": "filesRemoteList", "tsName": "remoteList", "name": "files.remote.list", "answer": "FilesRemoteAnswer" },
+    { "goName": "filesRemoteRemove", "tsName": "remoteRemove", "name": "files.remote.remove" },
+    { "goName": "filesRemoteShare", "tsName": "remoteShare", "name": "files.remote.share", "answer": "FileAnswer" }
+  ],
+  "events": [
+    { "goName": "fileCreated", "type": "file_created", "record": "FileEvent" },
+    { "goName": "scheduledCommentsChanged", "type": "scheduled_comments_changed", "record": "ScheduledCommentsChangedEvent" },
+    { "goName": "fileShared", "type": "file_shared", "record": "FileEvent" },
+    { "goName": "fileUnshared", "type": "file_unshared", "record": "FileEvent" },
+    { "goName": "fileChange", "type": "file_change", "record": "FileEvent" },
+    { "goName": "filePublic", "type": "file_public", "record": "FileEvent" },
+    { "goName": "fileDeleted", "type": "file_deleted", "record": "FileEvent" },
+    { "goName": "fileAccessChanged", "type": "file_access_changed", "record": "FileEvent" },
+    { "goName": "fileComment", "type": "file_comment", "record": "FileCommentEvent" },
+    { "goName": "fileReaction", "type": "file_reaction", "record": "FileReactionEvent" }
+  ],
+  "records": [
+    {
+      "goName": "fileWire",
+      "tsName": "FileObject",
+      "about": "A file, as the Web API's file object — a canvas (mode quip), a list\n(list), one an app keeps elsewhere (external) and any other (hosted). One\ndeleted, or hidden by a rule of the administrators' (hidden_by), is its ID, its\ntimes and mode tombstone. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "AltTxt", "jsonName": "alt_txt", "goType": "string", "tsType": "string", "optional": true, "about": "What a picture shows, in words." },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app that keeps it elsewhere." },
+        { "goName": "AudioWaveSamples", "jsonName": "audio_wave_samples", "goType": "[]int", "tsType": "number[]", "optional": true, "about": "A clip's loudness along it, 0 to 100." },
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true, "about": "Where it shows that the reader may read, by kind (channels, groups, ims),\nwhere it is read whole (files.info, search.files, files.sharedPublicURL)." },
+        { "goName": "Content", "jsonName": "content", "goType": "*string", "tsType": "string", "optional": true, "about": "A file of words' words, where they are asked for (content), from\ncontent_from on, with where the rest begins (content_next) and how many\nlines it has in all (lines)." },
+        { "goName": "ContentNext", "jsonName": "content_next", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number", "about": "Unix seconds, as its other times." },
+        { "goName": "DisplayAsBot", "jsonName": "display_as_bot", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "DurationMS", "jsonName": "duration_ms", "goType": "*int64", "tsType": "number", "optional": true, "about": "How long a clip lasts." },
+        { "goName": "Editable", "jsonName": "editable", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether it is kept to be edited where it is." },
+        { "goName": "ExternalID", "jsonName": "external_id", "goType": "*string", "tsType": "string", "optional": true, "about": "One kept elsewhere: the app's own ID for it, and where." },
+        { "goName": "ExternalType", "jsonName": "external_type", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ExternalURL", "jsonName": "external_url", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "FileAccess", "jsonName": "file_access", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Filetype", "jsonName": "filetype", "goType": "*string", "tsType": "string", "optional": true, "about": "Its kind by the Web API's names: the ending of its name, quip, list." },
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "HasRichPreview", "jsonName": "has_rich_preview", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "HiddenBy", "jsonName": "hidden_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IMs", "jsonName": "ims", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "IsExternal", "jsonName": "is_external", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "IsPublic", "jsonName": "is_public", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether it is in a public channel." },
+        { "goName": "IsTemplate", "jsonName": "is_template", "goType": "bool", "tsType": "boolean", "optional": true, "about": "A canvas or a list made a template, where files are listed (ours)." },
+        { "goName": "LastViewed", "jsonName": "last_viewed", "goType": "int64", "tsType": "number", "optional": true, "about": "When the reader last opened it, where files are listed." },
+        { "goName": "Lines", "jsonName": "lines", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "MediaDisplayType", "jsonName": "media_display_type", "goType": "string", "tsType": "string", "optional": true, "about": "A clip's: audio or video." },
+        { "goName": "Mimetype", "jsonName": "mimetype", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "MinutesToRead", "jsonName": "minutes_to_read", "goType": "int", "tsType": "number", "optional": true, "about": "A canvas's, where files are listed: the minutes it takes to read, one at the least (ours)." },
+        { "goName": "Mode", "jsonName": "mode", "goType": "string", "tsType": "\"hosted\" | \"external\" | \"quip\" | \"list\" | \"tombstone\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "PageSizes", "jsonName": "page_sizes", "goType": "[][2]float64", "tsType": "[number, number][]", "optional": true, "keepsEmpty": true, "about": "A PDF's pages' widths and heights in points, where they are asked for\n(pages)." },
+        { "goName": "Permalink", "jsonName": "permalink", "goType": "*string", "tsType": "string", "optional": true, "about": "Where it opens in the messenger, where it is read whole." },
+        { "goName": "PermalinkPublic", "jsonName": "permalink_public", "goType": "string", "tsType": "string", "optional": true, "about": "Its link for anyone, where it has one (public_url_shared)." },
+        { "goName": "PrettyType", "jsonName": "pretty_type", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "PublicURLShared", "jsonName": "public_url_shared", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Shares", "jsonName": "shares", "goType": "*fileSharesWire", "tsType": "FileShares", "optional": true, "about": "The messages it is on and the tabs it is, where it is read whole." },
+        { "goName": "Size", "jsonName": "size", "goType": "*int64", "tsType": "number", "optional": true },
+        { "goName": "Subtype", "jsonName": "subtype", "goType": "string", "tsType": "string", "optional": true, "about": "A clip's: slack_audio or slack_video." },
+        { "goName": "Thumb360", "jsonName": "thumb_360", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ThumbVideo", "jsonName": "thumb_video", "goType": "string", "tsType": "string", "optional": true, "about": "A video's still picture: a clip's, or one chosen for it." },
+        { "goName": "Timestamp", "jsonName": "timestamp", "goType": "int64", "tsType": "number" },
+        { "goName": "Title", "jsonName": "title", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Updated", "jsonName": "updated", "goType": "*int64", "tsType": "number", "optional": true, "about": "When it last changed, where files are listed." },
+        { "goName": "URLPrivate", "jsonName": "url_private", "goType": "*string", "tsType": "string", "optional": true, "about": "Where its bytes are read, for a while, and downloaded; none for a canvas\nor a list, nor while its bytes are still to come from the workspace it is\nimported from." },
+        { "goName": "URLPrivateDownload", "jsonName": "url_private_download", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "UserTeam", "jsonName": "user_team", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Username", "jsonName": "username", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileSharesWire",
+      "tsName": "FileShares",
+      "about": "Where a file shows that the reader may read, by the conversation's ID:\nthe public channels apart from the rest.",
+      "fields": [
+        { "goName": "Private", "jsonName": "private", "goType": "map[string][]fileShareWire", "tsType": "Record<string, FileShare[]>", "optional": true },
+        { "goName": "Public", "jsonName": "public", "goType": "map[string][]fileShareWire", "tsType": "Record<string, FileShare[]>", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileShareWire",
+      "tsName": "FileShare",
+      "fields": [
+        { "goName": "ChannelName", "jsonName": "channel_name", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string", "optional": true, "about": "The message it is on; none for a tab." }
+      ]
+    },
+    {
+      "goName": "fileAnswer",
+      "tsName": "FileAnswer",
+      "about": "A file as it is now.",
+      "fields": [
+        { "goName": "File", "jsonName": "file", "goType": "fileWire", "tsType": "FileObject" }
+      ]
+    },
+    {
+      "goName": "fileInfoAnswer",
+      "tsName": "FileInfoAnswer",
+      "about": "A file read whole. The Web API's older comments, which no file here has,\nand their cursor stand beside it as in its answer.",
+      "fields": [
+        { "goName": "Comments", "jsonName": "comments", "goType": "[]any", "tsType": "never[]" },
+        { "goName": "File", "jsonName": "file", "goType": "fileWire", "tsType": "FileObject" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "fileMadePublicAnswer",
+      "tsName": "FileMadePublicAnswer",
+      "about": "A file read whole, with the link for anyone it has now, beside the older\ncomments' as FileInfoAnswer says.",
+      "fields": [
+        { "goName": "Comments", "jsonName": "comments", "goType": "[]any", "tsType": "never[]" },
+        { "goName": "File", "jsonName": "file", "goType": "fileWire", "tsType": "FileObject" },
+        { "goName": "Paging", "jsonName": "paging", "goType": "searchPagingWire", "tsType": "SearchPaging" }
+      ]
+    },
+    {
+      "goName": "filesInfosAnswer",
+      "tsName": "FilesInfosAnswer",
+      "about": "Files by their IDs, at most a hundred at once (the messenger's own), and\nwhich of the IDs are gone or no longer the caller's to read.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "[]fileWire", "tsType": "FileObject[]" },
+        { "goName": "Gone", "jsonName": "gone", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "filesListAnswer",
+      "tsName": "FilesListAnswer",
+      "about": "The files a person may look through, a page at a time.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "[]fileWire", "tsType": "FileObject[]" },
+        { "goName": "Paging", "jsonName": "paging", "goType": "filesPagingWire", "tsType": "FilesPaging" }
+      ]
+    },
+    {
+      "goName": "filesPagingWire",
+      "tsName": "FilesPaging",
+      "about": "Which page, of how many, as the Web API's paging; total_more says a total\nthat stopped counting.",
+      "fields": [
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Page", "jsonName": "page", "goType": "int", "tsType": "number" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" },
+        { "goName": "TotalMore", "jsonName": "total_more", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "filesRemoteAnswer",
+      "tsName": "FilesRemoteAnswer",
+      "about": "The files an app told of that it keeps elsewhere, a page at a time.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "[]fileWire", "tsType": "FileObject[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "filesBroughtAnswer",
+      "tsName": "FilesBroughtAnswer",
+      "about": "Files made ready to stand in a canvas or a list another server keeps, or\nbrought from one (the messenger's own): the new ID of each that had to go, by\nthe one it had.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "map[string]string", "tsType": "Record<string, string>" }
+      ]
+    },
+    {
+      "goName": "filesAddressesAnswer",
+      "tsName": "FilesAddressesAnswer",
+      "about": "Files' addresses anew, by their IDs, of those the caller still reads (the\nmessenger's own): those a screen left open longer than it was given.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "map[string]fileAddressesWire", "tsType": "Record<string, FileAddresses>" }
+      ]
+    },
+    {
+      "goName": "fileAddressesWire",
+      "tsName": "FileAddresses",
+      "fields": [
+        { "goName": "ThumbVideo", "jsonName": "thumb_video", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "URLPrivate", "jsonName": "url_private", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "URLPrivateDownload", "jsonName": "url_private_download", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileUploadURLAnswer",
+      "tsName": "FileUploadURLAnswer",
+      "about": "Where a file's bytes go, and the ID it will have.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "file_id", "goType": "string", "tsType": "string" },
+        { "goName": "UploadURL", "jsonName": "upload_url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "filesUploadedAnswer",
+      "tsName": "FilesUploadedAnswer",
+      "about": "What was uploaded, as files. A message a screen gave its own ID to\n(client_msg_id) is answered as it stands (message); one sent already is\nanswered alone, with where and when (channel, ts), as chat.postMessage\nanswers it.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Files", "jsonName": "files", "goType": "[]fileWire", "tsType": "FileObject[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "MessageObject", "optional": true },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileDeletedWire",
+      "tsName": "DeletedFile",
+      "about": "A canvas or a list its owner deleted in the last day, which they may put\nback (the messenger's own).",
+      "fields": [
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "DateDeleted", "jsonName": "date_deleted", "goType": "int64", "tsType": "number" },
+        { "goName": "Filetype", "jsonName": "filetype", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Mode", "jsonName": "mode", "goType": "string", "tsType": "\"quip\" | \"list\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "filesDeletedAnswer",
+      "tsName": "FilesDeletedAnswer",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "[]fileDeletedWire", "tsType": "DeletedFile[]" }
+      ]
+    },
+    {
+      "goName": "fileCommentWire",
+      "tsName": "FileComment",
+      "about": "What someone said of a canvas or a list, at a block of the canvas or an\nitem of the list (anchor), in a thread there (thread, its first comment's\nID); its times in Unix milliseconds. These methods are the messenger's\nown, as the Web API has none.",
+      "fields": [
+        { "goName": "Anchor", "jsonName": "anchor", "goType": "string", "tsType": "string" },
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "Edited", "jsonName": "edited", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "Files", "jsonName": "files", "goType": "[]fileWire", "tsType": "FileObject[]", "optional": true, "about": "The files put in it, as far as they are still there." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Quote", "jsonName": "quote", "goType": "string", "tsType": "string", "optional": true, "about": "What the canvas said there as it was commented on." },
+        { "goName": "Resolved", "jsonName": "resolved", "goType": "int64", "tsType": "number", "optional": true, "about": "When its thread was settled, and by whom." },
+        { "goName": "ResolvedBy", "jsonName": "resolved_by", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Thread", "jsonName": "thread", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "fileCommentsAnswer",
+      "tsName": "FileCommentsAnswer",
+      "about": "A file's comments, the oldest first, a page at a time.",
+      "fields": [
+        { "goName": "Comments", "jsonName": "comments", "goType": "[]fileCommentWire", "tsType": "FileComment[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "fileCommentAnswer",
+      "tsName": "FileCommentAnswer",
+      "about": "A comment as it stands.",
+      "fields": [
+        { "goName": "Comment", "jsonName": "comment", "goType": "fileCommentWire", "tsType": "FileComment" }
+      ]
+    },
+    {
+      "goName": "scheduledCommentWire",
+      "tsName": "ScheduledComment",
+      "about": "A comment to be made at a time, its writer's own till then: on which file,\nwhere on it or in which thread, and what it says.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "File", "jsonName": "file", "goType": "string", "tsType": "string" },
+        { "goName": "FileTitle", "jsonName": "file_title", "goType": "string", "tsType": "string", "about": "\"\" for one without a title, or that its writer can't open any more." },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"canvas\" | \"list\"" },
+        { "goName": "Anchor", "jsonName": "anchor", "goType": "string", "tsType": "string" },
+        { "goName": "Quote", "jsonName": "quote", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Thread", "jsonName": "thread", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "PostAt", "jsonName": "post_at", "goType": "int64", "tsType": "number" },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "Refused", "jsonName": "refused", "goType": "string", "tsType": "string", "optional": true, "about": "Why it couldn't be made as its time came." }
+      ]
+    },
+    {
+      "goName": "scheduledCommentAnswer",
+      "tsName": "ScheduledCommentAnswer",
+      "fields": [
+        { "goName": "Comment", "jsonName": "scheduled_comment", "goType": "scheduledCommentWire", "tsType": "ScheduledComment" }
+      ]
+    },
+    {
+      "goName": "scheduledCommentsAnswer",
+      "tsName": "ScheduledCommentsAnswer",
+      "about": "The reader's own, soonest first.",
+      "fields": [
+        { "goName": "Comments", "jsonName": "scheduled_comments", "goType": "[]scheduledCommentWire", "tsType": "ScheduledComment[]" }
+      ]
+    },
+    {
+      "goName": "scheduledCommentsChangedEventWire",
+      "tsName": "ScheduledCommentsChangedEvent",
+      "about": "What a person has waiting to be said on canvases and lists changed: their\nscreens read it again.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"scheduled_comments_changed\"" }
+      ]
+    },
+    {
+      "goName": "canvasReactionWire",
+      "tsName": "CanvasReaction",
+      "about": "An emoji on a canvas's section (anchor), with what the section said then\nand who put it there.",
+      "fields": [
+        { "goName": "Anchor", "jsonName": "anchor", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Quote", "jsonName": "quote", "goType": "string", "tsType": "string" },
+        { "goName": "Users", "jsonName": "users", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "canvasReactionsAnswer",
+      "tsName": "CanvasReactionsAnswer",
+      "fields": [
+        { "goName": "Reactions", "jsonName": "reactions", "goType": "[]canvasReactionWire", "tsType": "CanvasReaction[]" }
+      ]
+    },
+    {
+      "goName": "fileNamedWire",
+      "tsName": "FileNamed",
+      "about": "The file an event is of, as the Events API names one; a canvas's title\nwith its change.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileEventWire",
+      "tsName": "FileEvent",
+      "about": "The live line's word of a file, as the Events API's: made (file_created),\nshared in a conversation and no more (file_shared, file_unshared), changed\n(file_change), given a link for anyone (file_public), deleted (file_deleted);\nand, to whoever has it open, that who may open it changed (file_access_changed,\nthe messenger's own).",
+      "fields": [
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "File", "jsonName": "file", "goType": "*fileNamedWire", "tsType": "FileNamed", "optional": true },
+        { "goName": "FileID", "jsonName": "file_id", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"file_created\" | \"file_shared\" | \"file_unshared\" | \"file_change\" | \"file_public\" | \"file_deleted\" | \"file_access_changed\"" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileCommentEventWire",
+      "tsName": "FileCommentEvent",
+      "about": "A comment made or changed, or gone (its ID), told to whoever has its file\nopen.",
+      "fields": [
+        { "goName": "Comment", "jsonName": "comment", "goType": "*fileCommentWire", "tsType": "FileComment", "optional": true },
+        { "goName": "FileID", "jsonName": "file_id", "goType": "string", "tsType": "string" },
+        { "goName": "Gone", "jsonName": "gone", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"file_comment\"" }
+      ]
+    },
+    {
+      "goName": "fileReactionEventWire",
+      "tsName": "FileReactionEvent",
+      "about": "An emoji put on a canvas's section or taken off, told to whoever has the\ncanvas open.",
+      "fields": [
+        { "goName": "Added", "jsonName": "added", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Anchor", "jsonName": "anchor", "goType": "string", "tsType": "string" },
+        { "goName": "FileID", "jsonName": "file_id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Quote", "jsonName": "quote", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"file_reaction\"" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

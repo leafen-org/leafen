@@ -1,11 +1,10 @@
-// Tools › Variables and Insert › Smart chips › Variable, as the original's
-// side sheet: the document's variables, each with its value, how many times the
-// document shows it, and, pointed at, its name changed, taken out and
-// inserted, and New variable. A Word file keeps a variable as a document
-// property of its own, and its chips as fields that show the property
-// (variableChips.ts), which Word reads the same: a value changed here is
-// changed in every one of them. The original's value is written in its chip;
-// a field's words can't be written in in the engine, and are written here.
+// Tools › Variables and Insert › Smart chips › Variable, a side sheet: the
+// document's variables, each with its value, how many times the document shows
+// it, and, pointed at, its name changed, taken out and inserted, and New
+// variable. A Word file keeps a variable as a document property of its own, and
+// its chips as fields that show the property (variableChips.ts), which Word
+// reads the same: a value changed here is changed in every one of them. A
+// field's words can't be written in in the engine, so a value is written here.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon, EditIcon, PlusIcon, TextFieldIcon, TrashIcon } from "@leafen/shared-web/icons";
 import { drawn, together } from "./engineCalls";
@@ -18,7 +17,7 @@ import { countChips, removeVariable, renameVariable, variableField, variableName
 type Engine = (command: string, params?: object) => Promise<unknown>;
 type Property = { name: string; value: string; kind?: string };
 
-/** The next name the original offers for a new variable: "Variable 1", "Variable 2" … */
+/** The next name offered for a new variable: "Variable 1", "Variable 2" … */
 function nextName(taken: Property[]): string {
   for (let n = 1; ; n++) {
     const name = t("variables.named", { n });
@@ -34,7 +33,7 @@ export function VariablesPanel({ engine, one, ask, ran, tell, reading = false, o
   engine: Engine;
   /** The engine for one thing done, however many commands it takes: one undo. None for one who only reads. */
   one?: () => Engine;
-  /** One who only reads the document sees its variables and their values, as the original's viewer, and changes none. */
+  /** One who only reads the document sees its variables and their values, and changes none. */
   reading?: boolean;
   ask: (window: Ask) => void;
   /** After the file has changed: the menus look where the person is again. */
@@ -144,7 +143,7 @@ export function VariablesPanel({ engine, one, ask, ran, tell, reading = false, o
     const was = given.current[name], value = values[name] ?? "";
     if (was === undefined || value === was) return;
     given.current = { ...given.current, [name]: value };
-    // As the original says it, at once: a first value is set, another takes its place.
+    // Said at once: a first value is set, another takes its place.
     tell?.(t(was === name ? "variables.set" : "variables.updated", { name }));
     void write({ [name]: value });
   };

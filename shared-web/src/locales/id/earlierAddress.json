@@ -1,0 +1,13 @@
+{
+  "stays": "Alamat Leafen berubah. Browser ini masih memiliki perubahan di sini yang belum terkirim, jadi tetap di alamat lama sampai perubahan itu terkirim.",
+  "opens": "Buka {{part}}",
+  "pages": "Halaman",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Pindah tanpa mengirim",
+  "left": "Browser ini masih memiliki perubahan yang belum terkirim di alamat lama Leafen, {{address}}. Buka Leafen di sana untuk mengirimnya.",
+  "openEarlier": "Buka alamat lama",
+  "leftInApp": "Sebagian yang Anda tulis di alamat lama Leafen, {{address}}, belum dapat dipindahkan ke sini. Aplikasi akan mencoba lagi saat dimulai berikutnya.",
+  "dismiss": "Tutup"
+}

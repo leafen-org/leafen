@@ -279,8 +279,49 @@ func loadPageTextDocument(app core.App, pageID string) (*crdt.Doc, error) {
 // holds it, to read only: what the room holds and the store lacks is in the
 // document and stays unstored, so it reads in a read snapshot too.
 func readPageTextDocument(app core.App, pageID string) (*crdt.Doc, error) {
-	document, _, err := pageTextDocumentWithRoom(app, pageID)
+	document, _, err := readPageText(app, pageID)
 	return document, err
+}
+
+// readPageText is readPageTextDocument, and whether the page has any text. An
+// agent and the public API answer with it: read as stored, a page lacked what
+// was typed in it in the seconds before, and written back whole as it was
+// read, it lost those words (2026-12-24). It stores nothing and waits for
+// nothing. What a change is planned on is read as stored instead, its rooms'
+// typing stored first (storeRoomTypingBeforeWrite).
+//
+// The room may hold the text of a block change this read's snapshot began
+// before — the end of a line gone to a line the snapshot doesn't have — and is
+// then left out: the text is the stored one of the snapshot's own moment
+// (pageWordsMoment).
+func readPageText(app core.App, pageID string) (*crdt.Doc, bool, error) {
+	document, found, err := loadYgoDoc(app, pageID)
+	if err != nil {
+		return nil, false, err
+	}
+	room := openPageTextRoom(app, pageID)
+	if room == nil {
+		return document, found, nil
+	}
+	update, moment := pageWordsOfRoomSince(pageID, room, document.StateVector())
+	if moment.held > 0 {
+		revision := 0
+		if err := app.DB().NewQuery(`
+			SELECT COALESCE(MAX([[change]].[[cursor]]), 0) FROM {{leafen_pages}} AS [[page]]
+			CROSS JOIN {{leafen_graph_mutations}} AS [[change]]
+				ON [[change]].[[owner]] = [[page]].[[owner]] AND [[change]].[[page_id]] = [[page]].[[id]]
+			WHERE [[page]].[[id]] = {:pageId}
+		`).Bind(dbx.Params{"pageId": pageID}).Row(&revision); err != nil {
+			return nil, false, err
+		}
+		if moment.held > revision {
+			return document, found, nil
+		}
+	}
+	if err := crdt.ApplyUpdateV1(document, update, nil); err != nil {
+		return nil, false, err
+	}
+	return document, true, nil
 }
 
 // pageTextDocumentWithRoom is a page's collaborative text as stored, with

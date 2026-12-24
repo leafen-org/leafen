@@ -14,23 +14,22 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A file anyone with its link may read, as Slack's external links
-// (files.sharedPublicURL, files.revokePublicURL): the file's "…" menu makes
-// one — any member for a file in a public channel, its uploader alone
-// otherwise — and its uploader takes it away. The link,
-// <server>/messenger/files-pub/<file>-<secret>, opens a page of the file
-// for anyone, logged in or not (files_public_page.go); its secret is made
-// from when it was shared, so a link taken away stays dead and sharing again
-// makes a new one. A workspace's administrators turn the sharing off in its
-// rules (public_file_sharing), which takes every link of the organization's
+// A file anyone with its link may read (files.sharedPublicURL,
+// files.revokePublicURL): the file's "…" menu makes one — any member for a file
+// in a public channel, its uploader alone otherwise — and its uploader takes it
+// away. The link, <server>/messenger/files-pub/<file>-<secret>, opens a page of
+// the file for anyone, logged in or not (files_public_page.go); its secret is
+// made from when it was shared, so a link taken away stays dead and sharing
+// again makes a new one. A workspace's administrators turn the sharing off in
+// its rules (public_file_sharing), which takes every link of the organization's
 // files away.
 
 // publicSecretLength is how many hex digits a link's secret has.
 const publicSecretLength = 20
 
 func (w *web) registerPublicFiles(api *slackapi.API) {
-	api.Handle("files.sharedPublicURL", changing(w.filesSharePublic))
-	api.Handle("files.revokePublicURL", changing(w.filesRevokePublic))
+	api.Handle(filesSharedPublicURLMethod, changing(w.filesSharePublic))
+	api.Handle(filesRevokePublicURLMethod, changing(w.filesRevokePublic))
 }
 
 // publicSecret is a file's link's secret, for the time it was shared.
@@ -63,15 +62,13 @@ func (w *web) publicLink(ctx context.Context, file store.File) string {
 
 // publicObject puts a file's link for anyone on its object, as Slack's
 // public_url_shared and permalink_public.
-func (w *web) publicObject(ctx context.Context, file store.File, object map[string]any) {
+func (w *web) publicObject(ctx context.Context, file store.File, object *fileWire) {
 	if file.Given() || file.URL != "" {
 		return
 	}
-	link := w.publicLink(ctx, file)
-	object["public_url_shared"] = link != ""
-	if link != "" {
-		object["permalink_public"] = link
-	}
+	object.PermalinkPublic = w.publicLink(ctx, file)
+	shared := object.PermalinkPublic != ""
+	object.PublicURLShared = &shared
 }
 
 // publicOK refuses a file that has no link for anyone of its kind: a canvas,
@@ -147,18 +144,18 @@ func (w *web) filesSharePublic(ctx context.Context, call *slackapi.Call) (slacka
 			return nil, err
 		}
 		file.PublicAt = now.UnixMicro()
-		w.tellFileReach(ctx, me, file, realtime.Event{"type": "file_public", "file_id": file.ID, "file": map[string]any{"id": file.ID}, "event_ts": store.TS(now.UnixMicro())})
+		w.tellFileReach(ctx, me, file, fileEvent(w.fileSaid(filePublicEvent, file.ID)))
 	}
 	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{file.User})
 	if err != nil {
 		return nil, err
 	}
-	// Whole, with its comments as Slack's answer has them: none here.
+	// Whole, with its comments as the Web API's answer has them: none here.
 	object, err := w.wholeFile(ctx, me, file, people)
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"file": object, "comments": []any{}, "paging": map[string]any{"count": 100, "total": 0, "page": 1, "pages": 0}}, nil
+	return slackapi.Answer(fileMadePublicAnswer{File: object, Comments: []any{}, Paging: searchPagingWire{Count: 100, Page: 1}}), nil
 }
 
 func (w *web) filesRevokePublic(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -186,7 +183,7 @@ func (w *web) filesRevokePublic(ctx context.Context, call *slackapi.Call) (slack
 	}
 	file.PublicAt = 0
 	if was {
-		w.tellFileReach(ctx, me, file, realtime.Event{"type": "file_change", "file_id": file.ID, "file": map[string]any{"id": file.ID}, "event_ts": store.TS(w.now().UnixMicro())})
+		w.tellFileReach(ctx, me, file, fileEvent(w.fileSaid(fileChangeEvent, file.ID)))
 	}
 	return w.publicAnswer(ctx, me, file)
 }
@@ -197,7 +194,7 @@ func (w *web) publicAnswer(ctx context.Context, me caller, file store.File) (sla
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"file": w.fileObject(ctx, file, people)}, nil
+	return slackapi.Answer(fileAnswer{File: w.fileRecord(ctx, file, people)}), nil
 }
 
 // tellFileReach tells everyone who may see a file: its uploader, those it was

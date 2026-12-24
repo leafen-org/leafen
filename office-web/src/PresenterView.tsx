@@ -1,9 +1,9 @@
-// A presentation's presenter view, as the original's window beside the
-// slideshow: its Audience tools — a Q&A session started for anyone with its
-// address or for the organization's people, taking questions or not, the
-// questions as they come with their votes, one shown on the slides at a
-// time — and the notes of the slide shown, which its editor tells
-// (AudienceShow.tsx). /office/presentation/d/<file>/present.
+// A presentation's presenter view, a window beside the slideshow: its Audience
+// tools — a Q&A session started for anyone with its address or for the
+// organization's people, taking questions or not, the questions as they come
+// with their votes, one shown on the slides at a time — and the notes of the
+// slide shown, which its editor tells (AudienceShow.tsx).
+// /office/presentation/d/<file>/present.
 import { useEffect, useRef, useState } from "react";
 import { CaretDownIcon, CopyIcon } from "@leafen/shared-web/icons";
 import { copyText } from "@leafen/shared-web/copyText";
@@ -101,10 +101,10 @@ export function PresenterView({ fileId }: { fileId: string }) {
               <ol className="qa-questions">
                 {live.questions.map((one) => (
                   <li key={one.id} className={one.presented ? "shown" : ""}>
-                    <p>{one.text}</p>
+                    <p data-own-words>{one.text}</p>
                     <div className="qa-meta">
                       <small>{one.askedBy || t("qa.anonymous")}</small>
-                      <small aria-label={t("qa.votes", { likes: one.likes, dislikes: one.dislikes })}>▲ {one.likes} · ▼ {one.dislikes}</small>
+                      <small aria-label={t("qa.voted", { likes: t("qa.likes", { count: one.likes }), dislikes: t("qa.dislikes", { count: one.dislikes }) })}>▲ {one.likes} · ▼ {one.dislikes}</small>
                       <button type="button" className="pill" onClick={() => change({ presented: one.presented ? "" : one.id })}>
                         {t(one.presented ? "qa.hide" : "qa.present")}
                       </button>

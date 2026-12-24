@@ -89,14 +89,14 @@ export type RouteInfo =
   | { kind: "unknown" };
 
 export function homeRouteRedirectForPath(pathname: string): string | null {
-  // A device's join link on a device already signed in (AuthGate takes it
-  // otherwise) and the sign-in address once signed in (a phone's code sign-in
-  // at /login landed on "페이지 찾지 못함", 2026-11-09) open where a sign-in
-  // lands: the root, the server's service chooser in a browser.
-  if (/^\/device\/[^/?#]+\/?$/u.test(pathname)) return "/";
-  if (/^\/login\/?$/u.test(pathname)) return "/";
   return pathname === "/p" || pathname === "/p/" ? PAGES_PATH : null;
 }
+
+// The sign-in's address and a device's join link, which someone signed in is
+// on only until the app's root takes them on to where it leads (App.tsx, the
+// one place that says where; nothing is drawn of either meanwhile). What
+// reads the address then reads the start, not a page that isn't there.
+const SIGN_IN_WAY = /^\/(?:device\/[^/?#]+|login)\/?$/u;
 
 /** An address under /pages/, an old page address or one naming its IDs as Notion's does opens as the app's own (appAddressForm), the rest kept: what reads it after reads one form. */
 export function forwardOldPageAddress() {
@@ -144,7 +144,7 @@ function appScreenPath(pathname: string) {
 /** The screen a path opens: one under the pages' own /pages/ opens what the root's it stands for does (pagesAddressSpace.mjs). */
 export function routeInfoFromPath(path: string): RouteInfo {
   const pathname = rootPagesPath(path);
-  if (pathname === "/" || pathname === "" || pathname === HOME_PATH || pathname === `${HOME_PATH}/` || pagesStartAt(pathname) || homeRouteRedirectForPath(pathname)) {
+  if (pathname === "/" || pathname === "" || pathname === HOME_PATH || pathname === `${HOME_PATH}/` || pagesStartAt(pathname) || SIGN_IN_WAY.test(pathname) || homeRouteRedirectForPath(pathname)) {
     return { kind: "home" };
   }
   const home = homeWorkspaceAt(pathname);

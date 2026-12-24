@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Pictogramkiezer sluiten",
     "label": "Pictogram selecteren"
   },
   "tabs": {
@@ -14,34 +13,33 @@
     "ariaLabel": "Pictogram verwijderen"
   },
   "emoji": {
-    "searchPlaceholder": "Filter",
+    "searchPlaceholder": "Filteren",
     "searchLabel": "Pictogrammen zoeken",
     "randomLabel": "Willekeurig",
     "gridLabel": "Emoji",
     "noResults": "Geen pictogrammen die overeenkomen met “{{query}}”. Probeer een ander woord of wis het filter.",
     "noMatches": "Geen resultaten",
-    "clearFilter": "Invoer wissen",
     "skinTone": "Huidskleur selecteren",
     "tones": {
       "0": "Standaard",
       "1": "Lichte huidskleur",
-      "2": "Medium-lichte huidskleur",
-      "3": "Medium huidskleur",
-      "4": "Medium-donkere huidskleur",
+      "2": "Lichtgetinte huidskleur",
+      "3": "Getinte huidskleur",
+      "4": "Donkergetinte huidskleur",
       "5": "Donkere huidskleur"
     },
     "groups": {
       "recent": "Recent",
-      "callout": "Benadrukken",
+      "callout": "Kader",
       "people": "Mensen",
       "nature": "Dieren en natuur",
       "food": "Eten en drinken",
-      "activity": "Activiteiten",
+      "activity": "Activiteit",
       "travel": "Reizen en plaatsen",
       "objects": "Objecten",
       "symbols": "Symbolen",
       "flags": "Vlaggen",
-      "custom": "Aangepast"
+      "custom": "Eigen"
     },
     "groupsLabel": "Emojigroepen",
     "loading": "Emoji laden…",
@@ -50,8 +48,8 @@
   "icons": {
     "searchLabel": "Pictogrammen zoeken",
     "randomLabel": "Willekeurig",
-    "colorLabel": "Selecteer pictogramkleur, {{color}} geselecteerd",
-    "colorTip": "Pictogramkleur selecteren",
+    "colorLabel": "Pictogramkleur kiezen, {{color}} geselecteerd",
+    "colorTip": "Pictogramkleur kiezen",
     "colorGroupLabel": "Pictogramkleur",
     "setColorLabel": "Kleur instellen als {{color}}",
     "sectionLabel": "Pictogrammen",
@@ -77,7 +75,7 @@
       "people": "Mensen",
       "nature": "Dieren en natuur",
       "food": "Eten en drinken",
-      "activity": "Activiteiten",
+      "activity": "Activiteit",
       "travel": "Reizen en plaatsen",
       "objects": "Objecten",
       "shapes": "Pijlen en vormen",
@@ -87,11 +85,11 @@
   "custom": {
     "uploadFailed": "Kan deze afbeelding niet uploaden",
     "added": "{{name}} is toegevoegd aan je workspace",
-    "addToLibrary": "Toevoegen aan emojibibliotheek van de workspace",
+    "addToLibrary": "Aan emojibibliotheek van workspace toevoegen",
     "back": "Terug",
     "link": {
       "or": "of",
-      "placeholder": "Link naar een afbeelding plakken…",
+      "placeholder": "Plak een afbeeldingslink…",
       "next": "Volgende",
       "noImage": "Geen afbeelding gevonden op deze link.",
       "pasteAnother": "Probeer een andere link met {{mod}}+V."
@@ -100,11 +98,11 @@
     "pasteLinkHint": "Plak een link naar een afbeelding met {{mod}}+V",
     "add": {
       "button": "Emoji toevoegen",
-      "title": "Aangepaste emoji toevoegen",
+      "title": "Eigen emoji toevoegen",
       "hint": "Iedereen in de workspace kan de emoji gebruiken die je toevoegt",
-      "upload": "Upload een afbeelding",
-      "name": "Naam van emoji",
-      "namePlaceholder": "bedenk-iets-leuks",
+      "upload": "Afbeelding uploaden",
+      "name": "Emojinaam",
+      "namePlaceholder": "vrolijk-klein-blad",
       "cancel": "Annuleren",
       "save": "Opslaan",
       "preview": "Voorbeeld",
@@ -112,7 +110,7 @@
       "replace": "Vervangen"
     },
     "edit": {
-      "title": "Aangepaste emoji bewerken"
+      "title": "Eigen emoji bewerken"
     },
     "deleted": "(verwijderd)",
     "edited": "{{name}} is bewerkt"

@@ -104,6 +104,9 @@ func normalizeWorkspaceExportOptions(format string, values map[string]bool) (wor
 	if format == workspaceExportFormatNotionMarkdown {
 		allowed["includeTranscript"] = true
 	}
+	if format == workspaceExportFormatPageNativeArchive {
+		allowed["includeLinkedDatabases"] = true
+	}
 	for key := range values {
 		if key == "" || len(key) > maxWorkspaceExportOptionKeyCharacters || !allowed[key] {
 			return workspaceExportOptions{}, false
@@ -115,7 +118,7 @@ func normalizeWorkspaceExportOptions(format string, values map[string]bool) (wor
 	}
 	options := workspaceExportOptions{IncludeFiles: includeFiles}
 	if format == workspaceExportFormatNativeArchive || format == workspaceExportFormatPageNativeArchive {
-		return workspaceExportOptions{IncludeFiles: true}, includeFiles && len(values) == 1
+		return workspaceExportOptions{IncludeFiles: true, IncludeLinkedDatabases: values["includeLinkedDatabases"]}, includeFiles
 	}
 	if workspaceExportRendersDocuments(format) {
 		options.CreateFolders = values["createFolders"]
@@ -315,6 +318,15 @@ func (r *durableJobRunner) captureWorkspaceExportScopeTurn(job storedJob, payloa
 			payload.Format == workspaceExportFormatNativeArchive {
 			if payload.OmittedPages, err = countWorkspaceExportSharedRows(txApp, current.ID); err != nil {
 				return err
+			}
+		}
+		if pending == 0 {
+			more, ended, err := settleWorkspaceExportOutside(txApp, current, &payload, authorization)
+			if err != nil || ended {
+				return err
+			}
+			if more {
+				pending = 1
 			}
 		}
 		if pending == 0 {

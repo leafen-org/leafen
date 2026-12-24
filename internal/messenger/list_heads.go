@@ -8,8 +8,8 @@ import (
 )
 
 // begunNames are the names of the columns a list begins with, in the
-// languages the screens say them in: a list's CSV heads them as its reader
-// sees them, as Slack's does in theirs. A column renamed keeps its own.
+// languages the screens say them in: a list's CSV heads them as its reader sees
+// them. A column renamed keeps its own.
 var begunNames = map[string]map[string]string{
 	"ko": {"Name": "이름", "Completed": "완료됨", "Assignee": "담당자", "Due Date": "기한"},
 }

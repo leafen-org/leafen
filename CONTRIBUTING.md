@@ -73,8 +73,12 @@ compatibility or usability trade-offs.
 The interface is written in English and Korean, and the other languages are
 translated from the English. To fix a line that reads wrong in your
 language, change it in that language's files under
-[`web/src/locales/`](web/src/locales) — keep `{{placeholders}}` and tags as
-they are, and leave `_meta.json` alone — and send a pull request; or report
+[`web/src/locales/`](web/src/locales) (the messenger's, the drive's and the
+office's are under `messenger-web/`, `drive-web/` and `office-web/`) — keep
+`{{placeholders}}` and tags as they are, and leave `_meta.json` alone — and
+send a pull request. A line that counts has a key for each form your language
+gives a number, `_one`, `_other` and any of `_zero`, `_two`, `_few` and
+`_many`. Or report
 it with the [translation form](https://github.com/leafen-org/leafen/issues/new?template=translation.yml),
 which asks only where the line shows, what it says and what it should say.
 
@@ -153,9 +157,8 @@ second comment — the sentence again, or `recheck` — records it.
 
 ## License
 
-Leafen — its server, web client, desktop apps and its own apps, built
-in or from its app catalog — is licensed under the GNU Affero General Public
-License, version 3 only
+Leafen — its server, web client, desktop apps and built-in apps — is licensed
+under the GNU Affero General Public License, version 3 only
 (see [LICENSE](LICENSE)). The app SDK (`sdk/`), the connection contracts
 (`contracts/`), the examples (`examples/`), the benchmark tools (`bench/`) and
 the documents for building on Leafen are licensed under the Apache License 2.0,

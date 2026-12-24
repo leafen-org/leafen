@@ -38,7 +38,6 @@ const (
 	appBudgetWriteMaxBytes   = 256 << 10
 	appBudgetStopMinutes     = 10
 	appBudgetStopRefusals    = 100
-	appBudgetPausedReason    = "budget"
 )
 
 type appBucket struct {

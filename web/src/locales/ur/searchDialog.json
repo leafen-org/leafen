@@ -17,7 +17,7 @@
     "results": "نتائج"
   },
   "searchingDetail": "تلاش جاری ہے…",
-  "searchingPageContent": "صفحے کے مواد میں تلاش جاری ہے…",
+  "searchingPageContent": "صفحے کا مواد تلاش ہو رہا ہے…",
   "indexBacklog": "کچھ حالیہ تبدیلیاں ابھی انڈیکس ہو رہی ہیں اور شاید ابھی نظر نہ آئیں۔",
   "noPagesFound": "کوئی صفحہ نہیں ملا",
   "contentState": {
@@ -30,9 +30,9 @@
   "filters": {
     "label": "تلاش کے فلٹرز",
     "titleOnly": "صرف عنوان",
-    "createdBy": "بنانے والا",
+    "createdBy": "تخلیق کنندہ",
     "teamspace": "ٹیم اسپیس",
-    "in": "میں",
+    "in": "جگہ",
     "date": "تاریخ",
     "sort": "ترتیب دیں",
     "count": "{{label}} · {{count}}",
@@ -42,7 +42,7 @@
     "show": "فلٹرز دکھائیں",
     "hide": "فلٹرز چھپائیں",
     "add": "فلٹر",
-    "inEmpty": "میں",
+    "inEmpty": "جگہ",
     "searchTeamspaces": "ٹیم اسپیسز تلاش کریں",
     "remove": "ہٹائیں",
     "clearChosen": "صاف کریں",
@@ -57,7 +57,7 @@
     "month": "پچھلے 30 دن",
     "reset": "ری سیٹ کریں",
     "fields": {
-      "created": "بنایا گیا",
+      "created": "تخلیق کا وقت",
       "edited": "آخری ترمیم"
     }
   },
@@ -83,15 +83,15 @@
   },
   "highlights": {
     "label": "جھلکیاں",
-    "show": "جھلکیوں کا پین دکھائیں",
-    "hide": "جھلکیوں کا پین چھپائیں",
+    "show": "جھلکیوں کا پینل دکھائیں",
+    "hide": "جھلکیوں کا پینل چھپائیں",
     "copyLink": "لنک کاپی کریں",
     "copiedLink": "لنک کاپی ہو گیا",
     "open": "کھولیں"
   },
   "footer": {
     "openInNewTab": "نئے ٹیب میں کھولیں",
-    "commandSearch": "کمانڈ تلاش",
+    "commandSearch": "کمانڈ سرچ",
     "commandSearchEdit": "شارٹ کٹ میں ترمیم کے لیے کلک کریں",
     "commandSearchTipHeader": "کہیں بھی تلاش کریں",
     "commandSearchTip": "کسی بھی وقت تلاش کریں، چاہے Leafen منیمائز ہو: {{shortcut}} دبائیں یا مینو بار میں <icon></icon> پر کلک کریں۔"
@@ -102,14 +102,14 @@
   },
   "noResults": {
     "title": "کوئی نتیجہ نہیں",
-    "inTrash": "حذف شدہ صفحات میں وہ ہو سکتا ہے جو آپ تلاش کر رہے ہیں۔",
+    "inTrash": "حذف شدہ صفحات میں وہ ہو سکتا ہے جو آپ تلاش کر رہے ہیں",
     "searchTrash": "حذف شدہ صفحات تلاش کریں"
   },
   "visits": {
     "today": "آج",
     "yesterday": "گزشتہ کل",
-    "week": "گزشتہ 7 دن",
-    "month": "گزشتہ 30 دن",
+    "week": "پچھلے 7 دن",
+    "month": "پچھلے 30 دن",
     "older": "پرانے"
   },
   "preview": {

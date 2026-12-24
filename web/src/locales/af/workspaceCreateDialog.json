@@ -2,7 +2,7 @@
   "title": "Nuwe werkruimte",
   "name": {
     "label": "Werkruimtenaam",
-    "placeholder": "Acme Bpk."
+    "placeholder": "Rivieroewer Studio"
   },
   "startLabel": "Begin vanaf",
   "options": {
@@ -11,11 +11,11 @@
       "body": "Begin met net die beginbladsye"
     },
     "notion": {
-      "title": "Invoer vanaf Notion",
+      "title": "Voer in vanaf Notion",
       "body": "Skep die werkruimte en voer dan 'n Notion-werkruimte daarin in."
     },
     "leafen": {
-      "title": "Invoer vanaf ander Leafen",
+      "title": "Voer in vanaf ander Leafen",
       "body": "Skep die werkruimte en voer dan 'n werkruimte vanaf 'n ander Leafen-bediener of lêer in."
     },
     "move": {

@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "టెక్స్ట్",
-      "description": "సాదా టెక్స్ట్‌తో రాయడం ప్రారంభించండి",
-      "placeholder": "బ్లాక్‌లను చేర్చడానికి / నొక్కండి"
+      "description": "సాధారణ టెక్స్ట్ పేరాను రాయండి",
+      "placeholder": "బ్లాక్‌లను చొప్పించడానికి / నొక్కండి"
     },
     "child_page": {
       "label": "పేజీ",
-      "description": "ఈ పేజీలో ఉపపేజీని ఎంబెడ్ చేయండి"
+      "description": "ఈ పేజీ లోపల కొత్త పేజీ ప్రారంభించండి"
     },
     "link_to_page": {
       "label": "పేజీకి లింక్",
-      "description": "ఇప్పటికే ఉన్న పేజీకి లింక్ చేయండి"
+      "description": "మీ వద్ద ఇప్పటికే ఉన్న పేజీకి లింక్ చేయండి"
     },
     "heading_1": {
       "label": "శీర్షిక 1",
-      "description": "పెద్ద సెక్షన్ శీర్షిక",
+      "description": "పేజీ ప్రధాన భాగాల కోసం",
       "placeholder": "శీర్షిక 1"
     },
     "toggle_heading_1": {
       "label": "టోగుల్ శీర్షిక 1",
-      "description": "పెద్ద శీర్షిక లోపల కంటెంట్‌ను దాచండి",
+      "description": "కింద ఉన్నదాన్ని ముడిచే స్థాయి 1 శీర్షిక",
       "placeholder": "శీర్షిక 1"
     },
     "heading_2": {
       "label": "శీర్షిక 2",
-      "description": "మధ్యస్థ సెక్షన్ శీర్షిక",
+      "description": "ఒక భాగంలోని విభాగాల కోసం",
       "placeholder": "శీర్షిక 2"
     },
     "toggle_heading_2": {
       "label": "టోగుల్ శీర్షిక 2",
-      "description": "మధ్యస్థ శీర్షిక లోపల కంటెంట్‌ను దాచండి",
+      "description": "కింద ఉన్నదాన్ని ముడిచే స్థాయి 2 శీర్షిక",
       "placeholder": "శీర్షిక 2"
     },
     "heading_3": {
       "label": "శీర్షిక 3",
-      "description": "చిన్న సెక్షన్ శీర్షిక",
+      "description": "ఒక విభాగంలోని అంశాల కోసం",
       "placeholder": "శీర్షిక 3"
     },
     "toggle_heading_3": {
       "label": "టోగుల్ శీర్షిక 3",
-      "description": "చిన్న శీర్షిక లోపల కంటెంట్‌ను దాచండి",
+      "description": "కింద ఉన్నదాన్ని ముడిచే స్థాయి 3 శీర్షిక",
       "placeholder": "శీర్షిక 3"
     },
     "heading_4": {
       "label": "శీర్షిక 4",
-      "description": "చిన్న విభాగ శీర్షిక",
+      "description": "ఒక అంశంలోని పాయింట్‌ల కోసం",
       "placeholder": "శీర్షిక 4"
     },
     "toggle_heading_4": {
       "label": "టోగుల్ శీర్షిక 4",
-      "description": "చిన్న శీర్షికలో కంటెంట్ను దాచండి",
+      "description": "కింద ఉన్నదాన్ని ముడిచే స్థాయి 4 శీర్షిక",
       "placeholder": "శీర్షిక 4"
     },
     "to_do": {
-      "label": "చేయవలసిన పనుల జాబితా",
-      "description": "టు-డూ జాబితాతో పనులను ట్రాక్ చేయండి",
-      "placeholder": "టు-డూ"
+      "label": "చేయాల్సిన పనుల జాబితా",
+      "description": "చెక్ చేయగల అంశాలు",
+      "placeholder": "చేయాల్సిన పని"
     },
     "bulleted_list_item": {
       "label": "బుల్లెట్ జాబితా",
-      "description": "సరళమైన బుల్లెట్ జాబితాను సృష్టించండి",
+      "description": "ఏ నిర్దిష్ట క్రమం లేని జాబితా అంశాలు",
       "placeholder": "జాబితా"
     },
     "numbered_list_item": {
       "label": "సంఖ్యా జాబితా",
-      "description": "సంఖ్యలతో జాబితాను సృష్టించండి",
+      "description": "తనంతట తానే సంఖ్యలు వేసే జాబితా",
       "placeholder": "జాబితా"
     },
     "toggle": {
       "label": "టోగుల్ జాబితా",
-      "description": "టోగిల్లతో లోపలి కంటెంట్ను దాచవచ్చు, చూపవచ్చు",
-      "placeholder": "టోగిల్"
+      "description": "అవసరమయ్యే వరకు వివరాలను ముడిచి ఉంచండి",
+      "placeholder": "టోగుల్"
     },
     "quote": {
       "label": "ఉల్లేఖనం",
-      "description": "ఉల్లేఖనాన్ని సంగ్రహించండి",
+      "description": "ఒకరి మాటలను వేరుగా చూపించండి",
       "placeholder": "ఖాళీ ఉల్లేఖనం"
     },
     "callout": {
       "label": "కాలౌట్",
-      "description": "రచనను ప్రత్యేకంగా చూపండి",
+      "description": "రంగు బాక్స్‌లో గమనికను ఉంచండి",
       "placeholder": "ఏదైనా టైప్ చేయండి…"
     },
     "divider": {
       "label": "విభజన రేఖ",
-      "description": "బ్లాకులను దృశ్యపరంగా విభజించండి"
+      "description": "బ్లాక్‌ల మధ్య ఒక గీత గీయండి"
     },
     "code": {
       "label": "కోడ్",
-      "description": "కోడ్ స్నిప్పెట్ను సంగ్రహించండి"
+      "description": "సింటాక్స్ హైలైటింగ్‌తో కోడ్ చూపించండి"
     },
     "equation": {
       "label": "బ్లాక్ సమీకరణం",
-      "description": "స్వతంత్ర గణిత సమీకరణాన్ని ప్రదర్శించండి"
+      "description": "గణిత సమీకరణాన్ని ప్రత్యేక పంక్తిలో రాయండి"
     },
     "table_of_contents": {
       "label": "విషయ సూచిక",
-      "description": "మీ పేజీ అవుట్లైన్ను చూపించండి"
+      "description": "ఈ పేజీ శీర్షికలను లింకులుగా జాబితా చేయండి"
     },
     "synced_block": {
       "label": "సింక్ చేసిన బ్లాక్",
-      "description": "పేజీల అంతటా కంటెంట్ను సింక్ చేయండి"
+      "description": "ఒకే కంటెంట్‌ను అనేక చోట్ల చూపించండి"
     },
     "button": {
       "label": "బటన్",
-      "description": "ఒక క్లిక్తో కస్టమ్ ఆటోమేషన్లను అమలు చేయండి"
+      "description": "ఒక్క క్లిక్‌తో అనేక దశలను అమలు చేయండి"
     },
     "tab": {
-      "label": "ట్యాబ్లు",
-      "description": "కంటెంట్ను ట్యాబ్లలో అమర్చండి",
-      "placeholder": "ట్యాబ్లు"
+      "label": "ట్యాబ్‌లు",
+      "description": "కంటెంట్‌ను ట్యాబ్‌లుగా విభజించండి",
+      "placeholder": "ట్యాబ్‌లు"
     },
     "breadcrumb": {
-      "label": "బ్రెడ్క్రంబ్",
-      "description": "ప్రస్తుత పేజీ స్థానాన్ని చూపండి"
+      "label": "బ్రెడ్‌క్రంబ్",
+      "description": "ఈ పేజీ ఏ పేజీల కింద ఉందో చూపించండి"
     },
     "action_copy_link": {
-      "label": "బ్లాక్ లింక్ను కాపీ చేయండి",
+      "label": "బ్లాక్ లింక్‌ను కాపీ చేయండి",
       "description": ""
     },
     "action_duplicate": {
@@ -125,7 +125,7 @@
       "description": ""
     },
     "action_move_to": {
-      "label": "వేరే చోటికి తరలించండి",
+      "label": "తరలించండి",
       "description": ""
     },
     "action_present": {
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "టేబుల్",
-      "description": "మీ పేజీకి సరళమైన టేబుల్ కంటెంట్ను జోడించండి"
+      "description": "డేటాబేస్ లేకుండా, టెక్స్ట్‌తో కూడిన వరుసలు, నిలువు వరుసలు"
     },
     "column_list_2": {
       "label": "2 నిలువు వరుసలు",
-      "description": "బ్లాక్లతో 2 నిలువు వరుసలను సృష్టించండి"
+      "description": "బ్లాక్‌లను 2 నిలువు వరుసల్లో అమర్చండి"
     },
     "column_list_3": {
       "label": "3 నిలువు వరుసలు",
-      "description": "బ్లాక్లతో 3 నిలువు వరుసలను సృష్టించండి"
+      "description": "బ్లాక్‌లను 3 నిలువు వరుసల్లో అమర్చండి"
     },
     "column_list_4": {
       "label": "4 నిలువు వరుసలు",
-      "description": "బ్లాక్లతో 4 నిలువు వరుసలను సృష్టించండి"
+      "description": "బ్లాక్‌లను 4 నిలువు వరుసల్లో అమర్చండి"
     },
     "column_list_5": {
       "label": "5 నిలువు వరుసలు",
-      "description": "బ్లాక్లతో 5 నిలువు వరుసలను సృష్టించండి"
+      "description": "బ్లాక్‌లను 5 నిలువు వరుసల్లో అమర్చండి"
     },
     "code_mermaid": {
       "label": "కోడ్ - Mermaid",
-      "description": "కోడ్ రాయడం ద్వారా డయాగ్రామ్‌ను సృష్టించండి"
+      "description": "Mermaid కోడ్ నుండి డయాగ్రామ్ గీయండి"
     },
     "image": {
       "label": "చిత్రం",
-      "description": "అప్‌లోడ్ చేయండి లేదా లింక్‌తో ఎంబెడ్ చేయండి"
+      "description": "మీ పరికరం నుండి లేదా లింక్ నుండి చిత్రాన్ని జోడించండి"
     },
     "video": {
       "label": "వీడియో",
-      "description": "యూట్యూబ్, వీమియో నుండి ఎంబెడ్ చేయండి…"
+      "description": "అప్‌లోడ్ చేసిన వీడియోను లేదా YouTube లింక్‌ను ప్లే చేయండి"
     },
     "audio": {
       "label": "ఆడియో",
-      "description": "సౌండ్‌క్లౌడ్, స్పాటిఫై నుండి ఎంబెడ్ చేయండి…"
+      "description": "అప్‌లోడ్ చేసిన ఆడియో ఫైల్‌ను లేదా Spotify లింక్‌ను ప్లే చేయండి"
     },
     "bookmark": {
       "label": "వెబ్ బుక్‌మార్క్",
-      "description": "లింక్‌ను దృశ్య బుక్‌మార్క్‌గా సేవ్ చేయండి"
+      "description": "లింక్‌ను ప్రివ్యూతో కార్డ్‌గా చూపించండి"
     },
     "embed": {
       "label": "ఎంబెడ్",
-      "description": "PDFలు, Google Maps మరియు మరిన్నింటి కోసం"
+      "description": "మరొక సైట్ కంటెంట్‌ను పేజీలో చూపించండి"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML ఫైల్‌ను అప్‌లోడ్ చేయండి లేదా లింక్ చేయండి"
+      "description": "మీరు అప్‌లోడ్ చేసిన లేదా లింక్ చేసిన HTML ఫైల్‌ను చూపించండి"
     },
     "embed_google_drive": {
-      "label": "గూగుల్ డ్రైవ్",
-      "description": "గూగుల్ డాక్, గూగుల్ షీట్‌ను ఎంబెడ్ చేయండి…"
+      "label": "Google Drive",
+      "description": "Google Drive నుండి ఫైల్‌ను చూపించండి"
     },
     "embed_google_maps": {
-      "label": "గూగుల్ మ్యాప్స్",
-      "description": "Google Mapను ఎంబెడ్ చేయండి"
+      "label": "Google Maps",
+      "description": "Google Mapsలో ఒక ప్రదేశాన్ని చూపించండి"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma ఫైల్‌ను ఎంబెడ్ చేయండి"
+      "description": "ఒక Figma డిజైన్‌ను చూపించండి"
     },
     "embed_miro": {
-      "label": "మీరో",
-      "description": "Miro బోర్డును ఎంబెడ్ చేయండి"
+      "label": "Miro",
+      "description": "పేజీలో ఒక Miro బోర్డ్‌ను చూపించండి"
     },
     "embed_excalidraw": {
-      "label": "ఎక్స్‌కాలిడ్రా",
-      "description": "ఎక్స్‌కాలిడ్రా వైట్‌బోర్డ్‌ను ఎంబెడ్ చేయండి"
+      "label": "Excalidraw",
+      "description": "Excalidraw డ్రాయింగ్‌ను చూపించండి"
     },
     "embed_loom": {
-      "label": "లూమ్",
-      "description": "Loom రికార్డింగ్‌ను ఎంబెడ్ చేయండి"
+      "label": "Loom",
+      "description": "Loom వీడియోను ప్లే చేయండి"
     },
     "embed_typeform": {
-      "label": "టైప్‌ఫారమ్",
-      "description": "టైప్‌ఫారమ్‌ను ఎంబెడ్ చేయండి"
+      "label": "Typeform",
+      "description": "ఇక్కడ Typeform ఫారమ్‌ను నింపేందుకు వ్యక్తులను అనుమతించండి"
     },
     "embed_codepen": {
-      "label": "కోడ్‌పెన్",
-      "description": "కోడ్‌పెన్‌ను ఎంబెడ్ చేయండి"
+      "label": "CodePen",
+      "description": "పేజీలో CodePenను రన్ చేయండి"
     },
     "embed_replit": {
-      "label": "రెప్లిట్",
-      "description": "Replను ఎంబెడ్ చేయండి"
+      "label": "Replit",
+      "description": "Replit ప్రాజెక్ట్‌ను చూపించండి"
     },
     "file": {
       "label": "ఫైల్",
       "insertLabel": "ఫైల్",
-      "description": "లింక్తో అప్లోడ్ చేయండి లేదా ఎంబెడ్ చేయండి"
+      "description": "మీ పరికరం నుంచి లేదా లింక్ ద్వారా ఫైల్‌ను అటాచ్ చేయండి"
     },
     "child_database": {
-      "label": "డేటాబేస్ - పూర్తి పేజీ",
-      "description": "కొత్త డేటాబేస్ను ఉపపేజీగా జోడించండి"
+      "label": "పూర్తి పేజీ డేటాబేస్",
+      "description": "దాని స్వంత పేజీలో డేటాబేస్‌ను ప్రారంభించండి"
     },
     "inline_database": {
-      "label": "డేటాబేస్ - ఇన్లైన్",
-      "description": "ఈ పేజీలోనే కొత్త డేటాబేస్ను ఉంచండి"
+      "label": "ఇన్‌లైన్ డేటాబేస్",
+      "description": "ఈ పేజీలోనే కొత్త డేటాబేస్‌ను ఉంచండి"
     },
     "inline_database_table": {
       "label": "టేబుల్ వ్యూ",
@@ -238,102 +238,102 @@
     },
     "inline_database_board": {
       "label": "బోర్డ్ వ్యూ",
-      "description": "కాన్బన్ బోర్డ్ డేటాబేస్ వ్యూను సృష్టించండి"
+      "description": "నిలువు వరుసల మధ్య తరలించగల కార్డులుగా పేజీలను చూడండి"
     },
     "inline_database_list": {
       "label": "జాబితా వ్యూ",
-      "description": "జాబితా డేటాబేస్ వ్యూను సృష్టించండి"
+      "description": "పేజీలను సాధారణ జాబితాగా చూడండి"
     },
     "inline_database_timeline": {
-      "label": "టైమ్లైన్ వ్యూ",
-      "description": "టైమ్లైన్ డేటాబేస్ వ్యూను సృష్టించండి"
+      "label": "టైమ్‌లైన్ వ్యూ",
+      "description": "ప్రారంభం నుండి ముగింపు తేదీ వరకు పేజీలను బార్‌లుగా చూడండి"
     },
     "inline_database_calendar": {
       "label": "క్యాలెండర్ వ్యూ",
-      "description": "క్యాలెండర్ డేటాబేస్ వ్యూను సృష్టించండి"
+      "description": "క్యాలెండర్‌లో తేదీ ప్రకారం పేజీలను చూడండి"
     },
     "inline_database_gallery": {
       "label": "గ్యాలరీ వ్యూ",
-      "description": "గ్యాలరీ డేటాబేస్ వ్యూను సృష్టించండి"
+      "description": "పేజీలను చిత్రాలతో కార్డులుగా బ్రౌజ్ చేయండి"
     },
     "inline_database_feed": {
       "label": "ఫీడ్ వ్యూ",
-      "description": "ఫీడ్ డేటాబేస్ వ్యూను సృష్టించండి"
+      "description": "పేజీలను ఒకటి తర్వాత ఒకటి చదవండి"
     },
     "inline_database_dashboard": {
-      "label": "డాష్బోర్డ్ వ్యూ",
-      "description": "డాష్బోర్డ్ డేటాబేస్ వ్యూను సృష్టించండి"
+      "label": "డాష్‌బోర్డ్ వ్యూ",
+      "description": "ఒకే స్క్రీన్‌పై అనేక చార్ట్‌లు మరియు వ్యూలను ఉంచుకోండి"
     },
     "inline_database_map": {
       "label": "మ్యాప్ వ్యూ",
-      "description": "మ్యాప్ డేటాబేస్ వ్యూను సృష్టించండి"
+      "description": "ప్రదేశం ప్రకారం పేజీలను మ్యాప్‌లో చూడండి"
     },
     "chart_bar": {
       "label": "నిలువు బార్ చార్ట్",
-      "description": "డేటాబేస్ విలువలను నిలువు బార్లుగా చూపండి"
+      "description": "డేటాబేస్ విలువలను నిలువు బార్‌లుగా చూపించండి"
     },
     "chart_horizontal_bar": {
       "label": "అడ్డం బార్ చార్ట్",
-      "description": "డేటాబేస్ విలువలను అడ్డం బార్లుగా చూపండి"
+      "description": "డేటాబేస్ విలువలను అడ్డం బార్‌లుగా చూపించండి"
     },
     "chart_line": {
       "label": "లైన్ చార్ట్",
-      "description": "డేటాబేస్ నుండి లైన్ చార్ట్ను సృష్టించండి"
+      "description": "డేటాబేస్ విలువలను లైన్‌గా చూపించండి"
     },
     "chart_donut": {
       "label": "డోనట్ చార్ట్",
-      "description": "డేటాబేస్ నుండి డోనట్ చార్ట్ను సృష్టించండి"
+      "description": "మొత్తం ఎలా విభజించబడుతుందో రింగ్ రూపంలో చూపించండి"
     },
     "chart_number": {
       "label": "నంబర్ చార్ట్",
-      "description": "డేటాబేస్ నుండి నంబర్ చార్ట్ను సృష్టించండి"
+      "description": "లెక్కింపు, మొత్తం లేదా సగటును ఒకే సంఖ్యగా చూపించండి"
     },
     "inline_database_form": {
       "label": "ఫారమ్",
-      "description": "మొదటి నుండి ఫారమ్ను సృష్టించండి"
+      "description": "డేటాబేస్‌లో సమాధానాలను సేకరించండి"
     },
     "inline_database_linked": {
       "label": "డేటా సోర్స్ యొక్క లింక్డ్ వ్యూ",
-      "description": "మీ దగ్గర ఇప్పటికే ఉన్న డేటా సోర్స్ను ఈ పేజీలో చూపండి"
+      "description": "మీ దగ్గర ఇప్పటికే ఉన్న డేటా సోర్స్‌ను ఈ పేజీలో చూపించండి"
     },
     "color_default": {
-      "label": "డిఫాల్ట్ వచనం",
+      "label": "డిఫాల్ట్ టెక్స్ట్",
       "description": ""
     },
     "color_gray": {
-      "label": "బూడిద రంగు వచనం",
+      "label": "బూడిద రంగు టెక్స్ట్",
       "description": ""
     },
     "color_brown": {
-      "label": "గోధుమ రంగు వచనం",
+      "label": "గోధుమ రంగు టెక్స్ట్",
       "description": ""
     },
     "color_orange": {
-      "label": "నారింజ రంగు వచనం",
+      "label": "నారింజ రంగు టెక్స్ట్",
       "description": ""
     },
     "color_yellow": {
-      "label": "పసుపు రంగు వచనం",
+      "label": "పసుపు రంగు టెక్స్ట్",
       "description": ""
     },
     "color_green": {
-      "label": "ఆకుపచ్చ రంగు వచనం",
+      "label": "ఆకుపచ్చ రంగు టెక్స్ట్",
       "description": ""
     },
     "color_blue": {
-      "label": "నీలం రంగు వచనం",
+      "label": "నీలం రంగు టెక్స్ట్",
       "description": ""
     },
     "color_purple": {
-      "label": "ఊదా రంగు వచనం",
+      "label": "ఊదా రంగు టెక్స్ట్",
       "description": ""
     },
     "color_pink": {
-      "label": "గులాబీ రంగు వచనం",
+      "label": "గులాబీ రంగు టెక్స్ట్",
       "description": ""
     },
     "color_red": {
-      "label": "ఎరుపు రంగు వచనం",
+      "label": "ఎరుపు రంగు టెక్స్ట్",
       "description": ""
     },
     "color_default_background": {
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDFను ఎంబెడ్ చేయండి"
+      "description": "పేజీలోనే PDFను చదవండి"
     },
     "inline_person": {
       "label": "వ్యక్తిని మెన్షన్ చేయండి",
-      "description": "ఎవరినైనా పింగ్ చేయండి, వారికి నోటిఫికేషన్ అందుతుంది"
+      "description": "ఎవరినైనా మెన్షన్ చేసి వారికి తెలియజేయండి"
     },
     "inline_page": {
       "label": "పేజీ లేదా డేటా సోర్స్‌ను మెన్షన్ చేయండి",
-      "description": "మీ టెక్స్ట్లో పేజీ లేదా డేటా సోర్స్కు లింక్ను చేర్చండి"
+      "description": "మీ టెక్స్ట్‌లో పేజీ లేదా డేటా సోర్స్‌కు లింక్‌ను చేర్చండి"
     },
     "inline_date": {
       "label": "తేదీ లేదా రిమైండర్",
-      "description": "వచనంలో తేదీ లేదా రిమైండర్‌ను చొప్పించండి"
+      "description": "కావాలంటే రిమైండర్‌తో సహా తేదీని జోడించండి"
     },
     "inline_emoji": {
       "label": "ఎమోజీ",
-      "description": "ఎమోజీని కనుగొని మీ టెక్స్ట్లో చేర్చండి"
+      "description": "ఎమోజీని కనుగొని మీ టెక్స్ట్‌లో చేర్చండి"
     },
     "inline_equation": {
       "label": "ఇన్‌లైన్ సమీకరణం",
-      "description": "వచనంలో గణిత చిహ్నాలను చొప్పించండి"
+      "description": "వాక్యం మధ్యలో గణిత సమీకరణాన్ని రాయండి"
     },
     "turn_into": {
       "label": "ఇలా మార్చండి",
@@ -409,12 +409,12 @@
       "description": "CSV నుండి డేటాను Leafenకు తీసుకురండి"
     },
     "import_markdown": {
-      "label": "వచనం & Markdown",
-      "description": "టెక్స్ట్ మరియు Markdown ఫైళ్లను Leafen పేజీలుగా మార్చండి"
+      "label": "టెక్స్ట్ & Markdown",
+      "description": "టెక్స్ట్ మరియు Markdown ఫైల్‌లను Leafen పేజీలుగా మార్చండి"
     },
     "import_word": {
-      "label": "వర్డ్",
-      "description": "మైక్రోసాఫ్ట్ వర్డ్ పత్రాలను Leafen లోకి తీసుకురండి"
+      "label": "Word",
+      "description": "Microsoft Word డాక్యుమెంట్‌లను Leafenలోకి తీసుకురండి"
     },
     "import_zip": {
       "label": "ZIP",

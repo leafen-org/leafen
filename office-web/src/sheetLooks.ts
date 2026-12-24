@@ -36,7 +36,7 @@ function dress(book: Book, sheet: Sheet, cell: HTMLTableCellElement, pixels: boo
   const runs = book.words(sheet, row, column);
   if (runs) {
     // One child, so the words stay one line of the cell's own row of things.
-    const drawn = document.createElement("span");
+    const drawn = document.createElement(words.firstElementChild?.localName === "bdi" ? "bdi" : "span");
     drawn.append(...runs.map(({ text, css }) => {
       const part = Object.assign(document.createElement("span"), { textContent: text });
       Object.assign(part.style, css);

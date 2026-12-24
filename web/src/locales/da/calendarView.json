@@ -11,7 +11,7 @@
     "nextWeek": "Næste uge",
     "nextMonth": "Næste måned"
   },
-  "gridAriaLabel": "{{title}}-kalender",
+  "gridAriaLabel": "Kalender: {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} element",
     "ariaLabel_other": "{{date}}, {{count}} elementer",

@@ -115,8 +115,9 @@ func mcpPages(written []string) []mcpNamedTarget {
 // mcpNamedRefusal is a tool's answer err, a refusal of what it reached
 // (LEAFEN_MCP_SCOPE_DENIED) said, for the first of the targets it was given
 // that an operation holds for a while, as busy (mcpPageBusy), or that the
-// account doesn't open, as mcpNotFound; any other answer, and a refusal whose
-// targets it all opens, none held, is as it was.
+// account doesn't open, as mcpNotFound, or that it may only view, as such
+// (mcpNamedViewOnly); any other answer, and a refusal whose targets it all
+// may change, none held, is as it was.
 func mcpNamedRefusal(ctx context.Context, app core.App, err error, targets ...mcpNamedTarget) error {
 	if err == nil || !errors.Is(err, errMCPScopeDenied) {
 		return err
@@ -125,22 +126,26 @@ func mcpNamedRefusal(ctx context.Context, app core.App, err error, targets ...mc
 	if authorityErr != nil {
 		return err
 	}
+	named, pageIDs := []mcpNamedTarget{}, []string{}
 	for _, target := range targets {
 		if strings.TrimSpace(target.Written) == "" {
 			continue
 		}
 		pageID, opens := mcpAccountOpensPage(app, authority, target)
 		// Held by an operation for a while, it is busy: neither gone nor out
-		// of the account's reach (mcp_page_held.go).
-		if busy := mcpPageHeld(app, authority, pageID); busy != "" {
+		// of the account's reach (mcp_page_held.go). A page held back opens to
+		// read, so one who may only read it is refused for that.
+		if busy := mcpPageHeld(app, authority, pageID); busy != "" && (!pageHoldLeavesReading(busy) ||
+			heldBackFrom(app, authority.PrincipalID, pageID, pageID, busy, pageAccessRoleComment)) {
 			return mcpPageBusy(busy)
 		}
 		if opens {
+			named, pageIDs = append(named, target), append(pageIDs, pageID)
 			continue
 		}
 		return mcpNotFound(target.Kind, target.Written)
 	}
-	return err
+	return mcpNamedViewOnly(app, authority, err, named, pageIDs)
 }
 
 // mcpAccountOpens says whether the account a connection works as opens a

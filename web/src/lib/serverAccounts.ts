@@ -18,7 +18,7 @@ import {
   type ProfileApp,
   type ProfileWorkspace,
 } from "./profileRegistry";
-import { forgetGivenKeysOf } from "./givenListKeys";
+import { forgetGivenKeysOf, handGivenKeysOn } from "./givenListKeys";
 import { PAGES_PATH } from "./pagesEntrance";
 import { markSignOutHere } from "./remoteSignOut";
 import { keepPlaceThroughLeave, putBackKeptPlace } from "./reloadKeepingPlace";
@@ -49,6 +49,8 @@ export type ServerAccount = {
   /** The page address it was last at. */
   lastPath: string;
   addedAt: number;
+  /** Another server's, in a page a server serves: its list key was taken back there, and its group offers to connect again (browserServerAccounts.ts). */
+  listEnded?: true;
 };
 
 /** The ID the workspace menu knows another account on this server by. */
@@ -87,6 +89,7 @@ function stored(name = serverScopedName(ACCOUNTS_KEY)): ServerAccount[] {
       unread: (Array.isArray(value.unread) ? value.unread : []).filter((id) => typeof id === "string"),
       lastPath: typeof value.lastPath === "string" && value.lastPath.startsWith("/") ? value.lastPath.slice(0, MAX_PATH) : "",
       addedAt: typeof value.addedAt === "number" && Number.isFinite(value.addedAt) ? value.addedAt : 0,
+      ...(value.listEnded === true ? { listEnded: true as const } : {}),
     }] : []);
   } catch {
     return [];
@@ -253,7 +256,8 @@ export async function addAccountSession(next: Session, isCurrent: () => boolean)
     session && session.user.id === next.user.id && !sameSessionSignIn(session, next) ? [session] : []
   ));
   if (!await addSession(next, isCurrent)) return false;
-  for (const session of earlier) void endSignIn(serverOrigin(), session);
+  // The list keys the earlier one gave go on with this one before it ends.
+  if (earlier.length) void handGivenKeysOn(next).then(() => Promise.all(earlier.map((session) => endSignIn(serverOrigin(), session))));
   return true;
 }
 

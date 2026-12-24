@@ -1,5 +1,5 @@
 import { api } from "@/api";
-import type { AccountPasswordChangeInput } from "@/authWire.generated";
+import type { AccountPasswordChangeInput, AccountPasswordSetInput } from "@/authWire.generated";
 import type { Session } from "@/types";
 import { saveSessionIfCurrent } from "./authSessionStore";
 import { handOverSignIn } from "./signedOutResponse";
@@ -26,7 +26,7 @@ export function createAccountPasswordService(
       });
     },
     // A first password, where nobody knows one: every sign-in stays.
-    async choose(session: Session, input: AccountPasswordChangeInput) {
+    async choose(session: Session, input: AccountPasswordSetInput) {
       await transport.setAccountPassword(session, input);
       return session;
     },

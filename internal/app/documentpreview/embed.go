@@ -12,5 +12,5 @@ import "embed"
 
 // Files are the preview's files at their names in this folder.
 //
-//go:embed *.html *.js *.css vendor
+//go:embed *.html *.js *.css vendor vendor/noble-*/_*.js
 var Files embed.FS

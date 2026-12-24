@@ -1,10 +1,10 @@
-// The ⌄ at the end of a value's chip in a message's box, as Slack's
-// workflow builder has it: the shapes the value may be written in when the
-// message goes out — a person by mention, their ID written out, their names
-// or their address; a channel by its link or its ID; a time in nine ways; a
-// canvas by its title or its address. The server writes each
-// (workflowdoc/fill.go); the chip keeps the one picked as its "format".
+// The ⌄ at the end of a value's chip in a message's box: the shapes the value
+// may be written in when the message goes out — a person by mention, their ID
+// written out, their names or their address; a channel by its link or its ID; a
+// time in nine ways; a canvas by its title or its address. The server writes
+// each (workflowdoc/fill.go); the chip keeps the one picked as its "format".
 import { useState, type MouseEvent } from "react";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 
 import * as I from "../icons";
 import { Under } from "../Under";
@@ -18,7 +18,7 @@ const PERSON: Shape[] = [
   { id: "display_name", word: "wfShapeDisplayName", like: "wfShapeDisplayLike" },
   { id: "id", word: "wfShapeUserId", like: "U123" },
   { id: "real_name", word: "wfShapeRealName", like: "wfShapeRealLike" },
-  { id: "email", word: "wfShapeEmail", like: "zoe@acme.com" },
+  { id: "email", word: "wfShapeEmail", like: "mina@example.com" },
 ];
 const CHANNEL: Shape[] = [
   { id: "name", word: "wfShapeChannelName", like: "wfShapeChannelLike" },
@@ -28,8 +28,7 @@ const CHANNEL: Shape[] = [
 const TIME: Shape[] = [
   { id: "utc_date", word: "wfShapeUtcDate", like: "wfShapeDateLike" },
   { id: "utc_sortable", word: "wfShapeUtcSortable", like: "2023-01-01" },
-  // Slack's example of it is in English in every language.
-  { id: "utc_datetime", word: "wfShapeUtcDateTime", like: "January 1st, 1990 at 1:30 PM UTC" },
+  { id: "utc_datetime", word: "wfShapeUtcDateTime", like: "wfShapeUtcDateTimeLike" },
   { id: "utc_compact", word: "wfShapeUtcCompact", like: "wfShapeUtcCompactLike" },
   { id: "local_date", word: "wfShapeLocalDate", like: "wfShapeDateLike" },
   { id: "local_sortable", word: "wfShapeLocalSortable", like: "2023-01-01" },
@@ -55,7 +54,7 @@ const SHAPES: Record<string, { list: Shape[]; own: string }> = {
 /** A value's kind where its chip has a ⌄, for the chip to say. */
 export const shapedKind = (type: string) => (SHAPES[type] ? type : undefined);
 
-// This browser's offset from UTC as Slack says it: GMT+9, GMT+5:30.
+// This browser's offset from UTC in words: GMT+9, GMT+5:30.
 function offset(): string {
   const minutes = -new Date().getTimezoneOffset();
   const whole = Math.abs(minutes);
@@ -70,7 +69,7 @@ export function useChipShapes(t: Words) {
     const chip = (event.target as HTMLElement).closest<HTMLElement>(".m-var[data-kind]");
     const kind = chip?.dataset.kind ?? "";
     // The ⌄ alone, at the chip's end, opens them.
-    return chip && SHAPES[kind] && event.clientX >= chip.getBoundingClientRect().right - 18 ? { chip, kind } : null;
+    return chip && SHAPES[kind] && fromStart(event.clientX) >= sidesOf(chip.getBoundingClientRect()).end - 18 ? { chip, kind } : null;
   };
   const pick = (format: string) => {
     if (!open) return;
@@ -93,7 +92,7 @@ export function useChipShapes(t: Words) {
       if (found) setOpen({ ...found, at: found.chip.getBoundingClientRect() });
     },
     menu: open && shapes && (
-      <span className="m-shape-at" style={{ left: open.at.right, top: open.at.top + 2, height: open.at.height }}>
+      <span className="m-shape-at" style={{ insetInlineStart: sidesOf(open.at).end, top: open.at.top + 2, height: open.at.height }}>
         <Under label={title} onClose={() => setOpen(null)} className="m-shape-menu">
           <div className={time ? "m-shape-head m-shape-time" : "m-shape-head"}>
             <strong>{title}</strong>

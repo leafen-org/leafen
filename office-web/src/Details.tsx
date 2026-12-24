@@ -1,6 +1,6 @@
-// What the drive knows of the file, as the original's editors say it: where
-// it is, whose it is, who changed it last and when — today by the time alone —,
-// and when it was made, in the original's small round window titled by its kind.
+// What the drive knows of the file: where it is, whose it is, who changed it
+// last and when, and when it was made — today by the time alone —, in a small
+// round window titled by its kind.
 import { useEffect, useState } from "react";
 import { CloseIcon, FolderIcon } from "@leafen/shared-web/icons";
 import type { Session } from "@leafen/shared-web/authWire.generated";
@@ -43,7 +43,7 @@ export function Details({ fileId, home, session, language, onClose }: { fileId: 
     };
   }, [fileId, onClose]);
   const day = (time: string) => new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(time));
-  // A change made today by its time, as the original's: "나의 오전 5:41".
+  // Today by its time: "나의 오전 5:41".
   const when = (time: string) => (new Date(time).toDateString() === new Date().toDateString()
     ? new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(new Date(time)) : day(time));
   const who = (person?: Person) => (person?.emailAddress === session.user.email ? t("home.ownerMe") : person?.displayName || person?.emailAddress || "—");
@@ -70,7 +70,7 @@ export function Details({ fileId, home, session, language, onClose }: { fileId: 
             <dt>{t("details.changed")}</dt>
             <dd>{facts.lastModifyingUser ? t("details.by", { when: when(facts.modifiedTime), who: who(facts.lastModifyingUser) }) : when(facts.modifiedTime)}</dd>
             <dt>{t("details.made")}</dt>
-            <dd>{day(facts.createdTime)}</dd>
+            <dd>{when(facts.createdTime)}</dd>
           </dl>
         )}
       </div>

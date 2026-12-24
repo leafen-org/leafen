@@ -2,7 +2,6 @@ package app
 
 import (
 	"math"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -37,16 +36,13 @@ type replicaFilesLeft struct {
 // onlyBuiltinWaits is whether nothing waits but files of built-in apps,
 // which a server that lacks them puts back itself (app_platform_files_back.go).
 func (sync *replicaFileSync) onlyBuiltinWaits() bool {
-	files := make([]replicaFile, 0, len(sync.sending.waits))
+	builtin := toldBuiltinAppFiles(sync.app)
 	for path := range sync.sending.waits {
-		file := replicaFile{path: path}
-		if replicaFileRank(file) != replicaRankApp {
+		if !builtin(replicaFile{path: path}) {
 			return false
 		}
-		files = append(files, file)
 	}
-	builtin := builtinAppFilesAmong(sync.app, files)
-	return !slices.ContainsFunc(files, func(file replicaFile) bool { return !builtin[file.path] })
+	return sync.sending.beyond.files() == 0
 }
 
 // add counts a file. What the storage keeps of a file beside it goes with it
@@ -66,7 +62,7 @@ func (left replicaFilesLeft) and(more replicaFilesLeft) replicaFilesLeft {
 // leftNow is the files that wait and would come to a server taking over only
 // afterwards, less what of one on its way has gone already.
 func (sending *replicaFilesSending) leftNow() replicaFilesLeft {
-	left := replicaFilesLeft{}
+	left := sending.beyond.left
 	for path, wait := range sending.waits {
 		if wait.left {
 			left.add(path, wait.bytes)

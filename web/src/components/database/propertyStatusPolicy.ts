@@ -1,5 +1,6 @@
 import type { PropertyConfig, SelectOption, StatusGroup } from "@/lib/types";
 import { statusDefaultOptionId } from "@/lib/statusDefaultValue";
+import { STATUS_GROUP_NAMES } from "./statusGroupNames.generated";
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -188,17 +189,19 @@ function statusGroupIdForValue(config: unknown, value: unknown) {
   return statusGroupForOption(config, id)?.id;
 }
 
-const STANDARD_STATUS_GROUPS: Record<string, string> = {
-  "to-do": "statusGroups.todo", "in progress": "statusGroups.inProgress", complete: "statusGroups.complete",
-};
+const STAGE_OF_GROUP_NAME = new Map(Object.entries(STATUS_GROUP_NAMES)
+  .flatMap(([stage, names]) => names.map((name) => [name as string, stage as StatusStage])));
 
 /**
- * The label key a status group's standard name reads by in the reader's
- * language, "To-do" "할 일" in Korean; a group someone
- * named keeps its name.
+ * The label key one of a status's own three groups reads by in the reader's
+ * language, whichever language the status was made in: "Offen" of one made in
+ * German is "할 일" in Korean. Which of the three it is goes by where it
+ * stands. A group someone named keeps its name.
  */
-export function statusGroupLabelKey(name: string): string | undefined {
-  return STANDARD_STATUS_GROUPS[name.trim().toLowerCase()];
+export function statusGroupLabelKey(groups: readonly Pick<StatusGroup, "id" | "name">[], group: Pick<StatusGroup, "id" | "name">): string | undefined {
+  const named = STAGE_OF_GROUP_NAME.get(group.name.trim().toLowerCase());
+  const at = named && groups.length === 3 ? groups.findIndex(({ id }) => id === group.id) : -1;
+  return named && `statusGroups.${at < 0 ? named : statusStageOf(at, groups.length)}`;
 }
 
 /**

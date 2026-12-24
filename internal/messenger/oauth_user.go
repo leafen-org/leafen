@@ -12,11 +12,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// oauth.v2.user.access, as Slack's: an app asking only a person's scopes (an
-// MCP client, an editor's plug-in) trades the code for the person's token —
+// oauth.v2.user.access, as the Web API's: an app asking only a person's scopes
+// (an MCP client, an editor's plug-in) trades the code for the person's token —
 // with its secret, or as a public client with PKCE (the S256 challenge given
-// when the person said yes, answered by its verifier). Its refresh token,
-// when it rotates, goes as oauth.v2.access's.
+// when the person said yes, answered by its verifier). Its refresh token, when
+// it rotates, goes as oauth.v2.access's.
 func (w *web) oauthUserAccess(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	data := w.service.Data()
 	if data == nil {

@@ -2,14 +2,14 @@
   "title": "Flyt blok til",
   "search": {
     "label": "Søg efter flyttedestinationer",
-    "placeholder": "Flyt side til..."
+    "placeholder": "Flyt side til …"
   },
   "dialog": {
     "closeLabel": "Luk flyttedialog"
   },
   "results": {
     "empty": "Ingen resultater",
-    "suggested": "Foreslået",
+    "suggested": "Foreslåede",
     "pages": "Sider",
     "teamspaces": "Teamområder",
     "cannotEdit": "Du kan ikke redigere denne side"

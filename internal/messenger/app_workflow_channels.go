@@ -2,7 +2,9 @@ package messenger
 
 import (
 	"context"
+	"errors"
 	"slices"
+	"strconv"
 	"strings"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -14,7 +16,8 @@ import (
 // in them.
 
 // makeChannel makes a channel, private where it is asked, with those who look
-// after it in it.
+// after it in it. A name taken already is only the one asked for: the channel
+// has when it was made after it.
 func (turn *turn) makeChannel(ctx context.Context, step workflowdoc.Step) error {
 	private, kind := turn.in(step, "is_private") == true, "public"
 	if private {
@@ -25,6 +28,12 @@ func (turn *turn) makeChannel(ctx context.Context, step workflowdoc.Step) error 
 	}
 	name := strings.ToLower(strings.ReplaceAll(turn.inWords(step, "channel_name"), " ", "-"))
 	made, err := turn.call(ctx, conversationsCreateMethod, map[string]any{"name": name, "is_private": private})
+	if refusal := (*slackapi.Error)(nil); errors.As(err, &refusal) && refusal.Code == "name_taken" {
+		when := "-" + strconv.FormatInt(turn.web.now().Unix(), 10)
+		begins := []rune(name)
+		name = string(begins[:min(len(begins), mostChannelName-len(when))]) + when
+		made, err = turn.call(ctx, conversationsCreateMethod, map[string]any{"name": name, "is_private": private})
+	}
 	if err != nil {
 		return err
 	}
@@ -56,7 +65,7 @@ func (turn *turn) invite(ctx context.Context, id string, people []string) error 
 	return err
 }
 
-// managed has people look after a channel, as Slack's channel managers.
+// managed has people look after a channel, as its managers.
 func (turn *turn) managed(ctx context.Context, id string, people []string) error {
 	if len(people) == 0 {
 		return nil

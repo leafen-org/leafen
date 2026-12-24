@@ -1,9 +1,9 @@
-// The code channels a message was the start of, as Slack's message carries
-// them: an attachment each (agent_channel_unfurl), and a line under its words
-// (a context block, its ID the channel's after ORIGIN_STATUS) — drawn
+// The code channels a message was the start of, as the Web API's message
+// carries them: an attachment each (agent_channel_unfurl), and a line under its
+// words (a context block, its ID the channel's after ORIGIN_STATUS) — drawn
 // together by CodeChannelCard.tsx, apart from what an app drew.
 
-/** The card's attachment, as Slack's agent_channel_unfurl. */
+/** The card's attachment, as Slack's agent_channel_unfurl; its name is empty to whoever doesn't read the channel. */
 export type CodeChannel = { channel_id: string; channel_name: string; is_private?: boolean; agent_bot_user_id?: string; joinable_from_channel_id?: string };
 
 /** The block a code channel's origin message is given, its channel's ID after it. */

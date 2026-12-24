@@ -1,5 +1,5 @@
-// Under a box, those typing where it writes, as Slack's says them: one, two,
-// or several people — a person the reader hid not among them, never named.
+// Under a box, those typing where it writes: one, two, or several people — a
+// person the reader hid not among them, never named.
 import { useCovered } from "./hidePeople";
 import { useTyping } from "./typing";
 import type { Words } from "./words";

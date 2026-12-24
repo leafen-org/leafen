@@ -2,8 +2,9 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // Options Notion keeps apart — '진행중' and '진행 중', 'Doing' and 'In
@@ -135,14 +136,14 @@ func notionMigrationPropertyOptionMerges(
 	renamed := map[string]string{}
 	for _, value := range values {
 		if to := strings.TrimSpace(value.To); to != "" {
-			renamed[value.From] = to
+			renamed[comparedText(value.From)] = to
 		}
 	}
 	counted := len(property.OptionRows) == len(property.Options)
 	groups, order := map[string]*notionMigrationOptionMerge{}, []string{}
 	for index, name := range property.Options {
 		final := name
-		if to, ok := renamed[name]; ok {
+		if to, ok := renamed[comparedText(name)]; ok {
 			final = to
 		}
 		key := strings.ToLower(strings.TrimSpace(final))
@@ -217,7 +218,7 @@ func notionMigrationConfirmMergedOptionsOf(plan notionMigrationPlan, summary not
 		listed = append(listed, leafenMCPNotionMigrationConfirmMergedOptions{
 			Database: merge.Database, Property: merge.Property, Into: merge.Into, Options: merge.Options,
 			RowsChanged: rows, RowsCounted: merge.RowsCounted, RowsCapped: merge.RowsCapped,
-			Recommendation: fmt.Sprintf(notionMigrationConfirmMergedOptions, rows, strings.Join(names, ", "), merge.Into),
+			Recommendation: countwords.Sprintf(notionMigrationConfirmMergedOptions, rows, strings.Join(names, ", "), merge.Into),
 		})
 	}
 	return listed
@@ -257,14 +258,14 @@ func notionMigrationOptionMergeLines(language string, plan notionMigrationPlan, 
 			option.Name = notionMigrationReportWords(option.Name)
 			switch {
 			case !merge.RowsCounted:
-				parts = append(parts, fmt.Sprintf(text["bare"], option.Name))
+				parts = append(parts, countwords.Sprintf(text["bare"], option.Name))
 			case merge.RowsCapped:
-				parts = append(parts, fmt.Sprintf(text["capped"], option.Name, option.Rows))
+				parts = append(parts, countwords.Sprintf(text["capped"], option.Name, option.Rows))
 			default:
-				parts = append(parts, fmt.Sprintf(text["option"], option.Name, option.Rows))
+				parts = append(parts, countwords.Sprintf(text["option"], option.Name, option.Rows))
 			}
 		}
-		lines = append(lines, fmt.Sprintf(text["line"], name(merge.Database), notionMigrationReportWords(merge.Property),
+		lines = append(lines, countwords.Sprintf(text["line"], name(merge.Database), notionMigrationReportWords(merge.Property),
 			strings.Join(parts, text["comma"]), notionMigrationReportWords(merge.Into)))
 	}
 	return lines

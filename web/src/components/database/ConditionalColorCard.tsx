@@ -142,7 +142,7 @@ function ListedValue({ filter, property, properties, snapshot, onChange }: {
     const option = options.find((candidate) => candidate.id === value || candidate.name === value);
     if (option) return [<span key={option.id ?? option.name} className={styles.valueChip} style={chipStyle(option.color)}>{option.name}</span>];
     const at = groups.findIndex((group) => group.id === value || group.name === value), group = groups[at];
-    const key = group && statusGroupLabelKey(group.name);
+    const key = group && statusGroupLabelKey(groups, group);
     return group ? [<StatusGroupLabel key={group.id} stage={statusStageOf(at, groups.length)} color={group.color}
       label={key ? i18next.t(`propertyCell:${key}`) : group.name} />] : [];
   }) : [];

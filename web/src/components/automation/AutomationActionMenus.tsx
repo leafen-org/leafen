@@ -5,10 +5,12 @@ import { CheckIcon, ChevronRight, Trash } from "@/icons/leafen";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
-import { PhoneSheetMenu, PhoneSheetRow } from "../shell/PhoneSheet";
+import { PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles } from "../shell/PhoneSheet";
+import { MenuPartTitle, menuPartTitle } from "../MenuPartTitle";
 import { AutomationActionListIcon } from "./AutomationActionIcon";
 import { AutomationSearchNone } from "./AutomationSearchNone";
 import type { AutomationActionType } from "./automationActionModel";
+import { automationActionLines, automationActionParts, type AutomationActionOffer, type AutomationActionPart } from "./automationActionParts";
 import styles from "./automationActionMenu.module.css";
 import checkStyles from "./automationMenuCheck.module.css";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
@@ -56,7 +58,7 @@ export function floatingAbove(rect: { top: number; bottom: number }, gap = 4, ro
   return below < room && above > below;
 }
 
-/** The room the action list wants: its search and a 29px line for each action. */
+/** The room the action list wants: its search and a 29px line for each action and each part's name. */
 export const actionTypeMenuRoom = (count: number) => 55 + count * 29;
 
 /**
@@ -161,13 +163,14 @@ function DesktopCardMenu({ choices, onClose, trigger, opener, width, align, gap 
 export type AutomationActionTypePage = (type: AutomationActionType, controls: { close(): void; back(): void }) => ReactNode | undefined;
 
 /**
- * The list an action is added from: searched
+ * The list an action is added from, an automation's and a button's alike, in
+ * parts (automationActionParts): searched
  * from "작업을 검색하세요", each action by its mark and words; one that asks
  * more first ("속성 편집... ›") turns the list to its own page. The shared
  * menu's field-owned virtual focus moves through it.
  */
 export function AutomationActionTypeMenu({ types, onAdd, onClose, trigger, page, startPage, fromMenu = false }: {
-  types: { type: AutomationActionType; label: string }[]; onAdd(type: AutomationActionType): void;
+  types: AutomationActionOffer[]; onAdd(type: AutomationActionType): void;
   onClose(): void; trigger: RefObject<HTMLButtonElement | null>; page?: AutomationActionTypePage;
   /** Opens on that type's page, as "←" from a value comes back to its properties. */
   startPage?: AutomationActionType;
@@ -185,29 +188,40 @@ export function AutomationActionTypeMenu({ types, onAdd, onClose, trigger, page,
   return <DesktopActionTypeMenu types={types} paged={page} shown={shown} onChoose={choose} onClose={onClose} trigger={trigger} fromMenu={fromMenu} />;
 }
 
+/** What the list shows: with nothing typed its parts, else the steps found, in one list. */
+function listedParts(types: readonly AutomationActionOffer[], query: string): AutomationActionPart[] {
+  const words = query.toLocaleLowerCase().trim();
+  return words ? [{ rows: types.filter(choice => choice.label.toLocaleLowerCase().includes(words)) }] : automationActionParts(types);
+}
+
 function PhoneActionTypeMenu({ types, paged, onChoose, onClose }: {
-  types: { type: AutomationActionType; label: string }[]; paged: boolean; onChoose(type: AutomationActionType): void; onClose(): void;
+  types: AutomationActionOffer[]; paged: boolean; onChoose(type: AutomationActionType): void; onClose(): void;
 }) {
   const { t } = useTranslation("databaseView");
   const [query, setQuery] = useState("");
-  const choices = types.filter(choice => choice.label.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim()));
+  const parts = listedParts(types, query);
   return <PhoneSheetMenu label={t("findActionPhone")} onClose={onClose}>
     <PhoneSheetSearch value={query} autoFocus={fieldFocusOnOpen()} aria-label={t("findActionPhone")} placeholder={t("findActionPhone")}
       onValueChange={setQuery} />
-    {choices.map(choice => <PhoneSheetRow key={choice.type} icon={<AutomationActionListIcon type={choice.type} />} label={choice.label}
-      more={paged && choice.type === "edit_property"} data={{ "data-automation-action-type": choice.type }} onPress={() => onChoose(choice.type)} />)}
-    {!choices.length ? <AutomationSearchNone phone>{t("automationNoMatch")}</AutomationSearchNone> : null}
+    {parts.map((part, index) => <Fragment key={index}>
+      {part.title ? <h3 className={`${phoneSheetStyles.groupLabel} ${styles.phonePart}`} data-menu-title={part.title}>{menuPartTitle(part.title)}</h3>
+        : index > 0 ? <div className={styles.phoneGap} role="separator" /> : null}
+      {part.rows.map(choice => <PhoneSheetRow key={choice.type} icon={<AutomationActionListIcon type={choice.type} />} label={choice.label}
+        more={paged && choice.type === "edit_property"} data={{ "data-automation-action-type": choice.type }} onPress={() => onChoose(choice.type)} />)}
+    </Fragment>)}
+    {!parts.some((part) => part.rows.length) ? <AutomationSearchNone phone>{t("automationNoMatch")}</AutomationSearchNone> : null}
   </PhoneSheetMenu>;
 }
 
 function DesktopActionTypeMenu({ types, paged, shown, onChoose, onClose, trigger, fromMenu }: {
-  types: { type: AutomationActionType; label: string }[]; paged?: AutomationActionTypePage; shown: ReactNode | undefined;
+  types: AutomationActionOffer[]; paged?: AutomationActionTypePage; shown: ReactNode | undefined;
   onChoose(type: AutomationActionType): void; onClose(): void; trigger: RefObject<HTMLButtonElement | null>; fromMenu: boolean;
 }) {
   const { t } = useTranslation("databaseView");
   const [query, setQuery] = useState("");
   const ref = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null);
-  const choices = useMemo(() => types.filter(choice => choice.label.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim())), [query, types]);
+  const parts = useMemo(() => listedParts(types, query), [query, types]);
+  const choices = useMemo(() => parts.flatMap((part) => part.rows), [parts]);
   usePopoverAppear(true, ref, () => trigger.current);
   const layer = useOverlayLayer(true, { kind: "menu", ref, onEscape: onClose, onOutsidePress: onClose,
     inside: () => [trigger.current], returnFocusRef: trigger });
@@ -216,18 +230,21 @@ function DesktopActionTypeMenu({ types, paged, shown, onChoose, onClose, trigger
     onAction: choice => onChoose(choice.type) });
   const floating = useContext(AutomationFloatingMenus);
   // In the dialog, a 266px list from "+ 새 작업" down (actionListPlace), or where a card's "⋯" menu was (actionListUnder).
-  const place = { zIndex: layer.zIndex, ...(floating ? (fromMenu ? actionListUnder : actionListPlace)(trigger.current, types.length) : {}) };
+  const place = { zIndex: layer.zIndex, ...(floating ? (fromMenu ? actionListUnder : actionListPlace)(trigger.current, automationActionLines(automationActionParts(types))) : {}) };
   if (shown) return <Placed floating={floating}><div ref={ref} className={styles.menu} style={place} data-floating={floating || undefined}>{shown}</div></Placed>;
   return <Placed floating={floating}><div ref={ref} {...menu.menuProps} className={styles.menu} style={place} data-floating={floating || undefined}>
     <input ref={search} {...menu.ownerProps} aria-label={t("findAction")} placeholder={t("findAction")}
       value={query} onChange={event => setQuery(event.currentTarget.value)} />
-    {choices.map(choice => <NativeMenuItem key={choice.type} itemKey={choice.type} state={menu.state}>
-      {({ labelProps }) => <>
-        <AutomationActionListIcon type={choice.type} />
-        <span {...labelProps}>{choice.label}</span>
-        {paged && choice.type === "edit_property" ? <ChevronRight size="small" className={styles.menuMore} aria-hidden="true" /> : null}
-      </>}
-    </NativeMenuItem>)}
+    {parts.map((part, index) => <Fragment key={index}>
+      {part.title ? <MenuPartTitle name={part.title} line={index > 0} /> : index > 0 ? <div className={styles.menuRule} role="separator" /> : null}
+      {part.rows.map(choice => <NativeMenuItem key={choice.type} itemKey={choice.type} state={menu.state}>
+        {({ labelProps }) => <>
+          <AutomationActionListIcon type={choice.type} />
+          <span {...labelProps}>{choice.label}</span>
+          {paged && choice.type === "edit_property" ? <ChevronRight size="small" className={styles.menuMore} aria-hidden="true" /> : null}
+        </>}
+      </NativeMenuItem>)}
+    </Fragment>)}
     {!choices.length ? <AutomationSearchNone>{t("automationNoMatch")}</AutomationSearchNone> : null}
   </div></Placed>;
 }

@@ -1,8 +1,6 @@
-/* The preferences' rows as Slack's draws them: a part's small headings, a
-   row under another indented, a choice from a list as wide as Slack's, the
-   reminders' time with its clock, the keywords' box. */
-/* A part's headings, as Slack's: in the text's color, a line 22.5 high, and
-   the words about them 4 below. */
+/* The preferences' rows: a part's small headings, a row under another indented, a choice from a
+   list with a width of its own, the reminders' time with its clock, the keywords' box. */
+/* A part's headings: in the text's color, a line 22.5 high, and the words about them 4 below. */
 .m-preferences-pane h3 {
   margin: 20px 0 4px;
   color: var(--m-text);
@@ -15,20 +13,23 @@
 .m-preferences-pane > :first-child > :first-child {
   margin-block-start: 20px;
 }
-/* A part's title (18px) and its headings (15px), as Slack's; the words
-   under a heading and a field's label, as big as its rows. */
+/* A part's title (18px) and its headings (15px); the words under a heading and a field's label, as
+   big as its rows. */
 .m-preferences-pane h3.m-pref-title {
   margin: 20px 0 8px;
   font-size: 18px;
+}
+/* The part's own name over it, where it has one (가용성). */
+.m-preferences-pane h3.m-pref-part {
+  margin-block-end: 32px;
 }
 .m-preferences-pane h4 {
   margin: 16px 0 4px;
   color: var(--m-text);
   font: 700 15px/22.5px var(--m-font);
 }
-/* A tick or a radio and its words, as Slack's: a row a line of words high,
-   its 13px box at the part's own edge beside the first line, the words 12
-   after it, 4 under each row. */
+/* A tick or a radio and its words: a row a line of words high, its 13px box at the part's own edge
+   beside the first line, the words 12 after it, 4 under each row. */
 .m-preferences-pane .m-preferences-choice {
   align-items: flex-start;
   gap: 12px;
@@ -45,7 +46,7 @@
 .m-preferences-pane .m-pref-home > h3 {
   margin-block-end: 8px;
 }
-/* A row with a mark before its words (홈's), as Slack's: 27 high, 8 under it. */
+/* A row with a mark before its words (홈's): 27 high, 8 under it. */
 .m-preferences-pane .m-pref-marked {
   box-sizing: border-box;
   min-height: 27px;
@@ -108,7 +109,7 @@
 .m-preferences-pick.m-wide {
   max-width: none;
 }
-/* A time typed or picked, as Slack's: a clock inside the field, before the time. */
+/* A time typed or picked: a clock inside the field, before the time. */
 .m-preferences-clock {
   position: relative;
   width: 200px;
@@ -125,10 +126,10 @@
 .m-preferences-clock .m-select > input {
   padding-inline-start: 36px;
 }
-/* The smaller of Slack's selects in Preferences: every one of
-   Notifications, a row's days and hours, music's delay. Language & region's
-   are the larger, the whole pane wide. */
-:is(.m-pref-small, .m-preferences-clock, .m-pref-days, .m-pref-time, .m-pref-music) .m-select > :is(button, input) {
+/* The smaller of the selects in Preferences: every one of Notifications, a row's days and hours,
+   music's delay, the devices (the whole pane wide). Language & region's are the larger, the whole
+   pane wide. */
+:is(.m-pref-small, .m-preferences-clock, .m-pref-days, .m-pref-time, .m-pref-music, .m-pref-device) .m-select > :is(button, input) {
   height: 36px;
   font: 400 15px/22.5px var(--m-font);
 }
@@ -137,7 +138,8 @@
   margin-block-start: 8px;
 }
 .m-pref-days {
-  width: 160px;
+  flex: 0 1 200px;
+  min-width: 0;
   margin-inline-end: 8px;
 }
 .m-pref-time {
@@ -156,8 +158,8 @@ textarea.m-preferences-words {
   padding: 8px 10px;
   resize: vertical;
 }
-/* 메시지 및 미디어's examples: a message in a box, as Slack's; Marcel's with
-   a message's tools over its corner. */
+/* 메시지 및 미디어's examples: a message in a box; Marcel's with a message's tools over its
+   corner. */
 .m-pref-example {
   position: relative;
   margin: 4px 0 12px;
@@ -190,12 +192,19 @@ textarea.m-preferences-words {
   height: 32px;
   color: var(--m-text-dim);
 }
-/* 환경설정 › 접근성: links in messages underlined; no animation where the
-   reader turned it off; a screen reader's words, read and not seen. */
-.m-underline-links .m-text a,
+/* A link in words — a message's, the box's, a canvas's, a cell's — is told by its color, and underlined
+   while the pointer is on it; 환경설정 › 접근성 underlines every one. One with a look of its own (a mention,
+   a button, a card's name) has a class, and keeps that look. */
+:where(a:not([class])) {
+  text-decoration: none;
+}
+:where(a:not([class])):hover,
+.m-underline-links :where(a:not([class])),
 .m-underline-links .m-link-card a {
   text-decoration: underline;
 }
+/* 환경설정 › 접근성: no animation where the reader turned it off; a screen
+   reader's words, read and not seen. */
 .m-still *,
 .m-still *::before,
 .m-still *::after {
@@ -206,28 +215,47 @@ textarea.m-preferences-words {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* 오디오 및 비디오's input level: a bar filled as loud as the microphone hears. */
+/* 오디오 및 비디오's devices (PrefDevices.tsx): the camera's preview 440 by 260; the input level
+   fifteen steps 24 by 12, 5 apart, lit as loud as the microphone hears; gain and noise side by
+   side. */
+.m-pref-camera {
+  display: block;
+  width: min(440px, 100%);
+  aspect-ratio: 440 / 260;
+  margin-block: 8px 4px;
+  border-radius: 8px;
+  background: var(--m-inset);
+  object-fit: cover;
+}
 .m-mic-level {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
   margin: 8px 0;
+  white-space: nowrap;
 }
-.m-mic-bar {
-  flex: 0 1 240px;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--m-line);
+.m-mic-steps {
+  display: flex;
+  gap: 5px;
 }
-.m-mic-bar > span {
-  display: block;
-  height: 100%;
+.m-mic-steps > span {
+  width: 24px;
+  height: 12px;
+  border-radius: 8px;
+  background: var(--m-meter-step);
+}
+.m-mic-steps > .m-lit {
   background: var(--m-present);
+}
+.m-pref-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 32px;
 }
 .m-pref-plain {
   font-weight: 400;
@@ -240,8 +268,8 @@ textarea.m-preferences-words {
   margin: 4px 0 16px;
   font-size: 17px;
 }
-/* Slack's blue note in a part (비공개 및 가시성's "only this workspace"): an
-   info mark, a bold first line and the words under it, a link in them. */
+/* A blue note in a part (비공개 및 가시성's "only this workspace"): an info mark, a bold first line
+   and the words under it, a link in them. */
 .m-pref-alert {
   display: flex;
   gap: 12px;
@@ -267,9 +295,8 @@ textarea.m-preferences-words {
 .m-pref-alert-link {
   text-decoration: underline;
 }
-/* What a screen reader says of a message (ReadingPreferences.tsx), as
-   Slack's: a row a part, its grip before its box and the two arrows at its
-   end while the pointer or the keys are on it. */
+/* What a screen reader says of a message (ReadingPreferences.tsx): a row a part, its grip before
+   its box and the two arrows at its end while the pointer or the keys are on it. */
 .m-reading {
   margin-block: 12px;
   border-radius: 8px;
@@ -327,7 +354,7 @@ textarea.m-preferences-words {
   gap: 12px;
   margin-block-end: 20px;
 }
-/* 모양's unsaved theme asked about, as Slack's: the window dimmed, a band at its foot. */
+/* 모양's unsaved theme asked about: the window dimmed, a band at its foot. */
 .m-pref-save-dim {
   position: absolute;
   inset: 0;
@@ -357,8 +384,46 @@ textarea.m-preferences-words {
 }
 .m-pref-save-buttons > button {
   min-width: 80px;
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: 8px;
   font: 700 15px/22px var(--m-font);
+}
+/* 환경설정 › 모양's two tabs (Themes.tsx): 13 bold with the accent's line under the chosen one, a
+   line under them both. */
+.m-theme-tabs {
+  display: flex;
+  gap: 28px;
+  margin-block-start: 32px;
+  padding-inline: 8px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-theme-tabs > button {
+  padding: 8px 0;
+  color: var(--m-icon);
+  font: 700 13px/16.25px var(--m-font);
+}
+.m-theme-tabs > [aria-selected="true"] {
+  color: var(--m-text-bright);
+  box-shadow: var(--m-accent-line) 0 -2px 0 0 inset;
+}
+/* A part's title with its link into the guide at the right ("알림에 관하여", "도움말 보기"). */
+.m-pref-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.m-pref-title-row > .m-guide-marked {
+  margin-block: 20px 8px;
+  margin-inline-end: 0;
+}
+/* A character typed or drawn in a preference's words, set apart (smart quotes). */
+.m-pref-chip {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-inset);
+  color: var(--m-text-bright);
+  font: 400 13px/18px var(--m-font);
 }

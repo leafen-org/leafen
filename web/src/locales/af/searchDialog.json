@@ -16,8 +16,8 @@
     "favorites": "Gunstelinge",
     "results": "Resultate"
   },
-  "searchingDetail": "Soek tans...",
-  "searchingPageContent": "Soek tans bladsyinhoud...",
+  "searchingDetail": "Soek tans…",
+  "searchingPageContent": "Soek tans in bladsyinhoud…",
   "indexBacklog": "Sommige onlangse veranderinge word nog geïndekseer en wys dalk nog nie.",
   "noPagesFound": "Geen bladsye gevind nie",
   "contentState": {
@@ -40,12 +40,12 @@
     "searchPeople": "Soek mense",
     "searchPages": "Soek bladsye",
     "show": "Wys filters",
-    "hide": "Verberg filters",
+    "hide": "Versteek filters",
     "add": "Filter",
     "inEmpty": "In",
     "searchTeamspaces": "Soek spanruimtes",
     "remove": "Verwyder",
-    "clearChosen": "Vee uit",
+    "clearChosen": "Maak leeg",
     "noPages": "Geen resultate",
     "unchoose": "Verwyder {{name}}",
     "sheet": "Filters",
@@ -55,7 +55,7 @@
     "today": "Vandag",
     "week": "Afgelope 7 dae",
     "month": "Afgelope 30 dae",
-    "reset": "Herstel",
+    "reset": "Stel terug",
     "fields": {
       "created": "Geskep",
       "edited": "Laas gewysig"
@@ -82,18 +82,18 @@
     "days": "{{days}} dae gelede"
   },
   "highlights": {
-    "label": "Hoogtepunte",
-    "show": "Wys hoogtepuntepaneel",
-    "hide": "Verberg hoogtepuntepaneel",
+    "label": "Uitligtings",
+    "show": "Wys uitligtingspaneel",
+    "hide": "Versteek uitligtingspaneel",
     "copyLink": "Kopieer skakel",
     "copiedLink": "Skakel gekopieer",
-    "open": "Open"
+    "open": "Maak oop"
   },
   "footer": {
     "openInNewTab": "Open in nuwe oortjie",
     "commandSearch": "Opdragsoektog",
-    "commandSearchEdit": "Klik om kortpad te wysig",
-    "commandSearchTipHeader": "Soek oral",
+    "commandSearchEdit": "Klik om sneltoets te wysig",
+    "commandSearchTipHeader": "Soek van enige plek af",
     "commandSearchTip": "Soek enige tyd, selfs wanneer Leafen geminimaliseer is: druk {{shortcut}} of klik <icon></icon> in die kieslysbalk."
   },
   "settings": {
@@ -102,8 +102,8 @@
   },
   "noResults": {
     "title": "Geen resultate",
-    "inTrash": "Geskrapte bladsye kan dalk bevat wat jy soek.",
-    "searchTrash": "Soek verwyderde bladsye"
+    "inTrash": "Uitgeveegde bladsye bevat dalk wat jy soek",
+    "searchTrash": "Soek uitgeveegde bladsye"
   },
   "visits": {
     "today": "Vandag",
@@ -120,11 +120,11 @@
     "audio": "Oudio",
     "video": "Video",
     "bookmark": "Boekmerk",
-    "embed": "Inbed",
+    "embed": "Inbedding",
     "table": "Tabel",
     "database": "Databasis",
     "databasePage": "Databasis"
   },
-  "moreFiles_one": "en nog {{count}} meer",
-  "moreFiles_other": "en nog {{count}} meer"
+  "moreFiles_one": "en nog {{count}}",
+  "moreFiles_other": "en nog {{count}}"
 }

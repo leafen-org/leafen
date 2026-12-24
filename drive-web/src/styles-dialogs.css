@@ -1,4 +1,4 @@
-/* The drive's dialogs as the original's: their titles, buttons and widths by what they ask. Loaded after styles.css and styles-views.css. */
+/* The drive's dialogs: their titles, buttons and widths by what they ask. Loaded after styles.css and styles-views.css. */
 .scrim { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: 30; }
 :root[data-framed] .scrim:not(.over, .scrim ~ .scrim, .scrim .scrim) { background: var(--scrim-framed); }
 .dialog {
@@ -14,16 +14,16 @@
 }
 .dialog-wide { width: min(640px, calc(100vw - 32px)); }
 .dialog-options { width: min(560px, calc(100vw - 32px)); border-radius: 28px; }
-/* A dialog asking for a name, as the original's: 405 wide for a new one, its outlined field 56 high, two text buttons 24 below. */
+/* A dialog asking for a name: 405 wide for a new one, its outlined field 56 high, two text buttons 24 below. */
 .dialog-prompt { width: min(405px, calc(100vw - 32px)); border-radius: 28px; }
 .text-field.prompt-field { height: 56px; padding: 0 16px; border-radius: 4px; font-size: 16px; }
-/* A new shared drive's name, as the original asks it: 280 across, its field 199 by 54. */
+/* A new shared drive's name: 280 across, its field 199 by 54. */
 .dialog-named { width: min(280px, calc(100vw - 32px)); padding-bottom: 26px; border-radius: 28px; }
 .dialog-named .prompt-field { width: 199px; height: 54px; }
 .prompt-field:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .dialog-actions .prompt-go { color: var(--accent); }
 
-/* The original's dialogs: a 24/32 title, the buttons 40 high 24 below what is asked; a question of words alone is as wide as its title (280 to 560). */
+/* The dialogs: a 24/32 title, the buttons 40 high 24 below what is asked; a question of words alone is as wide as its title (280 to 560). */
 .dialog-title { font-size: 24px; line-height: 32px; }
 .dialog-actions { margin-top: 8px; }
 .dialog-actions .text-button { min-width: 64px; height: 40px; padding: 0 12px; border-radius: 20px; font-weight: 500; }
@@ -34,24 +34,37 @@
   max-width: min(560px, calc(100vw - 32px));
 }
 .dialog-text { width: 0; min-width: 100%; }
-/* Deleting for good, as the original asks: as wide as its words up to 560, its button red. */
+/* Deleting for good: as wide as its words up to 560, its button red. */
 .dialog.dialog-fit { width: max-content; min-width: 280px; max-width: min(560px, calc(100vw - 32px)); }
 .dialog-fit .dialog-text { width: auto; min-width: 0; }
-.dialog .text-button.primary.destroy { background: var(--danger); color: var(--on-color); }
-:root[data-theme="dark"] .dialog .text-button.primary.destroy { color: var(--bg); }
-/* Locking and unlocking, as the original asks: as wide as its words up to 548, rounded 8, its lock 6 in and 20 before the title, the words 24 a line, the item 16 under them, a filled button 36 high. */
-.dialog.dialog-lock { width: max-content; max-width: min(548px, calc(100vw - 32px)); padding: 24px 32px 24px 24px; border-radius: 8px; }
-.dialog-lock .dialog-title { display: flex; align-items: center; gap: 20px; padding-left: 8px; }
+.dialog .text-button.primary.destroy:not(:disabled) { background: var(--danger); color: var(--on-color); }
+:root[data-theme="dark"] .dialog .text-button.primary.destroy:not(:disabled) { color: var(--bg); }
+/* Locking and unlocking: as wide as its words up to 548, rounded 8, its lock 8 in and 21 before the title of 22/28, the words 24 a line 16 under them,
+   and the item 16 under those. */
+.dialog.dialog-lock { width: max-content; max-width: min(548px, calc(100vw - 32px)); border-radius: 8px; }
+.dialog-lock .dialog-title { display: flex; align-items: center; gap: 21px; min-height: 37px; padding-inline: 8px 24px; font-size: 22px; line-height: 28px; }
 .dialog-lock .dialog-title > .icon { flex: none; color: var(--accent); }
-.dialog-lock .dialog-body { margin-top: 6px; gap: 16px; }
+.dialog-lock .dialog-body { margin-top: 1px; gap: 16px; }
 .dialog-lock .dialog-text { width: auto; min-width: 0; line-height: 24px; }
-/* Its buttons the older window's, 32 high, 26 under the item; the item a round chip in plain letters. */
-.dialog-lock .dialog-actions { margin-top: 10px; gap: 16px; }
+/* Its buttons 32 high, 24 under the item and 8 in from the words' end; the item a round chip 34 high in plain letters, its kind 20 across. */
+.dialog-lock .dialog-actions { gap: 16px; margin-inline-end: 8px; }
 .dialog-lock .dialog-actions .text-button { height: 32px; }
-.dialog-lock .dialog-actions .text-button.primary { height: 32px; padding: 0 16px; }
-.dialog-lock .file-chip { border-radius: 16px; font-weight: 400; }
+.dialog-lock .dialog-actions .text-button.primary { height: 32px; padding: 0 17px; }
+.dialog-lock .file-chip { gap: 10px; height: 34px; padding-inline: 15px; border-radius: 17px; font-weight: 400; vertical-align: top; }
+/* Before a file that may harm is downloaded: 562 across, rounded 8, its cross at the title's end, its buttons 32 high 24 under the words. */
+.dialog.dialog-risk { width: min(562px, calc(100vw - 32px)); padding: 24px; border-radius: 8px; }
+.dialog-risk .dialog-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.dialog-risk .risk-close { flex: none; margin-inline-end: -4px; color: var(--muted); }
+.dialog-risk .dialog-actions { gap: 16px; }
+.dialog-risk .dialog-actions .text-button { height: 32px; }
+.dialog-risk .dialog-actions .text-button.primary { height: 32px; padding: 0 16px; }
+.risk-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; line-height: 20px; }
+.risk-list li { display: grid; }
+.risk-list b { font-weight: 500; overflow-wrap: anywhere; }
 .dialog-body { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* A button is never narrower than its words: where a language's don't fit on a line together, they go on under it. */
+.dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.dialog-actions > button { flex: none; max-width: 100%; }
 .text-field { width: 100%; padding: 12px; border: 1px solid var(--outline); border-radius: 6px; background: transparent; outline: none; }
 .text-field:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 textarea.text-field { min-height: 80px; resize: vertical; }
@@ -62,18 +75,18 @@ textarea.text-field { min-height: 80px; resize: vertical; }
 @keyframes dialog-wait-later { from { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .dialog-wait { animation: dialog-wait-later 1ms 100ms both; } }
 
-/* The keyboard shortcuts as the original's: 600 by 580 on the middle in the search's tint, its title 24 in with its close 12 from the
-   end, a round field 550 by 48, one list 24 in whose groups' heads are 56 high and lines 52 with a line under all but the last, each
-   line's keys boxed one by one at its end 4 apart, and the guide's link 16 into a foot 60 high. */
+/* The keyboard shortcuts: 600 by 580 on the middle in the search's tint, its title 24 in with its close 12 from the end, a round
+   field 550 by 48, one list 24 in whose groups' heads are 56 high and lines 52 and a line under all but the last, each line's keys
+   boxed one by one at its end 4 apart, and the guide's link 16 into a foot 60 high. */
 .dialog.dialog-keys { width: min(600px, calc(100vw - 32px)); height: min(580px, calc(100vh - 32px)); padding: 0; gap: 0; background: var(--search); box-shadow: none; }
 .dialog-keys > .dialog-title { position: relative; padding: 24px 24px 0; }
 .dialog-keys .keys-close { position: absolute; inset-inline-end: 12px; top: 21.5px; }
 .dialog-keys > .dialog-body { display: flex; flex-direction: column; flex: 1; gap: 0; min-height: 0; }
 .keys-search {
-  flex: none; display: flex; align-items: center; gap: 16px; height: 48px; margin: 17px 25px 9px; padding: 0 16px 0 12px; border-radius: 24px;
+  flex: none; display: flex; align-items: center; gap: 16px; height: 48px; margin: 17px 25px 9px; padding-block: 0; padding-inline: 12px 16px; border-radius: 24px;
   background: var(--bg); color: var(--muted);
 }
-.keys-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; }
+.keys-search input { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; }
 .keys-search input::-webkit-search-cancel-button { display: none; }
 .keys-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px; }
 .keys-list::-webkit-scrollbar { width: 8px; }
@@ -81,9 +94,9 @@ textarea.text-field { min-height: 80px; resize: vertical; }
 .keys-list table { width: 100%; border-collapse: collapse; }
 .keys-list thead th { height: 56px; padding: 16px 0 0; text-align: start; vertical-align: top; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--muted); }
 .keys-list tbody tr { height: 52px; }
-.keys-list tbody tr:not(:last-child) { border-bottom: 1px solid var(--row-line); }
+.keys-list tbody tr:not(:last-child) { height: 53px; border-bottom: 1px solid var(--row-line); }
 .keys-list tbody th { padding: 0; text-align: start; font-weight: 400; line-height: 20px; color: var(--text); }
-.keys-list td { padding: 0 0 0 16px; text-align: end; white-space: nowrap; }
+.keys-list td { padding-block: 0; padding-inline: 16px 0; text-align: end; white-space: nowrap; }
 .keys-keys { display: inline-flex; align-items: center; gap: 4px; }
 .keys-list kbd {
   display: inline-grid; place-items: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid var(--text); border-radius: 4px;
@@ -91,4 +104,4 @@ textarea.text-field { min-height: 80px; resize: vertical; }
 }
 .keys-none { margin: 16px 0; }
 .keys-foot { flex: none; height: 60px; padding: 16px 24px; }
-.keys-guide { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 16px 0 12px; margin-inline-start: -12px; border-radius: 14px; font-weight: 400; }
+.keys-guide { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding-block: 0; padding-inline: 12px 16px; margin-inline-start: -12px; border-radius: 14px; font-weight: 400; }

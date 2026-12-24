@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 type databaseSQLQueryPlan struct {
@@ -112,7 +114,7 @@ func compileDatabaseSQLQueryPlan(input notionMCPQueryDataSourcesData) (databaseS
 		return databaseSQLQueryPlan{}, err
 	}
 	if placeholders != len(plan.Params) {
-		return databaseSQLQueryPlan{}, databaseSQLQueryInvalid("the query has %d ? and params gives %d values", placeholders, len(plan.Params))
+		return databaseSQLQueryPlan{}, databaseSQLQueryInvalid("the query has %d ? and params gives %s", placeholders, countwords.Of(len(plan.Params), "value", "values"))
 	}
 	if len(referenced) == 0 {
 		return databaseSQLQueryPlan{}, databaseSQLQueryInvalid("the query reads one or more of data_source_urls in FROM or JOIN")

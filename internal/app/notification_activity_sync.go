@@ -167,10 +167,10 @@ func normalizeNotificationActivities(
 				return nil, refuse(errNotificationSyncInvalid, "activities[%d].blockId and targetPageId go with kind mention or link", index)
 			}
 		case "mention", "link":
-			if !validCommentIdentifier(input.BlockID) ||
+			if !validCommentBlockIdentifier(input.BlockID) ||
 				!validCommentIdentifier(input.TargetPageID) {
 				return nil, refuse(errNotificationSyncInvalid, "activities[%d].%s", index,
-					firstNonempty(commentIdentifierProblem("blockId", input.BlockID), commentIdentifierProblem("targetPageId", input.TargetPageID)))
+					firstNonempty(commentBlockIdentifierProblem("blockId", input.BlockID), commentIdentifierProblem("targetPageId", input.TargetPageID)))
 			}
 		default:
 			return nil, refuse(errNotificationSyncInvalid, "activities[%d].kind is page_edit, mention or link, not %.80q", index, input.Kind)

@@ -1,7 +1,8 @@
 // Who else is editing a file, and letting go of one: a file opened to read
-// while someone holds it says who and since when, and tells when they are
-// done; an editor left untouched saves and lets the file go, so another can
-// edit it. One person edits a file at a time; these make the wait short.
+// while someone holds it says who and since when, tells when they are done,
+// and who holds it then if someone else takes it first; an editor left
+// untouched saves and lets the file go, so another can edit it. One person
+// edits a file at a time; these make the wait short.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { t } from "./i18n";
 import type { EditorHolder, EditorState } from "./editorWire.generated";
@@ -25,29 +26,33 @@ export function holderNote(holder: Holder | null): string {
   return t("presence.editingBy", { name: holder.displayName || holder.emailAddress, minutes: Number.isFinite(minutes) ? minutes : 1 });
 }
 
-/** Asks now and then whether the file is still held; calls done once it is free. */
-export function watchRelease(fileId: string, done: () => void, held: (holder: Holder) => void): () => void {
+/**
+ * Asks now and then who holds the file, and tells it: null while no one does. It goes on once the file is free, as
+ * someone else may take it before this person does — then only while the page shows, and as it is come back to.
+ */
+export function watchHolder(fileId: string, told: (holder: Holder | null) => void): () => void {
   let stopped = false;
+  let free = false;
   const look = async () => {
-    if (stopped) return;
+    if (free && document.visibilityState !== "visible") return;
     try {
       const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/editor`);
-      if (response.ok) {
-        const { editing } = (await response.json()) as EditorState;
-        if (!editing) {
-          stopped = true;
-          return done();
-        }
-        held(editing);
-      }
+      if (!response.ok) return;
+      const { editing } = (await response.json()) as EditorState;
+      if (stopped) return;
+      free = !editing;
+      told(editing);
     } catch {
       // Asked again at the next turn.
     }
   };
+  const back = () => void (free && look());
   const timer = window.setInterval(() => void look(), watchEvery);
+  document.addEventListener("visibilitychange", back);
   return () => {
     stopped = true;
     window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", back);
   };
 }
 
@@ -78,4 +83,26 @@ export function watchIdle(idle: () => void): () => void {
     window.removeEventListener("message", told);
     window.clearInterval(timer);
   };
+}
+
+/**
+ * Left untouched, an editor saves what is unsaved and lets the file go (`rest`) — only once it is saved: a save that
+ * fails keeps the file held and the changes in the editor, says so (`unsaved`), and it waits again. Answers what stops it.
+ */
+export function letGoIdle(
+  saves: { now: () => string; settle: () => Promise<unknown> }, held: { retake: () => Promise<unknown> }, does: { live: () => boolean; unsaved: () => void; rest: () => void },
+): () => void {
+  let stop: () => void = () => undefined;
+  const idle = async () => {
+    if (saves.now() !== "saved") {
+      await held.retake();
+      await saves.settle();
+    }
+    if (!does.live()) return;
+    if (saves.now() === "saved") return does.rest();
+    does.unsaved();
+    stop = watchIdle(idle);
+  };
+  stop = watchIdle(idle);
+  return () => stop();
 }

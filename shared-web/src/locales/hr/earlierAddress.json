@@ -1,0 +1,13 @@
+{
+  "stays": "Leafenova se adresa promijenila. Ovaj preglednik ovdje još ima promjene koje nisu poslane, pa ostaje na staroj adresi dok se ne pošalju.",
+  "opens": "Otvori {{part}}",
+  "pages": "Stranice",
+  "messenger": "Messenger",
+  "drive": "Disk",
+  "office": "Office",
+  "goOn": "Nastavi bez njih",
+  "left": "Ovaj preglednik još ima neposlane promjene na staroj Leafenovoj adresi, {{address}}. Otvorite je da biste ih poslali.",
+  "openEarlier": "Otvori staru adresu",
+  "leftInApp": "Nešto od onoga što ste napisali na staroj Leafenovoj adresi, {{address}}, još se nije moglo premjestiti ovamo. Aplikacija će pokušati ponovno kad se sljedeći put pokrene.",
+  "dismiss": "Odbaci"
+}

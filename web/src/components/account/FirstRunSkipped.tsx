@@ -5,6 +5,7 @@ import { onServerSettingsChanged } from "@/lib/serverSettingsEvents";
 import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { styles } from "./accountSettingsStyles";
+import { listed } from "@/lib/sentenceGap";
 
 /**
  * "설치 때 건너뛴 것 마저 하기": the first run's steps left for later — the
@@ -38,7 +39,7 @@ export function FirstRunSkipped({ session }: { session: Session }) {
       <div className={styles.securityRow}>
         <div className={styles.securityInstruction}>
           <strong>{t("finishSkipped")}</strong>
-          <span>{t("finishSkippedSteps", { steps: skipped.map((step) => t(`finishSkippedStep.${step}`)).join(", ") })}</span>
+          <span>{t("finishSkippedSteps", { steps: listed(skipped.map((step) => t(`finishSkippedStep.${step}`))) })}</span>
         </div>
         <button type="button" className={styles.secondaryButton} data-first-run-finish-skipped
           onClick={() => {

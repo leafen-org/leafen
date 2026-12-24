@@ -1,14 +1,14 @@
-// An app's Basic Information, as Slack's page of it: its credentials, its
-// app-level tokens (AppTokens.tsx), how it is shown, and deleting it, with
-// how many people have let it in — and its collaborators, on a page of
-// their own.
+// An app's Basic Information page: its credentials, its app-level tokens
+// (AppTokens.tsx), how it is shown, and deleting it, with how many people have
+// let it in — and its collaborators, on a page of their own.
 import { useState } from "react";
 
 import { sayWhy } from "../../act";
 import { callMethod } from "../../api";
 import { Confirm } from "../../Confirm";
 import { PeoplePicker } from "../../PeoplePicker";
-import { AppMark } from "../AppPage";
+import { AppMark } from "../AppMark";
+import { NameAlike } from "../NameAlike";
 import { AppLevelTokens, levelOf } from "./AppTokens";
 import { Part, Secret, Shown, useAppCall, useManifestSave, type PageProps } from "./parts";
 
@@ -31,7 +31,7 @@ export function Basics(props: PageProps) {
       <AppLevelTokens {...props} />
       <Display {...props} />
       <Part title={t("appDelete")} help={t("appDeleteHelp")}>
-        <p>{t("appAuthedUsers", { n: levelOf(app).authed_users ?? 0 })}</p>
+        <p>{t("appAuthedUsers", { n: levelOf(app).authed_users ?? 0, count: levelOf(app).authed_users ?? 0 })}</p>
         <div className="m-app-buttons"><button type="button" className="m-plain m-danger" onClick={() => setDeleting(true)}>{t("appDelete")}</button></div>
       </Part>
       {deleting && (
@@ -63,7 +63,8 @@ function Display(props: PageProps) {
   return (
     <Part title={t("appDisplay")} help={t("appDisplayHelp")}>
       <div className="m-app-pair">
-        <label className="m-app-field"><span>{t("appDisplayName")}</span><input value={name} maxLength={35} onChange={(event) => setName(event.target.value)} /></label>
+        <label className="m-app-field"><span>{t("appDisplayName")}</span><input value={name} maxLength={35} onChange={(event) => setName(event.target.value)} />
+          {name !== app.name && <NameAlike t={t} name={name} app={app.id} />}</label>
         <label className="m-app-field"><span>{t("appDisplayShort")}</span><input value={short} maxLength={140} placeholder={t("appDisplayShortHint")} onChange={(event) => setShort(event.target.value)} /></label>
       </div>
       <div className="m-app-display">

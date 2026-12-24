@@ -4,14 +4,14 @@
     "create": "Új csapattér",
     "archived": "Archivált"
   },
-  "noneJoined": "Még nem csatlakozott egyetlen csapattérhez sem",
+  "noneJoined": "Még nem csatlakoztál egyetlen csapattérhez sem",
   "create": "Csapattér létrehozása",
   "members": "Tagok",
-  "requests": "Hozzáférési kérelmek",
+  "requests": "Hozzáférési kérések",
   "requestWindow": {
     "title": "Hozzáférés kérése: <icon></icon> {{name}}",
-    "caption": "A csapattér egyik tulajdonosa átnézi a kérelmét, és jóváhagyja vagy elutasítja.",
-    "send": "Igénylés",
+    "caption": "A csapattér egyik tulajdonosa átnézi a kérésedet, és jóváhagyja vagy elutasítja.",
+    "send": "Kérés küldése",
     "message": "Üzenet (nem kötelező)"
   },
   "governance": "Csapattér beállításai",
@@ -20,12 +20,12 @@
   "remove": "Eltávolítás",
   "approve": "Jóváhagyás",
   "deny": "Elutasítás",
-  "ownersOnlyCreate": "Csak a munkaterület tulajdonosai hozhatnak létre csapattereket.",
+  "ownersOnlyCreate": "Csak a munkaterület tulajdonosai hozhatnak létre csapattereket",
   "archive": "Csapattér archiválása",
   "restore": "Visszaállítás",
   "restoreTeamspace": "Csapattér visszaállítása",
   "restoreNoDefault": "A csapattér visszaállításához kell egy nem archivált alapértelmezett csapattér. Előbb jelölj meg egy másik csapattért alapértelmezettként a Beállítások → Csapatterek alatt; ha nincs ilyen, hozz létre egyet.",
-  "restoreNotOwner": "Az archivált csapattér csak a tulajdonosai által állítható vissza.",
+  "restoreNotOwner": "Az archivált csapatteret csak a tulajdonosai állíthatják vissza",
   "loadMore": "Továbbiak betöltése",
   "fields": {
     "name": "Név",
@@ -38,7 +38,7 @@
   },
   "notice": {
     "created": "Csapattér létrehozva",
-    "membershipRequested": "Tagság igénylése elküldve",
+    "membershipRequested": "Tagsági kérés elküldve",
     "saved": "Csapattér frissítve",
     "memberAdded": "Tag hozzáadva",
     "memberUpdated": "A tag szerepköre frissítve",
@@ -49,16 +49,16 @@
     "defaultSet": "Alapértelmezett csapattér frissítve",
     "archived": "{{name}} archiválva",
     "restored": "{{name}} visszaállítva",
-    "left": "Kilépett a csapattérből",
-    "joinedName": "Csatlakozott: {{name}}",
-    "leftName": "Kilépett: {{name}}",
+    "left": "Kiléptél a csapattérből",
+    "joinedName": "Csatlakoztál ide: {{name}}",
+    "leftName": "Kiléptél innen: {{name}}",
     "leftKeptByGroups": "Továbbra is a(z) {{name}} csapattér tagja vagy a(z) {{groupNames}} csoporton keresztül.",
     "duplicated": "Csapattér duplikálva"
   },
   "error": {
     "load": "Nem sikerült betölteni a csapattér adatait",
     "action": "Nem sikerült végrehajtani ezt a csapattér-műveletet.",
-    "membershipRequest": "Nem sikerült igényelni a tagságot.",
+    "membershipRequest": "Nem sikerült igényelni a tagságot",
     "privateDefault": "A privát csapattér nem lehet az alapértelmezett csapattér, amelyben minden tag benne van.",
     "defaultMember": "A munkaterület minden tagja benne van az alapértelmezett csapattérben, ezért onnan senki sem távolítható el.",
     "lastOwner": "Egy csapattérnek legalább egy tulajdonossal kell rendelkeznie. Először nevezz ki valaki mást tulajdonosnak.",
@@ -70,7 +70,7 @@
     "accessDenied": "A csapattér hozzáférési szintjét csak a tulajdonosai módosíthatják. Fordulj az egyikükhöz.",
     "settingsDenied": "Nem módosíthatod a csapattér beállításait, és nem törölheted. Fordulj az egyik tulajdonosához.",
     "joinDenied": "Nem csatlakozhatsz közvetlenül ehhez a csapattérhez. Fordulj az egyik tulajdonosához.",
-    "requestDenied": "Ez a csapattér nem fogad csatlakozási kérelmeket.",
+    "requestDenied": "Ez a csapattér nem fogad csatlakozási kéréseket.",
     "leaveDenied": "Egy csoporton keresztül vagy tagja ennek a csapattérnek, ezért nem léphetsz ki belőle."
   },
   "memberList": {
@@ -84,17 +84,17 @@
     "memberRoleDescription": "Megnyitja a csapattér oldalait, de a beállításait nem módosíthatja.",
     "remove": "Eltávolítás",
     "removeDefault": "A tagok nem távolíthatók el az alapértelmezett csapattérből.",
-    "demoteOnlyOwner": "Mielőtt taggá lépsz vissza, nevezz ki valaki mást tulajdonosnak.",
+    "demoteOnlyOwner": "Mielőtt taggá lépsz vissza, nevezz ki valaki mást tulajdonosnak",
     "pageRole": "Oldalhozzáférés",
     "pageRoleTip": "Beállítja, mit tehet ez a személy a csapattér minden oldalán.",
-    "pageRoleMenu": "Oldalhozzáférésük",
+    "pageRoleMenu": "Oldalhozzáférése",
     "pageRoleDefault": "Alapértelmezett",
-    "pageRoleBelow": "Egy tag sem kaphat kevesebb hozzáférést a csapattér tagjainál. Ha ezt meg akarja adni, előbb csökkentse a tagok hozzáférését.",
+    "pageRoleBelow": "Egy tag sem kaphat kevesebb hozzáférést, mint a csapattér tagjai. Ha ezt szeretnéd megadni, előbb csökkentsd a tagok hozzáférését.",
     "customRole": "Egyéni",
     "pageRoleQuestion": "Módosítod {{name}} hozzáférését a csapattér oldalaihoz?",
     "removeQuestion": "Eltávolítod a(z) {{name}} tagot a(z) {{teamspace}} csapattérből?",
     "removeQuestionDetail": "A csapattér azon oldalai, amelyeknek a megosztása nincs összekapcsolva, megtartják saját beállításaikat.",
-    "dropOwnConfirm": "Lemond a csapattér tulajdonosi jogáról? Ezt követően már nem szerkesztheti a beállításait és az engedélyeket.",
+    "dropOwnConfirm": "Lemondasz a csapattér tulajdonosi jogáról? Ezt követően már nem szerkesztheted a beállításait és a jogosultságait.",
     "dropOwnConfirmLabel": "Hozzáférés módosítása",
     "roleMenu": "{{name}} szerepköre",
     "noMatch": "Nem található tag vagy csoport",
@@ -103,7 +103,7 @@
     "restricted": "Korlátozott"
   },
   "inviteDialog": {
-    "title": "Személyek meghívása:",
+    "title": "Személyek meghívása ide:",
     "placeholder": "Személyek vagy csoportok keresése",
     "choose": "Személyek kiválasztása",
     "invite": "Meghívás",
@@ -113,8 +113,8 @@
     "added_one": "{{count}} személy hozzáadva: {{teamspace}}",
     "added_other": "{{count}} személy hozzáadva: {{teamspace}}",
     "skip": "Kihagyás",
-    "copyLink": "Meghívóhivatkozás másolása",
-    "linkCopied": "Hivatkozás a vágólapra másolva",
+    "copyLink": "Meghívólink másolása",
+    "linkCopied": "Link a vágólapra másolva",
     "linkCopyFailed": "Nem sikerült a meghívólink másolása"
   },
   "sidebarAddMembers": "Tagok hozzáadása",
@@ -128,8 +128,8 @@
   "sidebarBecomeOwner": "Tulajdonossá válás",
   "privileged": {
     "title": "Ez egy kiemelt jogosultságú művelet",
-    "becomeOwner": "Ha saját magát csapattér-tulajdonossá teszi, az emelt jogosultságú műveletnek számít, és bekerül a munkaterület auditnaplójába.",
-    "join": "Ha így lép be egy privát vagy zárt csapattérbe, az emelt jogosultságú műveletnek számít, és bekerül a munkaterület auditnaplójába.",
+    "becomeOwner": "Ha saját magadat csapattér-tulajdonossá teszed, az kiemelt jogosultságú műveletnek számít, és bekerül a munkaterület auditnaplójába.",
+    "join": "Ha így lépsz be egy privát vagy zárt csapattérbe, az kiemelt jogosultságú műveletnek számít, és bekerül a munkaterület auditnaplójába.",
     "continue": "Folytatás mindenképp"
   },
   "settingsTabs": {
@@ -144,7 +144,7 @@
     "rename": "Átnevezés",
     "changeIcon": "Ikon módosítása",
     "closedTip": "A privát csapattérhez való csatlakozáshoz jóváhagyás szükséges.",
-    "privateTip": "A privát csapattérbe csak a meghívottak láthatnak és léphetnek be."
+    "privateTip": "A privát csapatteret csak a meghívottak láthatják, és csak ők csatlakozhatnak hozzá."
   },
   "general": {
     "descriptionEmpty": "Nincs leírás"
@@ -152,18 +152,18 @@
   "security": {
     "menu": "Csapattér biztonsága",
     "default": "Alap",
-    "defaultDescription": "A(z) {{workspace}} minden felhasználójának tagnak kell lennie.",
+    "defaultDescription": "A(z) {{workspace}} minden felhasználójának tagnak kell lennie",
     "open": "Nyitott",
-    "openDescription": "Bárki láthatja és csatlakozhat ehhez a csapattérhez.",
+    "openDescription": "Bárki láthatja ezt a csapatteret, és csatlakozhat hozzá",
     "closed": "Zárt",
     "closedDescription": "Bárki megtalálhatja, de csatlakozni csak meghívóval lehet",
     "private": "Privát",
     "privateDescription": "Mindenki elől rejtett, csak a tagok láthatják",
-    "onlyDefaultLocked": "A csapattér jogosultságai akkor változhatnak meg, ha egy másik csapattér is alapértelmezett.",
-    "notAdminLocked": "Ezt a beállítást csak a munkaterület adminisztrátorai módosíthatják"
+    "onlyDefaultLocked": "A csapattér jogosultságai akkor változhatnak meg, ha egy másik csapattér is alapértelmezett",
+    "notAdminLocked": "Ezt a beállítást csak a munkaterületi rendszergazdák módosíthatják"
   },
   "securityChange": {
-    "defaultTitle": "Legyen {{name}} az alapértelmezett csapattér?",
+    "defaultTitle": "Legyen {{name}} alapértelmezett csapattér?",
     "openTitle": "A(z) {{name}} legyen nyitott?",
     "closedTitle": "A(z) {{name}} legyen zárt?",
     "privateTitle": "A(z) {{name}} legyen privát?",
@@ -171,10 +171,10 @@
     "openDescription": "A munkaterület bármely tagja megnyithatja ezt a csapatteret és a benne lévő összes tartalmat.",
     "closedDescription": "Az emberek továbbra is megtalálhatják a csapatteret, de csak meghívóval csatlakozhatnak.",
     "privateDescription": "A csapattér és a benne lévő összes tartalom el van rejtve a nem tagok elől.",
-    "noLongerDefault": "A {{name}} sem lesz tovább alapértelmezett csapattér, így a munkaterület tagjai nem kerülnek bele automatikusan.",
+    "noLongerDefault": "{{name}} emellett nem lesz többé alapértelmezett csapattér, így a munkaterület tagjai nem kerülnek bele automatikusan.",
     "ownersOnlyCreateTitle": "Csak a munkaterület tulajdonosai hozhassanak létre csapattereket?",
     "everyoneCreateTitle": "A munkaterület minden tagja hozhasson létre csapattereket?",
-    "confirm": "Megerősítés"
+    "confirm": "Módosítás"
   },
   "pageRoleRaise": "A tagok hozzáférésének növelése megszünteti azon tagok külön hozzáférését, akiknek alacsonyabb volt a hozzáférésük. Folytatod?",
   "roleRows": {
@@ -198,68 +198,68 @@
     "leave": "Csapattér elhagyása",
     "leaveDescription": "Eltávolítja a csapatteret az oldalsávodból",
     "leaveTip": "Kattints ide a csapattér elhagyásához",
-    "leaveDefault": "A munkaterület minden tagja ehhez a csapattérhez tartozik, ezért nem lehet elhagyni.",
-    "leaveOnlyOwner": "Előbb nevezz ki valaki mást tulajdonosnak, mielőtt elhagyod ezt a csapatteret.",
-    "leaveGroup": "Te a(z) {{groupNames}} csoporton keresztül tagja vagy ennek a csapattérnek, ezért nem hagyhatod el.",
+    "leaveDefault": "A munkaterület minden tagja ehhez a csapattérhez tartozik, ezért nem lehet elhagyni",
+    "leaveOnlyOwner": "Előbb nevezz ki valaki mást tulajdonosnak, mielőtt elhagyod ezt a csapatteret",
+    "leaveGroup": "A(z) {{groupNames}} csoporton keresztül vagy tagja ennek a csapattérnek, ezért nem hagyhatod el.",
     "archive": "Csapattér archiválása",
-    "archiveDescription": "Elrejti a csapatteret minden tag oldalsávjából.",
-    "archiveMultipleMembers": "Ez csak akkor archiválható, ha a munkaterületnek csak egy tagja van.",
-    "archiveOtherTeamspaces": "Előbb állíts be egy másik csapatteret alapértelmezettnek, vagy archiváld az összes többi csapatteret."
+    "archiveDescription": "Elrejti a csapatteret minden tag oldalsávjából",
+    "archiveMultipleMembers": "Ez csak akkor archiválható, ha a munkaterületnek csak egy tagja van",
+    "archiveOtherTeamspaces": "Előbb állíts be egy másik csapatteret alapértelmezettnek, vagy archiváld az összes többi csapatteret"
   },
   "leave": {
-    "lastOwner": "Előbb nevezz ki valaki mást tulajdonosnak, mielőtt elhagyod ezt a csapatteret.",
-    "groupMember": "Te a(z) {{groupNames}} csoporton keresztül tagja vagy ennek a csapattérnek, ezért nem hagyhatod el.",
+    "lastOwner": "Előbb nevezz ki valaki mást tulajdonosnak, mielőtt elhagyod ezt a csapatteret",
+    "groupMember": "A(z) {{groupNames}} csoporton keresztül vagy tagja ennek a csapattérnek, ezért nem hagyhatod el.",
     "ok": "OK",
     "confirm": "Elhagyod a(z) {{name}} csapatteret?",
     "confirmLabel": "Elhagyás",
-    "detail": "A csapattér eltűnik az oldalsávjából és a könyvtárából, és előfordulhat, hogy az oldalait többé nem tudja megnyitni.",
+    "detail": "A csapattér eltűnik az oldalsávodból és a könyvtáradból, és előfordulhat, hogy az oldalait többé nem tudod megnyitni.",
     "confirmTeamspace": "Csapattér elhagyása"
   },
   "securityTab": {
     "title": "Csapattér biztonsága",
     "invite": "Ki hívhat meg vagy távolíthat el csapattértagokat",
     "sidebar": "Ki szerkesztheti a csapattér oldalsávját",
-    "sidebarDescription": "Az oldalsáv oldalainak hozzáadása, eltávolítása vagy átrendezése",
+    "sidebarDescription": "Oldalak hozzáadása, eltávolítása vagy átrendezése az oldalsávban",
     "ownersOnly": "Csak csapattér-tulajdonosok",
     "everyMember": "Bármely csapattértag",
-    "inviteLink": "Meghívó link",
-    "inviteLinkDescription": "A meghívó link csak azoknak látható, akik tagokat hívhatnak meg.",
-    "pageSecurity": "Oldalbiztonság",
+    "inviteLink": "Meghívólink",
+    "inviteLinkDescription": "A meghívólink csak azoknak látható, akik tagokat hívhatnak meg",
+    "pageSecurity": "Oldal biztonsága",
     "disablePublishing": "Webhelyek, űrlapok és nyilvános linkek közzétételének letiltása",
     "disablePublishingDescription": "A tagok nem tehetik közzé a csapattér oldalait a weben.",
     "disableGuests": "Vendégek letiltása",
     "disableGuestsDescription": "A csapattér oldalai nem oszthatók meg a munkaterületen kívüli személyekkel.",
     "disableExport": "Oldalexportok letiltása",
     "disableExportDescription": "A tagok nem exportálhatják a csapattér oldalait.",
-    "inviteLinkLoadFailed": "Nem sikerült betölteni a meghívó linket.",
-    "inviteLinkChangeFailed": "Nem sikerült módosítani a meghívó linket. Próbáld újra."
+    "inviteLinkLoadFailed": "Nem sikerült betölteni a meghívólinket.",
+    "inviteLinkChangeFailed": "Nem sikerült módosítani a meghívólinket. Próbáld újra."
   },
   "archiveConfirm": {
     "title": "Archiválod ezt a csapatteret?",
-    "body": "Minden tag elveszíti a hozzáférését, és a csapattér eltűnik az oldalsávjukból. A folytatáshoz írja be a nevét.",
+    "body": "Minden tag elveszíti a hozzáférését, és a csapattér eltűnik az oldalsávjukból. A folytatáshoz írd be a nevét.",
     "nameLabel": "Csapattér neve",
-    "mismatch": "A folytatáshoz írja be: „{{name}}”",
+    "mismatch": "A folytatáshoz írd be: „{{name}}”",
     "confirm": "Csapattér archiválása"
   },
   "sidebarDuplicate": "Csapattér duplikálása",
-  "sidebarDuplicateDescription": "Csak az engedélyeket és a beállításokat másolja – oldalakat és tagokat nem.",
-  "sidebarDuplicateDefault": "Az alapértelmezett csapattér nem duplikálható.",
-  "sidebarLeaveDefault": "Az alapértelmezett csapattérből nem lehet kilépni.",
+  "sidebarDuplicateDescription": "Csak a jogosultságokat és a beállításokat másolja – oldalakat és tagokat nem",
+  "sidebarDuplicateDefault": "Az alapértelmezett csapattér nem duplikálható",
+  "sidebarLeaveDefault": "Az alapértelmezett csapattérből nem lehet kilépni",
   "createPanel": {
     "title": "Csapattér létrehozása",
-    "subtitle": "A csapattér egy csapat oldalait, tagjait és engedélyeit fogja össze.",
+    "subtitle": "A csapattér egy csapat oldalait, tagjait és jogosultságait fogja össze",
     "iconAndName": "Ikon és név",
     "namePlaceholder": "pl. Fejlesztés",
-    "descriptionPlaceholder": "Írd le, mire használja a csapat.",
+    "descriptionPlaceholder": "Írd le, mire használja a csapat",
     "security": "Biztonság",
     "submit": "Csapattér létrehozása",
     "fromGroup": {
       "access": "Munkaterület-hozzáférés",
-      "role": "Csoport szerepe",
+      "role": "Csoport szerepköre",
       "member": "Tag",
-      "memberDescription": "Csoporttagok hozzáférhetnek a csapattérhez.",
+      "memberDescription": "Csoporttagok hozzáférhetnek a csapattérhez",
       "owner": "Tulajdonos",
-      "ownerDescription": "Csoporttagok kezelhetik a csapattért.",
+      "ownerDescription": "Csoporttagok kezelhetik a csapatteret",
       "submit": "Csapattér létrehozása"
     }
   }

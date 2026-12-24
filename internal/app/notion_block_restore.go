@@ -168,7 +168,7 @@ func captureRecoveredNotionBlockResponse(
 		structural *crdt.Doc,
 	) error {
 		// Its blocks keep their making, which the answer reads (block_trash_restore_makers.go).
-		if err := settleRestoredBlockTrash(app, tombstone); err != nil {
+		if err := settleRestoredBlockTrash(app, tombstone, identity.PrincipalID); err != nil {
 			return err
 		}
 		values := []map[string]any{}

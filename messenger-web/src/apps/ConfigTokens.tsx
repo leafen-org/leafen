@@ -1,19 +1,20 @@
-// "Your App Configuration Tokens" below the apps one looks after, as Slack's
-// app settings have them: Generate Token asks for one of the person's
-// workspaces and makes the token apps.manifest.* and the Slack CLI's tools
-// are called with, and the refresh token it is got anew with — shown here
-// as they are made, for the server keeps no copy it could show again.
+// "Your App Configuration Tokens" below the apps one looks after: Generate
+// Token asks for one of the person's workspaces and makes the token
+// apps.manifest.* and the Slack CLI's tools are called with, and the refresh
+// token it is got anew with — shown here as they are made, for the server keeps
+// no copy it could show again.
 import { copyText } from "@leafen/shared-web/copyText";
 import { useEffect, useState } from "react";
 
 import { callMethod } from "../api";
+import type { ClientTeam } from "../clientWire.generated";
 import { Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import { GuideLink } from "../guide";
 import * as I from "../icons";
 import type { Words } from "../words";
 
-type Place = { id: string; name: string; icon?: { image_132?: string } };
+type Place = Pick<ClientTeam, "id" | "name" | "icon">;
 type Made = { team: string; token: string; refresh: string };
 
 function Copyable({ t, label, value }: { t: Words; label: string; value: string }) {
@@ -33,7 +34,7 @@ function Generate({ t, onClose, onMade }: { t: Words; onClose: () => void; onMad
   const [going, setGoing] = useState(false);
   const [why, setWhy] = useState("");
   useEffect(() => {
-    void callMethod("client.teams", { include_icon: "true" }).then((answer) => (answer.ok ? setPlaces((answer.teams as Place[]) ?? []) : setWhy(answer.error)));
+    void callMethod("client.teams", { include_icon: "true" }).then((answer) => (answer.ok ? setPlaces(answer.teams) : setWhy(answer.error)));
   }, []);
   const generate = async () => {
     setGoing(true);

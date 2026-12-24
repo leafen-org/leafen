@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"errors"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,24 +13,24 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Search, as Slack's Web API answers it: search.messages, search.files and
-// search.all read what the person typed with Slack's modifiers — words,
-// "a phrase", -a word left out, in:#channel or in:@person (a direct
-// message), from:@person or from:me, to:@person or to:me (said to them in a
-// direct message), with:@person (naming them, in their direct messages or in
-// threads they replied in), before:, after:, on: and during: a day
-// (YYYY-MM-DD, today, yesterday), a month (YYYY-MM, or by its name, the last
-// one of it) or a year, has:link,
-// has:reaction, has:pin, has:file, has::emoji: and hasmy::emoji:, is:thread,
-// is:dm, is:saved, is:todo, in:activity, type: a kind of file
-// (search_kept.go) — and answer a page (count,
-// page) by relevance (sort=score, the shared search engine's ranking) or
-// time (sort=timestamp, sort_dir asc or desc), with how many in all.
+// Search, as the Web API answers it: search.messages, search.files and
+// search.all read what the person typed with its modifiers — words, "a phrase",
+// -a word left out, in:#channel, in:@person (a direct message) or a section of
+// the person's own sidebar (in:<!section^ID>), from:@person
+// or from:me, to:@person or to:me (said to them in a direct message),
+// with:@person (naming them, in their direct messages or in threads they
+// replied in), before:, after:, on: and during: a day (YYYY-MM-DD, today,
+// yesterday), a month (YYYY-MM, or by its name, the last one of it) or a year,
+// has:link, has:reaction, has:pin, has:file, has::emoji: and hasmy::emoji:,
+// is:thread, is:dm, is:saved, is:todo, in:activity, type: a kind of file
+// (search_kept.go) — and answer a page (count, page) by relevance (sort=score,
+// the shared search engine's ranking) or time (sort=timestamp, sort_dir asc or
+// desc), with how many in all.
 
 func (w *web) registerSearch(api *slackapi.API) {
-	api.Handle("search.messages", reading(w.searchMessages))
-	api.Handle("search.files", reading(w.searchFiles))
-	api.Handle("search.all", reading(w.searchAll))
+	api.Handle(searchMessagesMethod, reading(w.searchMessages))
+	api.Handle(searchFilesMethod, reading(w.searchFiles))
+	api.Handle(searchAllMethod, reading(w.searchAll))
 }
 
 // queryPart is one piece of what was typed: "a phrase", or a word with its
@@ -219,6 +220,15 @@ func (w *web) parseQuery(ctx context.Context, me caller, text string) (typed, er
 				read.none = read.none || !matched
 				continue
 			}
+			if id, ok := sectionAsked(value); ok {
+				inside, err := w.searchedSection(ctx, me, id)
+				if err != nil {
+					return read, err
+				}
+				read.query.In = append(read.query.In, inside...)
+				read.none = read.none || len(inside) == 0
+				continue
+			}
 			channel, ok, err := w.searchedChannel(ctx, me, value)
 			if err != nil {
 				return read, err
@@ -296,15 +306,15 @@ func paging(call *slackapi.Call) (int, int, error) {
 	return count, page, nil
 }
 
-// mostPages is how many pages of a search may be read, as Slack's.
+// mostPages is how many pages of a search may be read.
 const mostPages = 100
 
 // messageMatches finds a search's messages and writes them as Slack's
 // search.messages does.
-func (w *web) messageMatches(ctx context.Context, me caller, call *slackapi.Call, read typed) (map[string]any, error) {
+func (w *web) messageMatches(ctx context.Context, me caller, call *slackapi.Call, read typed) (searchGroupWire, error) {
 	count, page, err := paging(call)
 	if err != nil {
-		return nil, err
+		return searchGroupWire{}, err
 	}
 	if read.none {
 		return searchGroup(nil, count, page, 0, false), nil
@@ -320,15 +330,15 @@ func (w *web) messageMatches(ctx context.Context, me caller, call *slackapi.Call
 	}
 	found, err := me.data.SearchPage(ctx, me.user.PK, query)
 	if err != nil {
-		return nil, err
+		return searchGroupWire{}, err
 	}
 	if err := me.data.Gather(ctx, found.Messages); err != nil {
-		return nil, err
+		return searchGroupWire{}, err
 	}
 	users := usersOf(found.Messages)
 	people, err := me.data.PeopleByPK(ctx, me.workspace, users)
 	if err != nil {
-		return nil, err
+		return searchGroupWire{}, err
 	}
 	channels := map[int64]store.Channel{}
 	matches := make([]map[string]any, 0, len(found.Messages))
@@ -344,13 +354,12 @@ func (w *web) messageMatches(ctx context.Context, me caller, call *slackapi.Call
 		if person, ok := people[message.User]; ok {
 			object["username"] = person.Name()
 		}
-		object["channel"] = matchChannel(channel)
-		object["iid"], object["score"] = matchID(channel.ID, message.TS), matchScore(query.Offset+len(matches))
 		link := messageLink(channel.ID, message.TS)
 		if message.ThreadTS != 0 && message.ThreadTS != message.TS && message.Subtype != "thread_broadcast" && !message.Broadcast {
 			link += "?thread_ts=" + store.TS(message.ThreadTS) + "&cid=" + channel.ID
 		}
-		object["permalink"] = link
+		maps.Copy(object, slackapi.Fields(searchMessageMatchWire{Channel: matchChannel(channel), IID: matchID(channel.ID, message.TS),
+			Score: matchScore(query.Offset + len(matches)), Permalink: link}))
 		if flag(call, "brief") {
 			object = briefed(object, nil)
 		}
@@ -363,10 +372,10 @@ func (w *web) messageMatches(ctx context.Context, me caller, call *slackapi.Call
 // modifiers: whose names, titles (or a canvas's words) hold them, where they
 // were shared, who shared them and when. What a file has no word on — in a
 // thread, with a reaction or a pin, with someone — finds none of them.
-func (w *web) fileMatches(ctx context.Context, me caller, call *slackapi.Call, read typed) (map[string]any, error) {
+func (w *web) fileMatches(ctx context.Context, me caller, call *slackapi.Call, read typed) (searchGroupWire, error) {
 	count, page, err := paging(call)
 	if err != nil {
-		return nil, err
+		return searchGroupWire{}, err
 	}
 	query, some := fileQuery(me, read)
 	if !some {
@@ -375,7 +384,7 @@ func (w *web) fileMatches(ctx context.Context, me caller, call *slackapi.Call, r
 	query.Limit, query.Offset, query.Oldest = count, (page-1)*count, arg(call, "sort_dir") == "asc"
 	found, err := me.data.Files(ctx, query)
 	if err != nil {
-		return nil, err
+		return searchGroupWire{}, err
 	}
 	files := found.Files
 	users := []int64{}
@@ -384,16 +393,16 @@ func (w *web) fileMatches(ctx context.Context, me caller, call *slackapi.Call, r
 	}
 	people, err := me.data.PeopleByPK(ctx, me.workspace, users)
 	if err != nil {
-		return nil, err
+		return searchGroupWire{}, err
 	}
 	// Each whole, as files.info has it.
 	matches := make([]map[string]any, 0, len(files))
 	for _, file := range files {
 		object, err := w.wholeFile(ctx, me, file, people)
 		if err != nil {
-			return nil, err
+			return searchGroupWire{}, err
 		}
-		matches = append(matches, object)
+		matches = append(matches, slackapi.Fields(object))
 	}
 	return searchGroup(matches, count, page, found.Total, found.More), nil
 }
@@ -422,7 +431,7 @@ func (w *web) searchMessages(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"query": arg(call, "query"), "messages": messages}, nil
+	return slackapi.Answer(searchMessagesAnswer{Query: arg(call, "query"), Messages: messages}), nil
 }
 
 func (w *web) searchFiles(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -434,7 +443,7 @@ func (w *web) searchFiles(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"query": arg(call, "query"), "files": files}, nil
+	return slackapi.Answer(searchFilesAnswer{Query: arg(call, "query"), Files: files}), nil
 }
 
 func (w *web) searchAll(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -453,7 +462,7 @@ func (w *web) searchAll(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"query": arg(call, "query"), "messages": messages, "files": files}, nil
+	return slackapi.Answer(searchAllAnswer{Query: arg(call, "query"), Messages: messages, Files: files, Posts: searchPostsWire{Matches: []map[string]any{}}}), nil
 }
 
 // searchCall is a search's caller and what they typed, read.
@@ -472,7 +481,7 @@ func (w *web) searchCall(ctx context.Context, call *slackapi.Call) (caller, type
 }
 
 // keptTo is what the results' own filters keep a search to, beside what is
-// typed (ours: no method Slack publishes asks for them).
+// typed (ours: the Web API has no method that asks for them).
 func keptTo(call *slackapi.Call, read *typed) {
 	read.query.NoBots, read.query.Joined = flag(call, "exclude_bots"), flag(call, "only_my_channels")
 	if flag(call, "exact") {

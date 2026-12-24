@@ -1,10 +1,12 @@
-// 환경설정 › 메시지 및 미디어, as Slack's: names (an author's and a mention's,
-// full or display names), the theme (clean or compact), more options (who
-// is typing, a 24-hour clock, colour swatches), emoji (the default skin tone, emoji as words, jumbo
-// emoji, one-click reactions) and inline media and links (uploaded
-// pictures and files, linked websites' pictures and words), each with its
-// example as Slack's (prefExamples.tsx). Bringing email into the messenger
-// is left out (no mail comes in).
+// 환경설정 › 메시지 및 미디어: names (an author's and a mention's, full or
+// display names), the theme (clean or compact), more options (who is typing, a
+// 24-hour clock, colour swatches), emoji (the default skin tone, emoji as
+// words, jumbo emoji, emoticons turned into emoji, one-click reactions) and
+// inline media and links (uploaded pictures and files, linked websites'
+// pictures and words), each with its example (prefExamples.tsx). Bringing email
+// into the messenger is left out (no mail comes in), and so is showing linked
+// websites' pictures over 20 MB: the server reads them for everyone, so the
+// reader's address isn't told, and carries none larger.
 import { useState } from "react";
 
 import { EmojiFace } from "./EmojiFace";
@@ -60,8 +62,8 @@ export function MessagesPreferences({ t, language, me }: { t: Words; language: s
         ))}
       </div>
       <PrefTick name="emoji_plain" byDefault={false} words={t("prefEmojiPlain")} />
-      <PrefTick name="emoticons_convert" byDefault words={t("prefEmoticons")} />
       <PrefTick name="emoji_jumbo" byDefault strong words={t("prefJumbo")} hint={t("prefJumboHint")} />
+      <PrefTick name="emoticons_convert" byDefault words={t("prefEmoticons")} />
       <PrefTick name="quick_reactions" byDefault words={t("prefQuickReactions")} />
       <QuickChoice t={t} language={language} />
       <hr className="m-preferences-line" />

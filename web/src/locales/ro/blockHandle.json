@@ -1,12 +1,11 @@
 {
   "buttons": {
     "addBlockBelow": "Fă clic pentru a adăuga un bloc dedesubt, {{key}} + clic pentru a adăuga unul deasupra",
-    "dragHint": "Trage pentru a muta, dă clic pentru a deschide meniul",
-    "clickHint": "Dă clic pentru a deschide meniul",
-    "closeBlockActions": "Închide acțiunile blocului"
+    "dragHint": "Trage pentru a muta, fă clic pentru a deschide meniul",
+    "clickHint": "Fă clic pentru a deschide meniul"
   },
   "menu": {
-    "ariaLabel": "Acțiuni bloc",
+    "ariaLabel": "Acțiunile blocului",
     "phoneTitle": "Acțiuni",
     "insertBelow": "Inserează dedesubt",
     "duplicate": "Duplică",
@@ -51,7 +50,6 @@
     "turnIntoInline": "Transformă în bază de date inline",
     "turnIntoDatabase": "Transformă în bază de date",
     "searchActions": "Caută acțiuni…",
-    "textColorNamed": "Text {{color}}",
     "textDirection": "Direcția textului",
     "suggestEdits": "Sugerează modificări",
     "headerRow": "Rând antet",
@@ -112,8 +110,8 @@
     "addShort": "ALT"
   },
   "footer": {
-    "editedBy": "Editat ultima dată de {{name}}",
-    "lastEdited": "Ultima editare",
+    "editedBy": "Ultima modificare de {{name}}",
+    "lastEdited": "Ultima modificare",
     "via": "cu {{name}}",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_one": "{{count}} cuvânt",
@@ -179,7 +177,7 @@
     "expand": "Extinde",
     "collapse": "Restrânge",
     "empty": "Nicio pagină găsită",
-    "private": "Paginile private ale {{name}}"
+    "private": "Pagini private: {{name}}"
   },
   "direction": {
     "auto": "Detectare automată",
@@ -223,15 +221,27 @@
     "simpleTableNeedsFullAccess": "Doar persoanele cu acces complet o pot transforma într-un tabel simplu.",
     "tableTitleColumn": "Titlu",
     "tableColumn": "Coloana {{count}}",
-    "tooLargeToTurn": "Prea mare pentru a fi convertit dintr-o dată."
+    "tooLargeToTurn": "Prea mare pentru a fi convertită dintr-o dată."
   },
   "tip": {
     "click": "Fă clic",
     "below": "pentru a adăuga dedesubt",
-    "optionClick": "{{key}}-clic",
+    "optionClick": "{{key}} + clic",
     "optionKey": "Option",
     "above": "pentru a adăuga deasupra",
     "drag": "Trage <note>pentru a muta</note>",
-    "menu": "Dă clic <note>sau</note> <kbd>{{key}}</kbd> <note>pentru a deschide meniul</note>"
+    "menu": "Fă clic <note>sau</note> <kbd>{{key}}</kbd> <note>pentru a deschide meniul</note>"
+  },
+  "textColors": {
+    "default": "Text implicit",
+    "gray": "Text gri",
+    "brown": "Text maro",
+    "orange": "Text portocaliu",
+    "yellow": "Text galben",
+    "green": "Text verde",
+    "blue": "Text albastru",
+    "purple": "Text mov",
+    "pink": "Text roz",
+    "red": "Text roșu"
   }
 }

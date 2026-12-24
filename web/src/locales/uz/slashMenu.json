@@ -8,8 +8,8 @@
     "Media": "Media",
     "Database": "Ma’lumotlar bazasi",
     "Advanced": "Kengaytirilgan bloklar",
-    "Inline": "Inline",
-    "Embed": "Embedlar",
+    "Inline": "Matn ichida",
+    "Embed": "Joylashtirilgan kontent",
     "Import": "Import",
     "TurnInto": "Aylantirish",
     "Actions": "Amallar",
@@ -22,7 +22,7 @@
   "listStatus_one": "{{count}} ta blok buyrug‘i mavjud",
   "listStatus_other": "{{count}} ta blok buyrug‘i mavjud",
   "noBlocks": "Bloklar topilmadi",
-  "noBlocksFor": "\"{{query}}\" uchun bloklar topilmadi",
+  "noBlocksFor": "“{{query}}” uchun bloklar topilmadi",
   "inlineEmoji": "Emoji",
   "filteredResults": "Filtrlangan natijalar",
   "suggested": "Tavsiya etilgan",
@@ -32,6 +32,6 @@
   "appBlockDescription": "{{app}} ilovasi o‘z ramkasida ko‘rsatadigan blok.",
   "pluginBlockDescription": "{{app}} plagini o‘z ramkasida ko‘rsatadigan blok.",
   "appActionDescription": "{{app}} ilovasi amalini shu yerda ishga tushiradi.",
-  "pluginActionDescription": "{{app}} ilovasi amalini shu yerda ishga tushiradi.",
+  "pluginActionDescription": "{{app}} amalini shu yerda bajaradi.",
   "betaMark": "Beta"
 }

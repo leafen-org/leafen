@@ -1,12 +1,11 @@
 package store
 
 // stepStandardSearched has search find people by what the standard profile
-// fields say from the start, as Slack's: an organization made from now on
-// has them so, and one there already where nobody chose otherwise. They
-// began unsearched, so an administrator can only have turned one off again
-// after turning it on, in two publishings of the fields: an organization
-// whose fields were never published, or once, has them as they came. Any
-// other keeps what it has.
+// fields say from the start: an organization made from now on has them so, and
+// one there already where nobody chose otherwise. They began unsearched, so an
+// administrator can only have turned one off again after turning it on, in two
+// publishings of the fields: an organization whose fields were never published,
+// or once, has them as they came. Any other keeps what it has.
 const stepStandardSearched = `
 ALTER TABLE profile_standard ADD COLUMN searchable INTEGER NOT NULL DEFAULT 1;
 DROP TRIGGER organizations_standard_fields;

@@ -1,7 +1,7 @@
 {
   "actions": {
     "changeCover": "Badilisha",
-    "reposition": "Badilisha mahali",
+    "reposition": "Badilisha nafasi",
     "remove": "Ondoa",
     "uploadFile": "Pakia faili",
     "uploading": "Inapakia…",
@@ -24,7 +24,7 @@
   "upload": {
     "error": "Imeshindwa kupakia picha hiyo",
     "defaultFileName": "Picha ya jalada",
-    "idealSize": "Kwa jalada lililo wazi, tumia picha yenye upana wa angalau pikseli 1500.",
+    "idealSize": "Ili jalada lionekane safi, tumia picha yenye upana wa angalau pikseli 1500.",
     "invalid": "Chagua faili ya picha"
   },
   "reposition": {
@@ -60,7 +60,7 @@
   "gallery": {
     "colors": "Rangi na gradienti",
     "landscapes": "Mandhari za Leafen",
-    "textures": "Mifumo ya Leafen",
+    "textures": "Ruwaza za Leafen",
     "space": "Anga la Leafen",
     "color1": "Nyekundu",
     "color2": "Njano",
@@ -82,7 +82,7 @@
     "landscapes2": "Jioni ya joto",
     "landscapes3": "Vilima vya kijani",
     "landscapes4": "Pwani tulivu",
-    "textures1": "Miraba ya indigo",
+    "textures1": "Almasi za indigo",
     "textures2": "Miduara laini",
     "textures3": "Mawimbi yaliyofumwa",
     "textures4": "Mistari ya terakota",
@@ -97,7 +97,7 @@
     "loading": "Inapakia picha…",
     "applying": "Inaweka jalada…",
     "empty": "Hakuna picha zilizopatikana. Jaribu utafutaji mwingine.",
-    "error": "Imeshindikana kupakia picha. Jaribu tena.",
+    "error": "Imeshindwa kupakia picha. Jaribu tena.",
     "rateLimited": "Utafutaji wa picha umefikia kikomo chake. Jaribu tena baadaye.",
     "retry": "Jaribu tena",
     "more": "Pakia zaidi",

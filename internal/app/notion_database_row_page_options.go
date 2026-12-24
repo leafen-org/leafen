@@ -162,13 +162,13 @@ func notionDatabaseRowPageOptionByID(
 }
 
 // notionDatabaseRowPageRequestOption finds the option a select, status or
-// multi-select value names: by id when it names one, else by name as Notion
-// finds it, in any case. A select or multi-select name no option has becomes
-// a new option with a random color, as Notion adds one, and joins added; a
-// status names an option it has. A missing option is refused naming what
-// Notion's API names (seen 2026-11-10), in Leafen's words: the property's raw
-// ID and the ID given for an ID, of a status too, and a status's name with
-// the name given.
+// multi-select value names: by id when it names one, else by name, in any
+// case, as Notion finds it (databaseOptionNamed). A select or multi-select
+// name no option has becomes a new option with a random color, as Notion adds
+// one, and joins added; a status names an option it has. A missing option is
+// refused naming what Notion's API names (seen 2026-11-10), in Leafen's
+// words: the property's raw ID and the ID given for an ID, of a status too,
+// and a status's name with the name given.
 func notionDatabaseRowPageRequestOption(
 	property storedNotionDatabaseRowPageProperty,
 	raw json.RawMessage,
@@ -199,15 +199,8 @@ func notionDatabaseRowPageRequestOption(
 			"%s has no select option %s.", notionPropertyRawID(property.publicID()), strconvQuoteJS(*input.ID))
 	}
 	name := strings.TrimSpace(*input.Name)
-	for _, option := range options {
-		if option.Name == name {
-			return option, nil
-		}
-	}
-	for _, option := range options {
-		if strings.EqualFold(option.Name, name) {
-			return option, nil
-		}
+	if option, found := databaseOptionNamed(options, name); found {
+		return option, nil
 	}
 	// A name with a comma is refused before any other fault, as Notion's API
 	// refuses it for a select, a multi-select and a status alike (measured

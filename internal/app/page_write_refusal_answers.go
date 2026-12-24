@@ -77,10 +77,12 @@ func answerPageWrite(event *core.RequestEvent, personID, pageID string, err erro
 	return true, answerPageWriteRefusal(event, refusal, stage)
 }
 
-// answerItemWriteRefusal answers a database item's change the trash
-// refused — the item's own, its database's or a page's above them — as the
+// answerItemWriteRefusal answers a database item's change — its lock, look,
+// values, sharing or archive — refused to someone who only views it, or for
+// the trash — the item's own, its database's or a page's above them — as the
 // table answers a change of its body; ok false for any other err, which the
-// item's route answers its own way.
+// item's route answers its own way: an item out of the person's reach as not
+// found.
 func answerItemWriteRefusal(event *core.RequestEvent, personID, rowID string, err error, stage string) (bool, error) {
 	if err == nil || !pageWriteTrashRefusal(err) && !errors.Is(err, errDatabaseRowPageNotFound) {
 		return false, nil
@@ -89,7 +91,7 @@ func answerItemWriteRefusal(event *core.RequestEvent, personID, rowID string, er
 	if askErr != nil {
 		return true, askErr
 	}
-	if refusal.reason != pageWriteInTrash {
+	if refusal.reason != pageWriteInTrash && refusal.reason != pageWriteViewOnly {
 		return false, nil
 	}
 	return true, answerPageWriteRefusal(event, refusal, stage)
@@ -136,7 +138,7 @@ func (refusal pageWriteRefusal) mcpError(app core.App, authority mcpAuthority, t
 	}
 	switch refusal.reason {
 	case pageWriteViewOnly:
-		return mcpDenied("this account can view %s but not change it", what)
+		return mcpViewOnly(what)
 	case pageWriteInTrash:
 		if refusal.itself {
 			return mcpInvalid("%s is in the trash: restore it first (notion-restore-pages), then %s", what, target.then)

@@ -4,11 +4,11 @@ import (
 	"testing"
 )
 
-// A call without what its method needs is refused before anything, as
-// Slack's schema refuses it: invalid_arguments, each missing field named in
-// response_metadata.messages — or the error Slack names for that method —;
-// a conversation's ID in no shape of Slack's is refused where Slack refuses
-// it, and a read-up-to time before its conversation is looked for.
+// A call without what its method needs is refused before anything, as the Web
+// API's schema refuses it: invalid_arguments, each missing field named in
+// response_metadata.messages — or the error the Web API names for that method
+// —; a conversation's ID in no shape of the Web API's is refused where it is
+// refused there, and a read-up-to time before its conversation is looked for.
 func TestArgumentsMissingAsSlack(t *testing.T) {
 	routes := server(t)
 	const admin = "admin00000000001"

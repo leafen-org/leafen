@@ -125,6 +125,8 @@ func letGoTemplateIconFile(app core.App, workspaceID, templateID, before, after 
 		Bind(dbx.Params{"id": fileID, "workspace": workspaceID}).Row(&kept); err != nil || kept != 1 {
 		return err
 	}
-	noteReleasedFiles(app, templateID, fileID)
+	if err := noteReleasedFiles(app, templateID, fileID); err != nil {
+		return err
+	}
 	return reconcileProductFileReferenceLifecycle(app, workspaceID, []string{fileID})
 }

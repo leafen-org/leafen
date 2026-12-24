@@ -32,10 +32,11 @@
 // Imports are walked too: a Notion export as the browser sends it once it
 // has read the ZIP (TestExportBatchImport), and a Notion workspace read
 // through Notion's API from a made-up one the test serves itself
-// (TestNotionAPIImport), with nothing asked of Notion; that one serves on
-// the first port LEAFEN_SMOKE_EXTRA_PORTS names, or on one the system gives as it listens. A CSV's
-// rows go into a database an agent has in one call, by either route, its
-// columns paired with the properties by their headers (TestCSVIntoDatabase).
+// (TestNotionAPIImport), so no Notion workspace is needed; that one serves on
+// the first port LEAFEN_SMOKE_EXTRA_PORTS names, or on one the system gives as
+// it listens. A CSV's rows go into a database an agent has in one call, by
+// either route, its columns paired with the properties by their headers
+// (TestCSVIntoDatabase).
 //
 // Who may do what is walked the same way (TestPermissionsAndSharing,
 // TestRouteClasses): what a page's owner, the people it is shared with, a

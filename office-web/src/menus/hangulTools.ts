@@ -1,6 +1,6 @@
-// Hangul files' toolbar: Google Docs' tools, in its order, each running the
-// command of rhwp-studio's that does it, or the office's own for what the
-// studio's toolbox does without one (studio-menus.js).
+// Hangul files' toolbar: a document's tools, each running the command of
+// rhwp-studio's that does it, or the office's own for what the studio's toolbox
+// does without one (studio-menus.js).
 import { fontLines } from "./common";
 import { bulletLines, pictureFrom, spacingLines, styleLines } from "./hangul";
 import { studio, studioName, viewOf } from "./hangulLines";
@@ -9,7 +9,7 @@ import type { Doing, Here, Line, Tool } from "./types";
 /** The fonts Hangul documents are mostly written in, beside the office's own list: rhwp's toolbox's first. */
 const hangulFonts = ["함초롬바탕", "함초롬돋움", "나눔고딕", "나눔명조"];
 
-/** The zoom as the original lists it: fitting first, then the sizes the studio has; and its own zooming in and out. */
+/** The zoom: fitting first, then the sizes the studio has; and its own zooming in and out. */
 const zooms = (korean: boolean): Line[] => [
   studio("view.fit", "view:zoom-fit-page", undefined, { text: studioName("view:zoom-fit-page", korean), label: "menu.item" }),
   studio("view.pageWidth", "view:zoom-fit-width", undefined, { text: studioName("view:zoom-fit-width", korean), label: "menu.item" }),

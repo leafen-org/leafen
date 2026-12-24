@@ -4,8 +4,11 @@
 // takes their place. Kept in this page's memory alone — another signing in
 // here loads the page anew —, and followed meanwhile, so what was deleted or
 // changed since never shows.
+import { inviteesGone, withWhoCame } from "./invitees";
 import { listen } from "./liveBus";
 import type { ShownMessage } from "./Message";
+import { withRepliesOf, type RawMessage } from "./raw";
+import { SAID, unheard } from "./unheard";
 
 // How many messages of a conversation, and how many conversations.
 const MESSAGES = 50;
@@ -45,23 +48,22 @@ export function addToPage(conversation: string, message: ShownMessage) {
   if (page && !page.some((one) => one.ts === message.ts)) pages.set(conversation, [...page, message].slice(-MESSAGES));
 }
 
-// Whether the live line has come up once: up again, what happened while it
-// was down was not heard, and nothing kept till then is known to stand.
-let heard = false;
 // The messages of before changed at once, or the reader no longer in it.
 const emptied = /(_history_changed|_left|_deleted)$/;
 
 listen((event) => {
-  if (event.type === "hello") {
-    if (heard) pages.clear();
-    heard = true;
-    return;
-  }
+  // What happened unheard — while the line was down, or before it was up — leaves nothing kept till then known to stand.
+  if (event.type === "hello") return unheard(event, SAID) ? pages.clear() : undefined;
+  const gone = inviteesGone(event);
+  if (gone) for (const [conversation, page] of pages) pages.set(conversation, withWhoCame(page, gone));
   if (typeof event.channel !== "string") return;
   if (emptied.test(event.type)) return letGoOfPage(event.channel);
   const page = pages.get(event.channel);
   if (!page || event.type !== "message") return;
-  if (event.subtype === "message_deleted") pages.set(event.channel, page.filter((one) => one.ts !== event.deleted_ts));
+  if (event.subtype === "message_deleted") {
+    const thread = event.thread as RawMessage | undefined;
+    pages.set(event.channel, page.filter((one) => one.ts !== event.deleted_ts).flatMap((one) => (thread && one.ts === thread.ts ? withRepliesOf(one, thread) ?? [] : one)));
+  }
   // Changed, it is read again as the conversation opens.
   else if (event.subtype === "message_changed") pages.delete(event.channel);
 });

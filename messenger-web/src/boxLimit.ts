@@ -1,8 +1,7 @@
-// How long a message the box sends, as Slack's: 12,000 characters of the
-// text it sends (an emoji counted by its :name:). Past that the box says how
-// far over it is, in red at its corner, and does not send — by Enter or its
-// button — until it is cut back. (What an app sends through the API may be
-// longer, as Slack's.)
+// How long a message the box sends: 12,000 characters of the text it sends (an
+// emoji counted by its :name:). Past that the box says how far over it is, in
+// red at its corner, and does not send — by Enter or its button — until it is
+// cut back. (What an app sends through the API may be longer.)
 import { fromEditor, toText } from "./richtext";
 
 export const BOX_LIMIT = 12000;

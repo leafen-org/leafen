@@ -6,7 +6,7 @@
   "starter": {
     "getStarted": "Rozpocznij",
     "region": "Start strony",
-    "actions": "Działania startu strony",
+    "actions": "Akcje startu strony",
     "moreOptions": "Więcej opcji startu",
     "more": "Więcej",
     "creating": "Tworzenie…",
@@ -26,11 +26,11 @@
       "respondent": "Respondent",
       "submittedAt": "Czas przesłania"
     },
-    "loading": "Ładowanie…",
+    "loading": "Wczytywanie…",
     "retry": "Spróbuj ponownie"
   },
   "content": {
-    "loadingPageBody": "Ładowanie treści strony",
+    "loadingPageBody": "Wczytywanie treści strony",
     "pageBodyUnavailable": "Nie udało się otworzyć tej strony. Otworzy się, gdy połączenie wróci.",
     "pageBodyAddressGone": "Nie udało się otworzyć tej strony: ten adres nie prowadzi już do Leafen. Wpisz nowy adres na pasku u góry, aby otworzyć ją w nowym miejscu.",
     "pageBody": "Treść strony"
@@ -62,7 +62,7 @@
     "insert": "Wstaw blok",
     "turn": "Zmień na",
     "mention": "Wzmianka",
-    "comment": "Komentarz",
+    "comment": "Skomentuj",
     "image": "Obraz",
     "delete": "Usuń",
     "outdent": "Zmniejsz wcięcie",

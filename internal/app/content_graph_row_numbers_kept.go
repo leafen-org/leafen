@@ -37,3 +37,24 @@ func (hooks *contentGraphMutationHooks) rowNumbersKept(
 	}
 	return kept
 }
+
+// movedRows are the rows the write moves into a database of the page, none
+// but in a row's move.
+func (hooks *contentGraphMutationHooks) movedRows() []string {
+	if hooks.MovedRows == nil {
+		return nil
+	}
+	return hooks.MovedRows()
+}
+
+// moveMade is what a row's move made in the database it goes into, nil for
+// nothing and for any other write.
+func (hooks *contentGraphMutationHooks) moveMade() *databaseRowPageMoveMade {
+	if hooks.MoveMade == nil {
+		return nil
+	}
+	if made := hooks.MoveMade(); !made.empty() {
+		return made
+	}
+	return nil
+}

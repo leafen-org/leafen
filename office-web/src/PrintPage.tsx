@@ -8,8 +8,10 @@
 import { useEffect, useRef } from "react";
 import { engineBase, engineCanDraw, openInEngine, type EngineControl, type Kind } from "./engine";
 import type { PrintedPart } from "./printing";
+import { takeContentLocale } from "./sheetFileLocale";
 
-export type Printed = { kind: Kind; name: string; bytes: Uint8Array; language: string };
+/** `locale`: a workbook's own, "none" for none (sheetFileLocale.ts): what it is worked out in is the file's, whoever prints it. */
+export type Printed = { kind: Kind; name: string; bytes: Uint8Array; language: string; locale?: string };
 /** How much of the engine, or of the file's fonts, has come, in bytes. */
 export type Coming = (what: "engine" | "fonts", come: number, there: number) => void;
 export type Opened = { control: EngineControl; pdf: (what: PrintedPart) => Promise<Uint8Array> };
@@ -21,10 +23,11 @@ export type PrintFrame = Window & { leafenPrints?: (file: Printed, coming: Comin
 export function PrintPage({ fileId }: { fileId: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    (window as PrintFrame).leafenPrints = async ({ kind, name, bytes, language }, coming, made) => {
+    (window as PrintFrame).leafenPrints = async ({ kind, name, bytes, language, locale }, coming, made) => {
       const base = await engineBase();
       if (!base || !canvas.current || !(await engineCanDraw(base))) throw new Error("the file can't be printed by its editor here");
       const nothing = () => undefined;
+      takeContentLocale(locale);
       // An engine takes bytes of its own page alone.
       const { control, pdf } = await openInEngine(base, kind, canvas.current, name, new Uint8Array(bytes), { locale: language, theme: "light", author: "" }, {
         // The file itself is never saved from here; one in another format, or an export, is the reader's.

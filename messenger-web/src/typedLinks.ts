@@ -1,11 +1,11 @@
-// An address written as words in a message's text is a link, as Slack's: in
-// the composer as it is typed (richtext.ts), and in an app's words as they are
-// drawn. The server makes a message's own text so as it is sent, by the same
-// rule (internal/messenger/typed_links.go).
+// An address written as words in a message's text is a link: in the composer as
+// it is typed (richtext.ts), and in an app's words as they are drawn. The
+// server makes a message's own text so as it is sent, by the same rule
+// (internal/messenger/typed_links.go).
 
-/** An address typed or pasted as words: http(s)://…, or www.… (which opens
- * over http, as Slack's), up to a space, a < or > or a quote — its end's
- * stops and an unopened closing bracket left as words (trimmedLink). */
+/** An address typed or pasted as words: http(s)://…, or www.… (which opens over http), up to a
+ * space, a < or > or a quote — its end's stops and an unopened closing bracket left as words
+ * (trimmedLink). */
 export const TYPED_LINK = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
 
 // The stops an address's end leaves as words.
@@ -33,8 +33,8 @@ export function trimmedLink(found: string): string {
   return found.slice(0, end);
 }
 
-// What Slack's text keeps as written: a code block (to the end where it
-// isn't closed, as it is drawn), code in a line, what is between < and >.
+// What mrkdwn keeps as written: a code block (to the end where it isn't closed,
+// as it is drawn), code in a line, what is between < and >.
 const KEPT_AS_WRITTEN = /```[\s\S]*?(?:```|$)|`[^`\n]+`|<[^<>\n]*>/g;
 
 function typedLinkOf(found: string): string {
@@ -48,9 +48,9 @@ function typedLinkOf(found: string): string {
   return /^www\./i.test(url) ? `<http://${url}|${url}>${rest}` : `<${url}>${rest}`;
 }
 
-/** Slack's text with the addresses written in it as words made links, as
- * Slack draws an app's words that aren't asked to be kept verbatim — the
- * server makes a message's own text so as it is sent (typed_links.go). */
+/** mrkdwn with the addresses written in it as words made links, for an app's words that aren't
+ * asked to be kept verbatim — the server makes a message's own text so as it is sent
+ * (typed_links.go). */
 export function linkTyped(text: string): string {
   let out = "";
   let from = 0;

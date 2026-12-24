@@ -7,11 +7,10 @@ import (
 	"testing"
 )
 
-// A file's link for anyone, as Slack's external links: made by its uploader,
-// or by anyone for a file in a public channel; opening a page and the bytes
-// for anyone, logged in or not; taken away by its uploader alone, and made
-// again a new one; all of them taken away as the workspace turns public file
-// sharing off, which then makes none.
+// A file's link for anyone: made by its uploader, or by anyone for a file in a
+// public channel; opening a page and the bytes for anyone, logged in or not;
+// taken away by its uploader alone, and made again a new one; all of them taken
+// away as the workspace turns public file sharing off, which then makes none.
 func TestPublicFileLinks(t *testing.T) {
 	routes, service := serverWith(t)
 	filesFor(service)

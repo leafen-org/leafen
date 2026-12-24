@@ -74,6 +74,7 @@ func (service *Service) leave(ctx context.Context, departed account.Departed) er
 	statements := []string{
 		`UPDATE members SET display_name = COALESCE(NULLIF(?, ''), display_name), left_time = COALESCE(left_time, ?) WHERE user_id = ?`,
 		`DELETE FROM permissions WHERE type = 'user' AND user_id = ?`,
+		`DELETE FROM place_viewers WHERE user_id = ?`,
 		`DELETE FROM workspaces WHERE user_id = ?`,
 		`DELETE FROM file_user_state WHERE user_id = ?`,
 		`DELETE FROM drive_user_state WHERE user_id = ?`,
@@ -82,6 +83,7 @@ func (service *Service) leave(ctx context.Context, departed account.Departed) er
 		`DELETE FROM file_views WHERE user_id = ?`,
 		`DELETE FROM file_views_hidden WHERE user_id = ?`,
 		`DELETE FROM recent_searches WHERE user_id = ?`,
+		`DELETE FROM label_uses WHERE user_id = ?`,
 		`DELETE FROM comment_levels WHERE user_id = ?`,
 		`DELETE FROM edit_levels WHERE user_id = ?`,
 		`DELETE FROM notifications WHERE user_id = ?`,

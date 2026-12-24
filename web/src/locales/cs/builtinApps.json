@@ -1,10 +1,10 @@
 {
   "web-clip": {
     "name": "Webové klipy",
-    "description": "Uchovává webové stránky, které váš clipper pošle – MarkSnip nebo jakýkoli nástroj odesílající na webhook – jako stránky ve vaší vlastní databázi Webových klipů.",
+    "description": "Uchovává webové stránky, které váš klipovač pošle – MarkSnip nebo jakýkoli nástroj odesílající na webhook – jako stránky ve vaší vlastní databázi Webových klipů.",
     "endpoints": {
       "clip": {
-        "name": "Kam clippery posílají klipy"
+        "name": "Kam klipovače posílají klipy"
       }
     },
     "actions": {
@@ -16,6 +16,17 @@
           "limit": "Kolik"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webové klipy",
+      "title": "Název",
+      "uRL": "URL",
+      "excerpt": "Výňatek",
+      "byline": "Autor",
+      "keywords": "Klíčová slova",
+      "note": "Poznámka",
+      "sentFrom": "Odesláno z",
+      "received": "Přijato"
     }
   },
   "document-viewer": {
@@ -30,13 +41,13 @@
     }
   },
   "import-toolbox": {
-    "name": "Nástroje importu",
-    "description": "Přesouvá prostory a poznámky z jiných nástrojů do aplikace Leafen pomocí plánu migrace a zprávy o migraci: Confluence, Evernote, Logseq, SiYuan, trezory Obsidian a exporty Markdown.",
+    "name": "Nástroje pro import",
+    "description": "Přesouvá prostory a poznámky z jiných nástrojů do Leafenu pomocí plánu migrace a zprávy o migraci: Confluence, Evernote, Logseq, SiYuan, trezory Obsidian a exporty Markdown.",
     "surfaces": {
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Prostor z vašeho účtu nebo jeho exportu HTML"
+          "description": "Prostor z vašeho účtu nebo jeho export HTML"
         },
         "evernote": {
           "name": "Evernote",
@@ -48,7 +59,7 @@
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "Složka data nebo export sešitu .sy.zip"
+          "description": "Složka data nebo export poznámkového bloku .sy.zip"
         },
         "markdown": {
           "name": "Nástroje Markdown",
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Požádat o schválení"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Žádosti o schválení",
+      "title": "Název",
+      "status": "Stav",
+      "draft": "Koncept",
+      "waiting": "Čeká",
+      "approved": "Schváleno",
+      "rejected": "Zamítnuto",
+      "requester": "Žadatel",
+      "approver": "Schvalovatel",
+      "amount": "Částka",
+      "reason": "Důvod",
+      "relatedPage": "Související stránka",
+      "decisionNote": "Poznámka k rozhodnutí",
+      "decided": "Rozhodnuto"
     }
   },
   "briefing": {
     "name": "Denní přehled",
-    "description": "Vaše otevřené úkoly po termínu, s termínem dnes a v tomto týdnu a nepřečtené zmínky – s ranním upozorněním v hodinu, kterou si zvolíte.",
+    "description": "Vaše otevřené úkoly po termínu, s termínem dnes a v tomto týdnu a nepřečtené zmínky – s ranním oznámením v hodinu, kterou si zvolíte.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -179,13 +206,13 @@
     "actions": {
       "today": {
         "name": "Dnešní přehled",
-        "description": "Vaše otevřené úkoly podle data splatnosti a vaše nepřečtené zmínky."
+        "description": "Otevřené úkoly dané osoby podle termínu a její nepřečtené zmínky."
       }
     }
   },
   "mail": {
     "name": "Pošta",
-    "description": "Vaše schránka na poštovním serveru vaší organizace nebo v Gmailu: doručená pošta a další složky, každá zpráva i pošta, kterou odešlete po schválení – a upozornění, když přijde nová pošta.",
+    "description": "Vaše schránka na poštovním serveru vaší organizace nebo v Gmailu: doručená pošta a další složky, každá zpráva i pošta, kterou odešlete po schválení – a oznámení, když přijde nová pošta.",
     "settings": {
       "imap": {
         "name": "Server příchozí pošty (IMAP)",
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "Gmail s heslem aplikace",
-        "help": "Vaše e-mailová adresa Gmail a heslo aplikace, které si vytvoříte ve svém účtu Google (Zabezpečení → Ověření ve dvou krocích → Hesla aplikací, na adrese myaccount.google.com/apppasswords) – nikoli vaše heslo Google.",
+        "help": "Vaše e-mailová adresa Gmail a heslo aplikace, které si vytvoříte ve svém účtu Google (Zabezpečení → Dvoufázové ověření → Hesla aplikací, na adrese myaccount.google.com/apppasswords) – nikoli vaše heslo Google.",
         "fields": {
           "address": {
             "name": "Adresa Gmail"
@@ -227,7 +254,7 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "Upozornění na novou poštu"
+        "name": "Oznámení o nové poště"
       }
     },
     "actions": {
@@ -265,7 +292,7 @@
           "name": "Kancelářský editor",
           "newFiles": {
             "0": {
-              "name": "Dokument Wordu"
+              "name": "Dokument Word"
             }
           }
         },
@@ -273,7 +300,7 @@
           "name": "Kancelářský editor",
           "newFiles": {
             "0": {
-              "name": "Tabulka aplikace Excel"
+              "name": "Tabulka Excel"
             }
           }
         },
@@ -281,7 +308,7 @@
           "name": "Kancelářský editor",
           "newFiles": {
             "0": {
-              "name": "Prezentace aplikace PowerPoint"
+              "name": "Prezentace PowerPoint"
             }
           }
         }
@@ -298,6 +325,36 @@
         "table-3": "Stůl 3",
         "table-4": "Stůl 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Kvízové otázky",
+      "question": "Otázka",
+      "choice1": "Možnost 1",
+      "choice2": "Možnost 2",
+      "choice3": "Možnost 3",
+      "choice4": "Možnost 4",
+      "answer": "Odpověď",
+      "theRightChoiceSNumber1": "Číslo správné možnosti (1–4)",
+      "whatOpensWhenYouTypeOn": "Co se otevře, když na novém řádku napíšete „/“?",
+      "search": "Hledání",
+      "theBlockMenu": "Nabídka bloků",
+      "settings": "Nastavení",
+      "trash": "Koš",
+      "howManyDaysAreInA": "Kolik dní má týden?",
+      "5Days": "5 dní",
+      "6Days": "6 dní",
+      "7Days": "7 dní",
+      "8Days": "8 dní",
+      "howManyColorsIsARainbow": "Kolik barev se obvykle uvádí u duhy?",
+      "seven": "Sedm",
+      "five": "Pět",
+      "nine": "Devět",
+      "three": "Tři",
+      "quizResults": "Výsledky kvízu",
+      "table": "Stůl",
+      "ended": "Ukončeno",
+      "ranking": "Žebříček",
+      "questions": "Otázky"
     }
   },
   "vault": {
@@ -352,28 +409,83 @@
           "link": "Skupina"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Účty trezoru",
+      "vaultDevices": "Zařízení trezoru",
+      "vaultFolders": "Složky trezoru",
+      "vaultSharedVaults": "Sdílené trezory",
+      "vaultSharedVaultMembers": "Členové sdílených trezorů",
+      "vaultCollections": "Kolekce trezoru",
+      "vaultItems": "Položky trezoru",
+      "vaultSettings": "Nastavení trezoru",
+      "email": "E-mail",
+      "person": "Osoba",
+      "status": "Stav",
+      "pending": "čeká",
+      "active": "aktivní",
+      "closed": "uzavřeno",
+      "invited": "pozváno",
+      "accepted": "přijato",
+      "confirmed": "potvrzeno",
+      "revoked": "odvoláno",
+      "name": "Název",
+      "hint": "Nápověda",
+      "key": "Klíč",
+      "publicKey": "Veřejný klíč",
+      "privateKey": "Soukromý klíč",
+      "stamp": "Bezpečnostní razítko",
+      "hash": "Hash",
+      "salt": "Sůl",
+      "kdf": "Kdf",
+      "iterations": "Iterace",
+      "memory": "Paměť",
+      "parallelism": "Paralelismus",
+      "created": "Vytvořeno",
+      "revision": "Revize",
+      "expires": "Vyprší",
+      "identifier": "Identifikátor",
+      "account": "Účet",
+      "type": "Typ",
+      "refresh": "Obnovovací token",
+      "seen": "Viděno",
+      "billingEmail": "Fakturační e-mail",
+      "groups": "Skupiny",
+      "organization": "Organizace",
+      "role": "Role",
+      "source": "Zdroj",
+      "accessAll": "Přístup ke všem",
+      "collections": "Kolekce",
+      "externalId": "Externí ID",
+      "kind": "Druh",
+      "folder": "Složka",
+      "favorite": "Oblíbené",
+      "data": "Data",
+      "deleted": "Smazáno",
+      "places": "Místa",
+      "value": "Hodnota"
     }
   },
   "webdav": {
-    "name": "WebDAV disk",
+    "name": "Disk WebDAV",
     "description": "Otevírá stránky a soubory Leafenu jako složky ve Finderu, Průzkumníku Windows a Office přes WebDAV, s místem pro vaše vlastní i sdílené soubory.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Trezor synchronizovaný s diskem nebo ZIP trezoru"
+          "description": "Trezor synchronizovaný s Diskem nebo ZIP trezoru"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "WebDAV disk"
+        "name": "Disk WebDAV"
       }
     },
     "actions": {
       "vaults": {
         "name": "Trezory Obsidianu",
-        "description": "Trezory Obsidianu dané osoby synchronizované do složek disku."
+        "description": "Trezory Obsidianu dané osoby synchronizované do složek Disku."
       },
       "notes": {
         "name": "Najít poznámky",
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Přečíst poznámku",
-        "description": "Poznámka tak, jak je napsaná, s front matter, odkazy a značkami.",
+        "description": "Poznámka tak, jak je napsaná, s úvodními metadaty, odkazy a štítky.",
         "inputLabels": {
           "path": "Cesta"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Moje soubory",
+      "sharedFiles": "Sdílené soubory"
     }
   }
 }

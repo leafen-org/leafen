@@ -5,21 +5,16 @@ import { refuseViewQueryGrowth } from "@/lib/viewQueryBound";
 import { graphPositionBetween } from "@/lib/graphPosition";
 import {
   compareGraphOrder,
-  createGraphProperty,
   type ContentGraph,
   type GraphDataSource,
   type GraphOperation,
-  type GraphProperty,
   type GraphRow,
   type GraphRowValue,
   type GraphValueType,
   type GraphView,
 } from "@/contentGraph";
 import { newId } from "@/lib/ids";
-import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
-import { createDefaultStatusConfig } from "@/lib/statusPropertyDefaults";
 import type { BoardOption } from "@/components/database/boardViewModel";
-import { regroupedViewConfig } from "@/components/database/viewLayoutDefaults";
 import { persistGraphOperationRuns, saveShownAtOnce } from "@/lib/nativeGraphAuthority";
 import { rowMoveStep, saveRowMove, stepRowMove, type RowMoveStep } from "@/lib/nativeRowMoveSteps";
 import { newRowStart } from "@/lib/newRowStart";
@@ -42,7 +37,6 @@ export type NativeBoardMove = {
 };
 
 export type NativeBoardProductAdapter = {
-  addProperty(source: GraphDataSource, view: GraphView, type: "select" | "status", isCurrent: () => boolean): Promise<GraphProperty | null>;
   createRow(source: GraphDataSource, propertyId: string, value: unknown, seeds: NativeBoardRowSeeds, isCurrent: () => boolean): Promise<GraphRow | null>;
   moveRow(rowId: string, change: NativeBoardMove, isCurrent: () => boolean): Promise<void>;
   /** Several cards moved in one step of ⌘Z, a card whose `beforeId` is another of them placed after that one's new place. */
@@ -118,28 +112,6 @@ export function createNativeBoardProductAdapter({
     return persistGraphOperationRuns(graph, pageId, operations, persistGraphOperations);
   }
   const writes = { graph, pageId, persist, setGraph, editedBy };
-
-  async function addProperty(source: GraphDataSource, view: GraphView, type: "select" | "status", isCurrent: () => boolean) {
-    const labels = activePersistentGeneratedLabels();
-    const created = createGraphProperty(
-      graph.properties.filter((property) => property.dataSourceId === source.id),
-      source.id,
-      type,
-      type === "status" ? labels.propertyNames.status : labels.propertyNames.select,
-      type === "status" ? createDefaultStatusConfig(newId, i18next.language) : { options: [] },
-    );
-    const properties = [...graph.properties.filter((property) => property.dataSourceId === source.id), created.property];
-    const nextView = { ...view, config: regroupedViewConfig(view.config, created.property.id, properties, "board", true) };
-    if (!await persist([...created.operations, { kind: "upsertView", view: nextView }])) return null;
-    if (!isCurrent()) return null;
-    setGraph((current) => ({
-      ...current,
-      properties: [...current.properties, created.property],
-      views: current.views.map((candidate) => candidate.id === view.id ? nextView : candidate),
-    }));
-    setMessage(i18next.t("databaseView:status.saved"));
-    return created.property;
-  }
 
   async function createRow(source: GraphDataSource, propertyId: string, value: unknown, seeds: NativeBoardRowSeeds, isCurrent: () => boolean) {
     const id = newId();
@@ -252,5 +224,5 @@ export function createNativeBoardProductAdapter({
 
   const stepMove = (step: RowMoveStep, forward: boolean) => stepRowMove(writes, step, forward, setMessage);
 
-  return { addProperty, createRow, moveCards, moveRow, stepMove, updateOptions, updateView };
+  return { createRow, moveCards, moveRow, stepMove, updateOptions, updateView };
 }

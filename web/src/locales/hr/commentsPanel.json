@@ -2,7 +2,7 @@
   "openComments": "Otvori komentare",
   "title": "Komentari",
   "closeAria": "Zatvori komentare",
-  "originalGone": "Sadržaj na kojem je ovo ostavljeno više ne postoji.",
+  "originalGone": "Sadržaj uz koji je ovo ostavljeno više ne postoji",
   "subtitle": {
     "block": "Rasprava o bloku",
     "page": "Rasprava o stranici"
@@ -33,7 +33,7 @@
     "you": "Vi"
   },
   "list": {
-    "threadsAria": "Nizovi komentara",
+    "threadsAria": "Niti komentara",
     "empty": "Još nema komentara",
     "noOpen": "Nema otvorenih komentara",
     "noResolved": "Nema riješenih komentara."
@@ -51,7 +51,9 @@
     "emptyReply": "(prazan odgovor)",
     "unread": "Nepročitano",
     "reactedSelf": "<name>Vi</name> ste reagirali",
-    "reacted": "reagirao/la",
+    "reactedBy_one": "Reakcija: <names/>",
+    "reactedBy_few": "Reakcije: <names/>",
+    "reactedBy_other": "Reakcije: <names/>",
     "newLine": "Novo",
     "resolved": "Riješeno",
     "resolvedTitle": "Riješena rasprava",
@@ -77,7 +79,7 @@
   },
   "edit": {
     "aria": "Uredi komentar",
-    "cancel": "Otkaži uređivanje komentara",
+    "cancel": "Odustani od uređivanja komentara",
     "save": "Ažuriraj komentar",
     "discardConfirm": "Odbaciti promjene na ovom komentaru?",
     "discard": "Odbaci"
@@ -86,27 +88,27 @@
     "commentConfirm": "Izbrisati ovaj komentar?"
   },
   "suggestion": {
-    "insert": "Dodavanje: „{{text}}“",
+    "insert": "Dodavanje: „{{text}}”",
     "lineBreak": "Dodavanje: prijelom retka",
     "block": "Dodavanje: blok",
-    "delete": "Brisanje: „{{text}}“",
-    "replaceOld": "Zamjena: „{{text}}“",
-    "replaceNew": "Novo: „{{text}}“",
-    "bold": "Podebljano: „{{text}}“",
-    "italic": "Kurziv: „{{text}}“",
-    "underline": "Podcrtano: „{{text}}“",
-    "strikethrough": "Prekriženo: „{{text}}“",
-    "code": "Kod: „{{text}}“",
-    "format": "Format: „{{text}}“"
+    "delete": "Brisanje: „{{text}}”",
+    "replaceOld": "Zamjena: „{{text}}”",
+    "replaceNew": "Novo: „{{text}}”",
+    "bold": "Podebljano: „{{text}}”",
+    "italic": "Kurziv: „{{text}}”",
+    "underline": "Podcrtano: „{{text}}”",
+    "strikethrough": "Precrtano: „{{text}}”",
+    "code": "Kod: „{{text}}”",
+    "format": "Format: „{{text}}”"
   },
   "errors": {
-    "notAllowed": "Ovu promjenu u diskusiji ne možete napraviti.",
-    "changed": "Diskusija se u međuvremenu promijenila. Pokušajte ponovno.",
+    "notAllowed": "Ovu promjenu u raspravi ne možete napraviti.",
+    "changed": "Rasprava se u međuvremenu promijenila. Pokušajte ponovno.",
     "gone": "Ovaj komentar ili rasprava u međuvremenu su izbrisani na drugom mjestu.",
     "replyKeptInPageField": "Ova rasprava je u međuvremenu izbrisana na drugom mjestu, pa je odgovor koji ste pisali premješten u polje „Dodaj komentar” na stranici.",
     "resolvedMeanwhile": "Ova rasprava je u međuvremenu već riješena na drugom mjestu.",
     "reopenedMeanwhile": "Ova rasprava je u međuvremenu već ponovno otvorena na drugom mjestu.",
-    "failed": "Nije moguće promijeniti diskusiju. Pokušajte ponovno.",
+    "failed": "Nije moguće promijeniti raspravu. Pokušajte ponovno.",
     "suggestFailed": "Nije moguće ostaviti prijedlog. Pokušajte ponovno.",
     "loadFailed": "Nije moguće učitati komentare. Pokušajte ponovno."
   },
@@ -116,7 +118,9 @@
     "customEmoji": "emoji radnog prostora",
     "resolve": "Riješi",
     "sheetTitle": "Reakcije",
-    "tip": "{{names}} <dim>reagira s</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>– reakcija</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>– reakcija</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>– reakcija</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Označi kao nepročitano",
@@ -124,29 +128,29 @@
     "edit": "Uredi",
     "copyLink": "Kopiraj poveznicu",
     "muteReplies": "Utišaj odgovore",
-    "unmuteReplies": "Aktiviraj odgovore",
+    "unmuteReplies": "Poništi utišavanje odgovora",
     "delete": "Izbriši"
   },
   "toast": {
     "linkCopied": "Poveznica je kopirana u međuspremnik",
     "linkCopyFailed": "Nije moguće kopirati poveznicu",
-    "repliesMuted": "Utišane su obavijesti o odgovorima u ovoj diskusiji",
-    "repliesUnmuted": "Uključene su obavijesti o odgovorima u ovoj diskusiji"
+    "repliesMuted": "Utišane su obavijesti o odgovorima u ovoj raspravi",
+    "repliesUnmuted": "Uključene su obavijesti o odgovorima u ovoj raspravi"
   },
   "discussions": {
     "title": "Rasprave",
-    "all": "Sve diskusije",
+    "all": "Sve rasprave",
     "notifications": "Postavke obavijesti stranice",
     "viewAll": "Prikaži sve",
     "newSection": "Novo",
     "earlierSection": "Ranije",
-    "replyPrefix": "Odgovoreno:",
-    "caughtUp": "Sve ste pregledali",
-    "noOpen": "Nema otvorenih diskusija",
-    "noMatch": "Nema diskusija koje odgovaraju filtru",
-    "applyFilter": "Primijenite filtre za prikaz diskusija",
-    "resolvedHere": "Na ovoj stranici postoje riješene diskusije",
-    "filter": "Filter",
+    "replied": "Odgovor: {{words}}",
+    "caughtUp": "Nema ničega novog za čitanje",
+    "noOpen": "Nema otvorenih rasprava",
+    "noMatch": "Nema rasprava koje odgovaraju filtru",
+    "applyFilter": "Primijenite filtre za prikaz rasprava",
+    "resolvedHere": "Na ovoj stranici postoje riješene rasprave",
+    "filter": "Filtar",
     "type": "Vrsta",
     "comments": "Komentari",
     "suggestions": "Prijedlozi",
@@ -159,11 +163,11 @@
     "everyone": "Svi",
     "today": "Danas",
     "yesterday": "Jučer",
-    "youMark": "(Vi)"
+    "youMark": "(vi)"
   },
   "attachments": {
     "attach": "Priloži datoteku",
-    "uploading": "Prijenos {{name}}…",
+    "uploading": "Prijenos datoteke {{name}}…",
     "remove": "Ukloni datoteku",
     "slideBack": "Prethodne datoteke",
     "slideOn": "Više datoteka",
@@ -185,7 +189,7 @@
     "morePictures_other": "Još {{count}} slika"
   },
   "margin": {
-    "label": "Diskusije uz stranicu",
+    "label": "Rasprave uz stranicu",
     "open": "Otvori raspravu: {{author}}",
     "more": "Prikaži više",
     "unfold": "Proširi",
@@ -205,6 +209,6 @@
     "copyWords": "Kopiraj napisano"
   },
   "property": {
-    "title": "Komentari za {{name}}"
+    "title": "Komentari uz svojstvo {{name}}"
   }
 }

@@ -32,9 +32,9 @@
     "agentConnected": "Aan Leafen gekoppel."
   },
   "shows": "As jy die teks in 'n agent plak, word dit so gekoppel",
-  "tried": "Probeer met die Claude-app (sy Code-oortjie), Claude Code en Codex.",
+  "tried": "Getoets met die Claude-app (sy Code-oortjie), Claude Code en Codex.",
   "chatOnly": {
-    "otherWays": "’n App wat net klets, kan dit nie self koppel nie: koppel dit onder <way>“{{ways}}”</way>.",
-    "publicAddress": "’n App wat net klets, kan dit nie self koppel nie: dit het eers ’n <way>openbare adres</way> nodig."
+    "otherWays": "’n App wat net klets, kan nie self koppel nie: koppel dit onder <way>“{{ways}}”</way>.",
+    "publicAddress": "’n App wat net klets, kan nie self koppel nie: dit het eers ’n <way>openbare adres</way> nodig."
   }
 }

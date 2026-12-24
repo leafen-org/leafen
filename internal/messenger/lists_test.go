@@ -45,7 +45,7 @@ func listServer(t *testing.T) (http.Handler, *Service, map[string]string) {
 	return routes, service, ids
 }
 
-// TestLists makes a list as Slack's methods do, fills and changes its items,
+// TestLists makes a list by the Web API's methods, fills and changes its items,
 // gives it to someone, and reads it back through a view, a CSV and a copy.
 func TestLists(t *testing.T) {
 	routes, _, ids := listServer(t)

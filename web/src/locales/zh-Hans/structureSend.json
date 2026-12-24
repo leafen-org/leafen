@@ -5,7 +5,7 @@
   "search": "搜索人员",
   "property": "要指派的属性",
   "none": "未找到人员",
-  "loadFailed": "无法加载要发送的人员",
+  "loadFailed": "无法加载可接收的人员",
   "message": "消息",
   "send": "发送",
   "sent": "已发送给 {{name}}",

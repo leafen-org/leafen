@@ -60,7 +60,7 @@
   border-radius: 50%;
   color: var(--icon-secondary);
 }
-.close { background: var(--border-subtle); }
+.close { background: var(--bg-subtle); }
 .back { width: 24px; height: 22px; margin-inline: -6px 2px; border-radius: 6px; }
 .close:hover,
 .back:hover { background: var(--bg-hover); }
@@ -164,6 +164,8 @@
 .source { margin-top: 1px; }
 .source:focus-visible { box-shadow: var(--keyboard-focus-ring); }
 .note { margin: 0; padding: 8px; color: var(--text-secondary); font-size: 13px; }
+/* Where a source chosen goes, under the head of the list it is chosen from. */
+.beside { margin: 0; padding: 0 8px 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 /* "결과 없음" under "기존 데이터 소스" (StartPanelSourceList): a menu row's 4px 8px, 1px
    further in than the heading, its words 12px in the secondary gray 1.4 high
    and 2px down, 17px under the heading's line and 6px over what follows —

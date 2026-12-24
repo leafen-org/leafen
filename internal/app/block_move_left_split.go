@@ -9,6 +9,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // A block move, or a copy of blocks, that failed and whose way back ended
@@ -93,10 +95,10 @@ func undoHoldPartsInWords(parts []undoHoldPart) string {
 		switch {
 		case part.What == "database":
 			what = "a database itself"
+		case part.What == "databaseParts":
+			what = countwords.Of(part.Count, "other database part", "other database parts")
 		case part.Count == 1:
 			what = "1 " + strings.TrimSuffix(strings.Replace(part.What, "properties", "property", 1), "s")
-		case part.What == "databaseParts":
-			what = fmt.Sprintf("%d other database parts", part.Count)
 		case part.Count > 1:
 			what = fmt.Sprintf("%d %s", part.Count, part.What)
 		}

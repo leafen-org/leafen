@@ -11,7 +11,7 @@
   "couldntCopyPage": "មិនអាចចម្លងទំព័របានទេ",
   "couldntMovePage": "មិនអាចផ្លាស់ទីទំព័របានទេ",
   "movedPage": "បានផ្លាស់ទីទំព័រ",
-  "cantCopyBlocksHere": "មិនអាចចម្លងប្លុកនៅទីនេះបានទេ",
+  "cantCopyBlocksHere": "មិនអាចចម្លងប្លុកមកទីនេះបានទេ",
   "cantMoveBlocksHere": "មិនអាចផ្លាស់ទីប្លុកមកទីនេះបានទេ",
   "couldntCopyBlocks": "មិនអាចចម្លងប្លុកបានទេ",
   "couldntMoveBlocks": "មិនអាចផ្លាស់ទីប្លុកបានទេ",
@@ -21,12 +21,12 @@
   "expand": "ពង្រីក {{title}}",
   "showInside": "បើក",
   "hideInside": "បិទ",
-  "actionsTitle": "លុប ចម្លង និងច្រើនទៀត…",
+  "actionsTitle": "លុប ចម្លងស្ទួន និងច្រើនទៀត…",
   "favoriteActionsTitle": "ដកចេញ ប្តូរឈ្មោះ និងច្រើនទៀត…",
   "openActions": "បើកសកម្មភាពទំព័រសម្រាប់ {{title}}",
   "addInsideTitle": "បន្ថែមទំព័រនៅខាងក្នុង",
   "addInside": "បន្ថែមទំព័រនៅខាងក្នុង {{title}}",
   "subpages": "ទំព័ររងរបស់ {{title}}",
   "archived": "បានទុកក្នុងបណ្ណសារ",
-  "archivedPage": "ទំព័របានទុកក្នុងប័ណ្ណសារ"
+  "archivedPage": "ទំព័របានទុកក្នុងបណ្ណសារ"
 }

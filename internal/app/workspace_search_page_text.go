@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
-	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -76,6 +75,15 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 	if index {
 		memo = searchPageMemos.take(page.Id)
 	}
+	// A text document larger than the server reads on its own isn't read: found
+	// by its title and sub-pages' (ygo_document_reach.go); a held page by title.
+	beyond, err := searchDocumentSetAside(app, dirty)
+	if err != nil {
+		return searchPageProjection{}, err
+	}
+	if beyond {
+		memo = nil
+	}
 	if blocks, reordered, changed := dirty.changedBlocks(); changed && memo != nil {
 		checking := memo.steps+1 >= searchMemoCheckEvery
 		markBefore, _, _ := loadYgoStreamMark(app, ygoCollaborationStream, page.Id) // dropped read: only for the check below, which only logs
@@ -104,23 +112,29 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 	// kept; a page with files' words isn't.
 	order := []searchBodyPart{}
 	files := false
-	doc, found, done, err := borrowYgoStreamDocument(app, ygoCollaborationStream, page.Id)
-	if err != nil {
-		return searchPageProjection{}, err
-	}
-	defer done()
 	// A file block's name and its document's words are read where it stands.
-	fileTexts, err := searchFileTexts(app, page.Id)
+	fileTexts, err := searchPageFileTexts(app, dirty)
 	if err != nil {
 		return searchPageProjection{}, err
 	}
 	partial := false
+	// The page's documents are given back as soon as its texts are read: its
+	// next change waits for them (ygo_document_reads.go), and a long page's
+	// entry takes far longer to make of its texts than they take to read.
+	var doc *crdt.Doc
+	found, done := false, func() {}
+	if beyond {
+		partial = true
+	} else if doc, found, done, err = borrowYgoStreamDocument(app, ygoCollaborationStream, page.Id); err != nil {
+		return searchPageProjection{}, err
+	}
+	defer done()
 	// The page's structural document holds its blocks: its sub-pages and
 	// databases, whose names are lines of it, even before it has any text —
 	// a page an API, an agent or an import gave sub-pages alone has no live
 	// document (2026-11-11: such a parent wasn't found by its new sub-page's
 	// title).
-	structural, structuralFound, structuralDone, err := borrowYgoStreamDocument(app, ygoStructuralStream, page.Id)
+	structural, structuralFound, structuralDone, err := searchStructuralDocument(app, dirty)
 	if err != nil {
 		return searchPageProjection{}, err
 	}
@@ -129,7 +143,9 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 		// A page with no document yet, such as one an API filled with files
 		// alone, still has its documents' words, in its blocks' order.
 		for _, id := range searchFileBlockOrder(app, page.Id, fileTexts) {
-			bodyParts = appendSearchFileText(bodyParts, fileTexts[id], &partial)
+			if bodyParts, err = appendSearchFileWords(app, bodyParts, fileTexts[id], &partial); err != nil {
+				return searchPageProjection{}, err
+			}
 		}
 	}
 	if found || structuralFound {
@@ -149,26 +165,46 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 		// A person mention is kept with the person's name now, a page or database
 		// mention without words, a date in English (workspace_search_date_words.go).
 		read := searchIndexTextReader(app, dirty.WorkspaceID)
+		// The blocks past what an entry holds aren't read (fitSearchBody).
+		counted := searchBodyRead{}
+		for _, part := range bodyParts {
+			counted.full(part)
+		}
 		for _, id := range searchBlocksInLineOrder(orderDoc, indexed) {
+			if counted.runes > maxWorkspaceSearchBodyRunes {
+				partial = true
+				break
+			}
 			if child, isChild := children[id]; isChild {
 				if searchMentionClosed(closed, "page", child.PageID, "") {
 					continue
 				}
 				bodyParts = append(bodyParts, child.Title)
 				order = append(order, searchBodyPart{id: id, text: child.Title})
+				counted.full(child.Title)
 			} else if text, file := fileTexts[id]; file {
-				bodyParts = appendSearchFileText(bodyParts, text, &partial)
+				had := len(bodyParts)
+				if bodyParts, err = appendSearchFileWords(app, bodyParts, text, &partial); err != nil {
+					return searchPageProjection{}, err
+				}
 				files = true
+				for _, part := range bodyParts[had:] {
+					counted.full(part)
+				}
 			} else if found {
 				// A block's text is in the live document alone.
 				text := searchBlockText(read(doc.GetText(ygoBlockTextRootPrefix + id)))
 				if text != "" {
 					bodyParts = append(bodyParts, text)
+					counted.full(text)
 				}
 				order = append(order, searchBodyPart{id: id, text: text})
 			}
 		}
 	}
+	structuralDone()
+	done()
+	bodyParts = fitSearchBody(bodyParts, &partial)
 
 	if index && found && !files && !partial {
 		size := len(bodyParts)
@@ -177,9 +213,6 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 		}
 		if size > searchMemoMinBytes {
 			memo := newSearchPageMemo(head, order)
-			if memo.bodyRunes() > maxWorkspaceSearchBodyRunes {
-				return searchPageProjection{}, errors.New(errorCodeWorkspaceSearchDocumentTooLarge)
-			}
 			projection := searchPageProjection{
 				PageID: page.Id, WorkspaceID: dirty.WorkspaceID, OwnerID: page.GetString("owner"),
 				Title: page.GetString("title"), TitleFolded: foldSearchText(searchPageTitleWords(app, page)), SourceVersion: dirty.Version,
@@ -189,9 +222,6 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 		}
 	}
 	body := strings.Join(bodyParts, "\n")
-	if utf8.RuneCountInString(body) > maxWorkspaceSearchBodyRunes {
-		return searchPageProjection{}, errors.New(errorCodeWorkspaceSearchDocumentTooLarge)
-	}
 	return searchPageProjection{
 		PageID: page.Id, WorkspaceID: dirty.WorkspaceID, OwnerID: page.GetString("owner"),
 		Title: page.GetString("title"), TitleFolded: foldSearchText(searchPageTitleWords(app, page)),
@@ -302,35 +332,6 @@ func searchFileBlockOrder(app core.App, pageID string, texts map[string]searchFi
 		}
 	}
 	return ids
-}
-
-// appendSearchFileText adds a file block's name as its line of the body,
-// then its document's words while the body stays within half of what an
-// entry may hold — the page's own words come first — and the beginning of
-// one that doesn't fit; partial notes a document whose words are not all in.
-func appendSearchFileText(parts []string, file searchFileText, partial *bool) []string {
-	if file.Name != "" {
-		parts = append(parts, file.Name)
-	}
-	if file.Partial {
-		*partial = true
-	}
-	if file.Text == "" {
-		return parts
-	}
-	total := 0
-	for _, part := range parts {
-		total += utf8.RuneCountInString(part) + 1
-	}
-	room := maxWorkspaceSearchBodyRunes/2 - total
-	if length := utf8.RuneCountInString(file.Text); length > room {
-		*partial = true
-		if room <= 0 {
-			return parts
-		}
-		return append(parts, string([]rune(file.Text)[:room]))
-	}
-	return append(parts, file.Text)
 }
 
 // searchBlocksInReadingOrder orders a page's text blocks as the page shows

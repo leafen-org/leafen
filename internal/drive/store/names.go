@@ -19,9 +19,8 @@ import (
 // numbers by their value ("2" before "10"), then letters, case aside and an
 // accent only between names otherwise alike — and the letters of the
 // reader's own script before Latin ones where their language has it so, as
-// Korean does (Google's does the same). files.name_key keeps each name
-// as text that sorts so, made by NameKey as the name is written, and the
-// lists read by its indexes.
+// Korean does. files.name_key keeps each name as text that sorts so, made by
+// NameKey as the name is written, and the lists read by its indexes.
 //
 // Each character is its group's mark and then its weight in Unicode's
 // collation: "1" a space or a sign, "2" a number, OtherScripts a letter that

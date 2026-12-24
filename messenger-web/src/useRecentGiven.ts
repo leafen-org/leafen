@@ -1,8 +1,8 @@
-// The canvases and lists the reader opened last, as Slack's "최근 본 항목"
-// in the Files tab: kept by this browser, their names read as the tab comes
-// on (all at once, as the starred files are — useStarredFiles.ts); one that
-// is gone, or no longer theirs to open, is not shown, and one that couldn't
-// be read is said to be so.
+// The canvases and lists the reader opened last, "최근 본 항목" in the Files
+// tab: kept by this browser, their names read as the tab comes on (all at once,
+// as the starred files are — useStarredFiles.ts); one that is gone, or no
+// longer theirs to open, is not shown, and one that couldn't be read is said to
+// be so.
 import { useEffect, useState } from "react";
 
 import { keep, keptJSON } from "./kept";

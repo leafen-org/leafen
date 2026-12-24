@@ -1,13 +1,14 @@
-// The filters over a search's results, as Slack's: whose messages (From) and
-// where (In), a press each for the commonest, and behind 더 보기 the rest —
-// what is always left out or kept to, whole words alone, with whom, what a
-// message holds and how it is kept, its days, its files and reactions. Each
-// is written into the line searched (query.ts), so what is on is there to
-// read, and to take away by hand.
-import { useState, type ReactNode } from "react";
+// The filters over a search's results: whose messages (From) and where (In), a
+// press each for the commonest, and behind 더 보기 the rest — what is always
+// left out or kept to, whole words alone, with whom, what a message holds and
+// how it is kept, its days, its files and reactions. Each is written into the
+// line searched (query.ts), so what is on is there to read, and to take away by
+// hand.
+import { createContext, useContext, useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 import { frequentlyUsed } from "../emoji";
 import { EmojiFace } from "../EmojiFace";
+import { EmojiPicker } from "../EmojiPicker";
 import type { Channel, Person } from "../Frame";
 import * as I from "../icons";
 import { setMyPref, useMyPref } from "../myPrefs";
@@ -15,22 +16,27 @@ import { otherName } from "../peopleNames";
 import { Submenu, SubmenuRow } from "../Submenu";
 import { Avatar } from "../ui";
 import { Under } from "../Under";
-import type { Word, Words } from "../words";
+import { formatNumber, type Word, type Words } from "../words";
 import { DAYS_WORDS, DaysWindow, type DaysKind } from "./DaysWindow";
-import { FILE_KINDS } from "./named";
-import { asks, daysOf, pieces, turned, valuesOf, WHENS, whenOf, without, withDays, withWhen, type Modifier, type When } from "./query";
+import { FILE_KINDS, section as sectionOffer } from "./named";
+import { asks, daysOf, pieces, sectionIn, turned, valuesOf, WHENS, whenOf, without, withDays, withWhen, type Modifier, type When } from "./query";
+import { noted } from "../namesSaid";
+import { sectionSearched, useSearchedSections } from "../sectionNames";
 
 const WHEN_WORDS: Record<When, Word> = { "": "anyTime", today: "today", yesterday: "yesterday", days7: "last7Days", days30: "last30Days", months12: "last12Months", years3: "last3Years" };
 
-type Choice = { value: string; label: string; also?: string; mark?: ReactNode };
+// sought: listed only once it is on, or typed for.
+export type Choice = { value: string; label: string; also?: string; mark?: ReactNode; sought?: boolean };
 
 /** People or channels to keep to, found by name. */
-function Found({ t, title, hint, choices, line, modifier, onLine }: { t: Words; title?: string; hint: string; choices: Choice[]; line: string; modifier: Modifier; onLine: (line: string) => void }) {
+export function Found({ t, title, hint, choices, line, modifier, onLine }: {
+  t: Words; title?: string; hint: string; choices: Choice[]; line: string; modifier: Modifier; onLine: (line: string) => void;
+}) {
   const [typed, setTyped] = useState("");
   const wanted = typed.trim().toLowerCase();
-  const shown = choices.filter((one) => !wanted || `${one.label}\n${one.also ?? ""}`.toLowerCase().includes(wanted));
   // Those on stand first, so they can be taken off without finding them again.
   const [on] = useState(() => new Set(valuesOf(line, modifier)));
+  const shown = choices.filter((one) => (wanted ? `${one.label}\n${one.also ?? ""}`.toLowerCase().includes(wanted) : !one.sought || on.has(one.value)));
   shown.sort((a, b) => Number(on.has(b.value)) - Number(on.has(a.value)));
   return (
     <div className="m-search-found">
@@ -57,29 +63,44 @@ function Tick({ on, label, mark, onChange }: { on: boolean; label: string; mark?
   );
 }
 
+// Which of 더 보기's lines is open: one at a time, though one being written in stays as the pointer leaves it.
+const OpenSub = createContext<[string, Dispatch<SetStateAction<string>>]>(["", () => undefined]);
+
+/** What stands behind 더 보기, its lines opening one at a time. */
+function Behind({ children }: { children: ReactNode }) {
+  const open = useState("");
+  return <OpenSub.Provider value={open}><div className="m-search-behind">{children}</div></OpenSub.Provider>;
+}
+
 /** A line of 더 보기 opening its own choices, how many of them are on beside it. */
 function Sub({ label, mark, count = 0, note, children }: { label: string; mark: ReactNode; count?: number; note?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const id = useId();
+  const [now, setNow] = useContext(OpenSub);
+  const open = now === id;
   // One being written in stays as the mouse leaves it.
   const written = (holder: HTMLElement) => {
     const own = document.activeElement;
     return own?.tagName === "INPUT" && (own as HTMLInputElement).type !== "checkbox" && holder.contains(own);
   };
   return (
-    <SubmenuRow open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} stays={written}
+    <SubmenuRow open={open} onOpen={() => setNow(id)} onClose={() => setNow((other) => (other === id ? "" : other))} stays={written}
       row={<><span className="m-menu-label">{mark}<span>{label}{note && <small>{note}</small>}</span></span>{count > 0 && <span className="m-search-on">{count}</span>}<I.CaretRight size={14} /></>}>
-      <Submenu className="m-submenu-right">{children}</Submenu>
+      <Submenu>{children}</Submenu>
     </SubmenuRow>
   );
 }
 
-/** A filter with a menu: its words, a mark when it is on. */
-export function Dropping({ label, mark, on, name, children }: { label: string; mark: ReactNode; on: boolean; name?: string; children: (close: () => void) => ReactNode }) {
+/** A filter with a menu: its words, a mark when it is on; called, what a
+ * screen reader says of it, where its words alone don't; menu, a menu of
+ * choices rather than a small window to find one in. */
+export function Dropping({ label, mark, on, name, called, menu, children }: {
+  label: ReactNode; mark: ReactNode; on: boolean; name?: string; called?: string; menu?: boolean; children: (close: () => void) => ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <span className="m-menu-holder">
-      <button type="button" className="m-search-chip" aria-pressed={on} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{mark} {label} <I.Caret size={10} /></button>
-      {open && <Under label={name ?? label} onClose={() => setOpen(false)}><div className="m-search-menu">{children(() => setOpen(false))}</div></Under>}
+      <button type="button" className="m-search-chip" aria-label={called} aria-pressed={on} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{mark} {label} <I.Caret size={10} /></button>
+      {open && <Under label={name ?? called ?? String(label)} role={menu ? "menu" : "dialog"} onClose={() => setOpen(false)}><div className="m-search-menu">{children(() => setOpen(false))}</div></Under>}
     </span>
   );
 }
@@ -100,22 +121,29 @@ export function Filters(props: {
   const noBots = useMyPref("search_no_bots") === "true";
   const mine = useMyPref("search_mine") === "true";
   const [days, setDays] = useState<DaysKind | null>(null);
+  // Any other reaction to keep to, picked from all of them: the reader's own (hasmy) or anyone's.
+  const [picking, setPicking] = useState<"has" | "hasmy" | null>(null);
   const people: Choice[] = props.people.map((one) => ({
     value: one.me ? "me" : `<@${one.id}>`,
-    label: one.me ? `${one.name} (${t("meWord")})` : one.name,
+    label: one.me ? noted(one.name, t("meWord")) : one.name,
     also: otherName(one),
     mark: <Avatar name={one.name} size={20} id={one.id} />,
   }));
-  const channels: Choice[] = props.channels.map((one) => ({ value: `<#${one.id}>`, label: one.name, mark: one.isPrivate ? <I.Lock size={14} /> : <I.Hash size={14} /> }));
+  const sections = useSearchedSections().map((one): Choice => ({ ...sectionOffer(one), sought: true }));
+  const channels: Choice[] = [...sections, ...props.channels.map((one) => ({ value: `<#${one.id}>`, label: one.name, mark: one.isPrivate ? <I.Lock size={14} /> : <I.Hash size={14} /> }))];
+  const inMark = valuesOf(line, "in").some((one) => sectionIn(one)) ? <I.BulletList size={14} /> : <I.Hash size={14} />;
   const toggle = (modifier: Modifier, value: string, words: string, mark?: ReactNode) => (
     <Tick key={`${modifier}:${value}`} on={asks(line, modifier, value)} label={words} mark={mark} onChange={() => onLine(turned(line, modifier, value))} />
   );
   const chip = (on: boolean, words: string, mark: ReactNode, press: () => void) => <button type="button" className="m-search-chip" aria-pressed={on} onClick={press}>{mark} {words}</button>;
   // What a picker's own label says of what is on: the one chosen, or how many.
-  const said = (modifier: Modifier, words: string, choices: Choice[]) => {
+  const said = (modifier: "from" | "in", words: string, choices: Choice[]) => {
     const on = valuesOf(line, modifier);
     if (on.length === 0) return words;
-    return on.length === 1 ? `${words} ${choices.find((one) => one.value === on[0])?.label ?? (on[0] === "activity" ? t("activity") : on[0])}` : `${words} (${on.length})`;
+    // A channel written by its name stands beside the chip's own "#".
+    if (on.length > 1) return noted(words, formatNumber(on.length));
+    const one = choices.find((each) => each.value === on[0])?.label ?? (on[0] === "activity" ? t("activity") : sectionIn(on[0]!) ? sectionSearched(sectionIn(on[0]!)!) : on[0]!.replace(/^#/, ""));
+    return modifier === "from" ? t("searchFromPerson", { person: one }) : t("searchChipIn", { place: one });
   };
   const when = whenOf(line);
   const counted = (modifier: Modifier, apart: string[] = []) => valuesOf(line, modifier).filter((one) => !apart.includes(one)).length;
@@ -133,6 +161,15 @@ export function Filters(props: {
     if (mine) void setMyPref("search_mine", "false");
   };
   const faces = frequentlyUsed().slice(0, 3);
+  const reacted = (modifier: "has" | "hasmy", close: () => void) => {
+    const others = valuesOf(line, modifier).filter((one) => one.startsWith(":") && !faces.some((face) => one === `:${face.name}:`));
+    return (
+      <>
+        {[...faces.map((one) => `:${one.name}:`), ...others].map((one) => toggle(modifier, one, one, <EmojiFace name={one.slice(1, -1)} />))}
+        <button type="button" onClick={() => (close(), setPicking(modifier))}>{t("searchMoreReactions")}</button>
+      </>
+    );
+  };
   const kinds = FILE_KINDS.map(([value, word]) => toggle("type", value, t(word)));
   const dates = (close: () => void) => (
     <>
@@ -153,6 +190,13 @@ export function Filters(props: {
   );
   const ends = (
     <>
+      {picking && (
+        <span className="m-menu-holder">
+          <Under plain label={t("searchReactions")} onClose={() => setPicking(null)}>
+            <EmojiPicker t={t} onPick={(name) => (setPicking(null), !asks(line, picking, `:${name}:`) && onLine(turned(line, picking, `:${name}:`)))} onClose={() => setPicking(null)} />
+          </Under>
+        </span>
+      )}
       {any && <button type="button" className="m-link-button" onClick={reset}>{t("resetFilters")}</button>}
       {days && <DaysWindow t={t} language={props.language} kind={days} onClose={() => setDays(null)} onSave={(written) => (setDays(null), onLine(withDays(line, written)))} />}
     </>
@@ -163,10 +207,10 @@ export function Filters(props: {
         <Dropping label={said("from", t("searchFrom"), people)} mark={<I.Person size={14} />} on={counted("from") > 0}>
           {() => <Found t={t} title={t("searchSuggested")} hint={t("searchPeople")} choices={people} line={line} modifier="from" onLine={onLine} />}
         </Dropping>
-        <Dropping label={said("in", t("searchInChip"), channels)} mark={<I.Hash size={14} />} on={counted("in") > 0}>
+        <Dropping label={said("in", t("searchInChip"), channels)} mark={inMark} on={counted("in") > 0}>
           {() => <Found t={t} title={t("searchSuggested")} hint={t("searchChannels")} choices={channels} line={line} modifier="in" onLine={onLine} />}
         </Dropping>
-        <Dropping label={`${t("searchKinds")}${counted("type") > 0 ? ` (${counted("type")})` : ""}`} mark={null} on={counted("type") > 0} name={t("searchKinds")}>{() => kinds}</Dropping>
+        <Dropping label={counted("type") > 0 ? noted(t("searchKinds"), formatNumber(counted("type"))) : t("searchKinds")} mark={null} on={counted("type") > 0} name={t("searchKinds")}>{() => kinds}</Dropping>
         <Dropping label={when ? t(WHEN_WORDS[when]) : when === "" ? t("date") : daysOf(line)} mark={null} on={when !== ""} name={t("date")}>{dates}</Dropping>
         {chip(mine, t("searchMine"), null, () => void setMyPref("search_mine", mine ? "false" : "true"))}
         {ends}
@@ -177,7 +221,7 @@ export function Filters(props: {
       <Dropping label={said("from", t("searchFrom"), people)} mark={<I.Person size={14} />} on={counted("from") > 0}>
         {() => <Found t={t} title={t("searchSuggested")} hint={t("searchPeople")} choices={people} line={line} modifier="from" onLine={onLine} />}
       </Dropping>
-      <Dropping label={said("in", t("searchInChip"), channels)} mark={<I.Hash size={14} />} on={counted("in") > 0}>
+      <Dropping label={said("in", t("searchInChip"), channels)} mark={inMark} on={counted("in") > 0}>
         {() => <Found t={t} title={t("searchSuggested")} hint={t("searchChannels")} choices={channels} line={line} modifier="in" onLine={onLine} />}
       </Dropping>
       <span className="m-search-apart" role="separator" />
@@ -187,9 +231,9 @@ export function Filters(props: {
       {props.messages && chip(asks(line, "is", "thread"), t("threadsOnly"), <I.Thread size={14} />, () => onLine(turned(line, "is", "thread")))}
       {chip(when === "days7", t("last7Days"), <I.Calendar size={14} />, () => onLine(withWhen(line, when === "days7" ? "" : "days7")))}
       </span>
-      <Dropping label={`${t("moreWord")}${behind > 0 ? ` (${behind})` : ""}`} mark={<I.Filter size={14} />} on={behind > 0} name={t("searchMoreFilters")}>
+      <Dropping label={behind > 0 ? noted(t("moreWord"), formatNumber(behind)) : t("moreWord")} mark={<I.Filter size={14} />} on={behind > 0} name={t("searchMoreFilters")}>
         {(close) => (
-          <div className="m-search-behind">
+          <Behind>
             {props.messages && (
               <>
                 <div className="m-quick-head">{t("searchKeptPrefs")}</div>
@@ -215,13 +259,13 @@ export function Filters(props: {
             {props.messages && (
               <Sub label={t("searchReactions")} mark={<I.Smile size={16} />} count={reactions}>
                 <div className="m-quick-head">{t("searchReactedByMe")}</div>
-                {faces.map((one) => toggle("hasmy", `:${one.name}:`, `:${one.name}:`, <EmojiFace name={one.name} />))}
+                {reacted("hasmy", close)}
                 <div className="m-menu-line" role="separator" />
                 <div className="m-quick-head">{t("searchReactedByAny")}</div>
-                {faces.map((one) => toggle("has", `:${one.name}:`, `:${one.name}:`, <EmojiFace name={one.name} />))}
+                {reacted("has", close)}
               </Sub>
             )}
-          </div>
+          </Behind>
         )}
       </Dropping>
       {ends}

@@ -1,7 +1,7 @@
 // Insert › Smart chips › Dropdown and Set column type › Dropdown: the
-// dropdown's options, as the original's window — a row for each, one more
-// added, one taken out — saved as the drop-down list the file keeps
-// (smartChips.ts, chipColumns.ts).
+// dropdown's options in a window — a row for each, one more added, one taken
+// out — saved as the drop-down list the file keeps (smartChips.ts,
+// chipColumns.ts).
 import { useState } from "react";
 import { CloseIcon, PlusIcon } from "@leafen/shared-web/icons";
 import { t } from "../i18n";

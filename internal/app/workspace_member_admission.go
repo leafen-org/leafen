@@ -275,11 +275,18 @@ func insertWorkspaceMembership(app core.App, workspaceID, userID string, now int
 		ON CONFLICT ([[workspace_id]],[[user_id]]) DO UPDATE SET [[role]]='member',[[updated]]=excluded.[[updated]]`).Bind(dbx.Params{
 		"workspaceId": workspaceID, "userId": userID, "now": now,
 	}).Execute()
-	if err == nil {
-		noteWorkspaceSetChanges(userID)
-		appsChangedWithWorkspacePeople(app, workspaceID)
+	if err != nil {
+		return err
 	}
-	return err
+	noteWorkspaceSetChanges(userID)
+	appsChangedWithWorkspacePeople(app, workspaceID)
+	// One a moved workspace kept waiting is in it now (movedInviteeWaitingSQL),
+	// and one an imported person was matched to is a member.
+	if err := turnPairedInviteesOf(app, workspaceID, userID); err != nil {
+		return err
+	}
+	notifyPeopleValueInviteeRunner(app)
+	return noteWorkspaceMemberIn(app, workspaceID, userID)
 }
 
 // findWorkspaceMemberByEmail is the account that proved the address, as its

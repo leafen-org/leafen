@@ -33,5 +33,5 @@ func (w *web) workflowsDuplicate(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"workflow_id": made.ID}, nil
+	return slackapi.Answer(workflowMadeAnswer{WorkflowID: made.ID}), nil
 }

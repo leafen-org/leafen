@@ -38,7 +38,7 @@
   height: 400px;
   overflow: hidden;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--accent-blue) 7%, var(--bg-app));
+  background: color-mix(in srgb, var(--accent-blue-ground) 7%, var(--bg-app));
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -154,7 +154,7 @@
   border-start-end-radius: 50%;
   border-end-end-radius: 50%;
   border-end-start-radius: 0;
-  background: var(--pin-color, var(--accent-blue));
+  background: var(--pin-color, var(--accent-blue-ground));
   box-shadow: 0 2px 8px rgba(15, 15, 15, 0.22);
   cursor: pointer;
   transform: translate(-50%, -100%) rotate(-45deg);

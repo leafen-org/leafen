@@ -18,47 +18,47 @@
     "placeholder": "Plak 'n beeldskakel…",
     "hint": "Plak die adres van enige aanlyn beeld.",
     "unavailable": "Dit lyk nie soos ’n beeldskakel nie.",
-    "checking": "Kontroleer beeld…",
+    "checking": "Kontroleer tans beeld…",
     "acknowledge": "OK"
   },
   "upload": {
     "error": "Kon nie daardie beeld oplaai nie",
-    "defaultFileName": "Voorbladbeeld",
-    "idealSize": "Vir ’n skerp voorblad, gebruik ’n beeld wat minstens 1500 pixels breed is.",
+    "defaultFileName": "Omslagbeeld",
+    "idealSize": "Vir ’n skerp omslag, gebruik ’n beeld wat minstens 1500 pixels breed is.",
     "invalid": "Kies 'n beeldlêer"
   },
   "reposition": {
     "hint": "Sleep beeld om te herposisioneer"
   },
   "progress": {
-    "preparing": "Berei voor…",
-    "finalizing": "Finaliseer",
+    "preparing": "Word voorberei…",
+    "finalizing": "Word afgerond",
     "complete": "Voltooi",
-    "uploading": "Laai op"
+    "uploading": "Laai tans op"
   },
   "toast": {
-    "downloadFailed": "Kon nie die voorbladbeeld aflaai nie"
+    "downloadFailed": "Kon nie die omslagbeeld aflaai nie"
   },
   "aria": {
-    "pageCover": "Bladsyvoorblad",
-    "coverVerticalPosition": "Vertikale voorbladposisie",
+    "pageCover": "Bladsyomslag",
+    "coverVerticalPosition": "Vertikale omslagposisie",
     "positionFromTop": "{{position}}% van bo",
-    "closeCoverMenu": "Sluit voorbladmenu",
-    "changePageCover": "Dateer die bladsy se voorbladbeeld op",
-    "repositionPageCover": "Herposisioneer die voorbladbeeld",
-    "removePageCover": "Verwyder bladsyvoorblad",
-    "changeCoverDialog": "Verander voorblad",
-    "coverSource": "Voorbladbron",
-    "uploadFromDevice": "Laai voorbladbeeld vanaf hierdie toestel op",
+    "closeCoverMenu": "Sluit omslagkieslys",
+    "changePageCover": "Dateer die bladsy se omslagbeeld op",
+    "repositionPageCover": "Herposisioneer die omslagbeeld",
+    "removePageCover": "Verwyder bladsyomslag",
+    "changeCoverDialog": "Verander omslag",
+    "coverSource": "Omslagbron",
+    "uploadFromDevice": "Laai omslagbeeld vanaf hierdie toestel op",
     "uploadingFile": "{{fileName}} word opgelaai",
-    "coverImageLink": "Voorbladbeeldskakel",
-    "downloadCoverImage": "Laai die voorbladbeeld af"
+    "coverImageLink": "Omslagbeeldskakel",
+    "downloadCoverImage": "Laai die omslagbeeld af"
   },
   "credit": {
     "photoBy": "Foto deur"
   },
   "gallery": {
-    "colors": "Kleur en gradiënt",
+    "colors": "Kleure en gradiënte",
     "landscapes": "Leafen-landskappe",
     "textures": "Leafen-patrone",
     "space": "Leafen-ruimte",
@@ -94,8 +94,8 @@
   "unsplash": {
     "search": "Soek na 'n beeld…",
     "select": "Kies foto deur {{author}}: {{description}}",
-    "loading": "Foto's laai…",
-    "applying": "Voorblad word toegepas…",
+    "loading": "Foto’s word gelaai…",
+    "applying": "Omslag word toegepas…",
     "empty": "Geen beelde gevind nie. Probeer 'n ander soektog.",
     "error": "Kon nie foto's laai nie. Probeer weer.",
     "rateLimited": "Beeldsoektog het sy limiet bereik. Probeer later weer.",
@@ -104,6 +104,6 @@
     "previous": "Vorige foto's"
   },
   "picker": {
-    "title": "Bladsyvoorblad"
+    "title": "Bladsyomslag"
   }
 }

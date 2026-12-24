@@ -127,12 +127,17 @@ func makeAppHookSecret(app core.App, install storedAppInstall, manifest appManif
 	if err != nil {
 		return appHookSecretWire{}, err
 	}
+	// Another's there already stops as this one is made.
+	was := pluginHas(app, "leafen_app_hook_secrets", dbx.HashExp{"install_id": install.ID, "hook": key})
+	if tenancy != "" {
+		was = pluginHas(app, "leafen_app_hook_org_secrets", dbx.HashExp{"install_id": install.ID, "hook": key, "tenancy_key": tenancy})
+	}
 	if err := app.RunInTransaction(func(tx core.App) error {
 		if tenancy != "" {
 			if err := storeAppHookOrgSecret(tx, install, key, tenancy, sealed, secret[len(secret)-4:], actorID); err != nil {
 				return err
 			}
-			return recordAppAudit(tx, install, "hook-secret", actorID, map[string]any{"hook": key, "tenancy": tenancy})
+			return recordAppAudit(tx, install, "hook-secret", actorID, map[string]any{"hook": key, "tenancy": tenancy, "was": was})
 		}
 		if _, err := tx.DB().NewQuery(`INSERT INTO {{leafen_app_hook_secrets}}
 			([[install_id]], [[hook]], [[sealed]], [[last4]], [[created_by]], [[created_at]])
@@ -144,7 +149,7 @@ func makeAppHookSecret(app core.App, install storedAppInstall, manifest appManif
 		}).Execute(); err != nil {
 			return err
 		}
-		return recordAppAudit(tx, install, "hook-secret", actorID, map[string]any{"hook": key})
+		return recordAppAudit(tx, install, "hook-secret", actorID, map[string]any{"hook": key, "was": was})
 	}); err != nil {
 		return appHookSecretWire{}, err
 	}

@@ -43,7 +43,7 @@ func BeginOIDCTrial(event *core.RequestEvent, connectionID string) (oidcTrialSta
 		return oidcTrialStartResponse{}, errAuthProviderUnavailable
 	}
 	giveTurnsBack(event.Request)
-	destination, state, failure := authProviderDeparture(event.Request.Context(), event.App, config, origin, authAppReturn{}, "", true)
+	destination, state, failure := authProviderDeparture(event.Request.Context(), event.App, config, origin, authAppReturn{}, authProviderTrip{Trial: true})
 	if failure != nil {
 		// What answers at the issuer isn't a provider Leafen can use, or
 		// names itself otherwise, rather than not answering.
@@ -164,8 +164,7 @@ func completeOIDCTrial(event *core.RequestEvent) error {
 	}
 	code, stateValue := strings.TrimSpace(query.Get("code")), strings.TrimSpace(query.Get("state"))
 	page := signInCallbackPage{
-		Done:   [2]string{"The login was tested. See how it went in Leafen’s settings.", "로그인을 테스트했습니다. 결과는 리펜 설정에서 확인하세요."},
-		Failed: [2]string{"This test ran out or was already used. Try the login again from Leafen’s settings.", "테스트 시간이 지났거나 이미 끝난 테스트입니다. 리펜 설정에서 다시 테스트해 보세요."},
+		Done: signinreturn.Tested, Failed: signinreturn.TestOver,
 		Result: map[string]any{"type": oidcTrialWord, "trial": authProviderStateID(stateValue)}, Back: "/server/sso",
 		Code: errorCodeAuthProviderStateInvalid, Call: "This trial ran out or was already used.",
 	}

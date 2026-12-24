@@ -141,8 +141,10 @@ func writeDatabaseMutationDeletionError(event *core.RequestEvent, err error, sta
 		status, code, message = http.StatusBadRequest,
 			errorCodeDatabaseMutationInvalid, refusalMessage("Check the database deletion request.", refusalReason(err))
 	case errors.Is(err, errDatabaseMutationNotFound), isPermissionDenied(err):
-		status, code, message = http.StatusNotFound,
-			errorCodeDatabaseMutationNotFound, "Database deletion job not found."
+		return answerDatabaseChangeRefused(event, func() error {
+			return apiErrorWithCause(event, http.StatusNotFound, errorCodeDatabaseMutationNotFound,
+				"Database deletion job not found.", "database_mutation", stage, errorCodeDatabaseMutationNotFound, err)
+		})
 	case errors.Is(err, errDatabaseMutationRequestIDReused):
 		status, code, message = http.StatusConflict,
 			errorCodeDatabaseMutationRequestIDReused, "This request ID was used for a different deletion."

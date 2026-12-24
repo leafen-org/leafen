@@ -7,7 +7,7 @@
   "editedOn": "{{date}} တွင် တည်းဖြတ်ထားသည်",
   "noEditsYet": "တည်းဖြတ်မှု မရှိသေးပါ",
   "todayAt": "ယနေ့ {{time}}",
-  "yesterdayAt": "မနေ့ {{time}}",
+  "yesterdayAt": "မနေ့က {{time}}",
   "dateAt": "{{date}} {{time}}",
   "minutesAgo_other": "{{count}} မိနစ်က",
   "hoursAgo_other": "{{count}} နာရီက",

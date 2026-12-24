@@ -15,7 +15,7 @@ import { ConnectionOIDCTrial } from "./ConnectionOIDCTrial";
 import { EnterpriseActionFeedback, type EnterpriseActionResult } from "./EnterpriseActionFeedback";
 import { LoginSetupGuide } from "./ProviderSetupGuide";
 
-/** The login's settings as a save sends them; the client's secret only when a new one was typed. */
+/** The login's settings as the dialog edits them; the client's secret only when a new one was typed. */
 function draftOf(provider: OIDCProvider | null): OIDCConfigurationInput {
   return {
     enabled: provider?.enabled ?? false, name: provider?.name, issuer: provider?.issuer ?? "", clientId: provider?.clientId ?? "",
@@ -29,8 +29,9 @@ function draftOf(provider: OIDCProvider | null): OIDCConfigurationInput {
  * given, which holds from before the first save, what the provider gave, whom
  * it logs in, a try of it that logs no one in, and whom it is required of.
  * Each switch and choice saves at once, and what shows is what was saved. A
- * login that takes whoever its provider vouches for is the server
- * administrators' alone to change (organization/enterprise_oidc_config.go).
+ * save sends only what it changes, so what another administrator changed
+ * meanwhile stays. A login that takes whoever its provider vouches for is the
+ * server administrators' alone to change (organization/enterprise_oidc_config.go).
  */
 export function ConnectionOIDCLogin({ session, connection, administrator, hasDomains, busy, runAction, result }: {
   session: Session;
@@ -51,8 +52,7 @@ export function ConnectionOIDCLogin({ session, connection, administrator, hasDom
   const locked = held || busy !== "";
 
   async function save(change: Partial<OIDCConfigurationInput>) {
-    const saved = await runAction("oidc", (context) =>
-      connectionOIDCApi.save(session, connection.id, { ...draftOf(provider), ...change }, context.signal));
+    const saved = await runAction("oidc", (context) => connectionOIDCApi.save(session, connection.id, change, context.signal));
     return Boolean(saved);
   }
 
@@ -144,7 +144,7 @@ export function ConnectionOIDCLogin({ session, connection, administrator, hasDom
       </div>
       <EnterpriseActionFeedback result={editing ? { ...result, action: "" } : result} actions={["oidc"]} />
       {editing ? (
-        <ConnectionOIDCDialog initial={editing} secretKept={provider?.secretConfigured ?? false} connectionName={connection.name}
+        <ConnectionOIDCDialog initial={editing} current={draftOf(provider)} secretKept={provider?.secretConfigured ?? false} connectionName={connection.name}
           button={people === "anyone"} busy={busy === "oidc"} result={result} onSave={save} onClose={() => setEditing(null)} />
       ) : null}
     </section>

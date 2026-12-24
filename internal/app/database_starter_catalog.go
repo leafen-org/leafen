@@ -35,10 +35,8 @@ type databaseStarterTemplate struct {
 	// tracker does.
 	TaskDatabase bool `json:"taskDatabase,omitempty"`
 	// UntitledName is what its database calls its pages without a title, its
-	// item name (task tracker "신규 작업", projects "신규 프로젝트", docs hub
-	// "신규 문서"; brainstorm "신규  아이디어", its item name " 아이디어"
-	// written with a space before it, which a title's place shows and a
-	// button's folds).
+	// item name (task tracker "새 작업", projects "새 프로젝트", docs hub
+	// "새 문서", brainstorm "새 아이디어").
 	UntitledName string `json:"untitledName,omitempty"`
 	// Icon is the template's own, a built-in "name:color" or an emoji: the
 	// icon of a database of several sources, which none of them names.
@@ -162,8 +160,7 @@ const databaseStarterOwnWordsKey = "ownWords."
 
 // databaseStarterItemNameLabel keys the words an item name reads in a
 // language where the same English reads otherwise elsewhere in its template:
-// the brainstorm's item name "New idea" is "신규  아이디어" in Korean, its
-// status of that name "새 아이디어".
+// the brainstorm's item name "New idea", and its status of that name.
 const databaseStarterItemNameLabel = "item:"
 
 // databaseStarterItemName is what a template's item name reads as in a

@@ -1,14 +1,14 @@
-// Share at an editor's head, as the original's: the button opens the drive's
-// share window for the file, with a dot while someone waits for an answer to
-// their request for access, and the arrow beside it has the quick things —
-// answer the request, copy the link, mail the file — and who can open the
-// file now. And the mark by the file's name where someone outside the
-// organization can open it.
+// Share at an editor's head: the button opens the drive's share window for the
+// file, with a dot while someone waits for an answer to their request for
+// access, and the arrow beside it has the quick things — answer the request,
+// copy the link, mail the file — and who can open the file now. And the mark by
+// the file's name where someone outside the organization can open it.
 import { useCallback, useEffect, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 import { serverUrl } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { CaretDownIcon, EnvelopeIcon, LinkIcon, LockIcon, PeopleIcon } from "@leafen/shared-web/icons";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 import type { ListAccessProposalsResponse } from "./accessProposalsWire.generated";
 import { answer } from "./api";
 import type { DriveDialogKind } from "./DriveDialog";
@@ -99,7 +99,7 @@ export function ShareButton({ fileId, sharing, onOpen, onTold }: { fileId: strin
         className="pill primary share-more" aria-label={t("share.quick")} title={t("share.quick")} aria-haspopup="menu" aria-expanded={menu !== null}
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          setMenu({ x: box.right - 240, y: box.bottom + 4 });
+          setMenu({ x: fromStart(sidesOf(box).end - 240), y: box.bottom + 4 });
         }}
       >
         <CaretDownIcon size={14} />

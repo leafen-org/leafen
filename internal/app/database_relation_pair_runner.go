@@ -164,18 +164,7 @@ func (runner *databaseRelationPairRunner) runTurn(ctx context.Context) (time.Dur
 		if ctx.Err() != nil || storePassing(applyErr) { // a store busy or unavailable is no attempt
 			return -1, applyErr
 		}
-		status := "pending"
-		if work.Attempts+1 >= databaseRelationPairMaxAttempts {
-			status = "failed"
-		}
-		_, err := runner.app.DB().NewQuery(`UPDATE {{leafen_database_relation_pair_work}}
-			SET [[status]]={:status}, [[attempts]]=[[attempts]]+1, [[not_before]]={:next},
-				[[updated_at]]={:now}, [[error_code]]={:code}
-			WHERE [[id]]={:id}`).Bind(dbx.Params{
-			"status": status, "next": now + (databaseRelationPairFailureDelay << min(work.Attempts, 8)).Milliseconds(),
-			"now": now, "code": stableDatabaseRelationPairError(applyErr), "id": work.ID,
-		}).Execute()
-		return 0, err
+		return 0, runner.retryLater(work, now, applyErr)
 	}
 	if finished {
 		_, err = runner.app.DB().NewQuery(`DELETE FROM {{leafen_database_relation_pair_work}} WHERE [[id]]={:id}`).
@@ -259,7 +248,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRelationPairWork(
 				AllowTrashedPage: true, PreserveRowEditStamps: true, MirrorsRelationPair: mirrorsRows,
 				RowsBy: payload.RowsBy,
 				Authorize: func(txApp core.App) (pageAuthorization, error) {
-					return system.authorizePageBody(txApp, targetPageID, permissionWorkspaceWrite)
+					return authorizeRelationPairPage(txApp, system, targetPageID)
 				},
 				ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 					return hex.EncodeToString(digest[:]), nil

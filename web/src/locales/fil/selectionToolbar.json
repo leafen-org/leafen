@@ -3,19 +3,19 @@
     "ariaLabel": "Pag-format ng teksto"
   },
   "turnInto": {
-    "label": "I-convert sa",
+    "label": "Gawing",
     "currentText": "Normal na teksto",
-    "multipleTypes": "Maraming uri",
+    "multipleTypes": "Iba’t ibang uri",
     "options": {
       "text": "Teksto",
-      "heading1": "Pamagat 1",
-      "heading2": "Pamagat 2",
-      "heading3": "Pamagat 3",
-      "heading4": "Pamagat 4",
-      "toDoList": "Listahan ng gawain",
-      "bulletedList": "Listahan ng bullet",
+      "heading1": "Heading 1",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "heading4": "Heading 4",
+      "toDoList": "To-do list",
+      "bulletedList": "Listahang may bullet",
       "numberedList": "Listahang may numero",
-      "toggleList": "Naitutuping listahan",
+      "toggleList": "Toggle list",
       "quote": "Sipi",
       "callout": "Callout",
       "code": "Code"
@@ -24,23 +24,23 @@
   "marks": {
     "bold": "Bold",
     "italic": "Italic",
-    "underline": "Salungguhit",
+    "underline": "Underline",
     "strikethrough": "Strikethrough",
     "code": "Code",
     "link": "Link",
-    "equation": "Ekwasyon"
+    "equation": "Equation"
   },
   "tips": {
     "color": "Kulay ng teksto",
     "bold": "Bold",
     "italic": "I-italicize",
-    "underline": "Salungguhitan",
+    "underline": "Underline",
     "link": "Magdagdag ng link",
     "strikethrough": "I-strikethrough",
     "code": "Gawing code",
-    "equation": "Gawing ekwasyon",
+    "equation": "Gawing equation",
     "reaction": "Mag-react sa napiling teksto",
-    "suggest": "Magmungkahi ng mga pag-edit"
+    "suggest": "Magmungkahi ng mga edit"
   },
   "comment": {
     "label": "Magkomento"
@@ -81,7 +81,7 @@
   },
   "linkEditor": {
     "ariaLabel": "I-edit ang link",
-    "placeholder": "I-paste ang link o maghanap ng mga pahina",
+    "placeholder": "I-paste ang link o maghanap ng page",
     "urlAriaLabel": "URL ng link",
     "open": "Buksan ang link",
     "copy": "Kopyahin ang link",
@@ -91,8 +91,8 @@
     "recentPages": "Mga kamakailang page",
     "fullAddress": "I-type ang kumpletong URL para i-link",
     "edit": "I-edit",
-    "pageOrUrl": "Pahina o URL",
-    "editPlaceholder": "I-edit ang link o maghanap ng mga pahina",
+    "pageOrUrl": "Page o URL",
+    "editPlaceholder": "I-edit ang link o maghanap ng page",
     "title": "Pamagat ng link",
     "removeLink": "Alisin ang link",
     "webPageLink": "Mag-link sa web page"

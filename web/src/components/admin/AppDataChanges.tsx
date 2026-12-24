@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { AppDataChange } from "@/appPlatformWire.generated";
 import styles from "./AdministratorApps.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 /**
  * What an update changes in the app's data (docs/app-platform.md 6): what it
@@ -32,9 +33,9 @@ export function AppDataChanges({ changes, accepted, busy, onAccept }: {
         return t(change.rows ? "apps.data.leftRows" : "apps.data.left", { name: change.name });
     }
     const parts = [
-      change.added.length ? t("apps.data.columnsAdded", { names: change.added.join(", ") }) : "",
-      change.converted.length ? t("apps.data.columnsConverted", { names: change.converted.join(", ") }) : "",
-      change.removed.length ? t("apps.data.columnsRemoved", { names: change.removed.join(", ") }) : "",
+      change.added.length ? t("apps.data.columnsAdded", { names: listed(change.added) }) : "",
+      change.converted.length ? t("apps.data.columnsConverted", { names: listed(change.converted) }) : "",
+      change.removed.length ? t("apps.data.columnsRemoved", { names: listed(change.removed) }) : "",
     ].filter(Boolean);
     return `${change.name}: ${parts.join(" · ")}`;
   };

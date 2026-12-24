@@ -1,8 +1,9 @@
+import { graphWireBounds } from "@/contentGraphWire.generated";
 import { safeUrl } from "./richtextUrlPolicy";
 
 export function safeMentionIdValue(value: string | undefined) {
   const trimmed = value?.trim();
-  if (!trimmed || trimmed.length > 200 || !/^[A-Za-z0-9._:@-]+$/.test(trimmed)) return undefined;
+  if (!trimmed || trimmed.length > graphWireBounds.blockIdentifierLength || !/^[A-Za-z0-9._:@-]+$/.test(trimmed)) return undefined;
   return trimmed;
 }
 

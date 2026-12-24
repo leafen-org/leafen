@@ -29,7 +29,8 @@ function markHandled(userId: string, at: number) {
  * commands: while one was taken a short while ago
  * it looks every few seconds — one tab in sight for all of the person's tabs,
  * which hear its answers (followFirstRun) — and as the person comes back to
- * the window, and opens the screen the agent's last command asked for, once
+ * the window, at once each time, as they come from the terminal where the
+ * agent asked for the screen, and opens the screen the agent's last command asked for, once
  * — `leafen setup notion`, or an agent waiting for the Notion token, the
  * Notion import, where the person pastes their token into Leafen's own field.
  * It does so while the first run's steps show too, over them (2026-11-19:

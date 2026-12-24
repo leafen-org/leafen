@@ -28,6 +28,7 @@ func registerAppRelayRoutes(event *core.ServeEvent) {
 			}
 		}
 	}
+	outbound.SetOwnName(func(host string) bool { return serverOwnHost(event.App, host) })
 	event.Router.PUT(apiRoot+appPlatformSettingsUpdatePath, updateAppPlatformSettingsRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.GET(apiRoot+appPlatformSecretsListPath, listAppSecretsRoute)
 	registerAppSettingRoutes(event)
@@ -71,12 +72,21 @@ func updateAppPlatformSettingsRoute(event *core.RequestEvent) error {
 	if asked, err := askBeforeActing(event); asked {
 		return err
 	}
+	before, err := loadAppPlatformSettings(event.App)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	if err := saveAppPlatformSettings(event.App, input, user.Id); err != nil {
 		return appPlatformFailure(event, err)
 	}
 	saved, err := loadAppPlatformSettings(event.App)
 	if err != nil {
 		return appPlatformFailure(event, err)
+	}
+	notePluginSettings(event, before, saved, user.Id)
+	// Turned on, the versions out by now come now rather than at the next look.
+	if !saved.AutoUpdateOff {
+		lookForAppUpdates()
 	}
 	return event.JSON(http.StatusOK, saved)
 }

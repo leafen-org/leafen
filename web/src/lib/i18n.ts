@@ -1,5 +1,6 @@
 import type { FormatterModule } from "i18next";
 import { appReadsFromRight } from "@/lib/textDirection";
+import { heldAsSaid } from "../../../shared-web/src/countedWords";
 import { fileNameInLine } from "../../../shared-web/src/fileNames";
 
 // Single home for UI locale resolution. The native generation currently owns
@@ -41,15 +42,15 @@ export function languageIntlLocale(language?: string): string {
   return activeIntlLocale(language);
 }
 
-// A language the browser's Intl holds no writing for is written as English,
-// as a line the language's catalog lacks reads in English. Chrome lacks some
-// of the screen's languages altogether — Intl answers those in the browser's
-// own language: a Nepali, Burmese, Khmer, Sinhala or Hausa screen in a Korean
-// Chrome dated "2026년 12월 2일", listed "A, B 및 C", said "5분 전" — and holds
-// only a stub of others, which names its months "M12" ("2026 M12 2" in its
-// Kazakh, Azerbaijani, Punjabi and Uzbek in Chrome 158, and
-// in Khmer, Burmese and Hausa in a test Chromium). Firefox and Safari hold
-// them all, and write them in their own words.
+// Chrome holds no writing for some of the screen's languages — Intl answered
+// those in the browser's own language: a Nepali, Burmese, Khmer, Sinhala or
+// Hausa screen in a Korean Chrome dated "2026년 12월 2일", listed "A, B 및 C",
+// said "5분 전" — and only a stub of others, which names its months "M12"
+// (Kazakh, Azerbaijani, Punjabi and Uzbek). They are written from tables of
+// Leafen's own, read with the language's words (i18n/index.ts readWriting,
+// shared-web languageWriting.ts), as Firefox and Safari, which hold them all,
+// write them. Before that, and for a language no table is of, English, as a
+// line the language's catalog lacks reads in English.
 const intlDataLocales = new Map<string, string>();
 
 function withIntlData(locale: string): string {
@@ -63,7 +64,8 @@ function withIntlData(locale: string): string {
     } catch {
       found = "en-US";
     }
-    intlDataLocales.set(locale, found);
+    // Asked before the language's table came, it is asked again.
+    if (found === locale) intlDataLocales.set(locale, found);
   }
   return found;
 }
@@ -226,18 +228,25 @@ export function countText(count: number, language?: string): string {
  * "site/s/127.0.0.1:18984". The words around it still read from the right.
  * A line made to be copied — a prompt for an agent — passes `copied` and
  * keeps the address bare, so what is pasted is the address itself.
+ *
+ * Any other name or words a line is given are set apart there too, by the
+ * rule every service's lines keep (shared-web countedWords.ts): "Plans (v2)."
+ * keeps its bracket and its full stop at its end, and of two English names the
+ * first stands first. A line kept as a name — a copy's, a new property's — or
+ * sent on is `copied` as well: what is kept, copied and looked for holds none
+ * of these marks.
  */
 const ADDRESS_VALUES = new Set(["address", "host", "origin", "domain", "url", "email"]);
 
 /**
  * The translation catalogs' one way of writing a value: a line's `{{count}}`,
  * the number its plural is chosen by, written as countText writes it in the
- * line's language; an address read from the left (ADDRESS_VALUES); every
- * other value goes in as it was given (a count under another name is given
- * as countText already), but a line's `{{fileName}}`, a file's name, which
- * goes in as fileNameInLine has it: as it shows, set apart where its
- * direction could mix with the line's (a file's name under another value
- * name is given so already). It stands in for i18next's own formatter, which
+ * line's language; an address read from the left (ADDRESS_VALUES); a line's
+ * `{{fileName}}`, a file's name, as fileNameInLine has it: as it shows, set
+ * apart where its direction could mix with the line's (a file's name under
+ * another value name is given so already); and every other value as it was
+ * given (a count under another name is given as countText already), set apart
+ * where the screen reads from the right. It stands in for i18next's own formatter, which
  * reads only a named format ("{{value, number}}") the catalogs never write,
  * and i18next asks it for each of a line's values (interpolation.alwaysFormat).
  */
@@ -252,6 +261,6 @@ export const countFormatter: FormatterModule = {
     if (typeof value === "string" && value && typeof name === "string" && ADDRESS_VALUES.has(name)
       && !options?.copied && appReadsFromRight()) return `\u2066${value}\u2069`;
     if (typeof value === "string" && name === "fileName" && !options?.copied) return fileNameInLine(value);
-    return value;
+    return typeof value === "string" && !options?.copied && appReadsFromRight() ? heldAsSaid(value) : value;
   },
 };

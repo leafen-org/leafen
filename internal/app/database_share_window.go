@@ -141,7 +141,7 @@ func readDatabaseShareState(
 			state.WebSharingEnabled = false
 		}
 	}
-	state.ViewerRole = publicMutationRoleFor(authorization.AccessRole)
+	state.ViewerRole = publicMutationRoleFor(authorization.apartFromHold().AccessRole)
 	if authorization.ContentOnly {
 		state.ViewerRole = publicMutationRoleContentEdit
 	}
@@ -424,7 +424,7 @@ func notifyDatabaseShareInvite(
 	if userID == "" || userID == actorID {
 		return nil
 	}
-	names, err := databaseContainerNames(app, []string{containerID})
+	names, err := databaseContainerNamesFor(app, readerCloser(app, userID), []string{containerID})
 	if err != nil {
 		return err
 	}

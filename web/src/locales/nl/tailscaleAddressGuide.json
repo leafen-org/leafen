@@ -3,7 +3,7 @@
   "scenes": [
     {
       "title": "Leafen opent Tailscale",
-      "caption": "Leafen opent de aanmelding bij Tailscale in de browser van deze computer. Wil je je telefoon gebruiken, dan scan je de QR-code."
+      "caption": "Leafen opent de inlogpagina van Tailscale in de browser van deze computer. Wil je je telefoon gebruiken, dan scan je de QR-code."
     },
     {
       "title": "Scan met je telefoon",

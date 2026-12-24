@@ -6,7 +6,7 @@
   overflow: hidden;
 }
 .m-shortcuts-head {
-  padding: 0 8px 0 16px;
+  padding-block: 0; padding-inline: 16px 8px;
 }
 .m-shortcuts-title {
   color: var(--m-text);
@@ -73,7 +73,7 @@
 .m-shortcut-link {
   color: var(--m-link);
   font: 15px var(--m-font);
-  text-align: left;
+  text-align: start;
 }
 .m-caps {
   display: inline-flex;
@@ -111,18 +111,6 @@
   align-items: center;
   gap: 6px;
 }
-.m-archived-bar {
-  margin: 0 20px 20px;
-  padding: 18px 20px;
-  border-radius: 8px;
-  background: var(--m-raised);
-  color: var(--m-text);
-  text-align: center;
-}
-.m-archived-bar strong {
-  color: var(--m-text-bright);
-}
-
 /* A channel's settings tab. */
 .m-settings-list {
   padding: 0;
@@ -136,20 +124,20 @@
   border-bottom: 1px solid var(--m-row-line);
   color: var(--m-text-bright);
   font: 15px var(--m-font);
-  text-align: left;
+  text-align: start;
 }
 .m-settings-row:last-child {
   border-bottom: 0;
 }
+/* A channel's or a group's Settings tab rows are bold (15/700). */
+.m-settings-strong .m-settings-row {
+  font-weight: 700;
+}
+.m-settings-strong .m-copied-note {
+  font-weight: 400;
+}
 .m-settings-row.m-danger-link {
   color: var(--m-danger);
-}
-.m-confirm-body p {
-  margin: 0 0 4px;
-}
-.m-confirm-body ul {
-  margin: 0 0 16px;
-  padding-left: 22px;
 }
 
 /* ⌘K: the search box over the top bar — what waits and the places opened
@@ -162,8 +150,8 @@
 .m-quick {
   position: absolute;
   top: 5px;
-  right: 0;
-  left: 0;
+  inset-inline-end: 0;
+  inset-inline-start: 0;
   width: 688px;
   max-width: calc(100vw - 24px);
   margin: 0 auto;
@@ -199,7 +187,7 @@
 .m-quick-rest {
   position: absolute;
   top: 50%;
-  left: 0;
+  inset-inline-start: 0;
   transform: translateY(-50%);
   color: var(--m-text-dim);
   font: 15px var(--m-font);
@@ -293,8 +281,8 @@
   font-size: 13px;
 }
 
-/* The DMs tab's list, as Slack's: in the sidebar's colors, its head (title,
-   the unread switch, a new message), the find field and a row per DM. */
+/* The DMs tab's list: in the sidebar's colors, its head (title, the unread switch, a new message),
+   the find field and a row per DM. */
 .m-list-pane:has(> .m-dms) {
   background: none;
 }
@@ -311,14 +299,14 @@
   align-items: center;
   gap: 8px;
   height: 50px;
-  padding: 0 12px 0 16px;
+  padding-block: 0; padding-inline: 16px 12px;
 }
 .m-dms-head h1 {
   margin: 0;
   color: var(--m-text-bright);
   font: 900 18px/22.5px var(--m-font);
 }
-/* Its title opens its menu (DmsHead.tsx), as Slack's: 4px 8px around it. */
+/* Its title opens its menu (DmsHead.tsx): 4px 8px around it. */
 .m-dms-title {
   flex: 1;
 }
@@ -381,7 +369,7 @@
   content: "";
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -392,7 +380,7 @@
   background: var(--m-send);
 }
 .m-switch input:checked::before {
-  left: 14px;
+  inset-inline-start: 14px;
 }
 .m-dms-find {
   display: flex;
@@ -428,7 +416,7 @@
   padding: 12px 16px;
   border-top: 1px solid var(--m-line);
   color: inherit;
-  text-align: left;
+  text-align: start;
 }
 .m-dms-row:hover {
   background: var(--m-hover-faint);

@@ -61,12 +61,13 @@ func workspaceImportArchivePageTeamspace(db *sql.DB, sourceID string) (*workspac
 	if err != nil {
 		return nil, workspaceImportStorageError(err)
 	}
-	return workspaceImportArchiveTeamspaceValue(encoded, sourceID)
+	return workspaceImportArchiveTeamspaceValue(db, encoded, sourceID)
 }
 
 // workspaceImportArchiveTeamspaceValue reads an archived Teamspace, the one
-// of sourceID, refusing one an import can't make.
-func workspaceImportArchiveTeamspaceValue(encoded, sourceID string) (*workspaceImportStagedTeamspace, error) {
+// of sourceID, refusing one an import can't make. Its uploaded icon is the
+// imported file's address.
+func workspaceImportArchiveTeamspaceValue(db *sql.DB, encoded, sourceID string) (*workspaceImportStagedTeamspace, error) {
 	value := archiveTeamspaceValue{}
 	if json.Unmarshal([]byte(encoded), &value) != nil || value.ID != sourceID ||
 		strings.TrimSpace(value.Name) == "" || utf8.RuneCountInString(value.Name) > maxTeamspaceNameRunes ||
@@ -74,6 +75,13 @@ func workspaceImportArchiveTeamspaceValue(encoded, sourceID string) (*workspaceI
 		!validTeamspaceAccess(value.Access) || !validTeamspacePageRole(value.MemberPageRole) ||
 		!validTeamspaceOutsideRole(value.OpenPageRole) {
 		return nil, workspaceImportInputError()
+	}
+	if strings.HasPrefix(value.Icon, workspaceImportArchiveFileMarkerPrefix) {
+		fileID, err := workspaceImportArchiveMarkedFileReference(db, value.Icon)
+		if err != nil {
+			return nil, err
+		}
+		value.Icon = productFilePresentationPrefix + fileID
 	}
 	return &value, nil
 }
@@ -103,8 +111,9 @@ func (r *durableJobRunner) ensureWorkspaceArchiveTeamspaces(
 
 // makeWorkspaceArchiveTeamspace makes one archived Teamspace in the import's
 // workspace and returns its ID there. A Teamspace that already lives in the
-// workspace is used as it is; one the importer may not create is none, and
-// pages that live in it stay at the workspace level. Its request is the
+// workspace is used as it is; one the importer may not create, or this
+// server doesn't take, is none, and pages that live in it are the importer's
+// private ones, which the import says (applyWorkspaceArchiveTeamspaces). Its request is the
 // import's for that Teamspace, so making it again — a page chunk's turn
 // retried, or the Teamspace turn after a page chunk made it — finds the one
 // made first.
@@ -127,16 +136,21 @@ func (r *durableJobRunner) makeWorkspaceArchiveTeamspace(
 		teamspace.OutsideAccess == nil && !outside {
 		outsideRole = teamspacePageRoleNone
 	}
+	// A picture this workspace doesn't have is no icon: its letter shows.
+	icon := teamspace.Icon
+	if !checkHeldIconFile(r.app, job.WorkspaceID, job.Owner, icon) {
+		icon = ""
+	}
 	response, _, err := executeTeamspaceMutation(context.Background(), r.app, r.rooms, job.Owner, job.WorkspaceID,
 		teamspaceMutationInput{
 			RequestID: workspaceArchiveTeamspaceRequestID(job.ID, teamspace.ID), Action: teamspaceActionCreate,
-			Name: teamspace.Name, Icon: withoutHeldIconFile(teamspace.Icon), Description: teamspace.Description,
+			Name: teamspace.Name, Icon: icon, Description: teamspace.Description,
 			Access: teamspace.Access, MemberPageRole: teamspace.MemberPageRole, OpenPageRole: outsideRole,
 			MembersCanInvite: &canInvite, MembersCanEditSidebar: &canEditSidebar,
 			DisablePublishing: teamspace.DisablePublishing, DisableGuests: teamspace.DisableGuests,
 			DisableExport: teamspace.DisableExport,
 		})
-	if errors.Is(err, errTeamspaceNotFound) {
+	if errors.Is(err, errTeamspaceNotFound) || errors.Is(err, errTeamspaceInvalid) || errors.Is(err, errTeamspaceConflict) {
 		return "", nil
 	}
 	if err != nil {
@@ -182,13 +196,17 @@ func workspaceImportArchivePagePlace(
 ) (string, error) {
 	if definition.ParentID != "" {
 		parent, err := app.FindRecordById(pagesCollection, definition.ParentID)
-		if err != nil {
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return "", err
 		}
-		if parent.GetString("workspace") != workspaceID {
-			return "", workspaceImportStateError()
+		if err == nil {
+			if parent.GetString("workspace") != workspaceID {
+				return "", workspaceImportStateError()
+			}
+			return parent.GetString("teamspace_id"), nil
 		}
-		return parent.GetString("teamspace_id"), nil
+		// The template it stood in didn't come in (createWorkspaceArchivePages says so).
+		definition.ParentID, definition.Root = "", true
 	}
 	teamspaceID := ""
 	if definition.TeamspaceID != "" {

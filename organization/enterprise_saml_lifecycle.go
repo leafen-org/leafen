@@ -177,32 +177,11 @@ func acceptSAMLAssertion(
 		if err != nil {
 			return err
 		}
-		assertionKey := leafen.AuthProviderExternalIdentityID(responseContext.Provider.ID, assertionID)
-		_, err = txApp.DB().Insert(leafen.SAMLAssertionsTable, dbx.Params{
-			"id": assertionKey, "provider_id": responseContext.Provider.ID,
-			"assertion_id": assertionID, "user_id": user.Id,
-			"accepted_at": now.UnixMilli(),
-			"expires_at":  now.Add(samlAssertionRetentionSeconds * time.Second).UnixMilli(),
-		}).Execute()
-		if err != nil {
-			return newSAMLProtocolError(leafen.ErrorCodeSAMLAssertionReplayed, "SAML assertion was already accepted")
+		if err := keepSAMLAssertion(txApp, responseContext.Provider.ID, assertionID, user.Id, now); err != nil {
+			return err
 		}
-		if responseContext.RequestID != "" {
-			result, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_saml_requests}} SET [[consumed_at]] = {:now}
-				WHERE [[id]] = {:id} AND [[provider_id]] = {:providerId}
-					AND [[consumed_at]] = 0 AND [[expires_at]] > {:now}
-			`).Bind(dbx.Params{
-				"now": now.UnixMilli(), "id": responseContext.RequestID,
-				"providerId": responseContext.Provider.ID,
-			}).Execute()
-			if err != nil {
-				return err
-			}
-			changed, err := result.RowsAffected()
-			if err != nil || changed != 1 {
-				return newSAMLProtocolError(leafen.ErrorCodeSAMLRequestMismatch, "SAML request was already consumed")
-			}
+		if err := consumeSAMLRequest(txApp, responseContext, now); err != nil {
+			return err
 		}
 		_, err = txApp.DB().Insert(leafen.SAMLCompletionsTable, dbx.Params{
 			"id":        "lsc_" + completionHash[:20],
@@ -219,6 +198,42 @@ func acceptSAMLAssertion(
 		return err
 	})
 	return completionCode, relayState, err
+}
+
+// keepSAMLAssertion notes an assertion taken: it is taken once.
+func keepSAMLAssertion(app core.App, providerID, assertionID, userID string, now time.Time) error {
+	if _, err := app.DB().Insert(leafen.SAMLAssertionsTable, dbx.Params{
+		"id": leafen.AuthProviderExternalIdentityID(providerID, assertionID), "provider_id": providerID,
+		"assertion_id": assertionID, "user_id": userID,
+		"accepted_at": now.UnixMilli(),
+		"expires_at":  now.Add(samlAssertionRetentionSeconds * time.Second).UnixMilli(),
+	}).Execute(); err != nil {
+		return newSAMLProtocolError(leafen.ErrorCodeSAMLAssertionReplayed, "SAML assertion was already accepted")
+	}
+	return nil
+}
+
+// consumeSAMLRequest takes the request an answer is to, once; a login the
+// identity provider began has none.
+func consumeSAMLRequest(app core.App, responseContext samlResponseContext, now time.Time) error {
+	if responseContext.RequestID == "" {
+		return nil
+	}
+	result, err := app.DB().NewQuery(`
+		UPDATE {{leafen_saml_requests}} SET [[consumed_at]] = {:now}
+		WHERE [[id]] = {:id} AND [[provider_id]] = {:providerId}
+			AND [[consumed_at]] = 0 AND [[expires_at]] > {:now}
+	`).Bind(dbx.Params{
+		"now": now.UnixMilli(), "id": responseContext.RequestID,
+		"providerId": responseContext.Provider.ID,
+	}).Execute()
+	if err != nil {
+		return err
+	}
+	if changed, err := result.RowsAffected(); err != nil || changed != 1 {
+		return newSAMLProtocolError(leafen.ErrorCodeSAMLRequestMismatch, "SAML request was already consumed")
+	}
+	return nil
 }
 
 func authorizeSAMLIdentity(
@@ -263,17 +278,26 @@ func directoryDeactivated(app core.App, connectionID, userID string) (bool, erro
 	return deactivated > 0, err
 }
 
+// samlExchangeOutcome is what a completion's code gave beside a session: the
+// choice its person makes first; or Joined, the address proven on the
+// account the browser signed in to, which needs nothing more. OwnerID is the
+// account it is for, once read, a refused one's too.
+type samlExchangeOutcome struct {
+	Choice  any
+	Joined  bool
+	OwnerID string
+}
+
 // consumeSAMLCompletion takes a completion's code for a session, or answers
-// the choice it waits on (choice), or settles that choice as "log in to that
-// account", which needs nothing more (joined).
+// the choice it waits on, or settles that choice as "log in to that account".
 func consumeSAMLCompletion(
 	app core.App,
 	ask samlExchangeAsk,
 	metadata leafen.BrowserSessionMetadata,
-) (response leafen.SessionResponse, choice any, joined bool, err error) {
+) (response leafen.SessionResponse, outcome samlExchangeOutcome, err error) {
 	code, verifier := ask.Code, ask.Verifier
 	if len(code) < 40 || len(code) > 128 {
-		return leafen.SessionResponse{}, nil, false, errSAMLCompletionInvalid
+		return response, outcome, errSAMLCompletionInvalid
 	}
 	err = app.RunInTransaction(func(txApp core.App) error {
 		completion := storedSAMLCompletion{}
@@ -299,13 +323,14 @@ func consumeSAMLCompletion(
 			return errSAMLCompletionInvalid
 		}
 		// A completion waiting on its person's choice is settled their way first.
-		if choice, joined, err = settleSAMLChoice(txApp, &completion, leafen.HashAuthProviderToken(code), ask); err != nil || choice != nil {
+		if outcome.Choice, outcome.Joined, err = settleSAMLChoice(txApp, &completion, leafen.HashAuthProviderToken(code), ask); err != nil || outcome.Choice != nil {
 			return err
 		}
 		user, err := txApp.FindRecordById("users", completion.UserID)
 		if err != nil {
 			return leafen.RefusedUnlessStorage(errSAMLCompletionInvalid, err)
 		}
+		outcome.OwnerID = user.Id
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_saml_completions}} SET [[consumed_at]] = {:now}
 			WHERE [[id]] = {:id} AND [[consumed_at]] = 0 AND [[expires_at]] > {:now}
@@ -317,15 +342,17 @@ func consumeSAMLCompletion(
 		if err != nil || changed != 1 {
 			return errSAMLCompletionConsumed
 		}
-		if joined {
+		if outcome.Joined {
 			// The browser is signed in already, as the account it chose.
 			return leafen.RecordAuthAttemptInTransactionSuccessWithMetadata(
 				txApp, ask.SignedIn.Id, ask.SignedIn.Email(), leafen.AuthAuditMethodSAMLSignin, leafen.AuthAuditPhaseVerify, metadata,
 			)
 		}
-		// The identity provider's own 2-step assurance, when its assertion named it.
+		// The identity provider's own 2-step assurance, when its assertion named
+		// it. At the account's sign-in limit it is refused and the completion
+		// stays unused, for its person's choice to end the oldest sign-in.
 		response, err = leafen.IssueAuthenticatedBrowserSessionInTransaction(
-			txApp, user, metadata, false,
+			txApp, user, metadata, ask.ReplaceOldest,
 			leafen.SAMLAuthenticationMethodSAML, completion.ProviderID, leafen.AuthProviderSecondFactor(completion.ProviderSecondFactor),
 		)
 		if err != nil {
@@ -335,7 +362,7 @@ func consumeSAMLCompletion(
 			txApp, user.Id, user.Email(), leafen.AuthAuditMethodSAMLSignin, leafen.AuthAuditPhaseVerify, metadata,
 		)
 	})
-	return response, choice, joined, err
+	return response, outcome, err
 }
 
 func cleanupExpiredSAMLLifecycle(app core.App, now int64) error {

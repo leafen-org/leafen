@@ -1,12 +1,11 @@
-// The line over a list open on a page of its own, as Slack's: its star
-// (moving it to the Files tab's Starred), its name, when it was last edited
-// (its versions), its workflows, sharing it, its details beside it (ⓘ) and
-// its ⋮. In a conversation's tab the conversation's head stands there, and
-// the list keeps sharing it and its ⋮ alone at its top.
-import { useEffect, useState } from "react";
-
+// The line over a list open on a page of its own: its star (moving it to the
+// Files tab's Starred), its name, when it was last edited (its versions), using
+// it where it is a template, its workflows, sharing it, its details beside it (ⓘ) and its ⋮. In a
+// conversation's tab the conversation's head stands there, and the list keeps
+// sharing it and its ⋮ alone at its top.
 import { act } from "../act";
 import { ViewOnly } from "../AskAccess";
+import { EditedAgo } from "../EditedAgo";
 import { EmojiWords } from "../EmojiFace";
 import { GivenDetails } from "../GivenDetails";
 import { FileStar } from "../FileSections";
@@ -15,20 +14,11 @@ import { openInSplit, useSplitOffered } from "../splitView";
 import { setListed, useMyPref } from "../myPrefs";
 import { useNameRules } from "../quick";
 import { saveFile } from "../SavedFiles";
+import { UseTemplate } from "../TemplateHead";
 import type { Words } from "../words";
 import { useList } from "./Cell";
 import { ListMenu, ListWindows, type ListWhat } from "./ListMenu";
 import type { ListData, ListEdits } from "./useListData";
-
-/** When something was last edited, as Slack's head says it. */
-export function editedAgo(t: Words, at: number, now: number): string {
-  const minutes = Math.floor(Math.max(0, now - at) / 60);
-  if (minutes < 1) return t("editedJustNow");
-  if (minutes < 60) return t("editedMinutesAgo", { count: minutes });
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return t("editedHoursAgo", { count: hours });
-  return t("editedDaysAgo", { count: Math.floor(hours / 24) });
-}
 
 /** Whether the reader starred a file (the Files tab's Starred), and starring it. */
 export function useFileStar(id: string): [boolean, (on: boolean) => void] {
@@ -83,22 +73,16 @@ export function ListHead(props: HeadProps) {
   const list = useList();
   const { t } = list;
   const { info } = props.data;
-  const [now, setNow] = useState(() => Date.now() / 1000);
   const shares = useListShares(props.data);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now() / 1000), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  useEffect(() => setNow(Date.now() / 1000), [info.updated]);
-  // Turned to the items it put away (ListArchived.tsx), its name says so, as Slack's.
+  // Turned to the items it put away (ListArchived.tsx), its name says so.
   const named = props.what === "archived" ? t("archivedTitle", { title: info.title || t("untitledList") }) : info.title || t("untitledList");
   const windows = <ListWindows data={props.data} edits={props.edits} what={props.what} onBuild={props.onBuild} onClose={() => props.onWhat("")} />;
-  // In a split view, as Slack's: ☆, its name, ⋮ and ✕.
+  // In a split view: ☆, its name, ⋮ and ✕.
   if (props.onClose)
     return (
       <>
         <div className="m-given-head m-split-head">
-          <FileStar t={t} file={info.id} />
+          <FileStar t={t} file={info.id} name={info.title || t("untitledList")} />
           <h1 className="m-given-name"><EmojiWords text={named} /></h1>
           <span className="m-viewer-gap" />
           <ListMenuOf {...props} />
@@ -122,12 +106,13 @@ export function ListHead(props: HeadProps) {
     );
   return (
     <>
-      <div className="m-given-head">
-        <FileStar t={t} file={info.id} />
+      <div className="m-given-head" data-view-head="">
+        <FileStar t={t} file={info.id} name={info.title || t("untitledList")} />
         <h1 className="m-given-name"><EmojiWords text={named} /></h1>
         <span className="m-viewer-gap" />
         {!list.writes && <ViewOnly t={t} file={info.id} levels={["write"]} />}
-        <button type="button" className="m-given-edited" onClick={() => props.onWhat("versions")}>{editedAgo(t, info.updated, now)}</button>
+        <EditedAgo t={t} at={info.updated} by={list.named.users[info.last_editor ?? ""]} onVersions={() => props.onWhat("versions")} />
+        {info.list_metadata.is_template && <UseTemplate t={t} kind="list" id={info.id} />}
         {list.writes && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("workflows")}>{t("workflowWord")}</button>}
         {shares && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("share")}>{t("share")}</button>}
         <button type="button" className="m-icon-button" aria-pressed={props.details} aria-label={t("fileDetailsView")} title={t("fileDetailsView")} onClick={props.onDetails}>

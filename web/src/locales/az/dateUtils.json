@@ -1,6 +1,6 @@
 {
   "relative": {
-    "today": "Bugün",
+    "today": "Bu gün",
     "yesterday": "Dünən",
     "tomorrow": "Sabah",
     "nextWeekday": "Gələn {{weekday}}",

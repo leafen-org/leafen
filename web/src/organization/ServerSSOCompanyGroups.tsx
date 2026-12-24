@@ -10,6 +10,7 @@ import { SettingsRowMenu } from "@/components/settings/SettingsRowMenu";
 import { Plus } from "@/icons/leafen";
 import { displayDateTime } from "@/lib/displayDate";
 import { useOptionalProductToast } from "@/lib/productToast";
+import { onServerSettingsChanged, ownServerSettingsChangeJustMade } from "@/lib/serverSettingsEvents";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { CompanyGroupChangesDialog } from "./CompanyGroupChangesDialog";
@@ -63,8 +64,16 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
     return () => controller.abort();
   }, [session, connection.id, connection.companyGroups, connection.scim.check.lastReceivedAt, connection.groupsClaim.lastReceivedAt, reads, t]);
   const readAgain = useCallback(() => setReads((value) => value + 1), []);
+  // The groups are read again once the server's settings changed elsewhere —
+  // another administrator saved a group's people, an agent made one — and
+  // an open members dialog not yet edited reads its people again with them.
+  // A change made here a moment ago is read already.
+  useEffect(() => onServerSettingsChanged((missed) => {
+    if (missed || !ownServerSettingsChangeJustMade()) readAgain();
+  }), [readAgain]);
 
-  const run = useCallback(async (key: string, action: () => Promise<unknown>) => {
+  // Why it failed is said over the page, or by the open dialog that asked (say).
+  const run = useCallback(async (key: string, action: () => Promise<unknown>, say?: (failure: string) => void) => {
     setBusy(key);
     try {
       await action();
@@ -73,7 +82,7 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
     } catch (error) {
       // A list refused for its lines is the members dialog's to point at.
       if (error instanceof EmailListRefused) throw error;
-      toast?.notify(settingsErrorMessage(error, t("serverSSO.changeFailed")));
+      (say ?? toast?.notify)?.(settingsErrorMessage(error, t("serverSSO.changeFailed")));
       return false;
     } finally {
       setBusy("");
@@ -102,7 +111,7 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
         </button>
       </div>
       <ServerSSOGroupsClaim claim={connection.groupsClaim} scimOn={connection.scim.enabled} busy={busy === "claim"}
-        onSave={(input) => run("claim", () => ssoConnectionsApi.setGroupsClaim(session, connection.id, input).then(reread))} />
+        onSave={(input, say) => run("claim", () => ssoConnectionsApi.setGroupsClaim(session, connection.id, input).then(reread), say)} />
       {failed ? <ListNotice role="alert" onRetry={readAgain} data-server-sso-groups-read-failed>{failed}</ListNotice> : null}
       {groups || !failed ? <table className={local.table}>
         <thead>
@@ -135,18 +144,19 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
       </table> : null}
       {making ? (
         <ServerSSONameDialog title={t("serverSSO.addGroup")} initial="" busy={busy === "make"} onClose={() => setMaking(false)}
-          onSave={(name) => run("make", () => ssoConnectionsApi.createGroup(session, connection.id, name))} />
+          onSave={(name, say) => run("make", () => ssoConnectionsApi.createGroup(session, connection.id, name), say)} />
       ) : null}
       {renaming ? (
         <ServerSSONameDialog title={t("serverSSO.rename")} initial={renaming.name} busy={busy === `rename:${renaming.id}`}
           onClose={() => setRenaming(null)}
-          onSave={(name) => run(`rename:${renaming.id}`, () => ssoConnectionsApi.renameGroup(session, renaming.id, name))} />
+          onSave={(name, say) => run(`rename:${renaming.id}`, () => ssoConnectionsApi.renameGroup(session, renaming.id, name), say)} />
       ) : null}
       {changesOf ? <CompanyGroupChangesDialog session={session} group={changesOf} onClose={() => setChangesOf(null)} /> : null}
       {choosing ? (
         <ServerSSOEmailsDialog title={t("serverSSO.groupEditMembers")} note={t("serverSSO.groupMembersNote")} read={readMembers}
+          version={groups?.find((group) => group.id === choosing.id)?.syncedAt}
           readFailed={t("serverSSO.groupMembersReadFailed")} busy={busy === `members:${choosing.id}`} onClose={() => setChoosing(null)}
-          onSave={(emails) => run(`members:${choosing.id}`, () => ssoConnectionsApi.setGroupMembers(session, choosing.id, emails))} />
+          onSave={(change, say) => run(`members:${choosing.id}`, () => ssoConnectionsApi.setGroupMembers(session, choosing.id, change), say)} />
       ) : null}
     </section>
   );

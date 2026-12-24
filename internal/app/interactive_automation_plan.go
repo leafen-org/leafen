@@ -87,6 +87,8 @@ type interactiveAutomationPlan struct {
 	interactiveAutomationRowPageWrites
 	// What its steps gave for those after them (interactive_automation_step_results.go).
 	interactiveAutomationStepResults
+	// The pages its relation values name (interactive_automation_relations.go).
+	interactiveAutomationRelationTargets
 	// pageID is the page the run belongs to, and databasePages the page
 	// holding each database its actions read or write.
 	pageID        string
@@ -234,6 +236,7 @@ func planInteractiveAutomationActions(
 	}
 	for index, action := range document.Actions {
 		// A turn plans the steps from the run's next one (planInteractiveAutomationActionTurn).
+		plan.step = index + 1
 		if err := plan.planStep(&run, action); err != nil {
 			return interactiveAutomationPlan{}, automationActionAt(err, progress.NextAction+index)
 		}
@@ -296,7 +299,7 @@ func loadInteractiveAutomationProperties(
 		}
 		for _, id := range ordered {
 			if !there[id] {
-				return nil, automationDatabaseGone(document.Actions, first, id)
+				return nil, automationDatabaseGone(document.Actions, first, id, automationDatabaseGoneWords)
 			}
 		}
 	}
@@ -308,10 +311,25 @@ func loadInteractiveAutomationProperties(
 			return nil, automationNotFound("the database the button is in isn't on its page")
 		}
 		if err := authorizeInteractiveAutomationTargetPage(app, authorization, found.PageID); errors.Is(err, errInteractiveAutomationNotFound) {
-			return nil, automationDatabaseGone(document.Actions, first, found.ID)
+			words := automationDatabaseClosedWords(app, authorization.Workspace.PrincipalID, found.PageID)
+			return nil, refusalKeepingHold(err, refusalOnPage(automationDatabaseGone(document.Actions, first, found.ID, words), found.PageID))
 		} else if err != nil {
 			return nil, err
 		}
+	}
+	return interactiveAutomationPropertiesOf(app, authorization.Workspace.OwnerID, ordered)
+}
+
+// interactiveAutomationPropertiesOf reads the properties of databases, each
+// with its type, by their IDs.
+func interactiveAutomationPropertiesOf(app core.App, owner string, databaseIDs []string) (map[string]interactiveAutomationProperty, error) {
+	result, params, bindings := map[string]interactiveAutomationProperty{}, dbx.Params{"owner": owner}, make([]string, len(databaseIDs))
+	if len(databaseIDs) == 0 {
+		return result, nil
+	}
+	for index, id := range databaseIDs {
+		key := fmt.Sprintf("database%d", index)
+		params[key], bindings[index] = id, "{:"+key+"}"
 	}
 	rows := []interactiveAutomationProperty{}
 	if err := app.DB().NewQuery(`SELECT [[property]].[[id]], [[property]].[[data_source_id]], [[property]].[[type]], [[source]].[[page_id]],
@@ -322,7 +340,6 @@ func loadInteractiveAutomationProperties(
 		WHERE [[property]].[[owner]] = {:owner} AND [[property]].[[data_source_id]] IN (` + strings.Join(bindings, ",") + `)`).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}
-	result := map[string]interactiveAutomationProperty{}
 	for _, row := range rows {
 		result[row.ID] = row
 	}

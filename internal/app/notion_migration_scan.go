@@ -38,6 +38,14 @@ type notionMigrationScanItem struct {
 	// A pass of the search: when what it looks under was made
 	// (notionMigrationScanPass).
 	notionMigrationScanPass
+	// A wiki's Home, or a block in it (notion_migration_scan_wiki.go).
+	WikiHome bool `json:"wikiHome,omitempty"`
+	// A database's rows, as their listing goes: how many it listed and the
+	// rows it took for its sample; and a sample row, how many rows it stands
+	// for (notion_migration_scan_sample.go).
+	Listed  int      `json:"listed,omitempty"`
+	Sampled []string `json:"sampled,omitempty"`
+	Weight  int      `json:"weight,omitempty"`
 }
 
 // notionMigrationScanState was the scan's queue and seen ids when the scan
@@ -171,12 +179,14 @@ func scanNotionMigrationBlocks(
 			return err
 		}
 		switch {
+		case block.Type == "child_page" && item.WikiHome:
+			// A page of the wiki, read with its rows.
 		case block.Type == "child_page":
 			change.queue = append(change.queue, notionMigrationScanItem{Kind: "page", ID: block.ID, ParentID: item.PageID})
 		case block.Type == "child_database":
 			change.queue = append(change.queue, notionMigrationScanItem{Kind: "database", ID: block.ID, ParentID: item.PageID})
 		case notionMigrationScanReads(block):
-			change.queue = append(change.queue, notionMigrationScanItem{Kind: "blocks", ID: block.ID, PageID: item.PageID, Depth: item.Depth + 1})
+			change.queue = append(change.queue, notionMigrationScanItem{Kind: "blocks", ID: block.ID, PageID: item.PageID, Depth: item.Depth + 1, WikiHome: item.WikiHome})
 		}
 	}
 	if err := notionMigrationScanHeadings(ctx, client, store.migrationID, change, item, blocks); err != nil {
@@ -251,6 +261,7 @@ func scanNotionMigrationDatabase(
 		change.queue = append(change.queue, notionMigrationScanItem{Kind: "rows", ID: database.ID, Source: source})
 	}
 	change.queue = append(change.queue, notionMigrationScanItem{Kind: "views", ID: database.ID})
+	queueNotionMigrationWikiHome(change, database)
 	return nil
 }
 
@@ -276,13 +287,14 @@ func scanNotionMigrationRows(
 	if err != nil {
 		return err
 	}
-	change.rows = len(rows)
 	change.made.note(rows...)
+	rows = notionMigrationScannedRows(rows)
+	change.rows = len(rows)
 	for _, row := range rows {
 		notionMigrationCountScannedRow(&entry, item.Source, row)
 		if len(entry.SampleRows) < notionMigrationSampleRows {
 			entry.SampleRows = append(entry.SampleRows, notionMigrationSampleOf(row))
-			change.queue = append(change.queue, notionMigrationScanItem{Kind: "rowbody", ID: row.ID, Depth: len(entry.SampleRows)})
+			item.Sampled = append(item.Sampled, row.ID)
 		}
 		if err := notionMigrationRowPeople(store, change, row); err != nil {
 			return err
@@ -296,16 +308,18 @@ func scanNotionMigrationRows(
 			change.seen = append(change.seen, row.ID)
 		}
 	}
+	item.Listed += len(rows)
 	change.updated = &entry
 	if listed.HasMore && listed.NextCursor != nil {
-		if entry.Rows >= notionMigrationRowCountCap {
-			entry.RowsCapped = true
+		if entry.Rows < notionMigrationRowCountCap {
+			more := item
+			more.Cursor = *listed.NextCursor
+			change.queue = append(change.queue, more)
 			return nil
 		}
-		more := item
-		more.Cursor = *listed.NextCursor
-		change.queue = append(change.queue, more)
+		entry.RowsCapped = true
 	}
+	queueNotionMigrationRowSamples(change, entry, item)
 	return nil
 }
 
@@ -342,7 +356,8 @@ func notionMigrationQueuePerson(store notionMigrationScanStore, change *notionMi
 // scanNotionMigrationPerson reads a person or integration Notion named by ID;
 // one Notion won't describe is kept by ID.
 func scanNotionMigrationPerson(
-	ctx context.Context, client notionProviderClient, change *notionMigrationScanChange, item notionMigrationScanItem,
+	ctx context.Context, client notionProviderClient, store notionMigrationScanStore, change *notionMigrationScanChange,
+	item notionMigrationScanItem,
 ) error {
 	user := notionProviderUser{}
 	err := client.request(ctx, http.MethodGet, "/v1/users/"+url.PathEscape(item.ID), nil, &user)
@@ -357,8 +372,14 @@ func scanNotionMigrationPerson(
 		person.Email = email
 	}
 	if notionProviderKeptPerson(item.ID) {
+		person.NoEmail = notionMigrationNoEmailNotion
 		change.kept = append(change.kept, person)
 		return nil
+	}
+	if err != nil {
+		if person.NoEmail, err = notionMigrationPersonNotDescribed(ctx, client, store, change, err); err != nil {
+			return err
+		}
 	}
 	change.people = append(change.people, person)
 	return nil

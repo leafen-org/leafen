@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
+import { offlineFiles } from "../shared-web/build/offlineFiles.mjs";
 import { reportForm } from "../shared-web/build/reportForm.mjs";
 import { servicePage } from "../shared-web/build/servicePage.mjs";
 import { installedAppTitle } from "../shared-web/src/installedApp";
@@ -48,21 +49,6 @@ function installManifest(app: { start: string; colour: string; names: Record<"en
   };
 }
 
-// The build's files by name, for the device that keeps the screens to open
-// them without the server (drive-web/src/offline/keeping.ts).
-const offlineFiles = (): Plugin => ({
-  name: "offline-files",
-  apply: "build",
-  enforce: "post",
-  generateBundle: {
-    order: "post",
-    handler(_, bundle) {
-      const files = Object.keys(bundle).filter((name) => /^assets\/|^read\.js$|^manifest(\.\w+)?\.webmanifest$/.test(name)).concat("hangul-frame.js").sort();
-      this.emitFile({ type: "asset", fileName: "offline-files.json", source: JSON.stringify({ files }) });
-    },
-  },
-});
-
 // The module that begins opening the file an editor's address names (src/begin.ts) is the page's first script, asked
 // for first and run as soon as it has come, before the rest of the page's code has; a module the rest shares with it
 // runs once.
@@ -93,7 +79,8 @@ export default defineConfig({
       colour: "#f6f8fc",
       names: { en: { name: "Leafen Office", shortName: "Office" }, ko: { name: "리펜 오피스", shortName: "오피스" } },
     }),
-    offlineFiles(),
+    // The device that keeps the screens keeps this build's files by their names (shared-web/src/offlineKeeping.ts).
+    offlineFiles(/^read\.js$|^manifest(\.\w+)?\.webmanifest$/, ["hangul-frame.js"]),
     // Drawn as the person reads from the first; a file published to the web is light whoever reads it (src/appearance.ts).
     servicePage({ look: { ...DRIVE_LOOK, lightAt: "^/office/p/" }, ground: ["styles-palette.css", "styles.css"].map((name) => resolve(__dirname, "src", name)) }), reportForm(),
     beginFirst(),

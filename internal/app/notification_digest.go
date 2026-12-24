@@ -320,14 +320,20 @@ func sendNotificationDigest(
 	}
 	message := buildNotificationDigestEmail(administrator, strings.TrimSpace(user.Email()), language, digest.Kind,
 		items, editors, othersLinkOrigin(), unsubscribe)
-	outcome, sendErr := sendConfiguredSMTP(administrator, password, strings.TrimSpace(user.Email()), message)
-	if outcome == smtpDeliverySettledFailure {
+	// Its window moves on right before the mail's end is sent, so nobody gets a digest twice however the
+	// server ends (sendQueuedSMTP), and back only for one the mail server surely didn't take.
+	outcome, sendErr := sendQueuedSMTP(ctx, administrator, password, strings.TrimSpace(user.Email()), message,
+		func() error { return rescheduleNotificationDigest(ctx, app, digest, true, now) })
+	switch outcome {
+	case smtpDeliveryStopped:
+		return sendErr
+	case smtpDeliverySettledFailure:
 		logNotificationEmailFailure(app, "digest-failed", sendErr)
+		return holdSettleAfterSend(ctx, app, "notification.digest", now.Add(emailSettleHold), func() error {
+			return rescheduleNotificationDigest(context.WithoutCancel(ctx), app, digest, false, now)
+		})
 	}
-	// An uncertain delivery is not retried, so nobody gets a digest twice; its write holds while the store is busy.
-	return holdSettleAfterSend(ctx, app, "notification.digest", now.Add(emailSettleHold), func() error {
-		return rescheduleNotificationDigest(ctx, app, digest, outcome != smtpDeliverySettledFailure, now)
-	})
+	return nil
 }
 
 type notificationDigestRunner struct {

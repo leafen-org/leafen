@@ -7,7 +7,7 @@
   "toolbar": {
     "today": "ഇന്ന്",
     "previousWeek": "കഴിഞ്ഞ ആഴ്ച",
-    "previousMonth": "കഴിഞ്ഞ മാസം",
+    "previousMonth": "മുൻ മാസം",
     "nextWeek": "അടുത്ത ആഴ്ച",
     "nextMonth": "അടുത്ത മാസം"
   },
@@ -15,7 +15,7 @@
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} ഇനം",
     "ariaLabel_other": "{{date}}, {{count}} ഇനങ്ങൾ",
-    "newRowAriaLabel": "{{date}}-ൽ പുതിയ വരി"
+    "newRowAriaLabel": "{{date}}-ന് പുതിയ വരി"
   },
   "card": {
     "openAriaLabelWithDate": "{{title}} തുറക്കുക, {{date}}-ന് ഷെഡ്യൂൾ ചെയ്തത്"

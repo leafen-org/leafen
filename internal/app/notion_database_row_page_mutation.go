@@ -361,6 +361,7 @@ func serveNotionDatabaseRowPageMove(
 		admission.Authority.ContainerPageID,
 		graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
+			MovedRows: func() []string { return plan.Rows },
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				current, err := authorizeNotionDatabaseRowPageCurrent(
 					txApp, admission.Identity, admission.Authority.RowID, permissionWorkspaceWrite,
@@ -395,12 +396,12 @@ func serveNotionDatabaseRowPageMove(
 				current.Authority.mover = databaseMover{principalID: admission.Identity.PrincipalID, lock: pageLockIgnored, addsNone: input.addsNone()}
 				plan, err = planDatabaseRowPageMove(
 					txApp, current.Authority, targetCurrent.Container.DataSource,
-					func(string) bool { return true },
+					func(databaseRowPageMoveDroppedProperty) bool { return true },
 				)
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
-				return contentGraphMutationPreparation{Operations: plan.Operations}, nil
+				return contentGraphMutationPreparation{Operations: plan.Operations}, leavePageRules(txApp, plan.Rows)
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				return plan.finish(txApp, admission.Identity.PrincipalID, mutationID)

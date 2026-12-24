@@ -120,8 +120,8 @@ export type OrganizationModule = {
   IdentityDomains?: ComponentType<OrganizationIdentityDomainsProps>;
   /** The server's single sign-on, on the server management page. */
   ServerSSO?: ComponentType<ServerSSOSectionProps>;
-  /** Whether the person keeps any of the server's single sign-on: its administrator's, or an SSO connection's. */
-  serverSignInReach?(session: Session): Promise<boolean>;
+  /** Whether the person keeps any of the server's single sign-on: its administrator's, or an SSO connection's; read `again` past the answer kept. */
+  serverSignInReach?(session: Session, again?: boolean): Promise<boolean>;
   /**
    * The managed users: on the server management page (`place` "server") the
    * dashboard and the actions on an account, opening at `account`; in the

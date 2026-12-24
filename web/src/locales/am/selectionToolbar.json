@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "ወደ ሌላ ቀይር",
     "currentText": "መደበኛ ጽሑፍ",
-    "multipleTypes": "ብዙ ዓይነቶች",
+    "multipleTypes": "የተቀላቀሉ ዓይነቶች",
     "options": {
       "text": "ጽሑፍ",
       "heading1": "አርዕስት 1",
@@ -14,10 +14,10 @@
       "heading4": "አርዕስት 4",
       "toDoList": "የተግባር ዝርዝር",
       "bulletedList": "የነጥብ ዝርዝር",
-      "numberedList": "ቁጥር ያለው ዝርዝር",
+      "numberedList": "የቁጥር ዝርዝር",
       "toggleList": "የሚታጠፍ ዝርዝር",
       "quote": "ጥቅስ",
-      "callout": "የማስታወሻ ሳጥን",
+      "callout": "ማድመቂያ ሳጥን",
       "code": "ኮድ"
     }
   },
@@ -33,10 +33,10 @@
   "tips": {
     "color": "የጽሑፍ ቀለም",
     "bold": "ደማቅ",
-    "italic": "ሰያፍ ያድርጉ",
+    "italic": "ሰያፍ አድርግ",
     "underline": "ከስር መስመር",
     "link": "አገናኝ አክል",
-    "strikethrough": "የመሻገሪያ መስመር",
+    "strikethrough": "የተሻገረ መስመር",
     "code": "እንደ ኮድ አድርግ",
     "equation": "እንደ እኩልታ አድርግ",
     "reaction": "ለተመረጠው ጽሑፍ ምላሽ ስጥ",

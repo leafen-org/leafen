@@ -1,7 +1,6 @@
-// A shared drive's new name, asked as the original asks it: its older
-// window, a × in the corner, the name in a field, and Cancel and Rename.
-// The new name shows as the window closes, before the server has it, and the
-// original's notice says what it became.
+// A shared drive's new name, asked in a window of its own: a × in the corner,
+// the name in a field, and Cancel and Rename. The new name shows as the window
+// closes, before the server has it, and a notice says what it became.
 import { useEffect, useRef, useState } from "react";
 import type { SharedDrive } from "../api";
 import { Dialog } from "../dialogs/Dialog";

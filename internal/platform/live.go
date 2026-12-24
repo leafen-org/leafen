@@ -53,6 +53,9 @@ func (manifest Manifest) checkLive() error {
 // kv is leafen_kv for a run: one command on the app's store.
 func (service *Service) kv(app *installed, person account.Identity, reads bool) appengine.HostFunc {
 	return func(_ context.Context, payload []byte) ([]byte, error) {
+		if no := app.keptShut("kv"); no != nil {
+			return nil, no
+		}
 		if app.manifest.KV == nil {
 			return nil, errors.New("the app declares no store (kv)")
 		}
@@ -63,12 +66,12 @@ func (service *Service) kv(app *installed, person account.Identity, reads bool) 
 		if reads && !request.Reads() {
 			return nil, errors.New("the manifest says this action only reads (reads): the store's reads alone")
 		}
-		release, admitted := kvLimits.Admit(app.manifest.ID, person.UserID, time.Now())
+		release, admitted := kvLimits.Admit(app.manifest.ID, person.UserID, appNow())
 		if !admitted {
 			return nil, errors.New("too many store commands this minute")
 		}
 		defer release()
-		result, err := appkv.Default.For(app.manifest.ID, "").Run(request, *app.manifest.KV, time.Now())
+		result, err := appkv.Default.For(app.manifest.ID, "").Run(request, *app.manifest.KV, appNow())
 		if err != nil {
 			return nil, err
 		}
@@ -104,7 +107,7 @@ func (service *Service) keepLongRuns(ctx interface {
 	}
 	wanted := map[string]*installed{}
 	for _, app := range service.installedApps() {
-		if app.manifest.LongRunning != nil && app.runs() && app.data != nil {
+		if app.manifest.LongRunning != nil && app.runs() && app.data != nil && !service.held() {
 			wanted[app.manifest.ID] = app
 		}
 	}
@@ -131,7 +134,7 @@ func (service *Service) keepLongRuns(ctx interface {
 		stop := run.stop
 		ctx.Go("an app's long run", func() {
 			started := time.Now()
-			_, err := service.perform(ctx, performance{app: app, action: app.manifest.LongRunning.Action, long: stop,
+			_, err := service.perform(ctx, performance{app: app, action: app.manifest.LongRunning.Action, by: byLongRunning, long: stop,
 				told: map[string]any{"longRunning": true}})
 			service.longs.mu.Lock()
 			defer service.longs.mu.Unlock()

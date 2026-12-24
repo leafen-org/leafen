@@ -37,6 +37,35 @@ func tellAccessRequest(request storedAccessRequest, kind, title, address string,
 	})
 }
 
+// tellAccessAnswer tells the services that tell people that a request for a
+// page or a database was answered, once the answer is kept: whoever asked
+// hears of it where they talk. The answer stands whether or not it is told:
+// what couldn't be read of it is told nobody.
+func tellAccessAnswer(app core.App, requestID string) {
+	request, err := loadAccessRequest(app, requestID)
+	// dropped read: the answer is kept; unread, it is only not told elsewhere
+	if err != nil || request.Kind != accessRequestKindPage || request.Status != accessRequestApproved && request.Status != accessRequestDeclined {
+		return
+	}
+	answer := servicelinks.Answer{Service: account.AppPages, Requester: request.RequesterID, Decider: request.DecidedBy, Approved: request.Status == accessRequestApproved}
+	if request.ContainerID != "" {
+		names, err := databaseContainerNamesFor(app, namedForEveryone, []string{request.ContainerID})
+		// dropped read: the answer is kept; unread, it is only not told elsewhere
+		if err != nil {
+			return
+		}
+		answer.Kind, answer.Title, answer.Address = pageLinkKindDatabase, names[request.ContainerID].Title, pagePathPrefix+request.ContainerID
+	} else {
+		page, err := app.FindRecordById(pagesCollection, request.PageID)
+		// dropped read: the answer is kept; unread, it is only not told elsewhere
+		if err != nil {
+			return
+		}
+		answer.Kind, answer.Title, answer.Address = pageLinkKindPage, page.GetString("title"), pagePathPrefix+page.Id
+	}
+	servicelinks.Server().TellAnswer(context.Background(), answer)
+}
+
 // decidePageLinkRequest answers a page's request as its approver answered it
 // in another service.
 func decidePageLinkRequest(ctx context.Context, grantor account.Identity, id string, approve bool) error {

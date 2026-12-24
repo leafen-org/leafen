@@ -4,7 +4,7 @@
 // turns on or off while it records. The sound's loudness is measured on the
 // way for the shape its player draws.
 
-/** The longest a clip lasts, as Slack's. */
+/** The longest a clip lasts. */
 export const CLIP_MOST = 5 * 60 * 1000;
 const WIDTH = 1280;
 const HEIGHT = 720;

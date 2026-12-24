@@ -3,6 +3,10 @@ package app
 import (
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -14,7 +18,8 @@ import (
 // "페이지 추가 위치" step adds — "❶ 페이지 추가됨", its step's place — in a
 // page's button, a database's button and a database's automation alike, and
 // its formulas name that page ("페이지 추가 작업으로 생성된 페이지"), whose
-// properties follow its ".". A step names it by the add step's ID, so a step
+// properties follow its ".", and a relation's pages in a value offer it
+// first among them. A step names it by the add step's ID, so a step
 // moved keeps it while it stays after its add. The run keeps each add step's
 // page (interactiveAutomationProgress.AddedPages), so a step after a
 // confirmation or a filter's turns reads it too. A step naming one that is no
@@ -93,6 +98,88 @@ func (progress *interactiveAutomationProgress) seed(plan *interactiveAutomationP
 	return progress.Variables
 }
 
+// kept is the progress with what the run keeps for its later steps apart, to
+// plan its steps from again.
+func (progress interactiveAutomationProgress) kept() interactiveAutomationProgress {
+	progress.Variables, progress.AddedPages = maps.Clone(progress.Variables), maps.Clone(progress.AddedPages)
+	return progress
+}
+
+// automationValueAddedPages are the add steps whose pages a value written out
+// names among its own.
+func automationValueAddedPages(value interactiveAutomationValueExpression) []string {
+	steps := []string{}
+	if value.Kind != "literal" || !strings.Contains(string(value.Value), interactiveAutomationTargetAddedPage) {
+		return steps
+	}
+	// dropped read: a value that isn't a list of pages names none, and is refused as one where it is set
+	_, _ = interactiveAutomationPicked(value.Value, errAutomationPages, func(given interactiveAutomationPickedSource) (string, error) {
+		if given.Source == interactiveAutomationTargetAddedPage {
+			steps = append(steps, given.ActionID)
+		}
+		return "", nil
+	})
+	return steps
+}
+
+// automationStepValues are the values a step sets properties to, each with
+// the field it is in.
+func automationStepValues(action interactiveAutomationAction) map[string]interactiveAutomationValueExpression {
+	values := map[string]interactiveAutomationValueExpression{}
+	switch action.Type {
+	case interactiveAutomationActionEditProperty:
+		values["value."] = action.Value
+	case interactiveAutomationActionAddPage:
+		for place, change := range action.Properties {
+			values[fmt.Sprintf("properties[%d].value.", place)] = change.Value
+		}
+	case interactiveAutomationActionEditPages:
+		for place, change := range action.Changes {
+			values[fmt.Sprintf("changes[%d].value.", place)] = change.Value
+		}
+	}
+	return values
+}
+
+// automationAddedPageValuesRefusal is why a step can't set a relation to the
+// pages its values name by the steps that add them, or nil: each is an
+// earlier one's.
+func automationAddedPageValuesRefusal(action interactiveAutomationAction, added map[string]string) error {
+	values := automationStepValues(action)
+	for _, at := range slices.Sorted(maps.Keys(values)) {
+		for _, step := range automationValueAddedPages(values[at]) {
+			if _, found := added[step]; !found {
+				return refusalAt(automationRunRefused("value names step %q, which is no add_page step before this one: a step relates to the page an earlier step adds", step), at)
+			}
+		}
+	}
+	return nil
+}
+
+// automationNamesAddedPage says whether a later step names the page an
+// earlier one adds, in a formula or among a relation's pages, which the step
+// may have to wait for.
+func automationNamesAddedPage(document interactiveAutomationDocument) bool {
+	names := []string{}
+	for _, action := range document.Actions {
+		for _, value := range automationStepValues(action) {
+			if len(automationValueAddedPages(value)) > 0 {
+				return true
+			}
+		}
+		if len(names) > 0 {
+			encoded, err := json.Marshal(action)
+			if err != nil || slices.ContainsFunc(names, func(name string) bool { return strings.Contains(string(encoded), name) }) {
+				return true
+			}
+		}
+		if action.Type == interactiveAutomationActionAddPage {
+			names = append(names, automationAddedPageFormulaName(action.ID))
+		}
+	}
+	return false
+}
+
 // noteAddedPage keeps the page an add step made for the steps after it.
 func (plan *interactiveAutomationPlan) noteAddedPage(step, rowID string) {
 	if plan.addedPages == nil {
@@ -140,10 +227,14 @@ func automationAddedPageFormulaName(step string) string {
 
 // bindAddedPages names each page the run's add steps made in a formula's
 // scope, as a page, its title as the run sets it.
-func (formulas *interactiveAutomationFormulas) bindAddedPages(scope databaseFormulaScope) {
+func (formulas *interactiveAutomationFormulas) bindAddedPages(scope databaseFormulaScope) error {
 	for step, rowID := range formulas.addedPages {
 		reference := databaseFormulaReference{Kind: "page", ID: rowID}
-		if row := formulas.rows[rowID]; row != nil {
+		row, err := formulas.addedPage(rowID)
+		if err != nil {
+			return err
+		}
+		if row != nil {
 			reference.DataSourceID = row.DatabaseID
 			for _, cell := range row.Values {
 				if cell.Type == graphValueTypeTitle {
@@ -154,6 +245,52 @@ func (formulas *interactiveAutomationFormulas) bindAddedPages(scope databaseForm
 		}
 		scope[automationAddedPageFormulaName(step)] = reference
 	}
+	return nil
+}
+
+// addedPage is a page the run's add steps made, as it is so far: as this turn
+// adds it, or as an earlier one wrote it with what this one has set there
+// since; nil for one gone since.
+func (formulas *interactiveAutomationFormulas) addedPage(rowID string) (*plannedInteractiveAutomationRow, error) {
+	planned := formulas.rows[rowID]
+	if planned != nil && planned.Insert {
+		return planned, nil
+	}
+	written, read := formulas.writtenPages[rowID]
+	if !read {
+		var err error
+		if written, err = formulas.writtenPage(rowID); err != nil {
+			return nil, err
+		}
+		if formulas.writtenPages == nil {
+			formulas.writtenPages = map[string]*plannedInteractiveAutomationRow{}
+		}
+		formulas.writtenPages[rowID] = written
+	}
+	if written == nil || planned == nil {
+		return written, nil
+	}
+	now := *written
+	now.Values = maps.Clone(written.Values)
+	maps.Copy(now.Values, planned.Values)
+	return &now, nil
+}
+
+// writtenPage is a row as it is kept, or nil where it isn't there.
+func (formulas *interactiveAutomationFormulas) writtenPage(rowID string) (*plannedInteractiveAutomationRow, error) {
+	row := &plannedInteractiveAutomationRow{ID: rowID, Values: map[string]interactiveAutomationRowValue{}}
+	owner := formulas.authorization.Workspace.OwnerID
+	found, err := queryRow(formulas.app.DB().NewQuery(`SELECT [[data_source_id]], [[page_id]] FROM {{leafen_database_rows}}
+		WHERE [[owner]] = {:owner} AND [[id]] = {:id} AND `+databaseRowNotTrashedSQL("[[id]]")).
+		Bind(dbx.Params{"owner": owner, "id": rowID}), &row.DatabaseID, &row.PageID)
+	if err != nil || !found {
+		return nil, err
+	}
+	cells, err := loadInteractiveAutomationRowCells(formulas.app, owner, row.PageID, rowID)
+	for propertyID, cell := range cells {
+		row.Values[propertyID] = interactiveAutomationRowValue{PropertyID: propertyID, Type: cell.Type, Value: cell.Value, Spans: cell.Spans}
+	}
+	return row, err
 }
 
 // addedPageField reads a property of a page the run adds, for .prop() on it:
@@ -163,8 +300,14 @@ func (formulas *interactiveAutomationFormulas) addedPageField(
 	next func(databaseFormulaReference, string) (any, error), actor any,
 ) func(databaseFormulaReference, string) (any, error) {
 	return func(reference databaseFormulaReference, name string) (any, error) {
-		row := formulas.rows[reference.ID]
-		if row == nil || !row.Insert {
+		var row *plannedInteractiveAutomationRow
+		if slices.Contains(slices.Collect(maps.Values(formulas.addedPages)), reference.ID) {
+			var err error
+			if row, err = formulas.addedPage(reference.ID); err != nil {
+				return nil, err
+			}
+		}
+		if row == nil {
 			if next == nil {
 				return "", nil
 			}

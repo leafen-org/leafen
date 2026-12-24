@@ -5,13 +5,13 @@
         "operation": "Laai rekening-e-posadresse",
         "deniedEffect": "E-posadresse is nie gelaai nie; gestoorde adresse is nie verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige e-posadresse bevestig nie.",
-        "stateCheckAction": "Maak weer verbinding en herlaai die e-poslys voordat jy 'n verandering maak."
+        "stateCheckAction": "Koppel weer en verfris die e-poslys voordat jy ’n verandering maak."
       },
       "update": {
         "operation": "Bestuur rekening-e-posadresse",
         "deniedEffect": "Die e-posversoek is nie aanvaar nie; gestoorde adresse is nie verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die e-posversoek voltooi is nie.",
-        "stateCheckAction": "Herlaai die e-poslys en kyk vir die verifikasieboodskap voordat jy weer probeer."
+        "stateCheckAction": "Verfris die e-poslys en kyk of die verifikasieboodskap daar is voordat jy weer probeer."
       }
     },
     "accountLanguage": {
@@ -33,7 +33,7 @@
         "operation": "Verander kennisgewinginstellings",
         "deniedEffect": "Jou kennisgewinginstellings is nie verander nie, en jou vorige instellings bly behoue.",
         "uncertainEffect": "Leafen kon nie bevestig of jou kennisgewinginstellings verander het nie.",
-        "stateCheckAction": "Maak die instellings toe en open dit weer om jou kennisgewinginstellings na te gaan voordat jy dit weer verander."
+        "stateCheckAction": "Sluit en heropen instellings om jou kennisgewinginstellings na te gaan voordat jy dit weer verander."
       }
     },
     "accountProfile": {
@@ -41,7 +41,7 @@
         "operation": "Laai rekeningprofiel",
         "deniedEffect": "Jou naam en foto kon nie gelaai word nie, en jou gestoorde profiel is nie verander nie.",
         "uncertainEffect": "Leafen kon nie jou huidige naam en foto bevestig nie.",
-        "stateCheckAction": "Maak die instellings toe en open dit weer om jou profiel te laai voordat jy dit verander."
+        "stateCheckAction": "Sluit en heropen instellings om jou profiel te laai voordat jy dit verander."
       },
       "update": {
         "operation": "Stoor rekeningprofiel",
@@ -52,10 +52,10 @@
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "Verander tweestap-verifikasie",
-        "deniedEffect": "Die versoekte verandering aan tweestap-verifikasie is nie aanvaar nie; die vorige instelling bly van krag.",
-        "uncertainEffect": "Leafen kon nie die huidige tweestap-verifikasiestatus bevestig nie.",
-        "stateCheckAction": "Herlaai rekeningsekuriteit voordat jy nog 'n verandering aan tweestap-verifikasie probeer."
+        "operation": "Verander tweestapverifikasie",
+        "deniedEffect": "Die versoekte verandering aan tweestapverifikasie is nie aanvaar nie; die vorige instelling bly van krag.",
+        "uncertainEffect": "Leafen kon nie die huidige status van tweestapverifikasie bevestig nie.",
+        "stateCheckAction": "Herlaai rekeningsekuriteit voordat jy nog ’n verandering aan tweestapverifikasie probeer."
       },
       "password": {
         "operation": "Verander rekeningwagwoord",
@@ -66,7 +66,7 @@
       "read": {
         "operation": "Laai rekeningsekuriteit",
         "deniedEffect": "Sekuriteitsinstellings en sessies is nie gelaai nie; die gestoorde rekeningstatus is nie verander nie.",
-        "uncertainEffect": "Leafen kon nie die huidige tweestap-verifikasie- en sessietoestand bevestig nie.",
+        "uncertainEffect": "Leafen kon nie die huidige toestand van tweestapverifikasie en sessies bevestig nie.",
         "stateCheckAction": "Herlaai rekeningsekuriteit voordat jy 'n verandering maak."
       },
       "recovery": {
@@ -76,10 +76,10 @@
         "stateCheckAction": "Herlaai rekeningsekuriteit voordat jy besluit of jy die kodes weer moet vervang."
       },
       "sessionRevoke": {
-        "operation": "Herroep rekening-sessie",
+        "operation": "Herroep rekeningsessie",
         "deniedEffect": "Die gekose sessie se herroeping is nie bevestig nie; ander sessies is nie verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die gekose sessie herroep is nie.",
-        "stateCheckAction": "Laai die sessielis weer voordat jy besluit of jy weer moet probeer."
+        "stateCheckAction": "Herlaai die sessielis voordat jy besluit of jy weer moet probeer."
       }
     },
     "administratorBackup": {
@@ -102,7 +102,7 @@
         "stateCheckAction": "Kontroleer die voltooide rugsteuntoestand voordat jy weer aflaai."
       },
       "retry": {
-        "operation": "Herprobeer bedienerrugsteun",
+        "operation": "Probeer bedienerrugsteun weer",
         "deniedEffect": "Die mislukte rugsteun is nie herbegin nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die rugsteun herbegin het nie.",
         "stateCheckAction": "Kontroleer die huidige rugsteuntoestand voordat jy weer probeer."
@@ -111,7 +111,7 @@
         "operation": "Laai bedienerrugsteunstatus",
         "deniedEffect": "Die rugsteunstatus is nie gelaai nie; geen rugsteuntoestand is verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige rugsteuntoestand bevestig nie.",
-        "stateCheckAction": "Laai die rugsteunstatus weer voordat jy 'n ander aksie uitvoer."
+        "stateCheckAction": "Herlaai die rugsteunstatus voordat jy ’n ander aksie uitvoer."
       }
     },
     "administratorReport": {
@@ -119,7 +119,7 @@
         "operation": "Laai bedienerverslag",
         "deniedEffect": "Die verslag is nie gelaai nie; geen verslagtoestand is verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige verslagmomentopname bevestig nie.",
-        "stateCheckAction": "Laai die huidige verslag weer voordat jy dit verfris."
+        "stateCheckAction": "Herlaai die huidige verslag voordat jy dit verfris."
       },
       "refresh": {
         "operation": "Verfris bedienerverslag",
@@ -206,25 +206,25 @@
       "emailVerification": {
         "operation": "Verifieer e-posadres",
         "deniedEffect": "Die e-posadres is nie geverifieer nie, en daar is nie by die rekening aangemeld nie.",
-        "uncertainEffect": "Leafen kon nie bevestig of e-posverifiëring voltooi is nie.",
+        "uncertainEffect": "Leafen kon nie bevestig of e-posverifikasie voltooi is nie.",
         "stateCheckAction": "Probeer aanmeld; as dit nie werk nie, maak die skakel in die e-pos weer oop."
       },
       "mfa": {
-        "operation": "Voltooi tweestap-verifikasie",
+        "operation": "Voltooi tweestapverifikasie",
         "deniedEffect": "Jy is nie aangemeld nie, en die MFA-uitdaging bly onvoltooid.",
-        "uncertainEffect": "Leafen kon nie bevestig of tweestap-verifikasie voltooi is nie.",
+        "uncertainEffect": "Leafen kon nie bevestig of tweestapverifikasie voltooi is nie.",
         "stateCheckAction": "Begin weer van vooraf aanmeld."
       },
       "passwordResetConfirm": {
         "operation": "Verander wagwoord",
         "deniedEffect": "Die wagwoord is nie verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die wagwoord verander is nie.",
-        "stateCheckAction": "Probeer met die nuwe wagwoord aanmeld; as dit nie werk nie, kry ’n nuwe herstelskakel."
+        "stateCheckAction": "Probeer met die nuwe wagwoord aanmeld; as dit nie werk nie, kry ’n nuwe terugstelskakel."
       },
       "passwordResetRequest": {
-        "operation": "Versoek 'n wagwoordherstel",
-        "deniedEffect": "Geen wagwoordherstelboodskap is vir aflewering aanvaar nie.",
-        "uncertainEffect": "Leafen kon nie bevestig of die herstelversoek aanvaar is nie.",
+        "operation": "Versoek ’n wagwoordterugstelling",
+        "deniedEffect": "Geen boodskap om die wagwoord terug te stel is vir aflewering aanvaar nie.",
+        "uncertainEffect": "Leafen kon nie bevestig of die terugstelversoek aanvaar is nie.",
         "stateCheckAction": "Wag vir die e-pos voordat jy nog 'n versoek rig."
       },
       "providerExchange": {
@@ -252,10 +252,10 @@
         "stateCheckAction": "Probeer om aan te meld; as dit nie werk nie, registreer weer."
       },
       "passkey": {
-        "operation": "Meld aan met ’n toegangssleutel",
+        "operation": "Meld aan met ’n passkey",
         "deniedEffect": "Die aanmelding is nie aanvaar nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die aanmelding voltooi is nie.",
-        "stateCheckAction": "Meld weer met jou toegangssleutel aan."
+        "stateCheckAction": "Meld weer met jou passkey aan."
       }
     },
     "contentGraph": {
@@ -298,9 +298,9 @@
     },
     "file": {
       "delete": {
-        "operation": "Skrap lêer",
-        "deniedEffect": "Die lêer is nie geskrap of verander nie.",
-        "uncertainEffect": "Leafen kon nie bevestig of die lêer geskrap is nie.",
+        "operation": "Vee lêer uit",
+        "deniedEffect": "Die lêer is nie uitgevee of verander nie.",
+        "uncertainEffect": "Leafen kon nie bevestig of die lêer uitgevee is nie.",
         "stateCheckAction": "Herlaai die lêer en sy verwysings voordat jy besluit of jy weer moet probeer."
       },
       "upload": {
@@ -324,9 +324,9 @@
         "stateCheckAction": "Herlaai die koppelingspaneel voordat jy voortgaan."
       },
       "scan": {
-        "operation": "Skandeer ingevoerde persone",
-        "deniedEffect": "Ingevoerde persone is nie gelys nie, en bestaande koppelings is nie verander nie.",
-        "uncertainEffect": "Leafen kon nie die huidige lys van ingevoerde persone bevestig nie.",
+        "operation": "Skandeer ingevoerde mense",
+        "deniedEffect": "Ingevoerde mense is nie gelys nie, en bestaande koppelings is nie verander nie.",
+        "uncertainEffect": "Leafen kon nie die huidige lys van ingevoerde mense bevestig nie.",
         "stateCheckAction": "Herlaai die koppelingspaneel voordat jy veranderinge maak."
       }
     },
@@ -335,7 +335,7 @@
         "operation": "Voer knoppie-outomatisering uit",
         "deniedEffect": "Die knoppie se aksies is nie uitgevoer nie, en die bladsyinhoud is nie verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die knoppie-outomatisering uitgevoer is nie.",
-        "stateCheckAction": "Laai die geaffekteerde inhoud en uitvoerstatus weer voordat jy weer probeer."
+        "stateCheckAction": "Herlaai die geraakte inhoud en die status van die uitvoering voordat jy weer probeer."
       }
     },
     "notionAdmin": {
@@ -349,33 +349,33 @@
         "operation": "Skep organisasie-API-token",
         "deniedEffect": "'n Nuwe token is nie bevestig nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die token geskep is nie.",
-        "stateCheckAction": "Laai die tokenlys weer voordat jy nog 'n token skep."
+        "stateCheckAction": "Herlaai die tokenlys voordat jy nog ’n token skep."
       },
       "list": {
         "operation": "Laai organisasie-API-tokens",
         "deniedEffect": "Tokens is nie gelaai nie, en bestaande tokens is nie verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige tokenlys bevestig nie.",
-        "stateCheckAction": "Laai die tokenlys weer voordat jy veranderinge aanbring."
+        "stateCheckAction": "Herlaai die tokenlys voordat jy veranderinge aanbring."
       },
       "revoke": {
         "operation": "Herroep organisasie-API-token",
         "deniedEffect": "Tokenherroeping is nie bevestig nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die token herroep is nie.",
-        "stateCheckAction": "Laai die tokenlys weer voordat jy nog 'n herroeping probeer."
+        "stateCheckAction": "Herlaai die tokenlys voordat jy nog ’n herroeping probeer."
       }
     },
     "page": {
       "bootstrap": {
-        "operation": "Laai werkruimte-bladsye",
+        "operation": "Laai werkruimtebladsye",
         "deniedEffect": "Die bladsye is nie gelaai nie, en gestoorde werkruimtedata is nie verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige werkruimtebladsye bevestig nie.",
-        "stateCheckAction": "Laai die werkruimte weer voordat jy redigeer."
+        "stateCheckAction": "Herlaai die werkruimte voordat jy wysig."
       },
       "create": {
         "operation": "Skep bladsy",
         "deniedEffect": "'n Nuwe bladsy is nie geskep nie, en bestaande bladsye is nie verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die bladsy geskep is nie.",
-        "stateCheckAction": "Laai die bladsylys weer en kyk of die nuwe bladsy daar is voordat jy weer probeer."
+        "stateCheckAction": "Herlaai die bladsylys en kyk of die nuwe bladsy daar is voordat jy weer probeer."
       },
       "title": {
         "update": {
@@ -414,15 +414,15 @@
     },
     "pageMutation": {
       "admission": {
-        "operation": "Stoor 'n offline wysiging veilig",
+        "operation": "Stoor ’n vanlyn wysiging veilig",
         "deniedEffect": "Die wysiging is nie op hierdie toestel gestoor nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die wysiging op hierdie toestel of op die bediener gestoor is nie.",
         "stateCheckAction": "Kopieer die gewysigde inhoud, herlaai dan en vergelyk die gestoorde toestand."
       },
       "legacy": {
-        "operation": "Migreer offline wysigings",
-        "deniedEffect": "Die ouer offline wysigings bly waar hulle gestoor is en is nie gestuur nie.",
-        "uncertainEffect": "Leafen kon nie bevestig watter ouer offline wysigings gemigreer is nie.",
+        "operation": "Migreer vanlyn wysigings",
+        "deniedEffect": "Die ouer vanlyn wysigings bly waar hulle gestoor is en is nie gestuur nie.",
+        "uncertainEffect": "Leafen kon nie bevestig watter ouer vanlyn wysigings gemigreer is nie.",
         "stateCheckAction": "Hou hierdie oortjie oop en herlaai voordat jy weer wysig."
       },
       "refresh": {
@@ -435,7 +435,7 @@
         "operation": "Stuur vanlyn veranderinge",
         "deniedEffect": "Die verandering in die tou bly hangend en is nie deur die bediener bevestig nie.",
         "uncertainEffect": "Leafen kon nie bevestig watter veranderinge in die tou die bediener bereik het nie.",
-        "stateCheckAction": "Hou hierdie oortjie oop, verbind weer en herlaai voordat jy weer wysig."
+        "stateCheckAction": "Hou hierdie oortjie oop, koppel weer en herlaai voordat jy weer wysig."
       }
     },
     "publicContent": {
@@ -449,7 +449,7 @@
         "operation": "Laai gedeelde bladsy",
         "deniedEffect": "Die gedeelde bladsy is nie gelaai nie, en gepubliseerde inhoud is nie verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige gedeelde bladsy bevestig nie.",
-        "stateCheckAction": "Kontroleer die deel-skakel voordat jy weer probeer."
+        "stateCheckAction": "Kontroleer die deelskakel voordat jy weer probeer."
       },
       "site": {
         "operation": "Laai openbare webwerf",
@@ -480,14 +480,14 @@
       "optionsRead": {
         "operation": "Laai vormkeuses",
         "deniedEffect": "Die versoekte keuses is nie gelaai nie, en die konsepantwoord is nie ingedien nie.",
-        "uncertainEffect": "Leafen kon nie die huidige opsies bevestig nie.",
-        "stateCheckAction": "Laai die opsies weer voordat jy die vorm indien."
+        "uncertainEffect": "Leafen kon nie die huidige keuses bevestig nie.",
+        "stateCheckAction": "Herlaai die keuses voordat jy die vorm indien."
       },
       "responseSubmit": {
-        "operation": "Dien vormrespons in",
-        "deniedEffect": "Die respons is nie aanvaar nie.",
-        "uncertainEffect": "Leafen kon nie bevestig of die respons aanvaar is nie.",
-        "stateCheckAction": "Kontroleer die vormresultaat voordat jy die respons weer indien."
+        "operation": "Dien vormantwoord in",
+        "deniedEffect": "Die antwoord is nie aanvaar nie.",
+        "uncertainEffect": "Leafen kon nie bevestig of die antwoord aanvaar is nie.",
+        "stateCheckAction": "Kontroleer die vormresultaat voordat jy die antwoord weer indien."
       }
     },
     "runtimeConfig": {
@@ -495,26 +495,26 @@
         "operation": "Laai looptydkonfigurasie",
         "deniedEffect": "Die looptydkonfigurasie is nie gelaai nie; gestoorde bedienerinstellings is nie verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige looptydkonfigurasie bevestig nie, so veilige terugvalwaardes is aktief.",
-        "stateCheckAction": "Laai die bladsy weer om die huidige bedienerkonfigurasie te lees."
+        "stateCheckAction": "Herlaai die bladsy om die huidige bedienerkonfigurasie te lees."
       }
     },
     "syncStatus": {
       "flush": {
-        "operation": "Sinchroniseer hangende veranderinge",
+        "operation": "Sinkroniseer hangende veranderinge",
         "deniedEffect": "Hangende veranderinge bly in die tou en is nie deur die bediener bevestig nie.",
         "uncertainEffect": "Leafen kon nie bevestig watter hangende veranderinge die bediener bereik het nie.",
-        "stateCheckAction": "Hou hierdie oortjie oop, maak weer verbinding en kontroleer die gestoorde toestand voordat jy weer probeer."
+        "stateCheckAction": "Hou hierdie oortjie oop, koppel weer en kontroleer die gestoorde toestand voordat jy weer probeer."
       },
       "pendingRead": {
         "operation": "Kontroleer hangende veranderinge",
-        "deniedEffect": "Die aantal hangende veranderinge is nie gelaai nie; veranderinge in die tou is nie weggegooi nie.",
+        "deniedEffect": "Die aantal hangende veranderinge is nie gelaai nie; veranderinge in die tou is nie verwerp nie.",
         "uncertainEffect": "Leafen kon nie bevestig hoeveel veranderinge nog hangende is nie.",
-        "stateCheckAction": "Hou hierdie oortjie oop en kontroleer die sinchroniseringstatus weer."
+        "stateCheckAction": "Hou hierdie oortjie oop en kontroleer die sinkroniseringstatus weer."
       },
       "retry": {
-        "operation": "Probeer sinchronisering weer",
-        "deniedEffect": "Sinchronisering is nie bevestig nie; hangende veranderinge bly in die tou.",
-        "uncertainEffect": "Leafen kon nie die jongste sinchroniseringsresultaat bevestig nie.",
+        "operation": "Probeer sinkronisering weer",
+        "deniedEffect": "Sinkronisering is nie bevestig nie; hangende veranderinge bly in die tou.",
+        "uncertainEffect": "Leafen kon nie die jongste sinkroniseringsresultaat bevestig nie.",
         "stateCheckAction": "Kontroleer die gestoorde toestand en verbinding voordat jy weer probeer."
       }
     },
@@ -523,13 +523,13 @@
         "operation": "Skep werkruimte",
         "deniedEffect": "'n Nuwe werkruimte is nie geskep nie, en bestaande data is nie verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die werkruimte geskep is nie.",
-        "stateCheckAction": "Laai die werkruimtelys weer en kyk of die nuwe werkruimte verskyn voordat jy weer probeer."
+        "stateCheckAction": "Herlaai die werkruimtelys en kyk of die nuwe werkruimte verskyn voordat jy weer probeer."
       },
       "delete": {
-        "operation": "Verwyder werkruimte permanent",
-        "deniedEffect": "Die verwydering is nie aanvaar nie; die werkruimte en bestaande data is nie verander nie.",
-        "uncertainEffect": "Leafen kon nie bevestig of die werkruimte verwyder is nie.",
-        "stateCheckAction": "Laai die werkruimtelys weer voordat jy weer probeer."
+        "operation": "Vee werkruimte permanent uit",
+        "deniedEffect": "Die uitvee is nie aanvaar nie; die werkruimte en bestaande data is nie verander nie.",
+        "uncertainEffect": "Leafen kon nie bevestig of die werkruimte uitgevee is nie.",
+        "stateCheckAction": "Herlaai die werkruimtelys voordat jy weer probeer."
       },
       "member": {
         "add": {
@@ -581,15 +581,15 @@
       },
       "retry": {
         "operation": "Probeer werkruimte-uitvoer weer",
-        "deniedEffect": "Die herprobeerslag is nie aanvaar nie; die bestaande uitvoertaak is nie verander nie.",
-        "uncertainEffect": "Leafen kon nie bevestig of 'n herprobeerslag aanvaar is nie.",
-        "stateCheckAction": "Herlaai die uitvoerstatus voordat jy weer probeer."
+        "deniedEffect": "Die nuwe poging is nie aanvaar nie; die bestaande uitvoertaak is nie verander nie.",
+        "uncertainEffect": "Leafen kon nie bevestig of ’n nuwe poging aanvaar is nie.",
+        "stateCheckAction": "Verfris die uitvoerstatus voordat jy weer probeer."
       },
       "start": {
         "operation": "Begin werkruimte-uitvoer",
         "deniedEffect": "'n Nuwe uitvoertaak is nie aanvaar nie; die werkruimte is nie verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of 'n uitvoertaak aanvaar is nie.",
-        "stateCheckAction": "Herlaai die nuutste uitvoerstatus voordat jy nog 'n taak begin."
+        "stateCheckAction": "Verfris die nuutste uitvoerstatus voordat jy nog ’n taak begin."
       },
       "status": {
         "operation": "Laai werkruimte-uitvoerstatus",
@@ -603,7 +603,7 @@
         "operation": "Kanselleer invoer",
         "deniedEffect": "Die invoer is nie gekanselleer nie en is moontlik nog aan die gang.",
         "uncertainEffect": "Leafen kon nie bevestig of die invoer gekanselleer is nie.",
-        "stateCheckAction": "Herlaai die invoerstatus voordat jy weer kanselleer."
+        "stateCheckAction": "Verfris die invoerstatus voordat jy weer kanselleer."
       },
       "job": {
         "operation": "Voer 'n lêer in",
@@ -629,10 +629,10 @@
         "operation": "Laai rekening-passkeys",
         "deniedEffect": "Die passkey-lys is nie gelaai nie; gestoorde sleutels is nie verander nie.",
         "uncertainEffect": "Leafen kon nie die huidige passkey-lys bevestig nie.",
-        "stateCheckAction": "Verbind weer en herlaai die passkey-lys voordat jy 'n verandering aanbring."
+        "stateCheckAction": "Koppel weer en verfris die passkey-lys voordat jy ’n verandering aanbring."
       },
       "update": {
-        "operation": "Bestuur rekeningpasskeys",
+        "operation": "Bestuur rekening-passkeys",
         "deniedEffect": "Die bediener het nie die gestoorde passkeys verander nie.",
         "uncertainEffect": "Leafen kon nie bevestig of die passkey-verandering voltooi is nie.",
         "stateCheckAction": "Verfris die passkey-lys voordat jy weer probeer. Gaan jou toestel se sleutelbestuurder na as ’n nuwe sleutel geskep is maar nie hier gestoor is nie."
@@ -669,33 +669,35 @@
   },
   "correctable": {
     "currentPassword": "Die huidige wagwoord is verkeerd.",
-    "currentPasswordNext": "As jy dit vergeet het, meld af en herstel dit vanaf die aanmeldbladsy.",
+    "currentPasswordNext": "As jy dit vergeet het, meld af en stel dit vanaf die aanmeldbladsy terug.",
     "code": "Die kode is verkeerd of is reeds gebruik.",
-    "codeNext": "Voer die kode in wat jou verifikasiertoepassing nou wys.",
-    "twoStepUnreadable": "Hierdie bediener kan nie nou 2-stapkodes nagaan nie: sy instellingsleutel ontbreek of is nie die een waarmee hulle gestoor is nie.",
+    "codeNext": "Voer die kode in wat jou verifikasie-app nou wys.",
+    "twoStepUnreadable": "Hierdie bediener kan nie nou tweestapkodes nagaan nie: sy instellingsleutel ontbreek of is nie die een waarmee hulle gestoor is nie.",
     "twoStepUnreadableNext": "Meld aan met ’n herstelkode, of laat die bediener se administrateur weet — leafen lost-settings-key op die bediener sê wat om te doen.",
     "recoveryCode": "Die herstelkode is verkeerd of is reeds gebruik.",
     "recoveryCodeNext": "Voer ’n herstelkode in wat jy nog nie gebruik het nie.",
     "accountDeactivated": "Hierdie rekening is deur die bediener se administrateur gedeaktiveer.",
     "accountDeactivatedNext": "Vra die administrateur om dit weer te aktiveer.",
-    "organizationSSO": "Hierdie organisasie laat slegs aanmelding via enkele aanmelding (SSO) toe.",
+    "organizationSSO": "Hierdie organisasie laat slegs aanmelding deur enkelaanmelding (SSO) toe.",
     "organizationSSONext": "Meld in plaas daarvan met jou maatskappyrekening aan.",
     "organizationPasswordTwoStep": "Jou organisasie vereis aanmelding met ’n wagwoord en tweestapverifikasie, nie ’n toestelkode nie.",
     "organizationPasswordTwoStepNext": "Meld met jou e-pos en wagwoord aan; as jy nie ’n wagwoord het nie, vra ’n administrateur om ’n eenmalige wagwoord.",
     "deviceCode": "Die kode is verkeerd, is reeds gebruik, het verval, of die venster wat dit gewys het, is gesluit.",
     "deviceCodeNext": "Kry ’n nuwe kode en voer dit weer in.",
-    "setupCode": "Die opstellingskode is verkeerd.",
-    "setupCodeNext": "Maak weer die opstellingskakel oop wat die bediener gedruk het, of tik die kode in waarmee dit begin is.",
+    "setupCode": "Die opstelkode is verkeerd.",
+    "setupCodeNext": "Maak weer die opstelskakel oop wat die bediener gewys het, of tik die kode in waarmee dit begin is.",
     "setupCodeMissing": "Voer die opstelkode in.",
-    "setupCodeMissingNext": "As jy die opstelskakel oopmaak wat die bediener gedruk het, word dit ingevul; die kode waarmee die bediener begin is, werk ook.",
+    "setupCodeMissingNext": "As jy die opstelskakel oopmaak wat die bediener gewys het, word dit ingevul; die kode waarmee die bediener begin is, werk ook.",
     "sessionCapacity": "Hierdie rekening het sy toestelperk bereik.",
-    "sessionCapacityNext": "Meld in Instellings → Rekening → Toestelle ’n toestel wat jy nie meer gebruik nie af, en probeer dan weer.",
+    "sessionCapacityNext": "Meld op ’n toestel waar hierdie rekening nog aangemeld is, een af wat jy nie meer gebruik nie, in Instellings → Rekening → Toestelle, en probeer dan weer.",
     "signInEnded": "Hierdie aanmeldversoek het geëindig: dit het verval of die kode was te veel keer verkeerd.",
     "signInEndedNext": "Meld weer met jou e-pos en wagwoord aan.",
+    "loginEnded": "Die aanmelding is nie voltooi nie: dit het te lank geduur, of dit is al gebruik.",
+    "loginEndedNext": "Meld weer van voor af aan.",
     "emailNotVerified": "Hierdie rekening se e-pos is nog nie bevestig nie.",
     "emailNotVerifiedNext": "Maak die skakel in die e-pos wat jy ontvang het toe jy geregistreer het, oop en meld dan aan.",
     "registrationFailed": "Die rekening kon nie geskep word nie.",
-    "registrationFailedNext": "Probeer oor ’n oomblik weer. As dit aanhou misluk, laat weet hierdie bediener se administrateur."
+    "registrationFailedNext": "Probeer oor ’n oomblik weer. As dit aanhou misluk, laat hierdie bediener se administrateur weet."
   },
   "labels": {
     "reference": "Verwysing"
@@ -714,18 +716,18 @@
     "samlResponseInvalid": "Kon nie die antwoord op die maatskappyaanmelding verifieer nie.",
     "samlResponseInvalidNext": "Begin weer om aan te meld. As dit aanhou gebeur, vra jou organisasie se administrateur om die SAML-instellings na te gaan.",
     "samlConfigurationInvalid": "Die maatskappy-aanmeldinstellings van hierdie organisasie bevat 'n waarde wat nie gebruik kan word nie.",
-    "samlSettingsCheckNext": "Vra u organisasie se administrateur om die maatskappy-aanmeldinstellings na te gaan.",
+    "samlSettingsCheckNext": "Vra jou organisasie se administrateur om die maatskappy-aanmeldinstellings na te gaan.",
     "accountAlreadyExistsForEmailAddress": "Daar is reeds 'n rekening vir hierdie e-posadres.",
     "accountEmailCouldNotAdmittedFor": "Die rekening-e-pos kon nie gestuur word nie.",
     "administratorSettingsDoNotMeetServer": "Die administrateurinstellings voldoen nie aan die bediener se vereistes nie.",
     "administratorSettingsNotAvailableCurrentAccount": "Administrateurinstellings is nie vir die huidige rekening beskikbaar nie.",
     "anotherAdministratorAlreadyCompletedServerSetup": "'n Ander administrateur het reeds die bedieneropstelling voltooi.",
-    "anotherServerOperationTemporarilyLockedAccount": "'n Ander bedienerbewerking het rekeningberging tydelik gesluit.",
-    "anotherServerOperationTemporarilyLockedDatabase": "'n Ander bedienerbewerking het die databasis tydelik gesluit, so die uitvoer kon nie voortgaan nie.",
-    "anotherServerOperationTemporarilyLockedDlp": "'n Ander bedienerbewerking het DLP-beleidberging tydelik gesluit.",
-    "anotherServerOperationTemporarilyLockedFile": "'n Ander bedienerbewerking het lêerberging tydelik gesluit.",
-    "anotherServerOperationTemporarilyLockedPage": "'n Ander bedienerbewerking het die berging van bladsyinhoud tydelik gesluit.",
-    "anotherServerOperationTemporarilyLockedProduct": "'n Ander bedienerbewerking het produkberging tydelik gesluit.",
+    "anotherServerOperationTemporarilyLockedAccount": "’n Ander bedienerbewerking het rekeningberging tydelik vergrendel.",
+    "anotherServerOperationTemporarilyLockedDatabase": "’n Ander bedienerbewerking het die databasis tydelik vergrendel, so die uitvoer kon nie voortgaan nie.",
+    "anotherServerOperationTemporarilyLockedDlp": "’n Ander bedienerbewerking het DLP-beleidberging tydelik vergrendel.",
+    "anotherServerOperationTemporarilyLockedFile": "’n Ander bedienerbewerking het lêerberging tydelik vergrendel.",
+    "anotherServerOperationTemporarilyLockedPage": "’n Ander bedienerbewerking het die berging van bladsyinhoud tydelik vergrendel.",
+    "anotherServerOperationTemporarilyLockedProduct": "’n Ander bedienerbewerking het produkberging tydelik vergrendel.",
     "askOrganizationAdministratorToAllow": "Vra 'n organisasie-administrateur of die eienaar van die spanruimte om dit toe te laat.",
     "askServerAdministratorCheckEmailDelivery": "Vra die bedieneradministrateur om e-posaflewering na te gaan en probeer dan weer.",
     "backupArtifactNotCompleteYet": "Die rugsteunlêer is nog nie voltooi nie.",
@@ -739,11 +741,11 @@
     "checkCurrentServerSetupStateBefore": "Gaan die huidige toestand van die bedieneropstelling na voordat jy weer probeer.",
     "checkCurrentStateAndUseNew": "Gaan die huidige toestand na en begin net 'n nuwe rugsteun as jy een nodig het.",
     "checkEmailAndPassword": "Kontroleer die e-pos en wagwoord.",
-    "checkServerSecretStorageThenSave": "Kontroleer die bediener se geheimeberging en stoor dan dieselfde instellings weer.",
+    "checkServerSecretStorageThenSave": "Kontroleer waar die bediener sy geheime bêre en stoor dan dieselfde instellings weer.",
     "checkServerStateThenLoadSettings": "Kontroleer die bedienerstatus en laai dan die instellings weer.",
-    "createNewBackupAndInspectServer": "Skep 'n nuwe rugsteunkopie en ondersoek bedienerberging as die fout weer voorkom.",
+    "createNewBackupAndInspectServer": "Skep ’n nuwe rugsteun en ondersoek bedienerberging as die fout weer voorkom.",
     "currentAccountNotAuthorizedForOperation": "Die huidige rekening is nie vir hierdie bewerking gemagtig nie.",
-    "currentStateMustCheckedBeforeRetry": "Die huidige toestand moet nagegaan word voordat 'n herpoging as veilig beskou kan word.",
+    "currentStateMustCheckedBeforeRetry": "Die huidige toestand moet nagegaan word voordat dit as veilig beskou kan word om weer te probeer.",
     "currentStateMustCheckedBeforeRetrying": "Die huidige toestand moet nagegaan word voordat daar weer probeer word.",
     "dnsVerificationServiceTemporarilyUnavailable": "Die DNS-verifikasiediens is tydelik onbeskikbaar.",
     "doNotAssumeUnchangedRetrySafe": "Moenie aanneem dat weer probeer veilig is voordat bedienerberging herstel is nie.",
@@ -753,15 +755,15 @@
     "doNotRetryDirectRequestUnchanged": "Moenie hierdie oplaai net so weer probeer nie; gebruik hervatbare oplaai.",
     "doNotRetryDirectRequestUnchanged2": "Moenie hierdie oplaai net so weer probeer nie; gebruik hervatbare argiefoplaai.",
     "doNotRetrySetupRequestSign": "Moenie hierdie opstelversoek weer probeer nie; meld met die bestaande administrateurrekening aan.",
-    "doNotReuseInvalidArtifactCreate": "Moenie die ongeldige rugsteunlêer hergebruik nie; skep 'n nuwe rugsteunkopie.",
+    "doNotReuseInvalidArtifactCreate": "Moenie die ongeldige rugsteunlêer hergebruik nie; skep ’n nuwe rugsteun.",
     "doNotReuseLinkNewAction": "Moenie hierdie skakel hergebruik nie; 'n nuwe aksie is veilig.",
     "emailOrPasswordDidNotMatch": "Die e-pos of wagwoord het nie ooreengestem nie.",
     "externalSignInProviderCouldNot": "Die eksterne aanmeldverskaffer kon nie die versoek voltooi nie.",
     "fileLargerThanOneDirectUpload": "Hierdie lêer is te groot vir 'n enkele direkte oplaai.",
-    "formStorageTemporarilyLockedByAnother": "Vormberging is tydelik deur 'n ander bedienerbewerking gesluit.",
+    "formStorageTemporarilyLockedByAnother": "Vormberging is tydelik deur ’n ander bedienerbewerking vergrendel.",
     "leafenArchiveLargerThanOneDirect": "Hierdie Leafen-argief is te groot vir 'n enkele direkte invoer.",
-    "leafenDidNotReceiveServerResponse": "Leafen het nie 'n bedienerrespons ontvang nie.",
-    "leafenRebuildingOrganizationStorageUsageState": "Leafen is besig om die organisasie se berginggebruikstoestand te herbou.",
+    "leafenDidNotReceiveServerResponse": "Leafen het nie ’n antwoord van die bediener ontvang nie.",
+    "leafenRebuildingOrganizationStorageUsageState": "Leafen is besig om die organisasie se gegewens oor bergingsgebruik te herbou.",
     "leafenServiceCouldNotCompleteOperation": "Die Leafen-diens kon nie die bewerking voltooi nie.",
     "isolatedRecordNotAppliedYourRequested": "Die onvolledige rekord is opsy gesit, jou verandering is nie gestoor nie, en die bladsyinhoud is onveranderd.",
     "jobCannotRetriedStartReplacementExport": "Hierdie taak kan nie weer probeer word nie; begin 'n vervangende uitvoer.",
@@ -779,20 +781,23 @@
     "organizationDlpBlocksOperation": "Jou organisasie se dataverliesvoorkomingsbeleid blokkeer dit.",
     "takeOutTermOrAskAboutDlp": "Haal enige sensitiewe term uit en probeer weer, of vra 'n organisasieadministrateur as jy onseker is.",
     "organizationSettingsDoNotAllowOperation": "Die instellings van jou organisasie of spanruimte laat dit nie toe nie.",
-    "organizationStorageLimitWouldExceeded": "Die organisasie se bergingslimiet sal oorskry word.",
+    "organizationStorageLimitWouldExceeded": "Die organisasie se bergingsperk sal oorskry word.",
     "serverDiskAlmostFull": "Die bediener se skyf is amper vol.",
     "askServerAdministratorToFreeSpace": "Vra die bediener se administrateur om spasie vry te maak; dit werk weer sodra daar plek is.",
     "safeRetryOnceServerHasRoom": "Dit is veilig om dieselfde ding weer te probeer sodra die bediener plek het.",
+    "serverStoppedInThisStep": "Die bediener het drie keer tydens hierdie stap gestop, heel waarskynlik weens ’n tekort aan geheue.",
+    "askServerAdministratorForMoreMemory": "Vra die bediener se administrateur om dit meer geheue te gee; dit werk sodra die bediener meer het.",
+    "safeRetryOnceServerHasMoreMemory": "Dit is veilig om dieselfde ding weer te probeer sodra die bediener meer geheue het.",
     "serverDiskTooSmall": "Die bediener se skyf is te klein om dit te berg.",
     "askServerAdministratorForLargerDisk": "Vra die bediener se administrateur vir 'n groter skyf.",
-    "freeServerDiskOrMoveDataFolder": "Maak spasie op sy skyf vry, of skuif die datagids na 'n groter skyf; dit werk weer sodra daar plek is.",
-    "moveDataFolderToLargerDisk": "Skuif die datagids na 'n groter skyf.",
+    "freeServerDiskOrMoveDataFolder": "Maak spasie op sy skyf vry, of skuif die datavouer na ’n groter skyf; dit werk weer sodra daar plek is.",
+    "moveDataFolderToLargerDisk": "Skuif die datavouer na ’n groter skyf.",
     "railwayVolumeAlmostFull": "Die bediener se Railway-volume is amper vol.",
     "railwayVolumeTooSmall": "Die bediener se Railway-volume is te klein om dit te berg.",
     "growRailwayVolume": "Maak in die Railway-projek die volume oop wat aan die diens gekoppel is en kies Live Resize. Volumes groei op die Hobby- en Pro-planne; ’n volume op die Trial- of Free-plan bly op 0.5 GB.",
     "storedFilesDiskAway": "Die skyf waarop hierdie bediener lêers hou, is nie gekoppel nie.",
     "askServerAdministratorToConnectDisk": "Vra die bediener se administrateur om dit te koppel; dit werk weer sodra dit terug is.",
-    "connectStoredFilesDisk": "Koppel die skyf weer (berging in die bediener se datagids); dit werk weer sodra dit terug is.",
+    "connectStoredFilesDisk": "Koppel die skyf weer (berging in die bediener se datavouer); dit werk weer sodra dit terug is.",
     "readDoesNotChangeSavedData": "Hierdie leesbewerking verander nie gestoorde data nie, dus is dit veilig om weer te probeer.",
     "reloadCurrentBackupBeforeChoosingAnother": "Laai die huidige rugsteun weer voordat jy 'n ander aksie kies.",
     "reloadCurrentBackupStateBeforeContinuing": "Laai die huidige rugsteuntoestand weer voordat jy voortgaan.",
@@ -812,11 +817,11 @@
     "retrySameContentChangeNow": "Probeer dieselfde inhoudswysiging nou weer.",
     "changeTooLargeForOneChange": "Dit is te groot om alles op een slag te wysig. Een wysiging kan tot 64 MB bevat, teks ingesluit.",
     "pageKeepsWhatItHadBefore": "Die bladsy is soos dit voorheen was.",
-    "makeTheChangeInParts": "Doen dit in dele: verwyder eers die blokke binne 'n groot wissel of afdeling in dele, en plak lang teks in dele.",
+    "makeTheChangeInParts": "Doen dit in dele: vee eers die blokke in ’n groot invoubare lys of afdeling in dele uit, en plak lang teks in dele.",
     "sameSizeIsRefusedAgain": "Dieselfde grootte word weer verwerp; nadat dit verdeel is, is dit veilig om weer te probeer.",
-    "linkCannotBeKeptHere": "Hierdie verandering koppel 'n bladsy of blok wat nie hier gekoppel kan word nie.",
+    "linkCannotBeKeptHere": "Hierdie verandering skakel na ’n bladsy of blok waarna nie hier geskakel kan word nie.",
     "chooseAnotherPageOrRefresh": "Kies 'n ander bladsy, of herlaai die bladsy en probeer weer.",
-    "sameLinkIsRefusedAgain": "Om dieselfde item weer te koppel, word weer verwerp.",
+    "sameLinkIsRefusedAgain": "As jy weer na dieselfde item skakel, word dit weer verwerp.",
     "retrySameDomainVerificationAfterDns": "Probeer dieselfde domeinverifikasie weer nadat die DNS-verifikasiediens herstel het.",
     "retrySameFileOperationAfterOther": "Probeer dieselfde lêerbewerking weer nadat die ander bedienerbewerking klaar is.",
     "retrySameFileOperationAfterServer": "Probeer dieselfde lêerbewerking weer nadat bedienerberging herstel het.",
@@ -824,7 +829,7 @@
     "retrySameFormOperationAfterServer": "Probeer dieselfde vormbewerking weer nadat bedienerberging herstel het.",
     "retrySameOperationAfterOtherServer": "Probeer dieselfde bewerking weer nadat die ander bedienerbewerking klaar is.",
     "retrySameOperationAfterServerStorage": "Probeer dieselfde bewerking weer nadat bedienerberging herstel het.",
-    "returnSignInWithExistingAccount": "Gaan terug om met die bestaande rekening in te teken.",
+    "returnSignInWithExistingAccount": "Gaan terug om met die bestaande rekening aan te meld.",
     "reviewAndCorrectEnteredServerSettings": "Hersien en korrigeer die ingevoerde bedienerinstellings.",
     "reviewEnteredValuesAndCorrectHighlighted": "Hersien die ingevoerde waardes en korrigeer die gemerkte inligting.",
     "safeRetryAfterEmailDeliveryRestored": "Dit is veilig om weer te probeer nadat e-posaflewering herstel is.",
@@ -841,14 +846,14 @@
     "safeRetrySameFileOperationAfter2": "Dit is veilig om dieselfde lêerbewerking weer te probeer nadat berging herstel het.",
     "safeRetrySameFileOperationAfter3": "Dit is veilig om dieselfde lêerbewerking weer te probeer nadat die tydelike slot opgehef is.",
     "safeRetrySameFormOperationAfter": "Dit is veilig om dieselfde vormbewerking weer te probeer nadat berging herstel het.",
-    "safeRetrySameFormOperationAfter2": "Dit is veilig om dieselfde vormoperasie weer te probeer nadat die tydelike slot opgehef is.",
-    "safeRetrySameOperationAfterStorage": "Dit is veilig om dieselfde operasie weer te probeer nadat berging herstel het.",
-    "safeRetrySameOperationAfterTemporary": "Dit is veilig om dieselfde operasie weer te probeer nadat die tydelike slot opgehef is.",
-    "safeRetrySameSettingsAfterSecret": "Dit is veilig om dieselfde instellings te stoor nadat geheimeberging herstel het.",
+    "safeRetrySameFormOperationAfter2": "Dit is veilig om dieselfde vormbewerking weer te probeer nadat die tydelike slot opgehef is.",
+    "safeRetrySameOperationAfterStorage": "Dit is veilig om dieselfde bewerking weer te probeer nadat berging herstel het.",
+    "safeRetrySameOperationAfterTemporary": "Dit is veilig om dieselfde bewerking weer te probeer nadat die tydelike slot opgehef is.",
+    "safeRetrySameSettingsAfterSecret": "Dit is veilig om dieselfde instellings weer te probeer nadat die berging vir geheime herstel het.",
     "safeRetrySameSettingsSaveAfter": "Dit is veilig om dieselfde instellings weer te stoor nadat die ongeldige waardes reggestel is.",
     "safeRetryWithSameJobIdentifier": "Dit is veilig om dieselfde taak weer te probeer.",
     "safeRetryWithSameJobIdentity": "Dit is veilig om dieselfde taak weer te probeer.",
-    "safeSignInInsteadCreatingAnother": "Dit is veilig om in te teken in plaas daarvan om nog 'n rekening te skep.",
+    "safeSignInInsteadCreatingAnother": "Dit is veilig om aan te meld in plaas daarvan om nog ’n rekening te skep.",
     "safeStartNewProviderSignIn": "Dit is veilig om later 'n nuwe verskafferaanmelding te begin.",
     "safeTryAgainAfterCorrectingDetails": "Dit is veilig om weer te probeer nadat die besonderhede reggestel is.",
     "safeTryAgainAfterCorrectingInput": "Dit is veilig om weer te probeer nadat die invoer reggestel is.",
@@ -861,8 +866,8 @@
     "doItOnPrimary": "Doen dit op die primêre bediener.",
     "sameRequestIdentityCanRetriedSafely": "Dieselfde versoek kan ná 'n kort wagtyd veilig weer probeer word.",
     "saveSameDlpPolicyAgainAfter": "Stoor dieselfde DLP-beleid weer nadat bedienerberging herstel het.",
-    "saveSameDlpPolicyAgainAfter2": "Stoor dieselfde DLP-beleid weer nadat die ander bedieneroperasie klaar is.",
-    "serverAccountStorageTemporarilyUnavailable": "Die server se rekeningberging is tydelik onbeskikbaar.",
+    "saveSameDlpPolicyAgainAfter2": "Stoor dieselfde DLP-beleid weer nadat die ander bedienerbewerking klaar is.",
+    "serverAccountStorageTemporarilyUnavailable": "Die bediener se rekeningberging is tydelik onbeskikbaar.",
     "serverCannotCurrentlyConfirmResourceState": "Die bediener kan tans nie sy hulpbronstatus bevestig nie.",
     "serverCouldNotCompleteAdministratorSettings": "Die bediener kon nie die stoor van administrateurinstellings voltooi nie.",
     "serverCouldNotCompleteAdministratorSetup": "Die bediener kon nie die administrateuropstelversoek voltooi nie.",
@@ -881,9 +886,9 @@
     "serverStorageTemporarilyUnavailableSoDlp": "Bedienerberging is tydelik nie beskikbaar nie, so die DLP-beleid kon nie gestoor word nie.",
     "signInAttemptIdentifierAlreadyBelongs": "Hierdie aanmeldpoging is reeds met ander besonderhede gebruik.",
     "signInOrAccountActionLink": "Die skakel vir aanmelding of rekeningaksie is nie meer geldig nie.",
-    "signInWithAuthorizedAccountOr": "Teken in met 'n gemagtigde rekening of vra 'n administrateur vir toegang.",
-    "signInWithExistingAdministratorAccount": "Teken in met die bestaande administrateurrekening.",
-    "signInWithServerAdministratorAccount": "Teken in met 'n rekening van 'n bedieneradministrateur of vra 'n ander administrateur vir toegang.",
+    "signInWithAuthorizedAccountOr": "Meld aan met ’n gemagtigde rekening of vra ’n administrateur vir toegang.",
+    "signInWithExistingAdministratorAccount": "Meld aan met die bestaande administrateurrekening.",
+    "signInWithServerAdministratorAccount": "Meld aan met ’n rekening van ’n bedieneradministrateur of vra ’n ander administrateur vir toegang.",
     "startAccountActionAgainGetNew": "Begin die rekeningaksie weer om 'n nuwe skakel te kry.",
     "startReplacementExportFromLatestWorkspace": "Begin 'n vervangende uitvoer vanaf die nuutste werkruimte.",
     "storedBackupDidNotMatchVerified": "Die gestoorde rugsteun het nie met die geverifieerde lêer ooreengestem nie.",
@@ -906,44 +911,44 @@
     "waitForStorageReconciliationAdvanceThen": "Wag 'n oomblik tot berging bygekom het en probeer dan dieselfde bewerking weer.",
     "waitMomentBeforeTryingAgain": "Wag 'n oomblik en probeer dan weer.",
     "workspaceChangedWhileExportRunning": "Die werkruimte het verander terwyl die uitvoer aan die gang was.",
-    "youNotSignedInAndNo": "Jy was nie ingeteken nie, en geen rekeningdata is verander nie.",
-    "pageIsLocked": "Die bladsy is gesluit, so daar kan nie veranderinge aangebring word nie.",
-    "unlockPageThenTryAgain": "Ontsluit die bladsy vir jouself of vir almal vanuit die bladsymenu en probeer dan weer.",
-    "safeToRetryAfterUnlocking": "Dit is veilig om weer te probeer nadat die bladsy ontsluit is.",
-    "databaseIsLocked": "Die databasis is gesluit, daarom kan die eienskappe en aansigte daarvan nie verander word nie.",
-    "unlockDatabaseThenTryAgain": "Ontsluit die databasis vir jouself of vir almal via die Gesluit-knoppie en probeer dan weer.",
-    "databaseEditorsCanUnlock": "Slegs iemand wat die databasis kan redigeer, kan dit ontsluit.",
-    "safeToRetryAfterDatabaseUnlocked": "Dit is veilig om weer te probeer nadat die databasis ontsluit is.",
-    "rowMoveNeedsFullAccess": "Om dit te skuif, is volle toegang daartoe en redigeertoegang tot die bestemming nodig.",
+    "youNotSignedInAndNo": "Jy was nie aangemeld nie, en geen rekeningdata is verander nie.",
+    "pageIsLocked": "Die bladsy is vergrendel, so daar kan nie veranderinge aangebring word nie.",
+    "unlockPageThenTryAgain": "Ontgrendel die bladsy vir jouself of vir almal in die bladsykieslys en probeer dan weer.",
+    "safeToRetryAfterUnlocking": "Dit is veilig om weer te probeer nadat die bladsy ontgrendel is.",
+    "databaseIsLocked": "Die databasis is vergrendel, so die eienskappe en aansigte daarvan kan nie verander word nie.",
+    "unlockDatabaseThenTryAgain": "Ontgrendel die databasis vir jouself of vir almal met die knoppie “Op slot” en probeer dan weer.",
+    "databaseEditorsCanUnlock": "Slegs iemand wat die databasis kan wysig, kan dit ontgrendel.",
+    "safeToRetryAfterDatabaseUnlocked": "Dit is veilig om weer te probeer nadat die databasis ontgrendel is.",
+    "rowMoveNeedsFullAccess": "Om dit te skuif, is volle toegang daartoe en wysigtoegang tot die bestemming nodig.",
     "askFullAccessHolderToMoveIt": "Vra iemand met volle toegang om dit te skuif, of kies 'n plek wat jy kan wysig.",
     "rowMoveRefusedUntilAccess": "Om dit te skuif word weer geweier totdat jy daardie toegang het.",
     "otherWorkspaceCantMoveOrLink": "Dinge kan nie tussen werkruimtes geskuif of gekoppel word nie.",
     "makeItAnewInThatWorkspace": "Skep dit in daardie werkruimte en kopieer die inhoud daarheen. 'n Hele bladsy word daarheen geskuif of gekopieer vanuit Skuif na, deur die werkruimte te kies.",
     "otherWorkspaceRefusedAgain": "Om weer te probeer word om dieselfde rede geweier.",
-    "destinationReadOnly": "Die bladsy waarheen dit sou gaan, laat jou net sien of kommentaar lewer, so dit kan nie geredigeer word nie.",
-    "chooseEditablePlaceOrAskEdit": "Kies ’n plek wat jy kan redigeer, of vra redigeertoegang tot daardie bladsy.",
-    "destinationReadOnlyRefusedAgain": "Weer probeer word geweier totdat jy daardie bladsy kan redigeer.",
+    "destinationReadOnly": "Die bladsy waarheen dit sou gaan, laat jou net sien of kommentaar lewer, so dit kan nie gewysig word nie.",
+    "chooseEditablePlaceOrAskEdit": "Kies ’n plek wat jy kan wysig, of vra wysigtoegang tot daardie bladsy.",
+    "destinationReadOnlyRefusedAgain": "Weer probeer word geweier totdat jy daardie bladsy kan wysig.",
     "signInEndedForThisBrowser": "Hierdie blaaier se aanmelding het verval of is beëindig.",
     "signInEndedForThisApp": "Hierdie app se aanmelding het verval of is beëindig.",
-    "signInAgainToContinue": "Teken weer in om voort te gaan.",
-    "retryAfterSigningInAgain": "Probeer weer nadat jy weer ingeteken het.",
+    "signInAgainToContinue": "Meld weer aan om voort te gaan.",
+    "retryAfterSigningInAgain": "Probeer weer nadat jy weer aangemeld het.",
     "serverRestoredSinceDeviceCopies": "Hierdie bediener se data het verander, en hierdie toestel se kopieë is van voor die verandering.",
     "changeKeptOnThisDeviceOnly": "Die verandering is nie op die bediener gestoor nie; dit is net op hierdie toestel.",
-    "takeServerContentAnew": "Kies “Herlaai vanaf bediener” om die bediener se huidige inhoud te kry.",
+    "takeServerContentAnew": "Kies “Herlaai van bediener” om die bediener se huidige inhoud te kry.",
     "retryAfterTakingContentAnew": "Probeer weer nadat jy van die bediener herlaai het.",
-    "propertyUsedByViewOrDependency": "Hierdie eienskap kan nie nou verander word nie: dit is die titel, of dit is in Verwyderde eienskappe.",
+    "propertyUsedByViewOrDependency": "Hierdie eienskap kan nie nou verander word nie: dit is die titel, of dit is in Uitgeveegde eienskappe.",
     "changeWhatUsesPropertyFirst": "Herlaai die bladsy om die eienskap soos dit nou is te sien.",
-    "retryAfterChangingWhatUsesProperty": "Herstel eers 'n verwyderde eienskap om dit te kan verander.",
+    "retryAfterChangingWhatUsesProperty": "Herstel eers ’n uitgeveegde eienskap om dit te verander.",
     "workspaceAlreadyHasContentForArchive": "Hierdie werkruimte het reeds inhoud, so 'n Leafen-argief kan nie daarin geplaas word nie.",
-    "makeNewWorkspaceToImportArchive": "Skep 'n nuwe werkruimte en importeer hierdie argief daar.",
-    "retryInNewWorkspace": "Jy kan dit weer in 'n nuwe werkruimte importeer.",
-    "workspaceMoveLargerThanServerTakes": "Die nuwe bediener het die skuif se laaste stap geweier omdat dit groter is as wat hy aanvaar: die werkruimte het meer mense om te paar as wat een skuif kan dra.",
+    "makeNewWorkspaceToImportArchive": "Skep ’n nuwe werkruimte en voer hierdie argief daar in.",
+    "retryInNewWorkspace": "Jy kan dit weer in ’n nuwe werkruimte invoer.",
+    "workspaceMoveLargerThanServerTakes": "Die nuwe bediener het die skuif se laaste stap geweier omdat dit groter is as wat dit aanvaar: die werkruimte het meer mense om te paar as wat een skuif kan dra.",
     "askNewServerAboutMoveSize": "Die werkruimte bly hier soos dit was. Vra die persoon wat die nuwe bediener bestuur hoeveel ’n versoek daar mag bevat.",
     "sameMoveStopsAgain": "As jy dieselfde werkruimte weer skuif, stop dit by dieselfde stap.",
-    "importFileDoesNotFitFormat": "Die lêer pas nie by die formaat wat Leafen lees nie, so niks is geïmporteer nie.",
-    "exportFileAgainToImport": "Voer die lêer weer uit vanaf waar dit gemaak is, en importeer dan daardie lêer.",
-    "sameFileRefusedAgain": "Om dieselfde lêer weer te importeer sal nie werk nie.",
-    "pageBusyWithAnotherChange": "Hierdie bladsy is besig met 'n ander verandering, daarom kan dit vir 'n oomblik nie geredigeer word nie.",
+    "importFileDoesNotFitFormat": "Die lêer pas nie by die formaat wat Leafen lees nie, so niks is ingevoer nie.",
+    "exportFileAgainToImport": "Voer die lêer weer uit waar dit gemaak is, en voer dan daardie lêer in.",
+    "sameFileRefusedAgain": "Dit sal nie werk om dieselfde lêer weer in te voer nie.",
+    "pageBusyWithAnotherChange": "Hierdie bladsy is besig met ’n ander verandering, so dit kan vir ’n oomblik nie gewysig word nie.",
     "tryAgainOnceThatChangeIsDone": "Probeer weer sodra daardie verandering klaar is.",
     "importPageInTrash": "Die bladsy waarin dit gaan, is in die asblik, so niks is ingevoer nie.",
     "restorePageThenImportAgain": "Herstel die bladsy uit die asblik en voer dan weer in.",
@@ -955,12 +960,15 @@
     "tryAgainOnceRestored": "Weer probeer sal nie werk voordat die bladsy herstel is nie.",
     "databaseItemInTrashCantChange": "’n Databasisitem in die asblik kan nie verander word voordat dit herstel is nie.",
     "restoreDatabaseItemThenTryAgain": "Herstel die item uit die asblik en probeer dan weer.",
-    "lockChangedSince": "Die bladsy is intussen elders gesluit of oopgesluit, so die slotverandering wat hier gemaak is, is nie toegepas nie.",
+    "lockChangedSince": "Die bladsy is intussen elders vergrendel of ontgrendel, so die verandering wat hier aan die slot gemaak is, is nie toegepas nie.",
     "archiveChangedSince": "Die bladsy is intussen elders geargiveer of uit die argief gehaal, so die verandering wat hier gemaak is, is nie toegepas nie.",
     "placeChangedSince": "Die bladsy is intussen elders heen geskuif, so die skuif wat hier gemaak is, is nie toegepas nie.",
     "trashChangedSince": "Die bladsy is intussen elders na die asblik geskuif of herstel, so die verandering wat hier gemaak is, is nie toegepas nie.",
     "viewChangedSince": "Hierdie aansig is intussen uitgevee of dieselfde instelling is elders verander, so die verandering wat hier gemaak is, is nie toegepas nie.",
     "databaseItemGoneSince": "Hierdie databasisitem is intussen elders permanent uitgevee of vir jou gesluit, so die verandering wat hier gemaak is, is nie toegepas nie.",
+    "blockKindKept": "’n Blok wat in gesinkroniseerde kopieë gewys word, of een met ’n lêer of databasis daarin, sou daardie inhoud as ’n ander soort blok verloor, so dit is gelaat soos dit was.",
+    "addBlockBelowInstead": "As jy daar teks nodig het, voeg ’n nuwe blok daaronder by.",
+    "sameTurnIsRefusedAgain": "As jy dieselfde blok weer probeer, verander dit niks nie.",
     "changeAgainAsItStands": "Kyk hoe dit nou daar uitsien en verander dit weer as jy nog wil.",
     "tryAgainAsItStands": "Dit is veilig om dit weer te verander soos dit nou is.",
     "tryAgainOnceDatabaseItemRestored": "Weer probeer sal nie werk voordat die item herstel is nie.",
@@ -970,7 +978,7 @@
     "optionNameTaken": "Hierdie eienskap het reeds 'n opsie met daardie naam.",
     "useAnotherOptionName": "Gebruik 'n ander naam, of kies die opsie wat reeds daar is.",
     "optionsInUseLeftOut": "Hierdie verandering laat opsies weg wat bladsye gebruik.",
-    "keepOptionsOrDeleteOneByOne": "Hou daardie opsies, of verwyder hulle een vir een uit elke opsie se kieslys.",
+    "keepOptionsOrDeleteOneByOne": "Hou daardie opsies, of vee hulle een vir een uit in elke opsie se kieslys.",
     "optionsRefusedUntilKeptOrDeleted": "Om dit weer net so te probeer word om dieselfde rede geweier.",
     "providerEmailUnverified": "Die aanmeldverskaffer sê nie dat hierdie e-posadres geverifieer is nie.",
     "providerEmailUnverifiedNext": "Vra jou administrateur om die verskaffer dit as geverifieer te laat stuur, of om jou deur die maatskappygids by te voeg."

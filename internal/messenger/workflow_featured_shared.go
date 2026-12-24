@@ -11,12 +11,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A channel shared between organizations has one of each list of workflows,
-// as Slack's: its host keeps them. The workflows a copy's people put in
-// them are their own server's — kept in the copy's lists for them, and told
-// the host (featured.set, a list's name with it), which lists those people
-// of other organizations may run to everyone else in the channel, each
-// started at its own server.
+// A channel shared between organizations has one of each list of workflows: its
+// host keeps them. The workflows a copy's people put in them are their own
+// server's — kept in the copy's lists for them, and told the host
+// (featured.set, a list's name with it), which lists those people of other
+// organizations may run to everyone else in the channel, each started at its
+// own server.
 
 // tellListsHost tells a channel's host which of this server's workflows are
 // in the lists of the copy here, of those other organizations may run.
@@ -97,8 +97,8 @@ func (w *web) takeListElsewhere(ctx context.Context, data *store.Store, _ string
 // its own server's address, none of the asker's own server (its copy lists
 // those), and none for someone here whose workspace keeps its members to
 // its own.
-func (w *web) listedThere(ctx context.Context, me caller, channel store.Channel, list store.ChannelList) []map[string]any {
-	listed := []map[string]any{}
+func (w *web) listedThere(ctx context.Context, me caller, channel store.Channel, list store.ChannelList) []channelTriggerWire {
+	listed := []channelTriggerWire{}
 	if host, err := me.data.HostOf(ctx, channel.PK); err != nil || host != "" {
 		return listed
 	}
@@ -118,8 +118,8 @@ func (w *web) listedThere(ctx context.Context, me caller, channel store.Channel,
 		if one.Server == me.remote || at < 0 || !shared[at].Connected() {
 			continue
 		}
-		listed = append(listed, map[string]any{"id": one.Link, "title": one.Title, "workflow_id": one.Workflow, "description": one.About,
-			"origin": strings.TrimSuffix(shared[at].Address, strings.TrimSuffix(Prefix, "/"))})
+		listed = append(listed, channelTriggerWire{ID: one.Link, Title: one.Title, WorkflowID: one.Workflow, Description: one.About,
+			Origin: strings.TrimSuffix(shared[at].Address, strings.TrimSuffix(Prefix, "/"))})
 	}
 	return listed
 }
@@ -135,15 +135,21 @@ func (w *web) listedThere(ctx context.Context, me caller, channel store.Channel,
 // as the caller may run them. A host that keeps one list knows no
 // workflows.bookmarks.list and answers the featured one without the list's
 // name: its one list is the bookmarked one.
-func (w *web) hostListed(ctx context.Context, me caller, host store.RemoteServer, list store.ChannelList, channel string) ([]map[string]any, error) {
-	ask := func(list store.ChannelList) ([]map[string]any, bool, error) {
-		answer, err := w.askWorkflowKeeper(ctx, me, host, listMethods[list][0]+".list", map[string]any{"channel_ids": channel, "list": string(list)})
+func (w *web) hostListed(ctx context.Context, me caller, host store.RemoteServer, list store.ChannelList, channel string) ([]channelTriggerWire, error) {
+	ask := func(list store.ChannelList) ([]channelTriggerWire, bool, error) {
+		answer, err := w.askWorkflowKeeper(ctx, me, host, listMethods[list].methods["list"], map[string]any{"channel_ids": channel, "list": string(list)})
 		if err != nil {
 			return nil, false, err
 		}
-		triggers := []map[string]any{}
-		for _, one := range objects(answer[listMethods[list][1]]) {
-			triggers = append(triggers, objects(one["triggers"])...)
+		// Read as the contract's lists: what else the host says of them is
+		// not passed on.
+		lists := []channelWorkflowsWire{}
+		if raw, err := json.Marshal(answer[listMethods[list].key]); err == nil {
+			_ = json.Unmarshal(raw, &lists)
+		}
+		triggers := []channelTriggerWire{}
+		for _, one := range lists {
+			triggers = append(triggers, one.Triggers...)
 		}
 		return triggers, mcpArg(answer, "list") == string(list), nil
 	}
@@ -163,7 +169,7 @@ func (w *web) hostListed(ctx context.Context, me caller, host store.RemoteServer
 // listedElsewhere adds to the workflows in one of a copied channel's lists
 // those its host has there that the caller may run, each at its origin.
 func (w *web) listedElsewhere(list store.ChannelList) func(context.Context, *slackapi.Call) (slackapi.Result, bool, error) {
-	key := listMethods[list][1]
+	key := listMethods[list].key
 	return func(ctx context.Context, call *slackapi.Call) (slackapi.Result, bool, error) {
 		if _, within := call.As.(caller); within {
 			return nil, false, nil
@@ -189,20 +195,19 @@ func (w *web) listedElsewhere(list store.ChannelList) func(context.Context, *sla
 			return nil, true, err
 		}
 		theirs, err := w.hostListed(ctx, me, host, list, channel.ID)
-		listed, _ := answer[key].([]map[string]any)
+		listed, _ := answer[key].([]channelWorkflowsWire)
 		if err != nil || len(listed) != 1 {
 			// What the host can't say now leaves the channel's own.
 			return answer, true, nil
 		}
 		origin := strings.TrimSuffix(host.Address, strings.TrimSuffix(Prefix, "/"))
-		mine, _ := listed[0]["triggers"].([]map[string]any)
-		for _, trigger := range theirs {
+		for at := range theirs {
 			// Another copy's is at its own server.
-			if mcpArg(trigger, "origin") == "" {
-				trigger["origin"] = origin
+			if theirs[at].Origin == "" {
+				theirs[at].Origin = origin
 			}
 		}
-		listed[0]["triggers"] = append(append([]map[string]any{}, theirs...), mine...)
+		listed[0].Triggers = append(append([]channelTriggerWire{}, theirs...), listed[0].Triggers...)
 		return answer, true, nil
 	}
 }

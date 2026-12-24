@@ -3,10 +3,10 @@
   "menu": {
     "app": {
       "about": "Om Leafen",
-      "preferences": "Inställningar…",
+      "preferences": "Inställningar …",
       "restartToUpdate": "Starta om för att tillämpa uppdateringen",
-      "checkForUpdates": "Sök efter uppdateringar…",
-      "downloadingUpdate": "Laddar ned uppdatering ({{percent}} %)",
+      "checkForUpdates": "Sök efter uppdateringar …",
+      "downloadingUpdate": "Laddar ner uppdatering ({{percent}} %)",
       "services": "Tjänster",
       "hide": "Dölj Leafen",
       "hideOthers": "Dölj övriga",
@@ -14,20 +14,20 @@
       "quit": "Avsluta"
     },
     "file": {
-      "title": "Fil",
+      "title": "Arkiv",
       "newTab": "Ny flik",
       "reopenTab": "Öppna stängd flik igen",
       "closeTab": "Stäng flik",
       "closeWindow": "Stäng fönster",
       "switchService": "Växla tjänst",
       "openOnWeb": "Öppna på webben",
-      "print": "Skriv ut…"
+      "print": "Skriv ut …"
     },
     "edit": {
       "title": "Redigera",
       "undo": "Ångra",
       "redo": "Gör om",
-      "cut": "Klipp",
+      "cut": "Klipp ut",
       "copy": "Kopiera",
       "paste": "Klistra in",
       "pasteAndMatchStyle": "Klistra in och matcha stil",
@@ -50,7 +50,7 @@
     "history": {
       "title": "Historik",
       "back": "Tillbaka",
-      "forward": "Nästa"
+      "forward": "Framåt"
     },
     "window": {
       "title": "Fönster",
@@ -75,22 +75,22 @@
     "noConnection": "Det gick inte att nå uppdateringsservern. Kontrollera internetanslutningen och försök igen lite senare.",
     "checkFailed": "Det gick inte att söka efter en ny version. Uppdateringsservern skickade inget svar som den här appen kan använda. Försök igen om en stund.",
     "latest": "Den här kopian av Leafen är den nyaste versionen.",
-    "downloading": "En nyare version av Leafen laddas ner i bakgrunden. När den är klar erbjuder appmenyn att starta om i den.",
+    "downloading": "En nyare version av Leafen laddas ner i bakgrunden. När den är klar kan du starta om till den från appmenyn.",
     "moveToApplications": "Leafen som öppnats från sin skivavbild eller från platsen där den laddades ner kan inte uppdatera sig själv. Flytta den till mappen Program och öppna den igen.",
     "insideZip": "Leafen som öppnats inifrån sin zip-fil kan inte uppdatera sig själv. Extrahera zip-filen och öppna sedan Leafen från den extraherade mappen.",
     "folderLocked": "Den här användaren kan inte ändra mappen som Leafen ligger i, så appen kan inte uppdatera sig själv. Ladda ner den nya versionen och ersätt Leafen i Program med den.",
-    "folderLockedWindows": "Den här användaren kan inte ändra mappen som Leafen ligger i, så appen kan inte uppdatera sig själv. Ladda ner den nya zip-filen och sätt dess mapp i stället för Leafens.",
-    "byHand": "En nyare version av Leafen har kommit ut. Hämta den från nedladdningssidan och installera den.",
+    "folderLockedWindows": "Den här användaren kan inte ändra mappen som Leafen ligger i, så appen kan inte uppdatera sig själv. Ladda ner den nya zip-filen och ersätt Leafens mapp med mappen i den.",
+    "byHand": "En nyare version av Leafen har kommit. Hämta den från nedladdningssidan och installera den.",
     "openDownload": "Öppna nedladdningssidan"
   },
   "tray": {
-    "serving": "Visar den här arbetsytan",
+    "serving": "Tillhandahåller den här arbetsytan",
     "open": "Öppna Leafen",
-    "toggleCommandSearch": "Växla kommandosökning",
-    "changeCommandSearchKey": "Ändra snabbkommando för kommandosökning",
-    "menuBarIcon": "Visa Leafen i menyfältet",
+    "toggleCommandSearch": "Visa/dölj kommandosök",
+    "changeCommandSearchKey": "Ändra kortkommando för kommandosök",
+    "menuBarIcon": "Visa Leafen i menyraden",
     "quit": "Avsluta Leafen",
-    "launch": "Öppna inställningar",
+    "launch": "Startinställningar",
     "openAtLogin": "Öppna Leafen vid inloggning",
     "quickSearch": "Aktivera snabbsökning",
     "keepInBackground": "Behåll i bakgrunden",
@@ -105,9 +105,9 @@
   "text": {
     "menu": "Textmeny",
     "addToDictionary": "Lägg till i ordlista",
-    "disableSpellCheck": "Inaktivera stavningskontroll",
-    "enableSpellCheck": "Aktivera stavningskontroll",
-    "openLinkInBrowser": "Öppna länk i webbläsaren",
+    "disableSpellCheck": "Stäng av rättstavning",
+    "enableSpellCheck": "Slå på rättstavning",
+    "openLinkInBrowser": "Öppna länk i webbläsare",
     "copyEmail": "Kopiera e-postadress",
     "copyLink": "Kopiera länk",
     "copyImage": "Kopiera bild",
@@ -132,8 +132,13 @@
     "useMicrophone": "Tillåter du att {{site}} använder din mikrofon?",
     "useCameraAndMicrophone": "Tillåter du att {{site}} använder din kamera och mikrofon?",
     "shareScreen": "Tillåter du att {{site}} delar din skärm?",
+    "useLocation": "Tillåter du att {{site}} använder din plats?",
     "allow": "Tillåt",
-    "dontAllow": "Tillåt inte"
+    "dontAllow": "Tillåt inte",
+    "notOnWebYet": "Det här kan inte öppnas på webben än",
+    "notOnWebYetWhy": "Det går att öppna när servern har allt du har ändrat i den här fliken. Försök igen om en stund.",
+    "tryAgain": "Försök igen",
+    "cancel": "Avbryt"
   },
   "fatal": {
     "windowFailed": "Det gick inte att öppna Leafens fönster: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen använder bara din plats när du väljer Aktuell plats för en plats.",
     "camera": "Leafen använder bara kameran när du väljer att skanna en servers QR-kod.",
-    "microphone": "Leafen använder mikrofonen bara när skärmen du använder ber om det, till exempel ett klipp eller en överläggning i meddelandetjänsten, eller en app som spelar in ljud.",
-    "computerCamera": "Leafen använder kameran bara när skärmen du använder ber om det, till exempel ett videoklipp eller en överläggning i meddelandetjänsten, eller en app som använder kameran."
+    "microphone": "Leafen använder mikrofonen bara när skärmen du använder ber om det, till exempel för ett klipp eller ett samtal i Messenger, eller en app som spelar in ljud.",
+    "computerCamera": "Leafen använder kameran bara när skärmen du använder ber om det, till exempel för ett videoklipp eller ett samtal i Messenger, eller en app som använder kameran."
   },
   "phonePush": {
     "newNotice": "Ny avisering"

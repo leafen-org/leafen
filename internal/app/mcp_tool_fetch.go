@@ -32,7 +32,7 @@ func fetchMCPNotionObject(
 	includeDiscussions bool,
 ) (*mcp.CallToolResult, notionMCPFetchOutput, error) {
 	// A database's address names it after its page, at its block.
-	if databaseID, ok := mcpDatabaseLinkID(rawID); ok && mcpDatabaseContainerExistsToRead(app, databaseID) {
+	if databaseID, ok := mcpDatabaseLinkID(rawID); ok && (mcpDatabaseContainerExistsToRead(app, databaseID) || mcpDeletedDatabaseID(app, databaseID) != "") {
 		return fetchMCPDatabaseContainer(ctx, app, databaseID)
 	}
 	// The page Markdown's specification, which the page tools point to (notion_page_markdown_spec.go).
@@ -101,6 +101,10 @@ func fetchMCPNotionObject(
 	// left as it turned inline.
 	if containerID := mcpPageAddressDatabaseContainer(app, rawID); containerID != "" {
 		return fetchMCPDatabaseContainer(ctx, app, containerID)
+	}
+	// An inline database whose block left its page, which the trash keeps (mcp_fetch_deleted_database.go).
+	if deletedID := mcpDeletedDatabaseID(app, rawID); deletedID != "" {
+		return fetchMCPDatabaseContainer(ctx, app, deletedID)
 	}
 	// A block by its own ID, as an ancestor-path names one (mcp_fetch_block.go).
 	if block, found := mcpBlockNamed(app, rawID); found {
@@ -189,7 +193,7 @@ func fetchMCPNotionObject(
 		}
 		// Its data source's table follows it, as Notion's fetch gives a
 		// database page, but short (mcp_parent_schema_text.go).
-		if err == nil && !isDatabaseTemplatePageRecord(record) {
+		if err == nil && !isDatabaseTemplatePageRecord(record) && !mcpSchemaShownAlready(ctx, row.DataSourceID) {
 			schema, err = mcpParentSchemaText(app, authority, row.DataSourceID)
 		}
 		if err != nil {
@@ -201,7 +205,7 @@ func fetchMCPNotionObject(
 	// page reads as the screen calls it, a row by its database's word for
 	// its untitled rows (mcp_untitled_names.go).
 	title, emoji := mcpTitleAsShown(app, authority, record.GetString("workspace"), record.Id, page.Title), ""
-	title = mcpNamedOr(title, mcpUntitledPageName(app, authority.PrincipalID, record))
+	title = mcpNamedOr(title, mcpUntitledPageName(app, mcpReaderCloser(app, authority), authority.PrincipalID, record))
 	if icon != nil && *icon != nil && (*icon)["type"] == "emoji" {
 		emoji, _ = (*icon)["emoji"].(string)
 		title = strings.TrimSpace(emoji + " " + title)

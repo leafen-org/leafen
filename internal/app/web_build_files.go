@@ -15,6 +15,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/webscreens"
 	"leafen.org/leafen/web"
 )
@@ -83,7 +84,7 @@ func serveWebBuildFile(request *core.RequestEvent, serve func(*core.RequestEvent
 	}
 	// zstd where the browser takes it and the file is kept so (web_build_zstd.go), else gzip.
 	coding, compressed, known := "zstd", webBuildZstd(request.Request, name, info), true
-	if compressed == nil && acceptsGzip(request.Request) {
+	if compressed == nil && appframe.AcceptsGzip(request.Request) {
 		coding = "gzip"
 		compressed, known = webBuildGzipKept(name, info)
 	}
@@ -167,16 +168,6 @@ func keepWebBuildGzip(name string, info fs.FileInfo, size int, gzipped []byte) [
 	}
 	webBuildGzipped.Store(name, webBuildGzippedFile{size: info.Size(), modified: info.ModTime(), compressed: compressed})
 	return compressed
-}
-
-func acceptsGzip(request *http.Request) bool {
-	for _, part := range strings.Split(request.Header.Get("Accept-Encoding"), ",") {
-		coding, quality, _ := strings.Cut(strings.TrimSpace(part), ";")
-		if strings.EqualFold(strings.TrimSpace(coding), "gzip") && strings.ReplaceAll(strings.TrimSpace(quality), " ", "") != "q=0" {
-			return true
-		}
-	}
-	return false
 }
 
 // webDocumentRequest says whether a request is a browser opening a page:

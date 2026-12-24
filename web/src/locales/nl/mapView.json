@@ -1,7 +1,7 @@
 {
   "addPin": "Modus voor toevoegen van pins inschakelen",
   "cancelAddPin": "Modus voor toevoegen van pins annuleren",
-  "roleDescription": "Kaart",
+  "roleDescription": "kaart",
   "zoomIn": "Inzoomen",
   "zoomOut": "Uitzoomen",
   "pinLimit_one": "Eerste {{shown}} van {{count}} plaats weergegeven",

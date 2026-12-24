@@ -45,12 +45,12 @@
       "zoomIn": "Zoom inn",
       "zoomOut": "Zoom ut",
       "actualSize": "Faktisk størrelse",
-      "fullScreen": "Slå av/på fullskjerm"
+      "fullScreen": "Slå fullskjerm av/på"
     },
     "history": {
       "title": "Historikk",
       "back": "Tilbake",
-      "forward": "Framover"
+      "forward": "Fremover"
     },
     "window": {
       "title": "Vindu",
@@ -72,7 +72,7 @@
     }
   },
   "update": {
-    "noConnection": "Kunne ikke nå oppdateringsserveren. Sjekk internettforbindelsen og prøv igjen litt senere.",
+    "noConnection": "Kunne ikke nå oppdateringsserveren. Sjekk internettforbindelsen og prøv på nytt litt senere.",
     "checkFailed": "Kunne ikke sjekke etter en ny versjon. Oppdateringsserveren sendte ikke et svar denne appen kan bruke. Prøv på nytt om litt.",
     "latest": "Denne utgaven av Leafen er den nyeste versjonen.",
     "downloading": "En nyere versjon av Leafen lastes ned i bakgrunnen. Når den er klar, tilbyr appmenyen å starte på nytt med den.",
@@ -84,16 +84,16 @@
     "openDownload": "Åpne nedlastingssiden"
   },
   "tray": {
-    "serving": "Betjener arbeidsområdet",
+    "serving": "Tilgjengelig for andre enheter",
     "open": "Åpne Leafen",
     "toggleCommandSearch": "Vis/skjul kommandosøk",
     "changeCommandSearchKey": "Endre hurtigtast for kommandosøk",
-    "menuBarIcon": "Vis Leafen i statusfeltet",
+    "menuBarIcon": "Vis Leafen i menylinjen",
     "quit": "Avslutt Leafen",
-    "launch": "Åpne innstillinger",
-    "openAtLogin": "Åpne Leafen ved pålogging",
+    "launch": "Oppstartsinnstillinger",
+    "openAtLogin": "Åpne Leafen ved innlogging",
     "quickSearch": "Aktiver hurtigsøk",
-    "keepInBackground": "Hold i bakgrunnen",
+    "keepInBackground": "Fortsett i bakgrunnen",
     "showImmediately": "Vis umiddelbart"
   },
   "caption": {
@@ -105,9 +105,9 @@
   "text": {
     "menu": "Tekstmeny",
     "addToDictionary": "Legg til i ordboken",
-    "disableSpellCheck": "Deaktiver stavekontroll",
-    "enableSpellCheck": "Aktiver stavekontroll",
-    "openLinkInBrowser": "Åpne lenken i nettleseren",
+    "disableSpellCheck": "Slå av stavekontroll",
+    "enableSpellCheck": "Slå på stavekontroll",
+    "openLinkInBrowser": "Åpne lenke i nettleser",
     "copyEmail": "Kopier e-postadresse",
     "copyLink": "Kopier lenke",
     "copyImage": "Kopier bilde",
@@ -132,8 +132,13 @@
     "useMicrophone": "Vil du tillate at {{site}} bruker mikrofonen din?",
     "useCameraAndMicrophone": "Vil du tillate at {{site}} bruker kameraet og mikrofonen din?",
     "shareScreen": "Vil du tillate at {{site}} deler skjermen din?",
+    "useLocation": "Vil du tillate at {{site}} bruker posisjonen din?",
     "allow": "Tillat",
-    "dontAllow": "Ikke tillat"
+    "dontAllow": "Ikke tillat",
+    "notOnWebYet": "Dette kan ikke åpnes på nettet ennå",
+    "notOnWebYetWhy": "Siden åpnes når serveren har alt du endret i denne fanen. Prøv på nytt om litt.",
+    "tryAgain": "Prøv på nytt",
+    "cancel": "Avbryt"
   },
   "fatal": {
     "windowFailed": "Leafen kunne ikke åpne vinduet: {{error}}",
@@ -147,10 +152,10 @@
     "openInstallGuide": "Åpne installasjonsveiledning"
   },
   "systemAsk": {
-    "location": "Leafen bruker posisjonen din bare når du velger Gjeldende sted for et sted.",
+    "location": "Leafen bruker posisjonen din bare når du velger «Min posisjon» for et sted.",
     "camera": "Leafen bruker kameraet bare når du velger å skanne QR-koden til en server.",
-    "microphone": "Leafen bruker mikrofonen bare når skjermen du bruker ber om det, for eksempel et klipp eller en samling i meldingstjenesten, eller en app som tar opp lyd.",
-    "computerCamera": "Leafen bruker kameraet bare når skjermen du bruker ber om det, for eksempel et videoklipp eller en samling i meldingstjenesten, eller en app som bruker kameraet."
+    "microphone": "Leafen bruker mikrofonen bare når skjermen du bruker, ber om det, for eksempel et klipp eller et anrop i meldingstjenesten, eller en app som tar opp lyd.",
+    "computerCamera": "Leafen bruker kameraet bare når skjermen du bruker, ber om det, for eksempel et videoklipp eller et anrop i meldingstjenesten, eller en app som bruker kameraet."
   },
   "phonePush": {
     "newNotice": "Nytt varsel"

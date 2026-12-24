@@ -3,8 +3,8 @@
   "relationUnavailable": "Relationselementer utilgængelige",
   "unavailable": "Utilgængelig",
   "checkbox": {
-    "checked": "Kontrolleret",
-    "unchecked": "Ikke kontrolleret"
+    "checked": "Afkrydset",
+    "unchecked": "Uafkrydset"
   },
   "openRelation": "Åbn {{title}}",
   "openOrDownloadFile": "Åbn eller download {{name}}",

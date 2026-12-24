@@ -7,6 +7,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // Taking an app off the server (docs/app-platform.md 6): an administrator
@@ -103,7 +105,7 @@ func removeApp(app core.App, installID, mode, actorID string) error {
 				// Its owner's and members' open workspace menus read it again
 				// and show it as one of their workspaces, on every screen,
 				// without a reload.
-				noteWorkspaceLookChangedAfterCommit(tx, workspace.WorkspaceID)
+				noteWorkspaceLookChangedAfterCommit(tx)
 			}
 			if err := retireAppAccounts(tx, workspaces); err != nil {
 				return err
@@ -116,7 +118,7 @@ func removeApp(app core.App, installID, mode, actorID string) error {
 	case appRemoveTrash:
 		return trashApp(app, installID, actorID, nil)
 	}
-	return refuse(errAppInputInvalid, "mode is %s or %s, not %q: the app has data in %d workspaces", appRemoveKeep, appRemoveTrash, mode, len(workspaces))
+	return refuse(errAppInputInvalid, "mode is %s or %s, not %q: the app has data in %s", appRemoveKeep, appRemoveTrash, mode, countwords.Of(len(workspaces), "workspace", "workspaces"))
 }
 
 // trashApp stops the app and moves it and its data to the trash, or, under a
@@ -255,7 +257,7 @@ func purgeTrashedApp(app core.App, invalidator workspaceRoomInvalidator, install
 	if unfinished {
 		return nil
 	}
-	return removeAppInstall(app, installID, "leafen-app-trash")
+	return removeAppInstall(app, installID, appTrashActor)
 }
 
 // purgeAppWorkspace deletes an app's workspace for good as the app's

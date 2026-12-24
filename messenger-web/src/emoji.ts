@@ -1,8 +1,8 @@
-// The messenger's emoji, by Slack's short names (emoji.generated.json, made
-// by scripts/generate-emoji.mjs from iamcal's emoji-datasource): each name's
-// character, the picker's categories, finding by name, the ones the reader
-// uses most, and skin tones (the reader's, and an emoji's character and name
-// in one).
+// The messenger's emoji, by their short names (emoji.generated.json, made by
+// scripts/generate-emoji.mjs from iamcal's emoji-datasource): each name's
+// character, the picker's categories, finding by name, the ones the reader uses
+// most, and skin tones (the reader's, and an emoji's character and name in
+// one).
 import { useSyncExternalStore } from "react";
 
 import { act } from "./act";
@@ -94,7 +94,7 @@ export const useEmojiNames = () =>
   useSyncExternalStore((heard: () => void) => (localHeard.add(heard), () => void localHeard.delete(heard)), () => localVersion);
 
 /** An emoji's name as the screen says it: in its language where it has one
- * ("_" between words, as Slack's; spaced, for a sentence). */
+ * ("_" between words, or spaced, for a sentence). */
 export function emojiTitle(name: string, spaced = false): string {
   const bare = name.split("::")[0]!;
   const named = local?.names[emojiNamed(bare)?.name ?? bare] ?? bare;
@@ -109,13 +109,18 @@ export function emojiNamed(name: string): Emoji | undefined {
 
 /** The words an emoji is found by: its names, and in the screen's language
  * its name there and the words for it. */
-const foundBy = (emoji: Emoji): string[] =>
+export const foundBy = (emoji: Emoji): string[] =>
   local?.names[emoji.name] ? [...emoji.names, local.names[emoji.name]!, ...(local.words[emoji.name] ?? [])] : emoji.names;
 
-/** The name of an emoji the words found it by. */
-export function matchedName(emoji: Emoji, words: string): string {
-  const wanted = words.trim().toLowerCase().replace(/^:|:$/g, "");
-  return emoji.names.find((name) => name.startsWith(wanted)) ?? emoji.names.find((name) => name.includes(wanted)) ?? emoji.name;
+/** An emoji's name in the screen's language, where it has one. */
+export const localEmojiName = (name: string): string | undefined => local?.names[name];
+
+/** An emoji by a name as typed: any of its own, or the one the screen's language gives it. */
+export function emojiCalled(name: string): Emoji | undefined {
+  const own = emojiNamed(name);
+  if (own || !local) return own;
+  const found = Object.entries(local.names).find(([, here]) => here === name);
+  return found && emojiNamed(found[0]);
 }
 
 /** Emoji whose names hold the words: those a name starts with them first,
@@ -138,10 +143,10 @@ export function findEmoji(words: string, limit = 120): Emoji[] {
 }
 
 const USED = "emoji-used";
-// What Slack's picker shows as frequently used before one has used any.
+// What the picker shows as frequently used before one has used any.
 const FIRST_USED = ["white_check_mark", "slightly_smiling_face", "heart", "+1", "100"];
 
-/** The reader's most used emoji, Slack's five until they use some. */
+/** The reader's most used emoji, five to begin with until they use some. */
 export function frequentlyUsed(): Emoji[] {
   const used = Object.entries(keptJSON<Record<string, number>>(USED, {}))
     .sort((a, b) => b[1] - a[1])
@@ -158,7 +163,7 @@ export function noteUsed(name: string) {
 }
 
 // The emoji that take one skin tone (all but those of two people), from the
-// data; Slack's tones are skin-tone-2 … skin-tone-6, 1 none.
+// data; the Web API's tones are skin-tone-2 … skin-tone-6, 1 none.
 const SKIN = new Set<string>(catalog.skin as string[]);
 export const TONES = [1, 2, 3, 4, 5, 6];
 
@@ -171,12 +176,12 @@ export function tonedChar(emoji: Emoji, tone: number): string {
   return first + String.fromCodePoint(0x1f3fb + tone - 2) + rest.join("");
 }
 
-/** An emoji's Slack name in a skin tone ("wave::skin-tone-3"), or its own. */
+/** An emoji's short name in a skin tone ("wave::skin-tone-3"), or its own. */
 export function tonedName(emoji: Emoji, tone: number): string {
   return tone >= 2 && SKIN.has(emoji.char) ? `${emoji.name}::skin-tone-${tone}` : emoji.name;
 }
 
-/** The character a Slack emoji name stands for, its skin tone worn. */
+/** The character an emoji's short name stands for, its skin tone worn. */
 export function emojiChar(name: string): string | undefined {
   const [base, skin] = name.split("::");
   const emoji = BY_NAME.get(standsFor(base!) ?? base!);

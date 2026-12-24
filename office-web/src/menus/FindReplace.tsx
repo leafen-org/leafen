@@ -1,14 +1,16 @@
-// Edit › Find and replace, as the original's window: a document's and a
-// presentation's — what is sought with where the match shown is of how many,
-// what it becomes, how it matches, and Replace, Replace all, Previous and
-// Next —, and a spreadsheet's, which finds a cell at a time in all the
-// sheets, the one shown or the cells picked. Only what the engine can do is
-// offered (a presentation finds no regular expressions; none ignores accents).
+// The window of Edit › Find and replace: a document's and a presentation's —
+// what is sought with where the match shown is of how many, what it becomes,
+// how it matches, and Replace, Replace all, Previous and Next —, and a
+// spreadsheet's, which finds a cell at a time in all the sheets, the one shown
+// or the cells picked. Only what the engine can do is offered: a presentation
+// finds no regular expressions.
 import { useEffect, useRef, useState } from "react";
 import { CaretDownIcon, CloseIcon } from "@leafen/shared-web/icons";
 import type { Control } from "../engineCalls";
 import { t, type MessageKey } from "../i18n";
-import { matchesIn, replaceMatch, showMatch, stepped, type Matches } from "./matches";
+import { asOne } from "../pageEngine";
+import { matchesIn, replaceMatch, replaceMatches, showMatch, stepped, type How, type Matches } from "./matches";
+import { wordsRead } from "./wordsRead";
 
 type Kind = "docx" | "xlsx" | "pptx";
 
@@ -21,13 +23,15 @@ function TextFindReplace({ kind, control, initial, onClose }: { kind: "docx" | "
   const [into, setInto] = useState("");
   const [matchCase, setMatchCase] = useState(false);
   const [regex, setRegex] = useState(false);
+  // Letters with a mark found for those without, till the person says otherwise.
+  const [ignoreAccents, setIgnoreAccents] = useState(true);
   const [count, setCount] = useState(0);
   const [at, setAt] = useState(0);
   /** What was found and which is shown, as presses after one another count from them before the page has drawn them. */
   const shown = useRef<{ matches: Matches | null; at: number }>({ matches: null, at: 0 });
   const doing = useRef<Promise<unknown>>(Promise.resolve());
   const field = useRef<HTMLInputElement>(null);
-  const how = kind === "docx" ? { matchCase, regex } : { matchCase };
+  const how: How = kind === "docx" ? { matchCase, regex, ignoreAccents } : { matchCase, ignoreAccents };
   const say = (matches: Matches | null, to: number) => {
     shown.current = { matches, at: to };
     setCount(matches?.count ?? 0);
@@ -46,7 +50,7 @@ function TextFindReplace({ kind, control, initial, onClose }: { kind: "docx" | "
     return () => window.clearTimeout(soon);
     // A search again as what is sought or how changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, matchCase, regex]);
+  }, [text, matchCase, regex, ignoreAccents]);
   const step = (by: 1 | -1) => then(async () => {
     const { matches, at: from } = shown.current;
     if (!matches?.count) return;
@@ -59,12 +63,13 @@ function TextFindReplace({ kind, control, initial, onClose }: { kind: "docx" | "
     if (!matches?.count) return;
     // None shown yet, in a presentation: the first is, to be replaced by the next press.
     if (from < 0) return (say(matches, 0), showMatch(control, matches, 0));
-    const next = await replaceMatch(kind, control, matches, from, into);
+    const next = await replaceMatch(kind, control, matches, from, into, text, how);
     say(next.matches, next.at);
     field.current?.focus();
   });
   const replaceAll = () => then(async () => {
-    await control.execute(kind === "docx" ? "edit.replaceAll" : "text.replace", { text, with: into, ...how });
+    const { matches } = shown.current;
+    if (matches?.count) await replaceMatches(kind, asOne(control), matches, into);
     await find();
   });
   return (
@@ -85,6 +90,7 @@ function TextFindReplace({ kind, control, initial, onClose }: { kind: "docx" | "
         {kind === "docx" && (
           <label className="check-line"><input type="checkbox" checked={regex} onChange={(event) => setRegex(event.target.checked)} />{t("findReplace.regex")}</label>
         )}
+        <label className="check-line"><input type="checkbox" checked={ignoreAccents} onChange={(event) => setIgnoreAccents(event.target.checked)} />{t("findReplace.ignoreAccents")}</label>
         <div className="dialog-buttons">
           <button type="button" className="pill" disabled={!count} onClick={replace}>{t("findReplace.replace")}</button>
           <button type="button" className="pill" disabled={!count} onClick={replaceAll}>{t("findReplace.replaceAll")}</button>
@@ -112,11 +118,11 @@ function SheetFindReplace({ control, initial, onClose }: { control: Control; ini
     setSaid(found && found.found !== false ? "" : t("findReplace.none", { what }));
   };
   const replace = async () => {
-    await control.execute("edit.replace", { ...how, with: into });
+    await control.execute("edit.replace", { ...how, with: into, ...(await wordsRead(control)) });
     await find();
   };
   const replaceAll = async () => {
-    const done = (await control.execute("edit.replace", { ...how, with: into, all: true })) as { replaced?: number } | null;
+    const done = (await control.execute("edit.replace", { ...how, with: into, all: true, ...(await wordsRead(control)) })) as { replaced?: number } | null;
     setSaid(t("findReplace.replaced", { count: done?.replaced ?? 0, what, into }));
   };
   return (

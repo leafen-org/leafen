@@ -83,7 +83,7 @@ func notionMigrationPropertyChanges(
 				next.Values = map[string]string{}
 			}
 			if to := strings.TrimSpace(value.To); to != value.From {
-				next.Values[value.From] = to
+				next.Values[comparedText(value.From)] = to
 			}
 		}
 		if next.Name != "" || next.Type != "" || len(next.Values) > 0 {

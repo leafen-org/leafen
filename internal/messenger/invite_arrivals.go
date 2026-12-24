@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
@@ -33,10 +32,19 @@ func (service *Service) inviteWaits(ctx context.Context, id string) (bool, error
 	return err == nil && invite.Waits(time.Now()), err
 }
 
+// comesAs is the role an invitation lets someone in with: what they were made
+// since (stands, "" for nobody), or a guest where the invitation says one.
+func comesAs(invite store.Invite, stands string) string {
+	if stands == "" || isGuest(invite.Role) && !isGuest(stands) {
+		return invite.Role
+	}
+	return stands
+}
+
 // inviteArrived lets in someone who came by an invitation: into the
 // workspace as what it said, its newcomers' channels and the invitation's
 // own; whoever is in already comes into the channels alone. Whoever invited
-// them hears of it in their direct messages, as Slack says it.
+// them hears of it in their direct messages.
 func (service *Service) inviteArrived(ctx context.Context, arrival account.Arrival) error {
 	data := service.Data()
 	service.mu.RLock()
@@ -63,11 +71,13 @@ func (service *Service) inviteArrived(ctx context.Context, arrival account.Arriv
 		return err
 	}
 	var user store.User
-	fresh := false
+	var claimed []store.Claimed
+	fresh, looksAfter := false, false
 	joined := map[int64]int64{}
 	name, email := w.accountName(ctx, arrival.UserID)
 	if err := data.Write(ctx, func(writer *store.Writer) error {
 		clear(joined)
+		claimed = claimed[:0]
 		if user, err = writer.Person(arrival.UserID, now); err != nil {
 			return err
 		}
@@ -85,15 +95,34 @@ func (service *Service) inviteArrived(ctx context.Context, arrival account.Arriv
 					return err
 				}
 			}
-			if err := writer.JoinWorkspace(workspace.ID, user.PK, invite.Role, now); err != nil {
+			// As what they were made since they were invited: an owner or an
+			// administrator too, which no invitation says by itself.
+			stands, err := writer.WorkspaceRole(workspace.ID, invite.Invitee)
+			if err != nil {
 				return err
 			}
-			if invite.GuestUntil != 0 && invite.Role != "member" {
-				if err := writer.SetRole(workspace, user.PK, invite.Role, invite.GuestUntil); err != nil {
+			as := comesAs(invite, stands)
+			if isGuest(as) && !isGuest(stands) && invite.Invitee != 0 {
+				// Invited anew as a guest before the person was told: of the
+				// invitation's channels alone.
+				if err := writer.KeepOnly(invite.Invitee, workspace.Org, channels); err != nil {
+					return err
+				}
+			} else if isGuest(as) && !isGuest(invite.Role) {
+				// Made a guest before the invitation was told: the channels
+				// they were left in are all of theirs (ClaimInvitee).
+				channels = nil
+			}
+			if err := writer.JoinWorkspace(workspace.ID, user.PK, as, now); err != nil {
+				return err
+			}
+			looksAfter = isAdmin(as)
+			if invite.GuestUntil != 0 && isGuest(as) {
+				if err := writer.SetRole(workspace, user.PK, as, invite.GuestUntil); err != nil {
 					return err
 				}
 			}
-			if invite.Role == "member" {
+			if !isGuest(as) {
 				general, err := writer.JoinGeneral(workspace.ID, user.PK, now)
 				if err != nil {
 					return err
@@ -128,24 +157,36 @@ func (service *Service) inviteArrived(ctx context.Context, arrival account.Arriv
 		}
 		// What was the invited person's is theirs now.
 		if invite.Invitee != 0 && invite.Invitee != user.PK {
-			if err := writer.ClaimInvitee(invite.Invitee, user.PK, workspace); err != nil {
+			one, err := writer.ClaimInvitee(invite.Invitee, user.PK, workspace)
+			if err != nil {
 				return err
 			}
+			claimed = append(claimed, one)
 		}
 		return writer.TakeInvite(invite.ID, user.PK, now)
 	}); err != nil {
 		return err
 	}
+	w.inviteesInCanvases(ctx, claimed)
 	w.people.forget(arrival.UserID)
 	if fresh {
 		w.people.tellCame(ctx, data, user, workspace)
 	}
 	w.people.announceJoins(ctx, data, user, workspace, joined)
 	w.invitesChanged(ctx, caller{data: data, user: user, workspace: workspace})
-	if invite.Invitee != 0 {
-		w.sendToWorkspace(ctx, caller{data: data, user: user, workspace: workspace}, realtime.Event{"type": "workspace_changed"})
+	if looksAfter {
+		// @admins and @owners follow the roles.
+		if err := w.syncRoleGroups(ctx, caller{data: data, user: user, workspace: workspace}); err != nil {
+			return err
+		}
 	}
-	// A link's maker hears of it while their link says so (Slack's "초대 설정").
+	if len(claimed) > 0 {
+		// Theirs just became more: their own screens read them all.
+		w.live.Send([]string{arrival.UserID}, workspaceChanged(workspaceChangedEventWire{}, workspace.ID))
+	}
+	w.people.tellInviteesCame(ctx, data, claimed, workspace)
+	// A link's maker hears of it while their link says so (the invitation's
+	// settings).
 	if !fresh || invite.Email == "" && !invite.Notify || invite.InvitedBy == 0 || invite.InvitedBy == user.PK {
 		return nil
 	}
@@ -157,7 +198,7 @@ func (service *Service) inviteArrived(ctx context.Context, arrival account.Arriv
 }
 
 // greetInviter tells whoever invited a newcomer that they came, in the
-// direct messages between them, as Slack's line there does.
+// direct messages between them.
 func (w *web) greetInviter(ctx context.Context, newcomer caller, inviter int64) error {
 	channel, err := w.directBetween(ctx, newcomer, inviter)
 	if err != nil {

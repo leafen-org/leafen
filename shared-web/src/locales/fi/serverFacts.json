@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Tämä osoite avautuu vain tällä tietokoneella: muut ihmiset ja muut laitteet eivät voi avata sitä.",
+  "loopbackServerOnly": "Tämä osoite avautuu vain tietokoneella, jolla Leafen toimii: muut ihmiset ja muut laitteet, tämä mukaan lukien, eivät voi avata sitä.",
+  "homeOnly": "Tämä osoite avautuu vain saman verkon laitteilla (sama toimiston tai kodin Wi‑Fi): sen ulkopuoliset ihmiset eivät voi avata sitä.",
+  "unreached": "Linkit luodaan osoitteella {{address}}, joka ei enää tavoita tätä palvelinta: ennen kuin ylläpitäjä vaihtaa palvelimen käynnistysosoitteen (LEAFEN_PUBLIC_URL), ne eivät avaudu.",
+  "notOpening": "Linkit luodaan osoitteella {{address}}, mutta palvelimen tarkistuksessa Leafen ei avautunut siellä. Linkit avautuvat, kun ylläpitäjä korjaa osoitteen.",
+  "quick": "Tämä on tilapäinen osoite: se vaihtuu aina, kun Leafen käynnistyy uudelleen (päivityksen jälkeen tai kun tämä tietokone tai Docker käynnistetään uudelleen) ja kun tunneli suljetaan ja avataan, ja silloin sitä käyttävät agentit, puhelimet ja linkit lakkaavat toimimasta. Pysyvän osoitteen saat käyttämällä omaa verkkotunnusta, omaa Cloudflare-tunnelia tai Tailscalea kohdassa Palvelimen ylläpito → Yhteys ulkopuolelta.",
+  "quickAway": "Tämä on tilapäinen osoite: se vaihtuu aina, kun Leafen käynnistyy uudelleen (päivityksen jälkeen tai kun tietokone, jolla Leafen toimii, tai Docker käynnistetään uudelleen) ja kun tunneli suljetaan ja avataan, ja silloin osoitetta käyttävät agentit, puhelimet ja linkit lakkaavat toimimasta. Pysyvän osoitteen saat käyttämällä omaa verkkotunnustasi, omaa Cloudflare-tunnelia tai Tailscalea kohdassa Palvelimen ylläpito → Yhteys ulkopuolelta.",
+  "turnOn": "Salli yhteys ulkopuolelta",
+  "fixAddress": "Vaihda osoite",
+  "keepAddress": "Aseta pysyvä osoite"
+}

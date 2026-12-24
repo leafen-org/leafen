@@ -4,19 +4,16 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"math"
 	"reflect"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"modernc.org/libc"
+	"modernc.org/sqlite"
 	sqlitelib "modernc.org/sqlite/lib"
 )
 
@@ -33,16 +30,11 @@ import (
 // stays a real when it comes back), null, and {"blob": "<base64>"} for
 // bytes. true and false are 1 and 0, as SQLite has them.
 
-// sqlRequest is what a worker sends leafen_sql: one statement and its
-// values, and whether it reads rows (query) or changes them (exec).
-type sqlRequest struct {
-	SQL  string            `json:"sql"`
-	Args []json.RawMessage `json:"args"`
-	Kind string            `json:"kind"`
-}
-
 // errDataBusy is a call that waited for its app's data past its time.
-var errDataBusy = errors.New("the app's data is busy: another of its calls is using it")
+var errDataBusy = failure(failedBusy, "the app's data is busy: another of its calls is using it")
+
+// errDataClosed is a call whose app was removed, or whose server is stopping.
+var errDataClosed = failure(failedBusy, "the app's data is closed")
 
 // rawHandle is the SQLite connection the driver's connection holds.
 func rawHandle(conn *sql.Conn) (uintptr, error) {
@@ -65,88 +57,59 @@ func rawHandle(conn *sql.Conn) (uintptr, error) {
 	return handle, err
 }
 
-// run answers a worker's leafen_sql call: its statement, in a transaction of
-// the platform's, within statementLimit once its turn at the app's data comes.
-func (data *appData) run(ctx context.Context, payload []byte) ([]byte, error) {
-	return data.answer(ctx, payload, false)
+// run answers a worker's leafen_sql call: its statement or its batch of them,
+// in one transaction of the platform's. later makes what the batch sets to be
+// done later ready to go in with it (laterStatements).
+func (data *appData) run(ctx context.Context, payload []byte, later func(ctx context.Context, statements []appStatement) error) ([]byte, error) {
+	return data.answer(ctx, payload, later, false)
 }
 
 // runReading is run for an action that only reads: a statement that would
-// change the app's data is refused.
-func (data *appData) runReading(ctx context.Context, payload []byte) ([]byte, error) {
-	return data.answer(ctx, payload, true)
+// change the app's data is refused. It asks a connection of its own
+// (appdata_readers.go), so it waits for no change under way.
+func (data *appData) runReading(ctx context.Context, payload []byte, later func(ctx context.Context, statements []appStatement) error) ([]byte, error) {
+	reader, err := data.readers.take(ctx)
+	if err != nil {
+		return json.Marshal(asFailure(err))
+	}
+	defer data.readers.give(reader)
+	return reader.answer(ctx, payload, later, true)
 }
 
-func (data *appData) answer(ctx context.Context, payload []byte, reading bool) ([]byte, error) {
-	request := sqlRequest{}
-	if err := json.Unmarshal(payload, &request); err != nil || strings.TrimSpace(request.SQL) == "" {
-		return nil, errors.New(`leafen_sql takes {"sql": "…", "args": […], "kind": "query" or "exec"}`)
+// answer runs what a worker sent, and tells it what came of it or why
+// nothing did (sqlFailure).
+func (data *appData) answer(ctx context.Context, payload []byte, later func(ctx context.Context, statements []appStatement) error, reading bool) ([]byte, error) {
+	statements, batch, err := readSQL(payload)
+	answers := [][]byte(nil)
+	if err == nil {
+		err = later(ctx, statements)
 	}
-	if request.Kind != "" && request.Kind != "query" && request.Kind != "exec" {
-		return nil, errors.New(`kind must be "query" or "exec"`)
+	if err == nil {
+		answers, err = data.inTurn(ctx, statements, batch, reading)
 	}
-	args := make([]any, len(request.Args))
-	for index, raw := range request.Args {
-		value, err := argument(raw)
-		if err != nil {
-			return nil, fmt.Errorf("args[%d] %w", index, err)
-		}
-		args[index] = value
+	switch {
+	case err != nil:
+		return json.Marshal(asFailure(err))
+	case batch:
+		return slices.Concat([]byte(`{"results":[`), bytes.Join(answers, []byte(",")), []byte(`]}`)), nil
 	}
+	return answers[0], nil
+}
+
+// inTurn runs a call's statements once its turn at the app's data comes,
+// within statementLimit for all of them.
+func (data *appData) inTurn(ctx context.Context, statements []appStatement, batch, reading bool) (answers [][]byte, err error) {
 	if err := data.take(ctx); err != nil {
 		return nil, err
 	}
 	defer data.give()
 	limited, cancel := context.WithTimeout(ctx, statementLimit)
 	defer cancel()
-	answer := []byte(nil)
-	err := data.conn.Raw(func(any) error {
-		var asked error
-		answer, asked = data.ask(limited, request.SQL, args, request.Kind == "exec", reading)
+	err = data.conn.Raw(func(any) (asked error) {
+		answers, asked = data.ask(limited, statements, batch, reading)
 		return asked
 	})
-	return answer, err
-}
-
-// argument reads one of a statement's values.
-func argument(raw json.RawMessage) (any, error) {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var value any
-	if err := decoder.Decode(&value); err != nil && !errors.Is(err, io.EOF) {
-		return nil, errors.New("doesn't read")
-	}
-	switch typed := value.(type) {
-	case nil, string:
-		return typed, nil
-	case bool:
-		if typed {
-			return int64(1), nil
-		}
-		return int64(0), nil
-	case json.Number:
-		if !strings.ContainsAny(typed.String(), ".eE") {
-			whole, err := strconv.ParseInt(typed.String(), 10, 64)
-			if err != nil {
-				return nil, errors.New("is past the 64 bits SQLite keeps an integer in: send it as a string")
-			}
-			return whole, nil
-		}
-		real, err := strconv.ParseFloat(typed.String(), 64)
-		if err != nil || math.IsInf(real, 0) {
-			return nil, errors.New("is past what a real holds")
-		}
-		return real, nil
-	case map[string]any:
-		if text, ok := typed["blob"].(string); ok && len(typed) == 1 {
-			content, err := base64.StdEncoding.DecodeString(text)
-			if err != nil {
-				return nil, errors.New(`is a blob whose base64 doesn't read`)
-			}
-			return content, nil
-		}
-	}
-	return nil, errors.New(`must be a string, a number, true, false, null or {"blob": "<base64>"}`)
+	return answers, err
 }
 
 // take waits for the caller's turn at the app's data, while ctx lasts.
@@ -159,35 +122,78 @@ func (data *appData) take(ctx context.Context) error {
 	}
 }
 
-func (data *appData) give() { <-data.turn }
-
-// ask runs an app's statement in a transaction of the platform's, undone
-// when the statement fails or its time passes.
-func (data *appData) ask(ctx context.Context, text string, args []any, changes, reading bool) ([]byte, error) {
+// ask runs an app's statements in one transaction of the platform's, undone
+// whole when one of them fails or their time passes.
+func (data *appData) ask(ctx context.Context, statements []appStatement, batch, reading bool) ([][]byte, error) {
 	// A transaction a failure left open, which none should, would refuse every later one.
 	if sqlitelib.Xsqlite3_get_autocommit(data.tls, data.handle) == 0 {
 		_ = data.plain("ROLLBACK")
 	}
-	if err := data.plain("BEGIN"); err != nil {
+	// One that may change the data waits for its turn to write here, not in the middle (openAppData).
+	begin := "BEGIN IMMEDIATE"
+	if reading {
+		begin = "BEGIN"
+	}
+	if err := data.plain(begin); err != nil {
 		return nil, err
 	}
+	data.altered = false
+	later := data.later
+	last := sqlitelib.Xsqlite3_last_insert_rowid(data.tls, data.handle)
 	stop := interruptAfter(ctx, data.handle)
-	answer, err := data.statement(ctx, text, args, changes, reading)
-	// The interrupting ends before the transaction does: it must reach nothing but the app's statement.
+	answers, err := data.each(ctx, statements, batch, reading)
+	// The interrupting ends before the transaction does: it must reach nothing but the app's statements.
 	stop()
-	if err != nil && ctx.Err() != nil {
-		err = fmt.Errorf("the statement ran past %s", statementLimit)
+	if err == nil {
+		err = data.hiddenStays()
 	}
 	if err == nil {
 		err = data.plain("COMMIT")
 	}
-	if err != nil && sqlitelib.Xsqlite3_get_autocommit(data.tls, data.handle) == 0 {
-		_ = data.plain("ROLLBACK")
-	}
 	if err != nil {
+		if sqlitelib.Xsqlite3_get_autocommit(data.tls, data.handle) == 0 {
+			_ = data.plain("ROLLBACK")
+		}
+		// What SQL's last_insert_rowid() says isn't part of a transaction: a row undone isn't the last one put in.
+		sqlitelib.Xsqlite3_set_last_insert_rowid(data.tls, data.handle, last)
+		data.later = later
 		return nil, err
 	}
-	return answer, nil
+	if data.later != later {
+		data.laterKept()
+	}
+	return answers, nil
+}
+
+// each runs statements in their order, up to the first that fails, giving
+// each the numbers of the rows it points at.
+func (data *appData) each(ctx context.Context, statements []appStatement, batch, reading bool) ([][]byte, error) {
+	answers, put := make([][]byte, len(statements)), make([]int64, len(statements))
+	room := answerRoom{rows: maxResultRows, bytes: maxResultBytes}
+	for index, each := range statements {
+		for place, value := range each.args {
+			if earlier, points := value.(rowOf); points {
+				each.args[place] = put[earlier]
+			}
+		}
+		err := error(nil)
+		if answers[index], put[index], err = data.statement(ctx, each, batch, reading, &room); err == nil {
+			continue
+		}
+		failed := asFailure(err)
+		if ctx.Err() != nil {
+			what := "statement"
+			if batch {
+				what = "batch"
+			}
+			failed = failure(failedTime, "the %s ran past %s", what, statementLimit)
+		}
+		if batch {
+			failed = failed.of(index)
+		}
+		return nil, failed
+	}
+	return answers, nil
 }
 
 // interruptAfter interrupts what a connection runs once ctx ends, again and
@@ -234,53 +240,105 @@ func (data *appData) plain(text string) error {
 	return nil
 }
 
-// problem is SQLite's own words for what last failed.
+// problem is what last failed, in SQLite's own words.
 func (data *appData) problem() error {
-	return errors.New(libc.GoString(sqlitelib.Xsqlite3_errmsg(data.tls, data.handle)))
+	reason := constraintReason(sqlitelib.Xsqlite3_extended_errcode(data.tls, data.handle))
+	return failure(reason, "%s", libc.GoString(sqlitelib.Xsqlite3_errmsg(data.tls, data.handle)))
 }
 
-// statement runs the app's one statement, held to the app's rules
-// (authorize) from its compiling to its last row.
-func (data *appData) statement(ctx context.Context, text string, args []any, changes, reading bool) ([]byte, error) {
-	if strings.ContainsRune(text, 0) {
-		return nil, errors.New("the statement holds a NUL character")
+// statement runs one of the app's statements, held to the app's rules
+// (authorize) from its compiling to its last row: its answer, and the number
+// of the row it put in, 0 for none.
+func (data *appData) statement(ctx context.Context, asked appStatement, batch, reading bool, room *answerRoom) ([]byte, int64, error) {
+	if asked.later != nil {
+		answer, err := data.setLater(ctx, *asked.later)
+		return answer, 0, err
 	}
-	data.own = true
-	defer func() { data.own = false }()
-	source, err := libc.CString(text)
+	if strings.ContainsRune(asked.text, 0) {
+		return nil, 0, errors.New("the statement holds a NUL character")
+	}
+	defer data.runsOwn()()
+	source, err := libc.CString(asked.text)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer libc.Xfree(data.tls, source)
-	compiled, rest, err := data.compile(source)
+	compiled, rest, does, err := data.compileApp(source)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if compiled == 0 {
-		return nil, errors.New("there is no statement")
+		return nil, 0, errors.New("there is no statement")
 	}
 	defer sqlitelib.Xsqlite3_finalize(data.tls, compiled)
 	if reading && sqlitelib.Xsqlite3_stmt_readonly(data.tls, compiled) == 0 {
-		return nil, errors.New("the manifest says this action only reads (reads): it can't change the app's data")
+		return nil, 0, errors.New("the manifest says this action only reads (reads): it can't change the app's data")
+	}
+	if does.adds && data.diskLow != nil && data.diskLow() {
+		return nil, 0, failure(reasonDiskLow, "%s", errDiskLow.Message)
+	}
+	// It is the last row's, whichever statement put it in: the second of an order's lines would take the first's.
+	if batch && does.asksRow {
+		return nil, 0, errors.New(`last_insert_rowid() may be another statement's row: in a batch, give {"lastInsertId": <statement>} as a value`)
 	}
 	// What follows the statement may only be space, comments and its semicolon.
-	for end := source + uintptr(len(text)); rest < end; {
+	for end := source + uintptr(len(asked.text)); rest < end; {
 		another, after, err := data.compile(rest)
 		if another != 0 {
 			sqlitelib.Xsqlite3_finalize(data.tls, another)
 		}
 		if err != nil || another != 0 || after <= rest {
-			return nil, errors.New("leafen_sql runs one statement a call")
+			if batch {
+				return nil, 0, errors.New("a batch runs one statement in each of its places")
+			}
+			return nil, 0, errors.New("leafen_sql runs one statement a call: several go in a batch")
 		}
 		rest = after
 	}
-	if err := data.bind(compiled, args); err != nil {
-		return nil, err
+	if err := data.bind(compiled, asked.args); err != nil {
+		return nil, 0, err
 	}
-	if changes {
-		return data.change(ctx, compiled)
+	if !asked.changes {
+		answer, err := data.read(ctx, compiled, room)
+		return answer, 0, err
 	}
-	return data.read(ctx, compiled)
+	changed, row, err := data.change(ctx, compiled, does)
+	switch {
+	case err != nil:
+		return nil, 0, err
+	case asked.expects != nil && changed != *asked.expects:
+		failed := failure(failedChanges, "the statement changed %d rows, not %d", changed, *asked.expects)
+		failed.Changes = &changed
+		return nil, 0, failed
+	case asked.pointed && row == 0:
+		return nil, 0, failure(failedNoNewRow, "the statement put in no new row, and a later one takes its number")
+	}
+	answer, err := json.Marshal(map[string]int64{"changes": changed, "lastInsertId": row})
+	return answer, row, err
+}
+
+// statementDoes is what SQLite said of an app's statement as it compiled it (authorize).
+type statementDoes struct {
+	// inserts counts the tables it puts rows in itself, its triggers' apart: one, or none.
+	inserts int
+	// asksRow says it calls last_insert_rowid() itself, and rowAsked that it or a trigger it runs does.
+	asksRow, rowAsked bool
+	// adds says it puts rows in or changes them itself, or makes a table or an index.
+	adds bool
+}
+
+// compileApp compiles the app's statement at source, and says what it does.
+func (data *appData) compileApp(source uintptr) (compiled, rest uintptr, does statementDoes, err error) {
+	data.does = statementDoes{}
+	compiled, rest, err = data.compile(source)
+	if err == nil && data.does.inserts > 1 {
+		// An R-tree compiles statements of its own as it is first used, and
+		// they were counted. With that done, only the app's is.
+		sqlitelib.Xsqlite3_finalize(data.tls, compiled)
+		data.does = statementDoes{}
+		compiled, rest, err = data.compile(source)
+	}
+	return compiled, rest, data.does, err
 }
 
 // compile compiles the first statement at source, 0 for none, and says where
@@ -348,116 +406,47 @@ func (data *appData) next(ctx context.Context, compiled uintptr) (bool, error) {
 	return false, data.problem()
 }
 
-// change runs a statement to its end and answers how many rows it changed.
-func (data *appData) change(ctx context.Context, compiled uintptr) ([]byte, error) {
-	before := sqlitelib.Xsqlite3_total_changes64(data.tls, data.handle)
+// change runs a statement to its end: how many rows it changed, and the
+// number of the row it put in, the last of them, 0 for none.
+//
+// SQLite keeps the last new row's number until another is put in, so that
+// after an INSERT OR IGNORE that put none in it still says some other row's.
+// The number is taken away before the statement runs, and what stands there
+// after is a new row's — but in one that puts no row in itself, where it is
+// one of the index's a full-text search or an R-tree keeps.
+func (data *appData) change(ctx context.Context, compiled uintptr, does statementDoes) (changed, row int64, err error) {
+	changes, last := sqlitelib.Xsqlite3_total_changes64(data.tls, data.handle), sqlitelib.Xsqlite3_last_insert_rowid(data.tls, data.handle)
+	before, sameAgain := int64(0), false
+	if does.rowAsked && last != 0 {
+		// The statement, or a trigger it runs, reads that number, so it stays: a
+		// row put in under the very same one, in another table, is seen as it goes in.
+		before = last
+		data.hooks.RegisterPreUpdateHook(func(put sqlite.SQLitePreUpdateData) {
+			sameAgain = sameAgain || put.Op == sqlitelib.SQLITE_INSERT && put.NewRowID == last && put.Depth() == 0
+		})
+		defer data.hooks.RegisterPreUpdateHook(nil)
+	}
+	sqlitelib.Xsqlite3_set_last_insert_rowid(data.tls, data.handle, before)
 	for {
 		more, err := data.next(ctx, compiled)
 		if err != nil {
-			return nil, err
+			return 0, 0, err
 		}
 		if !more {
 			break
 		}
 	}
 	// A statement that changes no rows leaves SQLite's count at the last one's.
-	changed := int64(0)
-	if sqlitelib.Xsqlite3_total_changes64(data.tls, data.handle) != before {
+	if sqlitelib.Xsqlite3_total_changes64(data.tls, data.handle) != changes {
 		changed = sqlitelib.Xsqlite3_changes64(data.tls, data.handle)
 	}
-	return json.Marshal(map[string]int64{"changes": changed, "lastInsertId": sqlitelib.Xsqlite3_last_insert_rowid(data.tls, data.handle)})
-}
-
-// read reads a statement's rows, within the bounds of an answer.
-func (data *appData) read(ctx context.Context, compiled uintptr) ([]byte, error) {
-	count := int(sqlitelib.Xsqlite3_column_count(data.tls, compiled))
-	names := make([]string, count)
-	for index := range names {
-		names[index] = libc.GoString(sqlitelib.Xsqlite3_column_name(data.tls, compiled, int32(index)))
+	row = sqlitelib.Xsqlite3_last_insert_rowid(data.tls, data.handle)
+	if does.inserts == 0 || row == before && !sameAgain {
+		row = 0
 	}
-	columns, err := json.Marshal(names)
-	if err != nil {
-		return nil, err
+	if row == 0 {
+		// SQL's own last_insert_rowid() goes on saying the last new row's, as SQLite has it.
+		sqlitelib.Xsqlite3_set_last_insert_rowid(data.tls, data.handle, last)
 	}
-	answer := bytes.Buffer{}
-	answer.WriteString(`{"columns":`)
-	answer.Write(columns)
-	answer.WriteString(`,"rows":[`)
-	size := 0
-	for row := 0; ; row++ {
-		more, err := data.next(ctx, compiled)
-		if err != nil {
-			return nil, err
-		}
-		if !more {
-			break
-		}
-		if row == maxResultRows {
-			return nil, fmt.Errorf("the query reads more than %d rows: ask for fewer (LIMIT)", maxResultRows)
-		}
-		if row > 0 {
-			answer.WriteByte(',')
-		}
-		answer.WriteByte('[')
-		for index := range count {
-			if index > 0 {
-				answer.WriteByte(',')
-			}
-			kind := sqlitelib.Xsqlite3_column_type(data.tls, compiled, int32(index))
-			// Measured first, so that what is past the bound is never copied
-			// (asking a number's size would make it a text).
-			size += 8
-			if kind == sqlitelib.SQLITE_TEXT || kind == sqlitelib.SQLITE_BLOB {
-				size += int(sqlitelib.Xsqlite3_column_bytes(data.tls, compiled, int32(index)))
-			}
-			if size > maxResultBytes {
-				return nil, fmt.Errorf("the query reads more than %d KB", maxResultBytes>>10)
-			}
-			if err := data.value(&answer, compiled, int32(index), kind); err != nil {
-				return nil, fmt.Errorf("%s: %w", names[index], err)
-			}
-		}
-		answer.WriteByte(']')
-	}
-	answer.WriteString(`]}`)
-	return answer.Bytes(), nil
-}
-
-// value writes one of a row's values as JSON. libc.GoBytes is SQLite's own
-// memory, which the next step takes back: what is kept of it is copied here.
-func (data *appData) value(answer *bytes.Buffer, compiled uintptr, index, kind int32) error {
-	switch kind {
-	case sqlitelib.SQLITE_NULL:
-		answer.WriteString("null")
-	case sqlitelib.SQLITE_INTEGER:
-		answer.WriteString(strconv.FormatInt(sqlitelib.Xsqlite3_column_int64(data.tls, compiled, index), 10))
-	case sqlitelib.SQLITE_FLOAT:
-		real := sqlitelib.Xsqlite3_column_double(data.tls, compiled, index)
-		if math.IsInf(real, 0) || math.IsNaN(real) {
-			return errors.New("the value is infinite, which JSON has no number for")
-		}
-		text := strconv.FormatFloat(real, 'g', -1, 64)
-		if !strings.ContainsAny(text, ".e") {
-			text += ".0"
-		}
-		answer.WriteString(text)
-	case sqlitelib.SQLITE_TEXT:
-		held := sqlitelib.Xsqlite3_column_text(data.tls, compiled, index)
-		content := libc.GoBytes(held, int(sqlitelib.Xsqlite3_column_bytes(data.tls, compiled, index)))
-		if !utf8.Valid(content) {
-			return errors.New("the text isn't UTF-8: read it as bytes, CAST(… AS BLOB)")
-		}
-		encoded, err := json.Marshal(string(content))
-		if err != nil {
-			return err
-		}
-		answer.Write(encoded)
-	case sqlitelib.SQLITE_BLOB:
-		held := sqlitelib.Xsqlite3_column_blob(data.tls, compiled, index)
-		content := libc.GoBytes(held, int(sqlitelib.Xsqlite3_column_bytes(data.tls, compiled, index)))
-		answer.WriteString(`{"blob":"`)
-		answer.WriteString(base64.StdEncoding.EncodeToString(content))
-		answer.WriteString(`"}`)
-	}
-	return nil
+	return changed, row, nil
 }

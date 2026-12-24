@@ -36,3 +36,13 @@ export function timelineSteppedMiddle(scroller: HTMLElement, direction: 1 | -1, 
   const half = (scroller.clientWidth - timelineTableCover(scroller)) / 2;
   return timeAt((inlineScrolled(scroller) + scroller.clientWidth / 2 + direction * half) / dayWidth);
 }
+
+// How near an end of its window the shown days come before it is drawn again
+// around them: under 1000px, and nearer where its window is short.
+const NEAR_END = 1000;
+
+/** Whether the days shown have come that near an end of their window. */
+export function timelineNearsEnd(scroller: HTMLElement) {
+  const before = inlineScrolled(scroller), room = scroller.scrollWidth - scroller.clientWidth;
+  return Math.min(before, room - before) < Math.min(NEAR_END, room / 3);
+}

@@ -23,6 +23,7 @@ import { WorkspaceAddMembersTouch } from "./WorkspaceAddMembersPhone";
 import { AddMembersRoleCard, AddMembersRoleRow, type AddMembersRole } from "./WorkspaceAddMembersRole";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+import { placedValues, takesValues, typedValues } from "../../../../shared-web/src/typedValues";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 const SUGGESTIONS_MOST = 8;
@@ -34,7 +35,7 @@ const SUGGESTIONS_MOST = 8;
  */
 function addressesIn(text: string, all: boolean) {
   const addresses: string[] = [];
-  const rest = text.replace(/([^\s,;]+)([\s,;]*)/gu, (whole: string, word: string, after: string) => {
+  const rest = text.replace(placedValues("spaces", "semicolons"), (whole: string, word: string, after: string) => {
     if ((!all && !after) || !EMAIL.test(word)) return whole;
     addresses.push(word.toLowerCase());
     return "";
@@ -203,6 +204,14 @@ export function WorkspaceAddMembersDialog({
     return { rest, emails: [...chosen, ...fresh] };
   }
 
+  /** The field's words as they change. */
+  function typing(words: string) {
+    setError("");
+    setListOpen(true);
+    setActive(0);
+    setQuery(words);
+  }
+
   /** A row picked: Enter leaves the caret in the field; a press, the focus with no field — the next key going
    * nowhere. A touch screen's field keeps it. */
   function pick(suggestion: Suggestion, byKey = false) {
@@ -230,7 +239,7 @@ export function WorkspaceAddMembersDialog({
     if (busy || loading) return;
     const { rest, emails } = take(query);
     // What became a chip leaves the field, whatever is refused next (2026-11-07: "주소 × 주소"); other words stay as typed.
-    const left = /[^\s,;]/u.test(rest);
+    const left = typedValues(rest, "spaces", "semicolons").length > 0;
     setQuery(left ? rest : "");
     if (left) {
       setError(t("memberEmailInvalid"));
@@ -296,15 +305,9 @@ export function WorkspaceAddMembersDialog({
         inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
         autoComplete="off" disabled={busy} role="combobox" aria-expanded={shownList} aria-controls={listId} {...refused()}
         onBlur={() => { if (listFollowsPresses) setListOpen(false); }}
-        onChange={(event) => {
-          const value = event.target.value;
-          setError("");
-          setListOpen(true);
-          setActive(0);
-          // An address a comma, semicolon or space ends, or a pasted list's, turns into a chip; the other words stay as
-          // typed.
-          setQuery(take(value, false).rest);
-        }}
+        // An address a comma, semicolon or space ends, or a pasted list's, turns into a chip; the other words stay as
+        // typed.
+        {...takesValues((value) => typing(take(value, false).rest), typing)}
         onKeyDown={(event) => {
           if (imeComposing(event)) return;
           if (event.key === "Escape" && shownList) { event.preventDefault(); event.stopPropagation(); setListOpen(false); return; }

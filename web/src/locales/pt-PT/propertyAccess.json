@@ -2,13 +2,13 @@
   "title": "Acesso à propriedade",
   "propertyFor": "Para <property/>",
   "preview": "Pré-visualização",
-  "showPreview": "Pré-visualizar",
+  "showPreview": "Mostrar pré-visualização",
   "hidePreview": "Ocultar pré-visualização",
   "addRule": "Adicionar nova regra",
   "searchProperties": "Pesquisar tipos de propriedade…",
   "close": "Fechar",
   "defaultTitle": "Acesso predefinido",
-  "defaultDescription": "Aplica-se a todas as pessoas, agentes e conexões",
+  "defaultDescription": "Aplica-se a todas as pessoas, agentes e ligações",
   "exceptionsTitle": "Exceções",
   "exceptionsDescription": "Definir um acesso diferente da predefinição para certas pessoas",
   "fullAccessEveryone": "Todas as pessoas com acesso total",
@@ -56,8 +56,8 @@
     "unnamedGroup": "Herdado do acesso do grupo"
   },
   "previewCondition": {
-    "mentioned": "Quando selecionado em {{property}}",
-    "pageCreator": "Quando criou a página",
+    "mentioned": "Se estiver selecionado em {{property}}",
+    "pageCreator": "Se tiver criado a página",
     "highestWins": "Quando várias destas condições se aplicam à mesma página, conta o acesso mais elevado."
   },
   "selfName": "{{name}} (Você)",
@@ -87,5 +87,8 @@
     "nonePersonPropertyDescription": "Não pode ver os valores da propriedade"
   },
   "principalsLoadFailed": "Não foi possível carregar os grupos e as aplicações",
-  "previewFailed": "Não foi possível carregar a pré-visualização."
+  "previewFailed": "Não foi possível carregar a pré-visualização.",
+  "holdersNamedMore_one": "{{names}} e mais {{count}}",
+  "holdersNamedMore_many": "{{names}} e mais {{count}}",
+  "holdersNamedMore_other": "{{names}} e mais {{count}}"
 }

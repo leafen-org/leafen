@@ -110,6 +110,9 @@ func mcpPageDiscussions(
 		return earlier(roots[left], roots[right])
 	})
 	reader := newMCPCommentReader(app, authority, target.Authorization.Page.Workspace.WorkspaceID, listed)
+	if err := reader.readWriters(records); err != nil {
+		return nil, mcpDiscussionPlaces{}, failedBecause(errMCPToolFailed, err)
+	}
 	start, err := window.start(roots)
 	if err != nil {
 		return nil, mcpDiscussionPlaces{}, err
@@ -233,10 +236,11 @@ type mcpCommentReader struct {
 	listed      bool
 	mentions    notionMarkdownMentions
 	authors     map[string]mcpCommentAuthor
+	writers     map[string]importedCommentWriter
 }
 
 type mcpCommentAuthor struct {
-	id, email string
+	id, name, email string
 }
 
 // comment is a comment as its reader reads it, without its address.
@@ -259,7 +263,7 @@ func (reader *mcpCommentReader) comment(record commentRecord) (notionMCPComment,
 			return notionMCPComment{}, err
 		}
 		if found {
-			author.email = user.Email
+			author.name, author.email = user.Name, user.Email
 		}
 		reader.authors[record.AuthorID] = author
 	}
@@ -269,6 +273,7 @@ func (reader *mcpCommentReader) comment(record commentRecord) (notionMCPComment,
 		ByYou: record.AuthorID == reader.authority.PrincipalID,
 		Body:  mcpCommentMarkdown(reader.app, body.Rich, reader.mentions, reader.listed),
 	}
+	reader.nameWriter(&comment, record)
 	comment.Reactions, comment.YourReactions = mcpCommentReactions(record.Reactions, reader.authority.PrincipalID)
 	for _, file := range record.Attachments {
 		if strings.HasPrefix(strings.ToLower(file.ContentType), "image/") {

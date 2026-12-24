@@ -6,19 +6,23 @@ import { defaultDeleteFilter, defaultProtectedNodes, redo, relativePositionToAbs
 import { UndoManager, type Doc, type RelativePosition, type XmlFragment } from "yjs";
 
 // Where the caret stood, by the words it stood at (y-prosemirror).
-type Stood = { type: string; anchor: RelativePosition | null; head: RelativePosition | null };
+// A block that was chosen is known by its ID too: put elsewhere, a block is made anew.
+type Stood = { type: string; anchor: RelativePosition | null; head: RelativePosition | null; id?: string };
 type Binding = { doc: Doc; type: XmlFragment; mapping: Parameters<typeof relativePositionToAbsolutePosition>[3]; beforeTransactionSelection: Stood | null };
 type Step = { type: "undo" | "redo"; stackItem: { meta: Map<unknown, unknown> } };
 
 function standAt(view: EditorView, { doc, type, mapping }: Binding, stood: Stood) {
+  // All of it, however much of it is there now: no words it stood at to look for.
+  if (stood.type === "all") return view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
   const placeOf = (place: RelativePosition | null) => place && relativePositionToAbsolutePosition(doc, type, place, mapping);
   const anchor = placeOf(stood.anchor);
   const head = placeOf(stood.head);
   if (anchor === null || head === null) return;
   const { state } = view;
-  const node = stood.type === "node" ? state.doc.nodeAt(anchor) : null;
-  const chosen = stood.type === "all" ? new AllSelection(state.doc)
-    : node ? NodeSelection.create(state.doc, anchor)
+  let at = anchor;
+  if (stood.id) state.doc.descendants((one, place) => (one.attrs.id === stood.id && (at = place), true));
+  const node = stood.type === "node" ? state.doc.nodeAt(at) : null;
+  const chosen = node ? NodeSelection.create(state.doc, at)
     : TextSelection.between(state.doc.resolve(anchor), state.doc.resolve(head));
   view.dispatch(state.tr.setSelection(chosen).scrollIntoView());
 }
@@ -35,6 +39,16 @@ export function undoing(fragment: XmlFragment) {
     captureTransaction: (change) => change.meta.get("addToHistory") !== false,
   });
   const plugin = yUndoPlugin({ undoManager: history });
+  const kept = plugin.spec.state!;
+  const apply = kept.apply;
+  kept.apply = function (this: typeof plugin, transaction, was, before, state) {
+    const now = apply.call(this, transaction, was, before, state);
+    // What a plugin adds to a change (a new line's ID) is of that change: it stood where it did before that.
+    if (transaction.getMeta("appendedTransaction") && now.prevSel !== was.prevSel) return { ...now, prevSel: was.prevSel };
+    const stood = now.prevSel as Stood | null;
+    if (stood && stood !== was.prevSel && before.selection instanceof NodeSelection) stood.id = String(before.selection.node.attrs.id ?? "") || undefined;
+    return now;
+  };
   plugin.spec.view = (view: EditorView) => {
     const binding = (ySyncPluginKey.getState(view.state) as { binding: Binding }).binding;
     // Before what was written, or before the step that took it back.
@@ -56,7 +70,7 @@ export function undoing(fragment: XmlFragment) {
     };
   };
   // A new line is taken back with the words before it, and what is written
-  // in it is a step of its own, as Slack's: told once the line is there.
+  // in it is a step of its own: told once the line is there.
   const lineMade = () => void window.setTimeout(() => history.stopCapturing());
   plugin.props.handleDOMEvents = {
     keydown: (_view, event) => {

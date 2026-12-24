@@ -12,12 +12,12 @@ import (
 // The files and links a person may look through, as Slack's files.list
 // (in a conversation, by a person, of kinds — images, videos, pdfs —
 // count a page, page from 1) and a conversation's links for its "파일 및
-// 링크" tab (conversations.links — Slack's client reads these by a method
-// it doesn't publish; this one's name and shape are ours).
+// 링크" tab (conversations.links — the Web API has no method for it; this one's
+// name and shape are ours).
 
 // fileKinds are files.list's types, and the kinds a search names (type:), as
-// the mimetypes they start with: Slack's spaces (its canvases), snippets,
-// images, gdocs, zips and pdfs, and those its screens pick by.
+// the mimetypes they start with: the Web API's spaces (canvases), snippets,
+// images, gdocs, zips and pdfs, and those the screens pick by.
 var fileKinds = map[string][]string{
 	"canvas": {store.CanvasMimetype}, "canvases": {store.CanvasMimetype}, "spaces": {store.CanvasMimetype},
 	"list": {store.ListMimetype}, "lists": {store.ListMimetype},
@@ -39,22 +39,41 @@ func (w *web) filesList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		return nil, err
 	}
 	query := store.FileQuery{Viewer: me.user.PK, Org: me.workspace.Org}
-	if arg(call, "channel") != "" {
-		channel, err := w.conversation(ctx, me, call)
+	// A conversation and a person, as in the Web API; the Files tab's filters
+	// ask of several at once, by their IDs between commas (ours).
+	for _, id := range listed(call, "channel") {
+		channel, err := w.conversation(ctx, me, with(call, map[string]any{"channel": id}))
 		if err != nil {
 			return nil, err
 		}
 		if !channel.IsMember && channel.Kind != "public" {
 			return nil, slackapi.Refuse("channel_not_found")
 		}
-		query.In = []int64{channel.PK}
+		query.In = append(query.In, channel.PK)
 	}
-	if id := arg(call, "user"); id != "" {
+	for _, id := range listed(call, "user") {
 		person, err := me.data.PersonByID(ctx, me.workspace, id)
 		if err != nil {
 			return nil, slackapi.Refuse("user_not_found")
 		}
-		query.By = []int64{person.PK}
+		query.By = append(query.By, person.PK)
+	}
+	// Made from and to, Unix seconds, both among them (Slack's ts_from and
+	// ts_to).
+	for name, bound := range map[string]*int64{"ts_from": &query.After, "ts_to": &query.Before} {
+		if text := arg(call, name); text != "" && text != "0" && text != "now" {
+			at, err := strconv.ParseInt(text, 10, 64)
+			if err != nil || at < 0 {
+				return nil, slackapi.Refuse("invalid_arguments")
+			}
+			*bound = at
+		}
+	}
+	if query.After > 0 {
+		query.After--
+	}
+	if query.Before > 0 {
+		query.Before++
 	}
 	for _, kind := range strings.Split(arg(call, "types"), ",") {
 		if kind = strings.TrimSpace(kind); kind == "" || kind == "all" {
@@ -79,13 +98,13 @@ func (w *web) filesList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		}
 	}
 	query.Limit, query.Offset = count, (page-1)*count
-	// What the lists find by name, and their order: ours, as Slack's client
-	// asks for them by a method it doesn't publish.
+	// What the lists find by name, and their order: ours, as the Web API has no
+	// method for it.
 	if text := arg(call, "query"); text != "" {
 		query.Words = strings.Fields(text)
 	}
 	query.Oldest = arg(call, "sort_dir") == "asc"
-	// The Files tab's orders, Slack's "최근에 확인함" and "마지막으로 업데이트함".
+	// The Files tab's orders: seen last, and changed last.
 	switch arg(call, "sort") {
 	case "", "timestamp":
 	case "viewed", "updated":
@@ -115,19 +134,31 @@ func (w *web) filesList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	objects := make([]map[string]any, 0, len(files))
+	words, err := me.data.CanvasWordCounts(ctx, pks)
+	if err != nil {
+		return nil, err
+	}
+	templates, err := me.data.TemplatesAmong(ctx, pks)
+	if err != nil {
+		return nil, err
+	}
+	objects := make([]fileWire, 0, len(files))
 	for _, file := range files {
-		object := w.fileObject(ctx, file, people)
+		object := w.fileRecord(ctx, file, people)
 		// When it last changed, and when the caller last opened it (ours).
-		object["updated"] = times[file.PK].Updated
-		if viewed := times[file.PK].Viewed; viewed > 0 {
-			object["last_viewed"] = viewed
+		updated := times[file.PK].Updated
+		object.Updated, object.LastViewed = &updated, max(0, times[file.PK].Viewed)
+		// A canvas, how long it takes to read, which its line says.
+		if count, canvas := words[file.PK]; canvas {
+			object.MinutesToRead = minutesToRead(count)
 		}
+		// One made a template, as the Files tab's line marks it (ours).
+		object.IsTemplate = templates[file.PK]
 		objects = append(objects, object)
 	}
-	paging := searchGroup(nil, count, page, found.Total, false)["paging"].(map[string]any)
-	paging["total_more"] = found.More
-	return slackapi.Result{"files": objects, "paging": paging}, nil
+	paging := searchGroup(nil, count, page, found.Total, false).Paging
+	return slackapi.Answer(filesListAnswer{Files: objects,
+		Paging: filesPagingWire{Count: paging.Count, Page: paging.Page, Pages: paging.Pages, Total: paging.Total, TotalMore: found.More}}), nil
 }
 
 func (w *web) conversationsLinks(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -162,14 +193,15 @@ func (w *web) conversationsLinks(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
-	objects := make([]map[string]any, 0, len(links))
+	objects := make([]conversationLinkWire, 0, len(links))
 	for _, link := range links {
-		object := map[string]any{"url": link.URL, "ts": store.TS(link.TS)}
-		if link.Words != "" {
-			object["title"] = link.Words
+		object := conversationLinkWire{URL: unescaped.Replace(link.URL), TS: store.TS(link.TS), Title: unescaped.Replace(link.Words)}
+		// With no words of its own, it is called as its preview calls it.
+		if title, said := unfurlsOf(link.Attachments)[link.URL]["title"].(string); said && (object.Title == "" || object.Title == object.URL) {
+			object.Title = title
 		}
 		if person, ok := people[link.User]; ok {
-			object["user"] = person.ID
+			object.User = person.ID
 		}
 		objects = append(objects, object)
 	}
@@ -177,5 +209,13 @@ func (w *web) conversationsLinks(ctx context.Context, call *slackapi.Call) (slac
 	if next != 0 {
 		cursor = store.TS(next)
 	}
-	return slackapi.Result{"links": objects, "response_metadata": map[string]any{"next_cursor": cursor}}, nil
+	return slackapi.Answer(conversationsLinksAnswer{Links: objects, ResponseMetadata: conversationsCursorWire{NextCursor: cursor}}), nil
+}
+
+// wordsAMinute is how many words someone reads in a minute, as a canvas's
+// line counts the minutes it takes: one at the least.
+const wordsAMinute = 200
+
+func minutesToRead(words int) int {
+	return max(1, (words+wordsAMinute-1)/wordsAMinute)
 }

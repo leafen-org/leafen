@@ -1,6 +1,6 @@
 {
   "web-clip": {
-    "name": "ウェブクリップ",
+    "name": "Webクリップ",
     "description": "クリッパー（MarkSnipや、Webhookに投稿するあらゆるツール）が送信したWebページを、自分の「Webクリップ」データベースのページとして保存します。",
     "endpoints": {
       "clip": {
@@ -16,6 +16,17 @@
           "limit": "件数"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webクリップ",
+      "title": "タイトル",
+      "uRL": "URL",
+      "excerpt": "抜粋",
+      "byline": "筆者",
+      "keywords": "キーワード",
+      "note": "メモ",
+      "sentFrom": "送信元",
+      "received": "受信日時"
     }
   },
   "document-viewer": {
@@ -31,7 +42,7 @@
   },
   "import-toolbox": {
     "name": "インポートツールボックス",
-    "description": "移行プランとレポートを通じて、他のツールのスペースとノートをLeafenに移します。Confluence、Evernote、Logseq、SiYuan、Obsidianボルト、Markdownエクスポートに対応しています。",
+    "description": "移行プランとレポートを通じて、他のツールのスペースとノートをLeafenに移します。Confluence、Evernote、Logseq、SiYuan、Obsidianの保管庫、Markdownエクスポートに対応しています。",
     "surfaces": {
       "importSources": {
         "confluence": {
@@ -48,11 +59,11 @@
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "dataフォルダ、またはノートブックの.sy.zipエクスポート"
+          "description": "dataフォルダー、またはノートブックの.sy.zipエクスポート"
         },
         "markdown": {
           "name": "Markdownツール",
-          "description": "Obsidianボルト、またはBear、Joplin、Craft、RoamのMarkdownエクスポート"
+          "description": "Obsidianの保管庫、またはBear、Joplin、Craft、RoamのMarkdownエクスポート"
         }
       }
     },
@@ -119,8 +130,8 @@
         "name": "ここからリクエストを開始"
       },
       "discard": {
-        "name": "ドラフトを削除",
-        "description": "未送信の自分のドラフトを削除します。",
+        "name": "下書きを削除",
+        "description": "未送信の自分の下書きを削除します。",
         "inputLabels": {
           "requestId": "リクエスト"
         }
@@ -159,11 +170,27 @@
       "draft": {
         "name": "承認を依頼"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "承認リクエスト",
+      "title": "タイトル",
+      "status": "ステータス",
+      "draft": "下書き",
+      "waiting": "待機中",
+      "approved": "承認済み",
+      "rejected": "却下済み",
+      "requester": "依頼者",
+      "approver": "承認者",
+      "amount": "金額",
+      "reason": "理由",
+      "relatedPage": "関連ページ",
+      "decisionNote": "決定時のメモ",
+      "decided": "決定日"
     }
   },
   "briefing": {
     "name": "毎日のブリーフィング",
-    "description": "期限切れ・本日締め切り・今週締め切りの未完了タスクと未読のメンションをまとめ、指定した時刻に朝の通知を受け取れます。",
+    "description": "期限切れ、今日が期限、今週が期限の未完了タスクと未読のメンションをまとめ、指定した時刻に朝の通知を受け取れます。",
     "surfaces": {
       "blocks": {
         "today": {
@@ -179,13 +206,13 @@
     "actions": {
       "today": {
         "name": "今日のブリーフィング",
-        "description": "期限日ごとに整理した未完了タスクと、未読のメンションです。"
+        "description": "期限ごとに整理した未完了タスクと、未読のメンションです。"
       }
     }
   },
   "mail": {
     "name": "メール",
-    "description": "組織のメールサーバーまたはGmailにある自分のメールボックスです。受信トレイやほかのフォルダー、メール1通ごとの内容の確認、承認してからのメール送信、新着メールが届いたときの通知に対応しています。",
+    "description": "組織のメールサーバーまたはGmailにある自分のメールボックスです。受信トレイや他のフォルダー、メール1通ごとの内容の確認、承認してからのメール送信、新着メールが届いたときの通知に対応しています。",
     "settings": {
       "imap": {
         "name": "受信メールサーバー（IMAP）",
@@ -233,7 +260,7 @@
     "actions": {
       "inbox": {
         "name": "受信トレイ",
-        "description": "自分の受信トレイ、またはほかのフォルダーにある最新のメールです。"
+        "description": "自分の受信トレイ、または他のフォルダーにある最新のメールです。"
       },
       "folders": {
         "name": "フォルダー",
@@ -241,7 +268,7 @@
       },
       "read": {
         "name": "メッセージを読む",
-        "description": "受信トレイまたはほかのフォルダーにあるメール1通の本文を読み込み、既読にします。"
+        "description": "受信トレイまたは他のフォルダーにあるメール1通の本文を読み込み、既読にします。"
       },
       "send": {
         "name": "メールを送信",
@@ -257,20 +284,20 @@
     }
   },
   "office-editor": {
-    "name": "オフィスエディタ",
+    "name": "オフィスエディター",
     "description": "ページにあるWord、Excel、PowerPoint（docx、xlsx、pptx）ファイルをブラウザ上でWordCraft、GridCraft、DeckCraftで開いて編集し、ファイル本来の形式で保存します。",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "オフィスエディタ",
+          "name": "オフィスエディター",
           "newFiles": {
             "0": {
-              "name": "Wordドキュメント"
+              "name": "Word文書"
             }
           }
         },
         "xlsx": {
-          "name": "オフィスエディタ",
+          "name": "オフィスエディター",
           "newFiles": {
             "0": {
               "name": "Excelスプレッドシート"
@@ -278,7 +305,7 @@
           }
         },
         "pptx": {
-          "name": "オフィスエディタ",
+          "name": "オフィスエディター",
           "newFiles": {
             "0": {
               "name": "PowerPointプレゼンテーション"
@@ -298,6 +325,36 @@
         "table-3": "テーブル3",
         "table-4": "テーブル4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "クイズの問題",
+      "question": "問題",
+      "choice1": "選択肢1",
+      "choice2": "選択肢2",
+      "choice3": "選択肢3",
+      "choice4": "選択肢4",
+      "answer": "正解",
+      "theRightChoiceSNumber1": "正しい選択肢の番号（1〜4）",
+      "whatOpensWhenYouTypeOn": "新しい行で「/」を入力すると、何が開きますか？",
+      "search": "検索",
+      "theBlockMenu": "ブロックメニュー",
+      "settings": "設定",
+      "trash": "ゴミ箱",
+      "howManyDaysAreInA": "1週間は何日ですか？",
+      "5Days": "5日",
+      "6Days": "6日",
+      "7Days": "7日",
+      "8Days": "8日",
+      "howManyColorsIsARainbow": "虹は一般に何色といわれていますか？",
+      "seven": "7色",
+      "five": "5色",
+      "nine": "9色",
+      "three": "3色",
+      "quizResults": "クイズの結果",
+      "table": "テーブル",
+      "ended": "終了日時",
+      "ranking": "ランキング",
+      "questions": "問題数"
     }
   },
   "vault": {
@@ -352,6 +409,61 @@
           "link": "グループ"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "保管庫のアカウント",
+      "vaultDevices": "保管庫のデバイス",
+      "vaultFolders": "保管庫のフォルダー",
+      "vaultSharedVaults": "共有保管庫",
+      "vaultSharedVaultMembers": "共有保管庫のメンバー",
+      "vaultCollections": "保管庫のコレクション",
+      "vaultItems": "保管庫のアイテム",
+      "vaultSettings": "保管庫の設定",
+      "email": "メールアドレス",
+      "person": "ユーザー",
+      "status": "ステータス",
+      "pending": "保留中",
+      "active": "有効",
+      "closed": "クローズ済み",
+      "invited": "招待済み",
+      "accepted": "承諾済み",
+      "confirmed": "確認済み",
+      "revoked": "取り消し済み",
+      "name": "名前",
+      "hint": "ヒント",
+      "key": "鍵",
+      "publicKey": "公開鍵",
+      "privateKey": "秘密鍵",
+      "stamp": "セキュリティスタンプ",
+      "hash": "ハッシュ",
+      "salt": "ソルト",
+      "kdf": "Kdf",
+      "iterations": "反復回数",
+      "memory": "メモリ",
+      "parallelism": "並列度",
+      "created": "作成日時",
+      "revision": "更新日時",
+      "expires": "有効期限",
+      "identifier": "識別子",
+      "account": "アカウント",
+      "type": "タイプ",
+      "refresh": "リフレッシュトークン",
+      "seen": "最終アクセス",
+      "billingEmail": "請求先メールアドレス",
+      "groups": "グループ",
+      "organization": "組織",
+      "role": "ロール",
+      "source": "ソース",
+      "accessAll": "すべてにアクセス",
+      "collections": "コレクション",
+      "externalId": "外部ID",
+      "kind": "種類",
+      "folder": "フォルダー",
+      "favorite": "お気に入り",
+      "data": "データ",
+      "deleted": "削除日時",
+      "places": "配置場所",
+      "value": "値"
     }
   },
   "webdav": {
@@ -360,7 +472,7 @@
     "surfaces": {
       "importSources": {
         "obsidian": {
-          "name": "オブシディアン",
+          "name": "Obsidian",
           "description": "ドライブに同期した保管庫、または保管庫のZIPファイル"
         }
       }
@@ -372,12 +484,12 @@
     },
     "actions": {
       "vaults": {
-        "name": "オブシディアンの保管庫",
+        "name": "Obsidianの保管庫",
         "description": "ドライブのフォルダーに同期された、その人のObsidian保管庫。"
       },
       "notes": {
-        "name": "メモを検索",
-        "description": "保管庫のメモを、名前または本文の単語で検索します。",
+        "name": "ノートを検索",
+        "description": "保管庫のノートを、名前または本文の言葉で検索します。",
         "inputLabels": {
           "vault": "保管庫",
           "query": "名前の単語",
@@ -386,12 +498,16 @@
         }
       },
       "note": {
-        "name": "メモを読む",
-        "description": "書かれたままのメモを、フロントマター・リンク・タグとともに取得します。",
+        "name": "ノートを読む",
+        "description": "書かれたままのノートを、フロントマター・リンク・タグとともに取得します。",
         "inputLabels": {
           "path": "パス"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "マイファイル",
+      "sharedFiles": "共有ファイル"
     }
   }
 }

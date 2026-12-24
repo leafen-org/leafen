@@ -1,19 +1,17 @@
-// An editor's head, the original's: the file's kind, its name without its
-// ending, a star, Move, how the file is kept (FileStatus), Version history, Share and the
-// account. Move and Share open the drive's dialogs for the file over the
-// page, as the original's do (DriveDialog); Version history the editor's
-// own (VersionHistory). No format mark — Google's marks an Office file among its own
-// formats, which Leafen hasn't: an Office file is the format here. The
+// An editor's head: the file's kind, its name without its ending, a star, Move,
+// how the file is kept (FileStatus), Version history, Share and the account.
+// Move and Share open the drive's dialogs for the file over the page
+// (DriveDialog); Version history the editor's own (VersionHistory). No format
+// mark: an Office file is the format here, with no other beside it. The
 // office's early access is said once, by its first card (shared-web
-// earlyAccess.tsx), not beside the name. The name is changed where it
-// stands, and the editor's menu bar is under it. Someone who may only read
-// or comment has the original's head for them: a shortcut of their own in
-// place of Move, and of a document what the drive knows of the file and
-// asking for access to edit where the history is; of a workbook or a
-// presentation the history's clock greyed, saying who changed it last, as the
-// toolbar's 'View only' asks for the access. The activity dashboard, under
-// the original's Tools, has a button here: not every editor has that menu.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+// earlyAccess.tsx), not beside the name. The name is changed where it stands,
+// and the editor's menu bar is under it. Someone who may only read or comment
+// has a head for them: a shortcut of their own in place of Move, and of a
+// document what the drive knows of the file and asking for access to edit where
+// the history is; of a workbook or a presentation the history's clock greyed,
+// saying who changed it last, as the toolbar's 'View only' asks for the access.
+// The activity dashboard has no button here: it is the last line of Tools, in every editor and for every reader.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DriveDialog, type DriveDialogKind } from "./DriveDialog";
 import { keepDriveFrame } from "./driveFrame";
 import { CommentIcon, HistoryIcon, InfoIcon, MoveIcon, ShortcutIcon, StarIcon } from "@leafen/shared-web/icons";
@@ -32,18 +30,18 @@ import { t } from "./i18n";
 import { homeAddress, kindInfo, type HomeKind } from "./kinds";
 import { toastFor } from "./motion";
 import { OutsideMark, ShareButton, useSharing } from "./ShareButton";
+import { leftAsMade } from "./untouchedNew";
 import { useUnsaved } from "./unsaved";
 import type { SaveFailure } from "./saveFailure";
 import { setStarred, type DriveFacts } from "./wopi";
 import { saidOf } from "./refusals";
 
-/** The file's kind as the head shows it: its mark, which goes to the kind's home, as the original's logo does. */
+/** The file's kind as the head shows it: its mark, which goes to the kind's home. */
 export type HeadFormat = { mark: string; kindClass: string; ext: string; home: HomeKind };
 
 /**
- * What the original's clock in the head says: when the file was last
- * changed, "Last edit was 1 hour ago", from the drive's time and then each
- * save the page makes, told again as the minutes pass.
+ * What the clock in the head says: when the file was last changed, "Last edit was 1 hour ago", from
+ * the drive's time and then each save the page makes, told again as the minutes pass.
  */
 function useLastEdit(modified: string | undefined, state: FileState | null, by?: string): string | null {
   const [edited, setEdited] = useState<number | null>(null);
@@ -63,7 +61,7 @@ function useLastEdit(modified: string | undefined, state: FileState | null, by?:
   if (edited === null || Number.isNaN(edited)) return null;
   const language = document.documentElement.lang || "en";
   const seconds = Math.max(0, (Date.now() - edited) / 1000);
-  // One who only reads the file is told by whom too, as the original's clock tells them.
+  // One who only reads the file is told by whom too.
   if (seconds >= 7 * 86_400) {
     const when = new Date(edited).toLocaleDateString(language, { month: "long", day: "numeric" });
     return by ? t("head.editedByOn", { when, name: by }) : t("head.editedOn", { when });
@@ -76,15 +74,32 @@ function useLastEdit(modified: string | undefined, state: FileState | null, by?:
   return by ? t("head.editedBy", { when, name: by }) : t("head.edited", { when });
 }
 
+/**
+ * How far a file just made has come: nothing of how it is kept is said, nor its history or a place to move it offered, till
+ * something is written in it ("" → "written"), and those two once that is in the drive ("saved"), as every other file is.
+ */
+function useBegun(fileId: string, state: FileState | null, name: string): "" | "written" | "saved" {
+  const [begun, setBegun] = useState<"" | "written" | "saved">(() => (leftAsMade(fileId) ? "" : "saved"));
+  const named = useRef("");
+  useEffect(() => {
+    if (state === null) return;
+    // Another name is a change too, in the drive at once.
+    const renamed = named.current !== "" && named.current !== name;
+    named.current = name;
+    setBegun((now) => (now === "saved" || renamed ? "saved" : state !== "saved" && state !== "readOnly" ? "written" : now === "written" ? "saved" : now));
+  }, [state, name]);
+  return begun;
+}
+
 export function EditorHead({ fileId, name, format, facts, state, failing, session, leaving, menus, naming, onNaming, onNamed, onDetails, detailsShown,
-  onComments, onPresent, presenter, onVersions, onShared, coming }: {
+  onComments, onPresent, presenter, onVersions, onShared, coming, mode, lock }: {
   fileId: string;
   onComments?: () => void;
   /** Opens the editor's own version history; without it, the drive's versions dialog. */
   onVersions?: () => void;
   /** One of the drive's windows closed, which may have changed who opens the file and how. */
   onShared?: () => void;
-  /** Starts a presentation's slideshow, as the original's Slideshow beside Share; its presenter view only where `presenter`. */
+  /** Starts a presentation's slideshow, the Slideshow beside Share; its presenter view only where `presenter`. */
   onPresent?: (from: Started, inWindow?: boolean) => void;
   presenter?: boolean;
   name: string;
@@ -110,11 +125,15 @@ export function EditorHead({ fileId, name, format, facts, state, failing, sessio
   leaving: () => Leaving | null;
   /** What is said beside how the file is kept while the editor comes (coming.tsx). */
   coming?: ReactNode;
+  /** A document's mode while its editor reads it in Viewing (ModePill.tsx): in place of the history, its details where the file's keeping is said. */
+  mode?: ReactNode;
+  /** A locked document's lock, for who may let go of it (fileLock.tsx), in place of the history, which File has too. */
+  lock?: ReactNode;
 }) {
   const may = facts?.capabilities;
   const reads = may !== undefined && !may.canReadRevisions;
-  // A workbook's or a presentation's viewer, as the original's: its toolbar's 'View only' asks for edit access, the
-  // head's clock only tells who changed the file last, and its details are in File.
+  // A workbook's or a presentation's viewer: its toolbar's 'View only' asks for edit access, the head's clock only
+  // tells who changed the file last, and its details are in File.
   const viewer = reads && (format?.ext === "xlsx" || format?.ext === "pptx");
   const lastEdit = useLastEdit(facts?.modifiedTime, state, viewer ? facts?.lastModifyingUser?.displayName || t("head.someone") : undefined);
   const [starred, setStar] = useState<boolean | null>(null);
@@ -125,6 +144,7 @@ export function EditorHead({ fileId, name, format, facts, state, failing, sessio
   const sharing = useSharing(fileId, turns, facts);
   // Once the file is open, the drive's windows for it are kept ready to come at once (driveFrame.ts).
   const open = state !== null;
+  const begun = useBegun(fileId, state, name);
   useEffect(() => (open ? keepDriveFrame(fileId) : undefined), [fileId, open]);
   // The mark goes to the kind's home, drawn at once while the browser goes there — but where leaving asks first.
   const going = useGoing();
@@ -164,7 +184,7 @@ export function EditorHead({ fileId, name, format, facts, state, failing, sessio
         <NameBox stem={stem} caret={caret} onDone={(written) => {
           onNaming(false);
           setCaret(null);
-          // Emptied, it is the kind's untitled name, as the original's; left as it was or let go of, the name stays.
+          // Emptied, it is the kind's untitled name; left as it was or let go of, the name stays.
           const next = written === "" && format ? t(kindInfo[format.home].untitled) : written;
           if (!next || next === stem) return;
           const whole = format ? `${next}${name.slice(stem.length)}` : next;
@@ -183,7 +203,7 @@ export function EditorHead({ fileId, name, format, facts, state, failing, sessio
           <StarIcon filled={shownStar} />
         </button>
       )}
-      {facts && (may?.canMoveItemWithinDrive ? (
+      {facts && begun === "saved" && (may?.canMoveItemWithinDrive ? (
         <button className="round small" aria-label={t("editor.move")} title={t("editor.move")} onClick={() => setDialog("move")}>
           <MoveIcon />
         </button>
@@ -192,24 +212,24 @@ export function EditorHead({ fileId, name, format, facts, state, failing, sessio
           <ShortcutIcon />
         </button>
       ))}
-      {((reads && !viewer) || detailsShown) && onDetails && (
+      {((reads && !viewer) || detailsShown || mode) && onDetails && (
         <button className="round small" aria-label={t("details.title")} title={t("details.title")} onClick={onDetails}>
           <InfoIcon />
         </button>
       )}
-      {state && <FileStatus fileId={fileId} state={state} failing={failing} owner={session.user.id} keeps={may?.canDownload !== false} />}
+      {state && begun && !mode && <FileStatus fileId={fileId} state={state} failing={failing} owner={session.user.id} keeps={may?.canDownload !== false} edits={may?.canEdit !== false} />}
       {coming}
       </div>
       {menus}
       </div>
       <span className="head-gap" />
-      {viewer ? (
+      {mode ? mode : lock ? lock : viewer ? (
         <button className="round head-history" aria-disabled="true" aria-label={lastEdit ?? t("editor.versions")} title={lastEdit ?? undefined}>
           <HistoryIcon size={24} />
         </button>
       ) : reads ? (
         <button className="pill head-ask" onClick={() => setAsking(true)}>{t("access.ask")}</button>
-      ) : (
+      ) : begun === "saved" && (
         <button className="round head-history" aria-label={lastEdit ?? t("editor.versions")} title={lastEdit ?? t("editor.versions")}
           onClick={() => (onVersions ? onVersions() : setDialog("versions"))}>
           <HistoryIcon size={24} />
@@ -235,7 +255,7 @@ export function EditorHead({ fileId, name, format, facts, state, failing, sessio
   );
 }
 
-/** The place in the words pressed at a point, as the original's box puts the caret where its name is pressed. */
+/** The place in the words pressed at a point, where the caret goes. */
 function caretAt(x: number, y: number): number | null {
   const at = document.caretPositionFromPoint?.(x, y);
   const range = at ? null : (document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null }).caretRangeFromPoint?.(x, y);

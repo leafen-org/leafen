@@ -215,7 +215,6 @@ func appNameLooksLike(app core.App, manifest appManifest, trust string) string {
 	if trust == appTrustBuiltin {
 		return ""
 	}
-	fold := func(value string) string { return strings.ToLower(strings.Join(strings.Fields(value), "")) }
 	leafens := []appManifest{}
 	for _, builtin := range loadAppBuiltins() {
 		leafens = append(leafens, builtin.Package.Manifest)
@@ -231,8 +230,8 @@ func appNameLooksLike(app core.App, manifest appManifest, trust string) string {
 		}
 	}
 	for _, name := range manifest.Name {
-		folded := fold(name)
-		if strings.Contains(folded, "leafen") || strings.Contains(folded, "리펜") {
+		folded := nameShape(name)
+		if strings.Contains(folded, leafenShape) || strings.Contains(folded, leafenKoreanShape) {
 			return "Leafen"
 		}
 		for _, other := range leafens {
@@ -240,7 +239,7 @@ func appNameLooksLike(app core.App, manifest appManifest, trust string) string {
 				continue
 			}
 			for _, otherName := range other.Name {
-				if fold(otherName) != "" && fold(otherName) == folded {
+				if nameShape(otherName) != "" && nameShape(otherName) == folded {
 					return appDisplayName(other)
 				}
 			}

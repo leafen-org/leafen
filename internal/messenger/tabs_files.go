@@ -8,8 +8,8 @@ import (
 )
 
 // fileTab is the kind a file of a conversation's own is kept under as one of
-// its tabs, as Slack's "탭으로 추가" puts one there: the table's kind for a
-// tab of anything but a canvas, a list or a folder. It is told as a file's.
+// its tabs: the table's kind for a tab of anything but a canvas, a list or a
+// folder. It is told as a file's.
 const fileTab = "custom"
 
 // addFileTab puts a file shared in a conversation at its top, shown there
@@ -48,5 +48,5 @@ func (w *web) addFileTab(ctx context.Context, me caller, channel store.Channel, 
 		return nil, err
 	}
 	w.announceTabs(ctx, me, channel)
-	return slackapi.Result{"tab": map[string]any{"id": id}}, nil
+	return slackapi.Answer(tabsAddAnswer{Tab: conversationTabAddedWire{ID: id}}), nil
 }

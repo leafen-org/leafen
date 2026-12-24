@@ -3,7 +3,7 @@
     "label": "ページ内を検索"
   },
   "input": {
-    "placeholder": "検索または置換..."
+    "placeholder": "検索または置換…"
   },
   "actions": {
     "previous": "前の一致",

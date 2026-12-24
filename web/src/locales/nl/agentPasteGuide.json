@@ -14,8 +14,8 @@
       "caption": "Als de agent vraagt of het mag, sta je het toe. Sommige apps zeggen daar “Ja”."
     },
     {
-      "title": "Verbonden",
-      "caption": "Als Leafen “Verbonden” zegt met de naam van je agent, ben je klaar."
+      "title": "Gekoppeld",
+      "caption": "Als Leafen “Gekoppeld” zegt met de naam van je agent, ben je klaar."
     }
   ],
   "mock": {
@@ -24,7 +24,7 @@
     "agentGreeting": "Waar kan ik je mee helpen?",
     "writeHint": "Typ een bericht",
     "paste": "Plakken",
-    "pasted": "Verbind je met mijn Leafen.",
+    "pasted": "Koppel jezelf aan mijn Leafen.",
     "agentBegins": "Ik maak verbinding met Leafen.",
     "agentAsks": "Mag ik Leafen toevoegen?",
     "allow": "Toestaan",
@@ -34,7 +34,7 @@
   "shows": "Zo wordt een agent gekoppeld als je de tekst erin plakt",
   "tried": "Geprobeerd met de Claude-app (het tabblad Code), Claude Code en Codex.",
   "chatOnly": {
-    "otherWays": "Een app die alleen kan chatten, kan zichzelf niet verbinden: verbind hem onder <way>“{{ways}}”</way>.",
-    "publicAddress": "Een app die alleen kan chatten, kan zichzelf niet verbinden: daarvoor is eerst een <way>openbaar adres</way> nodig."
+    "otherWays": "Een app die alleen kan chatten, kan zichzelf niet koppelen: koppel hem onder <way>“{{ways}}”</way>.",
+    "publicAddress": "Een app die alleen kan chatten, kan zichzelf niet koppelen: daarvoor is eerst een <way>openbaar adres</way> nodig."
   }
 }

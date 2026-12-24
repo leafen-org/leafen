@@ -13,9 +13,6 @@
   "agentsConnected_many": "{{count}} conectados",
   "agentsConnected_other": "{{count}} conectados",
   "officeDocument": "Arquivos do Word",
-  "officeSpreadsheets": "Arquivos do Excel",
-  "officePresentation": "Arquivos do PowerPoint",
-  "officeHwp": "Arquivos do Hangul",
   "opening": "Abrindo no navegador…",
   "opened": "Aberto no navegador.",
   "openedApart": "A janela do app deste computador mantém uma conta por servidor, então isto abriu no seu navegador.",
@@ -25,7 +22,6 @@
   "openOnWeb": "Abrir na web",
   "sendingFirst": "Enviando ao servidor o que você alterou nesta janela. Ela será aberta na web assim que tudo for enviado.",
   "sendingAway": "O servidor não está respondendo, então algumas alterações feitas nesta janela não foram enviadas. Assim que ele responder, elas serão enviadas e, em seguida, isto será aberto na web.",
-  "sendingLeave": "Enviando ao servidor o que você alterou nesta janela. Voltando aos serviços assim que tudo for enviado.",
   "sendingStop": "Parar",
   "openAppFailed": "Não foi possível abrir. Pressione novamente.",
   "pagesWindow": {
@@ -55,8 +51,8 @@
   "start": {
     "label": "Apps",
     "search": "Buscar um app",
-    "searchNone": "Nenhum app corresponde a “{{words}}”",
-    "searchStore": "Buscar “{{words}}” no mercado de apps",
+    "searchNone": "Nenhum app encontrado para “{{words}}”",
+    "searchStore": "Buscar “{{words}}” na loja de apps",
     "manage": "Gerenciar apps",
     "updates_one": "{{count}} atualização",
     "updates_many": "{{count}} atualizações",
@@ -66,6 +62,18 @@
     "featuredInstall": "Instalar",
     "featuredAbout": "Depois de instalado, ele fica na tela inicial de todos neste servidor. Só administradores veem isto.",
     "setAside": "Dispensar",
+    "praise": {
+      "title": "Deixar uma mensagem gentil",
+      "about": "Isso significa muito para nós",
+      "opens": "Abre uma discussão no GitHub",
+      "account": "Escreva com uma conta do GitHub",
+      "label": "{{title}}. {{about}}, nova guia"
+    },
+    "star": {
+      "opens": "Abre {{address}}",
+      "account": "Dê uma estrela com uma conta do GitHub",
+      "label": "Dar uma estrela ao Leafen no GitHub, nova guia"
+    },
     "hiddenApps": "Apps ocultos",
     "unread_one": "{{count}} notificação não lida",
     "unread_many": "{{count}} notificações não lidas",
@@ -80,7 +88,8 @@
     "openNewTab": "Abrir em nova guia",
     "openOnWeb": "Abrir na web",
     "mayDo": "O que ele pode fazer",
-    "about": "Detalhes e autorizações do app",
+    "manageApp": "Gerenciar o app",
+    "about": "Detalhes e permissões do app",
     "update": "Atualizar",
     "hide": "Ocultar da minha tela",
     "show": "Exibir novamente",
@@ -95,13 +104,14 @@
       "title": {
         "messenger": "Desativar o mensageiro?",
         "drive": "Desativar o drive?",
-        "office": "Desativar o escritório?"
+        "office": "Desativar o office?"
       },
       "action": "Desativar",
       "keptMessenger": "As conversas dele não são excluídas e voltam quando você o ativar novamente.",
       "keptDrive": "Os arquivos dele não são excluídos e voltam quando você o ativar novamente.",
       "keptOffice": "Os documentos dele permanecem no drive, para serem editados novamente quando você o ativar.",
-      "office": "O escritório é desativado junto com ele.",
+      "office": "O office é desativado junto com ele.",
+      "apps": "Estes apps não poderão usar os arquivos deles até que o drive seja ativado novamente: {{names}}",
       "restarts": "O servidor é reiniciado por um instante.",
       "manual": "Isso se aplica quando o servidor é reiniciado."
     },
@@ -110,7 +120,7 @@
       "action": "Remover",
       "setUpAgain": "Estes também são removidos e precisam ser configurados de novo se você instalá-lo novamente: {{list}}",
       "withData": "Excluir também os dados do app",
-      "withDataNote": "(não pode ser desfeita)",
+      "withDataNote": "(não pode ser desfeito)",
       "dataStays": "Os dados são mantidos e voltam se você instalar o mesmo app de novo.",
       "goes": {
         "allowed": "o que as pessoas permitem que ele faça",
@@ -118,14 +128,15 @@
         "secrets": "segredos e credenciais",
         "webhooks": "webhooks",
         "schedules": "horários definidos",
-        "guests": "links de convidados"
+        "guests": "links de convite",
+        "links": "conexões com outros apps"
       }
     }
   },
   "manageApps": {
     "tabs": "Visualizações de gerenciamento de apps",
     "installed": "Instalados",
-    "browse": "Buscar",
+    "browse": "Explorar",
     "updates": "Atualizações",
     "builtIn": "App integrado",
     "installedApp": "App instalado",
@@ -145,11 +156,30 @@
     "keptMessenger": "suas conversas são mantidas",
     "keptDrive": "seus arquivos são mantidos",
     "keptOffice": "seus documentos são mantidos no drive",
-    "upToDate": "Todos os aplicativos estão atualizados",
+    "upToDate": "Todos os apps estão atualizados",
     "paused": "Interrompido",
     "restarting": "O servidor está reiniciando…",
     "removedData": "Dados de apps removidos",
+    "takenData": "Dados exportados",
+    "leftManaged": "Apps com arquivos ainda guardados",
+    "leftManagedNote": "Os dados dele foram excluídos, e uma regra de retenção ou retenção legal mantém alguns dos arquivos",
+    "leftManagedRestored": "O backup restaurado não contém este app, e alguns arquivos dele ainda estão no drive",
     "deleteData": "Excluir dados",
-    "meta": "Gerencie os apps deste servidor em um só lugar: adicione, atualize e remova apps, e desative ou ative o messenger, o drive e o office para todos."
+    "meta": "Gerencie os apps deste servidor em um só lugar: adicione, atualize e remova apps, e desative ou ative o mensageiro, o drive e o office para todos.",
+    "check": "Verificar atualizações",
+    "checking": "Verificando…",
+    "lastChecked": "Última verificação: {{time}}",
+    "neverChecked": "Ainda não foi verificado se há novas versões",
+    "autoUpdateOn": "Os apps são atualizados automaticamente",
+    "autoUpdateOff": "A atualização automática de apps está desativada",
+    "checkOutwardOff": "As conexões externas deste servidor estão desativadas, por isso ele não verifica se há novas versões. Ative-as em Administração do servidor, Acesso externo.",
+    "checkFailed": "Não foi possível verificar se há novas versões. Tente novamente em instantes.",
+    "newerLeft": "Aguardando atualização: {{what}}",
+    "newerApps_one": "{{count}} app",
+    "newerApps_many": "{{count}} apps",
+    "newerApps_other": "{{count}} apps",
+    "newerPlugins_one": "{{count}} plugin de página",
+    "newerPlugins_many": "{{count}} plugins de página",
+    "newerPlugins_other": "{{count}} plugins de página"
   }
 }

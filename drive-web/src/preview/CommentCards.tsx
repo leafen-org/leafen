@@ -2,6 +2,7 @@
 // about: a press opens it to reply, resolve, change or delete.
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 import { linkTo, type DriveUser } from "../api";
 import { initials } from "../format";
 import { language, t } from "../i18n";
@@ -13,7 +14,7 @@ import { regionsOfComment, timeOf } from "./comments";
 import { clockOf } from "./MediaView";
 import { previewApi, type DriveComment, type DriveReply } from "./previewApi";
 
-/** A comment's time as the original writes it: the hour, then "today" or the day. */
+/** A comment's time as its card writes it: the hour, then "today" or the day. */
 export function commentTime(iso: string): string {
   const when = new Date(iso);
   const hour = when.toLocaleTimeString(language(), { hour: "numeric", minute: "2-digit" });
@@ -35,7 +36,7 @@ export type CardsProps = {
   onActive: (id: string | null) => void;
   /** The one being written: where it stands, and the film's moment it is at. */
   draft: { top: number; time?: number } | null;
-  /** A film's: the cards stand so that the last starts level with its player's row, as the original's. */
+  /** A film's: the cards stand so that the last starts level with its player's row. */
   foot?: boolean;
   onDraft: (text: string, assignee: string | null) => Promise<boolean>;
   onDraftEnd: () => void;
@@ -50,7 +51,7 @@ export function CommentCards(props: CardsProps) {
   const column = useRef<HTMLDivElement>(null);
   const [placed, setPlaced] = useState<Map<string, number>>(new Map());
   const [tall, setTall] = useState(0);
-  // A film's column keeps to the room under it and scrolls on its own, the film staying put, as the original's.
+  // A film's column keeps to the room under it and scrolls on its own, the film staying put.
   const [room, setRoom] = useState<number | null>(null);
   const order = [...comments.map((comment) => ({ id: comment.id, top: tops.get(comment.id) ?? 0 })), ...(draft ? [{ id: "draft", top: draft.top }] : [])].sort(
     (a, b) => a.top - b.top,
@@ -129,7 +130,7 @@ function Who({ user, time, children }: { user: DriveUser; time?: string; childre
 /** A comment's words, the people it names marked. */
 function Words({ text }: { text: string }) {
   return (
-    <p className="pv-words-said">
+    <p className="pv-words-said" data-own-words>
       {text.split(/((?:^|(?<=[\s(,;]))@[^\s@<>(),;]+@[^\s@<>(),;]+\.[^\s@<>(),;.!?:]+)/).map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part))}
     </p>
   );
@@ -144,7 +145,7 @@ function Card({ comment, top, open, onOpen, fileId, mayComment, change, onReply,
   const more = (event: React.MouseEvent, items: MenuItem[]) => {
     event.stopPropagation();
     const box = event.currentTarget.getBoundingClientRect();
-    setMenu({ items, x: box.left - 180, y: box.bottom });
+    setMenu({ items, x: fromStart(sidesOf(box).start - 180), y: box.bottom });
   };
   const own = (id: string, mine: boolean, remove: () => Promise<unknown>): MenuItem[] =>
     mine && mayComment
@@ -187,7 +188,7 @@ function Card({ comment, top, open, onOpen, fileId, mayComment, change, onReply,
           </button>
         )}
         {open && (
-          <button className="icon-button small" aria-label={t("comment.more")} onClick={(event) => more(event, [...own(comment.id, comment.author.me, () => previewApi.deleteComment(fileId, comment.id).then(() => onActive(null))), link])}>
+          <button className="icon-button small" aria-label={t("comment.more")} onClick={(event) => more(event, [link, ...own(comment.id, comment.author.me, () => previewApi.deleteComment(fileId, comment.id).then(() => onActive(null)))])}>
             <Icon name="more" size={20} />
           </button>
         )}

@@ -67,6 +67,10 @@ type updateFailure struct {
 	// DataBeforePlace is where that is in the data folder, "" for
 	// backups/migrations (migrationRecoveryPlace).
 	DataBeforePlace string `json:"dataBeforePlace,omitempty"`
+	// FromBeforeRestore is where in the data folder the data from before the
+	// last restore is kept, when what the restore brought back was used since
+	// (restored_unopened.go).
+	FromBeforeRestore string `json:"fromBeforeRestore,omitempty"`
 
 	// runs is how the server runs (administratorBackupRestoreWay); again,
 	// that this start found the failure rather than tried the update.
@@ -168,8 +172,13 @@ func noteUpdateFailure(app core.App, migrations string, fromSchema int, toSchema
 			failure.DataBefore += ".zip"
 		}
 	}
+	kept, err := keepFromBefore(app.DataDir())
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "leafen: keeping the data from before the last restore: %v\n", err)
+	}
+	failure.FromBeforeRestore = kept
 	failure.runs, _ = administratorBackupRestoreWay(app)
-	err := os.MkdirAll(root, 0o700)
+	err = os.MkdirAll(root, 0o700)
 	if err == nil {
 		err = writeSetupFile(root, updateFailureFile, failure)
 	}
@@ -235,6 +244,10 @@ var updateWayBackWords = map[string][2]string{
 		"This update changed the data: start it on the backup made before the update.",
 		"이번 업데이트가 데이터를 바꿨으니, 업데이트 전에 만든 백업으로 시작하세요.",
 	},
+	"fromBeforeRestore": {
+		"This data folder holds what the last restore brought back and everything written since. The data from before that restore is kept too, in %s in the data folder, and nothing takes it away. To use that data instead, start this version on a copy of that folder, as Restore in the self-hosting guide says.",
+		"이 데이터 폴더에는 마지막 복원으로 돌아온 데이터와 그 뒤에 쓴 것이 있습니다. 복원하기 전의 데이터도 데이터 폴더의 %s에 그대로 있고 자동으로 지워지지 않습니다. 그 데이터를 쓰려면 그 폴더의 복사본으로 이 버전을 시작하세요(자체 호스팅 안내의 Restore).",
+	},
 	"again": {
 		"This version won’t try the update again on its own; a newer one will.",
 		"이 버전은 업데이트를 스스로 다시 시도하지 않습니다. 더 새 버전이 나오면 다시 시도합니다.",
@@ -244,6 +257,12 @@ var updateWayBackWords = map[string][2]string{
 // wayBack says how to go back from the failure, in English (0) or Korean
 // (1), as fits how the server runs.
 func (failure *updateFailure) wayBack(language int) string {
+	return strings.Join(failure.wayBackParts(language), " ")
+}
+
+// wayBackParts is the way back in the paragraphs a page shows it in: one, and
+// where there are two data to choose from, each its own.
+func (failure *updateFailure) wayBackParts(language int) []string {
 	word := func(key string) string { return updateWayBackWords[key][language] }
 	kind := "server"
 	if failure.runs == administratorBackupRestoreContainer {
@@ -261,7 +280,10 @@ func (failure *updateFailure) wayBack(language int) string {
 	default:
 		sentences = append(sentences, word("changed"))
 	}
-	return strings.Join(append(sentences, word("again")), " ")
+	if failure.FromBeforeRestore != "" {
+		return []string{strings.Join(sentences, " "), fmt.Sprintf(word("fromBeforeRestore"), failure.FromBeforeRestore), word("again")}
+	}
+	return []string{strings.Join(append(sentences, word("again")), " ")}
 }
 
 // dataBeforeIn is where the data from before the update is in the data folder.
@@ -280,6 +302,9 @@ func addUpdateFailure(body map[string]any, failure *updateFailure) {
 	}
 	if failure.DataBefore != "" {
 		body["dataBefore"] = failure.dataBeforeIn()
+	}
+	if failure.FromBeforeRestore != "" {
+		body["dataBeforeRestore"] = failure.FromBeforeRestore
 	}
 }
 

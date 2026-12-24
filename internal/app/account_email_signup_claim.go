@@ -2,7 +2,6 @@ package app
 
 import (
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -55,8 +54,10 @@ func provenAccountName(name, email string) string {
 
 // claimUnconfirmedSignup gives an unconfirmed sign-up of the address to the
 // owner who proved it, under the name the proof gives (claimUnprovenAddress);
-// any other account is left as it is.
-func claimUnconfirmedSignup(app core.App, user *core.Record, email, name string) error {
+// any other account is left as it is. One a company's login or directory
+// proves is that company's as one it made is: it is asked for the company's
+// login wherever such an account is.
+func claimUnconfirmedSignup(app core.App, user *core.Record, email, name string, byCompany bool) error {
 	if !unconfirmedSignup(user, email) {
 		return nil
 	}
@@ -75,7 +76,11 @@ func claimUnconfirmedSignup(app core.App, user *core.Record, email, name string)
 	if err := markAccountEmailProven(app, email); err != nil {
 		return err
 	}
-	if err := markAccountPasswordUnknown(app, user.Id); err != nil {
+	mark := markAccountPasswordUnknown
+	if byCompany {
+		mark = MarkAccountCompanyMade
+	}
+	if err := mark(app, user.Id); err != nil {
 		return err
 	}
 	params := dbx.Params{"userId": user.Id}
@@ -88,14 +93,6 @@ func claimUnconfirmedSignup(app core.App, user *core.Record, email, name string)
 		if _, err := app.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
 			return err
 		}
-	}
-	now := time.Now().UTC().UnixMilli()
-	if _, err := app.DB().NewQuery(`
-		UPDATE {{leafen_auth_messages}}
-		SET [[status]] = {:consumed}, [[consumed_at]] = {:now}, [[updated_at]] = {:now}
-		WHERE [[user_id]] = {:userId} AND [[status]] != {:consumed}
-	`).Bind(dbx.Params{"consumed": authMessageConsumed, "now": now, "userId": user.Id}).Execute(); err != nil {
-		return err
 	}
 	if _, err := endAccountAccess(app, user.Id); err != nil {
 		return err

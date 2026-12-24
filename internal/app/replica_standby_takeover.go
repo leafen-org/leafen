@@ -90,6 +90,7 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 	if err := succeedReplicaOwner(session.store, app.DataDir(), previous, replicaOwner{Origin: configuredPublicOrigin(),
 		KeyID: session.keyID, Since: time.Now().UnixMilli()}, func(holder *replicaHolder) {
 		holder.Claimed, holder.Paired = replicaPlace(stored), false
+		holder.Aside = (&replicaLacks{databases: session.lackedDatabases()}).aside(time.Now())
 	}); err != nil {
 		return err
 	}
@@ -118,12 +119,27 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 		return fmt.Errorf("following the replica: %w", err)
 	}
 	session.cancel = nil
-	services := session.followedServices()
+	services, err := session.servicesToStage()
+	if err != nil {
+		return err
+	}
 	if err := session.stopServices(); err != nil {
 		return fmt.Errorf("following the replica: %w", err)
 	}
+	// From here the replica is this server's, and no primary sends what it
+	// lacks: the rest goes on without.
+	lacks := &replicaLacks{databases: session.lackedDatabases(), asOf: session.asOfHere()}
 	if err := session.syncFiles(session.store, &standbyComing{}); err != nil {
-		return err
+		lacking := lacksOnly(err)
+		if lacking == nil {
+			return err
+		}
+		lacks.files = lacking.files
+	}
+	if lacks.gap = session.listGap; lacks.gap {
+		if err := session.makeAttributes(); err != nil {
+			return err
+		}
 	}
 	_ = store404(session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaStandbyName)))
 	work := restoreWorkDir(app.DataDir())
@@ -154,16 +170,25 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 			return err
 		}
 	}
+	if err := lacks.leave(staged); err != nil {
+		return err
+	}
+	handed, err := nothingAlone(app)
+	if err != nil {
+		return err
+	}
 	now := time.Now()
 	if err := leaveRestoreNote(staged, work, pendingRestore{
-		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: standbySnapshotPrefix + now.UTC().Format("20060102T150405Z"),
-		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true,
+		Without: lacks.project(),
+		Kind:    restoreKindRestore, Phase: restorePhaseReady, Snapshot: standbySnapshotPrefix + now.UTC().Format("20060102T150405Z"),
+		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true, Handed: handed,
 	}, func() error {
 		return writeRestoreFile(work, standbyTakeoverName, map[string]any{"at": now.UnixMilli(), "from": session.primary.Origin, "reach": session.primary.Reach,
 			"leftFiles": left.Files, "leftBytes": left.Bytes, "leftBy": scheduledBackupWriterNamed(previous.Holder)})
 	}); err != nil {
 		return err
 	}
+	_ = session.applied.close()
 	_ = os.RemoveAll(session.folder)
 	app.Logger().Warn("standby: took the replica over; starting again as the primary", "from", session.primary.Origin)
 	go func() {

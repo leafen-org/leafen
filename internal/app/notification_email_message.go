@@ -13,6 +13,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/tryapps"
 )
 
 const (
@@ -40,7 +41,28 @@ func configuredPublicOrigin() string {
 // office network's address stays: people there open it.
 func othersLinkOrigin() string {
 	origin := configuredPublicOrigin()
+	if tryapps.Here() != nil {
+		// Where apps are tried no one else opens anything: whoever does reads the mail there, links and all.
+		return origin
+	}
 	if parsed, err := url.Parse(origin); err == nil && mcpLoopbackHost(parsed.Host) {
+		return ""
+	}
+	return origin
+}
+
+// handOnOrigin is the address of a link someone makes with a request to hand
+// on (account.Checks.HandOnOrigin): others' (othersLinkOrigin), else the one
+// they made it at, "" where that is this computer's alone.
+func handOnOrigin(request *http.Request) string {
+	if origin := othersLinkOrigin(); origin != "" {
+		return origin
+	}
+	origin, err := requestArrivalOrigin(request)
+	if err != nil {
+		return "" // An address that names no place opens nothing either.
+	}
+	if parsed, err := url.Parse(origin); err != nil || mcpLoopbackHost(parsed.Host) {
 		return ""
 	}
 	return origin
@@ -128,11 +150,11 @@ func quotedEmailWorkspaceName(language string, name string) string {
 // untitledNotificationPageTitleOf names an untitled page in a message by its
 // kind, as the app names it (web/src/lib/pageTitle.ts
 // untitledPageDisplayTitle): a full-page database "새 데이터베이스", one of
-// several sources by them ("A 및 B"), a view block's page "제목 없음", else a
-// page.
+// several sources by them ("A 및 B"), or by the one of them its reader may
+// know, a view block's page "제목 없음", else a page.
 func untitledNotificationPageTitleOf(language string, kind pageNameKind) string {
 	switch {
-	case kind.Kind == pageKindDatabase && !kind.ViewBlock && len(kind.SourceTitles) > 1:
+	case kind.Kind == pageKindDatabase && !kind.ViewBlock && len(kind.SourceTitles) > 0:
 		return untitledDatabaseSourcesNameIn(language, kind.SourceTitles)
 	case kind.Kind == pageKindDatabase && kind.ViewBlock && language == accountLanguageKo:
 		return "제목 없음"

@@ -1,7 +1,8 @@
 /* The Notion token guide's screens (notionTokenGuideScreens.tsx), part 1:
  * Notion's app around its developer tools, the Developer connections tab and
- * the new-connection dialog, as Notion drew them on 2026-11-16 (dark: page
- * #191919, sidebar a shade lighter, pill tabs, a blue "신규 연결"). */
+ * the new-connection dialog, as Notion draws them now (dark: page #191919,
+ * sidebar a shade lighter, pill tabs, a blue note over the list, a blue
+ * "신규 연결"). */
 
 /* ---- Notion's app: sidebar, top bar, page ---- */
 
@@ -122,7 +123,9 @@
   display: flex;
   gap: 1px;
   min-width: 0;
-  overflow: hidden;
+  /* Clipped, not a scroll box, so it keeps its height where the page runs
+     past the frame: the cards below are cut instead. */
+  overflow: clip;
 }
 
 .pillTabs > span {
@@ -155,6 +158,39 @@
 
 /* ---- Developer connections ---- */
 
+/* The blue note over the list: an icon, two lines and a close mark. */
+.listNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--rec-badge-bg);
+  color: var(--rec-badge-text);
+  font-size: 7.5px;
+}
+
+.listNote > i {
+  flex: 0 0 auto;
+  font-style: normal;
+}
+
+.listNote > i:last-child {
+  margin-inline-start: auto;
+}
+
+.listNoteText {
+  display: grid;
+  min-width: 0;
+}
+
+.listNoteText > * {
+  overflow: hidden;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .devToolbar {
   display: flex;
   align-items: center;
@@ -174,7 +210,7 @@
   flex: 0 0 auto;
   padding: 3.5px 8px;
   border-radius: 5px;
-  background: var(--rec-blue);
+  background: var(--rec-blue-ground);
   color: #fff;
   font-size: 9px;
   font-weight: 500;
@@ -184,7 +220,7 @@
 .devTableHead,
 .devRow {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 0.7fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
   gap: 8px;
   align-items: center;
 }
@@ -229,6 +265,15 @@
   min-width: 0;
 }
 
+/* The owner's face, round, before their name. */
+.ownerAvatar {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--rec-skeleton);
+}
+
 .skeletonLine {
   display: block;
   height: 6px;
@@ -254,9 +299,9 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
+  gap: 3px;
   width: min(330px, 94%);
-  padding: 11px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--rec-border);
   border-radius: 8px;
   background: var(--rec-surface);
@@ -279,9 +324,9 @@
 .modalLead {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   overflow: hidden;
-  margin: -3px 0 2px;
+  margin: -2px 0 2px;
   color: var(--rec-text2);
   font-size: 8px;
 }
@@ -313,10 +358,50 @@
   color: var(--rec-text);
 }
 
+/* The dialog's fields sit closer than the page's, so all it holds fits the frame. */
+.notionModal .notionInput {
+  min-height: 18px;
+}
+
+.typedInput .wsMiniChip {
+  margin-inline-end: 4px;
+}
+
+/* A field's note under it ("개발 워크스페이스": it can't move later). */
+.fieldNote {
+  margin-top: -3px;
+  overflow: hidden;
+  color: var(--rec-text2);
+  font-size: 7px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* "토큰 만료": its name, a "New" mark and a line under it; the chosen length on the right. */
+.expiryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.expiryRow .authText span {
+  -webkit-line-clamp: 1;
+}
+
+.expiryValue {
+  position: relative;
+  flex: 0 0 auto;
+  color: var(--rec-text);
+  font-size: 8.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .authOption {
   display: flex;
   gap: 7px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--rec-input-border);
   border-radius: 6px;
 }
@@ -360,7 +445,7 @@
   font-size: 7.5px;
 }
 
-.authOption:not(.authOptionSelected) .authText span {
+.authOption .authText span {
   -webkit-line-clamp: 1;
 }
 
@@ -369,7 +454,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .modalFooter > span:first-child {
@@ -382,18 +467,19 @@
 }
 
 /* A phone-width frame: Notion's own sidebar and the table's middle columns
- * give way to the page, and the dialog keeps what the step needs (name, API
- * token, Create) so it fits the frame's height. */
+ * give way to the page, and the dialog keeps what the step needs (name,
+ * workspace, API token, expiry, Create) so it fits the frame's height. */
 @container (max-width: 420px) {
   .notionSidebar,
-  .devTableHead > :nth-child(n + 3):nth-child(-n + 4),
-  .devRow > :nth-child(n + 3):nth-child(-n + 4),
-  .authOption:not(.authOptionSelected) {
+  .devTableHead > :nth-child(n + 2):nth-child(-n + 3),
+  .devRow > :nth-child(n + 2):nth-child(-n + 3),
+  .authOption:not(.authOptionSelected),
+  .fieldNote {
     display: none;
   }
 
   .devTableHead,
   .devRow {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr);
   }
 }

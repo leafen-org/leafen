@@ -12,13 +12,13 @@ import (
 )
 
 // Who may post, answer in threads, call everyone, begin a huddle and change
-// the tabs in a channel, and whether guests come into it, as Slack's channel
-// settings have them.
+// the tabs in a channel, whether guests come into it, and what its members do
+// there themselves.
 
 // whoKinds are the kinds of people a rule may name.
 var whoKinds = []string{"admin", "org_admin", "ra", "everyone"}
 
-// readWho reads who a rule lets: Slack's object, or its words
+// readWho reads who a rule lets: the Web API's object, or its words
 // ("type:admin,user:U1234,subteam:S1234"); nothing said lets anyone.
 func readWho(raw json.RawMessage) (*store.Who, error) {
 	who, words := store.Who{}, ""
@@ -81,6 +81,9 @@ func (w *web) mayPost(ctx context.Context, me caller, channel store.Channel, thr
 		return nil
 	}
 	if channel.Kind != "public" && channel.Kind != "private" {
+		if err := w.readAlone(ctx, me, channel); err != nil {
+			return err
+		}
 		return w.unpartedIn(ctx, me, channel, "")
 	}
 	rules, err := me.data.RulesOfChannel(ctx, channel.PK)
@@ -110,6 +113,25 @@ func (w *web) mayPost(ctx context.Context, me caller, channel store.Channel, thr
 	return nil
 }
 
+// readAlone refuses what would be written in a direct message with someone
+// whose account is out of use: it stays to be read, and is nowhere to write
+// — answered as their ID is where a message names it for its place.
+func (w *web) readAlone(ctx context.Context, me caller, channel store.Channel) error {
+	if channel.Kind != "im" || len(channel.Others) == 0 {
+		return nil
+	}
+	people, err := me.data.PeopleByPK(ctx, me.workspace, channel.Others)
+	if err != nil {
+		return err
+	}
+	for _, person := range people {
+		if outOfUse(person) {
+			return slackapi.Refuse("channel_not_found")
+		}
+	}
+	return nil
+}
+
 // channelCalls refuses @here, @channel and @everyone in what is said in a
 // channel whose rules don't allow them.
 func (w *web) channelCalls(ctx context.Context, me caller, channel store.Channel, text string) error {
@@ -128,18 +150,36 @@ func (w *web) channelCalls(ctx context.Context, me caller, channel store.Channel
 	return nil
 }
 
-// mayTab says whether someone adds, takes off, moves, shows and hides a
-// channel's tabs: anyone in it, or who manages it alone where its rule says
-// so (asked by tabChannel, and by the screens to offer it).
-func (w *web) mayTab(ctx context.Context, me caller, channel store.Channel) (bool, error) {
+// memberActs are what a channel's members do themselves, by the names of their
+// rules: archiving it, inviting people of other organizations, adding and
+// taking off its workflows, and saying what it is for and about.
+var memberActs = []string{"can_archive", "can_invite_external", "can_manage_workflows", "can_set_purpose", "can_set_topic"}
+
+// mayAct says whether someone does one of the things a channel's rules may
+// leave to those who manage it — changing its tabs (can_change_tabs) and
+// memberActs — : anyone in it, or who manages it alone where its rule says so.
+// Every method doing one asks here, and the screens, to offer it.
+func (w *web) mayAct(ctx context.Context, me caller, channel store.Channel, act string) (bool, error) {
 	if me.itself || channel.Kind != "public" && channel.Kind != "private" {
 		return true, nil
 	}
 	rules, err := me.data.RulesOfChannel(ctx, channel.PK)
-	if err != nil || rules.Tabs == nil || rules.Tabs.Enabled {
-		return err == nil, err
+	if err != nil {
+		return false, err
+	}
+	if rule := *rules.Of(act); rule == nil || rule.Enabled {
+		return true, nil
 	}
 	return w.mayManage(ctx, me, channel)
+}
+
+// refuseAct refuses one of those to who may not (mayAct).
+func (w *web) refuseAct(ctx context.Context, me caller, channel store.Channel, act string) error {
+	may, err := w.mayAct(ctx, me, channel, act)
+	if err == nil && !may {
+		err = slackapi.Refuse("restricted_action")
+	}
+	return err
 }
 
 // guestsGo takes the guests of a channel out of it, as it lets none in any
@@ -173,37 +213,81 @@ func (w *web) conversationsRules(ctx context.Context, call *slackapi.Call) (slac
 		return nil, err
 	}
 	if channel.Kind != "public" && channel.Kind != "private" {
-		return slackapi.Result{"prefs": map[string]any{}, "may_post": true, "may_thread": true, "may_change_tabs": true}, nil
+		return slackapi.Answer(conversationsRulesAnswer{MayPost: true, MayThread: true, MayChangeTabs: true}), nil
 	}
-	return w.rulesObject(ctx, me, channel)
+	rules, err := w.rulesObject(ctx, me, channel)
+	if err != nil {
+		return nil, err
+	}
+	return slackapi.Answer(rules), nil
 }
 
-// rulesObject is a channel's rules as Slack's prefs say them, with what the
-// caller may do by them.
-func (w *web) rulesObject(ctx context.Context, me caller, channel store.Channel) (map[string]any, error) {
+// prefsObject is a channel's rules as the Web API's prefs say them.
+func prefsObject(rules store.ChannelRules) conversationPrefsWire {
+	who := func(one *store.Who) *conversationRestrictedWire {
+		if one == nil {
+			return nil
+		}
+		return &conversationRestrictedWire{Type: one.Type, User: one.User, Subteam: one.Subteam}
+	}
+	on := func(one *store.Switch) *conversationSwitchWire {
+		if one == nil {
+			return nil
+		}
+		return &conversationSwitchWire{Enabled: one.Enabled}
+	}
+	return conversationPrefsWire{WhoCanPost: who(rules.Post), CanThread: who(rules.Thread), CanHuddle: on(rules.Huddle), EnableAtHere: on(rules.Here),
+		EnableAtChannel: on(rules.Channel), CanChangeTabs: on(rules.Tabs), GuestAccess: on(rules.Guests), AutomatedMessages: on(rules.Automated),
+		CanArchive: on(rules.Archive), CanInviteExternal: on(rules.External), CanManageWorkflows: on(rules.Workflows),
+		CanSetPurpose: on(rules.Purpose), CanSetTopic: on(rules.Topic)}
+}
+
+// channelPrefs is a channel's rules as its manager reads them.
+func (w *web) channelPrefs(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	me, channel, err := w.manageable(ctx, call)
+	if err != nil {
+		return nil, err
+	}
 	rules, err := me.data.RulesOfChannel(ctx, channel.PK)
 	if err != nil {
 		return nil, err
 	}
+	return slackapi.Answer(conversationPrefsAnswer{Prefs: prefsObject(rules)}), nil
+}
+
+// rulesObject is a channel's rules as the Web API's prefs say them, with what
+// the caller may do by them.
+func (w *web) rulesObject(ctx context.Context, me caller, channel store.Channel) (conversationsRulesAnswer, error) {
+	answer := conversationsRulesAnswer{}
+	rules, err := me.data.RulesOfChannel(ctx, channel.PK)
+	if err != nil {
+		return answer, err
+	}
 	post, err := w.among(ctx, me, rules.Post)
 	if err != nil {
-		return nil, err
+		return answer, err
 	}
 	thread, err := w.among(ctx, me, rules.Thread)
 	if err != nil {
-		return nil, err
+		return answer, err
 	}
-	tabs, err := w.mayTab(ctx, me, channel)
+	tabs, err := w.mayAct(ctx, me, channel, "can_change_tabs")
 	if err != nil {
-		return nil, err
+		return answer, err
+	}
+	acts := map[string]bool{}
+	for _, act := range memberActs {
+		if acts[act], err = w.mayAct(ctx, me, channel, act); err != nil {
+			return answer, err
+		}
 	}
 	// Which calls on everyone they make there, for the box's list to say
 	// the others are off (mayCall's one rule).
 	calls := map[string]bool{}
 	for _, call := range []string{"here", "channel", "everyone"} {
 		if calls[call], err = w.mayCallOne(ctx, me, channel, call); err != nil {
-			return nil, err
+			return answer, err
 		}
 	}
-	return map[string]any{"prefs": rules, "may_post": post, "may_thread": thread, "may_change_tabs": tabs, "may_call": calls}, nil
+	return conversationsRulesAnswer{Prefs: prefsObject(rules), MayPost: post, MayThread: thread, MayChangeTabs: tabs, MayCall: calls, MayAct: acts}, nil
 }

@@ -1,6 +1,6 @@
 {
-  "relationLoading": "Nalaganje elementov relacije",
-  "relationUnavailable": "Elementi relacije niso na voljo",
+  "relationLoading": "Nalaganje povezanih elementov",
+  "relationUnavailable": "Povezani elementi niso na voljo",
   "unavailable": "Ni na voljo",
   "checkbox": {
     "checked": "Označeno",

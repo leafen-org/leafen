@@ -10,7 +10,7 @@ import { ariaScrollsNothing } from "@/lib/menuKeyScroll";
 import { useEdgeFadeAsSized } from "@/lib/edgeFade";
 import { useOpenAtChosen } from "@/lib/openAtChosen";
 import { useOpenedFromKeyboard } from "@/lib/openedFromKeyboard";
-import { stopOpeningPressRelease } from "@/lib/nativeMenu";
+import { stopReleaseFromElsewhere } from "@/lib/nativeMenu";
 import { useMenuVirtualFocus } from "@/lib/nativeMenuVirtualFocus";
 import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 import { CheckIcon } from "../icons";
@@ -22,6 +22,9 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { keysFromNothing } from "@/lib/lastPress";
 import { useSelectMenuWordsWidth } from "./selectMenuWordsWidth";
+import { listed } from "@/lib/sentenceGap";
+import { choiceWords } from "@/lib/textDirection";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 export type MenuSelectOption = {
   value: string; label: string; description?: string; note?: string; triggerLabel?: string; icon?: ReactNode; disabled?: boolean;
@@ -53,7 +56,7 @@ export type MenuSelectSearch = {
   notice?: ReactNode;
 };
 function searchMatches(search: MenuSelectSearch | undefined, option: MenuSelectOption, query: string) {
-  return !query || (search?.match ? search.match(option, query) : option.label.toLocaleLowerCase().includes(query));
+  return !query || (search?.match ? search.match(option, query) : asName(option.label).toLocaleLowerCase().includes(query));
 }
 /** The options that answer a search (`rank` over 0), best first within each group, else in their order. */
 function ranked(options: MenuSelectOption[], rank: (option: MenuSelectOption) => number) {
@@ -72,7 +75,7 @@ function SelectMenuItem({ option, index, state, showCheck, className, multiple, 
 }) {
   const ref = useRef<HTMLButtonElement>(null), id = useId();
   const { menuItemProps, labelProps, descriptionProps, isFocused, isFocusVisible, isSelected } = useMenuItem({ key: option.value, id, closeOnSelect: !multiple }, state, ref);
-  return <button {...menuItemProps} ref={ref} type="button" disabled={option.disabled} onClickCapture={stopOpeningPressRelease}
+  return <button {...menuItemProps} ref={ref} type="button" disabled={option.disabled} onClickCapture={stopReleaseFromElsewhere}
     className={`${styles.menuSelectOption} ${className ?? ""}`} data-option-index={index} data-option-value={option.value}
     data-described={option.description ? "true" : undefined} data-wraps={option.wraps ? "true" : undefined}
     aria-posinset={place?.position} aria-setsize={place?.of}
@@ -80,7 +83,7 @@ function SelectMenuItem({ option, index, state, showCheck, className, multiple, 
     <span className={styles.menuSelectIcon} aria-hidden="true">{option.icon}</span>
     {/* The item is named by its name alone, its sentence describing it apart. */}
     <span className={styles.menuSelectLabel} data-described={option.description ? "true" : undefined}>
-      <span {...labelProps}>{option.label}</span>
+      <span {...labelProps} {...choiceWords(option.label)}>{option.label}</span>
       {option.description && <small {...descriptionProps} className={styles.menuSelectDescription}>{option.description}</small>}
       {option.note ? <small className={styles.menuSelectNote}>{option.note}</small> : null}
     </span>
@@ -100,7 +103,7 @@ function SelectMenu({ id, ariaLabel, values, multiple, options, visibleOptions, 
   const keys = useOpenedFromKeyboard();
   const lightFirst = litFirst || (litByKeys && keys), unlit = unlitAlways || (litByKeys && !keys);
   const state = useTreeState<MenuSelectOption>({ items: visibleOptions,
-    children: option => <Item key={option.value} textValue={option.label}>{option.label}</Item>,
+    children: option => <Item key={option.value} textValue={asName(option.label)}>{option.label}</Item>,
     selectionMode: multiple ? "multiple" : "single", selectedKeys: values, disabledKeys: visibleOptions.filter(option => option.disabled).map(option => option.value) });
   const delegate = useMemo(() => nativeMenuKeyboardDelegate(state.collection, state.disabledKeys, menuRef), [state.collection, state.disabledKeys, menuRef]);
   const { menuProps: ariaMenuProps } = useMenu({ ...ariaScrollsNothing, id, "aria-label": ariaLabel, shouldFocusWrap: true, autoFocus: !search && !unlit,
@@ -299,7 +302,7 @@ function DesktopMenuSelect({ ariaLabel, value, options, onChange, disabled = fal
   const buttonRef = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLDivElement>(null), searchInputRef = useRef<HTMLInputElement>(null);
   const chosen = multiple ? options.filter(option => multiple.values.includes(option.value)) : [];
   const selected = multiple
-    ? (chosen.length ? { value: "", label: chosen.map(option => option.label).join(", ") } : undefined)
+    ? (chosen.length ? { value: "", label: listed(chosen.map(option => option.label)) } : undefined)
     : options.find(option => option.value === value) ?? (placeholder === undefined ? options[0] : undefined);
   // An empty choice (a form's blank first option) shows the placeholder too.
   const shown = selected?.triggerLabel || selected?.label || "";
@@ -445,7 +448,8 @@ function DesktopMenuSelect({ ariaLabel, value, options, onChange, disabled = fal
       data-property-choice={propertyChoice ? "true" : undefined}>
       {buttonContent && !placeheld ? buttonContent : <>
         {selected?.icon && !rowChoice && <span className={styles.menuSelectIcon} aria-hidden="true" data-notion-select-icon="">{selected.icon}</span>}
-        <span className={styles.menuSelectLabel} data-placeholder={placeheld ? "true" : undefined}>{placeheld ? placeholder : shown}</span>
+        <span className={styles.menuSelectLabel} data-placeholder={placeheld ? "true" : undefined}
+          {...choiceWords(placeheld ? "" : shown)}>{placeheld ? placeholder : shown}</span>
       </>}{settingsRow ? <SettingsChevron /> : caret ?? placeCaret ?? <SettingsChevron />}
     </button>}
     {menu && (typeof document === "undefined" ? menu : createPortal(menu, document.body))}

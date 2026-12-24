@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Închide selectorul de pictograme",
     "label": "Selectează pictograma"
   },
   "tabs": {
@@ -20,7 +19,6 @@
     "gridLabel": "Emoji",
     "noResults": "Nicio pictogramă nu corespunde „{{query}}”. Încearcă un alt cuvânt sau șterge filtrul.",
     "noMatches": "Niciun rezultat",
-    "clearFilter": "Șterge textul",
     "skinTone": "Alege tonul pielii",
     "tones": {
       "0": "Implicit",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "Recente",
-      "callout": "Callout",
+      "callout": "Casetă evidențiată",
       "people": "Persoane",
       "nature": "Animale și natură",
       "food": "Mâncare și băutură",
@@ -41,14 +39,14 @@
       "objects": "Obiecte",
       "symbols": "Simboluri",
       "flags": "Steaguri",
-      "custom": "Personalizat"
+      "custom": "Personalizate"
     },
     "groupsLabel": "Grupuri de emoji",
     "loading": "Se încarcă emoji…",
-    "loadFailed": "Nu s-au putut încărca emoji-urile"
+    "loadFailed": "Nu s-au putut încărca emojiurile"
   },
   "icons": {
-    "searchLabel": "Căutare pictograme",
+    "searchLabel": "Caută pictograme",
     "randomLabel": "Aleatoriu",
     "colorLabel": "Selectează culoarea pictogramei; culoarea curentă: {{color}}",
     "colorTip": "Alege culoarea pictogramei",
@@ -86,13 +84,13 @@
   },
   "custom": {
     "uploadFailed": "Nu s-a putut încărca imaginea",
-    "added": "Emoji-ul {{name}} a fost adăugat în spațiul tău de lucru",
+    "added": "Emojiul {{name}} a fost adăugat în spațiul tău de lucru",
     "addToLibrary": "Adaugă la biblioteca de emoji a spațiului de lucru",
     "back": "Înapoi",
     "link": {
       "or": "sau",
       "placeholder": "Lipește un link către o imagine…",
-      "next": "Următorul",
+      "next": "Înainte",
       "noImage": "Nu s-a găsit nicio imagine la acest link.",
       "pasteAnother": "Încearcă un alt link cu {{mod}}+V."
     },
@@ -103,8 +101,8 @@
       "title": "Adaugă emoji personalizat",
       "hint": "Toată lumea din spațiul de lucru poate folosi emojiul pe care îl adaugi",
       "upload": "Încarcă o imagine",
-      "name": "Numele emoji-ului",
-      "namePlaceholder": "distrează-te",
+      "name": "Numele emojiului",
+      "namePlaceholder": "frunză-mică-fericită",
       "cancel": "Anulează",
       "save": "Salvează",
       "preview": "Previzualizare",
@@ -112,10 +110,10 @@
       "replace": "Înlocuiește"
     },
     "edit": {
-      "title": "Editează emoji personalizat"
+      "title": "Editează emojiul personalizat"
     },
     "deleted": "(șters)",
-    "edited": "Emoji-ul {{name}} a fost editat"
+    "edited": "Emojiul {{name}} a fost editat"
   },
   "pageIconCard": {
     "title": "Pictograma paginii"

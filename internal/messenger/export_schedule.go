@@ -3,7 +3,6 @@ package messenger
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"time"
 
 	"leafen.org/leafen/internal/delivery"
@@ -11,13 +10,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Scheduled exports, as Slack's "내보내기 예약": a workspace's owner has its
-// export made every week, on Mondays, or every month, on the 1st — each of
-// the week or the month before — and its link sent to them in their own
-// direct messages, said by the messenger itself, which their notifications
-// bring them as any message does (by mail too, where the server mails; a
-// server needn't). The link works a week, while they still look after the
-// workspace.
+// Scheduled exports: a workspace's owner has its export made every week, on
+// Mondays, or every month, on the 1st — each of the week or the month before —
+// and its link sent to them in their own direct messages, said by the messenger
+// itself, which their notifications bring them as any message does (by mail
+// too, where the server mails; a server needn't). The link works a week, while
+// they still look after the workspace.
 
 const (
 	exportScheduleKey = "export_schedule"
@@ -69,16 +67,9 @@ func (w *web) exportScheduleGet(ctx context.Context, call *slackapi.Call) (slack
 // exportScheduleSet has the export made weekly, monthly or no more, for the
 // owner who says so; the first is of the first whole week or month after.
 func (w *web) exportScheduleSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
-	}
-	self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
-	if err != nil {
-		return nil, err
-	}
-	if self.Role != "owner" && self.Role != "primary_owner" {
-		return nil, slackapi.Refuse("not_an_owner")
 	}
 	every := arg(call, "frequency")
 	switch every {
@@ -139,8 +130,9 @@ func (w *web) exportsDue(ctx context.Context) {
 			continue
 		}
 		from := periodStart(to.Add(-time.Second), schedule.Every)
+		// Its owner still owns the workspace.
 		person, err := data.PersonByID(ctx, workspace, schedule.By)
-		if err != nil || !isAdmin(person.Role) || person.Deactivated {
+		if err != nil || !isOwner(person.Role) || person.Deactivated {
 			continue
 		}
 		schedule.Last = to.Unix()
@@ -148,31 +140,12 @@ func (w *web) exportsDue(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-		// Kept first, so a period is sent once whatever happens next.
-		if err := data.Write(ctx, func(writer *store.Writer) error {
+		// Noted in one write, so a period is exported once whatever happens
+		// next: one begun is made to the end.
+		_ = w.beginExport(ctx, data, &store.WorkspaceExport{Workspace: workspace.ID, By: person.PK, Scheduled: true, From: from.Unix(), To: to.Unix()}, func(writer *store.Writer) error {
 			return writer.SetWorkspaceSetting(workspace.ID, exportScheduleKey, string(kept))
-		}); err != nil {
-			continue
-		}
-		w.sendScheduledExport(ctx, data, workspace, person, from.Unix(), to.Unix())
+		})
 	}
-}
-
-// sendScheduledExport sends an export's link to whom it was scheduled for.
-func (w *web) sendScheduledExport(ctx context.Context, data *store.Store, workspace store.Workspace, person store.Person, from, to int64) {
-	address, err := w.exportAddress(ctx, workspace, person.ID, from, to, w.now().Add(scheduledExportLife))
-	if err != nil {
-		return
-	}
-	words := exportWords[w.writtenFor(ctx, person.AccountID)]
-	me := caller{data: data, user: store.User{PK: person.PK, ID: person.ID}, workspace: workspace}
-	w.tellOwn(ctx, me, fmt.Sprintf(words["line"], workspace.Name), w.origin()+address, words["open"])
-}
-
-// exportWords are a scheduled export's line's words.
-var exportWords = map[string]map[string]string{
-	delivery.Korean:  {"line": "%s 워크스페이스의 예약된 내보내기가 준비되었습니다.", "open": "내보내기 받기"},
-	delivery.English: {"line": "The scheduled export of %s is ready.", "open": "Download the export"},
 }
 
 // writtenFor is the language of the two the server writes that a person

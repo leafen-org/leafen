@@ -8,14 +8,13 @@ import (
 	"unicode/utf8"
 )
 
-// An item's description with its formatting, as the original's details write
-// it: lines, a list's among them, of runs of text that are bold, italic,
-// underlined or a link. The API's description stays the same words alone, so
-// what reads or writes that goes on as it was: words written there that
-// differ leave no formatting behind.
+// An item's description with its formatting: lines, a list's among them, of
+// runs of text that are bold, italic, underlined or a link. The API's
+// description stays the same words alone, so what reads or writes that goes on
+// as it was: words written there that differ leave no formatting behind.
 
-// descriptionMost is how many characters a formatted description has at
-// most, as the original's editor counts them, and linkMost a link in it.
+// descriptionMost is how many characters a formatted description has at most,
+// and linkMost a link in it.
 const (
 	descriptionMost = 20000
 	linkMost        = 2048

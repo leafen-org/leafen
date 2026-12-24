@@ -7,9 +7,9 @@
   "commentsFor": "{{title}} பற்றிய கருத்துகள்",
   "unknownAuthor": "யாரோ",
   "commentsFailed": "கருத்துகளை ஏற்ற முடியவில்லை",
-  "addCommentTo": "{{title}}க்கு கருத்தைச் சேர்",
+  "addCommentTo": "{{title}}-க்குக் கருத்தைச் சேர்",
   "sendFailed": "கருத்தைச் சேர்க்க முடியவில்லை. மீண்டும் முயலவும்.",
-  "viewers_one": "{{count}} பேர் பார்த்தார்",
+  "viewers_one": "{{count}} நபர் பார்த்தார்",
   "viewers_other": "{{count}} பேர் பார்த்தனர்",
   "recentViewers": "சமீபத்திய பார்வையாளர்கள்",
   "edited": "(திருத்தப்பட்டது)",
@@ -17,5 +17,5 @@
   "replyCount_other": "{{count}} பதில்கள்",
   "replyCountMore_one": "{{count}}+ பதில்கள்",
   "replyCountMore_other": "{{count}}+ பதில்கள்",
-  "discussion": "கலந்துரையாடல்"
+  "discussion": "உரையாடல்"
 }

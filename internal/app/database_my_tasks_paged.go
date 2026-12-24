@@ -22,12 +22,15 @@ import (
 // order (by place, then ID), past the last row the window before read, so
 // a task added or moved meanwhile neither shifts the rest nor repeats a
 // window; one of ?due= goes earliest due first instead
-// (database_my_tasks_by_due.go). It holds the person's own tasks; with
-// ?scope=sources, what the My tasks page and Home's widget read — its
-// sources' tasks, none until the person picks them, then everyone's — which
-// they read to the end so (2026-11-24: the page showed a task database's
-// first 200 rows as all its tasks); with ?assignee=me too, only the
-// person's own there, as Home's "예정된 이벤트" reads them.
+// (database_my_tasks_by_due.go). It holds the tasks My tasks shows the
+// person: their own in the task databases they picked as its sources, none
+// until they pick some (myTasksAsked); with ?scope=sources, what the My
+// tasks page and Home's widget read — its sources' tasks, everyone's, which
+// their views filter — which they read to the end so (2026-11-24: the page
+// showed a task database's first 200 rows as all its tasks); with
+// ?assignee=me too, only the person's own there, as Home's "예정된 이벤트"
+// reads them; with ?scope=all, the person's own in every task database they
+// can read, each task saying whether it is in one of the sources.
 
 // myTasksWhose is whose tasks a database gives: the person's own, or
 // everyone's — the person's first where a list keeps only its first rows,
@@ -86,8 +89,9 @@ func myTasksAfterSQL(after myTasksCursor, params dbx.Params) string {
 
 // myTasksAsk is what a read of My tasks asks for: a window (?limit= and
 // ?cursor=: its size and where it goes on from) or the list, whether it
-// reads My tasks' sources (?scope=sources) and whether only the person's
-// own tasks there (?assignee=me).
+// reads My tasks' sources (all but ?scope=all, which an installed app's call
+// without a scope still means for now) and whether only the person's own tasks
+// there (all but ?scope=sources without ?assignee=me).
 type myTasksAsk struct {
 	windowed bool
 	limit    int
@@ -103,7 +107,24 @@ type myTasksAsk struct {
 
 func myTasksAsked(event *core.RequestEvent) (myTasksAsk, error) {
 	query := event.Request.URL.Query()
-	ask := myTasksAsk{sources: query.Get("scope") == "sources"}
+	// Left out, the tasks My tasks shows the person, as an app or an agent
+	// asking for "my tasks" means them: their own in its sources. ?scope=sources
+	// is everyone's there, as the page reads them for its views to filter;
+	// ?scope=all the person's own in every task database, sources or not.
+	scope := query.Get("scope")
+	if scope == "" && appTokenCall(event) {
+		// For a while only: installed apps were made when this gave the person's own in
+		// every task database, and one that says there is nothing to do because its person
+		// picked no source would be wrong. It goes with the next minor release after
+		// appbuild.MyTasksAnnounced, no earlier than appbuild.MyTasksUntil; until then
+		// `leafen app validate` and `build` ask apps to name their scope.
+		scope = "all"
+	}
+	ask := myTasksAsk{sources: scope != "all", own: scope != "sources"}
+	if scope != "sources" && scope != "all" && len(scope) > 0 {
+		return ask, refuse(errDatabaseToolbarConfigInvalid,
+			"scope is sources or all, or left out for the tasks My tasks shows the person, not %q", scope)
+	}
 	switch assignee := strings.TrimSpace(query.Get("assignee")); assignee {
 	case "":
 	case "me":

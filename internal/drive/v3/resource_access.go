@@ -6,9 +6,9 @@ import (
 
 // addAccess writes on the resources of files what a client asked of who has
 // them — permissions and permissionIds, as the share dialog lists them —
-// where the person may see it, as Google gives them: of a shared drive's
-// item, permissionIds alone. within is where the files are in what fields names: "files" in
-// a list, "" where the answer is a file.
+// where the person may see it, as the Drive API gives them: of a shared drive's
+// item, permissionIds alone. within is where the files are in what fields
+// names: "files" in a list, "" where the answer is a file.
 func (api *API) addAccess(ctx context.Context, person member, fields, within string, items []*file, resources []*fileWire) error {
 	asked, err := ParseFields(fields)
 	if err != nil {

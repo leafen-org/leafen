@@ -4,7 +4,7 @@
     "description": "Guarda las páginas web que envía tu clipper (MarkSnip o cualquier herramienta que publique en un webhook) como páginas de tu propia base de datos de Clips web.",
     "endpoints": {
       "clip": {
-        "name": "Donde los clippers envían los clips"
+        "name": "Destino de los clips que envían los clippers"
       }
     },
     "actions": {
@@ -16,6 +16,17 @@
           "limit": "Cantidad"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Clips web",
+      "title": "Título",
+      "uRL": "URL",
+      "excerpt": "Extracto",
+      "byline": "Autoría",
+      "keywords": "Palabras clave",
+      "note": "Nota",
+      "sentFrom": "Enviado desde",
+      "received": "Recibido"
     }
   },
   "document-viewer": {
@@ -72,15 +83,15 @@
     }
   },
   "hwp-viewer": {
-    "name": "Documentos Hangul",
-    "description": "Abre documentos Hangul (HWP y HWPX) en las páginas para leerlos y editarlos sin Hancom Office, y los guarda en su propio formato.",
+    "name": "Documentos de Hangul",
+    "description": "Abre documentos de Hangul (HWP y HWPX) en las páginas para leerlos y editarlos sin Hancom Office, y los guarda en su propio formato.",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "Documentos Hangul",
+          "name": "Documentos de Hangul",
           "newFiles": {
             "0": {
-              "name": "Documento Hangul"
+              "name": "Documento de Hangul"
             }
           }
         }
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Aprobaciones",
-    "description": "Solicita aprobación, decide lo que espera por ti y consulta en qué estado está cada solicitud.",
+    "description": "Solicita aprobaciones, decide sobre las que te corresponden y consulta en qué estado está cada solicitud.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Solicitar aprobación"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Solicitudes de aprobación",
+      "title": "Título",
+      "status": "Estado",
+      "draft": "Borrador",
+      "waiting": "En espera",
+      "approved": "Aprobado",
+      "rejected": "Rechazado",
+      "requester": "Solicitante",
+      "approver": "Aprobador",
+      "amount": "Monto",
+      "reason": "Motivo",
+      "relatedPage": "Página relacionada",
+      "decisionNote": "Nota de decisión",
+      "decided": "Decidido"
     }
   },
   "briefing": {
@@ -184,7 +211,7 @@
     }
   },
   "mail": {
-    "name": "Mail",
+    "name": "Correo",
     "description": "Tu buzón en el servidor de correo de tu organización o en Gmail: la bandeja de entrada y tus otras carpetas, cada mensaje y el correo que envías después de aprobarlo, con un aviso cuando llega correo nuevo.",
     "settings": {
       "imap": {
@@ -244,11 +271,11 @@
         "description": "El texto de un mensaje, de la bandeja de entrada o de otra carpeta, marcado como leído."
       },
       "send": {
-        "name": "Enviar correo electrónico",
+        "name": "Enviar correo",
         "description": "Envía un mensaje desde la cuenta de correo de la persona.",
         "inputLabels": {
           "to": "Para",
-          "cc": "CC",
+          "cc": "Cc",
           "subject": "Asunto",
           "body": "Mensaje",
           "inReplyTo": "En respuesta a"
@@ -289,7 +316,7 @@
     }
   },
   "team-quiz": {
-    "name": "Cuestionario del equipo",
+    "name": "Cuestionario de equipo",
     "description": "Un cuestionario en una mesa para el equipo y sus invitados, con preguntas que agrega el equipo.",
     "guests": {
       "names": {
@@ -298,6 +325,36 @@
         "table-3": "Mesa 3",
         "table-4": "Mesa 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Preguntas del cuestionario",
+      "question": "Pregunta",
+      "choice1": "Opción 1",
+      "choice2": "Opción 2",
+      "choice3": "Opción 3",
+      "choice4": "Opción 4",
+      "answer": "Respuesta",
+      "theRightChoiceSNumber1": "Número de la opción correcta (1-4)",
+      "whatOpensWhenYouTypeOn": "¿Qué se abre cuando escribes “/” en una línea nueva?",
+      "search": "Búsqueda",
+      "theBlockMenu": "El menú de bloques",
+      "settings": "Configuración",
+      "trash": "Papelera",
+      "howManyDaysAreInA": "¿Cuántos días tiene una semana?",
+      "5Days": "5 días",
+      "6Days": "6 días",
+      "7Days": "7 días",
+      "8Days": "8 días",
+      "howManyColorsIsARainbow": "¿Cuántos colores se suele decir que tiene el arcoíris?",
+      "seven": "Siete",
+      "five": "Cinco",
+      "nine": "Nueve",
+      "three": "Tres",
+      "quizResults": "Resultados del cuestionario",
+      "table": "Mesa",
+      "ended": "Finalizado",
+      "ranking": "Ranking",
+      "questions": "Preguntas"
     }
   },
   "vault": {
@@ -330,7 +387,7 @@
         "name": "Cerrar sesión en todos los dispositivos"
       },
       "reset": {
-        "name": "Eliminar mi bóveda y comenzar de nuevo"
+        "name": "Eliminar mi bóveda y empezar de nuevo"
       },
       "shared": {
         "name": "Mis bóvedas compartidas"
@@ -352,6 +409,61 @@
           "link": "Grupo"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Cuentas de la bóveda",
+      "vaultDevices": "Dispositivos de la bóveda",
+      "vaultFolders": "Carpetas de la bóveda",
+      "vaultSharedVaults": "Bóvedas compartidas",
+      "vaultSharedVaultMembers": "Miembros de bóvedas compartidas",
+      "vaultCollections": "Colecciones de la bóveda",
+      "vaultItems": "Elementos de la bóveda",
+      "vaultSettings": "Configuración de la bóveda",
+      "email": "Correo electrónico",
+      "person": "Persona",
+      "status": "Estado",
+      "pending": "pendiente",
+      "active": "activo",
+      "closed": "cerrado",
+      "invited": "invitado",
+      "accepted": "aceptado",
+      "confirmed": "confirmado",
+      "revoked": "revocado",
+      "name": "Nombre",
+      "hint": "Pista",
+      "key": "Clave",
+      "publicKey": "Clave pública",
+      "privateKey": "Clave privada",
+      "stamp": "Sello",
+      "hash": "Hash",
+      "salt": "Sal",
+      "kdf": "Kdf",
+      "iterations": "Iteraciones",
+      "memory": "Memoria",
+      "parallelism": "Paralelismo",
+      "created": "Creado",
+      "revision": "Revisión",
+      "expires": "Vencimiento",
+      "identifier": "Identificador",
+      "account": "Cuenta",
+      "type": "Tipo",
+      "refresh": "Renovación",
+      "seen": "Visto",
+      "billingEmail": "Correo electrónico de facturación",
+      "groups": "Grupos",
+      "organization": "Organización",
+      "role": "Rol",
+      "source": "Fuente",
+      "accessAll": "Acceso a todo",
+      "collections": "Colecciones",
+      "externalId": "ID externo",
+      "kind": "Tipo",
+      "folder": "Carpeta",
+      "favorite": "Favorito",
+      "data": "Datos",
+      "deleted": "Eliminado",
+      "places": "Lugares",
+      "value": "Valor"
     }
   },
   "webdav": {
@@ -392,6 +504,10 @@
           "path": "Ruta"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mis archivos",
+      "sharedFiles": "Archivos compartidos"
     }
   }
 }

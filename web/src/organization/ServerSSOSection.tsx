@@ -7,6 +7,7 @@ import local from "@/components/settings/SettingsRows.module.css";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
 import { Plus } from "@/icons/leafen";
 import { useOptionalProductToast } from "@/lib/productToast";
+import { onServerSettingsChanged, ownServerSettingsChangeJustMade } from "@/lib/serverSettingsEvents";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { ServerSSOSectionProps } from "@/lib/organizationModule";
 import { ServerSSOConnection } from "./ServerSSOConnection";
@@ -36,6 +37,16 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
   // What the section shows, read again after each change; a change answers
   // with the piece it changed, the rest following from the server.
   const reread = useCallback(() => setReads((value) => value + 1), []);
+  // So is it once the server's settings changed elsewhere — another
+  // administrator, an agent, another tab — or the page comes back with what
+  // it may have missed (lib/serverSettingsEvents.ts): an open dialog's
+  // settings not changed in it show the new values, and a save keeps them
+  // (2026-12-22: a dialog opened after another administrator's change showed
+  // the button name read before it). A change made here a moment ago is
+  // already read.
+  useEffect(() => onServerSettingsChanged((missed) => {
+    if (missed || !ownServerSettingsChangeJustMade()) reread();
+  }), [reread]);
   useEffect(() => {
     const controller = new AbortController();
     readSSOSnapshot(session, controller.signal).then((next) => {
@@ -55,7 +66,8 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
     target?.scrollIntoView({ block: "start" });
   }, [snapshot, part]);
 
-  const run = async (key: string, action: () => Promise<unknown>) => {
+  // Why it failed is said over the page, or by the open dialog that asked (say).
+  const run = async (key: string, action: () => Promise<unknown>, say?: (failure: string) => void) => {
     setBusy(key);
     try {
       await action();
@@ -64,7 +76,7 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
     } catch (error) {
       // A list refused for its lines is the administrators dialog's to point at.
       if (error instanceof EmailListRefused) throw error;
-      toast?.notify(settingsErrorMessage(error, t("serverSSO.changeFailed")));
+      (say ?? toast?.notify)?.(settingsErrorMessage(error, t("serverSSO.changeFailed")));
       return false;
     } finally {
       setBusy("");
@@ -121,7 +133,7 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
       {adding ? (
         <ServerSSONameDialog title={t("serverSSO.addConnection")} initial="" busy={busy === "add"}
           onClose={() => setAdding(false)}
-          onSave={(name) => run("add", () => ssoConnectionsApi.create(session, name))} />
+          onSave={(name, say) => run("add", () => ssoConnectionsApi.create(session, name), say)} />
       ) : null}
     </div>
   );

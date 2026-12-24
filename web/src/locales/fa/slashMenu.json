@@ -18,9 +18,9 @@
     "Apps": "برنامه‌ها",
     "Plugins": "افزونه‌های صفحه"
   },
-  "itemStatus": "{{label}}، {{position}} از {{total}}. برای درج، کلید Enter را فشار دهید.",
-  "listStatus_one": "{{count}} فرمان بلوک در دسترس است",
-  "listStatus_other": "{{count}} فرمان بلوک در دسترس است",
+  "itemStatus": "{{label}}، {{position}} از {{total}}. برای درج، کلید Enter را بزنید.",
+  "listStatus_one": "{{count}} دستور بلوک در دسترس است",
+  "listStatus_other": "{{count}} دستور بلوک در دسترس است",
   "noBlocks": "هیچ بلوکی یافت نشد",
   "noBlocksFor": "هیچ بلوکی برای «{{query}}» یافت نشد",
   "inlineEmoji": "ایموجی",
@@ -30,7 +30,7 @@
   "appMark": "برنامه · {{app}}",
   "pluginMark": "افزونه صفحه · {{app}}",
   "appBlockDescription": "بلوکی که برنامهٔ {{app}} در قاب خود نمایش می‌دهد.",
-  "pluginBlockDescription": "بلوکی که برنامهٔ {{app}} در قاب خود نمایش می‌دهد.",
+  "pluginBlockDescription": "بلوکی که افزونهٔ {{app}} در قاب خود نمایش می‌دهد.",
   "appActionDescription": "اقدامی از {{app}} را در اینجا اجرا می‌کند.",
   "pluginActionDescription": "اقدامی از {{app}} را در اینجا اجرا می‌کند.",
   "betaMark": "بتا"

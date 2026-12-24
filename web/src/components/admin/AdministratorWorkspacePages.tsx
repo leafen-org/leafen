@@ -14,6 +14,7 @@ import { ReadOnlyMarkdown } from "./ReadOnlyMarkdown";
 import { listedPageNameKind, untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { titleWithClosedMentions } from "../../lib/closedMentions";
 import { errorField } from "@/lib/errorField";
+import { ownWords } from "@/lib/textDirection";
 
 type Level = { items: AdministratorWorkspacePage[]; cursor: string | null };
 
@@ -115,7 +116,7 @@ export function AdministratorWorkspacePages({ session, workspaceId, onChanged }:
                 ) : <span className={own.toggleSpacer} />}
                 <button type="button" className={own.rowButton} onClick={() => setSelected(page.id)} data-admin-page={page.id}>
                   {page.iconType === "emoji" && page.icon ? <span aria-hidden="true">{page.icon}</span> : null}
-                  <span className={own.rowTitle}>{titleWithClosedMentions(page.title, page.titleSpans) || untitledPageDisplayTitle(listedPageNameKind(page))}</span>
+                  <span className={own.rowTitle} {...ownWords()}>{titleWithClosedMentions(page.title, page.titleSpans) || untitledPageDisplayTitle(listedPageNameKind(page))}</span>
                   {page.isPublic ? <GlobeIcon size="small" aria-label={t("workspaceContent.pages.isPublic")} /> : null}
                   {page.inTrash ? <span className={own.tag}>{t("workspaceContent.pages.inTrash")}</span> : null}
                 </button>

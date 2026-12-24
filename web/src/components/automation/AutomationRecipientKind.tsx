@@ -45,7 +45,7 @@ export function AutomationRecipientKindChip({ kind, number, warn = false, onChoo
   const [open, setOpen] = useState(false);
   const label = kind === "people" ? t("recipientKindPeople") : kind === "property" ? t("recipientKindProperty") : t("recipientKindChoose");
   return <span className={styles.kindWrap}>
-    <button ref={trigger} type="button" className={styles.kindChip} aria-label={`${t("recipientKind")} ${number}: ${label}`}
+    <button ref={trigger} type="button" className={styles.kindChip} aria-label={t("recipientKindFor", { number, kind: label })}
       aria-haspopup="menu" aria-expanded={open} aria-invalid={warn || undefined} data-automation-recipient-kind={kind ?? ""}
       onClick={() => setOpen((value) => !value)}>
       {warn ? <WarningFillIcon size="tiny" aria-hidden="true" /> : null}{label}<ChevronDown size="tiny" aria-hidden="true" />

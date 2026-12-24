@@ -1,10 +1,10 @@
 {
-  "addPin": "Пин қосу режимін іске қосу",
-  "cancelAddPin": "Пин қосу режимін тоқтату",
+  "addPin": "Белгі қосу режимін іске қосу",
+  "cancelAddPin": "Белгі қосу режимін тоқтату",
   "roleDescription": "Карта",
   "zoomIn": "Үлкейту",
   "zoomOut": "Кішірейту",
   "pinLimit_one": "{{count}} орынның алғашқы {{shown}} көрсетілуде",
   "pinLimit_other": "{{count}} орынның алғашқы {{shown}} көрсетілуде",
-  "naturalEarth": "Табиғи Жер"
+  "naturalEarth": "Natural Earth"
 }

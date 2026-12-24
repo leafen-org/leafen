@@ -4,6 +4,7 @@ import { UploadProgressBar } from "@/components/import/UploadProgressBar";
 import type { AppPackageReading } from "./useAppPackageRead";
 import styles from "./AdministratorApps.module.css";
 import reviewStyles from "./AppPackageReviewDialog.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The review window while its package is read: what is read, that it is
@@ -28,7 +29,7 @@ export function AppPackageReadingBody({ reading, titleId, focusRef, onClose, onA
       <h2 id={titleId} className={styles.dialogTitle}>{title}</h2>
       {reading.name || reading.detail ? (
         <div className={styles.reviewMeta}>
-          {reading.name ? <span className={reviewStyles.readingName}>{reading.name}</span> : null}
+          {reading.name ? <span className={reviewStyles.readingName} {...ownWords()}>{reading.name}</span> : null}
           {reading.detail ? <span>{reading.detail}</span> : null}
         </div>
       ) : null}

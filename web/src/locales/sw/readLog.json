@@ -1,28 +1,28 @@
 {
   "title": "Rekodi ya usomaji",
-  "keeping_one": "Kila mwonekano hapa hurekodiwa · huhifadhiwa kwa siku {{count}}",
-  "keeping_other": "Kila mwonekano hapa hurekodiwa · huhifadhiwa kwa siku {{count}}",
-  "keepingAlways": "Kila mwonekano hapa hurekodiwa na huhifadhiwa",
+  "keeping_one": "Kila utazamaji hapa hurekodiwa · huhifadhiwa kwa siku {{count}}",
+  "keeping_other": "Kila utazamaji hapa hurekodiwa · huhifadhiwa kwa siku {{count}}",
+  "keepingAlways": "Kila utazamaji hapa hurekodiwa na kuhifadhiwa",
   "serverOff": "Wasimamizi wa seva hii wamezima rekodi ya usomaji; kinaonekana tu kile kilichorekodiwa kabla.",
   "readers": "Nani anasoma rekodi hii",
   "readersFullAccess": "Kila mtu mwenye ufikiaji kamili",
   "readersCompliance": "Wasimamizi wa uzingatiaji pekee",
-  "readersFrom": "Katika {{name}}, imewekwa kwa wasimamizi wa uzingatiaji pekee.",
+  "readersFrom": "Imewekwa kwa wasimamizi wa uzingatiaji pekee katika {{name}}",
   "empty": "Bado hakuna kilichorekodiwa",
   "more": "Pakia zaidi",
   "notAllowed": "Ni watu wenye ufikiaji kamili pekee wanaoweza kuona rekodi yake ya usomaji.",
-  "complianceOnly": "Wasimamizi wa uzingatiaji pekee wanaoweza kuona rekodi hii ya usomaji",
+  "complianceOnly": "Wasimamizi wa uzingatiaji pekee ndio wanaoweza kuona rekodi hii ya usomaji",
   "loadFailed": "Imeshindwa kupakia rekodi ya usomaji",
   "shareLink": "Kiungo cha kushiriki",
   "someone": "Mtu fulani",
-  "untitled": "Bila kichwa",
+  "untitled": "Bila jina",
   "wholeWorkspace": "Nafasi yote ya kazi",
   "kinds": {
     "viewedLog": "alisoma rekodi ya usomaji",
     "watchOn": "aliwasha urekodi",
     "watchOff": "alizima urekodi",
-    "readersCompliance": "alipunguza rekodi hii kwa wasimamizi wa uzingatiaji pekee",
-    "readersFullAccess": "aliwaruhusu kila mtu mwenye ufikiaji kamili kuona rekodi hii"
+    "readersCompliance": "aliruhusu wasimamizi wa uzingatiaji pekee kuona rekodi hii",
+    "readersFullAccess": "alimruhusu kila mtu mwenye ufikiaji kamili kuona rekodi hii"
   },
   "via": {
     "appOpen": "Imefunguliwa kwenye programu",
@@ -32,7 +32,7 @@
     "mcp": "Wakala",
     "mcpClient": "Wakala · {{client}}",
     "share": "Kiungo cha kushiriki",
-    "export": "Hamisha",
+    "export": "Kuhamisha nje",
     "fileLink": "Kiungo cha faili",
     "app": "Programu"
   }

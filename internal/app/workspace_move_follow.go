@@ -35,6 +35,10 @@ import (
 // longer holds the move (it answers 401: the move there was closed or its
 // workspace deleted), this server forgets the code and asks no more; the
 // pages still public here stay so, for their owner to turn off.
+//
+// The same look tells the new server that this one has heard the workspace
+// is there, where it couldn't as the move ended, and looks again at a move
+// whose end this server hasn't heard (workspace_move_unheard.go).
 
 const (
 	workspaceMoveFollowMaxWait = time.Hour
@@ -43,6 +47,10 @@ const (
 
 // workspaceMoveFollowEvery is how often the follow-up looks; tests look sooner.
 var workspaceMoveFollowEvery = time.Minute
+
+// workspaceMoveUnheardEvery is how long after an answer a move whose end
+// isn't settled is looked at again.
+var workspaceMoveUnheardEvery = 5 * time.Minute
 
 // workspaceMovePublicInput is the pages the old server asks about.
 type workspaceMovePublicInput struct {
@@ -134,16 +142,10 @@ func (out *workspaceMoveOut) follow(ctx context.Context) {
 
 func (out *workspaceMoveOut) followOnce(ctx context.Context, following *workspaceMoveFollowing, now time.Time) {
 	app := out.app
-	rows := []struct {
-		WorkspaceID string `db:"workspace_id"`
-		Code        string `db:"code_json"`
-		Origin      string `db:"origin"`
-	}{}
+	rows := []workspaceMoveStanding{}
 	// dropped read: a look of the follow only; unread, the next look reads them again
-	if err := app.DB().NewQuery(`SELECT [[move]].[[workspace_id]], [[code]].[[code_json]], [[code]].[[origin]]
-		FROM {{leafen_workspace_moves_out}} [[move]]
-		JOIN {{leafen_workspace_move_out_codes}} [[code]] ON [[code]].[[workspace_id]] = [[move]].[[workspace_id]]
-		WHERE [[move]].[[state]] = {:moved}`).Bind(dbx.Params{"moved": workspaceMoveMoved}).All(&rows); err != nil {
+	if err := app.DB().NewQuery(workspaceMoveStandingSelect + `WHERE [[code]].[[code_json]] IS NOT NULL
+		AND [[move]].[[state]] IN ({:moved}, {:failed})`).Bind(dbx.Params{"moved": workspaceMoveMoved, "failed": workspaceMoveFailed}).All(&rows); err != nil {
 		return
 	}
 	for _, row := range rows {
@@ -153,23 +155,45 @@ func (out *workspaceMoveOut) followOnce(ctx context.Context, following *workspac
 		if !due {
 			continue
 		}
-		code := serverMoveCode{}
-		if json.Unmarshal([]byte(row.Code), &code) != nil {
-			continue
+		unheard := row.State != workspaceMoveMoved || row.Step == workspaceMoveStepSaid
+		var err error
+		if unheard {
+			err = out.lookAtUnheard(ctx, row.WorkspaceID)
+		} else if code, held := row.code(); held {
+			err = out.followMoved(ctx, row, code)
 		}
-		err := out.followWorkspace(ctx, row.WorkspaceID, code, row.Origin)
 		following.mu.Lock()
 		if err == nil {
 			delete(following.wait, row.WorkspaceID)
 			delete(following.next, row.WorkspaceID)
+			if unheard {
+				following.next[row.WorkspaceID] = now.Add(workspaceMoveUnheardEvery)
+			}
 		} else {
 			wait := min(max(following.wait[row.WorkspaceID]*2, workspaceMoveFollowEvery), workspaceMoveFollowMaxWait)
 			following.wait[row.WorkspaceID] = wait
 			following.next[row.WorkspaceID] = now.Add(wait)
-			app.Logger().Debug("workspace move: couldn't ask the new server what is public", "workspaceId", row.WorkspaceID, "error", err)
+			app.Logger().Debug("workspace move: couldn't ask the new server", "workspaceId", row.WorkspaceID, "error", err)
 		}
 		following.mu.Unlock()
 	}
+}
+
+// followMoved follows a move that ended: the new server is told that this one
+// has heard so, then what is public there closes here.
+func (out *workspaceMoveOut) followMoved(ctx context.Context, row workspaceMoveStanding, code serverMoveCode) error {
+	// dropped read: read as told already, and read again on the next look
+	if json.Unmarshal([]byte(row.Stored), &row.Report) == nil && !row.Report.Told {
+		heard, err := workspaceMoveHear(ctx, code, row.Origin, 30*time.Second, workspaceMoveLook, workspaceMoveHeardMark)
+		if err != nil {
+			return err
+		}
+		if heard.gone {
+			return forgetWorkspaceMoveOutCode(out.app, row.WorkspaceID)
+		}
+		noteWorkspaceMoveTold(out.app, row.WorkspaceID)
+	}
+	return out.followWorkspace(ctx, row.WorkspaceID, code, row.Origin)
 }
 
 // followWorkspace asks the new server about the pages still public here and

@@ -1,33 +1,36 @@
-// File › Share › Publish to the web, as the original's window: whether the
-// file is on the web, its link and the code that embeds it, and the published
-// content and settings — start or stop publishing, only the organization's
-// people, published again as the file changes. The drive keeps it, as Google's
-// Drive API keeps it on the file's head revision (published, publishAuto,
+// The window of File › Share › Publish to the web: whether the file is on the
+// web, its link and the code that embeds it, and the published content and
+// settings — start or stop publishing, only the organization's people,
+// published again as the file changes. The drive keeps it, as the Drive API
+// keeps it on the file's head revision (published, publishAuto,
 // publishedOutsideDomain, publishedLink). A server that can't show the link —
 // put back from a backup without the key it is kept encrypted with — says so,
-// and the window offers a new one: the one people have opens until then.
-// A presentation's link says how it plays too (publishedDeck.ts): how long a
+// and the window offers a new one: the one people have opens until then. A
+// presentation's link says how it plays too (publishedDeck.ts): how long a
 // slide stays, whether it starts as it opens and starts again after its last,
-// and the embed's frame one of the original's sizes or the person's own. A
-// workbook's says which of its sheets and as what (publishedBook.ts): the
-// list picks what the link shows of it, and the settings which sheets are
-// published at all, every one it shows or those ticked. What the page leaves
-// out — hidden rows and columns, formulas, comments — the server gives to no
-// one who reads it there (internal/drive/webcopy), which the window says; and
-// it says how many of the pictures the file crops are published whole, as
-// only PNG and JPEG pictures are cut to what shows. It
-// makes no page of a Hangul file in the older form (.hwp), which the window
-// says too, with the way to one: the file as .hwpx. A workbook's link may ask
-// for it as an OpenDocument spreadsheet, made in the reader's browser of the
-// published copy as the other files are (publishedBook.ts).
+// and the embed's frame one of the sizes offered or the person's own. A
+// workbook's says which of its sheets and as what (publishedBook.ts): the list
+// picks what the link shows of it, and the settings which sheets are published
+// at all, every one it shows or those ticked. What the page leaves out — hidden
+// rows and columns, formulas, comments — the server gives to no one who reads
+// it there (internal/drive/webcopy), which the window says; and it says how
+// many of the pictures the file crops are published whole, as only PNG and JPEG
+// pictures are cut to what shows. It makes no page of a Hangul file in the
+// older form (.hwp), which the window says too, with the way to one: the file
+// as .hwpx. A workbook's link may ask for it as an OpenDocument spreadsheet,
+// made in the reader's browser of the published copy as the other files are
+// (publishedBook.ts).
 import { useEffect, useState } from "react";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { copyText } from "@leafen/shared-web/copyText";
+import { readsFromRight } from "@leafen/shared-web/readingSides";
 import { t, type MessageKey } from "./i18n";
 import { refusalOf, saidOf } from "./refusals";
 import { askingFor, outputs, sheetsOf, type Output } from "./publishedBook";
 import { PublishedSheets } from "./PublishedSheets";
 import { usualDelay } from "./publishedDeck";
+import { fileHeld } from "./heldBack";
+import { fileKeptShut } from "./shutFiles";
 import type { LeafenOrganization } from "./aboutWire.generated";
 import type { FileCapabilities } from "./filesWire.generated";
 import type { Revision, RevisionChange } from "./revisionsWire.generated";
@@ -42,10 +45,10 @@ const FIELDS = `published,publishAuto,publishedOutsideDomain,publishedLink,leafe
 
 const GUIDE = "https://github.com/leafen-org/leafen/blob/main/docs/guide/office.md#publish-to-the-web";
 
-// The window says "document" of every kind, a spreadsheet and a presentation too, as the original's does.
+// The window says "document" of every kind, a spreadsheet and a presentation too.
 const delays: [number, MessageKey][] = [[1, "publish.everySecond"], [2, "publish.every"], [3, "publish.everyUsual"], [5, "publish.every"], [10, "publish.every"], [15, "publish.every"],
   [30, "publish.every"], [60, "publish.everyMinute"]];
-/** The sizes the original's embed offers a deck, its player's bar with them. */
+/** The sizes a deck's embed is offered in, its player's bar with them. */
 const sizes: Record<"small" | "medium" | "large", [number, number]> = { small: [480, 299], medium: [960, 569], large: [1440, 839] };
 
 export function PublishWindow({ fileId, name, mimeType, kind, onClose }: {
@@ -61,11 +64,14 @@ export function PublishWindow({ fileId, name, mimeType, kind, onClose }: {
   const [inside, setInside] = useState(false);
   // Where the organization's settings keep publishing to its people, the window keeps it so.
   const [outside, setOutside] = useState(true);
-  // The organization it is kept to, by its name, as the original's list names it.
+  // The organization it is kept to, by its name.
   const [organization, setOrganization] = useState("");
   const [busy, setBusy] = useState(false);
   // A Hangul file in the older form has no page on the web: the window says so, and how to have one.
-  const unshown = kind === "hwp" && (mimeType ? mimeType !== "application/hwp+zip" : !/\.hwpx$/iu.test(name));
+  // Nor has any a password keeps shut: whoever has the link hasn't the password. One its maker keeps from being changed is made into no other form.
+  const shut = fileKeptShut();
+  const held = fileHeld() !== null;
+  const unshown = shut || (kind === "hwp" && (mimeType ? mimeType !== "application/hwp+zip" : !/\.hwpx$/iu.test(name)));
   // How a presentation plays from its link.
   const deck = kind === "presentation";
   const [seconds, setSeconds] = useState(usualDelay / 1000);
@@ -164,11 +170,11 @@ export function PublishWindow({ fileId, name, mimeType, kind, onClose }: {
     <div className="scrim">
       <div className="dialog publish" role="dialog" aria-modal="true" aria-labelledby="publish-title" onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), onClose())}>
         <h2 id="publish-title">{t("publish.title")}</h2>
-        <p>{t(published ? "publish.isDocument" : "publish.notDocument")}</p>
+        <p>{t(book ? (published ? "publish.isSheet" : "publish.notSheet") : deck ? (published ? "publish.isDeck" : "publish.notDeck") : published ? "publish.isDocument" : "publish.notDocument")}</p>
         <p className="publish-what">
           {t("publish.what")} <a href={GUIDE} target="_blank" rel="noreferrer noopener">{t("published.learnMore")}</a>
         </p>
-        {unshown && <p className="publish-note publish-unshown" role="note">{t("publish.hwpUnshown")}</p>}
+        {unshown && <p className="publish-note publish-unshown" role="note">{t(shut ? "publish.shut" : held ? "publish.held" : "publish.hwpUnshown")}</p>}
         <div className="publish-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === "link"} onClick={() => setTab("link")}>{t("publish.link")}</button>
           <button type="button" role="tab" aria-selected={tab === "embed"} onClick={() => setTab("embed")}>{t("publish.embed")}</button>
@@ -179,14 +185,14 @@ export function PublishWindow({ fileId, name, mimeType, kind, onClose }: {
               {tab === "embed" && (
                 <label><span>{t("publish.size")}</span>
                   <select value={size} onChange={(event) => setSize(event.target.value as typeof size)}>
-                    {(Object.keys(sizes) as (keyof typeof sizes)[]).map((one) => <option key={one} value={one}>{t(`publish.size.${one}`, { width: sizes[one][0], height: sizes[one][1] })}</option>)}
+                    {(Object.keys(sizes) as (keyof typeof sizes)[]).map((one) => <option key={one} value={one}>{t(`publish.size.${one}`, { width: String(sizes[one][0]), height: String(sizes[one][1]) })}</option>)}
                     <option value="own">{t("publish.size.own")}</option>
                   </select>
                 </label>
               )}
               <label><span>{t("publish.advance")}</span>
                 <select value={seconds} onChange={(event) => setSeconds(Number(event.target.value))}>
-                  {delays.map(([each, label]) => <option key={each} value={each}>{t(label, { seconds: each })}</option>)}
+                  {delays.map(([each, label]) => <option key={each} value={each}>{t(label, { seconds: each, count: each })}</option>)}
                 </select>
               </label>
             </div>
@@ -241,7 +247,7 @@ export function PublishWindow({ fileId, name, mimeType, kind, onClose }: {
             <p>{t("publish.sure")}</p>
             <div className="dialog-buttons">
               <button type="button" className="pill" onClick={() => setAsking(false)}>{t("home.cancel")}</button>
-              <button type="button" className="pill primary" autoFocus disabled={busy} onClick={publish}>{t("ask.done")}</button>
+              <button type="button" className="pill primary" autoFocus disabled={busy} onClick={publish}>{t("publish.go")}</button>
             </div>
           </div>
         ) : (
@@ -253,7 +259,7 @@ export function PublishWindow({ fileId, name, mimeType, kind, onClose }: {
           </p>
         )}
         <button type="button" className="publish-more" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span aria-hidden>{open ? "▾" : "▸"}</span> {t("publish.settings")}
+          <span aria-hidden>{open ? "▾" : readsFromRight() ? "◂" : "▸"}</span> {t("publish.settings")}
         </button>
         {open && (
           <div className="publish-settings">
@@ -272,7 +278,7 @@ export function PublishWindow({ fileId, name, mimeType, kind, onClose }: {
               onChange={() => undefined}>
               <option value="organization">{organization || t("publish.organization")}</option>
             </select>
-            {/* A presentation's has none, as the original's: it follows its file. One published before without is let turn it on. */}
+            {/* A presentation's has none: it follows its file. One published before without is let turn it on. */}
             {(!deck || !auto) && <label className="check-line">
               <input type="checkbox" checked={auto} onChange={(event) => (setAuto(event.target.checked), published && change({ published: true, publishAuto: event.target.checked }))} />
               {t("publish.auto")}

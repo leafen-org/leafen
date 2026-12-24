@@ -248,6 +248,9 @@ func (w *web) chatStartStream(ctx context.Context, call *slackapi.Call) (slackap
 	if _, _, err := one.add(markdownArg(call), chunks); err != nil {
 		return nil, err
 	}
+	if err := w.streamBegins(ctx, me, one); err != nil {
+		return nil, err
+	}
 	metadata, err := saidByApp(ctx, me, call)
 	if err != nil {
 		return nil, err

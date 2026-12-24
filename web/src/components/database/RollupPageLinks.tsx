@@ -8,6 +8,7 @@ import type { Page } from "@/lib/types";
 import { PageIconGlyph } from "../page/PageIcon";
 import { pageIconSource } from "./PropertyRelationCellView";
 import styles from "./databaseSheet";
+import { ownWords } from "@/lib/textDirection";
 
 /** How a row's page opens a rollup's page pressed on it: in the view's peek that holds the row, beside it. */
 export const RollupPageOpenContext = createContext<((pageId: string) => void) | null>(null);
@@ -43,7 +44,7 @@ export function RollupPageLinks({ pages, readonly, asText, onOpenPage, hrefOf = 
       {pages.map((page, index) => {
         const named = <>
           <span className={styles.relationPageIcon} aria-hidden="true"><PageIconGlyph page={pageIconSource(page)} size={18} /></span>
-          <span className={styles.relationChipText}><span className={styles.relationChipName}><PageTitleText page={page} /></span></span>
+          <span className={styles.relationChipText}><span className={styles.relationChipName} {...ownWords()}><PageTitleText page={page} /></span></span>
         </>;
         return asText ? <span key={`${page.id}:${index}`} className={styles.relationChip}>{named}</span> : (
           <a key={`${page.id}:${index}`} className={styles.relationChip} href={hrefOf(page.id)} data-rollup-page-link

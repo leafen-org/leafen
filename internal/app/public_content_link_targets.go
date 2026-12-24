@@ -56,7 +56,7 @@ func publicLinkBlockTarget(content map[string]any) (string, string) {
 // resolvePublicLinkTarget finds the page that holds a database or comment
 // of the authority's workspace, or reports none when it is gone or trashed.
 func resolvePublicLinkTarget(
-	app core.App, authorization publicVisibilityAuthorization, kind, id string,
+	app core.App, closer func() searchMentionCloser, authorization publicVisibilityAuthorization, kind, id string,
 ) (publicLinkTarget, bool, error) {
 	target := publicLinkTarget{Kind: kind}
 	var err error
@@ -92,7 +92,7 @@ func resolvePublicLinkTarget(
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return publicLinkTarget{}, false, err
 		}
-		names, err := databaseContainerNames(app, []string{id})
+		names, err := databaseContainerNamesFor(app, closer, []string{id})
 		if err != nil {
 			return publicLinkTarget{}, false, err
 		}

@@ -44,11 +44,24 @@ type permissionInput struct {
 	raiseOnly bool
 }
 
+// grantable are the roles any item is shared in.
 var grantable = map[string]bool{"writer": true, "commenter": true, "reader": true}
 
 // driveRoles are a shared drive's members' roles: manager, content manager,
 // contributor, commenter and viewer.
 var driveRoles = map[string]bool{"organizer": true, "fileOrganizer": true, "writer": true, "commenter": true, "reader": true}
+
+// mayHold says whether a permission of a type may have a role on an item: on
+// any, a viewer's, a commenter's or an editor's; on a folder of a shared
+// drive, a content manager's too, of what the folder holds — to people, groups
+// and the organization, not to whoever has its link; and on the drive itself,
+// its members'. A manager is the whole drive's alone.
+func mayHold(item *file, kind, role string) bool {
+	if item.isDriveTop() {
+		return driveRoles[role]
+	}
+	return grantable[role] || role == "fileOrganizer" && kind != "anyone" && item.Drive.Valid && item.isFolder()
+}
 
 // recipient is whom a share reaches: an account, an address waiting for one,
 // a group, the organization, or anyone with the link.
@@ -114,6 +127,10 @@ func (api *API) driveAllows(ctx context.Context, q querier, person member, item 
 }
 
 func (api *API) createPermission(response http.ResponseWriter, request *http.Request, person member) {
+	if person.run != nil {
+		api.giveViewer(response, request, person, request.PathValue("fileId"))
+		return
+	}
 	var wanted permissionInput
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
@@ -123,7 +140,7 @@ func (api *API) createPermission(response http.ResponseWriter, request *http.Req
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -136,7 +153,7 @@ func (api *API) createPermission(response http.ResponseWriter, request *http.Req
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerPermission(response, request, person, perm)
@@ -177,18 +194,13 @@ func (api *API) grant(ctx context.Context, q querier, person member, item *file,
 		}
 		return api.transfer(ctx, q, person, item, role, newOwner, place)
 	}
+	// A shared drive's managers add its members: mayGrant.
 	membership := item.isDriveTop()
-	switch {
-	case membership:
-		// A shared drive's members, in its five roles (its managers add them: mayGrant).
-		if !driveRoles[wanted.Role] {
-			return permission{}, invalid("Invalid value for role: " + wanted.Role)
-		}
-		if wanted.ExpirationTime != nil {
-			return permission{}, invalid("A shared drive's members don't expire.")
-		}
-	case !grantable[wanted.Role]:
+	if !mayHold(item, wanted.Type, wanted.Role) {
 		return permission{}, invalid("Invalid value for role: " + wanted.Role)
+	}
+	if membership && wanted.ExpirationTime != nil {
+		return permission{}, invalid("A shared drive's members don't expire.")
 	}
 	expiration, err := expirationFor(item, wanted)
 	if err != nil {
@@ -316,6 +328,11 @@ func (api *API) grant(ctx context.Context, q querier, person member, item *file,
 			}
 		}
 	}
+	if !membership && (!existing.Valid || ended) && (wanted.Type == "user" || wanted.Type == "group") {
+		if err := oneMoreShared(ctx, q, item.ID); err != nil {
+			return permission{}, err
+		}
+	}
 	if existing.Valid {
 		if err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM permissions WHERE id = ? AND role = ? AND expiration_time IS ? AND allow_file_discovery = ?)`,
 			existing.String, wanted.Role, expiration, boolInt(wanted.AllowFileDiscovery)).Scan(&same); err != nil {
@@ -382,7 +399,7 @@ func (api *API) recordPermission(ctx context.Context, q querier, person member, 
 	detail := map[string]any{}
 	for name, perm := range map[string]*permission{"addedPermissions": added, "removedPermissions": removed} {
 		if perm != nil {
-			detail[name] = []any{activityPermission(perm.kind, perm.role, perm.userID, perm.email, perm.domain)}
+			detail[name] = []any{activityPermission(perm)}
 		}
 	}
 	if err := writeLog(ctx, q, sharingLogged(person, item, added, removed)); err != nil {
@@ -392,8 +409,8 @@ func (api *API) recordPermission(ctx context.Context, q querier, person member, 
 }
 
 // expirationFor reads a permission's end: in the future, no more than a
-// year ahead, and on a folder only for a viewer, as Google allows it. The
-// year runs to the end of the day a year from now, as a calendar shows that
+// year ahead, and on a folder only for a viewer, as the Drive API allows it.
+// The year runs to the end of the day a year from now, as a calendar shows that
 // day whole in whatever time zone it is read.
 func expirationFor(item *file, wanted permissionInput) (any, error) {
 	if wanted.ExpirationTime == nil || *wanted.ExpirationTime == "" {

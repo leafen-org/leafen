@@ -1,6 +1,6 @@
 {
-  "searchActions": "Pesquisar ações…",
-  "searchPageActions": "Pesquisar ações...",
+  "searchActions": "Buscar ações…",
+  "searchPageActions": "Buscar ações…",
   "noResults": "Nenhum resultado",
   "themeAndLayout": "Aparência e layout",
   "more": "Mais",
@@ -11,8 +11,6 @@
     "style": "Estilo"
   },
   "aria": {
-    "closeDatabaseRowActions": "Fechar ações da linha da base de dados",
-    "closePageActions": "Fechar ações da página",
     "databaseRowActionsFor": "Ações da linha da base de dados para {{title}}",
     "pageActionsFor": "Ações da página para {{title}}",
     "pageFont": "Fonte da página"
@@ -27,9 +25,9 @@
     "openIn": "Abrir em",
     "newTab": "Nova guia",
     "openInNewTab": "Abrir em nova guia",
-    "openInSidePeek": "Abrir no modo lado a lado",
+    "openInSidePeek": "Abrir na prévia lateral",
     "copyLink": "Copiar link",
-    "copyAllLinks": "Copiar links para todos",
+    "copyAllLinks": "Copiar todos os links",
     "duplicate": "Duplicar",
     "moveTo": "Mover para",
     "moveToTrash": "Mover para a lixeira",
@@ -38,16 +36,15 @@
     "mergeCSV": "Mesclar com CSV",
     "unlockPage": "Desbloquear página",
     "lockPage": "Bloquear página",
-    "pageHistory": "Histórico de versão",
+    "pageHistory": "Histórico de versões",
     "undo": "Desfazer",
     "archive": "Arquivar",
     "unarchive": "Desarquivar",
     "export": "Exportar",
-    "duplicateWithContent": "Duplicar com dados",
-    "duplicateWithoutContent": "Duplicar sem dados",
-    "duplicateToPrivate": "Duplicar na seção Particular",
+    "duplicateWithContent": "Duplicar com conteúdo",
+    "duplicateWithoutContent": "Duplicar sem conteúdo",
+    "duplicateToPrivate": "Duplicar para Privado",
     "unlockForMe": "Desbloquear para mim",
-    "lockForMeAgain": "Bloquear novamente para mim",
     "suggestEdits": "Sugerir edições",
     "stopSuggesting": "Parar",
     "connections": "Conexões",
@@ -74,18 +71,18 @@
   "customize": {
     "pageComments": "Discussões da página",
     "tableOfContents": "Índice",
-    "inlineComments": "Comentários in-line",
+    "inlineComments": "Comentários em linha",
     "inlineDefault": "Padrão",
     "inlineMinimal": "Mínimo"
   },
   "fonts": {
     "default": "Padrão",
-    "serif": "Serifada",
+    "serif": "Com serifa",
     "mono": "Mono"
   },
   "style": {
     "smallText": "Texto pequeno",
-    "fullWidth": "Largura completa"
+    "fullWidth": "Largura total"
   },
   "meta": {
     "wordCount_one": "{{count}} palavra",
@@ -94,8 +91,8 @@
     "cannotEdit": "Esta página está restrita, então você não pode editá-la."
   },
   "toast": {
-    "subscribedAllComments": "Assinatura de todos os comentários ativada",
-    "subscribedRepliesAndMentions": "Assinatura de respostas e @menções",
+    "subscribedAllComments": "Inscrito em todos os comentários",
+    "subscribedRepliesAndMentions": "Inscrito em respostas e menções",
     "copiedLink": "Link da página copiado para a área de transferência",
     "couldntChangeIcon": "Não foi possível alterar o ícone",
     "couldntChangeCover": "Não foi possível alterar a capa",
@@ -130,32 +127,30 @@
     "ok": "OK"
   },
   "notify": {
-    "label": "Receber notificação",
+    "label": "Notificar-me",
     "allComments": "Todos os comentários",
     "repliesAndMentions": "Respostas e @menções",
     "allUpdates": "Todas as atualizações",
     "shortAll": "Comentários",
-    "shortAllUpdates": "Tudo",
+    "shortAllUpdates": "Todas",
     "shortMentions": "Menções",
-    "allUpdatesHint": "Todos os comentários e alterações de propriedade",
+    "allUpdatesHint": "Todos os comentários e alterações de propriedades",
     "importantUpdates": "Atualizações importantes",
     "shortImportant": "Importante",
     "importantUpdatesHint": "Todos os comentários e alterações no status, responsável ou prazo",
     "loadFailed": "Não foi possível carregar"
   },
   "moveConfirm": {
-    "title": "Confirmar movimentação",
     "body": "Estes valores não podem ser movidos para {{title}} e serão removidos:",
-    "confirm": "Mover mesmo assim",
-    "cancel": "Cancelar",
-    "checkFailed": "Não foi possível verificar a movimentação"
+    "staysGone": "Desfazer a movimentação não trará {{names}} de volta.",
+    "confirm": "Mover mesmo assim"
   },
   "moveSearch": "Buscar páginas e bases de dados",
   "moveTopLevel": "Raiz do espaço de trabalho",
   "developer": {
     "label": "Desenvolvedor",
     "copyPageId": "Copiar ID da página",
-    "toggleBar": "Mostrar/ocultar barra do desenvolvedor",
+    "toggleBar": "Alternar barra do desenvolvedor",
     "copiedPageId": "ID da página copiado",
     "couldntCopyPageId": "Não foi possível copiar o ID da página"
   },
@@ -164,7 +159,7 @@
     "appName": "{{name}} (app)",
     "loadFailed": "Não foi possível carregar as conexões",
     "failed": "Não foi possível alterar a conexão",
-    "none": "Nenhum",
+    "none": "Nenhuma",
     "search": "Buscar conexões",
     "manage": "Gerenciar conexões",
     "fullAccessOnly": "Apenas pessoas com acesso completo podem conectar apps aqui.",
@@ -176,14 +171,14 @@
     "back": "Voltar",
     "developerPortal": "Portal do desenvolvedor",
     "source": "Conectado via",
-    "capabilities": "Funções",
+    "capabilities": "Capacidades",
     "disconnect": "Desconectar",
     "removeTitle": "Remover {{name}}",
-    "removeDetail": "{{name}} será desconectado desta página. Continuar?",
-    "removeConfirm": "Confirmar",
-    "added": "{{name}} agora alcança esta página e as páginas abaixo dela.",
-    "unlinkInheritedTitle": "Desconectar {{name}} e parar de seguir o compartilhamento da página principal?",
-    "unlinkInheritedDetail": "Esta página deixará de seguir as configurações de compartilhamento da página principal e manterá as próprias. Um administrador ainda pode restaurar as configurações da página principal depois.",
+    "removeDetail": "{{name}} será desconectado desta página.",
+    "removeConfirm": "Desconectar",
+    "added": "{{name}} agora tem acesso a esta página e às páginas abaixo dela.",
+    "unlinkInheritedTitle": "Desconectar {{name}} e parar de seguir o compartilhamento da página pai?",
+    "unlinkInheritedDetail": "Esta página deixará de seguir as configurações de compartilhamento da página pai e manterá as próprias. Um administrador ainda pode restaurar as configurações da página pai depois.",
     "unlinkInheritedConfirm": "Desconectar e desvincular",
     "capability": {
       "read_content": {
@@ -212,16 +207,16 @@
     "openBeside": "Abrir {{app}} ao lado da página"
   },
   "trashDatabase": {
-    "title": "Mover base de dados para a Lixeira?",
-    "detail": "Todas as páginas serão movidas para a Lixeira",
+    "title": "Mover a base de dados para a lixeira?",
+    "detail": "Todas as páginas serão movidas para a lixeira",
     "detailSources_one": "Sua {{count}} fonte de dados vai para a lixeira junto com todas as páginas dela",
     "detailSources_many": "Suas {{count}} fontes de dados vão para a lixeira junto com todas as páginas delas",
     "detailSources_other": "Suas {{count}} fontes de dados vão para a lixeira junto com todas as páginas delas",
     "restore": "Restaurar",
     "sprintsTitle": "Excluir {{name}}?",
-    "sprintsDetail": "Os sprints do {{name}} estão conectados. Deixá-los para trás pode causar problemas após a separação.",
-    "sprintsAlone": "Excluir somente {{name}}",
-    "sprintsBoth": "Excluir os sprints do {{name}} também"
+    "sprintsDetail": "Os sprints de {{name}} estão conectados. Deixá-los para trás pode causar problemas após a separação.",
+    "sprintsAlone": "Excluir apenas {{name}}",
+    "sprintsBoth": "Excluir também os sprints de {{name}}"
   },
   "trashRows": {
     "titleOne": "Mover este item para a lixeira?",

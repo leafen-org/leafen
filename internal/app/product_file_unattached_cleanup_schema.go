@@ -48,7 +48,7 @@ func scheduleProductFileNeverAttachedCleanup(
 	if authoritative != 1 {
 		return false, errFileUploadUnavailable
 	}
-	referenced, err := findActiveProductFileReference(app, fileID)
+	referenced, err := findHeldProductFile(app, fileID, true)
 	if err != nil || referenced {
 		return false, err
 	}
@@ -56,7 +56,9 @@ func scheduleProductFileNeverAttachedCleanup(
 	if err != nil || pendingDelete {
 		return false, err
 	}
-	due := productFileNeverAttachedCleanupDueAt(completedAt)
+	// One a record let go of without a word — a button taken out, say — waits
+	// as any other let go of does, so what took it off can be undone.
+	due := max(productFileNeverAttachedCleanupDueAt(completedAt), productFileReleaseDueAt())
 	result, err := app.DB().NewQuery(`INSERT INTO {{leafen_file_reference_cleanups}}
 		([[file_id]],[[workspace_id]],[[status]],[[cleanup_due_at]],
 		 [[cleanup_attempts]],[[cleanup_error_code]],[[created_at]],[[updated_at]])
@@ -89,53 +91,69 @@ func backfillProductFileNeverAttachedCleanups(
 	// A candidate is one nothing holds, by the holders every rule asks
 	// (productFileHeldSQL): one held for good — an upload a Notion API call
 	// attached, a workspace's icon, a kept database value — kept among the
-	// candidates, a window full of them was taken again turn after turn.
-	candidates := []storedProductFileNeverAttachedCandidate{}
-	err = app.DB().NewQuery(`SELECT [[upload]].[[file_id]],
-		[[upload]].[[workspace_id]],[[upload]].[[completed_at]]
-		FROM {{leafen_file_uploads}} AS [[upload]]
-		INDEXED BY [[idx_leafen_file_uploads_completed_file]]
-		JOIN {{leafen_files}} AS [[file]]
-			ON [[file]].[[id]]=[[upload]].[[file_id]]
-			AND [[file]].[[workspace]]=[[upload]].[[workspace_id]]
-		WHERE [[upload]].[[status]]={:completed}
-			AND [[upload]].[[completed_at]]>0 AND [[upload]].[[file_id]]!=''
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_file_delete_receipts}} AS [[deletion]]
-				WHERE [[deletion]].[[file_id]]=[[upload]].[[file_id]]
-				AND [[deletion]].[[status]]={:deletePending})
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_file_reference_cleanups}} AS [[cleanup]]
-				WHERE [[cleanup]].[[file_id]]=[[upload]].[[file_id]])
-			AND NOT ` + productFileHeldSQL("[[upload]].[[file_id]]",
-		"'"+productFilePresentationPrefix+"' || [[upload]].[[file_id]]", "[[upload]].[[workspace_id]]", true) + `
-		ORDER BY [[upload]].[[completed_at]],[[upload]].[[file_id]]
-		LIMIT {:candidateLimit}`).WithContext(ctx).Bind(dbx.Params{
-		"completed":      fileUploadStatusCompleted,
-		"deletePending":  fileDeleteStatusPending,
-		"candidateLimit": limit + 1,
-	}).All(&candidates)
-	if err != nil {
-		return result, err
-	}
-	result.HasMore = len(candidates) > limit
-	if result.HasMore {
-		candidates = candidates[:limit]
-	}
-	for _, candidate := range candidates {
-		scheduled, err := scheduleProductFileNeverAttachedCleanup(
-			ctx, app, candidate.FileID, candidate.WorkspaceID, candidate.CompletedAt,
-		)
-		if err != nil {
+	// candidates, a window full of them was taken again turn after turn. Those
+	// a record names in its text are met among them and passed by, each
+	// workspace's records read once.
+	named := newProductFileNamedReader(ctx, app)
+	after := storedProductFileNeverAttachedCandidate{}
+	for {
+		candidates := []storedProductFileNeverAttachedCandidate{}
+		if err := app.DB().NewQuery(`SELECT [[upload]].[[file_id]],
+			[[upload]].[[workspace_id]],[[upload]].[[completed_at]]
+			FROM {{leafen_file_uploads}} AS [[upload]]
+			INDEXED BY [[idx_leafen_file_uploads_completed_file]]
+			JOIN {{leafen_files}} AS [[file]]
+				ON [[file]].[[id]]=[[upload]].[[file_id]]
+				AND [[file]].[[workspace]]=[[upload]].[[workspace_id]]
+			WHERE [[upload]].[[status]]={:completed}
+				AND [[upload]].[[completed_at]]>0 AND [[upload]].[[file_id]]!=''
+				AND ([[upload]].[[completed_at]],[[upload]].[[file_id]]) > ({:afterAt},{:afterFile})
+				AND NOT EXISTS (SELECT 1 FROM {{leafen_file_delete_receipts}} AS [[deletion]]
+					WHERE [[deletion]].[[file_id]]=[[upload]].[[file_id]]
+					AND [[deletion]].[[status]]={:deletePending})
+				AND NOT EXISTS (SELECT 1 FROM {{leafen_file_reference_cleanups}} AS [[cleanup]]
+					WHERE [[cleanup]].[[file_id]]=[[upload]].[[file_id]])
+				AND NOT ` + productFileHeldSQL("[[upload]].[[file_id]]",
+			"'"+productFilePresentationPrefix+"' || [[upload]].[[file_id]]", "[[upload]].[[workspace_id]]", true) + `
+			ORDER BY [[upload]].[[completed_at]],[[upload]].[[file_id]]
+			LIMIT {:candidateLimit}`).WithContext(ctx).Bind(dbx.Params{
+			"completed":      fileUploadStatusCompleted,
+			"deletePending":  fileDeleteStatusPending,
+			"afterAt":        after.CompletedAt,
+			"afterFile":      after.FileID,
+			"candidateLimit": productFileNeverAttachedWindow,
+		}).All(&candidates); err != nil {
 			return result, err
 		}
-		if scheduled {
-			result.Processed++
+		for _, candidate := range candidates {
+			if kept, err := named.names(candidate.WorkspaceID, candidate.FileID); err != nil {
+				return result, err
+			} else if kept {
+				continue
+			}
+			if result.Processed == limit {
+				result.HasMore = true
+				return result, nil
+			}
+			scheduled, err := scheduleProductFileNeverAttachedCleanup(
+				ctx, app, candidate.FileID, candidate.WorkspaceID, candidate.CompletedAt,
+			)
+			if err != nil {
+				return result, err
+			}
+			if scheduled {
+				result.Processed++
+			}
 		}
+		if len(candidates) < productFileNeverAttachedWindow {
+			return result, nil
+		}
+		after = candidates[len(candidates)-1]
 	}
-	// A window that scheduled none is read the same next turn: the pass rests
-	// until something wakes it, should a holder the candidates miss appear.
-	result.HasMore = result.HasMore && result.Processed > 0
-	return result, nil
 }
+
+// productFileNeverAttachedWindow is how many uploads the pass reads at once.
+const productFileNeverAttachedWindow = 500
 
 func productFileUnattachedCleanupSchemaAvailable(
 	ctx context.Context,

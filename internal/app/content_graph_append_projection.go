@@ -33,6 +33,13 @@ func newStructuralAppendProjection(enabled bool) *structuralAppendProjection {
 	}
 }
 
+// readsStored says whether insert reads a parent's stored blocks, as it does
+// for the first it puts there.
+func (projection *structuralAppendProjection) readsStored(parentID string) bool {
+	_, loaded := projection.states[parentID]
+	return projection.enabled && parentID == "" && !loaded
+}
+
 func (projection *structuralAppendProjection) insert(
 	app core.App,
 	doc *crdt.Doc,

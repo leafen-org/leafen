@@ -9,18 +9,18 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A conversation's own message history, as Slack's "메시지 내역" in its
-// details' Settings: who may set it follows the workspace's retention
-// override (none; members for private channels and direct messages, owners
-// for public ones; administrators for public and private channels).
+// A conversation's own message history, in its details' Settings: who may set
+// it follows the workspace's retention override (none; members for private
+// channels and direct messages, owners for public ones; administrators for
+// public and private channels).
 
 // retentionChangedSubtype is the line a conversation keeps when its message
 // history changes, saying who changed it and to what.
 const retentionChangedSubtype = "retention_changed"
 
 func (w *web) registerConversationRetention(api *slackapi.API) {
-	api.Handle("conversations.retention.info", reading(w.conversationRetention))
-	api.Handle("conversations.retention.set", changing(w.setConversationRetention))
+	api.Handle(conversationsRetentionInfoMethod, reading(w.conversationRetention))
+	api.Handle(conversationsRetentionSetMethod, changing(w.setConversationRetention))
 }
 
 // retentionEditor says whether someone with a role may set a kind of
@@ -76,8 +76,8 @@ func (w *web) conversationRetention(ctx context.Context, call *slackapi.Call) (s
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"can_edit": may, "is_custom": own, "duration_days": days,
-		"workspace_duration_days": keeps{rules: rules, settings: set}.messageDays(channel.Kind)}, nil
+	return slackapi.Answer(conversationsRetentionAnswer{CanEdit: may, IsCustom: own, DurationDays: days,
+		WorkspaceDurationDays: keeps{rules: rules, settings: set}.messageDays(channel.Kind)}), nil
 }
 
 // setConversationRetention sets a conversation's message history — the

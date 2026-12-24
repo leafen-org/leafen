@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// Unfurl is one link's preview on a message: the link and its preview as
-// Slack's unfurl attachment (JSON).
+// Unfurl is one link's preview on a message: the link and its preview as the
+// Web API's unfurl attachment (JSON).
 type Unfurl struct {
 	URL, Result string
 }
@@ -53,7 +53,7 @@ func (store *Store) RemovedUnfurls(ctx context.Context, conversation, ts int64) 
 	return removed, rows.Err()
 }
 
-// SetAttachments sets a message's Slack attachments (JSON; "" for none).
+// SetAttachments sets a message's attachments (JSON; "" for none).
 func (w *Writer) SetAttachments(conversation, ts int64, attachments string) error {
 	_, err := w.exec(`UPDATE messages SET attachments = nullif(?, '') WHERE conversation = ? AND ts = ? AND deleted_at IS NULL`, attachments, conversation, ts)
 	return err

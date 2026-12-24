@@ -13,12 +13,11 @@ import (
 
 // mcpFetchedComputedValues are a database page's formula and rollup values
 // for the agent, by property ID, its reading of the pages they name and the
-// related rows they read as its queries' (mcpQueryMentions). None when they
-// read more related rows than a page read on its own works out
-// (databaseRowDependencyClosureRows), nor when its query can't work them
-// out (more properties than a query reads): rows mode gives those, and the
-// page's other values read as before. A template isn't a row its data
-// source's queries read, and has none either.
+// related rows they read as its queries' (mcpQueryMentions), every related
+// row however many, as its queries read them. None when its query can't
+// work them out (more properties than a query reads): rows mode gives
+// those, and the page's other values read as before. A template isn't a row
+// its data source's queries read, and has none either.
 func mcpFetchedComputedValues(
 	app core.App,
 	authority mcpAuthority,
@@ -28,14 +27,12 @@ func mcpFetchedComputedValues(
 	if row.Template {
 		return map[string]databaseComputedValue{}
 	}
-	computed, beyond, err := loadDatabaseRowPageComputedValuesFor(
+	computed, err := loadDatabaseRowPageComputedValuesFor(
 		app, authority.PrincipalID, mcpQueryMentions(authority), row, stored, nil, authority.clock(),
 	)
 	if err != nil {
 		app.Logger().Warn("leafen could not work out a database page's formulas and rollups for a page read",
 			"page", row.RowID, "error", err)
-	}
-	if err != nil || beyond {
 		return map[string]databaseComputedValue{}
 	}
 	return computed

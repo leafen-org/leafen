@@ -3,6 +3,8 @@ package app
 import (
 	"fmt"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // notionMigrationReportCommentsStopped says in the report that the person
@@ -69,12 +71,12 @@ func notionMigrationReportCommentLines(
 		return []string{text["comments"]}, nil
 	}
 	if report.CommentsImported > 0 {
-		said = append(said, fmt.Sprintf(text["commentsDone"], report.CommentsImported))
+		said = append(said, countwords.Sprintf(text["commentsDone"], report.CommentsImported))
 	} else if tool == "" && report.CommentsUnreadable == 0 && !report.CommentsStopped && notionMigrationCommentsAsked(report) {
 		said = append(said, cmpOr(notionMigrationReportCommentsNone[language], notionMigrationReportCommentsNone[accountLanguageEn]))
 	}
 	if report.CommentsUnreadable > 0 {
-		missed = append(missed, fmt.Sprintf(text["commentsUnreadable"], report.CommentsUnreadable))
+		missed = append(missed, countwords.Sprintf(text["commentsUnreadable"], report.CommentsUnreadable))
 	}
 	if report.CommentsStopped {
 		missed = append(missed, cmpOr(notionMigrationReportCommentsStopped[language], notionMigrationReportCommentsStopped[accountLanguageEn]))
@@ -101,9 +103,9 @@ func notionMigrationReportResolvedSentence(language string, resolved notionMigra
 	case !resolved.Counted:
 		return words["unknown"]
 	case resolved.Count > 0 && resolved.Partial:
-		return fmt.Sprintf(words["someMore"], resolved.Count)
+		return countwords.Sprintf(words["someMore"], resolved.Count)
 	case resolved.Count > 0:
-		return fmt.Sprintf(words["some"], resolved.Count)
+		return countwords.Sprintf(words["some"], resolved.Count)
 	case resolved.Partial:
 		return words["noneRead"]
 	}

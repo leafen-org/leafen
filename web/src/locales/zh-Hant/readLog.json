@@ -4,16 +4,16 @@
   "keepingAlways": "此處的每次檢視都會記錄並保留",
   "serverOff": "此伺服器的管理員已關閉閱覽記錄，只會顯示先前記錄的內容。",
   "readers": "可閱讀此記錄的人員",
-  "readersFullAccess": "所有擁有完整存取權限的人員",
+  "readersFullAccess": "所有擁有全部權限的人",
   "readersCompliance": "僅限法規遵循管理員",
   "readersFrom": "已在 {{name}} 設為僅限法規遵循管理員",
   "empty": "尚無記錄",
-  "more": "載入更多內容",
-  "notAllowed": "僅限擁有完整存取權限的人員可查看此閱覽記錄。",
+  "more": "載入更多",
+  "notAllowed": "僅限擁有全部權限的人員可查看此閱覽記錄。",
   "complianceOnly": "僅限法規遵循管理員可查看此閱覽記錄",
   "loadFailed": "無法載入閱覽記錄",
   "shareLink": "分享連結",
-  "someone": "某人員",
+  "someone": "某人",
   "untitled": "無標題",
   "wholeWorkspace": "整個工作空間",
   "kinds": {
@@ -21,10 +21,10 @@
     "watchOn": "開啟了記錄",
     "watchOff": "關閉了記錄",
     "readersCompliance": "將此記錄設為僅限法規遵循管理員",
-    "readersFullAccess": "將此記錄開放給所有擁有完整存取權限的人員查看"
+    "readersFullAccess": "將此記錄開放給所有擁有全部權限的人員查看"
   },
   "via": {
-    "appOpen": "在應用程式中打開",
+    "appOpen": "在應用程式中開啟",
     "appList": "已在應用程式清單中顯示",
     "api": "API",
     "apiClient": "API · {{client}}",

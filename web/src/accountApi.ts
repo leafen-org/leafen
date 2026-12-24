@@ -18,6 +18,8 @@ import type {
   AccountProfile,
   AccountProfileMutationInput,
   AccountProfileMutationResponse,
+  AccountReauthMailSent,
+  AccountReauthSSOBegun,
   AccountReauthState,
   AuthAccepted,
   PasswordResetConfirmResult,
@@ -44,6 +46,12 @@ import { API_ROOT, request } from "./apiTransport";
 import type { SSOFind } from "./enterpriseSAMLWire.generated";
 import { serverPath } from "./lib/serverOrigin";
 import { keepStartScreen } from "./lib/startScreenKept";
+
+// How long an answer of the account's state serves the other parts of the
+// start that ask for it, as an answer of the first run's steps does.
+const ACCOUNT_STATE_SERVES_MS = 2000;
+// How long the profile's answer serves those asking for it at the same start.
+const ACCOUNT_PROFILE_SERVES_MS = 2000;
 
 export function createAccountApi() {
   return {
@@ -93,18 +101,19 @@ export function createAccountApi() {
     // An account with 2-step verification is asked for its code next, as after its password.
     // An address another account holds unproven asks its person to choose first, and the way
     // chosen goes with the code; "account" with the session just made in that account
-    // (components/auth/useProviderSignIn.ts).
-    exchangeAuthProvider: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session) =>
+    // (components/auth/useProviderSignIn.ts). At the account's sign-in limit the code
+    // stays unused, and replaceOldestSession ends its oldest sign-in for this one.
+    exchangeAuthProvider: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session, replaceOldestSession = false) =>
       request<Session | AuthMFAChallenge | AuthProviderChoice | void>("/auth/providers/exchange", {
-        method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}) }),
+        method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}), ...(replaceOldestSession ? { replaceOldestSession } : {}) }),
       }, session),
     // A work email's company sign-in, by its domain (organization/enterprise_saml_find.go).
     findCompanySignIn: (email: string) => request<SSOFind>(
       "/auth/saml/find", { method: "POST", body: JSON.stringify({ email }) },
     ),
-    exchangeSAMLCompletion: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session) =>
+    exchangeSAMLCompletion: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session, replaceOldestSession = false) =>
       request<Session | AuthProviderChoice | void>("/auth/saml/exchange", {
-        method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}) }),
+        method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}), ...(replaceOldestSession ? { replaceOldestSession } : {}) }),
       }, session),
     // The sign-in page asks the server to show its administrator a one-time
     // code in its own log while none has it open; it answers whether one is
@@ -155,9 +164,22 @@ export function createAccountApi() {
     beginAccountReauthPasskey: (session: Session, action: string, signal?: AbortSignal) => request<PasskeyCeremony>(
       "/account/reauth/passkey", { method: "POST", body: JSON.stringify({ action }), signal }, session,
     ),
+    // The company's login of an account a company made, gone through again for one action (the server's reauth_sso.go).
+    beginAccountReauthSSO: (session: Session, action: string, signal?: AbortSignal) => request<AccountReauthSSOBegun>(
+      "/account/reauth/sso", { method: "POST", body: JSON.stringify({ action }), signal }, session,
+    ),
+    // A code mailed to the account's own address, for its first password or passkey alone (the server's person_check_mail.go).
+    sendAccountReauthMail: (session: Session, action: string, signal?: AbortSignal) => request<AccountReauthMailSent>(
+      "/account/reauth/mail", { method: "POST", body: JSON.stringify({ action }), signal }, session,
+    ),
     // Whoever asks, whether the person administers the server is kept as just said for the start screen's first picture.
+    // The steps a sign-in owes and the workspace's screen behind them read it
+    // as they open, a moment apart — at the pages' entrance the screen just
+    // after the steps' read was answered, beside the list it waits for: they
+    // share the one read, out and for a moment after, as the first run's steps
+    // are shared (lib/firstRunSteps.ts, lib/sameTaskReads.ts).
     readAccountState: (session: Session, signal?: AbortSignal) => request<AccountPasswordState>(
-      "/account/state", { signal }, session,
+      "/account/state", { signal }, session, { shareWhileOut: true, answerServesMs: ACCOUNT_STATE_SERVES_MS },
     ).then((state) => {
       keepStartScreen(session.user.id, { administrator: state.administrator === true });
       return state;
@@ -207,8 +229,10 @@ export function createAccountApi() {
     registerAppByBrowser: (session: Session, input: AuthAppSignInInput) => request<AuthAppSignIn>(
       "/account/app-sign-in", { method: "POST", body: JSON.stringify(input) }, session,
     ),
-    exchangeAppSignIn: (code: string, verifier: string) => request<Session>(
-      "/auth/app-sign-in/exchange", { method: "POST", body: JSON.stringify({ code, verifier }) },
+    // At the account's sign-in limit the code stays unused, and
+    // replaceOldestSession ends its oldest sign-in for this one.
+    exchangeAppSignIn: (code: string, verifier: string, replaceOldestSession = false) => request<Session>(
+      "/auth/app-sign-in/exchange", { method: "POST", body: JSON.stringify({ code, verifier, ...(replaceOldestSession ? { replaceOldestSession } : {}) }) },
     ),
     readAccountMFA: (session: Session, signal?: AbortSignal) => request<AuthMFAState>(
       "/account/mfa", { signal }, session,
@@ -248,8 +272,12 @@ export function createAccountApi() {
       request<AccountLanguageState>(
         "/account/language", { method: "PUT", body: JSON.stringify({ languagePreference }) }, session,
       ),
+    // The app reads it as it opens, for the name and email its session holds
+    // (useSessionProfileSync.ts), and the account's page opened there shows it
+    // once its code is there, just after: they share the one read, as the
+    // account's state is shared. Saving a change ends that.
     readAccountProfile: (session: Session, signal?: AbortSignal) => request<AccountProfile>(
-      "/account/profile", { signal }, session,
+      "/account/profile", { signal }, session, { shareWhileOut: true, answerServesMs: ACCOUNT_PROFILE_SERVES_MS },
     ),
     saveAccountProfile: (
       session: Session,

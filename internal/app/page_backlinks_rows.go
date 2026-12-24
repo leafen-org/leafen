@@ -191,7 +191,6 @@ func pageBacklinkFieldRowsSQL(notParent, comparison string) string {
 			AND [[row_page]].[[owner]]={:ownerId} AND [[row_page]].[[workspace_id]]={:workspaceId}
 			AND ` + databaseRowNotTrashedSQL("[[row_page]].[[row_id]]") + `
 			AND ` + databaseSourceNotTrashedSQL("[[row_page]].[[data_source_id]]") + `
-			AND ` + searchSourceNotDeletedSQL("[[row_page]].[[workspace_id]]", "[[row_page]].[[data_source_id]]") + `
 			AND ` + notParent + `
 			AND (` + comparison + `)
 		UNION ALL

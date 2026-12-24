@@ -11,7 +11,7 @@
     "Inline": "Em linha",
     "Embed": "Incorporações",
     "Import": "Importar",
-    "TurnInto": "Transformar em",
+    "TurnInto": "Converter em",
     "Actions": "Ações",
     "TextColor": "Cor do texto",
     "BackgroundColor": "Cor de fundo",
@@ -31,7 +31,7 @@
   "appMark": "Aplicação · {{app}}",
   "pluginMark": "Plugin de página · {{app}}",
   "appBlockDescription": "Um bloco apresentado pela aplicação {{app}} na sua própria moldura.",
-  "pluginBlockDescription": "Um bloco apresentado pela aplicação {{app}} na sua própria moldura.",
+  "pluginBlockDescription": "Um bloco apresentado pelo plugin {{app}} na sua própria moldura.",
   "appActionDescription": "Executa uma ação de {{app}} aqui.",
   "pluginActionDescription": "Executa uma ação de {{app}} aqui.",
   "betaMark": "Beta"

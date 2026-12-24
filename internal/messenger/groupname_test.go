@@ -3,8 +3,8 @@ package messenger
 import "testing"
 
 // Any of a group direct message's people names it, and everyone in it sees
-// the name; it says so in the conversation in Slack's words, a blank name
-// takes it away (saying that too), and someone outside may not name it.
+// the name; it says so in the conversation, a blank name takes it away (saying
+// that too), and someone outside may not name it.
 func TestGroupNames(t *testing.T) {
 	routes := server(t)
 	const admin, member, third, outsider = "admin00000000001", "member0000000002", "third00000000003", "outside000000004"
@@ -51,7 +51,7 @@ func TestGroupNames(t *testing.T) {
 			said = append([]string{message["text"].(string)}, said...)
 		}
 	}
-	if len(said) != 2 || said[0] != "named the conversation “launch crew”." || said[1] != "removed the conversation name “launch crew”." {
+	if len(said) != 2 || said[0] != "changed the name of this conversation to “launch crew”." || said[1] != "took away the name of this conversation, “launch crew”." {
 		t.Fatalf("the conversation says %q", said)
 	}
 }

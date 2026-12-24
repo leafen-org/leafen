@@ -1,25 +1,27 @@
-// "이름 기록", as Slack's: how one says one's own name, in one's own voice.
-// In "내 프로필 편집", "오디오 클립 기록" records at once — ⓧ lets it go,
-// the sound's moving bars and its clock in a box, a ✓ ends it, and ten
-// seconds end it by themselves —; what it made, or the one kept, shows as a
-// player (▶, its shape, the clock) with ✕ at its corner on hover to take it
-// off. Nothing is kept until the profile is saved (saveNameRecording). On
-// the profile, a speaker beside the name plays it ("이름 발음 재생").
+// "이름 기록": how one says one's own name, in one's own voice. In "내 프로필
+// 편집", "오디오 클립 기록" records at once — ⓧ lets it go, the sound's moving
+// bars and its clock in a box, a ✓ ends it, and ten seconds end it by
+// themselves —; what it made, or the one kept, shows as a player (▶, its shape,
+// the clock) with ✕ at its corner on hover to take it off. Nothing is kept
+// until the profile is saved (saveNameRecording). On the profile, a speaker
+// beside the name plays it ("이름 발음 재생").
 import { useEffect, useRef, useState } from "react";
 
 import { callMethod } from "./api";
 import { useMedia, Wave } from "./ClipPlayer";
+import { devicesClosed } from "./devicesHere";
 import * as I from "./icons";
 import { clockOf, Recording } from "./recorder";
+import type { NameRecording } from "./usersWire.generated";
 import type { Words } from "./words";
 import "./nameRecording.css";
 
-/** The longest a name recording lasts, as Slack's. */
+/** The longest a name recording lasts. */
 const LONGEST = 10_000;
 const BARS = 24;
 
 /** A recording as a profile carries it; one with a file is new, not kept yet. */
-export type NameSound = { url: string; duration: number; samples: number[]; file?: File };
+export type NameSound = NameRecording & { file?: File };
 
 export function NameRecordingField({ t, value, onChange, onFailed }: { t: Words; value: NameSound | null; onChange: (next: NameSound | null) => void; onFailed: (why: string) => void }) {
   const [on, setOn] = useState(false);
@@ -40,6 +42,7 @@ export function NameRecordingField({ t, value, onChange, onFailed }: { t: Words;
   // A new one's address is this page's own, let go once it is no longer shown.
   useEffect(() => () => void (value?.file && URL.revokeObjectURL(value.url)), [value]);
   const begin = async () => {
+    if (devicesClosed()) return onFailed(t("huddleNeedsHttps"));
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {

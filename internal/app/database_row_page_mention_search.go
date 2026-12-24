@@ -218,7 +218,6 @@ func readDatabaseRowMentionWindow(
 			JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[page]].[[row_id]]
 			WHERE [[page]].[[owner]] = {:owner} AND [[page]].[[workspace_id]] = {:workspaceId}
 				AND ` + databaseSourceNotTrashedSQL("[[page]].[[data_source_id]]") + `
-				AND ` + searchSourceNotDeletedSQL("[[page]].[[workspace_id]]", "[[page]].[[data_source_id]]") + `
 				AND ` + databaseRowNotTrashedSQL("[[page]].[[row_id]]") + `
 				AND [[page]].[[data_source_id]] NOT IN (SELECT [[data_source_id]] FROM {{leafen_workspace_people_databases}})
 				AND ` + windowFillAfterNewestSQL("[[page]].[[updated]]", "[[page]].[[row_id]]") + `

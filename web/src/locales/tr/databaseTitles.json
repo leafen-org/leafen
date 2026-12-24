@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Yeni veritabanı",
-  "sourcesAnd": " ve ",
   "sourcesMore_one": "{{names}} ve {{count}} tane daha",
   "sourcesMore_other": "{{names}} ve {{count}} tane daha",
   "dashboardTitle": "Yeni gösterge paneli"

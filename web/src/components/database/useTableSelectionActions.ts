@@ -14,7 +14,8 @@ import { rowValuesLocked } from "./rowValuesLocked";
 import type { TablePaste } from "./tableCellPaste";
 import { TABLE_CLIPBOARD_BOUNDS, tableClipboardEntry } from "./tableClipboardModel";
 import { tableRowPage } from "./TableGrid";
-import { selectedRowMutation, selectedRowsCellValue } from "./tableInteractionModel";
+import { useChosenRowsAnswered, type ChosenRows } from "./chosenRowsMenu";
+import { selectedRowMutation, selectedRowsWithValue } from "./tableInteractionModel";
 import { copyTableCells, pastedLines, pastedRowsMade, tableCellsClipboard } from "./tablePasteWrite";
 import type { TableViewOperationContext, TableViewOperations, TableViewSnapshot } from "./TableView";
 import type { groupedLinesAsNow } from "./tableViewModel";
@@ -92,11 +93,14 @@ export function useTableSelectionActions({
   }
   // A value set from the selection bar goes to every selected row it may.
   function setSelectedValue(property: GraphProperty, value: unknown, spans?: TextSpan[], typed?: boolean) {
-    const shown = selectedList[0]?.values[property.id]?.value;
-    const changes = selectedList.filter((row) => !rowValuesLocked(row)).map((row) => ({ ...row, values: { ...row.values,
-      [property.id]: { type: property.type, value: selectedRowsCellValue(shown, value, row.values[property.id]?.value), ...(spans?.length ? { spans } : {}) } } }));
+    const changes = selectedRowsWithValue(selectedList, property, value, spans);
     if (changes.length) void mutate(`rows:selected:${property.id}`, (context) => operations.commitRows(changes, context, typed));
   }
+  // What a menu of them all takes: from their bar's "⋯", by ⌘/, or a right press on one of them.
+  const selectedRowsMenu = () => ({ rowIds: selectedList.map((line) => line.id),
+    titles: rowsPerLine(selectedList, selectedRows).map((line) => tableRowPage(line, snapshot.properties, snapshot.workspaceId).title),
+    onDuplicate: duplicateSelected, onTrash: deleteSelected, onValue: setSelectedValue }) satisfies ChosenRows;
+  useChosenRowsAnswered(rootRef, () => readOnly || selectedRows.size < 2 ? null : selectedRowsMenu());
   function openSelectedMenuByKey() {
     const more = rootRef.current?.querySelector<HTMLElement>("[data-table-selection-more]");
     const first = [...rootRef.current?.querySelectorAll<HTMLElement>("[data-table-row-id]") ?? []]
@@ -106,9 +110,7 @@ export function useTableSelectionActions({
     if (selectedRows.size < 2 || !first || !operations.openRowsContextMenuAt) { more?.click(); return; }
     const row = first.getBoundingClientRect();
     const cell = first.querySelector<HTMLElement>("[data-table-cell]")?.getBoundingClientRect() ?? row;
-    operations.openRowsContextMenuAt({ rowIds: selectedList.map((line) => line.id),
-      titles: rowsPerLine(selectedList, selectedRows).map((line) => tableRowPage(line, snapshot.properties, snapshot.workspaceId).title),
-      onDuplicate: duplicateSelected, onTrash: deleteSelected, onValue: setSelectedValue, byKey: true }, { x: inlineStartX(cell, -8, first), y: row.bottom, top: row.top }, first);
+    operations.openRowsContextMenuAt({ ...selectedRowsMenu(), byKey: true }, { x: inlineStartX(cell, -8, first), y: row.bottom, top: row.top }, first);
   }
   // A paste's rows take its values in one step, a locked row keeping its own; its lines past them are new rows in the same step (tablePasteWrite.ts).
   function paste(targetRows: readonly GraphRow[], columns: readonly GraphProperty[], pasted: TablePaste) {
@@ -129,6 +131,6 @@ export function useTableSelectionActions({
   }
   return {
     copySelected, copyCells, deleteSelected, duplicateSelected, duplicateRowsSelectingCopies, setSelectedValue,
-    openSelectedMenuByKey, paste,
+    selectedRowsMenu, openSelectedMenuByKey, paste,
   };
 }

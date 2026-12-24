@@ -1,6 +1,6 @@
-// The original's Compare documents window: the document to compare with,
-// chosen through the Open a file window, whose name the changes carry, and
-// whether its comments come along; then the comparison made, to open beside.
+// The Compare documents window: the document to compare with, chosen through
+// the Open a file window, whose name the changes carry, and whether its
+// comments come along; then the comparison made, to open beside.
 import { useState } from "react";
 import { FileIcon, FolderIcon } from "@leafen/shared-web/icons";
 import { prepareComparison } from "./compare";
@@ -27,7 +27,7 @@ export function CompareDocuments({ fileId, name, person, author, language, settl
   const [picking, setPicking] = useState(false);
   const [by, setBy] = useState(author);
   const [comments, setComments] = useState(false);
-  const [made, setMade] = useState<string | null>(null);
+  const [made, setMade] = useState<Awaited<ReturnType<typeof prepareComparison>> | null>(null);
   const [making, setMaking] = useState(false);
   const [failed, setFailed] = useState("");
   const compare = async () => {
@@ -35,8 +35,8 @@ export function CompareDocuments({ fileId, name, person, author, language, settl
     setMaking(true);
     setFailed("");
     try {
-      if (!(await settle())) throw new Said(t("versions.unsaved"));
-      setMade((await prepareComparison({ fileId, name, other, person, author: by.trim() || author, comments })).id);
+      if (!(await settle())) throw new Said(t("save.unsavedFirst"));
+      setMade(await prepareComparison({ fileId, name, other, person, author: by.trim() || author, comments }));
     } catch (error) {
       setFailed(saidOf(error));
     } finally {
@@ -52,9 +52,11 @@ export function CompareDocuments({ fileId, name, person, author, language, settl
       <div className="scrim">
         <div className="dialog compare-window" role="dialog" aria-modal="true" aria-labelledby="compared-title" onKeyDown={escape}>
           <h2 id="compared-title">{t("compare.ready")}</h2>
+          {made.uncommented && <p>{t("compare.uncommented")}</p>}
+          {made.unheaded && <p>{t("compare.unheaded")}</p>}
           <div className="dialog-buttons">
             <button type="button" className="pill" onClick={onClose}>{t("home.cancel")}</button>
-            <button type="button" className="pill primary" autoFocus onClick={() => (openOwnPlace(editorAddress("document", made)), onClose())}>{t("compare.open")}</button>
+            <button type="button" className="pill primary" autoFocus onClick={() => (openOwnPlace(editorAddress("document", made.id)), onClose())}>{t("compare.open")}</button>
           </div>
         </div>
       </div>

@@ -45,7 +45,7 @@ func (r *durableJobRunner) cancelJob(event *core.RequestEvent) error {
 		return apiError(event, http.StatusNotFound, errorCodeJobNotFound, "Job not found.")
 	}
 	if outcome.unavailable {
-		return apiError(event, http.StatusConflict, errorCodeJobCancelUnavailable, "This operation can't be canceled.")
+		return refuseJobCancel(event, errorCodeJobCancelUnavailable, jobCancelLate{noun: "operation", ended: outcome.status})
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeJobControlFailed, "Couldn't cancel the job.", err)
@@ -60,6 +60,9 @@ func (r *durableJobRunner) cancelJob(event *core.RequestEvent) error {
 type storedJobControlOutcome struct {
 	missing     bool
 	unavailable bool
+	// status is the job's, where it is unavailable: how a cancel that came
+	// after it ended says it ended (job_cancel_refusal.go).
+	status string
 }
 
 func ownedJobMatches(job storedJob, expectedKind, workspaceID string) bool {
@@ -144,7 +147,7 @@ func (r *durableJobRunner) cancelOwnedStoredJob(
 			return nil
 		}
 		if job.Status != durableJobStatusQueued {
-			outcome.unavailable = true
+			outcome.unavailable, outcome.status = true, job.Status
 			return nil
 		}
 		_, err = txApp.DB().NewQuery(`

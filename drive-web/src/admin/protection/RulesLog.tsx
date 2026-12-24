@@ -7,13 +7,14 @@ import { LogPage, stamp, type LogLine } from "../LogPage";
 import type { ScreenProps } from "../useAdmin";
 import { protectionApi, type ActionType, type Rule, type Severity } from "./protectionApi";
 import { actions, severities, typeName } from "./protectionWords";
+import { listed } from "../../i18n/joined";
 
 const events: Record<string, MessageKey> = { content_matched: "dlp.log.matched", content_unmatched: "dlp.log.unmatched", action_complete: "dlp.log.acted" };
 const outcomes: Record<string, MessageKey> = { BLOCKED: "dlp.log.blocked", WARNED: "dlp.log.warned", SHARED: "dlp.log.shared" };
 const heads: MessageKey[] = ["admin.log.date", "dlp.log.rule", "admin.log.event", "dlp.actionFor", "admin.driveLog.name", "dlp.log.detectors", "dlp.severityName", "admin.log.actor", "admin.driveLog.owner", "dlp.log.whom", "dlp.log.scan"];
 
 /** The detectors an event names, the data types in the console's words. */
-const found = (text: string) => text.split(", ").filter(Boolean).map((each) => each.replace(/^[A-Z][A-Z0-9_]+(?= \()/, (name) => typeName(name))).join(", ");
+const found = (text: string) => listed(text.split(", ").filter(Boolean).map((each) => each.replace(/^[A-Z][A-Z0-9_]+(?= \()/, (name) => typeName(name))));
 
 export function RulesLog({ notify, open }: ScreenProps) {
   // The page is drawn at once, as every log's; the rules fill its filter as they come.

@@ -77,7 +77,8 @@ func setPageLastEditorAt(
 	if affected != 1 {
 		return errors.New(errorCodeYgoPersistence)
 	}
-	return nil
+	// Words reaching a draft keep it, whichever screen wrote them (page_drafts.go).
+	return keepPageDraftPutIn(app, pageID)
 }
 
 // laterYgoEditTime is the later of two update times, a zero one unknown.
@@ -107,8 +108,11 @@ func notePageRecordEdited(ctx context.Context, app core.App, pageID, actorID str
 		set += ", [[last_edited_by]] = {:actorId}"
 		params["actorId"] = actorID
 	}
-	_, err := app.DB().NewQuery("UPDATE {{leafen_pages}} SET " + set +
+	if _, err := app.DB().NewQuery("UPDATE {{leafen_pages}} SET " + set +
 		" WHERE [[id]] = {:pageId} AND [[notion_import_staging]] = FALSE").
-		WithContext(ctx).Bind(params).Execute()
-	return err
+		WithContext(ctx).Bind(params).Execute(); err != nil {
+		return err
+	}
+	// Something put in a draft's body keeps it, whichever screen put it there (page_drafts.go).
+	return keepPageDraftPutIn(app, pageID)
 }

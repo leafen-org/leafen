@@ -121,6 +121,46 @@
       "sha256": "3ada526d62e812f98feafbec69abdf3a8a15cc1eb196a7543b9928cb47c34956"
     },
     {
+      "folder": "internal/app/documentpreview/vendor/noble-ciphers-2.4.0",
+      "name": "@noble/ciphers",
+      "version": "2.4.0",
+      "usedBy": [
+        "the file preview",
+        "the office's light view",
+        "the office's editors"
+      ],
+      "from": "https://registry.npmjs.org/@noble/ciphers/-/ciphers-2.4.0.tgz",
+      "fromSha256": "4a398bcc280c8742d474f9162f6d3c153e52ab1078e8ab592b4720410fb3c3e9",
+      "kept": "aes.js, _polyval.js and utils.js",
+      "npm": [
+        {
+          "name": "@noble/ciphers",
+          "version": "2.4.0"
+        }
+      ],
+      "sha256": "131c092d5a433f5ba62bb47c4121f38b0ae1d4a61fb552a3458ed76fc0e20723"
+    },
+    {
+      "folder": "internal/app/documentpreview/vendor/noble-hashes-2.4.0",
+      "name": "@noble/hashes",
+      "version": "2.4.0",
+      "usedBy": [
+        "the file preview",
+        "the office's light view",
+        "the office's editors"
+      ],
+      "from": "https://registry.npmjs.org/@noble/hashes/-/hashes-2.4.0.tgz",
+      "fromSha256": "e1946149b780017b2564fcc092cb01c04e1d7f20627d0296c17da8868f4436dc",
+      "kept": "sha2.js, legacy.js, hmac.js, _md.js, _u64.js and utils.js",
+      "npm": [
+        {
+          "name": "@noble/hashes",
+          "version": "2.4.0"
+        }
+      ],
+      "sha256": "030c89b400571c2ae098f0701746c2bbff11980d2b076b4c382d63d8d57451dd"
+    },
+    {
       "folder": "internal/app/documentpreview/vendor/xlsx-0.20.3",
       "name": "xlsx",
       "version": "0.20.3",
@@ -303,7 +343,7 @@
       ],
       "from": "https://github.com/edwardkim/rhwp/tree/v0.9.2 (commit c5208776a4d6c53eb228ad240a5253f79934eb19), built by builtin-apps/hwp-viewer/build-rhwp.mjs, its WebAssembly with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins (build-rhwp-wasm.mjs)",
       "fromSha256": "",
-      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is (kept zstd-compressed) and @rhwp/core's glue, as builtin-apps/hwp-viewer/README.md says; THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
+      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is (kept zstd-compressed) and @rhwp/core's glue, as builtin-apps/hwp-viewer/README.md says, with Leafen's scripts and formula font (fonts/LeafenFormula.woff2, cut from the tag's Latin Modern Math 1.959 by builtin-apps/hwp-viewer/formula-font/build-formula-font.py; the GUST Font License as fonts/LICENSE-GUST.txt); THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
       "npm": [
         {
           "name": "@rhwp/core",
@@ -616,7 +656,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "d1034ca21488e01c52acfc0d0146201f31bc184aaea6cb248cd4c5be9aecdb57"
+      "sha256": "86376a18fd60fe9c2b003be1fb7801ecc63a07a8d663e3bbbffbb3c12256078d"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/wordcraft-web-0.21.0",
@@ -625,9 +665,9 @@
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/wordcraft/0001 to 0005 applied, and craft-patches/craft-i18n/0001 and 0002 on craft-i18n",
+      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/wordcraft/0001 to 0029 applied, craft-patches/craft-i18n/0001 to 0005 on craft-i18n, and craft-patches/craft-libs/0001 to 0008 on craft-libs 21804e1e7e523b7d17d6ad6b80d401eee3e14320",
       "fromSha256": "",
-      "kept": "wordcraft-web-2ecb003ca5cc5826.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-2ecb003ca5cc5826_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "wordcraft-web-5655c4ed318eee5e.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-5655c4ed318eee5e_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/wordcraft",
@@ -1146,7 +1186,7 @@
           "version": "0.5.2"
         }
       ],
-      "sha256": "7385258515e9fc82f498ca095460b6073c920b3aa7c23124d67aa57a73864cbe"
+      "sha256": "7c9dc36bacbaec2b45a4eb13551b96e9aa4cfa0542bc18ba2b8a130232be2e61"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/gridcraft-web-0.20.0",
@@ -1155,9 +1195,9 @@
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/gridcraft/0001 to 0028 applied",
+      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/gridcraft/0001 to 0053 applied",
       "fromSha256": "",
-      "kept": "gridcraft-web-29422c5b55c3e848.js and snippets/ as built, the WebAssembly zstd-compressed (gridcraft-web-29422c5b55c3e848_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "gridcraft-web-1bd1af4067a6ee56.js and snippets/ as built, the WebAssembly zstd-compressed (gridcraft-web-1bd1af4067a6ee56_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/gridcraft",
@@ -1556,7 +1596,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "abc79284de0a4897653a153c44d9f52b6f52e04c55084d201df3525c96fe4856"
+      "sha256": "4c8e80f587b1f2b8ccbdcbd95b9506e1f3b2190ba6ca4a3d2e70c5f8cf6c23db"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/deckcraft-web-0.20.0",
@@ -1565,9 +1605,9 @@
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/deckcraft/0001 to 0009 applied",
+      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/deckcraft/0001 to 0012 applied",
       "fromSha256": "",
-      "kept": "deckcraft-web-bcbcd9f67f4dbea5.js and snippets/ as built, the WebAssembly zstd-compressed (deckcraft-web-bcbcd9f67f4dbea5_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md, and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "deckcraft-web-d2759f88871dba81.js and snippets/ as built, the WebAssembly zstd-compressed (deckcraft-web-d2759f88871dba81_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md, and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/deckcraft",
@@ -2058,7 +2098,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "0b25bd4ec80317019a773dad8132ec31810aaa971da4a1ee002f7c18c3bd5f03"
+      "sha256": "5dcab034ff6708d11996ebf165e9b6288d12be5fb0fc0b2666f4810fde30c7aa"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-kr-2.004",
@@ -2436,6 +2476,32 @@
       "kept": "NotoSerifDevanagari-Regular.ttf and NotoSerifDevanagari-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Devanagari a file sets in Kokila or Aparajita",
       "npm": [],
       "sha256": "8a455de7d4d5635272b639fd025cbdd9ec10c6791836ebcbe665c102d9ebe46f"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-color-emoji-2.057",
+      "name": "Noto Color Emoji",
+      "version": "2.057",
+      "usedBy": [
+        "the office's Word and PowerPoint editors"
+      ],
+      "from": "https://github.com/googlefonts/noto-emoji/tree/e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e/2D/fonts (the release v2026-09-24-unicode18_0, 2D v2.057: Noto-COLRv1.ttf b8e25ea68db82f9e4d0aee921f4420be2be39887bd5c893a2ad98710531f9d0c), with that folder's LICENSE",
+      "fromSha256": "",
+      "kept": "Noto-COLRv1.ttf as published, only zstd-compressed, with the license (SIL OFL 1.1), for emoji in documents and presentations, read only for a file that has them",
+      "npm": [],
+      "sha256": "722a57e018ca8779cb43a9860dd844906bd0ee83a997f970fe020911d1603134"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-symbols-2-2.008",
+      "name": "Noto Sans Symbols 2",
+      "version": "2.008",
+      "usedBy": [
+        "the office's Word and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/symbols/releases/download/NotoSansSymbols2-v2.008/NotoSansSymbols2-v2.008.zip (NotoSansSymbols2/unhinted/ttf/NotoSansSymbols2-Regular.ttf c4a0a80f0041ce4be81e2478faad22776d23edb98ae3f0d19bd37044820ecf9d)",
+      "fromSha256": "346c930bbe8eb946701a05c54e9c11a2094dee1d93c387bf1771c0a3e335688f",
+      "kept": "NotoSansSymbols2-Regular.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for the signs the editors' own faces lack, read only for a file that has them",
+      "npm": [],
+      "sha256": "ab948ee2a49b60e0bd79f7a9002d7860421e0d71446c06a7b0b96c3d28ed292b"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/harfbuzzjs-1.6.4",

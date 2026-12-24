@@ -1,0 +1,195 @@
+/* The activity's filter — its small window under its button — and the window a view of one's own is
+   made in. */
+.m-activity-filter {
+  width: 280px;
+  padding-bottom: 8px;
+}
+/* Its rows 28 high, as low as a window of 720 takes it whole under its button. */
+.m-menu.m-activity-picks {
+  box-sizing: border-box;
+  width: 300px;
+  max-height: calc(100vh - 16px);
+  padding: 12px 0 15px;
+  overflow-y: auto;
+}
+.m-activity-filter-mentions {
+  position: relative;
+}
+.m-menu .m-activity-filter-mentions > .m-icon-button {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 12px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+.m-activity-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.m-menu .m-activity-filter-head .m-icon-button {
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+}
+.m-activity-filter-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  font-size: 14px;
+}
+.m-activity-filter-kind > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-activity-filter-part {
+  padding-inline-start: 40px;
+}
+.m-activity-filter-field {
+  padding: 4px 16px 8px;
+}
+.m-menu .m-activity-filter-field .m-select > button {
+  display: block;
+  height: 36px;
+  padding-block: 0;
+  padding-inline: 12px 32px;
+  font: 400 15px/34px var(--m-font);
+}
+.m-activity-filter-foot {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+}
+.m-menu .m-activity-filter-foot > button,
+.m-menu .m-activity-filter-foot > .m-menu-holder,
+.m-menu .m-activity-filter-foot > .m-menu-holder > button {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 32px;
+  padding-block: 0;
+  font-size: 13px;
+}
+.m-menu .m-activity-filter-foot > .m-red {
+  border-radius: 8px;
+  background: var(--m-danger-ground);
+  color: var(--m-on-accent);
+  font-weight: 700;
+}
+.m-activity-picks > .m-activity-filter-head {
+  height: 22.5px;
+  margin-block-end: 12.5px;
+  padding-block: 0;
+  padding-inline: 16px 12px;
+}
+.m-activity-picks > .m-menu-group {
+  padding: 0 16px;
+  line-height: 19.5px;
+}
+.m-activity-picks > .m-activity-filter-field {
+  padding: 7px 16px 12px;
+}
+.m-activity-picks > .m-menu-line {
+  margin: 12px 0;
+}
+.m-activity-picks > .m-menu-line + .m-menu-group {
+  margin-block-end: 8px;
+}
+.m-activity-picks .m-activity-filter-kind {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: 15px;
+}
+.m-activity-picks > .m-activity-places > button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 16px;
+  border-radius: 0;
+  font-size: 15px;
+}
+.m-activity-picks > .m-activity-filter-foot {
+  padding: 11.5px 16px 0;
+}
+.m-activity-places > button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-activity-place-list {
+  width: 280px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+/* A view of one's own, made: its middle scrolls between its title and its buttons. */
+.m-modal.m-view-window {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 54px);
+  padding: 0;
+  box-sizing: border-box;
+}
+.m-view-window > .m-dialog-head {
+  padding-block: 20px 12px;
+  padding-inline: 28px 24px;
+}
+.m-view-window-in {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 24px 12px;
+  overflow-y: auto;
+}
+.m-view-window-in .m-field-label {
+  display: block;
+  margin-block: 20px 8px;
+}
+.m-view-window-in .m-field-label:first-child {
+  margin-block-start: 0;
+}
+.m-view-unread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: 20px;
+  font-weight: 700;
+}
+.m-view-window .m-select > button {
+  height: 36px;
+  padding-block: 0;
+  padding-inline: 12px 32px;
+  font-size: 15px;
+}
+.m-view-window .m-name-field {
+  height: 36px;
+}
+.m-view-kinds {
+  columns: 2;
+  column-gap: 8px;
+}
+.m-view-kinds > div {
+  break-inside: avoid;
+}
+.m-view-kinds .m-activity-filter-kind {
+  padding-inline-start: 0;
+}
+.m-view-kinds .m-activity-filter-part {
+  padding-inline-start: 28px;
+}
+.m-view-window > .m-modal-buttons {
+  margin: 0;
+  padding: 20px 28px 24px;
+  border-block-start: 1px solid var(--m-line);
+}

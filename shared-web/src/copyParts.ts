@@ -11,6 +11,8 @@
 // http has too. Where neither takes it the answer says so, and the screen
 // tells the person the next way — the keys, or the picture to keep.
 
+import { readClipboard } from "./clipboardRead";
+
 /** A part of what is copied, by its type: a text, a file's bytes, or either still being made. */
 export type CopyPart = string | Blob | Promise<string | Blob>;
 
@@ -30,13 +32,46 @@ export async function copyParts(parts: CopyParts): Promise<boolean> {
 
 const clipboardHere = () => typeof navigator !== "undefined" && typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write;
 
+/** The write before, once it has ended. A browser takes two of a page's at once for one, and the last to end leaves one of its parts there alone. */
+let written: Promise<unknown> = Promise.resolve();
+/** How long one that never ends holds back the next. */
+const heldMs = 3_000;
+
 async function writeParts(entries: [string, CopyPart][]): Promise<boolean> {
+  const before = Promise.race([written, new Promise((done) => setTimeout(done, heldMs))]);
   try {
-    const item = new ClipboardItem(Object.fromEntries(entries.map(([type, part]) => [type, blobOf(type, part)])));
-    await navigator.clipboard.write([item]);
+    const item = new ClipboardItem(Object.fromEntries(entries.map(([type, part]) => [type, before.then(() => blobOf(type, part))])));
+    const writing = navigator.clipboard.write([item]);
+    written = writing.catch(() => undefined);
+    await writing;
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Does `work`, the clipboard kept to copyParts meanwhile: words anything else in the page puts there by itself, as an
+ * editor shown in it does at each copy, are held, and go on it after where `goes` answers so.
+ */
+export async function aloneOnClipboard<T>(work: () => Promise<T>, goes: (text: string) => Promise<boolean>): Promise<T> {
+  // There only where the page came by a secure address; without it nothing else puts words there either.
+  const clipboard: Clipboard | undefined = navigator.clipboard;
+  if (!clipboard) return work();
+  const own = clipboard.writeText;
+  const others: Promise<unknown>[] = [];
+  const held = (text: string) => {
+    const put = goes(text).then((may) => (may ? own.call(clipboard, text) : undefined));
+    others.push(put.catch(() => undefined));
+    return put;
+  };
+  Object.defineProperty(clipboard, "writeText", { configurable: true, value: held });
+  try {
+    const done = await work();
+    await Promise.all(others);
+    return done;
+  } finally {
+    Reflect.deleteProperty(clipboard, "writeText");
   }
 }
 
@@ -99,17 +134,17 @@ const pictureTypes = ["image/png", "image/jpeg", "image/gif", "image/webp", "ima
  */
 export async function readPaste(): Promise<DataTransfer | null> {
   if (typeof navigator === "undefined" || !navigator.clipboard?.read) return null;
-  try {
-    const held = new DataTransfer();
-    for (const item of await navigator.clipboard.read()) {
-      for (const type of ["text/plain", "text/html"]) {
-        if (item.types.includes(type) && !held.getData(type)) held.setData(type, await (await item.getType(type)).text());
-      }
-      const picture = pictureTypes.find((type) => item.types.includes(type));
-      if (picture) held.items.add(new File([await item.getType(picture)], `image.${picture.slice("image/".length)}`, { type: picture }));
+  return readClipboard(readHeld).catch(() => null);
+}
+
+async function readHeld(): Promise<DataTransfer> {
+  const held = new DataTransfer();
+  for (const item of await navigator.clipboard.read()) {
+    for (const type of ["text/plain", "text/html"]) {
+      if (item.types.includes(type) && !held.getData(type)) held.setData(type, await (await item.getType(type)).text());
     }
-    return held;
-  } catch {
-    return null;
+    const picture = pictureTypes.find((type) => item.types.includes(type));
+    if (picture) held.items.add(new File([await item.getType(picture)], `image.${picture.slice("image/".length)}`, { type: picture }));
   }
+  return held;
 }

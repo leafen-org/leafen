@@ -52,7 +52,7 @@ func fetchLeafenPage(ctx context.Context, app core.App, input leafenMCPFetchInpu
 	// A page's address, as a person opens it, names it as its ID does.
 	local := mcpLocalID(app, input.ID)
 	page, err := readPageMarkdown(ctx, app, mcpPageMarkdownDoor(app, authority), mcpFetchInput{ID: local, WorkspaceID: input.WorkspaceID})
-	if errors.Is(err, errMCPCantRead) && (strings.HasPrefix(local, mcpDataSourceURLPrefix) || mcpDatabaseContainerExistsToRead(app, local)) {
+	if errors.Is(err, errMCPCantRead) && (strings.HasPrefix(local, mcpDataSourceURLPrefix) || mcpDatabaseContainerExistsToRead(app, local) || mcpDeletedDatabaseID(app, local) != "") {
 		return mcpFetchOutput{}, mcpInvalid("that is a database's address: leafen_fetch reads pages, notion-fetch reads databases")
 	}
 	if err != nil {

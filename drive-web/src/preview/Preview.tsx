@@ -4,30 +4,40 @@
 // beside it, each at its part.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { backKey } from "@leafen/shared-web/readingSides";
 import { api, ApiError, type DriveFile } from "../api";
 import { useActions } from "../files/actions";
+import { useApprovalBand } from "../files/approvalBand";
+import { appPlaceOf, useAppPlaces } from "../files/appPlaces";
+import { sawFile } from "../files/opened";
 import { Details } from "../files/Details";
 import { LabelPanel } from "../labels/LabelSection";
 import { editorKind, openEditor, useEditor } from "../files/editors";
-import { riskOf, riskWords } from "../files/risky";
-import { shownKind } from "../format";
+import { RestrictionsPane } from "../files/RestrictionsPane";
+import { riskOf } from "../files/risky";
 import { t } from "../i18n";
-import { Icon, KindIcon } from "../icons";
+import { Icon } from "../icons";
 import { OutsideMark } from "../share/OutsideMark";
 import { useQuickShare } from "../share/quickShare";
 import { AccountMenu } from "../shell/AccountMenu";
+import { useKeyboardHeld } from "../shell/keyboardPlace";
 import { mac } from "../shell/keys";
+import { AppPill } from "./AppPill";
+import { decidingApp, type DecidingApp } from "../refusals";
 import { useDrive } from "../state";
 import { AccessNeeded } from "../views/AccessNeeded";
 import { ArchiveView } from "./ArchiveView";
 import { CommentCards, SIDE } from "./CommentCards";
 import { CommentNotices } from "./CommentDialogs";
 import { FindBar } from "./FindBar";
+import { askedTime, isFilmPart, useFilmSide, type FilmPart } from "./FilmSide";
 import { Head, Split, ToolRow, type HeadMenu } from "./Head";
 import { ImageView } from "./ImageView";
-import { fitOf, gutterOf, nextZoom, seenAs, seenTools, shownAs, startsFitted, thumbsFit, THUMBS_WIDTH, toolsOf, type Shown } from "./kinds";
+import { drawnByOffice, fillsStage, findStarts, fitOf, gutterOf, nextZoom, seenAs, seenTools, startsFitted, thumbsFit, THUMBS_WIDTH, toolsOf, useShownAs, type Shown } from "./kinds";
 import { MediaView, playKey } from "./MediaView";
+import { inOwnersTrash, NoPreview } from "./NoPreview";
 import { previewMenus } from "./menus";
+import { Notes, useHeld } from "./Notes";
 import { OfficeView } from "./OfficeView";
 import { useOpenWith } from "./openers";
 import type { PdfDocument } from "./pdf";
@@ -41,10 +51,9 @@ import { TextView } from "./TextView";
 import { useCommenting } from "./useCommenting";
 import { Waiting } from "./Waiting";
 import { usePages } from "./usePages";
-import "./preview.css";
+import "./styles";
 import { tabTitle } from "../shell/tabTitle";
 import { fileEdits, gone } from "../files/shown";
-
 
 export type PreviewProps = {
   id: string;
@@ -53,24 +62,24 @@ export type PreviewProps = {
   previous?: (() => void) | null;
   next?: (() => void) | null;
   /** The approval it is opened at, shown beside it. */
-  approval?: string;
+  approval?: string; /** Gone on to from the item beside it: a film or a sound waits to be played. */ stepped?: boolean;
   /** Who is signed in, whose account card the picture at the corner opens; for one at its own address. */
   session?: Session;
 };
 
-export function Preview({ id, onClose, previous, next, approval = "", session }: PreviewProps) {
-  const { fail, openDialog, dialog, tick, lost, setFocused, setDetailsPart } = useDrive();
+export function Preview({ id, onClose, previous, next, approval = "", stepped = false, session }: PreviewProps) {
+  const { fail, notify, openDialog, dialog, tick, lost, setFocused, setDetailsPart } = useDrive();
   const actions = useActions();
   // As the page has it from the first frame, where it has it, while it is read again (store.ts).
   const [file, setFile] = useHadFile(id);
-  const [missing, setMissing] = useState<boolean | "gone">(false);
+  const [missing, setMissing] = useState<boolean | "gone" | DecidingApp>(false);
   const [failed, setFailed] = useState<{ message?: string; shut?: boolean } | null>(null);
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState(100);
   const [pdf, setPdf] = useState<PdfDocument | null>(null);
   const [[thumbsAsked, setThumbs], [paneAway, setPaneAway]] = [useState<boolean | null>(null), useState(false)];
   const [written, setWritten] = useState(false);
-  const [side, setSide] = useState<"details" | "approvals" | "labels" | null>(null);
+  const [side, setSide] = useState<"details" | "approvals" | "labels" | "limits" | FilmPart | null>(null);
   const [find, setFind] = useState(false);
   const [findAsk, setFindAsk] = useState<{ by: 1 | -1; times: number }>({ by: 1, times: 0 });
   const [openMenu, setOpenMenu] = useState<HeadMenu | null>(null);
@@ -82,14 +91,16 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
   const stage = useRef<HTMLDivElement>(null);
   const doc = useRef<HTMLDivElement>(null);
   const seen = onlySeen(file);
-  const shown: Shown = !file ? "none" : seen ? seenAs(shownAs(file)) : shownAs(file);
-  const broken = failed !== null || missing !== false || (file !== null && shown === "none");
-  // A workbook its viewer may not take is laid out as one they may, as the original's: a sheet at its own size over the sheets' tabs.
+  const as = useShownAs(file), shown: Shown = seen ? seenAs(as) : as;
+  // What its owner put in their trash, the others it is shared with see nothing of: a card, full screen alone.
+  const broken = failed !== null || missing !== false || (file !== null && shown === "none") || inOwnersTrash(file);
+  // A workbook its viewer may not take is laid out as one they may: a sheet at its own size over the sheets' tabs.
   const sheeted = Boolean(pdf?.sheets?.length);
   const laid: Shown = sheeted ? "sheet" : shown;
-  // As the original's, a picture within half its frame each way has nothing to zoom: it comes without the tools.
+  // A picture within half its frame each way has nothing to zoom: it comes without the tools.
   const little = shown === "image" && (!natural || (natural.width <= (room.width - 16) / 2 && natural.height <= room.height / 2));
-  const tools = broken ? toolsOf("none") : { ...(seen ? seenTools : toolsOf)(shown), ...(sheeted ? { pages: false, print: false, select: null } : {}), ...(little ? { zoom: null } : {}) };
+  const { onHeld, said: heldSaid, less } = useHeld(file?.id);
+  const tools = broken ? toolsOf("none") : less({ ...(seen ? seenTools : toolsOf)(shown), ...(sheeted ? { pages: false, print: false, select: null } : {}), ...(little ? { zoom: null } : {}) });
   // An editor takes the whole file, which one who may only see it doesn't get.
   const editing = file && !seen ? editorKind(file.mimeType) : null;
   const editors = useEditor(editing);
@@ -125,7 +136,7 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
         if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
           // What shows is this item, as far as it was known, never the one shown before it — nor its name once items went from reach.
           setFile((now) => (now?.id === id && !lost ? now : null));
-          setMissing(error.gone ? "gone" : true);
+          setMissing(error.gone ? "gone" : decidingApp(error) ?? true);
           fileEdits.show(gone([id]));
         } else fail(error);
       },
@@ -143,24 +154,18 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
     if (onClose) talk.reset();
     setMissing(false);
     stage.current?.scrollTo(0, 0);
-    // The keyboard starts on what is shown, so Space and the arrows move through it, as the original's.
+    // The keyboard starts on what is shown, so Space and the arrows move through it.
     (stage.current ?? root.current)?.focus({ preventScroll: true });
   }, [id]);
   useEffect(() => setFailed(null), [file?.headRevisionId]);
   useEffect(() => void (file && !onClose && (document.title = tabTitle(file.name))), [file, onClose]);
   // Someone who opened it to see it has seen it.
-  useEffect(() => {
-    if (file?.id) void api.update(file.id, { viewedByMeTime: new Date().toISOString() }).catch(() => undefined);
-  }, [file?.id]);
+  // An app's file is in no list of what was opened, and is shared by the app.
+  useAppPlaces();
+  const app = file ? appPlaceOf(file) : undefined;
+  useEffect(() => void (file?.id && !app && sawFile(file.id)), [file?.id]);
   // The keyboard stays in the preview while it covers the page.
-  useEffect(() => {
-    const stay = () =>
-      window.setTimeout(() => {
-        if ((!document.activeElement || document.activeElement === document.body) && !document.querySelector(".scrim, .menu-layer")) (stage.current ?? root.current)?.focus({ preventScroll: true });
-      });
-    window.addEventListener("focusout", stay);
-    return () => window.removeEventListener("focusout", stay);
-  }, []);
+  useKeyboardHeld(() => !document.querySelector(".scrim, .menu-layer") && (stage.current ?? root.current)?.focus({ preventScroll: true }));
   useEffect(() => {
     const follow = () => setFull(document.fullscreenElement !== null);
     document.addEventListener("fullscreenchange", follow);
@@ -201,8 +206,8 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
   const stepZoom = useCallback((by: 1 | -1) => setZoom((now) => nextZoom(now, by, shown === "image")), [shown]);
   const fitAt = useRef(0); // the size the page was last fitted at: its button says Fit while it still is; the stage as it is now
   const fitZoom = () => setZoom((fitAt.current = fitOf(stage.current ? Math.max(200, stage.current.clientWidth - gutterOf(laid)) : room.width)));
-  // Where a page is wider than the window, it starts as wide as the window (as the original's, kinds.ts).
-  // What the server draws of an office file is pages or a workbook's sheets, known once it is read.
+  // Where a page is wider than the window, it starts as wide as the window (kinds.ts). What the server
+  // draws of an office file is pages or a workbook's sheets, known once it is read.
   const tight = !(seen && shown === "pdf" && !pdf) && startsFitted(laid, tools, room.stage, room.width);
   useEffect(() => {
     if (tight) fitZoom();
@@ -210,32 +215,32 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
   }, [id, tight]);
   const fullScreen = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
   const download = () => file && mayDownload && void actions.download([file]);
-  const print = () => file && mayDownload && tools.print && void printFile(file, shown).catch(fail);
+  const print = () => file && mayDownload && tools.print === true && void printFile(file, shown).catch(fail);
   const openAlone = () => file && window.open(`/drive/file/d/${file.id}/view`, "_blank", "noopener");
   const showDetails = () => {
     if (file) setFocused(file);
     setSide((now) => (now === "details" ? null : "details"));
   };
-  // The file menu's approvals and security limitations open the pane at them, as the original's.
-  const showPane = (pane: "details" | "approvals", part: "limits" | null = null) => {
+  // The file menu's approvals open the pane at them; its security limitations have a pane of their own.
+  const showApprovals = () => {
     if (file) setFocused(file);
-    setDetailsPart(part);
-    setSide(pane);
+    setDetailsPart(null);
+    setSide("approvals");
   };
-  const reviewed = approval !== "" && side === "approvals";
   const known = file?.id === id;
+  const approvals = useApprovalBand({ file: known ? file : null, given: approval, open: side === "approvals", onOpen: showApprovals });
   useEffect(() => {
-    if (approval && known) showPane("approvals");
+    if (approval && known) showApprovals();
   }, [approval, known]); // eslint-disable-line react-hooks/exhaustive-deps
   const quick = useQuickShare(file);
+  const film = useFilmSide({ file, on: shown === "video" && !broken, part: side, onPart: setSide, say: notify, link: () => (file ? actions.linkOf(file) : "") });
+  const beside = isFilmPart(side) && !film.pane ? null : side;
   const opener = useOpenWith({ file, seen, alone: !onClose, editor: Boolean(editing && editors), actions, openAlone });
   const menus = file
     ? previewMenus(file, {
         shown, broken, tools, zoom, openItems: opener.items, mayDownload, talk, actions, download, print, stepZoom, fullScreen,
         thumbnails: pdf && !sheeted ? { label: t("preview.thumbnails"), checked: thumbs, onSelect: () => setThumbs(!thumbs) } : null,
-        details: showDetails,
-        approvals: () => showPane("approvals"),
-        limits: () => showPane("details", "limits"),
+        film: film.items, details: showDetails, approvals: showApprovals, limits: () => setSide("limits"),
         sign: signs.offer,
         labels: () => setSide("labels"),
         resetZoom: () => setZoom(100),
@@ -260,7 +265,7 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
       if (menu && menus.some(([name]) => name === menu)) act(() => setOpenMenu(menu));
       return;
     }
-    // ⌘ with ⌥ is another key: ⌥⌘P over a preview prints nothing, as the original's.
+    // ⌘ with ⌥ is another key: ⌥⌘P over a preview prints nothing.
     if (command && event.altKey) return;
     if (command) {
       if (event.code === "KeyD") act(() => download());
@@ -277,16 +282,15 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
         if (talk.picking || talk.draft || talk.selected) return act(() => void talk.letGo());
         if (find) return act(() => setFind(false));
         if (talk.active) return act(() => talk.setActive(null));
-        // A side pane open goes first, as the original's: the next Escape closes the preview.
+        // A side pane open goes first: the next Escape closes the preview.
         if (side) return act(() => setSide(null));
         if (onClose) act(onClose);
         return;
       case "ArrowLeft":
       case "ArrowRight": {
-        const step = event.key === "ArrowLeft" ? previous : next;
+        const step = event.key === backKey() ? previous : next;
         // A slider's arrows are its own.
-        if (!step || event.shiftKey || target?.matches("input")) return;
-        return act(step);
+        return step && !event.shiftKey && !target?.matches("input") ? act(step) : undefined;
       }
       case "+":
       case "=":
@@ -298,9 +302,9 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
     }
     if (event.shiftKey) return;
     if (event.code === "KeyS" && file && !file.trashed) act(() => void actions.star([file], true));
-    // D opens the details, as the original's, and asked again leaves them open.
+    // D opens the details, and asked again leaves them open.
     else if (event.code === "KeyD") act(() => (file && setFocused(file), setSide("details")));
-    // O opens the file where the original's opens it in its own app, a new tab; a sound has none there, and O does nothing.
+    // O opens the file in what it opens with, a new tab; a sound has none, and O does nothing.
     else if (event.code === "KeyO" && file) act(() => (editing && editors ? openEditor(file) : onClose && shown !== "audio" ? openAlone() : undefined));
     else if (pages && event.code === "KeyJ") act(() => goPage(Math.min(pages.count - 1, pages.at + 1)));
     else if (pages && event.code === "KeyK") act(() => goPage(Math.max(0, pages.at - 1)));
@@ -313,24 +317,20 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
     return () => window.removeEventListener("keydown", listen, true);
   }, []);
 
-  if (missing && !onClose) return <AccessNeeded id={id} gone={missing === "gone" ? "file" : undefined} />;
-  const viewer = { file: file as DriveFile, zoom, onDrawn, onFailed };
+  if (missing && !onClose) return <AccessNeeded id={id} gone={missing === "gone" ? "file" : undefined} app={typeof missing === "object" ? missing : undefined} />;
+  const viewer = { file: file as DriveFile, zoom, onDrawn, onFailed, onHeld };
   // What stands beside the document keeps its room: the comments after it, the pages small before it.
   const sides = { ["--side" as string]: talk.beside ? `${SIDE}px` : "0px", ["--start" as string]: thumbs ? `${THUMBS_WIDTH}px` : "0px" };
   return (
     <div
-      className={`preview${onClose ? "" : " alone"}${headHidden || full ? " bare" : ""}${full ? " full" : ""}${side || signs.panel ? " with-details" : ""}${talk.picking ? " commenting" : ""}`}
+      className={`preview${onClose ? "" : " alone"}${headHidden || full ? " bare" : ""}${full ? " full" : ""}${beside || signs.panel ? " with-details" : ""}${talk.picking ? " commenting" : ""}`}
       role="dialog"
       aria-modal={onClose ? true : undefined}
       aria-label={file?.name ?? t("app.loading")}
       tabIndex={-1}
       ref={root}
     >
-      {signs.band ?? (reviewed && (
-        <div className="sign-band">
-          <Icon name="initials" size={22} /> <span className="sign-band-said">{t("details.tabApprovals")}</span>
-        </div>
-      ))}
+      {signs.band ?? approvals.band}
       <Head
         file={file}
         menus={menus}
@@ -341,7 +341,7 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
         onRename={() => file && actions.rename(file)}
         onLabels={() => setSide("labels")}
         onMove={file && !file.trashed && file.capabilities?.canMoveItemWithinDrive !== false ? () => actions.move([file]) : undefined}
-        onShortcut={file && !file.trashed ? () => actions.addShortcut([file]) : undefined}
+        onShortcut={file && !file.trashed && !app ? () => actions.addShortcut([file]) : undefined}
         opener={
           file && (
             <>
@@ -351,7 +351,8 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
           )
         }
       >
-        {file && !file.trashed && (
+        {app && <AppPill place={app} />}
+        {file && !file.trashed && !app && (
           <Split
             primary
             label={t("menu.share")}
@@ -379,7 +380,7 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
         onFull={fullScreen}
         onDetails={showDetails}
         onComment={talk.allowed ? talk.start : undefined} commentKinds={talk.kinds}
-        more={<SignTool offer={signs.offer} />} moreItems={signs.offer && typeof signs.offer === "object" ? [signs.offer] : []}
+        film={film.tools} more={<SignTool offer={signs.offer} />} moreItems={[...film.items, ...(signs.offer && typeof signs.offer === "object" ? [signs.offer] : [])]}
         commenting={talk.picking || talk.draft !== null}
         onHide={onClose ? undefined : () => setHeadHidden(!headHidden)}
         hidden={headHidden}
@@ -396,11 +397,7 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
           ) : undefined
         }
       />
-      {risk && (
-        <p className="pv-risk" role="alert">
-          <Icon name="warning" size={18} /> {riskWords(risk)}
-        </p>
-      )}
+      <Notes risk={risk} held={heldSaid} />
       {talk.picking && (
         <div className="pv-hint" role="status">
           {t(tools.select === "area" ? "comment.pickArea" : "comment.pickText")}
@@ -409,19 +406,19 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
           </button>
         </div>
       )}
-      {find && tools.find && <FindBar doc={() => doc.current} pdf={pdf} drawn={drawn} ask={findAsk} onClose={() => setFind(false)} />}
+      {find && tools.find && <FindBar doc={() => doc.current} pdf={pdf} drawn={drawn} starts={findStarts(shown)} ask={findAsk} onClose={() => setFind(false)} />}
       <div className="pv-body">
         {pdf && !broken && !sheeted && <PdfThumbs pdf={pdf} at={pages?.at ?? 0} onGo={goPage} shown={thumbs} onShow={setThumbs} pane={!paneAway} onPane={(on) => setPaneAway(!on)} />}
         <div
-          className={`pv-stage${laid === "pdf" ? " paged" : ""}${laid === "sheet" && !broken ? " filled" : ""}${zoom > 100 && shown === "image" ? " movable" : ""}`}
+          className={`pv-stage${laid === "pdf" ? " paged" : ""}${fillsStage(laid) && !broken ? " filled" : ""}${zoom > 100 && shown === "image" ? " movable" : ""}`}
           ref={stage}
-          tabIndex={-1}
+          tabIndex={-1} role="region" aria-label={file ? t("preview.showing", { name: file.name }) : t("app.loading")}
           onPointerUp={talk.onSelected}
           onMouseDown={(event) => {
             const at = event.target as HTMLElement;
             const onBar = at === stage.current && event.nativeEvent.offsetX > at.clientWidth;
             if (event.button !== 0 || onBar || at.closest("[data-mark], .pv-comments article, .menu-layer, .pv-add-comment, .sign-field")) return;
-            // A press elsewhere lets go of the comment read; beside the document it closes the preview, as the original's.
+            // A press elsewhere lets go of the comment read; beside the document it closes the preview.
             if (at.closest(".pv-doc")) return talk.setActive(null);
             if (talk.active || talk.draft || talk.picking) return (talk.setActive(null), talk.picking ? undefined : talk.setDraft(null));
             if (!window.getSelection()?.isCollapsed) return;
@@ -433,14 +430,15 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
               {file && broken && !missing && (
                 <NoPreview file={file} message={failed?.message} onDownload={mayDownload && !failed?.shut ? download : undefined} onOpen={editing && editors ? () => openEditor(file) : undefined} />
               )}
-              {/* One gone, or out of reach, says it can't be shown, as the original's: the download is still offered where it was. */}
+              {/* One gone, or out of reach, says it can't be shown: the download is still offered where it was. */}
               {missing && <NoPreview file={file} unreachable onDownload={file && mayDownload ? download : undefined} />}
               {file && !broken && shown === "image" && <ImageView key={file.id} {...viewer} onNatural={setNatural} room={frame} />}
               {file && !broken && shown === "pdf" && <PdfView key={file.id} {...viewer} onDocument={setPdf} />}
-              {file && !broken && (shown === "office" || shown === "sheet") && <OfficeView key={file.id} {...viewer} />}
+              {file && !broken && drawnByOffice(shown) && <OfficeView key={file.id} {...viewer} />}
               {file && !broken && (shown === "text" || shown === "markdown" || shown === "table") && <TextView key={file.id} {...viewer} as={shown === "markdown" && written ? "written" : shown} />}
               {file && !broken && shown === "archive" && <ArchiveView key={file.id} {...viewer} />}
-              {file && !broken && (shown === "video" || shown === "audio") && <MediaView key={file.id} {...viewer} sound={shown === "audio"} stamps={talk.stamps} onStamp={talk.setActive} />}
+              {file && !broken && (shown === "video" || shown === "audio") && <MediaView key={file.id} {...viewer} sound={shown === "audio"} stepped={stepped}
+                  from={onClose ? 0 : askedTime()} onChapters={film.chapters} stamps={talk.stamps} onStamp={talk.setActive} />}
               {!file && !missing && <Waiting />}
               <div className="pv-marks" aria-hidden>
                 {[...talk.marks].map(([key, boxes]) =>
@@ -487,12 +485,12 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
             )}
           </div>
         </div>
-        {file && (signs.panel || side) && (
+        {file && (signs.panel || beside) && (
           <div className="pv-side">
-            {signs.panel ?? (side === "labels" ? (
-              <LabelPanel file={file} onClose={() => setSide(null)} />
-            ) : (
-              <Details onClose={() => setSide(null)} title={t(side === "approvals" ? "details.tabApprovals" : "menu.details")} only={side === "approvals" ? "approvals" : "details"} approval={approval} />
+            {signs.panel ?? film.pane ?? (beside === "labels" ? <LabelPanel file={file} onClose={() => setSide(null)} />
+              : beside === "limits" ? <RestrictionsPane file={file} onClose={() => setSide(null)} /> : (
+              <Details onClose={() => setSide(null)} title={t(beside === "approvals" ? "details.tabApprovals" : "menu.details")}
+                only={beside === "approvals" ? "approvals" : "details"} approval={approvals.at} ask={approvals.ask} />
             ))}
           </div>
         )}
@@ -507,32 +505,7 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
           <Icon name="right" size={22} />
         </button>
       )}
-      <span className="unseen" role="status">
-        {file ? t("preview.showing", { name: file.name }) : ""}
-      </span>
-    </div>
-  );
-}
-
-function NoPreview({ file, message, unreachable = false, onDownload, onOpen }: {
-  file: DriveFile | null; message?: string; unreachable?: boolean; onDownload?: () => void; onOpen?: () => void;
-}) {
-  return (
-    <div className="pv-card">
-      <h2>{t(unreachable ? "preview.unreachableTitle" : message ? "preview.failedTitle" : "preview.noPreview")}</h2>
-      {(unreachable || message) && <p>{unreachable ? t("preview.unreachableBody") : message}</p>}
-      <div className="pv-card-actions">
-        {onDownload && (
-          <button className="pill-button primary" onClick={onDownload}>
-            <Icon name="download" size={18} /> {t("preview.download")}
-          </button>
-        )}
-        {onOpen && file && (
-          <button className="pill-button" onClick={onOpen}>
-            <KindIcon kind={shownKind(file)} size={18} /> {t("preview.open")}
-          </button>
-        )}
-      </div>
+      <span className="unseen" role="status">{file ? t("preview.showing", { name: file.name }) : ""}</span>
     </div>
   );
 }

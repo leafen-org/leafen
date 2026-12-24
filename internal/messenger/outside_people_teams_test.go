@@ -5,9 +5,9 @@ import (
 )
 
 // Someone of another server met in a shared channel is of their own
-// organization: users.list leaves them out, as Slack's, but for this
-// server's screens (include_external), which with users.info name their
-// team, never this workspace's.
+// organization: users.list leaves them out, but for this server's screens
+// (include_external), which with users.info name their team, never this
+// workspace's.
 func TestOutsidePersonOfTheirTeam(t *testing.T) {
 	s := newSharing(t, "outside-team")
 	s.share()

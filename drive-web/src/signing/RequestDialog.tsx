@@ -1,24 +1,29 @@
 // Asks for the signatures: the request's name, each signer's address, a
 // message, the trail's language and reminders. A copy of the PDF is made for
-// it, which the signers sign.
+// it, which the signers sign. The window goes as it is sent, a spinner in its
+// place, and is back with all that was filled in where it is refused.
 import { useState } from "react";
+import { windowGoesItself } from "@leafen/shared-web/appWindow";
 import { api, type DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
+import { useDialogKeyboard } from "../dialogs/dialogKeyboard";
 import { shownKind } from "../format";
 import { language, t } from "../i18n";
 import { KindIcon, Icon } from "../icons";
 import { ApiError, saidOf } from "../refusals";
-import { go, folderPath } from "../router";
+import { folderPath } from "../router";
 import { keyOf, PeopleField, type Chip } from "../share/PeopleField";
 import { Confirm, Field, MessageField, PickButton } from "../share/parts";
+import { openPlace } from "../shell/openPlace";
 import { useDrive } from "../state";
 import "../files/approvals.css";
 import { SignerName } from "./FieldLayer";
 import { signaturesApi, type Places, type Signature } from "./signatures";
+import { namesTogether } from "../i18n/joined";
 
 const languages = [["ko", "한국어"], ["en", "English"]] as const;
 
-/** The document's name with the moment it is asked of, as the original names a request. */
+/** The document's name with the moment it is asked of. */
 function titleOf(name: string): string {
   const now = new Date();
   const time = now.toLocaleTimeString(language(), { hour: "numeric", minute: "2-digit" });
@@ -26,8 +31,8 @@ function titleOf(name: string): string {
   return `${name.replace(/\.pdf$/iu, "")} - ${day} ${time}.pdf`;
 }
 
-export function RequestDialog({ file, places, source, onAsked }: { file: DriveFile; places: Places; source?: { id: string; revision?: string }; onAsked: (made: Signature) => void }) {
-  const { about, openDialog, closeDialog } = useDrive();
+export function RequestDialog({ file, places, source, onAsked }: { file: DriveFile; places: Places; source?: { id: string; revision?: string }; onAsked: () => void }) {
+  const { about, openDialog, closeDialog, notify } = useDrive();
   const asks = places.signers.map((_, signer) => signer).filter((signer) => places.fields.some((field) => field.signer === signer));
   const [title, setTitle] = useState(() => titleOf(file.name));
   const [who, setWho] = useState<Record<number, Chip | undefined>>({});
@@ -44,31 +49,39 @@ export function RequestDialog({ file, places, source, onAsked }: { file: DriveFi
   const send = async (warn: boolean) => {
     setBusy(true);
     setError("");
+    setOutside(null);
+    let made: Signature;
     try {
-      const made = await signaturesApi.request(file.id, {
+      made = await signaturesApi.request(file.id, {
         ...places, title: title.trim(), signerEmails: places.signers.map((_, signer) => named(who[signer])), message: message.trim(), language: tongue, remind, leafenWarnOutside: warn,
         sourceId: source?.id, sourceRevisionId: source?.revision,
       });
-      onAsked(made);
-      const copy = await api.get(made.fileId);
-      openDialog(<AskedDialog file={copy} />);
     } catch (refused) {
       setBusy(false);
       if (warn && refused instanceof ApiError && refused.reason === "shareOutWarning") return setOutside(refused.about ?? []);
-      setOutside(null);
-      setError(saidOf(refused));
+      return setError(saidOf(refused));
     }
+    // It went: what follows only tells where it is.
+    const read = (id?: string) => (id ? api.get(id).catch(() => undefined) : undefined);
+    const copy = await read(made.fileId);
+    const parent = copy?.parents?.[0];
+    const place = await read(parent === about.rootFolderId ? undefined : parent);
+    onAsked();
+    if (copy) return openDialog(<AskedDialog file={copy} place={place} />);
+    closeDialog();
+    notify(t("sign.asked"));
   };
+  if (busy) return <Sending />;
   return (
     <>
       <Dialog
         wide="approval"
-        title={<span className="approval-title"><Icon name="signature" size={24} /> {t("sign.askTitle")}</span>}
+        title={<span className="approval-title"><Icon name="signature" size={24} /> {t("sign.ask")}</span>}
         onClose={() => !outside && closeDialog()}
         actions={
           <>
             <button className="text-button" onClick={closeDialog}>{t("dialog.cancel")}</button>
-            <button className="share-pill filled" disabled={!ready || busy} onClick={() => void send(true)}>{t("sign.send")}</button>
+            <button className="share-pill filled" disabled={!ready} onClick={() => void send(true)}>{t("sign.send")}</button>
           </>
         }
       >
@@ -82,7 +95,7 @@ export function RequestDialog({ file, places, source, onAsked }: { file: DriveFi
           </div>
         ))}
         <p className="approval-must">{t("sign.everyoneSigns")}</p>
-        {unsigned.length > 0 && <p className="error-text" role="alert">{t("sign.withoutSignature", { name: unsigned.map((signer) => places.signers[signer]).join(", ") })}</p>}
+        {unsigned.length > 0 && <p className="error-text" role="alert">{t("sign.withoutSignature", { name: namesTogether(unsigned.map((signer) => places.signers[signer])) })}</p>}
         <MessageField label={t("sign.message")} value={message} onChange={setMessage} />
         <div className="share-field filled sign-language">
           <span className="share-field-label" aria-hidden>{t("sign.trailLanguage")}</span>
@@ -94,40 +107,55 @@ export function RequestDialog({ file, places, source, onAsked }: { file: DriveFi
         <label className="sign-remind">
           <input type="checkbox" role="switch" checked={remind} onChange={(event) => setRemind(event.target.checked)} />
           {t("sign.remind")}
-          <span data-tip={t("sign.remindHint")}><Icon name="info" size={18} label={t("sign.remindHint")} /></span>
+          <span data-tip={t("sign.remindHint")}><Icon name="info" size={20} label={t("sign.remindHint")} /></span>
         </label>
         <p className="approval-note">
           <Icon name="info" size={20} /> <span>{t("sign.copyNote", { address: about.user.emailAddress || about.user.displayName })}</span>
         </p>
-        {busy && !outside && <p className="muted sign-progress" role="status">{t("sign.sending")}</p>}
         {error && <p className="error-text" role="alert">{error}</p>}
       </Dialog>
       {outside && (
-        <Confirm title={t("share.outsideTitle")} yes={t("share.outsideYes")} busy={busy} onYes={() => void send(false)} onNo={() => setOutside(null)}>
-          <p>{t("share.outsideBody", { who: outside.join(", "), organization: about.leafenOrganization?.name || t("share.organizationDefault") })}</p>
+        <Confirm title={t("share.outsideTitle")} yes={t("share.outsideYes")} onYes={() => void send(false)} onNo={() => setOutside(null)}>
+          <p>{t("share.outsideBody", { who: namesTogether(outside), organization: about.leafenOrganization?.name || t("share.organizationDefault") })}</p>
         </Confirm>
       )}
     </>
   );
 }
 
-/** Says the request went, and where its PDF is. */
-function AskedDialog({ file }: { file: DriveFile }) {
-  const { about, closeDialog } = useDrive();
-  const parent = file.parents?.[0];
+/** The window's place while the request goes: it keeps the keyboard, so that nothing under it is pressed meanwhile. */
+function Sending() {
+  const keyboard = useDialogKeyboard("");
   return (
-    <Dialog title={t("sign.asked")} actions={<button className="pill-button primary" onClick={closeDialog}>{t("dialog.ok")}</button>}>
-      <p className="dialog-text">{t("sign.askedBody")}</p>
+    <div className="scrim">
+      <div className="sign-sending" {...keyboard} aria-label={t("sign.sending")} aria-busy="true"><span className="dialog-wait" role="progressbar" aria-label={t("sign.sending")} /></div>
+    </div>
+  );
+}
+
+/** Says the request went, where its PDF is, and who sees it there. Both open beside this page. */
+function AskedDialog({ file, place }: { file: DriveFile; /** The folder it is in, unless that is the person's own drive or not seen by them. */ place?: DriveFile }) {
+  const { about, closeDialog } = useDrive();
+  const own = file.parents?.[0] === about.rootFolderId;
+  const open = (path: string) => {
+    // In the app the window itself goes there.
+    if (windowGoesItself()) closeDialog();
+    openPlace(path);
+  };
+  return (
+    <Dialog wide="asked" title={t("sign.asked")} actions={<button className="pill-button primary" onClick={closeDialog}>{t("dialog.ok")}</button>}>
+      <p>{t("sign.askedBody")}</p>
       <div className="sign-asked">
-        {parent && (
-          <button className="outline-button" onClick={() => (closeDialog(), go(folderPath(parent, about.rootFolderId)))}>
-            {parent === about.rootFolderId ? <Icon name="drive" size={18} /> : <KindIcon kind="folder" size={18} />} {parent === about.rootFolderId ? t("nav.myDrive") : t("sign.itsFolder")}
+        {(own || place) && (
+          <button className="sign-place" onClick={() => open(folderPath(place?.id ?? about.rootFolderId, about.rootFolderId))}>
+            {own ? <Icon name="drive" size={20} /> : <KindIcon kind="folder" size={20} />}<span>{own ? t("nav.myDrive") : place?.name}</span>
           </button>
         )}
-        <button className="outline-button" onClick={() => (closeDialog(), go(`/drive/file/d/${file.id}/view`))}>
-          <KindIcon kind={shownKind(file)} size={18} /> {file.name}
+        <button className="sign-place" onClick={() => open(`/drive/file/d/${file.id}/view`)}>
+          <KindIcon kind={shownKind(file)} size={20} /><span>{file.name}</span>
         </button>
       </div>
+      {(own || place) && <p className="sign-seen">{t("sign.askedSeen")}</p>}
     </Dialog>
   );
 }

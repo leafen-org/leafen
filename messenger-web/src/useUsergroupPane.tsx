@@ -1,11 +1,13 @@
 // Which user group is open beside the conversation (a mention pressed, a
-// row of the directory), and the window that makes one.
+// row of the directory) — or a workflow's details, in the same place — and
+// the window that makes a group.
 import { useState, type ReactNode } from "react";
 
 import type { Channel } from "./Frame";
 import { useLive } from "./liveBus";
 import { UsergroupDialog, UsergroupPane } from "./UsergroupPane";
 import type { Words } from "./words";
+import { useWorkflowPane } from "./workflow/WorkflowPane";
 
 export function useUsergroupPane(o: {
   t: Words;
@@ -19,8 +21,10 @@ export function useUsergroupPane(o: {
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
+  const workflow = useWorkflowPane({ t: o.t, names: o.names, onOpen: () => (o.onOpen(), setOpen(null)) });
   const show = (id: string) => {
     o.onOpen();
+    workflow.close();
     setOpen(id);
   };
   useLive((event) => {
@@ -41,5 +45,5 @@ export function useUsergroupPane(o: {
       }}
     />
   );
-  return { pane, layer, at: open, open: show, close: () => setOpen(null) };
+  return { pane: pane ?? workflow.pane, layer, at: open, open: show, close: () => (setOpen(null), workflow.close()) };
 }

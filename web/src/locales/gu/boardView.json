@@ -1,15 +1,18 @@
 {
+  "empty": {
+    "title": "જૂથ પ્રોપર્ટી નથી",
+    "description": "બોર્ડ પેજને જૂથોમાં ગોઠવે છે, એટલે તેને જૂથ કરવા માટે એક પ્રોપર્ટી જોઈએ છે.",
+    "add": "ડેટાબેઝમાં <add>જૂથ પ્રોપર્ટી ઉમેરો</add> અને બોર્ડ તેના પેજ ગોઠવી શકશે."
+  },
   "deleteGroup": "જૂથ કાઢી નાખો",
   "deletedGroup": "{{groupName}} જૂથ કાઢી નાખ્યું",
   "groupActions": "{{groupName}} જૂથની ક્રિયાઓ",
   "addToGroup": "{{groupName}}માં પેજ ઉમેરો",
   "groupColor": "જૂથનો રંગ",
   "groupName": "જૂથનું નામ",
-  "renameGroup": "ગ્રુપનું નામ બદલો",
+  "renameGroup": "જૂથનું નામ બદલો",
   "groupOptions": "{{groupName}} જૂથના વિકલ્પો",
   "groupSheetTitle": "ક્રિયાઓ",
-  "groupThisBoard": "આ બોર્ડને જૂથ કરો",
-  "groupThisBoardDesc": "કૉલમ બનાવવા માટે સિલેક્ટ, સ્ટેટસ, વ્યક્તિ કે મલ્ટી-સિલેક્ટ પ્રોપર્ટી ઉમેરો અથવા પસંદ કરો.",
   "newGroup": "નવું જૂથ",
   "moreGroups": "વધુ જૂથ લોડ કરો",
   "none": "કોઈ નહીં",

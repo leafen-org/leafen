@@ -158,6 +158,13 @@ func namePageDuplicationBodyCopies(app core.App, job storedPageDuplicationJob, b
 	if err != nil {
 		return err
 	}
+	contents := make([]map[string]any, len(body))
+	for index := range body {
+		contents[index] = body[index].Content
+	}
+	if err := nameCopiedButtonSteps(app, job.ID, contents); err != nil {
+		return err
+	}
 	textPages, textDatabases, err := pageDuplicationTextMentionMappings(app, job.ID, mentionedPages, mentionedDatabases)
 	if err != nil {
 		return err

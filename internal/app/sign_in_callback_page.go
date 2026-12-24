@@ -4,15 +4,16 @@ import (
 	"encoding/json"
 	"html"
 	"net/http"
-	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/signinreturn"
 )
 
 // signInCallbackPage is the page an outside sign-in comes back to. It says
 // how the sign-in went on the channel Leafen's windows of this address hear
-// (web/src/lib/signInWindow.ts), and to the window that opened it where the
+// (shared-web/src/signInWindow.ts), and to the window that opened it where the
 // browser left one — Leafen's pages keep Cross-Origin-Opener-Policy:
 // same-origin, so a window that went to another site comes back with none.
 // Answered by a Leafen window waiting for it, or opened by one, it closes.
@@ -20,8 +21,9 @@ import (
 // opens no windows — it stays and links back to Leafen, since closing would
 // close Leafen; so it does too when the browser won't let it close.
 type signInCallbackPage struct {
-	// Done and Failed are the sentence the person reads, English and Korean.
-	Done, Failed [2]string
+	// Done and Failed are the sentence the person reads, in the language of
+	// the browser it is read in.
+	Done, Failed signinreturn.EndedLine
 	// Result is what the opening window is told; AnyOrigin tells it whatever
 	// origin the opener has, rather than only this server's.
 	Result    map[string]any
@@ -35,28 +37,23 @@ type signInCallbackPage struct {
 
 // canceled answers someone who pressed Cancel as they were asked whose it was.
 func (page signInCallbackPage) canceled(event *core.RequestEvent) error {
-	page.Done = [2]string{"Nothing was connected.", "연결하지 않았습니다."}
+	page.Done = signinreturn.Canceled
 	return page.write(event, true)
 }
 
 func (page signInCallbackPage) write(event *core.RequestEvent, ok bool) error {
-	language := 0
-	if strings.HasPrefix(strings.ToLower(event.Request.Header.Get("Accept-Language")), "ko") {
-		language = 1
-	}
-	message := page.Done[language]
+	spoken, line := signinreturn.In(event.Request), page.Done
 	if !ok {
-		message = page.Failed[language]
+		line = page.Failed
 	}
-	closing := [2]string{"This window closes shortly.", "이 창은 곧 닫힙니다."}[language]
-	back := [2]string{"Back to Leafen", "리펜으로 돌아가기"}[language]
+	message, closing, back := spoken.Says(line), spoken.Says(signinreturn.Closes), spoken.Says(signinreturn.Back)
 	target := "location.origin"
 	if page.AnyOrigin {
 		target = `"*"`
 	}
 	result, _ := json.Marshal(page.Result)
 	nonce, word := security.RandomString(24), security.RandomString(16)
-	body := `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>` + appIconLink() +
+	body := `<!doctype html><html lang="` + spoken.Language + `" dir="` + spoken.Way + `"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>` + appIconLink() +
 		`<style nonce="` + nonce + `">body{margin:64px auto;max-width:360px;padding:0 16px;font:14px/1.5 -apple-system,system-ui,sans-serif;color:#37352f;background:#fff}` +
 		`a{color:#2383e2}@media (prefers-color-scheme:dark){body{color:#d4d4d4;background:#191919}a{color:#529cca}}</style></head><body>` +
 		`<p>` + html.EscapeString(message) + ` <span id="closing" hidden>` + html.EscapeString(closing) + `</span></p>` +

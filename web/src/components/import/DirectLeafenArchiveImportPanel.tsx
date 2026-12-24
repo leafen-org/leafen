@@ -14,11 +14,11 @@ import {
 } from "@/lib/liveLeafenArchiveTransferService";
 import { pageHref } from "@/lib/navigation";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
+import { isJobCancelTooLate, workspaceImportCancelState } from "@/lib/jobCancelLate";
 import { useReadGeneration } from "@/lib/useReadGeneration";
 import { waitForWorkspaceImport } from "@/lib/waitForWorkspaceImport";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-
 import { api } from "../../api";
 import type { Session } from "../../types";
 import {
@@ -30,6 +30,7 @@ import {
 } from "../../workspaceImportWire.generated";
 import { LeafenArchiveIntoWorkspaceCard } from "./LeafenArchiveIntoWorkspaceCard";
 import { UploadProgressBar } from "./UploadProgressBar";
+import { WorkspaceImportCancelLate } from "./ImportCancelLate";
 import { useProductPages } from "../product/productPagesContext";
 import archiveStyles from "./DirectLeafenArchiveImportPanel.module.css";
 import {
@@ -43,6 +44,7 @@ import {
 } from "./directLeafenArchiveImportModel";
 import styles from "./ImportDialog.module.css";
 import { useImportOperationGeneration } from "./useImportOperationGeneration";
+import { ImportNotWholeLines } from "./ImportNotWholeLines";
 import { serverOrigin } from "@/lib/serverOrigin";
 import { typedLeafenOrigin, UNREADABLE_SERVER_ADDRESS, UnreadableServerAddress } from "@/lib/typedServerAddress";
 
@@ -278,8 +280,8 @@ export function DirectLeafenArchiveImportPanel({
     setBusy(true);
     setError("");
     try {
-      await liveLeafenArchiveTransferService.cancel({ session, targetWorkspaceId: workspaceId });
-      if (operation.isCurrent()) setLiveProgress(null);
+      const kept = await liveLeafenArchiveTransferService.cancel({ session, targetWorkspaceId: workspaceId });
+      if (operation.isCurrent()) { setLiveProgress(null); if (kept && workspaceImportCancelState(kept)) setJob(kept); }
     } catch (caught) {
       if (operation.isCurrent()) setError(productErrorMessage(caught, "workspaceImport.cancel"));
     } finally {
@@ -300,7 +302,7 @@ export function DirectLeafenArchiveImportPanel({
       const next = await api.cancelWorkspaceImport(session, workspaceId, job.id);
       if (operation.isCurrent()) setJob(next);
     } catch (caught) {
-      if (operation.isCurrent()) setError(productErrorMessage(caught, "workspaceImport.cancel"));
+      if (operation.isCurrent() && !isJobCancelTooLate(caught)) setError(productErrorMessage(caught, "workspaceImport.cancel"));
     } finally {
       if (operation.isCurrent()) {
         operation.release();
@@ -467,9 +469,8 @@ export function DirectLeafenArchiveImportPanel({
           data-job-phase={job.phase}
         >
           <strong>{workspaceImportJobHeading(job)}</strong>
-          <span className={archiveStyles.jobHint}>
-            {workspaceImportJobItems(job)}
-          </span>
+          <span className={archiveStyles.jobHint}>{workspaceImportJobItems(job)}</span>
+          <ImportNotWholeLines className={archiveStyles.jobHint} job={job} />
           {workspaceImportIsTerminal(job.status) ? null : <UploadProgressBar
             className={styles.progressTrack}
             label={t("importDialog:archive.progress")}
@@ -490,10 +491,8 @@ export function DirectLeafenArchiveImportPanel({
           ) : null}
           <span className={archiveStyles.jobActions}>
             {workspaceImportIsCancellable(job) ? (
-              <button type="button" className={styles.secondary} disabled={busy} onClick={() => void cancel()}>
-                {t("importDialog:cancelImport")}
-              </button>
-            ) : null}
+              <button type="button" className={styles.secondary} disabled={busy} onClick={() => void cancel()}>{t("importDialog:cancelImport")}</button>
+            ) : <WorkspaceImportCancelLate job={job} />}
             {workspaceImportIsTerminal(job.status) ? (
               <button type="button" className={styles.secondary} disabled={busy} onClick={chooseAgain}>
                 {t("importDialog:leafen.chooseSourceAgain")}

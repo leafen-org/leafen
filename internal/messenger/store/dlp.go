@@ -57,10 +57,10 @@ ALTER TABLE dlp_rules ADD COLUMN warns INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE dlp_rules ADD COLUMN notice TEXT NOT NULL DEFAULT '';
 `
 
-// An alert is looked over for its first 90 days, as Slack's expire: one
-// made before since (unix seconds) is gone from the alerts and isn't
-// counted — but one whose message or file is still hidden, which only it
-// can put back, stays until it is looked over.
+// An alert is looked over for its first 90 days: one made before since (unix
+// seconds) is gone from the alerts and isn't counted — but one whose message or
+// file is still hidden, which only it can put back, stays until it is looked
+// over.
 const shownAlerts = `(a.created_at >= ? OR (a.resolved_at IS NULL AND a.action_taken = 'tombstone'))`
 
 const stepHiddenWhole = `

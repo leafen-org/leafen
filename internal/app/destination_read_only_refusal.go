@@ -49,7 +49,8 @@ func pageViewOnlyFor(app core.App, actorID, pageID string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return authorization.AccessRole < pageAccessRoleEdit, nil
+	// Held to read alone, it isn't so for their role: its hold is said instead (undo_hold_reading.go).
+	return authorization.apartFromHold().AccessRole < pageAccessRoleEdit, nil
 }
 
 // destinationViewOnlyOr is the refusal of a page the actor sends to and

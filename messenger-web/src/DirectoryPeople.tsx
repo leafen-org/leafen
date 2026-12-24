@@ -1,11 +1,13 @@
-// The directory's people, as Slack's: a search over names, titles and
-// addresses, filters (a title, and those of 더 보기 — PeopleKinds.tsx), the order, and a card a person — their photo, name,
-// whether they are active, and their title; one's own says so and offers to
-// edit it. A card opens the person's profile beside the directory.
+// The directory's people: a search over names, titles and addresses, filters (a
+// title, and those of 더 보기 — PeopleKinds.tsx), the order, and a card a
+// person — their photo, name, whether they are active, and their title; one's
+// own says so and offers to edit it. A card opens the person's profile beside
+// the directory.
 import { useContext, useMemo, useState } from "react";
 
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
+import { calledName as nameOf } from "./personName";
 import { searchedWords } from "./peopleNames";
 import { PresenceMark, StatusEmoji } from "./Presence";
 import { usePeopleKinds } from "./PeopleKinds";
@@ -15,8 +17,6 @@ import { PeopleContext, type User } from "./usePeople";
 import type { Words } from "./words";
 
 type Sort = "recommended" | "az" | "za";
-
-export const nameOf = (user: User) => user.profile?.display_name || user.profile?.real_name || user.real_name || user.name || user.id;
 
 /** outside keeps to the people of other organizations (the "외부" tab). */
 export function DirectoryPeople(props: { t: Words; language: string; me: string; query: string; recent: string[]; outside?: boolean }) {
@@ -32,8 +32,8 @@ export function DirectoryPeople(props: { t: Words; language: string; me: string;
     const wanted = props.query.trim().toLowerCase();
     const words = title.trim().toLowerCase();
     const recent = new Map(props.recent.map((id, i) => [id, i]));
-    // Slack's "most recommended" order is its own; the reader first, then
-    // those they last wrote with, is what this directory reads as it.
+    // "Most recommended" is, in this directory, the reader first, then those
+    // they last wrote with.
     const near = (user: User) => (user.id === me ? -1 : (recent.get(user.id) ?? Infinity));
     const byName = (a: User, b: User) => nameOf(a).localeCompare(nameOf(b), language);
     return Object.values(people.users)

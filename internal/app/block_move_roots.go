@@ -32,7 +32,7 @@ func normalizeBlockMoveFollowing(input *blockMoveInput) bool {
 	}
 	for index, id := range input.FollowingBlockIDs {
 		id = nativeIDWithDashes(strings.TrimSpace(id))
-		if id == "" || len(id) > maxGraphIdentifierLength {
+		if id == "" || len(id) > maxGraphBlockIdentifierLength {
 			return false
 		}
 		input.FollowingBlockIDs[index] = id

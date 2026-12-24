@@ -139,7 +139,11 @@ func (r *durableJobRunner) waitWorkspaceImportHeld(job storedJob, reference stri
 		"workspace-import.apply", "held-wait", reason, applyErr,
 	)
 	now := r.clock.now().UnixMilli()
-	notBefore := now + durableJobReadyDelay.Milliseconds()
+	delay := durableJobReadyDelay
+	if reason == workspaceImportMoveUnasked {
+		delay = workspaceMoveHeldLook
+	}
+	notBefore := now + delay.Milliseconds()
 	_, err = r.app.DB().NewQuery(`
 		UPDATE {{leafen_jobs}} SET [[not_before]] = {:notBefore}, [[updated]] = {:updated}
 		WHERE [[id]] = {:id} AND [[status]] = 'queued' AND [[not_before]] < {:notBefore}
@@ -208,7 +212,11 @@ var workspaceImportHeldText = map[string]map[string]string{
 		pageBusyWorkspaceSending: "워크스페이스를 다른 서버로 옮기는 작업이 끝나지 않아 가져오지 못했습니다. 옮기기가 멈추면 다시 가져오세요.",
 		pageBusyWorkspaceMoved:   "이 워크스페이스는 다른 서버로 옮겨져 여기로는 가져올 수 없습니다.",
 		pageBusyWorkspaceMoving:  "가져올 곳의 페이지를 다른 워크스페이스로 옮기는 작업이 끝나지 않아 가져오지 못했습니다. 끝난 뒤 다시 가져오세요.",
-		"":                       "가져올 곳의 페이지에서 다른 작업이 끝나지 않아 가져오지 못했습니다. 끝난 뒤 다시 가져오세요.",
+		pageBusyMovingBack: "가져올 곳의 페이지는 지금 읽기만 할 수 있어 가져오지 못했습니다. 다른 페이지로 옮기던 블록을 되돌리다 멈췄기 때문입니다. " +
+			"사라진 내용은 없고, 서버가 5분마다 다시 시도합니다. 하루 넘게 그대로면 서버 관리자가 서버 관리 → 백업의 ‘되돌리다 멈춘 이동’에서 풀 수 있습니다. 풀린 뒤 다시 가져오세요.",
+		pageBusyWorkspaceMovingBack: "가져올 곳의 페이지는 지금 읽기만 할 수 있어 가져오지 못했습니다. 다른 워크스페이스로 옮기던 것을 되돌리다 멈췄기 때문입니다. " +
+			"사라진 내용은 없고, 서버가 5분마다 다시 시도합니다. 하루 넘게 그대로면 서버 관리자가 서버 관리 → 백업의 ‘되돌리다 멈춘 이동’에서 풀 수 있습니다. 풀린 뒤 다시 가져오세요.",
+		"": "가져올 곳의 페이지에서 다른 작업이 끝나지 않아 가져오지 못했습니다. 끝난 뒤 다시 가져오세요.",
 	},
 	workspaceImportLocaleEnglish: {
 		pageBusyWiki:             "The page this goes into is still turning into a wiki or back, so it wasn’t imported. Import it again once that’s done.",
@@ -217,6 +225,10 @@ var workspaceImportHeldText = map[string]map[string]string{
 		pageBusyWorkspaceSending: "This workspace is still moving to another server, so this wasn’t imported. Import it again if the move stops.",
 		pageBusyWorkspaceMoved:   "This workspace moved to another server, so nothing can be imported into it here.",
 		pageBusyWorkspaceMoving:  "The page this goes into is still being moved to another workspace, so it wasn’t imported. Import it again once that’s done.",
-		"":                       "Another change to the page this goes into is still under way, so it wasn’t imported. Import it again once that’s done.",
+		pageBusyMovingBack: "The page this goes into can only be read for now, so it wasn’t imported: blocks moved between it and another page are stuck being moved back. " +
+			"Nothing on it is lost, and the server tries again every 5 minutes. If it stays stuck for about a day, a server administrator can free it in Server admin → Backups → Moves stuck going back. Import it again once that’s done.",
+		pageBusyWorkspaceMovingBack: "The page this goes into can only be read for now, so it wasn’t imported: it is stuck being moved back from another workspace. " +
+			"Nothing on it is lost, and the server tries again every 5 minutes. If it stays stuck for about a day, a server administrator can free it in Server admin → Backups → Moves stuck going back. Import it again once that’s done.",
+		"": "Another change to the page this goes into is still under way, so it wasn’t imported. Import it again once that’s done.",
 	},
 }

@@ -1,7 +1,6 @@
 "use client";
 import { personDistinction, withPersonDistinction } from "@/lib/peopleDirectory";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
-
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { newId } from "../../lib/ids";
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -10,14 +9,11 @@ import { SuspendedPersonGlyph } from "@/components/SuspendedPersonGlyph";
 import { DotsHorizontal, Search } from "@/icons/leafen";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
 import { administratorUserMenuRows } from "./administratorUserMenuRows";
+import { askNextManagers } from "./askNextManagers";
 import { administratorRoleActions } from "./administratorRoleActions";
 import { api } from "../../api";
 import { LeafenApiError } from "../../apiTransport";
-import type {
-  AdministratorAccountCleanup,
-  AdministratorAccountMutation,
-  AdministratorAccountTransferAssignment,
-  AdministratorManagedAccount,
+import type { AdministratorAccountCleanup, AdministratorAccountMutation, AdministratorAccountTransferAssignment, AdministratorManagedAccount,
 } from "../../administratorWire.generated";
 import { waitForDurableJob } from "../../lib/durableJobPolling";
 import type { Session } from "../../types";
@@ -36,6 +32,7 @@ import { AdministratorAccountCreate } from "./AdministratorAccountCreate";
 import { accountPlaces } from "./administratorAccountPlaces";
 import { accountChangedMeanwhile, accountError, noticeKeptAccount, serverOwnerRefusal } from "./administratorAccountFailures";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
+import { ownWords } from "@/lib/textDirection";
 
 type DirectoryLoad = {
   controller: AbortController;
@@ -238,6 +235,7 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
     const status = account.status === "disabled" ? "active" : "disabled";
     if (status === "disabled" && !await confirmAction({ message: tc("users.confirmDisable", { email: account.email || account.name }),
       detail: tc(account.email ? "users.confirmDisableDetail" : "users.confirmDisableNoEmail"), confirmLabel: tc("users.disable"), danger: true })) return;
+    if (status === "disabled" && !await askNextManagers(session, { id: account.id, name: account.name || account.email })) return;
     await runAction(account.id, async (signal) => {
       const result = await api.setAdministratorAccountState(session, account.id, {
         requestId: newId(), expectedRevision: account.revision, status,
@@ -303,6 +301,7 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
       return;
     }
     if (!await confirmAction({ message: tc("users.confirmDelete", { email: account.email || account.name }), detail: tc("users.confirmDeleteDetail"), confirmLabel: tc("users.delete"), danger: true })) return;
+    if (!await askNextManagers(session, { id: account.id, name: account.name || account.email })) return;
     await runAction(account.id, async (signal) => {
       const initial = await api.startAdministratorAccountCleanup(session, account.id, {
         requestId: newId(), expectedRevision: account.revision,
@@ -464,7 +463,7 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
             {account.organizationSuspended
               ? <span className={userStyles.memberAvatar} aria-hidden="true"><SuspendedPersonGlyph /></span>
               : <PersonAvatar className={userStyles.memberAvatar} userId={account.id} avatar={account.avatar} name={account.name || account.email} size={34} />}
-            <span className={userStyles.memberText}><strong>{account.name || account.email}</strong><span className={userStyles.memberMetaWrap}>{[
+            <span className={userStyles.memberText}><strong {...ownWords()}>{account.name || account.email}</strong><span className={userStyles.memberMetaWrap}>{[
               // An account may have no email (one that came in by name, 2026-10-20). Active goes without saying.
               account.email || personDistinction(account.id), account.status === "active" ? "" : tc(accountStatusKey(account.status)),
               account.organizationSuspended ? tc("users.organizationSuspended") : "", account.owner ? tc("users.ownerBadge") : account.administrator ? t("instanceAdminBadge") : "", account.twoStep ? t("mfaOn") : "",
@@ -526,7 +525,7 @@ function CleanupPanel({ cleanup, label, accounts, successors, busy, onSuccessor,
       <span>{waiting ? tc("users.cleanupChooseNote") : `${tc(`users.cleanupPhase_${cleanup.phase}`, { defaultValue: cleanup.phase })} · ${cleanup.processedItems}/${cleanup.totalItems}`}</span>
     </div>
     {cleanup.assignments.map((assignment) => <label key={assignmentKey(assignment)} className={userStyles.assignment}>
-      <span><strong>{assignment.resourceName}</strong><small>{assignment.resourceType === "workspace" ? tc("users.resourceWorkspace") : tc("users.resourceOrganization")}</small></span>
+      <span><strong {...ownWords()}>{assignment.resourceName}</strong><small>{assignment.resourceType === "workspace" ? tc("users.resourceWorkspace") : tc("users.resourceOrganization")}</small></span>
       <AppSelect aria-label={assignment.resourceName} className={userStyles.memberSelect}
         value={successors[assignmentKey(assignment)] ?? assignment.successorUserId ?? ""}
         disabled={busy || assignment.status === "completed"}

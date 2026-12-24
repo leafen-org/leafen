@@ -32,7 +32,7 @@ var errSignInRuleStepsOwed = errors.New(errorCodeAccountFirstStepsRequired)
 // what makes it work again.
 const signInRuleKeyRefusal = "its person's organization asks its members to log in with a password and 2-step verification, " +
 	"and their account doesn't have both yet. It works again, as it is, once they choose a password and turn on 2-step " +
-	"verification in Leafen: they log in, and the login asks for both (or Settings › My account)."
+	"verification in Leafen: they log in, and the login asks for both (or Settings › Account)."
 
 // credentialHeldBySignInRule says whether the login rule holds what acts as
 // the account without a browser.

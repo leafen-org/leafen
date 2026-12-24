@@ -79,7 +79,8 @@ export function useHolderGraph(session: Session, pageId: string, enabled = true,
         showKept();
       }
       if (event.kind !== "drained" || !kept) return;
-      kept = false;
+      // One made since the lane read what it sent waits on, told as it goes.
+      kept = outbox.graphPagesWaiting.has(pageId);
       setSent((value) => value + 1);
     });
     return () => { live = false; clearTimeout(settling); stopChanges(); stopLane(); };

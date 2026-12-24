@@ -182,7 +182,7 @@ func (carried *workspaceExportCarriedCustomEmojis) write(
 			"createdAt": emoji.CreatedAt, "updatedAt": emoji.UpdatedAt, "carried": true,
 		}})
 	}
-	files, _, err := snapshotWorkspaceExportFiles(app, job.WorkspaceID, items)
+	files, _, _, err := snapshotWorkspaceExportFiles(app, job.WorkspaceID, items)
 	if err != nil {
 		return err
 	}

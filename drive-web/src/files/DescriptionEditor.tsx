@@ -1,15 +1,16 @@
-// A description written as in the original: a tall box, the bar of its
-// formatting over the box's foot, the characters counted under it, and
-// Cancel and Save. A link is put in or changed in a small card under its
-// words. Escape puts the pane away and leaves what was written for when it
-// is opened on the same item again (Details.tsx keeps it).
+// A description being written: a tall box, the bar of its formatting over the
+// box's foot, the characters counted under it, and Cancel and Save. A link is
+// put in or changed in a small card under its words. Escape puts the pane away
+// and leaves what was written for when it is opened on the same item again
+// (Details.tsx keeps it).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { language, t } from "../i18n";
+import { sidesOf } from "@leafen/shared-web/readingSides";
+import { t } from "../i18n";
 import { Icon } from "../icons";
 import { mac } from "../shell/keys";
 import { linesIn, linkAddress, nodesOf, plainLines, trimmed, wordsOf, type DescriptionLine } from "./descriptionLines";
 
-/** How long a description may be, as the original counts it. */
+/** How long a description may be. */
 const DESCRIPTION_MOST = 20000;
 
 const TOOLS = [
@@ -20,7 +21,7 @@ const TOOLS = [
 ] as const;
 
 /** The card under a link's words: `asking` while it is written, with the words too where they are asked; else it shows where the link goes. */
-type LinkCard = { range: Range; asking: boolean; words: string | null; address: string; top: number; left: number };
+type LinkCard = { range: Range; asking: boolean; words: string | null; address: string; top: number; start: number };
 
 export function DescriptionEditor({ start, onKeep, onHide, onCancel, onSave }: {
   start: DescriptionLine[];
@@ -60,7 +61,7 @@ export function DescriptionEditor({ start, onKeep, onHide, onCancel, onSave }: {
     let at = range.getBoundingClientRect();
     if (!at.height) at = (range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement!).getBoundingClientRect();
     const line = Math.min(at.bottom || home.top + 33, at.top + 22);
-    return { top: line - home.top, left: Math.max(0, at.left - home.left) };
+    return { top: line - home.top, start: Math.max(0, sidesOf(at).start - sidesOf(home).start) };
   };
   const linkAt = (node: Node | null) => {
     const link = (node instanceof Element ? node : node?.parentElement)?.closest("a[href]") ?? null;
@@ -196,7 +197,7 @@ export function DescriptionEditor({ start, onKeep, onHide, onCancel, onSave }: {
           </button>
         </div>
         {card && !card.asking && (
-          <div className="description-link" style={{ top: card.top, left: `min(${card.left}px, calc(100% - 238px))` }} onMouseDown={(event) => event.preventDefault()}>
+          <div className="description-link" style={{ top: card.top, insetInlineStart: `min(${card.start}px, calc(100% - 238px))` }} onMouseDown={(event) => event.preventDefault()}>
             <a href={linkAddress(card.address) ?? undefined} target="_blank" rel="noopener noreferrer nofollow">{card.address}</a>
             <button className="icon-button small" aria-label={t("details.editLink")} onClick={askLink}><Icon name="edit" size={18} /></button>
             <button className="icon-button small" aria-label={t("details.dropLink")} onClick={dropLink}><Icon name="trash" size={18} /></button>
@@ -221,7 +222,7 @@ export function DescriptionEditor({ start, onKeep, onHide, onCancel, onSave }: {
         )}
       </div>
       <p className={`description-count${over ? " over" : ""}`}>
-        {t("details.descriptionCount", { count: length.toLocaleString(language()), most: DESCRIPTION_MOST.toLocaleString(language()) })}
+        {t("details.descriptionCount", { count: length, most: DESCRIPTION_MOST })}
       </p>
       <div className="description-actions">
         <button className="outline-button" onClick={onCancel}>{t("dialog.cancel")}</button>

@@ -1,43 +1,43 @@
 {
-  "region": "{{app}} වෙත Leafen එකතු කිරීම",
+  "region": "{{app}} වෙත Leafen එක් කිරීම",
   "appsLabel": "පියවර පෙන්වන යෙදුම තෝරන්න",
   "apps": {
     "claude": "Claude",
     "chatgpt": "ChatGPT"
   },
   "connectorName": "Leafen",
-  "workspace": "මගේ වැඩ අවකාශය",
+  "workspace": "මගේ වැඩබිම",
   "steps": {
     "copy": {
       "title": "ලිපිනය පිටපත් කරන්න",
-      "caption": "Leafen තුළ [ලිපිනය පිටපත් කරන්න] ඔබන්න. {{app}} සම්බන්ධ වන්නේ මෙම ලිපිනයටයි."
+      "caption": "Leafen තුළ “ලිපිනය පිටපත් කරන්න” ඔබන්න. {{app}} සම්බන්ධ වන්නේ මෙම ලිපිනයටයි."
     },
     "signIn": {
-      "title": "Leafen වෙත ලොග් වන්න",
-      "caption": "Leafen ඔබට ලොග් වීමට කීවොත්, ලොග් වී ඇති උපාංගයක පැති තීරුවේ වැඩ අවකාශයේ නම → උපාංගයක් එක් කරන්න යන තැනින් ලැබෙන කේතය ඇතුළත් කරන්න."
+      "title": "Leafen වෙත පිවිසෙන්න",
+      "caption": "Leafen ඔබෙන් පිවිසෙන ලෙස ඉල්ලුවහොත්, පිවිස සිටින උපාංගයක පැති තීරුවේ වැඩබිමේ නම → “උපාංගයක් එක් කරන්න” තුළින් ලැබෙන කේතය ඇතුළත් කරන්න."
     },
     "allow": {
-      "title": "සම්බන්ධතාවයට ඉඩ දෙන්න",
-      "caption": "{{app}}ට භාවිත කළ හැකි වැඩ අවකාශ තෝරා [සම්බන්ධතාවයට ඉඩ දෙන්න] ඔබන්න."
+      "title": "සම්බන්ධතාවට ඉඩ දෙන්න",
+      "caption": "{{app}}ට භාවිත කළ හැකි වැඩබිම් තෝරා “සම්බන්ධතාවට ඉඩ දෙන්න” ඔබන්න."
     }
   },
   "claude": {
     "steps": {
       "open": {
-        "title": "අභිරුචි සම්බන්ධකයක් එකතු කරන්න",
-        "caption": "වෙබ් හෝ ඩෙස්ක්ටොප් Claude තුළ, අභිරුචිකරණය → සම්බන්ධක විවෘත කර, + එකතු කරන්න → අභිරුචි සම්බන්ධකයක් එකතු කරන්න තෝරන්න."
+        "title": "අභිරුචි සම්බන්ධකයක් එක් කරන්න",
+        "caption": "වෙබයේ හෝ ඩෙස්ක්ටොප් Claude තුළ Customize → Connectors විවෘත කර, + Add → Add custom connector තෝරන්න."
       },
       "address": {
         "title": "නම සහ ලිපිනය",
-        "caption": "නමක් ටයිප් කර, ලිපිනය MCP සේවාදායක URL එකට අලවා, [ඉදිරියට යන්න] ඔබන්න."
+        "caption": "නමක් ටයිප් කර, ලිපිනය MCP server URL තුළ අලවා, Continue ඔබන්න."
       },
       "auth": {
-        "title": "එය ලොග් වන ආකාරය",
-        "caption": "සත්‍යාපනය යටතේ 'දැන් පිවිසෙන්න' තබා ගන්න; OAuth ක්ලයන්ට් යටතේ 'ස්වයංක්‍රීයව ලියාපදිංචි කරන්න' තෝරන්න. [එකතු කරන්න] ඔබන්න."
+        "title": "එය පිවිසෙන ආකාරය",
+        "caption": "Authentication යටතේ Sign in now එසේම තබන්න; OAuth client යටතේ Register automatically තෝරන්න. ඉන්පසු Add ඔබන්න."
       },
       "connect": {
         "title": "සම්බන්ධ කරන්න",
-        "caption": "දැන් ලැයිස්තුවේ Leafen ඇත. එය අසල ඇති [සම්බන්ධ කරන්න] ඔබන්න."
+        "caption": "දැන් ලැයිස්තුවේ Leafen ඇත. එය අසල ඇති Connect ඔබන්න."
       },
       "done": {
         "title": "සම්බන්ධයි",
@@ -46,74 +46,74 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "නව",
-      "search": "සොයන්න",
-      "projects": "ව්‍යාපෘති",
-      "artifacts": "නිර්මාණ",
-      "customize": "අභිරුචිකරණය",
-      "skills": "කුසලතා",
-      "connectors": "සම්බන්ධක",
-      "plugins": "ප්ලගින්",
-      "yours": "ඔබේ",
-      "discover": "සොයා ගන්න",
-      "add": "එකතු කරන්න",
-      "addCustom": "අභිරුචි සම්බන්ධකයක් එකතු කරන්න",
-      "connector": "සම්බන්ධකය",
-      "type": "වර්ගය",
-      "status": "තත්ත්වය",
-      "web": "වෙබ්",
-      "connect": "සම්බන්ධ කරන්න",
-      "intro": "Claude ඔබේ දත්ත සහ මෙවලම් සමඟ සම්බන්ධ කරන්න.",
-      "name": "නම",
-      "nameHint": "සම්බන්ධක ලැයිස්තුවේ දිස්වේ.",
-      "url": "MCP සේවාදායක URL",
-      "urlHint": "සේවාදායකය MCP ඉල්ලීම් පිළිගන්නා HTTPS ලිපිනය, උදාහරණයක් ලෙස https://mcp.example.com/mcp.",
-      "cancel": "අවලංගු කරන්න",
-      "continue": "ඉදිරියට යන්න",
-      "authentication": "සත්‍යාපනය",
-      "signInNow": "දැන් පිවිසෙන්න",
-      "signInWhenNeeded": "අවශ්‍ය විට පිවිසෙන්න",
-      "noSignIn": "පිවිසීමක් නැත",
-      "oauthClient": "OAuth ක්ලයින්ට්",
-      "publishedIdentity": "Claude හි ප්‍රකාශිත අනන්‍යතාව භාවිත කරන්න",
-      "recommended": "නිර්දේශිත",
-      "registerAutomatically": "ස්වයංක්‍රීයව ලියාපදිංචි කරන්න",
-      "ownClient": "ඔබේම OAuth ක්ලයන්ට් භාවිත කරන්න",
-      "connected": "{{name}} වෙත සම්බන්ධ වී ඇත."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "අභිරුචි MCP සේවාදායකයක් එකතු කරන්න",
-        "caption": "වෙබ් ChatGPT හි ප්ලගින් විවෘත කර, + ඔබා, අභිරුචි MCP සේවාදායකයක් එකතු කරන්න තෝරන්න. ඔබේ සැලසුම සහ වැඩ අවකාශය ඉඩ දෙන විට එය දිස්වේ."
+        "title": "අභිරුචි MCP සේවාදායකයක් එක් කරන්න",
+        "caption": "වෙබයේ ChatGPT තුළ Plugins විවෘත කර, + ඔබා Add custom MCP server තෝරන්න. එය දිස්වන්නේ ඔබේ සැලසුම සහ වැඩබිම එයට ඉඩ දෙන විටය."
       },
       "address": {
         "title": "නම සහ ලිපිනය",
-        "caption": "නමක් ලියන්න, “සම්බන්ධතාව” යටතේ ලිපිනය අලවන්න, OAuth තෝරන්න, “මම තේරුම් ගත් අතර ඉදිරියට යාමට අවශ්‍යයි” සලකුණු කරන්න, පසුව “ප්ලගිනයක් ලෙස සාදන්න” ඔබන්න."
+        "caption": "නමක් ටයිප් කර, Connection යටතේ ලිපිනය අලවා, OAuth තෝරන්න. I understand and want to continue සලකුණු කර, Create as a plugin ඔබන්න."
       },
       "done": {
         "title": "චැට් එකක භාවිත කරන්න",
-        "caption": "ප්ලගින් ස්ථාපනය කරන්න, පසුව නව චැට් එකක @ ටයිප් කර Leafen තෝරන්න."
+        "caption": "ප්ලගිනය ස්ථාපනය කර, නව චැට් එකක @ ටයිප් කර Leafen තෝරන්න."
       }
     },
     "mock": {
       "address": "chatgpt.com/plugins",
-      "newChat": "නව චැට්",
-      "images": "පින්තූර",
-      "plugins": "ප්ලගින්",
-      "settings": "සැකසීම්",
-      "searchPlugins": "ප්ලගින් සොයන්න",
-      "addServer": "අභිරුචි MCP සේවාදායකයක් එකතු කරන්න",
-      "name": "නම",
-      "connection": "සම්බන්ධතාව",
-      "url": "MCP සේවාදායක URL",
-      "authentication": "සත්‍යාපනය",
+      "newChat": "New chat",
+      "images": "Images",
+      "plugins": "Plugins",
+      "settings": "Settings",
+      "searchPlugins": "Search plugins",
+      "addServer": "Add custom MCP server",
+      "name": "Name",
+      "connection": "Connection",
+      "url": "MCP server URL",
+      "authentication": "Authentication",
       "oauth": "OAuth",
-      "understand": "මම තේරුම් ගත් අතර ඉදිරියට යාමට අවශ්‍යයි",
-      "create": "ප්ලගිනයක් ලෙස සාදන්න"
+      "understand": "I understand and want to continue",
+      "create": "Create as a plugin"
     }
   },
-  "shows": "{{app}} වෙත Leafen එකතු කිරීම",
-  "claudePort": "Claude හි සම්බන්ධකයට මෙම ලිපිනයේ {{port}} පෝට් එකට සම්බන්ධ විය නොහැක. Claude වෙත එය එකතු කිරීමේ පියවර 443 පෝට් එකේ ලිපිනයක පෙන්වයි."
+  "shows": "{{app}} වෙත Leafen එක් කිරීම",
+  "claudePort": "Claude හි සම්බන්ධකයට පෝට් {{port}} හි ඇති මෙම ලිපිනයට සම්බන්ධ විය නොහැක. එය Claude වෙත එක් කිරීමේ පියවර පෙන්වන්නේ පෝට් 443 හි ලිපිනයකදී ය."
 }

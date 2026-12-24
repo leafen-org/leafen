@@ -15,19 +15,25 @@ package app
 // or cover, a duplicate or block copy under way, the workspace's own places
 // (fileHeldWithoutReferenceSQL), a value a database page kept while it is a
 // page (database_row_kept_files.go), or an upload a Notion API call attached.
+// Each is found by the file's own ID; a record naming the file in its own text
+// (product_files_named_in_records.go) is no part of it, and is looked for
+// before a file goes.
 // fileID, address and workspaceID are SQL naming the file's ID, its address
 // (productFilePresentationPrefix and its ID) and its workspace; the aliases
 // inside are its own, so the names given may be an outer query's.
 func productFileHeldSQL(fileID, address, workspaceID string, history bool) string {
 	historyReferences := ""
 	if !history {
-		historyReferences = ` AND [[held_reference]].[[owner_kind]] != 'page_history'`
+		historyReferences = ` AND [[held_reference]].[[owner_kind]] NOT IN ('` + productFileReferenceOwnerPageHistory + `', '` +
+			productFileReferenceOwnerPageHistoryNamed + `')`
 	}
 	file := `JOIN {{leafen_files}} AS [[held_page_file]] ON [[held_page_file]].[[id]] = ` + fileID + `
 				AND [[held_page_file]].[[workspace]] = [[held_page]].[[workspace]]
 				AND [[held_page_file]].[[authority_state]] = '` + fileAuthorityWorkspace + `' AND [[held_page_file]].[[created_by]] != ''`
 	return `(EXISTS (SELECT 1 FROM {{leafen_file_references}} AS [[held_reference]]
-			WHERE [[held_reference]].[[file_id]] = ` + fileID + historyReferences + `)
+			WHERE [[held_reference]].[[file_id]] = ` + fileID + historyReferences + `
+				AND ([[held_reference]].[[owner_kind]] != '` + productFileReferenceOwnerPageHistoryNamed + `'
+					OR +[[held_reference]].[[workspace_id]] = ` + workspaceID + `))
 		OR EXISTS (SELECT 1 FROM {{leafen_custom_emojis}} AS [[held_emoji]] INDEXED BY [[idx_leafen_custom_emojis_file]]
 			WHERE [[held_emoji]].[[file_id]] = ` + fileID + `)
 		OR EXISTS (SELECT 1 FROM {{leafen_pages}} AS [[held_page]] INDEXED BY [[idx_leafen_pages_image_icon]] ` + file + `

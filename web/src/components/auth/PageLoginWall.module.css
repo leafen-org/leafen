@@ -5,17 +5,14 @@
    30px lines, centred. */
 
 .screen {
+  composes: window from "../VerticalScroller.module.css";
   position: relative;
-  box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   justify-items: center;
   padding-block: max(36px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom));
   padding-inline: max(16px, env(safe-area-inset-left));
-  overflow-x: hidden;
   background: var(--bg-app);
 }
 
@@ -111,6 +108,27 @@
   font-size: 12px;
   line-height: 1.4;
   text-align: center;
+}
+
+/* What an installed app's address wants, over the ways in. */
+.appNotice {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.appNotice strong {
+  color: var(--text-default);
+  font-weight: 600;
+}
+
+.appNotice p {
+  margin: 0;
 }
 
 /* A phone keeps the page's rows behind and the card's inside narrower. */

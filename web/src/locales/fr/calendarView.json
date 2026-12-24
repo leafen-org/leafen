@@ -19,14 +19,14 @@
     "newRowAriaLabel": "Nouvelle ligne le {{date}}"
   },
   "card": {
-    "openAriaLabelWithDate": "Ouvrir {{title}}, programmé le {{date}}"
+    "openAriaLabelWithDate": "Ouvrir {{title}}, prévu le {{date}}"
   },
   "property": {
     "dateDefaultName": "Date"
   },
   "phone": {
-    "previousDay": "Accéder au jour précédent",
-    "nextDay": "Accéder au jour suivant",
-    "newItem": "Nouvel élément"
+    "previousDay": "Passer au jour précédent",
+    "nextDay": "Passer au jour suivant",
+    "newItem": "Ajouter"
   }
 }

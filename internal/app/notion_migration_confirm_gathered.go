@@ -1,8 +1,9 @@
 package app
 
 import (
-	"fmt"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // Each relation a plan gathers into another (notion_migration_roles.go) is
@@ -65,9 +66,9 @@ func notionMigrationConfirmGatheredOf(plan notionMigrationPlan, summary notionMi
 			}
 			switch {
 			case overlap.Differ > 0:
-				item.Recommendation = fmt.Sprintf(notionMigrationConfirmGatherDiffer, overlap.Differ)
+				item.Recommendation = countwords.Sprintf(notionMigrationConfirmGatherDiffer, overlap.Differ)
 			case overlap.Rows > 0:
-				item.Recommendation = fmt.Sprintf(notionMigrationConfirmGatherSame, overlap.Rows)
+				item.Recommendation = countwords.Sprintf(notionMigrationConfirmGatherSame, overlap.Rows)
 			default:
 				item.Recommendation = notionMigrationConfirmGatherNone
 			}

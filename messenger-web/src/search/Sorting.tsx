@@ -1,17 +1,20 @@
-// The order of a search's results: what they are sorted by, as Slack's line
-// over them says it, its menu, and at the menu's foot the way to the order
-// searches start in (환경설정 › 고급).
+// The order of a search's results: what they are sorted by, said in the line
+// over them, its menu, and at the menu's foot the way to the order searches
+// start in (환경설정 › 고급).
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import * as I from "../icons";
 import { broadcast } from "../liveBus";
 import type { Word, Words } from "../words";
 import { Dropping } from "./Filters";
 
-export function Sorting<Order extends string>({ t, orders, order, onOrder }: { t: Words; orders: readonly (readonly [Order, Word])[]; order: Order; onOrder: (order: Order) => void }) {
+export function Sorting<Order extends string>({ t, orders, order, onOrder, name }: {
+  t: Words; orders: readonly (readonly [Order, Word])[]; order: Order; onOrder: (order: Order) => void; name?: string;
+}) {
+  const shown = t(orders.find(([one]) => one === order)?.[1] ?? orders[0]![1]);
   return (
     <div className="m-search-sort">
-      {t("searchSortBy")}{" "}
-      <span className="m-search-sorts">
-        <Dropping label={t(orders.find(([one]) => one === order)?.[1] ?? orders[0]![1])} mark={null} on={false}>
+      {sentencePlaces({ order: <span className="m-search-sorts">
+        <Dropping label={shown} called={t("searchSortedBy", { order: shown })} name={name} menu mark={null} on={false}>
           {(shut) => (
             <>
               {orders.map(([one, word]) => (
@@ -25,14 +28,14 @@ export function Sorting<Order extends string>({ t, orders, order, onOrder }: { t
             </>
           )}
         </Dropping>
-      </span>
+      </span> }, (at) => t("searchSortedBy", at))}
     </div>
   );
 }
 
 /** How many were found, "1,000+" where the server stopped counting. */
-export function Counted({ t, language, total, more }: { t: Words; language: string; total: number; more?: boolean }) {
-  return total > 0 ? <p className="m-search-count">{t(more ? "resultsCountMore" : "resultsCount", { count: total.toLocaleString(language) })}</p> : null;
+export function Counted({ t, total, more }: { t: Words; total: number; more?: boolean }) {
+  return total > 0 ? <p className="m-search-count">{t(more ? "resultsCountMore" : "resultsCount", { count: total })}</p> : null;
 }
 
 export function NoResults({ t }: { t: Words }) {

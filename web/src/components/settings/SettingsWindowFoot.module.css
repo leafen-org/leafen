@@ -1,0 +1,48 @@
+/* A settings window's buttons, in sight at its foot while its fields scroll
+   above them, and the line saying why the last press failed right over them:
+   in a window shorter than its form the failure came and pushed them half out
+   of it. The windows' own classes (DeveloperSettings.module.css: .dialogBody,
+   .dialogActions) compose these; where nothing scrolls a window looks as it
+   would without them. */
+
+/* The scrolled part, 2px wider than its fields on every side for their focus
+   rings (.dialog > .dialogBody). A field focused by the keyboard comes into
+   sight above the buttons, and above the failure over them. */
+.body {
+  --foot-button: 32px;
+  scroll-padding-bottom: calc(var(--foot-button) + 16px);
+}
+.body:has(> [role="alert"] + .foot) {
+  scroll-padding-bottom: calc(var(--foot-button) + 72px);
+}
+
+/* What it scrolls passes under the buttons' row, 12px over them. A window
+   that stands its buttons nearer or farther says it in --foot-rise. */
+.body > .foot {
+  position: sticky;
+  z-index: 1;
+  bottom: -2px;
+  margin: calc(var(--foot-rise, 0px) - 12px) -2px -2px;
+  padding: 12px 2px 2px;
+  background: var(--modal-bg);
+}
+
+/* The failure, 16px over the buttons as the fields' gap has it: its own wash,
+   if it has one, on the window's color, which runs on to the buttons and to
+   the window's sides. One of many lines scrolls in its own box, so the field
+   it is about stays in sight too. */
+.body > [role="alert"]:has(+ .foot) {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(var(--foot-button) + 16px);
+  flex-shrink: 0;
+  max-height: max(96px, 25dvh);
+  overflow-y: auto;
+  background: linear-gradient(var(--alert-wash, transparent), var(--alert-wash, transparent)) var(--modal-bg);
+  box-shadow: 0 6px 0 10px var(--modal-bg);
+}
+
+/* A phone's sheet has taller buttons. */
+:global([data-phone-window="sheet"]) .body {
+  --foot-button: 44px;
+}

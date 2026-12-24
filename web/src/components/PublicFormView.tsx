@@ -31,7 +31,9 @@ import {
   unansweredRequiredQuestions,
 } from "./forms/FormSurface";
 import { pageHref } from "@/lib/navigation";
-import { retryWhenServerMayAnswer, serverAnswersLater } from "@/lib/serverReach";
+import { PublicFileUrlContext, formPictureUrlFor } from "@/lib/publicFileUrls";
+import { isPageBusyRefusal } from "@/lib/pageBusy";
+import { serverAnswersLater } from "@/lib/serverReach";
 import { phoneScreen } from "@/lib/screenKind";
 import { showsWhole } from "@/lib/openerScroll";
 import { onWindowReturn } from "@/lib/windowReturn";
@@ -39,15 +41,11 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import type { FormSurfaceBounds } from "./forms/formSurfaceBudget";
 import type { FormReferenceTarget } from "./forms/FormReferencePicker";
 import { useFormRefusalWorkspace } from "./forms/useFormRefusalWorkspace";
+import { FormAbsence, type FormLoadFailure, useFormReadAgain } from "./forms/FormAbsence";
 import { FormContentLanguage, formContentLanguageOf } from "./forms/formContentLanguage";
 import { FormFileUploadsContext, settleFormFiles, type FormFileUploads } from "./forms/FormFileField";
 import { useShownFormProblems } from "./forms/formShownProblems";
 import styles from "./PublicFormView.module.css";
-
-// "closed": a form shown here that stopped taking answers. "refused": one someone
-// signed in may not answer, whom it never asks to log in.
-// "offline": the server didn't answer, which no one can mend here — it opens once the server may answer.
-type LoadFailure = "signin" | "unavailable" | "refused" | "closed" | "offline" | "error";
 
 const CLOSED_CHECK_MS = 20_000;
 
@@ -88,7 +86,7 @@ export function PublicFormView({
   const serviceRef = useRef(service);
   serviceRef.current = service;
   const [definition, setDefinition] = useState<FormDefinitionResult | null>(null);
-  const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null);
+  const [loadFailure, setLoadFailure] = useState<FormLoadFailure | null>(null);
   const [loadErrorMessage, setLoadErrorMessage] = useState("");
   const refusedWorkspace = useFormRefusalWorkspace(token, loadFailure === "refused");
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -166,6 +164,7 @@ export function PublicFormView({
       // log in; so does a link no form has, whoever opens it.
       const failure = status === 401
         ? "signin"
+        : isPageBusyRefusal(error) ? "held"
         : status === 410 || publicFormLinkUnknown(error)
           ? "closed"
           : status === 404 || status === 403
@@ -254,11 +253,7 @@ export function PublicFormView({
       active = false;
     };
   }, [load]);
-  // A form the server didn't answer for opens by itself once it may, as a
-  // shared page does, not after the visitor presses "다시 시도".
-  useEffect(() => loadFailure === "offline"
-    ? retryWhenServerMayAnswer(() => void load(inApp && serviceRef.current.respondent() ? "member" : "public", true, true))
-    : undefined, [inApp, load, loadFailure]);
+  useFormReadAgain(loadFailure, useCallback(() => void load(inApp && serviceRef.current.respondent() ? "member" : "public", true, true), [inApp, load]));
 
   // A form closed while it is open turns to the screen of a form that is
   // private or deleted here when the window comes back,
@@ -320,6 +315,8 @@ export function PublicFormView({
       if (status === 409) {
         await load(transportAuthorityRef.current, false);
         setSubmitError(t("formView:formChanged"));
+      } else if (isPageBusyRefusal(error)) { // Held for a while, it takes the answer as it stands here after.
+        setSubmitError(t("formView:heldNotSent"));
       } else if (status === 404 || status === 403 || status === 410) {
         setDefinition(null);
         setLoadFailure("closed");
@@ -354,6 +351,10 @@ export function PublicFormView({
   const contentLanguage = useMemo(() => definition
     ? formContentLanguageOf(definition.form, definition.properties, i18n.language) : "", [definition, i18n.language]);
 
+  // Open to the web, its cover and icon are read by its link, whoever is signed in: a members' form's as the member's own files.
+  const web = Boolean(definition) && definition?.audience !== "workspace";
+  const webPictures = useMemo(() => web ? formPictureUrlFor(token) : null, [token, web]);
+
   // In the app a form, its end and its absence read: a 600 column on the page's white, its ends in the middle
   // under a grey picture.
   const place = inApp ? "app" : undefined;
@@ -362,26 +363,7 @@ export function PublicFormView({
   }
 
   if (!definition) {
-    // Signed out with nowhere to sign in, a members' form reads as one not
-    // open to the public: its picture, the line saying the form isn't public
-    // and its words in the middle.
-    const centered = inApp || loadFailure === "signin";
-    return (
-      <main className={styles.page} data-place={centered ? "app" : place} data-centered={centered || undefined}>
-        <div className={styles.state} role="status" data-form-unavailable={loadFailure}>
-          {centered ? <FormBlockIcon size="card" className={styles.stateMark} aria-hidden="true" /> : null}
-          {/* A form the server didn't answer for is not a form closed to the reader. Someone signed in it refused
-              is told whose members it is for, or to ask its maker, never to log in. */}
-          <h1>{loadFailure === "closed" ? t("formView:closedFormTitle") : loadFailure === "error" || loadFailure === "offline" ? t("formView:loadFailedTitle")
-            : loadFailure === "refused" && refusedWorkspace ? t("formView:noticeWorkspaceNamed", { workspace: refusedWorkspace }) : t("formView:unavailableTitle")}</h1>
-          <p>{loadFailure === "closed" ? t("formView:closedFormBody") : loadFailure === "offline" ? t("formView:loadOffline") : loadFailure === "refused"
-            ? t(refusedWorkspace ? "formView:refusedMemberBody" : "formView:unavailableSignedInBody") : loadErrorMessage || t("formView:unavailableBody")}</p>
-          {(loadFailure === "error" || loadFailure === "offline") && (
-            <button type="button" onClick={() => void load()}>{t("common:retry")}</button>
-          )}
-        </div>
-      </main>
-    );
+    return <FormAbsence failure={loadFailure} inApp={inApp} refusedWorkspace={refusedWorkspace} errorMessage={loadErrorMessage} onRetry={() => void load()} />;
   }
 
   // "다른 응답 제출하기" starts the form afresh.
@@ -432,9 +414,9 @@ export function PublicFormView({
   return (
     <main className={styles.page} data-public-form data-place={place}>
       <FormContentLanguage.Provider value={contentLanguage}><FormFileUploadsContext.Provider value={fileUploads}>
-      <FormCover form={definition.form} />
+      <PublicFileUrlContext.Provider value={webPictures}><FormCover form={definition.form} /></PublicFileUrlContext.Provider>
       <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
-        <FormHeader form={definition.form} bounds={bounds} />
+        <PublicFileUrlContext.Provider value={webPictures}><FormHeader form={definition.form} bounds={bounds} /></PublicFileUrlContext.Provider>
         {respondent ? <FormRespondent respondent={respondent} anonymous={definition.form.anonymous === true} /> : null}
         <FormQuestionFields
           form={definition.form}

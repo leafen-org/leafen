@@ -84,8 +84,8 @@
   line-height: 20px;
 }
 
-/* Each a 20px button round 6 (the "@" 4) with its 16px mark in icoSec, blue while the words are a
-   formula; pointed at, the hover ground with the mark as it was. */
+/* Each a 20px button round 6 (the "@" 4) with its 16px mark in the soft icon grey, blue while the
+   words are a formula; pointed at, the hover ground with the mark as it was. */
 .messageSigma,
 .messageMention {
   display: inline-flex;

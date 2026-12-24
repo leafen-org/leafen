@@ -173,6 +173,19 @@ func (access *databaseRowAccess) hides(rowID string) bool {
 	return unlinked && role == pageAccessRoleNone
 }
 
+// hidden are the unlinked items the reader has no role in.
+func (access *databaseRowAccess) hidden() []string {
+	ids := []string{}
+	if access != nil {
+		for id, role := range access.roles {
+			if role == pageAccessRoleNone {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
+}
+
 // readOnly is whether the item is unlinked and the reader may not edit it.
 func (access *databaseRowAccess) readOnly(rowID string) bool {
 	role, unlinked := access.role(rowID)

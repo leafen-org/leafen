@@ -20,6 +20,10 @@ var (
 	errPageHistoryVersionMissing  = errors.New(errorCodePageHistoryVersionMissing)
 	errPageHistoryRevisionChanged = errors.New(errorCodePageHistoryRevisionChanged)
 	errPageHistoryRestoreConflict = errors.New(errorCodePageHistoryRestoreConflict)
+	// errPageHistoryRestoredInPart is a restore that stopped once the page's
+	// own content was the version's: what follows it, its property values and
+	// its databases, is written after (finishPageHistoryRestore).
+	errPageHistoryRestoredInPart = errors.New(errorCodePageHistoryRestoredInPart)
 )
 
 type pageHistoryCursor struct {
@@ -321,10 +325,27 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 			Font: state.Font, SmallText: state.SmallText,
 		}
 		// The version's databases come with its first blocks.
+		var seen *pageHistoryVersionHeld
 		if afterSequence == 0 {
-			if response.Databases, err = pageHistoryVersionDatabases(txApp, user.Id, pageID, version.VersionCursor, version.CreatedAt); err != nil {
+			held, err := readPageHistoryVersionHeld(txApp, pageID, version.VersionCursor, version.CreatedAt)
+			if err != nil {
 				return err
 			}
+			seen = &held
+			if response.Databases, err = pageHistoryVersionDatabases(txApp, user.Id, held); err != nil {
+				return err
+			}
+			response.Databases = held.withoutTurnedWiki(response.Databases)
+			if response.TurnsInto, response.LaterSubPages, err = pageHistoryRestoreSeen(txApp, user.Id, held); err != nil {
+				return err
+			}
+			if response.LaterRows, err = held.rowsGoing(txApp, user.Id, ""); err != nil {
+				return err
+			}
+		}
+		// Its sub-pages as either side of a turn into a wiki holds them (page_history_wiki_shown.go).
+		if response.Blocks, err = pageHistoryShownBlocks(txApp, pageID, version, seen, blocks); err != nil {
+			return err
 		}
 		if err := redactPageHistorySnapshot(txApp, user.Id, pageID, &response); err != nil {
 			return err
@@ -350,60 +371,6 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 		recordRequestReads(event, authorization.Workspace.WorkspaceID, user.Id, *opened)
 	}
 	return writePageHistoryResult(event, response, err, "snapshot")
-}
-
-func restorePageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error {
-	user, ok := authenticatedUser(event)
-	if !ok {
-		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
-	}
-	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
-	versionID := strings.TrimSpace(event.Request.PathValue("versionId"))
-	input := pageHistoryRestoreRequest{}
-	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the restore request.", bodyRefusalReason("restore", err)))
-	}
-	input.RequestID = strings.TrimSpace(input.RequestID)
-	input.DatabaseID = strings.TrimSpace(input.DatabaseID)
-	if pageID == "" || versionID == "" || input.RequestID == "" ||
-		len([]rune(input.RequestID)) > 255 || len(input.DatabaseID) > 255 || input.BaseRevision < 0 {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the restore request.", pageHistoryChangeProblem(input.RequestID, input.DatabaseID, input.BaseRevision)))
-	}
-	if input.DatabaseID != "" {
-		// One database alone (page_history_database_alone_restore.go).
-		response, err := admitPageHistoryDatabaseRestore(event.App, user.Id, pageID, versionID, input)
-		if err == nil {
-			response.KeptDatabases, err = ygo.restorePageHistoryDatabaseContents(event.Request.Context(), user.Id, pageID, versionID, input)
-			ygo.notifyJobsAfterCommit()
-		}
-		pageResponseAsRead(event.App, user.Id, &response.Page)
-		return writePageHistoryResult(event, response, err, "restore")
-	}
-	// The typing the page's room took and hasn't stored yet (it gathers typing
-	// 2–10 s) is stored first, so the restore covers all that reached the
-	// server before its press, typing from another tab a second before it too;
-	// merged in after it, that
-	// typing stayed on the restored page. Stored typing is a newer version,
-	// which the history's restore goes ahead over (PageHistoryDialog).
-	storeRoomTypingAhead(event.Request.Context(), event.App, pageID)
-	response, err := restorePageHistoryVersion(event.App, user.Id, pageID, versionID, input)
-	if err == nil {
-		// A version from before 2026-11-21 may hold blocks under a synced
-		// copy, which go where they are seen (applyStoredContentGraphMutation).
-		ygo.bringSyncedCopyLeftoversIntoSight(pageID)
-		// A database page's property values follow its body, as its values
-		// route writes them; a repeated request writes them again.
-		err = ygo.restoreDatabaseRowPageHistoryValues(event.Request.Context(), user.Id, pageID, versionID, input.RequestID)
-	}
-	if err == nil && input.RestoreDatabases {
-		// The databases the page holds take the version's views, properties
-		// and rows; a repeated request finishes what one before left.
-		response.KeptDatabases, err = ygo.restorePageHistoryDatabaseContents(event.Request.Context(), user.Id, pageID, versionID, input)
-		ygo.notifyJobsAfterCommit()
-	}
-	// The page's title as its restorer reads it (page_name_mentions.go).
-	pageResponseAsRead(event.App, user.Id, &response.Page)
-	return writePageHistoryResult(event, response, err, "restore")
 }
 
 func parsePageHistoryLimit(raw string, maximum int) (int, error) {
@@ -477,6 +444,10 @@ func writePageHistoryResult(event *core.RequestEvent, response any, err error, s
 	switch {
 	case err == nil:
 		return event.JSON(http.StatusOK, response)
+	case errors.Is(err, errPageHistoryRestoredInPart):
+		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodePageHistoryRestoredInPart,
+			"The page's content was restored, but not all of its databases and property values. Restore the version again to finish.",
+			"page_history", stage, errorCodePageHistoryRestoredInPart, err)
 	case errors.Is(err, errPageHistoryReadOnly):
 		return writePageHistoryReadOnly(event)
 	case isPermissionDenied(err):

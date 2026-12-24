@@ -29,7 +29,7 @@ export function PhoneAutomationScopeScreen({ databaseName, databaseIcon, views, 
   const tick = (chosen: boolean) => chosen ? <CheckIcon size="regular" aria-hidden="true" /> : undefined;
   const pick = (next: DatabaseAutomationScope) => { onPick(next); onClose(); };
   return (
-    <PhoneSheet size="screen" title={t("databaseView:automationScopeTitle")} titleFit="spills" onClose={onClose}
+    <PhoneSheet size="screen" title={t("databaseView:automationScopeTitle")} onClose={onClose}
       action={{ label: t("common:actions.done"), onPress: onClose }} data={{ "data-phone-automation-scope": "" }}>
       <div className={sheetStyles.stack}>
         <PhoneSheetGroup>

@@ -51,16 +51,17 @@ type storedPageInviteEmail struct {
 // says didn't go (populatePublicMutationOwnPermissions), of the row whose
 // columns are named: failed, every try or the last one so far, or not tried
 // as the server sends no mail. One waiting its turn is told apart before it
-// (inviteMailWaitingSQL). pageInviteMailFailed says the same of a row's
-// values.
+// (inviteMailWaitingSQL), and one on its way hasn't failed.
+// pageInviteMailFailed says the same of a row's values.
 func pageInviteMailFailedSQL(status, code string) string {
 	status, code = "[["+status+"]]", "[["+code+"]]"
-	return "(" + status + " = 'failed' OR (" + status + " = 'pending' AND " + code + " != '')" +
+	return "(" + status + " = 'failed' OR (" + status + " = 'pending' AND " + code + " NOT IN ('', '" + delivery.MailEnding + "'))" +
 		" OR (" + status + " = 'skipped' AND " + code + " = 'email_unavailable'))"
 }
 
 func pageInviteMailFailed(status, code string) bool {
-	return status == "failed" || status == "pending" && code != "" || status == "skipped" && code == "email_unavailable"
+	return status == "failed" || status == "pending" && code != "" && code != delivery.MailEnding ||
+		status == "skipped" && code == "email_unavailable"
 }
 
 // queuePageInviteEmail queues the invitation email for an address no
@@ -145,18 +146,25 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 	if len(rows) == 0 {
 		return nil
 	}
+	// What became of a mail is written though the server is stopping.
+	settling := context.WithoutCancel(ctx)
 	// Every row here is pending, and its line says the mail failed where an earlier try did.
 	settle := func(row storedPageInviteEmail, status, code string, attempts int, next int64) error {
 		_, err := app.DB().NewQuery(`
 			UPDATE {{leafen_page_invite_emails}} SET [[status]] = {:status}, [[error_code]] = {:code},
 				[[attempts]] = {:attempts}, [[next_attempt_at]] = {:next}, [[updated_at]] = {:now}
 			WHERE [[id]] = {:id}
-		`).WithContext(ctx).Bind(dbx.Params{
+		`).WithContext(settling).Bind(dbx.Params{
 			"status": status, "code": code, "attempts": attempts, "next": next, "now": now.UnixMilli(), "id": row.ID,
 		}).Execute()
 		if err == nil && pageInviteMailFailed(status, code) != pageInviteMailFailed("pending", row.ErrorCode) {
 			notePageSharingChangedAfterCommit(app, row.WorkspaceID)
 		}
+		return err
+	}
+	ending := func(row storedPageInviteEmail) error {
+		_, err := app.DB().NewQuery(`UPDATE {{leafen_page_invite_emails}} SET [[error_code]] = {:ending} WHERE [[id]] = {:id}`).
+			WithContext(ctx).Bind(dbx.Params{"ending": delivery.MailEnding, "id": row.ID}).Execute()
 		return err
 	}
 	retry := func(row storedPageInviteEmail, code string) error {
@@ -180,6 +188,11 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 		if err := ctx.Err(); err != nil {
 			return errors.Join(append(turnErrors, err)...)
 		}
+		// The server went down as its mail's end was sent (sendQueuedSMTP).
+		if row.ErrorCode == delivery.MailEnding {
+			turnErrors = append(turnErrors, settle(row, "failed", delivery.MailUncertain, row.Attempts+1, now.UnixMilli()))
+			continue
+		}
 		if !configured {
 			turnErrors = append(turnErrors, settle(row, "skipped", "email_unavailable", row.Attempts, 0))
 			continue
@@ -202,15 +215,17 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 			turnErrors = append(turnErrors, err)
 			continue
 		}
-		outcome, sendErr := sendConfiguredSMTP(settings, password, row.RecipientEmail, message)
+		outcome, sendErr := sendQueuedSMTP(ctx, settings, password, row.RecipientEmail, message, func() error { return ending(row) })
 		switch outcome {
+		case smtpDeliveryStopped:
+			turnErrors = append(turnErrors, sendErr)
 		case smtpDeliveryAccepted:
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "page-invite.send", now.Add(emailSettleHold),
 				func() error { return settle(row, "sent", "", row.Attempts+1, now.UnixMilli()) }))
 		case smtpDeliveryUncertain:
 			logNotificationEmailFailure(app, "invite-delivery-uncertain", sendErr)
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "page-invite.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, now.UnixMilli()) }))
+				func() error { return settle(row, "failed", delivery.MailUncertain, row.Attempts+1, now.UnixMilli()) }))
 		default:
 			logNotificationEmailFailure(app, "invite-delivery-failed", sendErr)
 			turnErrors = append(turnErrors, retry(row, "delivery_failed"))

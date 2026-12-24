@@ -72,7 +72,7 @@ func mcpAncestorBlockTitles(app core.App, ancestors []mcpFetchAncestor) error {
 		}
 		document, read := documents[ancestor.BlockPageID]
 		if !read {
-			loaded, found, err := loadYgoDoc(app, ancestor.BlockPageID)
+			loaded, found, err := readPageText(app, ancestor.BlockPageID)
 			if err != nil {
 				return err
 			}

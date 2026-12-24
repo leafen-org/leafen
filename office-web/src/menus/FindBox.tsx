@@ -1,10 +1,9 @@
-// ⌘F, as the original's box over the file's top right: what is sought,
-// where the shown match is of how many, the one before and after, the Find
-// and replace window (More options) and Close. Each engine finds as it can —
-// the word processor and the presentations every match (matches.ts), the
-// spreadsheet every cell of the sheet shown, a sheet only read the cells of
-// the sheet shown, drawn or not yet (readingFind.ts) — and the page shows the
-// match.
+// ⌘F, a box over the file's top right: what is sought, where the shown match is
+// of how many, the one before and after, the Find and replace window (More
+// options) and Close. Each engine finds as it can — the word processor and the
+// presentations every match (matches.ts), the spreadsheet every cell of the
+// sheet shown, a sheet only read the cells of the sheet shown, drawn or not yet
+// (readingFind.ts) — and the page shows the match.
 import { useEffect, useRef, useState } from "react";
 import { CaretDownIcon, CaretUpIcon, CloseIcon, MoreVerticalIcon } from "@leafen/shared-web/icons";
 import type { Control } from "../engineCalls";
@@ -29,7 +28,7 @@ export async function finding(kind: Kind, control: Control, text: string): Promi
   if (kind === "xlsx") {
     const found = (await control.execute("edit.find", { what: text, all: true, within: "sheet" })) as { results?: { cell: string; sheet: string }[] };
     const results = found.results ?? [];
-    // From the cell chosen, as the original's: it or the next after it.
+    // From the cell chosen: it or the next after it.
     const { selection = "A1" } = (await control.execute("document.inspect")) as { selection?: string };
     const [row, column] = placeOf(selection);
     const first = results.findIndex(({ cell }) => {
@@ -38,7 +37,7 @@ export async function finding(kind: Kind, control: Control, text: string): Promi
     });
     return { count: results.length, first: results.length ? Math.max(0, first) : -1, go: async (at) => void (await control.execute("selection.set", { cell: results[at].cell, sheet: results[at].sheet })) };
   }
-  const matches = await matchesIn(kind, control, text);
+  const matches = await matchesIn(kind, control, text, { ignoreAccents: true });
   return { count: matches.count, first: matches.first, go: (at, from) => showMatch(control, matches, at, from) };
 }
 

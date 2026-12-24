@@ -247,12 +247,17 @@ func (r *durableJobRunner) controlAdministratorBackup(event *core.RequestEvent, 
 	if outcome.missing {
 		return apiError(event, http.StatusNotFound, errorCodeAdministratorBackupNotFound, "Backup not found.")
 	}
+	if outcome.unavailable && retry {
+		return apiError(event, http.StatusConflict, errorCodeAdministratorBackupRetryUnavailable, "This backup can't be retried.")
+	}
 	if outcome.unavailable {
-		code, message := errorCodeAdministratorBackupCancelUnavailable, "This backup can't be canceled."
-		if retry {
-			code, message = errorCodeAdministratorBackupRetryUnavailable, "This backup can't be retried."
+		after := "Start a new backup in Server admin → Backups if you still need one."
+		if outcome.status == durableJobStatusCompleted {
+			after = "It is ready in Server admin → Backups, where it can be downloaded."
 		}
-		return apiError(event, http.StatusConflict, code, message)
+		return refuseJobCancel(event, errorCodeAdministratorBackupCancelUnavailable, jobCancelLate{
+			noun: "backup", ended: outcome.status, after: after,
+		})
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorBackupCreateFailed, "Couldn't change the backup state.", err)

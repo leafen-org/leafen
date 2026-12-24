@@ -173,9 +173,23 @@ func workspaceSearchBacklog(app core.App, workspaceID string) bool {
 	var waiting int
 	// dropped read: unread, search isn't taken as behind and reads as it stands
 	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM (SELECT 1 FROM {{leafen_search_dirty}} WHERE [[workspace_id]] = {:workspaceId} LIMIT {:limit})
+		SELECT COUNT(*) FROM (SELECT 1 FROM {{leafen_search_dirty}} [[dirty]] WHERE [[workspace_id]] = {:workspaceId}` +
+		searchDirtyPublished("[[dirty]]") + ` LIMIT {:limit})
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "limit": workspaceSearchProjectionWindow + 1}).Row(&waiting); err != nil {
 		return false
 	}
 	return waiting > workspaceSearchProjectionWindow
+}
+
+// searchDirtyPublished leaves out of what the index settles the pages an
+// import is still making: no one finds them before they are put in place,
+// and putting them in place marks them again (publishWorkspaceArchiveImport).
+// Settled as an import wrote them, a long page was read whole for the index
+// after each turn of its import — a second copy of its document beside the
+// import's own, and the copy the import kept for its next turn taken from it,
+// so the import read the page again too (2026-12-21: a 10,000-paragraph page
+// moved into a 512 MiB server ended it). Their marks wait meanwhile.
+func searchDirtyPublished(dirty string) string {
+	return ` AND NOT EXISTS (SELECT 1 FROM {{leafen_pages}} [[making]] WHERE [[making]].[[id]] = ` + dirty +
+		`.[[page_id]] AND [[making]].[[notion_import_staging]] = TRUE)`
 }

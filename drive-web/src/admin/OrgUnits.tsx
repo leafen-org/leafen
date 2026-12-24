@@ -1,7 +1,8 @@
-// The console's organizational units: a tree, as the original's, whose rows
-// under the pointer make a unit below, move it, or edit and delete it, each
-// asked in a window of its own.
+// The console's organizational units: a tree whose rows under the pointer make
+// a unit below, move it, or edit and delete it, each asked in a window of its
+// own.
 import { useState } from "react";
+import { startOf } from "@leafen/shared-web/readingSides";
 import { Dialog } from "../dialogs/Dialog";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -9,6 +10,7 @@ import { Menu } from "../Menu";
 import { adminApi, type OrgUnit } from "./adminApi";
 import { Crumbs, UnitPicker, UnitTurn, useUnitRows } from "./parts";
 import { bareId, failed, unitName, type AdminData, type ScreenProps } from "./useAdmin";
+import { labelled } from "../i18n/joined";
 
 type Doing = { unit: OrgUnit; what: "make" | "edit" | "move" | "remove" };
 
@@ -36,7 +38,7 @@ export function OrgUnits({ data, reload, notify }: ScreenProps) {
                 const top = row.unit.orgUnitPath === "/";
                 const name = unitName(data, row.unit);
                 const act = (label: string, icon: "plus" | "move", what: Doing["what"]) => (
-                  <button className="icon-button small" aria-label={`${label}: ${name}`} title={label} disabled={what === "move" && top} onClick={() => setDoing({ unit: row.unit, what })}><Icon name={icon} size={18} /></button>
+                  <button className="icon-button small" aria-label={labelled(label, name)} title={label} disabled={what === "move" && top} onClick={() => setDoing({ unit: row.unit, what })}><Icon name={icon} size={18} /></button>
                 );
                 return (
                   <tr key={row.id}>
@@ -52,7 +54,7 @@ export function OrgUnits({ data, reload, notify }: ScreenProps) {
                       {act(t("admin.unit.move"), "move", "move")}
                       <button className="icon-button small" aria-label={t("admin.moreFor", { name })} aria-haspopup="menu" onClick={(event) => {
                         const at = event.currentTarget.getBoundingClientRect();
-                        setMenu({ unit: row.unit, x: at.left, y: at.bottom });
+                        setMenu({ unit: row.unit, x: startOf(at), y: at.bottom });
                       }}><Icon name="more" size={18} /></button>
                     </td>
                   </tr>

@@ -47,7 +47,7 @@ func (api *API) createReply(response http.ResponseWriter, request *http.Request,
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, id, row.id, person.UserID, content, action, now, now, assignee); err != nil {
 			return err
 		}
-		// A reply to what was resolved opens it again, as the original's does.
+		// A reply to what was resolved opens it again.
 		_, err := q.ExecContext(ctx, `UPDATE comments SET resolved = CASE WHEN ? = 'resolve' THEN 1 WHEN ? = 'reopen' OR ? <> '' THEN 0 ELSE resolved END,
 			modified_time = ? WHERE id = ?`, action, action, content, now, row.id)
 		return err
@@ -58,7 +58,7 @@ func (api *API) createReply(response http.ResponseWriter, request *http.Request,
 	// an action only where it did something to the comment.
 	replies, err := repliesTo(request.Context(), api.store.DB(), person, row.id, false)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for _, reply := range replies {
@@ -83,7 +83,7 @@ func (api *API) replyOwned(response http.ResponseWriter, request *http.Request, 
 		return nil, commentRow{}, "", false
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return nil, commentRow{}, "", false
 	}
 	if author != person.UserID {
@@ -112,10 +112,10 @@ func (api *API) updateReply(response http.ResponseWriter, request *http.Request,
 	}
 	if _, err := api.store.DB().ExecContext(request.Context(), `UPDATE comment_replies SET content = ?, modified_time = ? WHERE id = ?`,
 		*wanted.Content, Now(), id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
-	// Google's answer is the reply, not the comment it is to.
+	// The Drive API's answer is the reply, not the comment it is to.
 	api.getReply(response, request, person)
 }
 

@@ -3,7 +3,7 @@
   "statusServing": "正在将此工作空间提供给其他设备",
   "statusAwake": "正在让计算机保持唤醒状态",
   "statusIdle": "当前未提供服务：关闭窗口将退出 Leafen",
-  "statusNothingServed": "现在不提供服务",
+  "statusNothingServed": "当前未提供服务",
   "keepRunning": "在后台保持运行",
   "keepRunningHelp": "关闭最后一个窗口时隐藏 Leafen 而不退出，以便命令搜索和对外服务继续进行。",
   "openAtLogin": "登录时打开",
@@ -23,7 +23,7 @@
   "menuBarIconHelp": "屏幕右上角的图标可让你快速打开 Leafen。",
   "shortcutModifierMac": "快捷键中必须包含 Option、Control 或 Command",
   "shortcutModifierWindows": "快捷键中必须包含 Control 或 Alt",
-  "shortcutTaken": "{{shortcut}} 已被使用",
+  "shortcutTaken": "无法使用 {{shortcut}}：已被占用",
   "shortcutRefusedLinux": "无法使用 {{shortcut}}：其他应用占用了该快捷键，或此桌面未将其授予 Leafen。请选择其他快捷键，或通过托盘中的 Leafen 图标打开搜索。",
   "failed": "无法更改此设置。请再试一次。",
   "finishSkipped": "完成安装时跳过的内容",
@@ -31,7 +31,7 @@
   "finishSkippedSteps": "已跳过：{{steps}}",
   "finishSkippedStep": {
     "address": "从外部访问",
-    "agents": "连接 AI 代理"
+    "agents": "连接 AI 智能体"
   },
   "finishSkippedButton": "完成"
 }

@@ -32,6 +32,7 @@ import { WorkspaceMemberSortHead } from "./WorkspaceMemberSortHead";
 import tableStyles from "./WorkspaceMemberTable.module.css";
 import local from "./WorkspaceOrganizationMembers.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
+import { ownWords } from "@/lib/textDirection";
 
 /** Rows drawn whole up to this many; past it, those near what the window shows. */
 const WINDOW_THRESHOLD = 60;
@@ -182,7 +183,7 @@ export function WorkspaceOrganizationMembers({
                 <div role="cell" className={tableStyles.userCell}>
                   <PersonAvatar className={tableStyles.avatar} userId={member.userId} name={label} size={28} />
                   <span className={styles.memberText}>
-                    <strong>{label}</strong>
+                    <strong {...ownWords()}>{label}</strong>
                     <span>{note}</span>
                   </span>
                 </div>

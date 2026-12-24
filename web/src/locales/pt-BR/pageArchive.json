@@ -6,9 +6,9 @@
   "unarchived": "Página desarquivada",
   "couldntUnarchive": "Não foi possível desarquivar a página",
   "inArchivedTeamspace": "Ela foi arquivada junto com <name>{{name}}</name>, o espaço de equipe arquivado ao qual pertence.",
-  "viewArchivedPages": "Visualizar páginas arquivadas",
-  "exitViewingArchivedPages": "Sair da visualização de arquivo",
-  "viewingArchivedPages": "Visualizando páginas arquivadas",
+  "viewArchivedPages": "Ver páginas arquivadas",
+  "exitViewingArchivedPages": "Sair da visualização de arquivados",
+  "viewingArchivedPages": "Exibindo páginas arquivadas",
   "exitArchivedPages": "Sair",
   "archivedPage": "Página arquivada",
   "archivedPages": "Páginas arquivadas"

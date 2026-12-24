@@ -244,6 +244,9 @@ func decideAccessRequestAs(ctx context.Context, app core.App, deciderID, request
 		response, err = decideStoredAccessRequest(ctx, txApp, deciderID, requestID, approve, role)
 		return err
 	})
+	if err == nil {
+		tellAccessAnswer(app, requestID)
+	}
 	return response, err
 }
 
@@ -409,7 +412,7 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 		// A database's request names the database alone (database_share_requests.go).
 		response.PageID = request.ContainerID
 		if named {
-			return response, accessRequestDatabaseNamed(app, request, &response)
+			return response, accessRequestDatabaseNamed(app, viewerID, request, &response)
 		}
 	} else if named {
 		page, err := app.FindRecordById(pagesCollection, request.PageID)

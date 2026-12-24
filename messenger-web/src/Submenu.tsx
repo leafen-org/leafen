@@ -1,14 +1,15 @@
 // A menu's submenu, opened beside the item it hangs from: on the side its
 // class asks, or the other one when the window hasn't the room. It is kept
-// whole in the window as Slack's is, 10px from its edges: moved up or down
-// by as much as it would pass them, and one taller than the window held to
-// its height, scrolled. On a phone it is drawn inside its menu, which then
-// scrolls within the window, the submenu shown.
+// whole in the window, 10px from its edges: moved up or down by as much as it
+// would pass them, and one taller than the window held to its height, scrolled.
+// On a phone it is drawn inside its menu, which then scrolls within the window,
+// the submenu shown.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { aheadKey, backKey, sidesOf } from "@leafen/shared-web/readingSides";
 
 import { focusFirstItem } from "./menuKeys";
 
-// How far from the window's edges a submenu stays (Slack's: 10px).
+// How far from the window's edges a submenu stays (10px).
 const EDGE = 10;
 
 /** Keeps a menu opened beside another inside the window, measured as it opens. */
@@ -20,18 +21,21 @@ export function useInWindow<T extends HTMLElement>() {
     const own = ref.current;
     if (!own) return;
     const box = own.getBoundingClientRect();
-    if (box.right > window.innerWidth - 4) setTurned("m-submenu-to-left");
-    else if (box.left < 4) setTurned("m-submenu-to-right");
+    const { start, end } = sidesOf(box);
+    if (end > window.innerWidth - 4) setTurned("m-submenu-before");
+    else if (start < 4) setTurned("m-submenu-after");
     const height = window.innerHeight;
     if (getComputedStyle(own).position === "static") {
       // Drawn inside its menu: that menu scrolls within the window, as long as the submenu is open.
       const menu = own.parentElement?.closest<HTMLElement>(".m-menu");
       const at = menu?.getBoundingClientRect();
-      if (!menu || !at || at.bottom <= height - EDGE) return;
+      // One standing on its foot would grow upwards, its rows from under the pointer: it keeps its height.
+      const stands = Boolean(menu?.style.bottom);
+      if (!menu || !at || (!stands && at.bottom <= height - EDGE)) return;
       const before = [menu.style.maxHeight, menu.style.overflowY];
-      menu.style.maxHeight = `${Math.max(120, height - EDGE - at.top)}px`;
+      menu.style.maxHeight = `${stands ? Math.min(at.height, menu.scrollHeight - own.offsetHeight) : Math.max(120, height - EDGE - at.top)}px`;
       menu.style.overflowY = "auto";
-      own.scrollIntoView({ block: "nearest" });
+      if (!stands) own.scrollIntoView({ block: "nearest" });
       return () => {
         [menu.style.maxHeight, menu.style.overflowY] = before;
       };
@@ -55,17 +59,15 @@ export function Submenu(props: { className?: string; children: ReactNode }) {
 }
 
 // How long another item of the menu is passed over on the way to the submenu
-// before it closes (Slack's: 150 ms).
+// before it closes (150 ms).
 const PASSING = 150;
 const ITEM = 'button, a, label, [role^="menuitem"]';
 
 /**
- * Closes an open submenu as the pointer leaves it and its row, as Slack's
- * does: out of the menu, or straight onto another of its items, at once. On
- * what is no item — a line between them — it stays, and an item reached over
- * that is given a moment: the pointer goes to the submenu aslant, over the
- * items below its row, and it must still be there. It answers what the row's
- * holder hears the pointer by.
+ * Closes an open submenu as the pointer leaves it and its row: out of the menu, or straight onto
+ * another of its items, at once. On what is no item — a line between them — it stays, and an item
+ * reached over that is given a moment: the pointer goes to the submenu aslant, over the items below
+ * its row, and it must still be there. It answers what the row's holder hears the pointer by.
  */
 function useLeaving(open: boolean, close: () => void, stays?: (holder: HTMLElement) => boolean) {
   const closing = useRef(close);
@@ -102,13 +104,12 @@ function useLeaving(open: boolean, close: () => void, stays?: (holder: HTMLEleme
 }
 
 /**
- * A menu's row opening a submenu beside it, as Slack's: the pointer on it
- * opens it, and gone from the row and the submenu closes it (useLeaving); a
- * press opens it and never closes it — a finger's tap comes as the pointer
- * arriving, then the press, and a press after the pointer opened it would
- * have shut it —; →, Enter and Space open it with its first item focused, and
- * ← or Esc in it close it alone, the row focused again. `stays` says whether
- * it stays open as the pointer leaves, where it does (one being written in).
+ * A menu's row opening a submenu beside it: the pointer on it opens it, and gone from the row and
+ * the submenu closes it (useLeaving); a press opens it and never closes it — a finger's tap comes
+ * as the pointer arriving, then the press, and a press after the pointer opened it would have shut
+ * it —; →, Enter and Space open it with its first item focused, and ← or Esc in it close it alone (the
+ * arrows the other way in a screen read from the right), the row focused again. `stays` says whether it stays open as the pointer leaves, where it does
+ * (one being written in).
  */
 export function SubmenuRow(props: {
   open: boolean;
@@ -144,13 +145,13 @@ export function SubmenuRow(props: {
       onKeyDown={(event) => {
         const target = event.target as HTMLElement;
         if (target === button.current) {
-          if (event.key !== "ArrowRight") return;
+          if (event.key !== aheadKey()) return;
           event.preventDefault();
           openByKey();
           return;
         }
         const writing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-        if (!(event.key === "Escape" || (event.key === "ArrowLeft" && !writing))) return;
+        if (!(event.key === "Escape" || (event.key === backKey() && !writing))) return;
         event.preventDefault();
         event.stopPropagation();
         props.onClose();

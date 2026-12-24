@@ -23,7 +23,11 @@ import (
 // deletes, a snapshot's list last, and a snapshot is whole once its list is
 // there.
 type s3BackupStore struct {
-	files  *filesystem.System
+	files *filesystem.System
+	// bucket is the client's own, which lists a page at a time
+	// (scheduled_backup_s3_answers.go).
+	bucket *blob.Bucket
+	ctx    context.Context
 	prefix string
 }
 
@@ -45,10 +49,15 @@ func newS3BackupStore(ctx context.Context, endpoint, region, bucket, prefix, acc
 	if err != nil {
 		return nil, errS3BackupInvalid
 	}
-	if ctx != nil {
-		files.SetContext(ctx)
+	pages, err := s3BucketOf(files)
+	if err != nil {
+		return nil, errors.Join(err, files.Close())
 	}
-	return &s3BackupStore{files: files, prefix: strings.Trim(strings.TrimSpace(prefix), "/")}, nil
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	files.SetContext(ctx)
+	return &s3BackupStore{files: files, bucket: pages, ctx: ctx, prefix: strings.Trim(strings.TrimSpace(prefix), "/")}, nil
 }
 
 // s3BackupBucketValid is a bucket name as S3 allows it: 3 to 63 lowercase
@@ -161,36 +170,43 @@ func (store *s3BackupStore) Stat(relative string) (scheduledBackupStoreEntry, er
 	if err = s3BackupError(err); !errors.Is(err, fs.ErrNotExist) {
 		return scheduledBackupStoreEntry{}, err
 	}
-	objects, err := store.objects(relative)
-	if err != nil {
-		return scheduledBackupStoreEntry{}, err
-	}
-	if len(objects) == 0 {
-		return scheduledBackupStoreEntry{}, fs.ErrNotExist
-	}
-	entry := scheduledBackupStoreEntry{Name: name, Dir: true}
-	for _, object := range objects {
+	entry, found := scheduledBackupStoreEntry{Name: name, Dir: true}, false
+	if err := store.eachObject(relative, func(object *blob.ListObject) error {
+		found = true
 		if object.ModTime.After(entry.Modified) {
 			entry.Modified = object.ModTime
 		}
+		return nil
+	}); err != nil {
+		return scheduledBackupStoreEntry{}, err
+	}
+	if !found {
+		return scheduledBackupStoreEntry{}, fs.ErrNotExist
 	}
 	return entry, nil
 }
 
-// objects lists every object under a prefix, with keys relative to it.
-func (store *s3BackupStore) objects(relative string) ([]*blob.ListObject, error) {
+// eachObject hands over each object under a prefix, its key relative to it,
+// as the listing's pages come: none is kept past its page.
+func (store *s3BackupStore) eachObject(relative string, object func(*blob.ListObject) error) error {
 	prefix := store.key(relative)
 	if prefix != "" {
 		prefix += "/"
 	}
-	listed, err := store.files.List(prefix)
-	if err != nil {
-		return nil, s3BackupError(err)
+	listing := store.bucket.List(&blob.ListOptions{Prefix: prefix})
+	for {
+		next, err := listing.Next(store.ctx)
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return s3BackupError(err)
+		}
+		next.Key = strings.TrimPrefix(next.Key, prefix)
+		if err := object(next); err != nil {
+			return err
+		}
 	}
-	for _, object := range listed {
-		object.Key = strings.TrimPrefix(object.Key, prefix)
-	}
-	return listed, nil
 }
 
 // Rename copies what is at from to to and then deletes it; a snapshot's
@@ -207,8 +223,12 @@ func (store *s3BackupStore) Rename(from, to string) error {
 		}
 		return s3BackupError(store.files.Delete(store.key(from)))
 	}
-	objects, err := store.objects(from)
-	if err != nil {
+	// A folder renamed is a snapshot's being written, of a few objects.
+	objects := []*blob.ListObject{}
+	if err := store.eachObject(from, func(object *blob.ListObject) error {
+		objects = append(objects, object)
+		return nil
+	}); err != nil {
 		return err
 	}
 	if len(objects) == 0 {
@@ -232,23 +252,18 @@ func s3BackupListLast(key string) bool {
 // List lists a prefix's own entries: its objects, and the prefixes one step
 // below it as folders.
 func (store *s3BackupStore) List(relative string) ([]scheduledBackupStoreEntry, error) {
-	objects, err := store.objects(relative)
-	if err != nil {
-		return nil, err
-	}
-	if len(objects) == 0 {
-		return nil, fs.ErrNotExist
-	}
 	folders := map[string]int{}
 	listed := []scheduledBackupStoreEntry{}
-	for _, object := range objects {
+	found := false
+	err := store.eachObject(relative, func(object *blob.ListObject) error {
+		found = true
 		first, rest, nested := strings.Cut(object.Key, "/")
 		if first == "" {
-			continue
+			return nil
 		}
 		if !nested || rest == "" {
 			listed = append(listed, scheduledBackupStoreEntry{Name: first, Size: object.Size, Modified: object.ModTime})
-			continue
+			return nil
 		}
 		index, seen := folders[first]
 		if !seen {
@@ -259,6 +274,13 @@ func (store *s3BackupStore) List(relative string) ([]scheduledBackupStoreEntry, 
 		if object.ModTime.After(listed[index].Modified) {
 			listed[index].Modified = object.ModTime
 		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, fs.ErrNotExist
 	}
 	return listed, nil
 }

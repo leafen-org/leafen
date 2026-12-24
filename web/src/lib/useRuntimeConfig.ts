@@ -7,8 +7,8 @@ import { fetchRuntimeConfig, subscribeRuntimeConfig } from "./runtimeConfigServi
 let shown: PublicRuntimeConfig | null = null;
 
 /**
- * The server's runtime settings for a screen that stays open — the sidebar's
- * workspace menu, say: read once, then again each time they are read anew
+ * The server's runtime settings for a screen that stays open — the start
+ * screen, say: read once, then again each time they are read anew
  * (refreshRuntimeConfig: an administrator's save, the server answering
  * again), so a setting saved shows in this window at once, not after a
  * reload; null until first read.

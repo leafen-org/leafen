@@ -37,12 +37,12 @@
 
 .selectBox:checked,
 .selectBox:indeterminate {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
 }
 /* Checked, the tick 1px in from the box's edge (styles.css --checkbox-tick). */
 .selectBox:checked:not(:indeterminate) {
-  background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
+  background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
 }
 
 .selectBox:indeterminate::after {

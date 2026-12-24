@@ -32,7 +32,7 @@ export type DatabaseToolbarCommands = {
    * sub-groups, docked at the side: a group's "그룹 편집하기" and an empty board's open them
    * at "그룹화".
    */
-  openViewSettings(screen?: "layout" | "properties" | "subitems" | "group" | "subGroup" | "filter", choosePagesIn?: boolean): void;
+  openViewSettings(screen?: "layout" | "properties" | "editProperties" | "subitems" | "group" | "subGroup" | "filter", choosePagesIn?: boolean): void;
   /** On a phone, opens the filter sheet at a property's filter: true when it did, the filter bar's to do otherwise. */
   openFilter?(propertyId: string): boolean;
   /** On a phone, keeps its open filters or sorts sheet to come back under the view settings opened next. */

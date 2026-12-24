@@ -101,8 +101,8 @@ func validateGraphMutationWithAllReferenceCachesMode(
 	for index := range operations {
 		operation := &operations[index]
 		operation.Kind = strings.TrimSpace(operation.Kind)
-		if graphOperationPayloadCount(*operation) != 1 {
-			return counts, graphOperationShapeRefusal(index, *operation)
+		if err := graphOperationShapeProblem(index, *operation); err != nil {
+			return counts, err
 		}
 		switch operation.Kind {
 		case graphOperationKindUpsertBlock:
@@ -301,21 +301,7 @@ func validateGraphMutationWithAllReferenceCachesMode(
 }
 
 func graphOperationPayloadCount(operation graphOperation) int {
-	count := 0
-	for _, present := range []bool{
-		operation.Block != nil, operation.Move != nil, operation.Deletion != nil,
-		operation.DataSource != nil, operation.DataSourceDeletion != nil,
-		operation.View != nil, operation.ViewDeletion != nil,
-		operation.Property != nil, operation.PropertyDeletion != nil,
-		operation.Row != nil, operation.RowDeletion != nil, operation.DateRestore != nil,
-		operation.DependencyBinding != nil, operation.DependencyEdge != nil,
-		operation.DependencyEdgeDeletion != nil,
-	} {
-		if present {
-			count++
-		}
-	}
-	return count
+	return len(graphOperationPayloadsHeld(operation))
 }
 
 func addGraphID(ids map[string]struct{}, id string) bool {
@@ -336,12 +322,12 @@ func normalizeGraphPosition(value string) (string, error) {
 
 func normalizeGraphBlock(block *graphBlock) error {
 	var err error
-	block.ID, err = graphIDField("id", block.ID)
+	block.ID, err = graphBlockIDField("id", block.ID)
 	if err != nil {
 		return err
 	}
 	if block.ParentID != nil {
-		parentID, err := graphIDField("parentId", *block.ParentID)
+		parentID, err := graphBlockIDField("parentId", *block.ParentID)
 		if err != nil {
 			return err
 		}
@@ -350,7 +336,7 @@ func normalizeGraphBlock(block *graphBlock) error {
 			return graphInputError(errorCodeGraphReferenceInvalid, "A block can't be its own parent.")
 		}
 	}
-	if err := graphOptionalIDField("afterId", &block.AfterID); err != nil {
+	if err := graphOptionalBlockIDField("afterId", &block.AfterID); err != nil {
 		return err
 	}
 	if block.AfterID != nil && *block.AfterID == block.ID {

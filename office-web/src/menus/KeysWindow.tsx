@@ -1,10 +1,10 @@
-// The shortcuts of an editor, as the original's Keyboard shortcuts window lays
-// them out: a search over them, a heading for each part, and each shortcut's
-// keys as keycaps. Its rows are the keys this editor answers: those its menus
-// show, and in the file the engine's own (engine-keys.json, made of the
-// command table) — the document is the engine's, as the user chose
-// (2026-12-12), so its keys are Word's, Excel's and PowerPoint's, not the
-// original's — each part a menu of the bar's, or Navigation and Comments.
+// The shortcuts of an editor, in the Keyboard shortcuts window: a search over
+// them, a heading for each part, and each shortcut's keys as keycaps. Its rows
+// are the keys this editor answers: those its menus show, and in the file the
+// engine's own (engine-keys.json, made of the command table) — the document is
+// the engine's, as the user chose (2026-12-12), so its keys are Word's, Excel's
+// and PowerPoint's — each part a menu of the bar's, or Navigation and Comments.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useMemo, useState } from "react";
 import { OpenInNewIcon, CloseIcon, SearchIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "../i18n";
@@ -26,8 +26,8 @@ const menus: Partial<Record<HomeKind, Menu[]>> = { document: wordMenus, spreadsh
 const engines: Partial<Record<HomeKind, keyof typeof engineKeys>> = { document: "docx", spreadsheets: "xlsx", presentation: "pptx" };
 type Row = { label: string; keys: string };
 
-/** Keys the browser or the computer takes before the page has them — a new tab, and on a Mac hiding, minimizing and quitting the browser —, so not told as a document's. */
-const taken = new Set(["Mod+T", "Mod+N", "Mod+W", ...(onMac ? ["Mod+H", "Mod+M", "Mod+Q"] : [])]);
+/** Keys the browser or the computer takes before the page has them — a new tab, and on a Mac hiding, minimizing and quitting the browser —, and one that does nothing there (sheets.ts), so not told as a document's. */
+const taken = new Set(["Mod+T", "Mod+N", "Mod+W", ...(onMac ? ["Mod+H", "Mod+M", "Mod+Q", "Ctrl+H"] : [])]);
 
 /** The same keys written either way (Cmd or Mod, the modifiers in any order) as one. */
 const same = (keys: string) => {
@@ -40,7 +40,7 @@ const same = (keys: string) => {
 const keyed = (lines: Line[]): { label: string; keys: string }[] =>
   lines.flatMap((line) => (line === "line" ? [] : [...(line.keys ? [{ label: line.text ?? t(line.label), keys: line.keys }] : []), ...keyed(linesOf(line.sub, nowhere))]));
 
-/** A key as its cap says it, as the original writes them: ⌘, Shift, Option, a letter. */
+/** A key as its cap says it: ⌘, Shift, Option, a letter. */
 const caps: Record<string, [mac: string, other: string]> = {
   Mod: ["⌘", "Ctrl"], Cmd: ["⌘", "Ctrl"], Ctrl: ["Ctrl", "Ctrl"], Alt: ["Option", "Alt"], Shift: ["Shift", "Shift"],
   Up: ["↑", "↑"], Down: ["↓", "↓"], Left: ["←", "←"], Right: ["→", "→"], PageUp: ["Pg-Up", "Pg-Up"], PageDown: ["Pg-Down", "Pg-Down"], Escape: ["Esc", "Esc"],
@@ -67,7 +67,7 @@ export function KeysWindow({ kind, onClose }: { kind: HomeKind; onClose: () => v
       const own = label === "menu.edit" ? [{ label: t("find.find"), keys: "Mod+F" }, { label: t("context.open"), keys: "Mod+Shift+\\" }]
         : label === "menu.view" && foldKeys ? [{ label: t("menu.hideMenus"), keys: foldKeys }] : [];
       put(label, [...(hangul ? [] : own), ...keyed(lines)]);
-      // The original's Navigation after Edit, and Comments after Insert.
+      // Navigation after Edit, and Comments after Insert.
       if (label === "menu.edit") put("keys.navigate", []);
       if (label === "menu.insert") put("keys.comments", []);
     }
@@ -75,7 +75,7 @@ export function KeysWindow({ kind, onClose }: { kind: HomeKind; onClose: () => v
     for (const command of engine ? engineKeys[engine] : []) {
       put(command.part, command.keys.map((keys) => ({ label: english ? command.en : command.ko, keys })));
     }
-    // One line for each name, its other keys after 'or', as the original's: Save ⌘S or Shift F12.
+    // One line for each name, its other keys after 'or': Save ⌘S or Shift F12.
     const joined = (rows: Row[]) => [...rows.reduce((lines, row) => lines.set(row.label, [...(lines.get(row.label) ?? []), row.keys]), new Map<string, string[]>())]
       .map(([label, keys]) => ({ label, keys }));
     return order.map((label) => ({ label, rows: joined(byPart.get(label) ?? []) })).filter(({ rows }) => rows.length);
@@ -111,9 +111,9 @@ export function KeysWindow({ kind, onClose }: { kind: HomeKind; onClose: () => v
                 </div>
               ))}
             </section>
-          )) : <p className="keys-none"><b>{query}</b>{t("keys.none")}</p>}
+          )) : <p className="keys-none">{sentencePlaces({ query: <b>{query}</b> }, (at) => t("keys.noneFor", at))}</p>}
         </div>
-        {/* As the original's window ends in a line to all its shortcuts in its help: Leafen's guide. */}
+        {/* The window ends in a line to all the shortcuts: Leafen's guide. */}
         <a className="keys-all" href={guide} target="_blank" rel="noreferrer noopener"><OpenInNewIcon size={18} />{t("keys.all")}</a>
       </div>
     </div>

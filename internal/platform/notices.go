@@ -18,14 +18,15 @@ import (
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What an app tells the people who use it: a notice from its worker
 // (leafen_notify) to the person it ran for or to others the app is open to,
 // in the app's name and never in Leafen's or a person's. Each is kept here,
 // counted on the app's card until its person opens the app, and goes by
-// push to the browsers and phones they turned push on in, through the
-// server's delivery. A person turns an app's notices off on the app's page.
+// push to the browsers they turned push on in and to the pages' phone app,
+// through the server's delivery. A person turns an app's notices off on the app's page.
 // An app says in its manifest that it sends them (notices: true), which its
 // administrator reads before installing it.
 
@@ -43,6 +44,10 @@ const (
 	noticesKept = 30 * 24 * time.Hour
 	// pushOutbox is the table its pushes wait in.
 	pushOutbox = "platform_push_outbox"
+	// pagesPhoneApp is the pages' phone app, as it names its service where it
+	// asks for pushes. The apps' notices go to it: they have no phone app of
+	// their own, and its start screen is where they are opened from.
+	pagesPhoneApp = "docs"
 )
 
 // noticed is the platform's outbox, once the server's delivery and the
@@ -69,8 +74,9 @@ func (service *Service) startNotices() {
 		return
 	}
 	service.notices.push = service.notices.server.PushOutbox(delivery.PushQueue{Store: openFile{service}, Table: pushOutbox,
-		Operation: "platform-push", Service: Name, Push: service.pushOf, Unread: service.unread})
+		Operation: "platform-push", Service: Name, PhoneApp: pagesPhoneApp, Push: service.pushOf, Unread: service.unread})
 	service.notices.server.Run(service.notices.push)
+	service.startMails(service.notices.server)
 }
 
 // records is platform.db as the server has it open now.
@@ -91,20 +97,34 @@ func (file openFile) RunInTransaction(fn func(delivery.Store) error) error {
 
 // noticeRequest is what a worker sends leafen_notify: whom (the person it
 // runs for without any), a title, what else it says, and what the app's
-// page is told to open (context.open) when they press it.
+// page is told to open (context.open) when they press it. In place of a
+// title and a text it names words of the app's (saidAsked), which each
+// person is told in the language they read.
 type noticeRequest struct {
 	People []string `json:"people"`
-	Title  string   `json:"title"`
-	Text   string   `json:"text"`
-	Open   string   `json:"open"`
+	saidAsked
+	Title string `json:"title"`
+	Text  string `json:"text"`
+	Open  string `json:"open"`
 }
 
 func (asked noticeRequest) check() error {
+	if asked.Say != "" {
+		if asked.Title != "" || asked.Text != "" {
+			return saysNo(reasonRequest, "a notice says words by their name (say), or a title and a text, not both")
+		}
+		if err := asked.saidAsked.check(); err != nil {
+			return err
+		}
+	}
 	switch {
+	case asked.Say != "":
 	case strings.TrimSpace(asked.Title) == "" || utf8.RuneCountInString(asked.Title) > maxNoticeTitle:
 		return fmt.Errorf("a notice has a title of 1–%d characters", maxNoticeTitle)
 	case utf8.RuneCountInString(asked.Text) > maxNoticeText:
 		return fmt.Errorf("a notice's text is at most %d characters", maxNoticeText)
+	}
+	switch {
 	case len(asked.Open) > maxNoticeOpen:
 		return fmt.Errorf("a notice's open is at most %d bytes", maxNoticeOpen)
 	case len(asked.People) > maxNoticePeople:
@@ -122,18 +142,28 @@ func (service *Service) notifier(app *installed, person account.Identity) appeng
 			return nil, errors.New(`leafen_notify takes {"people": ["…"], "title": "…", "text": "…", "open": "…"}`)
 		}
 		if !app.manifest.Notices {
+			if app.whole.Notices {
+				return nil, service.doorOpen(ctx, app, "notices")
+			}
 			return nil, errors.New("the manifest doesn't say the app sends notices (notices: true)")
 		}
 		if err := asked.check(); err != nil {
 			return nil, err
 		}
 		people := asked.People
-		if len(people) == 0 {
+		// A list that came out empty is no one to a call that says words by
+		// their name; the rest go on telling the person the run is for.
+		if people == nil || len(people) == 0 && asked.Say == "" {
 			people = []string{person.UserID}
 		}
+		// Read for each before any is told: words the app hasn't tell no one.
+		said, err := service.inLanguages(ctx, app, asked, people)
+		if err != nil {
+			return nil, err
+		}
 		told, left := []string{}, map[string]string{}
-		for _, each := range people {
-			why, err := service.notify(ctx, app, each, asked)
+		for index, each := range people {
+			why, err := service.notify(ctx, app, each, said[index])
 			switch {
 			case err != nil:
 				return nil, err
@@ -147,9 +177,48 @@ func (service *Service) notifier(app *installed, person account.Identity) appeng
 	}
 }
 
+// inLanguages is a notice as each of some people is told it: as it was
+// written, or where it names words of the app's (say), those in the language
+// they read — "title" and "text" of the table at that name in ui/locales.
+// What a value makes longer than a notice holds is cut.
+func (service *Service) inLanguages(ctx context.Context, app *installed, asked noticeRequest, people []string) ([]noticeRequest, error) {
+	read, said := map[string]noticeRequest{}, make([]noticeRequest, 0, len(people))
+	for _, each := range people {
+		if asked.Say == "" {
+			said = append(said, asked)
+			continue
+		}
+		language := service.language(ctx, each)
+		notice, done := read[language]
+		if !done {
+			words, _, err := service.said(ctx, app, language, asked.saidAsked, "", "title", "text")
+			if err != nil {
+				return nil, err
+			}
+			notice = asked
+			notice.Title, notice.Text = cutTo(oneLine(words["title"]), maxNoticeTitle), cutTo(words["text"], maxNoticeText)
+			if notice.Title == "" {
+				return nil, saysNo(reasonRequest, "%s.title says nothing", asked.Say)
+			}
+			read[language] = notice
+		}
+		said = append(said, notice)
+	}
+	return said, nil
+}
+
+// cutTo is a text of at most so many characters, one cut ending in "…".
+func cutTo(text string, most int) string {
+	letters := []rune(strings.TrimSpace(text))
+	if len(letters) <= most {
+		return string(letters)
+	}
+	return strings.TrimSpace(string(letters[:most-1])) + "…"
+}
+
 // standing is the host function leafen_people: which of some people may use
 // the app now, as leafen_notify tells them apart, with nothing sent. It
-// answers of the ids an app has, and names no one.
+// answers of the ids an app has, and names no one: named does, where asked.
 func (service *Service) standing(app *installed) appengine.HostFunc {
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		asked := struct {
@@ -158,16 +227,25 @@ func (service *Service) standing(app *installed) appengine.HostFunc {
 		if json.Unmarshal(payload, &asked) != nil || len(asked.People) > maxStandingPeople {
 			return nil, fmt.Errorf(`leafen_people takes {"people": ["…"]}, at most %d`, maxStandingPeople)
 		}
-		may := make(map[string]bool, len(asked.People))
-		for _, each := range asked.People {
-			reached, err := service.reaches(ctx, app, each)
-			if err != nil {
-				return nil, err
-			}
-			may[each] = reached
+		may, err := service.reachesAmong(ctx, app, asked.People)
+		if err != nil {
+			return nil, err
 		}
 		return json.Marshal(map[string]any{"may": may})
 	}
+}
+
+// reachesAmong is reaches of each of some people.
+func (service *Service) reachesAmong(ctx context.Context, app *installed, people []string) (map[string]bool, error) {
+	may := make(map[string]bool, len(people))
+	for _, each := range people {
+		reached, err := service.reaches(ctx, app, each)
+		if err != nil {
+			return nil, err
+		}
+		may[each] = reached
+	}
+	return may, nil
 }
 
 // reaches says whether a person may use an app now: it is open to them, and
@@ -189,14 +267,18 @@ func (service *Service) notify(ctx context.Context, app *installed, userID strin
 	if reached, err := service.reaches(ctx, app, userID); err != nil || !reached {
 		return "not_given", err
 	}
-	db, id, now := service.records(), actorID(app.manifest.ID), time.Now()
+	db, id, now := service.records(), actorID(app.manifest.ID), appNow()
 	off, sent := false, 0
 	if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM notices_off WHERE app_id = ? AND user_id = ?),
-		(SELECT COUNT(*) FROM notices WHERE app_id = ? AND user_id = ? AND at >= ?)`, id, userID, id, userID, stamp(now.Add(-time.Hour))).Scan(&off, &sent); err != nil {
+		(SELECT COUNT(*) FROM notices WHERE app_id = ? AND user_id = ? AND at >= ? AND substr(id, 1, ?) <> ?)`, id, userID, id, userID, stamp(now.Add(-time.Hour)),
+		len(guestNotice), guestNotice).Scan(&off, &sent); err != nil {
 		return "", err
 	}
 	if off {
 		return "turned_off", nil
+	}
+	if byGuestsRun(ctx) {
+		return service.tellOfGuest(ctx, id, userID, asked, now)
 	}
 	if sent >= maxNoticesHour {
 		return "too_many", nil
@@ -215,8 +297,8 @@ func (service *Service) notify(ctx context.Context, app *installed, userID strin
 }
 
 // queuePush queues a notice's push for a person with a device that takes
-// one; the notice itself is kept all the same.
-func (service *Service) queuePush(ctx context.Context, notice, userID string, now time.Time) {
+// one, to go as it is due; the notice itself is kept all the same.
+func (service *Service) queuePush(ctx context.Context, notice, userID string, due time.Time) {
 	service.notices.mu.Lock()
 	push := service.notices.push
 	service.notices.mu.Unlock()
@@ -226,11 +308,13 @@ func (service *Service) queuePush(ctx context.Context, notice, userID string, no
 	if has, err := push.Subscribed(ctx, nil, userID); err != nil || !has {
 		return
 	}
-	_ = push.Queue(ctx, nil, now.UnixMilli(), delivery.Queued{ID: notice, Place: Name, UserID: userID, Due: now.UnixMilli()})
+	// The line of pushes goes by the wall's clock.
+	at := time.Now()
+	_ = push.Queue(ctx, nil, at.UnixMilli(), delivery.Queued{ID: notice, Place: Name, UserID: userID, Due: at.Add(max(due.Sub(appNow()), 0)).UnixMilli()})
 }
 
 // oneLine is a text on one line, as a title is shown.
-func oneLine(text string) string { return strings.Join(strings.Fields(text), " ") }
+func oneLine(text string) string { return meant.OneLine(text, len(text)) }
 
 // pushOf is the push a notice becomes as it falls due; none for one seen
 // meanwhile, or of an app no longer there or open to its person.
@@ -250,7 +334,7 @@ func (service *Service) pushOf(ctx context.Context, item delivery.Queued, _ time
 	}
 	// The app's name first: the notice is the app's, not Leafen's.
 	name := app.manifest.NameIn(service.language(ctx, item.UserID))
-	return delivery.Push{Title: name + " · " + title, Body: text, URL: appLink(app.manifest.Slug, open), Tag: "app-" + item.ID}, true, nil
+	return delivery.Push{Title: name + " · " + service.withFolded(ctx, appID, item.UserID, item.ID, title), Body: text, URL: appLink(app.manifest.Slug, open), Tag: "app-" + item.ID}, true, nil
 }
 
 // appLink is an app's page, told what to open.
@@ -309,7 +393,7 @@ func (service *Service) seeNotices(response http.ResponseWriter, request *http.R
 		return
 	}
 	if _, err := service.records().ExecContext(request.Context(), `UPDATE notices SET seen_at = ? WHERE app_id = ? AND user_id = ? AND seen_at = ''`,
-		stamp(time.Now()), actorID(app.manifest.ID), identity.UserID); err != nil {
+		stamp(appNow()), actorID(app.manifest.ID), identity.UserID); err != nil {
 		refuse(response, http.StatusInternalServerError, "notices_unread", "The notices weren't marked seen.")
 		return
 	}

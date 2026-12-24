@@ -46,11 +46,11 @@ type organizationAuditFilter struct {
 }
 
 // organizationAuditActorNameSQL is who did an audited thing, by name; what an
-// identity provider sent through SCIM, which no person did, is "SCIM", as
-// the log shows it.
+// identity provider sent through SCIM is "SCIM", as the log shows it, and
+// what an update did "Leafen": no person did either.
 var organizationAuditActorNameSQL = `COALESCE((SELECT ` + accountNameSQL("person") + `
 		FROM {{users}} [[person]] WHERE [[person]].[[id]] = {{leafen_organization_audit_events}}.[[actor_id]]),
-	CASE WHEN {{leafen_organization_audit_events}}.[[actor_id]] = 'scim' THEN 'SCIM' END, '')`
+	CASE WHEN {{leafen_organization_audit_events}}.[[actor_id]] = 'scim' THEN 'SCIM' WHEN {{leafen_organization_audit_events}}.[[actor_id]] = '` + leafenSystemAuthorID + `' THEN 'Leafen' END, '')`
 
 type storedOrganizationAuditEvent struct {
 	ID             string `db:"id"`

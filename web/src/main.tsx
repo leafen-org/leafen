@@ -3,6 +3,8 @@ import "@/lib/packagedPageFrames";
 import "@/lib/fetchDeadlineInstall";
 // Tab named as Tab in every engine (shared-web tabKeyNamed.ts).
 import "../../shared-web/src/tabKeyNamed";
+// What is typed goes where it is written, never into a frame that takes the focus (shared-web typingKept.ts).
+import "../../shared-web/src/typingKept";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { announce } from "react-aria/private/live-announcer/LiveAnnouncer";
@@ -15,8 +17,7 @@ import { ProductLoadingScreen } from "@/components/loading/ProductLoadingScreen"
 import { ServerKeyChangedScreen } from "@/components/loading/ServerKeyChangedScreen";
 import { StartupRecoveryScreen } from "@/components/loading/StartupRecoveryScreen";
 import { loadSession, signInsRead } from "@/lib/authSessionStore";
-import { loadAuthenticatedSession } from "@/components/auth/authenticatedModules";
-import { takeAddressHandoff } from "@/lib/addressHandoff";
+import { startAppAhead } from "@/components/apps/startAppAhead";
 import { initI18n } from "@/i18n";
 import { AppLocale } from "@/lib/appLocale";
 import { startLocalBundleFreshnessWatch } from "@/lib/devBundleFreshness";
@@ -43,6 +44,7 @@ import { watchFocusThroughWaits } from "@/lib/focusThroughWaits";
 import { watchPressesBehindHeldTyping } from "@/lib/pressBehindHeldTyping";
 import { tellHomeGround } from "@/lib/windowTab";
 import { watchSwitchTurns } from "@/lib/switchTurns";
+import { scrollWindowScreensByKeys } from "@/lib/windowScreenKeys";
 import { watchWebKitPressFocus } from "@/lib/webkitPressFocus";
 import { followDesktopMenuKeys } from "@/lib/desktopMenuKeys";
 import { settleViewportKeys } from "@/lib/iosViewport";
@@ -62,7 +64,7 @@ import { applyTheme, followThemeChanges, getThemePref } from "@/lib/theme";
 import { markScreenKind } from "@/lib/screenKind";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { startPublicEntry } from "@/components/publicEntryScreens";
-import App from "./App";
+import App, { preloadSignedIn } from "./App";
 import "./app/typography.css";
 import "./app/globals.css";
 import "./app/dateDays.css";
@@ -81,6 +83,7 @@ import "./app/fieldRefusal.css";
 import "./app/pageFind.css";
 import "./app/titleChosen.css";
 import "./app/grounds.css";
+import "../../shared-web/src/fieldWords.css";
 import "./styles.css";
 import "./app/print.css";
 
@@ -157,6 +160,14 @@ followKeychainPrompt(() => {
   void initI18n(appWindowAccount()).then(render, render);
 });
 
+// The signed-in code is waited for before the app first draws while the page's own loading screen shows nothing yet
+// (index.html boot-reveal), and at least as long as React would keep the app's own up once drawn.
+const BOOT_SCREEN_UNSEEN_MS = 1_000;
+const LEAST_WAITED_MS = 300;
+const codeWaited = () => new Promise<void>((done) => {
+  window.setTimeout(done, Math.max(LEAST_WAITED_MS, BOOT_SCREEN_UNSEEN_MS - performance.now()));
+});
+
 // The packaged client's page first finds its server, saying so while the
 // app's own server starts; the sign-in it keeps is that server's.
 function boot() {
@@ -170,12 +181,14 @@ function boot() {
   absorbAppComputerMark();
   absorbRemoteSignOutAddress();
   forwardOldPageAddress();
+  // An app's address is asked for by the sign-in the page's storage has, not once the disk has answered too.
+  if (!signOutAhead()) startAppAhead(loadSession());
   // The sign-ins this browser holds come first, as the disk has them where the
-  // page's storage lost them (signInsOnDisk.ts); then a sign-in carried over
-  // from the server's earlier address; then the account another server's page
-  // asked this one to open in, or to sign out of, becomes the one used here.
+  // page's storage lost them (signInsOnDisk.ts); then the account another
+  // server's page asked this one to open in, or to sign out of, becomes the
+  // one used here.
   // A page that comes up to sign out waits for the disk's whole answer.
-  void signInsRead(signOutAhead()).then(takeAddressHandoff).then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
+  void signInsRead(signOutAhead()).then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
     const initialSession = loadSession();
     // Another server's page asking this one to sign out finds nobody signed
     // in here: nothing to end, so it goes straight back (a signed-in page
@@ -185,14 +198,18 @@ function boot() {
       <StrictMode><App initialSession={initialSession} /></StrictMode>,
     );
     rememberAppWindowAccount(initialSession?.user.id);
-    void initI18n(initialSession?.user.id ?? "").then(renderApp, renderApp);
+    const words = initI18n(initialSession?.user.id ?? "");
     // Signed in, the product's code is asked for right behind the words the
     // first screen is drawn in, not once they have come: after the English
     // words stopped bringing the reading view with them (start-chunks.mjs),
     // a database page's rows showed 0.5 s later over an 11 Mbps link, and the
     // product came 0.2 s later from this device's copy (2026-11-29). Asked
-    // after the words, it doesn't hold up the loading screen they draw.
-    if (initialSession) void loadAuthenticatedSession().catch(() => undefined);
+    // after the words, it doesn't hold up the loading screen they draw but
+    // for a moment (codeWaited): from this device's copy it comes sooner, and
+    // the first drawing is the screen itself.
+    const code = initialSession ? Promise.race([preloadSignedIn(`${window.location.pathname}${window.location.search}`), codeWaited()]).catch(() => undefined) : null;
+    void words.catch(() => undefined).then(() => code).then(renderApp);
+    if (initialSession) startAppAhead(initialSession);
     // Signed out, a public address's screen and its page's first read are asked for the same way (publicEntryScreens.ts).
     else startPublicEntry(window.location.pathname);
   });
@@ -293,6 +310,7 @@ watchPointerMoves();
 watchTypingFade();
 watchFocusThroughWaits();
 watchSwitchTurns();
+scrollWindowScreensByKeys();
 watchWebKitPressFocus();
 followDesktopMenuKeys();
 settleViewportKeys();

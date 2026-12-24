@@ -18,15 +18,16 @@ type activityReader struct {
 	folder string // the folder whose history is read through its drive's
 	item   *file  // the one item whose history is read: a change to its folders' sharing is told as its own
 	inside map[string]bool
+	then   *sharingThen         // what sharing the items had at the time of an action
 	names  map[string][2]string // people's names and addresses, by their IDs
 	drives map[string]bool      // whether an item is a shared drive's top folder, by its ID
 }
 
 // shows says whether an action shows to the person: one on an item they may
 // read now; one done in a folder they read on an item that left it since, its
-// leaving too, as the original's folder goes on telling them (leftFolder); and
-// one on an item gone for good when they did it, or it was in a drive or a
-// folder they may read.
+// leaving too, as its folder goes on telling them (leftFolder); and one on an
+// item gone for good when they did it, or it was in a drive or a folder they
+// may read.
 func (reader *activityReader) shows(ctx context.Context, row done) (bool, error) {
 	if reader.folder != "" {
 		in, err := reader.within(ctx, row.fileID)
@@ -96,17 +97,8 @@ func leftBy(row done) string {
 	if row.action != "move" {
 		return ""
 	}
-	var detail struct {
-		Removed []struct {
-			DriveItem struct {
-				Name string `json:"name"`
-			} `json:"driveItem"`
-		} `json:"removedParents"`
-	}
-	if json.Unmarshal([]byte(row.text), &detail) != nil || len(detail.Removed) == 0 {
-		return ""
-	}
-	return strings.TrimPrefix(detail.Removed[0].DriveItem.Name, "items/")
+	from, _ := foldersMoved(row.text, "")
+	return from
 }
 
 // within says whether an item is the folder read, or in it.
@@ -136,9 +128,9 @@ func (reader *activityReader) within(ctx context.Context, id string) (bool, erro
 }
 
 // resource is one action as Google's Drive Activity API gives it, nil where
-// all it tells is kept from the person. Beside Google's fields an item names
-// the folder it was in, when the person may see it, and a permission the
-// person it is for, so a history reads without asking for each.
+// all it tells is kept from the person. Beside the API's fields an item names
+// the folder it was in, when the person may see it, and a permission the person
+// it is for, so a history reads without asking for each.
 func (reader *activityReader) resource(ctx context.Context, row done) (*driveActivityWire, error) {
 	detail := map[string]any{}
 	_ = json.Unmarshal([]byte(row.text), &detail)
@@ -155,10 +147,20 @@ func (reader *activityReader) resource(ctx context.Context, row done) (*driveAct
 		return nil, err
 	}
 	item := activityItemWire{Name: "items/" + row.fileID, Title: row.title, MimeType: row.mimeType}
-	// A folder's sharing changed is the item's changed too, as Google tells it
-	// in the item's history: on the item, naming the folder it came from.
+	// A folder's sharing changed is the item's changed too, told in the item's
+	// history: on the item, naming the folder it came from.
 	inherited := reader.item != nil && row.fileID != reader.item.ID
 	if inherited {
+		// Told by what it did to the item, not where it did nothing to it.
+		change, ok, err := reader.then.changeOn(ctx, row, detail)
+		if err != nil || !ok {
+			return nil, err
+		}
+		before, after, err := reader.then.did(ctx, change, reader.item.ID)
+		if err != nil || before == after {
+			return nil, err
+		}
+		detail = asChange(detail, before, after)
 		detail["leafenInherited"] = item
 		item = activityItemWire{Name: "items/" + reader.item.ID, Title: reader.item.Name, MimeType: reader.item.MimeType}
 	}
@@ -182,7 +184,8 @@ func (reader *activityReader) resource(ctx context.Context, row done) (*driveAct
 	}
 	act := map[string]any{row.action: detail}
 	shown := &driveActivityWire{PrimaryActionDetail: act, Actions: []activityActionWire{{Detail: act}}, Targets: []activityTargetWire{target}, Timestamp: row.time}
-	// What the drive did itself has no one who did it, as Google names its system.
+	// What the drive did itself has no one who did it: the Drive Activity API's
+	// system.
 	if row.actor.String == "" {
 		shown.Actors = []activityActorWire{{System: map[string]any{}}}
 		return shown, nil
@@ -305,9 +308,14 @@ func (reader *activityReader) opens(ctx context.Context, row done, named any, wi
 }
 
 // nameIn writes the name and the address of the person a permission is for
-// beside who they are.
+// beside who they are, and a group's name beside the group.
 func (reader *activityReader) nameIn(ctx context.Context, permission any) error {
 	entry, _ := permission.(map[string]any)
+	if group, ok := entry["group"].(map[string]any); ok {
+		id, _ := group["name"].(string)
+		group["title"] = reader.api.companyGroupName(ctx, strings.TrimPrefix(id, "groups/"))
+		return nil
+	}
 	who, _ := entry["user"].(map[string]any)
 	known, _ := who["knownUser"].(map[string]any)
 	name, _ := known["personName"].(string)

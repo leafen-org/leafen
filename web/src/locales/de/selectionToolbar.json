@@ -5,27 +5,27 @@
   "turnInto": {
     "label": "Umwandeln in",
     "currentText": "Normaler Text",
-    "multipleTypes": "Mehrere Typen",
+    "multipleTypes": "Gemischte Typen",
     "options": {
       "text": "Text",
       "heading1": "Überschrift 1",
       "heading2": "Überschrift 2",
       "heading3": "Überschrift 3",
       "heading4": "Überschrift 4",
-      "toDoList": "To-Do-Liste",
-      "bulletedList": "Aufzählung",
+      "toDoList": "To-do-Liste",
+      "bulletedList": "Aufzählungsliste",
       "numberedList": "Nummerierte Liste",
       "toggleList": "Aufklappbare Liste",
       "quote": "Zitat",
-      "callout": "Hervorhebung",
+      "callout": "Hinweisbox",
       "code": "Code"
     }
   },
   "marks": {
     "bold": "Fett",
     "italic": "Kursiv",
-    "underline": "Unterstreichen",
-    "strikethrough": "Durchstreichen",
+    "underline": "Unterstrichen",
+    "strikethrough": "Durchgestrichen",
     "code": "Code",
     "link": "Link",
     "equation": "Gleichung"
@@ -34,16 +34,16 @@
     "color": "Textfarbe",
     "bold": "Fett",
     "italic": "Kursiv setzen",
-    "underline": "Unterstreichen",
+    "underline": "Unterstrichen",
     "link": "Link hinzufügen",
     "strikethrough": "Durchstreichen",
     "code": "Als Code markieren",
-    "equation": "Als Gleichung kennzeichnen",
+    "equation": "Als Gleichung markieren",
     "reaction": "Auf ausgewählten Text reagieren",
-    "suggest": "Vorschläge aktivieren"
+    "suggest": "Änderungen vorschlagen"
   },
   "comment": {
-    "label": "Kommentar"
+    "label": "Kommentieren"
   },
   "reaction": "Reaktion hinzufügen",
   "colorButton": {
@@ -66,36 +66,36 @@
     },
     "background": {
       "heading": "Hintergrundfarbe",
-      "gray": "Grau",
-      "brown": "Braun",
-      "orange": "Orange",
-      "yellow": "Gelb",
-      "green": "Grün",
-      "blue": "Blau",
-      "purple": "Lila",
-      "pink": "Rosa",
-      "red": "Rot",
-      "default": "Standard"
+      "gray": "Grauer Hintergrund",
+      "brown": "Brauner Hintergrund",
+      "orange": "Oranger Hintergrund",
+      "yellow": "Gelber Hintergrund",
+      "green": "Grüner Hintergrund",
+      "blue": "Blauer Hintergrund",
+      "purple": "Lila Hintergrund",
+      "pink": "Rosa Hintergrund",
+      "red": "Roter Hintergrund",
+      "default": "Standardhintergrund"
     },
-    "recent": "Frühere"
+    "recent": "Zuletzt verwendet"
   },
   "linkEditor": {
     "ariaLabel": "Link bearbeiten",
-    "placeholder": "Link einfügen oder Seiten durchsuchen",
+    "placeholder": "Link einfügen oder Seiten suchen",
     "urlAriaLabel": "Link-URL",
     "open": "Link öffnen",
     "copy": "Link kopieren",
     "copied": "Kopiert",
-    "copiedLink": "Link wurde in die Zwischenablage kopiert",
+    "copiedLink": "Link kopiert",
     "remove": "Entfernen",
-    "recentPages": "Neueste Seiten",
-    "fullAddress": "Gib eine vollständige URL zur Verlinkung ein",
+    "recentPages": "Letzte Seiten",
+    "fullAddress": "Gib eine vollständige URL zum Verlinken ein",
     "edit": "Bearbeiten",
     "pageOrUrl": "Seite oder URL",
-    "editPlaceholder": "Link bearbeiten oder Seiten durchsuchen",
-    "title": "Link-Titel",
+    "editPlaceholder": "Link bearbeiten oder Seiten suchen",
+    "title": "Linktitel",
     "removeLink": "Link entfernen",
-    "webPageLink": "Mit Webseite verlinken"
+    "webPageLink": "Link zu einer Webseite"
   },
   "clearFormatting": "Formatierung löschen",
   "more": "Mehr",

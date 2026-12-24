@@ -322,8 +322,8 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 			FieldAnchored: fieldAnchored[row.ID], AnchorUnmentioned: unmentioned[row.ID], AnchorBlockID: lineAnchors[row.ID],
 			ViewBlock: row.ViewBlock, DatabaseContainerID: row.DatabaseContainerID,
 			DatabaseBlockID: row.DatabaseBlockID,
-			HasContent:      boolPointer(row.HasContent),
-			CreatedBy:       row.CreatedBy, LastEditedBy: row.LastEditedBy,
+			HasContent:      boolPointer(row.HasContent), HoldsNothing: trashedPageHoldsNothing(app, row.ID, row.HoldsNothing),
+			CreatedBy: row.CreatedBy, LastEditedBy: row.LastEditedBy,
 			CreatedAt: row.Created, UpdatedAt: row.UpdatedAt, WikiRevision: row.WikiRevision,
 			VerifiedAt: row.VerifiedAt, VerifiedBy: row.VerifiedBy, VerificationExpiresAt: row.VerificationExpiresAt,
 		}
@@ -450,7 +450,8 @@ var bootstrapPageColumnsSQL = `[[page]].[[id]], [[page]].[[workspace]], [[page]]
 			` + viewBlockDatabasePageSQL + ` AS [[view_block]],
 			` + fullPageDatabaseContainerSQL + ` AS [[database_container_id]],
 			` + fullPageDatabaseBlockSQL + ` AS [[database_block_id]],
-			` + pageHasContentSQL + ` AS [[has_content]]`
+			` + pageHasContentSQL + ` AS [[has_content]],
+			` + trashedPageHoldsNothingSQL + ` AS [[holds_nothing]]`
 
 // bootstrapPageCompleteSQL holds back a page that a duplication is still
 // making.

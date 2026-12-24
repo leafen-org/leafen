@@ -80,12 +80,13 @@ func setAppSecret(app core.App, install storedAppInstall, manifest appManifest, 
 	if _, declared := appDeclaredSecrets(manifest)[name]; !declared {
 		return refuse(errAppInputInvalid, "the app declares no secret named %q", name)
 	}
+	was := pluginHas(app, appSecretsTable, dbx.HashExp{"install_id": install.ID, "name": name})
 	if value == "" {
 		return app.RunInTransaction(func(tx core.App) error {
 			if _, err := tx.DB().Delete(appSecretsTable, dbx.HashExp{"install_id": install.ID, "name": name}).Execute(); err != nil {
 				return err
 			}
-			return recordAppAudit(tx, install, "secret-clear", actorID, map[string]any{"name": name})
+			return recordAppAudit(tx, install, "secret-clear", actorID, map[string]any{"name": name, "was": was})
 		})
 	}
 	if len(value) > appSecretMaxBytes {
@@ -110,7 +111,7 @@ func setAppSecret(app core.App, install storedAppInstall, manifest appManifest, 
 		}).Execute(); err != nil {
 			return err
 		}
-		return recordAppAudit(tx, install, "secret-set", actorID, map[string]any{"name": name})
+		return recordAppAudit(tx, install, "secret-set", actorID, map[string]any{"name": name, "was": was})
 	})
 }
 
@@ -139,16 +140,16 @@ func appSecretValues(app core.App, installID string) (map[string]string, error) 
 // app and choose who uses it (app_platform_install_policy.go).
 
 func loadAppPlatformSettings(app core.App) (appPlatformSettingsWire, error) {
-	var strict, homeScreenOff, unsignedOff int
+	var strict, homeScreenOff, unsignedOff, autoUpdateOff int
 	var maxPackageBytes int64
 	err := app.DB().NewQuery(`SELECT [[strict_network]], [[home_screen_off]], [[unsigned_off]],
-		[[max_package_bytes]] FROM {{leafen_app_platform_settings}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": appPlatformSettingsRow}).
-		Row(&strict, &homeScreenOff, &unsignedOff, &maxPackageBytes)
+		[[max_package_bytes]], [[auto_update_off]] FROM {{leafen_app_platform_settings}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": appPlatformSettingsRow}).Row(&strict, &homeScreenOff, &unsignedOff, &maxPackageBytes, &autoUpdateOff)
 	if errors.Is(err, sql.ErrNoRows) {
 		return appPlatformSettingsWire{}, nil
 	}
 	return appPlatformSettingsWire{StrictNetwork: strict == 1, HomeScreenAppsOff: homeScreenOff == 1,
-		UnsignedAppsOff: unsignedOff == 1, MaxPackageBytes: maxPackageBytes}, err
+		UnsignedAppsOff: unsignedOff == 1, MaxPackageBytes: maxPackageBytes, AutoUpdateOff: autoUpdateOff == 1}, err
 }
 
 func saveAppPlatformSettings(app core.App, settings appPlatformSettingsWire, actorID string) error {
@@ -163,14 +164,15 @@ func saveAppPlatformSettings(app core.App, settings appPlatformSettingsWire, act
 		return refuse(errAppInputInvalid, "maxPackageBytes is 0 for the most Leafen takes, or from %d to %d", int64(appPackageMinLimitBytes), int64(appPackageMaxBytes))
 	}
 	_, err := app.DB().NewQuery(`INSERT INTO {{leafen_app_platform_settings}} ([[id]], [[strict_network]], [[home_screen_off]],
-			[[unsigned_off]], [[max_package_bytes]], [[updated_by]], [[updated_at]])
-		VALUES ({:id}, {:strict}, {:homeScreenOff}, {:unsignedOff}, {:maxPackageBytes}, {:actor}, {:now})
+			[[unsigned_off]], [[max_package_bytes]], [[auto_update_off]], [[updated_by]], [[updated_at]])
+		VALUES ({:id}, {:strict}, {:homeScreenOff}, {:unsignedOff}, {:maxPackageBytes}, {:autoUpdateOff}, {:actor}, {:now})
 		ON CONFLICT ([[id]]) DO UPDATE SET [[strict_network]] = excluded.[[strict_network]], [[home_screen_off]] = excluded.[[home_screen_off]],
 			[[unsigned_off]] = excluded.[[unsigned_off]],
-			[[max_package_bytes]] = excluded.[[max_package_bytes]],
+			[[max_package_bytes]] = excluded.[[max_package_bytes]], [[auto_update_off]] = excluded.[[auto_update_off]],
 			[[updated_by]] = excluded.[[updated_by]], [[updated_at]] = excluded.[[updated_at]]`).Bind(dbx.Params{
 		"id": appPlatformSettingsRow, "strict": flag(settings.StrictNetwork), "homeScreenOff": flag(settings.HomeScreenAppsOff),
 		"unsignedOff":     flag(settings.UnsignedAppsOff),
+		"autoUpdateOff":   flag(settings.AutoUpdateOff),
 		"maxPackageBytes": settings.MaxPackageBytes, "actor": actorID, "now": time.Now().UnixMilli(),
 	}).Execute()
 	return err

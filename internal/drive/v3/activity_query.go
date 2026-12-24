@@ -48,10 +48,9 @@ type history struct {
 	inside []string
 	places []string
 	folder string
-	// For one item, as Google's: the folders its sharing comes from and
-	// since when it has been in them, their sharing's changes told as its own.
-	ancestors []string
-	entered   string
+	// For one item: the folders its sharing has come from and when, their
+	// sharing's changes meanwhile told as its own.
+	held []held
 }
 
 // insideMost is how many items a history is read through themselves: past
@@ -67,15 +66,15 @@ const (
 )
 
 // historyOf is the history a query asks: an item's, a folder's, or with
-// neither named My Drive's, Google's default.
+// neither named My Drive's, the Drive Activity API's default.
 func (api *API) historyOf(ctx context.Context, person member, wanted activityQueryWire, folder string) (history, error) {
 	db := api.store.DB()
 	if wanted.Everywhere {
 		return api.everywhere(ctx, person)
 	}
 	if wanted.ItemName != "" {
-		ancestors, entered, err := inheritedFrom(ctx, db, folder)
-		return history{item: folder, ancestors: ancestors, entered: entered}, err
+		held, err := heldBy(ctx, db, folder)
+		return history{item: folder, held: held}, err
 	}
 	top, err := topOf(ctx, db, folder)
 	if err != nil || top == folder {
@@ -87,25 +86,6 @@ func (api *API) historyOf(ctx context.Context, person member, wanted activityQue
 		return history{inside: inside}, err
 	}
 	return history{places: []string{top}, folder: folder}, nil
-}
-
-// inheritedFrom is where an item's sharing comes from above: its folders up
-// to the first that keeps its own (limited access), none for an item that
-// keeps its own — and since when it has been in them: its last move, or its
-// making.
-func inheritedFrom(ctx context.Context, q querier, id string) ([]string, string, error) {
-	ancestors, err := idsOf(ctx, q, `WITH RECURSIVE up(id, parent, cut, depth) AS (
-		SELECT id, parent_id, inherited_permissions_disabled, 0 FROM files WHERE id = ?
-		UNION ALL SELECT f.id, f.parent_id, f.inherited_permissions_disabled, up.depth + 1 FROM up JOIN files f ON f.id = up.parent
-		WHERE up.cut = 0 AND up.depth < ?)
-		SELECT id FROM up WHERE depth > 0`, id, maxDepth)
-	if err != nil || len(ancestors) == 0 {
-		return nil, "", err
-	}
-	var entered sql.NullString
-	err = q.QueryRowContext(ctx, `SELECT MAX(t) FROM (SELECT created_time AS t FROM files WHERE id = ?
-		UNION ALL SELECT time FROM activities WHERE file_id = ? AND action = 'move')`, id, id).Scan(&entered)
-	return ancestors, entered.String, err
 }
 
 // everywhere is the history of what the person may see: their My Drive's,
@@ -172,9 +152,14 @@ func (past history) window(ctx context.Context, q querier, filter activityFilter
 		}
 		return stamps, rows.Err()
 	}
-	if past.item != "" && len(past.ancestors) > 0 {
-		return read("", "id", `SELECT id, time FROM activities WHERE (file_id = ? OR file_id IN (SELECT value FROM json_each(?))
-			AND action = 'permissionChange' AND time > ?)`, past.item, listed(past.ancestors), past.entered)
+	if past.item != "" && len(past.held) > 0 {
+		held, err := json.Marshal(past.held)
+		if err != nil {
+			return nil, err
+		}
+		return read("", "id", `WITH held(folder, since, until) AS (SELECT value ->> 'folder', value ->> 'from', value ->> 'until' FROM json_each(?))
+			SELECT id, time FROM activities WHERE (file_id = ? OR file_id IN (SELECT folder FROM held) AND action = 'permissionChange'
+				AND EXISTS (SELECT 1 FROM held h WHERE h.folder = file_id AND time > h.since AND (h.until = '' OR time <= h.until)))`, string(held), past.item)
 	}
 	if past.item != "" {
 		return read("", "id", `SELECT id, time FROM activities WHERE file_id = ?`, past.item)
@@ -300,25 +285,27 @@ func (api *API) queryActivity(response http.ResponseWriter, request *http.Reques
 	}
 	past, err := api.historyOf(ctx, person, wanted, scoped)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
-	reader := &activityReader{roles: api.rolesOf(db, person), folder: past.folder, item: asked, inside: map[string]bool{}, names: map[string][2]string{}, drives: map[string]bool{}}
+	reader := &activityReader{roles: api.rolesOf(db, person), folder: past.folder, item: asked, then: newSharingThen(db),
+		inside: map[string]bool{}, names: map[string][2]string{}, drives: map[string]bool{}}
 	answer := activityResponseWire{Activities: []driveActivityWire{}}
-	for read := 0; !filter.nothing(); {
+	for read, told := 0, 0; !filter.nothing(); {
 		stamps, err := past.window(ctx, db, filter, after)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		all, err := actions(ctx, db, stamps)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		full := false
 		for _, row := range all {
-			if len(answer.Activities) == size {
+			// A page has so many actions, and what folders' sharing did to so many items: the next goes on from there.
+			if told == size || len(reader.then.owners) > insideMost {
 				full = true
 				break
 			}
@@ -328,18 +315,28 @@ func (api *API) queryActivity(response http.ResponseWriter, request *http.Reques
 			}
 			shown, err := reader.shows(ctx, row)
 			if err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			if shown {
 				resource, err := reader.resource(ctx, row)
 				if err != nil {
-					writeBackendError(response)
+					writeBackendError(response, err)
 					return
 				}
-				if resource != nil {
-					answer.Activities = append(answer.Activities, *resource)
+				if resource == nil {
+					continue
 				}
+				if wanted.ItemName == "" && !wanted.Everywhere {
+					inside, err := reader.tellInside(ctx, row, resource)
+					if err != nil {
+						writeBackendError(response, err)
+						return
+					}
+					answer.Activities = append(answer.Activities, inside...)
+				}
+				answer.Activities = append(answer.Activities, *resource)
+				told++
 			}
 		}
 		if read += len(stamps); full || len(stamps) == activityWindow && read >= activityMost {

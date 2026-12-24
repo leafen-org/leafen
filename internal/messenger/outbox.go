@@ -11,10 +11,10 @@ import (
 )
 
 // outbox writes down what is to go out as it comes — the apps' events, the
-// Slack bridges' changes — never letting any go: each is written before the
-// change's call answers, right after the change itself, so a server stopped
-// or updated then still sends it; only a write that fails keeps it in memory,
-// tried again the next moment. Those who send it read it back from the file
+// bridges' changes — never letting any go: each is written before the change's
+// call answers, right after the change itself, so a server stopped or updated
+// then still sends it; only a write that fails keeps it in memory, tried again
+// the next moment. Those who send it read it back from the file
 // (store/outbound.go), so a server started anew sends what was waiting.
 type outbox struct {
 	web *web

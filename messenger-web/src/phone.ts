@@ -1,6 +1,6 @@
-// On a phone one thing fills the screen at a time, as Slack's app: a tab's
-// list, or what was opened from it, with the way back to the list — the
-// arrow at its top, the phone's own back — kept in the browser's history.
+// On a phone one thing fills the screen at a time: a tab's list, or what was
+// opened from it, with the way back to the list — the arrow at its top, the
+// phone's own back — kept in the browser's history.
 import { useEffect, useRef, useSyncExternalStore, type TouchEvent } from "react";
 
 const PHONE = window.matchMedia("(max-width: 767px)");
@@ -122,8 +122,7 @@ window.addEventListener("popstate", (event) => {
 // step of its own — the way back goes through it.
 for (const kind of ["pointerdown", "keydown"] as const) document.addEventListener(kind, () => void (fresh = false), true);
 
-/** Whether the keys are a phone's: its return starts a new line, as Slack's
- * app, and its send button sends. */
+/** Whether the keys are a phone's: its return starts a new line, and its send button sends. */
 export const phoneKeys = () => narrow() && window.matchMedia("(pointer: coarse)").matches;
 
 // A row that leads somewhere leads there on a phone too, the place already

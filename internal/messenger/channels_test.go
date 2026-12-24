@@ -11,8 +11,8 @@ import (
 
 // The maker of a channel manages it. A channel's people leave it (not the
 // general one), rename it under the rule a new name follows, and set its
-// topic and description, each change saying so in the channel with Slack's
-// fields; the general channel is renamed by admins alone.
+// topic and description, each change saying so in the channel with the Web
+// API's fields; the general channel is renamed by admins alone.
 func TestLeaveRenameTopicAndPurpose(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"

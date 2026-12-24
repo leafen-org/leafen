@@ -2,18 +2,20 @@ import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { isPackagedClient } from "@/lib/packagedClient";
 import { appWindowHere } from "@/lib/desktopLanding";
-import { servicesInAppWindow } from "@/lib/packagedOrigins";
+import { isPhoneApp, servicesInAppWindow } from "@/lib/packagedOrigins";
 import { underTabs } from "@/lib/windowTab";
 import { chooserAt, pagesAddressAtRoot } from "@/lib/pagesEntrance";
 import { askBeforeLeavingScreens } from "@/lib/screenLeaveAsks";
 import { replaceRoute, routeInfoFromPath, usePathname } from "@/lib/router";
 import { legacyServerAdminAddress } from "@/components/settings/settingsWindowModel";
 import { noteServerAdminCameFrom } from "@/components/serverAdmin/serverAdminModel";
+import { LeafenTransportError } from "@/apiTransport";
 import type { GraphOperation } from "@/contentGraph";
 import type { Session } from "@/types";
 import { createNativePageMutationOutboxBrowser } from "@/lib/nativePageMutationBrowser";
 import { graphWriteWaitsForServer } from "@/lib/nativePageMutationFailure";
 import { blockChangeTextOf } from "@/lib/blockChangeText";
+import { createDiagnosticReference } from "@/lib/diagnosticTrace";
 import { keepContentGraphOutbox, sendContentGraphChangeNow } from "@/lib/contentGraphSend";
 import { keptChangeRoutes } from "@/lib/keptChangeRoutes";
 import { sendKeptPageMetadata } from "@/lib/nativePageMetadata";
@@ -32,8 +34,9 @@ import { loadAuthenticatedProduct } from "./authenticatedModules";
 import { useSessionProfileSync } from "./useSessionProfileSync";
 import { useAccountOutbox } from "./useAccountOutbox";
 import type { WindowScreen } from "@/components/serviceChooser/ServiceWindow";
+import { useGoesOnOnceSent } from "./useGoesOnOnceSent";
 import { useTabRests } from "./useTabRests";
-import { isAccountPageAddress, isServicePlace, isSignOutAddress } from "./commonSignIn";
+import { isAccountPageAddress, isServicePlace, isSignOutAddress, openServicePlace } from "./commonSignIn";
 import { sayWhoseSignIn } from "../../../../shared-web/src/signedInByLink";
 
 const AuthenticatedProduct = lazyScreen(loadAuthenticatedProduct, { entry: true });
@@ -53,6 +56,11 @@ const SignOutPage = lazyScreen(() => import("./SignOutPage").then((module) => ({
 // The Mac and Windows app's window naming the service it shows in its title bar (lib/serviceWindow.ts).
 const ServiceWindow = lazyScreen(() => import("@/components/serviceChooser/ServiceWindow").then((module) => ({ default: module.ServiceWindow })), { standIn: () => null, entry: true });
 const PackagedLinkOpener = lazyScreen(() => import("@/components/sidebar/PackagedLinkOpener").then((module) => ({ default: module.PackagedLinkOpener })), { standIn: () => null, entry: true });
+
+/** Fetches the code of the screen an address opens at, for a page that starts there to draw it in its first pass (App.tsx preloadSignedIn). */
+export const preloadScreenAt = (path: string): Promise<unknown> => ({
+  pages: AuthenticatedProduct, chooser: ServiceChooser, server: ServerAdminPage, account: AccountPage, signOut: SignOutPage,
+})[screenAt(path)].preload();
 
 /** The account's outbox, its sends going with the session drawn last (useAccountOutbox.ts). */
 function accountOutbox(now: () => Session) {
@@ -84,6 +92,10 @@ function accountOutbox(now: () => Session) {
           ...(pageKind && replacesPage ? { replacesPage } : {}), ...blockChangeTextOf({ words, typing }), ...(rowTemplates ? { rowTemplates } : {}),
           ...(inTurn ? { inTurn } : {}) }, signal);
     },
+    // Not loaded, as the server went out of reach since, it waits as the change does: refused, its lines would go.
+    remakeGraph: (...change) => keptChangeRoutes.remake?.(now(), ...change)
+      ?? import("@/lib/blockChangeRemade").catch((error: unknown) => { throw new LeafenTransportError(createDiagnosticReference(), error); })
+        .then(({ sendChangeMadeAgain }) => sendChangeMadeAgain(now(), ...change)),
     sendMetadata: (input, signal) => sendKeptPageMetadata(now(), input, signal),
     sendPageCreation: (input, signal) => sendPageCreationHere(now(), input, signal),
     userId, waitsForServer: graphWriteWaitsForServer,
@@ -112,6 +124,7 @@ export function AuthenticatedSession({ session, onSession }: {
   // Before any part's own first reads.
   useLayoutEffect(() => outbox.tellPagesNotYetMade(), [outbox]);
   useTabRests(session, outbox);
+  useGoesOnOnceSent(session, outbox);
   // A page's text kept here goes behind the changes it keeps (lib/pageTextBehindKeptChanges.ts).
   useLayoutEffect(() => tellKeptChanges(outbox), [outbox]);
   // Every change to a page's content this account makes waits in it (lib/contentGraphSend).
@@ -140,6 +153,12 @@ export function AuthenticatedSession({ session, onSession }: {
   const pathname = usePathname();
   const toPages = pagesAddressAtRoot(window.location);
   useLayoutEffect(() => { if (toPages) replaceRoute(toPages); }, [toPages]);
+  // The phone's app draws no service: one its page came to — a link to another server's, a sign-in's end — opens in the
+  // phone's browser, this page at its start (lib/serviceOnPhone.ts).
+  const toBrowser = isPhoneApp() && isServicePlace(pathname);
+  useEffect(() => {
+    if (toBrowser) openServicePlace(`${window.location.pathname}${window.location.search}${window.location.hash}`, true);
+  }, [toBrowser]);
   // A service beside the pages isn't drawn by the app's window's own page: the window goes to it, this page at its start screen (ServiceWindow.tsx).
   const chooser = !toPages && (chooserAt({ pathname, search: window.location.search, hash: window.location.hash })
     || (servicesHere && isServicePlace(pathname))
@@ -179,7 +198,7 @@ export function AuthenticatedSession({ session, onSession }: {
         {/* Behind a lock still closed the product isn't drawn: it can't read its
             copies yet and said "워크스페이스 없음" there; unlocked or
             skipped, it opens as the lock leaves it. */}
-        {!lockSettled || toPages || toServerAdmin ? <ProductLoadingScreen source="workspace" />
+        {!lockSettled || toPages || toServerAdmin || toBrowser ? <ProductLoadingScreen source="workspace" />
           : chooser
             ? <ServiceChooser key={unlocks} session={session} onSession={onSession} outbox={outbox} inApp={inApp} />
             : serverAdmin ? <ServerAdminPage key={unlocks} session={session} />

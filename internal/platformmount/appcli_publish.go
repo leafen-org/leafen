@@ -5,6 +5,7 @@ package platformmount
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -34,7 +35,8 @@ import (
 // before installing it — and what lists show: its names and line, its icon,
 // what it reaches as its people, whether it gives agents something and how
 // many schedules it keeps; and, as the maker or the list says, its source's
-// repository and whether it is a sample (internal/applisting).
+// repository and whether it is a sample; and, of the version the entry had,
+// what a server too old for this one still installs (internal/applisting).
 
 // catalogIconMaxBytes is the most of an icon an entry carries, as for a page plugin's.
 const catalogIconMaxBytes = 16 << 10
@@ -67,7 +69,7 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 	flags.StringVar(output, "output", "catalog", "the folder to write into")
 	packageURL := flags.String("package-url", "", "where the release will serve the package")
 	category := flags.String("category", "work", "the list's category for the app: work, games, personal … (games go under Games)")
-	minLeafen := flags.String("min-leafen", "", "the oldest Leafen it installs on")
+	minLeafen := flags.String("min-leafen", "", "the oldest Leafen it installs on, where its manifest names none (minLeafen)")
 	screenshots := flags.String("screenshots", "", "a folder of the app's screenshots: mobile-1.png, desktop-1.png …")
 	screenshotsURL := flags.String("screenshots-url", "", "where the release will serve the screenshots (default: beside the catalog)")
 	listed := flags.Bool("listed", false, "hold the entry to what Leafen's list of apps requires")
@@ -103,7 +105,7 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 	}
 	sort.Strings(languages)
 	uses := []map[string]any{}
-	for service, may := range manifest.Uses {
+	for service, may := range manifest.Uses.Services {
 		use := map[string]any{"service": service, "may": string(may)}
 		if why := manifest.Why[service]; len(why) > 0 {
 			use["why"] = why
@@ -122,8 +124,12 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 		"schedules": len(manifest.Schedules),
 		"package":   map[string]any{"url": *packageURL, "file": release, "sha256": hex.EncodeToString(sum[:]), "size": len(data)},
 	}
-	if *minLeafen != "" {
-		entry["minLeafen"] = *minLeafen
+	// The manifest's own word, which the server holds the package to; a list that said another would mislead.
+	if named := manifest.MinLeafen; named != "" && *minLeafen != "" && *minLeafen != named {
+		return fmt.Errorf("the manifest's minLeafen is %s, not %s: leave --min-leafen out", named, *minLeafen)
+	}
+	if oldest := cmp.Or(manifest.MinLeafen, *minLeafen); oldest != "" {
+		entry["minLeafen"] = oldest
 	}
 	if *repo != "" {
 		name, err := applisting.Repo(*repo)
@@ -162,8 +168,12 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 		listed: *listed, packageURL: *packageURL, iconLeftOut: iconLeftOut}); err != nil {
 		return err
 	}
-	encoded, _ := json.MarshalIndent(entry, "", "  ")
 	entryPath := filepath.Join(*output, "apps", manifest.ID, "app.json")
+	older, err := applisting.KeepOlder(*output, entryPath, entry, program.VersionChange)
+	if err != nil {
+		return err
+	}
+	encoded, _ := json.MarshalIndent(entry, "", "  ")
 	releasePath := filepath.Join(*output, "releases", release)
 	for _, each := range []string{entryPath, releasePath} {
 		if err := os.MkdirAll(filepath.Dir(each), 0o755); err != nil {
@@ -180,6 +190,9 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 		entryPath, releasePath)
 	if iconLeftOut != "" {
 		fmt.Fprintf(stdout, "the entry carries no icon: %s; lists show the app's first letter\n", iconLeftOut)
+	}
+	if len(older) > 0 {
+		fmt.Fprintln(stdout, applisting.OlderSaid(older))
 	}
 	fmt.Fprintf(stdout, "serve the package at its package.url, then sign the catalog: %s --key <the list key>\n", program.Command("app catalog", *output))
 	if *listed {

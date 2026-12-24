@@ -66,6 +66,9 @@ func (w *Writer) AddTab(id string, conversation int64, kind, target, label strin
 	if err == nil || !errors.Is(err, sql.ErrNoRows) {
 		return kept, err
 	}
+	if err := w.keepShowing(conversation, at); err != nil {
+		return "", err
+	}
 	_, err = w.exec(`INSERT INTO conversation_tabs (id, conversation, kind, target, label, position, created_by, created_at)
 		SELECT ?, ?, ?, ?, ?, ifnull(max(position), 0) + 1, ?, ? FROM conversation_tabs WHERE conversation = ?`,
 		id, conversation, kind, target, label, by, at.Unix(), conversation)
@@ -103,9 +106,20 @@ func (w *Writer) RenameTab(conversation int64, id, label string) error {
 	return nil
 }
 
+// TabsOrdered says whether a conversation's people put its tabs in an order
+// of their own.
+func (store *Store) TabsOrdered(ctx context.Context, conversation int64) (bool, error) {
+	var ordered bool
+	err := store.db.QueryRowContext(ctx, `SELECT tabs_ordered FROM conversations WHERE pk = ?`, conversation).Scan(&ordered)
+	return ordered, err
+}
+
 // OrderTabs puts a conversation's tabs in the order of the IDs given, those
-// not named after them as they were.
+// not named after them as they were, and keeps that its people ordered them.
 func (w *Writer) OrderTabs(conversation int64, ids []string) error {
+	if _, err := w.exec(`UPDATE conversations SET tabs_ordered = 1 WHERE pk = ?`, conversation); err != nil {
+		return err
+	}
 	if _, err := w.exec(`UPDATE conversation_tabs SET position = position + ? WHERE conversation = ?`, len(ids), conversation); err != nil {
 		return err
 	}

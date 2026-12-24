@@ -10,11 +10,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// nameGroup names a group direct message, as Slack's "대화 이름 편집": any of
-// its people may, the name is free text (shown to all of them), an empty
-// one takes the name away. It says so in the conversation in Slack's words
-// — "named the conversation “…”." and "removed the conversation name “…”."
-// — and its people hear of it.
+// nameGroup names a group direct message: any of its people may, the name is
+// free text (shown to all of them), an empty one takes the name away. It says
+// so in the conversation — its text in English for apps, the names beside it
+// for each reader's screen to say in their own language — and its people hear
+// of it.
 func (w *web) nameGroup(ctx context.Context, me caller, call *slackapi.Call, group store.Channel) (slackapi.Result, error) {
 	name := strings.TrimSpace(arg(call, "name"))
 	switch {
@@ -26,9 +26,9 @@ func (w *web) nameGroup(ctx context.Context, me caller, call *slackapi.Call, gro
 	if name == group.GroupName {
 		return slackapi.Answer(conversationsChannelAnswer{Channel: conversationObject(me, group, nil)}), nil
 	}
-	text := "named the conversation “" + name + "”."
+	text := "changed the name of this conversation to “" + name + "”."
 	if name == "" {
-		text = "removed the conversation name “" + group.GroupName + "”."
+		text = "took away the name of this conversation, “" + group.GroupName + "”."
 	}
 	said, err := w.saySet(ctx, me, group, func(writer *store.Writer) error { return writer.NameGroup(group.PK, name) },
 		"mpim_name", text, map[string]string{"old_name": group.GroupName, "name": name})

@@ -18,13 +18,13 @@
     "rollup": "રોલઅપ",
     "created_time": "બનાવ્યાનો સમય",
     "created_by": "બનાવનાર",
-    "last_edited_time": "છેલ્લે સંપાદિત સમય",
+    "last_edited_time": "છેલ્લા સંપાદનનો સમય",
     "last_edited_by": "છેલ્લે સંપાદિત કરનાર",
     "unique_id": "ID",
     "button": "બટન",
     "location": "સ્થાન",
     "verification": "ચકાસણી",
     "last_visited_time": "છેલ્લી મુલાકાતનો સમય",
-    "place": "જગ્યા"
+    "place": "સ્થળ"
   }
 }

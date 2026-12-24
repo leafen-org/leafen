@@ -1,29 +1,29 @@
 {
-  "title": "Dernières modifications et données analytiques",
-  "close": "Fermer les dernières modifications et données analytiques",
+  "title": "Mises à jour et statistiques",
+  "close": "Fermer les modifications et les statistiques",
   "tabs": {
-    "updates": "Dernières modifications",
-    "analytics": "Données analytiques"
+    "updates": "Mises à jour",
+    "analytics": "Statistiques"
   },
   "updates": {
     "description": "Consultez le détail des modifications et l’activité de cette page dans l’historique des versions.",
     "now": "Maintenant",
-    "minutesAgo": "Il y a {{minutes}} min",
-    "hoursAgo": "Il y a {{hours}} h",
-    "daysAgo": "il y a {{days}} j",
+    "minutesAgo": "Il y a {{minutes}} min",
+    "hoursAgo": "Il y a {{hours}} h",
+    "daysAgo": "Il y a {{days}} j",
     "me": "Vous",
     "someone": "Quelqu’un",
     "editedBySelf": "Vous avez modifié <page>{{page}}</page>",
     "editedByOne": "<who>{{name}}</who> a modifié <page>{{page}}</page>",
     "editedByIntegration": "<who>{{name}}</who> a modifié <page>{{page}}</page>",
     "editedByTwo": "<first>{{first}}</first> et <who>{{second}}</who> ont modifié <page>{{page}}</page>",
-    "editedByMany_one": "<first>{{first}}</first> et {{count}} autre a modifié <page>{{page}}</page>",
+    "editedByMany_one": "<first>{{first}}</first> et {{count}} autre ont modifié <page>{{page}}</page>",
     "editedByMany_many": "<first>{{first}}</first> et {{count}} autres ont modifié <page>{{page}}</page>",
     "editedByMany_other": "<first>{{first}}</first> et {{count}} autres ont modifié <page>{{page}}</page>",
     "editedThroughBySelf": "Vous avez modifié <page>{{page}}</page> via {{connection}}",
     "editedThroughByOne": "<who>{{name}}</who> a modifié <page>{{page}}</page> via {{connection}}",
     "editedThroughByTwo": "<first>{{first}}</first> et <who>{{second}}</who> ont modifié <page>{{page}}</page> via {{connection}}",
-    "editedThroughByMany_one": "<first>{{first}}</first> et {{count}} autre a modifié <page>{{page}}</page> via {{connection}}",
+    "editedThroughByMany_one": "<first>{{first}}</first> et {{count}} autre ont modifié <page>{{page}}</page> via {{connection}}",
     "editedThroughByMany_many": "<first>{{first}}</first> et {{count}} autres ont modifié <page>{{page}}</page> via {{connection}}",
     "editedThroughByMany_other": "<first>{{first}}</first> et {{count}} autres ont modifié <page>{{page}}</page> via {{connection}}",
     "lockedBySelf": "Vous avez verrouillé <page>{{page}}</page>",
@@ -52,33 +52,18 @@
     "empty": "Rien n’a encore changé sur cette page.",
     "viewVersion": "Afficher la version",
     "commented": "A commenté <page>{{page}}</page>",
-    "reply": "Répondre",
-    "database": {
-      "self": "Vous",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} la page <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} la vue <icon></icon> <item>{{title}}</item> dans <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} la propriété <icon></icon> <item>{{title}}</item> dans <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} la collection <db>{{database}}</db>",
-      "verbs": {
-        "create": "a créé",
-        "edit": "a modifié",
-        "delete": "a supprimé",
-        "restore": "a restauré",
-        "move": "a déplacé"
-      }
-    }
+    "reply": "Répondre"
   },
   "period": "Période",
   "ranges": {
-    "7": "7 derniers jours",
-    "28": "28 derniers jours",
-    "90": "90 derniers jours",
-    "365": "Tout"
+    "7": "7 derniers jours",
+    "28": "28 derniers jours",
+    "90": "90 derniers jours",
+    "365": "Tout l’historique"
   },
-  "loading": "Chargement des analyses…",
+  "loading": "Chargement des statistiques…",
   "empty": {
-    "heading": "Aucune analyse de page pour l’instant",
+    "heading": "Pas encore de statistiques de page",
     "description": "Les vues peuvent mettre un peu de temps à apparaître ici."
   },
   "noRecentViewers": "Aucune personne identifiée n’a consulté la page sur cette période.",
@@ -87,7 +72,7 @@
   "anonymousSummary_one": "{{count}} visite unique anonyme est incluse sans identité de visiteur.",
   "anonymousSummary_many": "{{count}} visites uniques anonymes sont incluses sans identité de visiteur.",
   "anonymousSummary_other": "{{count}} visites uniques anonymes sont incluses sans identité de visiteur.",
-  "pageIdentifiedHistory": "Afficher l’historique de vos vues",
+  "pageIdentifiedHistory": "Afficher votre historique de consultation",
   "pageIdentifiedHistoryDescription": "Les personnes qui peuvent modifier cette page voient quand vous l’avez consultée.",
   "views": "Vues",
   "viewsTotal": "({{total}} au total)",
@@ -103,11 +88,11 @@
     "unique_many": "{{count}} vues uniques",
     "unique_other": "{{count}} vues uniques"
   },
-  "viewers": "Personnes ayant consulté la page",
+  "viewers": "Lecteurs",
   "organizationShowsEveryone": "Votre organisation affiche toutes les personnes ayant consulté la page",
   "allow": "Autoriser",
-  "deny": "Ne pas autoriser",
-  "editors": "Rédacteurs",
-  "createdBy": "Créée par",
-  "recentEditors": "Modifié récemment par"
+  "deny": "Refuser",
+  "editors": "Éditeurs",
+  "createdBy": "Créé par",
+  "recentEditors": "Récemment modifiée par"
 }

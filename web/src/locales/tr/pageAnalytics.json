@@ -50,29 +50,14 @@
     "empty": "Bu sayfada henüz hiçbir şey değişmedi.",
     "viewVersion": "Sürümü görüntüle",
     "commented": "<page>{{page}}</page> sayfasına yorum yapıldı",
-    "reply": "Yanıtla",
-    "database": {
-      "self": "Siz",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> tarafından <item>{{title}}</item> sayfası {{verb}}",
-      "view": "<actor>{{name}}</actor> tarafından <db>{{database}}</db> içindeki <icon></icon> <item>{{title}}</item> görünümü {{verb}}",
-      "property": "<actor>{{name}}</actor> tarafından <db>{{database}}</db> içindeki <icon></icon> <item>{{title}}</item> özelliği {{verb}}",
-      "dataSource": "<actor>{{name}}</actor> tarafından <db>{{database}}</db> koleksiyonu {{verb}}",
-      "verbs": {
-        "create": "oluşturuldu",
-        "edit": "düzenlendi",
-        "delete": "silindi",
-        "restore": "geri yüklendi",
-        "move": "taşındı"
-      }
-    }
+    "reply": "Yanıtla"
   },
   "period": "Dönem",
   "ranges": {
-    "7": "Son 7 Gün",
-    "28": "Son 28 Gün",
-    "90": "Son 90 Gün",
-    "365": "Tüm Zamanlar"
+    "7": "Son 7 gün",
+    "28": "Son 28 gün",
+    "90": "Son 90 gün",
+    "365": "Tüm zamanlar"
   },
   "loading": "Analizler yükleniyor…",
   "empty": {

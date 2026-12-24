@@ -10,6 +10,7 @@ import { ReadFailed } from "./FailedLine";
 import { SelectField } from "./SelectField";
 import { useLive } from "./liveBus";
 import { linkTarget } from "./mrkdwn";
+import type { UserEvent } from "./usersWire.generated";
 import type { Words } from "./words";
 
 export type Values = Record<string, { value: string; alt?: string }>;
@@ -24,16 +25,16 @@ export function useOwnFields(user: string): { fields: Field[]; values: Values; w
     void Promise.all([callMethod("team.profile.get", { visibility: "visible" }), callMethod("users.profile.get", { user })]).then(([team, person]) => {
       if (!alive) return;
       // One that couldn't be read says why, never as no fields.
-      if (!team.ok || !person.ok) return setWhy(String(team.ok ? person.error : team.error));
+      if (!team.ok || !person.ok) return setWhy(String(team.ok ? (person as { error?: string }).error : team.error));
       setWhy("");
-      setRead({ fields: (team.profile as { fields: Field[] }).fields, values: ((person.profile as { fields?: Values }).fields ?? {}) });
+      setRead({ fields: team.profile.fields, values: person.profile.fields ?? {} });
     });
     return () => {
       alive = false;
     };
   }, [user, turn]);
   useLive((event) => {
-    if (event.type === "team_profile_change" || (event.type === "user_change" && (event.user as { id?: string }).id === user)) setTurn((now) => now + 1);
+    if (event.type === "team_profile_change" || (event.type === "user_change" && (event.user as UserEvent["user"]).id === user)) setTurn((now) => now + 1);
   });
   return { ...read, why, again: () => setTurn((now) => now + 1) };
 }
@@ -42,7 +43,7 @@ export function useOwnFields(user: string): { fields: Field[]; values: Values; w
 export const shownSection = (field: Field, off: string[]) => !off.some((one) => sectionID(one as Section) === (field.section_id || "XsABOUTME"));
 
 /** A profile's fields of one section, filled in; on one's own, each empty
- * field one fills in oneself offered as "+ … 추가", as Slack's. */
+ * field one fills in oneself offered as "+ … 추가". */
 export function OwnFields({ t, language, user, section = "about", mine, onAdd }: {
   t: Words; language: string; user: string; section?: Section; mine?: boolean; onAdd?: () => void;
 }) {

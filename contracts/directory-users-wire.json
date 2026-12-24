@@ -47,7 +47,7 @@
       "fields": [
         { "goName": "Address", "jsonName": "address", "goType": "string", "tsType": "string" },
         { "goName": "Primary", "jsonName": "primary", "goType": "bool", "tsType": "true", "optional": true },
-        { "goName": "Verified", "jsonName": "verified", "goType": "bool", "tsType": "boolean", "about": "Leafen's beside Google's, whose addresses are its own: whether the server has\nproven it theirs." }
+        { "goName": "Verified", "jsonName": "verified", "goType": "bool", "tsType": "boolean", "about": "Leafen's own, as a person's address here is one they have elsewhere: whether\nthe server has proven it theirs." }
       ]
     },
     {

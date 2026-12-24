@@ -10,14 +10,13 @@ import (
 // what it holds, what isn't the item's to take along, each to where it goes
 // when it loses its folder (homeOf), with what's in it: what others own
 // inside it, and, of an item going from the trash, what was put in it after
-// it went there. That stayed out of the trash, as Google's does — it shows in
-// the folder, in search and in Recent —, so someone may still be keeping
-// things in it: Google deletes it with the folder; here it goes to its
-// owner's My Drive, or its shared drive's top, and its activity says it was
-// moved. What its owner had put in the trash themselves goes home still in
-// it. A shared drive's items, and an item with no owner or the item's own
-// owner, go with the item otherwise. One read finds them, however many the
-// item holds.
+// it went there. That stayed out of the trash — it shows in the folder, in
+// search and in Recent —, so someone may still be keeping things in it: it
+// isn't deleted with the folder but goes to its owner's My Drive, or its shared
+// drive's top, and its activity says it was moved. What its owner had put in
+// the trash themselves goes home still in it. A shared drive's items, and an
+// item with no owner or the item's own owner, go with the item otherwise. One
+// read finds them, however many the item holds.
 func (api *API) rehomeOthers(ctx context.Context, q querier, person member, item *file) error {
 	// binned: the item and every folder down to it are in the trash; above:
 	// the folder it is in is.

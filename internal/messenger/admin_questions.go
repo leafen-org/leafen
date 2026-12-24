@@ -55,10 +55,10 @@ var adminQuestions = map[string]asking{
 	"admin.conversations.rename":               {ko: "채널 이름 바꾸기", en: "Rename a channel", about: (*question).anyChannels},
 	"admin.conversations.delete":               {ko: "채널 영구 삭제", en: "Delete a channel for good", final: true, once: true, about: (*question).erased},
 	"admin.conversations.bulkDelete":           {ko: "채널 여러 개 영구 삭제", en: "Delete several channels for good", final: true, once: true, about: (*question).erased},
-	"admin.conversations.invite":               {ko: "채널에 사람 추가", en: "Add people to a channel", about: (*question).anyChannels},
+	"admin.conversations.invite":               {ko: "채널에 사용자 추가", en: "Add people to a channel", about: (*question).anyChannels},
 	"admin.conversations.kick":                 {ko: "채널에서 사람 빼기", en: "Remove people from a channel", about: (*question).anyChannels},
-	"admin.conversations.convertToPublic":      {ko: "비공개 채널을 공개로 바꾸기", en: "Make a private channel public", once: true, about: (*question).opened},
-	"admin.conversations.convertToPrivate":     {ko: "공개 채널을 비공개로 바꾸기", en: "Make a public channel private", about: (*question).anyChannels},
+	"admin.conversations.convertToPublic":      {ko: "비공개 채널을 공개로 바꾸기", en: "Make a private channel public", once: true, about: (*question).privacy},
+	"admin.conversations.convertToPrivate":     {ko: "공개 채널을 비공개로 바꾸기", en: "Make a public channel private", about: (*question).privacy},
 	"admin.conversations.setTeams":             {ko: "채널을 다른 워크스페이스와 공유", en: "Share a channel with other workspaces", once: true, about: (*question).opened},
 	"admin.conversations.bulkMove":             {ko: "채널을 다른 워크스페이스로 옮기기", en: "Move channels to another workspace", about: (*question).anyChannels},
 	"admin.conversations.setConversationPrefs": {ko: "채널 권한 바꾸기", en: "Change who may post in a channel", about: (*question).channelPrefs},
@@ -70,7 +70,8 @@ var adminQuestions = map[string]asking{
 	"admin.accountTypes.set":                  {ko: "계정 유형이 할 수 있는 일 바꾸기", en: "Change what an account type may do", once: true, about: (*question).administers},
 	"admin.teams.settings.setDiscoverability": {ko: "워크스페이스를 찾아 참여할 수 있는 사람 바꾸기", en: "Change who finds a workspace to join", once: true, about: (*question).administers},
 	"admin.workspace.delete":                  {ko: "워크스페이스 영구 삭제", en: "Delete the workspace for good", final: true, once: true, always: true, about: (*question).wholeWorkspace},
-	"admin.emoji.remove":                      {ko: "사용자 지정 이모티콘 삭제", en: "Delete a custom emoji", final: true, about: (*question).emoji},
+	"admin.workspace.transferOwnership":       {ko: "워크스페이스 소유권 이전", en: "Transfer the workspace’s ownership", once: true, always: true, about: (*question).ownership},
+	"admin.emoji.remove":                      {ko: "사용자 지정 이모티콘 제거", en: "Delete a custom emoji", final: true, about: (*question).emoji},
 	"admin.apps.approve":                      {ko: "앱 승인", en: "Approve an app", about: (*question).appPolicy},
 	"admin.apps.uninstall":                    {ko: "앱 제거", en: "Take an app out", about: (*question).appPolicy},
 	"admin.workflows.unpublish":               {ko: "워크플로 게시 취소", en: "Unpublish workflows", about: (*question).anyWorkflows},
@@ -93,9 +94,10 @@ var adminQuestions = map[string]asking{
 	"apps.tokens.create":     {ko: "앱 토큰 만들기", en: "Make an app’s token", once: true, about: (*question).ownApp},
 	"apps.tokens.revoke":     {ko: "앱 수준 토큰 철회", en: "Revoke an app-level token", final: true, about: (*question).ownApp},
 	"apps.tokens.revokeAll":  {ko: "앱의 OAuth 토큰 모두 철회", en: "Revoke all of an app’s OAuth tokens", final: true, once: true, about: (*question).ownApp},
-	"apps.webhooks.create":   {ko: "들어오는 웹후크 만들기", en: "Make an incoming webhook", about: (*question).ownApp},
+	"apps.webhooks.create":   {ko: "들어오는 웹훅 만들기", en: "Make an incoming webhook", about: (*question).ownApp},
 	"bridges.connect":        {ko: "Slack 워크스페이스 연결", en: "Connect a Slack workspace", once: true, about: (*question).administers},
 	"bridges.add":            {ko: "채널을 Slack 채널과 연결", en: "Join a channel to one on Slack", once: true, about: (*question).bridged},
+	"bridges.resume":         {ko: "멈춘 채널을 Slack 채널과 다시 연결", en: "Reconnect a channel to one on Slack", once: true, about: (*question).resumed},
 	"imports.people.claim":   {ko: "가져온 사람이 누구인지 정하기", en: "Say who an imported person is", final: true, about: (*question).claimed},
 	"imports.remove":         {ko: "가져온 항목 제거", en: "Reverse an import", final: true, once: true, about: (*question).administers},
 	"team.profile.set":       {ko: "프로필 칸 바꾸기", en: "Change the profile’s fields", about: (*question).profileFields},
@@ -265,7 +267,7 @@ func (asked *question) retention() error {
 	}
 	if days > 0 {
 		asked.final = true
-		asked.add("%d일이 지난 메시지는 영구 삭제됩니다.", "Messages older than %d days are deleted for good.", days)
+		asked.addDays("%d일이 지난 메시지는 영구 삭제됩니다.", "Messages older than %s are deleted for good.", days)
 	} else {
 		asked.add("메시지를 계속 보존합니다.", "Messages are kept for good.")
 	}
@@ -274,7 +276,7 @@ func (asked *question) retention() error {
 
 func (asked *question) wholeWorkspace() error {
 	// Its primary owner's alone: nobody else is asked for a yes it refuses.
-	if _, err := asked.web.deleter(asked.ctx, asked.call); err != nil {
+	if _, err := asked.web.primaryOwner(asked.ctx, asked.call); err != nil {
 		return err
 	}
 	asked.to = quoted(asked.me.workspace.Name)
@@ -296,10 +298,10 @@ func (asked *question) workspaceRules() error {
 		switch {
 		case name == "keep_messages" && days > 0:
 			asked.final = true
-			asked.add("%d일이 지난 메시지는 영구 삭제됩니다.", "Messages older than %d days are deleted for good.", int(days))
+			asked.addDays("%d일이 지난 메시지는 영구 삭제됩니다.", "Messages older than %s are deleted for good.", int(days))
 		case name == "keep_files" && days > 0:
 			asked.final = true
-			asked.add("%d일이 지난 파일은 영구 삭제됩니다.", "Files older than %d days are deleted for good.", int(days))
+			asked.addDays("%d일이 지난 파일은 영구 삭제됩니다.", "Files older than %s are deleted for good.", int(days))
 		default:
 			value, _ := json.Marshal(given[name])
 			asked.sent = append(asked.sent, short(name+": "+string(value), 120))
@@ -331,7 +333,15 @@ func (asked *question) appPolicy() error {
 }
 
 func (asked *question) ownApp() error {
-	_, app, manifest, err := asked.web.app(asked.ctx, asked.call)
+	// By the rule its method goes by: nobody is asked for a yes it refuses.
+	named := asked.web.app
+	switch asked.call.Method {
+	case appsRemoveMethod:
+		named = asked.web.appLeaving
+	case appsTokensRevokeMethod, appsTokensRevokeAllMethod:
+		named = asked.web.appOverseen
+	}
+	_, app, manifest, err := named(asked.ctx, asked.call)
 	if err != nil {
 		return err
 	}
@@ -451,29 +461,6 @@ func (asked *question) exported() error {
 	asked.to = quoted(asked.me.workspace.Name)
 	asked.add("공개 채널의 모든 메시지를 받는 링크를 만듭니다.", "It makes a link to every message of the public channels.")
 	return asked.administers()
-}
-
-func (asked *question) bridged() error {
-	if err := asked.administers(); err != nil {
-		return err
-	}
-	if id := arg(asked.call, "channel"); id != "" {
-		channel, err := asked.web.anyChannel(asked.ctx, asked.me, id)
-		if err != nil {
-			return err
-		}
-		asked.to = "#" + short(channel.Name, 80)
-	}
-	links, err := asked.me.data.SlackLinks(asked.ctx)
-	if err != nil {
-		return err
-	}
-	at := slices.IndexFunc(links, func(one store.SlackLink) bool { return one.Workspace == asked.me.workspace.ID })
-	if at < 0 {
-		return slackapi.Refuse("not_connected")
-	}
-	asked.add("이제부터 이 채널의 글이 외부(연결된 Slack ‘%s’)에도 보입니다.", "From then on what is said in it is read outside too: the connected Slack workspace ‘%s’.", short(links[at].TeamName, 80))
-	return nil
 }
 
 func (asked *question) claimed() error {

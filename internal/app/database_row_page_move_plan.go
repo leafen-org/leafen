@@ -30,12 +30,18 @@ type databaseRowPageMovePlan struct {
 	// leave, From, for To (database_row_page_move_kept.go).
 	Kept     map[string][]storedGraphRowValue
 	From, To string
+	// moveMade is what the move makes in the database it goes into, and taken
+	// what the one it leaves lets go of, the move that brought the rows
+	// there undone (database_row_page_move_made.go).
+	moveMade *databaseRowPageMoveMade
+	taken    databaseRowPageMoveTakenBack
 	// made is the move as it is noted (page_state_changes.go).
 	made pageStateChange
 }
 
 // planDatabaseRowPageMove plans the whole move inside the mutation that
-// applies it. accepted names the dropped properties the mover agreed to lose.
+// applies it, the row where its mover puts it or after the target's last.
+// accepts is whether the mover lets the target go without a value (databaseRowPageMoveAccepts).
 // The row's sub-items move with it and keep their parents. Going into
 // another database of its page is a move of its page all the same, taking
 // its full access (authorizeDatabaseRowPlaceMove), as one to another page's
@@ -44,7 +50,7 @@ func planDatabaseRowPageMove(
 	app core.App,
 	authority databaseRowPageAuthority,
 	targetDataSourceID string,
-	accepted func(propertyID string) bool,
+	accepts func(databaseRowPageMoveDroppedProperty) bool,
 ) (databaseRowPageMovePlan, error) {
 	plan := databaseRowPageMovePlan{
 		RowID: authority.RowID, OwnerID: authority.OwnerID,
@@ -65,12 +71,15 @@ func planDatabaseRowPageMove(
 		return plan, err
 	}
 	for _, dropped := range values.Dropped {
-		if !accepted(dropped.PropertyID) {
+		if !accepts(dropped) {
 			return plan, errDatabaseRowPageMoveDropsValues
 		}
 	}
 	plan.Sources, plan.Dropped = values.Sources, values.Dropped
 	plan.Kept, plan.From, plan.To = values.Kept, authority.DataSourceID, targetDataSourceID
+	if plan.taken, err = planDatabaseRowPageMoveTakenBack(app, authority, authority.ContainerPageID, plan.Rows, values); err != nil {
+		return plan, err
+	}
 	edges, err := databaseRowPageMoveDependencyDeletions(app, authority, plan.Rows)
 	if err != nil {
 		return plan, err
@@ -90,7 +99,7 @@ func planDatabaseRowPageMove(
 	if err != nil {
 		return plan, err
 	}
-	moved, err := databaseRowPageMoveTreeOperations(tree, values, targetDataSourceID, tail)
+	moved, err := databaseRowPageMoveTreeOperations(tree, values, targetDataSourceID, tail, authority.mover.position)
 	if err != nil {
 		return plan, err
 	}
@@ -103,29 +112,31 @@ func planDatabaseRowPageMove(
 	if plan.PairWork, err = databaseRowPageMovePairWork(app, authority.OwnerID, targetDataSourceID, plan.Rows); err != nil {
 		return plan, err
 	}
+	plan.Operations = append(plan.Operations, plan.taken.Operations...)
 	if len(plan.Rows) > 1 {
-		if err := enableDatabaseRowPageMoveSubitems(app, authority, authority.ContainerPageID, targetDataSourceID, values.TitleID); err != nil {
+		if values.made.Subitems, err = enableDatabaseRowPageMoveSubitems(app, authority, authority.ContainerPageID, targetDataSourceID, values.TitleID); err != nil {
 			return plan, err
 		}
 	}
+	plan.moveMade = &values.made
 	return plan, nil
 }
 
 // enableDatabaseRowPageMoveSubitems turns on sub-items in the target when
-// sub-items move there.
+// sub-items move there, and says so when they weren't on.
 func enableDatabaseRowPageMoveSubitems(
 	app core.App, authority databaseRowPageAuthority, targetPageID, targetDataSourceID, titlePropertyID string,
-) error {
+) (*databaseRowPageMoveMadeSubitems, error) {
 	stored := "null"
 	if err := app.DB().NewQuery(`
 		SELECT [[subitems_json]] FROM {{leafen_database_task_features}} WHERE [[data_source_id]]={:sourceId}
 	`).Bind(dbx.Params{"sourceId": targetDataSourceID}).Row(&stored); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
+		return nil, err
 	}
 	subitems := map[string]any{}
 	_ = json.Unmarshal([]byte(stored), &subitems)
 	if subitems["enabled"] == true {
-		return nil
+		return nil, nil
 	}
 	if subitems["propertyDisposition"] != "keep" {
 		subitems = map[string]any{"titlePropertyId": titlePropertyID, "showToggleOnTitle": false}
@@ -133,7 +144,7 @@ func enableDatabaseRowPageMoveSubitems(
 	subitems["enabled"] = true
 	encoded, err := json.Marshal(subitems)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	_, err = app.DB().NewQuery(`
@@ -148,7 +159,14 @@ func enableDatabaseRowPageMoveSubitems(
 		"sourceId": targetDataSourceID, "owner": authority.OwnerID, "workspaceId": authority.WorkspaceID,
 		"pageId": targetPageID, "subitems": string(encoded), "now": now,
 	}).Execute()
-	return err
+	if err != nil {
+		return nil, err
+	}
+	// Their Parent item and Sub-items come after the move (database_subitem_pair_upkeep.go).
+	requestDatabaseTaskPairsAfterCommit(app)
+	return &databaseRowPageMoveMadeSubitems{
+		Before: stored, Set: databaseSettingsDigest(string(encoded), "parentPropertyId", "subitemsPropertyId"),
+	}, nil
 }
 
 func databaseRowPageMovePropertyOperation(
@@ -225,7 +243,7 @@ func databaseRowPageMoveReleasedRows(
 	rows := map[string]*graphDatabaseRow{}
 	order := []string{}
 	seenCells := map[string]struct{}{}
-	places := map[string]map[string]struct{}{}
+	places := map[string]map[string]databaseRowPlaceRelation{}
 	release := func(rowID string) (*graphDatabaseRow, error) {
 		if row := rows[rowID]; row != nil {
 			return row, nil
@@ -386,6 +404,10 @@ func (plan *databaseRowPageMovePlan) finish(app core.App, actorID, mutationID st
 		}
 	}
 	if err := keepDatabaseRowPageMoveValues(app, plan.Rows, plan.Kept, plan.From, plan.To); err != nil {
+		return err
+	} else if err := plan.moveMade.asStored(app); err != nil {
+		return err
+	} else if err := plan.taken.finish(app, actorID, plan.PageID, plan.From); err != nil {
 		return err
 	} else if err := notePageStateChange(app, plan.RowID, pageStatePlace, plan.made); err != nil {
 		return err

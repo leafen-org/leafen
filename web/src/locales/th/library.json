@@ -1,21 +1,21 @@
 {
   "title": "ไลบรารี",
-  "newPage": "หน้าใหม่",
+  "newPage": "เพิ่มหน้า",
   "views": {
     "recents": "ล่าสุด",
     "favorites": "รายการโปรด",
-    "shared": "ที่ใช้ร่วมกัน",
+    "shared": "แชร์กับคุณ",
     "private": "ส่วนตัว",
     "teamspaces": "พื้นที่ทำงานของทีม",
     "documents": "เอกสาร"
   },
   "viewsLabel": "มุมมองไลบรารี",
-  "moreViews_other": "อีก {{count}} รายการ…",
-  "searchViews": "ค้นหามุมมอง...",
+  "moreViews_other": "อีก {{count}} มุมมอง…",
+  "searchViews": "ค้นหามุมมอง…",
   "columns": {
     "name": "ชื่อหน้า",
     "creator": "สร้างโดย",
-    "source": "แหล่งที่มา",
+    "source": "ที่มา",
     "edited": "แก้ไขล่าสุด",
     "visited": "เข้าชมล่าสุด",
     "created": "สร้างเมื่อ",
@@ -28,69 +28,68 @@
   "table": "หน้าใน{{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "หน้ารายการโปรดจะปรากฏที่นี่",
+      "title": "ยังไม่มีรายการโปรด",
       "body": "เพิ่มหน้าเป็นรายการโปรดเพื่อเข้าถึงได้อย่างรวดเร็วจากทุกที่ในพื้นที่ทำงาน"
     },
     "shared": {
-      "title": "หน้าที่คุณแชร์จะปรากฏที่นี่",
+      "title": "ยังไม่มีหน้าแชร์",
       "body": "หน้าที่คุณแชร์ให้ผู้อื่นในพื้นที่ทำงานจะแสดงที่นี่"
     },
     "recents": {
-      "title": "หน้าที่คุณเข้าชมล่าสุดจะปรากฏที่นี่",
+      "title": "ยังไม่มีหน้าล่าสุด",
       "body": "หน้าที่คุณเปิดจะแสดงที่นี่ เพื่อให้กลับไปดูได้ง่าย"
     },
     "private": {
-      "title": "หน้าส่วนตัวจะปรากฏที่นี่",
+      "title": "ยังไม่มีหน้าส่วนตัว",
       "body": "หน้าส่วนตัวใน Leafen เป็นของคุณคนเดียวจนกว่าคุณจะแชร์"
     },
     "createPage": "สร้างหน้าใหม่"
   },
   "clearSearch": "ล้างการค้นหา",
   "editFilters": "แก้ไขตัวกรอง",
-  "noResults": "ไม่มีผลลัพธ์",
-  "noResultsTip": "มุมมองนี้ไม่มีอะไรให้แสดง และสิทธิเข้าถึงของคุณเพิ่มรายการไม่ได้",
+  "noResults": "ไม่พบผลลัพธ์",
+  "noResultsTip": "มุมมองนี้ไม่มีอะไรให้แสดง และสิทธิ์เข้าถึงของคุณไม่อนุญาตให้เพิ่มรายการ",
   "showMore": "แสดงเพิ่ม",
   "loadFailed": "ไม่สามารถโหลดข้อมูลผู้สร้างหน้าและเวลาที่เข้าชมได้",
   "columnMenu": "คอลัมน์ {{name}}",
   "sort": "จัดเรียง",
-  "wrapContent": "จัดข้อความให้อยู่ในบรรทัด",
+  "wrapContent": "ตัดบรรทัด",
   "sortText": {
-    "ascending": "เรียงจาก A → Z",
-    "descending": "เรียงจาก Z → A"
+    "ascending": "จัดเรียง A → Z",
+    "descending": "จัดเรียง Z → A"
   },
   "sortTime": {
-    "ascending": "เรียงจากเก่า → ใหม่",
-    "descending": "เรียงจากใหม่ → เก่า"
+    "ascending": "จัดเรียงเก่า → ใหม่",
+    "descending": "จัดเรียงใหม่ → เก่า"
   },
   "hide": "ซ่อน",
   "search": "ค้นหา",
-  "searchPlaceholder": "พิมพ์เพื่อค้นหา...",
+  "searchPlaceholder": "พิมพ์เพื่อค้นหา…",
   "closeSearch": "ปิดการค้นหา",
   "settings": "การตั้งค่า",
   "viewSettings": "การตั้งค่ามุมมอง",
   "closeSettings": "ปิด",
   "back": "ย้อนกลับ",
-  "propertyVisibility": "การแสดงพร็อพเพอร์ตี้",
-  "searchProperties": "ค้นหาคุณสมบัติ...",
+  "propertyVisibility": "การมองเห็นพร็อพเพอร์ตี้",
+  "searchProperties": "ค้นหาพร็อพเพอร์ตี้…",
   "shownInTable": "แสดงในตาราง",
-  "hiddenInTable": "ซ่อนอยู่ในตาราง",
+  "hiddenInTable": "ซ่อนในตาราง",
   "hideAll": "ซ่อนทั้งหมด",
   "showAll": "แสดงทั้งหมด",
   "hideProperty": "ซ่อน {{name}}",
   "showProperty": "แสดง {{name}}",
   "openRow": "เปิด {{title}}",
-  "addPageInside": "เพิ่มภายในหน้า",
+  "addPageInside": "เพิ่มหน้าภายใน",
   "filter": "ตัวกรอง",
   "addFilter": "เพิ่มตัวกรอง",
-  "closeFilterMenu": "ปิดตัวกรอง",
-  "group": "กลุ่ม",
-  "noGrouping": "ไม่มี",
+  "group": "การจัดกลุ่ม",
+  "noGrouping": "ไม่จัดกลุ่ม",
   "includeArchived": "รวมหน้าที่เก็บถาวร",
   "editProperty": "แก้ไขพร็อพเพอร์ตี้",
   "teamspaceColumns": {
     "name": "ชื่อ",
     "description": "คำอธิบาย",
-    "security": "สิทธิเข้าถึง",
+    "security": "สิทธิ์",
     "members": "สมาชิก"
   },
   "teamspaceHandle": "ลากเพื่อย้าย {{name}}",
@@ -101,34 +100,34 @@
     "no": "ไม่ คงการจัดเรียงตามที่แก้ไขล่าสุดไว้"
   },
   "teamspaceSettings": "การตั้งค่าและสมาชิกของ {{name}}",
-  "newTeamspace": "พื้นที่ทำงานใหม่ของทีม",
+  "newTeamspace": "สร้างพื้นที่ทำงานของทีม",
   "openTeamspace": "แสดงหน้าของ {{name}}",
-  "addTeamspacePage": "เพิ่มใหม่",
+  "addTeamspacePage": "เพิ่มหน้าใหม่",
   "myTeamspaces": "พื้นที่ทำงานของทีมของฉัน",
-  "moreTeamspaces": "พื้นที่ทำงานอื่นๆ ของทีม",
-  "noJoinedTeamspaces": "ยังไม่มีการเข้าร่วมพื้นที่ทำงานของทีม",
+  "moreTeamspaces": "พื้นที่ทำงานของทีมเพิ่มเติม",
+  "noJoinedTeamspaces": "ยังไม่ได้เข้าร่วมพื้นที่ทำงานของทีม",
   "noTeamspacesToJoin": "ไม่มีพื้นที่ทำงานของทีมให้เข้าร่วม",
-  "moreTeamspaceSettings": "เข้าร่วม ดูสมาชิก หรือทำซ้ำ {{name}}",
-  "moreClosedTeamspaceSettings": "ขอเข้าร่วม ดูสมาชิก หรือทำซ้ำ {{name}}",
+  "moreTeamspaceSettings": "เข้าร่วม ดูสมาชิก หรือทำสำเนา {{name}}",
+  "moreClosedTeamspaceSettings": "ขอเข้าร่วม ดูสมาชิก หรือทำสำเนา {{name}}",
   "editView": "แก้ไขมุมมอง",
-  "hideSidebarSection": "ซ่อนส่วนนี้ในแถบด้านข้าง",
-  "showSidebarSection": "แสดงส่วนนี้ในแถบด้านข้าง",
+  "hideSidebarSection": "ซ่อนส่วนในแถบด้านข้าง",
+  "showSidebarSection": "แสดงส่วนในแถบด้านข้าง",
   "viewOptions": "ตัวเลือกมุมมอง {{name}}",
   "moveView": "ย้ายมุมมอง {{name}}",
   "selection": {
-    "count_other": "เลือกแล้ว {{count}} รายการ",
+    "count_other": "เลือกแล้ว {{count}}",
     "clear_other": "ยกเลิกการเลือก {{count}} รายการ",
     "more": "การดำเนินการเพิ่มเติมสำหรับรายการที่เลือก",
     "actions_other": "การดำเนินการสำหรับ {{count}} รายการที่เลือก",
-    "removeRecent": "ลบออกจากรายการล่าสุด",
-    "copyLinks": "คัดลอกลิงก์ไปยังทั้งหมด",
-    "couldntRemoveRecent": "ลบออกจากรายการล่าสุดไม่ได้",
+    "removeRecent": "นำออกจากรายการล่าสุด",
+    "copyLinks": "คัดลอกลิงก์ทั้งหมด",
+    "couldntRemoveRecent": "นำออกจากรายการล่าสุดไม่ได้",
     "select": "เลือก {{title}}",
     "selectAll": "เลือกทั้งหมด",
     "moveTeamspacesTop": "เลื่อนไปด้านบนของพื้นที่ทำงานของทีม",
     "moveFavoritesTop": "เลื่อนไปด้านบนของรายการโปรด",
     "movePrivateTop": "เลื่อนไปด้านบนของส่วนตัว",
-    "searchActions": "ค้นหาการดำเนินการ..."
+    "searchActions": "ค้นหาการดำเนินการ"
   },
   "documentList": {
     "partial": {
@@ -157,11 +156,11 @@
       "recent": "แก้ไขล่าสุด",
       "name": "ชื่อ"
     },
-    "searchPlaceholder": "ค้นหาชื่อและเนื้อหา...",
+    "searchPlaceholder": "ค้นหาชื่อและเนื้อหา…",
     "empty": "ไม่มีไฟล์เอกสารในหน้าที่คุณมองเห็น",
     "noMatch": "ไม่พบเอกสาร",
     "loadFailed": "โหลดเอกสารไม่ได้",
-    "loading": "กำลังโหลดเอกสาร...",
+    "loading": "กำลังโหลดเอกสาร…",
     "open": "เปิด {{name}}",
     "newDocument": "เอกสารใหม่",
     "where": "ใน",
@@ -169,11 +168,11 @@
     "choosePage": "ค้นหาหน้า…",
     "createFailed": "สร้างเอกสารไม่สำเร็จ",
     "pageConflict": "ไม่สามารถสร้างเอกสารในหน้านั้นได้",
-    "pageLocked": "หน้านั้นถูกล็อค จึงเริ่มสร้างเอกสารในหน้านั้นไม่ได้ โปรดปลดล็อคจาก “ล็อค” ที่ด้านบนของหน้าก่อน",
+    "pageLocked": "หน้านั้นถูกล็อก จึงเริ่มสร้างเอกสารในหน้านั้นไม่ได้ โปรดปลดล็อกจาก “ล็อกอยู่” ที่ด้านบนของหน้าก่อน",
     "untitled": {
-      "docx": "เอกสารที่ไม่มีชื่อ",
-      "xlsx": "สเปรดชีตที่ไม่มีชื่อ",
-      "pptx": "การนำเสนอที่ไม่มีชื่อ",
+      "docx": "เอกสารไม่มีชื่อ",
+      "xlsx": "สเปรดชีตไม่มีชื่อ",
+      "pptx": "งานนำเสนอไม่มีชื่อ",
       "hwpx": "เอกสารฮันกึลที่ไม่มีชื่อ"
     }
   }

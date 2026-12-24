@@ -89,7 +89,7 @@ func fetchMCPBlock(ctx context.Context, app core.App, block storedNotionBlock, i
 	}
 	words, written := "", ""
 	if mcpBlockHoldsWords(block.Type) {
-		if document, found, err := loadYgoDoc(app, block.PageID); err != nil {
+		if document, found, err := readPageText(app, block.PageID); err != nil {
 			return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
 		} else if found {
 			var spans []graphTextSpan

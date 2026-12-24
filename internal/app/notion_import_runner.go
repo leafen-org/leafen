@@ -99,8 +99,12 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 	}
 	rootID := payload.RootIDs[payload.RootIndex]
 	rootKind := notionImportRootKind(payload, payload.RootIndex)
-	if runPlan.skips(rootID) {
-		// A root the plan leaves out is passed by, with all under it.
+	passed, err := notionImportPassesRoot(ctx, r.app, client, job.ID, payload, runPlan)
+	if err != nil {
+		return err
+	}
+	if passed {
+		// One the plan leaves out, or that comes with another (notion_import_roots.go).
 		payload.RootIndex++
 		payload.RootStaged = false
 		payload.RootChildPosition = 0
@@ -109,6 +113,9 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 	}
 	if rootKind == "database" {
 		database, first, others, err := client.databaseForImport(ctx, rootID)
+		if linked, onPage := notionImportRefusedFullPage(err); onPage && linked.ID == rootID {
+			return r.commitNotionDiscovery(job, notionImportLinkedRootWaits(payload, rootID), []stagedNotionSource{notionImportLinkedRoot(payload, linked)})
+		}
 		if err != nil {
 			return err
 		}
@@ -119,15 +126,15 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 		payload.RootIndex++
 		payload.PendingDatabaseIDs = append(payload.PendingDatabaseIDs, rootID)
 		payload.ActiveDatabaseID = rootID
-		payload.DatabaseDataSourceID = first.ID
+		payload.DatabaseDataSourceID, payload.DatabaseWiki = first.ID, notionProviderIsWiki(database)
 		sources := []stagedNotionSource{
 			{
 				SourceID: pageSourceID, Kind: "page", Position: payload.RootIndex - 1,
-				Title: notionObjectTitle(database), Text: notionImportPageSourceText(database),
+				Title: notionObjectTitle(database), Text: notionImportPageSourceText(database), DiscoveryStatus: notionImportWikiHomeDiscovery(database),
 			},
 			{
 				SourceID: rootID, Kind: "database", ParentSourceID: pageSourceID,
-				ParentKind: "page", Position: 0, Title: notionObjectTitle(database),
+				ParentKind: "page", Position: notionImportHeldDatabasePosition(database), Title: notionObjectTitle(database),
 				Text: notionImportDatabaseSourceText(database, false),
 			},
 		}
@@ -361,16 +368,14 @@ func stageNotionPageChild(
 			ParentKind: parentKind, Position: position, Text: string(content), Blueprint: blueprint,
 		}), notionImportTableRowBlocks(parentSourceID, parentKind, position, child)...)
 	case graphBlockTypeBookmark, graphBlockTypeLinkPreview:
-		source, staged, err := stageNotionLinkBlock(parentSourceID, parentKind, blueprint, position, child)
+		source, reason, err := stageNotionLinkBlock(parentSourceID, parentKind, blueprint, position, child)
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		if staged {
+		if reason == "" {
 			sources = append(sources, source)
 		} else {
-			sources = append(sources, notionImportIssueSource(
-				parentSourceID, parentKind, position, child, notionImportIssueInvalidBlock,
-			))
+			sources = append(sources, notionImportIssueSource(parentSourceID, parentKind, position, child, reason))
 		}
 	case "child_page":
 		// A sub-page inside a toggle or column is a sub-page of the page
@@ -484,15 +489,4 @@ func notionImportBlockDiscoveryStatus(block notionProviderObject) string {
 		return notionImportPageDiscoveryPending
 	}
 	return notionImportPageDiscoveryComplete
-}
-
-func notionImportRootKind(payload notionImportJobPayload, index int) string {
-	if index >= 0 && index < len(payload.RootKinds) {
-		return payload.RootKinds[index]
-	}
-	return "page"
-}
-
-func notionDatabaseRootPageSourceID(databaseID string) string {
-	return "notion-database-root-page:" + databaseID
 }

@@ -1,0 +1,17 @@
+/* The name over a part of a menu ("이 보기만"), as every menu's group head stands. */
+.title {
+  margin: var(--menu-label-margin);
+  padding: var(--menu-label-padding);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: var(--menu-label-line-height);
+}
+
+/* The line between two parts, as every menu's. */
+.line {
+  flex: none;
+  height: 1px;
+  margin: var(--menu-divider-margin);
+  background: var(--menu-divider);
+}

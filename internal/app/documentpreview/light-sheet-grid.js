@@ -15,7 +15,7 @@ const SHEET_ROWS = 1048576;
 const SHEET_COLUMNS = 16384;
 
 // Where a sheet drawn as a drive's preview does ends before its cells do (light-sheet.js), and the grid's own numbers
-// and letters: Notion's preview's, and Google's sheets' and Google Drive's preview's (google).
+// and letters: a page's embed's, and the office's sheets' and the drive's preview's (google).
 const USED_ROWS = 20;
 const USED_COLUMNS = 6;
 const NUMBERS_PX = 50;
@@ -46,15 +46,17 @@ export function afterFrame() {
 // adds empty rows and columns as the grid's view needs them, and keeps the chosen cell; it tells choose the chosen
 // cell's place and what the formula bar says for it. Its rows are lines of the grid: each its own, or, where the page
 // folds some, as `folded` says (light-sheet-folds.js). google, for the office and the drive, has the sheet drawn as
-// Google's sheets and previews draw one: words taller than their cell show from their first line (wordsFromTop), and
-// rows the file leaves unsized are as tall as Google's (light-sheet-rows.js); a page's embed has both as Notion's. The
-// rows and columns the sheet hides are drawn as each original draws them (light-sheet-hidden.js).
+// theirs are: words taller than their cell show from their first line (wordsFromTop), and rows the file leaves
+// unsized are as tall as theirs (light-sheet-rows.js); a page's embed has both its own way. The rows and columns the
+// sheet hides are drawn as each of them draws them (light-sheet-hidden.js).
 export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = false, folded = null, google = false) {
   if (!ws) {
     showUnreadable(grid, say);
     return { zoom() {}, stop() {}, find: () => [], cell: () => null, reach: () => null, holds: () => false, drawUsed: async () => {}, chosen: () => null, choose: () => null };
   }
   grid.classList.remove("unreadable");
+  // A sheet the file has from the right (light-sheet.js).
+  const fromRight = grid.dir === "rtl";
   const range = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]) : { e: { r: -1, c: -1 } };
   const allRows = range.e.r + 1;
   const allColumns = range.e.c + 1;
@@ -109,8 +111,10 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   // The sheet's letters are those of its first format, which a cell's own stand over.
   const basePoints = looks?.base?.font.size ?? 11;
   if (looks?.base) Object.assign(table.style, looks.base.font.css);
-  // A drive's preview sets a point of the file's letters as a pixel (light-sheet-rows.js).
-  const letters = lettersOf(used, (look) => look?.font.css.fontFamily ?? looks?.base?.font.css.fontFamily ?? getComputedStyle(table).fontFamily);
+  // A drive's preview sets a point of the file's letters as a pixel (light-sheet-rows.js). A file that names no letters has
+  // the table's, asked for once: asked for each cell, it has the browser style the whole table drawn so far each time.
+  let own = "";
+  const letters = lettersOf(used, (look) => look?.font.css.fontFamily ?? looks?.base?.font.css.fontFamily ?? (own ||= getComputedStyle(table).fontFamily));
   const columnWidth = (c) => {
     const column = ws["!cols"]?.[c];
     if (column?.hidden) return 0;
@@ -165,6 +169,8 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     }
     if (value && value.t !== "z") {
       const words = Object.assign(document.createElement("span"), { textContent: wordsOf(value) });
+      // Words read their own way in a sheet from the right, an English line with its full stop at its end.
+      if (fromRight) words.replaceChildren(Object.assign(document.createElement("bdi"), { textContent: words.textContent }));
       td.dataset.t = value.t;
       td.append(words);
       words.style.maxHeight = wordsRoom;
@@ -179,8 +185,8 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
         td.classList.add("spill");
       }
       if (look) placeWords(td, words, look);
-      // Words on more lines than one step down by whole pixels, as the originals' do, and Google's sheets wrap them
-      // 7px narrower than their column (light-sheet-rows.js).
+      // Words on more lines than one step down by whole pixels, and the office's sheets wrap them 7px narrower than
+      // their column (light-sheet-rows.js).
       const points = look?.font.size ?? basePoints;
       const lined = Boolean(look) && value.t === "s" && (look.wrap || words.textContent.includes("\n"));
       const pitch = letters.pitch(points, look);
@@ -330,7 +336,8 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   // What is in view is drawn at once, and what scrolling brings near as far as half a view past it.
   const fill = (views = 1) => {
     later.near();
-    const [left, top, width, height] = [grid.scrollLeft, grid.scrollTop, grid.clientWidth, grid.clientHeight];
+    // From the right, a sheet is scrolled the other way: its scrollLeft counts down from 0.
+    const [left, top, width, height] = [Math.abs(grid.scrollLeft), grid.scrollTop, grid.clientWidth, grid.clientHeight];
     drawIn((left + width * views) / zoom, (top + height * views) / zoom);
     fillLines(...linesNear(0, views));
     const wantColumns = Math.ceil((left + width * 2) / zoom / Math.max(columnPx, 8));
@@ -354,7 +361,7 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     const [top, left] = key.split(",").map(Number);
     if (lines.lineOf(top) >= 0 && lines.lineOf(top) < rowCount) fillLine(lines.lineOf(top));
     let td = cells.get(key);
-    // A hidden row's cell has nothing drawn: Notion's preview chooses it all the same (light-sheet-hidden.js).
+    // A hidden row's cell has nothing drawn: a page's embed chooses it all the same (light-sheet-hidden.js).
     if (!td && !google && !folded && top < sheetRows && lines.lineOf(top) < 0) {
       td = document.createElement("td");
       Object.assign(td.dataset, { r: String(top), c: String(left) });
@@ -379,10 +386,10 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     const td = event.target.closest?.("td");
     if (td && grid.contains(td)) choosePlace(Number(td.dataset.r), Number(td.dataset.c));
   };
-  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, fromRight ? 1 : -1], ArrowRight: [0, fromRight ? -1 : 1] };
   // An arrow moves one cell; with ⌘ (Ctrl) it goes to the used cells' edge that way, or the sheet's first row or column.
-  // Google's sheets go past a hidden row or column to the next one shown that way, or, gone to an edge, back to the last
-  // one shown; Notion's preview goes to it (light-sheet-hidden.js). Google Drive's preview moves the cell clicked by no
+  // The office's sheets go past a hidden row or column to the next one shown that way, or, gone to an edge, back to the
+  // last one shown; a page's embed goes to it (light-sheet-hidden.js). The drive's preview moves the cell clicked by no
   // arrow, nor scrolls: its ← and → go to the files beside (the drive's preview window takes them first).
   const onKey = (event) => {
     const move = moves[event.key];

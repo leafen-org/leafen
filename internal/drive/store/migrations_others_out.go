@@ -3,12 +3,12 @@ package store
 // othersOutOfTrash brings out of the trash what others own that went in with
 // someone's folder. Only its owner puts an item in the trash: a folder going
 // there takes nothing of others' along, which goes to its owner's My Drive,
-// unorganized, as Google's does (v3/trash.go). What went in before stays
-// hidden from its owner otherwise — in no list, search or trash of theirs —
-// until the folder comes out or goes for good. Each such item, the first of
-// others' on its way down from the folder, goes home with what went in with
-// it; what its owner had put in the trash themselves stays where it is, in
-// their trash. The change log says each moved, as the move does.
+// unorganized (v3/trash.go). What went in before stays hidden from its owner
+// otherwise — in no list, search or trash of theirs — until the folder comes
+// out or goes for good. Each such item, the first of others' on its way down
+// from the folder, goes home with what went in with it; what its owner had put
+// in the trash themselves stays where it is, in their trash. The change log
+// says each moved, as the move does.
 const othersOutOfTrash = `
 CREATE TEMP TABLE others_out (id TEXT PRIMARY KEY, left_parent TEXT NOT NULL, home TEXT NOT NULL);
 WITH RECURSIVE down(id, owner, depth) AS (

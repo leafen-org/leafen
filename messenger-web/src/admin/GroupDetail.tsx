@@ -1,4 +1,4 @@
-// One of the company's groups, as a Grid's organization pages open one: its
+// One of the company's groups, opened from their list (Groups.tsx): its
 // people, the workspaces they come into and the channels they start in, each
 // in a tab. Who is in it is the server's to say, so nothing here adds or
 // takes anyone; the organization's administrators connect it, and a

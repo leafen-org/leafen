@@ -1,7 +1,6 @@
-// A spreadsheet's Insert › Prebuilt tables side sheet, as Google Sheets'
-// Tables one: an empty table, then the categories, each opened to its
-// tables, a table put in from the cell chosen by its Insert. (The original's
-// AI table builder and its AI tables are left out with its assistant.)
+// A spreadsheet's Insert › Prebuilt tables side sheet: an empty table, then the
+// categories, each opened to its tables, a table put in from the cell chosen by
+// its Insert. (Leafen runs no AI of its own, so none is made by one.)
 import { useState, type ReactNode } from "react";
 import { CalendarIcon, CaretDownIcon, CaretRightIcon, ChecklistIcon, CloseIcon, ListTableIcon, PeopleIcon, PersonIcon, TrendIcon } from "@leafen/shared-web/icons";
 import { t } from "./i18n";
@@ -60,7 +59,7 @@ export function PrebuiltTables({ one, ran, onRefused, onClose }: {
   );
 }
 
-/** A banknote, as the original marks its budget tables. */
+/** A banknote. */
 function MoneyMark() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>

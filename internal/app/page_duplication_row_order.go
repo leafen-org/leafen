@@ -9,7 +9,7 @@ import (
 
 // A copied database's rows are copied one database at a time in the order
 // they were made, oldest first, so each copy takes its created time in that
-// order (databaseRowCreatedAt): a view that shows rows it has not placed
+// order (nextDatabaseRowMadeOrder): a view that shows rows it has not placed
 // newest first shows the copies as its source showed its rows, where an
 // order by their IDs, which are random, put them in no order at all (a
 // database's ⌘D showed its two rows the other way round).

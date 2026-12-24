@@ -40,7 +40,7 @@ import { PageInPicker } from "./PageInPicker";
 import { pageInUnavailable } from "./pageInPickerModel";
 import { blockItemText } from "./blockItemLabels";
 import { editorSelectionCopiesDatabase } from "./editorGraphModel";
-import { isPageBlock } from "./nativeEditorGraphAdapter";
+import { childPageBlockPageId, isPageBlock } from "./pageBlock";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { caretOnceAnswered, focusBlockControlSettled, focusEditable, focusEditableNextFrame, holdTypingForCaret } from "./focus";
 import { focusNativeTiptapLineEnd, nativeTiptapLineAbove } from "./nativeTiptapFocus";
@@ -58,7 +58,7 @@ import { useBlockImageMenu } from "./useBlockImageMenu";
 import { useBlockFileMenu } from "./useBlockFileMenu";
 import { useBlockMoveTip } from "./blockMoveTip";
 import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
-import { childPageBlockPageId, useBlockPageMenu, useLinkedPageOpens } from "./useBlockPageMenu";
+import { linkedPageIdOf, useBlockPageMenu, useLinkedPageOpens } from "./useBlockPageMenu";
 import { useSuggestingMode } from "./suggestingMode";
 import { databaseFromSimpleTable } from "./databaseSimpleTable";
 import { fitSimpleTable, shownSimpleTableWidths } from "./simpleTableColumns";
@@ -167,10 +167,7 @@ export function ActiveBlockHandle({
   // A sub-page's block moving alone goes by its page's move window (PageBlockMoveDialog).
   const pageMoving = moveOpen && adapter.moveContext ? pageBlockMoving(movingBlockIds().map((id) => editorBlockById(adapter.graph, id)), adapter.moveContext.pages) : null;
   const bookmarkUrl = block.type === "bookmark" && typeof block.content.url === "string" ? block.content.url.trim() : "";
-  // A link to a page names it by childPageId, or pageId in older content.
-  const linkedPageId = block.type !== "link_to_page" ? ""
-    : [block.content.childPageId, block.content.pageId].find((id): id is string => typeof id === "string" && id.trim() !== "")?.trim() ?? "";
-  const linkedPageOpens = useLinkedPageOpens(adapter, linkedPageId, () => setActionOpen(false), () => editorContext?.setSelection(new Set()));
+  const linkedPageOpens = useLinkedPageOpens(adapter, linkedPageIdOf(block), () => setActionOpen(false), () => editorContext?.setSelection(new Set()));
   // In the block menu, an inline database of its own becomes a
   // full-page database in its place, and a full-page database's page block
   // an inline database.

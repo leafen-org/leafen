@@ -34,6 +34,10 @@ func serveStoredFiles(event *core.ServeEvent) {
 	storedfiles.Install(storedFilesBackend(app))
 	dropAbandonedServiceRestores(app)
 	serverBackgroundOf(app).run("stored files looked for", func(ctx context.Context) { noteStoredFilesThere(ctx, app) })
+	serverBackgroundOf(app).run("what a restore left", func(ctx context.Context) {
+		noteTakeoverWithout(ctx, app)
+		measureRestoreAsides(ctx, app)
+	})
 	if len(storedfiles.Areas()) == 0 {
 		return
 	}
@@ -41,6 +45,9 @@ func serveStoredFiles(event *core.ServeEvent) {
 		serverBackgroundOf(app).run("stored files clean-up", func(ctx context.Context) {
 			sweepStoredFiles(ctx, app, time.Now().Add(-storedfiles.Grace))
 			dropPassedServiceRestores(ctx, app, time.Now().Add(-restoreKeepFor))
+			if err := expireRestoreAsides(restoreWorkDir(app.DataDir()), time.Now()); err != nil {
+				app.Logger().Warn("leafen restore: data kept aside past its time couldn't be let go of", "error", err)
+			}
 		})
 	}
 	sweep()
@@ -97,11 +104,17 @@ func storedFilesBackend(app core.App) storedfiles.Backend {
 			if err != nil {
 				return err
 			}
-			if _, err := io.Copy(writer, body); err != nil {
+			// Written out a window at a time, as the documents' files are
+			// (stored_file_write_pace.go).
+			if _, err := io.Copy(writer, pacedStoredBody(app, body)); err != nil {
 				cancel()
 				return errors.Join(err, ignoreCanceled(writer.Close()))
 			}
-			return writer.Close()
+			if err := writer.Close(); err != nil {
+				return err
+			}
+			tellReplicaFileCame(app, key)
+			return nil
 		},
 		Open: func(ctx context.Context, key string) (storedfiles.Reader, error) {
 			fsys, err := app.NewFilesystem()

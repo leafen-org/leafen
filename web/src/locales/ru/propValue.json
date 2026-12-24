@@ -6,8 +6,8 @@
     "checked": "Отмечено",
     "unchecked": "Не отмечено"
   },
-  "openRelation": "Открыть {{title}}",
-  "openOrDownloadFile": "Открыть или скачать {{name}}",
+  "openRelation": "Открыть «{{title}}»",
+  "openOrDownloadFile": "Открыть или скачать «{{name}}»",
   "noAccess": "Нет доступа",
   "formulaError": "Ошибка"
 }

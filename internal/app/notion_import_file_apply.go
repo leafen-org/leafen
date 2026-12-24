@@ -37,7 +37,14 @@ func applyNotionFile(
 		return false, false, false, err
 	}
 	content, blockType, omitted := []byte(nil), source.Kind, false
-	if metadata.ExternalURL != "" {
+	if metadata.Empty {
+		// An empty block waiting for its file or link, as one put in on the screen.
+		empty := map[string]any{}
+		if len(caption) > 0 {
+			empty["caption"] = caption
+		}
+		content, err = json.Marshal(empty)
+	} else if metadata.ExternalURL != "" {
 		value := map[string]any{"url": metadata.ExternalURL, "caption": caption}
 		if source.Kind == graphBlockTypeFile {
 			value["source"], value["name"] = graphExternalFileSource, source.Title
@@ -55,7 +62,7 @@ func applyNotionFile(
 			content, blockType, err = notionCopiedFileContent(app, job, task, metadata, source.Kind, caption)
 		}
 	}
-	if err == nil && !omitted {
+	if err == nil && !omitted && !metadata.Empty {
 		// Its size as Notion keeps it, when the reading came first (notion_migration_formats_media.go).
 		content, err = notionMigrationMediaContent(app, payload.MigrationID, source.SourceID, blockType, content)
 	}

@@ -180,7 +180,7 @@ func readPeopleGuestsAgain(app core.App, workspaceID string) error {
 			if _, err := txApp.DB().NewQuery(`
 				INSERT INTO {{leafen_people_guests}} ([[workspace_id]], [[user_id]], [[membership]])
 				VALUES ({:workspaceId}, {:userId}, 'guest')
-				ON CONFLICT ([[workspace_id]], [[user_id]]) DO UPDATE SET [[membership]] = 'guest'
+				ON CONFLICT ([[workspace_id]], [[user_id]]) DO UPDATE SET [[membership]] = 'guest', [[name]] = '', [[avatar]] = '', [[email]] = ''
 			`).Bind(dbx.Params{"workspaceId": workspaceID, "userId": guest.UserID}).Execute(); err != nil {
 				return err
 			}
@@ -219,14 +219,17 @@ func keepFormerPeopleGuest(app core.App, workspaceID, userID, membership string)
 	case !member && membership == peopleMembershipKeptDeactivated:
 		return nil
 	case !member && membership == personMembershipGuest:
-		_, err := app.DB().NewQuery(`
-			UPDATE {{leafen_people_guests}} SET [[membership]] = '` + peopleMembershipKeptDeactivated + `'
-			WHERE [[workspace_id]] = {:workspaceId} AND [[user_id]] = {:userId}
-		`).Bind(params).Execute()
-		if err == nil {
-			notePeopleChangedAfterCommit(app, workspaceID)
+		// By who they were as they left (peopleFormerPeopleSQL).
+		for _, statement := range []string{
+			`UPDATE {{leafen_people_guests}} SET [[membership]] = '` + peopleMembershipKeptDeactivated + `'`,
+			keepFormerPeopleNamesSQL,
+		} {
+			if _, err := app.DB().NewQuery(statement + ` WHERE [[workspace_id]] = {:workspaceId} AND [[user_id]] = {:userId}`).Bind(params).Execute(); err != nil {
+				return err
+			}
 		}
-		return err
+		notePeopleChangedAfterCommit(app, workspaceID)
+		return nil
 	}
 	_, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_people_guests}} WHERE [[workspace_id]] = {:workspaceId} AND [[user_id]] = {:userId}

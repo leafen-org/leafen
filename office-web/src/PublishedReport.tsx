@@ -1,7 +1,6 @@
 // Report abuse on a published file's page (PublishedPage.tsx), as the drive's link page reports a file
 // (drive-web link/LinkReport.tsx): what it is reported for and, if one likes, why in one's words. It goes to
-// the server's administrators, its one reviewer, where the original's goes to Google
-// (internal/drive/v3/publish.go reportPublished).
+// the server's administrators, its one reviewer (internal/drive/v3/publish.go reportPublished).
 import { useState } from "react";
 import { t, type MessageKey } from "./i18n";
 import type { AbuseReportSent } from "./reportsWire.generated";

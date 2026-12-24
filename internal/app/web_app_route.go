@@ -28,8 +28,16 @@ func registerWebAppRoute(event *core.ServeEvent) {
 		// A path kept for the services beside the documents is never one of
 		// their pages (service_routes.go): a mounted service's own routes
 		// answer under it, and with none there the server has nothing to
-		// answer, as for a path no route takes.
+		// answer, as for a path no route takes. Opened in a browser — a link
+		// to a file or a message of a service turned off since, kept in a
+		// page, a mail or a bookmark — it is answered by the app saying so
+		// (ServiceNotHere), with 404; a program's call — of its API, WebDAV —
+		// and what a page asks for stay simply missing.
 		if keptForService(request.Request.URL.Path) {
+			if webDocumentRequest(request.Request) {
+				setLeafenDocumentPolicy(request.Response.Header(), "")
+				return serveAppDocumentAs(request, http.StatusNotFound)
+			}
 			return apis.NewNotFoundError("", nil)
 		}
 		// A path in a folder only the server answers in is missing when no

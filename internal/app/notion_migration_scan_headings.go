@@ -64,7 +64,7 @@ func notionMigrationScanHeadings(
 		return err
 	}
 	for _, id := range headings {
-		change.queue = append(change.queue, notionMigrationScanItem{Kind: "blocks", ID: id, PageID: item.PageID, Depth: item.Depth + 1})
+		change.queue = append(change.queue, notionMigrationScanItem{Kind: "blocks", ID: id, PageID: item.PageID, Depth: item.Depth + 1, WikiHome: item.WikiHome})
 	}
 	return nil
 }

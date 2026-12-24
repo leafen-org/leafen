@@ -1,12 +1,13 @@
 // Printing for one who only reads the file — who may view or comment on it,
-// or finds it held by someone else —, as the original's: the same pages, and
-// for a sheet the same Print settings, as its editors have. The file is open
-// for it in an editor's engine out of sight (printer.ts), and what is chosen
-// for a sheet is put in that engine's workbook alone: the file stays as it
-// is. Where no engine runs — on a phone, in a browser that can't draw one —
-// what is shown is printed as it stands (print.css). File › Download's other
-// formats are made by that engine the same way, as the editors' are.
+// or finds it held by someone else —: the same pages, and for a sheet the same
+// Print settings, as its editors have. The file is open for it in an editor's
+// engine out of sight (printer.ts), and what is chosen for a sheet is put in
+// that engine's workbook alone: the file stays as it is. Where no engine runs —
+// on a phone, in a browser that can't draw one — what is shown is printed as it
+// stands (print.css). File › Download's other formats are made by that engine
+// the same way, as the editors' are.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { engineComeWords } from "./coming";
 import { download, downloadedAs, madeToDownload } from "./download";
 import { megabytes, percentOf, type Kind } from "./engine";
 import { t } from "./i18n";
@@ -85,7 +86,7 @@ export function useReadingPrint({ kind, fileId, name, language, bytes }: {
     // The engine comes once in a browser, which can take longer than anyone waits without a word.
     const coming = (what: "engine" | "fonts", come: number, there: number) => {
       if (mine.signal.aborted) return;
-      setSaid(come < there ? t(what === "engine" ? "editor.engineCome" : "editor.fontsCome", { come: megabytes(come), there: megabytes(there), percent: percentOf(come, there) }) : sheet ? "" : t("print.making"));
+      setSaid(come < there ? t(what === "engine" ? engineComeWords() : "editor.fontsCome", { come: megabytes(come), there: megabytes(there), percent: percentOf(come, there) }) : sheet ? "" : t("print.making"));
     };
     const titled = name.toLowerCase().endsWith(`.${kind}`) ? name : `${name}.${kind}`;
     void (async () => {
@@ -121,7 +122,7 @@ export function useReadingPrint({ kind, fileId, name, language, bytes }: {
     const titled = name.toLowerCase().endsWith(`.${kind}`) ? name : `${name}.${kind}`;
     setSaid(t("print.making"));
     const coming = (part: "engine" | "fonts", come: number, there: number) => {
-      if (!mine.signal.aborted) setSaid(come < there ? t(part === "engine" ? "editor.engineCome" : "editor.fontsCome", { come: megabytes(come), there: megabytes(there), percent: percentOf(come, there) }) : t("print.making"));
+      if (!mine.signal.aborted) setSaid(come < there ? t(part === "engine" ? engineComeWords() : "editor.fontsCome", { come: megabytes(come), there: megabytes(there), percent: percentOf(come, there) }) : t("print.making"));
     };
     let handed: (made: [string, Uint8Array]) => void = () => undefined;
     const saved = new Promise<[string, Uint8Array]>((done) => (handed = done));
@@ -163,7 +164,7 @@ export function useReadingPrint({ kind, fileId, name, language, bytes }: {
     const mine = (going.current = new AbortController());
     const titled = `${name.replace(new RegExp(`\\.${kind}$`, "iu"), "")}.${kind}`;
     const coming = (part: "engine" | "fonts", come: number, there: number) => {
-      if (!mine.signal.aborted) setSaid(come < there ? t(part === "engine" ? "editor.engineCome" : "editor.fontsCome", { come: megabytes(come), there: megabytes(there), percent: percentOf(come, there) }) : "");
+      if (!mine.signal.aborted) setSaid(come < there ? t(part === "engine" ? engineComeWords() : "editor.fontsCome", { come: megabytes(come), there: megabytes(there), percent: percentOf(come, there) }) : "");
     };
     try {
       const printer = await openPrinter(homes[kind], fileId, { kind, name: titled, bytes: file, language }, coming, mine.signal);

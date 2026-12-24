@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -22,9 +23,22 @@ import (
 // judged at its press by the pages as they stand (blockMovePagesAsTheyStand),
 // waits while an earlier one holds one of its pages (takeBlockMoveTurn), and
 // at its turn finds its blocks where they are then (blockMoveTurnBegins).
+//
+// It waits its turn as well behind a Markdown replacement of a page it goes to
+// (blockMoveReplacedSQL): blocks put in while the replacement takes the page's
+// old blocks away went with them, and were then on neither page.
 
 // blockMoveTurnLook is how often a move waiting its turn looks again.
 const blockMoveTurnLook = 40 * time.Millisecond
+
+// blockMoveReplacedSQL is a move or copy whose page a Markdown replacement
+// holds (page_replacing_refusal.go): the page it goes to, or the page a
+// move's blocks leave, which it was asked to leave before the replacement.
+func blockMoveReplacedSQL(source, destination, operation string) string {
+	return `EXISTS(SELECT 1 FROM {{leafen_workspace_import_replace_leases}} [[replaced]]
+		WHERE ([[replaced]].[[page_id]]=` + destination + ` OR (` + operation + `='move' AND [[replaced]].[[page_id]]=` + source + `))
+			AND ` + workspaceMarkdownReplaceLeaseHeldSQL("[[replaced]]") + `)`
+}
 
 // blockMoveActiveFenceSQL holds a move's or copy's pages while it runs; the
 // parent copy stays fenced until its child page copies finish as well, and a
@@ -68,10 +82,12 @@ func blockCopySubPagesUnderWaySQL(alias string) string {
 
 // blockMoveWaitingSQL is a move or copy not yet begun while one asked before
 // it shares one of its pages and holds it still: alive, or a finished copy
-// whose sub-pages are still being copied — the turn it waits
-// (blockMoveWaitsItsTurn) and so holds nothing meanwhile.
+// whose sub-pages are still being copied — or while a replacement holds one
+// (blockMoveReplacedSQL) — the turn it waits (blockMoveWaitsItsTurn) and so
+// holds nothing meanwhile.
 func blockMoveWaitingSQL(alias string) string {
-	return `(` + alias + `.[[phase]]='discovering' AND ` + alias + `.[[revision]]=1 AND EXISTS(
+	return `(` + alias + `.[[phase]]='discovering' AND ` + alias + `.[[revision]]=1 AND (` +
+		blockMoveReplacedSQL(alias+".[[source_page_id]]", alias+".[[destination_page_id]]", alias+".[[operation]]") + ` OR EXISTS(
 		SELECT 1 FROM {{leafen_block_move_jobs}} [[ahead]] JOIN {{leafen_jobs}} [[aheadBase]] ON [[aheadBase]].[[id]]=[[ahead]].[[job_id]]
 		WHERE ([[ahead]].[[source_page_id]] IN (` + alias + `.[[source_page_id]],` + alias + `.[[destination_page_id]])
 				OR [[ahead]].[[destination_page_id]] IN (` + alias + `.[[source_page_id]],` + alias + `.[[destination_page_id]]))
@@ -80,7 +96,7 @@ func blockMoveWaitingSQL(alias string) string {
 				OR ([[ahead]].[[created_at]]=` + alias + `.[[created_at]] AND [[ahead]].[[job_id]]<` + alias + `.[[job_id]]))
 			AND (([[aheadBase]].[[status]]='queued' AND [[ahead]].[[phase]]!='failed'
 					AND NOT ` + blockMoveRowsLandingSQL("[[ahead]]", "[[aheadBase]]") + `)
-				OR ([[ahead]].[[phase]]='completed' AND ` + blockCopySubPagesUnderWaySQL("[[ahead]]") + `))))`
+				OR ([[ahead]].[[phase]]='completed' AND ` + blockCopySubPagesUnderWaySQL("[[ahead]]") + `)))))`
 }
 
 // blockMoveRowsLandingSQL is a move into a database's rows putting its blocks
@@ -122,6 +138,8 @@ func blockMovePagesAsTheyStand(app core.App, principalID string, pageIDs ...stri
 
 // authorizeBlockMovePages judges the person's access to the pages a move or
 // copy goes between as they stand: one another move holds, it waits its turn.
+// Blocks don't leave a page whose content is being replaced: the replacement
+// is taking them away.
 func authorizeBlockMovePages(
 	app core.App, actorID, sourcePageID, destinationPageID string, sourceRequirement permissionRequirement,
 ) (source, destination pageAuthorization, err error) {
@@ -129,8 +147,19 @@ func authorizeBlockMovePages(
 	if err != nil {
 		return source, destination, err
 	}
+	defer func() {
+		// One whose way back is held has no turn to wait for (undo_hold_reading.go).
+		if err == nil || pageAccessHeld(err) != "" {
+			err = cmp.Or(refuseUnderHold(app, sourcePageID, destinationPageID), err)
+		}
+	}()
 	if source, err = authorizePageBody(asTheyStand, actorID, sourcePageID, sourceRequirement); err != nil {
 		return source, destination, err
+	}
+	if sourceRequirement != permissionWorkspaceRead {
+		if err := refuseWhileWorkspaceMarkdownReplaces(app, sourcePageID, ""); err != nil {
+			return source, destination, err
+		}
 	}
 	destination, err = authorizePageBody(asTheyStand, actorID, destinationPageID, permissionWorkspaceWrite)
 	return source, destination, err
@@ -183,17 +212,32 @@ func blockMoveWaitsItsTurn(app core.App, job storedBlockMoveJob) (bool, error) {
 }
 
 // blockMoveTurnAhead says whether a move not yet begun waits its turn behind
-// an earlier move or copy holding one of its pages (blockMoveWaitsItsTurn).
+// an earlier move or copy holding one of its pages (blockMoveWaitsItsTurn), or
+// behind a replacement of one (blockMoveReplacedSQL).
 func blockMoveTurnAhead(app core.App, job storedBlockMoveJob) (bool, error) {
 	if job.Status != durableJobStatusQueued || job.Phase != blockMovePhaseDiscovering || job.Revision != 1 {
 		return false, nil
 	}
-	return blockMoveWaitsItsTurn(app, job)
+	if waits, err := blockMoveWaitsItsTurn(app, job); err != nil || waits {
+		return waits, err
+	}
+	return blockMoveWaitsForReplacement(app, job)
+}
+
+// blockMoveWaitsForReplacement says whether a replacement holds a page of a
+// move not yet begun.
+func blockMoveWaitsForReplacement(app core.App, job storedBlockMoveJob) (bool, error) {
+	var replaced int
+	err := app.DB().NewQuery(`SELECT ` + blockMoveReplacedSQL("{:source}", "{:destination}", "{:operation}")).Bind(dbx.Params{
+		"source": job.SourcePageID, "destination": job.DestinationPageID, "operation": job.Operation,
+	}).Row(&replaced)
+	return replaced != 0, err
 }
 
 // takeBlockMoveTurn says whether the move waits its turn still: before it
-// has begun, while an earlier move or copy holds one of its pages, it looks
-// again a moment later, and notes that it waited (blockMoveTurnBegins).
+// has begun, while an earlier move or copy, or a replacement, holds one of its
+// pages, it looks again a moment later, and notes that it waited
+// (blockMoveTurnBegins).
 func takeBlockMoveTurn(ctx context.Context, app core.App, jobID string) (bool, error) {
 	job, err := loadBlockMoveJobByID(app, jobID, "")
 	if errors.Is(err, sql.ErrNoRows) {

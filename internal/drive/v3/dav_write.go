@@ -226,7 +226,11 @@ func contentOf(ctx context.Context, q querier, item *file) (*content, error) {
 }
 
 // davTakeOver gives a document the content of the file an office app saved
-// it to, as its new version, under its name, and lets the save's file go.
+// it to, as its new version, under its name, and lets the save's file go: for
+// good where the person may delete it so, or where it holds nothing but the
+// content they wrote and the document has now; anything else moved over a
+// document goes in the trash, by whoever may put it there. Over a document
+// of another drive it leaves its own, as any move out of a drive (move).
 func (api *API) davTakeOver(ctx context.Context, q querier, person member, documentID, name string, save *file, saveRole string) error {
 	if !mayTakeContent(save, saveRole) {
 		return errCopyRestricted
@@ -234,6 +238,9 @@ func (api *API) davTakeOver(ctx context.Context, q querier, person member, docum
 	document, role, err := api.find(ctx, q, person, documentID, "writer")
 	if err != nil {
 		return err
+	}
+	if save.Drive.Valid && document.Drive != save.Drive && !takesOut(save, saveRole) {
+		return errOutOfDrive
 	}
 	if document.Trashed {
 		if err := api.untrash(ctx, q, person, document, role); err != nil {
@@ -264,7 +271,14 @@ func (api *API) davTakeOver(ctx context.Context, q querier, person member, docum
 	if err := api.roomFor(ctx, q, document.ID, added); err != nil {
 		return err
 	}
-	if manages(save, saveRole) {
+	gone := takesOut(save, saveRole)
+	if !gone && atLeast(saveRole, "writer") {
+		if err := q.QueryRowContext(ctx, `SELECT NOT EXISTS (SELECT 1 FROM revisions WHERE file_id = ? AND size > 0
+			AND (id <> ? OR last_modifying_user_id IS NOT ?))`, save.ID, save.HeadRevision, person.UserID).Scan(&gone); err != nil {
+			return err
+		}
+	}
+	if gone {
 		return api.remove(ctx, q, person, save)
 	}
 	return api.trash(ctx, q, person, save, saveRole)
@@ -328,7 +342,8 @@ func (api *API) davMoveOrCopy(ctx context.Context, response http.ResponseWriter,
 		var body *content
 		if body, err = contentOf(ctx, tx, source.item); err == nil {
 			var id string
-			if id, err = api.insertFile(ctx, tx, person, metadata{fileChangeWire: fileChangeWire{Name: &name, Parents: []string{there.folder}}}, body); err == nil && body != nil {
+			made := metadata{madeOf: source.item, fileChangeWire: fileChangeWire{Name: &name, Parents: []string{there.folder}}}
+			if id, err = api.insertFile(ctx, tx, person, made, body); err == nil && body != nil {
 				err = api.roomFor(ctx, tx, id, body.size)
 			}
 		}
@@ -378,8 +393,8 @@ func (api *API) davMoveOrCopy(ctx context.Context, response http.ResponseWriter,
 // its place and deleting that folder, and someone else's document would be
 // gone with it. Into a shared drive an editor moves one as anywhere (move).
 func (api *API) davMayMove(ctx context.Context, q querier, person member, item *file, role, folder string) error {
-	if manages(item, role) {
-		return nil
+	if manages, err := api.rolesOf(q, person).manages(ctx, item, role); err != nil || manages {
+		return err
 	}
 	to, err := loadFile(ctx, q, person, folder)
 	if err != nil || to.Drive.Valid {

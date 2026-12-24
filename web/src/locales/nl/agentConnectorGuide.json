@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Inloggen bij Leafen",
-      "caption": "Als Leafen je vraagt om in te loggen, voer dan de code in van de workspacenaam in de zijbalk → Apparaat toevoegen op een ingelogd apparaat."
+      "caption": "Als Leafen je vraagt om in te loggen, voer dan de code in die je op een ingelogd apparaat vindt via de workspacenaam in de zijbalk → Apparaat toevoegen."
     },
     "allow": {
       "title": "Koppeling toestaan",
@@ -24,20 +24,20 @@
   "claude": {
     "steps": {
       "open": {
-        "title": "Een aangepaste connector toevoegen",
-        "caption": "Open in Claude op het web of in de desktopapp Aanpassen → Connectors en kies dan + Toevoegen → Aangepaste connector toevoegen."
+        "title": "Aangepaste connector toevoegen",
+        "caption": "Open in Claude op het web of in de desktopapp Customize → Connectors en kies dan + Add → Add custom connector."
       },
       "address": {
         "title": "Naam en adres",
-        "caption": "Typ een naam, plak het adres in URL van MCP-server en druk op Ga verder."
+        "caption": "Typ een naam, plak het adres in “MCP server URL” en druk op “Continue”."
       },
       "auth": {
-        "title": "Hoe het inlogt",
-        "caption": "Laat onder Authenticatie 'Nu inloggen' staan; kies onder OAuth-client 'Automatisch registreren'. Druk op Toevoegen."
+        "title": "Manier van inloggen",
+        "caption": "Laat “Sign in now” staan onder “Authentication” en kies “Register automatically” onder “OAuth client”. Druk op “Add”."
       },
       "connect": {
         "title": "Koppelen",
-        "caption": "Leafen staat nu in de lijst. Druk op Koppelen ernaast."
+        "caption": "Leafen staat nu in de lijst. Druk ernaast op “Connect”."
       },
       "done": {
         "title": "Gekoppeld",
@@ -46,51 +46,51 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Nieuw",
-      "search": "Zoeken",
-      "projects": "Projecten",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
       "artifacts": "Artifacts",
-      "customize": "Aanpassen",
-      "skills": "Vaardigheden",
+      "customize": "Customize",
+      "skills": "Skills",
       "connectors": "Connectors",
-      "plugins": "Plug-ins",
-      "yours": "Van jou",
-      "discover": "Ontdekken",
-      "add": "Toevoegen",
-      "addCustom": "Aangepaste connector toevoegen",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
       "connector": "Connector",
       "type": "Type",
       "status": "Status",
       "web": "Web",
-      "connect": "Koppelen",
-      "intro": "Koppel Claude aan je gegevens en tools.",
-      "name": "Naam",
-      "nameHint": "Weergegeven in de lijst met connectors.",
-      "url": "URL van MCP-server",
-      "urlHint": "Het HTTPS-adres waarop de server MCP-verzoeken accepteert, bijvoorbeeld https://mcp.example.com/mcp.",
-      "cancel": "Annuleren",
-      "continue": "Ga verder",
-      "authentication": "Authenticatie",
-      "signInNow": "Nu inloggen",
-      "signInWhenNeeded": "Inloggen wanneer nodig",
-      "noSignIn": "Zonder inloggen",
-      "oauthClient": "OAuth-client",
-      "publishedIdentity": "Gepubliceerde identiteit van Claude gebruiken",
-      "recommended": "Aanbevolen",
-      "registerAutomatically": "Automatisch registreren",
-      "ownClient": "Je eigen OAuth-client gebruiken",
-      "connected": "Verbonden met {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Aangepaste MCP-server toevoegen",
-        "caption": "Open plug-ins in ChatGPT op het web, druk op + en kies Aangepaste MCP-server toevoegen. Dit wordt alleen getoond als je abonnement en workspace het toestaan."
+        "caption": "Open Plug-ins in ChatGPT op het web, druk op + en kies Aangepaste MCP-server toevoegen. Dit zie je alleen als je abonnement en workspace het toestaan."
       },
       "address": {
         "title": "Naam en adres",
-        "caption": "Typ een naam, plak het adres onder Koppeling, kies OAuth, vink 'Ik begrijp het en wil doorgaan' aan en druk vervolgens op Als plug-in maken."
+        "caption": "Typ een naam, plak het adres onder Koppeling, kies OAuth, vink “Ik begrijp het en wil doorgaan” aan en druk vervolgens op Als plug-in maken."
       },
       "done": {
         "title": "In een chat gebruiken",
@@ -107,7 +107,7 @@
       "addServer": "Aangepaste MCP-server toevoegen",
       "name": "Naam",
       "connection": "Koppeling",
-      "url": "URL van MCP-server",
+      "url": "MCP-server-URL",
       "authentication": "Authenticatie",
       "oauth": "OAuth",
       "understand": "Ik begrijp het en wil doorgaan",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "Leafen toevoegen aan {{app}}",
-  "claudePort": "De Claude-connector kan geen verbinding maken met dit adres op poort {{port}}. De stappen om deze aan Claude toe te voegen, worden getoond op een adres op poort 443."
+  "claudePort": "De connector van Claude kan op poort {{port}} geen verbinding maken met dit adres. De stappen om Leafen aan Claude toe te voegen zie je op een adres op poort 443."
 }

@@ -3,8 +3,11 @@
 // star's menu, moving that conversation there), renaming one, choosing its
 // conversations (those taken out go back to their built-in section), and
 // deleting it.
+import type { ReactNode } from "react";
+
 import { callMethod } from "./api";
 import type { MovePlaces } from "./HeaderMenus";
+import { deletedWords, fillWords, movedWords, sectionWordsOf } from "./SectionNotice";
 import { SectionConversationsDialog, SectionDeleteDialog, SectionNameDialog, type Pickable } from "./Sections";
 import type { Section, Sections } from "./useSections";
 import type { Words } from "./words";
@@ -23,12 +26,7 @@ export function SectionDialogs(props: { t: Words; sections: Sections; pickables:
     const type = isDirect(id) ? "direct_messages" : "channels";
     return sx.sections.find((one) => one.type === type)?.id ?? type;
   };
-  const nameOf = (id: string) => {
-    const item = props.pickables.find((one) => one.id === id);
-    return item ? (item.kind === "channel" ? `# ${item.name}` : item.name) : id;
-  };
-  const moved = (ids: string[], section: Section, name = nameOf(ids[0])) =>
-    ids.length === 1 ? t("sectionMovedOne", { name, section: section.name }) : t("sectionMovedMany", { count: ids.length, section: section.name });
+  const moved = (ids: string[], section: Section, first?: string) => movedWords(t, props.pickables, ids, section, first ?? ids[0]);
   // A person on the sidebar with no direct message yet is chosen by their ID: theirs is opened to go there.
   const conversationOf = async (id: string) => {
     if (!id.startsWith("U")) return id;
@@ -70,6 +68,7 @@ export function SectionDialogs(props: { t: Words; sections: Sections; pickables:
         t={t}
         section={section}
         items={props.pickables}
+        sections={sx.sections}
         step={dialog.step}
         chosen={dialog.chosen}
         onClose={close}
@@ -78,7 +77,7 @@ export function SectionDialogs(props: { t: Words; sections: Sections; pickables:
           const first = chosen.find((id) => !section.ids.includes(id));
           const ids = (await Promise.all(chosen.map(conversationOf))).filter(Boolean);
           const added = ids.filter((id) => !section.ids.includes(id));
-          if (added.length > 0) await sx.move(section.id, added, isDirect, moved(added, section, first && nameOf(first)));
+          if (added.length > 0) await sx.move(section.id, added, isDirect, moved(added, section, first));
           const back = new Map<string, string[]>();
           for (const id of section.ids.filter((one) => !ids.includes(one))) back.set(builtInFor(id), [...(back.get(builtInFor(id)) ?? []), id]);
           for (const [to, list] of back) await sx.move(to, list, isDirect);
@@ -93,27 +92,28 @@ export function SectionDialogs(props: { t: Words; sections: Sections; pickables:
       onClose={close}
       onYes={() => {
         close();
-        void sx.remove(dialog.section, t("sectionDeleted", { name: dialog.section.name }));
+        void sx.remove(dialog.section, deletedWords(t, dialog.section));
       }}
     />
   );
 }
 
 /** The header's "Move to…" places for a conversation (its ID, its name as
- * the notice says it). */
-export function movePlaces(t: Words, sx: Sections, id: string, label: string): MovePlaces {
+ * the notice says it: conversationInWords). */
+export function movePlaces(t: Words, sx: Sections, id: string, label: ReactNode): MovePlaces {
   const own = sx.sections.filter((one) => one.type === "standard");
   return {
     places: own.map((one) => ({ id: one.id, name: one.name, emoji: one.emoji, here: one.ids.includes(id) })),
     onMove: (section) => {
       const target = own.find((one) => one.id === section);
       if (target) {
-        void sx.move(target.id, [id], isDirect, t("sectionMovedOne", { name: label, section: target.name }));
+        void sx.move(target.id, [id], isDirect, fillWords(t, "sectionMovedOne", { name: label, section: sectionWordsOf(target) }));
         return;
       }
       const type = isDirect(id) ? "direct_messages" : "channels";
       const from = own.find((one) => one.ids.includes(id));
-      void sx.move(sx.sections.find((one) => one.type === type)?.id ?? type, [id], isDirect, from && t("sectionRemovedOne", { name: label, section: from.name }));
+      void sx.move(sx.sections.find((one) => one.type === type)?.id ?? type, [id], isDirect,
+        from && fillWords(t, "sectionRemovedOne", { name: label, section: sectionWordsOf(from) }));
     },
     onNewSection: () => sx.setDialog({ kind: "new", moving: id }),
   };

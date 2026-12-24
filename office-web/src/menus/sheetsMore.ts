@@ -1,13 +1,16 @@
-// Excel files' menu lines past sheets.ts, as Google Sheets' where GridCraft
-// has a command or the page can do it with the cells' values: Edit › Move,
-// Insert › Function's categories, Format › Wrapping and Rotation › Custom
-// angle, Data's range lines and cleanup, Tools › Suggestion controls, and
-// File › Settings.
+// Excel files' menu lines past sheets.ts, where GridCraft has a command or the
+// page can do it with the cells' values: Edit › Move, Insert › Function's
+// categories, Format › Wrapping and Rotation › Custom angle, Data's range lines
+// and cleanup, Tools › Suggestion controls, and File › Settings (the workbook's
+// locale among them).
 import { together } from "../engineCalls";
 import { t, type MessageKey } from "../i18n";
+import { calculateBy, calculationOf } from "./calculation";
 import { cellsOf, named as a1, putInOrder, putTrimmed, rangeOf, spaced, TooLarge } from "./sheetCells";
 import { letters } from "./smartChips";
-import { named, runs, under, type Do, type Doing, type Here, type Line } from "./types";
+import { localeChoices } from "./sheetLocales";
+import { named, runs, under, type Do, type Doing, type Field, type Here, type Line } from "./types";
+import { languageName } from "../joined";
 
 const chosen = (here: Here) => rangeOf(here.view.selection);
 /** Whole rows are chosen, or whole columns. */
@@ -49,7 +52,7 @@ type Fn = { name: string; category: string };
 let functions: Fn[] = [];
 export const knowFunctions = (all: Fn[]) => void (functions = all);
 export const functionsKnown = () => functions.length > 0;
-// Google's categories the engine's Excel ones don't have, by the original's own lists; the others by Excel's.
+// The categories the engine's Excel ones don't have, by lists of their own; the others by Excel's.
 const own: [MessageKey, string[]][] = [
   ["fn.array", ["ARRAY_CONSTRAIN", "BYCOL", "BYROW", "CHOOSECOLS", "CHOOSEROWS", "FLATTEN", "FREQUENCY", "GROWTH", "HSTACK", "LINEST", "LOGEST", "MAKEARRAY", "MAP",
     "MDETERM", "MINVERSE", "MMULT", "REDUCE", "SCAN", "SUMPRODUCT", "SUMX2MY2", "SUMX2PY2", "SUMXMY2", "TOCOL", "TOROW", "TRANSPOSE", "TREND", "VSTACK", "WRAPCOLS", "WRAPROWS"]],
@@ -62,7 +65,7 @@ const byExcel: Record<string, MessageKey> = {
   Lookup: "fn.lookup", DateTime: "fn.date", Logical: "fn.logical", Database: "fn.database", MathTrig: "fn.math", Engineering: "fn.engineering",
   Financial: "fn.financial", Information: "fn.info", Text: "fn.text", Statistical: "fn.statistical", Compatibility: "fn.statistical", Web: "fn.web",
 };
-/** The original's categories in its order (its Google category, its own functions, left out). */
+/** The categories in their order. */
 const order: MessageKey[] = ["fn.lookup", "fn.date", "fn.logical", "fn.database", "fn.array", "fn.math", "fn.engineering", "fn.operator", "fn.web",
   "fn.financial", "fn.info", "fn.text", "fn.statistical", "fn.parser", "fn.filter"];
 export const categoryOf = (fn: Fn): MessageKey | null => own.find(([, names]) => names.includes(fn.name))?.[0] ?? byExcel[fn.category] ?? null;
@@ -75,7 +78,8 @@ export const functionCategories: Line[] = [
     off: () => !functions.some((fn) => categoryOf(fn) === category) })),
 ];
 
-/** Format › Wrapping, as the toolbar's list: Overflow and Wrap (the original's Clip has no place in an Excel file). */
+/** Format › Wrapping, as the toolbar's list: Overflow and Wrap (cutting the words off has no place in an Excel
+   file). */
 export const wrapLines: Line = under("format.wrap", [
   { label: "wrap.overflow", do: (doing) => doing.run("home.wrapText", { on: false }), on: (here) => !here.wrap },
   { label: "wrap.wrap", do: (doing) => doing.run("home.wrapText", { on: true }), on: (here) => Boolean(here.wrap) },
@@ -83,7 +87,7 @@ export const wrapLines: Line = under("format.wrap", [
 /** Format › Rotation › Custom angle: -90° to 90° by 15°. */
 export const customAngles: Line = under("rotate.custom", Array.from({ length: 13 }, (_, n) => (n - 6) * 15).map((angle) => named(`${angle}°`, "home.orientation", { angle })));
 
-/** The chosen range's first column, by its letters, as the original names its sort lines. */
+/** The chosen range's first column, by its letters. */
 const columnOf = (here: Here) => letters(chosen(here).from[0]);
 /** Data › Sort range, greyed with one cell chosen: by the range's first column, up or down, or the engine's Sort window. */
 export const sortRange: Line = under("data.sortRange", [
@@ -103,7 +107,7 @@ const cellsChosen = (doing: Doing, title: MessageKey) => cellsOf(doing.run, "cho
 });
 /**
  * Data › Randomize range: the chosen rows in another order, what is in their cells with them (sheetCells.ts); with cells
- * merged down rows in it, none, said as the original says it.
+ * merged down rows in it, none, and it is said so.
  */
 export const randomize: Line = {
   label: "data.randomize", off: oneCell,
@@ -119,6 +123,11 @@ export const randomize: Line = {
     if (merged) doing.ask({ title: "data.problem", fields: [], press: "ask.ok", then: () => undefined, said: t("data.mergedDown", { range: a1(merged) }) });
   },
 };
+/** Data › Split text to columns: parted at once at the separator found, the box under the cells for another (useLineBoxes.tsx); of one column at a time. */
+export const splitLine: Line = {
+  label: "data.split", do: (doing) => doing.split?.(),
+  off: (here) => String(here.view.selection ?? "").includes(",") || chosen(here).from[0] !== chosen(here).to[0],
+};
 /** Data › Data cleanup › Trim whitespace: spaces before and after the words of the chosen cells, and runs of them inside, gone. */
 export const trimWhitespace: Line = {
   label: "data.trim",
@@ -131,32 +140,50 @@ export const trimWhitespace: Line = {
   },
 };
 
-/** Tools › Suggestion controls › Enable autocomplete: on, as the original starts, till it is turned off here. */
+/** Tools › Suggestion controls › Enable autocomplete: on till it is turned off here. */
 let autoComplete = true;
 export const suggestionControls: Line = under("tools.suggestionControls", [
   { label: "tools.autoComplete", on: () => autoComplete,
     do: async (doing) => { const { on } = ((await doing.run("options.autoComplete", { on: !autoComplete })) ?? {}) as { on?: boolean }; autoComplete = on ?? !autoComplete; } },
 ]);
 
-/** File › Settings, as the original's Calculation: automatic or manual, iterative calculation and its limits. */
+/**
+ * File › Settings: the workbook's own locale, which it takes at once where the person may change it and the drive keeps
+ * with the file (sheetFileLocale.ts); Calculation: automatic or manual, iterative calculation and
+ * its limits.
+ */
 export const settingsLine: Line = {
   label: "sheets.settings",
   do: async (doing) => {
-    const { calculation = {} } = ((await doing.run("file.options")) ?? {}) as { calculation?: { mode?: string; iterative?: boolean; maxIterations?: number; maxChange?: number } };
+    const has = await calculationOf(doing);
+    // As the window shows them, automatic but for data tables too: what is saved as it was shown isn't told the engine.
+    const shown = { maxIterations: 50, maxChange: 0.05, iterative: false, ...has, mode: has?.mode === "manual" ? "manual" : "automatic" };
+    // A workbook that has none of its own says so, and goes on without one till another line is chosen.
+    // An engine of an older package has none to give one.
+    const { own } = ((await doing.run("app.region", {})) ?? {}) as { own?: string | null };
+    const [locale, keep] = [own ?? "", own === undefined ? null : doing.page.locale];
+    const none = locale ? [] : [{ value: "", label: t("settings.localeNone") }];
+    const locales: Field[] = keep ? [{ name: "locale", label: "settings.locale", kind: "choice", value: locale, about: ["settings.localeAbout", "settings.localeChanges"],
+      choices: [...none, ...localeChoices(locale, document.documentElement.lang || "en")] }] : [];
     doing.ask({
       title: "sheets.settingsTitle", press: "sheets.settingsSave",
       fields: [
-        { name: "mode", label: "settings.mode", kind: "choice", value: calculation.mode === "manual" ? "manual" : "automatic",
+        ...locales,
+        { name: "mode", label: "settings.mode", kind: "choice", value: shown.mode,
           choices: [{ value: "automatic", label: t("tools.automatic") }, { value: "manual", label: t("tools.manual") }] },
-        { name: "iterative", label: "settings.iterative", kind: "choice", value: calculation.iterative ? "on" : "off",
+        { name: "iterative", label: "settings.iterative", kind: "choice", value: shown.iterative ? "on" : "off",
           choices: [{ value: "on", label: t("settings.on") }, { value: "off", label: t("settings.off") }] },
-        { name: "maxIterations", label: "settings.maxIterations", kind: "number", value: String(calculation.maxIterations ?? 50), least: 1, most: 32767 },
-        { name: "maxChange", label: "settings.threshold", kind: "text", value: String(calculation.maxChange ?? 0.05) },
+        { name: "maxIterations", label: "settings.maxIterations", kind: "number", value: String(shown.maxIterations), least: 1, most: 32767 },
+        { name: "maxChange", label: "settings.threshold", kind: "text", value: String(shown.maxChange) },
       ],
-      told: [["settings.displayLanguage", t("settings.languageNow")]],
-      then: ({ mode, iterative, maxIterations, maxChange }) => doing.run("formulas.calculationOptions", {
-        mode, iterative: iterative === "on", maxIterations: Number(maxIterations), ...(Number.isFinite(Number(maxChange)) ? { maxChange: Number(maxChange) } : {}),
-      }),
+      told: [["settings.displayLanguage", languageName(document.documentElement.lang || "en")]],
+      // One after the other: each is a step of its own to undo.
+      then: async ({ locale: chosen, mode, iterative, maxIterations, maxChange }) => {
+        if (keep && chosen && chosen !== locale) await keep(chosen);
+        await calculateBy(doing, {
+          mode, iterative: iterative === "on", maxIterations: Number(maxIterations), maxChange: Number.isFinite(Number(maxChange)) ? Number(maxChange) : shown.maxChange,
+        }, has && shown);
+      },
     });
   },
 };

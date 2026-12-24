@@ -1,0 +1,13 @@
+{
+  "stays": "Adres Leafen się zmienił. Ta przeglądarka ma tu jeszcze niewysłane zmiany, więc pozostaje pod starym adresem, dopóki nie zostaną wysłane.",
+  "opens": "Otwórz {{part}}",
+  "pages": "Strony",
+  "messenger": "Komunikator",
+  "drive": "Dysk",
+  "office": "Office",
+  "goOn": "Przejdź bez nich",
+  "left": "Ta przeglądarka ma jeszcze niewysłane zmiany pod starym adresem Leafen: {{address}}. Otwórz go w niej, aby je wysłać.",
+  "openEarlier": "Otwórz stary adres",
+  "leftInApp": "Części tego, co napisano pod starym adresem Leafen ({{address}}), nie udało się jeszcze tu przenieść. Aplikacja spróbuje ponownie przy następnym uruchomieniu.",
+  "dismiss": "Zamknij"
+}

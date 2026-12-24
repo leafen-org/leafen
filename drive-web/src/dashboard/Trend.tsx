@@ -1,9 +1,10 @@
-// The activity dashboard's charts, as the original's: a week's numbers as
-// bars over a scale of whole numbers with a line at each mark, the days under
-// them; and over the viewers' bars a thin line of the same week whose two
-// handles narrow the days the bars show, a day at a time.
+// The activity dashboard's charts: a week's numbers as bars over a scale of
+// whole numbers with a line at each mark, the days under them; and over the
+// viewers' bars a thin line of the same week whose two handles narrow the days
+// the bars show, a day at a time.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { language, t, type MessageKey } from "../i18n";
+import { labelled, listed } from "../i18n/joined";
 
 export type Day = { date: Date; values: number[] };
 
@@ -11,8 +12,8 @@ export type Day = { date: Date; values: number[] };
 const STEPS = 8;
 
 /**
- * The scale: a mark at each whole number up to the largest day, three at least, as the original's — and past
- * eight, a mark at each 2, 5, 10, 20, 50… so that no more than eight steps reach over it, however many there were.
+ * The scale: a mark at each whole number up to the largest day, three at least — and past eight, a mark at each 2,
+ * 5, 10, 20, 50… so that no more than eight steps reach over it, however many there were.
  */
 export function scaleOf(days: Day[]): { top: number; step: number } {
   const most = Math.max(3, ...days.map(({ values }) => values.reduce((sum, value) => sum + value, 0)));
@@ -37,14 +38,14 @@ export function Bars({ title, days, parts, children }: { title: string; days: Da
     <>
       <p className="dashboard-chart-title">{title}</p>
       {parts.length > 1 && <p className="dashboard-legend">{parts.map((name, at) => <span key={name} className={`dashboard-part-${at}`}>{t(name)}</span>)}</p>}
-      <div className="dashboard-chart" role="img" aria-label={`${title}: ${days.map(({ date, values }) => `${short(date)} ${values.join("+")}`).join(", ")}`}>
+      <div className="dashboard-chart" role="img" aria-label={labelled(title, listed(days.map(({ date, values }) => `${short(date)} ${values.join("+")}`)))}>
         <span className="dashboard-scale" style={{ inlineSize: scaleWide }} aria-hidden>
           {marks.map((mark) => <span key={mark} style={{ insetBlockStart: `${((top - mark) / top) * 100}%` }}>{said(mark)}</span>)}
         </span>
         <span className="dashboard-plot">
           {marks.map((mark) => <span key={mark} className="dashboard-rule" style={{ insetBlockStart: `${((top - mark) / top) * 100}%` }} />)}
           {days.map(({ date, values }) => (
-            <span key={date.getTime()} className="dashboard-day" title={`${short(date)} — ${parts.map((name, at) => `${t(name)} ${values[at]}`).join(", ")}`}>
+            <span key={date.getTime()} className="dashboard-day" title={`${short(date)} — ${listed(parts.map((name, at) => `${t(name)} ${values[at]}`))}`}>
               {values.map((value, at) => <span key={at} className={`dashboard-bar dashboard-part-${at}`} style={{ height: `max(1px, ${(value / top) * 100}%)` }} />)}
             </span>
           ))}
@@ -56,7 +57,7 @@ export function Bars({ title, days, parts, children }: { title: string; days: Da
   );
 }
 
-/** How high the thin line draws, and where its day of nothing lies in it, as the original's: 32 high, a unit of a scale of three 6 down. */
+/** How high the thin line draws, and where its day of nothing lies in it: 32 high, a unit of a scale of three 6 down. */
 const HIGH = 32;
 const FLOOR = 22;
 

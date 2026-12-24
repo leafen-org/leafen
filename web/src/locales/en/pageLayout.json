@@ -115,7 +115,7 @@
   "areaPage": "Page",
   "areaPageNote": "Page with comments, page content, and properties",
   "areaPanel": "Panel",
-  "areaPanelNote": "A collapsible details panel with additional properties",
+  "areaPanelNote": "A collapsible side panel for more properties",
   "applyShort": "Apply",
   "moreOptions": "More layout options",
   "resetLayout": "Reset layout",

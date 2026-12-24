@@ -17,7 +17,7 @@ import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { pushRoute, usePathname } from "@/lib/router";
 import type { Page, Session } from "@/types";
 import { workspaceMembershipBounds, type SidebarLayoutShortcut } from "@/workspaceMembershipWire.generated";
-import { SidebarActionMenu, type SidebarMenuRow } from "./SidebarActionMenu";
+import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { sidebarViewDatabaseHref } from "./SidebarDatabaseViewSection";
 import { useHolderGraph } from "./sidebarHolderGraph";
 import { addSidebarShortcut, canAddSidebarShortcut, newSidebarTabId, SIDEBAR_HOME_TAB, sidebarShortcutOpenMode } from "./sidebarLayoutModel";
@@ -134,9 +134,9 @@ type DatabaseChoices = ReturnType<typeof useSidebarDatabaseChoices>;
  * shows without scrolling a long list.
  */
 export function sidebarViewChoiceRow(t: Labels, { key, label, data, choices, viewId, query, onQuery, onChoose, takes }: {
-  key: string; label: string; data: Record<string, string>; choices: DatabaseChoices; viewId: string;
+  key: "views"; label: string; data: Record<string, string>; choices: DatabaseChoices; viewId: string;
   query: string; onQuery(query: string): void; onChoose(viewId: string): void; takes?(view: GraphView): boolean;
-}): SidebarMenuRow {
+}): SidebarOrderedRow {
   const needle = query.trim().toLocaleLowerCase();
   const chosen = choices.views.find((candidate) => candidate.id === viewId);
   const listed = chosen ? [chosen, ...choices.views.filter((candidate) => candidate !== chosen)] : choices.views;
@@ -153,11 +153,11 @@ export function sidebarViewChoiceRow(t: Labels, { key, label, data, choices, vie
 /**
  * The menu row choosing the template a new page starts from, "비어 있음"
  * first, each named as the template menu names it — an untitled one as its
- * database's untitled pages ("새 페이지", a task tracker's "신규 작업").
+ * database's untitled pages ("새 페이지", a task tracker's "새 작업").
  */
 export function sidebarTemplateChoiceRow(t: Labels, { data, choices, templateId, onChoose }: {
   data: Record<string, string>; choices: DatabaseChoices; templateId: string; onChoose(templateId: string): void;
-}): SidebarMenuRow {
+}): SidebarOrderedRow {
   const template = choices.templates?.find((candidate) => candidate.id === templateId);
   const untitled = databaseUntitledName(choices.templates ?? [], choices.source?.id)
     || untitledRowNameOf({ parentType: "database", parentId: choices.source?.id ?? null }) || databaseViewLabels().templatePageTitlePlaceholder;
@@ -206,7 +206,7 @@ export function SidebarDatabaseShortcutMenu({ label, shortcut, databaseTitle, se
     if (restoreFocus) focusOpenerAfterPaint(button.current, { preventScroll: true });
   }
   const data = (key: string) => ({ "data-sidebar-shortcut-action": key });
-  const rows: SidebarMenuRow[] = [
+  const rows = sidebarRowsInOrder([
     { key: "rename", label: t("shortcutRename"), icon: <ComposeIcon size="regular" aria-hidden="true" />, data: data("rename"),
       run: () => { close(false); onRename(); } },
     { key: "open-in", label: t("openIn"), icon: sidebarOpenModeIcon(mode), value: sidebarOpenModeLabel(mode, t), data: data("open-in"),
@@ -220,10 +220,7 @@ export function SidebarDatabaseShortcutMenu({ label, shortcut, databaseTitle, se
     sidebarViewChoiceRow(t, { key: "views", label: t("addToView"), data: data("views"), choices, viewId: view.viewId,
       query: viewQuery, onQuery: setViewQuery, onChoose: (viewId) => { onChange({ viewId }); close(); } }),
     ...sidebarShortcutArrangeRows(t, { close, onMove, onRemove, onCustomize, customizing }),
-  ];
-  // A line sets moving and removing apart from the choices.
-  const firstAfterViews = rows.findIndex((row) => row.key === "views") + 1;
-  if (rows[firstAfterViews]) rows[firstAfterViews] = { ...rows[firstAfterViews], separatorBefore: true };
+  ]);
   return (
     <>
       <button ref={button} type="button" className={styles.sectionAction} data-sidebar-shortcut-menu={shortcut.key}

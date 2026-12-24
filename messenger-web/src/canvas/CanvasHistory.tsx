@@ -1,15 +1,17 @@
-// A canvas's versions, as Slack's "버전 내역 보기": the canvas as it stood at
-// the one chosen, in its own place and drawn by its own parts; beside it
-// each day's edits and comments, with who made them and when; and under it
-// whose version is shown, with putting it back.
+// A canvas's versions, "버전 내역 보기": the canvas as it stood at the one
+// chosen, in its own place and drawn by its own parts; beside it each day's
+// edits and comments, with who made them and when; and under it whose version
+// is shown, with putting it back.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { act } from "../act";
 import { callMethod, cursorOf } from "../api";
 import type { Talk } from "../Comments";
 import { clearOfCard } from "../earlyCard";
 import { ReadFailed } from "../FailedLine";
+import type { FileVersion } from "../listsWire.generated";
 import * as I from "../icons";
 import { dayLabel } from "../Message";
 import { clockShape } from "../myPrefs";
@@ -18,8 +20,9 @@ import { Avatar } from "../ui";
 import { useRead } from "../useRead";
 import type { Words } from "../words";
 import { canvasExtensions } from "./schema";
+import { noted } from "../namesSaid";
 
-type Version = { version: number; title: string; edited: number; user?: string };
+type Version = FileVersion;
 /** A line of the history: an edit — how the canvas stood at the end of a
  * while in which it was edited —, or a comment, over how it stood then. */
 type Entry = { key: string; version: number; user: string; at: Date; said: boolean };
@@ -91,6 +94,20 @@ export function CanvasHistory(props: {
   const [shown, setShown] = useState<{ version: number; doc: JSONContent } | null>(null);
   const [why, setWhy] = useState("");
   const [turn, setTurn] = useState(0);
+  // Esc closes it — before the screen's own Esc (the conversation read), and
+  // after whatever menu or window stands over it.
+  const close = useRef(props.onClose);
+  close.current = props.onClose;
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.querySelector(".m-menu-catch, .m-modal-back")) return;
+      event.preventDefault();
+      close.current();
+    };
+    window.addEventListener("keydown", keys, true);
+    return () => window.removeEventListener("keydown", keys, true);
+  }, []);
   useEffect(() => {
     if (at === undefined) return;
     let alive = true;
@@ -118,7 +135,7 @@ export function CanvasHistory(props: {
           </div>
           {whose && (
             <div className="m-canvas-whose" ref={clearOfCard}>
-              <p>{t("versionShownBefore")}<strong>{whose.name}({whose.when})</strong>{t("versionShownAfter")}</p>
+              <p>{sentencePlaces({ version: <strong>{noted(whose.name, whose.when)}</strong> }, (at) => t("versionShown", at))}</p>
               {past && props.writes && (
                 <button type="button" className="m-green" onClick={() => (props.onRestoring(), void act("canvases.versions.restore", { canvas_id: props.id, version: String(at) }).then((went) => went && props.onClose()))}>{t("restoreVersion")}</button>
               )}

@@ -11,8 +11,8 @@ import (
 // canvasesCopyOrFill is canvases.copy, or with "into" a canvas filled in
 // place: an empty canvas's "템플릿 찾아보기" card puts the template the
 // person picks in the canvas they are writing — its title, its cover and
-// its content in place of what it had — instead of making another, as
-// Slack's does. The canvas filled is one the caller may write.
+// its content in place of what it had — instead of making another. The canvas
+// filled is one the caller may write.
 func (w *web) canvasesCopyOrFill(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	into := arg(call, "into")
 	if into == "" {
@@ -29,11 +29,7 @@ func (w *web) canvasesCopyOrFill(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
-	state, err := w.canvasState(ctx, me, file)
-	if err != nil {
-		return nil, err
-	}
-	canvas, err := canvasdoc.Read(state)
+	canvas, err := w.canvasToCopy(ctx, me, file)
 	if err != nil {
 		return nil, err
 	}
@@ -51,5 +47,5 @@ func (w *web) canvasesCopyOrFill(ctx context.Context, call *slackapi.Call) (slac
 	if err := w.canvases.change(ctx, me, target, changes); err != nil {
 		return nil, badContent("canvas_editing_failed", err)
 	}
-	return slackapi.Result{"canvas_id": target.ID}, nil
+	return slackapi.Answer(canvasMadeAnswer{CanvasID: target.ID}), nil
 }

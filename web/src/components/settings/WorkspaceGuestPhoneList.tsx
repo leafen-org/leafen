@@ -6,6 +6,7 @@ import type { WorkspaceGuestDirectoryItem } from "@/workspaceMembershipWire.gene
 import { WorkspaceGuestPagesButton } from "./WorkspaceGuestPagesMenu";
 import styles from "./WorkspaceMemberPhoneList.module.css";
 import { styles as overview } from "./workspaceSettingsOverviewStyles";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A phone's guests, in its members' shape (WorkspaceMemberPhoneList): no table and no
@@ -36,7 +37,7 @@ export function WorkspaceGuestPhoneList({ session, workspace, guests, busy, erro
           <div key={guestKey} role="listitem" className={styles.row} data-workspace-guest={guestKey}>
             <PersonAvatar className={styles.avatar} userId={guest.userId || undefined} name={name} size={28} />
             <span className={styles.text}>
-              <span className={styles.nameLine}><strong className={styles.name}>{name}</strong></span>
+              <span className={styles.nameLine}><strong className={styles.name} {...ownWords()}>{name}</strong></span>
               <span className={styles.sub}>{guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")}</span>
             </span>
             <span className={styles.role}>

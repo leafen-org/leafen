@@ -1,10 +1,10 @@
 {
   "unsupportedTitle": "Ova se vrsta ne može sigurno promijeniti",
-  "unsupportedMessage": "Leafen ne može sigurno pretvoriti ovo svojstvo u {{typeLabel}} bez migracije vrijednosti na poslužitelju. Umjesto toga stvorite svojstvo {{typeLabel}} i premjestite vrijednosti iz „{{propName}}“.",
+  "unsupportedMessage": "Leafen ne može sigurno pretvoriti ovo svojstvo u vrstu {{typeLabel}} bez migracije vrijednosti na poslužitelju. Umjesto toga stvorite svojstvo vrste {{typeLabel}} i premjestite vrijednosti iz svojstva „{{propName}}”.",
   "linksGo": "Svaki redak gubi stranice povezane u ovom svojstvu",
   "linksComeBack": "Promijenite ga natrag u relaciju prema istoj bazi podataka u roku od 30 dana i poveznice će se vratiti.",
-  "twoWayEnds": "Povezana baza također prestaje sinkronizirati ovu relaciju u oba smjera.",
-  "twoWayContinue": "Nastavi",
+  "twoWayEnds": "Povezana baza također prestaje sinkronizirati ovu relaciju u oba smjera",
+  "twoWayContinue": "Promijeni vrstu",
   "changedToast": "Vrsta svojstva je promijenjena",
   "undo": "Poništi",
   "restoredToast": "Vrsta svojstva je vraćena",

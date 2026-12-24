@@ -242,7 +242,7 @@ func admitDueDatabaseTemplateRepeats(
 	result := databaseAutomationScheduleAdmissionResult{}
 	dueMillis := dueAt.UTC().UnixMilli()
 	placed := databaseSourceNotTrashedSQL("[[template]].[[data_source_id]]") + ` AND ` +
-		blockMovePageUnfencedSQL(`[[template]].[[page_id]]`)
+		blockMovePageUnfencedSQL(`[[template]].[[page_id]]`) + ` AND ` + workspaceNotMovingSQL(`[[template]].[[workspace_id]]`)
 	err := app.RunInTransaction(func(txApp core.App) error {
 		due := []databaseTemplateRepeatDue{}
 		if err := txApp.DB().NewQuery(`
@@ -374,21 +374,21 @@ func (r *durableJobRunner) applyDatabaseTemplateRepeatJob(ctx context.Context, j
 		return err
 	}
 	if err == nil && current.DeletedAt == "" && current.RepeatJSON != "" && current.ActorID == payload.ActorID {
-		var created databaseToolbarTemplateRowCreateResponse
-		created, err = r.ygo.admitDatabaseToolbarTemplateRow(ctx, payload.ActorID, payload.PageID, payload.DataSourceID,
+		// Held for a while, its database's page takes the row once that is over; moved, the row goes where it is (job_page_held.go).
+		pageID, err := dataSourcePageNow(r.app, payload.DataSourceID, payload.PageID)
+		if err != nil {
+			return err
+		}
+		if waits, err := waitsOutPageHold(r.app, job.ID, pageID); err != nil || waits {
+			return err
+		}
+		created, err := r.ygo.admitDatabaseToolbarTemplateRow(ctx, payload.ActorID, pageID, payload.DataSourceID,
 			databaseToolbarTemplateRowCreateInput{
 				RequestID: databaseTemplateRepeatRowRequestPrefix + job.ID, TemplateID: payload.TemplateID,
 				ExpectedTemplateRevision: current.Revision, Position: payload.Position, TimeZone: payload.TimeZone,
 			})
 		if errors.Is(err, errDatabaseToolbarConfigNotFound) {
-			if _, pauseErr := r.app.DB().NewQuery(`UPDATE {{leafen_database_toolbar_template_state}}
-				SET [[repeat_paused_reason]] = {:reason}, [[repeat_next_run_at]] = 0
-				WHERE [[template_id]] = {:id} AND [[repeat_actor_id]] = {:actor}`).Bind(dbx.Params{
-				"reason": databaseTemplateRepeatPausedAccess, "id": payload.TemplateID, "actor": payload.ActorID,
-			}).Execute(); pauseErr != nil {
-				return pauseErr
-			}
-			err = nil
+			err = stopDatabaseTemplateRepeat(r.app, job.WorkspaceID, payload)
 		}
 		if err != nil {
 			return err

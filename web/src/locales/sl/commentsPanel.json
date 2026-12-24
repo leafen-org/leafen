@@ -9,24 +9,24 @@
   },
   "status": {
     "aria": "Status komentarjev",
-    "open": "Odprti",
+    "open": "Odprto",
     "resolved": "Rešeno"
   },
   "anchor": {
     "commentingOn": "Komentiranje",
     "commentingOnSelectedText": "Komentiranje izbranega besedila",
-    "selectedBlock": "Izbran blok",
-    "onSelectedText": "Na izbrano besedilo",
-    "onSelectedBlock": "Na izbran blok",
-    "onABlock": "Na blok"
+    "selectedBlock": "Izbrani blok",
+    "onSelectedText": "Na izbranem besedilu",
+    "onSelectedBlock": "Na izbranem bloku",
+    "onABlock": "Na bloku"
   },
   "composer": {
     "addBlockComment": "Dodaj komentar",
     "addPageComment": "Dodaj komentar",
-    "blockPlaceholder": "Dodaj komentar …",
-    "pagePlaceholder": "Dodaj komentar …",
+    "blockPlaceholder": "Dodajte komentar …",
+    "pagePlaceholder": "Dodajte komentar …",
     "submit": "Komentiraj",
-    "pageInlinePlaceholder": "Dodaj komentar …"
+    "pageInlinePlaceholder": "Dodajte komentar …"
   },
   "mention": {
     "trigger": "Omeni osebe",
@@ -39,9 +39,9 @@
     "noResolved": "Ni rešenih komentarjev."
   },
   "card": {
-    "commentAria": "Komentar {{author}}, {{time}}",
-    "commentAriaResolved": "Komentar {{author}}, {{time}}, rešeno",
-    "replyAria": "Odgovor {{author}}, {{time}}",
+    "commentAria": "Komentar: {{author}}, {{time}}",
+    "commentAriaResolved": "Komentar: {{author}}, {{time}}, rešeno",
+    "replyAria": "Odgovor: {{author}}, {{time}}",
     "customAuthor": "{{name}} (prek {{connection}})",
     "repliesAria_one": "{{count}} odgovor",
     "repliesAria_two": "{{count}} odgovora",
@@ -51,37 +51,40 @@
     "emptyComment": "(prazen komentar)",
     "emptyReply": "(prazen odgovor)",
     "unread": "Neprebrano",
-    "reactedSelf": "<name>Vi</name> ste reagirali",
-    "reacted": "reagira",
+    "reactedSelf": "<name>Vi</name> ste se odzvali",
+    "reactedBy_one": "Odziv: <names/>",
+    "reactedBy_two": "Odziva: <names/>",
+    "reactedBy_few": "Odzivi: <names/>",
+    "reactedBy_other": "Odzivi: <names/>",
     "newLine": "Novo",
     "resolved": "Rešeno",
     "resolvedTitle": "Rešena razprava",
-    "resolvedNote": "Ponovno jo odprite za odgovor tukaj."
+    "resolvedNote": "Znova jo odprite, da boste tukaj lahko spet odgovarjali."
   },
   "actions": {
     "showInPage": "Prikaži na strani",
     "open": "Odpri",
     "reply": "Odgovori",
     "resolve": "Razreši",
-    "reopen": "Ponovno odpri",
+    "reopen": "Znova odpri",
     "accept": "Sprejmi",
     "reject": "Zavrni",
     "more": "Več dejanj",
     "closeMenu": "Zapri meni"
   },
   "reply": {
-    "placeholder": "Odgovori …",
-    "addComment": "Dodaj komentar …",
+    "placeholder": "Odgovorite …",
+    "addComment": "Dodajte komentar …",
     "send": "Pošlji komentar",
     "discardConfirm": "Ali želite zavreči odgovor, ki ste ga pisali?",
-    "discard": "Zavrži"
+    "discard": "Zavrzi"
   },
   "edit": {
     "aria": "Uredi komentar",
     "cancel": "Prekliči urejanje komentarja",
     "save": "Posodobi komentar",
     "discardConfirm": "Ali želite zavreči svoje spremembe v tem komentarju?",
-    "discard": "Zavrži"
+    "discard": "Zavrzi"
   },
   "delete": {
     "commentConfirm": "Ali želite izbrisati ta komentar?"
@@ -104,20 +107,23 @@
     "notAllowed": "Te spremembe v razpravi ni mogoče izvesti.",
     "changed": "Razprava se je medtem spremenila. Poskusite znova.",
     "gone": "Ta komentar ali razprava je bila medtem izbrisana drugje.",
-    "replyKeptInPageField": "Ta razprava je bila medtem izbrisana drugje, zato je bil odgovor, ki ste ga pisali, premaknjen v polje „Dodaj komentar“ na strani.",
-    "resolvedMeanwhile": "Ta razprava je bila medtem že razrešena drugje.",
+    "replyKeptInPageField": "Ta razprava je bila medtem izbrisana drugje, zato je bil odgovor, ki ste ga pisali, premaknjen v polje »Dodaj komentar« na strani.",
+    "resolvedMeanwhile": "Ta razprava je bila medtem že rešena drugje.",
     "reopenedMeanwhile": "Ta razprava je bila medtem že znova odprta drugje.",
     "failed": "Razprave ni bilo mogoče spremeniti. Poskusite znova.",
-    "suggestFailed": "Predloge ni bilo mogoče oddati. Poskusite znova.",
+    "suggestFailed": "Predloga ni bilo mogoče oddati. Poskusite znova.",
     "loadFailed": "Komentarjev ni bilo mogoče naložiti. Poskusite znova."
   },
   "reactions": {
-    "add": "Dodaj reakcijo",
-    "chip": "{{emoji}} reakcij: {{count}}",
+    "add": "Dodaj odziv",
+    "chip": "{{emoji}}, odzivi: {{count}}",
     "customEmoji": "emoji delovnega prostora",
     "resolve": "Razreši",
-    "sheetTitle": "Reakcije",
-    "tip": "{{names}} <dim>reagira z</dim> <emoji/>"
+    "sheetTitle": "Odzivi",
+    "tip_one": "{{names}} <dim>– odziv</dim> <emoji/>",
+    "tip_two": "{{names}} <dim>– odziv</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>– odziv</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>– odziv</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Označi kot neprebrano",
@@ -141,8 +147,8 @@
     "viewAll": "Prikaži vse",
     "newSection": "Novo",
     "earlierSection": "Prejšnje",
-    "replyPrefix": "Odgovor:",
-    "caughtUp": "Vse ste že pregledali",
+    "replied": "Odgovor: {{words}}",
+    "caughtUp": "Nič novega za branje",
     "noOpen": "Ni odprtih razprav",
     "noMatch": "Nobena razprava ne ustreza filtru",
     "applyFilter": "Uporabite filtre za prikaz razprav",
@@ -164,16 +170,16 @@
   },
   "attachments": {
     "attach": "Priloži datoteko",
-    "uploading": "Nalaganje {{name}} …",
+    "uploading": "Nalaganje datoteke {{name}} …",
     "remove": "Odstrani datoteko",
     "slideBack": "Prikaži prejšnje datoteke",
     "slideOn": "Prikaži več datotek",
-    "uploadFailed": "{{name}} ni bilo mogoče naložiti",
+    "uploadFailed": "Datoteke {{name}} ni bilo mogoče naložiti",
     "failed": "Nalaganje ni uspelo",
-    "limit_one": "Komentar lahko vsebuje največ {{count}} datoteko.",
-    "limit_two": "Komentar lahko vsebuje največ {{count}} datoteki.",
-    "limit_few": "Komentar lahko vsebuje največ {{count}} datoteke.",
-    "limit_other": "Komentar lahko vsebuje največ {{count}} datotek.",
+    "limit_one": "Komentar lahko vsebuje največ {{count}} datoteko",
+    "limit_two": "Komentar lahko vsebuje največ {{count}} datoteki",
+    "limit_few": "Komentar lahko vsebuje največ {{count}} datoteke",
+    "limit_other": "Komentar lahko vsebuje največ {{count}} datotek",
     "limitOk": "V redu",
     "file": "Datoteka",
     "image": "Slika",
@@ -189,7 +195,7 @@
   },
   "margin": {
     "label": "Razprave na robu strani",
-    "open": "Odpri razpravo {{author}}",
+    "open": "Odpri razpravo: {{author}}",
     "more": "Prikaži več",
     "unfold": "Razširi",
     "moreReplies_one": "Prikaži {{count}} odgovor",
@@ -206,9 +212,9 @@
     "unfinishedDetail": "Nov komentar bo nadomestil osnutek, ki ste ga pisali, ta pa bo izbrisan.",
     "back": "Nazaj na osnutek",
     "commentingEnded": "Na tej strani ne morete več komentirati",
-    "copyWords": "Kopirajte, kar ste napisali"
+    "copyWords": "Kopiraj napisano"
   },
   "property": {
-    "title": "Komentarji za {{name}}"
+    "title": "Komentarji za lastnost {{name}}"
   }
 }

@@ -32,6 +32,7 @@ import {
 } from "./workspaceExportService";
 import { waitForWorkspaceImport } from "./waitForWorkspaceImport";
 import { fetchAskingAgain } from "./serverBusy";
+import { isJobCancelTooLate } from "./jobCancelLate";
 import { serverOrigin } from "@/lib/serverOrigin";
 import { sha256Hex } from "./browserCrypto";
 
@@ -374,12 +375,18 @@ async function cancel(input: Pick<LiveLeafenTransferInput, "session" | "targetWo
     input.targetWorkspaceId,
   );
   if (!state) return null;
-  if (state.targetJobId) {
+  const targetJobId = state.targetJobId;
+  if (targetJobId) {
+    // Too late, in its last step or ended: the import as it stands, whose
+    // card says why, how long and what then (jobCancelLate.ts).
     return api.cancelWorkspaceImport(
       input.session,
       input.targetWorkspaceId,
-      state.targetJobId,
-    );
+      targetJobId,
+    ).catch((error: unknown) => {
+      if (!isJobCancelTooLate(error)) throw error;
+      return api.workspaceImportJob(input.session, input.targetWorkspaceId, targetJobId);
+    });
   }
   if (state.targetUploadId) {
     await api.archiveUploadCancel(

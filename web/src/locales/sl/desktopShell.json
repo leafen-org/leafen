@@ -3,14 +3,14 @@
   "menu": {
     "app": {
       "about": "O aplikaciji Leafen",
-      "preferences": "Nastavitve…",
+      "preferences": "Nastavitve …",
       "restartToUpdate": "Znova zaženi za uveljavitev posodobitve",
-      "checkForUpdates": "Preveri posodobitve…",
+      "checkForUpdates": "Preveri posodobitve …",
       "downloadingUpdate": "Prenašanje posodobitve ({{percent}} %)",
       "services": "Storitve",
       "hide": "Skrij Leafen",
       "hideOthers": "Skrij druge",
-      "showAll": "Pokaži vse",
+      "showAll": "Prikaži vse",
       "quit": "Končaj"
     },
     "file": {
@@ -21,7 +21,7 @@
       "closeWindow": "Zapri okno",
       "switchService": "Zamenjaj storitev",
       "openOnWeb": "Odpri v spletu",
-      "print": "Natisni…"
+      "print": "Natisni …"
     },
     "edit": {
       "title": "Uredi",
@@ -38,14 +38,14 @@
     },
     "view": {
       "title": "Pogled",
-      "reload": "Ponovno naloži",
-      "forceReload": "Prisilno ponovno naloži",
-      "developerTools": "Preklopi razvojna orodja",
-      "sidebar": "Pokaži/skrij stransko vrstico",
+      "reload": "Znova naloži",
+      "forceReload": "Prisilno znova naloži",
+      "developerTools": "Prikaži/skrij razvojna orodja",
+      "sidebar": "Prikaži/skrij stransko vrstico",
       "zoomIn": "Povečaj",
       "zoomOut": "Pomanjšaj",
       "actualSize": "Dejanska velikost",
-      "fullScreen": "Preklopi celoten zaslon"
+      "fullScreen": "Vklopi/izklopi celozaslonski način"
     },
     "history": {
       "title": "Zgodovina",
@@ -54,7 +54,7 @@
     },
     "window": {
       "title": "Okno",
-      "minimize": "Minimiziraj",
+      "minimize": "Minimiraj",
       "zoom": "Prilagodi okno",
       "nextTab": "Naslednji zavihek",
       "previousTab": "Prejšnji zavihek",
@@ -63,8 +63,8 @@
     "help": {
       "title": "Pomoč",
       "troubleshooting": "Odpravljanje težav",
-      "showLogsInFinder": "Pokaži dnevnike v Finderju",
-      "showLogsInExplorer": "Pokaži dnevnike v Raziskovalcu",
+      "showLogsInFinder": "Prikaži dnevnike v Finderju",
+      "showLogsInExplorer": "Prikaži dnevnike v Raziskovalcu",
       "showLogsInFiles": "Prikaži dnevnike v upravitelju datotek",
       "openConsole": "Odpri konzolo",
       "documentation": "Odpri pomoč in dokumentacijo",
@@ -77,7 +77,7 @@
     "latest": "Ta kopija programa Leafen je najnovejša različica.",
     "downloading": "Novejši Leafen se prenaša v ozadju. Ko bo pripravljen, bo meni aplikacije ponudil ponovni zagon v novo različico.",
     "moveToApplications": "Leafen, odprt iz diskovne slike ali iz mape za prenose, se ne more sam posodobiti. Premaknite ga v mapo Aplikacije in ga znova odprite.",
-    "insideZip": "Leafen, odprt iz notranjosti svoje datoteke zip, se ne more posodobiti. Razširite zip in nato odprite Leafen iz razširjene mape.",
+    "insideZip": "Leafen, odprt iz notranjosti svoje datoteke zip, se ne more sam posodobiti. Razpakirajte zip in nato odprite Leafen iz razpakirane mape.",
     "folderLocked": "Ta uporabnik ne more spremeniti mape, v kateri je Leafen, zato se aplikacija ne more posodobiti sama. Prenesite novo različico in z njo zamenjajte Leafen v mapi Aplikacije.",
     "folderLockedWindows": "Ta uporabnik ne more spreminjati mape, v kateri je Leafen, zato se aplikacija ne more posodobiti. Prenesite nov zip in njegovo mapo postavite namesto Leafenove.",
     "byHand": "Izdan je novejši Leafen. Prenesite ga s strani za prenos in ga namestite.",
@@ -86,11 +86,11 @@
   "tray": {
     "serving": "Gostovanje tega delovnega prostora",
     "open": "Odpri Leafen",
-    "toggleCommandSearch": "Preklopi iskanje po ukazih",
-    "changeCommandSearchKey": "Spremeni bližnjico za iskanje po ukazih",
+    "toggleCommandSearch": "Prikaži/skrij ukazno iskanje",
+    "changeCommandSearchKey": "Spremeni bližnjico za ukazno iskanje",
     "menuBarIcon": "Prikaži Leafen v menijski vrstici",
     "quit": "Končaj Leafen",
-    "launch": "Odpri nastavitve",
+    "launch": "Nastavitve zagona",
     "openAtLogin": "Odpri Leafen ob prijavi",
     "quickSearch": "Omogoči hitro iskanje",
     "keepInBackground": "Ohrani v ozadju",
@@ -112,15 +112,15 @@
     "copyLink": "Kopiraj povezavo",
     "copyImage": "Kopiraj sliko",
     "copyImageAddress": "Kopiraj naslov slike",
-    "lookUp": "Poglej „{{text}}“",
-    "searchWithGoogle": "Išči z Google"
+    "lookUp": "Poišči »{{text}}«",
+    "searchWithGoogle": "Išči z Googlom"
   },
   "panel": {
     "imageFiles": "Slikovne datoteke",
     "audioFiles": "Zvočne datoteke",
-    "videoFiles": "Video datoteke",
+    "videoFiles": "Videodatoteke",
     "customFiles": "Datoteke po meri",
-    "extensionFile": "{{kind}} datoteka (.{{extension}})",
+    "extensionFile": "Datoteka {{kind}} (.{{extension}})",
     "format": "Format:",
     "allFiles": "Vse datoteke"
   },
@@ -132,25 +132,30 @@
     "useMicrophone": "Ali dovolite, da {{site}} uporablja vaš mikrofon?",
     "useCameraAndMicrophone": "Ali dovolite, da {{site}} uporablja vašo kamero in vaš mikrofon?",
     "shareScreen": "Ali dovolite, da {{site}} deli vaš zaslon?",
+    "useLocation": "Ali dovolite, da {{site}} uporablja vašo lokacijo?",
     "allow": "Dovoli",
-    "dontAllow": "Ne dovoli"
+    "dontAllow": "Ne dovoli",
+    "notOnWebYet": "Tega še ni mogoče odpreti v spletu",
+    "notOnWebYetWhy": "To bo mogoče, ko bo imel strežnik vse, kar ste spremenili v tem zavihku. Poskusite znova čez trenutek.",
+    "tryAgain": "Poskusi znova",
+    "cancel": "Prekliči"
   },
   "fatal": {
     "windowFailed": "Leafen ni mogel odpreti okna: {{error}}",
     "webviewMissing": "Leafen za odpiranje okna potrebuje Microsoft Edge WebView2 Runtime. Če izberete V redu, se odpre stran, na kateri ga lahko prenesete; namestite ga in znova odprite Leafen.",
     "sandboxTitle": "Leafen tu ne more odpreti svojega okna",
-    "sandboxWhy": "Okno aplikacije Leafen prikazuje spletne strani, kot so vdelana spletišča in programi, ki so jih naredili drugi. Te hrani v peskovniku, ločeno od vaših datotek. Ta računalnik aplikaciji Leafen ne dovoli ustvariti tega peskovnika, zato se Leafen ni odprl.",
+    "sandboxWhy": "Okno aplikacije Leafen prikazuje spletne strani, kot so vdelana spletna mesta in aplikacije, ki so jih naredili drugi. Te hrani v peskovniku, ločeno od vaših datotek. Ta računalnik aplikaciji Leafen ne dovoli ustvariti tega peskovnika, zato se Leafen ni odprl.",
     "sandboxDeb": "Namesto tega s strani za prenos namestite paket .deb. Ta nastavi peskovnik. Vaši podatki v aplikaciji Leafen ostanejo takšni, kot so.",
     "sandboxGuide": "Namestitveni vodnik pove, kaj storiti v tem sistemu.",
-    "sandboxMissing": "Okno aplikacije Leafen prikazuje spletne strani, kot so vdelana spletišča in programi, ki so jih naredili drugi. Te hrani v peskovniku, ločeno od vaših datotek. Peskovnik potrebuje {{programs}}, ki jih ta računalnik nima, zato se Leafen ni odprl.",
+    "sandboxMissing": "Okno aplikacije Leafen prikazuje spletne strani, kot so vdelana spletna mesta in aplikacije, ki so jih naredili drugi. Te hrani v peskovniku, ločeno od vaših datotek. Peskovnik potrebuje {{programs}}, ki jih ta računalnik nima, zato se Leafen ni odprl.",
     "sandboxInstall": "Namestite {{programs}} z upraviteljem paketov tega sistema in nato znova odprite Leafen.",
     "openInstallGuide": "Odpri namestitveni vodnik"
   },
   "systemAsk": {
     "location": "Leafen uporablja vašo lokacijo samo, ko za kraj izberete »Trenutna lokacija«.",
-    "camera": "Leafen uporablja kamero samo, ko izberete skeniranje QR-kode strežnika.",
-    "microphone": "Leafen uporablja mikrofon samo takrat, ko ga zahteva zaslon, ki ga uporabljate, na primer posnetek ali sestanek v klepetalniku ali aplikacija, ki snema zvok.",
-    "computerCamera": "Leafen uporablja kamero samo takrat, ko jo zahteva zaslon, ki ga uporabljate, na primer videoposnetek ali sestanek v klepetalniku ali aplikacija, ki uporablja kamero."
+    "camera": "Leafen uporablja kamero samo, ko izberete skeniranje kode QR strežnika.",
+    "microphone": "Leafen uporablja mikrofon samo takrat, ko ga zahteva zaslon, ki ga uporabljate, na primer pri posnetku ali klicu v Messengerju ali v aplikaciji, ki snema zvok.",
+    "computerCamera": "Leafen uporablja kamero samo takrat, ko jo zahteva zaslon, ki ga uporabljate, na primer pri videoposnetku ali klicu v Messengerju ali v aplikaciji, ki uporablja kamero."
   },
   "phonePush": {
     "newNotice": "Novo obvestilo"

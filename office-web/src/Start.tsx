@@ -1,10 +1,10 @@
-// What a new file starts from, over a kind's list as the original has it: a
-// strip with the blank file and the templates used last, opened out into the
-// gallery of them all by category — at an address of its own (?ftv=1, the
-// original's), so the drive's New menu opens it and Back closes it.
+// What a new file starts from, over a kind's list: a strip with the blank file
+// and the templates used last, opened out into the gallery of them all by
+// category — at an address of its own (?ftv=1), so the drive's New menu opens
+// it and Back closes it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, CaretDownIcon, CaretUpIcon, MoreVerticalIcon, PlusIcon } from "@leafen/shared-web/icons";
-import { t, type MessageKey } from "./i18n";
+import { spokenBundle, t, type MessageKey } from "./i18n";
 import { kindInfo, type HomeKind } from "./kinds";
 import { OrganizationTemplates, useOrganizationGallery } from "./OrganizationTemplates";
 import type { OrganizationTemplate } from "./organization";
@@ -32,14 +32,15 @@ export function useGallery(): [boolean, (open: boolean) => void] {
     if (next === opened()) return;
     window.history.pushState(null, "", next ? `${window.location.pathname}?ftv=1` : window.location.pathname);
     setOpen(next);
-    window.scrollTo(0, 0);
+    // The home scrolls in its own box (styles.css): opened from the button that floats over its foot, the gallery starts at its top.
+    document.querySelector(".home")?.scrollTo(0, 0);
   }];
 }
 
 /**
- * The strip's cards, as the original's: each as wide as the window makes it — a document's page 118, 133 or 144, a
- * sheet's or a slide's 152, 164 or 171, a step up at 1100 and 1400 —, 19 apart, and as many of them as fit whole in the
- * column, the rest left out, never more than the blank and the templates beside it.
+ * The strip's cards: each as wide as the window makes it — a document's page 118, 133 or 144, a sheet's or a slide's
+ * 152, 164 or 171, a step up at 1100 and 1400 —, 19 apart, and as many of them as fit whole in the column, the rest
+ * left out, never more than the blank and the templates beside it.
  */
 function useStrip(kind: HomeKind): [React.RefObject<HTMLDivElement | null>, number, number] {
   const strip = useRef<HTMLDivElement>(null);
@@ -68,10 +69,13 @@ function useStrip(kind: HomeKind): [React.RefObject<HTMLDivElement | null>, numb
   return [strip, fit.width, fit.count];
 }
 
-function Card({ template, kind, disabled, onStart }: { template: Template; kind: HomeKind; disabled?: string; onStart: (template: Template) => void }) {
+/** A document's page in the strip leaves out a little of its foot, which the gallery shows. */
+const stripTall = (kind: HomeKind) => (kindInfo[kind].tall > 1 ? 183 / 144 : kindInfo[kind].tall);
+
+function Card({ template, tall, disabled, onStart }: { template: Template; tall: number; disabled?: string; onStart: (template: Template) => void }) {
   return (
     <button className="start-card" disabled={Boolean(disabled)} title={disabled ?? template.name} onClick={() => onStart(template)}>
-      <span className="start-page" style={{ aspectRatio: String(1 / kindInfo[kind].tall) }}>
+      <span className="start-page" style={{ aspectRatio: String(1 / tall) }}>
         <img src={template.picture} alt="" loading="lazy" draggable={false} />
       </span>
       <span className="start-name">{template.name}</span>
@@ -79,35 +83,44 @@ function Card({ template, kind, disabled, onStart }: { template: Template; kind:
   );
 }
 
-export function Start({ kind, language, disabled, onBlank, onStart, onHide, onGallery }: {
+export function Start({ kind, language, disabled, bare, onBlank, onStart, onHide, onGallery }: {
   kind: HomeKind;
   language: string;
   /** Why no new file can be started, where it can't. */
   disabled?: string;
+  /**
+   * The templates put away: its title and the blank file alone on the page's ground, where the strip was and as
+   * high, with no way to the gallery; the settings bring the strip back.
+   */
+  bare?: boolean;
   onBlank: () => void;
   onStart: (template: Template) => void;
   onHide: (event: React.MouseEvent) => void;
   onGallery: () => void;
 }) {
   const info = kindInfo[kind];
-  const templates = useMemo(() => recentFirst(kind, templatesOf(kind, language)), [kind, language]);
+  const templates = useMemo(() => recentFirst(kind, templatesOf(kind, language)), [kind, language, spokenBundle()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [strip, width, count] = useStrip(kind);
   return (
-    <section className="start">
+    <section className={`start${bare ? " bare" : ""}`}>
       <div className="start-inner">
         <div className="start-bar">
           <h2>{t(info.start)}</h2>
-          <span className="head-gap" />
-          <button className="start-gallery" onClick={onGallery}>{t("gallery.title")}<span aria-hidden><CaretUpIcon size={12} /><CaretDownIcon size={12} /></span></button>
-          <span className="start-rule" />
-          <button className="round" aria-label={t("home.more")} title={t("home.more")} onClick={onHide}><MoreVerticalIcon size={24} /></button>
+          {!bare && (
+            <>
+              <span className="head-gap" />
+              <button className="start-gallery" onClick={onGallery}>{t("gallery.title")}<span aria-hidden><CaretUpIcon size={12} /><CaretDownIcon size={12} /></span></button>
+              <span className="start-rule" />
+              <button className="round" aria-label={t("home.more")} title={t("home.more")} onClick={onHide}><MoreVerticalIcon size={24} /></button>
+            </>
+          )}
         </div>
         <div ref={strip} className="start-strip" data-kind={kind} style={{ gridTemplateColumns: width ? `repeat(${count}, ${width}px)` : undefined }}>
-          <button className="start-card" disabled={Boolean(disabled)} title={disabled} onClick={onBlank}>
-            <span className="start-page blank" style={{ aspectRatio: String(1 / info.tall) }}><PlusIcon size={56} /></span>
-            <span className="start-name">{t(info.blank)}</span>
+          <button className="start-card" disabled={Boolean(disabled)} title={disabled} aria-label={bare ? t(info.blank) : undefined} onClick={onBlank}>
+            <span className="start-page blank" style={{ aspectRatio: String(1 / stripTall(kind)) }}><PlusIcon size={56} /></span>
+            <span className="start-name" aria-hidden={bare || undefined}>{t(info.blank)}</span>
           </button>
-          {templates.slice(0, count - 1).map((template) => <Card key={template.id} template={template} kind={kind} disabled={disabled} onStart={onStart} />)}
+          {!bare && templates.slice(0, count - 1).map((template) => <Card key={template.id} template={template} tall={stripTall(kind)} disabled={disabled} onStart={onStart} />)}
         </div>
       </div>
     </section>
@@ -126,9 +139,9 @@ export function Gallery({ kind, language, disabled, onStart, onOwn, onClose }: {
   onOwn: (template: OrganizationTemplate) => void;
   onClose: () => void;
 }) {
-  const templates = useMemo(() => templatesOf(kind, language), [kind, language]);
+  const templates = useMemo(() => templatesOf(kind, language), [kind, language, spokenBundle()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [own, reload] = useOrganizationGallery(kind);
-  // As the original's, it opens on the organization's templates where it has them on, even none yet, then on the tab chosen last.
+  // It opens on the organization's templates where it has them on, even none yet, then on the tab chosen last.
   const [chosen, setChosen] = useState(() => new URLSearchParams(window.location.search).get("tab") ?? window.localStorage.getItem(tabKept) ?? "own");
   const choose = (next: "own" | "general") => (setChosen(next), window.localStorage.setItem(tabKept, next));
   const tab = own?.enabled && chosen !== "general" ? "own" : "general";
@@ -150,7 +163,7 @@ export function Gallery({ kind, language, disabled, onStart, onOwn, onClose }: {
           <section key={category}>
             <h2>{t(label)}</h2>
             <div className="gallery-cards">
-              {templates.filter((one) => one.category === category).map((template) => <Card key={template.id} template={template} kind={kind} disabled={disabled} onStart={onStart} />)}
+              {templates.filter((one) => one.category === category).map((template) => <Card key={template.id} template={template} tall={kindInfo[kind].tall} disabled={disabled} onStart={onStart} />)}
             </div>
           </section>
         ))}

@@ -3,16 +3,16 @@
     "count_other": "{{count}}개의 백링크",
     "partial_other": "{{count}}개 이상의 백링크"
   },
-  "private": "비공개",
+  "private": "개인 페이지",
   "more": {
     "loading": "백링크 불러오는 중…"
   },
   "fallback": {
     "linkedPageBlock": "페이지 링크 블록",
-    "linkedToPage": "이 페이지에 연결됨",
+    "linkedToPage": "이 페이지로 연결됨",
     "mentioned": "이 페이지를 멘션함"
   },
   "popover": {
-    "title": "이 페이지에 연결됨"
+    "title": "이 페이지로 연결됨"
   }
 }

@@ -9,7 +9,7 @@ import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { PropertyIcon } from "@/components/database/PropertyIcon";
 import type { DbProperty } from "@/lib/types";
 import { AutomationPhoneSheets } from "./AutomationActionMenus";
-import { AutomationChoiceSheet } from "./AutomationChoiceSheet";
+import { AutomationChoiceSheet, choicesFound } from "./AutomationChoiceSheet";
 import { AutomationSearchNone } from "./AutomationSearchNone";
 
 /**
@@ -31,11 +31,15 @@ export type AutomationChoice = {
   group?: string;
   /** A line over it with no group name ("∑ 사용자 지정 수식 작성"). */
   rule?: boolean;
+  /** Choices that stand together under no name, a line before and after them (a condition's properties). */
+  part?: string;
   more?: boolean;
   /** Red on a phone's sheet only: a desktop menu keeps a delete in its words (AutomationActionMenus). */
   danger?: boolean;
   /** A property's mark, in a 24px box, its words 40px in. */
   wideIcon?: boolean;
+  /** Its place among what a search finds, where that isn't its place in the list. */
+  foundAt?: number;
   /** A mark at its end, after its words (a default template's "기본"). */
   badge?: ReactNode;
 };
@@ -100,7 +104,7 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const shown = choices.filter((choice) => choice.text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const shown = choicesFound(choices, query);
   const pickedOne = useRef(false);
   usePopoverAppear(true, ref, () => trigger);
   const layer = useOverlayLayer(true, { kind: "picker", ref, onEscape: onClose, onOutsidePress: onClose, inside: () => [trigger],
@@ -184,7 +188,7 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
                 {index ? <div className={styles.rule} /> : null}
                 <div className={styles.group}>{choice.group}</div>
               </>
-            ) : choice.rule && index ? <div className={styles.rule} /> : null}
+            ) : index && (choice.rule || choice.part !== shown[index - 1].part) ? <div className={styles.rule} /> : null}
             <NativeMenuItem state={menu.state} itemKey={choice.key} className={choice.detail ? styles.tallItem : styles.item}
               data-danger={choice.danger || undefined} data-automation-choice={choice.key}>
               {({ labelProps }) => (

@@ -71,6 +71,14 @@ func verifyAuthProviderAnswer(event *core.RequestEvent, state storedAuthProvider
 	return config, adapter.withUserinfo(event.Request.Context(), event.App, metadata.UserinfoEndpoint, token, claims), nil
 }
 
+// authProviderTrip is what a request to a provider is for: a login, from the
+// place it goes back to; an administrator's trial of one; or a login gone
+// through again to prove it is the person (reauth_sso.go), whose place says so.
+type authProviderTrip struct {
+	Place        string
+	Trial, Again bool
+}
+
 // authProviderDeparture is where a sign-in leaves for: the provider's login
 // address, carrying a request kept here for its answer.
 func authProviderDeparture(
@@ -79,8 +87,7 @@ func authProviderDeparture(
 	config authProviderConfig,
 	origin string,
 	appReturn authAppReturn,
-	place string,
-	trial bool,
+	trip authProviderTrip,
 ) (destination, state string, failure *authProviderStepFailure) {
 	unavailable := func(status int, message, stage string, cause error) *authProviderStepFailure {
 		return &authProviderStepFailure{status, errorCodeAuthProviderUnavailable, message, stage, cause}
@@ -94,7 +101,7 @@ func authProviderDeparture(
 	redirectURI := authProviderReturnFor(app, config, authProviderRedirectURI(origin, config.ID))
 	// The place the sign-in started from comes back on its return address
 	// (auth_provider_place.go).
-	state, nonce, verifier, err := createAuthProviderState(app, config, redirectURI, appReturn, place, trial)
+	state, nonce, verifier, err := createAuthProviderState(app, config, redirectURI, appReturn, trip)
 	if err != nil {
 		return "", "", unavailable(http.StatusInternalServerError, "Couldn't save the login request.", "state-write", err)
 	}
@@ -103,7 +110,7 @@ func authProviderDeparture(
 		return "", "", unavailable(http.StatusServiceUnavailable, "Couldn't check the login provider settings.", "provider-build", err)
 	}
 	defer adapter.close()
-	destination, err = adapter.authorizationURL(state, nonce, verifier)
+	destination, err = adapter.authorizationURL(state, nonce, verifier, trip.Again)
 	if err != nil {
 		return "", "", unavailable(http.StatusServiceUnavailable, "Couldn't check the login provider address.", "redirect-build", err)
 	}

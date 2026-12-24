@@ -87,6 +87,8 @@ export interface Page extends Timestamped {
   title: string;
   /** What a database row is called while it has no title: its database's default template's name (pageDisplayTitle). */
   untitledName?: string;
+  /** A page of a database closed to the reader, shared with them by itself: held by its name alone, no value of it (lib/relatedPagesAlone.ts). */
+  namedAlone?: true;
   /** Whether this full-page database is a view block, with no database of its own: "제목 없음" while untitled (untitledPageDisplayTitle). */
   /** A full-page database's own database, which a mention of it names. */
   databaseContainerId?: string;
@@ -182,6 +184,8 @@ export interface Page extends Timestamped {
   layoutHints?: PageLayoutHints;
   inTrash?: boolean;
   trashedAt?: string | null;
+  /** In the trash and holding nothing — no title, no words or blocks but empty lines, whatever its icon or cover: the trash's list leaves it out, its address still shows it there. */
+  holdsNothing?: boolean;
   /** In the trash, and its reader may not bring it back: they may only read or comment on it. */
   restoreClosed?: boolean;
   blockTreeLifecycleJobId?: string | null;

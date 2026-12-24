@@ -27,7 +27,7 @@
   padding: 0 8px;
   border: 0;
   border-radius: 100px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -37,7 +37,7 @@
 
 .row .chip:hover:not(:disabled),
 .row .chip:focus-visible {
-  background: rgb(from var(--border-subtle) r g b / calc(alpha * 1.5));
+  background: rgb(from var(--bg-subtle) r g b / calc(alpha * 1.5));
   outline: none;
 }
 
@@ -77,13 +77,13 @@
   padding: 2px 8px;
   border: 0;
   border-radius: 100px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--icon-secondary);
 }
 
 .row .add:hover,
 .row .add:focus-visible {
-  background: rgb(from var(--border-subtle) r g b / calc(alpha * 1.5));
+  background: rgb(from var(--bg-subtle) r g b / calc(alpha * 1.5));
   outline: none;
 }
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,8 +58,10 @@ func restoreServiceCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		RunE: func(command *cobra.Command, args []string) error {
 			secret, err := restoreSecretOf(passwordFile, codeFile)
 			if err == nil {
+				ctx, said := sayCommandProgress(command.Context(), command.ErrOrStderr(), commandChecksBackup)
 				var receipt serviceRestoreReceipt
-				if receipt, err = restoreServiceFromBackup(command.Context(), pb, args[0], input, expectedSHA256, secret); err == nil {
+				receipt, err = restoreServiceFromBackup(ctx, pb, args[0], input, expectedSHA256, secret)
+				if said(); err == nil {
 					return json.NewEncoder(command.OutOrStdout()).Encode(receipt)
 				}
 			}
@@ -112,9 +115,6 @@ func restoreServiceFromBackup(ctx context.Context, pb *pocketbase.PocketBase, se
 		return serviceRestoreReceipt{}, fmt.Errorf("%w: run restore into a fresh data folder", datafiles.ErrWholeOnly)
 	}
 	file, ok := datafiles.Lookup(service)
-	if !ok {
-		return serviceRestoreReceipt{}, fmt.Errorf("no service named %q keeps its data in a file of its own on this server", service)
-	}
 	inputPath, err := filepath.Abs(strings.TrimSpace(input))
 	if err != nil || strings.TrimSpace(input) == "" {
 		return serviceRestoreReceipt{}, errors.New("input path is required")
@@ -132,15 +132,24 @@ func restoreServiceFromBackup(ctx context.Context, pb *pocketbase.PocketBase, se
 		return serviceRestoreReceipt{}, fmt.Errorf("%s waits for the server's next start: %s, then stop it and run this again; nothing was restored",
 			pending.named(), serverStartWords())
 	}
+	forget := func() {}
+	if !ok {
+		// An app the platform's records name, whose own data never came here.
+		found, undo, err := datafiles.FindNamed(ctx, pb.DataDir(), service)
+		if err != nil {
+			return serviceRestoreReceipt{}, err
+		} else if found.Name == "" {
+			return serviceRestoreReceipt{}, fmt.Errorf("no service named %q keeps its data in a file of its own on this server", service)
+		}
+		file, forget = found, undo
+	}
 	receipt, err := restoreServiceData(ctx, pb, file, inputPath, strings.ToLower(strings.TrimSpace(expectedSHA256)), secret)
 	if err != nil {
+		forget()
 		return serviceRestoreReceipt{}, serviceAsItWas(service, err)
 	}
-	recordServiceRestoreAudit(pb, service, filepath.Base(inputPath), "")
-	// The server's page says it too (backup_restore_service_screen.go).
-	if err := noteServiceRestore(pb.DataDir(), service, serviceRestoreRecord{Snapshot: filepath.Base(inputPath), At: time.Now().UnixMilli()}); err != nil {
-		pb.Logger().Warn("leafen restore-service: the restore's record for the server's page couldn't be kept", "error", err)
-	}
+	// The switch kept its record, which the server's page says too (backup_restore_service_screen.go).
+	auditServiceRestores(pb)
 	return receipt, nil
 }
 
@@ -163,12 +172,13 @@ func restoreServiceData(ctx context.Context, pb *pocketbase.PocketBase, file dat
 	if err != nil {
 		return serviceRestoreReceipt{}, err
 	}
-	sha256, err := takeServiceFileFromBackup(ctx, input, expectedSHA256, secret, file, copied, files)
+	sha256, made, err := takeServiceFileFromBackup(ctx, input, expectedSHA256, secret, file, copied, files)
 	if err != nil {
 		files.drop()
 		return serviceRestoreReceipt{}, err
 	}
-	change, version, err := switchServiceIn(ctx, dataDir, file, copied, files, serviceSwitch{Snapshot: filepath.Base(input)}, nil)
+	backupProgressFrom(ctx).step(backupProgressStepFinishing, 0, 0)
+	change, version, err := switchServiceIn(ctx, dataDir, file, copied, files, serviceSwitch{Snapshot: filepath.Base(input), Made: made, At: time.Now().UnixMilli(), CommandLine: true}, nil)
 	if err != nil {
 		return serviceRestoreReceipt{}, err
 	}
@@ -188,66 +198,69 @@ func serviceAsItWas(service string, err error) error {
 // takeServiceFileFromBackup copies a service's file out of a backup — a zip,
 // or a folder snapshot — to target, with its files' bytes when the service
 // keeps some (files, nil for one that keeps none), and says the backup's
-// receipt. It is given up once ctx ends.
+// receipt, and when it was made where it does (data_moment.go). It is given
+// up once ctx ends.
 func takeServiceFileFromBackup(ctx context.Context, input, expectedSHA256 string, secret scheduledBackupSecret, file datafiles.File, target string,
-	files *serviceFilesTake) (string, error) {
+	files *serviceFilesTake) (sha256, made string, _ error) {
 	holdsNone := fmt.Errorf("the backup holds no file of %s: it was made before %s kept one, or holds the documents alone", file.Service, file.Service)
 	info, err := os.Stat(input)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if info.IsDir() {
 		source, err := openScheduledBackupSnapshot(input, expectedSHA256, secret)
 		if errors.Is(err, errScheduledBackupNotSnapshot) {
-			return "", restoreFolderNotSnapshot(input)
+			return "", "", restoreFolderNotSnapshot(input)
 		}
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		source.store = storeReadUntil{scheduledBackupStore: source.store, ctx: ctx}
 		entry, ok := source.manifest.serviceEntry(file.Service)
 		if !ok {
-			return "", holdsNone
+			return "", "", holdsNone
 		}
+		source.progress = backupProgressFrom(ctx)
+		source.progress.step(backupProgressStepDatabase, entry.Bytes, 1)
 		if err := source.unpackService(entry, target); err != nil {
-			return "", err
+			return "", "", err
 		}
-		return source.manifestSHA256, files.fromSnapshot(source)
+		source.progress.done(0, 1)
+		return source.manifestSHA256, source.manifest.CreatedAt, files.fromSnapshot(source)
 	}
 	if !sha256Pattern.MatchString(expectedSHA256) {
-		return "", errors.New("a valid backup SHA-256 receipt is required")
+		return "", "", errors.New("a valid backup SHA-256 receipt is required")
 	}
 	actual, _, err := fileSHA256Until(ctx, input)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if actual != expectedSHA256 {
-		return "", fmt.Errorf("backup SHA-256 receipt does not match: the file's is %s; give --sha256 the one its backup printed, or copy the file again whole", actual)
+		return "", "", fmt.Errorf("backup SHA-256 receipt does not match: the file's is %s; give --sha256 the one its backup printed, or copy the file again whole", actual)
 	}
 	manifest, err := readBackupArchive(input)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if _, ok := manifest.Entry(file.Service); !ok || manifest.DocumentsOnly() {
-		return "", holdsNone
+		return "", "", holdsNone
 	}
 	if err := extractBackupArchiveFile(ctx, input, file.Name, target); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return actual, files.fromArchive(ctx, input)
+	return actual, momentSaid(manifest.Made), files.fromArchive(ctx, input)
 }
 
 // extractBackupArchiveFile copies the entry at a zip's top by name to target.
 func extractBackupArchiveFile(ctx context.Context, archivePath, name, target string) error {
-	reader, err := zip.OpenReader(archivePath)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
-	for _, entry := range reader.File {
+	held := false
+	if err := eachBackupZipFile(archivePath, func(entry *zip.File) error {
 		if entry.Name != name {
-			continue
+			return nil
 		}
+		held = true
+		progress := backupProgressFrom(ctx)
+		progress.step(backupProgressStepDatabase, int64(entry.UncompressedSize64), 1)
 		source, err := entry.Open()
 		if err != nil {
 			return err
@@ -257,8 +270,15 @@ func extractBackupArchiveFile(ctx context.Context, archivePath, name, target str
 		if err != nil {
 			return err
 		}
-		_, copyErr := io.Copy(output, contextReader{ctx: ctx, source: source})
-		return errors.Join(copyErr, output.Sync(), output.Close())
+		_, copyErr := io.Copy(output, progress.reader(contextReader{ctx: ctx, source: source}))
+		err = errors.Join(copyErr, output.Sync(), output.Close())
+		if err != nil {
+			return err
+		}
+		progress.done(0, 1)
+		return fs.SkipAll
+	}); err != nil || held {
+		return err
 	}
 	return fmt.Errorf("the backup holds no %s", name)
 }

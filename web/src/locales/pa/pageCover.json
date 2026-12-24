@@ -4,19 +4,19 @@
     "reposition": "ਜਗ੍ਹਾ ਬਦਲੋ",
     "remove": "ਹਟਾਓ",
     "uploadFile": "ਫਾਈਲ ਅੱਪਲੋਡ ਕਰੋ",
-    "uploading": "ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ…",
-    "submit": "ਭੇਜੋ",
-    "savePosition": "ਜਗ੍ਹਾ ਸੇਵ ਕਰੋ"
+    "uploading": "ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
+    "submit": "ਜਮ੍ਹਾਂ ਕਰੋ",
+    "savePosition": "ਜਗ੍ਹਾ ਸੰਭਾਲੋ"
   },
   "tabs": {
     "gallery": "ਗੈਲਰੀ",
     "upload": "ਅੱਪਲੋਡ",
     "link": "ਲਿੰਕ",
-    "unsplash": "ਅਨਸਪਲਾਸ਼"
+    "unsplash": "Unsplash"
   },
   "link": {
     "placeholder": "ਚਿੱਤਰ ਦਾ ਲਿੰਕ ਪੇਸਟ ਕਰੋ…",
-    "hint": "ਇੰਟਰਨੈਟ ਉੱਤੇ ਕਿਸੇ ਵੀ ਚਿੱਤਰ ਦਾ ਪਤਾ ਪੇਸਟ ਕਰੋ।",
+    "hint": "ਇੰਟਰਨੈੱਟ ਉੱਤੇ ਕਿਸੇ ਵੀ ਚਿੱਤਰ ਦਾ ਪਤਾ ਪੇਸਟ ਕਰੋ।",
     "unavailable": "ਇਹ ਚਿੱਤਰ ਲਿੰਕ ਵਰਗਾ ਨਹੀਂ ਲੱਗਦਾ।",
     "checking": "ਚਿੱਤਰ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ…",
     "acknowledge": "ਠੀਕ ਹੈ"
@@ -32,25 +32,25 @@
   },
   "progress": {
     "preparing": "ਤਿਆਰੀ ਹੋ ਰਹੀ ਹੈ…",
-    "finalizing": "ਮੁਕੰਮਲ ਕੀਤਾ ਜਾ ਰਿਹਾ",
+    "finalizing": "ਮੁਕੰਮਲ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ",
     "complete": "ਮੁਕੰਮਲ",
-    "uploading": "ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ"
+    "uploading": "ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ ਹੈ"
   },
   "toast": {
-    "downloadFailed": "ਕਵਰ ਚਿੱਤਰ ਡਾਊਨਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ।"
+    "downloadFailed": "ਕਵਰ ਚਿੱਤਰ ਡਾਊਨਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ"
   },
   "aria": {
     "pageCover": "ਪੇਜ ਕਵਰ",
-    "coverVerticalPosition": "ਕਵਰ ਲੰਬਕਾਰੀ ਸਥਿਤੀ",
+    "coverVerticalPosition": "ਕਵਰ ਦੀ ਲੰਬਕਾਰੀ ਸਥਿਤੀ",
     "positionFromTop": "ਉੱਪਰੋਂ {{position}}%",
     "closeCoverMenu": "ਕਵਰ ਮੀਨੂ ਬੰਦ ਕਰੋ",
-    "changePageCover": "ਪੰਨੇ ਦਾ ਕਵਰ ਚਿੱਤਰ ਅੱਪਡੇਟ ਕਰੋ",
+    "changePageCover": "ਪੇਜ ਦਾ ਕਵਰ ਚਿੱਤਰ ਅੱਪਡੇਟ ਕਰੋ",
     "repositionPageCover": "ਕਵਰ ਚਿੱਤਰ ਦੀ ਸਥਿਤੀ ਬਦਲੋ",
-    "removePageCover": "ਪੰਨਾ ਕਵਰ ਹਟਾਓ",
+    "removePageCover": "ਪੇਜ ਕਵਰ ਹਟਾਓ",
     "changeCoverDialog": "ਕਵਰ ਬਦਲੋ",
     "coverSource": "ਕਵਰ ਸਰੋਤ",
     "uploadFromDevice": "ਇਸ ਡਿਵਾਈਸ ਤੋਂ ਕਵਰ ਚਿੱਤਰ ਅੱਪਲੋਡ ਕਰੋ",
-    "uploadingFile": "{{fileName}} ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ ਹੈ",
+    "uploadingFile": "{{fileName}} ਅੱਪਲੋਡ ਹੋ ਰਹੀ ਹੈ",
     "coverImageLink": "ਕਵਰ ਚਿੱਤਰ ਲਿੰਕ",
     "downloadCoverImage": "ਕਵਰ ਚਿੱਤਰ ਡਾਊਨਲੋਡ ਕਰੋ"
   },
@@ -61,7 +61,7 @@
     "colors": "ਰੰਗ ਅਤੇ ਗਰੇਡੀਐਂਟ",
     "landscapes": "Leafen ਨਜ਼ਾਰੇ",
     "textures": "Leafen ਪੈਟਰਨ",
-    "space": "Leafen ਸਪੇਸ",
+    "space": "Leafen ਪੁਲਾੜ",
     "color1": "ਲਾਲ",
     "color2": "ਪੀਲਾ",
     "color3": "ਨੀਲਾ",
@@ -87,21 +87,21 @@
     "textures3": "ਬੁਣੀਆਂ ਲਹਿਰਾਂ",
     "textures4": "ਟੈਰਾਕੋਟਾ ਲਕੀਰਾਂ",
     "space1": "ਨੀਲਾ ਗ੍ਰਹਿ",
-    "space2": "ਅੰਬਰ ਗ੍ਰਹਿ",
-    "space3": "ਹਰੀ ਕਕਸ਼ਾ",
-    "space4": "ਗੁਲਾਬੀ ਕਕਸ਼ਾ"
+    "space2": "ਸੁਨਹਿਰੀ ਗ੍ਰਹਿ",
+    "space3": "ਹਰਾ ਗ੍ਰਹਿ-ਪੰਧ",
+    "space4": "ਗੁਲਾਬੀ ਗ੍ਰਹਿ-ਪੰਧ"
   },
   "unsplash": {
     "search": "ਚਿੱਤਰ ਖੋਜੋ…",
-    "select": "{{author}} ਦੁਆਰਾ ਤਸਵੀਰ ਚੁਣੋ: {{description}}",
-    "loading": "ਤਸਵੀਰਾਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ…",
+    "select": "{{author}} ਦੀ ਫੋਟੋ ਚੁਣੋ: {{description}}",
+    "loading": "ਫੋਟੋਆਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ…",
     "applying": "ਕਵਰ ਲਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…",
-    "empty": "ਕੋਈ ਚਿੱਤਰ ਨਹੀਂ ਮਿਲਿਆ। ਹੋਰ ਖੋਜ ਕਰੋ।",
-    "error": "ਤਸਵੀਰਾਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "empty": "ਕੋਈ ਚਿੱਤਰ ਨਹੀਂ ਮਿਲਿਆ। ਕੁਝ ਹੋਰ ਖੋਜੋ।",
+    "error": "ਫੋਟੋਆਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     "rateLimited": "ਚਿੱਤਰ ਖੋਜ ਦੀ ਸੀਮਾ ਪੂਰੀ ਹੋ ਗਈ। ਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     "retry": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
     "more": "ਹੋਰ ਲੋਡ ਕਰੋ",
-    "previous": "ਪਿਛਲੀਆਂ ਤਸਵੀਰਾਂ"
+    "previous": "ਪਿਛਲੀਆਂ ਫੋਟੋਆਂ"
   },
   "picker": {
     "title": "ਪੇਜ ਕਵਰ"

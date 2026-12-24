@@ -322,7 +322,7 @@ func listPageGuestLinksRoute(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	const failed = "Couldn't list the guest invite links."
 	page, err := authorizePublicMutationFor(event.App, user.Id, pageID, publicMutationInput{Action: publicMutationActionGrantPermission})
-	if err != nil {
+	if page, err = sharingToRead(event.App, user.Id, pageID, pageAccessRoleFullAccess, page, err); err != nil {
 		return pageGuestLinkRouteError(event, pageGuestLinkPageRefusal(event.App, user.Id, pageID, "listing its guest invite links", "list them", err), failed)
 	}
 	after, err := decodeTimeIDCursor(event.Request.URL.Query().Get("cursor"))

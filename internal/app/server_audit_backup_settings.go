@@ -46,7 +46,7 @@ func recordScheduledBackupSettingsAudit(event *core.RequestEvent, before, after 
 		}
 		if _, err := event.App.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
 			"id": core.GenerateDefaultRandomId(), "actor_id": actor.Id, "revision": after.Revision, "field": change.field,
-			"from_value": change.from, "to_value": change.to, "created_at": at,
+			"from_value": change.from, "to_value": change.to, "details": serverAuditThrough(event.App), "created_at": at,
 		}).Execute(); err != nil {
 			event.App.Logger().Warn("backup schedule change not kept in the audit log", "field", change.field, "error", err)
 		} else {

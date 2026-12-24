@@ -460,34 +460,34 @@
     },
     "publicForm": {
       "authRestore": {
-        "operation": "양식 로그인 복구",
-        "deniedEffect": "회원용 양식을 열지 못했고 응답은 제출되지 않았습니다.",
-        "uncertainEffect": "이 양식의 현재 로그인 상태를 확인할 수 없습니다.",
-        "stateCheckAction": "양식을 새로고침한 뒤 다시 로그인하세요."
+        "operation": "폼 로그인 복구",
+        "deniedEffect": "회원용 폼을 열지 못했고 응답은 제출되지 않았습니다.",
+        "uncertainEffect": "이 폼의 현재 로그인 상태를 확인할 수 없습니다.",
+        "stateCheckAction": "폼을 새로고침한 뒤 다시 로그인하세요."
       },
       "configurationWrite": {
-        "operation": "양식 설정 저장",
-        "deniedEffect": "양식 설정이 저장되었다고 확인되지 않았습니다.",
-        "uncertainEffect": "현재 양식 구성을 확인할 수 없습니다.",
-        "stateCheckAction": "다시 저장하기 전에 양식 설정을 새로 불러오세요."
+        "operation": "폼 설정 저장",
+        "deniedEffect": "폼 설정이 저장되었다고 확인되지 않았습니다.",
+        "uncertainEffect": "현재 폼 구성을 확인할 수 없습니다.",
+        "stateCheckAction": "다시 저장하기 전에 폼 설정을 새로 불러오세요."
       },
       "definitionRead": {
-        "operation": "양식 불러오기",
-        "deniedEffect": "양식을 불러오지 못했고 응답은 제출되지 않았습니다.",
-        "uncertainEffect": "현재 양식 구성을 확인할 수 없습니다.",
-        "stateCheckAction": "응답을 입력하기 전에 양식을 새로고침하세요."
+        "operation": "폼 불러오기",
+        "deniedEffect": "폼을 불러오지 못했고 응답은 제출되지 않았습니다.",
+        "uncertainEffect": "현재 폼 구성을 확인할 수 없습니다.",
+        "stateCheckAction": "응답을 입력하기 전에 폼을 새로고침하세요."
       },
       "optionsRead": {
-        "operation": "양식 선택지 불러오기",
+        "operation": "폼 선택지 불러오기",
         "deniedEffect": "요청한 선택지를 불러오지 못했고 작성 중인 응답은 제출되지 않았습니다.",
         "uncertainEffect": "현재 선택지를 확인할 수 없습니다.",
-        "stateCheckAction": "양식을 제출하기 전에 선택지를 다시 불러오세요."
+        "stateCheckAction": "폼을 제출하기 전에 선택지를 다시 불러오세요."
       },
       "responseSubmit": {
-        "operation": "양식 응답 제출",
+        "operation": "폼 응답 제출",
         "deniedEffect": "응답이 접수되지 않았습니다.",
         "uncertainEffect": "응답이 접수되었는지 확인할 수 없습니다.",
-        "stateCheckAction": "응답을 다시 제출하기 전에 양식 결과를 확인하세요."
+        "stateCheckAction": "응답을 다시 제출하기 전에 폼 결과를 확인하세요."
       }
     },
     "runtimeConfig": {
@@ -689,9 +689,11 @@
     "setupCodeMissing": "설정 코드를 입력하세요.",
     "setupCodeMissingNext": "서버가 찍은 설정 링크를 열면 채워지고, 서버를 시작할 때 준 코드를 넣어도 됩니다.",
     "sessionCapacity": "이 계정은 로그인할 수 있는 기기 수만큼 이미 로그인되어 있습니다.",
-    "sessionCapacityNext": "사용하지 않는 기기를 설정 → 계정 → 기기에서 로그아웃한 뒤 다시 하세요.",
+    "sessionCapacityNext": "이 계정으로 아직 로그인되어 있는 기기에서 설정 → 계정 → 기기를 열어 쓰지 않는 기기를 로그아웃한 뒤 다시 하세요.",
     "signInEnded": "이 로그인 요청은 끝났습니다. 시간이 지났거나 코드를 여러 번 틀렸습니다.",
     "signInEndedNext": "이메일과 비밀번호부터 다시 로그인하세요.",
+    "loginEnded": "로그인을 마치지 못했습니다. 시간이 지났거나 이미 쓴 로그인입니다.",
+    "loginEndedNext": "처음부터 다시 로그인하세요.",
     "emailNotVerified": "이 계정의 이메일을 아직 확인하지 않았습니다.",
     "emailNotVerifiedNext": "가입할 때 받은 메일의 링크를 연 뒤 로그인하세요.",
     "registrationFailed": "계정을 만들지 못했습니다.",
@@ -717,7 +719,7 @@
     "samlSettingsCheckNext": "조직 관리자에게 회사 로그인 설정을 확인해 달라고 요청하세요.",
     "accountAlreadyExistsForEmailAddress": "이 이메일 주소로 만든 계정이 이미 있습니다.",
     "accountEmailCouldNotAdmittedFor": "계정 이메일을 보내지 못했습니다.",
-    "administratorSettingsDoNotMeetServer": "관리자 설정 값이 서버 요구사항을 충족하지 않습니다.",
+    "administratorSettingsDoNotMeetServer": "관리자 설정 값이 서버 요구 사항을 충족하지 않습니다.",
     "administratorSettingsNotAvailableCurrentAccount": "현재 계정에서 서버 관리자 설정을 사용할 수 없습니다.",
     "anotherAdministratorAlreadyCompletedServerSetup": "다른 관리자가 이미 서버 설정을 완료했습니다.",
     "anotherServerOperationTemporarilyLockedAccount": "다른 서버 작업이 계정 저장소를 일시적으로 잠갔습니다.",
@@ -758,7 +760,7 @@
     "emailOrPasswordDidNotMatch": "이메일 또는 비밀번호가 일치하지 않습니다.",
     "externalSignInProviderCouldNot": "외부 로그인 제공자가 요청을 완료하지 못했습니다.",
     "fileLargerThanOneDirectUpload": "이 파일은 한 번의 직접 업로드 범위보다 큽니다.",
-    "formStorageTemporarilyLockedByAnother": "양식 저장소가 다른 서버 작업으로 일시적으로 잠겼습니다.",
+    "formStorageTemporarilyLockedByAnother": "폼 저장소가 다른 서버 작업으로 일시적으로 잠겼습니다.",
     "leafenArchiveLargerThanOneDirect": "이 리펜 아카이브는 한 번의 직접 가져오기 범위보다 큽니다.",
     "leafenDidNotReceiveServerResponse": "서버 응답을 받지 못했습니다.",
     "leafenRebuildingOrganizationStorageUsageState": "리펜이 조직 저장 공간 사용량을 복구하고 있습니다.",
@@ -783,6 +785,9 @@
     "serverDiskAlmostFull": "서버 디스크가 거의 가득 찼습니다.",
     "askServerAdministratorToFreeSpace": "서버 관리자에게 공간을 비워 달라고 요청하세요. 공간이 생기면 다시 됩니다.",
     "safeRetryOnceServerHasRoom": "서버에 공간이 생기면 같은 작업을 안전하게 다시 시도할 수 있습니다.",
+    "serverStoppedInThisStep": "서버가 이 단계를 하는 도중 세 번 멈췄습니다. 메모리가 모자랐을 가능성이 큽니다.",
+    "askServerAdministratorForMoreMemory": "서버 관리자에게 메모리를 늘려 달라고 요청하세요. 메모리가 늘면 끝까지 됩니다.",
+    "safeRetryOnceServerHasMoreMemory": "서버 메모리가 늘면 같은 작업을 안전하게 다시 시도할 수 있습니다.",
     "serverDiskTooSmall": "서버 디스크가 작아 이것을 저장할 자리가 없습니다.",
     "askServerAdministratorForLargerDisk": "서버 관리자에게 더 큰 디스크를 달라고 요청하세요.",
     "freeServerDiskOrMoveDataFolder": "서버 디스크의 공간을 비우거나 데이터 폴더를 더 큰 디스크로 옮기세요. 공간이 생기면 다시 됩니다.",
@@ -820,8 +825,8 @@
     "retrySameDomainVerificationAfterDns": "DNS 인증 서비스가 복구된 뒤 같은 도메인 인증을 다시 시도하세요.",
     "retrySameFileOperationAfterOther": "다른 서버 작업이 끝난 뒤 같은 파일 작업을 다시 시도하세요.",
     "retrySameFileOperationAfterServer": "서버 저장소가 복구된 뒤 같은 파일 작업을 다시 시도하세요.",
-    "retrySameFormOperationAfterOther": "다른 서버 작업이 끝난 뒤 같은 양식 작업을 다시 시도하세요.",
-    "retrySameFormOperationAfterServer": "서버 저장소가 복구된 뒤 같은 양식 작업을 다시 시도하세요.",
+    "retrySameFormOperationAfterOther": "다른 서버 작업이 끝난 뒤 같은 폼 작업을 다시 시도하세요.",
+    "retrySameFormOperationAfterServer": "서버 저장소가 복구된 뒤 같은 폼 작업을 다시 시도하세요.",
     "retrySameOperationAfterOtherServer": "다른 서버 작업이 끝난 뒤 같은 작업을 다시 시도하세요.",
     "retrySameOperationAfterServerStorage": "서버 저장소가 복구된 뒤 같은 작업을 다시 시도하세요.",
     "returnSignInWithExistingAccount": "기존 계정으로 로그인하세요.",
@@ -840,8 +845,8 @@
     "safeRetrySameFileOperationAfter": "저장 공간을 확보한 뒤 같은 파일 작업을 안전하게 다시 시도할 수 있습니다.",
     "safeRetrySameFileOperationAfter2": "저장소가 복구된 뒤 같은 파일 작업을 안전하게 다시 시도할 수 있습니다.",
     "safeRetrySameFileOperationAfter3": "일시적인 잠금이 풀린 뒤 같은 파일 작업을 안전하게 다시 시도할 수 있습니다.",
-    "safeRetrySameFormOperationAfter": "저장소가 복구된 뒤 같은 양식 작업을 안전하게 다시 시도할 수 있습니다.",
-    "safeRetrySameFormOperationAfter2": "일시적인 잠금이 풀린 뒤 같은 양식 작업을 안전하게 다시 시도할 수 있습니다.",
+    "safeRetrySameFormOperationAfter": "저장소가 복구된 뒤 같은 폼 작업을 안전하게 다시 시도할 수 있습니다.",
+    "safeRetrySameFormOperationAfter2": "일시적인 잠금이 풀린 뒤 같은 폼 작업을 안전하게 다시 시도할 수 있습니다.",
     "safeRetrySameOperationAfterStorage": "저장소가 복구된 뒤 같은 작업을 안전하게 다시 시도할 수 있습니다.",
     "safeRetrySameOperationAfterTemporary": "일시적인 잠금이 풀린 뒤 같은 작업을 안전하게 다시 시도할 수 있습니다.",
     "safeRetrySameSettingsAfterSecret": "비밀 저장 상태가 복구된 뒤 같은 설정을 안전하게 다시 시도할 수 있습니다.",
@@ -873,7 +878,7 @@
     "serverCouldNotReadOneExact": "서버가 하나의 정확한 보고서 스냅샷을 읽지 못했습니다.",
     "serverDetectedAndIsolatedIncompleteContent": "서버가 완료되지 않은 콘텐츠 구조 기록을 감지해 격리했습니다.",
     "serverFileStorageTemporarilyUnavailable": "서버의 파일 저장소를 일시적으로 사용할 수 없습니다.",
-    "serverFormStorageTemporarilyUnavailable": "서버의 양식 저장소를 일시적으로 사용할 수 없습니다.",
+    "serverFormStorageTemporarilyUnavailable": "서버의 폼 저장소를 일시적으로 사용할 수 없습니다.",
     "serverPageContentStorageTemporarilyUnavailable": "서버의 페이지 콘텐츠 저장소를 일시적으로 사용할 수 없습니다.",
     "serverSettingsChangedAfterScreenLoaded": "이 화면을 연 뒤 서버 설정이 변경되었습니다.",
     "serverStorageTemporarilyUnavailable": "서버 저장소를 일시적으로 사용할 수 없습니다.",
@@ -958,6 +963,9 @@
     "trashChangedSince": "그사이 다른 곳에서 페이지를 휴지통으로 옮기거나 복원해서, 여기서 한 이동이나 복원은 적용하지 않았습니다.",
     "viewChangedSince": "그사이 다른 곳에서 이 보기를 지우거나 같은 설정을 바꿔서, 여기서 한 보기 바꿈은 적용하지 않았습니다.",
     "databaseItemGoneSince": "이 데이터베이스 항목은 그사이 다른 곳에서 영구 삭제되었거나 더 이상 열 수 없어서, 여기서 한 바꿈은 적용하지 않았습니다.",
+    "blockKindKept": "동기화된 사본이 보여 주는 블록이나 파일·데이터베이스가 든 블록은 다른 종류로 바꾸면 그 내용이 사라져서, 바꾸지 않았습니다.",
+    "addBlockBelowInstead": "글이 필요하면 그 블록 아래에 새 블록을 추가하세요.",
+    "sameTurnIsRefusedAgain": "같은 블록은 다시 시도해도 바뀌지 않습니다.",
     "changeAgainAsItStands": "필요하면 지금 상태를 보고 다시 바꾸세요.",
     "tryAgainAsItStands": "지금 상태에서 다시 바꿔도 안전합니다.",
     "tryAgainOnceDatabaseItemRestored": "항목을 복원하기 전에는 다시 해도 되지 않습니다.",

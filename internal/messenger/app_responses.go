@@ -92,9 +92,6 @@ func (w *web) respond(ctx context.Context, data *store.Store, one heardBy, to *r
 		return w.replace(ctx, bot, channel, to, call)
 	}
 	if arg(call, "response_type") == "in_channel" {
-		if to.thread != 0 && arg(call, "thread_ts") == "" {
-			args["thread_ts"] = store.TS(to.thread)
-		}
 		_, err := w.postAs(ctx, bot, channel, call)
 		return err
 	}
@@ -111,15 +108,15 @@ func (w *web) replace(ctx context.Context, bot caller, channel store.Channel, to
 	if call == nil {
 		return w.deleteMessage(ctx, bot, channel, message)
 	}
-	// The whole of it, as Slack's: what isn't given goes, where chat.update
-	// keeps it.
+	// The whole of it: what isn't given goes, where chat.update keeps it.
 	_, err = w.editMessage(ctx, bot, channel, message, call, true)
 	return err
 }
 
-// showAlone shows an app's words to one person in a conversation, kept
-// nowhere but for pressing what is in them: in place of what was shown them
-// before (at), or anew.
+// showAlone shows an app's words to one person in a conversation, by the app's
+// name, kept nowhere but for pressing what is in them: in place of what was
+// shown them before (at), where that was, or anew — in the thread it names, else
+// in the conversation itself, wherever what was pressed is.
 func (w *web) showAlone(ctx context.Context, bot caller, channel store.Channel, to *responding, call *slackapi.Call, at string) error {
 	text, blocks, attachments, err := saidArg(call)
 	if err != nil {
@@ -140,11 +137,23 @@ func (w *web) showAlone(ctx context.Context, bot caller, channel store.Channel, 
 	if attachments != "" {
 		message["attachments"] = json.RawMessage(attachments)
 	}
-	if to.thread != 0 {
-		message["thread_ts"] = store.TS(to.thread)
+	// What answers a press or a command is by the app's name, what its bot says of its own by the bot's.
+	if to.installation != "" {
+		app, err := bot.data.AppByID(ctx, bot.app)
+		if err != nil {
+			return err
+		}
+		message["username"] = app.Name
+	}
+	thread, _ := store.ParseTS(arg(call, "thread_ts"))
+	if at == to.ephemeral && at != "" {
+		thread = to.thread
+	}
+	if thread != 0 {
+		message["thread_ts"] = store.TS(thread)
 	}
 	w.apps.keepAlone(at, shownAlone{app: bot.app, blocks: blocks, to: responding{installation: bot.installation.ID, user: to.user,
-		account: to.account, channel: channel.PK, ephemeral: at, thread: to.thread}, message: message})
+		account: to.account, channel: channel.PK, ephemeral: at, thread: thread}, message: message})
 	w.live.Send([]string{to.account}, realtime.Event(message))
 	return nil
 }
@@ -227,7 +236,7 @@ func (w *web) chatPostEphemeral(ctx context.Context, call *slackapi.Call) (slack
 	return slackapi.Answer(chatPostEphemeralAnswer{MessageTS: at}), w.showAlone(ctx, me, channel, &to, call, at)
 }
 
-// chatMeMessage is Slack's /me: what someone does, said of them.
+// chatMeMessage is /me: what someone does, said of them.
 func (w *web) chatMeMessage(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {

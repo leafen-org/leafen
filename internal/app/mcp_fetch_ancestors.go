@@ -164,8 +164,10 @@ func (walk *mcpAncestorWalk) step(page *core.Record) (*core.Record, error) {
 		walk.ancestors = append(walk.ancestors, mcpFetchAncestor{
 			Kind: mcpFetchAncestorDatabase, URL: mcpDatabaseAddress(walk.authority, containerID), Title: title,
 			Inline: inline, OwnTitle: own,
-			Untitled: walk.untitled(title, func() string { return mcpUntitledDatabaseName(walk.app, walk.authority.PrincipalID, holder, inline) }),
-			Page:     holder, Source: source, ContainerID: containerID,
+			Untitled: walk.untitled(title, func() string {
+				return mcpUntitledDatabaseName(walk.app, mcpReaderCloser(walk.app, walk.authority), walk.authority.PrincipalID, holder, inline)
+			}),
+			Page: holder, Source: source, ContainerID: containerID,
 		})
 	} else if !errors.Is(err, errMCPScopeDenied) {
 		return nil, err
@@ -173,13 +175,15 @@ func (walk *mcpAncestorWalk) step(page *core.Record) (*core.Record, error) {
 	return walk.holder(source.PageID, blockID)
 }
 
-// listedName is the name of a database of two or more sources without one
-// of its own, by which its path names it, as its pages' paths name it in the
-// app and as it is named everywhere (databaseNameFrom): their names listed
-// as Notion's search keeps them (mcpDatabaseNameAsIndexed); title, and
-// false, for any other.
+// listedName is the name of a database of two or more sources of its own
+// without a name, by which its path names it: their names listed as Notion's
+// search keeps them (mcpDatabaseNameAsIndexed); title, and false, for any
+// other. A source it only shows from another database — in a tab, or in a
+// dashboard's widget — names it nowhere above its pages: on its page it is
+// headed by its own ("목록"), and "목록 및 작업 보기" over its rows read as
+// another database (2026-12-22).
 func (walk *mcpAncestorWalk) listedName(containerID, title string) (string, bool, error) {
-	names, err := databaseContainerNames(walk.app, []string{containerID})
+	names, err := databaseContainerAPINames(walk.app, []string{containerID})
 	if name := names[containerID]; err == nil && mcpDatabaseListed(name) {
 		return mcpDatabaseNameAsIndexed(walk.app, walk.authority.PrincipalID, name), true, nil
 	}
@@ -205,7 +209,7 @@ func (walk *mcpAncestorWalk) fullPageKeptName(top storedDatabasePageBlock, holde
 
 // holder goes on from the page holding a database at its block: that page,
 // or for a full-page database or a wiki, whose page is the database, what
-// stands above it.
+// stands above it — over the wiki, for a database in the wiki's body.
 func (walk *mcpAncestorWalk) holder(pageID, blockID string) (*core.Record, error) {
 	record, readable, err := walk.readable(pageID)
 	if err != nil || !readable {
@@ -216,10 +220,40 @@ func (walk *mcpAncestorWalk) holder(pageID, blockID string) (*core.Record, error
 		return nil, err
 	}
 	if record.GetString("kind") == pageKindDatabase || wikiDatabase != "" {
+		seen := walk.seen[pageID]
 		walk.seen[pageID] = true
+		if wikiDatabase != "" && !seen {
+			return record, walk.wikiAround(record, wikiDatabase, blockID)
+		}
 		return record, nil
 	}
 	return walk.page(pageID, blockID)
+}
+
+// wikiAround adds the wiki a database of its page's body stands in, by its
+// database as a wiki is named, after the blocks it stands in there; none for
+// the wiki's own database, which the walk has named already.
+func (walk *mcpAncestorWalk) wikiAround(page *core.Record, wikiDatabase, blockID string) error {
+	var own string
+	if err := walk.app.DB().NewQuery(`SELECT [[block_id]] FROM {{leafen_database_containers}} WHERE [[id]]={:id}`).
+		Bind(dbx.Params{"id": wikiDatabase}).Row(&own); err != nil {
+		return err
+	}
+	if blockID == "" || blockID == own {
+		return nil
+	}
+	if err := walk.blocks(page.Id, blockID); err != nil {
+		return err
+	}
+	title := page.GetString("title")
+	walk.ancestors = append(walk.ancestors, mcpFetchAncestor{
+		Kind: mcpFetchAncestorDatabase, URL: mcpDatabaseAddress(walk.authority, wikiDatabase), Title: title,
+		Untitled: walk.untitled(title, func() string {
+			return mcpUntitledDatabaseName(walk.app, mcpReaderCloser(walk.app, walk.authority), walk.authority.PrincipalID, page, false)
+		}),
+		Page: page, ContainerID: wikiDatabase,
+	})
+	return nil
 }
 
 // page adds a page the person can read, after the blocks it holds heldID in
@@ -241,8 +275,10 @@ func (walk *mcpAncestorWalk) page(pageID, heldID string) (*core.Record, error) {
 	// nothing (title="", seen 2026-11-14) and its path leaves it out.
 	walk.ancestors = append(walk.ancestors, mcpFetchAncestor{
 		Kind: mcpFetchAncestorPage, URL: mcpPageURL(walk.authority, pageID), Title: record.GetString("title"),
-		Untitled: walk.untitled(record.GetString("title"), func() string { return mcpUntitledPageName(walk.app, walk.authority.PrincipalID, record) }),
-		Page:     record,
+		Untitled: walk.untitled(record.GetString("title"), func() string {
+			return mcpUntitledPageName(walk.app, mcpReaderCloser(walk.app, walk.authority), walk.authority.PrincipalID, record)
+		}),
+		Page: record,
 	})
 	return record, nil
 }

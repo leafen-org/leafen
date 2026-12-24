@@ -20,8 +20,8 @@ import (
 // (canvases.create with a channel_id), or one standing alone — made and
 // changed here by Markdown, and on the screens in their room (canvasRooms).
 // Its earlier versions, its copy and who may open it are read and changed by
-// methods Slack's client has without publishing them (canvases.info,
-// canvases.versions.list …); their names and shapes are ours.
+// methods the Web API has none of (canvases.info, canvases.versions.list …);
+// their names and shapes are ours.
 func (w *web) registerCanvases(api *slackapi.API) {
 	authed := func(effect slackapi.Effect, run func(context.Context, *slackapi.Call) (slackapi.Result, error)) slackapi.Method {
 		return slackapi.Method{Authed: true, Effect: effect, MaxBody: 8 << 20, Run: run}
@@ -35,35 +35,35 @@ func (w *web) registerCanvases(api *slackapi.API) {
 			return run(ctx, call, placesOf(origin))
 		})
 	}
-	api.Handle("canvases.create", withPlaces(slackapi.Changing, w.canvasesCreate))
-	api.Handle("conversations.canvases.create", withPlaces(slackapi.Changing, w.conversationsCanvasesCreate))
-	api.Handle("canvases.edit", withPlaces(slackapi.Changing, w.canvasesEdit))
-	api.Handle("canvases.delete", authed(slackapi.Changing, w.canvasesDelete))
-	api.Handle("canvases.sections.lookup", authed(slackapi.Reading, w.canvasesSectionsLookup))
-	api.Handle("canvases.access.set", authed(slackapi.Changing, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	api.Handle(canvasesCreateMethod, withPlaces(slackapi.Changing, w.canvasesCreate))
+	api.Handle(conversationsCanvasesCreateMethod, withPlaces(slackapi.Changing, w.conversationsCanvasesCreate))
+	api.Handle(canvasesEditMethod, withPlaces(slackapi.Changing, w.canvasesEdit))
+	api.Handle(canvasesDeleteMethod, authed(slackapi.Changing, w.canvasesDelete))
+	api.Handle(canvasesSectionsLookupMethod, authed(slackapi.Reading, w.canvasesSectionsLookup))
+	api.Handle(canvasesAccessSetMethod, authed(slackapi.Changing, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		me, file, access, err := w.canvas(ctx, call, "write")
 		if err != nil {
 			return nil, err
 		}
 		return w.accessSet(ctx, me, file, access, call)
 	}))
-	api.Handle("canvases.access.delete", authed(slackapi.Changing, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	api.Handle(canvasesAccessDeleteMethod, authed(slackapi.Changing, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		me, file, _, err := w.canvas(ctx, call, "write")
 		if err != nil {
 			return nil, err
 		}
 		return w.accessDelete(ctx, me, file, call)
 	}))
-	api.Handle("canvases.info", authed(slackapi.Reading, w.canvasesInfo))
-	api.Handle("canvases.connect", authed(slackapi.Reading, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	api.Handle(canvasesInfoMethod, authed(slackapi.Reading, w.canvasesInfo))
+	api.Handle(canvasesConnectMethod, authed(slackapi.Reading, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		return w.canvasesConnect(ctx, api, call)
 	}))
-	api.Handle("canvases.getContent", authed(slackapi.Reading, w.canvasesGetContent))
-	api.Handle("canvases.copy", authed(slackapi.Changing, w.canvasesCopyOrFill))
-	api.Handle("canvases.setTemplate", authed(slackapi.Changing, w.canvasesSetTemplate))
-	api.Handle("canvases.versions.list", authed(slackapi.Reading, w.canvasesVersions))
-	api.Handle("canvases.versions.get", authed(slackapi.Reading, w.canvasesVersion))
-	api.Handle("canvases.versions.restore", authed(slackapi.Changing, w.canvasesRestore))
+	api.Handle(canvasesGetContentMethod, authed(slackapi.Reading, w.canvasesGetContent))
+	api.Handle(canvasesCopyMethod, authed(slackapi.Changing, w.canvasesCopyOrFill))
+	api.Handle(canvasesSetTemplateMethod, authed(slackapi.Changing, w.canvasesSetTemplate))
+	api.Handle(canvasesVersionsListMethod, authed(slackapi.Reading, w.canvasesVersions))
+	api.Handle(canvasesVersionsGetMethod, authed(slackapi.Reading, w.canvasesVersion))
+	api.Handle(canvasesVersionsRestoreMethod, authed(slackapi.Changing, w.canvasesRestore))
 }
 
 var (
@@ -212,7 +212,7 @@ func (w *web) canvasesCreate(ctx context.Context, call *slackapi.Call, places ca
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"canvas_id": file.ID}, nil
+	return slackapi.Answer(canvasMadeAnswer{CanvasID: file.ID}), nil
 }
 
 func (w *web) conversationsCanvasesCreate(ctx context.Context, call *slackapi.Call, places canvasdoc.Places) (slackapi.Result, error) {
@@ -238,65 +238,17 @@ func (w *web) conversationsCanvasesCreate(ctx context.Context, call *slackapi.Ca
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"canvas_id": file.ID}, nil
-}
-
-func (w *web) canvasesEdit(ctx context.Context, call *slackapi.Call, places canvasdoc.Places) (slackapi.Result, error) {
-	me, file, _, err := w.canvas(ctx, call, "write")
-	if err != nil {
-		return nil, err
-	}
-	asked := []struct {
-		Operation string   `json:"operation"`
-		Section   string   `json:"section_id"`
-		Document  *content `json:"document_content"`
-		Title     *content `json:"title_content"`
-	}{}
-	if given, err := structured(call, "changes", &asked); err != nil {
-		return nil, err
-	} else if !given || len(asked) != 1 {
-		// One change a call, as Slack's.
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	change := canvasdoc.Change{Operation: asked[0].Operation, Section: asked[0].Section}
-	switch change.Operation {
-	case "rename":
-		if asked[0].Title == nil || asked[0].Title.Type != "markdown" {
-			return nil, slackapi.Refuse("invalid_arguments")
-		}
-		change.Blocks, err = canvasdoc.Line(asked[0].Title.Markdown, places)
-	case "delete":
-		if change.Section == "" {
-			return nil, slackapi.Refuse("invalid_arguments")
-		}
-	case "insert_after", "insert_before", "insert_at_start", "insert_at_end", "replace":
-		beside := change.Operation == "insert_after" || change.Operation == "insert_before"
-		if asked[0].Document == nil || asked[0].Document.Type != "markdown" || beside && change.Section == "" {
-			return nil, slackapi.Refuse("invalid_arguments")
-		}
-		change.Blocks, err = canvasdoc.FromMarkdown(asked[0].Document.Markdown, places)
-	default:
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	if err != nil {
-		return nil, badContent("canvas_editing_failed", err)
-	}
-	if err := w.canvases.change(ctx, me, file, []canvasdoc.Change{change}); errors.Is(err, canvasdoc.ErrNoSection) {
-		return nil, &slackapi.Error{Code: "canvas_editing_failed", Detail: "section_id not found: " + change.Section}
-	} else if err != nil {
-		return nil, badContent("canvas_editing_failed", err)
-	}
-	return slackapi.Result{}, nil
+	return slackapi.Answer(conversationCanvasAnswer{CanvasID: file.ID}), nil
 }
 
 // canvasesDelete deletes a canvas for good, as its owner or a workspace
 // admin may.
 func (w *web) canvasesDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, file, access, err := w.canvas(ctx, call, "read")
-	if err != nil {
-		return nil, err
+	if err == nil {
+		err = w.mayDelete(ctx, me, access)
 	}
-	if err := w.mayDelete(ctx, me, access); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	return slackapi.Result{}, goneCanvas(w.deleteForNow(ctx, me, file))
@@ -318,7 +270,7 @@ func (w *web) canvasesConnect(ctx context.Context, api *slackapi.API, call *slac
 		return nil, err
 	}
 	w.noteOpened(ctx, me, file)
-	return slackapi.Result{"url": socketOrigin(origin) + Prefix + "canvases", "room": file.ID, "ticket": ticket, "access": access}, nil
+	return slackapi.Answer(canvasConnectAnswer{URL: socketOrigin(origin) + Prefix + "canvases", Room: file.ID, Ticket: ticket, Access: access}), nil
 }
 
 // canvasState is a canvas's document as it is now, the changes its screens
@@ -362,16 +314,16 @@ func (w *web) canvasesSectionsLookup(ctx context.Context, call *slackapi.Call) (
 	if err != nil {
 		return nil, err
 	}
-	sections := []map[string]any{}
+	sections := []canvasSectionWire{}
 	for _, section := range canvasdoc.Lookup(canvas.Blocks, canvasdoc.Criteria{Types: asked.Types, Contains: asked.Contains}) {
-		sections = append(sections, map[string]any{"id": section.ID})
+		sections = append(sections, canvasSectionWire{ID: section.ID})
 	}
-	return slackapi.Result{"sections": sections}, nil
+	return slackapi.Answer(canvasSectionsAnswer{Sections: sections}), nil
 }
 
-// canvasesGetContent answers a canvas's content, as Slack's: the whole of it
-// as the Markdown its create and edit take, or as HTML (content_type) —
-// and, for the screens, its title and the Markdown as a document_content.
+// canvasesGetContent answers a canvas's content: the whole of it as the
+// Markdown its create and edit take, or as HTML (content_type) — and, for the
+// screens, its title and the Markdown as a document_content.
 func (w *web) canvasesGetContent(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	kind := cmp.Or(arg(call, "content_type"), "markdown")
 	if kind != "markdown" && kind != "html" {
@@ -392,12 +344,12 @@ func (w *web) canvasesGetContent(ctx context.Context, call *slackapi.Call) (slac
 	markdown := canvasdoc.Markdown(canvas.Blocks)
 	content := markdown
 	if kind == "html" {
-		if content, err = markdownHTML(markdown); err != nil {
+		if content, err = canvasdoc.HTML(canvas.Blocks, markdownHTML); err != nil {
 			return nil, err
 		}
 	}
-	return slackapi.Result{"content": content, "canvas_id": file.ID, "title": canvasdoc.TitleText(canvas.Title),
-		"document_content": map[string]any{"type": "markdown", "markdown": markdown}}, nil
+	return slackapi.Answer(canvasContentAnswer{Content: content, CanvasID: file.ID, Title: canvasdoc.TitleText(canvas.Title),
+		DocumentContent: canvasDocumentContentWire{Type: "markdown", Markdown: markdown}}), nil
 }
 
 // canvasesCopy makes the caller a canvas of their own with another's content
@@ -417,11 +369,7 @@ func (w *web) canvasesCopy(ctx context.Context, call *slackapi.Call) (slackapi.R
 		}
 		channel = &found
 	}
-	state, err := w.canvasState(ctx, me, file)
-	if err != nil {
-		return nil, err
-	}
-	canvas, err := canvasdoc.Read(state)
+	canvas, err := w.canvasToCopy(ctx, me, file)
 	if err != nil {
 		return nil, err
 	}
@@ -439,7 +387,7 @@ func (w *web) canvasesCopy(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"canvas_id": made.ID}, nil
+	return slackapi.Answer(canvasMadeAnswer{CanvasID: made.ID}), nil
 }
 
 func (w *web) canvasesSetTemplate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -484,16 +432,16 @@ func (w *web) canvasesInfo(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	canvas := map[string]any{"id": file.ID, "title": file.Title, "access": access, "can_comment": comments, "viewers": w.viewers(ctx, me, file), "owner": people[file.User].ID, "created": file.CreatedAt,
-		"updated": record.EditedAt, "everyone": file.EveryoneLevel(), "owner_shares": file.OwnerShares, "is_template": record.Template, "is_empty": record.Words == "",
-		"users": users, "channels": channels, "can_share": access != "read" && w.shareAllowed(ctx, me, file) == nil}
+	canvas := canvasObjectWire{ID: file.ID, Title: file.Title, Access: access, CanComment: comments, Viewers: w.viewers(ctx, me, file), Owner: people[file.User].ID, Created: file.CreatedAt,
+		Updated: record.EditedAt, Everyone: file.EveryoneLevel(), OwnerShares: file.OwnerShares, IsTemplate: record.Template, IsEmpty: record.Words == "",
+		Users: users, Channels: channels, CanShare: access != "read" && w.shareAllowed(ctx, me, file) == nil}
 	if person, ok := people[record.EditedBy]; ok {
-		canvas["updated_by"] = person.ID
+		canvas.UpdatedBy = person.ID
 	}
 	if file.Home != 0 {
 		if channel, err := me.data.ChannelByPK(ctx, me.user.PK, file.Home); err == nil {
-			canvas["channel_canvas_of"] = channel.ID
+			canvas.ChannelCanvasOf = channel.ID
 		}
 	}
-	return slackapi.Result{"canvas": canvas}, nil
+	return slackapi.Answer(canvasInfoAnswer{Canvas: canvas}), nil
 }

@@ -1,11 +1,11 @@
 {
-  "noPagesInside": "ውስጥ ገጾች የሉም",
+  "noPagesInside": "በውስጡ ገጾች የሉም",
   "pageLocked": "ገጹ ተቆልፏል",
   "pageAccessRequired": "የገጽ መዳረሻ ያስፈልጋል",
   "addOffline": "አገልጋዩ ላይ መድረስ ስለማይቻል፣ ይህ አልተጨመረም። ከተገናኘ በኋላ እንደገና ይሞክሩ።",
-  "copiedBlocks_one": "ብሎክ ወደ ገጽ ተቀድቷል",
+  "copiedBlocks_one": "{{count}} ብሎክ ወደ ገጽ ተቀድቷል",
   "copiedBlocks_other": "{{count}} ብሎኮች ወደ ገጽ ተቀድተዋል",
-  "movedBlocks_one": "ብሎክ ወደ ገጽ ተዛውሯል",
+  "movedBlocks_one": "{{count}} ብሎክ ወደ ገጽ ተዛውሯል",
   "movedBlocks_other": "{{count}} ብሎኮች ወደ ገጽ ተዛውረዋል",
   "cantCopyPageHere": "እዚህ ገጽን መቅዳት አይቻልም",
   "cantCopyIntoLockedPage": "ወደ ተቆለፈ ገጽ መቅዳት አይቻልም",
@@ -26,9 +26,9 @@
   "actionsTitle": "ሰርዝ፣ አባዛ እና ሌሎችም…",
   "favoriteActionsTitle": "አስወግድ፣ ስም ቀይር እና ሌሎችም…",
   "openActions": "የ{{title}} ገጽ እርምጃዎችን ክፈት",
-  "addInsideTitle": "ውስጥ ገጽ ጨምር",
-  "addInside": "በ{{title}} ውስጥ ገጽ ጨምር",
+  "addInsideTitle": "በውስጡ ገጽ አክል",
+  "addInside": "በ{{title}} ውስጥ ገጽ አክል",
   "subpages": "የ{{title}} ንዑስ ገጾች",
-  "archived": "በማህደር ያለ",
-  "archivedPage": "በማህደር ያለ ገጽ"
+  "archived": "በማህደር የተቀመጠ",
+  "archivedPage": "በማህደር የተቀመጠ ገጽ"
 }

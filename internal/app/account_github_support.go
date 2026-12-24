@@ -6,13 +6,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The workspace menu's "GitHub에서 리펜 응원하기" line, Leafen's one ask in
-// the app, shows to a person until they press it once; the account keeps
-// that it was pressed, beside its display preferences, so it shows on none of
-// their devices again (account_display_preferences.go carries it as
-// githubSupportOpened). The server's one decision for the line — the
-// administrator's switch, or LEAFEN_SPONSOR_CREDIT=off over it — takes it
-// away for everyone (sponsorCreditShown, sponsor_credit.go).
+// That an administrator pressed what asked for a star on GitHub before the
+// start screen had its praise card, which keeps its own (account_praise_card.go).
+// Nothing in this release's screens reads it; an app of an earlier one, or the
+// server put back to one, still reads and keeps it, so the account does
+// (account_display_preferences.go carries it as githubSupportOpened).
 
 func ensureNativeAccountGitHubSupportSchema(app core.App) error {
 	if _, err := app.DB().NewQuery(`ALTER TABLE {{leafen_account_display_preferences}}

@@ -74,7 +74,7 @@ func (r *durableJobRunner) publishInstanceProductExportArtifact(
 			_ = os.Remove(path)
 		}
 	}()
-	err = r.app.RunInTransaction(func(txApp core.App) error {
+	err = keepWhatWasBuilt(ctx, r.app, func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && current.Status != durableJobStatusQueued) {
 			return nil

@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -25,26 +24,11 @@ func (r *durableJobRunner) applyWorkspaceArchiveTemplates(
 	chunk workspaceImportStagedChunk,
 	nextOffset int64,
 ) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, err := loadStoredJob(txApp, job.ID, job.Owner)
-		if err != nil || current.Status != durableJobStatusQueued || current.Cursor != job.Cursor {
-			return err
-		}
-		currentPayload, err := decodeWorkspaceImportPayload(current)
-		if err != nil || currentPayload.ChunkIndex != payload.ChunkIndex || currentPayload.ItemOffset != 0 {
-			if err != nil {
-				return err
-			}
-			return workspaceImportStateErrorAt("archive-template-frontier")
-		}
-		authorization, err := authorizeWorkspace(
-			txApp, current.Owner, current.WorkspaceID, permissionWorkspaceWrite,
-		)
-		if err != nil {
-			return err
-		}
+	return r.applyWorkspaceArchiveItems(job, payload, chunk, nextOffset, func(
+		txApp core.App, current storedJob, authorization workspaceAuthorization, items []workspaceImportStagedItem,
+	) error {
 		templates, references, err := validateWorkspaceImportTemplateChunk(
-			txApp, current, authorization, chunk,
+			txApp, current, authorization, items,
 		)
 		if err != nil {
 			return err
@@ -99,7 +83,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveTemplates(
 				return err
 			}
 			// The template's page, made with the template, takes its body.
-			blocks, err := databaseTemplateBodyBlocks(template.ID, template.Blocks, true)
+			blocks, err := databaseTemplateBodyBlocks(txApp, template.ID, template.Blocks, true)
 			if err != nil {
 				return workspaceImportStateErrorAt("archive-template-body")
 			}
@@ -111,6 +95,9 @@ func (r *durableJobRunner) applyWorkspaceArchiveTemplates(
 			if err := writeRowPageBody(txApp, template.ID, current.Owner, blocks, r.clock.now().UTC().UnixMilli(), false); err != nil {
 				return workspaceImportFailureAt(err, "archive-template-body-write")
 			}
+			if err := moveWorkspaceImportSubPages(txApp, authorization.WorkspaceID, template.ID, template.SubPageIDs); err != nil {
+				return workspaceImportFailureAt(err, "archive-template-sub-pages")
+			}
 			// Its page takes its look (workspace_archive_page_look.go).
 			if err := applyWorkspaceImportPageLook(
 				txApp, template.ID, authorization.WorkspaceID, current.Owner, template.workspaceImportStagedPageLook,
@@ -118,15 +105,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveTemplates(
 				return workspaceImportFailureAt(err, "archive-template-look")
 			}
 		}
-		currentPayload.SourceVerified = true
-		currentPayload.ItemOffset = 0
-		currentPayload.ChunkIndex++
-		currentPayload.ReadyToPublish = chunk.Last
-		currentPayload.Phase = workspaceImportPhaseApply
-		return r.updateWorkspaceImportPayload(
-			txApp, current, currentPayload, strconv.FormatInt(nextOffset, 10),
-			current.Processed+len(chunk.Items), true,
-		)
+		return nil
 	})
 }
 
@@ -134,13 +113,13 @@ func validateWorkspaceImportTemplateChunk(
 	app core.App,
 	job storedJob,
 	authorization workspaceAuthorization,
-	chunk workspaceImportStagedChunk,
+	items []workspaceImportStagedItem,
 ) ([]workspaceImportStagedTemplate, []workspaceImportTemplateFiles, error) {
-	templates := make([]workspaceImportStagedTemplate, len(chunk.Items))
-	references := make([]workspaceImportTemplateFiles, len(chunk.Items))
+	templates := make([]workspaceImportStagedTemplate, len(items))
+	references := make([]workspaceImportTemplateFiles, len(items))
 	pageIDs, dataSourceIDs, propertyIDs := []string{}, []string{}, []string{}
 	seen := map[string]struct{}{}
-	for index, item := range chunk.Items {
+	for index, item := range items {
 		if item.Template == nil || item.Page != nil || item.Comment != nil || item.Operation != nil ||
 			item.PageID == "" || item.PageID != item.Template.PageID {
 			return nil, nil, workspaceImportStateErrorAt("archive-template-item")
@@ -187,9 +166,9 @@ func validateWorkspaceImportTemplateChunk(
 		return nil, nil, workspaceImportStateErrorAt("archive-template-property-owner")
 	}
 	for index, template := range templates {
-		if sources[template.DataSourceID].PageID != template.PageID {
-			return nil, nil, workspaceImportStateErrorAt("archive-template-data-source-page")
-		}
+		// Said to be on another page than its database, it goes where that is.
+		template.PageID = sources[template.DataSourceID].PageID
+		templates[index] = template
 		for propertyID := range references[index].properties {
 			if properties[propertyID].PageID != template.PageID {
 				return nil, nil, workspaceImportStateErrorAt("archive-template-property-page")
@@ -239,7 +218,9 @@ func workspaceImportTemplateFileIDs(
 		return result, workspaceImportStateErrorAt("archive-template-properties")
 	}
 	for propertyID, value := range properties {
-		if !workspaceExportFileRecordIDPattern.MatchString(propertyID) {
+		// A moved workspace keeps its properties' IDs as they were made, a
+		// UUID, not a record's 15 characters.
+		if !validWorkspaceImportArchiveGraphID(propertyID) {
 			return result, workspaceImportStateErrorAt("archive-template-property")
 		}
 		ids, err := collectWorkspaceImportTemplateFileIDs(value, "")

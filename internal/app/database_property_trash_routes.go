@@ -337,7 +337,9 @@ func (p *pocketBaseYgoPersistence) serveDatabaseViewShown(event *core.RequestEve
 	case errors.Is(err, errDatabaseViewNotFound):
 		return apiError(event, http.StatusNotFound, errorCodeNotFound, "View not found.")
 	case isPermissionDenied(err):
-		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
+		return answerDatabaseChangeRefused(event, func() error {
+			return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
+		})
 	case err != nil:
 		return writeDatabasePropertyTrashError(event, err)
 	}
@@ -369,7 +371,9 @@ func writeDatabasePropertyTrashError(event *core.RequestEvent, err error) error 
 	requestError := &graphRequestError{}
 	switch {
 	case isPermissionDenied(err) || errors.Is(err, errDatabaseMutationNotFound):
-		return apiError(event, http.StatusNotFound, errorCodePropertyNotFound, "Property not found.")
+		return answerDatabaseChangeRefused(event, func() error {
+			return apiError(event, http.StatusNotFound, errorCodePropertyNotFound, "Property not found.")
+		})
 	case errors.Is(err, errDatabasePropertyInUse):
 		return apiError(event, http.StatusConflict, errorCodeDatabasePropertyInUse, "A title can't be deleted.")
 	case errors.Is(err, errDatabasePropertyNotDeleted):

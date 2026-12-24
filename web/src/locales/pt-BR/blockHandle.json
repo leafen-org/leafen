@@ -1,33 +1,32 @@
 {
   "buttons": {
-    "addBlockBelow": "Clique para adicionar um bloco abaixo. Pressione {{key}} e clique para adicionar um bloco acima.",
+    "addBlockBelow": "Clique para adicionar um bloco abaixo; pressione {{key}} e clique para adicionar um acima",
     "dragHint": "Arraste para mover, clique para abrir o menu",
-    "clickHint": "Clique para abrir o menu",
-    "closeBlockActions": "Fechar ações do bloco"
+    "clickHint": "Clique para abrir o menu"
   },
   "menu": {
-    "ariaLabel": "Mais ações nos blocos",
+    "ariaLabel": "Ações do bloco",
     "phoneTitle": "Ações",
     "insertBelow": "Inserir abaixo",
     "duplicate": "Duplicar",
     "turnInto": "Transformar em",
     "turnIntoMention": "Transformar em menção",
     "copyCode": "Copiar código",
-    "wrapCode": "Quebrar as linhas do código",
-    "codeLanguage": "Idioma",
+    "wrapCode": "Quebrar linhas",
+    "codeLanguage": "Linguagem",
     "formatCode": "Formatar código",
-    "copyLinkToBlock": "Link para o bloco",
+    "copyLinkToBlock": "Copiar link do bloco",
     "copiedBlockLink": "Link do bloco copiado para a área de transferência",
-    "copyAllLinks": "Copiar links para todos",
+    "copyAllLinks": "Copiar links de todos",
     "moveTo": "Mover para",
-    "comment": "Comentário",
-    "unsyncSyncedBlock": "Desfazer sincronização",
-    "unsyncAllSyncedBlocks": "Desfazer sincronização de tudo",
+    "comment": "Comentar",
+    "unsyncSyncedBlock": "Dessincronizar",
+    "unsyncAllSyncedBlocks": "Dessincronizar tudo",
     "color": "Cor",
     "phoneColorTitle": "Cor do bloco",
     "delete": "Excluir",
-    "duplicateWithContent": "Duplicar com dados",
-    "duplicateWithoutContent": "Duplicar sem dados",
+    "duplicateWithContent": "Duplicar com conteúdo",
+    "duplicateWithoutContent": "Duplicar sem conteúdo",
     "listFormat": "Formato da lista",
     "formatDefault": "Padrão",
     "bullet": {
@@ -38,26 +37,25 @@
     "numbered": {
       "numbers": "Números",
       "letters": "Letras",
-      "roman": "Numerais romanos"
+      "roman": "Números romanos"
     },
     "quoteSize": "Tamanho da citação",
     "quoteLarge": "Grande",
     "clickEffect": "Efeito de clique",
     "clickEffects": {
-      "confetti": "Confetti",
-      "none": "Nenhuma"
+      "confetti": "Confetes",
+      "none": "Nenhum"
     },
     "turnIntoPage": "Transformar em página",
-    "turnIntoInline": "Transformar em base de dados in-line",
+    "turnIntoInline": "Transformar em base de dados em linha",
     "turnIntoDatabase": "Transformar em base de dados",
-    "searchActions": "Pesquisar ações…",
-    "textColorNamed": "Texto {{color}}",
+    "searchActions": "Buscar ações…",
     "textDirection": "Direção do texto",
     "suggestEdits": "Sugerir edições",
-    "headerRow": "Linha do cabeçalho",
-    "headerColumn": "Coluna do cabeçalho",
+    "headerRow": "Linha de cabeçalho",
+    "headerColumn": "Coluna de cabeçalho",
     "fitWidth": "Ajustar à largura",
-    "presentHere": "Apresentar a partir daqui",
+    "presentHere": "Apresentar daqui",
     "beta": "Beta",
     "blockCount_one": "{{count}} bloco",
     "blockCount_many": "{{count}} blocos",
@@ -68,18 +66,18 @@
   },
   "turnMenu": {
     "columns": "Colunas",
-    "pageIn": "Página em"
+    "pageIn": "Página dentro de outra"
   },
   "turnPageIn": {
     "title": "Onde colocar a página",
-    "failed": "Não foi possível colocá-la nessa página.",
-    "unavailable": "As páginas não podem ir para outro espaço de equipe, uma wiki ou uma base de dados."
+    "failed": "Não foi possível colocá-la nessa página",
+    "unavailable": "As páginas não podem ir para outro espaço de equipe, uma wiki ou uma base de dados"
   },
   "media": {
     "download": "Baixar",
-    "viewOriginal": "Visualizar original",
-    "openLink": "Abra o link",
-    "copySourceLink": "Copiar link para o original",
+    "viewOriginal": "Ver original",
+    "openLink": "Abrir link",
+    "copySourceLink": "Copiar link do original",
     "fullScreen": "Tela cheia",
     "addImageLink": "Adicionar link à imagem",
     "editImageLink": "Editar link da imagem",
@@ -91,7 +89,7 @@
     "copyingImage": "Copiando…",
     "copiedImage": "Imagem copiada para a área de transferência",
     "couldNotCopyImage": "Não foi possível copiar a imagem para a área de transferência",
-    "crop": "Cortar imagem",
+    "crop": "Recortar imagem",
     "fit": "Alinhar",
     "rename": "Renomear",
     "openWith": "Abrir com",
@@ -107,7 +105,7 @@
     "title": "Texto alternativo",
     "badgeHint": "Clique para ver e editar o texto alternativo",
     "windowHelp": "O texto alternativo descreve a imagem para pessoas cegas ou com baixa visão, para que também possam usar a página.",
-    "windowPlaceholder": "Adicionar texto alternativo",
+    "windowPlaceholder": "Adicione texto alternativo",
     "add": "Adicionar texto alternativo",
     "addShort": "ALT"
   },
@@ -129,7 +127,7 @@
     "timeYesterday": "Ontem às {{time}}"
   },
   "colorMenu": {
-    "recent": "Usado recentemente",
+    "recent": "Recentes",
     "textColor": "Cor do texto",
     "backgroundColor": "Cor de fundo",
     "defaultBackground": "Fundo padrão"
@@ -163,7 +161,7 @@
     "copiedLinks": "Links copiados para a área de transferência"
   },
   "turnInline": {
-    "title": "Transformar em in-line",
+    "title": "Transformar em base de dados em linha",
     "links": "Os links para esta página continuarão levando à base de dados.",
     "shares_one": "{{count}} compartilhamento concedido apenas a esta página permanece na página antiga e não se aplicará à base de dados.",
     "shares_many": "{{count}} compartilhamentos concedidos apenas a esta página permanecem na página antiga e não se aplicarão à base de dados.",
@@ -171,27 +169,27 @@
     "comments_one": "{{count}} comentário da página permanece na página antiga.",
     "comments_many": "{{count}} comentários da página permanecem na página antiga.",
     "comments_other": "{{count}} comentários da página permanecem na página antiga.",
-    "confirm": "Transformar em in-line"
+    "confirm": "Transformar em base de dados em linha"
   },
   "pageInPicker": {
-    "label": "Página em",
-    "suggested": "Sugerido",
+    "label": "Página dentro de outra",
+    "suggested": "Sugestões",
     "expand": "Expandir",
-    "collapse": "Colapsar",
+    "collapse": "Recolher",
     "empty": "Nenhuma página encontrada",
-    "private": "Páginas particulares de {{name}}"
+    "private": "Páginas privadas de {{name}}"
   },
   "direction": {
-    "auto": "Detecção automática",
-    "ltr": "Da esquerda para a direita",
-    "rtl": "Da direita para a esquerda"
+    "auto": "Automático",
+    "ltr": "Esquerda para direita",
+    "rtl": "Direita para esquerda"
   },
   "crop": {
     "ratio": "Proporção",
-    "free": "Forma livre",
+    "free": "Livre",
     "circle": "Círculo",
     "square": "Quadrado",
-    "original": "Imagem original para edição",
+    "original": "Imagem original a editar",
     "move": "Use as teclas de seta para mover a área de seleção do corte",
     "handles": {
       "nw": "Use as teclas de seta para mover a alça de corte noroeste",
@@ -218,9 +216,9 @@
     "copiedLink": "Link do bloco copiado para a área de transferência",
     "moveToTrash": "Mover para a lixeira",
     "archive": "Arquivar",
-    "openInSidePeek": "Abrir no modo lado a lado",
-    "turnIntoSimpleTable": "Transforme em uma tabela simples",
-    "simpleTableNeedsFullAccess": "Apenas pessoas com acesso total podem transformar isto em uma tabela simples.",
+    "openInSidePeek": "Abrir na prévia lateral",
+    "turnIntoSimpleTable": "Transformar em tabela simples",
+    "simpleTableNeedsFullAccess": "Apenas pessoas com acesso completo podem transformar isto em uma tabela simples.",
     "tableTitleColumn": "Título",
     "tableColumn": "Coluna {{count}}",
     "tooLargeToTurn": "Grande demais para converter de uma vez."
@@ -229,9 +227,21 @@
     "click": "Clique",
     "below": "para adicionar abaixo",
     "optionClick": "Clique com {{key}}",
-    "optionKey": "Opção",
+    "optionKey": "Option",
     "above": "para adicionar acima",
     "drag": "Arraste <note>para mover</note>",
     "menu": "Clique <note>ou</note> <kbd>{{key}}</kbd> <note>para abrir o menu</note>"
+  },
+  "textColors": {
+    "default": "Texto padrão",
+    "gray": "Texto cinza",
+    "brown": "Texto marrom",
+    "orange": "Texto laranja",
+    "yellow": "Texto amarelo",
+    "green": "Texto verde",
+    "blue": "Texto azul",
+    "purple": "Texto roxo",
+    "pink": "Texto rosa",
+    "red": "Texto vermelho"
   }
 }

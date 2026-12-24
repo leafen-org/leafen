@@ -220,7 +220,7 @@ func writeFirstPageBody(app core.App, page *core.Record, actorID string, blocks 
 		parentID := block.ParentID
 		if err := replaceProductFileBlockReference(app, workspaceID, pageID, &graphBlock{
 			ID: block.ID, ParentID: &parentID, Position: block.Position, Type: block.Type, Content: encoded,
-		}); err != nil {
+		}, recordFileWriter{ActorID: actorID, Stored: true}); err != nil {
 			return err
 		}
 	}

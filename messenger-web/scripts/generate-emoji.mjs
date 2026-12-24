@@ -1,10 +1,10 @@
-// The messenger's emoji, as Slack names them: each emoji's short names
-// (":thumbsup:" and the rest) and its character, in Slack's picker's
-// categories and order. The names and order are iamcal's emoji-datasource
-// (MIT), the data Slack's own names come from; this keeps what the picker,
-// the ":" list and a message's ":name:" need, with the data's license — and
-// which emoji take one skin tone (Slack's skin-tone-2 … -6), each the data's
-// tone made as the screens make it: its modifier after the first character.
+// The messenger's emoji: each emoji's short names (":thumbsup:" and the rest)
+// and its character, in the picker's categories and order. The names and order
+// are iamcal's emoji-datasource (MIT), the names the Web API's reactions go by;
+// this keeps what the picker, the ":" list and a message's ":name:" need, with
+// the data's license — and which emoji take one skin tone (the Web API's
+// skin-tone-2 … -6), each the data's tone made as the screens make it: its
+// modifier after the first character.
 //
 // It reads the emoji-datasource the main web app already pins (its
 // devDependency), so the messenger adds no dependency of its own.
@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const source = resolve(here, "../../web/node_modules/emoji-datasource");
 const out = resolve(here, "../src/emoji.generated.json");
 
-// Slack's picker's categories, in its order: smileys and people one.
+// The picker's categories, in their order: smileys and people one.
 const CATEGORIES = [
   ["people", ["Smileys & Emotion", "People & Body"]],
   ["nature", ["Animals & Nature"]],

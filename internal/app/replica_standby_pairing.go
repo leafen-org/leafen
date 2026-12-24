@@ -286,6 +286,9 @@ func (session *standbySession) joinedAnew(stored storedScheduledBackup) bool {
 // go, unless it joined anew meanwhile.
 func (runner *replicationRunner) stopBeingStandby(stored storedScheduledBackup) {
 	runner.app.Logger().Warn("standby: its primary let this server go, or another joined in its place; it follows no more")
+	if err := runner.keepDismissedCopy(stored); err != nil {
+		runner.app.Logger().Warn("standby: couldn't tell whether what it followed is newer than the replica", "error", err)
+	}
 	if _, err := runner.app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[standby_enabled]] = 0,
 		[[revision]] = [[revision]] + 1 WHERE [[id]] = 'default' AND [[revision]] = {:revision}`).
 		Bind(dbx.Params{"revision": stored.Revision}).Execute(); err != nil {

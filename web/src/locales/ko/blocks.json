@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "텍스트",
-      "description": "텍스트를 입력하면 글쓰기가 시작됩니다.",
-      "placeholder": "/를 눌러 블록을 삽입하세요"
+      "description": "글을 쓰는 기본 블록입니다.",
+      "placeholder": "블록을 넣으려면 /를 누르세요"
     },
     "child_page": {
       "label": "페이지",
-      "description": "하위 페이지를 이 페이지 안에 넣습니다."
+      "description": "이 페이지 안에 새 페이지를 만듭니다."
     },
     "link_to_page": {
       "label": "페이지 링크",
-      "description": "기존 페이지에 연결합니다."
+      "description": "이미 있는 페이지로 가는 링크를 넣습니다."
     },
     "heading_1": {
-      "label": "제목1",
-      "description": "섹션 제목(대)",
-      "placeholder": "제목1"
+      "label": "제목 1",
+      "description": "페이지를 크게 나누는 제목입니다.",
+      "placeholder": "제목 1"
     },
     "toggle_heading_1": {
-      "label": "토글 제목1",
-      "description": "제목1 아래에 콘텐츠를 접어 둡니다.",
-      "placeholder": "제목1"
+      "label": "토글 제목 1",
+      "description": "아래 내용을 접을 수 있는 제목 1입니다.",
+      "placeholder": "제목 1"
     },
     "heading_2": {
-      "label": "제목2",
-      "description": "섹션 제목(중)",
-      "placeholder": "제목2"
+      "label": "제목 2",
+      "description": "큰 부분 안을 나누는 제목입니다.",
+      "placeholder": "제목 2"
     },
     "toggle_heading_2": {
-      "label": "토글 제목2",
-      "description": "제목2 아래에 콘텐츠를 접어 둡니다.",
-      "placeholder": "제목2"
+      "label": "토글 제목 2",
+      "description": "아래 내용을 접을 수 있는 제목 2입니다.",
+      "placeholder": "제목 2"
     },
     "heading_3": {
-      "label": "제목3",
-      "description": "섹션 제목(소)",
-      "placeholder": "제목3"
+      "label": "제목 3",
+      "description": "작은 주제에 붙이는 제목입니다.",
+      "placeholder": "제목 3"
     },
     "toggle_heading_3": {
-      "label": "토글 제목3",
-      "description": "제목3 아래에 콘텐츠를 접어 둡니다.",
-      "placeholder": "제목3"
+      "label": "토글 제목 3",
+      "description": "아래 내용을 접을 수 있는 제목 3입니다.",
+      "placeholder": "제목 3"
     },
     "heading_4": {
-      "label": "제목4",
-      "description": "더 작은 섹션 제목",
+      "label": "제목 4",
+      "description": "세부 내용에 붙이는 제목입니다.",
       "placeholder": "제목 4"
     },
     "toggle_heading_4": {
-      "label": "토글 제목4",
-      "description": "제목4 아래에 콘텐츠를 접어 둡니다.",
+      "label": "토글 제목 4",
+      "description": "아래 내용을 접을 수 있는 제목 4입니다.",
       "placeholder": "제목 4"
     },
     "to_do": {
       "label": "할 일 목록",
-      "description": "체크 상자로 할 일을 챙깁니다.",
+      "description": "끝낸 일을 체크하는 목록입니다.",
       "placeholder": "할 일"
     },
     "bulleted_list_item": {
       "label": "글머리 기호 목록",
-      "description": "글머리 기호로 간단한 목록을 만듭니다.",
+      "description": "순서 없이 늘어놓는 목록입니다.",
       "placeholder": "리스트"
     },
     "numbered_list_item": {
       "label": "번호 매기기 목록",
-      "description": "번호가 매겨진 목록을 생성합니다.",
+      "description": "번호가 자동으로 붙는 목록입니다.",
       "placeholder": "리스트"
     },
     "toggle": {
       "label": "토글 목록",
-      "description": "안에 든 내용을 접고 펼칠 수 있습니다.",
+      "description": "필요할 때 펼쳐 보게 접어 둡니다.",
       "placeholder": "토글"
     },
     "quote": {
       "label": "인용",
-      "description": "인용문을 작성합니다.",
-      "placeholder": "비어 있는 인용"
+      "description": "인용한 말을 구분해 보여 줍니다.",
+      "placeholder": "인용문 입력"
     },
     "callout": {
       "label": "콜아웃",
-      "description": "글을 돋보이게 만듭니다.",
-      "placeholder": "내용을 입력하세요"
+      "description": "색 상자에 담아 눈에 띄게 합니다.",
+      "placeholder": "내용 입력…"
     },
     "divider": {
       "label": "구분선",
-      "description": "블록을 시각적으로 나눕니다."
+      "description": "블록 사이에 선을 긋습니다."
     },
     "code": {
       "label": "코드",
-      "description": "코드 스니펫을 작성합니다."
+      "description": "코드를 문법에 따라 색을 입혀 보여 줍니다."
     },
     "equation": {
-      "label": "수학 공식 블록",
-      "description": "수학 공식을 블록 하나에 따로 보여 줍니다."
+      "label": "블록 수학 공식",
+      "description": "수학 공식을 한 줄에 따로 보여 줍니다."
     },
     "table_of_contents": {
       "label": "목차",
-      "description": "페이지의 개요를 표시합니다."
+      "description": "페이지의 제목을 모아 링크로 보여 줍니다."
     },
     "synced_block": {
       "label": "동기화 블록",
-      "description": "같은 내용을 여러 페이지에 두고 함께 바뀌게 합니다."
+      "description": "같은 내용을 여러 곳에 두고, 편집하면 함께 바뀝니다."
     },
     "button": {
       "label": "버튼",
-      "description": "클릭하면 정해 둔 자동화가 실행됩니다."
+      "description": "한 번 눌러 여러 일을 처리합니다."
     },
     "tab": {
       "label": "탭",
-      "description": "탭으로 콘텐츠를 정리합니다.",
+      "description": "내용을 탭으로 나눠 담습니다.",
       "placeholder": "탭"
     },
     "breadcrumb": {
       "label": "이동 경로",
-      "description": "현재 페이지 위치를 표시합니다."
+      "description": "이 페이지가 어느 페이지 아래에 있는지 보여 줍니다."
     },
     "action_copy_link": {
       "label": "블록 링크 복사",
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "여기에서 발표",
+      "label": "여기서부터 발표",
       "description": ""
     },
     "action_delete": {
@@ -137,96 +137,96 @@
     },
     "simple_table": {
       "label": "표",
-      "description": "페이지에 간단한 표를 추가합니다."
+      "description": "데이터베이스 없이 글만 넣는 표입니다."
     },
     "column_list_2": {
-      "label": "2개의 열",
-      "description": "블록을 2개 열로 나란히 놓습니다."
+      "label": "2열",
+      "description": "블록을 2열로 나란히 놓습니다."
     },
     "column_list_3": {
-      "label": "3개의 열",
-      "description": "블록을 3개 열로 나란히 놓습니다."
+      "label": "3열",
+      "description": "블록을 3열로 나란히 놓습니다."
     },
     "column_list_4": {
-      "label": "4개의 열",
-      "description": "블록을 4개 열로 나란히 놓습니다."
+      "label": "4열",
+      "description": "블록을 4열로 나란히 놓습니다."
     },
     "column_list_5": {
-      "label": "5개의 열",
-      "description": "블록을 5개 열로 나란히 놓습니다."
+      "label": "5열",
+      "description": "블록을 5열로 나란히 놓습니다."
     },
     "code_mermaid": {
       "label": "코드 - Mermaid",
-      "description": "코드를 작성하여 다이어그램을 만듭니다."
+      "description": "Mermaid 코드로 다이어그램을 그립니다."
     },
     "image": {
       "label": "이미지",
-      "description": "링크를 포함하여 업로드하거나 임베드합니다."
+      "description": "내 기기나 링크로 이미지를 넣습니다."
     },
     "video": {
       "label": "동영상",
-      "description": "YouTube, Vimeo 같은 곳의 동영상을 넣습니다."
+      "description": "올린 동영상이나 YouTube 링크를 재생합니다."
     },
     "audio": {
       "label": "오디오",
-      "description": "SoundCloud, Spotify 같은 곳의 오디오를 넣습니다."
+      "description": "올린 오디오나 Spotify 링크를 재생합니다."
     },
     "bookmark": {
       "label": "웹 북마크",
-      "description": "링크를 시각적 북마크로 저장합니다."
+      "description": "링크를 미리 보기 카드로 보여 줍니다."
     },
     "embed": {
       "label": "임베드",
-      "description": "PDF, Google Maps 같은 내용을 페이지에 띄웁니다."
+      "description": "다른 사이트의 내용을 페이지에 보여 줍니다."
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML 파일을 업로드하거나 링크로 넣습니다."
+      "description": "올리거나 링크한 HTML 파일을 보여 줍니다."
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Docs, Google Sheets 같은 문서를 페이지에 넣습니다."
+      "description": "Google Drive 파일을 보여 줍니다."
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google Maps를 임베드합니다."
+      "description": "Google Maps의 장소를 보여 줍니다."
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma 파일을 임베드합니다."
+      "description": "Figma 디자인을 보여 줍니다."
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro 보드를 임베드합니다."
+      "description": "Miro 보드를 보여 줍니다."
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "페이지에 Excalidraw 화이트보드를 넣습니다."
+      "description": "Excalidraw 그림을 보여 줍니다."
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom 녹화를 임베드합니다."
+      "description": "Loom 영상을 재생합니다."
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform을 임베드합니다."
+      "description": "페이지에서 Typeform을 작성할 수 있게 합니다."
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen을 임베드합니다."
+      "description": "CodePen을 페이지에서 실행합니다."
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl을 임베드합니다."
+      "description": "Replit 프로젝트를 보여 줍니다."
     },
     "file": {
       "label": "파일",
       "insertLabel": "파일",
-      "description": "링크를 포함하여 업로드하거나 임베드합니다."
+      "description": "내 기기나 링크로 파일을 넣습니다."
     },
     "child_database": {
       "label": "데이터베이스 - 전체 페이지",
-      "description": "하위 페이지 자리에 새 데이터베이스를 만듭니다."
+      "description": "새 데이터베이스를 하위 페이지로 만듭니다."
     },
     "inline_database": {
       "label": "데이터베이스 - 인라인",
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "보드 보기",
-      "description": "칸반 보드 보기의 데이터베이스를 만듭니다."
+      "description": "페이지를 카드로 놓고 열 사이로 옮깁니다."
     },
     "inline_database_list": {
       "label": "리스트 보기",
-      "description": "리스트 보기의 데이터베이스를 만듭니다."
+      "description": "페이지를 간단한 목록으로 봅니다."
     },
     "inline_database_timeline": {
       "label": "타임라인 보기",
-      "description": "타임라인 보기의 데이터베이스를 만듭니다."
+      "description": "페이지를 시작일부터 종료일까지 막대로 봅니다."
     },
     "inline_database_calendar": {
       "label": "캘린더 보기",
-      "description": "캘린더 보기의 데이터베이스를 만듭니다."
+      "description": "페이지를 캘린더 날짜에 놓고 봅니다."
     },
     "inline_database_gallery": {
       "label": "갤러리 보기",
-      "description": "갤러리 보기의 데이터베이스를 만듭니다."
+      "description": "페이지를 그림이 있는 카드로 봅니다."
     },
     "inline_database_feed": {
       "label": "피드 보기",
-      "description": "피드 보기의 데이터베이스를 만듭니다."
+      "description": "페이지를 차례로 이어서 읽습니다."
     },
     "inline_database_dashboard": {
       "label": "대시보드 보기",
-      "description": "대시보드 보기의 데이터베이스를 만듭니다."
+      "description": "여러 차트와 보기를 한 화면에서 봅니다."
     },
     "inline_database_map": {
       "label": "지도 보기",
-      "description": "지도 데이터베이스 보기를 생성합니다."
+      "description": "페이지를 지도 위 장소로 봅니다."
     },
     "chart_bar": {
       "label": "세로 막대 차트",
@@ -278,22 +278,22 @@
     },
     "chart_line": {
       "label": "꺾은선 차트",
-      "description": "데이터베이스에서 꺾은선 차트를 만듭니다."
+      "description": "데이터베이스 값을 선으로 보여 줍니다."
     },
     "chart_donut": {
       "label": "도넛 차트",
-      "description": "데이터베이스에서 도넛 차트를 생성합니다."
+      "description": "전체가 어떻게 나뉘는지 고리로 보여 줍니다."
     },
     "chart_number": {
       "label": "숫자 차트",
-      "description": "데이터베이스에서 숫자 차트를 생성합니다."
+      "description": "개수, 합계, 평균 같은 값을 숫자 하나로 보여 줍니다."
     },
     "inline_database_form": {
       "label": "폼",
-      "description": "처음부터 만들기"
+      "description": "받은 답을 데이터베이스에 모읍니다."
     },
     "inline_database_linked": {
-      "label": "데이터 소스 보기 연결",
+      "label": "데이터 소스에 연결된 보기",
       "description": "이미 있는 데이터 소스를 이 페이지에 보기로 띄웁니다."
     },
     "color_default": {
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF를 임베드합니다."
+      "description": "PDF를 페이지에서 바로 읽습니다."
     },
     "inline_person": {
-      "label": "사용자 멘션하기",
+      "label": "사람 멘션",
       "description": "사람을 멘션하면 그 사람에게 알림이 갑니다."
     },
     "inline_page": {
-      "label": "페이지나 데이터 소스 이름을 입력해 멘션하세요",
+      "label": "페이지나 데이터 소스 멘션",
       "description": "글 안에 페이지나 데이터 소스를 멘션해 넣습니다."
     },
     "inline_date": {
       "label": "날짜 또는 리마인더",
-      "description": "텍스트에 날짜나 리마인더를 삽입하세요."
+      "description": "날짜를 넣고, 원하면 리마인더도 겁니다."
     },
     "inline_emoji": {
       "label": "이모지",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "인라인 수학 공식",
-      "description": "텍스트에 수식 기호를 넣어주세요."
+      "description": "문장 안에 수학 공식을 넣습니다."
     },
     "turn_into": {
       "label": "전환",
@@ -409,7 +409,7 @@
       "description": "CSV 데이터를 리펜으로 가져옵니다."
     },
     "import_markdown": {
-      "label": "텍스트 & Markdown",
+      "label": "텍스트와 Markdown",
       "description": "텍스트와 Markdown 파일을 리펜 페이지로 만듭니다."
     },
     "import_word": {

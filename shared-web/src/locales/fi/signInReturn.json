@@ -1,0 +1,12 @@
+{
+  "title": "Yhdistä tili",
+  "body": "Yhdistä tilisi palvelussa {service} käyttäjän {name} Leafeniin",
+  "app": "Sovellus {app} käyttää tätä tiliä.",
+  "help": "Valitse Yhdistä vain, jos aloitit tämän itse. Jos nimi ei ole sinun, valitse Peruuta.",
+  "connect": "Yhdistä",
+  "cancel": "Peruuta",
+  "trialTitle": "Testaa kirjautumista",
+  "trialBody": "Näytä käyttäjälle {name}, mitä {service} kertoo sinusta",
+  "trialHelp": "Valitse Näytä vain, jos testaat tätä kirjautumista itse. Jos nimi ei ole sinun, valitse Peruuta.",
+  "trialConnect": "Näytä"
+}

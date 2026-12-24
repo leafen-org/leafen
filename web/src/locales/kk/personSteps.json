@@ -31,7 +31,7 @@
     "secret": "Құпия",
     "tunnelToken": "Туннель токені",
     "backupOpener": "Қалпына келтіру коды немесе құпия сөз",
-    "accountPassword": "Аккаунт құпия сөзі",
+    "accountPassword": "Тіркелгі құпия сөзі",
     "serviceToken": "Қатынау токені",
     "servicePassword": "Құпия сөз",
     "serviceKeyValue": "API кілті",

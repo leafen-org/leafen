@@ -149,7 +149,7 @@ func (list listing) from(column string, at int, args []any) (string, []any) {
 }
 
 // parseOrder reads orderBy, "key [desc], ..."; none is the last changed
-// first. Google's two keys by name, one minding numbers, are one here, which
+// first. The API's two keys by name, one minding numbers, are one here, which
 // minds them; latin says the reader's language puts Latin names first.
 func parseOrder(text string, latin func() bool) ([]orderTerm, bool) {
 	if strings.TrimSpace(text) == "" {

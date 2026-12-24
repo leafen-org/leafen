@@ -6,9 +6,15 @@
   align-items: center;
   color: var(--c-accent-yellow);
 }
+/* A formula that reads a closed database as empty: 12px from the end of its
+   column's head, in orange. */
+.mark[data-warning="formulaClosed"] {
+  margin-inline: auto 4px;
+  color: var(--c-accent-orange);
+}
 /* In a table's head 6px after the name, where the head's button sets
    its pieces 7px apart. */
-.mark[data-place="head"] {
+.mark[data-place="head"]:not([data-warning="formulaClosed"]) {
   margin-inline-start: -1px;
 }
 

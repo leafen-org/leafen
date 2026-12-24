@@ -3,7 +3,7 @@
   "relationUnavailable": "عناصر العلاقة غير متاحة",
   "unavailable": "غير متاح",
   "checkbox": {
-    "checked": "تم التحقق",
+    "checked": "محدد",
     "unchecked": "غير محدد"
   },
   "openRelation": "فتح {{title}}",

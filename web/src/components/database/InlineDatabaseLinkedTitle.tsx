@@ -3,12 +3,11 @@ import type { GraphDataSource } from "@/contentGraph";
 import { ArrowUpRightIcon } from "@/icons/leafen";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { pageHref } from "@/lib/navigation";
-import { useSourceName } from "@/lib/pageNames";
 import { pushRoute } from "@/lib/router";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { hasExplicitPageIcon, PageIcon } from "../page/PageIcon";
-import { databaseDisplayTitle } from "../editor/databaseTitles";
+import { DataSourceTitleText } from "../page/TitleWithCustomEmoji";
 import { INLINE_TITLE_ICON } from "./DatabaseTitleIcon";
 import { databaseNameReading } from "./DatabaseTitleField";
 import styles from "./InlineDatabaseLinkedTitle.module.css";
@@ -24,9 +23,10 @@ import styles from "./InlineDatabaseLinkedTitle.module.css";
  * title's "⋯ › 제목 편집" names the source there (`field`, the source's own name
  * field, its words chosen), the "↗" staying before it 4px on; its own name,
  * which "이름 바꾸기" gives it, shows in that box alone, the head keeping the
- * source's. The source is named as the screen names it now (useSourceName): a
- * full-page database's renamed from its sidebar row or its title, at each key,
- * in the frame its sidebar row follows in.
+ * source's. The source is named as the screen names it now
+ * (DataSourceTitleText): a full-page database's renamed from its sidebar row
+ * or its title, at each key, in the frame its sidebar row follows in, and a
+ * person or a page its name mentions by the name they have now.
  */
 export function InlineDatabaseLinkedTitle({ source, containerId, className, workspaceId, field }: {
   source: GraphDataSource;
@@ -43,7 +43,6 @@ export function InlineDatabaseLinkedTitle({ source, containerId, className, work
   const icon = sourcePage?.kind === "database" && hasExplicitPageIcon(sourcePage) ? sourcePage
     : { icon: source.icon ?? "", iconType: source.iconType ?? "none", workspaceId };
   const href = useLinkedSourceHref()(source, containerId);
-  const name = useSourceName(source);
   const open = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     if (!href || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
@@ -60,7 +59,7 @@ export function InlineDatabaseLinkedTitle({ source, containerId, className, work
     <a className={`${className} ${styles.linked}`} href={href} onClick={open}
       data-inline-database-title data-linked-source={source.id}>
       {mark}
-      <span className={styles.name} dir={databaseNameReading.dir}>{databaseDisplayTitle(name)}</span>
+      <span className={styles.name} dir={databaseNameReading.dir}><DataSourceTitleText source={source} workspaceId={workspaceId} /></span>
     </a>
   );
 }

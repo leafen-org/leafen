@@ -162,10 +162,13 @@ func writeWorkspaceMoveAccessLines(app core.App, workspaceID string, write func(
 		SELECT p.[[id]] AS key, p.[[page_id]] AS page_id, p.[[principal_type]] AS principal_type, p.[[principal_id]] AS principal_id, p.[[role]] AS role
 		FROM {{leafen_page_permissions}} p JOIN {{leafen_pages}} g ON g.[[id]] = p.[[page_id]]
 		WHERE p.[[workspace_id]] = {:workspace} AND g.[[workspace]] = {:workspace}
-			AND p.[[principal_type]] IN ('user','email','group','workspace') AND p.[[id]] > {:after}
+			AND p.[[principal_type]] IN ('user','email','group','workspace') AND p.[[rule_id]] = '' AND p.[[id]] > {:after}
 		ORDER BY p.[[id]] LIMIT {:limit}`, params, func(row *workspaceMoveAccessRow[workspaceMovePermission]) error {
 		return write(workspaceMoveAccessLine{Permission: &row.Row})
 	}); err != nil {
+		return err
+	}
+	if err := writeWorkspaceMoveRules(app, workspaceID, write); err != nil {
 		return err
 	}
 	public := workspaceMoveAccess{}

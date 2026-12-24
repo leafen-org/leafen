@@ -7,9 +7,9 @@
   "couldntUnarchive": "Det gick inte att avarkivera sidan",
   "inArchivedTeamspace": "Sidan arkiverades tillsammans med <name>{{name}}</name>, det arkiverade teamutrymme som den hör till.",
   "viewArchivedPages": "Visa arkiverade sidor",
-  "exitViewingArchivedPages": "Stäng arkivvy",
+  "exitViewingArchivedPages": "Lämna arkivvyn",
   "viewingArchivedPages": "Visar arkiverade sidor",
-  "exitArchivedPages": "Stäng",
+  "exitArchivedPages": "Avsluta",
   "archivedPage": "Arkiverad sida",
-  "archivedPages": "Arkiverade sidor"
+  "archivedPages": "Sidorna har arkiverats"
 }

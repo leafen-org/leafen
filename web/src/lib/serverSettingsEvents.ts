@@ -1,5 +1,6 @@
 import { administratorErrorCodes } from "@/administratorWire.generated";
 import { useEffect, useRef } from "react";
+import { endSharedReads } from "./sameTaskReads";
 
 // The server's settings changed elsewhere — by an agent, in another tab or
 // on another device, from the command line, or as remote access came up or
@@ -33,11 +34,13 @@ export function ownServerSettingsChangeJustMade() {
 /**
  * Says the server's settings changed: as the socket said, or (`missed`) as
  * the screen comes back with what it may have missed while none listened,
- * which reads again only what reads in place.
+ * which reads again only what reads in place. `told`: the socket says itself
+ * what changed of what it tells of, so only what it doesn't tell of whole —
+ * the accounts that signed up, how a backup went — is read again.
  */
-export function announceServerSettingsChanged(missed = false) {
+export function announceServerSettingsChanged(missed = false, told = false) {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(SERVER_SETTINGS_CHANGED_EVENT, { detail: { missed } }));
+  window.dispatchEvent(new CustomEvent(SERVER_SETTINGS_CHANGED_EVENT, { detail: { missed, told } }));
 }
 
 // An administration's route refused the account as no administrator: its
@@ -53,12 +56,18 @@ export function noteAdministrationRefused(code: string) {
   const now = Date.now();
   if (now - administrationRefusedAt < ADMINISTRATION_REFUSED_PAUSE_MS) return;
   administrationRefusedAt = now;
+  // Read anew, not from an answer of the account's state given before the refusal (lib/sameTaskReads.ts).
+  endSharedReads();
   announceServerSettingsChanged();
 }
 
-export function onServerSettingsChanged(listener: (missed: boolean) => void): () => void {
+/** `toldWhole`: the socket tells of every change to what `listener` reads, so a screen coming back told what changed reads none of it. */
+export function onServerSettingsChanged(listener: (missed: boolean) => void, toldWhole = false): () => void {
   if (typeof window === "undefined") return () => {};
-  const heard = (event: Event) => listener((event as CustomEvent<{ missed?: boolean }>).detail?.missed === true);
+  const heard = (event: Event) => {
+    const { missed, told } = (event as CustomEvent<{ missed?: boolean; told?: boolean }>).detail ?? {};
+    if (!told || !toldWhole) listener(missed === true);
+  };
   window.addEventListener(SERVER_SETTINGS_CHANGED_EVENT, heard);
   return () => window.removeEventListener(SERVER_SETTINGS_CHANGED_EVENT, heard);
 }

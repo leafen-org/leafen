@@ -203,7 +203,7 @@ func Guard(service string, next http.Handler) http.Handler {
 func Refuse(service string, response http.ResponseWriter, status int, code, said string) {
 	response.Header().Set("Cache-Control", "no-store")
 	if file, found := Lookup(service); found && file.Unavailable != nil {
-		file.Unavailable(response, status, said)
+		file.Unavailable(response, status, code, said)
 		return
 	}
 	response.Header().Set("Content-Type", "application/json; charset=utf-8")

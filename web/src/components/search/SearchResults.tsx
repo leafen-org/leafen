@@ -48,13 +48,13 @@ function SearchSourceTitle({ hit, source }: { hit: SearchHit; source: NonNullabl
   const sources = hit.database?.sources ?? [];
   return (
     <span className={styles.resultSourceTitle} data-search-database-source={source.dataSourceId}>
-      <span className={styles.resultTitleText}>
+      <span className={styles.resultTitleText} {...ownWords()}>
         {hit.database?.named ? <PageTitleText page={hit.page} />
           : untitledDatabaseSourcesName(sources.map(({ title, linked }) => linked ? { title, linked } : title))}
       </span>
       <span className={styles.resultSourceSlash} aria-hidden="true">/</span>
       <DataSourceMark source={source} />
-      <span className={styles.resultTitleText}>{dataSourceDisplayTitle(source.title, sources.length)}</span>
+      <span className={styles.resultTitleText} {...ownWords()}>{dataSourceDisplayTitle(source, sources.length)}</span>
     </span>
   );
 }
@@ -112,6 +112,8 @@ type Props = {
   state: ListState<SearchChoice>;
   listBoxProps: HTMLAttributes<HTMLElement>;
   query: string;
+  /** The words its rows mark: the query's, none for a link to a page (searchPageLink.ts). */
+  words: string;
   /** The workspace's pages by id, read through as they are (withHitPages). */
   pagesById: Record<string, Page>;
   /** Titles holding custom emoji, by the text a path shows (useCustomEmojiTitles). */
@@ -151,6 +153,7 @@ export function SearchResults({
   state,
   listBoxProps,
   query,
+  words,
   pagesById: workspacePagesById,
   emojiTitles,
   rowsComing = false,
@@ -190,7 +193,7 @@ export function SearchResults({
   // plain: the words searched for stand out in its name and passage only. A
   // wider screen marks them in the place too.
   const bracketed = (place: ReactNode) => phone ? <span data-search-phone-place>({place})</span> : place;
-  const drawPlace = phone ? undefined : (text: string) => <HighlightedText text={text} query={query} />;
+  const drawPlace = phone ? undefined : (text: string) => <HighlightedText text={text} query={words} />;
 
   // Rows past those read come as it nears its end.
   const readOnNearEnd = (list: HTMLElement) => {
@@ -226,7 +229,7 @@ export function SearchResults({
                     {({ labelProps }) => card(<>
                       <span className={styles.pageIcon}><SearchHitIcon page={hit.page} row={hit.row} /></span>
                       <span className={styles.compactLine} data-search-compact-line>
-                        <span {...labelProps} className={styles.compactTitle} data-search-compact-title><PageTitleText page={hit.page} /></span>
+                        <span {...labelProps} className={styles.compactTitle} data-search-compact-title {...ownWords()}><PageTitleText page={hit.page} /></span>
                         {archived || hit.page.archivedAt ? <SearchArchivedMark /> : null}
                         <PageNameVerifiedMark page={hit.page} />
                         {place.length || elsewhere ? <>
@@ -245,13 +248,13 @@ export function SearchResults({
               const edited = searchEditedTime(hit.page.updatedAt, now, (key, options) => String(t(key, options)), activeDateLocale());
               // A page leading the results shows no line, its title marking the words it answered by (searchLead.ts);
               // another's marks the letters the last of several words typed starts a word with, beside another held whole (searchTitleTypedStart).
-              const titleMarks = (text: string): SearchMarkStarts => hit.lead ? { lead: true } : { typedStart: searchTitleTypedStart(query, text) };
+              const titleMarks = (text: string): SearchMarkStarts => hit.lead ? { lead: true } : { typedStart: searchTitleTypedStart(words, text) };
               // A phone's name is drawn whole in its full color, the words it was found by no different from the rest
               // (SearchPhoneApp.module.css); a wider screen's sets them in that color, the rest a step back.
               const drawTitle = phone ? undefined
-                : (text: string) => <HighlightedText text={text} query={query} strong starts={titleMarks(text)} forms={hit.forms} />;
-              const line = hit.lead ? "" : searchPreviewLine(hit.preview, query);
-              const lineMarks = line ? searchLineQuery(query, line, hit.page.title, placeText(place)) : null;
+                : (text: string) => <HighlightedText text={text} query={words} strong starts={titleMarks(text)} forms={hit.forms} />;
+              const line = hit.lead ? "" : searchPreviewLine(hit.preview, words);
+              const lineMarks = line ? searchLineQuery(words, line, hit.page.title, placeText(place)) : null;
               // A page found by a file block's name shows the name as its line; the file is named apart only
               // for words found inside it.
               const inFile = searchLineInFile(hit, line);
@@ -262,7 +265,7 @@ export function SearchResults({
                   <span className={styles.pageIcon}><SearchHitIcon page={hit.page} row={hit.row} /></span>
                   <span className={styles.resultText}>
                     <span {...labelProps} className={styles.resultTitle} data-search-title>
-                      {hit.source ? <SearchSourceTitle hit={hit} source={hit.source} /> : <span className={styles.resultTitleText}>
+                      {hit.source ? <SearchSourceTitle hit={hit} source={hit.source} /> : <span className={styles.resultTitleText} {...ownWords()}>
                         <PageTitleText page={searchRowTitled(hit.page)} drawText={drawTitle} /></span>}
                       {archived ? <SearchArchivedMark /> : null}
                       {/* A favorite has no mark of its own here;

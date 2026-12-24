@@ -188,7 +188,7 @@ func notionMigrationDoneNext(migration notionMigration, runRead bool) string {
 		return "Done and checked against Notion (runReport.verify). " + next
 	}
 	report := "Done and checked against Notion (runReport.verify). Left: one report to the person, with the moved content (" + notionMigrationLinkMark +
-		") and the \"Migration report\" page (report_link), "
+		") and the \"Import report\" page (report_link), "
 	if runRead {
 		return report + "grouped and said as the guide's section 6 says " + notionMigrationGuideReadAgain("run") +
 			"; what moved is runReport.moved, the counts Leafen's import window and the report say" + notionMigrationMovedSaid(migration.RunReport) +
@@ -222,6 +222,9 @@ func notionMigrationMovedSaid(report notionMigrationRunReport) string {
 	}
 	if tally := report.Tally; tally != nil && (tally.Changed != notionMigrationTallyCounts{} || tally.Kept != notionMigrationTallyCounts{}) {
 		said += "; as a run again, what it made new, changed and left as it was (runReport.tally)"
+	}
+	if report.Corrected > 0 {
+		said += "; runReport.corrected views and properties an earlier version of Leafen moved short took the settings they lacked"
 	}
 	return said
 }

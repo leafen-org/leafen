@@ -6,6 +6,7 @@ import type { NativeComment } from "@/lib/commentService";
 import { koreanActorSubject } from "@/lib/koreanParticles";
 import { personIsBot, personLabel, unknownPersonLabel } from "@/lib/peopleDirectory";
 import styles from "./ReactedHead.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { languageIntlLocale } from "@/lib/i18n";
 import { ownWords } from "@/lib/textDirection";
 
@@ -29,7 +30,7 @@ function reactorName(id: string, profiles: Profiles) {
 
 /** Their names together, for the thread's spoken name. */
 export function reactionThreadNames(people: readonly string[], profiles: Profiles) {
-  return people.map((id) => reactorName(id, profiles)).join(", ");
+  return listed(people.map((id) => reactorName(id, profiles)));
 }
 
 /** One picture, or the first two's stacked, the first in front. */
@@ -89,10 +90,7 @@ export function ReactionThreadWords({ people, userId, actorProfiles }: {
   }
   const items: Named[] = self ? [{ id: "", name: t("peopleDirectory:you"), kind: "reader" }, ...others] : others;
   const subject = i18n.language.startsWith("ko") ? koreanActorSubject(items[items.length - 1].kind) : "";
-  return <>
-    {items.length === 1
-      ? <b data-person-card={items[0].id}>{items[0].name}</b>
-      : <b>{joinedNames(items, i18n.language)}</b>}
-    {subject} {t("commentsPanel:card.reacted")}
-  </>;
+  return <Trans t={t} i18nKey="commentsPanel:card.reactedBy" count={items.length} values={{ subject }} components={{ names: items.length === 1
+    ? <b data-person-card={items[0].id}>{items[0].name}</b>
+    : <b>{joinedNames(items, i18n.language)}</b> }} />;
 }

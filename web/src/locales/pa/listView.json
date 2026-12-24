@@ -1,7 +1,7 @@
 {
   "addDate": "{{name}} ਸ਼ਾਮਲ ਕਰੋ",
-  "markComplete": "{{title}} ਨੂੰ ਮੁਕੰਮਲ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕਰੋ",
-  "markIncomplete": "{{title}} ਨੂੰ ਅਧੂਰਾ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕਰੋ",
+  "markComplete": "{{title}} ਨੂੰ ਮੁਕੰਮਲ ਵਜੋਂ ਮਾਰਕ ਕਰੋ",
+  "markIncomplete": "{{title}} ਨੂੰ ਅਧੂਰੇ ਵਜੋਂ ਮਾਰਕ ਕਰੋ",
   "newPageIn": "{{dbTitle}} ਵਿੱਚ ਨਵਾਂ ਪੇਜ",
   "openRow": "{{title}} ਖੋਲ੍ਹੋ"
 }

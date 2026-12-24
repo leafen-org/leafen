@@ -36,9 +36,14 @@ type pageChildWire struct {
 	Created     string `json:"created" db:"created"`
 	Updated     string `json:"updated" db:"updated"`
 	HasChildren bool   `json:"hasChildren" db:"-"`
+	// TeamspaceID is the teamspace a page at the top is in, whose pages are
+	// placed among themselves; none for a private one, or one opened only
+	// through a share, which its reader places nowhere.
+	TeamspaceID string `json:"teamspaceId,omitempty" db:"teamspace_id"`
 	// Position is its place among its siblings, where the next window goes
-	// on from (pageChildrenCursor).
-	Position float64 `json:"-" db:"position"`
+	// on from (pageChildrenCursor), and what a page put between two of them
+	// is given a number between (PATCH /pages/{id}/metadata's position).
+	Position float64 `json:"position" db:"position"`
 	// ChildIDs are the first pages right under it the query reads
 	// (pageChildWindow), as a JSON list, before the sidebar's rule leaves
 	// some out (keepListedPageChildren).
@@ -172,7 +177,7 @@ func loadOwnPageChildren(
 	}
 	err = app.DB().NewQuery(`
 		SELECT [[page]].[[id]], [[page]].[[title]], [[page]].[[icon]], [[page]].[[icon_type]], [[page]].[[kind]],
-			[[page]].[[created]], [[page]].[[updated]], [[page]].[[position]],
+			[[page]].[[created]], [[page]].[[updated]], [[page]].[[teamspace_id]], [[page]].[[position]],
 			` + pageChildWindowListSQL("[[page]].[[id]]", kept) + ` AS [[child_ids]]
 		FROM {{leafen_bootstrap_workspace_visibility}} [[visibility]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[visibility]].[[workspace_id]]

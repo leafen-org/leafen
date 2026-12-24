@@ -20,7 +20,7 @@ import (
 
 // sdkFiles are the SDK's files by the path a new app keeps them at.
 var sdkFiles = map[string]string{"AGENTS.md": "AGENTS.md", "LICENSE": "LICENSE", "worker/host.go": "worker/host.go.txt",
-	"ui/leafen.js": "ui/leafen.js"}
+	"ui/leafen.js": "ui/leafen.js", "ui/leafen-doc.js": "ui/leafen-doc.js"}
 
 // sdkIndex says what each file is.
 const sdkIndex = `The app platform's SDK (Apache-2.0, LICENSE). Its guide: /a/_platform/guide.
@@ -28,6 +28,7 @@ const sdkIndex = `The app platform's SDK (Apache-2.0, LICENSE). Its guide: /a/_p
 AGENTS.md        the short guide, for an agent that writes an app (a new app's folder keeps it)
 worker/host.go   the worker's helper: put it beside the worker's main.go
 ui/leafen.js     the screen's module: put it in the app's ui/
+ui/leafen-doc.js beside it, for a document people change together (joinDoc)
 LICENSE          the SDK's license; keep it as SDK-LICENSE
 `
 

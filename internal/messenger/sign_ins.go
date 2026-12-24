@@ -1,13 +1,13 @@
 package messenger
 
-// The server's sign-ins of a workspace's people, as Slack's team.accessLogs
-// and admin.users.session.* read and end them. They are the server's own
-// records, read and ended only by account.Checks as the one calling, whose
-// rule stands in one place (an installed app reads none, a key reads no
-// address, only the person or the server's administrator ends them). Whom
-// the messenger shows them to is its own rule: a workspace's administrators
-// and owners, as Slack's access logs page. How long a sign-in lasts is set on
-// the server's own page, never here.
+// The server's sign-ins of a workspace's people, as the Web API's
+// team.accessLogs and admin.users.session.* read and end them. They are the
+// server's own records, read and ended only by account.Checks as the one
+// calling, whose rule stands in one place (an installed app reads none, a key
+// reads no address, only the person or the server's administrator ends them).
+// Whom the messenger shows them to is its own rule: a workspace's
+// administrators and owners. How long a sign-in lasts is set on the server's
+// own page, never here.
 
 import (
 	"context"
@@ -22,7 +22,7 @@ import (
 )
 
 func (w *web) registerSignIns(api *slackapi.API) {
-	api.Handle("team.accessLogs", reading(w.accessLogs))
+	api.Handle(teamAccessLogsMethod, reading(w.accessLogs))
 	api.Handle("admin.users.session.list", reading(w.sessionsList))
 	api.Handle("admin.users.session.getSettings", reading(w.sessionsSettings))
 	api.Handle("admin.users.session.reset", changing(w.sessionsReset))
@@ -40,11 +40,12 @@ func (w *web) registerSignIns(api *slackapi.API) {
 }
 
 // errSignInsElsewhere is a call the server's sign-in rules answer, not the
-// messenger.
-var errSignInsElsewhere = &slackapi.Error{Code: "not_allowed",
+// messenger: by the word the Web API's methods give where they are not offered
+// (feature_not_enabled), with where they are set.
+var errSignInsElsewhere = &slackapi.Error{Code: "feature_not_enabled",
 	Messages: []string{"How people log in, and how long a login lasts, is set on the server's page of login rules (/server/sign-up-and-login)."}}
 
-// signInsRefusal is how the server's refusal reads as Slack's.
+// signInsRefusal is how the server's refusal reads as the Web API's.
 func signInsRefusal(err error) error {
 	switch {
 	case errors.Is(err, account.ErrSignInsNotAllowed):
@@ -136,25 +137,25 @@ func (w *web) accessLogs(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		signIns = signIns[:limit]
 		next = strconv.FormatInt(signIns[limit-1].Last.UnixNano(), 10)
 	}
-	logins := make([]map[string]any, 0, len(signIns))
+	logins := make([]accessLogWire, 0, len(signIns))
 	for _, one := range signIns {
 		person := people[one.UserID]
-		logins = append(logins, map[string]any{
-			"user_id": person.ID, "username": handleOf(person.Person), "real_name": person.Name(),
-			"date_first": one.First.Unix(), "date_last": one.Last.Unix(), "count": one.Count,
-			"ip": one.IP, "user_agent": one.UserAgent, "country": one.Country, "region": "", "isp": "",
+		logins = append(logins, accessLogWire{
+			UserID: person.ID, Username: handleOf(person.Person), RealName: person.Name(),
+			DateFirst: one.First.Unix(), DateLast: one.Last.Unix(), Count: one.Count,
+			IP: one.IP, UserAgent: one.UserAgent, Country: one.Country,
 			// Leafen's own: what it was made with, and the device as its
 			// screens name it.
-			"client": string(one.Client), "device": one.Device,
+			Client: string(one.Client), Device: one.Device,
 		})
 	}
-	return slackapi.Result{"logins": logins, "paging": map[string]any{"count": limit, "page": 1},
-		"response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(accessLogsAnswer{Logins: logins, Paging: accessLogsPagingWire{Count: limit, Page: 1},
+		ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
 // sessionName names a person's session to the screens and to
 // admin.users.session.invalidate: the person's ID with the server's name of
-// it, as Slack's names a session alone.
+// it, where the Web API names a session alone.
 func sessionName(user, id string) string { return user + "." + id }
 
 // sessionsList is Slack's admin.users.session.list: the sessions open now

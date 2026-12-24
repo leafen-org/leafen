@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-client",
+  "methods": [
+    { "goName": "clientCounts", "tsName": "counts", "name": "client.counts", "answer": "ClientCountsAnswer" },
+    { "goName": "clientDMs", "tsName": "dms", "name": "client.dms", "answer": "ClientDMsAnswer" },
+    { "goName": "clientTeams", "tsName": "teams", "name": "client.teams", "answer": "ClientTeamsAnswer" }
+  ],
+  "records": [
+    {
+      "goName": "clientUnreadWire",
+      "tsName": "ClientUnread",
+      "about": "What waits unread in a conversation: where the reader read to, its newest\nmessage, how many are unread and how many of them call on the reader. Its fields\nin name order, as a map's.",
+      "fields": [
+        { "goName": "HasUnreads", "jsonName": "has_unreads", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "LastRead", "jsonName": "last_read", "goType": "string", "tsType": "string" },
+        { "goName": "Latest", "jsonName": "latest", "goType": "string", "tsType": "string" },
+        { "goName": "MentionCount", "jsonName": "mention_count", "goType": "int", "tsType": "number" },
+        { "goName": "UnreadCount", "jsonName": "unread_count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "clientThreadsWire",
+      "tsName": "ClientThreads",
+      "about": "Whether a thread the reader follows has replies they haven't read, and\nwhether agents work in any thread of theirs.",
+      "fields": [
+        { "goName": "HasUnreads", "jsonName": "has_unreads", "goType": "bool", "tsType": "boolean" },
+        { "goName": "HasAgentSessions", "jsonName": "has_agent_sessions", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "clientCountsAnswer",
+      "tsName": "ClientCountsAnswer",
+      "about": "What waits unread for the reader, by conversation and in threads\n(client.counts); the threads alone when only those are asked for (only=threads).",
+      "fields": [
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]clientUnreadWire", "tsType": "ClientUnread[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Ims", "jsonName": "ims", "goType": "[]clientUnreadWire", "tsType": "ClientUnread[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Mpims", "jsonName": "mpims", "goType": "[]clientUnreadWire", "tsType": "ClientUnread[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Threads", "jsonName": "threads", "goType": "clientThreadsWire", "tsType": "ClientThreads" }
+      ]
+    },
+    {
+      "goName": "clientDMWire",
+      "tsName": "ClientDM",
+      "about": "A direct or group direct message as the DMs tab lists it: the\nconversation, and its newest message on one line.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "conversationWire", "tsType": "ConversationObject" },
+        { "goName": "Latest", "jsonName": "latest", "goType": "map[string]any", "tsType": "MessageObject", "optional": true, "about": "Who wrote it, what kind it is and its first words, as the live line\ncarries a message; none when it holds none, or the newest was deleted." },
+        { "goName": "Held", "jsonName": "held", "goType": "*messageHeldWire", "tsType": "MessageHeld", "optional": true, "about": "What that message holds, where it has no words." }
+      ]
+    },
+    {
+      "goName": "messageHeldWire",
+      "tsName": "MessageHeld",
+      "about": "What a message without words holds: files (\"file\", the first's name and how\nmany), a section of someone's sidebar shared (\"section\"), someone's contact\n(\"contact\") or a message forwarded (\"forward\").",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"file\" | \"section\" | \"contact\" | \"forward\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "clientDMsAnswer",
+      "tsName": "ClientDMsAnswer",
+      "about": "The reader's direct and group direct messages, the newest first, a page\nat a time (client.dms — the messenger's own method).",
+      "fields": [
+        { "goName": "Ims", "jsonName": "ims", "goType": "[]clientDMWire", "tsType": "ClientDM[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "clientTeamWire",
+      "tsName": "ClientTeam",
+      "about": "A workspace, as Slack's auth.teams.list names one. Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "Icon", "jsonName": "icon", "goType": "*teamIconWire", "tsType": "TeamIcon", "optional": true, "about": "Its picture, when asked for (include_icon)." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "clientTeamsAnswer",
+      "tsName": "ClientTeamsAnswer",
+      "about": "The workspaces a token is for, as Slack's auth.teams.list answers it: a\nperson's, all those they are in (client.teams, the messenger's own for its\nscreens); an organization's app's, those it is added to.",
+      "fields": [
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" },
+        { "goName": "Teams", "jsonName": "teams", "goType": "[]clientTeamWire", "tsType": "ClientTeam[]" }
+      ]
+    }
+  ]
+}

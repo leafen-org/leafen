@@ -3,22 +3,22 @@
 // apps change.
 import { useCallback, useEffect, useState } from "react";
 
+import { sayCant, sayWhy } from "../act";
 import { callMethod, list } from "../api";
+import type { AppCommand, AppObject, AppShortcut } from "../appsWire.generated";
+import { whyWords } from "../FailedLine";
 import { useLive } from "../liveBus";
+import { unheard } from "../unheard";
 import { offerAppSteps } from "../workflow/appSteps";
+import type { Words } from "../words";
 import { SCREEN } from "./screen";
 
-export type AppLine = {
-  id: string; name: string; description?: string; image?: string; bot_user?: string; is_installed?: boolean; can_manage?: boolean; home?: boolean; messages?: boolean;
-  // An app one talks with: an agent, or one of the AI apps.
-  agent?: unknown; assistant?: boolean;
-  // One that works in code channels: a person makes one of it from a message.
-  code_channels?: boolean;
-};
+export type AppLine = AppObject;
 export type Offers = {
   apps: AppLine[];
-  commands: { app_id: string; command: string; description?: string; usage_hint?: string }[];
-  shortcuts: { app_id: string; callback_id: string; type: "global" | "message"; name: string; description?: string }[];
+  // An app's, or one of a code channel's agents' (CodeChannel.tsx).
+  commands: (Pick<AppCommand, "app_id" | "command"> & Partial<AppCommand>)[];
+  shortcuts: AppShortcut[];
   known: boolean;
   why?: string;
 };
@@ -38,7 +38,7 @@ export function useOffers(ready: boolean): Offers {
     if (ready) void load();
   }, [ready, load]);
   useLive((event) => {
-    if (ready && (event.type === "apps_changed" || event.type === "hello")) void load();
+    if (ready && (event.type === "apps_changed" || unheard(event, /^apps_changed$/))) void load();
   });
   return offers;
 }
@@ -49,8 +49,12 @@ export async function runCommand(command: string, text: string, channel: string)
   return answer.ok ? null : answer.error;
 }
 
-/** A shortcut picked, on a message or anywhere. */
-export async function runShortcut(shortcut: { app_id: string; callback_id: string }, at: Record<string, string> = {}): Promise<string | null> {
+/** A shortcut picked, on a message or anywhere; one that didn't go is said at
+ * the corner, with a way to try again where its app was off or silent. */
+export async function runShortcut(t: Words, shortcut: { app_id: string; callback_id: string }, at: Record<string, string> = {}): Promise<void> {
   const answer = await callMethod("apps.shortcuts.run", { app_id: shortcut.app_id, callback_id: shortcut.callback_id, ...at, screen: SCREEN });
-  return answer.ok ? null : answer.error;
+  if (answer.ok) return;
+  const silent = answer.error === "app_not_listening" || answer.error === "app_did_not_answer";
+  if (silent) sayCant(whyWords(t, answer.error), () => void runShortcut(t, shortcut, at));
+  else sayWhy(answer.error);
 }

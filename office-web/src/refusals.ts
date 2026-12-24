@@ -1,8 +1,9 @@
 // What the office's screens say when something went wrong, in one place and in the screens'
-// language, as the drive's do (drive-web refusals.ts). The drive's API answers as Google's,
-// its words in English and for a program, with a reason beside them: here the reason, else the
-// status, becomes words the person reads. An error of the browser's or of a screen's own says
-// only that it couldn't be done, its English the log having only what kind it is and where (shared-web failureLog).
+// language, as the drive's do (drive-web refusals.ts). The drive's API answers as the Drive
+// API does, its words in English and for a program, with a reason beside them: here the
+// reason, else the status, becomes words the person reads. An error of the browser's or of a
+// screen's own says only that it couldn't be done, its English the log having only what kind
+// it is and where (shared-web failureLog).
 import { logFailure } from "@leafen/shared-web/failureLog";
 import { t, type MessageKey } from "./i18n";
 import type { ErrorBody } from "./errorsWire.generated";
@@ -31,6 +32,7 @@ const byReason: Record<string, MessageKey> = {
   insufficientPermissions: "refused.permission",
   forbidden: "refused.permission",
   fileNotEditable: "refused.permission",
+  savedForDistribution: "refused.distribution",
   required: "refused.signIn",
   authError: "refused.signIn",
   domainPolicy: "refused.policy",
@@ -48,7 +50,7 @@ const byReason: Record<string, MessageKey> = {
   fileNotDownloadable: "refused.download",
   cannotCopyFile: "refused.copy",
   fileNotExportable: "refused.export",
-  exportSizeLimitExceeded: "refused.export",
+  exportSizeLimitExceeded: "refused.exportTooLarge",
   revisionsNotSupported: "refused.noVersions",
   revisionKeepForeverLimitReached: "refused.keptVersions",
   cannotDeleteHeadRevision: "refused.lastVersion",
@@ -77,6 +79,8 @@ export async function refusalOf(response: Response, doing = ""): Promise<Refusal
 /** What to show of an error, whatever it is. */
 export function saidOf(error: unknown): string {
   if (error instanceof Refusal || error instanceof Said) return error.message;
+  // A version of the open file shut by another password than it is now, or one saved for distribution (read.ts).
+  if (error instanceof Error && error.name === "FileShut") return t((error as { why?: string }).why === "distribution" ? "sealed.distribution" : "sealed.other");
   if (error instanceof DOMException && error.name === "AbortError") return t("refused.aborted");
   if (error instanceof TypeError && /fetch|network|load failed/iu.test(error.message)) return t("refused.network");
   // Any other is the browser's or a screen's own: the log has what kind it is and where, not its words, which may name a file.

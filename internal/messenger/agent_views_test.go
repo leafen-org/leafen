@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"leafen.org/leafen/internal/messenger/store"
 )
 
 const viewAgentManifest = `{"display_information":{"name":"Synthetic Coder"},"features":{"bot_user":{"display_name":"coder"},"code_channels":{"enabled":true}},
@@ -65,9 +67,8 @@ func TestAgentViews(t *testing.T) {
 	if same["sections_changed_count"].(float64) != 0 {
 		t.Fatalf("the same content: %v", same)
 	}
-	// The agent's own methods are an app's, as Slack's: a person reads the
-	// canvas as any canvas, and whoever the agent let only comment on it
-	// writes nothing.
+	// The agent's own methods are an app's: a person reads the canvas as any
+	// canvas, and whoever the agent let only comment on it writes nothing.
 	for _, method := range []string{"agents.conversations.setCanvasContent", "agents.conversations.getCanvas"} {
 		if got := call(t, routes, member, method, map[string]string{"channel": code, "canvas_id": canvas, "content": "x"}); got["error"] != "not_allowed_token_type" {
 			t.Fatalf("a person's %s: %v", method, got)
@@ -93,55 +94,145 @@ func TestAgentViews(t *testing.T) {
 	}
 }
 
-// A page that is a file is one its agent may read: not one it only knows
-// the ID of, not one larger than a page may be, and nothing once the file is
-// deleted or the agent no longer reads where it was shared.
+// A page that is a file is its agent's own: not one somebody else put up,
+// though the agent reads it, nor one that isn't a page. The tab shares it with
+// the channel, where it stays once the tab is gone; made of another file it is
+// another tab. What is refused changes neither the tabs nor the files.
 func TestAgentPageFile(t *testing.T) {
 	routes, service, _ := listServer(t)
 	filesFor(service)
 	const admin, member = "admin00000000001", "member0000000002"
-	app := ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": strings.ReplaceAll(viewAgentManifest, "\n", "")}), "create")["app_id"].(string)
-	installed := ok(t, call(t, routes, admin, "apps.install", map[string]string{"app_id": app}), "install")
-	bot := installed["bot_token"].(string)
+	manifest := strings.ReplaceAll(strings.ReplaceAll(viewAgentManifest, "\n", ""), `"canvases:read"`, `"canvases:read","files:write","files:read","groups:read"`)
+	app := ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": manifest}), "create")["app_id"].(string)
+	bot := ok(t, call(t, routes, admin, "apps.install", map[string]string{"app_id": app}), "install")["bot_token"].(string)
 	agent := ok(t, asToken(t, routes, bot, "auth.test", nil), "auth.test")["user_id"].(string)
 	code := ok(t, asToken(t, routes, bot, "agents.conversations.create", map[string]any{"name": "synthetic work"}), "create")["channel_id"].(string)
 	ok(t, call(t, routes, member, "conversations.join", map[string]string{"channel": code}), "join")
 	hidden := ok(t, call(t, routes, admin, "conversations.create", map[string]string{"name": "hidden", "is_private": "true"}), "create")["channel"].(map[string]any)["id"].(string)
-	share := func(body string) string {
+	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": hidden, "users": agent}), "invite the agent")
+	put := func(by func(method string, args map[string]any) map[string]any, name, body string, more map[string]any) string {
 		t.Helper()
-		got := ok(t, call(t, routes, admin, "files.getUploadURLExternal", map[string]string{"filename": "page.html", "length": strconv.Itoa(len(body))}), "url")
+		got := ok(t, by("files.getUploadURLExternal", map[string]any{"filename": name, "length": strconv.Itoa(len(body))}), "url")
 		if status, _, _ := raw(t, routes, http.MethodPost, got["upload_url"].(string), body); status != http.StatusOK {
 			t.Fatalf("upload: %d", status)
 		}
-		ok(t, call(t, routes, admin, "files.completeUploadExternal", map[string]string{"files": `[{"id":"` + got["file_id"].(string) + `"}]`, "channel_id": hidden}), "complete")
+		args := map[string]any{"files": `[{"id":"` + got["file_id"].(string) + `"}]`}
+		for key, value := range more {
+			args[key] = value
+		}
+		ok(t, by("files.completeUploadExternal", args), "complete")
 		return got["file_id"].(string)
 	}
-	set := func(file string) map[string]any {
-		return asToken(t, routes, bot, "agents.conversations.setView", map[string]any{"channel_id": code, "view_key": "page", "file_id": file})
+	asBot := func(method string, args map[string]any) map[string]any { return asToken(t, routes, bot, method, args) }
+	asAdmin := func(method string, args map[string]any) map[string]any {
+		said := map[string]string{}
+		for key, value := range args {
+			said[key] = value.(string)
+		}
+		return call(t, routes, admin, method, said)
 	}
-	file := share("<p>Synthetic pay</p>")
-	if got := set(file); got["error"] != "file_not_found" {
-		t.Fatalf("a file of a channel the agent isn't in: %v", got)
+	set := func(key, file string) map[string]any {
+		return asBot("agents.conversations.setView", map[string]any{"channel_id": code, "view_key": key, "file_id": file})
 	}
-	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": hidden, "users": agent}), "invite the agent")
-	if got := set(share(strings.Repeat("x", mostViewContent+1))); got["error"] != "content_too_large" {
-		t.Fatalf("a file too large for a page: %v", got)
+	tabs := func() []any {
+		return ok(t, call(t, routes, member, "agents.conversations.views", map[string]string{"channel_id": code}), "views")["session_views"].([]any)
 	}
-	view := ok(t, set(file), "a file it reads")["view_id"].(string)
-	shown := func() map[string]any {
-		return call(t, routes, member, "agents.conversations.getView", map[string]string{"channel_id": code, "view_id": view})
+	shared := func() int {
+		return len(ok(t, call(t, routes, member, "files.list", map[string]string{"channel": code}), "files")["files"].([]any))
 	}
-	if got := ok(t, shown(), "shown")["view"].(map[string]any)["content"]; got != "<p>Synthetic pay</p>" {
+	theirs := put(asAdmin, "page.html", "<p>Synthetic pay</p>", map[string]any{"channel_id": hidden})
+	for what, one := range map[string]struct{ file, refused string }{
+		"another's it reads": {theirs, "file_not_found"},
+		"one not HTML":       {put(asBot, "words.txt", "Synthetic", nil), "invalid_file_type"},
+		"one not UTF-8":      {put(asBot, "latin.html", "<p>\xe9\xe8</p>", nil), "invalid_file_encoding"},
+		"one too large":      {put(asBot, "large.html", strings.Repeat("x", mostViewContent+1), nil), "content_too_large"},
+	} {
+		if got := set("page", one.file); got["error"] != one.refused {
+			t.Fatalf("%s: %v", what, got)
+		}
+		if len(tabs()) != 0 || shared() != 0 {
+			t.Fatalf("%s changed the channel", what)
+		}
+	}
+	file := put(asBot, "own.html", "<p>Synthetic page</p>", nil)
+	if got := call(t, routes, member, "files.info", map[string]string{"file": file}); got["error"] != "file_not_found" {
+		t.Fatalf("read before it was a tab: %v", got)
+	}
+	view := ok(t, set("page", file), "its own")["view_id"].(string)
+	shown := func(id string) map[string]any {
+		return call(t, routes, member, "agents.conversations.getView", map[string]string{"channel_id": code, "view_id": id})
+	}
+	if got := ok(t, shown(view), "shown")["view"].(map[string]any)["content"]; got != "<p>Synthetic page</p>" {
 		t.Fatalf("shown: %v", got)
 	}
-	ok(t, call(t, routes, admin, "conversations.kick", map[string]string{"channel": hidden, "user": agent}), "the agent out")
-	if got := shown(); got["error"] != "file_not_found" {
-		t.Fatalf("shown once the agent may not read it: %v", got)
+	ok(t, call(t, routes, member, "files.info", map[string]string{"file": file}), "shared with the channel")
+	if got := set("other", file); got["error"] != "file_already_attached" {
+		t.Fatalf("under another key: %v", got)
 	}
-	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": hidden, "users": agent}), "the agent in again")
-	ok(t, shown(), "shown again")
-	ok(t, call(t, routes, admin, "files.delete", map[string]string{"file": file}), "delete")
-	if got := shown(); got["error"] != "file_not_found" {
-		t.Fatalf("shown once deleted: %v", got)
+	if got := asBot("agents.conversations.setView", map[string]any{"channel_id": code, "view_key": "page", "content": "<p>x</p>"}); got["error"] != "view_source_conflict" {
+		t.Fatalf("content where a file was: %v", got)
+	}
+	next := ok(t, set("page", put(asBot, "next.html", "<p>Synthetic next</p>", nil)), "another file")["view_id"].(string)
+	if next == view || len(tabs()) != 1 || shown(view)["error"] != "view_not_found" {
+		t.Fatalf("another file under its key: %v, tabs %v", next, tabs())
+	}
+	ok(t, asBot("agents.conversations.removeView", map[string]any{"channel_id": code, "view_key": "page"}), "remove")
+	if got := shared(); got != 2 {
+		t.Fatalf("shared once the tab is gone: %d", got)
+	}
+}
+
+// A tab that was made of somebody else's file, before a page had to be its
+// agent's own, shows what the file says only to who reads it themselves; to
+// anyone else it is a tab without a name.
+func TestAgentPageOfAnothersFile(t *testing.T) {
+	routes, service, _ := listServer(t)
+	filesFor(service)
+	const admin, member = "admin00000000001", "member0000000002"
+	app := ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": strings.ReplaceAll(viewAgentManifest, "\n", "")}), "create")["app_id"].(string)
+	bot := ok(t, call(t, routes, admin, "apps.install", map[string]string{"app_id": app}), "install")["bot_token"].(string)
+	agent := ok(t, asToken(t, routes, bot, "auth.test", nil), "auth.test")["user_id"].(string)
+	code := ok(t, asToken(t, routes, bot, "agents.conversations.create", map[string]any{"name": "synthetic work"}), "create")["channel_id"].(string)
+	for _, who := range []string{admin, member} {
+		call(t, routes, who, "conversations.join", map[string]string{"channel": code})
+	}
+	hidden := ok(t, call(t, routes, admin, "conversations.create", map[string]string{"name": "hidden", "is_private": "true"}), "create")["channel"].(map[string]any)["id"].(string)
+	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": hidden, "users": agent}), "invite the agent")
+	const body = "<p>Synthetic pay</p>"
+	got := ok(t, call(t, routes, admin, "files.getUploadURLExternal", map[string]string{"filename": "page.html", "length": strconv.Itoa(len(body))}), "url")
+	if status, _, _ := raw(t, routes, http.MethodPost, got["upload_url"].(string), body); status != http.StatusOK {
+		t.Fatalf("upload: %d", status)
+	}
+	file := got["file_id"].(string)
+	ok(t, call(t, routes, admin, "files.completeUploadExternal", map[string]string{"files": `[{"id":"` + file + `"}]`, "channel_id": hidden}), "complete")
+	// As a server before kept it.
+	view := ok(t, asToken(t, routes, bot, "agents.conversations.setView", map[string]any{"channel_id": code, "view_key": "pay", "name": "Salaries", "content": "x"}), "tab")["view_id"].(string)
+	data := service.Data()
+	channel, err := data.ConversationByID(t.Context(), 1, must(data.Workspaces(t.Context()))[0], code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	views, err := data.AgentViews(t.Context(), channel.PK)
+	if err != nil || len(views) != 1 {
+		t.Fatalf("kept: %v %v", views, err)
+	}
+	views[0].Body = `{"file_id":"` + file + `"}`
+	if err := data.Write(t.Context(), func(writer *store.Writer) error { return writer.PutAgentView(views[0]) }); err != nil {
+		t.Fatal(err)
+	}
+	seen := func(who string) (map[string]any, map[string]any) {
+		listed := ok(t, call(t, routes, who, "agents.conversations.views", map[string]string{"channel_id": code}), "views")["session_views"].([]any)
+		return listed[0].(map[string]any), call(t, routes, who, "agents.conversations.getView", map[string]string{"channel_id": code, "view_id": view})
+	}
+	if tab, shown := seen(admin); tab["name"] != "Salaries" || ok(t, shown, "to who reads it")["view"].(map[string]any)["content"] != body {
+		t.Fatalf("to who reads it: %v %v", tab, shown)
+	}
+	tab, shown := seen(member)
+	if shown["error"] != "file_not_found" || tab["name"] != nil || tab["view_key"] != nil || tab["file_id"] != nil {
+		t.Fatalf("to who doesn't: %v %v", tab, shown)
+	}
+	ok(t, call(t, routes, admin, "conversations.kick", map[string]string{"channel": hidden, "user": agent}), "the agent out")
+	if _, shown := seen(admin); shown["error"] != "file_not_found" {
+		t.Fatalf("once the agent doesn't read it: %v", shown)
 	}
 }

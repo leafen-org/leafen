@@ -187,10 +187,7 @@ func databaseQuerySourceScope(job storedDatabaseQueryJob, input databaseQueryReq
 		scope += " AND [[row]].[[id]] NOT IN (SELECT [[value]] FROM json_each({:hiddenRows}))"
 		params["hiddenRows"] = string(encoded)
 	}
-	return `
-		FROM {{leafen_database_rows}} AS [[row]]
-		LEFT JOIN {{leafen_database_row_pages}} AS [[page]] ON [[page]].[[row_id]] = [[row]].[[id]]
-		LEFT JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[row]].[[id]]
+	return databaseQueryRowsFromSQL + `
 		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:pageId}
 			AND [[row]].[[data_source_id]] = {:dataSourceId}` + scope + `
 			AND ([[row]].[[position]] > {:position} OR ([[row]].[[position]] = {:position} AND [[row]].[[id]] > {:rowId}))`, params
@@ -206,17 +203,30 @@ var databaseQueryReaderChildCountSQL = `[[row]].[[subitem_child_count]] - ` + da
 				WHERE [[hidden_child]].[[subitem_parent_id]] = [[row]].[[id]] AND ` + databaseRowNotTrashedSQL("[[hidden_child]].[[id]]") + `
 			)`
 
+// databaseQueryRowsFromSQL is the rows a query reads, each with its page and
+// its page's record, where databaseQueryRowRecordSQL finds them.
+const databaseQueryRowsFromSQL = `
+		FROM {{leafen_database_rows}} AS [[row]]
+		LEFT JOIN {{leafen_database_row_pages}} AS [[page]] ON [[page]].[[row_id]] = [[row]].[[id]]
+		LEFT JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[row]].[[id]]`
+
+// databaseQueryRowRecordSQL is when a row and its page were made and last
+// changed, and by whom. Every read of rows for a query takes them all from
+// here: one that left the row's own created time out ended the pages of a
+// query going on after it.
+var databaseQueryRowRecordSQL = `COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]],
+			[[row]].[[created]] AS [[row_created]],
+			COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
+			` + databaseRowKeptCreatedBySQL + ` AS [[created_by]],
+			` + databaseRowKeptLastEditedBySQL + ` AS [[last_edited_by]]`
+
 // databaseQuerySourceHeadersSQL selects what a query keeps of each row it
 // reads; a row counts the sub-items its reader sees
 // (databaseQueryReaderChildCountSQL).
 var databaseQuerySourceHeadersSQL = `
 		SELECT [[row]].[[id]], [[row]].[[position]], [[row]].[[subitem_parent_id]],
 			` + databaseQueryReaderChildCountSQL + ` AS [[subitem_child_count]],
-			COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]],
-			[[row]].[[created]] AS [[row_created]],
-			COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
-			` + databaseRowKeptCreatedBySQL + ` AS [[created_by]],
-			` + databaseRowKeptLastEditedBySQL + ` AS [[last_edited_by]]`
+			` + databaseQueryRowRecordSQL
 
 // countDatabaseQuerySourceWindow counts, for a query that only counts and
 // whose filter SQL decides, the rows of the turn's window that match.

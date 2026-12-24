@@ -12,13 +12,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Direct messages with a person of another Leafen server (Slack Connect DMs):
-// one met in a shared channel is opened as anyone else is, by
-// conversations.open. The opener's server keeps it, as a shared channel's
-// host does, and shares it with the other's server; that one keeps a copy,
-// told of it by dm.open through the outbox ahead of what is said in it. One
-// met in a channel a third server keeps is the other's own server's to
-// share with, which that third introduces first: it never carries them.
+// Direct messages with a person of another Leafen server: one met in a shared
+// channel is opened as anyone else is, by conversations.open. The opener's
+// server keeps it, as a shared channel's host does, and shares it with the
+// other's server; that one keeps a copy, told of it by dm.open through the
+// outbox ahead of what is said in it. One met in a channel a third server keeps
+// is the other's own server's to share with, which that third introduces first:
+// it never carries them.
 
 // openRemoteDM is the caller's direct messages with a person of another
 // server, made when there are none yet.
@@ -171,10 +171,10 @@ func (w *web) personWorkspace(ctx context.Context, data *store.Store, id string)
 
 // connectingWorkspace is a workspace a person here takes another
 // organization's invitations in — a channel's by name, a direct message's —
-// as Slack Connect's are all members' by default but not guests' or
-// frontline members' (frontline_connect.go): one they are a member of. One
-// here only as either is refused (user_is_restricted), as they couldn't
-// answer it; found is false for one here in none.
+// all members' by default but not guests' or frontline members'
+// (frontline_connect.go): one they are a member of. One here only as either is
+// refused (user_is_restricted), as they couldn't answer it; found is false for
+// one here in none.
 func (w *web) connectingWorkspace(ctx context.Context, data *store.Store, id string) (place store.Workspace, found bool, err error) {
 	workspaces, err := data.Workspaces(ctx)
 	if err != nil {

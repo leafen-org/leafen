@@ -26,9 +26,11 @@ const workspaceImportArchiveNestingLevels = 8
 
 // workspaceImportArchiveTransformPassesFor writes an archive in the order it
 // is made: pages, then each nesting level's databases and their rows' pages,
-// whose bodies may hold the next level's; then the rows' values, the pages'
-// and database pages' blocks, and what refers to them.
-func workspaceImportArchiveTransformPassesFor(levels int) []workspaceImportArchiveTransformPass {
+// whose bodies may hold the next level's, and the databases' templates, whose
+// bodies may too (hostsTemplates, workspace_import_archive_template_hosts.go);
+// then the rows' values, the pages' and database pages' blocks, and what
+// refers to them.
+func workspaceImportArchiveTransformPassesFor(levels int, hostsTemplates bool) []workspaceImportArchiveTransformPass {
 	levels = max(levels, workspaceImportArchiveNestingLevels)
 	passes := []workspaceImportArchiveTransformPass{{kind: workspaceExportItemPage}}
 	for level := range levels {
@@ -38,6 +40,10 @@ func workspaceImportArchiveTransformPassesFor(levels int) []workspaceImportArchi
 			workspaceImportArchiveTransformPass{kind: workspaceExportItemView, mode: "full", pageSorted: true, level: level},
 			workspaceImportArchiveTransformPass{kind: workspaceExportItemRow, mode: "skeleton", pageSorted: true, level: level},
 		)
+		if hostsTemplates {
+			passes = append(passes, workspaceImportArchiveTransformPass{
+				kind: workspaceExportItemTemplate, mode: workspaceImportArchiveTemplateHostMode, level: level})
+		}
 	}
 	for level := range levels {
 		passes = append(passes,
@@ -70,7 +76,11 @@ func workspaceImportArchiveTransformPassesOf(db *sql.DB) ([]workspaceImportArchi
 	if err := db.QueryRow(`SELECT COALESCE(MAX(level), -1) + 1 FROM source_levels`).Scan(&levels); err != nil {
 		return nil, workspaceImportStorageError(err)
 	}
-	return workspaceImportArchiveTransformPassesFor(levels), nil
+	hostsTemplates, err := workspaceImportArchiveHostsTemplates(db)
+	if err != nil {
+		return nil, err
+	}
+	return workspaceImportArchiveTransformPassesFor(levels, hostsTemplates), nil
 }
 
 // workspaceImportArchiveLeveledKind reports whether a kind's entities are
@@ -83,6 +93,9 @@ func workspaceImportArchiveLeveledKind(kind string) bool {
 // workspaceImportArchiveLevelFilter keeps a level's entities of a leveled
 // kind: a data source by its own level, the others by their data source's.
 func workspaceImportArchiveLevelFilter(pass workspaceImportArchiveTransformPass) (string, []any) {
+	if pass.kind == workspaceExportItemTemplate {
+		return workspaceImportArchiveTemplateFilter(pass)
+	}
 	if !workspaceImportArchiveLeveledKind(pass.kind) {
 		return "", nil
 	}
@@ -143,13 +156,13 @@ func ensureWorkspaceImportArchiveSourceLevels(db *sql.DB) error {
 				SELECT 1 FROM entities AS host WHERE host.kind = ? AND host.source_id = source.page_id)
 			UNION
 			SELECT source.source_id, levels.level + 1 FROM entities AS source
-			JOIN entities AS row ON row.kind = ? AND row.source_id = source.page_id
+			JOIN entities AS row ON row.kind IN (?, ?) AND row.source_id = source.page_id
 			JOIN levels ON levels.source_id = json_extract(row.value_json, '$.dataSourceId')
 			WHERE source.kind = ? AND levels.level + 1 < (SELECT COUNT(*) FROM entities WHERE kind = ?)
 		)
 		INSERT OR IGNORE INTO source_levels (source_id, level)
 		SELECT source_id, MIN(level) FROM levels GROUP BY source_id
-	`, workspaceExportItemDataSource, workspaceExportItemPage, workspaceExportItemRow,
+	`, workspaceExportItemDataSource, workspaceExportItemPage, workspaceExportItemRow, workspaceExportItemTemplate,
 		workspaceExportItemDataSource, workspaceExportItemDataSource); err != nil {
 		return workspaceImportStorageError(err)
 	}

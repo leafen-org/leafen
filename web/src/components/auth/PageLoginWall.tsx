@@ -5,6 +5,7 @@ import { routeInfoFromPath } from "@/lib/router";
 import type { PageWorkspace } from "./usePageLoginWall";
 import styles from "./PageLoginWall.module.css";
 import { nameInitial } from "@/lib/nameInitial";
+import { nextNamedAt, servicePathOf } from "./commonSignIn";
 import { joinSentences } from "@/lib/sentenceGap";
 
 /** The wall's screen and card, for the sign-in screen to take on at a page's address. */
@@ -78,4 +79,25 @@ export function PageWallShareHint({ step }: { step: string }) {
   if (routeInfoFromPath(window.location.pathname).kind !== "page") return null;
   if (step !== "signin" && step !== "email" && step !== "signup") return null;
   return <p className={styles.shareHint} data-page-wall-share-hint>{joinSentences([t("pageWallShareHint"), t("pageWallInviteHint")])}</p>;
+}
+
+/**
+ * Said over the ways in where the sign-in screen was opened for an installed
+ * app's address: what is wanted, and what someone with no account does. A
+ * person who plays a game sends its address from the address bar, which lets
+ * no one in without an account; an invite link, made in the app, does. The
+ * words are the same at every address under /a/, whether an app is there or
+ * not and whether it makes such links or not, so the screen tells no one
+ * which apps a server has.
+ */
+export function AppWallNotice({ step }: { step: string }) {
+  const { t } = useTranslation("authGate");
+  if (step !== "signin" && step !== "email" && step !== "signup") return null;
+  if (servicePathOf(nextNamedAt(window.location.pathname, window.location.search) ?? "") !== "/a/") return null;
+  return (
+    <div className={styles.appNotice} role="note" data-app-wall-notice>
+      <strong>{t("appWallTitle")}</strong>
+      <p>{t("appWallInvite")}</p>
+    </div>
+  );
 }

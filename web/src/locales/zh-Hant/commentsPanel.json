@@ -1,6 +1,6 @@
 {
-  "openComments": "打開留言",
-  "title": "評論",
+  "openComments": "開啟留言",
+  "title": "留言",
   "closeAria": "關閉留言",
   "originalGone": "留言所在的內容已不存在",
   "subtitle": {
@@ -23,44 +23,44 @@
   "composer": {
     "addBlockComment": "新增留言",
     "addPageComment": "新增留言",
-    "blockPlaceholder": "新增留言",
+    "blockPlaceholder": "新增留言…",
     "pagePlaceholder": "新增留言…",
-    "submit": "評論",
-    "pageInlinePlaceholder": "新增留言"
+    "submit": "留言",
+    "pageInlinePlaceholder": "新增留言…"
   },
   "mention": {
     "trigger": "提及人員",
-    "you": "本人"
+    "you": "你"
   },
   "list": {
-    "threadsAria": "留言對話串",
+    "threadsAria": "留言討論串",
     "empty": "尚無留言",
     "noOpen": "沒有未解決的留言",
-    "noResolved": "沒有已解決的評論。"
+    "noResolved": "沒有已解決的留言。"
   },
   "card": {
     "commentAria": "{{author}} 的留言，{{time}}",
     "commentAriaResolved": "{{author}} 的留言，{{time}}，已解決",
     "replyAria": "{{author}} 的回覆，{{time}}",
-    "customAuthor": "{{name}}（透過{{connection}}）",
-    "repliesAria_other": "{{count}} 個回覆",
+    "customAuthor": "{{name}}（透過 {{connection}}）",
+    "repliesAria_other": "{{count}} 則回覆",
     "edited": "（已編輯）",
     "emptyComment": "（空白留言）",
     "emptyReply": "（空白回覆）",
     "unread": "未讀",
-    "reactedSelf": "<name>你</name>已回應",
-    "reacted": "已回應",
+    "reactedSelf": "<name>你</name>已用表情回應",
+    "reactedBy_other": "<names/> 已用表情回應",
     "newLine": "新",
     "resolved": "已解決",
     "resolvedTitle": "已解決的討論",
-    "resolvedNote": "重啟即可再次在此回覆。"
+    "resolvedNote": "重新開啟即可再次在此回覆。"
   },
   "actions": {
     "showInPage": "在頁面中顯示",
-    "open": "打開",
+    "open": "開啟",
     "reply": "回覆",
-    "resolve": "解決",
-    "reopen": "重啟",
+    "resolve": "標示為已解決",
+    "reopen": "重新開啟",
     "accept": "接受",
     "reject": "拒絕",
     "more": "更多動作",
@@ -68,8 +68,8 @@
   },
   "reply": {
     "placeholder": "回覆…",
-    "addComment": "新增留言",
-    "send": "發送留言",
+    "addComment": "新增留言…",
+    "send": "傳送留言",
     "discardConfirm": "要捨棄撰寫中的回覆嗎？",
     "discard": "捨棄"
   },
@@ -77,11 +77,11 @@
     "aria": "編輯留言",
     "cancel": "取消編輯留言",
     "save": "更新留言",
-    "discardConfirm": "要放棄對這則留言的變更嗎？",
-    "discard": "放棄"
+    "discardConfirm": "要捨棄對這則留言的變更嗎？",
+    "discard": "捨棄"
   },
   "delete": {
-    "commentConfirm": "刪除此留言？"
+    "commentConfirm": "要刪除這則留言嗎？"
   },
   "suggestion": {
     "insert": "新增：「{{text}}」",
@@ -99,26 +99,26 @@
   },
   "errors": {
     "notAllowed": "無法對此討論進行這項變更。",
-    "changed": "討論已在期間變更，請重新嘗試。",
+    "changed": "討論在這段期間已有變更，請重新嘗試。",
     "gone": "在此期間，此留言或討論已在其他地方刪除。",
     "replyKeptInPageField": "在此期間，此討論已在其他地方刪除，因此你正在撰寫的回覆已移至頁面的「新增留言」欄位。",
     "resolvedMeanwhile": "在此期間，此討論已經在其他地方解決。",
-    "reopenedMeanwhile": "在此期間，此討論已經在其他地方重啟。",
+    "reopenedMeanwhile": "在此期間，此討論已經在其他地方重新開啟。",
     "failed": "無法變更討論，請重新嘗試。",
     "suggestFailed": "無法留下建議，請重新嘗試。",
     "loadFailed": "無法載入留言，請重新嘗試。"
   },
   "reactions": {
-    "add": "新增反應",
-    "chip": "{{emoji}} 反應，{{count}} 個",
+    "add": "新增表情回應",
+    "chip": "{{emoji}} 表情回應，{{count}} 個",
     "customEmoji": "工作空間表情符號",
-    "resolve": "解決",
-    "sheetTitle": "反應",
-    "tip": "{{names}} <dim>使用了</dim> <emoji/> 回應"
+    "resolve": "標示為已解決",
+    "sheetTitle": "表情回應",
+    "tip_other": "{{names}} <dim>已用表情回應</dim> <emoji/>"
   },
   "menu": {
-    "markUnread": "標記為未讀",
-    "markRead": "標記為已讀",
+    "markUnread": "標示為未讀",
+    "markRead": "標示為已讀",
     "edit": "編輯",
     "copyLink": "複製連結",
     "muteReplies": "將回覆設為靜音",
@@ -126,10 +126,10 @@
     "delete": "刪除"
   },
   "toast": {
-    "linkCopied": "已將連結複製到剪貼簿",
+    "linkCopied": "已複製連結到剪貼簿",
     "linkCopyFailed": "無法複製連結",
-    "repliesMuted": "此討論的回覆已靜音",
-    "repliesUnmuted": "此討論的回覆已取消靜音"
+    "repliesMuted": "已將此討論的回覆設為靜音",
+    "repliesUnmuted": "已取消此討論的回覆靜音"
   },
   "discussions": {
     "title": "討論",
@@ -137,14 +137,14 @@
     "notifications": "頁面通知設定",
     "viewAll": "檢視全部",
     "newSection": "新",
-    "earlierSection": "早些時候",
-    "replyPrefix": "已回覆：",
-    "caughtUp": "都看完啦！",
+    "earlierSection": "較早",
+    "replied": "回覆：{{words}}",
+    "caughtUp": "沒有新內容可讀",
     "noOpen": "沒有未解決的討論",
     "noMatch": "沒有符合此篩選條件的討論",
     "applyFilter": "套用篩選條件以查看討論",
-    "resolvedHere": "此頁面上有已解決的對話串",
-    "filter": "篩選條件",
+    "resolvedHere": "此頁面有已解決的討論串",
+    "filter": "篩選",
     "type": "類型",
     "comments": "留言",
     "suggestions": "建議",
@@ -160,7 +160,7 @@
     "youMark": "（你）"
   },
   "attachments": {
-    "attach": "夾帶檔案",
+    "attach": "附加檔案",
     "uploading": "正在上傳 {{name}}…",
     "remove": "移除檔案",
     "slideBack": "顯示較早的檔案",
@@ -168,19 +168,19 @@
     "uploadFailed": "無法上傳 {{name}}",
     "failed": "無法上傳",
     "limit_other": "一則留言最多可包含 {{count}} 個檔案",
-    "limitOk": "好的",
+    "limitOk": "確定",
     "file": "檔案",
     "image": "圖片",
     "delete": "刪除",
-    "viewOriginal": "查看原始內容",
+    "viewOriginal": "查看原始檔",
     "downloadItem": "下載",
-    "download": "下載{{name}}",
+    "download": "下載 {{name}}",
     "more": "{{name}} 的更多選項",
     "morePictures_other": "還有 {{count}} 張圖片"
   },
   "margin": {
     "label": "頁面旁的討論",
-    "open": "打開 {{author}} 的討論",
+    "open": "開啟 {{author}} 的討論",
     "more": "更多",
     "unfold": "展開",
     "moreReplies_other": "顯示 {{count}} 則回覆"
@@ -190,7 +190,7 @@
     "hideReplies": "隱藏回覆"
   },
   "draft": {
-    "unfinished": "完成留言草稿了嗎？",
+    "unfinished": "要完成你的留言草稿嗎？",
     "unfinishedDetail": "新增留言後，你正在撰寫的草稿會被取代並刪除。",
     "back": "返回草稿",
     "commentingEnded": "你已無法在此頁面留言",

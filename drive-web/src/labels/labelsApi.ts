@@ -8,6 +8,8 @@ import type {
   LabelSelectionOptions, ListLabelsResponse,
 } from "../labelsWire.generated";
 import { t } from "../i18n";
+import { meet, nameOf } from "../people";
+import { listed } from "../i18n/joined";
 
 export type Color = LabelColor;
 export type LabelState = LabelLifecycle["state"];
@@ -35,9 +37,9 @@ export const mostOf = (field: Field): number => (field.selectionOptions ?? field
 /** The field whose options are the label's badge. */
 export const badgeField = (label: Label): Field | undefined => label.fields.find((field) => field.selectionOptions?.choices.some((choice) => choice.properties.badgeConfig));
 
-/** A field's values as plain words, a person's their address: what the forms hold. */
+/** A field's values as plain words, a person's their account: what the forms hold. */
 export const heldOf = (values: FieldValues | undefined): string[] =>
-  values?.text ?? values?.integer ?? values?.dateString ?? values?.selection ?? values?.user?.map((person) => person.emailAddress) ?? [];
+  values?.text ?? values?.integer ?? values?.dateString ?? values?.selection ?? values?.user?.map((person) => person.permissionId) ?? [];
 
 const setters = { text: "setTextValues", integer: "setIntegerValues", date: "setDateValues", selection: "setSelectionValues", user: "setUserValues" } as const;
 export type FieldChange = { fieldId: string; unsetValues?: true } & Partial<Record<(typeof setters)[FieldKind], string[]>>;
@@ -47,11 +49,11 @@ export const changeOf = (field: Field, values: string[]): FieldChange => {
 };
 
 const kinds = { text: "text", integer: "integer", date: "dateString", selection: "selection", user: "user" } as const;
-/** A field's values as they will be on a file: a person's by the address picked, their name once the server says it. */
+/** A field's values as they will be on a file: a person by the name they were picked by. */
 function valuesOf(field: Field, values: string[]): FieldValues {
   const held = values.map((value) => value.trim()).filter(Boolean);
   const kind = kinds[kindOf(field)];
-  const people = held.map((emailAddress) => ({ kind: "drive#user" as const, displayName: "", emailAddress, me: false, permissionId: "" }));
+  const people = held.map((permissionId) => ({ kind: "drive#user" as const, displayName: nameOf(permissionId), emailAddress: "", me: false, permissionId }));
   return { kind: "drive#labelField", id: field.id, valueType: kind, [kind]: kind === "user" ? people : held };
 }
 
@@ -72,12 +74,19 @@ export function withLabel(carried: FileLabel[] | undefined, label: Label, filled
 export const putLabel = (carried: FileLabel[], on: FileLabel): FileLabel[] =>
   carried.some((each) => each.id === on.id) ? carried.map((each) => (each.id === on.id ? on : each)) : [...carried, on];
 
+/** Labels as they were read, those their fields hold met: the forms hold them by their accounts alone. */
+const meeting = (labels: FileLabel[]): FileLabel[] => {
+  meet(labels.flatMap((label) => Object.values(label.fields).flatMap((field) => field.user ?? [])));
+  return labels;
+};
+
 export const labelsApi = {
   list: () => call<ListLabelsResponse>(`/drive/labels/v2/labels${query({ view: "LABEL_VIEW_FULL", publishedOnly: true })}`).then((answer) => answer.labels as Label[]),
-  onFile: (id: string) => call<LabelList>(`/drive/v3/files/${encodeURIComponent(id)}/listLabels`).then((answer) => answer.labels),
+  onFile: (id: string) => call<LabelList>(`/drive/v3/files/${encodeURIComponent(id)}/listLabels`).then((answer) => meeting(answer.labels)),
   modify: (id: string, changes: LabelModification[]) =>
     // Its window closes before the answer: the change goes on though the page, or the editor's pane it is in, is left meanwhile.
-    call<ModifyLabelsResponse>(`/drive/v3/files/${encodeURIComponent(id)}/modifyLabels`, { method: "POST", keepalive: true, body: JSON.stringify({ labelModifications: changes } satisfies ModifyLabelsRequest) }),
+    call<ModifyLabelsResponse>(`/drive/v3/files/${encodeURIComponent(id)}/modifyLabels`, { method: "POST", keepalive: true, body: JSON.stringify({ labelModifications: changes } satisfies ModifyLabelsRequest) })
+      .then((answer) => (meeting(answer.modifiedLabels), answer)),
 };
 
 // ---- the labels the person sees, read again when a minute has passed ----
@@ -116,6 +125,19 @@ export const hasLabels = (): boolean => Boolean(labels?.length);
 /** Whether there may be labels: some read, or none read yet. */
 export const labelsMayBe = (): boolean => labels === null || labels.length > 0;
 
+/** How many labels are offered as those used lately. */
+const LATELY = 5;
+/** Of labels, those the person put on files themselves lately, the last first: offered before the others wherever one is picked. */
+export const usedLately = (of: Label[]): Label[] => {
+  const when = (label: Label) => label.leafenAppliedByMeTime ?? "";
+  return of.filter(when).sort((one, other) => (when(one) < when(other) ? 1 : when(one) > when(other) ? -1 : 0)).slice(0, LATELY);
+};
+/** Says the person has just put a label on a file, before the labels are read again. */
+export function labelUsed(id: string): void {
+  labels = labels?.map((label) => (label.id === id ? { ...label, leafenAppliedByMeTime: new Date().toISOString() } : label)) ?? null;
+  for (const listener of listeners) listener();
+}
+
 /** The labels the person may put on files, as far as they are read. */
 export const labelsToApply = (): Label[] => labels?.filter((label) => label.appliedCapabilities.canApply) ?? [];
 
@@ -142,7 +164,7 @@ export const wordOf = ({ label, choice }: Shown): string => choice?.properties.d
 export function saidLabels(file: DriveFile): string {
   const shown = shownOf(file.labelInfo?.labels, labels);
   if (!shown.length) return "";
-  return [t("labels.said", { name: wordOf(shown[0]) }), shown.length > 1 && t("labels.saidMore", { count: shown.length - 1 })].filter(Boolean).join(", ");
+  return listed([t("labels.said", { name: wordOf(shown[0]) }), ...(shown.length > 1 ? [t("labels.saidMore", { count: shown.length - 1 })] : [])]);
 }
 
 /** The fields shown of a label on a file or in a form: those taking values, a disabled one while it is let. */
@@ -150,14 +172,15 @@ export const fieldsShown = (label: Label): Field[] => label.fields.filter((field
 /** Whether a field the label asks for has no value. */
 export const lacks = (label: Label, has: (field: Field) => boolean): boolean => fieldsShown(label).some((field) => field.properties.required && !has(field));
 
-// ---- the Labels section of the details, open or not, and the ask to show it ----
-let section = { open: false, asked: 0 };
+// ---- the Labels section of the details, open or not, and the item it was asked to be shown of ----
+let section: { open: boolean; asked: string | null } = { open: false, asked: null };
 const watchers = new Set<() => void>();
 function setSection(next: typeof section) {
   section = next;
   for (const watcher of watchers) watcher();
 }
 export const toggleLabelSection = () => setSection({ ...section, open: !section.open });
-/** Opens the section and brings it into view. */
-export const showLabelSection = () => setSection({ open: true, asked: section.asked + 1 });
+/** Opens the section of an item's details, brought into view with the keyboard on its button; the items after it open at their top. */
+export const showLabelSection = (id: string) => setSection({ open: true, asked: id });
+export const labelSectionShown = () => setSection({ ...section, asked: null });
 export const useLabelSection = () => useSyncExternalStore((watcher) => (watchers.add(watcher), () => watchers.delete(watcher)), () => section);

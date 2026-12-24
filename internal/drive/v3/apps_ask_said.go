@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What is said of each kind of request a person is asked about (apps_ask.go).
@@ -37,11 +38,11 @@ func (asking *asking) opens(request *http.Request) error {
 		if len(opened) == 0 {
 			return account.ErrAppUnasked
 		}
-		asking.title("opens", item.Name)
+		asking.title(meant.DriveOpens, item.Name)
 		if to := values.Get("addParents"); to != "" {
 			if folder, _, err := asking.api.find(ctx, q, asking.person, to, "reader"); err == nil {
-				asking.title("movesOpen", item.Name)
-				asking.more("movesTo", folder.Name)
+				asking.title(meant.DriveMovesOpen, item.Name)
+				asking.more(meant.DriveMovesTo(meant.Name(folder.Name)))
 			}
 		}
 		for _, perm := range opened {
@@ -49,7 +50,7 @@ func (asking *asking) opens(request *http.Request) error {
 			if err != nil {
 				return err
 			}
-			asking.more("comesToBe", name, asking.role(perm.role))
+			asking.more(meant.DriveComesToBe(askRole(perm.role), name))
 		}
 		return nil
 	})
@@ -85,11 +86,11 @@ func (asking *asking) publishes(request *http.Request) error {
 		if now == nil || !now.live || was != nil && was.live && (was.outside || !now.outside) && was.holdsSheets(now) {
 			return account.ErrAppUnasked
 		}
-		asking.title("publishes", item.Name)
+		asking.title(meant.DrivePublishes, item.Name)
 		if now.outside {
-			asking.more("publishedOutside")
+			asking.more(meant.DrivePublishedOutside)
 		} else {
-			asking.more("publishedInside")
+			asking.more(meant.DrivePublishedInside)
 		}
 		return nil
 	})
@@ -100,10 +101,10 @@ func (asking *asking) deletes(request *http.Request) error {
 	if err != nil {
 		return err
 	}
-	asking.title("deletes", item.Name)
+	asking.title(meant.DriveDeletes, item.Name)
 	asking.question.Final = true
 	if item.isFolder() {
-		asking.more("deletesInside")
+		asking.more(meant.DriveDeletesInside)
 	}
 	return nil
 }
@@ -117,11 +118,11 @@ func (asking *asking) emptiesTrash(request *http.Request) error {
 		if err != nil {
 			return err
 		}
-		asking.title("emptiesTrash", row.name)
+		asking.title(meant.DriveEmptiesTrash, row.name)
 	} else {
-		asking.title("emptiesTrash", "")
+		asking.title(meant.DriveEmptiesTrash, "")
 	}
-	asking.more("emptiesTrashMore")
+	asking.more(meant.DriveEmptiesTrashMore)
 	asking.question.Final = true
 	return nil
 }
@@ -131,7 +132,7 @@ func (asking *asking) deletesVersion(request *http.Request) error {
 	if err != nil {
 		return err
 	}
-	asking.title("deletesVersion", item.Name)
+	asking.title(meant.DriveDeletesVersion, item.Name)
 	asking.question.Final = true
 	return nil
 }
@@ -156,18 +157,18 @@ func (asking *asking) shares(request *http.Request) error {
 			return err
 		}
 		if wanted.Role == "owner" {
-			asking.title("givesAway", item.Name)
+			asking.title(meant.DriveGivesAway, item.Name)
 		} else {
-			asking.title("shares", item.Name)
+			asking.title(meant.DriveShares, item.Name)
 		}
-		asking.more("as", name, asking.role(perm.role))
+		asking.more(meant.Is(name, askRole(perm.role)))
 		if outside {
-			asking.more("outside")
+			asking.more(meant.DriveOutside)
 		}
 		if values.Get("sendNotificationEmail") != "false" && (perm.kind == "user" || perm.kind == "group") {
-			asking.more("told")
+			asking.more(meant.DriveTold)
 			if message := values.Get("emailMessage"); message != "" {
-				asking.more("message", message)
+				asking.more(meant.Field(meant.DriveLabelMessage, meant.Name(message)))
 			}
 		}
 		return nil
@@ -209,14 +210,14 @@ func (asking *asking) changesShare(request *http.Request) error {
 		if err != nil {
 			return err
 		}
-		word := "changesShare"
+		does := meant.DriveChangesShare
 		if after.role == "owner" {
-			word = "givesAway"
+			does = meant.DriveGivesAway
 		}
-		asking.title(word, item.Name)
-		asking.more("fromTo", name, asking.role(before.role), asking.role(after.role))
+		asking.title(does, item.Name)
+		asking.more(meant.Turns(name, askRole(before.role), askRole(after.role)))
 		if outside {
-			asking.more("outside")
+			asking.more(meant.DriveOutside)
 		}
 		return nil
 	})
@@ -233,15 +234,43 @@ func (asking *asking) endsShare(request *http.Request) error {
 		if err != nil {
 			return refusedAs(err)
 		}
-		if err := asking.api.revokeOn(ctx, q, asking.person, item.ID, request.PathValue("permissionId")); err != nil {
+		var within []permission
+		if item.isDriveTop() {
+			if within, _, err = sharedWithin(ctx, q, item, before); err != nil {
+				return err
+			}
+		}
+		if _, err := asking.api.revokeOn(ctx, q, asking.person, item.ID, request.PathValue("permissionId")); err != nil {
+			return err
+		}
+		left, err := asking.api.stillHas(ctx, q, asking.person, item.ID, before.id)
+		if err != nil {
 			return err
 		}
 		name, _, err := asking.who(ctx, before)
 		if err != nil {
 			return err
 		}
-		asking.title("endsShare", item.Name)
-		asking.more("as", name, asking.role(before.role))
+		asking.title(meant.DriveEndsShare, item.Name)
+		asking.more(meant.Is(name, askRole(before.role)))
+		if len(within) > 0 {
+			asking.more(meant.DriveEndsWithin(meant.Count(len(within))))
+		}
+		if len(left) > 0 {
+			asking.more(meant.DriveStaysFromAbove(askRole(left[0].role)))
+		}
+		if item.isDriveTop() {
+			has, err := asking.api.leftAfter(ctx, q, item, before)
+			if err != nil {
+				return err
+			}
+			if has.group != nil {
+				asking.more(meant.DriveStaysByGroup(askRole(has.group.role)))
+			}
+			if has.items {
+				asking.more(meant.DriveStaysOnItems)
+			}
+		}
 		return nil
 	})
 }
@@ -270,19 +299,22 @@ func (asking *asking) answersAccess(request *http.Request) error {
 			who = asked.requesterName
 		}
 		if wanted.Action != "ACCEPT" {
-			asking.title("refusesAccess", item.Name)
-			asking.more("person", who)
+			asking.title(meant.DriveRefusesAccess, item.Name)
+			asking.more(meant.Only(meant.Name(who)))
 			return nil
 		}
 		role := asked.role
 		if len(wanted.Role) > 0 {
 			role = wanted.Role[0]
 		}
-		asking.title("shares", item.Name)
-		asking.more("as", who, asking.role(role))
+		asking.title(meant.DriveShares, item.Name)
+		asking.more(meant.Is(meant.Name(who), askRole(role)))
 		return nil
 	})
 }
+
+var askApprovals = map[string]meant.Line{"approve": meant.DriveApprovalApprove, "decline": meant.DriveApprovalDecline, "cancel": meant.DriveApprovalCancel,
+	"comment": meant.DriveApprovalComment, "reassign": meant.DriveApprovalReassign}
 
 func (asking *asking) answersApproval(request *http.Request) error {
 	item, _, err := asking.file(request)
@@ -290,11 +322,11 @@ func (asking *asking) answersApproval(request *http.Request) error {
 		return err
 	}
 	_, method, _ := strings.Cut(request.PathValue("approvalId"), ":")
-	word := "approval." + method
-	if asking.words[word] == "" {
-		word = "approval"
+	does, known := askApprovals[method]
+	if !known {
+		does = meant.DriveApprovalAnswer
 	}
-	asking.title(word, item.Name)
+	asking.title(does, item.Name)
 	return nil
 }
 
@@ -307,28 +339,28 @@ func (asking *asking) writes(request *http.Request) error {
 	if err != nil {
 		return err
 	}
-	asking.title("writes", item.Name)
+	asking.title(meant.DriveWrites, item.Name)
 	for _, to := range wanted.To {
-		name := to
+		name := meant.Name(to)
 		if !strings.Contains(to, "@") {
 			if name, _, err = asking.who(request.Context(), permission{kind: "user", userID: to}); err != nil {
 				return err
 			}
 		}
-		asking.more("to", name)
+		asking.more(meant.Field(meant.DriveLabelTo, name))
 	}
 	for _, group := range wanted.GroupID {
 		name, _, err := asking.who(request.Context(), permission{kind: "group", groupID: group})
 		if err != nil {
 			return err
 		}
-		asking.more("to", name)
+		asking.more(meant.Field(meant.DriveLabelTo, name))
 	}
 	if wanted.Subject != "" {
-		asking.more("subject", wanted.Subject)
+		asking.more(meant.Field(meant.DriveLabelSubject, meant.Name(wanted.Subject)))
 	}
 	if wanted.Message != "" {
-		asking.more("message", wanted.Message)
+		asking.more(meant.Field(meant.DriveLabelMessage, meant.Name(wanted.Message)))
 	}
 	return nil
 }
@@ -352,18 +384,18 @@ func (asking *asking) asksToSign(request *http.Request) error {
 	}); err != nil {
 		return err
 	}
-	asking.title("asksToSign", item.Name)
+	asking.title(meant.DriveAsksToSign, item.Name)
 	for _, to := range wanted.Emails {
-		name := to
+		name := meant.Name(to)
 		if !strings.Contains(to, "@") {
 			if name, _, err = asking.who(request.Context(), permission{kind: "user", userID: to}); err != nil {
 				return err
 			}
 		}
-		asking.more("signer", name)
+		asking.more(meant.Field(meant.DriveLabelSigner, name))
 	}
 	if wanted.Message != "" {
-		asking.more("message", wanted.Message)
+		asking.more(meant.Field(meant.DriveLabelMessage, meant.Name(wanted.Message)))
 	}
 	return nil
 }
@@ -382,30 +414,30 @@ func (asking *asking) changesDrive(request *http.Request) error {
 	if wanted.Restrictions == nil && asking.person.App.ID == "" {
 		return account.ErrAppUnasked
 	}
-	asking.title("changesDrive", row.name)
+	asking.title(meant.DriveChangesDrive, row.name)
 	if wanted.Name != nil {
-		asking.more("drive.name", *wanted.Name)
+		asking.more(meant.Field(meant.DriveLabelNewName, meant.Quoted(meant.Name(*wanted.Name))))
 	}
 	if wanted.ThemeID != nil || wanted.ColorRgb != nil || wanted.BackgroundImageFile != nil {
-		asking.more("drive.theme")
+		asking.more(meant.DriveTheme)
 	}
-	said := func(word string, value *bool) {
+	said := func(rule meant.Line, value *bool) {
 		if value != nil {
-			state := "off"
+			state := meant.DriveOff
 			if *value {
-				state = "on"
+				state = meant.DriveOn
 			}
-			asking.more("drive.is", asking.words[word], asking.words[state])
+			asking.more(meant.Field(rule, meant.Said(state)))
 		}
 	}
 	if rules := wanted.Restrictions; rules != nil {
-		said("drive.domainOnly", rules.DomainUsersOnly)
-		said("drive.membersOnly", rules.DriveMembersOnly)
-		said("drive.foldersManagers", rules.SharingFoldersRequiresOrganizerPermission)
-		said("drive.readersDontCopy", rules.CopyRequiresWriterPermission)
+		said(meant.DriveRuleDomainOnly, rules.DomainUsersOnly)
+		said(meant.DriveRuleMembersOnly, rules.DriveMembersOnly)
+		said(meant.DriveRuleFoldersManagers, rules.SharingFoldersRequiresOrganizerPermission)
+		said(meant.DriveRuleReadersDontCopy, rules.CopyRequiresWriterPermission)
 		if download := rules.DownloadRestriction; download != nil {
-			said("drive.readersDontCopy", download.RestrictedForReaders)
-			said("drive.writersDontCopy", download.RestrictedForWriters)
+			said(meant.DriveRuleReadersDontCopy, download.RestrictedForReaders)
+			said(meant.DriveRuleWritersDontCopy, download.RestrictedForWriters)
 		}
 	}
 	return nil
@@ -419,8 +451,8 @@ func (asking *asking) deletesDrive(request *http.Request) error {
 	if err != nil {
 		return err
 	}
-	asking.title("deletesDrive", row.name)
-	asking.more("deletesDriveMore")
+	asking.title(meant.DriveDeletesDrive, row.name)
+	asking.more(meant.DriveDeletesDriveMore)
 	return nil
 }
 
@@ -444,8 +476,13 @@ func (asking *asking) rewinds(request *http.Request) error {
 	if err != nil {
 		return err
 	}
-	asking.title("rewinds", "")
-	asking.more("rewindsMore", strings.Replace(at[:min(16, len(at))], "T", " ", 1)+" UTC")
+	asking.title(meant.DriveRewinds, "")
+	if moment, err := time.Parse(time.RFC3339Nano, at); err == nil {
+		asking.more(meant.DriveRewindsMore(meant.At(moment)))
+	} else {
+		asking.more(meant.DriveRewindsMore(meant.Name(at)))
+	}
+	asking.more(meant.DriveRewindsOthers)
 	return nil
 }
 

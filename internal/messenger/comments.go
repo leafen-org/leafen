@@ -20,12 +20,13 @@ import (
 // a comment names hear of it in their activity, and whoever has the file
 // open hears of each as it is made. The methods' names and shapes are ours.
 func (w *web) registerComments(api *slackapi.API) {
-	api.Handle("files.comments.list", reading(w.commentsList))
-	api.Handle("files.comments.add", changing(w.commentsAdd))
-	api.Handle("files.comments.edit", changing(w.commentsEdit))
-	api.Handle("files.comments.delete", changing(w.commentsDelete))
-	api.Handle("files.comments.resolve", changing(w.commentsResolve))
-	api.Handle("files.sharing.limit", changing(w.limitSharing))
+	api.Handle(filesCommentsListMethod, reading(w.commentsList))
+	api.Handle(filesCommentsAddMethod, changing(w.commentsAdd))
+	api.Handle(filesCommentsEditMethod, changing(w.commentsEdit))
+	api.Handle(filesCommentsDeleteMethod, changing(w.commentsDelete))
+	api.Handle(filesCommentsResolveMethod, changing(w.commentsResolve))
+	w.registerScheduledComments(api)
+	api.Handle(filesSharingLimitMethod, changing(w.limitSharing))
 }
 
 // commented is the canvas or list a call names, opened by its caller.
@@ -56,14 +57,22 @@ func (w *web) commentedByID(ctx context.Context, me caller, id string) (caller, 
 // it names. A list is commented on by whoever opens it.
 func (w *web) maySayOn(ctx context.Context, call *slackapi.Call) (caller, store.File, error) {
 	me, file, err := w.commented(ctx, call)
-	if err != nil || file.Filetype != store.CanvasFiletype {
+	if err != nil {
 		return me, file, err
+	}
+	return me, file, mayComment(ctx, me, file)
+}
+
+// mayComment refuses someone who may only look at a canvas.
+func mayComment(ctx context.Context, me caller, file store.File) error {
+	if file.Filetype != store.CanvasFiletype {
+		return nil
 	}
 	may, err := me.data.MayComment(ctx, me.user.PK, file)
 	if err == nil && !may {
 		err = slackapi.Refuse("restricted_action")
 	}
-	return me, file, err
+	return err
 }
 
 // ownComment is the comment a call names, with its file; another's only for
@@ -90,22 +99,43 @@ func (w *web) ownComment(ctx context.Context, call *slackapi.Call, owner bool) (
 	return me, file, comment, nil
 }
 
-func commentObject(comment store.Comment, people map[int64]store.Person) map[string]any {
-	object := map[string]any{"id": comment.ID, "anchor": comment.Anchor, "text": comment.Text, "created": comment.CreatedAt, "user": people[comment.User].ID}
-	if comment.Blocks != "" {
-		object["blocks"] = json.RawMessage(comment.Blocks)
+// commentRecords are comments as they are answered, with the files in each and
+// who wrote them.
+func (w *web) commentRecords(ctx context.Context, me caller, comments []store.Comment) ([]fileCommentWire, error) {
+	users, ids := []int64{}, []string{}
+	for _, comment := range comments {
+		users, ids = append(users, comment.User, comment.ResolvedBy), append(ids, comment.ID)
 	}
-	if comment.Quote != "" {
-		object["quote"] = comment.Quote
+	files, err := me.data.CommentFiles(ctx, ids)
+	if err != nil {
+		return nil, err
 	}
-	if comment.Thread != "" {
-		object["thread"] = comment.Thread
+	for _, in := range files {
+		for _, file := range in {
+			users = append(users, file.User)
+		}
 	}
-	if comment.EditedAt != 0 {
-		object["edited"] = comment.EditedAt
+	people, err := me.data.PeopleByPK(ctx, me.workspace, users)
+	if err != nil {
+		return nil, err
 	}
+	objects := make([]fileCommentWire, 0, len(comments))
+	for _, comment := range comments {
+		object := commentObject(comment, people)
+		for _, file := range files[comment.ID] {
+			object.Files = append(object.Files, w.fileRecord(ctx, file, people))
+		}
+		objects = append(objects, object)
+	}
+	return objects, nil
+}
+
+func commentObject(comment store.Comment, people map[int64]store.Person) fileCommentWire {
+	object := fileCommentWire{ID: comment.ID, Anchor: comment.Anchor, Text: comment.Text, Created: comment.CreatedAt, User: people[comment.User].ID,
+		Blocks: json.RawMessage(comment.Blocks), Quote: comment.Quote, Thread: comment.Thread, Edited: comment.EditedAt}
 	if comment.ResolvedAt != 0 {
-		object["resolved"], object["resolved_by"] = comment.ResolvedAt, people[comment.ResolvedBy].ID
+		by := people[comment.ResolvedBy].ID
+		object.Resolved, object.ResolvedBy = comment.ResolvedAt, &by
 	}
 	return object
 }
@@ -125,28 +155,21 @@ func (w *web) commentsList(ctx context.Context, call *slackapi.Call) (slackapi.R
 		comments = comments[:most]
 		next = comments[most-1].ID
 	}
-	users := []int64{}
-	for _, comment := range comments {
-		users = append(users, comment.User, comment.ResolvedBy)
-	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, users)
+	objects, err := w.commentRecords(ctx, me, comments)
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
-	for _, comment := range comments {
-		objects = append(objects, commentObject(comment, people))
-	}
-	return slackapi.Result{"comments": objects, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(fileCommentsAnswer{Comments: objects, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
-// said reads what a comment says: its blocks and their plain words.
-func said(call *slackapi.Call) (text, blocks string, err error) {
+// said reads what a comment says: its blocks and their plain words, none
+// for one of files alone.
+func said(call *slackapi.Call, files bool) (text, blocks string, err error) {
 	if blocks, _, err = blocksArg(call); err != nil {
 		return "", "", err
 	}
 	text = arg(call, "text")
-	if text == "" && blocks == "" {
+	if text == "" && blocks == "" && !files {
 		return "", "", slackapi.Refuse("no_text")
 	}
 	if utf8.RuneCountInString(text) > maxText {
@@ -156,34 +179,75 @@ func said(call *slackapi.Call) (text, blocks string, err error) {
 }
 
 func (w *web) commentsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, file, err := w.maySayOn(ctx, call)
-	if err != nil {
-		return nil, err
+	return w.addComment(ctx, call, nil)
+}
+
+// askedComment is the comment a call would make now, by the rules one is made
+// by: its caller may say it on that file, in that thread. wanted are the files it
+// goes with.
+func (w *web) askedComment(ctx context.Context, call *slackapi.Call) (me caller, file store.File, comment store.Comment, wanted []uploadWanted, err error) {
+	if me, file, err = w.maySayOn(ctx, call); err != nil {
+		return
 	}
-	text, blocks, err := said(call)
-	if err != nil {
-		return nil, err
+	if wanted, err = uploadsWanted(call); err != nil {
+		return
 	}
-	comment := store.Comment{File: file.PK, Anchor: arg(call, "anchor"), Quote: arg(call, "quote"), Thread: arg(call, "thread"), User: me.user.PK, Text: text, Blocks: blocks,
-		CreatedAt: w.now().UnixMilli()}
+	text, blocks, err := said(call, len(wanted) > 0)
+	if err != nil {
+		return
+	}
+	if len(wanted) > 0 {
+		if err = w.mayPutIn(ctx, me, file); err != nil {
+			return
+		}
+	}
+	comment = store.Comment{File: file.PK, Anchor: arg(call, "anchor"), Quote: arg(call, "quote"), Thread: arg(call, "thread"), User: me.user.PK, Text: text, Blocks: blocks}
 	if len(comment.Anchor) > 64 || utf8.RuneCountInString(comment.Quote) > 300 {
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	if comment.ID, err = ids.Named("Fc", 11); err != nil {
-		return nil, err
+		return me, file, comment, wanted, slackapi.Refuse("invalid_arguments")
 	}
 	if comment.Thread != "" {
-		first, err := me.data.CommentByID(ctx, comment.Thread)
-		if err == nil && (first.File != file.PK || first.Thread != "") {
+		var first store.Comment
+		if first, err = me.data.CommentByID(ctx, comment.Thread); err == nil && (first.File != file.PK || first.Thread != "") {
 			err = store.ErrNotFound
 		}
 		if err != nil {
-			return nil, found(err, "thread_not_found")
+			return me, file, comment, wanted, found(err, "thread_not_found")
 		}
 		comment.Anchor, comment.Quote = first.Anchor, ""
 	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error {
+	return
+}
+
+// addComment makes the comment a call asks for, with what also does in the
+// same write.
+func (w *web) addComment(ctx context.Context, call *slackapi.Call, also func(*store.Writer) error) (slackapi.Result, error) {
+	me, file, comment, wanted, err := w.askedComment(ctx, call)
+	if err != nil {
+		return nil, err
+	}
+	now, text := w.now(), comment.Text
+	comment.CreatedAt = now.UnixMilli()
+	if comment.ID, err = ids.Named("Fc", 11); err != nil {
+		return nil, err
+	}
+	picked, err := w.pickedFiles(ctx, me, wanted)
+	if err != nil {
+		return nil, err
+	}
+	var files []store.File
+	if err := me.data.Write(ctx, func(writer *store.Writer) (err error) {
+		if also != nil {
+			if err := also(writer); err != nil {
+				return err
+			}
+		}
 		if err := writer.AddComment(comment); err != nil {
+			return err
+		}
+		if files, err = completeUploads(ctx, writer, me, wanted, picked, now); err != nil {
+			return err
+		}
+		if err := writer.PutInComment(comment.ID, files, now); err != nil {
 			return err
 		}
 		hears, named := []int64{file.User}, []int64{}
@@ -194,7 +258,7 @@ func (w *web) commentsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Re
 			}
 			hears = append(hears, before...)
 			// A settled thread written in is open again.
-			if err := writer.ResolveComment(comment.Thread, 0, w.now()); err != nil {
+			if err := writer.ResolveComment(comment.Thread, 0, now); err != nil {
 				return err
 			}
 		}
@@ -210,7 +274,6 @@ func (w *web) commentsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		hears = append(hears, named...)
 		// An item's comments are heard as its "알림 받기" says.
 		if file.Filetype == store.ListFiletype && comment.Anchor != "" {
-			var err error
 			if hears, err = itemHears(writer, file, comment, named); err != nil {
 				return err
 			}
@@ -228,7 +291,20 @@ func (w *web) commentsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	}); err != nil {
 		return nil, err
 	}
+	for _, one := range files {
+		w.tellFileMade(me, one, picked)
+	}
 	return w.commentChanged(ctx, me, file, comment.ID)
+}
+
+// mayPutIn refuses files on a canvas or a list other organizations read, where
+// the caller's workspace keeps its files inside it.
+func (w *web) mayPutIn(ctx context.Context, me caller, file store.File) error {
+	servers, err := me.data.TabServers(ctx, file.ID)
+	if err != nil || len(servers) == 0 {
+		return err
+	}
+	return w.refuseAcross(ctx, me, me.workspace.ID, "files")
 }
 
 // commentChanged answers a comment as it stands and tells whoever has its
@@ -238,13 +314,12 @@ func (w *web) commentChanged(ctx context.Context, me caller, file store.File, id
 	if err != nil {
 		return nil, err
 	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{comment.User, comment.ResolvedBy})
+	objects, err := w.commentRecords(ctx, me, []store.Comment{comment})
 	if err != nil {
 		return nil, err
 	}
-	object := commentObject(comment, people)
-	w.tellWatching(ctx, me, file, realtime.Event{"type": "file_comment", "file_id": file.ID, "comment": object})
-	return slackapi.Result{"comment": object}, nil
+	w.tellWatching(ctx, me, file, realtime.Event(slackapi.Fields(fileCommentEventWire{Type: fileCommentEvent, FileID: file.ID, Comment: &objects[0]})))
+	return slackapi.Answer(fileCommentAnswer{Comment: objects[0]}), nil
 }
 
 func (w *web) commentsEdit(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -252,7 +327,12 @@ func (w *web) commentsEdit(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	text, blocks, err := said(call)
+	// Its files stay as they are, so its words may all go.
+	files, err := me.data.CommentFiles(ctx, []string{comment.ID})
+	if err != nil {
+		return nil, err
+	}
+	text, blocks, err := said(call, len(files) > 0)
 	if err != nil {
 		return nil, err
 	}
@@ -264,7 +344,8 @@ func (w *web) commentsEdit(ctx context.Context, call *slackapi.Call) (slackapi.R
 
 func (w *web) commentsDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	// The file it names first (file_not_found); a comment that isn't one of
-	// it, or isn't the caller's to delete, can't be deleted, as Slack says.
+	// it, or isn't the caller's to delete, can't be deleted, as the Web API
+	// says.
 	if _, _, err := w.commented(ctx, call); err != nil {
 		return nil, err
 	}
@@ -276,11 +357,50 @@ func (w *web) commentsDelete(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.DeleteComment(comment.ID) }); err != nil {
-		return nil, err
+	return slackapi.Result{}, w.dropComment(ctx, me, file, comment.ID)
+}
+
+// dropComment lets go of a comment, a thread's first with its replies, and
+// tells whoever has its file open.
+func (w *web) dropComment(ctx context.Context, me caller, file store.File, id string) error {
+	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.DeleteComment(id) }); err != nil {
+		return err
 	}
-	w.tellWatching(ctx, me, file, realtime.Event{"type": "file_comment", "file_id": file.ID, "gone": comment.ID})
-	return slackapi.Result{}, nil
+	w.tellWatching(ctx, me, file, realtime.Event(slackapi.Fields(fileCommentEventWire{Type: fileCommentEvent, FileID: file.ID, Gone: id})))
+	return nil
+}
+
+// fileLeftComments tells whoever reads the comments a deleted file was in that
+// they are without it; one someone's file was all of goes with it, as a
+// message does (emptiedGo), but not a thread others wrote in.
+func (w *web) fileLeftComments(ctx context.Context, me caller, comments []store.Comment) error {
+	for _, one := range comments {
+		file, err := me.data.FileByPK(ctx, one.File)
+		if err != nil || file.Deleted {
+			continue
+		}
+		left, err := me.data.CommentFiles(ctx, []string{one.ID})
+		if err != nil {
+			return err
+		}
+		if me.user.PK != 0 && one.Text == "" && one.Blocks == "" && len(left) == 0 {
+			first := cmpOr(one.Thread, one.ID)
+			wrote, err := me.data.RepliesTo(ctx, first)
+			if err != nil {
+				return err
+			}
+			if one.Thread != "" || wrote == 0 {
+				if err := w.dropComment(ctx, me, file, one.ID); err != nil {
+					return err
+				}
+				continue
+			}
+		}
+		if _, err := w.commentChanged(ctx, me, file, one.ID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // commentsResolve settles a thread, or opens it again, as whoever opens the
@@ -327,11 +447,11 @@ func (w *web) commentItem(ctx context.Context, me caller, item store.Activity) (
 	if err != nil || access == "" {
 		return nil, err
 	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{comment.User})
+	objects, err := w.commentRecords(ctx, me, []store.Comment{comment})
 	if err != nil {
 		return nil, err
 	}
-	object := commentObject(comment, people)
+	object := slackapi.Fields(objects[0])
 	object["file"], object["title"], object["filetype"] = file.ID, file.Title, file.Filetype
 	return object, nil
 }

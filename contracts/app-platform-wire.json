@@ -39,6 +39,9 @@
     { "goName": "appPlatformEndpointPublicSet", "tsName": "setEndpointPublic", "method": "PUT", "path": "/admin/apps/installs/{installId}/endpoint-public" },
     { "goName": "appPlatformPersonSchedules", "tsName": "personSchedules", "method": "GET", "path": "/account/app-schedules" },
     { "goName": "appPlatformPersonScheduleSet", "tsName": "setPersonSchedule", "method": "PUT", "path": "/account/app-schedules/{installId}/{schedule}" },
+    { "goName": "appPlatformPersonLocations", "tsName": "personLocations", "method": "GET", "path": "/account/app-locations" },
+    { "goName": "appPlatformPersonLocation", "tsName": "personLocation", "method": "GET", "path": "/account/app-locations/{installId}" },
+    { "goName": "appPlatformPersonLocationSet", "tsName": "setPersonLocation", "method": "PUT", "path": "/account/app-locations/{installId}" },
     { "goName": "appPlatformCredentialsAdmin", "tsName": "adminCredentials", "method": "GET", "path": "/admin/apps/installs/{installId}/credentials" },
     { "goName": "appPlatformCredentialsPolicy", "tsName": "setCredentialsPolicy", "method": "PUT", "path": "/admin/apps/installs/{installId}/credentials" },
     { "goName": "appPlatformCredentialsRevoke", "tsName": "revokeCredentials", "method": "DELETE", "path": "/admin/apps/installs/{installId}/credentials" },
@@ -95,6 +98,7 @@
     { "goName": "appPlatformCatalogAdd", "tsName": "addCatalog", "method": "POST", "path": "/admin/apps/catalogs" },
     { "goName": "appPlatformCatalogUpload", "tsName": "uploadCatalog", "method": "POST", "path": "/admin/apps/catalogs/upload" },
     { "goName": "appPlatformCatalogRefresh", "tsName": "refreshCatalog", "method": "POST", "path": "/admin/apps/catalogs/{catalogId}/refresh" },
+    { "goName": "appPlatformUpdatesCheck", "tsName": "checkUpdates", "method": "POST", "path": "/admin/apps/updates/check" },
     { "goName": "appPlatformCatalogRemove", "tsName": "removeCatalog", "method": "DELETE", "path": "/admin/apps/catalogs/{catalogId}" },
     { "goName": "appPlatformCatalogAppFetch", "tsName": "fetchCatalogApp", "method": "POST", "path": "/admin/apps/catalogs/{catalogId}/apps/{appId}/fetch" },
     { "goName": "appPlatformCatalogScreenshot", "tsName": "catalogScreenshot", "method": "GET", "path": "/admin/apps/catalogs/{catalogId}/apps/{appId}/screenshots/{device}/{index}" },
@@ -122,6 +126,8 @@
     { "goName": "appRelayPerMinute", "tsName": "relayPerMinute", "value": 120 },
     { "goName": "appRelayConcurrent", "tsName": "relayConcurrent", "value": 8 },
     { "goName": "appSecretMaxBytes", "tsName": "secretMaxBytes", "value": 8192 },
+    { "goName": "appCredentialSecretMin", "tsName": "credentialSecretMin", "value": 4 },
+    { "goName": "appCredentialValueMaxBytes", "tsName": "credentialValueMaxBytes", "value": 1024 },
     { "goName": "appOAuthStateSeconds", "tsName": "oauthStateSeconds", "value": 600 },
     { "goName": "appHookMaxBodyBytes", "tsName": "hookMaxBodyBytes", "value": 1048576 },
     { "goName": "appHookWindowSeconds", "tsName": "hookWindowSeconds", "value": 300 },
@@ -188,6 +194,7 @@
     { "goName": "errorCodeAppCatalogInvalid", "tsName": "catalogInvalid", "value": "LEAFEN_APP_CATALOG_INVALID" },
     { "goName": "errorCodeAppCatalogUnreachable", "tsName": "catalogUnreachable", "value": "LEAFEN_APP_CATALOG_UNREACHABLE" },
     { "goName": "errorCodeAppCatalogAddressRefused", "tsName": "catalogAddressRefused", "value": "LEAFEN_APP_CATALOG_ADDRESS_REFUSED" },
+    { "goName": "errorCodeAppCatalogOtherKind", "tsName": "catalogOtherKind", "value": "LEAFEN_APP_CATALOG_OTHER_KIND" },
     { "goName": "errorCodeAppGitHubOtherKind", "tsName": "githubOtherKind", "value": "LEAFEN_APP_GITHUB_OTHER_KIND" },
     { "goName": "errorCodeAppGitHubAddressInvalid", "tsName": "githubAddressInvalid", "value": "LEAFEN_APP_GITHUB_ADDRESS_INVALID" },
     { "goName": "errorCodeAppGitHubReleaseNotFound", "tsName": "githubReleaseNotFound", "value": "LEAFEN_APP_GITHUB_RELEASE_NOT_FOUND" },
@@ -260,6 +267,7 @@
         { "goName": "Permissions", "jsonName": "permissions", "goType": "[]appPermissionWire", "tsType": "AppPermission[]" },
         { "goName": "PermissionsHash", "jsonName": "permissionsHash", "goType": "string", "tsType": "string" },
         { "goName": "NeedsLeafen", "jsonName": "needsLeafen", "goType": "string", "tsType": "string" },
+        { "goName": "Newer", "jsonName": "newer", "goType": "*appCatalogNewerWire", "tsType": "AppCatalogNewer", "optional": true },
         { "goName": "NameLooksLike", "jsonName": "nameLooksLike", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DeveloperLooksLike", "jsonName": "developerLooksLike", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Revoked", "jsonName": "revoked", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -450,6 +458,29 @@
     {
       "goName": "appPersonScheduleInput",
       "tsName": "AppPersonScheduleInput",
+      "fields": [
+        { "goName": "On", "jsonName": "on", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "appPersonLocationWire",
+      "tsName": "AppPersonLocation",
+      "fields": [
+        { "goName": "InstallID", "jsonName": "installId", "goType": "string", "tsType": "string" },
+        { "goName": "AppName", "jsonName": "appName", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "Let", "jsonName": "let", "goType": "string", "tsType": "\"yes\" | \"no\" | \"\"" }
+      ]
+    },
+    {
+      "goName": "appPersonLocationList",
+      "tsName": "AppPersonLocationList",
+      "fields": [
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]appPersonLocationWire", "tsType": "AppPersonLocation[]" }
+      ]
+    },
+    {
+      "goName": "appPersonLocationInput",
+      "tsName": "AppPersonLocationInput",
       "fields": [
         { "goName": "On", "jsonName": "on", "goType": "bool", "tsType": "boolean" }
       ]
@@ -814,6 +845,7 @@
         { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
         { "goName": "FrameURL", "jsonName": "frameUrl", "goType": "string", "tsType": "string" },
         { "goName": "Device", "jsonName": "device", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Location", "jsonName": "location", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string" },
         { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ExpiresAt", "jsonName": "expiresAt", "goType": "int64", "tsType": "number", "optional": true },
@@ -830,7 +862,8 @@
         { "goName": "StrictNetwork", "jsonName": "strictNetwork", "goType": "bool", "tsType": "boolean" },
         { "goName": "HomeScreenAppsOff", "jsonName": "homeScreenAppsOff", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "UnsignedAppsOff", "jsonName": "unsignedAppsOff", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "MaxPackageBytes", "jsonName": "maxPackageBytes", "goType": "int64", "tsType": "number", "optional": true }
+        { "goName": "MaxPackageBytes", "jsonName": "maxPackageBytes", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "AutoUpdateOff", "jsonName": "autoUpdateOff", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -1723,6 +1756,7 @@
         { "goName": "Example", "jsonName": "example", "goType": "bool", "tsType": "boolean" },
         { "goName": "InstalledVersion", "jsonName": "installedVersion", "goType": "string", "tsType": "string" },
         { "goName": "InstalledChange", "jsonName": "installedChange", "goType": "string", "tsType": "\"\" | \"update\" | \"reinstall\" | \"downgrade\"" },
+        { "goName": "SelfUpdate", "jsonName": "selfUpdate", "goType": "string", "tsType": "\"comes\" | \"off\" | \"elsewhere\" | \"needs_leafen\" | \"went_back\" | \"asks_more\" | \"other_key\" | \"page_data\" | \"others_use\" | \"unusable\" | \"failed\" | \"unread\"", "optional": true },
         { "goName": "Revoked", "jsonName": "revoked", "goType": "bool", "tsType": "boolean" },
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"page-plugin\" | \"service-app\"" },
         { "goName": "MinLeafen", "jsonName": "minLeafen", "goType": "string", "tsType": "string" },
@@ -1737,7 +1771,16 @@
         { "goName": "Screenshots", "jsonName": "screenshots", "goType": "appCatalogScreenshotsWire", "tsType": "AppCatalogScreenshots" },
         { "goName": "License", "jsonName": "license", "goType": "string", "tsType": "string" },
         { "goName": "Changes", "jsonName": "changes", "goType": "map[string]string", "tsType": "Record<string, string>" },
-        { "goName": "Repo", "jsonName": "repo", "goType": "string", "tsType": "string" }
+        { "goName": "Repo", "jsonName": "repo", "goType": "string", "tsType": "string" },
+        { "goName": "Newer", "jsonName": "newer", "goType": "*appCatalogNewerWire", "tsType": "AppCatalogNewer", "optional": true }
+      ]
+    },
+    {
+      "goName": "appCatalogNewerWire",
+      "tsName": "AppCatalogNewer",
+      "fields": [
+        { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
+        { "goName": "MinLeafen", "jsonName": "minLeafen", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -1812,7 +1855,8 @@
       "fields": [
         { "goName": "Catalogs", "jsonName": "catalogs", "goType": "[]appCatalogSourceWire", "tsType": "AppCatalogSource[]" },
         { "goName": "Apps", "jsonName": "apps", "goType": "[]appCatalogEntryWire", "tsType": "AppCatalogEntry[]" },
-        { "goName": "Categories", "jsonName": "categories", "goType": "[]string", "tsType": "string[]" }
+        { "goName": "Categories", "jsonName": "categories", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "AutoUpdateOff", "jsonName": "autoUpdateOff", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

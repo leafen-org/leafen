@@ -270,7 +270,7 @@ func createInternalConnectionWebhook(event *core.RequestEvent) error {
 			return err
 		}
 		if count >= internalConnectionWebhooksMax {
-			return errInternalConnectionLimit
+			return refuse(internalConnectionRefused{errInternalConnectionLimit, "webhooksFull"}, "a connection has up to %d webhook subscriptions; delete one you no longer use first", internalConnectionWebhooksMax)
 		}
 		token, cipher, err := newNotionWebhookToken(txApp)
 		if err != nil {

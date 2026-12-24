@@ -12,7 +12,7 @@
 .header button { height: 28px; border-radius: 6px; padding: 0 8px; font-size: 14px; background: transparent; color: var(--text-gray-accent); white-space: nowrap; }
 .header button:hover, .header button:focus-visible { background: var(--bg-hover); }
 .buttons { display: flex; gap: 5px; }
-.buttons button:last-child { background: var(--accent-blue); color: var(--accent-blue-text); font-weight: 500; }
+.buttons button:last-child { background: var(--accent-blue-ground); color: var(--accent-blue-text); font-weight: 500; }
 .buttons button:disabled { opacity: .5; }
 .ratios { position: relative; }
 /* The ratio button: a 20px square-on-circle and a 16px chevron 2px apart, 8px in, in the secondary text colour. */

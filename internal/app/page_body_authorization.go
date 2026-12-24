@@ -41,6 +41,16 @@ func authorizePageBody(
 	return authorizePageBodyWithOwnedCopy(app, principalID, pageID, requirement, "")
 }
 
+// authorizePageHolding authorizes a role on a page for what stands in its
+// body — a database's layout, its templates, its properties' access — as
+// authorizePageBody does, whatever kind of page it is: past reading, a
+// database page's is its row page's and a template's its database's page's.
+// Asked of the page rule itself (authorizePageAccessRole), a database standing
+// in a database page or a template read as one nobody could change.
+func authorizePageHolding(app core.App, principalID, pageID string, minimum pageAccessRole) (pageAuthorization, error) {
+	return authorizePageBodyRoleWithOwnedCopy(app, principalID, pageID, minimum, "")
+}
+
 // pageBodyRefused says why authorizePageBody refused a page's body to a
 // person for want of permission, as every write to a page's body or a file
 // in it says it (page_write_refusal.go): busy, viewing only, in the trash, or
@@ -58,6 +68,12 @@ type blockMoveFenceMemoKey struct{ principalID, pageID, ownedCopyJobID string }
 func authorizePageBodyWithOwnedCopy(
 	app core.App, principalID, pageID string, requirement permissionRequirement, ownedCopyJobID string,
 ) (pageAuthorization, error) {
+	return authorizePageBodyRoleWithOwnedCopy(app, principalID, pageID, pageAccessRoleForWorkspaceRequirement(requirement), ownedCopyJobID)
+}
+
+func authorizePageBodyRoleWithOwnedCopy(
+	app core.App, principalID, pageID string, minimum pageAccessRole, ownedCopyJobID string,
+) (pageAuthorization, error) {
 	// One decision, its questions asked once (authorizePageAccessRoleWithOwnedCopy);
 	// within a read scope the page's move fence too, asked once for all the
 	// rows of a database an agent's answer names (2026-11-12: once a row).
@@ -69,26 +85,29 @@ func authorizePageBodyWithOwnedCopy(
 		return pageAuthorization{}, err
 	}
 	if fenced {
-		return pageAuthorization{}, permissionDenied()
+		// A held way back leaves the page open to read, as the decision below says (undo_hold_reading.go).
+		requirement := permissionWorkspaceWrite
+		if minimum <= pageAccessRoleView {
+			requirement = permissionWorkspaceRead
+		}
+		if closed, err := blockMoveHoldsClose(app, []string{pageID}, requirement); err != nil || closed {
+			return pageAuthorization{}, deniedUnless(err)
+		}
 	}
-	if requirement != permissionWorkspaceRead {
+	if minimum > pageAccessRoleView {
 		templatePage, err := isDatabaseTemplatePageID(app, pageID)
 		if err != nil {
 			return pageAuthorization{}, err
 		}
 		if templatePage {
-			return authorizeDatabaseTemplateBody(
-				app, principalID, pageID, pageAccessRoleForWorkspaceRequirement(requirement),
-			)
+			return authorizeDatabaseTemplateBody(app, principalID, pageID, minimum)
 		}
 		rowPage, err := isDatabaseRowPageRoom(app, pageID)
 		if err != nil {
 			return pageAuthorization{}, err
 		}
 		if rowPage {
-			authorization, err := authorizeDatabaseRowBodyAt(
-				app, principalID, pageID, pageAccessRoleForWorkspaceRequirement(requirement),
-			)
+			authorization, err := authorizeDatabaseRowBodyAt(app, principalID, pageID, minimum)
 			requestError := &graphRequestError{}
 			if errors.Is(err, errDatabaseRowPageNotFound) || errors.Is(err, errDatabaseRowPageInTrash) ||
 				errors.As(err, &requestError) {
@@ -97,7 +116,7 @@ func authorizePageBodyWithOwnedCopy(
 			return authorization, err
 		}
 	}
-	return authorizePageAccessRoleWithOwnedCopy(app, principalID, pageID, pageAccessRoleForWorkspaceRequirement(requirement), ownedCopyJobID)
+	return authorizePageAccessRoleWithOwnedCopy(app, principalID, pageID, minimum, ownedCopyJobID)
 }
 
 // authorizeDatabaseRowBodyAt admits body changes that need the given role

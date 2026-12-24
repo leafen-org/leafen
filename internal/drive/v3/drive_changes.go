@@ -78,7 +78,7 @@ func (api *API) updateDrive(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if row.role != "organizer" {
@@ -165,13 +165,13 @@ func (api *API) updateDrive(response http.ResponseWriter, request *http.Request,
 			}
 			return keepPicture(ctx, tx, id, picture, wanted.ThemeID != nil || wanted.ColorRgb != nil)
 		}); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
 	if wanted.Hidden != nil {
 		if err := setHidden(ctx, db, id, person.UserID, *wanted.Hidden); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -190,7 +190,7 @@ func (api *API) hideDrive(hidden bool) func(http.ResponseWriter, *http.Request, 
 			err = setHidden(request.Context(), api.store.DB(), id, person.UserID, hidden)
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		api.answerDrive(response, request, person, id)
@@ -198,8 +198,8 @@ func (api *API) hideDrive(hidden bool) func(http.ResponseWriter, *http.Request, 
 }
 
 // deleteDrive answers drives.delete: an organizer deletes an empty shared
-// drive (one with items needs them moved or deleted first, as Google asks).
-// It is kept, deleted, for the administrator to bring back.
+// drive (one with items needs them moved or deleted first). It is kept,
+// deleted, for the administrator to bring back.
 func (api *API) deleteDrive(response http.ResponseWriter, request *http.Request, person member) {
 	id := request.PathValue("driveId")
 	ctx := request.Context()
@@ -209,7 +209,7 @@ func (api *API) deleteDrive(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	if _, err := db.ExecContext(ctx, `UPDATE drives SET deleted_time = ? WHERE id = ?`, Now(), id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	_, _ = db.ExecContext(ctx, `INSERT INTO changes (change_type, drive_id, removed, time) VALUES ('drive', ?, 1, ?)`, id, Now())

@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "मजकूर",
-      "description": "फक्त साध्या मजकुराने लिहायला सुरुवात करा",
+      "description": "मजकुराचा सामान्य परिच्छेद लिहा",
       "placeholder": "ब्लॉक्स घालण्यासाठी / दाबा"
     },
     "child_page": {
       "label": "पृष्ठ",
-      "description": "या पृष्ठामध्ये उपपृष्ठ एम्बेड करा"
+      "description": "या पृष्ठाच्या आत नवे पृष्ठ सुरू करा"
     },
     "link_to_page": {
       "label": "पृष्ठाशी लिंक करा",
-      "description": "विद्यमान पृष्ठाला लिंक करा"
+      "description": "तुमच्याकडे आधीपासून असलेल्या पृष्ठाची लिंक द्या"
     },
     "heading_1": {
       "label": "शीर्षक 1",
-      "description": "मोठे विभाग शीर्षक",
+      "description": "पृष्ठाच्या मुख्य भागांसाठी",
       "placeholder": "शीर्षक 1"
     },
     "toggle_heading_1": {
       "label": "टॉगल शीर्षक 1",
-      "description": "मोठ्या शीर्षकाच्या आत कंटेंट लपवा",
+      "description": "त्याखालील मजकूर दुमडणारे स्तर 1 चे शीर्षक",
       "placeholder": "शीर्षक 1"
     },
     "heading_2": {
       "label": "शीर्षक 2",
-      "description": "मध्यम विभाग शीर्षक",
+      "description": "भागातील विभागांसाठी",
       "placeholder": "शीर्षक 2"
     },
     "toggle_heading_2": {
       "label": "टॉगल शीर्षक 2",
-      "description": "मध्यम शीर्षकाच्या आत कंटेंट लपवा",
+      "description": "त्याखालील मजकूर दुमडणारे स्तर 2 चे शीर्षक",
       "placeholder": "शीर्षक 2"
     },
     "heading_3": {
       "label": "शीर्षक 3",
-      "description": "लहान विभाग शीर्षक",
+      "description": "विभागातील विषयांसाठी",
       "placeholder": "शीर्षक 3"
     },
     "toggle_heading_3": {
       "label": "टॉगल शीर्षक 3",
-      "description": "लहान शीर्षकाच्या आत कंटेंट लपवा",
+      "description": "त्याखालील मजकूर दुमडणारे स्तर 3 चे शीर्षक",
       "placeholder": "शीर्षक 3"
     },
     "heading_4": {
       "label": "शीर्षक 4",
-      "description": "लहान विभाग शीर्षक",
+      "description": "विषयातील मुद्द्यांसाठी",
       "placeholder": "शीर्षक 4"
     },
     "toggle_heading_4": {
       "label": "टॉगल शीर्षक 4",
-      "description": "आणखी लहान शीर्षकाच्या आत कंटेंट लपवा",
+      "description": "त्याखालील मजकूर दुमडणारे स्तर 4 चे शीर्षक",
       "placeholder": "शीर्षक 4"
     },
     "to_do": {
-      "label": "करावयाच्या कामांची सूची",
-      "description": "करावयाच्या कामांच्या सूचीने कामांचा मागोवा घ्या",
+      "label": "कामांची सूची",
+      "description": "टिक करून पूर्ण करता येणारे आयटम",
       "placeholder": "काम"
     },
     "bulleted_list_item": {
       "label": "बुलेटेड सूची",
-      "description": "साधी बुलेटेड सूची तयार करा",
+      "description": "कोणत्याही क्रमाशिवाय आयटमची सूची",
       "placeholder": "सूची"
     },
     "numbered_list_item": {
       "label": "क्रमांकित सूची",
-      "description": "क्रमांकनासह सूची तयार करा",
+      "description": "स्वतःचे क्रमांकन करणारी सूची",
       "placeholder": "सूची"
     },
     "toggle": {
       "label": "टॉगल सूची",
-      "description": "टॉगलमध्ये सामग्री लपवता आणि दाखवता येते",
+      "description": "तपशील गरज पडेपर्यंत लपवून ठेवा",
       "placeholder": "टॉगल"
     },
     "quote": {
       "label": "अवतरण",
-      "description": "अवतरण जोडा",
+      "description": "एखाद्याचे शब्द वेगळे दाखवा",
       "placeholder": "रिकामे अवतरण"
     },
     "callout": {
       "label": "कॉलआउट",
-      "description": "लेखन ठळक करा",
+      "description": "रंगीत चौकटीत टीप ठेवा",
       "placeholder": "काहीतरी टाइप करा…"
     },
     "divider": {
       "label": "विभाजक",
-      "description": "ब्लॉक्सचे दृश्य विभाजन करा"
+      "description": "ब्लॉक्समध्ये एक रेषा काढा"
     },
     "code": {
       "label": "कोड",
-      "description": "कोड स्निपेट जोडा"
+      "description": "सिंटॅक्स हायलाइटिंगसह कोड दाखवा"
     },
     "equation": {
       "label": "ब्लॉक समीकरण",
-      "description": "स्वतंत्र गणितीय समीकरण दाखवा"
+      "description": "स्वतंत्र ओळीवर गणित मांडा"
     },
     "table_of_contents": {
       "label": "अनुक्रमणिका",
-      "description": "तुमच्या पृष्ठाची रूपरेषा दाखवा"
+      "description": "या पृष्ठावरील शीर्षकांची लिंक असलेली सूची दाखवा"
     },
     "synced_block": {
       "label": "सिंक केलेला ब्लॉक",
-      "description": "पृष्ठांमध्ये सामग्री सिंक करा"
+      "description": "तोच मजकूर अनेक ठिकाणी दाखवा"
     },
     "button": {
       "label": "बटण",
-      "description": "एका क्लिकवर सानुकूल ऑटोमेशन चालवा"
+      "description": "एका क्लिकमध्ये अनेक पायऱ्या चालवा"
     },
     "tab": {
       "label": "टॅब",
-      "description": "टॅबमध्ये सामग्री व्यवस्थित करा",
+      "description": "मजकूर टॅबमध्ये विभागा",
       "placeholder": "टॅब"
     },
     "breadcrumb": {
       "label": "ब्रेडक्रंब",
-      "description": "सध्याच्या पृष्ठाचे स्थान दाखवा"
+      "description": "हे पृष्ठ कोणत्या पृष्ठांखाली आहे ते दाखवा"
     },
     "action_copy_link": {
       "label": "ब्लॉकची लिंक कॉपी करा",
@@ -137,164 +137,164 @@
     },
     "simple_table": {
       "label": "तक्ता",
-      "description": "तुमच्या पृष्ठावर साधा तक्ता स्वरूपातील सामग्री जोडा"
+      "description": "डेटाबेसशिवाय मजकुराच्या पंक्ती आणि स्तंभ"
     },
     "column_list_2": {
       "label": "2 स्तंभ",
-      "description": "ब्लॉक्सचे 2 स्तंभ तयार करा"
+      "description": "ब्लॉक्स 2 स्तंभांत मांडा"
     },
     "column_list_3": {
       "label": "3 स्तंभ",
-      "description": "ब्लॉक्सचे 3 स्तंभ तयार करा"
+      "description": "ब्लॉक्स 3 स्तंभांत मांडा"
     },
     "column_list_4": {
       "label": "4 स्तंभ",
-      "description": "ब्लॉक्सचे 4 स्तंभ तयार करा"
+      "description": "ब्लॉक्स 4 स्तंभांत मांडा"
     },
     "column_list_5": {
       "label": "5 स्तंभ",
-      "description": "ब्लॉक्सचे 5 स्तंभ तयार करा"
+      "description": "ब्लॉक्स 5 स्तंभांत मांडा"
     },
     "code_mermaid": {
       "label": "कोड - Mermaid",
-      "description": "कोड लिहून आकृती तयार करा"
+      "description": "Mermaid कोडमधून आकृती काढा"
     },
     "image": {
       "label": "प्रतिमा",
-      "description": "अपलोड करा किंवा लिंकने एम्बेड करा"
+      "description": "तुमच्या डिव्हाइसमधून किंवा लिंकद्वारे चित्र जोडा"
     },
     "video": {
       "label": "व्हिडिओ",
-      "description": "YouTube, Vimeo वरून एम्बेड करा…"
+      "description": "अपलोड केलेला व्हिडिओ किंवा YouTube लिंक चालवा"
     },
     "audio": {
       "label": "ऑडिओ",
-      "description": "SoundCloud, Spotify वरून एम्बेड करा…"
+      "description": "अपलोड केलेली ध्वनी फाइल किंवा Spotify लिंक चालवा"
     },
     "bookmark": {
       "label": "वेब बुकमार्क",
-      "description": "लिंक दृश्य बुकमार्क म्हणून जतन करा"
+      "description": "लिंक पूर्वावलोकनासह कार्ड म्हणून दाखवा"
     },
     "embed": {
       "label": "एम्बेड",
-      "description": "PDF, Google Maps आणि इतरांसाठी"
+      "description": "दुसऱ्या साइटचा मजकूर पृष्ठावर दाखवा"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML फाइल अपलोड करा किंवा लिंक करा"
+      "description": "तुम्ही अपलोड केलेली किंवा लिंक दिलेली HTML फाइल दाखवा"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc, Google Sheet एम्बेड करा…"
+      "description": "Google Drive मधील फाइल दाखवा"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google Maps नकाशा एम्बेड करा"
+      "description": "Google Maps वर ठिकाण दाखवा"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma फाइल एम्बेड करा"
+      "description": "Figma डिझाइन दाखवा"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro बोर्ड एम्बेड करा"
+      "description": "पृष्ठावर Miro बोर्ड दाखवा"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw व्हाइटबोर्ड एम्बेड करा"
+      "description": "Excalidraw रेखाचित्र दाखवा"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom रेकॉर्डिंग एम्बेड करा"
+      "description": "Loom व्हिडिओ चालवा"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform एम्बेड करा"
+      "description": "लोकांना येथे Typeform भरू द्या"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen एम्बेड करा"
+      "description": "पृष्ठावर CodePen चालवा"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "repl एम्बेड करा"
+      "description": "Replit प्रकल्प दाखवा"
     },
     "file": {
       "label": "फाइल",
       "insertLabel": "फाइल",
-      "description": "लिंकसह अपलोड करा किंवा एम्बेड करा"
+      "description": "तुमच्या डिव्हाइसवरून किंवा लिंकद्वारे फाइल जोडा"
     },
     "child_database": {
-      "label": "डेटाबेस - संपूर्ण पृष्ठ",
-      "description": "नवीन डेटाबेस उपपृष्ठ म्हणून जोडा"
+      "label": "पूर्ण-पृष्ठ डेटाबेस",
+      "description": "स्वतंत्र पृष्ठावर डेटाबेस सुरू करा"
     },
     "inline_database": {
-      "label": "डेटाबेस - इनलाइन",
-      "description": "या पृष्ठातच नवीन डेटाबेस जोडा."
+      "label": "इनलाइन डेटाबेस",
+      "description": "या पृष्ठातच नवीन डेटाबेस जोडा"
     },
     "inline_database_table": {
-      "label": "टेबल दृश्य",
-      "description": "नवीन डेटा स्रोताचे किंवा तुमच्याकडे आधीच असलेल्या स्रोताचे टेबल दृश्य."
+      "label": "तक्ता दृश्य",
+      "description": "नवीन किंवा तुमच्याकडे आधीच असलेल्या डेटा स्रोताचे तक्ता दृश्य"
     },
     "inline_database_board": {
       "label": "बोर्ड दृश्य",
-      "description": "डेटाबेसचे कानबान बोर्ड दृश्य तयार करा"
+      "description": "स्तंभांमध्ये हलवता येणारी कार्डे म्हणून पृष्ठे पहा"
     },
     "inline_database_list": {
       "label": "सूची दृश्य",
-      "description": "डेटाबेसचे सूची दृश्य तयार करा"
+      "description": "पृष्ठे एका साध्या सूचीत पहा"
     },
     "inline_database_timeline": {
       "label": "टाइमलाइन दृश्य",
-      "description": "डेटाबेसचे टाइमलाइन दृश्य तयार करा"
+      "description": "सुरुवातीपासून शेवटच्या तारखेपर्यंत पट्ट्यांमध्ये पृष्ठे पहा"
     },
     "inline_database_calendar": {
       "label": "कॅलेंडर दृश्य",
-      "description": "डेटाबेसचे कॅलेंडर दृश्य तयार करा"
+      "description": "तारखेनुसार पृष्ठे कॅलेंडरवर पहा"
     },
     "inline_database_gallery": {
       "label": "गॅलरी दृश्य",
-      "description": "डेटाबेसचे गॅलरी दृश्य तयार करा"
+      "description": "चित्रांसह कार्डे म्हणून पृष्ठे पहा"
     },
     "inline_database_feed": {
       "label": "फीड दृश्य",
-      "description": "डेटाबेसचे फीड दृश्य तयार करा"
+      "description": "पृष्ठे एकामागून एक वाचा"
     },
     "inline_database_dashboard": {
       "label": "डॅशबोर्ड दृश्य",
-      "description": "डेटाबेसचे डॅशबोर्ड दृश्य तयार करा"
+      "description": "अनेक चार्ट आणि दृश्ये एका स्क्रीनवर ठेवा"
     },
     "inline_database_map": {
       "label": "नकाशा दृश्य",
-      "description": "डेटाबेसचे नकाशा दृश्य तयार करा"
+      "description": "ठिकाणानुसार पृष्ठे नकाशावर पहा"
     },
     "chart_bar": {
       "label": "उभा बार चार्ट",
-      "description": "डेटाबेस मूल्ये उभ्या पट्ट्यांमध्ये दाखवा."
+      "description": "डेटाबेस मूल्ये उभ्या पट्ट्यांमध्ये दाखवा"
     },
     "chart_horizontal_bar": {
       "label": "आडवा बार चार्ट",
-      "description": "डेटाबेस मूल्ये आडव्या पट्ट्यांमध्ये दाखवा."
+      "description": "डेटाबेस मूल्ये आडव्या पट्ट्यांमध्ये दाखवा"
     },
     "chart_line": {
       "label": "रेखा चार्ट",
-      "description": "डेटाबेसवरून लाइन चार्ट तयार करा"
+      "description": "डेटाबेस मूल्ये एका रेषेत दाखवा"
     },
     "chart_donut": {
       "label": "डोनट चार्ट",
-      "description": "डेटाबेसवरून डोनट चार्ट तयार करा"
+      "description": "एकूण कसे भागांत विभागले जाते ते वलय म्हणून दाखवा"
     },
     "chart_number": {
       "label": "संख्या चार्ट",
-      "description": "डेटाबेसवरून संख्या चार्ट तयार करा"
+      "description": "मोजणी, एकूण किंवा सरासरी एका संख्येत दाखवा"
     },
     "inline_database_form": {
       "label": "फॉर्म",
-      "description": "सुरुवातीपासून फॉर्म तयार करा"
+      "description": "डेटाबेसमध्ये उत्तरे गोळा करा"
     },
     "inline_database_linked": {
       "label": "डेटा स्रोताचे लिंक केलेले दृश्य",
-      "description": "तुमच्याकडे आधीच असलेला डेटा स्रोत या पृष्ठावर दाखवा."
+      "description": "तुमच्याकडे आधीच असलेला डेटा स्रोत या पृष्ठावर दाखवा"
     },
     "color_default": {
       "label": "डीफॉल्ट मजकूर",
@@ -309,7 +309,7 @@
       "description": ""
     },
     "color_orange": {
-      "label": "नारिंगी मजकूर",
+      "label": "नारंगी मजकूर",
       "description": ""
     },
     "color_yellow": {
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF एम्बेड करा"
+      "description": "पृष्ठावरच PDF वाचा"
     },
     "inline_person": {
       "label": "व्यक्तीचा उल्लेख करा",
-      "description": "एखाद्याला पिंग करा जेणेकरून त्यांना सूचना मिळेल"
+      "description": "एखाद्याचा उल्लेख करा जेणेकरून त्यांना सूचना मिळेल"
     },
     "inline_page": {
       "label": "पृष्ठ किंवा डेटा स्रोताचा उल्लेख करा",
       "description": "तुमच्या मजकुरात पृष्ठ किंवा डेटा स्रोताची लिंक टाका"
     },
     "inline_date": {
-      "label": "तारीख किंवा स्मरणपत्र",
-      "description": "मजकुरात तारीख किंवा स्मरणपत्र समाविष्ट करा"
+      "label": "तारीख किंवा रिमाइंडर",
+      "description": "हवे असल्यास रिमाइंडरसह तारीख जोडा"
     },
     "inline_emoji": {
       "label": "इमोजी",
@@ -398,10 +398,10 @@
     },
     "inline_equation": {
       "label": "इनलाइन समीकरण",
-      "description": "मजकुरात गणितीय चिन्हे घाला"
+      "description": "वाक्यात गणित मांडा"
     },
     "turn_into": {
-      "label": "मध्ये रूपांतरित करा",
+      "label": "यामध्ये बदला",
       "description": ""
     },
     "import_csv": {
@@ -410,7 +410,7 @@
     },
     "import_markdown": {
       "label": "मजकूर आणि Markdown",
-      "description": "मजकूर आणि Markdown फाइलींचे Leafen पृष्ठांमध्ये रूपांतर करा"
+      "description": "मजकूर आणि Markdown फाइल्स Leafen पृष्ठांमध्ये बदला"
     },
     "import_word": {
       "label": "Word",

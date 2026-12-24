@@ -2,17 +2,15 @@
   "searchActions": "Amallarni qidirish…",
   "searchPageActions": "Amallarni qidirish…",
   "noResults": "Natija yo‘q",
-  "themeAndLayout": "Ko‘rinish va joylashuv",
+  "themeAndLayout": "Ko‘rinish va maket",
   "more": "Ko‘proq",
   "sections": {
     "page": "Sahifa",
     "fontStyle": "Shrift uslubi",
-    "theme": "Ko‘rinish",
+    "theme": "Tashqi ko‘rinish",
     "style": "Uslub"
   },
   "aria": {
-    "closeDatabaseRowActions": "Ma’lumotlar bazasi qatori amallarini yopish",
-    "closePageActions": "Sahifa amallarini yopish",
     "databaseRowActionsFor": "{{title}} uchun ma’lumotlar bazasi qatori amallari",
     "pageActionsFor": "{{title}} uchun sahifa amallari",
     "pageFont": "Sahifa shrifti"
@@ -24,14 +22,14 @@
     "unfavorite": "Sevimlilardan olib tashlash",
     "editIcon": "Belgini tahrirlash",
     "editProperties": "Xususiyatlarni tahrirlash",
-    "openIn": "Ochish joyi",
+    "openIn": "Ochish usuli",
     "newTab": "Yangi varaq",
     "openInNewTab": "Yangi varaqda ochish",
     "openInSidePeek": "Yon ko‘rinishda ochish",
     "copyLink": "Havolani nusxalash",
     "copyAllLinks": "Barcha havolalarni nusxalash",
-    "duplicate": "Nusxalash",
-    "moveTo": "Ko‘chirish joyi",
+    "duplicate": "Nusxa yaratish",
+    "moveTo": "Ko‘chirish",
     "moveToTrash": "Savatga ko‘chirish",
     "rename": "Nomini o‘zgartirish",
     "import": "Import qilish",
@@ -43,33 +41,32 @@
     "archive": "Arxivlash",
     "unarchive": "Arxivdan chiqarish",
     "export": "Eksport qilish",
-    "duplicateWithContent": "Mazmuni bilan nusxalash",
-    "duplicateWithoutContent": "Mazmunsiz nusxalash",
-    "duplicateToPrivate": "Shaxsiyga nusxalash",
+    "duplicateWithContent": "Kontenti bilan nusxa yaratish",
+    "duplicateWithoutContent": "Kontentsiz nusxa yaratish",
+    "duplicateToPrivate": "Shaxsiyga nusxa yaratish",
     "unlockForMe": "Men uchun qulfni ochish",
-    "lockForMeAgain": "Men uchun yana qulflash",
-    "suggestEdits": "Tahrirlarni taklif qilish",
+    "suggestEdits": "Tahrir taklifi kiritish",
     "stopSuggesting": "To‘xtatish",
     "connections": "Ulanishlar",
     "copyContents": "Sahifa mazmunini nusxalash",
     "pageLock": "Sahifani qulflash",
-    "wikiLock": "Wikini qulflash",
+    "wikiLock": "Vikini qulflash",
     "databaseLock": "Ma’lumotlar bazasini qulflash",
     "viewLock": "Ko‘rinishlarni qulflash",
-    "customizeLayout": "Tartibni sozlash",
-    "presentationMode": "Taqdimot",
+    "customizeLayout": "Maketni sozlash",
+    "presentationMode": "Taqdimot qilish",
     "beta": "Beta",
-    "readLog": "Ko‘rishlar jurnali",
+    "readLog": "O‘qish jurnali",
     "send": "Yuborish"
   },
   "dimmed": {
     "copyContents": "To‘liq ruxsatga ega bo‘lmagan mehmon bu sahifa mazmunidan nusxa ko‘chira olmaydi.",
     "export": "To‘liq ruxsatga ega bo‘lmagan mehmon bu sahifani eksport qila olmaydi.",
-    "copyContentsOff": "Tashkilotingiz yoki bu sahifaning jamoa maydoni eksportni o‘chirib qo‘ygan, shuning uchun uning mazmunini ham nusxalab bo‘lmaydi.",
-    "exportsOff": "Eksportlar tashkilotingiz yoki bu sahifaning jamoa maydoni tomonidan o‘chirilgan.",
+    "copyContentsOff": "Eksportni tashkilotingiz yoki bu sahifaning jamoa maydoni o‘chirib qo‘ygan, shuning uchun uning mazmunini ham nusxalab bo‘lmaydi.",
+    "exportsOff": "Eksportni tashkilotingiz yoki bu sahifaning jamoa maydoni o‘chirib qo‘ygan.",
     "move": "Bu sahifani ko‘chirish uchun unga to‘liq ruxsat kerak.",
     "moveAbove": "Bu sahifani ko‘chirish uchun undan yuqoridagi sahifani tahrirlash huquqi kerak.",
-    "trash": "Bu sahifani axlat qutisiga ko‘chirish uchun yuqoridagi sahifani tahrirlash ruxsati kerak."
+    "trash": "Bu sahifani savatga ko‘chirish uchun undan yuqoridagi sahifani tahrirlash ruxsati kerak."
   },
   "customize": {
     "pageComments": "Sahifa muhokamalari",
@@ -94,15 +91,15 @@
   },
   "toast": {
     "subscribedAllComments": "Barcha izohlarga obuna bo‘ldingiz",
-    "subscribedRepliesAndMentions": "Javoblar va @eslatmalarga obuna bo‘ldingiz",
+    "subscribedRepliesAndMentions": "Javoblar va @tilga olishlarga obuna bo‘ldingiz",
     "copiedLink": "Sahifa havolasi buferga nusxalandi",
     "couldntChangeIcon": "Belgini o‘zgartirib bo‘lmadi",
     "couldntChangeCover": "Muqovani o‘zgartirib bo‘lmadi",
     "couldntChangePageStyle": "Sahifa uslubini o‘zgartirib bo‘lmadi",
     "couldntCopyLink": "Havolani nusxalab bo‘lmadi",
     "couldntUpdateFavorites": "Sevimlilarni yangilab bo‘lmadi",
-    "couldntDuplicatePage": "Sahifani nusxalab bo‘lmadi",
-    "cantDuplicateIntoLockedPage": "Qulflangan sahifaga nusxalab bo‘lmaydi",
+    "couldntDuplicatePage": "Sahifadan nusxa yaratib bo‘lmadi",
+    "cantDuplicateIntoLockedPage": "Qulflangan sahifada nusxa yaratib bo‘lmaydi",
     "movedToTrash": "Savatga ko‘chirildi",
     "couldntRestorePage": "Sahifani tiklab bo‘lmadi",
     "couldntMoveToTrash": "Savatga ko‘chirib bo‘lmadi",
@@ -121,7 +118,7 @@
     "copiedContents": "Sahifa mazmuni nusxalandi",
     "couldntCopyContents": "Sahifa mazmunini nusxalab bo‘lmadi",
     "nothingToCopy": "Bu sahifada nusxalash uchun hech narsa yo‘q",
-    "alreadyDuplicatingPage": "Bu sahifa allaqachon nusxalanmoqda. Nusxa tayyor bo‘lgach, yon panelda paydo bo‘ladi.",
+    "alreadyDuplicatingPage": "Bu sahifadan allaqachon nusxa yaratilmoqda. Nusxa tayyor bo‘lgach, yon panelda paydo bo‘ladi.",
     "couldntConvertToTeamspace": "Sahifani jamoa maydoniga aylantirib bo‘lmadi"
   },
   "leaveKeepsFullAccess": {
@@ -131,11 +128,11 @@
   "notify": {
     "label": "Menga xabar berish",
     "allComments": "Barcha izohlar",
-    "repliesAndMentions": "Javoblar va @eslatmalar",
+    "repliesAndMentions": "Javoblar va @tilga olishlar",
     "allUpdates": "Barcha yangilanishlar",
     "shortAll": "Izohlar",
     "shortAllUpdates": "Barchasi",
-    "shortMentions": "Eslatmalar",
+    "shortMentions": "Tilga olishlar",
     "allUpdatesHint": "Barcha izohlar va xususiyatlar o‘zgarishi",
     "importantUpdates": "Muhim yangilanishlar",
     "shortImportant": "Muhim",
@@ -143,20 +140,18 @@
     "loadFailed": "Yuklab bo‘lmadi"
   },
   "moveConfirm": {
-    "title": "Ko‘chirishni tasdiqlash",
     "body": "Bu qiymatlarni {{title}}ga ko‘chirib bo‘lmaydi va ular o‘chiriladi:",
-    "confirm": "Baribir ko‘chirish",
-    "cancel": "Bekor qilish",
-    "checkFailed": "Ko‘chirishni tekshirib bo‘lmadi"
+    "staysGone": "Ko‘chirish bekor qilinsa ham, bular qaytmaydi: {{names}}.",
+    "confirm": "Baribir ko‘chirish"
   },
   "moveSearch": "Sahifalar va ma’lumotlar bazalarini qidirish",
   "moveTopLevel": "Ish maydoni ildizi",
   "developer": {
     "label": "Dasturchi",
-    "copyPageId": "Sahifa ID nusxalash",
-    "toggleBar": "Dasturchi panelini almashtirish",
-    "copiedPageId": "Sahifa ID nusxalandi",
-    "couldntCopyPageId": "Sahifa ID’sini nusxalab bo‘lmadi"
+    "copyPageId": "Sahifa IDsini nusxalash",
+    "toggleBar": "Dasturchi panelini ko‘rsatish/yashirish",
+    "copiedPageId": "Sahifa IDsi nusxalandi",
+    "couldntCopyPageId": "Sahifa IDsini nusxalab bo‘lmadi"
   },
   "connections": {
     "empty": "Mehmon sifatida hech qanday ilova o‘rnatilmagan. Ilova so‘rov yuborsa, ish maydoni egasi ilovalarni o‘rnatishi mumkin.",
@@ -178,11 +173,11 @@
     "capabilities": "Imkoniyatlar",
     "disconnect": "Ulanishni uzish",
     "removeTitle": "{{name}}ni olib tashlash",
-    "removeDetail": "{{name}}ning bu sahifa bilan ulanishi uziladi. Davom etasizmi?",
-    "removeConfirm": "Tasdiqlash",
+    "removeDetail": "{{name}} bu sahifadan uziladi.",
+    "removeConfirm": "Uzish",
     "added": "{{name}} endi bu sahifaga va uning ostidagi sahifalarga ulanadi.",
-    "unlinkInheritedTitle": "{{name}}ning ulanishi uzilsin va ota sahifaning ulashish sozlamalariga ergashish to‘xtatilsinmi?",
-    "unlinkInheritedDetail": "Bu sahifa ota sahifaning ulashish sozlamalariga ergashishni to‘xtatadi va o‘z sozlamalarini saqlaydi. Administrator keyinroq ota sahifa sozlamalarini qaytarishi mumkin.",
+    "unlinkInheritedTitle": "{{name}}ning ulanishi uzilsin va yuqori sahifaning ulashish sozlamalariga ergashish to‘xtatilsinmi?",
+    "unlinkInheritedDetail": "Bu sahifa yuqori sahifaning ulashish sozlamalariga ergashishni to‘xtatadi va o‘z sozlamalarini saqlaydi. Administrator keyinroq yuqori sahifa sozlamalarini qaytarishi mumkin.",
     "unlinkInheritedConfirm": "Uzish va ajratish",
     "capability": {
       "read_content": {
@@ -211,10 +206,10 @@
     "openBeside": "{{app}} ilovasini sahifa yonida ochish"
   },
   "trashDatabase": {
-    "title": "Ma’lumotlar bazasini savatga o‘tkazilsinmi?",
-    "detail": "Barcha sahifalar savatga o‘tkaziladi",
-    "detailSources_one": "Uning {{count}} ta ma’lumot manbasi undagi barcha sahifalar bilan birga Savatga ko‘chiriladi",
-    "detailSources_other": "Uning {{count}} ta ma’lumot manbasi ulardagi barcha sahifalar bilan birga Savatga ko‘chiriladi",
+    "title": "Ma’lumotlar bazasi savatga ko‘chirilsinmi?",
+    "detail": "Barcha sahifalar savatga ko‘chiriladi",
+    "detailSources_one": "Uning {{count}} ta ma’lumotlar manbasi undagi barcha sahifalar bilan birga savatga ko‘chiriladi",
+    "detailSources_other": "Uning {{count}} ta ma’lumotlar manbasi ulardagi barcha sahifalar bilan birga savatga ko‘chiriladi",
     "restore": "Tiklash",
     "sprintsTitle": "{{name}} o‘chirilsinmi?",
     "sprintsDetail": "{{name}} sprintlari ulangan. Ularni qoldirish ajratilgandan keyin muammolarga olib kelishi mumkin.",
@@ -222,13 +217,13 @@
     "sprintsBoth": "{{name}} sprintlarini ham o‘chirish"
   },
   "trashRows": {
-    "titleOne": "Bu elementni Savatga ko‘chirilsinmi?",
-    "titleMany": "Bu elementlarni Savatga ko‘chirilsinmi?",
-    "detailOne_one": "Uning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
-    "detailOne_other": "Uning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
-    "detailMany_one": "Ularning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
-    "detailMany_other": "Ularning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
-    "detailUncounted": "Uning ostidagi pastki elementlar ham Savatga ko‘chiriladi"
+    "titleOne": "Bu element Savatga ko‘chirilsinmi?",
+    "titleMany": "Bu elementlar Savatga ko‘chirilsinmi?",
+    "detailOne_one": "Uning ostidagi {{count}} ta quyi element ham Savatga ko‘chiriladi",
+    "detailOne_other": "Uning ostidagi {{count}} ta quyi element ham Savatga ko‘chiriladi",
+    "detailMany_one": "Ularning ostidagi {{count}} ta quyi element ham Savatga ko‘chiriladi",
+    "detailMany_other": "Ularning ostidagi {{count}} ta quyi element ham Savatga ko‘chiriladi",
+    "detailUncounted": "Uning ostidagi quyi elementlar ham Savatga ko‘chiriladi"
   },
   "phone": {
     "page": "Sahifa",
@@ -240,8 +235,8 @@
   "convert": {
     "teamspace": "Jamoa maydoni",
     "teamspaceNote": "O‘z a’zolari va kirish huquqiga ega maydon",
-    "wiki": "Wiki",
-    "question": "Bu sahifani jamoa maydoniga aylantiramizmi?",
-    "detail": "Bu sahifa, uning quyi sahifalari va u bilan bo‘lishilgan a’zolar yangi jamoa maydoniga ko‘chadi."
+    "wiki": "Viki",
+    "question": "Bu sahifa jamoa maydoniga aylantirilsinmi?",
+    "detail": "Sahifa, uning ichki sahifalari va u ulashilgan a’zolar yangi jamoa maydoniga ko‘chadi."
   }
 }

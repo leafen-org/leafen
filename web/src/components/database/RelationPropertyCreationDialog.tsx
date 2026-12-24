@@ -196,7 +196,7 @@ export function RelationPropertyCreationDialog({
       }),
     ].slice(0, context.bounds.maxDatabases);
     return prepareRelationDatabases(
-      merged.map((database) => ({ ...database, title: dataSourceDisplayTitle(database.title, database.sourceTitles?.length ?? 1), // untitled: relationDatabaseSearch
+      merged.map((database) => ({ ...database, title: dataSourceDisplayTitle(database, database.sourceTitles?.length ?? 1), // untitled: relationDatabaseSearch
         place: databaseSourcePlace(database.pageId, pagesById, database.sourceTitles, database.databaseTitle) ?? (database.where ? [database.where] : []) })),
       context.bounds,
     );
@@ -218,7 +218,7 @@ export function RelationPropertyCreationDialog({
   const sourceDatabase = databases.find((database) => database.id === databaseId);
   const pairTip = t(self ? "propertyTypeConfig:relatedPropertyTip" : "propertyTypeConfig:twoWayRelationTip");
   const reciprocalDefault = targetDatabase?.id === databaseId && sourceDatabase
-    ? t("propertyTypeConfig:relatedBackName", { name: pageNames.title(sourceDatabase) })
+    ? t("propertyTypeConfig:relatedBackName", { name: pageNames.title(sourceDatabase), copied: true })
     : sourceDatabase ? pageNames.title(sourceDatabase) : "";
 
   useEffect(() => {
@@ -239,7 +239,7 @@ export function RelationPropertyCreationDialog({
   // "관계된 {database}".
   function relatedName(target: RelationDatabaseOption) {
     const name = pageNames.title({ title: target.title, kind: "database" });
-    if (target.id === databaseId) return t("propertyTypeConfig:relatedName", { name });
+    if (target.id === databaseId) return t("propertyTypeConfig:relatedName", { name, copied: true });
     return target.mark?.iconType === "emoji" ? `${target.mark.icon} ${name}` : name;
   }
 

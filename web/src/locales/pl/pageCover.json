@@ -4,7 +4,7 @@
     "reposition": "Zmień pozycję",
     "remove": "Usuń",
     "uploadFile": "Prześlij plik",
-    "uploading": "Przesyłanie...",
+    "uploading": "Przesyłanie…",
     "submit": "Zatwierdź",
     "savePosition": "Zapisz pozycję"
   },
@@ -50,7 +50,7 @@
     "changeCoverDialog": "Zmień okładkę",
     "coverSource": "Źródło okładki",
     "uploadFromDevice": "Prześlij obraz okładki z tego urządzenia",
-    "uploadingFile": "Przesyłanie {{fileName}}",
+    "uploadingFile": "Przesyłanie pliku „{{fileName}}”",
     "coverImageLink": "Link do obrazu okładki",
     "downloadCoverImage": "Pobierz obraz okładki"
   },
@@ -93,13 +93,13 @@
   },
   "unsplash": {
     "search": "Szukaj obrazu…",
-    "select": "Wybierz zdjęcie autorstwa {{author}}: {{description}}",
+    "select": "Wybierz zdjęcie ({{author}}): {{description}}",
     "loading": "Wczytywanie zdjęć…",
     "applying": "Stosowanie okładki…",
     "empty": "Nie znaleziono obrazów. Spróbuj innego wyszukiwania.",
     "error": "Nie udało się wczytać zdjęć. Spróbuj ponownie.",
     "rateLimited": "Osiągnięto limit wyszukiwania obrazów. Spróbuj ponownie później.",
-    "retry": "Ponów",
+    "retry": "Spróbuj ponownie",
     "more": "Wczytaj więcej",
     "previous": "Poprzednie zdjęcia"
   },

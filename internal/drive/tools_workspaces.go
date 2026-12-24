@@ -12,8 +12,7 @@ import (
 )
 
 // workspaceTools are the drive's tools on a person's own ground: workspaces
-// (groups of files, as Google's), their drive settings and the storage
-// their files take.
+// (groups of files), their drive settings and the storage their files take.
 func workspaceTools() []agenttools.Tool {
 	workspaceOf := func(arguments json.RawMessage) (string, error) {
 		var in struct{ WorkspaceID string }

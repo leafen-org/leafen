@@ -3,6 +3,7 @@ import { throwInvalidContentGraphContinuation } from "@/api";
 import { request } from "@/apiTransport";
 import { graphWireBounds, materializeContentGraph, type ContentGraph, type GraphReadResponse } from "@/contentGraph";
 import { databasePreviewAgain } from "@/components/editor/pagePreviews";
+import { databaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import { collectContentGraphPages } from "@/lib/contentGraphCollection";
 import type { Session } from "@/types";
 
@@ -14,7 +15,8 @@ import type { Session } from "@/types";
  * page's graph leaves it out; read asked for it (trashedDatabase=, the
  * server's content_graph_trashed_database.go), it comes beside the page's own,
  * its block marked trashedAlone and its sources in the trash, which the page
- * draws read only. Who sent it there and when is its preview's
+ * draws read only, with its tabs of other databases' sources, those a reader
+ * opens with their rows (content_graph_trashed_links.go). Who sent it there and when is its preview's
  * (mention_trash_mark.go), for its banner.
  */
 export type TrashedDatabaseAlone = {
@@ -69,16 +71,19 @@ function trashedDatabaseOf(graph: ContentGraph, blockId: string): ContentGraph |
   const block = graph.blocks.find((candidate) => candidate.id === blockId && candidate.content.trashedAlone === true);
   if (!block) return null;
   const containers = graph.databaseContainers.filter((container) => container.id === blockId || container.blockId === blockId);
-  const sources = new Set(graph.dataSources.filter((source) => source.sourceInTrash === true).map((source) => source.id));
-  const own = new Set([String(block.content.dataSourceId ?? ""), ...containers.flatMap((container) => container.dataSourceIds)]
-    .filter((id) => sources.has(id)));
+  const members = databaseBlockMembers(block);
+  const inTrash = new Set(graph.dataSources.filter((source) => source.sourceInTrash === true).map((source) => source.id));
+  const linked = members.linked.map((member) => member.dataSourceId);
+  const own = new Set([...members.own, ...containers.flatMap((container) => container.dataSourceIds)]
+    .filter((id) => inTrash.has(id) && !linked.includes(id)));
+  const shown = new Set([...own, ...linked]);
   return {
     blocks: [block],
     databaseContainers: containers,
-    dataSources: graph.dataSources.filter((source) => own.has(source.id)),
+    dataSources: graph.dataSources.filter((source) => shown.has(source.id)),
     views: graph.views.filter((view) => view.containerId === blockId || own.has(view.dataSourceId)),
-    properties: graph.properties.filter((property) => own.has(property.dataSourceId)),
-    rows: graph.rows.filter((row) => own.has(row.dataSourceId)),
+    properties: graph.properties.filter((property) => shown.has(property.dataSourceId)),
+    rows: graph.rows.filter((row) => shown.has(row.dataSourceId)),
   };
 }
 

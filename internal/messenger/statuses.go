@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -13,24 +14,34 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Statuses, as Slack's: one set now goes through users.profile.set, with
-// pause_notifications pausing the person's notifications as long as it
-// lasts; one that begins later is kept (users.scheduledStatus.set, .list,
-// .delete — Slack's own screens do this with a method it doesn't publish)
-// and put on as its time comes; one that ran out is taken off, and either
-// way the workspace hears it (user_change). team.prefs.get answers the
-// statuses a workspace suggests (custom_status_presets).
+// Statuses: one set now goes through users.profile.set, with
+// pause_notifications pausing the person's notifications as long as it lasts;
+// one that begins later is kept (users.scheduledStatus.set, .list, .delete —
+// the Web API has no method for it) and put on as its time comes; one that ran
+// out is taken off, and either way the workspace hears it (user_change).
+// team.prefs.get answers the statuses a workspace suggests
+// (custom_status_presets).
 func (w *web) registerStatuses(api *slackapi.API) {
-	api.Handle("users.scheduledStatus.set", changing(w.scheduledStatusSet))
-	api.Handle("users.scheduledStatus.list", reading(w.scheduledStatusList))
-	api.Handle("users.scheduledStatus.delete", changing(w.scheduledStatusDelete))
-	api.Handle("team.prefs.get", reading(w.teamPrefsGet))
+	api.Handle(usersScheduledStatusSetMethod, changing(w.scheduledStatusSet))
+	api.Handle(usersScheduledStatusListMethod, reading(w.scheduledStatusList))
+	api.Handle(usersScheduledStatusDeleteMethod, changing(w.scheduledStatusDelete))
+	api.Handle(teamPrefsGetMethod, reading(w.teamPrefsGet))
 	api.Handle("admin.customize.set", changing(w.customizeSet))
 }
 
-// statusPresets are the statuses Slack suggests: the emoji, the words, the
-// words it calls it by (status_text_canonical), and how long it lasts.
+// statusPresets are the statuses a new workspace suggests: the emoji, the
+// words, the words it is called by (status_text_canonical), by which each
+// person reads it in their own language, and how long it lasts.
 var statusPresets = [][4]string{
+	{":date:", "Meeting now", "Meeting now", "one_hour"},
+	{":car:", "On the way", "On the way", "thirty_minutes"},
+	{":house:", "Working from home", "Working from home", "all_day"},
+	{":beach_with_umbrella:", "On vacation", "On vacation", "no_expiration"},
+	{":pill:", "Sick day", "Sick day", "all_day"},
+}
+
+// earlierStatusPresets are those of a workspace made before (FirstLists).
+var earlierStatusPresets = [][4]string{
 	{":spiral_calendar_pad:", "In a meeting", "In a meeting", "one_hour"},
 	{":bus:", "Commuting", "Commuting", "thirty_minutes"},
 	{":face_with_thermometer:", "Out sick", "Out sick", "all_day"},
@@ -38,7 +49,7 @@ var statusPresets = [][4]string{
 	{":house_with_garden:", "Working remotely", "Working remotely", "all_day"},
 }
 
-// plainStatusEmoji is the emoji of a status given words only, as Slack's.
+// plainStatusEmoji is the emoji of a status given words only.
 const plainStatusEmoji = ":speech_balloon:"
 
 // pausedForGood is the end of a pause that lasts until it is ended.
@@ -47,7 +58,7 @@ const pausedForGood = 253370764800
 // canonicalStatus is the suggestion a status says it was taken from, "" for
 // one that isn't a suggestion.
 func canonicalStatus(name string) string {
-	for _, preset := range statusPresets {
+	for _, preset := range slices.Concat(statusPresets, earlierStatusPresets) {
 		if preset[2] == name {
 			return name
 		}
@@ -58,9 +69,9 @@ func canonicalStatus(name string) string {
 	return ""
 }
 
-func scheduledStatusObject(status store.ScheduledStatus) map[string]any {
-	return map[string]any{"id": status.ID, "status_text": status.Text, "status_text_canonical": status.Canonical,
-		"status_emoji": status.Emoji, "start_ts": status.Start, "end_ts": status.End, "pause_notifications": status.Pause}
+func scheduledStatusObject(status store.ScheduledStatus) scheduledStatusWire {
+	return scheduledStatusWire{ID: status.ID, StatusText: status.Text, StatusTextCanonical: status.Canonical,
+		StatusEmoji: status.Emoji, StartTS: status.Start, EndTS: status.End, PauseNotifications: status.Pause}
 }
 
 func (w *web) scheduledStatusSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -97,7 +108,7 @@ func (w *web) scheduledStatusSet(ctx context.Context, call *slackapi.Call) (slac
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.KeepScheduledStatus(status, w.now()) }); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"scheduled_status": scheduledStatusObject(status)}, nil
+	return slackapi.Answer(scheduledStatusAnswer{ScheduledStatus: scheduledStatusObject(status)}), nil
 }
 
 // scheduledStatus says whether a scheduled status is one of the caller's.
@@ -123,11 +134,11 @@ func (w *web) scheduledStatusList(ctx context.Context, call *slackapi.Call) (sla
 	if err != nil {
 		return nil, err
 	}
-	list := make([]map[string]any, 0, len(all))
+	list := make([]scheduledStatusWire, 0, len(all))
 	for _, one := range all {
 		list = append(list, scheduledStatusObject(one))
 	}
-	return slackapi.Result{"scheduled_statuses": list}, nil
+	return slackapi.Answer(scheduledStatusesAnswer{ScheduledStatuses: list}), nil
 }
 
 func (w *web) scheduledStatusDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -148,8 +159,8 @@ func statusID() (string, error) {
 	return "Ss" + strings.TrimPrefix(made, "Td"), err
 }
 
-// fillStatus completes a status being set: words alone get Slack's plain
-// emoji; taking both away takes its end too.
+// fillStatus completes a status being set: words alone get the plain emoji;
+// taking both away takes its end too.
 func fillStatus(edit *store.ProfileEdit) {
 	if edit.StatusText == nil && edit.StatusEmoji == nil {
 		return

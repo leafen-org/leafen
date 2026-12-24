@@ -9,7 +9,7 @@
       "downloadingUpdate": "正在下載更新（{{percent}}%）",
       "services": "服務",
       "hide": "隱藏 Leafen",
-      "hideOthers": "隱藏其他人",
+      "hideOthers": "隱藏其他應用程式",
       "showAll": "顯示全部",
       "quit": "結束"
     },
@@ -20,12 +20,12 @@
       "closeTab": "關閉分頁",
       "closeWindow": "關閉視窗",
       "switchService": "切換服務",
-      "openOnWeb": "在網頁版開啟",
+      "openOnWeb": "在網頁上開啟",
       "print": "列印…"
     },
     "edit": {
       "title": "編輯",
-      "undo": "還原",
+      "undo": "復原",
       "redo": "重做",
       "cut": "剪下",
       "copy": "複製",
@@ -48,7 +48,7 @@
       "fullScreen": "切換全螢幕"
     },
     "history": {
-      "title": "歷史記錄",
+      "title": "歷史紀錄",
       "back": "返回",
       "forward": "前進"
     },
@@ -65,7 +65,7 @@
       "troubleshooting": "疑難排解",
       "showLogsInFinder": "在 Finder 中顯示記錄檔",
       "showLogsInExplorer": "在檔案總管中顯示記錄檔",
-      "showLogsInFiles": "在檔案管理員中顯示記錄",
+      "showLogsInFiles": "在檔案管理員中顯示記錄檔",
       "openConsole": "開啟主控台",
       "documentation": "開啟說明與文件",
       "whatsNewMac": "開啟 macOS 版 Leafen 的最新消息"
@@ -81,16 +81,16 @@
     "folderLocked": "此使用者無法變更 Leafen 所在的資料夾，因此應用程式無法自行更新。請下載新版本，並用它替換「應用程式」資料夾中的 Leafen。",
     "folderLockedWindows": "此使用者無法變更 Leafen 所在的資料夾，因此應用程式無法自行更新。請下載新的 zip，並以其資料夾取代 Leafen 的資料夾。",
     "byHand": "新版 Leafen 已推出。請至下載頁面取得並安裝。",
-    "openDownload": "打開下載頁面"
+    "openDownload": "開啟下載頁面"
   },
   "tray": {
-    "serving": "正在服務此工作空間",
+    "serving": "正在為此工作空間提供服務",
     "open": "開啟 Leafen",
-    "toggleCommandSearch": "切換「搜尋命令」",
-    "changeCommandSearchKey": "變更搜尋命令快速鍵",
-    "menuBarIcon": "在選單列中顯示 Leafen",
+    "toggleCommandSearch": "切換指令搜尋",
+    "changeCommandSearchKey": "變更指令搜尋快速鍵",
+    "menuBarIcon": "在選單列顯示 Leafen",
     "quit": "結束 Leafen",
-    "launch": "開啟偏好設定",
+    "launch": "啟動偏好設定",
     "openAtLogin": "登入時開啟 Leafen",
     "quickSearch": "啟用快速搜尋",
     "keepInBackground": "在背景中繼續執行",
@@ -105,15 +105,15 @@
   "text": {
     "menu": "文字選單",
     "addToDictionary": "新增至字典",
-    "disableSpellCheck": "關閉拼字檢查",
-    "enableSpellCheck": "開啟拼字檢查",
-    "openLinkInBrowser": "在瀏覽器中開啟連結",
-    "copyEmail": "複製電子郵件",
+    "disableSpellCheck": "停用拼字檢查",
+    "enableSpellCheck": "啟用拼字檢查",
+    "openLinkInBrowser": "用瀏覽器開啟連結",
+    "copyEmail": "複製電子郵件地址",
     "copyLink": "複製連結",
     "copyImage": "複製圖片",
-    "copyImageAddress": "複製圖片位址",
+    "copyImageAddress": "複製圖片網址",
     "lookUp": "查詢「{{text}}」",
-    "searchWithGoogle": "用 Google 搜尋"
+    "searchWithGoogle": "使用 Google 搜尋"
   },
   "panel": {
     "imageFiles": "圖片檔案",
@@ -125,32 +125,37 @@
     "allFiles": "所有檔案"
   },
   "page": {
-    "leaveAsk": "確定要離開此頁面嗎？",
+    "leaveAsk": "要離開此頁面嗎？",
     "leave": "離開頁面",
     "stay": "留在頁面",
     "useCamera": "要允許 {{site}} 使用你的相機嗎？",
     "useMicrophone": "要允許 {{site}} 使用你的麥克風嗎？",
     "useCameraAndMicrophone": "要允許 {{site}} 使用你的相機和麥克風嗎？",
     "shareScreen": "要允許 {{site}} 分享你的螢幕嗎？",
+    "useLocation": "要允許 {{site}} 使用你的位置嗎？",
     "allow": "允許",
-    "dontAllow": "不允許"
+    "dontAllow": "不允許",
+    "notOnWebYet": "還無法在網頁上開啟",
+    "notOnWebYetWhy": "等伺服器收到你在這個分頁所做的全部變更後，就能開啟。請稍後再試一次。",
+    "tryAgain": "重新嘗試",
+    "cancel": "取消"
   },
   "fatal": {
-    "windowFailed": "Leafen 無法打開視窗：{{error}}",
-    "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 執行階段才能打開視窗。選擇「確定」以打開提供此執行階段的頁面，安裝後再重新打開 Leafen。",
+    "windowFailed": "Leafen 無法開啟視窗：{{error}}",
+    "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 執行階段才能開啟視窗。選擇「確定」以開啟提供此執行階段的頁面，安裝後再重新開啟 Leafen。",
     "sandboxTitle": "Leafen 無法在此開啟視窗",
     "sandboxWhy": "Leafen 的視窗會顯示網頁，例如你嵌入的網站和其他人製作的應用程式。它會將這些內容隔離在沙盒中，不讓它們接觸你的檔案。這部電腦不允許 Leafen 建立該沙盒，因此 Leafen 未開啟。",
     "sandboxDeb": "請改為從下載頁面安裝 .deb。它會設定好沙盒。你的 Leafen 資料會維持原樣。",
     "sandboxGuide": "安裝指南說明了此系統上該怎麼做。",
     "sandboxMissing": "Leafen 的視窗會顯示網頁，例如你嵌入的網站和其他人製作的應用程式。它會將這些內容隔離在沙盒中，不讓它們接觸你的檔案。沙盒需要 {{programs}}，但這部電腦沒有，因此 Leafen 未開啟。",
     "sandboxInstall": "請用此系統的套件管理員安裝 {{programs}}，然後再次開啟 Leafen。",
-    "openInstallGuide": "打開安裝指南"
+    "openInstallGuide": "開啟安裝指南"
   },
   "systemAsk": {
     "location": "Leafen 只會在你為地點選擇「目前位置」時使用你的位置。",
     "camera": "Leafen 只會在你選擇掃描伺服器的 QR 碼時使用相機。",
-    "microphone": "Leafen 僅會在目前使用的畫面提出要求時使用麥克風，例如即時通訊中的短片或小組會議，或會錄音的應用程式。",
-    "computerCamera": "Leafen 僅會在目前使用的畫面提出要求時使用相機，例如即時通訊中的影片片段或小組會議，或會使用相機的應用程式。"
+    "microphone": "Leafen 僅會在目前使用的畫面提出要求時使用麥克風，例如即時通訊中的片段或通話，或會錄音的應用程式。",
+    "computerCamera": "Leafen 僅會在目前使用的畫面提出要求時使用相機，例如即時通訊中的影片片段或通話，或會使用相機的應用程式。"
   },
   "phonePush": {
     "newNotice": "新通知"

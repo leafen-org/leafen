@@ -1,10 +1,11 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // What a migration's scan, settings reading or run says while it goes on:
@@ -44,7 +45,7 @@ const notionMigrationStartedNext = "Leafen reads the Notion structure now. " + n
 
 // notionMigrationScanningNext is a scan's next while it reads.
 func notionMigrationScanningNext(pages, databases, rows int) string {
-	return fmt.Sprintf("Still scanning: %d pages, %d databases and %d rows found so far, as Leafen's import window (link) shows them live. "+
+	return countwords.Sprintf("Still scanning: %d pages, %d databases and %d rows found so far, as Leafen's import window (link) shows them live. "+
 		"Calling again goes on with it.", pages, databases, rows)
 }
 

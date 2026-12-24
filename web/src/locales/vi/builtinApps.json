@@ -1,26 +1,37 @@
 {
   "web-clip": {
-    "name": "Web Clip",
-    "description": "Giữ các trang web mà trình thu thập của bạn gửi đến — MarkSnip hay bất kỳ công cụ nào gửi tới webhook — dưới dạng trang trong cơ sở dữ liệu Web Clip của riêng bạn.",
+    "name": "Clip web",
+    "description": "Giữ các trang web mà công cụ clip của bạn gửi đến — MarkSnip hay bất kỳ công cụ nào gửi tới webhook — dưới dạng trang trong cơ sở dữ liệu “Clip web” của riêng bạn.",
     "endpoints": {
       "clip": {
-        "name": "Nơi trình thu thập gửi clip"
+        "name": "Nơi công cụ clip gửi clip đến"
       }
     },
     "actions": {
       "find": {
-        "name": "Tìm web clip",
+        "name": "Tìm clip web",
         "description": "Clip của bạn, mới nhất trước, theo từ ngữ trong tiêu đề, địa chỉ hoặc bản tóm tắt.",
         "inputLabels": {
           "query": "Từ khóa",
           "limit": "Số lượng"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Clip web",
+      "title": "Tiêu đề",
+      "uRL": "URL",
+      "excerpt": "Đoạn trích",
+      "byline": "Tác giả",
+      "keywords": "Từ khóa",
+      "note": "Ghi chú",
+      "sentFrom": "Gửi từ",
+      "received": "Ngày nhận"
     }
   },
   "document-viewer": {
     "name": "Tài liệu PDF",
-    "description": "Mở tệp PDF trên trang để đọc, điền vào biểu mẫu và thêm văn bản, hình vẽ, điểm nổi bật, rồi lưu lại dưới dạng PDF.",
+    "description": "Mở tệp PDF trên trang để đọc, điền biểu mẫu và thêm văn bản, hình vẽ, phần tô sáng, rồi lưu lại dưới dạng PDF.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -40,7 +51,7 @@
         },
         "evernote": {
           "name": "Evernote",
-          "description": "Sổ ghi chép từ bản xuất ENEX của chúng"
+          "description": "Sổ tay từ bản xuất ENEX của chúng"
         },
         "logseq": {
           "name": "Logseq",
@@ -48,7 +59,7 @@
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "Thư mục data hoặc bản xuất .sy.zip của một sổ ghi chép"
+          "description": "Thư mục data hoặc bản xuất .sy.zip của một sổ tay"
         },
         "markdown": {
           "name": "Công cụ Markdown",
@@ -99,7 +110,7 @@
     },
     "schedules": {
       "morning": {
-        "name": "Nhắc nhở ngày trong tuần về các yêu cầu đang chờ phê duyệt"
+        "name": "Lời nhắc vào ngày làm việc về yêu cầu đang chờ phê duyệt"
       }
     },
     "actions": {
@@ -147,7 +158,7 @@
         "name": "Tổng quan"
       },
       "more": {
-        "name": "Thêm"
+        "name": "Xem thêm"
       }
     },
     "slashItems": {
@@ -159,15 +170,31 @@
       "draft": {
         "name": "Yêu cầu phê duyệt"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Yêu cầu phê duyệt",
+      "title": "Tiêu đề",
+      "status": "Trạng thái",
+      "draft": "Bản nháp",
+      "waiting": "Đang chờ",
+      "approved": "Đã phê duyệt",
+      "rejected": "Đã từ chối",
+      "requester": "Người yêu cầu",
+      "approver": "Người phê duyệt",
+      "amount": "Số tiền",
+      "reason": "Lý do",
+      "relatedPage": "Trang liên quan",
+      "decisionNote": "Ghi chú quyết định",
+      "decided": "Ngày quyết định"
     }
   },
   "briefing": {
     "name": "Bản tóm tắt hằng ngày",
-    "description": "Các tác vụ còn mở đã quá hạn, đến hạn hôm nay và trong tuần này, cùng những lượt nhắc đến chưa đọc — kèm thông báo buổi sáng vào giờ bạn chọn.",
+    "description": "Các nhiệm vụ đang mở đã quá hạn, đến hạn hôm nay và trong tuần này, cùng những lượt nhắc đến chưa đọc — kèm thông báo buổi sáng vào giờ bạn chọn.",
     "surfaces": {
       "blocks": {
         "today": {
-          "name": "Tác vụ hôm nay"
+          "name": "Nhiệm vụ hôm nay"
         }
       }
     },
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "Bản tóm tắt hôm nay",
-        "description": "Các tác vụ còn mở của mỗi người theo hạn chót và những lượt nhắc đến chưa đọc."
+        "description": "Các nhiệm vụ đang mở của người đó theo ngày đến hạn và những lượt nhắc đến chưa đọc."
       }
     }
   },
@@ -240,16 +267,16 @@
         "description": "Các thư mục thư của người đó — hộp thư đến, thư đã gửi, thư nháp, thư rác, thùng rác, thư mục riêng của họ và nhãn Gmail — mỗi thư mục có công dụng riêng và id mà inbox và read nhận làm folder; câu trả lời có next thì chỉ chứa một phần: hãy gửi lại next làm cursor để lấy phần còn lại."
       },
       "read": {
-        "name": "Đọc tin nhắn",
+        "name": "Đọc thư",
         "description": "Văn bản của một thư, từ hộp thư đến hoặc thư mục khác, được đánh dấu là đã đọc."
       },
       "send": {
         "name": "Gửi thư",
-        "description": "Gửi tin nhắn từ tài khoản thư của mỗi người.",
+        "description": "Gửi một thư từ tài khoản thư của người đó.",
         "inputLabels": {
           "to": "Đến",
           "cc": "Cc",
-          "subject": "Chủ đề",
+          "subject": "Tiêu đề",
           "body": "Nội dung",
           "inReplyTo": "Trả lời cho"
         }
@@ -281,7 +308,7 @@
           "name": "Trình chỉnh sửa Office",
           "newFiles": {
             "0": {
-              "name": "Bài thuyết trình PowerPoint"
+              "name": "Bản trình bày PowerPoint"
             }
           }
         }
@@ -289,8 +316,8 @@
     }
   },
   "team-quiz": {
-    "name": "Bài kiểm tra nhóm",
-    "description": "Bài kiểm tra tại một bàn dành cho nhóm và khách của nhóm, với các câu hỏi do nhóm thêm vào.",
+    "name": "Đố vui nhóm",
+    "description": "Trò đố vui quanh một bàn dành cho nhóm và khách của nhóm, với các câu hỏi do nhóm thêm vào.",
     "guests": {
       "names": {
         "table-1": "Bàn 1",
@@ -298,6 +325,36 @@
         "table-3": "Bàn 3",
         "table-4": "Bàn 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Câu hỏi đố vui",
+      "question": "Câu hỏi",
+      "choice1": "Lựa chọn 1",
+      "choice2": "Lựa chọn 2",
+      "choice3": "Lựa chọn 3",
+      "choice4": "Lựa chọn 4",
+      "answer": "Đáp án",
+      "theRightChoiceSNumber1": "Số của lựa chọn đúng (1-4)",
+      "whatOpensWhenYouTypeOn": "Khi gõ '/' ở dòng mới, thứ gì mở ra?",
+      "search": "Tìm kiếm",
+      "theBlockMenu": "Menu khối",
+      "settings": "Cài đặt",
+      "trash": "Thùng rác",
+      "howManyDaysAreInA": "Một tuần có bao nhiêu ngày?",
+      "5Days": "5 ngày",
+      "6Days": "6 ngày",
+      "7Days": "7 ngày",
+      "8Days": "8 ngày",
+      "howManyColorsIsARainbow": "Cầu vồng thường được cho là có bao nhiêu màu?",
+      "seven": "Bảy",
+      "five": "Năm",
+      "nine": "Chín",
+      "three": "Ba",
+      "quizResults": "Kết quả đố vui",
+      "table": "Bàn",
+      "ended": "Kết thúc lúc",
+      "ranking": "Xếp hạng",
+      "questions": "Số câu hỏi"
     }
   },
   "vault": {
@@ -310,18 +367,18 @@
     },
     "schedules": {
       "tidy": {
-        "name": "Dọn dẹp hàng đêm các kho lưu trữ đã đóng và không sử dụng"
+        "name": "Dọn dẹp hàng đêm các kho mật khẩu đã đóng và không sử dụng"
       },
       "follow": {
-        "name": "Kho lưu trữ chia sẻ theo nhóm của chúng"
+        "name": "Kho mật khẩu dùng chung cập nhật theo nhóm"
       }
     },
     "actions": {
       "status": {
-        "name": "Kho lưu trữ của tôi"
+        "name": "Kho mật khẩu của tôi"
       },
       "prepare": {
-        "name": "Chuẩn bị kho lưu trữ của tôi",
+        "name": "Chuẩn bị kho mật khẩu của tôi",
         "inputLabels": {
           "email": "Email cho Bitwarden"
         }
@@ -330,28 +387,83 @@
         "name": "Đăng xuất mọi thiết bị"
       },
       "reset": {
-        "name": "Xóa kho lưu trữ của tôi và bắt đầu lại"
+        "name": "Xóa kho mật khẩu của tôi và bắt đầu lại"
       },
       "shared": {
-        "name": "Kho lưu trữ chia sẻ của tôi"
+        "name": "Kho mật khẩu dùng chung của tôi"
       },
       "orgVaults": {
-        "name": "Kho lưu trữ chia sẻ của tổ chức"
+        "name": "Kho mật khẩu dùng chung của tổ chức"
       },
       "link": {
-        "name": "Liên kết nhóm với kho lưu trữ chia sẻ",
+        "name": "Liên kết nhóm với kho mật khẩu dùng chung",
         "inputLabels": {
-          "vault": "Kho lưu trữ chia sẻ",
+          "vault": "Kho mật khẩu dùng chung",
           "group": "Nhóm"
         }
       },
       "unlink": {
-        "name": "Hủy liên kết nhóm khỏi kho lưu trữ chia sẻ",
+        "name": "Hủy liên kết nhóm khỏi kho mật khẩu dùng chung",
         "inputLabels": {
-          "vault": "Kho lưu trữ chia sẻ",
+          "vault": "Kho mật khẩu dùng chung",
           "link": "Nhóm"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Tài khoản kho mật khẩu",
+      "vaultDevices": "Thiết bị kho mật khẩu",
+      "vaultFolders": "Thư mục kho mật khẩu",
+      "vaultSharedVaults": "Kho mật khẩu dùng chung",
+      "vaultSharedVaultMembers": "Thành viên kho mật khẩu dùng chung",
+      "vaultCollections": "Bộ sưu tập kho mật khẩu",
+      "vaultItems": "Mục kho mật khẩu",
+      "vaultSettings": "Cài đặt kho mật khẩu",
+      "email": "Email",
+      "person": "Người",
+      "status": "Trạng thái",
+      "pending": "Đang chờ",
+      "active": "Đang hoạt động",
+      "closed": "Đã đóng",
+      "invited": "Đã mời",
+      "accepted": "Đã chấp nhận",
+      "confirmed": "Đã xác nhận",
+      "revoked": "Đã thu hồi",
+      "name": "Tên",
+      "hint": "Gợi ý",
+      "key": "Khóa",
+      "publicKey": "Khóa công khai",
+      "privateKey": "Khóa riêng tư",
+      "stamp": "Dấu bảo mật",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Số lần lặp",
+      "memory": "Bộ nhớ",
+      "parallelism": "Độ song song",
+      "created": "Ngày tạo",
+      "revision": "Lần sửa đổi",
+      "expires": "Ngày hết hạn",
+      "identifier": "Mã định danh",
+      "account": "Tài khoản",
+      "type": "Loại",
+      "refresh": "Mã làm mới",
+      "seen": "Lần thấy gần nhất",
+      "billingEmail": "Email thanh toán",
+      "groups": "Nhóm",
+      "organization": "Tổ chức",
+      "role": "Vai trò",
+      "source": "Nguồn",
+      "accessAll": "Truy cập tất cả",
+      "collections": "Bộ sưu tập",
+      "externalId": "ID bên ngoài",
+      "kind": "Loại",
+      "folder": "Thư mục",
+      "favorite": "Yêu thích",
+      "data": "Dữ liệu",
+      "deleted": "Ngày xóa",
+      "places": "Vị trí",
+      "value": "Giá trị"
     }
   },
   "webdav": {
@@ -361,23 +473,23 @@
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Một kho lưu trữ đã đồng bộ với ổ đĩa, hoặc tệp ZIP của kho lưu trữ"
+          "description": "Một kho lưu trữ đã đồng bộ vào ổ WebDAV, hoặc tệp ZIP của kho lưu trữ"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "Ổ đĩa WebDAV"
+        "name": "Ổ WebDAV"
       }
     },
     "actions": {
       "vaults": {
         "name": "Kho lưu trữ Obsidian",
-        "description": "Các kho lưu trữ Obsidian của bạn được đồng bộ vào thư mục của ổ đĩa."
+        "description": "Các kho lưu trữ Obsidian của người đó đã đồng bộ vào thư mục của ổ WebDAV."
       },
       "notes": {
-        "name": "Tìm ghi chép",
-        "description": "Tìm ghi chép trong một kho lưu trữ theo từ trong tên hoặc trong văn bản của chúng.",
+        "name": "Tìm ghi chú",
+        "description": "Tìm ghi chú trong một kho lưu trữ theo từ trong tên hoặc trong văn bản của chúng.",
         "inputLabels": {
           "vault": "Kho lưu trữ",
           "query": "Từ trong tên",
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Đọc ghi chú",
-        "description": "Ghi chú nguyên như khi viết, kèm phần đầu, liên kết và thẻ.",
+        "description": "Ghi chú nguyên như khi viết, kèm siêu dữ liệu đầu tệp, liên kết và thẻ.",
         "inputLabels": {
           "path": "Đường dẫn"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Tệp của tôi",
+      "sharedFiles": "Tệp được chia sẻ"
     }
   }
 }

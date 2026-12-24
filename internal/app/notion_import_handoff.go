@@ -23,8 +23,8 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // last pasting the token into the conversation. Only a person who'd rather
 // not paste it there puts it in this server's import screen
 // (screen_instead), where they see Leafen (person_window.go): in the desktop
-// app, the agent's wait for the token has the app open it in their browser,
-// logged in — the address beside it for another browser, which logs in
+// app, the agent's wait for the token has the app open it in a tab of its
+// window, logged in — the address beside it for a browser, which logs in
 // first if it asks (the address alone once opened in a browser not signed
 // in; with none, a person working in Chrome was told no browser was logged
 // in, 2026-12-09); else at the address the agent reached Leafen at, which
@@ -64,8 +64,8 @@ type notionImportHandoffFields struct {
 	ScreenInstead string `json:"screen_instead,omitempty"`
 	ImportScreen  string `json:"import_screen,omitempty"`
 	// Leafen is the app on their computer, which the call that waits for
-	// the token has open the import screen in their browser, logged in;
-	// import_screen is the same screen for another browser.
+	// the token has open the import screen in a tab of its window, logged in;
+	// import_screen is the same screen for a browser.
 	ImportInApp bool `json:"import_in_app,omitzero"`
 }
 
@@ -89,8 +89,8 @@ const notionImportScreenSignIn = "(if it shows Leafen's login: in a browser you 
 func notionImportScreenInstead(kind personWindowKind) string {
 	way := "Only if they'd rather not paste it into this conversation, a line to them carries screen_instead, which names the field and the button. "
 	if kind == personWindowApp {
-		return way + "Leafen is the app on their computer (import_in_app): this tool with wait_seconds 45 has the app open that screen in their " +
-			"browser, logged in, and answers as soon as the connection is there; in another browser, import_screen is the same screen, which you " +
+		return way + "Leafen is the app on their computer (import_in_app): this tool with wait_seconds 45 has the app open that screen " +
+			appShowsScreen + ", logged in, and answers as soon as the connection is there; in a browser, import_screen is the same screen, which you " +
 			"open for them " + notionImportScreenSignIn + "— " + notionImportWaitAgain
 	}
 	return way + "Open import_screen for them " + notionImportScreenSignIn + "— this tool with wait_seconds 45 answers as soon as the connection is there; " + notionImportWaitAgain
@@ -104,7 +104,7 @@ const notionImportWaitAgain = "it lists none until the token is in. "
 // workspace than the one to move), so the agent looks which one it shows
 // and switches first, and never uses or makes a connection in another.
 const notionConnectionsPageWorkspace = "Notion opens that page in the workspace used last, so before anything else check which one it shows — its name at the foot " +
-	"of the sidebar and in the list's installable-workspace column; if it isn't the workspace to move, switch to it first (the workspace switcher " +
+	"of the sidebar, and under each connection's auth type in the list (\"Internal to …\"); if it isn't the workspace to move, switch to it first (the workspace switcher " +
 	"at the foot of the sidebar, or a page of that workspace) and open notion_page again. Never look at, use or make a connection in another workspace. "
 
 // notionImportMakeConnection is how the agent gets the token: itself, with a
@@ -117,7 +117,7 @@ func notionImportMakeConnection(kind personWindowKind) string {
 		"terms; it gets all the workspace's top pages, and the one question later names what moves. On their yes, a line says it is opening, and " +
 		"notion_page opens in a tab of your own; if Notion asks them to sign in, that is theirs: a line to them, then a wait. " + notionConnectionsPageWorkspace +
 		"Then look at the list: " +
-		"a connection made for Leafen before is opened, not made again — set only what it lacks of for_the_person's read capabilities and top pages; " +
+		"a connection made for Leafen before is opened, not made again — set only what it lacks of for_the_person's read capabilities, top pages and a token that doesn't expire; " +
 		"with none, make one as for_the_person says, with every top page and only the read capabilities it names; with more than one made for Leafen, " +
 		"use the one whose content access has the most pages, else the newest; whether to delete the others (the part of their page Notion names “Danger zone”, in its language) is one question " +
 		"to them, and they go only on a yes. Read its token (ntn_…), showing it first if it's hidden, with a line to them as each part is done; hand it to " +
@@ -143,7 +143,7 @@ func notionImportHandoffNext(kind personWindowKind, reconnect, read bool) string
 			"Only if they'd rather not paste it into this conversation, a line to them carries screen_instead; this tool with wait_seconds 45 answers as soon as the connection is there. "
 	}
 	if reconnect {
-		return "Notion no longer accepts the token of the person's Notion connection (needs_reconnect: revoked or replaced in Notion). " +
+		return "Notion no longer accepts the token of the person's Notion connection (needs_reconnect: expired, or replaced or its connection deleted in Notion). " +
 			"Get its token again the same way, as leafen_notion_migration_guide section 1 says. " + way +
 			"Once there is a connection without needs_reconnect, go on yourself with it: choose the roots with them (call with connection_id), start and scan."
 	}

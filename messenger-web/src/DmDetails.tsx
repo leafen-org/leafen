@@ -1,16 +1,15 @@
-// A direct message's details, as Slack's (its header's name): the person's
-// photo and name, the buttons under them, and 정보 — its topic, their local
-// time and email, their full profile, adding people (a group direct message
-// of them all) and its ID to copy; 설정 — its message history, when the
-// workspace lets its people set it. Emailing the conversation is left out
-// (no mail comes into the messenger).
+// A direct message's details (its header's name): the person's photo and name,
+// the buttons under them, and 정보 — its topic, their local time and email,
+// their full profile, adding people (a group direct message of them all) and
+// its ID to copy; 설정 — its message history, when the workspace lets its
+// people set it. Emailing the conversation is left out (no mail comes into the
+// messenger).
 import { useContext, useEffect, useState, type ReactNode } from "react";
 
-import { acted } from "./act";
-import { AddPeople } from "./AddPeople";
 import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { useCopied } from "./copy";
+import { DirectAddPeople } from "./DirectAddPeople";
 import type { Person } from "./Frame";
 import { TopicDialog } from "./GroupDetails";
 import { useGuest } from "./guest";
@@ -33,6 +32,8 @@ export function DmDetails(props: {
   id: string;
   person: Person;
   everyone: { id: string; name: string }[];
+  names: Record<string, string>;
+  me: string;
   // The group direct messages the reader has, to open the one made by adding people.
   groups: string[];
   buttons?: ReactNode;
@@ -85,7 +86,7 @@ export function DmDetails(props: {
               <Avatar name={person.name} size={72} id={person.id} />
               <h2>{person.name}</h2>
             </div>
-            <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
+            <button type="button" className="m-icon-button" data-tab-last="" aria-label={t("close")} onClick={props.onClose}>
               <I.Close size={18} />
             </button>
           </div>
@@ -97,7 +98,7 @@ export function DmDetails(props: {
           </div>
           <div className="m-details-body">
             {tab === "tabs" ? (
-              <TabsManager t={t} channel={props.id} onNewTab={props.onClose} />
+              <TabsManager t={t} channel={props.id} names={props.names} where={person.name} ruled={false} onClose={props.onClose} />
             ) : tab === "settings" ? (
               <MessageHistory t={t} channel={props.id} />
             ) : (
@@ -108,7 +109,7 @@ export function DmDetails(props: {
                       <strong>{t("topic")}</strong>
                       {readWhy ? <ReadFailed t={t} why={readWhy} words={t("detailsFailed")} onRetry={load} /> : <p className={topic ? "" : "m-dim"}>{topic === null ? "…" : topic || t("addTopic")}</p>}
                     </div>
-                    {topic !== null && !guest && <button type="button" className="m-link-button" onClick={() => setEditing(true)}>{t("edit")}</button>}
+                    {topic !== null && !guest && <button type="button" className="m-link-button" aria-label={t("editOf", { what: t("topic") })} onClick={() => setEditing(true)}>{t("edit")}</button>}
                   </div>
                 </div>
                 <div className="m-card m-dm-details-contact">
@@ -140,13 +141,8 @@ export function DmDetails(props: {
         <TopicDialog t={t} id={props.id} topic={topic ?? ""} onClose={() => setEditing(false)} onDrawn={setTopic} />
       )}
       {adding && (
-        <AddPeople t={t} channel={{ id: props.id, name: person.name }} people={props.everyone} members={[person.id]} title={t("dmAddPeople")}
-          add={async (ids) => {
-            const answer = await acted("conversations.open", { users: [person.id, ...ids].join(",") });
-            if (answer.ok) setMade(answer.channel?.id ?? "");
-            return answer;
-          }}
-          onClose={() => setAdding(false)} onAdded={() => setAdding(false)} />
+        <DirectAddPeople t={t} language={props.language} id={props.id} members={[props.me, person.id]} people={props.everyone} names={props.names} me={props.me}
+          onClose={() => setAdding(false)} onAdded={(group) => (setAdding(false), setMade(group))} />
       )}
     </>
   );

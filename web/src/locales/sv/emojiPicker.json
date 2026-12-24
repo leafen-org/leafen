@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Stäng ikonväljaren",
     "label": "Välj ikon"
   },
   "tabs": {
@@ -19,41 +18,40 @@
     "randomLabel": "Slumpa",
     "gridLabel": "Emoji",
     "noResults": "Inga ikoner matchar ”{{query}}”. Prova ett annat ord eller rensa filtret.",
-    "noMatches": "Inga resultat",
-    "clearFilter": "Rensa inmatning",
+    "noMatches": "Inga träffar",
     "skinTone": "Välj hudton",
     "tones": {
       "0": "Standard",
       "1": "Ljus hudton",
       "2": "Mellanljus hudton",
-      "3": "Medelhudton",
+      "3": "Mellanfärgad hudton",
       "4": "Mellanmörk hudton",
       "5": "Mörk hudton"
     },
     "groups": {
       "recent": "Senaste",
-      "callout": "Utrop",
+      "callout": "Framhävt block",
       "people": "Personer",
       "nature": "Djur och natur",
       "food": "Mat och dryck",
       "activity": "Aktivitet",
       "travel": "Resor och platser",
-      "objects": "Objekt",
+      "objects": "Föremål",
       "symbols": "Symboler",
       "flags": "Flaggor",
-      "custom": "Anpassad"
+      "custom": "Egna"
     },
     "groupsLabel": "Emojigrupper",
-    "loading": "Läser in emoji …",
-    "loadFailed": "Det gick inte att läsa in emoji"
+    "loading": "Läser in emojier …",
+    "loadFailed": "Det gick inte att läsa in emojierna"
   },
   "icons": {
     "searchLabel": "Sök ikoner",
     "randomLabel": "Slumpa",
     "colorLabel": "Välj ikonfärg, {{color}} vald",
-    "colorTip": "Välj en färg på ikonen",
+    "colorTip": "Välj ikonfärg",
     "colorGroupLabel": "Ikonfärg",
-    "setColorLabel": "Ställ in färgen {{color}}",
+    "setColorLabel": "Sätt färgen till {{color}}",
     "sectionLabel": "Ikoner",
     "recentLabel": "Senaste",
     "gridLabel": "Ikoner",
@@ -79,32 +77,32 @@
       "food": "Mat och dryck",
       "activity": "Aktivitet",
       "travel": "Resor och platser",
-      "objects": "Objekt",
+      "objects": "Föremål",
       "shapes": "Pilar och former",
       "symbols": "Symboler och kontroller"
     }
   },
   "custom": {
     "uploadFailed": "Det gick inte att ladda upp bilden",
-    "added": "{{name}} har lagts till i arbetsytan",
-    "addToLibrary": "Lägg till i arbetsytans emoji-bibliotek",
+    "added": "{{name}} har lagts till i din arbetsyta",
+    "addToLibrary": "Lägg till i arbetsytans emojibibliotek",
     "back": "Tillbaka",
     "link": {
       "or": "eller",
-      "placeholder": "Klistra in en bildlänk…",
+      "placeholder": "Klistra in en bildlänk …",
       "next": "Nästa",
-      "noImage": "Ingen bild hittades på den här länken.",
+      "noImage": "Ingen bild hittades via den här länken.",
       "pasteAnother": "Prova en annan länk med {{mod}}+V."
     },
     "pasteHint": "eller {{mod}}+V för att klistra in en bild eller länk",
     "pasteLinkHint": "Klistra in en bildlänk med {{mod}}+V",
     "add": {
       "button": "Lägg till emoji",
-      "title": "Lägg till en anpassad emoji",
+      "title": "Lägg till egen emoji",
       "hint": "Alla i arbetsytan kan använda emojin du lägger till",
-      "upload": "Ladda upp en bild",
+      "upload": "Ladda upp bild",
       "name": "Emojinamn",
-      "namePlaceholder": "välj något roligt",
+      "namePlaceholder": "glatt-litet-blad",
       "cancel": "Avbryt",
       "save": "Spara",
       "preview": "Förhandsvisning",
@@ -112,7 +110,7 @@
       "replace": "Ersätt"
     },
     "edit": {
-      "title": "Redigera anpassad emoji"
+      "title": "Redigera egen emoji"
     },
     "deleted": "(raderad)",
     "edited": "{{name}} har redigerats"

@@ -24,6 +24,8 @@ import sheet from "./PropertyRelationSheet.module.css";
 import { PickerOpened } from "./PropertySelectPicker";
 import { RelationCreateWords } from "./RelationCreateWords";
 import { RelationPickerFilter } from "./RelationPickerFilter";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
+import { ownWords } from "@/lib/textDirection";
 
 // The picker's last row, which makes a page under the name searched for.
 export const CREATE_CHOICE = "__create";
@@ -50,7 +52,6 @@ export function PropertyRelationPicker({ movable, handle, reorder, ordered, from
   const pageNames = usePageNames();
   const { t } = useTranslation(["propertyCell", "propertyTypes"]);
   const { touch, phone } = useSidebarLayout(true);
-  const withinWords = t("propertyCell:relationSearchWithin", { database: "\u0000" }).split("\u0000");
   const panelRef = useRef<HTMLDivElement>(null);
   const picker = useNativeAutocomplete(props.picker);
   // While a search is typed the chosen pages stand as any other line, 32
@@ -141,7 +142,7 @@ export function PropertyRelationPicker({ movable, handle, reorder, ordered, from
         <span className={styles.relationSearchScope} data-relation-search-scope>
           <span className={styles.relationScopeIcon}><PageIconGlyph page={{ icon: props.targetDb.icon ?? "", iconType: props.targetDb.iconType, kind: "database" }}
             size={18} database="cylinder" /></span>
-          <span>{withinWords[0]}<b>{pageNames.database(props.targetDb)}</b>{withinWords[1]}</span>
+          <span>{sentencePlaces({ database: <b {...ownWords()}>{pageNames.database(props.targetDb)}</b> }, (at) => t("propertyCell:relationSearchWithin", at))}</span>
         </span>
       ) : null}
     </div>
@@ -166,7 +167,7 @@ export function PropertyRelationPicker({ movable, handle, reorder, ordered, from
           {props.ordinaryTargetRowsPending
             ? t("propertyCell:relationLoading")
             : props.ordinaryTargetRowsFailed
-              ? t("propertyCell:relationDatabaseUnavailable")
+              ? t("propertyCell:relationDatabaseClosed")
               : props.targetDb ? t("propertyCell:noPagesYet") : t("propertyCell:relationDatabaseUnavailable")}
         </div>
       )}

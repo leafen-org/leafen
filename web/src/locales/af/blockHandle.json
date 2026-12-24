@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Klik om 'n blok hieronder by te voeg, {{key}}-klik om een hierbo by te voeg",
     "dragHint": "Sleep om te skuif, klik om die kieslys oop te maak",
-    "clickHint": "Klik om kieslys oop te maak",
-    "closeBlockActions": "Maak blokaksies toe"
+    "clickHint": "Klik om kieslys oop te maak"
   },
   "menu": {
     "ariaLabel": "Blokaksies",
@@ -13,23 +12,23 @@
     "turnInto": "Skakel om na",
     "turnIntoMention": "Skakel om na vermelding",
     "copyCode": "Kopieer kode",
-    "wrapCode": "Kode omvou",
+    "wrapCode": "Vou kode om",
     "codeLanguage": "Taal",
     "formatCode": "Formateer kode",
     "copyLinkToBlock": "Kopieer skakel na blok",
     "copiedBlockLink": "Blokskakel na knipbord gekopieer",
-    "copyAllLinks": "Kopieer skakels na almal",
+    "copyAllLinks": "Kopieer alle skakels",
     "moveTo": "Skuif na",
     "comment": "Lewer kommentaar",
-    "unsyncSyncedBlock": "Ontsinkroniseer",
-    "unsyncAllSyncedBlocks": "Ontsinkroniseer alles",
+    "unsyncSyncedBlock": "Stop sinkronisering",
+    "unsyncAllSyncedBlocks": "Stop alle sinkronisering",
     "color": "Kleur",
     "phoneColorTitle": "Blokkleur",
-    "delete": "Verwyder",
+    "delete": "Vee uit",
     "duplicateWithContent": "Dupliseer met inhoud",
     "duplicateWithoutContent": "Dupliseer sonder inhoud",
     "listFormat": "Lysformaat",
-    "formatDefault": "Standaard",
+    "formatDefault": "Verstek",
     "bullet": {
       "disc": "Skyf",
       "circle": "Sirkel",
@@ -51,7 +50,6 @@
     "turnIntoInline": "Skakel om na inlyndatabasis",
     "turnIntoDatabase": "Skakel om na databasis",
     "searchActions": "Soek aksies…",
-    "textColorNamed": "{{color}} teks",
     "textDirection": "Teksrigting",
     "suggestEdits": "Stel wysigings voor",
     "headerRow": "Kopry",
@@ -86,10 +84,10 @@
     "copyImage": "Kopieer beeld",
     "caption": "Byskrif",
     "moreOptions": "Meer opsies",
-    "copyingImage": "Kopieer...",
+    "copyingImage": "Kopieer tans…",
     "copiedImage": "Beeld na knipbord gekopieer",
     "couldNotCopyImage": "Kon nie die beeld na die knipbord kopieer nie",
-    "crop": "Sny beeld",
+    "crop": "Snoei beeld",
     "fit": "Belyn",
     "rename": "Hernoem",
     "openWith": "Open met",
@@ -170,13 +168,13 @@
   "pageInPicker": {
     "label": "Bladsy in",
     "suggested": "Voorgestel",
-    "expand": "Uitvou",
+    "expand": "Vou uit",
     "collapse": "Vou in",
     "empty": "Geen bladsye gevind nie",
     "private": "{{name}} se privaat bladsye"
   },
   "direction": {
-    "auto": "Outo-detecteer",
+    "auto": "Bespeur outomaties",
     "ltr": "Links na regs",
     "rtl": "Regs na links"
   },
@@ -186,7 +184,7 @@
     "circle": "Sirkel",
     "square": "Vierkant",
     "original": "Oorspronklike beeld om te wysig",
-    "move": "Gebruik die pyltjies om die snoeikeuse te skuif",
+    "move": "Gebruik die pyltjies om die snoeigebied te skuif",
     "handles": {
       "nw": "Gebruik die pyltjies om die noordwes-snoeihandvatsel te skuif",
       "n": "Gebruik die pyltjies om die noord-snoeihandvatsel te skuif",
@@ -223,9 +221,21 @@
     "click": "Klik",
     "below": "om hieronder by te voeg",
     "optionClick": "{{key}}-klik",
-    "optionKey": "Opsie",
+    "optionKey": "Option",
     "above": "om hierbo by te voeg",
     "drag": "Sleep <note>om te skuif</note>",
     "menu": "Klik <note>of</note> <kbd>{{key}}</kbd> <note>om kieslys oop te maak</note>"
+  },
+  "textColors": {
+    "default": "Verstekteks",
+    "gray": "Grys teks",
+    "brown": "Bruin teks",
+    "orange": "Oranje teks",
+    "yellow": "Geel teks",
+    "green": "Groen teks",
+    "blue": "Blou teks",
+    "purple": "Pers teks",
+    "pink": "Pienk teks",
+    "red": "Rooi teks"
   }
 }

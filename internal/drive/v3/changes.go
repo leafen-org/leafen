@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // startPageToken answers changes.getStartPageToken: where a client starts
@@ -22,7 +23,7 @@ func (api *API) startPageToken(response http.ResponseWriter, request *http.Reque
 	}
 	next, err := api.nextChange(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	fields := request.URL.Query().Get("fields")
@@ -34,10 +35,10 @@ func (api *API) startPageToken(response http.ResponseWriter, request *http.Reque
 
 // listChanges answers changes.list: the changes from the page token on to
 // the items the person may see, each with its item as it is now, and an
-// item they may no longer see as removed. As Google's, it leaves out shared
-// drives unless they are asked for (includeItemsFromAllDrives, or driveId for
-// one of them), and the removed ones (includeRemoved) and all outside the
-// person's My Drive (restrictToMyDrive) where asked.
+// item they may no longer see as removed. As in the Drive API, it leaves out
+// shared drives unless they are asked for (includeItemsFromAllDrives, or
+// driveId for one of them), and the removed ones (includeRemoved) and all
+// outside the person's My Drive (restrictToMyDrive) where asked.
 //
 // Each change is told with its item as it is now, so a page tells an item
 // once, at the last of its changes there: told again for each, a client would
@@ -68,7 +69,7 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 	rows, err := db.QueryContext(ctx, `SELECT c.change_id, c.change_type, COALESCE(c.file_id, c.drive_id), c.time, COALESCE(c.left_parent, ''),
 		COALESCE(c.taken_from, '') FROM changes c WHERE c.change_id >= ? ORDER BY c.change_id LIMIT ?`, from, size+1)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	type entry struct {
@@ -84,14 +85,14 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 		var row entry
 		if err := rows.Scan(&row.id, &row.kind, &row.fileID, &row.when, &row.left, &row.taken); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		entries = append(entries, row)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer := changeListWire{Kind: "drive#changeList"}
@@ -127,7 +128,7 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 					tell(row.fileID.String, &changeWire{Kind: "drive#change", ChangeType: "drive", DriveID: row.fileID.String, Time: row.when, Removed: true})
 				}
 			case err != nil:
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			continue
@@ -137,14 +138,14 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 		switch {
 		case err == nil:
 			if wants, err := wanted.item(ctx, db, person, item); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			} else if !wants {
 				continue
 			}
 			change.Removed = false
 			if change.File, err = api.resourceOf(ctx, person, item, role, held); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 		case errors.Is(err, errNotFound):
@@ -152,7 +153,7 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 				continue
 			}
 			if wants, err := wanted.gone(ctx, db, row.fileID.String); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			} else if !wants {
 				continue
@@ -162,7 +163,7 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 				continue
 			}
 		default:
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		seen[row.fileID.String] = true
@@ -234,6 +235,13 @@ func (api *API) hearsOf(ctx context.Context, person member, wanted changesWanted
 	if !errors.Is(err, errNotFound) || !wanted.Removed {
 		return false, ignoring(err, errNotFound)
 	}
+	if person.apps != nil {
+		// An app's file gone from who sees apps' files: their screen looks again.
+		if app, err := placeOfChanged(ctx, db, id); err != nil || app != "" {
+			stands, asked := api.appStandsOf(ctx, person.apps, app, person.UserID)
+			return err == nil && asked == nil && (stands.uses || stands.manages), errors.Join(err, asked)
+		}
+	}
 	wants, err := wanted.gone(ctx, db, id)
 	return wants && api.sawBefore(ctx, person, id, left, taken), err
 }
@@ -242,8 +250,7 @@ func (api *API) hearsOf(ctx context.Context, person member, wanted changesWanted
 // removal is theirs to hear of: one they kept something of (wasVisible), in a
 // folder they saw it leave (sawIn), or one a permission taken off it gave
 // them (taken) — a shared drive's member taken off it, someone a folder was
-// shared with by a group or a domain — whose open screens empty as the
-// original's do.
+// shared with by a group or a domain — whose open screens empty.
 func (api *API) sawBefore(ctx context.Context, person member, id, left, taken string) bool {
 	return api.wasVisible(ctx, person, id) || api.sawIn(ctx, person, left) || api.wasGiven(ctx, person, taken)
 }
@@ -284,8 +291,20 @@ func (wanted changesWanted) item(ctx context.Context, q querier, person member, 
 	return holdsFolder(ctx, q, person.rootFolderID, item.ID)
 }
 
+// placeOfChanged is the app whose place an item is in, or was as it was
+// deleted for good; "" for any other.
+func placeOfChanged(ctx context.Context, q querier, id string) (string, error) {
+	in, err := idsOf(ctx, q, `SELECT d.app_id FROM (SELECT drive_id FROM files WHERE id = ?1 UNION ALL SELECT drive_id FROM purged_files WHERE id = ?1) f
+		JOIN drives d ON d.id = f.drive_id WHERE d.app_id IS NOT NULL LIMIT 1`, id)
+	return strings.Join(in, ""), err
+}
+
 // gone says whether an item deleted for good, or out of the person's sight, is.
+// One of an app's place was never theirs to see here.
 func (wanted changesWanted) gone(ctx context.Context, q querier, id string) (bool, error) {
+	if app, err := placeOfChanged(ctx, q, id); err != nil || app != "" {
+		return false, err
+	}
 	var drive sql.NullString
 	err := q.QueryRowContext(ctx, `SELECT drive_id FROM files WHERE id = ? UNION ALL SELECT drive_id FROM purged_files WHERE id = ? LIMIT 1`, id, id).Scan(&drive)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

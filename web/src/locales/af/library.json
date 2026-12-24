@@ -10,9 +10,9 @@
     "documents": "Dokumente"
   },
   "viewsLabel": "Biblioteek-aansigte",
-  "moreViews_one": "{{count}} meer…",
-  "moreViews_other": "{{count}} meer…",
-  "searchViews": "Soek na 'n aansig...",
+  "moreViews_one": "Nog {{count}}…",
+  "moreViews_other": "Nog {{count}}…",
+  "searchViews": "Soek na ’n aansig…",
   "columns": {
     "name": "Bladsynaam",
     "creator": "Geskep deur",
@@ -29,24 +29,24 @@
   "table": "Bladsye in {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Jou gunstelingbladsye sal hier verskyn",
+      "title": "Nog geen gunstelinge nie",
       "body": "Merk ’n bladsy as gunsteling om dit vinnig van oral in jou werkruimte te bereik"
     },
     "shared": {
-      "title": "Jou gedeelde bladsye sal hier verskyn",
+      "title": "Nog geen gedeelde bladsye nie",
       "body": "Bladsye wat jy met ander in jou werkruimte gedeel het, word hier gelys"
     },
     "recents": {
-      "title": "Jou onlangs besoekte bladsye sal hier verskyn",
+      "title": "Nog geen onlangse bladsye nie",
       "body": "Bladsye wat jy oopmaak, word hier gelys, sodat jy maklik daarheen kan terugkeer"
     },
     "private": {
-      "title": "Jou private bladsye sal hier verskyn",
+      "title": "Nog geen private bladsye nie",
       "body": "’n Privaat bladsy in Leafen is net joune totdat jy dit deel"
     },
     "createPage": "Skep nuwe bladsy"
   },
-  "clearSearch": "Vee soektog uit",
+  "clearSearch": "Maak soektog leeg",
   "editFilters": "Wysig filters",
   "noResults": "Geen resultate",
   "noResultsTip": "Hierdie aansig het niks om te wys nie, en jou toegang laat jou nie toe om items by te voeg nie.",
@@ -54,7 +54,7 @@
   "loadFailed": "Kon nie die inligting oor wie die bladsye gemaak het en wanneer jy dit besoek het, laai nie.",
   "columnMenu": "{{name}}-kolom",
   "sort": "Sorteer",
-  "wrapContent": "Breek inhoud om",
+  "wrapContent": "Vou inhoud om",
   "sortText": {
     "ascending": "Sorteer A → Z",
     "descending": "Sorteer Z → A"
@@ -83,7 +83,6 @@
   "addPageInside": "Voeg 'n bladsy binne-in by",
   "filter": "Filter",
   "addFilter": "Voeg filter by",
-  "closeFilterMenu": "Sluit filter",
   "group": "Groepeer",
   "noGrouping": "Geen",
   "includeArchived": "Sluit geargiveerde bladsye in",
@@ -104,7 +103,7 @@
   "teamspaceSettings": "{{name}}-instellings en lede",
   "newTeamspace": "Nuwe spanruimte",
   "openTeamspace": "Wys {{name}} se bladsye",
-  "addTeamspacePage": "Voeg nuwe by",
+  "addTeamspacePage": "Voeg nuwe bladsy by",
   "myTeamspaces": "My spanruimtes",
   "moreTeamspaces": "Meer spanruimtes",
   "noJoinedTeamspaces": "Geen aangeslote spanruimtes",
@@ -112,7 +111,7 @@
   "moreTeamspaceSettings": "Sluit aan, sien lede of dupliseer {{name}}",
   "moreClosedTeamspaceSettings": "Vra om aan te sluit, sien lede of dupliseer {{name}}",
   "editView": "Wysig aansig",
-  "hideSidebarSection": "Verberg afdeling in sybalk",
+  "hideSidebarSection": "Versteek afdeling in sybalk",
   "showSidebarSection": "Wys afdeling in sybalk",
   "viewOptions": "{{name}}-aansigopsies",
   "moveView": "Skuif {{name}}-aansig",
@@ -125,13 +124,13 @@
     "actions_one": "Aksies vir {{count}} gekose item",
     "actions_other": "Aksies vir {{count}} gekose items",
     "removeRecent": "Verwyder uit Onlangs",
-    "copyLinks": "Kopieer skakels na almal",
-    "couldntRemoveRecent": "Kon nie uit onlangs verwyder nie",
+    "copyLinks": "Kopieer alle skakels",
+    "couldntRemoveRecent": "Kon nie uit Onlangs verwyder nie",
     "select": "Kies {{title}}",
     "selectAll": "Kies alles",
-    "moveTeamspacesTop": "Skuif na bo van spanruimtes",
-    "moveFavoritesTop": "Skuif na bo van Gunstelinge",
-    "movePrivateTop": "Skuif na bo van Privaat",
+    "moveTeamspacesTop": "Skuif heel bo in spanruimtes",
+    "moveFavoritesTop": "Skuif heel bo in Gunstelinge",
+    "movePrivateTop": "Skuif heel bo in Privaat",
     "searchActions": "Soek aksies"
   },
   "documentList": {
@@ -165,7 +164,7 @@
     "empty": "Geen dokumentlêers op die bladsye wat jy kan sien nie.",
     "noMatch": "Geen dokumente gevind nie",
     "loadFailed": "Kon nie die dokumente laai nie",
-    "loading": "Laai dokumente…",
+    "loading": "Laai tans dokumente…",
     "open": "Open {{name}}",
     "newDocument": "Nuwe dokument",
     "where": "In",
@@ -173,12 +172,12 @@
     "choosePage": "Soek na 'n bladsy…",
     "createFailed": "Kon nie die dokument begin nie",
     "pageConflict": "'n Dokument kan nie in daardie bladsy begin word nie",
-    "pageLocked": "Daardie bladsy is gesluit, so ’n dokument kan nie daarin begin word nie. Maak dit eers oop via “Gesluit” boaan die bladsy.",
+    "pageLocked": "Daardie bladsy is vergrendel, so ’n dokument kan nie daarin begin word nie. Ontgrendel dit eers by “Op slot” boaan die bladsy.",
     "untitled": {
-      "docx": "Naamlose dokument",
-      "xlsx": "Naamlose sigblad",
-      "pptx": "Naamlose aanbieding",
-      "hwpx": "Naamlose Hangul-dokument"
+      "docx": "Dokument sonder titel",
+      "xlsx": "Sigblad sonder titel",
+      "pptx": "Aanbieding sonder titel",
+      "hwpx": "Hangul-dokument sonder titel"
     }
   }
 }

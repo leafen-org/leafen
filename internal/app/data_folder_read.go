@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"io/fs"
 
@@ -55,10 +56,12 @@ func readDataFolder(ctx context.Context, app core.App, root string, walk dataFol
 	if err := requireStoredFiles(ctx, app); err != nil {
 		return err
 	}
-	// The files kept, by their place in the data folder.
-	held, keep := map[string]struct{}{}, walk.keep
+	// The files kept, by the SHA-256 of their place in the data folder: a
+	// folder of many files has long places, a third of which this takes.
+	held, keep := map[[sha256.Size]byte]struct{}{}, walk.keep
 	walk.keep = func(path, name string, entry fs.DirEntry) error {
-		if _, kept := held[name]; kept {
+		place := sha256.Sum256([]byte(name))
+		if _, kept := held[place]; kept {
 			return nil
 		}
 		err := keep(path, name, entry)
@@ -66,7 +69,7 @@ func readDataFolder(ctx context.Context, app core.App, root string, walk dataFol
 			return nil
 		}
 		if err == nil {
-			held[name] = struct{}{}
+			held[place] = struct{}{}
 		}
 		return err
 	}

@@ -1,18 +1,26 @@
 package app
 
-import "fmt"
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+)
 
 // applyWorkspaceArchivePageOperations applies one page's part of a chunk of
 // an archive's changes, in as many turns as it takes, its after-apply with
 // the last. A database page's body coming in is no change to the page: it
 // keeps who last changed it and when, as its archive carried them
 // (workspace_import_archive_row_stamps.go).
+//
+// Changes the content graph refuses go in one at a time, each as it was or
+// in the nearest shape it takes, and the places that didn't come in as they
+// were are returned (workspace_import_archive_left_out.go).
 func (r *durableJobRunner) applyWorkspaceArchivePageOperations(
 	job storedJob, payload workspaceImportJobPayload, pageID string, items []workspaceImportStagedItem,
-) error {
+) ([]workspaceImportLeftOut, error) {
 	operations, err := workspaceImportGraphOperations(workspaceImportFormatNativeArchiveV2, items)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	mutationID := fmt.Sprintf("workspace-archive-import-%s-%d-%s", job.ID, payload.ChunkIndex, pageID)
 	explicitStarts := map[string]struct{}{}
@@ -22,10 +30,11 @@ func (r *durableJobRunner) applyWorkspaceArchivePageOperations(
 		}
 	}
 	if err := keepWorkspaceImportArchivePeopleNames(r.app, job.WorkspaceID, operations); err != nil {
-		return err
+		return nil, err
 	}
 	batches := workspaceImportGraphOperationBatches(operations, workspaceImportMutationTurnItems)
-	return keepWorkspaceImportRowStamps(r.app, pageID, func() error {
+	var left []workspaceImportLeftOut
+	err = keepWorkspaceImportRowStamps(r.app, pageID, func() error {
 		for batchIndex, batch := range batches {
 			batchMutationID := mutationID
 			if len(batches) > 1 {
@@ -46,9 +55,24 @@ func (r *durableJobRunner) applyWorkspaceArchivePageOperations(
 			if _, err := r.ygo.applyStoredContentGraphMutation(job.Owner, pageID, graphMutationInput{
 				MutationID: batchMutationID, Operations: batch,
 			}, hooks); err != nil {
-				return workspaceImportFailureAt(err, "archive-apply-graph")
+				if workspaceImportGraphRefusal(err) == "" {
+					return workspaceImportFailureAt(err, "archive-apply-graph")
+				}
+				rest := []graphOperation{}
+				for _, later := range batches[batchIndex:] {
+					rest = append(rest, later...)
+				}
+				left, err = r.applyWorkspaceArchiveOperationsApart(job, pageID, mutationID, rest, items, hooks)
+				return err
 			}
 		}
 		return nil
 	})
+	// What stands in a template that didn't come in stays out with it.
+	if err != nil && !storageFailure(err) {
+		if _, pageErr := r.app.FindRecordById(pagesCollection, pageID); errors.Is(pageErr, sql.ErrNoRows) {
+			return []workspaceImportLeftOut{{ID: pageID, What: workspaceExportItemTemplate}}, nil
+		}
+	}
+	return left, err
 }

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -22,7 +21,11 @@ import (
 // kept its old value, and taken by its time it would have taken every row,
 // a person's changes and all), and Notion gives its times to the minute.
 // Where the ledger keeps nothing yet (a run before it kept them), the
-// source's time decides as before (notionMigrationChangedSince).
+// source's time decides as before (notionMigrationChangedSince). The two are
+// compared by how their text reads (comparedText): a ledger from before
+// Leafen kept every character as it came holds another for some — 李 (U+F9E1)
+// as the 李 of U+674E — which is no change of the source's, and taken for one
+// would write over what a person changed in Leafen since.
 
 // notionMigrationLedgerBlockSource keeps a block's source, as a digest, by
 // its source ID beside the block's own entry.
@@ -61,7 +64,7 @@ func notionMigrationRowChanged(
 	run.keepRowShownAsText(now)
 	cells, emptied := map[string]bool{}, map[string]notionDatabaseRowValuePlan{}
 	for property, value := range now {
-		if !notionImportRowSpecialKey(property) && !bytes.Equal(before[property], value) {
+		if !notionImportRowSpecialKey(property) && comparedText(string(before[property])) != comparedText(string(value)) {
 			cells[property] = true
 		}
 	}
@@ -99,7 +102,7 @@ func notionMigrationBlockSourceDigest(plan notionParagraphSourcePlan) (string, e
 	if err != nil {
 		return "", err
 	}
-	digest := sha256.Sum256(encoded)
+	digest := sha256.Sum256([]byte(comparedText(string(encoded))))
 	return hex.EncodeToString(digest[:]), nil
 }
 

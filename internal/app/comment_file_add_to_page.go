@@ -27,6 +27,9 @@ func addPageCommentFileToPageRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return commentAPIError(event, err, persistentReadComment)
 	}
+	if held, answer := answerChangeUnderHold(event, user.Id, authorization.Target.StoragePageID); held {
+		return answer
+	}
 	return addCommentFileToPage(event, user.Id, authorization.Target)
 }
 
@@ -38,6 +41,9 @@ func addDatabaseRowCommentFileToPageRoute(event *core.RequestEvent) error {
 	authorization, _, err := authorizeDatabaseRowCommentTarget(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("rowId")), permissionWorkspaceRead)
 	if err != nil {
 		return databaseRowCommentAPIError(event, err, persistentReadComment)
+	}
+	if held, answer := answerChangeUnderHold(event, user.Id, authorization.Target.StoragePageID); held {
+		return answer
 	}
 	return addCommentFileToPage(event, user.Id, authorization.Target)
 }

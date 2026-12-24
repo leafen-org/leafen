@@ -1,5 +1,5 @@
-/* The keyboard shortcuts pane, continued (after panes.css): no key found by
-   the words typed, as Slack's — a desert island and what to do. */
+/* The keyboard shortcuts pane, continued (after panes.css): no key found by the words typed — a
+   desert island and what to do. */
 .m-shortcuts-none {
   display: flex;
   flex-direction: column;
@@ -12,4 +12,18 @@
 .m-shortcuts-none-mark {
   font-size: 48px;
   line-height: 1.2;
+}
+/* A row's caps and the words after them (a press of the pointer). */
+.m-caps-row {
+  display: inline-flex;
+  flex: none;
+  max-width: 60%;
+  align-items: center;
+  gap: 8px;
+}
+/* Ways too many for the line go on under it. */
+.m-caps-row .m-caps {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }

@@ -103,6 +103,21 @@ const ALLOWED = [
   ['components/editor/SelectionToolbarView.tsx', 'followsText', "the toolbar's color and turn-into menus, opened from its buttons, not drawn for the selection itself"],
   // closesAfterClick: false — docked beside the page as a view's settings, a press beside it closes it at once.
   ['components/database/WikiHomeSettingsPanel.tsx', 'closesAfterClick', "docked as a view's settings: a press beside it closes it and goes on"],
+  // searchKeys — a window that keeps ⌘K, or ⌘K and ⌘P both, or a menu that closes for search.
+  ['components/MoveToDialog.tsx', 'searchKeys', "the places a page moves to: ⌘K does nothing over them, ⌘P opens search"],
+  ['components/PageHistoryDialog.tsx', 'searchKeys', "the version history keeps both of search's keys"],
+  ['components/RowMenuPlaced.tsx', 'searchKeys', "a sidebar row's ⋯ menu keeps both of search's keys; the page's opens search over it"],
+  ['components/database/DatabaseRowMenu.tsx', 'searchKeys', "a database row's menu keeps both of search's keys; an open row page's ⋯ opens search over it"],
+  ['components/database/PropertyCellMenu.tsx', 'searchKeys', "a date's editor keeps ⌘K, ⌘P opening search; a value's other lists open it for both"],
+  ['components/database/useDatabaseToolbarController.ts', 'searchKeys', "a view's settings and the filter's and sort's lists keep ⌘K, ⌘P opening search"],
+  ['components/editor/BlockActionMenu.tsx', 'searchKeys', "the menu its handle opened closes for search; one ⌘/ or a right press opened keeps both keys"],
+  ['components/editor/BlockMoveToDialog.tsx', 'searchKeys', "the places a block moves to, as a page's"],
+  ['components/page/TopBarShare.tsx', 'searchKeys', "the share window keeps ⌘K, ⌘P opening search"],
+  ['components/settings/SettingsWindow.tsx', 'searchKeys', "the settings keep ⌘K, ⌘P opening search"],
+  ['components/sidebar/SidebarDatabaseMenu.tsx', 'searchKeys', "a sidebar row's menu keeps both of search's keys"],
+  ['components/sidebar/SidebarFavoriteRowPage.tsx', 'searchKeys', "a sidebar row's menu keeps both of search's keys"],
+  ['components/sidebar/SidebarPageLinkMenu.tsx', 'searchKeys', "a sidebar row's menu keeps both of search's keys"],
+  ['components/sidebar/SidebarViewRowMenu.tsx', 'searchKeys', "a sidebar row's menu keeps both of search's keys"],
   // modal: false — a question or window that holds no page still where it opens.
   ['components/PageHistoryRestorePanel.tsx', 'modal', "the version restore question over the history window: the focus on its 복원 시작 behind it, Tab going on there"],
   ['components/database/RelationPropertyCreationDialog.tsx', 'modal', "a window only where it opens as one (a phone, no toolbar); docked beside its database it holds no page still"],

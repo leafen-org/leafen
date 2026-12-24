@@ -40,6 +40,7 @@ import {
   actorProfilesById,
   filterInboxTypes,
   groupNotificationActivities,
+  guestAskIdOf,
   inboxSection,
   noticeNotifyPageId,
   notificationActivities,
@@ -52,10 +53,12 @@ import {
 import { useUpdatesPanelController } from "./updates/useUpdatesPanelController";
 import { useAccessRequestDecisions } from "./updates/useAccessRequestDecisions";
 import { useDeadlineAcknowledgements } from "./updates/useDeadlineAcknowledgements";
+import { useGuestAsks } from "./updates/useGuestAsks";
 import { useWorkspaceActivityController } from "./updates/useWorkspaceActivityController";
 import { WorkspaceActivityFeed } from "./updates/WorkspaceActivityFeed";
 import { focusedOpener } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
+import { OWN_INBOX } from "./sidebar/useSidebarInbox";
 
 export type UpdatesPanelProps = {
   exiting?: boolean;
@@ -133,7 +136,9 @@ export function UpdatesPanel({
   const openedTarget = useRef(false);
   useEffect(() => { if (!exiting) openedTarget.current = false; }, [exiting]);
   // What it lists and hides stay as last set, between openings and reloads.
-  const [state, setStateValue] = useState<InboxState>(() => readInboxFilter(session.user.id).state);
+  const [keptState, setStateValue] = useState<InboxState>(() => readInboxFilter(session.user.id).state);
+  // A person's own inbox is no workspace's, whose activity it could list.
+  const own = workspaceId === OWN_INBOX, state = own && keptState === "workspace" ? "inbox" : keptState;
   const [hidden, setHiddenValue] = useState<ReadonlySet<InboxType>>(() => readInboxFilter(session.user.id).hidden);
   const [menu, setMenu] = useState<{ kind: "filter" | "more"; anchor: HTMLElement } | null>(null);
   const [pageMenu, setPageMenu] = useState<{ anchor: HTMLElement; rowId: string; pageId: string } | null>(null);
@@ -157,6 +162,8 @@ export function UpdatesPanel({
     [activities],
   );
   const deadlines = useDeadlineAcknowledgements(noticeIds);
+  const guestAskIds = useMemo(() => activities.map(({ notification }) => guestAskIdOf(notification)).filter(Boolean), [activities]);
+  const guestAsks = useGuestAsks(guestAskIds, session);
   const profiles = useMemo(
     () => actorProfilesById(controller.snapshot.actorProfiles),
     [controller.snapshot.actorProfiles],
@@ -389,7 +396,7 @@ export function UpdatesPanel({
               {group.items.map((activity) => (
                 <InboxRow key={activity.id} activity={activity} profiles={profiles} now={now} readerId={session.user.id}
                   readerName={session.user.name.trim() || session.user.email} workspaceIcon={workspaceIcon}
-                  archived={state === "archived"} requests={requests} deadlines={deadlines}
+                  archived={state === "archived"} requests={requests} deadlines={deadlines} guestAsks={guestAsks}
                   closed={closedLines.has(activity.notification.id)}
                   onOpen={() => { if (!closedLines.has(activity.notification.id)) openActivity(activity); }}
                   pageSettingsOpen={pageMenu?.rowId === activity.id}
@@ -412,7 +419,7 @@ export function UpdatesPanel({
       </div>
       {sheet && phoneFoot ? <InboxPhoneFoot>{phoneFoot}</InboxPhoneFoot> : null}
       {menu?.kind === "filter" ? (
-        <InboxFilterMenu anchor={menu.anchor} state={state} hidden={hidden} onState={setState}
+        <InboxFilterMenu anchor={menu.anchor} state={state} own={own} hidden={hidden} onState={setState}
           onToggleType={toggleType} onClose={() => setMenu(null)} />
       ) : null}
       {menu?.kind === "more" ? (

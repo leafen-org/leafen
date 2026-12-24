@@ -1,8 +1,7 @@
 package store
 
 // What the 70th migration (migrations_13.go) lays down: the apps a person
-// opens files of their kinds with by default (v3/installed_apps.go), as
-// Google's Manage apps keeps 'Use by default'.
+// opens files of their kinds with by default (v3/installed_apps.go).
 
 // defaultApps is, for each person, the installed apps they ticked 'Use by
 // default' for: a file one of them opens first-hand opens in it.

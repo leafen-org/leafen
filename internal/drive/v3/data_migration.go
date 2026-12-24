@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/countwords"
 )
 
 // An organization's move from another drive, as the admin console's data
@@ -79,7 +80,7 @@ func (api *API) createMigration(response http.ResponseWriter, request *http.Requ
 		}
 		return addMigrationLines(ctx, q, id, 0, lines)
 	}); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(ctx, "CREATE_DATA_MIGRATION", "DATA_MIGRATION_NAME", name, "NEW_VALUE", importSources[wanted.Source])
@@ -119,7 +120,7 @@ func (api *API) migrationSound(response http.ResponseWriter, request *http.Reque
 		case errors.As(err, &refusal):
 			refused = append(refused, refusedLine{Line: at + 1, Source: given.Source, Target: given.Target, Reason: refusal.reason, Message: refusal.message})
 		case err != nil:
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return nil, "", false
 		case line.source == "":
 			refused = append(refused, refusedLine{Line: at + 1, Target: given.Target, Reason: "noSource", Message: "The line doesn't say whose files, or which folder, at the source."})
@@ -128,7 +129,7 @@ func (api *API) migrationSound(response http.ResponseWriter, request *http.Reque
 	}
 	if len(refused) > 0 {
 		writeJSON(response, http.StatusBadRequest, migrationRefusalWire{Error: errorBodyWire{Code: http.StatusBadRequest, Status: "INVALID_ARGUMENT",
-			Message: fmt.Sprintf("%d of %d lines can't be taken. The first: line %d, %s", len(refused), len(wanted.Lines), refused[0].Line, refused[0].Message),
+			Message: countwords.Sprintf("%d of %d lines can't be taken. The first: line %d, %s", len(refused), len(wanted.Lines), refused[0].Line, refused[0].Message),
 			Errors:  []errorItemWire{{Domain: "global", Reason: "migrationLines", Message: refused[0].Message}}}, Lines: refused})
 		return nil, "", false
 	}
@@ -153,7 +154,7 @@ func (api *API) migrationTo(ctx context.Context, person member, target string) (
 	if err != nil || one.UserID != "" {
 		return migrationLine{userID: one.UserID}, err
 	}
-	drives, err := idsOf(ctx, api.store.DB(), `SELECT id FROM drives WHERE id = ? UNION SELECT id FROM drives WHERE name = ? LIMIT 2`, target, target)
+	drives, err := idsOf(ctx, api.store.DB(), `SELECT id FROM drives WHERE id = ? AND app_id IS NULL UNION SELECT id FROM drives WHERE name = ? AND app_id IS NULL LIMIT 2`, target, target)
 	if err != nil {
 		return migrationLine{}, err
 	}
@@ -220,7 +221,7 @@ func (api *API) updateMigration(response http.ResponseWriter, request *http.Requ
 	}
 	var last, held int
 	if err := api.store.DB().QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0), COUNT(*) FROM data_migration_lines WHERE migration_id = ?`, id).Scan(&last, &held); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	lines, people, ok := api.migrationSound(response, request, person, wanted, held)
@@ -249,7 +250,7 @@ func (api *API) updateMigration(response http.ResponseWriter, request *http.Requ
 		}
 		return addMigrationLines(ctx, q, id, last, lines)
 	}); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerMigration(response, request, id)
@@ -285,7 +286,7 @@ func (api *API) deleteMigration(response http.ResponseWriter, request *http.Requ
 		})
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(ctx, "DELETE_DATA_MIGRATION", "DATA_MIGRATION_NAME", one.name)
@@ -319,7 +320,7 @@ func (api *API) startMigrationLine(response http.ResponseWriter, request *http.R
 			id, line.seq).Scan(&going)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if going {
@@ -338,7 +339,7 @@ func (api *API) startMigrationLine(response http.ResponseWriter, request *http.R
 	// What came of the line before goes on in its own folder.
 	if err := api.store.DB().QueryRowContext(ctx, `SELECT i.folder_id FROM imports i JOIN files f ON f.id = i.folder_id AND f.trashed = 0
 		WHERE i.migration_id = ? AND i.migration_id <> '' AND i.line = ? ORDER BY i.created_time DESC LIMIT 1`, id, line.seq).Scan(&wanted.FolderID); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	// A second folder of one source there is another's: its own here too.
@@ -388,7 +389,7 @@ func (api *API) shareMigration(response http.ResponseWriter, request *http.Reque
 		WHERE migration_id = ? AND migration_id <> '' AND state = 'done' AND had_shares = 1 AND NOT EXISTS (SELECT 1 FROM imports later
 			WHERE later.migration_id = imports.migration_id AND later.migration_id <> '' AND later.line = imports.line AND later.created_time > imports.created_time)`, string(asked), Now(), id)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.importSoon()

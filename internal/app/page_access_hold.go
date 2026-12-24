@@ -30,6 +30,9 @@ type pageHoldDenial struct {
 	*permissionError
 	busy          string
 	authorization pageAuthorization
+	// reads: the hold leaves the page open to read, and reading was asked,
+	// in a transaction (undo_hold_reading.go).
+	reads bool
 }
 
 func (denial *pageHoldDenial) Unwrap() error      { return denial.permissionError }
@@ -63,24 +66,32 @@ func pageAccessHeld(err error) string {
 	return ""
 }
 
+// pageHoldDenialOf is the held refusal err is or carries, nil for any other.
+func pageHoldDenialOf(err error) *pageHoldDenial {
+	var held *pageHoldDenial
+	if errors.As(err, &held) {
+		return held
+	}
+	return nil
+}
+
 // pageAccessHeldOn is the page and the operation a person's decision refused
 // only as held names; "" for any other refusal.
 func pageAccessHeldOn(err error) (pageID, busy string) {
-	var held *pageHoldDenial
-	if errors.As(err, &held) && held.authorization.Page != nil {
+	if held := pageHoldDenialOf(err); held != nil && held.authorization.Page != nil {
 		return held.authorization.Page.Id, held.busy
 	}
 	return "", ""
 }
 
 // pageAccessDespiteHold is a decision that counts a page an operation holds
-// for a while as the person's where only the hold refused it.
+// for a while as the person's where only the hold refused it, or gave it to
+// read alone, with the role they have there apart from it.
 func pageAccessDespiteHold(authorization pageAuthorization, err error) (pageAuthorization, error) {
-	var held *pageHoldDenial
-	if errors.As(err, &held) {
+	if held := pageHoldDenialOf(err); held != nil {
 		return held.authorization, nil
 	}
-	return authorization, err
+	return authorization.apartFromHold(), err
 }
 
 // heldRefusal is a road's own refusal of a page an operation holds, made

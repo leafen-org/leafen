@@ -9,14 +9,14 @@
       "downloadingUpdate": "Frissítés letöltése ({{percent}}%)",
       "services": "Szolgáltatások",
       "hide": "Leafen elrejtése",
-      "hideOthers": "Többiek elrejtése",
+      "hideOthers": "A többi elrejtése",
       "showAll": "Összes megjelenítése",
       "quit": "Kilépés"
     },
     "file": {
       "title": "Fájl",
       "newTab": "Új lap",
-      "reopenTab": "Lezárt lap újranyitása",
+      "reopenTab": "Bezárt lap újranyitása",
       "closeTab": "Lap bezárása",
       "closeWindow": "Ablak bezárása",
       "switchService": "Szolgáltatás váltása",
@@ -33,8 +33,8 @@
       "pasteAndMatchStyle": "Beillesztés és stílus egyeztetése",
       "selectAll": "Összes kijelölése",
       "speech": "Beszéd",
-      "startSpeaking": "Beszéd indítása",
-      "stopSpeaking": "Beszéd leállítása"
+      "startSpeaking": "Felolvasás indítása",
+      "stopSpeaking": "Felolvasás leállítása"
     },
     "view": {
       "title": "Nézet",
@@ -54,7 +54,7 @@
     },
     "window": {
       "title": "Ablak",
-      "minimize": "Kis méret",
+      "minimize": "Minimalizálás",
       "zoom": "Nagyítás",
       "nextTab": "Következő lap",
       "previousTab": "Előző lap",
@@ -72,10 +72,10 @@
     }
   },
   "update": {
-    "noConnection": "A frissítési kiszolgáló nem érhető el. Ellenőrizd az internetkapcsolatot, majd próbáld újra egy kicsit később.",
+    "noConnection": "A frissítési szerver nem érhető el. Ellenőrizd az internetkapcsolatot, majd próbáld újra egy kicsit később.",
     "checkFailed": "Nem sikerült ellenőrizni, elérhető-e új verzió. A frissítési szerver nem küldött olyan választ, amelyet ez az alkalmazás fel tud használni. Próbáld újra egy kicsit később.",
     "latest": "A Leafen ezen példánya a legújabb verzió.",
-    "downloading": "Egy újabb Leafen verzió töltődik le a háttérben. Ha elkészül, az alkalmazás menüje felajánlja az újraindítást az új verzióba.",
+    "downloading": "A Leafen újabb verziója töltődik le a háttérben. Ha elkészül, az alkalmazás menüje felajánlja az újraindítást az új verzióba.",
     "moveToApplications": "A lemezképről vagy a letöltés helyéről megnyitott Leafen nem tudja magát frissíteni. Mozgasd át az Alkalmazások mappába, és nyisd meg újra.",
     "insideZip": "A zip fájlból megnyitott Leafen nem tudja magát frissíteni. Csomagold ki a zipet, majd nyisd meg a Leafent a kicsomagolt mappából.",
     "folderLocked": "Ez a felhasználó nem módosíthatja azt a mappát, amelyben a Leafen található, ezért az alkalmazás nem tudja magát frissíteni. Töltsd le az új verziót, és cseréld ki vele a Leafent az Alkalmazások mappában.",
@@ -87,13 +87,13 @@
     "serving": "A munkaterület kiszolgálása",
     "open": "Leafen megnyitása",
     "toggleCommandSearch": "Parancskeresés be- és kikapcsolása",
-    "changeCommandSearchKey": "Parancskeresés gyorsbillentyűjének módosítása",
+    "changeCommandSearchKey": "Parancskeresés billentyűparancsának módosítása",
     "menuBarIcon": "Leafen megjelenítése a menüsorban",
-    "quit": "Leafen bezárása",
+    "quit": "Kilépés a Leafenből",
     "launch": "Indítási beállítások",
     "openAtLogin": "Leafen megnyitása bejelentkezéskor",
     "quickSearch": "Gyorskeresés engedélyezése",
-    "keepInBackground": "Futás a háttérben",
+    "keepInBackground": "Futtatás a háttérben",
     "showImmediately": "Azonnali megjelenítés"
   },
   "caption": {
@@ -107,9 +107,9 @@
     "addToDictionary": "Hozzáadás a szótárhoz",
     "disableSpellCheck": "Helyesírás-ellenőrzés kikapcsolása",
     "enableSpellCheck": "Helyesírás-ellenőrzés bekapcsolása",
-    "openLinkInBrowser": "Hivatkozás megnyitása böngészőben",
+    "openLinkInBrowser": "Link megnyitása böngészőben",
     "copyEmail": "E-mail-cím másolása",
-    "copyLink": "Hivatkozás másolása",
+    "copyLink": "Link másolása",
     "copyImage": "Kép másolása",
     "copyImageAddress": "Kép címének másolása",
     "lookUp": "„{{text}}” keresése",
@@ -127,30 +127,35 @@
   "page": {
     "leaveAsk": "Biztosan el akarod hagyni ezt az oldalt?",
     "leave": "Oldal elhagyása",
-    "stay": "Oldalon maradás",
+    "stay": "Maradás az oldalon",
     "useCamera": "Engedélyezed, hogy a(z) {{site}} használja a kamerádat?",
     "useMicrophone": "Engedélyezed, hogy a(z) {{site}} használja a mikrofonodat?",
     "useCameraAndMicrophone": "Engedélyezed, hogy a(z) {{site}} használja a kamerádat és a mikrofonodat?",
     "shareScreen": "Engedélyezed, hogy a(z) {{site}} megossza a képernyődet?",
+    "useLocation": "Engedélyezed, hogy a(z) {{site}} használja a helyadataidat?",
     "allow": "Engedélyezés",
-    "dontAllow": "Ne engedélyezd"
+    "dontAllow": "Elutasítás",
+    "notOnWebYet": "Ez még nem nyitható meg a weben",
+    "notOnWebYetWhy": "Akkor nyitható meg, ha a szerver megkapta mindazt, amit ezen a lapon módosítottál. Próbáld újra egy pillanat múlva.",
+    "tryAgain": "Újrapróbálás",
+    "cancel": "Mégse"
   },
   "fatal": {
     "windowFailed": "A Leafen nem tudta megnyitni az ablakát: {{error}}",
-    "webviewMissing": "A Leafen ablakának megnyitásához a Microsoft Edge WebView2 Runtime szükséges. Válassza az OK gombot az ezt kínáló oldal megnyitásához, telepítse a futtatókörnyezetet, majd nyissa meg újra a Leafent.",
+    "webviewMissing": "A Leafen ablakának megnyitásához a Microsoft Edge WebView2 Runtime szükséges. Az OK gombbal nyisd meg az ezt kínáló oldalt, telepítsd, majd nyisd meg újra a Leafent.",
     "sandboxTitle": "A Leafen itt nem tudja megnyitni az ablakát",
     "sandboxWhy": "A Leafen ablaka weboldalakat jelenít meg, például az általad beágyazott webhelyeket és mások által készített alkalmazásokat. Ezeket egy sandboxban tartja, távol a fájljaidtól. Ez a számítógép nem engedi a Leafennek, hogy létrehozza ezt a sandboxot, ezért a Leafen nem nyílt meg.",
     "sandboxDeb": "Telepítsd inkább a letöltési oldalról származó .deb csomagot. Ez beállítja a sandboxot. A Leafen-adataid változatlanok maradnak.",
     "sandboxGuide": "A telepítési útmutató megmondja, mit kell tenned ezen a rendszeren.",
     "sandboxMissing": "A Leafen ablaka weboldalakat jelenít meg, például az általad beágyazott webhelyeket és mások által készített alkalmazásokat. Ezeket egy sandboxban tartja, távol a fájljaidtól. A sandboxhoz {{programs}} szükséges, ezek pedig nincsenek meg ezen a számítógépen, ezért a Leafen nem nyílt meg.",
-    "sandboxInstall": "Telepítsd a {{programs}} programot a rendszer csomagkezelőjével, majd nyisd meg újra a Leafent.",
+    "sandboxInstall": "Telepítsd a rendszer csomagkezelőjével a következőt: {{programs}}, majd nyisd meg újra a Leafent.",
     "openInstallGuide": "Telepítési útmutató megnyitása"
   },
   "systemAsk": {
     "location": "A Leafen csak akkor használja a helyzetedet, ha egy helynél a „Jelenlegi hely” lehetőséget választod.",
     "camera": "A Leafen csak akkor használja a kamerát, ha beolvasod egy szerver QR-kódját.",
-    "microphone": "A Leafen csak akkor használja a mikrofont, ha az általad használt képernyő kéri – például egy klip vagy huddle az üzenetküldőben, illetve egy hangot rögzítő alkalmazás.",
-    "computerCamera": "A Leafen csak akkor használja a kamerát, ha az általad használt képernyő kéri – például egy videóklip vagy huddle az üzenetküldőben, illetve egy kamerát használó alkalmazás."
+    "microphone": "A Leafen csak akkor használja a mikrofont, ha az általad használt képernyő kéri – például egy klip vagy hívás a Messengerben, illetve egy hangot rögzítő alkalmazás.",
+    "computerCamera": "A Leafen csak akkor használja a kamerát, ha az általad használt képernyő kéri – például egy videoklip vagy hívás a Messengerben, illetve egy kamerát használó alkalmazás."
   },
   "phonePush": {
     "newNotice": "Új értesítés"

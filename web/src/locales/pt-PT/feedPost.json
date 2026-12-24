@@ -6,13 +6,13 @@
   "showMore": "Mostrar mais",
   "commentsFor": "Comentários sobre {{title}}",
   "unknownAuthor": "Alguém",
-  "commentsFailed": "Falha ao carregar os comentários",
+  "commentsFailed": "Não foi possível carregar os comentários",
   "addCommentTo": "Adicionar um comentário a {{title}}",
   "sendFailed": "Não foi possível adicionar o comentário. Tente novamente.",
   "viewers_one": "{{count}} pessoa viu",
   "viewers_many": "{{count}} pessoas viram",
   "viewers_other": "{{count}} pessoas viram",
-  "recentViewers": "Visualizações recentes",
+  "recentViewers": "Quem viu recentemente",
   "edited": "(editado)",
   "replyCount_one": "{{count}} resposta",
   "replyCount_many": "{{count}} respostas",
@@ -20,5 +20,5 @@
   "replyCountMore_one": "{{count}}+ resposta",
   "replyCountMore_many": "{{count}}+ respostas",
   "replyCountMore_other": "{{count}}+ respostas",
-  "discussion": "Conversa"
+  "discussion": "Discussão"
 }

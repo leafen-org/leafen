@@ -7,14 +7,15 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/countwords"
 	"leafen.org/leafen/internal/delivery"
 )
 
-// The digest of files shared with someone who has been away, as Google
-// Drive mails one: to a person who hasn't used the drive for a week and has
-// more than one file shared with them lately that they never opened. It
-// goes once for what waited, again only for files shared since, and not at
-// all to who turned it off in the drive's settings.
+// The digest of files shared with someone who has been away, mailed to a person
+// who hasn't used the drive for a week and has more than one file shared with
+// them lately that they never opened. It goes once for what waited, again only
+// for files shared since, and not at all to who turned it off in the drive's
+// settings.
 
 const (
 	digestAway   = 7 * 24 * time.Hour
@@ -91,7 +92,7 @@ func (api *API) digestSince(ctx context.Context, person string, now time.Time) (
 
 var digestWords = map[string]map[string]string{
 	delivery.Korean: {
-		"subject": "나와 공유된 파일 %d개를 아직 열어 보지 않았습니다", "by": "%s님이 공유함 · %s", "more": "외 %d개", "open": "활동 더보기",
+		"subject": "나와 공유된 파일 %d개를 아직 열어 보지 않았습니다", "by": "%s님이 공유함 · %s", "more": "외 %d개", "open": "활동 더 보기",
 		"subjectOver": "나와 공유된 파일 %d개 이상을 아직 열어 보지 않았습니다", "moreOver": "외 %d개 이상",
 		"foot": "드라이브 알림 설정", "off": "이 메일은 드라이브 설정의 알림에서 끌 수 있습니다.", "day": "2006. 1. 2.",
 	},
@@ -174,7 +175,7 @@ func (api *API) digest(ctx context.Context, userID string, item delivery.Queued)
 	if len(files) > digestShown {
 		plain.WriteString(fmt.Sprintf(more, len(files)-digestShown) + "\r\n")
 	}
-	mail := delivery.Mail{Subject: fmt.Sprintf(subject, len(files)), Plain: plain.String(), Language: language, Origin: origin, FootNote: words["off"]}
+	mail := delivery.Mail{Subject: countwords.Sprintf(subject, len(files)), Plain: plain.String(), Language: language, Origin: origin, FootNote: words["off"]}
 	if origin != "" {
 		mail.Action = delivery.MailAction{Label: words["open"], URL: origin + "/drive/activity"}
 		mail.FootLinks = []delivery.MailAction{{Label: words["foot"], URL: origin + "/drive/settings?tab=notifications"}}

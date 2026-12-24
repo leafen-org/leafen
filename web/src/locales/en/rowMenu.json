@@ -11,8 +11,6 @@
     "style": "Style"
   },
   "aria": {
-    "closeDatabaseRowActions": "Close database row actions",
-    "closePageActions": "Close page actions",
     "databaseRowActionsFor": "Database row actions for {{title}}",
     "pageActionsFor": "Page actions for {{title}}",
     "pageFont": "Page font"
@@ -47,7 +45,6 @@
     "duplicateWithoutContent": "Duplicate without content",
     "duplicateToPrivate": "Duplicate to Private",
     "unlockForMe": "Unlock for me",
-    "lockForMeAgain": "Lock again for me",
     "suggestEdits": "Suggest edits",
     "stopSuggesting": "Stop",
     "connections": "Connections",
@@ -143,11 +140,9 @@
     "loadFailed": "Couldn’t load"
   },
   "moveConfirm": {
-    "title": "Confirm move",
     "body": "These values can’t move to {{title}} and will be removed:",
-    "confirm": "Move anyway",
-    "cancel": "Cancel",
-    "checkFailed": "Couldn’t check the move"
+    "staysGone": "Undoing the move won’t bring back {{names}}.",
+    "confirm": "Move anyway"
   },
   "moveSearch": "Search pages and databases",
   "moveTopLevel": "Workspace root",
@@ -178,8 +173,8 @@
     "capabilities": "Capabilities",
     "disconnect": "Disconnect",
     "removeTitle": "Remove {{name}}",
-    "removeDetail": "{{name}} will be disconnected from this page. Continue?",
-    "removeConfirm": "Confirm",
+    "removeDetail": "{{name}} will be disconnected from this page.",
+    "removeConfirm": "Disconnect",
     "added": "{{name}} now reaches this page and the pages under it.",
     "unlinkInheritedTitle": "Disconnect {{name}} and stop following the parent page’s sharing?",
     "unlinkInheritedDetail": "This page will stop following its parent’s share settings and keep its own. An admin can still bring the parent’s settings back later.",

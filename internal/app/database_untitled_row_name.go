@@ -12,9 +12,9 @@ import (
 // A database's row without a title is called by the name the database keeps
 // for its untitled pages (data_source_untitled_name.go), else after its
 // untitled default template, wherever it is named, whichever way the row
-// was made (in a task tracker that calls them "신규 작업", its board card,
+// was made (in a task tracker that calls them "새 작업", its board card,
 // its page's title, window and path, a search's results, the trash and a
-// relation's picker all read "신규 작업"); its
+// relation's picker all read "새 작업"); its
 // table cell stays blank, and a mention's search, which matches titles,
 // finds none. Without either it goes by its database's kind ("새 작업" in a
 // task database, database_untitled_row_kind.go), else it is a new page. The
@@ -27,7 +27,7 @@ import (
 
 // databaseTemplateNameSQL is a template's name as its database's menus show
 // it: its page's title, or the name it was made with while it has none (a
-// task tracker's "신규 작업", whose page is untitled). The search, the trash,
+// task tracker's "새 작업", whose page is untitled). The search, the trash,
 // Home's recent edits and the rows called after a default template all name
 // a template so, by its page's title alone.
 func databaseTemplateNameSQL(template string) string {
@@ -36,7 +36,7 @@ func databaseTemplateNameSQL(template string) string {
 
 // databaseUntitledRowName is what a data source calls its pages without a
 // title: the name it keeps for them, whichever template is its default
-// ("신규 작업" with "Tmpl B" made default), else its live default template's
+// ("새 작업" with "Tmpl B" made default), else its live default template's
 // name while that template's page has no title of its own, or "". A
 // database's untitled pages, rows and templates alike go by its word for its
 // items, not by a titled default template, which gives the rows it makes its

@@ -1,6 +1,6 @@
-// What an app does in the messenger, as Slack's pages of it: its home and how
-// its bot is shown, its slash commands and the steps it gives workflows —
-// each kept in its manifest.
+// The pages of what an app does in the messenger: its home and how its bot is
+// shown, its slash commands and the steps it gives workflows — each kept in its
+// manifest.
 import { useState } from "react";
 
 import * as I from "../../icons";

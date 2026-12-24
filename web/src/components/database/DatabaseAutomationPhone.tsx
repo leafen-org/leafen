@@ -44,6 +44,9 @@ import "./automationPhoneSheet.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 import { automationPropertyOrder } from "@/components/automation/automationActionModel";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
+import { choiceWords } from "@/lib/textDirection";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 /**
  * A database's automations in a phone's sheet: "‹ 자동화", a search, a white
@@ -78,7 +81,7 @@ export function PhoneAutomationList({ automations, loading, readOnly, busy, erro
   const { t } = useTranslation(["databaseView", "common"]);
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState<DatabaseAutomationDefinition | null>(null);
-  const shown = automations.filter((automation) => nameOf(automation).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const shown = automations.filter((automation) => asName(nameOf(automation)).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const choose = (run: (automation: DatabaseAutomationDefinition) => void) => () => { const automation = menu; setMenu(null); if (automation) run(automation); };
   return (
     <PhoneSheet title={t("databaseView:automations")} onClose={onClose} onBack={onBack} data={{ "data-phone-automations": "" }}>
@@ -214,18 +217,19 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
     && automationEditorActionsValid(draftActions, draftSurface, databaseAutomationEditorBounds, properties, serverMail) && !busy;
   const addCondition = (condition: ConditionKind) => setDraftTrigger((current) => withTriggerCondition(current, condition));
   const removeCondition = (id: string) => setDraftTrigger((current) => withoutTriggerCondition(current, id));
-  // What "+ 조건 추가" offers: "편집된 모든 속성" first, a page added once, "매..." while there
-  // is nothing else, and each property not yet a condition, "›" where it can say what
-  // its edit leaves.
-  const choices = [
-    ...(!has({ type: "property_edited", propertyId: "" }) && draftTrigger.type === "events"
-      ? [{ key: "any_edit", icon: <Pencil size="regular" />, label: t("databaseView:automationAnyPropertyEdited"), more: false }] : []),
-    ...(!has({ type: "row_added" }) ? [{ key: "row_added", icon: <Plus size="regular" />, label: t("databaseView:automationPageAddedDone"), more: false }] : []),
-    ...(!conditions.length && draftTrigger.type === "events" ? [{ key: "schedule", icon: <RepeatIcon size="regular" />, label: t("databaseView:automationEvery"), more: false }] : []),
-    ...triggerProperties.filter((property) => isDatabaseAutomationListedProperty(property) && !has({ type: "property_edited", propertyId: property.id }))
+  // What "+ 조건 추가" offers: a page added once, each property not yet a condition, "›" where it
+  // can say what its edit leaves, "편집된 모든 속성", and "매..." while there is nothing else. What a
+  // search finds stands events first, as a computer's.
+  const anyEdit = !has({ type: "property_edited", propertyId: "" }) && draftTrigger.type === "events"
+    ? [{ key: "any_edit", icon: <Pencil size="regular" />, label: t("databaseView:automationAnyPropertyEdited"), more: false }] : [];
+  const rowAdded = !has({ type: "row_added" }) ? [{ key: "row_added", icon: <Plus size="regular" />, label: t("databaseView:automationPageAddedDone"), more: false }] : [];
+  const scheduled = !conditions.length && draftTrigger.type === "events"
+    ? [{ key: "schedule", icon: <RepeatIcon size="regular" />, label: t("databaseView:automationEvery"), more: false }] : [];
+  const byProperty = triggerProperties.filter((property) => isDatabaseAutomationListedProperty(property) && !has({ type: "property_edited", propertyId: property.id }))
       .sort(automationPropertyOrder).map((property) => ({ key: `property:${property.id}`, icon: <PropertyIcon property={property} size="regular" />, label: labelOf(property.id),
-        more: triggerConditionKind(property) !== "none" })),
-  ].filter((choice) => choice.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+        more: triggerConditionKind(property) !== "none" }));
+  const choices = (query.trim() ? [...anyEdit, ...rowAdded, ...scheduled, ...byProperty] : [...rowAdded, ...byProperty, ...anyEdit, ...scheduled])
+    .filter((choice) => choice.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   // Its marks grey (rgb(142, 139, 134)).
   const choiceMark = (icon: ReactNode, key: string) => <span className={styles.choiceMark} data-property={key.startsWith("property:") || undefined}>{icon}</span>;
   const pick = async (key: string) => {
@@ -284,7 +288,7 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
     <p className={styles.sectionLabel}>
       {modeBefore}
       <button type="button" className={chipStyles.modeChip} disabled={readOnly} onClick={() => setPicking({ kind: "mode" })} data-phone-automation-mode>
-        {t(draftTrigger.type === "events" && draftTrigger.mode === "all" ? "databaseView:automationModeAll" : "databaseView:automationModeAny")}
+        {t(draftTrigger.type === "events" && draftTrigger.mode === "all" ? "databaseView:automationModeIn.all" : "databaseView:automationModeIn.any")}
         <ChevronDown size="small" trim glyphWidth={9.88} aria-hidden="true" />
       </button>
       {modeAfter}
@@ -292,8 +296,7 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
   ) : <p className={styles.sectionLabel}>{t("databaseView:automationUseWhen")}</p>;
   // "Color cards ⌄ 의 모든 페이지에 적용": the database or the view, picked on a screen.
   const scopeName = draftScope.type === "view" ? (() => { const view = views.find(({ id }) => id === draftScope.viewId); return view ? viewDisplayName(view) : databaseName; })() : databaseName;
-  const [scopeBefore = "", scopeAfter = ""] = t("databaseView:automationScopeAllPages", { name: "\u0001" }).split("\u0001");
-  const chipAround = scheduleChipAround(t);
+  const chipAround = scheduleChipAround(t, draftTrigger.type === "schedule" ? draftTrigger : null);
   return (
     <PhoneSheet title={t(isNew ? "databaseView:automationCreate" : "databaseView:automationEditTitle")} onClose={onBack}
       start={<PhoneSheetHeadButton label={t("common:actions.back")} onPress={onBack}><ArrowLeft size="regular" aria-hidden="true" /></PhoneSheetHeadButton>}
@@ -319,12 +322,12 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
         ) : null}
         <p className={styles.scope} data-phone-automation-scope-row>
           {draftTrigger.type === "schedule" ? <span className={styles.scopeName}>{t("databaseView:automationScopeDatabase", { name: databaseName })}</span> : <>
-            {scopeBefore}
-            <button type="button" className={styles.scopeButton} disabled={readOnly} onClick={() => setPicking({ kind: "scope" })}
-              data-phone-automation-scope-pick>
-              <span className={styles.scopeName}>{scopeName}</span><ChevronDown size="tiny" aria-hidden="true" />
-            </button>
-            {scopeAfter}
+            {sentencePlaces({
+              name: <button type="button" className={styles.scopeButton} disabled={readOnly} onClick={() => setPicking({ kind: "scope" })}
+                data-phone-automation-scope-pick>
+                <span className={styles.scopeName} {...choiceWords(scopeName)}>{scopeName}</span><ChevronDown size="tiny" aria-hidden="true" />
+              </button>,
+            }, (at) => t("databaseView:automationScopeAllPages", at))}
           </>}
         </p>
         <section className={styles.section} aria-label={t("databaseView:automationTrigger")}>

@@ -114,6 +114,12 @@ func (r *durableJobRunner) stampNotionImportRowsChunk(job storedJob, payload not
 		passed := 0
 		for _, row := range rows {
 			if template, standsFor := notionImportRowTemplateOf(row.Text); standsFor {
+				// The run made its templates before its last steps, and passed
+				// by and counted those a person took away meanwhile
+				// (notion_import_templates_early.go).
+				if payload.TemplatesMade {
+					continue
+				}
 				named, err := makeNotionImportTemplate(txApp, current, payload, row.SourceID, row.RowID, template)
 				if errors.Is(err, errNotionImportPassedBy) {
 					passed++

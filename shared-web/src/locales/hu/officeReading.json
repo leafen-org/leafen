@@ -1,0 +1,12 @@
+{
+  "pickCell": "Jelölj ki egy cellát az érték megtekintéséhez",
+  "sheetsLeft": "Munkalapok görgetése balra",
+  "sheetsRight": "Munkalapok görgetése jobbra",
+  "unreadable": "Ez a munkalap itt nem jeleníthető meg.",
+  "unreadableWhy": "A fájl sérült, vagy nem Excel-munkafüzet.",
+  "noSlides": "A bemutatóban nincsenek megjeleníthető diák.",
+  "heldChanging": "Ezt a dokumentumot terjesztésre mentették, ezért nem szerkeszthető.",
+  "heldCopying": "Ezt a dokumentumot terjesztésre mentették, ezért nem szerkeszthető, és nem másolható belőle.",
+  "heldPrinting": "Ezt a dokumentumot terjesztésre mentették, ezért nem szerkeszthető és nem nyomtatható.",
+  "heldBoth": "Ezt a dokumentumot terjesztésre mentették, ezért nem szerkeszthető, nem másolható belőle, és nem nyomtatható."
+}

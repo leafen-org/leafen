@@ -149,7 +149,10 @@ func restoreDetachedNotionDataSource(
 			},
 			// Its block keeps its making (block_trash_restore_makers.go).
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
-				return keepRestoredBlockTrashMakers(txApp, tombstone)
+				if err := keepRestoredBlockTrashMakers(txApp, tombstone); err != nil {
+					return err
+				}
+				return settleWaitingComments(txApp)
 			},
 		},
 	)
@@ -211,7 +214,7 @@ func restoreRecoverableBlockTrashTree(
 				return applyRecoverableBlockTrashText(app, tombstone.PageID, identity.PrincipalID, snapshot)
 			},
 			AfterApply: func(app core.App, _ pageAuthorization, _ *crdt.Doc) error {
-				return settleRestoredBlockTrash(app, tombstone)
+				return settleRestoredBlockTrash(app, tombstone, identity.PrincipalID)
 			},
 		},
 	)

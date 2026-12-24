@@ -57,7 +57,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
   selectSchedule(): void;
 }) {
   const { t } = useTranslation(["databaseView", "common"]);
-  const around = scheduleChipAround(t);
+  const around = scheduleChipAround(t, draftTrigger.type === "schedule" ? draftTrigger : null);
   const [open, setOpen] = useState<Open>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [presetsNext, setPresetsNext] = useState(false);
@@ -65,7 +65,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
   const cardTip = useHoverTip();
   const goneTip = t("databaseView:automationGonePropertyTip");
   const conditions = triggerConditions(draftTrigger);
-  const modeKey = draftTrigger.type === "events" && draftTrigger.mode === "all" ? "databaseView:automationModeAll" : "databaseView:automationModeAny";
+  const modeKey = draftTrigger.type === "events" && draftTrigger.mode === "all" ? "databaseView:automationModeIn.all" : "databaseView:automationModeIn.any";
   const [modeBefore, modeAfter] = modeHeadWords(t);
   const labelOf =(propertyId: string) => triggerPropertyLabels[properties.findIndex(({ id }) => id === propertyId)] ?? t("databaseView:untitled");
   const openFrom = (next: Open, element: HTMLElement | null) => { setAnchor(element); setOpen(next); };
@@ -77,17 +77,20 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
     openFrom({ kind: "presets" }, chipRef.current);
   }, [presetsNext, draftTrigger]);
   const events = draftTrigger.type === "events";
-  const group = { events: t("databaseView:automationEventsGroup"), properties: t("databaseView:automationPropertiesGroup") };
+  const anyListed = !hasTriggerCondition(draftTrigger, { type: "property_edited", propertyId: "" });
+  // A page added, then each property, then what is wider: any property's edit and a schedule, a line between them and no name
+  // over any. A search lists what it finds events first.
   const addChoices: AutomationChoice[] = [
-    ...(events && !hasTriggerCondition(draftTrigger, { type: "property_edited", propertyId: "" })
-      ? [{ key: "any_edit", icon: <Pencil size="regular" />, text: t("databaseView:automationAnyPropertyEdited"), group: group.events }] : []),
     ...(!hasTriggerCondition(draftTrigger, { type: "row_added" })
-      ? [{ key: "row_added", icon: <Plus size="regular" />, text: t("databaseView:automationPageAddedDone"), group: group.events }] : []),
-    ...(!conditions.length && events ? [{ key: "schedule", icon: <RepeatIcon size="regular" />, text: t("databaseView:automationEvery"), group: group.events }] : []),
+      ? [{ key: "row_added", icon: <Plus size="regular" />, text: t("databaseView:automationPageAddedDone"), foundAt: 1 }] : []),
     ...offered.filter((property) => isDatabaseAutomationListedProperty(property)
       && !hasTriggerCondition(draftTrigger, { type: "property_edited", propertyId: property.id }))
       .sort(automationPropertyOrder).map((property) => ({ key: `property:${property.id}`, icon: <AutomationPropertyMark property={property} />, text: labelOf(property.id),
-        group: group.properties, more: triggerConditionKind(property) !== "none" })),
+        part: "properties", foundAt: 3, more: triggerConditionKind(property) !== "none" })),
+    ...(events && anyListed
+      ? [{ key: "any_edit", icon: <Pencil size="regular" />, text: t("databaseView:automationAnyPropertyEdited"), rule: true, foundAt: 0 }] : []),
+    ...(!conditions.length && events ? [{ key: "schedule", icon: <RepeatIcon size="regular" />, text: t("databaseView:automationEvery"),
+      rule: !anyListed, foundAt: 2 }] : []),
   ];
   const pick = async (key: string) => {
     if (key === "schedule") {
@@ -156,7 +159,6 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
         <>
           <div className={styles.card} data-automation-condition="schedule">
             <span className={styles.cardIcon} aria-hidden="true"><RepeatIcon size="small" /></span>
-            {/* "Every" before the chip in English, none in Korean. */}
             <span className={styles.scheduleTitle}>{around.before ? <span>{around.before}</span> : null}
               <button ref={chipRef} type="button" className={styles.scheduleChip} disabled={readOnly} data-automation-schedule-chip
                 aria-haspopup="dialog" aria-expanded={open?.kind === "details"}
@@ -230,7 +232,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
       ) : null}
       {open?.kind === "mode" ? (
         // 180 wide, 4px under the chip's start; the chip itself says which is picked, so no row has a ✓.
-        <AutomationChoicePopover label={t("databaseView:automationModeHead", { mode: t(modeKey) })} trigger={anchor} width={180} onClose={close}
+        <AutomationChoicePopover label={t(`databaseView:automationModeLabel.${draftTrigger.type === "events" && draftTrigger.mode === "all" ? "all" : "any"}`)} trigger={anchor} width={180} onClose={close}
           choices={(["all", "any"] as const).map((mode) => ({ key: mode, text: t(mode === "all" ? "databaseView:automationModeAll" : "databaseView:automationModeAny") }))}
           onPick={(mode) => setDraftTrigger((current) => current.type === "events" ? { ...current, mode: mode === "all" ? "all" : "any" } : current)} />
       ) : null}

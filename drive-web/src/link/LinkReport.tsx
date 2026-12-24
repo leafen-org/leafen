@@ -1,7 +1,6 @@
-// Reporting a file read by its link, as the original's window asks it: what
-// it is reported for and, if they like, why in their words. The report goes
-// to the server's administrators, Leafen's one reviewer of what a server
-// holds, where the original's goes to Google (internal/drive/v3/report_admins.go).
+// Reporting a file read by its link: what it is reported for and, if they like,
+// why in their words. The report goes to the server's administrators, Leafen's
+// one reviewer of what a server holds (internal/drive/v3/report_admins.go).
 import { useState } from "react";
 import { call, type DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";

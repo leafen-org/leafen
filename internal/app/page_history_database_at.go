@@ -45,7 +45,11 @@ func readPageHistoryDatabaseAt(event *core.RequestEvent) error {
 		if err != nil || !found {
 			return err
 		}
-		databases, err := pageHistoryVersionDatabases(txApp, user.Id, pageID, cursor, at)
+		held, err := readPageHistoryVersionHeld(txApp, pageID, cursor, at)
+		if err != nil {
+			return err
+		}
+		databases, err := pageHistoryVersionDatabases(txApp, user.Id, held)
 		if err != nil {
 			return err
 		}
@@ -57,7 +61,7 @@ func readPageHistoryDatabaseAt(event *core.RequestEvent) error {
 				// same page.
 				for index := range database.Sources {
 					if database.Sources[index].Linked {
-						database.Sources[index].Rows, database.Sources[index].HasMoreRows = nil, false
+						database.Sources[index].Rows, database.Sources[index].RowOrders, database.Sources[index].HasMoreRows = nil, nil, false
 					}
 				}
 				version.Databases = []pageHistoryDatabaseWire{database}

@@ -1,8 +1,8 @@
 // Where each scope an app asks for stands on the page that asks for a
-// person's yes, as Slack's: in which group of what it can view (about you,
-// channels and conversations, the workspace) or of what it can do (as you,
-// in channels and conversations, in the workspace, for the organization);
-// its words are scopeBot_<scope> for its bot, scopeYou_<scope> for a person.
+// person's yes: in which group of what it can view (about you, channels and
+// conversations, the workspace) or of what it can do (as you, in channels and
+// conversations, in the workspace, for the organization); its words are
+// scopeBot_<scope> for its bot, scopeYou_<scope> for a person.
 export type ScopeGroup = "uc" | "cc" | "wc" | "ua" | "ca" | "wa" | "aa";
 
 /** What it can view, then what it can do, each in the order shown. */

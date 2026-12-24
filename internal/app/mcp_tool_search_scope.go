@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -106,6 +107,9 @@ func mcpSearchEveryWorkspace(app core.App, authority mcpAuthority) ([]workspaceA
 	}
 	if len(every) == 0 && authority.heldEverywhereByClientApproval() {
 		return nil, errMCPClientNotApproved
+	}
+	if len(every) == 0 && authority.inNoWorkspace() {
+		return nil, fmt.Errorf("%w: %s", errMCPWorkspaceRequired, mcpInNoWorkspace)
 	}
 	if len(every) == 0 {
 		return nil, mcpDenied("none of the workspaces this connection was given can be searched by it: %s", mcpWorkspacesListedOn(authority))

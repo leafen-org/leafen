@@ -1,10 +1,8 @@
 import type { GraphBlockType } from "@/contentGraph";
+import { blockKindTurns, type SeveralBlockKind } from "./blockTurnRule";
 
 /** Which of the block menu's common rows a block has. */
 export type BlockMenuShape = { turn: boolean; color: boolean; comment: boolean; suggest: boolean };
-
-/** A chosen block's kind among several: a full-page database's line is one of its own (blockMenuSeveral). */
-export type SeveralBlockKind = GraphBlockType | "database_page";
 
 const EVERY_ROW: BlockMenuShape = { turn: true, color: true, comment: true, suggest: true };
 
@@ -16,7 +14,8 @@ const EVERY_ROW: BlockMenuShape = { turn: true, color: true, comment: true, sugg
  * color; an equation and a code block no color; a bookmark turns only into a
  * mention, and a button into nothing. A tab block neither turns nor colors,
  * from its handle or the other button on its tab row's empty part or between
- * its tabs.
+ * its tabs. Which kinds turn is the turn's own rule (blockTurnRule.ts), the
+ * same for the keys and what is typed.
  *
  * Several blocks keep only the rows every one of them has, and none comments
  * or suggests (lines with a divider or a picture neither turn nor color,
@@ -28,30 +27,30 @@ export function blockMenuShape(type: GraphBlockType | "mixed" | readonly Several
     const shapes = type.map((one) => SEVERAL_OWN_MENU[one] ?? blockMenuShape(one as GraphBlockType));
     return { turn: shapes.every((shape) => shape.turn), color: shapes.every((shape) => shape.color), comment: false, suggest: false };
   }
+  // A bookmark turns only into a mention, a row of its own; a button turns
+  // into nothing, alone or with a line (its own "버튼" — 색, 효과 클릭,
+  // 아이콘 편집 — and "블록 2개" with a line, 색 only).
+  const turn = blockKindTurns(type);
   switch (type) {
     case "divider":
     case "synced_block":
-      return { turn: false, color: false, comment: false, suggest: false };
+      return { turn, color: false, comment: false, suggest: false };
     case "table_of_contents":
     case "link_to_page":
-      return { turn: false, color: true, comment: false, suggest: false };
+      return { turn, color: true, comment: false, suggest: false };
     case "breadcrumb":
     case "tab":
-      return { turn: false, color: false, comment: true, suggest: true };
+      return { turn, color: false, comment: true, suggest: true };
     // A column group turns, but neither colors nor takes a comment or a suggestion.
     case "column_list":
-      return { turn: true, color: false, comment: false, suggest: false };
+      return { turn, color: false, comment: false, suggest: false };
+    // A simple table's own menu has neither, nor does its search find them.
     case "equation":
     case "code":
-      return { ...EVERY_ROW, color: false };
-    // A bookmark turns only into a mention, a row of its own; a button turns
-    // into nothing, alone or with a line (its own "버튼" — 색, 효과 클릭,
-    // 아이콘 편집 — and "블록 2개" with a line, 색 only).
-    case "bookmark":
-    case "button":
-      return { ...EVERY_ROW, turn: false };
+    case "table":
+      return { ...EVERY_ROW, turn, color: false };
     default:
-      return EVERY_ROW;
+      return { ...EVERY_ROW, turn };
   }
 }
 

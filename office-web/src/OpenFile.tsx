@@ -1,14 +1,14 @@
-// The original's Open a file window over a kind's home: the kind's files by
-// tab — recent, My Drive, the shared drives, shared with me, starred — or an
-// upload, as a list or cards, gone through folder by folder, searched with
-// filters, or named by a pasted address. One press chooses a file, the bar
-// at the foot opens it; two presses open it at once, or go into a folder.
+// The Open a file window over a kind's home: the kind's files by tab — recent,
+// My Drive, the shared drives, shared with me, starred — or an upload, as a
+// list or cards, gone through folder by folder, searched with filters, or named
+// by a pasted address. One press chooses a file, the bar at the foot opens it;
+// two presses open it at once, or go into a folder.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BulletListIcon, CaretRightIcon, CloseIcon, EyeIcon, FolderIcon, GridIcon, PeopleIcon, SearchIcon, SearchOptionsIcon, SharedDriveIcon, UploadIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";
 import { kindInfo, type HomeKind } from "./kinds";
 import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
-import { PagePicture } from "./PagePicture";
+import { KindMark, PagePicture, type Marked } from "./PagePicture";
 import { ListEnd, usePages } from "./listPages";
 import { addressed, drivesPage, fileAt, folderType, pickPage, type Filters, type PickFile, type SharedDrive, type Tab } from "./picker";
 import { periodOf } from "./times";
@@ -45,8 +45,9 @@ export function OpenFile({ kind, types, title, onOpen, onUpload, onClose }: {
   // The folders gone into, the first a shared drive's top or a folder of the tab's.
   const [trail, setTrail] = useState<{ id: string; name: string }[]>([]);
   const [chosen, setChosen] = useState<PickFile | null>(null);
-  // A file is chosen from a list, as the original's opens; a picture from its pictures.
+  // A file is chosen from a list; a picture from its pictures.
   const [grid, setGrid] = useState(Boolean(types));
+  const marked: Marked = types?.every((type) => type.startsWith("image/")) ? "image" : kind;
   const [typed, setTyped] = useState("");
   const [words, setWords] = useState("");
   const [filters, setFilters] = useState<Filters>({});
@@ -54,10 +55,10 @@ export function OpenFile({ kind, types, title, onOpen, onUpload, onClose }: {
   const [failed, setFailed] = useState("");
   const [over, setOver] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  // As the original's, the window has the keys as it opens, not its search box.
+  // The window has the keys as it opens, not its search box.
   const window_ = useRef<HTMLDivElement>(null);
   useEffect(() => window_.current?.focus(), []);
-  // Its list come, the first file has them, as the original's; unless the person has gone elsewhere meanwhile.
+  // Its list come, the first file has them; unless the person has gone elsewhere meanwhile.
   const firstFocused = useRef(false);
   const folder = trail.at(-1)?.id ?? null;
   const searching = words.trim() !== "" || filters.days !== undefined || filters.owner !== undefined;
@@ -114,15 +115,14 @@ export function OpenFile({ kind, types, title, onOpen, onUpload, onClose }: {
     onDoubleClick: () => open(file),
     onKeyDown: (event: React.KeyboardEvent) => event.key === "Enter" && open(file),
   });
-  const mark = (file: PickFile) => (file.mimeType === folderType ? <FolderIcon size={20} />
-    : <span className={`kind-mark tiny kind-${kind}`} aria-hidden>{kindInfo[kind].mark}</span>);
+  const mark = (file: PickFile) => (file.mimeType === folderType ? <FolderIcon size={20} /> : <KindMark kind={marked} size="tiny" />);
   const empty = files && !files.length && !(tab === "sharedDrives" && !folder && !searching);
   return (
     <div className="scrim" onClick={onClose}>
       <div ref={window_} tabIndex={-1} className="pick" role="dialog" aria-modal="true" aria-labelledby="pick-title" onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.key === "Escape" && (filtering ? setFiltering(false) : onClose())}>
         <header className="pick-head">
-          <span className={`kind-mark small kind-${kind}`} aria-hidden>{kindInfo[kind].mark}</span>
+          <KindMark kind={marked} size="small" />
           <h2 id="pick-title">{t(title ?? "pick.title")}</h2>
           <form className="pick-search" role="search" onSubmit={(event) => (event.preventDefault(), search())}>
             <SearchIcon size={20} />
@@ -202,7 +202,7 @@ export function OpenFile({ kind, types, title, onOpen, onUpload, onClose }: {
                       <div className="pick-cards">
                         {group.files.map((file) => (
                           <div key={file.id} className="pick-card" {...press(file)}>
-                            <div className={`pick-page${kind === "presentation" ? " wide" : ""}`}><PagePicture link={file.thumbnailLink} kind={kind} /></div>
+                            <div className={`pick-page${kind === "presentation" ? " wide" : ""}`}><PagePicture link={file.thumbnailLink} kind={marked} /></div>
                             <div className="pick-name" title={file.name}>{mark(file)}<span>{file.name}</span></div>
                           </div>
                         ))}
@@ -212,7 +212,7 @@ export function OpenFile({ kind, types, title, onOpen, onUpload, onClose }: {
                   <ListEnd more={listed.more} />
                 </>
               ) : (
-                // As the original's list: the names alone under the one heading, by when they were opened, each with its preview.
+                // The list: the names alone under the one heading, by when they were opened, each with its preview.
                 <>
                   <div className="pick-row row-head"><span>{t("home.name")}</span></div>
                   {[{ label: folders.length ? t("pick.folders") : "", files: folders }, ...groups].filter((group) => group.files.length).map((group, at) => (

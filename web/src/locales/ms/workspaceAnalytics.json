@@ -9,7 +9,7 @@
     "overview": "Gambaran keseluruhan",
     "members": "Ahli",
     "content": "Kandungan",
-    "search": "Cari"
+    "search": "Carian"
   },
   "activeMembersChart_other": "Ahli aktif setiap hari; {{count}} hari ini",
   "activeMembersOverTime": "Ahli aktif mengikut masa",
@@ -43,13 +43,13 @@
     "lastActive": "Terakhir aktif",
     "page": "Halaman",
     "views": "Paparan",
-    "uniqueViewers": "Pelawat unik",
+    "uniqueViewers": "Pelihat unik",
     "lastEdited": "Terakhir diedit",
     "created": "Dicipta",
     "searchQuery": "Kueri",
     "searches": "Carian",
     "uniqueSearches": "Carian unik",
-    "clickThroughRate": "Kadar klik-tayang"
+    "clickThroughRate": "Kadar klik lalu"
   },
   "filters": "Penapis kandungan",
   "searchPages": "Cari halaman",

@@ -16,11 +16,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// What people do with what apps drew, as Slack tells apps of it: a button
+// What people do with what apps drew, as the Web API tells apps of it: a button
 // pressed or something chosen (block_actions), a window sent in
-// (view_submission) or closed, a command written (/deploy), a shortcut
-// picked, a menu asking what to offer (block_suggestion). The screens' own
-// methods here tell it to the app and show what it answers.
+// (view_submission) or closed, a command written (/deploy), a shortcut picked,
+// a menu asking what to offer (block_suggestion). The screens' own methods here
+// tell it to the app and show what it answers.
 func (w *web) registerInteractions(api *slackapi.API) {
 	api.Handle("views.open", changing(w.viewsOpen))
 	api.Handle("views.push", changing(w.viewsPush))
@@ -28,15 +28,15 @@ func (w *web) registerInteractions(api *slackapi.API) {
 	api.Handle("views.publish", changing(w.viewsPublish))
 	api.Handle(chatPostEphemeralMethod, changing(w.chatPostEphemeral))
 	api.Handle(chatMeMessageMethod, changing(w.chatMeMessage))
-	api.Handle("apps.connections.open", slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.appsConnectionsOpen(api)})
-	api.Handle("apps.actions.run", changing(w.actionsRun))
-	api.Handle("apps.options.load", reading(w.optionsLoad))
-	api.Handle("apps.views.submit", changing(w.viewsSubmit))
-	api.Handle("apps.views.close", changing(w.viewsClose))
-	api.Handle("apps.commands.run", changing(w.commandsRun))
-	api.Handle("apps.shortcuts.run", changing(w.shortcutsRun))
-	api.Handle("apps.home.open", changing(w.homeOpen))
-	api.Handle("apps.events.verify", changing(w.eventsVerify))
+	api.Handle(appsConnectionsOpenMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.appsConnectionsOpen(api)})
+	api.Handle(appsActionsRunMethod, changing(w.actionsRun))
+	api.Handle(appsOptionsLoadMethod, reading(w.optionsLoad))
+	api.Handle(appsViewsSubmitMethod, changing(w.viewsSubmit))
+	api.Handle(appsViewsCloseMethod, changing(w.viewsClose))
+	api.Handle(appsCommandsRunMethod, changing(w.commandsRun))
+	api.Handle(appsShortcutsRunMethod, changing(w.shortcutsRun))
+	api.Handle(appsHomeOpenMethod, changing(w.homeOpen))
+	api.Handle(appsEventsVerifyMethod, changing(w.eventsVerify))
 	api.Handle("oauth.v2.access", slackapi.Method{Effect: slackapi.Changing, Run: w.oauthAccess})
 	api.Handle("oauth.v2.beginShortTokenRotation", slackapi.Method{Effect: slackapi.Changing, Run: w.beginShortRotation})
 	api.Handle("oauth.v2.exchange", slackapi.Method{Effect: slackapi.Changing, Run: w.oauthExchange})
@@ -50,8 +50,8 @@ func (w *web) registerInteractions(api *slackapi.API) {
 }
 
 const (
-	// responseLife and mostResponses are how long and how often a
-	// response_url answers, as Slack's.
+	// responseLife and mostResponses are how long and how often a response_url
+	// answers.
 	responseLife  = 30 * time.Minute
 	mostResponses = 5
 )
@@ -183,11 +183,11 @@ func (w *web) drawnBy(ctx context.Context, me caller, call *slackapi.Call) (draw
 		return what, err
 	}
 	what.container = map[string]any{"type": "message", "message_ts": store.TS(message.TS), "channel_id": channel.ID, "is_ephemeral": false}
-	what.more["message"], what.more["channel"] = messageOut(message, people, me.workspace.ID), map[string]any{"id": channel.ID, "name": channel.Name}
+	what.more["message"], what.more["channel"] = messageOut(message, people, me.workspace.ID, true), map[string]any{"id": channel.ID, "name": channel.Name}
 	what.response = responding{installation: what.one.installation.ID, user: me.user.PK, account: me.account.UserID, channel: channel.PK, ts: message.TS, thread: message.ThreadTS}
 	// A message a step of a workflow sent goes on being of that step.
 	said := map[string]string{}
-	if json.Unmarshal([]byte(message.Metadata), &said) == nil && said["function"] != "" && call.Method == "apps.actions.run" {
+	if json.Unmarshal([]byte(message.Metadata), &said) == nil && said["function"] != "" && call.Method == appsActionsRunMethod {
 		for name, value := range w.functionData(ctx, me.data, what.one, said["function"]) {
 			what.more[name] = value
 		}
@@ -281,7 +281,7 @@ func (w *web) optionsLoad(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if json.Unmarshal(answer, &offered) != nil {
 		return nil, slackapi.Refuse("app_did_not_answer")
 	}
-	return slackapi.Result{"options": offered.Options, "option_groups": offered.Groups}, nil
+	return slackapi.Answer(optionsLoadAnswer{Options: offered.Options, OptionGroups: offered.Groups}), nil
 }
 
 // viewsSubmit sends in a window: its app says it is done, what is wrong, or
@@ -318,7 +318,7 @@ func (w *web) viewsSubmit(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	bot := w.asBot(me.data, what.one)
 	switch said.Action {
 	case "errors":
-		return slackapi.Result{"errors": said.Errors}, nil
+		return slackapi.Answer(viewSubmitAnswer{Errors: said.Errors}), nil
 	case "update", "push":
 		if err := checkView(said.View, "modal"); err != nil {
 			return nil, slackapi.Refuse("app_did_not_answer")
@@ -330,7 +330,7 @@ func (w *web) viewsSubmit(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		}
 		return slackapi.Result{}, err
 	}
-	return slackapi.Result{"closed": true, "cleared": said.Action == "clear"}, w.closeView(ctx, me, what.view, said.Action == "clear")
+	return slackapi.Answer(viewSubmitAnswer{Closed: new(true), Cleared: new(said.Action == "clear")}), w.closeView(ctx, me, what.view, said.Action == "clear")
 }
 
 // closeView closes a window on its person's screens.
@@ -474,7 +474,7 @@ func (w *web) shortcutsRun(ctx context.Context, call *slackapi.Call) (slackapi.R
 		if err != nil {
 			return nil, err
 		}
-		payload["message"], payload["message_ts"], payload["channel"] = messageOut(message, people, me.workspace.ID), store.TS(message.TS), map[string]any{"id": channel.ID, "name": channel.Name}
+		payload["message"], payload["message_ts"], payload["channel"] = messageOut(message, people, me.workspace.ID, true), store.TS(message.TS), map[string]any{"id": channel.ID, "name": channel.Name}
 		payload["response_url"] = w.origin() + w.apps.newResponse(responding{installation: one.installation.ID, user: me.user.PK, account: me.account.UserID, channel: channel.PK})
 	}
 	_, err = w.interact(ctx, one, payload, one.manifest.Settings.Interactivity.URL)
@@ -492,19 +492,19 @@ func (w *web) homeOpen(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if err != nil {
 		return nil, err
 	}
-	result := slackapi.Result{}
+	var answer homeOpenAnswer
 	view, err := me.data.HomeView(ctx, one.installation.ID, me.user.PK)
 	if err == nil {
-		result["view"] = w.viewObject(view, one.installation, me.workspace)
+		answer.View = w.viewObject(view, one.installation, me.workspace)
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, err
 	}
-	w.tellHomeOpened(ctx, me, one, arg(call, "tab"), result["view"])
+	w.tellHomeOpened(ctx, me, one, arg(call, "tab"), answer.View)
 	// An agent hears what its person was looking at as they came to it.
 	if one.manifest.Features.Agent != nil && arg(call, "tab") == "messages" {
 		w.agentContext(ctx, me, one, arg(call, "context_channel_id"))
 	}
-	return result, nil
+	return slackapi.Answer(answer), nil
 }
 
 // agentContext tells an agent what its person is looking at, as Slack's

@@ -1,10 +1,10 @@
-// A list's "워크플로", as Slack's window: what workflows do for a list, and
-// six to set up for it — due-date reminders to the people assigned, a
-// summary of what falls due, a channel told of changed items, the reader
-// told in their activity, a form that adds items, and one that tells a
-// channel too. "설정" makes the workflow for this list and opens it in the
-// builder, where what only its maker can say (which channel) is filled in;
-// "자세히 알아보기" leads to the guide's workflows.
+// A list's "워크플로", a window: what workflows do for a list, and six to set
+// up for it — due-date reminders to the people assigned, a summary of what
+// falls due, a channel told of changed items, the reader told in their
+// activity, a form that adds items, and one that tells a channel too. "설정"
+// makes the workflow for this list and opens it in the builder, where what only
+// its maker can say (which channel) is filled in; "자세히 알아보기" leads to
+// the guide's workflows.
 import { useState } from "react";
 
 import { Over } from "../Confirm";

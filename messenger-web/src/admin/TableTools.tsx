@@ -1,9 +1,10 @@
-// What the admin pages' tables are narrowed and ordered by, as Slack's member
-// and channel management: "필터" opening a box of choices by group under it
-// (a group's choices any of them, groups all of them), with "재설정" and the
-// number in use on the button; and a column's head that orders the table by
-// it, again the other way.
+// What the admin pages' tables are narrowed and ordered by, for the members and
+// the channels: "필터" opening a box of choices by group under it (a group's
+// choices any of them, groups all of them), with "재설정" and the number in use
+// on the button; and a column's head that orders the table by it, again the
+// other way.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 
 import * as I from "../icons";
 import { Catch } from "../Under";
@@ -21,7 +22,7 @@ export function TableFilter(props: { t: Words; count: number; onReset: () => voi
     if (!open || !button.current || !box.current) return;
     const at = button.current.getBoundingClientRect();
     const top = at.bottom + 9;
-    setPlace({ top, right: Math.max(8, window.innerWidth - at.right - 5), maxHeight: window.innerHeight - top - 12 });
+    setPlace({ top, insetInlineEnd: Math.max(8, window.innerWidth - sidesOf(at).end - 5), maxHeight: window.innerHeight - top - 12 });
   }, [open]);
   return (
     <span className="m-menu-holder">

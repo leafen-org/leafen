@@ -32,16 +32,16 @@ import { MoveDatabaseOption } from "./MoveDatabaseOption";
 import { moveDatabaseLocation, rankedAmongPages } from "./moveSearchOrder";
 import { rememberMoveTarget, useMoveSuggestions } from "./moveSuggestions";
 import { noteChangeStep, takeNoticedBack, turningStep } from "./editor/pageChangeSteps";
+import { useRowPagesMoved, type MoveToDialogRow } from "./useRowPagesMoved";
 import { MoveWorkspacePicker, moveWorkspaceRefusal, moveWorkspaces } from "./MoveWorkspacePicker";
 import { useMoveToWorkspace } from "./useMoveToWorkspace";
 import { putPageBackShown, useDatabasePageMove } from "./useDatabasePageMove";
-import { databasePageSourceShown, movePagesIntoDatabaseShown, showRowAsPage, withPagesUnder } from "./pagesIntoDatabase";
+import { databasePageSourceShown, movePagesIntoDatabaseShown, withPagesUnder } from "./pagesIntoDatabase";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
 import { useMoveSearches } from "./useMoveSearches";
 import { useMovePlaces } from "./useMovePlaces";
 import styles from "./MoveToDialog.module.css";
 import { useNativeAutocomplete } from "@/lib/nativeAutocomplete";
-import { confirmAction } from "./ConfirmActionDialog";
 import { confirmMoveUnder, confirmPlaceMove, useMoveQuestion } from "./movePrivateConfirm";
 import { untitledPageDisplayTitle } from "../lib/pageTitle";
 import { useOptionalProductToast } from "@/lib/productToast";
@@ -53,20 +53,9 @@ import { plainTitleOf } from "@/lib/closedMentions";
 import { ownPresses } from "@/lib/ownPresses";
 import { focusedOpener } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
-import { goToAction, pageOpenNow, movedMessage, movedNotice, placeMovedNotice, type MovedPlace } from "./movedNotice";
+import { pageOpenNow, movedMessage, movedNotice, placeMovedNotice, type MovedPlace } from "./movedNotice";
 import { useMoveRest, type MovedAlong } from "./useMoveRest";
 import { movedPagePlaces } from "./movedPagePlaces";
-
-/** A database's page the popover moves, by its row's own preview and move. */
-export type MoveToDialogRow = {
-  page: Page;
-  preview: (target: DatabaseRowMoveDestination) => Promise<{ propertyId: string; name: string }[]>;
-  move: (target: DatabaseRowMoveDestination, acceptDroppedPropertyIds: string[]) => Promise<unknown>;
-  /** Puts the row back where it was from where it went, for the toast's "실행 취소". */
-  undo?: (target: DatabaseRowMoveDestination) => Promise<unknown>;
-  /** Shows the row gone from where it is drawn, from the press until the returned release; released as refused, it is back. */
-  leave?: (target: DatabaseRowMoveDestination) => (refused?: boolean) => void;
-};
 
 /**
  * "옮기기" for a page: a popover under what
@@ -74,8 +63,8 @@ export type MoveToDialogRow = {
  * places it can go under "추천", or under "페이지" once searched. Its foot
  * chooses the workspace; to another one the page moves as a
  * copy, under a note of what that cuts (useMoveToWorkspace).
- * A database's page moves through the same popover, by its row's own move, which first says what values
- * the place can't keep; to another workspace it is copied as a page.
+ * A database's page moves through the same popover, by its row's own move, several chosen together as
+ * one (useRowPagesMoved); to another workspace it is copied as a page.
  */
 
 const NO_PAGES: readonly string[] = [];
@@ -141,7 +130,7 @@ export function MoveToDialog({
   const listWorkspaceId = targetWorkspaceId || workspaceId;
   const copying = listWorkspaceId !== workspaceId;
   const workspaces = moveWorkspaces(productPages?.workspaces, workspaceId);
-  const copyTo = useMoveToWorkspace(session, movingPage, workspaces.find((workspace) => workspace.id === listWorkspaceId), Boolean(row), () => close());
+  const copyTo = useMoveToWorkspace(session, movingPage, workspaces.find((workspace) => workspace.id === listWorkspaceId), Boolean(row), () => close(), row?.also);
   const places = useMovePlaces(session, listWorkspaceId, movingPage);
   // Before a search, the pages last moved into and visited there are suggested (moveDestinations).
   const { recentPageIds, movedToPageIds } = useMoveSuggestions(session, listWorkspaceId);
@@ -280,70 +269,9 @@ export function MoveToDialog({
 
   const showRest = useMoveRest({ session, outbox: productPages?.mutationOutbox, pageId, alsoPageIds, localPagesById, searchablePagesById, onPageChange });
 
-  // A database's page leaves where it is drawn at the press (`row.leave`)
-  // and goes behind it (a press answers on the
-  // next frame — the popover stayed and the row in its database while the
-  // server previewed and made the move, 0.85–1.2 s on a NAS). A page keeps
-  // every value it had (the server holds them for it), so nothing is asked
-  // and the move is said at once, with "실행 취소" when the row knows its way
-  // back, as a page's move says (finishMove); another database may not keep
-  // some, which only the server can say (its preview), asked about before
-  // the move and said moved once agreed. `shown` is where it goes as known
-  // at the press, `going` the place it is sent to once known (a database
-  // page's source, read; a new page, once the server made it), null when
-  // it can't go. Not agreed to or refused, the row is back where it was and
-  // the notice goes; false.
-  const rowMoved = useCallback(async (shown: DatabaseRowMoveDestination, place: MovedPlace,
-    going: Promise<DatabaseRowMoveDestination | null> = Promise.resolve(shown)) => {
-    if (!row || !movingPage) return false;
-    const note = turningStep(movingPage, session.user.id), left = row.leave?.(shown) ?? (() => undefined);
-    // Out as a page it is in the sidebar at once too, where the server puts it.
-    const listed = shown.kind === "page"
-      ? showRowAsPage({ page: movingPage, parentId: shown.id, teamspaceId: shown.teamspaceId, pagesById: searchablePagesById,
-        setData: productPages?.setData }) : () => undefined;
-    const release = (refused?: boolean) => { listed(refused); left(refused); }, notice = movedNotice(t, movingPage, place.label, 1);
-    let moving: Promise<unknown> = Promise.resolve(), target = shown;
-    const undo = row.undo, failed = (error: unknown) => onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
-    const say = () => {
-      if (!toast) return onStatus?.(t("moveToDialog:toast.moved"), "default");
-      toast.notify(notice, "default", [
-        ...goToAction(t, place, movingPage.id),
-        // Pressed before the server moved it, it goes back once it has; refused, it says so.
-        ...(undo ? [{ label: t("moveToDialog:toast.undo"), icon: "none" as const, onClick: async () => {
-          await moving;
-          await takeNoticedBack("move", movingPage.id, () => undo(target)).catch(failed);
-        } }] : []),
-      ]);
-    };
-    const keepsAll = shown.kind === "page";
-    if (keepsAll) say();
-    try {
-      const sent = await going;
-      if (sent) target = sent;
-      const dropped = !sent || keepsAll ? [] : await row.preview(sent);
-      if (!sent || (dropped.length > 0 && !await confirmAction({
-        message: `${t("rowMenu:moveConfirm.body", { title: plainTitleOf(movingPage) || untitledPageDisplayTitle(movingPage) })} ${dropped.map(({ name }) => name).join(", ")}`,
-        confirmLabel: t("rowMenu:moveConfirm.confirm"),
-      }))) {
-        release(true);
-        toast?.dismissMessage(notice);
-        return false;
-      }
-      if (!keepsAll) say();
-      const there = () => row.move(sent, dropped.map(({ propertyId }) => propertyId));
-      moving = there();
-      if (undo) note(moving.then(() => true), (forward) => (forward ? there() : undo(sent)).then(() => true, (error) => { failed(error); return false; }), "move");
-      await moving;
-    } catch (error) {
-      release(true);
-      toast?.dismissMessage(notice);
-      throw error;
-    }
-    release();
-    return true;
-  }, [movingPage, onStatus, productPages?.setData, row, searchablePagesById, session, t, toast]);
+  const rowMoved = useRowPagesMoved({ session, row, pagesById: searchablePagesById, onStatus });
 
-  // The popover closes at the press, the row's move going on behind it (rowMoved).
+  // The popover closes at the press, the row's move going on behind it (useRowPagesMoved).
   const moveRow = useCallback((shown: DatabaseRowMoveDestination, place: MovedPlace,
     going?: Promise<DatabaseRowMoveDestination | null>) => {
     if (!row || operationRef.current) return;
@@ -487,7 +415,7 @@ export function MoveToDialog({
   // A modal layer: Escape closes it once nothing opened over it (the workspace menu) takes the key.
   const closeRef = useRef<() => void>(() => undefined); closeRef.current = () => close();
   const { zIndex } = useOverlayLayer(Boolean(movingPage), {
-    kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false, onEscape: () => closeRef.current(),
+    kind: "dialog", searchKeys: "p-over", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false, onEscape: () => closeRef.current(),
   });
 
   // The search takes the keys as soon as the dialog shows, so none typed right after choosing "Move to" are lost — on a touch screen it waits for a tap, the keyboard down (fieldFocusOnOpen).

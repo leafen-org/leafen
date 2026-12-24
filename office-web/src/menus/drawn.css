@@ -1,4 +1,4 @@
-/* Tiles drawn as what they put in (DrawnTiles.tsx), as the original's: pictures in a grid of tiles with a thin border, or a list's marks in small square ones. */
+/* Tiles drawn as what they put in (DrawnTiles.tsx): pictures in a grid of tiles with a thin border, or a list's marks in small square ones. */
 .drawn-tiles { display: grid; gap: 8px; padding: 8px 16px; }
 .drawn-tiles button { display: grid; place-items: center; width: 64px; height: 76px; padding: 4px; border: 1px solid var(--line); border-radius: 0; color: var(--text); background: var(--paper); }
 .drawn-tiles button:hover, .drawn-tiles button:focus-visible { border-color: var(--accent); outline: none; }
@@ -17,3 +17,16 @@
 .drawn-tick { fill: none; stroke: var(--text); stroke-width: 1.2; }
 .drawn-struck { fill: var(--line); }
 .drawn-strike { stroke: var(--muted); stroke-width: 1; }
+/* A presentation's layouts: slides of 124 across, three to a row, 6 apart, each over its name; the slide's own in a heavier line. */
+.drawn-tiles.layouts { gap: 10px 6px; padding: 10px 12px 12px; }
+.drawn-tiles.layouts button { align-content: start; justify-items: stretch; gap: 3px; width: 124px; height: auto; padding: 0; border: 0;
+  background: none; font-size: 11px; font-weight: 500; line-height: 16px; text-align: center; }
+.drawn-tiles.layouts svg { width: 100%; height: auto; outline: 1px solid var(--muted); outline-offset: -1px; background: var(--paper); direction: ltr; }
+.drawn-tiles.layouts button:is(:hover, :focus-visible) svg { outline: 2px solid var(--accent); }
+.drawn-tiles.layouts button[aria-current] svg { outline-width: 2px; }
+.drawn-tiles.layouts bdi { overflow-wrap: anywhere; }
+/* On the slide's white in the dark too. */
+.drawn-frame { fill: none; stroke: color-mix(in srgb, var(--paper-ink) 20%, var(--paper)); stroke-width: .6; }
+.drawn-image { fill: color-mix(in srgb, var(--paper-ink) 14%, var(--paper)); }
+.drawn-words { fill: var(--paper-ink); }
+@media (max-width: 440px) { .drawn-tiles.layouts button { width: calc((100vw - 60px) / 3); } }

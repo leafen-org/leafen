@@ -1,6 +1,6 @@
 {
-  "addPin": "Zapnout režim přidávání pinů",
-  "cancelAddPin": "Zrušit režim přidávání pinů",
+  "addPin": "Zapnout režim přidávání špendlíků",
+  "cancelAddPin": "Zrušit režim přidávání špendlíků",
   "roleDescription": "mapa",
   "zoomIn": "Přiblížit",
   "zoomOut": "Oddálit",
@@ -8,5 +8,5 @@
   "pinLimit_few": "Zobrazuje se prvních {{shown}} ze {{count}} míst",
   "pinLimit_many": "Zobrazuje se prvních {{shown}} z {{count}} místa",
   "pinLimit_other": "Zobrazuje se prvních {{shown}} z {{count}} míst",
-  "naturalEarth": "Přírodní Země"
+  "naturalEarth": "Natural Earth"
 }

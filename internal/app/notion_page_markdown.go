@@ -232,7 +232,7 @@ func projectNotionPageMarkdownMarked(
 	if under != "" {
 		blocks = notionMarkdownBlocksUnder(blocks, under)
 	}
-	document, found, err := loadYgoDoc(app, internalPageID)
+	document, found, err := reader.pageText(app, internalPageID)
 	if err != nil {
 		return notionPageMarkdownProjection{}, err
 	}

@@ -1,9 +1,9 @@
 {
   "justNow": "Baru sahaja",
   "editedJustNow": "Diedit baru sahaja",
-  "editedMinutesAgo": "Diedit {{minutes}}m lalu",
-  "editedHoursAgo": "Diedit {{hours}}j lalu",
-  "editedDaysAgo": "Diedit {{days}}h lalu",
+  "editedMinutesAgo": "Diedit {{minutes}} min lalu",
+  "editedHoursAgo": "Diedit {{hours}} jam lalu",
+  "editedDaysAgo": "Diedit {{days}} hari lalu",
   "editedOn": "Diedit {{date}}",
   "noEditsYet": "Belum ada suntingan",
   "todayAt": "Hari ini pukul {{time}}",

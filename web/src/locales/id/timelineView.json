@@ -2,21 +2,21 @@
   "empty": {
     "title": "Tidak ada properti tanggal",
     "description": "Lini masa menata halaman berdasarkan tanggal, jadi perlu properti tanggal.",
-    "add": "Tambahkan <add>properti tanggal</add> ke database untuk menampilkan lini masa ini."
+    "add": "<add>Tambahkan properti tanggal</add> ke database untuk menampilkan lini masa ini."
   },
   "zoom": {
-    "ariaLabel": "Zoom Lini Masa",
+    "ariaLabel": "Zoom lini masa",
     "hours": "Jam",
     "day": "Hari",
     "week": "Minggu",
     "month": "Bulan",
-    "bi_week": "Dua minggu",
+    "bi_week": "2 minggu",
     "quarter": "Kuartal",
     "year": "Tahun",
-    "5_years": "5 Tahun"
+    "5_years": "5 tahun"
   },
   "dependencies": {
-    "startFrom": "Mulai ketergantungan dari {{title}}",
+    "startFrom": "Mulai dependensi dari {{title}}",
     "makeDependOn": "Buat {{title}} bergantung pada {{predecessor}}"
   },
   "toolbar": {
@@ -28,7 +28,7 @@
     "createInCanvas": "Baru"
   },
   "table": {
-    "ariaLabel": "Tabel Lini Masa",
+    "ariaLabel": "Tabel lini masa",
     "nameHeader": "Nama"
   },
   "bar": {

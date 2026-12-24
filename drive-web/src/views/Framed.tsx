@@ -1,7 +1,7 @@
-// A file's dialog alone, for the office's editors to show over their page as
-// the original's editors show Drive's share dialog in a frame of their own:
+// A file's dialog alone, for the office's editors to show over their page in a frame of its own:
 // /drive/file/d/<ID>/view?framed=1&dialog=share|request|letter|move|shortcut|versions|activity|folder|lock
-// |approvals|labels|restrictions. `ahead` is a frame the editor loads before anything is pressed and keeps out of
+// |approvals|labels|restrictions — and for a page that is no file's, |file, which picks some of the person's files (`most`
+// says how many) and tells the page their IDs and names. `ahead` is a frame the editor loads before anything is pressed and keeps out of
 // sight: it reads the file and tells the page it is ready, and opens the dialog or pane the page then asks for at
 // once, with the file as read, and again with the file as it is now where it changed meanwhile (the share window and
 // the letter read it again themselves; a lock goes by the file as it is now). The page is see-through but for the
@@ -11,31 +11,39 @@
 // the notice has an Undo, that page's press asks for it here and is told the
 // notice undoing leaves. `folder` picks a folder, told with its name, and
 // changes nothing. `request` is the share window at the first request for access that waits. `lock` asks to
-// lock the file, or to unlock one that is, as the drive's menu does. `approvals`, `labels` and `restrictions` are the
-// panes the original's editors open at their right from the File menu: each fills the frame, which the editor puts
-// where the original's pane stands, and its × tells the page it is closed.
-import { useEffect, useRef, useState } from "react";
+// lock the file, or to unlock one that is, as the drive's menu does. `approvals`, `labels` and `restrictions` are
+// the panes the editors open at their right from the File menu: each stands in the frame where the editor says a pane
+// of its own would (framedPane.ts), what couldn't be done in it is told to the page, and its × tells the page it is closed. The approvals open at the one the page names
+// (`approval`), with the answer it was pressed for asked first (`ask`), again at each press of the page's band while
+// they show; which of them is open is told to it, the band saying less over one that is.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type DriveFile } from "../api";
 import { Dashboard } from "../dashboard/Dashboard";
+import { FilePicker } from "../dialogs/FilePicker";
 import { FolderPicker } from "../dialogs/FolderPicker";
+import { notHere } from "../files/goesInto";
 import { useActions } from "../files/actions";
+import type { Asked } from "../files/approvalBand";
 import { Details } from "../files/Details";
-import { LimitsList, useLimits } from "../files/DetailParts";
-import { Icon } from "../icons";
 import { isLocked } from "../files/keeping";
+import { RestrictionsPane } from "../files/RestrictionsPane";
 import { LabelPanel } from "../labels/LabelSection";
 import { useEmailFile } from "../share/quickShare";
 import { t } from "../i18n";
 import { useDrive } from "../state";
 import { saidOf } from "../refusals";
-
-/** Whether this page is a dialog framed in another of the server's pages. */
-export const framed = new URLSearchParams(window.location.search).get("framed") === "1";
+import { useFramedPane } from "./framedPane";
 
 const none: string[] = [];
 
 /** The dialog a framed page opens, or "ahead" for one the page asks for later. */
-const named = new URLSearchParams(window.location.search).get("dialog");
+const given = new URLSearchParams(window.location.search);
+const named = given.get("dialog");
+
+/** Which approval the approvals open at, "" for their list, and the answer asked first of it. */
+type At = { approval: string; ask: Asked };
+const atOf = (approval: unknown, ask: unknown): At =>
+  ({ approval: typeof approval === "string" ? approval : "", ask: { kind: ask === "approve" || ask === "decline" ? ask : null } });
 
 /** Those opened from the file as read ahead, at once: each is opened again if the file is otherwise now. A lock is taken or
  * let go of as the file is now, and the share window and the letter read it again themselves. */
@@ -55,16 +63,20 @@ export function Framed({ id }: { id: string }) {
   const email = useEmailFile();
   const opened = useRef(false);
   const [asked, setAsked] = useState(named === "ahead" ? null : named);
+  const [at, setAt] = useState(() => atOf(given.get("approval"), given.get("ask")));
   // A frame loaded ahead: the file read meanwhile, and what the page asks for once it is wanted.
   const ahead = useRef<Promise<DriveFile> | null>(null);
   useEffect(() => {
-    if (named !== "ahead") return;
-    ahead.current = api.get(id);
-    ahead.current.catch(() => undefined);
+    if (named === "ahead") {
+      ahead.current = api.get(id);
+      ahead.current.catch(() => undefined);
+    }
     const heard = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== window.parent) return;
-      const told = event.data as { leafenDrive?: string; dialog?: unknown } | null;
-      if (told?.leafenDrive === "open" && typeof told.dialog === "string") setAsked((now) => now ?? (told.dialog as string));
+      const told = event.data as { leafenDrive?: string; dialog?: unknown; approval?: unknown; ask?: unknown } | null;
+      if (told?.leafenDrive !== "open" || typeof told.dialog !== "string") return;
+      if (told.dialog === "approvals") setAt(atOf(told.approval, told.ask));
+      setAsked((now) => now ?? (told.dialog as string));
     };
     window.addEventListener("message", heard);
     tell({ ready: true });
@@ -80,7 +92,15 @@ export function Framed({ id }: { id: string }) {
     if (asked === "folder") {
       const pick = async (folder: DriveFile) =>
         tell({ folder: { id: folder.id, name: folder.id === about.rootFolderId ? t("nav.myDrive") : folder.name } });
-      openDialog(<FolderPicker title={t("kind.folder")} action={t("admin.pickPerson")} exclude={none} onPick={pick} />);
+      // Picked to save something in, one that takes nothing from them can't be.
+      const saves = given.get("for") === "save";
+      openDialog(<FolderPicker title={t(saves ? "pickFolder.save" : "kind.folder")} action={t(saves ? "pickFolder.saveHere" : "admin.pickPerson")} exclude={none} onPick={pick}
+        {...(saves ? { notHere: (folder: DriveFile) => notHere([], folder) } : {})} />);
+      return;
+    }
+    if (asked === "file") {
+      const most = Math.max(1, Math.floor(Number(given.get("most")) || 1));
+      openDialog(<FilePicker most={most} onPick={(files) => tell({ files: files.map(({ id, name }) => ({ id, name })) })} />);
       return;
     }
     const open = (file: DriveFile) => {
@@ -150,6 +170,7 @@ export function Framed({ id }: { id: string }) {
     paneShown.current = true;
     tell({ shown: true });
   }, [pane]);
+  const approvalOpen = useCallback((approval: string | null) => tell({ approval }), []);
   // The page's Undo of the notice told: done once the drive's lists are to be
   // read again, or with the notice of why it wasn't.
   const undoing = useRef<{ tick: number; toast: number } | null>(null);
@@ -169,33 +190,20 @@ export function Framed({ id }: { id: string }) {
     undoing.current = null;
     tell({ undone: true, notice: tick === from.tick ? toast?.text : undefined });
   }, [tick, toast]);
+  const standing = useFramedPane(pane !== null, tell);
+  // The pane stays: the page shows its notices as they come.
+  useEffect(() => void (pane && toast && tell({ notice: toast.text })), [pane, toast]);
   if (!pane) return null;
   const close = () => (setPane(null), tell({ closed: true, ...latest.current }));
   return (
-    <div className="framed-pane">
+    <div className="framed-pane" style={standing}>
       {pane.kind === "labels" ? (
         <LabelPanel file={pane.file} onClose={close} />
       ) : pane.kind === "restrictions" ? (
         <RestrictionsPane file={pane.file} onClose={close} />
       ) : (
-        <Details title={t("details.tabApprovals")} only="approvals" onClose={close} />
+        <Details title={t("details.tabApprovals")} only="approvals" approval={at.approval} ask={at.ask} onApproval={approvalOpen} onClose={close} />
       )}
     </div>
-  );
-}
-
-/** The original's editors' "Security limitations" pane: the limits on the file for the person, and nothing else. */
-function RestrictionsPane({ file, onClose }: { file: DriveFile; onClose: () => void }) {
-  const limits = useLimits(file.id, String(file.version ?? ""));
-  return (
-    <aside className="details" aria-label={t("drives.restrictions")}>
-      <div className="details-head">
-        <span className="details-name"><span className="details-title">{t("drives.restrictions")}</span></span>
-        <button className="icon-button small" aria-label={t("details.close")} onClick={onClose}>
-          <Icon name="close" size={18} />
-        </button>
-      </div>
-      <div className="framed-limits"><LimitsList limits={limits} /></div>
-    </aside>
   );
 }

@@ -1,7 +1,7 @@
 {
   "phoneLinkedView": "இணைக்கப்பட்ட காட்சி",
-  "blockCommands": "தொகுதி கட்டளைகள்",
-  "closeBlockCommands": "தொகுதி கட்டளைகளை மூடு",
+  "blockCommands": "தொகுதிக் கட்டளைகள்",
+  "closeBlockCommands": "தொகுதிக் கட்டளைகளை மூடு",
   "closeMenu": "மெனுவை மூடு",
   "groups": {
     "Basic": "அடிப்படைத் தொகுதிகள்",
@@ -11,14 +11,14 @@
     "Inline": "இன்லைன்",
     "Embed": "உட்பொதிவுகள்",
     "Import": "இறக்குமதி",
-    "TurnInto": "மாற்று",
+    "TurnInto": "வகை மாற்று",
     "Actions": "செயல்கள்",
     "TextColor": "உரை நிறம்",
     "BackgroundColor": "பின்னணி நிறம்",
     "Apps": "செயலிகள்",
-    "Plugins": "பக்க செருகிகள்"
+    "Plugins": "பக்கச் செருகுநிரல்கள்"
   },
-  "itemStatus": "{{label}}, {{total}} இல் {{position}}. செருகுவதற்கு Enter அழுத்தவும்.",
+  "itemStatus": "{{label}}, {{total}}-இல் {{position}}. செருகுவதற்கு Enter அழுத்தவும்.",
   "listStatus_one": "{{count}} தொகுதிக் கட்டளை கிடைக்கிறது",
   "listStatus_other": "{{count}} தொகுதிக் கட்டளைகள் கிடைக்கின்றன",
   "noBlocks": "தொகுதிகள் எதுவும் கிடைக்கவில்லை",
@@ -28,10 +28,10 @@
   "suggested": "பரிந்துரைகள்",
   "newMark": "புதியது",
   "appMark": "செயலி · {{app}}",
-  "pluginMark": "பக்கச் செயலி · {{app}}",
+  "pluginMark": "பக்கச் செருகுநிரல் · {{app}}",
   "appBlockDescription": "{{app}} செயலி தனது சொந்தச் சட்டகத்தில் காட்டும் தொகுதி.",
-  "pluginBlockDescription": "{{app}} செயலி தனது சொந்தச் சட்டகத்தில் காட்டும் தொகுதி.",
-  "appActionDescription": "{{app}} இன் ஒரு செயலை இங்கே இயக்குகிறது.",
-  "pluginActionDescription": "{{app}} இன் ஒரு செயலை இங்கே இயக்குகிறது.",
+  "pluginBlockDescription": "{{app}} செருகுநிரல் தனது சொந்தச் சட்டகத்தில் காட்டும் தொகுதி.",
+  "appActionDescription": "{{app}}-இன் ஒரு செயலை இங்கே இயக்குகிறது.",
+  "pluginActionDescription": "{{app}}-இன் ஒரு செயலை இங்கே இயக்குகிறது.",
   "betaMark": "பீட்டா"
 }

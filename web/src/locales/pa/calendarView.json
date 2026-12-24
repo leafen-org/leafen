@@ -18,7 +18,7 @@
     "newRowAriaLabel": "{{date}} 'ਤੇ ਨਵੀਂ ਕਤਾਰ"
   },
   "card": {
-    "openAriaLabelWithDate": "{{title}} ਖੋਲ੍ਹੋ, {{date}} ਲਈ ਤੈਅ"
+    "openAriaLabelWithDate": "{{title}} ਖੋਲ੍ਹੋ, {{date}} ਲਈ ਸ਼ਡਿਊਲ ਕੀਤਾ"
   },
   "property": {
     "dateDefaultName": "ਤਾਰੀਖ"

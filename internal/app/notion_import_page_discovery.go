@@ -54,7 +54,13 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 ) error {
 	noteNotionMigrationLiveSource(r.app, payload.MigrationID, job.ID, discovery.SourceID, discovery.Kind)
 	presentationSources, presentationFiles := []stagedNotionSource(nil), []string(nil)
-	if discovery.Kind == "page" && discovery.Cursor == "" && discovery.Position == 0 {
+	// The page holding a wiki lists the wiki's own blocks, its Home; the
+	// wiki gave its look when it was read (notion_import_wiki.go).
+	listed, wikiHome := notionImportWikiHome(discovery.SourceID)
+	if !wikiHome {
+		listed = discovery.SourceID
+	}
+	if discovery.Kind == "page" && discovery.Cursor == "" && discovery.Position == 0 && !wikiHome {
 		var err error
 		if presentationSources, presentationFiles, err = recordNotionImportPagePresentation(
 			ctx, r.app, client, job.ID, discovery.SourceID,
@@ -62,7 +68,7 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 			return err
 		}
 	}
-	children, err := client.children(ctx, discovery.SourceID, discovery.Cursor)
+	children, err := client.children(ctx, listed, discovery.Cursor)
 	if notionProviderRefused(err) {
 		// A plain heading is read in case it holds blocks: none given is none
 		// (notion_import_heading_children.go).
@@ -132,13 +138,14 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 		r.app, discovery.SourceID, parentKind, discovery.Blueprint || discovery.Kind == "template",
 		startPosition, runPlan.keep(results), staged,
 	)
-	if err == nil {
+	// A wiki has no page Markdown to read them by.
+	if err == nil && !wikiHome {
 		// Childless plain headings are read as their page's Markdown says
 		// (notion_import_heading_children.go).
 		err = notionImportHeadingReads(ctx, r.app, client, job.ID, discovery.SourceID, parentKind,
 			discovery.Blueprint || discovery.Kind == "template", runPlan.keep(results), sources)
 	}
-	if err == nil {
+	if err == nil && !wikiHome {
 		// The data source mentions Notion's API left out of its lines come
 		// back from their page's Markdown (notion_import_data_source_mentions.go).
 		err = notionImportDataSourceMentionReads(ctx, r.app, client, job.ID, discovery.SourceID, parentKind,

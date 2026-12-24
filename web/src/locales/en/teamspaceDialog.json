@@ -174,7 +174,7 @@
     "noLongerDefault": "{{name}} also stops being a default teamspace, so workspace members aren’t added to it automatically.",
     "ownersOnlyCreateTitle": "Let only workspace owners create teamspaces?",
     "everyoneCreateTitle": "Let every workspace member create teamspaces?",
-    "confirm": "Confirm"
+    "confirm": "Change"
   },
   "pageRoleRaise": "Raising the members’ access takes away the separate access of members it passes. Go on?",
   "roleRows": {
@@ -216,15 +216,15 @@
     "confirmTeamspace": "Leave teamspace"
   },
   "securityTab": {
-    "title": "Teamspace Security",
+    "title": "Teamspace security",
     "invite": "Who can invite or remove teamspace members",
     "sidebar": "Who can edit teamspace sidebar",
-    "sidebarDescription": "Adding, removing, or re-ordering sidebar pages",
+    "sidebarDescription": "Add, remove or reorder the sidebar’s pages",
     "ownersOnly": "Only teamspace owners",
     "everyMember": "Any teamspace member",
     "inviteLink": "Invite link",
     "inviteLinkDescription": "The invite link is shown only to people allowed to invite members",
-    "pageSecurity": "Page Security",
+    "pageSecurity": "Page security",
     "disablePublishing": "Disable publishing sites, forms, and public links",
     "disablePublishingDescription": "Members can’t publish this teamspace’s pages to the web.",
     "disableGuests": "Disable guests",

@@ -141,7 +141,7 @@ export function PagePeek({
   const [entered, setEntered] = useState(false);
   // An inline database opened alone is named by the name it goes by, as its body reads it (inlineDatabaseShownName).
   const [openedDatabase, setOpenedDatabase] = useState<OpenedRowPageDatabase | null>(null);
-  const title = inlineDatabaseBlockId ? databaseDisplayTitle(openedDatabase?.title) : pageNames.title(page);
+  const title = inlineDatabaseBlockId ? databaseDisplayTitle(openedDatabase) : pageNames.title(page);
   // The page's own discussion under its title, as the full page shows it:
   // its open threads, or "댓글 추가" starting
   // one. A full-page database takes none, as on its own page.

@@ -67,6 +67,7 @@ func createMCPPagesPlaced(
 		return nil, notionMCPCreatePagesOutput{}, err
 	}
 	if anchored {
+		storeTypingBeforePageRead(ctx, app, parentID)
 		page, err := readMCPPageMarkdownBlocks(ctx, app, authority, parentID)
 		if err != nil {
 			return nil, notionMCPCreatePagesOutput{}, err

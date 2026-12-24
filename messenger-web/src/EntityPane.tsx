@@ -1,9 +1,9 @@
-// A Work Object's details beside the conversation, as Slack's pane: its
-// product and title, tabs Details · Conversations · Comments, what the app
-// says of it (asked as it opens — entity_details_requested — the card's
-// own until it answers), its fields edited with the pencil, its actions at
-// the foot (two, the rest under More actions with Copy link and View in
-// app), where it was shared, and its comments, which the app keeps.
+// A Work Object's details in a pane beside the conversation: its product and
+// title, tabs Details · Conversations · Comments, what the app says of it
+// (asked as it opens — entity_details_requested — the card's own until it
+// answers), its fields edited with the pencil, its actions at the foot (two,
+// the rest under More actions with Copy link and View in app), where it was
+// shared, and its comments, which the app keeps.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { acted } from "./act";
@@ -12,16 +12,19 @@ import { ReadFailed, whyWords } from "./FailedLine";
 import { copyText } from "@leafen/shared-web/copyText";
 import * as I from "./icons";
 import { broadcast, useLive } from "./liveBus";
+import type { MessageObject } from "./messagesWire.generated";
 import { linkTarget, plainText } from "./mrkdwn";
 import { ScreenBoundary } from "./ScreenBoundary";
+import type { SearchMessageMatch } from "./searchWire.generated";
 import { Catch } from "./Under";
 import { ActionButton, fieldLabel, fieldsOf, FieldValue, pressAction, Product, type Entity, type EntityPlace } from "./WorkObject";
 import { useRead } from "./useRead";
-import type { Words } from "./words";
+import { messengerLanguage, type Words } from "./words";
 
 type Tab = "details" | "conversations" | "comments";
 type Comment = { id: string; sender?: { user_id?: string; name?: string }; timestamp?: number; comment?: { value?: string }; can_delete?: boolean; can_edit?: boolean };
-type Shared = { channel: { id: string; name?: string }; ts: string; text: string };
+// A message the thing was shared in, as search.messages finds it.
+type Shared = Pick<SearchMessageMatch, "channel"> & Pick<MessageObject, "ts" | "text">;
 
 const newRequest = () => Math.random().toString(36).slice(2);
 const wordsOf = (value: unknown) => String(value ?? "");
@@ -54,7 +57,7 @@ function Pane(props: { t: Words; names: Record<string, string>; place: EntityPla
   const [wrong, setWrong] = useState<Record<string, string>>({});
   const [more, setMore] = useState(false);
   const asked = useRef({ details: "", comments: "", comment: "" });
-  // Beside the conversation, under the bars over it, as Slack's pane.
+  // Beside the conversation, under the bars over it.
   const [top, setTop] = useState(0);
   useLayoutEffect(() => setTop(Math.max(0, document.querySelector(".m-panel")?.getBoundingClientRect().top ?? 0)), []);
   const where = { channel: place.channel, ts: place.ts, url: place.url };
@@ -85,8 +88,8 @@ function Pane(props: { t: Words; names: Record<string, string>; place: EntityPla
     const page = Number(cursor || 1);
     const answer = await callMethod("search.messages", { query: place.url, count: "20", page: String(page) });
     if (!answer.ok) return { why: answer.error };
-    const found = answer.messages as { matches?: Shared[]; paging?: { pages?: number } } | undefined;
-    return { items: found?.matches ?? [], next: page < (found?.paging?.pages ?? 1) ? String(page + 1) : "" };
+    const found = answer.messages;
+    return { items: found.matches, next: page < found.paging.pages ? String(page + 1) : "" };
   });
   useLive((event) => {
     if (event.type === "entity_details" && event.request === asked.current.details) {
@@ -202,7 +205,7 @@ function Pane(props: { t: Words; names: Record<string, string>; place: EntityPla
             {comments?.map((one) => (
               <div key={one.id} className="m-wo-comment">
                 <strong>{one.sender?.name ?? props.names[one.sender?.user_id ?? ""] ?? ""}</strong>
-                {one.timestamp && <small className="m-dim"> {new Date(one.timestamp * 1000).toLocaleString()}</small>}
+                {one.timestamp && <small className="m-dim"> {new Date(one.timestamp * 1000).toLocaleString(messengerLanguage(), { dateStyle: "medium", timeStyle: "short" })}</small>}
                 <p>{one.comment?.value}</p>
                 {one.can_delete && deleting && (
                   <button type="button" className="m-link-button" onClick={() => void comment({ delete: one.id, delete_action_id: deleting })

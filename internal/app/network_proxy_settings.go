@@ -11,6 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/netproxy"
+	"leafen.org/leafen/internal/typedvalues"
 )
 
 // The server's network proxy: its requests out —
@@ -126,7 +127,7 @@ func saveNetworkProxy(event *core.RequestEvent) error {
 			len(input.Password) > maxAdministratorSecretLength || strings.ContainsAny(input.NoProxy+input.Username, "\r\n") {
 			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the proxy: an http:// or https:// address with its port.")
 		}
-		next.URL, next.NoProxy, next.Username = proxy.String(), strings.TrimSpace(input.NoProxy), strings.TrimSpace(input.Username)
+		next.URL, next.NoProxy, next.Username = proxy.String(), strings.TrimSpace(typedvalues.PlainCommas(input.NoProxy)), strings.TrimSpace(input.Username)
 	}
 	current, err := loadNetworkProxy(event.App)
 	if err != nil {
@@ -179,7 +180,7 @@ func saveNetworkProxy(event *core.RequestEvent) error {
 			}
 			if _, err := tx.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
 				"id": core.GenerateDefaultRandomId(), "actor_id": actor, "revision": next.Revision, "field": change[0],
-				"from_value": change[1], "to_value": change[2], "created_at": at,
+				"from_value": change[1], "to_value": change[2], "details": serverAuditThrough(tx), "created_at": at,
 			}).Execute(); err != nil {
 				return err
 			}

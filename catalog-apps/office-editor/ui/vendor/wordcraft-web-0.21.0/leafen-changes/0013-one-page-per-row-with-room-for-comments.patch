@@ -1,0 +1,196 @@
+diff --git a/crates/engine/src/cmd/view.rs b/crates/engine/src/cmd/view.rs
+index 22c181a..b3475c5 100644
+--- a/crates/engine/src/cmd/view.rs
++++ b/crates/engine/src/cmd/view.rs
+@@ -108,6 +108,9 @@ pub fn specs() -> Vec<CommandSpec> {
+         CommandSpec::new("view.onePage", "One Page", "View › Zoom", |s, _| zoom(s, &json!({"value": "onePage"}))).pure(),
+         CommandSpec::new("view.multiplePages", "Multiple Pages", "View › Zoom", |s, _| zoom(s, &json!({"value": "multiplePages"}))).pure(),
+         CommandSpec::new("view.pageWidth", "Page Width", "View › Zoom", |s, _| zoom(s, &json!({"value": "pageWidth"}))).pure(),
++        CommandSpec::new("view.onePagePerRow", "One Page per Row", "View › Zoom", one_page_per_row)
++            .params(r#"{"value"?: bool (default: toggle; one page to a row at every zoom, as Page Width and One Page leave it, or as many as fit), "comments"?: bool (default false: the page in the middle alone; true: together with the column its comments show in, whether or not it has any)}"#)
++            .pure(),
+         CommandSpec::new("view.darkMode", "Switch Modes", "View › Dark Mode", |s, v| toggle(s, v, |x| &mut x.dark_mode)).pure(),
+         // The interface theme itself (light, dark, or follow the OS), next to dark pages (#1861).
+         // The session can't paint: like split and new windows, this queues a request the front
+@@ -497,6 +500,19 @@ fn zoom(s: &mut Session, v: &Value) -> CmdResult {
+     Ok(json!({"zoom": s.view.zoom, "fit": s.view.fit}))
+ }
+ 
++/// One page to a row at every zoom, without the fit that asks for it, and whether the page keeps the room of its comments
++/// beside it; Multiple Pages ends.
++fn one_page_per_row(s: &mut Session, v: &Value) -> CmdResult {
++    let on = p::bool(v, "value").unwrap_or(!s.view.single_column);
++    s.view.single_column = on;
++    s.view.comments_beside = on && p::bool(v, "comments").unwrap_or(false);
++    if on && s.view.multi_page {
++        s.view.multi_page = false;
++        s.view.fit.clear();
++    }
++    Ok(json!({"value": on, "comments": s.view.comments_beside}))
++}
++
+ /// View › Window › Switch Windows: the open documents, or make one of them active.
+ fn switch_windows(s: &mut Session, v: &Value) -> CmdResult {
+     if let Some(w) = v.get("window").filter(|x| !x.is_null()) {
+diff --git a/crates/engine/src/view.rs b/crates/engine/src/view.rs
+index c10d6d2..cff2107 100644
+--- a/crates/engine/src/view.rs
++++ b/crates/engine/src/view.rs
+@@ -47,9 +47,13 @@ pub struct ViewState {
+     #[serde(default)]
+     pub format_shape_pane: bool,
+     pub multi_page: bool,
+-    /// One Page or Page Width was chosen last: keep one page per row when a typed or wheel zoom replaces the fit mode.
++    /// One Page or Page Width was chosen last, or One Page per Row: keep one page per row when a typed or wheel zoom
++    /// replaces the fit mode.
+     #[serde(default)]
+     pub single_column: bool,
++    /// With one page per row, the page stands in the middle together with the column its comments show in, not alone.
++    #[serde(default)]
++    pub comments_beside: bool,
+     /// Zoom to fit: "pageWidth", "onePage", "multiplePages", or empty.
+     pub fit: String,
+     /// Web Layout's text width, which the UI keeps at the window's width (#1876); never saved.
+@@ -196,6 +200,7 @@ impl Default for ViewState {
+             format_shape_pane: false,
+             multi_page: false,
+             single_column: false,
++            comments_beside: false,
+             fit: String::new(),
+             web_width: default_web_width(),
+             read_width: default_read_width(),
+diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
+index 1bf63e8..fcc877d 100644
+--- a/crates/ui-egui/src/canvas.rs
++++ b/crates/ui-egui/src/canvas.rs
+@@ -58,6 +58,7 @@ pub(crate) use cursor::caret_color_on;
+ #[cfg(test)]
+ pub(crate) use cursor::caret_contrast;
+ pub use cursor::{caret_screen, pos_from_screen};
++use geometry::MARKUP_WIDTH;
+ pub use geometry::{markup_width, sync_fit_zoom};
+ use input::UnitDrag;
+ pub(crate) use input::{hold_document_selection, release_document_selection};
+@@ -725,7 +726,8 @@ fn sync_view_state(app: &WordApp, state: &mut PageViewState) {
+     // Page Width makes the page as wide as leaves room for its comments beside it. One page across would stand in the
+     // middle of all of it, half that room on its other side and its margin under them: laid out in columns, of which
+     // the fit leaves room for one, it stands beside them.
+-    let beside = v.fit == "pageWidth" && markup_width(app) > 0.0;
++    // So does a page alone in its row that is to have that room at any other zoom (`beside_page`).
++    let beside = if v.fit.is_empty() { v.single_column && v.comments_beside } else { v.fit == "pageWidth" && markup_width(app) > 0.0 };
+     let one_across = v.fit == "onePage" || v.fit == "pageWidth" || v.single_column;
+     state.display = if web || (one_across && !beside) { PageDisplay::Single } else { PageDisplay::Columns };
+     state.hide_white_space = v.hide_white_space && v.mode == wordcraft_layout::ViewMode::Print && !editing_part;
+@@ -745,6 +747,19 @@ fn top_kept(shown: &ShownPages) -> Option<GoTo> {
+     Some(if at.y <= 0.0 { GoTo::Top { page: page.page, fraction: 0.0 } } else { GoTo::Point { page: page.page, at, view: (0.5, 0.0) } })
+ }
+ 
++/// The column the layout keeps beside each page for its markup, page points, in a view `room` wide. A page alone in its
++/// row with that room beside it (One Page per Row) stands in the middle together with it, whether or not anything is
++/// there: as wide zoomed out as at 100 %, and so wide that no second page has room beside it.
++fn beside_page(app: &WordApp, state: &PageViewState, layout: &DocLayout, room: f32) -> f64 {
++    let v = &app.session.view;
++    if !(state.fit == Fit::None && v.single_column && v.comments_beside) {
++        return f64::from(markup_width(app));
++    }
++    let widest = layout.pages.iter().map(|p| f64::from(p.w)).fold(0.0, f64::max);
++    let half_the_view = f64::from(room) / (2.0 * state.zoom * f64::from(PX_PER_PT));
++    (f64::from(MARKUP_WIDTH) / state.zoom.min(1.0)).max(half_the_view - widest)
++}
++
+ /// Every page of the pass's layout on screen: the layout's content rects moved by where a placed page shows.
+ fn laid_rects(out: &craft::pages::ui::PageViewOutput) -> Vec<Rect> {
+     let Some(shift) = out.pages.iter().find_map(|placed| {
+@@ -900,8 +915,11 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
+     let show_rulers = app.session.view.ruler
+         && app.session.view.mode == wordcraft_layout::ViewMode::Print
+         && crate::chrome::Screen::of(&app.session.view) == crate::chrome::Screen::Normal;
+-    let options =
+-        LayoutOptions { markup: f64::from(markup_width(app)), min_columns: if app.session.view.multi_page { 2 } else { 1 }, ..LayoutOptions::WORD };
++    let options = LayoutOptions {
++        markup: beside_page(app, &state, layout, full.width()),
++        min_columns: if app.session.view.multi_page { 2 } else { 1 },
++        ..LayoutOptions::WORD
++    };
+     let paper = DataColor::new(paper_color(app));
+     let source = source::WordPages::new(app, layout, dim_body, hidden, Some(scale as f32), caret.as_ref().map(|c| c.page));
+     // The describer owns its snapshot, as the source does, so the page view can hold it while the body edits the app.
+diff --git a/crates/ui-egui/src/canvas/geometry.rs b/crates/ui-egui/src/canvas/geometry.rs
+index a8e887d..c3ab146 100644
+--- a/crates/ui-egui/src/canvas/geometry.rs
++++ b/crates/ui-egui/src/canvas/geometry.rs
+@@ -3,6 +3,9 @@ use super::{CommentDisplay, WordApp};
+ /// Width of the card that floats beside a page when comments show only for the selected text (points).
+ pub(super) const FLOAT_WIDTH: f32 = 216.0;
+ 
++/// Width of the column beside each page for comment and revision balloons (points).
++pub(super) const MARKUP_WIDTH: f32 = 216.0;
++
+ /// Comments show as a floating card rather than in a margin column (#1055): the option is on,
+ /// balloons are shown at all, and no other markup needs the column.
+ pub(super) fn floating_comments(app: &WordApp) -> bool {
+@@ -39,7 +42,7 @@ pub fn markup_width(app: &WordApp) -> f32 {
+     let formats = m.formatting && has_formats;
+     let moves = m.insertions_deletions && has_moves;
+     let deletions = s.revisions_in_balloons() && has_deletions;
+-    if s.balloons_shown() && (comments || formats || moves || deletions) { 216.0 } else { 0.0 }
++    if s.balloons_shown() && (comments || formats || moves || deletions) { MARKUP_WIDTH } else { 0.0 }
+ }
+ 
+ /// While a fit mode (Page Width, One Page, Multiple Pages) sizes the page, keep the session's zoom
+diff --git a/crates/ui-egui/src/canvas/tests/zoom.rs b/crates/ui-egui/src/canvas/tests/zoom.rs
+index c91770f..d230934 100644
+--- a/crates/ui-egui/src/canvas/tests/zoom.rs
++++ b/crates/ui-egui/src/canvas/tests/zoom.rs
+@@ -82,3 +82,38 @@ fn page_width_shows_the_comments_beside_the_page() {
+     assert!(shown.pages.iter().all(|p| p.rect.min.x == page.min.x), "one page to a row");
+     assert_eq!(h.state().canvas.view.offset.1, 0.0, "the top of the document stays shown");
+ }
++
++/// One Page per Row keeps the pages under one another at every zoom, in the middle alone or together with the column their
++/// comments show in, which the first comment doesn't move then: left alone, zoomed out pages stand side by side.
++#[test]
++fn one_page_to_a_row_at_every_zoom_with_room_for_its_comments() {
++    let mut h = long_document(50);
++    let row = |h: &H| h.state().canvas.shown.pages.iter().filter(|p| p.rect.min.y == h.state().canvas.shown.pages[0].rect.min.y).count();
++    assert!(row(&h) > 1, "left alone, pages stand side by side at 50 %");
++    run(&mut h, "view.onePagePerRow", json!({"value": true}));
++    assert_eq!(row(&h), 1);
++    assert_eq!(h.state().canvas.view.offset.1, 0.0, "the first page stays at the top");
++    let around = |h: &H| {
++        let (page, view) = (h.state().canvas.shown.pages[0].rect, h.state().canvas.shown.view);
++        (page.min.x - view.min.x, view.max.x - page.max.x)
++    };
++    let (before, after) = around(&h);
++    assert!((before - after).abs() < 1.0, "in the middle: {before} before it, {after} after it");
++    run(&mut h, "view.onePagePerRow", json!({"value": true, "comments": true}));
++    let kept = around(&h);
++    run(&mut h, "select.text", json!({"text": "line"}));
++    let id = h.state_mut().run("review.newComment", json!({"text": "Beside"})).unwrap()["id"].as_u64().unwrap() as u32;
++    run(&mut h, "view.commentsPane", json!({"value": false}));
++    assert_eq!(around(&h), kept, "the comment comes where there is room for it");
++    for percent in [50, 75, 100, 25] {
++        run(&mut h, "view.zoom", json!({"value": percent}));
++        assert_eq!(row(&h), 1, "{percent} %");
++        let shown = &h.state().canvas.shown;
++        let (page, view) = (shown.pages[0].rect, shown.view);
++        let card = h.state().canvas.balloon_rects.iter().find(|(i, _)| *i == id).map(|(_, r)| *r).expect("the comment has a card");
++        let (before, after) = around(&h);
++        assert!(card.min.x >= page.max.x && card.max.x <= view.max.x, "{percent} %: {card:?} beside {page:?} in {view:?}");
++        assert!(before < after, "{percent} %: {before} before the page, {after} after it");
++        assert_eq!(h.state().canvas.view.offset.1, 0.0, "{percent} %");
++    }
++}
+diff --git a/crates/ui-egui/src/control/handler.rs b/crates/ui-egui/src/control/handler.rs
+index de237f7..228dc14 100644
+--- a/crates/ui-egui/src/control/handler.rs
++++ b/crates/ui-egui/src/control/handler.rs
+@@ -65,6 +65,8 @@ pub fn inspect(app: &mut WordApp, ctx: &egui::Context) -> Value {
+         "canvasRect": app.canvas.canvas_rect().map(rect),
+         "pages": app.canvas.page_rects().map(|(_, r)| rect(r)).collect::<Vec<_>>(),
+         "pageIndexes": app.canvas.page_rects().map(|(page, _)| page).collect::<Vec<_>>(),
++        // The column that shows beside each page for its comments and changes, page points; 0 with none to show.
++        "markup": crate::canvas::markup_width(app),
+         "scale": app.canvas.zoom(),
+         "caret": caret,
+         "balloon": app.canvas.selected_balloon(),

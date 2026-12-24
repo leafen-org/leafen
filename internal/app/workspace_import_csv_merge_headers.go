@@ -53,9 +53,9 @@ func workspaceCSVMergeColumnsByHeader(
 	used := map[string]bool{}
 	columns := make([]string, width)
 	for index, header := range headers {
-		name := strings.ToLower(strings.TrimSpace(header))
+		name := strings.ToLower(strings.TrimSpace(comparedText(header)))
 		for _, property := range properties {
-			if !used[property.ID] && strings.ToLower(strings.TrimSpace(property.Name)) == name {
+			if !used[property.ID] && strings.ToLower(strings.TrimSpace(comparedText(property.Name))) == name {
 				columns[index], used[property.ID] = property.ID, true
 				break
 			}

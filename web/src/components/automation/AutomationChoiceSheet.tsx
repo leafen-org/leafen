@@ -18,6 +18,12 @@ function sheetPropertyMark(icon: ReactNode): ReactNode {
   return <PropertyIcon property={icon.props.property} size="small" />;
 }
 
+/** The choices a search leaves, all of them in the list's order with nothing typed. */
+export function choicesFound(choices: readonly AutomationChoice[], query: string) {
+  const words = query.trim().toLocaleLowerCase();
+  return words ? choices.filter((choice) => choice.text.toLocaleLowerCase().includes(words)).sort((a, b) => (a.foundAt ?? 0) - (b.foundAt ?? 0)) : [...choices];
+}
+
 /**
  * An automation's choice list on a phone: rising from
  * the screen's foot with its 45px search first, the keys not in it — no
@@ -42,7 +48,7 @@ export function AutomationChoiceSheet({ choices, label, title, searchPlaceholder
   onClose(): void;
 }) {
   const [query, setQuery] = useState("");
-  const shown = choices.filter((choice) => choice.text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const shown = choicesFound(choices, query);
   const search = !searchPlaceholder ? null : picked !== undefined ? <input className={styles.searchInBox} value={query}
     autoFocus={fieldFocusOnOpen()} aria-label={searchPlaceholder} placeholder={picked ? undefined : searchPlaceholder}
     onChange={(event) => setQuery(event.currentTarget.value)} /> : <PhoneSheetSearch value={query} autoFocus={fieldFocusOnOpen()}

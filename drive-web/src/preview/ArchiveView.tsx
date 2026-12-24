@@ -1,7 +1,8 @@
-// What an archive holds, as the original lists it: its folders to go into
-// and its files, with each one's date and size; a file's name to copy.
+// What an archive holds: its folders to go into and its files, with each one's
+// date and size; a file's name to copy.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 import { formatFull, formatSize, kindOf } from "../format";
 import { t } from "../i18n";
 import { KindIcon, Icon } from "../icons";
@@ -97,7 +98,7 @@ export function ArchiveView({ file, onDrawn, onFailed }: ViewerProps) {
                 if (event.key !== "Enter") return;
                 const box = event.currentTarget.getBoundingClientRect();
                 if (row.folder) setFolder(`${folder}${row.name}/`);
-                else setMenu({ name: row.name, x: box.left + 40, y: box.bottom });
+                else setMenu({ name: row.name, x: fromStart(sidesOf(box).start + 40), y: box.bottom });
               }}
             >
               <td>

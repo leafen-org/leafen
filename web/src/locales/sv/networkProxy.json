@@ -1,6 +1,6 @@
 {
   "title": "Nätverksproxy",
-  "serverMeta": "Proxyn som servern använder för utgående förfrågningar: förhandsvisning av länkar, webhooks, importer och anslutna tjänster.",
+  "serverMeta": "Proxyn som servern använder för utgående begäranden: förhandsvisning av länkar, webhooks, importer och anslutna tjänster.",
   "computerMeta": "Proxyn som den här datorns Leafen använder för utgående anslutningar: appen och dess egen server.",
   "inForce": {
     "system": "Använder systemets proxy, {{address}}.",
@@ -11,8 +11,8 @@
     "none": "Ansluter direkt; systemet anger ingen proxy."
   },
   "unfollowed": {
-    "autoconfig": "Systemet använder ett automatiskt konfigurationsskript (PAC), som den här versionen av Leafen inte läser. Ange proxyns adress här om utgående förfrågningar misslyckas.",
-    "socks": "Systemet anger en SOCKS-proxy, som Leafen inte använder. Ange adressen till en HTTP-proxy här om utgående förfrågningar misslyckas."
+    "autoconfig": "Systemet använder ett automatiskt konfigurationsskript (PAC), som den här versionen av Leafen inte läser. Ange proxyns adress här om utgående begäranden misslyckas.",
+    "socks": "Systemet anger en SOCKS-proxy, som Leafen inte använder. Ange adressen till en HTTP-proxy här om utgående begäranden misslyckas."
   },
   "mode": "Proxy",
   "system": "Följ systeminställningarna",
@@ -21,7 +21,7 @@
   "noProxy": "Nås direkt",
   "username": "Användarnamn (valfritt)",
   "password": "Lösenord",
-  "unchanged": "Oförändrad",
+  "unchanged": "Oförändrat",
   "clearPassword": "Glöm lösenordet",
   "help": "Värdar som nås direkt separeras med kommatecken: namn (.corp.example för dess underdomäner), adresser och intervall som 10.0.0.0/8. Den här datorns egna adresser nås alltid direkt. Lösenordet lagras krypterat och visas aldrig igen.",
   "invalid": "Ange en http://- eller https://-adress med port.",

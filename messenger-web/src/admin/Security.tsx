@@ -1,10 +1,9 @@
-// The workspace's security settings, as Slack's: how people sign in. Asking
-// everyone for a second factor is the messenger's own rule, stricter than
-// the server's, as each service may be; how long sign-ins last and
-// resetting passwords are the server's, as every sign-in is, on its
-// management page, where these rows lead. Slack's device settings are its
-// own apps'; the messenger is opened in a browser or Leafen's app on a
-// computer, and the phone apps' settings are set apart.
+// The workspace's security settings: how people sign in. Asking everyone for a
+// second factor is the messenger's own rule, stricter than the server's, as
+// each service may be; how long sign-ins last and resetting passwords are the
+// server's, as every sign-in is, on its management page, where these rows lead.
+// There are no device settings: the messenger is opened in a browser or
+// Leafen's app on a computer, and the phone apps' settings are set apart.
 import { useEffect, useState } from "react";
 import { ACCOUNT_PAGE_PATH } from "@leafen/shared-web/commonSignIn";
 import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
@@ -21,7 +20,7 @@ import { AdminHead, type AdminShared } from "./AdminPage";
 const SERVER_SESSIONS = "/server/sso";
 const SERVER_PASSWORDS = "/server/managed";
 
-export default function Security({ t }: AdminShared) {
+export default function Security({ t, owner }: AdminShared) {
   const [required, setRequired] = useState<boolean | null>(null);
   const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState(false);
@@ -75,7 +74,8 @@ export default function Security({ t }: AdminShared) {
                 </>
               )}
             </div>
-            {!editing && <button type="button" className="m-outline m-security-edit" onClick={() => (setChoice(required), setEditing(true))}>{t("edit")}</button>}
+            {/* Asking everyone for it is the owners' to change. */}
+            {owner && !editing && <button type="button" className="m-outline m-security-edit" onClick={() => (setChoice(required), setEditing(true))}>{t("edit")}</button>}
           </div>
           {serverRow("secDesktopSessions", "secOnServerValue", "secSessionsHelp", SERVER_SESSIONS)}
           {serverRow("secMobileSessions", "secOnServerValue", "secSessionsHelp", SERVER_SESSIONS)}

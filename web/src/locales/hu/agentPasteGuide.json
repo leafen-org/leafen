@@ -1,5 +1,5 @@
 {
-  "region": "A szöveg beillesztése az ügynökébe",
+  "region": "A szöveg beillesztése az ügynöködbe",
   "steps": [
     {
       "title": "Másold ki a szöveget",
@@ -31,10 +31,10 @@
     "allowed": "Engedélyezve",
     "agentConnected": "Csatlakozva a Leafenhez."
   },
-  "shows": "Így kapcsolódik össze, ha beilleszti a szöveget egy ügynökbe",
+  "shows": "Így csatlakozik egy ügynök, ha beilleszted a szöveget",
   "tried": "Kipróbálva a Claude alkalmazással (a Code lapjával), a Claude Code-dal és a Codexszel.",
   "chatOnly": {
-    "otherWays": "A csak csevegő alkalmazás nem tud magától csatlakozni: csatlakoztasd a <way>„{{ways}}”</way> alatt.",
-    "publicAddress": "A csak csevegő alkalmazás nem tud magától csatlakozni: előbb <way>nyilvános címre</way> van szüksége."
+    "otherWays": "Egy csak csevegésre való alkalmazás nem tud magától csatlakozni: itt csatlakoztasd: <way>„{{ways}}”</way>.",
+    "publicAddress": "Egy csak csevegésre való alkalmazás nem tud magától csatlakozni: előbb <way>nyilvános címre</way> van szüksége."
   }
 }

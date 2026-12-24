@@ -75,6 +75,11 @@ type systemJobSubject struct {
 	// ownerID is the workspace's permission owner: the authority it works
 	// under and the name its work is recorded in.
 	ownerID string
+	// inTrash is work that puts a page back as it was even in the trash —
+	// an import's cleanup (workspace_import_cleanup_subject.go): a database
+	// page's body too while its row, or its database's page, is in the
+	// trash, as a page's own body is.
+	inTrash bool
 }
 
 // systemJobSubjectFor is the system at work in a workspace the server read.
@@ -113,8 +118,9 @@ func (system systemJobSubject) authorizePageBody(
 		if template, err := isDatabaseTemplatePageID(app, pageID); err != nil {
 			return pageAuthorization{}, err
 		} else if template {
+			// Its database stands on a page, or in another such body.
 			return authorizeDatabaseTemplateBodyBy(app, pageID, minimum, func(containerID string) (pageAuthorization, error) {
-				return system.decidePage(app, containerID, minimum)
+				return system.authorizePageBody(app, containerID, requirement)
 			})
 		}
 		if row, err := isDatabaseRowPageRoom(app, pageID); err != nil {
@@ -142,6 +148,13 @@ func (system systemJobSubject) decidePage(app core.App, pageID string, minimum p
 	}
 	if fences.Moving {
 		if fenced, err := blockMovePageFenceActive(app, pageID); err != nil || fenced {
+			return pageAuthorization{}, deniedUnless(err)
+		}
+	}
+	// A held way back from another workspace holds the server's own changes
+	// too: a row they made meanwhile would be left behind (undo_hold_reading.go).
+	if fences.WorkspaceMoving && minimum > pageAccessRoleView {
+		if held, err := heldBackFromWorkspace(app, pageID); err != nil || held {
 			return pageAuthorization{}, deniedUnless(err)
 		}
 	}
@@ -182,20 +195,24 @@ func (system systemJobSubject) readWorkspaceFile(app core.App, fileID string) (*
 }
 
 // decideRowBody admits the system's change of a row page's body while the
-// row and the page holding its database are out of the trash.
+// row and the page holding its database are out of the trash, or in it for
+// work that puts a page back there (inTrash).
 func (system systemJobSubject) decideRowBody(app core.App, rowID string, minimum pageAccessRole) (pageAuthorization, error) {
 	row, err := loadDatabaseRowPageAuthority(app, rowID)
-	if errors.Is(err, errDatabaseRowPageNotFound) || err == nil && (row.WorkspaceID != system.workspaceID || row.TrashedAt != 0) {
+	if errors.Is(err, errDatabaseRowPageNotFound) || err == nil && (row.WorkspaceID != system.workspaceID || row.TrashedAt != 0 && !system.inTrash) {
 		return pageAuthorization{}, permissionDenied()
 	}
 	if err != nil {
 		return pageAuthorization{}, err
 	}
-	if trashed, err := pageInTrashPath(app, row.ContainerPageID); err != nil || trashed {
+	if trashed, err := pageInTrashPath(app, row.ContainerPageID); err != nil || trashed && !system.inTrash {
 		return pageAuthorization{}, deniedUnless(err)
 	}
 	if err := workspaceMoveFence(app, row.WorkspaceID, minimum); err != nil {
 		return pageAuthorization{}, err
+	}
+	if held, err := heldBackFromWorkspace(app, rowID); err != nil || held && minimum > pageAccessRoleView {
+		return pageAuthorization{}, deniedUnless(err)
 	}
 	authorization, err := system.decidePage(app, rowID, pageAccessRoleView)
 	if err == nil && authorization.Workspace.OwnerID != row.OwnerID {

@@ -118,6 +118,9 @@ func (landing blockMoveLanding) admit(app core.App, actorID, sourcePageID, desti
 		}
 	}
 	if len(landing.arrival) > 0 {
+		if err := refuseMoveTurnsThatLose(app, sourcePageID, landing.arrival); err != nil {
+			return err
+		}
 		payload["arrival"] = landing.arrival
 	}
 	if len(landing.departure) > 0 {

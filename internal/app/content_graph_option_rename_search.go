@@ -24,7 +24,7 @@ import (
 // writeDatabasePropertyRecordFound writes a property, and marks for search
 // the rows holding an option it renames, or an ID whose prefix it changes
 // (database_unique_id_search.go).
-func writeDatabasePropertyRecordFound(app core.App, owner, workspaceID, pageID string, property graphProperty, now int64) error {
+func writeDatabasePropertyRecordFound(app core.App, owner, workspaceID, pageID, actorID string, property graphProperty, now int64) error {
 	renamed, err := databasePropertyOptionsRenamed(app, property)
 	if err != nil {
 		return err
@@ -33,7 +33,9 @@ func writeDatabasePropertyRecordFound(app core.App, owner, workspaceID, pageID s
 	if err != nil {
 		return err
 	}
-	if err := writeDatabasePropertyRecord(app, owner, workspaceID, pageID, property, now); err != nil {
+	if err := settlingSettingsFiles(app, "leafen_database_properties", workspaceID, pageID, actorID, property.ID, func() error {
+		return writeDatabasePropertyRecord(app, owner, workspaceID, pageID, property, now)
+	}); err != nil {
 		return err
 	}
 	if prefixed {
@@ -97,7 +99,7 @@ func markDatabaseOptionRowsSearchDirty(app core.App, workspaceID, propertyID str
 	if err := app.DB().NewQuery(`
 		SELECT [[cell]].[[row_id]] FROM {{leafen_database_row_values}} AS [[cell]]
 		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[cell]].[[row_id]] AND [[page]].[[notion_import_staging]] = 0
-		WHERE [[cell]].[[property_id]] = {:propertyId} AND json_valid([[cell]].[[value]]) AND EXISTS (
+		WHERE ` + databasePropertyValuesSQL("[[cell]]", "{:propertyId}") + ` AND json_valid([[cell]].[[value]]) AND EXISTS (
 			SELECT 1 FROM json_each([[cell]].[[value]]) AS [[held]]
 			WHERE [[held]].[[value]] IN (SELECT [[value]] FROM json_each({:options})))
 	`).Bind(dbx.Params{"propertyId": propertyID, "options": string(encoded)}).Column(&rows); err != nil {

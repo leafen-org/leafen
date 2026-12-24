@@ -6,6 +6,8 @@ import { PopoverLayer } from "@/lib/popoverLayer";
 import type { DbProperty, FormConditionGroup, SelectOption } from "@/lib/types";
 import styles from "./FormView.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
+import { listed } from "@/lib/sentenceGap";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 
 function ConditionChoices({ anchor, property, group, onChange, onClose }: {
   anchor: RefObject<HTMLElement | null>;
@@ -71,7 +73,7 @@ function ConditionMatch({ anchor, matchAll, onChange, onClose }: {
     popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 4 }),
   [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
   return (
-    <PopoverLayer><div ref={menu} className={styles.conditionMenu} role="menu" aria-label={t("conditionOf")} style={popoverPlacementStyle(place)} data-form-condition-match-menu>
+    <PopoverLayer><div ref={menu} className={styles.conditionMenu} role="menu" aria-label={t("conditionMatch")} style={popoverPlacementStyle(place)} data-form-condition-match-menu>
       {([[false, "conditionMatchAny"], [true, "conditionMatchAll"]] as const).map(([all, key]) => (
         <button key={key} type="button" role="menuitemradio" aria-checked={matchAll === all} className={styles.conditionItem}
           onClick={() => { onChange(all); onClose(); }}>
@@ -111,7 +113,8 @@ export function FormConditionGroupView({ group, property, count, adding, childre
   const names = (property?.config?.options ?? []).filter(({ id }) => group.optionIds?.includes(id)).map(({ name }) => name);
   const value = checkbox
     ? group.checked === true ? t("conditionWhenChecked") : group.checked === false ? t("conditionWhenUnchecked") : t("conditionChoose")
-    : names.length ? names.join(", ") : t("conditionChoose");
+    : names.length ? listed(names) : t("conditionChoose");
+  const several = !checkbox && (group.optionIds?.length ?? 0) > 1;
   return (
     <div className={styles.conditionGroup} data-form-condition-group={group.id} data-folded={folded || undefined}>
       <div className={styles.conditionHead}>
@@ -119,19 +122,20 @@ export function FormConditionGroupView({ group, property, count, adding, childre
           onClick={() => setFolded((current) => !current)}>
           <CaretRightFill aria-hidden="true" />
         </button>
-        <button ref={chip} type="button" className={styles.conditionChip} aria-haspopup="menu" aria-expanded={choosing} data-form-condition-chip disabled={!property}
-          onClick={() => setChoosing((open) => !open)}>
-          <span>{value}</span><ChevronDown size="tiny" aria-hidden="true" />
-        </button>
-        {!checkbox && (group.optionIds?.length ?? 0) > 1 ? <>
-          <span className={styles.conditionWords}>{t("conditionOf")}</span>
-          <button ref={matchChip} type="button" className={styles.conditionChip} aria-haspopup="menu" aria-expanded={matching} data-form-condition-match
+        {/* One sentence, its chips where each language's order has them. */}
+        {sentencePlaces({
+          answer: <button ref={chip} type="button" className={styles.conditionChip} aria-haspopup="menu" aria-expanded={choosing} data-form-condition-chip disabled={!property}
+            onClick={() => setChoosing((open) => !open)}>
+            <span>{value}</span><ChevronDown size="tiny" aria-hidden="true" />
+          </button>,
+          match: <button ref={matchChip} type="button" className={styles.conditionChip} aria-haspopup="menu" aria-expanded={matching} data-form-condition-match
             onClick={() => setMatching((open) => !open)}>
             <span>{t(group.matchAll ? "conditionMatchAll" : "conditionMatchAny")}</span><ChevronDown size="tiny" aria-hidden="true" />
-          </button>
-          {matching ? <ConditionMatch anchor={matchChip} matchAll={group.matchAll === true} onChange={(matchAll) => onChange({ matchAll })} onClose={() => setMatching(false)} /> : null}
-        </> : null}
-        <span className={styles.conditionWords}>{t(checkbox ? "conditionFilter" : "conditionFilterChosen")}</span>
+          </button>,
+        }, ({ answer, match }) => checkbox ? t("conditionSentence.checkbox", { answer })
+          : several ? t("conditionSentence.optionsOf", { options: answer, match }) : t("conditionSentence.options", { options: answer }),
+        (words) => <span className={styles.conditionWords}>{words}</span>)}
+        {several && matching ? <ConditionMatch anchor={matchChip} matchAll={group.matchAll === true} onChange={(matchAll) => onChange({ matchAll })} onClose={() => setMatching(false)} /> : null}
         {folded ? <span className={styles.conditionCount} aria-label={t("conditionCount", { count })}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
             <path d="M4 3v4a3 3 0 0 0 3 3h5" /><path d="M10 7.5 12.5 10 10 12.5" />

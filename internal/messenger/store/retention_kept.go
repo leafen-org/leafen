@@ -4,8 +4,7 @@ import "context"
 
 // stepRetentionKept keeps what each workspace's data retention keeps beyond
 // its messages: their edits and deletions, by the kind of conversation
-// ("edits:public", "edits:private", "edits:dms" — Slack's "never delete
-// messages, keep edits").
+// ("edits:public", "edits:private", "edits:dms").
 const stepRetentionKept = `
 CREATE TABLE retention_kept (
 	workspace TEXT NOT NULL REFERENCES workspaces(id),

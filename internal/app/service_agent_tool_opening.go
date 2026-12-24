@@ -53,7 +53,7 @@ func readServiceToolOpening(ctx context.Context, app core.App, authority mcpAuth
 	if !serviceRequestReads(found.service, made) {
 		return opening, nil, serviceAgentToolBroken(found, "looks at what it opens with a request that may change what the service keeps")
 	}
-	answer := runServiceAgentToolRequest(ctx, app, authority, made)
+	answer := runServiceAgentToolRequest(ctx, app, authority, found.tool, made)
 	result, ran := answer.StructuredContent.(nativeOperationResult)
 	if !ran || result.Status >= http.StatusBadRequest {
 		return opening, answer, nil

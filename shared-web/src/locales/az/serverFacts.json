@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Bu ünvan yalnız bu kompüterdə açılır: başqa insanlar və digər cihazlar onu aça bilməz.",
+  "loopbackServerOnly": "Bu ünvan yalnız Leafen-in işlədiyi kompüterdə açılır: bu cihaz da daxil olmaqla, başqa insanlar və digər cihazlar onu aça bilməz.",
+  "homeOnly": "Bu ünvan yalnız eyni şəbəkədəki cihazlarda (eyni ofis və ya ev Wi‑Fi şəbəkəsi) açılır: ondan kənardakı insanlar onu aça bilməz.",
+  "unreached": "Linklər {{address}} ünvanı ilə yaradılır, lakin bu ünvan artıq bu serverə çatmır: administrator serverin başlanğıc ünvanını (LEAFEN_PUBLIC_URL) dəyişməyincə onlar açılmayacaq.",
+  "notOpening": "Linklər {{address}} ünvanı ilə yaradılır, lakin server yoxlayanda Leafen həmin ünvanda açılmadı. Administrator ünvanı düzəldəndən sonra linklər açılacaq.",
+  "quick": "Bu müvəqqəti ünvandır: Leafen hər dəfə yenidən işə düşəndə (yeniləmədən sonra, yaxud bu kompüter və ya Docker yenidən başladıqda), eləcə də tunel söndürülüb yenidən aktivləşdiriləndə dəyişir; onda ondan istifadə edən agentlər, telefonlar və linklər işləməyi dayandırır. Dəyişməyən ünvan üçün Server idarəetməsi → Kənardan giriş bölməsində öz domeninizdən, öz Cloudflare tunelinizdən və ya Tailscale-dən istifadə edin.",
+  "quickAway": "Bu müvəqqəti ünvandır: Leafen hər dəfə yenidən işə düşəndə (yeniləmədən sonra, yaxud Leafen-in işlədiyi kompüter və ya Docker yenidən başladıqda), eləcə də tunel söndürülüb yenidən aktivləşdiriləndə dəyişir; onda ondan istifadə edən agentlər, telefonlar və linklər işləməyi dayandırır. Dəyişməyən ünvan üçün Server idarəetməsi → Kənardan giriş bölməsində öz domeninizdən, öz Cloudflare tunelinizdən və ya Tailscale-dən istifadə edin.",
+  "turnOn": "Kənardan girişi aktivləşdir",
+  "fixAddress": "Ünvanı dəyiş",
+  "keepAddress": "Dəyişməyən ünvan təyin et"
+}

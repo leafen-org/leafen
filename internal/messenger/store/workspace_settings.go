@@ -8,13 +8,13 @@ import (
 
 // bigPublicChannel is how many members a public channel has past which a
 // join line is left out while a workspace keeps them to the small ones
-// (Slack's "Channel join & leave messages" turned off: more than 20).
+// (the lines turned off for the big ones: more than 20).
 const bigPublicChannel = 20
 
 // JoinLineSaid says whether a line of someone joining (or leaving) goes into
 // a conversation: always while its workspace shows them (shown); without,
 // still on joining a private channel or a public one of 20 people or fewer,
-// the joiner counted, and on leaving a private channel — as Slack keeps them.
+// the joiner counted, and on leaving a private channel.
 func (w *Writer) JoinLineSaid(conversation int64, joining, shown bool) (bool, error) {
 	if shown {
 		return true, nil
@@ -40,6 +40,12 @@ func (w *Writer) SetDefaultChannels(workspace string, channels []int64) error {
 			AND json_extract(prefs, '$.default_for_new') IS NOT NULL`, workspace); err != nil {
 		return err
 	}
+	return w.AddDefaultChannels(workspace, channels)
+}
+
+// AddDefaultChannels makes channels of a workspace ones its new members come
+// into too, those there were staying so.
+func (w *Writer) AddDefaultChannels(_ string, channels []int64) error {
 	for _, channel := range channels {
 		if err := w.MakeDefault(channel); err != nil {
 			return err
@@ -112,8 +118,8 @@ func (store *Store) WorkspaceAtDomain(ctx context.Context, domain string) (strin
 }
 
 // workspaceDnd are the do-not-disturb prefs a person who set none of their
-// own takes from the workspace they first joined (its settings, Slack's
-// default do-not-disturb hours).
+// own takes from the workspace they first joined (its settings' default
+// do-not-disturb hours).
 var workspaceDnd = []string{"dnd_enabled", "dnd_start_hour", "dnd_end_hour"}
 
 // fillWorkspaceDnd puts a workspace's default do-not-disturb hours in a

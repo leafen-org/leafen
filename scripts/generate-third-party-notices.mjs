@@ -22,9 +22,10 @@
 //
 //	node scripts/generate-third-party-notices.mjs [--check]
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runDirectly } from './run-directly.mjs'
 import { aboutLines, apacheAppendix, goModules, licenseOf, npmPackages, ownModule, problems, section } from './third-party-notices-licenses.mjs'
 import { bundledData, bundledFaces } from './third-party-notices-screen-data.mjs'
 
@@ -165,6 +166,8 @@ export function adaptedCode() {
       text: text(join(web, 'vendor-licenses/email-validator-2.0.4.LICENSE')) },
     { name: 'moment 2.30.1 (https://github.com/moment/moment: the formulas\' date words and layouts, taken from its locale files into web/src/components/database/formulaLocales.generated.ts and, for English and Korean, web/src/components/database/formulaLocales.ts)',
       text: text(join(web, 'vendor-licenses/moment-2.30.1.LICENSE')) },
+    { name: '@primer/octicons 19.44.0 (https://github.com/primer/octicons: GitHub\'s mark, taken into web/src/components/startScreen/PraiseCard.tsx)',
+      text: text(join(web, 'vendor-licenses/octicons-19.44.0.LICENSE')) },
     // Its files' notice gives their copyright lines; the license is Apache-2.0's text.
     { name: 'react-aria 3.52.1 (https://github.com/adobe/react-spectrum: the page hold under a layer on an iPhone or iPad, adapted in web/src/lib/preventPageScroll.ts)',
       text: `Copyright 2020 Adobe. All rights reserved.\nCopyright 2024 Adobe. All rights reserved.\n\n${text(join(web, 'vendor-licenses/react-aria-3.52.1.LICENSE'))}` },
@@ -330,4 +333,4 @@ function generate() {
 }
 
 // Run as a script (a path through a link included), not imported for its parts.
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) generate()
+if (runDirectly(import.meta.url)) generate()

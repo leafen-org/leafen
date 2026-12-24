@@ -3,13 +3,15 @@ import { newId } from "@/lib/ids";
 import { isDatabaseAutomationListedProperty } from "@/components/database/automationPropertyKinds";
 import { validAutomationRecipientFormula } from "./automationRecipientFormula";
 import { automationValueTypeWrong } from "./automationValueTypes";
-import { automationActionFormulaFault, automationCheckedNames } from "./automationFormulaFault";
+import { automationActionFormulaFault, automationActionStepGone, automationCheckedNames } from "./automationFormulaFault";
 import { earlierAutomationVariables } from "./automationFormulaNames";
 import type { FormulaScopeName } from "@/components/database/formulaEditorModel";
 import { publicWebAddress } from "@/lib/publicWebAddress";
 import type { AutomationAction, AutomationValueExpression, DbProperty, DbView, Page } from "@/lib/types";
 import { admitAutomationDocument, admitAutomationEditorInputs, type AutomationEditorBounds } from "./automationActionBudget";
 import { addedPageStepDropped } from "./automationStepResults";
+import { automationStepsRead } from "@/lib/automationStepsRead";
+import { automationStepUnset } from "./automationStepUnset";
 
 export type AutomationEditorSurface =
   | "database_button"
@@ -34,7 +36,7 @@ const WEBHOOK_RESERVED_HEADERS = new Set([
   "x-leafen-automation-delivery",
 ]);
 
-// In this order, Leafen's own last.
+// Made in this order, which a search in "+ 새 작업" keeps; listed whole they stand in their parts (automationActionParts).
 const BUTTON_ACTION_TYPES: AutomationActionType[] = [
   "edit_property",
   "add_page",
@@ -252,8 +254,9 @@ export function automationEditorActionsValid(
   const knownVariables = new Set<string>();
   for (const action of actions) {
     if (!allowed.has(action.type)) return false;
-    // A formula its editor names a problem in holds it back.
-    if (automationActionFormulaFault(action, properties, automationCheckedNames(surface, earlierAutomationVariables(actions, actions.indexOf(action)), properties))) return false;
+    // A formula its editor names a problem in holds it back, as does a relation to the page of a step not before it.
+    const names = automationCheckedNames(surface, earlierAutomationVariables(actions, actions.indexOf(action)), properties);
+    if (automationActionFormulaFault(action, properties, names) || automationActionStepGone(action, properties, names)) return false;
     if (action.type === "define_variables") {
       if (!action.variables.length) return false;
       for (const variable of action.variables) {
@@ -339,10 +342,13 @@ export function automationActionProblem(
   // A formula its editor names a problem in: "속성 편집"'s says it can't be read or has a
   // type error, a variable's, a page line's or a message's says so where it stands, its card red once asked for.
   const fault = properties && names ? automationActionFormulaFault(action, properties, names) : null;
-  const faulty = fault ? `${PROBLEM}.formula` : null;
+  // Something in it was never set, as a step written without a field reads (automationStepsRead).
+  const faulty = fault ? `${PROBLEM}.formula` : automationStepUnset(action) ? `${PROBLEM}.unfinished`
+    // A relation to the page of a step that isn't before it.
+    : properties && names && automationActionStepGone(action, properties, names) ? `${PROBLEM}.relationStep` : null;
   switch (action.type) {
     case "send_notification":
-      if (!action.recipientIds.length && !(action.recipientSources ?? []).length) return `${PROBLEM}.recipients`;
+      if (!action.recipientIds.length && !(action.recipientSources ?? []).length || automationStepUnset(action)) return `${PROBLEM}.recipients`;
       return automationMessageWritten(action) ? faulty : `${PROBLEM}.message`;
     case "send_email":
       if (!emailAddressValid(action.recipientEmail)) return `${PROBLEM}.recipients`;
@@ -362,7 +368,7 @@ export function automationActionProblem(
       if (!action.databaseId) return `${PROBLEM}.addPageTarget`;
       return linesTypeWrong(action.properties ?? [], properties) ? `${PROBLEM}.formulaType` : faulty;
     case "archive_pages":
-      return action.target.databaseId ? null : `${PROBLEM}.archivePagesTarget`;
+      return action.target.databaseId ? faulty : `${PROBLEM}.archivePagesTarget`;
     case "set_page_icon": return action.icon && action.iconType ? null : `${PROBLEM}.pageIcon`;
     case "edit_pages":
       if (actions && addedPageStepDropped(actions, actions.findIndex(({ id }) => id === action.id))) return `${PROBLEM}.editPagesStep`;
@@ -377,7 +383,7 @@ export function automationActionProblem(
       // A formula of a type its property can't take, or one naming what it doesn't know: "수식에 유형 오류가
       // 있습니다.".
       return fault || properties && automationValueTypeWrong(action.value, properties.find((property) => property.id === action.propertyId), properties)
-        ? `${PROBLEM}.formulaType` : null;
+        ? `${PROBLEM}.formulaType` : faulty;
     case "open_page":
       return action.pageId || action.target ? null : `${PROBLEM}.openTarget`;
     case "open_form":
@@ -385,7 +391,7 @@ export function automationActionProblem(
     case "open_url":
       return publicHttpUrl(action.url) ? null : `${PROBLEM}.openTarget`;
     default:
-      return null;
+      return faulty;
   }
 }
 
@@ -441,8 +447,11 @@ export function publicHttpUrl(value: string) {
   }
 }
 
+const KNOWN_TYPES = new Set<AutomationActionType>(["insert_blocks", ...BUTTON_ACTION_TYPES, "run_app_action"]);
+
+/** An action's name; one of a kind this app doesn't know, written so by another program, is one left to finish. */
 export function labelKey(type: AutomationActionType) {
-  return `databaseView:actionTypes.${type}`;
+  return KNOWN_TYPES.has(type) ? `databaseView:actionTypes.${type}` : `${PROBLEM}.unfinished`;
 }
 
 /** An action's words in the list it is added from ("속성 편집...", "다음으로 알림 전송..."). */
@@ -455,38 +464,16 @@ export function automationMessageWritten(action: { message: string; messageFormu
   return Boolean(action.message.trim() || action.messageFormula?.trim());
 }
 
-const MESSAGE_ACTIONS = new Set(["send_notification", "send_email", "send_slack"]);
-
+/** The steps an automation's document keeps, as the app reads them (automationStepsRead), a webhook's own body left out. */
 export function automationDocumentActions(
   value: unknown,
   bounds: AutomationEditorBounds,
 ): AutomationAction[] {
   if (!value || typeof value !== "object" || !Array.isArray((value as { actions?: unknown }).actions)) return [];
   admitAutomationDocument(value, bounds);
-  return structuredClone((value as { actions: unknown[] }).actions).map((action) => {
-    // Words kept as a formula come back with none written out.
-    if (action && typeof action === "object" && MESSAGE_ACTIONS.has(String((action as { type?: unknown }).type))
-      && typeof (action as { message?: unknown }).message !== "string") {
-      action = { ...action, message: "" };
-    }
-    // A notification saved to a person property alone comes back without its
-    // empty list of people, as the server's document leaves it out.
-    if (action && typeof action === "object" && (action as { type?: unknown }).type === "send_notification") {
-      const notification = action as Record<string, unknown>;
-      return { ...notification, recipientIds: Array.isArray(notification.recipientIds) ? notification.recipientIds : [] } as unknown as AutomationAction;
-    }
-    if (!action || typeof action !== "object" || (action as { type?: unknown }).type !== "send_webhook") {
-      return action as AutomationAction;
-    }
-    const {
-      body: _body,
-      ...webhook
-    } = action as Record<string, unknown>;
-    return {
-      ...webhook,
-      propertyIds: Array.isArray(webhook.propertyIds) ? webhook.propertyIds : [],
-      headers: Array.isArray(webhook.headers) ? webhook.headers : [],
-    } as unknown as AutomationAction;
+  return automationStepsRead(structuredClone((value as { actions: unknown[] }).actions)).map((action) => {
+    if (action.type !== "send_webhook") return action;
+    const { body: _body, ...webhook } = action as AutomationAction & { body?: unknown };
+    return webhook as AutomationAction;
   });
 }
-

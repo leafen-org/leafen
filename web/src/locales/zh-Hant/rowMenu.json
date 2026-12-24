@@ -11,64 +11,61 @@
     "style": "樣式"
   },
   "aria": {
-    "closeDatabaseRowActions": "關閉資料庫列動作",
-    "closePageActions": "關閉頁面動作",
     "databaseRowActionsFor": "{{title}} 的資料庫列動作",
     "pageActionsFor": "{{title}} 的頁面動作",
     "pageFont": "頁面字型"
   },
   "actions": {
-    "addToFavorites": "新增至最愛",
+    "addToFavorites": "加入最愛",
     "leave": "離開",
-    "removeFromFavorites": "從最愛中移除",
-    "unfavorite": "從最愛中移除",
+    "removeFromFavorites": "從最愛移除",
+    "unfavorite": "從最愛移除",
     "editIcon": "編輯圖示",
     "editProperties": "編輯屬性",
-    "openIn": "打開方式",
-    "newTab": "新標籤頁",
-    "openInNewTab": "在新分頁中打開",
-    "openInSidePeek": "以側邊預覽打開",
+    "openIn": "開啟方式",
+    "newTab": "新分頁",
+    "openInNewTab": "在新分頁中開啟",
+    "openInSidePeek": "在側邊預覽中開啟",
     "copyLink": "複製連結",
-    "copyAllLinks": "拷貝全部連結",
-    "duplicate": "建立複本",
-    "moveTo": "移動到",
+    "copyAllLinks": "複製全部連結",
+    "duplicate": "建立副本",
+    "moveTo": "移至",
     "moveToTrash": "移至垃圾桶",
     "rename": "重新命名",
     "import": "匯入",
-    "mergeCSV": "與 CSV 合併",
+    "mergeCSV": "合併 CSV",
     "unlockPage": "解鎖頁面",
     "lockPage": "鎖定頁面",
     "pageHistory": "版本紀錄",
-    "undo": "還原",
+    "undo": "復原",
     "archive": "封存",
     "unarchive": "取消封存",
     "export": "匯出",
-    "duplicateWithContent": "建立有內容的複本",
-    "duplicateWithoutContent": "建立無內容的複本",
-    "duplicateToPrivate": "複製到私人",
+    "duplicateWithContent": "建立副本（含內容）",
+    "duplicateWithoutContent": "建立不含內容的副本",
+    "duplicateToPrivate": "建立副本至私人",
     "unlockForMe": "為我解鎖",
-    "lockForMeAgain": "再次為我鎖定",
-    "suggestEdits": "建議修改",
+    "suggestEdits": "提出編輯建議",
     "stopSuggesting": "停止",
     "connections": "連接",
     "copyContents": "複製頁面內容",
     "pageLock": "鎖定頁面",
-    "wikiLock": "鎖定 Wikis 百科",
+    "wikiLock": "鎖定 Wiki",
     "databaseLock": "鎖定資料庫",
     "viewLock": "鎖定瀏覽模式",
     "customizeLayout": "自訂版面配置",
-    "presentationMode": "展示",
+    "presentationMode": "簡報",
     "beta": "測試版",
     "readLog": "閱覽記錄",
     "send": "傳送"
   },
   "dimmed": {
-    "copyContents": "沒有完整存取權限的訪客無法複製此頁面的內容。",
-    "export": "沒有完整存取權限的訪客無法匯出此頁面。",
+    "copyContents": "沒有全部權限的訪客無法複製此頁面的內容。",
+    "export": "沒有全部權限的訪客無法匯出此頁面。",
     "copyContentsOff": "你的組織或此頁面的團隊協作區已關閉匯出功能，因此也無法複製其內容。",
     "exportsOff": "你的組織或此頁面的團隊協作區已關閉匯出功能。",
-    "move": "移動此頁面需要完整存取權限。",
-    "moveAbove": "移動此頁面需要上方頁面的編輯權限。",
+    "move": "移動此頁面需要全部權限。",
+    "moveAbove": "移動此頁面需要對上層頁面的編輯權限。",
     "trash": "將此頁面移至「垃圾桶」需要對上層頁面的編輯權限。"
   },
   "customize": {
@@ -76,25 +73,25 @@
     "tableOfContents": "目錄",
     "inlineComments": "行內留言",
     "inlineDefault": "預設",
-    "inlineMinimal": "最小"
+    "inlineMinimal": "精簡"
   },
   "fonts": {
     "default": "預設",
     "serif": "襯線體",
-    "mono": "等寬體"
+    "mono": "等寬"
   },
   "style": {
-    "smallText": "小字型",
+    "smallText": "小字體",
     "fullWidth": "全寬"
   },
   "meta": {
-    "wordCount_other": "{{count}} 個字",
+    "wordCount_other": "{{count}} 個字詞",
     "cannotEdit": "此頁面已受限，因此你無法編輯。"
   },
   "toast": {
     "subscribedAllComments": "已訂閱所有留言",
-    "subscribedRepliesAndMentions": "已訂閱回覆和 @提及",
-    "copiedLink": "已將頁面連結複製到剪貼簿",
+    "subscribedRepliesAndMentions": "已訂閱回覆與 @提及",
+    "copiedLink": "已複製頁面連結到剪貼簿",
     "couldntChangeIcon": "無法變更圖示",
     "couldntChangeCover": "無法變更封面",
     "couldntChangePageStyle": "無法變更頁面樣式",
@@ -111,7 +108,7 @@
     "couldntUnarchivePage": "無法取消封存頁面",
     "couldntUpdateNotifications": "無法更新通知",
     "deletedPageForever": "已永久刪除",
-    "legalHoldKeepsPage": "此頁面受到有效的法務保存措施保護，因此無法刪除。待保存措施解除後即可刪除。",
+    "legalHoldKeepsPage": "此頁面受生效中的法務保存保護，因此無法刪除。法務保存解除後即可刪除。",
     "couldntDeletePageForever": "無法刪除頁面",
     "pageGoneMeanwhile": "在此期間，此頁面已在其他地方被永久刪除，或你已無法開啟。",
     "destinationGoneMeanwhile": "在此期間，你要移入的頁面已被永久刪除，或你已無法開啟。",
@@ -124,50 +121,48 @@
     "couldntConvertToTeamspace": "無法將此頁面設為團隊協作區"
   },
   "leaveKeepsFullAccess": {
-    "message": "你是唯一對這個頁面擁有完整存取權限的人。離開前請先將完整存取權限授予其他人，或將頁面移至「垃圾桶」。",
-    "ok": "好的"
+    "message": "你是唯一對這個頁面擁有全部權限的人。離開前請先將全部權限授予其他人，或將頁面移至「垃圾桶」。",
+    "ok": "確定"
   },
   "notify": {
     "label": "通知我",
-    "allComments": "所有評論",
-    "repliesAndMentions": "回覆和 @提及",
+    "allComments": "所有留言",
+    "repliesAndMentions": "回覆與 @提及",
     "allUpdates": "所有更新",
     "shortAll": "留言",
     "shortAllUpdates": "全部",
     "shortMentions": "提及",
-    "allUpdatesHint": "所有留言和屬性變更",
-    "importantUpdates": "重要動態",
+    "allUpdatesHint": "所有留言與屬性變更",
+    "importantUpdates": "重要更新",
     "shortImportant": "重要",
-    "importantUpdatesHint": "所有留言，以及狀態、負責人或截止日期的變更",
+    "importantUpdatesHint": "所有留言，以及狀態、負責人或到期日的變更",
     "loadFailed": "無法載入"
   },
   "moveConfirm": {
-    "title": "確認移動",
     "body": "這些值無法移至「{{title}}」，並將予以移除：",
-    "confirm": "仍要移動",
-    "cancel": "取消",
-    "checkFailed": "無法檢查移動"
+    "staysGone": "即使復原移動，也無法找回 {{names}}。",
+    "confirm": "仍要移動"
   },
-  "moveSearch": "搜尋頁面和資料庫",
+  "moveSearch": "搜尋頁面與資料庫",
   "moveTopLevel": "工作空間頂層",
   "developer": {
     "label": "開發人員",
     "copyPageId": "複製頁面 ID",
-    "toggleBar": "摺疊開發人員列",
+    "toggleBar": "切換開發人員列",
     "copiedPageId": "已複製頁面 ID",
     "couldntCopyPageId": "無法複製頁面 ID"
   },
   "connections": {
-    "empty": "沒有以訪客身分安裝的應用程式。應用程式提出請求時，工作空間擁有者可以進行安裝。",
+    "empty": "沒有以訪客身分安裝的應用程式。應用程式提出要求時，工作空間擁有者可以進行安裝。",
     "appName": "{{name}}（應用程式）",
     "loadFailed": "無法載入連接",
     "failed": "無法變更連接",
     "none": "無",
     "search": "搜尋連接",
     "manage": "管理連接",
-    "fullAccessOnly": "僅限擁有全部權限的人員在此連接應用程式。",
+    "fullAccessOnly": "只有擁有全部權限的人員可以在此連接應用程式。",
     "fromParent": "透過上層頁面連接",
-    "active": "有效連接",
+    "active": "使用中的連接",
     "creator": "建立者：{{name}}",
     "add": "新增連接",
     "addNew": "新增連接",
@@ -175,12 +170,12 @@
     "developerPortal": "開發人員入口網站",
     "source": "連接來源",
     "capabilities": "功能",
-    "disconnect": "中斷頁面的連接",
+    "disconnect": "解除連接",
     "removeTitle": "移除 {{name}}",
-    "removeDetail": "{{name}} 將與此頁面中斷連接，要繼續嗎？",
-    "removeConfirm": "確認",
+    "removeDetail": "{{name}} 將與此頁面解除連接。",
+    "removeConfirm": "解除連接",
     "added": "{{name}} 現在可以存取此頁面及其子頁面。",
-    "unlinkInheritedTitle": "要中斷 {{name}} 的連接，並停止沿用上層頁面的分享設定嗎？",
+    "unlinkInheritedTitle": "要解除 {{name}} 的連接，並停止沿用上層頁面的分享設定嗎？",
     "unlinkInheritedDetail": "此頁面將停止沿用上層頁面的分享設定，並保留自己的設定。管理員之後仍可還原上層頁面的設定。",
     "unlinkInheritedConfirm": "解除連接並取消連結",
     "capability": {
@@ -207,17 +202,17 @@
     }
   },
   "apps": {
-    "openBeside": "在頁面旁打開 {{app}}"
+    "openBeside": "在頁面旁開啟 {{app}}"
   },
   "trashDatabase": {
-    "title": "要將資料庫移至「垃圾桶」嗎？",
-    "detail": "所有頁面都將被移至「垃圾桶」",
+    "title": "要將資料庫移至垃圾桶嗎？",
+    "detail": "所有頁面將移至垃圾桶",
     "detailSources_other": "其 {{count}} 個資料來源會連同內含的所有頁面一併移至「垃圾桶」",
     "restore": "還原",
-    "sprintsTitle": "要刪除{{name}}嗎？",
-    "sprintsDetail": "{{name}} 衝刺已連接。若未一併刪除，分離後可能會發生問題。",
-    "sprintsAlone": "僅刪除{{name}}",
-    "sprintsBoth": "一併刪除 {{name}} 衝刺"
+    "sprintsTitle": "要刪除 {{name}} 嗎？",
+    "sprintsDetail": "{{name}} 的衝刺與它相連。若未一併刪除，分開後可能會發生問題。",
+    "sprintsAlone": "僅刪除 {{name}}",
+    "sprintsBoth": "一併刪除 {{name}} 的衝刺"
   },
   "trashRows": {
     "titleOne": "要將此項目移至「垃圾桶」嗎？",
@@ -236,8 +231,8 @@
   "convert": {
     "teamspace": "團隊協作區",
     "teamspaceNote": "擁有獨立成員和存取權限的空間",
-    "wiki": "轉換為 Wikis 百科",
+    "wiki": "轉為 Wiki",
     "question": "要將此頁面設為團隊協作區嗎？",
-    "detail": "此頁面、其子頁面以及與之共享的成員都會移至新的團隊協作區。"
+    "detail": "此頁面、其子頁面，以及此頁面的分享對象成員都會移至新的團隊協作區。"
   }
 }

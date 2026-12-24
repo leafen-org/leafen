@@ -126,17 +126,28 @@ func (api *API) lookAt(ctx context.Context, id string, rules []*protectionRule, 
 	item := &file{ID: id}
 	one := &looked{item: item, met: map[string][]dlp.Find{}}
 	var text, key sql.NullString
-	var waits bool
+	var waits, app, sent bool
 	err := api.store.DB().QueryRowContext(ctx, `SELECT f.name, f.mime_type, f.owner_id, f.drive_id, f.last_modifying_user_id, t.text, r.blob,
-		f.head_revision_id IS NOT NULL AND t.file_id IS NULL AND EXISTS (SELECT 1 FROM text_pending p WHERE p.file_id = f.id)
+		f.head_revision_id IS NOT NULL AND t.file_id IS NULL AND EXISTS (SELECT 1 FROM text_pending p WHERE p.file_id = f.id),
+		f.head_revision_id IS NOT NULL AND t.file_id IS NULL AND f.size <= ? AND EXISTS (SELECT 1 FROM drives d WHERE d.id = f.drive_id AND d.app_id IS NOT NULL),
+		EXISTS (SELECT 1 FROM place_files w WHERE w.file_id = f.id AND w.waiting = 1)
 		FROM files f LEFT JOIN file_texts t ON t.file_id = f.id AND t.revision_id = f.head_revision_id
-		LEFT JOIN revisions r ON r.id = f.head_revision_id WHERE f.id = ?`, id).
-		Scan(&item.Name, &item.MimeType, &item.Owner, &item.Drive, &item.LastModifier, &text, &key, &waits)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && (item.isFolder() || item.isShortcut()) {
+		LEFT JOIN revisions r ON r.id = f.head_revision_id WHERE f.id = ?`, textMost, id).
+		Scan(&item.Name, &item.MimeType, &item.Owner, &item.Drive, &item.LastModifier, &text, &key, &waits, &app, &sent)
+	// What someone sent an app is looked at once the app takes it.
+	if errors.Is(err, sql.ErrNoRows) || err == nil && (item.isFolder() || item.isShortcut() || sent) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+	// An app's file, whose words nothing else asks for, is read for the rules that do.
+	if app && !waits && (plainText(item.MimeType) || SearchesText != nil && SearchesText(item.MimeType, item.Name)) &&
+		slices.ContainsFunc(rules, func(rule *protectionRule) bool { return rule.condition.Reads("body", "all_content", "suggestion") }) {
+		if _, err := api.store.DB().ExecContext(ctx, `INSERT INTO text_pending (file_id, failures) VALUES (?, ?) ON CONFLICT DO NOTHING`, id, afterPeople); err != nil {
+			return nil, err
+		}
+		waits = true
 	}
 	content := dlp.Content{Name: item.Name, MimeType: item.MimeType, Body: text.String}
 	suggestions := slices.ContainsFunc(rules, func(rule *protectionRule) bool { return rule.condition.Reads("suggestion", "all_content") })

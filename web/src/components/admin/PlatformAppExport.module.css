@@ -1,0 +1,68 @@
+/* The window an app's data is exported from (PlatformAppExportDialog.tsx). */
+
+.said {
+  margin: 0;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.holds {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--text-default);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.making {
+  display: grid;
+  gap: 8px;
+}
+
+.progress {
+  composes: track from "./BackupProgress.module.css";
+}
+
+.parts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.parts > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.before {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.before > summary {
+  cursor: pointer;
+}
+
+.before > ul {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  margin-block: 8px 0;
+  margin-inline: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.before li {
+  display: grid;
+  overflow-wrap: anywhere;
+}

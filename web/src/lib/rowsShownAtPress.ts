@@ -170,13 +170,19 @@ export function rowsDrawn(store: PageGraphStore | null, rowIds: readonly string[
  * Rows as the open page drew them shown gone from their databases — sent to
  * the trash or moved out — or, `back`, where they were drawn (out of the
  * trash), from the press until the returned release, as holdRowsShown;
- * released as refused, they are as drawn before. The one way a press made
+ * released as refused, they are as drawn before. Back from another database
+ * the page draws too, they leave that one at the press. The one way a press made
  * anywhere in the app — a database's own menus, the sidebar, a favorite, a
  * peek beside the page — shows its rows gone from the open page's databases.
  */
 export function holdRowsGone(store: PageGraphStore | null, drawn: readonly GraphRow[], back = false, atOnce = false) {
   const gone = withoutRowsWhereDrawn(drawn), there = withRowsAsDrawn(drawn);
-  return holdRowsShown(store, back ? there : gone, back ? gone : there, atOnce);
+  if (!back) return holdRowsShown(store, gone, there, atOnce);
+  const from = new Map(drawn.map(({ id, dataSourceId }) => [id, dataSourceId]));
+  const elsewhere = rowsDrawn(store, [...from.keys()]).filter((row) => from.has(row.id) && from.get(row.id) !== row.dataSourceId);
+  if (!elsewhere.length) return holdRowsShown(store, there, gone, atOnce);
+  const left = withoutRowsWhereDrawn(elsewhere), again = withRowsAsDrawn(elsewhere);
+  return holdRowsShown(store, (graph) => there(left(graph)), (graph) => again(gone(graph)), atOnce);
 }
 
 /**

@@ -8,7 +8,7 @@ import { makeAgentConnectionText } from "@/lib/agentConnectionText";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { keyLifetimeOffered, useHeldKeyDays } from "@/lib/heldKeyDays";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
-import { serverOrigin } from "@/lib/serverOrigin";
+import { publishedAddressReached, serverOrigin } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
 import { copyParts } from "../../../../shared-web/src/copyParts";
 
@@ -33,7 +33,7 @@ export function useAgentAppText(session: Session) {
   useEffect(() => {
     let live = true;
     void fetchRuntimeConfig(true).then(({ config }) => {
-      if (live) setAddress(agentConnectAddress(config.publicAddress ?? "", serverOrigin()));
+      if (live) setAddress(agentConnectAddress(publishedAddressReached(config), serverOrigin()));
     }, () => undefined);
     return () => {
       live = false;
@@ -52,7 +52,7 @@ export function useAgentAppText(session: Session) {
     if (making.current?.wish === wish) return making.current.text;
     const text = (async () => {
       await i18next.loadNamespaces("agentPrompt");
-      const words = { guide: `${address.origin}/a/_platform/guide`, sdk: `${address.origin}/a/_platform/sdk/`, wish, interpolation: { escapeValue: false } };
+      const words = { guide: `${address.origin}/a/_platform/guide`, sdk: `${address.origin}/a/_platform/sdk/`, wish, copied: true, interpolation: { escapeValue: false } };
       const startWith = [String(i18next.t("agentPrompt:buildApp", words)),
         ...(wish ? [String(i18next.t("agentPrompt:buildAppWish", words))] : [])].join("\n\n");
       const text = await makeAgentConnectionText(session, {

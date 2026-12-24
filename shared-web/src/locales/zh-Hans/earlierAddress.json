@@ -1,0 +1,13 @@
+{
+  "stays": "Leafen 的地址已更改。此浏览器在这里仍有尚未发送的更改，因此会停留在旧地址，直到发送完成。",
+  "opens": "打开 {{part}}",
+  "pages": "页面",
+  "messenger": "即时通讯",
+  "drive": "云端硬盘",
+  "office": "办公套件",
+  "goOn": "不带这些更改前往",
+  "left": "此浏览器在 Leafen 的旧地址 {{address}} 上仍有未发送的更改。请在那里打开 Leafen 以发送这些更改。",
+  "openEarlier": "打开旧地址",
+  "leftInApp": "你在 Leafen 的旧地址 {{address}} 上撰写的部分内容尚未能移到这里。应用下次启动时会再次尝试。",
+  "dismiss": "关闭"
+}

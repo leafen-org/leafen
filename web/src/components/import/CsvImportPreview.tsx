@@ -122,10 +122,8 @@ export function CsvImportPreview({ title, columns, rows, decimalComma = false }:
           {unsettled.length ? (
             <div className={styles.dayOrders} data-csv-day-orders="true">
               {unsettled.map((column) => (
-                <p key={column.key}>{t(column.dayOrder?.unsettled === "mixed" ? "importDialog:csvWindow.dayOrderMixed" : "importDialog:csvWindow.dayOrderBoth", {
-                  column: column.name,
-                  order: t(column.dayOrder?.dayFirst ? "importDialog:csvWindow.dayFirst" : "importDialog:csvWindow.monthFirst"),
-                })}</p>
+                <p key={column.key}>{t(`importDialog:csvWindow.dayOrder${column.dayOrder?.unsettled === "mixed" ? "Mixed" : "Both"}${column.dayOrder?.dayFirst ? "Day" : "Month"}`,
+                  { column: column.name })}</p>
               ))}
               <p>{t("importDialog:csvWindow.dayOrderHint")}</p>
             </div>

@@ -1,18 +1,19 @@
-// The messenger's keys that work anywhere, as Slack's: ⇧⌘K a new message,
-// ⇧⌘L the channel browser, ⇧⌘E the directory, ⌥↑ ⌥↓ the conversation
-// before or after in the sidebar, ⌘. the right pane (a thread) closed or
-// opened again, ⌘/
-// the keyboard shortcuts pane opened or closed, ⌥⇧↑ ⌥⇧↓ the unread
-// conversation before or after, ⇧⌘A all unreads, ⇧Esc everything read, ⇧⌘\ a reaction to
-// the last message, ⌘K the search box's places, ⌘[ ⌘] back and forward,
-// ⌃Tab ⌃⇧Tab the next or the previous workspace, ⌘1~9 a workspace by its
-// place, ⇧⌘S the workspace switcher (a browser keeps the first two for its
-// tabs, so they come in the Leafen app), on a Mac ⌃1~⌃9 a tab of the rail and
-// ⌃0 its More, F6 ⇧F6 (⌃⌘→ ⌃⌘←) the next or the previous part of the screen,
-// ⇧Page Up ⇧Page Down a conversation's days, ⌃Page Up ⌃Page Down its tabs, Esc the menu or window in front
-// closed, else the open conversation read.
+// The messenger's keys that work anywhere: ⇧⌘K a new message, ⇧⌘L the channel
+// browser, ⇧⌘E the directory, ⌥↑ ⌥↓ the conversation before or after in the
+// sidebar, ⌘. the right pane (a thread) closed, ⌘/ the keyboard
+// shortcuts pane opened or closed, ⌥⇧↑ ⌥⇧↓ the unread conversation before or
+// after, ⇧⌘A all unreads, ⇧Esc everything read, ⇧⌘\ a reaction to the last
+// message, ⌘K the search box's places, ⌘[ ⌘] back and forward, ⌃Tab ⌃⇧Tab the
+// next or the previous workspace, ⌘1~9 a workspace by its place, ⇧⌘S the
+// workspace switcher (a browser keeps the first two for its tabs, so they come
+// in the Leafen app), on a Mac ⌃2~⌃9 a tab of the rail by its place and ⌃0 its
+// More, ⌘J the open conversation's first unread message, F6 ⇧F6 (⌃⌘→ ⌃⌘←) the
+// next or the previous part of the screen, ⇧Page Up ⇧Page Down a conversation's
+// days, ⌃Page Up ⌃Page Down its tabs, Esc the menu or window in front closed,
+// else the open conversation read.
 import { isPaneKey, shortcutCode } from "./keyboardLayout";
 import { useEffect, useRef } from "react";
+import { backKey } from "@leafen/shared-web/readingSides";
 import { stepDay, stepSection, stepTab } from "./focusPlaces";
 import { broadcast } from "./liveBus";
 import { prefNow } from "./myPrefs";
@@ -70,6 +71,12 @@ export function useShortcuts(keys: {
   workspaceSwitcher: () => void;
   // A tab of the rail by its place (1 the first), 0 its More.
   railTab: (at: number) => void;
+  // ⌘J: the open conversation's "새 항목" line.
+  jumpUnread: () => void;
+  // For a screen reader (screenReaderKeys.ts): ⌘⌥ and a digit the last
+  // messages, ⌘⌥S how much waits unread.
+  readRecent: (count: number) => void;
+  readSummary: () => void;
 }) {
   const latest = useRef(keys);
   latest.current = keys;
@@ -82,20 +89,21 @@ export function useShortcuts(keys: {
       };
       const paging = event.key === "PageUp" ? -1 : event.key === "PageDown" ? 1 : 0;
       if (event.key === "F6" && !event.altKey) run(() => stepSection(event.shiftKey ? -1 : 1));
-      else if (MAC && event.metaKey && event.ctrlKey && !event.altKey && !event.shiftKey && /^Arrow(Left|Right)$/.test(event.key)) run(() => stepSection(event.key === "ArrowLeft" ? -1 : 1));
-      else if (MAC && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && /^Digit\d$/.test(event.code)) run(() => latest.current.railTab(Number(event.code.slice(5))));
+      else if (MAC && event.metaKey && event.ctrlKey && !event.altKey && !event.shiftKey && /^Arrow(Left|Right)$/.test(event.key)) run(() => stepSection(event.key === backKey() ? -1 : 1));
+      else if (MAC && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && /^Digit[02-9]$/.test(event.code)) run(() => latest.current.railTab(Math.max(0, Number(event.code.slice(5)) - 1)));
       else if (paging && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) run(() => stepTab(paging));
       // Where nothing is written, so a box's words are still chosen by it.
       else if (paging && event.shiftKey && !command && !event.altKey && !event.defaultPrevented && !writing(event.target) && stepDay(paging)) event.preventDefault();
       else if (command && event.shiftKey && shortcutCode(event) === "KeyK") run(latest.current.compose);
-      // ⌘K the quick switcher, ⌘F the messenger's search, as the reader chose (환경설정 › 고급).
+      // ⌘K the quick switcher, ⌘F and ⌘G the messenger's search, as the reader chose (환경설정 › 고급).
       else if (command && !event.shiftKey && !event.altKey && (shortcutCode(event) === "KeyK" || event.key === "k") && prefNow("cmd_k_switcher") !== "false") run(latest.current.quickSearch);
-      else if (command && !event.shiftKey && !event.altKey && (shortcutCode(event) === "KeyF" || event.key === "f") && prefNow("cmd_f_search") === "true") run(() => broadcast({ type: "open_search", words: "" }));
+      else if (command && !event.shiftKey && !event.altKey && (/^Key[FG]$/.test(shortcutCode(event)) || event.key === "f" || event.key === "g") && prefNow("cmd_f_search") === "true")
+        run(() => broadcast({ type: "open_search", words: "" }));
       else if (command && !event.shiftKey && (event.code === "BracketLeft" || event.key === "[")) run(latest.current.back);
       else if (command && !event.shiftKey && (event.code === "BracketRight" || event.key === "]")) run(latest.current.forward);
       // ⌘← ⌘→ too, away from a field (where they move the caret).
       else if (command && !event.shiftKey && !event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight") && !busy(event.target))
-        run(event.key === "ArrowLeft" ? latest.current.back : latest.current.forward);
+        run(event.key === backKey() ? latest.current.back : latest.current.forward);
       else if (event.ctrlKey && !event.metaKey && !event.altKey && event.key === "Tab") run(() => latest.current.stepWorkspace(event.shiftKey ? -1 : 1));
       else if ((MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey) && !event.shiftKey && !event.altKey && /^Digit[1-9]$/.test(event.code))
         run(() => latest.current.pickWorkspace(Number(event.code.slice(5)) - 1));
@@ -104,6 +112,10 @@ export function useShortcuts(keys: {
       else if (command && !event.shiftKey && !event.altKey && (shortcutCode(event) === "KeyO" || event.key === "o")) run(() => fileInto(event.target));
       else if (command && event.shiftKey && shortcutCode(event) === "KeyL") run(latest.current.browse);
       else if (command && event.shiftKey && !event.altKey && shortcutCode(event) === "KeyA") run(latest.current.unreads);
+      else if (command && !event.shiftKey && !event.altKey && shortcutCode(event) === "KeyJ") run(latest.current.jumpUnread);
+      // Where what has the focus didn't take them (a canvas's ⌘⌥1 is its heading).
+      else if (command && event.altKey && !event.shiftKey && !event.defaultPrevented && /^Digit\d$/.test(event.code)) run(() => latest.current.readRecent(Number(event.code.slice(5))));
+      else if (command && event.altKey && !event.shiftKey && !event.defaultPrevented && event.code === "KeyS") run(latest.current.readSummary);
       else if (command && event.shiftKey && shortcutCode(event) === "KeyY") run(latest.current.status);
       else if (command && event.shiftKey && shortcutCode(event) === "KeyE") run(latest.current.directory);
       else if (command && (event.code === "Period" || event.key === ".")) run(latest.current.closePane);

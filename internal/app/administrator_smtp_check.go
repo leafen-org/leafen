@@ -69,6 +69,8 @@ func sendAdministratorSMTPTest(event *core.RequestEvent) error {
 	result := administratorSMTPTestResult{Outcome: administratorSMTPTestAccepted, Recipient: recipient}
 	if outcome == smtpDeliveryUncertain {
 		result.Outcome = administratorSMTPTestUncertain
+	} else if err := endAuthMailFailures(event.App); err != nil {
+		event.App.Logger().Warn("leafen: a mail server's earlier failures stay told after a test it took", "error", err)
 	}
 	return event.JSON(http.StatusOK, result)
 }

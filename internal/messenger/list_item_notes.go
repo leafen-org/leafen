@@ -14,17 +14,17 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// What a person hears of a list's item and what was done to it, as Slack's
-// right-click on an item has them: "알림 받기" — all of it, its comments, the
-// changes to its fields or none of it — and "내역 보기", each change made to
-// its fields, who made it and when. Whoever wrote in an item's thread hears
-// its comments until they choose otherwise; those who choose its fields hear,
-// in their activity, of each change someone else makes. The methods' names
-// and shapes are ours.
+// What a person hears of a list's item and what was done to it, from an item's
+// right-click menu: "알림 받기" — all of it, its comments, the changes to its
+// fields or none of it — and "내역 보기", each change made to its fields, who
+// made it and when. Until they choose, whoever an item was given to hears all
+// of it, whoever made it or wrote in its thread its comments; those who hear
+// of its fields hear, in their activity, of each change someone else makes.
+// The methods' names and shapes are ours.
 func (w *web) registerItemNotes(api *slackapi.API) {
-	api.Handle("subscriptions.listRecord.get", reading(w.itemFollowGet))
-	api.Handle("subscriptions.listRecord.set", changing(w.itemFollowSet))
-	api.Handle("slackLists.items.history", reading(w.itemHistory))
+	api.Handle(subscriptionsListRecordGetMethod, reading(w.itemFollowGet))
+	api.Handle(subscriptionsListRecordSetMethod, changing(w.itemFollowSet))
+	api.Handle(slackListsItemsHistoryMethod, reading(w.itemHistory))
 }
 
 // openItem is the list and its item a call names, as its caller may read it.
@@ -53,22 +53,33 @@ func (w *web) itemFollowGet(ctx context.Context, call *slackapi.Call) (slackapi.
 	}
 	chosen := level != ""
 	if !chosen {
-		level = store.FollowNone
-		if wrote, err := open.me.data.WroteOnItem(ctx, open.file.PK, item.ID, open.me.user.PK); err != nil {
+		told, err := open.me.data.ToldOfItem(ctx, open.me.user.PK, item.ID)
+		if err != nil {
 			return nil, err
-		} else if wrote {
+		}
+		wrote, err := open.me.data.WroteOnItem(ctx, open.file.PK, item.ID, open.me.user.PK)
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case told && slices.Contains(named(open.list.Columns, item), open.me.user.ID):
+			level = store.FollowAll
+		case wrote || item.CreatedBy == open.me.user.PK:
 			level = store.FollowComments
+		default:
+			level = store.FollowNone
 		}
 	}
-	answer := slackapi.Result{"level": level, "chosen": chosen}
+	answer := listRecordFollowWire{Level: level, Chosen: chosen}
 	todo, has, err := open.me.data.ItemTodo(ctx, open.me.user.PK, open.file.ID, item.ID)
 	if err != nil {
 		return nil, err
 	}
 	if has {
-		answer["reminder"] = todoObject(todo, "", w.now())
+		reminder := todoObject(todo, "", w.now())
+		answer.Reminder = &reminder
 	}
-	return answer, nil
+	return slackapi.Answer(answer), nil
 }
 
 func (w *web) itemFollowSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -83,7 +94,7 @@ func (w *web) itemFollowSet(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err := open.me.data.Write(ctx, func(writer *store.Writer) error { return writer.FollowItem(item.PK, open.me.user.PK, level) }); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"level": level, "chosen": true}, nil
+	return slackapi.Answer(listRecordFollowWire{Level: level, Chosen: true}), nil
 }
 
 // itemHistory is each change made to an item's fields, the newest first, a
@@ -111,20 +122,24 @@ func (w *web) itemHistory(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	objects := make([]map[string]any, 0, len(changes))
+	objects := make([]listItemChangeWire, 0, len(changes))
 	for _, change := range changes {
-		objects = append(objects, map[string]any{"user": people[change.User].ID, "date": change.At, "cells": change.Cells})
+		// What a field was set to while it was of another type is no value of it now.
+		if maps.DeleteFunc(change.Cells, func(name string, _ json.RawMessage) bool { return store.IsAside(name) }); len(change.Cells) == 0 {
+			continue
+		}
+		objects = append(objects, listItemChangeWire{User: people[change.User].ID, Date: change.At, Cells: change.Cells})
 	}
 	next := ""
 	if len(changes) == limit {
 		next = strconv.FormatInt(last, 10)
 	}
-	return slackapi.Result{"changes": objects, "response_metadata": map[string]string{"next_cursor": next}}, nil
+	return slackapi.Answer(listItemHistoryAnswer{Changes: objects, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
 // keepItem keeps an item as it now stands, its people and files with it,
-// tells the people newly named in it, keeps what changed in its fields and
-// tells those who asked to hear of them.
+// keeps what changed in its fields, tells those who hear of them, and tells
+// the people it was given to or taken from (before, those it named).
 func (w *web) keepItem(writer *store.Writer, open openList, item store.ListItem, before []string) (store.ListItem, error) {
 	now, made := w.now(), item.PK == 0
 	was := map[string]json.RawMessage{}
@@ -148,22 +163,49 @@ func (w *web) keepItem(writer *store.Writer, open openList, item store.ListItem,
 	if err := w.holdPeopleAndFiles(writer, open.list, item); err != nil {
 		return item, err
 	}
-	for _, id := range named(open.list.Columns, item) {
-		if id != open.me.user.ID && !slices.Contains(before, id) {
-			if err := writer.NoteAssigned(id, open.me.user.PK, open.file.ID, item.ID, now); err != nil {
-				return item, err
-			}
-		}
-	}
 	if err := w.noteItemChange(writer, open, item, was, made); err != nil {
+		return item, err
+	}
+	if err := w.tellAssigned(writer, open, item, was, before); err != nil {
 		return item, err
 	}
 	return item, writer.ListEdited(open.file.PK, open.me.user.PK, now)
 }
 
-// noteItemChange keeps the cells a change set in an item, and puts it on
-// the activity of those who asked to hear of its fields (not of an item
-// just made: nobody has asked yet).
+// tellGivenItems tells people just given a list of the items in it that name them:
+// those whoever named them was asked about, before the people could open it.
+func (w *web) tellGivenItems(writer *store.Writer, me caller, file store.File, items []string, people []int64) error {
+	if len(items) == 0 || file.Filetype != store.ListFiletype {
+		return nil
+	}
+	list, err := writer.ListOf(file.PK)
+	if err != nil {
+		return err
+	}
+	for _, id := range items {
+		item, err := writer.ItemOf(file.PK, id)
+		if errors.Is(err, store.ErrNotFound) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		for _, person := range named(list.Columns, item) {
+			if user, err := writer.UserNumber(person); errors.Is(err, store.ErrNotFound) || err == nil && (user == me.user.PK || !slices.Contains(people, user)) {
+				continue
+			} else if err != nil {
+				return err
+			}
+			if err := writer.NoteAssigned(person, me.user.PK, file, item.ID, w.now()); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// noteItemChange keeps the cells a change set in an item, and puts it on the
+// activity of those who hear of its fields: whoever it was given to and those
+// who asked (not of an item just made: nobody has asked yet).
 func (w *web) noteItemChange(writer *store.Writer, open openList, item store.ListItem, was map[string]json.RawMessage, made bool) error {
 	set, columns := map[string]json.RawMessage{}, []string{}
 	for _, column := range open.list.Columns {
@@ -187,20 +229,113 @@ func (w *web) noteItemChange(writer *store.Writer, open openList, item store.Lis
 	if err != nil {
 		return err
 	}
-	for _, user := range slices.Sorted(maps.Keys(follows)) {
-		if level := follows[user]; user != open.me.user.PK && (level == store.FollowAll || level == store.FollowFields) {
-			if err := writer.NoteItemUpdated(user, open.me.user.PK, open.file.ID, item.ID, columns, w.now()); err != nil {
-				return err
-			}
+	hears, err := itemGivenTo(writer, open.list.Columns, item, was, follows)
+	if err != nil {
+		return err
+	}
+	for user, level := range follows {
+		if level == store.FollowAll || level == store.FollowFields {
+			hears = append(hears, user)
+		}
+	}
+	slices.Sort(hears)
+	for _, user := range slices.Compact(hears) {
+		if user == open.me.user.PK {
+			continue
+		}
+		if err := w.noteItemUpdated(writer, open, item, user, columns); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-// itemHears are who hear of a comment on a list's item: those who wrote on
-// it before and those who asked for its comments, not those who asked for
-// its fields alone or none of it; those it names hear of it whatever they
-// asked.
+// noteItemUpdated puts a change to an item's columns on the activity of
+// someone who hears of it, if they may open its list.
+func (w *web) noteItemUpdated(writer *store.Writer, open openList, item store.ListItem, user int64, columns []string) error {
+	if opens, err := writer.OpensFile(user, open.file.PK); err != nil || !opens {
+		return err
+	}
+	return writer.NoteItemUpdated(user, open.me.user.PK, open.file.ID, item.ID, columns, w.now())
+}
+
+// itemGivenTo are the people an item is given to, now and as it was, who were told
+// so and chose nothing else to hear of it (follows).
+func itemGivenTo(writer *store.Writer, columns []listdoc.Column, item store.ListItem, was map[string]json.RawMessage, follows map[int64]string) ([]int64, error) {
+	now, people := named(columns, item), []int64{}
+	for _, id := range named(columns, store.ListItem{Cells: was}) {
+		if !slices.Contains(now, id) {
+			continue
+		}
+		user, err := writer.UserNumber(id)
+		if errors.Is(err, store.ErrNotFound) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		if _, chose := follows[user]; chose {
+			continue
+		}
+		if told, err := writer.ToldOfItem(user, item.ID); err != nil {
+			return nil, err
+		} else if told {
+			people = append(people, user)
+		}
+	}
+	return people, nil
+}
+
+// tellAssigned tells the people newly named in an item that it is theirs, and
+// those no longer named in it, who had been told, that it isn't: it goes from
+// their activity, and what changed in it takes its place there.
+func (w *web) tellAssigned(writer *store.Writer, open openList, item store.ListItem, was map[string]json.RawMessage, before []string) error {
+	now := named(open.list.Columns, item)
+	for _, id := range now {
+		if id == open.me.user.ID || slices.Contains(before, id) {
+			continue
+		}
+		if err := writer.NoteAssigned(id, open.me.user.PK, open.file, item.ID, w.now()); err != nil {
+			return err
+		}
+	}
+	for _, id := range before {
+		if slices.Contains(now, id) {
+			continue
+		}
+		user, err := writer.UserNumber(id)
+		if errors.Is(err, store.ErrNotFound) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		told, err := writer.NoteUnassigned(user, item.ID)
+		if err != nil {
+			return err
+		}
+		follows, err := writer.FollowsOfItem(item.PK)
+		if err != nil {
+			return err
+		}
+		if _, chose := follows[user]; chose || !told || user == open.me.user.PK {
+			continue
+		}
+		columns := []string{}
+		for _, column := range open.list.Columns {
+			if column.Holds() == "user" && slices.Contains(listdoc.Strings(was[column.ID]), id) && !slices.Contains(listdoc.Strings(item.Cells[column.ID]), id) {
+				columns = append(columns, column.ID)
+			}
+		}
+		if err := w.noteItemUpdated(writer, open, item, user, columns); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// itemHears are who hear of a comment on a list's item: whoever made it or it
+// was given to, those who wrote on it before and those who asked for its
+// comments, not those who asked for its fields alone or none of it; those the
+// comment names hear of it whatever they asked.
 func itemHears(writer *store.Writer, file store.File, comment store.Comment, named []int64) ([]int64, error) {
 	hears, err := writer.WroteOnItem(file.PK, comment.Anchor)
 	if err != nil {
@@ -215,6 +350,21 @@ func itemHears(writer *store.Writer, file store.File, comment store.Comment, nam
 	follows, err := writer.FollowsOfItem(item.PK)
 	if err != nil {
 		return nil, err
+	}
+	list, err := writer.ListOf(file.PK)
+	if err != nil {
+		return nil, err
+	}
+	theirs, err := itemGivenTo(writer, list.Columns, item, item.Cells, follows)
+	if err != nil {
+		return nil, err
+	}
+	for _, user := range append(theirs, item.CreatedBy) {
+		if opens, err := writer.OpensFile(user, file.PK); err != nil {
+			return nil, err
+		} else if opens {
+			hears = append(hears, user)
+		}
 	}
 	hears = slices.DeleteFunc(hears, func(user int64) bool { _, chose := follows[user]; return chose })
 	for user, level := range follows {

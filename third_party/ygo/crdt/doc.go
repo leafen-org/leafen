@@ -283,9 +283,20 @@ type Doc struct {
 	undoManagerCount int
 }
 
-// ClientID returns the document's client identifier (read-only after creation).
+// ClientID returns the document's client identifier, set at creation or by
+// SetClientID.
 func (d *Doc) ClientID() ClientID {
 	return d.clientID
+}
+
+// SetClientID has the document's next changes written under another client
+// ID, as assigning Yjs's doc.clientID has. The caller holds the document
+// alone, and no other document writes, or wrote past what this one holds,
+// under that ID. (Leafen fork.)
+func (d *Doc) SetClientID(id ClientID) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.clientID = id
 }
 
 // GUID returns the document's identifier. Every Doc has one — a random uuidv4 by default (Yjs parity), or the value passed to WithGUID.

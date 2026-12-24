@@ -3,6 +3,7 @@ package messenger
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -59,20 +60,26 @@ const (
 var variableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,254}$`)
 
 func (w *web) registerHostedDeploys(api *slackapi.API) {
-	api.Handle("apps.developerInstall", changing(w.developerInstall))
-	api.Handle("apps.hosted.generatePresignedPost", changing(w.hostedUploadAddress))
-	api.Handle("apps.hosted.upload", changing(w.hostedUpload))
-	api.Handle("apps.hosted.variables.add", changing(w.hostedVariableAdd))
-	api.Handle("apps.hosted.variables.list", reading(w.hostedVariableList))
-	api.Handle("apps.hosted.variables.remove", changing(w.hostedVariableRemove))
+	api.Handle(appsDeveloperInstallMethod, changing(w.developerInstall))
+	api.Handle(appsHostedGeneratePresignedPostMethod, changing(w.hostedUploadAddress))
+	api.Handle(appsHostedUploadMethod, changing(w.hostedUpload))
+	api.Handle(appsHostedVariablesAddMethod, changing(w.hostedVariableAdd))
+	api.Handle(appsHostedVariablesListMethod, reading(w.hostedVariableList))
+	api.Handle(appsHostedVariablesRemoveMethod, changing(w.hostedVariableRemove))
 }
 
 // developerInstall installs an app into the workspace of whoever looks after
-// it, for the bot's scopes its manifest asks.
+// it, for the bot's scopes its manifest asks; from a CLI logged in to a whole
+// organization, over it or in one of its workspaces (hosted_org.go).
 func (w *web) developerInstall(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, app, manifest, err := w.app(ctx, call)
-	if err == nil {
-		err = w.mayInstall(ctx, me, app.ID, askedScopes(manifest))
+	given := grant{bot: manifest.OAuth.Scopes.Bot, user: manifest.OAuth.Scopes.User}
+	var teams []store.Workspace
+	if err == nil && me.orgLogin {
+		given.org, teams, err = w.orgLoginInstall(ctx, me, app, manifest, arg(call, "team_id"))
+	}
+	if err == nil && !given.org {
+		err = w.mayInstallThere(ctx, me, app.ID, given.bot, given.user)
 	}
 	if err != nil {
 		return nil, err
@@ -89,12 +96,19 @@ func (w *web) developerInstall(ctx context.Context, call *slackapi.Call) (slacka
 	if len(manifest.OAuth.Scopes.Bot)+len(manifest.OAuth.Scopes.User) == 0 {
 		return nil, slackapi.Refuse("no_scopes")
 	}
-	installation, tokens, err := w.install(ctx, me, app, manifest, grant{bot: manifest.OAuth.Scopes.Bot, user: manifest.OAuth.Scopes.User})
+	installation, tokens, err := w.install(ctx, me, app, manifest, given)
+	if err == nil && len(teams) > 0 {
+		err = w.changeTeams(ctx, me, installation, teams, true)
+	}
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"app_id": app.ID, "team_id": me.workspace.ID, "installation_id": installation.ID,
-		"api_access_tokens": map[string]any{"bot": tokens["bot"], "user": tokens["user"], "app_level": ""}}, nil
+	connects, err := w.cliConnects(ctx, me, app, manifest)
+	if err != nil {
+		return nil, err
+	}
+	return slackapi.Answer(developerInstallAnswer{AppID: app.ID, TeamID: cmp.Or(installation.Workspace, installation.Org), InstallationID: installation.ID,
+		APIAccessTokens: apiAccessTokensWire{AppLevel: connects, Bot: tokens["bot"], User: tokens["user"]}}), nil
 }
 
 // hostedApp is the app a deploy's call names, of whoever looks after it,
@@ -242,7 +256,7 @@ func (w *web) hostedUploadAddress(ctx context.Context, call *slackapi.Call) (sla
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"url": w.origin() + Prefix + "hosted-uploads/" + key, "file_name": key, "fields": map[string]any{"key": key}}, nil
+	return slackapi.Answer(presignedPostWire{URL: w.origin() + Prefix + "hosted-uploads/" + key, FileName: key, Fields: presignedPostFieldsWire{Key: key}}), nil
 }
 
 // serveHostedUpload takes a bundle sent to its address, by a form's file
@@ -344,7 +358,7 @@ func (w *web) hostedUpload(ctx context.Context, call *slackapi.Call) (slackapi.R
 	}); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"app_id": app.ID}, nil
+	return slackapi.Answer(hostedUploadAnswer{AppID: app.ID}), nil
 }
 
 // functionFiles are the files of a bundle that are its functions, by their
@@ -445,7 +459,7 @@ func (w *web) hostedVariableList(ctx context.Context, call *slackapi.Call) (slac
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	return slackapi.Result{"variable_names": names}, nil
+	return slackapi.Answer(hostedVariablesAnswer{VariableNames: names}), nil
 }
 
 // hostedVariableRemove lets variables go, by their names.

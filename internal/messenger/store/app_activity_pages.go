@@ -13,6 +13,21 @@ const stepFunctionRunsEnded = `
 CREATE INDEX function_runs_app_ended ON function_runs(app, ended_at) WHERE ended_at IS NOT NULL;
 `
 
+// stepFunctionRunsToTheMicrosecond keeps when an app's steps began and ended
+// to the microsecond, as its activity orders them among the lines of their
+// runs; those kept to the second before are placed as they were, at the
+// start and near the end of their seconds.
+const stepFunctionRunsToTheMicrosecond = `
+ALTER TABLE function_runs ADD COLUMN started_us INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE function_runs ADD COLUMN ended_us INTEGER;
+UPDATE function_runs SET started_us = started_at * 1000000 + 4,
+	ended_us = CASE WHEN ended_at IS NULL THEN NULL ELSE ended_at * 1000000 + 999996 END;
+DROP INDEX function_runs_app;
+DROP INDEX function_runs_app_ended;
+CREATE INDEX function_runs_app ON function_runs(app, started_us);
+CREATE INDEX function_runs_app_ended ON function_runs(app, ended_us) WHERE ended_us IS NOT NULL;
+`
+
 // ActivityPage is a page of one kind of line of apps' activity, as kept:
 // rows in the order of a time and their ID, those past where the page before
 // stopped, as many as asked. Its asker reads each kind so and puts the pages
@@ -98,11 +113,12 @@ func (page ActivityPage) of(app, name string) (string, []any) {
 }
 
 // FunctionRunPage is a page of the steps apps were asked to do, by when they
-// began, or, where ended, by when they ended — those of them that ended.
+// began, or, where ended, by when they ended — those of them that ended —,
+// to the microsecond.
 func (store *Store) FunctionRunPage(ctx context.Context, page ActivityPage, ended bool) ([]FunctionOutcome, error) {
-	at := "started_at"
+	at := "started_us"
 	if ended {
-		at = "ended_at"
+		at = "ended_us"
 	}
 	order, args, err := page.keyset("app", at, "id", false)
 	if err != nil {
@@ -110,7 +126,7 @@ func (store *Store) FunctionRunPage(ctx context.Context, page ActivityPage, ende
 	}
 	where, more := `1`, []any{}
 	if ended {
-		where = `ended_at IS NOT NULL`
+		where = `ended_us IS NOT NULL`
 	}
 	if page.Failed {
 		where += ` AND error != ''`
@@ -119,7 +135,7 @@ func (store *Store) FunctionRunPage(ctx context.Context, page ActivityPage, ende
 		where, more = where+` AND run = ?`, append(more, page.Run)
 	}
 	only, named := page.of("app", "callback")
-	rows, err := store.db.QueryContext(ctx, `SELECT id, run, step, app, callback, started_at, ifnull(ended_at, 0), error FROM function_runs
+	rows, err := store.db.QueryContext(ctx, `SELECT id, run, step, app, callback, started_us, ifnull(ended_us, 0), error FROM function_runs
 		WHERE `+where+only+` AND `+order, append(append(more, named...), args...)...)
 	if err != nil {
 		return nil, err
@@ -203,10 +219,12 @@ func (store *Store) AppRunPage(ctx context.Context, page ActivityPage, ended boo
 }
 
 // ActivityLine is one line of an app's activity kept as it was said: what
-// the code of an app run on the server wrote, or a deploy of it.
+// the code of an app run on the server wrote, a deploy of it, or a step of
+// its workflow begun or ended (app_step_lines.go).
 type ActivityLine struct {
 	ID      int64
 	App     string
+	Level   string
 	Payload string
 	// At is when, in microseconds.
 	At int64
@@ -227,7 +245,11 @@ func (store *Store) ActivityLinePage(ctx context.Context, page ActivityPage, kin
 	if function != "" {
 		where, more = where+` AND json_extract(payload, '$.component_id') = ?`, append(more, function)
 	}
-	rows, err := store.db.QueryContext(ctx, `SELECT id, app, payload, created_at FROM app_activity WHERE `+where+` AND `+order, append(more, args...)...)
+	// Above info, only a failure's line.
+	if page.Failed {
+		where += ` AND level = 'error'`
+	}
+	rows, err := store.db.QueryContext(ctx, `SELECT id, app, level, payload, created_at FROM app_activity WHERE `+where+` AND `+order, append(more, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -235,7 +257,7 @@ func (store *Store) ActivityLinePage(ctx context.Context, page ActivityPage, kin
 	lines := []ActivityLine{}
 	for rows.Next() {
 		one := ActivityLine{}
-		if err := rows.Scan(&one.ID, &one.App, &one.Payload, &one.At); err != nil {
+		if err := rows.Scan(&one.ID, &one.App, &one.Level, &one.Payload, &one.At); err != nil {
 			return nil, err
 		}
 		lines = append(lines, one)

@@ -1,0 +1,12 @@
+{
+  "pickCell": "Pilih sel untuk melihat nilainya",
+  "sheetsLeft": "Tatal helaian ke kiri",
+  "sheetsRight": "Tatal helaian ke kanan",
+  "unreadable": "Helaian ini tidak boleh ditunjukkan di sini.",
+  "unreadableWhy": "Fail ini rosak atau bukan buku kerja Excel.",
+  "noSlides": "Pembentangan ini tiada slaid untuk ditunjukkan.",
+  "heldChanging": "Dokumen ini disimpan untuk edaran, jadi ia tidak boleh diedit.",
+  "heldCopying": "Dokumen ini disimpan untuk edaran, jadi ia tidak boleh diedit dan kandungannya tidak boleh disalin.",
+  "heldPrinting": "Dokumen ini disimpan untuk edaran, jadi ia tidak boleh diedit atau dicetak.",
+  "heldBoth": "Dokumen ini disimpan untuk edaran, jadi ia tidak boleh diedit atau dicetak, dan kandungannya tidak boleh disalin."
+}

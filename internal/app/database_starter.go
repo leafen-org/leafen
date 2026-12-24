@@ -78,7 +78,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseStarterTemplate(
 	input databaseStarterApplyInput, hash string, labels map[string]string,
 ) (databaseStarterApplyResponse, string, error) {
 	template := &starter
-	prepared, err := prepareDatabaseStarter(*template, pageID, input, labels, time.Now().In(personLocation(p.app, userID)))
+	prepared, err := prepareDatabaseStarter(*template, pageID, input, labels, time.Now().In(personLocation(p.app, userID)), databaseStarterFill{})
 	if err != nil {
 		return databaseStarterApplyResponse{}, "starter-prepare", err
 	}
@@ -213,7 +213,10 @@ func finishDatabaseStarter(app core.App, auth pageAuthorization, userID, pageID 
 		}
 	}
 	if len(prepared.TaskRoles) > 0 {
-		revision := 0
+		revision, err := databaseToolbarConfigurationRevision(app, prepared.DataSourceID)
+		if err != nil {
+			return err
+		}
 		return configureDatabaseToolbarTaskFeatures(app, authority, databaseToolbarConfigMutationOperation{
 			ExpectedRevision: &revision,
 			TaskFeatures:     &databaseToolbarTaskFeatureWire{Subitems: json.RawMessage(`{}`), Dependencies: json.RawMessage(`{}`), Tasks: prepared.TaskRoles},

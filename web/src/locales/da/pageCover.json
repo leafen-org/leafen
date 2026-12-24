@@ -4,8 +4,8 @@
     "reposition": "Flyt",
     "remove": "Fjern",
     "uploadFile": "Upload fil",
-    "uploading": "Uploader…",
-    "submit": "Indsend",
+    "uploading": "Uploader …",
+    "submit": "Anvend",
     "savePosition": "Gem position"
   },
   "tabs": {
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Indsæt et billedlink...",
+    "placeholder": "Indsæt et billedlink …",
     "hint": "Indsæt adressen på et billede fra internettet.",
     "unavailable": "Dette ser ikke ud til at være et billedlink.",
     "checking": "Kontrollerer billedet …",
@@ -28,11 +28,11 @@
     "invalid": "Vælg en billedfil"
   },
   "reposition": {
-    "hint": "Træk billede for at omplacere"
+    "hint": "Træk i billedet for at flytte det"
   },
   "progress": {
-    "preparing": "Forbereder ...",
-    "finalizing": "Færdiggør",
+    "preparing": "Forbereder …",
+    "finalizing": "Afslutter",
     "complete": "Fuldført",
     "uploading": "Uploader"
   },
@@ -58,7 +58,7 @@
     "photoBy": "Foto af"
   },
   "gallery": {
-    "colors": "Farve og gradient",
+    "colors": "Farver og gradienter",
     "landscapes": "Leafen-landskaber",
     "textures": "Leafen-mønstre",
     "space": "Leafen-verdensrum",
@@ -78,30 +78,30 @@
     "gradient10": "Gradient 10",
     "gradient11": "Gradient 11",
     "gradient12": "Gradient 12",
-    "landscapes1": "Nattens kamme",
+    "landscapes1": "Natlige bjergkamme",
     "landscapes2": "Varm aften",
     "landscapes3": "Grønne bakker",
     "landscapes4": "Stille kyst",
-    "textures1": "Indigo diamanter",
+    "textures1": "Indigoblå ruder",
     "textures2": "Bløde cirkler",
     "textures3": "Vævede bølger",
     "textures4": "Terracottastreger",
     "space1": "Blå planet",
     "space2": "Ravgul planet",
-    "space3": "Grøn bane",
-    "space4": "Rosa bane"
+    "space3": "Grønt kredsløb",
+    "space4": "Rosa kredsløb"
   },
   "unsplash": {
-    "search": "Søg efter et billede...",
+    "search": "Søg efter et billede …",
     "select": "Vælg billede af {{author}}: {{description}}",
     "loading": "Indlæser billeder …",
     "applying": "Anvender cover …",
     "empty": "Der blev ikke fundet nogen billeder. Prøv en anden søgning.",
     "error": "Kunne ikke indlæse billeder. Prøv igen.",
-    "rateLimited": "Billedsøgningen har nået sin rategrænse. Prøv igen senere.",
+    "rateLimited": "Billedsøgningen har nået grænsen for antal søgninger. Prøv igen senere.",
     "retry": "Prøv igen",
     "more": "Indlæs flere",
-    "previous": "Tidligere billeder"
+    "previous": "Forrige billeder"
   },
   "picker": {
     "title": "Sidecover"

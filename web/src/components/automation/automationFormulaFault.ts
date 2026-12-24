@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type { AutomationAction, AutomationValueExpression, DbProperty } from "@/lib/types";
 import type { FormulaScopeName } from "@/components/database/formulaEditorModel";
 import { automationFormulaFault, type AutomationFormulaFault } from "./automationFormulaCheck";
-import { automationFormulaNames, type AutomationVariableList } from "./automationFormulaNames";
+import { automationAddedPageFormulaName, automationFormulaNames, type AutomationVariableList } from "./automationFormulaNames";
 import type { AutomationEditorSurface } from "./automationActionModel";
 
 export { VALUE_FORMULA_BOUNDS, automationFormulaFault, type AutomationFormulaFault } from "./automationFormulaCheck";
@@ -28,6 +28,25 @@ export function automationValueFormulaWords(
   if (value?.kind !== "formula") return null;
   const fault = automationFormulaFault(value.expression, properties, names);
   return fault ? automationFormulaFaultWords(t, fault, value.expression, names) : null;
+}
+
+/**
+ * Whether a relation's value names the page of a step that isn't an earlier one adding to the relation's database,
+ * by the names the steps before it give (automationFormulaNames): moved after it, taken away, or aimed elsewhere since.
+ */
+export function automationValueStepGone(value: AutomationValueExpression | undefined, property: DbProperty | undefined, names: readonly FormulaScopeName[]) {
+  if (value?.kind !== "literal" || property?.type !== "relation" || !Array.isArray(value.value)) return false;
+  const target = property.config?.relationDatabaseId ?? property.databaseId;
+  return value.value.some((item) => {
+    const { source, actionId } = (item ?? {}) as { source?: unknown; actionId?: unknown };
+    return source === "added_page" && !names.some((name) => name.database === target && name.name === automationAddedPageFormulaName(String(actionId)));
+  });
+}
+
+/** The first value of a step that names such a page, if one does. */
+export function automationActionStepGone(action: AutomationAction, properties: readonly DbProperty[], names: readonly FormulaScopeName[]) {
+  const lines = action.type === "edit_property" ? [action] : action.type === "add_page" ? action.properties ?? [] : action.type === "edit_pages" ? action.changes : [];
+  return lines.some((line) => automationValueStepGone(line.value, properties.find((property) => property.id === line.propertyId), names));
 }
 
 // The names alone, for a check that says nothing in words.

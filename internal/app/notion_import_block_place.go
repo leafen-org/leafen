@@ -13,7 +13,9 @@ import (
 // after the nearest one before it in the source that a run made and that
 // still stands in the same parent, or first when there is none; a block
 // somebody added in Leafen right after that one stays after the new block.
-// A block a run made keeps its place, wherever the source moved it.
+// A block a run made keeps its place, wherever the source moved it. A wiki's
+// Home blocks are read after its database (notion_import_wiki.go), so in an
+// import too they go by the source's places, before the database's block.
 
 // notionImportBlockPlaceWindow is how many of a block's earlier siblings in
 // the source one read looks at.
@@ -30,7 +32,7 @@ func placeNotionImportBlock(
 	parentID, blockID string,
 	mappings *notionApplyMappings,
 ) (*string, error) {
-	if payload.MigrationID == "" {
+	if _, wikiHome := notionImportWikiHome(source.ParentSourceID); payload.MigrationID == "" && !wikiHome {
 		return notionAppendAfter(batch, parentID)
 	}
 	order, err := structuralOrder(batch.doc, parentID)

@@ -14,9 +14,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// One bounded pending address per authenticated user; pending requests do not
-// reserve somebody else's email. Mail delivery is claimed before SMTP and an
-// uncertain effect is never blindly dispatched again.
+// One pending address per authenticated user, the one asked for last; pending
+// requests do not reserve somebody else's email, and how many addresses an
+// account has codes sent to is bounded (accountEmailCodesMax). Mail delivery is
+// claimed before SMTP and an uncertain effect is never blindly dispatched again.
 type accountEmailChallenge struct {
 	UserID       string `db:"user_id"`
 	Email        string `db:"email"`
@@ -34,6 +35,28 @@ type accountEmailChallenge struct {
 	// code of its own: both codes are needed.
 	CurrentEmail string
 	CurrentCode  string
+	// Confirms is what a code that confirms its person was sent for, "" for a
+	// new address's (person_check_mail.go).
+	Confirms string
+}
+
+// newAccountEmailChallenge is a challenge about to be mailed, with no code
+// yet: it lasts ten minutes and takes five tries.
+func newAccountEmailChallenge(userID, email, nonce, baseRevision string, now time.Time) accountEmailChallenge {
+	return accountEmailChallenge{UserID: userID, Email: email, Nonce: nonce, BaseRevision: baseRevision, Status: authMessageSending,
+		Attempts: 5, ExpiresAt: now.Add(10 * time.Minute).UnixMilli(), UpdatedAt: now.UnixMilli(), Dispatch: true}
+}
+
+// keepAccountEmailChallenge keeps it in place of any its account waited for.
+func keepAccountEmailChallenge(app core.App, claim accountEmailChallenge) error {
+	_, err := app.DB().NewQuery(`INSERT INTO {{leafen_account_email_challenges}} VALUES
+		({:userId}, {:email}, {:nonce}, {:revision}, {:hash}, {:cipher}, 'sending', {:attempts}, {:expires}, {:now})
+		ON CONFLICT ([[user_id]]) DO UPDATE SET [[email]] = excluded.[[email]], [[nonce]] = excluded.[[nonce]],
+		[[base_revision]] = excluded.[[base_revision]], [[code_hash]] = excluded.[[code_hash]], [[code_cipher]] = excluded.[[code_cipher]],
+		[[status]] = 'sending', [[attempts_remaining]] = excluded.[[attempts_remaining]], [[expires_at]] = excluded.[[expires_at]], [[updated_at]] = excluded.[[updated_at]]`).
+		Bind(dbx.Params{"userId": claim.UserID, "email": claim.Email, "nonce": claim.Nonce, "revision": claim.BaseRevision, "hash": claim.CodeHash,
+			"cipher": claim.CodeCipher, "attempts": claim.Attempts, "expires": claim.ExpiresAt, "now": claim.UpdatedAt}).Execute()
+	return err
 }
 
 // The codes a challenge sent, kept encrypted in its code column; a challenge
@@ -130,10 +153,12 @@ func claimAccountEmailChallenge(app core.App, userID, email, revision string) (a
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		if err == nil && stored.Status != authMessageConsumed && stored.ExpiresAt > now.UnixMilli() {
-			if stored.Email != email || stored.BaseRevision != revision || stored.Attempts == 0 {
-				return errAccountEmailChallenge
-			}
+		// Asked for again on the same settings, its tries not used up, one still
+		// waiting stands with the codes it sent. For any other it gives way to a
+		// new one, its codes no longer taken: the person canceled it and typed
+		// another address, or it adds none any more.
+		if err == nil && stored.Status != authMessageConsumed && stored.ExpiresAt > now.UnixMilli() &&
+			stored.Email == email && stored.BaseRevision == revision && stored.Attempts > 0 {
 			claim = stored
 			// Which address took the second code, for the field that asks for it.
 			if err := claim.openCodes(txApp); err != nil {
@@ -155,6 +180,9 @@ func claimAccountEmailChallenge(app core.App, userID, email, revision string) (a
 				WHERE [[user_id]] = {:userId} AND [[nonce]] = {:nonce} AND [[status]] = 'failed'`).
 				Bind(dbx.Params{"now": now.UnixMilli(), "userId": userID, "nonce": stored.Nonce}).Execute()
 			claim.Dispatch = err == nil
+			return err
+		}
+		if err := admitAccountEmailCodes(app, userID, now); err != nil {
 			return err
 		}
 		nonce, err := generateMFATicket()
@@ -182,20 +210,31 @@ func claimAccountEmailChallenge(app core.App, userID, email, revision string) (a
 		if err != nil {
 			return err
 		}
-		claim = accountEmailChallenge{UserID: userID, Email: email, Nonce: nonce, BaseRevision: revision,
-			Code: code, CurrentCode: codes.Current, CurrentEmail: codes.CurrentEmail, CodeCipher: cipher,
-			CodeHash: accountEmailCodeHash(userID, email, nonce, accountEmailCodePair(code, codes.Current)),
-			Status:   authMessageSending, Attempts: 5, ExpiresAt: now.Add(10 * time.Minute).UnixMilli(), UpdatedAt: now.UnixMilli(), Dispatch: true}
-		_, err = txApp.DB().NewQuery(`INSERT INTO {{leafen_account_email_challenges}} VALUES
-			({:userId}, {:email}, {:nonce}, {:revision}, {:hash}, {:cipher}, 'sending', 5, {:expires}, {:now})
-			ON CONFLICT ([[user_id]]) DO UPDATE SET [[email]] = excluded.[[email]], [[nonce]] = excluded.[[nonce]],
-			[[base_revision]] = excluded.[[base_revision]], [[code_hash]] = excluded.[[code_hash]], [[code_cipher]] = excluded.[[code_cipher]],
-			[[status]] = 'sending', [[attempts_remaining]] = 5, [[expires_at]] = excluded.[[expires_at]], [[updated_at]] = excluded.[[updated_at]]`).
-			Bind(dbx.Params{"userId": userID, "email": email, "nonce": nonce, "revision": revision, "hash": claim.CodeHash,
-				"cipher": cipher, "expires": claim.ExpiresAt, "now": claim.UpdatedAt}).Execute()
-		return err
+		claim = newAccountEmailChallenge(userID, email, nonce, revision, now)
+		claim.Code, claim.CurrentCode, claim.CurrentEmail, claim.CodeCipher = code, codes.Current, codes.CurrentEmail, cipher
+		claim.CodeHash = accountEmailCodeHash(userID, email, nonce, accountEmailCodePair(code, codes.Current))
+		return keepAccountEmailChallenge(txApp, claim)
 	})
 	return claim, err
+}
+
+// confirmMailWords are the words of a code that confirms its person.
+func confirmMailWords(claim accountEmailChallenge, language string) (subject, body string) {
+	adds := claim.Confirms == passkeyAddAction
+	if language == accountLanguageKo {
+		what := "비밀번호를 설정"
+		if adds {
+			what = "패스키를 추가"
+		}
+		return "리펜 본인 확인 코드", "리펜 계정에 " + what + "하려는 사람이 있습니다. 본인이면 10분 안에 그 창에 다음 코드를 입력하세요:\r\n\r\n" + claim.Code +
+			"\r\n\r\n본인이 아니면 이 코드를 누구에게도 알리지 말고, 리펜의 계정 설정에서 “모든 기기에서 로그아웃”을 누르세요."
+	}
+	what := "set a password on"
+	if adds {
+		what = "add a passkey to"
+	}
+	return "Your Leafen confirmation code", "Someone is about to " + what + " your Leafen account. If it’s you, enter this code there within 10 minutes:\r\n\r\n" + claim.Code +
+		"\r\n\r\nIf it isn’t you, tell no one this code, and press “Log out of all devices” in your account settings in Leafen."
 }
 
 func deliverAccountEmailChallenge(event *core.RequestEvent, settings storedAdministratorSettings, claim accountEmailChallenge, language string) error {
@@ -205,6 +244,9 @@ func deliverAccountEmailChallenge(event *core.RequestEvent, settings storedAdmin
 		subject, body := "Verify your Leafen email", "Enter this code in your account’s email settings within 10 minutes:\r\n\r\n"+claim.Code
 		if language == accountLanguageKo {
 			subject, body = "리펜 이메일 확인", "10분 안에 계정의 이메일 관리에서 다음 코드를 입력해 주세요:\r\n\r\n"+claim.Code
+		}
+		if claim.Confirms != "" {
+			subject, body = confirmMailWords(claim, language)
 		}
 		// The mail server answers in its own time; kept after it is whether it took the codes.
 		giveTurnsBack(event.Request)
@@ -233,7 +275,7 @@ func deliverAccountEmailChallenge(event *core.RequestEvent, settings storedAdmin
 		WHERE [[user_id]] = {:userId} AND [[nonce]] = {:nonce} AND [[status]] = 'sending'`).
 		Bind(dbx.Params{"status": status, "now": time.Now().UTC().UnixMilli(), "userId": claim.UserID, "nonce": claim.Nonce}).Execute()
 	if receiptErr != nil || outcome == smtpDeliveryUncertain {
-		logAuthMessageDeliveryUncertain(event, errors.Join(err, receiptErr))
+		logAuthMailUnsent(event.App, authMessageVerification, "auth-message-receipt", errorCodeEmailDeliveryUncertain, errors.Join(err, receiptErr))
 	}
 	if outcome == smtpDeliverySettledFailure {
 		return errors.Join(err, receiptErr)

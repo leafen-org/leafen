@@ -1,8 +1,9 @@
-// The folders at a conversation's top and the links and files in them, as
-// Slack's, read as they are shown and again as anyone changes them.
+// The folders at a conversation's top and the links and files in them, read as
+// they are shown and again as anyone changes them.
 import { callMethod, list } from "./api";
 import type { Bookmark, BookmarkFolder } from "./bookmarksWire.generated";
 import { GIVEN_KINDS } from "./fileKinds";
+import type { FileObject } from "./filesWire.generated";
 import { useLive } from "./liveBus";
 import { filesOf } from "./MessageFiles";
 import { linkTarget } from "./mrkdwn";
@@ -27,15 +28,13 @@ export function hostOf(link: string): string {
   }
 }
 
-type RawFile = { id: string; created?: number; mimetype?: string; url_private?: string };
-
 /** A folder's file as the screens take one. In a channel another server
  * keeps it comes with no address: this server's own is asked by its ID. */
-async function fileFrom(raw: RawFile): Promise<Filed | undefined> {
+async function fileFrom(raw: FileObject): Promise<Filed | undefined> {
   let known = raw;
   if (!raw.url_private && !GIVEN_KINDS[raw.mimetype ?? ""]) {
     const own = await callMethod("files.info", { file: raw.id });
-    if (own.ok) known = own.file as RawFile;
+    if (own.ok) known = own.file;
   }
   const file = filesOf([known])?.[0];
   return file && { ...file, created: known.created ?? raw.created ?? 0 };
@@ -46,7 +45,7 @@ export function useFolders(channel: string) {
     const answer = await callMethod("bookmarks.folders.list", { channel_id: channel });
     const items = list(answer, "folders");
     if (!items) return { why: answer.ok ? "network" : answer.error };
-    const opened = async (one: Bookmark): Promise<KeptLink> => ({ ...one, link: linkTarget(one.link) ?? "", file: one.file && (await fileFrom(one.file as unknown as RawFile)) });
+    const opened = async (one: Bookmark): Promise<KeptLink> => ({ ...one, link: linkTarget(one.link) ?? "", file: one.file && (await fileFrom(one.file)) });
     return { items: await Promise.all(items.map(async (folder) => ({ ...folder, bookmarks: await Promise.all(folder.bookmarks.map(opened)) }))), next: "" };
   });
   useLive((event) => {

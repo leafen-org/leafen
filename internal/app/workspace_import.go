@@ -42,20 +42,30 @@ type workspaceImportJobPayload struct {
 	ArchivePrepareHashState  string `json:"archivePrepareHashState"`
 	AppendToExistingPage     bool   `json:"appendToExistingPage"`
 	AppendCleanupCursor      string `json:"appendCleanupCursor"`
-	ReplaceExistingPage      bool   `json:"replaceExistingPage"`
-	ReplaceSnapshotCursor    string `json:"replaceSnapshotCursor"`
-	ReplaceCleanupCursor     string `json:"replaceCleanupCursor"`
-	ReplaceRestoreCursor     string `json:"replaceRestoreCursor"`
-	ReplaceSnapshotItems     int    `json:"replaceSnapshotItems"`
-	ReplaceCleanupStage      string `json:"replaceCleanupStage"`
+	// AddsSince is when the first of what an import adds to a page came in,
+	// while not all of it is (page_text_coming_in.go), and AddsInParts says it
+	// is added a part of its text a write (workspace_import_append_whole.go).
+	AddsSince           int64  `json:"addsSince,omitzero"`
+	AddsInParts         bool   `json:"addsInParts,omitzero"`
+	ReplaceExistingPage bool   `json:"replaceExistingPage"`
+	ReplaceCleanupStage string `json:"replaceCleanupStage"`
 	// ArchiveKindsUnknown marks an archive from before page kinds were kept.
 	ArchiveKindsUnknown bool `json:"archiveKindsUnknown,omitzero"`
 	// ArchivePages is the pages and database pages the bundle brings, said as
 	// its size on the import's card (workspaceImportArchivePages).
 	ArchivePages int `json:"archivePages,omitzero"`
+	// ArchiveLeftOut are the places of the bundle that couldn't come in as
+	// they were (workspace_import_archive_left_out.go).
+	ArchiveLeftOut workspaceImportLeftOuts `json:"archiveLeftOut,omitzero"`
+	// MissingFiles is what the bundle named and doesn't hold, left empty and
+	// said in the import's answer (workspace_import_archive_missing_files.go).
+	MissingFiles *workspaceImportAbsentFiles `json:"missingFiles,omitempty"`
 	// People are a moved workspace's people and the accounts here they were
 	// paired with (workspace_import_archive_people.go).
 	People []workspaceImportPerson `json:"people,omitempty"`
+	// PeopleNamed says all that names them names them as they are here; an
+	// import from before is gone over (workspace_moved_people_named.go).
+	PeopleNamed bool `json:"peopleNamed,omitzero"`
 	// KeepIDs is a workspace moved from another Leafen server: its import
 	// keeps the IDs the bundle gives, which its pages' history names
 	// (workspace_move_history.go).
@@ -91,6 +101,9 @@ type workspaceImportJobPayload struct {
 	// BatchBusyTurns is how many turns a batch has waited for a busy disk or
 	// database in a row.
 	BatchBusyTurns int `json:"batchBusyTurns,omitzero"`
+	// FailedTurns is how many times its publishing, or since, its cleanup,
+	// failed and was tried again (workspace_import_failure.go).
+	FailedTurns int `json:"failedTurns,omitzero"`
 	// HeldSince and HeldSeen are when a batch began waiting for a place an
 	// operation holds and last found it held (workspace_import_held.go).
 	HeldSince int64 `json:"heldSince,omitzero"`
@@ -245,29 +258,23 @@ func (r *durableJobRunner) createWorkspaceImport(event *core.RequestEvent) error
 
 // authorizeWorkspaceImportAdmission authorizes an import into the workspace
 // (into a database, dataSourceID, for one who may add rows to it:
-// authorizeWorkspaceImportWriter), or into its target page: an append adds
-// to the page's body, as a database page's body takes it, and a CSV merged
-// into a database of it (mergeSourceID) adds to that database, which its own
-// shares may let someone edit alone (authorizeImportedDatabaseAlone).
+// authorizeWorkspaceImportWriter), or into its target page: Markdown added
+// to the page's body or put in its place writes the body, as a database
+// page's body takes it, and a CSV merged into a database of it
+// (mergeSourceID) adds to that database, which its own shares may let
+// someone edit alone (authorizeImportedDatabaseAlone).
 func authorizeWorkspaceImportAdmission(
 	app core.App,
 	ownerID string,
 	workspaceID string,
 	targetPageID string,
-	appendBody bool,
 	dataSourceID, mergeSourceID string,
 ) (workspaceAuthorization, error) {
 	if targetPageID == "" {
 		return authorizeWorkspaceImportWriter(app, ownerID, workspaceID, dataSourceID)
 	}
-	authorize := authorizePage
-	if appendBody {
-		authorize = authorizePageBody
-	}
-	authorization, err := authorize(app, ownerID, targetPageID, permissionWorkspaceWrite)
-	if appendBody {
-		authorization, err = authorizeImportedDatabaseAlone(app, ownerID, targetPageID, mergeSourceID, authorization, err)
-	}
+	authorization, err := authorizePageBody(app, ownerID, targetPageID, permissionWorkspaceWrite)
+	authorization, err = authorizeImportedDatabaseAlone(app, ownerID, targetPageID, mergeSourceID, authorization, err)
 	if isPermissionDenied(err) {
 		// Held for a while, it is refused as held, not as a page the importer may not change.
 		if busy := pageHeldForMember(app, ownerID, targetPageID); busy != "" {

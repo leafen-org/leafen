@@ -59,13 +59,15 @@ func loadDatabaseUniqueIDAllocations(
 
 // assignDatabaseRowUniqueIDs gives the rows a mutation adds to a database
 // their numbers. Rows it moves within the page's databases count as added
-// to the one they move to. The caller's operations are left unchanged. The
+// to the one they move to, and so do those a move brings from another page
+// (moved), whose records are in it before the mutation. The caller's operations are left unchanged. The
 // count is of the rows given a number, which the writer's screen reads again.
 func assignDatabaseRowUniqueIDs(
 	app core.App,
 	owner, pageID string,
 	operations []graphOperation,
 	runtimeWritable map[string]struct{},
+	moved []string,
 ) ([]graphOperation, map[string]struct{}, int, error) {
 	waiting := false
 	changing := map[string]struct{}{}
@@ -89,9 +91,13 @@ func assignDatabaseRowUniqueIDs(
 	if err != nil {
 		return nil, nil, 0, err
 	}
+	entering := make(map[string]bool, len(moved))
+	for _, rowID := range moved {
+		entering[rowID] = true
+	}
 	for index, operation := range operations {
 		if operation.Kind != graphOperationKindUpsertRow || operation.Row == nil ||
-			storedSources[operation.Row.ID] == operation.Row.DataSourceID {
+			storedSources[operation.Row.ID] == operation.Row.DataSourceID && !entering[operation.Row.ID] {
 			continue
 		}
 		allocations, loaded := allocationsBySource[operation.Row.DataSourceID]

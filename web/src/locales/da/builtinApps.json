@@ -4,7 +4,7 @@
     "description": "Gemmer de websider, din clipper sender – MarkSnip eller et hvilket som helst værktøj, der sender til en webhook – som sider i din egen Webklip-database.",
     "endpoints": {
       "clip": {
-        "name": "Hvor clippere sender klip"
+        "name": "Hvor clippere sender klip hen"
       }
     },
     "actions": {
@@ -16,6 +16,17 @@
           "limit": "Hvor mange"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webklip",
+      "title": "Titel",
+      "uRL": "URL",
+      "excerpt": "Uddrag",
+      "byline": "Forfatter",
+      "keywords": "Nøgleord",
+      "note": "Note",
+      "sentFrom": "Sendt fra",
+      "received": "Modtaget"
     }
   },
   "document-viewer": {
@@ -31,7 +42,7 @@
   },
   "import-toolbox": {
     "name": "Importværktøj",
-    "description": "Flytter områder og noter fra andre værktøjer ind i Leafen via migreringens plan og rapport: Confluence, Evernote, Logseq, SiYuan, Obsidian-vaults og Markdown-eksporter.",
+    "description": "Flytter områder og noter fra andre værktøjer ind i Leafen via migreringens plan og rapport: Confluence, Evernote, Logseq, SiYuan, Obsidian-bokse og Markdown-eksporter.",
     "surfaces": {
       "importSources": {
         "confluence": {
@@ -52,7 +63,7 @@
         },
         "markdown": {
           "name": "Markdown-værktøjer",
-          "description": "Et Obsidian-vault eller Markdown-eksport fra Bear, Joplin, Craft eller Roam"
+          "description": "En Obsidian-boks eller Markdown-eksport fra Bear, Joplin, Craft eller Roam"
         }
       }
     },
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Godkendelser",
-    "description": "Bed om godkendelse, beslut hvad der venter på dig, og se, hvor hver anmodning står.",
+    "description": "Bed om godkendelse, afgør, hvad der venter på dig, og se status for hver anmodning.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -111,7 +122,7 @@
           "title": "Titel",
           "approver": "Godkender",
           "amount": "Beløb",
-          "reason": "Årsag",
+          "reason": "Begrundelse",
           "pageId": "Side"
         }
       },
@@ -129,14 +140,14 @@
         "name": "Godkend",
         "inputLabels": {
           "requestId": "Anmodning",
-          "note": "Note"
+          "note": "Bemærkning"
         }
       },
       "reject": {
         "name": "Afvis",
         "inputLabels": {
           "requestId": "Anmodning",
-          "note": "Note"
+          "note": "Bemærkning"
         }
       },
       "pending": {
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Bed om godkendelse"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Godkendelsesanmodninger",
+      "title": "Titel",
+      "status": "Status",
+      "draft": "Udkast",
+      "waiting": "Venter",
+      "approved": "Godkendt",
+      "rejected": "Afvist",
+      "requester": "Anmoder",
+      "approver": "Godkender",
+      "amount": "Beløb",
+      "reason": "Begrundelse",
+      "relatedPage": "Relateret side",
+      "decisionNote": "Beslutningsnote",
+      "decided": "Afgjort"
     }
   },
   "briefing": {
     "name": "Daglig briefing",
-    "description": "Dine åbne opgaver med overskredet frist, dem der forfalder i dag og i denne uge, samt ulæste omtaler – med en meddelelse om morgenen på det tidspunkt, du vælger.",
+    "description": "Dine åbne opgaver, der er forfaldne eller forfalder i dag eller i denne uge, samt ulæste omtaler – med en besked om morgenen på det tidspunkt, du vælger.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -185,7 +212,7 @@
   },
   "mail": {
     "name": "E-mail",
-    "description": "Din postkasse på din organisations mailserver eller i Gmail: indbakken og dine andre mapper, hver enkelt meddelelse og de e-mails, du sender, efter at du har godkendt dem — med en notifikation, når der kommer nye e-mails.",
+    "description": "Din postkasse på din organisations mailserver eller i Gmail: indbakken og dine andre mapper, hver enkelt besked og de e-mails, du sender, efter at du har godkendt dem – med en notifikation, når der kommer nye e-mails.",
     "settings": {
       "imap": {
         "name": "Indgående mailserver (IMAP)",
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "Gmail med appadgangskode",
-        "help": "Din Gmail-adresse og en appadgangskode, du opretter i din Google-konto (Sikkerhed → 2-trinsbekræftelse → Appadgangskoder på myaccount.google.com/apppasswords) – ikke din Google-adgangskode.",
+        "help": "Din Gmail-adresse og en appadgangskode, du opretter i din Google-konto (Sikkerhed → Totrinsbekræftelse → Appadgangskoder på myaccount.google.com/apppasswords) – ikke din Google-adgangskode.",
         "fields": {
           "address": {
             "name": "Gmail-adresse"
@@ -227,30 +254,30 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "Meddelelse om ny mail"
+        "name": "Besked om ny mail"
       }
     },
     "actions": {
       "inbox": {
         "name": "Indbakke",
-        "description": "De nyeste meddelelser i personens indbakke eller i en af personens andre mapper."
+        "description": "De nyeste beskeder i personens indbakke eller i en af personens andre mapper."
       },
       "folders": {
         "name": "Mapper",
-        "description": "Personens mailmapper — indbakke, sendt post, kladder, spam, papirkurv, personens egne mapper og Gmail-etiketter — hver med sin særlige anvendelse og det id, som inbox og read tager som folder; et svar med next indeholder kun nogle af dem: giv next tilbage som cursor for resten."
+        "description": "Personens mailmapper – indbakke, sendt post, kladder, spam, papirkurv, personens egne mapper og Gmail-etiketter – hver med sin særlige anvendelse og det id, som inbox og read tager som folder; et svar med next indeholder kun nogle af dem: giv next tilbage som cursor for resten."
       },
       "read": {
-        "name": "Læs meddelelse",
-        "description": "Teksten i én meddelelse fra indbakken eller en anden mappe, markeret som læst."
+        "name": "Læs besked",
+        "description": "Teksten i én besked fra indbakken eller en anden mappe, markeret som læst."
       },
       "send": {
-        "name": "Send mail",
-        "description": "Sender en meddelelse fra personens mailkonto.",
+        "name": "Send e-mail",
+        "description": "Sender en besked fra personens mailkonto.",
         "inputLabels": {
           "to": "Til",
           "cc": "Cc",
           "subject": "Emne",
-          "body": "Meddelelse",
+          "body": "Besked",
           "inReplyTo": "Svar på"
         }
       }
@@ -290,7 +317,7 @@
   },
   "team-quiz": {
     "name": "Teamquiz",
-    "description": "En quiz ved et bord for teamet og dets gæster, ud fra spørgsmål som teamet tilføjer.",
+    "description": "En quiz ved et bord for teamet og dets gæster, ud fra spørgsmål, som teamet tilføjer.",
     "guests": {
       "names": {
         "table-1": "Bord 1",
@@ -298,11 +325,41 @@
         "table-3": "Bord 3",
         "table-4": "Bord 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Quizspørgsmål",
+      "question": "Spørgsmål",
+      "choice1": "Svarmulighed 1",
+      "choice2": "Svarmulighed 2",
+      "choice3": "Svarmulighed 3",
+      "choice4": "Svarmulighed 4",
+      "answer": "Svar",
+      "theRightChoiceSNumber1": "Den rigtige svarmuligheds nummer (1-4)",
+      "whatOpensWhenYouTypeOn": "Hvad åbner, når du skriver ”/” på en ny linje?",
+      "search": "Søgning",
+      "theBlockMenu": "Blokmenuen",
+      "settings": "Indstillinger",
+      "trash": "Papirkurv",
+      "howManyDaysAreInA": "Hvor mange dage er der i en uge?",
+      "5Days": "5 dage",
+      "6Days": "6 dage",
+      "7Days": "7 dage",
+      "8Days": "8 dage",
+      "howManyColorsIsARainbow": "Hvor mange farver siges en regnbue normalt at have?",
+      "seven": "Syv",
+      "five": "Fem",
+      "nine": "Ni",
+      "three": "Tre",
+      "quizResults": "Quizresultater",
+      "table": "Bord",
+      "ended": "Afsluttet",
+      "ranking": "Rangliste",
+      "questions": "Spørgsmål"
     }
   },
   "vault": {
-    "name": "Hvelv",
-    "description": "Et adgangskodehvelv, som Bitwardens apps bruger som deres server: krypteret på dine enheder, så ikke engang Leafen kan læse det. Delte hvelve (beta) følger din organisations grupper.",
+    "name": "Boks",
+    "description": "En adgangskodeboks, som Bitwardens apps bruger som deres server: krypteret på dine enheder, så ikke engang Leafen kan læse den. Delte bokse (beta) følger din organisations grupper.",
     "endpoints": {
       "bw": {
         "name": "Server til Bitwarden-apps"
@@ -327,7 +384,7 @@
         }
       },
       "signout": {
-        "name": "Log ud af alle enheder"
+        "name": "Log ud på alle enheder"
       },
       "reset": {
         "name": "Slet min boks og start forfra"
@@ -346,17 +403,72 @@
         }
       },
       "unlink": {
-        "name": "Fjern en gruppe fra en delt boks",
+        "name": "Fjern en gruppes tilknytning til en delt boks",
         "inputLabels": {
           "vault": "Delt boks",
           "link": "Gruppe"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Bokskonti",
+      "vaultDevices": "Boksenheder",
+      "vaultFolders": "Boksmapper",
+      "vaultSharedVaults": "Delte bokse",
+      "vaultSharedVaultMembers": "Medlemmer af delte bokse",
+      "vaultCollections": "Bokssamlinger",
+      "vaultItems": "Bokselementer",
+      "vaultSettings": "Boksindstillinger",
+      "email": "E-mail",
+      "person": "Person",
+      "status": "Status",
+      "pending": "afventer",
+      "active": "aktiv",
+      "closed": "lukket",
+      "invited": "inviteret",
+      "accepted": "accepteret",
+      "confirmed": "bekræftet",
+      "revoked": "tilbagekaldt",
+      "name": "Navn",
+      "hint": "Ledetråd",
+      "key": "Nøgle",
+      "publicKey": "Offentlig nøgle",
+      "privateKey": "Privat nøgle",
+      "stamp": "Stempel",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterationer",
+      "memory": "Hukommelse",
+      "parallelism": "Parallelisme",
+      "created": "Oprettet",
+      "revision": "Revision",
+      "expires": "Udløber",
+      "identifier": "Identifikator",
+      "account": "Konto",
+      "type": "Type",
+      "refresh": "Fornyelse",
+      "seen": "Set",
+      "billingEmail": "Fakturerings-e-mail",
+      "groups": "Grupper",
+      "organization": "Organisation",
+      "role": "Rolle",
+      "source": "Kilde",
+      "accessAll": "Adgang til alle",
+      "collections": "Samlinger",
+      "externalId": "Eksternt ID",
+      "kind": "Type",
+      "folder": "Mappe",
+      "favorite": "Favorit",
+      "data": "Data",
+      "deleted": "Slettet",
+      "places": "Steder",
+      "value": "Værdi"
     }
   },
   "webdav": {
     "name": "WebDAV-drev",
-    "description": "Åbner Leafens sider og filer som mapper i Finder, Windows Explorer og Office via WebDAV, med plads til dine egne og delte filer.",
+    "description": "Åbner Leafens sider og filer som mapper i Finder, Stifinder og Office via WebDAV, med plads til dine egne og delte filer.",
     "surfaces": {
       "importSources": {
         "obsidian": {
@@ -376,22 +488,26 @@
         "description": "Personens Obsidian-bokse synkroniseret ind i drevets mapper."
       },
       "notes": {
-        "name": "Find notater",
-        "description": "Notater i et arkiv efter ord i deres navne eller i deres tekst.",
+        "name": "Find noter",
+        "description": "Noter i en boks efter ord i deres navne eller i deres tekst.",
         "inputLabels": {
-          "vault": "Arkiv",
+          "vault": "Boks",
           "query": "Ord i navnet",
           "text": "Ord i teksten",
           "limit": "Hvor mange"
         }
       },
       "note": {
-        "name": "Læs et notat",
-        "description": "Et notat, som det er skrevet, med front matter, links og tags.",
+        "name": "Læs en note",
+        "description": "En note, som den er skrevet, med front matter, links og tags.",
         "inputLabels": {
           "path": "Sti"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mine filer",
+      "sharedFiles": "Delte filer"
     }
   }
 }

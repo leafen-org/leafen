@@ -1,5 +1,5 @@
 {
-  "phoneLinkedView": "සබැඳි දර්ශනය",
+  "phoneLinkedView": "සම්බන්ධිත දර්ශනය",
   "blockCommands": "බ්ලොක් විධාන",
   "closeBlockCommands": "බ්ලොක් විධාන වසන්න",
   "closeMenu": "මෙනුව වසන්න",
@@ -18,8 +18,8 @@
     "Apps": "යෙදුම්",
     "Plugins": "පිටු ප්ලගින්"
   },
-  "itemStatus": "{{label}}, {{total}} කින් {{position}} වැනි. ඇතුළත් කිරීමට Enter ඔබන්න.",
-  "listStatus_one": "බ්ලොක් විධානය {{count}}ක් ලබා ගත හැක",
+  "itemStatus": "{{label}}, {{total}}කින් {{position}} වැන්න. ඇතුළත් කිරීමට Enter ඔබන්න.",
+  "listStatus_one": "බ්ලොක් විධාන {{count}}ක් ලබා ගත හැක",
   "listStatus_other": "බ්ලොක් විධාන {{count}}ක් ලබා ගත හැක",
   "noBlocks": "බ්ලොක් හමු නොවිණි",
   "noBlocksFor": "“{{query}}” සඳහා බ්ලොක් හමු නොවිණි",
@@ -32,6 +32,6 @@
   "appBlockDescription": "{{app}} යෙදුම විසින් එහිම රාමුව තුළ පෙන්වන බ්ලොකයක්.",
   "pluginBlockDescription": "{{app}} ප්ලගිනය විසින් එහිම රාමුව තුළ පෙන්වන බ්ලොකයක්.",
   "appActionDescription": "{{app}} යෙදුමේ ක්‍රියාවක් මෙහි ක්‍රියාත්මක කරයි.",
-  "pluginActionDescription": "{{app}} යෙදුමේ ක්‍රියාවක් මෙහි ක්‍රියාත්මක කරයි.",
+  "pluginActionDescription": "{{app}} හි ක්‍රියාවක් මෙහි ක්‍රියාත්මක කරයි.",
   "betaMark": "බීටා"
 }

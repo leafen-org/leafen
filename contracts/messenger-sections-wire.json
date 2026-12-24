@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-sections",
+  "methods": [
+    { "goName": "usersChannelSectionsList", "tsName": "list", "name": "users.channelSections.list", "answer": "ChannelSectionsAnswer" },
+    { "goName": "usersChannelSectionsCreate", "tsName": "create", "name": "users.channelSections.create", "answer": "ChannelSectionMadeAnswer" },
+    { "goName": "usersChannelSectionsUpdate", "tsName": "update", "name": "users.channelSections.update" },
+    { "goName": "usersChannelSectionsDelete", "tsName": "delete", "name": "users.channelSections.delete" },
+    { "goName": "usersChannelSectionsBulkUpdate", "tsName": "bulkUpdate", "name": "users.channelSections.channels.bulkUpdate" },
+    { "goName": "usersChannelSectionsShare", "tsName": "share", "name": "users.channelSections.share", "answer": "SectionSharedAnswer" },
+    { "goName": "usersChannelSectionsShareLink", "tsName": "shareLink", "name": "users.channelSections.shareLink", "answer": "SectionLinkAnswer" },
+    { "goName": "usersChannelSectionsShared", "tsName": "shared", "name": "users.channelSections.shared", "answer": "SharedSectionsAnswer" },
+    { "goName": "usersChannelSectionsAddShared", "tsName": "addShared", "name": "users.channelSections.addShared", "answer": "SharedSectionAddedAnswer" }
+  ],
+  "events": [
+    { "goName": "channelSectionsChanged", "type": "channel_sections_changed", "record": "ChannelSectionsChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "channelSectionWire",
+      "tsName": "ChannelSection",
+      "about": "A section of the reader's sidebar: one of their own (standard), or the\nsidebar's own by its kind. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "ChannelIDsPage", "jsonName": "channel_ids_page", "goType": "channelSectionPageWire", "tsType": "ChannelSectionPage" },
+        { "goName": "ChannelSectionID", "jsonName": "channel_section_id", "goType": "string", "tsType": "string", "about": "The sidebar's own by its kind's name until the reader changes it." },
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "string", "tsType": "string" },
+        { "goName": "Filter", "jsonName": "filter", "goType": "string", "tsType": "\"active\" | \"unread\" | \"mentions\" | \"all\"" },
+        { "goName": "IsCollapsed", "jsonName": "is_collapsed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Sort", "jsonName": "sort", "goType": "string", "tsType": "\"alphabetical\" | \"recent\" | \"priority\"" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"standard\" | \"channels\" | \"direct_messages\" | \"stars\" | \"recent_apps\"" }
+      ]
+    },
+    {
+      "goName": "channelSectionPageWire",
+      "tsName": "ChannelSectionPage",
+      "about": "A section's conversations' IDs, in their order: all of them.",
+      "fields": [
+        { "goName": "ChannelIDs", "jsonName": "channel_ids", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "channelSectionsAnswer",
+      "tsName": "ChannelSectionsAnswer",
+      "about": "The reader's sections: their own first, then the sidebar's own they\nnever changed.",
+      "fields": [
+        { "goName": "ChannelSections", "jsonName": "channel_sections", "goType": "[]channelSectionWire", "tsType": "ChannelSection[]" }
+      ]
+    },
+    {
+      "goName": "channelSectionMadeAnswer",
+      "tsName": "ChannelSectionMadeAnswer",
+      "about": "The ID of a section just made.",
+      "fields": [
+        { "goName": "ChannelSectionID", "jsonName": "channel_section_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "channelSectionMoveWire",
+      "tsName": "ChannelSectionMove",
+      "about": "Conversations moved into a section: what channels.bulkUpdate takes a\nJSON list of (insert).",
+      "fields": [
+        { "goName": "ChannelSectionID", "jsonName": "channel_section_id", "goType": "string", "tsType": "string" },
+        { "goName": "ChannelIDs", "jsonName": "channel_ids", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "sectionSharedAnswer",
+      "tsName": "SectionSharedAnswer",
+      "about": "A section shared with people: each message its card went out in.",
+      "fields": [
+        { "goName": "SharedSectionID", "jsonName": "shared_section_id", "goType": "string", "tsType": "string" },
+        { "goName": "Messages", "jsonName": "messages", "goType": "[]sharedSectionMessageWire", "tsType": "SharedSectionMessage[]" }
+      ]
+    },
+    {
+      "goName": "sharedSectionMessageWire",
+      "tsName": "SharedSectionMessage",
+      "about": "A message a shared section's card went out in.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "sectionLinkAnswer",
+      "tsName": "SectionLinkAnswer",
+      "about": "A shared section's link, as its server is reached.",
+      "fields": [
+        { "goName": "SharedSectionID", "jsonName": "shared_section_id", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "sharedSectionWire",
+      "tsName": "SharedSection",
+      "about": "A shared section as its reader is told of it: what it was called as it\nwas shared, those of its channels they read, and how many others it holds.",
+      "fields": [
+        { "goName": "SharedSectionID", "jsonName": "shared_section_id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "string", "tsType": "string" },
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]sharedSectionChannelWire", "tsType": "SharedSectionChannel[]" },
+        { "goName": "InvitedCount", "jsonName": "invited_count", "goType": "int", "tsType": "number", "about": "Private channels it lets them into, not named before they come in." },
+        { "goName": "ClosedCount", "jsonName": "closed_count", "goType": "int", "tsType": "number", "about": "Channels they don't read and it doesn't let them into." },
+        { "goName": "ExpiresAt", "jsonName": "expires_at", "goType": "int64", "tsType": "number", "optional": true, "about": "Until when it lets them in, where it does (Unix seconds)." },
+        { "goName": "IsAdded", "jsonName": "is_added", "goType": "bool", "tsType": "boolean", "about": "Shared with them, and added." }
+      ]
+    },
+    {
+      "goName": "sharedSectionChannelWire",
+      "tsName": "SharedSectionChannel",
+      "about": "A shared section's channel its reader reads.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "IsPrivate", "jsonName": "is_private", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsMember", "jsonName": "is_member", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsArchived", "jsonName": "is_archived", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "sharedSectionsAnswer",
+      "tsName": "SharedSectionsAnswer",
+      "about": "The shared sections asked about: one there is none of is left out.",
+      "fields": [
+        { "goName": "SharedSections", "jsonName": "shared_sections", "goType": "[]sharedSectionWire", "tsType": "SharedSection[]" }
+      ]
+    },
+    {
+      "goName": "sharedSectionAddedAnswer",
+      "tsName": "SharedSectionAddedAnswer",
+      "about": "A shared section added to the caller's own: the section made, the\nchannels in it, and how many they couldn't join.",
+      "fields": [
+        { "goName": "ChannelSectionID", "jsonName": "channel_section_id", "goType": "string", "tsType": "string" },
+        { "goName": "ChannelIDs", "jsonName": "channel_ids", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "MissedCount", "jsonName": "missed_count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "channelSectionsChangedEventWire",
+      "tsName": "ChannelSectionsChangedEvent",
+      "about": "The reader's sections changed, told to their own windows, which read\nthem again.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"channel_sections_changed\"" }
+      ]
+    }
+  ]
+}

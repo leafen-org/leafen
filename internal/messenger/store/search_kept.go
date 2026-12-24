@@ -22,6 +22,9 @@ type Kept struct {
 	// Saved, Todo and Noticed keep to the messages the searcher saved, has
 	// as a to-do, and has in their activity.
 	Saved, Todo, Noticed bool
+	// Links are the ways a link's address is written, one of them a link in the
+	// message.
+	Links []string
 	// NoBots leaves out what bots and apps wrote.
 	NoBots bool
 	// viewer is the searcher (SearchPage).
@@ -69,6 +72,13 @@ func (kept Kept) ownArgs() []any {
 func (kept Kept) filter(where *clauses) {
 	if own := kept.own(); own != "" {
 		where.add(`(m.conversation, m.ts) IN (`+own+`)`, kept.ownArgs()...)
+	}
+	if len(kept.Links) > 0 {
+		ways, args := []string{}, []any{}
+		for _, address := range kept.Links {
+			ways, args = append(ways, `instr(m.text, ?) > 0`, `instr(m.text, ?) > 0`), append(args, "<"+address+">", "<"+address+"|")
+		}
+		where.add(`(`+strings.Join(ways, " OR ")+`)`, args...)
 	}
 	const reacted = `EXISTS (SELECT 1 FROM reactions AS r WHERE r.conversation = m.conversation AND r.ts = m.ts AND (r.name = ? OR r.name LIKE ? ESCAPE '\')`
 	for _, name := range kept.Reacted {

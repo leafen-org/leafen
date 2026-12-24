@@ -1,8 +1,8 @@
-// Tools › Linked objects, as the original's side sheet: the charts the file
-// keeps linked to a spreadsheet of the drive (chartLinks.ts), each by its
-// spreadsheet's name, with Update where the spreadsheet has changed since,
-// and Update all at the foot; pressed, a chart is picked in the file. A chart
-// taken out of the file, or whose spreadsheet is gone, isn't listed.
+// Tools › Linked objects, a side sheet: the charts the file keeps linked to a
+// spreadsheet of the drive (chartLinks.ts), each by its spreadsheet's name,
+// with Update where the spreadsheet has changed since, and Update all at the
+// foot; pressed, a chart is picked in the file. A chart taken out of the file,
+// or whose spreadsheet is gone, isn't listed.
 import { useCallback, useEffect, useState } from "react";
 import { ChartIcon, CloseIcon, LinkIcon, RefreshIcon } from "@leafen/shared-web/icons";
 import { chartThere, linksOf, pickChart, refill, sourceOf, unlink, type Linked, type Source } from "./chartLinks";
@@ -21,7 +21,7 @@ export function LinkedObjects({ engine, fileId, ran, onClose }: { engine: Engine
     const found: Row[] = [];
     for (const link of links) {
       const source = await sourceOf(link.sheet);
-      // A chart no longer in the file is let go of, as the original's list loses it.
+      // A chart no longer in the file is let go of.
       const there = !source.gone && (await chartThere(engine, link, links).catch(() => false));
       if (there) found.push({ link, source });
       else if (!source.gone) void unlink(fileId, link.key).catch(() => undefined);

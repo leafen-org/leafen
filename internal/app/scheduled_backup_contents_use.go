@@ -20,6 +20,15 @@ type backupContentsUse struct {
 	adding  map[string]int
 	named   map[string]bool
 	pruning bool
+	// kept are those of the files the replica lost (replica_files_lost.go).
+	kept map[string]bool
+}
+
+// keep keeps contents from being pruned until others are kept instead.
+func (use *backupContentsUse) keep(names map[string]bool) {
+	use.mu.Lock()
+	defer use.mu.Unlock()
+	use.kept = names
 }
 
 // add keeps a content from being pruned, before it is looked for or copied.
@@ -52,7 +61,7 @@ func (use *backupContentsUse) prune(run func(remove func(name string, remove fun
 	return run(func(name string, remove func() error) error {
 		use.mu.Lock()
 		defer use.mu.Unlock()
-		if use.adding[name] > 0 || use.named[name] {
+		if use.adding[name] > 0 || use.named[name] || use.kept[name] {
 			return nil
 		}
 		return remove()

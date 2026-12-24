@@ -7,9 +7,9 @@
   "toolbar": {
     "today": "Hari ini",
     "previousWeek": "Minggu sebelumnya",
-    "previousMonth": "Bulan Sebelumnya",
-    "nextWeek": "Minggu depan",
-    "nextMonth": "Bulan depan"
+    "previousMonth": "Bulan sebelumnya",
+    "nextWeek": "Minggu berikutnya",
+    "nextMonth": "Bulan berikutnya"
   },
   "gridAriaLabel": "Kalender {{title}}",
   "cell": {
@@ -23,8 +23,8 @@
     "dateDefaultName": "Tanggal"
   },
   "phone": {
-    "previousDay": "Buka hari sebelumnya",
-    "nextDay": "Buka hari berikutnya",
+    "previousDay": "Ke hari sebelumnya",
+    "nextDay": "Ke hari berikutnya",
     "newItem": "Item baru"
   }
 }

@@ -8,14 +8,14 @@ import styles from "./NativePhoneToolbar.module.css";
 // It has no AI or dictation tool: no built-in AI, dictation left to the
 // keyboard's own.
 
-/**
- * A text line's tools, scrolled along: +, Aa, picture, turn into, undo (redo
- * beside it while there is one to redo), comment, "@", delete, then the
- * nesting, ⋯.
- */
-const LINE = ["add", "textStyle", "image", "turn", "undo", "redo", "comment", "mention", "delete", "indent", "outdent", "moveUp", "moveDown", "more"];
-/** A list item's: its nesting first, out before in, and its comment before undo. */
-const LIST = ["outdent", "indent", "moveUp", "moveDown", "add", "textStyle", "image", "turn", "comment", "undo", "redo", "mention", "delete", "more"];
+/** What writes: +, Aa, turn into, picture, "@", undo (redo beside it while there is one to redo), comment. */
+const WRITE = ["add", "textStyle", "turn", "image", "mention", "undo", "redo", "comment"];
+/** Deleting the line, at the end where no thumb lands on it by mistake, and ⋯. */
+const END = ["delete", "more"];
+/** A text line's tools, scrolled along: what writes, what moves it, then the end. */
+const LINE = [...WRITE, "indent", "outdent", "moveUp", "moveDown", ...END];
+/** A list item's: its nesting first, out before in, then as a line's. */
+const LIST = ["outdent", "indent", "moveUp", "moveDown", ...WRITE, ...END];
 /** A page title's: the picture and "@" alone. */
 const TITLE = ["image", "mention"];
 
@@ -44,18 +44,4 @@ export function phoneStripTools(tools: readonly PhoneTool[], at: { title: boolea
     const icon = MARKS[key] ?? tool.icon;
     return [{ ...tool, icon, label: icon ? undefined : tool.label, arrow: false, group: undefined }];
   });
-}
-
-/**
- * The phone's "+" list leads "기본 블록" with text, the four headings, the
- * bulleted, numbered, to-do and toggle lists, page, callout and quote; the rest of a
- * group keeps its usual order after them.
- */
-const ADD_FIRST: readonly string[] = ["paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "bulleted_list_item",
-  "numbered_list_item", "to_do", "toggle", "child_page", "callout", "quote"];
-
-/** A group's blocks in the order the "+" list draws them. */
-export function stripAddOrder<T extends { type?: string }>(items: readonly T[]): T[] {
-  const rank = (item: T) => { const at = ADD_FIRST.indexOf(item.type ?? ""); return at < 0 ? ADD_FIRST.length : at; };
-  return items.map((item, index) => ({ item, index })).sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index).map(({ item }) => item);
 }

@@ -220,7 +220,7 @@
 }
 
 .primary {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 

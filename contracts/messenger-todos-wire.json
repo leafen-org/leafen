@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-todos",
+  "methods": [
+    { "goName": "todosCreate", "tsName": "create", "name": "todos.create", "answer": "TodoAnswer" },
+    { "goName": "todosList", "tsName": "list", "name": "todos.list", "answer": "TodosListAnswer" },
+    { "goName": "todosUpdate", "tsName": "update", "name": "todos.update", "answer": "TodoAnswer" },
+    { "goName": "todosRemove", "tsName": "remove", "name": "todos.remove" }
+  ],
+  "events": [
+    { "goName": "todoChanged", "type": "todo_changed", "record": "TodoChangedEvent" },
+    { "goName": "todoRemoved", "type": "todo_removed", "record": "TodoRemovedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "todoWire",
+      "tsName": "TodoObject",
+      "about": "A to-do as Slack's to-dos API has one: its words, status and times, and\nwhat it is of — a message, a file, a list's item, or words of its own —,\nfields that don't apply left out. A message's carries the message's words\nfor its row, who wrote it and whether it was deleted since (the\nmessenger's own). Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string", "optional": true, "about": "A message's: its conversation." },
+        { "goName": "DateCompleted", "jsonName": "date_completed", "goType": "int64", "tsType": "number", "optional": true, "about": "When it was done, in Unix seconds." },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "DateDue", "jsonName": "date_due", "goType": "int64", "tsType": "number", "optional": true, "about": "When it is due, in Unix seconds; none when it isn't." },
+        { "goName": "DateSnoozedUntil", "jsonName": "date_snoozed_until", "goType": "int64", "tsType": "number", "optional": true, "about": "While it is put off: until when." },
+        { "goName": "FileID", "jsonName": "file_id", "goType": "string", "tsType": "string", "optional": true, "about": "A file's (a canvas's, a list's): its ID." },
+        { "goName": "FileTitle", "jsonName": "file_title", "goType": "*string", "tsType": "string", "optional": true, "about": "A list's item's, a day's in a canvas: the list's or the canvas's title, \"\" too." },
+        { "goName": "FileType", "jsonName": "file_type", "goType": "*string", "tsType": "string", "optional": true, "about": "A file's: its kind (quip for a canvas, list), \"\" too." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "MessageDeleted", "jsonName": "message_deleted", "goType": "bool", "tsType": "boolean", "optional": true, "about": "A message's, when the message was deleted since." },
+        { "goName": "MessageTS", "jsonName": "message_ts", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "MessageUser", "jsonName": "message_user", "goType": "string", "tsType": "string", "optional": true, "about": "A message's: who wrote it." },
+        { "goName": "Permalink", "jsonName": "permalink", "goType": "string", "tsType": "string", "optional": true, "about": "A message's address, where the server's own is known." },
+        { "goName": "RecordID", "jsonName": "record_id", "goType": "string", "tsType": "string", "optional": true, "about": "A list's item's: the item; a day's in a canvas: the day's own mark there." },
+        { "goName": "SourceType", "jsonName": "source_type", "goType": "string", "tsType": "\"manual\" | \"message\" | \"file\" | \"list_record\"" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"pending\" | \"completed\" | \"snoozed\"" },
+        { "goName": "Text", "jsonName": "text", "goType": "*string", "tsType": "string", "optional": true, "about": "A message's: its words, \"\" too." },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "todosListAnswer",
+      "tsName": "TodosListAnswer",
+      "about": "The reader's to-dos of a status, sorted, a page at a time.",
+      "fields": [
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." },
+        { "goName": "Todos", "jsonName": "todos", "goType": "[]todoWire", "tsType": "TodoObject[]" }
+      ]
+    },
+    {
+      "goName": "todoAnswer",
+      "tsName": "TodoAnswer",
+      "about": "A to-do made or changed.",
+      "fields": [
+        { "goName": "Todo", "jsonName": "todo", "goType": "todoWire", "tsType": "TodoObject" }
+      ]
+    },
+    {
+      "goName": "todoChangedEventWire",
+      "tsName": "TodoChangedEvent",
+      "about": "The live line's word, to the person's own devices, that a to-do of\ntheirs was made or changed.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"todo_changed\"" },
+        { "goName": "Todo", "jsonName": "todo", "goType": "todoWire", "tsType": "TodoObject" }
+      ]
+    },
+    {
+      "goName": "todoRemovedEventWire",
+      "tsName": "TodoRemovedEvent",
+      "about": "The live line's word, to the person's own devices, that a to-do of\ntheirs was cleared away.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"todo_removed\"" },
+        { "goName": "TodoID", "jsonName": "todo_id", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

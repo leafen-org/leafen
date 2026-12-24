@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -28,7 +29,7 @@ func (api *API) createFile(response http.ResponseWriter, request *http.Request, 
 	}
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -38,7 +39,7 @@ func (api *API) createFile(response http.ResponseWriter, request *http.Request, 
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerFile(response, request, person, id, http.StatusOK)
@@ -76,6 +77,9 @@ type content struct {
 	// application/octet-stream), read from the name or the first bytes: a
 	// file's new version keeps the file's own type over it.
 	guessed bool
+	// locale is the workbook's this content was worked out in, "" for none;
+	// nil where whoever brings it says nothing of one (workbook_locale.go).
+	locale *string
 }
 
 // insertFile writes a new item from what a client wrote, with its content
@@ -172,26 +176,30 @@ func (api *API) insertFile(ctx context.Context, q querier, person member, wanted
 	if wanted.Description != nil {
 		description = *wanted.Description
 	}
-	var color sql.NullString
+	color := ""
 	if wanted.FolderColorRgb != nil && mimeType == FolderType {
 		kept, ok := folderColor(*wanted.FolderColorRgb)
 		if !ok {
 			return "", invalid("Invalid value for folderColorRgb.")
 		}
-		color = sql.NullString{String: kept, Valid: true}
+		color = kept
 	}
-	properties, err := mergeProperties(sql.NullString{}, wanted.Properties)
-	if err != nil {
-		return "", err
-	}
-	appProperties, err := mergeProperties(sql.NullString{}, wanted.AppProperties)
-	if err != nil {
-		return "", err
-	}
-	// A copy given the properties of the item it copies names nothing new (property_items.go).
+	// A copy starts with the properties of the file it is made of, what the
+	// write gives over them and without one it gives as null, as Google's
+	// files.copy has them: an office workbook's locale goes with it, a
+	// document's linked charts. Those names nothing new (property_items.go).
 	keptProperties, keptAppProperties := sql.NullString{}, sql.NullString{}
-	if wanted.copyOf != nil {
-		keptProperties, keptAppProperties = wanted.copyOf.Properties, wanted.copyOf.AppProperties
+	if of := cmp.Or(wanted.copyOf, wanted.madeOf); of != nil {
+		keptProperties, keptAppProperties = of.Properties, of.AppProperties
+	}
+	wanted.AppProperties = body.localeAmong(wanted.AppProperties, keptAppProperties)
+	properties, err := mergeProperties(keptProperties, wanted.Properties)
+	if err != nil {
+		return "", err
+	}
+	appProperties, err := mergeProperties(keptAppProperties, wanted.AppProperties)
+	if err != nil {
+		return "", err
 	}
 	if err := api.mayName(ctx, q, person, keptProperties, wanted.Properties); err != nil {
 		return "", err
@@ -207,10 +215,10 @@ func (api *API) insertFile(ctx context.Context, q querier, person member, wanted
 	}
 	if _, err := q.ExecContext(ctx, `INSERT INTO files (id, organization_id, drive_id, parent_id, name, name_key, mime_type,
 		description, owner_id, created_time, modified_time, last_modifying_user_id, size, md5_checksum,
-		sha256_checksum, head_revision_id, shortcut_target_id, shortcut_target_type, folder_color_rgb, properties, app_properties, description_lines)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sha256_checksum, head_revision_id, shortcut_target_id, shortcut_target_type, properties, app_properties, description_lines)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, person.organizationID, parent.Drive, parent.ID, name, store.NameKey(name), mimeType, description, ownerIn(parent, person), created,
-		modified, person.UserID, size, md5, sha, revision, target, targetType, color, properties, appProperties, wanted.formatted); err != nil {
+		modified, person.UserID, size, md5, sha, revision, target, targetType, properties, appProperties, wanted.formatted); err != nil {
 		return "", err
 	}
 	if body != nil {
@@ -230,7 +238,7 @@ func (api *API) insertFile(ctx context.Context, q querier, person member, wanted
 	if err := keepState(ctx, q, id, person.UserID, "modified_by_me_time", modified); err != nil {
 		return "", err
 	}
-	// Whoever makes, uploads or copies a file has it as one they viewed then, as the original counts it.
+	// Whoever makes, uploads or copies a file has it as one they viewed then.
 	if !wanted.carried && !wanted.unseen {
 		viewed := now
 		if wanted.ViewedByMeTime != nil {
@@ -252,13 +260,25 @@ func (api *API) insertFile(ctx context.Context, q querier, person member, wanted
 			return "", err
 		}
 	}
+	if color != "" {
+		if err := keepState(ctx, q, id, person.UserID, "folder_color_rgb", color); err != nil {
+			return "", err
+		}
+	}
+	if person.run != nil {
+		if err := putInPlace(ctx, q, person.run, id, wanted.waits); err != nil {
+			return "", err
+		}
+	}
 	made := &file{ID: id, Name: name, MimeType: mimeType, Parent: sql.NullString{String: parent.ID, Valid: true}, Drive: parent.Drive}
 	how := map[string]any{"new": map[string]any{}}
 	if body != nil {
 		how = map[string]any{"upload": map[string]any{}}
 	}
 	if wanted.copyOf != nil {
-		how = map[string]any{"copy": map[string]any{"originalObject": driveItemRef(wanted.copyOf.ID, wanted.copyOf.Name)}}
+		if !wanted.copyOf.ofApp {
+			how = map[string]any{"copy": map[string]any{"originalObject": driveItemRef(wanted.copyOf.ID, wanted.copyOf.Name)}}
+		}
 		if err := writeLog(ctx, q, happened(person, wanted.copyOf, "source_copy", map[string]any{"new_value": name})); err != nil {
 			return "", err
 		}
@@ -286,16 +306,19 @@ func ownerIn(parent *file, person member) any {
 
 // insertRevision keeps a version of an item's content, with the name it came
 // under as every file name is kept (filenames.Kept): a version's download
-// goes by it.
+// goes by it. It has the locale the file has now (applyUpdate).
 func insertRevision(ctx context.Context, q querier, id, fileID string, person member, mimeType string, body *content, modified string) error {
 	ref, err := recordContent(ctx, q, body)
 	if err != nil {
 		return err
 	}
 	_, err = q.ExecContext(ctx, `INSERT INTO revisions (id, file_id, modified_time, last_modifying_user_id,
-		mime_type, size, md5_checksum, sha256_checksum, sha1_checksum, original_filename, blob, received_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, fileID, modified, person.UserID, mimeType, body.size, body.md5, body.sha256, nullIfEmpty(body.sha1), nullIfEmpty(filenames.Kept(body.originalName)), ref, Now())
+		mime_type, size, md5_checksum, sha256_checksum, sha1_checksum, original_filename, blob, received_time, locale) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+localeOfFile+`)`,
+		id, fileID, modified, person.UserID, mimeType, body.size, body.md5, body.sha256, nullIfEmpty(body.sha1), nullIfEmpty(filenames.Kept(body.originalName)), ref, Now(), fileID)
 	if err != nil {
+		return err
+	}
+	if err := wantParts(ctx, q, fileID, mimeType); err != nil {
 		return err
 	}
 	return wantMedia(ctx, q, ref, mimeType)
@@ -338,7 +361,7 @@ func (api *API) answerFile(response http.ResponseWriter, request *http.Request, 
 		err = api.addAccess(request.Context(), person, fields, "", []*file{item}, []*fileWire{resource})
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFieldsStatus(response, status, fields, resource)

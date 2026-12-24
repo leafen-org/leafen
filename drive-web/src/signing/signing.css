@@ -1,18 +1,27 @@
 /* Signing a PDF: the band over it, the fields on its pages, the panels beside it, and the page it is signed on. */
-.sign-band { display: flex; flex: none; align-items: center; gap: 12px; height: 48px; padding: 0 16px; background: var(--sign-band); color: var(--sign-band-ink); font-size: 14px; }
+.sign-band {
+  display: flex; flex: none; align-items: center; gap: 24px; height: 48px; padding-block: 0; padding-inline: 16px 12px;
+  background: var(--sign-band); color: var(--sign-band-ink); font-size: 14px;
+}
 .sign-band.completed { background: var(--sign-done); }
 .sign-band.declined, .sign-band.canceled { background: var(--sign-off); }
-.sign-band-said { flex: 1; overflow: hidden; min-width: 0; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
-.sign-band > button { flex: none; height: 32px; padding: 0 12px; border-radius: 16px; color: inherit; font-weight: 500; }
+.sign-band-said { flex: 1; overflow: hidden; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.sign-band > .icon + .sign-band-said { margin-inline-start: -8px; }
+.sign-band > button { flex: none; height: 32px; padding: 0 16px; border-radius: 16px; color: inherit; font-weight: 500; }
+.sign-band > .sign-band-main, .preview.signing .sign-band > button { padding: 0 14px; }
 .sign-band > button:hover { background: var(--shade-15); }
 .sign-band > .sign-band-main { background: var(--sign-band-ink); color: var(--sign-band); }
 .sign-band > .sign-band-main:hover { background: var(--sign-band-ink); filter: brightness(1.15); }
-.sign-band > .sign-band-main.soft { background: var(--shade-15); color: inherit; }
+.sign-band > .sign-band-main.soft { background: var(--sign-ask); color: var(--sign-ask-ink); }
 .sign-save { height: 40px; padding: 0 24px; border-radius: 20px; background: var(--sign-go); color: var(--sign-go-ink); font-weight: 500; }
 
 /* The panes beside the pages are over their fields where a narrow window lays them on the pages. */
 .preview:has(.sign-layer) .pv-side { z-index: 5; }
 .sign-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* What is put on a page stands as the page does and the signed PDF has it, from its left in every language; what is asked of a field reads as the screen. */
+.sign-layer { direction: ltr; }
+:root[dir="rtl"] .sign-of { direction: rtl; }
+.fill-field > input { text-align: left; } /* physical: where the signed PDF writes it */
 .sign-field {
   position: absolute; display: flex; align-items: center; gap: 6px; padding: 0 6px; color: var(--signed-ink); pointer-events: auto; cursor: move; touch-action: none; overflow: visible;
 }
@@ -22,144 +31,226 @@
 .sign-field.shown.signed { padding: 0 2%; }
 .sign-field.ghost { position: fixed; z-index: 60; opacity: 0.85; pointer-events: none; }
 .sign-field-label { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.sign-edge { position: absolute; width: 10px; height: 10px; margin: -5px; background: var(--accent); touch-action: none; }
-.sign-edge.nw { left: 0; top: 0; cursor: nwse-resize; }
-.sign-edge.n { left: 50%; top: 0; cursor: ns-resize; }
-.sign-edge.ne { left: 100%; top: 0; cursor: nesw-resize; }
-.sign-edge.e { left: 100%; top: 50%; cursor: ew-resize; }
-.sign-edge.se { left: 100%; top: 100%; cursor: nwse-resize; }
-.sign-edge.s { left: 50%; top: 100%; cursor: ns-resize; }
-.sign-edge.sw { left: 0; top: 100%; cursor: nesw-resize; }
-.sign-edge.w { left: 0; top: 50%; cursor: ew-resize; }
+.sign-edge { position: absolute; width: 8px; height: 8px; margin: -4px; background: var(--accent); touch-action: none; }
+.sign-edge.nw { left: 0; top: 0; cursor: nwse-resize; } /* physical: the page's own side */
+.sign-edge.n { left: 50%; top: 0; cursor: ns-resize; } /* physical: the page's own side */
+.sign-edge.ne { left: 100%; top: 0; cursor: nesw-resize; } /* physical: the page's own side */
+.sign-edge.e { left: 100%; top: 50%; cursor: ew-resize; } /* physical: the page's own side */
+.sign-edge.se { left: 100%; top: 100%; cursor: nwse-resize; } /* physical: the page's own side */
+.sign-edge.s { left: 50%; top: 100%; cursor: ns-resize; } /* physical: the page's own side */
+.sign-edge.sw { left: 0; top: 100%; cursor: nesw-resize; } /* physical: the page's own side */
+.sign-edge.w { left: 0; top: 50%; cursor: ew-resize; } /* physical: the page's own side */
 .sign-of {
-  position: absolute; top: calc(100% + 10px); left: -1px; z-index: 4; display: grid; gap: 10px; width: 320px; padding: 16px; border-radius: 12px; background: var(--panel); color: var(--text);
+  left: 0; /* physical: on the page's own side, away from the panel at the left of a screen read from the right */
+  position: absolute; top: calc(100% + 13px); z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr); width: 322px; padding: 20px 0 12px; border-radius: 12px;
+  background: var(--tile); color: var(--text);
   box-shadow: 0 2px 6px var(--shade-28); cursor: default; font-size: 14px;
 }
-.sign-of-title { font-size: 12px; }
-.sign-remove { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-radius: 4px; text-align: start; }
-.sign-remove:hover { background: var(--hover); }
-.sign-text-of { display: flex; gap: 8px; }
-.sign-text-of .text-field { flex: 1; min-width: 0; }
-.sign-size { display: inline-flex; flex: none; align-items: center; gap: 4px; }
-.sign-size button { width: 28px; height: 28px; border-radius: 4px; }
+.sign-of.end { left: auto; right: 0; } /* physical: the page's own side, as above */
+.sign-of > :not(.sign-does) { margin-inline: 20px; }
+.sign-of > .sign-of-title { margin-bottom: 12px; font-size: 11px; line-height: 14px; }
+.sign-of .pick-button.boxed { height: 48px; padding-inline-start: 12px; border-color: var(--field-line, var(--line)); border-radius: 4px; }
+/* What it does, under a line across it: rows of 36, their words 54 in. */
+.sign-does { display: grid; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--field-line, var(--line)); font-size: 16px; }
+.sign-does > button { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 20px; color: inherit; text-align: start; }
+.sign-does > button:hover { background: var(--hover); }
+.sign-text-of { display: flex; gap: 8px; margin-block: 20px; }
+.sign-text-of .text-field { flex: none; width: 170px; height: 38px; }
+/* The size between its − and +, one box of three. */
+.sign-size { display: inline-flex; flex: none; }
+.sign-size button { width: 32px; height: 36px; border: 1px solid var(--field-line, var(--line)); }
+.sign-size button:first-child { border-start-start-radius: 4px; border-end-start-radius: 4px; }
+.sign-size button:last-child { border-start-end-radius: 4px; border-end-end-radius: 4px; }
 .sign-size button:hover:not(:disabled) { background: var(--hover); }
-.sign-size input { width: 40px; height: 36px; border: 1px solid var(--field-line, var(--line)); border-radius: 4px; background: none; color: inherit; text-align: center; }
-.signer-name { display: inline-flex; min-width: 0; align-items: center; gap: 12px; }
+.sign-size input { width: 48px; height: 36px; border: 1px solid var(--field-line, var(--line)); border-inline-width: 0; background: none; color: inherit; text-align: center; }
+.signer-name { display: inline-flex; min-width: 0; align-items: center; gap: 8px; }
 .signer-name > i { flex: none; width: 20px; height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--shade-15); }
 .signer-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .signed-words { display: block; max-width: none; font-family: "Noto Sans KR", sans-serif; line-height: 1.2; white-space: nowrap; }
 .signed-drawing { width: 100%; height: 100%; fill: none; stroke: var(--signed-ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* The panel fields are put from, as the original's: 322 wide at the window's end, its title 16 at 500, each group's
-   name 11, the fields' words 14 at 500, and a request that can't be made yet in the ink at 38% on 12%. */
+/* The panel fields are put from: 322 wide at the window's end, round at its top, its title 16 at 500, each group's name 11, the
+   fields' words 14 at 500, and a request that can't be made yet a button that is off. The tools beside it end 16 before it. */
 .pv-side:has(> .sign-panel:not(.details)) { width: 322px; margin-inline-end: 0; margin-block-end: 0; }
-.sign-panel { display: flex; flex-direction: column; width: 322px; height: 100%; overflow: auto; background: var(--preview-tool); color: var(--preview-ink); font-size: 14px; }
-.sign-panel > header { display: flex; align-items: center; gap: 8px; padding: 16px 8px 16px 20px; border-bottom: 1px solid var(--preview-line); }
+@media (min-width: 701px) { .preview.with-details:has(.sign-panel:not(.details)) .pv-tools { margin-inline-end: 338px; } }
+.sign-panel { display: flex; flex-direction: column; width: 322px; height: 100%; overflow: auto; background: var(--tile); color: var(--preview-ink); font-size: 14px; }
+.sign-panel > header { display: flex; align-items: center; gap: 8px; padding-block: 16px; padding-inline: 20px 8px; border-bottom: 1px solid var(--line); }
 .sign-panel > header h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 400; }
-.sign-panel > section { display: grid; gap: 8px; padding: 16px; border-bottom: 1px solid var(--preview-line); }
-.sign-panel > section:last-child { border-bottom: 0; }
+.sign-panel > section { display: grid; gap: 8px; padding: 16px; border-bottom: 1px solid var(--line); }
 .sign-panel h3 { margin: 8px 0 4px; font-size: 12px; font-weight: 500; }
 .sign-panel h3:first-child { margin-top: 0; }
-/* Its words where the original's are: the title 19 under the panel's top, a group's name 15 under its line and 1 over
-   what it names, the signer picked 36 under the first name and its words 8 in, the groups 24 apart. */
-.sign-panel:not(.details) > header { padding: 13px 8px 12px 24px; }
+/* Where its words stand: the title 19 under the panel's top and its close 14 from the end, a group's name 16 under its line and
+   22 over what it names, a name's letters a little apart, the groups 24 apart. */
+.sign-panel:not(.details) { border-start-start-radius: 16px; border-start-end-radius: 16px; }
+.sign-panel:not(.details) > header { padding-block: 9px 8px; padding-inline: 24px 14px; }
 .sign-panel:not(.details) > header h2 { font-weight: 500; }
+.sign-panel:not(.details) > header .icon-button { width: 40px; height: 40px; }
 .sign-panel:not(.details) > section { padding-inline: 17px; }
-.sign-panel:not(.details) > section:first-of-type { padding-bottom: 23px; }
-.sign-panel:not(.details) h3 { margin: 15px 0 1px; font-size: 11px; font-weight: 400; }
+.sign-panel:not(.details) > section:first-of-type { padding-bottom: 22px; }
+.sign-panel:not(.details) h3 { margin: 16px 0 0; font-size: 11px; line-height: 14px; font-weight: 400; letter-spacing: 0.8px; }
 .sign-panel:not(.details) h3:first-child { margin-top: 0; }
-.sign-panel:not(.details) > section:first-of-type > h3 { margin-bottom: -1px; }
-.sign-panel:not(.details) .pick-button.boxed { padding-inline-start: 8px; }
-.sign-panel .pick-button.boxed { width: 100%; height: 48px; border-color: var(--preview-line); color: inherit; }
+.sign-panel .pick-button.boxed { width: calc(100% - 6px); height: 48px; padding-inline: 12px 29px; border-color: var(--line); color: inherit; }
 .sign-pill {
-  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 1px solid var(--preview-line); border-radius: 18px;
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 18px;
   font-weight: 500; text-align: start; cursor: grab; touch-action: none;
 }
 .sign-pill:hover { background: var(--preview-hover); }
+/* The field put last says which it was: it keeps the keyboard, and its ring with a press too. */
+.sign-pill:focus { outline: 3px solid var(--preview-focus); outline-offset: -2px; }
 .sign-grip { width: 10px; height: 16px; background: radial-gradient(circle, currentcolor 1.4px, transparent 1.6px) 0 0 / 5px 5.4px; }
 .sign-panel > footer { display: grid; gap: 12px; justify-items: center; padding: 20px 16px; }
-.sign-panel > footer .share-pill { min-width: 174px; }
-.sign-panel > footer .share-pill:disabled {
-  background: color-mix(in srgb, var(--preview-ink) 12%, transparent); color: color-mix(in srgb, var(--preview-ink) 38%, transparent);
-}
-.sign-panel.details .muted { color: inherit; opacity: 0.75; font-size: 12px; }
-.sign-state { margin: 0 0 8px; padding-bottom: 16px; border-bottom: 1px solid var(--preview-line); font-size: 20px; }
-.sign-panel blockquote { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: var(--preview-hover); overflow-wrap: anywhere; white-space: pre-wrap; }
-.sign-person { display: flex; align-items: center; gap: 12px; }
-.sign-person .grow, .sign-log .grow { display: grid; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
+.sign-panel > footer .share-pill { min-width: 180px; height: 42px; border-radius: 21px; }
+/* How a request stands: the pane 328 across, its title over a line 66 down, the state in 22 over another, then who signs and what was
+   done, each with a face of 32. */
+.pv-side .sign-panel.details { gap: 0; width: 100%; padding: 0; }
+.sign-panel.details > header { height: 67px; padding-block: 0; padding-inline: 19px 17px; }
+.sign-panel.details > header h2 { margin-inline-start: 12px; font-weight: 500; line-height: 24px; }
+.sign-panel.details > section { gap: 0; border-bottom: 0; padding-block: 0 16px; padding-inline: 15px 23px; }
+.sign-panel.details h3 { margin: 44px 0 16px; font-size: 11px; line-height: 16px; }
+.sign-panel.details .sign-state + h3, .sign-panel.details blockquote + h3 { margin-top: 26px; }
+.sign-panel.details .muted { color: var(--muted); font-size: 12px; line-height: 16px; }
+.sign-state { margin: 0; padding-block: 16px 14px; padding-inline: 5px; border-bottom: 1px solid var(--line); font-size: 22px; line-height: 28px; }
+.sign-panel blockquote { margin: 16px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--preview-hover); overflow-wrap: anywhere; white-space: pre-wrap; }
+.sign-person { display: flex; align-items: flex-start; gap: 16px; }
+.sign-person + .sign-person { margin-top: 16px; }
+.sign-person .grow, .sign-log .grow { display: grid; min-width: 0; line-height: 20px; overflow-wrap: anywhere; }
+.sign-person .grow > :first-child { font-weight: 500; }
+.sign-person > .sign-more { margin-block: 4px 0; margin-inline-end: -4px; }
+.pick-button.sign-more { justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
 .sign-more .pick-caret { display: none; }
 .sign-log { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .sign-log li { display: flex; gap: 14px; line-height: 20px; }
 .sign-log b { font-weight: 500; }
 .sign-step { display: inline-flex; flex: none; justify-content: center; width: 32px; }
 
-/* The window signatures are asked in is an approval's (files/approvals.css): each signer's name beside who they are, the trail's language a field. */
-.share-field.sign-name-field { flex: none; min-height: 54px; }
-.sign-who { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 18px; }
-.dialog-approval .sign-who + .approval-must { margin-top: 10px; }
-.share-field.share-message + .share-field.sign-language { flex: none; min-height: 54px; margin: 15px 0 0; }
-.sign-language .pick-button { justify-content: space-between; width: 100%; height: 52px; padding: 0 18px 0 16px; border-radius: 4px; font-size: 16px; font-weight: 400; }
-.sign-remind { display: flex; align-items: center; gap: 14px; min-height: 58px; font-size: 16px; cursor: pointer; }
-.sign-remind > span { display: inline-flex; margin-left: -8px; }
+/* The window signatures are asked in is an approval's (files/approvals.css), a little roomier: each signer's name beside who they
+   are, the trail's language a field, the note in round corners. */
+.dialog.dialog-approval:has(> .dialog-body > .sign-who) { padding-block-start: 24px; }
+.dialog-approval:has(> .dialog-body > .sign-who) > .dialog-title { line-height: 28px; }
+.dialog-approval:has(> .dialog-body > .sign-who) > .dialog-body { padding-top: 21px; }
+.dialog-approval:has(> .dialog-body > .sign-who) > .dialog-actions { gap: 8px; margin-top: 33px; }
+.dialog-approval > .dialog-body:has(> .sign-who) .share-field:is(.filled, :focus-within) > .share-field-label { inset-inline-start: 10px; }
+.share-field.sign-name-field { flex: none; min-height: 56px; }
+.sign-who { display: grid; grid-template-columns: 119px minmax(0, 1fr); gap: 16px; align-items: center; margin-block-start: 19px; margin-inline: 10px; }
+.dialog-approval .sign-who + .approval-must { margin-top: 12px; }
+.sign-who ~ .share-message .share-field-label { inset-inline-start: 15px; }
+.sign-who ~ .share-message:not(:focus-within, .filled) .share-field-label { top: 20px; }
+.sign-who ~ .share-message textarea { padding-block-start: 8px; }
+.share-field.share-message + .share-field.sign-language { flex: none; min-height: 56px; margin: 15px 0 0; }
+.sign-language .pick-button { justify-content: space-between; width: 100%; height: 54px; padding-block: 0; padding-inline: 15px 18px; border-radius: 4px; font-size: 16px; font-weight: 400; }
+.sign-remind { display: flex; align-items: center; gap: 16px; min-height: 59px; padding-block-start: 3px; color: var(--muted); font-size: 16px; line-height: 20px; cursor: pointer; }
+.sign-remind > span { display: inline-flex; margin-inline-start: -12px; color: var(--text); }
 .sign-remind input[role="switch"] { appearance: none; position: relative; flex: none; width: 32px; height: 20px; margin: 0; border: 2px solid var(--outline); border-radius: 10px; cursor: pointer; }
-.sign-remind input[role="switch"]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.sign-remind input[role="switch"]::before { content: ""; position: absolute; inset-inline-start: 3px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
 .sign-remind input[role="switch"]:checked { border-color: var(--accent); background: var(--accent); }
-.sign-remind input[role="switch"]:checked::before { left: 14px; top: 2px; width: 12px; height: 12px; background: var(--on-accent); }
-.dialog-approval > .dialog-body > .approval-note:last-of-type { margin-top: 0; }
+.sign-remind input[role="switch"]:checked::before { inset-inline-start: 14px; top: 2px; width: 12px; height: 12px; background: var(--on-accent); }
+.dialog-approval > .dialog-body > .sign-remind ~ .approval-note { gap: 8px; margin-top: 0; padding-inline-start: 14px; border-radius: 16px; }
 .dialog.dialog-signers { gap: 0; width: min(503px, calc(100vw - 32px)); padding: 20px 24px 16px; border-radius: 8px; }
 .dialog-signers > .dialog-title { font-size: 22px; line-height: 32px; }
 .dialog-signers > .dialog-body { gap: 0; padding-top: 14px; }
 .dialog-signers > .dialog-actions { align-items: center; gap: 16px; }
-.sign-asked { display: grid; gap: 8px; justify-items: start; }
-.sign-asked .outline-button { display: inline-flex; max-width: 100%; align-items: center; gap: 8px; overflow-wrap: anywhere; text-align: start; }
-.sign-asked .outline-button + .outline-button { margin-left: 24px; }
+.sign-sending { display: grid; place-items: center; outline: none; }
+/* What says it went: 486 across, the folder's name in a box, its PDF's under it on a branch, and under a line who sees it there. */
+.dialog.dialog-asked { gap: 0; width: min(486px, calc(100vw - 32px)); padding-block: 24px 18px; padding-inline: 24px 18px; border-radius: 8px; background: var(--tile); }
+.dialog-asked > .dialog-title { font-size: 22px; line-height: 28px; }
+.dialog-asked > .dialog-body { gap: 0; margin-inline-end: 6px; padding-top: 36px; color: var(--muted); line-height: 20px; }
+.dialog-asked > .dialog-body > p { margin: 0; }
+.sign-asked { display: grid; gap: 10px; justify-items: start; margin-top: 10px; }
+.sign-place {
+  position: relative; display: inline-flex; max-width: 100%; min-height: 36px; align-items: center; gap: 8px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px;
+  color: var(--muted); line-height: 16px; text-align: start; overflow-wrap: anywhere;
+}
+.sign-place > span { min-width: 0; }
+.sign-place:hover { background: var(--hover); }
+.sign-place + .sign-place { max-width: calc(100% - 25px); margin-inline-start: 25px; }
+.sign-place + .sign-place::before {
+  content: ""; position: absolute; inset-inline-start: -14px; top: -1px; width: 8px; height: 10px; border-block-end: 1px solid var(--line); border-inline-start: 1px solid var(--line);
+}
+.dialog-asked > .dialog-body > .sign-seen { margin-top: 24px; padding-top: 13px; border-top: 1px solid var(--outline); font-size: 12px; line-height: 16px; }
+.dialog-asked > .dialog-actions { margin-top: 24px; }
+.dialog-asked > .dialog-actions .pill-button { height: 36px; min-width: 72px; }
 .signer-labels { display: grid; gap: 12px; margin: 16px 0 8px; }
 .signer-label { display: grid; grid-template-columns: 20px minmax(0, 160px) 40px; gap: 12px; align-items: center; }
 .signer-label > i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--shade-15); }
 .signer-label input[aria-invalid="true"] { border-color: var(--danger); }
 
-.sign-ways { margin-bottom: 12px; }
-.sign-pad-title { margin: 0 0 8px; font-size: 12px; }
+/* The window a signature is taken in: 570 across, its close at the top's end, where the keyboard starts, and the signature shown
+   as light words on the window's own dark ground. */
+.dialog.dialog-adopt { position: relative; gap: 0; width: min(570px, calc(100vw - 32px)); padding: 24px; }
+.dialog-adopt > .dialog-title { padding-inline-end: 40px; font-size: 22px; line-height: 28px; }
+.dialog-adopt > .dialog-title > .icon-button { position: absolute; top: 18px; inset-inline-end: 18px; width: 40px; height: 40px; color: var(--text); }
+.dialog-adopt > .dialog-title > .icon-button:focus { outline: 3px solid var(--tab-on-ink); outline-offset: 2px; }
+.dialog-adopt > .dialog-body { gap: 0; margin: 0 -2px; padding: 4px 2px 2px; }
+.adopt-lead { margin: 0; color: var(--outline); line-height: 20px; font-weight: 500; }
+.adopt-name { display: grid; margin-top: 27px; font-size: 12px; line-height: 16px; }
+.adopt-name .text-field { height: 56px; padding: 0 15px; border-radius: 4px; font-size: 16px; }
+.dialog-adopt .sign-ways { gap: 0; margin: 24px 0 13px; border-bottom: 1px solid var(--line); }
+.dialog-adopt .sign-ways .tab { position: relative; height: 47px; padding: 0 16px; border: 0; font-weight: 500; }
+.dialog-adopt .sign-ways .tab.selected::after { content: ""; position: absolute; inset-inline: 18px; inset-block-end: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+.sign-pad-title { margin: 0 0 8px; font-size: 12px; line-height: 16px; }
 .sign-pad {
-  display: flex; width: 100%; height: 152px; align-items: center; border: 1px solid var(--field-line, var(--line)); border-radius: 4px;
-  background: var(--paper); color: var(--signed-ink); overflow: hidden;
+  --signed-ink: var(--muted);
+  display: flex; flex: none; box-sizing: border-box; width: 100%; height: 154px; align-items: center; border: 1px solid var(--outline); border-radius: 4px; color: var(--signed-ink); overflow: hidden;
 }
 .sign-pad .signed-words { margin: 0 auto; }
 .sign-pad.drawing { display: block; cursor: crosshair; fill: none; stroke: var(--signed-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; touch-action: none; }
 .sign-clear { align-self: start; justify-self: start; margin-top: 4px; }
-.sign-progress { margin: 12px 0 0; }
-.sign-consent { margin: 16px 0 0; font-size: 12px; line-height: 1.5; }
+.sign-consent { margin: 24px 0 0; color: var(--muted); font-size: 12px; line-height: 16px; }
+.dialog-adopt > .dialog-actions { gap: 16px; margin-top: 60px; }
+.dialog-adopt > .dialog-actions .pill-button { font-weight: 500; }
 
-.sign-head { display: flex; flex: none; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: var(--preview-tool); }
-.sign-head h1 { overflow: hidden; margin: 0; font-size: 16px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+/* Where it is signed: the pages in the middle of the window, their top under the head. */
+.preview.signing { --start: 0px; --side: 0px; }
+.preview.signing .pv-stage { scrollbar-gutter: stable both-edges; }
+.preview.signing .pv-stage > .pv-ground { padding-block: 0 64px; padding-inline: 0; }
+/* The tag beside them keeps its room, and the details stand beside the pages alone, the bar at their foot with them. */
+@media (min-width: 1041px) { .preview.signing .pv-stage > .pv-ground { grid-template-columns: minmax(100px, 1fr) auto 1fr; min-width: min-content; } }
+@media (min-width: 701px) {
+  .preview.signing .pv-side { margin-block-start: 0; }
+  .preview.signing.with-details .sign-pages { margin-inline-start: -172px; }
+}
+.sign-head { display: flex; flex: none; align-items: center; gap: 8px; height: 64px; padding-block: 0; padding-inline: 24px 18px; background: var(--preview-tool); }
+.sign-head h1 { overflow: hidden; margin: 0; color: var(--muted); font-size: 16px; line-height: 24px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.preview :is(.sign-head, .sign-pages) > .icon-button { width: 40px; height: 40px; }
+.sign-head > .icon-button { margin-inline-end: 8px; }
+.sign-locked { display: inline-flex; flex: none; margin-inline-start: 18px; }
 .sign-layer.filling { pointer-events: none; }
 .fill-field { position: absolute; color: var(--signed-ink); pointer-events: auto; }
 .fill-field > button {
   display: flex; width: 100%; height: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8%;
-  border: 1px solid var(--accent); border-radius: 4px; background: var(--sign-ask); color: var(--sign-ask-ink); font-weight: 700; overflow: hidden;
+  border: 1px solid var(--sign-ask-ink); border-radius: 4px; background: var(--sign-ask); color: var(--sign-ask-ink); font-weight: 700; overflow: hidden;
   white-space: nowrap;
 }
 .fill-field.filled > button { padding: 0 2%; border-color: transparent; background: none; color: inherit; font-weight: 400; }
 .fill-field.filled > button:hover, .fill-field.filled > button:focus-visible { border-color: var(--accent); }
 .fill-field > input { width: 100%; height: 100%; padding: 0 4px; border: 1px solid var(--accent); border-radius: 4px; background: var(--paper); color: inherit; }
 .fill-field.filled > input:not(:focus) { border-color: transparent; background: none; }
-.fill-field.at > button, .fill-field.at > input { box-shadow: 0 0 0 2px var(--accent); }
+.fill-field.at > button, .fill-field.at > input { outline: 0; box-shadow: 0 0 0 2px var(--sign-ask-ink); }
+/* The tag that leads through the fields: beside the pages, in the same place of the window till it is pressed, then by the field it is at. */
 .sign-tag {
-  position: absolute; display: grid; min-width: 100px; height: 40px; place-items: center; padding: 0 12px; border-radius: 4px 0 0 4px;
-  background: var(--sign-go); color: var(--sign-go-ink); transform: translate(-100%, -50%); pointer-events: auto; transition: top 0.2s;
+  position: sticky; top: 169px; display: grid; min-width: 100px; height: 40px; place-items: center; padding: 0 12px; border-radius: 4px 0 0 4px; /* physical: the page's own side */
+  background: var(--sign-go); color: var(--sign-go-ink); font-weight: 500; transform: translateX(-100%); pointer-events: auto;
 }
-.sign-tag.going { background: var(--sign-off); color: var(--signed-ink); }
-.sign-tag.going::after { position: absolute; left: 100%; border: 20px solid transparent; border-left: 14px solid var(--sign-off); border-right: 0; content: ""; }
+.sign-tag.going { position: absolute; background: var(--sign-off); color: var(--signed-ink); transform: translate(-100%, -50%); transition: top 0.2s; }
+.sign-tag.going::after { position: absolute; left: 100%; border: 20px solid transparent; border-left: 14px solid var(--sign-off); border-right: 0; content: ""; } /* physical: the page's own side */
 .sign-pages {
-  white-space: nowrap;
-  position: absolute; bottom: 16px; left: 50%; z-index: 4; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px;
-  border-radius: 22px; background: var(--preview-tool); transform: translateX(-50%);
+  position: absolute; bottom: 16px; left: 50%; z-index: 4; display: flex; align-items: center; height: 44px; padding: 0 2px; /* physical: centred on its own box in either direction */
+  border-radius: 22px; background: var(--preview-step); white-space: nowrap; transform: translateX(-50%); transition: opacity 0.1s;
 }
-@media (max-width: 1040px) { .sign-tag { left: 0; padding: 0 6px; min-width: 0; transform: translate(0, 75%); } .sign-tag.going::after { display: none; } }
+.sign-pages:not(.shown, :hover, :has(:focus-visible)) { opacity: 0; pointer-events: none; }
+@media (hover: none) { .sign-pages:not(.shown, :hover, :has(:focus-visible)) { opacity: 1; pointer-events: auto; } }
+.sign-page-of { display: inline-flex; align-items: center; gap: 8px; padding-inline: 14px; }
+.sign-page-of input { width: 35px; height: 20px; padding: 0; border: 0; border-radius: 0; background: var(--preview-dim); text-align: center; }
+@media (max-width: 1040px) {
+  .sign-tag { margin: 0 !important; padding: 0 6px; min-width: 0; border-radius: 0 4px 4px 0; transform: none; } /* physical: the page's own side */
+  .sign-tag.going { left: 0; border-radius: 4px 0 0 4px; transform: translate(0, 75%); } /* physical: the page's own side */
+  .sign-tag.going::after { display: none; }
+}
 @media (max-width: 600px) {
   .sign-band { gap: 4px; padding: 0 8px; }
   .sign-band-said { font-size: 14px; }
-  .sign-band > button { padding: 0 10px; }
+  .sign-band > button, .preview.signing .sign-band > button { padding: 0 10px; }
+  .sign-band > .icon + .sign-band-said { margin-inline-start: 0; }
   .sign-head { height: 48px; padding: 0 12px; }
 }

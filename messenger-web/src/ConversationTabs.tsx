@@ -1,37 +1,37 @@
-// The tabs under a conversation's header, as Slack's: its messages, its
-// canvases — the first made in "캔버스 추가", its place then the canvas's tab
-// — and lists, its folders of files and links, its pins, its files and links,
-// and + for another: Slack's "파일" (a canvas or a list, there already or new),
-// "링크", "워크플로" (its "워크플로 추가" window), "폴더", a channel's "채널에
-// 템플릿 추가" (channelTemplates) and "탭 편집" (the details' tabs). A right-click on its messages, a canvas or a list opens that
-// tab in the split view (splitView.ts), but from the split view itself.
+// The tabs under a conversation's header: its messages, its canvases — the
+// first made in "캔버스 추가", its place then the canvas's tab — and lists, its
+// folders of files and links, its pins, its files and links, and + for another
+// (useTabAdding.tsx) and "탭 편집" (the details' tabs). A right-click on its
+// messages, a canvas or a list opens that tab in the split view (splitView.ts),
+// but from the split view itself.
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 
-import { act, acted } from "./act";
-import { useAgentViews, viewWords } from "./AgentViews";
+import { act } from "./act";
+import { useAgentViews, useReplacedView, viewMark, viewPlace, viewWords } from "./AgentViews";
+import { useChannelLocked } from "./channelMark";
 import { EmojiWords } from "./EmojiFace";
-import { GivenPick } from "./GivenPick";
-import { CanvasTemplates } from "./TemplateGallery";
 import * as I from "./icons";
 import { FolderNameWindow, LinkWindow } from "./FolderWindows";
 import { FolderFilePick } from "./FolderFilePick";
 import { FolderTabRemove } from "./FolderTabRemove";
 import type { FrameProps } from "./Frame";
 import { broadcast, useLive } from "./liveBus";
-import { useNameRules } from "./quick";
 import { Submenu, SubmenuRow } from "./Submenu";
-import { tabRows } from "./tabOrder";
+import { MenuParts } from "./MenuParts";
+import { addsBefore, tabRows } from "./tabOrder";
+import { TabNameWindow } from "./TabNameWindow";
 import { AtPointer } from "./Under";
 import { folderNamed, type Folder } from "./useFolders";
 import { openInSplit, type SplitView } from "./splitView";
 import { useTypedTitle } from "./canvas/typedTitle";
+import { TabAddLines, useTabAdding } from "./useTabAdding";
+import { useTabRemove } from "./useTabRemove";
 import { useTabs, type Tab } from "./useTabs";
 import type { Words } from "./words";
 import { useChannelWorkflowCount } from "./workflow/ChannelWorkflows";
-import { ChannelWorkflowAdd } from "./workflow/ChannelWorkflowAdd";
-import { mayShare } from "./askShare";
-import { useChannelRules } from "./channelRules";
-import { useFrontline, useGuest } from "./guest";
+import { acts, useChannelRules } from "./channelRules";
+import { useFrontline } from "./guest";
 import { Under } from "./Under";
 
 export function ConversationTabs(props: {
@@ -58,8 +58,14 @@ export function ConversationTabs(props: {
   const { t, channel, archived, view, onView } = props;
   const kept = useTabs(channel);
   const agentViews = useAgentViews(props.coded ? channel : undefined);
+  useReplacedView(agentViews, view, onView);
+  // One opened from the line that said it was added; one since taken away says so where it would be.
+  useLive((event) => {
+    if (event.type !== "open_agent_view" || event.channel !== channel) return;
+    const added = agentViews.find((one) => one.view_id === event.view);
+    props.onView?.(added ? viewPlace(added) : `agent:${String(event.view)}`);
+  });
   const { tabs, own, hasFiles } = kept;
-  const rules = useNameRules();
   // A canvas's tab follows its title as it is typed.
   const typedTitle = useTypedTitle();
   // The canvas options of a tab's menu, open under it.
@@ -69,78 +75,47 @@ export function ConversationTabs(props: {
   const [menu, setMenu] = useState("");
   // Where a tab's own menu (a right-click on it) opens.
   const [pointed, setPointed] = useState({ x: 0, y: 0 });
-  const [picking, setPicking] = useState<"" | "canvas" | "template" | "file">("");
-  // "워크플로" opens its window at once; "새 항목 생성" its two kinds.
-  const [featuring, setFeaturing] = useState(false);
-  const [making, setMaking] = useState(false);
-  // The folders' windows: a file or a link into one (chosen there, when none is named), a
-  // new folder, and one's name or its going.
-  const [filing, setFiling] = useState<{ what: "file" | "link" | "make" | "rename" | "remove"; folder?: Folder } | null>(null);
-  const guest = useGuest();
-  // A frontline member makes no canvas, list or workflow here, nor adds a template (guest.ts).
+  // A folder's windows: a file or a link into it, its name, or its going.
+  const [filing, setFiling] = useState<{ what: "file" | "link" | "rename" | "remove"; folder: Folder } | null>(null);
+  // A frontline member makes no canvas here (guest.ts).
   const frontline = useFrontline();
-  const [renaming, setRenaming] = useState<{ tab: Tab; label: string } | null>(null);
+  const [renaming, setRenaming] = useState<Tab | null>(null);
   // What its folders hold is everyone's there; its tabs, as its rule says.
   const inside = props.member && !archived;
-  const changes = useChannelRules(props.ruled ? channel : undefined).mayTab && inside;
-  // The tab manager's "New Tab" opens the + menu here.
+  const rules = useChannelRules(props.ruled ? channel : undefined);
+  const { mayTab, mayPost } = rules;
+  // One kept from posting there begins none.
+  const changes = mayTab && mayPost && inside;
+  const folders: Folder[] = kept.folders.map((one) => ({ id: one.folder, title: one.title, bookmarks: [] }));
+  const locked = useChannelLocked(channel);
+  const where = props.ruled && !props.coded && !locked ? `#${props.where}` : props.where;
+  const adding = useTabAdding({ t, channel, ruled: props.ruled, where, names: props.names, own, folders, onMade: (made) => onView?.(made as FrameProps["view"]) });
+  const removing = useTabRemove({ t, channel, ruled: props.ruled, where });
   useLive((event) => {
-    if (event.type === "open_tab_menu" && event.channel === channel && changes) setMenu("add");
-    // The channel's ⋮ › "워크플로 추가", as Slack's: the same window as its tabs' +.
-    if (event.type === "open_workflow_add" && event.channel === channel) setFeaturing(true);
+    if (event.channel !== channel) return;
+    // The channel's ⋮ › "워크플로 추가": the same window as its tabs' +.
+    if (event.type === "open_workflow_add") adding.add("workflow");
+    // One made from its details' tabs opens, and one taken off while it was open leaves the messages.
+    else if (event.type === "open_tab") onView?.(event.view as FrameProps["view"]);
+    else if (event.type === "tab_gone" && event.view === view) onView?.("messages");
   });
   const workflows = useChannelWorkflowCount(channel);
-  const canvases = tabs.filter((tab) => tab.type === "canvas");
 
-  const made = (id: unknown, kind: Tab["type"] = "canvas") => id && onView?.(`${kind}:${String(id)}`);
-  // The conversation's own canvas first, as Slack's; any after it stands on
-  // its own, at its top.
-  const create = async () => {
-    if (!(await mayShare("canvas", { channels: [channel] }))) return;
-    const answer = own ? await acted("canvases.create", { channel_id: channel }) : await acted("conversations.canvases.create", { channel_id: channel });
-    if (answer.ok) made(answer.canvas_id);
-  };
-  const pick = async (file: string, kind: Tab["type"]) => {
-    const template = picking === "template";
-    setPicking("");
-    if (!(await mayShare("canvas", { channels: [channel] }))) return;
-    if (template) {
-      const answer = await acted("canvases.copy", { canvas_id: file, channel_id: channel });
-      if (answer.ok) made(answer.canvas_id);
-    } else if (await act("conversations.tabs.add", { channel, file_id: file })) made(file, kind);
-  };
-  // A list made here is the conversation's people's to write.
-  const createList = async () => {
-    if (!(await mayShare("canvas", { channels: [channel] }))) return;
-    // Named with its channel, so a shared channel's host makes it.
-    const answer = await acted("slackLists.create", { name: t("untitledList"), todo_mode: "true", empty_items: "3", channel_id: channel });
-    if (answer.ok && (await act("conversations.tabs.add", { channel, file_id: String(answer.list_id) }))) made(answer.list_id, "list");
-  };
-  // "캔버스 추가": Slack's three canvas rows (its AI drafts aside: the messenger has no AI of its own).
-  const adding = (
+  // "캔버스 추가": three canvas rows (none drafts one by AI: the messenger has none of its own).
+  const canvases = (
     <>
       <div className="m-menu-catch" role="presentation" onClick={() => setMenu("")} />
       <div className="m-menu m-tabs-menu" role="menu">
-        {!frontline && <button type="button" role="menuitem" onClick={() => (setMenu(""), void create())}><I.Plus size={16} /><span>{t("newBlankCanvas")}</span></button>}
-        <button type="button" role="menuitem" onClick={() => (setMenu(""), setPicking("canvas"))}><I.Canvas size={16} /><span>{t("addExistingCanvas")}</span></button>
-        {!frontline && <button type="button" role="menuitem" onClick={() => (setMenu(""), setPicking("template"))}><I.Copy size={16} /><span>{t("startFromTemplate")}</span></button>}
+        {!frontline && <button type="button" role="menuitem" onClick={() => (setMenu(""), adding.canvas("new"))}><I.Plus size={16} /><span>{t("newBlankCanvas")}</span></button>}
+        <button type="button" role="menuitem" onClick={() => (setMenu(""), adding.canvas("there"))}><I.Canvas size={16} /><span>{t("addExistingCanvas")}</span></button>
+        {!frontline && <button type="button" role="menuitem" onClick={() => (setMenu(""), adding.canvas("template"))}><I.Copy size={16} /><span>{t("startFromTemplate")}</span></button>}
       </div>
     </>
   );
-  const folders: Folder[] = kept.folders.map((one) => ({ id: one.folder, title: one.title, bookmarks: [] }));
-  // The row's +, in Slack's order: 파일 · 링크 · 워크플로 · 폴더 | 채널에 템플릿 추가 | 탭 편집.
+  // The row's +: what it adds, then "탭 편집".
   const plus = (
     <Under label={t("tabAdd")} onClose={() => setMenu("")}>
-      <button type="button" role="menuitem" onClick={() => (setMenu(""), setPicking("file"))}><I.Files size={16} /><span>{t("tabFile")}</span></button>
-      <button type="button" role="menuitem" onClick={() => (setMenu(""), setFiling({ what: "link" }))}><I.LinkIcon size={16} /><span>{t("tabLink")}</span></button>
-      {!guest && !frontline && <button type="button" role="menuitem" onClick={() => (setMenu(""), setFeaturing(true))}><I.Workflow size={16} /><span>{t("tabWorkflow")}</span></button>}
-      <button type="button" role="menuitem" onClick={() => (setMenu(""), setFiling({ what: "make" }))}><I.Folder size={16} /><span>{t("tabFolder")}</span></button>
-      {props.ruled && !guest && !frontline && (
-        <>
-          <div className="m-menu-line" role="separator" />
-          <button type="button" role="menuitem" onClick={() => (setMenu(""), broadcast({ type: "open_channel_templates", channel }))}><span>{t("ctAddToChannelMenu")}</span></button>
-        </>
-      )}
+      <TabAddLines t={t} templates={props.ruled} flows={acts(rules, "can_manage_workflows")} onPick={(what) => (setMenu(""), adding.add(what))} />
       {props.onEditTabs && (
         <>
           <div className="m-menu-line" role="separator" />
@@ -149,21 +124,9 @@ export function ConversationTabs(props: {
       )}
     </Under>
   );
-  // What makes a new one, at the foot of "탭 추가" (Slack's "새 항목 생성": 캔버스, 리스트).
-  const makeNew = frontline ? null : (
-    <span className="m-menu-holder">
-      <button type="button" className="m-plain" aria-expanded={making} onClick={() => setMaking(!making)}><I.Plus size={14} /> {t("tabMakeNew")}</button>
-      {making && (
-        <Under label={t("tabMakeNew")} onClose={() => setMaking(false)}>
-          <button type="button" role="menuitem" onClick={() => (setMaking(false), setPicking(""), void create())}><I.Canvas size={16} /><span>{t("canvas")}</span></button>
-          {rules.listsMade && <button type="button" role="menuitem" onClick={() => (setMaking(false), setPicking(""), void createList())}><I.ListTable size={16} /><span>{t("listWord")}</span></button>}
-        </Under>
-      )}
-    </span>
-  );
   // Every tab, in its order: shown as far as the row has room, the rest
-  // under "더 보기" at its end, as Slack's.
-  // (One that opens a menu, not a view — "캔버스 추가" — runs it from "더 보기".)
+  // under "더 보기" at its end. (One that opens a menu, not a view — "캔버스
+  // 추가" — runs it from "더 보기".)
   const entries: { key: string; of: FrameProps["view"]; Icon: typeof I.Thread; words: string; node: ReactNode; run?: () => void }[] = [];
   const atPointer = (key: string) => (event: MouseEvent) => {
     if (!inside) return;
@@ -202,12 +165,12 @@ export function ConversationTabs(props: {
       ),
     });
   tab("messages", I.Thread, t("tabMessages"));
-  for (const one of agentViews) {
-    const of: FrameProps["view"] = one.type === "canvas" && one.canvas_id ? `canvas:${one.canvas_id}` : one.type === "list" && one.list_id ? `list:${one.list_id}` : `agent:${one.view_id}`;
-    tab(of, one.type === "canvas" ? I.Canvas : one.type === "list" ? I.ListTable : I.Code, viewWords(t, one));
+  // The code first, then the rest as they were set.
+  for (const one of [...agentViews].sort((a, b) => Number(b.view_id === "code") - Number(a.view_id === "code"))) {
+    tab(viewPlace(one), viewMark(one.type), viewWords(t, one));
   }
-  // With no canvas yet, Slack's "캔버스 추가" right after the messages.
-  if (changes && canvases.length === 0) {
+  // "캔버스 추가", with no canvas nor list yet.
+  const addCanvas = () =>
     entries.push({
       key: "add-canvas",
       of: "messages",
@@ -220,13 +183,21 @@ export function ConversationTabs(props: {
             <I.Canvas size={14} />
             {t("tabAddCanvas")}
           </button>
-          {menu === "canvas" && adding}
+          {menu === "canvas" && canvases}
         </span>
       ),
     });
-  }
+  // A code channel's tabs are its agent's: none is offered in their place, and with none set there is no row of them.
+  let adds = changes && !props.coded && tabs.every((one) => one.type === "file");
   const builtIns = { pins: [I.Pin, t("tabPins")], workflows: [I.Workflow, t("wfWorkflows")], files: [I.Files, t("tabFilesLinks")] } as const;
-  for (const row of tabRows(kept, { pins: props.pins > 0 && !archived, workflows: workflows > 0, files: hasFiles })) {
+  const rows = tabRows(kept, { pins: props.pins > 0 && !archived, workflows: workflows > 0, files: hasFiles });
+  // It stands before the first row that isn't before it, else after them all.
+  for (const row of [...rows, undefined]) {
+    if (adds && addsBefore(row, kept.ordered)) {
+      addCanvas();
+      adds = false;
+    }
+    if (!row) break;
     if ("builtIn" in row) {
       if (row.shown) tab(row.builtIn, builtIns[row.builtIn][0], builtIns[row.builtIn][1], row.builtIn);
       continue;
@@ -282,31 +253,22 @@ export function ConversationTabs(props: {
           </button>
           {menu === one.id && (
               <AtPointer at={pointed} label={one.label || one.title || t("untitled")} className="m-tab-menu" onClose={() => (setMenu(""), setOptions(false))}>
-                {one.type === "canvas" && (
-                  <>
-                    <button type="button" role="menuitem" onClick={() => (setMenu(""), broadcast({ type: "copy_canvas_link", file: one.file }))}><span>{t("copyCanvasLink")}</span></button>
+                <MenuParts t={t} menu="tab" rows={{
+                  "copy-link": one.type === "canvas" && <button type="button" role="menuitem" onClick={() => (setMenu(""), broadcast({ type: "copy_canvas_link", file: one.file }))}><span>{t("copyCanvasLink")}</span></button>,
+                  split: one.type !== "file" && splitLine({ kind: "given", view: `${one.type}:${one.file}` }),
+                  settings: one.type === "canvas" && (
                     <SubmenuRow open={options} onOpen={() => setOptions(true)} onClose={() => setOptions(false)} row={<><span>{t("canvasOptions")}</span><I.CaretRight size={14} /></>}>
-                        <Submenu className="m-submenu-right">
+                        <Submenu>
                           <button type="button" role="menuitemcheckbox" aria-checked={!one.postsUpdates}
                             onClick={() => (setMenu(""), setOptions(false), void act("conversations.tabs.setPostUpdates", { channel, tab_id: one.id, post_updates: String(!one.postsUpdates) }))}>
                             <span className="m-menu-check">{!one.postsUpdates && <I.Check size={14} />}</span><span>{t("noCanvasUpdates")}</span>
                           </button>
                         </Submenu>
                     </SubmenuRow>
-                  </>
-                )}
-                <button type="button" role="menuitem" onClick={() => (setMenu(""), setRenaming({ tab: one, label: one.label || one.title }))}><span>{t("renameTab")}</span></button>
-                {one.type !== "file" && splitLine({ kind: "given", view: `${one.type}:${one.file}` })}
-                {changes && <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenu("");
-                    void act("conversations.tabs.remove", { channel, tab_id: one.id }).then((went) => went && view === `${one.type}:${one.file}` && onView?.("messages"));
-                  }}
-                >
-                  <span>{t("removeTab")}</span>
-                </button>}
+                  ),
+                  rename: <button type="button" role="menuitem" onClick={() => (setMenu(""), setRenaming(one))}><span>{t("renameTab")}</span></button>,
+                  remove: changes && <button type="button" role="menuitem" className="m-danger-item" onClick={() => (setMenu(""), void removing.remove(one))}><span>{t("removeTab")}</span></button>,
+                }} />
               </AtPointer>
           )}
         </span>
@@ -329,24 +291,25 @@ export function ConversationTabs(props: {
   // Measured again whenever what it shows or its width changed: drawn whole
   // first, then cut where the room ends.
   const measured = useRef("");
-  const key = `${order}|${width}|${changes}|${canvases.length}`;
+  const key = `${order}|${width}|${changes}|${tabs.length}`;
   useLayoutEffect(() => {
     const bar = row.current;
     if (!bar || measured.current === key) return;
     if (fit !== Infinity) return void setFit(Infinity);
     measured.current = key;
     const drawn = [...bar.querySelectorAll<HTMLElement>("[data-tab-at]")];
-    const left = bar.getBoundingClientRect().left;
-    const end = (one: HTMLElement) => one.getBoundingClientRect().right - left;
+    const { start } = sidesOf(bar.getBoundingClientRect());
+    const end = (one: HTMLElement) => sidesOf(one.getBoundingClientRect()).end - start;
     const room = bar.clientWidth - (bar.querySelector<HTMLElement>("[data-tab-tail]")?.offsetWidth ?? 0) - 32;
     if (drawn.every((one) => end(one) <= room)) return;
     // Room is left for "더 보기" itself.
     setFit(Math.max(1, drawn.findIndex((one) => end(one) > room - 84)));
   });
   const shown = entries.slice(0, fit), past = entries.slice(fit);
+  const bare = props.coded && entries.length === 1 && view === "messages";
   const pastOpen = past.some((one) => !one.run && one.of === view);
   return (
-    <div className="m-tabs" role="tablist" ref={row} data-view-head="">
+    <div className="m-tabs" role="tablist" ref={row} data-view-head="" hidden={bare}>
       {shown.map((one, at) => <span key={one.key} className="m-tab-at" data-tab-at={at}>{one.node}</span>)}
       {past.length > 0 && (
         <span className="m-menu-holder">
@@ -372,7 +335,7 @@ export function ConversationTabs(props: {
         </span>
       )}
       <span className="m-tab-tail" data-tab-tail>
-      {menu === "canvas" && past.some((one) => one.key === "add-canvas") && <span className="m-menu-holder">{adding}</span>}
+      {menu === "canvas" && past.some((one) => one.key === "add-canvas") && <span className="m-menu-holder">{canvases}</span>}
       {changes && (
         <span className="m-menu-holder">
           <button type="button" className="m-tab" aria-label={t("tabAdd")} aria-expanded={menu === "add"} onClick={() => setMenu(menu === "add" ? "" : "add")}>
@@ -382,43 +345,15 @@ export function ConversationTabs(props: {
         </span>
       )}
       </span>
-      {picking === "template" && <CanvasTemplates t={t} names={props.names} onClose={() => setPicking("")} onPick={(file) => void pick(file, "canvas")} />}
-      {picking && picking !== "template" && <GivenPick
-        t={t}
-        names={props.names}
-        kind={picking === "file" ? "tab" : "canvas"}
-        title={t(picking === "file" ? "tabAddTitle" : "attachCanvas")}
-        look={picking === "file" ? "m-tab-pick" : "m-attach-pick"}
-        foot={picking === "file" ? makeNew : undefined}
-        onClose={() => (setPicking(""), setMaking(false))}
-        onPick={(file, kind) => void pick(file, kind)}
-      />}
-      {filing?.what === "file" && filing.folder && <FolderFilePick t={t} names={props.names} channel={channel} folder={filing.folder.id} onClose={() => setFiling(null)} />}
-      {filing?.what === "link" && <LinkWindow t={t} channel={channel} folder={filing.folder} folders={folders} onClose={() => setFiling(null)} onAdded={(folder) => onView?.(`folder:${folder}`)} />}
-      {(filing?.what === "make" || filing?.what === "rename") && <FolderNameWindow t={t} channel={channel} folder={filing.folder} onClose={() => setFiling(null)} />}
-      {filing?.what === "remove" && filing.folder && (
-        <FolderTabRemove t={t} channel={channel} where={props.where} folder={filing.folder.id} onClose={() => setFiling(null)} onGone={() => view === `folder:${filing.folder!.id}` && onView?.("messages")} />
+      {adding.windows}
+      {removing.window}
+      {filing?.what === "file" && <FolderFilePick t={t} names={props.names} channel={channel} folder={filing.folder.id} onClose={() => setFiling(null)} />}
+      {filing?.what === "link" && <LinkWindow t={t} channel={channel} folder={filing.folder} onClose={() => setFiling(null)} onAdded={(folder) => onView?.(`folder:${folder}`)} />}
+      {filing?.what === "rename" && <FolderNameWindow t={t} channel={channel} folder={filing.folder} onClose={() => setFiling(null)} />}
+      {filing?.what === "remove" && (
+        <FolderTabRemove t={t} channel={channel} where={where} folder={filing.folder.id} onClose={() => setFiling(null)} onGone={() => view === `folder:${filing.folder.id}` && onView?.("messages")} />
       )}
-      {featuring && <ChannelWorkflowAdd t={t} channel={channel} onClose={() => setFeaturing(false)} />}
-      {renaming && (
-        <form
-          className="m-tab-rename"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void act("conversations.tabs.rename", { channel, tab_id: renaming.tab.id, label: renaming.label.trim() === renaming.tab.title ? "" : renaming.label.trim() }).then((went) => went && setRenaming(null));
-          }}
-        >
-          <input
-            autoFocus
-            maxLength={80}
-            value={renaming.label}
-            aria-label={t("renameTab")}
-            onChange={(event) => setRenaming({ ...renaming, label: event.target.value })}
-            onBlur={() => setRenaming(null)}
-            onKeyDown={(event) => event.key === "Escape" && setRenaming(null)}
-          />
-        </form>
-      )}
+      {renaming && <TabNameWindow t={t} channel={channel} tab={renaming} onClose={() => setRenaming(null)} />}
     </div>
   );
 }

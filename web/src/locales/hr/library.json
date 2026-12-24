@@ -13,37 +13,37 @@
   "moreViews_one": "Još {{count}}…",
   "moreViews_few": "Još {{count}}…",
   "moreViews_other": "Još {{count}}…",
-  "searchViews": "Pretražite prikaze...",
+  "searchViews": "Pretraži prikaze…",
   "columns": {
     "name": "Naziv stranice",
-    "creator": "Stvorio/la",
+    "creator": "Autor",
     "source": "Izvor",
     "edited": "Posljednja izmjena",
     "visited": "Zadnji posjet",
     "created": "Stvoreno",
-    "lastEditor": "Posljednji uredio"
+    "lastEditor": "Autor zadnje izmjene"
   },
   "sources": {
     "private": "Privatno",
     "teamspace": "Timski prostor"
   },
-  "table": "Stranice u {{view}}",
+  "table": "Stranice: {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Ovdje će se prikazati vaše stranice u favoritima",
-      "body": "Dodajte stranicu u favorite za brz pristup bilo gdje u radnom prostoru."
+      "title": "Još nema favorita",
+      "body": "Dodajte stranicu u favorite za brz pristup bilo gdje u radnom prostoru"
     },
     "shared": {
-      "title": "Ovdje će se prikazati vaše dijeljene stranice",
-      "body": "Ovdje su stranice koje ste podijelili s drugima u radnom prostoru."
+      "title": "Još nema dijeljenih stranica",
+      "body": "Ovdje su stranice koje ste podijelili s drugima u radnom prostoru"
     },
     "recents": {
-      "title": "Ovdje će se prikazati vaše nedavno posjećene stranice",
-      "body": "Ovdje su stranice koje otvorite, pa im se lako vratiti."
+      "title": "Još nema nedavnih stranica",
+      "body": "Ovdje su stranice koje otvorite, pa im se lako vratiti"
     },
     "private": {
-      "title": "Ovdje će se prikazati vaše privatne stranice",
-      "body": "Privatna stranica u Leafenu samo je vaša dok je ne podijelite."
+      "title": "Još nema privatnih stranica",
+      "body": "Privatna stranica u Leafenu samo je vaša dok je ne podijelite"
     },
     "createPage": "Stvori novu stranicu"
   },
@@ -66,14 +66,14 @@
   },
   "hide": "Sakrij",
   "search": "Pretraži",
-  "searchPlaceholder": "Upišite za pretraživanje…",
+  "searchPlaceholder": "Upiši za pretragu…",
   "closeSearch": "Zatvori pretragu",
   "settings": "Postavke",
   "viewSettings": "Postavke prikaza",
   "closeSettings": "Zatvori",
   "back": "Natrag",
   "propertyVisibility": "Vidljivost svojstava",
-  "searchProperties": "Pretraži svojstvo…",
+  "searchProperties": "Pretraži svojstva…",
   "shownInTable": "Prikazano u tablici",
   "hiddenInTable": "Skriveno u tablici",
   "hideAll": "Sakrij sve",
@@ -81,10 +81,9 @@
   "hideProperty": "Sakrij {{name}}",
   "showProperty": "Prikaži {{name}}",
   "openRow": "Otvori {{title}}",
-  "addPageInside": "Dodaj stranicu unutar",
+  "addPageInside": "Dodaj podstranicu",
   "filter": "Filtar",
   "addFilter": "Dodaj filtar",
-  "closeFilterMenu": "Zatvori filtar",
   "group": "Grupiraj",
   "noGrouping": "Ništa",
   "includeArchived": "Uključi arhivirane stranice",
@@ -95,12 +94,12 @@
     "security": "Pristup",
     "members": "Članovi"
   },
-  "teamspaceHandle": "Povucite za premještanje {{name}}",
+  "teamspaceHandle": "Povucite za premještanje: {{name}}",
   "rowHandle": "Povucite za premještanje, kliknite za otvaranje izbornika",
   "manualSort": {
     "question": "Prebaciti na ručno sortiranje?",
     "yes": "Da, koristi ručno sortiranje.",
-    "no": "Ne, zadrži sortiranje po zadnjem uređivanju."
+    "no": "Ne, zadrži sortiranje po zadnjoj izmjeni."
   },
   "teamspaceSettings": "Postavke i članovi: {{name}}",
   "newTeamspace": "Novi timski prostor",
@@ -118,12 +117,12 @@
   "viewOptions": "{{name}} – opcije prikaza",
   "moveView": "Premjesti prikaz {{name}}",
   "selection": {
-    "count_one": "{{count}} odabrana",
-    "count_few": "{{count}} odabrane",
-    "count_other": "{{count}} odabranih",
-    "clear_one": "Očisti {{count}} odabranu stavku",
-    "clear_few": "Očisti {{count}} odabrane stavke",
-    "clear_other": "Očisti {{count}} odabranih stavki",
+    "count_one": "Odabrano: {{count}}",
+    "count_few": "Odabrano: {{count}}",
+    "count_other": "Odabrano: {{count}}",
+    "clear_one": "Poništi odabir ({{count}})",
+    "clear_few": "Poništi odabir ({{count}})",
+    "clear_other": "Poništi odabir ({{count}})",
     "more": "Više radnji za odabrano",
     "actions_one": "Radnje za {{count}} odabranu stavku",
     "actions_few": "Radnje za {{count}} odabrane stavke",
@@ -140,15 +139,15 @@
   },
   "documentList": {
     "partial": {
-      "length": "Pretražuje se samo početak — ostatak je izvan granica pretraživanja",
-      "size": "Sadržaj nije pretraživ — datoteka je veća od 64 MB",
-      "unread": "Sadržaj se ne može pretraživati — datoteku nije moguće pročitati"
+      "length": "Pretražuje se samo početak – ostatak je izvan granica pretraživanja",
+      "size": "Sadržaj nije pretraživ – datoteka je veća od 64 MB",
+      "unread": "Sadržaj se ne može pretraživati – datoteku nije moguće pročitati"
     },
     "table": "Dokumenti",
     "columns": {
       "name": "Naziv",
       "page": "Stranica",
-      "creator": "Stvorio/la",
+      "creator": "Autor",
       "edited": "Posljednja izmjena"
     },
     "kind": "Vrsta",
@@ -166,7 +165,7 @@
       "name": "Naziv"
     },
     "searchPlaceholder": "Pretraži nazive i sadržaj…",
-    "empty": "Nema dokumentnih datoteka na stranicama koje možete vidjeti.",
+    "empty": "Nema dokumenata na stranicama koje možete vidjeti.",
     "noMatch": "Nema pronađenih dokumenata",
     "loadFailed": "Nije moguće učitati dokumente",
     "loading": "Učitavanje dokumenata…",
@@ -174,14 +173,14 @@
     "newDocument": "Novi dokument",
     "where": "U",
     "homeTitle": "Dokumenti",
-    "choosePage": "Pretraži stranicu…",
-    "createFailed": "Nije moguće pokrenuti dokument",
-    "pageConflict": "U toj stranici nije moguće pokrenuti dokument",
-    "pageLocked": "Ta je stranica zaključana pa se u njoj ne može stvoriti dokument. Najprije je otključajte u odjeljku „Zaključano“ na vrhu stranice.",
+    "choosePage": "Pretraži stranice…",
+    "createFailed": "Nije moguće stvoriti dokument",
+    "pageConflict": "Na toj stranici nije moguće stvoriti dokument",
+    "pageLocked": "Ta je stranica zaključana pa se u njoj ne može stvoriti dokument. Najprije je otključajte u odjeljku „Zaključano” na vrhu stranice.",
     "untitled": {
-      "docx": "Dokument bez naziva",
-      "xlsx": "Neimenovana proračunska tablica",
-      "pptx": "Prezentacija bez naziva",
+      "docx": "Dokument bez naslova",
+      "xlsx": "Proračunska tablica bez naslova",
+      "pptx": "Prezentacija bez naslova",
       "hwpx": "Hangul dokument bez naziva"
     }
   }

@@ -85,7 +85,7 @@ func (api *API) importShares(response http.ResponseWriter, request *http.Request
 			return nil
 		})
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -93,7 +93,7 @@ func (api *API) importShares(response http.ResponseWriter, request *http.Request
 	for _, each := range found {
 		if each.Type == "user" {
 			if each.Match, err = api.hereBy(ctx, person, each.At); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 		}
@@ -221,7 +221,7 @@ func (api *API) makeShares(response http.ResponseWriter, request *http.Request, 
 	asked, _ := json.Marshal(wanted)
 	if _, err := api.store.DB().ExecContext(ctx, `UPDATE imports SET state = 'waiting', reason = '', shares_wanted = ?, shares_after = '', dismissed = 0,
 		finished_time = NULL, updated_time = ? WHERE id = ? AND state = 'done'`, string(asked), Now(), id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.importSoon()

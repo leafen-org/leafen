@@ -37,6 +37,9 @@ type PushQueue struct {
 	// person's browsers and to their phone apps of this service alone. ""
 	// reaches the browsers and the subscriptions that name no service.
 	Service string
+	// PhoneApp is the service whose phone app shows these, for a service with
+	// no phone app of its own; "" is Service's.
+	PhoneApp string
 	// Push is the push a queued item becomes as it falls due, and false when
 	// it no longer goes — seen meanwhile, or no longer the person's to see —
 	// which settles it skipped.
@@ -53,6 +56,8 @@ type PushQueue struct {
 	// service with several outboxes gives it on one. nil for one whose
 	// notices aren't read, as a share isn't.
 	Unread func(ctx context.Context, userID string) (int, error)
+	// Placeless is a mail outbox's (MailQueue.Placeless).
+	Placeless bool
 }
 
 // PushOutbox sends a service's pushes to each browser their person turned
@@ -97,6 +102,14 @@ func (outbox *PushOutbox) Wake() {
 	wake()
 }
 
+// phoneApp is the service whose phone app this outbox's pushes go to.
+func (outbox *PushOutbox) phoneApp() string {
+	if outbox.queue.PhoneApp != "" {
+		return outbox.queue.PhoneApp
+	}
+	return outbox.queue.Service
+}
+
 func (outbox *PushOutbox) table() string { return "{{" + outbox.queue.Table + "}}" }
 
 // Subscribed says whether a person has a browser, a phone app or a desktop
@@ -106,7 +119,7 @@ func (outbox *PushOutbox) Subscribed(ctx context.Context, in Store, userID strin
 	if outbox.desktopAsks(userID, time.Now()) {
 		return true, nil
 	}
-	return outbox.server.subscribed(ctx, in, userID, outbox.queue.Service)
+	return outbox.server.subscribed(ctx, in, userID, outbox.phoneApp())
 }
 
 // Queue queues items for their people, each from its Due on, in the store
@@ -122,7 +135,7 @@ func (outbox *PushOutbox) Queue(ctx context.Context, in Store, now int64, items 
 	for _, item := range items {
 		rows = append(rows, queuedRow{ID: item.ID, Place: item.Place, UserID: item.UserID, Due: item.Due})
 	}
-	if err := insertQueued(ctx, store, outbox.table(), now, rows, false); err != nil {
+	if err := insertQueued(ctx, store, outbox.table(), now, rows, false, outbox.queue.Placeless); err != nil {
 		return err
 	}
 	if in == nil && len(items) > 0 {
@@ -144,6 +157,9 @@ func (outbox *PushOutbox) Turn(ctx context.Context, now time.Time) (Turn, error)
 	defer outbox.turnMu.Unlock()
 	store := outbox.queue.Store
 	table := outbox.table()
+	if err := letGoOfTries(ctx, store, outbox.queue.Table, false); err != nil {
+		return Turn{Next: -1}, err
+	}
 	if _, err := store.DB().NewQuery(`
 		DELETE FROM ` + table + ` WHERE [[notification_id]] IN (
 			SELECT [[notification_id]] FROM ` + table + `
@@ -157,7 +173,7 @@ func (outbox *PushOutbox) Turn(ctx context.Context, now time.Time) (Turn, error)
 	}
 	due := []storedPush{}
 	if err := store.DB().NewQuery(`
-		SELECT [[notification_id]], [[workspace_id]], [[user_id]], [[attempts]]
+		SELECT [[notification_id]], COALESCE([[workspace_id]], '') AS [[workspace_id]], [[user_id]], [[attempts]]
 		FROM ` + table + ` INDEXED BY [[idx_` + outbox.queue.Table + `_due]]
 		WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:now}
 		ORDER BY [[next_attempt_at]], [[notification_id]] LIMIT {:limit}
@@ -241,7 +257,7 @@ func (outbox *PushOutbox) deliver(ctx context.Context, item Queued, now time.Tim
 		return outbox.settle(ctx, item, "skipped", now)
 	}
 	// Every device the person has for this service, a window at a time.
-	subscriptions, err := server.subscriptions(ctx, item.UserID, outbox.queue.Service, "")
+	subscriptions, err := server.subscriptions(ctx, item.UserID, outbox.phoneApp(), "")
 	if err != nil {
 		return err
 	}
@@ -320,7 +336,7 @@ func (outbox *PushOutbox) deliver(ctx context.Context, item Queued, now time.Tim
 	for index := 0; index < len(subscriptions); index++ {
 		subscription := subscriptions[index]
 		if index == len(subscriptions)-1 && len(subscriptions)%pushSubscriptionWindow == 0 {
-			more, err := server.subscriptions(ctx, item.UserID, outbox.queue.Service, subscription.ID)
+			more, err := server.subscriptions(ctx, item.UserID, outbox.phoneApp(), subscription.ID)
 			if err != nil {
 				return err
 			}

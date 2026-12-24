@@ -1,20 +1,20 @@
 {
   "toggle": {
-    "count_one": "{{count}} geri keçid",
-    "count_other": "{{count}} geri keçid",
-    "partial_one": "{{count}}+ geri keçid",
-    "partial_other": "{{count}}+ geri keçid"
+    "count_one": "{{count}} geri link",
+    "count_other": "{{count}} geri link",
+    "partial_one": "{{count}}+ geri link",
+    "partial_other": "{{count}}+ geri link"
   },
   "private": "Şəxsi",
   "more": {
-    "loading": "Geri keçidlər yüklənir…"
+    "loading": "Geri linklər yüklənir…"
   },
   "fallback": {
-    "linkedPageBlock": "Səhifəyə keçid bloku",
-    "linkedToPage": "Bu səhifəyə keçid",
-    "mentioned": "Bu səhifəyə istinad"
+    "linkedPageBlock": "Səhifə linki bloku",
+    "linkedToPage": "Bu səhifəyə link",
+    "mentioned": "Bu səhifə qeyd edilib"
   },
   "popover": {
-    "title": "Bu səhifəyə keçid"
+    "title": "Bu səhifəyə link verənlər"
   }
 }

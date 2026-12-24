@@ -5,6 +5,6 @@
   "lateDetail": "Otvara se automatski kad se učita. Ako se to nastavi, provjerite svoju vezu.",
   "reference": "Referenca pogreške: {{reference}}",
   "reload": "Ponovno učitaj aplikaciju",
-  "retry": "Pokušajte ponovno",
+  "retry": "Pokušaj ponovno",
   "reportIssue": "Prijavi problem"
 }

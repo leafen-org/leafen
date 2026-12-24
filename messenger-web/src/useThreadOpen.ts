@@ -27,11 +27,9 @@ export function useThreadOpen(o: {
     if (!open) return;
     const parent = inList(ts);
     const standing = threadRef.current?.parent.ts === ts;
-    if (parent && !standing) {
-      setThread({ parent, replies: [], reading: true });
-      opened();
-    }
+    if (parent && !standing) setThread({ parent, replies: [], reading: true });
     const here = Boolean(parent) || standing;
+    if (here) opened();
     // What was read so far; replies the live line brought since stay after it.
     // A pane closed meanwhile, or another thread opened in it, stays so.
     const put = (read: Thread) =>

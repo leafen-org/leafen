@@ -10,17 +10,28 @@
     "actions": {
       "find": {
         "name": "वेब क्लिप खोजें",
-        "description": "आपकी क्लिपें, उनके शीर्षक, पता या सारांश के शब्दों से, नवीनतम पहले।",
+        "description": "व्यक्ति की क्लिप, सबसे नई पहले: शीर्षक, पते या सारांश के शब्दों से खोजी गई।",
         "inputLabels": {
           "query": "शब्द",
           "limit": "कितने"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "वेब क्लिप",
+      "title": "शीर्षक",
+      "uRL": "URL",
+      "excerpt": "अंश",
+      "byline": "लेखक",
+      "keywords": "कीवर्ड",
+      "note": "नोट",
+      "sentFrom": "कहाँ से भेजा गया",
+      "received": "प्राप्त होने का समय"
     }
   },
   "document-viewer": {
     "name": "PDF दस्तावेज़",
-    "description": "पेजों पर PDF फ़ाइलें खोलकर उन्हें पढ़ता है, उनके फ़ॉर्म भरता है और टेक्स्ट, चित्र व हाइलाइट जोड़ता है, फिर उन्हें PDF के रूप में सहेजता है।",
+    "description": "पेजों पर PDF फ़ाइलें खोलता है, ताकि आप उन्हें पढ़ सकें, उनके फ़ॉर्म भर सकें और टेक्स्ट, चित्र व हाइलाइट जोड़ सकें, और उन्हें PDF के रूप में ही सहेजता है।",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -31,35 +42,35 @@
   },
   "import-toolbox": {
     "name": "आयात टूलबॉक्स",
-    "description": "माइग्रेशन की योजना और रिपोर्ट के ज़रिए दूसरे टूल के स्पेस और नोट्स को Leafen में स्थानांतरित करता है: Confluence, Evernote, Logseq, SiYuan, Obsidian वॉल्ट और Markdown एक्सपोर्ट।",
+    "description": "माइग्रेशन की योजना और रिपोर्ट के ज़रिए दूसरे टूल के स्पेस और नोट Leafen में लाता है: Confluence, Evernote, Logseq, SiYuan, Obsidian वॉल्ट और Markdown निर्यात।",
     "surfaces": {
       "importSources": {
         "confluence": {
-          "name": "कॉन्फ़्लुएंस",
-          "description": "आपके खाते का स्पेस या उसका HTML एक्सपोर्ट"
+          "name": "Confluence",
+          "description": "आपके खाते का स्पेस या उसका HTML निर्यात"
         },
         "evernote": {
-          "name": "एवरनोट",
-          "description": "उनके ENEX एक्सपोर्ट से नोटबुक"
+          "name": "Evernote",
+          "description": "उनके ENEX निर्यात से नोटबुक"
         },
         "logseq": {
-          "name": "लॉगसीक",
+          "name": "Logseq",
           "description": "ग्राफ़ फ़ोल्डर, ZIP के रूप में"
         },
         "siyuan": {
-          "name": "सीयुआन",
-          "description": "डेटा फ़ोल्डर या किसी नोटबुक का .sy.zip एक्सपोर्ट"
+          "name": "SiYuan",
+          "description": "डेटा फ़ोल्डर या किसी नोटबुक का .sy.zip निर्यात"
         },
         "markdown": {
           "name": "Markdown टूल",
-          "description": "Obsidian वॉल्ट, या Bear, Joplin, Craft या Roam का Markdown एक्सपोर्ट"
+          "description": "Obsidian वॉल्ट, या Bear, Joplin, Craft या Roam का Markdown निर्यात"
         }
       }
     },
     "credentials": {
       "confluence": {
-        "name": "कॉन्फ़्लुएंस खाता",
-        "help": "आपके Atlassian खाते का ईमेल और id.atlassian.com › सुरक्षा › API टोकन पर बनाया गया API टोकन (Confluence पढ़ सकने वाला स्कोप्ड टोकन भी काम करेगा) — आपका पासवर्ड नहीं।",
+        "name": "Confluence खाता",
+        "help": "आपके Atlassian खाते का ईमेल और id.atlassian.com › Security › API tokens पर बनाया गया API टोकन (Confluence पढ़ सकने वाला स्कोप्ड टोकन भी काम करेगा) — आपका पासवर्ड नहीं।",
         "fields": {
           "email": {
             "name": "ईमेल"
@@ -73,7 +84,7 @@
   },
   "hwp-viewer": {
     "name": "हंगुल दस्तावेज़",
-    "description": "पेजों पर हंगुल (HWP और HWPX) दस्तावेज़ खोलकर उन्हें Hancom Office के बिना पढ़ता और संपादित करता है, और उन्हें उनके मूल फ़ॉर्मैट में सहेजता है।",
+    "description": "पेजों पर हंगुल (HWP और HWPX) दस्तावेज़ खोलता है, ताकि आप उन्हें Hancom Office के बिना पढ़ और संपादित कर सकें, और उन्हें उनके अपने फ़ॉर्मैट में सहेजता है।",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -88,7 +99,7 @@
     }
   },
   "approvals": {
-    "name": "स्वीकृति",
+    "name": "स्वीकृतियाँ",
     "description": "स्वीकृति माँगें, आपके पास लंबित चीज़ों पर निर्णय लें और देखें कि हर अनुरोध कहाँ तक पहुँचा है।",
     "surfaces": {
       "blocks": {
@@ -109,7 +120,7 @@
         "inputLabels": {
           "requestId": "अनुरोध",
           "title": "शीर्षक",
-          "approver": "स्वीकृतकर्ता",
+          "approver": "स्वीकृतिकर्ता",
           "amount": "राशि",
           "reason": "कारण",
           "pageId": "पेज"
@@ -129,14 +140,14 @@
         "name": "स्वीकृत करें",
         "inputLabels": {
           "requestId": "अनुरोध",
-          "note": "टिप्पणी"
+          "note": "नोट"
         }
       },
       "reject": {
         "name": "अस्वीकार करें",
         "inputLabels": {
           "requestId": "अनुरोध",
-          "note": "टिप्पणी"
+          "note": "नोट"
         }
       },
       "pending": {
@@ -159,11 +170,27 @@
       "draft": {
         "name": "स्वीकृति माँगें"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "स्वीकृति के अनुरोध",
+      "title": "शीर्षक",
+      "status": "स्थिति",
+      "draft": "ड्राफ़्ट",
+      "waiting": "लंबित",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "requester": "अनुरोधकर्ता",
+      "approver": "स्वीकृतिकर्ता",
+      "amount": "राशि",
+      "reason": "कारण",
+      "relatedPage": "संबंधित पेज",
+      "decisionNote": "निर्णय नोट",
+      "decided": "निर्णय की तारीख"
     }
   },
   "briefing": {
-    "name": "दैनिक ब्रीफिंग",
-    "description": "आपके अतिदेय, आज देय और इस सप्ताह देय खुले कार्य, और बिना पढ़े मेंशन — साथ में आपके चुने समय पर सुबह की सूचना।",
+    "name": "दैनिक ब्रीफ़िंग",
+    "description": "आपके खुले कार्य जो विलंबित हैं या आज या इस सप्ताह नियत हैं, और अपठित मेंशन — साथ में आपके चुने समय पर सुबह की सूचना।",
     "surfaces": {
       "blocks": {
         "today": {
@@ -173,19 +200,19 @@
     },
     "schedules": {
       "hourly": {
-        "name": "आपके चुने समय पर दैनिक ब्रीफिंग"
+        "name": "आपके चुने समय पर दैनिक ब्रीफ़िंग"
       }
     },
     "actions": {
       "today": {
-        "name": "आज की ब्रीफिंग",
-        "description": "आपके खुले कार्य देय तिथि के अनुसार और आपके अपठित मेंशन।"
+        "name": "आज की ब्रीफ़िंग",
+        "description": "आपके खुले कार्य नियत तारीख के अनुसार और आपके अपठित मेंशन।"
       }
     }
   },
   "mail": {
     "name": "मेल",
-    "description": "आपके संगठन के मेल सर्वर पर या Gmail में आपका मेलबॉक्स: इनबॉक्स और आपके अन्य फ़ोल्डर, हर संदेश, और उसे मंज़ूरी देने के बाद आपके द्वारा भेजा गया मेल — नया मेल आने पर सूचना के साथ।",
+    "description": "आपके संगठन के मेल सर्वर पर या Gmail में आपका मेलबॉक्स: इनबॉक्स और आपके अन्य फ़ोल्डर, हर संदेश, और उसे स्वीकृति देने के बाद आपके द्वारा भेजा गया मेल — नया मेल आने पर सूचना के साथ।",
     "settings": {
       "imap": {
         "name": "इनकमिंग मेल सर्वर (IMAP)",
@@ -248,7 +275,7 @@
         "description": "व्यक्ति के मेल खाते से संदेश भेजता है।",
         "inputLabels": {
           "to": "प्रति",
-          "cc": "CC",
+          "cc": "प्रतिलिपि",
           "subject": "विषय",
           "body": "संदेश",
           "inReplyTo": "जवाब में"
@@ -258,14 +285,14 @@
   },
   "office-editor": {
     "name": "ऑफ़िस एडिटर",
-    "description": "पेजों पर Word, Excel और PowerPoint (docx, xlsx, pptx) फ़ाइलें खोलकर उन्हें WordCraft, GridCraft और DeckCraft के साथ ब्राउज़र में संपादित करता है और उनके मूल फ़ॉर्मैट में सहेजता है।",
+    "description": "पेजों पर Word, Excel और PowerPoint (docx, xlsx, pptx) फ़ाइलें खोलता है, ताकि आप उन्हें WordCraft, GridCraft और DeckCraft से ब्राउज़र में संपादित कर सकें, और उन्हें उनके अपने फ़ॉर्मैट में सहेजता है।",
     "surfaces": {
       "fileOpeners": {
         "docx": {
           "name": "ऑफ़िस एडिटर",
           "newFiles": {
             "0": {
-              "name": "वर्ड दस्तावेज़"
+              "name": "Word दस्तावेज़"
             }
           }
         },
@@ -273,7 +300,7 @@
           "name": "ऑफ़िस एडिटर",
           "newFiles": {
             "0": {
-              "name": "एक्सेल स्प्रेडशीट"
+              "name": "Excel स्प्रेडशीट"
             }
           }
         },
@@ -281,7 +308,7 @@
           "name": "ऑफ़िस एडिटर",
           "newFiles": {
             "0": {
-              "name": "पावरपॉइंट प्रस्तुति"
+              "name": "PowerPoint प्रस्तुति"
             }
           }
         }
@@ -290,7 +317,7 @@
   },
   "team-quiz": {
     "name": "टीम क्विज़",
-    "description": "टीम और उसके मेहमानों के लिए एक टेबल पर खेला जाने वाला क्विज़, जिसमें सवाल टीम खुद जोड़ती है।",
+    "description": "टीम और उसके अतिथियों के लिए एक टेबल पर खेला जाने वाला क्विज़, जिसमें सवाल टीम खुद जोड़ती है।",
     "guests": {
       "names": {
         "table-1": "टेबल 1",
@@ -298,11 +325,41 @@
         "table-3": "टेबल 3",
         "table-4": "टेबल 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "क्विज़ प्रश्न",
+      "question": "प्रश्न",
+      "choice1": "विकल्प 1",
+      "choice2": "विकल्प 2",
+      "choice3": "विकल्प 3",
+      "choice4": "विकल्प 4",
+      "answer": "जवाब",
+      "theRightChoiceSNumber1": "सही विकल्प का नंबर (1-4)",
+      "whatOpensWhenYouTypeOn": "नई पंक्ति में '/' टाइप करने पर क्या खुलता है?",
+      "search": "खोज",
+      "theBlockMenu": "ब्लॉक मेन्यू",
+      "settings": "सेटिंग्स",
+      "trash": "ट्रैश",
+      "howManyDaysAreInA": "एक सप्ताह में कितने दिन होते हैं?",
+      "5Days": "5 दिन",
+      "6Days": "6 दिन",
+      "7Days": "7 दिन",
+      "8Days": "8 दिन",
+      "howManyColorsIsARainbow": "इंद्रधनुष में आमतौर पर कितने रंग माने जाते हैं?",
+      "seven": "सात",
+      "five": "पाँच",
+      "nine": "नौ",
+      "three": "तीन",
+      "quizResults": "क्विज़ परिणाम",
+      "table": "टेबल",
+      "ended": "समाप्ति",
+      "ranking": "रैंकिंग",
+      "questions": "प्रश्न"
     }
   },
   "vault": {
     "name": "वॉल्ट",
-    "description": "एक पासवर्ड वॉल्ट जिसे Bitwarden के ऐप अपने सर्वर के रूप में इस्तेमाल करते हैं: आपके डिवाइस पर एन्क्रिप्टेड, इसलिए Leafen भी इसे नहीं पढ़ सकता। साझा वॉल्ट (बीटा) आपके संगठन के समूहों का पालन करते हैं।",
+    "description": "एक पासवर्ड वॉल्ट जिसे Bitwarden के ऐप अपने सर्वर के रूप में इस्तेमाल करते हैं: आपके डिवाइस पर एन्क्रिप्टेड, इसलिए Leafen भी इसे नहीं पढ़ सकता। साझा वॉल्ट (बीटा) आपके संगठन के समूहों के अनुसार चलते हैं।",
     "endpoints": {
       "bw": {
         "name": "Bitwarden ऐप्स के लिए सर्वर"
@@ -313,7 +370,7 @@
         "name": "बंद और अप्रयुक्त वॉल्ट की हर रात सफ़ाई"
       },
       "follow": {
-        "name": "साझा वॉल्ट अपने समूहों का पालन करते हैं"
+        "name": "साझा वॉल्ट अपने समूहों के अनुसार चलते हैं"
       }
     },
     "actions": {
@@ -330,7 +387,7 @@
         "name": "हर डिवाइस से लॉग आउट करें"
       },
       "reset": {
-        "name": "मेरा वॉल्ट हटाएँ और फिर से शुरू करें"
+        "name": "मेरा वॉल्ट हटाएँ और नए सिरे से शुरू करें"
       },
       "shared": {
         "name": "मेरे साझा वॉल्ट"
@@ -352,36 +409,91 @@
           "link": "समूह"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "वॉल्ट खाते",
+      "vaultDevices": "वॉल्ट डिवाइस",
+      "vaultFolders": "वॉल्ट फ़ोल्डर",
+      "vaultSharedVaults": "वॉल्ट के साझा वॉल्ट",
+      "vaultSharedVaultMembers": "वॉल्ट साझा वॉल्ट के सदस्य",
+      "vaultCollections": "वॉल्ट संग्रह",
+      "vaultItems": "वॉल्ट आइटम",
+      "vaultSettings": "वॉल्ट सेटिंग्स",
+      "email": "ईमेल",
+      "person": "व्यक्ति",
+      "status": "स्थिति",
+      "pending": "लंबित",
+      "active": "सक्रिय",
+      "closed": "बंद",
+      "invited": "आमंत्रित",
+      "accepted": "स्वीकार किया गया",
+      "confirmed": "पुष्टि की गई",
+      "revoked": "निरस्त",
+      "name": "नाम",
+      "hint": "संकेत",
+      "key": "कुंजी",
+      "publicKey": "सार्वजनिक कुंजी",
+      "privateKey": "निजी कुंजी",
+      "stamp": "स्टैंप",
+      "hash": "हैश",
+      "salt": "सॉल्ट",
+      "kdf": "Kdf",
+      "iterations": "इटरेशन",
+      "memory": "मेमोरी",
+      "parallelism": "समानांतरता",
+      "created": "बनाया गया",
+      "revision": "संशोधन",
+      "expires": "समाप्ति",
+      "identifier": "पहचानकर्ता",
+      "account": "खाता",
+      "type": "प्रकार",
+      "refresh": "रीफ़्रेश",
+      "seen": "देखा गया",
+      "billingEmail": "बिलिंग ईमेल",
+      "groups": "समूह",
+      "organization": "संगठन",
+      "role": "भूमिका",
+      "source": "स्रोत",
+      "accessAll": "सभी तक पहुँच",
+      "collections": "संग्रह",
+      "externalId": "बाहरी ID",
+      "kind": "प्रकार",
+      "folder": "फ़ोल्डर",
+      "favorite": "पसंदीदा",
+      "data": "डेटा",
+      "deleted": "हटाया गया",
+      "places": "स्थान",
+      "value": "मान"
     }
   },
   "webdav": {
-    "name": "वेबडैव ड्राइव",
+    "name": "WebDAV ड्राइव",
     "description": "Finder, Windows Explorer और Office में WebDAV के ज़रिए Leafen के पेजों और फ़ाइलों को फ़ोल्डर के रूप में खोलता है, साथ ही आपकी अपनी और साझा फ़ाइलों के लिए जगह देता है।",
     "surfaces": {
       "importSources": {
         "obsidian": {
-          "name": "ऑब्सीडियन",
+          "name": "Obsidian",
           "description": "ड्राइव में सिंक किया गया वॉल्ट, या वॉल्ट की ZIP"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "वेबडीएवी ड्राइव"
+        "name": "WebDAV ड्राइव"
       }
     },
     "actions": {
       "vaults": {
-        "name": "ऑब्सीडियन वॉल्ट",
+        "name": "Obsidian वॉल्ट",
         "description": "ड्राइव के फ़ोल्डरों में सिंक किए गए आपके Obsidian वॉल्ट।"
       },
       "notes": {
         "name": "नोट खोजें",
-        "description": "वॉल्ट के नोट, उनके नाम या पाठ के शब्दों से।",
+        "description": "वॉल्ट के नोट, उनके नाम या टेक्स्ट के शब्दों से।",
         "inputLabels": {
           "vault": "वॉल्ट",
           "query": "नाम के शब्द",
-          "text": "पाठ के शब्द",
+          "text": "टेक्स्ट के शब्द",
           "limit": "कितने"
         }
       },
@@ -392,6 +504,10 @@
           "path": "पथ"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "मेरी फ़ाइलें",
+      "sharedFiles": "साझा फ़ाइलें"
     }
   }
 }

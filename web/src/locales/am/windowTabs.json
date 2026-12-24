@@ -3,16 +3,16 @@
   "home": "መነሻ",
   "newTab": "አዲስ ትር",
   "allTabs": "ሁሉም ትሮች",
-  "find": "ትር ይፈልጉ",
+  "find": "ትር ፈልግ",
   "noneFound": "የሚዛመድ ትር የለም",
-  "pin": "ይስኩ",
-  "unpin": "ያንሱ",
-  "duplicate": "ያባዙ",
-  "openOnWeb": "በድር ላይ ይክፈቱ",
-  "close": "ይዝጉ",
-  "closeOthers": "ሌሎች ትሮችን ሁሉ ይዝጉ",
-  "reopen": "የተዘጋ ትር እንደገና ይክፈቱ",
-  "closeName": "{{name}}ን ይዝጉ",
+  "pin": "ሰካ",
+  "unpin": "ንቀል",
+  "duplicate": "አባዛ",
+  "openOnWeb": "በድር ላይ ክፈት",
+  "close": "ዝጋ",
+  "closeOthers": "ሌሎች ትሮችን ሁሉ ዝጋ",
+  "reopen": "የተዘጋ ትር እንደገና ክፈት",
+  "closeName": "{{name}}ን ዝጋ",
   "menuOf": "የ{{name}} ትር ምናሌ",
   "pinnedName": "{{name}}፣ ተሰክቷል",
   "saving": "በማስቀመጥ ላይ",
@@ -20,28 +20,28 @@
   "unread_other": "{{count}} ያልተነበቡ",
   "offline": "ከመስመር ውጭ · የጻፉት በዚህ ኮምፒውተር ላይ ነው",
   "failed": "ከአገልጋዩ ጋር መገናኘት አልተቻለም",
-  "again": "እንደገና ይሞክሩ",
+  "again": "እንደገና ሞክር",
   "asks": {
-    "keep": "ክፍት ያቆዩት",
+    "keep": "ክፍት ይቆይ",
     "call": {
       "title": "በጥሪ ላይ ነዎት",
       "detail": "ትሩን መዝጋት ጥሪውን ያቆማል።",
-      "close": "ጨርሰው ይዝጉ"
+      "close": "ጨርስና ዝጋ"
     },
     "upload": {
       "title": "ፋይሎች አሁንም እየተሰቀሉ ናቸው",
       "detail": "ቀሪዎቹ አይሰቀሉም።",
-      "close": "አቁመው ይዝጉ"
+      "close": "አቁምና ዝጋ"
     },
     "unsaved": {
       "title": "እዚህ ያለ አንድ ነገር አልተቀመጠም",
       "detail": "ትሩን ከዘጉ ይጠፋል።",
-      "close": "ጥለው ይዝጉ"
+      "close": "ጣልና ዝጋ"
     },
     "ending": {
       "title": "እዚህ ያለ አንድ ነገር አልተቀመጠም",
       "detail": "ከመተግበሪያው ከወጡ ይጠፋል።",
-      "close": "ጥለው ይውጡ"
+      "close": "ጣልና ውጣ"
     }
   }
 }

@@ -16,8 +16,8 @@
 .m-composer-bottom {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
+  gap: 4px;
+  padding: 4px;
   color: var(--m-icon);
 }
 .m-composer-tools .m-icon-button,
@@ -28,7 +28,7 @@
 .m-composer-sep {
   width: 1px;
   height: 20px;
-  margin: 0 4px;
+  margin: 0 2px;
   background: var(--m-line);
 }
 /* Its layout is its own (contain): as it lays out the words typed in it, what
@@ -56,7 +56,7 @@
   pointer-events: none;
 }
 .m-send {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   border-radius: 4px;
   overflow: hidden;
@@ -69,7 +69,7 @@
 }
 .m-send > button + button {
   width: 22px;
-  border-left: 1px solid var(--m-shadow-soft);
+  border-inline-start: 1px solid var(--m-shadow-soft);
 }
 .m-send.m-ready > button {
   background: var(--m-send);
@@ -81,42 +81,10 @@
 }
 
 /* A line the messenger writes (someone joined), small and grey. */
-.m-system {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 20px 4px 28px;
-  color: var(--m-text-dim);
-  font-size: 13px;
-}
-/* A canvas named in a line (a canvas tab's update): its icon and title, a
-   link to it. */
-.m-canvas-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin: 0 2px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--m-link-soft);
-  color: var(--m-link);
-  font: inherit;
-  cursor: pointer;
-}
-.m-system .m-time {
-  margin-left: 4px;
-}
-.m-system-icon {
-  display: grid;
-  place-items: center;
-  width: 20px;
-}
 /* A message under the one before it: no picture, no name, its time shown
    where the picture would be while the pointer is over it. */
 .m-message.m-follow {
-  padding-top: 2px;
-  padding-bottom: 2px;
+  padding-block: 4px;
 }
 .m-follow-time {
   visibility: hidden;
@@ -124,9 +92,9 @@
   color: var(--m-text-dim);
   font-size: 12px;
   line-height: 22.5px;
-  text-align: right;
+  text-align: end;
 }
-.m-message.m-follow:hover .m-follow-time {
+.m-message.m-follow:is(:hover, :focus-visible, .m-editing) .m-follow-time {
   visibility: visible;
 }
 
@@ -134,11 +102,12 @@
 .m-start {
   display: grid;
   place-items: center;
-  height: 100%;
 }
 .m-start-card {
-  width: min(560px, calc(100% - 40px));
-  padding: 40px;
+  box-sizing: border-box;
+  width: min(640px, 100%);
+  /* 40px beside it where the card stands clear of the window's sides, 20px on a phone. */
+  padding: 40px clamp(20px, calc((100vw - 600px) / 2), 40px);
   border-radius: 12px;
   background: var(--m-view);
 }
@@ -184,7 +153,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--m-line);
+  border-inline-start: 1px solid var(--m-line);
   background: var(--m-view);
 }
 .m-thread-head {
@@ -192,13 +161,12 @@
   align-items: center;
   justify-content: space-between;
   height: 49px;
-  padding: 0 12px 0 16px;
+  padding-block: 0; padding-inline: 16px 12px;
   border-bottom: 1px solid var(--m-line);
   color: var(--m-text-bright);
   flex: none;
 }
-/* A side pane's title, as Slack's: 15px in the text's color (the
-   keyboard shortcuts' own is larger — panes.css). */
+/* A side pane's title: 15px in the text's color (the keyboard shortcuts' own is larger — panes.css). */
 .m-thread-head strong {
   color: var(--m-text);
   font: 900 15px/22.5px var(--m-font);
@@ -208,7 +176,7 @@
   gap: 4px;
 }
 .m-thread-where {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: var(--m-text-dim);
   font-size: 13px;
 }
@@ -221,7 +189,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 4px 20px;
+  margin: 4px var(--row-side, 20px);
   color: var(--m-text-dim);
   font-size: 13px;
 }
@@ -232,6 +200,16 @@
   background: var(--m-line);
 }
 
+/* Replies not read begin right under it. */
+.m-thread-count-line[data-new]::after {
+  background: var(--m-new-line);
+}
+.m-thread-new {
+  order: 1;
+  color: var(--m-new-line);
+  font-weight: 700;
+}
+
 /* A message's tools, over its top right while the pointer is on it. */
 .m-message {
   position: relative;
@@ -239,7 +217,7 @@
 .m-tools {
   position: absolute;
   top: -16px;
-  right: 20px;
+  inset-inline-end: var(--row-side, 20px);
   display: none;
   align-items: center;
   gap: 2px;
@@ -253,16 +231,15 @@
 }
 /* Reached by the keys, not merely pressed on, it keeps them too; and while
    something of theirs is open. */
-.m-message:hover .m-tools,
-.m-message:focus-visible .m-tools,
-.m-message:has(:focus-visible) .m-tools,
-.m-message .m-tools:has(.m-menu-catch, .m-modal-back) {
+:is(.m-message, .m-line-row):is(:hover, :focus-visible) .m-tools,
+:is(.m-message, .m-line-row):has(:focus-visible) .m-tools,
+.m-tools:has(.m-menu-catch, .m-modal-back) {
   display: flex;
 }
-.m-message:focus {
+:is(.m-message, .m-line-row):focus {
   outline: none;
 }
-.m-message:focus-visible {
+:is(.m-message, .m-line-row):focus-visible {
   outline: 1px solid var(--m-link);
   outline-offset: -1px;
 }
@@ -282,7 +259,7 @@
 .m-menu {
   position: fixed;
   top: 38px;
-  right: 0;
+  inset-inline-end: 0;
   padding: 6px;
   border: 1px solid var(--m-line);
   border-radius: 8px;
@@ -308,19 +285,22 @@
 .m-menu {
   min-width: 240px;
 }
-/* A menu of items, as Slack's c-menu: 12 above and under its items, each a
-   line 28 high from 24 in, lit edge to edge; 8 about a line between parts. */
-.m-menu:has(> [role^="menuitem"], > .m-submenu-holder) {
+/* A menu of items: 12 above and under its items, each a line 28 high from 24 in, lit edge to edge;
+   8 about a line between parts. A window at its button (Under) may hold the menu within it. */
+.m-menu:has(> [role^="menuitem"], > .m-submenu-holder, > [role="menu"] > [role^="menuitem"], > [role="menu"] > .m-submenu-holder) {
   padding: 12px 0;
 }
 .m-menu > [role^="menuitem"],
-.m-menu > .m-submenu-holder > [role^="menuitem"] {
+.m-menu > .m-submenu-holder > [role^="menuitem"],
+.m-menu > [role="menu"]:not(.m-submenu) > [role^="menuitem"],
+.m-menu > [role="menu"]:not(.m-submenu) > .m-submenu-holder > [role^="menuitem"] {
   min-height: 28px;
   padding: 0 24px;
   border-radius: 0;
   line-height: 28px;
 }
-.m-menu:has(> [role^="menuitem"]) > .m-menu-line {
+.m-menu:has(> [role^="menuitem"], > .m-submenu-holder) > .m-menu-line,
+.m-menu > [role="menu"]:not(.m-submenu) > .m-menu-line {
   margin: 8px 0;
 }
 /* A message's own menu (⋮): wide enough for its words and their keys, its
@@ -337,7 +317,7 @@
   .m-tools > .m-menu > button,
   .m-tools > .m-menu > .m-submenu-holder > button {
     align-items: center;
-    height: 28px;
+    min-height: 28px;
     padding: 0 23px;
     border-radius: 0;
   }
@@ -355,7 +335,7 @@
   width: 100%;
   padding: 4px 16px;
   border-radius: 4px;
-  text-align: left;
+  text-align: start;
 }
 /* An item led by its icon stands at the left with it. */
 .m-menu button:has(> svg:first-child),
@@ -375,52 +355,6 @@
 .m-danger {
   color: var(--m-danger);
 }
-.m-reactions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 4px;
-}
-.m-reaction {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: var(--m-reaction);
-  font-size: 12px;
-  color: var(--m-text);
-}
-.m-reaction.m-mine {
-  border-color: var(--m-link);
-  background: var(--m-link-soft);
-  color: var(--m-link);
-}
-.m-reaction-add {
-  display: none;
-}
-.m-message:hover .m-reaction-add {
-  display: flex;
-}
-.m-thread-link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 2px 4px;
-  border-radius: 6px;
-}
-.m-thread-link:hover {
-  background: var(--m-view);
-  outline: 1px solid var(--m-line);
-}
-.m-thread-count {
-  color: var(--m-link);
-  font-weight: 700;
-  font-size: 13px;
-}
 .m-edited {
   color: var(--m-text-dim);
   font-size: 13px;
@@ -432,23 +366,35 @@
 .m-editing {
   background: var(--m-highlight);
 }
+/* Edited in place: the box where its name and words were, its row lit twice
+   as a pinned one is. */
+.m-message.m-editing {
+  padding-block: 8px;
+  background: linear-gradient(var(--m-highlight) 0 0) var(--m-highlight);
+}
+.m-message.m-editing > .m-avatar + div {
+  margin-top: 0;
+}
 .m-edit .m-composer {
-  margin: 4px 0;
-  background: var(--m-view);
+  margin: 0;
+  border-radius: 4px;
 }
 .m-edit-buttons {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
+}
+.m-edit-buttons > button {
+  min-width: 56px;
 }
 .m-plain,
 .m-green {
-  height: 28px;
-  padding: 0 12px;
+  height: fit-content; min-height: 28px;
+  padding: 2px 12px;
   border-radius: 4px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 13px; line-height: 1.3;
 }
 .m-plain {
   border: 1px solid var(--m-line);
@@ -478,14 +424,19 @@
   place-items: safe center center;
   overflow-y: auto;
   background: var(--m-backdrop);
+  /* A window reads as itself, whatever line, menu or heading it was opened from. */
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+  text-align: start;
+  white-space: normal;
+  cursor: auto;
   z-index: 10;
 }
 .m-modal:focus {
   outline: none;
 }
-/* A window, as Slack's: 520 wide with its sides, its title 21 from the top
-   in a head 70 high, its close button 36 square 20 in from the corner, a
-   faint ring and a deep shadow. */
+/* A window: 520 wide with its sides, its title 21 from the top in a head 70 high, its close button
+   36 square 20 in from the corner, a faint ring and a deep shadow. */
 .m-modal {
   position: relative;
   width: min(464px, calc(100% - 96px));
@@ -512,16 +463,15 @@
   gap: 12px;
   margin-top: 24px;
 }
-/* A window's buttons, one size whichever they are: Slack's medium button,
-   its green the window's own. */
+/* A window's buttons, one size whichever they are: a medium button, its green the window's own. */
 .m-modal-buttons > button,
 .m-modal .m-dialog-foot :is(.m-green, .m-outline, .m-plain, .m-red),
 .m-modal .m-hand-over-row > button {
   min-width: 80px;
-  height: 36px;
-  padding: 0 12px 1px;
+  height: fit-content; min-height: 36px;
+  padding: 2px 12px 3px;
   border-radius: 8px;
-  font: 700 15px var(--m-font);
+  font: 700 15px / 1.3 var(--m-font);
 }
 /* A line's link into the guide; marked, it stands at the start of a
    window's buttons. */
@@ -543,23 +493,14 @@
   flex: none;
 }
 .m-red {
-  height: 36px;
-  padding: 0 16px;
+  height: fit-content; min-height: 36px;
+  padding: 2px 16px;
   border-radius: 4px;
   background: var(--m-danger-ground);
   color: var(--m-on-accent);
-  font-weight: 700;
+  font-weight: 700; line-height: 1.3;
 }
 
 .m-tools:has(.m-menu, .m-picker) {
   display: flex;
-}
-/* A message of a person the reader hid, covered until asked for. */
-.m-covered-mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 20px;
-  background: none;
-  color: var(--m-icon);
 }

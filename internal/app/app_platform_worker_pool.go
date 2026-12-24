@@ -329,6 +329,13 @@ func (pool *appWorkerPool) place(ctx context.Context, installID string) error {
 	}
 }
 
+// working says whether any of an app's calls has a worker now, or waits for one.
+func (pool *appWorkerPool) working(installID string) bool {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+	return pool.running[installID] > 0 || len(pool.waiting[installID]) > 0
+}
+
 func (pool *appWorkerPool) unreserve(installID string) {
 	pool.mu.Lock()
 	defer pool.mu.Unlock()

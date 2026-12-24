@@ -1,24 +1,26 @@
-// The original's settings window over a kind's home: the language, which is
-// the account's, with whether the editors always show right-to-left controls
-// (menus/direction.ts), whether the home shows templates to start from, Leafen's
-// Hangul files in the menus, whether this device keeps files to open offline
-// — which the drive's settings turn on and off, its page keeping them —, and
-// whether the person's views are seen on the activity dashboard, which takes
-// at once.
+// The settings window over a kind's home: the language, which is the account's,
+// with whether the editors always show right-to-left controls
+// (menus/direction.ts), whether the home shows templates to start from,
+// Leafen's Hangul files in the menus, whether this device keeps files to open
+// offline — which the drive's settings turn on and off, its page keeping them,
+// and which no browser does at a plain http address —, and whether the person's
+// views are seen on the activity dashboard, which takes at once.
 import { useEffect, useState } from "react";
-import { ACCOUNT_PAGE_PATH } from "@leafen/shared-web/commonSignIn";
+import { ACCOUNT_LANGUAGE_PLACE } from "@leafen/shared-web/commonSignIn";
+import { canKeep } from "@leafen/shared-web/offlineKept";
 import { showViewHistory, viewHistory } from "./api";
 import { t } from "./i18n";
 import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
+import { inPhoneApp } from "@leafen/shared-web/packagedOrigins";
 import { rtlShown, showRtl } from "./menus/direction";
+import { languageName } from "./joined";
+import type { HomeKind } from "./kinds";
 
-/** Where the guide tells of these settings, as the original's "Learn more" goes to its help. */
+/** Where the guide tells of these settings, for its "Learn more". */
 const guide = "https://github.com/leafen-org/leafen/blob/main/docs/guide/office.md#settings";
 
-/** A language's own name, "한국어" for ko. */
-const languageName = (language: string) => new Intl.DisplayNames([language], { type: "language" }).of(language) ?? language;
-
-export function HomeSettings({ language, templates, hangul, offline, onTemplates, onHangul, onClose, onFailed }: {
+export function HomeSettings({ kind, language, templates, hangul, offline, onTemplates, onHangul, onClose, onFailed }: {
+  kind: HomeKind;
   language: string;
   templates: boolean;
   /** Whether the menus offer Hangul files; undefined until the drive has said. */
@@ -48,12 +50,13 @@ export function HomeSettings({ language, templates, hangul, offline, onTemplates
   };
   return (
     <div className="scrim" onClick={onClose}>
-      <div className="dialog settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}
+      <div className="dialog settings in-kind" data-kind={kind} role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.key === "Escape" && onClose()}>
         <h2 id="settings-title">{t("home.settings")}</h2>
         <section>
           <h3>{t("settings.language")}</h3>
-          <a {...ownPlaceLink(ACCOUNT_PAGE_PATH)}>{languageName(language)}</a>
+          {/* The phone app speaks its device's language: none is chosen there. */}
+          {inPhoneApp() ? <span>{languageName(language)}</span> : <a {...ownPlaceLink(ACCOUNT_LANGUAGE_PLACE)}>{languageName(language)}</a>}
           <label className="check-line"><input type="checkbox" checked={rtl} onChange={(event) => setRtl(event.target.checked)} />{t("settings.rtl")}</label>
         </section>
         <section>
@@ -69,9 +72,9 @@ export function HomeSettings({ language, templates, hangul, offline, onTemplates
         <section>
           <div className="settings-line">
             <h3>{t("settings.offline")}</h3>
-            <a {...ownPlaceLink("/drive/settings")}>{t(offline ? "settings.offlineOn" : "settings.offlineTurn")}</a>
+            {canKeep() && <a {...ownPlaceLink("/drive/settings")}>{t(offline ? "settings.offlineOn" : "settings.offlineTurn")}</a>}
           </div>
-          <p>{t("settings.offlineWhat")}</p>
+          <p>{t(canKeep() ? "settings.offlineWhat" : "offline.notPossible")}</p>
           <p className="muted">{t("settings.offlineCare")} <a href={guide} target="_blank" rel="noreferrer noopener">{t("settings.learnMore")}</a></p>
         </section>
         {views && (

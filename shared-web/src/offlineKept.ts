@@ -2,10 +2,9 @@
 // browser's caches: the files and the list of them with whose they are, the
 // screens and the editors that open them, and the answers the screens were
 // given. The drive's worker (drive-web/public/sw.js) reads them by the same
-// names. The drive's page keeps the files and writes the list, one tab at a
-// time (drive-web/src/offline/keeping.ts); a screen of the drive's or the
-// office's writes in it only the files the person asks for by name
-// (offlineMarks.ts).
+// names. The drive's page, or the office's, keeps the files and writes the
+// list, one tab at a time (offlineKeeping.ts); any screen of theirs writes in
+// it the files the person asks for by name (offlineMarks.ts).
 
 export const FILES = "leafen-drive-offline-files";
 export const SCREENS = "leafen-drive-offline-screens";
@@ -18,9 +17,20 @@ const PLACES = ["/drive/", "/office/"];
 /** What the drive said of a kept file, as far as every screen reads it. */
 export type KeptFacts = { id: string; name: string; mimeType: string };
 /** A kept file: the version of it here, and what the drive said of it. */
-export type KeptFile<Facts = KeptFacts> = { id: string; revision: string; size: number; facts: Facts };
-/** Whose it is, the files here, and those the person asked for by name ("Available offline"). */
-export type KeptList<Facts = KeptFacts> = { owner: string; files: KeptFile<Facts>[]; asked: string[] };
+export type KeptFile<Facts = KeptFacts> = {
+  id: string; revision: string; size: number; facts: Facts;
+  /** It opens to read alone, though the person may change it: its editor isn't here yet, or has no room. */
+  reads?: true;
+};
+/** A kind of file the office's editors make, by its ending; Hangul's is hwpx. */
+export type MadeKind = "docx" | "xlsx" | "pptx" | "hwp";
+/**
+ * The kinds a new file can be made of here without the server, their editors and blank files being here; those still to
+ * come; and why they don't, where they don't: the person's browser saves data, or it has no room.
+ */
+export type Making = { kinds: MadeKind[]; left: MadeKind[]; held?: "saving" | "room" };
+/** Whose it is, the files here, those the person asked for by name ("Available offline"), and what can be made here. */
+export type KeptList<Facts = KeptFacts> = { owner: string; files: KeptFile<Facts>[]; asked: string[]; making?: Making };
 
 export const fileKey = (id: string) => `${DEVICE}files/${encodeURIComponent(id)}`;
 const changesAt = `${DEVICE}changes/`;
@@ -67,6 +77,14 @@ export async function changedHere(owner: string): Promise<string[]> {
     if ((await cache.match(key))?.headers.get("X-Leafen-Owner") === owner) changed.push(decodeURIComponent(pathname.slice(changesAt.length)));
   }
   return changed;
+}
+
+/** Lets go of what one person changed here and didn't send, once they were asked: what else is kept stays. */
+export async function forgetChanges(owner: string): Promise<void> {
+  const cache = await caches.open(FILES);
+  for (const key of await cache.keys()) {
+    if (new URL(key.url).pathname.startsWith(changesAt) && (await cache.match(key))?.headers.get("X-Leafen-Owner") === owner) await cache.delete(key);
+  }
 }
 
 /**

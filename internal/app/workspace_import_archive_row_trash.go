@@ -161,13 +161,11 @@ func workspaceImportArchiveRowBlockTrashItem(db *sql.DB, encoded string) (worksp
 }
 
 func (r *durableJobRunner) applyWorkspaceArchiveRowBlockTrash(job storedJob, payload workspaceImportJobPayload, chunk workspaceImportStagedChunk, nextOffset int64) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, currentPayload, authorization, err := loadWorkspaceImportRowBlockTurn(txApp, job, payload)
-		if err != nil {
-			return err
-		}
+	return r.applyWorkspaceArchiveItems(job, payload, chunk, nextOffset, func(
+		txApp core.App, current storedJob, authorization workspaceAuthorization, items []workspaceImportStagedItem,
+	) error {
 		now := r.clock.now().UnixMilli()
-		for _, item := range chunk.Items {
+		for _, item := range items {
 			trash := item.RowBlockTrash
 			if trash == nil || item.PageID == "" || trash.RootBlockID == "" || trash.RowID == "" {
 				return workspaceImportStateError()
@@ -190,7 +188,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveRowBlockTrash(job storedJob, pay
 				return err
 			}
 		}
-		return finishWorkspaceImportRowBlockTurn(r, txApp, current, currentPayload, chunk, nextOffset)
+		return nil
 	})
 }
 
@@ -244,7 +242,7 @@ func insertWorkspaceImportArchiveRowFormTrash(
 	if err != nil {
 		return err
 	}
-	files, err := recoverableBlockTrashManagedFiles(txApp, stored.WorkspaceID, snapshot)
+	files, err := recoverableBlockTrashManagedFiles(txApp, stored.WorkspaceID, stored.RowID, snapshot)
 	if err != nil {
 		return err
 	}
@@ -341,7 +339,7 @@ func insertWorkspaceImportArchiveBlockTrash(
 		err = keepWorkspaceImportDatabaseTimes(app, authorization.WorkspaceID, trash.DatabaseTimes)
 	}
 	if err == nil {
-		files, fileErr := recoverableBlockTrashManagedFiles(app, row.WorkspaceID, snapshot)
+		files, fileErr := recoverableBlockTrashManagedFiles(app, row.WorkspaceID, row.PageID, snapshot)
 		if fileErr != nil {
 			return workspaceImportInputError()
 		}

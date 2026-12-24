@@ -111,6 +111,7 @@ function MessageField(props: { label: string; value: unknown; onChange: (blocks:
         placeholder={props.label}
         takeRef={{ current: null }}
         draft={start}
+        field
         onDraft={(_, blocks) => void props.onChange(blocks ? JSON.parse(blocks) : [])}
         tools={(insert) => <VariableMenu onPick={(value) => insert(chip(value))} onPickAll={(all) => insert(all.map(chip))} />}
       />
@@ -245,7 +246,7 @@ export function StepField(props: { field: Field; inputs: Record<string, unknown>
   const some = Array.isArray(value) ? (value as string[]) : [];
   const set = (next: unknown) => props.onChange({ [field.name]: next });
   const list = typeof inputs.list === "string" ? inputs.list : "";
-  // An emoji and a form's questions are marked only by a press, with nothing said of them, as Slack's.
+  // An emoji and a form's questions are marked only by a press, with nothing said of them.
   const quiet = field.kind === "emoji" || field.kind === "questions";
   const mark = useMark(field.name, Boolean(field.must) && !quiet && !filled(value));
   const said = mark.said && !quiet;
@@ -255,7 +256,7 @@ export function StepField(props: { field: Field; inputs: Record<string, unknown>
   const body = (() => {
     switch (field.kind) {
       case "line":
-        return <VarText label={label} value={words} placeholder={field.placeholder && t(field.placeholder)} onChange={set} />;
+        return <VarText label={label} value={words} placeholder={field.example || (field.placeholder && t(field.placeholder))} onChange={set} />;
       case "text":
         return <VarText tall label={label} value={words} onChange={set} />;
       case "message":

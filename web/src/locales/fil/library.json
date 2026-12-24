@@ -1,6 +1,6 @@
 {
   "title": "Library",
-  "newPage": "Bagong pahina",
+  "newPage": "Bagong page",
   "views": {
     "recents": "Kamakailan",
     "favorites": "Mga paborito",
@@ -12,15 +12,15 @@
   "viewsLabel": "Mga view ng library",
   "moreViews_one": "{{count}} pa…",
   "moreViews_other": "{{count}} pa…",
-  "searchViews": "Maghanap ng view...",
+  "searchViews": "Maghanap ng view…",
   "columns": {
     "name": "Pangalan ng page",
     "creator": "Ginawa ni",
     "source": "Pinagmulan",
-    "edited": "Huling binago",
+    "edited": "Huling na-edit",
     "visited": "Huling binisita",
-    "created": "Nilikha",
-    "lastEditor": "Huling binago ni"
+    "created": "Ginawa",
+    "lastEditor": "Huling na-edit ni"
   },
   "sources": {
     "private": "Pribado",
@@ -29,32 +29,32 @@
   "table": "Mga page sa {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Lalabas dito ang mga paborito mong page",
+      "title": "Wala pang paborito",
       "body": "Gawing paborito ang isang page para mabilis mo itong mabuksan kahit saan sa workspace mo"
     },
     "shared": {
-      "title": "Lalabas dito ang mga ibinahagi mong page",
-      "body": "Narito ang mga page na ibinahagi mo sa iba sa workspace mo."
+      "title": "Wala pang ibinahaging page",
+      "body": "Narito ang mga page na ibinahagi mo sa iba sa workspace mo"
     },
     "recents": {
-      "title": "Lalabas dito ang mga page na binisita mo kamakailan",
-      "body": "Narito ang mga page na binuksan mo para madaling makabalik."
+      "title": "Wala pang kamakailang page",
+      "body": "Narito ang mga page na binuksan mo para madaling makabalik"
     },
     "private": {
-      "title": "Lalabas dito ang mga pribado mong page",
-      "body": "Ang pribadong page sa Leafen ay sa iyo lang hanggang ibahagi mo ito."
+      "title": "Wala pang pribadong page",
+      "body": "Sa iyo lang ang pribadong page sa Leafen hanggang ibahagi mo ito"
     },
     "createPage": "Gumawa ng bagong page"
   },
-  "clearSearch": "I-clear ang search",
+  "clearSearch": "I-clear ang paghahanap",
   "editFilters": "I-edit ang mga filter",
   "noResults": "Walang resulta",
   "noResultsTip": "Walang maipapakita ang view na ito, at wala kang access para magdagdag ng item.",
   "showMore": "Ipakita pa",
-  "loadFailed": "Hindi ma-load kung sino ang gumawa ng mga page at kung kailan mo sila binisita.",
-  "columnMenu": "{{name}} na column",
+  "loadFailed": "Hindi ma-load kung sino ang gumawa ng mga page at kung kailan mo binisita ang mga ito.",
+  "columnMenu": "Column na {{name}}",
   "sort": "I-sort",
-  "wrapContent": "I-wrap ang content",
+  "wrapContent": "I-wrap ang nilalaman",
   "sortText": {
     "ascending": "I-sort A → Z",
     "descending": "I-sort Z → A"
@@ -65,7 +65,7 @@
   },
   "hide": "Itago",
   "search": "Maghanap",
-  "searchPlaceholder": "I-type para maghanap…",
+  "searchPlaceholder": "Mag-type para maghanap…",
   "closeSearch": "Isara ang paghahanap",
   "settings": "Mga setting",
   "viewSettings": "Mga setting ng view",
@@ -73,7 +73,7 @@
   "back": "Bumalik",
   "propertyVisibility": "Pagpapakita ng property",
   "searchProperties": "Maghanap ng property…",
-  "shownInTable": "Makikita sa table",
+  "shownInTable": "Ipinapakita sa table",
   "hiddenInTable": "Nakatago sa table",
   "hideAll": "Itago lahat",
   "showAll": "Ipakita lahat",
@@ -83,15 +83,14 @@
   "addPageInside": "Magdagdag ng page sa loob",
   "filter": "Filter",
   "addFilter": "Magdagdag ng filter",
-  "closeFilterMenu": "Isara ang filter",
-  "group": "Igrupo",
+  "group": "I-group",
   "noGrouping": "Wala",
   "includeArchived": "Isama ang mga naka-archive na page",
   "editProperty": "I-edit ang property",
   "teamspaceColumns": {
     "name": "Pangalan",
     "description": "Paglalarawan",
-    "security": "Akses",
+    "security": "Access",
     "members": "Mga miyembro"
   },
   "teamspaceHandle": "I-drag para ilipat ang {{name}}",
@@ -114,8 +113,8 @@
   "editView": "I-edit ang view",
   "hideSidebarSection": "Itago ang seksyon sa sidebar",
   "showSidebarSection": "Ipakita ang seksyon sa sidebar",
-  "viewOptions": "Mga opsyon sa view ng {{name}}",
-  "moveView": "Ilipat ang {{name}} view",
+  "viewOptions": "Mga opsyon ng view na {{name}}",
+  "moveView": "Ilipat ang view na {{name}}",
   "selection": {
     "count_one": "{{count}} napili",
     "count_other": "{{count}} napili",
@@ -124,13 +123,13 @@
     "more": "Higit pang aksyon para sa mga napili",
     "actions_one": "Mga aksyon para sa {{count}} napili",
     "actions_other": "Mga aksyon para sa {{count}} napili",
-    "removeRecent": "Alisin sa Mga Kamakailan",
-    "copyLinks": "Kopyahin ang mga link sa lahat",
-    "couldntRemoveRecent": "Hindi naalis sa mga kamakailan",
+    "removeRecent": "Alisin sa Kamakailan",
+    "copyLinks": "Kopyahin ang lahat ng link",
+    "couldntRemoveRecent": "Hindi naalis sa Kamakailan",
     "select": "Piliin ang {{title}}",
     "selectAll": "Piliin lahat",
     "moveTeamspacesTop": "Ilipat sa itaas ng mga teamspace",
-    "moveFavoritesTop": "Ilipat sa itaas ng Mga Paborito",
+    "moveFavoritesTop": "Ilipat sa itaas ng Mga paborito",
     "movePrivateTop": "Ilipat sa itaas ng Pribado",
     "searchActions": "Maghanap ng aksyon"
   },
@@ -138,14 +137,14 @@
     "partial": {
       "length": "Simula lang ang mahahanap — ang natitira ay lampas na sa habang sakop ng paghahanap",
       "size": "Hindi mahahanap ang mga nilalaman — mas malaki sa 64 MB ang file",
-      "unread": "Hindi mahanap ang mga nilalaman — hindi mabasa ang file"
+      "unread": "Hindi mahahanap ang laman nito — hindi nabasa ang file"
     },
-    "table": "Mga Dokumento",
+    "table": "Mga dokumento",
     "columns": {
       "name": "Pangalan",
-      "page": "Pahina",
+      "page": "Page",
       "creator": "Ginawa ni",
-      "edited": "Huling binago"
+      "edited": "Huling na-edit"
     },
     "kind": "Uri",
     "kinds": {
@@ -158,18 +157,18 @@
     },
     "sort": "I-sort",
     "sorts": {
-      "recent": "Huling binago",
+      "recent": "Huling na-edit",
       "name": "Pangalan"
     },
     "searchPlaceholder": "Maghanap ng mga pangalan at nilalaman…",
-    "empty": "Walang mga file ng dokumento sa mga pahinang nakikita mo.",
+    "empty": "Walang mga file ng dokumento sa mga page na nakikita mo.",
     "noMatch": "Walang nakitang dokumento",
     "loadFailed": "Hindi ma-load ang mga dokumento",
     "loading": "Nilo-load ang mga dokumento…",
     "open": "Buksan ang {{name}}",
     "newDocument": "Bagong dokumento",
     "where": "Sa",
-    "homeTitle": "Mga Dokumento",
+    "homeTitle": "Mga dokumento",
     "choosePage": "Maghanap ng page…",
     "createFailed": "Hindi masimulan ang dokumento",
     "pageConflict": "Hindi masimulan ang isang dokumento sa page na iyon",

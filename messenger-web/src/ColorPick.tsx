@@ -1,7 +1,7 @@
-// "색상 선택", as Slack's custom theme opens it from a color's pencil: a
-// square of the hue's colors, lighter to the left and paler to the top, a
-// bar of hues under it and the color's #RRGGBB. Dragged or pressed, the
-// color changes as the pointer goes; the arrows move the square's ring.
+// "색상 선택", opened from a color's pencil in the custom theme: a square of
+// the hue's colors, lighter to the left and paler to the top, a bar of hues
+// under it and the color's #RRGGBB. Dragged or pressed, the color changes as
+// the pointer goes; the arrows move the square's ring.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { hexOf } from "./ownColors";

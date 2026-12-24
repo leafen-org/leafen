@@ -2,9 +2,9 @@
   "status": {
     "loadingScreen": "Memuat layar…",
     "openingFromCache": "Membuka dari cache lokal…",
-    "synced": "Disinkronkan",
+    "synced": "Tersinkron",
     "usingOfflineCache": "Menggunakan cache offline",
-    "retryAfterReconnect": "Akan mencoba lagi setelah menghubungkan kembali",
+    "retryAfterReconnect": "Akan mencoba lagi setelah terhubung kembali",
     "offlineChangesSaved": "Perubahan offline tersimpan",
     "saved": "Tersimpan",
     "offlineRetryPending": "Menunggu untuk mencoba lagi perubahan offline",
@@ -17,7 +17,7 @@
     "linkedDatabaseAdded": "Database tertaut ditambahkan",
     "databaseStartFailed": "Tidak dapat mengubah halaman menjadi database",
     "pageContent": "Konten halaman",
-    "pageContentPlaceholder": "Ketik sesuatu…"
+    "pageContentPlaceholder": "Ketik sesuatu"
   },
   "collaboration": {
     "connecting": "Menghubungkan kolaborasi langsung…",
@@ -34,15 +34,15 @@
       "undo": "Pemulihan server diurungkan pada {{when}}.",
       "takeover": "Server siaga atau replika mengambil alih data server pada {{when}}.",
       "move": "Data server lain dipindahkan ke server ini pada {{when}}.",
-      "reset": "Pemilik server mengatur ulang server menjadi server kosong pada {{when}}.",
+      "reset": "Pemilik server mereset server menjadi server kosong pada {{when}}.",
       "unknown": "Data server berubah pada {{when}}: dipulihkan dari cadangan atau diganti dengan data server lain."
     },
     "causeUnread": "Server dipulihkan dari cadangan atau diganti dengan server lain.",
     "typed": "Yang Anda ketik tidak masuk ke halaman. Jawab di sini dulu.",
-    "body": "Isi perangkat ini berasal dari sebelumnya, sehingga tidak lagi sesuai dengan server. Agar tidak menimpa server, perangkat ini tidak mengirim perubahannya, dan sampai Anda menjawab di sini, apa pun yang Anda ketik tidak masuk ke halaman.",
+    "body": "Isi perangkat ini berasal dari keadaan sebelum itu, sehingga tidak lagi sesuai dengan server. Agar tidak menimpa server, perangkat ini tidak mengirim perubahannya, dan sampai Anda menjawab di sini, apa pun yang Anda ketik tidak masuk ke halaman.",
     "counting": "Menghitung perubahan yang belum terkirim…",
     "countFailed": "Tidak dapat mengetahui apakah ada perubahan yang belum terkirim. Jika ada, perubahan itu akan hilang saat Anda memuat ulang dari server.",
-    "unsent_other": "{{count}} perubahan yang belum terkirim akan hilang saat Anda memuat ulang dari server. Jika Anda membutuhkannya, pilih \"Nanti\" dan salin dulu.",
+    "unsent_other": "{{count}} perubahan yang belum terkirim akan hilang saat Anda memuat ulang dari server. Jika Anda membutuhkannya, pilih “Nanti” dan salin dulu.",
     "nothingUnsent": "Tidak ada perubahan yang belum terkirim.",
     "later": "Nanti",
     "take": "Muat ulang dari server",
@@ -50,7 +50,7 @@
     "failed": "Tidak dapat menghapus salinan perangkat ini. Coba lagi."
   },
   "disconnected": "Koneksi terputus · Perubahan akan dikirim saat Anda kembali online",
-  "disconnectedReadOnly": "Koneksi terputus · Menghubungkan kembali…",
+  "disconnectedReadOnly": "Koneksi terputus · Menghubungkan kembali",
   "addressGone": "Alamat ini tidak lagi menjangkau Leafen · Perubahan disimpan di perangkat ini dan dikirim ke alamat baru setelah Anda memasukkannya di bilah di bagian atas",
   "addressGoneReadOnly": "Alamat ini tidak lagi menjangkau Leafen · Masukkan alamat baru di bilah di bagian atas untuk melanjutkan di sana",
   "disconnectedPending_other": "Koneksi terputus · Perubahan disimpan di perangkat ini dan akan dikirim saat Anda kembali online",
@@ -74,17 +74,29 @@
   "copyRefusedEdits": "Salin",
   "refusedEditsCopied": "Halaman disalin sebagaimana adanya di sini",
   "refusedEditsNotCopied": "Tidak dapat menyalin halaman sebagaimana adanya di sini",
+  "pageGoneText": "Tulisan Anda yang diawali “{{line}}” tidak dapat disimpan. Halamannya telah dihapus, atau Anda tidak dapat lagi membukanya.",
+  "pageClosedText": "Tulisan Anda yang diawali “{{line}}” tidak dapat disimpan. Halamannya ada di Tempat Sampah, atau Anda tidak dapat lagi mengeditnya.",
+  "pageRefusedText": "Tulisan Anda yang diawali “{{line}}” tidak dapat disimpan. Halamannya sudah berubah selagi Anda menulis, jadi server tidak menerimanya.",
+  "pagesGoneText_other": "Tulisan Anda di {{count}} halaman, yang diawali “{{line}}”, tidak dapat disimpan. Halaman-halaman itu telah dihapus, atau Anda tidak dapat lagi mengeditnya.",
+  "pageGoneTextKept": "Tulisan itu disimpan di perangkat ini sampai Anda menyalinnya.",
+  "pageGoneTextCopyFirst": "Salin dulu sebelum Anda menutup pemberitahuan ini.",
+  "writtenWordsCopied": "Tulisan Anda disalin",
+  "writtenWordsNotCopied": "Tidak dapat menyalin tulisan Anda",
   "dlpHeldEditsCopied": "Halaman disalin sebagaimana adanya di sini",
   "dlpHeldEditsNotCopied": "Tidak dapat menyalin halaman sebagaimana adanya di sini",
   "pageBusy": {
     "copying": "Halaman ini sedang disalin, sehingga untuk sementara tidak dapat diedit. Anda dapat mengeditnya lagi setelah penyalinan selesai.",
     "moving": "Blok di halaman ini sedang dipindahkan, sehingga untuk sementara halaman tidak dapat diedit. Anda dapat mengeditnya lagi setelah selesai.",
+    "replacing": "Isi halaman ini sedang diganti dengan Markdown yang diimpor, sehingga untuk sementara halaman tidak dapat diedit. Anda dapat mengeditnya lagi setelah selesai.",
+    "adding": "Teks panjang yang diimpor masih ditambahkan ke halaman ini, sehingga halaman ini belum dapat diduplikatkan. Coba lagi setelah semua teks ditambahkan.",
     "wiki": "Halaman ini sedang diubah menjadi atau dari wiki, sehingga untuk sementara tidak dapat diedit. Anda dapat mengeditnya lagi setelah selesai.",
     "deleting": "Halaman ini sedang dihapus permanen",
     "other": "Halaman ini sedang sibuk dengan perubahan lain, sehingga untuk sementara tidak dapat diedit. Anda dapat mengeditnya lagi setelah selesai.",
     "workspaceMoved": "Ruang kerja halaman ini dipindahkan ke server lain, sehingga tidak dapat diedit di sini.",
     "workspaceSending": "Ruang kerja halaman ini sedang dipindahkan ke server lain, sehingga tidak dapat diedit di sini.",
-    "workspaceMoving": "Halaman ini sedang dipindahkan ke ruang kerja lain, jadi untuk sementara tidak dapat dibuka. Halaman akan terbuka lagi setelah dipindahkan."
+    "workspaceMoving": "Halaman ini sedang dipindahkan ke ruang kerja lain, jadi untuk sementara tidak dapat dibuka. Halaman akan terbuka lagi setelah dipindahkan.",
+    "movingBack": "Untuk sementara halaman ini hanya dapat dibaca, karena blok yang dipindahkan antara halaman ini dan halaman lain macet saat dikembalikan. Tidak ada yang hilang. Anda dapat mengedit lagi setelah blok itu kembali; jika tetap macet sekitar sehari, administrator server dapat membebaskan halaman ini di Admin server → Cadangan.",
+    "workspaceMovingBack": "Untuk sementara halaman ini hanya dapat dibaca, karena macet saat dikembalikan dari ruang kerja lain. Tidak ada yang hilang. Anda dapat mengedit lagi setelah halaman ini kembali; jika tetap macet sekitar sehari, administrator server dapat membebaskannya di Admin server → Cadangan."
   },
   "offlinePill": {
     "label": "Offline",
@@ -96,7 +108,7 @@
     "heldHint": "Tekan untuk melihat pemberitahuan lagi"
   },
   "unsavedMark": {
-    "saving": "Menyimpan...",
+    "saving": "Menyimpan…",
     "lateIn_other": "Belum tersimpan. Mengirim ulang dalam {{count}} detik.",
     "lateNow": "Belum tersimpan. Mengirim ulang sekarang.",
     "tip_other": "{{count}} edit disimpan di perangkat ini dan akan tersimpan begitu server menerimanya.",

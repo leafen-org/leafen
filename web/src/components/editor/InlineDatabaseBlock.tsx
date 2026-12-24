@@ -14,7 +14,7 @@ import { clearDatabaseStartPanel, databaseStartPanelRequest, requestDatabaseStar
 import { databaseStarterBand, holdStarterBand } from "@/lib/databaseStarterBand";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { shownBlockCopy, useShownBlockCopy } from "@/lib/shownBlockCopy";
-import { usePageBusy } from "@/lib/pageBusy";
+import { heldBackReason, usePageBusy } from "@/lib/pageBusy";
 import { databaseBlockMembers, databaseNamingSourceIds, databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import type { BlockItemProps } from "./editorRuntimeTypes";
 import { blockItemText } from "./blockItemLabels";
@@ -134,7 +134,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   // A copy's top shows its body before its own databases are copied into it
   // (page_duplication_top_first.go): one still to come says it is coming, as
   // a copy's place does ("불러오는 중...", nativeTiptapCopyIndicator.ts).
-  const copying = usePageBusy(adapter.pageId) === "copying";
+  const busy = usePageBusy(adapter.pageId), copying = busy === "copying";
   // One of several left with one by the trash goes by that one, its first gone or not (databaseNamingSourceIds).
   const naming = databaseNamingSourceIds(block);
   const titleSource = adapter.graph.dataSources.find((candidate) => candidate.id === (naming.length === 1 ? naming[0] : memberIds[0]));
@@ -196,16 +196,20 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
         onDeleteView={(view) => void viewAdapter.deleteView(view, () => true)}
         onConnect={() => requestDatabaseStartPanel(block.id, { link: true })} /></Suspense></>;
   }
-  // A linked view whose source the read left out — one the reader may not
-  // see — shows its tabs and says they have no access to it, asking for the
-  // source when someone signed in reads (LinkedSourceNoAccess).
-  if (!source && !copying && block.content.linkedDatabaseSource === true) {
-    const sourceAddress = databaseBlockMembers(block).linked.find((member) => member.dataSourceId === dataSourceId)?.sourceContainerId ?? "";
-    return <LinkedSourceNoAccess view={activeView} views={views} session={adapter.session} sourceAddress={sourceAddress}
+  // A view of another database whose source the read left out — one the
+  // reader may not see — shows the block's tabs and says they have no access
+  // to it, asking for the source when someone signed in reads
+  // (LinkedSourceNoAccess): a linked view, and a tab of another database in
+  // one with sources of its own, whose other tabs show as they do.
+  const closedLink = source || copying ? undefined
+    : databaseBlockMembers(block).linked.find((member) => member.dataSourceId === dataSourceId);
+  if (closedLink) {
+    return <LinkedSourceNoAccess view={activeView} views={views} session={adapter.session} sourceAddress={closedLink.sourceContainerId}
       onSelect={adapter.database.databaseViewAdapter ? (view) => adapter.database.databaseViewAdapter?.selectView(block, view) : undefined} />;
   }
   if (!source || !titleSource || !activeView || !titleProperty || !adapter.database.databaseViewAdapter) {
-    return <div data-inline-database-missing role={copying ? "status" : undefined}>{blockItemText(copying ? "database.copying" : "database.unavailable")}</div>;
+    // One a move stuck on its way back holds is on both pages in part till it is back (lib/pageBusy.ts).
+    return <div data-inline-database-missing role={copying ? "status" : undefined}>{blockItemText(copying ? "database.copying" : heldBackReason(busy) ? "database.heldBack" : "database.unavailable")}</div>;
   }
   // A linked view still waiting for its source shows its tab and "데이터
   // 소스 연결" in place of the table; "비어 있는 새 데이터 소스" keeps its own
@@ -229,7 +233,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   const start = starting && adapter.database.startPanel && adapter.session && !readOnly
     ? <Suspense fallback={null}><DatabaseStartPanel session={adapter.session} workspaceId={adapter.workspaceId} pageId={adapter.pageId}
       pageTitle={titleSource.title} blockId={block.id} dataSourceId={starting.dataSourceId ?? (waitsOnLinked ? "" : source.id)} viewId={activeView.id} addedSource={Boolean(starting.dataSourceId)}
-      link={Boolean(starting.link) && linkPending} existing={existing} relink={Boolean(starting.relink)}
+      link={Boolean(starting.link) && linkPending} existing={existing} relink={Boolean(starting.relink)} block={block} placing={viewAdapter}
       sources={Boolean(starting.sources)}
       onBlank={linkPending ? keepOwnSource : (name) => { if (name) nameOnStart(name); }}
       actions={adapter.database.startPanel} docked={adapter.fixedBody} chart={activeView.type === "chart"} slash={Boolean(starting.slash)} onClose={() => setStarting(null)} /></Suspense> : null;

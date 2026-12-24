@@ -24,15 +24,15 @@ import (
 // An answer larger than leafen_call gives back (an export's file, a backup's
 // download, a long text file or list) is kept as it is made and handed over
 // as a download address of its own that works for five minutes without a
-// key, as Notion's MCP gives a file as a signed address rather than its
-// bytes: an agent connected by OAuth, which has no connection key to send
-// the request over HTTP again, downloads it too (2026-11-22: such an answer
-// said only its size and how to send the request again with an lmc_ key).
-// The address names the answer kept in Leafen's own work folder, the
-// connection and person it was made for, and when it expires, sealed with
-// the server's secret; it opens only while that connection still holds and
-// its person may act. What was kept goes once it has expired, and none is
-// kept that would bring the disk under its floor (data_disk_floor.go).
+// key, a signed address rather than the bytes: an agent connected by OAuth,
+// which has no connection key to send the request over HTTP again, downloads it
+// too (2026-11-22: such an answer said only its size and how to send the
+// request again with an lmc_ key). The address names the answer kept in
+// Leafen's own work folder, the connection and person it was made for, and when
+// it expires, sealed with the server's secret; it opens only while that
+// connection still holds and its person may act. What was kept goes once it has
+// expired, and none is kept that would bring the disk under its floor
+// (data_disk_floor.go).
 
 const (
 	operationAnswerDownloadVersion  = 1

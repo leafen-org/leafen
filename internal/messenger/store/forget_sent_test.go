@@ -68,7 +68,7 @@ func TestForgetDeliveries(t *testing.T) {
 			break
 		}
 	}
-	waiting, err := store.DueDeliveries(ctx, at.Add(time.Hour), 10)
+	waiting, err := store.DueDeliveries(ctx, "I0SYNTH", at.Add(time.Hour), 10)
 	if err != nil {
 		t.Fatal(err)
 	}

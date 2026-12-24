@@ -260,7 +260,7 @@ export function usePageCollaboration(
       if (!disposed) setCollaborationState(failure);
     };
     const { recovery, scheduleCompaction, stop: stopCompaction, held: textHeld, letTextGo } = keepPageCopy(session.user.id, pageId, reportRecoveryFailure, {
-      signIn, room: () => provider, signal: roomWait.signal, take: (update) => { if (!disposed) Y.applyUpdate(ydoc, update, recoveryOrigin); } });
+      signIn, room: () => provider, signal: roomWait.signal, writer: ydoc.clientID, take: (update) => { if (!disposed) Y.applyUpdate(ydoc, update, recoveryOrigin); } });
     setCollaborationState(nextCollaborationState("loading"));
 
     // The room's updates are kept as they come, this tab's own text as it goes (lib/collaborationRecovery.ts).

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { appText } from "@/components/admin/administratorAppsApi";
+import { fitsHereText } from "@/components/admin/selfUpdateWords";
 import type { Session } from "@/types";
 import { desktopOnly, type MarketApp, type MarketDevice } from "./appMarketModel";
 import { makerWords, MarketActionButton, MarketIcon, type MarketPress } from "./AppMarketParts";
@@ -30,8 +31,9 @@ function networkWords(app: MarketApp, t: Translate) {
  * which each person allows the first time they open it — and whether it
  * reaches outside the server; and what is known of its version — reviewed by
  * Leafen (an app of the official catalog) or not, its kind, whether it is
- * signed, its license, the devices it is made for, the Leafen it needs. An
- * app made here has, under what it is for, the way to publish it for other
+ * signed, its license, the devices it is made for, the Leafen it needs. Where
+ * this server is too old for its newest version, it stands at the newest it
+ * can run and says so. An app made here has, under what it is for, the way to publish it for other
  * Leafen servers: what Leafen's list of apps takes — public source under any
  * license, read by the agent that reviews each version —, what asking for
  * it lets Leafen do, how each version comes as a pull request (the first
@@ -72,6 +74,7 @@ export function AppMarketDetail({ session, app, device, onBack, onPress }: {
         <div className={page.detailTitle}>
           <h2 id="app-market-detail-name">{app.name}{entry.example ? <> <AppSampleMark /></> : null}{drawnInEnglish(app, i18n.language) ? <> <AppEnglishMark app={app} /></> : null}</h2>
           <span>{meta}</span>
+          {entry.newer ? <span data-market-newer={entry.newer.version}>{fitsHereText(entry.version, entry.newer, t)}</span> : null}
         </div>
         <MarketActionButton app={app} onPress={onPress} wide />
       </header>

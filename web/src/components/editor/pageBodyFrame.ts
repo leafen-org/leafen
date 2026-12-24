@@ -65,6 +65,17 @@ export function pressOnPageRoom(target: Element): boolean {
 }
 
 /**
+ * Bare space in a page's head that is its frame's room too, marked `data-head-room`: beside "+ 속성 추가" or "속성 숨기기",
+ * and between two property lines. A press on the space itself, not on what stands in it, puts the caret on the body's
+ * first line as one under the head does — at its end, or at its start where the mark says "start" —, where the caret
+ * once left the body for the frame and what was typed next went nowhere. A finger's tap there is none: it raises no
+ * keyboard.
+ */
+export function headRoom(target: Element, { pointerType }: PointerEvent) {
+  return pointerType === "touch" ? null : target.getAttribute("data-head-room") as "start" | "end" | null;
+}
+
+/**
  * Where the page's head ends: the foot of what the frame draws before the
  * body in its flow — its cover, icon, title, properties and discussion.
  */

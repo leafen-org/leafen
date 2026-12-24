@@ -1,6 +1,6 @@
 // A canvas's title as it is being typed, for what names the canvas beside it
-// — its tab at a conversation's top, its head — to follow each letter as
-// Slack's do, before the server keeps it (a second after the last).
+// — its tab at a conversation's top, its head — to follow each letter, before
+// the server keeps it (a second after the last).
 import { useState } from "react";
 
 import { broadcast, useLive } from "../liveBus";

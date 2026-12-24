@@ -10,8 +10,8 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// Telling an app of what someone did with what it drew, as Slack tells it:
-// at its address, over its connection (Socket Mode), or to the function
+// Telling an app of what someone did with what it drew, as the Web API tells
+// it: at its address, over its connection (Socket Mode), or to the function
 // that drew it where its functions run on the server.
 
 // interaction begins what an app is told of something someone did, on which
@@ -24,9 +24,18 @@ func (w *web) interaction(me caller, one heardBy, kind, over string, call *slack
 }
 
 // interact tells an app of something someone did and answers what it says
-// to it; it has three seconds, as Slack gives, and a function run on the
-// server ten.
+// to it; it has three seconds, as an app written for the Web API expects, and a
+// function run on the server ten.
 func (w *web) interact(ctx context.Context, one heardBy, payload map[string]any, address string) (json.RawMessage, error) {
+	// It hears of the message pressed as it reads it itself.
+	data := w.service.Data()
+	if data == nil {
+		return nil, slackapi.Refuse("service_unavailable")
+	}
+	payload, err := namedTo(ctx, data.Within(one.installation.Workspace), one.installation.BotUser, payload)
+	if err != nil {
+		return nil, err
+	}
 	whole, err := slackapi.Whole(payload, w.origin(), Prefix)
 	if err != nil {
 		return nil, err

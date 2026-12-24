@@ -27,6 +27,7 @@ func listNotificationInboxAcrossRoute(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
+	settledOwnNotices(event.App, user.Id)
 	query := event.Request.URL.Query()
 	limit, tab, err := readNotificationInboxTab(query.Get("limit"), query.Get("scope"), query.Get("state"), query.Get("kind"))
 	if err == nil && strings.TrimSpace(query.Get("cursor")) != "" {

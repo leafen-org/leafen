@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
@@ -17,14 +18,16 @@ import { nativeNotionMigrationPlanProblems } from "../../notionImportWire.genera
 import { localizedPropertyTypeLabel } from "../database/propertyTypes";
 import type { PropertyType } from "../../lib/types";
 import { useProductPages } from "../product/productPagesContext";
+import { showInNotionWindow } from "./NotionFailureLine";
 import styles from "./NotionMigrationWindow.module.css";
+import { fromTo } from "../../../../shared-web/src/fromTo";
 
-// The plan, read only: where it goes, the
-// problems that keep it from running, and each database's line with its
+// The plan, read only: where it goes and each database's line with its
 // properties' mapping — for a database of several data sources, each data
 // source's under its name, as Notion keeps each source's properties apart.
 // The agenda is the draft's "그대로 옮길 수 없는 것" over it, said once
-// (2026-11-07: it came again at the plan's end). It is changed in the talk
+// (2026-11-07: it came again at the plan's end), and so are the problems that
+// keep it from running (NotionMigrationPlanProblems). It is changed in the talk
 // with the agent or by approving the draft, never here.
 
 const problemCodes = new Set<string>(Object.values(nativeNotionMigrationPlanProblems));
@@ -34,6 +37,7 @@ const agendaCodes = [
   "database_unavailable", "page_unavailable", "blocks_unavailable", "unsupported_block_type", "database_source_unavailable", "svg_file_cleaned",
   "property_setting_omitted", "formats_not_read", "person_not_member", "sharing_not_moved", "history_not_moved", "automations_not_moved",
   "comments_unreadable", "view_filter_deleted_property", "view_filters_unread", "table_row_blocks_omitted", "computed_kept_beside",
+  "number_display_not_given", "template_comments_not_moved",
 ] as const;
 
 /** The scan's issues to settle, counted by reason. */
@@ -47,7 +51,7 @@ export function NotionMigrationAgendaList({ issues, className }: { issues: reado
         <li key={code} data-notion-migration-issue={code}>
           {(agendaCodes as readonly string[]).includes(code)
             ? t(`importDialog:migration.issue.${code as typeof agendaCodes[number]}`, { count })
-            : t("importDialog:migration.issue.other", { code, count })}
+            : t("importDialog:migration.issue.other", { count })}
         </li>
       ))}
     </ul>
@@ -167,6 +171,56 @@ function PlanPropertiesTable({ head, caption, planned, scanned }: {
   );
 }
 
+const placeProblems = new Set<string>([
+  nativeNotionMigrationPlanProblems.destinationInvalid, nativeNotionMigrationPlanProblems.destinationInTrash,
+  nativeNotionMigrationPlanProblems.destinationRequired,
+]);
+
+/**
+ * What keeps a saved plan from running, but for where it goes once another
+ * place is picked (`place`): the next press saves the plan with it.
+ */
+export function notionMigrationPlanProblems(state: NativeNotionMigrationPlanState | null, place: string | null): NativeNotionMigrationIssue[] {
+  const problems = state?.plan ? state.check?.problems ?? [] : [];
+  return place === null || place === (state?.plan?.destinationPageId ?? "") ? problems : problems.filter((problem) => !placeProblems.has(problem.code));
+}
+
+/**
+ * The problems that keep a plan from running, each said with why, and what to
+ * do about them: another place picked here, or the plan changed by an agent.
+ * It brings itself into view, as a failure line does, when a press meets it.
+ */
+export function NotionMigrationPlanProblems({ agent, problems, summary }: {
+  /** The agent's move: the person has no step to go back to. */
+  agent: boolean;
+  problems: readonly NativeNotionMigrationIssue[];
+  summary: NativeNotionMigrationSummary;
+}) {
+  const { t } = useTranslation("importDialog");
+  const box = useRef<HTMLDivElement>(null);
+  const said = problems.map((problem) => `${problem.code}:${problem.sourceId}:${problem.propertyId}`).join(" ");
+  useLayoutEffect(() => {
+    if (said) showInNotionWindow(box.current);
+  }, [said]);
+  if (!problems.length) return null;
+  return (
+    <div ref={box} className={styles.problems} role="alert" data-notion-migration-plan-problems={problems.length}>
+      <strong>{t("importDialog:plan.problems", { count: problems.length })}</strong>
+      <ul>
+        {problems.map((problem, index) => (
+          <li key={`${problem.code}:${problem.sourceId}:${problem.propertyId}:${index}`}>
+            {problemCodes.has(problem.code)
+              ? t(`importDialog:plan.problem.${problem.code as NativeNotionMigrationPlanProblem}`, { name: sourceName(summary, problem) })
+              : t("importDialog:migration.issue.other", { count: 1 })}
+          </li>
+        ))}
+      </ul>
+      {problems.every((problem) => placeProblems.has(problem.code)) ? null
+        : <p>{t(agent ? "importDialog:plan.problemsNextAgent" : "importDialog:plan.problemsNext")}</p>}
+    </div>
+  );
+}
+
 export function NotionMigrationPlanView({ migration, summary, state, workspaceId }: {
   migration: NativeNotionMigration;
   /** The scan, read a window at a time (useNotionMigrationDraft). */
@@ -179,7 +233,6 @@ export function NotionMigrationPlanView({ migration, summary, state, workspaceId
   const productPages = useProductPages();
   const plan = state.plan ?? state.draft;
   if (!summary || !plan) return null;
-  const problems = state.plan ? state.check?.problems ?? [] : [];
   const place = plan.destinationPageId
     ? (productPages?.pages ?? []).find((page) => page.id === plan.destinationPageId && page.workspaceId === workspaceId)
     : null;
@@ -188,20 +241,6 @@ export function NotionMigrationPlanView({ migration, summary, state, workspaceId
   return (
     <div className={styles.plan} data-notion-migration-plan={state.plan ? "saved" : "draft"}>
       {plan.destinationPageId ? <span>{t("importDialog:plan.place", { place: place ? pageNames.title(place) : t("importDialog:migration.privatePages") })}</span> : null}
-      {problems.length ? (
-        <div className={styles.problems} role="alert" data-notion-migration-plan-problems={problems.length}>
-          <strong>{t("importDialog:plan.problems", { count: problems.length })}</strong>
-          <ul>
-            {problems.map((problem, index) => (
-              <li key={`${problem.code}:${problem.sourceId}:${problem.propertyId}:${index}`}>
-                {problemCodes.has(problem.code)
-                  ? t(`importDialog:plan.problem.${problem.code as NativeNotionMigrationPlanProblem}`, { name: sourceName(summary, problem) })
-                  : t("importDialog:migration.issue.other", { code: problem.code, count: 1 })}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
       {plan.databases.map((database) => {
         const source = summary.databases.find((candidate) => candidate.id === database.sourceId);
         const from = source?.title || untitledPageDisplayTitle("database");
@@ -209,7 +248,7 @@ export function NotionMigrationPlanView({ migration, summary, state, workspaceId
           <details key={database.sourceId} className={styles.planDatabase} data-notion-migration-plan-database={database.action}>
             <summary>
               <span>{from}</span>
-              {database.action === "import" && database.title && database.title !== from ? <span>{`→ ${database.title}`}</span> : null}
+              {database.action === "import" && database.title && database.title !== from ? <span>{fromTo("", database.title)}</span> : null}
               <small>{database.action === "merge"
                 ? t("importDialog:plan.action.merge", { into: titleOf(database.into) })
                 : t(`importDialog:plan.action.${database.action}`)}</small>

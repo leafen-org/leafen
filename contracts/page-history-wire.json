@@ -20,7 +20,7 @@
     { "goName": "pageHistoryBlockPageSize", "tsName": "blockPageSize", "value": 200 },
     { "goName": "pageHistoryChangePageSize", "tsName": "changePageSize", "value": 200 },
     { "goName": "pageHistoryDatabasePreviewRows", "tsName": "databasePreviewRows", "value": 50 },
-    { "goName": "pageHistoryCursorBytes", "tsName": "cursorBytes", "value": 2048 },
+    { "goName": "pageHistoryCursorBytes", "tsName": "cursorBytes", "value": 16384 },
     { "goName": "pageHistoryMaxReplayEvents", "tsName": "maxReplayEvents", "value": 256 },
     { "goName": "pageHistoryRestoreMaxBodyBytes", "tsName": "restoreMaxBodyBytes", "value": 16384 },
     { "goName": "pageHistoryBookmarkNameMaxChars", "tsName": "bookmarkNameMaxChars", "value": 200 },
@@ -35,6 +35,7 @@
     { "goName": "errorCodePageHistoryVersionMissing", "tsName": "versionMissing", "value": "LEAFEN_PAGE_HISTORY_VERSION_MISSING" },
     { "goName": "errorCodePageHistoryRevisionChanged", "tsName": "revisionChanged", "value": "LEAFEN_PAGE_HISTORY_REVISION_CHANGED" },
     { "goName": "errorCodePageHistoryRestoreConflict", "tsName": "restoreConflict", "value": "LEAFEN_PAGE_HISTORY_RESTORE_CONFLICT" },
+    { "goName": "errorCodePageHistoryRestoredInPart", "tsName": "restoredInPart", "value": "LEAFEN_PAGE_HISTORY_RESTORED_IN_PART" },
     { "goName": "errorCodePageHistoryFailed", "tsName": "failed", "value": "LEAFEN_PAGE_HISTORY_FAILED" },
     { "goName": "errorCodePageHistoryBookmarkMissing", "tsName": "bookmarkMissing", "value": "LEAFEN_PAGE_HISTORY_BOOKMARK_MISSING" },
     { "goName": "errorCodePageHistoryRevertTooFar", "tsName": "revertTooFar", "value": "LEAFEN_PAGE_HISTORY_REVERT_TOO_FAR" }
@@ -131,7 +132,8 @@
         { "goName": "Views", "jsonName": "views", "goType": "[]pageHistoryDatabaseViewWire", "tsType": "PageHistoryDatabaseView[]", "optional": true },
         { "goName": "DataSourceID", "jsonName": "dataSourceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Sources", "jsonName": "sources", "goType": "[]pageHistoryDatabaseWire", "tsType": "PageHistoryDatabase[]", "optional": true },
-        { "goName": "VersionTitle", "jsonName": "versionTitle", "goType": "string", "tsType": "string", "optional": true, "description": "An inline database's name as the version had it, where that differs from its name now (title), which its preview shows and compares." }
+        { "goName": "VersionTitle", "jsonName": "versionTitle", "goType": "string", "tsType": "string", "optional": true, "description": "An inline database's name as the version had it, where that differs from its name now (title), which its preview shows and compares." },
+        { "goName": "RowOrders", "jsonName": "rowOrders", "goType": "map[string][]string", "tsType": "Record<string, string[]>", "optional": true, "description": "The rows, by their ids, in the order each view shows them, by the view's id, where that isn't the order they come in." }
       ]
     },
     {
@@ -167,6 +169,9 @@
         { "goName": "RelationRowTitles", "jsonName": "relationRowTitles", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
         { "goName": "RelationRowIcons", "jsonName": "relationRowIcons", "goType": "map[string]pageHistoryRelationRowIconWire", "tsType": "Record<string, PageHistoryRelationRowIcon>", "optional": true, "description": "How the icon of each row relationRowTitles names draws: its own, or a page's, empty while its body holds nothing." },
         { "goName": "RelationRowsOutOfSight", "jsonName": "relationRowsOutOfSight", "goType": "map[string][]string", "tsType": "Record<string, string[]>", "optional": true, "description": "The rows the page's own relations named at this version that no one sees now (in the trash, deleted, moved), by property: left out of values, they still say what an update gained or lost." },
+        { "goName": "LaterSubPages", "jsonName": "laterSubPages", "goType": "bool", "tsType": "boolean", "optional": true, "description": "Whether restoring this version moves sub-pages made after it to the trash; told of those this reader would move there, a sub-page closed to them staying where it is." },
+        { "goName": "LaterRows", "jsonName": "laterRows", "goType": "int", "tsType": "number", "optional": true, "description": "How many rows of the page's databases restoring this version with its databases moves to the trash: those made after it or taken out of the trash since. Told to those who may restore it." },
+        { "goName": "TurnsInto", "jsonName": "turnsInto", "goType": "string", "tsType": "\"wiki\" | \"page\"", "optional": true, "description": "What restoring this version turns the page into, when the version is from the other side of its turn into a wiki: the wiki it was, or a page again. Left out for one that leaves the page what it is, as it does for a reader whose access doesn't turn it." },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
       ]
@@ -259,7 +264,9 @@
       "fields": [
         { "goName": "Page", "jsonName": "page", "goType": "pageResponse", "tsType": "Page" },
         { "goName": "Receipt", "jsonName": "receipt", "goType": "pageHistoryRestoreReceipt", "tsType": "PageHistoryRestoreReceipt" },
-        { "goName": "KeptDatabases", "jsonName": "keptDatabases", "goType": "[]string", "tsType": "string[]", "optional": true, "description": "Names of the data sources the restore left as they are now: a database of the version owned each then and links it now, as it belongs to another database since." }
+        { "goName": "KeptDatabases", "jsonName": "keptDatabases", "goType": "[]string", "tsType": "string[]", "optional": true, "description": "Names of the data sources the restore left as they are now: a database of the version owned each then and links it now, as it belongs to another database since." },
+        { "goName": "TrashedSubPages", "jsonName": "trashedSubPages", "goType": "[]string", "tsType": "string[]", "optional": true, "description": "The sub-pages made after the version, by id, which the restore moved to the trash: each comes back from there, and all of them with the page's version from before this restore." },
+        { "goName": "Turning", "jsonName": "turning", "goType": "bool", "tsType": "boolean", "optional": true, "description": "Set while the page is still turning into what the version was, a wiki or a page, which goes on by itself: the page takes no edits until it is done, and reads as the version then." }
       ]
     },
     {

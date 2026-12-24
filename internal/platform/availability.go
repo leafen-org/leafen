@@ -44,7 +44,7 @@ func (service *Service) availability(response http.ResponseWriter, request *http
 	if !service.mayUse(ctx, app, identity.UserID) {
 		state := "notGranted"
 		// Open to every account but guests, it is a guest's want of it.
-		if len(app.audience.Groups) == 0 && service.guest(ctx, identity.UserID) {
+		if !app.audience.narrowed() && service.guest(ctx, identity.UserID) {
 			state = "guest"
 		}
 		answer(response, map[string]any{"state": state, "canManage": manage})

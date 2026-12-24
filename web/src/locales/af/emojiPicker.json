@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Sluit ikoonkieser",
     "label": "Kies ikoon"
   },
   "tabs": {
@@ -18,9 +17,8 @@
     "searchLabel": "Soek ikone",
     "randomLabel": "Ewekansig",
     "gridLabel": "Emoji",
-    "noResults": "Geen ikone pas by “{{query}}” nie. Probeer ’n ander woord of wis die filter.",
+    "noResults": "Geen ikone pas by “{{query}}” nie. Probeer ’n ander woord of verwyder die filter.",
     "noMatches": "Geen resultate",
-    "clearFilter": "Vee invoer uit",
     "skinTone": "Kies velkleur",
     "tones": {
       "0": "Verstek",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "Onlangs",
-      "callout": "Uitlig",
+      "callout": "Uitligblok",
       "people": "Mense",
       "nature": "Diere en natuur",
       "food": "Kos en drank",
@@ -44,7 +42,7 @@
       "custom": "Pasgemaak"
     },
     "groupsLabel": "Emojigroepe",
-    "loading": "Laai emoji…",
+    "loading": "Emoji word gelaai…",
     "loadFailed": "Kon nie emoji laai nie"
   },
   "icons": {
@@ -58,7 +56,7 @@
     "recentLabel": "Onlangs",
     "gridLabel": "Ikone",
     "colors": {
-      "gray": "Standaard",
+      "gray": "Verstek",
       "lightgray": "Liggrys",
       "brown": "Bruin",
       "yellow": "Geel",
@@ -87,7 +85,7 @@
   "custom": {
     "uploadFailed": "Kon nie daardie beeld oplaai nie",
     "added": "{{name}} is by jou werkruimte gevoeg",
-    "addToLibrary": "Voeg by werkruimte se emojiebiblioteek",
+    "addToLibrary": "Voeg by die werkruimte se emojibiblioteek",
     "back": "Terug",
     "link": {
       "or": "of",
@@ -104,17 +102,17 @@
       "hint": "Almal in die werkruimte kan die emoji gebruik wat jy byvoeg",
       "upload": "Laai 'n beeld op",
       "name": "Emojinaam",
-      "namePlaceholder": "pret-hiermee",
+      "namePlaceholder": "vrolike-klein-blaadjie",
       "cancel": "Kanselleer",
       "save": "Stoor",
       "preview": "Voorskou",
-      "unreadable": "Hierdie prent kan nie gelees word nie.",
+      "unreadable": "Hierdie beeld kan nie gelees word nie.",
       "replace": "Vervang"
     },
     "edit": {
       "title": "Wysig pasgemaakte emoji"
     },
-    "deleted": "(verwyder)",
+    "deleted": "(uitgevee)",
     "edited": "{{name}} is gewysig"
   },
   "pageIconCard": {

@@ -38,7 +38,9 @@ An account a server's administrator makes for you has your email. The
 administrator gives you a link (on a server that sends mail, it comes by mail
 too); opening it logs you in and asks you to choose your password, and from
 then on you log in with your email and that password in any browser. The link
-works once, within 7 days, and the administrator never sees your password.
+works once, within 7 days, and the administrator never sees your password. If
+you log in through your company's single sign-on or a login provider instead,
+no password is asked.
 
 Your devices are how you log in. A browser or app that logged in stays
 logged in until it is logged out. A device that is already logged in lets
@@ -196,13 +198,29 @@ logins" and offers **Log in another way**.
 password?** mails a reset link when the server sends mail: to an address
 verified as the account's, or to the one you signed up with on a server that
 doesn't ask new accounts to confirm their email, even while it shows **Not
-verified**; another address that shows **Not verified** gets none. The
-link works once, for 1 hour, and a new password logs every device out. A server that sends no
-mail says so and first offers the ways in that need no password, **Log in with
-a code** from another logged-in device and **Log in with AI**; with neither,
-turn to an administrator, who resets your password, which logs every device
-and agent connection out, and gives you a link to choose a new one, as for a
-new account.
+verified**; another address that shows **Not verified** gets none. The link
+works once, for 1 hour, and a new password logs every device out. **Send
+again** mails another: an address gets one a minute at most, and no more than 3
+whose links still work, whoever asks for them. Any of them will do, and using
+one ends the others; so does a password changed in settings or reset by an
+administrator, the account turned off, and the address leaving the account.
+Someone whose company requires its single sign-on gets no link, but a mail that
+says to log in with the company account. The screen says the same for every
+address, whether or not it has an account, and doesn't say when a mail couldn't
+be sent. If none comes in a few minutes, look in your spam folder and check the
+address (**Use another email** opens the field again), then send it again; if
+it still doesn't come, tell the server's administrator, whose mail settings say
+what went wrong. A server that sends no mail says so and first offers the ways
+in that need no password, **Log in with a code** from another logged-in device
+and **Log in with AI**; with neither, turn to an administrator, who resets your
+password, which logs every device and agent connection out, and gives you a
+link to choose a new one, as for a new account.
+
+On a server that asks new accounts to confirm their email, the mail's link
+works for 24 hours and finishes the sign-up. If it didn't come or is too old,
+log in with the email and password you signed up with: the screen says the
+address isn't confirmed yet and offers **Send again**, as it does right after
+the sign-up. The same limits hold: one a minute, 3 whose links still work.
 
 An account signed up but not yet confirmed by its mail becomes the account of
 whoever then logs in with its address through a **Continue with …** button or
@@ -231,6 +249,8 @@ account they chose.
 Five wrong passwords, 2-step codes or recovery codes for one account within
 15 minutes make its next one wait 1 minute; each wrong one after a wait
 doubles it (2, 4, 8 minutes), up to 15 minutes. The screen says how long.
+An address with no account waits the same way, so the wait doesn't tell which
+addresses have one.
 They are one count: the right password doesn't start it over while the
 2-step code is still to come, so logging in again gives no new tries at the
 code. Logging in does. The account is never locked: a code from a logged-in
@@ -244,7 +264,8 @@ count together with these, and wait the same way. A passkey never does.
 Open the workspace name in the sidebar → **Settings**, then your name under
 **Account**. The same settings also open as a page of their own at the
 server's address followed by `/account`, for every Leafen app on the server,
-with the app passwords that programs outside Leafen log in to your apps with
+with your [language](language-and-time.md#language) and the app passwords that
+programs outside Leafen log in to your apps with
 (the same ones as on the **Page plugins** page), and to a service of the server that
 programs reach by a name and a password, such as a drive's WebDAV address. **Leafen** at the top of that page
 goes back to the server's start.
@@ -273,7 +294,8 @@ Under **Account security** → **Backup login**:
   one of those passkeys; where the server sends mail, your email hears of
   every passkey added. An account made with a name only adds its first one
   without being asked, and the same login adds more in the few minutes after
-  it gets its first password or passkey.
+  it gets its first password or passkey. One you reach another way asks once,
+  as below.
 - **Password**: **Add password** sets one for logging in with your email. A
   password is at least 15 letters long, or at least 8 characters with both
   letters and numbers. Where your account has a passkey for this address,
@@ -285,6 +307,31 @@ Under **Account security** → **Backup login**:
   one, and leaves your devices logged in. If you forgot it, you stay logged in
   too: for a new one, ask an administrator to reset it or, where the server
   sends mail, press **Forgot your password?** on the login screen.
+- **An account with no password and no passkey for this address** gets its
+  first one at once in the five minutes after you log in. Later, Leafen first
+  asks you to go back the way you came, whichever of these the account has: log
+  in again with Google, or with your company account where an administrator
+  made the account; enter a 2-step code, if 2-step verification was on before
+  this login; or enter a code mailed to your email, where the server sends mail
+  and has confirmed the address, as an invitation's mail does. The mailed code
+  also stands in for a passkey before a first password. It confirms these two
+  steps only. An account with none of these, made with a name alone or whose
+  passkeys all belong to another address of the server, isn't asked. If none of
+  them works for you, an administrator resets your password, and the link they
+  give you lets you choose one without this.
+- **An account your company made**, by its single sign-on or its directory,
+  has no password until you add one. Where another account is asked for its
+  password (adding a passkey or a first password, or right before something
+  that can't be undone) Leafen asks you to confirm with your company account:
+  your company's login opens in a window, or in the browser from the app, and
+  Leafen goes on once you have logged in there again. One of your passkeys does
+  as well, and so does a 2-step code if 2-step verification was on before
+  this login. In the five minutes after you log in, a first password or a
+  first passkey asks nothing. While the company's login is off on the server,
+  an administrator turns it on again or resets your password; once its
+  connection is deleted, you set a password without being asked. A server's
+  owner with no other way in resets theirs
+  [on the server's computer](../self-hosting.md#lost-devices-and-forgotten-passwords).
 - **2-step verification**: **Turn on 2-step verification** adds a 6-digit code
   from an authenticator app after password login, with 8 recovery codes to
   keep. A device that joins with a code carries the second step of the device
@@ -333,8 +380,27 @@ other way back in, such as a password, a passkey or another device logged in,
 is asked about first; keeping it goes back where you asked. **Add another account** → **Add an account on another server**
 takes that server's address or a link it gave you, such as an invitation: the
 link opens there first, so its invitation is the way in, in the language you
-read now, and you land where it leads. A link of this same server opens here,
+read now, and you land where it leads. A server that isn't set up yet is set up
+on the way: its first steps — its address and how agents connect — come before
+it asks to list your workspaces there on the page you came from, for every
+account you are logged in to there. A link of this same server opens here,
 where an invitation by your name lets your account in.
+
+In a browser, the window says which of your accounts here that server's
+switcher will list too. Each of your computers connects two servers for
+itself: connecting them on another one changes nothing on the first. Settings
+→ **This device** on each server shows, under **Other servers’ pages that list
+your workspaces here**, every page allowed to, with the device it is on;
+**Revoke** ends that one for good, and the others' pages go on listing them. A
+page you came to from another server's may list them with that server's
+permission until you next open this server; if that is the one you revoke, it
+offers **Connect again**. Your servers' pages share these permissions, so to
+cut off a server you no longer trust, revoke them all. Logging a device out, there or from another
+device, ends its pages' lists too, and so does changing your password for every
+device but the one you change it on. A device logged out that way keeps the
+other server in its switcher with **Connect again**, and logging in there and
+switching back brings it back without asking. Each of your accounts on that
+server says so for itself. An account you deleted there leaves the switcher.
 
 ### Deleting your account
 
@@ -347,7 +413,8 @@ or its last administrator, and while another service on the server keeps
 your account: the window names the service and why — a role or items of
 yours there to hand to someone else, or a legal hold — and a server
 administrator deleting the account is told the same, with a way to where the
-service hands them on.
+service hands them on. If you are the only one who manages an app, you are asked
+who manages it next ([Who manages an app](apps.md#who-manages-an-app)).
 
 ## Confirming it’s you
 
@@ -355,9 +422,10 @@ Being logged in is enough for nearly everything. Two kinds of steps ask you
 to show again that it's you, in a **Confirm it’s you** window:
 
 - **Going into a place that holds a whole organization**: the drive's and the
-  office's **Admin console**. It asks once an hour has passed since this
-  login began or since you last confirmed, and then stays open for an hour;
-  after the server restarts it asks again.
+  office's **Admin console**. It asks once an hour has passed since you
+  logged in or last confirmed, and then stays open for an hour; after the
+  server restarts it asks again. An app or a device you add from a login
+  counts the hour from that login, not from when it was added.
 - **Right before what can't be undone**: deleting a messenger workspace for
   good, and, in the admin console, deleting an org unit, a rule, a hold or an
   export, or turning the trust rules off ([Drive](drive.md#opening-the-drive)).
@@ -366,13 +434,32 @@ to show again that it's you, in a **Confirm it’s you** window:
 
 You confirm with what your account has: your password, a passkey
 (**Confirm with a passkey**) or a 2-step verification code (**Use a 2-step
-verification code**). Wrong passwords and codes count with those at login,
+verification code**). A 2-step code confirms it's you if 2-step verification
+was on before you logged in; if you have just turned it on, use one of the
+others, or log in again. Wrong passwords and codes count with those at login,
 and too many make you wait. An account with none of them, such as one made
 with a name alone, has nothing to show but being logged in: it goes into the
 admin console unasked, and before what can't be undone it types the server's
 name, which the window shows, as a last look at what it is about to do.
-Passkeys made at another address of the server can't be used here; the window
-says to set a password, or to open the server at that address.
+An account your company made confirms with the company's login, one of its
+passkeys or a 2-step code. So does one you log in to with Google, or with your
+company account, that has neither a password nor a passkey: before what can't be
+undone you log in there again (**Confirm with Google**). It still goes into the
+admin console unasked, and where that login is turned off on the server it types
+the server's name as before.
+
+In the desktop app that login opens in your computer's browser, as logging in to
+the app does: finish it there, and the app's window goes on by itself with the
+step it asked about. What comes back is for that window alone, for ten minutes:
+logging in there as someone else confirms nothing, and nor does a login started
+in another window or on another computer. If you closed the browser's tab, go
+back to the app and press the button again. An app from before this version says
+to update it, or to open Leafen in a browser.
+
+A passkey works at the one address the server goes by. After that address
+changes, passkeys made for the old one can't be used, whichever address you open
+the server at, and a 2-step code turned on since you logged in doesn't stand in
+for them: set a password in **Settings → Account**, then confirm with it.
 
 A confirmation is for the one step the window names, from this login, once,
 within 5 minutes. A connection's key has nothing to confirm with: such a step
@@ -389,11 +476,13 @@ from an agent waits for your yes instead ([Agents](agents.md)).
 | Secondary emails | 5 | Besides the primary email. |
 | Password | At least 15 letters, or at least 8 characters with letters and numbers | |
 | Wrong passwords and 2-step codes | 5 in 15 minutes, then a wait of 1, 2, 4, 8 and at most 15 minutes | Never a lock; other ways in don't wait. |
-| Password reset link | Once, 1 hour | Only on a server that sends mail. |
+| Password reset link | Once, 1 hour | Only on a server that sends mail. One mail a minute to an address, and 3 whose links still work. |
+| Sign-up confirmation link | Once, 24 hours | Where the server asks for it; the same limits. |
 | Administrator's link to choose a password | Once, 7 days | For an account an administrator made or reset; mailed too where the server sends mail. |
 | 2-step verification | 6-digit codes every 30 seconds, 8 recovery codes | For password login. |
+| Code mailed before a first password or passkey | Once, 10 minutes, 5 tries | Another one ends the one before. 10 mails an hour, counted with the codes that confirm a new address. |
 | **Confirm it’s you** | Once, 5 minutes, one step | Asked again before each step that can't be undone. |
-| Admin console without asking | 1 hour | From the login, or from the last confirmation; a server restart asks again. |
+| Admin console without asking | 1 hour | From the login (an added app's or device's, from the login it was added from), or from the last confirmation; a server restart asks again. |
 | Sign-up | Invited people only | On a server set up now; the administrator changes it in Server admin → **Sign-up and login**. |
 
 ## For agents and the API

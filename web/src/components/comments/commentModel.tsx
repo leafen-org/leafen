@@ -37,11 +37,19 @@ export function richTextSpans(body: unknown): TextSpan[] {
 }
 
 /**
+ * A thread left on a line that was made this page since: the page's own, it
+ * keeps the words it was left on for the line, should the page be turned back.
+ */
+function leftOnTheLineItWas(comment: NativeComment) {
+  return !comment.blockId && !commentPropertyId(comment.body) && quoteText(comment.body) !== "";
+}
+
+/**
  * A thread begun by a reaction to text: its
  * first comment has no text, mention, attachment or suggestion.
  */
 export function isReactionThread(comment: NativeComment) {
-  if (comment.parentId || !comment.blockId) return false;
+  if (comment.parentId || !(comment.blockId || leftOnTheLineItWas(comment))) return false;
   const body = comment.body as { attachmentIds?: unknown; suggestion?: unknown } | null;
   if (body?.suggestion || (Array.isArray(body?.attachmentIds) && body.attachmentIds.length > 0)) return false;
   return richTextSpans(comment.body).every((span) => !span.text.trim() && !span.mention);
@@ -128,6 +136,15 @@ export function quoteText(body: unknown, { words = false }: {
   const text = property && quote ? `${property}: ${quote}` : property || quote;
   const characters = Array.from(text);
   return characters.length > QUOTE_LENGTH ? `${characters.slice(0, QUOTE_LENGTH).join("")}…` : text;
+}
+
+/**
+ * The words a thread's card quotes: none for one left on words of the line
+ * that was made this page, whose title they are now — but for a reaction to
+ * them, which says nothing else.
+ */
+export function threadQuote(comment: NativeComment, words?: boolean): string {
+  return leftOnTheLineItWas(comment) && !isReactionThread(comment) ? "" : quoteText(comment.body, { words });
 }
 
 /** Where a page or database mention lies in a quote, as the server read it for its reader. */

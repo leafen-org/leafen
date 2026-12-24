@@ -21,11 +21,11 @@ import (
 )
 
 // serveContent answers alt=media: an item's content, a range of it when
-// asked, as Google answers it.
+// asked, as the Drive API answers it.
 func (api *API) serveContent(response http.ResponseWriter, request *http.Request, item *file, role string) {
 	if item.isFolder() || item.isShortcut() {
 		writeForbidden(response, "fileNotDownloadable",
-			"Only files with binary content can be downloaded. Use Export with Docs Editors files.")
+			"Only files with binary content can be downloaded: a folder or a shortcut has none of its own.")
 		return
 	}
 	if !mayTakeContent(item, role) {
@@ -43,7 +43,7 @@ func (api *API) serveContent(response http.ResponseWriter, request *http.Request
 	var key string
 	if err := api.store.DB().QueryRowContext(request.Context(), `SELECT blob FROM revisions WHERE id = ?`,
 		item.HeadRevision.String).Scan(&key); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if content, ok := api.openKey(response, request, key); ok {
@@ -63,7 +63,7 @@ func servedFile(name, mimeType, when string) servedfiles.File {
 // openKey opens stored bytes to answer, or answers that they can't be.
 func (api *API) openKey(response http.ResponseWriter, request *http.Request, key string) (io.ReadSeekCloser, bool) {
 	if api.files == nil {
-		writeBackendError(response)
+		writeBackendError(response, errNoStoredFiles)
 		return nil, false
 	}
 	reader, err := api.openContent(request.Context(), key)
@@ -72,6 +72,7 @@ func (api *API) openKey(response http.ResponseWriter, request *http.Request, key
 			writeError(response, http.StatusNotFound, "notFound", "The file's content is missing.")
 			return nil, false
 		}
+		noteFailure(err)
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 		return nil, false
 	}
@@ -79,7 +80,7 @@ func (api *API) openKey(response http.ResponseWriter, request *http.Request, key
 }
 
 // putContent writes content into the drive's area of the stored files,
-// with its MD5 as Google gives files one.
+// with its MD5, which the API gives of a file.
 func (api *API) putContent(request *http.Request, body io.Reader, size int64, mimeType, name string) (*content, error) {
 	if api.files == nil {
 		return nil, &apiError{status: http.StatusServiceUnavailable, reason: "backendError", message: "Backend Error"}
@@ -108,8 +109,8 @@ func (api *API) putContent(request *http.Request, body io.Reader, size int64, mi
 }
 
 // sentWhole says whether a content is the one its client reckoned a checksum
-// of, where it sent one, as Google's clients do (X-Goog-Hash: crc32c=… or
-// md5=…, in base64).
+// of, where it sent one, as the Drive API's clients do (X-Goog-Hash: crc32c=…
+// or md5=…, in base64).
 func (body *content) sentWhole(header http.Header) bool {
 	for _, value := range header.Values("X-Goog-Hash") {
 		for each := range strings.SplitSeq(value, ",") {
@@ -162,11 +163,21 @@ func Holds(ctx context.Context, db *store.DB, key string) (bool, error) {
 const StoredKeysQuery = `SELECT key FROM (SELECT key FROM chunks
 	UNION ALL SELECT blob FROM revisions WHERE blob <> '' AND blob NOT LIKE '` + chunkedOf + `%') LIMIT ?`
 
+// KeptQuery reads all of them, each with its size and its content's SHA-256:
+// a piece is named by it, and a version kept whole knows it.
+const KeptQuery = `SELECT key, size, hash FROM chunks
+	UNION ALL SELECT blob, size, COALESCE(sha256_checksum, '') FROM revisions WHERE blob <> '' AND blob NOT LIKE '` + chunkedOf + `%'`
+
+// CalledQuery is the name of a file a key's bytes are of, both its arguments
+// the key.
+const CalledQuery = `SELECT f.name FROM files f JOIN revisions r ON r.file_id = f.id WHERE r.blob = ? OR r.blob IN (
+	SELECT '` + chunkedOf + `' || p.content_id FROM content_chunks p JOIN chunks c ON c.hash = p.hash WHERE c.key = ?) LIMIT 1`
+
 // typeFor is the MIME type of content given none: by the name's extension,
 // with the office formats the drive opens named whatever the system knows,
-// and by its first bytes otherwise — the type alone, as Google keeps a
-// file's, without the charset the system's table and the sniffing add to
-// text ("text/plain", not "text/plain; charset=utf-8").
+// and by its first bytes otherwise — the type alone, without the charset the
+// system's table and the sniffing add to text ("text/plain", not "text/plain;
+// charset=utf-8").
 func typeFor(name string, head []byte) string {
 	extension := strings.ToLower(path.Ext(name))
 	if known, ok := officeTypes[extension]; ok {

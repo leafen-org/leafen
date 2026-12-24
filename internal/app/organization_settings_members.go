@@ -84,7 +84,7 @@ func mutateOrganizationMember(
 		}
 		if targetRole != role {
 			if role == organizationRoleGuest {
-				if revocations, err = demoteOrganizationMemberToGuest(app, authorization, target.GetString("user")); err != nil {
+				if revocations, err = takeOrganizationMemberOutOfWorkspaces(app, authorization, target.GetString("user"), workspaceLeftDemoted); err != nil {
 					return nil, "", nil, err
 				}
 			}
@@ -164,13 +164,14 @@ func mutateOrganizationMember(
 	return members, "", revocations, err
 }
 
-// demoteOrganizationMemberToGuest takes a person turned guest out of the
-// organization's workspaces, as a guest is in none: each membership
-// goes as a workspace owner's removal of it does, the workspace's rooms
-// invalidated by the jobs it returns, while the pages shared with them stay
-// shared. A workspace they own alone keeps them a member until it passes
+// takeOrganizationMemberOutOfWorkspaces takes a person turned guest, or
+// removed, out of the organization's workspaces, as a guest is in none: each
+// membership goes as a workspace owner's removal of it does, the workspace's
+// rooms invalidated by the jobs it returns, while the pages shared with them
+// stay shared, those its page rules name one turned guest on too
+// (workspace_left_members.go). A workspace they own alone keeps them a member until it passes
 // to someone else; one with another owner passes to them.
-func demoteOrganizationMemberToGuest(app core.App, authorization organizationAuthorization, userID string) ([]string, error) {
+func takeOrganizationMemberOutOfWorkspaces(app core.App, authorization organizationAuthorization, userID, way string) ([]string, error) {
 	if err := refuseOrganizationMemberOwningAlone(app, authorization, userID); err != nil {
 		return nil, err
 	}
@@ -189,7 +190,7 @@ func demoteOrganizationMemberToGuest(app core.App, authorization organizationAut
 	}
 	jobs := []string{}
 	for _, workspaceID := range workspaceIDs {
-		admission, err := revokeWorkspaceMembershipInTransaction(app, authorization.PrincipalID, workspaceID, userID)
+		admission, err := revokeWorkspaceMembershipInTransaction(app, authorization.PrincipalID, workspaceID, userID, way)
 		if err != nil {
 			return nil, err
 		}

@@ -1,5 +1,5 @@
 {
-  "region": "Adăugarea Leafen în {{app}}",
+  "region": "Cum adaugi Leafen în {{app}}",
   "appsLabel": "Afișează pașii pentru",
   "apps": {
     "claude": "Claude",
@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Conectare la Leafen",
-      "caption": "Dacă Leafen îți cere să te conectezi, introdu codul din numele spațiului de lucru din bara laterală → Adaugă un dispozitiv pe un dispozitiv conectat."
+      "caption": "Dacă Leafen îți cere să te conectezi, introdu codul obținut pe un dispozitiv deja conectat: numele spațiului de lucru din bara laterală → Adaugă un dispozitiv."
     },
     "allow": {
       "title": "Permite conexiunea",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Adaugă un conector personalizat",
-        "caption": "În Claude pe web sau desktop, deschide Personalizare → Conectori, apoi + Adaugă → Adaugă conector personalizat."
+        "caption": "În Claude, pe web sau pe desktop, deschide „Customize” → „Connectors”, apoi „+ Add” → „Add custom connector”."
       },
       "address": {
         "title": "Nume și adresă",
-        "caption": "Introdu un nume, lipește adresa în URL-ul serverului MCP și apasă „Continuă”."
+        "caption": "Introdu un nume, lipește adresa în câmpul „MCP server URL” și apasă „Continue”."
       },
       "auth": {
         "title": "Cum se conectează",
-        "caption": "La Autentificare, lasă „Conectează-te acum”; la Client OAuth, alege „Înregistrează automat”. Apasă „Adaugă”."
+        "caption": "La „Authentication”, lasă „Sign in now”; la „OAuth client”, alege „Register automatically”. Apasă „Add”."
       },
       "connect": {
         "title": "Conectează",
-        "caption": "Leafen este acum în listă. Apasă „Conectează” lângă Leafen."
+        "caption": "Leafen este acum în listă. Apasă „Connect” în dreptul lui."
       },
       "done": {
         "title": "Conectat",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Nou",
-      "search": "Căutare",
-      "projects": "Proiecte",
-      "artifacts": "Artefacte",
-      "customize": "Personalizare",
-      "skills": "Abilități",
-      "connectors": "Conectori",
-      "plugins": "Pluginuri",
-      "yours": "Ale tale",
-      "discover": "Descoperă",
-      "add": "Adaugă",
-      "addCustom": "Adaugă un conector personalizat",
-      "connector": "Conector",
-      "type": "Tip",
-      "status": "Stare",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
       "web": "Web",
-      "connect": "Conectează",
-      "intro": "Conectează Claude la datele și instrumentele tale.",
-      "name": "Nume",
-      "nameHint": "Se afișează în lista de conectori.",
-      "url": "URL server MCP",
-      "urlHint": "Adresa HTTPS la care serverul acceptă cereri MCP, de exemplu https://mcp.example.com/mcp.",
-      "cancel": "Anulează",
-      "continue": "Continuă",
-      "authentication": "Autentificare",
-      "signInNow": "Conectează-te acum",
-      "signInWhenNeeded": "Conectează-te când este nevoie",
-      "noSignIn": "Fără conectare",
-      "oauthClient": "Client OAuth",
-      "publishedIdentity": "Folosește identitatea publicată de Claude",
-      "recommended": "Recomandat",
-      "registerAutomatically": "Înregistrează automat",
-      "ownClient": "Folosește propriul client OAuth",
-      "connected": "Te-ai conectat la {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -114,6 +114,6 @@
       "create": "Creează ca plugin"
     }
   },
-  "shows": "Adăugarea Leafen în {{app}}",
+  "shows": "Cum adaugi Leafen în {{app}}",
   "claudePort": "Conectorul Claude nu se poate conecta la această adresă pe portul {{port}}. Pașii pentru adăugarea în Claude apar la o adresă pe portul 443."
 }

@@ -155,3 +155,5 @@ require (
 replace leafen.org/leafen => ../
 
 replace github.com/reearth/ygo => ../third_party/ygo
+
+replace github.com/benbjohnson/litestream => ../third_party/litestream

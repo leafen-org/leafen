@@ -40,10 +40,11 @@ apps — so sponsorship is a direct way to keep its development going.
   profile rather than straight to a website, so readers stay safe.
 - Leafen itself shows no sponsors: a Leafen server fetches no sponsor list
   and is never connected to GitHub for one. The app's one ask is the
-  workspace menu's "⭐ Support Leafen on GitHub" line, which opens the
-  repository page in a new tab; once you press it, it doesn't show for you
-  again, on any of your devices. A server's administrator can turn that line
-  off (Server admin → Updates → Sponsor credit, or
+  "Leave a kind word" card on the start screen, which only a server's
+  administrators see. It opens a GitHub discussion where people leave one, and
+  the star at its end the repository page, each in a new tab; once you press
+  either, it is a small pill for you, on all of your devices. A server's
+  administrator can turn that card off (Server admin → Updates → Sponsor credit, or
   `LEAFEN_SPONSOR_CREDIT=off` for the whole deployment).
 
 ## Your one-line message

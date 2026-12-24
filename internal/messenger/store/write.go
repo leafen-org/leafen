@@ -18,7 +18,9 @@ import (
 // Writer changes the file within one transaction (Write): what it writes
 // together lands together or not at all.
 type Writer struct {
-	ctx   context.Context
+	ctx context.Context
+	// store is the one it writes in, for its rules of who may read what.
+	store *Store
 	tx    *sql.Tx
 	stmts map[string]*sql.Stmt
 	// noticed are the people whose activity the write changed.
@@ -37,7 +39,7 @@ var ErrNotFound = errors.New("messenger store: not found")
 // itself refused is told in the server's log here: much of what writes does
 // so after its answer went out, with nobody left to tell.
 func (store *Store) Write(ctx context.Context, fn func(*Writer) error) error {
-	writer := &Writer{ctx: ctx, stmts: map[string]*sql.Stmt{}}
+	writer := &Writer{ctx: ctx, store: store, stmts: map[string]*sql.Stmt{}}
 	err := store.InTurn(ctx, func() error { return store.write(ctx, writer, fn) })
 	var refused *sqlite.Error
 	if errors.As(err, &refused) || errors.Is(err, ErrBusy) || errors.Is(err, errWithin) {
@@ -144,6 +146,15 @@ func (w *Writer) SetDiscoverability(workspace, value string) error {
 	return err
 }
 
+// FirstLists is the setting that says which lists a workspace begins with —
+// the statuses it suggests, its channel prefixes, the names of its call
+// sounds: OwnFirstLists in every one made now. One without it was made
+// before those lists were and goes on with the ones it had.
+const (
+	FirstLists    = "first_lists"
+	OwnFirstLists = "own"
+)
+
 // Workspace makes a workspace in an organization; domain is the name its
 // address goes by, unique on the server.
 func (w *Writer) Workspace(org, name, domain string, at time.Time) (string, error) {
@@ -153,7 +164,10 @@ func (w *Writer) Workspace(org, name, domain string, at time.Time) (string, erro
 	}
 	_, err = w.exec(`INSERT INTO workspaces (id, org, name, domain, created_at) VALUES (?, ?, ?, ?, ?)`,
 		id, org, name, domain, seconds(at))
-	return id, err
+	if err != nil {
+		return id, err
+	}
+	return id, w.SetWorkspaceSetting(id, FirstLists, OwnFirstLists)
 }
 
 // User is a row of the file's register of users: its number, which the
@@ -195,8 +209,17 @@ func (w *Writer) JoinOrganization(org string, user int64, role string, at time.T
 
 // JoinWorkspace makes a user a member of a workspace with a role:
 // primary_owner, owner, admin, member, multi_channel_guest or
-// single_channel_guest.
+// single_channel_guest. One taken out of it before comes in as anyone new does,
+// in none of the channels they were in: only an administrator has them back
+// there (HaveBack), so nobody taken out lets themselves into them again.
 func (w *Writer) JoinWorkspace(workspace string, user int64, role string, at time.Time) error {
+	if err := w.comesIn(workspace, user, role, at); err != nil {
+		return err
+	}
+	return w.forgetAside(workspace, user)
+}
+
+func (w *Writer) comesIn(workspace string, user int64, role string, at time.Time) error {
 	_, err := w.exec(`INSERT INTO workspace_members (workspace, user, role, joined_at) VALUES (?, ?, ?, ?)
 		ON CONFLICT (workspace, user) DO UPDATE SET role = excluded.role, left_at = NULL`, workspace, user, role, seconds(at))
 	return err
@@ -300,9 +323,21 @@ func (w *Writer) Conversation(conversation Conversation) (Made, error) {
 }
 
 // Join makes a user a member of a conversation, having read it up to now:
-// what was said before they came is there to scroll back to, as in Slack,
-// not waiting for them as unread.
+// what was said before they came is there to scroll back to, not waiting for
+// them as unread.
 func (w *Writer) Join(conversation, user int64, at time.Time) error {
+	if err := w.letsIn(conversation, user); err != nil {
+		return err
+	}
+	_, err := w.exec(`INSERT INTO conversation_members (conversation, user, joined_at, last_read)
+		VALUES (?, ?, ?, (SELECT ifnull(latest_ts, 0) FROM conversations WHERE pk = ?))
+		ON CONFLICT (conversation, user) DO NOTHING`, conversation, user, seconds(at), conversation)
+	return err
+}
+
+// letsIn refuses whom a conversation doesn't let in: ErrNotInPlaces and
+// ErrRestricted.
+func (w *Writer) letsIn(conversation, user int64) error {
 	// A channel lets in the people of its workspaces alone (channel_places.go).
 	if outside, err := w.outsidePlaces(conversation, user); err != nil {
 		return err
@@ -321,10 +356,7 @@ func (w *Writer) Join(conversation, user int64, at time.Time) error {
 	} else if kept {
 		return ErrRestricted
 	}
-	_, err := w.exec(`INSERT INTO conversation_members (conversation, user, joined_at, last_read)
-		VALUES (?, ?, ?, (SELECT ifnull(latest_ts, 0) FROM conversations WHERE pk = ?))
-		ON CONFLICT (conversation, user) DO NOTHING`, conversation, user, seconds(at), conversation)
-	return err
+	return nil
 }
 
 // ReadPosition is how far a person has read a conversation: the time of the
@@ -378,24 +410,6 @@ func (w *Writer) ReadCursor(conversation, user int64) (int64, error) {
 	var ts int64
 	err := w.row(`SELECT last_read FROM conversation_members WHERE conversation = ? AND user = ?`, conversation, user).Scan(&ts)
 	return ts, err
-}
-
-// ReadAll reads every conversation a person is in to its newest message,
-// with their activity about its messages; threads are read apart.
-func (w *Writer) ReadAll(user int64, at time.Time) error {
-	if _, err := w.exec(`UPDATE conversation_members SET last_read = c.latest_ts FROM conversations AS c
-		WHERE c.pk = conversation_members.conversation AND conversation_members.user = ? AND c.latest_ts > conversation_members.last_read`, user); err != nil {
-		return err
-	}
-	result, err := w.exec(`UPDATE activity INDEXED BY activity_place SET read_at = ? WHERE user = ? AND read_at IS NULL
-		AND kind IN ('at_user', 'at_channel', 'at_everyone', 'keyword', 'dm', 'channel_post') AND thread_ts IS NULL`, at.UnixMicro(), user)
-	if err != nil {
-		return err
-	}
-	if changed, _ := result.RowsAffected(); changed > 0 {
-		w.noticeTo(user)
-	}
-	return nil
 }
 
 // MarkRead puts a person's read cursor in a conversation at ts, before

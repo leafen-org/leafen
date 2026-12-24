@@ -2,7 +2,9 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
 	"sync"
+	"time"
 )
 
 // What the open socket (person_open_socket.go) carries to a screen: once
@@ -19,11 +21,19 @@ import (
 type openScreen struct {
 	userID string
 	hears  map[string]bool
-	// told wakes the socket to say a service changed; one waiting is enough.
-	told chan string
+	// told is the services changed that its socket has yet to say, each once,
+	// in the order they were told: however long the socket's network holds a
+	// word back, none of them is lost. toldNow wakes the socket to say them.
+	told    []string
+	toldNow chan struct{}
 	// asked wakes the socket to read its sign-in again at once, as one of
 	// its person's ended (tellSignInsEnded).
 	asked chan struct{}
+	// asksMissed is whether its screen asked to hear what it missed before
+	// it says what it hears of (person_open_missed.go); missed carries the
+	// answer to the socket.
+	asksMissed bool
+	missed     chan missedWord
 }
 
 var openScreens = struct {
@@ -33,7 +43,8 @@ var openScreens = struct {
 
 // openScreenOf counts a socket as open for its person until it leaves.
 func openScreenOf(userID string) *openScreen {
-	screen := &openScreen{userID: userID, hears: map[string]bool{}, told: make(chan string, 4), asked: make(chan struct{}, 1)}
+	screen := &openScreen{userID: userID, hears: map[string]bool{}, toldNow: make(chan struct{}, 1), asked: make(chan struct{}, 1),
+		missed: make(chan missedWord, 1)}
 	openScreens.Lock()
 	defer openScreens.Unlock()
 	if openScreens.byUser[userID] == nil {
@@ -52,21 +63,28 @@ func (screen *openScreen) leave() {
 	}
 }
 
-// heard takes what a screen said: the services it hears of, in place of any it said before.
+// heard takes what a screen said: the services it hears of, in place of any
+// it said before — and, the first time it hears of any where it asked, what
+// it missed of them before (tellMissedOnHearing).
 func (screen *openScreen) heard(message []byte) {
-	var said openScreenHearing
-	if json.Unmarshal(message, &said) != nil || said.Hears == nil {
+	said := time.Now()
+	var saying openScreenHearing
+	if json.Unmarshal(message, &saying) != nil || saying.Hears == nil {
 		return
 	}
 	hears := map[string]bool{}
-	for _, service := range said.Hears {
+	for _, service := range saying.Hears {
 		if len(hears) < openScreenHearsMost && service != "" && len(service) <= openScreenHearBytes {
 			hears[service] = true
 		}
 	}
 	openScreens.Lock()
-	defer openScreens.Unlock()
 	screen.hears = hears
+	openScreens.Unlock()
+	if screen.asksMissed && len(hears) > 0 {
+		screen.asksMissed = false
+		screen.tellMissedOnHearing(hears, said, saying.Unheard)
+	}
 }
 
 // ScreensHearing is the people with a screen open that hears of a service's changes.
@@ -86,22 +104,48 @@ func ScreensHearing(service string) []string {
 }
 
 // TellScreens tells the screens of people that hear of a service that
-// something of theirs in it changed. It doesn't wait: a screen told already,
-// and not yet sent it, is told once.
+// something of theirs in it changed, and keeps it for their screens that
+// open in the next minutes (person_open_missed.go). It doesn't wait: a screen
+// told already, and not yet sent it, is told once.
 func TellScreens(service string, userIDs []string) {
+	// Kept before told: a screen saying meanwhile what it hears of finds it
+	// kept, or hears it told (tellMissedOnHearing).
+	markScreens(service, userIDs)
+	tellOpenScreens(service, userIDs)
+}
+
+// TellEveryScreen tells every screen that hears of a service that something
+// in it changed, whoever's it is, and keeps it for every screen that opens in
+// the next minutes.
+func TellEveryScreen(service string) {
+	MarkEveryScreen(service)
+	tellOpenScreens(service, ScreensHearing(service))
+}
+
+func tellOpenScreens(service string, userIDs []string) {
 	openScreens.Lock()
 	defer openScreens.Unlock()
 	for _, userID := range userIDs {
 		for screen := range openScreens.byUser[userID] {
-			if !screen.hears[service] {
+			if !screen.hears[service] || slices.Contains(screen.told, service) {
 				continue
 			}
+			screen.told = append(screen.told, service)
 			select {
-			case screen.told <- service:
+			case screen.toldNow <- struct{}{}:
 			default:
 			}
 		}
 	}
+}
+
+// takeTold is the services changed that the socket has yet to say, now its to say.
+func (screen *openScreen) takeTold() []string {
+	openScreens.Lock()
+	defer openScreens.Unlock()
+	told := screen.told
+	screen.told = nil
+	return told
 }
 
 // changedMessage is what a screen is sent of a service's change.

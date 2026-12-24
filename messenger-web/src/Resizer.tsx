@@ -1,7 +1,8 @@
-// A pane's right edge, dragged — or moved by ← and → with the focus on it, 10px
-// a step — to change the pane's width, as Slack's sidebar edge is: the home
-// sidebar's (180 to 450px, kept in this browser) and a rail tab's list; and the
-// left edge of a thread or the split view beside the conversation.
+// A pane's end edge, dragged — or moved by ← and → with the focus on it, 10px
+// a step — to change the pane's width: the home sidebar's (180 to 450px, kept
+// in this browser) and a rail tab's list; and the start edge of a thread or the
+// split view beside the conversation.
+import { backKey, fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 import { PANE_LEAST, SIDEBAR, usePaneWidth, useSidebarWidth, within } from "./paneRoom";
 
 /** The home sidebar's edge: dragging it moves the panel's column as the
@@ -32,14 +33,14 @@ export function Resizer(props: {
       aria-valuemax={most()}
       tabIndex={0}
       onKeyDown={(event) => {
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") onWidth?.(within(width + (event.key === "ArrowLeft" ? -10 : 10), least, most()));
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") onWidth?.(within(width + (event.key === backKey() ? -10 : 10), least, most()));
       }}
       onPointerDown={(event) => {
-        const from = event.clientX - width;
+        const from = fromStart(event.clientX) - width;
         const panel = event.currentTarget.closest<HTMLElement>(".m-panel");
         let last = width;
         const move = (next: PointerEvent) => {
-          last = within(next.clientX - from, least, most());
+          last = within(fromStart(next.clientX) - from, least, most());
           if (live) panel?.style.setProperty(live, `${last}px`);
           else onWidth?.(last);
         };
@@ -55,15 +56,15 @@ export function Resizer(props: {
   );
 }
 
-/** The edge between the conversation and the thread or split view beside it,
- * as Slack's: dragged, the pane's width follows the pointer (its CSS variable
- * on the panel, the conversation keeping its least), kept as it lets go. */
+/** The edge between the conversation and the thread or split view beside it: dragged, the pane's
+ * width follows the pointer (its CSS variable on the panel, the conversation keeping its least),
+ * kept as it lets go. */
 export function PaneResizer({ label }: { label: string }) {
   const [, setWidth] = usePaneWidth();
-  // The pane's width now: from this edge to the panel's right.
+  // The pane's width now: from this edge to the panel's end.
   const widthAt = (edge: HTMLElement, x?: number) => {
     const panel = edge.closest<HTMLElement>(".m-panel");
-    return panel ? Math.max(PANE_LEAST, Math.round(panel.getBoundingClientRect().right - (x ?? edge.getBoundingClientRect().left))) : PANE_LEAST;
+    return panel ? Math.max(PANE_LEAST, Math.round(sidesOf(panel.getBoundingClientRect()).end - (x ?? sidesOf(edge.getBoundingClientRect()).start))) : PANE_LEAST;
   };
   return (
     <div
@@ -73,14 +74,14 @@ export function PaneResizer({ label }: { label: string }) {
       aria-label={label}
       tabIndex={0}
       onKeyDown={(event) => {
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") setWidth(widthAt(event.currentTarget) + (event.key === "ArrowLeft" ? 10 : -10));
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") setWidth(widthAt(event.currentTarget) + (event.key === backKey() ? 10 : -10));
       }}
       onPointerDown={(event) => {
         const edge = event.currentTarget;
         const panel = edge.closest<HTMLElement>(".m-panel");
-        let last = widthAt(edge, event.clientX);
+        let last = widthAt(edge, fromStart(event.clientX));
         const move = (next: PointerEvent) => {
-          last = widthAt(edge, next.clientX);
+          last = widthAt(edge, fromStart(next.clientX));
           panel?.style.setProperty("--pane-width", `${last}px`);
         };
         const up = () => {

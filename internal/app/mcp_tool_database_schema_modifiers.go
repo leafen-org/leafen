@@ -21,6 +21,13 @@ import (
 
 const mcpDatabaseSchemaDescriptionMaxRunes = 2000
 
+// mcpDatabaseSchemaFormatted are the types FORMAT 'dollar' follows: a
+// number, and a formula or a rollup, whose number shows in the format as the
+// screen sets it on them.
+var mcpDatabaseSchemaFormatted = map[string]bool{
+	graphValueTypeNumber: true, graphValueTypeFormula: true, graphValueTypeRollup: true,
+}
+
 // parseMCPDatabaseSchemaModifiers reads what follows a column's type up to
 // the next comma or the end.
 func parseMCPDatabaseSchemaModifiers(body string, offset int, property *mcpDatabaseSchemaProperty) (int, bool) {
@@ -56,7 +63,7 @@ func parseMCPDatabaseSchemaModifiers(body string, offset int, property *mcpDatab
 		}
 		offset = next
 		switch {
-		case word == "FORMAT" && property.Type == graphValueTypeNumber && property.NumberFormat == "":
+		case word == "FORMAT" && mcpDatabaseSchemaFormatted[property.Type] && property.NumberFormat == "":
 			format, supported := notionImportNumberFormats[text]
 			if !supported {
 				return offset, false
@@ -95,9 +102,9 @@ var mcpDatabaseSchemaModifierForms = map[string]string{
 	graphValueTypeStatus: "STATUS('Backlog':gray:to_do, 'Building':blue:in_progress, 'Shipped':green:complete): " +
 		"options in single quotes, each with a color and a group (to_do, in_progress or complete) or not",
 	graphValueTypeNumber:   "NUMBER FORMAT 'dollar'",
-	graphValueTypeFormula:  "FORMULA('expression')",
+	graphValueTypeFormula:  "FORMULA('expression'), then FORMAT 'dollar' to show its number so",
 	graphValueTypeRelation: "RELATION('data source ID'), or RELATION('data source ID', DUAL) or RELATION('data source ID', DUAL 'Name') for a two-way one",
-	graphValueTypeRollup:   "ROLLUP('relation', 'property', 'function')",
+	graphValueTypeRollup:   "ROLLUP('relation', 'property', 'function'), then FORMAT 'dollar' to show its number so",
 	graphValueTypeUniqueID: "UNIQUE_ID PREFIX 'PR' (2-10 characters: a letter, then letters, digits or hyphens)",
 }
 
@@ -287,7 +294,7 @@ var notionTypeWordSpellings = map[string]string{"Cancelled": "Canceled"}
 // (seen 2026-11-14 through its MCP: 시작 전, 진행 중, 완료), not as its
 // Korean starters, which keep "Done" (database_starter_catalog.go).
 func newStatusWords(app core.App, actorID string) func(string) string {
-	names := generatedNamesIn(generatedNameLanguage(context.Background(), app, actorID)).Status
+	names := generatedNamesFor(context.Background(), app, actorID).Status
 	words := map[string]string{
 		"Not started": names.NotStarted, "In progress": names.InProgress, "Done": names.Done,
 		"To-do": names.ToDo, "Complete": names.Complete,

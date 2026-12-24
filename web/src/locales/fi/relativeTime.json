@@ -1,5 +1,5 @@
 {
-  "justNow": "Juuri äsken",
+  "justNow": "Juuri nyt",
   "editedJustNow": "Muokattu juuri äsken",
   "editedMinutesAgo": "Muokattu {{minutes}} min sitten",
   "editedHoursAgo": "Muokattu {{hours}} t sitten",
@@ -15,7 +15,7 @@
   "hoursAgo_other": "{{count}} tuntia sitten",
   "daysAgo_one": "{{count}} päivä sitten",
   "daysAgo_other": "{{count}} päivää sitten",
-  "now": "Juuri äsken",
+  "now": "Juuri nyt",
   "minutesShort_one": "{{count}} min",
   "minutesShort_other": "{{count}} min",
   "hoursShort_one": "{{count}} t",

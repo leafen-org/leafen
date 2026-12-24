@@ -1,9 +1,9 @@
 // Going from one of the office's pages to another — a home's file opened or made, a new file from an editor in the
 // app's window, an editor's mark back to its home —: the page draws at once what the page it goes to shows first,
-// while the browser goes there, as the original's homes and editors go to each other's pages. An editor is a page of
-// its own, as its engine keeps to the page it started in. What is drawn goes with the page as it is left, so a way
-// back that the browser keeps as it was finds it as it was; a going stopped (the browser's stop, Escape) leaves it at
-// once, and one left waiting by the person — they stayed when the browser asked whether to leave — at their next press.
+// while the browser goes there. An editor is a page of its own, as its engine keeps to the page it started in. What
+// is drawn goes with the page as it is left, so a way back that the browser keeps as it was finds it as it was; a
+// going stopped (the browser's stop, Escape) leaves it at once, and one left waiting by the person — they stayed when
+// the browser asked whether to leave — at their next press.
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { t } from "./i18n";

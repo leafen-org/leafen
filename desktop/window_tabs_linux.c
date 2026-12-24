@@ -224,8 +224,10 @@ static void leafenStartScript(WebKitUserContentManager *pages, const char *sourc
 // name no window.
 // `watch` runs in every page in a world of the app's own (tabWatchScript),
 // NULL for the row; `first` in the first page alone, before any of its own.
+// An `empty` one asks its address for nothing: its page is an empty one, as if
+// it had come from there.
 bool leafenMakeTab(void *window, unsigned int number, const char *id, const char *address, const char **own, const char *watch, const char *first,
-	const char *store) {
+	const char *store, bool empty) {
 	LeafenTabs *tabs = leafenTabsOf(window);
 	if (!tabs || leafenTabNamed(window, id)) return false;
 	WebKitUserContentManager *pages = webkit_user_content_manager_new();
@@ -272,7 +274,8 @@ bool leafenMakeTab(void *window, unsigned int number, const char *id, const char
 	g_hash_table_insert(tabs->tabs, tab->id, tab);
 	leafenFollowTab(tab);
 	g_object_unref(pages);
-	webkit_web_view_load_uri(tab->view, address);
+	if (empty) webkit_web_view_load_html(tab->view, "<!doctype html><title></title>", address);
+	else webkit_web_view_load_uri(tab->view, address);
 	return true;
 }
 

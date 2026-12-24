@@ -233,7 +233,7 @@ export function EmbedCodeScreen({ title, panel, code, ready, onBack, children }:
       <div className={styles.embed}>
         {children}
         <div className={styles.codeBox}>
-          <textarea className={styles.code} readOnly value={code} aria-label={t("embedCode")} data-site-embed-code
+          <textarea className={styles.code} dir="ltr" readOnly value={code} aria-label={t("embedCode")} data-site-embed-code
             onFocus={(event) => event.currentTarget.select()} />
         </div>
         <div className={styles.footer}>

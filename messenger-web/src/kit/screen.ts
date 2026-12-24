@@ -2,11 +2,13 @@
 // press shows on the screen it was pressed on.
 import { createContext } from "react";
 
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
+
 import type { Choice } from "../PeoplePicker";
 import type { Words } from "../words";
 import type { Offers } from "./useOffers";
 
-export const SCREEN = crypto.randomUUID().slice(0, 12);
+export const SCREEN = randomUUID().slice(0, 12);
 
 /** What apps' blocks read of the workspace, wherever they are drawn. */
 export type KitPlace = {

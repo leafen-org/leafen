@@ -1,6 +1,6 @@
 /* Who made a change and when, over the change the pointer is on: a 24px chip 4 or 5px above its start, the person's
    16px picture, the name at 500 and the time after it in grey, on
-   bacPri raised in shaOutMd. */
+   the page's own ground, raised by a shadow. */
 .author {
   position: absolute;
   z-index: 2;

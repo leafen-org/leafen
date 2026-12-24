@@ -49,7 +49,7 @@
   flex: none;
 }
 /* The account's menu at the top right of the screens before a workspace
-   (StartAccount.tsx), as Slack's workspace directory has it. */
+   (StartAccount.tsx). */
 .m-start-account {
   position: fixed;
   inset-block-start: 16px;

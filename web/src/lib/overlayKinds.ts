@@ -40,21 +40,30 @@ export type OverlayKind = "dialog" | "alertdialog" | "menu" | "submenu" | "picke
 
 type KindOptions = Partial<Omit<OverlayLayerOptions, "ref" | "kind">>;
 
+/**
+ * What search's two keys, ⌘K and ⌘P, do pressed over a layer (searchKeyOverLayers.ts):
+ * - "over" — search opens over it; the layer stays, and has the focus again as search closes.
+ * - "p-over" — so for ⌘P; ⌘K does nothing.
+ * - "closes" — the layer closes and search opens over the page.
+ * - "none" — neither does anything, the layer and the focus as they were.
+ */
+export type SearchKeys = "over" | "p-over" | "closes" | "none";
+
 const KINDS: Record<OverlayKind, KindOptions> = {
-  dialog: { modal: true },
-  alertdialog: { modal: true },
-  menu: { floats: true, restoreFocus: true },
-  submenu: { floats: true, restoreFocus: true, closesHost: true },
-  picker: { floats: true, restoreFocus: true },
-  popover: { pressGoesOn: true, restoreFocus: true },
-  "caret-menu": { pressGoesOn: true },
-  card: { pressGoesOn: true },
-  "side-peek": { pressGoesOn: true, closesAfterClick: true, restoreFocus: false },
-  panel: { restoreFocus: true },
-  hovercard: { floats: true, escapeGoesOn: true },
-  tooltip: { passive: true },
-  toolbar: { followsText: true, floats: true, restoreFocus: true },
-  inner: { floats: true },
+  dialog: { modal: true, searchKeys: "over" },
+  alertdialog: { modal: true, searchKeys: "over" },
+  menu: { floats: true, restoreFocus: true, searchKeys: "over" },
+  submenu: { floats: true, restoreFocus: true, closesHost: true, searchKeys: "over" },
+  picker: { floats: true, restoreFocus: true, searchKeys: "over" },
+  popover: { pressGoesOn: true, restoreFocus: true, searchKeys: "over" },
+  "caret-menu": { pressGoesOn: true, searchKeys: "closes" },
+  card: { pressGoesOn: true, searchKeys: "over" },
+  "side-peek": { pressGoesOn: true, closesAfterClick: true, restoreFocus: false, searchKeys: "over" },
+  panel: { restoreFocus: true, searchKeys: "over" },
+  hovercard: { floats: true, escapeGoesOn: true, searchKeys: "over" },
+  tooltip: { passive: true, searchKeys: "over" },
+  toolbar: { followsText: true, floats: true, restoreFocus: true, searchKeys: "over" },
+  inner: { floats: true, searchKeys: "over" },
 };
 
 /** Exceptions a site may pass to its kind's ways, each allowed it in scripts/check-overlay-kinds.mjs. */
@@ -67,6 +76,10 @@ export type KindExceptions = {
   /** Closed by a press on its shade (its `modalOwned` part a press beside it lands on), it leaves the focus on the
    *  page, nothing focused, where its kind gives it back (the inbox lying over the page; the trash gives it back). */
   shadeLeavesPage?: boolean;
+  /** What ⌘K and ⌘P do over it, where not its kind's: a window that keeps ⌘K (the settings, the share window, a move's
+   *  places, a date's editor), one that keeps both (the version history, a sidebar row's or a database row's menu), a
+   *  menu that closes for search (a block's). */
+  searchKeys?: SearchKeys;
 };
 
 /**

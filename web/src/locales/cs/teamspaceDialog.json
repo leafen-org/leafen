@@ -2,14 +2,14 @@
   "title": "Týmové prostory",
   "tabs": {
     "create": "Nový týmový prostor",
-    "archived": "Archivováno"
+    "archived": "Archivované"
   },
   "noneJoined": "Zatím nejste v žádném týmovém prostoru",
   "create": "Vytvořit týmový prostor",
   "members": "Členové",
   "requests": "Žádosti o přístup",
   "requestWindow": {
-    "title": "Žádost o přístup k <icon></icon> {{name}}",
+    "title": "Žádost o přístup k týmovému prostoru <icon></icon> {{name}}",
     "caption": "Vlastník týmového prostoru vaši žádost posoudí a schválí nebo zamítne.",
     "send": "Požádat",
     "message": "Zpráva (nepovinné)"
@@ -50,13 +50,13 @@
     "archived": "Archivováno: {{name}}",
     "restored": "Obnoveno: {{name}}",
     "left": "Opustili jste týmový prostor",
-    "joinedName": "Připojili jste se k {{name}}",
+    "joinedName": "Připojili jste se k týmovému prostoru {{name}}",
     "leftName": "Opustili jste {{name}}",
     "leftKeptByGroups": "V týmovém prostoru {{name}} jste stále díky skupině {{groupNames}}.",
-    "duplicated": "Duplikovaný týmový prostor"
+    "duplicated": "Týmový prostor byl duplikován"
   },
   "error": {
-    "load": "Nepodařilo se načíst podrobnosti týmového prostoru.",
+    "load": "Podrobnosti týmového prostoru se nepodařilo načíst",
     "action": "Nepodařilo se dokončit tuto akci v týmovém prostoru.",
     "membershipRequest": "Nepodařilo se odeslat žádost o členství",
     "privateDefault": "Soukromý týmový prostor nemůže být výchozím týmovým prostorem, ve kterém jsou všichni členové.",
@@ -84,7 +84,7 @@
     "memberRoleDescription": "Otevírá stránky týmového prostoru, ale nemůže měnit jeho nastavení.",
     "remove": "Odebrat",
     "removeDefault": "Členy nelze odebrat z výchozího týmového prostoru.",
-    "demoteOnlyOwner": "Než se snížíte na člena, jmenujte někoho jiného vlastníkem",
+    "demoteOnlyOwner": "Než přejdete do role člena, nastavte jako vlastníka někoho jiného",
     "pageRole": "Přístup k stránkám",
     "pageRoleTip": "Určuje, co tato osoba může dělat na každé stránce týmového prostoru.",
     "pageRoleMenu": "Přístup osoby k stránkám",
@@ -92,7 +92,7 @@
     "pageRoleBelow": "Žádný člen nemůže mít nižší přístup než členové týmového prostoru. Chcete-li tento přístup udělit, nejprve snižte přístup členů.",
     "customRole": "Vlastní",
     "pageRoleQuestion": "Změnit přístup uživatele {{name}} k stránkám týmového prostoru?",
-    "removeQuestion": "Odebrat {{name}} z {{teamspace}}?",
+    "removeQuestion": "Odebrat {{name}} z týmového prostoru {{teamspace}}?",
     "removeQuestionDetail": "Stránky v týmovém prostoru, jejichž sdílení je odpojené, si ponechají vlastní nastavení.",
     "dropOwnConfirm": "Přestat být vlastníkem tohoto týmového prostoru? Potom už nebudete moci upravovat jeho nastavení ani oprávnění.",
     "dropOwnConfirmLabel": "Změnit přístup",
@@ -110,14 +110,14 @@
     "removeChip": "Odebrat {{name}}",
     "close": "Zavřít",
     "noMatch": "Žádní odpovídající lidé",
-    "added_one": "Přidána {{count}} osoba do {{teamspace}}",
-    "added_few": "Přidány {{count}} osoby do {{teamspace}}",
-    "added_many": "Přidáno {{count}} osoby do {{teamspace}}",
-    "added_other": "Přidáno {{count}} osob do {{teamspace}}",
+    "added_one": "Do týmového prostoru {{teamspace}} byla přidána {{count}} osoba",
+    "added_few": "Do týmového prostoru {{teamspace}} byly přidány {{count}} osoby",
+    "added_many": "Do týmového prostoru {{teamspace}} bylo přidáno {{count}} osoby",
+    "added_other": "Do týmového prostoru {{teamspace}} bylo přidáno {{count}} osob",
     "skip": "Přeskočit",
-    "copyLink": "Kopírovat odkaz na pozvánku",
+    "copyLink": "Kopírovat pozvánkový odkaz",
     "linkCopied": "Odkaz zkopírován do schránky",
-    "linkCopyFailed": "Nepodařilo se zkopírovat odkaz na pozvánku."
+    "linkCopyFailed": "Pozvánkový odkaz se nepodařilo zkopírovat"
   },
   "sidebarAddMembers": "Přidat členy",
   "sidebarSettings": "Nastavení týmového prostoru",
@@ -156,9 +156,9 @@
   "security": {
     "menu": "Zabezpečení týmového prostoru",
     "default": "Výchozí",
-    "defaultDescription": "Všichni v {{workspace}} musí být členy",
+    "defaultDescription": "Všichni v pracovním prostoru {{workspace}} musí být členy",
     "open": "Otevřený",
-    "openDescription": "Kdokoli může tento týmový prostor vidět a připojit se k němu.",
+    "openDescription": "Kdokoli může tento týmový prostor vidět a připojit se k němu",
     "closed": "Uzavřený",
     "closedDescription": "Kdokoli ho najde, ale připojit se lze pouze na pozvánku",
     "private": "Soukromý",
@@ -178,13 +178,13 @@
     "noLongerDefault": "{{name}} také přestane být výchozím týmovým prostorem, takže do něj členové pracovního prostoru už nebudou přidáváni automaticky.",
     "ownersOnlyCreateTitle": "Povolit vytvářet týmové prostory jen vlastníkům pracovního prostoru?",
     "everyoneCreateTitle": "Povolit vytvářet týmové prostory všem členům pracovního prostoru?",
-    "confirm": "Potvrdit"
+    "confirm": "Změnit"
   },
   "pageRoleRaise": "Zvýšení přístupu členů odebere samostatný přístup členům, jejichž úroveň přesáhne. Pokračovat?",
   "roleRows": {
     "owner": "Vlastníci týmového prostoru",
     "member": "Členové týmového prostoru",
-    "others": "Všichni ostatní v {{workspace}}",
+    "others": "Všichni ostatní v pracovním prostoru {{workspace}}",
     "privateNone": "Bez přístupu • Připojit se mohou pouze pozvaní"
   },
   "pageRoles": {
@@ -202,17 +202,17 @@
     "leave": "Opustit týmový prostor",
     "leaveDescription": "Odebere týmový prostor z vašeho postranního panelu",
     "leaveTip": "Kliknutím opustíte týmový prostor",
-    "leaveDefault": "Všichni v pracovním prostoru patří do tohoto týmového prostoru, takže z něj nelze odejít.",
-    "leaveOnlyOwner": "Než opustíte tento týmový prostor, jmenujte někoho jiného vlastníkem.",
+    "leaveDefault": "Všichni v pracovním prostoru patří do tohoto týmového prostoru, takže z něj nelze odejít",
+    "leaveOnlyOwner": "Než opustíte tento týmový prostor, jmenujte někoho jiného vlastníkem",
     "leaveGroup": "Do tohoto týmového prostoru patříte prostřednictvím skupiny {{groupNames}}, takže z něj nemůžete odejít.",
     "archive": "Archivovat týmový prostor",
     "archiveDescription": "Skryje týmový prostor z postranního panelu všech členů",
-    "archiveMultipleMembers": "Tento týmový prostor lze archivovat jen tehdy, když má pracovní prostor jediného člena.",
-    "archiveOtherTeamspaces": "Nejprve nastavte jiný týmový prostor jako výchozí nebo archivujte všechny ostatní týmové prostory."
+    "archiveMultipleMembers": "Tento týmový prostor lze archivovat jen tehdy, když má pracovní prostor jediného člena",
+    "archiveOtherTeamspaces": "Nejprve nastavte jiný týmový prostor jako výchozí nebo archivujte všechny ostatní týmové prostory"
   },
   "leave": {
-    "lastOwner": "Než opustíte tento týmový prostor, jmenujte někoho jiného vlastníkem.",
-    "groupMember": "Do tohoto týmového prostoru patříte prostřednictvím {{groupNames}}, takže z něj nemůžete odejít.",
+    "lastOwner": "Než opustíte tento týmový prostor, jmenujte někoho jiného vlastníkem",
+    "groupMember": "Do tohoto týmového prostoru patříte prostřednictvím skupiny {{groupNames}}, takže z něj nemůžete odejít.",
     "ok": "OK",
     "confirm": "Opustit {{name}}?",
     "confirmLabel": "Opustit",
@@ -223,12 +223,12 @@
     "title": "Zabezpečení týmového prostoru",
     "invite": "Kdo může zvát nebo odebírat členy týmového prostoru",
     "sidebar": "Kdo může upravovat postranní panel týmového prostoru",
-    "sidebarDescription": "Přidávání, odebírání a změna pořadí stránek v postranním panelu",
+    "sidebarDescription": "Přidat, odebrat nebo změnit pořadí stránek v postranním panelu",
     "ownersOnly": "Pouze vlastníci týmového prostoru",
     "everyMember": "Všichni členové týmového prostoru",
     "inviteLink": "Pozvánkový odkaz",
-    "inviteLinkDescription": "Odkaz pro pozvání se zobrazuje jen lidem, kteří mohou zvát členy.",
-    "pageSecurity": "Zabezpečení stránek",
+    "inviteLinkDescription": "Pozvánkový odkaz se zobrazuje jen lidem, kteří mohou zvát členy",
+    "pageSecurity": "Zabezpečení stránky",
     "disablePublishing": "Zakázat publikování webů, formulářů a veřejných odkazů",
     "disablePublishingDescription": "Členové nemohou publikovat stránky tohoto týmového prostoru na webu.",
     "disableGuests": "Zakázat hosty",
@@ -236,7 +236,7 @@
     "disableExport": "Zakázat export stránek",
     "disableExportDescription": "Členové nemohou exportovat stránky tohoto týmového prostoru.",
     "inviteLinkLoadFailed": "Pozvánkový odkaz se nepodařilo načíst.",
-    "inviteLinkChangeFailed": "Odkaz k pozvánce se nepodařilo změnit. Zkuste to znovu."
+    "inviteLinkChangeFailed": "Pozvánkový odkaz se nepodařilo změnit. Zkuste to znovu."
   },
   "archiveConfirm": {
     "title": "Archivovat týmový prostor?",
@@ -246,12 +246,12 @@
     "confirm": "Archivovat týmový prostor"
   },
   "sidebarDuplicate": "Duplikovat týmový prostor",
-  "sidebarDuplicateDescription": "Zkopíruje pouze oprávnění a nastavení – bez stránek a členů.",
+  "sidebarDuplicateDescription": "Zkopíruje pouze oprávnění a nastavení – bez stránek a členů",
   "sidebarDuplicateDefault": "Výchozí týmový prostor nelze duplikovat",
   "sidebarLeaveDefault": "Z výchozího týmového prostoru nelze odejít",
   "createPanel": {
     "title": "Vytvořit týmový prostor",
-    "subtitle": "Týmový prostor spojuje stránky, členy a oprávnění jednoho týmu.",
+    "subtitle": "Týmový prostor spojuje stránky, členy a oprávnění jednoho týmu",
     "iconAndName": "Ikona a název",
     "namePlaceholder": "např. Vývoj",
     "descriptionPlaceholder": "Popište, k čemu tým tento prostor používá",

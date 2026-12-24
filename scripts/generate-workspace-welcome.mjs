@@ -30,14 +30,13 @@ function welcomePage(language) {
   const english = read('en', 'workspaceSettingsDialog')
   const place = {
     settings: read(language, 'sidebar').settings ?? read('en', 'sidebar').settings,
-    workspace: settings.navWorkspaceGroup ?? english.navWorkspaceGroup,
     import: settings.navImports ?? english.navImports,
-    features: settings.navFeaturesGroup ?? english.navFeaturesGroup,
     agents: settings.navAiConnections ?? english.navAiConnections,
     // The workspace menu's row, one press from the sidebar (2026-11-12).
     connectAgent: read(language, 'sidebar').connectAgent ?? read('en', 'sidebar').connectAgent,
   }
-  const fill = (text) => text.replace(/\{\{(\w+)\}\}/gu, (_, key) => place[key])
+  // The settings are named by their rows alone: a catalog still naming the group a row stood in has it left out.
+  const fill = (text) => text.replace(/\{\{(?:workspace|features)\}\}\s*[→←›]\s*/gu, '').replace(/\{\{(\w+)\}\}/gu, (_, key) => place[key])
   return {
     title: page.title,
     markdown: [

@@ -1,9 +1,10 @@
-// Legal holds, as Slack's: what some people wrote and what was said where
-// they are, kept as it was until the hold is released.
+// Legal holds: what some people wrote and what was said where they are, kept as
+// it was until the hold is released.
 import { useState } from "react";
 
 import { sayWhy } from "./adminCalls";
 import { callMethod, list } from "./adminCalls";
+import { AT, channelChoice, channelText } from "../channelMark";
 import { dayField, fromDayField } from "../Calendar";
 import { Confirm, Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
@@ -12,6 +13,7 @@ import { PeoplePicker } from "../PeoplePicker";
 import { ReadEnd } from "../ReadEnd";
 import { useRead } from "../useRead";
 import { AdminHead, type AdminShared } from "./AdminPage";
+import { listed } from "../namesSaid";
 
 type Hold = {
   id: string;
@@ -52,7 +54,7 @@ export default function Holds(props: AdminShared) {
             {read.items.map((one) => (
               <tr key={one.id} className={one.date_released ? "m-admin-gone" : undefined}>
                 <td>{one.name}{one.description && <small className="m-dim"><br />{one.description}</small>}</td>
-                <td>{[...one.users.map((id) => names[id] ?? id), ...one.channels.map((channel) => `#${channel.name}`)].join(", ")}</td>
+                <td>{listed([...one.users.map((id) => names[id] ?? id), ...one.channels.map((channel) => channelText(`#${AT}`, channel.name, channel.is_private))])}</td>
                 <td>{one.start_date || one.end_date ? `${one.start_date ? day(one.start_date) : ""} – ${one.end_date ? day(one.end_date) : ""}` : t("holdAlways")}</td>
                 <td>{day(one.date_created)}</td>
                 <td>
@@ -86,7 +88,7 @@ function HoldWindow(props: AdminShared & { hold?: Hold; onClose: () => void; onS
   const [until, setUntil] = useState(dayField(hold?.end_date ?? 0));
   const [why, setWhy] = useState("");
   const gone = (hold?.channels ?? []).filter((one) => !props.channels.some((known) => known.id === one.id));
-  const places = [...props.channels, ...gone.map(({ id, name }) => ({ id, name }))];
+  const places = [...props.channels, ...gone].map(channelChoice);
   const save = async () => {
     const answer = await callMethod(hold ? "admin.legalHolds.update" : "admin.legalHolds.create", {
       ...(hold ? { hold_id: hold.id } : {}), name: name.trim(), description: about.trim(), users: users.join(","), channels: channels.join(","),

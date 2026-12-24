@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
 	"strings"
 	"time"
@@ -19,7 +20,8 @@ import (
 // and no dependent task's dates move for the rows the import wrote.
 // Sub-items or dependencies on whose pair the archive does not carry — one
 // from before they became relations — get it from the job runner, asked as
-// the settings are written (database_subitem_pair_upkeep.go).
+// the settings are written (database_subitem_pair_upkeep.go). How its pages
+// are laid out comes with them (workspace_import_archive_page_layout.go).
 
 const (
 	// workspaceImportArchiveEdgeWindow is how many rows' Blocked by one read
@@ -43,12 +45,18 @@ type workspaceImportStagedTaskSettings struct {
 	Dependencies json.RawMessage           `json:"dependencies,omitempty"`
 	Tasks        json.RawMessage           `json:"tasks,omitempty"`
 	Binding      *archiveDependencyBinding `json:"binding,omitempty"`
+	// PageLayout is how its pages are laid out, held and written with them
+	// (workspace_import_archive_page_layout.go).
+	PageLayout *workspaceImportStagedPageLayout `json:"pageLayout,omitempty"`
+	// Its sprints, its place in the trash and its templates' schedules
+	// (workspace_import_archive_database_settings.go).
+	workspaceImportStagedDatabaseSettings
 }
 
 // workspaceImportArchiveTaskSettings maps an archived data source's settings
 // and dependency binding; a source without them has none.
 func workspaceImportArchiveTaskSettings(
-	db workspaceImportArchiveQueryer, value archiveDataSourceValue,
+	db *sql.DB, value archiveDataSourceValue,
 ) (*workspaceImportStagedTaskSettings, error) {
 	settings := &workspaceImportStagedTaskSettings{}
 	if features := value.TaskFeatures; features != nil {
@@ -67,7 +75,15 @@ func workspaceImportArchiveTaskSettings(
 			}
 		}
 	}
-	if settings.Subitems == nil && settings.Dependencies == nil && settings.Tasks == nil && settings.Binding == nil {
+	layout, err := workspaceImportArchivePageLayout(db, value.PageLayout)
+	if err != nil {
+		return nil, err
+	}
+	settings.PageLayout = layout
+	if settings.workspaceImportStagedDatabaseSettings, err = workspaceImportArchiveDatabaseSettings(db, value); err != nil {
+		return nil, err
+	}
+	if settings.Subitems == nil && settings.Dependencies == nil && settings.Tasks == nil && settings.Binding == nil && layout == nil && settings.none() {
 		return nil, nil
 	}
 	return settings, nil
@@ -125,11 +141,12 @@ func holdWorkspaceImportArchiveTaskSettings(
 }
 
 // publishWorkspaceArchiveTaskSettings writes the settings the import kept for
-// its data sources, now that their rows are in place: a setting only while
+// its data sources, on a page or in a database page's body, now that their
+// rows are in place: a setting only while
 // every property it names is still the data source's, and the dependency
 // binding with the links its rows' Blocked by draw.
 func publishWorkspaceArchiveTaskSettings(
-	txApp core.App, jobID string, authorization workspaceAuthorization, now time.Time,
+	txApp core.App, jobID string, authorization workspaceAuthorization, now time.Time, moved bool, left *workspaceImportLeftOuts,
 ) error {
 	held := []struct {
 		SourceID string `db:"data_source_id"`
@@ -140,58 +157,42 @@ func publishWorkspaceArchiveTaskSettings(
 		SELECT [[held]].[[data_source_id]], [[source]].[[page_id]], [[held]].[[settings_json]]
 		FROM {{leafen_workspace_archive_import_task_settings}} AS [[held]]
 		JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[held]].[[data_source_id]]
-			AND [[source]].[[owner]] = {:ownerId}
-		JOIN {{leafen_workspace_archive_import_pages}} AS [[owned]]
-			ON [[owned]].[[job_id]] = [[held]].[[job_id]] AND [[owned]].[[page_id]] = [[source]].[[page_id]]
+			AND [[source]].[[owner]] = {:ownerId} AND [[source]].[[workspace_id]] = {:workspaceId}
 		WHERE [[held]].[[job_id]] = {:jobId}
 		ORDER BY [[held]].[[data_source_id]]
-	`).Bind(dbx.Params{"jobId": jobID, "ownerId": authorization.OwnerID}).All(&held); err != nil {
+	`).Bind(dbx.Params{
+		"jobId": jobID, "ownerId": authorization.OwnerID, "workspaceId": authorization.WorkspaceID,
+	}).All(&held); err != nil {
 		return err
 	}
-	stamp := now.UTC().Format(time.RFC3339Nano)
 	paired := false
 	for _, source := range held {
 		settings := workspaceImportStagedTaskSettings{}
 		if json.Unmarshal([]byte(source.Settings), &settings) != nil {
 			continue
 		}
-		subitems, err := workspaceArchivePublishedTaskSetting(txApp, source.SourceID, settings.Subitems)
+		place := workspaceImportSettingsPlace{
+			authorization: authorization, sourceID: source.SourceID, pageID: source.PageID, moved: moved, now: now,
+		}
+		pairs, err := publishWorkspaceArchiveTaskFeatures(txApp, place, settings.Subitems, settings.Dependencies, settings.Tasks)
 		if err != nil {
 			return err
 		}
-		dependencies, err := workspaceArchivePublishedTaskSetting(txApp, source.SourceID, settings.Dependencies)
-		if err != nil {
-			return err
-		}
-		tasks, err := workspaceArchivePublishedTaskSetting(txApp, source.SourceID, settings.Tasks)
-		if err != nil {
-			return err
-		}
-		if subitems != "null" || dependencies != "null" || tasks != "null" {
-			// A wiki's settings the wiki's publishing wrote give way to the
-			// ones the archive carried.
-			if _, err := txApp.DB().NewQuery(`
-				INSERT INTO {{leafen_database_task_features}}
-					([[data_source_id]], [[owner]], [[workspace_id]], [[page_id]], [[authority_revision]],
-					 [[subitems_json]], [[dependencies_json]], [[tasks_json]], [[created_at]], [[updated_at]])
-				VALUES ({:source}, {:owner}, {:workspaceId}, {:pageId}, 1, {:subitems}, {:dependencies}, {:tasks}, {:now}, {:now})
-				ON CONFLICT ([[data_source_id]]) DO UPDATE SET
-					[[subitems_json]] = CASE WHEN excluded.[[subitems_json]] != 'null' THEN excluded.[[subitems_json]]
-						ELSE {{leafen_database_task_features}}.[[subitems_json]] END,
-					[[dependencies_json]] = CASE WHEN excluded.[[dependencies_json]] != 'null' THEN excluded.[[dependencies_json]]
-						ELSE {{leafen_database_task_features}}.[[dependencies_json]] END,
-					[[tasks_json]] = CASE WHEN excluded.[[tasks_json]] != 'null' THEN excluded.[[tasks_json]]
-						ELSE {{leafen_database_task_features}}.[[tasks_json]] END,
-					[[authority_revision]] = {{leafen_database_task_features}}.[[authority_revision]] + 1,
-					[[updated_at]] = excluded.[[updated_at]]
-			`).Bind(dbx.Params{
-				"source": source.SourceID, "owner": authorization.OwnerID, "workspaceId": authorization.WorkspaceID,
-				"pageId": source.PageID, "subitems": subitems, "dependencies": dependencies, "tasks": tasks, "now": stamp,
-			}).Execute(); err != nil {
+		paired = paired || pairs
+		if settings.PageLayout != nil {
+			places, err := publishWorkspaceArchivePageLayout(
+				txApp, authorization, source.SourceID, source.PageID, *settings.PageLayout, now,
+			)
+			if err != nil {
 				return err
 			}
-			paired = paired || subitems != "null" || dependencies != "null"
+			left.add(places...)
 		}
+		places, err := publishWorkspaceArchiveDatabaseSettings(txApp, place, settings.workspaceImportStagedDatabaseSettings)
+		if err != nil {
+			return err
+		}
+		left.add(places...)
 		if settings.Binding != nil {
 			if err := publishWorkspaceArchiveDependencyBinding(
 				txApp, authorization, source.SourceID, source.PageID, *settings.Binding, now,
@@ -205,9 +206,56 @@ func publishWorkspaceArchiveTaskSettings(
 	if paired {
 		requestDatabaseTaskPairsAfterCommit(txApp)
 	}
+	// A data source an older archive brought from the trash without its
+	// record there, in no database, goes to the trash as one of its own.
+	if err := keepOrphanDataSourcesInTrashOf(txApp, authorization.WorkspaceID); err != nil {
+		return err
+	}
 	_, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_workspace_archive_import_task_settings}} WHERE [[job_id]] = {:jobId}`).
 		Bind(dbx.Params{"jobId": jobID}).Execute()
 	return err
+}
+
+// publishWorkspaceArchiveTaskFeatures writes a data source's sub-item,
+// dependency and task settings, each only while every property it names is
+// still the data source's, and says whether one of them has a pair to keep.
+func publishWorkspaceArchiveTaskFeatures(
+	txApp core.App, place workspaceImportSettingsPlace, subitemSetting, dependencySetting, taskSetting json.RawMessage,
+) (bool, error) {
+	written := [3]string{}
+	for index, setting := range []json.RawMessage{subitemSetting, dependencySetting, taskSetting} {
+		text, err := workspaceArchivePublishedTaskSetting(txApp, place.sourceID, setting)
+		if err != nil {
+			return false, err
+		}
+		written[index] = text
+	}
+	subitems, dependencies, tasks := written[0], written[1], written[2]
+	if subitems == "null" && dependencies == "null" && tasks == "null" {
+		return false, nil
+	}
+	// A wiki's settings the wiki's publishing wrote give way to the ones the
+	// archive carried.
+	_, err := txApp.DB().NewQuery(`
+		INSERT INTO {{leafen_database_task_features}}
+			([[data_source_id]], [[owner]], [[workspace_id]], [[page_id]], [[authority_revision]],
+			 [[subitems_json]], [[dependencies_json]], [[tasks_json]], [[created_at]], [[updated_at]])
+		VALUES ({:source}, {:owner}, {:workspaceId}, {:pageId}, 1, {:subitems}, {:dependencies}, {:tasks}, {:now}, {:now})
+		ON CONFLICT ([[data_source_id]]) DO UPDATE SET
+			[[subitems_json]] = CASE WHEN excluded.[[subitems_json]] != 'null' THEN excluded.[[subitems_json]]
+				ELSE {{leafen_database_task_features}}.[[subitems_json]] END,
+			[[dependencies_json]] = CASE WHEN excluded.[[dependencies_json]] != 'null' THEN excluded.[[dependencies_json]]
+				ELSE {{leafen_database_task_features}}.[[dependencies_json]] END,
+			[[tasks_json]] = CASE WHEN excluded.[[tasks_json]] != 'null' THEN excluded.[[tasks_json]]
+				ELSE {{leafen_database_task_features}}.[[tasks_json]] END,
+			[[authority_revision]] = {{leafen_database_task_features}}.[[authority_revision]] + 1,
+			[[updated_at]] = excluded.[[updated_at]]
+	`).Bind(dbx.Params{
+		"source": place.sourceID, "owner": place.authorization.OwnerID, "workspaceId": place.authorization.WorkspaceID,
+		"pageId": place.pageID, "subitems": subitems, "dependencies": dependencies, "tasks": tasks,
+		"now": place.now.UTC().Format(time.RFC3339Nano),
+	}).Execute()
+	return subitems != "null" || dependencies != "null", err
 }
 
 // workspaceArchivePublishedTaskSetting is a kept setting as it is written,
@@ -282,7 +330,7 @@ func publishWorkspaceArchiveDependencyBinding(
 			SELECT [[value]].[[row_id]], [[value]].[[value]]
 			FROM {{leafen_database_row_values}} AS [[value]]
 			JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[id]] = [[value]].[[row_id]]
-			WHERE [[row]].[[data_source_id]] = {:source} AND [[value]].[[property_id]] = {:predecessor}
+			WHERE [[row]].[[data_source_id]] = {:source} AND ` + databasePropertyValuesSQL("[[value]]", "{:predecessor}") + `
 				AND [[value]].[[row_id]] > {:cursor}
 			ORDER BY [[value]].[[row_id]] LIMIT {:limit}
 		`).Bind(dbx.Params{

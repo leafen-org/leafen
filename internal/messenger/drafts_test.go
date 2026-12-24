@@ -45,8 +45,8 @@ func TestDraftsAndSent(t *testing.T) {
 	if len(texts) != 2 || texts[0] != "second" || texts[1] != "a reply" {
 		t.Fatalf("the sent list: %v", texts)
 	}
-	// A page at a time, as Slack's lists: has_more and the next cursor, the
-	// last page ending them.
+	// A page at a time, as the Web API's lists: has_more and the next cursor,
+	// the last page ending them.
 	page := ok(t, call(t, routes, admin, "chat.sentMessages.list", map[string]string{"limit": "1"}), "chat.sentMessages.list")
 	next := page["response_metadata"].(map[string]any)["next_cursor"].(string)
 	if page["has_more"] != true || next == "" || page["messages"].([]any)[0].(map[string]any)["text"] != "second" {

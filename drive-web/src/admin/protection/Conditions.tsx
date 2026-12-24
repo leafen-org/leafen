@@ -1,6 +1,7 @@
-// A rule's condition, put together as the original's: tests joined by AND or
-// OR, each of which may be denied, and groups of them inside one another.
+// A rule's condition, put together here: tests joined by AND or OR, each of
+// which may be denied, and groups of them inside one another.
 import { useState, type ReactNode } from "react";
+import { pasteAsValues, typedValues } from "@leafen/shared-web/typedValues";
 import { t } from "../../i18n";
 import { Icon } from "../../icons";
 import type { Expression, Test } from "./protectionApi";
@@ -89,8 +90,8 @@ function Listed({ label, example, values, change }: { label: string; example: st
     <label>{label}
       <input value={text} placeholder={example} onChange={(event) => {
         setText(event.target.value);
-        change(event.target.value.split(",").map((each) => each.trim()).filter(Boolean));
-      }} />
+        change(typedValues(event.target.value));
+      }} onPaste={pasteAsValues} />
     </label>
   );
 }

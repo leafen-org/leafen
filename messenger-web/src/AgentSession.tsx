@@ -1,7 +1,7 @@
-// An agent's session, as Slack's: a thread (or a whole code channel) agents
-// work in, with its title — anyone in the conversation may rename it — and
-// its status; while an agent works, a working line, with a stop button when
-// the agent listens for one.
+// An agent's session: a thread agents work in, with its title — anyone in the
+// conversation may rename it — and its status; while an agent works, a working
+// line, with a stop button when the agent listens for one. A whole code
+// channel's is said by its own bar (CodeChannel.tsx).
 import { useEffect, useState } from "react";
 
 import { act } from "./act";
@@ -16,10 +16,9 @@ const NONE = ["session_not_found", "channel_not_found", "thread_ts_not_allowed",
 // How long one that couldn't be read waits to be asked again.
 const READ_AGAIN = 30_000;
 
-export function SessionBar({ t, channel, thread }: { t: Words; channel: string; thread?: string }) {
+/** A session as it is, read as it shows and kept as it changes: a thread's, or a whole code channel's; null for none. */
+export function useSession(channel: string, thread?: string): Session | null {
   const [session, setSession] = useState<Session | null>(null);
-  const [naming, setNaming] = useState<string | null>(null);
-  const place = { channel_id: channel, ...(thread ? { thread_ts: thread } : {}) };
   useEffect(() => {
     setSession(null);
     let alive = true;
@@ -27,7 +26,7 @@ export function SessionBar({ t, channel, thread }: { t: Words; channel: string; 
     // One that couldn't be read is asked again in a while; what the live
     // line tells of it meanwhile draws it at once.
     const read = () =>
-      void callMethod("agents.sessions.info", place).then((answer) => {
+      void callMethod("agents.sessions.info", placeOf(channel, thread)).then((answer) => {
         if (!alive) return;
         if (answer.ok) setSession(answer.session as Session);
         else if (!NONE.includes(answer.error)) again = window.setTimeout(read, READ_AGAIN);
@@ -42,6 +41,15 @@ export function SessionBar({ t, channel, thread }: { t: Words; channel: string; 
     if (event.type !== "agent_session" || event.channel !== channel || (event.thread_ts ?? undefined) !== thread) return;
     setSession({ title: String(event.title ?? ""), status: event.status as Session["status"], stoppable: Boolean(event.stoppable) });
   });
+  return session;
+}
+
+const placeOf = (channel: string, thread?: string) => ({ channel_id: channel, ...(thread ? { thread_ts: thread } : {}) });
+
+export function SessionBar({ t, channel, thread }: { t: Words; channel: string; thread: string }) {
+  const session = useSession(channel, thread);
+  const [naming, setNaming] = useState<string | null>(null);
+  const place = placeOf(channel, thread);
   if (!session) return null;
   const rename = async () => {
     const title = naming?.trim() ?? "";

@@ -26,13 +26,13 @@ import type { DatabaseRowMoveTargetSearch } from "./useDatabaseRowMoveTargets";
 import {
   rowHandleMenuAnchor,
   rowPageActionsAnchor,
-  type DatabaseRowMoveDrop,
   type DatabaseRowMoveTarget,
   type DatabaseRowNotifications,
 } from "./DatabaseRowMenu";
 import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
 import { inlineStartX } from "@/lib/readingDirection";
 import { useSuggestingMode } from "../editor/suggestingMode";
+import { chosenRowsWith } from "./chosenRowsMenu";
 import { longPressKeptForWords, rowMenuOpenedByKey } from "./rowMenuByKey";
 import { createRowMenuStore, RowContextMenuSurface, rowElementOf, rowPageReadOf, underItem } from "./RowContextMenuSurface";
 import { focusedOpener } from "@/lib/lastPress";
@@ -46,16 +46,16 @@ const PageHistoryDialog = lazyScreen(() => (
 ));
 
 /**
- * What a table's selected rows hand their "⋯", the menu for several
- * pages: their icon and a property set for all of them, all their links,
+ * What the rows chosen in a view hand the menu for several pages — a table's
+ * bar's "⋯", ⌘/, or a right press on one of them in any view (chosenRowsMenu.ts): their icon and a property set for all of them, all their links,
  * and duplicating, moving or trashing them together.
  */
 export type SelectedRowsMenu = {
   rowIds: readonly string[];
   /** Their titles, which the menu's foot counts. */
   titles: readonly string[];
-  onDuplicate(): void;
-  onTrash(): void;
+  onDuplicate?(): void;
+  onTrash?(): void;
   /** Sets a property's value on every selected row. */
   onValue?(property: GraphProperty, value: unknown, spans?: TextSpan[]): void;
   /** Opened by ⌘/, under the first of them: no "Del" and no foot. */
@@ -88,8 +88,9 @@ export type RowContextMenuOptions = {
    * "…", which goes to its copy; by its row or card, the reader stays. */
   onDuplicate?: (rowId: string, opens: boolean) => Promise<void>;
   onFavorite?: (rowId: string, favorite: boolean) => Promise<void>;
-  onMove?: (rowId: string, target: DatabaseRowMoveTarget, acceptDroppedPropertyIds: string[]) => Promise<void>;
-  onPreviewMove?: (rowId: string, target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
+  onMove?: (rowId: string, target: DatabaseRowMoveTarget) => Promise<void>;
+  /** Sets a property on several rows, where the view that chose them has no way of its own to. */
+  onRowsValue?: (rowIds: readonly string[], property: GraphProperty, value: unknown, spans?: TextSpan[]) => void;
   onOpenMode: (rowId: string, mode: DatabaseRowMenuOpenMode) => void;
   onTrash?: (rowId: string) => Promise<void>;
   onWarm?: (rowId: string) => void;
@@ -180,11 +181,22 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
     store.set({ menu: { rowId: rows.rowIds[0], rows, anchor, element: returnTo } });
   }, [options.readOnly, store]);
 
+  // Several rows chosen in the view with this one among them: the menu is theirs.
+  const openChosenRowsMenu = useCallback((rowId: string, element: HTMLElement, anchor: RowMenuAnchor, byKey = false) => {
+    const chosen = options.readOnly ? null : chosenRowsWith(element, rowId);
+    if (!chosen) return false;
+    const { rowIds } = chosen, setValue = options.onRowsValue;
+    openRowsContextMenuAt({ ...chosen, byKey, titles: chosen.titles ?? rowIds.map((id) => options.viewRowPage?.(id)?.title ?? ""),
+      onValue: chosen.onValue ?? (setValue && ((property, value, spans) => setValue(rowIds, property, value, spans))) }, anchor, element);
+    return true;
+  }, [openRowsContextMenuAt, options]);
+
   const openRowContextMenuFromElement = useCallback((rowId: string, returnTo?: HTMLElement | null, duplicate?: () => void) => {
     const target = returnTo ?? focusedOpener();
     if (options.readOnly && !readerMenuFrom(target, "button")) return;
     const rect = target?.getBoundingClientRect();
     const under = rowMenuOpenedByKey() && target ? underItem(target) : null;
+    if (under && target && openChosenRowsMenu(rowId, target, { x: inlineStartX(under, 0, target), y: under.bottom, top: under.top }, true)) return;
     openRowContextMenuAt(
       rowId,
       under ? { x: inlineStartX(under, 0, target), y: under.bottom, top: under.top }
@@ -193,7 +205,7 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
       target,
       duplicate,
     );
-  }, [openRowContextMenuAt, options.readOnly]);
+  }, [openChosenRowsMenu, openRowContextMenuAt, options.readOnly]);
 
   const openRowPageActions = useCallback((
     rowId: string, trigger: HTMLElement, extras: RowPageMenuExtras, lock?: DatabaseRowPageLockControl,
@@ -211,13 +223,9 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
     event.stopPropagation();
     const rect = event.currentTarget.getBoundingClientRect();
     const keyboardFallback = event.clientX === 0 && event.clientY === 0;
-    openRowContextMenuAt(
-      rowId,
-      keyboardFallback ? { x: inlineStartX(rect, 16, event.currentTarget), y: rect.top + Math.min(rect.height, 32) } : pressedPoint(event),
-      event.currentTarget,
-      duplicate,
-    );
-  }, [openRowContextMenuAt, options]);
+    const at = keyboardFallback ? { x: inlineStartX(rect, 16, event.currentTarget), y: rect.top + Math.min(rect.height, 32) } : pressedPoint(event);
+    if (!openChosenRowsMenu(rowId, event.currentTarget, at)) openRowContextMenuAt(rowId, at, event.currentTarget, duplicate);
+  }, [openChosenRowsMenu, openRowContextMenuAt, options]);
 
   const analytics = options.analytics;
   // The page's path, as its bar's once the server named it (pagePathPieces.ts), with its source.

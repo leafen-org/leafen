@@ -1,11 +1,11 @@
 {
   "partial": "Einige Dokumente werden hier nur teilweise durchsucht",
-  "searchPlaceholder": "In {{workspace}} suchen…",
+  "searchPlaceholder": "In {{workspace}} suchen …",
   "scope": {
     "label": "Alle Workspaces",
     "tip": "Alle Workspaces durchsuchen, denen du angehörst",
     "narrowed": "Ein Filter beschränkt diese Suche auf diesen Workspace",
-    "placeholder": "Alle Workspaces durchsuchen…"
+    "placeholder": "Alle Workspaces durchsuchen …"
   },
   "quickFind": "Leafen durchsuchen",
   "closeSearch": "Suche schließen",
@@ -14,25 +14,25 @@
     "recentlyViewed": "Zuletzt angesehen",
     "pages": "Seiten",
     "favorites": "Favoriten",
-    "results": "Ergebnisse"
+    "results": "Treffer"
   },
-  "searchingDetail": "Suche läuft …",
-  "searchingPageContent": "Seiteninhalt wird durchsucht…",
+  "searchingDetail": "Suche …",
+  "searchingPageContent": "Seiteninhalt wird durchsucht …",
   "indexBacklog": "Einige kürzliche Änderungen werden noch indexiert und erscheinen möglicherweise noch nicht.",
   "noPagesFound": "Keine Seiten gefunden",
   "contentState": {
     "label": "Inhalt",
-    "active": "Alle Seiten (ohne archivierte)",
+    "active": "Alle Seiten (nicht archiviert)",
     "archived": "Nur archivierte Seiten",
-    "all": "Alle Seiten (einschließlich archivierter)",
+    "all": "Alle Seiten (auch archivierte)",
     "verified": "Nur verifizierte Seiten"
   },
   "filters": {
-    "label": "Filter durchsuchen",
-    "titleOnly": "Nur Titel durchsuchen",
+    "label": "Suchfilter",
+    "titleOnly": "Nur Titel",
     "createdBy": "Erstellt von",
     "teamspace": "Teamspace",
-    "in": "Auf Seiten",
+    "in": "In",
     "date": "Datum",
     "sort": "Sortieren",
     "count": "{{label}} · {{count}}",
@@ -42,11 +42,11 @@
     "show": "Filter anzeigen",
     "hide": "Filter ausblenden",
     "add": "Filter",
-    "inEmpty": "Auf Seiten",
+    "inEmpty": "In",
     "searchTeamspaces": "Teamspaces suchen",
     "remove": "Entfernen",
-    "clearChosen": "Löschen",
-    "noPages": "Keine Ergebnisse",
+    "clearChosen": "Leeren",
+    "noPages": "Keine Treffer",
     "unchoose": "{{name}} entfernen",
     "sheet": "Filter",
     "sortBy": "Sortieren nach"
@@ -62,7 +62,7 @@
     }
   },
   "sort": {
-    "best": "Beste Übereinstimmungen",
+    "best": "Beste Treffer",
     "edited_desc": "Zuletzt bearbeitet: Neueste zuerst",
     "edited_asc": "Zuletzt bearbeitet: Älteste zuerst",
     "created_desc": "Erstellt: Neueste zuerst",
@@ -73,18 +73,18 @@
   "currentPage": "Aktuelle Seite",
   "resultsHead": "Suchergebnisse",
   "resultsCount": "Suchergebnisse ({{count}})",
-  "resultsCountMore": "Suchergebnisse (mehr als {{count}})",
-  "editedAt": "Bearbeitet: {{time}}",
+  "resultsCountMore": "Suchergebnisse ({{count}}+)",
+  "editedAt": "Bearbeitet {{time}}",
   "editedTime": {
     "now": "gerade eben",
-    "minutes": "vor {{minutes}}m",
-    "hours": "vor {{hours}}h",
+    "minutes": "vor {{minutes}} Min.",
+    "hours": "vor {{hours}} Std.",
     "days": "vor {{days}} T."
   },
   "highlights": {
     "label": "Highlights",
-    "show": "Hervorhebungsbereich anzeigen",
-    "hide": "Hervorhebungsbereich ausblenden",
+    "show": "Highlights anzeigen",
+    "hide": "Highlights ausblenden",
     "copyLink": "Link kopieren",
     "copiedLink": "Link kopiert",
     "open": "Öffnen"
@@ -92,17 +92,17 @@
   "footer": {
     "openInNewTab": "In neuem Tab öffnen",
     "commandSearch": "Direktsuche",
-    "commandSearchEdit": "Hier klicken, um Tastaturkürzel zu bearbeiten",
+    "commandSearchEdit": "Klicke, um das Tastaturkürzel zu bearbeiten",
     "commandSearchTipHeader": "Suche überall verwenden",
     "commandSearchTip": "Du kannst jederzeit suchen, auch wenn Leafen minimiert ist: Drücke {{shortcut}} oder klicke in der Menüleiste auf <icon></icon>."
   },
   "settings": {
     "label": "Sucheinstellungen",
-    "keepFilters": "Filter über Sitzungen hinweg beibehalten"
+    "keepFilters": "Filter sitzungsübergreifend behalten"
   },
   "noResults": {
-    "title": "Keine Ergebnisse",
-    "inTrash": "In gelöschten Seiten findest du vielleicht, was du suchst.",
+    "title": "Keine Treffer",
+    "inTrash": "In gelöschten Seiten findest du vielleicht, was du suchst",
     "searchTrash": "Gelöschte Seiten suchen"
   },
   "visits": {
@@ -120,7 +120,7 @@
     "audio": "Audio",
     "video": "Video",
     "bookmark": "Lesezeichen",
-    "embed": "Einbetten",
+    "embed": "Einbettung",
     "table": "Tabelle",
     "database": "Datenbank",
     "databasePage": "Datenbank"

@@ -35,7 +35,10 @@ import (
 // {:roots} names and every page under them in {:workspaceId}, their
 // databases' pages and the pages under those included — as a place move
 // takes them — stopping at the pages the JSON array {:kept} names, which it
-// leaves out with the pages under them.
+// leaves out with the pages under them. What reads it joins the pages with
+// CROSS JOIN, from the tree to each page by its ID: with a workspace named,
+// SQLite's own order read every page of the workspace instead, for each page
+// or row moved.
 const pageTreeSQL = `
 	WITH RECURSIVE [[tree]]([[id]]) AS (
 		SELECT [[value]] FROM json_each({:roots})
@@ -78,7 +81,7 @@ func pagesWithOwnAccess(app core.App, actorID, ownerID, workspaceID, pageID stri
 	own := []string{}
 	err = app.DB().NewQuery(pageTreeSQL + `
 		SELECT [[page]].[[id]] FROM [[tree]]
-		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]] AND [[page]].[[workspace]] = {:workspaceId}
+		CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]] AND [[page]].[[workspace]] = {:workspaceId}
 		WHERE [[page]].[[id]] != {:pageId} AND (
 			EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} AS [[unlink]] WHERE [[unlink]].[[page_id]] = [[page]].[[id]])
 			OR [[page]].[[teamspace_id]] != {:fromTeamspaceId}

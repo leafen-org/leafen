@@ -108,7 +108,9 @@ func notionViewGroupHidingGiven(viewType string, settings, configuration map[str
 			delete(group, "hide_empty_groups")
 		}
 	}
-	if _, counted := configuration["y_axis"]; viewType == graphViewTypeChart && !counted && configuration["chart_type"] != "number" {
+	// A chart drawing each row has no y_axis (notion_view_chart_results.go).
+	if _, counted := configuration["y_axis"]; viewType == graphViewTypeChart && !counted && configuration["chart_type"] != "number" &&
+		!notionChartDrawsRows(configuration) {
 		configuration["y_axis"] = map[string]any{"aggregator": "count"}
 	}
 }

@@ -406,10 +406,10 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 180px;
 }
-/* One new to a gallery already drawn paints in its first frame (lib/arrivingWhole.ts). */
-.galleryCard[data-arriving] {
-  content-visibility: visible;
-}
+/* One new to a gallery already drawn paints in its first frame (lib/arrivingWhole.ts); in a long one (GalleryWindow.tsx) each stands at its own height, as its lines are measured: skipped, it was measured at the place it holds first and the page hopped by the difference. */
+.galleryCard[data-arriving], [data-gallery-window] .galleryCard { content-visibility: visible; }
+/* Safari alone skips none, as a board's cards (DatabaseBoardCards.module.css). */
+@supports (font: -apple-system-body) { .galleryCard { content-visibility: visible; } }
 /* A focus on it or its tools draws the pointer's ground and no ring, ringed or not; one a key reached from outside the view keeps its own ground under its choice (cardSelection.tsx reach). */
 .galleryCard:hover,
 .galleryCard:focus-visible {

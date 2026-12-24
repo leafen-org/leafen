@@ -45,14 +45,18 @@
   }
 }
 
-/* On a touch screen the database keeps the column and its tools as they
-   were. */
+/* On a touch screen it stands as its page's does: its name 4px in, its tools
+   20px each and all there, its views from the column's start, a table and a
+   board running on past both ends to the screen's sides. */
 [data-page-history-touch-preview] .name[data-history-database-row] {
   width: auto;
+  padding-inline-start: 4px;
 }
 
 [data-page-history-touch-preview] .table[data-history-database-row] {
   --history-database-past: 0px;
+  --history-page-table-side: calc(var(--history-canvas-side) + 8px);
+  --history-page-table-end: var(--history-canvas-side);
   width: auto;
   margin-inline-end: -8px;
 }
@@ -60,4 +64,19 @@
 [data-page-history-touch-preview] .name,
 [data-page-history-touch-preview] [data-history-database-tabs] {
   container-type: normal;
+}
+
+[data-page-history-touch-preview] [data-history-database-tools] > svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* A phone's ends 12px short of the column, its table and board 32px past
+   that. */
+:global([data-phone="true"]) [data-page-history-touch-preview] .table[data-history-database-row] {
+  --history-kind-short: 0px;
+  --history-page-table-side: 32px;
+  --history-page-table-end: 32px;
+  --history-timeline-side: 8px;
+  margin-inline-end: 12px;
 }

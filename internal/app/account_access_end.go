@@ -16,14 +16,16 @@ import (
 // OAuth) with what each made, its personal access tokens, the app passwords
 // programs outside Leafen log in with, and what was
 // still on its way to becoming one of these — device codes not used yet,
-// connection codes, OAuth codes, and an agent's request to connect or a
-// browser's to be signed in that it allowed but nobody picked up yet. An
+// connection codes, OAuth codes, the links mailed to reset its password or
+// confirm its address, and an agent's request to connect or a browser's to be
+// signed in that it allowed but nobody picked up yet. An
 // account turned on again, or its suspension lifted, starts with none of
 // them: its person signs in and connects again, as nothing kept from before
 // could know who holds it now. An address proven by its owner ends them too
 // (account_email_proof.go). The account's own password change or reset by
 // mail, and signing out everywhere, end its logins alone (account_password.go,
-// auth_email.go).
+// auth_email.go), the first two its other reset links too
+// (endPasswordResetLinks).
 //
 // Things the account made for a workspace rather than itself — an internal
 // connection's token, an app's short delegation — stop while the account
@@ -78,6 +80,9 @@ func endAccountsAccess(app core.App, userIDs []string) (int64, error) {
 			if _, err := app.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
 				return 0, err
 			}
+		}
+		if err := endAuthMessages(app, `[[user_id]] IN (SELECT [[value]] FROM json_each({:owners}))`, dbx.Params{"owners": string(owners)}); err != nil {
+			return 0, err
 		}
 		some, err := endAccountsConnections(app, params)
 		if err != nil {

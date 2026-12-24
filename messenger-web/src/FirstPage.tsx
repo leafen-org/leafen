@@ -1,14 +1,14 @@
 // The head of a document's first page under its card, where it is a
-// message's only file, as Slack's: a PDF's as the server draws it, an office
-// file's drawn here once it is near the screen, by the module its view reads
-// with (shared-web officeReading.ts) — one of a few megabytes at most, so a
+// message's only file: a PDF's as the server draws it, an office file's drawn
+// here once it is near the screen, by the module its view reads with
+// (shared-web officeReading.ts) — one of a few megabytes at most, so a
 // conversation scrolled through reads none of the large ones. What can't be
 // drawn leaves the card alone.
 import { useEffect, useRef, useState } from "react";
 import { drawOfficeFile, officeReadingOf } from "@leafen/shared-web/officeReading";
 
 import { pageAddress } from "./DocumentStage";
-import { isPdf } from "./fileOpening";
+import { framedOf, isPdf } from "./fileOpening";
 import type { ShownFile } from "./MessageFiles";
 
 const MOST_BYTES = 4 << 20;
@@ -57,7 +57,8 @@ function OfficePage({ language, file, onNone }: { language: string; file: ShownF
 
 export function FirstPage({ language, file }: { language: string; file: ShownFile }) {
   const [none, setNone] = useState(false);
-  if (none || (!isPdf(file) && file.size > MOST_BYTES)) return null;
+  // With the office off on the server, an office file's has nothing to be drawn small with.
+  if (none || (!isPdf(file) && (file.size > MOST_BYTES || framedOf(file)))) return null;
   if (!isPdf(file)) return <OfficePage language={language} file={file} onNone={() => setNone(true)} />;
   return (
     <div className="m-first-page" aria-hidden="true">

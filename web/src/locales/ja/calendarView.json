@@ -23,8 +23,8 @@
     "dateDefaultName": "日付"
   },
   "phone": {
-    "previousDay": "前の日に移動",
-    "nextDay": "次の日に移動",
-    "newItem": "新規アイテム"
+    "previousDay": "前日へ移動",
+    "nextDay": "翌日へ移動",
+    "newItem": "新しいアイテム"
   }
 }

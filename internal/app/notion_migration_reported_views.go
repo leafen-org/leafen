@@ -40,6 +40,7 @@ func clearNotionMigrationReportedProperty(app core.App, job storedJob, payload n
 		ID     string `db:"id"`
 		PageID string `db:"page_id"`
 	}{}
+	// reads every one: a view of the source may stand on any page.
 	if err := app.DB().NewQuery(`SELECT [[id]],[[page_id]] FROM {{leafen_database_views}}
 		WHERE [[data_source_id]]={:dataSourceId} ORDER BY [[page_id]],[[id]]`).
 		Bind(dbx.Params{"dataSourceId": dataSourceID}).All(&views); err != nil {

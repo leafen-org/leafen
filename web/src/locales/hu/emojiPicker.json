@@ -1,11 +1,10 @@
 {
   "dialog": {
-    "backdropLabel": "Ikonválasztó bezárása",
     "label": "Ikon kiválasztása"
   },
   "tabs": {
     "groupLabel": "Ikon típusa",
-    "emoji": "Emodzsi",
+    "emoji": "Emoji",
     "icons": "Ikonok",
     "image": "Feltöltés"
   },
@@ -17,10 +16,9 @@
     "searchPlaceholder": "Szűrés",
     "searchLabel": "Ikonok keresése",
     "randomLabel": "Véletlen",
-    "gridLabel": "Emodzsi",
+    "gridLabel": "Emoji",
     "noResults": "Nincs „{{query}}” kifejezésre illeszkedő ikon. Próbálj más szót, vagy töröld a szűrőt.",
     "noMatches": "Nincs találat",
-    "clearFilter": "Bemenet törlése",
     "skinTone": "Bőrszín kiválasztása",
     "tones": {
       "0": "Alap",
@@ -45,7 +43,7 @@
     },
     "groupsLabel": "Emojicsoportok",
     "loading": "Emojik betöltése…",
-    "loadFailed": "Nem sikerült betölteni az emodzsikat"
+    "loadFailed": "Nem sikerült betölteni az emojikat"
   },
   "icons": {
     "searchLabel": "Ikonok keresése",
@@ -55,7 +53,7 @@
     "colorGroupLabel": "Ikon színe",
     "setColorLabel": "Szín beállítása: {{color}}",
     "sectionLabel": "Ikonok",
-    "recentLabel": "Legutóbbi",
+    "recentLabel": "Legutóbbiak",
     "gridLabel": "Ikonok",
     "colors": {
       "gray": "Alapértelmezett",
@@ -69,7 +67,7 @@
       "pink": "Rózsaszín",
       "red": "Piros"
     },
-    "chooseEachTime": "Mindig kérdezzen rá",
+    "chooseEachTime": "Rákérdezés minden alkalommal",
     "noColor": "nincs szín",
     "colorChoicesLabel": "{{name}} ikon színei",
     "groupsLabel": "Ikoncsoportok",
@@ -85,26 +83,26 @@
     }
   },
   "custom": {
-    "uploadFailed": "Nem sikerült feltölteni ezt a képet.",
-    "added": "{{name}} hozzáadva a munkaterületéhez.",
+    "uploadFailed": "Nem sikerült feltölteni a képet",
+    "added": "{{name}} hozzáadva a munkaterületedhez",
     "addToLibrary": "Hozzáadás a munkaterületi emojikönyvtárhoz",
     "back": "Vissza",
     "link": {
       "or": "vagy",
-      "placeholder": "Képlink beillesztése…",
+      "placeholder": "Kép linkjének beillesztése…",
       "next": "Tovább",
-      "noImage": "Ezen a hivatkozáson nem található kép.",
-      "pasteAnother": "Próbálj meg egy másik hivatkozást beilleszteni a {{mod}}+V kombinációval."
+      "noImage": "Ezen a linken nem található kép.",
+      "pasteAnother": "Próbálj ki egy másik linket: {{mod}}+V."
     },
-    "pasteHint": "vagy illesszen be képet vagy hivatkozást a {{mod}}+V billentyűkombinációval",
-    "pasteLinkHint": "Illesszen be képhivatkozást a {{mod}}+V billentyűkombinációval",
+    "pasteHint": "vagy illessz be képet vagy linket a {{mod}}+V billentyűkombinációval",
+    "pasteLinkHint": "Illessz be képlinket a {{mod}}+V billentyűkombinációval",
     "add": {
-      "button": "Emodzsi hozzáadása",
+      "button": "Emoji hozzáadása",
       "title": "Egyéni emoji hozzáadása",
-      "hint": "A hozzáadott emojit a munkaterület minden tagja használhatja.",
+      "hint": "A hozzáadott emojit a munkaterület minden tagja használhatja",
       "upload": "Kép feltöltése",
       "name": "Emoji neve",
-      "namePlaceholder": "érezze-jól-magát",
+      "namePlaceholder": "boldog-kis-levél",
       "cancel": "Mégse",
       "save": "Mentés",
       "preview": "Előnézet",
@@ -115,7 +113,7 @@
       "title": "Egyéni emoji szerkesztése"
     },
     "deleted": "(törölve)",
-    "edited": "{{name}} szerkesztve."
+    "edited": "{{name}} szerkesztve"
   },
   "pageIconCard": {
     "title": "Oldal ikonja"

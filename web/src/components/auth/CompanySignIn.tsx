@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
@@ -30,7 +30,8 @@ export function companySignInThroughApp({ connectionId, provider }: CompanyLogin
   setBusy(value: boolean): void;
   setNotice(value: AuthText): void;
   finish(result: ProviderResult, from: ProviderReturn): Promise<void>;
-  fail(caught: unknown): void;
+  /** A failure, with the sign-in it brought back: one at the sign-in limit keeps it for the choice to end the oldest. */
+  fail(caught: unknown, from: ProviderReturn): void;
 }) {
   round.setNotice(authWords("authGate:finishInBrowser"));
   let from: ProviderReturn = { saml: !provider, code: "" };
@@ -43,7 +44,7 @@ export function companySignInThroughApp({ connectionId, provider }: CompanyLogin
       return completeAuthenticationOnce(`saml:${code}`, () => api.exchangeSAMLCompletion(code, verifier) as Promise<ProviderResult>);
     },
     finish: (result) => { round.setNotice(""); return round.finish(result, from); },
-    setBusy: round.setBusy, setNotice: round.setNotice, fail: round.fail,
+    setBusy: round.setBusy, setNotice: round.setNotice, fail: (caught) => round.fail(caught, from),
   });
 }
 
@@ -63,6 +64,8 @@ export function useCompanySignIn(options: {
   setNotice(value: AuthText): void;
   /** Its sign-in come back: a session, or the choice it asks for first (useProviderSignIn.ts). */
   finish(result: ProviderResult, from: ProviderReturn): Promise<void>;
+  /** A sign-in at the account's sign-in limit, offered the choice to end the oldest one (useProviderSignIn.ts). */
+  held(caught: unknown, from: ProviderReturn): boolean;
   failure(caught: unknown): AuthLine;
   /** Opens this step. */
   open(): void;
@@ -110,15 +113,17 @@ export function useCompanySignIn(options: {
     options.setBusy(false);
     await companySignInThroughApp(login, {
       setBusy: options.setBusy, setNotice: options.setNotice, finish: options.finish,
-      fail: (caught) => options.setError(options.failure(caught)),
+      fail: (caught, from) => { if (!options.held(caught, from)) options.setError(options.failure(caught)); },
     });
   }
 
   return { email, setEmail, submit, takeOver, reason, setReason };
 }
 
-export function CompanySignInStep({ busy, email, setEmail, submit, back, rejection, reason }: {
+export function CompanySignInStep({ busy, email, setEmail, submit, back, rejection, reason, capacity }: {
   busy: boolean;
+  /** At the account's sign-in limit, the choice to end the oldest sign-in, in place of 계속 (SessionCapacityOffer). */
+  capacity?: ReactNode;
   /** Why a password sign-in came here: said in place of the step's hint. */
   reason?: string;
   email: string;
@@ -149,7 +154,7 @@ export function CompanySignInStep({ busy, email, setEmail, submit, back, rejecti
         required
         {...rejection}
       />
-      <button className={styles.primary} type="submit" disabled={busy || !email.trim()}>{t("continue")}</button>
+      {capacity ?? <button className={styles.primary} type="submit" disabled={busy || !email.trim()}>{t("continue")}</button>}
       <button className={styles.linkButton} type="button" onClick={back} disabled={busy}>{t("back")}</button>
     </form>
   );

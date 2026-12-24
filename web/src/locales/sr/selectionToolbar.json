@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "Претвори у",
     "currentText": "Обичан текст",
-    "multipleTypes": "Више типова",
+    "multipleTypes": "Мешани типови",
     "options": {
       "text": "Текст",
       "heading1": "Наслов 1",
@@ -94,10 +94,10 @@
     "pageOrUrl": "Страница или URL",
     "editPlaceholder": "Уредите линк или претражите странице",
     "title": "Наслов линка",
-    "removeLink": "Уклоните линк",
+    "removeLink": "Уклони линк",
     "webPageLink": "Линк ка веб-страници"
   },
-  "clearFormatting": "Уклони форматирање",
+  "clearFormatting": "Обриши форматирање",
   "more": "Још",
   "suggestEdits": "Предложи измене"
 }

@@ -1,10 +1,10 @@
 {
   "react": "Reakciók",
   "loading": "Betöltés…",
-  "bodyFailed": "Nem sikerült betölteni ezt a bejegyzést.",
-  "readMore": "Tovább olvasás",
+  "bodyFailed": "Nem sikerült betölteni ezt a bejegyzést",
+  "readMore": "Továbbolvasás",
   "showMore": "Továbbiak",
-  "commentsFor": "{{title}} megjegyzései",
+  "commentsFor": "Megjegyzések ehhez: {{title}}",
   "unknownAuthor": "Valaki",
   "commentsFailed": "Nem sikerült betölteni a megjegyzéseket",
   "addCommentTo": "Megjegyzés hozzáadása ehhez: {{title}}",

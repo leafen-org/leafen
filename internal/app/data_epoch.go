@@ -40,25 +40,36 @@ func loadDataEpoch(app core.App) (string, error) {
 	return epoch, nil
 }
 
-// renewDataEpoch gives the data a new epoch, after a restore or its undo,
-// noting why (data_epoch_cause.go). A new server's first, given as the
-// baseline is laid down before the migration that keeps causes, has none.
-func renewDataEpoch(app core.App, now time.Time, cause string) (string, error) {
+// newDataEpoch names a history the data hasn't been in.
+func newDataEpoch() (string, error) {
 	random := make([]byte, 16)
 	if _, err := rand.Read(random); err != nil {
 		return "", err
 	}
-	epoch := hex.EncodeToString(random)
+	return hex.EncodeToString(random), nil
+}
+
+// renewDataEpoch gives the data the epoch named, a new one (newDataEpoch),
+// after a restore or its undo, noting why (data_epoch_cause.go). A new
+// server's first, given as the baseline is laid down before the migration that
+// keeps causes, has none.
+func renewDataEpoch(app core.App, now time.Time, epoch, cause string) error {
 	noted := ""
 	if cause != "" {
 		noted = ", [[cause]] = {:cause}"
 	}
 	if _, err := app.DB().NewQuery(`UPDATE {{leafen_data_epoch}} SET [[epoch]] = {:epoch}, [[changed_at]] = {:now}` + noted + `
 		WHERE [[id]] = 'current'`).Bind(dbx.Params{"epoch": epoch, "now": now.UnixMilli(), "cause": cause}).Execute(); err != nil {
-		return "", err
+		return err
+	}
+	switch cause {
+	case dataEpochCauseRestore, dataEpochCauseUndo, dataEpochCauseReset:
+		if err := forgetAppLocationsLet(app); err != nil {
+			return err
+		}
 	}
 	app.Store().Set(dataEpochStoreKey, epoch)
-	return epoch, nil
+	return nil
 }
 
 // currentDataEpoch is the epoch the server is in, as read at its start.
@@ -69,38 +80,46 @@ func currentDataEpoch(app core.App) string {
 
 // restoreEpochMarker is that note: the backup the data came from, which the
 // restore's line in the server audit log names, "" for a copy no backup
-// made. One a version before wrote reads as naming none.
+// made, and whether it took the replica it came from over, so it goes on as
+// the server that wrote it. One a version before wrote reads as naming none.
 type restoreEpochMarker struct {
-	Backup string `json:"backup"`
+	Backup    string `json:"backup"`
+	TakesOver bool   `json:"takesOver,omitzero"`
+	// Made is the moment the backup is of, "" where it doesn't say (data_moment.go).
+	Made string `json:"made,omitempty"`
+	// Epoch is the one the data takes, so that a start after one cut off in
+	// taking it knows whether it did; "" in a note a version before wrote.
+	Epoch string `json:"epoch,omitempty"`
 }
 
 // markRestoredDataRootForNewEpoch leaves the note that makes a restored
 // data folder's first start take a new epoch.
-func markRestoredDataRootForNewEpoch(dataRoot, backup string) error {
+func markRestoredDataRootForNewEpoch(dataRoot string, note restoreEpochMarker) (err error) {
+	if note.Epoch, err = newDataEpoch(); err != nil {
+		return err
+	}
 	work := restoreWorkDir(dataRoot)
 	if err := os.MkdirAll(work, 0o700); err != nil {
 		return err
 	}
-	raw, err := json.Marshal(restoreEpochMarker{Backup: backup})
+	raw, err := json.Marshal(note)
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(work, restoreEpochMarkerName), raw, 0o600)
 }
 
-// takeRestoreEpochMarker is whether the data folder holds that note, and
-// the backup it names, which it then lets go.
-func takeRestoreEpochMarker(dataDir string) (bool, string) {
-	path := filepath.Join(restoreWorkDir(dataDir), restoreEpochMarkerName)
-	raw, err := os.ReadFile(path)
+// readRestoreEpochMarker is whether the data folder holds that note, and what
+// it says. It stays until the data has its new history (takeRestoredHistory).
+func readRestoreEpochMarker(dataDir string) (bool, restoreEpochMarker) {
+	raw, err := os.ReadFile(filepath.Join(restoreWorkDir(dataDir), restoreEpochMarkerName))
 	if err != nil {
-		return false, ""
+		return false, restoreEpochMarker{}
 	}
-	_ = os.Remove(path)
 	marker := restoreEpochMarker{}
 	// dropped read: an older note, or one that doesn't read, names no backup
 	_ = json.Unmarshal(raw, &marker)
-	return true, marker.Backup
+	return true, marker
 }
 
 // guardDataEpoch refuses a write, or a live connection, from a device that

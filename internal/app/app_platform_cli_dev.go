@@ -13,12 +13,9 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -26,6 +23,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"leafen.org/leafen/internal/commandline"
+	"leafen.org/leafen/internal/tryapps"
 )
 
 // `leafen app dev` tries an app on a throwaway Leafen: a server of this
@@ -37,7 +35,10 @@ import (
 func appDevCommand() *cobra.Command {
 	port, keep := 0, false
 	command := &cobra.Command{
-		Use: "dev [folder]", Short: "Try a page plugin on a throwaway local Leafen, reinstalling it when its files change", Args: appArguments("app folder", false),
+		Use: "dev [folder]", Short: "Try an app or a page plugin on a Leafen of its own on this computer, installing it again when its files change", Args: appArguments("app folder", false),
+		Long: `Try an app or a page plugin on a Leafen of its own on this computer, installing it again when its files change.
+
+For an app on the app platform it also takes --data <folder>, which keeps that Leafen there for the next time, and "app try" then says what the app did and puts its clock ahead.`,
 		RunE: func(command *cobra.Command, args []string) error {
 			ctx, stop := commandline.StopContext(command.Context())
 			defer stop()
@@ -49,9 +50,20 @@ func appDevCommand() *cobra.Command {
 	return command
 }
 
+// appTryCommand is `leafen app try` in the list of commands and in its help. The
+// app platform answers the command itself (internal/platformmount appcli_try.go).
+func appTryCommand() *cobra.Command {
+	return &cobra.Command{
+		Use: "try", Short: "Say what an app the dev command tries is to do and did, put its clock ahead and run its actions as someone", DisableFlagsInUseLine: true,
+		Long: "Asks the Leafen \"app dev\" started for an app, from another terminal: in the app's folder, or with --in <the app's folder>.\n\n" + tryapps.Usage,
+		RunE: func(command *cobra.Command, _ []string) error { return command.Help() },
+	}
+}
+
 type appDevServer struct {
-	base, token, tenancy, installID string
-	client                          *http.Client
+	// person is the made-up administrator's ID.
+	base, token, person, tenancy, installID string
+	client                                  *http.Client
 	// The runs printRuns wrote out already.
 	printed map[string]bool
 }
@@ -60,14 +72,6 @@ func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep
 	if _, err := os.Stat(filepath.Join(folder, appManifestFile)); err != nil {
 		return fmt.Errorf("%s has no %s: run `%s` first", folder, appManifestFile, appTypedCommand("init", folder))
 	}
-	if port == 0 {
-		listener, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			return err
-		}
-		port = listener.Addr().(*net.TCPAddr).Port
-		_ = listener.Close()
-	}
 	data, err := os.MkdirTemp("", "leafen-app-dev-")
 	if err != nil {
 		return err
@@ -75,41 +79,15 @@ func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep
 	if !keep {
 		defer os.RemoveAll(data)
 	}
-	executable, err := os.Executable()
+	server, err := launchAppDevServer(ctx, data, port)
 	if err != nil {
 		return err
 	}
-	logFile, err := os.Create(filepath.Join(data, "server.log"))
-	if err != nil {
-		return err
-	}
-	defer logFile.Close()
-	address := "127.0.0.1:" + strconv.Itoa(port)
-	server := exec.Command(executable, "--dir", filepath.Join(data, "data"), "serve", "--http", address)
-	server.Stdout, server.Stderr = logFile, logFile
-	commandline.NoConsoleWindow(server)
-	// The throwaway server opens its first setup to this command's own code.
-	setupCode := appDevPassword()
-	server.Env = append(os.Environ(), "LEAFEN_PUBLIC_URL=http://"+address, "LEAFEN_SETUP_OPEN_MODE=print", setupCodeEnv+"="+setupCode)
-	if err := server.Start(); err != nil {
-		return err
-	}
-	exited := make(chan error, 1)
-	go func() { exited <- server.Wait() }()
-	defer func() {
-		_ = server.Process.Signal(os.Interrupt)
-		select {
-		case <-exited:
-		case <-time.After(5 * time.Second):
-			_ = server.Process.Kill()
-			<-exited
-		}
-	}()
-
-	dev := &appDevServer{base: "http://" + address + apiRoot, client: &http.Client{Timeout: 60 * time.Second}}
+	defer server.stop()
+	dev, address := server.dev, server.address
 	email, password := "developer@example.test", appDevPassword()
-	if err := dev.start(ctx, exited, email, password, setupCode); err != nil {
-		return fmt.Errorf("%w (the server's log is %s)", err, logFile.Name())
+	if err := dev.start(ctx, server.exited, email, password, server.setupCode); err != nil {
+		return fmt.Errorf("%w (the server's log is %s)", err, server.log)
 	}
 	fmt.Fprintf(out, "A throwaway Leafen is at http://%s — log in as %s with %s\n", address, email, password)
 	fmt.Fprintf(out, "Its data folder is %s%s. Press Ctrl-C to stop.\n\n", data, map[bool]string{true: " (kept)", false: " (removed when done)"}[keep])
@@ -132,8 +110,8 @@ func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep
 		select {
 		case <-ctx.Done():
 			return nil
-		case err := <-exited:
-			return fmt.Errorf("the throwaway server stopped: %v (its log is %s)", err, logFile.Name())
+		case err := <-server.exited:
+			return fmt.Errorf("the throwaway server stopped: %v (its log is %s)", err, server.log)
 		case <-ticker.C:
 		}
 	}
@@ -147,36 +125,21 @@ func appDevPassword() string {
 
 // start waits for the server, claims it with a made-up administrator and
 // gives it a workspace whose organization the app is installed for.
-func (dev *appDevServer) start(ctx context.Context, exited chan error, email, password, setupCode string) error {
-	deadline := time.Now().Add(90 * time.Second)
-	for {
-		response, err := dev.client.Get(dev.base + "/health")
-		if err == nil {
-			_ = response.Body.Close()
-			if response.StatusCode == http.StatusOK {
-				break
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case err := <-exited:
-			exited <- err
-			return fmt.Errorf("the throwaway server didn't start: %v", err)
-		case <-time.After(300 * time.Millisecond):
-		}
-		if time.Now().After(deadline) {
-			return errors.New("the throwaway server didn't answer in 90 seconds")
-		}
+func (dev *appDevServer) start(ctx context.Context, exited <-chan error, email, password, setupCode string) error {
+	if err := dev.up(ctx, exited); err != nil {
+		return err
 	}
 	session := struct {
 		Token string `json:"token"`
+		User  struct {
+			ID string `json:"id"`
+		} `json:"user"`
 	}{}
 	if err := dev.call(http.MethodPost, "/setup/claim", map[string]string{"email": email, "name": "Developer", "password": password,
 		"passwordConfirm": password, "setupCode": setupCode}, &session); err != nil {
 		return err
 	}
-	dev.token = session.Token
+	dev.token, dev.person = session.Token, session.User.ID
 	if err := dev.skipFirstRun(); err != nil {
 		return err
 	}

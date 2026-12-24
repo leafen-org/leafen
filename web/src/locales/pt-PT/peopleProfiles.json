@@ -4,7 +4,7 @@
   "localTime": "{{time}} hora local",
   "email": "E-mail",
   "people": "Pessoas",
-  "linkCopyFailed": "Não foi possível copiar a ligação",
+  "linkCopyFailed": "Não foi possível copiar o link",
   "unavailable": "Este espaço de trabalho não mostra o diretório de pessoas",
   "loadFailed": "Não foi possível carregar as pessoas",
   "profileMissing": "Este perfil não está disponível",
@@ -15,12 +15,11 @@
   "emailProperty": "E-mail",
   "about": "Sobre",
   "membershipType": "Tipo de membro",
-  "personProperty": "Pessoa",
   "selfMark": "(Você)",
   "deactivatedStatus": "Desativado",
   "empty": "Vazio",
   "collaborators": "Principais colaboradores",
-  "noCollaborators": "Ainda não há colaboradores!",
+  "noCollaborators": "Ainda sem colaboradores",
   "teamspaces": "Espaços de equipa",
   "noTeamspaces": "Nenhum",
   "aboutFailed": "Não foi possível guardar",
@@ -49,14 +48,14 @@
   "membership": {
     "owner": "Proprietário do espaço de trabalho",
     "member": "Membro",
-    "restricted": "Membro com restrições",
+    "restricted": "Membro restrito",
     "guest": "Convidado",
     "deactivated": "Desativado"
   },
   "memberStatus": {
     "owner": "Proprietário do espaço de trabalho",
     "member": "Membro",
-    "restricted": "Membro com restrições",
+    "restricted": "Membro restrito",
     "guest": "Convidado"
   }
 }

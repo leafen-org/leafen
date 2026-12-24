@@ -31,7 +31,7 @@ type Choice = { key: string; view?: GraphView; type?: GraphViewType; more?: numb
 
 /**
  * "새 보기" beside a widget "+" just made:
- * the widget starts as a chart; under "〈데이터베이스〉의 조회수" the
+ * the widget starts as a chart; under "〈데이터베이스〉의 보기" the
  * database's views it can take after (three, then "N개 더 보기", searched
  * once there are more), under "새로운 보기" the layouts it can become.
  * Closing keeps the chart. A widget whose source was asked first has "←"

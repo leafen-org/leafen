@@ -192,6 +192,11 @@ func writeFormError(event *core.RequestEvent, err error, stage string) error {
 		return apiError(event, http.StatusNotFound, errorCodeFormNotFound,
 			"The form holds no answer you sent with this requestId. An anonymous answer's copy also takes the copyTicket its submit gave, within an hour.")
 	}
+	// One held for a while says so (form_held.go).
+	var held *formHeldError
+	if errors.As(err, &held) {
+		return writeFormHeld(event, held)
+	}
 	// A closed form's link says it is closed (errFormClosed).
 	if errors.Is(err, errFormClosed) {
 		return apiError(event, http.StatusGone, errorCodeFormNotFound, "This form is closed and takes no new responses.")

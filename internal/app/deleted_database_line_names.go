@@ -8,7 +8,7 @@ import (
 )
 
 // The trash's databases are named as a database is everywhere
-// (databaseContainerNames, deletedDatabaseNames), as their pages' paths name
+// (databaseContainerNamesFor, deletedDatabaseNamesFor), as their pages' paths name
 // them (by its own name, else its sources'): a
 // database's line by its name — an inline one of several sources by the
 // name it keeps, else by its sources' names (Title empty, SourceTitles, which
@@ -37,15 +37,15 @@ func nameDeletedDatabaseLines(app core.App, readerID string, kept []deletedDatab
 			deleted = append(deleted, entry.containerID)
 		}
 	}
-	live, err := databaseContainerNames(app, containers)
-	if err != nil {
-		return nil, err
-	}
-	gone, err := deletedDatabaseNames(app, deleted)
-	if err != nil {
-		return nil, err
-	}
 	closer := readerCloser(app, readerID)
+	live, err := databaseContainerNamesFor(app, closer, containers)
+	if err != nil {
+		return nil, err
+	}
+	gone, err := deletedDatabaseNamesFor(app, closer, deleted)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]deletedDatabase, 0, len(kept))
 	for _, entry := range kept {
 		item := entry.item

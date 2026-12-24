@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -165,14 +166,19 @@ func dataFolderServed(dataDir string) (bool, error) {
 	return false, unlock()
 }
 
+// openDataBeside opens data.db to read, beside the server that has it open.
+func openDataBeside(dataDir string) (*sql.DB, error) {
+	path := filepath.ToSlash(filepath.Join(dataDir, dataDatabaseFile))
+	return datafiles.OpenDatabase("file:" + (&url.URL{Path: path}).EscapedPath() + "?mode=ro&_pragma=busy_timeout(5000)")
+}
+
 // dataSchemaBeside is the schema the data is at, read beside the server that
 // has it open; 0 for data not there yet.
 func dataSchemaBeside(dataDir string) (int, error) {
-	path := filepath.Join(dataDir, dataDatabaseFile)
-	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(dataDir, dataDatabaseFile)); errors.Is(err, fs.ErrNotExist) {
 		return 0, nil
 	}
-	database, err := datafiles.OpenDatabase("file:" + (&url.URL{Path: filepath.ToSlash(path)}).EscapedPath() + "?mode=ro&_pragma=busy_timeout(5000)")
+	database, err := openDataBeside(dataDir)
 	if err != nil {
 		return 0, err
 	}

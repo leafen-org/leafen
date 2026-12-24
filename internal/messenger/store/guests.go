@@ -31,11 +31,10 @@ func onlyGuest(user, org string) string {
 			WHERE fm.user = ` + user + ` AND fm.left_at IS NULL AND fm.role NOT IN ` + guestRoles + `))`
 }
 
-// sees is whether the person a viewer column names sees the one a person
-// column names, as Slack's guests see people: the members of the channels
-// and direct messages they are in, and themselves. Whoever wrote in one of
-// those is seen too — what a guest reads keeps its writers' names, as Slack's
-// messages carry them.
+// sees is whether the person a viewer column names sees the one a person column
+// names: the members of the channels and direct messages they are in, and
+// themselves. Whoever wrote in one of those is seen too — what a guest reads
+// keeps its writers' names, as the messages carry them.
 func sees(viewer, person string) string {
 	return `(` + person + ` = ` + viewer + `
 		OR EXISTS (SELECT 1 FROM conversation_members AS mine JOIN conversation_members AS theirs

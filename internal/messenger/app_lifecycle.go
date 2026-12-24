@@ -8,9 +8,9 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The organization's other apps hear one installed or deleted, as Slack's
-// org-wide apps do (app_installed needs no scope, app_deleted
-// admin.apps:read): each app once, however many workspaces it is in.
+// The organization's other apps hear one installed or deleted (app_installed
+// needs no scope, app_deleted admin.apps:read): each app once, however many
+// workspaces it is in.
 
 // tellAppInstalled tells the organization's other apps one was installed.
 func (w *web) tellAppInstalled(ctx context.Context, me caller, app store.App) {

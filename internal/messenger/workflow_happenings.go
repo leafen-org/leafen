@@ -33,7 +33,7 @@ func (w *web) reactionHappened(me caller, author string, channel store.Channel, 
 		vars["author"] = workflowdoc.Value{Type: workflowdoc.User, Is: author}
 	}
 	return happening{how: workflowdoc.Reaction, person: me.user.ID, vars: vars, once: channel.ID + ":" + store.TS(message.TS),
-		fits: func(trigger workflowdoc.Trigger) bool { return strings.Trim(trigger.Emoji, ":") == plain }}
+		fits: func(trigger workflowdoc.Trigger) bool { return slices.Contains(trigger.Reacted(), plain) }}
 }
 
 // messageHappened is a message someone posted in a channel.

@@ -51,7 +51,7 @@
   height: 19px;
   border: 2px solid var(--start-ground, var(--bg-app));
   border-radius: 50%;
-  background: var(--c-green);
+  background: var(--green-ground);
   color: #fff;
 }
 

@@ -36,7 +36,7 @@ import { SIDEBAR_HOME_TAB, addSidebarPreset } from "./sidebarLayoutModel";
 import { useSidebarPresetChoices } from "./useSidebarPresetChoices";
 import { openSidebarShortcut, type SidebarShortcutActions } from "./sidebarShortcutOpen";
 import { sidebarRowToolsWait, styles } from "./sidebarStyles";
-import { useSidebarInbox } from "./useSidebarInbox";
+import { OWN_INBOX, useSidebarInbox } from "./useSidebarInbox";
 import { useSidebarLayout } from "./useSidebarLayout";
 import { useSidebarTeamspaces } from "./useSidebarTeamspaces";
 import { useSidebarTeamspaceActions } from "./useSidebarTeamspaceActions";
@@ -221,7 +221,7 @@ export function Sidebar({
   const [teamspaceDialogTargetId, setTeamspaceDialogTargetId] = useState<string | undefined>();
   const [teamspaceDialogInvite, setTeamspaceDialogInvite] = useState(false);
   const [teamspaceDialogTab, setTeamspaceDialogTab] = useState<TeamspaceSettingsTab | undefined>();
-  const inbox = useSidebarInbox({ session, workspaceId: workspace?.id, mobile, collapsed });
+  const inboxId = workspace?.id ?? (workspacesShown && workspace === null ? OWN_INBOX : undefined), inbox = useSidebarInbox({ session, workspaceId: inboxId, mobile, collapsed });
   const setUpdatesOpen = inbox.setOpen;
   const sidebarTeamspaces = useSidebarTeamspaces({ session, workspace });
   const teamspaceActions = useSidebarTeamspaceActions({ session, workspace, teamspaces: sidebarTeamspaces.joinedTeamspaces,
@@ -259,7 +259,7 @@ export function Sidebar({
   // a workspace comes (2026-11-06: a guest made a member found it still open).
   const openedByOffer = useRef(false);
   // Not over a window the app drew beside the product (windowsBesideProduct.ts): it asks after.
-  const besideWindow = useWindowBesideProductShown();
+  const besideWindow = useWindowBesideProductShown(Boolean(noWorkspaceOffer));
   useEffect(() => {
     if (besideWindow || !noWorkspaceOffer || askedOffer.current === noWorkspaceOffer || !pagesStartAt(window.location.pathname)) return;
     askedOffer.current = noWorkspaceOffer;
@@ -435,7 +435,7 @@ export function Sidebar({
         phone={phone}
         homeActive={(pagesStartAt(pathname) || homeAddressAt(pathname)) && !inbox.active}
         inboxActive={inbox.active}
-        inboxDisabled={workspacesShown && workspace === null}
+        inboxDisabled={inbox.refused}
         inboxUnread={inbox.unread}
         newChoices={newChoices}
         onOpenHome={homeRow ? thenClose(onOpenHome) : undefined}
@@ -443,7 +443,7 @@ export function Sidebar({
         onOpenSearch={openSearch}
         onToggle={onToggle}
       />
-      {inbox.rendered && workspace ? (
+      {inbox.rendered && inboxId ? (
         <Suspense fallback={mobile ? <div className={styles.inboxLoading} aria-hidden="true" /> : null}>
           <ErrorBoundary scope="sidebar-inbox">
             <UpdatesPanel
@@ -458,13 +458,13 @@ export function Sidebar({
               pages={pages}
               placement={phone ? "phone" : mobile ? "sidebar-inline" : "sidebar"} touch={touch}
               session={session}
-              workspaceId={workspace.id} workspaceName={workspace.name}
-              workspaceIcon={workspace.icon}
+              workspaceId={inboxId} workspaceName={workspace?.name}
+              workspaceIcon={workspace?.icon}
             />
           </ErrorBoundary>
         </Suspense>
       ) : null}
-      {inbox.rendered && workspace && mobile && !phone ? null : (
+      {inbox.rendered && inboxId && mobile && !phone ? null : (
         <>
           <PageTreeProvider value={{
             pages,

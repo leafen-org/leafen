@@ -6,15 +6,18 @@ import (
 	"strings"
 )
 
-// stageNotionLinkBlock stages a bookmark or link preview with its content. A
-// link preview stays a link preview; a block without a usable URL is left out
-// of an ordinary page, as other unsupported blocks are, and fails a blueprint.
+// stageNotionLinkBlock stages a bookmark or link preview with its content, or
+// gives why it is left out of an ordinary page. A link preview stays a link
+// preview; a block without a usable URL is left out, as other unsupported
+// blocks are, and fails a blueprint: a link preview Notion gives with no
+// link at all (a preview of what the reader can't see) as a block whose
+// content Notion doesn't give, any other as one that couldn't be read.
 func stageNotionLinkBlock(
 	parentSourceID, parentKind string,
 	blueprint bool,
 	position int,
 	block notionProviderObject,
-) (stagedNotionSource, bool, error) {
+) (stagedNotionSource, string, error) {
 	content := map[string]any{}
 	if block.Type == graphBlockTypeLinkPreview {
 		content["url"] = strings.TrimSpace(block.LinkPreview.URL)
@@ -22,28 +25,31 @@ func stageNotionLinkBlock(
 		content["url"] = strings.TrimSpace(block.Bookmark.URL)
 		captionSource, err := notionProviderRichTextSourceText(block.Bookmark.Caption, blueprint)
 		if err != nil {
-			return stagedNotionSource{}, false, err
+			return stagedNotionSource{}, "", err
 		}
 		caption, err := notionSourceTextGraphSpans(captionSource)
 		if err != nil {
-			return stagedNotionSource{}, false, err
+			return stagedNotionSource{}, "", err
 		}
 		if len(caption) > 0 {
 			content["caption"] = caption
 		}
 	}
-	if !validGraphExternalFileURL(content["url"].(string)) {
+	if url := content["url"].(string); !validGraphExternalFileURL(url) {
 		if blueprint {
-			return stagedNotionSource{}, false, errors.New(errorCodeNotionImportProviderFailed)
+			return stagedNotionSource{}, "", errors.New(errorCodeNotionImportProviderFailed)
 		}
-		return stagedNotionSource{}, false, nil
+		if url == "" && block.Type == graphBlockTypeLinkPreview {
+			return stagedNotionSource{}, notionImportIssueBlockNotGiven, nil
+		}
+		return stagedNotionSource{}, notionImportIssueInvalidBlock, nil
 	}
 	encoded, err := json.Marshal(content)
 	if err != nil {
-		return stagedNotionSource{}, false, err
+		return stagedNotionSource{}, "", err
 	}
 	return stagedNotionSource{
 		SourceID: block.ID, Kind: block.Type, ParentSourceID: parentSourceID,
 		ParentKind: parentKind, Position: position, Text: string(encoded), Blueprint: blueprint,
-	}, true, nil
+	}, "", nil
 }

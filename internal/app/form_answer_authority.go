@@ -29,6 +29,9 @@ import (
 // them. A guest answers a members' form as their own page access lets them,
 // not by this door.
 func formAnswerAuthority(app core.App, link storedFormLink) (pageAuthorization, error) {
+	if err := refuseHeldForm(app, link); err != nil {
+		return pageAuthorization{}, err
+	}
 	if err := formPageOpen(app, link); err != nil {
 		return pageAuthorization{}, err
 	}

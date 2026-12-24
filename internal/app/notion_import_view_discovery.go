@@ -89,14 +89,25 @@ func (r *durableJobRunner) discoverNotionDatabaseViews(
 		}
 		payload.DatabaseViewIDs = payload.DatabaseViewIDs[1:]
 		sources := []stagedNotionSource{}
-		if err != nil {
+		switch {
+		case notionImportWikiHomeView(payload, err):
+			// A wiki's Home comes over as its page (notion_import_wiki.go).
+		case err != nil:
 			issue, issueErr := notionImportDatabaseViewsIssue(r.app, job.ID, databaseID, notionImportIssueViewsUnavailable)
 			if issueErr != nil {
 				return issueErr
 			}
 			sources = append(sources, issue)
-		} else if sources, err = stageNotionImportView(r.app, job.ID, &payload, view); err != nil {
-			return err
+		default:
+			if sources, err = stageNotionImportView(ctx, r.app, client, job.ID, &payload, view); err != nil {
+				return err
+			}
+			// A dashboard's widgets, named by its rows alone (notion_import_dashboards.go).
+			widgets, err := notionImportWidgetsUnstaged(r.app, job.ID, databaseID, notionImportDashboardWidgets(view))
+			if err != nil {
+				return err
+			}
+			payload.DatabaseViewIDs = notionImportViewsWithWidgets(payload.DatabaseViewIDs, widgets)
 		}
 		return r.commitNotionImportViews(ctx, client, job, payload, sources)
 	}
@@ -155,7 +166,7 @@ func (r *durableJobRunner) commitNotionImportViews(
 // stageNotionImportView stages a view the import can make, or the reason it
 // cannot.
 func stageNotionImportView(
-	app core.App, jobID string, payload *notionImportJobPayload, view notionProviderView,
+	ctx context.Context, app core.App, client notionProviderClient, jobID string, payload *notionImportJobPayload, view notionProviderView,
 ) ([]stagedNotionSource, error) {
 	databaseID := payload.ActiveDatabaseID
 	sourceID := notionImportViewSourceID(databaseID, view.ID)
@@ -165,7 +176,7 @@ func stageNotionImportView(
 			databaseID, sourceID, name, notionImportIssueViewTypeUnsupported, payload.DatabaseViewPosition,
 		)}, nil
 	}
-	dataSourceKey := ""
+	dataSourceKey, own := "", true
 	if view.DataSourceID != nil && *view.DataSourceID != "" && len(payload.DatabaseSourceIDs) > 0 {
 		shown := -1
 		for index, id := range payload.DatabaseSourceIDs {
@@ -174,9 +185,18 @@ func stageNotionImportView(
 			}
 		}
 		if shown < 0 {
-			// The view shows a data source the import did not bring over.
-			issue, err := notionImportDatabaseViewsIssue(app, jobID, databaseID, notionImportIssueViewsUnavailable)
-			return []stagedNotionSource{issue}, err
+			// The view shows another database's source, which the database
+			// links as the link phase makes the view (ownDatabasePlace).
+			key, known, err := notionImportLinkedSourceKey(ctx, client, payload, *view.DataSourceID)
+			if err != nil {
+				return nil, err
+			}
+			if !known {
+				return []stagedNotionSource{notionImportViewIssueSource(
+					databaseID, sourceID, name, notionImportIssueLinkedSourceUnavailable, payload.DatabaseViewPosition,
+				)}, nil
+			}
+			dataSourceKey, own = key, false
 		}
 		if shown > 0 {
 			dataSourceKey = notionImportDataSourceKey(databaseID, payload.DatabaseSourceIDs[shown])
@@ -188,13 +208,11 @@ func stageNotionImportView(
 		QuickFilters:  notionImportPresentJSON(view.QuickFilters),
 		Configuration: notionImportPresentJSON(view.Configuration),
 	}
-	if view.DashboardViewID != nil && *view.DashboardViewID != "" && view.Type != graphViewTypeDashboard {
-		plan.DashboardViewID = *view.DashboardViewID
-	}
+	plan.DashboardViewID = notionImportViewDashboard(view)
 	if plan.DashboardViewID == "" && !payload.DatabaseViewPrimary {
 		plan.Primary, payload.DatabaseViewPrimary = true, true
 	}
-	if seen := databaseID + dataSourceKey; plan.DashboardViewID == "" && !slices.Contains(payload.DatabaseViewSourcesSeen, seen) {
+	if seen := databaseID + dataSourceKey; own && plan.DashboardViewID == "" && !slices.Contains(payload.DatabaseViewSourcesSeen, seen) {
 		plan.SourceFirst = true
 		payload.DatabaseViewSourcesSeen = append(payload.DatabaseViewSourcesSeen, seen)
 	}

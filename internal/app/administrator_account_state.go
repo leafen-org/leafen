@@ -157,11 +157,7 @@ func applyAdministratorAccountMutation(
 		if err != nil || changed != 1 {
 			return refusedUnlessStorage(errAdministratorAccountRevision, err)
 		}
-		_, err = txApp.DB().Insert(administratorAccountAuditTable, dbx.Params{
-			"id": core.GenerateDefaultRandomId(), "actor_id": actor.Id, "target_user_id": targetID,
-			"action": action, "from_status": state.Status, "to_status": status,
-			"revision": expected + 1, "request_id": requestID, "created_at": now,
-		}).Execute()
+		err = recordAdministratorAccountAudit(txApp, actor.Id, targetID, action, state.Status, status, expected+1, requestID, now)
 		if err == nil {
 			keptOwnAuditLine(event)
 		}

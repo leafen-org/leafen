@@ -6,10 +6,10 @@
   "unarchived": "הדף הוצא מהארכיון",
   "couldntUnarchive": "לא ניתן היה להוציא את הדף מהארכיון",
   "inArchivedTeamspace": "הוא הועבר לארכיון יחד עם <name>{{name}}</name>, מרחב הצוות שהוא שייך אליו, שגם הוא הועבר לארכיון.",
-  "viewArchivedPages": "הצגת הדפים שהועברו לארכיון",
+  "viewArchivedPages": "הצגת דפים בארכיון",
   "exitViewingArchivedPages": "יציאה מתצוגת ארכיון",
-  "viewingArchivedPages": "צופה בדפים שהועברו לארכיון",
+  "viewingArchivedPages": "צפייה בדפים בארכיון",
   "exitArchivedPages": "יציאה",
-  "archivedPage": "הדף הועבר לארכיון",
+  "archivedPage": "דף בארכיון",
   "archivedPages": "הדפים הועברו לארכיון"
 }

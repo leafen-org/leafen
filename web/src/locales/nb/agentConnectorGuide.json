@@ -24,20 +24,20 @@
   "claude": {
     "steps": {
       "open": {
-        "title": "Legg til en egendefinert tilkobling",
-        "caption": "I Claude på nettet eller i skrivebordsappen åpner du Tilpass → Tilkoblinger, og deretter + Legg til → Legg til egendefinert tilkobling."
+        "title": "Legg til en egendefinert kobling",
+        "caption": "I Claude på nettet eller i skrivebordsappen åpner du Customize → Connectors, og deretter + Add → Add custom connector."
       },
       "address": {
         "title": "Navn og adresse",
-        "caption": "Skriv inn et navn, lim inn adressen i MCP-serverens nettadresse og trykk på Fortsett."
+        "caption": "Skriv inn et navn, lim inn adressen i feltet «MCP server URL» og trykk på «Continue»."
       },
       "auth": {
         "title": "Hvordan den logger inn",
-        "caption": "Under Autentisering beholder du Logg på nå; under OAuth-klient velger du Registrer automatisk. Trykk på Legg til."
+        "caption": "Under «Authentication» beholder du «Sign in now»; under «OAuth client» velger du «Register automatically». Trykk på «Add»."
       },
       "connect": {
         "title": "Koble til",
-        "caption": "Leafen er i listen nå. Trykk på Koble til ved siden av den."
+        "caption": "Leafen er i listen nå. Trykk på «Connect» ved siden av den."
       },
       "done": {
         "title": "Tilkoblet",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Ny",
-      "search": "Søk",
-      "projects": "Prosjekter",
-      "artifacts": "Artefakter",
-      "customize": "Tilpass",
-      "skills": "Ferdigheter",
-      "connectors": "Tilkoblinger",
-      "plugins": "Tillegg",
-      "yours": "Dine",
-      "discover": "Oppdag",
-      "add": "Legg til",
-      "addCustom": "Legg til egendefinert tilkobling",
-      "connector": "Tilkobling",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
       "type": "Type",
       "status": "Status",
-      "web": "Nett",
-      "connect": "Koble til",
-      "intro": "Koble Claude til dataene og verktøyene dine.",
-      "name": "Navn",
-      "nameHint": "Vises i listen over tilkoblinger.",
-      "url": "MCP-serverens nettadresse",
-      "urlHint": "HTTPS-adressen der serveren tar imot MCP-forespørsler, for eksempel https://mcp.example.com/mcp.",
-      "cancel": "Avbryt",
-      "continue": "Fortsett",
-      "authentication": "Autentisering",
-      "signInNow": "Logg på nå",
-      "signInWhenNeeded": "Logg på ved behov",
-      "noSignIn": "Ingen pålogging",
-      "oauthClient": "OAuth-klient",
-      "publishedIdentity": "Bruk Claudes publiserte identitet",
-      "recommended": "Anbefalt",
-      "registerAutomatically": "Registrer automatisk",
-      "ownClient": "Bruk din egen OAuth-klient",
-      "connected": "Koblet til {{name}}."
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -107,11 +107,11 @@
       "addServer": "Legg til egendefinert MCP-server",
       "name": "Navn",
       "connection": "Tilkobling",
-      "url": "MCP-serverens nettadresse",
+      "url": "MCP-server-URL",
       "authentication": "Autentisering",
       "oauth": "OAuth",
       "understand": "Jeg forstår og vil fortsette",
-      "create": "Opprett som programtillegg"
+      "create": "Opprett som utvidelse"
     }
   },
   "shows": "Slik legges Leafen til i {{app}}",

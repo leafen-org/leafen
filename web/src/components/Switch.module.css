@@ -1,6 +1,8 @@
 /* The switch: a 30×18 track round at the ends, 2px
    around a white 14px knob, var(--switch-off) off and blue on, the knob 12px
-   across in 200ms. */
+   across in 200ms. In high contrast it stands in an edge and says on and off
+   by a digit beside the knob too, 1 or 0, where color alone said it
+   (contrast.css). */
 .mark,
 .input {
   position: relative;
@@ -14,6 +16,8 @@
   border: 0;
   border-radius: 44px;
   background: var(--switch-off);
+  outline: var(--switch-edge, none);
+  outline-offset: -1px;
   transition: background 200ms ease;
 }
 
@@ -24,13 +28,16 @@
 
 .mark > span,
 .input::after {
+  --knob: 14px;
   position: absolute;
-  top: 2px;
-  inset-inline-start: 2px;
-  width: 14px;
-  height: 14px;
+  top: calc(2px + var(--switch-knob-in, 0px));
+  inset-inline-start: calc(2px + var(--switch-knob-in, 0px));
+  width: calc(var(--knob) - 2 * var(--switch-knob-in, 0px));
+  height: calc(var(--knob) - 2 * var(--switch-knob-in, 0px));
   border-radius: 50%;
   background: #fff;
+  outline: var(--switch-edge, none);
+  outline-offset: -1px;
   transition: transform 200ms ease-out;
 }
 
@@ -38,9 +45,32 @@
   content: "";
 }
 
+.mark::before,
+.input::before {
+  content: var(--switch-off-digit, none);
+  position: absolute;
+  inset-block: 0;
+  inset-inline: auto 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  color: var(--text-default);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mark[data-on="true"]::before,
+.input:checked::before {
+  content: var(--switch-on-digit, none);
+  inset-inline: 1px auto;
+  color: #fff;
+}
+
 .mark[data-on="true"],
 .input:checked {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
 }
 
 .mark[data-on="true"] > span,
@@ -60,14 +90,19 @@
 
 .mark[data-size="phone"] > span,
 .input[data-size="phone"]::after {
-  width: 27px;
-  height: 27px;
+  --knob: 27px;
   box-shadow: 0 3px 1px rgba(15, 15, 15, 0.1), 0 3px 8px rgba(15, 15, 15, 0.1);
+}
+
+.mark[data-size="phone"]::before,
+.input[data-size="phone"]::before {
+  width: 22px;
+  font-size: 14px;
 }
 
 .mark[data-size="phone"][data-on="true"],
 .input[data-size="phone"]:checked {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
 }
 
 .mark[data-size="phone"][data-on="true"] > span,
@@ -96,7 +131,8 @@
 
 .input:focus-visible,
 .button:focus-visible {
-  outline: none;
+  outline: var(--switch-edge, none);
+  outline-offset: -1px;
   box-shadow: var(--keyboard-focus-ring);
 }
 
@@ -128,7 +164,13 @@
 /* A switch pressed while its screen waits for the answer shows where it is
    going, dimmed as a locked control (lib/switchTurns.ts). */
 :global([data-turning="on"]) .mark {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
+}
+
+:global([data-turning="on"]) .mark::before {
+  content: var(--switch-on-digit, none);
+  inset-inline: 1px auto;
+  color: #fff;
 }
 
 :global([data-turning="on"]) .mark > span {
@@ -145,6 +187,12 @@
 
 :global([data-turning="off"]) .mark[data-size="phone"] {
   background: var(--switch-off-phone);
+}
+
+:global([data-turning="off"]) .mark::before {
+  content: var(--switch-off-digit, none);
+  inset-inline: auto 1px;
+  color: var(--text-default);
 }
 
 :global([data-turning="off"]) .mark > span,

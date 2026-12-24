@@ -1,19 +1,19 @@
 {
-  "home": "Koti",
-  "loadMore": "Lataa enemmän",
+  "home": "Etusivu",
+  "loadMore": "Lataa lisää",
   "owners": "Omistajat",
   "verifyPage": "Vahvista sivu",
   "verifyAgain": "Vahvista sivu uudelleen",
-  "lastVerifiedBy": "Viimeisin vahvistaja: {{name}}",
+  "lastVerifiedBy": "Viimeksi vahvistanut {{name}}",
   "verifyForDays_one": "{{count}} päivän ajan",
   "verifyForDays_other": "{{count}} päivän ajan",
   "verifyEndsOn": "{{date}} asti",
-  "verifyForever": "Ikuisesti",
-  "verifyPickDate": "Valitse päivämäärä",
+  "verifyForever": "Toistaiseksi",
+  "verifyPickDate": "Valitse päivä",
   "removeVerification": "Poista vahvistus",
   "welcomeTitle": "Wikisi on valmis!",
   "welcomeBody": "Lukijat näkevät sivut kuten ennenkin. Muokkaajat saavat uusia työkaluja sivujen pitämiseen ajan tasalla",
   "viewsTitle": "Uudet näkymät",
-  "viewsBody": "Käytä Kaikki sivut- ja Omat sivuni -näkymiä nähdäksesi wikisi sisällön yhdellä silmäyksellä",
-  "search": "Haku"
+  "viewsBody": "Näkymistä Kaikki sivut ja Omat sivut näet wikisi sisällön yhdellä silmäyksellä",
+  "search": "Hae"
 }

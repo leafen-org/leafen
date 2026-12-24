@@ -127,3 +127,24 @@ var (
 	SSOGroupsClaimOf                   = ssoGroupsClaimOf
 	ReadSSOGroupsClaimSettings         = readSSOGroupsClaimSettings
 )
+
+// What an SSO's completion is refused for where its session opens, as every
+// way in is — the account's sign-in limit (auth_session_room.go), an account
+// deactivated or being deleted —, how the refusal is said
+// (BrowserSessionFailure), and the log of logins it is kept in.
+type APIFailureSpec = apiFailureSpec
+
+// SSOReauthAnswer is what a connection's answer to a login gone through
+// again to prove it is the person comes to (person_check_sso.go).
+type SSOReauthAnswer = ssoReauthAnswer
+
+var (
+	ErrAuthSessionCapacity             = errAuthSessionCapacity
+	ErrAdministratorAccountDisabled    = errAdministratorAccountDisabled
+	ErrAccountBeingDeleted             = errAccountBeingDeleted
+	BrowserSessionFailure              = browserSessionFailure
+	ErrSSOReauthFailed                 = errSSOReauthFailed
+	RecordRejectedAuthAttempt          = recordRejectedAuthAttempt
+	RecordRejectedAuthAttemptWithCause = recordRejectedAuthAttemptWithCause
+	PasswordTyped                      = passwordTyped
+)

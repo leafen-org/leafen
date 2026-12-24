@@ -33,11 +33,24 @@ func foundSignature(matter, fileID, userID string, until int64) string {
 // foundContent is what a matter's search can find of a file, kept or deleted
 // for good: its name, type, time and content.
 func (api *API) foundContent(ctx context.Context, id string) (name, mimeType, modified, blob string, err error) {
-	err = api.store.DB().QueryRowContext(ctx, `SELECT f.name, f.mime_type, f.modified_time, COALESCE((SELECT r.blob FROM revisions r WHERE r.id = f.head_revision_id), '') FROM files f WHERE f.id = ?1
-		UNION ALL SELECT f.name, f.mime_type, f.modified_time, COALESCE((SELECT r.blob FROM purged_revisions r WHERE r.id = f.head_revision_id), '') FROM purged_files f WHERE f.id = ?1 LIMIT 1`, id).
-		Scan(&name, &mimeType, &modified, &blob)
+	var drive string
+	err = api.store.DB().QueryRowContext(ctx, `SELECT COALESCE(f.drive_id, ''), f.name, f.mime_type, f.modified_time,
+			COALESCE((SELECT r.blob FROM revisions r WHERE r.id = f.head_revision_id), '') FROM files f WHERE f.id = ?1
+		UNION ALL SELECT COALESCE(f.drive_id, ''), f.name, f.mime_type, f.modified_time,
+			COALESCE((SELECT r.blob FROM purged_revisions r WHERE r.id = f.head_revision_id), '') FROM purged_files f WHERE f.id = ?1 LIMIT 1`, id).
+		Scan(&drive, &name, &mimeType, &modified, &blob)
 	if err == nil && blob == "" {
 		err = notFound(id)
+	}
+	if err == nil {
+		// One of an app passed on is no matter's to read until it is taken back.
+		without, unread := api.handedPlaces(ctx, api.store.DB(), "")
+		if err = unread; err == nil && inHanded(without, drive) {
+			err = notFound(id)
+		}
+	}
+	if err != nil {
+		return "", "", "", "", err
 	}
 	return name, mimeType, modified, blob, err
 }

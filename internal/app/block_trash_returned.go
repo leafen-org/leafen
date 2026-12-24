@@ -55,14 +55,22 @@ func settleReturnedBlockTrash(
 		if err := deleteRecoverableBlockTrash(app, row.RootBlockID, pageID); err != nil {
 			return err
 		}
+		if err := returnTrashedDashboardWidgets(app, row, actorID); err != nil {
+			return err
+		}
 	}
-	if len(views) == 0 {
+	if len(views) > 0 {
+		if err := applyDatabaseGraphMutation(
+			app, structural, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
+			pageID, actorID, views,
+		); err != nil {
+			return err
+		}
+	}
+	if len(rows) == 0 {
 		return nil
 	}
-	return applyDatabaseGraphMutation(
-		app, structural, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
-		pageID, actorID, views,
-	)
+	return settleWaitingComments(app)
 }
 
 // loadReturnedBlockTrash reads the page's trash entries, not yet expired,

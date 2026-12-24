@@ -2,12 +2,13 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // Inviting a company isn't mailing it: a move says both, how many of its
@@ -69,9 +70,9 @@ var notionMigrationInviteMailText = map[string]map[string]string{
 		"unsent": "초대한 Notion 사람 %d명 가운데 %d명에게는 초대 메일이 가지 않았습니다. [설정 → 사람](" + notionMigrationPeopleSettings + ")에서 초대 링크를 복사해 전하세요.",
 	},
 	accountLanguageEn: {
-		"later": "Of the %d Notion people invited, the invitation mail of %d goes later: a workspace owner’s invitation mail goes %d an hour, in turn, the last at about %s. " +
+		"later": "Notion people invited: %d. The invitation mail goes later for %d of them: a workspace owner’s invitation mail goes %d an hour, in turn, the last at about %s. " +
 			"To reach them sooner, copy their invite links in [Settings → People](" + notionMigrationPeopleSettings + ").",
-		"unsent": "Of the %d Notion people invited, no invitation mail went to %d. Copy their invite links in [Settings → People](" + notionMigrationPeopleSettings + ") and pass them on.",
+		"unsent": "Notion people invited: %d. No invitation mail went to %d of them. Copy their invite links in [Settings → People](" + notionMigrationPeopleSettings + ") and pass them on.",
 	},
 }
 
@@ -83,11 +84,11 @@ func (mail notionMigrationInviteMail) lines(language string, place *time.Locatio
 	}
 	lines := []string{}
 	if mail.Later > 0 {
-		lines = append(lines, fmt.Sprintf(text["later"], mail.Invited, mail.Later, ownerInviteMailsAnHour,
+		lines = append(lines, countwords.Sprintf(text["later"], mail.Invited, mail.Later, ownerInviteMailsAnHour,
 			time.UnixMilli(mail.Until).In(place).Format("2006-01-02 15:04")))
 	}
 	if mail.Unsent > 0 {
-		lines = append(lines, fmt.Sprintf(text["unsent"], mail.Invited, mail.Unsent))
+		lines = append(lines, countwords.Sprintf(text["unsent"], mail.Invited, mail.Unsent))
 	}
 	return lines
 }

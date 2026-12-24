@@ -1,3 +1,6 @@
+import { changesLetGo, changesWent } from "../../../shared-web/src/changesLetGo";
+import { opensInTime } from "./storeOpensInTime";
+
 const NATIVE_OFFLINE_LEGACY_DATABASE_NAME = "leafen-v2-offline-v1";
 export const NATIVE_OFFLINE_LEGACY_SCHEMA_VERSION = 4;
 export const NATIVE_OFFLINE_MUTATION_STORE = "mutations";
@@ -104,6 +107,56 @@ export async function withNativeOfflineLegacyDatabase<T>(
   }
 }
 
+export function ygoRecoveryId(userId: string, pageId: string): string {
+  return JSON.stringify([userId, pageId]);
+}
+
+// Every recovery id of one account shares this prefix.
+export function ygoRecoveryRange(userId: string): IDBKeyRange {
+  const prefix = `${JSON.stringify([userId]).slice(0, -1)},`;
+  return IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+}
+
+/**
+ * Takes off what people let go of here while the store didn't answer
+ * (shared-web changesLetGo.ts), as it opens, before anything in it is read:
+ * the copies of an account's pages last written by then, and the page changes
+ * from before the outbox made by then, which name no account and go with any
+ * sign-out that lets go of changes.
+ */
+function takeOffLetGo(database: IDBDatabase): Promise<void> {
+  const text = changesLetGo("text"), older = changesLetGo("older");
+  if (!text.length && !older.length) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([NATIVE_OFFLINE_MUTATION_STORE, NATIVE_OFFLINE_YGO_STORE, NATIVE_OFFLINE_YGO_UPDATE_STORE], "readwrite");
+    const each = (request: IDBRequest<IDBCursorWithValue | null>, takeOff: (cursor: IDBCursorWithValue) => void) => {
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        takeOff(cursor);
+        cursor.continue();
+      };
+    };
+    for (const { user, upTo } of text) {
+      each(transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).openCursor(ygoRecoveryRange(user)), (cursor) => {
+        if (((cursor.value as { updatedAt?: number }).updatedAt ?? 0) > upTo) return;
+        const id = String(cursor.primaryKey);
+        transaction.objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE).delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]));
+        cursor.delete();
+      });
+    }
+    const latest = Math.max(...older.map(({ upTo }) => upTo));
+    if (older.length) each(transaction.objectStore(NATIVE_OFFLINE_MUTATION_STORE).openCursor(), (cursor) => {
+      if (((cursor.value as { createdAt?: number }).createdAt ?? 0) <= latest) cursor.delete();
+    });
+    transaction.oncomplete = () => {
+      for (const { store, user, upTo } of [...text, ...older]) changesWent(store, user, upTo);
+      resolve();
+    };
+    transaction.onerror = transaction.onabort = () => reject(transaction.error ?? new DOMException("What was let go of couldn't be taken off.", "InvalidStateError"));
+  });
+}
+
 export function openNativeOfflineLegacyDatabase(
   suppliedFactory?: IDBFactory,
   beforeMigration?: (version: number) => void,
@@ -115,7 +168,7 @@ export function openNativeOfflineLegacyDatabase(
       "NotSupportedError",
     ));
   }
-  return new Promise((resolve, reject) => {
+  return opensInTime(new Promise((resolve, reject) => {
     const request = factory.open(
       NATIVE_OFFLINE_LEGACY_DATABASE_NAME,
       NATIVE_OFFLINE_LEGACY_SCHEMA_VERSION,
@@ -139,8 +192,11 @@ export function openNativeOfflineLegacyDatabase(
       }
     };
     request.onsuccess = () => {
-      if (blocked) request.result.close();
-      else resolve(request.result);
+      if (blocked) return request.result.close();
+      takeOffLetGo(request.result).then(() => resolve(request.result), (error: unknown) => {
+        request.result.close();
+        reject(error);
+      });
     };
     request.onerror = () => reject(
       migrationFailure
@@ -154,5 +210,5 @@ export function openNativeOfflineLegacyDatabase(
         "InvalidStateError",
       ));
     };
-  });
+  }));
 }

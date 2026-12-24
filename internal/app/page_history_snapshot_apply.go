@@ -16,7 +16,17 @@ func applyPageHistoryGraphDeltas(
 ) error {
 	// The blocks deleted one after another end their spans together: two
 	// statements for each, a 20,100-block deletion ran 40,000 of them while
-	// it held the one write connection (2026-11-08).
+	// it held the one write connection (2026-11-08). So do those put in or
+	// changed, and their new spans begin together.
+	changed, changedIDs := []pageHistoryGraphDelta{}, map[string]struct{}{}
+	writeChanged := func() error {
+		if len(changed) == 0 {
+			return nil
+		}
+		spans := changed
+		changed, changedIDs = nil, map[string]struct{}{}
+		return writePageHistoryBlockSpans(app, workspaceID, pageID, version, spans)
+	}
 	deleted := []string{}
 	endDeleted := func() error {
 		if len(deleted) == 0 {
@@ -40,28 +50,70 @@ func applyPageHistoryGraphDeltas(
 	}
 	for _, delta := range deltas {
 		if delta.Deleted {
+			if err := writeChanged(); err != nil {
+				return err
+			}
 			deleted = append(deleted, delta.BlockID)
 			continue
 		}
 		if err := endDeleted(); err != nil {
 			return err
 		}
-		if _, err := app.DB().NewQuery(`
-			UPDATE {{leafen_page_history_block_spans}} SET [[valid_through]]={:through}
-			WHERE [[page_id]]={:pageId} AND [[block_id]]={:blockId} AND [[valid_through]] IS NULL
-		`).Bind(dbx.Params{"through": version - 1, "pageId": pageID, "blockId": delta.BlockID}).Execute(); err != nil {
-			return err
+		// One named again takes its span after the one before it.
+		if _, again := changedIDs[delta.BlockID]; again || len(changed) >= pageHistorySpansTogether {
+			if err := writeChanged(); err != nil {
+				return err
+			}
 		}
-		if _, err := app.DB().Insert(pageHistoryBlockSpansTable, dbx.Params{
-			"workspace_id": workspaceID, "page_id": pageID, "block_id": delta.BlockID,
-			"valid_from": version, "valid_through": nil, "after_id": delta.AfterID,
-			"parent_id": delta.ParentID, "type": delta.Type, "content": string(delta.Content),
-			"created_at": delta.Created, "updated_at": delta.Updated,
-		}).Execute(); err != nil {
-			return err
-		}
+		changed, changedIDs[delta.BlockID] = append(changed, delta), struct{}{}
+	}
+	if err := writeChanged(); err != nil {
+		return err
 	}
 	return endDeleted()
+}
+
+// pageHistorySpansTogether is how many blocks' spans begin in one statement.
+const pageHistorySpansTogether = 500
+
+// writePageHistoryBlockSpans ends the open spans of these blocks, each named
+// once, and begins the ones they have from a version on.
+func writePageHistoryBlockSpans(
+	app core.App, workspaceID, pageID string, version int, deltas []pageHistoryGraphDelta,
+) error {
+	ids, spans := make([]string, len(deltas)), make([][7]any, len(deltas))
+	for index, delta := range deltas {
+		ids[index] = delta.BlockID
+		spans[index] = [7]any{delta.BlockID, delta.AfterID, delta.ParentID, delta.Type, string(delta.Content), delta.Created, delta.Updated}
+	}
+	named, err := json.Marshal(ids)
+	if err != nil {
+		return err
+	}
+	begun, err := json.Marshal(spans)
+	if err != nil {
+		return err
+	}
+	if _, err := app.DB().NewQuery(`
+		UPDATE {{leafen_page_history_block_spans}} SET [[valid_through]]={:through}
+		WHERE [[page_id]]={:pageId} AND [[valid_through]] IS NULL
+			AND [[block_id]] IN (SELECT [[value]] FROM json_each({:blockIds}))
+	`).Bind(dbx.Params{"through": version - 1, "pageId": pageID, "blockIds": string(named)}).Execute(); err != nil {
+		return err
+	}
+	_, err = app.DB().NewQuery(`
+		INSERT INTO {{leafen_page_history_block_spans}}
+			([[workspace_id]], [[page_id]], [[block_id]], [[valid_from]], [[valid_through]],
+			 [[after_id]], [[parent_id]], [[type]], [[content]], [[created_at]], [[updated_at]])
+		SELECT {:workspaceId}, {:pageId}, json_extract([[each]].[[value]], '$[0]'), {:version}, NULL,
+			json_extract([[each]].[[value]], '$[1]'), json_extract([[each]].[[value]], '$[2]'),
+			json_extract([[each]].[[value]], '$[3]'), json_extract([[each]].[[value]], '$[4]'),
+			json_extract([[each]].[[value]], '$[5]'), json_extract([[each]].[[value]], '$[6]')
+		FROM json_each({:spans}) AS [[each]]
+	`).Bind(dbx.Params{
+		"workspaceId": workspaceID, "pageId": pageID, "version": version, "spans": string(begun),
+	}).Execute()
+	return err
 }
 
 // setPageHistoryBlockText makes a block's text in the history from a version

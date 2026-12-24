@@ -1,0 +1,17 @@
+/* A locked file's lock (fileLock.tsx): at a document's head in the history's place, 60 by 40, its card under it; among a
+   workbook's or a presentation's tools it is the 'View only' pill's look (menus/menubar.css). */
+.head-lock { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; width: 60px; height: 40px; border-radius: 20px; color: var(--accent); }
+.head-lock:is(:hover, [aria-expanded="true"]) { background: var(--hover); }
+.head-lock:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lock-card > h2 { margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 500; }
+.lock-card > p { margin: 0 0 16px; }
+.lock-card > .pill { min-height: 36px; padding-block: 0; padding-inline: 24px; border-radius: 4px; font-weight: 500; }
+.dialog.lock-window { width: min(368px, calc(100% - 32px)); }
+.lock-window > h2 { display: flex; align-items: center; gap: 16px; }
+.lock-window > h2 > svg { flex: none; }
+.lock-file {
+  display: inline-flex; align-items: center; justify-self: start; gap: 8px; box-sizing: border-box; max-width: 100%; height: 36px; padding-inline: 12px 16px;
+  border: 1px solid var(--outline); border-radius: 18px;
+}
+.lock-file > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.office .toast.lock-gone { width: max-content; max-width: calc(100vw - 16px); padding-block: 14px; }

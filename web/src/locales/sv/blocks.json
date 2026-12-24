@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "Text",
-      "description": "Börja bara skriva med enkel text",
+      "description": "Skriv ett vanligt stycke text",
       "placeholder": "Tryck på / för att infoga block"
     },
     "child_page": {
       "label": "Sida",
-      "description": "Bädda in en undersida på den här sidan"
+      "description": "Starta en ny sida i den här sidan"
     },
     "link_to_page": {
-      "label": "Länk till sida",
-      "description": "Länka till en befintlig sida"
+      "label": "Sidlänk",
+      "description": "Länka till en sida du redan har"
     },
     "heading_1": {
       "label": "Rubrik 1",
-      "description": "Stor avsnittsrubrik",
+      "description": "För sidans huvuddelar",
       "placeholder": "Rubrik 1"
     },
     "toggle_heading_1": {
-      "label": "Växlingsrubrik 1",
-      "description": "Dölj innehåll i en stor rubrik",
+      "label": "Hopfällbar rubrik 1",
+      "description": "En rubrik på nivå 1 som fäller ihop allt under sig",
       "placeholder": "Rubrik 1"
     },
     "heading_2": {
       "label": "Rubrik 2",
-      "description": "Medelstor avsnittsrubrik",
+      "description": "För avsnitt inom en del",
       "placeholder": "Rubrik 2"
     },
     "toggle_heading_2": {
-      "label": "Växlingsrubrik 2",
-      "description": "Dölj innehåll i en medelstor rubrik",
+      "label": "Hopfällbar rubrik 2",
+      "description": "En rubrik på nivå 2 som fäller ihop allt under sig",
       "placeholder": "Rubrik 2"
     },
     "heading_3": {
       "label": "Rubrik 3",
-      "description": "Liten avsnittsrubrik",
+      "description": "För ämnen inom ett avsnitt",
       "placeholder": "Rubrik 3"
     },
     "toggle_heading_3": {
-      "label": "Växlingsrubrik 3",
-      "description": "Dölj innehåll i en liten rubrik",
+      "label": "Hopfällbar rubrik 3",
+      "description": "En rubrik på nivå 3 som fäller ihop allt under sig",
       "placeholder": "Rubrik 3"
     },
     "heading_4": {
       "label": "Rubrik 4",
-      "description": "Mindre avsnittsrubrik",
+      "description": "För punkter inom ett ämne",
       "placeholder": "Rubrik 4"
     },
     "toggle_heading_4": {
-      "label": "Växlingsrubrik 4",
-      "description": "Dölj innehåll i en mindre rubrik",
+      "label": "Hopfällbar rubrik 4",
+      "description": "En rubrik på nivå 4 som fäller ihop allt under sig",
       "placeholder": "Rubrik 4"
     },
     "to_do": {
-      "label": "Att-göra-lista",
-      "description": "Håll koll på uppgifter med en att göra-lista",
+      "label": "Att göra-lista",
+      "description": "Punkter du kan bocka av",
       "placeholder": "Att göra"
     },
     "bulleted_list_item": {
       "label": "Punktlista",
-      "description": "Skapa en enkel punktlista",
+      "description": "Lista punkter i valfri ordning",
       "placeholder": "Lista"
     },
     "numbered_list_item": {
       "label": "Numrerad lista",
-      "description": "Skapa en numrerad lista",
+      "description": "En lista som numrerar sig själv",
       "placeholder": "Lista"
     },
     "toggle": {
-      "label": "Växlingslista",
-      "description": "Reglage kan dölja och visa innehåll inuti",
-      "placeholder": "Växla"
+      "label": "Hopfällbar lista",
+      "description": "Fäll ihop detaljer tills de behövs",
+      "placeholder": "Hopfällbar"
     },
     "quote": {
       "label": "Citat",
-      "description": "Fånga ett citat",
+      "description": "Lyft ut någons ord som citat",
       "placeholder": "Tomt citat"
     },
     "callout": {
       "label": "Framhävt block",
-      "description": "Få texten att sticka ut",
-      "placeholder": "Skriv något…"
+      "description": "Lägg en anteckning i en färgad ruta",
+      "placeholder": "Skriv något …"
     },
     "divider": {
       "label": "Avdelare",
-      "description": "Dela block visuellt"
+      "description": "Rita en linje mellan block"
     },
     "code": {
       "label": "Kod",
-      "description": "Fånga ett kodavsnitt"
+      "description": "Visa kod med syntaxmarkering"
     },
     "equation": {
-      "label": "Blockformel",
-      "description": "Visa en fristående matematisk ekvation"
+      "label": "Ekvationsblock",
+      "description": "Sätt matematik på en egen rad"
     },
     "table_of_contents": {
       "label": "Innehållsförteckning",
-      "description": "Visa en översikt av din sida"
+      "description": "Lista den här sidans rubriker som länkar"
     },
     "synced_block": {
-      "label": "Synkroniserade block",
-      "description": "Synkronisera innehåll mellan sidor"
+      "label": "Synkroniserat block",
+      "description": "Visa samma innehåll på flera ställen"
     },
     "button": {
       "label": "Knapp",
-      "description": "Kör anpassade automatiseringar med ett klick"
+      "description": "Kör flera steg med ett klick"
     },
     "tab": {
       "label": "Flikar",
-      "description": "Ordna innehåll i flikar",
+      "description": "Dela upp innehåll i flikar",
       "placeholder": "Flikar"
     },
     "breadcrumb": {
       "label": "Länkstig",
-      "description": "Visa den aktuella sidplatsen"
+      "description": "Visa vilka sidor den här ligger under"
     },
     "action_copy_link": {
-      "label": "Kopiera länk till block",
+      "label": "Kopiera länk till blocket",
       "description": ""
     },
     "action_duplicate": {
@@ -137,160 +137,160 @@
     },
     "simple_table": {
       "label": "Tabell",
-      "description": "Lägg till enkelt tabellinnehåll på din sida"
+      "description": "Rader och kolumner med text, utan databas"
     },
     "column_list_2": {
       "label": "2 kolumner",
-      "description": "Skapa 2 kolumner med block"
+      "description": "Lägg ut block i 2 kolumner"
     },
     "column_list_3": {
       "label": "3 kolumner",
-      "description": "Skapa 3 kolumner med block"
+      "description": "Lägg ut block i 3 kolumner"
     },
     "column_list_4": {
       "label": "4 kolumner",
-      "description": "Skapa 4 kolumner med block"
+      "description": "Lägg ut block i 4 kolumner"
     },
     "column_list_5": {
       "label": "5 kolumner",
-      "description": "Skapa 5 kolumner med block"
+      "description": "Lägg ut block i 5 kolumner"
     },
     "code_mermaid": {
       "label": "Kod – Mermaid",
-      "description": "Skapa ett diagram genom att skriva kod"
+      "description": "Rita ett diagram utifrån Mermaid-kod"
     },
     "image": {
       "label": "Bild",
-      "description": "Ladda upp eller bädda in med en länk"
+      "description": "Lägg till en bild från din enhet eller en länk"
     },
     "video": {
       "label": "Video",
-      "description": "Bädda in från YouTube, Vimeo …"
+      "description": "Spela upp en uppladdad video eller en YouTube-länk"
     },
     "audio": {
       "label": "Ljud",
-      "description": "Bädda in från SoundCloud, Spotify …"
+      "description": "Spela upp en uppladdad ljudfil eller en Spotify-länk"
     },
     "bookmark": {
       "label": "Webbokmärke",
-      "description": "Spara en länk som ett visuellt bokmärke"
+      "description": "Visa en länk som ett kort med förhandsvisning"
     },
     "embed": {
-      "label": "Bädda in",
-      "description": "För PDF-filer, Google Maps med mera"
+      "label": "Inbäddning",
+      "description": "Visa innehåll från en annan webbplats på sidan"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Ladda upp eller länka en HTML-fil"
+      "description": "Visa en HTML-fil som du laddar upp eller länkar till"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Bädda in ett Google Doc, Google Sheet …"
+      "description": "Visa en fil från Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Bädda in en Google Map"
+      "description": "Visa en plats på Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Bädda in en Figma-fil"
+      "description": "Visa en Figma-design"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Bädda in en Miro-översikt"
+      "description": "Visa en Miro-tavla på sidan"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Bädda in en Excalidraw-whiteboard"
+      "description": "Visa en Excalidraw-teckning"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Bädda in en Loom-inspelning"
+      "description": "Spela upp en Loom-video"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Bädda in en Typeform"
+      "description": "Låt folk fylla i ett Typeform här"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Bädda in en CodePen"
+      "description": "Kör en CodePen på sidan"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Bädda in en repl"
+      "description": "Visa ett Replit-projekt"
     },
     "file": {
       "label": "Fil",
       "insertLabel": "Fil",
-      "description": "Ladda upp eller bädda in med en länk"
+      "description": "Bifoga en fil från din enhet eller via en länk"
     },
     "child_database": {
-      "label": "Databas – Helsida",
-      "description": "Lägg till en ny databas som en undersida"
+      "label": "Helsidesdatabas",
+      "description": "Starta en databas på en egen sida"
     },
     "inline_database": {
-      "label": "Databas – Inbyggd",
-      "description": "Lägg en ny databas direkt i den här sidan"
+      "label": "Inbäddad databas",
+      "description": "Lägg en ny databas direkt på den här sidan"
     },
     "inline_database_table": {
       "label": "Tabellvy",
       "description": "En tabellvy av en ny datakälla eller en du redan har"
     },
     "inline_database_board": {
-      "label": "Översiktsvy",
-      "description": "Skapa en databasvy av Kanban-översikt"
+      "label": "Tavelvy",
+      "description": "Se sidor som kort du flyttar mellan kolumner"
     },
     "inline_database_list": {
       "label": "Listvy",
-      "description": "Skapa en listdatabasvy"
+      "description": "Se sidor som en enkel lista"
     },
     "inline_database_timeline": {
       "label": "Tidslinjevy",
-      "description": "Skapa en databasvy av tidslinje"
+      "description": "Se sidor som staplar från startdatum till slutdatum"
     },
     "inline_database_calendar": {
       "label": "Kalendervy",
-      "description": "Skapa en kalenderdatabasvy"
+      "description": "Se sidor efter datum i en kalender"
     },
     "inline_database_gallery": {
       "label": "Gallerivy",
-      "description": "Skapa en galleridatabasvy"
+      "description": "Bläddra bland sidor som kort med bilder"
     },
     "inline_database_feed": {
       "label": "Flödesvy",
-      "description": "Skapa en flödesdatabasvy"
+      "description": "Läs sidor efter varandra"
     },
     "inline_database_dashboard": {
       "label": "Kontrollpanelsvy",
-      "description": "Skapa en databasvy för kontrollpanel"
+      "description": "Samla flera diagram och vyer på en skärm"
     },
     "inline_database_map": {
       "label": "Kartvy",
-      "description": "Skapa en kartdatabasvy"
+      "description": "Se sidor på en karta, efter plats"
     },
     "chart_bar": {
-      "label": "Vertikalt stapeldiagram",
+      "label": "Stående stapeldiagram",
       "description": "Visa databasvärden som vertikala staplar"
     },
     "chart_horizontal_bar": {
-      "label": "Horisontellt stapeldiagram",
+      "label": "Liggande stapeldiagram",
       "description": "Visa databasvärden som horisontella staplar"
     },
     "chart_line": {
       "label": "Linjediagram",
-      "description": "Skapa ett linjediagram av en databas"
+      "description": "Visa databasvärden som en linje"
     },
     "chart_donut": {
       "label": "Ringdiagram",
-      "description": "Skapa ett ringdiagram av en databas"
+      "description": "Visa hur en totalsumma fördelas som en ring"
     },
     "chart_number": {
-      "label": "Nummerdiagram",
-      "description": "Skapa ett nummerdiagram av en databas"
+      "label": "Taldiagram",
+      "description": "Visa ett antal, en totalsumma eller ett medelvärde som ett tal"
     },
     "inline_database_form": {
       "label": "Formulär",
-      "description": "Skapa ett formulär från grunden"
+      "description": "Samla in svar i en databas"
     },
     "inline_database_linked": {
       "label": "Länkad vy av datakälla",
@@ -377,36 +377,36 @@
       "description": ""
     },
     "pdf": {
-      "label": "PDF-fil",
-      "description": "Bädda in en PDF-fil"
+      "label": "PDF",
+      "description": "Läs en PDF direkt på sidan"
     },
     "inline_person": {
-      "label": "Nämn en person",
-      "description": "Pinga någon så att de får en avisering"
+      "label": "Personomnämnande",
+      "description": "Omnämn någon så att personen aviseras"
     },
     "inline_page": {
-      "label": "Omnämn en sida eller datakälla",
+      "label": "Omnämnande av sida eller datakälla",
       "description": "Lägg in en länk till en sida eller datakälla i din text"
     },
     "inline_date": {
-      "label": "Datum eller påminnelse",
-      "description": "Infoga ett datum eller en påminnelse i texten"
+      "label": "Datum/påminnelse",
+      "description": "Lägg till ett datum, med en påminnelse om du vill"
     },
     "inline_emoji": {
       "label": "Emoji",
       "description": "Hitta en emoji och lägg in den i din text"
     },
     "inline_equation": {
-      "label": "Integrerad ekvation",
-      "description": "Infoga matematiska symboler i texten"
+      "label": "Ekvation i text",
+      "description": "Typsätt matematik i en mening"
     },
     "turn_into": {
-      "label": "Ändra till",
+      "label": "Gör om till",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Flytta data från CSV till Leafen"
+      "description": "Importera data från CSV till Leafen"
     },
     "import_markdown": {
       "label": "Text och Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "Flytta dokument från Microsoft Word till Leafen"
+      "description": "Importera dokument från Microsoft Word till Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Flytta data från andra verktyg till Leafen"
+      "description": "Importera data från andra verktyg till Leafen"
     },
     "import_pdf": {
-      "label": "PDF-fil",
-      "description": "Flytta data från PDF-fil till Leafen"
+      "label": "PDF",
+      "description": "Importera data från PDF till Leafen"
     }
   }
 }

@@ -118,6 +118,14 @@ type OrganizationPolicy struct {
 	// person to sign in through its SAML provider and the sign-in, by method
 	// (and provider), is not that.
 	SSOSignIn func(app core.App, userID string, method string, providerID string) error
+	// SSOHeld says whether a company's login is on, and which accounts may
+	// sign in no other way.
+	SSOHeld func(app core.App) (on bool, held []string, err error)
+	// SAMLLoginAgain makes the request that has a connection's SAML identity
+	// provider log someone in again, and keeps it for its answer with the
+	// place given (reauth_sso.go): the request's id, the address its answer
+	// comes to and the provider's page. Its answer goes to SSOReauthCameBack.
+	SAMLLoginAgain func(event *core.RequestEvent, providerID, place string, appReturn authAppReturn) (requestID, back, destination string, err error)
 	// DeviceSignIn fails with errDeviceSignInRestricted when an organization
 	// asks the person to sign in with a password and 2-step verification
 	// rather than by a registered device (device_sign_in_policy.go).

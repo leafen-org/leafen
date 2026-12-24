@@ -8,6 +8,68 @@
   margin-block-start: 7px;
 }
 
+/* Where who may invite guests is set, 35 under the tabs whether or not there
+   are guests: 44 tall and 8 round, its 16px mark 12 in and its grey words
+   cut short on one line, a 28px lined button 8 from its end. */
+.securityNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-block-start: 23px;
+  padding-block: 8px;
+  padding-inline: 12px 8px;
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+}
+
+.securityNote > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.securityNote > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.securityNote > button {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--outline-mark);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.securityNote + .guests {
+  margin-block-start: 32px;
+}
+
+.securityNote + .empty {
+  margin-top: 64px;
+}
+
+@media (hover: hover) {
+  .securityNote > button:hover {
+    background: var(--bg-hover);
+  }
+}
+
 /* "사용 권한" over the column, in line with the words of its "페이지 N개". */
 .accessHead {
   padding-inline-start: 8px;
@@ -121,7 +183,7 @@
 /* The ticked guests' actions: two 30px buttons in one 1px-lined box with 6px
    corners, "게스트 N명 업그레이드" in blue and "워크스페이스에서 제거" in red,
    each 0 12px 0 10px inside with its 16px mark. An outlined group: its box and
-   the line between its buttons are borPriTra. */
+   the line between its buttons are an outlined button's line. */
 .bulk {
   display: inline-flex;
   align-items: stretch;

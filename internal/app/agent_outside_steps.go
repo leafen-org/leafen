@@ -89,11 +89,11 @@ them.
   conversation, or where no tool takes it: the agent types it there where
   its tab has Leafen open (logging it in as below if it asks), else they
   do. Where Leafen is the app on their computer, the app opens that screen
-  in their browser, logged in, where a browser at its plain address may
-  not be: the tool or guide that gives the steps says so, and has the app
-  open it itself or gives a leafen:// link the app opens so (opened as any
-  link); the address it gives too is for another browser, logging in
-  first if it asks. Elsewhere it is Leafen in their browser, at the link given with
+  in a tab of its window, logged in, where a browser at its plain address
+  may not be: the tool or guide that gives the steps says so, and has the
+  app open it itself or gives a leafen:// link the app opens so (opened as
+  any link), and the line to them says it is in the Leafen app; the address
+  it gives too is for a browser, logging in first if it asks. Elsewhere it is Leafen in their browser, at the link given with
   the steps, which the agent opens for them. Before the wait, a line
   carries which field and which button; the tool that waits for it notices
   when it arrives, so the agent goes on without being told, and a line now

@@ -1,8 +1,7 @@
-// Insert › Templates › More and Insert › Table › Templates › More, as the
-// original's side sheet: its building blocks by kind, one kind open at a
-// time, each put in where the caret is by Insert. The original's AI summary,
-// email and calendar drafts and survey are left out as in the menus
-// (wordBlocks.ts, tableTemplates.ts).
+// Insert › Templates › More and Insert › Table › Templates › More, a side
+// sheet: its building blocks by kind, one kind open at a time, each put in
+// where the caret is by Insert. Nothing made by AI, sent as mail or put in a
+// calendar is among them, as in the menus (wordBlocks.ts, tableTemplates.ts).
 import { useState } from "react";
 import { CaretDownIcon, CaretRightIcon, CloseIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";

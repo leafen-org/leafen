@@ -1,7 +1,7 @@
 import i18next from "i18next";
 import { loadSession } from "./authSessionStore";
 import { onDesktopWindowEvent } from "./desktopMenuCommands";
-import { servicesInAppWindow } from "./packagedOrigins";
+import { isPhoneApp, servicesInAppWindow } from "./packagedOrigins";
 import { appToastStack } from "./productToast";
 import { replaceRoute } from "./router";
 import { inTab, openInTab, underTabs } from "./windowTab";
@@ -48,7 +48,8 @@ export type ServiceOpened = "window" | "browser" | "failed";
 /**
  * Opens a service's place beside the pages — the messenger's, the drive's,
  * an installed app's — from the app's window in a tab of it (windowTab.ts);
- * elsewhere in this computer's browser, signed in as this window is. Every way
+ * elsewhere in this computer's browser, signed in as this window is; from the
+ * phone's app in the phone's browser, signed in the same way (serviceOnPhone.ts). Every way
  * there from the window's page comes here (commonSignIn.ts openServicePlace,
  * ServiceWindow.tsx, the start screen's cards).
  * `replace`: the address itself was the service's, or a sign-in's on its way
@@ -67,6 +68,11 @@ export async function openServiceInWindow(place: string, replace: boolean, faile
     if (underTabs() || inTab()) {
       await openInTab(place);
       return "window";
+    }
+    if (isPhoneApp()) {
+      const { activeServer, openOnPhone } = await import("./serviceOnPhone");
+      await openOnPhone(activeServer(), place);
+      return "browser";
     }
     const { openInBrowserAt, openInBrowserSignedIn } = await import("./desktopBrowserOpen");
     await (session ? openInBrowserSignedIn(session, place) : openInBrowserAt(place));

@@ -4,7 +4,7 @@
     "create": "Novo espaço de equipa",
     "archived": "Arquivados"
   },
-  "noneJoined": "Ainda não aderiu a nenhum espaço de equipa",
+  "noneJoined": "Ainda não entrou em nenhum espaço de equipa",
   "create": "Criar espaço de equipa",
   "members": "Membros",
   "requests": "Pedidos de acesso",
@@ -24,7 +24,7 @@
   "archive": "Arquivar espaço de equipa",
   "restore": "Restaurar",
   "restoreTeamspace": "Restaurar espaço de equipa",
-  "restoreNoDefault": "Para restaurar este teamspace é preciso um teamspace predefinido que não esteja arquivado. Defina primeiro outro teamspace como predefinido em Definições → Teamspaces e crie um se não houver nenhum.",
+  "restoreNoDefault": "Para restaurar este espaço de equipa é preciso um espaço de equipa predefinido que não esteja arquivado. Defina primeiro outro espaço de equipa como predefinido em Definições → Espaços de equipa e crie um se não houver nenhum.",
   "restoreNotOwner": "Um espaço de equipa arquivado só pode ser restaurado pelos seus proprietários",
   "loadMore": "Carregar mais",
   "fields": {
@@ -47,8 +47,8 @@
     "denied": "Pedido recusado",
     "policySaved": "Política de criação de espaços de equipa atualizada",
     "defaultSet": "Espaço de equipa predefinido atualizado",
-    "archived": "Arquivou {{name}}",
-    "restored": "Restaurou {{name}}",
+    "archived": "{{name}} foi arquivado",
+    "restored": "{{name}} foi restaurado",
     "left": "Saiu do espaço de equipa",
     "joinedName": "Entrou em {{name}}",
     "leftName": "Saiu de {{name}}",
@@ -69,7 +69,7 @@
     "defaultDenied": "Só um proprietário do espaço de trabalho que seja proprietário deste espaço de equipa o pode definir como espaço de equipa predefinido.",
     "accessDenied": "Só os proprietários deste espaço de equipa podem alterar o nível de acesso. Peça a um deles.",
     "settingsDenied": "Não pode alterar as definições deste espaço de equipa nem eliminá-lo. Peça a um dos proprietários.",
-    "joinDenied": "Não pode juntar-se diretamente a este espaço de equipa. Peça a um dos proprietários.",
+    "joinDenied": "Não pode entrar diretamente neste espaço de equipa. Peça a um dos proprietários.",
     "requestDenied": "Este espaço de equipa não aceita pedidos de adesão.",
     "leaveDenied": "Está neste espaço de equipa através de um grupo, por isso não pode sair."
   },
@@ -87,7 +87,7 @@
     "demoteOnlyOwner": "Torne outra pessoa proprietária antes de descer a membro",
     "pageRole": "Acesso a páginas",
     "pageRoleTip": "Define o que esta pessoa pode fazer em todas as páginas do espaço de equipa.",
-    "pageRoleMenu": "Acesso a páginas da pessoa",
+    "pageRoleMenu": "Acesso da pessoa às páginas",
     "pageRoleDefault": "Predefinido",
     "pageRoleBelow": "Nenhum membro pode ter menos do que os membros do espaço de equipa. Reduza primeiro o acesso dos membros para poder atribuir este.",
     "customRole": "Personalizado",
@@ -114,18 +114,18 @@
     "added_many": "Adicionadas {{count}} pessoas a {{teamspace}}",
     "added_other": "Adicionadas {{count}} pessoas a {{teamspace}}",
     "skip": "Saltar",
-    "copyLink": "Copiar link do convite",
+    "copyLink": "Copiar link de convite",
     "linkCopied": "Link copiado para a área de transferência",
-    "linkCopyFailed": "Não foi possível copiar o link do convite"
+    "linkCopyFailed": "Não foi possível copiar o link de convite"
   },
   "sidebarAddMembers": "Adicionar membros",
   "sidebarSettings": "Definições do espaço de equipa",
   "sidebarJoin": "Entrar no espaço de equipa",
-  "sidebarRequest": "Pedir para aderir ao espaço de equipa",
+  "sidebarRequest": "Pedir para entrar no espaço de equipa",
   "sidebarRequested": "Pedido enviado",
   "sidebarViewMembers": "Ver membros",
-  "sidebarJoinAsMember": "Aderir como membro",
-  "sidebarJoinAsOwner": "Aderir como proprietário",
+  "sidebarJoinAsMember": "Entrar como membro",
+  "sidebarJoinAsOwner": "Entrar como proprietário",
   "sidebarBecomeOwner": "Tornar-se proprietário",
   "privileged": {
     "title": "Esta é uma ação privilegiada",
@@ -142,10 +142,10 @@
     "memberCount_one": "{{count}} membro",
     "memberCount_many": "{{count}} membros",
     "memberCount_other": "{{count}} membros",
-    "joined": "Aderiu",
-    "rename": "Renomear",
+    "joined": "Entrou",
+    "rename": "Mudar o nome",
     "changeIcon": "Alterar ícone",
-    "closedTip": "É necessária aprovação para aderir a um espaço de equipa privado.",
+    "closedTip": "É necessária aprovação para entrar num espaço de equipa privado.",
     "privateTip": "Só as pessoas convidadas podem ver ou entrar num espaço de equipa privado."
   },
   "general": {
@@ -156,9 +156,9 @@
     "default": "Predefinido",
     "defaultDescription": "Todos em {{workspace}} têm de ser membros",
     "open": "Aberto",
-    "openDescription": "Qualquer pessoa pode ver e aderir a este espaço de equipa",
+    "openDescription": "Qualquer pessoa pode ver este espaço de equipa e entrar nele",
     "closed": "Fechado",
-    "closedDescription": "Qualquer pessoa o pode encontrar, mas aderir exige um convite",
+    "closedDescription": "Qualquer pessoa o pode encontrar, mas só entra com convite",
     "private": "Privado",
     "privateDescription": "Oculto para todos, exceto para os membros",
     "onlyDefaultLocked": "As permissões do espaço de equipa podem ser alteradas quando outro espaço de equipa também for predefinido",
@@ -176,14 +176,14 @@
     "noLongerDefault": "{{name}} também deixa de ser um espaço de equipa predefinido, pelo que os membros do espaço de trabalho deixam de ser adicionados automaticamente.",
     "ownersOnlyCreateTitle": "Permitir que só os proprietários do espaço de trabalho criem espaços de equipa?",
     "everyoneCreateTitle": "Permitir que todos os membros do espaço de trabalho criem espaços de equipa?",
-    "confirm": "Confirmar"
+    "confirm": "Alterar"
   },
   "pageRoleRaise": "Aumentar o acesso dos membros elimina o acesso individual daqueles que ficam abaixo. Continuar?",
   "roleRows": {
     "owner": "Proprietários do espaço de equipa",
     "member": "Membros do espaço de equipa",
     "others": "Todos os outros em {{workspace}}",
-    "privateNone": "Sem acesso • Só pessoas convidadas podem aderir"
+    "privateNone": "Sem acesso • Só pessoas convidadas podem entrar"
   },
   "pageRoles": {
     "full_access": "Acesso total",
@@ -214,27 +214,27 @@
     "ok": "OK",
     "confirm": "Sair de {{name}}?",
     "confirmLabel": "Sair",
-    "detail": "Sai da sua barra lateral e da sua biblioteca e poderá deixar de conseguir abrir as suas páginas.",
+    "detail": "O espaço de equipa sai da sua barra lateral e da biblioteca, e poderá deixar de conseguir abrir as páginas dele.",
     "confirmTeamspace": "Sair do espaço de equipa"
   },
   "securityTab": {
     "title": "Segurança do espaço de equipa",
     "invite": "Quem pode convidar ou remover membros do espaço de equipa",
     "sidebar": "Quem pode editar a barra lateral do espaço de equipa",
-    "sidebarDescription": "Adicionar, remover ou reordenar páginas da barra lateral",
+    "sidebarDescription": "Adicionar, remover ou reordenar as páginas da barra lateral",
     "ownersOnly": "Apenas proprietários do espaço de equipa",
     "everyMember": "Qualquer membro do espaço de equipa",
     "inviteLink": "Link de convite",
-    "inviteLinkDescription": "A ligação de convite só é mostrada a quem pode convidar membros",
+    "inviteLinkDescription": "O link de convite só é mostrado a quem pode convidar membros",
     "pageSecurity": "Segurança das páginas",
-    "disablePublishing": "Desativar a publicação de sites, formulários e ligações públicas",
+    "disablePublishing": "Desativar a publicação de sites, formulários e links públicos",
     "disablePublishingDescription": "Os membros não podem publicar as páginas deste espaço de equipa na Web.",
     "disableGuests": "Desativar convidados",
     "disableGuestsDescription": "As páginas deste espaço de equipa não podem ser partilhadas com pessoas fora do espaço de trabalho.",
     "disableExport": "Desativar a exportação de páginas",
     "disableExportDescription": "Os membros não podem exportar as páginas deste espaço de equipa.",
-    "inviteLinkLoadFailed": "Não foi possível carregar a ligação de convite.",
-    "inviteLinkChangeFailed": "Não foi possível alterar a ligação de convite. Tente novamente."
+    "inviteLinkLoadFailed": "Não foi possível carregar o link de convite.",
+    "inviteLinkChangeFailed": "Não foi possível alterar o link de convite. Tente novamente."
   },
   "archiveConfirm": {
     "title": "Arquivar este espaço de equipa?",
@@ -259,9 +259,9 @@
       "access": "Acesso ao espaço de trabalho",
       "role": "Função no grupo",
       "member": "Membro",
-      "memberDescription": "Os membros do grupo podem aceder ao espaço de equipa.",
+      "memberDescription": "Os membros do grupo podem aceder ao espaço de equipa",
       "owner": "Proprietário",
-      "ownerDescription": "Os membros do grupo podem gerir o espaço de equipa.",
+      "ownerDescription": "Os membros do grupo podem gerir o espaço de equipa",
       "submit": "Criar espaço de equipa"
     }
   }

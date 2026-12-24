@@ -1,5 +1,5 @@
 {
-  "updateReady": "Uma nova versão do app está disponível.",
-  "reload": "Atualizar",
-  "staleBuild": "O app foi atualizado e não foi possível abrir esta parte. Atualize para continuar na nova versão."
+  "updateReady": "Uma nova versão do app está disponível",
+  "reload": "Recarregar",
+  "staleBuild": "O app foi atualizado e não foi possível abrir esta parte. Recarregue para continuar na nova versão."
 }

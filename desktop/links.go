@@ -87,8 +87,8 @@ func linkWanted(link string) bool {
 }
 
 // opened keeps a link the system handed the app and tells the window; on a
-// computer one that names its address opens in the browser instead, unless
-// the window shows a service now (links_on_web_desktop.go).
+// computer one that names its address opens in a tab of the window instead
+// (links_on_web_desktop.go).
 func (l *Links) opened(link string) {
 	link = strings.TrimSpace(link)
 	if !linkWanted(link) || linkOpensOnWeb(link) {

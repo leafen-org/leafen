@@ -1,6 +1,7 @@
 package messenger
 
 import (
+	"cmp"
 	"encoding/json"
 	"strings"
 
@@ -22,7 +23,15 @@ func (carry *carrier) systemLine(message slackexport.Message, old *store.Old, me
 	if message.User == slackbotID && message.Subtype != "slackbot_response" {
 		metadata["slackbot"] = "1"
 	}
+	if message.Subtype == canvasUpdateSubtype {
+		// As an export of an earlier server has it.
+		message.Subtype, message.CanvasUpdated, message.CanvasUpdaters = "tabbed_canvas_updated", message.Canvas, strings.Split(message.Editors, ",")
+	}
 	switch {
+	case message.Subtype == "bot_add":
+		metadata["name"] = linkedName(message)
+	case message.Subtype == retentionChangedSubtype:
+		metadata["retention_days"] = message.RetentionDays
 	case message.Subtype == "slackbot_response":
 		old.Subtype = "slackbot_response"
 		metadata["username"] = carry.place.Name
@@ -51,7 +60,7 @@ func (carry *carrier) systemLine(message slackexport.Message, old *store.Old, me
 		if here, ok := carry.canvasIDs[canvas]; ok {
 			canvas = here
 		}
-		metadata["canvas"], metadata["canvas_title"], metadata["editors"] = canvas, carry.canvases[message.CanvasUpdated], strings.Join(editors, ",")
+		metadata["canvas"], metadata["canvas_title"], metadata["editors"] = canvas, cmp.Or(carry.canvases[message.CanvasUpdated], message.CanvasTitle), strings.Join(editors, ",")
 	case (message.Subtype == "huddle_thread" || old.Broadcast && message.Subtype == "thread_broadcast") && message.Room != nil && message.Room.Ended:
 		// Only one that is over: one going on is on Slack, not here.
 		room := message.Room
@@ -86,6 +95,6 @@ func (carry *carrier) systemLine(message slackexport.Message, old *store.Old, me
 		if err != nil {
 			return
 		}
-		old.Subtype, old.Text, metadata["room"] = "huddle_thread", "A huddle happened", string(encoded)
+		old.Subtype, old.Text, metadata["room"] = "huddle_thread", callHappened, string(encoded)
 	}
 }

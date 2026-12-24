@@ -1,8 +1,8 @@
 {
   "empty": {
     "title": "Walang date property",
-    "description": "Inilalatag ng timeline ang mga page ayon sa petsa, kaya kailangan nito ng date property.",
-    "add": "<add>Magdagdag ng date property</add> sa database para ipakita ang timeline na ito."
+    "description": "Inilalatag ng timeline ang mga page ayon sa petsa, kaya kailangan nito ng property ng petsa.",
+    "add": "<add>Magdagdag ng property ng petsa</add> sa database para ipakita ang timeline na ito."
   },
   "zoom": {
     "ariaLabel": "Pag-zoom ng timeline",
@@ -11,7 +11,7 @@
     "week": "Linggo",
     "month": "Buwan",
     "bi_week": "2 linggo",
-    "quarter": "Kuwarter",
+    "quarter": "Quarter",
     "year": "Taon",
     "5_years": "5 taon"
   },
@@ -28,7 +28,7 @@
     "createInCanvas": "Bago"
   },
   "table": {
-    "ariaLabel": "Talahanayan ng timeline",
+    "ariaLabel": "Table ng timeline",
     "nameHeader": "Pangalan"
   },
   "bar": {
@@ -36,8 +36,8 @@
     "newTitle": "Maglagay ng pangalan"
   },
   "lanes": {
-    "noItemsInRange": "Walang item sa range na ito",
-    "noDatedItems": "Wala pang petsang item",
+    "noItemsInRange": "Walang item sa saklaw na ito",
+    "noDatedItems": "Wala pang item na may petsa",
     "jumpTo": "Pumunta sa {{date}}"
   }
 }

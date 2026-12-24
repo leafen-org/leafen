@@ -1,11 +1,11 @@
 package v3
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"errors"
 	"io"
+	"slices"
 	"time"
 
 	"leafen.org/leafen/internal/drive/store"
@@ -41,8 +41,8 @@ const (
 )
 
 // textReaders are how many files are read for their words at once, however
-// many ask — the search's own reading, and each export: each reading holds
-// the whole file and runs a reader of its own.
+// many ask — the search's own reading, and each export: each reading runs a
+// reader of its own, which holds the whole file.
 var textReaders = make(chan struct{}, 2)
 
 // pendingRead is a file whose current version's words aren't read yet.
@@ -50,43 +50,62 @@ type pendingRead struct {
 	id, name, mimeType, revision, key string
 	size                              int64
 	failures                          int
+	// after is what an app's file waits behind, 0 for a person's (afterPeople).
+	after int
 }
+
+// afterPeople is added to the failures of an app's file (place.go) while its
+// words wait to be read: it is found by its name alone, and only a data
+// protection rule that asks what a file says has them read, once no file of a
+// person's waits.
+const afterPeople = 100
 
 // nextTexts are the next files to read, those tried least first, and of
 // those tried before only ones due again. They are picked from the pending
 // alone, in their index's order, so picking a few reads a few however many
 // wait; the files gone since, or with no version any more, are let go.
-func nextTexts(ctx context.Context, db *store.DB) ([]pendingRead, error) {
+func (api *API) nextTexts(ctx context.Context, db *store.DB) ([]pendingRead, error) {
 	failed, now := map[string]int{}, Now()
 	var ids []string
-	for tried := 0; tried < textTries && len(ids) < textTurn; tried++ {
-		due, err := idsOf(ctx, db, `SELECT file_id FROM text_pending INDEXED BY text_pending_next WHERE failures = ? AND retry_after <= ?
-			ORDER BY retry_after LIMIT ?`, tried, now, textTurn-len(ids))
-		if err != nil {
-			return nil, err
+	after := 0
+	for ; after <= afterPeople && len(ids) == 0; after += afterPeople {
+		for tried := after; tried < after+textTries && len(ids) < textTurn; tried++ {
+			due, err := idsOf(ctx, db, `SELECT file_id FROM text_pending INDEXED BY text_pending_next WHERE failures = ? AND retry_after <= ?
+				ORDER BY retry_after LIMIT ?`, tried, now, textTurn-len(ids))
+			if err != nil {
+				return nil, err
+			}
+			for _, id := range due {
+				failed[id] = tried
+			}
+			ids = append(ids, due...)
 		}
-		for _, id := range due {
-			failed[id] = tried
-		}
-		ids = append(ids, due...)
 	}
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	rows, err := db.QueryContext(ctx, `SELECT f.id, f.name, f.mime_type, r.id, r.blob, r.size FROM json_each(?) j
-		JOIN files f ON f.id = j.value JOIN revisions r ON r.id = f.head_revision_id ORDER BY j.key`, listed(ids))
+	rows, err := db.QueryContext(ctx, `SELECT f.id, f.name, f.mime_type, r.id, r.blob, r.size, EXISTS (SELECT 1 FROM drives d WHERE d.id = f.drive_id AND d.app_id IS NOT NULL)
+		FROM json_each(?) j JOIN files f ON f.id = j.value JOIN revisions r ON r.id = f.head_revision_id ORDER BY j.key`, listed(ids))
 	if err != nil {
 		return nil, err
 	}
 	var all []pendingRead
+	var apps []string
 	for rows.Next() {
 		var p pendingRead
-		if err := rows.Scan(&p.id, &p.name, &p.mimeType, &p.revision, &p.key, &p.size); err != nil {
+		var app bool
+		if err := rows.Scan(&p.id, &p.name, &p.mimeType, &p.revision, &p.key, &p.size, &app); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		p.failures = failed[p.id]
 		delete(failed, p.id)
+		if p.failures >= afterPeople {
+			p.failures, p.after = p.failures-afterPeople, afterPeople
+		} else if app {
+			apps = append(apps, p.id)
+			continue
+		}
 		all = append(all, p)
 	}
 	rows.Close()
@@ -98,11 +117,42 @@ func nextTexts(ctx context.Context, db *store.DB) ([]pendingRead, error) {
 			return nil, err
 		}
 	}
+	if err := api.putOffApps(ctx, db, apps); err != nil {
+		return nil, err
+	}
 	if len(all) == 0 {
-		// All of these were gone: the ones after them are next.
-		return nextTexts(ctx, db)
+		// All of these were gone, or are apps': the ones after them are next.
+		return api.nextTexts(ctx, db)
 	}
 	return all, nil
+}
+
+// putOffApps has apps' files read after people's, where a data protection rule
+// asks what files say, or not at all.
+func (api *API) putOffApps(ctx context.Context, db *store.DB, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	reads, err := api.rulesReadFiles(ctx)
+	if err != nil {
+		return err
+	}
+	if reads {
+		_, err = db.ExecContext(ctx, `UPDATE text_pending SET failures = failures + ? WHERE failures < ? AND file_id IN (SELECT value FROM json_each(?))`,
+			afterPeople, afterPeople, listed(ids))
+		return err
+	}
+	_, err = db.ExecContext(ctx, `DELETE FROM text_pending WHERE file_id IN (SELECT value FROM json_each(?))`, listed(ids))
+	return err
+}
+
+// rulesReadFiles says whether a data protection rule that holds asks what
+// files say.
+func (api *API) rulesReadFiles(ctx context.Context) (bool, error) {
+	rules, _, err := api.protections(ctx)
+	return err == nil && slices.ContainsFunc(rules, func(rule *protectionRule) bool {
+		return rule.State == ruleActive && rule.condition.Reads("body", "all_content", "suggestion")
+	}), err
 }
 
 // readTexts reads the text of files whose current version has none read
@@ -117,7 +167,7 @@ func (api *API) readTexts(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	db, until := api.store.DB(), time.Now().Add(textSpan)
-	all, err := nextTexts(ctx, db)
+	all, err := api.nextTexts(ctx, db)
 	if err != nil {
 		return false, err
 	}
@@ -147,7 +197,7 @@ func (api *API) readTexts(ctx context.Context) (bool, error) {
 			// Not read: tried again later, unless a newer version came
 			// meanwhile. One whose content can't be reached is never given up.
 			if _, err := db.ExecContext(ctx, `UPDATE text_pending SET failures = ?, retry_after = ? WHERE file_id = ?
-				AND (SELECT head_revision_id FROM files WHERE id = ?) = ?`, min(p.failures+1, textTries-1),
+				AND (SELECT head_revision_id FROM files WHERE id = ?) = ?`, p.after+min(p.failures+1, textTries-1),
 				time.Now().Add(textRetry(p.failures)).UTC().Format(timeLayout), p.id, p.id, p.revision); err != nil {
 				return false, err
 			}
@@ -268,7 +318,7 @@ func (api *API) readText(ctx context.Context, key, mimeType, name string) (filet
 // readNow reads a file's text, an error for one that couldn't be read — its
 // content, or the reader on it — not an empty text.
 func (api *API) readNow(ctx context.Context, key, mimeType, name string) (filetext.Reading, error) {
-	// A text file's words are its content, as Google's search finds them.
+	// A text file's words are its content.
 	if plainText(mimeType) {
 		text, cut, err := api.readPlain(ctx, key)
 		return filetext.Reading{Text: text, Cut: cut}, err
@@ -277,12 +327,18 @@ func (api *API) readNow(ctx context.Context, key, mimeType, name string) (filete
 	if err != nil {
 		return filetext.Reading{}, err
 	}
-	content, err := io.ReadAll(io.LimitReader(reader, textMost))
-	reader.Close()
+	defer reader.Close()
+	size, err := reader.Seek(0, io.SeekEnd)
 	if err != nil {
 		return filetext.Reading{}, err
 	}
-	read, err := ExtractText(ctx, mimeType, name, bytes.NewReader(content), int64(len(content)))
+	// Handed on as it is read, none of it held here: a ZIP of pictures is
+	// large and says little.
+	source := &archiveReader{from: reader}
+	read, err := ExtractText(ctx, mimeType, name, source, size)
+	if failed := source.storeFailed(); failed != nil {
+		return filetext.Reading{}, failed
+	}
 	if err != nil && ctx.Err() == nil {
 		err = &unreadable{err}
 	}

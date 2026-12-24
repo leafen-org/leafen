@@ -1,7 +1,7 @@
-// Someone of the server in none of its messenger's workspaces, as Slack
-// shows a person signed in to no workspace: those their email address or
-// their openness lets them join, those they may ask to join, and else that
-// an invitation brings them in. An account alone puts nobody in one.
+// Someone of the server in none of its messenger's workspaces: those their
+// email address or their openness lets them join, those they may ask to join,
+// and else that an invitation brings them in. An account alone puts nobody in
+// one.
 import { useState } from "react";
 
 import "./joinable.css";
@@ -51,7 +51,7 @@ export function JoinableWorkspaces({ t, teams }: { t: Words; teams: Joinable[] }
                 <span className="m-joinable-icon">{one.icon?.image_132 ? <img src={one.icon.image_132} alt="" aria-hidden="true" /> : initials(one.name)}</span>
                 <span className="m-joinable-name">
                   <strong>{one.name}</strong>
-                  <small>{t("activeMembers", { count: String(one.member_count) })}</small>
+                  <small>{t("activeMembers", { count: one.member_count })}</small>
                 </span>
                 {joins(one) ? (
                   <button type="button" className="m-green" disabled={busy === one.id} onClick={() => void act("workspaces.join", one.id)}>{t("join")}</button>

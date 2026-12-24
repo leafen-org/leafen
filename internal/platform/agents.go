@@ -52,7 +52,7 @@ type agentAction struct {
 }
 
 const (
-	maxAgentActions = 30
+	maxAgentActions = 100
 	maxAgentAbout   = 600
 	maxAgentInput   = 8 << 10
 	// maxQuestionDetails is how many lines a question says beside what it does.
@@ -197,11 +197,17 @@ func (service *Service) AgentQuestion(request *http.Request, language string) (a
 	if err != nil || given.Asks == "" {
 		return question, account.ErrAppUnasked
 	}
+	if input, err = service.agentInput(request.Context(), service.givingOf(request, app, identity, action, true), given, input); err != nil {
+		if refusal, is := unmeantAs(err); is {
+			return question, *refusal
+		}
+		return question, account.ErrAppUnasked
+	}
 	told := map[string]any{"input": input, "language": language}
 	if from, seated := seatOf(request); seated {
 		told["from"] = from
 	}
-	output, err := service.perform(request.Context(), performance{app: app, person: identity, action: given.Asks, told: told, made: request, asks: &asksOfRun{}})
+	output, err := service.perform(request.Context(), performance{app: app, person: identity, action: given.Asks, by: byWhom(identity), told: told, made: request, asks: &asksOfRun{}})
 	if err != nil {
 		status, code, message := actionRefusal(err)
 		return question, account.AppRefusal{Status: status, Body: refusalBody(code, message)}
@@ -332,7 +338,7 @@ func (service *Service) agentApps(response http.ResponseWriter, request *http.Re
 			return
 		}
 		shown := agentApp{App: app.manifest.Slug, Name: app.manifest.NameIn(language), About: app.manifest.Agent.About,
-			Allowed: held.Covers(asking(service.uses(ctx, app.manifest.Uses, ""))), Page: Prefix + app.manifest.Slug + "/"}
+			Allowed: held.Covers(service.asked(ctx, app.manifest)), Page: Prefix + app.manifest.Slug + "/"}
 		for _, each := range app.manifest.Agent.Actions {
 			offer := agentOffers{Action: each.Action, About: each.About, Input: each.Input,
 				Reads: app.manifest.actionReads(each.Action), AsksPerson: each.Asks != ""}
@@ -376,7 +382,7 @@ func (service *Service) AgentOffers(ctx context.Context, userID string) []agentt
 // which holds the three while the person has an app that gives agents
 // anything (AgentOffers), and none before.
 func (service *Service) AgentTools() []agenttools.Group {
-	run := func(query string, arguments json.RawMessage) (*http.Request, error) {
+	run := func(ctx context.Context, query string, arguments json.RawMessage) (*http.Request, error) {
 		asked := struct {
 			App    string          `json:"app"`
 			Action string          `json:"action"`
@@ -385,9 +391,17 @@ func (service *Service) AgentTools() []agenttools.Group {
 		if err := json.Unmarshal(arguments, &asked); err != nil || !agentAppName.MatchString(asked.App) || !actionPattern.MatchString(asked.Action) {
 			return nil, errors.New("name the app and one of its actions, as platform-list-apps gives them")
 		}
+		// A file the agent sent up is read here, as its connection may (agent_files.go).
+		files, err := service.uploadsNamed(ctx, asked.App, asked.Action, asked.Input)
+		if err != nil {
+			return nil, err
+		}
 		request, err := http.NewRequest(http.MethodPost, Prefix+url.PathEscape(asked.App)+"/_/actions/"+url.PathEscape(asked.Action)+query, bytes.NewReader(asked.Input))
 		if err == nil {
 			request.Header.Set("Content-Type", "application/json")
+			if name := service.agentGives.names(files); name != "" {
+				request.Header.Set(agentFilesHeader, name)
+			}
 		}
 		return request, err
 	}
@@ -399,13 +413,15 @@ func (service *Service) AgentTools() []agenttools.Group {
 					return http.NewRequest(http.MethodGet, ownPrefix+"api/agent", nil)
 				}},
 			{Name: Name + "-read-app", Title: "Read from an app", Reads: true, Input: json.RawMessage(agentRunInput),
-				Request: func(_ context.Context, arguments json.RawMessage) (*http.Request, error) {
-					return run("?only=reads", arguments)
+				Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
+					return run(ctx, "?only=reads", arguments)
 				},
 				Description: "Runs an action of an installed app that only reads (\"reads\" in platform-list-apps' answer), as your person, and answers its output. " + agentOutputNote},
 			{Name: Name + "-run-app", Title: "Do something in an app", RouteAsks: true, Input: json.RawMessage(agentRunInput),
-				Request:     func(_ context.Context, arguments json.RawMessage) (*http.Request, error) { return run("", arguments) },
+				Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
+					return run(ctx, "", arguments)
+				},
 				Description: "Runs an action of an installed app as your person, under their name. One marked \"asksPerson\" in platform-list-apps' answer waits for their yes to this very call first. " + agentOutputNote},
 		},
-		Offers: service.AgentOffers}, service.manageTools()}
+		Offers: service.AgentOffers}, service.manageTools(), service.managedTools()}
 }

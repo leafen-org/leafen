@@ -1,5 +1,5 @@
 import { usePageLoginWall } from "./usePageLoginWall";
-import { PageWallBackdrop, PageWallHead, PageWallShareHint, pageWallStyles as wall } from "./PageLoginWall";
+import { AppWallNotice, PageWallBackdrop, PageWallHead, PageWallShareHint, pageWallStyles as wall } from "./PageLoginWall";
 import { type FormEventHandler, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AuthProviderOption } from "@/lib/authProviderService";
@@ -20,8 +20,11 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { AgentSignInStep } from "./AgentSignInStep";
 import { deviceCodeHint, NoDeviceHelp } from "./NoDeviceHelp";
 import { SignInWays } from "./SignInWays";
+import { SessionCapacityOffer } from "./SessionCapacityOffer";
 import { ProviderChoiceWaiting } from "./ProviderChoiceScreen";
 import type { AuthGateStep } from "./authGateStep";
+import { ConfirmationMailAsked, PasswordResetRequestStep, ResetLinkEnded } from "./MailAsked";
+import type { LoginMail } from "./useLoginMail";
 import { ResetWithoutMail } from "./ResetWithoutMail";
 import { FirstRunLanguageStep } from "./LanguageStep";
 import { languageChosenAhead } from "@/lib/firstRunLanguage";
@@ -116,7 +119,7 @@ export type AuthGateScreenProps = {
   deviceOwner: DeviceOwnerSignInState;
   submitPassword: FormEventHandler<HTMLFormElement>;
   submitMfa: FormEventHandler<HTMLFormElement>;
-  submitPasswordResetRequest: FormEventHandler<HTMLFormElement>;
+  loginMail: LoginMail;
   submitPasswordReset: FormEventHandler<HTMLFormElement>;
   replaceOldestSessionAndSignIn(): void;
   startOAuth(provider: string): void;
@@ -201,7 +204,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
         ) : waitingIn ? <PageWallHead workspace={waitingIn} line={step === "invitation" ? t("authGate:invitationTitle") : !lined ? null : step === "signup" ? t("authGate:createAccount") : "workspace"} /> : (
           <AuthBrand line={lined ? (step === "signup" ? t("authGate:createAccount") : t("authGate:tagline")) : null} makesAccount={step === "signup" || step === "invitation" || step === "setup"} />
         )}
-        <ProviderChoiceWaiting step={step} email={props.providerChoiceWaiting} />
+        <ProviderChoiceWaiting step={step} email={props.providerChoiceWaiting} />{props.inWindow ? null : <AppWallNotice step={step} />}
 
         {step === "setup" && restoring ? (
           <SetupRestore setupCode={props.setupCode} setupCodeNeeded={props.setupCodeNeeded} setSetupCode={props.setSetupCode}
@@ -277,42 +280,11 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
         ) : step === "password-reset-request" && !emailRecoveryAvailable ? (
           <ResetWithoutMail busy={busy} switchStep={props.switchStep} back={props.back} />
         ) : step === "password-reset-request" ? (
-          <form className={styles.form} noValidate onSubmit={props.submitPasswordResetRequest}>
-            <div className={styles.notice}>
-              <strong>{t("authGate:forgotPasswordTitle")}</strong>
-              <p>{t("authGate:forgotPasswordBody")}</p>
-            </div>
-            <label className={styles.label} htmlFor="auth-reset-email">{t("authGate:email")}</label>
-            <input
-              id="auth-reset-email"
-              className={styles.input}
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => props.setEmail(event.target.value)}
-              placeholder={t("authGate:emailPlaceholder")}
-              disabled={busy || Boolean(notice)}
-              autoFocus={focusField}
-              required
-              {...rejection("auth-reset-email")}
-            />
-            {errorLine}
-            {notice ? <p className={styles.success} role="status" aria-live="polite">{notice}</p> : (
-              <button className={styles.primary} type="submit" disabled={busy}>{t("authGate:sendResetLink")}</button>
-            )}
-            <button className={styles.linkButton} type="button" onClick={props.back} disabled={busy}>
-              {t("authGate:back")}
-            </button>
-          </form>
+          <PasswordResetRequestStep mail={props.loginMail} said={notice} error={errorLine} busy={busy} email={email} setEmail={props.setEmail}
+            focusField={focusField} rejection={rejection("auth-reset-email")} anotherEmail={() => props.switchStep("password-reset-request")} back={props.back} />
         ) : step === "password-reset" && props.resetLinkDead ? (
-          <div className={styles.form}>
-            <div className={styles.notice}>
-              <strong>{t("authGate:resetPasswordTitle")}</strong>
-            </div>
-            <button className={styles.primary} type="button" onClick={() => props.switchStep("password-reset-request")} data-reset-new-link>
-              {t("authGate:resetLinkNew")}
-            </button>
-          </div>
+          <ResetLinkEnded said={errorLine} another={() => props.switchStep("password-reset-request")}
+            back={props.signedIn ? undefined : () => props.switchStep("signin")} />
         ) : step === "password-reset" ? (
           <form className={styles.form} noValidate onSubmit={props.submitPasswordReset}>
             <div className={styles.notice}>
@@ -346,9 +318,11 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
             {errorLine}
             <button className={styles.primary} type="submit" disabled={busy}>{t("authGate:resetPasswordCta")}</button>
           </form>
-        ) : step === "auth-action-result" || step === "verification-sent" ? (
+        ) : step === "verification-sent" ? (
+          <ConfirmationMailAsked mail={props.loginMail} said={notice} error={errorLine} busy={busy} back={() => props.switchStep("signin")} />
+        ) : step === "auth-action-result" ? (
           <div className={styles.notice} role="status" aria-live="polite">
-            <strong>{step === "verification-sent" ? t("authGate:checkYourEmail") : t(error ? "authGate:authActionFailedTitle" : "authGate:authActionTitle")}</strong>
+            <strong>{t(error ? "authGate:authActionFailedTitle" : "authGate:authActionTitle")}</strong>
             {notice ? <p className={styles.success}>{notice}</p> : errorLine}
             {props.signedIn ? null : (
               <button className={styles.primary} type="button" onClick={() => props.switchStep(props.passwordReset ? "email" : "signin")} disabled={busy}
@@ -360,7 +334,8 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
         ) : step === "company" ? (
           <CompanySignInStep busy={busy} email={props.company.email} setEmail={props.company.setEmail}
             submit={props.company.submit} back={() => { props.company.setReason(""); props.switchStep("signin"); }}
-            rejection={rejection("auth-company-email")} reason={props.company.reason} />
+            rejection={rejection("auth-company-email")} reason={props.company.reason}
+            capacity={sessionCapacityOffered ? <SessionCapacityOffer busy={busy} replace={props.replaceOldestSessionAndSignIn} dismiss={props.dismissSessionCapacity} /> : null} />
         ) : step === "device-code" ? (
           <form className={styles.form} noValidate onSubmit={props.submitDeviceCode} data-auth-device-code>
             <div className={styles.notice}>
@@ -382,18 +357,9 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
               {...rejection("auth-device-code")}
             />
             {errorLine}
-            {sessionCapacityOffered ? (
-              <div className={styles.notice} data-auth-device-capacity>
-                <strong>{t("authGate:sessionCapacityTitle")}</strong>
-                <p>{t("authGate:sessionCapacityBody")}</p>
-                <button className={styles.primary} type="button" onClick={props.replaceOldestSessionAndSignIn} disabled={busy}>
-                  {t("authGate:replaceOldestSession")}
-                </button>
-                <button className={styles.linkButton} type="button" onClick={props.dismissSessionCapacity} disabled={busy}>
-                  {t("authGate:keepCurrentSessions")}
-                </button>
-              </div>
-            ) : <button className={styles.primary} type="submit" disabled={busy || !props.deviceCode.trim()}>{t("authGate:continue")}</button>}
+            {sessionCapacityOffered ? <SessionCapacityOffer busy={busy} replace={props.replaceOldestSessionAndSignIn} dismiss={props.dismissSessionCapacity}
+              mark="data-auth-device-capacity" />
+              : <button className={styles.primary} type="submit" disabled={busy || !props.deviceCode.trim()}>{t("authGate:continue")}</button>}
             {props.scanAvailable ? (
               <button className={`${styles.secondary} ${styles.withIcon}`} type="button" onClick={props.startScan} disabled={busy} data-auth-scan-code>
                 <QrCodeIcon size="small" />{t("authGate:scanCode")}
@@ -511,18 +477,8 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
               />
               {step === "signup" ? <p id="auth-password-help" className={styles.fieldHelp}>{t("authGate:passwordRequirements", { count: authBounds.minimumPasswordLength })}</p> : null}
               {errorLine}
-              {sessionCapacityOffered && step === "email" ? (
-                <div className={styles.notice}>
-                  <strong>{t("authGate:sessionCapacityTitle")}</strong>
-                  <p>{t("authGate:sessionCapacityBody")}</p>
-                  <button className={styles.primary} type="button" onClick={props.replaceOldestSessionAndSignIn} disabled={busy}>
-                    {t("authGate:replaceOldestSession")}
-                  </button>
-                  <button className={styles.linkButton} type="button" onClick={props.dismissSessionCapacity} disabled={busy}>
-                    {t("authGate:keepCurrentSessions")}
-                  </button>
-                </div>
-              ) : <button className={styles.primary} type="submit" disabled={busy}>{step === "signup" ? t("authGate:createAccount") : t("authGate:continue")}</button>}
+              {sessionCapacityOffered && step === "email" ? <SessionCapacityOffer busy={busy} replace={props.replaceOldestSessionAndSignIn}
+                dismiss={props.dismissSessionCapacity} /> : <button className={styles.primary} type="submit" disabled={busy}>{step === "signup" ? t("authGate:createAccount") : t("authGate:continue")}</button>}
               {step === "email" ? (
                 <button className={styles.linkButton} type="button" onClick={() => props.switchStep("password-reset-request")} disabled={busy}>
                   {t("authGate:forgotPassword")}

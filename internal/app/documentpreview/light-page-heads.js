@@ -2,6 +2,10 @@
 // footer each page has — a section's first page and even pages may have their own —, the page's number in them, and
 // which footnotes are named where. docx-preview draws these for the pages it makes itself, and the number the file
 // was last saved with; what it needs told is marked in the document it read before it draws it (markModel).
+import { directed, layDirections } from "./light-direction.js";
+import { latinNamer } from "./light-latin.js";
+import { footnotesOf, markNotes, written } from "./light-notes.js";
+import { moreThanWords, settled } from "./light-settled.js";
 
 // Letters no file has, standing where a page's number, or how many pages there are, is to be.
 const PAGE = "\ue0f0";
@@ -12,8 +16,8 @@ const add = (element, name) => { element.className = [element.className, name].f
 /** The sections' properties of a document, in their order. */
 const propsOf = ({ documentPart: { body } }) => [...body.children.map((child) => child.sectionProps), body.props].filter(Boolean);
 
-/** Marks, in a document docx-preview read and is to draw, what its pages are cut by. */
-export function markModel(model) {
+/** Marks, in a document docx-preview read and is to draw, what its pages are cut by; `tableStyle` its table styles (light-table-look.js). */
+export function markModel(model, tableStyle) {
   // A section that names no header or footer of a kind has the one before its own, which docx-preview leaves out.
   propsOf(model).reduce((before, props) => {
     for (const kind of ["headerRefs", "footerRefs"]) {
@@ -36,11 +40,13 @@ export function markModel(model) {
     if (element.type === "run" && element.children?.some(({ type }) => type === "footnoteReference" || type === "endnoteReference")) {
       // A note's mark stands raised by itself: a run that says so too is drawn, and its note listed, twice.
       delete element.verticalAlign;
-      if (element.children.some(({ type }) => type === "footnoteReference")) add(element, "footnote-mark");
+      add(element, element.children.some(({ type }) => type === "footnoteReference") ? "footnote-mark" : "endnote-mark");
     }
     element.children?.forEach(mark);
   };
   mark(model.documentPart.body);
+  markNotes(model);
+  layDirections(model, tableStyle);
   for (const part of model.parts) if (["header", "footer"].includes(part.rootElement?.type)) markNumbers(part.rootElement);
 }
 
@@ -76,14 +82,31 @@ const simpleField = /<(\w+):fldSimple((?:\s+[\w:]+=(?:"[^"]*"|'[^']*'))*)\s*(\/?
 
 /**
  * A Word file whose fields are each written the long way, as runs that begin it, say what it is and end it, round the
- * words it last showed: docx-preview leaves out one written the short way (<w:fldSimple>), words and all. The bytes as
- * they came where none is.
+ * words it last showed: docx-preview leaves out one written the short way (<w:fldSimple>), words and all; whose text
+ * says which font its Latin letters go on in (light-latin.js), and which way it reads, in words docx-preview keeps
+ * (light-direction.js); and, with `way`, whose suggested changes are all accepted or rejected (light-settled.js), `told`
+ * where they are more than words, and its styles as they are written. The bytes as they came where nothing is to change.
  */
-export async function wholeFields(data) {
+export async function wholeFields(data, way = null, told = {}) {
   const zip = await globalThis.JSZip.loadAsync(data);
   let found = false;
+  const latin = await latinNamer(zip, () => (found = true));
+  const asSettled = (xml) => (way ? settled(xml, way) : xml);
+  const styles = (await zip.file("word/styles.xml")?.async("string")) ?? "";
+  const dressed = directed(asSettled(styles), true);
+  told.styles = dressed;
+  if (dressed !== styles) {
+    found = true;
+    zip.file("word/styles.xml", dressed);
+  }
   for (const { name } of zip.file(/^word\/(?:document|header\d*|footer\d*|footnotes|endnotes)\.xml$/u)) {
-    const xml = await zip.file(name).async("string");
+    const written = await zip.file(name).async("string");
+    if (!way) told.more ||= moreThanWords(written);
+    const xml = directed(latin(asSettled(written)));
+    if (xml !== written) {
+      found = true;
+      zip.file(name, xml);
+    }
     if (!xml.includes(":fldSimple")) continue;
     found = true;
     const mark = (w, kind) => `<${w}:r><${w}:fldChar ${w}:fldCharType="${kind}"/></${w}:r>`;
@@ -199,13 +222,9 @@ export async function pageHeads(model, root, again) {
     },
     /** A section's footnotes: each one's mark in the text, and its words under it, in their order. */
     footnotesOf(section) {
-      const marks = [...section.querySelectorAll(":scope > article .footnote-mark")];
-      const list = [...section.children].find((child) => child.tagName === "OL");
-      if (!marks.length || !list || list.childElementCount !== marks.length) return [];
-      return marks.map((mark, at) => {
-        list.children[at].dataset.named = "1"; // by a mark on one of the pages: it stands there
-        return { mark, item: list.children[at] };
-      });
+      const notes = footnotesOf(section);
+      for (const { item } of notes) item.dataset.named = "1"; // by a mark on one of the pages: it stands there
+      return notes;
     },
   };
 }
@@ -222,20 +241,4 @@ function boxNumbers(page) {
       text.replaceWith(box);
     }
   }
-}
-
-// written is a page's number in the letters its section counts in.
-function written(number, format) {
-  if (/^(lower|upper)Roman$/u.test(format) && number > 0) {
-    const signs = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
-    let left = number;
-    let roman = "";
-    for (const [worth, sign] of signs) for (; left >= worth; left -= worth) roman += sign;
-    return format === "upperRoman" ? roman.toUpperCase() : roman;
-  }
-  if (/^(lower|upper)Letter$/u.test(format) && number > 0) {
-    const letters = String.fromCharCode(97 + ((number - 1) % 26)).repeat(Math.ceil(number / 26));
-    return format === "upperLetter" ? letters.toUpperCase() : letters;
-  }
-  return format === "numberInDash" ? `- ${number} -` : String(number);
 }

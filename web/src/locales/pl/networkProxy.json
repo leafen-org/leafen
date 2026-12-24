@@ -11,14 +11,14 @@
     "none": "Połączenie bezpośrednie; system nie określa serwera proxy."
   },
   "unfollowed": {
-    "autoconfig": "System używa automatycznego skryptu konfiguracji (PAC), którego ta wersja Leafena nie odczytuje. Jeśli żądania wychodzące nie działają, ustaw tutaj adres serwera proxy.",
+    "autoconfig": "System używa skryptu automatycznej konfiguracji (PAC), którego ta wersja Leafen nie odczytuje. Jeśli żądania wychodzące nie działają, ustaw tutaj adres serwera proxy.",
     "socks": "System wskazuje serwer proxy SOCKS, którego Leafen nie używa. Jeśli żądania wychodzące nie działają, ustaw tutaj adres serwera proxy HTTP."
   },
   "mode": "Proxy",
   "system": "Użyj ustawień systemu",
   "manual": "Ustaw tutaj",
   "address": "Adres",
-  "noProxy": "Bezpośrednio",
+  "noProxy": "Hosty osiągane bezpośrednio",
   "username": "Nazwa użytkownika (opcjonalnie)",
   "password": "Hasło",
   "unchanged": "Bez zmian",
@@ -28,7 +28,7 @@
   "save": "Zapisz proxy",
   "saved": "Serwer proxy został zapisany i jest używany",
   "loading": "Wczytywanie serwera proxy…",
-  "managedByApp": "Ten serwer należy do samej aplikacji desktopowej: jego serwer proxy ustawia się w ustawieniach aplikacji, w sekcji To urządzenie → Serwer proxy.",
+  "managedByApp": "Ten serwer należy do samej aplikacji desktopowej: jego serwer proxy ustawia się w ustawieniach aplikacji, w sekcji To urządzenie → Proxy sieciowe.",
   "readFailed": "Nie udało się odczytać serwera proxy",
   "saveFailed": "Nie udało się zapisać serwera proxy"
 }

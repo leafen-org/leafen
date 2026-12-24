@@ -11,15 +11,6 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-type storedPageHistoryRestoreReceipt struct {
-	ActorID           string `db:"actor_id"`
-	PageID            string `db:"page_id"`
-	RequestID         string `db:"request_id"`
-	RequestHash       string `db:"request_hash"`
-	RestoredVersionID string `db:"restored_version_id"`
-	Revision          int    `db:"revision"`
-}
-
 // A restore refused for something other than the page itself, each still a
 // restore conflict to callers that only ask that.
 var (
@@ -31,6 +22,7 @@ func restorePageHistoryVersion(
 	app core.App,
 	actorID, pageID, versionID string,
 	input pageHistoryRestoreRequest,
+	by pageHistoryRestoreBy,
 ) (pageHistoryRestoreResponse, error) {
 	response := pageHistoryRestoreResponse{}
 	err := app.RunInTransaction(func(txApp core.App) error {
@@ -58,29 +50,9 @@ func restorePageHistoryVersion(
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		if locked, err := pageLockedFor(txApp, authorization.Page, actorID); err != nil {
-			return err
-		} else if locked {
-			return errPageHistoryPageLocked
-		}
-		targetVersion, err := loadPageHistoryVersion(txApp, pageID, versionID)
-		if pageHistoryVersionMissing(err) {
-			return errPageHistoryVersionMissing
-		}
+		targetVersion, frontier, err := checkedPageHistoryRestore(txApp, actorID, authorization.Page, versionID, input, by)
 		if err != nil {
 			return err
-		}
-		if start, err := pageHistoryStartCursor(txApp, pageID); err != nil {
-			return err
-		} else if targetVersion.VersionCursor < start {
-			return errPageHistoryVersionMissing
-		}
-		frontier, err := pageHistorySnapshotFrontier(txApp, pageID)
-		if err != nil {
-			return err
-		}
-		if frontier != input.BaseRevision {
-			return errPageHistoryRevisionChanged
 		}
 		// The page as it stands now is kept with the latest version, so a
 		// restore can be undone even after changes its history missed —
@@ -103,7 +75,13 @@ func restorePageHistoryVersion(
 		if err != nil {
 			return err
 		}
-		laterSubPages, err := pageHistoryLaterBlocks(txApp, pageID, target, input.RestoreDatabases, documents)
+		// Written as the page holds its sub-pages now, a wiki's or a page's
+		// (page_history_wiki_versions.go).
+		shape, err := shapePageHistoryRestore(txApp, actorID, authorization, target, targetVersion.CreatedAt, documents)
+		if err != nil {
+			return err
+		}
+		laterSubPages, err := pageHistoryLaterBlocks(txApp, actorID, pageID, target, input.RestoreDatabases, shape, documents)
 		if err != nil {
 			return err
 		}
@@ -143,6 +121,9 @@ func restorePageHistoryVersion(
 			err = restorePageHistoryPageState(txApp, authorization, actorID, target.Page)
 		}
 		if err != nil {
+			return err
+		}
+		if err := turnInviteesPageNames(txApp, authorization.Workspace.WorkspaceID, pageID); err != nil {
 			return err
 		}
 		if err := bringBackPageHistorySubPages(txApp, actorID, pageID, input.RequestID, target); err != nil {
@@ -198,6 +179,12 @@ func restorePageHistoryVersion(
 				return err
 			}
 		}
+		// The page turns into the wiki the version was (page_history_restore_wiki.go).
+		if shape.Becomes {
+			if err := turnPageHistoryRestoreIntoWiki(txApp, actorID, pageID, versionID, input, shape, by.Names); err != nil {
+				return err
+			}
+		}
 		page, err := txApp.FindRecordById(pagesCollection, pageID)
 		if err != nil {
 			return err
@@ -216,19 +203,6 @@ func restorePageHistoryVersion(
 		return nil
 	})
 	return response, err
-}
-
-func loadPageHistoryRestoreReceipt(
-	app core.App, actorID, requestID string,
-) (storedPageHistoryRestoreReceipt, error) {
-	receipt := storedPageHistoryRestoreReceipt{}
-	err := app.DB().NewQuery(`
-		SELECT [[actor_id]],[[page_id]],[[request_id]],[[request_hash]],
-			[[restored_version_id]],[[revision]]
-		FROM {{leafen_page_history_restore_receipts}}
-		WHERE [[actor_id]]={:actorId} AND [[request_id]]={:requestId}
-	`).Bind(dbx.Params{"actorId": actorID, "requestId": requestID}).One(&receipt)
-	return receipt, err
 }
 
 func restorePageHistoryDocuments(
@@ -370,7 +344,7 @@ func replacePageHistoryBlockProjections(
 			return err
 		}
 		if err := replaceProductFileBlockReference(
-			app, authorization.Workspace.WorkspaceID, pageID, projection,
+			app, authorization.Workspace.WorkspaceID, pageID, projection, recordFileWriter{ActorID: actorID},
 		); err != nil {
 			return err
 		}
@@ -421,6 +395,9 @@ func restorePageHistoryPageState(
 	state.BacklinksDisplay = normalizedPageCustomizationDisplay(&state.BacklinksDisplay)
 	state.PageCommentsDisplay = normalizedPageCustomizationDisplay(&state.PageCommentsDisplay)
 	page := authorization.Page
+	if err := leavePageHistoryGoneLook(app, page.GetString("workspace"), &state.Icon, &state.IconType, &state.Cover); err != nil {
+		return err
+	}
 	workspaceState, err := app.FindFirstRecordByData(
 		userStateCollection, "owner", authorization.Workspace.OwnerID,
 	)

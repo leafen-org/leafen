@@ -1,7 +1,7 @@
-// Help › Function list of a workbook only read, as the original's page of its
-// functions: each one's type, name, syntax and what it does, the type by the
-// original's own categories (sheetsMore.ts), found by a word of any of them.
-// They are the editor's, read of its engine (reading.tsx); null while they come.
+// Help › Function list of a workbook only read, a page of its functions: each
+// one's type, name, syntax and what it does, the type by its categories
+// (sheetsMore.ts), found by a word of any of them. They are the editor's, read
+// of its engine (reading.tsx); null while they come.
 import { useMemo, useState } from "react";
 import { CloseIcon, SearchIcon } from "@leafen/shared-web/icons";
 import { t } from "../i18n";

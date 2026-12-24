@@ -370,8 +370,8 @@
 /* Checked, its box takes the tick, 14 of its 16 (styles.css
    --checkbox-tick). */
 .todo > input[type="checkbox"]:checked {
-  background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
-  border-color: var(--accent-blue);
+  background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
+  border-color: var(--accent-blue-ground);
 }
 .todo > input[type="checkbox"]:focus-visible {
   outline: none;

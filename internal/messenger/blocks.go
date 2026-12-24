@@ -11,9 +11,9 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// blocksArg reads a message's blocks argument, Slack's JSON array of
-// blocks, checked as a message's (blockkit): given says whether the call
-// gave one, and an empty array gives "" (no blocks).
+// blocksArg reads a message's blocks argument, the Web API's JSON array of
+// blocks, checked as a message's (blockkit): given says whether the call gave
+// one, and an empty array gives "" (no blocks).
 func blocksArg(call *slackapi.Call) (blocks string, given bool, err error) {
 	return blocksOf(call.Args["blocks"])
 }
@@ -109,9 +109,9 @@ func markdownBlocks(markdown string) (blocks string, given bool, err error) {
 	return blocksOf([]any{map[string]any{"type": "markdown", "text": markdown}})
 }
 
-// attachmentsArg reads an app's attachments — Slack's older cards, with
-// their words, fields and color, or blocks of their own: given says whether
-// the call gave any, and an empty list gives "" (no cards).
+// attachmentsArg reads an app's attachments — the Web API's older cards, with
+// their words, fields and color, or blocks of their own: given says whether the
+// call gave any, and an empty list gives "" (no cards).
 func attachmentsArg(call *slackapi.Call) (cards string, has bool, err error) {
 	given := []map[string]any{}
 	if has, err = structured(call, "attachments", &given); err != nil || len(given) == 0 {

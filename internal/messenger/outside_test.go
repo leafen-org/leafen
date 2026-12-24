@@ -7,9 +7,9 @@ import (
 	"leafen.org/leafen/internal/account"
 )
 
-// TestOutside has an app installed on the server write for its person where
-// a guest reads too, as Slack's apps do once let in: nobody is asked each
-// time (the message keeps which app sent it — saidByApp).
+// TestOutside has an app installed on the server write for its person where a
+// guest reads too, once let in: nobody is asked each time (the message keeps
+// which app sent it — saidByApp).
 func TestOutside(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member, third = "admin00000000001", "member0000000002", "third00000000003"

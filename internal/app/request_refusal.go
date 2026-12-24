@@ -71,7 +71,13 @@ func refusalAt(err error, at string) error {
 	if len(reasons) > 1 {
 		reason = strings.Join(reasons, "; ")
 	}
-	return &requestRefusal{kind: refusal.kind, reason: reason, fields: fields}
+	placed := &requestRefusal{kind: refusal.kind, reason: reason, fields: fields}
+	// The page it was made on stays named (page_held_refusal.go).
+	if onPage := (refusedOnPage{}); errors.As(err, &onPage) {
+		onPage.cause = placed
+		return onPage
+	}
+	return placed
 }
 
 // refusalFields are the request's fields a refusal is about, each with why,

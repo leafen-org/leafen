@@ -1,17 +1,17 @@
 /* The editors' own colours, named once here as the rest are in styles.css, in the same sets: Leafen's, the
-   original's and the dark ones (appearance.ts picks). scripts/check-colors.mjs refuses a colour written outside a
-   palette block. */
+   office's first and the dark ones (appearance.ts picks). scripts/check-colors.mjs refuses a colour written
+   outside a palette block. */
 /* palette:start */
 :root, :root[data-palette="leafen"] {
   /* Around a Hangul file's pages, as its editor has it (rhwp-studio). */
   --studio-ground: #e0e0e0;
-  /* A sheet's cells found by ⌘F, over their words as the original's: all of them, and the one shown with its edge. */
+  /* A sheet's cells found by ⌘F, over their words: all of them, and the one shown with its edge. */
   --find-mark: rgb(110 212 140 / 0.4);
   --find-now: rgb(56 189 95 / 0.7);
   --find-now-line: #146c2e;
   /* The edge round the cells a sheet\'s version history came to, on cells white in light and dark alike. */
   --edit-edge: #0b57d0;
-  /* Under one of the drive's windows over an editor, as the original's; the editors' own have --scrim. */
+  /* Under one of the drive's windows over an editor; the editors' own have --scrim. */
   --drive-scrim: rgba(0, 0, 0, 0.6);
   /* A deck only read, played over the whole screen (readingShow.ts): the black round its slides. */
   --show-stage: #000000;
@@ -33,9 +33,9 @@
   --engine-ground: #e6e6e6;
   /* A document read: its suggested changes' colour where the file doesn't say who made one (reading-doc.css). */
   --suggested: #a8336f;
-  /* A document read: the colours the original gives the people who suggest, in turn (docxMarks.ts), the words a comment is
-     on, and the cards beside the pages — their ground, chosen, their words, the line over where they came from, a folded
-     one's round button, a face's ground and the shadow a chosen one stands on (ReadingMargin.tsx). */
+  /* A document read: the colours given to the people who suggest, in turn (docxMarks.ts), the words a comment is on, and
+     the cards beside the pages — their ground, chosen, their words, the line over where they came from, a folded one's
+     round button, a face's ground and the shadow a chosen one stands on (ReadingMargin.tsx). */
   --suggester-1: #b80672;
   --suggester-2: #9334e6;
   --suggester-3: #007780;
@@ -54,23 +54,23 @@
   --margin-face: #ffffff;
   --margin-shadow-near: rgba(0, 0, 0, 0.3);
   --margin-shadow-far: rgba(0, 0, 0, 0.15);
-  /* A home's small windows' ground, as the original's dialogs. */
+  /* A home's small windows' ground. */
   --dialog-ground: #f3f2ef;
   --dialog-field: #e8e6e1;
 }
 :root[data-palette="original"], :root[data-theme="dark"] {
   --studio-ground: #e0e0e0;
-  /* A sheet's cells found by ⌘F, over their words as the original's: all of them, and the one shown with its edge. */
+  /* A sheet's cells found by ⌘F, over their words: all of them, and the one shown with its edge. */
   --find-mark: rgb(110 212 140 / 0.4);
   --find-now: rgb(56 189 95 / 0.7);
   --find-now-line: #146c2e;
   /* The edge round the cells a sheet\'s version history came to, on cells white in light and dark alike. */
   --edit-edge: #0b57d0;
-  /* Under one of the drive's windows over an editor, as the original's; the editors' own have --scrim. */
+  /* Under one of the drive's windows over an editor; the editors' own have --scrim. */
   --drive-scrim: rgba(0, 0, 0, 0.6);
   /* A deck only read, played over the whole screen (readingShow.ts): the black round its slides. */
   --show-stage: #000000;
-  /* An editor's toolbar and its Share, as the original editors': the toolbar on the head's ground, Share tonal. */
+  /* An editor's toolbar and its Share: the toolbar on the head's ground, Share tonal. */
   --tool-strip: #f0f4f9;
   --share: #c2e7ff;
   --share-ink: #004a77;
@@ -87,9 +87,9 @@
   --name-edge: #4285f4;
   --engine-ground: #e6e6e6;
   --suggested: #a8336f;
-  /* A document read: the colours the original gives the people who suggest, in turn (docxMarks.ts), the words a comment is
-     on, and the cards beside the pages — their ground, chosen, their words, the line over where they came from, a folded
-     one's round button, a face's ground and the shadow a chosen one stands on (ReadingMargin.tsx). */
+  /* A document read: the colours given to the people who suggest, in turn (docxMarks.ts), the words a comment is on, and
+     the cards beside the pages — their ground, chosen, their words, the line over where they came from, a folded one's
+     round button, a face's ground and the shadow a chosen one stands on (ReadingMargin.tsx). */
   --suggester-1: #b80672;
   --suggester-2: #9334e6;
   --suggester-3: #007780;
@@ -109,7 +109,7 @@
   --margin-shadow-near: rgba(0, 0, 0, 0.3);
   --margin-shadow-far: rgba(0, 0, 0, 0.15);
   --dialog-ground: #e9eef6;
-  /* A field on that ground, as the original's search box and the views' pill unchosen. */
+  /* A field on that ground: the search box and the views' pill unchosen. */
   --dialog-field: #dde3ea;
 }
 :root[data-theme="dark"] {

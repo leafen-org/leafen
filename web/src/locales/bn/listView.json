@@ -1,6 +1,6 @@
 {
   "addDate": "{{name}} যোগ করুন",
-  "markComplete": "{{title}} সম্পূর্ণ হিসেবে চিহ্নিত করুন",
+  "markComplete": "{{title}} সম্পন্ন হিসেবে চিহ্নিত করুন",
   "markIncomplete": "{{title}} অসম্পূর্ণ হিসেবে চিহ্নিত করুন",
   "newPageIn": "{{dbTitle}}-এ নতুন পৃষ্ঠা",
   "openRow": "{{title}} খুলুন"

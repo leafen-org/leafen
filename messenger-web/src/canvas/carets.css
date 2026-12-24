@@ -1,0 +1,39 @@
+/* Another person writing in a canvas: their caret in their own color, with their name over it as it
+   moves and a dot once it rests, and what they chose tinted the same. */
+.m-canvas-caret {
+  position: relative;
+  margin-inline: -1px;
+  border-inline-start: 2px solid var(--their-color);
+  pointer-events: none;
+}
+.m-canvas-caret::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-start: -4px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--their-color);
+}
+.m-canvas-caret-name {
+  position: absolute;
+  inset-block-end: calc(100% - 5px);
+  inset-inline-start: -7px;
+  z-index: 1;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--their-color);
+  color: var(--m-on-accent);
+  font: 700 13px / 20px var(--m-font);
+  white-space: nowrap;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.m-canvas-caret-named .m-canvas-caret-name {
+  opacity: 1;
+}
+.m-canvas-their-pick {
+  background: color-mix(in srgb, var(--their-color) 30%, transparent);
+}

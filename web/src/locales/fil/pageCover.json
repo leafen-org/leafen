@@ -3,14 +3,14 @@
     "changeCover": "Palitan",
     "reposition": "Iposisyon muli",
     "remove": "Alisin",
-    "uploadFile": "I-upload ang file",
-    "uploading": "Nag-a-upload...",
+    "uploadFile": "Mag-upload ng file",
+    "uploading": "Ina-upload…",
     "submit": "Isumite",
     "savePosition": "I-save ang posisyon"
   },
   "tabs": {
-    "gallery": "Galeriya",
-    "upload": "Mag-upload",
+    "gallery": "Gallery",
+    "upload": "I-upload",
     "link": "Link",
     "unsplash": "Unsplash"
   },
@@ -58,7 +58,7 @@
     "photoBy": "Larawan ni"
   },
   "gallery": {
-    "colors": "Kulay at Gradient",
+    "colors": "Mga kulay at gradient",
     "landscapes": "Mga tanawin ng Leafen",
     "textures": "Mga pattern ng Leafen",
     "space": "Kalawakan ng Leafen",
@@ -95,7 +95,7 @@
     "search": "Maghanap ng larawan…",
     "select": "Piliin ang larawan ni {{author}}: {{description}}",
     "loading": "Naglo-load ng mga larawan…",
-    "applying": "Inilalapat ang pabalat…",
+    "applying": "Inilalapat ang cover…",
     "empty": "Walang natagpuang larawan. Subukan ang ibang paghahanap.",
     "error": "Hindi ma-load ang mga larawan. Subukan muli.",
     "rateLimited": "Naabot na ang limitasyon ng paghahanap ng larawan. Subukan muli mamaya.",
@@ -104,6 +104,6 @@
     "previous": "Nakaraang mga larawan"
   },
   "picker": {
-    "title": "Pabalat ng page"
+    "title": "Cover ng page"
   }
 }

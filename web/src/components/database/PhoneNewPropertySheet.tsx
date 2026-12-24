@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { PropertyType } from "@/lib/types";
 import { Search } from "@/icons/leafen";
 import { PhoneSheet, PhoneSheetGroup } from "../shell/PhoneSheet";
+import { propertyTypesInParts } from "@/lib/menuChoiceParts";
+import { menuPartTitle, type MenuPartName } from "../MenuPartTitle";
 import { BuiltInIconGlyph } from "../page/PageIcon";
 import { parseNativeIconValue } from "../page/nativeIcons";
 import type { IconPickerAnchor } from "../page/AnchoredEmojiPicker";
@@ -49,7 +51,10 @@ export function PhoneNewPropertySheet({ label, types, source, onCreate, onClose,
   const { leftOut, idDimmed } = useNewPropertyTypeRule(source, Boolean(source));
   // The types' English names (propertyTypeFound), asked for as a search is typed: it is drawn again as they come.
   useEnglishAlsoRead(Boolean(typeQuery?.trim()));
-  const shown = types.filter((type) => !leftOut.includes(type) && (!typeQuery || propertyTypeFound(type, typeQuery)));
+  // In their parts (propertyTypesInParts), each a white group; those a search finds in one, as it finds them.
+  const offered = types.filter((type) => !leftOut.includes(type));
+  const parts: { title?: MenuPartName; rows: readonly PropertyType[] }[] = typeQuery ? [{ rows: offered.filter((type) => propertyTypeFound(type, typeQuery)) }]
+    : propertyTypesInParts(offered, (type) => type);
   const chosenIcon = icon ? parseNativeIconValue(icon) : undefined;
   return (
     <PhoneSheet title={label} onClose={onClose} data={data}>
@@ -64,21 +69,23 @@ export function PhoneNewPropertySheet({ label, types, source, onCreate, onClose,
             onChange={(event) => setName(event.target.value)} data-layout-new-property-name />
         </div>
       </PhoneSheetGroup>
-      <PhoneSheetGroup label={(
-        <div className={styles.typeHeadPhone}>
+      {parts.map((part, index) => (
+      <PhoneSheetGroup key={index} label={<>
+        {index > 0 ? null : <div className={styles.typeHeadPhone}>
           <span>{t("propertyType")}</span>
           <PropertyTypeSearchToggle label={t("searchTypes")} open={typeQuery !== null}
             onClick={() => setTypeQuery((current) => current === null ? "" : null)} data={{ "data-layout-type-search-button": "" }} />
-        </div>
-      )}>
-        {typeQuery === null ? null : (
+        </div>}
+        {part.title ? menuPartTitle(part.title) : null}
+      </>}>
+        {typeQuery === null || index > 0 ? null : (
           <label className={phoneStyles.searchRow}>
             <Search size="page" aria-hidden="true" />
             <input autoFocus={fieldFocusOnOpen()} className={phoneStyles.search} value={typeQuery} placeholder={t("searchingTypes")} aria-label={t("searchTypes")}
               onChange={(event) => setTypeQuery(event.target.value)} data-layout-type-search />
           </label>
         )}
-        {shown.map((type) => {
+        {part.rows.map((type) => {
           const dimmed = idDimmed && type === "unique_id";
           return (
             <button key={type} type="button" className={`${phoneStyles.addRow} ${sheetStyles.typeRow}`} aria-disabled={dimmed || undefined}
@@ -89,7 +96,8 @@ export function PhoneNewPropertySheet({ label, types, source, onCreate, onClose,
           );
         })}
       </PhoneSheetGroup>
-      {shown.length === 0 ? <p className={phoneStyles.empty}>{t("noResults")}</p> : null}
+      ))}
+      {parts.every((part) => part.rows.length === 0) ? <p className={phoneStyles.empty}>{t("noResults")}</p> : null}
       {iconAnchor ? (
         <PropertyIconPicker anchor={iconAnchor} marker="new-property-icon-picker" onClose={() => setIconAnchor(null)}
           picker={{

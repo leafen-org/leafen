@@ -1,7 +1,6 @@
-/* The rail's More (RailTabMenus.tsx), as Slack's: 360 wide, 12 round, a tab
-   a row 56 high — a tile of the theme's ground with its icon, its name over
-   what it is for, its key at the end — and the way to choosing them along
-   its foot. */
+/* The rail's More (RailTabMenus.tsx): 360 wide, 12 round, a tab a row 56 high — a tile of the
+   theme's ground with its icon, its name over what it is for, its key at the end — and the way to
+   choosing them along its foot. */
 .m-menu.m-more-tabs {
   width: 360px;
   padding-block: 8px 0;
@@ -80,4 +79,16 @@
 .m-menu.m-conversation-menu.m-file-menu {
   width: auto;
   min-width: 200px;
+}
+/* A tab's name: a word longer than its tab goes past it at both sides, and one longer than the
+   rail itself is broken instead of cut by the window's edge. */
+.m-rail-tab > span:last-child:not(.m-rail-tab-icon) {
+  width: max-content;
+  max-width: 68px;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+/* Korean's two lines are as long as each other: "에이전트 / 및 도구". */
+.m-rail-tab:lang(ko) > span:last-child {
+  text-wrap: balance;
 }

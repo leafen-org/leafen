@@ -1,6 +1,8 @@
 import type { ImportDestination, ImportSource } from "@/components/import/ImportDialog";
 import { PAGES_PATH, routeInfoFromPath } from "@/lib/router";
 import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
+import { listInParts, type ListPart } from "../../../../shared-web/src/menuOrder";
+import { placeHere } from "../../../../shared-web/src/placeHere";
 import {
   SERVER_ADMIN_LINE,
   isServerAdminSection,
@@ -10,9 +12,9 @@ import {
   type ServerAdminSection,
 } from "@/components/serverAdmin/serverAdminModel";
 
-// The settings window holds, in its groups:
-// the account, the workspace, its features and its
-// administration, and for the server's administrators one line leading to
+// The settings window holds, in its parts (SETTINGS_PARTS), the person's own
+// sections, the workspace's and what administers it, and for the server's
+// administrators one line leading to
 // the server management page, which holds the server's own sections apart
 // (components/serverAdmin).
 
@@ -46,7 +48,8 @@ export type SettingsSection = typeof ACCOUNT_AND_WORKSPACE_SECTIONS[number] | ty
 /** Every section of the window, by the name an address may give it. */
 const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<string>([...ACCOUNT_AND_WORKSPACE_SECTIONS, SERVER_ADMIN_LINE]);
 
-export type SettingsGroupId = "account" | "workspace" | "features" | "admin" | "server";
+/** The parts of the window's list, by the names of common's menuParts. */
+export type SettingsGroupId = "me" | "team" | "workspace" | "outside" | "server";
 
 export type SettingsWindowState = {
   section: SettingsSection;
@@ -146,34 +149,42 @@ export type SettingsAccess = {
 
 export type SettingsGroup = { id: SettingsGroupId; sections: SettingsSection[] };
 
+/**
+ * The window's list, widening as what a section reaches: the person, the
+ * people they work with, the workspace, what it is joined to outside, then
+ * its security and the server.
+ */
+const SETTINGS_PARTS = [
+  { title: "me", items: ["account", "preferences", "sidebar", "notifications", "servers"] },
+  { title: "team", items: ["people", "requests", "teamspaces"] },
+  { title: "workspace", items: ["general", "emoji", "public-pages", "verified-pages", "usage", "analytics"] },
+  { title: "outside", items: ["connections", "integrations", "import", "developer"] },
+  { title: "server", items: ["sharing-security", "identity", "enterprise", "organization", SERVER_ADMIN_LINE] },
+] as const satisfies readonly ListPart<SettingsSection, SettingsGroupId>[];
+
+// A section added to the window is given its part here first: one left out doesn't compile.
+type AllPlaced<Left extends never> = Left;
+export type EverySettingsSectionPlaced = AllPlaced<Exclude<typeof ACCOUNT_AND_WORKSPACE_SECTIONS[number], typeof SETTINGS_PARTS[number]["items"][number]>>;
+
+/** The parts of the window's list with the sections the person may see. */
 export function settingsGroups(access: SettingsAccess): SettingsGroup[] {
-  const groups: SettingsGroup[] = [{
-    id: "account",
-    sections: ["account", "preferences", "notifications", "servers"],
-  }];
+  return listInParts<SettingsSection, SettingsSection, SettingsGroupId>(SETTINGS_PARTS, sectionsShown(access), (section) => section)
+    .flatMap(({ title, rows }) => title ? [{ id: title, sections: rows }] : []);
+}
+
+function sectionsShown(access: SettingsAccess): SettingsSection[] {
+  const sections: SettingsSection[] = ["account", "preferences", "notifications", "servers"];
   if (access.workspace && access.guest) {
-    groups.push({ id: "workspace", sections: ["general", ...(access.canUseImports ? ["import" as const] : [])] });
-    groups.push({ id: "features", sections: ["connections"] });
+    sections.push("general", ...(access.canUseImports ? ["import" as const] : []), "connections");
   } else if (access.workspace) {
-    groups.push({
-      id: "workspace",
-      sections: [
-        // In this order: 일반 · 사람 · 사이드바 · 애널리틱스 · 가져오기; its usage is Leafen's own.
-        // 요청 moved here from "사용 권한 및 청구", after 일반. A member's is 일반 · 사람 · 가져오기,
-        // with no 요청 or 애널리틱스.
-        "general",
-        ...(access.touchList || !access.canManage ? [] : ["requests" as const]),
-        "people",
-        ...(access.canManage ? ["sidebar" as const, "analytics" as const] : []),
-        ...(access.canUseImports ? ["import" as const] : []),
-        ...(access.canManage ? ["usage" as const] : []),
-      ],
-    });
-    const emoji = access.touchList ? [] : ["emoji" as const];
-    groups.push({ id: "features", sections: access.restricted
-      ? ["connections", "verified-pages", "public-pages", ...emoji]
-      : ["integrations", "connections", "verified-pages", "public-pages", ...emoji, "developer"] });
-    const admin: SettingsSection[] = [
+    // 요청 and 애널리틱스 are no member's.
+    sections.push(
+      "general", ...(access.touchList || !access.canManage ? [] : ["requests" as const]), "people",
+      ...(access.canManage ? ["sidebar" as const, "analytics" as const] : []),
+      ...(access.canUseImports ? ["import" as const] : []),
+      ...(access.canManage ? ["usage" as const] : []),
+      ...(access.restricted ? [] : ["integrations" as const]), "connections", "verified-pages", "public-pages",
+      ...(access.touchList ? [] : ["emoji" as const]), ...(access.restricted ? [] : ["developer" as const]),
       ...(access.canManage ? ["teamspaces" as const] : []),
       // Each admin role shows only the settings it covers.
       ...(access.canViewEnterprise ? [
@@ -182,15 +193,15 @@ export function settingsGroups(access: SettingsAccess): SettingsGroup[] {
         "enterprise" as const,
       ] : []),
       ...(access.canReadOrganization ? ["organization" as const] : []),
-    ];
-    if (admin.length > 0) groups.push({ id: "admin", sections: admin });
+    );
+  } else if (!access.workspacePending) {
+    // Their agents, and the outside services that are theirs, in no workspace (WorkspaceAIConnections, OwnConnectionsSection).
+    sections.push("connections", "integrations");
   }
   // The server management page's line, for one who sees a part of the page;
   // its sections are the page's alone.
-  if (serverAdminSections({ administrator: access.administrator }).length > 0) {
-    groups.push({ id: "server", sections: [SERVER_ADMIN_LINE] });
-  }
-  return groups;
+  if (serverAdminSections({ administrator: access.administrator }).length > 0) sections.push(SERVER_ADMIN_LINE);
+  return sections;
 }
 
 const ACCOUNT_SECTIONS: readonly SettingsSection[] = ["account", "preferences", "notifications", "servers"];
@@ -206,6 +217,8 @@ const ACCOUNT_SECTIONS: readonly SettingsSection[] = ["account", "preferences", 
 export function visibleSettingsSection(section: SettingsSection, access: SettingsAccess): SettingsSection {
   if (section === "requests" && access.touchList && access.canManage) return visibleSettingsSection("people", access);
   if (settingsGroups(access).some((group) => group.sections.includes(section))) return section;
+  // What a notice to a guest opens, of theirs alone (OwnConnectionsSection).
+  if (section === "integrations" && access.workspace && access.guest) return section;
   const workspaceSection = !ACCOUNT_SECTIONS.includes(section) && !isServerAdminSection(section);
   const pending = (access.workspacePending === true && workspaceSection)
     || (access.workspace && (
@@ -326,13 +339,8 @@ function settingsPart(params: URLSearchParams): Pick<SettingsWindowState, "part"
 // browser it is the service chooser, which has no page under a window
 // (lib/pagesEntrance.ts).
 function returnAddress(candidate: string | null): string {
-  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) return PAGES_PATH;
-  try {
-    const url = new URL(candidate, window.location.origin);
-    const kind = routeInfoFromPath(url.pathname).kind;
-    if (url.origin !== window.location.origin || kind === "account" || kind === "settings") return PAGES_PATH;
-    return `${url.pathname === "/" ? PAGES_PATH : url.pathname}${url.search}${url.hash}`;
-  } catch {
-    return PAGES_PATH;
-  }
+  const place = placeHere(candidate);
+  const kind = place && routeInfoFromPath(place.pathname).kind;
+  if (!place || kind === "account" || kind === "settings") return PAGES_PATH;
+  return `${place.pathname === "/" ? PAGES_PATH : place.pathname}${place.search}${place.hash}`;
 }

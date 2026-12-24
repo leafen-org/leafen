@@ -141,10 +141,9 @@ func advanceDatabaseQueryJobTurn(
 		if err != nil {
 			return databaseQueryTurn{}, err
 		}
-		cursor = databaseQueryCursorState{
-			Version: 1, Kind: "databaseQuery", JobID: job.ID,
-			PrincipalID: principalID, PageID: pageID, QueryHash: queryHash,
-			Phase: "build", Progress: job.Scanned, RowID: cursor.RowID,
+		job.hiddenRows, job.mentions = hiddenRows, scope.mentions
+		if cursor, err = databaseQueryJobCursor(app, job, cursor, canonical, contexts); err != nil {
+			return databaseQueryTurn{}, err
 		}
 	} else {
 		job, err = loadDatabaseQueryJob(app, cursor)
@@ -152,8 +151,7 @@ func advanceDatabaseQueryJobTurn(
 			return databaseQueryTurn{}, err
 		}
 	}
-	job.hiddenRows = hiddenRows
-	job.mentions = scope.mentions
+	job.hiddenRows, job.mentions = hiddenRows, scope.mentions
 	if job.State == databaseQueryStatePending {
 		sourceRevision, err := contexts.jobRevision(app, job)
 		if err != nil {
@@ -185,7 +183,7 @@ func advanceDatabaseQuery(
 			return databaseQueryResponse{}, 0, errors.New(errorCodeDatabaseQueryCursorInvalid)
 		}
 		if cursor.Progress < job.Scanned {
-			cursor.Phase, cursor.Progress, cursor.SortKey = "build", job.Scanned, ""
+			cursor.Phase, cursor.Progress = "build", job.Scanned
 			next, err := encodeDatabaseQueryCursor(cursor)
 			if err != nil {
 				return databaseQueryResponse{}, 0, err
@@ -334,9 +332,8 @@ func readyDatabaseQueryResponse(
 	input databaseQueryRequest,
 ) (databaseQueryResponse, int, error) {
 	// A building query's cursor names a row only when the query was answered
-	// directly before: its results go on after the last row it gave.
-	afterRowID := cursor.RowID
-	rows, rowID, hasMore, err := loadDatabaseQueryResultRows(app, job.ID, afterRowID, input.Limit)
+	// without its job before: its results go on after the last row it gave.
+	rows, rowID, hasMore, err := loadDatabaseQueryResultRows(app, job.ID, cursor, input.Limit)
 	if err != nil {
 		return databaseQueryResponse{}, 0, err
 	}
@@ -348,8 +345,7 @@ func readyDatabaseQueryResponse(
 	if hasMore {
 		// The cursor names the page's last row, not its sort key: a key is
 		// as long as the text it sorts by.
-		cursor.Phase, cursor.SortKey, cursor.RowID = "result", "", rowID
-		next, err := encodeDatabaseQueryCursor(cursor)
+		next, err := encodeDatabaseQueryCursor(cursor.inResults(rowID))
 		if err != nil {
 			return databaseQueryResponse{}, 0, err
 		}
@@ -419,7 +415,7 @@ func pendingDatabaseQueryResponse(
 	job storedDatabaseQueryJob,
 	cursor databaseQueryCursorState,
 ) (databaseQueryResponse, int, error) {
-	cursor.Phase, cursor.Progress, cursor.SortKey = "build", job.Scanned, ""
+	cursor.Phase, cursor.Progress = "build", job.Scanned
 	next, err := encodeDatabaseQueryCursor(cursor)
 	if err != nil {
 		return databaseQueryResponse{}, 0, err

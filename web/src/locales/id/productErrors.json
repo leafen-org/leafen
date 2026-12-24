@@ -84,34 +84,34 @@
     },
     "administratorBackup": {
       "cancel": {
-        "operation": "Batalkan cadangan server",
-        "deniedEffect": "Pembatalan cadangan tidak terkonfirmasi.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah cadangan telah dibatalkan.",
-        "stateCheckAction": "Periksa status cadangan saat ini sebelum membatalkan lagi."
+        "operation": "Batalkan pencadangan server",
+        "deniedEffect": "Pembatalan pencadangan tidak terkonfirmasi.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah pencadangan telah dibatalkan.",
+        "stateCheckAction": "Periksa status pencadangan saat ini sebelum membatalkan lagi."
       },
       "create": {
         "operation": "Buat cadangan server",
         "deniedEffect": "Cadangan baru tidak terkonfirmasi.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah permintaan cadangan telah diterima.",
-        "stateCheckAction": "Periksa cadangan saat ini sebelum mengirim permintaan lain."
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah permintaan pencadangan telah diterima.",
+        "stateCheckAction": "Periksa pencadangan saat ini sebelum mengirim permintaan lain."
       },
       "download": {
         "operation": "Unduh cadangan server",
         "deniedEffect": "Tidak ada file cadangan terverifikasi yang diunduh.",
         "uncertainEffect": "Leafen tidak dapat memverifikasi atau melakukan streaming file cadangan.",
-        "stateCheckAction": "Periksa status cadangan yang telah selesai sebelum mengunduh lagi."
+        "stateCheckAction": "Periksa status pencadangan yang telah selesai sebelum mengunduh lagi."
       },
       "retry": {
-        "operation": "Coba lagi cadangan server",
-        "deniedEffect": "Cadangan yang gagal tidak dimulai ulang.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah cadangan dimulai ulang.",
-        "stateCheckAction": "Periksa status cadangan saat ini sebelum mencoba lagi."
+        "operation": "Coba lagi pencadangan server",
+        "deniedEffect": "Pencadangan yang gagal tidak dimulai ulang.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah pencadangan dimulai ulang.",
+        "stateCheckAction": "Periksa status pencadangan saat ini sebelum mencoba lagi."
       },
       "status": {
-        "operation": "Muat status cadangan server",
-        "deniedEffect": "Status cadangan tidak dimuat; status cadangan yang tersimpan tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi status cadangan saat ini.",
-        "stateCheckAction": "Muat ulang status cadangan sebelum melakukan tindakan lain."
+        "operation": "Muat status pencadangan server",
+        "deniedEffect": "Status pencadangan tidak dimuat; status yang tersimpan tidak diubah.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi status pencadangan saat ini.",
+        "stateCheckAction": "Muat ulang status pencadangan sebelum melakukan tindakan lain."
       }
     },
     "administratorReport": {
@@ -130,10 +130,10 @@
     },
     "administratorScheduledBackup": {
       "read": {
-        "operation": "Muat jadwal cadangan",
-        "deniedEffect": "Jadwal cadangan tidak dimuat; pengaturan tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi jadwal cadangan saat ini.",
-        "stateCheckAction": "Muat ulang jadwal cadangan sebelum mengubahnya."
+        "operation": "Muat jadwal pencadangan",
+        "deniedEffect": "Jadwal pencadangan tidak dimuat; tidak ada pengaturan yang diubah.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi jadwal pencadangan saat ini.",
+        "stateCheckAction": "Muat ulang jadwal pencadangan sebelum mengubahnya."
       },
       "restore": {
         "operation": "Pulihkan server dari cadangan",
@@ -341,9 +341,9 @@
     "notionAdmin": {
       "clipboard": {
         "operation": "Salin token API organisasi",
-        "deniedEffect": "Token tidak terkonfirmasi di clipboard; token itu sendiri tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah penulisan ke clipboard selesai.",
-        "stateCheckAction": "Periksa clipboard sebelum menyalin token lagi."
+        "deniedEffect": "Token tidak terkonfirmasi di papan klip; token itu sendiri tidak diubah.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah penulisan ke papan klip selesai.",
+        "stateCheckAction": "Periksa papan klip sebelum menyalin token lagi."
       },
       "create": {
         "operation": "Buat token API organisasi",
@@ -388,21 +388,21 @@
     },
     "pageAnalytics": {
       "analyticsRead": {
-        "operation": "Muat analitika halaman",
-        "deniedEffect": "Analitika tidak dimuat, dan data halaman tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi analitika saat ini.",
-        "stateCheckAction": "Muat ulang analitika sebelum menarik kesimpulan."
+        "operation": "Muat analitik halaman",
+        "deniedEffect": "Analitik tidak dimuat, dan data halaman tidak diubah.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi analitik saat ini.",
+        "stateCheckAction": "Muat ulang analitik sebelum menarik kesimpulan."
       },
       "policyUpdate": {
-        "operation": "Simpan kebijakan analitika",
-        "deniedEffect": "Kebijakan analitika baru tidak diterima.",
+        "operation": "Simpan kebijakan analitik",
+        "deniedEffect": "Kebijakan analitik baru tidak diterima.",
         "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah kebijakan telah disimpan.",
         "stateCheckAction": "Muat ulang kebijakan dan bandingkan sebelum mencoba lagi."
       },
       "preferencesRead": {
-        "operation": "Muat preferensi analitika",
-        "deniedEffect": "Preferensi analitika tidak dimuat, dan pengaturan yang tersimpan tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengonfirmasi preferensi analitika saat ini.",
+        "operation": "Muat preferensi analitik",
+        "deniedEffect": "Preferensi analitik tidak dimuat, dan pengaturan yang tersimpan tidak diubah.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi preferensi analitik saat ini.",
         "stateCheckAction": "Muat ulang preferensi sebelum mengeditnya."
       },
       "preferencesUpdate": {
@@ -440,7 +440,7 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Cari situs publik",
+        "operation": "Cari di situs publik",
         "deniedEffect": "Hasil pencarian tidak dimuat, dan konten yang dipublikasikan tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengonfirmasi hasil pencarian saat ini.",
         "stateCheckAction": "Periksa status situs sebelum mencari lagi."
@@ -526,7 +526,7 @@
         "stateCheckAction": "Muat ulang daftar ruang kerja dan periksa apakah ada ruang kerja baru sebelum mencoba lagi."
       },
       "delete": {
-        "operation": "Hapus ruang kerja secara permanen",
+        "operation": "Hapus permanen ruang kerja",
         "deniedEffect": "Penghapusan tidak diterima; ruang kerja dan data yang ada tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat memastikan apakah ruang kerja telah dihapus.",
         "stateCheckAction": "Muat ulang daftar ruang kerja sebelum mencoba lagi."
@@ -619,9 +619,9 @@
       },
       "status": {
         "operation": "Muat status impor",
-        "deniedEffect": "Status impor terbaru tidak dimuat; tugas impor tidak diubah.",
+        "deniedEffect": "Status impor terbaru tidak dimuat; pekerjaan impor tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengonfirmasi status impor saat ini.",
-        "stateCheckAction": "Buka kembali dialog impor untuk terhubung kembali ke tugas yang tersimpan sebelum melakukan tindakan lain."
+        "stateCheckAction": "Buka kembali dialog impor untuk terhubung kembali ke pekerjaan yang tersimpan sebelum melakukan tindakan lain."
       }
     },
     "accountPasskeys": {
@@ -662,14 +662,14 @@
       "save": {
         "operation": "Tambahkan, ganti, hapus, atau periksa file lisensi",
         "deniedEffect": "File lisensi tetap seperti semula.",
-        "uncertainEffect": "Leafen tidak dapat memastikan apakah perubahan sudah disimpan.",
+        "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah perubahan telah disimpan.",
         "stateCheckAction": "Muat ulang lisensi untuk melihat file yang berlaku sebelum mencoba lagi."
       }
     }
   },
   "correctable": {
     "currentPassword": "Kata sandi saat ini salah.",
-    "currentPasswordNext": "Jika Anda lupa, keluar dan setel ulang kata sandi dari halaman login.",
+    "currentPasswordNext": "Jika Anda lupa, keluar lalu reset kata sandi dari halaman login.",
     "code": "Kode salah atau sudah digunakan.",
     "codeNext": "Masukkan kode yang ditampilkan aplikasi autentikator Anda saat ini.",
     "twoStepUnreadable": "Server ini tidak dapat memeriksa kode 2 langkah saat ini: kunci pengaturannya hilang atau bukan kunci yang dipakai saat kode itu disimpan.",
@@ -685,13 +685,15 @@
     "deviceCode": "Kodenya salah, sudah digunakan, kedaluwarsa, atau jendela yang menampilkannya sudah ditutup.",
     "deviceCodeNext": "Dapatkan kode baru dan masukkan lagi.",
     "setupCode": "Kode penyiapan salah.",
-    "setupCodeNext": "Buka lagi tautan penyiapan yang dicetak server, atau ketik kode yang dipakai saat server dijalankan.",
+    "setupCodeNext": "Buka lagi tautan penyiapan yang ditampilkan server, atau ketik kode yang dipakai saat server dijalankan.",
     "setupCodeMissing": "Masukkan kode penyiapan.",
-    "setupCodeMissingNext": "Membuka tautan penyiapan yang dicetak server akan mengisinya; kode yang dipakai saat server dijalankan juga bisa.",
+    "setupCodeMissingNext": "Membuka tautan penyiapan yang ditampilkan server akan mengisinya; kode yang dipakai saat server dijalankan juga bisa.",
     "sessionCapacity": "Akun ini telah mencapai batas perangkatnya.",
-    "sessionCapacityNext": "Keluar dari perangkat yang tidak lagi Anda gunakan di Pengaturan → Akun → Perangkat, lalu coba lagi.",
-    "signInEnded": "Permintaan login ini telah berakhir: waktu habis atau kode salah terlalu banyak kali.",
+    "sessionCapacityNext": "Di perangkat tempat akun ini masih masuk, buka Pengaturan → Akun → Perangkat dan keluarkan perangkat yang tidak lagi Anda gunakan, lalu coba lagi.",
+    "signInEnded": "Permintaan login ini telah berakhir: waktunya habis atau kode yang salah terlalu sering dimasukkan.",
     "signInEndedNext": "Masuk lagi dengan email dan kata sandi Anda.",
+    "loginEnded": "Proses masuk tidak selesai: terlalu lama, atau sudah digunakan.",
+    "loginEndedNext": "Masuk lagi dari awal.",
     "emailNotVerified": "Email akun ini belum dikonfirmasi.",
     "emailNotVerifiedNext": "Buka tautan di email yang Anda terima saat mendaftar, lalu masuk.",
     "registrationFailed": "Akun tidak dapat dibuat.",
@@ -701,7 +703,7 @@
     "reference": "Referensi"
   },
   "meanings": {
-    "addressNotLeafen": "Alamat ini tidak menjangkau Leafen saat ini: ada hal lain yang menjawab menggantikannya.",
+    "addressNotLeafen": "Alamat ini sekarang tidak menjangkau Leafen: ada layanan lain yang menjawab di tempatnya.",
     "temporaryAddressAskNew": "Ini alamat sementara yang berubah setiap kali Leafen dimulai ulang. Masukkan alamat baru dari administrator di bilah atas untuk melanjutkan di sana.",
     "askLeafenAddressNow": "Periksa alamatnya, atau jika alamat Leafen berubah, masukkan alamat baru di bilah atas untuk melanjutkan di sana.",
     "safeRetryAtLeafenAddress": "Tidak ada yang sampai ke Leafen, jadi aman untuk melakukannya lagi di alamat Leafen.",
@@ -729,7 +731,7 @@
     "askOrganizationAdministratorToAllow": "Minta administrator organisasi atau pemilik ruang tim untuk mengizinkannya.",
     "askServerAdministratorCheckEmailDelivery": "Minta administrator server untuk memeriksa pengiriman email, lalu coba lagi.",
     "backupArtifactNotCompleteYet": "File cadangan belum lengkap.",
-    "backupStateNoLongerPermitsControl": "Status cadangan saat ini tidak lagi mengizinkan tindakan tersebut.",
+    "backupStateNoLongerPermitsControl": "Status pencadangan saat ini tidak lagi mengizinkan tindakan tersebut.",
     "causeCouldNotDetermined": "Penyebab tidak dapat ditentukan.",
     "changeSaveReceiptAndSynchronizationState": "Perubahan tidak disimpan, dan konten halaman tidak berubah.",
     "checkCurrentBackupBeforeRetrying": "Periksa cadangan saat ini sebelum mencoba lagi.",
@@ -737,7 +739,7 @@
     "checkCurrentListBeforeTryingDifferent": "Periksa daftar saat ini sebelum mencoba item lain.",
     "checkCurrentServerSettingsBeforeTrying": "Periksa pengaturan server saat ini sebelum mencoba lagi.",
     "checkCurrentServerSetupStateBefore": "Periksa status penyiapan server saat ini sebelum mencoba lagi.",
-    "checkCurrentStateAndUseNew": "Periksa status saat ini, dan mulai cadangan baru hanya jika Anda memerlukannya.",
+    "checkCurrentStateAndUseNew": "Periksa status saat ini, dan mulai pencadangan baru hanya jika Anda memerlukannya.",
     "checkEmailAndPassword": "Periksa email dan kata sandi.",
     "checkServerSecretStorageThenSave": "Periksa penyimpanan rahasia server, lalu simpan pengaturan yang sama lagi.",
     "checkServerStateThenLoadSettings": "Periksa status server, lalu muat ulang pengaturan.",
@@ -768,8 +770,8 @@
     "jobSArchiveNotPublishedAnd": "Arsip pekerjaan ini tidak dibuat, dan ruang kerja sumber tidak diubah.",
     "keepDiagnosticReferenceAndAskServer": "Simpan referensi diagnostik dan minta administrator server memperbaiki penyimpanan server.",
     "lastConfirmedSavedStateRestoredSo": "Status tersimpan terakhir yang telah dikonfirmasi telah dipulihkan, sehingga aman untuk mencoba lagi perubahan yang sama.",
-    "loadCurrentReportAndUseNew": "Muat laporan saat ini, lalu muat ulang lagi.",
-    "loadCurrentReportBeforeRefreshingAgain": "Muat laporan saat ini sebelum memuat ulang lagi.",
+    "loadCurrentReportAndUseNew": "Muat laporan saat ini, lalu segarkan lagi.",
+    "loadCurrentReportBeforeRefreshingAgain": "Muat laporan saat ini sebelum menyegarkan lagi.",
     "loadCurrentReportBeforeTryingAgain": "Muat laporan saat ini sebelum mencoba lagi.",
     "newerOrIncompatibleStatePreventedOperation": "Status yang lebih baru atau tidak kompatibel mencegah operasi ini.",
     "noNewArchivePublishedAndSource": "Tidak ada arsip baru yang dibuat, dan ruang kerja sumber serta arsip sebelumnya tidak berubah.",
@@ -783,6 +785,9 @@
     "serverDiskAlmostFull": "Disk server hampir penuh.",
     "askServerAdministratorToFreeSpace": "Minta administrator server mengosongkan ruang; layanan berfungsi lagi setelah ada ruang.",
     "safeRetryOnceServerHasRoom": "Anda dapat mencoba hal yang sama lagi dengan aman setelah server memiliki ruang.",
+    "serverStoppedInThisStep": "Server berhenti tiga kali di tengah langkah ini, kemungkinan besar karena kekurangan memori.",
+    "askServerAdministratorForMoreMemory": "Minta administrator server menambah memorinya; langkah ini akan berhasil setelah memori server bertambah.",
+    "safeRetryOnceServerHasMoreMemory": "Aman untuk mencoba hal yang sama lagi setelah memori server bertambah.",
     "serverDiskTooSmall": "Disk server terlalu kecil untuk menyimpan ini.",
     "askServerAdministratorForLargerDisk": "Minta disk yang lebih besar kepada administrator server.",
     "freeServerDiskOrMoveDataFolder": "Kosongkan ruang di disk server, atau pindahkan folder data ke disk yang lebih besar; server berfungsi lagi setelah ada ruang.",
@@ -795,16 +800,16 @@
     "connectStoredFilesDisk": "Hubungkan kembali disk (penyimpanan di folder data server); semuanya berfungsi lagi setelah terhubung kembali.",
     "readDoesNotChangeSavedData": "Pembacaan ini tidak mengubah data yang tersimpan, sehingga aman untuk mencoba lagi.",
     "reloadCurrentBackupBeforeChoosingAnother": "Muat ulang cadangan saat ini sebelum memilih tindakan lain.",
-    "reloadCurrentBackupStateBeforeContinuing": "Muat ulang status cadangan saat ini sebelum melanjutkan.",
+    "reloadCurrentBackupStateBeforeContinuing": "Muat ulang status pencadangan saat ini sebelum melanjutkan.",
     "reloadCurrentStateBeforeDecidingWhether": "Muat ulang status saat ini sebelum memutuskan apakah akan mencoba lagi.",
     "reloadSignInPageAndStart": "Muat ulang halaman login dan masuk lagi.",
     "removeUnneededFilesOrAskOrganization": "Hapus file yang tidak diperlukan atau minta administrator penagihan organisasi menaikkan batas.",
     "reportChangedAfterScreenLoaded": "Laporan berubah setelah layar ini dimuat.",
     "requestIdentifierBelongsDifferentOperation": "Permintaan ini sudah digunakan untuk tindakan lain.",
-    "requestIdentifierBelongsDifferentReportRefresh": "Permintaan ini sudah digunakan untuk memuat ulang laporan lain.",
+    "requestIdentifierBelongsDifferentReportRefresh": "Permintaan ini sudah digunakan untuk penyegaran laporan lain.",
     "requestedItemNoLongerExistsOr": "Item yang diminta tidak ada lagi atau tidak terlihat oleh akun ini.",
     "retryExportAfterOtherServerOperation": "Coba ekspor ini lagi setelah operasi server lain selesai.",
-    "retryExportJobAfterServerStorage": "Coba lagi tugas ekspor ini setelah penyimpanan server pulih.",
+    "retryExportJobAfterServerStorage": "Coba lagi pekerjaan ekspor ini setelah penyimpanan server pulih.",
     "retryOnlyAfterAccountOrPermission": "Coba lagi hanya setelah akun atau izin berubah.",
     "retryOnlyAfterOrganizationSettingChanges": "Coba lagi hanya setelah pengaturan itu berubah.",
     "retrySameContentChangeAfterOther": "Coba lagi perubahan konten yang sama setelah operasi server lain selesai.",
@@ -812,7 +817,7 @@
     "retrySameContentChangeNow": "Coba lagi perubahan konten yang sama sekarang.",
     "changeTooLargeForOneChange": "Terlalu besar untuk diubah sekaligus. Satu perubahan dapat memuat hingga 64 MB, termasuk teks.",
     "pageKeepsWhatItHadBefore": "Halaman tetap seperti sebelum perubahan.",
-    "makeTheChangeInParts": "Lakukan dalam beberapa bagian: hapus dulu blok di dalam tombol geser atau bagian besar satu per satu, lalu tempel teks panjang dalam beberapa bagian.",
+    "makeTheChangeInParts": "Lakukan dalam beberapa bagian: hapus dulu blok di dalam lipatan atau bagian yang besar sedikit demi sedikit, dan tempel teks panjang dalam beberapa bagian.",
     "sameSizeIsRefusedAgain": "Ukuran yang sama akan ditolak lagi; setelah dibagi, aman untuk mencoba lagi.",
     "linkCannotBeKeptHere": "Perubahan ini menautkan halaman atau blok yang tidak dapat ditautkan di sini.",
     "chooseAnotherPageOrRefresh": "Pilih halaman lain, atau muat ulang halaman dan coba lagi.",
@@ -857,7 +862,7 @@
     "serverDataMovedElsewhere": "Data server ini dipindahkan ke server lain.",
     "doItOnNewServer": "Lakukan di server baru.",
     "serverDataMovedNoRetry": "Mencoba lagi di sini tidak akan menyimpannya.",
-    "serverIsStandby": "Server ini adalah server cadangan: ia mengikuti server utama dan tidak menerima perubahan sendiri.",
+    "serverIsStandby": "Server ini adalah server siaga: server ini mengikuti server utamanya dan tidak menerima perubahan sendiri.",
     "doItOnPrimary": "Lakukan di server utama.",
     "sameRequestIdentityCanRetriedSafely": "Permintaan yang sama dapat dicoba lagi dengan aman setelah menunggu sebentar.",
     "saveSameDlpPolicyAgainAfter": "Simpan lagi kebijakan DLP yang sama setelah penyimpanan server pulih.",
@@ -867,7 +872,7 @@
     "serverCouldNotCompleteAdministratorSettings": "Server tidak dapat menyelesaikan penyimpanan pengaturan administrator.",
     "serverCouldNotCompleteAdministratorSetup": "Server tidak dapat menyelesaikan permintaan penyiapan administrator.",
     "serverCouldNotCompleteBackupLifecycle": "Server tidak dapat menyelesaikan pencadangan.",
-    "serverCouldNotLoadBackupState": "Server tidak dapat memuat status cadangan tersebut.",
+    "serverCouldNotLoadBackupState": "Server tidak dapat memuat status pencadangan tersebut.",
     "serverCouldNotProtectAdministratorSecret": "Server tidak dapat melindungi nilai rahasia administrator.",
     "serverCouldNotReadAdministratorState": "Server tidak dapat membaca status administrator.",
     "serverCouldNotReadOneExact": "Server tidak dapat membaca snapshot laporan yang konsisten.",
@@ -890,7 +895,7 @@
     "submittedInformationDidNotMeetOperation": "Informasi yang dikirim tidak memenuhi persyaratan operasi.",
     "tooManyRequestsLimited": "Terlalu banyak permintaan dibuat, sehingga operasi ini dibatasi.",
     "tooManyRequestsMadeSoOperation": "Terlalu banyak permintaan dibuat, sehingga operasi ini dibatasi untuk sementara.",
-    "tooManyWrongProofs": "Konfirmasi bahwa ini Anda salah terlalu banyak kali, jadi untuk sementara dijeda.",
+    "tooManyWrongProofs": "Upaya mengonfirmasi bahwa ini Anda terlalu sering gagal, jadi dijeda untuk sementara.",
     "tryAgainAfterServerStorageRecovers": "Coba lagi setelah penyimpanan server pulih.",
     "tryAgainInHours_other": "Coba lagi dalam sekitar {{count}} jam.",
     "tryAgainInMinutes_other": "Coba lagi dalam sekitar {{count}} menit.",
@@ -924,11 +929,11 @@
     "signInEndedForThisApp": "Login di aplikasi ini sudah kedaluwarsa atau diakhiri.",
     "signInAgainToContinue": "Masuk lagi untuk melanjutkan.",
     "retryAfterSigningInAgain": "Coba lagi setelah masuk lagi.",
-    "serverRestoredSinceDeviceCopies": "Data server ini berubah, dan salinan di perangkat ini berasal dari sebelumnya.",
+    "serverRestoredSinceDeviceCopies": "Data server ini berubah, dan salinan di perangkat ini berasal dari sebelum perubahan itu.",
     "changeKeptOnThisDeviceOnly": "Perubahan tidak disimpan di server; hanya ada di perangkat ini.",
     "takeServerContentAnew": "Pilih “Muat ulang dari server” untuk mendapatkan konten server saat ini.",
     "retryAfterTakingContentAnew": "Coba lagi setelah memuat ulang dari server.",
-    "propertyUsedByViewOrDependency": "Properti ini tidak dapat diubah sekarang: properti ini adalah judul, atau ada di Properti yang dihapus.",
+    "propertyUsedByViewOrDependency": "Properti ini tidak dapat diubah sekarang: properti ini adalah judul, atau ada di Properti terhapus.",
     "changeWhatUsesPropertyFirst": "Muat ulang halaman untuk melihat properti seperti sekarang.",
     "retryAfterChangingWhatUsesProperty": "Pulihkan properti yang dihapus terlebih dahulu untuk mengubahnya.",
     "workspaceAlreadyHasContentForArchive": "Ruang kerja ini sudah memiliki konten, jadi arsip Leafen tidak dapat dimasukkan ke dalamnya.",
@@ -952,12 +957,15 @@
     "tryAgainOnceRestored": "Mencoba lagi tidak akan berhasil sampai halaman dipulihkan.",
     "databaseItemInTrashCantChange": "Item database di Tempat Sampah tidak dapat diubah sampai dipulihkan.",
     "restoreDatabaseItemThenTryAgain": "Pulihkan item dari Tempat Sampah, lalu coba lagi.",
-    "lockChangedSince": "Sementara itu, halaman dikunci atau dibuka kuncinya di tempat lain, sehingga perubahan kunci di sini tidak diterapkan.",
-    "archiveChangedSince": "Sementara itu, halaman diarsipkan atau dibatalkan pengarsipannya di tempat lain, sehingga perubahan di sini tidak diterapkan.",
-    "placeChangedSince": "Sementara itu, halaman dipindahkan ke tempat lain, sehingga pemindahan di sini tidak diterapkan.",
-    "trashChangedSince": "Sementara itu, halaman dipindahkan ke Tempat Sampah atau dipulihkan di tempat lain, sehingga perubahan di sini tidak diterapkan.",
-    "viewChangedSince": "Sementara itu, tampilan ini dihapus atau pengaturan yang sama diubah di tempat lain, sehingga perubahan di sini tidak diterapkan.",
-    "databaseItemGoneSince": "Sementara itu, item database ini dihapus permanen di tempat lain atau ditutup untuk Anda, sehingga perubahan di sini tidak diterapkan.",
+    "lockChangedSince": "Halaman sudah dikunci atau dibuka kuncinya di tempat lain, sehingga perubahan kunci di sini tidak diterapkan.",
+    "archiveChangedSince": "Halaman sudah diarsipkan atau dibatalkan pengarsipannya di tempat lain, sehingga perubahan di sini tidak diterapkan.",
+    "placeChangedSince": "Halaman sudah dipindahkan ke tempat lain, sehingga pemindahan di sini tidak diterapkan.",
+    "trashChangedSince": "Halaman sudah dipindahkan ke Tempat Sampah atau dipulihkan di tempat lain, sehingga perubahan di sini tidak diterapkan.",
+    "viewChangedSince": "Tampilan ini sudah dihapus atau pengaturan yang sama sudah diubah di tempat lain, sehingga perubahan di sini tidak diterapkan.",
+    "databaseItemGoneSince": "Item database ini sudah dihapus permanen di tempat lain atau tidak lagi dapat Anda akses, sehingga perubahan di sini tidak diterapkan.",
+    "blockKindKept": "Blok yang ditampilkan oleh salinan tersinkron, atau yang berisi file atau database, akan kehilangan isi itu jika diubah menjadi jenis blok lain, jadi blok ini dibiarkan apa adanya.",
+    "addBlockBelowInstead": "Jika Anda memerlukan teks di sana, tambahkan blok baru di bawahnya.",
+    "sameTurnIsRefusedAgain": "Mencoba lagi pada blok yang sama tidak akan mengubah hasilnya.",
     "changeAgainAsItStands": "Periksa keadaan saat ini, lalu ubah lagi jika Anda masih ingin melakukannya.",
     "tryAgainAsItStands": "Aman untuk mengubahnya lagi dari keadaan saat ini.",
     "tryAgainOnceDatabaseItemRestored": "Mencoba lagi tidak akan berhasil sampai item dipulihkan.",

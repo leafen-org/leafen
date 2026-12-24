@@ -8,7 +8,6 @@ import (
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/messenger/guard"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
@@ -227,7 +226,7 @@ func (groups *companyGroups) followOne(ctx context.Context, me caller, group sto
 		for _, link := range links {
 			there := me
 			there.workspace.ID = link.Workspace
-			groups.web.sendToWorkspace(ctx, there, realtime.Event{"type": "workspace_changed"})
+			groups.web.sendToWorkspace(ctx, there, workspaceChanged(workspaceChangedEventWire{}))
 		}
 	}
 	for _, link := range links {
@@ -344,7 +343,7 @@ func (groups *companyGroups) usersFollow(ctx context.Context, me caller, group s
 	if before.DisabledAt != 0 {
 		return true, nil
 	}
-	// Grown past what one may call on, it is called on no more, as Slack's.
+	// Grown past what one may call on, it is called on no more.
 	if len(now.Users) > mostMentioned {
 		if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.EnableUsergroup(now, false, w.now()) }); err != nil {
 			return true, err

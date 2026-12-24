@@ -225,11 +225,8 @@ func resetAdministratorManagedAccountPassword(event *core.RequestEvent) error {
 		if stateErr != nil || changed != 1 {
 			return refusedUnlessStorage(errAdministratorAccountRevision, stateErr)
 		}
-		_, stateErr = txApp.DB().Insert(administratorAccountAuditTable, dbx.Params{
-			"id": core.GenerateDefaultRandomId(), "actor_id": administrator.Id, "target_user_id": targetID,
-			"action": "password-reset", "from_status": state.Status, "to_status": state.Status,
-			"revision": input.ExpectedRevision + 1, "request_id": input.RequestID, "created_at": now,
-		}).Execute()
+		stateErr = recordAdministratorAccountAudit(txApp, administrator.Id, targetID, "password-reset",
+			state.Status, state.Status, input.ExpectedRevision+1, input.RequestID, now)
 		if stateErr == nil {
 			keptOwnAuditLine(event)
 		}

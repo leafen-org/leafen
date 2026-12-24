@@ -1,0 +1,88 @@
+diff --git a/crates/ui-egui/src/panes/inspector.rs b/crates/ui-egui/src/panes/inspector.rs
+index 2a0cb38..7b6b84e 100644
+--- a/crates/ui-egui/src/panes/inspector.rs
++++ b/crates/ui-egui/src/panes/inspector.rs
+@@ -114,14 +114,33 @@ fn goes_with(prop: &str) -> Option<&'static str> {
+         "indentFirstChars" => "indentFirst",
+         "spaceBeforeAuto" => "spaceBefore",
+         "spaceAfterAuto" => "spaceAfter",
++        "widthPct" => "width",
++        "heightRule" => "height",
++        "partialMargins" => "margins",
++        "description" => "caption",
++        "textDirectionSet" => "textDirection",
+         _ => return None,
+     })
+ }
+ 
+ /// "Bold", "Not Italic", "Font: Arial", "Size: 14 pt"…
+ fn describe(prop: &str, v: &Value) -> String {
+-    // Counted in characters, or a slot of the theme's: named without its value.
+-    let bare = matches!(prop, "indentLeftChars" | "indentRightChars" | "indentFirstChars" | "fontEaTheme");
++    // Counted in characters or shares, a slot of the theme's, or several measures at once: named without its value.
++    let bare = matches!(
++        prop,
++        "indentLeftChars"
++            | "indentRightChars"
++            | "indentFirstChars"
++            | "fontEaTheme"
++            | "widthPct"
++            | "heightRule"
++            | "margins"
++            | "partialMargins"
++            | "cellMargins"
++            | "caption"
++            | "description"
++            | "textDirectionSet"
++    );
+     let (prop, v) = (goes_with(prop).unwrap_or(prop), if bare { &Value::Null } else { v });
+     let words = camel_words(prop);
+     let label = match prop {
+@@ -181,6 +200,20 @@ fn describe(prop: &str, v: &Value) -> String {
+         "rtl" => "Right-to-left",
+         "textDirection" => "Text Direction",
+         "frame" => "Frame",
++        // A table's, a row's and a cell's.
++        "width" => "Width",
++        "height" => "Height",
++        "indent" => "Left indent",
++        "valign" => "Alignment",
++        "margins" | "cellMargins" => "Cell Margins",
++        "fixed" => "Fixed Column Width",
++        "look" => "Table Style Options",
++        "caption" => "Alt Text",
++        "float" => "Text Wrapping",
++        "header" => "Repeat Header Rows",
++        "cantSplit" => "Allow row to break across pages",
++        "noWrap" => "Wrap Text",
++        "bidiVisual" => "Right-to-left",
+         "overflowPunct" => "Allow hanging punctuation",
+         "topLinePunct" => "Compress punctuation at the start of a line",
+         "autoSpaceDE" => "Add space between Asian and Latin text",
+@@ -195,6 +228,9 @@ fn describe(prop: &str, v: &Value) -> String {
+         let ch = |i: usize| a.get(i).and_then(Value::as_u64).unwrap_or(0).min(255);
+         Some(format!("#{:02X}{:02X}{:02X}", ch(0), ch(1), ch(2)))
+     };
++    // Kept as what they forbid, told as what they allow.
++    let flipped = v.as_bool().filter(|_| matches!(prop, "cantSplit" | "noWrap")).map(|on| Value::Bool(!on));
++    let v = flipped.as_ref().unwrap_or(v);
+     let value = match (prop, v) {
+         (_, Value::Bool(true)) => return label.to_string(),
+         (_, Value::Bool(false)) => return crate::i18n::fmt(tl!("Not {name}"), &[("name", label)]),
+diff --git a/crates/ui-egui/src/panes/tests.rs b/crates/ui-egui/src/panes/tests.rs
+index 571edd7..44f0898 100644
+--- a/crates/ui-egui/src/panes/tests.rs
++++ b/crates/ui-egui/src/panes/tests.rs
+@@ -752,4 +752,12 @@ fn a_formatting_change_is_told_once_in_words() {
+     let fonts =
+         [json!({"prop": "font", "value": "Arial"}), json!({"prop": "fontCs", "value": "Arial"}), json!({"prop": "fontEa", "value": "Batang"})];
+     assert_eq!(super::describe_props(&fonts), ["Font: Arial", "Font: Batang"]);
++    // A table's, a row's and a cell's too.
++    assert_eq!(own("width", json!(75.0)), ["Width: 75 pt"]);
++    assert_eq!(own("cellMargins", json!([0.0, 5.4, 0.0, 5.4])), ["Cell Margins"]);
++    assert_eq!(own("cantSplit", json!(true)), ["Not Allow row to break across pages"]);
++    assert_eq!(
++        super::describe_props(&[json!({"prop": "height", "value": 20.0}), json!({"prop": "heightRule", "value": "exact"})]),
++        ["Height: 20 pt"]
++    );
+ }

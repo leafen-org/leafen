@@ -49,20 +49,29 @@ type workspaceImportArchivePreparationState struct {
 	EntitySequence  int            `json:"entitySequence"`
 	EntityHashState string         `json:"entityHashState"`
 	EntityCounts    map[string]int `json:"entityCounts"`
+	// MissingFiles is what its records named and it doesn't hold.
+	MissingFiles *workspaceImportAbsentFiles `json:"missingFiles,omitempty"`
 
 	TextYgoSequence   int `json:"textYgoSequence"`
 	TextBlockSequence int `json:"textBlockSequence"`
 
-	TransformPass       int      `json:"transformPass"`
-	TransformPageCursor string   `json:"transformPageCursor"`
-	TransformSequence   int      `json:"transformSequence"`
-	OutputBytes         int64    `json:"outputBytes"`
-	OutputSHA256        string   `json:"outputSha256"`
-	OutputHashState     string   `json:"outputHashState"`
-	OutputChunkHashes   []string `json:"outputChunkHashes"`
-	OutputChunks        int      `json:"outputChunks"`
-	Title               string   `json:"title"`
-	TotalItems          int      `json:"totalItems"`
+	TransformPass       int    `json:"transformPass"`
+	TransformPageCursor string `json:"transformPageCursor"`
+	TransformSequence   int    `json:"transformSequence"`
+	// TransformPlace is where a pass that places blocks has come to
+	// (workspace_import_archive_block_places.go).
+	TransformPlace    *workspaceImportArchiveBlockPlace `json:"transformPlace,omitempty"`
+	OutputBytes       int64                             `json:"outputBytes"`
+	OutputSHA256      string                            `json:"outputSha256"`
+	OutputHashState   string                            `json:"outputHashState"`
+	OutputChunkHashes []string                          `json:"outputChunkHashes"`
+	OutputChunks      int                               `json:"outputChunks"`
+	Title             string                            `json:"title"`
+	TotalItems        int                               `json:"totalItems"`
+
+	// LeftOut are the places that couldn't be written as they were
+	// (workspace_import_archive_left_out.go).
+	LeftOut workspaceImportLeftOuts `json:"leftOut,omitzero"`
 
 	DLPChunk    int   `json:"dlpChunk"`
 	DLPOffset   int64 `json:"dlpOffset"`

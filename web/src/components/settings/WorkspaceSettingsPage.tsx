@@ -18,8 +18,8 @@ import { WorkspaceOrganizationSettings } from "./WorkspaceOrganizationSettings";
 import { WorkspaceUsageReport } from "./WorkspaceUsageReport";
 import { WorkspaceContentSection } from "./WorkspaceContentSection";
 import { WorkspaceTeamspacesSection } from "./WorkspaceTeamspacesSection";
-import { WorkspaceSharingSecurity } from "./WorkspaceSharingSecurity";
-import { requestAuditLogFocus, WorkspaceOrganizationAudit } from "./WorkspaceOrganizationAudit";
+import { openSecurityAtMembers, WorkspaceSharingSecurity } from "./WorkspaceSharingSecurity";
+import { AUDIT_LOG_PART, WorkspaceOrganizationAudit } from "./WorkspaceOrganizationAudit";
 import { WorkspaceRequestsSection } from "./WorkspaceRequestsSection";
 import { WorkspaceServerAdministratorLog } from "./WorkspaceServerAdministratorLog";
 import { useWorkspaceEnterpriseSettings } from "./useWorkspaceEnterpriseSettings";
@@ -107,7 +107,7 @@ export function useWorkspaceSettingsAccess({
 export function WorkspaceSettingsContent({
   section,
   access,
-  invite,
+  inviteAsked,
   requestsTab = false,
   session,
   workspace,
@@ -124,8 +124,8 @@ export function WorkspaceSettingsContent({
 }: {
   section: SettingsSection;
   access: WorkspaceSettingsAccess;
-  /** The people section opens with its invitation form. */
-  invite: boolean;
+  /** The ask the people section opens its invitation form by, the same object while it is the same ask; null for none. */
+  inviteAsked: object | null;
   /** The people section opens at its "요청" tab, a wider touch screen's (WorkspacePeopleSection). */
   requestsTab?: boolean;
   session: Session;
@@ -183,7 +183,7 @@ export function WorkspaceSettingsContent({
       snapshot={enterprise.snapshot}
       view={view}
       session={session}
-      onOpenAuditLog={onSelectSection ? () => { requestAuditLogFocus(); onSelectSection("organization"); } : undefined}
+      onOpenAuditLog={onSelectSection ? () => requestSettingsWindow({ section: "organization", part: AUDIT_LOG_PART }) : undefined}
     />
   ) : view === "governance" ? <section className={styles.section}>{adminPanel}</section> : null;
   const notice = (text: string, busy = false) => (
@@ -289,6 +289,7 @@ export function WorkspaceSettingsContent({
             {SignInPolicy ? <SignInPolicy session={session} organizationId={workspace.organizationId} /> : null}
             {GuestMFA ? <GuestMFA session={session} organizationId={workspace.organizationId} /> : null}
           </> : null}
+          onOpenRequests={canManage && onSelectSection ? () => onSelectSection("requests") : undefined}
           deletedPages={canManage ? <WorkspaceDeletedPages session={session} workspaceId={workspace.id} /> : null}
         />
         <WorkspaceServerAdministratorLog session={session} workspaceId={workspace.id} />
@@ -313,19 +314,21 @@ export function WorkspaceSettingsContent({
   } else if (section === "analytics") {
     content = <WorkspaceAnalyticsSection session={session} workspace={workspace} />;
   } else if (section === "requests") {
-    const controls = access.canViewEnterprise && access.enterpriseItems.security && enterprise.snapshot ? (
+    const security = access.canViewEnterprise && access.enterpriseItems.security ? enterprise.snapshot : null;
+    const controls = security ? (openRequests: () => void) => (
       <WorkspaceSharingSecurity
         membersOnly
+        onOpenRequests={openRequests}
         canManageSecurity={enterprise.canManageSecurity}
         isCurrent={enterprise.isCurrent}
         onRefresh={enterprise.refresh}
         organizationId={workspace.organizationId}
-        policy={enterprise.snapshot.sharingSecurity}
+        policy={security.sharingSecurity}
         requestGeneration={enterprise.requestGeneration}
         service={enterprise.service}
         sessionIdentity={enterprise.sessionIdentity}
         signal={enterprise.signal}
-        snapshotIdentity={enterprise.snapshot.snapshotIdentity}
+        snapshotIdentity={security.snapshotIdentity}
       />
     ) : undefined;
     content = (
@@ -338,9 +341,10 @@ export function WorkspaceSettingsContent({
   } else if (section === "people") {
     content = (
       <WorkspacePeopleSection key={`${session.user.id}:${session.sessionId}:${workspace.id}`}
-        initialAddOpen={invite}
+        addAsked={inviteAsked}
         initialTab={requestsTab ? "requests" : undefined}
-        onOpenSecurity={access.canViewEnterprise && access.enterpriseItems.security && onSelectSection ? () => onSelectSection("sharing-security") : undefined}
+        onOpenSecurity={access.canViewEnterprise && access.enterpriseItems.security && onSelectSection
+          ? () => { openSecurityAtMembers(); onSelectSection("sharing-security"); } : undefined}
         onNavigate={onNavigate}
         onOpenApps={openApps}
         onWorkspaceRefresh={onWorkspaceRefresh}

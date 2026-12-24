@@ -1,7 +1,6 @@
 {
   "inlineDatabasePlaceholder": "Yangi baza",
-  "sourcesAnd": " va ",
   "sourcesMore_one": "{{names}} va yana {{count}} ta",
   "sourcesMore_other": "{{names}} va yana {{count}} ta",
-  "dashboardTitle": "Yangi panel"
+  "dashboardTitle": "Yangi boshqaruv paneli"
 }

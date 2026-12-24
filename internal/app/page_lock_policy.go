@@ -261,7 +261,7 @@ func changePageLockForMe(event *core.RequestEvent, rooms workspaceRoomInvalidato
 		return err
 	})
 	if isPermissionDenied(err) {
-		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
+		return answerPageChangeRefused(event, user.Id, pageID)
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed, "Couldn't change the page lock.", err)

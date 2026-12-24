@@ -1,7 +1,9 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -16,21 +18,23 @@ import (
 // Notion and 1 in Leafen, and nothing said which condition didn't come, so
 // the agent asked the person to read each view's filter off Notion — which a
 // person who left Notion can't). Each place that reports a view's setting
-// aside reports it here: a filter's condition, a sort or a filter-bar pill
-// one by one, any other setting whole. A migration keeps them with the view
+// aside reports it here: a filter's condition, a sort, a filter-bar pill or
+// a shown property one by one, any other setting whole. A migration keeps them with the view
 // (its ledger, notionMigrationLedgerViewDropped), and its check names them
-// under the difference they make (runReport.verify.remaining[].dropped), in
-// Notion's own words and as the person reads them.
+// under the difference they make (runReport.verify.remaining[].dropped), as
+// Notion gave them for the agent and in the person's words
+// (notion_import_view_dropped_words.go), which are all the report says.
 
 const (
-	notionImportViewSettingFilter = "filter"
-	notionImportViewSettingSorts  = "sorts"
+	notionImportViewSettingFilter       = "filter"
+	notionImportViewSettingSorts        = "sorts"
+	notionImportViewSettingQuickFilters = "quick_filters"
 	// A migration's ledger kind: what each view it made set aside, by the
 	// view's staged source.
 	notionMigrationLedgerViewDropped = "view_dropped"
 	// How long the Notion side of one kept setting may be: a longer one is
 	// kept shortened, as JSON that still reads — its first items — and says
-	// so (cut), its say made from it whole (notionImportViewDroppedShortened).
+	// so (cut; notionImportViewDroppedShortened).
 	notionImportViewDroppedBytes = 4 << 10
 )
 
@@ -121,9 +125,9 @@ func (converter *notionImportViewConverter) notionTerms(part any) any {
 }
 
 // keepNotionImportViewDropped keeps in a migration's ledger what a view it
-// made set aside, each part said too by the names its Notion database gives
-// its properties; a view made again with nothing set aside keeps nothing.
-func keepNotionImportViewDropped(app core.App, migrationID, workspaceID, jobID, viewSourceID, dataSourceKey, viewID string, reasons notionImportViewReasons) error {
+// made set aside, as Notion gave it; a view made again with nothing set aside
+// keeps nothing. The check says each part in the person's words (viewsDropped).
+func keepNotionImportViewDropped(app core.App, migrationID, workspaceID, viewSourceID, viewID string, reasons notionImportViewReasons) error {
 	if migrationID == "" {
 		return nil
 	}
@@ -133,26 +137,9 @@ func keepNotionImportViewDropped(app core.App, migrationID, workspaceID, jobID, 
 			Bind(dbx.Params{"migrationId": migrationID, "sourceId": viewSourceID, "kind": notionMigrationLedgerViewDropped}).Execute()
 		return err
 	}
-	staged := []struct {
-		SourceID string `db:"source_id"`
-		Title    string `db:"title"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[source_id]], [[title]] FROM {{leafen_notion_import_sources}}
-		WHERE [[job_id]]={:jobId} AND [[kind]] IN ('property','issue') AND [[parent_source_id]]={:key} AND instr([[source_id]], ':property:')>0
-	`).Bind(dbx.Params{"jobId": jobID, "key": dataSourceKey}).All(&staged); err != nil {
-		return err
-	}
-	names := map[string]string{}
-	for _, property := range staged {
-		_, notionID, _ := strings.Cut(property.SourceID, ":property:")
-		notionID, _, _ = strings.Cut(notionID, "#")
-		names[notionImportPropertyKey(notionID)] = property.Title
-	}
 	for index := range dropped {
 		var part any
 		if json.Unmarshal([]byte(dropped[index].Notion), &part) == nil {
-			dropped[index].Say = notionViewDroppedSay(dropped[index].Setting, part, names)
 			dropped[index].Notion, dropped[index].Cut = notionImportViewDroppedShortened(dropped[index].Notion, part)
 		}
 	}
@@ -169,140 +156,6 @@ func keepNotionImportViewDropped(app core.App, migrationID, workspaceID, jobID, 
 		"kind": notionMigrationLedgerViewDropped, "viewId": viewID, "state": string(state),
 	}).Execute()
 	return err
-}
-
-// notionViewDroppedSay says a part of a view's setting as a person reads it:
-// a filter's conditions by their properties' names, the conditions as
-// Notion's API words them ("상태 select equals 진행"), a sort by its
-// property and direction, any other setting by its name and value.
-func notionViewDroppedSay(setting string, part any, names map[string]string) string {
-	name := func(reference any) string {
-		text, _ := reference.(string)
-		return cmpOr(names[notionImportPropertyKey(text)], text)
-	}
-	object, _ := part.(map[string]any)
-	switch setting {
-	case notionImportViewSettingFilter, "quick_filters":
-		return notionViewDroppedCondition(object, name)
-	case notionImportViewSettingSorts:
-		subject := name(object["property"])
-		if timestamp, ok := object["timestamp"].(string); ok {
-			subject = timestamp
-		}
-		return strings.TrimSpace(subject + " " + fmt.Sprint(object["direction"]))
-	}
-	// A map's keys in words ("zoom level \"decade\""), the properties it
-	// names by their names.
-	return strings.TrimSpace(setting + " " + notionViewDroppedOperators(notionViewDroppedNamed(part, name)))
-}
-
-// notionViewDroppedNamed is a setting with each property it names by
-// Notion's ID named as its database names it.
-func notionViewDroppedNamed(part any, name func(any) string) any {
-	switch typed := part.(type) {
-	case map[string]any:
-		named := make(map[string]any, len(typed))
-		for key, value := range typed {
-			if _, reference := value.(string); reference && (key == "property" || strings.HasSuffix(key, "property_id")) {
-				named[key] = name(value)
-				continue
-			}
-			named[key] = notionViewDroppedNamed(value, name)
-		}
-		return named
-	case []any:
-		named := make([]any, len(typed))
-		for index, value := range typed {
-			named[index] = notionViewDroppedNamed(value, name)
-		}
-		return named
-	}
-	return part
-}
-
-// notionViewDroppedCondition says a filter's condition or group of them; a
-// filter-bar pill is its property's condition, keyed by the property.
-func notionViewDroppedCondition(object map[string]any, name func(any) string) string {
-	for _, conjunction := range []string{"and", "or"} {
-		if children, ok := object[conjunction].([]any); ok {
-			said := []string{}
-			for _, child := range children {
-				inner, _ := child.(map[string]any)
-				said = append(said, notionViewDroppedCondition(inner, name))
-			}
-			return "(" + strings.Join(said, " "+conjunction+" ") + ")"
-		}
-	}
-	subject, rest := "", map[string]any{}
-	for key, value := range object {
-		switch {
-		case key == "property":
-			subject = name(value)
-		case key == "timestamp":
-			subject, _ = value.(string)
-		default:
-			rest[key] = value
-		}
-	}
-	keys := make([]string, 0, len(rest))
-	for key := range rest {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	said := []string{}
-	for _, key := range keys {
-		condition, _ := rest[key].(map[string]any)
-		if subject == "" && condition != nil && len(rest) == 1 {
-			// A filter-bar pill: its key is the property.
-			subject = name(key)
-			for kind, inner := range condition {
-				said = append(said, kind+" "+notionViewDroppedOperators(inner))
-			}
-			continue
-		}
-		said = append(said, key+" "+notionViewDroppedOperators(rest[key]))
-	}
-	return strings.TrimSpace(subject + " " + strings.Join(said, " "))
-}
-
-// notionViewDroppedOperators says a condition's operators and operands:
-// "is_not_empty" as "is not empty", a word quoted, a relative date by its
-// name.
-func notionViewDroppedOperators(value any) string {
-	condition, ok := value.(map[string]any)
-	if !ok {
-		encoded, _ := json.Marshal(value)
-		return notionViewDroppedShort(string(encoded))
-	}
-	operators := make([]string, 0, len(condition))
-	for operator := range condition {
-		operators = append(operators, operator)
-	}
-	sort.Strings(operators)
-	said := []string{}
-	for _, operator := range operators {
-		words := strings.ReplaceAll(operator, "_", " ")
-		switch operand := condition[operator].(type) {
-		case bool:
-			if !operand {
-				words += " false"
-			}
-		case string:
-			words += fmt.Sprintf(" %q", operand)
-		case float64:
-			words += " " + fmt.Sprint(operand)
-		case map[string]any:
-			if len(operand) == 0 {
-				break
-			}
-			words += " " + notionViewDroppedOperators(operand)
-		default:
-			encoded, _ := json.Marshal(operand)
-			words += " " + notionViewDroppedShort(string(encoded))
-		}
-		said = append(said, words)
-	}
-	return strings.Join(said, ", ")
 }
 
 func notionViewDroppedShort(text string) string {
@@ -324,17 +177,26 @@ func notionViewDroppedShort(text string) string {
 // an agent reads).
 func (v *notionMigrationVerifier) viewsDropped() error {
 	kept := []struct {
-		ViewID string `db:"native_id"`
-		State  string `db:"state"`
+		SourceID string `db:"source_id"`
+		ViewID   string `db:"native_id"`
+		State    string `db:"state"`
 	}{}
-	if err := v.app.DB().NewQuery(`SELECT [[native_id]], [[state]] FROM {{leafen_notion_migration_ledger}} WHERE [[migration_id]]={:migrationId} AND [[kind]]={:kind}`).
+	if err := v.app.DB().NewQuery(`SELECT [[source_id]], [[native_id]], [[state]] FROM {{leafen_notion_migration_ledger}} WHERE [[migration_id]]={:migrationId} AND [[kind]]={:kind}`).
 		Bind(dbx.Params{"migrationId": v.migrationID, "kind": notionMigrationLedgerViewDropped}).All(&kept); err != nil || len(kept) == 0 {
 		return err
 	}
 	byView, placed := map[string][]notionMigrationVerifyDropped{}, map[string][]bool{}
+	names := map[string]map[string]string{}
 	for _, view := range kept {
 		dropped := []notionMigrationVerifyDropped{}
 		if json.Unmarshal([]byte(view.State), &dropped) == nil {
+			known, err := v.droppedPropertyNames(view.SourceID, names)
+			if err != nil {
+				return err
+			}
+			for index := range dropped {
+				sayNotionViewDropped(&dropped[index], v.language, known)
+			}
 			byView[view.ViewID], placed[view.ViewID] = dropped, make([]bool, len(dropped))
 		}
 	}
@@ -370,10 +232,59 @@ func (v *notionMigrationVerifier) viewsDropped() error {
 	return nil
 }
 
+// sayNotionViewDropped says a part a view set aside in the person's words, by
+// the names its database gives its properties in this run. One an earlier
+// run's words already say keeps them where the database no longer names a
+// property of it.
+func sayNotionViewDropped(dropped *notionMigrationVerifyDropped, language string, names map[string]string) {
+	var part any
+	if json.Unmarshal([]byte(dropped.Notion), &part) != nil {
+		return
+	}
+	if said, named := notionViewDroppedWords(language, dropped.Setting, part, names); named || dropped.Say == "" {
+		dropped.Say = said
+	}
+}
+
+// droppedPropertyNames are the names a staged view's data source gives its
+// properties, by their Notion IDs, read once for each data source (known).
+func (v *notionMigrationVerifier) droppedPropertyNames(viewSourceID string, known map[string]map[string]string) (map[string]string, error) {
+	key := ""
+	if err := v.app.DB().NewQuery(`
+		SELECT COALESCE(NULLIF(json_extract([[text]], '$.dataSourceKey'), ''), [[parent_source_id]]) FROM {{leafen_notion_import_sources}}
+		WHERE [[job_id]]={:jobId} AND [[source_id]]={:sourceId} AND [[kind]]='view'
+	`).Bind(dbx.Params{"jobId": v.jobID, "sourceId": viewSourceID}).Row(&key); errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	if names, read := known[key]; read {
+		return names, nil
+	}
+	staged := []struct {
+		SourceID string `db:"source_id"`
+		Title    string `db:"title"`
+	}{}
+	if err := v.app.DB().NewQuery(`
+		SELECT [[source_id]], [[title]] FROM {{leafen_notion_import_sources}}
+		WHERE [[job_id]]={:jobId} AND [[kind]] IN ('property','issue') AND [[parent_source_id]]={:key} AND instr([[source_id]], ':property:')>0
+	`).Bind(dbx.Params{"jobId": v.jobID, "key": key}).All(&staged); err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, property := range staged {
+		_, notionID, _ := strings.Cut(property.SourceID, ":property:")
+		notionID, _, _ = strings.Cut(notionID, "#")
+		names[notionImportPropertyKey(notionID)] = property.Title
+	}
+	known[key] = names
+	return names, nil
+}
+
 // notionMigrationVerifyDroppedSettings are the Notion settings each setting
 // the check compares a view by is made of.
 var notionMigrationVerifyDroppedSettings = map[string][]string{
-	notionMigrationVerifySettingFilter:  {notionImportViewSettingFilter, "quick_filters"},
+	notionMigrationVerifySettingFilter:  {notionImportViewSettingFilter, notionImportViewSettingQuickFilters},
 	notionMigrationVerifySettingSorts:   {notionImportViewSettingSorts},
 	notionMigrationVerifySettingColumns: {"properties", "table_properties"},
 	notionMigrationVerifySettingWidths:  {"properties", "table_properties"},

@@ -2,32 +2,36 @@
   "region": "Notion ටෝකන් මාර්ගෝපදේශය",
   "steps": [
     {
-      "title": "Leafen හරහා ටෝකන් පිටුව විවෘත කරන්න",
-      "caption": "Leafen තුළ “Notion ටෝකන් පිටුව විවෘත කරන්න” ඔබන විට Notion හි සංවර්ධක මෙවලම් නව ටැබයක විවෘත වේ."
+      "title": "Leafen වෙතින් ටෝකන පිටුව විවෘත කරන්න",
+      "caption": "Leafen තුළ “Notion ටෝකන් පිටුව විවෘත කරන්න” මගින් Notion හි සංවර්ධක මෙවලම් නව ටැබයක විවෘත වේ."
     },
     {
       "title": "සම්බන්ධතාවක් සාදන්න",
-      "caption": "app.notion.com/developers/connections (Notion හි සංවර්ධක මෙවලම්වල “සංවර්ධක සම්බන්ධතා”) තුළ “නව සම්බන්ධතාවක්” මත ක්ලික් කරන්න."
+      "caption": "app.notion.com/developers/connections (Notion හි සංවර්ධක මෙවලම්වල “Developer connections”) හිදී ඔබ “New connection” ක්ලික් කරයි."
     },
     {
-      "title": "නමක් දී සාදන්න",
-      "caption": "“සම්බන්ධතා නම” තුළ Leafen වැනි නමක් දමා, “API ටෝකනය” එලෙසම තබා “සම්බන්ධතාව සාදන්න” මත ක්ලික් කරන්න."
+      "title": "එයට නමක් දී එය සාදන්න",
+      "caption": "“Connection name” තුළ Leafen වැනි නමක් දී, “API token” එලෙසම තබා, “Token expiration” “No expiration” ලෙසම තබා, “Create connection” ක්ලික් කරයි."
     },
     {
-      "title": "ගෙන යන පිටු තෝරන්න",
-      "caption": "සම්බන්ධතාවේ “අන්තර්ගත ප්‍රවේශය” තුළ “ප්‍රවේශය සංස්කරණය කරන්න” මත ක්ලික් කර, ගෙන යන ඉහළම පිටු තෝරා “සුරකින්න” මත ක්ලික් කරන්න."
+      "title": "ගෙන යාමට පිටු තෝරන්න",
+      "caption": "සම්බන්ධතාවේ “Content access” තුළ “Edit access” ක්ලික් කර, කාණ්ඩ (ඔබේ කණ්ඩායම් අවකාශ, පෞද්ගලික පිටු ආදිය) විවෘත කර, ගෙන යා යුතු ඉහළම පිටු සලකුණු කර “Save” ක්ලික් කරයි."
+    },
+    {
+      "title": "එයට කියවිය හැකි දේ තෝරන්න",
+      "caption": "“Configuration” හි තව පහළින්, “Capabilities” යටතේ “Read content” සහ “Read comments” සලකුණු කර ඇති අතර “Read user information including email addresses” තෝරා ඇත."
     },
     {
       "title": "API ටෝකනය පිටපත් කරන්න",
-      "caption": "“වින්‍යාසය” තුළ “අන්තර්ගතය කියවන්න” ටික් කර ඇත්දැයි බලා, “API ටෝකනය” අසලින් ඇති ටෝකනය (ntn_…) පිටපත් කරන්න."
+      "caption": "“Configuration” හි ඉහළින්ම, “API token” අසල ඇති පිටපත් කිරීමේ බොත්තමෙන් ටෝකනය (ntn_…) පිටපත් කරයි."
     },
     {
-      "title": "Leafen තුළට ටෝකනය දමන්න",
-      "caption": "නැවත Leafen වෙත පැමිණ, ටෝකනය “Notion API ටෝකන්” ක්ෂේත්‍රයට අලවා “ටෝකන් සුරකින්න” මත ක්ලික් කරන්න."
+      "title": "ටෝකනය Leafen වෙත ඇතුළත් කරන්න",
+      "caption": "නැවත Leafen වෙත පැමිණ, “Notion API ටෝකනය” ක්ෂේත්‍රයට ටෝකනය අලවා “ටෝකනය සුරකින්න” ක්ලික් කරයි."
     },
     {
-      "title": "ගෙන යන දේ තෝරන්න",
-      "caption": "සම්බන්ධතාවට ළඟා වන පිටු සහ දත්ත සමුදායන් අතරින් ගෙන යන දේ තෝරන්න. සෙවීමකින් ගැඹුරු පිටු ද සොයා ගත හැක."
+      "title": "ගෙන යා යුතු දේ තෝරන්න",
+      "caption": "සම්බන්ධතාවට ළඟා විය හැකි දේ අතරින් ගෙන යා යුතු පිටු සහ දත්ත සමුදායන් තෝරයි. සෙවීමකින් තව ගැඹුරේ ඇති පිටු ද හමු වේ."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "සංවර්ධක මෙවලම්",
-    "devConnections": "සංවර්ධක සම්බන්ධතා",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "ආරම්භ කරන්න",
-      "වර්කර්ස්",
-      "සංවර්ධක සම්බන්ධතා",
-      "පුද්ගලික ප්‍රවේශ ටෝකන",
-      "MCP ටෝකන"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "නව",
-    "newConnection": "නව සම්බන්ධතාවක්",
-    "columns": [
-      "සම්බන්ධතාව",
-      "ස්ථාපනය කළ හැකි",
-      "සත්‍යාපන වර්ගය",
-      "හිමිකරු",
-      "සාදන ලද"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "මගේ වැඩ අවකාශය",
-    "modalTitle": "නව සම්බන්ධතාව",
-    "modalLead": "සම්බන්ධතාවක් මගින් යෙදුම්, ඒජන්ට් සහ වැඩප්‍රවාහ Notion වෙත පිවිසීමට ඉඩ දෙයි. එය එක් වැඩබිමක් හෝ කිහිපයක් ආවරණය කළ හැක.",
-    "nameLabel": "සම්බන්ධතා නම",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "සත්‍යාපන ක්‍රමය",
-    "apiToken": "API ටෝකනය",
-    "apiTokenDesc": "එක් වැඩ අවකාශයක් සඳහා ස්ථිර API ටෝකනයක්, සහයෝගීන් අතර බෙදා ගන්නා, තමන්ගේම ප්‍රවේශ සැකසුම් සහිත. එය Marketplace වෙත යා නොහැක.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "පරිශීලකයෙකුට වෙන් වූ OAuth 2.0, පිවිසී සිටින පරිශීලකයාට ළඟා විය හැකි දේට පමණක් ළඟා වේ. එය වැඩබිම් හරහා ක්‍රියා කරන අතර Marketplace හි ද තැබිය හැක.",
-    "terms": "සම්බන්ධතාවයක් සෑදීම යනු Notion හි සංවර්ධක කොන්දේසි පිළිගැනීමයි.",
-    "createButton": "සම්බන්ධතාව සාදන්න",
-    "connectionTabs": [
-      "වින්‍යාසය",
-      "අන්තර්ගත ප්‍රවේශය",
-      "ඒජන්ට් ප්‍රවේශය",
-      "වෙබ්හුක්",
-      "හිමිකරුවන්"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "මෙම සම්බන්ධතාවයට භාවිත කළ හැකි පිටු සහ දත්ත සමුදාය",
-    "editAccess": "සංස්කරණ ප්‍රවේශය",
-    "contentSearch": "පිටු හෝ කණ්ඩායම් අවකාශ සොයන්න",
-    "pageAccessTitle": "පිටු ප්‍රවේශ කළමනාකරණය",
-    "pageAccessDesc": "මෙම සම්බන්ධතාවයට ළඟා විය හැකි පිටු සකසන්න. සම්බන්ධ නොකළ පිටු සෙවුම හරහා එකතු කළ හැක.",
-    "pagePick": "පිටු තෝරන්න",
-    "pageSearch": "පිටු සොයන්න",
-    "privatePages": "පෞද්ගලික",
-    "topPages": "ඉහළම මට්ටමේ පිටු",
-    "selectAll": "සියල්ල තෝරන්න",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "කණ්ඩායම් විකි",
-      "රැස්වීම් සටහන්"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "අවලංගු කරන්න",
-    "save": "සුරකින්න",
-    "tokenSectionTitle": "ඒකාබද්ධතා ටෝකනය",
-    "tokenSectionDesc": "මෙම වැඩ අවකාශයට කරන API ඉල්ලීම් මෙම ටෝකනයෙන් සත්‍යාපනය වේ. එය අතැති ඕනෑම අයෙකුට මෙම සම්බන්ධතාවය ලෙස ක්‍රියා කළ හැකි බැවින් එය රහසිගතව තබන්න.",
-    "wsLabel": "ස්ථාපනය කළ හැකි වැඩ අවකාශ:",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "හැකියාවන්",
-    "capabilitiesDesc": "API ටෝකනය සමඟ ඇමතූ විට මෙම සම්බන්ධතාවයට කළ හැකි දේ",
-    "contentCapabilities": "අන්තර්ගත හැකියාවන්",
-    "readContent": "අන්තර්ගතය කියවීම",
-    "readContentDesc": "පවතින පිටු සහ දත්ත සමුදායේ ඇතුළත් කිරීම් බලන්න"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Notion ටෝකනයක් සාදා එය Leafen වෙත ලබා දෙන ආකාරය"
 }

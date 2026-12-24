@@ -288,7 +288,7 @@ func (token *Token) may(name string, through bool) *Error {
 		if strings.HasPrefix(name, "apps.manifest.") || strings.HasPrefix(name, "apps.collaborators.") || strings.HasPrefix(name, "apps.datastore.") ||
 			strings.HasPrefix(name, "functions.distributions.") || strings.HasPrefix(name, "apps.auth.external.") && name != "apps.auth.external.get" || strings.HasPrefix(name, "workflows.triggers.") && name != "workflows.triggers.trip" && name != "workflows.triggers.connect" || name == "functions.workflows.steps.list" || name == "apps.activities.list" || name == "auth.test" ||
 			strings.HasPrefix(name, "apps.hosted.") || name == "apps.developerInstall" || name == "apps.icon.set" || name == "apps.status" ||
-			name == "developer.apps.owners.list" || name == "users.info" || name == "auth.revoke" {
+			name == "apps.developerUninstall" || name == "apps.delete" || name == "auth.teams.list" || name == "developer.apps.owners.list" || name == "users.info" || name == "auth.revoke" {
 			return nil
 		}
 		return &Error{Code: "not_allowed_token_type"}
@@ -374,7 +374,7 @@ func (token *Token) kindScopes(kind, what string) []string {
 // a kind ("public", "private", "im", "mpim"): any of a person's own, an
 // app's token by its scopes.
 func (call *Call) MayIn(kind string) bool {
-	if call.Token == nil {
+	if call.Token == nil || toolReads[call.Method] && call.Request != nil && throughServer(call.Request.Context()) {
 		return true
 	}
 	what := asks[call.Method].In

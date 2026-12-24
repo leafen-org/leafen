@@ -6,6 +6,7 @@ import { styles as settingsStyles } from "@/components/settings/workspaceSetting
 import css from "./NetworkProxyForm.module.css";
 import { SettingField, SettingRow, SettingSwitch } from "@/components/admin/AdministratorSettingRows";
 import { useSettingsUnsaved } from "./settingsUnsaved";
+import { pasteAsValues } from "../../../../shared-web/src/typedValues";
 
 export type NetworkProxySetting = {
   mode: "system" | "manual";
@@ -87,7 +88,7 @@ export function NetworkProxyForm({ setting, inForce, busy, onSave, onEdit }: {
           </SettingField>
           <SettingField title={t("noProxy")}>
             <input value={noProxy} disabled={busy} placeholder=".corp.example, 10.0.0.0/8" autoComplete="off" spellCheck={false}
-              onChange={(event) => by(setNoProxy)(event.target.value)} data-network-proxy-no-proxy />
+              onChange={(event) => by(setNoProxy)(event.target.value)} onPaste={pasteAsValues} data-network-proxy-no-proxy />
           </SettingField>
           <SettingField title={t("username")}>
             <input value={username} disabled={busy} autoComplete="off" spellCheck={false} onChange={(event) => by(setUsername)(event.target.value)}

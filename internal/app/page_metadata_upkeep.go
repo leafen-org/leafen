@@ -70,9 +70,13 @@ func recordPageMetadataInteraction(
 		return nil
 	}
 	actorID := subject.actorID()
-	return recordNotionAdminLegalHoldPageInteraction(app, pageEditedInteraction(
+	interaction := pageEditedInteraction(
 		"page-metadata", pageID+"\x00"+actorID+"\x00"+mutationID,
 		authorization.Workspace.Organization.OrganizationID,
 		authorization.Workspace.WorkspaceID, pageID, actorID, editedAt,
-	))
+	)
+	if recordMovedPageInteraction(app, interaction) {
+		return nil
+	}
+	return recordNotionAdminLegalHoldPageInteraction(app, interaction)
 }

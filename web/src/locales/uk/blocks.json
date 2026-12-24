@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Текст",
-      "description": "Просто почати писати звичайним текстом",
+      "description": "Написати звичайний абзац тексту",
       "placeholder": "Натисніть /, щоб вставити блоки"
     },
     "child_page": {
       "label": "Сторінка",
-      "description": "Вбудувати підсторінку в цю сторінку"
+      "description": "Створити нову сторінку всередині цієї"
     },
     "link_to_page": {
       "label": "Посилання на сторінку",
-      "description": "Додати посилання на наявну сторінку"
+      "description": "Посилання на сторінку, яка вже є"
     },
     "heading_1": {
       "label": "Заголовок 1",
-      "description": "Великий заголовок розділу",
+      "description": "Для основних частин сторінки",
       "placeholder": "Заголовок 1"
     },
     "toggle_heading_1": {
-      "label": "Заголовок-перемикач 1",
-      "description": "Приховати вміст у великому заголовку",
+      "label": "Згортний заголовок 1",
+      "description": "Заголовок рівня 1, який згортає вміст під собою",
       "placeholder": "Заголовок 1"
     },
     "heading_2": {
       "label": "Заголовок 2",
-      "description": "Середній заголовок розділу",
+      "description": "Для розділів усередині частини",
       "placeholder": "Заголовок 2"
     },
     "toggle_heading_2": {
-      "label": "Заголовок-перемикач 2",
-      "description": "Приховати вміст у середньому заголовку",
+      "label": "Згортний заголовок 2",
+      "description": "Заголовок рівня 2, який згортає вміст під собою",
       "placeholder": "Заголовок 2"
     },
     "heading_3": {
       "label": "Заголовок 3",
-      "description": "Малий заголовок розділу",
+      "description": "Для тем усередині розділу",
       "placeholder": "Заголовок 3"
     },
     "toggle_heading_3": {
-      "label": "Заголовок-перемикач 3",
-      "description": "Приховати вміст у малому заголовку",
+      "label": "Згортний заголовок 3",
+      "description": "Заголовок рівня 3, який згортає вміст під собою",
       "placeholder": "Заголовок 3"
     },
     "heading_4": {
       "label": "Заголовок 4",
-      "description": "Менший заголовок розділу",
+      "description": "Для пунктів усередині теми",
       "placeholder": "Заголовок 4"
     },
     "toggle_heading_4": {
-      "label": "Заголовок-перемикач 4",
-      "description": "Приховати вміст у меншому заголовку",
+      "label": "Згортний заголовок 4",
+      "description": "Заголовок рівня 4, який згортає вміст під собою",
       "placeholder": "Заголовок 4"
     },
     "to_do": {
       "label": "Список завдань",
-      "description": "Відстежувати завдання за допомогою списку завдань",
+      "description": "Пункти, які можна позначити",
       "placeholder": "Завдання"
     },
     "bulleted_list_item": {
       "label": "Маркований список",
-      "description": "Створити простий маркований список",
+      "description": "Пункти списку в довільному порядку",
       "placeholder": "Список"
     },
     "numbered_list_item": {
       "label": "Нумерований список",
-      "description": "Створити нумерований список",
+      "description": "Список, що нумерується автоматично",
       "placeholder": "Список"
     },
     "toggle": {
-      "label": "Список-перемикач",
-      "description": "Перемикачі можуть приховувати й показувати вміст усередині",
-      "placeholder": "Перемикач"
+      "label": "Згортний список",
+      "description": "Згорнути подробиці, доки вони не знадобляться",
+      "placeholder": "Згортний блок"
     },
     "quote": {
       "label": "Цитата",
-      "description": "Зберегти цитату",
+      "description": "Виділити чиїсь слова",
       "placeholder": "Порожня цитата"
     },
     "callout": {
-      "label": "Виноска",
-      "description": "Виділити текст",
+      "label": "Врізка",
+      "description": "Розмістити нотатку в кольоровому полі",
       "placeholder": "Введіть щось…"
     },
     "divider": {
       "label": "Роздільник",
-      "description": "Візуально розділити блоки"
+      "description": "Провести лінію між блоками"
     },
     "code": {
       "label": "Код",
-      "description": "Зберегти фрагмент коду"
+      "description": "Показати код із підсвічуванням синтаксису"
     },
     "equation": {
       "label": "Блок рівняння",
-      "description": "Показати окреме математичне рівняння"
+      "description": "Набрати математику в окремому рядку"
     },
     "table_of_contents": {
       "label": "Зміст",
-      "description": "Показати структуру вашої сторінки"
+      "description": "Показати заголовки цієї сторінки як посилання"
     },
     "synced_block": {
       "label": "Синхронізований блок",
-      "description": "Синхронізувати вміст між сторінками"
+      "description": "Показати той самий вміст у кількох місцях"
     },
     "button": {
       "label": "Кнопка",
-      "description": "Запускати власні автоматизації одним клацанням"
+      "description": "Виконати кілька кроків одним натисканням"
     },
     "tab": {
       "label": "Вкладки",
-      "description": "Упорядкувати вміст у вкладках",
+      "description": "Розділити вміст на вкладки",
       "placeholder": "Вкладки"
     },
     "breadcrumb": {
-      "label": "Шлях",
-      "description": "Показати поточне розташування сторінки"
+      "label": "Шлях навігації",
+      "description": "Показати, під якими сторінками розташована ця"
     },
     "action_copy_link": {
       "label": "Копіювати посилання на блок",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Таблиця",
-      "description": "Додати простий табличний вміст на сторінку"
+      "description": "Рядки та стовпці з текстом, без бази даних"
     },
     "column_list_2": {
       "label": "2 колонки",
-      "description": "Створити 2 колонки блоків"
+      "description": "Розмістити блоки у 2 колонки"
     },
     "column_list_3": {
       "label": "3 колонки",
-      "description": "Створити 3 колонки блоків"
+      "description": "Розмістити блоки у 3 колонки"
     },
     "column_list_4": {
       "label": "4 колонки",
-      "description": "Створити 4 колонки блоків"
+      "description": "Розмістити блоки у 4 колонки"
     },
     "column_list_5": {
       "label": "5 колонок",
-      "description": "Створити 5 колонок блоків"
+      "description": "Розмістити блоки у 5 колонок"
     },
     "code_mermaid": {
       "label": "Код – Mermaid",
-      "description": "Створити діаграму за допомогою коду"
+      "description": "Побудувати діаграму з коду Mermaid"
     },
     "image": {
       "label": "Зображення",
-      "description": "Завантажити або вставити за посиланням"
+      "description": "Додати зображення з пристрою або за посиланням"
     },
     "video": {
       "label": "Відео",
-      "description": "Вбудувати з YouTube, Vimeo…"
+      "description": "Відтворити завантажене відео або відео за посиланням YouTube"
     },
     "audio": {
       "label": "Аудіо",
-      "description": "Вбудувати з SoundCloud, Spotify…"
+      "description": "Відтворити завантажений звуковий файл або аудіо за посиланням Spotify"
     },
     "bookmark": {
       "label": "Вебзакладка",
-      "description": "Зберегти посилання як візуальну закладку"
+      "description": "Показати посилання як картку з попереднім переглядом"
     },
     "embed": {
-      "label": "Вставлення",
-      "description": "Для PDF-файлів, Google Maps тощо"
+      "label": "Вбудований вміст",
+      "description": "Показати вміст іншого сайту на сторінці"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Завантажити або додати посилання на HTML-файл"
+      "description": "Показати файл HTML, який ви завантажуєте або на який посилаєтеся"
     },
     "embed_google_drive": {
-      "label": "Google Диск",
-      "description": "Вставити документ Google, таблицю Google…"
+      "label": "Google Drive",
+      "description": "Показати файл із Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Вставити карту Google Maps"
+      "description": "Показати місце на Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Вставити файл Figma"
+      "description": "Показати дизайн із Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Вставити дошку Miro"
+      "description": "Показати дошку Miro на сторінці"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Вбудувати дошку Excalidraw"
+      "description": "Показати малюнок Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Вставити запис Loom"
+      "description": "Відтворити відео Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Вбудувати Typeform"
+      "description": "Дати змогу заповнити форму Typeform тут"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Вбудувати CodePen"
+      "description": "Запустити CodePen на сторінці"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Вставити Repl"
+      "description": "Показати проєкт Replit"
     },
     "file": {
       "label": "Файл",
       "insertLabel": "Файл",
-      "description": "Завантажити або вставити за посиланням"
+      "description": "Прикріпити файл із пристрою або за посиланням"
     },
     "child_database": {
-      "label": "База даних – повна сторінка",
-      "description": "Додати нову базу даних як підсторінку"
+      "label": "База даних на всю сторінку",
+      "description": "Створити базу даних на окремій сторінці"
     },
     "inline_database": {
-      "label": "База даних – вбудована",
+      "label": "Вбудована база даних",
       "description": "Розмістити нову базу даних прямо на цій сторінці"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "Подання дошки",
-      "description": "Створити подання бази даних у вигляді канбан-дошки"
+      "description": "Переглядати сторінки як картки, які переміщуються між стовпцями"
     },
     "inline_database_list": {
       "label": "Подання списку",
-      "description": "Створити подання бази даних у вигляді списку"
+      "description": "Переглядати сторінки як простий список"
     },
     "inline_database_timeline": {
       "label": "Подання хронології",
-      "description": "Створити подання бази даних у вигляді хронології"
+      "description": "Переглядати сторінки як смуги від початкової до кінцевої дати"
     },
     "inline_database_calendar": {
       "label": "Подання календаря",
-      "description": "Створити подання бази даних у вигляді календаря"
+      "description": "Переглядати сторінки за датою в календарі"
     },
     "inline_database_gallery": {
       "label": "Подання галереї",
-      "description": "Створити подання бази даних у вигляді галереї"
+      "description": "Переглядати сторінки як картки із зображеннями"
     },
     "inline_database_feed": {
       "label": "Подання стрічки",
-      "description": "Створити подання бази даних у вигляді стрічки"
+      "description": "Читати сторінки одну за одною"
     },
     "inline_database_dashboard": {
-      "label": "Подання панелі керування",
-      "description": "Створити подання бази даних у вигляді панелі керування"
+      "label": "Подання дашборда",
+      "description": "Розмістити кілька діаграм і подань на одному екрані"
     },
     "inline_database_map": {
       "label": "Подання карти",
-      "description": "Створити подання бази даних у вигляді карти"
+      "description": "Переглядати сторінки на карті за місцем"
     },
     "chart_bar": {
       "label": "Вертикальна стовпчикова діаграма",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "Лінійна діаграма",
-      "description": "Створити лінійну діаграму з бази даних"
+      "description": "Показати значення бази даних як лінію"
     },
     "chart_donut": {
       "label": "Кільцева діаграма",
-      "description": "Створити кільцеву діаграму з бази даних"
+      "description": "Показати розподіл загальної суми як кільце"
     },
     "chart_number": {
       "label": "Числова діаграма",
-      "description": "Створити числову діаграму з бази даних"
+      "description": "Показати кількість, суму або середнє як одне число"
     },
     "inline_database_form": {
       "label": "Форма",
-      "description": "Створити форму з нуля"
+      "description": "Збирати відповіді в базі даних"
     },
     "inline_database_linked": {
       "label": "Пов’язане подання джерела даних",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Вбудувати PDF"
+      "description": "Читати PDF прямо на сторінці"
     },
     "inline_person": {
       "label": "Згадати людину",
-      "description": "Згадати когось, щоб ця людина отримала сповіщення"
+      "description": "Згадати когось, щоб надіслати сповіщення"
     },
     "inline_page": {
       "label": "Згадати сторінку або джерело даних",
-      "description": "Додайте в текст посилання на сторінку або джерело даних"
+      "description": "Додати в текст посилання на сторінку або джерело даних"
     },
     "inline_date": {
       "label": "Дата або нагадування",
-      "description": "Вставити дату або нагадування в текст"
+      "description": "Додати дату з нагадуванням за бажанням"
     },
     "inline_emoji": {
       "label": "Емодзі",
-      "description": "Знайдіть емодзі й додайте його в текст"
+      "description": "Знайти емодзі й додати його в текст"
     },
     "inline_equation": {
       "label": "Вбудоване рівняння",
-      "description": "Вставити математичні символи в текст"
+      "description": "Вставити математичну формулу в речення"
     },
     "turn_into": {
       "label": "Перетворити на",
@@ -410,7 +410,7 @@
     },
     "import_markdown": {
       "label": "Текст і Markdown",
-      "description": "Перетворюйте текст і файли Markdown на сторінки Leafen"
+      "description": "Перетворювати текст і файли Markdown на сторінки Leafen"
     },
     "import_word": {
       "label": "Документ Word",

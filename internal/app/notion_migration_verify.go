@@ -92,7 +92,7 @@ func checkNotionMigration(app core.App, jobID, migrationID string, plan notionMi
 			gather(source.Properties)
 		}
 	}
-	steps := []func() error{v.load, v.rows, v.relations, v.cells, v.formulas, v.splitColumns, v.views, v.viewsDropped}
+	steps := []func() error{v.load, v.rows, v.relations, v.cells, v.formulas, v.splitColumns, v.views, v.viewsDropped, v.wholeBundleViews}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return notionMigrationVerify{}, err
@@ -229,7 +229,7 @@ func (v *notionMigrationVerifier) views() error {
 		noteNotionMigrationLive(v.migrationID, notionMigrationStageVerifying, "database", place)
 		difference := notionMigrationVerifyDifference{Kind: kind, NotionID: viewID, ID: view.NativeID, Title: view.Title}
 		if view.NativeID == "" || view.Config == "" {
-			difference.Setting, difference.Notion, difference.Leafen = notionMigrationVerifySettingMissing, plan.Type, ""
+			difference.Setting, difference.Notion, difference.Leafen = notionMigrationVerifySettingMissing, notionMigrationViewNamed(v.language, "", "", plan.Type), ""
 			difference.Reason = v.reason(view.SourceID, notionMigrationVerifyNotMade)
 			v.differ(difference)
 			continue

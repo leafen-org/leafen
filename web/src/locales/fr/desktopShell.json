@@ -20,7 +20,7 @@
       "closeTab": "Fermer l’onglet",
       "closeWindow": "Fermer la fenêtre",
       "switchService": "Changer de service",
-      "openOnWeb": "Ouvrir sur le Web",
+      "openOnWeb": "Ouvrir sur le web",
       "print": "Imprimer…"
     },
     "edit": {
@@ -38,8 +38,8 @@
     },
     "view": {
       "title": "Affichage",
-      "reload": "Rafraîchir",
-      "forceReload": "Forcer le rafraîchissement",
+      "reload": "Actualiser",
+      "forceReload": "Forcer l’actualisation",
       "developerTools": "Activer/désactiver les outils de développement",
       "sidebar": "Afficher/Masquer la barre latérale",
       "zoomIn": "Zoom avant",
@@ -86,14 +86,14 @@
   "tray": {
     "serving": "Espace de travail en service",
     "open": "Ouvrir Leafen",
-    "toggleCommandSearch": "Activer la recherche rapide",
+    "toggleCommandSearch": "Afficher/masquer la recherche rapide",
     "changeCommandSearchKey": "Modifier le raccourci de la recherche rapide",
-    "menuBarIcon": "Afficher Leafen dans la barre de menu",
+    "menuBarIcon": "Afficher Leafen dans la barre des menus",
     "quit": "Quitter Leafen",
-    "launch": "Ouvrir les préférences",
+    "launch": "Préférences de lancement",
     "openAtLogin": "Ouvrir Leafen à l’ouverture de session",
     "quickSearch": "Activer la recherche rapide",
-    "keepInBackground": "Rester en arrière-plan",
+    "keepInBackground": "Garder en arrière-plan",
     "showImmediately": "Afficher immédiatement"
   },
   "caption": {
@@ -105,15 +105,15 @@
   "text": {
     "menu": "Menu de texte",
     "addToDictionary": "Ajouter au dictionnaire",
-    "disableSpellCheck": "Désactiver la vérification orthographique",
-    "enableSpellCheck": "Activer la vérification orthographique",
-    "openLinkInBrowser": "Ouvrir le lien dans le navigateur",
-    "copyEmail": "Copier l’adresse e-mail",
+    "disableSpellCheck": "Désactiver le correcteur",
+    "enableSpellCheck": "Activer le correcteur",
+    "openLinkInBrowser": "Ouvrir dans le navigateur",
+    "copyEmail": "Copier l’e-mail",
     "copyLink": "Copier le lien",
     "copyImage": "Copier l’image",
-    "copyImageAddress": "Copier l’adresse de l’image",
+    "copyImageAddress": "Copier l’URL de l’image",
     "lookUp": "Rechercher « {{text}} »",
-    "searchWithGoogle": "Rechercher sur Google"
+    "searchWithGoogle": "Rechercher avec Google"
   },
   "panel": {
     "imageFiles": "Fichiers image",
@@ -132,8 +132,13 @@
     "useMicrophone": "Autoriser {{site}} à utiliser votre microphone ?",
     "useCameraAndMicrophone": "Autoriser {{site}} à utiliser votre caméra et votre microphone ?",
     "shareScreen": "Autoriser {{site}} à partager votre écran ?",
+    "useLocation": "Autoriser {{site}} à utiliser votre position ?",
     "allow": "Autoriser",
-    "dontAllow": "Ne pas autoriser"
+    "dontAllow": "Ne pas autoriser",
+    "notOnWebYet": "Cette page ne peut pas encore être ouverte sur le web",
+    "notOnWebYetWhy": "Vous pourrez l’ouvrir une fois que le serveur aura reçu tout ce que vous avez modifié dans cet onglet. Réessayez dans un instant.",
+    "tryAgain": "Réessayer",
+    "cancel": "Annuler"
   },
   "fatal": {
     "windowFailed": "Impossible d’ouvrir la fenêtre de Leafen : {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen n’utilise votre position que lorsque vous choisissez « Emplacement actuel » pour un lieu.",
     "camera": "Leafen n’utilise la caméra que lorsque vous choisissez de scanner le code QR d’un serveur.",
-    "microphone": "Leafen n’utilise le microphone que lorsque l’écran que vous utilisez le demande, par exemple pour un clip ou un huddle dans la messagerie, ou pour une application qui enregistre du son.",
-    "computerCamera": "Leafen n’utilise la caméra que lorsque l’écran que vous utilisez le demande, par exemple pour un clip vidéo ou un huddle dans la messagerie, ou pour une application qui utilise la caméra."
+    "microphone": "Leafen n’utilise le microphone que lorsque l’écran que vous utilisez le demande, par exemple pour un clip ou un appel dans la Messagerie, ou pour une application qui enregistre du son.",
+    "computerCamera": "Leafen n’utilise la caméra que lorsque l’écran que vous utilisez le demande, par exemple pour un clip vidéo ou un appel dans la Messagerie, ou pour une application qui utilise la caméra."
   },
   "phonePush": {
     "newNotice": "Nouvelle notification"

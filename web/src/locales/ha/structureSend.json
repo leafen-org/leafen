@@ -1,7 +1,7 @@
 {
   "title": "Aika",
   "untitled": "Mara take",
-  "to": "Aika wa",
+  "to": "Aika zuwa",
   "search": "Nemo mutane",
   "property": "Sifar da za a sanya",
   "none": "Ba a sami mutane ba",
@@ -9,8 +9,8 @@
   "message": "Saƙo",
   "send": "Aika",
   "sent": "An aika wa {{name}}",
-  "sendFailed": "An kasa aika shi. Sake gwadawa.",
-  "cantSee": "Ba a iya buɗe shi ba",
-  "willShare": "Idan ka aika, za a raba shi da {{name}}",
-  "cantShare": "{{name}} ba zai iya buɗe wannan ba, kuma sai wanda ke da cikakken izini ne zai iya raba shi. Ka nemi wanda ke da cikakken izini ya raba shi."
+  "sendFailed": "An kasa aika shi. Ku sake gwadawa.",
+  "cantSee": "Babu damar buɗewa",
+  "willShare": "Idan kuka aika, za a raba shi da {{name}}",
+  "cantShare": "Babu damar buɗe wannan ga {{name}}, kuma mai cikakken izini ne kawai zai iya raba shi. Ku nemi mai cikakken izini ya raba shi."
 }

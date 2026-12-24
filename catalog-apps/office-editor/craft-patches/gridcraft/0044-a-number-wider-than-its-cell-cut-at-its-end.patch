@@ -1,0 +1,173 @@
+diff --git a/crates/engine/src/cmd/print/text.rs b/crates/engine/src/cmd/print/text.rs
+index 2411c51..ed141a9 100644
+--- a/crates/engine/src/cmd/print/text.rs
++++ b/crates/engine/src/cmd/print/text.rs
+@@ -270,7 +270,7 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
+     {
+         let digit = gridcraft_pdf::text_width(font, size, "0").max(0.1);
+         let max_chars = (avail / digit).floor().max(1.0) as usize;
+-        gridcraft_numfmt::format_general_fit_in(n, max_chars.min(11), wb.region).unwrap_or_else(|| "#".repeat(max_chars.min(255)))
++        gridcraft_numfmt::format_general_fit_in(n, max_chars.min(11), wb.region).unwrap_or_else(|| crate::display::value_text_as(wb, &v, code))
+     } else {
+         // The look's code, which a conditional format can override (#1163).
+         crate::display::value_text_as(wb, &v, code)
+@@ -289,13 +289,12 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
+         size = (size * avail / tw).max(1.0);
+         tw = measure(size);
+     }
+-    if is_num && !wrap && tw > avail + 0.01 && !sh.show_formulas {
+-        let hash = gridcraft_pdf::text_width(font, size, "#").max(0.1);
+-        text = "#".repeat(((avail / hash).floor().max(1.0) as usize).min(255));
+-        tw = gridcraft_pdf::text_width_with_direction(font, size, &text, direction);
+-    }
+-    let h_align = text_align(st.align.h, &v, direction, sh.right_to_left);
+     let rot = st.align.rotation;
++    // A number wider than its cell is shown from its start and cut where the cell ends, however it
++    // is aligned, as on the screen.
++    let cut = is_num && !wrap && rot == 0 && tw > avail + 0.01 && !sh.show_formulas;
++    let h_align = if cut { HAlign::Left } else { text_align(st.align.h, &v, direction, sh.right_to_left) };
++    let indent = if cut { 0.0 } else { indent };
+     let rotated = rot != 0 && rot != 255;
+     // Rotated text wraps along its own direction: upright (±90°) text to the row height.
+     let lines: Vec<TextLine> = match (wrap, rotated) {
+diff --git a/crates/ui-egui/src/grid/cell_paint.rs b/crates/ui-egui/src/grid/cell_paint.rs
+index 34a5e54..acf5bdb 100644
+--- a/crates/ui-egui/src/grid/cell_paint.rs
++++ b/crates/ui-egui/src/grid/cell_paint.rs
+@@ -126,7 +126,8 @@ pub(super) fn display_text(
+         let max_chars = ((width_px - 4.0) / char_w).floor().max(1.0) as usize;
+         return match gridcraft_engine::numfmt::format_general_fit_in(*n, max_chars.min(11), wb.region) {
+             Some(t) => (t, None, true, None),
+-            None => ("#".repeat(max_chars.max(1)), None, true, None),
++            // Too long however it is shortened: all of it, cut where the cell ends.
++            None => (gridcraft_engine::display::value_text_as(wb, v, code), None, true, None),
+         };
+     }
+     let f = gridcraft_engine::display::format(v, code, wb);
+diff --git a/crates/ui-egui/src/grid/quadrant.rs b/crates/ui-egui/src/grid/quadrant.rs
+index 51ada8d..9bc0f09 100644
+--- a/crates/ui-egui/src/grid/quadrant.rs
++++ b/crates/ui-egui/src/grid/quadrant.rs
+@@ -412,7 +412,7 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
+     // The fill position indexes `text`; move it back by the breaks removed before it.
+     let fill_char = fill_char.map(|(ch, pos)| (ch, pos.saturating_sub(text.get(..pos).map_or(0, |s| s.matches(['\n', '\r']).count()))));
+     // Shrink to fit: too-wide content is drawn in a smaller font so it fits the cell (or the
+-    // merged area): it neither spills, nor is clipped, nor turns into ####.
++    // merged area): it neither spills nor is clipped.
+     let small = (st.align.shrink && !rotated && st.align.h != HAlign::Fill && fill_char.is_none())
+         .then(|| shrink_font(p, &first_line, &font, avail_w - 2.0 * pad - indent))
+         .flatten();
+@@ -427,19 +427,13 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
+     };
+     let mut galley = layout(first_line.clone());
+     let mut w = galley.size().x;
+-    // Numbers and dates never overflow: they show #### when too narrow.
+-    let hashed = !shrunk && (numeric || matches!(v, Value::Number(_))) && w > avail_w - 2.0 * pad && st.align.h != HAlign::Fill;
+-    if hashed {
+-        // Measured on `#` itself: it is wider than `0` in some fonts, and #### must fit its cell.
+-        let hash_w = p.layout_no_wrap("#".to_string(), font.clone(), color).size().x.max(1.0);
+-        let n = ((avail_w - 2.0 * pad) / hash_w).floor().max(1.0) as usize;
+-        galley = layout("#".repeat(n));
+-        w = galley.size().x;
+-    }
+-    // Repeat fill (`*` in number formats) / Fill alignment. A number already shown as #### keeps
+-    // it: rebuilding it from the text would overflow and clip its leading digits.
++    // Numbers and dates never overflow: one wider than its cell is shown from its start and cut
++    // where the cell ends, however it is aligned.
++    let cut = !shrunk && !rotated && (numeric || matches!(v, Value::Number(_))) && w > avail_w - 2.0 * pad && st.align.h != HAlign::Fill;
++    let (halign, indent) = if cut { (HAlign::Left, 0.0) } else { (halign, indent) };
++    // Repeat fill (`*` in number formats) / Fill alignment.
+     if let Some((ch, pos)) = fill_char
+-        && !hashed
++        && !cut
+         && pos <= first_line.len()
+     {
+         let base_w = w;
+diff --git a/crates/ui-egui/src/grid/rich_cell.rs b/crates/ui-egui/src/grid/rich_cell.rs
+index 831965e..8d72909 100644
+--- a/crates/ui-egui/src/grid/rich_cell.rs
++++ b/crates/ui-egui/src/grid/rich_cell.rs
+@@ -32,7 +32,7 @@ impl<'a> RichCell<'a> {
+     }
+ 
+     /// The runs' pieces of `text`, which is the string or the string without its line breaks
+-    /// (Wrap Text off); `None` when it is neither (a repeat fill, ####).
++    /// (Wrap Text off); `None` when it is neither (a repeat fill).
+     fn pieces(&self, text: &str) -> Option<Vec<(&'a RichRun, String)>> {
+         let whole = self.runs.iter().map(|r| (r, r.text.clone())).collect::<Vec<_>>();
+         let pieces = if whole.iter().map(|(_, t)| t.as_str()).collect::<String>() == text {
+diff --git a/crates/ui-egui/tests/it/accounting_fill.rs b/crates/ui-egui/tests/it/accounting_fill.rs
+index 8dffbed..e14a8aa 100644
+--- a/crates/ui-egui/tests/it/accounting_fill.rs
++++ b/crates/ui-egui/tests/it/accounting_fill.rs
+@@ -1,5 +1,5 @@
+ //! Repeat fill (`*` in a number format, as in the Accounting format): a number that fits is drawn
+-//! across its cell, and one too wide for its column shows #### instead of losing its leading digits.
++//! across its cell, and one too wide for its column from its start, never losing its leading digits.
+ 
+ use egui::Shape;
+ use gridcraft_engine::Session;
+@@ -44,20 +44,19 @@ fn texts(h: &Harness, f: impl Fn(&str) -> bool) -> Vec<(String, f32, f32)> {
+ }
+ 
+ #[test]
+-fn too_wide_fill_number_shows_hashes_not_a_clipped_value() {
++fn too_wide_fill_number_is_drawn_from_its_start() {
+     let h = harness();
+     let app = h.state();
+     let sheet = app.session.active().unwrap().wb.active().unwrap();
+     let geo = Geo::new(sheet, app.grid.rect.unwrap(), app.view().scroll);
+     let a2 = geo.cell_rect(sheet, CellRef::parse("A2").unwrap());
+     let b2 = geo.cell_rect(sheet, CellRef::parse("B2").unwrap());
+-    // A2 is drawn as #### inside its cell.
+-    let hashes = texts(&h, |t| !t.is_empty() && t.chars().all(|c| c == '#'));
+-    assert!(hashes.iter().any(|(_, x, w)| *x >= a2.left() && x + w <= a2.right() + 0.5), "A2 shows ####: {hashes:?}");
+-    // The only 2,509.00 drawn is B2's, whole and inside column B.
+-    let values = texts(&h, |t| t.contains("509.00"));
+-    assert_eq!(values.len(), 1, "{values:?}");
+-    let (text, x, w) = &values[0];
++    // Both are drawn, A2 from its cell's left edge; B2's is whole and inside column B.
++    let values = texts(&h, |t| t.contains("2,509.00"));
++    assert_eq!(values.len(), 2, "{values:?}");
++    let (_, x, w) = values.iter().find(|(_, x, _)| *x < b2.left()).unwrap();
++    assert!((a2.left()..a2.left() + 6.0).contains(x) && x + w > a2.right(), "A2 starts where its cell does: {values:?}");
++    let (text, x, w) = values.iter().find(|(_, x, _)| *x >= b2.left()).unwrap();
+     assert!(text.contains("2,509.00 CHF"), "{text:?}");
+     assert!(*x >= b2.left() && x + w <= b2.right() + 0.5, "B2's value stays in its cell: {values:?}");
+ }
+diff --git a/crates/ui-egui/tests/it/interaction.rs b/crates/ui-egui/tests/it/interaction.rs
+index 2c46534..3fbb2e0 100644
+--- a/crates/ui-egui/tests/it/interaction.rs
++++ b/crates/ui-egui/tests/it/interaction.rs
+@@ -1729,8 +1729,8 @@ fn general_numbers_fit_by_the_cells_own_font() {
+         })
+         .collect();
+     assert!(texts.iter().any(|t| t == "100"), "100 drawn in full: {texts:?}");
+-    // A number that really doesn't fit still shows #### (once: only B1).
+-    assert_eq!(texts.iter().filter(|t| t.starts_with('#')).count(), 1, "{texts:?}");
++    // One that doesn't fit however it is shortened is drawn too, cut at its cell's end.
++    assert!(texts.iter().any(|t| t == "123456789") && !texts.iter().any(|t| t.starts_with('#')), "{texts:?}");
+ }
+ 
+ /// #1077: after Increase Decimal and the other ribbon number formats the column widens enough for
+diff --git a/crates/ui-egui/tests/it/shrink_to_fit.rs b/crates/ui-egui/tests/it/shrink_to_fit.rs
+index 69dc5f2..08e4de3 100644
+--- a/crates/ui-egui/tests/it/shrink_to_fit.rs
++++ b/crates/ui-egui/tests/it/shrink_to_fit.rs
+@@ -56,8 +56,14 @@ fn shrink_to_fit_text_and_numbers_fit_their_cell() {
+     assert!(small < normal, "A1 is drawn smaller ({small} vs {normal})");
+     assert!(cw > a1.width(), "the control is wider than the column");
+     assert!(x >= a1.left() && x + w <= a1.right(), "A1 fits inside column A");
+-    // A number shrinks instead of turning into ####; its unshrunk twin still shows ####.
++    // A number shrinks instead of being cut; its unshrunk twin is drawn from its start, cut where
++    // its cell ends.
+     let (num, nw, _) = text_shape(&h, "123,456,789,012").expect("A4 shows the number");
+     assert!(num < normal && nw <= a1.width());
+-    assert!(h.output().shapes.iter().any(|s| matches!(&s.shape, Shape::Text(t) if t.galley.job.text.starts_with("##"))));
++    let twin = h.output().shapes.iter().find_map(|s| match &s.shape {
++        Shape::Text(t) if t.galley.job.text == "123,456,789,012" && t.galley.size().x > a1.width() => Some((t.pos.x, s.clip_rect)),
++        _ => None,
++    });
++    let (x, clip) = twin.expect("the twin is drawn");
++    assert!((a1.left()..a1.left() + 6.0).contains(&x) && clip.right() <= a1.right() + 0.5, "from its start, cut at its cell's end: {x} {clip:?}");
+ }

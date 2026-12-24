@@ -6,11 +6,14 @@ import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import type { Session } from "@/types";
 import { appText } from "./administratorAppsApi";
 import type { AppChange } from "./appInstallWords";
-import { PlatformAppReviewDialog, type PlatformReview } from "./PlatformAppReviewDialog";
+import { PlatformAppReviewDialog, type PlatformReview, type PlatformReviewed } from "./PlatformAppReviewDialog";
 import {
-  checkPlatformFromCatalog, checkPlatformPackage, installPlatformFromCatalog, installPlatformGitHub, installPlatformPackage, PlatformRefused, readPlatformGitHub,
-  type PlatformGitHubRelease, type PlatformInstalled, type PlatformPackageAbout,
+  changePlatformApp, checkPlatformFromCatalog, checkPlatformPackage, installPlatformFromCatalog, installPlatformGitHub, installPlatformPackage, readPlatformGitHub,
+  setPlatformGuests,
+  type PlatformGitHubRelease, type PlatformInstallAnswers, type PlatformInstalled, type PlatformPackageAbout,
 } from "./platformAppsApi";
+import { PlatformRefused } from "./platformAnswered";
+import { asksBefore } from "./platformAsksBefore";
 import { platformRefusalText } from "./platformRefusals";
 import { useAppPackageRead } from "./useAppPackageRead";
 
@@ -21,7 +24,7 @@ import { useAppPackageRead } from "./useAppPackageRead";
 export type OpensInstalled = () => { to: (slug: string) => void; no: () => void };
 
 // An app read for its review, how it installs once the administrator says yes, and what opens it then.
-type Reviewed = { facts: PlatformReview; slug: string; install: (trust: boolean) => Promise<PlatformInstalled>; opens?: OpensInstalled };
+type Reviewed = { facts: PlatformReview; slug: string; install: (answers: PlatformInstallAnswers) => Promise<PlatformInstalled>; opens?: OpensInstalled };
 
 /** A catalog's app as its install reads it. */
 type CatalogApp = Pick<AppCatalogEntry, "catalogId" | "id" | "name" | "version" | "iconUrl">;
@@ -32,13 +35,10 @@ type Read = { review: Reviewed } | { instead: () => void };
 // A package's review as the platform read it: from its file or a GitHub release, each service's reason in the reader's words.
 function aboutFacts(about: PlatformPackageAbout, outside: PlatformReview["outside"]): PlatformReview {
   return {
-    name: about.name, version: about.version, developer: about.developer, signedBy: about.signedBy, license: about.license,
-    uses: about.uses.map((use) => ({ ...use, says: use.says ?? use.why })), agent: about.agent, notices: about.notices, schedules: about.schedules,
-    installedVersion: about.installed?.version, change: about.installed && (about.installed.change || "update"), installedUses: about.installed?.uses, revoked: about.revoked, outside,
-    network: about.network, installedNetwork: about.installed ? about.installed.network ?? [] : undefined, sockets: about.sockets,
-    credentials: about.credentials, logins: about.logins, direct: about.direct, webhooks: about.webhooks, endpoints: about.endpoints,
-    publicEndpoints: about.publicEndpoints, tables: about.tables, events: about.events, device: about.device, webrtc: about.webrtc,
-    guests: about.guests,
+    id: about.id, name: about.name, version: about.version, developer: about.developer, signedBy: about.signedBy, license: about.license,
+    asks: about.asks ?? asksBefore(about), olderServer: !about.asks, uses: about.uses, links: about.links, guestLinks: about.guestLinks,
+    reviewed: about.reviewed, reads: about.reads, boxes: about.boxes, unready: about.unready, toGive: about.toGive, description: about.description, changes: about.changes, who: about.who,
+    installedVersion: about.installed?.version, change: about.installed && (about.installed.change || "update"), revoked: about.revoked, newer: about.newer, outside,
   };
 }
 
@@ -97,7 +97,7 @@ export function usePlatformAppInstall(session: Session, { installed }: {
     packages.read({ source: "catalog", name: appText(app.name, i18n.language), detail: app.version }, async (signal) => {
       const about = await checkPlatformFromCatalog(session, app, signal);
       return { review: { slug: about.slug, facts: { ...aboutFacts(about, undefined), iconUrl: app.iconUrl },
-        install: (trust) => installPlatformFromCatalog(session, app, about.digest, trust), opens } };
+        install: (answers) => installPlatformFromCatalog(session, app, about.digest, answers), opens } };
     }, (failure) => platformRefusalText(failure, t, t("apps.reading.catalogFailed")));
   }
 
@@ -105,7 +105,7 @@ export function usePlatformAppInstall(session: Session, { installed }: {
     begin(again);
     packages.read({ source: "file", name: file.name, detail: formatFileSize(file.size) }, async (signal) => {
       const about = await checkPlatformPackage(session, file, signal);
-      return { review: { slug: about.slug, facts: aboutFacts(about, "file"), install: (trust) => installPlatformPackage(session, file, trust) } };
+      return { review: { slug: about.slug, facts: aboutFacts(about, "file"), install: (answers) => installPlatformPackage(session, file, answers) } };
     }, (failure) => platformRefusalText(failure, t, t("apps.uploadFailed")));
   }
 
@@ -117,7 +117,7 @@ export function usePlatformAppInstall(session: Session, { installed }: {
         const about = await readPlatformGitHub(session, release, signal);
         if (upToDate && about.installed?.version === about.version) return { instead: () => upToDate(about.version) };
         if (!signal.aborted) read?.();
-        return { review: { slug: about.slug, facts: aboutFacts(about, "github"), install: (trust) => installPlatformGitHub(session, release, about.sha256, trust) } };
+        return { review: { slug: about.slug, facts: aboutFacts(about, "github"), install: (answers) => installPlatformGitHub(session, release, about.sha256, answers) } };
       } catch (failure) {
         if (otherKind && failure instanceof PlatformRefused && failure.code === "page_plugin_release") return { instead: otherKind };
         throw failure;
@@ -125,14 +125,28 @@ export function usePlatformAppInstall(session: Session, { installed }: {
     }, (failure) => platformRefusalText(failure, t, t("apps.market.github.readFailed")));
   }
 
-  async function install(trust: boolean) {
+  async function install({ chosen, ...answers }: PlatformReviewed) {
     if (!review) return;
     setBusy(true);
     setError("");
     const opening = review.opens?.();
     try {
       // The version the platform says it installed is the one told, whatever the review read.
-      const done = await review.install(trust);
+      const done = await review.install(answers);
+      // Kept to the administrator by the install itself, it opens to those chosen once it is in: never to more on the way.
+      if (chosen) {
+        try {
+          await changePlatformApp(session, "audience", { app: `app:${done.slug || review.slug}`, ...chosen });
+          // Its address was opened for the app as it was given then: said again for those it is given to now.
+          if (answers.guests === "address") await setPlatformGuests(session, `app:${done.slug || review.slug}`, "address");
+        } catch (failure) {
+          announceAppsChanged();
+          setReview((now) => now && { ...now, facts: { ...now.facts, change: "unchanged", installedVersion: done.version || now.facts.version } });
+          setError(platformRefusalText(failure, t, t("apps.platform.whoUnsaved")));
+          opening?.no();
+          return;
+        }
+      }
       announceAppsChanged();
       setReview(null);
       installed(done.slug || review.slug, review.facts.name, done.version || review.facts.version, review.facts.change);
@@ -148,8 +162,8 @@ export function usePlatformAppInstall(session: Session, { installed }: {
   const { reading } = packages;
   const again = reading?.source === "file" ? chooseAgain && (() => { packages.stop(); chooseAgain(); }) : packages.again;
   const dialog = review || reading ? (
-    <PlatformAppReviewDialog review={review?.facts ?? null} reading={reading} onReadAgain={again} busy={busy} error={error}
-      onInstall={(trust) => void install(trust)} onClose={() => { packages.stop(); setReview(null); }} />
+    <PlatformAppReviewDialog session={session} review={review?.facts ?? null} reading={reading} onReadAgain={again} busy={busy} error={error}
+      onInstall={(answers) => void install(answers)} onClose={() => { packages.stop(); setReview(null); }} />
   ) : null;
   return { fromCatalog, fromFile, fromGitHub, dialog };
 }

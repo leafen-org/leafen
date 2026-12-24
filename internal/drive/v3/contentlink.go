@@ -80,7 +80,7 @@ func (api *API) contentLink(response http.ResponseWriter, request *http.Request,
 // contentAddress is a person's address for a file's content, or a version's.
 func contentAddress(person member, fileID, revision string, now time.Time) string {
 	until := now.Add(contentLife).Unix()
-	caller, _ := through(person.Identity)
+	caller := person.askedThrough()
 	return ContentPath + strings.Join([]string{person.UserID, fileID, revision, base64.RawURLEncoding.EncodeToString([]byte(caller)), strconv.FormatInt(until, 10),
 		contentSignature(person.UserID, fileID, revision, caller, until)}, ".")
 }
@@ -95,15 +95,16 @@ func (api *API) contentByKey(response http.ResponseWriter, request *http.Request
 		return
 	}
 	userID, fileID, revision := fields[0], fields[1], fields[2]
-	caller, err := base64.RawURLEncoding.DecodeString(fields[3])
+	asked, err := base64.RawURLEncoding.DecodeString(fields[3])
 	until, errUntil := strconv.ParseInt(fields[4], 10, 64)
 	if errors.Join(err, errUntil) != nil || time.Now().Unix() > until ||
-		!hmac.Equal([]byte(contentSignature(userID, fileID, revision, string(caller), until)), []byte(fields[5])) {
+		!hmac.Equal([]byte(contentSignature(userID, fileID, revision, string(asked), until)), []byte(fields[5])) {
 		writeError(response, http.StatusForbidden, "forbidden", "This address has lapsed; open the file again.")
 		return
 	}
 	ctx := request.Context()
-	item, role, ok := api.addressed(response, request, userID, fileID)
+	caller, door := doorBy(string(asked))
+	item, role, ok := api.addressed(response, request, userID, fileID, door)
 	if !ok {
 		return
 	}
@@ -131,21 +132,23 @@ func (api *API) contentByKey(response http.ResponseWriter, request *http.Request
 		return
 	}
 	defer content.Close()
-	api.sawByAddress(userID, string(caller), item, request.URL.Query().Get("download") == "1")
+	api.sawByAddress(userID, caller, item, request.URL.Query().Get("download") == "1")
 	response.Header().Set("Cache-Control", "private, no-store")
 	if err := servedfiles.ServeByAddress(response, request, servedFile(name, mimeType, when), !played && request.URL.Query().Get("download") == "1", content); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 	}
 }
 
 // addressed is the file a signed address names, for whom it was made for
 // (addressee) and the role they hold on it now, answering for itself where
-// they may no longer act or see it.
-func (api *API) addressed(response http.ResponseWriter, request *http.Request, userID, fileID string) (*file, string, bool) {
+// they may no longer act or see it; door is what of apps' places the request
+// that gave the address showed, nil for none (place.go).
+func (api *API) addressed(response http.ResponseWriter, request *http.Request, userID, fileID string, door *appDoor) (*file, string, bool) {
 	person, ok := api.addressee(response, request, userID)
 	if !ok {
 		return nil, "", false
 	}
+	person.apps = door
 	item, role, err := api.find(request.Context(), api.store.DB(), person, fileID, "reader")
 	return item, role, api.answerFind(response, fileID, err)
 }

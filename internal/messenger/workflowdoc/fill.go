@@ -262,7 +262,7 @@ func zoneWords(at time.Time, ko bool) string {
 }
 
 // longZones are zones' long names: Korean, its summer one, English, its
-// summer one (Slack writes Seoul's "대한민국 표준시").
+// summer one (Seoul's is "대한민국 표준시").
 var longZones = map[string][4]string{
 	"UTC":                 {"협정 세계시", "", "Coordinated Universal Time", ""},
 	"Asia/Seoul":          {"대한민국 표준시", "", "Korean Standard Time", ""},

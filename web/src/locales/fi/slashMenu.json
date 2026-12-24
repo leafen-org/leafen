@@ -8,15 +8,15 @@
     "Media": "Media",
     "Database": "Tietokanta",
     "Advanced": "Edistyneet lohkot",
-    "Inline": "Sisennetty",
+    "Inline": "Tekstin sisäiset",
     "Embed": "Upotukset",
     "Import": "Tuo",
-    "TurnInto": "Muuta kohteeksi",
+    "TurnInto": "Muunna",
     "Actions": "Toiminnot",
     "TextColor": "Tekstin väri",
     "BackgroundColor": "Taustaväri",
     "Apps": "Sovellukset",
-    "Plugins": "Sovellukset"
+    "Plugins": "Sivujen lisäosat"
   },
   "itemStatus": "{{label}}, {{position}}/{{total}}. Lisää painamalla Enter.",
   "listStatus_one": "{{count}} lohkokomento käytettävissä",
@@ -28,10 +28,10 @@
   "suggested": "Ehdotetut",
   "newMark": "Uusi",
   "appMark": "Sovellus · {{app}}",
-  "pluginMark": "Sovellus · {{app}}",
+  "pluginMark": "Sivun lisäosa · {{app}}",
   "appBlockDescription": "Lohko, jonka sovellus {{app}} näyttää omassa kehyksessään.",
-  "pluginBlockDescription": "{{app}}-sovellus näyttää lohkon omassa kehyksessään.",
+  "pluginBlockDescription": "Lohko, jonka lisäosa {{app}} näyttää omassa kehyksessään.",
   "appActionDescription": "Suorittaa sovelluksen {{app}} toiminnon tässä.",
-  "pluginActionDescription": "Suorittaa {{app}}-sovelluksen toiminnon tässä.",
+  "pluginActionDescription": "Suorittaa tässä lisäosan {{app}} toiminnon.",
   "betaMark": "Beta"
 }

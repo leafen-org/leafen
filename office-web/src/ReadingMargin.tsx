@@ -1,17 +1,17 @@
-// The suggestions and comments of a document only read, beside its pages, as
-// the original's viewer shows those of a Word file: a card each, at the line
-// it is on — who made it, when, what it suggests or says, and that it came
-// with the file — in the document's order, pushed down where the one above
-// is still in the way; each suggestion in its maker's colour (docxMarks.ts)
-// and each comment's words marked. View › Comments hides them, folds each to
-// a round button at its line, or shows them whole, as the original's: the
-// page then stands to the left of its middle, room kept for them beside it.
-// A card is chosen by pressing it, or the words it is on, or by going to it
-// in Tools › Review suggested edits (ReadingReview.tsx); nothing of it is
-// changed, a viewer replying to none.
+// The suggestions and comments of a document only read, beside its pages: a
+// card each, at the line it is on — who made it, when, what it suggests or
+// says, and that it came with the file — in the document's order, pushed down
+// where the one above is still in the way; each suggestion in its maker's
+// colour (docxMarks.ts) and each comment's words marked. View › Comments hides
+// them, folds each to a round button at its line, or shows them whole: the page
+// then stands to the left of its middle, room kept for them beside it. A card
+// is chosen by pressing it, or the words it is on, or by going to it in Tools ›
+// Review suggested edits (ReadingReview.tsx); nothing of it is changed, a
+// viewer replying to none.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { EditIcon, PersonIcon } from "@leafen/shared-web/icons";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { changeGroups, commentRanges, markChanges, readMarks, type Marks } from "./docxMarks";
 import { spokenBundle, t } from "./i18n";
 import type { Line } from "./menus/types";
@@ -21,7 +21,7 @@ import "./reading-margin.css";
 export type MarginWay = "hidden" | "minimized" | "expanded";
 type Card = { key: string; author: string; date: string; body: ReactNode; change: boolean; anchor: () => DOMRect | null };
 
-/** What the original keeps beside the page for the cards, past it: the page stands in the middle of the rest. */
+/** What is kept beside the page for the cards, past it: the page stands in the middle of the rest. */
 export const besideRoom = 306;
 /** From the page's edge to the cards, between two cards, and past a card at the window's edge. */
 const gap = 26;
@@ -39,7 +39,7 @@ const highlightName = "doc-comments";
 const choosing = new EventTarget();
 export const chooseChange = (first: HTMLElement | null) => choosing.dispatchEvent(new CustomEvent("choose", { detail: first }));
 
-/** When it was made, as the original's card says it: its time, and today, yesterday, a day before that, or its date. */
+/** When it was made, as a card says it: its time, and today, yesterday, a day before that, or its date. */
 function when(iso: string, language: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -51,18 +51,16 @@ function when(iso: string, language: string): string {
   return `${time} ${day}`;
 }
 
-/** Words of a card's suggestion in the original's quotes, slanted. */
+/** Words of a card's suggestion in quotes, slanted. */
 const quoted = (words: string) => <i>{t("margin.quoted", { words })}</i>;
 
 /** A suggestion's card words: what it puts in, takes out, or what it replaces with what. */
 function suggested(parts: HTMLElement[], marks: Marks): ReactNode {
   const words = (kind: string) => parts.filter((part) => part.tagName.toLowerCase() === kind)
-    .map((part) => marks.changes[Number(part.dataset.change)]?.text ?? part.textContent ?? "").join("");
+    .map((part) => marks.changes[Number(part.dataset.change)]?.text ?? part.textContent ?? "").join(parts[0]?.dataset.row ? " " : "");
   const [put, taken] = [words("ins"), words("del")];
   if (put && taken) {
-    const [first, rest] = t("margin.replaced", { old: "\u0000", new: "\u0001" }).split("\u0000");
-    const [middle, last] = rest.split("\u0001");
-    return <><b>{t("margin.replace")}</b> {first}{quoted(taken)}{middle}{quoted(put)}{last}</>;
+    return <><b>{t("margin.replace")}</b> {sentencePlaces({ old: quoted(taken), new: quoted(put) }, (at) => t("margin.replaced", at))}</>;
   }
   return <><b>{t(put ? "margin.add" : "margin.delete")}</b> {quoted(put || taken)}</>;
 }
@@ -90,7 +88,8 @@ export function useReadingMargin({ root: drawnRoot, bytes }: { root: HTMLElement
     const root = marks ? drawnRoot : null;
     if (!root || !marks) return;
     const box = document.createElement("div");
-    box.className = "doc-margin";
+    // Its words are the screen's, in a file's page that reads as the file does (read.ts asTheFileReads).
+    Object.assign(box, { className: "doc-margin", dir: document.documentElement.dir });
     let asked = 0;
     const read = () => {
       if (!root.querySelector("section.docx")) return;
@@ -155,7 +154,7 @@ export function useReadingMargin({ root: drawnRoot, bytes }: { root: HTMLElement
     }
     shown.forEach((card, index) => {
       card.style.insetBlockStart = `${tops[index] ?? 0}px`;
-      card.style.insetInlineStart = `${left}px`;
+      card.style.left = `${left}px`;
       if (!card.classList.contains("margin-bubble")) card.style.inlineSize = `${width}px`;
     });
   }, [drawnRoot, holder, cards, chosen]);
@@ -181,7 +180,7 @@ export function useReadingMargin({ root: drawnRoot, bytes }: { root: HTMLElement
     choosing.addEventListener("choose", chosenBy);
     return () => (root.removeEventListener("click", pressed), choosing.removeEventListener("choose", chosenBy));
   }, [drawnRoot, holder, marks]);
-  // The words of the suggestion chosen marked as the original marks them.
+  // The words of the suggestion chosen marked.
   useEffect(() => {
     const index = chosen?.startsWith("s") ? Number(chosen.slice(1)) : -1;
     const parts = groups.current[index] ?? [];
@@ -217,7 +216,7 @@ export function useReadingMargin({ root: drawnRoot, bytes }: { root: HTMLElement
           <span className="margin-avatar" aria-hidden="true"><PersonIcon size={20} /></span>
           <span className="margin-card-who"><b>{card.author}</b><span>{when(card.date, language)}</span></span>
         </div>
-        <p className={card.change ? "margin-card-said suggestion" : "margin-card-said"}>{card.body}</p>
+        <p data-own-words={card.change ? undefined : ""} className={card.change ? "margin-card-said suggestion" : "margin-card-said"}>{card.body}</p>
         <p className="margin-card-from">{t("margin.imported")}</p>
       </div>
     );

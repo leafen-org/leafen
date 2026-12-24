@@ -12,12 +12,12 @@ import (
 )
 
 // What the admin pages' invitations show besides the list: an invitation
-// given more time (Slack's "초대 연장"), and the workspace's link as their
-// "초대 링크" tab lists it — who made it, when, how many came by it, until
-// when it works. Their names are ours, as the rest of invitations'.
+// given more time, and the workspace's link as their "초대 링크" tab lists it —
+// who made it, when, how many came by it, until when it works. Their names are
+// ours, as the rest of invitations'.
 func (w *web) registerInviteLinks(api *slackapi.API) {
-	api.Handle("users.invites.extend", changing(w.invitesExtend))
-	api.Handle("users.invites.links", reading(w.invitesLinks))
+	api.Handle(usersInvitesExtendMethod, changing(w.invitesExtend))
+	api.Handle(usersInvitesLinksMethod, reading(w.invitesLinks))
 }
 
 // invitesExtend gives an invitation to an address its whole time again: the
@@ -44,8 +44,7 @@ func (w *web) invitesExtend(ctx context.Context, call *slackapi.Call) (slackapi.
 	if _, err := w.service.inviteLink(ctx, me.data, invite); err != nil {
 		return nil, err
 	}
-	result := map[string]any{"id": invite.ID, "date_expires": invite.ExpiresAt}
-	return result, w.handInvite(ctx, me, invite, result)
+	return w.inviteGiven(ctx, me, invite)
 }
 
 // invitesLinks are the workspace's links that still let someone in or ran
@@ -71,30 +70,30 @@ func (w *web) invitesLinks(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	links := []map[string]any{}
+	links := []inviteLinkWire{}
 	for _, link := range found {
-		object := map[string]any{"id": link.ID, "date_created": link.CreatedAt, "date_expires": link.ExpiresAt, "uses": link.Uses, "is_expired": !link.Waits(w.now())}
+		object := inviteLinkWire{ID: link.ID, DateCreated: link.CreatedAt, DateExpires: link.ExpiresAt, Uses: link.Uses, IsExpired: !link.Waits(w.now())}
 		if by, ok := people[link.InvitedBy]; ok {
-			object["created_by"] = by.ID
+			object.CreatedBy = by.ID
 		}
-		// Its code, as Slack's list shows a link's: the address's end.
+		// Its code, as the list shows a link: the address's end.
 		if path, err := w.service.inviteLink(ctx, me.data, link); err == nil {
-			object["code"] = linkCode(path)
+			object.Code = linkCode(path)
 		}
 		links = append(links, object)
 	}
-	return slackapi.Result{"links": links}, nil
+	return slackapi.Answer(inviteLinksAnswer{Links: links}), nil
 }
 
-// linkDays are how long a link may be set to work, as Slack's "초대 설정"
-// offers: a day, a week, thirty days, or with no end ("never").
+// linkDays are how long a link may be set to work: a day, a week, thirty days,
+// or with no end ("never").
 var linkDays = map[string]int{"1": 1, "7": 7, "30": 30, "never": 0}
 
-// invitesLink is the caller's own link, as Slack gives each who invites
-// one, made when they have none that works. Its settings change as Slack's
-// "초대 설정" changes them: how long it works from now (expires: 1, 7, 30 or
-// never) and whether its maker hears of who comes in by it (notify); off
-// turns it off and renew makes it anew, the one before letting nobody in.
+// invitesLink is the caller's own link — each who invites has one —, made when
+// they have none that works. Its settings change: how long it works from now
+// (expires: 1, 7, 30 or never) and whether its maker hears of who comes in by
+// it (notify); off turns it off and renew makes it anew, the one before letting
+// nobody in.
 func (w *web) invitesLink(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, _, err := w.inviter(ctx, call)
 	if err != nil {
@@ -132,7 +131,7 @@ func (w *web) invitesLink(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		}
 		w.invitesChanged(ctx, me)
 		if off {
-			return slackapi.Result{"link": ""}, nil
+			return slackapi.Answer(inviteLinkAnswer{}), nil
 		}
 	}
 	if expires != "" || notify != "" {
@@ -154,7 +153,8 @@ func (w *web) invitesLink(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"link": path, "date_expires": link.ExpiresAt, "notify": link.Notify, "uses": link.Uses, "most_uses": store.MostLinkUses}, nil
+	most := store.MostLinkUses
+	return slackapi.Answer(inviteLinkAnswer{Link: path, DateExpires: &link.ExpiresAt, Notify: &link.Notify, Uses: &link.Uses, MostUses: &most}), nil
 }
 
 // longInvites has the server's links of the invitations that were given more

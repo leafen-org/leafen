@@ -7,13 +7,12 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
 // The organization's workspaces as its people find, join, ask for and leave
-// them, as Slack's Grid directory does.
+// them, in the workspace directory.
 
 // workspacesList are the organization's workspaces a person may find: those
 // they are in and those its people find (open, by request or by invitation
@@ -21,7 +20,7 @@ import (
 // invitation to their address waits in to join, for someone in none yet
 // too, who comes in by them; with a query, those whose
 // name or description holds it and those a coworker it names is in, by
-// their names or email address, as Slack's directory searches.
+// their names or email address.
 func (w *web) workspacesList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.joiner(ctx, call)
 	if err != nil {
@@ -41,8 +40,15 @@ func (w *web) workspacesList(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
+	// A guest is told of the people they see alone (guests_hidden.go), which
+	// names without who they are of can't be: none, nor where one they ask of
+	// is, and of no workspace but those they are in or invited to.
+	_, _, guest, err := w.guestCalling(ctx, call)
+	if err != nil {
+		return nil, err
+	}
 	named := map[string]bool{}
-	if query != "" {
+	if query != "" && !guest {
 		if named, err = me.data.WorkspacesNaming(ctx, me.workspace.Org, query); err != nil {
 			return nil, err
 		}
@@ -58,7 +64,7 @@ func (w *web) workspacesList(ctx context.Context, call *slackapi.Call) (slackapi
 		if err != nil {
 			return nil, err
 		}
-		if !in && !invited && place.Discoverability == "hidden" {
+		if !in && !invited && (guest || place.Discoverability == "hidden") {
 			continue
 		}
 		about, err := me.data.WorkspaceAbout(ctx, place.ID)
@@ -71,6 +77,9 @@ func (w *web) workspacesList(ctx context.Context, call *slackapi.Call) (slackapi
 		card := cards[place.ID]
 		if card == nil {
 			card = &store.WorkspaceCard{Admins: []string{}}
+		}
+		if guest {
+			card.Admins = []string{}
 		}
 		// One their email address lets them into they join as an open one.
 		joins := place.Discoverability == "open" || invited
@@ -143,9 +152,9 @@ func (w *web) workspacesJoin(ctx context.Context, call *slackapi.Call) (slackapi
 	return slackapi.Result{"team": place.ID}, nil
 }
 
-// workspacesRequest asks the administrators of a workspace found by request
-// (Slack's "By request") to let the caller in: an invitation request of
-// theirs, which an administrator approves or denies as any other.
+// workspacesRequest asks the administrators of a workspace found by request to
+// let the caller in: an invitation request of theirs, which an administrator
+// approves or denies as any other.
 func (w *web) workspacesRequest(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.joiner(ctx, call)
 	if err != nil {
@@ -174,8 +183,7 @@ func (w *web) workspacesRequest(ctx context.Context, call *slackapi.Call) (slack
 
 // workspacesLeave takes the caller out of one of their workspaces — never
 // their last, nor one they are the primary owner of — and out of its
-// channels no other workspace of theirs has, as leaving a workspace does
-// in Slack's Grid. Their direct messages stay theirs.
+// channels no other workspace of theirs has. Their direct messages stay theirs.
 func (w *web) workspacesLeave(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -210,7 +218,7 @@ func (w *web) workspacesLeave(ctx context.Context, call *slackapi.Call) (slackap
 		return nil, err
 	}
 	w.people.forget(me.account.UserID)
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "workspace_changed"})
+	w.live.Send([]string{me.account.UserID}, workspaceChanged(workspaceChangedEventWire{}))
 	return slackapi.Result{}, w.leftPlaces(ctx, me, place.ID)
 }
 

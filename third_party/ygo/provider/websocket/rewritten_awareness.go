@@ -40,7 +40,8 @@ func (p *peer) handleRewrittenAwareness(frame []byte) {
 }
 
 // rewriteAwarenessStates (Leafen fork) answers an awareness update with each
-// client's state as rewrite answers it; a nil answer is that client removed.
+// client's state as rewrite answers it; a nil answer is that client removed,
+// and an empty one the entry left out.
 // An entry no newer than the room's clock for its client (known) is left out
 // first, and nil answers an update left with none: a y-websocket client sends
 // on every awareness change it hears, others' and the room's own, and such an
@@ -76,8 +77,11 @@ func rewriteAwarenessStates(payload []byte, rewrite func([]byte) []byte,
 			continue
 		}
 		if string(state) != "null" {
-			if state = rewrite(state); state == nil {
+			switch state = rewrite(state); {
+			case state == nil:
 				state = []byte("null")
+			case len(state) == 0:
+				continue
 			}
 		}
 		kept++

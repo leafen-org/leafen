@@ -7,12 +7,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A reply of one's own sent to its channel after it was written, or taken
-// out of it again, as Slack's message menu does ("이 채널에 댓글 보내기",
-// "채널에서 댓글 제거"): chat.update with reply_broadcast, as Slack documents
-// it, puts it in the channel (alone, never with a change of its words); the
-// same false and nothing else, the messenger's own, takes it out. The reply
-// stays where it is in its thread either way.
+// A reply of one's own sent to its channel after it was written, or taken out
+// of it again, from the message's menu: chat.update with reply_broadcast, as
+// the Web API documents it, puts it in the channel (alone, never with a change
+// of its words); the same false and nothing else, the messenger's own, takes it
+// out. The reply stays where it is in its thread either way.
 
 // broadcastAsked says whether chat.update asks for this alone: true, or
 // false with no words, blocks or cards to change.

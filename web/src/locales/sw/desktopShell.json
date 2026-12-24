@@ -11,7 +11,7 @@
       "hide": "Ficha Leafen",
       "hideOthers": "Ficha nyingine",
       "showAll": "Onyesha zote",
-      "quit": "Toka"
+      "quit": "Funga kabisa"
     },
     "file": {
       "title": "Faili",
@@ -21,7 +21,7 @@
       "closeWindow": "Funga dirisha",
       "switchService": "Badilisha huduma",
       "openOnWeb": "Fungua kwenye wavuti",
-      "print": "Chapisha…"
+      "print": "Chapa…"
     },
     "edit": {
       "title": "Hariri",
@@ -40,12 +40,12 @@
       "title": "Tazama",
       "reload": "Pakia Upya",
       "forceReload": "Lazimisha Kupakia Upya",
-      "developerTools": "Geuza Zana za Msanidi",
+      "developerTools": "Onyesha/Ficha Zana za Msanidi",
       "sidebar": "Onyesha/Ficha Upau wa Kando",
       "zoomIn": "Ongeza Ukubwa",
       "zoomOut": "Punguza Ukubwa",
       "actualSize": "Ukubwa Halisi",
-      "fullScreen": "Geuza Skrini Nzima"
+      "fullScreen": "Washa/Zima Skrini Nzima"
     },
     "history": {
       "title": "Historia",
@@ -56,28 +56,28 @@
       "title": "Dirisha",
       "minimize": "Punguza",
       "zoom": "Kuza",
-      "nextTab": "Kichupo kifuatacho",
+      "nextTab": "Kichupo kinachofuata",
       "previousTab": "Kichupo kilichotangulia",
       "bringAllToFront": "Leta Zote Mbele"
     },
     "help": {
       "title": "Usaidizi",
       "troubleshooting": "Utatuzi wa Matatizo",
-      "showLogsInFinder": "Onyesha Kumbukumbu katika Finder",
-      "showLogsInExplorer": "Onyesha Kumbukumbu katika Explorer",
+      "showLogsInFinder": "Onyesha Logi katika Finder",
+      "showLogsInExplorer": "Onyesha Logi katika Explorer",
       "showLogsInFiles": "Onyesha logi kwenye kidhibiti cha faili",
       "openConsole": "Fungua Konsoli",
-      "documentation": "Fungua Usaidizi na Nyaraka",
+      "documentation": "Fungua Usaidizi na Hati",
       "whatsNewMac": "Fungua Mambo Mapya katika Leafen kwa macOS"
     }
   },
   "update": {
-    "noConnection": "Seva ya kusasisha haikufikiwa. Angalia unganisho la intaneti, kisha ujaribu tena baadaye kidogo.",
+    "noConnection": "Seva ya kusasisha haikufikiwa. Angalia muunganisho wa intaneti, kisha ujaribu tena baadaye kidogo.",
     "checkFailed": "Imeshindwa kuangalia toleo jipya. Seva ya masasisho haikutuma jibu ambalo programu hii inaweza kutumia. Jaribu tena baadaye kidogo.",
     "latest": "Nakala hii ya Leafen ni toleo jipya zaidi.",
     "downloading": "Leafen mpya zaidi inapakuliwa chinichini. Ikisha tayari, menyu ya programu itatoa fursa ya kuanzisha upya na kutumia toleo hilo.",
-    "moveToApplications": "Leafen iliyofunguliwa kutoka kwenye picha ya diski au mahali ilipopakuliwa haiwezi kujisasisha yenyewe. Ihamishe kwenye folda ya Programu na uifungue tena.",
-    "insideZip": "Leafen iliyofunguliwa kutoka ndani ya faili yake ya zip haiwezi kujisasisha yenyewe. Fungua zip, kisha ufungue Leafen kutoka kwenye folda uliyoifungua.",
+    "moveToApplications": "Leafen iliyofunguliwa kutoka kwenye picha ya diski au mahali ilipopakuliwa haiwezi kujisasisha yenyewe. Ihamishe kwenye folda ya Applications na uifungue tena.",
+    "insideZip": "Leafen iliyofunguliwa kutoka ndani ya faili yake ya zip haiwezi kujisasisha yenyewe. Toa faili za zip, kisha ufungue Leafen kutoka kwenye folda uliyotoa faili hizo.",
     "folderLocked": "Mtumiaji huyu hawezi kubadilisha folda ambamo Leafen iko, kwa hivyo programu haiwezi kujisasisha yenyewe. Pakua toleo jipya na ubadilishe Leafen iliyo katika folda ya Applications kwa toleo hilo.",
     "folderLockedWindows": "Mtumiaji huyu hawezi kubadilisha folda ambayo Leafen iko, kwa hivyo programu haiwezi kujisasisha yenyewe. Pakua zip mpya na uweke folda yake mahali pa ile ya Leafen.",
     "byHand": "Leafen mpya zaidi imetoka. Ipate kwenye ukurasa wa kupakua na uisakinishe.",
@@ -86,13 +86,13 @@
   "tray": {
     "serving": "Inahudumia nafasi hii ya kazi",
     "open": "Fungua Leafen",
-    "toggleCommandSearch": "Geuza Utafutaji wa Amri",
-    "changeCommandSearchKey": "Badilisha Mkato wa Utafutaji wa Amri",
+    "toggleCommandSearch": "Onyesha/Ficha Utafutaji wa Amri",
+    "changeCommandSearchKey": "Badilisha Njia ya Mkato ya Utafutaji wa Amri",
     "menuBarIcon": "Onyesha Leafen kwenye upau wa menyu",
-    "quit": "Ondoka Leafen",
-    "launch": "Fungua Mapendeleo",
+    "quit": "Funga Leafen kabisa",
+    "launch": "Mapendeleo ya Kuanza",
     "openAtLogin": "Fungua Leafen wakati wa kuingia",
-    "quickSearch": "Washa Utafutaji Haraka",
+    "quickSearch": "Washa Utafutaji wa Haraka",
     "keepInBackground": "Endelea Chinichini",
     "showImmediately": "Onyesha Mara Moja"
   },
@@ -112,7 +112,7 @@
     "copyLink": "Nakili kiungo",
     "copyImage": "Nakili picha",
     "copyImageAddress": "Nakili anwani ya picha",
-    "lookUp": "Tafuta “{{text}}”",
+    "lookUp": "Tafuta maana ya “{{text}}”",
     "searchWithGoogle": "Tafuta kwa Google"
   },
   "panel": {
@@ -121,7 +121,7 @@
     "videoFiles": "Faili za Video",
     "customFiles": "Faili Maalum",
     "extensionFile": "Faili ya {{kind}} (.{{extension}})",
-    "format": "Umbizo:",
+    "format": "Muundo:",
     "allFiles": "Faili Zote"
   },
   "page": {
@@ -132,25 +132,30 @@
     "useMicrophone": "Ruhusu {{site}} kutumia maikrofoni yako?",
     "useCameraAndMicrophone": "Ruhusu {{site}} kutumia kamera yako na maikrofoni yako?",
     "shareScreen": "Ruhusu {{site}} kushiriki skrini yako?",
+    "useLocation": "Ruhusu {{site}} kutumia mahali ulipo?",
     "allow": "Ruhusu",
-    "dontAllow": "Usiruhusu"
+    "dontAllow": "Usiruhusu",
+    "notOnWebYet": "Hili haliwezi kufunguliwa kwenye wavuti bado",
+    "notOnWebYetWhy": "Utaweza kuufungua seva ikishapokea kila kitu ulichobadilisha kwenye kichupo hiki. Jaribu tena baada ya muda mfupi.",
+    "tryAgain": "Jaribu tena",
+    "cancel": "Ghairi"
   },
   "fatal": {
     "windowFailed": "Leafen haikuweza kufungua dirisha lake: {{error}}",
     "webviewMissing": "Leafen inahitaji Microsoft Edge WebView2 Runtime ili kufungua dirisha lake. Chagua Sawa ili kufungua ukurasa unaoitoa, isakinishe, kisha ufungue Leafen tena.",
     "sandboxTitle": "Leafen haiwezi kufungua dirisha lake hapa",
-    "sandboxWhy": "Dirisha la Leafen huonyesha kurasa za wavuti, kama tovuti unazochomeka na programu ambazo watu wengine wametengeneza. Huziweka katika sanduku la usalama, mbali na faili zako. Kompyuta hii hairuhusu Leafen kutengeneza sanduku hilo, kwa hivyo Leafen haikufunguka.",
+    "sandboxWhy": "Dirisha la Leafen huonyesha kurasa za wavuti, kama tovuti unazopachika na programu ambazo watu wengine wametengeneza. Huziweka katika sanduku la usalama, mbali na faili zako. Kompyuta hii hairuhusu Leafen kutengeneza sanduku hilo, kwa hivyo Leafen haikufunguka.",
     "sandboxDeb": "Sakinisha kifurushi cha .deb kutoka ukurasa wa kupakua badala yake. Kinaandaa sanduku la usalama. Data zako za Leafen zinabaki kama zilivyo.",
     "sandboxGuide": "Mwongozo wa usakinishaji unaeleza cha kufanya kwenye mfumo huu.",
-    "sandboxMissing": "Dirisha la Leafen huonyesha kurasa za wavuti, kama tovuti unazochomeka na programu ambazo watu wengine wametengeneza. Huziweka katika sanduku la usalama, mbali na faili zako. Sanduku la usalama linahitaji {{programs}}, ambazo kompyuta hii haina, kwa hivyo Leafen haikufunguka.",
+    "sandboxMissing": "Dirisha la Leafen huonyesha kurasa za wavuti, kama tovuti unazopachika na programu ambazo watu wengine wametengeneza. Huziweka katika sanduku la usalama, mbali na faili zako. Sanduku la usalama linahitaji {{programs}}, ambazo kompyuta hii haina, kwa hivyo Leafen haikufunguka.",
     "sandboxInstall": "Sakinisha {{programs}} kwa kidhibiti cha vifurushi cha mfumo huu, kisha ufungue Leafen tena.",
     "openInstallGuide": "Fungua mwongozo wa usakinishaji"
   },
   "systemAsk": {
-    "location": "Leafen hutumia eneo lako tu unapochagua “Mahali ulipo sasa” kwa ajili ya mahali.",
+    "location": "Leafen hutumia eneo lako tu unapochagua “Eneo la sasa” kwa ajili ya mahali.",
     "camera": "Leafen hutumia kamera tu unapochagua kuchanganua msimbo wa QR wa seva.",
-    "microphone": "Leafen hutumia kipaza sauti tu wakati skrini unayotumia inapoomba, kama vile klipu au huddle katika programu ya ujumbe, au programu inayorekodi sauti.",
-    "computerCamera": "Leafen hutumia kamera tu wakati skrini unayotumia inapoomba, kama vile klipu ya video au huddle katika programu ya ujumbe, au programu inayotumia kamera."
+    "microphone": "Leafen hutumia maikrofoni pale tu skrini unayotumia inapoiomba, kama vile kwa klipu au simu katika Messenger, au programu inayorekodi sauti.",
+    "computerCamera": "Leafen hutumia kamera pale tu skrini unayotumia inapoiomba, kama vile kwa klipu ya video au simu katika Messenger, au programu inayotumia kamera."
   },
   "phonePush": {
     "newNotice": "Arifa mpya"

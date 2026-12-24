@@ -1,40 +1,42 @@
-// The search box, as the original's: the words of a search in it and its
-// other conditions as chips under it, where it opens to what was searched
-// for lately and, as the person types, to the files whose names hold the
-// words. The rest of a search begun before shows after the words, taken by
-// Tab; arrows walk the lines, and Enter searches or opens the one it is on.
-// A word that names a kind of file or a person turns the chips into those
-// it may become, the first taken by Tab, as the original suggests them.
+// The search box: the words of a search in it and its other conditions as chips
+// under it, where it opens to what was searched for lately and, as the person
+// types, to the files whose names hold the words, then those that hold them
+// inside (suggesting.ts). The rest of a search begun
+// before shows after the words, taken by Tab; arrows walk the lines, and Enter
+// searches or opens the one it is on. A word that names a kind of file or a
+// person turns the chips into those it may become, the first taken by Tab.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { api, quoted, type DriveFile, type Person } from "../api";
+import { api, type DriveFile, type Person } from "../api";
 import { AdvancedSearch } from "../dialogs/AdvancedSearch";
 import { useActions } from "../files/actions";
-import { idOf, names } from "../files/PeopleChip";
+import { idOf } from "../files/PeopleChip";
 import { kindIcon, ListChips } from "../files/SearchChips";
-import { kindName, parseSearch, searchAddress, searchKinds, searchTerms, writeSearch, type Search } from "../files/searchQuery";
+import { asksLabels, boxed, chipMade, heldByID, kindName, namedByChip, saidSearch, searchAddress, searchKinds, searchTerms, wordsApart, writeSearch, type Search } from "../files/searchQuery";
 import { formatWhen, initials, shownKind, type Kind } from "../format";
 import { t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
+import { findPeople, useNames } from "../people";
 import { go } from "../router";
 import { useDrive } from "../state";
+import { goBack, placeNow, type Place } from "./keyboardPlace";
+import { suggested } from "./suggesting";
 
 /** How long after a key the files are asked for, and how many lines of each kind show. */
 const TYPED_WAIT_MS = 150;
 const SEARCHES_SHOWN = 5;
 const FILES_SHOWN = 5;
 
-type Asked = Search & { rest?: string[] };
 /** What a word typed may become: a kind of file, or a person whose files they made. */
 type Hint = { kind: string } | { who: "me" | { id: string }; name: string };
 
-/** A search in one folder: it names the folder by its ID, which tells no one anything later. */
-const ofFolder = (text: string) => /(^|\s)parent:(?!sharedWithMe\b)/.test(text);
+/** A search in one folder, or for a label: it names them by their IDs, which tell no one anything later. Neither is kept among those lately made. */
+const byItsID = (text: string) => /(^|\s)parent:(?!sharedWithMe\b)/.test(text) || asksLabels(text);
 
 export function SearchBox({ initial }: { initial: string }) {
   const { about, openDialog } = useDrive();
   const root = about.rootFolderId;
   const actions = useActions();
-  const [search, setSearch] = useState<Asked>(() => boxed(parseSearch(initial, root)));
+  const [search, setSearch] = useState<Search>(() => begun(initial, root));
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [files, setFiles] = useState<DriveFile[]>([]);
@@ -43,10 +45,11 @@ export function SearchBox({ initial }: { initial: string }) {
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const fold = useRef<HTMLButtonElement>(null);
-  useEffect(() => setSearch(boxed(parseSearch(initial, root))), [initial, root]);
-  // A search kept among those lately made however it was asked — the box, its window or an address — as the original keeps them.
+  const from = useRef<Place | null>(null);
+  useEffect(() => setSearch(begun(initial, root)), [initial, root]);
+  // A search kept among those lately made however it was asked — the box, its window or an address.
   useEffect(() => {
-    if (initial.trim() && !ofFolder(initial)) void api.keepSearch(initial.trim()).catch(() => undefined);
+    if (initial.trim() && !byItsID(initial)) void api.keepSearch(initial.trim()).catch(() => undefined);
   }, [initial]);
   useEffect(() => {
     if (!open) return;
@@ -63,21 +66,21 @@ export function SearchBox({ initial }: { initial: string }) {
     };
   }, [open]);
   const typed = search.words;
-  const asked = useMemo(() => writeSearch(search, root), [search, root]);
-  // The files whose names hold the words typed, of what the chips ask.
+  const asked = useMemo(() => written(search, root), [search, root]);
+  // The files that hold the words typed, of what the chips ask.
   useEffect(() => {
     setAt(-1);
-    const words = typed.trim().split(/\s+/).filter((word) => word && !/^-|:/.test(word));
-    // Chips alone ask too: the files they find, as the original lists them under its chips.
+    const { words, conditions } = wordsApart(typed);
+    // Chips alone ask too: the files they find, listed under the chips.
     if (!open || (!words.length && !asked)) return (setFiles([]), setFound([]));
     let live = true;
     const later = window.setTimeout(() => {
-      const base = ["trashed = false"];
-      const rest = searchTerms(writeSearch({ ...search, words: "" }, root), base);
-      const names = words.map((word) => `name contains ${quoted(word.replace(/"/g, ""))}`);
-      api.suggest([...base, ...rest, ...names].join(" and "), FILES_SHOWN).then((answer) => live && setFiles(answer.files), () => live && setFiles([]));
+      // What the person took out of their views it suggests no more.
+      const base = ["trashed = false", "removedByMe = false"];
+      const rest = searchTerms(writeSearch({ ...search, title: undefined, words: conditions }, root), base);
+      void suggested([...base, ...rest], words, FILES_SHOWN, (files) => live && setFiles(files));
       const last = words[words.length - 1];
-      if (last) api.people(last).then((answer) => live && setFound(answer.people), () => live && setFound([]));
+      if (last) findPeople(last).then((answer) => live && setFound(answer.people), () => live && setFound([]));
       else setFound([]);
     }, TYPED_WAIT_MS);
     return () => {
@@ -87,7 +90,14 @@ export function SearchBox({ initial }: { initial: string }) {
   }, [asked, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wanted = typed.trim().toLowerCase();
-  const searches = recent.filter((text) => !ofFolder(text)).filter((text) => !wanted || (text.toLowerCase().startsWith(wanted) && text.toLowerCase() !== wanted)).slice(0, SEARCHES_SHOWN);
+  // Each as its line says it, those it holds by an ID by name, and found by that.
+  const called = useNames(recent.flatMap(heldByID));
+  const searches = recent
+    .filter((text) => !byItsID(text))
+    .map((text) => ({ text, said: saidSearch(text, called) }))
+    // One the box asks already, its conditions as chips, isn't offered over again.
+    .filter(({ text, said }) => !wanted || (said.toLowerCase().startsWith(wanted) && writeSearch(boxed(text, root), root).toLowerCase() !== asked.toLowerCase()))
+    .slice(0, SEARCHES_SHOWN);
   // What the last word typed may become, while it is the end of what is typed.
   const word = typed === typed.trimEnd() ? (typed.trim().split(/\s+/).pop() ?? "").toLowerCase() : "";
   const hints = useMemo((): Hint[] => {
@@ -105,7 +115,6 @@ export function SearchBox({ initial }: { initial: string }) {
     const words = typed.trimEnd().split(/\s+/).slice(0, -1).join(" ");
     if ("kind" in hint) setSearch({ ...search, words, type: hint.kind });
     else {
-      if (typeof hint.who === "object") names.set(hint.who.id, hint.name);
       setSearch({ ...search, words, people: [...(search.people ?? []), { who: hint.who, as: "creator" }] });
     }
     input.current?.focus();
@@ -115,8 +124,8 @@ export function SearchBox({ initial }: { initial: string }) {
   const firstSaid = first ? hinted(first) : "";
   const ghost = first
     ? (firstSaid.toLowerCase().startsWith(word) ? firstSaid.slice(word.length) : "")
-    : wanted && typed === typed.trimStart() && searches.length ? searches[0].slice(typed.length) : "";
-  const lines: (() => void)[] = [...searches.map((text) => () => run(text)), ...files.map((file) => () => (setOpen(false), actions.open(file)))];
+    : wanted && typed === typed.trimStart() && searches.length ? searches[0].said.slice(typed.length) : "";
+  const lines: (() => void)[] = [...searches.map(({ text }) => () => run(text)), ...files.map((file) => () => (setOpen(false), actions.open(file)))];
 
   const show = () => {
     if (open) return;
@@ -125,6 +134,8 @@ export function SearchBox({ initial }: { initial: string }) {
   };
   const run = (text: string) => {
     if (!text.trim()) return;
+    // Searched again for other words, names alone are asked for still, and the box goes on saying the words.
+    if (search.title && text === asked) chipMade(text.trim());
     setOpen(false);
     input.current?.blur();
     go(searchAddress(text.trim()));
@@ -139,12 +150,18 @@ export function SearchBox({ initial }: { initial: string }) {
       take(first);
     } else if (event.key === "Tab" && !event.shiftKey && ghost) {
       event.preventDefault();
-      setSearch(boxed(parseSearch(writeSearch({ ...search, words: typed + ghost }, root), root)));
+      const { text, said } = searches[0];
+      setSearch(begun(written({ ...search, words: said === text ? typed + ghost : text }, root), root));
     } else if (event.key === "Escape" && open) {
       event.stopPropagation();
       setOpen(false);
       // Folded again where the window is narrow, the magnifier keeps the keys.
       if (!asked) window.setTimeout(() => fold.current?.checkVisibility() && fold.current.focus());
+    } else if (event.key === "Escape") {
+      // Its lines closed already, it is left: back to where the keyboard came from, or to the page.
+      event.stopPropagation();
+      input.current?.blur();
+      if (from.current) goBack(from.current);
     }
   };
   return (
@@ -158,7 +175,7 @@ export function SearchBox({ initial }: { initial: string }) {
         else run(asked);
       }}
     >
-      {/* Where the window is narrow, as the Google apps' phone screens: the box folds to its magnifier till it is pressed. */}
+      {/* Where the window is narrow, the box folds to its magnifier till it is pressed. */}
       <button ref={fold} type="button" className="icon-button search-fold" aria-label={t("search.placeholder")} title={t("search.placeholder")}
         onClick={() => (show(), window.setTimeout(() => input.current?.focus()))}>
         <Icon name="search" />
@@ -177,7 +194,10 @@ export function SearchBox({ initial }: { initial: string }) {
             aria-label={t("search.placeholder")}
             placeholder={t("search.placeholder")}
             value={typed}
-            onFocus={show}
+            onFocus={(event) => {
+              if (event.relatedTarget && !form.current?.contains(event.relatedTarget)) from.current = placeNow(event.relatedTarget);
+              show();
+            }}
             onClick={show}
             onKeyDown={onKey}
             onChange={(event) => (show(), setSearch({ ...search, words: event.target.value }))}
@@ -214,21 +234,10 @@ export function SearchBox({ initial }: { initial: string }) {
             )}
           </div>
           <div id="drive-search-lines" role="listbox" aria-label={t("search.lines")} className="search-lines">
-            {searches.map((text, index) => (
+            {searches.map(({ text, said }, index) => (
               <div key={`searched ${text}`} id={`drive-search-${index}`} role="option" aria-selected={at === index} className={`search-row${at === index ? " on" : ""}`} onClick={() => run(text)}>
                 <Icon name="search" size={18} />
-                <span className="grow file-name">{marked(text, wanted ? [wanted] : [])}</span>
-                <button
-                  type="button"
-                  className="icon-button small"
-                  aria-label={t("search.forget", { text })}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void api.forgetSearch(text).then(() => setRecent(recent.filter((other) => other !== text)), () => undefined);
-                  }}
-                >
-                  <Icon name="close" size={14} />
-                </button>
+                <span className="grow file-name">{marked(said, wanted ? [wanted] : [])}</span>
               </div>
             ))}
             {files.map((file, place) => {
@@ -238,7 +247,7 @@ export function SearchBox({ initial }: { initial: string }) {
                   <KindIcon kind={shownKind(file)} color={file.folderColorRgb} shared={file.shared} size={16} />
                   <span className="grow search-said">
                     <span className="file-name">{marked(file.name, wanted.split(/\s+/))}</span>
-                    {/* Its owner by name, the person's own too, as the original's. */}
+                    {/* Its owner by name, the person's own too. */}
                     <span className="muted">{file.owners?.[0]?.displayName ?? ""}</span>
                   </span>
                   <span className="search-when">{formatWhen(file.modifiedTime)}</span>
@@ -260,11 +269,15 @@ export function SearchBox({ initial }: { initial: string }) {
   );
 }
 
-/** A search as the box holds it: what is asked of names alone, and the operators with no chip, stay among its words as typed. */
-function boxed(search: Asked): Asked {
-  const { rest, title, ...others } = search;
-  return { ...others, words: [title ? `title:"${title}"` : "", ...(rest ?? []), search.words].filter(Boolean).join(" ") };
+/** A search as the box holds it as its page opens: one a chip has just made of names alone says its words (title set), the rest as they are written. */
+function begun(text: string, root: string): Search {
+  const named = namedByChip(text, root);
+  return named ? { ...boxed(text, root), words: named, title: named } : boxed(text, root);
 }
+
+/** The search the box holds, written: of names alone where its page asks them so. */
+const written = (search: Search, root: string) =>
+  writeSearch(search.title ? { ...search, title: search.words.trim() || undefined, words: "" } : search, root);
 
 /** A name with what was typed marked: each word where it starts one. */
 function marked(name: string, words: string[]): ReactNode {

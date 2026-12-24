@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/drive/sheetrows"
 	v3 "leafen.org/leafen/internal/drive/v3"
 )
@@ -17,19 +18,19 @@ var ErrOff = errors.New("drive: not on")
 
 // SheetFiles are the spreadsheets the person may change whose names have the
 // words, and whether there may be more.
-func (service *Service) SheetFiles(ctx context.Context, userID, words string) (v3.SheetList, error) {
+func (service *Service) SheetFiles(ctx context.Context, who account.Identity, words string) (v3.SheetList, error) {
 	if !service.enabled(ctx) || !service.ready() {
 		return v3.SheetList{}, ErrOff
 	}
-	return service.api.SheetFiles(ctx, userID, words)
+	return service.api.SheetFiles(ctx, who, words)
 }
 
 // SheetTabs are a spreadsheet's sheets with the columns their first rows name.
-func (service *Service) SheetTabs(ctx context.Context, userID, fileID string) ([]sheetrows.Tab, error) {
+func (service *Service) SheetTabs(ctx context.Context, who account.Identity, fileID string) ([]sheetrows.Tab, error) {
 	if !service.enabled(ctx) || !service.ready() {
 		return nil, ErrOff
 	}
-	return service.api.SheetTabs(ctx, userID, fileID)
+	return service.api.SheetTabs(ctx, who, fileID)
 }
 
 // AppendSheetRow adds a row under a sheet's last as the person.

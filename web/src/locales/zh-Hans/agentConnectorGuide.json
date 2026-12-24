@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "添加自定义连接器",
-        "caption": "在网页版或桌面版 Claude 中，打开“自定义”→“连接器”，然后点击“+ 添加”→“添加自定义连接器”。"
+        "caption": "在网页版或桌面版 Claude 中，打开“Customize”→“Connectors”，然后点击“+ Add”→“Add custom connector”。"
       },
       "address": {
         "title": "名称和地址",
-        "caption": "输入名称，将地址粘贴到 MCP 服务器 URL 中，然后按“继续”。"
+        "caption": "输入名称，将地址粘贴到“MCP server URL”中，然后按“Continue”。"
       },
       "auth": {
         "title": "登录方式",
-        "caption": "在“验证”下保留“立即登录”；在 OAuth 客户端下选择“自动注册”。然后按“添加”。"
+        "caption": "在“Authentication”下保留“Sign in now”；在“OAuth client”下选择“Register automatically”。然后按“Add”。"
       },
       "connect": {
         "title": "连接",
-        "caption": "Leafen 现在已出现在列表中。按它旁边的“连接”。"
+        "caption": "Leafen 现在已出现在列表中。按它旁边的“Connect”。"
       },
       "done": {
         "title": "已连接",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "新建",
-      "search": "搜索",
-      "projects": "项目",
-      "artifacts": "工件",
-      "customize": "自定义",
-      "skills": "技能",
-      "connectors": "连接器",
-      "plugins": "插件",
-      "yours": "我的",
-      "discover": "发现",
-      "add": "添加",
-      "addCustom": "添加自定义连接器",
-      "connector": "连接器",
-      "type": "类型",
-      "status": "状态",
-      "web": "网页",
-      "connect": "连接",
-      "intro": "将 Claude 连接到你的数据和工具。",
-      "name": "名称",
-      "nameHint": "在连接器列表中显示。",
-      "url": "MCP 服务器 URL",
-      "urlHint": "服务器接受 MCP 请求的 HTTPS 地址，例如 https://mcp.example.com/mcp。",
-      "cancel": "取消",
-      "continue": "继续",
-      "authentication": "验证",
-      "signInNow": "立即登录",
-      "signInWhenNeeded": "需要时登录",
-      "noSignIn": "无需登录",
-      "oauthClient": "OAuth 客户端",
-      "publishedIdentity": "使用 Claude 发布的身份",
-      "recommended": "推荐",
-      "registerAutomatically": "自动注册",
-      "ownClient": "使用你自己的 OAuth 客户端",
-      "connected": "已连接到 {{name}}。"
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -107,13 +107,13 @@
       "addServer": "添加自定义 MCP 服务器",
       "name": "名称",
       "connection": "连接",
-      "url": "MCP 服务器 URL",
-      "authentication": "验证",
+      "url": "MCP 服务器网址",
+      "authentication": "身份验证",
       "oauth": "OAuth",
-      "understand": "我已知悉，并希望继续",
+      "understand": "我已知悉并希望继续",
       "create": "创建为插件"
     }
   },
   "shows": "将 Leafen 添加到 {{app}}",
-  "claudePort": "Claude 的连接器无法连接到此地址的 {{port}} 端口。将连接器添加到 Claude 的步骤显示在端口 443 上的地址中。"
+  "claudePort": "Claude 的连接器无法连接到此地址的 {{port}} 端口。通过使用 443 端口的地址打开 Leafen 时，会显示将其添加到 Claude 的步骤。"
 }

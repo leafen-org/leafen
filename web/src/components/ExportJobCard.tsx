@@ -5,10 +5,13 @@ import { useTranslation } from "react-i18next";
 import type { WorkspaceExportFormat, WorkspaceExportJob } from "@/workspaceExportWire.generated";
 import {
   formatWorkspaceExportBytes,
+  workspaceExportEndedOutside,
   workspaceExportJobFailure,
   workspaceExportJobIsActive,
 } from "./workspaceExportDialogModel";
 import type { PageExportFormat } from "./PageExportDialog";
+import { outsideDatabaseNames, pageExportOutsideWords } from "./pageExportFailure";
+import { FilePagesLeftOut } from "./FilePagesLeftOut";
 import styles from "./WorkspaceExportDialog.module.css";
 
 /** The export window's name for the format a job writes: a PDF's printable pages are its PDF, every archive Leafen's. */
@@ -40,7 +43,7 @@ export function ExportJobCardLoading() {
  * out and, stopped, why.
  */
 export function ExportJobCard({ job }: { job: WorkspaceExportJob }) {
-  const { t } = useTranslation(["sidebar", "pageExport"]);
+  const { t } = useTranslation(["sidebar", "pageExport", "common"]);
   const active = workspaceExportJobIsActive(job);
   const statusLabel = t(`sidebar:workspaceExportStatus.${job.status}`);
   const failure = useMemo(() => workspaceExportJobFailure(job), [job]);
@@ -63,9 +66,16 @@ export function ExportJobCard({ job }: { job: WorkspaceExportJob }) {
         <p>{t("sidebar:workspaceExportOmittedPages", { count: job.omittedPageCount })}</p>
       ) : null}
       {job.omittedFileCount ? (
-        <p data-workspace-export-omitted-files>{t("sidebar:workspaceExportOmittedFiles", { count: job.omittedFileCount })}</p>
+        <>
+          <p data-workspace-export-omitted-files>{t("sidebar:workspaceExportOmittedFiles", { count: job.omittedFileCount })}</p>
+          {job.omittedFilePages?.length ? <p><FilePagesLeftOut pages={job.omittedFilePages} /></p> : null}
+        </>
       ) : null}
-      {failure ? (
+      {workspaceExportEndedOutside(job) ? (
+        <div role="alert">
+          <p>{job.canIncludeOutside ? pageExportOutsideWords(outsideDatabaseNames(job.outsideDatabases, t), t) : t("pageExport:linkOutside")}</p>
+        </div>
+      ) : failure ? (
         <div role="alert">
           <p>{failure.cause} {failure.nextAction}</p>
           {failure.referenceShown ? <small>{failure.referenceLabel}: {failure.reference}</small> : null}

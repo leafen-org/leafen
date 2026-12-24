@@ -18,7 +18,7 @@
   "advancedSettings": "Advanced settings",
   "addComment": "Add a comment",
   "addNewView": "Add a new view",
-  "collectionActions": "Collection actions",
+  "collectionActions": "Database actions",
   "dataSourceActions": "Data source actions",
   "newViewKinds": "Table, chart, form and more",
   "viewOptions": "View options",
@@ -49,9 +49,12 @@
   },
   "actionHeadings": {
     "open": "Open {{target}}",
+    "open_in": "Open {{target}} in {{place}}",
     "add_page": "Add page to {{target}}",
     "edit_pages": "Edit {{target}}",
+    "edit_pages_in": "Edit {{target}} in {{database}}",
     "archive_pages": "Archive {{target}}",
+    "archive_pages_in": "Archive {{target}} in {{database}}",
     "send_notification": "Send notification to {{target}}",
     "add_task": "Add task to {{target}}",
     "send_slack": "Notify {{target}}"
@@ -102,8 +105,6 @@
   "automationSummary": {
     "event": "When {{trigger}}, {{actions}}",
     "schedule": "{{trigger}}, {{actions}}",
-    "and": " and ",
-    "or": " or ",
     "pageAdded": "Page added",
     "propertyEdited": "{{name}} is edited",
     "anyPropertyEdited": "Any property edited",
@@ -133,13 +134,12 @@
     },
     "clearProperty": "clear {{name}}",
     "checkedValue": "checked",
-    "comma": ", ",
     "editProperty": "edit {{name}}",
     "deletedPropertyEdit": "edit a deleted property",
     "unchecked": "unchecked",
     "addPageHere": "create a page in this database",
     "addPageElsewhere": "create a page in another database",
-    "editPagesHere": "edit pages in this collection",
+    "editPagesHere": "edit pages in this database",
     "editPagesElsewhere": "edit pages in another database",
     "notify": "notify {{names}}",
     "notifyUsers_one": "notify {{count}} user",
@@ -151,7 +151,7 @@
     "send_webhook": "send a webhook",
     "send_slack": "send a Slack message",
     "run_app_action": "run a plugin action",
-    "editThisPage": "Edit this page",
+    "editThisPage": "edit this page",
     "archivePages": "archive pages",
     "setPageIcon": "edit the page icon"
   },
@@ -204,7 +204,7 @@
   "trueValue": "checked",
   "urlForAction": "URL for action {{number}}",
   "addWebhookHeader": "Add custom header",
-  "defineAnotherVariable": "Define another variable...",
+  "defineAnotherVariable": "Define another variable…",
   "variableClear": "Clear variable",
   "variableDefaultName": "Variable {{number}}",
   "variableDelete": "Delete",
@@ -251,7 +251,7 @@
   "closeViewSettings": "Close view settings",
   "closeMoreSettings": "Close more settings",
   "convertType": "Turn into",
-  "convertToTaskDatabase": "Turn into Tasks database",
+  "convertToTaskDatabase": "Turn into a task database",
   "comments": "Comments",
   "conditionalColor": "Conditional color",
   "conditionalColorApplyProperty": "This property",
@@ -260,7 +260,7 @@
   "conditionalColorAuto": "Property colors",
   "conditionalColorBackground": "Page background",
   "conditionalColorCardBackground": "Card background",
-  "conditionalColorChoose": "Select...",
+  "conditionalColorChoose": "Select…",
   "conditionalColorDeleteRule": "Delete conditional color rule",
   "conditionalColorEmpty": "Color pages by rule to tell categories apart, flag overdue items and see your work more clearly.",
   "conditionalColorMove": "Move color setting {{index}}",
@@ -281,7 +281,6 @@
   "choosePage": "Select page",
   "createTemplate": "New template",
   "currentPage": "Current page",
-  "dataSourceSettings": "Data source settings",
   "database": "Source",
   "databaseFallbackTitle": "Database",
   "day": "Day",
@@ -307,7 +306,7 @@
   "viewingTemplateIn": "You’re viewing a template in",
   "templateInDatabase": "Template in {{name}}",
   "filter": "Filter",
-  "filterAndSort": "Filter and Sort",
+  "filterAndSort": "Filter and sort",
   "fitImage": "Fit media",
   "full": "Full page",
   "group": "Group",
@@ -341,7 +340,7 @@
   "layout": "Layout",
   "linkCopied": "Copied {{title}} link",
   "loadMore": "Load more",
-  "loadingMore": "Loading ...",
+  "loadingMore": "Loading…",
   "locked": "Locked",
   "me": "Me",
   "medium": "Medium",
@@ -366,8 +365,6 @@
   "toolbarExpand": "Expand",
   "openAsPage": "Open {{title}} as page",
   "openPagesIn": "Open pages in",
-  "openInAfter": "",
-  "editPagesIn": "",
   "openInForAction": "Where action {{number}} opens the page",
   "pageCover": "Page cover",
   "parentItemPropertyName": "Parent item",
@@ -446,14 +443,17 @@
   "taskFeatureOn": "On",
   "tall": "Tall",
   "templateBodyPlaceholder": "Press Enter to continue with an empty page",
-  "templatePromptLead": "Start from an empty page with ‘enter’, or ",
+  "templatePrompt": "Start from an empty page with ‘enter’, or {{create}}",
   "templatePromptAction": "create a template",
-  "templatePromptEnd": "",
   "templateChooseLead": "Choose a template with ‘↑’ and ‘↓’, or press ‘enter’ to start from an empty page",
-  "templatePromptTapLead": "Tap here to start from an empty page, or ",
+  "templatePromptTap": "Tap here to start from an empty page, or {{create}}",
   "templateChooseTapLead": "Choose a template, or tap here to start from an empty page",
   "templateChooseTapPhoneLead": "Tap here to continue…",
   "templateBodyTapPlaceholder": "Tap here to continue with an empty page",
+  "dependencyNames": {
+    "blockedBy": "Blocked by",
+    "blocking": "Blocking"
+  },
   "layoutTabRelatedTo": "Related to {{database}} ({{property}})",
   "templateChooseLabel": "Templates",
   "templateEmpty": "Empty",
@@ -732,7 +732,7 @@
   "dashboardWidgetMoreViews_other": "Show {{count}} more",
   "dashboardWidgetUnavailable": "This widget’s source isn’t available",
   "addFirstDashboardWidget": "Add view",
-  "dashboardEmptyHint": "Add charts, tables, lists",
+  "dashboardEmptyHint": "Start with a chart or a view",
   "editEmptyDashboard": "Edit dashboard",
   "moveDashboardWidgetToRow": "Move to row",
   "moveDashboardWidgetUp": "Move to row above",
@@ -795,7 +795,6 @@
   "showWeekends": "Show weekends",
   "extraLarge": "Extra large",
   "mapHeight": "Height",
-  "mapStyle": "Style",
   "showVerticalLines": "Show vertical lines",
   "showDataSourceTitle": "Show data source title",
   "wrapAllContent": "Wrap all content",
@@ -874,21 +873,44 @@
       "range": "{{start}} → {{end}}",
       "rangeStart": "From {{date}}",
       "rangeEnd": "Until {{date}}",
-      "relativeOne": "{{direction}} {{unit}}",
-      "relativeMany_one": "{{direction}} {{count}} {{unit}}",
-      "relativeMany_other": "{{direction}} {{count}} {{unit}}"
-    },
-    "pillUnitsOne": {
-      "day": "day",
-      "week": "week",
-      "month": "month",
-      "year": "year"
-    },
-    "pillUnitsMany": {
-      "day": "days",
-      "week": "weeks",
-      "month": "months",
-      "year": "years"
+      "pastOne": {
+        "day": "Past day",
+        "week": "Past week",
+        "month": "Past month",
+        "year": "Past year"
+      },
+      "pastMany": {
+        "day_one": "Past {{count}} day",
+        "day_other": "Past {{count}} days",
+        "week_one": "Past {{count}} week",
+        "week_other": "Past {{count}} weeks",
+        "month_one": "Past {{count}} month",
+        "month_other": "Past {{count}} months",
+        "year_one": "Past {{count}} year",
+        "year_other": "Past {{count}} years"
+      },
+      "nextOne": {
+        "day": "Next day",
+        "week": "Next week",
+        "month": "Next month",
+        "year": "Next year"
+      },
+      "nextMany": {
+        "day_one": "Next {{count}} day",
+        "day_other": "Next {{count}} days",
+        "week_one": "Next {{count}} week",
+        "week_other": "Next {{count}} weeks",
+        "month_one": "Next {{count}} month",
+        "month_other": "Next {{count}} months",
+        "year_one": "Next {{count}} year",
+        "year_other": "Next {{count}} years"
+      },
+      "thisOne": {
+        "day": "This day",
+        "week": "This week",
+        "month": "This month",
+        "year": "This year"
+      }
     }
   },
   "resetFilters": "Reset filters",
@@ -962,7 +984,6 @@
   "showMoreDataSources_other": "{{count}} more",
   "noDataSourcesFound": "No data sources found",
   "suggestedDataSources": "Suggested",
-  "newTypedView": "New {{type}} view",
   "sourceViewsOf": "Views on {{source}}",
   "automationTargetUnavailable": "Data source you can’t edit",
   "automationSelectedPages_other": "{{count}} selected pages",
@@ -983,6 +1004,7 @@
   "recipientFormulaScheduleHelp": "Return a person or a person list. Scheduled runs have no triggering person or page. Empty results send no notification.",
   "recipientFormulaInvalid": "The formula must return a person, a person list, or an undefined value.",
   "noRecipients": "Missing recipients",
+  "recipientsOutside": "People who aren’t members ({{names}}) are notified only if they’re guests who can open the page.",
   "recipientsPeopleNear_one": "You picked {{count}} person. You can pick up to {{limit}} by name; a People property sends to everyone in it.",
   "recipientsPeopleNear_other": "You picked {{count}} people. You can pick up to {{limit}} by name; a People property sends to everyone in it.",
   "recipientsPeopleFull_one": "You picked the {{count}} person you can by name. To send to more, choose a People property.",
@@ -1000,7 +1022,7 @@
   "newView": "New view",
   "done": "Done",
   "newDataSource": "New data source",
-  "searchViews": "Search for a view...",
+  "searchViews": "Search for a view…",
   "viewSearchNoResults": "No results",
   "reorderView": "Reorder {{name}} view",
   "newFormName": "Form builder",
@@ -1010,7 +1032,7 @@
   },
   "undatedRows": {
     "heading": "No date ({{count}})",
-    "search": "Search pages...",
+    "search": "Search pages…",
     "hint": "Click a page or drag it onto the calendar to date it.",
     "open": "Open",
     "openPage": "Open {{title}}",
@@ -1047,7 +1069,7 @@
   "groupNumberRange": "Range",
   "groupNumberRangeBounds": "Group range",
   "groupNumberStep": "Group every",
-  "groupNumberRangeHint": "{{first}}, {{second}}, ...",
+  "groupNumberRangeHint": "{{first}}, {{second}},…",
   "pinGroup": "Pin the {{name}} group",
   "unpinGroup": "Unpin the {{name}} group",
   "pinnedGroups": "Pinned groups",
@@ -1086,9 +1108,9 @@
   "sheetAddFilterRow": "Add filter",
   "sheetFilterByProperty": "Filter by property",
   "sheetFilterNumber": "Filter {{number}}",
-  "sheetFilterGroupNumber": "Filter Group {{number}}",
+  "sheetFilterGroupNumber": "Filter group {{number}}",
   "sheetAddFilterRule": "Add filter rule",
-  "sheetFilterGroupHint": "A group to nest more filters",
+  "sheetFilterGroupHint": "Combine several filters into one",
   "sheetRemove": "Remove",
   "sheetTurnIntoGroup": "Turn into group",
   "sheetTurnIntoFilter": "Turn into filter",
@@ -1163,12 +1185,12 @@
   "filterActions": "Edit filter actions",
   "actionMenuTypes": {
     "insert_blocks": "Insert blocks",
-    "edit_property": "Edit property...",
+    "edit_property": "Edit property…",
     "add_page": "Add page to…",
     "edit_pages": "Edit pages in…",
     "set_page_icon": "Edit page icon…",
     "archive_pages": "Archive pages…",
-    "send_notification": "Send notification to...",
+    "send_notification": "Send notification to…",
     "send_email": "Send mail…",
     "send_webhook": "Send webhook",
     "show_confirmation": "Show confirmation",
@@ -1212,6 +1234,7 @@
   "editPropertyFormulaValue": "My value",
   "editPropertyBack": "Back to properties",
   "recipientKind": "Kind of recipient",
+  "recipientKindFor": "Kind of recipient {{number}}: {{kind}}",
   "actionProblems": {
     "recipients": "Missing recipients",
     "message": "Missing notification message",
@@ -1222,6 +1245,7 @@
     "addPageTarget": "Add page is missing a target database",
     "editPagesTarget": "Edit pages is missing a target database",
     "editPagesStep": "No earlier step adds the page to edit",
+    "relationStep": "No earlier step adds the page to relate to",
     "editPagesProperty": "Edit pages has no property to set",
     "archivePagesTarget": "Archive pages is missing a target database",
     "pageIcon": "Select an icon",
@@ -1230,7 +1254,8 @@
     "formulaParse": "The formula can’t be read",
     "formula": "A formula has an error",
     "openTarget": "Choose what Open page, form, or URL should open",
-    "slackChannel": "No Slack channel."
+    "slackChannel": "No Slack channel.",
+    "unfinished": "Step not fully set up"
   },
   "pageIconAction": {
     "label": "Icon",
@@ -1287,7 +1312,6 @@
       "cleared": "Is cleared"
     }
   },
-  "automationTriggerOr": " or ",
   "automationTriggerSet": "{{name}} is set to {{values}}",
   "automationTriggerStatusSet": "{{name}} set to {{values}}",
   "automationTriggerHolds": "{{name}} contains {{values}}",
@@ -1295,7 +1319,6 @@
   "automationTriggerHoldsOneOf": "{{name}} contains any of {{values}}",
   "automationTriggerLacks": "{{name}} does not contain {{values}}",
   "automationTriggerLacksAll": "{{name}} does not contain any of {{values}}",
-  "automationTriggerAnd": " and ",
   "automationTriggerSearchPages": "Search for one or more pages…",
   "automationTriggerAllOptions": "Any option",
   "automationTriggerStatusHead": "{{name}} set to",
@@ -1324,7 +1347,6 @@
   "automationActivate": "Enable",
   "automationCreated": "{{name}} created",
   "automationUpdated": "{{name}} updated",
-  "automationEventsGroup": "Event",
   "automationPropertiesGroup": "Property",
   "automationDuplicate": "Duplicate",
   "schedulePending": "Frequency",
@@ -1340,7 +1362,6 @@
   },
   "scheduleNeverRuns": "This automation will never run",
   "scheduleMissingField": "Missing required fields",
-  "scheduleChipTitle": "Every {{chip}}",
   "scheduleChip": {
     "pending": "frequency",
     "weekdays": "weekday",
@@ -1369,7 +1390,6 @@
     "yearly_one": "{{count}} year",
     "yearly_other": "{{count}} years"
   },
-  "scheduleEveryLabel": "Every",
   "scheduleMonthlyOnLabel": "On the",
   "scheduleMonthDayOrdinal": "Day {{day}}",
   "scheduleMonthDayWord": "Day",
@@ -1400,14 +1420,30 @@
   "addPageRemoveLine": "Remove",
   "addPageEditProperties": "Edit properties",
   "addPagePropertySearch": "Search properties",
+  "beside": {
+    "linked": "It goes on this page, on its own.",
+    "linkedOnNewPage": "It goes on a new page, on its own.",
+    "own": "It goes on this page as a new database.",
+    "ownOnNewPage": "It goes on a new page as a new database.",
+    "severalBefore": "This database held more than one data source before.",
+    "linkedBefore": "This database was linked to another data source before.",
+    "noRoom": "Only people who can edit this page can put it beside this database.",
+    "dashboard": "Make a separate dashboard",
+    "couldntMake": "Couldn’t put it on a new page",
+    "refusedLinked": "This database holds more than one data source, or held them before, so it takes no view of another one. Put that view on the page on its own.",
+    "refusedOwn": "This database shows another data source, or showed one before, so it holds no more of its own. Put the new one on the page as a new database."
+  },
   "startPanel": {
-    "blank": "New empty data source",
-    "blankNamed": "New “{{name}}” data source",
+    "heading": "Start your database",
+    "filled": "Something was added to this database in the meantime, so it was left as it is.",
+    "blank": "Start with an empty database",
+    "blankSource": "Start with an empty data source",
+    "blankNamed": "New “{{name}}” database",
     "csv": "Import CSV",
     "suggested": "Suggested",
     "linkSearch": "Link…",
     "search": "Search…",
-    "linkAddOrConnect": "Add or link data source…",
+    "linkAddOrConnect": "Name it, or link a data source…",
     "showMore": "Show more"
   },
   "linkPendingTitle": "New table",
@@ -1432,6 +1468,7 @@
     "viewTip": "View this template",
     "addShortcut": "Add shortcut to sidebar",
     "repeat": "Duplicate every…",
+    "repeatEvery": "Duplicate every {{every}}",
     "repeatOff": "Off",
     "repeatTip": {
       "daily": "Duplicate daily",
@@ -1490,11 +1527,12 @@
   "sprintBacklogGroup": "Backlog",
   "lockedFilterTip": "This view keeps this filter as it is.",
   "sprintGroupPlace": "{{place}}:",
-  "automationChooseValue": "Select...",
+  "automationChooseValue": "Select…",
   "automationAllTasks": "All tasks",
   "automationReaderTitle": "Automations",
   "automationReaderDetail": "Content viewer access doesn’t let you create automations.",
   "automationTemplatePick": "Select template",
+  "automationTemplatePickFor": "Select template {{number}}",
   "automationTemplateEmpty": "Empty",
   "automationTemplateTo": "as {{template}}",
   "taskPropertyTypeLocked": "This task property uses the {{type}} type.",
@@ -1523,11 +1561,11 @@
       "body": "Click New to add an item to this view."
     },
     "views": {
-      "title": "Explore and create views",
+      "title": "See the same data another way",
       "body": "Show the same pages in the layout that suits the work."
     },
     "customize": {
-      "title": "Customize further",
+      "title": "Adjust the view",
       "body": "Change the layout, properties, filters and other settings."
     }
   },
@@ -1551,5 +1589,44 @@
   "multiSourceChangeIcon": "Change icon",
   "multiSourceName": "Filter name",
   "multiSourceEmptyPill": "Filter",
-  "pasteLinesStayOut": "Several lines can’t go into one cell of this kind, so nothing was pasted. A column copied from a spreadsheet fills the cells below, a line each."
+  "pasteLinesStayOut": "Several lines can’t go into one cell of this kind, so nothing was pasted. A column copied from a spreadsheet fills the cells below, a line each.",
+  "automationModeLabel": {
+    "all": "When all triggers occur",
+    "any": "When any trigger occurs"
+  },
+  "scheduleChipAround": {
+    "yearlyMany": "Every {{chip}}",
+    "monthlyMany": "Every {{chip}}",
+    "weeklyMany": "Every {{chip}}",
+    "dailyMany": "Every {{chip}}",
+    "yearly": "Every {{chip}}",
+    "monthly": "Every {{chip}}",
+    "weekly": "Every {{chip}}",
+    "daily": "Every {{chip}}",
+    "weekdays": "Every {{chip}}",
+    "pending": "Every {{chip}}"
+  },
+  "scheduleEveryUnit": {
+    "yearly": "Every",
+    "monthly": "Every",
+    "weekly": "Every",
+    "daily": "Every"
+  },
+  "newViewOf": {
+    "table": "New table view",
+    "board": "New board view",
+    "gallery": "New gallery view",
+    "list": "New list view",
+    "timeline": "New timeline view",
+    "calendar": "New calendar view",
+    "form": "New form view",
+    "chart": "New chart view",
+    "dashboard": "New dashboard view",
+    "feed": "New feed view",
+    "map": "New map view"
+  },
+  "automationModeIn": {
+    "all": "all",
+    "any": "any"
+  }
 }

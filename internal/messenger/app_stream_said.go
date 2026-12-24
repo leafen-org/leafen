@@ -40,15 +40,18 @@ func (w *web) streamStands(one, next *streamed) {
 }
 
 // streamSays looks over a message being written as it stands with what is
-// added to it: the channel's rules, who it calls (mayCall), then the rules
-// on what must not leak. A rule that only tells of what it finds tells once
-// a message.
+// added to it: the channel's rules, a call its app may not make there, which
+// refuses the piece, then the rules on what must not leak. A rule that only
+// tells of what it finds tells once a message.
 func (w *web) streamSays(ctx context.Context, me caller, one *streamed, text, blocks string) (caught, error) {
 	if err := w.mayPost(ctx, me, one.channel, one.thread != 0, false); err != nil {
 		return caught{}, err
 	}
-	if err := w.mayCall(ctx, me, one.channel, text); err != nil {
+	said := saying{text: text, blocks: blocks}
+	if err := w.uncalled(ctx, me, one.channel, &said); err != nil {
 		return caught{}, err
+	} else if said.text != text || said.blocks != blocks {
+		return caught{}, slackapi.Refuse("restricted_action")
 	}
 	seen, err := w.looked(ctx, me, one.channel, saying{text: text, blocks: blocks})
 	if err != nil {
@@ -56,6 +59,17 @@ func (w *web) streamSays(ctx context.Context, me caller, one *streamed, text, bl
 	}
 	seen.alerts = slices.DeleteFunc(seen.alerts, func(alert store.DLPAlert) bool { return alert.Action != "tombstone" && one.told[alert.Rule] })
 	return seen, nil
+}
+
+// streamBegins leaves the calls an app may not make as words in what a message
+// it writes piece by piece begins with, as any message has them: the pieces
+// after it are looked over with it (streamSays).
+func (w *web) streamBegins(ctx context.Context, me caller, one *streamed) error {
+	left := w.callsLeft(ctx, me, one.channel)
+	for _, part := range one.parts {
+		left.blocks(part)
+	}
+	return left.err
 }
 
 // heard notes the rules that told of the message.

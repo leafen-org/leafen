@@ -2,15 +2,15 @@
   "openComments": "Öppna kommentarer",
   "title": "Kommentarer",
   "closeAria": "Stäng kommentarer",
-  "originalGone": "Innehållet som kommentaren lämnades på finns inte kvar.",
+  "originalGone": "Innehållet som kommenterades finns inte längre",
   "subtitle": {
     "block": "Blockdiskussion",
-    "page": "Sidodiskussion"
+    "page": "Siddiskussion"
   },
   "status": {
     "aria": "Kommentarsstatus",
     "open": "Öppna",
-    "resolved": "Löst"
+    "resolved": "Lösta"
   },
   "anchor": {
     "commentingOn": "Kommenterar",
@@ -21,12 +21,12 @@
     "onABlock": "På ett block"
   },
   "composer": {
-    "addBlockComment": "Lägg till en kommentar",
+    "addBlockComment": "Kommentera",
     "addPageComment": "Lägg till kommentar",
-    "blockPlaceholder": "Lägg till en kommentar",
-    "pagePlaceholder": "Lägg till en kommentar ...",
+    "blockPlaceholder": "Kommentera …",
+    "pagePlaceholder": "Kommentera …",
     "submit": "Kommentera",
-    "pageInlinePlaceholder": "Lägg till en kommentar"
+    "pageInlinePlaceholder": "Kommentera …"
   },
   "mention": {
     "trigger": "Omnämn personer",
@@ -50,17 +50,18 @@
     "emptyReply": "(tomt svar)",
     "unread": "Oläst",
     "reactedSelf": "<name>Du</name> reagerade",
-    "reacted": "reagerade",
-    "newLine": "Ny",
+    "reactedBy_one": "<names/> reagerade",
+    "reactedBy_other": "<names/> reagerade",
+    "newLine": "Nytt",
     "resolved": "Löst",
-    "resolvedTitle": "Avslutad diskussion",
+    "resolvedTitle": "Löst diskussion",
     "resolvedNote": "Öppna den igen för att svara här."
   },
   "actions": {
     "showInPage": "Visa på sidan",
     "open": "Öppna",
-    "reply": "Svar",
-    "resolve": "Lösa",
+    "reply": "Svara",
+    "resolve": "Markera som löst",
     "reopen": "Öppna igen",
     "accept": "Acceptera",
     "reject": "Avvisa",
@@ -68,21 +69,21 @@
     "closeMenu": "Stäng menyn"
   },
   "reply": {
-    "placeholder": "Svara …",
-    "addComment": "Lägg till en kommentar",
+    "placeholder": "Svara …",
+    "addComment": "Kommentera …",
     "send": "Skicka kommentar",
     "discardConfirm": "Vill du slänga svaret du höll på att skriva?",
     "discard": "Släng"
   },
   "edit": {
     "aria": "Redigera kommentar",
-    "cancel": "Avbryt redigering av kommentar",
+    "cancel": "Avbryt redigering",
     "save": "Uppdatera kommentar",
     "discardConfirm": "Vill du slänga ändringarna i den här kommentaren?",
-    "discard": "Kasta"
+    "discard": "Släng"
   },
   "delete": {
-    "commentConfirm": "Ta bort den här kommentaren?"
+    "commentConfirm": "Radera kommentaren?"
   },
   "suggestion": {
     "insert": "Lägg till: ”{{text}}”",
@@ -101,8 +102,8 @@
   "errors": {
     "notAllowed": "Du kan inte göra den här ändringen i diskussionen.",
     "changed": "Diskussionen har ändrats under tiden. Försök igen.",
-    "gone": "Den här kommentaren eller diskussionen togs bort någon annanstans under tiden.",
-    "replyKeptInPageField": "Den här diskussionen togs bort någon annanstans under tiden, så svaret du höll på att skriva flyttades till sidans fält ”Lägg till en kommentar”.",
+    "gone": "Den här kommentaren eller diskussionen raderades någon annanstans under tiden.",
+    "replyKeptInPageField": "Den här diskussionen raderades någon annanstans under tiden, så svaret du höll på att skriva flyttades till sidans fält ”Kommentera”.",
     "resolvedMeanwhile": "Den här diskussionen har redan lösts någon annanstans under tiden.",
     "reopenedMeanwhile": "Den här diskussionen har redan öppnats igen någon annanstans under tiden.",
     "failed": "Det gick inte att ändra diskussionen. Försök igen.",
@@ -113,47 +114,48 @@
     "add": "Lägg till reaktion",
     "chip": "{{emoji}}-reaktion, {{count}}",
     "customEmoji": "arbetsyteemoji",
-    "resolve": "Lösa",
+    "resolve": "Markera som löst",
     "sheetTitle": "Reaktioner",
-    "tip": "{{names}} <dim>reagerade med</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reagerade med</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reagerade med</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Markera som oläst",
     "markRead": "Markera som läst",
     "edit": "Redigera",
     "copyLink": "Kopiera länk",
-    "muteReplies": "Stäng av svar",
-    "unmuteReplies": "Slå på svar",
+    "muteReplies": "Tysta svar",
+    "unmuteReplies": "Sluta tysta svar",
     "delete": "Radera"
   },
   "toast": {
-    "linkCopied": "Kopierade länk till urklipp",
+    "linkCopied": "Länken har kopierats till urklipp",
     "linkCopyFailed": "Det gick inte att kopiera länken",
-    "repliesMuted": "Svar på den här diskussionen som är tystade",
-    "repliesUnmuted": "Svar på den här diskussionen som inte är tystade"
+    "repliesMuted": "Svar i den här diskussionen är tystade",
+    "repliesUnmuted": "Svar i den här diskussionen är inte längre tystade"
   },
   "discussions": {
     "title": "Diskussioner",
     "all": "Alla diskussioner",
-    "notifications": "Inställningar för sidaviseringar",
+    "notifications": "Sidans aviseringsinställningar",
     "viewAll": "Visa alla",
-    "newSection": "Ny",
+    "newSection": "Nya",
     "earlierSection": "Tidigare",
-    "replyPrefix": "Svarade:",
-    "caughtUp": "Du är ikapp",
+    "replied": "Svarade: {{words}}",
+    "caughtUp": "Inget nytt att läsa",
     "noOpen": "Det finns inga öppna diskussioner",
     "noMatch": "Inga diskussioner matchar filtret",
-    "applyFilter": "Tillämpa filter för att se diskussioner",
+    "applyFilter": "Använd filter för att se diskussioner",
     "resolvedHere": "Det finns lösta trådar på den här sidan",
-    "filter": "Filtrera",
+    "filter": "Filter",
     "type": "Typ",
     "comments": "Kommentarer",
     "suggestions": "Förslag",
     "status": "Status",
     "open": "Öppna",
     "unread": "Oläst",
-    "read": "Läst",
-    "resolved": "Löst",
+    "read": "Lästa",
+    "resolved": "Lösta",
     "people": "Personer",
     "everyone": "Alla",
     "today": "Idag",
@@ -162,20 +164,20 @@
   },
   "attachments": {
     "attach": "Bifoga fil",
-    "uploading": "Laddar upp {{name}}…",
+    "uploading": "Laddar upp {{name}} …",
     "remove": "Ta bort fil",
     "slideBack": "Visa tidigare filer",
     "slideOn": "Visa fler filer",
     "uploadFailed": "Det gick inte att ladda upp {{name}}",
-    "failed": "Kunde inte ladda upp",
+    "failed": "Det gick inte att ladda upp",
     "limit_one": "En kommentar kan innehålla upp till {{count}} fil",
     "limit_other": "En kommentar kan innehålla upp till {{count}} filer",
     "limitOk": "OK",
     "file": "Fil",
     "image": "Bild",
     "delete": "Radera",
-    "viewOriginal": "Visa ursprunglig",
-    "downloadItem": "Ladda ned",
+    "viewOriginal": "Visa original",
+    "downloadItem": "Ladda ner",
     "download": "Ladda ner {{name}}",
     "more": "Mer för {{name}}",
     "morePictures_one": "{{count}} bild till",
@@ -185,7 +187,7 @@
     "label": "Diskussioner bredvid sidan",
     "open": "Öppna {{author}}s diskussion",
     "more": "Visa mer",
-    "unfold": "Expandera",
+    "unfold": "Fäll ut",
     "moreReplies_one": "Visa {{count}} svar",
     "moreReplies_other": "Visa {{count}} svar"
   },
@@ -194,7 +196,7 @@
     "hideReplies": "Dölj svar"
   },
   "draft": {
-    "unfinished": "Vill du avsluta ditt utkast till en kommentar?",
+    "unfinished": "Vill du skriva klart ditt kommentarsutkast?",
     "unfinishedDetail": "En ny kommentar ersätter utkastet du höll på att skriva, och det raderas.",
     "back": "Tillbaka till utkastet",
     "commentingEnded": "Du kan inte längre kommentera den här sidan",

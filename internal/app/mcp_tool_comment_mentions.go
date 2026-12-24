@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -25,6 +26,33 @@ func newMCPCommentReader(app core.App, authority mcpAuthority, workspaceID strin
 	return &mcpCommentReader{
 		app: app, authority: authority, workspaceID: workspaceID, listed: listed,
 		mentions: mentions, authors: map[string]mcpCommentAuthor{},
+	}
+}
+
+// readWriters reads who wrote those of the comments an import brought from
+// someone with no account here.
+func (reader *mcpCommentReader) readWriters(records []commentRecord) error {
+	bodies := make(map[string]json.RawMessage, len(records))
+	for _, record := range records {
+		bodies[record.ID] = record.Body
+	}
+	writers, err := importedCommentWriters(reader.app, reader.workspaceID, bodies)
+	reader.writers = writers
+	return err
+}
+
+// nameWriter names such a comment's writer in its author's place, by the ID
+// notion-get-users answers where the workspace keeps one, and leaves it no
+// one's here to have written (by-you); one its account wrote elsewhere, under
+// the same name, stays theirs.
+func (reader *mcpCommentReader) nameWriter(comment *notionMCPComment, record commentRecord) {
+	writer, brought := reader.writers[record.ID]
+	if !brought || writer.ID == "" && writer.Name == reader.authors[record.AuthorID].name {
+		return
+	}
+	comment.WrittenBy, comment.ByYou = writer.Name, false
+	if writer.ID != "" {
+		comment.UserURL, comment.Email = "user://"+writer.ID, ""
 	}
 }
 

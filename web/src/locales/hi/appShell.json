@@ -1,13 +1,13 @@
 {
   "couldntCopyLink": "लिंक कॉपी नहीं किया जा सका",
-  "skipToMain": "मुख्य सामग्री पर जाएं",
-  "navigationComplete": "{{destination}} पर नेविगेट किया गया",
+  "skipToMain": "मुख्य सामग्री पर जाएँ",
+  "navigationComplete": "नेविगेट किया गया: {{destination}}",
   "route": {
     "trash": "ट्रैश",
     "settings": "सेटिंग्स",
     "apps": "पेज प्लगइन",
     "people": "लोग",
-    "noAccess": "ऐसा पेज जिसका आपके पास ऐक्सेस नहीं है",
+    "noAccess": "ऐसा पेज जिस तक आपकी पहुँच नहीं है",
     "notFound": "ऐसा पेज जो नहीं मिला"
   },
   "developerBar": {
@@ -16,7 +16,7 @@
     "workspace": "वर्कस्पेस",
     "page": "पेज",
     "copy": "ID कॉपी करें ({{id}})",
-    "hide": "डेवलपर बार छिपाएं"
+    "hide": "डेवलपर बार छिपाएँ"
   },
   "closeSidebar": "साइडबार बंद करें"
 }

@@ -10,8 +10,8 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A message's metadata, as Slack's: an event's type and payload kept beside
-// its words, and told to the apps that hear of it.
+// A message's metadata, as the Web API's: an event's type and payload kept
+// beside its words, and told to the apps that hear of it.
 
 // metadataArg is the metadata a call gives a message — its event_type and
 // event_payload, as JSON —: "" for an empty one ({}), which takes a

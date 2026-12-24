@@ -1,15 +1,15 @@
 {
-  "archivedBy": "{{actor}} ने यह पेज {{date}} को संग्रहीत किया।",
+  "archivedBy": "{{actor}} ने यह पेज {{date}} को आर्काइव किया।",
   "automationActor": "ऑटोमेशन",
-  "archivedWithParent": "{{actor}} द्वारा “{{title}}” के साथ संग्रहीत · {{date}}",
-  "unarchive": "संग्रह से निकालें",
-  "unarchived": "पेज संग्रह से निकाला गया",
-  "couldntUnarchive": "पेज को संग्रह से निकाला नहीं जा सका",
-  "inArchivedTeamspace": "यह उस संग्रहीत टीमस्पेस <name>{{name}}</name> के साथ संग्रहीत है, जिससे यह संबंधित है।",
-  "viewArchivedPages": "संग्रहीत पेज देखें",
-  "exitViewingArchivedPages": "संग्रह दृश्य से बाहर निकलें",
-  "viewingArchivedPages": "संग्रहीत पेज देखे जा रहे हैं",
+  "archivedWithParent": "{{actor}} द्वारा “{{title}}” के साथ आर्काइव किया गया · {{date}}",
+  "unarchive": "आर्काइव से निकालें",
+  "unarchived": "पेज आर्काइव से निकाला गया",
+  "couldntUnarchive": "पेज को आर्काइव से निकाला नहीं जा सका",
+  "inArchivedTeamspace": "यह अपने आर्काइव किए गए टीमस्पेस <name>{{name}}</name> के साथ आर्काइव है।",
+  "viewArchivedPages": "आर्काइव किए गए पेज देखें",
+  "exitViewingArchivedPages": "आर्काइव व्यू से बाहर निकलें",
+  "viewingArchivedPages": "आर्काइव किए गए पेज देखे जा रहे हैं",
   "exitArchivedPages": "बाहर निकलें",
-  "archivedPage": "संग्रहीत पेज",
-  "archivedPages": "संग्रहीत पेज"
+  "archivedPage": "आर्काइव किया गया पेज",
+  "archivedPages": "पेज आर्काइव किए गए"
 }

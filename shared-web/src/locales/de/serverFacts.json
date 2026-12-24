@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Diese Adresse lässt sich nur auf diesem Computer öffnen: Andere Personen und andere Geräte können sie nicht öffnen.",
+  "loopbackServerOnly": "Diese Adresse lässt sich nur auf dem Computer öffnen, auf dem Leafen läuft: Andere Personen und andere Geräte, dieses eingeschlossen, können sie nicht öffnen.",
+  "homeOnly": "Diese Adresse lässt sich nur auf Geräten im selben Netzwerk öffnen (dasselbe Büro oder dasselbe Heim-WLAN): Personen außerhalb können sie nicht öffnen.",
+  "unreached": "Links werden mit {{address}} erstellt, worüber dieser Server nicht mehr erreichbar ist: Bis ein Admin die Startadresse des Servers (LEAFEN_PUBLIC_URL) ändert, lassen sie sich nicht öffnen.",
+  "notOpening": "Links werden mit {{address}} erstellt, aber als der Server das geprüft hat, ließ sich Leafen dort nicht öffnen. Sie funktionieren, sobald ein Admin die Adresse korrigiert hat.",
+  "quick": "Dies ist eine temporäre Adresse: Sie ändert sich jedes Mal, wenn Leafen neu startet (nach einem Update oder einem Neustart dieses Computers oder von Docker) und wenn der Tunnel aus- und wieder eingeschaltet wird; danach funktionieren Agenten, Smartphones und Links, die sie verwenden, nicht mehr. Für eine dauerhafte Adresse verwende deine eigene Domain, deinen eigenen Cloudflare-Tunnel oder Tailscale unter Serververwaltung → Zugriff von außen.",
+  "quickAway": "Dies ist eine temporäre Adresse: Sie ändert sich jedes Mal, wenn Leafen neu startet (nach einem Update oder einem Neustart des Computers, auf dem Leafen läuft, oder von Docker) und wenn der Tunnel aus- und wieder eingeschaltet wird; danach funktionieren Agenten, Smartphones und Links, die sie verwenden, nicht mehr. Für eine dauerhafte Adresse verwende deine eigene Domain, deinen eigenen Cloudflare-Tunnel oder Tailscale unter Serververwaltung → Zugriff von außen.",
+  "turnOn": "Zugriff von außen aktivieren",
+  "fixAddress": "Adresse ändern",
+  "keepAddress": "Dauerhafte Adresse festlegen"
+}

@@ -22,9 +22,10 @@ import (
 type listing struct {
 	q      query
 	order  []orderTerm
-	folder string // the folder listed, which the person may see; "" for none
-	drive  string // only this shared drive's items (corpora=drive)
-	mine   bool   // no shared drive's items (without includeItemsFromAllDrives)
+	folder string  // the folder listed, which the person may see; "" for none
+	drive  string  // only this shared drive's items (corpora=drive)
+	mine   bool    // no shared drive's items (without includeItemsFromAllDrives)
+	places []place // apps' places, whose items alone it is of (place_list.go)
 	size   int
 	after  *anchor
 	few    bool // its kinds have so few items that sorting them all is the least work
@@ -55,7 +56,7 @@ type part struct {
 
 // listIDs are the IDs of a list's page, and one more when more follow.
 func (api *API) listIDs(ctx context.Context, q querier, person member, list listing) ([]string, error) {
-	if kinds := list.q.facts.kinds; kinds != nil && list.folder == "" {
+	if kinds := list.q.facts.kinds; kinds != nil && list.folder == "" && list.places == nil {
 		groups, err := api.groupsOf(ctx, q, person)
 		if err != nil {
 			return nil, err
@@ -145,6 +146,9 @@ func (api *API) partsOf(ctx context.Context, q querier, person member, list list
 	}
 	if list.folder != "" {
 		return list.folderParts(person), nil
+	}
+	if list.places != nil {
+		return list.partsOfPlaces(person), nil
 	}
 	if facts.shared {
 		return list.keptBy(person, "sharedWithMeTime"), nil
@@ -296,7 +300,7 @@ func (list listing) folderParts(person member) []part {
 				` AND ` + amongFolders + ` = ` + strconv.Itoa(isFolder) + bound, args: args, order: list.orderSQL(order)})
 		}
 	}
-	if list.folder == person.rootFolderID && list.q.loose != "[]" && list.q.loose != "" {
+	if (list.folder == person.rootFolderID || list.places != nil) && list.q.loose != "[]" && list.q.loose != "" {
 		parts = append(parts, part{from: `FROM json_each(?) t CROSS JOIN files f ON f.id = t.value` + state + ` WHERE 1`, args: []any{list.q.loose, me}})
 	}
 	return parts
@@ -314,7 +318,7 @@ var keptTimes = map[string][2]string{
 // order that starts with it, last first; nil for any other order.
 func keptFirst(person member, list listing) []part {
 	facts := list.q.facts
-	if list.few || list.folder != "" || facts.found != "" || facts.shared || facts.starred || facts.spam || !list.order[0].descending {
+	if list.few || list.folder != "" || list.places != nil || facts.found != "" || facts.shared || facts.starred || facts.spam || !list.order[0].descending {
 		return nil
 	}
 	switch key := list.order[0].key; key {

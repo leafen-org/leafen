@@ -3,7 +3,7 @@
   "searchPageActions": "Cerca azioni…",
   "noResults": "Nessun risultato",
   "themeAndLayout": "Aspetto e layout",
-  "more": "Altro",
+  "more": "Altre azioni",
   "sections": {
     "page": "Pagina",
     "fontStyle": "Stile carattere",
@@ -11,25 +11,23 @@
     "style": "Stile"
   },
   "aria": {
-    "closeDatabaseRowActions": "Chiudi azioni riga database",
-    "closePageActions": "Chiudi azioni pagina",
     "databaseRowActionsFor": "Azioni riga database per {{title}}",
     "pageActionsFor": "Azioni pagina per {{title}}",
     "pageFont": "Carattere pagina"
   },
   "actions": {
-    "addToFavorites": "Aggiungi ai Preferiti",
-    "leave": "Abbandona",
+    "addToFavorites": "Aggiungi ai preferiti",
+    "leave": "Esci",
     "removeFromFavorites": "Rimuovi dai preferiti",
     "unfavorite": "Rimuovi dai preferiti",
     "editIcon": "Modifica icona",
     "editProperties": "Modifica proprietà",
     "openIn": "Apri in",
     "newTab": "Nuova scheda",
-    "openInNewTab": "Apri in un'altra scheda",
+    "openInNewTab": "Apri in una nuova scheda",
     "openInSidePeek": "Apri in anteprima laterale",
     "copyLink": "Copia link",
-    "copyAllLinks": "Copia link a tutti",
+    "copyAllLinks": "Copia tutti i link",
     "duplicate": "Duplica",
     "moveTo": "Sposta in",
     "moveToTrash": "Sposta nel cestino",
@@ -39,7 +37,7 @@
     "unlockPage": "Sblocca pagina",
     "lockPage": "Blocca pagina",
     "pageHistory": "Cronologia delle versioni",
-    "undo": "Annulla azione",
+    "undo": "Annulla",
     "archive": "Archivia",
     "unarchive": "Annulla archiviazione",
     "export": "Esporta",
@@ -47,7 +45,6 @@
     "duplicateWithoutContent": "Duplica senza contenuto",
     "duplicateToPrivate": "Duplica in Privato",
     "unlockForMe": "Sblocca per me",
-    "lockForMeAgain": "Blocca di nuovo per me",
     "suggestEdits": "Suggerisci modifiche",
     "stopSuggesting": "Interrompi",
     "connections": "Connessioni",
@@ -56,7 +53,7 @@
     "wikiLock": "Blocca wiki",
     "databaseLock": "Blocca database",
     "viewLock": "Blocca viste",
-    "customizeLayout": "Personalizza il layout",
+    "customizeLayout": "Personalizza layout",
     "presentationMode": "Presenta",
     "beta": "Beta",
     "readLog": "Registro di lettura",
@@ -68,24 +65,24 @@
     "copyContentsOff": "Le esportazioni sono disattivate dalla tua organizzazione o dal teamspace di questa pagina, quindi non è possibile copiarne nemmeno il contenuto.",
     "exportsOff": "Le esportazioni sono disattivate dalla tua organizzazione o dal teamspace di questa pagina.",
     "move": "Spostare questa pagina richiede l'accesso completo.",
-    "moveAbove": "Per spostare questa pagina serve l'accesso in modifica alla pagina che la precede.",
+    "moveAbove": "Per spostare questa pagina serve l'accesso in modifica alla pagina superiore.",
     "trash": "Per spostare questa pagina nel cestino serve l'accesso in modifica alla pagina superiore."
   },
   "customize": {
-    "pageComments": "Discussioni sulla pagina",
+    "pageComments": "Conversazioni pagina",
     "tableOfContents": "Indice",
     "inlineComments": "Commenti in linea",
-    "inlineDefault": "Impostazione predefinita",
-    "inlineMinimal": "Minimo"
+    "inlineDefault": "Default",
+    "inlineMinimal": "Minimale"
   },
   "fonts": {
-    "default": "Impostazione predefinita",
+    "default": "Default",
     "serif": "Serif",
     "mono": "Mono"
   },
   "style": {
     "smallText": "Testo piccolo",
-    "fullWidth": "A tutta larghezza"
+    "fullWidth": "Larghezza intera"
   },
   "meta": {
     "wordCount_one": "{{count}} parola",
@@ -94,9 +91,9 @@
     "cannotEdit": "Questa pagina è limitata, quindi non puoi modificarla."
   },
   "toast": {
-    "subscribedAllComments": "Notifiche attivate per tutti i commenti",
-    "subscribedRepliesAndMentions": "Notifiche attivate per risposte e @menzioni",
-    "copiedLink": "Link alla pagina copiato negli appunti",
+    "subscribedAllComments": "Iscritto a tutti i commenti",
+    "subscribedRepliesAndMentions": "Iscritto alle risposte e alle @menzioni",
+    "copiedLink": "Link della pagina copiato negli appunti",
     "couldntChangeIcon": "Impossibile cambiare l'icona",
     "couldntChangeCover": "Impossibile modificare la copertina",
     "couldntChangePageStyle": "Impossibile modificare lo stile della pagina",
@@ -104,21 +101,21 @@
     "couldntUpdateFavorites": "Impossibile aggiornare i preferiti",
     "couldntDuplicatePage": "Impossibile duplicare la pagina",
     "cantDuplicateIntoLockedPage": "Non è possibile duplicare in una pagina bloccata",
-    "movedToTrash": "Spostata nel cestino",
+    "movedToTrash": "Spostato nel cestino",
     "couldntRestorePage": "Impossibile ripristinare la pagina",
     "couldntMoveToTrash": "Impossibile spostare nel cestino",
-    "couldntLeavePage": "Impossibile abbandonare la pagina",
+    "couldntLeavePage": "Impossibile uscire dalla pagina",
     "archivedPage": "Pagina archiviata",
     "couldntArchivePage": "Impossibile archiviare la pagina",
     "couldntUnarchivePage": "Impossibile annullare l'archiviazione della pagina",
     "couldntUpdateNotifications": "Impossibile aggiornare le notifiche",
-    "deletedPageForever": "Eliminata per sempre",
+    "deletedPageForever": "Eliminata definitivamente",
     "legalHoldKeepsPage": "Un blocco a fini legali attivo protegge questa pagina, quindi non può essere eliminata. Potrà essere eliminata una volta rimosso il blocco.",
     "couldntDeletePageForever": "Impossibile eliminare la pagina",
     "pageGoneMeanwhile": "Nel frattempo questa pagina è stata eliminata definitivamente altrove oppure non puoi più aprirla.",
     "destinationGoneMeanwhile": "La pagina in cui stai spostando l'elemento è stata eliminata definitivamente nel frattempo oppure non puoi più aprirla.",
-    "couldntChangePageLock": "Impossibile modificare il blocco della pagina",
-    "couldntChangeLockForMe": "Impossibile modificare il blocco della pagina per te",
+    "couldntChangePageLock": "Impossibile bloccare o sbloccare la pagina",
+    "couldntChangeLockForMe": "Impossibile bloccare o sbloccare la pagina per te",
     "copiedContents": "Contenuto della pagina copiato",
     "couldntCopyContents": "Impossibile copiare il contenuto della pagina",
     "nothingToCopy": "Non c'è nulla da copiare in questa pagina",
@@ -127,35 +124,33 @@
   },
   "leaveKeepsFullAccess": {
     "message": "Sei l'unica persona ad avere l'accesso completo a questa pagina. Concedi l'accesso completo a qualcun altro prima di uscire, oppure sposta la pagina nel cestino.",
-    "ok": "Ok"
+    "ok": "OK"
   },
   "notify": {
-    "label": "Avvisami",
+    "label": "Notificami",
     "allComments": "Tutti i commenti",
-    "repliesAndMentions": "Risposte e @menzioni",
+    "repliesAndMentions": "Risposte e menzioni",
     "allUpdates": "Tutti gli aggiornamenti",
     "shortAll": "Commenti",
-    "shortAllUpdates": "Tutto",
+    "shortAllUpdates": "Tutti",
     "shortMentions": "Menzioni",
     "allUpdatesHint": "Tutti i commenti e le modifiche alle proprietà",
     "importantUpdates": "Aggiornamenti importanti",
-    "shortImportant": "Importante",
-    "importantUpdatesHint": "Tutti i commenti e le modifiche a stato, incaricato o data di scadenza",
+    "shortImportant": "Importanti",
+    "importantUpdatesHint": "Tutti i commenti e le modifiche a stato, assegnatario o data di scadenza",
     "loadFailed": "Impossibile caricare"
   },
   "moveConfirm": {
-    "title": "Conferma spostamento",
     "body": "Questi valori non possono essere spostati in {{title}} e verranno rimossi:",
-    "confirm": "Sposta comunque",
-    "cancel": "Annulla",
-    "checkFailed": "Impossibile verificare lo spostamento"
+    "staysGone": "Annullare lo spostamento non ripristinerà {{names}}.",
+    "confirm": "Sposta comunque"
   },
-  "moveSearch": "Cerca nelle pagine e nei database",
+  "moveSearch": "Cerca pagine e database",
   "moveTopLevel": "Radice dello spazio di lavoro",
   "developer": {
     "label": "Sviluppatore",
     "copyPageId": "Copia ID pagina",
-    "toggleBar": "Attiva/disattiva barra per gli sviluppatori",
+    "toggleBar": "Mostra/nascondi barra sviluppatore",
     "copiedPageId": "ID pagina copiato",
     "couldntCopyPageId": "Impossibile copiare l'ID della pagina"
   },
@@ -167,36 +162,36 @@
     "none": "Nessuna",
     "search": "Cerca connessioni",
     "manage": "Gestisci connessioni",
-    "fullAccessOnly": "Solo le persone con accesso completo possono collegare app qui.",
+    "fullAccessOnly": "Solo le persone con accesso completo possono connettere app qui.",
     "fromParent": "Connessa tramite una pagina superiore",
     "active": "Connessioni attive",
     "creator": "Creato da {{name}}",
     "add": "Aggiungi connessioni",
     "addNew": "Aggiungi nuove connessioni",
     "back": "Indietro",
-    "developerPortal": "Portale per gli sviluppatori",
+    "developerPortal": "Portale per sviluppatori",
     "source": "Connesso tramite",
     "capabilities": "Funzionalità",
     "disconnect": "Disconnetti",
     "removeTitle": "Rimuovi {{name}}",
-    "removeDetail": "{{name}} verrà disconnesso da questa pagina. Continuare?",
-    "removeConfirm": "Conferma",
+    "removeDetail": "{{name}} verrà disconnesso da questa pagina.",
+    "removeConfirm": "Disconnetti",
     "added": "{{name}} ora ha accesso a questa pagina e alle pagine sottostanti.",
-    "unlinkInheritedTitle": "Disconnettere {{name}} e smettere di seguire la condivisione della pagina principale?",
-    "unlinkInheritedDetail": "Questa pagina smetterà di seguire le impostazioni di condivisione della pagina principale e manterrà le proprie. Un amministratore potrà ripristinarle più tardi.",
+    "unlinkInheritedTitle": "Disconnettere {{name}} e smettere di seguire la condivisione della pagina superiore?",
+    "unlinkInheritedDetail": "Questa pagina smetterà di seguire le impostazioni di condivisione della pagina superiore e manterrà le proprie. In seguito un amministratore potrà comunque ripristinare quelle della pagina superiore.",
     "unlinkInheritedConfirm": "Disconnetti e scollega",
     "capability": {
       "read_content": {
-        "yes": "Può leggere il contenuto",
-        "no": "Non può leggere il contenuto"
+        "yes": "Può leggere i contenuti",
+        "no": "Non può leggere i contenuti"
       },
       "insert_content": {
-        "yes": "Può inserire il contenuto",
-        "no": "Non può inserire il contenuto"
+        "yes": "Può inserire contenuti",
+        "no": "Non può inserire contenuti"
       },
       "update_content": {
-        "yes": "Può aggiornare il contenuto",
-        "no": "Non può aggiornare il contenuto"
+        "yes": "Può modificare i contenuti",
+        "no": "Non può modificare i contenuti"
       },
       "insert_comments": {
         "yes": "Può inserire commenti",
@@ -213,32 +208,32 @@
   },
   "trashDatabase": {
     "title": "Spostare il database nel cestino?",
-    "detail": "Tutte le pagine verranno spostate nel cestino",
-    "detailSources_one": "La sua {{count}} sorgente dati viene spostata nel cestino insieme a tutte le pagine che contiene",
-    "detailSources_many": "Le sue {{count}} sorgenti dati vengono spostate nel cestino insieme a tutte le pagine che contengono",
-    "detailSources_other": "Le sue {{count}} sorgenti dati vengono spostate nel cestino insieme a tutte le pagine che contengono",
+    "detail": "Tutte le pagine saranno spostate nel cestino",
+    "detailSources_one": "{{count}} sorgente dei dati viene spostata nel cestino insieme a tutte le pagine che contiene",
+    "detailSources_many": "{{count}} sorgenti dei dati vengono spostate nel cestino insieme a tutte le pagine che contengono",
+    "detailSources_other": "{{count}} sorgenti dei dati vengono spostate nel cestino insieme a tutte le pagine che contengono",
     "restore": "Ripristina",
     "sprintsTitle": "Eliminare {{name}}?",
-    "sprintsDetail": "Gli sprint {{name}} sono connessi. Se non li sposti insieme potrebbero sorgere problemi dopo la separazione.",
+    "sprintsDetail": "Gli sprint {{name}} sono collegati. Se non li elimini insieme, potrebbero sorgere problemi dopo la separazione.",
     "sprintsAlone": "Elimina solo {{name}}",
     "sprintsBoth": "Elimina anche gli sprint {{name}}"
   },
   "trashRows": {
     "titleOne": "Spostare questo elemento nel cestino?",
     "titleMany": "Spostare questi elementi nel cestino?",
-    "detailOne_one": "Anche {{count}} elemento secondario sotto di esso viene spostato nel cestino",
-    "detailOne_many": "Anche {{count}} elementi secondari sotto di esso vengono spostati nel cestino",
-    "detailOne_other": "Anche {{count}} elementi secondari sotto di esso vengono spostati nel cestino",
-    "detailMany_one": "Anche {{count}} elemento secondario sotto di essi va nel cestino.",
-    "detailMany_many": "Anche {{count}} elementi secondari sotto di essi vanno nel cestino.",
-    "detailMany_other": "Anche {{count}} elementi secondari sotto di essi vanno nel cestino.",
-    "detailUncounted": "Anche gli elementi secondari sotto di esso vanno nel cestino."
+    "detailOne_one": "Anche {{count}} sottoelemento va nel cestino",
+    "detailOne_many": "Anche {{count}} sottoelementi vanno nel cestino",
+    "detailOne_other": "Anche {{count}} sottoelementi vanno nel cestino",
+    "detailMany_one": "Anche {{count}} loro sottoelemento va nel cestino",
+    "detailMany_many": "Anche {{count}} loro sottoelementi vanno nel cestino",
+    "detailMany_other": "Anche {{count}} loro sottoelementi vanno nel cestino",
+    "detailUncounted": "Anche i suoi sottoelementi vanno nel cestino"
   },
   "phone": {
     "page": "Pagina",
     "title": "Azioni",
     "customize": "Personalizza pagina",
-    "updates": "Aggiornamenti della pagina",
+    "updates": "Aggiornamenti pagina",
     "pageLocked": "Pagina bloccata"
   },
   "convert": {

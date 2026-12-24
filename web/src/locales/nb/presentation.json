@@ -4,10 +4,10 @@
   "next": "Neste lysbilde",
   "count": "{{current}} av {{total}}",
   "copyLink": "Kopier lysbildelenke",
-  "linkCopied": "Kopierte lysbildelenken til utklippstavlen",
+  "linkCopied": "Lysbildelenken er kopiert til utklippstavlen",
   "linkCopyFailed": "Kunne ikke kopiere lysbildelenken",
   "fullscreen": "Gå til fullskjerm",
   "exitFullscreen": "Avslutt fullskjerm",
-  "exit": "Avslutt presentasjonen",
+  "exit": "Avslutt presentasjon",
   "exitHint": "Avslutt presentasjonen (Esc)"
 }

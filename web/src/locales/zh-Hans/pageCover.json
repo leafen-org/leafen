@@ -1,10 +1,10 @@
 {
   "actions": {
-    "changeCover": "更改",
+    "changeCover": "更换",
     "reposition": "调整位置",
     "remove": "移除",
     "uploadFile": "上传文件",
-    "uploading": "正在上传…",
+    "uploading": "上传中…",
     "submit": "提交",
     "savePosition": "保存位置"
   },
@@ -12,14 +12,14 @@
     "gallery": "画廊",
     "upload": "上传",
     "link": "链接",
-    "unsplash": "Unsplash 图库"
+    "unsplash": "Unsplash"
   },
   "link": {
     "placeholder": "粘贴图片链接…",
     "hint": "粘贴网络上任意图片的地址。",
     "unavailable": "这似乎不是图片链接。",
     "checking": "正在检查图片…",
-    "acknowledge": "好的"
+    "acknowledge": "确定"
   },
   "upload": {
     "error": "无法上传该图片",
@@ -28,12 +28,12 @@
     "invalid": "请选择图片文件"
   },
   "reposition": {
-    "hint": "拖动图片以调整位置"
+    "hint": "拖动图片调整位置"
   },
   "progress": {
-    "preparing": "正在准备…",
+    "preparing": "准备中…",
     "finalizing": "正在完成",
-    "complete": "完成",
+    "complete": "已完成",
     "uploading": "上传中"
   },
   "toast": {
@@ -45,12 +45,12 @@
     "positionFromTop": "距顶部 {{position}}%",
     "closeCoverMenu": "关闭封面菜单",
     "changePageCover": "更新页面封面图片",
-    "repositionPageCover": "调整封面图片的位置",
+    "repositionPageCover": "调整封面图片位置",
     "removePageCover": "移除页面封面",
     "changeCoverDialog": "更换封面",
     "coverSource": "封面来源",
     "uploadFromDevice": "从此设备上传封面图片",
-    "uploadingFile": "正在上传{{fileName}}",
+    "uploadingFile": "正在上传 {{fileName}}",
     "coverImageLink": "封面图片链接",
     "downloadCoverImage": "下载封面图片"
   },
@@ -58,7 +58,7 @@
     "photoBy": "照片来源"
   },
   "gallery": {
-    "colors": "颜色和渐变",
+    "colors": "颜色与渐变",
     "landscapes": "Leafen 风景",
     "textures": "Leafen 图案",
     "space": "Leafen 太空",

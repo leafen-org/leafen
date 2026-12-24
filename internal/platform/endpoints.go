@@ -52,6 +52,9 @@ type endpointPart struct {
 	// FileBodies are the methods whose bodies always come as a file, however
 	// small — a file server's uploads (endpoint_bodies.go).
 	FileBodies []string `json:"fileBodies,omitempty"`
+	// Reaches are those of network.relay its runs may call while it answers
+	// anyone with no login, in an app whose guests have actions.
+	Reaches []string `json:"reaches,omitempty"`
 }
 
 func (manifest Manifest) checkEndpoints() error {
@@ -199,7 +202,7 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 	if origin, err := service.origin(request); err == nil {
 		told["address"] = origin + prefix
 	}
-	output, err := service.perform(request.Context(), performance{app: app, person: identity, action: endpoint.Action,
+	output, err := service.perform(request.Context(), performance{app: app, person: identity, action: endpoint.Action, by: byEndpoint, reaches: endpoint.Reaches,
 		told: map[string]any{"endpoint": told}, made: request, asks: &asksOfRun{}, hosts: hosts})
 	if err != nil {
 		plain(http.StatusBadGateway, "The app didn't answer.")
@@ -278,36 +281,4 @@ func (service *Service) endpointsOf(request *http.Request, app *installed, langu
 		views = append(views, view)
 	}
 	return views
-}
-
-// endpointNames and hookNames are an app's endpoints and webhooks by name, as its review shows them.
-func (manifest Manifest) endpointNames(language string) []string {
-	names := []string{}
-	for _, endpoint := range manifest.Endpoints {
-		names = append(names, nameIn(endpoint.Name, language))
-	}
-	return names
-}
-
-// publicEndpointNames are those of an app's endpoints that answer anyone once opened.
-func (manifest Manifest) publicEndpointNames(language string) []string {
-	names := []string{}
-	for _, endpoint := range manifest.Endpoints {
-		if endpoint.Public {
-			names = append(names, nameIn(endpoint.Name, language))
-		}
-	}
-	return names
-}
-
-func (manifest Manifest) hookNames(language string) []string {
-	names := []string{}
-	for _, hook := range manifest.Webhooks {
-		name := nameIn(hook.Name, language)
-		if name == "" {
-			name = hook.Key
-		}
-		names = append(names, name)
-	}
-	return names
 }

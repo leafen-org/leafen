@@ -47,6 +47,7 @@ func (r *durableJobRunner) settleReadyJob(ctx context.Context, jobID string, app
 
 func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string, applyErr error) error {
 	if applyErr == nil {
+		r.storeRetriesOver(jobID)
 		return r.settleNotionImportTurn(jobID)
 	}
 	if errors.Is(applyErr, context.Canceled) && ctx.Err() != nil {
@@ -63,13 +64,32 @@ func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string,
 		return errors.Join(applyErr, readErr)
 	}
 	queued := readErr == nil && job.Status == durableJobStatusQueued
+	if !queued {
+		r.storeRetriesOver(jobID)
+	}
+	// A window refused for ending the server again and again isn't tried
+	// again: its job has spent its attempts (jobs_window_marks.go).
+	if queued && errors.Is(applyErr, errDurableJobWindowStoppedServer) {
+		if err := spendDurableJobAttempts(r.app, jobID); err != nil {
+			return errors.Join(applyErr, err)
+		}
+	}
 	// Before any kind reads its own failure: page copies, block moves and
 	// wiki changes counted a busy store among their attempts, and the third
 	// undid the work — 1,001 lines moving into a database stopped with 256 of
 	// them rows and the rest lines while another program took the write lock
 	// three times for 15 s (NAS-class server).
-	if queued && sqliteOperationalErrorClass(applyErr) != sqliteOperationalNone {
+	// For a while (jobs_settle_bounds.go).
+	if queued && sqliteOperationalErrorClass(applyErr) != sqliteOperationalNone && r.storeRetryLeft(jobID) {
 		return r.retryDurableJobAfterStore(job, reference, applyErr)
+	}
+	// What takes a page whole waits for text still coming in to it (page_text_coming_in.go).
+	if queued {
+		if waited, waitErr := r.waitsForText(jobID, applyErr); waitErr != nil {
+			return errors.Join(applyErr, waitErr)
+		} else if waited {
+			return nil
+		}
 	}
 	// Page copies, block moves and wiki changes read their own kind and count
 	// what else failed among their attempts.
@@ -116,9 +136,19 @@ func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string,
 			return nil
 		}
 		code := stableWorkspaceImportFailureCode(applyErr)
+		// Its cleanup failing for good, or for the last time, ends it where
+		// it is (workspace_import_failure.go).
+		ended, counted, endErr := r.endSpentWorkspaceImportCleanup(job, applyErr)
+		if endErr != nil {
+			return errors.Join(applyErr, endErr)
+		}
+		if ended {
+			logDurableJobDiagnostic(r.app, code, reference, jobID, "workspace-import.cleanup", "ended", applyErr)
+			return nil
+		}
 		if handled, failureErr := r.scheduleWorkspaceImportFailure(
 			r.app, jobID, reference, code, workspaceImportRefusalDetail(r.app, job, applyErr),
-			retryWorkspaceImportPublication(applyErr) && !workspaceImportRefusedForGood(applyErr),
+			retryWorkspaceImportPublication(applyErr) && !workspaceImportRefusedForGood(applyErr), counted,
 		); handled || failureErr != nil {
 			logDurableJobDiagnostic(
 				r.app, code, reference, jobID,
@@ -138,6 +168,11 @@ func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string,
 			return nil
 		}
 	}
+	// A backup that found the database busy for all that while says why in
+	// the system's words beside its code.
+	if queued && job.Kind == administratorBackupJobKind && isSQLiteBusyError(applyErr) {
+		return r.failAdministratorBackupJob(job, errorCodeAdministratorBackupCreateFailed, applyErr)
+	}
 	failureCode := ""
 	var notionRateLimit *notionProviderRateLimitError
 	if errors.As(applyErr, &notionRateLimit) {
@@ -146,6 +181,10 @@ func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string,
 	// A Notion import that ran out of attempts while Notion was away or busy
 	// says Notion didn't answer, not that Leafen stopped (2026-11-06: Notion
 	// unreachable for two minutes ended with "리펜이 가져오는 도중 멈췄습니다").
+	// A window that ended the server again and again says so (jobs_window_marks.go).
+	if failureCode == "" && errors.Is(applyErr, errDurableJobWindowStoppedServer) {
+		failureCode = errorCodeJobServerStopped
+	}
 	if failureCode == "" && job.Kind == notionImportJobKind && notionProviderMayPass(applyErr) {
 		failureCode = errorCodeNotionImportProviderFailed
 	}
@@ -154,6 +193,9 @@ func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string,
 	}
 	if failureCode == "" {
 		failureCode = stableWorkspaceExportFailureCode(applyErr)
+	}
+	if failureCode == "" {
+		failureCode = stableInstanceProductExportFailureCode(applyErr)
 	}
 	if failureCode == "" {
 		failureCode = stableOrganizationStorageFailureCode(applyErr)

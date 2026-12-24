@@ -7,7 +7,7 @@
     "narrowed": "Suodatin rajaa haun tähän työtilaan",
     "placeholder": "Hae kaikista työtiloista…"
   },
-  "quickFind": "Hae Leafenista",
+  "quickFind": "Haku Leafenistä",
   "closeSearch": "Sulje haku",
   "phoneCancel": "Peruuta",
   "sections": {
@@ -16,8 +16,8 @@
     "favorites": "Suosikit",
     "results": "Tulokset"
   },
-  "searchingDetail": "Haetaan...",
-  "searchingPageContent": "Haetaan sivun sisältöä...",
+  "searchingDetail": "Haetaan…",
+  "searchingPageContent": "Haetaan sivujen sisällöstä…",
   "indexBacklog": "Joidenkin viimeaikaisten muutosten indeksointi on vielä kesken, joten ne eivät välttämättä näy vielä.",
   "noPagesFound": "Sivuja ei löytynyt",
   "contentState": {
@@ -32,7 +32,7 @@
     "titleOnly": "Vain otsikko",
     "createdBy": "Luonut",
     "teamspace": "Tiimitila",
-    "in": "Kohteessa",
+    "in": "Sivulla",
     "date": "Päivämäärä",
     "sort": "Lajittele",
     "count": "{{label}} · {{count}}",
@@ -41,8 +41,8 @@
     "searchPages": "Hae sivuja",
     "show": "Näytä suodattimet",
     "hide": "Piilota suodattimet",
-    "add": "Suodata",
-    "inEmpty": "Kohteessa",
+    "add": "Suodatin",
+    "inEmpty": "Sivulla",
     "searchTeamspaces": "Hae tiimitiloja",
     "remove": "Poista",
     "clearChosen": "Tyhjennä",
@@ -53,8 +53,8 @@
   },
   "date": {
     "today": "Tänään",
-    "week": "Edelliset 7 päivää",
-    "month": "Edelliset 30 päivää",
+    "week": "Viimeiset 7 pv",
+    "month": "30 päivää",
     "reset": "Nollaa",
     "fields": {
       "created": "Luotu",
@@ -62,7 +62,7 @@
     }
   },
   "sort": {
-    "best": "Parhaat vastaavuudet",
+    "best": "Parhaat osumat",
     "edited_desc": "Viimeksi muokattu: uusin ensin",
     "edited_asc": "Viimeksi muokattu: vanhin ensin",
     "created_desc": "Luotu: uusin ensin",
@@ -76,21 +76,21 @@
   "resultsCountMore": "Hakutulokset ({{count}}+)",
   "editedAt": "Muokattu {{time}}",
   "editedTime": {
-    "now": "juuri äsken",
+    "now": "juuri nyt",
     "minutes": "{{minutes}} min sitten",
     "hours": "{{hours}} t sitten",
     "days": "{{days}} pv sitten"
   },
   "highlights": {
-    "label": "Kohokohdat",
-    "show": "Näytä korostusruutu",
-    "hide": "Piilota korostusruutu",
+    "label": "Korostukset",
+    "show": "Näytä korostuspaneeli",
+    "hide": "Piilota korostuspaneeli",
     "copyLink": "Kopioi linkki",
     "copiedLink": "Linkki kopioitu",
     "open": "Avaa"
   },
   "footer": {
-    "openInNewTab": "Avaa uudessa välilehdessä",
+    "openInNewTab": "Avaa uuteen välilehteen",
     "commandSearch": "Komentohaku",
     "commandSearchEdit": "Muokkaa pikanäppäintä napsauttamalla",
     "commandSearchTipHeader": "Käytä hakua missä tahansa",
@@ -98,19 +98,19 @@
   },
   "settings": {
     "label": "Hakuasetukset",
-    "keepFilters": "Säilytä suodattimet istunnoissa"
+    "keepFilters": "Muista suodattimet"
   },
   "noResults": {
     "title": "Ei tuloksia",
-    "inTrash": "Poistetuilta sivuilta saattaa löytyä etsimäsi.",
+    "inTrash": "Poistetuilta sivuilta saattaa löytyä etsimäsi",
     "searchTrash": "Hae poistetuista sivuista"
   },
   "visits": {
     "today": "Tänään",
     "yesterday": "Eilen",
     "week": "Viimeiset 7 päivää",
-    "month": "Edellisen 30 päivän aikana",
-    "older": "Vanhempi"
+    "month": "Viimeiset 30 pv",
+    "older": "Aiemmat"
   },
   "preview": {
     "equation": "Yhtälö",
@@ -120,7 +120,7 @@
     "audio": "Ääni",
     "video": "Video",
     "bookmark": "Kirjanmerkki",
-    "embed": "Upota",
+    "embed": "Upotus",
     "table": "Taulukko",
     "database": "Tietokanta",
     "databasePage": "Tietokanta"

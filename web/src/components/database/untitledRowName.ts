@@ -51,7 +51,7 @@ export const DatabaseOwnUntitledNameContext = createContext("");
  * as projects, "새 회의" in one made as meeting notes, "새 문서" in one made from
  * the docs hub, "새 목표" in one made from the goal tracker, else the name the
  * database keeps for its untitled pages — a brainstorm, whose item
- * name is its own word rather than one of its kinds, reads "+ 신규 아이디어" —
+ * name is its own word rather than one of its kinds, reads "+ 새 아이디어" —
  * else "새 페이지". An untitled row goes by its database's name for them, its
  * kind's word last (DatabaseRowTemplateNameContext, untitledRowNames.ts),
  * which this names too where none is shown.
@@ -71,8 +71,7 @@ export function useUntitledRowName() {
 /**
  * What the shown database calls its pages without a title, by the name it
  * keeps for them or its untitled default template's (databaseUntitledName,
- * NativeDatabaseViewMount), else its kind's word (databaseKindRowName):
- * a task tracker's cards read "신규 작업" while its "+ 새 작업" stays.
+ * NativeDatabaseViewMount), else its kind's word (databaseKindRowName).
  */
 export const DatabaseRowTemplateNameContext = createContext("");
 
@@ -91,7 +90,7 @@ export function useRowDisplayTitle() {
 
 /**
  * What a database calls a page of its own with no title, row and template
- * alike: the name it keeps for them (a task tracker's "신규 작업", by its data
+ * alike: the name it keeps for them (a task tracker's "새 작업", by its data
  * source's ID), else its default template's name while that template's page
  * has no title of its own, else "" — then what a new row of it is called.
  * It names them by its database's own word for its items, whichever
@@ -135,7 +134,7 @@ export function useTemplateDisplayName(templates: readonly { name: string; title
  * word in the reader's language (untitledRowNames.ts), else by the name it
  * was read with (`untitledName`), else as any untitled row of it is
  * (`rowName`). A template being edited goes by the name it was made with, as
- * its database's menus call it — a task tracker's "신규 작업" opened full
+ * its database's menus call it — a task tracker's "새 작업" opened full
  * reads so in its path, window and title's place — and one made with none as
  * its database's untitled pages, as the menus name it.
  */

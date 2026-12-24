@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-// A canvas or a list its owner deleted may be put back for a day, as
-// Slack's "삭제됨": what it held stays meanwhile — its words and versions,
-// whom it was given to and where it was shared —, and goes after.
+// A canvas or a list its owner deleted may be put back for a day: what it held
+// stays meanwhile — its words and versions, whom it was given to and where it
+// was shared —, and goes after.
 
 // RestoreWithin is how long a deleted canvas or list may be put back.
 const RestoreWithin = 24 * time.Hour
@@ -61,7 +61,10 @@ func (w *Writer) RestoreFile(file File) (bool, error) {
 		return false, err
 	}
 	put, err := result.RowsAffected()
-	return put > 0, err
+	if err != nil || put == 0 {
+		return false, err
+	}
+	return true, w.noticeFile(file.PK)
 }
 
 // DropUnrestored lets go of what the canvases and lists deleted before a

@@ -27,6 +27,7 @@ import { statusAfterCheckboxClick, statusCheckboxState } from "./propertyStatusP
 import { readsOtherRows } from "./otherRowsRead";
 import type { ListRowOpenMode } from "./ListView";
 import type { useDragReorder } from "@/lib/useDragReorder";
+import { labelled } from "@/lib/sentenceGap";
 
 // A sub-item's step in, and the start of a row's icon after the toggle's room.
 export const SUBITEM_INDENT = 24, ROW_ICON_START = 35;
@@ -173,8 +174,8 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
       ) : <span className={styles.subitemToggle} aria-hidden="true" />)}
       {expanded && more !== "none" && (
         <button type="button" className={styles.subitemToggle} data-subitem-load-more
-          data-visible="true" aria-label={`${t("tableView:loadMore")}: ${title}`}
-          title={`${t("tableView:loadMore")}: ${title}`} disabled={more === "loading"}
+          data-visible="true" aria-label={labelled(t("tableView:loadMore"), title)}
+          title={labelled(t("tableView:loadMore"), title)} disabled={more === "loading"}
           onClick={() => ways.loadMore(row.id)}>
           <Plus size="tiny" aria-hidden="true" />
         </button>

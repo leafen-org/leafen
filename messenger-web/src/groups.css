@@ -7,7 +7,7 @@
   padding: 12px 16px;
   border-bottom: 1px solid var(--m-line);
   color: var(--m-text-bright);
-  text-align: left;
+  text-align: start;
 }
 .m-group-item:last-child {
   border-bottom: 0;
@@ -19,18 +19,99 @@
   color: var(--m-text-dim);
   font-size: 13px;
 }
-.m-group-tabs {
-  padding: 0 16px;
+/* A group's pane: its name at 18 and its handle at 13 under it, its two tabs
+   a half of the pane each, and its people 61 high with a line under each —
+   their picture 12 in, the mark beside the name, the ⋮ in a box of its own. */
+.m-group-pane .m-profile-body {
+  padding-bottom: 12px;
+}
+.m-group-pane .m-profile-name h2 {
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-group-pane .m-profile-name + .m-profile-quiet {
+  margin-top: 4px;
+  font: 700 13px/16.25px var(--m-font);
+}
+.m-group-pane .m-profile-buttons {
+  margin-top: 24px;
+  padding: 0;
+}
+.m-tabs.m-group-tabs {
+  gap: 28px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--m-line);
 }
-.m-profile .m-member-row {
+.m-group-tabs .m-tab {
+  flex: 1;
+  justify-content: center;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+}
+.m-group-pane .m-member-row .m-outline.m-profile-dots {
+  width: 36px;
+  padding: 0;
+}
+.m-group-pane .m-member-row {
+  gap: 0;
   box-sizing: border-box;
   width: 100%;
-  padding: 8px 16px;
-  color: var(--m-text-bright);
+  min-height: 61px;
+  padding-block: 0;
+  padding-inline: 0 8px;
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-text);
 }
-.m-profile .m-member-row .m-activity-filterholder {
-  margin-left: auto;
+.m-group-pane .m-member-row.m-group-channel {
+  gap: 8px;
+  padding-inline: 12px;
+}
+/* No channels yet: said in the middle of what is left of the pane. */
+.m-group-none {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+  text-align: center;
+}
+.m-group-none > strong {
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-group-none > p {
+  margin: 4px 0 16px;
+}
+.m-group-person {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding: 12px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+  text-align: start;
+}
+.m-group-person > .m-avatar {
+  flex: none;
+  margin-inline-end: 12px;
+}
+.m-group-person > strong {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-group-person > .m-presence {
+  flex: none;
+  margin-inline: 6px;
+}
+.m-group-person > span:last-child:not(.m-avatar) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* A guest's ⋮, alone in its row, opens its menu into the pane. */
 .m-profile-buttons > .m-activity-filterholder:first-child .m-profile-more {
@@ -106,8 +187,8 @@
 .m-menu.m-picker-list {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
-  left: 0;
+  inset-inline-end: 0;
+  inset-inline-start: 0;
   z-index: 41;
   max-height: 260px;
   overflow-y: auto;
@@ -116,7 +197,7 @@
   justify-content: flex-start;
   align-items: center;
   gap: 8px;
-  height: 34px;
+  min-height: 34px;
 }
 .m-menu.m-picker-list button[aria-selected="true"] {
   background: var(--m-selected);

@@ -319,7 +319,7 @@ export function SiteStyleEditor(props: {
   const share = <>
     {heading(t("siteBuilder:previewShare"), true)}
     <label className={css.field}>{t("siteBuilder:address")}
-      <span className={css.slug} data-invalid={errors.slug ? "true" : undefined}><span>/site/</span>
+      <span className={css.slug} dir="ltr" data-invalid={errors.slug ? "true" : undefined}><span>/site/</span>
         <input value={props.siteSlug} disabled={props.disabled} data-own-refusal aria-invalid={errors.slug ? true : undefined}
           onChange={(event) => props.onSlugChange(event.target.value)} data-site-slug /></span>
     </label>

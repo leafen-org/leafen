@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -10,8 +11,8 @@ import (
 	"leafen.org/leafen/internal/account"
 )
 
-// Access requests, in Google's accessproposals' shape. Google's API reads
-// and answers them; a request is made from the "you need access" page, or
+// Access requests, in the shape of the Drive API's accessproposals. The API
+// reads and answers them; a request is made from the "you need access" page, or
 // from the share dialog of someone who may only read the item and asks its
 // owner to share it with others — which here is Leafen's POST on the same
 // collection.
@@ -113,7 +114,7 @@ func (api *API) requestAccess(response http.ResponseWriter, request *http.Reques
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -122,7 +123,7 @@ func (api *API) requestAccess(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellRequests(ctx, person, id, made)
@@ -140,6 +141,11 @@ func (api *API) ask(ctx context.Context, q querier, person member, id string, wa
 	role, err := api.role(ctx, q, person, item)
 	if err != nil {
 		return nil, err
+	}
+	// Who sees an app's file is the app's to say: no one is asked for it, and
+	// it isn't said to be there.
+	if app, err := api.appPlaceOf(ctx, q, item); err != nil || app != "" {
+		return nil, cmp.Or(err, errNotFound)
 	}
 	if shut, err := api.shutFrom(ctx, q, person, item.Owner.String); err != nil || shut {
 		if err == nil {
@@ -188,7 +194,7 @@ func (api *API) ask(ctx context.Context, q querier, person member, id string, wa
 	made := make([]string, 0, len(asked))
 	for _, one := range asked {
 		one.id = NewID()
-		// Asked again, it takes the place of the one still waiting, which ends with no answer, as the original's.
+		// Asked again, it takes the place of the one still waiting, which ends with no answer.
 		if _, err := q.ExecContext(ctx, `UPDATE access_proposals SET resolved_time = ? WHERE file_id = ? AND requester_id = ?
 			AND resolved_time IS NULL AND COALESCE(recipient_id, '') = ? AND COALESCE(recipient_address, '') = ? AND COALESCE(recipient_group, '') = ?`,
 			Now(), item.ID, person.UserID, one.recipient, one.address, one.groupID); err != nil {
@@ -224,7 +230,7 @@ func (api *API) listProposals(response http.ResponseWriter, request *http.Reques
 	}
 	rows, err := db.QueryContext(ctx, proposalSelect+` WHERE a.file_id = ? AND a.resolved_time IS NULL ORDER BY a.created_time`, item.ID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var all []proposal
@@ -232,7 +238,7 @@ func (api *API) listProposals(response http.ResponseWriter, request *http.Reques
 		one, err := scanProposal(rows)
 		if err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		all = append(all, one)
@@ -241,7 +247,7 @@ func (api *API) listProposals(response http.ResponseWriter, request *http.Reques
 	answer := listAccessProposalsResponseWire{AccessProposals: make([]accessProposalWire, 0, len(all))}
 	for _, one := range all {
 		if err := api.nameRecipient(ctx, &one); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		answer.AccessProposals = append(answer.AccessProposals, one.resource())
@@ -270,7 +276,7 @@ func (api *API) getProposal(response http.ResponseWriter, request *http.Request,
 		err = api.nameRecipient(ctx, &one)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	fields := request.URL.Query().Get("fields")
@@ -305,7 +311,7 @@ func (api *API) resolveProposal(response http.ResponseWriter, request *http.Requ
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -313,9 +319,10 @@ func (api *API) resolveProposal(response http.ResponseWriter, request *http.Requ
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
+	api.tellAnswer(ctx, person, proposal, wanted)
 	writeJSON(response, http.StatusOK, map[string]any{})
 }
 

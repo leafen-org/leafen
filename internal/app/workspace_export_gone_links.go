@@ -94,7 +94,12 @@ func (links *workspaceExportGoneLinks) keep(item workspaceExportInventoryItem) (
 			}
 		}
 		return true, links.viewConfig(value, dataSourceID)
+	case workspaceExportItemDataSource:
+		return links.sourceItemInSight(item.Kind, value)
 	case workspaceExportItemProperty:
+		if seen, err := links.sourceItemInSight(item.Kind, value); err != nil || !seen {
+			return false, err
+		}
 		dataSourceID, _ := value["dataSourceId"].(string)
 		id, _ := value["id"].(string)
 		left, err := links.leftOutProperties(dataSourceID)
@@ -104,6 +109,9 @@ func (links *workspaceExportGoneLinks) keep(item workspaceExportInventoryItem) (
 		values, _ := value["values"].(map[string]any)
 		return true, links.cells(dataSourceID, values)
 	case workspaceExportItemTemplate:
+		if seen, err := links.sourceItemInSight(item.Kind, value); err != nil || !seen {
+			return false, err
+		}
 		dataSourceID, _ := value["dataSourceId"].(string)
 		values, _ := value["properties"].(map[string]any)
 		return true, links.cells(dataSourceID, values)

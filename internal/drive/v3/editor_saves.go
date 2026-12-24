@@ -28,23 +28,27 @@ func (api *API) PutFile(ctx context.Context, token, fileID, lock string, body io
 	// The version the editor's content grew from: another newest meanwhile,
 	// put there outside the editor, isn't saved over unseen.
 	// Collabora Online says the same by the time it knew the file by.
-	over, knew := request.Header.Get("X-Leafen-Over"), request.Header.Get("X-COOL-WOPI-Timestamp")
+	grewFrom, knew := request.Header.Get("X-Leafen-Over"), request.Header.Get("X-COOL-WOPI-Timestamp")
 	holds := func(tx *sql.Tx, item *file) error {
 		if err := api.holdsFile(ctx, tx, item, lock); err != nil {
 			return err
 		}
-		if over != "" && item.HeadRevision.Valid && item.HeadRevision.String != over || knew != "" && !sameTime(knew, item.Modified) {
+		if grewFrom != "" && item.HeadRevision.Valid && item.HeadRevision.String != grewFrom || knew != "" && !sameTime(knew, item.Modified) {
 			return &wopi.NewerVersion{Current: item.HeadRevision.String}
 		}
 		return nil
 	}
-	var mimeType, name string
+	var over *file
 	if err := api.writing(ctx, token, fileID, func(tx *sql.Tx, _ member, item *file, _ string) error {
-		mimeType, name = item.MimeType, item.Name
+		over = item
 		return holds(tx, item)
 	}); err != nil {
 		return "", err
 	}
+	if err := api.mayBeChanged(ctx, over); err != nil {
+		return "", err
+	}
+	mimeType, name := over.MimeType, over.Name
 	kind := savedKind
 	if savesByItself(request.Header) {
 		kind = autosavedKind
@@ -67,6 +71,7 @@ func (api *API) PutFile(ctx context.Context, token, fileID, lock string, body io
 	if err != nil {
 		return "", err
 	}
+	stored.locale = localeSaid(request.Header, mimeType)
 	var version string
 	same := false
 	err = api.writing(ctx, token, fileID, func(tx *sql.Tx, person member, item *file, role string) error {
@@ -117,15 +122,17 @@ func (api *API) holdsFile(ctx context.Context, tx *sql.Tx, item *file, lock stri
 
 // saveFromEditor writes content an editor saved, or a version it restores,
 // as the file's newest version, in the type given. Content the file already
-// holds leaves it as it is (same): Save pressed with nothing changed makes
-// no new version. An editor that saves by itself (autosaved) every few
+// holds, in the locale it has, leaves it as it is (same): Save pressed with
+// nothing changed makes no new version. An editor that saves by itself (autosaved) every few
 // seconds makes one version of a stretch of work: each such save takes the
 // place of the one before, the person's own, for half an hour from the
 // version's start. A version the person saved, restored, named or keeps
-// forever, or one an approval is of, is never taken the place of.
+// forever, or one an approval is of, is never taken the place of, nor one of
+// a workbook in another locale.
 func (api *API) saveFromEditor(ctx context.Context, tx *sql.Tx, person member, item *file, role string, stored *content,
 	mimeType, kind string) (version string, same bool, err error) {
-	if item.SHA256.Valid && item.SHA256.String == stored.sha256 && item.Size.Valid && item.Size.Int64 == stored.size {
+	locale := stored.localeWith(item.AppProperties)
+	if item.SHA256.Valid && item.SHA256.String == stored.sha256 && item.Size.Valid && item.Size.Int64 == stored.size && locale == localeKept(item.AppProperties) {
 		if kind == savedKind {
 			// Saved by itself already, what the person saves now stays.
 			_, err = tx.ExecContext(ctx, `UPDATE revisions SET save_kind = ? WHERE id = ? AND save_kind = ?`, savedKind, item.HeadRevision, autosavedKind)
@@ -145,8 +152,8 @@ func (api *API) saveFromEditor(ctx context.Context, tx *sql.Tx, person member, i
 		err := tx.QueryRowContext(ctx, `SELECT begun_time FROM revisions r WHERE id = ? AND save_kind = ? AND keep_forever = 0 AND name = ''
 			AND last_modifying_user_id = ? AND begun_time > ? AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.file_id = r.file_id
 				AND (a.approved_revision_id = r.id OR a.create_time >= r.received_time))
-			AND NOT EXISTS (SELECT 1 FROM published_files p WHERE p.revision_id = r.id AND p.live = 1)`,
-			item.HeadRevision, autosavedKind, person.UserID, since).Scan(&started)
+			AND NOT EXISTS (SELECT 1 FROM published_files p WHERE p.revision_id = r.id AND p.live = 1) AND locale = ?`,
+			item.HeadRevision, autosavedKind, person.UserID, since, locale).Scan(&started)
 		if err == nil {
 			begun, over = started, item.HeadRevision.String
 		} else if !errors.Is(err, sql.ErrNoRows) {

@@ -64,6 +64,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_account_profile_receipts", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_account_profile_state", Key: "user_id", Disposition: accountDeletionAccountRecord},
 	{Table: "leafen_account_unknown_passwords", Key: "owner_id", Disposition: accountDeletionAccountRecord},
+	{Table: companyMadeAccountsTable, Key: "owner_id", Disposition: accountDeletionAccountRecord},
 	{Table: "leafen_action_approvals", Key: "person_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_administrator_account_states", Key: "user_id", Disposition: accountDeletionAccountRecord},
 	{Table: "leafen_administrator_backup_artifacts", Key: "owner", Disposition: accountDeletionKeptRecord},
@@ -88,6 +89,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_app_relay_log", Key: "person_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_app_requests", Key: "person_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_app_schedule_optouts", Key: "user_id", Disposition: accountDeletionCleared},
+	{Table: appLocationsTable, Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_address_handoffs", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_app_sign_ins", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_audit_events", Key: "owner_id", Disposition: accountDeletionKeptRecord},
@@ -150,7 +152,8 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_slack_notification_settings", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_sso_connection_administrators", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_sso_people", Key: "user_id", Disposition: accountDeletionCleared},
-	{Table: "leafen_switcher_keys", Key: "user_id", Disposition: accountDeletionLastStep},
+	// Only that they ended is kept (keepClosedAccountSwitcherKeys).
+	{Table: "leafen_switcher_keys", Key: "user_id", Disposition: accountDeletionAccountRecord},
 	{Table: "leafen_unproven_account_emails", Key: "user_id", Disposition: accountDeletionCleared},
 	// The page metadata cursor of the workspaces it owned counts on.
 	{Table: "leafen_user_state", Key: "owner", Disposition: accountDeletionAccountRecord},
@@ -201,6 +204,8 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	// A deleted person keeps no page grant or favorite: share windows would
 	// show the internal address left in their place.
 	{Table: "leafen_page_permissions", Key: "principal_id"},
+	{Table: "leafen_page_rule_closings", Key: "person_id"},
+	{Table: "leafen_workspace_left_members", Key: "user_id"},
 	{Table: "leafen_database_shares", Key: "principal_id"},
 	{Table: "leafen_page_favorites", Key: "principal_id"},
 	{Table: "leafen_mcp_device_connections", Key: "owner_id"},
@@ -238,6 +243,7 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_app_person_data", Key: "user_id"},
 	{Table: "leafen_app_person_storage", Key: "person_id"},
 	{Table: "leafen_app_schedule_optouts", Key: "user_id"},
+	{Table: appLocationsTable, Key: "user_id"},
 	// What a living workspace kept only for them: the mail, pushes and Slack
 	// messages waiting for them and their inbox, their settings, favorites,
 	// profile and unlocks, their places in its pages, properties and groups,
@@ -287,7 +293,6 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 var administratorAccountLastStepTables = []administratorAccountCleanupTable{
 	{Table: "leafen_account_emails", Key: "user_id"},
 	{Table: "leafen_account_photos", Key: "user_id"},
-	{Table: "leafen_switcher_keys", Key: "user_id"},
 	{Table: "leafen_administrators", Key: "user_id"},
 }
 

@@ -1,7 +1,6 @@
-// The cards at a channel's beginning, as Slack's: each a tile of its own
-// color with its words at the top and its mark under them — Leafen's own
-// mark where Slack's has its pictures. MadeChannelHead.tsx and
-// ChannelWelcome.tsx say which stand there.
+// The cards at a channel's beginning: each a tile of its own color with its
+// words at the top and its mark under them — Leafen's own mark.
+// MadeChannelHead.tsx and ChannelWelcome.tsx say which stand there.
 import type { ReactNode } from "react";
 
 import "./headCards.css";

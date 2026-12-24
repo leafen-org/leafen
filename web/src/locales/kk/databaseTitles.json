@@ -1,7 +1,6 @@
 {
   "inlineDatabasePlaceholder": "Жаңа дерекқор",
-  "sourcesAnd": " және ",
   "sourcesMore_one": "{{names}} және тағы {{count}}",
   "sourcesMore_other": "{{names}} және тағы {{count}}",
-  "dashboardTitle": "Жаңа дашборд"
+  "dashboardTitle": "Жаңа бақылау тақтасы"
 }

@@ -1,0 +1,98 @@
+diff --git a/crates/ui-egui/src/control/handler.rs b/crates/ui-egui/src/control/handler.rs
+index 4d6dd5c..de237f7 100644
+--- a/crates/ui-egui/src/control/handler.rs
++++ b/crates/ui-egui/src/control/handler.rs
+@@ -58,6 +58,9 @@ pub fn inspect(app: &mut WordApp, ctx: &egui::Context) -> Value {
+         "windows": app.session.windows,
+         "proofing": app.spelling_review,
+         "dialogs": open_dialogs(app),
++        // Where the open modal dialog is, in the window's points, so a page that hosts the canvas
++        // can leave it in view and cover the rest.
++        "dialogRect": crate::dialogs::chrome::modal_dialog_rect(ctx).filter(|_| app.dialog_host.shows_modal()).map(rect),
+         "window": [r.width(), r.height()],
+         "canvasRect": app.canvas.canvas_rect().map(rect),
+         "pages": app.canvas.page_rects().map(|(_, r)| rect(r)).collect::<Vec<_>>(),
+diff --git a/crates/ui-egui/src/control/tests.rs b/crates/ui-egui/src/control/tests.rs
+index 3744d24..c82c834 100644
+--- a/crates/ui-egui/src/control/tests.rs
++++ b/crates/ui-egui/src/control/tests.rs
+@@ -351,6 +351,28 @@ fn control_keyboard_keeps_the_background_widget_target() {
+     assert_eq!(body_text(h.state()), "Seed");
+ }
+ 
++/// `ui.inspect` says where an open modal dialog is, inside the window, so a page hosting the canvas
++/// can cover the rest; with none open it says nothing.
++#[test]
++fn inspect_says_where_a_modal_dialog_is() {
++    let mut a = app();
++    a.run("document.setText", json!({"text": "Seed"})).unwrap();
++    let mut h = harness(a);
++    let rect = |h: &mut egui_kittest::Harness<'_, WordApp>| send(h, "ui.inspect", json!({}))["result"]["dialogRect"].clone();
++    frames(&mut h, 4);
++    assert!(rect(&mut h).is_null(), "no dialog");
++    h.state_mut().run("format.fontDialog", json!({})).unwrap();
++    frames(&mut h, 6);
++    let r = send(&mut h, "ui.inspect", json!({}))["result"].clone();
++    let at: Vec<f64> = r["dialogRect"].as_array().expect("the Font dialog's rect").iter().map(|v| v.as_f64().unwrap()).collect();
++    let window: Vec<f64> = r["window"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
++    assert!(at[2] > 100.0 && at[3] > 100.0, "{at:?}");
++    assert!(at[0] >= 0.0 && at[1] >= 0.0 && at[0] + at[2] <= window[0] + 1.0 && at[1] + at[3] <= window[1] + 1.0, "{at:?} in {window:?}");
++    send(&mut h, "ui.key", json!({"key": "Escape"}));
++    frames(&mut h, 6);
++    assert!(rect(&mut h).is_null(), "closed");
++}
++
+ /// Control input respects read-only protection like real keys.
+ #[test]
+ fn control_keyboard_preserves_native_focus_and_document_protection() {
+diff --git a/crates/ui-egui/src/dialogs/chrome.rs b/crates/ui-egui/src/dialogs/chrome.rs
+index 77a80eb..2dccb2b 100644
+--- a/crates/ui-egui/src/dialogs/chrome.rs
++++ b/crates/ui-egui/src/dialogs/chrome.rs
+@@ -75,18 +75,7 @@ pub(crate) fn apply_modal_nudge(app: &mut WordApp, ui: &mut Ui) {
+         return;
+     }
+ 
+-    // When popups/menus are open inside a modal dialog, overlay::top points to the popup.
+-    // Walk up .parent to locate the target modal dialog's own overlay entry so clicking
+-    // inside the dialog (outside the popup) does not falsely trigger a shake.
+-    let top_id = craft::ui::runtime::overlay::top(&ctx);
+-    let mut modal_entry = top_id.and_then(|tid| craft::ui::runtime::overlay::entry(&ctx, tid));
+-    while let Some(entry) = modal_entry.as_ref() {
+-        if entry.rank.is_modal() {
+-            break;
+-        }
+-        modal_entry = entry.parent.and_then(|pid| craft::ui::runtime::overlay::entry(&ctx, pid));
+-    }
+-    let modal_entry = modal_entry.filter(|e| e.rank.is_modal());
++    let modal_entry = top_modal_entry(&ctx);
+     let modal_layer_id = ctx.memory(|m| m.top_modal_layer());
+ 
+     let (dialog_rect, area_layer_id) = if let Some(ref entry) = modal_entry {
+@@ -164,3 +153,26 @@ pub(crate) fn apply_modal_nudge(app: &mut WordApp, ui: &mut Ui) {
+         }
+     }
+ }
++
++/// The overlay entry of the topmost modal dialog shown last frame. When popups/menus are open
++/// inside a modal dialog, overlay::top points to the popup: walk up .parent to the dialog's own
++/// entry, so clicking inside the dialog (outside the popup) does not falsely trigger a shake.
++fn top_modal_entry(ctx: &egui::Context) -> Option<craft::ui::runtime::overlay::OpenEntry> {
++    let top_id = craft::ui::runtime::overlay::top(ctx);
++    let mut modal_entry = top_id.and_then(|tid| craft::ui::runtime::overlay::entry(ctx, tid));
++    while let Some(entry) = modal_entry.as_ref() {
++        if entry.rank.is_modal() {
++            break;
++        }
++        modal_entry = entry.parent.and_then(|pid| craft::ui::runtime::overlay::entry(ctx, pid));
++    }
++    modal_entry.filter(|e| e.rank.is_modal())
++}
++
++/// Where the topmost modal dialog was shown last frame, in screen points: its overlay entry's rect,
++/// else egui's top modal layer's.
++pub(crate) fn modal_dialog_rect(ctx: &egui::Context) -> Option<egui::Rect> {
++    top_modal_entry(ctx)
++        .map(|entry| entry.rect)
++        .or_else(|| ctx.memory(|m| m.top_modal_layer()).and_then(|layer| ctx.memory(|m| m.area_rect(layer.id))))
++}

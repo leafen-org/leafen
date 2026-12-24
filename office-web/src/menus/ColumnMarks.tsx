@@ -1,13 +1,13 @@
 // The red corner on the cells of a document's typed column that don't hold
 // what its type asks for, and, with the caret in one, what it means beside
-// it, as the original's. They are drawn over the engine's canvas and never in
-// the file: where each cell is on its page is asked of the engine as the
-// document settles (typedColumns.ts), where the pages are on the screen as
-// they move under a wheel, a drag or a key.
-import { useEffect, useRef, useState } from "react";
+// it. They are drawn over the engine's canvas and never in the file: where each
+// cell is on its page is asked of the engine as the document settles
+// (typedColumns.ts), where the pages are on the screen as they move under a
+// wheel, a drag or a key.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { t, type MessageKey } from "../i18n";
-import { columnKindAt, readMarks, type Mark } from "./typedColumns";
+import { columnKindAt, readMarks, typedIn, type Mark } from "./typedColumns";
 import { tellColumn } from "./smartChips";
 import type { Control } from "./context/place";
 import type { Here } from "./types";
@@ -49,7 +49,9 @@ function cellBox({ place: { pageWidth, cell, page } }: Mark, { view, pages }: Sh
   return [on[0] + cell.x * points - view[0], on[1] + cell.y * points - view[1], cell.w * points, cell.h * points];
 }
 
-export function ColumnMarks({ control, here }: { control: Control; here: Here }) {
+export function ColumnMarks({ control, here, bytes }: { control: Control; here: Here; bytes: () => Uint8Array | null }) {
+  // Whether the file had a typed column as its editor opened it, looked for once.
+  const opened = useMemo(() => typedIn(bytes()).catch(() => true), [control, bytes]); // eslint-disable-line react-hooks/exhaustive-deps
   const [marks, setMarks] = useState<Mark[]>([]);
   const [caret, setCaret] = useState<number[]>([]);
   const [shown, setShown] = useState<Shown | null>(null);
@@ -61,14 +63,14 @@ export function ColumnMarks({ control, here }: { control: Control; here: Here })
   const asked = useRef(0);
   useEffect(() => {
     const mine = (asked.current += 1);
-    const timer = window.setTimeout(() => void readMarks(control).then((found) => {
+    const timer = window.setTimeout(() => void opened.then((typed) => readMarks(control, typed)).then((found) => {
       if (mine !== asked.current) return;
       setMarks((was) => (JSON.stringify(was) === JSON.stringify(found.marks) ? was : found.marks));
       const kind = columnKindAt(found.caret);
       if (kind !== "none") tellColumn(kind);
     }, () => undefined), settles);
     return () => window.clearTimeout(timer);
-  }, [control, here]);
+  }, [control, here, opened]);
 
   // Which cell the caret is in, at once: what its mark means is told beside it.
   useEffect(() => {

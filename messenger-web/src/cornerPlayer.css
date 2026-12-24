@@ -1,0 +1,58 @@
+/* What plays at the corner (CornerPlayer.tsx): 24 in from the edge, under the conversation's head, over everything but the windows. */
+.m-corner {
+  position: fixed;
+  inset-block-start: 96px;
+  inset-inline-end: 24px;
+  z-index: 40;
+  inline-size: 320px;
+  max-inline-size: calc(100vw - 32px);
+  border-radius: 8px;
+  background: var(--m-view);
+  box-shadow: 0 4px 16px var(--m-shadow);
+}
+.m-corner:focus-visible {
+  outline: 2px solid var(--m-link);
+}
+.m-corner-video {
+  inline-size: 360px;
+}
+.m-corner > :is(.m-file-card, .m-audio-clip) {
+  inline-size: 100%;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: none;
+}
+.m-corner .m-video-clip {
+  inline-size: 100%;
+}
+.m-corner-tools {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.m-corner-tools > button {
+  inline-size: 28px;
+  block-size: 28px;
+}
+.m-corner .m-clip-corner {
+  display: flex;
+}
+.m-corner .m-clip-corner :is(.m-corner-tools > button, .m-icon-button) {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 6px;
+  background: var(--m-clip-ground);
+  color: var(--m-on-tip);
+}
+/* Its place in the message while the corner has it. */
+.m-held-away {
+  opacity: 0.5;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .m-corner {
+    inset-block-start: 64px;
+    inset-inline-end: 16px;
+  }
+}

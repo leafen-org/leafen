@@ -16,7 +16,11 @@
   display: flex;
   min-block-size: 0;
 }
-.m-canvas-with > .m-canvas {
+.m-canvas-whole .m-given-edited {
+  block-size: 28px;
+  padding-inline: 13px;
+}
+.m-canvas-with .m-canvas {
   min-inline-size: 0;
 }
 .m-canvas > .m-canvas-top {
@@ -41,7 +45,6 @@
 /* At the end of a block, in the right margin: its reactions and comments. */
 .m-canvas-margin {
   position: absolute;
-  inset-inline-end: 12px;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -64,7 +67,7 @@
   background: var(--m-raised);
 }
 
-/* Beside it: 330 at a window of 1168, 414 at 1440 and over, as Slack's. */
+/* Beside it: 330 at a window of 1168, 414 at 1440 and over. */
 .m-canvas-side {
   flex: none;
   display: flex;
@@ -95,7 +98,7 @@
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
-  padding: 8px 14px 16px 16px;
+  padding-block: 8px 16px; padding-inline: 16px 14px;
 }
 
 .m-canvas-side-tabs {
@@ -212,7 +215,7 @@
   align-items: center;
   gap: 8px;
   inline-size: 100%;
-  block-size: 32px;
+  min-block-size: 32px;
   padding-inline: 4px;
   border-radius: 6px;
   color: var(--m-text);
@@ -277,7 +280,7 @@
   padding-block-end: 9px;
 }
 .m-canvas-whose .m-green {
-  block-size: 36px;
+  min-block-size: 36px;
   padding-inline: 12px;
   border-radius: 8px;
 }

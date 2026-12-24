@@ -10,7 +10,9 @@ import type { Conversation } from "./Frame";
 import { broadcast, useLive } from "./liveBus";
 import type { PageState } from "./Pages";
 import type { RawChannel, Thread } from "./raw";
+import { saySummary, sayRecent } from "./screenReaderKeys";
 import { neighbour, type sidebarOf } from "./sidebar";
+import { stepBeside } from "./sidebarStep";
 import type { useHistory } from "./useHistory";
 import type { useReading } from "./useReading";
 import type { useReadStart } from "./useReadStart";
@@ -23,11 +25,10 @@ export function useAppShortcuts(o: {
   setPage: (page: PageState) => void;
   setThread: (thread: Thread | null) => void;
   setShortcutsOpen: (open: boolean | ((open: boolean) => boolean)) => void;
-  // The right pane, whatever stands in it, and what is beside a list over the whole width;
-  // whether there is a pane, and the last one opened again.
+  // The right pane, whatever stands in it, and what is beside a list over the whole width.
   closePanes: () => void;
-  paneOpen: () => boolean;
-  paneAgain: () => void;
+  // The rail's Home, what is open staying.
+  home: () => void;
   // A new message, the DMs' list beside it.
   compose: () => void;
   // Whether something stands beside a list over the whole width: Esc closes it then.
@@ -43,14 +44,21 @@ export function useAppShortcuts(o: {
   history: ReturnType<typeof useHistory>;
   reading: ReturnType<typeof useReading>;
   readStart: ReturnType<typeof useReadStart>;
+  // What a screen reader is told (screenReaderKeys.ts).
+  language: string;
+  names: Record<string, string>;
+  unread: Record<string, number>;
+  mentioned: Record<string, number>;
+  activity: () => number;
 }) {
   const { sidebar, current, placeOf, history, reading } = o;
-  const unreads = () => o.setPage({ kind: "unreads" });
+  // They stand in Home, wherever they are asked for.
+  const unreads = () => (o.home(), o.setPage({ kind: "unreads" }));
   const closePane = () => {
     o.setThread(null);
     o.closePanes();
   };
-  // A conversation gone to by a key has its box written in next, as Slack's.
+  // A conversation gone to by a key has its box written in next.
   const goto = (place: Conversation) => {
     void o.open(place);
     focusBox();
@@ -60,13 +68,14 @@ export function useAppShortcuts(o: {
     compose: o.compose,
     browse: () => o.setPage({ kind: "directory", tab: "channels" }),
     directory: () => o.setPage({ kind: "directory", tab: "people" }),
-    closePane: () => (o.paneOpen() || o.beside() ? closePane() : o.paneAgain()),
+    closePane,
     shortcuts: () => o.setShortcutsOpen((open) => !open),
     stepUnread: (by) => {
+      if (stepBeside(by, true)) return focusBox();
       const place = neighbour(sidebar, current, by, placeOf, true);
       if (place) goto(place);
     },
-    // Every conversation read up to its newest message, as Slack's ⇧Esc.
+    // Every conversation read up to its newest message (⇧Esc).
     allRead: o.allRead.ask,
     unreads,
     reactLast: () => {
@@ -77,6 +86,7 @@ export function useAppShortcuts(o: {
       target.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
     },
     step: (by) => {
+      if (stepBeside(by)) return focusBox();
       const place = neighbour(sidebar, current, by, placeOf);
       if (place) goto(place);
     },
@@ -86,12 +96,18 @@ export function useAppShortcuts(o: {
     forward: () => (window.history.forward(), focusBox()),
     // Home and the DMs come to a conversation; the other tabs take the focus for their own.
     railTab: (at) => (broadcast({ type: "rail_key", at }), at > 0 && focusBox()),
-    // The workspace menu keeps the workspaces and their switcher (WorkspaceMenu.tsx).
+    readRecent: (count) => sayRecent({ t: o.t, language: o.language, messages: history.messages, names: o.names, count }),
+    readSummary: () => saySummary({ t: o.t, unread: o.unread, mentioned: o.mentioned, activity: o.activity() }),
+    jumpUnread: () => {
+      const open = o.currentRef.current;
+      if (open) o.readStart.toLine(open.id);
+    },
+    // The workspace menu keeps the workspaces and their switcher (WorkspaceMenu.tsx); where it isn't drawn, the rail's mark.
     stepWorkspace: (by) => broadcast({ type: "step_workspace", by }),
     pickWorkspace: (at) => broadcast({ type: "pick_workspace", at }),
-    workspaceSwitcher: () => broadcast({ type: "open_workspace_switcher" }),
-    // Esc, as Slack's: what is beside a list closed, else the open conversation
-    // read up to its newest message.
+    workspaceSwitcher: () => broadcast({ type: document.querySelector(".m-workspace-name") ? "open_workspace_switcher" : "open_workspace_mark" }),
+    // Esc: what is beside a list closed, else the open conversation read up to
+    // its newest message.
     markRead: () => {
       if (o.beside()) return closePane();
       // On the page of everything unread, the conversation at its top.

@@ -11,22 +11,21 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Sharing someone's contact, as Slack's profile ⋮ › "연락처 공유": a card of
-// them — name, photo, organization — posted where the sharer chooses, with a
-// note of theirs, so whoever reads it there may write to them, of another
-// organization too. A member shares a coworker, or someone they work with in
-// a conversation shared with another organization; guests (no guest rule
-// lets them) and frontline members share no one. Each person says who may share theirs (환경설정 ›
-// 비공개 및 가시성 › 연락처 공유): anyone (""), the people of their own
-// organization ("org"), or no one; someone of another server as their own
-// server says when they are shared (people.profile). The method's name is
-// ours.
+// Sharing someone's contact (a profile's ⋮ › "연락처 공유"): a card of them —
+// name, photo, organization — posted where the sharer chooses, with a note of
+// theirs, so whoever reads it there may write to them, of another organization
+// too. A member shares a coworker, or someone they work with in a conversation
+// shared with another organization; guests (no guest rule lets them) and
+// frontline members share no one. Each person says who may share theirs
+// (환경설정 › 비공개 및 가시성 › 연락처 공유): anyone (""), the people of their
+// own organization ("org"), or no one; someone of another server as their own
+// server says when they are shared (people.profile). The method's name is ours.
 
 // contactPref is the preference of who may share one's contact.
 const contactPref = "contact_sharing"
 
 func (w *web) registerContacts(api *slackapi.API) {
-	api.Handle("users.shareContact", changing(w.shareContact))
+	api.Handle(usersShareContactMethod, changing(w.shareContact))
 }
 
 func (w *web) shareContact(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -88,6 +87,7 @@ func (w *web) shareContact(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
+	w.followSaid(ctx, me, target, posted, keepsLinks(call))
 	return slackapi.Answer(chatPostMessageAnswer{Channel: target.ID, TS: store.TS(posted.TS), Message: object}), nil
 }
 

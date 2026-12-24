@@ -104,10 +104,11 @@ answer to them. They say:
   hand leaves them at Leafen's defaults either way.
 - **Nothing moves before they approve.** Reading Notion changes nothing.
 - **How long**: don't put a number on it yet, not even a usual one. It
-  depends on how much there is: Notion answers about three requests a
-  second, and Leafen reads every page, every row's body and every block's
-  comments one by one. Leafen works out how long once it has read the
-  structure, a few minutes in, and a line to them says it then, once.
+  depends on how much there is: Notion answers three to ten requests a
+  second, by its plan, and Leafen reads every page, every row's body and
+  every block's comments one by one. Leafen works out how long once it has
+  read the structure, a few minutes in, and a line to them says it then,
+  once.
 - **When you need them**: twice — for the Notion connection, and to answer
   the one question; once, for the question, when sources lists a connection
   already. With a browser, theirs or your own, the connection is
@@ -148,17 +149,19 @@ Claude app's), where they log in to Notion once — you get it:
 2. On their yes, a line to them says it is opening, and `notion_page` opens
    in a tab of your own. If Notion asks them to log in, that is theirs: a
    line to them says so, then you wait. Notion opens that page in the workspace used last, so first check
-   which one it shows — its name at the foot of the sidebar and in the
-   list's installable-workspace column. If it isn't the workspace to move,
+   which one it shows — its name at the foot of the sidebar, and under each
+   connection's auth type in the list ("Internal to …"). If it isn't the workspace to move,
    switch to it (the workspace switcher at the foot of the sidebar, or a
    page of that workspace) and open `notion_page` again. Never look at, use
    or make a connection in another workspace. Then look at the list:
    - A connection made for Leafen before (named Leafen, or for it): open it
      and don't make another. Check what `for_the_person` names — the read
-     capabilities and every top page under its content access — and set
-     only what's missing.
+     capabilities, every top page under its content access and a token
+     that doesn't expire — and set only what's missing.
    - None: make one as `for_the_person` says, with every top page and only
-     the read capabilities it names.
+     the read capabilities it names. If Notion doesn't let them make one,
+     only an owner of that Notion workspace can (on Business and Enterprise,
+     members the owners let too): a line to them says so, to ask an owner.
    - More than one made for Leafen: use the one whose content access has
      the most pages, else the newest. Whether to delete the others (the part
      of their page Notion names “Danger zone”, in its language) is one
@@ -186,12 +189,12 @@ Without a browser, they make it with you and paste the token here:
 Only if they'd rather not paste it into this conversation, a line to them
 carries `screen_instead`. Where that screen is, the answer says. With
 `import_in_app`, Leafen is the app on their computer, which opens the
-screen in their browser, logged in; `import_screen` is the same screen for
-another browser (it logs in first if it asks). Else `import_screen` is its
+screen in a tab of its window, logged in; `import_screen` is the same screen
+for a browser (it logs in first if it asks). Else `import_screen` is its
 address, which you open for them. `screen_instead` names the field and the
 button. `leafen_notion_migration_sources` with `wait_seconds` 45 answers as
 soon as the connection is there and lists none until the token is in; with
-`import_in_app` it has the app open the import screen in their browser.
+`import_in_app` it has the app open the import screen in a tab of its window.
 
 Once there is a connection, the road goes on: the roots, then the scan.
 
@@ -276,22 +279,29 @@ the run leaves these at Leafen's defaults and its report lists each one.
 Notion's API gives a connection no page's, row's or template's full width,
 small text or font. It gives no database's page layout, nor the title Notion
 keeps on the database itself apart from its data source's name (the name a
-page's ancestor path uses). It gives no view's groups as set by hand
-(order, hidden, colored), wrap, the order people put its rows in, its
-default template or its conditions on properties people deleted (the API
-leaves those out of its filter), and no form's title, description,
-questions or who may answer it. Nor does it say which blocks have comments:
-it gives them block by block, so without a reading Leafen asks Notion about
-every block (about three hours more for 30,000 blocks), and with one only
-about the blocks with open comments. Leafen reads all of this in the
+page's ancestor path uses), nor how a property's number shows: its bar or ring
+and decimal places, and a formula's or rollup's number format, nor which of a
+database's relations its sub-items nest by. It gives no
+view's groups as set by hand (order, hidden, colored), wrap, the order people
+put its rows in, its default template or its conditions on properties people
+deleted (the API leaves those out of its filter), and no form's title,
+description, questions or who may answer it. Nor does it say which blocks have
+comments: it gives them block by block, so without a reading Leafen asks
+Notion about every block (about three hours more for 30,000 blocks), and with
+one only about the blocks with open comments. Leafen reads all of this in the
 person's own logged-in Notion and the run matches it, so the move brings it
 without anyone setting it again.
+
+Without a reading, numbers come plain: the agenda
+(`number_display_not_given`), the report and `formats_left_groups`
+(`number_display`) say so. The person can also set how a number shows in the
+property's settings in Leafen.
 
 The one question (part 4's "Ask once") explains it, and their yes to it
 covers it. Once they've said yes, before the run:
 
 1. Call `leafen_notion_migration_formats`. Its `reader_start` is a line of
-   a few hundred characters; its `reader` is the reader whole (about 27,000
+   a few hundred characters; its `reader` is the reader whole (about 30,000
    characters, with its comments), for a person to read.
 2. Open its `reader_page` in a tab of your own, in the browser you got the
    token in, theirs or your own. Its one button opens Notion (they sign in
@@ -354,7 +364,9 @@ bring as it is: what the scan met, and what Leafen can't bring yet — how
 pages and views look while nothing has read them in the person's Notion
 (the part `reading`), the Notion people no member stands for, sharing and
 permissions (in Leafen, teamspaces and shares decide who sees what), version
-history and automations. Say each in the one question. Views come with what
+history, automations, the comments on database templates (Leafen's templates
+have no place for them) and, without the reading, how numbers show. Say each
+in the one question. Views come with what
 Notion's API gives of them: their filters, sorts and shown columns. Only
 that reading brings their groups as set by hand (order, hidden), wrap, the
 order people put their rows in, their default template, their conditions on
@@ -405,10 +417,12 @@ is needs only where it goes and the people — format 1:
   values and what they made show their Notion name; `invite`, only for one
   the scan has an e-mail for — approving the plan sends the invitation (or
   adds someone who has an account here at once), and their values become them
-  once they join (Notion gives e-mails only to a
-  connection with "Read user information including email addresses"; with
-  people and no e-mails, have the person choose it and scan again); or
-  `clear`, which takes them out of person values (mentions keep the name).
+  once they join. Someone without an e-mail says why in the scan's `people`
+  (`noEmail`): `connection`, the connection isn't set to "Read user
+  information including email addresses" — have the person choose it and
+  scan again; `notion`, Notion has none to give for them (an example person
+  a template came with, someone who left the workspace), and no setting
+  brings one. Or `clear`, which takes them out of person values (mentions keep the name).
   An integration is only kept or cleared. A member it doesn't name, or a
   choice it can't take, is a `plan_person_invalid`.
 - Inviting isn't mailing: a workspace owner's invitation mail goes
@@ -663,7 +677,7 @@ answers as soon as the run ends.
 - `link` is what the person can open now: Leafen's import screen until the
   content shows, then the moved top page, before the run ends. It is given
   as they open it (in the Leafen app on their computer, a leafen:// link the
-  app opens in their browser, logged in).
+  app opens in a tab of its window, logged in).
 - `not_whole` counts what hasn't come whole so far, as Leafen's import
   screen does: while the run goes, by its three counts; once it ends, each
   item in words, with `import_issues` naming it by page and why.
@@ -736,9 +750,11 @@ by its `migration_id`.
   page again with what is left. Leave what has another reason: the report
   says why.
 - Then report once, in one message, grouped as the report page is:
-  - the "Migration report" page's link as `leafen_notion_migration_status`
-    gives it for the person (`report_link`; the run writes the page under
-    the imported top page, its id is `runReport.reportPageId`);
+  - the "Import report" page's link (its title is in the person's
+    language) as `leafen_notion_migration_status` gives it for the person
+    (`report_link`; the run writes the page under the imported top page,
+    or beside it when that is a database, its id is
+    `runReport.reportPageId`);
   - first what didn't move at all — files not copied (`file_groups`),
     comments Notion didn't give, a people mapping that failed, people not
     invited yet (`peopleNotInvited`: how many, and what lets the rest in, as
@@ -811,6 +827,10 @@ brings pages, rows and blocks that are new in Notion since — a new block
 where Notion has it, after the block before it — and the rows, blocks and
 titles Notion changed.
 
+- Pages and databases the first run wasn't asked for come with a later one:
+  name them in `add_roots`, when the person wants them too. They join the
+  migration's roots, and a relation to them that the first run had to leave
+  out is made. Never start a second migration for them.
 - A block Notion moved on its page, in order or into or out of another
   block, moves there too, and so does a sub-page's block, unless someone
   moved it in Leafen since; the report counts both. Notion gives a block it
@@ -824,7 +844,11 @@ titles Notion changed.
   no longer gives stays in Leafen, and the report names it for the person
   to keep or trash.
 - What Notion didn't change since is left as it is: nothing writes it, so
-  its times and the people who made and changed it stay.
+  its times and the people who made and changed it stay. Once after Leafen
+  was updated, a run again also gives a view, a relation or a rollup an
+  earlier version brought short the settings it lacked, except one someone
+  changed in Leafen since, which the check names; the report says how many
+  (`runReport.corrected`).
 
 The run's progress and its report count what it made new, changed and left
 as it was (`runReport.tally`). With a browser, read the settings again

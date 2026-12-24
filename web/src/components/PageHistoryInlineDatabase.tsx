@@ -1,15 +1,15 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { GraphView } from "@/contentGraph";
 import { ArrowUpRightIcon, ChevronDown, ExpandDiagonalIcon, FilterIcon, LightningIcon, Search, SlidersIcon, SortIcon } from "@/icons/leafen";
+import { afterNextPaint } from "@/lib/afterPress";
 import { plainTitleOf } from "@/lib/closedMentions";
-import { readDatabaseViewChoice, useDatabaseViewChoices, writeDatabaseViewChoice } from "@/lib/databaseViewChoice";
-import { pageHistoryTableKey, type PageHistoryRowMark } from "@/lib/pageHistoryChanges";
+import type { PageHistoryRowMark } from "@/lib/pageHistoryChanges";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
+import { followScreenKind, phoneScreen } from "@/lib/screenKind";
 import type { ViewType } from "@/lib/types";
 import type { PageHistoryDatabase } from "@/pageHistoryWire.generated";
-import { useProductPages } from "./product/productPagesContext";
 import { DatabaseViewList } from "./database/DatabaseViewList";
 import { databaseViewLabels } from "./database/databaseViewLabels";
 import { useDrawnViewTabWidths } from "./database/drawnViewTabWidths";
@@ -17,10 +17,24 @@ import { ViewTypeIcon, viewDisplayName } from "./database/databaseViewShared";
 import { dataSourceDisplayTitle } from "./editor/databaseTitles";
 import { PageHistoryDatabaseKind, pageHistoryDrawsKind } from "./PageHistoryDatabaseKinds";
 import { PageHistoryDatabaseTable } from "./PageHistoryDatabaseTable";
+import { PageHistoryPhoneTools, PageHistoryPhoneViews } from "./PageHistoryPhoneViews";
+import { PageHistoryRowOpen } from "./PageHistoryRowOpen";
+import { useShownTab } from "./pageHistoryShownTab";
 import { pageHistoryViewRows } from "./pageHistoryViewRows";
 import type { PageHistoryMarks } from "./usePageHistoryMarks";
 import previewStyles from "./PageHistoryPreview.module.css";
 import styles from "./PageHistoryInlineDatabase.module.css";
+
+/**
+ * Whether a version shows in a phone's history, where its databases show as
+ * they do on a phone's page. The screen itself says so: a page's menu on a
+ * wider touch screen reads as a phone's to what it opens (TouchSheetLayout).
+ */
+export function usePhoneHistory() {
+  const phone = useSyncExternalStore(followScreenKind, phoneScreen, () => false);
+  const history = useContext(PageHistoryRowOpen) !== null;
+  return phone && history;
+}
 
 /**
  * An inline database's tools in a version's preview, muted and not to be
@@ -28,7 +42,7 @@ import styles from "./PageHistoryInlineDatabase.module.css";
  * one of several sources, at its tabs' end.
  */
 export function PageHistoryDatabaseTools() {
-  return (
+  return usePhoneHistory() ? <PageHistoryPhoneTools /> : (
     <span className={previewStyles.historyPreviewDatabaseTools} aria-hidden="true" data-history-database-tools>
       <FilterIcon size="small" />
       <SortIcon size="small" />
@@ -38,27 +52,6 @@ export function PageHistoryDatabaseTools() {
       <SlidersIcon size="small" />
     </span>
   );
-}
-
-// The tab chosen in a version's preview is the person's view of that
-// database, as a tab chosen on the database is (databaseViewChoice): the
-// preview opens on it, and the database shows the one chosen there, which
-// undo doesn't take back. Chosen in one version, it stays
-// in the others and in the restore window's preview. Where no one is signed
-// in, or for a view with no ID, the history keeps it alone, by block.
-const chosenTabs = new Map<string, number>();
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-};
-
-function chooseTab(blockId: string, index: number, viewId: string | undefined, userId: string | undefined) {
-  if (userId && viewId) {
-    chosenTabs.delete(blockId);
-    writeDatabaseViewChoice(userId, blockId, viewId);
-  } else chosenTabs.set(blockId, index);
-  for (const listener of listeners) listener();
 }
 
 /** Whether a version's inline database shows several sources, its own and those it links, each under its tabs. */
@@ -72,31 +65,6 @@ export function severalSources(database: PageHistoryDatabase) {
  */
 export function viewTabsShown(database: PageHistoryDatabase) {
   return severalSources(database) || (database.views?.length ?? 0) > 1;
-}
-
-/**
- * The tabs of a version's inline database, those of the sources it shows,
- * and the one chosen (chooseTab), else the first; with the source it shows
- * and that source's table then, drawn by the chosen view: the database's own
- * for its first source.
- */
-function useShownTab(database: PageHistoryDatabase) {
-  const userId = useProductPages()?.session?.user.id;
-  useDatabaseViewChoices();
-  const kept = useSyncExternalStore(subscribe, () => chosenTabs.get(database.blockId));
-  const sources = database.sources ?? [];
-  const first = database.dataSourceId ?? sources[0]?.dataSourceId;
-  const views = database.views ?? [];
-  const tabs = sources.length > 1 ? views.filter((view) => sources.some((source) => source.dataSourceId === (view.dataSourceId || first))) : views;
-  const chosenId = readDatabaseViewChoice(userId, database.blockId);
-  const chosen = kept ?? tabs.findIndex((view) => view.id && view.id === chosenId);
-  const index = chosen >= 0 && chosen < tabs.length ? chosen : 0;
-  const sourceId = tabs[index]?.dataSourceId || first;
-  const source = sources.length > 1 ? sources.find((candidate) => candidate.dataSourceId === sourceId) ?? sources[0] : undefined;
-  const shownViews = tabs[index] ? [tabs[index]] : [];
-  const table = !source || source.dataSourceId === first ? { ...database, views: shownViews.length ? shownViews : views } : { ...source, views: shownViews };
-  const choose = (at: number) => chooseTab(database.blockId, at, tabs[at]?.id, userId);
-  return { tabs, index, source, table, choose, key: source && source.dataSourceId !== first ? pageHistoryTableKey(database.blockId, source.dataSourceId ?? "") : database.blockId };
 }
 
 /**
@@ -116,15 +84,37 @@ export function PageHistoryDatabaseName({ database, fallback }: { database: Page
 }
 
 /**
- * The tabs of a version's database of several sources; only they answer
+ * The views of a version's database, which its preview shows one of: tabs,
+ * and in a phone's history the one shown alone (PageHistoryPhoneViews). One
+ * pressed shows chosen at once, and the version, with the database itself
+ * under the history, is drawn by it past that frame.
+ */
+export function PageHistoryViewTabs({ database }: { database: PageHistoryDatabase }) {
+  const phone = usePhoneHistory();
+  const { tabs, index: drawn, choose } = useShownTab(database);
+  const [pressed, setPressed] = useState<number | null>(null);
+  const drawing = useRef<() => void>(undefined);
+  const index = pressed ?? drawn;
+  const press = (at: number) => {
+    setPressed(at);
+    drawing.current?.();
+    drawing.current = afterNextPaint(() => { setPressed(null); choose(at); });
+  };
+  const views = tabs.map((view, at): GraphView => ({ id: String(at), dataSourceId: view.dataSourceId ?? "", type: view.type as GraphView["type"],
+    name: view.name, position: "", config: {} }));
+  if (!phone) return <ViewTabLine database={database} views={views} index={index} choose={press} />;
+  return views[index] ? <PageHistoryPhoneViews views={views} shown={views[index]} onChoose={(view) => press(Number(view.id))} /> : null;
+}
+
+/**
+ * The tabs of a version's database; only they answer
  * the pointer in its preview. Where they don't all fit they fold as the
  * database's own tabs do (visibleDatabaseViewTabs): either
  * opens its views 4px under it, searchable, the chosen one ticked, with no
  * handle, "⋯" or "새 보기", and choosing one shows its tab.
  */
-export function PageHistorySourceTabs({ database }: { database: PageHistoryDatabase }) {
+function ViewTabLine({ database, views, index, choose }: { database: PageHistoryDatabase; views: GraphView[]; index: number; choose: (at: number) => void }) {
   const labels = databaseViewLabels();
-  const { tabs, index, choose } = useShownTab(database);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null), openerRef = useRef<HTMLElement | null>(null);
   const [room, setRoom] = useState<number | null>(null);
@@ -140,8 +130,6 @@ export function PageHistorySourceTabs({ database }: { database: PageHistoryDatab
   }, []);
   // Whether every tab showed when last drawn, as the database's own (DatabaseViewTabs).
   const allShown = useRef(true);
-  const views = tabs.map((view, at): GraphView => ({ id: String(at), dataSourceId: view.dataSourceId ?? "", type: view.type as GraphView["type"],
-    name: view.name, position: "", config: {} }));
   // Each tab folds as drawn (useDrawnViewTabWidths), noted once a new set stands.
   const drawnTabs = useDrawnViewTabWidths("both"), drawnSet = useRef("");
   const shown = room !== null ? drawnTabs.tabs(views, String(index), room, viewDisplayName, allShown.current)
@@ -172,7 +160,7 @@ export function PageHistorySourceTabs({ database }: { database: PageHistoryDatab
           <ChevronDown size="small" aria-hidden="true" />
         </button>
       ) : shown.visible.map((id) => {
-        const tab = Number(id), view = tabs[tab];
+        const tab = Number(id), view = views[tab];
         return view ? (
           <button key={id} type="button" role="tab" className={styles.tab} aria-selected={tab === index}
             tabIndex={tab === index ? 0 : -1} onClick={() => choose(tab)}>
@@ -199,8 +187,8 @@ export function PageHistorySourceTabs({ database }: { database: PageHistoryDatab
 type TableMarks = {
   /** A database as it is now (a feed post's), not as a version had it: a linked tab's table shows as it is. */
   live?: boolean;
-  /** Its chosen view drawn as that view lays it out, a list, a board or a gallery, as an inline database's (PageHistoryDatabaseKinds). */
-  asView?: boolean;
+  /** Its chosen view drawn as that view lays it out, a list, a board or a gallery (PageHistoryDatabaseKinds): a full-page database's or one in a page. */
+  asView?: "page" | "inline";
   /** What the version changed in each table's rows, by its key (pageHistoryTableKey). */
   rowChanges?: ReadonlyMap<string, readonly PageHistoryRowMark[]>;
   /** The properties the version renamed, by each table's key. */
@@ -218,6 +206,7 @@ type TableMarks = {
  */
 export function PageHistoryShownTable({ database, live, asView, rowChanges, renamedProperties, colorOf, workspaceId }: TableMarks & { database: PageHistoryDatabase }) {
   const { t } = useTranslation("updatesPanel");
+  const phone = usePhoneHistory();
   const { table, key, source } = useShownTab(database);
   const several = severalSources(database);
   const shownKey = several ? key : database.blockId;
@@ -226,8 +215,8 @@ export function PageHistoryShownTable({ database, live, asView, rowChanges, rena
   // An inline one's rows as its view then kept them: filtered and sorted (pageHistoryViewRows).
   const rows = rowChanges?.get(shownKey) ?? (shown.rows ?? []).map((row): PageHistoryRowMark => ({ row }));
   const viewRows = asView ? pageHistoryViewRows(shown, view, rows) : rows;
-  const drawn = asView && view && pageHistoryDrawsKind(shown, view) ? (
-    <PageHistoryDatabaseKind database={shown} view={view} colorOf={colorOf} workspaceId={workspaceId} rows={viewRows} />
+  const drawn = asView && view && pageHistoryDrawsKind(view) ? (
+    <PageHistoryDatabaseKind database={shown} view={view} phone={phone && asView} colorOf={colorOf} workspaceId={workspaceId} rows={viewRows} />
   ) : <PageHistoryDatabaseTable database={shown} marks={asView && viewRows !== rows ? viewRows : rowChanges?.get(shownKey)}
     renamed={renamedProperties?.get(shownKey)} colorOf={colorOf} workspaceId={workspaceId} />;
   if (live || !several || !source?.linked) return drawn;
@@ -253,11 +242,11 @@ export function PageHistoryInlineDatabaseTable({ database, ...marks }: TableMark
     <>
       {viewTabsShown(database) ? (
         <div className={styles.bar} data-history-database-tabs={database.blockId}>
-          <PageHistorySourceTabs database={database} />
+          <PageHistoryViewTabs database={database} />
           <PageHistoryDatabaseTools />
         </div>
       ) : null}
-      <PageHistoryShownTable database={database} asView {...marks} />
+      <PageHistoryShownTable database={database} asView="inline" {...marks} />
     </>
   );
 }

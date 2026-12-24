@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-app-places",
+  "methods": [
+    { "goName": "appPlacesList", "tsName": "list", "name": "appPlaces.list", "http": { "method": "GET", "path": "/drive/v3/appPlaces" }, "answer": "AppPlaceList" }
+  ],
+  "records": [
+    {
+      "goName": "appPlaceWire",
+      "tsName": "AppPlace",
+      "about": "An installed app's own place in the drive, a resource of Leafen's own: to\none who was given something in it, and to who manages the app.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string", "about": "The place's top folder, which files.list lists it by." },
+        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string", "about": "The app, by the ID its maker gave it." },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "about": "The app's name in the person's language." },
+        { "goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string", "optional": true, "about": "Where the app opens on this server, for one who may use it now." },
+        { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string", "optional": true, "about": "The address of its picture for them; none for an app that is removed." },
+        { "goName": "Manages", "jsonName": "manages", "goType": "bool", "tsType": "boolean", "about": "Whether the person manages the app: they read all of the place, its trash\ntoo, which they alone empty." }
+      ]
+    },
+    {
+      "goName": "appPlaceListWire",
+      "tsName": "AppPlaceList",
+      "about": "The places of apps' files the person sees something in, by name.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#appPlaceList\"" },
+        { "goName": "Places", "jsonName": "places", "goType": "[]appPlaceWire", "tsType": "AppPlace[]" }
+      ]
+    }
+  ]
+}

@@ -13,17 +13,17 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Work Objects, as Slack's: an app's unfurl carries an entity of its own
-// system (a file, a task, an incident, a content item, a calendar event or
-// an item) — its title, fields and actions — and pressed, its details open
-// beside the conversation, filled by the app: the screen asks
-// (entities.open, the messenger's own), the app hears
-// entity_details_requested and answers entity.presentDetails; its comments
-// likewise (entity_comments_requested, entity.presentComments), a comment
-// posted, edited or deleted is told the app as Slack's view_submission or
-// block_actions and answered with entity.acknowledgeCommentAction; its
-// fields edited are a view_submission of work-object-edit, and its actions'
-// presses block_actions. The messenger keeps none of the app's comments.
+// Work Objects, as the Web API has them: an app's unfurl carries an entity of
+// its own system (a file, a task, an incident, a content item, a calendar event
+// or an item) — its title, fields and actions — and pressed, its details open
+// beside the conversation, filled by the app: the screen asks (entities.open,
+// the messenger's own), the app hears entity_details_requested and answers
+// entity.presentDetails; its comments likewise (entity_comments_requested,
+// entity.presentComments), a comment posted, edited or deleted is told the app
+// as a view_submission or block_actions and answered with
+// entity.acknowledgeCommentAction; its fields edited are a view_submission of
+// work-object-edit, and its actions' presses block_actions. The messenger keeps
+// none of the app's comments.
 
 var entityTypes = map[string]bool{"slack#/entities/file": true, "slack#/entities/task": true, "slack#/entities/incident": true,
 	"slack#/entities/content_item": true, "slack#/entities/calendar_event": true, "slack#/entities/item": true}
@@ -72,7 +72,7 @@ func (w *web) registerEntities(api *slackapi.API) {
 	api.Handle("entities.act", changing(w.entitiesAct))
 }
 
-// checkEntity says whether an app's entity is one Slack takes.
+// checkEntity says whether an app's entity is one the Web API takes.
 func checkEntity(entity map[string]any) bool {
 	kind, _ := entity["entity_type"].(string)
 	ref, _ := entity["external_ref"].(map[string]any)

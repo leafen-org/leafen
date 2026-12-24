@@ -2,13 +2,13 @@
   "title": "Ny arbetsyta",
   "name": {
     "label": "Arbetsytans namn",
-    "placeholder": "Acme Inc."
+    "placeholder": "Riverside Studio"
   },
   "startLabel": "Börja från",
   "options": {
     "blank": {
       "title": "Tom arbetsyta",
-      "body": "Börja med bara startsidorna"
+      "body": "Börja med bara introduktionssidorna"
     },
     "notion": {
       "title": "Importera från Notion",
@@ -24,7 +24,7 @@
     }
   },
   "create": "Skapa arbetsyta",
-  "creating": "Skapar …",
+  "creating": "Skapar …",
   "restricted": "Din organisation tillåter endast ägare och administratörer att skapa nya arbetsytor med din e-postdomän. Be en administratör bjuda in dig till en arbetsyta.",
   "join": {
     "title": "Arbetsytor du kan gå med i",

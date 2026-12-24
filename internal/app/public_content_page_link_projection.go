@@ -55,6 +55,9 @@ func projectPublicPageLinks(
 	targets := map[int]string{}
 	held := map[int]publicLinkTarget{}
 	targetIDs := []string{}
+	reach := newPublicLinkedReach(app, authorization, now, pageID)
+	// What they name, as the visitor reads it (public_content_names.go).
+	closer := publicReaderCloser(app, reach)
 	for index, item := range items {
 		if item.Kind != graphReadKindBlock {
 			continue
@@ -73,7 +76,7 @@ func projectPublicPageLinks(
 			targetIDs = append(targetIDs, id)
 			continue
 		}
-		target, found, err := resolvePublicLinkTarget(app, authorization, kind, id)
+		target, found, err := resolvePublicLinkTarget(app, closer, authorization, kind, id)
 		if err != nil {
 			return nil, err
 		}
@@ -91,7 +94,6 @@ func projectPublicPageLinks(
 	if err != nil {
 		return nil, err
 	}
-	reach := newPublicLinkedReach(app, authorization, now, pageID)
 	opens := map[string]bool{}
 	for _, target := range targetIDs {
 		if _, checked := opens[target]; checked {
@@ -108,8 +110,6 @@ func projectPublicPageLinks(
 		opens[target] = reachable
 	}
 
-	// What they name, as the visitor reads it (public_content_names.go).
-	closer := publicReaderCloser(app, reach)
 	publicLinkedPagesAsRead(app, closer, pages)
 	opened := make([]string, 0, len(opens))
 	for target, open := range opens {
@@ -132,7 +132,7 @@ func projectPublicPageLinks(
 				if spans := titleSpans[target]; len(spans) > 0 {
 					next[publicPageLinkTitleSpansKey] = publicSpanValues(spans)
 				}
-				if len(page.SourceTitles) > 1 {
+				if len(page.SourceTitles) > 0 {
 					next["childPageTitle"], next[publicPageLinkSourceTitlesKey] = "", page.SourceTitles
 				}
 			} else if opens[target] {
@@ -183,7 +183,7 @@ func projectPublicPageLinks(
 				next[publicPageLinkViewBlockKey] = true
 			}
 			delete(next, publicPageLinkSourceTitlesKey)
-			if len(page.SourceTitles) > 1 {
+			if len(page.SourceTitles) > 0 {
 				next[publicPageLinkSourceTitlesKey] = page.SourceTitles
 			}
 		}

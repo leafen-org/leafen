@@ -164,7 +164,9 @@ func writeNativeWorkspaceExportV2(
 					namedPages[id] = struct{}{}
 				}
 			}
-			rewriteWorkspaceExportReferencesV2(item.Value, "")
+			if err := nameWorkspaceExportArchiveFiles(app, job.ID, item.Value); err != nil {
+				return err
+			}
 			if _, exists := counts[item.Kind]; !exists {
 				return newWorkspaceExportFailure(errorCodeWorkspaceExportArtifactInvalid)
 			}
@@ -177,6 +179,12 @@ func writeNativeWorkspaceExportV2(
 	})
 	if err != nil {
 		return closeWithError(err)
+	}
+	for _, item := range databaseRoot.shown(job.Created) {
+		counts[item.Kind]++
+		if err := entities.writeJSONLine(workspaceExportEntityLine{Kind: item.Kind, Value: item.Value}); err != nil {
+			return closeWithError(err)
+		}
 	}
 	for id := range namedPages {
 		if _, held := heldPages[id]; !held {
@@ -284,31 +292,6 @@ func publicWorkspaceExportCounts(counts map[string]int) map[string]int {
 	}
 }
 
-func rewriteWorkspaceExportReferencesV2(value any, field string) any {
-	switch typed := value.(type) {
-	case string:
-		if field == "icon" || field == "cover" || databaseIconField(field) {
-			if fileID, managed := productFilePresentationID(typed); managed {
-				return "leafen-archive://files/" + fileID
-			}
-		}
-		if field == "fileId" || field == "uploadId" || field == "fileUploadId" || field == "attachmentIds" {
-			if workspaceExportFileRecordIDPattern.MatchString(typed) {
-				return "leafen-archive://files/" + typed
-			}
-		}
-	case []any:
-		for index, child := range typed {
-			typed[index] = rewriteWorkspaceExportReferencesV2(child, field)
-		}
-	case map[string]any:
-		for key, child := range typed {
-			typed[key] = rewriteWorkspaceExportReferencesV2(child, key)
-		}
-	}
-	return value
-}
-
 func walkWorkspaceExportFileSnapshots(
 	app core.App,
 	jobID string,
@@ -357,7 +340,6 @@ func writeWorkspaceExportFileData(
 		}
 		if err != nil || !workspaceFileRecordBelongsTo(record, workspaceID) ||
 			record.BaseFilesPath()+"/"+record.GetString("blob") != snapshot.StorageKey ||
-			record.GetString("original_name") != snapshot.Name || record.GetString("content_type") != snapshot.ContentType ||
 			int64(record.GetFloat("size")) != snapshot.Bytes || record.GetString("sha256") != snapshot.SHA256 {
 			return newWorkspaceExportFailure(errorCodeWorkspaceExportSourceChanged)
 		}

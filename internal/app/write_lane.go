@@ -147,6 +147,9 @@ var bulkWriting = make(chan struct{}, 1)
 // an edit, takes its turn among big writes, and waits for people's edits
 // before it writes. done gives the turn back once it has written.
 func writeInBulk(ctx context.Context) (done func()) {
+	if held, _ := ctx.Value(bulkWriteHeldKey{}).(bool); held {
+		return func() {}
+	}
 	leaveWriteLane(ctx)
 	select {
 	case bulkWriting <- struct{}{}:
@@ -155,6 +158,17 @@ func writeInBulk(ctx context.Context) (done func()) {
 	}
 	yieldToPeople(ctx)
 	return func() { <-bulkWriting }
+}
+
+// bulkWriteHeldKey marks the context of changes made inside a big write.
+type bulkWriteHeldKey struct{}
+
+// holdBulkWrite is writeInBulk for a big write made of several changes: each,
+// made under the context it returns, is part of that turn and waits for none
+// of its own.
+func holdBulkWrite(ctx context.Context) (held context.Context, done func()) {
+	done = writeInBulk(ctx)
+	return context.WithValue(ctx, bulkWriteHeldKey{}, true), done
 }
 
 // yieldToPeople waits, before a write of work in the background, while

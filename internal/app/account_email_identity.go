@@ -187,8 +187,13 @@ func matchedAccountEmailVerified(user *core.Record, email string) bool {
 	return normalizePageShareEmail(user.Email()) != email || user.Verified()
 }
 
+// accountEmailsChanged follows a change of an account's addresses, in its
+// transaction: what an address opens, and what one that left had been mailed.
 func accountEmailsChanged(app core.App, user *core.Record) error {
 	if err := admitVerifiedEmailInvitations(app, user); err != nil {
+		return err
+	}
+	if err := endAuthMessagesOfLeftAddresses(app, user.Id); err != nil {
 		return err
 	}
 	now := time.Now().UTC().UnixMilli()

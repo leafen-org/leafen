@@ -1,0 +1,12 @@
+{
+  "title": "Connect an account",
+  "body": "Connect your {service} account to the Leafen of {name}",
+  "app": "The {app} app will use this account.",
+  "help": "Select Connect only if you started this yourself. If the name isn’t yours, select Cancel.",
+  "connect": "Connect",
+  "cancel": "Cancel",
+  "trialTitle": "Test a login",
+  "trialBody": "Show what {service} says about you to {name}",
+  "trialHelp": "Select Show only if you’re testing this login yourself. If the name isn’t yours, select Cancel.",
+  "trialConnect": "Show"
+}

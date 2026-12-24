@@ -11,6 +11,7 @@ import type { Session } from "@/types";
 import { EmptyLineReadFailed } from "./SettingsRowNotice";
 import own from "./OrganizationApps.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
+import { ownWords } from "@/lib/textDirection";
 
 const setPath = (organizationId: string, appId: string) =>
   organizationOperations.setPlatformApp.path.replace("{organizationId}", encodeURIComponent(organizationId)).replace("{appId}", encodeURIComponent(appId));
@@ -92,7 +93,7 @@ export function OrganizationPlatformApps({ session, organizationId, appRow }: {
             data-lit={lit || undefined} data-on={on ? "true" : "false"}>
             <AppRowIcon className={own.icon} name={app.name} iconUrl={app.icon || undefined} />
             <span className={own.text}>
-              <span className={own.name}>{app.name}</span>
+              <span className={own.name} {...ownWords()}>{app.name}</span>
               <span className={own.facts}>{t(on ? "organizationApps.on" : "organizationPlatformApps.off")}</span>
             </span>
             <button type="button" role="switch" className={own.switch} aria-checked={on} aria-label={t("organizationPlatformApps.switch", { name: app.name })}

@@ -1,7 +1,6 @@
-/* The two-color themes' own colors in the light mode, as themes-light.css has the
-   single colors': Slack's "fun and new" and "updated classics", measured on
-   Slack, under the messenger's own names (palette.ts PAIRED). Slack draws
-   their light mode's ground three ways, as the single colors' (themes.css). */
+/* The two-color themes' own colors in the light mode, as themes-light.css has the single colors',
+   in two groups under the messenger's own names (palette.ts PAIRED). Their light mode's ground is
+   drawn three ways, as the single colors' (themes.css). */
 /* plum, light */
 :root[data-palette="plum"][data-mode="light"],
 :root[data-mode="light"] [data-theme="plum"] {

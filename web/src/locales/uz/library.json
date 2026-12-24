@@ -12,7 +12,7 @@
   "viewsLabel": "Kutubxona ko‘rinishlari",
   "moreViews_one": "Yana {{count}} ta…",
   "moreViews_other": "Yana {{count}} ta…",
-  "searchViews": "Ko‘rinishni qidirish...",
+  "searchViews": "Ko‘rinish qidirish…",
   "columns": {
     "name": "Sahifa nomi",
     "creator": "Yaratgan",
@@ -29,20 +29,20 @@
   "table": "{{view}}dagi sahifalar",
   "emptyViews": {
     "favorites": {
-      "title": "Sevimli sahifalaringiz shu yerda ko‘rinadi",
+      "title": "Hozircha sevimlilar yo‘q",
       "body": "Sahifani sevimlilarga qo‘shib, unga ish maydonining istalgan joyidan tez kirish mumkin"
     },
     "shared": {
-      "title": "Ulashilgan sahifalaringiz shu yerda ko‘rinadi",
-      "body": "Ish maydoningizda boshqalar bilan ulashgan sahifalaringiz shu yerda ko‘rsatiladi."
+      "title": "Hozircha ulashilgan sahifalar yo‘q",
+      "body": "Ish maydoningizda boshqalar bilan ulashgan sahifalaringiz shu yerda ko‘rsatiladi"
     },
     "recents": {
-      "title": "Yaqinda tashrif buyurgan sahifalaringiz shu yerda ko‘rinadi",
-      "body": "Ochgan sahifalaringiz shu yerda ko‘rsatiladi, ularga qaytish oson."
+      "title": "Hozircha so‘nggi sahifalar yo‘q",
+      "body": "Ochgan sahifalaringiz shu yerda ko‘rsatiladi, ularga qaytish oson"
     },
     "private": {
-      "title": "Shaxsiy sahifalaringiz shu yerda ko‘rinadi",
-      "body": "Leafen’dagi shaxsiy sahifa uni ulashmaguningizcha faqat sizniki."
+      "title": "Hozircha shaxsiy sahifalar yo‘q",
+      "body": "Leafen’dagi shaxsiy sahifa uni ulashmaguningizcha faqat sizniki"
     },
     "createPage": "Yangi sahifa yaratish"
   },
@@ -54,7 +54,7 @@
   "loadFailed": "Sahifalarni kim yaratgani va ularga qachon tashrif buyurganingizni yuklab bo‘lmadi.",
   "columnMenu": "{{name}} ustuni",
   "sort": "Saralash",
-  "wrapContent": "Kontentni o‘rash",
+  "wrapContent": "Kontentni qatorlarga bo‘lish",
   "sortText": {
     "ascending": "A → Z bo‘yicha saralash",
     "descending": "Z → A bo‘yicha saralash"
@@ -83,7 +83,6 @@
   "addPageInside": "Ichiga sahifa qo‘shish",
   "filter": "Filtr",
   "addFilter": "Filtr qo‘shish",
-  "closeFilterMenu": "Filtrni yopish",
   "group": "Guruhlash",
   "noGrouping": "Yo‘q",
   "includeArchived": "Arxivlangan sahifalarni kiritish",
@@ -109,8 +108,8 @@
   "moreTeamspaces": "Boshqa jamoa maydonlari",
   "noJoinedTeamspaces": "Qo‘shilgan jamoa maydonlari yo‘q",
   "noTeamspacesToJoin": "Qo‘shiladigan jamoa maydonlari yo‘q",
-  "moreTeamspaceSettings": "{{name}}ga qo‘shilish, a’zolarni ko‘rish yoki uni nusxalash",
-  "moreClosedTeamspaceSettings": "{{name}}ga qo‘shilishni so‘rash, a’zolarni ko‘rish yoki nusxalash",
+  "moreTeamspaceSettings": "{{name}}ga qo‘shilish, a’zolarni ko‘rish yoki undan nusxa yaratish",
+  "moreClosedTeamspaceSettings": "{{name}}: qo‘shilishni so‘rash, a’zolarni ko‘rish yoki nusxa yaratish",
   "editView": "Ko‘rinishni tahrirlash",
   "hideSidebarSection": "Bo‘limni yon panelda yashirish",
   "showSidebarSection": "Bo‘limni yon panelda ko‘rsatish",
@@ -121,12 +120,12 @@
     "count_other": "{{count}} ta tanlandi",
     "clear_one": "Tanlangan {{count}} tasini bekor qilish",
     "clear_other": "Tanlangan {{count}} tasini bekor qilish",
-    "more": "Tanlanganlar uchun qo‘shimcha amallar",
+    "more": "Tanlanganlar uchun boshqa amallar",
     "actions_one": "Tanlangan {{count}} tasi uchun amallar",
     "actions_other": "Tanlangan {{count}} tasi uchun amallar",
-    "removeRecent": "Oxirgi foydalanilganlardan olib tashlash",
+    "removeRecent": "So‘nggilardan olib tashlash",
     "copyLinks": "Barcha havolalarni nusxalash",
-    "couldntRemoveRecent": "So‘nggi foydalanilganlardan olib tashlab bo‘lmadi",
+    "couldntRemoveRecent": "So‘nggilardan olib tashlab bo‘lmadi",
     "select": "{{title}}ni tanlash",
     "selectAll": "Hammasini tanlash",
     "moveTeamspacesTop": "Jamoa maydonlari tepasiga ko‘chirish",
@@ -136,8 +135,8 @@
   },
   "documentList": {
     "partial": {
-      "length": "Faqat boshi qidiriladi — qolgan qismi qidiruv qamrovidan tashqarida",
-      "size": "Mazmun qidirilmaydi — fayl 64 MBdan katta",
+      "length": "Faqat bosh qismi bo‘ylab qidiriladi — qolgani qidiruv qamrovidan tashqarida",
+      "size": "Fayl ichidan qidirib bo‘lmaydi — fayl 64 MBdan katta",
       "unread": "Mazmuni qidirilmaydi — faylni o‘qib bo‘lmadi"
     },
     "table": "Hujjatlar",

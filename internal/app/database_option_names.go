@@ -126,6 +126,31 @@ func knownDatabaseOptionColor(color string) bool {
 	return known
 }
 
+// databaseOptionNamed is the option a name written to a column names: the
+// one so named, else the first so named in any case, else the first whose
+// name reads the same (comparedText) — the 李 of Korean documents (U+F9E1)
+// and the one typed today (U+674E) are one name to whoever writes either, and
+// a second option looking just like the first would part the rows in two.
+func databaseOptionNamed(options []notionDatabaseRowPageOption, name string) (notionDatabaseRowPageOption, bool) {
+	for _, option := range options {
+		if option.Name == name {
+			return option, true
+		}
+	}
+	for _, option := range options {
+		if strings.EqualFold(option.Name, name) {
+			return option, true
+		}
+	}
+	read := comparedText(name)
+	for _, option := range options {
+		if strings.EqualFold(comparedText(option.Name), read) {
+			return option, true
+		}
+	}
+	return notionDatabaseRowPageOption{}, false
+}
+
 // databaseOptionNamesIn are the names a comma-separated list gives: its
 // pieces, trimmed, a run of them that together is a name held (an older
 // option's, comma and all) taken as that name.

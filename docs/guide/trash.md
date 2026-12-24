@@ -9,6 +9,7 @@ web/src/locales/en/trashView.json
 web/src/locales/en/sidebar.json
 web/src/locales/en/pageArchive.json
 internal/app/page_trash_lifecycle_schema.go
+internal/app/page_trash_holds_nothing.go
 -->
 
 This chapter covers what happens when a page goes to the trash, how to bring
@@ -38,7 +39,10 @@ tasks** and **Trash**. **Trash** opens the trash beside the sidebar:
 - The filters **Last edited by**, **In** and **Teamspace** narrow it. **Last
   edited by** starts with you, so the trash first shows the pages you edited
   last; remove yourself to see every page you can bring back. A page you may
-  only read or comment on isn't listed: restoring it takes edit access.
+  only read or comment on isn't listed: restoring it takes edit access. Nor
+  is a page with nothing in it — no title and nothing in its body but empty
+  lines, whatever its icon or cover; it is in the trash all the same, and
+  its own address shows it there, to restore or delete forever.
 - Each row names the page and, for a page that was inside another, the
   pages above it. ↶ (**Restore**) brings it back, and the bin (**Delete
   forever**) deletes it for good.

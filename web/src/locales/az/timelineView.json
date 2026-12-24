@@ -20,7 +20,7 @@
     "makeDependOn": "{{title}}, {{predecessor}} elementindən asılı olsun"
   },
   "toolbar": {
-    "today": "Bugün",
+    "today": "Bu gün",
     "previousRange": "Əvvəlki aralıq",
     "nextRange": "Növbəti aralıq",
     "showTable": "Cədvəli göstər",
@@ -32,7 +32,7 @@
     "nameHeader": "Ad"
   },
   "bar": {
-    "openAriaLabelWithDates": "{{title}} aç, {{start}}–{{end}}",
+    "openAriaLabelWithDates": "Aç: {{title}}, {{start}}–{{end}}",
     "newTitle": "Ad daxil edin"
   },
   "lanes": {

@@ -63,13 +63,15 @@ func (moving pageMarkdownKeptMoving) Unwrap() error { return moving.error }
 
 // mcpPageKeptMoving is the MCP's refusal of a change of the page's body as
 // it is that kept losing to other changes, or its cursor conflict as it was.
+// Either carries what refused it: a page being replaced is said so
+// (mcpHeldPageFailure).
 func mcpPageKeptMoving(err error) error {
 	if !errors.As(err, &pageMarkdownKeptMoving{}) {
-		return errMCPCursorConflict
+		return failedBecause(errMCPCursorConflict, err)
 	}
-	return fmt.Errorf("%w: the page kept changing while this change was planned on it, %d times over — someone "+
+	return failedBecause(fmt.Errorf("%w: the page kept changing while this change was planned on it, %d times over — someone "+
 		"is editing it now; nothing was changed. Send the same call again in a few seconds: it reads the page again then, "+
-		"with no need to fetch it first", errMCPCursorConflict, pageMarkdownMovedAttempts)
+		"with no need to fetch it first", errMCPCursorConflict, pageMarkdownMovedAttempts), err)
 }
 
 // pageMarkdownTurnHeld marks a change made inside a page's turn — a synced

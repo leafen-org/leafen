@@ -38,13 +38,14 @@
     padding-block-end: var(--leafen-early-access-room, 0px);
   }
   /* From the card's top to the tabs: none while no card shows. */
-  :is(.m-sidebar-list, .m-dms-list, .m-activity-list, .m-unreads-list, .m-threads-list, .m-huddles-list, .m-directory-body, .m-all-files) {
+  :is(.m-sidebar-list, .m-dms-list, .m-activity-list, .m-unreads-list, .m-threads-list, .m-huddles-list, .m-directory-body, .m-all-files, .m-files-tab-list) {
     --under-early-card: max(0px, var(--leafen-early-access-room, -100vh) + var(--leafen-early-access-offset, 0px) - var(--phone-tabs-tall));
   }
   :is(.m-sidebar-list, .m-dms-list, .m-activity-list, .m-unreads-list, .m-threads-list, .m-huddles-list, .m-directory-body) {
     margin-block-end: var(--under-early-card);
   }
-  .m-all-files {
+  /* The Files tab's list too, its bulk management's bar at its foot. */
+  :is(.m-all-files, .m-dms.m-files-tab-list) {
     block-size: calc(100% - var(--under-early-card));
   }
 }

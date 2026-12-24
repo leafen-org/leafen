@@ -1,8 +1,9 @@
-// A canvas's right margin, as Slack's: at the end of a block the emoji put
-// on it and how many — pressed, each with who put it there, and putting on
-// another —, and how many comments it has; or, the pointer on it, a button
-// for each that puts the first. Nothing comes in at the right of what is
-// there already: a button stays where it was reached for.
+// A canvas's right margin: at the end of a block the emoji put on it and how
+// many — pressed, each with who put it there, and putting on another —, and how
+// many comments it has — a clock where only one of the reader's own waits to be
+// made —; or, the pointer on it, a button for each that puts the
+// first. Nothing comes in at the right of what is there already: a button stays
+// where it was reached for.
 import type { Editor } from "@tiptap/core";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
@@ -29,6 +30,8 @@ export function CanvasMargin(props: {
   // Whether the reader may comment and react, not only look.
   says: boolean;
   talks: Talk[];
+  // The comments of the reader's own waiting to begin a thread.
+  waiting: { anchor: string; quote?: string }[];
   talking: Talking;
   onOpen: (talking: Talking) => void;
   reactions: Reacted[];
@@ -40,7 +43,7 @@ export function CanvasMargin(props: {
   const open = props.talks.filter((talk) => !talk.first.resolved && talk.first.anchor);
   const [places, setPlaces] = useState<Record<string, number>>({});
   const [seeing, setSeeing] = useState("");
-  const anchors = [...new Set([...open.map((talk) => talk.first.anchor), ...reactions.map((one) => one.anchor)])].join(",");
+  const anchors = [...new Set([...open.map((talk) => talk.first.anchor), ...reactions.map((one) => one.anchor), ...props.waiting.map((one) => one.anchor).filter(Boolean)])].join(",");
   // Where each such block stands, as the canvas changes under them.
   useEffect(() => {
     const page = box.current;
@@ -65,8 +68,9 @@ export function CanvasMargin(props: {
   }, [editor, box, anchors]);
   // The words commented or reacted on, and those a comment is being written or an emoji picked for.
   const { talking } = props;
+  const lit = talking && typeof talking === "object" && "talk" in talking ? talking.talk : "";
   const said: Said[] = [
-    ...open.map((talk) => ({ anchor: talk.first.anchor!, quote: talk.first.quote ?? "", talk: talk.first.id })),
+    ...open.map(({ first }) => ({ anchor: first.anchor!, quote: first.quote ?? "", talk: first.id, rest: first.id !== lit })),
     ...reactions.map((one) => ({ anchor: one.anchor, quote: one.quote, talk: "", reacted: one.anchor !== seeing })),
   ];
   if (talking && typeof talking === "object" && "anchor" in talking) said.push({ anchor: talking.anchor, quote: talking.quote, talk: "" });
@@ -96,6 +100,7 @@ export function CanvasMargin(props: {
         const put = reactions.filter((one) => one.anchor === anchor);
         const total = put.reduce((sum, one) => sum + one.users.length, 0);
         const pointed = over?.id === anchor;
+        const later = props.waiting.find((one) => one.anchor === anchor);
         const words = pointed ? over.words : "";
         return (
           <div key={anchor} className="m-canvas-margin" style={{ top }}>
@@ -103,13 +108,15 @@ export function CanvasMargin(props: {
               <button type="button" className="m-canvas-talk m-canvas-put" aria-label={t("seeReactions")} title={t("seeReactions")} aria-expanded={seeing === anchor} onClick={() => setSeeing(seeing === anchor ? "" : anchor)}>
                 {put.slice(0, 3).map((one) => <EmojiFace key={one.name} name={one.name} />)} {total}
               </button>
-            ) : pointed && props.says && (
+            ) : pointed && props.says && count === 0 && (
               <button type="button" className="m-canvas-talk" aria-label={t("reactToSection")} title={t("reactToSection")} onClick={(event) => pick(event.currentTarget, anchor, words)}><I.Smile size={16} /></button>
             )}
             {count > 0 ? (
               <button type="button" className="m-canvas-talk" aria-label={t("commentCount", { count })} title={t("commentCount", { count })} onClick={() => props.onOpen(here.length === 1 ? { talk: here[0]!.first.id } : "all")}>
                 <I.Thread size={16} /> {count}
               </button>
+            ) : later ? (
+              <button type="button" className="m-canvas-talk" aria-label={t("tabScheduled")} title={t("tabScheduled")} onClick={() => props.onOpen({ anchor, quote: later.quote ?? "" })}><I.Clock size={16} /></button>
             ) : pointed && props.says && total === 0 && (
               <button type="button" className="m-canvas-talk" aria-label={t("addComment")} title={t("addComment")} onClick={() => props.onOpen({ anchor, quote: words })}><I.Thread size={16} /></button>
             )}

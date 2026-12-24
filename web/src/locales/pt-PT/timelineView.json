@@ -1,11 +1,11 @@
 {
   "empty": {
     "title": "Sem propriedade de data",
-    "description": "Uma linha temporal organiza as páginas por data, por isso precisa de uma propriedade de data.",
-    "add": "<add>Adicione uma propriedade de data</add> à base de dados para mostrar esta linha temporal."
+    "description": "Uma cronologia organiza as páginas por data, por isso precisa de uma propriedade de data.",
+    "add": "<add>Adicione uma propriedade de data</add> à base de dados para mostrar esta cronologia."
   },
   "zoom": {
-    "ariaLabel": "Zoom da linha temporal",
+    "ariaLabel": "Zoom da cronologia",
     "hours": "Horas",
     "day": "Dia",
     "week": "Semana",
@@ -28,7 +28,7 @@
     "createInCanvas": "Novo"
   },
   "table": {
-    "ariaLabel": "Tabela da linha temporal",
+    "ariaLabel": "Tabela da cronologia",
     "nameHeader": "Nome"
   },
   "bar": {

@@ -10,13 +10,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Installing an app over a whole organization from its own site, as Slack's
-// installing page offers it of an app that may be (org-ready) to an
-// administrator of the organization: where to use it — the organization
-// rather than their workspace — and up to five workspaces to add it to now.
-// The code it is handed trades for tokens of the organization's installation:
-// Slack's answer names no workspace (team null), only the organization, and
-// says it is an organization's install.
+// Installing an app over a whole organization from its own site, offered of an
+// app that may be (org-ready) to an administrator of the organization: where to
+// use it — the organization rather than their workspace — and up to five
+// workspaces to add it to now. The code it is handed trades for tokens of the
+// organization's installation: the Web API's answer names no workspace (team
+// null), only the organization, and says it is an organization's install.
 
 // orgYes is what an administrator's yes to install an app over their whole
 // organization adds to it: the workspaces they chose to add it to now. Only an
@@ -82,11 +81,10 @@ func (w *web) hookPlace(ctx context.Context, data *store.Store, installation sto
 }
 
 // coverInstalls passes what an app installed over its whole organization was
-// granted down to its installations in the organization's workspaces, as
-// Slack's installing page warns ("permissions will be updated for existing
-// installations across your organization"), and adds the organization's
-// installation to those workspaces: its bot reaches them at once, and theirs
-// — their tokens, and the tokens people gave them — keep working.
+// granted down to its installations in the organization's workspaces, as the
+// installing page says it will, and adds the organization's installation to
+// those workspaces: its bot reaches them at once, and theirs — their tokens,
+// and the tokens people gave them — keep working.
 func (w *web) coverInstalls(ctx context.Context, me caller, org store.Installation, given grant) error {
 	installations, err := me.data.Installations(ctx, org.Org, org.App)
 	if err != nil {
@@ -117,8 +115,8 @@ func (w *web) coverInstalls(ctx context.Context, me caller, org store.Installati
 
 // hookChannel is the channel a yes chose for its app's webhook, and the
 // workspace it is in: one of the workspace the app is installed into, or —
-// over the whole organization — of any workspace of it the person is in, as
-// Slack's page has them choose the workspace before the channel.
+// over the whole organization — of any workspace of it the person is in, chosen
+// before the channel.
 func (w *web) hookChannel(ctx context.Context, me caller, id string, org bool) (store.Channel, string, error) {
 	places := []store.Workspace{me.workspace}
 	for _, one := range me.places() {

@@ -54,3 +54,20 @@ func databaseQueryRowWithTimestamps(
 	row.Values = values
 	return row
 }
+
+// databaseQueryRowAsSorted is the row as sorts by its times see it: by its
+// place among the rows made, which tells the rows of one change apart
+// (database_row_made_order.go), as when it was made and, until it is changed,
+// last changed.
+func databaseQueryRowAsSorted(
+	visible databaseQueryRow, stored storedDatabaseQueryRow, context databaseQueryContext,
+) databaseQueryRow {
+	if stored.RowCreated == 0 || stored.RowCreated == stored.Created {
+		return visible
+	}
+	if stored.Updated == stored.Created {
+		stored.Updated = stored.RowCreated
+	}
+	stored.Created = stored.RowCreated
+	return databaseQueryRowWithTimestamps(visible, stored, context)
+}

@@ -1,0 +1,13 @@
+{
+  "stays": "Adresa Leafenu se změnila. Tento prohlížeč tu má ještě neodeslané změny, proto zůstává na staré adrese, dokud se neodešlou.",
+  "opens": "Otevřít {{part}}",
+  "pages": "Stránky",
+  "messenger": "Messenger",
+  "drive": "Disk",
+  "office": "Office",
+  "goOn": "Pokračovat bez nich",
+  "left": "Tento prohlížeč má na staré adrese Leafenu, {{address}}, ještě neodeslané změny. Otevřete tam Leafen, aby se odeslaly.",
+  "openEarlier": "Otevřít starou adresu",
+  "leftInApp": "Část toho, co jste napsali na staré adrese Leafenu, {{address}}, se sem zatím nepodařilo přesunout. Aplikace to zkusí znovu při příštím spuštění.",
+  "dismiss": "Zavřít"
+}

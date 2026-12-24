@@ -1,9 +1,15 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { i18next } from "@/i18n";
 import { loadSession } from "@/lib/authSessionStore";
+import { savesOnDevice, triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 import { pushRoute } from "@/lib/router";
 import { serverOrigin, serverPath } from "@/lib/serverOrigin";
 import { frameReveal } from "../../../../shared-web/src/frameReveal";
+import { onFrameLetGo } from "../../../../shared-web/src/framesOfOthers";
+import { isPhoneApp } from "../../../../shared-web/src/packagedOrigins";
+import { pressesWaitPast } from "../../../../shared-web/src/pressGuard";
 import { AppWaitingLine } from "./AppFrameBox";
+import { AppFrameStopped } from "./AppFrameStopped";
 import { appFrameTheme } from "./appFrameBridge";
 import type { PlatformPageApp } from "./platformPageApps";
 import styles from "./AppPlaceFrame.module.css";
@@ -20,9 +26,12 @@ import styles from "./AppPlaceFrame.module.css";
 //                 line { height }                                (Leafen's line above the app's screen, 0 for none)
 //                 setValue { id, value } · closeEditor          (a property's editor)
 //                 escape                                         (an Escape its screen left unused)
-//   page → place: context { pageId, blockId, block, props, editable, workspaceId, theme, user, session? }
-//                 context { place, rowId, propertyId, propertyType, value, options, editable, theme, user, session? }   (a property's)
-//                 props { props } · value { value, options } · saved { id, ok, error, message? }
+//                 pressed                                        (a press of the person's in its screen: shared-web framePresses.ts hears it)
+//                 keep { id, name, file }                        (a file to save on the device, where the context says saves)
+//   page → place: context { pageId, blockId, block, props, editable, workspaceId, theme, user, language, session? }
+//                 context { place, rowId, propertyId, propertyType, value, options, editable, workspaceId, theme, user, language, session? }   (a property's)
+//                 context { …, saves }                          (in the phone app, whose window downloads nothing, the page saves the place's files as its own)
+//                 props { props } · value { value, options } · saved { id, ok, error, message? } · kept { id, ok }
 //
 // A block's settings are kept as the page plugins' are: by someone who may
 // edit the page, an object of at most 8 KB. A property's editor is drawn
@@ -84,6 +93,9 @@ function takeTurn(slug: string, go: () => void): () => void {
   };
 }
 
+/** Whether a place's files are this page's to save: in the phone app. A desktop app's window downloads them itself. */
+const savesForPlaces = () => isPhoneApp() && savesOnDevice();
+
 /** A path the place may have the page open: one of this server's, never another's. */
 function seatPath(path: unknown, origin: string): string {
   if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//") || path.includes("\\") || path.length > 2000) return "";
@@ -120,6 +132,9 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
   const boxRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [open, setOpen] = useState(false);
+  // Let go for taking the keys typed in a window over it, until the person opens it again.
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => onFrameLetGo(() => frameRef.current, () => setStopped(true)), []);
   // The place's line, and whether its own height came (which holds the line).
   const [line, setLine] = useState(0);
   const [asked, setAsked] = useState(false);
@@ -141,7 +156,7 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
   const origin = serverOrigin();
   // The message's own type comes last, so nothing told with it stands in its place.
   const say = (type: string, more: object = {}) => frameRef.current?.contentWindow?.postMessage({ leafen: "seat", ...more, type }, origin);
-  const told = () => ({ ...latest.current.context, theme: appFrameTheme(), user: loadSession()?.user.id ?? "" });
+  const told = () => ({ ...latest.current.context, theme: appFrameTheme(), user: loadSession()?.user.id ?? "", language: i18next.language, ...(savesForPlaces() ? { saves: true } : {}) });
 
   // Opened once it nears the screen, in its app's turn where it takes one.
   useEffect(() => {
@@ -172,7 +187,7 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
       const frame = frameRef.current;
       if (!frame || event.source !== frame.contentWindow || event.origin !== origin) return;
       const message = event.data as { leafen?: unknown; type?: unknown; signIn?: unknown; height?: unknown; id?: unknown; props?: unknown; path?: unknown;
-        value?: unknown };
+        value?: unknown; name?: unknown; file?: unknown };
       if (typeof message !== "object" || message === null || message.leafen !== "seat") return;
       if (message.type === "ready") {
         ready.current = true;
@@ -220,9 +235,19 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
         latest.current.onCloseEditor?.();
       } else if (message.type === "escape") {
         latest.current.onEscape?.();
+      } else if (message.type === "keep" && typeof message.id === "number") {
+        const { id, name, file } = message;
+        if (!savesForPlaces() || !(file instanceof Blob) || typeof name !== "string" || !name) {
+          say("kept", { id, ok: false });
+          return undefined;
+        }
+        void triggerBrowserFileDownload(file, name, { revokeAfterMs: 0 }).then((came) => say("kept", { id, ok: came !== "failed" }));
       } else if (message.type === "navigate") {
         const path = seatPath(message.path, origin);
-        if (path) pushRoute(path);
+        if (path) {
+          pressesWaitPast(frame);
+          pushRoute(path);
+        }
       }
       return undefined;
     };
@@ -248,9 +273,10 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
   const shown = typeof given === "number" && !asked && !lineHeld && line > 0 ? { ...style, height: given + line } : style;
   return (
     <div ref={boxRef} style={drawn ? shown : { ...shown, position: "relative" }} data-platform-seat={seat} data-platform-app={app.id}>
-      {open ? (
+      {stopped ? <AppFrameStopped why="tookKeys" onReopen={() => { ready.current = false; setStopped(false); }} /> : open ? (
         <iframe ref={frameRef} className={styles.frame} style={{ height: "100%" }} title={title} referrerPolicy="same-origin"
-          src={serverPath(`/a/${app.slug}/_/place/${seat}`)} data-platform-seat-frame={seat} onLoad={reveal.loaded} />
+          src={serverPath(`/a/${app.slug}/_/place/${seat}`)} data-platform-seat-frame={seat}
+          data-work-frame={context.place === "propertyEditor" ? "" : undefined} onLoad={reveal.loaded} />
       ) : null}
       {drawn ? null : <AppWaitingLine since={Number.NEGATIVE_INFINITY} label={opening} className={styles.opening} over />}
     </div>

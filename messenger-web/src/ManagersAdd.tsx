@@ -1,8 +1,9 @@
-// Adding a channel's managers, as Slack's window from its details (채널
-// 매니저 › 편집, or "채널 매니저 추가"): its members picked by name — a
-// manager is one of them already —, made managers together on 추가.
+// The window adding a channel's managers, from its details (채널 매니저 › 편집,
+// or "채널 매니저 추가"): its members picked by name — a manager is one of them
+// already —, made managers together on 추가.
 import { useState } from "react";
 
+import { AT, channelText, ChannelWords, useChannelLocked } from "./channelMark";
 import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
@@ -15,7 +16,8 @@ export function ManagersAdd(props: { t: Words; channel: { id: string; name: stri
   const [picked, setPicked] = useState<string[]>([]);
   const [going, setGoing] = useState(false);
   const [why, setWhy] = useState("");
-  const title = t("managersAddTitle", { channel: `# ${props.channel.name}` });
+  const locked = useChannelLocked(props.channel.id), named = t("managersAddTitle", { channel: `# ${AT}` });
+  const title = channelText(named, props.channel.name, locked);
   async function add() {
     setGoing(true);
     setWhy("");
@@ -29,7 +31,7 @@ export function ManagersAdd(props: { t: Words; channel: { id: string; name: stri
       <form className="m-modal m-channel-rules" role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}
         onSubmit={(event) => (event.preventDefault(), void add())}>
         <div className="m-dialog-head">
-          <h2>{title}</h2>
+          <h2><ChannelWords said={named} name={props.channel.name} locked={locked} size={18} /></h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={18} /></button>
         </div>
         <p>{t("managersAddHelp")}</p>

@@ -3,66 +3,326 @@
 // session (sent back in X-Leafen-Guest, never a cookie), and the app's screen
 // is drawn in its sealed frame, told it is a guest's; it reaches the link's
 // room alone — no Leafen data, actions or outside addresses.
-import { element } from "./parts";
+//
+// The page loaded again in the same tab goes on with the visit: the tab keeps
+// the session (sessionStorage), never the link's token. The session is this
+// one guest's, lasts two hours at most and ends as the link is taken back;
+// the token would open a new guest at every load, for as long as the link
+// lasts, a day. The tab alone keeps it: no address, history or other site
+// has it, and the app's frame, which has no origin, can't read it.
+//
+// An app the administrator opened to anyone with its address takes guests at
+// that address too (openByAddress): the app's own page, to someone with no
+// account, is its first screen, told it is a guest's with no room, and the
+// guest joins and opens its rooms and makes invite links to them — what `can`
+// says, for whoever came by a link there as well. Any other app's address
+// goes to the login screen, the server's answer the same for each.
+//
+// An app may give its guests actions to run (its manifest's guests.actions):
+// the screen runs them as a person's does, and the server says which of them
+// this visit may. Around such a screen stands whose app it is (guestHost.ts).
+import { pressedInFrame } from "@leafen/shared-web/appPress";
+import { leaveForSignIn, signInAddress } from "@leafen/shared-web/commonSignIn";
+import { followFramePresses, onFramePress } from "@leafen/shared-web/framePresses";
+import { readPageIn } from "@leafen/shared-web/readingSides";
+import { serverPath } from "@leafen/shared-web/serverOrigin";
+import { answeredHere } from "./answeredHere";
+import { notPressed, pressedInApp } from "./appPress";
+import { frameAllows } from "./frameAllows";
+import { explainToGuest } from "./explain";
+import { keepAsGuest, passedFile } from "./appFiles";
+import { takeFiles } from "./guestFiles";
+import { hostLine, type GuestHost } from "./guestHost";
+import { followGuestLocation, guestDeclinedLocation, withLocation } from "./location";
+import { openOutside } from "./outsidePage";
+import { element, failureLine } from "./parts";
+import { followPlaces, placeNamed, placePath } from "./places";
+import { onlyHere } from "./onlyHere";
 import { refusal } from "./refusals";
+import { docSays, passedRoom, roomAsked, unopened } from "./rooms";
+import { keepFrameTo } from "./screen";
 import { readScreenWords } from "./screenWords";
-import { wordsIn, readWords } from "./words";
+import { contextSaid, wordsIn, readWords } from "./words";
 
-type Opened = { session: string; name: string; room: string; screen: string; expires: string; device?: string[] | null };
+type Can = { rooms: boolean; invite: boolean } & Record<string, boolean>;
+/** open is where in the app its own link opens it, linksAt the address others open the server at, "" where none do, and host whose the app is, for one that takes what a guest writes. */
+type Opened = {
+  session: string; name: string; room: string; screen: string; expires: string; device?: string[] | null; location?: boolean; can?: Can;
+  open?: string; linksAt?: string; host?: GuestHost;
+};
 
 /** Whether this page is a guest's. */
 export const guestPage = /^\/a\/[^/]+\/_\/guest$/u.test(window.location.pathname);
 
-/** Opens the app for a guest. */
-export async function openAsGuest(slug: string): Promise<void> {
+/** The language a guest reads in, their browser's, its words read. */
+async function guestLanguage(): Promise<string> {
   const language = navigator.language || "en";
+  readPageIn(language);
   await readWords(language).catch(() => undefined);
+  return language;
+}
+
+/** Asks the server for a guest's visit, going on with the one this tab keeps. */
+function askVisit(slug: string, route: string, session: string, body: object): Promise<Response> {
+  return fetch(`/a/${slug}/_/guest/${route}`, { method: "POST",
+    headers: { "Content-Type": "application/json", ...(session ? { "X-Leafen-Guest": session } : {}) }, body: JSON.stringify(body) });
+}
+
+/**
+ * Opens an app for someone with no account at its own address, where it is
+ * open to anyone with it; `otherwise` is what the address shows of any other,
+ * a stopped one and none at all alike.
+ */
+export async function openByAddress(slug: string, otherwise: () => void): Promise<void> {
+  const place = document.getElementById("place") as HTMLElement;
+  const kept = keptVisit(`${slug}:address`);
+  const visit = async (): Promise<Opened | Response> => {
+    const response = await askVisit(slug, "visit", kept.read(), {});
+    if (!response.ok) return response;
+    const opened = (await response.json()) as Opened;
+    kept.keep(opened.session);
+    return opened;
+  };
+  const open = async (): Promise<void> => {
+    let came: Opened | Response | undefined;
+    try {
+      came = await visit();
+    } catch {
+      // The server didn't answer: the lines below say so.
+    }
+    if (came instanceof Response && came.status === 404) {
+      otherwise();
+      return;
+    }
+    const language = await guestLanguage();
+    if (came && !(came instanceof Response)) {
+      draw(slug, place, came, language, async () => {
+        const next = await visit().catch(() => undefined);
+        return next instanceof Response ? undefined : next;
+      });
+      return;
+    }
+    // Too many guests now, or no answer: one with an account goes in as ever.
+    const text = wordsIn(language, "guest"), busy = came?.status === 429 || came?.status === 503;
+    const line = failureLine(busy ? text.busy : text.unreachable, { label: wordsIn(language, "main").again, run: () => void open() });
+    const logIn = element("button", text.logIn);
+    logIn.type = "button";
+    logIn.addEventListener("click", () => leaveForSignIn(true));
+    line.append(logIn);
+    place.replaceChildren(line);
+  };
+  await open();
+}
+
+/** Opens the app for a guest who came by an invite link. */
+export async function openAsGuest(slug: string): Promise<void> {
+  const language = await guestLanguage();
   const text = wordsIn(language, "guest");
+  const kept = keptVisit(slug);
   const token = window.location.hash.slice(1);
   // The token leaves the address at once: nothing keeps or sends it on.
   history.replaceState(null, "", window.location.pathname);
   // Another link opened in this tab changes only what follows "#": it opens anew.
   window.addEventListener("hashchange", () => window.location.reload(), { once: true });
-  const say = (line: string) => document.body.replaceChildren(element("p", line, "problem"));
-  let opened: Opened;
-  try {
-    const response = await fetch(`/a/${slug}/_/guest/session`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
-    if (!response.ok) {
-      // Too many opened from here this minute, or the server full: the link itself still stands.
-      say(response.status === 429 || response.status === 503 ? text.busy : text.gone);
+  // In the page's own place: its style sheet stands in the body beside it (shared-web build/ground.mjs).
+  const place = document.getElementById("place") as HTMLElement;
+  const again = wordsIn(language, "main").again;
+  const open = async (): Promise<void> => {
+    const session = token ? "" : kept.read();
+    // The address with neither: its link was cut at the "#", or handed on from the address bar, which holds none.
+    if (!token && !session) {
+      place.replaceChildren(failureLine(text.whole));
       return;
     }
-    opened = (await response.json()) as Opened;
-  } catch {
-    say(text.unreachable);
-    return;
-  }
+    try {
+      const response = await askVisit(slug, "session", session, token ? { token } : {});
+      if (response.ok) {
+        const opened = (await response.json()) as Opened;
+        kept.keep(opened.session);
+        draw(slug, place, opened, language);
+        return;
+      }
+      // The link stands, and its door is shut just now.
+      if (response.status === 403) {
+        place.replaceChildren(failureLine(text.closed, { label: again, run: () => void open() }));
+        return;
+      }
+      // Too many opened from here this minute, or the server full: the link itself still stands.
+      if (response.status === 429 || response.status >= 500) {
+        const line = response.status === 429 || response.status === 503 ? text.busy : text.unreachable;
+        place.replaceChildren(failureLine(line, { label: again, run: () => void open() }));
+        return;
+      }
+      place.replaceChildren(failureLine(session ? text.over : text.gone));
+    } catch {
+      place.replaceChildren(failureLine(text.unreachable, { label: again, run: () => void open() }));
+    }
+  };
+  await open();
+}
+
+/** The visit this tab keeps for its page loaded again; a browser that keeps nothing for a site keeps none. */
+function keptVisit(slug: string) {
+  const key = `leafen:guest:${slug}`;
+  const quietly = <T>(does: () => T): T | undefined => {
+    try {
+      return does();
+    } catch {
+      return undefined;
+    }
+  };
+  return {
+    read: () => quietly(() => sessionStorage.getItem(key)) ?? "",
+    keep: (session: string) => quietly(() => sessionStorage.setItem(key, session)),
+  };
+}
+
+/** What a person's screen asks the page for and a guest's doesn't get. */
+const persons = new Set(["file", "credential", "oauth", "logins", "room", "rooms", "guestLink", "remember", "recall", "forget", "setValue", "blockProps"]);
+
+/**
+ * Draws the app's screen for the guest, in the page's own place, and answers
+ * what it asks. `anew` begins another visit, for one by the app's address:
+ * such a visit may end while its guest is in no room — so many came since —,
+ * and as nothing of theirs is lost with it, the next thing they ask begins
+ * another. One who comes back to a room hears that it is over instead.
+ */
+function draw(slug: string, place: HTMLElement, opened: Opened, language: string, anew?: () => Promise<Opened | undefined>): void {
+  const can: Can = opened.can ?? { rooms: false, invite: false };
   document.title = opened.name;
+  // The app's own files alone, as a person's screen (screen.ts): it carries nothing out in an address.
+  keepFrameTo(new URL(".", new URL(opened.screen, window.location.href)).href);
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
   frame.setAttribute("referrerpolicy", "no-referrer");
   // The browser's features the app declared, as a person's frame (screen.ts).
-  frame.setAttribute("allow", (opened.device ?? []).filter((each) => /^[a-z-]+$/u.test(each)).join("; "));
+  frame.setAttribute("allow", frameAllows(opened.device));
+  followGuestLocation(frame, { slug, name: opened.name }, () => opened.session, language, opened.location === true, (now) => { located = now; hello(); });
   frame.title = opened.name;
   frame.src = opened.screen;
   frame.className = "guest-screen";
+  frame.dataset.appFrame = "";
+  const pressed = pressedIn(frame);
   const tell = (message: object) => frame.contentWindow?.postMessage(message, "*");
+  // At the app's own address a place in it is in the address, as for a person; an invite link's page keeps its own.
+  const places = guestPage ? undefined : followPlaces(slug, (open) => tell({ leafen: "open", open }));
+  // Where it is, as it asks and as whether it may know where the guest is changes.
+  let heard = false, located: PermissionState = guestDeclinedLocation(slug, opened.session) ? "denied" : "prompt";
+  const hello = () => {
+    if (!heard) return;
+    const open = opened.open || places?.now();
+    tell(contextSaid({ place: "guest", guest: true, ...(opened.room ? { room: opened.room } : {}), ...(open ? { open } : {}),
+      can: withLocation(can, opened.location === true, located), language }));
+  };
   window.addEventListener("message", (event) => {
     if (event.source !== frame.contentWindow || event.origin !== "null") return;
     const message = event.data as { leafen?: unknown; id?: unknown; room?: unknown };
     if (typeof message !== "object" || message === null || typeof message.leafen !== "string") return;
     if (message.leafen === "hello") {
-      tell({ leafen: "context", place: "guest", guest: true, room: opened.room, language });
+      heard = true;
+      hello();
+      return;
+    }
+    // To the login screen and back to the app, as the guest pressed for it there just now.
+    if (message.leafen === "logIn") {
+      const id = message.id;
+      void pressedInApp().then((yes) => {
+        if (typeof id === "number") tell({ leafen: "result", id, ...(yes ? { ok: true } : { ok: false, ...refusal(language, "not_pressed") }) });
+        if (!yes) return;
+        if (guestPage) window.location.assign(serverPath(signInAddress(`/a/${slug}/`)));
+        else leaveForSignIn(true);
+      });
+      return;
+    }
+    if (message.leafen === "reopen") {
+      window.location.reload();
+      return;
+    }
+    if (message.leafen === "go") {
+      const open = placeNamed((message as { open?: unknown }).open), id = message.id;
+      if (open !== undefined && places) places.go(open);
+      else if (open !== undefined) tell({ leafen: "open", open });
+      if (typeof id === "number") tell({ leafen: "result", id, ...(open === undefined ? { ok: false, ...refusal(language, "size") } : { ok: true }) });
+      return;
+    }
+    // Kept on this device, a text with no word back.
+    if (message.leafen === "save") {
+      const saves = message.id;
+      void keepAsGuest(language, message as object).then((told) => {
+        if (typeof saves === "number") tell({ leafen: "result", id: saves, ...told });
+        else if ((told as { error?: unknown }).error === "save_not_pressed") notPressed("save_not_pressed");
+      });
       return;
     }
     if (typeof message.id !== "number") return;
     const id = message.id;
-    if (message.leafen === "room" && message.room === opened.room) {
-      void fetch(`/a/${slug}/_/guest/room`, { method: "POST", headers: { "X-Leafen-Guest": opened.session } })
-        .then(async (response) => ({ response, body: (await response.json()) as Record<string, unknown> }))
-        .then(({ response, body }) => tell(response.ok ? { leafen: "result", id, ok: true, room: body, unjoined: refusal(language, "room_failed") }
-          : { leafen: "result", id, ok: false, ...refusal(language, body.error, body.message, { otherwise: "room_failed" }) }),
-        () => tell({ leafen: "result", id, ok: false, ...refusal(language, "room_failed") }));
+    // The app's address opens to anyone here, its places with it.
+    if (message.leafen === "link" && places) {
+      const open = placeNamed((message as { open?: unknown }).open);
+      tell({ leafen: "result", id, ...(open === undefined ? { ok: false, ...refusal(language, "request") }
+        : opened.linksAt ? { ok: true, url: new URL(placePath(slug, open), opened.linksAt).href } : onlyHere(language, {}, false)) });
+      return;
+    }
+    // Whom to choose among, an address only people with an account come in by, and a file asked for by its ID alone are none of a guest's.
+    const unpassed = message.leafen === "file" && can["guests.files"] !== undefined && (message as { pass?: unknown }).pass === undefined;
+    if (message.leafen === "pickPeople" || message.leafen === "link" || unpassed) {
+      tell({ leafen: "result", id, ok: false, ...refusal(language, "guests") });
+      return;
+    }
+    // What a guest asks the server for, their visit begun anew where it ended with them in no room.
+    const reach = (route: string, body: unknown, otherwise: string, given: (answer: Record<string, unknown>) => object, again = !(message as { again?: unknown }).again) => {
+      const sends = body !== undefined;
+      void pressed().then((said) => fetch(`/a/${slug}/_/guest/${route}`, { method: sends ? "POST" : "GET",
+        headers: { "X-Leafen-Guest": opened.session, ...(sends ? { "Content-Type": "application/json" } : {}), ...said }, ...(sends ? { body: JSON.stringify(body) } : {}) }))
+        .then(async (response) => ({ response, answer: (await response.json()) as Record<string, unknown> }))
+        .then(async ({ response, answer }) => {
+          const next = response.status === 401 && again ? await anew?.() : undefined;
+          if (next) {
+            opened = next;
+            reach(route, body, otherwise, given, false);
+            return;
+          }
+          tell(response.ok ? { leafen: "result", id, ok: true, ...given(answer) }
+            : answer.onlyHere === true ? { leafen: "result", id, ...onlyHere(language, answer, false) }
+            : { leafen: "result", id, ok: false, ...refusal(language, route === "room" ? unopened(answer.error) : answer.error, answer.message, { otherwise }) });
+        }).catch(() => tell({ leafen: "result", id, ok: false, ...refusal(language, otherwise) }));
+    };
+    if (message.leafen === "action" && can["guests.actions"] !== undefined) {
+      const { action, input } = message as { action?: unknown; input?: unknown };
+      if (typeof action !== "string" || !/^[a-z][a-z0-9_]{0,39}$/u.test(action)) tell({ leafen: "result", id, ok: false, ...refusal(language, "action_not_found") });
+      else reach(`actions/${action}`, input ?? null, "failed", (answer) => ({ output: answer.output }));
+      return;
+    }
+    if (message.leafen === "upload" && can["guests.files"] !== undefined) {
+      void takeFiles(slug, opened.session, message as object, language).then((told) => tell({ leafen: "result", id, ...told }));
+      return;
+    }
+    // One of the app's files by the pass its action was given: the address it opens at, or its bytes.
+    if (message.leafen === "file" && (message as { pass?: unknown }).pass !== undefined) {
+      void passedFile(language, message as object).then((told) => told && tell({ leafen: "result", id, ...told }));
+      return;
+    }
+    if (message.leafen === "room" && (can.rooms || message.room === opened.room || passedRoom(message.room))) {
+      const { room, again, pass, life } = message as { room?: unknown; again?: unknown; pass?: unknown; life?: unknown };
+      // What its socket says if the room doesn't let it in: of one the guest came to by its name, only that.
+      const unjoined = refusal(language, room === opened.room && opened.can?.rooms !== true ? "room_failed" : "room_full");
+      reach("room", { room, ...roomAsked({ again, pass, life }) }, "room_failed", (answer) => ({ room: { ...answer, says: docSays(language) }, unjoined }));
+      return;
+    }
+    if (message.leafen === "rooms" && can.rooms) {
+      reach("rooms", undefined, "unreachable", (answer) => ({ rooms: answer.rooms }));
+      return;
+    }
+    if (message.leafen === "guestLink" && can.invite) {
+      const { room, minutes } = message as { room?: unknown; minutes?: unknown };
+      reach("links", { room, minutes }, "guest_failed", (answer) => ({ link: answer }));
+      return;
+    }
+    if (message.leafen === "openOutside") {
+      void openOutside(slug, language, (message as { url?: unknown }).url, (body) => fetch(`/a/${slug}/_/guest/outside`, { method: "POST",
+        headers: { "X-Leafen-Guest": opened.session, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(async (response) => ({ ok: response.ok, answer: (await response.json()) as Record<string, unknown> })))
+        .then((told) => tell({ leafen: "result", id, ...told }));
       return;
     }
     // The screen's words, in the guest's browser's language or the one it names (screenWords.ts).
@@ -72,8 +332,37 @@ export async function openAsGuest(slug: string): Promise<void> {
         .then((words) => tell({ leafen: "result", id, ...words }));
       return;
     }
-    // Anything else is a person's, never a guest's.
-    tell({ leafen: "result", id, ok: false, ...refusal(language, "guest_refused") });
+    const made = answeredHere(message, language, opened.screen);
+    if (made) {
+      void made.then((told) => tell({ leafen: "result", id, ...told }));
+      return;
+    }
+    if (message.leafen === "explain") {
+      const closed = () => tell({ leafen: "result", id, ok: true });
+      void explainToGuest((message as { part?: unknown }).part, language, can, () => guestDeclinedLocation(slug, opened.session)).then(closed, closed);
+      return;
+    }
+    // Anything else is a person's, never a guest's; what this page doesn't know is no one's.
+    tell({ leafen: "result", id, ok: false, ...refusal(language, persons.has(message.leafen) ? "guest_refused" : "not_here") });
   });
-  document.body.replaceChildren(frame);
+  place.replaceChildren(frame, ...(opened.host ? [hostLine(opened.name, opened.host, language)] : []));
+}
+
+/**
+ * What says to the server that the guest pressed or typed something in the
+ * app's screen, without which an action that changes something doesn't run:
+ * what opens a link by itself — a mail program looking what is there — changes
+ * nothing. The frame tells of its presses (shared-web framePresses.ts), and
+ * what was typed a moment ago is asked for as any press is (appPress.ts).
+ * Whether this page was ever pressed (hasBeenActive) says less: it is so from
+ * the start for one gone to from another of this server's.
+ */
+function pressedIn(screen: HTMLIFrameElement): () => Promise<Record<string, string>> {
+  let once = false;
+  followFramePresses();
+  onFramePress((frame) => { once ||= frame === screen; });
+  return async () => {
+    once ||= await pressedInFrame(screen);
+    return once ? { "X-Leafen-Pressed": "1" } : {} as Record<string, string>;
+  };
 }

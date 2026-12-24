@@ -1,7 +1,6 @@
 {
   "inlineDatabasePlaceholder": "Ny database",
-  "sourcesAnd": " og ",
   "sourcesMore_one": "{{names}} og {{count}} mere",
   "sourcesMore_other": "{{names}} og {{count}} mere",
-  "dashboardTitle": "Nyt kontrolpanel"
+  "dashboardTitle": "Nyt dashboard"
 }

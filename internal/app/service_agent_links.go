@@ -24,7 +24,7 @@ import (
 // service's tool that reads it, from the service's own links (Service.Links)
 // — or, to a connection that doesn't reach the services' tools, that they
 // take an agent connection. The strict Notion-compatible endpoint, which has
-// no service tools, keeps Notion's refusal.
+// no service tools, keeps the compatible API's refusal.
 
 // serviceLinkRouter holds every mounted service's links as patterns of Go's
 // router: an address is matched as the server's own routes would match it.

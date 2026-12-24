@@ -20,7 +20,7 @@
     "newRowAriaLabel": "Nowy wiersz w dniu {{date}}"
   },
   "card": {
-    "openAriaLabelWithDate": "Otwórz {{title}}, zaplanowane na {{date}}"
+    "openAriaLabelWithDate": "Otwórz stronę „{{title}}”, zaplanowaną na {{date}}"
   },
   "property": {
     "dateDefaultName": "Data"

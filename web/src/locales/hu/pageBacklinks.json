@@ -10,11 +10,11 @@
     "loading": "Visszahivatkozások betöltése…"
   },
   "fallback": {
-    "linkedPageBlock": "Hivatkozott oldalblokk",
-    "linkedToPage": "Erre az oldalra hivatkozik",
+    "linkedPageBlock": "Oldallink-blokk",
+    "linkedToPage": "Erre az oldalra mutató link",
     "mentioned": "Megemlítette ezt az oldalt"
   },
   "popover": {
-    "title": "Erre az oldalra mutató hivatkozások"
+    "title": "Erre az oldalra mutató linkek"
   }
 }

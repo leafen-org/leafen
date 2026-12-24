@@ -59,14 +59,20 @@ type localServerSettings struct {
 
 const localServerSettingsFile = "desktop.json"
 
+// readLocalServerSettings reads them; none where nothing was kept yet.
+func readLocalServerSettings(dataDir string) localServerSettings {
+	settings := localServerSettings{}
+	if raw, err := os.ReadFile(filepath.Join(dataDir, localServerSettingsFile)); err == nil {
+		_ = json.Unmarshal(raw, &settings)
+	}
+	return settings
+}
+
 // listenLocal listens on the loopback interface at the port the app had,
 // or at one the system chooses, remembered for next time.
 func listenLocal(dataDir string) (net.Listener, error) {
 	path := filepath.Join(dataDir, localServerSettingsFile)
-	settings := localServerSettings{}
-	if raw, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(raw, &settings)
-	}
+	settings := readLocalServerSettings(dataDir)
 	if settings.Port > 0 && settings.Port < 65536 {
 		if listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", settings.Port)); err == nil {
 			return listener, nil

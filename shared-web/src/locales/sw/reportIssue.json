@@ -1,7 +1,7 @@
 {
   "title": "Hitilafu imetokea.",
   "detail": "Jaribu tena. Ikiwa tatizo litaendelea, liripoti kwa kutumia rejeleo hapa chini.",
-  "reference": "Kumbukumbu ya hitilafu: {{reference}}",
+  "reference": "Rejeleo la hitilafu: {{reference}}",
   "retry": "Jaribu tena",
-  "report": "Ripoti hitilafu"
+  "report": "Ripoti tatizo"
 }

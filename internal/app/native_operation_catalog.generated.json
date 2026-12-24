@@ -92,6 +92,14 @@
    "contract": "app-platform",
    "name": "personCredentials"
   },
+  "GET /account/app-locations": {
+   "contract": "app-platform",
+   "name": "personLocations"
+  },
+  "GET /account/app-locations/{installId}": {
+   "contract": "app-platform",
+   "name": "personLocation"
+  },
   "GET /account/app-passwords": {
    "contract": "app-platform",
    "name": "personPasswords"
@@ -851,6 +859,10 @@
    "contract": "app-platform",
    "name": "uploadPackage"
   },
+  "POST /admin/apps/updates/check": {
+   "contract": "app-platform",
+   "name": "checkUpdates"
+  },
   "POST /app-guests/kv": {
    "contract": "app-platform",
    "name": "guestKV"
@@ -1462,6 +1474,10 @@
   "POST /workspaces/{workspaceId}/webhooks/{webhookId}/test": {
    "contract": "event-webhook",
    "name": "test"
+  },
+  "PUT /account/app-locations/{installId}": {
+   "contract": "app-platform",
+   "name": "setPersonLocation"
   },
   "PUT /account/app-schedules/{installId}/{schedule}": {
    "contract": "app-platform",
@@ -2141,6 +2157,10 @@
       "type": "string"
      },
      {
+      "name": "newer",
+      "type": "AppCatalogNewer"
+     },
+     {
       "name": "nameLooksLike",
       "type": "string"
      },
@@ -2552,6 +2572,32 @@
      }
     ],
     "AppPersonScheduleInput": [
+     {
+      "name": "on",
+      "type": "boolean"
+     }
+    ],
+    "AppPersonLocation": [
+     {
+      "name": "installId",
+      "type": "string"
+     },
+     {
+      "name": "appName",
+      "type": "Record<string, string>"
+     },
+     {
+      "name": "let",
+      "type": "\"yes\" | \"no\" | \"\""
+     }
+    ],
+    "AppPersonLocationList": [
+     {
+      "name": "apps",
+      "type": "AppPersonLocation[]"
+     }
+    ],
+    "AppPersonLocationInput": [
      {
       "name": "on",
       "type": "boolean"
@@ -3257,6 +3303,10 @@
       "type": "string[]"
      },
      {
+      "name": "location",
+      "type": "boolean"
+     },
+     {
       "name": "workspaceId",
       "type": "string"
      },
@@ -3301,6 +3351,10 @@
      {
       "name": "maxPackageBytes",
       "type": "number"
+     },
+     {
+      "name": "autoUpdateOff",
+      "type": "boolean"
      }
     ],
     "AppSecret": [
@@ -5001,6 +5055,10 @@
       "type": "\"\" | \"update\" | \"reinstall\" | \"downgrade\""
      },
      {
+      "name": "selfUpdate",
+      "type": "\"comes\" | \"off\" | \"elsewhere\" | \"needs_leafen\" | \"went_back\" | \"asks_more\" | \"other_key\" | \"page_data\" | \"others_use\" | \"unusable\" | \"failed\" | \"unread\""
+     },
+     {
       "name": "revoked",
       "type": "boolean"
      },
@@ -5058,6 +5116,20 @@
      },
      {
       "name": "repo",
+      "type": "string"
+     },
+     {
+      "name": "newer",
+      "type": "AppCatalogNewer"
+     }
+    ],
+    "AppCatalogNewer": [
+     {
+      "name": "version",
+      "type": "string"
+     },
+     {
+      "name": "minLeafen",
       "type": "string"
      }
     ],
@@ -5183,6 +5255,10 @@
      {
       "name": "categories",
       "type": "string[]"
+     },
+     {
+      "name": "autoUpdateOff",
+      "type": "boolean"
      }
     ],
     "AppConsent": [
@@ -6984,6 +7060,10 @@
      {
       "name": "restorePageConversion",
       "type": "boolean"
+     },
+     {
+      "name": "madeWith",
+      "type": "string[]"
      }
     ],
     "GraphBlockMove": [
@@ -8157,6 +8237,10 @@
      {
       "name": "viewId",
       "type": "string"
+     },
+     {
+      "name": "linkedTabsLeftOut",
+      "type": "number"
      }
     ]
    }
@@ -8863,6 +8947,10 @@
       "type": "boolean"
      },
      {
+      "name": "heldBack",
+      "type": "string"
+     },
+     {
       "name": "databaseLocked",
       "type": "boolean"
      },
@@ -8889,6 +8977,10 @@
      {
       "name": "relatedProperties",
       "type": "Record<string, DatabaseRowPageProperty[]>"
+     },
+     {
+      "name": "closedDataSources",
+      "type": "string[]"
      },
      {
       "name": "wiki",
@@ -9301,6 +9393,10 @@
      {
       "name": "type",
       "type": "string"
+     },
+     {
+      "name": "comesBack",
+      "type": "boolean"
      }
     ],
     "DatabaseRowPageActionInput": [
@@ -9337,12 +9433,20 @@
       "type": "string[]"
      },
      {
+      "name": "acceptDroppedComingBack",
+      "type": "boolean"
+     },
+     {
       "name": "position",
       "type": "string"
      },
      {
       "name": "leaveDatabase",
       "type": "boolean"
+     },
+     {
+      "name": "undoes",
+      "type": "string"
      },
      {
       "name": "fromTrash",
@@ -9645,6 +9749,10 @@
      {
       "name": "replaceDataSourceId",
       "type": "string"
+     },
+     {
+      "name": "madeWith",
+      "type": "string[]"
      },
      {
       "name": "replacesPage",
@@ -10297,6 +10405,10 @@
      {
       "name": "dueKind",
       "type": "\"overdue\" | \"today\" | \"soon\" | \"later\" | \"undated\""
+     },
+     {
+      "name": "inSources",
+      "type": "boolean"
      }
     ],
     "DatabaseMyTaskDue": [
@@ -11001,6 +11113,10 @@
       "type": "number"
      },
      {
+      "name": "accountsByItAlone",
+      "type": "number"
+     },
+     {
       "name": "groupsClaim",
       "type": "SSOGroupsClaim"
      }
@@ -11097,6 +11213,14 @@
      {
       "name": "emails",
       "type": "string[]"
+     },
+     {
+      "name": "add",
+      "type": "string[]"
+     },
+     {
+      "name": "remove",
+      "type": "string[]"
      }
     ],
     "ServerDomainInput": [
@@ -11172,6 +11296,14 @@
     "CompanyGroupMembersInput": [
      {
       "name": "emails",
+      "type": "string[]"
+     },
+     {
+      "name": "add",
+      "type": "string[]"
+     },
+     {
+      "name": "remove",
       "type": "string[]"
      }
     ],
@@ -11557,6 +11689,10 @@
      {
       "name": "choice",
       "type": "\"account\" | \"new\""
+     },
+     {
+      "name": "replaceOldestSession",
+      "type": "boolean"
      }
     ]
    },
@@ -15690,6 +15826,10 @@
      {
       "name": "versionTitle",
       "type": "string"
+     },
+     {
+      "name": "rowOrders",
+      "type": "Record<string, string[]>"
      }
     ],
     "PageHistoryDatabaseView": [
@@ -15786,6 +15926,18 @@
      {
       "name": "relationRowsOutOfSight",
       "type": "Record<string, string[]>"
+     },
+     {
+      "name": "laterSubPages",
+      "type": "boolean"
+     },
+     {
+      "name": "laterRows",
+      "type": "number"
+     },
+     {
+      "name": "turnsInto",
+      "type": "\"wiki\" | \"page\""
      },
      {
       "name": "nextCursor",
@@ -16005,6 +16157,14 @@
      {
       "name": "keptDatabases",
       "type": "string[]"
+     },
+     {
+      "name": "trashedSubPages",
+      "type": "string[]"
+     },
+     {
+      "name": "turning",
+      "type": "boolean"
      }
     ],
     "PageHistoryRevertRequest": [
@@ -19726,12 +19886,28 @@
       "type": "WorkspaceImportUnreadColumn[]"
      },
      {
+      "name": "leftOut",
+      "type": "WorkspaceImportLeftOutSaid"
+     },
+     {
+      "name": "missingFiles",
+      "type": "number"
+     },
+     {
+      "name": "missingFilePages",
+      "type": "WorkspaceImportMissingFilePage[]"
+     },
+     {
       "name": "resumable",
       "type": "boolean"
      },
      {
       "name": "failedReason",
       "type": "WorkspaceImportBatchFailure"
+     },
+     {
+      "name": "into",
+      "type": "\"page\" | \"database\""
      }
     ],
     "WorkspaceImportBatchFailure": [
@@ -19741,6 +19917,44 @@
      },
      {
       "name": "message",
+      "type": "string"
+     }
+    ],
+    "WorkspaceImportLeftOutSaid": [
+     {
+      "name": "count",
+      "type": "number"
+     },
+     {
+      "name": "places",
+      "type": "WorkspaceImportLeftOutPlace[]"
+     }
+    ],
+    "WorkspaceImportLeftOutPlace": [
+     {
+      "name": "pageId",
+      "type": "string"
+     },
+     {
+      "name": "pageTitle",
+      "type": "string"
+     },
+     {
+      "name": "what",
+      "type": "string"
+     },
+     {
+      "name": "why",
+      "type": "string"
+     }
+    ],
+    "WorkspaceImportMissingFilePage": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "title",
       "type": "string"
      }
     ],
@@ -20122,6 +20336,10 @@
      },
      {
       "name": "restoreClosed",
+      "type": "boolean"
+     },
+     {
+      "name": "holdsNothing",
       "type": "boolean"
      },
      {

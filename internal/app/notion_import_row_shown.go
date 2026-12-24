@@ -18,9 +18,11 @@ import (
 const notionImportRowShownKey = "leafen:row-shown"
 
 // stageNotionImportRowAside stages what a row carries beside its values: its
-// presentation (notion_import_presentation.go) and what its computed values show.
+// presentation (notion_import_presentation.go), what a wiki's page sits under
+// (notion_import_wiki_places.go) and what its computed values show.
 func stageNotionImportRowAside(values map[string]notionDatabaseRowValuePlan, databaseID string, row notionProviderObject) {
 	stageNotionImportRowPresentation(values, row)
+	stageNotionImportRowUnder(values, row)
 	shown := map[string]any{}
 	for _, property := range row.Properties {
 		if !notionMigrationShownAsText[notionGraphValueType(property.Type)] {

@@ -80,7 +80,7 @@ func readMCPDataSource(ctx context.Context, app core.App, dataSourceID string) (
 		// A data source's URL is its database's, as Notion's fetch gives it.
 		url := mcpDataSourceURL(txApp, dataSourceID)
 		// dropped read: an address only; unread, the source's own is given
-		if containerID, err := loadDatabaseSQLSourceContainerID(txApp, location); err == nil {
+		if containerID, err := mcpQueriedSourceContainerID(txApp, location); err == nil {
 			url = mcpDatabaseAddress(authority, containerID)
 		}
 		read = mcpReadDataSource{

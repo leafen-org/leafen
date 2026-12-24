@@ -387,6 +387,10 @@ var (
 	AskBeforeActing                                   = askBeforeActing
 	AuthProviderSecondFactor                          = authProviderSecondFactor
 	AcquireAuditRetentionLease                        = acquireAuditRetentionLease
+	AccountOwesPasswordSQL                            = accountOwesPasswordSQL
+	AccountsByConnectionAlone                         = accountsByConnectionAlone
+	LetGoOfConnectionAccounts                         = letGoOfConnectionAccounts
+	NoteCompanyDomainGone                             = noteCompanyDomainGone
 	AcquireNotionAdminTokenLifecycleLock              = acquireNotionAdminTokenLifecycleLock
 	AcquireProductOperationLock                       = acquireProductOperationLock
 	ActivateSCIMListResource                          = activateSCIMListResource
@@ -395,7 +399,7 @@ var (
 	AdmitAccountDeletionBy                            = admitAccountDeletionBy
 	AdmitAccountWorkspaceDeletions                    = admitAccountWorkspaceDeletions
 	AdmitVerifiedEmailInvitations                     = admitVerifiedEmailInvitations
-	ClaimUnprovenAddress                              = claimUnprovenAddress
+	ClaimUnprovenAddress                              = claimAddressForCompany
 	AppendIdentityBits                                = appendIdentityBits
 	AssertNoActiveLegalHoldForPermanentDelete         = assertNoActiveLegalHoldForPermanentDelete
 	AuditAccountEmailChange                           = auditAccountEmailChange
@@ -561,7 +565,7 @@ var (
 	RevokeAllBrowserSessions                          = revokeAllBrowserSessions
 	RevokeAllBrowserSessionsCount                     = revokeAllBrowserSessionsCount
 	RevokeMCPConnectionsInTransaction                 = revokeMCPConnectionsInTransaction
-	RevokeWorkspaceMembershipInTransaction            = revokeWorkspaceMembershipInTransaction
+	RevokeWorkspaceMembershipInTransaction            = takeOutOfWorkspaceInTransaction
 	SCIMListAccessExternalFilterKey                   = scimListAccessExternalFilterKey
 	SCIMOperationMetadata                             = scimOperationMetadata
 	SafeDiagnosticToken                               = safeDiagnosticToken

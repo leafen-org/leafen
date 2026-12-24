@@ -71,7 +71,7 @@ export function useAdministratorAccess(session: Session | null) {
     // command line — and whether the account administers the server at all
     // (lib/serverSettingsEvents.ts); and once the account's own preferences
     // did, which hold the newer version it saw in Updates (updatesSeen.ts).
-    const stopServer = onServerSettingsChanged(readAgain);
+    const stopServer = onServerSettingsChanged(readAgain, true);
     const stopAccount = onAccountPreferencesChanged(readAgain);
     // Read again until the server answers, or a window opened while it was away
     // goes on without the server's settings.

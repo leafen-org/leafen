@@ -1,7 +1,7 @@
 import { i18next } from "@/i18n";
 import { errorField } from "@/lib/errorField";
 import { productRefusalReason } from "@/lib/productErrorPresentation";
-import { undoPartWords, undoPlaceName } from "@/lib/undoSplitWords";
+import { undoPartWords, undoPlaceSaid } from "@/lib/undoSplitWords";
 import type { UndoHoldSplit } from "@/undoHoldApi";
 
 /**
@@ -18,7 +18,7 @@ export function moveRefusalWords(error: unknown, failed: string): string {
   const split = moveLeftSplit(error);
   if (split) {
     return i18next.t(split.copy ? "topBar:splitBand.copyStopped" : "topBar:splitBand.moveStopped",
-      { place: undoPlaceName(i18next.t, split.away), parts: undoPartWords(i18next.t, split.awayParts) });
+      { ...undoPlaceSaid(i18next.t, split.away), parts: undoPartWords(i18next.t, split.awayParts) });
   }
   // One kept on this device and refused as it went at last carries why as its cause (keptChangeWent.ts), in the words the
   // outbox says it with.

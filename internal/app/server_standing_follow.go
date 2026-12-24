@@ -11,15 +11,7 @@ package app
 
 // serverStandingChanged tells every open change socket.
 func serverStandingChanged() {
-	workspacePageListWatches.Range(func(_, watch any) bool {
-		w := watch.(*workspacePageListWatch)
-		w.mu.Lock()
-		for waiter := range w.waiters {
-			waiter.standing = true
-		}
-		w.mu.Unlock()
-		return true
-	})
+	markWaiters(func(waiter *workspacePageListWaiter) { waiter.standing = true })
 }
 
 // notePaused keeps whether this server takes no changes for its pause, and

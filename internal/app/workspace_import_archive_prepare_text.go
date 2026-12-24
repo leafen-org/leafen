@@ -36,6 +36,16 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 		WHERE kind = ? AND sequence > ? ORDER BY sequence LIMIT 1
 	`, workspaceExportItemYgo, state.TextYgoSequence).Scan(&ygoSequence, &encoded)
 	if errors.Is(err, sql.ErrNoRows) {
+		// The templates' bodies get lines of their own
+		// (workspace_import_archive_template_hosts.go).
+		hosted, err := hostWorkspaceImportArchiveTemplates(tx, workspaceImportArchiveIDSalt(job.ID, payload), &state.LeftOut)
+		if err != nil {
+			return err
+		}
+		state.EntityCounts[workspaceExportItemRowPageBlock] += hosted
+		if err := nameWorkspaceImportArchiveDeletedDatabases(tx, workspaceImportArchiveIDSalt(job.ID, payload)); err != nil {
+			return err
+		}
 		if err := validateWorkspaceImportArchiveReferences(tx); err != nil {
 			return workspaceImportAt(err, workspaceExportEntitiesPath+": a reference")
 		}

@@ -17,29 +17,31 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// maxTodoTitle is how long a to-do's words of its own may be, as Slack's.
+// maxTodoTitle is how long a to-do's words of its own may be.
 const maxTodoTitle = 500
 
-// To-dos, as Slack's published to-dos API: todos.create makes one of a
-// message (channel_id and message_ts — titled by the message's words) or of
-// words of one's own (title), with a due time or none; todos.list reads them
-// by status, sorted and a page at a time; todos.update marks one pending,
-// completed or snoozed (put off until a time), moves its due time or changes
-// its own words. todos.remove is the messenger's own, as Slack's client
-// clears to-dos away ("정리") by its own: Slack's API keeps them, done. The
+// maxDayMark is how long the mark a day in a canvas is known by may be.
+const maxDayMark = 40
+
+// To-dos, as the Web API's: todos.create makes one of a message (channel_id and
+// message_ts — titled by the message's words) or of words of one's own (title),
+// with a due time or none; todos.list reads them by status, sorted and a page
+// at a time; todos.update marks one pending, completed or snoozed (put off
+// until a time), moves its due time or changes its own words. todos.remove is
+// the messenger's own, to clear them away: the Web API keeps them, done. The
 // person's other devices hear of each change on the live line.
 func (w *web) registerTodos(api *slackapi.API) {
-	api.Handle("todos.create", changing(w.todosCreate))
-	api.Handle("todos.list", reading(w.todosList))
-	api.Handle("todos.update", changing(w.todosUpdate))
-	api.Handle("todos.remove", changing(w.todosRemove))
+	api.Handle(todosCreateMethod, changing(w.todosCreate))
+	api.Handle(todosListMethod, reading(w.todosList))
+	api.Handle(todosUpdateMethod, changing(w.todosUpdate))
+	api.Handle(todosRemoveMethod, changing(w.todosRemove))
 }
 
 // todoID is a to-do's ID: Td and thirteen letters and digits.
 func todoID() (string, error) { return ids.Named("Td", 13) }
 
-// todoStatus is a to-do's status as Slack's: completed, snoozed while put
-// off, pending.
+// todoStatus is a to-do's status in the Web API's words: completed, snoozed
+// while put off, pending.
 func todoStatus(todo store.Todo, now time.Time) string {
 	switch {
 	case todo.Done:
@@ -50,49 +52,44 @@ func todoStatus(todo store.Todo, now time.Time) string {
 	return "pending"
 }
 
-// todoObject is a to-do as Slack's answers have it — fields that don't apply
-// left out, the permalink where the server's address is known —, and the
-// message's words for its row and whether the message was deleted since
-// (the messenger's own).
-func todoObject(todo store.Todo, origin string, now time.Time) map[string]any {
-	object := map[string]any{"id": todo.ID, "title": todo.Title, "status": todoStatus(todo, now), "date_created": todo.CreatedAt, "source_type": "manual"}
-	if todo.DueAt != 0 {
-		object["date_due"] = todo.DueAt
-	}
-	if todo.CompletedAt != 0 {
-		object["date_completed"] = todo.CompletedAt
-	}
-	if object["status"] == "snoozed" {
-		object["date_snoozed_until"] = todo.SnoozedUntil
+// todoObject is a to-do as the Web API's answers have it — fields that don't
+// apply left out, the permalink where the server's address is known —, and the
+// message's words for its row and whether the message was deleted since (the
+// messenger's own).
+func todoObject(todo store.Todo, origin string, now time.Time) todoWire {
+	object := todoWire{ID: todo.ID, Title: todo.Title, Status: todoStatus(todo, now), DateCreated: todo.CreatedAt, SourceType: "manual",
+		DateDue: todo.DueAt, DateCompleted: todo.CompletedAt}
+	if object.Status == "snoozed" {
+		object.DateSnoozedUntil = todo.SnoozedUntil
 	}
 	if todo.File != "" {
-		object["source_type"], object["file_id"], object["file_type"] = "file", todo.File, todo.FileType
+		object.SourceType, object.FileID, object.FileType = "file", todo.File, &todo.FileType
 	}
-	// A list's item's (its right-click "이에 대한 리마인더 받기"), the messenger's own.
+	// A list's item's (its right-click "이에 대한 리마인더 받기") or a canvas's
+	// day's ("리마인더 추가"), the messenger's own.
 	if todo.Record != "" {
-		object["source_type"], object["record_id"], object["file_title"] = "list_record", todo.Record, todo.FileTitle
+		object.RecordID, object.FileTitle = todo.Record, &todo.FileTitle
+		if todo.FileType != store.CanvasFiletype {
+			object.SourceType = "list_record"
+		}
 	}
 	if todo.ChannelID != "" {
 		ts := store.TS(todo.TS)
-		object["source_type"], object["channel_id"], object["message_ts"] = "message", todo.ChannelID, ts
+		object.SourceType, object.ChannelID, object.MessageTS = "message", todo.ChannelID, ts
 		if origin != "" {
-			object["permalink"] = origin + Prefix + "archives/" + todo.ChannelID + "/p" + strings.ReplaceAll(ts, ".", "")
+			object.Permalink = origin + Prefix + "archives/" + todo.ChannelID + "/p" + strings.ReplaceAll(ts, ".", "")
 		}
-		object["text"] = todo.Text
-		if todo.MessageGone {
-			object["message_deleted"] = true
-		}
+		object.Text = &todo.Text
+		object.MessageDeleted = todo.MessageGone
 		// Who wrote it (the messenger's own): one the reader hid has their
 		// words covered in the to-do's row, as everywhere.
-		if todo.Writer != "" {
-			object["message_user"] = todo.Writer
-		}
+		object.MessageUser = todo.Writer
 	}
 	return object
 }
 
-// dueOf reads a due time in Unix seconds as Slack's checks it; "0" or none is
-// no due time when clearing is allowed.
+// dueOf reads a due time in Unix seconds as the Web API checks it; "0" or none
+// is no due time when clearing is allowed.
 func dueOf(call *slackapi.Call, name string) (time.Time, bool, error) {
 	raw := arg(call, name)
 	if raw == "" {
@@ -128,11 +125,15 @@ func (w *web) todosCreate(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		if channelID != "" {
 			return nil, slackapi.Refuse("invalid_arguments")
 		}
-		// A list's item's (record_id), due when given.
-		if record := arg(call, "record_id"); record != "" {
-			return w.itemTodo(ctx, call, id, record, due)
+		// A list's item's or a canvas's day's (record_id), due when given.
+		record := arg(call, "record_id")
+		if record == "" {
+			return w.fileTodo(ctx, me, call, id)
 		}
-		return w.fileTodo(ctx, me, call, id)
+		if file, err := fileFor(ctx, me, me.user.PK, id); err == nil && file.Filetype == store.CanvasFiletype {
+			return w.dayTodo(ctx, me, call, file.ID, record, title, due)
+		}
+		return w.itemTodo(ctx, call, id, record, due)
 	}
 	var conversation, at int64
 	if channelID != "" {
@@ -206,7 +207,7 @@ func (w *web) todosList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		if by == "date_created" {
 			return todo.CreatedAt
 		}
-		// Those due at no time come last either way, as Slack's list.
+		// Those due at no time come last either way.
 		if todo.DueAt == 0 {
 			if direction == "desc" {
 				return -1 << 62
@@ -243,7 +244,7 @@ func (w *web) todosList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	list, next := []map[string]any{}, ""
+	list, next := []todoWire{}, ""
 	for at := from; at < len(todos); at++ {
 		if len(list) == limit {
 			next = strconv.FormatInt(key(todos[at-1]), 10) + "_" + todos[at-1].ID
@@ -251,7 +252,7 @@ func (w *web) todosList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		}
 		list = append(list, todoObject(todos[at], origin, now))
 	}
-	return slackapi.Result{"todos": list, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(todosListAnswer{Todos: list, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
 // todosUpdate is Slack's todos.update: status pending, completed or snoozed
@@ -335,7 +336,7 @@ func (w *web) todosRemove(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	} else if err != nil {
 		return nil, err
 	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "todo_removed", "todo_id": id})
+	w.live.Send([]string{me.account.UserID}, realtime.Event(slackapi.Fields(todoRemovedEventWire{Type: todoRemovedEvent, TodoID: id})))
 	return slackapi.Result{}, nil
 }
 
@@ -350,8 +351,8 @@ func (w *web) answerTodo(ctx context.Context, me caller, call *slackapi.Call, id
 		return nil, err
 	}
 	object := todoObject(todo, origin, w.now())
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "todo_changed", "todo": object})
-	return slackapi.Result{"todo": object}, nil
+	w.live.Send([]string{me.account.UserID}, realtime.Event(slackapi.Fields(todoChangedEventWire{Type: todoChangedEvent, Todo: object})))
+	return slackapi.Answer(todoAnswer{Todo: object}), nil
 }
 
 // fileTodo makes the caller's to-do of a file they may read, titled by its
@@ -372,6 +373,35 @@ func (w *web) fileTodo(ctx context.Context, me caller, call *slackapi.Call, id s
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
 		made, err = writer.AddFileTodo(made, me.user.PK, title, file.ID, w.now())
 		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return w.answerTodo(ctx, me, call, made)
+}
+
+// dayTodo makes the caller's to-do of a day in a canvas they may read — a
+// reminder set on one —, by the day's own mark in the canvas and titled by the
+// line it stands in, as the screen says it; one they have on it already takes
+// the new time and is open again.
+func (w *web) dayTodo(ctx context.Context, me caller, call *slackapi.Call, canvas, day, title string, due time.Time) (slackapi.Result, error) {
+	title = strings.TrimSpace(title)
+	if len(day) > maxDayMark || title == "" || due.IsZero() {
+		return nil, slackapi.Refuse("invalid_arguments")
+	}
+	if runes := []rune(title); len(runes) > maxTodoTitle {
+		title = string(runes[:maxTodoTitle])
+	}
+	made, err := todoID()
+	if err != nil {
+		return nil, err
+	}
+	err = me.data.Write(ctx, func(writer *store.Writer) error {
+		if made, err = writer.AddItemTodo(made, me.user.PK, title, canvas, day, due, w.now()); err != nil {
+			return err
+		}
+		// Its line may say something else since the last one, whose reminder it takes the place of.
+		return writer.UpdateTodo(made, me.user.PK, &due, &title, w.now())
 	})
 	if err != nil {
 		return nil, err

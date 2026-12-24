@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Bu adres yalnızca bu bilgisayarda açılır: başka kişiler ve başka cihazlar açamaz.",
+  "loopbackServerOnly": "Bu adres yalnızca Leafen'in çalıştığı bilgisayarda açılır: bu cihaz dahil başka kişiler ve cihazlar açamaz.",
+  "homeOnly": "Bu adres yalnızca aynı ağdaki (aynı ofis veya ev Wi-Fi'si) cihazlarda açılır: ağ dışındaki kişiler açamaz.",
+  "unreached": "Bağlantılar {{address}} adresiyle oluşturuluyor, ancak bu adres artık bu sunucuya ulaşmıyor: bir yönetici sunucunun başlangıç adresini (LEAFEN_PUBLIC_URL) değiştirene kadar açılmayacak.",
+  "notOpening": "Bağlantılar {{address}} adresiyle oluşturuluyor, ancak sunucu kontrol ettiğinde Leafen o adreste açılmadı. Bir yönetici adresi düzelttiğinde açılacaklar.",
+  "quick": "Bu geçici bir adrestir: Leafen her yeniden başlatıldığında (bir güncellemeden sonra veya bu bilgisayar ya da Docker yeniden başlatıldığında) ve tünel kapatılıp açıldığında değişir; ardından bu adresi kullanan ajanlar, telefonlar ve bağlantılar çalışmaz. Kalıcı bir adres için Sunucu yönetimi → Dışarıdan erişim bölümünde kendi alan adınızı, kendi Cloudflare tünelinizi veya Tailscale'i kullanın.",
+  "quickAway": "Bu geçici bir adrestir: Leafen her yeniden başlatıldığında (bir güncellemeden sonra ya da Leafen'in çalıştığı bilgisayar veya Docker yeniden başlatıldığında) ve tünel kapatılıp açıldığında değişir; ardından bu adresi kullanan ajanlar, telefonlar ve bağlantılar çalışmaz. Kalıcı bir adres için Sunucu yönetimi → Dışarıdan erişim bölümünde kendi alan adınızı, kendi Cloudflare tünelinizi veya Tailscale'i kullanın.",
+  "turnOn": "Dışarıdan erişimi aç",
+  "fixAddress": "Adresi değiştir",
+  "keepAddress": "Kalıcı bir adres belirle"
+}

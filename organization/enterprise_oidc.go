@@ -27,12 +27,19 @@ func updateOIDCConfiguration(event *core.RequestEvent) error {
 	if !ok {
 		return nil
 	}
-	input := leafen.OIDCConfigurationInput{}
-	if err := event.BindBody(&input); err != nil {
+	// Which settings the request sent is read beside them: what it left out
+	// stays as the login has it (enterprise_oidc_config.go).
+	input, sent := leafen.OIDCConfigurationInput{}, oidcSentFields{}
+	err := leafen.RereadableRequestBody(event)
+	if err == nil {
+		err = errors.Join(event.BindBody(&input), event.BindBody(&sent))
+	}
+	if err != nil {
 		return oidcAPIError(event, ssoRefused(leafen.ErrorCodeOIDCConfigurationInvalid,
 			leafen.RefusalMessage("Check the OIDC settings.", leafen.BodyRefusalReason("OIDC configuration", err))), "configuration-bind")
 	}
-	current, next, err := oidcSettingsToSave(event.App, access, input)
+	request := oidcRequest{input: input, sent: sent}
+	current, next, err := oidcSettingsToSave(event.App, access, request)
 	if err != nil {
 		return oidcAPIError(event, err, "configuration-read")
 	}
@@ -40,7 +47,8 @@ func updateOIDCConfiguration(event *core.RequestEvent) error {
 	// settings, and kept as the provider itself writes it. It answers in its
 	// own time; kept after it is the one connection.
 	leafen.GiveTurnsBack(event.Request)
-	if next.Issuer, err = leafen.OIDCIssuerToSave(event.Request.Context(), current, next.Issuer, next.Enabled, next.ServerNetwork); err != nil {
+	asked := oidcIssuerAsked{typed: next.Issuer}
+	if asked.saved, err = leafen.OIDCIssuerToSave(event.Request.Context(), current, next.Issuer, next.Enabled, next.ServerNetwork); err != nil {
 		code := leafen.ErrorCodeAuthProviderUnavailable
 		if err.Error() == leafen.ErrorCodeAuthProviderResponseInvalid {
 			code = leafen.ErrorCodeAuthProviderResponseInvalid
@@ -50,15 +58,15 @@ func updateOIDCConfiguration(event *core.RequestEvent) error {
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
 	if err := leafen.RehearseBeforeAsking(event, func(txApp core.App) error {
-		_, err := saveOIDCConfiguration(txApp, access, next)
+		_, err := saveOIDCConfiguration(txApp, access, request, asked)
 		return err
 	}); err != nil {
 		return oidcAPIError(event, err, "configuration-write")
 	}
-	if asked, err := leafen.AskBeforeActing(event); asked {
+	if held, err := leafen.AskBeforeActing(event); held {
 		return err
 	}
-	saved, err := saveOIDCConfiguration(event.App, access, next)
+	saved, err := saveOIDCConfiguration(event.App, access, request, asked)
 	if err != nil {
 		return oidcAPIError(event, err, "configuration-write")
 	}

@@ -1,7 +1,7 @@
 {
   "web-clip": {
     "name": "Recortes Web",
-    "description": "Guarda as páginas Web que o seu recortador envia — o MarkSnip ou qualquer ferramenta que publique para um webhook — como páginas na sua própria base de dados Recortes Web.",
+    "description": "Guarda as páginas Web que o seu recortador envia — o MarkSnip ou qualquer ferramenta que envie para um webhook — como páginas na sua própria base de dados Recortes Web.",
     "endpoints": {
       "clip": {
         "name": "Onde os recortadores enviam recortes"
@@ -16,6 +16,17 @@
           "limit": "Quantidade"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Recortes Web",
+      "title": "Título",
+      "uRL": "URL",
+      "excerpt": "Excerto",
+      "byline": "Autoria",
+      "keywords": "Palavras-chave",
+      "note": "Nota",
+      "sentFrom": "Enviado de",
+      "received": "Recebido"
     }
   },
   "document-viewer": {
@@ -40,7 +51,7 @@
         },
         "evernote": {
           "name": "Evernote",
-          "description": "Blocos de notas da respetiva exportação ENEX"
+          "description": "Cadernos a partir da respetiva exportação ENEX"
         },
         "logseq": {
           "name": "Logseq",
@@ -48,7 +59,7 @@
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "A pasta data ou a exportação .sy.zip de um bloco de notas"
+          "description": "A pasta data ou a exportação .sy.zip de um caderno"
         },
         "markdown": {
           "name": "Ferramentas Markdown",
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Aprovações",
-    "description": "Peça aprovação, decida o que aguarda a sua decisão e veja em que ponto está cada pedido.",
+    "description": "Peça aprovação, decida o que aguarda a sua resposta e veja em que ponto está cada pedido.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -110,7 +121,7 @@
           "requestId": "Pedido",
           "title": "Título",
           "approver": "Aprovador",
-          "amount": "Valor",
+          "amount": "Montante",
           "reason": "Motivo",
           "pageId": "Página"
         }
@@ -140,7 +151,7 @@
         }
       },
       "pending": {
-        "name": "O que aguarda por mim",
+        "name": "O que está à minha espera",
         "description": "Pedidos que aguardam decisão da pessoa, 50 de cada vez: indique nextCursor como cursor para os seguintes."
       },
       "overview": {
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Pedir aprovação"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Pedidos de aprovação",
+      "title": "Título",
+      "status": "Estado",
+      "draft": "Rascunho",
+      "waiting": "A aguardar",
+      "approved": "Aprovado",
+      "rejected": "Rejeitado",
+      "requester": "Requerente",
+      "approver": "Aprovador",
+      "amount": "Montante",
+      "reason": "Motivo",
+      "relatedPage": "Página relacionada",
+      "decisionNote": "Nota da decisão",
+      "decided": "Decidido"
     }
   },
   "briefing": {
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "Resumo de hoje",
-        "description": "As suas tarefas em aberto por data de vencimento e as menções não lidas."
+        "description": "As tarefas em aberto da pessoa, por prazo, e as suas menções não lidas."
       }
     }
   },
@@ -199,10 +226,10 @@
     "credentials": {
       "mail": {
         "name": "Conta de correio",
-        "help": "A sua conta no servidor de correio da organização. O nome de utilizador é, muitas vezes, o seu endereço de email.",
+        "help": "A sua conta no servidor de correio da organização. O nome de utilizador é, muitas vezes, o seu endereço de e-mail.",
         "fields": {
           "address": {
-            "name": "Endereço de email"
+            "name": "Endereço de e-mail"
           },
           "user": {
             "name": "Nome de utilizador"
@@ -220,7 +247,7 @@
             "name": "Endereço Gmail"
           },
           "password": {
-            "name": "Palavra-passe da app"
+            "name": "Palavra-passe de aplicação"
           }
         }
       }
@@ -298,6 +325,36 @@
         "table-3": "Mesa 3",
         "table-4": "Mesa 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Perguntas do quiz",
+      "question": "Pergunta",
+      "choice1": "Opção 1",
+      "choice2": "Opção 2",
+      "choice3": "Opção 3",
+      "choice4": "Opção 4",
+      "answer": "Resposta",
+      "theRightChoiceSNumber1": "Número da opção correta (1-4)",
+      "whatOpensWhenYouTypeOn": "O que abre ao escrever «/» numa nova linha?",
+      "search": "Pesquisa",
+      "theBlockMenu": "O menu de blocos",
+      "settings": "Definições",
+      "trash": "Lixo",
+      "howManyDaysAreInA": "Quantos dias tem uma semana?",
+      "5Days": "5 dias",
+      "6Days": "6 dias",
+      "7Days": "7 dias",
+      "8Days": "8 dias",
+      "howManyColorsIsARainbow": "Quantas cores se costuma dizer que tem um arco-íris?",
+      "seven": "Sete",
+      "five": "Cinco",
+      "nine": "Nove",
+      "three": "Três",
+      "quizResults": "Resultados do quiz",
+      "table": "Mesa",
+      "ended": "Terminado",
+      "ranking": "Classificação",
+      "questions": "Perguntas"
     }
   },
   "vault": {
@@ -352,6 +409,61 @@
           "link": "Grupo"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Contas do Cofre",
+      "vaultDevices": "Dispositivos do Cofre",
+      "vaultFolders": "Pastas do Cofre",
+      "vaultSharedVaults": "Cofres partilhados do Cofre",
+      "vaultSharedVaultMembers": "Membros dos cofres partilhados do Cofre",
+      "vaultCollections": "Coleções do Cofre",
+      "vaultItems": "Itens do Cofre",
+      "vaultSettings": "Definições do Cofre",
+      "email": "E-mail",
+      "person": "Pessoa",
+      "status": "Estado",
+      "pending": "pendente",
+      "active": "ativa",
+      "closed": "fechada",
+      "invited": "convite enviado",
+      "accepted": "convite aceite",
+      "confirmed": "confirmado",
+      "revoked": "revogado",
+      "name": "Nome",
+      "hint": "Dica",
+      "key": "Chave",
+      "publicKey": "Chave pública",
+      "privateKey": "Chave privada",
+      "stamp": "Selo",
+      "hash": "Hash",
+      "salt": "Sal",
+      "kdf": "Kdf",
+      "iterations": "Iterações",
+      "memory": "Memória",
+      "parallelism": "Paralelismo",
+      "created": "Criado",
+      "revision": "Revisão",
+      "expires": "Expira",
+      "identifier": "Identificador",
+      "account": "Conta",
+      "type": "Tipo",
+      "refresh": "Atualização",
+      "seen": "Visto",
+      "billingEmail": "E-mail de faturação",
+      "groups": "Grupos",
+      "organization": "Organização",
+      "role": "Função",
+      "source": "Origem",
+      "accessAll": "Acesso a tudo",
+      "collections": "Coleções",
+      "externalId": "ID externo",
+      "kind": "Tipo",
+      "folder": "Pasta",
+      "favorite": "Favorito",
+      "data": "Dados",
+      "deleted": "Eliminado",
+      "places": "Locais",
+      "value": "Valor"
     }
   },
   "webdav": {
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Ler uma nota",
-        "description": "Uma nota tal como foi escrita, com o front matter, as ligações e as etiquetas.",
+        "description": "Uma nota tal como foi escrita, com os metadados, os links e as etiquetas.",
         "inputLabels": {
           "path": "Caminho"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Os meus ficheiros",
+      "sharedFiles": "Ficheiros partilhados"
     }
   }
 }

@@ -1,17 +1,18 @@
-// The box's commands ("/"), as Slack's own: each with what it takes and what
-// it does, and the workflows of the workspace before them. A command the
-// messenger doesn't know is said to be none, its words staying in the box.
+// The box's commands ("/"): each with what it takes and what it does, and the
+// workflows of the workspace before them. A command the messenger doesn't know
+// is said to be none, its words staying in the box.
 import { callMethod } from "./api";
 import type { ConversationObject } from "./conversationsWire.generated";
 import { readEvery } from "./every";
 import type { Conversation } from "./Frame";
 import { keep, keptJSON } from "./kept";
+import { askLeave } from "./LeaveAsk";
 import { runCommand, type Offers } from "./kit/useOffers";
 import { broadcast } from "./liveBus";
 import { nameOrder } from "./nameOrder";
 import { remind, sayAlone } from "./remind";
 import { KEPT } from "./askShare";
-import type { SlashAction } from "./slashActions";
+import { ANYONE, type SlashAction, type SlashMay } from "./slashActions";
 import type { Word, Words } from "./words";
 
 export type Slash = {
@@ -31,16 +32,18 @@ export type Slash = {
   key?: string;
 };
 
-// The messenger's own commands "/" lists by their names, as Slack's does
-// (the rest it lists by what they do, slashActions.ts), and the other names
-// that find them.
+// The messenger's own commands "/" lists by their names (the rest it lists by
+// what they do, slashActions.ts), and the other names that find them.
 const LISTED = ["archive", "collapse", "expand", "me", "open", "remind", "remove", "shrug", "who"];
+// Those of them neither a guest nor a frontline member is offered: they
+// archive no channel and take nobody out of one (guest.ts).
+const MEMBERS_ONLY = ["archive", "remove"];
 const ALSO: Record<string, string[]> = { open: ["join"], remove: ["kick"] };
 
 type Where = {
   t: Words;
   current: Conversation | null;
-  channels: { id: string; name: string }[];
+  channels: { id: string; name: string; isPrivate?: boolean }[];
   open: (id: string) => void;
   openPerson: (id: string) => Promise<string | null>;
   left: () => void;
@@ -106,7 +109,7 @@ export const COMMANDS: Command[] = [
       return why ?? (at.reload(), at.open(id), null);
     },
   },
-  { name: "leave", about: "cmdLeave", run: async (_, at) => (await asked("conversations.leave", { channel: here(at) })) ?? (at.left(), null) },
+  { name: "leave", about: "cmdLeave", run: async (_, at) => (!(await askLeave(here(at))) ? null : ((await asked("conversations.leave", { channel: here(at) })) ?? (at.left(), null))) },
   { name: "me", about: "cmdMe", takes: "cmdMeTakes", run: (rest, at) => (rest.trim() ? asked("chat.meMessage", { channel: here(at), text: rest.trim() }) : "no_text") },
   {
     name: "mute", about: "cmdMute",
@@ -141,7 +144,7 @@ export const COMMANDS: Command[] = [
       const ticket = rest.trim();
       const answer = await callMethod("apps.hosted.authTicket.ask", { ticket });
       if (!answer.ok) return answer.error;
-      broadcast({ type: "cli_sign_in", ticket });
+      broadcast({ type: "cli_sign_in", ticket, org: String(answer.org_name ?? "") });
       return null;
     },
   },
@@ -158,53 +161,91 @@ export const COMMANDS: Command[] = [
   { name: "who", about: "cmdWho", run: (_, at) => (at.details("members"), null) },
 ];
 
-// Those used lately, the newest first: they stand at the top of the list.
+// Those used, by when (the newest last): the most used and the most lately
+// stand first at the top of the list — a line used often this morning above one
+// used once a minute ago, and among those used as often the newest first. Each
+// keeps its last uses; the list, the lines used latest.
 const USED = "slash-used";
-const USED_KEPT = 3;
+const USES_KEPT = 10;
+const USED_KEPT = 25;
+type Uses = Record<string, number[]>;
+function readUses(): Uses {
+  const kept = keptJSON<Uses | string[]>(USED, {});
+  // Kept once as the last three, the newest first.
+  return Array.isArray(kept) ? Object.fromEntries(kept.map((key, at) => [key, [Date.now() - (at + 1) * 1000]])) : kept;
+}
+const HOUR = 3600000;
+const AGES: [number, number][] = [[4 * HOUR, 100], [24 * HOUR, 80], [72 * HOUR, 60], [168 * HOUR, 40], [720 * HOUR, 20], [2160 * HOUR, 10]];
+const worth = (when: number, now: number) => AGES.find(([age]) => now - when < age)?.[1] ?? 0;
 /** Notes a line as used now. */
-export const noteSlash = (key: string) => keep(USED, JSON.stringify([key, ...keptJSON<string[]>(USED, []).filter((one) => one !== key)].slice(0, USED_KEPT)));
+export function noteSlash(key: string) {
+  const uses = readUses();
+  uses[key] = [...(uses[key] ?? []), Date.now()].slice(-USES_KEPT);
+  const kept = Object.entries(uses).sort((a, b) => Math.max(...b[1]) - Math.max(...a[1])).slice(0, USED_KEPT);
+  keep(USED, JSON.stringify(Object.fromEntries(kept)));
+}
+/** The keys used, the most used and the most lately first. */
+function usedOrder(now = Date.now()): string[] {
+  const scored = Object.entries(readUses()).map(([key, when]) => ({ key, score: when.reduce((sum, one) => sum + worth(one, now), 0), last: Math.max(...when) }));
+  return scored.filter((one) => one.score > 0).sort((a, b) => b.score - a.score || b.last - a.last).map((one) => one.key);
+}
 const keyOf = (one: Slash) => one.key ?? one.workflow ?? (one.shortcut ? `${one.shortcut.app_id} ${one.shortcut.callback_id}` : `/${one.name}`);
 
 const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
 
-/** What "/" and some letters list, as Slack's: those used lately, then the
- * workflows and the apps' shortcuts, the messenger's commands Slack lists by
- * name, the apps' commands, then what can be done that is no command — 25
- * lines at most. Letters find a line by a word that begins with them, of its
- * name or of what it does (Korean's anywhere in them); one whose name begins
- * with them comes first, a command written whole before any. */
-export function slashes(t: Words, workflows: Slash[], offers: Offers, typed: string, actions: SlashAction[], language: string): Slash[] {
-  const wanted = typed.toLowerCase();
+/** What "/" and some letters list: those used lately, then the workflows and the apps' shortcuts,
+ * the messenger's commands listed by name, the apps' commands, then what can be done that is no
+ * command — 25 lines at most, none the reader may not do (may). Letters find a line by a word that
+ * begins with them, of its name or of what it does (Korean's anywhere in them); one whose name
+ * begins with them comes first, a command written whole before any. Several words find a line whose
+ * name has each of them; after a command's own name they are what it takes, and nothing is listed. */
+export function slashes(t: Words, workflows: Slash[], offers: Offers, typed: string, actions: SlashAction[], language: string, may: SlashMay = ANYONE): Slash[] {
+  const wanted = typed.toLowerCase().replace(/\s+/g, " ").trimEnd();
+  const parts = wanted.split(" ");
+  const [first] = parts;
+  if (/\s/.test(typed) && (COMMANDS.some((one) => one.name === first) || offers.commands.some((one) => one.command === `/${first}`))) return [];
   const found = (words: string) => {
     const said = words.toLowerCase();
     return !wanted || (HANGUL.test(wanted) ? said.includes(wanted) : said.split(/[^\p{L}\p{N}#@]+/u).some((word) => word.startsWith(wanted)));
   };
   const order = nameOrder(language);
   const appNamed = (id: string) => offers.apps.find((one) => one.id === id)?.name ?? "";
+  const imageOf = (id: string) => offers.apps.find((one) => one.id === id)?.image || undefined;
   const keys = new Map(actions.map((one) => [one.word as string, one.keys]));
+  const listed = (one: Command) => LISTED.includes(one.name) && (!MEMBERS_ONLY.includes(one.name) || (!may.guest && !may.frontline));
   const lines: Slash[] = [
     ...workflows,
-    ...offers.shortcuts.filter((one) => one.type === "global").map((one) => ({ name: one.name, about: appNamed(one.app_id), app: appNamed(one.app_id), shortcut: one })),
-    ...COMMANDS.filter((one) => LISTED.includes(one.name)).map((one) => ({ name: one.name, about: t(one.about), takes: one.takes && t(one.takes) })).sort((a, b) => a.name.localeCompare(b.name)),
-    ...offers.commands.map((one) => ({ name: one.command.slice(1), about: one.description ?? "", takes: one.usage_hint, app: appNamed(one.app_id) })),
+    ...offers.shortcuts.filter((one) => one.type === "global").map((one) => ({ name: one.name, about: one.description ?? "", app: appNamed(one.app_id), image: imageOf(one.app_id), shortcut: one })),
+    ...COMMANDS.filter(listed).map((one) => ({ name: one.name, about: t(one.about), takes: one.takes && t(one.takes) })).sort((a, b) => a.name.localeCompare(b.name)),
+    ...offers.commands.map((one) => ({ name: one.command.slice(1), about: one.description ?? "", takes: one.usage_hint, app: appNamed(one.app_id), image: imageOf(one.app_id) })),
     ...actions.map((one) => ({ name: t(one.word), about: "", action: () => (noteSlash(one.word), one.run()), key: one.word })).sort((a, b) => order(a.name, b.name)),
   ];
-  const used = keptJSON<string[]>(USED, []);
+  const used = usedOrder();
   const command = (one: Slash) => !one.workflow && !one.shortcut && !one.action;
   const rank = (one: Slash) => {
     if (command(one) && one.name === wanted) return -1;
     const at = used.indexOf(keyOf(one));
     return at >= 0 ? at : one.name.toLowerCase().startsWith(wanted) && wanted ? used.length : used.length + 1;
   };
-  return lines.filter((one) => found([one.name, one.about, command(one) ? (ALSO[one.name] ?? []).join(" ") : "", keys.get(one.key ?? "") ?? ""].join(" ")))
+  // Each of several words begins one of the name's, in their order.
+  const named = (name: string) => {
+    let from = 0;
+    const own = name.toLowerCase().split(/[^\p{L}\p{N}#@]+/u);
+    return parts.every((part) => {
+      const at = own.findIndex((word, place) => place >= from && (HANGUL.test(part) ? word.includes(part) : word.startsWith(part)));
+      from = at + 1;
+      return at >= 0;
+    });
+  };
+  const all = (one: Slash) => [one.name, one.about, one.app ?? "", command(one) ? (ALSO[one.name] ?? []).join(" ") : "", keys.get(one.key ?? "") ?? ""].join(" ");
+  return lines.filter((one) => (parts.length > 1 ? !command(one) && named(one.name) : found(all(one))))
     .map((one, at) => ({ one, at, rank: rank(one) })).sort((a, b) => a.rank - b.rank || a.at - b.at).map(({ one }) => one).slice(0, 25);
 }
 
 /** A text that is a command, run: why it couldn't be (null when it was);
- * undefined for words to send as they are. As Slack's, every text that
- * begins with "/" and a word is a command, named by that word whatever its
- * letters (an app's may hold digits); a space before the "/", or after it,
- * sends the words as they are. */
+ * undefined for words to send as they are. Every text that begins with "/" and a word is a command,
+ * named by that word whatever its letters (an app's may hold digits); a space before the "/", or
+ * after it, sends the words as they are. */
 export function runSlash(text: string, at: Where): Promise<string | null> | undefined {
   const found = /^\/(\S+)(?:\s+([\s\S]*))?$/.exec(text.replace(/^​+/, "").trimEnd());
   if (!found) return undefined;
@@ -212,8 +253,16 @@ export function runSlash(text: string, at: Where): Promise<string | null> | unde
   if (command && LISTED.includes(command.name)) noteSlash(`/${command.name}`);
   if (command) return Promise.resolve(command.run(found[2] ?? "", at));
   const theirs = at.offers.commands.find((one) => one.command === `/${found[1]!.toLowerCase()}`);
-  if (theirs) return (noteSlash(theirs.command), runCommand(theirs.command, found[2] ?? "", here(at)));
-  // As Slack's: a word to the one who typed it alone, in the conversation, the words kept in the box.
+  if (theirs) {
+    noteSlash(theirs.command);
+    return runCommand(theirs.command, found[2] ?? "", here(at)).then((why) => {
+      if (why !== "app_not_listening" && why !== "app_did_not_answer") return why;
+      // The app is off or silent: said to the one who typed it alone, the words kept in the box to send again.
+      sayAlone(here(at), at.t("slashAppSilent", { command: theirs.command }));
+      return KEPT;
+    });
+  }
+  // A word to the one who typed it alone, in the conversation, the words kept in the box.
   sayAlone(at.current?.id ?? "", at.t("notACommand", { command: `/${found[1]}` }));
   return Promise.resolve(KEPT);
 }
@@ -222,7 +271,7 @@ export type SlashWhere = Where;
 /** What the box knows of commands: what "/" and some letters list, a
  * workflow of them started, and a text that is a command run. */
 export type SlashBox = {
-  list: (typed: string, language: string) => Slash[];
+  list: (typed: string, language: string, may?: SlashMay) => Slash[];
   start: (workflow: string) => void;
   shortcut: (shortcut: { app_id: string; callback_id: string }) => void;
   run: (text: string) => Promise<string | null> | undefined;

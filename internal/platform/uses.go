@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What an app uses of the server's services, it uses as the person at it:
@@ -39,27 +40,45 @@ func checkUses(uses account.AppAccess) error {
 
 // use is a service an app asks to use, as the screens show it. Here says
 // whether the server has it now: what it hasn't is asked of no one.
-// Says is what the service says letting it means, in the language of who
-// reads it.
+// Says is what the service says letting it means, in Korean or English by who
+// reads it, and SaysMeans the same by its meaning, for a screen that says it
+// in its own language.
 type use struct {
-	Service string         `json:"service"`
-	Title   string         `json:"title"`
-	May     account.AppMay `json:"may"`
-	Here    bool           `json:"here"`
-	Says    string         `json:"says,omitempty"`
+	Service   string         `json:"service"`
+	Title     string         `json:"title"`
+	May       account.AppMay `json:"may"`
+	Here      bool           `json:"here"`
+	Says      string         `json:"says,omitempty"`
+	SaysMeans *meant.Line    `json:"saysMeans,omitempty"`
 	// Why is what the app says of why it uses the service and how, in the
 	// language of who reads it (about.go).
 	Why string `json:"why,omitempty"`
+	// App, for another app's action (app_uses.go), is that app: Service is
+	// then its id and the action, and Title what the action is called. State
+	// says why it doesn't work now, "" where it does, and Final that what it
+	// changes can't be undone.
+	App   *linkedApp `json:"app,omitempty"`
+	State string     `json:"state,omitempty"`
+	Final bool       `json:"final,omitempty"`
 }
 
-// usesOf are the services an app asks to use with why it says it uses each,
-// in the language of who reads them.
+// usesOf are the services an app asks to use, and the other apps' actions,
+// with why it says it uses each, in the language of who reads them.
 func (service *Service) usesOf(ctx context.Context, manifest Manifest, language string) []use {
-	uses := service.uses(ctx, manifest.Uses, language)
-	for index := range uses {
-		uses[index].Why = nameIn(manifest.Why[uses[index].Service], language)
+	uses := append(service.uses(ctx, manifest.Uses.Services, language), service.appUses(ctx, manifest, language)...)
+	for index, each := range uses {
+		if each.App != nil {
+			uses[index].Why = nameIn(manifest.Why[each.App.ID], language)
+			continue
+		}
+		uses[index].Why = nameIn(manifest.Why[each.Service], language)
 	}
 	return uses
+}
+
+// asked is what an app asks a person for now (asking).
+func (service *Service) asked(ctx context.Context, manifest Manifest) account.AppAccess {
+	return asking(append(service.uses(ctx, manifest.Uses.Services, ""), service.appUses(ctx, manifest, "")...))
 }
 
 // uses are the services an app asks to use, the pages first, in the
@@ -79,7 +98,9 @@ func (service *Service) uses(ctx context.Context, asked account.AppAccess, langu
 			listed.Title = name
 		}
 		if here && known.Says != nil && language != "" {
-			listed.Says = known.Says(language, may)
+			if says := known.Says(may); says.Known() {
+				listed.Says, listed.SaysMeans = says.In(language), &says
+			}
 		}
 		uses = append(uses, listed)
 	}
@@ -140,7 +161,7 @@ func (service *Service) allowed(ctx context.Context, app *installed, userID stri
 // workspaces are the pages' workspaces an app reaches as a person, which it
 // is told with each action: the pages' API is asked by workspace.
 func (service *Service) workspaces(ctx context.Context, app *installed, userID string) ([]account.AppWorkspace, error) {
-	if app.manifest.Uses[account.AppPages] == "" || service.checks.Apps.Workspaces == nil {
+	if app.manifest.Uses.Services[account.AppPages] == "" || service.checks.Apps.Workspaces == nil {
 		return nil, nil
 	}
 	return service.checks.Apps.Workspaces(ctx, actorID(app.manifest.ID), userID)
@@ -192,7 +213,7 @@ func (service *Service) allow(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	ctx := request.Context()
-	if asked := asking(service.uses(ctx, app.manifest.Uses, "")); asked.String() != shown.Uses.String() {
+	if asked := service.asked(ctx, app.manifest); asked.String() != shown.Uses.String() {
 		refuse(response, http.StatusConflict, "uses_changed", "What the app asks for changed since this page opened. Read it again.")
 		return
 	}
@@ -206,7 +227,8 @@ func (service *Service) allow(response http.ResponseWriter, request *http.Reques
 
 // disallow takes back what the person let an app do: all of it, or what they
 // let it do in one service (?service=drive) — the drive's "Disconnect from
-// Drive" —, the rest kept. The app asks for it again as they open it.
+// Drive" — or in another app (?service=com.example.stock), the rest kept.
+// The app asks for it again as they open it.
 func (service *Service) disallow(response http.ResponseWriter, request *http.Request) {
 	app, identity, ok := service.allower(response, request)
 	if !ok {
@@ -222,10 +244,15 @@ func (service *Service) disallow(response http.ResponseWriter, request *http.Req
 	}
 	// What waited for their yes goes with it; each would be refused now all the same.
 	_ = service.dropAsks(request.Context(), actorID(app.manifest.ID), identity.UserID)
+	// So does what waited to run as them.
+	if app.data != nil && app.data.keepsLater.Load() {
+		// dropped write: each would find they let it no more as its time comes
+		_ = app.data.endPersonLater(request.Context(), identity.UserID)
+	}
 	answer(response, map[string]any{"ok": true})
 }
 
-// disallowOne takes back what the person let an app do in one service.
+// disallowOne takes back what the person let an app do in one service, or in another app.
 func (service *Service) disallowOne(response http.ResponseWriter, request *http.Request, app *installed, identity account.Identity, one string) {
 	ctx := request.Context()
 	held, err := service.allowed(ctx, app, identity.UserID)
@@ -233,15 +260,15 @@ func (service *Service) disallowOne(response http.ResponseWriter, request *http.
 		refuse(response, http.StatusInternalServerError, "app_unread", "What you let the app do couldn't be read.")
 		return
 	}
-	if _, found := held[one]; !found {
-		answer(response, map[string]any{"ok": true})
-		return
-	}
 	kept := account.AppAccess{}
 	for name, may := range held {
-		if name != one {
+		if name != one && usedApp(name) != one {
 			kept[name] = may
 		}
+	}
+	if len(kept) == len(held) {
+		answer(response, map[string]any{"ok": true})
+		return
 	}
 	if len(kept) == 0 {
 		err = service.checks.Apps.End(ctx, actorID(app.manifest.ID), identity.UserID)

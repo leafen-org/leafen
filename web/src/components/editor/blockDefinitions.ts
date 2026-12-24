@@ -114,7 +114,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "paragraph",
     label: "Text",
-    description: "Just start writing with plain text",
+    description: "Write a regular paragraph of text",
     glyph: "¶",
     group: "Basic",
     keywords: ["text"],
@@ -124,7 +124,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "child_page",
     label: "Page",
-    description: "Embed a sub-page inside this page",
+    description: "Start a new page inside this one",
     glyph: "▣",
     group: "Basic",
     keywords: ["page"],
@@ -133,7 +133,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "link_to_page",
     label: "Link to page",
-    description: "Link to an existing page",
+    description: "Link to a page you already have",
     glyph: "↗",
     group: "Basic",
     keywords: ["page", "link", "ltp"],
@@ -142,7 +142,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "heading_1",
     label: "Heading 1",
-    description: "Big section heading",
+    description: "For the main parts of a page",
     glyph: "H₁",
     group: "Basic",
     keywords: ["h1", "heading"],
@@ -152,7 +152,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "toggle_heading_1",
     label: "Toggle heading 1",
-    description: "Hide content inside a large heading",
+    description: "A level 1 heading that folds what’s under it",
     glyph: "▸H₁",
     group: "Advanced",
     keywords: ["toggle", "heading", "h1", "th1", "expand"],
@@ -162,7 +162,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "heading_2",
     label: "Heading 2",
-    description: "Medium section heading",
+    description: "For sections within a part",
     glyph: "H₂",
     group: "Basic",
     keywords: ["h2", "heading", "two", "sub heading"],
@@ -172,7 +172,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "toggle_heading_2",
     label: "Toggle heading 2",
-    description: "Hide content inside a medium heading",
+    description: "A level 2 heading that folds what’s under it",
     glyph: "▸H₂",
     group: "Advanced",
     keywords: ["toggle", "heading", "h2", "th2", "expand", "two", "sub heading"],
@@ -182,7 +182,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "heading_3",
     label: "Heading 3",
-    description: "Small section heading",
+    description: "For topics within a section",
     glyph: "H₃",
     group: "Basic",
     keywords: ["h3", "heading", "three", "subsub heading"],
@@ -192,7 +192,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "toggle_heading_3",
     label: "Toggle heading 3",
-    description: "Hide content inside a small heading",
+    description: "A level 3 heading that folds what’s under it",
     glyph: "▸H₃",
     group: "Advanced",
     keywords: ["toggle", "heading", "h3", "th3", "expand", "three", "subsub heading"],
@@ -202,7 +202,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "heading_4",
     label: "Heading 4",
-    description: "Smaller section heading",
+    description: "For points within a topic",
     glyph: "H₄",
     group: "Basic",
     keywords: ["h4", "heading", "four", "subsubsub heading"],
@@ -212,7 +212,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "toggle_heading_4",
     label: "Toggle heading 4",
-    description: "Hide content inside a smaller heading",
+    description: "A level 4 heading that folds what’s under it",
     glyph: "▸H₄",
     group: "Advanced",
     keywords: ["toggle", "heading", "h4", "th4", "expand", "four", "subsubsub heading"],
@@ -226,7 +226,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "to_do",
     label: "To-do list",
-    description: "Track tasks with a to-do list",
+    description: "Items you can check off",
     glyph: "☑",
     group: "Basic",
     keywords: ["todo", "checkbox", "check"],
@@ -236,7 +236,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "bulleted_list_item",
     label: "Bulleted list",
-    description: "Create a simple bulleted list",
+    description: "List items in no particular order",
     glyph: "•",
     group: "Basic",
     keywords: ["bullet", "list"],
@@ -246,7 +246,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "numbered_list_item",
     label: "Numbered list",
-    description: "Create a list with numbering",
+    description: "A list that numbers itself",
     glyph: "1.",
     group: "Basic",
     keywords: ["number", "list"],
@@ -256,7 +256,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "toggle",
     label: "Toggle list",
-    description: "Toggles can hide and show content inside",
+    description: "Fold details away until they’re needed",
     glyph: "▸",
     group: "Basic",
     keywords: ["toggle", "collapse", "expand", "details"],
@@ -266,7 +266,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "quote",
     label: "Quote",
-    description: "Capture a quote",
+    description: "Set someone’s words apart",
     glyph: "❝",
     group: "Basic",
     keywords: ["quote"],
@@ -276,7 +276,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "callout",
     label: "Callout",
-    description: "Make writing stand out",
+    description: "Put a note in a colored box",
     glyph: "💡",
     group: "Basic",
     // Not "note": "/note" lists no callout.
@@ -288,7 +288,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "divider",
     label: "Divider",
-    description: "Visually divide blocks",
+    description: "Draw a line between blocks",
     glyph: "—",
     group: "Basic",
     keywords: ["divider", "separator", "line", "hr", "section", "horizontal rule"],
@@ -297,7 +297,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "code",
     label: "Code",
-    description: "Capture a code snippet",
+    description: "Show code with syntax highlighting",
     glyph: "</>",
     group: "Media",
     keywords: ["code"],
@@ -306,7 +306,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "equation",
     label: "Block equation",
-    description: "Display a standalone math equation",
+    description: "Typeset math on a line of its own",
     glyph: "∑",
     group: "Advanced",
     keywords: ["equation", "block equation", "math", "latex", "formula"],
@@ -315,7 +315,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "table_of_contents",
     label: "Table of contents",
-    description: "Show an outline of your page",
+    description: "List this page’s headings as links",
     glyph: "☰",
     group: "Advanced",
     // Not "headings": "/heading" doesn't list it.
@@ -325,7 +325,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "synced_block",
     label: "Synced block",
-    description: "Sync content across pages",
+    description: "Show the same content in several places",
     glyph: "↔",
     group: "Advanced",
     // "/embed" lists it first, "/reuse" nothing.
@@ -335,7 +335,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "button",
     label: "Button",
-    description: "Run custom automations with a click",
+    description: "Run several steps with one click",
     glyph: "▣",
     group: "Advanced",
     // "/duplicate" and "/lica" list it before 복제.
@@ -345,7 +345,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "tab",
     label: "Tabs",
-    description: "Organize content in tabs",
+    description: "Split content into tabs",
     glyph: "▤",
     group: "Advanced",
     // "/toggle" and "/토글" list it, "/sec", "/orga" and "/cont" don't.
@@ -357,7 +357,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "breadcrumb",
     label: "Breadcrumb",
-    description: "Show the current page location",
+    description: "Show which pages this one sits under",
     glyph: "›",
     group: "Advanced",
     keywords: ["breadcrumb"],
@@ -376,7 +376,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     id: "column_list_2",
     type: "column_list",
     label: "2 columns",
-    description: "Create 2 columns of blocks",
+    description: "Lay blocks out in 2 columns",
     glyph: "▥▥",
     group: "Advanced",
     keywords: ["column", "columns", "vertical", "two"],
@@ -387,7 +387,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     id: "column_list_3",
     type: "column_list",
     label: "3 columns",
-    description: "Create 3 columns of blocks",
+    description: "Lay blocks out in 3 columns",
     glyph: "▥▥▥",
     group: "Advanced",
     keywords: ["column", "columns", "three"],
@@ -398,7 +398,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     id: "column_list_4",
     type: "column_list",
     label: "4 columns",
-    description: "Create 4 columns of blocks",
+    description: "Lay blocks out in 4 columns",
     glyph: "▥▥▥▥",
     group: "Advanced",
     keywords: ["column", "columns", "four"],
@@ -409,7 +409,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     id: "column_list_5",
     type: "column_list",
     label: "5 columns",
-    description: "Create 5 columns of blocks",
+    description: "Lay blocks out in 5 columns",
     glyph: "▥▥▥▥▥",
     group: "Advanced",
     keywords: ["column", "columns", "five"],
@@ -420,7 +420,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     id: "code_mermaid",
     type: "code",
     label: "Code - Mermaid",
-    description: "Create a diagram by writing code",
+    description: "Draw a diagram from Mermaid code",
     glyph: "</>",
     group: "Advanced",
     keywords: ["mermaid", "diagram", "flowchart", "code", "graphviz"],
@@ -432,7 +432,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "image",
     label: "Image",
-    description: "Upload or embed with a link",
+    description: "Add a picture from your device or a link",
     glyph: "▧",
     group: "Media",
     // Not "embed": "/embed" doesn't list it.
@@ -442,7 +442,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "video",
     label: "Video",
-    description: "Embed from YouTube, Vimeo…",
+    description: "Play an uploaded video or a YouTube link",
     glyph: "▶",
     group: "Media",
     keywords: ["video", "media"],
@@ -451,7 +451,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "audio",
     label: "Audio",
-    description: "Embed from SoundCloud, Spotify…",
+    description: "Play an uploaded sound file or a Spotify link",
     glyph: "♫",
     group: "Media",
     keywords: ["audio", "sound", "music", "media"],
@@ -460,7 +460,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "bookmark",
     label: "Web bookmark",
-    description: "Save a link as a visual bookmark",
+    description: "Show a link as a card with a preview",
     glyph: "🔖",
     group: "Media",
     keywords: ["bookmark", "link", "web"],
@@ -469,7 +469,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "embed",
     label: "Embed",
-    description: "For PDFs, Google Maps, and more",
+    description: "Show another site’s content on the page",
     glyph: "▣",
     group: "Embed",
     // Not "website": "/website" lists HTML alone.
@@ -483,7 +483,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     id: "embed_html",
     type: "embed",
     label: "HTML",
-    description: "Upload or link an HTML file",
+    description: "Show an HTML file you upload or link to",
     glyph: "▣",
     group: "Embed",
     // "/website", "/web page", "/웹 페이지", "/web pa", "/page", "/age" and
@@ -498,7 +498,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "pdf",
     label: "PDF",
-    description: "Embed a PDF",
+    description: "Read a PDF right on the page",
     glyph: "▤",
     group: "Embed",
     keywords: ["pdf", "embed", "preview"],
@@ -507,7 +507,7 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "file",
     label: "File",
-    description: "Upload or embed with a link",
+    description: "Attach a file from your device or a link",
     glyph: "▭",
     group: "Media",
     keywords: ["file", "upload", "attach"],

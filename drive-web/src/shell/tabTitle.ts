@@ -1,6 +1,6 @@
-// The tab's title, as the original's: the place shown, then the service
-// ("내 드라이브 - 드라이브"). A view that knows its place names it; undefined
-// leaves the title to a view below that knows better (a folder's name).
+// The tab's title: the place shown, then the service ("내 드라이브 -
+// 드라이브"). A view that knows its place names it; undefined leaves the title
+// to a view below that knows better (a folder's name).
 import { useEffect } from "react";
 import { t } from "../i18n";
 

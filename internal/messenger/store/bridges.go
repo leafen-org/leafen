@@ -32,6 +32,21 @@ ALTER TABLE bridge_messages ADD COLUMN from_slack INTEGER NOT NULL DEFAULT 0;
 CREATE UNIQUE INDEX bridges_conversation ON bridges(conversation) WHERE stopped_at IS NULL;
 `
 
+// stepBridgesStand keeps with each bridge why it stopped and how far Slack's
+// channel was heard: 0 for one joined before that was kept, which an
+// administrator has go on once it has stopped. What waits to go to Slack waits
+// by its channel from now on, not by its connection: what a connection made
+// anew left behind is let go, and so is a connection's word of a trouble that
+// was one channel's.
+const stepBridgesStand = `
+ALTER TABLE bridges ADD COLUMN trouble TEXT NOT NULL DEFAULT '';
+ALTER TABLE bridges ADD COLUMN heard_ts INTEGER NOT NULL DEFAULT 0;
+UPDATE slack_links SET trouble = '' WHERE trouble IN ('not_in_channel', 'channel_not_found', 'is_archived', 'unreachable');
+DELETE FROM outbound WHERE target LIKE 'slack:%' AND substr(target, 7) NOT IN (SELECT id FROM slack_links);
+UPDATE outbound SET target = 'slack:' || json_extract(job, '$.bridge')
+	WHERE target LIKE 'slack:%' AND json_valid(job) AND json_extract(job, '$.bridge') IS NOT NULL;
+`
+
 // SlackLink is a workspace's connection to one on Slack.
 type SlackLink struct {
 	ID, Workspace, Team, TeamName, TeamURL string
@@ -100,13 +115,17 @@ type Bridge struct {
 	// Name is the channel's on Slack.
 	Name      string
 	CreatedAt int64
-	// Sent is the time up to which what was said here went to Slack.
-	Sent int64
+	// Sent is the time up to which what was said here went to Slack, and
+	// Heard Slack's time up to which nothing said there is missed here, 0
+	// where that isn't known.
+	Sent, Heard int64
+	// Trouble is why it has stopped, "" while it goes on.
+	Trouble string
 }
 
 // Bridges are those to a Slack workspace that go on.
 func (store *Store) Bridges(ctx context.Context, team string) ([]Bridge, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT id, conversation, slack_team, slack_channel, name, created_at, sent_ts
+	rows, err := store.db.QueryContext(ctx, `SELECT id, conversation, slack_team, slack_channel, name, created_at, sent_ts, heard_ts, trouble
 		FROM bridges WHERE slack_team = ? AND stopped_at IS NULL ORDER BY created_at`, team)
 	if err != nil {
 		return nil, err
@@ -115,7 +134,7 @@ func (store *Store) Bridges(ctx context.Context, team string) ([]Bridge, error) 
 	bridges := []Bridge{}
 	for rows.Next() {
 		one := Bridge{}
-		if err := rows.Scan(&one.ID, &one.Conversation, &one.Team, &one.Channel, &one.Name, &one.CreatedAt, &one.Sent); err != nil {
+		if err := rows.Scan(&one.ID, &one.Conversation, &one.Team, &one.Channel, &one.Name, &one.CreatedAt, &one.Sent, &one.Heard, &one.Trouble); err != nil {
 			return nil, err
 		}
 		bridges = append(bridges, one)
@@ -123,10 +142,21 @@ func (store *Store) Bridges(ctx context.Context, team string) ([]Bridge, error) 
 	return bridges, rows.Err()
 }
 
+// BridgeOn is the bridge of a channel here, ErrNotFound for none that goes on.
+func (store *Store) BridgeOn(ctx context.Context, conversation int64) (Bridge, error) {
+	one := Bridge{Conversation: conversation}
+	err := store.db.QueryRowContext(ctx, `SELECT id, slack_team, slack_channel, name, created_at, sent_ts, heard_ts, trouble FROM bridges WHERE conversation = ? AND stopped_at IS NULL`, conversation).
+		Scan(&one.ID, &one.Team, &one.Channel, &one.Name, &one.CreatedAt, &one.Sent, &one.Heard, &one.Trouble)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return one, err
+}
+
 // AddBridge joins two channels; ErrTaken when either is joined already.
 func (w *Writer) AddBridge(one Bridge, link string, by int64) error {
-	result, err := w.exec(`INSERT INTO bridges (id, conversation, slack_team, slack_channel, name, token_ref, created_by, created_at, sent_ts)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT ts_high FROM conversations WHERE pk = ?2)) ON CONFLICT DO NOTHING`,
+	result, err := w.exec(`INSERT INTO bridges (id, conversation, slack_team, slack_channel, name, token_ref, created_by, created_at, sent_ts, heard_ts)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT ts_high FROM conversations WHERE pk = ?2), ?8 * 1000000) ON CONFLICT DO NOTHING`,
 		one.ID, one.Conversation, one.Team, one.Channel, one.Name, link, by, one.CreatedAt)
 	if err != nil {
 		return err
@@ -135,6 +165,26 @@ func (w *Writer) AddBridge(one Bridge, link string, by int64) error {
 		return err
 	}
 	return ErrTaken
+}
+
+// BridgeTrouble notes why a bridge has stopped, "" as it goes on.
+func (w *Writer) BridgeTrouble(id, why string) error {
+	_, err := w.exec(`UPDATE bridges SET trouble = ? WHERE id = ? AND stopped_at IS NULL`, why, id)
+	return err
+}
+
+// HeardUpTo notes Slack's time up to which nothing said in a bridge's channel
+// there is missed here.
+func (w *Writer) HeardUpTo(bridge string, ts int64) error {
+	_, err := w.exec(`UPDATE bridges SET heard_ts = max(heard_ts, ?) WHERE id = ?`, ts, bridge)
+	return err
+}
+
+// SentAll notes that nothing said in a bridge's channel here so far is to go
+// to Slack.
+func (w *Writer) SentAll(bridge Bridge) error {
+	_, err := w.exec(`UPDATE bridges SET sent_ts = (SELECT ts_high FROM conversations WHERE pk = ?) WHERE id = ?`, bridge.Conversation, bridge.ID)
+	return err
 }
 
 // StopBridge ends one; what came over stays.

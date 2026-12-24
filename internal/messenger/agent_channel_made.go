@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"leafen.org/leafen/internal/messenger/appdoc"
 	"leafen.org/leafen/internal/messenger/richtext"
@@ -21,76 +22,70 @@ type codeChannelAsked struct {
 	app, session, name, from, at string
 	bot, asker                   int64
 	private, privateGiven        bool
+	// The workspace it is made in, where the caller chose one ("" for theirs).
+	place string
+}
+
+// codeChannelMade is a code channel just made: with its title, the message it
+// was asked in and its conversation (none for one made by name), and who asked.
+type codeChannelMade struct {
+	channel, origin store.Channel
+	asked           store.Stored
+	title           string
+	private         bool
+	bot, asker      int64
 }
 
 // makeAgentChannel makes a code channel as the caller — the agent itself, or
-// a person from a message's menu —, with its session open, and answers it
-// with the message it was asked in (none for one made by name).
-func (w *web) makeAgentChannel(ctx context.Context, call *slackapi.Call, me caller, made codeChannelAsked) (store.Channel, store.Stored, error) {
+// a person from a message's menu —, with its session open. The message it was
+// asked in is marked once its people are in it (markMade).
+func (w *web) makeAgentChannel(ctx context.Context, call *slackapi.Call, me caller, made codeChannelAsked) (codeChannelMade, error) {
 	var origin store.Channel
 	var asked store.Stored
 	var err error
-	name, private := made.name, made.private
-	// The session's title: what it was asked, else the name it was given.
-	title := name
+	none := codeChannelMade{}
+	// Its name is its session's title: the one given, else what it was
+	// asked (agent_channel_name.go).
+	title, private := made.name, made.private
 	if (made.from == "") != (made.at == "") {
-		return origin, asked, slackapi.Refuse("invalid_origin_link")
+		return none, slackapi.Refuse("invalid_origin_link")
 	}
 	if made.from != "" {
 		if origin, err = me.data.ConversationByID(ctx, me.user.PK, me.workspace, made.from); err != nil || !readable(me, origin) {
-			return origin, asked, slackapi.Refuse("invalid_origin_link")
+			return none, slackapi.Refuse("invalid_origin_link")
 		}
 		ts, ok := store.ParseTS(made.at)
 		if !ok {
-			return origin, asked, slackapi.Refuse("invalid_origin_link")
+			return none, slackapi.Refuse("invalid_origin_link")
 		}
 		if asked, err = me.data.Message(ctx, origin.PK, ts); err != nil {
-			return origin, asked, slackapi.Refuse("invalid_origin_link")
+			return none, slackapi.Refuse("invalid_origin_link")
 		}
-		if name == "" {
-			// What it says in plain words: a message of text alone is read
-			// as Slack's mrkdwn, so "*slow*" names a session "slow".
-			words := strings.Fields(richtext.Words(asked.Blocks))
-			if len(words) == 0 {
-				words = strings.Fields(richtext.Words(richtext.FromTextBlocks(asked.Text)))
-			}
-			name = nameOfTitle(strings.Join(words[:min(len(words), 6)], " "))
-			title = strings.Join(words, " ")
+		if title == "" {
+			title = askedTitle(asked)
 		}
 		if !made.privateGiven {
 			private = origin.Kind != "public"
 		}
 	}
-	if name == "" {
-		return origin, asked, slackapi.Refuse("name_or_origin_required")
+	if title == "" {
+		return none, slackapi.Refuse("name_or_origin_required")
 	}
-	name = nameOfTitle(name)
-	if runes := []rune(name); len(runes) > 72 {
-		name = string(runes[:72])
+	if utf8.RuneCountInString(title) > codeTitleMost {
+		return none, slackapi.Refuse("invalid_arguments")
 	}
-	free := name
-	for at := 2; at < 100; at++ {
-		taken, err := me.data.NameTakenIn(ctx, me.workspace.Org, free, []string{me.workspace.ID}, 0)
-		if err != nil {
-			return origin, asked, err
-		}
-		if !taken {
-			break
-		}
-		free = fmt.Sprintf("%s-%d", name, at)
-	}
-	answer, err := w.conversationsCreate(ctx, with(call, map[string]any{"name": free, "is_private": private}))
+	answer, err := w.makeConversation(ctx, with(call, map[string]any{"name": codeChannelName(title), "is_private": private, "team_id": made.place}), true, true)
 	if err != nil {
 		var refusal *slackapi.Error
 		if errors.As(err, &refusal) {
-			return origin, asked, err
+			return none, err
 		}
-		return origin, asked, errors.Join(err, slackapi.Refuse("channel_creation_failed"))
+		return none, errors.Join(err, slackapi.Refuse("channel_creation_failed"))
 	}
 	id := answer["channel"].(conversationWire).ID
 	channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, id)
 	if err != nil {
-		return channel, asked, err
+		return none, err
 	}
 	asker := made.asker
 	if asker == 0 {
@@ -101,31 +96,37 @@ func (w *web) makeAgentChannel(ctx context.Context, call *slackapi.Call, me call
 		if err := writer.AddAgentChannel(agent); err != nil {
 			return err
 		}
-		if runes := []rune(title); len(runes) > 200 {
-			title = string(runes[:200])
-		}
 		if _, err := writer.OpenAgentSession(channel.PK, 0, title, asker, w.now().Unix()); err != nil {
 			return err
 		}
 		return writer.SetAgentState(channel.PK, 0, store.AgentState{App: made.app, Bot: made.bot, Status: "active", Looks: "{}"})
 	})
-	if err != nil || made.from == "" {
-		return channel, asked, err
-	}
-	// The message it was made from gets its line and its card.
-	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{made.bot})
-	if bot, ok := people[made.bot]; err == nil && ok {
-		err = w.markOrigin(ctx, me, origin, asked, channel, bot, title, private)
-	}
-	return channel, asked, err
+	return codeChannelMade{channel: channel, origin: origin, asked: asked, title: title, private: private, bot: made.bot, asker: asker}, err
 }
 
-// agentChannelStart is a person's code channel, as Slack's message menu
-// makes one: of an agent they choose that works in code channels, linked
-// to the message it is about, the agent in it, and its first message the
-// person's own calling on the agent with what they ask of it (if anything)
-// — so the agent hears it as it hears a code channel it didn't make
-// (app_mention). The messenger's own, for its screens.
+// markMade gives the message a code channel was made from its line and its
+// card. It is told to that conversation's people as each reads the channel then,
+// so whoever asked is in it before.
+func (w *web) markMade(ctx context.Context, me caller, made codeChannelMade) error {
+	if made.origin.PK == 0 {
+		return nil
+	}
+	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{made.bot, made.asker})
+	if bot, ok := people[made.bot]; err == nil && ok {
+		err = w.markOrigin(ctx, me, made.origin, made.asked, made.channel, bot, people[made.asker], made.title, made.private)
+	}
+	return err
+}
+
+// agentChannelStart is a person's code channel, of an agent they choose that
+// works in code channels: made from a message's menu, linked to that message
+// and as private as its conversation, or by itself — public or private, in the
+// workspace they choose, named as they say. It is named after the message or
+// what they ask of the agent, else for its agent. The agent is in it, and its
+// first message is the person's own calling on the agent with what they ask of
+// it (none where it has neither a message nor an asking) — so the agent hears
+// it as it hears a code channel it didn't make (app_mention). The messenger's
+// own, for its screens.
 func (w *web) agentChannelStart(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -141,19 +142,38 @@ func (w *web) agentChannelStart(ctx context.Context, call *slackapi.Call) (slack
 	if !codeChannelsOn(one.manifest) || !one.bot.Here() {
 		return nil, slackapi.Refuse("feature_disabled")
 	}
-	from, at := arg(call, "origin_channel_id"), arg(call, "origin_message_ts")
-	if from == "" || at == "" {
-		return nil, slackapi.Refuse("invalid_origin_link")
+	wanted := codeChannelAsked{app: one.app.ID, bot: one.bot.PK, asker: me.user.PK, from: arg(call, "origin_channel_id"), at: arg(call, "origin_message_ts"),
+		place: arg(call, "team_id")}
+	// One made from a message goes by its words: its name stands on that
+	// message, before everyone there.
+	if wanted.from == "" {
+		wanted.name = strings.TrimSpace(arg(call, "name"))
 	}
-	channel, _, err := w.makeAgentChannel(ctx, call, me, codeChannelAsked{app: one.app.ID, bot: one.bot.PK, asker: me.user.PK, from: from, at: at})
+	asking := strings.TrimSpace(arg(call, "text")) != "" || arg(call, "files") != ""
+	if _, given := call.Args["is_private"]; given && wanted.from == "" {
+		wanted.private, wanted.privateGiven = flag(call, "is_private"), true
+	}
+	if wanted.name == "" && wanted.from == "" {
+		if wanted.name = askedTitle(store.Stored{Text: arg(call, "text"), Blocks: arg(call, "blocks")}); wanted.name == "" {
+			wanted.name = fmt.Sprintf(originWords[w.writtenFor(ctx, me.account.UserID)].fresh, cmpOr(one.bot.DisplayName, one.bot.RealName))
+		}
+	}
+	made, err := w.makeAgentChannel(ctx, call, me, wanted)
+	if err == nil {
+		err = w.markMade(ctx, me, made)
+	}
 	if err != nil {
 		return nil, err
 	}
-	if _, err := w.addPeople(ctx, me, channel, []store.Person{one.bot}); err != nil {
+	channel, asked := made.channel, made.asked
+	if _, err := w.bringIn(ctx, me, channel, []store.Person{one.bot}, false); err != nil {
 		return nil, errors.Join(err, slackapi.Refuse("invite_failed"))
 	}
+	if wanted.from == "" && !asking {
+		return slackapi.Result{"channel_id": channel.ID}, nil
+	}
 	// The asking goes with the files put in it, as a message with files does.
-	text, blocks := callingOn(one.bot.ID, arg(call, "text"), arg(call, "blocks"))
+	text, blocks := w.firstSaid(ctx, me, wanted.from, asked, one.bot.ID, arg(call, "text"), arg(call, "blocks"))
 	if files := arg(call, "files"); files != "" {
 		_, err = w.filesCompleteUpload(ctx, with(call, map[string]any{"files": files, "channel_id": channel.ID, "initial_comment": text, "blocks": blocks}))
 	} else {
@@ -171,31 +191,57 @@ func codeChannelsOn(manifest appdoc.Manifest) bool {
 	return manifest.Features.CodeChannels != nil && manifest.Features.CodeChannels.Enabled
 }
 
-// callingOn is what a person asks, as text and rich text blocks, with the one
-// it is asked of called on before it.
-func callingOn(user, text, blocks string) (string, string) {
-	said := "<@" + user + ">"
+// firstSaid is what a person begins a code channel with, as text and blocks:
+// the message it was made from, if any — its link and conversation, its words
+// quoted —, the agent called on, and under it what they ask of it.
+func (w *web) firstSaid(ctx context.Context, me caller, origin string, asked store.Stored, agent, text, blocks string) (string, string) {
+	said := "<@" + agent + ">"
 	if strings.TrimSpace(text) != "" {
 		said += " " + text
 	}
-	mention := map[string]any{"type": "user", "user_id": user}
-	var given []map[string]any
-	if json.Unmarshal([]byte(blocks), &given) != nil || len(given) == 0 || given[0]["type"] != "rich_text" {
-		given = []map[string]any{{"type": "rich_text", "elements": richtext.FromText(text)}}
+	whole := []any{}
+	if origin != "" {
+		head := w.originHead(ctx, me.account.UserID, origin, asked.TS)
+		said += "\n\n" + head + "\n" + quotedText(asked.Text)
+		whole = append(whole, map[string]any{"type": "context", "block_id": "agent_channel_origin_context",
+			"elements": []any{map[string]any{"type": "mrkdwn", "text": head, "verbatim": false}}})
+		if quote := quotedBlock(asked); len(quote) > 0 {
+			whole = append(whole, map[string]any{"type": "rich_text", "block_id": "agent_channel_origin_quote", "elements": quote})
+		}
 	}
-	elements, _ := given[0]["elements"].([]any)
-	first := map[string]any{}
-	if len(elements) > 0 {
-		first, _ = elements[0].(map[string]any)
+	whole = append(whole, map[string]any{"type": "rich_text", "block_id": "agent_channel_agent_mention", "elements": []any{
+		map[string]any{"type": "rich_text_section", "elements": []any{map[string]any{"type": "user", "user_id": agent}, map[string]any{"type": "text", "text": " "}}}}})
+	var given []any
+	if json.Unmarshal([]byte(blocks), &given) != nil || len(given) == 0 {
+		given = nil
+		if strings.TrimSpace(text) != "" {
+			given = []any{map[string]any{"type": "rich_text", "elements": richtext.FromText(text)}}
+		}
 	}
-	if inner, ok := first["elements"].([]any); ok && first["type"] == "rich_text_section" && len(inner) > 0 {
-		first["elements"] = append([]any{mention, map[string]any{"type": "text", "text": " "}}, inner...)
-	} else if ok && first["type"] == "rich_text_section" {
-		first["elements"] = []any{mention}
-	} else {
-		elements = append([]any{map[string]any{"type": "rich_text_section", "elements": []any{mention}}}, elements...)
+	written, _ := json.Marshal(append(whole, given...))
+	return said, string(written)
+}
+
+// quotedBlock is a message's rich text as a quote: its lines quoted, a list or
+// a block of code of its as it is.
+func quotedBlock(asked store.Stored) []any {
+	var blocks []map[string]any
+	if json.Unmarshal([]byte(asked.Blocks), &blocks) != nil || len(blocks) == 0 {
+		blocks = nil
+		_ = json.Unmarshal([]byte(richtext.FromTextBlocks(asked.Text)), &blocks)
 	}
-	given[0]["elements"] = elements
-	whole, _ := json.Marshal(given)
-	return said, string(whole)
+	quoted := []any{}
+	for _, block := range blocks {
+		if block["type"] != "rich_text" {
+			continue
+		}
+		elements, _ := block["elements"].([]any)
+		for _, element := range elements {
+			if one, ok := element.(map[string]any); ok && one["type"] == "rich_text_section" {
+				element = map[string]any{"type": "rich_text_quote", "elements": one["elements"]}
+			}
+			quoted = append(quoted, element)
+		}
+	}
+	return quoted
 }

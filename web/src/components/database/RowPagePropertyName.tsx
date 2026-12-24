@@ -6,15 +6,15 @@ import { DragHandleIcon } from "../icons";
 import { PropertyAccessLock } from "./PropertyAccessMarks";
 import { usePropertyDescriptionTip } from "./PropertyDescriptionTip";
 import { PropertyIcon } from "./PropertyIcon";
-import { RollupTargetTypeMark, useRollupTargetTypeTip } from "./RollupTargetWarning";
-import { rollupWarnsOfTargetType } from "./rollupTargetType";
+import { PropertyWarningMark, usePropertyWarningTip } from "./RollupTargetWarning";
+import { propertyWarning } from "./propertyWarnings";
 import rowPageStyles from "./DatabaseRowPage.module.css";
 import nameStyles from "./RowPagePropertyName.module.css";
 
 // A property's name, with its name and description in a tip beside it while
 // the pointer is over it; where the database's properties can change,
-// pressing it opens the property's menu. A rollup whose rolled-up property
-// changed type ends in its ⚠, its tip saying what to do.
+// pressing it opens the property's menu. A rollup with no value to show, for a
+// reason its tip gives, ends in its ⚠ (propertyWarnings.ts).
 export function RowPagePropertyName({ property, open, handle, grip, onOpenMenu, propertiesBySource }: {
   property: GraphProperty;
   open: boolean;
@@ -27,14 +27,14 @@ export function RowPagePropertyName({ property, open, handle, grip, onOpenMenu, 
   propertiesBySource?: Readonly<Record<string, readonly { id: string; type: string; config?: unknown }[] | undefined>>;
 }) {
   const { t } = useTranslation(["rowProperties", "databaseView"]);
-  const warning = useRollupTargetTypeTip(rollupWarnsOfTargetType(property, propertiesBySource));
+  const marked = propertyWarning(property, propertiesBySource), warning = usePropertyWarningTip(marked);
   const { description, handlers, tip } = usePropertyDescriptionTip(property, "left", { nameAlone: true, delay: 500, warning });
   const name = (
     <>
       <span className={rowPageStyles.rowPropertyGlyph} aria-hidden="true"><PropertyIcon property={property} size="regular" /></span>
       <span className={nameStyles.label} data-row-property-label {...ownWords("frame")}>{property.name}</span>
       <span className={nameStyles.marks}>
-        {warning ? <RollupTargetTypeMark place="row" /> : null}
+        <PropertyWarningMark warning={marked} place="row" />
         {property.access?.restricted ? <PropertyAccessLock /> : null}
       </span>
     </>

@@ -8,11 +8,14 @@ import type {
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import { graphRowPropertySpans, graphRowTitleSpans } from "./richTextCellModel";
 import { lookupById, lookupList } from "@/lib/keptLookup";
+import type { RelatedPagesAlone } from "@/lib/relatedPagesAlone";
+import { withPagesAlone } from "@/lib/closedDatabase";
 import { madeBetween, placesById, replaceItems, spliceItems, splicedBefore, workedOutBefore } from "@/lib/rowsReplaced";
 
 export type DatabaseFilterGraph = {
   properties: readonly GraphProperty[];
   rows: readonly GraphRow[];
+  alone?: RelatedPagesAlone;
 };
 
 export interface DatabaseFilterSnapshot {
@@ -176,7 +179,7 @@ export function nativeDatabaseFilterSnapshot({
     currentUserId,
     organizationProfiles: [],
     workspaceMembers: [],
-    ...projection.value,
+    ...withPagesAlone(projection.value, graph.alone),
   };
 }
 

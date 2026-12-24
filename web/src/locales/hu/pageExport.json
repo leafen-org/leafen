@@ -18,26 +18,32 @@
   "includeComments": "Megjegyzések exportálása",
   "pageFormat": "Oldalformátum",
   "scale": "Méretezés (%)",
-  "pdfNote": "Megnyílik egy nyomtatási ablak. A fájlként való mentéshez válassza a Mentés PDF-ként lehetőséget.",
-  "archiveNote": "Az oldal és aloldalai veszteségmentes másolata a fájlokkal együtt, amelyet a Leafen újra importálhat.",
+  "pdfNote": "Megnyílik egy nyomtatási ablak. A fájlként való mentéshez válaszd a Mentés PDF-ként lehetőséget.",
+  "archiveNote": "Az oldal és aloldalai másolata az adatbázisaikkal, megjegyzéseikkel és fájljaikkal együtt, amelyet a Leafen újra importálni tud.",
   "cancel": "Mégse",
   "export": "Exportálás",
+  "exportTogether": "Exportálás együtt",
   "exporting": "Exportálás…",
-  "toldWhenEnded": "A letöltési linket is elküldjük a beérkező üzeneteid közé.",
-  "exported": "Exportálás letöltve",
+  "toldWhenEnded": "A letöltési linket a Beérkezőbe is elküldjük.",
+  "exported": "Export letöltve",
   "printing": "Nyomtatási ablak megnyitva",
   "failed": "Nem sikerült exportálni ezt az oldalt. Próbáld újra.",
   "failure": {
     "changed": "Az exportálás közben megváltozott ez az oldal vagy egy benne lévő fájl. Próbáld újra.",
-    "storage": "A szerver nem tudta beolvasni az oldal egyik fájlját, ezért az nem lett exportálva. Értesítsd a szerver rendszergazdáját.",
+    "storage": "A szerver nem tudta beolvasni az oldal egyik fájlját, ezért az oldal nem lett exportálva. Értesítsd a szerver rendszergazdáját.",
     "busy": "A szerver más feladatokkal volt elfoglalva, ezért az oldal nem lett exportálva. Próbáld újra egy pillanat múlva.",
-    "permission": "Nincs jogosultsága exportálni ezt az oldalt vagy egy benne lévő oldalt.",
+    "tooLarge": "Egy oldal itt több szöveget tartalmaz, mint amennyit ez a szerver egyszerre kezel, ezért nem sikerült exportálni. Adj a szervernek több memóriát, vagy oszd fel az oldalt, majd próbáld újra.",
+    "permission": "Nincs hozzáférésed az oldal vagy egy benne lévő oldal exportálásához.",
     "save": "A fájl elkészült, de a böngésző nem tudta menteni. Ellenőrizd a szabad tárhelyet, és próbáld újra.",
     "saveApp": "A fájl elkészült, de ezen az eszközön nem sikerült menteni. Ellenőrizd a szabad tárhelyet, és próbáld újra.",
-    "reference": "Hibahivatkozás: {{reference}}"
+    "reference": "Hibaazonosító: {{reference}}"
   },
-  "linkOutside": "Az oldalon található csatolt adatbázis vagy kapcsolat az oldalon kívüli adatbázisra mutat, ezért ez az oldal önmagában nem exportálható Leafen-archívumként. Ha a forrásával együtt szeretné exportálni, használja a Munkaterület archívumának exportálása lehetőséget.",
-  "turnedOff": "Az exportálást a szervezeted vagy az oldal csapattere kikapcsolta. Ha szükséged van rá, fordulj egy munkaterület-adminisztrátorhoz.",
+  "linkOutside": "Az oldalon található kapcsolt adatbázis vagy kapcsolat az oldalon kívüli adatbázisra mutat, ezért ez az oldal önmagában nem exportálható Leafen-archívumként. A munkaterület tulajdonosa a forrásával együtt, a teljes munkaterülettel exportálhatja itt: Beállítások → Általános → Exportálás.",
+  "outside_one": "Ez az oldal olyan adatbázist használ, amely nincs rajta: {{names}}. A Leafen-archívumnak ezt is tartalmaznia kell, ezért az az oldal is bekerül, amelyen az adatbázis van, mindennel együtt, ami rajta van.",
+  "outside_other": "Ez az oldal olyan adatbázisokat használ, amelyek nincsenek rajta: {{names}}. A Leafen-archívumnak ezeket is tartalmaznia kell, ezért azok az oldalak is bekerülnek, amelyeken az adatbázisok vannak, mindennel együtt, ami rajtuk van.",
+  "outsideMore_one": "{{count}} további",
+  "outsideMore_other": "{{count}} további",
+  "turnedOff": "Az exportálást a szervezeted vagy az oldal csapattere kikapcsolta. Ha szükséged van rá, fordulj egy munkaterületi rendszergazdához.",
   "includeDatabases": "Adatbázisnézetek",
   "databaseView": {
     "current": "Jelenlegi nézet",
@@ -50,5 +56,5 @@
     "Legal": "Legal",
     "Tabloid": "Tabloid"
   },
-  "offline": "Az exportálás akkor érhető el, ha újra csatlakozik a szerverhez."
+  "offline": "Akkor tudsz exportálni, ha újra csatlakoztál a szerverhez."
 }

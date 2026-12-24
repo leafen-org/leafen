@@ -1,0 +1,12 @@
+{
+  "title": "Hesabın qoşulması",
+  "body": "{service} hesabınızı {name} adlı şəxsin Leafen-inə qoşun",
+  "app": "Bu hesabdan {app} tətbiqi istifadə edəcək.",
+  "help": "“Qoş” düyməsini yalnız o halda basın ki, bunu özünüz başlatmısınız. Ad sizin adınız deyilsə, “Ləğv et” düyməsini basın.",
+  "connect": "Qoş",
+  "cancel": "Ləğv et",
+  "trialTitle": "Giriş sınağı",
+  "trialBody": "{service} xidmətinin sizin haqqınızda bildirdiklərini {name} adlı şəxsə göstərin",
+  "trialHelp": "“Göstər” düyməsini yalnız o halda basın ki, bu girişi özünüz sınayırsınız. Ad sizin adınız deyilsə, “Ləğv et” düyməsini basın.",
+  "trialConnect": "Göstər"
+}

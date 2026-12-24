@@ -84,8 +84,27 @@ func internalConnectionRefusalWords(stage string) string {
 	return "Check the connection request."
 }
 
+// internalConnectionRefused is a refusal of one of a connection's requests
+// with its cause named, which its screens say in the reader's language (the
+// answer's cause).
+type internalConnectionRefused struct {
+	kind  error
+	cause string
+}
+
+func (refused internalConnectionRefused) Error() string { return refused.kind.Error() }
+func (refused internalConnectionRefused) Unwrap() error { return refused.kind }
+
+func refuseConnection(cause, format string, args ...any) error {
+	return refuse(internalConnectionRefused{kind: errInternalConnectionInvalid, cause: cause}, format, args...)
+}
+
 func internalConnectionError(event *core.RequestEvent, err error, stage string) error {
 	status, code, message := http.StatusInternalServerError, errorCodeInternalConnectionFailed, "Couldn't complete the connection request."
+	var refused internalConnectionRefused
+	if errors.As(err, &refused) {
+		apiErrorBecause(event, "", refused.cause)
+	}
 	var policyDenial userKeyPolicyError
 	switch {
 	case errors.As(err, &policyDenial):
@@ -95,7 +114,7 @@ func internalConnectionError(event *core.RequestEvent, err error, stage string) 
 	case errors.Is(err, errInternalConnectionNotFound), isPermissionDenied(err):
 		status, code, message = http.StatusNotFound, errorCodeInternalConnectionNotFound, "Connection not found."
 	case errors.Is(err, errInternalConnectionLimit):
-		status, code, message = http.StatusConflict, errorCodeInternalConnectionLimit, "Delete a connection you no longer use before making another."
+		status, code, message = http.StatusConflict, errorCodeInternalConnectionLimit, "There is no room for another: "+refusalReason(err)+"."
 	case errors.Is(err, errPersonalAccessTokenOwners):
 		status, code, message = http.StatusForbidden, errorCodePersonalAccessTokenOwners, "Only the workspace's owners can make connections."
 	}

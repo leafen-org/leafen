@@ -1,18 +1,19 @@
 // The split view's pane (splitView.ts), in the thread's place beside what is
 // open: a canvas or a list as its own ⋮ opened it, or a conversation of its
 // own — read, written in, marked read as it is seen and kept current by the
-// live line apart from the open one, as Slack's — with its thread in its
-// place, a way back to it at the thread's head, or a thread alone.
+// live line apart from the open one — with its thread in its place, a way back
+// to it at the thread's head, or a thread alone.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { act } from "./act";
 import { focusBox } from "./focusPlaces";
-import { callMethod, failure } from "./api";
 import { leaveConversation, starConversation } from "./channelDrawn";
 import { ConversationView } from "./ConversationView";
 import { applyLive, type EventScope } from "./events";
 import type { Conversation, FrameProps, ShownMessage, View } from "./Frame";
+import { inviteesGone } from "./invitees";
 import { useAppPlace } from "./kit/AppHome";
+import { askLeave } from "./LeaveAsk";
 import { broadcast, useLive } from "./liveBus";
 import type { MessageActions } from "./Message";
 import type { Change } from "./messageActions";
@@ -25,10 +26,12 @@ import { ThreadPane } from "./ThreadPane";
 import type { useGivenFiles } from "./useGivenFiles";
 import { useHistory } from "./useHistory";
 import { useMarks } from "./useMarks";
+import { useWhoIsIn } from "./useMembers";
 import { useMessageChange } from "./useMessageChange";
 import type { useReading } from "./useReading";
+import { SAID, unheard } from "./unheard";
 import { useReadStart } from "./useReadStart";
-import { noteSent } from "./Unsend";
+import { noteSending } from "./lastSent";
 import { useThreadOpen } from "./useThreadOpen";
 import "./splitPane.css";
 
@@ -37,6 +40,8 @@ import "./splitPane.css";
  * how far each is read, and what a message's buttons do there. */
 export type SplitTools = {
   view: SplitView;
+  // What a thread alone in the pane was opened from.
+  back?: () => void;
   close: () => void;
   thread: (ts: string) => void;
   placeOf: (id: string) => Conversation | null;
@@ -45,7 +50,7 @@ export type SplitTools = {
   shown: (raw: RawMessage) => ShownMessage;
   reading: ReturnType<typeof useReading>;
   actionsIn: (place: Conversation, change: Change, more: { openThread: (ts: string) => void; putBack: (message: ShownMessage) => void }) => MessageActions;
-  steady: { todoAt: unknown; drafts: Record<string, unknown> };
+  steady: { todoAt: unknown; drafts: Record<string, unknown>; scheduled: unknown };
   given: ReturnType<typeof useGivenFiles>["pane"];
 };
 
@@ -77,6 +82,7 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
     ...props.place, members: raw?.num_members ?? props.place.members, member: raw ? Boolean(raw.is_member) : props.place.member !== false,
     topic: raw?.topic?.value, archived: raw?.is_archived, frozen: raw?.is_frozen,
   };
+  const inside = useWhoIsIn(current);
   const currentRef = useRef<Conversation | null>(current);
   currentRef.current = current;
   const openID = useCallback(() => id, [id]);
@@ -95,7 +101,6 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
     if (at) void history.around(id, at).then((found) => found && setJump({ ts: at, n: Date.now() }));
     else void readStart.open(id);
     void marks.loadPins(id);
-    void marks.loadScheduled(id);
   }, [id, alone, at]);
   const openThread = useThreadOpen({
     currentRef, threadRef, setThread, shown: tools.shown,
@@ -116,9 +121,9 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
     sections: none, activity: none, prefs: none, historyChanged: (channel) => void history.changed(channel), loadPins: marks.loadPins, loadSaved: async () => undefined,
   };
   useLive((event) => {
-    if (event.type === "hello") return void (alone || history.catchUp());
+    if (event.type === "hello") return void (!alone && unheard(event, SAID) && history.catchUp());
     const item = event.item as { channel?: string } | undefined;
-    if (event.channel === id || item?.channel === id || event.type === "file_deleted") applyLive(event, scope);
+    if (event.channel === id || item?.channel === id || event.type === "file_deleted" || inviteesGone(event)) applyLive(event, scope);
   });
 
   const outgoing = useOutgoing(props.me);
@@ -137,7 +142,7 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
   }, [thread, outgoing.waiting]);
 
   const close = tools.close;
-  const actions = useSteadyActions(tools.actionsIn(current, change, { openThread: (ts) => (tools.thread(ts), focusBox("split")), putBack }), tools.steady.todoAt, tools.steady.drafts);
+  const actions = useSteadyActions(tools.actionsIn(current, change, { openThread: (ts) => (tools.thread(ts), focusBox("split")), putBack }), tools.steady.todoAt, tools.steady.drafts, tools.steady.scheduled);
   const pane: FrameProps = {
     ...props,
     current,
@@ -147,7 +152,6 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
     view: tab,
     onView: setTab,
     pinned: marks.pinned,
-    scheduled: marks.scheduledHere,
     editingScheduled: undefined,
     // "/" runs its commands here: leaving closes the pane, details open beside.
     slash: props.slash?.in?.(current, {
@@ -158,8 +162,8 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
     split: undefined,
     shortcuts: undefined,
     page: undefined,
-    memberIDs: [],
-    outsiders: [],
+    memberIDs: inside,
+    outsiders: current.kind === "channel" && current.member === false ? inside : [],
     start: history.start,
     readFailure: history.failure,
     onOlder: history.loadOlder,
@@ -167,32 +171,29 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
     onNewer: history.loadNewer,
     jump,
     newLine: readStart.lineIn(id),
+    openedAt: readStart.openedAt(id),
     onLineSeen: () => readStart.lineSeen(id),
     onSeen: (ts) => !readStart.holds(id) && tools.reading.seen(id, ts),
     onSeenThread: (parent, ts) => tools.reading.seenThread(id, parent, ts),
     onRetryThread: () => thread && void openThread(thread.parent.ts),
     onCloseView: close,
     onCloseThread: close,
-    onSend: async (text, blocks) =>
-      whyNotSent(await outgoing.send({ channel: id }, text, blocks, (answer) => {
-        // ⌘Z in its empty box unsends it, as in the open conversation's.
-        noteSent({ channel: id, ts: answer.ts, text, blocks, at: Date.now(), name: props.me?.name ?? "" });
-        posted({}, answer.message);
-      })),
+    onSend: async (text, blocks) => {
+      // ⌘Z in its empty box unsends it from the press on, as in the open conversation's.
+      const unsendable = noteSending({ channel: id, text, blocks, at: Date.now() });
+      const told = await outgoing.send({ channel: id }, text, blocks, (answer) => (unsendable(answer.ts), posted({}, answer.message)));
+      if (!told.ok) unsendable(null);
+      return whyNotSent(told);
+    },
     onReply: async (text, also, blocks) => {
       const parent = threadRef.current?.parent;
       if (!parent) return "channel_not_found";
       const to = { channel: id, thread: parent.ts, broadcast: also };
       return whyNotSent(await outgoing.send(to, text, blocks, (answer) => posted(to, answer.message)));
     },
-    onSchedule: async (text, at, blocks) => {
-      const answer = await callMethod("chat.scheduleMessage", { channel: id, text, ...(blocks ? { blocks } : {}), post_at: String(Math.floor(at.getTime() / 1000)) });
-      void marks.loadScheduled(id);
-      return failure(answer);
-    },
     onUndoSend: props.onUndoSend && (() => props.onUndoSend?.(id)),
     onStar: (add) => void starConversation(id, add),
-    onLeave: () => (close(), void leaveConversation(id)),
+    onLeave: () => void askLeave(id).then((yes) => yes && (close(), void leaveConversation(id, true))),
     onJoin: () => void act("conversations.join", { channel: id }),
     onDetails: (detail) => broadcast({ type: "open_details", conversation: current, tab: detail }),
     onNameGroup: () => broadcast({ type: "name_group", conversation: current }),
@@ -200,7 +201,7 @@ function SplitConversation(props: FrameProps & { tools: SplitTools; place: Conve
   };
   const app = useAppPlace(current.kind === "dm" && current.person.bot ? current.person.id : "");
   if (shownThread && (alone || wanted))
-    return <ThreadPane {...pane} current={current} inSplit edge={props.edge} onBack={alone ? undefined : () => tools.thread("")} />;
+    return <ThreadPane {...pane} current={current} inSplit edge={props.edge} onBack={alone ? tools.back && (() => (close(), tools.back?.())) : () => tools.thread("")} />;
   if (alone) return <aside className="m-thread m-split-pane" aria-busy="true" />;
   return (
     <aside className="m-thread m-split-pane m-split-conversation" aria-label={t("openInSplit")}>

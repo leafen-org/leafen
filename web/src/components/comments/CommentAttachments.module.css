@@ -193,7 +193,7 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--icon-primary);
 }
 .chipText {
@@ -448,7 +448,7 @@
   padding: 0;
   border: 0;
   border-radius: 12px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--icon-secondary);
   cursor: pointer;
 }
@@ -457,4 +457,12 @@
 }
 .sliderEdge[data-side="after"] .sliderArrow {
   inset-inline-end: 4px;
+}
+
+/* A line across the menu, over what is put away last. */
+.menuRule {
+  flex: none;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border-subtle);
 }

@@ -48,19 +48,22 @@ func (service *Service) runWaiting(ctx context.Context) {
 	for _, app := range apps {
 		end, begun := service.batches.Begin(app)
 		if !begun {
+			service.pressBatch(ctx, app)
 			continue
 		}
 		go func() {
 			defer end()
+			defer service.caughtUp(ctx, app)
 			guarded("a batch of scheduled runs", func() { service.runBatch(ctx, app) })
 		}()
 	}
 }
 
-// runBatch runs what waits of an app, as many side by side as the app has
-// places for its calls, and returns once it is done.
+// runBatch runs what waits of an app, as many side by side as an app may have
+// under way where the server has room (later_line.go; elsewhere the second
+// waits its turn there), and returns once it is done.
 func (service *Service) runBatch(ctx context.Context, app string) {
-	places := make(chan struct{}, maxAppCalls)
+	places := make(chan struct{}, maxAppSecond)
 	for _, each := range service.inTurn(ctx, service.waitingRuns(ctx, app)) {
 		places <- struct{}{}
 		done, started := service.running()
@@ -74,8 +77,37 @@ func (service *Service) runBatch(ctx context.Context, app string) {
 			service.runOne(ctx, each)
 		}()
 	}
-	for range maxAppCalls {
+	for range maxAppSecond {
 		places <- struct{}{}
+	}
+}
+
+// pressBatch has an app whose batch under way falls behind go on at two places
+// (press), till it has caught up (caughtUp): some of its set times came due
+// since the runs that wait of it did.
+func (service *Service) pressBatch(ctx context.Context, app string) {
+	behind := false
+	// dropped read: unread, it goes on at the pace it has till the next look
+	if service.records().QueryRowContext(ctx, `SELECT coalesce(min(due_at) < max(due_at), 0) FROM schedule_runs WHERE state = 'waiting' AND app_id = ?`, app).Scan(&behind) == nil && behind {
+		service.pressed(app, true)
+	}
+}
+
+// caughtUp has an app that fell behind go on at that pace until nothing of
+// its set times waits any more: what came due during a batch that was late is
+// late itself as the next begins.
+func (service *Service) caughtUp(ctx context.Context, app string) {
+	waits := true
+	// dropped read: unread, it goes on at the pace it has till the next batch ends
+	if service.records().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM schedule_runs WHERE state = 'waiting' AND app_id = ?)`, app).Scan(&waits) == nil && !waits {
+		service.pressed(app, false)
+	}
+}
+
+// pressed tells the line of an app named as its runs are (actorID).
+func (service *Service) pressed(app string, behind bool) {
+	if installed, held := service.appByActor(app); held {
+		service.line.press(installed.manifest.ID, behind)
 	}
 }
 
@@ -112,7 +144,7 @@ func (service *Service) runOne(ctx context.Context, each waitingRun) {
 	db := service.records()
 	settle := func(state, why string) {
 		_, _ = db.ExecContext(ctx, `UPDATE schedule_runs SET state = ?, error = ?, ended_at = ? WHERE app_id = ? AND schedule = ? AND user_id = ? AND due_at = ?`,
-			state, why, stamp(time.Now()), each.app, each.schedule, each.user, each.due)
+			state, why, stamp(appNow()), each.app, each.schedule, each.user, each.due)
 	}
 	// A run that panics fails alone, saying where its panic was logged (guard.go).
 	defer func() {
@@ -132,7 +164,12 @@ func (service *Service) runOne(ctx context.Context, each waitingRun) {
 		return
 	}
 	person, clock := account.Identity{}, time.Local
-	var stands func(context.Context, *installed) error
+	// It is under way once it has its place, no sooner: one the server stopped
+	// on while it waited for it did nothing, and goes when the server is back.
+	stands := func(context.Context, *installed) error {
+		settle("running", "")
+		return nil
+	}
 	if each.user != "" {
 		may := false
 		if person, may = service.scheduledAs(ctx, app, each.schedule, each.user); !may {
@@ -144,15 +181,20 @@ func (service *Service) runOne(ctx context.Context, each waitingRun) {
 			if _, may := service.scheduledAs(ctx, app, each.schedule, each.user); !may {
 				return errPersonMayNot
 			}
+			settle("running", "")
 			return nil
 		}
 	}
-	settle("running", "")
 	told := map[string]any{"schedule": map[string]string{"key": each.schedule, "due": due.In(clock).Format(time.RFC3339)}}
-	_, err = service.perform(ctx, performance{app: app, person: person, action: app.manifest.Schedules[at].Action, told: told, stands: stands})
+	_, err = service.perform(ctx, performance{app: app, person: person, action: app.manifest.Schedules[at].Action, by: bySchedule, told: told, stands: stands, line: scheduleRun})
 	// What it waited for came too late: the app was stopped, or the person took back what they let it do.
 	if stopped := (appPaused{}); errors.As(err, &stopped) || errors.Is(err, errPersonMayNot) {
 		settle("skipped", err.Error())
+		return
+	}
+	// It was made for the version before: made again for this one.
+	if errors.Is(err, errOtherVersion) {
+		service.runOne(ctx, each)
 		return
 	}
 	// Nothing ran: it waits for the next batch, however often it finds the app
@@ -184,7 +226,7 @@ func (service *Service) inTurn(ctx context.Context, waiting []waitingRun) []wait
 	for _, each := range waiting {
 		if each.due != latest[key(each)] {
 			_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'skipped', error = 'a later run of it took its place', ended_at = ?
-				WHERE app_id = ? AND schedule = ? AND user_id = ? AND due_at = ?`, stamp(time.Now()), each.app, each.schedule, each.user, each.due)
+				WHERE app_id = ? AND schedule = ? AND user_id = ? AND due_at = ?`, stamp(appNow()), each.app, each.schedule, each.user, each.due)
 			continue
 		}
 		ordered = append(ordered, each)
@@ -196,7 +238,9 @@ func (service *Service) inTurn(ctx context.Context, waiting []waitingRun) []wait
 }
 
 // scheduledAs is a person a schedule's run goes as: who may use the app, let
-// it all it asks to do as them, and didn't turn the schedule off.
+// it all it asks to do as them in the server's services, and didn't turn the
+// schedule off. Another app it asks for, which may come and go as the
+// administrator installs it, holds no run back: a call of it is refused alone.
 func (service *Service) scheduledAs(ctx context.Context, app *installed, key, userID string) (account.Identity, bool) {
 	if service.scheduleOff(ctx, app, key, userID) {
 		return account.Identity{}, false
@@ -207,7 +251,7 @@ func (service *Service) scheduledAs(ctx context.Context, app *installed, key, us
 		}
 	}
 	held, err := service.allowed(ctx, app, userID)
-	if err != nil || !held.Covers(asking(service.uses(ctx, app.manifest.Uses, ""))) || !service.mayUse(ctx, app, userID) || service.checks.Accounts == nil {
+	if err != nil || !held.Covers(asking(service.uses(ctx, app.manifest.Uses.Services, ""))) || !service.mayUse(ctx, app, userID) || service.checks.Accounts == nil {
 		return account.Identity{}, false
 	}
 	found, err := service.checks.Accounts(ctx, account.AccountsWanted{IDs: []string{userID}, Most: 1})

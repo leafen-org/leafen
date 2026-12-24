@@ -1,14 +1,14 @@
-// Music for the one person in a huddle, as Slack's: after a while alone
-// (환경설정 › 오디오 및 비디오 "허들에 혼자 있을 때..."), a tune at the top of
-// the window — its name to pick another or none, and a button to turn it
-// off for this huddle. Someone coming stops it.
+// Music for the one person in a huddle: after a while alone (환경설정 › 오디오
+// 및 비디오 "허들에 혼자 있을 때..."), a tune at the top of the window — its
+// name to pick another or none, and a button to turn it off for this huddle.
+// Someone coming stops it.
 import { useEffect, useRef, useState } from "react";
 
 import * as I from "../icons";
 import { setMyPref, useMyPref } from "../myPrefs";
 import { Under } from "../Under";
 import type { Word, Words } from "../words";
-import { picks } from "./call";
+import { picks } from "./picks";
 import { isTune, Music, TUNES, type Tune } from "./music";
 import "./music.css";
 

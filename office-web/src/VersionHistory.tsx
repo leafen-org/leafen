@@ -1,20 +1,21 @@
-// An editor's version history, the original's for an Office file it edits:
-// over the editor's page, the version chosen drawn to read on the left under
-// its name or time, with Restore this version beside it, and on the right
-// the file's versions (VersionList), each with a menu to restore it, name it
-// or make a copy of it. Restoring makes the version the file's newest, under
-// the editor's lock (onRestore); the versions before stay. A version is read
-// as the editor reads a file it doesn't edit (read.ts), and only what it
-// holds apart from the one read before it comes over the network (versions.ts).
+// An editor's version history: over the editor's page, the version chosen drawn
+// to read on the left under its name or time, with Restore this version beside
+// it, and on the right the file's versions (VersionList), each with a menu to
+// restore it, name it or make a copy of it. Restoring makes the version the
+// file's newest, under the editor's lock (onRestore); the versions before stay.
+// A version is read as the editor reads a file it doesn't edit (read.ts), and
+// only what it holds apart from the one read before it comes over the network
+// (versions.ts).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, CaretDownIcon, CaretUpIcon, KeyboardIcon, PrintIcon } from "@leafen/shared-web/icons";
+import { hangulHeld } from "@leafen/shared-web/hangulShut";
 import type { HomeKind } from "./kinds";
 import { CopyVersion } from "./CopyVersion";
 import { readInLight, readPages } from "./read";
 import { printSlides } from "./printSlides";
 import { t } from "./i18n";
 import { Menu, type MenuItem } from "./Menu";
-import { keptView } from "./menus/viewKept";
+import { besideShown } from "./menus/besidePage";
 import { OutlinePane } from "./OutlinePane";
 import "./version-pages.css";
 import { placeRead, sideOf } from "./pagePlace";
@@ -23,6 +24,7 @@ import { colourOf, VersionList } from "./VersionList";
 import { allVersions, nameVersion, versionBefore, versionReader, whenOf, type Version } from "./versions";
 import type { Content } from "./wopi";
 import { saidOf } from "./refusals";
+import { WaitingOver } from "./Waiting";
 
 /** How the version is drawn: in the Office Editor's light view (docx, xlsx, pptx), or by rhwp. */
 export type Reading = { kind: "docx" | "xlsx" | "pptx" | "hwp"; base: string };
@@ -30,7 +32,7 @@ export type Reading = { kind: "docx" | "xlsx" | "pptx" | "hwp"; base: string };
 /** The home of each kind read, whose words a copy's window uses. */
 const homeOfReading: Record<Reading["kind"], HomeKind> = { docx: "document", xlsx: "spreadsheets", pptx: "presentation", hwp: "hwp" };
 
-/** Whether the changes are highlighted, kept while the page is open as the original keeps it from one opening of the history to the next. */
+/** Whether the changes are highlighted, kept while the page is open, from one opening of the history to the next. */
 let highlighting = true;
 /** Whether a workbook's version shows the rows nothing changed in, kept the same way. */
 let everyRow = false;
@@ -58,13 +60,16 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
   const [copying, setCopying] = useState<Version | null>(null);
   const [busy, setBusy] = useState(false);
   const [drawing, setDrawing] = useState(true);
+  // The version is one its maker keeps from being printed (heldBack.ts).
+  const [printHeld, setPrintHeld] = useState(false);
   const [failed, setFailed] = useState("");
   const stage = useRef<HTMLDivElement>(null);
-  // How large the version is read — till the person picks a size, a presentation as wide as the room, the others at their own size, as the original's —, and what is drawn of it before it is printed.
+  // How large the version is read — till the person picks a size, a presentation as wide as the room, the others at their own size —, and what is drawn of it
+  // before it is printed.
   const [picked, setZoom] = useState<number | "fit" | null>(null);
   const zoom = picked ?? (reading?.kind === "pptx" ? "fit" : 100);
   // A Word file's sidebar beside the version, open as the document's own is.
-  const [tabsShown, setTabsShown] = useState(() => keptView("docx").outline ?? true);
+  const [tabsShown, setTabsShown] = useState(() => besideShown("docx"));
   const drawAll = useRef<() => void>(() => undefined);
   const deck = useRef<HTMLElement | null>(null);
   // What changed in the version against the one before it, whether it is marked, and which of it the arrows came to.
@@ -99,7 +104,7 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
     // Each version is drawn on a page of its own: one that draws late draws where no one looks.
     const into = document.createElement("main");
     into.className = reading.kind === "hwp" ? "hwp-pages" : "light";
-    // A document's pages at their own size, zoomed by the zoom over them, as the original's: not as wide as the window.
+    // A document's pages at their own size, zoomed by the zoom over them: not as wide as the window.
     if (reading.kind === "docx") into.dataset.fit = "down";
     const sheets = document.createElement("nav");
     sheets.className = "sheets";
@@ -113,12 +118,12 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
       stage.current?.replaceChildren(into, sheets);
       drawAll.current = () => undefined;
       deck.current = reading.kind === "pptx" ? into : null;
-      if (reading.kind === "hwp") drawAll.current = await readPages(reading.base, bytes, into);
+      if (reading.kind === "hwp") (setPrintHeld(hangulHeld(bytes)?.printing ?? false), (drawAll.current = await readPages(reading.base, bytes, into)));
       else await readInLight(reading.base, reading.kind, bytes, name, language, into, sheets);
       if (given.signal.aborted) return;
       const before = versionBefore(all.current, chosen);
       if (reading.kind !== "xlsx") setDrawing(false);
-      if (reading.kind === "hwp" || (!before && reading.kind !== "xlsx")) return;
+      if (!before && reading.kind !== "xlsx") return;
       if (reading.kind === "xlsx") {
         into.style.visibility = "hidden";
         window.setTimeout(() => (into.style.removeProperty("visibility"), given.signal.aborted || setDrawing(false)), compareFirst);
@@ -141,8 +146,8 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
     });
     return () => given.abort();
   }, [chosen, reading, name, language, reader, told]);
-  // A Word file's pages stand where the original's do (pagePlace.ts): in the middle, or clear of the sidebar, the room
-  // scrolling sideways to them, the sidebar with them; placed again as the room changes and as they are drawn anew.
+  // A Word file's pages stand where pagePlace.ts puts them: in the middle, or clear of the sidebar, the room scrolling
+  // sideways to them, the sidebar with them; placed again as the room changes and as they are drawn anew.
   const docx = reading?.kind === "docx";
   useLayoutEffect(() => {
     const room = docx && !drawing ? stage.current?.querySelector<HTMLElement>(":scope > main.light.docx") : null;
@@ -185,6 +190,7 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
   };
   const print = () => {
     drawAll.current();
+    if (highlight) edits?.drawAll?.();
     if (deck.current) void printSlides(deck.current);
     else window.print();
   };
@@ -219,7 +225,7 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
           <button className="round" aria-label={t("versions.back")} title={t("versions.back")} onClick={onClose}>
             <ArrowLeftIcon size={24} />
           </button>
-          <span className="versions-when">{shown ? shown.name || whenOf(shown.modifiedTime, language, true) : ""}</span>
+          <span className="versions-when" title={shown?.name || undefined}>{shown ? shown.name || whenOf(shown.modifiedTime, language, true) : ""}</span>
           {shown && shown.id !== newest && (
             <button className="pill primary" disabled={!canRestore || busy} title={canRestore ? undefined : t("versions.cantRestore")} onClick={() => setAsking(shown)}>
               {t("versions.restore")}
@@ -228,19 +234,19 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
         </div>
         {failed ? <div className="office-banner" role="alert">{failed}</div> : reading ? (
           <div className="versions-tools">
-            {/* A workbook's view has its own zoom under its sheets: here, as the original's, print and the zoom are greyed. */}
-            <button className="round small" aria-label={t("versions.print")} title={t("versions.print")} disabled={drawing || reading.kind === "xlsx"} onClick={print}><PrintIcon /></button>
+            {/* A workbook's view has its own zoom under its sheets: here, print and the zoom are greyed. */}
+            <button className="round small" aria-label={t("versions.print")} title={t("versions.print")} disabled={drawing || reading.kind === "xlsx" || printHeld} onClick={print}><PrintIcon /></button>
             <select value={zoom} aria-label={t("versions.zoom")} title={t("versions.zoom")} disabled={reading.kind === "xlsx"} onChange={(event) => setZoom(event.target.value === "fit" ? "fit" : Number(event.target.value))}>
               <option value="fit">{t("view.fit")}</option>
               <hr />
               {[50, 75, 90, 100, 125, 150, 200].map((percent) => <option key={percent} value={percent}>{percent}%</option>)}
             </select>
-            {/* The original's input tools after a rule, greyed where none are turned on, as they are here. */}
+            {/* The input tools after a rule, greyed where none are turned on, as they are here. */}
             <span className="versions-rule" />
             <span className="versions-input" aria-disabled="true" title={t("versions.inputTools")}>
               <KeyboardIcon size={20} /><span aria-hidden>▾</span>
             </span>
-            {/* Where the arrows came to among the changes is said, as the original's says it; a workbook's are counted whether they are highlighted or not. */}
+            {/* Where the arrows came to among the changes is said; a workbook's are counted whether they are highlighted or not. */}
             {edits && (highlight || edits.rows) && (
               <span className="versions-count" role="status">
                 {at >= 0 ? t("versions.editAt", { at: at + 1, count: edits.count }) : t("versions.edits", { count: edits.count })}
@@ -252,7 +258,7 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
         ) : <div />}
         <div className="versions-reading" aria-busy={drawing || busy}>
           {docx && !failed && <OutlinePane shown={tabsShown} onToggle={() => setTabsShown((was) => !was)} />}
-          {(drawing || busy) && !failed && <div className="versions-wait" role="status">{t("app.loading")}</div>}
+          {(drawing || busy) && !failed && <WaitingOver />}
           <div className={`versions-stage${highlight ? "" : " plain"}`} data-zoom={zoom} ref={stage} style={zoom === "fit" ? undefined : ({ "--reading-zoom": zoom / 100 } as React.CSSProperties)} />
         </div>
       </div>

@@ -12,6 +12,7 @@ import type {
   ImportedPeopleApplySummary,
   ImportedPeopleMappingService,
 } from "./importedPeopleMappingView";
+import type { LeftPersonPages, LeftPersonPagesAction, PeopleRuleOpening, PeopleRuleWaits } from "./peopleRuleWaits";
 
 export interface ImportedPeopleMappingTransport {
   scanImportedPeople(
@@ -24,6 +25,10 @@ export interface ImportedPeopleMappingTransport {
     workspaceId: string,
     input: NativeImportedPeopleApplyInput,
   ): Promise<NativeImportedPeopleApplyResult>;
+  peopleRuleWaits(session: Session, workspaceId: string): Promise<PeopleRuleWaits>;
+  choosePeopleRuleWait(session: Session, workspaceId: string, wait: PeopleRuleOpening, open: boolean): Promise<PeopleRuleWaits>;
+  chooseLeftPersonPages(session: Session, workspaceId: string, person: LeftPersonPages, action: LeftPersonPagesAction): Promise<PeopleRuleWaits>;
+  peopleRuleOpenings(session: Session, workspaceId: string, mappings: Record<string, string>): Promise<{ openings: PeopleRuleOpening[] }>;
 }
 
 function capturedSession(currentSession: () => Session | null) {
@@ -68,6 +73,30 @@ export function createImportedPeopleMappingService(
         nextCursor: page.nextCursor,
         hasMore: page.hasMore,
       };
+    },
+    async listWaits(workspaceId) {
+      const session = capturedSession(currentSession);
+      const waits = await transport.peopleRuleWaits(session, workspaceId);
+      assertSessionCurrent(session, currentSession);
+      return waits;
+    },
+    async chooseWait(workspaceId, wait, open) {
+      const session = capturedSession(currentSession);
+      const waits = await transport.choosePeopleRuleWait(session, workspaceId, wait, open);
+      assertSessionCurrent(session, currentSession);
+      return waits;
+    },
+    async chooseLeft(workspaceId, person, action) {
+      const session = capturedSession(currentSession);
+      const waits = await transport.chooseLeftPersonPages(session, workspaceId, person, action);
+      assertSessionCurrent(session, currentSession);
+      return waits;
+    },
+    async openingsOf(workspaceId, mappings) {
+      const session = capturedSession(currentSession);
+      const { openings } = await transport.peopleRuleOpenings(session, workspaceId, mappings);
+      assertSessionCurrent(session, currentSession);
+      return openings;
     },
     async applyMappings(workspaceId, mappings): Promise<ImportedPeopleApplySummary> {
       const session = capturedSession(currentSession);

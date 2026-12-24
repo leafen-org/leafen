@@ -32,11 +32,26 @@ for (const line of lines.slice(lines.findIndex((each) => /^\|\s*-/u.test(each)) 
   for (const item of patterns(englishAvoid)) avoid.en.push({ ...item, use: english, meaning, product })
 }
 
+// Korean words spelled one way with or without a space ("Spelled one way"),
+// which every service's catalogs keep too.
+const spelled = lines.slice(lines.findIndex((line) => line === '## Spelled one way') + 1)
+  .filter((line) => /^\| [^|]+ \| [^|]+ \|$/u.test(line) && !line.startsWith('| 쓰는 꼴')).flatMap((line) => {
+    const [korean, koreanAvoid] = cells(line)
+    return patterns(koreanAvoid).map((item) => ({ ...item, use: korean, meaning: 'spelled one way', product: false }))
+  })
+if (!spelled.length) throw new Error('docs/screen-words.md: no table under "## Spelled one way"')
+avoid.ko.push(...spelled)
+// Words a search takes as they are typed, and lines naming another service's or system's screens, keep other spellings.
+const typedOrTheirs = /^ko\/(?:slashMenu\.searchWords|notionTokenGuide|agentConnectorGuide|propertyCell\.placeLocationRefusedWindowsApp$)/u
+
 // A system's settings screens list the app as Leafen in every language, so
 // the Korean catalog lines the doc names under "System settings paths" may
 // name the product as that screen shows it; no other line may.
-const settingsPathLine = lines.find((line) => line.startsWith('System settings paths:')) ?? ''
-const settingsPaths = new Set(patterns(settingsPathLine.slice('System settings paths:'.length)).map((item) => item.text))
+const named = (list) => new Set(patterns((lines.find((line) => line.startsWith(list)) ?? '').slice(list.length)).map((item) => item.text))
+const settingsPaths = named('System settings paths:')
+// The names over the parts of menus and lists the doc names under "Menu part
+// names" say what a part is for in everyday words; no other line may.
+const partNames = named('Menu part names:')
 
 function found(item, text) {
   return item.pattern ? item.pattern.test(text) : text.includes(item.text)
@@ -52,15 +67,33 @@ function check(where, text, languages, settingsPath = false) {
   }
 }
 
+// What a plugin of Leafen's own names its data becomes the workspace's own
+// databases, as its setup files (content, below) say it.
+const dataNames = /^builtinApps\.[\w-]+\.dataNames$/u
+
 // The catalogs: each language against its own words.
 for (const language of ['ko', 'en']) {
   const directory = join(root, 'web', 'src', 'locales', language)
   for (const file of readdirSync(directory).filter((name) => name.endsWith('.json') && !name.startsWith('_')).sort()) {
     const visit = (value, path) => {
-      if (typeof value === 'string') check(`${language}/${path}`, value, [language], language === 'ko' && settingsPaths.has(path))
+      if ((language === 'ko' && partNames.has(path)) || dataNames.test(path)) return
+      if (typeof value === 'string') {
+        if (!typedOrTheirs.test(`${language}/${path}`)) check(`${language}/${path}`, value, [language], language === 'ko' && settingsPaths.has(path))
+      }
       else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) visit(child, `${path}.${key}`)
     }
     visit(JSON.parse(readFileSync(join(directory, file), 'utf8')), file.replace(/\.json$/u, ''))
+  }
+}
+
+// The services' catalogs: their Korean words' spelling.
+for (const service of ['messenger-web', 'drive-web', 'office-web', 'platform-web', 'shared-web']) {
+  const directory = join(root, service, 'src', 'locales', 'ko')
+  if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory()) continue
+  for (const file of readdirSync(directory).filter((name) => name.endsWith('.json') && !name.startsWith('_')).sort()) {
+    for (const [key, words] of Object.entries(JSON.parse(readFileSync(join(directory, file), 'utf8')))) {
+      for (const item of spelled) if (typeof words === 'string' && found(item, words)) failures.push(`${service} ${key}: write “${item.use}”, not ${item.text}: ${words.slice(0, 90)}`)
+    }
   }
 }
 
@@ -143,6 +176,41 @@ for (const source of sources) {
   const directory = join(root, source)
   if (statSync(directory, { throwIfNoEntry: false })?.isDirectory()) walk(directory)
   else absent.push(source)
+}
+
+// The screens' words are in the catalogs, in every language: a table of them in the code, a Korean and an English word
+// for each, reads as English in all the others (a colour's name, a time zone's places). So no screen
+// holds an object whose `ko` is Korean words, nor, of a service's, three rows or more of an English and a Korean one side
+// by side. Not so are words a person types, found by any language's; day names no catalog has, kept for every language
+// that has them; and fonts by their own names.
+const heldInCode = new Set(['web/src/lib/pageMenuSearchWords.ts', 'office-web/src/menus/searchIndex.ts', 'web/src/lib/dateWords.ts', 'office-web/src/menus/fontLibrary.ts'])
+function wordsInCode(directory) {
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name)
+    if (statSync(path).isDirectory()) {
+      if (!skippedDirectories.has(name)) wordsInCode(path)
+      continue
+    }
+    const where = relativeSlashPath(root, path)
+    if (!/\.tsx?$/u.test(name) || /\.(?:generated|d)\.ts$/u.test(name) || heldInCode.has(where)) continue
+    const text = readFileSync(path, 'utf8')
+    if (!hangul.test(text)) continue
+    const rows = []
+    let before = null
+    for (const each of literals(text, true)) {
+      const line = text.slice(0, each.index).split('\n').length
+      if (hangul.test(each.value)) {
+        if (/\bko["']?\s*:[\s[{(]*$/u.test(text.slice(Math.max(0, each.index - 200), each.index))) failures.push(`${where}:${line}: screen words belong in the catalogs (locales/<language>), not in a table by language`)
+        else if (before && /^\s*,\s*$/u.test(text.slice(before.end, each.index)) && /[A-Za-z]{2}/u.test(before.value) && !hangul.test(before.value)) rows.push(line)
+      }
+      before = { value: each.value, end: each.index + each.value.length + 2 }
+    }
+    if (rows.length > 2 && !where.startsWith('web/')) failures.push(`${where}:${rows[0]}: ${rows.length} rows of an English and a Korean word: screen words belong in the catalogs (locales/<language>)`)
+  }
+}
+for (const screens of ['web', 'messenger-web', 'drive-web', 'office-web', 'platform-web', 'shared-web']) {
+  const directory = join(root, screens, 'src')
+  if (statSync(directory, { throwIfNoEntry: false })?.isDirectory()) wordsInCode(directory)
 }
 
 if (failures.length > 0) {

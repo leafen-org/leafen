@@ -69,6 +69,11 @@ func recordAgentConnectionAddedAudit(app core.App, connectionID, ownerID string,
 		if err := insertServerAuditLine(app, ownerID, serverAuditAdministratorAgent, "", name); err != nil {
 			return err
 		}
+	} else if len(workspaceIDs) == 0 {
+		// One of someone in no workspace is in no organization's log.
+		if err := insertServerAuditLine(app, ownerID, serverAuditAgentAdded, "", name); err != nil {
+			return err
+		}
 	}
 	return recordConnectionAddedAudit(app, workspaceIDs, ownerID, connectionID, connectionAddedKindAgent, name, at)
 }

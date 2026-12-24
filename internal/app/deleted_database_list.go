@@ -156,6 +156,13 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 			if both {
 				continue
 			}
+			// What undoing a wiki left (wiki_database_undone_trash.go) is no
+			// database the person deleted.
+			if left, err := undoneWikiDatabaseLeftEmpty(app, entry.item); err != nil {
+				return nil, "", err
+			} else if left {
+				continue
+			}
 		}
 		if _, err := authorizePageBody(app, userID, entry.item.PageID, permissionWorkspaceWrite); err != nil {
 			if isPermissionDenied(err) {

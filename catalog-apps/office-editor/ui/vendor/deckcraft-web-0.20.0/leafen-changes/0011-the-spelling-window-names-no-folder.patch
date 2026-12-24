@@ -1,0 +1,57 @@
+diff --git a/crates/ui-egui/src/dialogs/body.rs b/crates/ui-egui/src/dialogs/body.rs
+index bcbc260..c61452f 100644
+--- a/crates/ui-egui/src/dialogs/body.rs
++++ b/crates/ui-egui/src/dialogs/body.rs
+@@ -936,19 +936,9 @@ fn dlg_spelling(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         _ if available => {
+             ui.label(egui::RichText::new(format!("Dictionary: {}", info.get("lang").and_then(Value::as_str).unwrap_or(""))).small().weak())
+         }
+-        _ => ui.label(
+-            egui::RichText::new(format!(
+-                "No {} dictionary is installed, so only common misspellings are found. Put a Hunspell .aff/.dic pair in {}.",
+-                info.get("lang").and_then(Value::as_str).unwrap_or("en-US"),
+-                info.get("folders")
+-                    .and_then(Value::as_array)
+-                    .and_then(|a| a.get(1).or(a.first()))
+-                    .and_then(Value::as_str)
+-                    .unwrap_or("a dictionaries folder")
+-            ))
+-            .small()
+-            .weak(),
+-        ),
++        // Said to the person checking, not to whoever installs dictionaries: no language code, no
++        // file names and no folder of the computer the program runs on.
++        _ => ui.label(egui::RichText::new("No dictionary for this language is installed, so only common misspellings are found.").small().weak()),
+     };
+     if list.is_empty() {
+         ui.label("The spelling check is complete. No issues found.");
+diff --git a/crates/ui-egui/src/dialogs/spelling_tests.rs b/crates/ui-egui/src/dialogs/spelling_tests.rs
+index 144b42b..5a3942b 100644
+--- a/crates/ui-egui/src/dialogs/spelling_tests.rs
++++ b/crates/ui-egui/src/dialogs/spelling_tests.rs
+@@ -284,3 +284,25 @@ fn notes_menu_language_dialog_and_repeated_words() {
+     let st = h.state().session.active().unwrap().clone();
+     assert!(h.state_mut().squiggles.settle(&st).is_empty(), "nothing in text marked Do Not Check is flagged, repeats included");
+ }
++
++/// Without a dictionary for the text's language, the Spelling dialog says so to the person
++/// checking, without the language's code, file kinds or a folder of the computer it runs on.
++#[test]
++fn spelling_dialog_without_a_dictionary_names_no_folder() {
++    let _gpu = crate::gpu_lock::gpu_lock();
++    let mut app = SlideApp::new(Session::with_new(), Services::default());
++    app.session.execute("shape.insert", &json!({"preset": "rect", "rect": [100, 100, 500, 120], "text": "안녕하세요 여러분"})).unwrap();
++    app.session.execute("format.languageAll", &json!({"lang": "ko-KR"})).unwrap();
++    app.dialog = Some(crate::dialogs::Dialog::new("spelling"));
++    let mut h = Harness::builder().with_context_setup(crate::framework::install_headless).with_size(egui::vec2(1100.0, 700.0)).build_ui_state(
++        |ui, app: &mut SlideApp| {
++            app.logic(ui.ctx());
++            app.ui(ui);
++        },
++        app,
++    );
++    h.run_steps(3);
++    assert!(h.query_by_label("No dictionary for this language is installed, so only common misspellings are found.").is_some());
++    assert!(h.query_by_label_contains("Hunspell").is_none());
++    assert!(h.query_by_label_contains("ko-KR").is_none());
++}

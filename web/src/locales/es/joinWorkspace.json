@@ -3,7 +3,7 @@
   "invalidTitle": "Este enlace de invitación no se puede abrir",
   "invalidBody": "El enlace se desactivó o se reemplazó por uno nuevo. Pide un enlace nuevo a un propietario del espacio de trabajo.",
   "failed": "No se pudo verificar la invitación. Inténtalo de nuevo en unos segundos.",
-  "joinFailed": "No se pudo unir. Inténtalo de nuevo en unos segundos.",
+  "joinFailed": "No pudiste unirte. Inténtalo de nuevo en unos segundos.",
   "requestFailed": "No se pudo enviar la solicitud. Inténtalo de nuevo en unos segundos.",
   "title": "Unirse a {{name}}",
   "teamspaceTitle": "Unirse al espacio de equipo {{name}}",

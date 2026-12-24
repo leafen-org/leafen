@@ -1,11 +1,10 @@
-// The workspace menu's "모바일에서 로그인하기" (Sign in on mobile), in Slack's
-// place, words and shape: a window whose code a phone scans. Leafen's phone apps come with the app
-// stores, so until then the code is the account's one-time sign-in (the
-// server's device codes, account_device_codes.go): scanned, it opens the
-// messenger in the phone's browser signed in as this account, and the code
-// beneath it goes into the sign-in screen's "코드로 로그인" — the way the
-// sign-in screen's hint names. A new code comes before the last runs out;
-// closing the window ends it.
+// The workspace menu's "모바일에서 로그인하기" (Sign in on mobile): a window
+// whose code a phone scans. Leafen's phone apps come with the app stores, so
+// until then the code is the account's one-time sign-in (the server's device
+// codes, account_device_codes.go): scanned, it opens the messenger in the
+// phone's browser signed in as this account, and the code beneath it goes into
+// the sign-in screen's "코드로 로그인" — the way the sign-in screen's hint
+// names. A new code comes before the last runs out; closing the window ends it.
 import { useEffect, useState } from "react";
 import type { AccountDeviceCode } from "@leafen/shared-web/authWire.generated";
 import { API_ROOT, fetchSignedIn } from "@leafen/shared-web/signedInRequests";

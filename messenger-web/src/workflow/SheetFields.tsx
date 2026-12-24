@@ -8,12 +8,11 @@ import { useEffect, useState } from "react";
 import { callMethod } from "../api";
 import { refusalWords } from "../FailedLine";
 import { useSoon } from "../readFiles";
+import type { SheetFile, SheetTab } from "../workflowsWire.generated";
 import { useKnown } from "./context";
 import { VarText } from "./Variables";
 import "./sheets.css";
 
-type SheetFile = { id: string; name: string };
-type SheetTab = { name: string; columns: string[] };
 
 /** The spreadsheet: its name once chosen, else a search of those the builder may change. */
 export function SheetFilePick(props: { label: string; file: string; name: string; onPick: (file: string, name: string) => void }) {
@@ -21,13 +20,13 @@ export function SheetFilePick(props: { label: string; file: string; name: string
   const [find, setFind] = useState("");
   const [open, setOpen] = useState(!props.file);
   const asked = useSoon(find.trim());
-  const [found, setFound] = useState<{ files?: SheetFile[]; incomplete?: boolean; why?: string }>({});
+  const [found, setFound] = useState<{ files?: SheetFile[] | null; incomplete?: boolean; why?: string }>({});
   useEffect(() => {
     if (!open) return;
     let live = true;
     void callMethod("workflows.sheets.list", { query: asked }).then((answer) => {
       if (!live) return;
-      if (answer.ok) setFound({ files: answer.files as SheetFile[], incomplete: answer.incomplete === true });
+      if (answer.ok) setFound({ files: answer.files, incomplete: answer.incomplete });
       else setFound({ why: answer.error });
     });
     return () => void (live = false);
@@ -57,13 +56,13 @@ export function SheetFilePick(props: { label: string; file: string; name: string
 
 // A spreadsheet's sheets, read as a step's fields ask for them.
 function useTabs(file: string) {
-  const [read, setRead] = useState<{ file?: string; tabs?: SheetTab[]; why?: string }>({});
+  const [read, setRead] = useState<{ file?: string; tabs?: SheetTab[] | null; why?: string }>({});
   useEffect(() => {
     if (!file) return;
     let live = true;
     void callMethod("workflows.sheets.info", { file }).then((answer) => {
       if (!live) return;
-      if (answer.ok) setRead({ file, tabs: answer.sheets as SheetTab[] });
+      if (answer.ok) setRead({ file, tabs: answer.sheets });
       else setRead({ file, why: answer.error });
     });
     return () => void (live = false);

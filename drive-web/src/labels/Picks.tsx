@@ -3,6 +3,7 @@
 // that opens under it, what is picked of several as chips.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 import { t } from "../i18n";
 import { Icon, type IconName } from "../icons";
 
@@ -47,15 +48,44 @@ export function OutlinedBox({ label, plain = false, required = false, missing = 
   );
 }
 
-export type Pick = { id: string; name: string; note?: string; shown?: ReactNode };
+/** Where a list opened from a box stands, over the window the box is in: under it, or over it where there is no room under; `again` places it anew as the box grows. */
+export function usePlaceUnder(boxOf: () => Element | null | undefined, open: boolean, again?: unknown): CSSProperties | undefined {
+  const [place, setPlace] = useState<CSSProperties>();
+  const box = useRef(boxOf);
+  box.current = boxOf;
+  useLayoutEffect(() => {
+    if (!open) return setPlace(undefined);
+    const follow = () => {
+      const edge = box.current()?.getBoundingClientRect();
+      if (!edge) return;
+      const under = window.innerHeight - edge.bottom - 16;
+      const side = under < 180 && edge.top > under ? { bottom: window.innerHeight - edge.top + 2, maxHeight: Math.min(264, edge.top - 16) } : { top: edge.bottom + 2, maxHeight: Math.min(264, under) };
+      setPlace({ insetInlineStart: sidesOf(edge).start, width: edge.width, ...side });
+    };
+    follow();
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+    };
+  }, [open, again]);
+  return place;
+}
+
+export type Pick = { id: string; name: string; note?: string; shown?: ReactNode; /** A picture before the name in the list. */ face?: ReactNode };
+
+/** The empty line of a list one of which may be picked, or none. */
+const EMPTY: Pick = { id: "", name: "\u00a0" };
 
 /**
  * A list to pick one of, or several up to `most`: typed at to narrow it,
  * gone through with the arrows. `options` are what it offers for what is
- * typed; `picked` what is picked, by `options`' IDs.
+ * typed; `picked` what is picked, by `options`' IDs. A list of `none` begins
+ * with an empty line that picks nothing, and has no other way to empty the box.
  */
-export function PickBox({ label, plain, required, missing, options, picked, most, counted = most > 1, icon = "down", hint, onPick, onDrop, onClear, text, setText, chip }: {
-  label: string; plain?: boolean; required?: boolean; missing?: boolean; options: Pick[]; picked: Pick[]; most: number; counted?: boolean; icon?: IconName; hint?: string;
+export function PickBox({ label, plain, required, missing, options, picked, most, counted = most > 1, icon = "down", none = false, hint, onPick, onDrop, onClear, text, setText, chip }: {
+  label: string; plain?: boolean; required?: boolean; missing?: boolean; options: Pick[]; picked: Pick[]; most: number; counted?: boolean; icon?: IconName; none?: boolean; hint?: string;
   onPick: (id: string) => void; onDrop: (id: string) => void; onClear: () => void;
   /** What is typed, where the options are looked up by it; else the list narrows itself. */
   text?: string; setText?: (text: string) => void;
@@ -69,35 +99,20 @@ export function PickBox({ label, plain, required, missing, options, picked, most
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<CSSProperties | null>(null);
+  const place = usePlaceUnder(() => box.current?.querySelector(".label-box-edge"), open, picked.length);
   const many = most > 1;
   const full = picked.length >= most;
   const asked = typed.trim().toLowerCase();
-  const offered = options.filter((option) => (!many || !picked.some((one) => one.id === option.id)) && (setText || !asked || option.name.toLowerCase().includes(asked)));
-  useEffect(() => setAt(0), [typed, open]);
-  // Over the dialog, not in it: under the box, or over it where there is no room under.
-  useLayoutEffect(() => {
-    if (!open) return setPlace(null);
-    const follow = () => {
-      const edge = box.current?.querySelector(".label-box-edge")?.getBoundingClientRect();
-      if (!edge) return;
-      const under = window.innerHeight - edge.bottom - 16;
-      const side = under < 180 && edge.top > under ? { bottom: window.innerHeight - edge.top + 2, maxHeight: Math.min(264, edge.top - 16) } : { top: edge.bottom + 2, maxHeight: Math.min(264, under) };
-      setPlace({ left: edge.left, width: edge.width, ...side });
-    };
-    follow();
-    window.addEventListener("scroll", follow, true);
-    window.addEventListener("resize", follow);
-    return () => {
-      window.removeEventListener("scroll", follow, true);
-      window.removeEventListener("resize", follow);
-    };
-  }, [open, picked.length]);
+  const found = options.filter((option) => (!many || !picked.some((one) => one.id === option.id)) && (setText || !asked || option.name.toLowerCase().includes(asked)));
+  const offered = none && !asked ? [EMPTY, ...found] : found;
+  // It opens at what is picked, of a list that shows it.
+  useEffect(() => setAt(typed || many ? 0 : Math.max(0, offered.findIndex((option) => option.id === picked[0]?.id))), [typed, open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     list.current?.querySelector(".on")?.scrollIntoView({ block: "nearest" });
   }, [at, open]);
   const pick = (id: string) => {
-    onPick(id);
+    if (id === EMPTY.id) onClear();
+    else onPick(id);
     write("");
     if (!many || picked.length + 1 >= most) setOpen(false);
   };
@@ -126,10 +141,10 @@ export function PickBox({ label, plain, required, missing, options, picked, most
         required={required}
         missing={missing}
         filled={picked.length > 0 || typed !== ""}
-        icon={picked.length ? undefined : icon}
-        onClear={picked.length ? onClear : undefined}
+        icon={picked.length && !none ? undefined : icon}
+        onClear={picked.length && !none ? onClear : undefined}
         hint={hint ?? (counted && full ? t("labels.full") : undefined)}
-        count={counted ? `${picked.length}/${most}` : undefined}
+        count={counted ? [picked.length, most].join(chip ? " / " : "/") : undefined}
       >
         <span className="label-pick-line">
           {many || chip
@@ -160,9 +175,18 @@ export function PickBox({ label, plain, required, missing, options, picked, most
       {open && place && offered.length > 0 && createPortal(
         <div className="label-pick-list" role="listbox" aria-label={label} ref={list} style={place} onMouseDown={(event) => event.preventDefault()}>
           {offered.map((option, index) => (
-            <div key={option.id} role="option" aria-selected={picked.some((one) => one.id === option.id)} className={`label-pick-option${index === at ? " on" : ""}`} onMouseMove={() => setAt(index)} onClick={() => pick(option.id)}>
+            <div
+              key={option.id}
+              role="option"
+              aria-selected={option === EMPTY ? !picked.length : picked.some((one) => one.id === option.id)}
+              aria-label={option === EMPTY ? t("labels.notSet") : undefined}
+              className={`label-pick-option${option.face ? " faced" : ""}${index === at ? " on" : ""}`}
+              onMouseMove={() => setAt(index)}
+              onClick={() => pick(option.id)}
+            >
+              {option.face}
               <span>{option.shown ?? option.name}</span>
-              {option.note && <span className="label-pick-note">{option.note}</span>}
+              {option.note && <span className="label-pick-note" data-own-words>{option.note}</span>}
             </div>
           ))}
         </div>,

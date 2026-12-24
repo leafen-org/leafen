@@ -2,13 +2,15 @@ package app
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // What a person gives to prove it is them — at the login form their password
@@ -31,18 +33,23 @@ const personCheckLockNamespace = "person-check"
 type personCheckWait struct{ left time.Duration }
 
 func (wait personCheckWait) Error() string {
-	return fmt.Sprintf("%s: %d seconds left", errorCodePersonCheckWait, wait.seconds())
+	return countwords.Sprintf("%s: %d seconds left", errorCodePersonCheckWait, wait.seconds())
 }
 
 func (wait personCheckWait) seconds() int { return max(1, int(math.Ceil(wait.left.Seconds()))) }
 
 func (wait personCheckWait) message() string {
-	return fmt.Sprintf("Too many wrong passwords or codes for this account: try again in %d seconds.", wait.seconds())
+	return countwords.Sprintf("Too many wrong passwords or codes for this account: try again in %d seconds.", wait.seconds())
 }
 
 // personCheckWrongs are the refusals that say what was given is wrong.
 var personCheckWrongs = []error{errLoginCredentials, errPersonCheckRefused, errMFACodeInvalid, errMFARecoveryCodeInvalid,
 	errMFAPasswordInvalid, errAccountPasswordCredentials, errReauthNameMismatch, errServerResetNameMismatch}
+
+// personCheckWrong says a check's refusal is that what was given is wrong.
+func personCheckWrong(err error) bool {
+	return slices.ContainsFunc(personCheckWrongs, func(wrong error) bool { return errors.Is(err, wrong) })
+}
 
 // personCheckWaiting is an account's wait now, as the refusal of a check, or nil.
 func personCheckWaiting(app core.App, userID string) error {
@@ -88,11 +95,8 @@ func countedCheck(app core.App, userID string, check func() (proven bool, err er
 	if proven && stored != (storedPasswordBackoff{}) {
 		counted = clearPasswordBackoff(app, userID)
 	}
-	for _, wrong := range personCheckWrongs {
-		if errors.Is(err, wrong) {
-			counted = notePasswordFailure(app, userID, time.Now())
-			break
-		}
+	if personCheckWrong(err) {
+		counted = notePasswordFailure(app, userID, time.Now())
 	}
 	if counted != nil {
 		app.Logger().Warn("leafen: a check that it is the person went uncounted", "error", counted)

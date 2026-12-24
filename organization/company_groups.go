@@ -327,10 +327,11 @@ func companyGroupsPeople(app core.App, column, value string) ([]string, error) {
 	return people, err
 }
 
-// setCompanyGroupMembersRoute makes the people named by email the group's
-// list, each one of the connection's people: on its verified domains, or
-// sent by its directory. A list with lines that can't be on it is refused
-// naming each (connectionEmailAccounts).
+// setCompanyGroupMembersRoute makes the group's list what the save asks —
+// the people named by email, or those it puts on and takes off, the rest
+// staying as they are (emailListEdit) — each put on one of the connection's
+// people: on its verified domains, or sent by its directory. A list with
+// lines that can't be on it is refused naming each (connectionEmailAccounts).
 func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
 	group, access, err := administeredGroup(event, false)
 	if err != nil {
@@ -341,24 +342,30 @@ func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
 		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeCompanyGroupMembersInvalid,
 			"Check emails: give the group's people as a list of their emails.")
 	}
-	// The whole list, [] for none: one left out takes no one off the group.
-	if input.Emails == nil {
+	// The whole list, [] for none — one left out takes no one off the group —
+	// or the lines to change.
+	if input.Emails == nil && input.Add == nil && input.Remove == nil {
 		return leafen.RefuseMissingInput(event, leafen.ErrorCodeCompanyGroupMembersInvalid, "emails",
-			"the group's people by email, the whole list ([] for none).")
+			emailListEditTakes("the group's people"))
 	}
-	ids, err := connectionEmailAccounts(event.App, input.Emails, access.ConnectionID,
-		leafen.ErrorCodeCompanyGroupMembersInvalid, companyGroupMembersRule)
+	if input.Emails != nil && (input.Add != nil || input.Remove != nil) {
+		return refuseEmailListEditBoth(event, leafen.ErrorCodeCompanyGroupMembersInvalid)
+	}
+	edit, err := readEmailListEdit(event.App, emailListEditInput{Emails: input.Emails, Add: input.Add, Remove: input.Remove},
+		access.ConnectionID, leafen.ErrorCodeCompanyGroupMembersInvalid, companyGroupMembersRule)
 	if err == nil {
 		var changed int
-		if changed, err = saveCompanyGroupMembers(event.App, access, group, ids); err == nil && changed == 0 {
+		if changed, err = saveCompanyGroupMembers(event.App, access, group, edit); err == nil && changed == 0 {
 			leafen.AdministratorRequestChangedNothing(event)
-		} else if err == nil {
-			group.SyncedAt = time.Now().UTC().UnixMilli()
 		}
 	}
-	if err != nil {
-		return ssoAPIError(event, err, "group-members")
+	if err == nil {
+		// The group as saved: its people now, which another save may have
+		// changed beside this one's lines.
+		group, _, err = heldCompanyGroup(event, event.App, group.ID)
 	}
-	group.MemberCount = len(ids)
+	if err != nil {
+		return companyGroupError(event, err, "group-members")
+	}
 	return event.JSON(http.StatusOK, group.response())
 }

@@ -1,16 +1,21 @@
-// A sidebar row's own menu, as Slack's: a right-click on a channel, a group,
-// a person or an app — or the menu key or ⇧F10 on the row with the focus —
-// opens it at the pointer, above it where there is no room below, kept 10px
-// inside the window. Its lines act on that row's conversation, not the open
-// one: its details and searching it, copying its name and links, starring it
-// and moving it to a section, how the reader hears of it, a person on the
-// VIP list or hidden, opening it in the split view (splitView.ts), and
-// leaving or closing it. Slack's summaries are its AI, not here.
+// A sidebar row's own menu: a right-click on a channel, a group, a person or an
+// app — or the menu key or ⇧F10 on the row with the focus — opens it at the
+// pointer, above it where there is no room below, kept 10px inside the window.
+// Its lines act on that row's conversation, not the open one: marking it read
+// (when it has what is unread), its details and searching it, copying its name
+// and links, starring it and moving it to a section, how the reader hears of it
+// (muting a channel said in the sidebar's notice, with its undo), a person on
+// the VIP list or hidden, opening it in the split view (splitView.ts), and
+// leaving or closing it — an agent's code channel renamed and archived too.
 import { useCallback, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
+import { AT, channelText } from "./channelMark";
+import { ArchiveAsk } from "./ArchiveAsk";
 import { callMethod } from "./api";
 import { closeConversation, leaveConversation, starConversation } from "./channelDrawn";
+import { CodeRename } from "./CodeRename";
 import type { Channel, Conversation, FrameProps, Group, Person } from "./Frame";
 import { MoveLines } from "./HeaderMenus";
 import { HidePerson } from "./hidePeople";
@@ -18,7 +23,9 @@ import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { NotifyLines, NotifyMore, notifyChosen } from "./NotifyMenu";
 import { movePlaces } from "./SectionDialogs";
+import { conversationInWords } from "./SectionNotice";
 import { peopleNames } from "./sidebar";
+import { MenuParts } from "./MenuParts";
 import { Submenu, SubmenuRow } from "./Submenu";
 import { AtPointer } from "./Under";
 import { mutedNow } from "./useNotifyPrefs";
@@ -53,10 +60,10 @@ const isOpen = (target: RowTarget, current: Conversation | null) =>
   Boolean(current) && (target.kind === "person" ? current?.kind === "dm" && current.person.id === target.person.id : current?.id === conversationOf(target).id);
 
 /** The open conversation as its row: its header's title has the same menu. */
-export function rowOf({ current, channels, groups, people }: Pick<FrameProps, "current" | "channels" | "groups" | "people">): RowTarget | null {
+export function rowOf({ current, channels, groups, talks }: Pick<FrameProps, "current" | "channels" | "groups" | "talks">): RowTarget | null {
   const channel = current?.kind === "channel" && current.member !== false && channels.find((one) => one.id === current.id);
   const group = current?.kind === "group" && groups.find((one) => one.id === current.id);
-  const person = current?.kind === "dm" && people.find((one) => one.id === current.person.id);
+  const person = current?.kind === "dm" && talks.find((one) => one.id === current.person.id);
   return channel ? { kind: "channel", channel } : group ? { kind: "group", group } : person ? { kind: "person", person } : null;
 }
 
@@ -65,13 +72,15 @@ export function rowOf({ current, channels, groups, people }: Pick<FrameProps, "c
 export function useRowMenu(props: FrameProps) {
   const [open, setOpen] = useState<{ x: number; y: number; target: RowTarget } | null>(null);
   const [hiding, setHiding] = useState<Person | null>(null);
+  // A code channel being renamed, or asked about before it is archived.
+  const [coding, setCoding] = useState<{ channel: Channel; what: "rename" | "archive" } | null>(null);
   const onMenu = useCallback<OnRowMenu>((event, target) => {
     event.preventDefault();
     const row = event.currentTarget.getBoundingClientRect();
     // From a key the event stands at no pointer on the row: the menu opens under it.
     const at = "clientX" in event ? { x: event.clientX, y: event.clientY } : null;
     const pointed = at && at.x >= row.left && at.x <= row.right && at.y >= row.top && at.y <= row.bottom;
-    setOpen({ x: pointed ? at.x : row.left + 16, y: pointed ? at.y : row.bottom, target });
+    setOpen({ x: pointed ? at.x : fromStart(sidesOf(row).start + 16), y: pointed ? at.y : row.bottom, target });
   }, []);
   const close = () => setOpen(null);
   const menu = (
@@ -84,8 +93,11 @@ export function useRowMenu(props: FrameProps) {
           target={open.target}
           close={close}
           onHide={setHiding}
+          onCode={(channel, what) => setCoding({ channel, what })}
         />
       )}
+      {coding?.what === "rename" && <CodeRename t={props.t} channel={coding.channel} onClose={() => setCoding(null)} />}
+      {coding?.what === "archive" && <ArchiveAsk t={props.t} channel={coding.channel.id} onClose={() => setCoding(null)} />}
       {hiding && <HidePerson t={props.t} id={hiding.id} name={hiding.name} onClose={() => setHiding(null)} />}
     </>
   );
@@ -98,6 +110,7 @@ function RowMenu(o: {
   target: RowTarget;
   close: () => void;
   onHide: (person: Person) => void;
+  onCode: (channel: Channel, what: "rename" | "archive") => void;
 }) {
   const { props, target, close } = o;
   const { t } = props;
@@ -108,8 +121,12 @@ function RowMenu(o: {
   const app = Boolean(person?.bot);
   const me = Boolean(person?.me);
   const channel = target.kind === "channel" ? target.channel : null;
+  const code = channel?.agent && !channel.archived ? channel : null;
   const name = nameOf(target);
-  const label = channel ? `# ${name}` : name;
+  const label = channel ? channelText(`# ${AT}`, name, channel.isPrivate) : name;
+  // Its name as the sidebar's notice says it.
+  const said = conversationInWords(name, channel ? "channel" : undefined, Boolean(channel?.isPrivate));
+  const unread = (channel?.unread ?? (target.kind === "group" ? target.group.unread : person?.unread) ?? 0) > 0;
   const starred = Boolean(channel?.starred ?? (target.kind === "group" ? target.group.starred : person?.starred));
   // The conversation's ID: a person's direct message is opened for it when there isn't one yet.
   const known = target.kind === "person" ? target.person.conversation : conversationOf(target).id;
@@ -124,21 +141,22 @@ function RowMenu(o: {
       <span>{word}</span>
     </button>
   );
-  const holder = (key: string, word: string, inner: ReactNode) => (
+  const holder = (key: string, word: string, inner: ReactNode, className?: string) => (
     <SubmenuRow open={sub === key} onOpen={() => setSub(key)} onClose={() => setSub("")} row={<><span>{word}</span><I.CaretRight size={14} /></>}>
-      <Submenu>{inner}</Submenu>
+      <Submenu className={className}>{inner}</Submenu>
     </SubmenuRow>
   );
-  const line = <div className="m-menu-line" role="separator" />;
   const kindWord = (forChannel: Word, forConversation: Word, forApp: Word = forConversation) => t(channel ? forChannel : app ? forApp : forConversation);
 
   const sx = props.sections;
   const ownSections = (sx?.sections ?? []).some((one) => one.type === "standard");
   const movable = Boolean(sx) && !channel?.temporary;
+  const among = movable && ownSections && Boolean(known);
   const star = (add: boolean) => withId((id) => void starConversation(id, add))();
   const notify = props.notify;
   const pref = known ? notify?.prefs[known] : undefined;
-  const setNotify = (how: "desktop" | "muted", value: string, until?: number) => withId((id) => notify?.set(id, how, value, until))();
+  // A channel muted and hidden for good is said by the sidebar (SidebarPane), as from every menu.
+  const setNotify = (how: "desktop" | "muted", value: string, until?: number) => withId((id) => void notify?.set(id, how, value, until))();
   const search = channel ? `in:#${name} ` : person ? `in:<@${person.id}> ` : "";
   // Its details, or a group's name, over the open conversation — the open one's own, as from its header.
   const over = (kind: "open_details" | "name_group") => {
@@ -153,60 +171,47 @@ function RowMenu(o: {
   return (
     <>
       <AtPointer at={o.at} label={label} onClose={close}>
-        {holder("details", kindWord("detailsMenu", "dmDetailsMenu", "appDetailsMenu"), (
-          <>
-            {item(kindWord("viewChannelDetails", "viewConversationDetails", "viewAppDetails"), () =>
-              app && person ? broadcast({ type: "open_profile", user: person.id }) : over("open_details"))}
-            {item(t(channel ? "searchInChannel" : "searchInConversation"), () => broadcast({ type: "open_search", words: search }))}
-          </>
-        ))}
-        {holder("copy", t("copyMenu"), (
-          <>
-            {item(t("copyName"), () => props.onCopy?.(name, t("nameCopied")))}
-            {item(t("copyLink"), withId((id) => props.onCopy?.(`${linkOrigin()}/messenger/archives/${id}`, t("linkCopied"))))}
-            {!app && !me && item(t("huddleCopyLink"), withId((id) => props.onCopy?.(`${linkOrigin()}/messenger/huddle/${id}`, t("linkCopied"))))}
-          </>
-        ))}
-        {movable && sx && (ownSections && known ? (
-          holder("move", kindWord("starChannel", "dmMove"), (
-            <MoveLines t={t} starred={starred} onStar={star} onDone={close} move={movePlaces(t, sx, known, label)} newWord={t("sectionCreateNew")}
-              removeFrom={() => movePlaces(t, sx, known, label).onMove(null)} onEditAll={() => broadcast({ type: "manage_sidebar" })} />
-          ))
-        ) : (
-          <>
-            {item(starred ? kindWord("removeFromStarred", "dmRemoveFromStarred") : kindWord("starChannelMenu", "starConversationMenu"), () => star(!starred))}
-            {item(t("moveToNewSection"), withId((id) => sx.setDialog({ kind: "new", moving: id })))}
-          </>
-        ))}
-        {target.kind === "group" && item(t("groupNameTitle"), () => over("name_group"))}
-        {notify && !person && (
-          <>
-            {line}
-            <NotifyLines t={t} chosen={notifyChosen(pref, notify.global)} onSet={setNotify} close={close} plain />
-            <NotifyMore t={t} open={sub === "more"} onOpen={() => setSub("more")} onClose={() => setSub("")} onSet={setNotify} close={close} />
-          </>
-        )}
-        {person && !me && (
-          <>
-            {line}
-            {item(t(vips.includes(person.id) ? "vipRemove" : "vipAdd"), () => void setVip(person.id, !vips.includes(person.id)))}
-            {app
-              ? notify && item(t(mutedNow(pref) ? "unmuteConversation" : "muteConversation"), () => setNotify("muted", mutedNow(pref) ? "false" : "true"))
-              : item(t("hidePersonNamed", { name }), () => o.onHide(person), true)}
-          </>
-        )}
-        {offered && line}
-        {offered && (
-          <button type="button" role="menuitem" onClick={() => (close(), openInSplit({ kind: "place", place: conversationOf(target) }))}>
-            <I.SidePane size={16} />
-            <span>{t("openInSplit")}</span>
-            <kbd>{`${splitKeys} ${t("clickWord")}`}</kbd>
-          </button>
-        )}
-        {line}
-        {channel
-          ? !channel.archived && item(t("leaveChannel"), leave, true)
-          : known && item(t("closeConversation"), () => void closeConversation(known), true)}
+        <MenuParts t={t} menu="row" rows={{
+          mark: unread && known && props.onReadTo && item(t("markAsRead"), () => props.onReadTo?.(known)),
+          details: holder("details", kindWord("detailsMenu", "dmDetailsMenu", "appDetailsMenu"), (
+            <>
+              {item(kindWord("viewChannelDetails", "viewConversationDetails", "viewAppDetails"), () =>
+                app && person ? broadcast({ type: "open_profile", user: person.id }) : over("open_details"))}
+              {item(t(channel ? "searchInChannel" : "searchInConversation"), () => broadcast({ type: "open_search", words: search }))}
+            </>
+          )),
+          copy: holder("copy", t("copyMenu"), (
+            <>
+              {item(t("copyName"), () => props.onCopy?.(name, t("nameCopied")))}
+              {item(t("copyLink"), withId((id) => props.onCopy?.(`${linkOrigin()}/messenger/archives/${id}`, t("linkCopied"))))}
+              {!app && !me && !person?.left && item(t("huddleCopyLink"), withId((id) => props.onCopy?.(`${linkOrigin()}/messenger/huddle/${id}`, t("linkCopied"))))}
+            </>
+          ), "m-submenu-short"),
+          split: offered && (
+            <button type="button" role="menuitem" onClick={() => (close(), openInSplit({ kind: "place", place: conversationOf(target) }))}>
+              <I.SidePane size={16} />
+              <span>{t("openInSplit")}</span>
+              <kbd>{`${splitKeys} ${t("clickWord")}`}</kbd>
+            </button>
+          ),
+          rename: target.kind === "group" ? item(t("groupNameTitle"), () => over("name_group")) : code && item(t("codeRename"), () => o.onCode(code, "rename")),
+          // With sections of the reader's own, moving it among them all; without, starring it or the first one.
+          star: movable && !among && item(starred ? kindWord("removeFromStarred", "dmRemoveFromStarred") : kindWord("starChannelMenu", "starConversationMenu"), () => star(!starred)),
+          move: among && sx && known && holder("move", kindWord("starChannel", "dmMove"), (
+            <MoveLines t={t} starred={starred} onStar={star} onDone={close} move={movePlaces(t, sx, known, said)} removable
+              onEditAll={() => broadcast({ type: "manage_sidebar" })} />
+          ), "m-move-menu"),
+          "move-new": movable && !among && item(t("moveToNewSection"), withId((id) => sx?.setDialog({ kind: "new", moving: id }))),
+          vip: person && !me && !person.left && item(t(vips.includes(person.id) ? "vipRemove" : "vipAdd"), () => void setVip(person.id, !vips.includes(person.id))),
+          notify: notify && !person && <NotifyLines t={t} chosen={notifyChosen(pref, notify.global)} onSet={setNotify} close={close} plain />,
+          "notify-more": notify && !person && <NotifyMore t={t} of={known ? { ...conversationOf(target), id: known } : undefined}
+            open={sub === "more"} onOpen={() => setSub("more")} onClose={() => setSub("")} onSet={setNotify} close={close} />,
+          mute: notify && app && item(t(mutedNow(pref) ? "unmuteConversation" : "muteConversation"), () => setNotify("muted", mutedNow(pref) ? "false" : "true")),
+          hide: person && !me && !app && !person.left && item(t("hidePersonNamed", { name }), () => o.onHide(person), true),
+          close: !channel && known && item(t("closeConversation"), () => void closeConversation(known), true),
+          archive: code && item(t("sessionArchive"), () => o.onCode(code, "archive"), true),
+          leave: channel && !channel.archived && item(t("leaveChannel"), leave, true),
+        }} />
       </AtPointer>
     </>
   );

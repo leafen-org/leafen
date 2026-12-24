@@ -43,7 +43,7 @@ function ofFilm(film: HTMLVideoElement): HTMLCanvasElement | null {
   return canvas;
 }
 
-/** A text as small as the original's picture of one shows it: its first lines on a page. */
+/** A text as small as a file's picture shows it: its first lines on a page. */
 function ofText(text: string): HTMLCanvasElement {
   const { canvas, context } = page();
   context.fillStyle = "black"; // check-colors: data — ink on the file's own page

@@ -2,6 +2,7 @@ import { api } from "@/api";
 import { moveDatabaseRowPage, readDatabaseRowPage } from "@/databaseRowPageApi";
 import { databaseRowPageErrorCodes, type DatabaseRowPageActionResponse } from "@/databaseRowPageWire.generated";
 import { LeafenApiError } from "@/apiTransport";
+import type { GraphOperation } from "@/contentGraph";
 import type { Session } from "@/types";
 import { contentGraphOutboxOf } from "./contentGraphSend";
 import { newId } from "./ids";
@@ -24,28 +25,60 @@ import { errorField } from "@/lib/errorField";
 // page moved and the page reloaded, its tab reloaded or closed at once was
 // left where it was, 2 times in 2 each).
 
+// The request each row went into a database by, taken back or not, for the
+// step that takes it back, or makes it again, to name: what the move made in
+// the database it leaves then goes with it (database_row_page_move_made.go).
+const wentBy = new Map<string, string>();
+const ROWS_NAMED = 2_000;
+const wentKey = (rowId: string, dataSourceId: string, back: boolean) => `${rowId}\u0000${dataSourceId}\u0000${back}`;
+
+/**
+ * How a row's move goes: as a step of a page's history (`step`); kept as a
+ * change of `pageId`, the page holding the row's database, a move back as one
+ * of the page the row first left, behind the move it takes back; and what it
+ * shows of the row on that page's copies until it goes (`shown`).
+ */
+export type RowMoveSending = { step?: RowMoveStep; pageId?: string | null; shown?: GraphOperation[] };
+
+/** A row's move as a step of a page's history: back out of the database it went to (`back`), or again out of the one it came back to. */
+export type RowMoveStep = { from: string; back: boolean };
+
+/** What such a move names: the request that brought the row where it leaves. */
+export function rowMoveUndoes(rowId: string, step?: RowMoveStep): Pick<NativeRowMove["target"], "undoes"> {
+  const undoes = step && wentBy.get(wentKey(rowId, step.from, !step.back));
+  return undoes ? { undoes } : {};
+}
+
+function noteWentBy(rowId: string, dataSourceId: string | undefined, requestId: string, step?: RowMoveStep) {
+  if (!dataSourceId) return;
+  const key = wentKey(rowId, dataSourceId, Boolean(step?.back));
+  wentBy.delete(key);
+  wentBy.set(key, requestId);
+  if (wentBy.size > ROWS_NAMED) wentBy.delete(wentBy.keys().next().value!);
+}
+
 /**
  * Moves a row's page as the row's move route takes it (`target`), handed to
  * the outbox as it is called, behind the values typed in it and held still,
  * sent now, and the making of a row made or copied here: settles with the
  * server's answer, or null once it went after being kept for a server out of
  * reach or behind changes the server hadn't taken yet (whenKeptChangeWent).
- * Refused, it throws, and it is gone. `pageId` is the page holding the row's
- * database, if known; without an outbox it goes at once.
+ * Refused, it throws, and it is gone. Without an outbox it goes at once.
  */
-export async function sendRowMove(session: Session, rowId: string, target: NativeRowMove["target"], pageId?: string | null,
-  signal?: AbortSignal): Promise<DatabaseRowPageActionResponse | null> {
-  const mutationId = newId(), rowMove: NativeRowMove = { rowId, target, ...changeMadeNow([rowId], mutationId) };
+export async function sendRowMove(session: Session, rowId: string, target: NativeRowMove["target"],
+  { step, pageId, shown }: RowMoveSending = {}): Promise<DatabaseRowPageActionResponse | null> {
+  const mutationId = newId(), rowMove: NativeRowMove = { rowId, target, ...(shown?.length ? { shown } : {}), ...changeMadeNow([rowId], mutationId) };
+  // Known from here on: its way back, pressed before the server answered, names it, and goes behind it.
+  noteWentBy(rowId, target.targetDataSourceId, mutationId, step);
   const place = pageRowMadeOn(rowId) ?? pageId ?? rowId;
   sendTypedRowValuesNow(place, [rowId]);
   const ahead = rowsMakingAhead([rowId]);
   if (ahead) await ahead;
   const outbox = contentGraphOutboxOf(session);
-  if (!outbox) return sendKeptRowMove(session, { mutationId, rowMove }, signal) as Promise<DatabaseRowPageActionResponse | null>;
-  const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId: place, rowMove }, signal);
-  if (delivery.state === "committed") return delivery.result as DatabaseRowPageActionResponse | null;
-  await whenKeptChangeWent(outbox, place, mutationId);
-  return null;
+  if (!outbox) return await sendKeptRowMove(session, { mutationId, rowMove }) as DatabaseRowPageActionResponse | null;
+  const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId: place, rowMove });
+  if (delivery.state !== "committed") await whenKeptChangeWent(outbox, place, mutationId);
+  return delivery.state === "committed" ? delivery.result as DatabaseRowPageActionResponse | null : null;
 }
 
 // How many times a row met changed since it was read is read and sent again.
@@ -67,8 +100,8 @@ async function wentAlready(session: Session, { rowId, target }: NativeRowMove, s
 /**
  * Sends a kept move of a row's page (the outbox's route for it) on the row as
  * the server holds it now: read first, one already where it goes is left; one
- * changed between the read and the send is read and sent again. The first
- * send goes under the kept change's own ID. As the page goes there is no time
+ * changed between the read and the send is read and sent again, under the
+ * kept change's own ID each time: a send refused as changed did nothing. As the page goes there is no time
  * to read: it goes at once as the server holds the row (asHeld), as rows going
  * to the trash do. Refused, it throws, as it is when the row was moved
  * elsewhere after it was pressed (pageStateMade.ts).
@@ -92,7 +125,7 @@ export async function sendKeptRowMove(session: Session, input: { mutationId: str
     if (target.targetDataSourceId && row.dataSourceId === target.targetDataSourceId) return null;
     try {
       return await moveDatabaseRowPage(session, rowId, {
-        requestId: tries === 1 ? mutationId : newId(), expectedAuthorityRevision: row.authorityRevision, ...madeSince(input.rowMove), ...target,
+        requestId: mutationId, expectedAuthorityRevision: row.authorityRevision, ...madeSince(input.rowMove), ...target,
       }, signal);
     } catch (error) {
       if (!changedMeanwhile(error) || tries >= ROW_CHANGED_TRIES || signal?.aborted) throw error;

@@ -32,7 +32,7 @@
     "nameHeader": "Атауы"
   },
   "bar": {
-    "openAriaLabelWithDates": "{{title}} ашу, {{start}} бастап {{end}} дейін",
+    "openAriaLabelWithDates": "{{title}} бетін ашу, {{start}} – {{end}}",
     "newTitle": "Атау енгізіңіз"
   },
   "lanes": {

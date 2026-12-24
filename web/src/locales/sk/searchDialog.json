@@ -16,8 +16,8 @@
     "favorites": "Obľúbené",
     "results": "Výsledky"
   },
-  "searchingDetail": "Vyhľadávanie…",
-  "searchingPageContent": "Prehľadávanie obsahu stránky…",
+  "searchingDetail": "Vyhľadáva sa…",
+  "searchingPageContent": "Vyhľadáva sa obsah stránky…",
   "indexBacklog": "Niektoré nedávne zmeny sa stále indexujú a zatiaľ sa nemusia zobraziť.",
   "noPagesFound": "Nenašli sa žiadne stránky",
   "contentState": {
@@ -92,9 +92,9 @@
   "footer": {
     "openInNewTab": "Otvoriť na novej karte",
     "commandSearch": "Rýchle vyhľadávanie",
-    "commandSearchEdit": "Kliknutím upravíte skratku",
+    "commandSearchEdit": "Kliknutím upravíte klávesovú skratku",
     "commandSearchTipHeader": "Vyhľadávanie kdekoľvek",
-    "commandSearchTip": "Vyhľadávať môžete kedykoľvek, aj keď je Leafen minimalizovaný: stlačte {{shortcut}} alebo kliknite na <icon></icon> v ponukovom riadku."
+    "commandSearchTip": "Vyhľadávať môžete kedykoľvek, aj keď je Leafen minimalizovaný: stlačte {{shortcut}} alebo kliknite na <icon></icon> v paneli ponúk."
   },
   "settings": {
     "label": "Nastavenia vyhľadávania",
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "Žiadne výsledky",
-    "inTrash": "Odstránené stránky môžu obsahovať to, čo hľadáte.",
+    "inTrash": "Odstránené stránky môžu obsahovať to, čo hľadáte",
     "searchTrash": "Prehľadať odstránené stránky"
   },
   "visits": {
@@ -117,10 +117,10 @@
     "inlineEquation": "Rovnica",
     "pdf": "PDF",
     "file": "Súbor",
-    "audio": "Audio",
+    "audio": "Zvuk",
     "video": "Video",
     "bookmark": "Záložka",
-    "embed": "Vloženie",
+    "embed": "Vložený obsah",
     "table": "Tabuľka",
     "database": "Databáza",
     "databasePage": "Databáza"

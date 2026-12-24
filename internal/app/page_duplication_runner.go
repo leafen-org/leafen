@@ -26,6 +26,9 @@ func advancePageDuplication(ctx context.Context, app core.App, jobID string) err
 	if err != nil {
 		return err
 	}
+	if job.Phase == pageDuplicationPhaseDiscovering && job.Revision <= 1 {
+		storeWorkspaceRoomsTyping(ctx, app, job.sourceWorkspace())
+	}
 	if job.Phase == pageDuplicationPhaseCopying {
 		ready, err := pageDuplicationFilesReady(app, job.ID)
 		if err != nil {
@@ -56,8 +59,13 @@ func advancePageDuplication(ctx context.Context, app core.App, jobID string) err
 				return err
 			}
 			if !filesClean {
-				return cleanPageDuplicationFile(ctx, app, job)
+				return cleanPageDuplicationFiles(ctx, app, job)
 			}
+		}
+	}
+	if job.Phase == pageDuplicationPhaseDiscovering || job.Phase == pageDuplicationPhaseCopying {
+		if err := readPageDuplicationSourceAhead(app, job); err != nil {
+			return err
 		}
 	}
 	return app.RunInTransaction(func(txApp core.App) error {
@@ -145,12 +153,14 @@ func advancePageDuplication(ctx context.Context, app core.App, jobID string) err
 			// Windows go on in one turn while it stays short: the yield after
 			// each window took most of a long page's copy (2026-10-16: 190
 			// windows of a 3,000-paragraph page, 56 s, the work itself 6 s).
-			deadline := time.Now().Add(pageDuplicationTurnBudget)
+			deadline, windows := time.Now().Add(pageDuplicationTurnBudget), 0
 			for {
 				done, err := copyPageDuplicationWindow(txApp, job)
-				if errors.Is(err, errPageDuplicationTurnEnds) {
+				// The windows before a page whose text is still coming in are kept.
+				if errors.Is(err, errPageDuplicationTurnEnds) || textComesInRefused(err) && windows > 0 {
 					break
 				}
+				windows++
 				if err != nil {
 					return err
 				}
@@ -189,9 +199,9 @@ func advancePageDuplication(ctx context.Context, app core.App, jobID string) err
 	})
 }
 
-// pageDuplicationTurnBudget is how long one turn of a copy may go on with
-// further windows before yielding to other work.
-const pageDuplicationTurnBudget = 150 * time.Millisecond
+// pageDuplicationTurnBudget is how long one turn of a copy, a transaction of
+// its own, goes on with further windows before it lets other writes by.
+const pageDuplicationTurnBudget = writeStepTime
 
 func discoverPageDuplicationWindow(
 	app core.App,

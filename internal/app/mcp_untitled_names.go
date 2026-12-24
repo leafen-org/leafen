@@ -14,7 +14,7 @@ import (
 // its reader's language, never "" and never left out ("A /  / C" read as a
 // gap to an agent, where Notion's screen shows
 // an untitled one by its word): a page "새 페이지" ("New page"), a row by its
-// database's word for its untitled rows ("신규 작업", a task database's
+// database's word for its untitled rows ("새 작업", a task database's
 // "새 작업"), a database "새 데이터베이스" ("New database") — a view block's
 // page "제목 없음", one of several sources by them listed — and a data
 // source among others "새 데이터 소스" ("New data source"), as fetch heads
@@ -31,15 +31,15 @@ import (
 // mcpUntitledPageName is what an answer calls a page while it has no
 // title: a row by its database's word for its untitled rows, a full-page
 // database by its kind, any other page a new page.
-func mcpUntitledPageName(app core.App, principalID string, page *core.Record) string {
-	return mcpUntitledPageNameIn(app, principalID, mcpReaderLanguage(app, principalID), page)
+func mcpUntitledPageName(app core.App, closer func() searchMentionCloser, principalID string, page *core.Record) string {
+	return mcpUntitledPageNameIn(app, closer, mcpReaderLanguage(app, principalID), page)
 }
 
 // mcpUntitledPageNameIn is mcpUntitledPageName in the language given, for
 // words a person reads in theirs: an action waiting for them names its page
 // so (mcp_action_approval_words.go), where its question read "Untitled" on
 // a Korean screen (2026-11-26).
-func mcpUntitledPageNameIn(app core.App, principalID, language string, page *core.Record) string {
+func mcpUntitledPageNameIn(app core.App, closer func() searchMentionCloser, language string, page *core.Record) string {
 	if page != nil && isDatabaseRowPageRecord(page) {
 		if name := mcpDatabaseUntitledWord(app, page.GetString("data_source_id"), language); name != "" {
 			return name
@@ -48,7 +48,7 @@ func mcpUntitledPageNameIn(app core.App, principalID, language string, page *cor
 	kind := pageNameKind{Kind: pageKindPage}
 	if page != nil {
 		// dropped read: words only; unread, the page is named as a plain page
-		if read, err := pageNameKindOf(app, readerCloser(app, principalID), page); err == nil {
+		if read, err := pageNameKindOf(app, closer, page); err == nil {
 			kind = read
 		}
 	}
@@ -58,9 +58,9 @@ func mcpUntitledPageNameIn(app core.App, principalID, language string, page *cor
 // mcpUntitledDatabaseName is what an answer calls a database while it has
 // no name: a full-page one by its page's kind (a view block's "제목 없음"),
 // one in a page a new database.
-func mcpUntitledDatabaseName(app core.App, principalID string, holder *core.Record, inline bool) string {
+func mcpUntitledDatabaseName(app core.App, closer func() searchMentionCloser, principalID string, holder *core.Record, inline bool) string {
 	if holder != nil && !inline {
-		return mcpUntitledPageName(app, principalID, holder)
+		return mcpUntitledPageName(app, closer, principalID, holder)
 	}
 	return untitledNotificationPageTitleOf(mcpReaderLanguage(app, principalID), pageNameKind{Kind: pageKindDatabase})
 }

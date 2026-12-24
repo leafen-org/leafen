@@ -1,6 +1,6 @@
-// The directory, as Slack's: the workspace's people, and its channels to
-// find, sort, join and leave (Slack's channel browser). It reads and
-// changes the channels itself and tells the App what to open.
+// The directory: the workspace's people, and its channels to find, sort, join
+// and leave. It reads and changes the channels itself and tells the App what to
+// open.
 import { useContext, useState } from "react";
 
 import { ChannelRow, SORTS, useChannelFilters, useListedChannels, type ChannelSort } from "./ChannelRows";
@@ -29,7 +29,7 @@ export function Directory(props: {
   language: string;
   tab: DirectoryTab;
   // The organization and the reader's workspaces of it: with more than one,
-  // the channels say their workspace and can be kept to one (Slack's Grid).
+  // the channels say their workspace and can be kept to one.
   org?: string;
   places?: Place[];
   me: string;

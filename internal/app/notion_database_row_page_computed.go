@@ -17,7 +17,7 @@ func loadNotionDatabaseRowPageComputedValues(
 	identity notionOAuthBearerIdentity,
 	authority databaseRowPageAuthority,
 	properties []storedNotionDatabaseRowPageProperty,
-) (map[string]databaseComputedValue, bool, error) {
+) (map[string]databaseComputedValue, error) {
 	return loadNotionDatabaseRowPageComputedValuesWith(app, identity, authority, properties, nil)
 }
 
@@ -30,7 +30,7 @@ func loadNotionDatabaseRowPageComputedValuesWith(
 	authority databaseRowPageAuthority,
 	properties []storedNotionDatabaseRowPageProperty,
 	contexts *databaseQueryContextMemo,
-) (map[string]databaseComputedValue, bool, error) {
+) (map[string]databaseComputedValue, error) {
 	// A mention of a page the caller can't reach reads "Untitled", and a
 	// related page its grant doesn't reach reads no rows, as its queries
 	// read them (database_query_reader_mentions.go).
@@ -44,9 +44,12 @@ func loadNotionDatabaseRowPageComputedValuesWith(
 // pages they name and the related rows they read, as its queries read them
 // — an API connection's (notionIdentityQueryMentions) or an agent's
 // (mcpQueryMentions) — and their dates (today(), formatDate) on clock, as
-// its queries read them too; nil reads UTC, as the Public API does. True,
-// with no values, when they read more related rows than a row read on its
-// own works out (databaseRowDependencyClosureRows).
+// its queries read them too; nil reads UTC, as the Public API does. They
+// read every related row they reach, however many, as the row's page and
+// its queries do (loadDatabaseRowWholeDependencyClosure): cut at a thousand,
+// a sum over a relation of 3,000 pages read as unsupported through the API
+// and a page read, and was left unchecked by a move's check, while the
+// row's page and its database showed 3,000.
 func loadDatabaseRowPageComputedValuesFor(
 	app core.App,
 	principalID string,
@@ -55,7 +58,7 @@ func loadDatabaseRowPageComputedValuesFor(
 	properties []storedNotionDatabaseRowPageProperty,
 	contexts *databaseQueryContextMemo,
 	clock *time.Location,
-) (map[string]databaseComputedValue, bool, error) {
+) (map[string]databaseComputedValue, error) {
 	hasComputed := false
 	for _, property := range properties {
 		if property.Type == graphValueTypeFormula || property.Type == graphValueTypeRollup {
@@ -64,7 +67,7 @@ func loadDatabaseRowPageComputedValuesFor(
 		}
 	}
 	if !hasComputed {
-		return map[string]databaseComputedValue{}, false, nil
+		return map[string]databaseComputedValue{}, nil
 	}
 	context, err := contexts.load(app, storedDatabaseQueryJob{
 		PrincipalID: principalID, WorkspaceID: authority.WorkspaceID,
@@ -72,7 +75,7 @@ func loadDatabaseRowPageComputedValuesFor(
 		DataSourceID: authority.DataSourceID, mentions: mentions,
 	})
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	context.FormulaTime.Location = clock
 	// The row itself in the trash too, as its page is read (notion_trash_reads.go).
@@ -80,28 +83,21 @@ func loadDatabaseRowPageComputedValuesFor(
 		app, authority.OwnerID, []string{authority.ContainerPageID}, []string{authority.RowID}, true,
 	)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	row, found := rows[authority.RowID]
 	if !found {
-		return nil, false, errNotionDatabaseRowPageProjectionInvalid
+		return nil, errNotionDatabaseRowPageProjectionInvalid
 	}
 	// The related rows its values read, through relations at every remove,
 	// in one go (database_row_dependency_closure.go).
-	dependencies, within, err := loadDatabaseRowDependencyClosure(
+	dependencies, err := loadDatabaseRowWholeDependencyClosure(
 		app, authority.OwnerID, authority.ContainerPageID, row, context, nil,
 	)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	if !within {
-		return map[string]databaseComputedValue{}, true, nil
-	}
-	computed, err := computeDatabaseRowValues(row, dependencies, context)
-	if err != nil {
-		return nil, false, err
-	}
-	return computed, false, nil
+	return computeDatabaseRowValues(row, dependencies, context)
 }
 
 func notionDatabaseRowPageFormulaValue(

@@ -14,24 +14,22 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A channel's link for other organizations, as Slack's "share a link":
-// anyone who has it may post and invite their coworkers, for 14 days. One
-// in the channel makes a new one each time they copy it
-// (conversations.inviteSharedLink); its secret is kept here only as a
-// hash, so the link is given once, as it is made. Whoever of another
-// server takes it comes in as one invited by email does
-// (connect_invites.go), by an invitation of their own the link makes as
-// they take it, which their server keeps by its ID. Its maker or the
-// workspace's administrators turn it off
-// (conversations.disableSharedInviteLink), and those who took it and wait
+// A channel's link for other organizations: anyone who has it may post and
+// invite their coworkers, for 14 days. One in the channel makes a new one each
+// time they copy it (conversations.inviteSharedLink); its secret is kept here
+// only as a hash, so the link is given once, as it is made. Whoever of another
+// server takes it comes in as one invited by email does (connect_invites.go),
+// by an invitation of their own the link makes as they take it, which their
+// server keeps by its ID. Its maker or the workspace's administrators turn it
+// off (conversations.disableSharedInviteLink), and those who took it and wait
 // on an administrator's approval are let go with it.
 
 // shareLinkLife is how long a share link lets people in.
 const shareLinkLife = 14 * 24 * time.Hour
 
 func (w *web) registerShareLinks(api *slackapi.API) {
-	api.Handle("conversations.inviteSharedLink", changing(w.inviteSharedLink))
-	api.Handle("conversations.disableSharedInviteLink", changing(w.disableSharedInviteLink))
+	api.Handle(conversationsInviteSharedLinkMethod, changing(w.inviteSharedLink))
+	api.Handle(conversationsDisableSharedInviteLinkMethod, changing(w.disableSharedInviteLink))
 }
 
 func (w *web) inviteSharedLink(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -56,6 +54,9 @@ func (w *web) inviteSharedLink(ctx context.Context, call *slackapi.Call) (slacka
 		// Another server's channel: its host invites other organizations.
 		return nil, slackapi.Refuse("restricted_action")
 	}
+	if err := w.refuseAct(ctx, me, channel, "can_invite_external"); err != nil {
+		return nil, err
+	}
 	if err := w.mayInviteOutside(ctx, me); err != nil {
 		return nil, err
 	}
@@ -78,7 +79,7 @@ func (w *web) inviteSharedLink(ctx context.Context, call *slackapi.Call) (slacka
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddConnectInvite(link) }); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"invite_id": link.ID, "url": inviteLink(w.issuer(), link.ID, secret, private), "date_expire": link.ExpiresAt}, nil
+	return slackapi.Answer(inviteSharedLinkAnswer{InviteID: link.ID, URL: inviteLink(w.issuer(), link.ID, secret, private), DateExpire: link.ExpiresAt}), nil
 }
 
 func (w *web) disableSharedInviteLink(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {

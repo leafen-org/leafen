@@ -8,42 +8,42 @@
     "placeholder": "In alle workspaces zoeken…"
   },
   "quickFind": "Zoeken in Leafen",
-  "closeSearch": "Zoekopdracht sluiten",
+  "closeSearch": "Zoeken sluiten",
   "phoneCancel": "Annuleren",
   "sections": {
-    "recentlyViewed": "Recent weergegeven",
+    "recentlyViewed": "Onlangs bekeken",
     "pages": "Pagina's",
     "favorites": "Favorieten",
     "results": "Resultaten"
   },
-  "searchingDetail": "Zoeken...",
-  "searchingPageContent": "Pagina-inhoud zoeken...",
+  "searchingDetail": "Bezig met zoeken…",
+  "searchingPageContent": "Pagina-inhoud doorzoeken…",
   "indexBacklog": "Sommige recente wijzigingen worden nog geïndexeerd en zijn mogelijk nog niet zichtbaar.",
-  "noPagesFound": "Geen pagina's gevonden",
+  "noPagesFound": "Geen resultaten",
   "contentState": {
     "label": "Inhoud",
-    "active": "Alle pagina's (exclusief gearchiveerd)",
-    "archived": "Alleen gearchiveerde pagina's",
-    "all": "Alle pagina's (inclusief gearchiveerd)",
-    "verified": "Alleen geverifieerde pagina's"
+    "active": "Alle pagina's (zonder archief)",
+    "archived": "Alleen gearchiveerd",
+    "all": "Alle pagina's (met archief)",
+    "verified": "Alleen geverifieerd"
   },
   "filters": {
     "label": "Zoekfilters",
     "titleOnly": "Alleen titel",
-    "createdBy": "Gemaakt door",
+    "createdBy": "Maker",
     "teamspace": "Teamspace",
     "in": "In",
     "date": "Datum",
     "sort": "Sorteren",
     "count": "{{label}} · {{count}}",
     "me": "Ik",
-    "searchPeople": "Zoek mensen",
-    "searchPages": "Zoek pagina's",
+    "searchPeople": "Personen zoeken",
+    "searchPages": "Pagina's zoeken",
     "show": "Filters tonen",
     "hide": "Filters verbergen",
     "add": "Filter",
     "inEmpty": "In",
-    "searchTeamspaces": "Teamruimten zoeken",
+    "searchTeamspaces": "Teamspaces zoeken",
     "remove": "Verwijderen",
     "clearChosen": "Wissen",
     "noPages": "Geen resultaten",
@@ -53,52 +53,52 @@
   },
   "date": {
     "today": "Vandaag",
-    "week": "Laatste 7 dagen",
-    "month": "Laatste 30 dagen",
-    "reset": "Opnieuw instellen",
+    "week": "Laatste 7 d.",
+    "month": "Laatste 30 d.",
+    "reset": "Wissen",
     "fields": {
-      "created": "Gemaakt",
+      "created": "Aangemaakt",
       "edited": "Laatst bewerkt"
     }
   },
   "sort": {
-    "best": "Beste matches",
+    "best": "Beste resultaten",
     "edited_desc": "Laatst bewerkt: nieuwste eerst",
     "edited_asc": "Laatst bewerkt: oudste eerst",
-    "created_desc": "Gemaakt: nieuwste eerst",
-    "created_asc": "Gemaakt: oudste eerst"
+    "created_desc": "Aangemaakt: nieuwste eerst",
+    "created_asc": "Aangemaakt: oudste eerst"
   },
   "databaseBadge": "Database",
   "templateBadge": "Sjabloon",
-  "currentPage": "Huidige pagina",
+  "currentPage": "Deze pagina",
   "resultsHead": "Zoekresultaten",
   "resultsCount": "Zoekresultaten ({{count}})",
   "resultsCountMore": "Zoekresultaten ({{count}}+)",
   "editedAt": "Bewerkt {{time}}",
   "editedTime": {
-    "now": "Zojuist",
+    "now": "zojuist",
     "minutes": "{{minutes}}m geleden",
     "hours": "{{hours}}u geleden",
     "days": "{{days}}d geleden"
   },
   "highlights": {
-    "label": "Highlights",
-    "show": "Markeerpaneel weergeven",
-    "hide": "Markeerpaneel verbergen",
+    "label": "Markeringen",
+    "show": "Markeringspaneel tonen",
+    "hide": "Markeringspaneel verbergen",
     "copyLink": "Link kopiëren",
     "copiedLink": "Link gekopieerd",
     "open": "Openen"
   },
   "footer": {
-    "openInNewTab": "Open in een nieuw tabblad",
-    "commandSearch": "Zoekopdrachten",
-    "commandSearchEdit": "Klik om snelkoppeling te bewerken",
-    "commandSearchTipHeader": "Overal zoeken",
-    "commandSearchTip": "Zoek altijd, zelfs wanneer Leafen is geminimaliseerd: druk op {{shortcut}} of klik op <icon></icon> in de menubalk."
+    "openInNewTab": "In nieuw tabblad openen",
+    "commandSearch": "Zoekvenster",
+    "commandSearchEdit": "Klik om sneltoets te bewerken",
+    "commandSearchTipHeader": "Zoeken vanaf elke plek",
+    "commandSearchTip": "Zoek op elk moment, zelfs wanneer Leafen is geminimaliseerd: druk op {{shortcut}} of klik op <icon></icon> in de menubalk."
   },
   "settings": {
     "label": "Zoekinstellingen",
-    "keepFilters": "Filters in alle sessies behouden"
+    "keepFilters": "Filters tussen sessies bewaren"
   },
   "noResults": {
     "title": "Geen resultaten",
@@ -108,8 +108,8 @@
   "visits": {
     "today": "Vandaag",
     "yesterday": "Gisteren",
-    "week": "Laatste 7 dagen",
-    "month": "Laatste 30 dagen",
+    "week": "Afgelopen 7 dagen",
+    "month": "Afgelopen 30 dagen",
     "older": "Ouder"
   },
   "preview": {
@@ -120,11 +120,11 @@
     "audio": "Audio",
     "video": "Video",
     "bookmark": "Bladwijzer",
-    "embed": "Insluiten",
+    "embed": "Insluiting",
     "table": "Tabel",
     "database": "Database",
     "databasePage": "Database"
   },
-  "moreFiles_one": "en nog {{count}} meer",
-  "moreFiles_other": "en nog {{count}} meer"
+  "moreFiles_one": "en nog {{count}}",
+  "moreFiles_other": "en nog {{count}}"
 }

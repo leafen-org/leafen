@@ -25,11 +25,15 @@ type notionMigrationReportDetails struct {
 	// changed and left as it was (notion_migration_report_counts.go).
 	Counts notionMigrationRunCounts
 	Tally  *notionMigrationRunTally
+	// And how many views and properties it corrected (notion_import_corrections.go).
+	Corrected int
 	// What the run's plan brings of the scan, as its check counts it, and
 	// what a first run left in Notion, made there after the scan
 	// (notion_migration_after_scan.go).
 	Expected  *notionMigrationPlanCounts
 	AfterScan []notionMigrationAfterScanItem
+	// A run took a root the scan didn't read (notion_migration_added_roots.go).
+	BeyondScan bool
 	// Whom the plan invites and the workspace didn't take (notion_migration_people_step.go).
 	NotInvited notionMigrationPeoplePassed
 	// What becomes of the mail of those it invited, and the person's place,
@@ -76,7 +80,7 @@ func loadNotionMigrationReportDetails(app core.App, jobID, migrationID string) (
 	if details.Counts, err = loadNotionMigrationRunCounts(app, jobID, migrationID); err != nil {
 		return details, err
 	}
-	if details.Tally, err = loadNotionMigrationRunTally(app, migrationID); err != nil {
+	if details.Tally, details.Corrected, err = loadNotionMigrationRunTally(app, migrationID); err != nil {
 		return details, err
 	}
 	if details.Resolved, err = loadNotionMigrationResolvedLeft(app, jobID, migrationID); err != nil {
@@ -183,22 +187,23 @@ func notionMigrationReportSubject(text map[string]string, issue storedNotionImpo
 	return text["block:unsupported"]
 }
 
+// notionMigrationReasonLabel says why in words: a why the report has none for
+// is said as one it has none for, never by its code.
 func notionMigrationReasonLabel(text map[string]string, reason string) string {
-	if label, ok := text["reason:"+reason]; ok {
-		return label
-	}
-	return reason
+	return cmpOr(text["reason:"+reason], cmpOr(text["reason:other"], notionMigrationReportText[accountLanguageEn]["reason:other"]))
 }
 
 // notionMigrationReportReasons are the report's words for why something didn't
 // come whole; they join its text in the person's language.
 var notionMigrationReportReasons = map[string]map[string]string{
 	accountLanguageKo: {
+		"reason:other":                                      "리펜이 까닭을 적어 두지 못했습니다",
+		"issue:other":                                       "온전히 가져오지 못하는 것 %d개 — %s",
 		"block:paragraph":                                   "텍스트",
-		"block:heading_1":                                   "제목1",
-		"block:heading_2":                                   "제목2",
-		"block:heading_3":                                   "제목3",
-		"block:heading_4":                                   "제목4",
+		"block:heading_1":                                   "제목 1",
+		"block:heading_2":                                   "제목 2",
+		"block:heading_3":                                   "제목 3",
+		"block:heading_4":                                   "제목 4",
 		"block:bulleted_list_item":                          "글머리 기호 목록",
 		"block:numbered_list_item":                          "번호 매기기 목록",
 		"block:to_do":                                       "할 일 목록",
@@ -217,7 +222,7 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"block:table":                                       "표",
 		"block:table_row":                                   "표 행",
 		"block:bookmark":                                    "북마크",
-		"block:link_preview":                                "링크 미리보기",
+		"block:link_preview":                                "링크 미리 보기",
 		"block:file":                                        "파일",
 		"block:pdf":                                         "PDF",
 		"block:image":                                       "이미지",
@@ -229,10 +234,10 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"block:link_to_page":                                "페이지 링크",
 		"block:template":                                    "템플릿 버튼",
 		"block:page":                                        "페이지",
-		"block:toggle_heading_1":                            "토글 제목1",
-		"block:toggle_heading_2":                            "토글 제목2",
-		"block:toggle_heading_3":                            "토글 제목3",
-		"block:toggle_heading_4":                            "토글 제목4",
+		"block:toggle_heading_1":                            "토글 제목 1",
+		"block:toggle_heading_2":                            "토글 제목 2",
+		"block:toggle_heading_3":                            "토글 제목 3",
+		"block:toggle_heading_4":                            "토글 제목 4",
 		"block:button":                                      "버튼",
 		"block:inline_database":                             "데이터베이스 - 인라인",
 		"block:database":                                    "데이터베이스",
@@ -281,8 +286,11 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"reason:view_property_unresolved":                   "보기가 가리키는 속성이 옮겨지지 않았습니다",
 		"reason:stale_hidden_view_property_setting_ignored": "이제 없는 속성의 숨김 설정을 뺐습니다",
 		"reason:view_row_order_unavailable":                 "Notion이 직접 정한 행 순서를 주지 않습니다",
+		"reason:view_subitems_relation_unknown":             "하위 항목을 어느 관계로 중첩하는지 Notion이 알려 주지 않아 행을 나란히 두었습니다 — 리펜 데이터베이스의 추가 설정에서 하위 항목을 켜고, 고급 설정의 속성에서 그 관계를 선택하면 중첩됩니다",
 	},
 	accountLanguageEn: {
+		"reason:other":                                      "Leafen kept no reason for it",
+		"issue:other":                                       "%d not fully imported — %s",
 		"block:paragraph":                                   "Text",
 		"block:heading_1":                                   "Heading 1",
 		"block:heading_2":                                   "Heading 2",
@@ -323,7 +331,7 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"block:toggle_heading_3":                            "Toggle heading 3",
 		"block:toggle_heading_4":                            "Toggle heading 4",
 		"block:button":                                      "Button",
-		"block:inline_database":                             "Database - Inline",
+		"block:inline_database":                             "Inline database",
 		"block:database":                                    "Database",
 		"block:row":                                         "Database row",
 		"block:property":                                    "Database property",
@@ -370,6 +378,7 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"reason:view_property_unresolved":                   "a view naming a property that didn’t come",
 		"reason:stale_hidden_view_property_setting_ignored": "left out a hidden setting of a property that’s gone",
 		"reason:view_row_order_unavailable":                 "Notion doesn’t give an order set by hand",
+		"reason:view_subitems_relation_unknown":             "Notion doesn’t say which relation nests the sub-items, so the rows stand side by side — turn on Sub-items in the database’s More settings in Leafen and choose that relation under Advanced settings, and they nest",
 	},
 }
 
@@ -387,9 +396,9 @@ var notionMigrationTypeNames = map[string]map[string]string{
 	accountLanguageKo: {
 		"title": "제목", "rich_text": "텍스트", "number": "숫자", "select": "선택", "multi_select": "다중 선택", "status": "상태",
 		"date": "날짜", "person": "사람", "files": "파일과 미디어", "checkbox": "체크박스", "url": "URL", "email": "이메일",
-		"phone_number": "전화번호", "formula": "수식", "relation": "관계형", "rollup": "롤업", "created_time": "생성 일시",
-		"created_by": "생성자", "last_edited_time": "최종 편집 일시", "last_edited_by": "최종 편집자", "unique_id": "ID",
-		"button": "버튼", "place": "장소", "verification": "인증",
+		"phone_number": "전화번호", "formula": "수식", "relation": "관계형", "rollup": "롤업", "created_time": "생성 시간",
+		"created_by": "만든 사람", "last_edited_time": "마지막 편집 시간", "last_edited_by": "마지막 편집자", "unique_id": "ID",
+		"button": "버튼", "place": "장소", "verification": "인증", notionMigrationTypeOther: "리펜에 없는 유형",
 	},
 	accountLanguageEn: {
 		"title": "Title", "rich_text": "Text", "number": "Number", "select": "Select", "multi_select": "Multi-select",
@@ -397,13 +406,17 @@ var notionMigrationTypeNames = map[string]map[string]string{
 		"email": "Email", "phone_number": "Phone", "formula": "Formula", "relation": "Relation", "rollup": "Rollup",
 		"created_time": "Created time", "created_by": "Created by", "last_edited_time": "Last edited time",
 		"last_edited_by": "Last edited by", "unique_id": "ID", "button": "Button", "place": "Place", "verification": "Verification",
+		notionMigrationTypeOther: "a type Leafen doesn’t have",
 	},
 }
+
+// notionMigrationTypeOther names a type the report has no name for.
+const notionMigrationTypeOther = "other"
 
 func notionMigrationTypeName(language, key string) string {
 	names := notionMigrationTypeNames[language]
 	if names == nil {
 		names = notionMigrationTypeNames[accountLanguageEn]
 	}
-	return cmpOr(names[key], key)
+	return cmpOr(names[key], names[notionMigrationTypeOther])
 }

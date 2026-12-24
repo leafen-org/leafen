@@ -21,19 +21,22 @@ const appNamed = `ifnull((SELECT coalesce(json_extract(manifest, '$.name.en'), (
 	FROM apps WHERE apps.app_id = t.app_id), t.app_id)`
 
 // platformLetGo is how a column's secrets are let go of: rows gives each
-// row's rowid, its secret and what it belongs to.
+// row's rowid, its secret and what it belongs to, and where names the rows
+// that hold one, of a table that holds other things too.
 type platformLetGo struct {
 	table, column, of, what, again string
 	drop                           bool
+	where                          string
 }
 
 var platformLetGoes = []platformLetGo{
-	{"app_secrets", "sealed", appNamed + ` || ' · ' || t.name`, "an app's secret", "enter it again in the app's secrets", false},
-	{"person_credentials", "sealed", appNamed, "a person's credential for an app", "they enter it again in the app", false},
-	{"oauth_tokens", "access", appNamed + ` || ' · ' || t.provider`, "a login to an external service through an app", "its person logs in again", false},
-	{"oauth_tokens", "refresh", appNamed + ` || ' · ' || t.provider`, "a login to an external service through an app", "its person logs in again", false},
-	{"hook_secrets", "sealed", appNamed + ` || ' · ' || t.key`, "an app's incoming webhook secret", "make a new secret on the app's page and give it to the sender", false},
-	{"oauth_states", "verifier", `''`, "", "", true},
+	{table: "platform_settings", column: "value", of: `''`, what: "who stopped getting an app's mails", again: "they stop them again from the next one", where: ` AND t.key = '` + settingMailKey + `'`},
+	{"app_secrets", "sealed", appNamed + ` || ' · ' || t.name`, "an app's secret", "enter it again in the app's secrets", false, ""},
+	{"person_credentials", "sealed", appNamed, "a person's credential for an app", "they enter it again in the app", false, ""},
+	{"oauth_tokens", "access", appNamed + ` || ' · ' || t.provider`, "a login to an external service through an app", "its person logs in again", false, ""},
+	{"oauth_tokens", "refresh", appNamed + ` || ' · ' || t.provider`, "a login to an external service through an app", "its person logs in again", false, ""},
+	{"hook_secrets", "sealed", appNamed + ` || ' · ' || t.key`, "an app's incoming webhook secret", "make a new secret on the app's page and give it to the sender", false, ""},
+	{"oauth_states", "verifier", `''`, "", "", true, ""},
 }
 
 // unopened names platform.db's secrets that opens doesn't open, and with
@@ -46,7 +49,15 @@ func unopened(ctx context.Context, db *sql.DB, opens func(string) bool, forget b
 	defer tx.Rollback()
 	lost := []datafiles.Lost{}
 	for _, way := range platformLetGoes {
-		rows, err := tx.QueryContext(ctx, `SELECT t.rowid, t.`+way.column+`, `+way.of+` FROM `+way.table+` AS t WHERE t.`+way.column+` NOT IN ('', ?)`, datafiles.Forgotten)
+		// The file may be of a Leafen from before the table.
+		there := false
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?)`, way.table).Scan(&there); err != nil {
+			return nil, err
+		}
+		if !there {
+			continue
+		}
+		rows, err := tx.QueryContext(ctx, `SELECT t.rowid, t.`+way.column+`, `+way.of+` FROM `+way.table+` AS t WHERE t.`+way.column+` NOT IN ('', ?)`+way.where, datafiles.Forgotten)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", way.table, err)
 		}

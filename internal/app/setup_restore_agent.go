@@ -420,7 +420,7 @@ func (keeper *setupRestoreAgentKeeper) find(ctx context.Context, app core.App, s
 
 // run restores the choice in the background, so that a long one outlasts no
 // agent's call: leafen_restore_status follows it.
-func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAgentSession, choice string, takeOver bool) (setupRestoreAgentStatus, error) {
+func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAgentSession, choice string, takeOver, withoutMissing bool) (setupRestoreAgentStatus, error) {
 	choice = strings.TrimSpace(choice)
 	if choice != setupRestoreChoiceReplica && !restoreSnapshotNameValid(choice) {
 		return setupRestoreAgentStatus{}, refuseSetupRestore(http.StatusBadRequest, errorCodeScheduledBackupInputInvalid,
@@ -438,7 +438,7 @@ func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAg
 	}
 	session.running, session.failure = true, ""
 	input := session.input(choice)
-	input.TakeOver = takeOver
+	input.TakeOver, input.WithoutMissing = takeOver, withoutMissing
 	status := session.status()
 	keeper.mu.Unlock()
 	go runGuarded(app, "setup restore", func() { keeper.restore(app, session, input) })

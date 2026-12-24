@@ -23,7 +23,7 @@
   "noBlocks": "Tidak ada blok yang ditemukan",
   "noBlocksFor": "Tidak ada blok yang ditemukan untuk “{{query}}”",
   "inlineEmoji": "Emoji",
-  "filteredResults": "Hasil yang difilter",
+  "filteredResults": "Hasil filter",
   "suggested": "Disarankan",
   "newMark": "Baru",
   "appMark": "Aplikasi · {{app}}",

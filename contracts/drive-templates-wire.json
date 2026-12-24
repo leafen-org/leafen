@@ -18,7 +18,7 @@
     {
       "goName": "templateListWire",
       "tsName": "TemplateList",
-      "about": "The organization's template gallery, Leafen's resource beside Google's\n(Google's editors have it, its API doesn't): what the person's unit lets\nthem do with it, its categories and its templates of the types asked\nfor — an administrator's and the submitter's own with those waiting or\nturned down. None is there for a guest.",
+      "about": "The organization's template gallery, a resource of Leafen's own, as the\nDrive API has none: what the person's unit lets them do with it, its categories\nand its templates of the types asked for — an administrator's and the\nsubmitter's own with those waiting or turned down. None is there for a guest.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#templateList\"" },
         { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
@@ -77,11 +77,12 @@
     {
       "goName": "templateChangeWire",
       "tsName": "TemplateChange",
-      "about": "A file put in the gallery — or, as asked, a copy of it kept in the\nperson's My Drive — and a template's category or, an administrator's\nto say, whether it is approved.",
+      "about": "A file put in the gallery — or, as asked, a copy of it kept in the\nperson's My Drive, under the name given or the file's own — and a template's category or, an administrator's\nto say, whether it is approved.",
       "fields": [
         { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "CategoryID", "jsonName": "categoryId", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "Copy", "jsonName": "copy", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"APPROVED\" | \"DECLINED\"", "optional": true }
       ]
     },

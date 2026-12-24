@@ -1,6 +1,6 @@
-// Package richtext reads Slack's rich text blocks — what a message, a
-// draft's box and a list's cell hold — as far as the server needs to: the
-// plain words in them, and whether their links lead where a link may.
+// Package richtext reads Block Kit's rich text blocks — what a message, a
+// draft's box and a list's cell hold — as far as the server needs to: the plain
+// words in them, and whether their links lead where a link may.
 package richtext
 
 import (
@@ -45,6 +45,19 @@ func Opens(address string) bool {
 // Words are the plain words of rich text blocks: what search and notices
 // read of a message sent with blocks and no text, and a cell's own text.
 func Words(blocks string) string {
+	return wordsOf(blocks, true)
+}
+
+// Plain are the words of rich text blocks as they read, without whom they
+// call on: the people, channels and groups in them left out, a broadcast
+// its word after "!" (!here) — what a code channel made of a message is named.
+func Plain(blocks string) string {
+	return wordsOf(blocks, false)
+}
+
+// wordsOf are the words of rich text blocks, those called on in them as mrkdwn
+// writes them (called) or left out.
+func wordsOf(blocks string, called bool) string {
 	var list []any
 	if json.Unmarshal([]byte(blocks), &list) != nil {
 		return ""
@@ -66,20 +79,22 @@ func Words(blocks string) string {
 					words.WriteString(url)
 				}
 			case "user":
-				if id, ok := value["user_id"].(string); ok {
+				if id, ok := value["user_id"].(string); ok && called {
 					words.WriteString("<@" + id + ">")
 				}
 			case "channel":
-				if id, ok := value["channel_id"].(string); ok {
+				if id, ok := value["channel_id"].(string); ok && called {
 					words.WriteString("<#" + id + ">")
 				}
 			case "usergroup":
-				if id, ok := value["usergroup_id"].(string); ok {
+				if id, ok := value["usergroup_id"].(string); ok && called {
 					words.WriteString("<!subteam^" + id + ">")
 				}
 			case "broadcast":
-				if everyone, ok := value["range"].(string); ok {
+				if everyone, ok := value["range"].(string); ok && called {
 					words.WriteString("<!" + everyone + ">")
+				} else if ok {
+					words.WriteString("!" + everyone)
 				}
 			case "emoji":
 				if name, ok := value["name"].(string); ok {

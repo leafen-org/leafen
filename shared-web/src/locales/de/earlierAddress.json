@@ -1,0 +1,13 @@
+{
+  "stays": "Die Adresse von Leafen hat sich geändert. Dieser Browser enthält hier noch Änderungen, die nicht gesendet wurden. Er bleibt daher bei der alten Adresse, bis sie gesendet sind.",
+  "opens": "{{part}} öffnen",
+  "pages": "Seiten",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Ohne sie fortfahren",
+  "left": "Dieser Browser enthält unter der alten Adresse von Leafen, {{address}}, noch nicht gesendete Änderungen. Öffne Leafen dort, um sie zu senden.",
+  "openEarlier": "Alte Adresse öffnen",
+  "leftInApp": "Ein Teil dessen, was du unter der alten Adresse von Leafen, {{address}}, geschrieben hast, konnte noch nicht hierher übernommen werden. Die App versucht es beim nächsten Start erneut.",
+  "dismiss": "Ausblenden"
+}

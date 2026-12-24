@@ -3,10 +3,10 @@
   "scenes": [
     {
       "title": "Leafen yana buɗe Tailscale",
-      "caption": "Leafen yana buɗe shigar da Tailscale a burauzar wannan kwamfutar. Don amfani da wayarku, ku duba lambar QR."
+      "caption": "Leafen yana buɗe shafin shiga na Tailscale a burauzar wannan kwamfutar. Don amfani da wayarku, ku duba lambar QR."
     },
     {
-      "title": "Duba ta da wayarku",
+      "title": "Ku duba ta da wayarku",
       "caption": "Kyamarar wayarku tana karanta lambar QR, sannan ku danna hanyar haɗin login.tailscale.com da ta nuna."
     },
     {
@@ -15,15 +15,15 @@
     },
     {
       "title": "Ba da izinin adireshin jama'a",
-      "caption": "Sannan Leafen yana nuna matakin da ke ba da izinin adireshin jama'a; a cikin burauza, ku danna “Buɗe Tailscale” don buɗe shafinsa. A kan waya, ku duba sabuwar lambar QR."
+      "caption": "Sannan Leafen yana nuna matakin da ke ba da izinin adireshin jama'a; a burauza, ku danna “Buɗe Tailscale” don buɗe shafinsa. A waya, ku duba sabuwar lambar QR."
     },
     {
       "title": "Kunna HTTPS da Funnel",
-      "caption": "Tare da kunna takardun shaida na HTTPS da Funnel, ku danna maɓallin shuɗi. Sunan adireshin yana shiga rikodin takardun shaida na jama'a."
+      "caption": "Da takardun shaida na HTTPS da Funnel a kunne, ku danna maɓallin shuɗi. Sunan adireshin yana shiga rikodin jama'a na takardun shaida."
     },
     {
-      "title": "Adireshin ku na jama'a",
-      "caption": "Cikin ƴan daƙiƙa Leafen zai nuna adireshin jama'a, inda wayoyi da wakilai a intanet suke shiga."
+      "title": "Adireshinku na jama'a",
+      "caption": "Cikin ƴan daƙiƙoƙi Leafen zai nuna adireshin jama'a, inda wayoyi da wakilai a intanet suke shiga."
     }
   ],
   "shows": "Abin da ke gaba a wayarku da cikin Tailscale"

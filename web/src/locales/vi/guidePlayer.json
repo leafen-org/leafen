@@ -1,8 +1,8 @@
 {
   "play": "Phát",
   "pause": "Tạm dừng",
-  "prev": "Bước trước đó",
-  "next": "Bước tiếp theo",
+  "prev": "Bước trước",
+  "next": "Bước sau",
   "stepLabel": "Bước {{n}}/{{total}}",
   "example": "Ví dụ"
 }

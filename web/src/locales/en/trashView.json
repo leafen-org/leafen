@@ -28,7 +28,9 @@
     "deletingAlready": "This page is already being deleted forever. It leaves Trash when it is done.",
     "restoredMeanwhile": "This page was restored elsewhere in the meantime, so it wasn’t deleted forever.",
     "databaseGoneMeanwhile": "This database was deleted for good elsewhere, or closed to you, in the meantime.",
-    "databaseRestoredMeanwhile": "This database was restored elsewhere in the meantime, so it wasn’t deleted forever."
+    "databaseRestoredMeanwhile": "This database was restored elsewhere in the meantime, so it wasn’t deleted forever.",
+    "tabsLeftOut_one": "{{count}} tab that showed another database didn’t come back. That database was deleted, or you don’t have access to it.",
+    "tabsLeftOut_other": "{{count}} tabs that showed other databases didn’t come back. Those databases were deleted, or you don’t have access to them."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} put this page in Trash {{when}}.",
@@ -58,7 +60,7 @@
     "searchPages": "Search pages"
   },
   "retention": "Pages are deleted automatically after 30 days in Trash",
-  "retentionHeld": "— but not pages an active legal hold protects, which stay until it’s released.",
+  "retentionWithHeld": "Pages are deleted automatically after 30 days in Trash — but not pages an active legal hold protects, which stay until it’s released.",
   "phone": {
     "nothingToShow": "No results to show",
     "searchClear": "Clear search",

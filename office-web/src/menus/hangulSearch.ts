@@ -1,9 +1,9 @@
 // What the menus' search finds in the Hangul editor beside the menu bar's
 // lines: every command of rhwp-studio's menus the office doesn't leave out
 // (hangul-command-coverage.json), by the studio's own names in Korean and
-// English, whatever the screen's language — so that a command the original
-// has no line for ('블록 합계', '문단 띠', '찾아가기') is found by the name a
-// Hangul writer knows it by. A command a line runs is found by that line.
+// English, whatever the screen's language — so that a command the menus have no
+// line for ('블록 합계', '문단 띠', '찾아가기') is found by the name a Hangul
+// writer knows it by. A command a line runs is found by that line.
 import coverage from "./hangul-command-coverage.json";
 import { studioName } from "./hangulLines";
 import type { Found } from "./searchIndex";

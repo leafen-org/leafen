@@ -27,6 +27,10 @@ func advanceBlockMove(ctx context.Context, app core.App, jobID string) error {
 	if copied, err := advanceBlockCopyFiles(ctx, app, jobID); err != nil || copied {
 		return err
 	}
+	// A window takes the words its pages have stored: what was typed there last goes with it (page_history_room_typing.go).
+	if err := storeRoomTypingBeforeBlockMove(ctx, app, jobID); err != nil {
+		return err
+	}
 	return app.RunInTransaction(func(txApp core.App) error {
 		job, err := loadBlockMoveJobByID(txApp, jobID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && job.Status != durableJobStatusQueued) {
@@ -200,6 +204,10 @@ func advanceBlockMoveRollback(app core.App, job storedBlockMoveJob) error {
 			return err
 		}
 		if done {
+			// Back whole by itself, it is held no more (undo_holds.go).
+			if err := forgetUndoHeld(app, job.ID); err != nil {
+				return err
+			}
 			return failBlockMove(app, job)
 		}
 		return rescheduleBlockMove(app, job)

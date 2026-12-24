@@ -1,9 +1,9 @@
 {
   "toolbar": {
-    "ariaLabel": "ទម្រង់អត្ថបទ"
+    "ariaLabel": "ទ្រង់ទ្រាយអត្ថបទ"
   },
   "turnInto": {
-    "label": "ប្តូរទៅជា",
+    "label": "បំប្លែងទៅជា",
     "currentText": "អត្ថបទធម្មតា",
     "multipleTypes": "ប្រភេទចម្រុះ",
     "options": {
@@ -24,7 +24,7 @@
   "marks": {
     "bold": "ដិត",
     "italic": "ទ្រេត",
-    "underline": "បន្ទាត់ក្រោម",
+    "underline": "គូសបន្ទាត់ក្រោម",
     "strikethrough": "ឆូតកណ្ដាល",
     "code": "កូដ",
     "link": "តំណ",
@@ -34,7 +34,7 @@
     "color": "ពណ៌អក្សរ",
     "bold": "ដិត",
     "italic": "ទ្រេត",
-    "underline": "បន្ទាត់ក្រោម",
+    "underline": "គូសបន្ទាត់ក្រោម",
     "link": "បន្ថែមតំណ",
     "strikethrough": "ឆូតកណ្ដាល",
     "code": "សម្គាល់ជាកូដ",
@@ -43,7 +43,7 @@
     "suggest": "ស្នើការកែសម្រួល"
   },
   "comment": {
-    "label": "មតិយោបល់"
+    "label": "បញ្ចេញមតិ"
   },
   "reaction": "បន្ថែមប្រតិកម្ម",
   "colorButton": {
@@ -97,7 +97,7 @@
     "removeLink": "ដកតំណចេញ",
     "webPageLink": "តំណទៅគេហទំព័រ"
   },
-  "clearFormatting": "សម្អាតទម្រង់",
+  "clearFormatting": "សម្អាតទ្រង់ទ្រាយ",
   "more": "ច្រើនទៀត",
   "suggestEdits": "ស្នើការកែសម្រួល"
 }

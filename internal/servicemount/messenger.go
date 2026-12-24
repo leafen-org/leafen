@@ -26,6 +26,7 @@ func mountMessenger() {
 	useHosting(service)
 	// Requests for access to the other services' things are told in it too.
 	servicelinks.Server().HearRequests(messenger.Name, service.HearRequest)
+	servicelinks.Server().HearAnswers(messenger.Name, service.HearAnswer)
 	datafiles.Register(service.DataFile())
 	service.UseStoredFiles(storedfiles.Register(messenger.Name, service.HoldsStored))
 	storedfiles.Releases(messenger.Name, service.Released())
@@ -47,15 +48,19 @@ func mountMessenger() {
 		}
 		return people, nil
 	})
+	// Who a request comes from is the server's word, its proxies read as it trusts them.
+	service.UseClientAddress(app.ClientAddress)
 	service.UseLinkPreviews(func(ctx context.Context, userID, link string) (messenger.LinkPreview, error) {
 		preview, err := app.ReadLinkPreview(ctx, userID, link)
 		return messenger.LinkPreview{URL: preview.URL, Title: preview.Title, Description: preview.Description,
 			SiteName: preview.SiteName, IconURL: preview.IconURL, ImageURL: preview.ImageURL}, err
 	})
-	// An upload's address takes a whole file in one request, as Slack's does.
+	// An upload's address takes a whole file in one request, as Slack's files
+	// API does.
 	upload := messenger.Prefix + "upload/{id}"
 	app.RegisterService(app.Service{Name: messenger.Name, Title: "Messenger", Prefix: messenger.Prefix, Routes: service.Routes, BuildFiles: messenger.Prefix,
-		Departure: service.Departure(), AccountChanged: service.AccountChanged, SignInsEnded: service.SignInsEnded, Changes: slackapi.Changes, Delivery: service.UseDelivery,
+		Departure: service.Departure(), WorkspaceOwners: service.WorkspaceOwners(),
+		AccountChanged: service.AccountChanged, SignInsEnded: service.SignInsEnded, Changes: slackapi.Changes, Delivery: service.UseDelivery,
 		Invitations: service.Invitations(), Standings: service.Standings(), Apps: messenger.AppRule, AppQuestion: service.AppQuestion,
 		AgentAsks: messenger.AgentAsks, AppsSay: messenger.AppsSay, Shutdown: service.Shutdown,
 		ToolGroups: messenger.ToolGroups(), NoticesTool: messenger.NoticesTool, SearchTool: messenger.SearchTool, Links: messenger.Links(),

@@ -29,14 +29,23 @@ func updateSAMLConfiguration(event *core.RequestEvent) error {
 	if !ok {
 		return nil
 	}
-	input := leafen.SAMLConfigurationInput{}
-	if err := event.BindBody(&input); err != nil {
+	// Which settings the request sent is read beside them: what it left out
+	// stays as the login has it (samlInputOver).
+	input, sent := leafen.SAMLConfigurationInput{}, samlSentFields{}
+	err := leafen.RereadableRequestBody(event)
+	if err == nil {
+		err = errors.Join(event.BindBody(&input), event.BindBody(&sent))
+	}
+	if err != nil {
 		return samlAPIError(event, leafen.BodyRefusal(leafen.ErrSAMLConfigurationInvalid, "SAML configuration", err), "configuration-bind")
+	}
+	if err := validSAMLRuleGiven(input); err != nil {
+		return samlAPIError(event, err, "configuration-read")
 	}
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
 	if err := leafen.RehearseBeforeAsking(event, func(txApp core.App) error {
-		_, err := saveSAMLConfiguration(txApp, access, input)
+		_, err := saveSAMLConfiguration(txApp, access, input, sent)
 		return err
 	}); err != nil {
 		return samlAPIError(event, err, "configuration-write")
@@ -44,7 +53,7 @@ func updateSAMLConfiguration(event *core.RequestEvent) error {
 	if asked, err := leafen.AskBeforeActing(event); asked {
 		return err
 	}
-	response, err := saveSAMLConfiguration(event.App, access, input)
+	response, err := saveSAMLConfiguration(event.App, access, input, sent)
 	if err != nil {
 		return samlAPIError(event, err, "configuration-write")
 	}
@@ -92,6 +101,10 @@ func beginSAMLSignIn(event *core.RequestEvent) error {
 	}
 	query := event.Request.URL.Query()
 	relayState, err := validateSAMLRelayState(query.Get("redirect"))
+	if err == nil && leafen.SSOReauthOf(relayState) != "" {
+		// The place of a login gone through again (enterprise_saml_reauth.go) is no login's.
+		err = newSAMLProtocolError(leafen.ErrorCodeSAMLResponseInvalid, "invalid SAML RelayState")
+	}
 	if err != nil {
 		return samlAPIError(event, err, "start-relay-state")
 	}
@@ -139,58 +152,87 @@ func beginSAMLSignIn(event *core.RequestEvent) error {
 	return event.Redirect(http.StatusFound, destination.String())
 }
 
-func completeSAMLResponse(event *core.RequestEvent) error {
+// verifiedSAMLResponse is an identity provider's answer that passed every
+// check there is of it: its size and shape, the request it answers, its
+// signature, audience and times.
+type verifiedSAMLResponse struct {
+	Context     samlResponseContext
+	Config      samlProviderConfig
+	Assertion   *saml.Assertion
+	AssertionID string
+	// ACS is the address it was checked against.
+	ACS string
+}
+
+// verifySAMLResponse reads and checks what an identity provider posted, or
+// says at which step it was refused.
+func verifySAMLResponse(event *core.RequestEvent) (verified verifiedSAMLResponse, stage string, err error) {
 	if err := event.Request.ParseForm(); err != nil {
-		return samlAPIError(event, newSAMLProtocolError(leafen.ErrorCodeSAMLResponseInvalid, "SAML form is invalid"), "acs-form")
+		return verified, "acs-form", newSAMLProtocolError(leafen.ErrorCodeSAMLResponseInvalid, "SAML form is invalid")
 	}
 	decoded, err := preflightSAMLResponse(event.Request.Form.Get("SAMLResponse"))
 	if err != nil {
-		return samlAPIError(event, err, "acs-preflight")
+		return verified, "acs-preflight", err
 	}
 	envelope, err := readSAMLEnvelope(decoded)
 	if err != nil {
-		return samlAPIError(event, err, "acs-envelope")
+		return verified, "acs-envelope", err
 	}
-	responseContext, err := resolveSAMLResponseContext(event.App, envelope)
-	if err != nil {
-		return samlAPIError(event, err, "acs-correlation")
+	if verified.Context, err = resolveSAMLResponseContext(event.App, envelope); err != nil {
+		return verified, "acs-correlation", err
 	}
-	if responseContext.IDPInitiated {
-		responseContext.RelayState, err = validateSAMLRelayState(event.Request.Form.Get("RelayState"))
-		if err != nil {
-			return samlAPIError(event, err, "acs-relay-state")
+	if verified.Context.IDPInitiated {
+		if verified.Context.RelayState, err = validateSAMLRelayState(event.Request.Form.Get("RelayState")); err != nil {
+			return verified, "acs-relay-state", err
 		}
 	}
-	config, err := loadSAMLProviderConfig(event.App, responseContext.Provider)
+	if verified.Config, err = loadSAMLProviderConfig(event.App, verified.Context.Provider); err != nil {
+		return verified, "acs-configuration", err
+	}
+	serviceProvider, err := newSAMLServiceProvider(event.App, event.Request, verified.Config, true)
 	if err != nil {
-		return samlAPIError(event, err, "acs-configuration")
+		return verified, "acs-provider-build", err
 	}
-	serviceProvider, err := newSAMLServiceProvider(event.App, event.Request, config, true)
+	verified.ACS = serviceProvider.AcsURL.String()
+	if verified.Assertion, err = parseVerifiedSAMLResponse(serviceProvider, decoded, verified.Context.RequestIDs); err != nil {
+		return verified, "acs-signature-validation", err
+	}
+	verified.AssertionID = envelope.Assertion.ID
+	if err := validateVerifiedSAMLAssertion(verified.Assertion, verified.AssertionID); err != nil {
+		return verified, "acs-assertion-validation", err
+	}
+	return verified, "", nil
+}
+
+func completeSAMLResponse(event *core.RequestEvent) error {
+	asked := samlSignInAsked{}
+	verified, stage, err := verifySAMLResponse(event)
+	if again, found, readErr := samlReauthAnswered(event); readErr != nil {
+		return samlSignInRefused(event, asked, readErr, "acs-request-read")
+	} else if found {
+		return completeSAMLReauth(event, again, verified, err)
+	}
 	if err != nil {
-		return samlAPIError(event, err, "acs-provider-build")
+		return samlSignInRefused(event, asked, err, stage)
 	}
-	assertion, err := parseVerifiedSAMLResponse(serviceProvider, decoded, responseContext.RequestIDs)
-	if err != nil {
-		return samlAPIError(event, err, "acs-signature-validation")
-	}
-	if err := validateVerifiedSAMLAssertion(assertion, envelope.Assertion.ID); err != nil {
-		return samlAPIError(event, err, "acs-assertion-validation")
-	}
-	responseContext.Back = serviceProvider.AcsURL.String()
+	responseContext := verified.Context
+	// dropped read: named in the log line only; unread, accepting it refuses it
+	asked.Email, _ = samlAssertionEmail(verified.Assertion, verified.Config.EmailAttribute)
+	responseContext.Back = verified.ACS
 	code, relayState, err := acceptSAMLAssertion(
-		event.App, responseContext, assertion, envelope.Assertion.ID,
+		event.App, responseContext, verified.Assertion, verified.AssertionID,
 	)
 	if err != nil {
-		return samlAPIError(event, err, "acs-durable-acceptance")
+		return samlSignInRefused(event, asked, err, "acs-durable-acceptance")
 	}
-	keepSAMLServiceOrigin(event.App, config, serviceProvider.AcsURL.String())
+	keepSAMLServiceOrigin(event.App, verified.Config, verified.ACS)
 	// A sign-in an app started goes back to that app.
 	destination, err := samlCompletionRedirect(relayState, code)
 	if responseContext.AppReturn != "" {
 		destination, err = leafen.AuthAppReturnDestination(responseContext.AppReturn, "samlCompletion", code)
 	}
 	if err != nil {
-		return samlAPIError(event, err, "acs-completion-redirect")
+		return samlSignInRefused(event, asked, err, "acs-completion-redirect")
 	}
 	return event.Redirect(http.StatusSeeOther, destination)
 }
@@ -198,7 +240,7 @@ func completeSAMLResponse(event *core.RequestEvent) error {
 func exchangeSAMLCompletion(event *core.RequestEvent) error {
 	input := leafen.SAMLExchangeInput{}
 	if err := event.BindBody(&input); err != nil {
-		return samlAPIError(event, leafen.BodyRefusal(errSAMLCompletionInvalid, "login completion", err), "exchange-bind")
+		return samlSignInRefused(event, samlSignInAsked{}, leafen.BodyRefusal(errSAMLCompletionInvalid, "login completion", err), "exchange-bind")
 	}
 	// One without its code is told so (api_missing_input.go).
 	if strings.TrimSpace(input.Code) == "" {
@@ -207,19 +249,20 @@ func exchangeSAMLCompletion(event *core.RequestEvent) error {
 	}
 	// One waiting on its person's choice was asked for here first, with none.
 	if input.Choice == "" && !leafen.LoginStartedHere(event.Request, strings.TrimSpace(input.Code)) {
-		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, leafen.LoginElsewhere)
+		return leafen.RecordRejectedAuthAttempt(event, "", "", leafen.AuthAuditMethodSAMLSignin, leafen.AuthAuditPhaseVerify,
+			http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, leafen.LoginElsewhere)
 	}
 	ask, answered, err := samlExchangeAskOf(event, input)
 	if answered {
 		return err
 	}
-	response, choice, joined, err := consumeSAMLCompletion(event.App, ask, leafen.BrowserSessionMetadataFromEvent(event))
+	response, outcome, err := consumeSAMLCompletion(event.App, ask, leafen.BrowserSessionMetadataFromEvent(event))
 	switch {
 	case err != nil:
-		return samlAPIError(event, err, "exchange-consume")
-	case choice != nil:
-		return event.JSON(http.StatusAccepted, choice)
-	case joined:
+		return samlSignInRefused(event, samlSignInAsked{OwnerID: outcome.OwnerID}, err, "exchange-consume")
+	case outcome.Choice != nil:
+		return event.JSON(http.StatusAccepted, outcome.Choice)
+	case outcome.Joined:
 		return event.NoContent(http.StatusNoContent)
 	}
 	return event.JSON(http.StatusOK, response)
@@ -291,42 +334,75 @@ func samlRelayStateWithPlace(relayState, place string) string {
 	return destination.String()
 }
 
+// samlAPIError answers a refused step of SAML's own: its settings, its
+// metadata, a login's start.
 func samlAPIError(event *core.RequestEvent, err error, stage string) error {
 	if storageError, ok := leafen.AuthStorageAPIError(event, err, "enterprise_saml", stage); ok {
 		return storageError
 	}
-	status := http.StatusServiceUnavailable
-	code := leafen.ErrorCodeSAMLUnavailable
-	message := "Couldn't process the SAML login."
+	failure := samlFailure(err)
+	return leafen.APIErrorWithCause(
+		event, failure.Status, failure.Code, failure.Message, "enterprise_saml", stage, failure.Code, err,
+	)
+}
+
+// samlSignInAsked is whom a login that came back from the identity provider
+// is for, as far as it was read.
+type samlSignInAsked struct{ OwnerID, Email string }
+
+// samlSignInRefused answers a login that came back from the identity
+// provider and is refused, and keeps the refusal in the log of logins, as a
+// sign-in provider's and a password's is.
+func samlSignInRefused(event *core.RequestEvent, asked samlSignInAsked, err error, stage string) error {
+	failure := samlFailure(err)
+	return leafen.RecordRejectedAuthAttemptWithCause(
+		event, asked.OwnerID, asked.Email, leafen.AuthAuditMethodSAMLSignin, leafen.AuthAuditPhaseVerify,
+		failure.Status, failure.Code, failure.Message, "enterprise_saml", stage, failure.Code, err,
+	)
+}
+
+// samlFailure is what a refused step of a SAML login or its settings
+// answers. What an account itself is refused for — it is deactivated, at its
+// sign-in limit — is said as by every other way in (BrowserSessionFailure).
+// One being deleted is gone to every way in, and each says so in its own
+// words (internal/app/account_deleting_sign_in.go): here the completion is
+// no good and the login starts again.
+func samlFailure(err error) leafen.APIFailureSpec {
+	failure := leafen.APIFailureSpec{
+		Status: http.StatusServiceUnavailable, Code: leafen.ErrorCodeSAMLUnavailable, Message: "Couldn't process the SAML login.",
+	}
+	say := func(status int, code, message string) leafen.APIFailureSpec {
+		failure.Status, failure.Code, failure.Message = status, code, message
+		return failure
+	}
 	var refusal *samlRefusal
+	var protocolErr *samlProtocolError
 	switch {
 	case errors.As(err, &refusal):
-		status, code, message = http.StatusBadRequest, refusal.code, refusal.message
+		return say(http.StatusBadRequest, refusal.code, refusal.message)
 	case errors.Is(err, leafen.ErrSAMLConfigurationInvalid):
-		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLConfigurationInvalid, samlSettingsMessage(err)
+		return say(http.StatusBadRequest, leafen.ErrorCodeSAMLConfigurationInvalid, samlSettingsMessage(err))
 	case errors.Is(err, errSAMLProviderNotFound):
-		status, code, message = http.StatusNotFound, leafen.ErrorCodeSAMLProviderNotFound, "SAML login provider not found."
+		return say(http.StatusNotFound, leafen.ErrorCodeSAMLProviderNotFound, "SAML login provider not found.")
 	case errors.Is(err, errSAMLAccountCreationOff):
-		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLAccountCreationOff, "This SSO connection doesn't create accounts at SAML login."
+		return say(http.StatusForbidden, leafen.ErrorCodeSAMLAccountCreationOff, "This SSO connection doesn't create accounts at SAML login.")
 	case errors.Is(err, errSAMLIdentityDenied):
-		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLIdentityDenied, "SAML login isn't available for this account."
-	case errors.Is(err, errSAMLCompletionInvalid):
-		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, samlCompletionMessage(err)
+		return say(http.StatusForbidden, leafen.ErrorCodeSAMLIdentityDenied, "SAML login isn't available for this account.")
+	case errors.Is(err, errSAMLCompletionInvalid), errors.Is(err, leafen.ErrAccountBeingDeleted):
+		return say(http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, samlCompletionMessage(err))
 	case errors.Is(err, errSAMLCompletionConsumed):
-		status, code, message = http.StatusConflict, leafen.ErrorCodeSAMLCompletionConsumed, "The SAML login completion was already used."
+		return say(http.StatusConflict, leafen.ErrorCodeSAMLCompletionConsumed, "The SAML login completion was already used.")
 	case errors.Is(err, leafen.ErrSAMLRequired):
-		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLRequired, "This account logs in through its company's single sign-on."
+		return say(http.StatusForbidden, leafen.ErrorCodeSAMLRequired, "This account logs in through its company's single sign-on.")
 	case errors.Is(err, leafen.ErrAuthProviderChoiceOtherAccount):
-		status, code, message = http.StatusConflict, leafen.ErrorCodeAuthProviderChoiceOtherAccount, "Log in to the account that holds this address."
-	default:
-		var protocolErr *samlProtocolError
-		if protocolCode := samlProtocolFailureCode(err); errors.As(err, &protocolErr) {
-			status, code, message = http.StatusBadRequest, protocolCode, "Couldn't verify the SAML login response."
-		}
+		return say(http.StatusConflict, leafen.ErrorCodeAuthProviderChoiceOtherAccount, "Log in to the account that holds this address.")
+	case errors.Is(err, leafen.ErrAuthSessionCapacity), errors.Is(err, leafen.ErrAdministratorAccountDisabled):
+		// At the limit, its sign-in screen offers to end the least recently used sign-in.
+		return leafen.BrowserSessionFailure(err)
+	case errors.As(err, &protocolErr):
+		return say(http.StatusBadRequest, samlProtocolFailureCode(err), "Couldn't verify the SAML login response.")
 	}
-	return leafen.APIErrorWithCause(
-		event, status, code, message, "enterprise_saml", stage, code, err,
-	)
+	return failure
 }
 
 // samlSettingsMessage is refused SAML settings' words.

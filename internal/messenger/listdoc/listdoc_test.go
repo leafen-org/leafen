@@ -30,7 +30,7 @@ const everyType = `[{"key":"title","name":"Title","type":"text","is_primary_colu
 	{"key":"email","name":"Email","type":"email"},{"key":"phone","name":"Phone","type":"phone"},{"key":"stars","name":"Stars","type":"rating","options":{"emoji":":star:","max":5}},
 	{"key":"site","name":"Site","type":"link"},{"key":"made","name":"Made","type":"created_time"}]`
 
-// TestColumns checks what Slack's create refuses of a schema, and what a
+// TestColumns checks what the Web API's create refuses of a schema, and what a
 // column's settings are filled in with.
 func TestColumns(t *testing.T) {
 	list := columns(t, everyType)

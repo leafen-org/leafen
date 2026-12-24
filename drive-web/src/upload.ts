@@ -1,5 +1,5 @@
-// Files on their way up: Google's resumable upload, in pieces whose progress
-// is told as their bytes arrive.
+// Files on their way up: the Drive API's resumable upload, in pieces whose
+// progress is told as their bytes arrive.
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { lookAtServerStandingNow } from "@leafen/shared-web/serverStanding";
 import { fetchSignedIn, keepRenewedSignIn, signRequest } from "@leafen/shared-web/signedInRequests";
@@ -9,10 +9,9 @@ import { answer, ApiError } from "./refusals";
 import type { FileChange } from "./filesWire.generated";
 
 /**
- * Uploads a file by Google's resumable upload, into a folder, telling its
- * progress as bytes arrive. The session's address comes back from the
- * first request; the content goes in pieces after it, all of it as the
- * person whose it is (asPerson.ts).
+ * Uploads a file by the Drive API's resumable upload, into a folder, telling its progress as bytes
+ * arrive. The session's address comes back from the first request; the content goes in pieces after
+ * it, all of it as the person whose it is (asPerson.ts).
  */
 export function upload(
   person: string,
@@ -21,8 +20,10 @@ export function upload(
   onProgress: (sent: number) => void,
   signal: AbortSignal,
   name = file.name,
+  /** What it has from the start besides; an ID, where it has one before it is there (shared-web offlineMade.ts). */
+  more: Pick<FileChange, "id" | "appProperties"> = {},
 ): Promise<DriveFile> {
-  return resumable(person, file, `/drive/upload/v3/files`, "POST", { name, parents: [parent] }, onProgress, signal);
+  return resumable(person, file, `/drive/upload/v3/files`, "POST", { ...more, name, parents: [parent] }, onProgress, signal);
 }
 
 /** A resumable upload: a new file's (POST) or a file's new version (PATCH). */
@@ -49,11 +50,12 @@ export async function resumable(
   const given = start.headers.get("Location");
   // The server always gives one: a network's page in its place doesn't.
   if (!given) throw new ApiError(0, "network", "No upload address");
-  // The session's address comes in full, as Google's does; the screens keep its path, on their own server.
+  // The session's address comes in full, as the Drive API gives it; the screens keep its path, on their
+  // own server.
   const parsed = new URL(given, window.location.origin);
   const location = parsed.pathname + parsed.search;
-  // The content goes in pieces of 8 MiB, each a request of its own, as
-  // Google's clients send a resumable upload: one request holds no more than
+  // The content goes in pieces of 8 MiB, each a request of its own, as the
+  // Drive API's clients send a resumable upload: one request holds no more than
   // the server takes in one, and a piece it took stays taken.
   const piece = 8 << 20;
   let at = 0;

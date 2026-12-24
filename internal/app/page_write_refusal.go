@@ -13,9 +13,10 @@ import (
 // view this page." to its body and "Restore the database row before editing
 // it." to its files property, and a file save refused inside its change read
 // "The file couldn't be saved here." for the trash, a lock and the DLP policy
-// alike), and why a database item's own routes — its lock, look, values and
-// sharing — are refused for the trash (answerItemWriteRefusal). Each reason
-// has one answer (page_write_refusal_answers.go):
+// alike), and why a database item's own routes — its lock, look, values,
+// sharing and archive — are refused to someone who only views it or for the
+// trash (answerItemWriteRefusal). Each reason has one answer
+// (page_write_refusal_answers.go):
 //
 //	reason        Leafen's routes                       an agent's tools                 Notion-compatible API
 //	not reached   404 LEAFEN_PAGE_NOT_FOUND             not found, as the road names it  404 object_not_found
@@ -151,13 +152,25 @@ func pageWriteHeld(app core.App, personID, pageID string) (string, string) {
 // is a refusal made for the trash, said so when nothing before it is.
 func pageWriteRefusalAsked(app core.App, personID, pageID string, wantsItem, trashed bool) (pageWriteRefusal, error) {
 	refusal := pageWriteRefusal{pageID: pageID, reason: pageWriteUnreached}
-	if heldPage, busy := pageWriteHeld(app, personID, pageID); busy != "" {
+	heldPage, busy := pageWriteHeld(app, personID, pageID)
+	// A page's body carries the changes of a database there shared alone too.
+	if busy != "" && (!pageHoldLeavesReading(busy) || heldBackFrom(app, personID, pageID, heldPage, busy, pageAccessRoleEdit) ||
+		heldBackToldTo(app, personID, pageID, busy)) {
 		refusal.reason, refusal.heldPageID, refusal.busy = pageWriteBusy, heldPage, busy
 		return refusal, nil
 	}
 	rowPage, err := isDatabaseRowPageRoom(app, pageID)
 	if err != nil {
 		return refusal, err
+	}
+	// One a held way back leaves to read, whose role takes no change of it
+	// (undo_hold_refusals.go): asked in a write, reading it is refused as held.
+	if busy != "" && (rowPage || !wantsItem) && roleApartFromHold(app, personID, pageID) >= pageAccessRoleView {
+		page, err := findRecordRemembered(app, pagesCollection, pageID)
+		if err == nil {
+			refusal.reason, refusal.workspaceID, refusal.item = pageWriteViewOnly, page.GetString("workspace"), rowPage
+		}
+		return refusal, refusedUnlessStorage(nil, err)
 	}
 	if rowPage {
 		return itemWriteRefusalAsked(app, personID, pageID, trashed)

@@ -15,7 +15,7 @@
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} आयटम",
     "ariaLabel_other": "{{date}}, {{count}} आयटम",
-    "newRowAriaLabel": "{{date}} रोजी नवीन रांग"
+    "newRowAriaLabel": "{{date}} रोजी नवीन पंक्ती"
   },
   "card": {
     "openAriaLabelWithDate": "{{title}} उघडा, {{date}} साठी नियोजित"

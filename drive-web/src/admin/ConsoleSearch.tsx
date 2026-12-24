@@ -1,6 +1,5 @@
-// The console's search, in its head as the original's: people and groups by
-// name or address, the settings by what they are called, each opening its
-// page.
+// The console's search, in its head: people and groups by name or address, the
+// settings by what they are called, each opening its page.
 import { useEffect, useId, useRef, useState } from "react";
 import { t } from "../i18n";
 import { Icon, type IconName } from "../icons";

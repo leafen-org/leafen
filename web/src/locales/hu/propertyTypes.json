@@ -4,7 +4,7 @@
     "rich_text": "Szöveg",
     "number": "Szám",
     "select": "Kiválasztás",
-    "multi_select": "Többválasztás",
+    "multi_select": "Többes kiválasztás",
     "status": "Állapot",
     "date": "Dátum",
     "person": "Személy",

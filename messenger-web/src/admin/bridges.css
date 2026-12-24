@@ -1,0 +1,29 @@
+/* Rows of two things joined: two bridged channels, groups kept apart, what an
+   app may read. */
+.m-admin-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-admin-bridge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  max-width: 620px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-admin-bridge .m-link-button {
+  justify-self: start;
+}
+/* Why one has stopped, and what has it go on. */
+.m-admin-bridge-why {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  color: var(--m-text-dim);
+}

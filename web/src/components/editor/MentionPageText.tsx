@@ -6,6 +6,7 @@ import { isPageVerified } from "@/lib/pageVerification";
 import type { MentionItem } from "./blockPickerModel";
 import { PickerArchivedMark } from "./PickerArchivedPage";
 import styles from "./editorStyles.generated.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A page row's words in the "@", "[[" and "+" menus (MentionMenu): its
@@ -25,7 +26,7 @@ export function MentionPageText({ item, searched, labelProps, placeProps, descri
   return (
     <span className={styles.slashText}>
       <span className={styles.slashName} {...labelProps}>
-        {searched ? <MiddleTitle title={item.label} /> : <span className={styles.slashNameText}>{item.label}</span>}
+        {searched ? <MiddleTitle title={item.label} /> : <span className={styles.slashNameText} {...ownWords()}>{item.label}</span>}
         <PageNameVerifiedMark page={item.page} place="end" />
         {item.archived ? <PickerArchivedMark place={isPageVerified(item.page) ? "after" : "end"} /> : null}
       </span>

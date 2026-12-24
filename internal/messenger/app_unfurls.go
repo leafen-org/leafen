@@ -13,7 +13,7 @@ import (
 
 // Links an app knows more of than their page says: it hears of those at its
 // domains (link_shared) and puts its own preview on the message
-// (chat.unfurl), as Slack's.
+// (chat.unfurl).
 
 // appOfLink says whether a link is at one of an app's domains, or under one.
 func appOfLink(domains []string, link string) (string, bool) {

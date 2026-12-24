@@ -10,10 +10,10 @@
     "day": "Día",
     "week": "Semana",
     "month": "Mes",
-    "bi_week": "Dos semanas",
+    "bi_week": "Quincena",
     "quarter": "Trimestre",
     "year": "Año",
-    "5_years": "5 años"
+    "5_years": "5 años"
   },
   "dependencies": {
     "startFrom": "Iniciar dependencia desde {{title}}",
@@ -25,7 +25,7 @@
     "nextRange": "Intervalo siguiente",
     "showTable": "Mostrar tabla",
     "hideTable": "Ocultar tabla",
-    "createInCanvas": "Nuevo ítem"
+    "createInCanvas": "Crear"
   },
   "table": {
     "ariaLabel": "Tabla del cronograma",
@@ -33,11 +33,11 @@
   },
   "bar": {
     "openAriaLabelWithDates": "Abrir {{title}}, de {{start}} a {{end}}",
-    "newTitle": "Ingresa un nombre"
+    "newTitle": "Escribe un nombre"
   },
   "lanes": {
-    "noItemsInRange": "No hay ítems en este intervalo",
-    "noDatedItems": "Aún no hay ítems con fecha",
+    "noItemsInRange": "No hay elementos en este intervalo",
+    "noDatedItems": "Aún no hay elementos con fecha",
     "jumpTo": "Ir a {{date}}"
   }
 }

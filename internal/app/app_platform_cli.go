@@ -21,8 +21,10 @@ import (
 	"github.com/spf13/cobra"
 
 	"leafen.org/leafen/internal/appbuild"
+	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/applisting"
 	"leafen.org/leafen/internal/appwords"
+	"leafen.org/leafen/internal/countwords"
 )
 
 // `leafen app` (docs/app-platform.md 18): make an app's folder, check it as
@@ -47,7 +49,7 @@ func RunAppCommand(program string, args []string) int {
 func appCommand() *cobra.Command {
 	command := &cobra.Command{Use: "app", Short: "Make, check, sign and try Leafen apps"}
 	command.AddCommand(appInitCommand(), appValidateCommand(), appBuildCommand(), appKeyCommand(), appSignCommand(), appDevCommand(),
-		appPublishCommand(), appCatalogCommand())
+		appTryCommand(), appPublishCommand(), appCatalogCommand())
 	return command
 }
 
@@ -77,7 +79,7 @@ func readAppFolder(out io.Writer, folder, dir string) (appPackage, string, error
 		_ = os.Remove(packed)
 		return appPackage{}, "", err
 	}
-	for _, notice := range appFolderScreenNotices(folder, pkg.Manifest) {
+	for _, notice := range append(appFolderScreenNotices(folder, pkg.Manifest), appFolderGoingNotices(folder)...) {
 		fmt.Fprintln(out, "warning: "+notice)
 	}
 	// What the screen's words lack (ui/locales), as an app on the app platform is told; nothing stops the package.
@@ -86,6 +88,9 @@ func readAppFolder(out io.Writer, folder, dir string) (appPackage, string, error
 		for _, note := range appwords.Notes(folder, appManifestFile, manifest) {
 			fmt.Fprintln(out, "note: words: "+note+".")
 		}
+	}
+	for _, note := range appframe.TakenByUpload(pkg.Manifest.Device) {
+		fmt.Fprintln(out, "note: "+note+".")
 	}
 	return pkg, packed, nil
 }
@@ -134,8 +139,8 @@ func describeAppPackage(out io.Writer, pkg appPackage) {
 	if pkg.Signed {
 		signed = "signed by key " + pkg.KeyFingerprint[:16] + "…"
 	}
-	fmt.Fprintf(out, "%s %s (%s): %d files, %d bytes, %s\nfingerprint %s\n", pkg.Manifest.ID, pkg.Manifest.Version, pagesAddress("/apps/"+pkg.Manifest.Slug),
-		len(pkg.Files), pkg.Size, signed, pkg.Hash)
+	fmt.Fprint(out, countwords.Sprintf("%s %s (%s): %d files, %d bytes, %s\nfingerprint %s\n", pkg.Manifest.ID, pkg.Manifest.Version, pagesAddress("/apps/"+pkg.Manifest.Slug),
+		len(pkg.Files), pkg.Size, signed, pkg.Hash))
 	if needs := appNeedsLeafen(pkg.Manifest); needs != "" {
 		fmt.Fprintf(out, "note: it needs Leafen %s or later; this Leafen is %s\n", needs, leafenReleaseVersion)
 	}
@@ -187,6 +192,14 @@ func appDeprecationNotices(pkg appPackage) []string {
 	return notices
 }
 
+// saysAppLanguages says how many languages an app's screen speaks, which isn't
+// amiss in it: `leafen app dev`, which packs it at every change, leaves it out.
+func saysAppLanguages(out io.Writer, folder string) {
+	if spoken := appwords.Spoken(folder); spoken != "" {
+		fmt.Fprintln(out, spoken)
+	}
+}
+
 func appValidateCommand() *cobra.Command {
 	return &cobra.Command{
 		Use: "validate [folder]", Short: "Check an app's folder as Leafen checks its package", Args: appArguments("app folder", false),
@@ -197,6 +210,7 @@ func appValidateCommand() *cobra.Command {
 			}
 			_ = os.Remove(packed)
 			describeAppPackage(command.OutOrStdout(), pkg)
+			saysAppLanguages(command.ErrOrStderr(), appFolderArgument(args))
 			fmt.Fprintln(command.OutOrStdout(), "ok")
 			return nil
 		},
@@ -223,6 +237,7 @@ func appBuildCommand() *cobra.Command {
 				return err
 			}
 			describeAppPackage(command.OutOrStdout(), pkg)
+			saysAppLanguages(command.ErrOrStderr(), appFolderArgument(args))
 			fmt.Fprintf(command.OutOrStdout(), "wrote %s\n", output)
 			return nil
 		},
@@ -347,6 +362,9 @@ func appPublishCommand() *cobra.Command {
 	output, packageURL, listing := "", "", appPublishListing{}
 	command := &cobra.Command{
 		Use: "publish <package>", Short: "Write a signed package's entry and release file into a catalog's folder: an app on the app platform's .zip or a page plugin's .leafenapp", Args: appArguments("signed package", true),
+		Long: `Write a signed package's entry and release file into a catalog's folder: an app on the app platform's .zip or a page plugin's .leafenapp.
+
+An app on the app platform's also takes --category, the list's category for it (work, games, personal …), and --min-leafen, the oldest Leafen it installs on where its manifest names none; --devices and --changes are a page plugin's, as the other's manifest says them.`,
 		RunE: func(command *cobra.Command, args []string) error {
 			if address, err := url.Parse(packageURL); packageURL != "" && (err != nil || address.Scheme != "https" || address.Host == "") {
 				return errors.New("--package-url takes the https address the release will serve the package at")
@@ -392,8 +410,12 @@ func appPublishCommand() *cobra.Command {
 			if err := listing.fill(entry, manifest, output, packageURL, icon, iconLeftOut); err != nil {
 				return err
 			}
-			encoded, _ := json.MarshalIndent(entry, "", "  ")
 			entryPath := filepath.Join(output, "apps", manifest.ID, "app.json")
+			older, err := applisting.KeepOlder(output, entryPath, entry, appVersionChange)
+			if err != nil {
+				return err
+			}
+			encoded, _ := json.MarshalIndent(entry, "", "  ")
 			releasePath := filepath.Join(output, "releases", release)
 			for _, path := range []string{entryPath, releasePath} {
 				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -411,6 +433,9 @@ func appPublishCommand() *cobra.Command {
 			fmt.Fprintf(out, "wrote %s and %s\n", entryPath, releasePath)
 			if iconLeftOut != "" {
 				fmt.Fprintf(out, "the entry carries no icon: %s; lists show the app's first letter\n", iconLeftOut)
+			}
+			if len(older) > 0 {
+				fmt.Fprintln(out, applisting.OlderSaid(older))
 			}
 			if packageURL == "" {
 				fmt.Fprintln(out, "serve the package at an https address and put it in package.url, then sign the catalog: "+appTypedCommand("catalog", output)+" --key <your list key>")

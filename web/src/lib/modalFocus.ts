@@ -2,6 +2,7 @@ import { createFocusManager } from "@react-aria/focus";
 import { ariaHideOutside } from "@react-aria/overlays";
 import { holdsPlaced } from "./popoverLayer";
 import { isBackdrop } from "./overlayBackdrop";
+import { holdFramesUnder } from "./framesBehind";
 
 // Native policy excludes explicitly unavailable controls. React Aria owns
 // visibility, inert/disabled/shadow DOM traversal, Tab order and wrapping.
@@ -129,7 +130,7 @@ export function holdFocusIn(owner: HTMLElement): () => void {
  * the window or came after (2026-12-02, iPhone Safari and a Galaxy A90: over
  * the first run's full-window steps they covered the step's "나중에" line and
  * opened search, a new page or an ID's copy over it; over a peek in the
- * middle too).
+ * middle too). A frame in the page is shut with it (framesBehind.ts).
  */
 export function isolateBodyForModal(ownedNodes: Array<HTMLElement | null>) {
   // A window's shade drawn right before it is its own: that shade is what shuts the page from the pointer.
@@ -151,7 +152,9 @@ export function isolateBodyForModal(ownedNodes: Array<HTMLElement | null>) {
   const restore = ariaHideOutside(!box || owned.some((node) => box.contains(node)) ? owned : [...owned, box]);
   const open = box ? [...owned, box] : owned;
   const stopKeeping = keepFocusOut((node) => !open.some((part) => part.contains(node)) && !node.closest(KEPT));
+  const stopHolding = holdFramesUnder([...ownedNodes.filter((node) => node instanceof HTMLElement), ...owned]);
   return () => {
+    stopHolding();
     stopKeeping();
     restore();
     for (const child of shut) child.inert = false;

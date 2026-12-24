@@ -16,6 +16,17 @@
           "limit": "개수"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "웹 클립",
+      "title": "제목",
+      "uRL": "주소",
+      "excerpt": "요약",
+      "byline": "글쓴이",
+      "keywords": "키워드",
+      "note": "메모",
+      "sentFrom": "보낸 곳",
+      "received": "받은 때"
     }
   },
   "document-viewer": {
@@ -159,6 +170,22 @@
       "draft": {
         "name": "결재 올리기"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "결재 요청",
+      "title": "제목",
+      "status": "상태",
+      "draft": "초안",
+      "waiting": "대기",
+      "approved": "승인",
+      "rejected": "반려",
+      "requester": "요청자",
+      "approver": "결재자",
+      "amount": "금액",
+      "reason": "사유",
+      "relatedPage": "관련 페이지",
+      "decisionNote": "결정 메모",
+      "decided": "결정일"
     }
   },
   "briefing": {
@@ -298,6 +325,36 @@
         "table-3": "테이블 3",
         "table-4": "테이블 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "퀴즈 문제",
+      "question": "질문",
+      "choice1": "보기 1",
+      "choice2": "보기 2",
+      "choice3": "보기 3",
+      "choice4": "보기 4",
+      "answer": "정답",
+      "theRightChoiceSNumber1": "맞는 보기의 번호(1~4)",
+      "whatOpensWhenYouTypeOn": "새 줄에서 '/'를 치면 무엇이 열릴까요?",
+      "search": "검색 창",
+      "theBlockMenu": "블록 메뉴",
+      "settings": "설정",
+      "trash": "휴지통",
+      "howManyDaysAreInA": "한 주는 며칠일까요?",
+      "5Days": "5일",
+      "6Days": "6일",
+      "7Days": "7일",
+      "8Days": "8일",
+      "howManyColorsIsARainbow": "무지개의 색은 몇 가지라고 흔히 말할까요?",
+      "seven": "일곱",
+      "five": "다섯",
+      "nine": "아홉",
+      "three": "셋",
+      "quizResults": "퀴즈 결과",
+      "table": "방",
+      "ended": "끝난 때",
+      "ranking": "순위",
+      "questions": "문제 수"
     }
   },
   "vault": {
@@ -352,6 +409,61 @@
           "link": "그룹"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "금고 계정",
+      "vaultDevices": "금고 기기",
+      "vaultFolders": "금고 폴더",
+      "vaultSharedVaults": "공유 금고",
+      "vaultSharedVaultMembers": "공유 금고 멤버",
+      "vaultCollections": "금고 컬렉션",
+      "vaultItems": "금고 항목",
+      "vaultSettings": "금고 설정",
+      "email": "이메일",
+      "person": "사람",
+      "status": "상태",
+      "pending": "대기",
+      "active": "사용 중",
+      "closed": "닫힘",
+      "invited": "초대됨",
+      "accepted": "수락함",
+      "confirmed": "확인됨",
+      "revoked": "취소됨",
+      "name": "이름",
+      "hint": "힌트",
+      "key": "키",
+      "publicKey": "공개 키",
+      "privateKey": "개인 키",
+      "stamp": "보안 도장",
+      "hash": "해시",
+      "salt": "솔트",
+      "kdf": "키 유도 방식",
+      "iterations": "반복 횟수",
+      "memory": "메모리",
+      "parallelism": "병렬 수",
+      "created": "만든 때",
+      "revision": "개정",
+      "expires": "만료",
+      "identifier": "식별자",
+      "account": "계정",
+      "type": "유형",
+      "refresh": "갱신 토큰",
+      "seen": "마지막 접속",
+      "billingEmail": "청구 이메일",
+      "groups": "그룹",
+      "organization": "조직",
+      "role": "역할",
+      "source": "출처",
+      "accessAll": "모두 접근",
+      "collections": "컬렉션",
+      "externalId": "외부 ID",
+      "kind": "구분",
+      "folder": "폴더",
+      "favorite": "즐겨찾기",
+      "data": "데이터",
+      "deleted": "삭제",
+      "places": "위치",
+      "value": "값"
     }
   },
   "webdav": {
@@ -392,6 +504,10 @@
           "path": "경로"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "내 파일",
+      "sharedFiles": "공유 파일"
     }
   }
 }

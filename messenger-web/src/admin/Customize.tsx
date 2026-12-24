@@ -1,6 +1,6 @@
-// The workspace made its own, in Slack's tabs: its emoji (the three
-// reactions one press on a message gives, and its own emoji), automated
-// messages, its icon, the statuses it suggests and its channel prefixes.
+// The workspace made its own, in tabs: its emoji (the three reactions one press
+// on a message gives, and its own emoji), automated messages, its icon, the
+// statuses it suggests and its channel prefixes.
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./adminCalls";
@@ -10,6 +10,7 @@ import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { statusWords } from "../Presence";
 import { SelectField } from "../SelectField";
+import type { TeamPrefs } from "../teamWire.generated";
 import { Under } from "../Under";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
@@ -18,7 +19,7 @@ import { QuickExample } from "./QuickExample";
 import { CustomEmoji } from "./CustomEmoji";
 import { WorkspaceIconPart } from "./WorkspaceIconPart";
 
-type Preset = [emoji: string, words: string, canonical: string, lasts: string];
+type Preset = TeamPrefs["custom_status_presets"][number];
 type Tab = "emoji" | "replies" | "icon" | "status" | "prefixes";
 const TABS: [Tab, Word][] = [["emoji", "customizeEmoji"], ["replies", "autoReplies"], ["icon", "customizeIcon"], ["status", "customizeStatus"], ["prefixes", "prefixTitle"]];
 const LASTS: [string, Word][] = [
@@ -30,12 +31,12 @@ export default function Customize(shared: AdminShared) {
   const [quick, setQuick] = useState<string[]>([]);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [picking, setPicking] = useState("");
-  const [tab, setTab] = useState<Tab>("emoji");
+  const [tab, setTab] = useState<Tab>(TABS.find(([id]) => id === shared.tab)?.[0] ?? "emoji");
   const [why, setWhy] = useState("");
   useEffect(() => {
     void callMethod("team.prefs.get").then((answer) => {
       if (!answer.ok) return setWhy(answer.error);
-      const prefs = answer.prefs as { quick_reactions: string[]; custom_status_presets: Preset[] };
+      const prefs = answer.prefs;
       setQuick(prefs.quick_reactions);
       setPresets(prefs.custom_status_presets);
     });

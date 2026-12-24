@@ -1,15 +1,16 @@
-// The emoji people put on a canvas's sections, as Slack's: read as the
-// canvas opens, shown at once as the reader presses one, and kept as the
-// live line tells of others'. A read that failed says why (why), to be read
-// again, rather than reading as none put on.
+// The emoji people put on a canvas's sections: read as the canvas opens, shown
+// at once as the reader presses one, and kept as the live line tells of
+// others'. A read that failed says why (why), to be read again, rather than
+// reading as none put on.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { act } from "../act";
 import { callMethod, list } from "../api";
+import type { CanvasReaction } from "../filesWire.generated";
 import { useLive } from "../liveBus";
 
 /** An emoji on a section, the words it was put on, and who put it there. */
-export type Reacted = { anchor: string; name: string; quote: string; users: string[] };
+export type Reacted = Omit<CanvasReaction, "count">;
 
 /** The reactions with one person's put on a section, or taken off. */
 export function reacted(all: Reacted[], one: { anchor: string; name: string; quote: string }, user: string, added: boolean): Reacted[] {
@@ -29,7 +30,7 @@ export function useCanvasReactions(file: string, me: string) {
     void callMethod("files.reactions.list", { file }).then((answer) => {
       if (mine !== turn.current) return;
       setWhy(answer.ok ? "" : answer.error || "network");
-      if (answer.ok) setAll(list<Reacted>(answer, "reactions") ?? []);
+      if (answer.ok) setAll(list(answer, "reactions") ?? []);
     });
   }, [file]);
   useEffect(() => {

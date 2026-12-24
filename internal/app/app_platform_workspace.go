@@ -187,7 +187,7 @@ func revokeAppWorkspacesOfLastLeaving(txApp core.App, tenancy, userID string) er
 		return err
 	}
 	for _, workspace := range held {
-		if _, err := revokeWorkspaceMembershipInTransaction(txApp, workspace.Account, workspace.Workspace, userID); err != nil {
+		if _, err := takeOutOfWorkspaceInTransaction(txApp, workspace.Account, workspace.Workspace, userID); err != nil {
 			return err
 		}
 	}

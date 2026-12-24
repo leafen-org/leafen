@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { linkReach } from "@/lib/serverFacts";
 import { useServerAdministrator } from "@/lib/serverAdministrator";
 import { openServerAdmin } from "@/components/serverAdmin/serverAdminModel";
-import { unreachedPublishedAddress } from "@/lib/serverOrigin";
+import { unreachedIsStartAddress, unreachedPublishedAddress } from "@/lib/serverOrigin";
 import { onServerComputer, serverComputerContext } from "@/lib/serverComputer";
 import type { Session } from "@/types";
 import styles from "./LocalAddressHint.module.css";
@@ -28,17 +28,19 @@ export function LocalAddressHint({ session, address, className, onLeave, purpose
   onLeave?: () => void;
   /**
    * What the link is for when people outside are its whole point: a site
-   * published to the web, a form anyone with its link fills. A server only
+   * published to the web, a form anyone with its link fills, an app that
+   * takes people with no account. A server only
    * its computer or its network opens says so as a warning, before and after
    * (2026-12-02: a published notice and three public forms reached no one
    * outside for three days; the one grey line at the share window's foot
    * went unread).
    */
-  purpose?: "publish" | "form";
+  purpose?: Purpose;
 }) {
   const { t } = useTranslation("app");
-  // Who opens it, as every app's windows judge it (serverFacts.ts): the server's start address no longer reaching it
-  // (a platform renamed it), a quick tunnel's, this computer's or the network's alone.
+  // Who opens it, as every app's windows judge it (serverFacts.ts): a public address that doesn't lead to the server
+  // (its start settings', a platform having renamed it, or the one chosen, by the server's own check), a quick
+  // tunnel's, this computer's or the network's alone.
   const judged = linkReach(address);
   const reach = judged === "loopback" || judged === "home" ? judged : "";
   const quick = judged === "quick";
@@ -50,7 +52,7 @@ export function LocalAddressHint({ session, address, className, onLeave, purpose
   // Who can't open it, said to whoever reads it: "this computer" is the server's only to someone on it (2026-12-02:
   // a phone read that only "this computer" opened the link, and people asked whether colleagues could).
   const onServer = onServerComputer();
-  const lead = unreached ? t("localReach.unreached", { address: gone })
+  const lead = unreached ? t(unreachedIsStartAddress() ? "localReach.unreached" : "localReach.notOpening", { address: gone })
     : quick ? t("common:quickAddressChanges", { context: serverComputerContext() })
     : t(reach === "home" ? "localReach.homeOnly" : onServer ? "localReach.loopbackOnly" : "localReach.loopbackServerOnly");
   return (
@@ -69,19 +71,22 @@ function openRemoteAccess(onLeave?: () => void) {
   openServerAdmin({ section: "server-tunnel" });
 }
 
+type Purpose = "publish" | "form" | "app";
+
 const WARNINGS = {
   publish: { loopback: "localReach.publishLoopback", home: "localReach.publishHome" },
   form: { loopback: "localReach.formLoopback", home: "localReach.formHome" },
+  app: { loopback: "localReach.appLoopback", home: "localReach.appHome" },
 } as const;
 
 /**
- * A site or a public form at an address only the server's computer or its
+ * A site, a public form or an app for people outside at an address only the server's computer or its
  * network opens: what that means for the people it is for, and the way to
  * outside access — the setting for the administrator, whom to ask for anyone
  * else.
  */
 function OutsideReachWarning({ purpose, reach, administrator, onLeave }: {
-  purpose: "publish" | "form";
+  purpose: Purpose;
   reach: "loopback" | "home";
   administrator: boolean;
   onLeave?: () => void;

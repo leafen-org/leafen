@@ -205,6 +205,7 @@ func davFail(response http.ResponseWriter, err error) {
 		}
 		http.Error(response, refused.message, status)
 	default:
+		noteFailure(err)
 		http.Error(response, "The drive couldn't do that now.", http.StatusInternalServerError)
 	}
 }

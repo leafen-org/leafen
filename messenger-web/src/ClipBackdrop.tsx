@@ -1,7 +1,6 @@
-// The clip window's ✧, as Slack's: what stands behind the person — the room
-// blurred ("배경 흐리게 하기", ✓ while it is), or a picture of their own
-// ("배경 이미지 업로드") — changed at once, even while recording
-// (huddle/background.ts).
+// The clip window's ✧: what stands behind the person — the room blurred ("배경
+// 흐리게 하기", ✓ while it is), or a picture of their own ("배경 이미지
+// 업로드") — changed at once, even while recording (huddle/background.ts).
 import { useRef, useState } from "react";
 
 import type { Backdrop } from "./huddle/background";

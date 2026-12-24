@@ -9,6 +9,7 @@ import { serverWasRestored } from "./dataEpoch";
 import { withPageClosedEverywhere } from "./pageTextOpenLock";
 import { serverLacks } from "./serverTextLacks";
 import { DLP_REFUSED_CLOSE_CODE } from "./dlpHeldText";
+import { pageGoneAnswer, pageTakesNoEdits, pageTextTaken, tellPageTextGone, tellRefusedBlocks } from "./pageGoneNotice";
 import { keptChangesMayHaveMoved, keptChangesTold, pagesWhoseTextWaits } from "./pageTextBehindKeptChanges";
 
 // Page text written on this device that the server may not have goes to it
@@ -50,7 +51,7 @@ const STORED_WAITS_MS = [500, 1_500, 3_000, 6_000] as const;
 // synced (true) or it can't (false). A room let go with the sign-in it was
 // opened under, or as the server was restored, tells retired: what it took
 // is not waited for, and the turn stops.
-function syncThroughRoom(session: Session, pageId: string, document: Y.Doc) {
+export function syncThroughRoom(session: Session, pageId: string, document: Y.Doc) {
   return new Promise<{ synced: boolean; refused: boolean; retired: () => boolean; close: () => void }>((resolve) => {
     let settled = false;
     let gone = false;
@@ -78,9 +79,10 @@ function syncThroughRoom(session: Session, pageId: string, document: Y.Doc) {
 const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
 
 // Copies this tab couldn't send, by where they stood: the server didn't take
-// them (a page turned read-only, say, which the page lets go and says once
-// opened) or refused to be asked (a page gone for the person). They aren't
-// tried again from here until written to.
+// them (a page in the trash or turned read-only, told of as it is found so,
+// pageGoneNotice.ts; one locked, which the page lets go and says once opened)
+// or refused to be asked (a page gone for the person, told of alike). They
+// aren't tried again from here until written to.
 const notTaken = new Map<string, number>();
 
 /** Whether this tab's sending let a page's copy, as it stands at `through`, go untaken: it waits for an edit to it. */
@@ -191,12 +193,27 @@ async function sendTurn(session: Session): Promise<"done" | "more" | "away" | "u
         sent = await sendPage(session, page.pageId, copy.updates, copy.through);
       });
       if (ran === false) kept = true;
+      // In the trash meanwhile, or theirs to read alone now: it takes none of the text, and no wait changes that.
+      if ((sent === false || sent === null) && !serverAway() && await pageTakesNoEdits(session, page.pageId)) {
+        notTaken.set(key, through);
+        await tellPageTextGone(session, page.pageId, true);
+        continue;
+      }
       if (sent === null) return "away";
-      if (sent) notTaken.delete(key);
+      if (sent) {
+        notTaken.delete(key);
+        pageTextTaken(userId, page.pageId);
+      }
       else if (sent === false) notTaken.set(key, through);
+      // Open in a tab while it takes no edits, the page says what it let go itself (refusedTextLetGo.ts).
+      if (page.refusedBlocks && (ran === true ? sent !== false : ran === "open" && !await pageTakesNoEdits(session, page.pageId))) {
+        await tellRefusedBlocks(session, page.pageId, page.refusedBlocks);
+      }
     } catch (error) {
       if (isServerUnreachable(error)) return "away";
       notTaken.set(key, through);
+      // Gone, or closed to the person: what they wrote is told of, to copy.
+      if (pageGoneAnswer(error)) await tellPageTextGone(session, page.pageId).catch(() => undefined);
     }
   }
   return kept ? "kept" : "done";

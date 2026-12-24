@@ -3,7 +3,7 @@
   "relationUnavailable": "Elementos de relación no disponibles",
   "unavailable": "No disponible",
   "checkbox": {
-    "checked": "Marcada",
+    "checked": "Marcado",
     "unchecked": "Sin marcar"
   },
   "openRelation": "Abrir {{title}}",

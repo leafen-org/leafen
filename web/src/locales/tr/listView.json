@@ -1,7 +1,7 @@
 {
   "addDate": "{{name}} ekle",
-  "markComplete": "{{title}} tamamlandı olarak işaretle",
-  "markIncomplete": "{{title}} tamamlanmadı olarak işaretle",
+  "markComplete": "{{title}} öğesini tamamlandı olarak işaretle",
+  "markIncomplete": "{{title}} öğesini tamamlanmadı olarak işaretle",
   "newPageIn": "{{dbTitle}} içinde yeni sayfa",
-  "openRow": "{{title}} aç"
+  "openRow": "{{title}} öğesini aç"
 }

@@ -10,6 +10,7 @@
 // closed, goes back to that place (web's ChooserLinks.tsx). A service framed
 // in a phone app's page has no start screen to go to, and shows no line.
 // The line's words are agentConnectLine.ts's, which the pages don't load.
+import { placeHere } from "./placeHere";
 
 /** The start screen's address part that asks for the agent window. */
 export const AGENT_CONNECT_ASKED = "connect-agent";
@@ -35,19 +36,6 @@ export function agentConnectAsked(hash: string): { from: string } | null {
   } catch {
     from = "";
   }
-  // Only a place on this server: a path, never another origin — read as the
-  // browser reads it, so "/\host" (which browsers take for "//host") and the
-  // like don't lead away.
-  return { from: placeOnThisServer(from) };
-}
-
-/** A path read against this server, or "" when it would lead to another origin. */
-function placeOnThisServer(from: string): string {
-  if (!from.startsWith("/")) return "";
-  try {
-    const place = new URL(from, window.location.origin);
-    return place.origin === window.location.origin ? `${place.pathname}${place.search}${place.hash}` : "";
-  } catch {
-    return "";
-  }
+  const place = placeHere(from);
+  return { from: place ? `${place.pathname}${place.search}${place.hash}` : "" };
 }

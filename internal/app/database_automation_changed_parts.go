@@ -93,6 +93,12 @@ func (state *databaseAutomationEvaluationState) applyPlan(
 	app core.App, doc *crdt.Doc, authorization pageAuthorization,
 	plan interactiveAutomationPlan, scanner organizationDLPContentScanner,
 ) (bool, error) {
+	// A run stopped for related rows it reads outside the write connection
+	// writes none; what it reads after it writes is read in its transaction
+	// (database_row_closure_ahead.go).
+	if err := databaseClosureAheadOf(app).writing(); err != nil {
+		return false, err
+	}
 	changed, parts, err := applyInteractiveAutomationPlanSaying(app, doc, authorization, plan, scanner)
 	switch {
 	case state.graphChange == nil:

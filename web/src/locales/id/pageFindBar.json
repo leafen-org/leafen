@@ -3,11 +3,11 @@
     "label": "Temukan di halaman"
   },
   "input": {
-    "placeholder": "Temukan atau ganti..."
+    "placeholder": "Cari atau ganti…"
   },
   "actions": {
-    "previous": "Pencocokan sebelumnya",
-    "next": "Pencocokan berikutnya",
-    "close": "Tutup temukan"
+    "previous": "Hasil sebelumnya",
+    "next": "Hasil berikutnya",
+    "close": "Tutup pencarian"
   }
 }

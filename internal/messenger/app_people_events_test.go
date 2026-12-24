@@ -10,7 +10,12 @@ import (
 // with scopes or as the person who installed it with userScopes.
 func listeningFor(t *testing.T, routes http.Handler, who string, scopes, events, userScopes, userEvents []string) *bolt {
 	t.Helper()
-	manifest, err := json.Marshal(map[string]any{"display_information": map[string]any{"name": "Listener"}, "features": map[string]any{"bot_user": map[string]any{"display_name": "listener"}},
+	// An app that asks nothing for a bot has none, as a bot user needs a bot scope.
+	features := map[string]any{}
+	if len(scopes) > 0 {
+		features["bot_user"] = map[string]any{"display_name": "listener"}
+	}
+	manifest, err := json.Marshal(map[string]any{"display_information": map[string]any{"name": "Listener"}, "features": features,
 		"oauth_config": map[string]any{"scopes": map[string]any{"bot": scopes, "user": userScopes}},
 		"settings":     map[string]any{"socket_mode_enabled": true, "event_subscriptions": map[string]any{"bot_events": events, "user_events": userEvents}}})
 	if err != nil {
@@ -22,10 +27,10 @@ func listeningFor(t *testing.T, routes http.Handler, who string, scopes, events,
 	return connect(t, routes, own, func(map[string]any) any { return nil })
 }
 
-// A person's change is heard by the names an app subscribes to, as Slack's:
-// user_change for any, user_profile_changed when their profile changed,
-// user_status_changed when their status did — each under its own name, with
-// cache_ts —; and dnd_updated by the person's own token alone.
+// A person's change is heard by the names an app subscribes to: user_change for
+// any, user_profile_changed when their profile changed, user_status_changed
+// when their status did — each under its own name, with cache_ts —; and
+// dnd_updated by the person's own token alone.
 func TestAppHearsPeopleChange(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"

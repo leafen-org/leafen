@@ -25,6 +25,7 @@ import { SharedPageLinkAccess } from "./SharedPageLinkAccess";
 import { SharedPageMore } from "./SharedPageMore";
 import { SharedPageLoading } from "./SharedPageLoading";
 import styles from "./page/PageView.module.css";
+import scrollers from "./VerticalScroller.module.css";
 
 export function SharedPageView({ token, session = null }: { token: string; session?: Session | null }) {
   const { t } = useTranslation(["sharedPageView", "common"]);
@@ -82,7 +83,7 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
       "publicContent.sharedPage",
     );
     return (
-      <>
+      <div className={scrollers.windowToEdges}>
         <TopBar title={t("sharedPageView:title")} standalone />
         {/* The server not answering is no fault of the page: it opens once the connection is back. */}
         <div className={styles.missing} role={state.failure.kind === "offline" ? "status" : "alert"}>
@@ -94,7 +95,7 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
             </button>
           </div>
         </div>
-      </>
+      </div>
     );
   }
   if (!page) return loading;

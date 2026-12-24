@@ -1,11 +1,12 @@
-// ⌘F in a document or a deck only read, as the original viewer's box finds:
-// every match of what is sought, painted where it is drawn — all of them
-// tinted and the one shown darker, by the browser's highlights, which change
-// nothing of what is read — and the one shown brought into view; closing the
-// box leaves it chosen. A document read is drawn whole. A deck draws a slide
-// only as it comes near, so its matches are counted from the slides' own
-// words in the file, and painted as their slides are drawn.
+// ⌘F in a document or a deck only read: every match of what is sought, painted
+// where it is drawn — all of them tinted and the one shown darker, by the
+// browser's highlights, which change nothing of what is read — and the one
+// shown brought into view; closing the box leaves it chosen. A document read is
+// drawn whole. A deck draws a slide only as it comes near, so its matches are
+// counted from the slides' own words in the file, and painted as their slides
+// are drawn.
 import { slideWords } from "../deckFile";
+import { finderOf } from "./accents";
 import type { Found } from "./FindBox";
 
 const shown = () => document.querySelector<HTMLElement>(".office-stage > main.light:not([hidden])");
@@ -14,20 +15,16 @@ type Highlights = { set: (name: string, ranges: unknown) => void; delete: (name:
 const highlights = (): Highlights | null => (globalThis.CSS as unknown as { highlights?: Highlights } | undefined)?.highlights ?? null;
 const Painted = (globalThis as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
 
-/** The places of `sought` in `words`, case aside, as the original finds by default. */
-function placesIn(words: string, sought: string): number[] {
-  const [lower, want] = [words.toLowerCase(), sought.toLowerCase()];
-  const places: number[] = [];
-  for (let from = lower.indexOf(want); want && from >= 0; from = lower.indexOf(want, from + want.length)) places.push(from);
-  return places;
-}
+/** Where `sought` begins and ends in `words`, case and the marks on letters aside, as the editors find it. */
+const placesIn = (words: string, sought: string): [from: number, to: number][] =>
+  (sought ? [...words.matchAll(finderOf(sought))].map(({ 0: { length }, index }) => [index, index + length]) : []);
 
 /** The ranges of `sought` in the words drawn under `root`, across the pieces they are drawn in. */
 function rangesIn(root: Element, sought: string): Range[] {
   const nodes: Text[] = [];
   const starts: number[] = [];
   let words = "";
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, (node) => (node.parentElement?.closest(".changes-rejected ins") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     starts.push(words.length);
     nodes.push(node as Text);
@@ -43,11 +40,11 @@ function rangesIn(root: Element, sought: string): Range[] {
     }
     return low;
   };
-  return placesIn(words, sought).map((from) => {
+  return placesIn(words, sought).map(([from, to]) => {
     const range = document.createRange();
-    const [first, last] = [pieceAt(from), pieceAt(from + sought.length - 1)];
+    const [first, last] = [pieceAt(from), pieceAt(to - 1)];
     range.setStart(nodes[first], from - starts[first]);
-    range.setEnd(nodes[last], from + sought.length - starts[last]);
+    range.setEnd(nodes[last], to - starts[last]);
     return range;
   });
 }
@@ -142,7 +139,7 @@ export async function findInText(text: string, deck: Uint8Array | null): Promise
   };
 }
 
-/** The box is closed: the match shown is chosen, as the original's, and nothing stays painted. */
+/** The box is closed: the match shown is chosen, and nothing stays painted. */
 export function stopTextFinding(): void {
   const now = marks?.now;
   watch(null);

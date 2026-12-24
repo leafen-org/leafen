@@ -1,13 +1,13 @@
 {
   "unknown": "Ismeretlen felhasználó",
-  "notionUser": "Notion {{identifier}} felhasználó",
+  "notionUser": "{{identifier}} Notion-felhasználó",
   "you": "Te",
   "youSuffix": "te",
   "roles": {
     "owner": "tulajdonos",
-    "admin": "admin",
-    "security_admin": "biztonsági admin",
-    "billing_admin": "számlázási admin",
+    "admin": "rendszergazda",
+    "security_admin": "biztonsági rendszergazda",
+    "billing_admin": "számlázási rendszergazda",
     "member": "tag",
     "guest": "vendég"
   },

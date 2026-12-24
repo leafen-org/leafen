@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "
 import type { ContentGraph, GraphProperty } from "@/contentGraph";
 import { createNativeBoardProductAdapter, type NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import { createNativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
+import { databaseBesideWriter } from "@/lib/databasePlacedBeside";
 import { withDatabaseHeadSteps } from "./databaseHeadSteps";
 import { heldDatabaseTrashWriter } from "@/lib/heldDatabaseTrashWriter";
 import { createNativeFormProductAdapter } from "@/lib/nativeFormProductAdapter";
@@ -90,7 +91,9 @@ export function usePageDatabaseAdapters(input: {
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, queueGraphOperations: graphWrites.queue, rereadGraph: graphWrites.reread, session,
       persistViewStep: graphWrites.commitViewStep,
       workspaceId, setGraph, setMessage,
-    }), ...heldDatabaseTrashWriter({ pageId, persistGraphOperations: graphWrites.commit, rereadGraph: graphWrites.reread, setGraph }) })), { pageId, readGraph });
+    }), ...heldDatabaseTrashWriter({ pageId, persistGraphOperations: graphWrites.commit, rereadGraph: graphWrites.reread, setGraph }),
+    ...databaseBesideWriter({ graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, rereadGraph: graphWrites.reread, setGraph,
+      dropStep: (key) => commands().dropCommand(key) }) })), { pageId, readGraph });
     const tableAdapter = madeAtEachCall(() => createNativeTableProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, rereadGraph: graphWrites.reread,
       collectGraphOperations: graphWrites.collect, readAfterWrites: graphWrites.readSettled, session, organizationId, workspaceId, setGraph, setMessage, graphStore,

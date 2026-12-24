@@ -17,7 +17,7 @@ export function useOpeners(o: {
   history: ReturnType<typeof useHistory>;
   placeOf: (id: string) => Conversation | null;
   open: (conversation: Conversation) => void;
-  setPage: (page: PageState | null) => void;
+  setPage: (page: PageState) => void;
   newChannel: () => void;
   shortcuts: () => void;
   search: (words: string) => void;
@@ -49,6 +49,8 @@ export function useOpeners(o: {
   useLive((event) => {
     if (event.type === "open_compose") o.setPage({ kind: "compose" });
     else if (event.type === "open_saved") o.setPage({ kind: "saved" });
+    else if (event.type === "open_scheduled") o.go({ kind: "page", page: { kind: "outbox", tab: "scheduled" } });
+    else if (event.type === "open_sessions") o.setPage({ kind: "sessions", ...(event.kind === "code" ? { only: "code" } : {}) });
     else if (event.type === "new_channel") o.newChannel();
     else if (event.type === "open_shortcuts") o.shortcuts();
     else if (event.type === "open_directory") o.setPage({ kind: "directory", tab: event.tab === "channels" || event.tab === "outside" ? event.tab : "people" });

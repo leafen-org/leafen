@@ -1,9 +1,9 @@
 // How the console says a data protection rule: its data types, what a
-// condition looks at and how, its actions and its severity, as the original
-// names them.
+// condition looks at and how, its actions and its severity.
 import { t, type MessageKey } from "../../i18n";
 import { mostOf, type Choice, type Field, type Label } from "../../labels/labelsApi";
 import type { ActionType, Detector, Expression, Rule, Severity, Test } from "./protectionApi";
+import { labelled, listed } from "../../i18n/joined";
 
 export const typeName = (name: string) => t(`dlp.type.${name}` as MessageKey);
 
@@ -56,7 +56,7 @@ export const optionsOf = (field: Field): Choice[] => (field.selectionOptions?.ch
 export function labelSaid(labels: Label[], labelId: string, fieldId = "", choiceId = ""): string {
   const label = labels.find((each) => each.id === labelId);
   const choice = label?.fields.find((field) => field.id === fieldId)?.selectionOptions?.choices.find((each) => each.id === choiceId);
-  return label ? [label.properties.title, choice?.properties.displayName].filter(Boolean).join(": ") : t("dlp.labelGone");
+  return label ? (choice ? labelled(label.properties.title, choice.properties.displayName) : label.properties.title) : t("dlp.labelGone");
 }
 
 /** One test in a line. */
@@ -66,9 +66,9 @@ function testSaid(test: Test, { detectors, labels }: Known): string {
   const named: Record<string, () => string> = {
     matches_dlp_detector: () => typeName(value), matches_regex_detector: () => detectorName(detectors, value), matches_word_list: () => detectorName(detectors, value),
     is: () => labelSaid(labels, ...(value.split("/") as [string, string?, string?])),
-    matches_mime_types: () => test.values.map((each) => (each in fileKinds ? t(fileKinds[each]) : each)).join(", "), equals: () => test.values.join(", "),
+    matches_mime_types: () => listed(test.values.map((each) => (each in fileKinds ? t(fileKinds[each]) : each))), equals: () => listed(test.values),
   };
-  return `${source} — ${t(asks[test.function])}: ${named[test.function]?.() ?? `‘${value}’`}`;
+  return `${source} — ${labelled(t(asks[test.function]), named[test.function]?.() ?? `‘${value}’`)}`;
 }
 
 /** A condition in words, its parts in brackets where they are joined otherwise. */

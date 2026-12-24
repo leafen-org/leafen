@@ -16,11 +16,17 @@ func ensureCreatedPageHistoryBaseline(app core.App, pageID string) error {
 	if page, err := app.FindRecordById(pagesCollection, pageID); storageFailure(err) {
 		return err
 	} else if err == nil && !isFullPageDatabase(page) {
-		recordEventWebhookEvent(app, eventWebhookEventInput{
-			WorkspaceID: page.GetString("workspace"), Type: eventWebhookPageCreated, EntityID: page.Id,
-			EntityType: "page", PageID: page.Id, ActorID: page.GetString("created_by"), Connection: connection,
-			Data: map[string]any{"parent": eventWebhookParent(page)},
-		})
+		tellPageCreatedToApps(app, page, connection)
 	}
 	return nil
+}
+
+// tellPageCreatedToApps tells the workspace's webhooks and apps of a page
+// just made.
+func tellPageCreatedToApps(app core.App, page *core.Record, connection pageHistoryConnection) {
+	recordEventWebhookEvent(app, eventWebhookEventInput{
+		WorkspaceID: page.GetString("workspace"), Type: eventWebhookPageCreated, EntityID: page.Id,
+		EntityType: "page", PageID: page.Id, ActorID: page.GetString("created_by"), Connection: connection,
+		Data: map[string]any{"parent": eventWebhookParent(page)},
+	})
 }

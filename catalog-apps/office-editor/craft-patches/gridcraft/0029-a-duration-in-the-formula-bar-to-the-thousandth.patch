@@ -1,0 +1,76 @@
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 15f7139..3655ece 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -73,8 +73,8 @@ fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem, regio
+ 
+ /// What the cell editor and the formula bar start from. Same as `Cell::input_text`, except that a
+ /// constant number in a date or time format is shown as a date, not as its serial: the whole
+-/// moment to the second, in the region's own date and time formats (see [`moment_code`]), or as
+-/// the grid shows a duration. When that would not read back as the same moment, the cell's
++/// moment to the second, in the region's own date and time formats (see [`moment_code`]), or a
++/// duration to the thousandth of a second. When that would not read back as the same moment, the cell's
+ /// formatted text, then an ISO `yyyy-mm-dd` (with `hh:mm:ss` for a time of day; just `hh:mm:ss`
+ /// for a time alone) is used instead, and if even that would not read back, the serial. A number
+ /// in a percentage format is shown as a percentage (10.5%). In the workbook's region, as a person
+@@ -109,13 +109,23 @@ pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+         return raw;
+     }
+     // A moment, whatever part of it the format shows, as the region writes the whole of it, to the
+-    // second (26.09.2008 15:59:00); a duration (`[h]:mm`) as it is shown.
++    // second (26.09.2008 15:59:00).
+     if fmt.date_shape(*n).is_some() {
+         let moment = format(&cell.value, &moment_code(*n, wb.region), wb).text;
+         if reads_back(&moment) {
+             return moment;
+         }
+     }
++    // A duration (`[h]:mm:ss`) to the thousandth of a second, as Google Sheets' formula bar shows
++    // one whatever the region (25:30:00.000).
++    if fmt.date_shape(*n).is_none() {
++        let ms = (n.abs() * 86_400_000.0).round() as u64;
++        let sign = if *n < 0.0 && ms > 0 { "-" } else { "" };
++        let duration = format!("{sign}{}:{:02}:{:02}.{:03}", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000);
++        if reads_back(&duration) {
++            return duration;
++        }
++    }
+     let shown = format(&cell.value, code, wb).text;
+     if reads_back(&shown) {
+         return shown;
+diff --git a/crates/engine/src/tests/formula_bar_values.rs b/crates/engine/src/tests/formula_bar_values.rs
+index ded431b..2c98916 100644
+--- a/crates/engine/src/tests/formula_bar_values.rs
++++ b/crates/engine/src/tests/formula_bar_values.rs
+@@ -1,6 +1,7 @@
+ //! The cell editor and the formula bar start from what a cell holds, not from what its format
+ //! shows: a moment to the second in the region's own date and time formats, whatever part of it
+-//! the format shows, and a percentage with all its digits.
++//! the format shows, a duration to the thousandth of a second, and a percentage with all its
++//! digits.
+ 
+ use gridcraft_core::CellRef;
+ use serde_json::json;
+@@ -36,14 +37,18 @@ fn a_moment_is_edited_to_the_second_in_the_region() {
+         }
+     };
+     // A date and time on 24 hours where the region's AM/PM follows the time, which a time alone keeps.
+-    expect(&mut s, "en-US", ["9/26/2008 15:59:00", "9/26/2008 15:59:00", "3:59:00 PM", "9/26/2008", "25:30:00", "10.512345%", "1000.12"]);
+-    expect(&mut s, "de-DE", ["26.09.2008 15:59:00", "26.09.2008 15:59:00", "15:59:00", "26.09.2008", "25:30:00", "10,512345%", "1000,12"]);
++    expect(&mut s, "en-US", ["9/26/2008 15:59:00", "9/26/2008 15:59:00", "3:59:00 PM", "9/26/2008", "25:30:00.000", "10.512345%", "1000.12"]);
++    expect(&mut s, "de-DE", ["26.09.2008 15:59:00", "26.09.2008 15:59:00", "15:59:00", "26.09.2008", "25:30:00.000", "10,512345%", "1000,12"]);
+     // Where AM/PM comes before the hour, a date and time keeps it.
+-    expect(&mut s, "ko-KR", ["2008-09-26 오후 3:59:00", "2008-09-26 오후 3:59:00", "오후 3:59:00", "2008-09-26", "25:30:00", "10.512345%", "1000.12"]);
++    expect(
++        &mut s,
++        "ko-KR",
++        ["2008-09-26 오후 3:59:00", "2008-09-26 오후 3:59:00", "오후 3:59:00", "2008-09-26", "25:30:00.000", "10.512345%", "1000.12"],
++    );
+     // What the editor starts from reads back as the same value, so committing it unchanged keeps the cell.
+     for region in ["en-US", "de-DE", "ko-KR"] {
+         s.execute("app.region", json!({"region": region})).unwrap();
+-        for cell in ["A1", "A3", "A4", "A6"] {
++        for cell in ["A1", "A3", "A4", "A5", "A6"] {
+             let before = s.doc().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap()).as_f64().unwrap();
+             let text = edit_text(&s, cell);
+             s.execute("cell.set", json!({"cell": cell, "input": text, "region": region})).unwrap();

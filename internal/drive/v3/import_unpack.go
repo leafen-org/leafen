@@ -17,6 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/storedfiles"
 )
 
@@ -49,9 +50,9 @@ const (
 func (run *importRun) nextArchive(ctx context.Context) (*importArchive, int, error) {
 	db := run.api.store.DB()
 	var archive importArchive
-	err := db.QueryRowContext(ctx, `SELECT a.seq, a.next_entry, a.name, COALESCE(a.upload_id, ''), COALESCE(a.blob, ''), a.counted
+	err := db.QueryRowContext(ctx, `SELECT a.seq, a.next_entry, a.name, a.size, COALESCE(a.upload_id, ''), COALESCE(a.blob, ''), a.counted
 		FROM import_archives a WHERE a.import_id = ? AND a.done = 0 AND NOT (`+archiveWaits+`) ORDER BY a.seq LIMIT 1`, run.id).
-		Scan(&archive.seq, &archive.next, &archive.name, &archive.upload, &archive.blob, &archive.counted)
+		Scan(&archive.seq, &archive.next, &archive.name, &archive.size, &archive.upload, &archive.blob, &archive.counted)
 	if err == nil {
 		return &archive, 1, nil
 	}
@@ -65,7 +66,23 @@ func (run *importRun) nextArchive(ctx context.Context) (*importArchive, int, err
 
 // archive unpacks one archive and lets go of it: what is left to unpack
 // never waits for room the archives done already take.
+//
+// An archive's list of its entries is held whole while it is unpacked, so one
+// of very many can take a small server past its memory, and the import, which
+// goes on as the server starts, would at every start: it is begun as work the
+// server may end in (account.Checks.Begin), from the entry it is at, and the
+// import stops, saying so, once the server ended there again and again.
 func (run *importRun) archive(ctx context.Context, archive *importArchive) error {
+	place := fmt.Sprintf("%s-%d-%d", run.id, archive.seq, archive.next)
+	over, err := run.api.checks.Begin("import", place, archive.size)
+	defer over()
+	if errors.Is(err, account.ErrSetAside) {
+		run.api.checks.BeginAnew("import", place)
+		return importStop("serverStopped")
+	}
+	if err != nil {
+		return err
+	}
 	zipped, reader, err := run.api.openArchive(ctx, *archive)
 	switch {
 	case errors.Is(err, errArchivesGone):
@@ -201,10 +218,10 @@ func (run *importRun) window(ctx context.Context, zipped *zip.Reader, layout arc
 	var notes []string
 	for _, file := range zipped.File[start:end] {
 		entry := layout.place(run.source, file)
-		one := incoming{path: entry.path, folder: entry.folder, size: int64(entry.UncompressedSize64), left: entry.left, leftAs: entry.leftAs, entry: file,
+		one := incoming{path: entry.path, named: entry.named, folder: entry.folder, size: int64(entry.UncompressedSize64), left: entry.left, leftAs: entry.leftAs, entry: file,
 			modified: layout.modifiedOf(file)}
 		if !entry.folder && one.path != "" && one.left == "" && run.settings.leavesOut(one.path, one.size, "", one.modified) {
-			one.left, one.leftAs = "notWanted", one.path
+			one.left, one.leftAs = "notWanted", one.named
 		}
 		if !entry.folder {
 			one.sign = entry.sign(one.modified)
@@ -334,7 +351,7 @@ func (run *importRun) gather(ctx context.Context, zipped *zip.Reader, reader *ar
 	var writing sync.WaitGroup
 	slots := make(chan struct{}, importPuts)
 	put := func(index int, sent io.Reader) {
-		turn[index].body, failed[index] = run.put(ctx, sent, turn[index].size, path.Base(turn[index].path))
+		turn[index].body, failed[index] = run.put(ctx, sent, turn[index].size, path.Base(turn[index].named))
 	}
 	for index := range turn {
 		if one := &turn[index]; one.needed() && ctx.Err() == nil {

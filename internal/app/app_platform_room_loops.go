@@ -106,7 +106,11 @@ func (rooms *appRooms) runAppRoomLoop(app core.App, install storedAppInstall, ma
 		}
 		if err != nil {
 			app.Logger().Warn("leafen app room loop failed", "install", install.ID, "room", loop.room, "error", err)
+		} else if time.Since(run.started) >= appRoomLoopRestart {
+			// It ran a while and came back well: the game goes on without a stop.
+			continue
 		}
+		// One that failed, or came back at once, holds no worker and no core.
 		time.Sleep(appRoomLoopRestart)
 	}
 }

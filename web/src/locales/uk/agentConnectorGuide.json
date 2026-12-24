@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Вхід у Leafen",
-      "caption": "Якщо Leafen попросить увійти, введіть код, який на пристрої з виконаним входом можна знайти так: назва робочого простору на бічній панелі → «Додати пристрій»."
+      "caption": "Якщо Leafen попросить увійти, введіть код із пристрою, на якому ви вже ввійшли: назва робочого простору в бічній панелі → «Додати пристрій»."
     },
     "allow": {
       "title": "Дозвіл на підключення",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Додавання власного конектора",
-        "caption": "У Claude у вебверсії або в десктопному застосунку відкрийте «Налаштування» → «Конектори», потім «+ Додати» → «Додати власний конектор»."
+        "caption": "У Claude у вебверсії або в десктопному застосунку відкрийте «Customize» → «Connectors», потім «+ Add» → «Add custom connector»."
       },
       "address": {
         "title": "Назва й адреса",
-        "caption": "Введіть назву, вставте адресу в поле «URL сервера MCP» і натисніть «Продовжити»."
+        "caption": "Введіть назву, вставте адресу в поле «MCP server URL» і натисніть «Continue»."
       },
       "auth": {
         "title": "Спосіб входу",
-        "caption": "У розділі «Автентифікація» залиште «Увійти зараз»; у розділі «Клієнт OAuth» виберіть «Реєструвати автоматично». Натисніть «Додати»."
+        "caption": "У розділі «Authentication» залиште «Sign in now», а в розділі «OAuth client» виберіть «Register automatically». Натисніть «Add»."
       },
       "connect": {
         "title": "Підключення",
-        "caption": "Leafen тепер у списку. Натисніть «Підключити» поруч із ним."
+        "caption": "Leafen тепер у списку. Натисніть «Connect» поруч із ним."
       },
       "done": {
         "title": "Підключено",
@@ -46,51 +46,51 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Нове",
-      "search": "Пошук",
-      "projects": "Проєкти",
-      "artifacts": "Артефакти",
-      "customize": "Налаштування",
-      "skills": "Навички",
-      "connectors": "Конектори",
-      "plugins": "Плагіни",
-      "yours": "Ваші",
-      "discover": "Огляд",
-      "add": "Додати",
-      "addCustom": "Додати власний конектор",
-      "connector": "Конектор",
-      "type": "Тип",
-      "status": "Статус",
-      "web": "Веб",
-      "connect": "Підключити",
-      "intro": "Підключіть Claude до своїх даних та інструментів.",
-      "name": "Назва",
-      "nameHint": "Показується в списку конекторів.",
-      "url": "URL сервера MCP",
-      "urlHint": "HTTPS-адреса, за якою сервер приймає запити MCP, наприклад https://mcp.example.com/mcp.",
-      "cancel": "Скасувати",
-      "continue": "Продовжити",
-      "authentication": "Автентифікація",
-      "signInNow": "Увійти зараз",
-      "signInWhenNeeded": "Входити за потреби",
-      "noSignIn": "Без входу",
-      "oauthClient": "Клієнт OAuth",
-      "publishedIdentity": "Використовувати опубліковану ідентичність Claude",
-      "recommended": "Рекомендовано",
-      "registerAutomatically": "Реєструвати автоматично",
-      "ownClient": "Використовувати власний клієнт OAuth",
-      "connected": "Підключено до {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "Додати власний сервер MCP",
-        "caption": "У ChatGPT у вебі відкрийте «Плагіни», натисніть + і виберіть «Додати власний сервер MCP». Це доступно, якщо ваш тариф і робочий простір це дозволяють."
+        "title": "Додавання власного MCP-сервера",
+        "caption": "У вебверсії ChatGPT відкрийте «Плагіни», натисніть + і виберіть «Додати власний MCP-сервер». Це доступно, якщо ваш тариф і робочий простір це дозволяють."
       },
       "address": {
         "title": "Назва й адреса",
-        "caption": "Введіть назву, вставте адресу в розділі «З’єднання», виберіть OAuth, позначте «Я розумію і хочу продовжити» й натисніть «Створити як плагін»."
+        "caption": "Введіть назву, вставте адресу в розділі «Підключення», виберіть OAuth, позначте «Я розумію і хочу продовжити» й натисніть «Створити як плагін»."
       },
       "done": {
         "title": "Використання в чаті",
@@ -104,10 +104,10 @@
       "plugins": "Плагіни",
       "settings": "Налаштування",
       "searchPlugins": "Пошук плагінів",
-      "addServer": "Додати власний сервер MCP",
+      "addServer": "Додати власний MCP-сервер",
       "name": "Назва",
-      "connection": "З’єднання",
-      "url": "URL сервера MCP",
+      "connection": "Підключення",
+      "url": "URL MCP-сервера",
       "authentication": "Автентифікація",
       "oauth": "OAuth",
       "understand": "Я розумію і хочу продовжити",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "Додавання Leafen до {{app}}",
-  "claudePort": "Конектор Claude не може під’єднатися до цієї адреси на порту {{port}}. Кроки, щоб додати його до Claude, показано для адреси на порту 443."
+  "claudePort": "Конектор Claude не може підключитися до цієї адреси на порту {{port}}. Кроки додавання до Claude з’являються, коли адреса працює на порту 443."
 }

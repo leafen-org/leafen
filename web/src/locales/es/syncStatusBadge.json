@@ -16,8 +16,8 @@
     "retryAfterBodySync": "Inténtalo de nuevo cuando termine de sincronizarse el cuerpo de la página",
     "linkedDatabaseAdded": "Se agregó una base de datos vinculada",
     "databaseStartFailed": "No se pudo convertir la página en una base de datos",
-    "pageContent": "Contenido de la página",
-    "pageContentPlaceholder": "Escribe algo…"
+    "pageContent": "Contenido de página",
+    "pageContentPlaceholder": "Escribe algo"
   },
   "collaboration": {
     "connecting": "Conectando la colaboración en tiempo real…",
@@ -32,9 +32,9 @@
     "cause": {
       "restore": "El servidor se restauró desde una copia de seguridad el {{when}}.",
       "undo": "Se deshizo una restauración del servidor el {{when}}.",
-      "takeover": "Un servidor en espera o una réplica tomó los datos del servidor el {{when}}.",
+      "takeover": "Un servidor en espera o una réplica tomó el control de los datos del servidor el {{when}}.",
       "move": "Los datos de otro servidor se movieron a este servidor el {{when}}.",
-      "reset": "El propietario del servidor restableció el servidor a uno vacío el {{when}}.",
+      "reset": "El {{when}}, el propietario del servidor lo restableció y quedó vacío.",
       "unknown": "Los datos del servidor cambiaron el {{when}}: se restauraron desde una copia de seguridad o se reemplazaron por los de otro servidor."
     },
     "causeUnread": "El servidor se restauró desde una copia de seguridad o se reemplazó por otro.",
@@ -47,8 +47,8 @@
     "unsent_other": "{{count}} cambios sin enviar se perderán cuando vuelvas a cargar desde el servidor. Si los necesitas, elige “Más tarde” y cópialos antes.",
     "nothingUnsent": "No hay cambios sin enviar.",
     "later": "Más tarde",
-    "take": "Recargar del servidor",
-    "taking": "Recargando del servidor…",
+    "take": "Recargar desde el servidor",
+    "taking": "Recargando desde el servidor…",
     "failed": "No se pudieron eliminar las copias de este dispositivo. Inténtalo de nuevo."
   },
   "disconnected": "Se perdió la conexión · Los cambios se enviarán cuando vuelvas a estar en línea",
@@ -84,17 +84,31 @@
   "copyRefusedEdits": "Copiar",
   "refusedEditsCopied": "Se copió la página tal como estaba aquí",
   "refusedEditsNotCopied": "No se pudo copiar la página tal como estaba aquí",
+  "pageGoneText": "Lo que escribiste, que empieza con “{{line}}”, no se pudo guardar. Su página se eliminó o ya no puedes abrirla.",
+  "pageClosedText": "Lo que escribiste, que empieza con “{{line}}”, no se pudo guardar. Su página está en la papelera o ya no puedes editarla.",
+  "pageRefusedText": "Lo que escribiste, que empieza con “{{line}}”, no se pudo guardar. La página había cambiado mientras tanto, así que el servidor no lo aceptó.",
+  "pagesGoneText_one": "Lo que escribiste en {{count}} página, que empieza con “{{line}}”, no se pudo guardar. La página se eliminó o ya no puedes editarla.",
+  "pagesGoneText_many": "Lo que escribiste en {{count}} páginas, que empieza con “{{line}}”, no se pudo guardar. Las páginas se eliminaron o ya no puedes editarlas.",
+  "pagesGoneText_other": "Lo que escribiste en {{count}} páginas, que empieza con “{{line}}”, no se pudo guardar. Las páginas se eliminaron o ya no puedes editarlas.",
+  "pageGoneTextKept": "Se conserva en este dispositivo hasta que lo copies.",
+  "pageGoneTextCopyFirst": "Cópialo antes de cerrar este aviso.",
+  "writtenWordsCopied": "Se copió lo que escribiste",
+  "writtenWordsNotCopied": "No se pudo copiar lo que escribiste",
   "dlpHeldEditsCopied": "Se copió la página tal como está aquí",
   "dlpHeldEditsNotCopied": "No se pudo copiar la página tal como está aquí",
   "pageBusy": {
     "copying": "Esta página se está copiando, así que no se puede editar por un momento. Podrás editarla de nuevo cuando termine la copia.",
     "moving": "Los bloques de esta página se están moviendo, así que no se puede editar por un momento. Podrás editarla de nuevo cuando termine.",
+    "replacing": "El contenido de esta página se está reemplazando con Markdown importado, así que no se puede editar por un momento. Podrás editarla de nuevo cuando termine.",
+    "adding": "Todavía se está agregando a esta página un texto largo importado, así que aún no se puede copiar. Inténtalo de nuevo cuando esté completo.",
     "wiki": "Esta página se está convirtiendo en wiki o dejando de serlo, así que no se puede editar por un momento. Podrás editarla de nuevo cuando termine.",
-    "deleting": "Esta página está en proceso de ser eliminada de forma permanente",
+    "deleting": "Esta página se está eliminando definitivamente",
     "other": "Esta página está ocupada con otro cambio, así que no se puede editar por un momento. Podrás editarla de nuevo cuando termine.",
     "workspaceMoved": "El espacio de trabajo de esta página se trasladó a otro servidor, así que no se puede editar aquí.",
     "workspaceSending": "El espacio de trabajo de esta página se está trasladando a otro servidor, así que no se puede editar aquí.",
-    "workspaceMoving": "Esta página se está moviendo a otro espacio de trabajo, así que no se puede abrir durante un momento. Se volverá a abrir en cuanto llegue."
+    "workspaceMoving": "Esta página se está moviendo a otro espacio de trabajo, así que no se puede abrir durante un momento. Se volverá a abrir en cuanto llegue.",
+    "movingBack": "Por ahora esta página solo se puede leer, porque los bloques que se movían entre ella y otra página están atascados al volver a su lugar. No se perdió nada. Podrás editarla de nuevo cuando vuelvan; si siguen atascados alrededor de un día, un administrador del servidor puede liberar la página en Administración del servidor → Copias de seguridad.",
+    "workspaceMovingBack": "Por ahora esta página solo se puede leer, porque está atascada al volver de otro espacio de trabajo. No se perdió nada. Podrás editarla de nuevo cuando vuelva; si sigue atascada alrededor de un día, un administrador del servidor puede liberarla en Administración del servidor → Copias de seguridad."
   },
   "offlinePill": {
     "label": "Sin conexión",
@@ -122,7 +136,7 @@
     "notice_other": "{{count}} ediciones aún no se han guardado · Se conservan en este dispositivo y se envían de nuevo hasta que se guarden"
   },
   "offlineMark": {
-    "title": "Sin conexión al servidor",
+    "title": "Sin conexión con el servidor",
     "body": "Reconéctate al servidor para usar todas las funciones."
   }
 }

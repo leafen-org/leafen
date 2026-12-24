@@ -116,10 +116,11 @@ func (parser *queryParser) term() (string, error) {
 	// they reported, which no list without it shows; leafenUnsuggested, what
 	// they said is no helpful suggestion; sharedOutside, what is open to
 	// someone outside the organization; unorganized, what went to its
-	// owner's My Drive by someone else's doing, as Google's is:unorganized; and
-	// suggestions, what holds suggested edits and the person may edit, as its
-	// followup:suggestions.
-	case "trashed", "starred", "sharedWithMe", "explicitlyTrashed", "removedByMe", "spamByMe", "sharedOutside", "leafenUnsuggested", "unorganized", "suggestions":
+	// owner's My Drive by someone else's doing, a search's is:unorganized;
+	// sharedByMe, what the person gave others straight, a search's from:me; and
+	// suggestions, what holds suggested edits and the person may edit, a
+	// search's followup:suggestions.
+	case "trashed", "starred", "sharedWithMe", "explicitlyTrashed", "removedByMe", "spamByMe", "sharedOutside", "leafenUnsuggested", "unorganized", "suggestions", "sharedByMe":
 		if value.quoted || (op != "=" && op != "!=") {
 			return "", errQuery
 		}
@@ -155,6 +156,8 @@ func (parser *queryParser) term() (string, error) {
 			return fmt.Sprintf("f.explicitly_trashed = %d", boolInt(want)), nil
 		case "unorganized":
 			return parser.unorganized(want)
+		case "sharedByMe":
+			return parser.sharedByMe(want), nil
 		case "suggestions":
 			condition, err := parser.suggestions()
 			if !want {
@@ -183,10 +186,10 @@ func (parser *queryParser) term() (string, error) {
 // and what the person owns in a folder they no longer see — its access taken
 // from them, or the folder gone where they can't follow, as when its owner's
 // folder above it went to the trash —, which their My Drive shows (loose):
-// Google's is:unorganized finds both, a file whose folder is deleted or that
+// a search's is:unorganized finds both, a file whose folder is deleted or that
 // its owner lost access to.
 func (parser *queryParser) unorganized(want bool) (string, error) {
-	loose, err := parser.looseList()
+	loose, err := parser.looseList(parser.person.rootFolderID)
 	if err != nil {
 		return "", err
 	}
@@ -203,16 +206,16 @@ func (parser *queryParser) unorganized(want bool) (string, error) {
 
 // looseList is the person's own items in folders they don't see (loose), as
 // JSON, asked once for a query.
-func (parser *queryParser) looseList() (string, error) {
-	if parser.looseIDs == "" {
+func (parser *queryParser) looseList(folder string) (string, error) {
+	if parser.looseIDs == "" || parser.looseIn != folder {
 		ids := []string(nil)
 		if parser.loose != nil {
 			var err error
-			if ids, err = parser.loose(); err != nil {
+			if ids, err = parser.loose(folder); err != nil {
 				return "", err
 			}
 		}
-		parser.looseIDs = listed(ids)
+		parser.looseIDs, parser.looseIn = listed(ids), folder
 	}
 	return parser.looseIDs, nil
 }
@@ -226,8 +229,8 @@ func (parser *queryParser) sharedWithMe(want bool) string {
 	return condition
 }
 
-// namePrefix matches names with a word that starts with text, as Google's
-// name contains does.
+// namePrefix matches names with a word that starts with text, as the Drive
+// API's name contains does.
 func (parser *queryParser) namePrefix(text string) string {
 	escaped := likeEscape(text)
 	parser.args = append(parser.args, escaped+"%", "% "+escaped+"%", "%-"+escaped+"%", "%\\_"+escaped+"%", "%."+escaped+"%")
@@ -244,11 +247,11 @@ func (parser *queryParser) in(value, collection string) (string, error) {
 		if parser.depth == 0 {
 			parser.topIn = append(parser.topIn, value)
 		}
-		if value == parser.person.rootFolderID {
+		if value == parser.person.rootFolderID || parser.person.apps != nil && parser.depth == 0 {
 			// My Drive also holds what the person owns in a folder of
-			// someone else's they can't see — a file whose ownership came
-			// to them — as Google's My Drive does.
-			loose, err := parser.looseList()
+			// someone else's they can't see — a file whose ownership came to
+			// them —, and an app's place what they were given in one.
+			loose, err := parser.looseList(value)
 			if err != nil {
 				return "", err
 			}
@@ -261,6 +264,10 @@ func (parser *queryParser) in(value, collection string) (string, error) {
 		return "f.parent_id = ?", nil
 	case "ancestors":
 		return parser.under(value), nil
+	case "sharedTo":
+		return parser.sharedTo(value)
+	case "sharedFrom":
+		return parser.sharedFrom(value)
 	case "owners", "writers", "readers":
 		roles := "'owner', 'organizer', 'fileOrganizer', 'writer'"
 		if collection == "readers" {
@@ -273,16 +280,9 @@ func (parser *queryParser) in(value, collection string) (string, error) {
 			}
 			return parser.whereSharingShows(parser.given("p.role IN ("+roles+") AND p.group_id = ?", group))
 		}
-		// The person named: me, or whom the address is proven to be.
-		id := parser.person.UserID
-		if value != "me" {
-			if parser.who == nil {
-				id = ""
-			} else if found, err := parser.who(value); err != nil {
-				return "", err
-			} else {
-				id = found
-			}
+		id, err := parser.named(value)
+		if err != nil {
+			return "", err
 		}
 		if collection == "owners" {
 			parser.facts.mine = parser.facts.mine || parser.depth == 0 && id == parser.person.UserID
@@ -308,8 +308,18 @@ func (parser *queryParser) in(value, collection string) (string, error) {
 	return "", errQuery
 }
 
-// parseQueryTime reads a time in RFC 3339, the zone UTC when none is given,
-// as the API writes times.
+// named is the person a value names: me, or whom the address is proven to be,
+// "" where it is no one's.
+func (parser *queryParser) named(value string) (string, error) {
+	switch {
+	case value == "me":
+		return parser.person.UserID, nil
+	case parser.who == nil:
+		return "", nil
+	}
+	return parser.who(value)
+}
+
 // has reads properties has { key='k' and value='v' }: the item's
 // properties (or appProperties) hold that key with that value.
 func (parser *queryParser) has(field, op string, open token) (string, error) {
@@ -349,6 +359,8 @@ func (parser *queryParser) has(field, op string, open token) (string, error) {
 	return "json_extract(COALESCE(" + column + ", '{}'), ?) = ?", nil
 }
 
+// parseQueryTime reads a time in RFC 3339, the zone UTC when none is given,
+// as the API writes times.
 func parseQueryTime(text string) (string, error) {
 	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05", "2006-01-02T15:04:05.999999999", "2006-01-02"} {
 		if when, err := time.Parse(layout, text); err == nil {

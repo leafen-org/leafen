@@ -13,8 +13,6 @@ import { readPeopleByID } from "./readPeople";
 import { readAt, type RawChannel } from "./raw";
 import type { Gone } from "./workspace";
 
-type RawUser = { id: string; name?: string; real_name?: string; deleted?: boolean; is_bot?: boolean; is_external?: boolean; profile?: { bot_id?: string } };
-
 export function useChannelRefresh(o: {
   setChannels: Dispatch<SetStateAction<RawChannel[]>>;
   setNames: Dispatch<SetStateAction<Record<string, string>>>;
@@ -35,7 +33,7 @@ export function useChannelRefresh(o: {
     people.current.clear();
     const [infos, persons] = await Promise.all([
       Promise.all(ids.map((channel) => callMethod("conversations.info", { channel, include_num_members: "true" }))),
-      readPeopleByID<RawUser>(users),
+      readPeopleByID(users),
     ]);
     // One no longer the reader's to see goes; one that couldn't be read
     // stays as it was and is read again in a while.

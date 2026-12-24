@@ -1,7 +1,7 @@
-// The advanced search, as the original's window under the search box: kind,
-// owner, words, item name, place, date modified, approvals and who it is
-// shared with, written into the search box's operators. Opened on a search,
-// it shows what that search asks.
+// The advanced search, a window under the search box: kind, owner, words, item
+// name, place, date modified, approvals and who it is shared with, written into
+// the search box's operators. Opened on a search, it shows what that search
+// asks.
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Kind } from "../format";
@@ -10,6 +10,7 @@ import { kindIcon } from "../files/SearchChips";
 import { dayFromToday, kindName, parseSearch, searchAddress, searchKinds, writeSearch, type Followup, type Search, type Sharer } from "../files/searchQuery";
 import { t, type MessageKey } from "../i18n";
 import { Icon, KindIcon } from "../icons";
+import { kindsInParts } from "../menuOrder";
 import { LabelSearch } from "../labels/LabelFilter";
 import { useLabels } from "../labels/labelsApi";
 import { go } from "../router";
@@ -19,13 +20,13 @@ import { AdvancedPick, type Choice } from "./AdvancedPick";
 import { Dialog } from "./Dialog";
 
 const dates = ["", "today", "yesterday", "week", "month", "quarter", "custom"] as const;
-/** Where a search looks, marked as the original's window marks them, 24 across: everywhere by the drive's own mark. */
+/** Where a search looks, each with its mark, 24 across: everywhere by the drive's own mark. */
 const placeIcons = {
   all: <img className="advanced-mark" src={serviceIconUrl("drive", 24)} srcSet={serviceIconSrcSet("drive", 24)} alt="" width={24} height={24} />,
   folder: <Icon name="move" size={24} />,
 };
-/** The kinds in the window's order, the original's: pictures, PDFs and the office kinds first, folders and the plain kinds last. */
-const windowKinds = ["image", "pdf", "word", "excel", "powerpoint", "hangul", "audio", "video", "archive", "shortcut", "folder", "markdown", "html"];
+/** The kinds, in the order the chip over a list has them. */
+const windowKinds: string[] = kindsInParts(searchKinds).flat();
 type DateChoice = (typeof dates)[number];
 
 /** A choice of dates as the days it stands for: from the first on, before the second. */
@@ -76,7 +77,7 @@ export function AdvancedSearch({ initial, from }: { initial: string; from?: Sear
         }],
   );
   const placeValue = placeChoices.some(({ value }) => value === "picked") ? "picked" : "";
-  // The head is tinted while the fields under it are scrolled, as the original's.
+  // The head is tinted while the fields under it are scrolled.
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const body = form.current?.parentElement;
@@ -89,7 +90,7 @@ export function AdvancedSearch({ initial, from }: { initial: string; from?: Sear
   const submit = () => {
     const text = writeSearch({ ...search, people: search.people?.filter(({ who }) => typeof who !== "object" || who.id.trim()) }, root);
     closeDialog();
-    if (text) go(searchAddress(text));
+    go(searchAddress(text));
   };
   const field = (label: MessageKey, control: ReactNode) => (
     <div className="advanced-row" role="group" aria-label={t(label)}>
@@ -115,7 +116,7 @@ export function AdvancedSearch({ initial, from }: { initial: string; from?: Sear
   const offered: string[] = search.type && !(searchKinds as readonly string[]).includes(search.type) ? [...windowKinds, search.type] : windowKinds;
   const kinds: Choice[] = [
     { value: "", label: t("advanced.any") },
-    // Each kind 22 across, as the original's, in its list and in the field.
+    // Each kind 22 across in its list and in the field.
     ...offered.map((kind): Choice => ({ value: kind, label: kindName(kind), icon: <KindIcon kind={kindIcon[kind] ?? (kind as Kind)} size={22} /> })),
   ];
   const owned = person ? "person" : owner?.who === "me" ? "me" : search.notMine ? "notMe" : "";
@@ -123,8 +124,8 @@ export function AdvancedSearch({ initial, from }: { initial: string; from?: Sear
     <Dialog
       title={
         <span className="advanced-head">
-          <span className="grow">{t("search.advanced")}</span>
-          {/* The window opens on its close button, as the original's: what is typed goes nowhere until a field is picked. */}
+          <span className="grow" data-dialog-name>{t("search.advanced")}</span>
+          {/* The window opens on its close button: what is typed goes nowhere until a field is picked. */}
           <button className="icon-button" aria-label={t("dialog.close")} onClick={closeDialog} autoFocus>
             <Icon name="close" size={24} />
           </button>
@@ -133,7 +134,7 @@ export function AdvancedSearch({ initial, from }: { initial: string; from?: Sear
       wide="search"
       actions={
         <>
-          {/* The original's way to its help, at the foot's start. */}
+          {/* The way to its help, at the foot's start. */}
           <a className="text-button advanced-help" href={guideUrl("finding-your-files")} target="_blank" rel="noreferrer">
             {t("share.learnMore")}
           </a>
@@ -234,8 +235,8 @@ export function AdvancedSearch({ initial, from }: { initial: string; from?: Sear
           "advanced.tasks",
           select(
             "advanced.tasks",
-            search.followup ?? "",
-            [["", "–"], ["any", t("advanced.any")], ["suggestions", t("advanced.followup.suggestions")], ["actionitems", t("advanced.assigned")]],
+            search.followup === "actionitems" ? "assignedcomments" : (search.followup ?? ""),
+            [["", "–"], ["any", t("advanced.any")], ["suggestions", t("advanced.followup.suggestions")], ["assignedcomments", t("advanced.assigned")]],
             (value) => change({ followup: (value || undefined) as Followup | undefined }),
           ),
         )}

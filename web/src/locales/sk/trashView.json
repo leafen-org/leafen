@@ -7,7 +7,7 @@
   "clearSearch": "Vymazať vstup",
   "actions": {
     "restore": "Obnoviť",
-    "deleteForever": "Natrvalo odstrániť"
+    "deleteForever": "Odstrániť natrvalo"
   },
   "aria": {
     "openFromTrash": "Otvoriť {{title}} z koša",
@@ -15,20 +15,24 @@
     "deletePageForever": "Natrvalo odstrániť {{title}}"
   },
   "confirm": {
-    "legalHoldError": "Aktívne právne zadržanie chráni túto stránku, preto ju nemožno odstrániť. Odstrániť ju bude možné po zrušení zadržania.",
-    "legalHoldErrorDatabase": "Aktívne právne zadržanie chráni túto databázu, preto ju nie je možné odstrániť. Po zrušení zadržania ju bude možné odstrániť.",
+    "legalHoldError": "Túto stránku chráni aktívna právna blokácia, preto ju nemožno odstrániť. Odstrániť ju bude možné po zrušení blokácie.",
+    "legalHoldErrorDatabase": "Túto databázu chráni aktívna právna blokácia, preto ju nemožno odstrániť. Odstrániť ju bude možné po zrušení blokácie.",
     "deletePage": "Natrvalo odstrániť túto stránku?",
     "restoreToPrivate": "Obnoviť túto stránku?",
     "restoreToPrivateDetail": "Nadradená stránka bola odstránená, preto sa táto stránka presunie do vašich súkromných stránok a jej pôvodné povolenia zaniknú."
   },
   "toast": {
-    "deletedForever": "Natrvalo odstránené",
+    "deletedForever": "Odstránené natrvalo",
     "couldntDelete": "Nepodarilo sa odstrániť stránku",
     "couldntRestore": "Nepodarilo sa obnoviť stránku",
     "deletingAlready": "Táto stránka sa už natrvalo odstraňuje. Po dokončení zmizne z koša.",
     "restoredMeanwhile": "Táto stránka bola medzitým inde obnovená, takže nebola natrvalo odstránená.",
     "databaseGoneMeanwhile": "Táto databáza bola medzitým inde natrvalo odstránená alebo vám bol k nej zamedzený prístup.",
-    "databaseRestoredMeanwhile": "Táto databáza bola medzitým inde obnovená, takže nebola natrvalo odstránená."
+    "databaseRestoredMeanwhile": "Táto databáza bola medzitým inde obnovená, takže nebola natrvalo odstránená.",
+    "tabsLeftOut_one": "{{count}} karta, ktorá zobrazovala inú databázu, sa nevrátila. Táto databáza bola odstránená alebo k nej nemáte prístup.",
+    "tabsLeftOut_few": "{{count}} karty, ktoré zobrazovali iné databázy, sa nevrátili. Tieto databázy boli odstránené alebo k nim nemáte prístup.",
+    "tabsLeftOut_many": "{{count}} karty, ktoré zobrazovali iné databázy, sa nevrátilo. Tieto databázy boli odstránené alebo k nim nemáte prístup.",
+    "tabsLeftOut_other": "{{count}} kariet, ktoré zobrazovali iné databázy, sa nevrátilo. Tieto databázy boli odstránené alebo k nim nemáte prístup."
   },
   "rowBanner": {
     "movedToTrash": "Táto stránka bola {{when}} presunutá do koša používateľom {{actor}}.",
@@ -51,7 +55,7 @@
       "days_many": "pred {{count}} dňami",
       "days_other": "pred {{count}} dňami"
     },
-    "keptByHold": "Chráni ju aktívne právne zadržanie, takže nebude natrvalo odstránená.",
+    "keptByHold": "Chráni ju aktívna právna blokácia, takže nebude natrvalo odstránená.",
     "restore": "Obnoviť stránku",
     "deleteForever": "Natrvalo odstrániť"
   },
@@ -66,7 +70,7 @@
     "searchPages": "Hľadať stránky"
   },
   "retention": "Stránky sa v koši automaticky odstránia po 30 dňoch",
-  "retentionHeld": "— ale nie stránky, ktoré chráni aktívne právne zadržanie; tie zostanú, kým sa nezruší.",
+  "retentionWithHeld": "Stránky sa v koši automaticky odstránia po 30 dňoch – okrem stránok chránených aktívnou právnou blokáciou, ktoré zostanú, kým sa blokácia nezruší.",
   "phone": {
     "nothingToShow": "Žiadne výsledky na zobrazenie",
     "searchClear": "Vymazať vyhľadávanie",

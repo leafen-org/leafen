@@ -68,7 +68,7 @@ func findMCPCommentSelectionBlockForTarget(
 	if !ok {
 		return "", "", nil, mcpInvalid("selection_with_ellipsis is the start and end of the text, as \"First words...last words\"")
 	}
-	document, _, err := loadYgoDoc(app, target.ID)
+	document, err := readPageTextDocument(app, target.ID)
 	if err != nil {
 		return "", "", nil, failedBecause(errMCPToolFailed, err)
 	}

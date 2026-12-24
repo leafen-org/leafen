@@ -12,14 +12,6 @@ import type { SettingsAccess, SettingsGroupId, SettingsSection } from "./setting
 import styles from "./SettingsWindow.module.css";
 import organizationStyles from "./SettingsOrganizationName.module.css";
 
-const GROUP_KEYS: Record<SettingsGroupId, string> = {
-  account: "navAccountGroup",
-  workspace: "navWorkspaceGroup",
-  features: "navFeaturesGroup",
-  admin: "navAdminGroup",
-  server: "navServerGroup",
-};
-
 /**
  * The names of the settings window, its groups and its sections. A touch
  * screen wider than a phone names 사람 "멤버".
@@ -35,21 +27,24 @@ export function useSettingsLabels(touchList = false) {
     /** What a search that finds nothing says, naming the words as typed. */
     noResults: (query: string) => t("settingsSearchEmpty", { query }),
     newVersion: tc("nav.newVersion"),
-    group: (id: SettingsGroupId) => t(GROUP_KEYS[id]),
+    group: (id: SettingsGroupId) => t(`common:menuParts.${id}`),
     /**
      * The line under a section's title; its
      * own sections have none. 조직's says what the person does there: the
      * organization's owner and admins manage its parts; a workspace's owner
      * whose admin roles cover none of them reads that workspace's audit lines
      * (WorkspaceOrganizationAudit). It says nothing while that is read.
+     * 일반 and 사람 say what the person can do there too: someone who doesn't
+     * manage the workspace finds the way out and its ID in 일반
+     * (WorkspaceMemberGeneral), and reads who is there in 사람.
      */
     subtitle(section: SettingsSection, access: SettingsAccess): string | undefined {
       switch (section) {
         case "account": return t("accountSubtitle");
         case "preferences": return t("preferencesSubtitle");
         case "notifications": return t("notificationsSubtitle");
-        case "general": return t("generalSubtitle");
-        case "people": return t("peopleSubtitle");
+        case "general": return t(access.canManage ? "generalSubtitle" : "generalViewSubtitle");
+        case "people": return t(access.canManage ? "peopleSubtitle" : "peopleViewSubtitle");
         case "sidebar": return t("sidebarSubtitle");
         case "analytics": return t("analyticsSubtitle");
         case "import": return t("importDialog:browse.subtitle");

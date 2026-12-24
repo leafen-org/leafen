@@ -1,13 +1,13 @@
 // The first screen of a server whose messenger has no workspace yet: its
-// administrator names one (Slack's "name your workspace" step) — its name
-// suggested by their own email domain, whose people may join it by
-// themselves if they leave that checked —, and the messenger makes it with
-// its general and social channels and the channel they start in; then they
-// add people (StartTeam.tsx). Slack's step for one's own name is not asked:
-// it is the account's. Anyone else is told it is the administrator's to
-// make; once it is there, they come in as it lets them, or by an invitation
-// (Joinable.tsx). Each has the account's menu at its top right
-// (StartAccount.tsx): the account's settings, the start screen, signing out.
+// administrator names one (the "name your workspace" step) — its name suggested
+// by their own email domain, whose people may join it by themselves if they
+// leave that checked —, and the messenger makes it with its general and social
+// channels and the channel they start in; then they add people (StartTeam.tsx).
+// One's own name is not asked: it is the account's. Anyone else is told it is
+// the administrator's to make; once it is there, they come in as it lets them,
+// or by an invitation (Joinable.tsx). Each has the account's menu at its top
+// right (StartAccount.tsx): the account's settings, the start screen, signing
+// out.
 import { useEffect, useRef, useState } from "react";
 
 import { callMethod } from "./api";
@@ -18,7 +18,7 @@ import { AddTeammates } from "./StartTeam";
 import type { Words } from "./words";
 
 // A workspace's domain from its name: Latin letters and digits, hyphens
-// between words, as Slack suggests one.
+// between words.
 function domainFrom(name: string): string {
   const latin = name
     .normalize("NFKD")
@@ -38,14 +38,13 @@ const LOOK_AGAIN = 30_000;
  * now and then, and as the tab comes back. */
 export function Unmade({ t, onLook }: { t: Words; onLook: () => void }) {
   const [teams, setTeams] = useState<Joinable[] | null>(null);
+  // quiet: unread, the card team.info gave stays, with its check again, and it is asked again in a while.
+  const find = () => void callMethod("workspaces.list").then((answer) => setTeams(answer.ok ? ((answer.teams as Joinable[]) ?? []) : null));
   const look = useRef(onLook);
-  look.current = () => {
-    onLook();
-    // quiet: unread, the card team.info gave stays, with its check again, and it is asked again in a while.
-    void callMethod("workspaces.list").then((answer) => setTeams(answer.ok ? ((answer.teams as Joinable[]) ?? []) : null));
-  };
+  look.current = () => (onLook(), find());
   useEffect(() => {
-    look.current();
+    // That there is none was just read: which they may join is left to ask.
+    find();
     const again = setInterval(() => look.current(), LOOK_AGAIN);
     const back = () => document.visibilityState === "visible" && look.current();
     document.addEventListener("visibilitychange", back);
@@ -67,20 +66,19 @@ export function Unmade({ t, onLook }: { t: Words; onLook: () => void }) {
   );
 }
 
-// The general channel's name from the workspace's, as Slack's is: its words,
-// in any script a channel's name may be in, with hyphens between them.
-export function generalFrom(name: string): string {
-  const whole = name.normalize("NFC");
-  // Marks written over or beside letters (Hindi's, Thai's) a name can't hold.
-  if (/\p{M}/u.test(whole)) return "";
-  const words = whole
-    .toLowerCase()
-    .replace(/[^\p{Ll}\p{Lo}\p{Lm}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "");
-  return [...words].slice(0, 60).join("").replace(/-+$/g, "");
-}
+// Words as a channel's name is written, in any script one may be in, with
+// hyphens between them: a language says "social" in two words, and the
+// server makes no workspace with a space in a channel's name.
+const channelFrom = (words: string, most = 80) =>
+  [...words.normalize("NFC").toLowerCase().replace(/[^\p{Ll}\p{Lo}\p{Lm}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")]
+    .slice(0, most).join("").replace(/-+$/g, "");
 
-// The name Slack suggests: one's own domain's first word, as a name is written.
+/** The names of a new workspace's channels, in the maker's language: the one everyone is in, named for the workspace, and the social one. */
+export const channelsOf = (t: Words, name: string, domain: string) => ({
+  general_name: channelFrom(t("generalSuffix", { domain: channelFrom(name, 60) || domain })), social_name: channelFrom(t("social")),
+});
+
+// The name suggested: one's own domain's first word, as a name is written.
 function suggested(domain: string): string {
   const word = domain.split(".")[0] ?? "";
   return word.charAt(0).toUpperCase() + word.slice(1);
@@ -106,9 +104,8 @@ export function Start({ t, domain: own, onMade }: { t: Words; domain: string; on
       const answer = await callMethod("admin.teams.create", {
         team_name: trimmed,
         team_domain: domain,
-        general_name: t("generalSuffix", { domain: generalFrom(trimmed) || domain }),
-        social_name: t("social"),
-        new_name: t("newChannelName"),
+        ...channelsOf(t, trimmed, domain),
+        new_name: channelFrom(t("newChannelName")),
         ...(own && byDomain && { signup_by_domain: "true" }),
       }).catch(() => ({ ok: false as const, error: "fetch_failed" }));
       if (answer.ok) {

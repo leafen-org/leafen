@@ -1,6 +1,6 @@
-// Where a search looks, as the original's window and chip list it: all, My
-// Drive, what is shared with the person, what the organization sees, or a
-// folder picked from a dialog.
+// Where a search looks, as the window and the chip list it: all, My Drive, what
+// is shared with the person, what the organization sees, or a folder picked
+// from a dialog.
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { FolderPicker } from "../dialogs/FolderPicker";
@@ -12,7 +12,7 @@ import type { Place, Search } from "./searchQuery";
 
 const icons: Record<"mine" | "shared" | "organization", IconName> = { mine: "drive", shared: "people", organization: "building" };
 
-/** What the whole organization sees, by the name its administrators gave it, as the original names it. */
+/** What the whole organization sees, by the name its administrators gave it. */
 function useOrganizationPlace(): string {
   const name = useDrive().about.leafenOrganization?.name;
   return name ? t("place.organizationOf", { name }) : t("place.organization");
@@ -38,7 +38,7 @@ export function usePlaceName(place: Place | undefined): string {
 
 /**
  * The places to choose from; picking a folder opens its dialog and answers when one is picked. What the organization sees
- * isn't offered to a guest, outside it, as the original doesn't offer it to an account of no organization.
+ * isn't offered to a guest, outside it: theirs is an account of no organization.
  */
 export function usePlaceMenu(picked: Place | undefined, onPick: (place: Place | undefined) => void): MenuItem[] {
   const { about, openDialog } = useDrive();
@@ -79,17 +79,16 @@ function useDriveNames(ids: string[]): Map<string, string> {
 }
 
 /**
- * The search chip's places, as the original's chip lists them: all of the
- * drive, the shared drives what was found is in, My Drive, what is shared
- * with the person, the starred and the trashed — the chip named by the one
- * chosen.
+ * The search chip's places, as the chip lists them: all of the drive, the shared drives what was
+ * found is in, My Drive, what is shared with the person, the starred and the trashed — the chip
+ * named by the one chosen.
  */
 export function useChipPlaces(search: Search, found: string[], onChange: (patch: Partial<Search>) => void): { chosen?: string; items: MenuItem[] } {
   const name = usePlaceName(search.place);
   const drives = useDriveNames(found);
   const none: Partial<Search> = { place: undefined, starred: undefined, trashed: undefined };
   const plain = !search.starred && !search.trashed;
-  // Each place's mark 24 across, as the original's chip menu draws them.
+  // Each place's mark 24 across.
   const row = (label: string, icon: IconName, checked: boolean, patch: Partial<Search>): MenuItem => ({
     label, icon: <Icon name={icon} size={24} />, checked, onSelect: () => onChange({ ...none, ...patch }),
   });

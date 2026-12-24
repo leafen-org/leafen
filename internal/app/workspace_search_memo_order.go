@@ -27,8 +27,9 @@ import (
 const searchMemoReorderMost = 512
 
 // reorder makes a kept page's parts follow the page's order again, making
-// the named blocks, and those inside them, again where they now stand.
-func (memo *searchPageMemo) reorder(app core.App, pageID string, text *crdt.Doc, named []string, read func(*crdt.YText) string) error {
+// the named blocks, and those inside them, again where they now stand. The
+// page's text document is given back, by done, once they are read.
+func (memo *searchPageMemo) reorder(app core.App, pageID string, text *crdt.Doc, done func(), named []string, read func(*crdt.YText) string) error {
 	// A page with files' words isn't kept.
 	files, err := searchFileTexts(app, pageID)
 	if err != nil {
@@ -69,6 +70,18 @@ func (memo *searchPageMemo) reorder(app core.App, pageID string, text *crdt.Doc,
 			return errSearchMemoMiss
 		}
 	}
+	words := make(map[string]string, len(named))
+	for _, id := range named {
+		// A named block no longer of a text kind isn't read, nor one gone.
+		if _, still := stands[id]; !still {
+			continue
+		}
+		if _, ofText := texts[id]; ofText {
+			words[id] = searchBlockText(read(text.GetText(ygoBlockTextRootPrefix + id)))
+		}
+	}
+	structureDone()
+	done()
 	left := make([]string, 0, len(memo.parts))
 	for _, part := range memo.parts[1:] {
 		_, moved := touched[part.id]
@@ -120,11 +133,12 @@ func (memo *searchPageMemo) reorder(app core.App, pageID string, text *crdt.Doc,
 		if title, child := titles[id]; child {
 			partText = title
 		} else if !unchanged {
-			if _, text := texts[id]; !text {
+			word, ofText := words[id]
+			if !ofText {
 				// A named block no longer of a text kind isn't read.
 				continue
 			}
-			partText = searchBlockText(read(text.GetText(ygoBlockTextRootPrefix + id)))
+			partText = word
 		}
 		memo.insertPart(position, start, id, partText)
 		start += memo.parts[position].units

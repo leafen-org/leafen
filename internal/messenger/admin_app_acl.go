@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -25,8 +26,18 @@ func (w *web) registerAdminAppACL(api *slackapi.API) {
 	api.Handle("admin.apps.permissions.list", reading(w.appPermissionsList))
 }
 
-// aclApp is the organization's app a call names, for its administrator.
+// aclApp is the organization's app a call names, by an administrator who may say
+// for all of it who uses the app and how it connects (maySayForAll).
 func (w *web) aclApp(ctx context.Context, call *slackapi.Call) (caller, store.App, error) {
+	me, app, err := w.adminApp(ctx, call)
+	if err == nil {
+		err = maySayForAll(ctx, me, app)
+	}
+	return me, app, err
+}
+
+// adminApp is the organization's app a call names, by any administrator.
+func (w *web) adminApp(ctx context.Context, call *slackapi.Call) (caller, store.App, error) {
 	me, err := w.adminIn(ctx, call)
 	if err != nil {
 		return me, store.App{}, err
@@ -36,6 +47,16 @@ func (w *web) aclApp(ctx context.Context, call *slackapi.Call) (caller, store.Ap
 		return me, app, slackapi.Refuse("app_not_found")
 	}
 	return me, app, nil
+}
+
+// seesSaid refuses an administrator what is said for all of an app's
+// organization, unless the app is in their workspace, where it goes for their
+// members too, or it is theirs to say.
+func seesSaid(ctx context.Context, me caller, app store.App) error {
+	if there, err := administers(ctx, me, app.ID); err != nil || there {
+		return err
+	}
+	return maySayForAll(ctx, me, app)
 }
 
 // aclEntities checks the people, groups and channels a call names.
@@ -160,7 +181,10 @@ func (w *web) appPermissionsChange(add bool) func(context.Context, *slackapi.Cal
 }
 
 func (w *web) appPermissionsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, app, err := w.aclApp(ctx, call)
+	me, app, err := w.adminApp(ctx, call)
+	if err == nil {
+		err = seesSaid(ctx, me, app)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -260,6 +284,12 @@ func (w *web) appConfigLookup(ctx context.Context, call *slackapi.Call) (slackap
 	}
 	configs := []map[string]any{}
 	for _, id := range ids {
+		if err := seesSaid(ctx, me, store.App{ID: id, Org: me.workspace.Org}); err != nil {
+			if refusal := (*slackapi.Error)(nil); errors.As(err, &refusal) {
+				continue
+			}
+			return nil, err
+		}
 		config, err := me.data.AdminAppConfigOf(ctx, id, me.workspace.Org)
 		if err != nil {
 			return nil, err

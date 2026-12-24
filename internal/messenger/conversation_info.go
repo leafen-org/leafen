@@ -10,7 +10,7 @@ import (
 
 // conversationsInfo is a conversation as its reader is shown it: with its
 // details, a direct message's unread counts, and its language where asked
-// (include_locale), as Slack's.
+// (include_locale).
 func (w *web) conversationsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -28,10 +28,16 @@ func (w *web) conversationsInfo(ctx context.Context, call *slackapi.Call) (slack
 	if err := w.channelDetails(ctx, me, channel, &object); err != nil {
 		return nil, err
 	}
+	if err := w.changePrivacyOn(ctx, me, channel, &object); err != nil {
+		return nil, err
+	}
+	if err := joinedOn(ctx, me, channel, &object); err != nil {
+		return nil, err
+	}
 	if err := w.unreadOn(ctx, me, []store.Channel{channel}, []*conversationWire{&object}); err != nil {
 		return nil, err
 	}
-	// How many are in it is said where asked, as Slack's.
+	// How many are in it is said where asked.
 	if !flag(call, "include_num_members") {
 		object.NumMembers = nil
 	}
@@ -51,8 +57,8 @@ func (w *web) conversationsInfo(ctx context.Context, call *slackapi.Call) (slack
 }
 
 // unreadOn puts on the direct messages among conversation objects how many
-// of their messages the reader hasn't read, as Slack's say it (unread_count,
-// and unread_count_display of those that matter: all of a direct
+// of their messages the reader hasn't read, as the Web API says it
+// (unread_count, and unread_count_display of those that matter: all of a direct
 // message's).
 func (w *web) unreadOn(ctx context.Context, me caller, channels []store.Channel, objects []*conversationWire) error {
 	var direct []int64
@@ -77,8 +83,8 @@ func (w *web) unreadOn(ctx context.Context, me caller, channels []store.Channel,
 	return nil
 }
 
-// slackLocale is a language as Slack names one: with its region, Korean as
-// ko-KR, English as en-US.
+// slackLocale is a language as the Web API names one: with its region, Korean
+// as ko-KR, English as en-US.
 func slackLocale(tag string) string {
 	if strings.Contains(tag, "-") {
 		return tag

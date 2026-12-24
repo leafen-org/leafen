@@ -1,6 +1,6 @@
 // What an upload finds already where it goes. A file or a folder with a
-// name an item there has waits for the original's question — take its place
-// as a new version, or keep both — while the rest go up at once.
+// name an item there has waits for a question — take its place as a new
+// version, or keep both — while the rest go up at once.
 import { fileNameInLine, shownFileName } from "@leafen/shared-web/fileNames";
 import { useState } from "react";
 import { api, FOLDER, quoted, type DriveFile } from "../api";
@@ -75,10 +75,11 @@ export function replaceable(item: DriveFile, folder: boolean): boolean {
   return item.mimeType !== FOLDER && item.capabilities?.canModifyContent !== false;
 }
 
-/** The original's "Upload options": once for all the names an upload met. */
-export function UploadOptions({ one, onUpload }: { one?: { name: string; folder: boolean }; onUpload: (replace: boolean) => void }) {
+/** The upload options: once for all the names an upload met; closed otherwise than by its upload, the answer is null. */
+export function UploadOptions({ one, onAnswer }: { one?: { name: string; folder: boolean }; onAnswer: (replace: boolean | null) => void }) {
   const { closeDialog } = useDrive();
   const [replace, setReplace] = useState(true);
+  const cancel = () => (closeDialog(), onAnswer(null));
   const choice = (value: boolean, label: string) => (
     <label className="radio-row">
       <input type="radio" name="upload-option" checked={replace === value} autoFocus={value} onChange={() => setReplace(value)} />
@@ -89,12 +90,13 @@ export function UploadOptions({ one, onUpload }: { one?: { name: string; folder:
     <Dialog
       title={t("uploadOptions.title")}
       wide="options"
+      onClose={cancel}
       actions={
         <>
-          <button className="text-button" onClick={closeDialog}>
+          <button className="text-button" onClick={cancel}>
             {t("dialog.cancel")}
           </button>
-          <button className="pill-button primary" onClick={() => (closeDialog(), onUpload(replace))}>
+          <button className="pill-button primary" onClick={() => (closeDialog(), onAnswer(replace))}>
             {t("uploadOptions.upload")}
           </button>
         </>

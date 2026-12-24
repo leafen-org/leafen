@@ -13,12 +13,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The company's groups by Slack's administrators' methods
+// The company's groups by the Web API's administrators' methods
 // (admin.usergroups.*, where a company group is an IdP group): connected to
-// workspaces and channels by the organization's administrators, called on by
-// a handle its workspace's administrators give it, and never changed in who
-// is in it or what it is called, which the server says. The messenger's own
-// pages read them listed (admin.idpGroups.*), which Slack's Web API hasn't.
+// workspaces and channels by the organization's administrators, called on by a
+// handle its workspace's administrators give it, and never changed in who is in
+// it or what it is called, which the server says. The messenger's own pages
+// read them listed (admin.idpGroups.*), which the Web API hasn't.
 
 func (w *web) registerIdPGroups(api *slackapi.API) {
 	api.Handle("admin.idpGroups.list", reading(w.idpGroupsList))

@@ -2,7 +2,7 @@
   "archivedBy": "{{actor}} mengarkibkan halaman ini pada {{date}}.",
   "automationActor": "Automasi",
   "archivedWithParent": "Diarkibkan dengan “{{title}}” oleh {{actor}} · {{date}}",
-  "unarchive": "Nyaharkib",
+  "unarchive": "Nyaharkibkan",
   "unarchived": "Halaman dinyaharkibkan",
   "couldntUnarchive": "Tidak dapat menyaharkibkan halaman",
   "inArchivedTeamspace": "Ia turut diarkibkan bersama <name>{{name}}</name>, ruang pasukan berarkib tempatnya berada.",

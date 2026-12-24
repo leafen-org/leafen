@@ -202,7 +202,7 @@ func scanWorkspaceDocuments(app core.App, workspaceID string, filter workspaceDo
 		where = append(where, "[[kind]] IN ("+strings.Join(names, ", ")+")")
 	}
 	if filter.Query != "" {
-		where = append(where, "(instr([[nm]], {:query}) > 0 OR ([[extract_status]] = 'done' AND instr(lower([[extract_text]]), {:query}) > 0))")
+		where = append(where, "(instr(leafen_folded([[nm]]), leafen_folded({:query})) > 0 OR ([[extract_status]] = 'done' AND instr(lower([[extract_text]]), {:query}) > 0))")
 		params["query"] = filter.Query
 	}
 	order := "[[updated]] DESC, [[block_id]] DESC"

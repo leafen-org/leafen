@@ -66,8 +66,7 @@ func activityPage(call *slackapi.Call, most int) (int, string, error) {
 	return limit, arg(call, "cursor"), nil
 }
 
-// memberTypes are the kinds of member Slack's filter names, by the roles of
-// each.
+// memberTypes are the kinds of member the filter names, by the roles of each.
 var memberTypes = map[string][]string{
 	"regular_members": {"member"}, "single_channel_guests": {"single_channel_guest"}, "multi_channel_guests": {"multi_channel_guest"},
 	"workspace_owners": {"owner", "primary_owner"}, "workspace_admins": {"admin"}, "org_owners": {"primary_owner"}, "org_admins": {},
@@ -109,7 +108,7 @@ func (w *web) membersActivity(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	used, err := me.data.MembersUse(ctx, me.workspace.ID, day, day)
+	used, err := w.membersUse(ctx, me, useScope{me.workspace.ID}, day, day)
 	if err != nil {
 		return nil, err
 	}
@@ -124,13 +123,13 @@ func (w *web) membersActivity(ctx context.Context, call *slackapi.Call) (slackap
 		}
 		use := used[pk]
 		active := 0
-		if use.ActiveDays > 0 {
+		if use.Days > 0 {
 			active = 1
 		}
 		members = append(members, map[string]any{"user_id": one.ID, "team_id": me.workspace.ID, "enterprise_id": me.workspace.Org,
 			"date_created": one.JoinedAt, "account_type": roleWords[one.Role], "is_admin": isAdmin(one.Role), "is_owner": one.Role == "owner" || one.Role == "primary_owner",
 			"is_primary_owner": one.Role == "primary_owner", "is_restricted": one.Role == "multi_channel_guest", "is_ultra_restricted": one.Role == "single_channel_guest",
-			"date_last_active": use.LastActive, "active_day_count": active, "message_count": use.Posted, "reaction_count": use.Reactions,
+			"date_last_active": use.Clients.LastActive, "active_day_count": active, "message_count": use.Posted, "reaction_count": use.Reacted,
 			"files_added_count": use.Files, "ai_usage_count": 0})
 	}
 	sort.Slice(members, func(a, b int) bool { return members[a]["user_id"].(string) < members[b]["user_id"].(string) })
@@ -170,18 +169,26 @@ func (w *web) channelsActivity(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
+	asked := []int64{}
+	for _, channel := range all {
+		asked = append(asked, channel.PK)
+	}
+	written, err := me.data.MessagesWritten(ctx, asked, store.DayTime(day).UnixMicro(), store.DayTime(day+1).UnixMicro())
+	if err != nil {
+		return nil, err
+	}
 	channels := []map[string]any{}
 	for _, channel := range all {
 		if (privacy != "all" && channel.Kind != privacy) || (len(only) > 0 && !slices.Contains(only, channel.ID)) {
 			continue
 		}
 		use := used[channel.PK]
-		channels = append(channels, map[string]any{"channel_id": channel.ID, "team_id": me.workspace.ID, "message_count": use.Posted,
+		channels = append(channels, map[string]any{"channel_id": channel.ID, "team_id": me.workspace.ID, "message_count": max(written[channel.PK], use.Posted),
 			"member_message_count": use.Posted, "members_who_posted_count": use.Posters, "reaction_count": use.Reactions,
 			"members_who_reacted_count": use.Reactors, "members_who_viewed_count": use.Viewers})
 	}
 	// A channel named that is none of the workspace's channels is refused,
-	// as Slack refuses an ID that isn't one.
+	// as the Web API refuses an ID that isn't one.
 	for _, id := range only {
 		if !slices.ContainsFunc(all, func(channel store.ChannelRef) bool { return channel.ID == id }) {
 			return nil, slackapi.Refuse("invalid_arguments")

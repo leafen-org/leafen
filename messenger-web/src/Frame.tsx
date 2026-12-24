@@ -1,12 +1,15 @@
 // The messenger's frame: top bar, tab rail, sidebar and the view of one
-// conversation, laid out and worded as Slack's. It draws what it is given
-// and says what the person did; the App fetches and sends.
-import { useEffect, useRef, type ReactNode } from "react";
+// conversation, laid out. It draws what it is given and says what the person
+// did; the App fetches and sends.
+import { useContext, useEffect, useRef, type ReactNode } from "react";
 
 import * as I from "./icons";
+import { KeysTip } from "./KeysTip";
 import { HuddleBand } from "./huddle/HuddleBits";
 import { useAppPlace } from "./kit/AppHome";
+import { isGiven } from "./useGivenFiles";
 import { Composer } from "./Composer";
+import { SectionSharing } from "./SectionSharing";
 import { Sidebar } from "./SidebarPane";
 import { peopleNames, type Place } from "./sidebar";
 import type { MessageActions, ShownMessage } from "./Message";
@@ -18,19 +21,21 @@ import { goIn, useInside, useLayer, useNarrow } from "./phone";
 import { ThreadPane } from "./ThreadPane";
 import { SplitPane, type SplitTools } from "./SplitPane";
 import { ConversationView } from "./ConversationView";
+import type { Said, To, WaitingAt } from "./scheduled";
 import type { WaitingFile } from "./useAttachments";
 import { Rail, TopBar, type RailTab } from "./Rail";
 import { placeWords } from "./SimpleLayout";
 import { useSimpleScreen } from "./oneAtATime";
-import type { NotifyPref } from "./useNotifyPrefs";
+import type { NotifyPref, NotifySetting } from "./useNotifyPrefs";
 import type { Sections } from "./useSections";
 import { IconButton } from "./ui";
 import type { Words } from "./words";
 import type { GivenView } from "./useGivenFiles";
 import { orgOf } from "./usePlaceView";
+import { PeopleContext } from "./usePeople";
 import type { SlashBox } from "./slash";
 import { PaneOverHere, usePaneRoom, useViewHead } from "./paneRoom";
-import { Resizer } from "./Resizer";
+import { Resizer, SidebarResizer } from "./Resizer";
 import { useSplitWidth, type Split } from "./useSplit";
 
 // latest is a conversation's newest message (unix seconds), for a section
@@ -39,11 +44,15 @@ export type Person = {
   id: string; name: string; me?: boolean; bot?: boolean; unread?: number; marked?: boolean; draft?: boolean; starred?: boolean; conversation?: string; latest?: number;
   // Their direct message closed (hidden) by the reader, nothing new said since.
   hidden?: boolean;
+  // Their account is out of use: what was said with them is read, and they are chosen nowhere.
+  left?: boolean;
 };
 export type Channel = {
   id: string; name: string;
   unread?: number; marked?: boolean;
   mentions?: number;
+  // What its row's badge counts: its mentions, or every unread message where the reader set that.
+  badge?: number;
   isPrivate?: boolean;
   draft?: boolean;
   archived?: boolean;
@@ -51,11 +60,12 @@ export type Channel = {
   temporary?: number;
   latest?: number;
   // The workspaces it is placed in, and the one named after it in the
-  // sidebar when another channel shown goes by the same name (Slack's Grid).
+  // sidebar when another channel shown goes by the same name.
   places?: string[];
   placeName?: string;
-  // An agent's code channel.
+  // An agent's code channel; one the reader took off their list (hidden).
   agent?: boolean;
+  hidden?: boolean;
   // Shared with another organization.
   shared?: boolean;
 };
@@ -82,7 +92,7 @@ export type FrameProps = {
   language: string;
   workspace: string;
   // The organization, the workspaces of it the reader is in, and the one
-  // the sidebar keeps to ("" for all) — Slack's Grid, for more than one.
+  // the sidebar keeps to ("" for all) — for more than one.
   org?: string;
   places?: Place[];
   placeView?: string;
@@ -93,7 +103,9 @@ export type FrameProps = {
   onPlacesShown?: (ids: string[]) => void;
   me: Person | null;
   channels: Channel[];
+  // Whom one can write to and choose, and whom the reader's direct messages are with (sidebar.ts).
   people: Person[];
+  talks: Person[];
   current: Conversation | null;
   messages: ShownMessage[];
   names: Record<string, string>;
@@ -115,11 +127,13 @@ export type FrameProps = {
   onSend?: (text: string, blocks?: string) => Promise<string | null>;
   onReply?: (text: string, alsoChannel: boolean, blocks?: string) => Promise<string | null>;
   onCloseThread?: () => void;
+  // From a thread, back to what a search of its conversation found.
+  onBack?: () => void;
   onNewChannel?: () => void;
   // The reader's sidebar sections and what changes them.
   sections?: Sections;
-  onSchedule?: (text: string, at: Date, blocks?: string) => Promise<string | null>;
-  scheduled: { at: Date } | null;
+  onSchedule?: (to: To, said: Said, at: Date) => Promise<string | null>;
+  scheduled?: WaitingAt;
   // What the view shows: the conversation's messages, its pins, its files.
   view: View;
   pinned: ShownMessage[];
@@ -137,7 +151,7 @@ export type FrameProps = {
   // A page in place of the conversation (the directory, a new message),
   // and which of the sidebar's rows it is.
   page?: ReactNode;
-  pageRow?: "directory" | "saved" | "compose" | "outbox" | "threads" | "huddles" | "unreads";
+  pageRow?: "directory" | "saved" | "compose" | "outbox" | "threads" | "huddles" | "unreads" | "sessions";
   onTodos?: () => void;
   onOutbox?: (tab?: "drafts" | "scheduled") => void;
   // The threads the reader follows, and whether any has what is unread.
@@ -190,10 +204,11 @@ export type FrameProps = {
   badges?: { activity?: number; todos?: number }; peek?: Parameters<typeof Rail>[0]["peek"];
   // How the reader hears of each conversation and setting it (the header's
   // bell); the muted ones, which the sidebar dims, sinks and hides.
-  notify?: { prefs: Record<string, NotifyPref>; global: string; set: (channel: string, how: "desktop" | "muted", value: string, until?: number) => void };
+  notify?: { prefs: Record<string, NotifyPref>; global: string; set: (channel: string, how: NotifySetting, value: string, until?: number, quiet?: boolean) => void };
   muted?: Set<string>;
   list?: ReactNode;
-  listWidth?: number;
+  // The home sidebar's own width, or the list's.
+  listWidth?: number | "sidebar";
   // A list over the whole width (useSplit.ts): its head over both halves,
   // whether it stands alone now, and closing what is beside it.
   split?: ReturnType<Split["frame"]>;
@@ -210,29 +225,43 @@ export type FrameProps = {
   // The read message the "새 항목" line comes after, and the line seen.
   newLine?: NewFrom;
   onLineSeen?: () => void;
+  // How far the open conversation had been read as it was opened.
+  openedAt?: string;
   onSeenThread?: (thread: string, ts: string) => void;
-  // A scheduled message of the open conversation being edited, as Slack's
-  // "new message" view of it: when it was saved, its rich text in the box,
-  // and what the box's buttons do.
-  // The keyboard shortcuts pane, in the right pane's place.
+  // A scheduled message of the open conversation being edited, in the "new
+  // message" view: when it was saved, its rich text in the box, and what the
+  // box's buttons do. A pane in the right pane's place (a profile, a group's,
+  // the keyboard shortcuts); keysPane says it is the shortcuts', which stays
+  // beside the conversation at any width.
   shortcuts?: ReactNode;
+  keysPane?: boolean;
   // What the split view holds and needs (SplitPane.tsx): its pane stands in
   // the thread's place after any pane above, and while it stands the
   // conversation's own thread opens over the conversation, a way back to it at its head.
   splitTools?: SplitTools;
+  // A scheduled message being edited, in its conversation's box or its thread's.
   editingScheduled?: {
     id: string;
+    thread?: string;
+    broadcast?: boolean;
     saved: string;
     blocks: unknown;
+    files: WaitingFile[];
     editing: NonNullable<Parameters<typeof Composer>[0]["editing"]>;
   };
 };
 
-export function Frame(props: FrameProps) {
+// The keyboard shortcuts pane's least width, in a narrow window.
+const KEYS_LEAST = 344;
+
+export function Frame(drawn: FrameProps) {
+  // A conversation's thread stands beside its messages: a canvas's or a list's tab has its own end, the thread there again with the messages.
+  const props = drawn.thread && !drawn.page && isGiven(drawn.view) ? { ...drawn, thread: null } : drawn;
   const { t, language, workspace, me, current, status, thread } = props;
   const channelName = current ? conversationName(current) : "";
   // A conversation with an app has the app's own tabs.
-  const app = useAppPlace(current?.kind === "dm" && current.person.bot ? current.person.id : "");
+  const bot = current?.kind === "dm" && current.person.bot ? current.person.id : "";
+  const app = useAppPlace(bot, Boolean(bot) && (props.talks.find((one) => one.id === bot)?.unread ?? 0) > 0);
   // Where the reader has been, for an agent opened next.
   useEffect(() => cameTo(current?.id ?? ""), [current?.id]);
   const inside = useInside(), layout = useSimpleScreen();
@@ -248,21 +277,22 @@ export function Frame(props: FrameProps) {
   const split = props.split;
   const splitShown = Boolean(props.splitTools && !split);
   const beside = Boolean((thread && !props.page && !app.info?.assistant) || props.shortcuts || splitShown);
-  const room = usePaneRoom({ list: props.list ? (props.listWidth ?? 683) : undefined, pane: beside && !split });
+  const room = usePaneRoom({ list: props.list && props.listWidth !== "sidebar" ? (props.listWidth ?? 683) : undefined, pane: beside && !split, staying: props.keysPane ? KEYS_LEAST : undefined });
   const splitPane = splitShown && props.splitTools && <SplitPane {...props} tools={props.splitTools} edge={!room.over} />;
   const threadOver = Boolean(splitPane && !props.shortcuts && thread && current && !props.page && !app.info?.assistant);
-  // A profile or a group opened while the split view stands covers the conversation too, the box staying beside it, as Slack's.
+  // A profile or a group opened while the split view stands covers the conversation too, the box staying beside it.
   const paneOver = Boolean(splitPane && props.shortcuts && !props.page);
   const [splitWidth, setSplitWidth] = useSplitWidth();
   const halves = splitWidth > 0 ? `min(${splitWidth}px, calc(100% - 320px)) minmax(0, 1fr)` : "minmax(0, 1fr) minmax(0, 1fr)";
-  // A thread, a profile or a file's pane beside the conversation stands under the view's head, as Slack's;
-  // the split view's box, a thread over the conversation and the simplified layout's one at a time don't.
+  // A thread, a profile or a file's pane beside the conversation stands under the view's head; the split
+  // view's box, a thread over the conversation and the simplified layout's one at a time don't.
   const phone = useNarrow(), panel = useRef<HTMLDivElement>(null);
   const below = beside && !split && !room.over && !threadOver && !paneOver && !simple && !phone && Boolean(props.shortcuts || !splitShown);
   useViewHead(panel, below && !props.whole);
   // Beside a list, one thing at a time: a pane, a thread, or the conversation.
   const threadBeside = Boolean(split) && !props.shortcuts && !props.page && Boolean(thread || split?.thread === "list");
   const gone = inside && !split?.alone;
+  const { users } = useContext(PeopleContext);
   return (
     <div className="m-client" data-inside={gone ? "" : undefined} data-tab={props.tab ?? "home"} {...simple}>
       <TopBar t={t} workspace={workspace} org={orgOf(props)} onSearch={props.onSearch} searching={props.searching} onEndSearch={props.onEndSearch} simple={simple && { language, me, sidebar: props }} />
@@ -283,7 +313,8 @@ export function Frame(props: FrameProps) {
         onFiles={props.onFiles}
         onTools={props.onTools}
         badges={props.badges} peek={props.peek}
-        homeDot={props.channels.some((one) => (one.unread ?? 0) > 0 && !props.muted?.has(one.id)) || props.people.some((one) => (one.unread ?? 0) > 0) || props.groups.some((one) => (one.unread ?? 0) > 0)}
+        admin={Boolean(users[props.me?.id ?? ""]?.is_admin) && (props.allPlaces?.length ?? props.places?.length ?? 0) <= 1}
+        homeDot={props.channels.some((one) => (one.unread ?? 0) > 0 && !props.muted?.has(one.id)) || props.talks.some((one) => (one.unread ?? 0) > 0) || props.groups.some((one) => (one.unread ?? 0) > 0)}
       />
       {props.whole ? <div className="m-panel m-whole">{props.whole}</div> : (
       <div
@@ -295,7 +326,8 @@ export function Frame(props: FrameProps) {
         {props.list ? (
           <div className="m-list-pane">
             {props.list}
-            {!split ? <Resizer width={props.listWidth ?? 683} least={320} most={() => Math.max(320, window.innerWidth - 374)} onWidth={props.onListWidth} label={t("sidebarWidth")} />
+            {!split && props.listWidth === "sidebar" ? <SidebarResizer label={t("sidebarWidth")} />
+              : !split ? <Resizer width={Number(props.listWidth ?? 683)} least={320} most={() => Math.max(320, window.innerWidth - 374)} onWidth={props.onListWidth} label={t("sidebarWidth")} />
               : !split.alone && <Resizer width={splitWidth || Math.round((window.innerWidth - 74) / 2)} least={320} most={() => Math.max(320, window.innerWidth - 394)} onWidth={setSplitWidth} label={t("sidebarWidth")} />}
           </div>
         ) : (
@@ -330,6 +362,11 @@ export function Frame(props: FrameProps) {
       <HuddleBand t={t} />
       {props.band}
       <DesktopPushBand t={t} />
+      <KeysTip t={t} />
+      {props.sections && (
+        <SectionSharing t={t} language={language} people={props.people} groups={props.groups} channels={props.channels} names={props.names} sections={props.sections}
+          onCopy={props.onCopy} />
+      )}
     </div>
   );
 }

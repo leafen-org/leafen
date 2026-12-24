@@ -16,17 +16,18 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Drafts, as Slack's own client keeps them: drafts.create, drafts.update,
+// Drafts, the messenger's own methods: drafts.create, drafts.update,
 // drafts.delete and drafts.list, a draft's place its destinations (one
-// conversation, and a thread in it), its words rich text blocks. A message
-// sent from a place lets the draft there go; the person's other devices
-// hear of each change on the live line.
+// conversation, and a thread in it), its words rich text blocks, and beside them
+// files (files_waiting.go) and messages it forwards (forwards.go). A message sent
+// from a place lets the draft there go; the person's other devices hear of each
+// change on the live line.
 func (w *web) registerDrafts(api *slackapi.API) {
 	api.Handle(draftsListMethod, reading(w.draftsList))
 	api.Handle(draftsCreateMethod, changing(w.draftsCreate))
 	api.Handle(draftsUpdateMethod, changing(w.draftsUpdate))
 	api.Handle(draftsDeleteMethod, changing(w.draftsDelete))
-	api.Handle("chat.sentMessages.list", reading(w.sentList))
+	api.Handle(chatSentMessagesListMethod, reading(w.sentList))
 }
 
 // sentPlaces is how many places a page of chat.sentMessages.list answers
@@ -41,9 +42,9 @@ func sentCursor(at store.SentCursor) string {
 	return fmt.Sprintf("s%d.%d.%d", at.TS, at.Conversation, at.Thread)
 }
 
-// sentList answers the caller's own newest messages, one a conversation
-// or thread, as Slack's "sent" list shows them, a page at a time to the
-// last (cursor and limit, as Slack's lists).
+// sentList answers the caller's own newest messages, one a conversation or
+// thread, a page at a time to the last (cursor and limit, as the Web API's
+// lists).
 func (w *web) sentList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -78,17 +79,17 @@ func (w *web) sentList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 			id = channel.ID
 			channels[message.Conversation] = id
 		}
-		object := messageObject(message, people, me.workspace.ID)
-		object["channel"] = id
-		list = append(list, object)
+		object := messageRecord(message, people, me.workspace.ID)
+		object.Channel = id
+		list = append(list, slackapi.Fields(object))
 	}
-	return slackapi.Result{"messages": list, "has_more": next.TS != 0, "response_metadata": map[string]any{"next_cursor": sentCursor(next)}}, nil
+	return slackapi.Answer(chatSentMessagesListAnswer{Messages: list, HasMore: next.TS != 0, ResponseMetadata: conversationsCursorWire{NextCursor: sentCursor(next)}}), nil
 }
 
-// draftID is a draft's ID: Dr and thirteen letters and digits, as Slack's.
+// draftID is a draft's ID: Dr and thirteen letters and digits.
 func draftID() (string, error) { return ids.Named("Dr", 13) }
 
-func draftObject(me caller, draft store.Draft) draftWire {
+func (w *web) draftObject(ctx context.Context, me caller, draft store.Draft, shown bool) (draftWire, error) {
 	destination := draftDestinationWire{ChannelID: draft.ChannelID}
 	if draft.ThreadTS != 0 {
 		destination.ThreadTS = store.TS(draft.ThreadTS)
@@ -97,42 +98,20 @@ func draftObject(me caller, draft store.Draft) draftWire {
 		ID: draft.ID, UserID: me.user.ID, TeamID: me.workspace.ID, Text: draft.Text,
 		LastUpdatedTS: store.TS(draft.UpdatedAt), Destinations: []draftDestinationWire{destination}, Blocks: json.RawMessage("[]"),
 	}
-	if draft.Files != "" && draft.Files != "[]" {
-		object.Files = json.RawMessage(draft.Files)
+	files, err := w.draftWaiting(ctx, me, draft.Files, shown)
+	if err != nil {
+		return object, err
+	}
+	object.Files = files
+	if object.Forwards, err = w.forwardsWaiting(ctx, me, draft.Forwards, shown); err != nil {
+		return object, err
 	}
 	// Words kept as text alone (an agent's draft, words put back) come as
 	// the rich text they say, so a box holds them as it holds its own.
 	if blocks := cmp.Or(draft.Blocks, richtext.FromTextBlocks(draft.Text)); blocks != "" {
 		object.Blocks = json.RawMessage(blocks)
 	}
-	return object
-}
-
-// waitingFile is a file put in a draft's box: its upload, to be shared as
-// the message goes, and what its card says. A clip carries what it is too.
-type waitingFile struct {
-	ID    string     `json:"id"`
-	Name  string     `json:"name"`
-	Size  int64      `json:"size"`
-	Media *clipMedia `json:"media,omitempty"`
-	Thumb string     `json:"thumb,omitempty"`
-}
-
-// mostFiles is how many files a message takes, as Slack's.
-const mostFiles = 10
-
-// draftFiles reads the uploads waiting in a draft's box (files): "" when the
-// call doesn't say, which leaves the draft's as they are.
-func draftFiles(call *slackapi.Call) (string, error) {
-	waiting := []waitingFile{}
-	if given, err := structured(call, "files", &waiting); err != nil || !given {
-		return "", err
-	}
-	if len(waiting) > mostFiles {
-		return "", slackapi.Refuse("too_many_files")
-	}
-	kept, err := json.Marshal(waiting)
-	return string(kept), err
+	return object, nil
 }
 
 // draftWords reads a draft's blocks and its text (their words when not
@@ -160,7 +139,16 @@ func (w *web) draftsList(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	}
 	list := []draftWire{}
 	for _, draft := range drafts {
-		list = append(list, draftObject(me, draft))
+		object, err := w.draftObject(ctx, me, draft, showsFiles(call))
+		if err != nil {
+			return nil, err
+		}
+		// One left with files alone, all of them gone since, holds nothing; a
+		// message to forward that is gone still says so.
+		if strings.TrimSpace(draft.Text) == "" && len(object.Files) == 0 && len(object.Forwards) == 0 {
+			continue
+		}
+		list = append(list, object)
 	}
 	return slackapi.Answer(draftsListAnswer{Drafts: list}), nil
 }
@@ -198,25 +186,56 @@ func (w *web) draftsCreate(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
+	forwards, says, err := w.forwardsArg(ctx, me, call)
+	if err != nil {
+		return nil, err
+	}
 	id, err := draftID()
 	if err != nil {
 		return nil, err
 	}
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
+		if err := unchangedDraft(writer, call, me.user.PK, channel.PK, thread); err != nil {
+			return err
+		}
 		// Words moved here from elsewhere — a scheduled message, one taken
 		// back — join what was left here; the box's own saving is the same
 		// draft going on.
-		if flag(call, "join") {
-			id, err = writer.JoinDraft(id, me.user.PK, channel.PK, thread, text, blocks, w.now())
+		join := flag(call, "join")
+		if join {
+			id, err = writer.JoinDraft(id, me.user.PK, channel.PK, thread, text, blocks, files, w.now())
+		} else {
+			id, err = writer.SaveDraft(id, me.user.PK, channel.PK, thread, text, blocks, files, w.now())
+		}
+		if err != nil || !says {
 			return err
 		}
-		id, err = writer.SaveDraft(id, me.user.PK, channel.PK, thread, text, blocks, files, w.now())
-		return err
+		return writer.DraftForwards(id, forwards, join)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return w.answerDraft(ctx, me, id)
+	return w.answerDraft(ctx, me, id, showsFiles(call))
+}
+
+// unchangedDraft refuses to put words in place of a draft that changed since
+// the caller knew it (draft_changed), where they say when it last changed as
+// they knew it (last_updated_ts, "0" for no draft there): two devices of one
+// person writing at a place at once, or one that was cut off, write nothing
+// over unseen — the screens read what is there and save the two together.
+func unchangedDraft(writer *store.Writer, call *slackapi.Call, user, conversation, thread int64) error {
+	known := arg(call, "last_updated_ts")
+	if known == "" {
+		return nil
+	}
+	at, err := writer.DraftUpdatedAt(user, conversation, thread)
+	if err != nil {
+		return err
+	}
+	if at != 0 && store.TS(at) != known {
+		return slackapi.Refuse("draft_changed")
+	}
+	return nil
 }
 
 func (w *web) draftsUpdate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -228,16 +247,27 @@ func (w *web) draftsUpdate(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
+	files, err := draftFiles(call)
+	if err != nil {
+		return nil, err
+	}
+	forwards, says, err := w.forwardsArg(ctx, me, call)
+	if err != nil {
+		return nil, err
+	}
 	id := arg(call, "draft_id")
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
-		return writer.UpdateDraft(id, me.user.PK, text, blocks, w.now())
+		if err := writer.UpdateDraft(id, me.user.PK, text, blocks, files, w.now()); err != nil || !says {
+			return err
+		}
+		return writer.DraftForwards(id, forwards, false)
 	})
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, slackapi.Refuse("draft_not_found")
 	} else if err != nil {
 		return nil, err
 	}
-	return w.answerDraft(ctx, me, id)
+	return w.answerDraft(ctx, me, id, showsFiles(call))
 }
 
 func (w *web) draftsDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -246,7 +276,17 @@ func (w *web) draftsDelete(ctx context.Context, call *slackapi.Call) (slackapi.R
 		return nil, err
 	}
 	id := arg(call, "draft_id")
-	err = me.data.Write(ctx, func(writer *store.Writer) error { return writer.DeleteDraft(id, me.user.PK, w.now()) })
+	err = me.data.Write(ctx, func(writer *store.Writer) error {
+		// An emptied box's draft goes as the box knew it; asked for by itself, whatever it holds.
+		if known := arg(call, "last_updated_ts"); known != "" {
+			if at, err := writer.DraftUpdated(me.user.PK, id); err != nil {
+				return err
+			} else if store.TS(at) != known {
+				return slackapi.Refuse("draft_changed")
+			}
+		}
+		return writer.DeleteDraft(id, me.user.PK, w.now())
+	})
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, slackapi.Refuse("draft_not_found")
 	} else if err != nil {
@@ -257,12 +297,15 @@ func (w *web) draftsDelete(ctx context.Context, call *slackapi.Call) (slackapi.R
 }
 
 // answerDraft answers a saved draft and tells the person's devices.
-func (w *web) answerDraft(ctx context.Context, me caller, id string) (slackapi.Result, error) {
+func (w *web) answerDraft(ctx context.Context, me caller, id string, shown bool) (slackapi.Result, error) {
 	draft, err := me.data.Draft(ctx, me.user.PK, id)
 	if err != nil {
 		return nil, err
 	}
-	object := draftObject(me, draft)
+	object, err := w.draftObject(ctx, me, draft, shown)
+	if err != nil {
+		return nil, err
+	}
 	w.live.Send([]string{me.account.UserID}, realtime.Event(slackapi.Fields(draftUpdateEventWire{Type: draftUpdateEvent, Draft: object})))
 	return slackapi.Answer(draftAnswer{Draft: object}), nil
 }

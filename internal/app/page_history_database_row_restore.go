@@ -15,13 +15,19 @@ import (
 // planPageHistoryRowRestore plans each row the version had back to its
 // values then, and the rows made since to the trash, as actorID restores them.
 func planPageHistoryRowRestore(
-	app core.App, plan *pageHistoryDatabaseRestore, actorID, owner, pageID string, types map[string]string, at int64,
+	app core.App, plan *pageHistoryDatabaseRestore, actorID, owner, pageID string, types map[string]string, then *pageHistoryThen,
 ) error {
+	held, err := then.rowsOf(app, plan.sourceID)
+	if err != nil {
+		return err
+	}
 	rows := []struct {
 		databaseRowPageAuthority
 		TrashedAt int64  `db:"trashed_at"`
 		Root      string `db:"root_row_id"`
 		Deleting  int    `db:"deleting"`
+		MadeThen  bool   `db:"made_then"`
+		TrashThen bool   `db:"trash_then"`
 		AwayThen  bool   `db:"away_then"`
 	}{}
 	if err := app.DB().NewQuery(`
@@ -30,12 +36,14 @@ func planPageHistoryRowRestore(
 			[[row]].[[subitem_parent_id]], [[row]].[[created]],
 			COALESCE([[trash]].[[trashed_at]],0) AS [[trashed_at]], COALESCE([[trash]].[[root_row_id]],'') AS [[root_row_id]],
 			COALESCE([[trash]].[[deleting]],0) AS [[deleting]],
+			` + pageHistoryRowMadeThenSQL("[[row]]") + ` AS [[made_then]],
+			` + pageHistoryRowInTrashThenSQL("[[trash]]") + ` AS [[trash_then]],
 			` + databaseRowAwayAtSQL("[[row]].[[id]]") + ` AS [[away_then]]
 		FROM {{leafen_database_rows}} AS [[row]]
 		LEFT JOIN {{leafen_database_row_trash}} AS [[trash]] ON [[trash]].[[row_id]]=[[row]].[[id]]
 		WHERE [[row]].[[owner]]={:owner} AND [[row]].[[page_id]]={:pageId} AND [[row]].[[data_source_id]]={:sourceId}
 		ORDER BY [[row]].[[position]],[[row]].[[id]]
-	`).Bind(dbx.Params{"owner": owner, "pageId": pageID, "sourceId": plan.sourceID, "at": at}).All(&rows); err != nil {
+	`).Bind(held.params(dbx.Params{"owner": owner, "pageId": pageID, "sourceId": plan.sourceID})).All(&rows); err != nil {
 		return err
 	}
 	current := map[string]map[string]pageHistoryRowValue{}
@@ -67,13 +75,13 @@ func planPageHistoryRowRestore(
 	// has rows to ready.
 	var holder *pageAuthorization
 	for _, row := range rows {
-		if row.CreatedAt > at {
+		if !row.MadeThen {
 			if row.TrashedAt == 0 {
 				plan.rowsAway = append(plan.rowsAway, row.databaseRowPageAuthority)
 			}
 			continue
 		}
-		if row.TrashedAt != 0 && row.TrashedAt <= at {
+		if row.TrashThen {
 			continue
 		}
 		// In trash at the version and back since: the version had it away.
@@ -92,11 +100,11 @@ func planPageHistoryRowRestore(
 				plan.rowsBack = append(plan.rowsBack, row.Root)
 			}
 		}
-		then, err := pageHistoryRowValuesAt(app, row.RowID, at)
+		valuesThen, err := pageHistoryRowValuesAt(app, row.RowID, then.At)
 		if err != nil {
 			return err
 		}
-		values, err := pageHistoryRowRestoreValues(types, then)
+		values, err := pageHistoryRowRestoreValues(types, valuesThen)
 		if err != nil {
 			return err
 		}

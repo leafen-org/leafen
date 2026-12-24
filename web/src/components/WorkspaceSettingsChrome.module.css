@@ -321,7 +321,7 @@
 
 .noticeText {
   border: 1px solid color-mix(in srgb, var(--accent-blue) 24%, transparent);
-  background: color-mix(in srgb, var(--accent-blue) 8%, var(--bg-app));
+  background: color-mix(in srgb, var(--accent-blue-ground) 8%, var(--bg-app));
   color: var(--text-default);
 }
 
@@ -329,7 +329,7 @@
   height: 32px;
   padding: 0 12px;
   border-radius: var(--radius);
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 13px;
   font-weight: 600;
@@ -366,15 +366,16 @@
 }
 
 .primaryButton:disabled:hover {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
 }
 
 .notice {
+  --alert-wash: var(--danger-wash);
   min-height: 34px;
   margin-bottom: 12px;
   padding: 8px 10px;
   border-radius: var(--radius);
-  background: var(--danger-wash);
+  background: var(--alert-wash);
   color: var(--danger);
   font-size: 13px;
   line-height: 1.35;

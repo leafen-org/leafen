@@ -27,6 +27,8 @@
 // "color" before 기본 텍스트 by "Black"; "t" 제목1 by its group's "Turn
 // into", 글머리 기호 목록 after it, by the "t" inside "Bulleted".
 
+import { menuDeleteWords } from "@/lib/menuDeleteWords";
+import { menuShownNames } from "@/lib/menuFormerNames";
 import { ACTION_INSIDE, ACTION_START, ACTION_WORD, actionMenuScore, appLineScore, blockMenuLine, searchLetters } from "@/lib/menuSearch";
 import { blockDefSearchKeywords } from "./blockDefinitionSearch";
 import { BLOCK_DEFS } from "./blockDefinitions";
@@ -67,8 +69,8 @@ function holds(word: string, term: string, inside: boolean) {
  * How well a query finds a thing, on actionMenuScore's scale: an app's line
  * as a menu's app lines are found (appLineScore); one with a
  * `phrase` as the action menus find it in that line, its group's words
- * and the line again, its shown name at the end (actionMenuScore over
- * blockMenuLine); else by its names — a name starts
+ * and the line again, its shown name and the one it had before at the end
+ * (actionMenuScore over blockMenuLine, menuFormerNames.ts); else by its names — a name starts
  * with it (ACTION_START), words of the names start with its words
  * (ACTION_WORD), the names hold them inside a word or the search words start
  * with them (ACTION_INSIDE) — 0 not at all.
@@ -76,7 +78,7 @@ function holds(word: string, term: string, inside: boolean) {
 export function blockMenuSearchScore(query: string, { names, keywords = [], phrase, shown, appLine }: BlockMenuSearchNames,
   groupWords: readonly string[] = []): number {
   if (appLine !== undefined) return appLineScore(query, appLine);
-  if (phrase) return actionMenuScore(query.trim(), blockMenuLine(phrase, groupWords, shown));
+  if (phrase) return actionMenuScore(query.trim(), blockMenuLine(phrase, groupWords, shown && menuShownNames(shown)));
   const needle = searchLetters(query.trim());
   if (!needle) return 0;
   const terms = needle.split(/\s+/u), joined = terms.join("");
@@ -143,11 +145,12 @@ export function blockMenuColorSearchNames(color: string, names: readonly string[
  * An action's name and English one; in Korean and English, one line of them,
  * as its search reads its actions. `shown`, what the row shows where
  * that isn't its name ("최근 사용"'s color, found by "하이라이트"), at the
- * line's end (blockMenuLine).
+ * line's end (blockMenuLine). A row that deletes is found by the usual words
+ * for it too, whatever its name (menuDeleteWords.ts).
  */
 export function blockMenuActionSearchNames(title: string, english: string, shown = title): BlockMenuSearchNames {
   const names = shown === title ? [title, english] : [shown, title, english];
-  if (!searchWordsLanguage()) return { names };
+  if (!searchWordsLanguage()) return { names, keywords: menuDeleteWords(title) };
   return { names, phrase: title.toLowerCase() === english.toLowerCase() ? title : `${title} ${english}`, shown };
 }
 

@@ -1,6 +1,6 @@
 // A picture another site keeps that this server couldn't give: a small quiet
 // box says it was the server that couldn't read it — or that its outside
-// connections are off — and opens the original, as a page's does. Only a
+// connections are off — and opens the picture itself, as a page's does. Only a
 // press goes to the site, in a tab of its own that isn't told where it was
 // pressed.
 import { serverOrigin } from "@leafen/shared-web/serverOrigin";

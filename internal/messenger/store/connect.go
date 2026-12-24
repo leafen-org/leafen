@@ -15,8 +15,8 @@ import (
 // accepted here that another server hosts —, who accepted it, and the
 // hosting server's address for one accepted here.
 // stepInviteRequests marks an invitation its workspace's administrators look
-// at before it is sent (Slack's invite requests): 1 waiting, 2 approved, 3
-// denied, 0 for one sent at once.
+// at before it is sent (the Web API's invite requests): 1 waiting, 2 approved,
+// 3 denied, 0 for one sent at once.
 const stepInviteRequests = `
 ALTER TABLE connect_invites ADD COLUMN requested INTEGER NOT NULL DEFAULT 0;
 `
@@ -409,9 +409,8 @@ func (store *Store) ConnectRequests(ctx context.Context, org string, approved, d
 }
 
 // stepIncomingInvites keeps the invitations other servers send this one's
-// people by name (Slack Connect between organizations already connected):
-// the host, its one-use secret, the channel as named there, who invited,
-// and whether it was taken.
+// people by name (of organizations already connected): the host, its one-use
+// secret, the channel as named there, who invited, and whether it was taken.
 const stepIncomingInvites = `
 CREATE TABLE incoming_invites (
 	id TEXT PRIMARY KEY,

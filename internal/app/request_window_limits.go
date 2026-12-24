@@ -115,20 +115,23 @@ type requestWindows struct {
 	connections *requestWindowLimiter
 	personTools *requestWindowLimiter
 	searchTools *requestWindowLimiter
+	// emailCodes counts the addresses an account has codes sent to (account_email_codes_limit.go).
+	emailCodes *requestWindowLimiter
 }
 
 // registerRequestWindows keeps the windows with the serving app; a
 // development or test profile lifts their numbers as it lifts the address
 // limits.
 func registerRequestWindows(app core.App, development bool) {
-	connections, personTools, searchTools := requestWindowConnectionMax, requestWindowPersonToolMax, requestWindowSearchToolMax
+	connections, personTools, searchTools, emailCodes := requestWindowConnectionMax, requestWindowPersonToolMax, requestWindowSearchToolMax, accountEmailCodesMax
 	if development {
-		connections, personTools, searchTools = requestLimitDevelopmentMax, requestLimitDevelopmentMax, requestLimitDevelopmentMax
+		connections, personTools, searchTools, emailCodes = requestLimitDevelopmentMax, requestLimitDevelopmentMax, requestLimitDevelopmentMax, requestLimitDevelopmentMax
 	}
 	app.Store().Set(requestWindowStoreKey, &requestWindows{
 		connections: newRequestWindowLimiter(connections, requestWindowMinute),
 		personTools: newRequestWindowLimiter(personTools, requestWindowMinute),
 		searchTools: newRequestWindowLimiter(searchTools, requestWindowSearchToolSpan),
+		emailCodes:  newRequestWindowLimiter(emailCodes, accountEmailCodesSpan),
 	})
 }
 

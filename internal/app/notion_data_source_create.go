@@ -26,6 +26,7 @@ type notionDataSourceCreateContainer struct {
 	OwnerID     string `db:"owner"`
 	WorkspaceID string `db:"workspace_id"`
 	PageID      string `db:"page_id"`
+	Kind        string `db:"kind"`
 }
 
 // serveNotionDataSourceCreate appends one new own data source to an existing
@@ -148,14 +149,15 @@ func notionDataSourceCreateParent(raw json.RawMessage) (string, bool) {
 }
 
 // authorizeNotionDataSourceCreateContainer resolves a live source database the
-// integration may edit. Linked databases never own new sources.
+// integration may edit. A linked database takes no source of its own, which
+// one it may edit is told (errDatabaseNoMoreOwnSources).
 func authorizeNotionDataSourceCreateContainer(
 	app core.App, identity notionOAuthBearerIdentity, containerID string,
 ) (notionDatabaseRowPageAuthorization, error) {
 	container := notionDataSourceCreateContainer{}
 	err := app.DB().NewQuery(`
 		SELECT [[container]].[[id]], [[container]].[[owner]], [[container]].[[workspace_id]],
-			[[container]].[[page_id]]
+			[[container]].[[page_id]], [[container]].[[kind]]
 		FROM {{leafen_database_containers}} AS [[container]]
 		JOIN {{leafen_blocks}} AS [[block]]
 			ON [[block]].[[id]] = [[container]].[[block_id]]
@@ -163,7 +165,6 @@ func authorizeNotionDataSourceCreateContainer(
 			AND [[block]].[[page_id]] = [[container]].[[page_id]]
 			AND [[block]].[[type]] = 'inline_database'
 		WHERE [[container]].[[id]] = {:id} AND [[container]].[[workspace_id]] = {:workspaceId}
-			AND [[container]].[[kind]] = 'source'
 			AND NOT EXISTS (
 				SELECT 1 FROM {{leafen_database_container_trash}} AS [[trash]]
 				WHERE [[trash]].[[container_id]] = [[container]].[[id]]
@@ -184,6 +185,9 @@ func authorizeNotionDataSourceCreateContainer(
 	}
 	if err != nil {
 		return notionDatabaseRowPageAuthorization{}, err
+	}
+	if container.Kind != databaseContainerKindSource {
+		return notionDatabaseRowPageAuthorization{}, errDatabaseNoMoreOwnSources()
 	}
 	return notionDatabaseRowPageAuthorization{
 		Identity: identity, Page: page,

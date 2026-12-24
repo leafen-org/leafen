@@ -27,11 +27,9 @@ func openedAtLogin() bool { return len(os.Args) > 1 && os.Args[1] == "--backgrou
 // holds, the app's windows are made unable to be activated and a hidden one
 // takes the focus without coming forward; the first window shown — from the
 // tray, a link, a second start — ends the hold, and the app comes forward
-// with it as it would have. A start that opens the pages on the web, its
-// window hidden (pages_at_launch.go), holds the same way, so the browser it
-// opens keeps the front and the keys; a window shown at once ends it there.
+// with it as it would have.
 func windowsOptions() application.WindowsOptions {
-	held := openedAtLogin() || pagesOpenAtLaunch()
+	held := openedAtLogin()
 	var made []w32.HWND
 	release := func() {
 		held = false

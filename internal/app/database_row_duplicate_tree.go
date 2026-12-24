@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -36,7 +37,7 @@ type databaseRowDuplicateTree struct {
 }
 
 func readDatabaseRowDuplicateTree(
-	app core.App, authority databaseRowPageAuthority, principalID, requestID string,
+	ctx context.Context, app core.App, authority databaseRowPageAuthority, principalID, requestID string,
 ) (databaseRowDuplicateTree, error) {
 	rows, err := databaseRowTreeRead(app, authority, true)
 	if err == nil {
@@ -46,9 +47,16 @@ func readDatabaseRowDuplicateTree(
 	if err != nil {
 		return databaseRowDuplicateTree{}, err
 	}
-	targets := make(map[string]string, len(rows))
-	for _, row := range rows {
-		targets[row.ID] = databaseRowPageDuplicateRowID(principalID, row.ID, requestID)
+	targets, copied := make(map[string]string, len(rows)), make([]string, len(rows))
+	for index, row := range rows {
+		targets[row.ID], copied[index] = databaseRowPageDuplicateRowID(principalID, row.ID, requestID), row.ID
+	}
+	if err := awaitPageCopied(ctx, app, authority.ContainerPageID); err != nil {
+		return databaseRowDuplicateTree{}, err
+	}
+	// Their pages are copied whole (page_text_coming_in.go).
+	if err := awaitPagesText(ctx, app, copied...); err != nil {
+		return databaseRowDuplicateTree{}, err
 	}
 	return databaseRowDuplicateTree{Rows: rows, Targets: targets}, nil
 }

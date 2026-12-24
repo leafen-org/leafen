@@ -1,7 +1,7 @@
-// Who is or was in a huddle, as Slack's Huddles view shows them: their faces
-// on its row, a button that opens a window naming them — its conversation's
-// name, how long the reader was in it there (when they were), and each
-// person, the reader marked as theirs. Pressing one opens their profile.
+// Who is or was in a huddle, as the Huddles view shows them: their faces on its
+// row, a button that opens a window naming them — its conversation's name, how
+// long the reader was in it there (when they were), and each person, the reader
+// marked as theirs. Pressing one opens their profile.
 import { useContext } from "react";
 
 import { Over } from "../Confirm";
@@ -9,9 +9,10 @@ import * as I from "../icons";
 import { PeopleContext } from "../usePeople";
 import { Avatar } from "../ui";
 import type { Words } from "../words";
-import type { Room } from "./call";
+import type { Room } from "./picks";
 import { lasted } from "./HuddleBits";
 import "./people.css";
+import { noted } from "../namesSaid";
 
 /** Those in a huddle now, or once it ended those who were. */
 export const peopleOf = (room: Room) => (room.has_ended ? room.participant_history : room.participants);
@@ -61,7 +62,7 @@ export function HuddlePeople(props: {
               <Avatar name={names[id] ?? ""} size={36} id={id} />
               <strong>
                 {names[id] ?? ""}
-                {id === me && ` (${t("you")})`}
+                {id === me && noted("", t("you"))}
               </strong>
             </button>
           ))}

@@ -1,7 +1,7 @@
 {
-  "addPin": "Aktiver «Legg til pin»-modus",
-  "cancelAddPin": "Avbryt modus for å legge til pin",
-  "roleDescription": "Kart",
+  "addPin": "Aktiver modus for å legge til markør",
+  "cancelAddPin": "Avbryt modus for å legge til markør",
+  "roleDescription": "kart",
   "zoomIn": "Zoom inn",
   "zoomOut": "Zoom ut",
   "pinLimit_one": "Viser {{shown}} av {{count}} sted",

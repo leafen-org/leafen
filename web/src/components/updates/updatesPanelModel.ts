@@ -139,6 +139,21 @@ export function actorProfilesById(profiles: CommentActorProfile[]): Record<strin
  */
 const PAGE_PERMISSION_NOTICE = "page-permission:";
 
+/** A member's request to let an app take guests by link, for the server's administrators: "app-guests-asked:<request>". */
+const GUESTS_ASKED = "app-guests-asked:";
+/** A person's request to let an app use another app, for them too: "app-link-asked:<request>", the other app's name its preview. */
+const LINK_ASKED = "app-link-asked:";
+/** A person's request to use an app that isn't given to them, for them too: "app-use-asked:<request>". */
+const USE_ASKED = "app-use-asked:";
+/** A person's request for a part of an app that is off, for them too: "app-door-asked:<request>", the part's name its preview. */
+const DOOR_ASKED = "app-door-asked:";
+
+/** The request such a notification is about, "" for any other. */
+export function guestAskIdOf(notification: NotificationInboxRecord) {
+  const asked = [GUESTS_ASKED, LINK_ASKED, USE_ASKED, DOOR_ASKED].find((kind) => notification.activityKey.startsWith(kind));
+  return notification.kind === "system" && asked ? notification.activityKey.slice(asked.length) : "";
+}
+
 /** Which of the filter's types a notification counts as. */
 export function inboxTypeOf(notification: NotificationInboxRecord): InboxType {
   switch (notification.kind) {
@@ -158,7 +173,7 @@ export function inboxTypeOf(notification: NotificationInboxRecord): InboxType {
       if (notification.activityKey.startsWith("deadline:")) return "mentions";
       // Requests asked of the person — a page's access, an app someone asks for, a teamspace to join — are permission
       // requests, and being added to a workspace is an invitation, as a page's is.
-      if (["page-share-access:", "app-request:", "teamspace-join-", "workspace-member-added:", PAGE_PERMISSION_NOTICE]
+      if (["page-share-access:", "app-request:", GUESTS_ASKED, LINK_ASKED, USE_ASKED, DOOR_ASKED, "teamspace-join-", "workspace-member-added:", PAGE_PERMISSION_NOTICE]
         .some((kind) => notification.activityKey.startsWith(kind))) return "permissions";
       return notification.activityKey.startsWith("automation-notification:") || notification.activityKey.startsWith("automation-paused:")
         ? "automations" : "workspace";
@@ -207,6 +222,11 @@ export function noticeNotifyPageId(notification: NotificationInboxRecord) {
   return notification.itemId && notification.pageKind !== "database" ? notification.itemId : notification.pageId;
 }
 
+/** What Leafen tells of an app's management, to whoever manages it and to the administrators (internal/platform/managers_told.go): "app-manage-<kind>:<line>". */
+const MANAGE_SENTENCES = [["given", "appManageGiven"], ["ended", "appManageEnded"], ["taken", "appManageTaken"], ["people", "appManagePeople"],
+  ["version", "appManageVersion"], ["links", "appManageLinks"], ["audience", "appManageAudience"], ["removed", "appManageRemoved"], ["emptied", "appManageEmptied"],
+  ["restored", "appManageRestored"], ["room", "appManageRoom"], ["backup", "appManageBackup"], ["address", "appManageAddress"], ["nobody", "appManageNobody"], ["returned", "appManageReturned"]] as const;
+
 /** The sentence a notification's line reads as, by what it is about. */
 export function inboxSentenceKey(notification: NotificationInboxRecord) {
   if (notification.kind === "system") {
@@ -217,7 +237,28 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("app-revoked:")) return "appRevoked";
     if (notification.activityKey.startsWith("app-stopped:")) return "appStopped";
     if (notification.activityKey.startsWith("app-calls-lost:")) return "appCallsLost";
+    if (notification.activityKey.startsWith("app-later-missed:")) return "appLaterMissed";
+    if (notification.activityKey.startsWith("app-later-held:")) return "appLaterHeld";
+    if (notification.activityKey.startsWith("app-data-ready:")) return "appDataReady";
+    if (notification.activityKey.startsWith("app-data-failed:")) return "appDataFailed";
     if (notification.activityKey.startsWith("app-notice:")) return "appNotice";
+    if (notification.activityKey.startsWith(GUESTS_ASKED)) return "appGuestsAsked";
+    if (notification.activityKey.startsWith("app-guests-allowed:")) return "appGuestsAllowed";
+    if (notification.activityKey.startsWith("app-guests-declined:")) return "appGuestsDeclined";
+    if (notification.activityKey.startsWith(LINK_ASKED)) return "appLinkAsked";
+    if (notification.activityKey.startsWith("app-link-allowed:")) return "appLinkAllowed";
+    if (notification.activityKey.startsWith(DOOR_ASKED)) return "appDoorAsked";
+    if (notification.activityKey.startsWith("app-door-allowed:")) return "appDoorAllowed";
+    if (notification.activityKey.startsWith("app-door-declined:")) return "appDoorDeclined";
+    if (notification.activityKey.startsWith("app-link-declined:")) return "appLinkDeclined";
+    if (notification.activityKey.startsWith("app-link-lost:")) return "appLinkLost";
+    if (notification.activityKey.startsWith(USE_ASKED)) return "appUseAsked";
+    if (notification.activityKey.startsWith("app-use-allowed:")) return "appUseAllowed";
+    if (notification.activityKey.startsWith("app-use-declined:")) return "appUseDeclined";
+    const managed = MANAGE_SENTENCES.find(([kind]) => notification.activityKey.startsWith(`app-manage-${kind}:`));
+    if (managed) return managed[1];
+    if (notification.activityKey.startsWith("app-updated:")) return "appUpdated";
+    if (notification.activityKey.startsWith("app-update-failed:")) return "appUpdateFailed";
     if (notification.activityKey.startsWith("app-request:")) return "appRequest";
     if (notification.activityKey.startsWith("app-request-approved:")) return "appRequestApproved";
     if (notification.activityKey.startsWith("app-request-declined:")) return "appRequestDeclined";
@@ -233,6 +274,10 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("address-move-soon:")) return "addressMoveSoon";
     if (notification.activityKey.startsWith("address-move-ended:")) return "addressMoveEnded";
     if (notification.activityKey.startsWith("address-certificate:")) return "addressCertificate";
+    if (notification.activityKey.startsWith("takeover-without:")) return "takeoverWithout";
+    if (notification.activityKey.startsWith("standby-held:")) return "standbyHeld";
+    if (notification.activityKey.startsWith("replica-refilled:")) return "replicaRefilled";
+    if (notification.activityKey.startsWith("replica-lost:")) return "replicaLost";
     if (notification.activityKey.startsWith("server-disk:")) return "serverDisk";
     if (notification.activityKey.startsWith("server-files-disk:")) return "serverFilesDisk";
     if (notification.activityKey.startsWith("undo-held:")) return "undoHeld";

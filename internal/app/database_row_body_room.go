@@ -288,18 +288,23 @@ func noteDatabaseRowBodyChangeAt(
 // person can read the row; it takes edits only from someone who can write the
 // row, and none for a row in the trash, or on a page in the trash.
 func authorizeDatabaseRowBodyRoom(app core.App, userID, rowID string) (string, bool, error) {
-	if fenced, err := blockMovePageFenceActive(app, rowID); err != nil {
+	fenced, err := blockMovePageFenceActive(app, rowID)
+	if err != nil {
 		return "", false, err
-	} else if fenced {
-		return "", false, permissionDenied()
+	}
+	if fenced {
+		// Its blocks stuck on their way back leave it to read (undo_hold_reading.go).
+		if closed, err := blockMoveHoldsClose(app, []string{rowID}, permissionWorkspaceRead); err != nil || closed {
+			return "", false, deniedUnless(err)
+		}
 	}
 	// A template's page opens as its database's editors edit the template.
 	if template, err := isDatabaseTemplatePageID(app, rowID); err != nil {
 		return "", false, err
 	} else if template {
 		authorization, err := authorizeDatabaseTemplateBody(app, userID, rowID, pageAccessRoleEdit)
-		readOnly := err != nil
-		if readOnly {
+		readOnly := err != nil || fenced
+		if err != nil {
 			authorization, err = authorizeDatabaseTemplateBody(app, userID, rowID, pageAccessRoleView)
 		}
 		if err != nil {
@@ -328,7 +333,7 @@ func authorizeDatabaseRowBodyRoom(app core.App, userID, rowID string) (string, b
 	if err != nil {
 		return "", false, err
 	}
-	readOnly := authority.TrashedAt != 0 || viewOnly
+	readOnly := authority.TrashedAt != 0 || viewOnly || fenced
 	if !readOnly {
 		readOnly, err = pageInTrashPath(app, authority.ContainerPageID)
 		if err != nil {

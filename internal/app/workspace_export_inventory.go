@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
-	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -60,8 +60,16 @@ type workspaceExportFileSnapshot struct {
 type workspaceExportInventoryChunk struct {
 	Items []workspaceExportInventoryItem `json:"items"`
 	Files []workspaceExportFileSnapshot  `json:"files"`
-	// OmittedFiles counts the files its pages name that are still arriving or gone.
-	OmittedFiles int `json:"omittedFiles,omitzero"`
+	// OmittedFiles counts the files its pages name that are still arriving or
+	// gone, OmittedFilePages the first of those pages.
+	OmittedFiles     int      `json:"omittedFiles,omitzero"`
+	OmittedFilePages []string `json:"omittedFilePages,omitempty"`
+	// Read are the items the window read, by kind (workspace_export_whole.go),
+	// Blocks its blocks by the pages they came from, and EndsInBlocks says its
+	// last item is one, whose page may go on (workspace_export_page_whole.go).
+	Read         map[string]int              `json:"-"`
+	Blocks       []workspaceExportPageBlocks `json:"-"`
+	EndsInBlocks bool                        `json:"-"`
 }
 
 func loadWorkspaceExportInventory(
@@ -88,8 +96,14 @@ func loadWorkspaceExportInventoryForJob(
 	cursor string,
 	limit int,
 ) (workspaceExportInventoryChunk, string, bool, error) {
+	read, blocks := map[string]int{}, []workspaceExportPageBlocks{}
 	for {
 		chunk, next, done, err := loadWorkspaceExportInventoryWindowForJob(app, authorization, job, payload, cursor, limit)
+		for kind, count := range chunk.Read {
+			read[kind] += count
+		}
+		blocks = append(blocks, chunk.Blocks...)
+		chunk.Read, chunk.Blocks = read, blocks
 		if err != nil || done || len(chunk.Items) > 0 || next == cursor {
 			return chunk, next, done, err
 		}
@@ -118,7 +132,7 @@ func loadWorkspaceExportInventoryWindowForJob(
 	if err != nil {
 		return workspaceExportInventoryChunk{}, "", false, err
 	}
-	stored, byteBounded, err := materializeWorkspaceExportYgoRowsWithinBudget(app, stored)
+	stored, documents, byteBounded, err := materializeWorkspaceExportYgoRowsWithinBudget(app, stored)
 	if err != nil {
 		return workspaceExportInventoryChunk{}, "", false, err
 	}
@@ -128,10 +142,14 @@ func loadWorkspaceExportInventoryWindowForJob(
 	items := make([]workspaceExportInventoryItem, 0, len(stored))
 	rowIDsByPage := map[string][]string{}
 	rowDocuments := map[string]*crdt.Doc{}
-	for _, row := range stored {
-		value := map[string]any{}
-		if err := json.Unmarshal([]byte(row.Payload), &value); err != nil {
-			return workspaceExportInventoryChunk{}, "", false, err
+	blocks := []workspaceExportPageBlocks{}
+	for index, row := range stored {
+		value := documents[index]
+		if value == nil {
+			value = map[string]any{}
+			if err := json.Unmarshal([]byte(row.Payload), &value); err != nil {
+				return workspaceExportInventoryChunk{}, "", false, err
+			}
 		}
 		if row.Kind == workspaceExportItemRowPageBlock {
 			if err := fillWorkspaceExportRowPageBlockText(app, value, rowDocuments); err != nil {
@@ -142,6 +160,14 @@ func loadWorkspaceExportInventoryWindowForJob(
 			rowID, _ := value["id"].(string)
 			rowIDsByPage[row.PageID] = append(rowIDsByPage[row.PageID], rowID)
 		}
+		if row.Kind == workspaceExportItemBlock || row.Kind == workspaceExportItemRowPageBlock {
+			pageID := firstNonempty(mapString(value, "rowId"), row.PageID)
+			if last := len(blocks) - 1; last >= 0 && blocks[last].PageID == pageID && blocks[last].Kind == row.Kind {
+				blocks[last].Count++
+			} else {
+				blocks = append(blocks, workspaceExportPageBlocks{Kind: row.Kind, PageID: pageID, Count: 1})
+			}
+		}
 		items = append(items, workspaceExportInventoryItem{Kind: row.Kind, Value: value})
 	}
 	if err := attachWorkspaceExportRowValues(app, authorization.OwnerID, items, rowIDsByPage); err != nil {
@@ -151,42 +177,83 @@ func loadWorkspaceExportInventoryWindowForJob(
 	if items, err = withoutWorkspaceExportGoneLinks(app, authorization.WorkspaceID, archive, items); err != nil {
 		return workspaceExportInventoryChunk{}, "", false, err
 	}
+	if archive {
+		if err := attachWorkspaceExportPageLayouts(app, authorization.WorkspaceID, items); err != nil {
+			return workspaceExportInventoryChunk{}, "", false, err
+		}
+		if err := attachWorkspaceExportDatabaseSettings(app, authorization.WorkspaceID, items); err != nil {
+			return workspaceExportInventoryChunk{}, "", false, err
+		}
+	}
 	if payload.Format == workspaceExportFormatPageNativeArchive {
 		if err := attachWorkspaceExportCustomEmojiPictures(app, authorization.WorkspaceID, items); err != nil {
 			return workspaceExportInventoryChunk{}, "", false, err
 		}
 	}
-	files, omitted, err := snapshotWorkspaceExportFiles(app, authorization.WorkspaceID, items)
+	files, omitted, omittedPages, err := snapshotWorkspaceExportFiles(app, authorization.WorkspaceID, items)
 	if err != nil {
 		return workspaceExportInventoryChunk{}, "", false, err
 	}
-	nextCursor := cursor
+	// A workspace emoji whose picture stayed out is none.
+	items = slices.DeleteFunc(items, func(item workspaceExportInventoryItem) bool {
+		return item.Kind == workspaceExportItemCustomEmoji && item.Value["fileId"] == nil
+	})
+	nextCursor, read, endsInBlocks := cursor, map[string]int{}, false
 	if len(stored) > 0 {
-		nextCursor = stored[len(stored)-1].SortKey
+		last := stored[len(stored)-1]
+		nextCursor = last.SortKey
+		endsInBlocks = last.Kind == workspaceExportItemBlock || last.Kind == workspaceExportItemRowPageBlock
 	}
-	return workspaceExportInventoryChunk{Items: items, Files: files, OmittedFiles: omitted}, nextCursor, done, nil
+	for _, row := range stored {
+		read[row.Kind]++
+	}
+	return workspaceExportInventoryChunk{
+		Items: items, Files: files, OmittedFiles: omitted, OmittedFilePages: omittedPages,
+		Read: read, Blocks: blocks, EndsInBlocks: endsInBlocks,
+	}, nextCursor, done, nil
 }
 
+// materializeWorkspaceExportYgoRowsWithinBudget reads the text documents of
+// the window's document rows, each as its value (documents, by the row's
+// place; nil for other rows), and a template's body, as long as the window
+// stays within a chunk. A document's value is made as it is read, not written
+// out and read back: a page's state was held in hexadecimal three times more
+// besides — the line made of the value, that line's copy as bytes and the
+// value read back from them (2026-12-22: exporting a page of 35 MB stored took
+// in 2.05 GB, 1.79 GB so).
 func materializeWorkspaceExportYgoRowsWithinBudget(
 	app core.App,
 	rows []storedWorkspaceExportInventoryItem,
-) ([]storedWorkspaceExportInventoryItem, bool, error) {
+) ([]storedWorkspaceExportInventoryItem, []map[string]any, bool, error) {
+	documents := make([]map[string]any, len(rows))
 	estimatedBytes := 0
 	for index := range rows {
 		if index > 0 && estimatedBytes >= workspaceExportChunkTargetBytes {
-			return rows[:index], true, nil
+			return rows[:index], documents[:index], true, nil
 		}
+		nextBytes := len(rows[index].Kind) + 32
 		if rows[index].Kind == workspaceExportItemYgo {
+			// A page whose text is more than the server takes whole on its own
+			// stops the export, saying so (ygo_document_reach.go): read and
+			// written out, it held about nine times its stored size, and the
+			// export, taken up again at each start, ended the server each time.
+			for _, stream := range []ygoStreamTables{ygoCollaborationStream, ygoStructuralStream} {
+				if beyond, err := ygoDocumentBeyondReach(app, stream, rows[index].PageID); err != nil {
+					return nil, nil, false, err
+				} else if beyond {
+					return nil, nil, false, newWorkspaceExportFailure(errorCodeWorkspaceExportDocumentTooLarge)
+				}
+			}
 			state, found, err := loadMaterializedYgoDocument(app, rows[index].PageID)
 			if err != nil {
-				return nil, false, err
+				return nil, nil, false, err
 			}
 			structural, structuralFound, err := loadMaterializedYgoStructuralDocument(app, rows[index].PageID)
 			if err != nil {
-				return nil, false, err
+				return nil, nil, false, err
 			}
 			value := map[string]any{
-				"pageId": rows[index].PageID, "formatVersion": ygoDocumentFormatVersion,
+				"pageId": rows[index].PageID, "formatVersion": float64(ygoDocumentFormatVersion),
 			}
 			if found {
 				value["stateHex"] = hex.EncodeToString(state.State)
@@ -194,27 +261,25 @@ func materializeWorkspaceExportYgoRowsWithinBudget(
 			if structuralFound {
 				value["structuralStateHex"] = hex.EncodeToString(structural.State)
 			}
-			payload, err := json.Marshal(value)
-			if err != nil {
-				return nil, false, err
+			documents[index] = value
+			nextBytes += 2*len(state.State) + 2*len(structural.State) + len(rows[index].PageID) + 96
+		} else {
+			if rows[index].Kind == workspaceExportItemTemplate {
+				payload, err := workspaceExportTemplatePayloadWithBody(app, rows[index].Payload)
+				if err != nil {
+					return nil, nil, false, err
+				}
+				rows[index].Payload = payload
 			}
-			rows[index].Payload = string(payload)
+			nextBytes += len(rows[index].Payload)
 		}
-		if rows[index].Kind == workspaceExportItemTemplate {
-			payload, err := workspaceExportTemplatePayloadWithBody(app, rows[index].Payload)
-			if err != nil {
-				return nil, false, err
-			}
-			rows[index].Payload = payload
-		}
-		nextBytes := len(rows[index].Kind) + len(rows[index].Payload) + 32
 		if index > 0 && estimatedBytes+nextBytes > workspaceExportChunkTargetBytes {
 			rows[index].Payload = ""
-			return rows[:index], true, nil
+			return rows[:index], documents[:index], true, nil
 		}
 		estimatedBytes += nextBytes
 	}
-	return rows, false, nil
+	return rows, documents, false, nil
 }
 
 func attachWorkspaceExportRowValues(
@@ -261,41 +326,39 @@ func attachWorkspaceExportRowValues(
 	return nil
 }
 
+// workspaceExportOmittedPagesShown bounds the pages a finished export names
+// for the files it left out.
+const workspaceExportOmittedPagesShown = 20
+
+// snapshotWorkspaceExportFiles are the files the items name, wherever they
+// name them (workspace_file_names.go); how many of those stay out; and the
+// first pages naming one that does.
 func snapshotWorkspaceExportFiles(
 	app core.App,
 	workspaceID string,
 	items []workspaceExportInventoryItem,
-) ([]workspaceExportFileSnapshot, int, error) {
-	references := map[string]string{}
+) ([]workspaceExportFileSnapshot, int, []string, error) {
+	references, loose := map[string]string{}, map[string]bool{}
 	for _, item := range items {
-		if item.Kind == workspaceExportItemCustomEmoji {
-			addWorkspaceExportFileReference(references, item.Value["fileId"], "icons")
-			continue
-		}
-		if item.Kind == workspaceExportItemPage {
-			if item.Value["iconType"] == "image" {
-				addWorkspaceExportPresentationFileReference(references, item.Value["icon"], "icons")
+		mapWorkspaceFileNames(item.Value, func(name workspaceFileName) (string, bool) {
+			fileID, managed := name.fileID()
+			if !managed {
+				return name.Text, true
 			}
-			addWorkspaceExportPresentationFileReference(references, item.Value["cover"], "covers")
-		}
-		if (item.Kind == workspaceExportItemRow || item.Kind == workspaceExportItemDataSource) &&
-			item.Value["iconType"] == "image" {
-			addWorkspaceExportPresentationFileReference(references, item.Value["icon"], "icons")
-		}
-		if item.Kind == workspaceExportItemRow || item.Kind == workspaceExportItemDataSource {
-			addWorkspaceExportPresentationFileReference(references, item.Value["cover"], "covers")
-		}
-		// A template's icon has no kind of its own: an uploaded picture is
-		// the one naming a file. Its page's cover goes with it.
-		if item.Kind == workspaceExportItemTemplate {
-			addWorkspaceExportPresentationFileReference(references, item.Value["icon"], "icons")
-			addWorkspaceExportPresentationFileReference(references, item.Value["cover"], "covers")
-		}
-		// A workspace emoji icon's picture, in a page's archive.
-		if picture, ok := item.Value["customEmoji"].(map[string]any); ok {
-			addWorkspaceExportPresentationFileReference(references, picture["icon"], "icons")
-		}
-		collectWorkspaceExportFileReferences(item.Value, "", references)
+			scope := name.Scope
+			if item.Kind == workspaceExportItemCustomEmoji {
+				scope = "icons"
+			}
+			if _, met := loose[fileID]; !met {
+				loose[fileID] = true
+			}
+			loose[fileID] = loose[fileID] && name.Loose && !name.addressed()
+			if prior, met := references[fileID]; met && prior != scope {
+				scope = "uploads"
+			}
+			references[fileID] = scope
+			return name.Text, true
+		})
 	}
 	ids := make([]string, 0, len(references))
 	for id := range references {
@@ -304,7 +367,7 @@ func snapshotWorkspaceExportFiles(
 	sort.Strings(ids)
 	incompleteUploads, err := incompleteProductFileUploadIDs(app, ids)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 	files := make([]workspaceExportFileSnapshot, 0, len(ids))
 	omitted := map[string]struct{}{}
@@ -317,15 +380,26 @@ func snapshotWorkspaceExportFiles(
 		}
 		record, err := app.FindRecordById(filesCollection, id)
 		if errors.Is(err, sql.ErrNoRows) {
-			omitted[id] = struct{}{}
+			// Words an icon alone holds are its own, not a file gone.
+			if !loose[id] {
+				omitted[id] = struct{}{}
+			}
 			continue
 		}
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, nil, err
+		}
+		// Another workspace's file, left behind as its page came here, shows
+		// nothing here.
+		if !workspaceFileRecordBelongsTo(record, workspaceID) {
+			if !loose[id] {
+				omitted[id] = struct{}{}
+			}
+			continue
 		}
 		bytes := int64(record.GetFloat("size"))
-		if !workspaceFileRecordBelongsTo(record, workspaceID) || bytes <= 0 {
-			return nil, 0, newWorkspaceExportFailure(errorCodeWorkspaceExportArtifactInvalid)
+		if bytes <= 0 {
+			return nil, 0, nil, newWorkspaceExportFailure(errorCodeWorkspaceExportArtifactInvalid)
 		}
 		files = append(files, workspaceExportFileSnapshot{
 			RecordID: id, StorageKey: record.BaseFilesPath() + "/" + record.GetString("blob"),
@@ -333,117 +407,28 @@ func snapshotWorkspaceExportFiles(
 			Bytes: bytes, SHA256: record.GetString("sha256"), Scope: references[id],
 		})
 	}
-	// What names them goes too: an archive naming a file it doesn't hold can't be brought back.
-	if len(omitted) > 0 {
-		for index := range items {
-			dropWorkspaceExportOmittedFiles(items[index].Value, "", omitted)
-		}
-	}
-	return files, len(omitted), nil
+	return files, len(omitted), dropWorkspaceExportFiles(items, omitted), nil
 }
 
-// dropWorkspaceExportOmittedFiles empties what names a left-out file, in the
-// fields snapshotWorkspaceExportFiles reads its files from.
-func dropWorkspaceExportOmittedFiles(value any, field string, omitted map[string]struct{}) any {
-	switch typed := value.(type) {
-	case string:
-		id := strings.TrimSpace(typed)
-		if field == "icon" || field == "cover" || databaseIconField(field) {
-			id, _ = productFilePresentationID(typed)
-		} else if field != "fileId" && field != "uploadId" && field != "fileUploadId" && field != "attachmentIds" {
-			return value
+// dropWorkspaceExportFiles takes out of the items what names the files left
+// out — an archive names no file it doesn't hold — and gives the first pages
+// that named one.
+func dropWorkspaceExportFiles(items []workspaceExportInventoryItem, omitted map[string]struct{}) []string {
+	pageIDs := []string{}
+	if len(omitted) == 0 {
+		return pageIDs
+	}
+	for _, item := range items {
+		pageID, _ := item.Value["pageId"].(string)
+		if id, _ := item.Value["id"].(string); item.Kind == workspaceExportItemPage || item.Kind == workspaceExportItemRow {
+			pageID = id
 		}
-		if _, gone := omitted[id]; gone {
-			return ""
-		}
-	case []any:
-		kept := typed[:0]
-		for _, child := range typed {
-			next := dropWorkspaceExportOmittedFiles(child, field, omitted)
-			if text, isText := next.(string); isText && text == "" && child != "" {
-				continue
-			}
-			kept = append(kept, next)
-		}
-		return kept
-	case map[string]any:
-		_, namedFile := typed["fileId"].(string)
-		for key, child := range typed {
-			typed[key] = dropWorkspaceExportOmittedFiles(child, key, omitted)
-		}
-		for _, keys := range append([][2]string{{"icon", "iconType"}}, graphDatabaseIconKeys...) {
-			if typed[keys[1]] == "image" && typed[keys[0]] == "" {
-				typed[keys[1]] = "none"
-			}
-		}
-		// A block whose file stays out keeps its caption and is an empty one.
-		if namedFile && typed["fileId"] == "" {
-			for key := range typed {
-				if key != "caption" {
-					delete(typed, key)
-				}
-			}
+		if dropWorkspaceFileNames(item.Value, omitted) && pageID != "" && !slices.Contains(pageIDs, pageID) &&
+			len(pageIDs) < workspaceExportOmittedPagesShown {
+			pageIDs = append(pageIDs, pageID)
 		}
 	}
-	return value
-}
-
-func addWorkspaceExportFileReference(references map[string]string, value any, scope string) {
-	id, ok := value.(string)
-	if !ok || !workspaceExportFileRecordIDPattern.MatchString(strings.TrimSpace(id)) {
-		return
-	}
-	if prior, exists := references[id]; exists && prior != scope {
-		references[id] = "uploads"
-		return
-	}
-	references[id] = scope
-}
-
-// addWorkspaceExportPresentationFileReference takes an icon's or a cover's
-// file in any form it is kept in — its ID or the path that serves it — as
-// the archive writes it (rewriteWorkspaceExportReferencesV2), so the file
-// the archive points at travels with it.
-func addWorkspaceExportPresentationFileReference(references map[string]string, value any, scope string) {
-	text, ok := value.(string)
-	if !ok {
-		return
-	}
-	if fileID, managed := productFilePresentationID(text); managed {
-		addWorkspaceExportFileReference(references, fileID, scope)
-	}
-}
-
-func collectWorkspaceExportFileReferences(value any, field string, references map[string]string) {
-	switch typed := value.(type) {
-	case string:
-		if field == "fileId" || field == "uploadId" || field == "fileUploadId" || field == "attachmentIds" {
-			addWorkspaceExportFileReference(references, typed, "uploads")
-		}
-	case []any:
-		for _, child := range typed {
-			collectWorkspaceExportFileReferences(child, field, references)
-		}
-	case map[string]any:
-		// A callout's uploaded icon, or its workspace emoji's picture,
-		// wherever a block is carried: a page's blocks, a trashed block's
-		// snapshot, a template's body.
-		if typed["type"] == graphBlockTypeCallout {
-			if content, ok := typed["content"].(map[string]any); ok &&
-				(content["iconType"] == graphCalloutIconTypeImage || content["iconType"] == "custom_emoji") {
-				addWorkspaceExportPresentationFileReference(references, content["icon"], "icons")
-			}
-		}
-		// A database block's uploaded icons, the same way.
-		if content, ok := typed["content"].(map[string]any); ok && typed["type"] == graphBlockTypeInlineDatabase {
-			for _, fileID := range graphDatabaseBlockIconFiles(graphBlockTypeInlineDatabase, content) {
-				addWorkspaceExportFileReference(references, fileID, "icons")
-			}
-		}
-		for key, child := range typed {
-			collectWorkspaceExportFileReferences(child, key, references)
-		}
-	}
+	return pageIDs
 }
 
 func workspaceExportRevision(app core.App, workspaceID string) (int64, int, error) {

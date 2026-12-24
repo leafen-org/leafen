@@ -1,9 +1,8 @@
 {
   "buttons": {
     "addBlockBelow": "Klik untuk menambahkan blok di bawah, {{key}}-klik untuk menambahkan blok di atas",
-    "dragHint": "Tarik untuk memindahkan, klik untuk membuka menu",
-    "clickHint": "Klik untuk membuka menu",
-    "closeBlockActions": "Tutup tindakan blok"
+    "dragHint": "Seret untuk memindahkan, klik untuk membuka menu",
+    "clickHint": "Klik untuk membuka menu"
   },
   "menu": {
     "ariaLabel": "Tindakan blok",
@@ -11,29 +10,29 @@
     "insertBelow": "Sisipkan di bawah",
     "duplicate": "Duplikatkan",
     "turnInto": "Ubah menjadi",
-    "turnIntoMention": "Ubah menjadi penyebutan",
+    "turnIntoMention": "Jadikan sebutan",
     "copyCode": "Salin kode",
-    "wrapCode": "Kemas kode",
+    "wrapCode": "Bungkus kode",
     "codeLanguage": "Bahasa",
-    "formatCode": "Kode format",
+    "formatCode": "Format kode",
     "copyLinkToBlock": "Salin tautan ke blok",
-    "copiedBlockLink": "Menyalin tautan blok ke clipboard",
-    "copyAllLinks": "Salin tautan ke semuanya",
+    "copiedBlockLink": "Tautan blok disalin ke papan klip",
+    "copyAllLinks": "Salin semua tautan",
     "moveTo": "Pindahkan ke",
-    "comment": "Komentar",
-    "unsyncSyncedBlock": "Batal sinkronkan",
-    "unsyncAllSyncedBlocks": "Batal sinkronkan semua",
+    "comment": "Beri komentar",
+    "unsyncSyncedBlock": "Batalkan sinkronisasi",
+    "unsyncAllSyncedBlocks": "Batalkan semua sinkronisasi",
     "color": "Warna",
     "phoneColorTitle": "Warna blok",
     "delete": "Hapus",
-    "duplicateWithContent": "Duplikatkan dengan konten",
-    "duplicateWithoutContent": "Duplikatkan tanpa konten",
+    "duplicateWithContent": "Duplikatkan dengan isi",
+    "duplicateWithoutContent": "Duplikatkan tanpa isi",
     "listFormat": "Format daftar",
     "formatDefault": "Default",
     "bullet": {
-      "disc": "Disc",
+      "disc": "Bulatan",
       "circle": "Lingkaran",
-      "square": "Kotak"
+      "square": "Persegi"
     },
     "numbered": {
       "numbers": "Angka",
@@ -47,24 +46,23 @@
       "confetti": "Konfeti",
       "none": "Tidak ada"
     },
-    "turnIntoPage": "Ubah menjadi halaman",
-    "turnIntoInline": "Ubah menjadi database inline",
-    "turnIntoDatabase": "Ubah menjadi database",
+    "turnIntoPage": "Jadikan halaman",
+    "turnIntoInline": "Jadikan database inline",
+    "turnIntoDatabase": "Jadikan database",
     "searchActions": "Cari tindakan…",
-    "textColorNamed": "Teks {{color}}",
     "textDirection": "Arah teks",
-    "suggestEdits": "Sarankan editan",
+    "suggestEdits": "Sarankan perubahan",
     "headerRow": "Baris header",
     "headerColumn": "Kolom header",
-    "fitWidth": "Sesuaikan dengan lebar",
-    "presentHere": "Presentasikan dari sini",
+    "fitWidth": "Sesuaikan lebar",
+    "presentHere": "Tayangkan dari sini",
     "beta": "Beta",
     "blockCount_other": "{{count}} blok",
     "blockCountView_other": "{{count}} blok · {{view}}"
   },
   "turnMenu": {
     "columns": "Kolom",
-    "pageIn": "Halaman di"
+    "pageIn": "Halaman di halaman lain"
   },
   "turnPageIn": {
     "title": "Tempat menaruh halaman",
@@ -73,38 +71,38 @@
   },
   "media": {
     "download": "Unduh",
-    "viewOriginal": "Lihat versi asli",
+    "viewOriginal": "Lihat aslinya",
     "openLink": "Buka tautan",
-    "copySourceLink": "Salin tautan ke aslinya",
+    "copySourceLink": "Salin tautan ke sumber asli",
     "fullScreen": "Layar penuh",
     "addImageLink": "Tambahkan tautan ke gambar",
     "editImageLink": "Edit tautan ke gambar",
-    "altText": "Teks alternatif",
+    "altText": "Teks alt",
     "replace": "Ganti",
     "copyImage": "Salin gambar",
     "caption": "Keterangan",
     "moreOptions": "Opsi lainnya",
-    "copyingImage": "Menyalin...",
-    "copiedImage": "Menyalin gambar ke clipboard",
-    "couldNotCopyImage": "Gagal menyalin gambar ke clipboard",
-    "crop": "Potong gambar",
+    "copyingImage": "Menyalin…",
+    "copiedImage": "Gambar disalin ke papan klip",
+    "couldNotCopyImage": "Tidak dapat menyalin gambar ke papan klip",
+    "crop": "Pangkas gambar",
     "fit": "Ratakan",
     "rename": "Ganti nama",
     "openWith": "Buka dengan",
     "allDocuments": "Semua dokumen"
   },
   "align": {
-    "choose": "Penyejajaran gambar",
+    "choose": "Pilih perataan gambar",
     "left": "Kiri",
     "center": "Tengah",
     "right": "Kanan"
   },
   "altText": {
-    "title": "Teks alternatif",
+    "title": "Teks alt",
     "badgeHint": "Klik untuk melihat dan mengedit teks alt",
     "windowHelp": "Teks alt menjelaskan gambar bagi orang yang tunanetra atau memiliki penglihatan rendah, agar mereka juga dapat menggunakan halaman ini.",
-    "windowPlaceholder": "Tambahkan alt text",
-    "add": "Tambahkan alt text",
+    "windowPlaceholder": "Tambahkan teks alt",
+    "add": "Tambahkan teks alt",
     "addShort": "ALT"
   },
   "footer": {
@@ -121,7 +119,7 @@
     "timeYesterday": "Kemarin pukul {{time}}"
   },
   "colorMenu": {
-    "recent": "Baru digunakan",
+    "recent": "Terakhir digunakan",
     "textColor": "Warna teks",
     "backgroundColor": "Warna latar belakang",
     "defaultBackground": "Latar belakang default"
@@ -135,7 +133,7 @@
     "green": "Hijau",
     "blue": "Biru",
     "purple": "Ungu",
-    "pink": "Merah muda",
+    "pink": "Pink",
     "red": "Merah",
     "gray_background": "Latar belakang abu-abu",
     "brown_background": "Latar belakang cokelat",
@@ -144,15 +142,15 @@
     "green_background": "Latar belakang hijau",
     "blue_background": "Latar belakang biru",
     "purple_background": "Latar belakang ungu",
-    "pink_background": "Latar belakang merah muda",
+    "pink_background": "Latar belakang pink",
     "red_background": "Latar belakang merah"
   },
   "notifications": {
     "couldNotFormatCode": "Tidak dapat memformat kode",
-    "copiedToClipboard": "Menyalin ke clipboard",
+    "copiedToClipboard": "Disalin ke papan klip",
     "couldNotCopy": "Tidak dapat menyalin",
     "couldNotCopyLink": "Tidak dapat menyalin tautan",
-    "copiedLinks": "Menyalin tautan ke clipboard"
+    "copiedLinks": "Tautan disalin ke papan klip"
   },
   "turnInline": {
     "title": "Ubah menjadi inline",
@@ -162,7 +160,7 @@
     "confirm": "Ubah menjadi inline"
   },
   "pageInPicker": {
-    "label": "Halaman di",
+    "label": "Pilih halaman",
     "suggested": "Disarankan",
     "expand": "Perluas",
     "collapse": "Ciutkan",
@@ -170,7 +168,7 @@
     "private": "Halaman privat {{name}}"
   },
   "direction": {
-    "auto": "Deteksi otomatis",
+    "auto": "Otomatis",
     "ltr": "Kiri ke kanan",
     "rtl": "Kanan ke kiri"
   },
@@ -178,7 +176,7 @@
     "ratio": "Rasio aspek",
     "free": "Bebas",
     "circle": "Lingkaran",
-    "square": "Kotak",
+    "square": "Persegi",
     "original": "Gambar asli untuk diedit",
     "move": "Gunakan tombol panah untuk memindahkan area pilihan pangkas",
     "handles": {
@@ -203,11 +201,11 @@
     "openAsPage": "Buka sebagai halaman",
     "openInNewTab": "Buka di tab baru",
     "copyLink": "Salin tautan",
-    "copiedLink": "Menyalin tautan blok ke clipboard",
-    "moveToTrash": "Pindahkan ke Sampah",
+    "copiedLink": "Tautan blok disalin ke papan klip",
+    "moveToTrash": "Pindahkan ke Tempat Sampah",
     "archive": "Arsipkan",
-    "openInSidePeek": "Buka di side peek",
-    "turnIntoSimpleTable": "Ubah menjadi tabel sederhana",
+    "openInSidePeek": "Buka di panel samping",
+    "turnIntoSimpleTable": "Jadikan tabel sederhana",
     "simpleTableNeedsFullAccess": "Hanya orang dengan akses penuh yang dapat mengubah ini menjadi tabel sederhana.",
     "tableTitleColumn": "Judul",
     "tableColumn": "Kolom {{count}}",
@@ -217,9 +215,21 @@
     "click": "Klik",
     "below": "untuk menambahkan di bawah",
     "optionClick": "{{key}}-klik",
-    "optionKey": "Opsi",
+    "optionKey": "Option",
     "above": "untuk menambahkan di atas",
     "drag": "Seret <note>untuk memindahkan</note>",
     "menu": "Klik <note>atau</note> <kbd>{{key}}</kbd> <note>untuk membuka menu</note>"
+  },
+  "textColors": {
+    "default": "Teks default",
+    "gray": "Teks abu-abu",
+    "brown": "Teks cokelat",
+    "orange": "Teks oranye",
+    "yellow": "Teks kuning",
+    "green": "Teks hijau",
+    "blue": "Teks biru",
+    "purple": "Teks ungu",
+    "pink": "Teks pink",
+    "red": "Teks merah"
   }
 }

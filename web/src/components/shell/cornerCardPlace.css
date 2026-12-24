@@ -1,0 +1,25 @@
+/* Where a card in the window's corner (shared-web earlyAccess.css,
+   signedInByLink.css, newBuildCard.css, whose own room under it is 16)
+   stands on a phone's screens, by what stands along the window's foot there:
+   8 over it, never on it, whose buttons it would take the presses of. */
+
+/* The round foot buttons of a page and the inbox (PhoneFoot.module.css),
+   higher over the connection notice (offlineNoticeRoom.css). */
+:root:is([data-phone-page-foot], [data-phone-inbox-foot]) {
+  --leafen-early-access-offset: max(44px, calc(40px + var(--offline-notice-room, 0px)));
+}
+
+/* The open drawer's bottom bar (SidebarPhone.module.css: 61, its line among
+   them), whatever foot the page beside it has. */
+:root[data-phone-drawer="open"] {
+  --leafen-early-access-offset: 53px;
+}
+
+/* While something is typed the keyboard (softKeyboard.ts) and a line's strip
+   of tools (phoneStripUp.ts), alone where the keyboard is a real one, hold the
+   foot, with little of the page over them: the card leaves that to what is
+   typed — it lay over a table's cell being filled in — as the round buttons
+   do, and is back as they go. */
+:root:is([data-soft-keyboard], [data-phone-strip-up]) body > :is(.leafen-signed-in-card, .leafen-new-version-card, .leafen-early-access-card) {
+  visibility: hidden;
+}

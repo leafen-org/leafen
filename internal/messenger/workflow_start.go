@@ -8,10 +8,10 @@ import (
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// startFixed is whether how a workflow starts is fixed, as Slack's builder
-// keeps it: once a workflow has been published — taken back since, too —
-// what starts it stays the kind it was published with; what that kind is
-// told (its channels, its time, its emoji) may still change.
+// startFixed is whether how a workflow starts is fixed: once a workflow has
+// been published — taken back since, too — what starts it stays the kind it was
+// published with; what that kind is told (its channels, its time, its emoji)
+// may still change.
 func startFixed(workflow store.Workflow) bool {
 	return workflow.Published != "" || workflow.PublishedAt != 0
 }

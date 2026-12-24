@@ -21,10 +21,10 @@ func sharingTools() []agenttools.Tool {
 			Name: "drive-share-file", Title: "Share a file", Top: true, RouteAsks: true,
 			Description: "Shares a file or folder in Leafen Drive: with a person by emailAddress, or by the id drive-find-people gives " +
 				"(which reaches them even where the server has proven no address), or a group by its name, the whole organization or one of its target audiences (type domain), or anyone with the link (type anyone), as a reader, commenter or " +
-				"writer. An address with no account here is invited by mail. sendNotificationEmail false tells no one.",
+				"writer, or on a shared drive's folder a content manager (fileOrganizer) of what it holds. An address with no account here is invited by mail. sendNotificationEmail false tells no one.",
 			Input: schema(map[string]any{
 				"fileId":                text("The file's or folder's id."),
-				"role":                  map[string]any{"type": "string", "enum": []string{"reader", "commenter", "writer"}, "description": "What they may do."},
+				"role":                  map[string]any{"type": "string", "enum": []string{"reader", "commenter", "writer", "fileOrganizer"}, "description": "What they may do; fileOrganizer on a shared drive's folder only, not for anyone with the link."},
 				"type":                  map[string]any{"type": "string", "enum": []string{"user", "group", "domain", "anyone"}, "description": "Whom it is shared with; user by default."},
 				"emailAddress":          text("The person's email address or id, or the group's name or id."),
 				"domain":                text("The target audience's domain, for domain, as drive-get-settings lists them (organization.targetAudiences)."),
@@ -137,8 +137,8 @@ func sharingTools() []agenttools.Tool {
 		{
 			Name: "drive-update-permission", Title: "Change what someone may do with a file", RouteAsks: true,
 			Description: "Changes what one person, group or link may do with a file or folder in Leafen Drive (a permission's id " +
-				"from drive-list-permissions): reader, commenter or writer; on a shared drive's id, a member's role, " +
-				"fileOrganizer or organizer too.",
+				"from drive-list-permissions): reader, commenter or writer; on a shared drive's folder fileOrganizer (content manager) too, " +
+				"and on a shared drive's id, a member's role, fileOrganizer or organizer too.",
 			Input: schema(map[string]any{
 				"fileId":               text("The file's, folder's or shared drive's id."),
 				"permissionId":         text("The permission's id."),
@@ -162,7 +162,11 @@ func sharingTools() []agenttools.Tool {
 		{
 			Name: "drive-remove-permission", Title: "Stop sharing a file with someone", RouteAsks: true,
 			Description: "Stops sharing a file or folder in Leafen Drive with one person, group or link: a permission's id from " +
-				"drive-list-permissions. On a shared drive's id it removes a member.",
+				"drive-list-permissions. On a shared drive's id it removes a member, and ends what was shared with them on the drive's files and folders. " +
+				"It takes off the item's own share alone: answered with leafenStillHas, they can open the item yet, with that role, by the folders " +
+				"above it that its permissionDetails name (inheritedFrom) or as a member of its shared drive. Remove the permission there too to end it, " +
+				"which ends it on everything in that folder. For a member taken out of a shared drive, leafenStillHas is a group's of theirs that is a member too, " +
+				"and leafenStillOpensItems says items shared with a group or by a link still open to them. With nothing left the answer has no body (204).",
 			Input: schema(map[string]any{"fileId": text("The file's, folder's or shared drive's id."), "permissionId": text("The permission's id."),
 				"useDomainAdminAccess": domainAdminAccess}, "fileId", "permissionId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
@@ -173,7 +177,7 @@ func sharingTools() []agenttools.Tool {
 				if in.FileID == "" || in.PermissionID == "" {
 					return nil, errors.New("give fileId and permissionId")
 				}
-				query := url.Values{"supportsAllDrives": {"true"}}
+				query := url.Values{"supportsAllDrives": {"true"}, "leafenStillHas": {"true"}}
 				asAdministrator(arguments, query)
 				return toolRequest(ctx, permissionsDeleteHTTPMethod, routed(permissionsDeletePath, in.FileID, in.PermissionID),
 					query, nil, "")

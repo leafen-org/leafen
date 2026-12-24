@@ -1,23 +1,19 @@
 // Package v3 is Leafen Drive's API under /drive/v3/, in the shape of Google
 // Drive API v3: its resources, their fields, the fields parameter and its
 // errors. The drive's screens call it and the drive's agent tools wrap it;
-// there is no other API to the drive. A method not yet built answers as
-// Google answers a path it doesn't know.
+// there is no other API to the drive. A method not yet built answers as the
+// Drive API answers a path it doesn't know.
 //
-// Beside Google's resources it has a few of Leafen's own, in the same shape:
-// settings (Google keeps a person's Drive settings outside its API),
-// workspaces (sets of files a person is working on, which Google's API
-// doesn't reach), people (whom the share dialog suggests), the making of an
-// access request (Google's API only reads and answers them), letters about an
-// item, the link of a waiting share's invitation, and a person's spam and
-// whom they blocked.
+// Beside the API's resources it has a few of Leafen's own, in the same shape: a
+// person's settings, workspaces (sets of files a person is working on), people
+// (whom the share dialog suggests), the making of an access request (the API
+// only reads and answers them), letters about an item, the link of a waiting
+// share's invitation, and a person's spam and whom they blocked.
 package v3
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -34,8 +30,9 @@ import (
 // Root is the path the API answers under.
 const Root = "/drive/v3/"
 
-// UploadRoot is where content goes in, as Google's upload path; UploadAlias
-// is the same under the drive's own path, the one the drive's screens use.
+// UploadRoot is where content goes in, as the Drive API's upload path;
+// UploadAlias is the same under the drive's own path, the one the drive's
+// screens use.
 const (
 	UploadRoot  = "/upload/drive/v3/"
 	UploadAlias = "/drive/upload/v3/"
@@ -43,11 +40,11 @@ const (
 
 // UploadMost is the most one request may carry into the drive: a file's
 // content sent whole — by media, multipart, a resumable upload in one piece
-// (a Drive client library's default) or a WebDAV PUT — up to the 5 TB
-// Google takes for a file. Its bytes go into the drive's area piece by
-// piece as they arrive, each piece meeting the data disk's floor, so the
-// floor, not this, is what bounds a server's disk. The server gives the
-// upload routes it as their body limit, past its default 32 MiB.
+// (a Drive client library's default) or a WebDAV PUT — up to the 5 TB the Drive
+// API takes for a file. Its bytes go into the drive's area piece by piece as
+// they arrive, each piece meeting the data disk's floor, so the floor, not
+// this, is what bounds a server's disk. The server gives the upload routes it
+// as their body limit, past its default 32 MiB.
 const UploadMost = 5 << 40
 
 // UploadRoutes are the routes under root (UploadRoot or UploadAlias) that
@@ -83,8 +80,10 @@ type API struct {
 	crowds    crowds
 	consoles  consoles
 	importing importing
+	rewinds   rewinding
 	outside   discoveries
 	watched   watching
+	owning    owning
 	// protection is the data protection rules as they are now.
 	protection protecting
 	// trust is the trust rules as they are now.
@@ -101,6 +100,12 @@ type API struct {
 	screenTeller screenTeller
 	// hasEditors says whether a person has a package of editors (app_list.go).
 	hasEditors func(ctx context.Context, userID, pack string) (bool, error)
+	// appPeople says who may use and who manages an installed app, and placed which shared drives
+	// are apps' places (place.go).
+	appPeople AppPeople
+	placed    appPlaces
+	// placeUploads are the uploads to apps at work now (place_uploads.go).
+	placeUploads sessionsUnder
 	// installedApps lists the apps installed on the server that use the drive (installed_apps.go).
 	installedApps func(ctx context.Context, userID string, all bool) ([]InstalledApp, error)
 }
@@ -170,6 +175,7 @@ func New(data *store.Store, shared *directory.Directory, checks account.Checks, 
 	handle(appsListHTTPMethod+" "+appsListPath, api.listApps)
 	handle(appsGetHTTPMethod+" "+appsGetPath, api.getApp)
 	handle(appsInstalledHTTPMethod+" "+appsInstalledPath, api.admin(api.listInstalledForAdmin))
+	handle(appPlacesListHTTPMethod+" "+appPlacesListPath, api.listAppPlaces)
 	handle(operationsGetHTTPMethod+" "+operationsGetPath, api.getOperation)
 	api.mux.HandleFunc("POST "+BatchPath, api.batch)
 	api.mux.HandleFunc("POST "+BatchAlias, api.batch)
@@ -255,7 +261,7 @@ func (api *API) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 
 // person runs a method for the person the request is, a member of the
 // drive's organization from their first call: a request with no sign-in or
-// key is refused as Google refuses one, and so is an account that may no
+// key is refused as the Drive API refuses one, and so is an account that may no
 // longer act.
 func (api *API) person(method func(http.ResponseWriter, *http.Request, member)) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
@@ -263,6 +269,16 @@ func (api *API) person(method func(http.ResponseWriter, *http.Request, member)) 
 		// a long piece of work stands aside for all its asks (pace).
 		defer api.Arrived()()
 		request = request.WithContext(context.WithValue(request.Context(), inRequest{}, true))
+		// An app's own request comes by ServeApp alone, on the routes that are its.
+		if run := runOf(request.Context()); run != nil {
+			person, err := api.appMember(request.Context(), run)
+			if err != nil {
+				writeBackendError(response, err)
+				return
+			}
+			api.answered(method, response, request, person)
+			return
+		}
 		identity, ok := account.FromRequest(request)
 		if !ok {
 			writeUnsigned(response)
@@ -271,7 +287,7 @@ func (api *API) person(method func(http.ResponseWriter, *http.Request, member)) 
 		if api.checks.MayAct != nil {
 			may, err := api.checks.MayAct(request.Context(), identity.UserID)
 			if err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			if !may {
@@ -281,7 +297,7 @@ func (api *API) person(method func(http.ResponseWriter, *http.Request, member)) 
 		}
 		person, err := api.join(request.Context(), identity)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if api.checks.PublicOrigin != nil {
@@ -295,7 +311,7 @@ func (api *API) person(method func(http.ResponseWriter, *http.Request, member)) 
 		if request.URL.Query().Get("useDomainAdminAccess") == "true" {
 			allowed, err := api.administers(request.Context(), person.UserID)
 			if err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			if !allowed {
@@ -323,11 +339,8 @@ func (api *API) person(method func(http.ResponseWriter, *http.Request, member)) 
 				}
 			}
 		}
-		api.tendIfDue()
-		method(response, request, person)
-		if request.Method != http.MethodGet {
-			api.indexSoon()
-		}
+		person.apps = doorOf(request, person)
+		api.answered(method, response, request, person)
 	}
 }
 
@@ -349,9 +362,12 @@ type member struct {
 	// of each for a request with no sign-in (publishedOnce).
 	published *published
 	// domainAdmin is the server's administrator asking with
-	// useDomainAdminAccess, who manages every shared drive of the
-	// organization as Google's administrators do.
+	// useDomainAdminAccess, who manages every shared drive of the organization.
 	domainAdmin bool
+	// apps is the door the request shows installed apps' files by, nil for none,
+	// and run the app's own run that asks, for the app itself (place.go).
+	apps *appDoor
+	run  *AppRun
 }
 
 // join is the person as a member of the drive's organization — the one the
@@ -360,6 +376,9 @@ type member struct {
 // server gives for them, which the drive shows to the people their files are
 // shared with. Which unit they are in is the directory's to keep.
 func (api *API) join(ctx context.Context, identity account.Identity) (member, error) {
+	if isAppAccount(identity.UserID) {
+		return member{}, errors.New("v3: an app's account is no member")
+	}
 	person := member{Identity: identity, groups: &inGroups{}, domains: &inDomains{}, blocks: &blocks{}}
 	db := api.store.DB()
 	var name, email, seen string
@@ -421,29 +440,16 @@ func (api *API) join(ctx context.Context, identity account.Identity) (member, er
 	return person, tx.Commit()
 }
 
-// NewID is a new item ID: random, URL-safe and as long as Google's, so it
-// says nothing of where the item sits or when it was made.
-func NewID() string {
-	bytes := make([]byte, 24)
-	if _, err := rand.Read(bytes); err != nil {
-		panic(err)
-	}
-	return base64.RawURLEncoding.EncodeToString(bytes)
-}
-
-// Now is the time as the API writes times, in UTC to the millisecond.
-func Now() string {
-	return time.Now().UTC().Format(timeLayout)
-}
-
-const timeLayout = "2006-01-02T15:04:05.000Z"
-
 // writeError answers an error as Google's APIs shape one.
 func writeError(response http.ResponseWriter, status int, reason, message string) {
 	writeJSON(response, status, errorBody(status, reason, message))
 }
 
-func writeBackendError(response http.ResponseWriter) {
+// writeBackendError answers what the drive couldn't do now. The answer says
+// nothing of why, as it is anyone's to read; the server's log does
+// (failures.go).
+func writeBackendError(response http.ResponseWriter, err error) {
+	noteFailure(err)
 	writeError(response, http.StatusInternalServerError, "backendError", "Backend Error")
 }
 

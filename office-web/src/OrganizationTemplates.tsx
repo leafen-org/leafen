@@ -1,7 +1,7 @@
-// The gallery's tab of the organization's own templates, as the original's:
-// its people's files by category, each started from by copying it, put in by
-// whoever the organization lets, and — where an administrator looks first —
-// those that wait, with the administrator's answer.
+// The gallery's tab of the organization's own templates: its people's files by
+// category, each started from by copying it, put in by whoever the organization
+// lets, and — where an administrator looks first — those that wait, with the
+// administrator's answer.
 import { useCallback, useEffect, useState } from "react";
 import { FileIcon, MoreVerticalIcon, UploadIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";

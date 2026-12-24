@@ -66,7 +66,8 @@ function validateConnection(item: MCPConnectionListItem, seenIds: Set<string>) {
     || !connectionKinds.has(item.kind)
     || typeof item.resource !== "string"
     || !Array.isArray(item.scopes) || item.scopes.length !== 1 || !connectionScopes.has(item.scopes[0])
-    || !Array.isArray(item.workspaceIds) || item.workspaceIds.length < 1
+    // None for an agent of someone in no workspace, who uses the messenger, the drive and the apps, and for a token whose workspace is lost.
+    || !Array.isArray(item.workspaceIds)
     || new Set(item.workspaceIds).size !== item.workspaceIds.length
     || item.workspaceIds.some((workspaceId) => typeof workspaceId !== "string" || !workspaceId)
     || !statuses.has(item.status)

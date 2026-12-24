@@ -1,6 +1,6 @@
-// Channels shared with another Leafen server, as Slack Connect: taking an
-// invitation by its link (the sidebar's "채널 추가 › 초대 링크로 참여"), and,
-// for one who opens a link on the inviting server itself, how to take it.
+// Channels shared with another Leafen server: taking an invitation by its link
+// (the sidebar's "채널 추가 › 초대 링크로 참여"), and, for one who opens a link
+// on the inviting server itself, how to take it.
 import { copyText } from "@leafen/shared-web/copyText";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -13,6 +13,7 @@ import { ShareWhy } from "./ShareWhy";
 import * as I from "./icons";
 import { broadcast, useLive } from "./liveBus";
 import { ReceivedInvites, type Incoming } from "./ReceivedInvites";
+import { unheard } from "./unheard";
 import type { Words } from "./words";
 import { ReadFailed } from "./FailedLine";
 
@@ -28,7 +29,7 @@ export function useIncomingInvites(ready: boolean): number {
     return () => void watchers.delete(setCount);
   }, [ready]);
   useLive((event) => {
-    if (event.type === "connect_invite_received" || event.type === "hello") void readIncoming();
+    if (event.type === "connect_invite_received" || unheard(event, /^connect_invite_received$/)) void readIncoming();
   });
   return count;
 }
@@ -37,7 +38,7 @@ export function useIncomingInvites(ready: boolean): number {
 export async function readIncoming(): Promise<Incoming[] | string> {
   const answer = await callMethod("conversations.listConnectInvites", {});
   if (!answer.ok) return answer.error;
-  const incoming = (answer.invites as (Incoming & { direction: string })[]).filter((one) => one.direction === "incoming");
+  const incoming = answer.invites.filter((one) => one.direction === "incoming");
   incomingCount = incoming.length;
   watchers.forEach((look) => look(incomingCount));
   return incoming;

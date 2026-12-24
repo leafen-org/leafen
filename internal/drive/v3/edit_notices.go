@@ -6,14 +6,13 @@ import (
 	"time"
 )
 
-// Whether a person is told when a file's content changes, as the original
-// editors' notification settings ask under "Edits": when content is added or
-// removed, or never (the default) — and a spreadsheet's notification rules,
+// Whether a person is told when a file's content changes: when content is added
+// or removed, or never (the default) — and a spreadsheet's notification rules,
 // by email right away or once a day. Each person chooses for a file; whoever
-// asked is told when someone else changes it — right away meaning once an
-// hour at most, which is what a run of saves while someone edits comes to,
-// daily once a day at most — by mail and push, as the original tells them,
-// while the file is still theirs to open.
+// asked is told when someone else changes it — right away meaning once an hour
+// at most, which is what a run of saves while someone edits comes to, daily
+// once a day at most — by mail and push, while the file is still theirs to
+// open.
 
 // editToldEvery is how often at most a person is told of a file's changes,
 // by the level they chose.
@@ -46,7 +45,7 @@ func (api *API) editLevelOf(response http.ResponseWriter, request *http.Request,
 		}
 		if _, err := api.store.DB().ExecContext(ctx, `INSERT INTO edit_levels (file_id, user_id, level) VALUES (?, ?, ?)
 			ON CONFLICT (file_id, user_id) DO UPDATE SET level = excluded.level`, item.ID, person.UserID, wanted.Level); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}

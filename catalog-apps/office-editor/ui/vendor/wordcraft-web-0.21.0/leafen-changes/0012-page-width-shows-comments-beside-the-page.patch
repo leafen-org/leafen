@@ -1,0 +1,70 @@
+diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
+index 3f37aac..1bf63e8 100644
+--- a/crates/ui-egui/src/canvas.rs
++++ b/crates/ui-egui/src/canvas.rs
+@@ -722,14 +722,19 @@ fn sync_view_state(app: &WordApp, state: &mut PageViewState) {
+     if (state.zoom * 100.0).round() != (session_zoom * 100.0).round() {
+         state.zoom = session_zoom;
+     }
+-    state.display = if web || v.fit == "onePage" || v.fit == "pageWidth" || v.single_column { PageDisplay::Single } else { PageDisplay::Columns };
++    // Page Width makes the page as wide as leaves room for its comments beside it. One page across would stand in the
++    // middle of all of it, half that room on its other side and its margin under them: laid out in columns, of which
++    // the fit leaves room for one, it stands beside them.
++    let beside = v.fit == "pageWidth" && markup_width(app) > 0.0;
++    let one_across = v.fit == "onePage" || v.fit == "pageWidth" || v.single_column;
++    state.display = if web || (one_across && !beside) { PageDisplay::Single } else { PageDisplay::Columns };
+     state.hide_white_space = v.hide_white_space && v.mode == wordcraft_layout::ViewMode::Print && !editing_part;
+ }
+ 
+-/// Where a zoom that a command set (the zoom list, the status bar's slider) takes the view, from what it showed: the
+-/// line at its top stays there, and what was across its middle stays across it. The view's own rule for a new scale,
+-/// the middle of the view, scrolled a document shown from its top down as it was zoomed in. A wheel or pinch zoom is
+-/// the view's own, about the pointer.
++/// Where a zoom that a command set (the zoom list, the status bar's slider), or a column of comments that comes beside
++/// the page, takes the view, from what it showed: the line at its top stays there, and what was across its middle stays
++/// across it. The view's own rule for a new scale, the middle of the view, scrolled a document shown from its top down
++/// as it was zoomed in. A wheel or pinch zoom is the view's own, about the pointer.
+ fn top_kept(shown: &ShownPages) -> Option<GoTo> {
+     let top = pos2(shown.view.center().x, shown.view.min.y);
+     // Of pages side by side the first: the others may go to rows below it at the new size.
+@@ -856,9 +861,11 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
+     // pages took it.
+     let laid_before = app.session.layout();
+     let mut state = std::mem::take(&mut app.canvas.view);
+-    let zoom_shown = state.zoom;
++    let shown = (state.zoom, state.display, state.fit, state.page_gaps);
+     sync_view_state(app, &mut state);
+-    if state.zoom != zoom_shown && state.go_to.is_none() {
++    // The column of the first comment beside a page, or the last one's, lays the pages out anew where they are.
++    let relaid = state.display != shown.1 && (state.fit, state.page_gaps) == (shown.2, shown.3);
++    if (state.zoom != shown.0 || relaid) && state.go_to.is_none() {
+         state.go_to = top_kept(&app.canvas.shown);
+     }
+     let before = (state.zoom, state.fit);
+diff --git a/crates/ui-egui/src/canvas/tests/zoom.rs b/crates/ui-egui/src/canvas/tests/zoom.rs
+index bdf1074..c91770f 100644
+--- a/crates/ui-egui/src/canvas/tests/zoom.rs
++++ b/crates/ui-egui/src/canvas/tests/zoom.rs
+@@ -63,3 +63,22 @@ fn a_command_zoom_keeps_what_is_at_the_top() {
+         assert!(after.0 == before.0 && (after.1 - before.1).abs() < 1.0, "{percent} %: {before:?} then {after:?}");
+     }
+ }
++
++/// Page Width leaves room for the comments beside the page, and shows them there: they covered the page's margin and
++/// the ends of its lines. The first comment, which makes the page smaller, leaves what is at the view's top there.
++#[test]
++fn page_width_shows_the_comments_beside_the_page() {
++    let mut h = long_document(100);
++    run(&mut h, "view.pageWidth", json!({}));
++    let alone = h.state().canvas.shown.pages[0].rect;
++    run(&mut h, "select.text", json!({"text": "line"}));
++    let id = h.state_mut().run("review.newComment", json!({"text": "Beside"})).unwrap()["id"].as_u64().unwrap() as u32;
++    run(&mut h, "view.commentsPane", json!({"value": false}));
++    let shown = &h.state().canvas.shown;
++    let (page, view) = (shown.pages[0].rect, shown.view);
++    let card = h.state().canvas.balloon_rects.iter().find(|(i, _)| *i == id).map(|(_, r)| *r).expect("the comment has a card");
++    assert!(page.width() < alone.width(), "the page makes room: {alone:?} then {page:?}");
++    assert!(card.min.x >= page.max.x && card.max.x <= view.max.x, "the card is beside the page, in the view: {card:?}, {page:?}, {view:?}");
++    assert!(shown.pages.iter().all(|p| p.rect.min.x == page.min.x), "one page to a row");
++    assert_eq!(h.state().canvas.view.offset.1, 0.0, "the top of the document stays shown");
++}

@@ -1,6 +1,6 @@
 // Applying labels: to the files picked, one label and the values its fields
-// get on every one of them; and one a file carries, its values changed. As
-// the original, at most a hundred files at once.
+// get on every one of them; and one a file carries, its values changed. At most
+// a hundred files at once.
 import { useState } from "react";
 import type { DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
@@ -10,7 +10,7 @@ import { t } from "../i18n";
 import { Icon } from "../icons";
 import { useDrive } from "../state";
 import { LabelFields, type Filled } from "./LabelFields";
-import { changeOf, heldOf, labelsApi, lacks, putLabel, useLabels, withLabel, type Field, type FileLabel, type Label } from "./labelsApi";
+import { changeOf, heldOf, labelsApi, labelUsed, lacks, putLabel, useLabels, withLabel, type Field, type FileLabel, type Label } from "./labelsApi";
 import { LabelPicker } from "./LabelPicker";
 
 export const FILES_MOST = 100;
@@ -19,14 +19,17 @@ export const FILES_MOST = 100;
  * Puts a label on files, or changes its values on them: shown on each at once, and after the server has it as it says
  * it is — a person's name by their address —, or as it was where it was refused.
  */
-const putOn = (files: DriveFile[], label: Label, fields: Field[], filled: Filled, refused: () => void) => {
+export const putOn = async (files: DriveFile[], label: Label, fields: Field[], filled: Filled, refused: () => void) => {
   const change = { labelId: label.id, fieldModifications: fields.map((field) => changeOf(field, filled[field.id])) };
   const values = Object.fromEntries(fields.map((field) => [field.id, filled[field.id]]));
   const shown = ({ id, labelInfo }: DriveFile, on?: FileLabel) => {
     const labels = withLabel(labelInfo?.labels, label, values);
     return { id, labelInfo: { labels: on ? putLabel(labels, on) : labels } };
   };
-  return eachShown(files, (file) => shown(file), (file) => labelsApi.modify(file.id, [change]), { answered: ({ modifiedLabels }, file) => shown(file, modifiedLabels[0]), refused });
+  const outcome = await eachShown(files, (file) => shown(file), (file) => labelsApi.modify(file.id, [change]),
+    { answered: ({ modifiedLabels }, file) => shown(file, modifiedLabels[0]), refused });
+  if (outcome.done.some(({ item }) => !item.labelInfo?.labels.some((each) => each.id === label.id))) labelUsed(label.id);
+  return outcome;
 };
 
 /** The window that puts a label on the files picked; it closes as it is answered, and opens again with what was filled in where none of them took it. */
@@ -44,8 +47,6 @@ export function ApplyLabels({ files, first, had }: { files: DriveFile[]; /** One
       reopenDialog(<ApplyLabels files={files} first={label} had={filled} />);
       return fail(failed[0].error);
     }
-    // What a list finds by its labels only the server knows.
-    refresh();
     notify(told(t("labels.applied", { count: done.length }), failed));
   };
   return (
@@ -80,11 +81,12 @@ export function ApplyLabels({ files, first, had }: { files: DriveFile[]; /** One
                 {t("labels.another")}
               </button>
             </div>
-            {lacks(label, (field) => Boolean(filled[field.id]?.length)) && <LabelWarning words={t("labels.hasRequired")} />}
+            {/* What the label asks for, said as long as it is being filled in: what is still empty is marked on its box. */}
+            {lacks(label, () => false) && <LabelWarning words={t("labels.hasRequired")} />}
             <LabelFields label={label} filled={filled} onChange={setFilled} missing note={(field) => (filled[field.id]?.length ? t("labels.overwrites") : undefined)} />
           </>
         ) : (
-          <LabelPicker labels={labels?.filter((each) => each.appliedCapabilities.canApply) ?? []} onPick={setLabel} folds />
+          <LabelPicker labels={labels?.filter((each) => each.appliedCapabilities.canApply) ?? []} onPick={setLabel} stands="folds" />
         )}
       </div>
       {given.length > 0 && (
@@ -105,7 +107,7 @@ export function EditLabel({ file, label, on, had }: { file: DriveFile; label: La
   const save = async () => {
     closeDialog();
     const { failed } = await putOn([file], label, changed, filled, refresh);
-    if (!failed.length) return refresh();
+    if (!failed.length) return;
     reopenDialog(<EditLabel file={file} label={label} on={on} had={filled} />);
     fail(failed[0].error);
   };
@@ -127,7 +129,7 @@ export function EditLabel({ file, label, on, had }: { file: DriveFile; label: La
         </>
       }
     >
-      {label.properties.description && <p className="label-about">{label.properties.description}</p>}
+      {label.properties.description && <p className="label-about" data-own-words>{label.properties.description}</p>}
       {lacks(label, (field) => Boolean(filled[field.id]?.length)) && <LabelWarning words={t("labels.lacksRequired")} />}
       <LabelFields label={label} filled={filled} onChange={setFilled} />
     </Dialog>

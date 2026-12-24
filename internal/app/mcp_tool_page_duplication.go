@@ -44,13 +44,13 @@ func duplicateMCPPage(
 		return nil, notionMCPDuplicatePageOutput{}, mcpInvalid("page_id names the page to copy")
 	}
 	// A database of its own is copied as its page is, by the screen's Duplicate (mcp_moved_databases.go).
-	if own, _, err := mcpMoveTargetsAsPages(app, []string{pageID}, []string{input.PageID}, false); err != nil {
+	if own, _, err := mcpMoveTargetsAsPages(app, authority, []string{pageID}, []string{input.PageID}, false); err != nil {
 		return nil, notionMCPDuplicatePageOutput{}, err
 	} else {
 		pageID = own[0]
 	}
 	// A database's template is copied into its template list, as its menu's Duplicate does (mcp_template_targets.go).
-	if template, found, err := mcpTemplateNamed(app, pageID); err != nil {
+	if template, found, err := mcpTemplateNamed(app, authority, pageID); err != nil {
 		return nil, notionMCPDuplicatePageOutput{}, failedBecause(errMCPToolFailed, err)
 	} else if found {
 		// Sent again with its key, the call answers with the copy it made (mcp_tool_idempotency.go).
@@ -58,7 +58,7 @@ func duplicateMCPPage(
 		copyID := mcpKeyedPageID(seed, keyed, "template-copy:"+template.ID)
 		copied := notionMCPDuplicatePageOutput{PageID: copyID, PageURL: mcpPageAddress(app, authority, copyID)}
 		if keyed {
-			_, made, err := mcpTemplateNamed(app, copyID)
+			_, made, err := mcpTemplateNamed(app, authority, copyID)
 			if err != nil {
 				return nil, notionMCPDuplicatePageOutput{}, failedBecause(errMCPToolFailed, err)
 			}

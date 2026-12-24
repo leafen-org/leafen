@@ -1,0 +1,15 @@
+/* What an empty box says of itself ("Find by name or email") is longer in some
+   languages than the box: it ends in "…" there, as a name too long for its
+   place does, and isn't cut through a letter. */
+input:placeholder-shown,
+input::placeholder {
+  text-overflow: ellipsis;
+}
+/* Korean, Japanese and Chinese break between any two letters, so a button with
+   less room than its words was squeezed to one letter a line: its words break
+   between words, and only where one is longer than the button within it. */
+button,
+[role="columnheader"] {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

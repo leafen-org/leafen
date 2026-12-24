@@ -79,18 +79,25 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 	if len(rows) == 0 {
 		return nil
 	}
+	// What became of a mail is written though the server is stopping.
+	settling := context.WithoutCancel(ctx)
 	// Every row here is pending, and its row says the mail failed where an earlier try did.
 	settle := func(row storedWorkspaceInvitationEmail, status, code string, attempts int, next int64) error {
 		_, err := app.DB().NewQuery(`
 			UPDATE {{leafen_workspace_invitations}} SET [[mail_status]] = {:status}, [[mail_error]] = {:code},
 				[[mail_attempts]] = {:attempts}, [[mail_next_at]] = {:next}, [[updated_at]] = {:now}
 			WHERE [[id]] = {:id}
-		`).WithContext(ctx).Bind(dbx.Params{
+		`).WithContext(settling).Bind(dbx.Params{
 			"status": status, "code": code, "attempts": attempts, "next": next, "now": now.UnixMilli(), "id": row.ID,
 		}).Execute()
 		if err == nil && invitationMailFailed(status, code) != invitationMailFailed("pending", row.MailError) {
 			noteWorkspaceInvitationsChangedAfterCommit(app, row.WorkspaceID)
 		}
+		return err
+	}
+	ending := func(row storedWorkspaceInvitationEmail) error {
+		_, err := app.DB().NewQuery(`UPDATE {{leafen_workspace_invitations}} SET [[mail_error]] = {:ending} WHERE [[id]] = {:id}`).
+			WithContext(ctx).Bind(dbx.Params{"ending": delivery.MailEnding, "id": row.ID}).Execute()
 		return err
 	}
 	retry := func(row storedWorkspaceInvitationEmail, code string) error {
@@ -113,6 +120,11 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 	for _, row := range rows {
 		if err := ctx.Err(); err != nil {
 			return errors.Join(append(turnErrors, err)...)
+		}
+		// The server went down as its mail's end was sent (sendQueuedSMTP).
+		if row.MailError == delivery.MailEnding {
+			turnErrors = append(turnErrors, settle(row, "failed", delivery.MailUncertain, row.Attempts+1, now.UnixMilli()))
+			continue
 		}
 		if !configured {
 			turnErrors = append(turnErrors, settle(row, "skipped", "email_unavailable", row.Attempts, 0))
@@ -138,15 +150,17 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 			turnErrors = append(turnErrors, err)
 			continue
 		}
-		outcome, sendErr := sendConfiguredSMTP(settings, password, row.Email, message)
+		outcome, sendErr := sendQueuedSMTP(ctx, settings, password, row.Email, message, func() error { return ending(row) })
 		switch outcome {
+		case smtpDeliveryStopped:
+			turnErrors = append(turnErrors, sendErr)
 		case smtpDeliveryAccepted:
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-invitation.send", now.Add(emailSettleHold),
 				func() error { return settle(row, "sent", "", row.Attempts+1, now.UnixMilli()) }))
 		case smtpDeliveryUncertain:
 			logNotificationEmailFailure(app, "workspace-invite-delivery-uncertain", sendErr)
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-invitation.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, now.UnixMilli()) }))
+				func() error { return settle(row, "failed", delivery.MailUncertain, row.Attempts+1, now.UnixMilli()) }))
 		default:
 			logNotificationEmailFailure(app, "workspace-invite-delivery-failed", sendErr)
 			turnErrors = append(turnErrors, retry(row, "delivery_failed"))

@@ -4,8 +4,9 @@
 // they open the conversation again.
 import { useRef } from "react";
 
-import { act } from "./act";
+import { act, acted } from "./act";
 import { callMethod } from "./api";
+import { broadcast } from "./liveBus";
 import type { Counts } from "./raw";
 
 type Put = (how: (now: Counts) => Counts) => void;
@@ -54,6 +55,7 @@ export function useReading(o: {
     /** A thread's newest reply, seen. */
     seenThread: (channel: string, thread: string, ts: string) => {
       const key = `${channel}|${thread}`;
+      broadcast({ type: "thread_seen", channel, thread_ts: thread, ts });
       if (Number(ts) <= Number(marked.current.get(key) ?? 0)) return;
       marked.current.set(key, ts);
       void callMethod("subscriptions.thread.mark", { channel, thread_ts: thread, ts }).then((answer) => {
@@ -67,12 +69,18 @@ export function useReading(o: {
       o.setRead(channel, latest);
       void act("conversations.mark", { channel, ts: latest, forward: "true" });
     },
-    /** ⇧Esc: every conversation read to its end. */
+    /** ⇧Esc: every conversation read to its end, and all that called on the reader; what takes it back. */
     all: () => {
-      o.setUnread(() => ({}));
-      o.setMentioned(() => ({}));
+      let before: [Counts, Counts] = [{}, {}];
+      o.setUnread((now) => ((before = [now, before[1]]), {}));
+      o.setMentioned((now) => ((before = [before[0], now]), {}));
       o.setRead("");
-      void act("conversations.markAll");
+      const went = acted("conversations.markAll");
+      return () => {
+        o.setUnread(() => before[0]);
+        o.setMentioned(() => before[1]);
+        void went.then((answer) => answer.ok && act("conversations.markAll", { undo: answer.undo ?? "" }));
+      };
     },
   };
 }

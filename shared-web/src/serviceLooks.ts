@@ -5,8 +5,7 @@ import { keptFirstNames } from "./keptFirst";
 
 /**
  * The drive's and the office's: the look the person chose for the drive
- * (driveLook.ts), in the original's colors; Leafen's own set is for a browser
- * that asks for it.
+ * (driveLook.ts), in the drive's colors; Leafen's own set is for a browser that asks for it.
  */
 export const DRIVE_LOOK = {
   kept: keptFirstNames.driveLook,

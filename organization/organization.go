@@ -117,6 +117,8 @@ func policies(policy *leafen.OrganizationPolicy) {
 	// an organization a password and 2-step verification rather than a
 	// registered device.
 	policy.SSOSignIn = authorizeSSOSignIn
+	policy.SSOHeld = ssoHeldAccounts
+	policy.SAMLLoginAgain = samlLoginAgain
 	policy.DeviceSignIn = deviceSignInAllowed
 	policy.PasswordTwoStep = passwordTwoStepAsked
 	// An SSO connection manages the accounts on its verified domains: its

@@ -7,13 +7,13 @@ import { personNow } from "../asPerson";
 import type { Sent } from "./dropped";
 import { namesListedIn } from "./shown";
 import { freeNames, itemsNamed, replaceable } from "./uploadOptions";
-import { dropLine, fileLine, folderUpload, keepUploadsOf, queueUpload, type FolderGoing } from "./uploads";
+import { dropLine, fileLine, folderUpload, keepUploadsOf, nameLine, queueUpload, type FolderGoing } from "./uploads";
 
 type Going = {
   refresh: () => void;
   fail: (error: unknown) => void;
-  /** Asks what to do with the names met: the one file or folder, or undefined for several. */
-  ask: (one: { name: string; folder: boolean } | undefined, go: (replace: boolean) => void) => void;
+  /** Asks what to do with the names met: the one file or folder, or undefined for several; answered null, they don't go. */
+  ask: (one: { name: string; folder: boolean } | undefined, answer: (replace: boolean | null) => void) => void;
 };
 
 /** Puts files in line to go into a folder, asking about the names that are there already. */
@@ -30,9 +30,10 @@ export function uploadInto(sent: Sent, parent: string, going: Going): void {
   };
   for (const one of sent.files) if (one.path.includes("/")) top(one.path).files.push(one);
   for (const path of sent.folders) top(path).folders.push(path);
-  // Each has its line as it is dropped, but for a name the list shows there already, the name as the drive keeps it (shownFileName): that one is asked about first.
-  const listed = namesListedIn(parent);
-  const fileLines = new Map(alone.filter((file) => !listed.has(shownFileName(file.name))).map((file) => [file, fileLine(file.name, file.size, person, parent)]));
+  // Each has its line as it is chosen or dropped. One dropped whose name the list shows there already, the name as the drive
+  // keeps it (shownFileName), is asked about first; one chosen in the browser's window waits on its line for the answer.
+  const listed = sent.picked ? new Set<string>() : namesListedIn(parent);
+  const fileLines = new Map(alone.filter((file) => !listed.has(shownFileName(file.name))).map((file) => [file, fileLine(file, person, parent)]));
   const folderLines = new Map([...tops.keys()].filter((name) => !listed.has(shownFileName(name))).map((name) => [name, folderUpload(name, person, parent)]));
   const inside = (name: string) => tops.get(name) ?? { files: [], folders: [] };
   void (async () => {
@@ -46,12 +47,14 @@ export function uploadInto(sent: Sent, parent: string, going: Going): void {
     const folders = [...tops.keys()].filter((name) => !folderLines.get(name)?.signal.aborted);
     const metFiles = files.filter((file) => there.has(file.name));
     const metFolders = folders.filter((name) => there.has(name));
-    for (const line of [...metFiles.map((file) => fileLines.get(file)), ...metFolders.map((name) => folderLines.get(name))]) if (line) dropLine(line);
+    const metLines = [...metFiles.map((file) => fileLines.get(file)), ...metFolders.map((name) => folderLines.get(name))].filter((line) => line !== undefined);
+    if (!sent.picked) metLines.forEach(dropLine);
     for (const file of files) if (!there.has(file.name)) queueUpload({ person, file, parent }, going.refresh, undefined, fileLines.get(file));
     for (const name of folders) if (!there.has(name)) void uploadTree(inside(name), parent, name, null, going, folderLines.get(name) ?? folderUpload(name, person, parent));
     const met = [...metFiles.map((file) => file.name), ...metFolders];
     if (!met.length) return;
     going.ask(met.length === 1 ? { name: met[0], folder: metFolders.length === 1 } : undefined, (replace) => {
+      if (replace === null) return metLines.forEach(dropLine);
       void (async () => {
         // What can't take the other's place — a folder's name a file has, a
         // file one may not change — is kept beside it.
@@ -64,13 +67,18 @@ export function uploadInto(sent: Sent, parent: string, going: Going): void {
         if (person !== personNow()) return;
         for (const file of metFiles) {
           const item = takes(file.name, false);
-          queueUpload(item ? { person, file, replacing: item.id } : { person, file, parent, name: fileNames.get(file.name) }, going.refresh);
+          const line = sent.picked ? fileLines.get(file) : undefined;
+          const name = fileNames.get(file.name);
+          if (line && name) nameLine(line, name);
+          queueUpload(item ? { person, file, replacing: item.id } : { person, file, parent, name }, going.refresh, undefined, line);
         }
         for (const name of metFolders) {
           const named = folderNames.get(name) ?? name;
-          void uploadTree(inside(name), parent, named, takes(name, true), going, folderUpload(named, person, parent));
+          const line = sent.picked ? folderLines.get(name) : undefined;
+          if (line) nameLine(line, named);
+          void uploadTree(inside(name), parent, named, takes(name, true), going, line ?? folderUpload(named, person, parent));
         }
-      })().catch(going.fail);
+      })().catch((error: unknown) => (metLines.forEach(dropLine), going.fail(error)));
     });
   })().catch(going.fail);
 }

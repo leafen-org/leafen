@@ -2,14 +2,14 @@
   "unknown": "Onbekende gebruiker",
   "notionUser": "Notion-gebruiker {{identifier}}",
   "you": "Jij",
-  "youSuffix": "Jij",
+  "youSuffix": "jij",
   "roles": {
     "owner": "eigenaar",
-    "admin": "Beheerder",
-    "security_admin": "Beveiligingsbeheerder",
-    "billing_admin": "Factureringsbeheerder",
-    "member": "Lid",
-    "guest": "Gast"
+    "admin": "beheerder",
+    "security_admin": "beveiligingsbeheerder",
+    "billing_admin": "factuurbeheerder",
+    "member": "lid",
+    "guest": "gast"
   },
   "statuses": {
     "deactivated": "Gedeactiveerd"
@@ -34,7 +34,7 @@
     "leaf": "Blad",
     "palm": "Palmboom",
     "plant": "Kamerplant",
-    "acorn": "Eikel",
+    "acorn": "Eikeltje",
     "clover": "Klaver",
     "coffee": "Koffie",
     "icecream": "IJs",

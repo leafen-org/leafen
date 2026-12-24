@@ -1,5 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
+import { fetchAheadInTurn } from "@/lib/startSettled";
+import { AppHostScreen } from "@/components/apps/appHostScreen";
 import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TopBar } from "@/components/page/TopBar";
@@ -23,6 +25,7 @@ import { workspaceAppOf } from "@/components/apps/workspaceApp";
 import { resolveAuthenticatedProductRoute } from "./authenticatedProductRouteModel";
 import { PageNoAccess, PageNotFound, PageProblemPending } from "./PageNoAccess";
 import { useLeavingPage } from "./useLeavingPage";
+import { rowPageTakenAway } from "@/lib/keptRowPage";
 import { databaseAloneOn } from "@/lib/pagesOutsideList";
 import { workspaceHomeHref } from "@/lib/workspaceHomeAddress";
 import { PAGES_PLACES, rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
@@ -30,7 +33,7 @@ import { useServerNewerHint } from "./ServerNewerHint";
 
 // The screens a link opens at their top (not pages, which keep their own place).
 const SCREENS_FROM_TOP: ReadonlySet<string> = new Set(["apps", "app", "developers", "myTasks"]);
-const AppHost = lazyScreen(() => import("@/components/apps/AppHost"));
+fetchAheadInTurn(() => AppHostScreen.preload());
 const PersonAppsPage = lazyScreen(() => import("@/components/apps/PersonAppsPage"));
 const DeveloperToolsPage = lazyScreen(() => import("@/components/developers/DeveloperToolsPage"));
 const MyTasksPage = lazyScreen(() => import("@/components/myTasks/MyTasksPage"));
@@ -105,7 +108,7 @@ function PageProblem({ pageId, placeWord, account, onAddAccount, onRequestAccess
   }, [known, onKnown, pageId, toPlace, workspaceName]);
   // Its outline, not an empty page beside a list that holds nothing.
   if (!known || toPlace) return <PageProblemPending />;
-  if (!workspaceName) return <PageNotFound account={account} onAddAccount={onAddAccount} />;
+  if (!workspaceName) return <PageNotFound account={account} deleted={listCurrent || rowPageTakenAway(pageId)} onAddAccount={onAddAccount} />;
   return <PageNoAccess pageId={pageId} workspaceName={workspaceName} app={workspaceAppOf(workspace)} account={account} onAddAccount={onAddAccount}
     onRequest={onRequestAccess} onCheckAccess={onReadList ? checkAccess : undefined} />;
 }
@@ -291,7 +294,7 @@ export function AuthenticatedProductRoute({
     content = appPlatform === null ? <RouteFallback />
       : appPlatformMissing ? <AppsMissingPage missing={appPlatformMissing} /> : <RouteProblem kind="not-found" />;
   }
-  else if (route.kind === "app") content = <AppHost slug={route.slug} subpath={route.subpath} />;
+  else if (route.kind === "app") content = <AppHostScreen slug={route.slug} subpath={route.subpath} />;
   else if (route.kind === "apps") content = <PersonAppsPage />;
   else if (route.kind === "developers") content = <DeveloperToolsPage tab={route.tab} connectionId={route.connectionId} />;
   else if (route.kind === "myTasks") content = <MyTasksPage />;

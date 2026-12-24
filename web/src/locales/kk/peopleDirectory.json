@@ -12,7 +12,7 @@
     "guest": "Қонақ"
   },
   "statuses": {
-    "deactivated": "Өшірілген"
+    "deactivated": "Белсенді емес"
   },
   "avatarIcons": {
     "cat": "Мысық",
@@ -83,7 +83,7 @@
     "pencil": "Қарындаш",
     "lotus": "Лотос",
     "palette": "Палитра",
-    "alien": "Ғарыштық",
+    "alien": "Бөгде ғаламшарлық",
     "heart": "Жүрек",
     "shrimp": "Асшаян",
     "crown": "Тәж",

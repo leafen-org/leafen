@@ -19,21 +19,25 @@ import (
 // here, once, as the decoded path it names, and told apart as the path
 // asked about itself or one directly in it.
 
-type webdavMultistatus struct {
-	Responses []struct {
-		Href     string `xml:"href"`
-		Status   string `xml:"status"`
-		Propstat []struct {
-			Status string `xml:"status"`
-			Prop   struct {
-				ResourceType struct {
-					Collection *struct{} `xml:"collection"`
-				} `xml:"resourcetype"`
-				ContentLength string `xml:"getcontentlength"`
-				LastModified  string `xml:"getlastmodified"`
-			} `xml:"prop"`
-		} `xml:"propstat"`
-	} `xml:"response"`
+// A listing is read a response at a time (webdavListingResponses): what is
+// kept of each is the path's name, kind, size and time, so a folder of a
+// hundred thousand contents lists in a few megabytes, however the server
+// writes its answer.
+
+// webdavResponse is one path's answer in a listing.
+type webdavResponse struct {
+	Href     string `xml:"href"`
+	Status   string `xml:"status"`
+	Propstat []struct {
+		Status string `xml:"status"`
+		Prop   struct {
+			ResourceType struct {
+				Collection *struct{} `xml:"collection"`
+			} `xml:"resourcetype"`
+			ContentLength string `xml:"getcontentlength"`
+			LastModified  string `xml:"getlastmodified"`
+		} `xml:"prop"`
+	} `xml:"propstat"`
 }
 
 const webdavPropfindBody = `<?xml version="1.0" encoding="utf-8"?>
@@ -44,6 +48,9 @@ const webdavPropfindBody = `<?xml version="1.0" encoding="utf-8"?>
 type webdavListed struct {
 	entry       scheduledBackupStoreEntry
 	self, child bool
+	// refused is why the server didn't say of it, where it answered so for
+	// the path asked about itself: with that it isn't known to be gone.
+	refused error
 }
 
 // propfind lists a path (depth 0) or a folder and its entries (depth 1).
@@ -83,22 +90,18 @@ func (store *webdavBackupStore) propfind(relative, depth string, collection bool
 	if response.Request != nil && response.Request.URL != nil {
 		asked = response.Request.URL
 	}
-	status := webdavMultistatus{}
-	input := &webdavListingInput{reader: backupPlaceFile{ReadCloser: response.Body, remote: true}, left: webdavBackupListLimit}
-	if err := xml.NewDecoder(input).Decode(&status); err != nil {
-		if input.over {
-			return nil, fmt.Errorf("%w: %s", errBackupPlaceListTooLong, relative)
-		}
-		return nil, err
-	}
 	self := webdavCleanPath(asked.Path)
 	listed := []webdavListed{}
-	for _, item := range status.Responses {
+	input := &webdavListingInput{reader: backupPlaceFile{ReadCloser: response.Body, remote: true}}
+	err = webdavListingResponses(input, func(item *webdavResponse) {
 		at, ok := webdavHrefPath(asked, item.Href)
 		// A path answered as a whole with a status of its own other than
 		// success (404 and the like) isn't there to list.
-		if !ok || (strings.TrimSpace(item.Status) != "" && !webdavStatusOK(item.Status)) {
-			continue
+		if status := strings.TrimSpace(item.Status); !ok || (status != "" && !webdavStatusOK(status)) {
+			if ok && at == self && webdavStatusRefused(status) {
+				listed = append(listed, webdavListed{self: true, refused: fmt.Errorf("the WebDAV server answered %q for it", status)})
+			}
+			return
 		}
 		entry := scheduledBackupStoreEntry{Name: path.Base(at)}
 		for _, propstat := range item.Propstat {
@@ -116,26 +119,74 @@ func (store *webdavBackupStore) propfind(relative, depth string, collection bool
 			}
 		}
 		listed = append(listed, webdavListed{entry: entry, self: at == self, child: at != self && path.Dir(at) == self})
+	})
+	if input.over {
+		return nil, fmt.Errorf("%w: %s", errBackupPlaceListTooLong, relative)
+	}
+	if err != nil {
+		return nil, err
 	}
 	return listed, nil
 }
 
+// webdavListingResponses reads a listing's responses in turn, each one handed
+// to each as it is read: those directly in its outer element, whatever that
+// is named. One with no element at all fails as io.EOF.
+func webdavListingResponses(input *webdavListingInput, each func(*webdavResponse)) error {
+	decoder := xml.NewDecoder(input)
+	depth := 0
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return err
+		}
+		switch token := token.(type) {
+		case xml.StartElement:
+			if depth == 1 && token.Name.Local == "response" {
+				item := &webdavResponse{}
+				if err := decoder.DecodeElement(item, &token); err != nil {
+					return err
+				}
+				each(item)
+				input.answered()
+				continue
+			}
+			depth++
+		case xml.EndElement:
+			// The listing ends with its outer element; what may follow isn't read.
+			if depth--; depth == 0 {
+				return nil
+			}
+		}
+	}
+}
+
 // errBackupPlaceListTooLong is a folder whose listing runs past what is read
-// of one (webdavBackupListLimit): what it holds can't be told, nor anything in
-// it found by listing, until fewer are there. Apart from a listing that fails
-// for another reason, so the one that filled the folder can empty it.
+// of one (webdavBackupListMost), or names one path at more length than any
+// does (webdavBackupResponseMost): what it holds can't be told, nor anything
+// in it found by listing, until fewer are there. Apart from a listing that
+// fails for another reason, so the one that filled the folder can empty it.
 var errBackupPlaceListTooLong = errors.New("the place lists more in a folder than is read of a listing")
 
-// webdavListingInput is a listing as it is read, up to left bytes; over once
-// a byte past them comes.
+// webdavListingInput is a listing as it is read: no more than
+// webdavBackupListMost in all, nor webdavBackupResponseMost since the last
+// response was read; over once a byte past either comes.
 type webdavListingInput struct {
 	reader io.Reader
-	left   int64
-	over   bool
+	read   int64
+	// since is what was read when the last response was.
+	since int64
+	over  bool
+}
+
+// answered marks a response read.
+func (input *webdavListingInput) answered() {
+	input.since = input.read
 }
 
 func (input *webdavListingInput) Read(buffer []byte) (int, error) {
-	if input.left <= 0 {
+	left := min(webdavBackupListMost-input.read, webdavBackupResponseMost-(input.read-input.since))
+	if left <= 0 {
 		// One more byte says whether the listing ended where it may.
 		count, err := input.reader.Read(make([]byte, 1))
 		if count > 0 {
@@ -144,11 +195,11 @@ func (input *webdavListingInput) Read(buffer []byte) (int, error) {
 		}
 		return 0, err
 	}
-	if int64(len(buffer)) > input.left {
-		buffer = buffer[:input.left]
+	if int64(len(buffer)) > left {
+		buffer = buffer[:left]
 	}
 	count, err := input.reader.Read(buffer)
-	input.left -= int64(count)
+	input.read += int64(count)
 	return count, err
 }
 
@@ -183,4 +234,19 @@ func webdavCleanPath(value string) string {
 func webdavStatusOK(line string) bool {
 	fields := strings.Fields(line)
 	return len(fields) >= 2 && fields[1] == "200"
+}
+
+// webdavStatusRefused reads one as a path the server wouldn't or couldn't say
+// of, rather than one that isn't there.
+func webdavStatusRefused(line string) bool {
+	fields := strings.Fields(line)
+	if len(fields) < 2 {
+		return false
+	}
+	switch code, _ := strconv.Atoi(fields[1]); code {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusLocked, http.StatusTooManyRequests:
+		return true
+	default:
+		return code >= http.StatusInternalServerError
+	}
 }

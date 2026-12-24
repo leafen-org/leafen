@@ -1,8 +1,8 @@
-// "변경 사항을 저장할까요?", as Slack's 환경설정 asks when one leaves 모양 or
-// closes the window with a theme looked at and not saved: over the window,
-// dimmed, a band at its foot — 변경 취소 draws the theme before again and
-// stays, 계속 편집 goes back to looking, 변경사항 저장 keeps it and goes on
-// where one was going. 계속 편집 has the focus, as Slack's.
+// "변경 사항을 저장할까요?", asked when one leaves 모양 or closes the window
+// with a theme looked at and not saved: over the window, dimmed, a band at its
+// foot — 변경 취소 draws the theme before again and stays, 계속 편집 goes back
+// to looking, 변경사항 저장 keeps it and goes on where one was going. 계속 편집
+// has the focus.
 import type { Words } from "./words";
 
 export function ThemeSaveBand({ t, onDiscard, onKeepEditing, onSave }: { t: Words; onDiscard: () => void; onKeepEditing: () => void; onSave: () => void }) {

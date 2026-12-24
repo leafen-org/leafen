@@ -2,6 +2,8 @@ export const OUTBOX_INDEXED_DB_SCHEMA_VERSION = 1;
 export const OUTBOX_ENTRY_STORE = "entries";
 export const OUTBOX_META_STORE = "meta";
 export const OUTBOX_META_SEQUENCE_KEY = "seq";
+/** When what the person let go of was taken off (ms). */
+export const OUTBOX_META_LET_GO_KEY = "let-go";
 export const OUTBOX_BY_SEQUENCE_INDEX = "by-seq";
 export const OUTBOX_BY_TAB_SEQUENCE_INDEX = "by-tab-seq";
 export const OUTBOX_BY_ENTRY_KEY_SEQUENCE_INDEX = "by-entry-key-seq";

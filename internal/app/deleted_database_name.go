@@ -17,20 +17,18 @@ import (
 // (database_source_titles.go); one whose sources are all gone by the name it
 // left with.
 
-// deletedDatabaseNames reads the names of the deleted databases listed by
-// their blocks' IDs, as the screen names them.
-func deletedDatabaseNames(app core.App, blockIDs []string) (map[string]databaseContainerName, error) {
-	return deletedDatabaseNamesBy(app, blockIDs, databaseNamingShown)
-}
-
-// deletedDatabaseAPINames reads them as their API names them, by their own
-// sources alone.
+// deletedDatabaseAPINames reads the names of the deleted databases listed by
+// their blocks' IDs as their API names them, by their own sources alone; the
+// screen names them to each reader (deletedDatabaseNamesFor).
 func deletedDatabaseAPINames(app core.App, blockIDs []string) (map[string]databaseContainerName, error) {
-	return deletedDatabaseNamesBy(app, blockIDs, databaseNamingAPI)
+	return deletedDatabaseNamesBy(app, blockIDs, databaseNamingAPI, nil)
 }
 
-// deletedDatabaseNamesBy reads them where naming names them.
-func deletedDatabaseNamesBy(app core.App, blockIDs []string, naming databaseNaming) (map[string]databaseContainerName, error) {
+// deletedDatabaseNamesBy reads them where naming names them, for a reader
+// some of the sources they link are closed to (database_names_for_reader.go).
+func deletedDatabaseNamesBy(
+	app core.App, blockIDs []string, naming databaseNaming, closer func() searchMentionCloser,
+) (map[string]databaseContainerName, error) {
 	names := map[string]databaseContainerName{}
 	encoded, err := json.Marshal(blockIDs)
 	if len(blockIDs) == 0 || err != nil {
@@ -53,7 +51,7 @@ func deletedDatabaseNamesBy(app core.App, blockIDs []string, naming databaseNami
 		sources := make([]databaseNameSource, 0, len(own))
 		// A linked database's own name stands (deleted.Title); one of its own
 		// lists those it showed from others beside its own.
-		linked := []string{}
+		linked, from := []string{}, databaseLinkedMemberDatabases([]byte(deleted.Content))
 		if len(own) > 0 {
 			linked = databaseLinkedMemberIDs([]byte(deleted.Content))
 		}
@@ -75,6 +73,7 @@ func deletedDatabaseNamesBy(app core.App, blockIDs []string, naming databaseNami
 			sources = append(sources, databaseNameSource{
 				databaseNameRead: databaseNameRead{Title: source.Title, Spans: decodeStoredTextSpans(source.Spans), Linked: isLinked},
 				Gone:             !isLinked && !slices.Contains(live, id),
+				Closed:           isLinked && naming == databaseNamingShown && !linkedSourceNamed(closer, from[id]),
 			})
 		}
 		name := databaseNameFrom(false, "", databaseContainerKindSource, []byte(deleted.Content), sources, naming)

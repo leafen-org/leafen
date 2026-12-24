@@ -1,0 +1,10 @@
+/* The thread pane's box to reply in stands in its list right after the last reply, scrolled with
+   it: 12 under the reply, 16 in from the pane's sides, 24 over the list's foot (the typing line in
+   that room). */
+.m-thread-body:has(> .m-composer, > .m-archived-bar) {
+  padding-block-end: 0;
+}
+.m-thread-body > :is(.m-composer, .m-archived-bar) {
+  margin-block: 12px 24px;
+  margin-inline: 16px;
+}

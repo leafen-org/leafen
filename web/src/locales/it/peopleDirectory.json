@@ -2,14 +2,14 @@
   "unknown": "Utente sconosciuto",
   "notionUser": "Utente Notion {{identifier}}",
   "you": "Tu",
-  "youSuffix": "Tu",
+  "youSuffix": "tu",
   "roles": {
-    "owner": "proprietario",
-    "admin": "amministratore",
-    "security_admin": "amministratore della sicurezza",
-    "billing_admin": "Amministratore della fatturazione",
-    "member": "membro",
-    "guest": "ospite"
+    "owner": "Proprietario",
+    "admin": "Amministratore",
+    "security_admin": "Amministratore sicurezza",
+    "billing_admin": "Amministratore fatturazione",
+    "member": "Membro",
+    "guest": "Ospite"
   },
   "statuses": {
     "deactivated": "Disattivato"
@@ -77,7 +77,7 @@
     "key": "Chiave",
     "ghost": "Fantasma",
     "anchor": "Ancora",
-    "camera": "Videocamera",
+    "camera": "Fotocamera",
     "glasses": "Occhiali",
     "book": "Libro",
     "pencil": "Matita",

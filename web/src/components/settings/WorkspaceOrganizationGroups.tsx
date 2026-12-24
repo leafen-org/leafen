@@ -151,12 +151,12 @@ function GroupCreateDialog({ disabled, onCreate, onClose }: {
           <input ref={nameRef} value={name} autoComplete="off" placeholder={t("placeholderGroupExamples")}
             aria-invalid={error ? true : undefined} onChange={(event) => setName(event.target.value)} />
         </label>
+        {error ? <p className={dialogs.error} role="alert" data-error>{error}</p> : null}
         <div className={dialogs.dialogActions}>
           <button type="button" className={dialogs.cancel} onClick={onClose}>{t("common:actions.cancel")}</button>
           <button type="submit" className={dialogs.primary} disabled={disabled || creating || !name.trim()}
             aria-busy={creating || undefined}>{t("addGroup")}</button>
         </div>
-        {error ? <p className={dialogs.error} role="alert" data-error>{error}</p> : null}
       </form>
     </SettingsFormDialog>
   );

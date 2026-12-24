@@ -1,11 +1,11 @@
 {
   "couldntCopyLink": "লিঙ্ক কপি করা যায়নি",
-  "skipToMain": "মূল বিষয়বস্তুতে যান",
-  "navigationComplete": "{{destination}} এ নেভিগেট করা হয়েছে",
+  "skipToMain": "মূল কনটেন্টে যান",
+  "navigationComplete": "{{destination}} খোলা হয়েছে",
   "route": {
     "trash": "ট্র্যাশ",
     "settings": "সেটিংস",
-    "apps": "পেজ প্লাগইন",
+    "apps": "পৃষ্ঠার প্লাগইন",
     "people": "ব্যক্তি",
     "noAccess": "আপনার অ্যাক্সেস নেই এমন পৃষ্ঠা",
     "notFound": "পাওয়া যায়নি এমন পৃষ্ঠা"

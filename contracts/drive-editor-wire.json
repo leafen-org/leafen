@@ -52,10 +52,10 @@
     {
       "goName": "editorUntouchedWire",
       "tsName": "EditorUntouched",
-      "about": "A file made new left as it was made as its editor's page goes: the\nversion it was made at, and the tickets the page opened it with.",
+      "about": "A file made new left as it was made as its editor's page goes: the\nversion it was made at, and the name the page opened it by (editor.open's\npage).",
       "fields": [
         { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
-        { "goName": "Openings", "jsonName": "openings", "goType": "[]string", "tsType": "string[]" }
+        { "goName": "Page", "jsonName": "page", "goType": "string", "tsType": "string" }
       ]
     }
   ]

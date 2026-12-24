@@ -1,6 +1,6 @@
 import { type CSSProperties, type Key, type RefObject, startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { defaultRangeExtractor, type Range, useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, measureElement, type Range, useVirtualizer, useWindowVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { afterNextPaint } from "./afterPress";
 
 // A list drawn a part at a time (`progressive`) no longer than this draws
@@ -18,6 +18,10 @@ function linesInView(list: HTMLElement | null, count: number) {
   for (let at = box?.top ?? 0; lines < count && at < window.innerHeight; lines += 1) at += LEAST_LINE;
   return lines;
 }
+
+// Lines drawn above and below those in view.
+const OVERSCAN = 8;
+const NONE_KNOWN: ReadonlyMap<number, number> = new Map();
 
 /** Marks a page whose scrolling is held still for a while — under a panel
  * that hangs beside it, its `overflow-y` hidden — and still scrolls what it
@@ -54,6 +58,15 @@ export function windowedLines(root: Element | null): readonly string[] | undefin
   return list ? heldLines.get(list)?.() : undefined;
 }
 
+// Safari's engine, every browser's on an iPhone too.
+const webkit = typeof navigator !== "undefined" && /AppleWebKit/u.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Android/u.test(navigator.userAgent);
+
+/** A drawn line's height as it is laid out, its fraction of a pixel with it: rounded, eight lines of 228.9px stood a
+ * pixel off the gap that takes their place, and the page moved by it as they went. */
+function lineHeight<T extends Element>(line: T, entry: ResizeObserverEntry | undefined, list: Virtualizer<HTMLElement, T> | Virtualizer<Window, T>) {
+  return entry?.borderBoxSize?.[0]?.blockSize ?? measureElement(line, entry, list as Virtualizer<HTMLElement, T>);
+}
+
 export type WindowedRowEntry = { kind: "row"; index: number; key: Key } | { kind: "gap"; size: number; key: string };
 
 export type WindowedRows = {
@@ -64,8 +77,8 @@ export type WindowedRows = {
   /** Measures a drawn row as it draws, when the list is windowed; the row
    * carries its index as `data-index`. */
   measure?: (element: HTMLElement | null) => void;
-  /** Brings a row into the drawn range and into view. */
-  reveal(index: number): void;
+  /** Brings a row into the drawn range and into view, or to the view's middle. */
+  reveal(index: number, align?: "auto" | "center"): void;
 };
 
 /** Has a list stand `height` high at least, or lets go of it: once what it
@@ -147,6 +160,9 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
     }
   }
   const windowed = large && scroller !== undefined;
+  // How high its lines stand, by what the list guesses for one of the kind.
+  const [known, setKnown] = useState(NONE_KNOWN);
+  const learned = useRef(false);
   // How many lines a list drawn whole has drawn: -1 until it has lines and
   // its first frame's are found, null once all are.
   const [drawn, setDrawn] = useState<number | null>(progressive > 0 && (count === 0 || count > PROGRESSIVE_LEAST) ? -1 : null);
@@ -188,6 +204,15 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
     const list = listRef.current;
     if (list) holdHeight(list, held.current === null ? list.offsetHeight : held.current);
   });
+  // The list keeps its own lines still as those above them are measured. WebKit, holding the page by a line in view as
+  // well, does so for the layout it makes halfway through a draw (above), and moved the page by hundreds of pixels; it
+  // holds it by what is around the list instead, which still keeps its place as what stands above it grows.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!webkit || !windowed || !list) return undefined;
+    list.style.overflowAnchor = "none";
+    return () => { list.style.overflowAnchor = ""; };
+  }, [listRef, windowed]);
   // Found once the list is long, when what scrolls the page overflows.
   useLayoutEffect(() => {
     if (large && listRef.current) setScroller(scrollingAncestor(listRef.current));
@@ -217,8 +242,12 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
     for (const index of [...pinned, ...pinFor?.(range.startIndex) ?? []]) if (index >= 0 && index < range.count) indexes.add(index);
     return [...indexes].sort((left, right) => left - right);
   };
-  const sizeOf = (index: number) => (stood.current.size ? stood.current.get(getItemKey(index)) : undefined) ?? estimateSize(index);
-  const shared = { count, estimateSize: sizeOf, getItemKey, overscan: 8, scrollMargin: margin, rangeExtractor };
+  const guess = (index: number) => {
+    const size = estimateSize(index);
+    return known.get(size) ?? size;
+  };
+  const sizeOf = (index: number) => (stood.current.size ? stood.current.get(getItemKey(index)) : undefined) ?? guess(index);
+  const shared = { count, estimateSize: sizeOf, getItemKey, overscan: OVERSCAN, scrollMargin: margin, rangeExtractor, measureElement: lineHeight };
   const inElement = useVirtualizer<HTMLElement, HTMLElement>({
     ...shared, enabled: windowed && scroller !== null, getScrollElement: () => scroller ?? null,
     // Starts where its scroller stands: a list that grows past `threshold`
@@ -229,6 +258,20 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
   });
   const inWindow = useWindowVirtualizer<HTMLElement>({ ...shared, enabled: windowed && scroller === null });
   const virtualizer = scroller ? inElement : inWindow;
+  // A line not drawn yet is taken to stand as high as the least of its kind drawn first, before those are painted: guessed
+  // higher than it stands, as a gallery's card with no preview was, the list grew shorter as its last lines were measured
+  // and its page was pulled down from the end. Learned again at the list's top alone, where no line above what shows is
+  // guessed at and what shows stays where it is.
+  useLayoutEffect(() => {
+    if (!windowed || learned.current && (virtualizer.range?.startIndex ?? 0) > OVERSCAN) return;
+    const least = new Map<number, number>();
+    for (const item of virtualizer.getVirtualItems()) {
+      const size = virtualizer.itemSizeCache.get(item.key), kind = estimateSize(item.index);
+      if (size) least.set(kind, Math.min(size, least.get(kind) ?? size));
+    }
+    learned.current ||= least.size > 0;
+    if ([...least].some(([kind, size]) => (known.get(kind) ?? kind) !== size)) setKnown(new Map([...known, ...least]));
+  });
 
   if (!large) {
     const shown = partial ? Math.max(0, Math.min(count, drawn ?? count)) : count;
@@ -265,6 +308,6 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
     entries,
     after: Math.max(0, margin + total - cursor),
     measure: virtualizer.measureElement,
-    reveal: (index) => virtualizer.scrollToIndex(index, { align: "auto" }),
+    reveal: (index, align = "auto") => virtualizer.scrollToIndex(index, { align }),
   };
 }

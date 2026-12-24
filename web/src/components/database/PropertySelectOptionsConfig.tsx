@@ -273,9 +273,12 @@ export function PropertySelectOptionsConfig({
         onChange={chooseSort} />
     </div>
   );
-  const groupLabel = (name: string) => statusGroupLabelKey(name) ? t(`propertyCell:${statusGroupLabelKey(name)}`) : name;
+  const groupLabel = (group: (typeof statusGroups)[number]) => {
+    const key = statusGroupLabelKey(statusGroups, group);
+    return key ? t(`propertyCell:${key}`) : group.name;
+  };
   const phoneLists = phone ? (statusGroups.length > 0 ? statusGroups.map((group) => (
-    <PhonePropertySection key={group.id} label={groupLabel(group.name)} add={phoneAdd(group.id)} data={{ "data-status-group": group.id }}>
+    <PhonePropertySection key={group.id} label={groupLabel(group)} add={phoneAdd(group.id)} data={{ "data-status-group": group.id }}>
       {adding === group.id && newOptionField}
       {options.filter((option) => statusGroupForOption(prop.config, option)?.id === group.id).map(optionRow)}
     </PhonePropertySection>
@@ -295,7 +298,7 @@ export function PropertySelectOptionsConfig({
         <Fragment key={group.id}>
           {/* A standard group reads in the reader's language. */}
           {/* Its "+" hides, every group's, while a new option is named. */}
-          {optionHead(groupLabel(group.name), group.id, adding === null)}
+          {optionHead(groupLabel(group), group.id, adding === null)}
           <div className={styles.propertyOptionList} data-status-group={group.id}>
             {adding === group.id && newOptionField}
             {options.filter((option) => statusGroupForOption(prop.config, option)?.id === group.id).map(optionRow)}
@@ -337,7 +340,7 @@ export function PropertySelectOptionsConfig({
             : () => updateOptions(options.filter((option) => option.id !== editingOption.id))}
           isDefault={prop.type === "status" && editingOption.id === defaultOptionId}
           group={status ? { current: statusGroupForOption(prop.config, editingOption)?.id ?? "",
-            choices: statusGroups.map((group) => ({ id: group.id, label: statusGroupLabelKey(group.name) ? t(`propertyCell:${statusGroupLabelKey(group.name)}`) : group.name })),
+            choices: statusGroups.map((group) => ({ id: group.id, label: groupLabel(group) })),
             onMove: (groupId) => moveOptionToGroup(editingOption.id, groupId) } : undefined}
           // Every status option offers "기본으로 설정", the default too, where it changes
           // nothing.

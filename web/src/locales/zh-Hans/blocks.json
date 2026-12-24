@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "文本",
-      "description": "从纯文本开始撰写",
+      "description": "写一段普通文本",
       "placeholder": "按 / 插入区块"
     },
     "child_page": {
       "label": "页面",
-      "description": "在此页面中嵌入子页面"
+      "description": "在此页面内新建页面"
     },
     "link_to_page": {
       "label": "链接到页面",
-      "description": "链接到现有页面"
+      "description": "链接到已有页面"
     },
     "heading_1": {
       "label": "标题 1",
-      "description": "大型版块标题",
+      "description": "用于页面的主要部分",
       "placeholder": "标题 1"
     },
     "toggle_heading_1": {
       "label": "折叠标题 1",
-      "description": "将内容隐藏在大标题内",
+      "description": "可折叠下方内容的一级标题",
       "placeholder": "标题 1"
     },
     "heading_2": {
       "label": "标题 2",
-      "description": "中型版块标题",
+      "description": "用于主要部分下的小节",
       "placeholder": "标题 2"
     },
     "toggle_heading_2": {
       "label": "折叠标题 2",
-      "description": "将内容隐藏在中等标题内",
+      "description": "可折叠下方内容的二级标题",
       "placeholder": "标题 2"
     },
     "heading_3": {
       "label": "标题 3",
-      "description": "小型版块标题",
+      "description": "用于小节内的主题",
       "placeholder": "标题 3"
     },
     "toggle_heading_3": {
       "label": "折叠标题 3",
-      "description": "将内容隐藏在小标题内",
+      "description": "可折叠下方内容的三级标题",
       "placeholder": "标题 3"
     },
     "heading_4": {
       "label": "标题 4",
-      "description": "小型版块标题",
+      "description": "用于主题内的要点",
       "placeholder": "标题 4"
     },
     "toggle_heading_4": {
       "label": "折叠标题 4",
-      "description": "将内容隐藏在较小的标题内",
+      "description": "可折叠下方内容的四级标题",
       "placeholder": "标题 4"
     },
     "to_do": {
-      "label": "待办事项",
-      "description": "使用待办清单追踪任务",
-      "placeholder": "待办事项"
+      "label": "待办事项列表",
+      "description": "可勾选完成的事项",
+      "placeholder": "待办"
     },
     "bulleted_list_item": {
-      "label": "项目符号列表",
-      "description": "创建简单的项目符号列表",
-      "placeholder": "项目"
+      "label": "无序列表",
+      "description": "按任意顺序列出各项",
+      "placeholder": "列表"
     },
     "numbered_list_item": {
       "label": "有序列表",
-      "description": "创建带序号的列表",
-      "placeholder": "项目"
+      "description": "自动编号的列表",
+      "placeholder": "列表"
     },
     "toggle": {
       "label": "折叠列表",
-      "description": "折叠列表可以隐藏或显示内部内容",
-      "placeholder": "折叠列表"
+      "description": "折叠详情，需要时再展开",
+      "placeholder": "折叠"
     },
     "quote": {
       "label": "引用",
-      "description": "摘取引用",
-      "placeholder": "空白引用"
+      "description": "把别人的话单独列出",
+      "placeholder": "输入引用"
     },
     "callout": {
       "label": "标注",
-      "description": "醒目显示文字",
+      "description": "在彩色框中添加备注",
       "placeholder": "输入内容…"
     },
     "divider": {
-      "label": "分隔线",
-      "description": "在视觉上分隔区块"
+      "label": "分割线",
+      "description": "在区块之间绘制分割线"
     },
     "code": {
       "label": "代码",
-      "description": "获取代码段"
+      "description": "显示带语法高亮的代码"
     },
     "equation": {
-      "label": "公式区块",
-      "description": "显示独立的数学公式"
+      "label": "数学公式区块",
+      "description": "在单独一行中排版数学公式"
     },
     "table_of_contents": {
       "label": "目录",
-      "description": "显示页面大纲"
+      "description": "将本页标题列为链接"
     },
     "synced_block": {
       "label": "同步区块",
-      "description": "跨页面同步内容"
+      "description": "在多个位置显示相同内容"
     },
     "button": {
       "label": "按钮",
-      "description": "点击即可执行自定义自动化"
+      "description": "点击一次即可运行多个步骤"
     },
     "tab": {
       "label": "选项卡",
-      "description": "在选项卡中整理内容",
+      "description": "将内容拆分为多个选项卡",
       "placeholder": "选项卡"
     },
     "breadcrumb": {
       "label": "路径栏",
-      "description": "显示当前页面的位置"
+      "description": "显示此页面的上级页面"
     },
     "action_copy_link": {
       "label": "拷贝区块链接",
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "从此处演示",
+      "label": "从此处开始演示",
       "description": ""
     },
     "action_delete": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "表格",
-      "description": "将简易的内容表格添加到你的页面"
+      "description": "以行和列排布文本，无需数据库"
     },
     "column_list_2": {
       "label": "2 列",
-      "description": "创建 2 列区块"
+      "description": "将区块排成 2 列"
     },
     "column_list_3": {
       "label": "3 列",
-      "description": "创建 3 列区块"
+      "description": "将区块排成 3 列"
     },
     "column_list_4": {
       "label": "4 列",
-      "description": "创建 4 列区块"
+      "description": "将区块排成 4 列"
     },
     "column_list_5": {
       "label": "5 列",
-      "description": "创建 5 列区块"
+      "description": "将区块排成 5 列"
     },
     "code_mermaid": {
       "label": "代码 - Mermaid",
-      "description": "通过撰写代码创建图表"
+      "description": "用 Mermaid 代码绘制图表"
     },
     "image": {
       "label": "图片",
-      "description": "上传或以链接嵌入"
+      "description": "从设备或链接添加图片"
     },
     "video": {
       "label": "视频",
-      "description": "从 YouTube、Vimeo 等嵌入视频"
+      "description": "播放上传的视频或 YouTube 链接"
     },
     "audio": {
       "label": "音频",
-      "description": "从 SoundCloud、Spotify 等嵌入音频"
+      "description": "播放上传的音频文件或 Spotify 链接"
     },
     "bookmark": {
       "label": "网页书签",
-      "description": "通过链接创建可视化书签"
+      "description": "将链接显示为带预览的卡片"
     },
     "embed": {
       "label": "嵌入",
-      "description": "适用于 PDF、 Google 地图等"
+      "description": "在页面中显示其他网站的内容"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "上传或链接 HTML 文件"
+      "description": "显示你上传或链接的 HTML 文件"
     },
     "embed_google_drive": {
-      "label": "Google 云端硬盘",
-      "description": "嵌入 Google 文档、 Google 表格等..."
+      "label": "Google Drive",
+      "description": "显示 Google Drive 中的文件"
     },
     "embed_google_maps": {
-      "label": "Google 地图",
-      "description": "嵌入 Google 地图"
+      "label": "Google Maps",
+      "description": "显示 Google Maps 上的地点"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "嵌入 Figma 文件"
+      "description": "显示 Figma 设计"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "嵌入 Miro 画板"
+      "description": "在页面上显示 Miro 白板"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "嵌入 Excalidraw 白板"
+      "description": "显示 Excalidraw 绘图"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "嵌入 Loom 录像"
+      "description": "播放 Loom 视频"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "嵌入 Typeform"
+      "description": "让用户在此填写 Typeform"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "嵌入 Codepen"
+      "description": "在页面中运行 CodePen"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "嵌入 repl"
+      "description": "显示 Replit 项目"
     },
     "file": {
       "label": "文件",
       "insertLabel": "文件",
-      "description": "上传或以链接嵌入"
+      "description": "从设备或通过链接添加文件"
     },
     "child_database": {
-      "label": "数据库 - 整页",
-      "description": "将新数据库添加为子页面"
+      "label": "整页数据库",
+      "description": "在单独的页面上新建数据库"
     },
     "inline_database": {
-      "label": "数据库 - 行内",
+      "label": "内嵌数据库",
       "description": "在此页面中直接放入一个新数据库"
     },
     "inline_database_table": {
@@ -238,38 +238,38 @@
     },
     "inline_database_board": {
       "label": "看板视图",
-      "description": "创建看板数据库视图"
+      "description": "以可在列之间移动的卡片查看页面"
     },
     "inline_database_list": {
       "label": "列表视图",
-      "description": "创建列表数据库视图"
+      "description": "以纯列表查看页面"
     },
     "inline_database_timeline": {
       "label": "时间轴视图",
-      "description": "创建时间轴数据库视图"
+      "description": "以从开始日期到结束日期的条形查看页面"
     },
     "inline_database_calendar": {
       "label": "日历视图",
-      "description": "创建日历数据库视图"
+      "description": "在日历上按日期查看页面"
     },
     "inline_database_gallery": {
       "label": "画廊视图",
-      "description": "创建画廊数据库视图"
+      "description": "用带图片的卡片浏览页面"
     },
     "inline_database_feed": {
       "label": "动态视图",
-      "description": "创建动态数据库视图"
+      "description": "依次阅读各个页面"
     },
     "inline_database_dashboard": {
-      "label": "管理面板视图",
-      "description": "创建管理面板数据库视图"
+      "label": "仪表板视图",
+      "description": "在同一屏上显示多个图表和视图"
     },
     "inline_database_map": {
       "label": "地图视图",
-      "description": "创建地图数据库视图"
+      "description": "在地图上按地点查看页面"
     },
     "chart_bar": {
-      "label": "垂直条形图",
+      "label": "垂直柱形图",
       "description": "用垂直条形显示数据库的值"
     },
     "chart_horizontal_bar": {
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "折线图",
-      "description": "从数据库创建折线图"
+      "description": "将数据库中的值显示为折线"
     },
     "chart_donut": {
-      "label": "环状图",
-      "description": "从数据库创建环状图"
+      "label": "环形图",
+      "description": "以环形图显示总量如何分配"
     },
     "chart_number": {
-      "label": "数据图表",
-      "description": "从数据库创建数字图表"
+      "label": "数字图表",
+      "description": "将计数、总计或平均值显示为一个数字"
     },
     "inline_database_form": {
       "label": "表单",
-      "description": "从零开始创建表单"
+      "description": "在数据库中收集回答"
     },
     "inline_database_linked": {
       "label": "数据源的链接视图",
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "嵌入 PDF"
+      "description": "直接在页面中阅读 PDF"
     },
     "inline_person": {
       "label": "提及人员",
-      "description": "提及某人并向他们发送通知"
+      "description": "提及某人并通知对方"
     },
     "inline_page": {
       "label": "提及页面或数据源",
@@ -390,30 +390,30 @@
     },
     "inline_date": {
       "label": "日期或提醒",
-      "description": "在文本中插入日期或提醒"
+      "description": "添加日期，也可以设置提醒"
     },
     "inline_emoji": {
       "label": "表情符号",
       "description": "查找表情符号并添加到文本中"
     },
     "inline_equation": {
-      "label": "行内公式",
-      "description": "在文本中插入数学符号"
+      "label": "行内数学公式",
+      "description": "在句子中插入数学公式"
     },
     "turn_into": {
-      "label": "转换成",
+      "label": "转换为",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "将 CSV 中的数据导入 Leafen"
+      "description": "将 CSV 数据导入 Leafen"
     },
     "import_markdown": {
       "label": "文本和 Markdown",
       "description": "将文本和 Markdown 文件转换为 Leafen 页面"
     },
     "import_word": {
-      "label": "Word",
+      "label": "Word 文档",
       "description": "将 Microsoft Word 文档导入 Leafen"
     },
     "import_zip": {
@@ -422,7 +422,7 @@
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "将 PDF 中的数据导入 Leafen"
+      "description": "将 PDF 数据导入 Leafen"
     }
   }
 }

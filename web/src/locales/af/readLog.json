@@ -1,8 +1,8 @@
 {
   "title": "Leeslog",
-  "keeping_one": "Elke besigtiging hier word aangeteken · vir {{count}} dag bewaar",
-  "keeping_other": "Elke besigtiging hier word aangeteken · vir {{count}} dae bewaar",
-  "keepingAlways": "Elke besigtiging hier word opgeteken en bewaar",
+  "keeping_one": "Elke besoek hier word aangeteken · vir {{count}} dag bewaar",
+  "keeping_other": "Elke besoek hier word aangeteken · vir {{count}} dae bewaar",
+  "keepingAlways": "Elke besoek hier word aangeteken en bewaar",
   "serverOff": "Die administrateurs van hierdie bediener het die leeslog afgeskakel; net wat voorheen opgeteken is, word gewys.",
   "readers": "Wie kan hierdie leeslog sien",
   "readersFullAccess": "Almal met volle toegang",

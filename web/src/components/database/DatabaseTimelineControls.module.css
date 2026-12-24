@@ -35,6 +35,11 @@
   flex: 0 1 auto;
   overflow: hidden;
 }
+/* On a phone the title stays at its bar's own start and slides off with it,
+   the arrow there over it (TimelineOffRangeMarkers). */
+:global([data-phone="true"]) .timelineBarLabel {
+  position: static;
+}
 /* A bar is at least 11px, a moment under the hour zooms (an end in its
    start's quarter hour, or a time with no end) an 11px stub at its start, its
    title on past it; one too short for its title keeps no room inside for it. */

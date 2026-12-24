@@ -128,6 +128,7 @@ func redactPageHistorySnapshot(app core.App, readerID, pageID string, response *
 				}
 			}
 			database.Rows = rows
+			database.hideRowsFromOrders()
 		}
 	}
 	// Its relations without the rows no one sees now (page_history_relation_targets.go).

@@ -11,7 +11,7 @@
     },
     {
       "title": "Prihlásenie do Tailscale",
-      "caption": "Prihlásite sa kontom, napríklad Google, Microsoft, GitHub alebo Apple. Ak ho nemáte, vytvorí sa tu."
+      "caption": "Prihlásite sa účtom, napríklad Google, Microsoft, GitHub alebo Apple. Ak ho nemáte, vytvorí sa tu."
     },
     {
       "title": "Povolenie verejnej adresy",
@@ -19,7 +19,7 @@
     },
     {
       "title": "Zapnutie HTTPS a Funnel",
-      "caption": "Keď sú certifikáty HTTPS a Funnel zapnuté, klepnete na modré tlačidlo. Názov adresy sa zapíše do verejných záznamov certifikátov."
+      "caption": "Keď sú certifikáty HTTPS a Funnel zapnuté, klepnete na modré tlačidlo. Názov adresy sa zapíše do verejných protokolov certifikátov."
     },
     {
       "title": "Vaša verejná adresa",

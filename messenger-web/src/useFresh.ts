@@ -26,7 +26,7 @@ async function renew(ids: string[]) {
   for (let from = 0; from < ids.length; from += 100) {
     const answer = await callMethod("files.addresses", { files: ids.slice(from, from + 100).join(",") });
     if (!answer.ok) return false;
-    for (const [id, raw] of Object.entries(answer.files as Record<string, { url_private?: string; url_private_download?: string; thumb_video?: string }>)) {
+    for (const [id, raw] of Object.entries(answer.files)) {
       if (raw.url_private) known.set(id, { url: raw.url_private, download: raw.url_private_download ?? raw.url_private, still: raw.thumb_video });
     }
   }
@@ -47,7 +47,8 @@ export function useFresh(files: ShownFile[]): ShownFile[] {
       files.map((file) => {
         const newer = known.get(file.id);
         if (!newer || !file.url || ends(newer.url) <= ends(file.url)) return file;
-        return { ...file, url: newer.url, download: newer.download, clip: file.clip && { ...file.clip, still: newer.still ?? file.clip.still } };
+        return { ...file, url: newer.url, download: newer.download, clip: file.clip && { ...file.clip, still: newer.still ?? file.clip.still },
+          ...(file.still && newer.still ? { still: newer.still } : {}) };
       }),
     [files, turn],
   );

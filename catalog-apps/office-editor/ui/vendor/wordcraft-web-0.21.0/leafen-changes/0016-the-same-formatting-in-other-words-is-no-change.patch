@@ -1,0 +1,404 @@
+diff --git a/crates/engine/src/cmd/tools/compare.rs b/crates/engine/src/cmd/tools/compare.rs
+index 865d562..6bc1a4f 100644
+--- a/crates/engine/src/cmd/tools/compare.rs
++++ b/crates/engine/src/cmd/tools/compare.rs
+@@ -7,6 +7,7 @@ use super::{
+ use wordcraft_doc::para::OBJ;
+ 
+ mod definitions;
++mod look;
+ mod tables;
+ 
+ /// Compare and Combine take the same settings.
+@@ -44,6 +45,8 @@ struct DiffCtx<'a> {
+     table_fallbacks: &'a mut usize,
+     changes: usize,
+     plain_revised: bool,
++    /// What the style of the table being compared gives its text.
++    given: look::Given,
+ }
+ 
+ /// Changed paragraphs longer than this (in characters) are compared word by word even at
+@@ -143,6 +146,7 @@ pub(super) fn compare(s: &mut Session, v: &Value) -> CmdResult {
+             table_fallbacks: &mut table_fallbacks,
+             changes: defined,
+             plain_revised,
++            given: look::Given::default(),
+         };
+         let out = diff_blocks(&mut s.doc, &old, &new, &mut ctx, 0);
+         if compare_notes {
+@@ -446,9 +450,17 @@ fn diff_blocks(doc: &mut Document, old: &[Arc<Block>], new: &[Arc<Block>], ctx:
+                     } else {
+                         let mut p = pb.clone();
+                         if ctx.opts.formatting && pa.text == pb.text {
+-                            let before = doc.revisions.len();
++                            if !ctx.plain_revised {
++                                look::paragraph_words(doc, &ctx.given, pa, &mut p);
++                            }
++                            if p == *pa {
++                                out.extend(a.cloned());
++                                (i, j, k) = (i + 1, j + 1, k + 1);
++                                continue;
++                            }
++                            let said = p.clone();
+                             crate::cmd::fmt_revisions::compare_formatting(pa, &mut p, &mut doc.revisions, ctx.author, ctx.date);
+-                            if doc.revisions.len() > before || p != *pb {
++                            if p != said {
+                                 ctx.changes = ctx.changes.saturating_add(1);
+                             }
+                         }
+@@ -1493,6 +1505,7 @@ fn diff_table(
+     let a = told.as_ref().unwrap_or(a);
+     t.props = strip_table_props(&t.props);
+     t.props.fmt_change = record_prop_change(doc, ctx, strip_table_props(&a.props), &t.props);
++    let outer = std::mem::replace(&mut ctx.given, look::Given::by(&doc.styles, t.props.style.as_deref()));
+     for (ra, rb) in a.rows.iter().zip(&mut t.rows) {
+         rb.props = strip_row_props(&rb.props);
+         rb.props.fmt_change = record_prop_change(doc, ctx, strip_row_props(&ra.props), &rb.props);
+@@ -1507,6 +1520,7 @@ fn diff_table(
+             }
+         }
+     }
++    ctx.given = outer;
+     t
+ }
+ 
+@@ -2134,6 +2148,12 @@ fn word_diff(doc: &mut Document, a: &Paragraph, b: &Paragraph, ctx: &mut DiffCtx
+     // revised side, which carries no paragraph properties of its own, falls back to the original's,
+     // stripped the same way, so pre-existing revision state never leaks into the rebuilt paragraph.
+     p.props = if plain_revised && b.props.is_empty() { a.props.formatting() } else { b.props.formatting() };
++    // What says the same in other words isn't a change of formatting ([`look`]).
++    let words = ctx.opts.formatting && !plain_revised;
++    if words {
++        look::para_words(&doc.styles, &doc.numbering, &ctx.given, &a.props.formatting(), &mut p.props);
++    }
++    let style = p.props.style.clone();
+     p.props.fmt_change = fmt_prop_change(doc, ctx, a.props.formatting(), &p.props);
+     // The paragraph mark (the formatting typing into the paragraph's end would get) is the revised
+     // paragraph's when it comes from a document, and the original's when the revised side is plain
+@@ -2144,6 +2164,9 @@ fn word_diff(doc: &mut Document, a: &Paragraph, b: &Paragraph, ctx: &mut DiffCtx
+     } else {
+         CharProps { ins: None, del: None, fmt_change: None, ..b.mark.clone() }
+     };
++    if words {
++        look::char_words(&doc.styles, &ctx.given, style.as_deref(), &a.mark.formatting(), &mut p.mark);
++    }
+     p.mark.fmt_change = fmt_prop_change(doc, ctx, a.mark.formatting(), &p.mark.formatting());
+     let fallback = a.runs.first().map(|r| CharProps { ins: None, del: None, fmt_change: None, ..r.props.clone() }).unwrap_or_default();
+     let fallback_b = b.runs.first().map(|r| CharProps { ins: None, del: None, fmt_change: None, ..r.props.clone() }).unwrap_or_default();
+@@ -2163,6 +2186,9 @@ fn word_diff(doc: &mut Document, a: &Paragraph, b: &Paragraph, ctx: &mut DiffCtx
+                     old_props
+                 } else {
+                     let mut p_b = output_props(&mut b_props, tb.get(j), &fallback_b);
++                    if words {
++                        look::char_words(&doc.styles, &ctx.given, style.as_deref(), &old_props.formatting(), &mut p_b);
++                    }
+                     p_b.fmt_change = fmt_prop_change(doc, ctx, old_props.formatting(), &p_b.formatting());
+                     p_b
+                 };
+diff --git a/crates/engine/src/cmd/tools/compare/definitions.rs b/crates/engine/src/cmd/tools/compare/definitions.rs
+index d81e1f3..134a138 100644
+--- a/crates/engine/src/cmd/tools/compare/definitions.rs
++++ b/crates/engine/src/cmd/tools/compare/definitions.rs
+@@ -196,7 +196,12 @@ impl Names {
+             while let Some(b) = todo.pop() {
+                 match b {
+                     Block::Para(p) => {
+-                        self.style(&mut p.props.style);
++                        // A paragraph that names no style is in Normal.
++                        if p.props.style.is_none() {
++                            p.props.style = self.styles.get("Normal").cloned();
++                        } else {
++                            self.style(&mut p.props.style);
++                        }
+                         self.list(&mut p.props.numbering);
+                         p.runs.iter_mut().map(|r| &mut r.props).chain([&mut p.mark]).for_each(|c| self.style(&mut c.style));
+                         p.touch();
+@@ -331,8 +336,10 @@ impl Look {
+ 
+     fn same(&self, other: &Look) -> bool {
+         match (self, other) {
+-            (Look::Paragraph(pa, ca), Look::Paragraph(pb, cb)) => settled_para(pa) == settled_para(pb) && settled_char(ca) == settled_char(cb),
+-            (Look::Character(a), Look::Character(b)) => a == b,
++            (Look::Paragraph(pa, ca), Look::Paragraph(pb, cb)) => {
++                settled_para(pa) == settled_para(pb) && unsaid_language(settled_char(ca), cb) == settled_char(cb)
++            }
++            (Look::Character(a), Look::Character(b)) => unsaid_language(a.clone(), b) == *b,
+             (Look::Table(a), Look::Table(b)) => a == b,
+             _ => false,
+         }
+@@ -355,6 +362,16 @@ fn listed(p: &ParaProps, lists: &BTreeMap<u32, u32>) -> ParaProps {
+     ParaProps { style: None, numbering, ..p.formatting() }
+ }
+ 
++/// `c` without the languages `want` doesn't say: text of no said language is none's in particular.
++fn unsaid_language(mut c: CharProps, want: &CharProps) -> CharProps {
++    for (own, wanted) in [(&mut c.lang, &want.lang), (&mut c.lang_ea, &want.lang_ea), (&mut c.lang_bidi, &want.lang_bidi)] {
++        if wanted.is_none() {
++            *own = None;
++        }
++    }
++    c
++}
++
+ /// `p` with each property it leaves unset said as what that means.
+ pub(super) fn settled_para(p: &ParaProps) -> ParaProps {
+     let no = Some(false);
+@@ -444,7 +461,11 @@ pub(super) fn settled_char(c: &CharProps) -> CharProps {
+         ..CharProps::default()
+     };
+     out.overlay(c);
+-    // What complex scripts aren't given they take from the rest.
++    // East Asian text is in the run's font where none is named for it, and what complex scripts aren't given they take
++    // from the rest.
++    if out.font_ea_theme.is_none() {
++        out.font_ea = out.font_ea.or_else(|| out.font.clone());
++    }
+     out.font_cs = out.font_cs.or_else(|| out.font.clone());
+     out.size_cs = out.size_cs.or(out.size);
+     out.bold_cs = out.bold_cs.or(out.bold.filter(|_| out.cs != Some(true))).or(no);
+diff --git a/crates/engine/src/cmd/tools/compare/look.rs b/crates/engine/src/cmd/tools/compare/look.rs
+new file mode 100644
+index 0000000..95a54f9
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/compare/look.rs
+@@ -0,0 +1,152 @@
++//! What two documents say otherwise and mean alike: one names the default paragraph style, left alignment or the size its
++//! style gives, the other leaves it unsaid (another program's file, or Word's older format, says all of it). That is no
++//! change, so the original's words for it stay.
++
++use wordcraft_doc::numbering::Numbering;
++use wordcraft_doc::props::{CharProps, ParaProps};
++use wordcraft_doc::styles::{StyleSheet, TablePart};
++use wordcraft_doc::{Document, Paragraph};
++
++use super::definitions::{settled_char, settled_para};
++
++/// The style a paragraph that names none is in.
++const DEFAULT_STYLE: &str = "Normal";
++
++/// What the styles of the tables a paragraph is in give its text in one place or other: said outright there, it may be
++/// what tells it from the rest, so it is taken as said.
++#[derive(Clone, Default)]
++pub(super) struct Given {
++    para: ParaProps,
++    chr: CharProps,
++}
++
++impl Given {
++    pub(super) fn by(styles: &StyleSheet, table_style: Option<&str>) -> Given {
++        let Some(style) = table_style.and_then(|id| styles.table_style(id)) else { return Given::default() };
++        let mut given = Given { para: style.para.clone(), chr: style.chr.clone() };
++        for part in TablePart::ALL {
++            let format = style.parts.part(part);
++            given.chr.overlay(&format.chr);
++            given.para.align = given.para.align.or(format.align);
++        }
++        given
++    }
++}
++
++/// Gives `b` the words `a` has for each of the named properties that looks the same in them.
++macro_rules! same_words {
++    ($a:ident, $b:ident, $given:expr, $same:expr; $($f:ident),* $(,)?) => {
++        $( if $a.$f != $b.$f && $given.$f.is_none() {
++            let own = std::mem::replace(&mut $b.$f, $a.$f.clone());
++            if !$same($b) {
++                $b.$f = own;
++            }
++        } )*
++    };
++}
++
++/// The words of `b`, a paragraph's own formatting in the revised document, put as `a`, the original's, puts them where
++/// they mean the same in the result.
++pub(super) fn para_words(styles: &StyleSheet, numbering: &Numbering, given: &Given, a: &ParaProps, b: &mut ParaProps) {
++    if a == b {
++        return;
++    }
++    let style = |p: &ParaProps| p.style.clone().unwrap_or_else(|| DEFAULT_STYLE.into());
++    let name = style(b);
++    if style(a) == name {
++        b.style.clone_from(&a.style);
++    }
++    let base = styles.para_style_props(&name).0;
++    let over_list = styles.indents_over_list(&name);
++    let looks = |p: &ParaProps| {
++        let mut all = base.clone();
++        all.overlay(p);
++        // The indents a list gives are its own, not the style's, where neither the paragraph nor the style of the list
++        // sets them.
++        let level = all.numbering.filter(|n| n.num != 0).and_then(|n| numbering.level(n.num, n.level.min(8)));
++        let gives = match level {
++            Some(level) => Some((level.indent, -level.hanging)),
++            // A list switched off takes its indents along.
++            None => p.numbering.filter(|n| n.num == 0).map(|_| (0.0, 0.0)),
++        };
++        let (left, first) = if p.numbering.is_some() { (false, false) } else { over_list };
++        if let Some((indent, hanging)) = gives {
++            if !left && p.indent_left.is_none() && p.indent_left_chars.is_none_or(|c| c == 0.0) {
++                all.indent_left = Some(indent);
++            }
++            if !first && p.indent_first.is_none() && p.indent_first_chars.is_none_or(|c| c == 0.0) {
++                all.indent_first = Some(hanging);
++            }
++        }
++        all.style = None;
++        settled_para(&all)
++    };
++    let want = looks(b);
++    let same = |p: &ParaProps| looks(p) == want;
++    let given = &given.para;
++    same_words!(a, b, given, same; align, indent_left, indent_right, indent_first, indent_left_chars, indent_right_chars, indent_first_chars,
++        space_before, space_after, space_before_auto, space_after_auto, line_spacing, contextual_spacing, mirror_indents, adjust_right_indent, keep_next,
++        keep_lines, page_break_before, widow_control, outline_level, numbering, tabs, shading, borders, suppress_hyphens, suppress_line_numbers, bidi,
++        text_direction, drop_cap, drop_cap_margin, drop_cap_distance, drop_cap_font, frame, kinsoku, word_wrap, overflow_punct, top_line_punct, auto_space_de,
++        auto_space_dn, snap_to_grid, text_alignment);
++}
++
++/// As [`para_words`], a run's in a paragraph of style `style`.
++pub(super) fn char_words(styles: &StyleSheet, given: &Given, style: Option<&str>, a: &CharProps, b: &mut CharProps) {
++    if a == b {
++        return;
++    }
++    let mut base = styles.para_style_props(style.unwrap_or(DEFAULT_STYLE)).1;
++    if let Some(id) = &b.style {
++        styles.chain(id).iter().for_each(|s| base.overlay(&s.chr));
++    }
++    let looks = |c: &CharProps| {
++        let mut all = base.clone();
++        all.overlay(c);
++        CharProps { style: None, ..settled_char(&all) }
++    };
++    let want = looks(b);
++    let same = |c: &CharProps| looks(c) == want;
++    let given = &given.chr;
++    same_words!(a, b, given, same; font, size, bold, italic, underline, underline_color, strike, double_strike, color, highlight, shading, border, vert_align,
++        caps, small_caps, hidden, web_hidden, snap_to_grid, spacing, scale, position, kern, emphasis, ligatures, outline, shadow, emboss, engrave, lang,
++        no_proof, rtl, cs, font_cs, font_ea, font_ea_theme, size_cs, bold_cs, italic_cs, lang_bidi, lang_ea);
++}
++
++/// Puts the formatting of `b`, the revised paragraph, in the words of `a`, the original one that says the same, where
++/// they mean the same: its own, its mark's and its runs'.
++pub(super) fn paragraph_words(doc: &Document, given: &Given, a: &Paragraph, b: &mut Paragraph) {
++    para_words(&doc.styles, &doc.numbering, given, &a.props, &mut b.props);
++    let style = b.props.style.clone();
++    char_words(&doc.styles, given, style.as_deref(), &a.mark, &mut b.mark);
++    if a.runs == b.runs {
++        return;
++    }
++    let mut said = Vec::new();
++    let (ra, rb): (Vec<_>, Vec<_>) = (a.run_ranges().collect(), b.run_ranges().collect());
++    let (mut i, mut j) = (0, 0);
++    while let (Some((x, pa)), Some((y, pb))) = (ra.get(i), rb.get(j)) {
++        let (from, to) = (x.start.max(y.start), x.end.min(y.end));
++        if from < to && pa != pb {
++            let mut words = (*pb).clone();
++            char_words(&doc.styles, given, style.as_deref(), pa, &mut words);
++            if words != **pb {
++                said.push((from, to, words));
++            }
++        }
++        if x.end <= y.end {
++            i += 1;
++        }
++        if y.end <= x.end {
++            j += 1;
++        }
++    }
++    let any = !said.is_empty();
++    for (from, to, words) in said {
++        let _ = b.format(from, to, &|c| *c = words.clone());
++    }
++    if any {
++        b.normalize();
++        b.touch();
++    }
++}
+diff --git a/crates/engine/src/cmd/tools/compare/tables.rs b/crates/engine/src/cmd/tools/compare/tables.rs
+index a5d653d..5e08a47 100644
+--- a/crates/engine/src/cmd/tools/compare/tables.rs
++++ b/crates/engine/src/cmd/tools/compare/tables.rs
+@@ -15,6 +15,7 @@ fn near(a: f32, b: f32) -> bool {
+ /// too, where its columns are other than `b`'s; where they are the same to the eye, or the cells take their widths from
+ /// elsewhere, `b` is given `a`'s grid.
+ pub(super) fn widths_told(a: &Table, b: &mut Table) -> Option<Table> {
++    same_words(a, b);
+     for (ca, cb) in cells(a).zip(b.rows.iter_mut().flat_map(|r| r.cells.iter_mut().map(|c| &mut c.props))) {
+         if let (Some(was), Some(is)) = (ca.width, cb.width)
+             && near(was, is)
+@@ -33,6 +34,36 @@ pub(super) fn widths_told(a: &Table, b: &mut Table) -> Option<Table> {
+     Some(was)
+ }
+ 
++/// Puts what `b` says of its place and its cells' widths as `a`, of the same columns, does where it means the same: one
++/// says outright what the other leaves to the default or to its columns.
++fn same_words(a: &Table, b: &mut Table) {
++    if a.props.align.unwrap_or_default() == b.props.align.unwrap_or_default() {
++        b.props.align = a.props.align;
++    }
++    if a.props.indent.unwrap_or(0.0) == b.props.indent.unwrap_or(0.0) {
++        b.props.indent = a.props.indent;
++    }
++    if a.grid.len() != b.grid.len() || !a.grid.iter().zip(&b.grid).all(|(x, y)| near(*x, *y)) {
++        return;
++    }
++    let whole: f32 = a.grid.iter().sum();
++    let by_columns = |t: &Table| t.props.width_pct.is_none() && t.props.width.is_none_or(|w| (w - whole).abs() < 1.0);
++    if by_columns(a) && by_columns(b) {
++        b.props.width = a.props.width;
++    }
++    let (mut was, mut is) = (a.clone(), b.clone());
++    tell(&mut was);
++    tell(&mut is);
++    let same: Vec<bool> = cells(&was).zip(cells(&is)).map(|(x, y)| matches!((x.width, y.width), (Some(x), Some(y)) if near(x, y))).collect();
++    let own: Vec<Option<f32>> = cells(a).map(|c| c.width).collect();
++    let theirs = b.rows.iter_mut().flat_map(|r| r.cells.iter_mut().map(|c| &mut c.props));
++    for ((cell, same), own) in theirs.zip(same).zip(own) {
++        if same {
++            cell.width = own;
++        }
++    }
++}
++
+ fn cells(t: &Table) -> impl Iterator<Item = &CellProps> {
+     t.rows.iter().flat_map(|r| r.cells.iter().map(|c| &c.props))
+ }
+diff --git a/crates/engine/src/cmd/tools/tests/compare_formatting.rs b/crates/engine/src/cmd/tools/tests/compare_formatting.rs
+index 51913f5..bfab4e8 100644
+--- a/crates/engine/src/cmd/tools/tests/compare_formatting.rs
++++ b/crates/engine/src/cmd/tools/tests/compare_formatting.rs
+@@ -196,3 +196,33 @@ fn alike_but_added(original: &Document, added: &str) -> impl Fn(&Document, &Docu
+         }
+     }
+ }
++
++/// What another program says outright and this document leaves to its defaults and styles is no change: every paragraph
++/// had one, "Align: left, Style: Normal". What tells the two apart in the same words is.
++#[test]
++fn the_same_formatting_in_other_words_is_no_change() {
++    let original = styled(&|d| {
++        let list = Arc::make_mut(&mut d.numbering).add_list(wordcraft_doc::ListKind::Numbered);
++        d.body.push(para_block(Paragraph::with_text("Item", CharProps::default())));
++        d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(2)).unwrap().props.numbering =
++            Some(wordcraft_doc::props::NumRef { num: list, level: 0 });
++    });
++    let said = |format: &dyn Fn(&mut Document)| {
++        let mut revised = original.clone();
++        for path in revised.para_paths(StoryRef::Body) {
++            let look = revised.styles.resolve_para(&revised.para(StoryRef::Body, &path).unwrap().props);
++            let p = revised.para_mut(StoryRef::Body, &path).unwrap();
++            p.props.style.get_or_insert("Normal".into());
++            (p.props.align, p.props.keep_next, p.props.space_after) = (Some(look.align), Some(look.keep_next), Some(look.space_after));
++            let len = p.len();
++            p.format(0, len, &|c| (c.bold, c.vert_align) = (Some(false), Some(Default::default()))).unwrap();
++        }
++        format(&mut revised);
++        props(&told(&original, &revised, &alike(&original)))
++    };
++    assert_eq!(said(&|_| {}), Vec::<Vec<String>>::new());
++    // Its list indents an item: said to stand at the margin, it does.
++    let item = wordcraft_doc::Path::top(2);
++    assert_eq!(said(&|d| d.para_mut(StoryRef::Body, &item).unwrap().props.indent_left = Some(0.0)), [["indentLeft"]]);
++    assert_eq!(said(&|d| d.para_mut(StoryRef::Body, &item).unwrap().props.align = Some(wordcraft_doc::props::Align::Right)), [["align"]]);
++}

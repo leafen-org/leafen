@@ -1,12 +1,14 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { administratorCodeAnswered, askAdministratorCode } from "@/lib/administratorCodeAsk";
+import { heldParens } from "@/lib/heldParens";
 import { loadSession } from "@/lib/authSessionStore";
 import { invitationLinkCut } from "@/lib/signupInvitation";
 import { isPhoneApp } from "@/lib/packagedOrigins";
 import styles from "../AuthGate.module.css";
 import type { AuthGateScreenProps } from "./AuthGateScreen";
 import { AdministratorWayBack } from "./AdministratorWayBack";
+import { SessionCapacityOffer } from "./SessionCapacityOffer";
 
 /**
  * The sign-in a server opens with ("에이전트로 로그인" no longer first and
@@ -89,6 +91,8 @@ export function SignInWays(props: AuthGateScreenProps) {
   const [cut] = useState(invitationLinkCut);
   return (
     <div className={styles.form} data-auth-sign-in-ways>
+      {/* At the sign-in limit, a passkey's or a provider's sign-in offers to end the oldest one first, where the eye is. */}
+      {props.sessionCapacityOffered ? <SessionCapacityOffer busy={busy} replace={props.replaceOldestSessionAndSignIn} dismiss={props.dismissSessionCapacity} /> : null}
       {notice ? <div className={styles.notice} role="status" aria-live="polite"><p>{notice}</p></div>
         : cut && !props.inWindow ? <div className={styles.notice} role="status" data-auth-invite-link-cut><p>{t("authGate:inviteLinkCut")}</p></div> : null}
       {props.deviceOwner.available ? (props.deviceOwner.accounts ? (
@@ -113,7 +117,7 @@ export function SignInWays(props: AuthGateScreenProps) {
       <button className={styles.primary} type="button" disabled={busy} onClick={() => props.switchStep("device-code")} data-auth-use-device-code>
         {t("authGate:enterCode")}
       </button>
-      <p className={`${styles.fieldHelp} ${styles.centered}`} data-auth-code-hint>{t("authGate:deviceFirstHint")}</p>
+      <p className={`${styles.fieldHelp} ${styles.centered}`} data-auth-code-hint>{heldParens(t("authGate:deviceFirstHint"))}</p>
       <Way disabled={busy} onClick={() => props.switchStep("agent")} data-auth-agent-sign-in
         line={t("authGate:agentSignInHelp")} lineData="data-auth-agent-sign-in-help">
         {t("authGate:agentSignIn")}

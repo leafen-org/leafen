@@ -2,7 +2,7 @@ import { type FormEvent, useId, useRef, useState } from "react";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { createRoot, type Root } from "react-dom/client";
 import { useTranslation } from "react-i18next";
-import type { AppCredential } from "@/appPlatformWire.generated";
+import { appPlatformBounds, type AppCredential } from "@/appPlatformWire.generated";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import styles from "./AppCredentialDialog.module.css";
@@ -11,6 +11,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 let answerOpen: ((saved: boolean) => void) | null = null;
+let asked = 0;
 
 /**
  * Leafen's window — never the app's frame — where a person types what an
@@ -42,7 +43,8 @@ export function enterAppCredential(request: {
       resolve(saved);
     };
     answerOpen = answer;
-    root?.render(<AppCredentialDialog {...request} onAnswer={answer} />);
+    // Each is a window of its own: nothing typed in the last one stands in it.
+    root?.render(<AppCredentialDialog key={++asked} {...request} onAnswer={answer} />);
   });
 }
 
@@ -70,6 +72,15 @@ function AppCredentialDialog({ appName, credential, language, save, onAnswer }: 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!complete || busy) return;
+    // Said here, of the field at fault, rather than as a save that failed.
+    for (const field of credential.fields) {
+      const bytes = new TextEncoder().encode(values[field.key]).length;
+      const why = bytes > appPlatformBounds.credentialValueMaxBytes ? "long" : field.secret && bytes < appPlatformBounds.credentialSecretMin ? "short" : null;
+      if (!why) continue;
+      setError(t(`appHost.credential.${why}`, { field: appText(field.name, language) }));
+      dialogRef.current?.querySelector<HTMLInputElement>(`[data-app-credential-field="${field.key}"]`)?.focus();
+      return;
+    }
     setBusy(true);
     setError("");
     try {

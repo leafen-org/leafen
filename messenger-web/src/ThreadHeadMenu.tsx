@@ -1,7 +1,7 @@
-// The ⋮ at a thread's head, as Slack's: its replies heard of or not, its
-// link copied, a huddle begun in it — the huddle's one way, as a past
-// huddle's ⋮ in the Huddles view goes —, a code channel made from it, and
-// the thread opened in the split view (not from there).
+// The ⋮ at a thread's head: its link copied, the thread opened in the split
+// view (not from there), a huddle begun in it — the huddle's one way, as a
+// past huddle's ⋮ in the Huddles view goes —, a code channel made from it,
+// and its replies heard of or not.
 import { useContext, useState } from "react";
 
 import { CodeChannelNew } from "./CodeChannelNew";
@@ -11,6 +11,7 @@ import { useHuddles } from "./huddle/Huddles";
 import * as I from "./icons";
 import { KitPlaceContext } from "./kit/screen";
 import { broadcast } from "./liveBus";
+import { MenuParts } from "./MenuParts";
 import type { MessageActions, ShownMessage } from "./Message";
 import { FollowItem } from "./MessageTools";
 import { IconButton } from "./ui";
@@ -35,36 +36,32 @@ export function ThreadHeadMenu(props: {
       </IconButton>
       {open && (
         <Under label={t("moreActions")} onClose={close}>
-          <FollowItem t={t} channel={current.id} ts={parent.ts} onClose={close} follow="threadFollowNew" plain />
-          {actions.onCopyLink && (
-            <button type="button" role="menuitem" onClick={() => (close(), actions.onCopyLink?.(parent.ts))}>
-              <span>{t("copyLink")}</span>
-              <kbd>L</kbd>
-            </button>
-          )}
-          {huddles?.able && !archived && (
-            <button type="button" role="menuitem" onClick={() => (close(), broadcast({ type: "open_huddle", channel: current.id, thread: parent.ts }))}>
-              <span>{t("huddleStartInThread")}</span>
-            </button>
-          )}
-          {!guest && apps?.channel && !archived && (
-            <>
-              <div className="m-menu-line" role="separator" />
-              <button type="button" role="menuitem" onClick={() => (close(), setCoding(true))}>
-                <I.Code size={18} />
-                <span>{t("codeChannelFromThread")}</span>
+          <MenuParts t={t} menu="thread" rows={{
+            "copy-link": actions.onCopyLink && (
+              <button type="button" role="menuitem" onClick={() => (close(), actions.onCopyLink?.(parent.ts))}>
+                <span>{t("copyLink")}</span>
+                <kbd>L</kbd>
               </button>
-            </>
-          )}
-          {props.onSplit && (
-            <>
-              <div className="m-menu-line" role="separator" />
+            ),
+            split: props.onSplit && (
               <button type="button" role="menuitem" onClick={() => (close(), props.onSplit?.())}>
                 <I.SidePane size={18} />
                 <span>{t("openInSplit")}</span>
               </button>
-            </>
-          )}
+            ),
+            call: huddles?.able && !archived && (
+              <button type="button" role="menuitem" onClick={() => (close(), broadcast({ type: "open_huddle", channel: current.id, thread: parent.ts }))}>
+                <span>{t("huddleStartInThread")}</span>
+              </button>
+            ),
+            "code-channel": !guest && apps?.channel && !archived && (
+              <button type="button" role="menuitem" onClick={() => (close(), setCoding(true))}>
+                <I.Code size={18} />
+                <span>{t("codeChannelFromThread")}</span>
+              </button>
+            ),
+            follow: <FollowItem t={t} channel={current.id} ts={parent.ts} onClose={close} follow="threadFollowNew" plain />,
+          }} />
         </Under>
       )}
       {coding && apps && <CodeChannelNew t={t} language={props.language} message={parent} channel={apps.channel} me={actions.me} names={props.names} onClose={() => setCoding(false)} />}

@@ -48,22 +48,7 @@
     "empty": "មិនទាន់មានអ្វីផ្លាស់ប្តូរនៅលើទំព័រនេះទេ។",
     "viewVersion": "មើលកំណែ",
     "commented": "បានបញ្ចេញមតិលើ <page>{{page}}</page>",
-    "reply": "ឆ្លើយតប",
-    "database": {
-      "self": "អ្នក",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} ទំព័រ <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} ទិដ្ឋភាព <icon></icon> <item>{{title}}</item> ក្នុង <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} លក្ខណសម្បត្តិ <icon></icon> <item>{{title}}</item> ក្នុង <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} សំណុំ <db>{{database}}</db>",
-      "verbs": {
-        "create": "បានបង្កើត",
-        "edit": "បានកែសម្រួល",
-        "delete": "បានលុប",
-        "restore": "បានស្ដារឡើងវិញ",
-        "move": "បានផ្លាស់ទី"
-      }
-    }
+    "reply": "ឆ្លើយតប"
   },
   "period": "រយៈពេល",
   "ranges": {
@@ -80,16 +65,16 @@
   "noRecentViewers": "មិនមានអ្នកមើលដែលបានកំណត់អត្តសញ្ញាណក្នុងរយៈពេលនេះទេ។",
   "viewersHidden": "អង្គការរបស់អ្នកមិនបង្ហាញថានរណាបានមើលទេ ដោយគ្រាន់តែរាប់ចំនួនការមើលប៉ុណ្ណោះ។",
   "memberFallback": "សមាជិកកន្លែងការងារ",
-  "anonymousSummary_other": "ការមើលឯកត្តជនអនាមិកចំនួន {{count}} ត្រូវបានរាប់បញ្ចូល ដោយគ្មានអត្តសញ្ញាណអ្នកមើល។",
+  "anonymousSummary_other": "ការចូលមើលអនាមិកមិនស្ទួនចំនួន {{count}} ត្រូវបានរាប់បញ្ចូល ដោយគ្មានអត្តសញ្ញាណអ្នកមើល។",
   "pageIdentifiedHistory": "បង្ហាញប្រវត្តិការមើលរបស់អ្នក",
-  "pageIdentifiedHistoryDescription": "អ្នកដែលអាចកែសម្រួលទំព័រនេះ អាចឃើញនៅពេលអ្នកបានមើលវា។",
+  "pageIdentifiedHistoryDescription": "អ្នកដែលអាចកែសម្រួលទំព័រនេះ អាចឃើញថាអ្នកបានមើលវានៅពេលណា។",
   "views": "ចំនួនមើល",
   "viewsTotal": "(សរុប {{total}})",
   "chart": {
     "label_other": "ចំនួនមើលតាមថ្ងៃ សរុប {{count}}",
     "on": "នៅថ្ងៃ {{date}}",
     "total_other": "ការមើលសរុប {{count}}",
-    "unique_other": "ចំនួនមើលតែមួយ {{count}}"
+    "unique_other": "ការមើលមិនស្ទួន {{count}}"
   },
   "viewers": "អ្នកមើល",
   "organizationShowsEveryone": "អង្គការរបស់អ្នកបង្ហាញអ្នកដែលបានមើលទាំងអស់",

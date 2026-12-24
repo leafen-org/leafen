@@ -1,11 +1,10 @@
 /* An app's own page, where whoever looks after it sets it up. */
-/* As Slack's "Create new app": 680 at most, 28 in from the page's sides. */
+/* "Create new app": 680 at most, 28 in from the page's sides. */
 .m-modal.m-app-new {
   width: min(680px, calc(100% - 56px));
 }
-/* The page that asks for a person's yes as an app is installed, as Slack's:
-   a bar with the mark over two columns, the app on the left, what it asks on
-   the right in a panel of its own that scrolls. */
+/* The page that asks for a person's yes as an app is installed: a bar with the mark over two
+   columns, the app on the left, what it asks on the right in a panel of its own that scrolls. */
 .m-allow-page {
   position: fixed;
   inset: 0;
@@ -117,7 +116,7 @@ body:has(.m-allow-page) .m-menu.m-picker-list.m-picker-over {
 }
 .m-allow-group ul {
   margin: 0;
-  padding: 8px 0 12px 32px;
+  padding-block: 8px 12px; padding-inline: 32px 0;
   list-style: none;
 }
 .m-allow-group li {
@@ -150,8 +149,7 @@ body:has(.m-allow-page) .m-menu.m-picker-list.m-picker-over {
 }
 .m-app-field input,
 .m-app-field select,
-.m-app-ask textarea,
-.m-app-manifest {
+.m-app-ask textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 8px 12px;
@@ -161,13 +159,27 @@ body:has(.m-allow-page) .m-menu.m-picker-list.m-picker-over {
   color: var(--m-text);
   font: inherit;
 }
+/* A manifest being written: its lines numbered, those with something wrong marked. */
 .m-app-manifest {
-  font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
-  resize: vertical;
+  block-size: 250px;
+}
+.m-app-manifest-tall {
+  block-size: max(320px, 60vh);
+  max-block-size: none;
+}
+.m-app-manifest li[data-wrong] {
+  position: relative;
+  color: var(--m-danger);
+  font-weight: 700;
+}
+.m-app-manifest li[data-wrong]::before {
+  position: absolute;
+  inset-inline-start: 4px;
+  content: "✕";
 }
 .m-app-problems {
   margin: 0 0 12px;
-  padding: 8px 12px 8px 28px;
+  padding-block: 8px; padding-inline: 28px 12px;
   border-radius: 8px;
   background: var(--m-hover-faint);
   color: var(--m-danger);
@@ -209,8 +221,9 @@ body:has(.m-allow-page) .m-menu.m-picker-list.m-picker-over {
   min-height: 40px;
 }
 .m-app-secret > span:first-child {
-  flex: none;
+  flex: 0 1 auto;
   min-width: 130px;
+  max-width: 50%;
   overflow-wrap: anywhere;
 }
 .m-app-secret code {
@@ -260,9 +273,8 @@ body:has(.m-allow-page) .m-menu.m-picker-list.m-picker-over {
 .m-cli-can li {
   margin-block: 6px;
 }
-/* The configuration tokens below the apps, as Slack's app settings: a card
-   with its title, a link to learn more and Generate Token, and the pairs
-   made here. */
+/* The configuration tokens below the apps: a card with its title, a link to learn more and Generate
+   Token, and the pairs made here. */
 .m-config-tokens {
   margin-block: 24px;
   padding: 24px 32px;

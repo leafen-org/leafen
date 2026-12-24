@@ -4,10 +4,10 @@ import (
 	"testing"
 )
 
-// Disconnecting another server's organization ends it for both, as Slack's:
-// the other side lists it as disconnected too, its copy of the channel is
-// archived by the organization that cut it, by name, and is frozen — never
-// unarchived there —, and a new invitation connects both again.
+// Disconnecting another server's organization ends it for both: the other side
+// lists it as disconnected too, its copy of the channel is archived by the
+// organization that cut it, by name, and is frozen — never unarchived there —,
+// and a new invitation connects both again.
 func TestDisconnectEndsItForBoth(t *testing.T) {
 	s := newSharing(t, "cut-both")
 	s.share()

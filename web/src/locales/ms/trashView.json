@@ -1,6 +1,6 @@
 {
   "trash": "Tong sampah",
-  "searchTrash": "Cari halaman dalam Tong sampah",
+  "searchTrash": "Cari halaman dalam Tong Sampah",
   "deletedPages": "Halaman dipadam",
   "noSearchMatches": "Tiada padanan",
   "noSearchMatchesHint": "Semak kesilapan taip.",
@@ -10,7 +10,7 @@
     "deleteForever": "Padam selamanya"
   },
   "aria": {
-    "openFromTrash": "Buka {{title}} daripada Tong sampah",
+    "openFromTrash": "Buka {{title}} daripada Tong Sampah",
     "restorePage": "Pulihkan {{title}}",
     "deletePageForever": "Padam {{title}} selamanya"
   },
@@ -28,7 +28,8 @@
     "deletingAlready": "Halaman ini sedang dipadam secara kekal. Halaman ini akan hilang daripada Tong Sampah apabila selesai.",
     "restoredMeanwhile": "Dalam pada itu, halaman ini telah dipulihkan di tempat lain, jadi ia tidak dipadam selamanya.",
     "databaseGoneMeanwhile": "Dalam pada itu, pangkalan data ini telah dipadam selamanya di tempat lain atau ditutup untuk anda.",
-    "databaseRestoredMeanwhile": "Dalam pada itu, pangkalan data ini telah dipulihkan di tempat lain, jadi ia tidak dipadam selamanya."
+    "databaseRestoredMeanwhile": "Dalam pada itu, pangkalan data ini telah dipulihkan di tempat lain, jadi ia tidak dipadam selamanya.",
+    "tabsLeftOut_other": "{{count}} tab yang menunjukkan pangkalan data lain tidak dipulihkan. Pangkalan data itu telah dipadam, atau anda tidak mempunyai akses kepadanya."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} telah memasukkan halaman ini ke dalam Tong Sampah {{when}}.",
@@ -54,7 +55,7 @@
     "searchPages": "Cari halaman"
   },
   "retention": "Halaman dipadam secara automatik selepas 30 hari dalam Tong Sampah",
-  "retentionHeld": "— tetapi bukan halaman yang dilindungi oleh pegangan undang-undang aktif, yang kekal sehingga pegangan itu dilepaskan.",
+  "retentionWithHeld": "Halaman dipadam secara automatik selepas 30 hari dalam Tong Sampah — kecuali halaman yang dilindungi pegangan undang-undang yang aktif, yang kekal sehingga pegangan itu dilepaskan.",
   "phone": {
     "nothingToShow": "Tiada hasil untuk dipaparkan",
     "searchClear": "Kosongkan carian",
@@ -64,6 +65,6 @@
     "meMark": "(Anda)",
     "removeChoice": "Buang {{name}}"
   },
-  "deleteForeverNotAllowed": "Memadam halaman ini secara kekal memerlukan kebenaran yang anda tidak miliki.",
-  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses sunting. Minta seseorang yang boleh menyuntingnya untuk memulihkannya."
+  "deleteForeverNotAllowed": "Memadam halaman ini secara kekal memerlukan kebenaran yang tidak anda miliki.",
+  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses edit. Minta seseorang yang boleh mengeditnya untuk memulihkannya."
 }

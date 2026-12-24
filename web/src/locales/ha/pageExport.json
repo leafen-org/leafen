@@ -10,35 +10,41 @@
   "includeContent": "Abun cikin shafi",
   "content": {
     "everything": "Komai",
-    "noFiles": "Cire fayiloli da hotuna"
+    "noFiles": "Ban da fayiloli da hotuna"
   },
   "includeSubpages": "Haɗa ƙananan shafuka",
   "includePrivatePages": "Haɗa shafukan sirri",
   "createFolders": "Ƙirƙiri manyan fayiloli don ƙananan shafuka",
-  "includeComments": "Fitar da tsokaci",
+  "includeComments": "Fitar da sharhi",
   "pageFormat": "Tsarin shafi",
   "scale": "Kason ma'auni",
-  "pdfNote": "Tagar bugawa za ta buɗe. Zaɓi Ajiye a matsayin PDF don ajiye shi a matsayin fayil.",
-  "archiveNote": "Kwafin wannan shafi da ƙananan shafukansa ba tare da asara ba, tare da fayiloli, wanda Leafen zai iya shigo da shi kuma.",
+  "pdfNote": "Tagar bugawa za ta buɗe. Ku zaɓi Save as PDF don ajiye shi a matsayin fayil.",
+  "archiveNote": "Kwafin wannan shafi da ƙananan shafukansa da Leafen zai iya sake shigo da shi, tare da rumbunan bayanansu, sharhi da fayiloli.",
   "cancel": "Soke",
   "export": "Fitar da",
+  "exportTogether": "Fitar da su tare",
   "exporting": "Ana fitarwa…",
   "toldWhenEnded": "Za mu kuma aika hanyar haɗin zazzagewa zuwa akwatin saƙonku.",
-  "exported": "An sauke fitarwar",
+  "exported": "An zazzage fitarwar",
   "printing": "An buɗe tagar bugawa",
-  "failed": "Ba a iya fitar da wannan shafi ba. Sake gwadawa.",
+  "failed": "Ba a iya fitar da wannan shafi ba. Ku sake gwadawa.",
   "failure": {
     "changed": "Wannan shafi ko wani fayil da ke cikinsa ya canza yayin da ake fitar da shi. Ku sake gwadawa.",
-    "storage": "Sabar ba ta iya karanta wani fayil na wannan shafi ba, don haka ba a fitar da shi ba. Ku sanar da mai kula da sabar ku.",
+    "storage": "Sabar ba ta iya karanta wani fayil na wannan shafi ba, don haka ba a fitar da shi ba. Ku sanar da mai gudanar da sabarku.",
     "busy": "Sabar ta shagaltu da wani aiki, don haka ba a fitar da shafin ba. Ku sake gwadawa nan da wani ɗan lokaci.",
+    "tooLarge": "Wani shafi a nan yana ɗauke da rubutu fiye da yadda wannan sabar ke iya ɗauka a lokaci ɗaya, don haka ba a fitar da shi ba. Ku ƙara wa sabar ƙarin ƙwaƙwalwar ajiya, ko ku raba shafin, sannan ku sake gwadawa.",
     "permission": "Ba ku da damar fitar da wannan shafi ko wani shafi da ke cikinsa.",
-    "save": "An ƙirƙiri fayil ɗin, amma wannan burauza ba ta iya adana shi ba. Ku duba sararin ajiya da ke akwai sannan ku sake gwadawa.",
-    "saveApp": "An ƙirƙira fayil ɗin, amma ba a iya ajiye shi a wannan na'urar ba. Duba sararin da ke da kyauta sannan ku sake gwadawa.",
-    "reference": "Alamar kuskure: {{reference}}"
+    "save": "An ƙirƙiri fayil ɗin, amma wannan burauza ba ta iya ajiye shi ba. Ku duba sararin ajiya da ke akwai sannan ku sake gwadawa.",
+    "saveApp": "An ƙirƙira fayil ɗin, amma ba a iya ajiye shi a wannan na'urar ba. Ku duba sararin da ke da kyauta sannan ku sake gwadawa.",
+    "reference": "Lambar kuskure: {{reference}}"
   },
-  "linkOutside": "Wani rumbun bayanai mai haɗi ko dangantaka a wannan shafi yana nuni zuwa wani rumbun bayanai da ke wajensa, don haka ba za a iya fitar da wannan shafi a matsayin ajiyar Leafen shi kaɗai ba. Yi amfani da Fitar da ajiyar wurin aiki don ɗaukar shi tare da tushensa.",
-  "turnedOff": "Ƙungiyarka ko sararin ƙungiyar wannan shafi sun kashe fitarwa. Tambayi admin ɗin wurin aiki idan kana buƙata.",
-  "includeDatabases": "Kallolin rumbun bayanai",
+  "linkOutside": "Haɗaɗɗen rumbun bayanai ko dangantaka a wannan shafi tana nufin rumbun bayanai da ke wajensa, don haka ba za a iya fitar da shafin shi kaɗai a matsayin taskar Leafen ba. Mai wurin aiki zai iya fitar da shi tare da tushensa, tare da dukan wurin aikin, a Saituna → Gaba ɗaya → Fitarwa.",
+  "outside_one": "Wannan shafin yana amfani da rumbun bayanai da ba ya cikinsa: {{names}}. Dole taskar Leafen ta ƙunshe shi ma, don haka shafin da yake ciki zai zo tare, da duk abin da ke wannan shafin.",
+  "outside_other": "Wannan shafin yana amfani da rumbunan bayanai da ba sa cikinsa: {{names}}. Dole taskar Leafen ta ƙunshe su ma, don haka shafukan da suke ciki za su zo tare, da duk abin da ke waɗannan shafukan.",
+  "outsideMore_one": "ƙarin {{count}}",
+  "outsideMore_other": "ƙarin {{count}}",
+  "turnedOff": "Ƙungiyarku ko sararin ƙungiyar wannan shafi sun kashe fitarwa. Ku tambayi mai gudanar da wurin aiki idan kuna buƙata.",
+  "includeDatabases": "Kallon rumbun bayanai",
   "databaseView": {
     "current": "Kallon yanzu",
     "default": "Kallo na asali"
@@ -50,5 +56,5 @@
     "Legal": "Legal",
     "Tabloid": "Tabloid"
   },
-  "offline": "Za ka iya fitarwa da zarar an sake haɗa ka da sabar."
+  "offline": "Za ku iya fitarwa da zarar an sake haɗa ku da sabar."
 }

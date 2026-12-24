@@ -1,12 +1,12 @@
 {
   "addComment": "Přidat komentář",
-  "addCover": "Přidat úvodní obrázek",
+  "addCover": "Přidat titulní obrázek",
   "customizeLayout": "Přizpůsobit rozvržení",
   "addIcon": "Přidat ikonu",
-  "addPageCover": "Přidat úvodní obrázek",
+  "addPageCover": "Přidat titulní obrázek",
   "addPageComment": "Přidat komentář",
   "addVerification": "Přidat ověření",
-  "changeCover": "Změnit obálku",
+  "changeCover": "Změnit titulní obrázek",
   "showPath": "Zobrazit cestu",
   "changeIcon": "Změnit ikonu stránky",
   "openAll": "Otevřít vše",
@@ -32,7 +32,7 @@
     "someone": "někdo",
     "verifiedUntil": "Do {{date}}",
     "verifiedIndefinitelyTip": "Ověřeno: <name>{{name}}</name>, bez data konce",
-    "verifiedUntilTip": "Ověřeno: <name>{{name}}</name> do {{date}}",
+    "verifiedUntilTip": "Ověřeno uživatelem <name>{{name}}</name> do {{date}}",
     "owners": "Vlastníci",
     "ownersMore_one": "{{name}} a {{count}} další",
     "ownersMore_few": "{{name}} a {{count}} další",
@@ -52,7 +52,7 @@
   "addDescription": "Přidat popis",
   "hideDescription": "Skrýt popis",
   "showDescription": "Zobrazit popis",
-  "descriptionPlaceholder": "Přidat popis…",
+  "descriptionPlaceholder": "Přidejte popis…",
   "databaseDescription": "Popis databáze",
   "addTitle": "Přidat název"
 }

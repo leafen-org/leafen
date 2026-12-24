@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"time"
 )
 
@@ -63,11 +62,11 @@ type CanvasMention struct {
 }
 
 // NoteCanvasMention puts on someone's activity that a person named them in a
-// section of a canvas: one item a canvas, the latest section in it.
+// section of a canvas: an item of its own for each section.
 func (w *Writer) NoteCanvasMention(user, file, editor int64, one CanvasMention, at time.Time) error {
 	detail, err := json.Marshal(one)
 	if err != nil {
 		return err
 	}
-	return w.putActivity(user, Activity{Key: fmt.Sprintf("v:%d", file), Kind: ActivityCanvas, Actor: editor, Detail: string(detail), At: at.UnixMicro()})
+	return w.putActivity(user, Activity{Key: canvasMentionKey(file, one.Section), Kind: ActivityCanvas, Actor: editor, Detail: string(detail), At: at.UnixMicro()})
 }

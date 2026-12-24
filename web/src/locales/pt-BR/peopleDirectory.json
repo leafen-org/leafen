@@ -4,12 +4,12 @@
   "you": "Você",
   "youSuffix": "Você",
   "roles": {
-    "owner": "proprietário",
-    "admin": "administrador",
+    "owner": "Proprietário",
+    "admin": "Admin",
     "security_admin": "administrador de segurança",
-    "billing_admin": "Administrador de faturamento",
-    "member": "membro",
-    "guest": "convidado"
+    "billing_admin": "administrador de faturamento",
+    "member": "Membro",
+    "guest": "Convidado"
   },
   "statuses": {
     "deactivated": "Desativado"
@@ -23,13 +23,13 @@
     "bird": "Pássaro",
     "fish": "Peixe",
     "butterfly": "Borboleta",
-    "bug": "Bug",
+    "bug": "Inseto",
     "paw": "Marca de pata",
     "feather": "Pena",
     "flower": "Flor",
     "tulip": "Tulipa",
     "tree": "Árvore",
-    "evergreen": "Árvore perene",
+    "evergreen": "Pinheiro",
     "cactus": "Cacto",
     "leaf": "Folha",
     "palm": "Palmeira",

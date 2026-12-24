@@ -1,10 +1,10 @@
 {
   "unsupportedTitle": "Ezt a típust nem lehet biztonságosan módosítani",
   "unsupportedMessage": "A Leafen nem tudja biztonságosan {{typeLabel}} típussá alakítani ezt a tulajdonságot a szerveroldali értékmigrálás nélkül. Hozz létre inkább egy {{typeLabel}} tulajdonságot, és helyezd át bele a(z) „{{propName}}” értékeit.",
-  "linksGo": "Minden sor elveszíti az ebben a tulajdonságban összekapcsolt oldalakat.",
+  "linksGo": "Minden sor elveszíti az ebben a tulajdonságban összekapcsolt oldalakat",
   "linksComeBack": "Ha 30 napon belül visszaállítod ugyanarra az adatbázisra mutató kapcsolatra, a kapcsolatok visszatérnek.",
   "twoWayEnds": "A kapcsolódó adatbázisban is leáll a kétirányú szinkronizálás",
-  "twoWayContinue": "Folytatás",
+  "twoWayContinue": "Típus módosítása",
   "changedToast": "A tulajdonság típusa módosult",
   "undo": "Visszavonás",
   "restoredToast": "A tulajdonság típusa visszaállt",

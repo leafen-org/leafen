@@ -79,8 +79,17 @@
   }
 }
 
-/* The stop when a server's remembered key changed: a title, a paragraph and
-   two buttons, centered as the loading screen. */
+/* What stops the start says so at length, with its buttons, centered as the
+   loading screen: a server's remembered key changed, or the app's own server
+   couldn't start. In a window shorter than it, it scrolls. */
+.stop {
+  composes: window from "../VerticalScroller.module.css";
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg-app);
+}
+
 .alertTitle {
   margin: 0;
   color: var(--text-default);
@@ -117,7 +126,7 @@
 
 .alertPrimary {
   border: 0;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 

@@ -1,0 +1,12 @@
+{
+  "title": "Hesap bağla",
+  "body": "{service} hesabınızı {name} adlı kişinin Leafen'ine bağlayın",
+  "app": "Bu hesabı {app} uygulaması kullanacak.",
+  "help": "“Bağla”yı yalnızca bunu kendiniz başlattıysanız seçin. Ad size ait değilse “İptal”i seçin.",
+  "connect": "Bağla",
+  "cancel": "İptal",
+  "trialTitle": "Oturum açmayı test et",
+  "trialBody": "{service} hizmetinin hakkınızda bildirdiklerini {name} adlı kişiye gösterin",
+  "trialHelp": "“Göster”i yalnızca bu oturum açmayı kendiniz test ediyorsanız seçin. Ad size ait değilse “İptal”i seçin.",
+  "trialConnect": "Göster"
+}

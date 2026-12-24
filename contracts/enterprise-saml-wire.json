@@ -161,6 +161,7 @@
         { "goName": "Administrators", "jsonName": "administrators", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]" },
         { "goName": "ManagedPeople", "jsonName": "managedPeople", "goType": "int", "tsType": "number" },
         { "goName": "CompanyGroups", "jsonName": "companyGroups", "goType": "int", "tsType": "number" },
+        { "goName": "AccountsByItAlone", "jsonName": "accountsByItAlone", "goType": "int", "tsType": "number" },
         { "goName": "GroupsClaim", "jsonName": "groupsClaim", "goType": "ssoGroupsClaimResponse", "tsType": "import(\"./enterpriseSCIMWire.generated\").SSOGroupsClaim" }
       ]
     },
@@ -212,7 +213,9 @@
       "goName": "ssoConnectionAdministratorsInput",
       "tsName": "SSOConnectionAdministratorsInput",
       "fields": [
-        { "goName": "Emails", "jsonName": "emails", "goType": "[]string", "tsType": "string[]" }
+        { "goName": "Emails", "jsonName": "emails", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Add", "jsonName": "add", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Remove", "jsonName": "remove", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
     {
@@ -264,7 +267,9 @@
       "goName": "companyGroupMembersInput",
       "tsName": "CompanyGroupMembersInput",
       "fields": [
-        { "goName": "Emails", "jsonName": "emails", "goType": "[]string", "tsType": "string[]" }
+        { "goName": "Emails", "jsonName": "emails", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Add", "jsonName": "add", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Remove", "jsonName": "remove", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
     {
@@ -448,7 +453,8 @@
       "fields": [
         { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
         { "goName": "Verifier", "jsonName": "verifier", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Choice", "jsonName": "choice", "goType": "string", "tsType": "\"account\" | \"new\"", "optional": true }
+        { "goName": "Choice", "jsonName": "choice", "goType": "string", "tsType": "\"account\" | \"new\"", "optional": true },
+        { "goName": "ReplaceOldestSession", "jsonName": "replaceOldestSession", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     }
   ]

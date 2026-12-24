@@ -42,14 +42,23 @@ var (
 	doctype = regexp.MustCompile(`(?i)^\s*<!doctype[^>]*>`)
 )
 
-// WithFirstScript puts the script at address first in an app's page.
-func WithFirstScript(page []byte, address string) []byte {
-	tag := []byte(`<script src="` + address + `"></script>`)
+// WithFirstScript puts the script at address first in an app's page, after
+// those given to be written in the page itself.
+func WithFirstScript(page []byte, address string, written ...[]byte) []byte {
+	tag := []byte{}
+	for _, script := range written {
+		tag = append(append(append(tag, "<script>"...), script...), "</script>"...)
+	}
+	return putFirst(page, append(tag, `<script src="`+address+`"></script>`...))
+}
+
+// putFirst puts tags first in a page's head.
+func putFirst(page, tags []byte) []byte {
 	at := 0
 	if place := headTag.FindIndex(page); place != nil {
 		at = place[1]
 	} else if place := doctype.FindIndex(page); place != nil {
 		at = place[1]
 	}
-	return append(append(append([]byte{}, page[:at]...), tag...), page[at:]...)
+	return append(append(append([]byte{}, page[:at]...), tags...), page[at:]...)
 }

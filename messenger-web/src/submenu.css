@@ -1,0 +1,40 @@
+/* A submenu beside its row, one way for every menu (Submenu.tsx): over its menu's edge by 2, a pixel
+   of it each one's own line, and its first item level with the row, 300 wide or as its words need (a few short lines, 200). Without the room
+   there it turns to the other side; Submenu.tsx measures it as it opens and keeps it in the window. */
+.m-submenu-holder {
+  position: relative;
+}
+.m-submenu-holder > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.m-menu.m-submenu {
+  position: absolute;
+  top: -13px;
+  z-index: 31;
+  inset-inline: calc(100% - 1px) auto;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 300px;
+  max-width: min(420px, calc(100vw - 20px));
+}
+.m-menu.m-submenu.m-submenu-short {
+  min-width: 200px;
+}
+.m-menu.m-submenu button {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.m-menu.m-submenu button > span {
+  white-space: nowrap;
+}
+:root .m-menu.m-submenu.m-submenu-before,
+:root .m-submenu-left-holder > .m-menu.m-submenu-before {
+  inset-inline: auto calc(100% - 1px);
+}
+:root .m-menu.m-submenu.m-submenu-after,
+:root .m-submenu-left-holder > .m-menu.m-submenu-after {
+  inset-inline: calc(100% - 1px) auto;
+}

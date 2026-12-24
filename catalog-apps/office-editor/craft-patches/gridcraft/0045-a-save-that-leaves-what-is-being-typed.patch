@@ -1,0 +1,153 @@
+diff --git a/crates/engine/src/cmd/file.rs b/crates/engine/src/cmd/file.rs
+index 823eaa5..b0f2e28 100644
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -9,9 +9,9 @@ pub fn specs() -> Vec<CommandSpec> {
+     vec![
+         cmd!(noundo "file.new", "New Workbook", ["File"], Some("Cmd+N"), "{sample?: \"budget\"|\"sales\"|\"grades\"}", always, new_workbook),
+         cmd!(noundo "file.open", "Open…", ["File"], Some("Cmd+O"), "{path} | {name, base64}, plus {password} for a password-protected workbook, {modifyPassword} for one with a password to modify (or {readOnly: true} to open it without; Save then asks for a new file), and {csvAsText?: bool} to keep every csv/tsv/txt field as text, with no number or date conversion (xlsx, xlsm, xls import, xlsb and ods data import, csv, tsv, txt, json)", always, open),
+-        cmd!(noundo "file.save", "Save", ["File"], Some("Cmd+S"), "{path?} (xlsx by default; .csv/.tsv/.json/.html/.pdf by extension)", has_doc, save),
++        cmd!(noundo "file.save", "Save", ["File"], Some("Cmd+S"), "{path?, draft?: \"keep\"} (xlsx by default; .csv/.tsv/.json/.html/.pdf by extension). What is being typed in a cell or a text box goes in first; with `draft: \"keep\"` it stays open as it is, and the file is without it", has_doc, save),
+         cmd!(noundo "file.saveAs", "Save As…", ["File"], Some("Cmd+Shift+S"), "{path} (.xlsx, .csv, .tsv, .json, .html, or .pdf: a PDF of the active sheet)", has_doc, save_as),
+-        cmd!(query "file.saveBytes", "Encode Workbook", [], None, "{format?: xlsx|csv|tsv|json|html, region?} → {base64} (`region`: a csv or tsv has its cells as they show there, default en-US)", has_doc, save_bytes),
++        cmd!(query "file.saveBytes", "Encode Workbook", [], None, "{format?: xlsx|csv|tsv|json|html, region?, draft?: \"keep\"} → {base64} (`region`: a csv or tsv has its cells as they show there, default en-US; `draft`: as `file.save` takes it)", has_doc, save_bytes),
+         cmd!(noundo "file.close", "Close", ["File"], Some("Cmd+W"), "{force?: bool, document?: bool} (closes the active window, or with `document` the workbook and all its windows; the workbook closes with its last window)", has_doc, close),
+         cmd!(noundo "file.exportCsv", "Export as CSV", ["File", "Export"], None, "{path, sheet?, values?: bool} → {path, bytes}: writes the cells as displayed, like Excel's Save As CSV; `values: true` writes raw values instead (full-precision numbers, ISO 8601 dates and times, TRUE/FALSE)", has_doc, |s, p| export(s, p, "csv")),
+         cmd!(noundo "file.exportHtml", "Save as Web Page", ["File", "Export"], None, "{path}", has_doc, |s, p| export(s, p, "html")),
+@@ -169,7 +169,9 @@ fn save(s: &mut Session, p: &Json) -> Result<Json> {
+     let path = match str_param(p, "path").map(str::to_string).or_else(|| s.active().and_then(|d| d.path.clone())) {
+         Some(p) => p,
+         None => {
+-            s.ui_requests.push(crate::UiRequest::Dialog("saveAs".into(), json!({})));
++            // The save the host makes in its place leaves what is being typed as this one would.
++            let asked = p.get("draft").map_or_else(|| json!({}), |draft| json!({"draft": draft}));
++            s.ui_requests.push(crate::UiRequest::Dialog("saveAs".into(), asked));
+             return ok();
+         }
+     };
+diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+index 90afa55..efc1fa1 100644
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -3,6 +3,11 @@ use super::{
+     formula_locale, i18n, json, now_ms, printing,
+ };
+ 
++/// Whether a save asks to leave what is being typed as it is.
++fn keeps_draft(params: &Json) -> bool {
++    params.get("draft").and_then(Json::as_str) == Some("keep")
++}
++
+ impl SheetApp {
+     /// Runs an engine command (or a UI command) and handles UI requests it makes.
+     pub fn run(&mut self, id: &str, params: Json) -> Result<Json, String> {
+@@ -54,7 +59,10 @@ impl SheetApp {
+         let switches_window = id.starts_with("window.")
+             || matches!(id, "view.newWindow" | "view.hideWindow" | "view.unhideWindow")
+             || (id == "view.switchWindows" && ["window", "doc"].iter().any(|k| params.get(*k).is_some_and(|d| !d.is_null())));
+-        if id.starts_with("file.") || switches_window {
++        // A save that says so leaves what is being typed as it is: the file gets the workbook as it
++        // stands without it, and the edit goes on, its caret and a composition with it.
++        let keeps_draft = matches!(id, "file.save" | "file.saveBytes") && keeps_draft(&params);
++        if (id.starts_with("file.") || switches_window) && !keeps_draft {
+             self.settle_drafts()?;
+         }
+         if matches!(id, "file.save" | "file.saveAs" | "file.saveBytes") {
+@@ -454,7 +462,9 @@ impl SheetApp {
+     }
+ 
+     pub fn open_dialog(&mut self, name: &str, params: Json) {
+-        if let Err(e) = self.commit_text_box_edit() {
++        // On the web a save without a file comes here, for the page to be handed the workbook.
++        let saves_under_draft = name == "saveAs" && self.services.pick_save.is_none() && keeps_draft(&params);
++        if !saves_under_draft && let Err(e) = self.commit_text_box_edit() {
+             self.message = Some(("Text Box".into(), clean_error(&e)));
+             return;
+         }
+@@ -504,7 +514,7 @@ impl SheetApp {
+                         self.run_or_alert("file.save", json!({"path": path}));
+                     }
+                 } else if self.services.download.is_some()
+-                    && let Ok(r) = self.run("file.saveBytes", json!({"format": "xlsx"}))
++                    && let Ok(r) = self.run("file.saveBytes", json!({"format": "xlsx", "draft": params.get("draft")}))
+                     && let Some(dl) = &self.services.download
+                     && let Some(b) = r.get("base64").and_then(Json::as_str).and_then(gridcraft_engine::io::base64_decode)
+                 {
+diff --git a/crates/ui-egui/tests/it/ime_composition.rs b/crates/ui-egui/tests/it/ime_composition.rs
+index 78b53e2..4fc078f 100644
+--- a/crates/ui-egui/tests/it/ime_composition.rs
++++ b/crates/ui-egui/tests/it/ime_composition.rs
+@@ -466,3 +466,73 @@ fn a_held_paste_takes_the_html_it_came_with() {
+     let value = h.state().session.active().unwrap().wb.active().unwrap().value(CellRef::parse("A2").unwrap());
+     assert_eq!((input(&h, "A1"), value), ("a".into(), gridcraft_engine::core::Value::number(10000.0)));
+ }
++
++/// A save that keeps the draft writes the workbook without what is being typed, and leaves the edit
++/// as it is: its text, its caret and a composition go on, and it goes in as one undo step.
++#[test]
++fn a_save_that_keeps_the_draft_leaves_the_edit_as_it_is() {
++    let file = std::env::temp_dir().join(format!("gridcraft-draft-{}.xlsx", std::process::id()));
++    let path = file.to_string_lossy().into_owned();
++    let mut h = fixture();
++    h.state_mut().run("cell.set", json!({"cell": "B1", "input": "kept"})).unwrap();
++    h.state_mut().run("home.bold", json!({"range": "B1", "on": true})).unwrap();
++    let steps = h.state().session.active().unwrap().undo.len();
++    let preedit = |t: &str| Event::Ime(ImeEvent::Preedit { text: t.into(), active_range_chars: None });
++    h.input_mut().events.extend([Event::Text("a".into()), Event::Ime(ImeEvent::Commit("가".into())), preedit("ㄴ")]);
++    h.run_steps(4);
++    let before = editor_text(&h);
++    h.state_mut().run("file.save", json!({"path": path, "draft": "keep"})).unwrap();
++    assert!(!h.state().session.active().unwrap().is_dirty(), "all but the draft is saved");
++    h.run_steps(2);
++    assert_eq!(editor_text(&h), before, "the edit is as it was");
++    h.input_mut().events.extend([preedit("나"), Event::Ime(ImeEvent::Commit("나".into())), Event::Text("b".into())]);
++    h.run_steps(4);
++    h.input_mut().events.extend(key(egui::Key::Enter));
++    h.run_steps(3);
++    assert_eq!(input(&h, "A1"), "a가나b");
++    assert_eq!(h.state().session.active().unwrap().undo.len(), steps + 1);
++    let mut saved = gridcraft_engine::Session::new();
++    saved.execute("file.open", json!({"path": path})).unwrap();
++    let _ = std::fs::remove_file(&file);
++    let cell = |s: &mut gridcraft_engine::Session, c: &str| s.execute("cell.get", json!({"cell": c})).unwrap();
++    assert_eq!((cell(&mut saved, "A1")["text"].clone(), cell(&mut saved, "B1")["text"].clone()), (json!(""), json!("kept")));
++    assert!(saved.doc().unwrap().wb.styles.get(saved.doc().unwrap().wb.active().unwrap().style_id(CellRef::parse("B1").unwrap())).font.bold);
++    // Any other save ends the edit first, as it did.
++    h.input_mut().events.push(Event::Text("c".into()));
++    h.run_steps(3);
++    h.state_mut().run("file.save", json!({"path": path})).unwrap();
++    let _ = std::fs::remove_file(&file);
++    assert!(editor_text(&h).is_none());
++    assert_eq!(input(&h, "A2"), "c");
++}
++
++/// On the web, where a workbook has no file and a save hands it to the page, the draft is left the
++/// same way: a save asked to keep it went on to one that ended it.
++#[test]
++fn a_save_handed_to_the_page_keeps_the_draft_too() {
++    let handed = std::sync::Arc::new(std::sync::Mutex::new(Vec::<Vec<u8>>::new()));
++    let taken = handed.clone();
++    let services = gridcraft_ui_egui::Services {
++        download: Some(Box::new(move |_: &str, bytes: &[u8]| taken.lock().unwrap().push(bytes.to_vec()))),
++        ..Default::default()
++    };
++    let app = crate::common::prepare(gridcraft_ui_egui::SheetApp::new(crate::support::blank_session(), services));
++    let builder = crate::common::builder().allow_missing_glyphs().with_size(egui::vec2(1200.0, 800.0));
++    let mut h = crate::common::harness_with(builder, app, 4);
++    h.state_mut().run("cell.set", json!({"cell": "B1", "input": "kept"})).unwrap();
++    h.input_mut().events.push(Event::Text("typing".into()));
++    h.run_steps(3);
++    let cells = |bytes: &[u8]| {
++        let (wb, _) = gridcraft_engine::io::open_bytes("saved.xlsx", bytes).unwrap();
++        let text = |cell: &str| wb.active().unwrap().value(CellRef::parse(cell).unwrap()).to_text().unwrap();
++        (text("A1"), text("B1"))
++    };
++    h.state_mut().run("file.save", json!({"draft": "keep"})).unwrap();
++    h.run_steps(2);
++    assert_eq!(editor_text(&h).as_deref(), Some("typing"));
++    assert_eq!(cells(&handed.lock().unwrap()[0]), (String::new(), "kept".into()));
++    h.state_mut().run("file.save", json!({})).unwrap();
++    h.run_steps(2);
++    assert!(editor_text(&h).is_none());
++    assert_eq!(cells(&handed.lock().unwrap()[1]), ("typing".into(), "kept".into()));
++}

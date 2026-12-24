@@ -1,23 +1,23 @@
 {
   "trash": "Smeti",
-  "searchTrash": "Iskanje strani v smetnjaku",
+  "searchTrash": "Iskanje strani v smeteh",
   "deletedPages": "Izbrisane strani",
   "noSearchMatches": "Ni zadetkov",
   "noSearchMatchesHint": "Preverite morebitne tipkarske napake.",
   "clearSearch": "Počisti vnos",
   "actions": {
     "restore": "Obnovi",
-    "deleteForever": "Izbriši za vedno"
+    "deleteForever": "Trajno izbriši"
   },
   "aria": {
-    "openFromTrash": "Odpri {{title}} iz smetnjaka",
+    "openFromTrash": "Odpri stran {{title}} iz smeti",
     "restorePage": "Obnovi {{title}}",
-    "deletePageForever": "Izbriši {{title}} za vedno"
+    "deletePageForever": "Trajno izbriši {{title}}"
   },
   "confirm": {
-    "legalHoldError": "Aktivno pravno zadržanje varuje to stran, zato je ni mogoče izbrisati. Ko bo zadržanje odpravljeno, jo bo mogoče izbrisati.",
-    "legalHoldErrorDatabase": "Aktivno pravno zadržanje varuje to zbirko podatkov, zato je ni mogoče izbrisati. Ko bo zadržanje odpravljeno, jo bo mogoče izbrisati.",
-    "deletePage": "Želite to stran dokončno izbrisati?",
+    "legalHoldError": "Aktivno pravno zadržanje varuje to stran, zato je ni mogoče izbrisati. Ko bo zadržanje sproščeno, jo bo mogoče izbrisati.",
+    "legalHoldErrorDatabase": "Aktivno pravno zadržanje varuje to zbirko podatkov, zato je ni mogoče izbrisati. Ko bo zadržanje sproščeno, jo bo mogoče izbrisati.",
+    "deletePage": "Želite to stran trajno izbrisati?",
     "restoreToPrivate": "Ali želite obnoviti to stran?",
     "restoreToPrivateDetail": "Njena nadrejena stran je bila izbrisana, zato bo ta stran premeščena med vaše zasebne strani, njena stara dovoljenja pa bodo zavržena."
   },
@@ -28,10 +28,14 @@
     "deletingAlready": "Ta stran se že trajno briše. Ko bo končano, bo odstranjena iz smeti.",
     "restoredMeanwhile": "To stran je vmes nekdo drugje obnovil, zato ni bila dokončno izbrisana.",
     "databaseGoneMeanwhile": "To zbirko podatkov je vmes nekdo drugje dokončno izbrisal ali pa vam je bila zaprta.",
-    "databaseRestoredMeanwhile": "To zbirko podatkov je vmes nekdo drugje obnovil, zato ni bila dokončno izbrisana."
+    "databaseRestoredMeanwhile": "To zbirko podatkov je vmes nekdo drugje obnovil, zato ni bila dokončno izbrisana.",
+    "tabsLeftOut_one": "{{count}} zavihek, ki je prikazoval drugo zbirko podatkov, se ni vrnil. Ta zbirka podatkov je bila izbrisana ali pa nimate dostopa do nje.",
+    "tabsLeftOut_two": "{{count}} zavihka, ki sta prikazovala drugi zbirki podatkov, se nista vrnila. Ti zbirki podatkov sta bili izbrisani ali pa nimate dostopa do njiju.",
+    "tabsLeftOut_few": "{{count}} zavihki, ki so prikazovali druge zbirke podatkov, se niso vrnili. Te zbirke podatkov so bile izbrisane ali pa nimate dostopa do njih.",
+    "tabsLeftOut_other": "{{count}} zavihkov, ki so prikazovali druge zbirke podatkov, se ni vrnilo. Te zbirke podatkov so bile izbrisane ali pa nimate dostopa do njih."
   },
   "rowBanner": {
-    "movedToTrash": "Ta stran je bila {{when}} premaknjena v smetnjak ({{actor}}).",
+    "movedToTrash": "Ta stran je bila {{when}} premaknjena v smeti ({{actor}}).",
     "deletedIn_one": "Trajno bo izbrisana čez {{count}} dan.",
     "deletedIn_two": "Trajno bo izbrisana čez {{count}} dneva.",
     "deletedIn_few": "Trajno bo izbrisana čez {{count}} dni.",
@@ -65,8 +69,8 @@
     "searchPeople": "Iskanje oseb",
     "searchPages": "Iskanje strani"
   },
-  "retention": "Strani se samodejno izbrišejo po 30 dneh v smetnjaku",
-  "retentionHeld": "— ne pa strani, ki jih varuje aktivno pravno zadržanje; te ostanejo, dokler ni odpravljeno.",
+  "retention": "Strani se samodejno izbrišejo po 30 dneh v smeteh",
+  "retentionWithHeld": "Strani se samodejno izbrišejo po 30 dneh v smeteh – razen strani, ki jih varuje aktivno pravno zadržanje in ostanejo, dokler se zadržanje ne sprosti.",
   "phone": {
     "nothingToShow": "Ni rezultatov za prikaz",
     "searchClear": "Počisti iskanje",

@@ -3,7 +3,7 @@
   "steps": [
     {
       "title": "Kopiér teksten",
-      "caption": "“Kopiér tekst” kopierer det, du skal sige til din agent. Du behøver ikke at læse det."
+      "caption": "”Kopiér tekst” kopierer det, du skal sige til din agent. Du behøver ikke at læse det."
     },
     {
       "title": "Indsæt det i chatten",
@@ -11,11 +11,11 @@
     },
     {
       "title": "Tillad det",
-      "caption": "Når agenten spørger, om den må, tillader du det. Nogle apps skriver “Ja” der."
+      "caption": "Når agenten spørger, om den må, tillader du det. Nogle apps skriver ”Ja” der."
     },
     {
       "title": "Forbundet",
-      "caption": "Når Leafen viser “Forbundet” med din agents navn, er du færdig."
+      "caption": "Når Leafen viser ”Forbundet” med din agents navn, er du færdig."
     }
   ],
   "mock": {
@@ -34,7 +34,7 @@
   "shows": "Sådan forbindes det, når du indsætter teksten i en agent",
   "tried": "Afprøvet med Claude-appen (fanen Code), Claude Code og Codex.",
   "chatOnly": {
-    "otherWays": "En app, der kun kan chatte, kan ikke forbinde sig selv: forbind den under <way>“{{ways}}”</way>.",
+    "otherWays": "En app, der kun kan chatte, kan ikke forbinde sig selv: forbind den under <way>”{{ways}}”</way>.",
     "publicAddress": "En app, der kun kan chatte, kan ikke forbinde sig selv: den skal først have en <way>offentlig adresse</way>."
   }
 }

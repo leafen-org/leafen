@@ -437,8 +437,10 @@ self.addEventListener("fetch", (event) => {
   }
   if (requestUrl.pathname.startsWith("/assets/")) return void event.respondWith(answerBuildFile(event));
   // Root files that keep their names (icons, the pre-paint script): the
-  // server first, the kept copy without it.
-  event.respondWith(serverOrKept(event.request, () => caches.match(event.request, KEPT)));
+  // server first, the kept copy without it, a proxy before it answering that
+  // it can't be reached too.
+  const kept = () => caches.match(event.request, KEPT);
+  event.respondWith(serverOrKept(event.request, kept, async (response) => (response.status >= 502 ? (await kept()) ?? response : response)));
 });
 
 // A build file: the copy kept here, else the server's, kept when whole

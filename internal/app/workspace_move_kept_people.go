@@ -74,7 +74,8 @@ func workspaceImportArchiveKeptOr(db workspaceImportArchiveQueryer, kept, accoun
 }
 
 // workspaceMoveKeptPeopleOf are the people a workspace keeps by name, as a
-// move sends them: not paired, with what it keeps of them.
+// move sends them: not paired, with what it keeps of them. Those it invited
+// go as such (workspaceMoveInviteesOf).
 func workspaceMoveKeptPeopleOf(app core.App, workspaceID string) ([]workspaceImportPerson, error) {
 	kept := []struct {
 		ID    string `db:"source_id"`
@@ -85,6 +86,8 @@ func workspaceMoveKeptPeopleOf(app core.App, workspaceID string) ([]workspaceImp
 	if err := app.DB().NewQuery(`
 		SELECT [[person_id]] AS [[source_id]], [[name]], [[email]], '' AS [[kind]] FROM {{leafen_workspace_moved_people}}
 		WHERE [[workspace_id]] = {:workspaceId} AND [[name]] != ''
+			AND NOT EXISTS (SELECT 1 FROM {{leafen_people_value_invitees}} [[invitee]] WHERE [[invitee]].[[workspace_id]] = {:workspaceId}
+				AND [[person_id]] = ` + movedInviteePersonSQL("[[invitee]].[[id]]") + `)
 		UNION ALL
 		SELECT [[source_id]], [[display_name]] AS [[name]], [[email]], [[kind]] FROM {{leafen_notion_imported_people}}
 		WHERE [[workspace_id]] = {:workspaceId} AND [[display_name]] != ''

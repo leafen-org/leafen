@@ -6,11 +6,10 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// 환경설정 › 연결된 계정, as Slack's: the apps a person connected their
-// account to through standardized sign-in (apps.userConnection.list, the
-// messenger's own), and whether apps may ask them to connect at all
-// (app_connections, on as it comes) — off, an app's ask and the Connect
-// press are refused.
+// 환경설정 › 연결된 계정: the apps a person connected their account to through
+// standardized sign-in (apps.userConnection.list, the messenger's own), and
+// whether apps may ask them to connect at all (app_connections, on as it comes)
+// — off, an app's ask and the Connect press are refused.
 
 // userConnectionList is the caller's connected apps: each one's ID, name
 // and icon, of those still installed where they are.
@@ -23,15 +22,15 @@ func (w *web) userConnectionList(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
-	apps := []map[string]any{}
+	apps := []connectedAppWire{}
 	for _, id := range ids {
 		one, err := w.used(ctx, me, id)
 		if err != nil {
 			continue
 		}
-		apps = append(apps, map[string]any{"app_id": one.app.ID, "name": one.app.Name, "bot_id": one.bot.ID})
+		apps = append(apps, connectedAppWire{AppID: one.app.ID, Name: one.app.Name, BotID: one.bot.ID})
 	}
-	return slackapi.Result{"apps": apps}, nil
+	return slackapi.Answer(connectedAppsAnswer{Apps: apps}), nil
 }
 
 // connectsApps refuses a connection for one who doesn't let apps connect.

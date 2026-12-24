@@ -313,10 +313,20 @@ func organizationSettingsError(event *core.RequestEvent, err error, stage string
 // one whose account is gone by nothing (organization_audit_gone_people.go).
 // A legal hold's line names the hold as it was then, and the SAML lines the
 // identity provider's entity ID; an export's line names its file, which its
-// line kept (2026-11-13: these read with no target at all).
+// line kept (2026-11-13: these read with no target at all). A change of who
+// makes workspaces or how long something is kept names the value it took in
+// words, which the screens say in the reader's language, its code staying the
+// target's id; the workspace's teamspace settings, once kept as a teamspace's
+// line, are the workspace's.
 var organizationAuditTargetNameSQL = `COALESCE((CASE
 		WHEN {{leafen_organization_audit_events}}.[[action]] = 'user.deleted'
 			THEN NULLIF(json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.email'), '')
+		WHEN {{leafen_organization_audit_events}}.[[action]] = 'organization_settings.workspace_creation_policy'
+			THEN CASE {{leafen_organization_audit_events}}.[[subject_id]] WHEN 'owners_admins' THEN 'Organization owners and admins'
+				WHEN 'members' THEN 'Everyone with an email on a verified domain' ELSE {{leafen_organization_audit_events}}.[[subject_id]] END
+		WHEN {{leafen_organization_audit_events}}.[[action]] IN ('organization_settings.feed_retention', 'organization_settings.analytics_retention')
+			THEN CASE {{leafen_organization_audit_events}}.[[subject_id]] WHEN '0' THEN 'Never deleted'
+				ELSE {{leafen_organization_audit_events}}.[[subject_id]] || ' days' END
 		WHEN {{leafen_organization_audit_events}}.[[action]] LIKE 'organization\_settings.group\_%' ESCAPE '\'
 			THEN COALESCE(NULLIF(json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.name'), ''),
 				(SELECT [[org_group]].[[name]] FROM {{leafen_organization_groups}} [[org_group]]
@@ -388,10 +398,13 @@ var organizationAuditTargetNameSQL = `COALESCE((CASE
 					AND [[property]].[[data_source_id]] = json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.sourceId')
 					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]])
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] = 'teamspace'
-			THEN (SELECT [[team]].[[name]] FROM {{leafen_teamspaces}} [[team]]
+			THEN COALESCE((SELECT [[team]].[[name]] FROM {{leafen_teamspaces}} [[team]]
 				JOIN {{leafen_workspaces}} [[space]] ON [[space]].[[id]] = [[team]].[[workspace_id]]
 				WHERE [[team]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
-					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]])
+					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]]),
+				(SELECT [[space]].[[name]] FROM {{leafen_workspaces}} [[space]]
+				WHERE [[space]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
+					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]]))
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] = 'workspace_invitation'
 			THEN (SELECT [[invite]].[[email]] FROM {{leafen_workspace_invitations}} [[invite]]
 				WHERE [[invite]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]])

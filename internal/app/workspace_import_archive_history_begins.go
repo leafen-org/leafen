@@ -58,6 +58,12 @@ func (r *durableJobRunner) prepareWorkspaceImportPublish(job storedJob, payload 
 	if payload.Format != workspaceImportFormatNativeArchiveV2 {
 		return nil
 	}
+	// A moved workspace is shown while its old server waits for it.
+	if payload.KeepIDs {
+		if err := workspaceMoveAwaited(r.app, job); err != nil {
+			return err
+		}
+	}
 	for after := ""; ; {
 		window := []string{}
 		if err := r.app.DB().NewQuery(`SELECT [[page]].[[id]] FROM {{leafen_pages}} AS [[page]]
@@ -97,6 +103,7 @@ func workspaceArchiveImportHistoryClearSQL(restored string) string {
 		DELETE FROM {{leafen_page_history_checkpoints}} WHERE ` + restored + `;
 		DELETE FROM {{leafen_page_history_restore_receipts}} WHERE ` + restored + `;
 		DELETE FROM {{leafen_page_history_versions}} WHERE ` + restored + `;
+		` + letGoOfPageHistoryFilesSQL(restored) + `;
 		UPDATE {{leafen_workspace_activity}} SET [[first_version]] = NULL, [[last_version]] = NULL
 		WHERE [[workspace_id]] = {:workspaceId} AND [[first_version]] IS NOT NULL AND ` + restored + `;
 	`

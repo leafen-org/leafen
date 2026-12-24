@@ -2,126 +2,126 @@
   "defs": {
     "paragraph": {
       "label": "متن",
-      "description": "بس سادہ متن سے لکھنا شروع کریں",
+      "description": "متن کا ایک عام پیراگراف لکھیں",
       "placeholder": "بلاکس شامل کرنے کے لیے / دبائیں"
     },
     "child_page": {
       "label": "صفحہ",
-      "description": "اس صفحے کے اندر ذیلی صفحہ ایمبیڈ کریں"
+      "description": "اس صفحے کے اندر نیا صفحہ شروع کریں"
     },
     "link_to_page": {
       "label": "صفحے کا لنک",
-      "description": "موجودہ صفحے سے لنک کریں"
+      "description": "پہلے سے موجود صفحے کا لنک دیں"
     },
     "heading_1": {
       "label": "سرخی 1",
-      "description": "سیکشن کی بڑی سرخی",
+      "description": "صفحے کے اہم حصوں کے لیے",
       "placeholder": "سرخی 1"
     },
     "toggle_heading_1": {
       "label": "ٹوگل سرخی 1",
-      "description": "بڑی سرخی کے اندر مواد چھپائیں",
+      "description": "لیول 1 کی سرخی جو اپنے نیچے کا مواد سمیٹ لیتی ہے",
       "placeholder": "سرخی 1"
     },
     "heading_2": {
       "label": "سرخی 2",
-      "description": "سیکشن کی درمیانی سرخی",
+      "description": "کسی حصے کے اندر سیکشنز کے لیے",
       "placeholder": "سرخی 2"
     },
     "toggle_heading_2": {
       "label": "ٹوگل سرخی 2",
-      "description": "درمیانی سرخی کے اندر مواد چھپائیں",
+      "description": "لیول 2 کی سرخی جو اپنے نیچے کا مواد سمیٹ لیتی ہے",
       "placeholder": "سرخی 2"
     },
     "heading_3": {
       "label": "سرخی 3",
-      "description": "سیکشن کی چھوٹی سرخی",
+      "description": "سیکشن کے اندر موضوعات کے لیے",
       "placeholder": "سرخی 3"
     },
     "toggle_heading_3": {
       "label": "ٹوگل سرخی 3",
-      "description": "چھوٹی سرخی کے اندر مواد چھپائیں",
+      "description": "لیول 3 کی سرخی جو اپنے نیچے کا مواد سمیٹ لیتی ہے",
       "placeholder": "سرخی 3"
     },
     "heading_4": {
       "label": "سرخی 4",
-      "description": "سیکشن کی مزید چھوٹی سرخی",
+      "description": "موضوع کے اندر نکات کے لیے",
       "placeholder": "سرخی 4"
     },
     "toggle_heading_4": {
       "label": "ٹوگل سرخی 4",
-      "description": "مزید چھوٹی سرخی کے اندر مواد چھپائیں",
+      "description": "لیول 4 کی سرخی جو اپنے نیچے کا مواد سمیٹ لیتی ہے",
       "placeholder": "سرخی 4"
     },
     "to_do": {
-      "label": "ٹو ڈو فہرست",
-      "description": "ٹو ڈو فہرست کے ساتھ کاموں کو ٹریک کریں",
-      "placeholder": "ٹو ڈو"
+      "label": "کاموں کی فہرست",
+      "description": "ایسے آئٹمز جن پر آپ ٹک لگا سکتے ہیں",
+      "placeholder": "کرنے کا کام"
     },
     "bulleted_list_item": {
-      "label": "بلٹ شدہ فہرست",
-      "description": "ایک سادہ بلٹ شدہ فہرست بنائیں",
+      "label": "بلٹ والی فہرست",
+      "description": "فہرست کے آئٹمز بغیر کسی خاص ترتیب کے",
       "placeholder": "فہرست"
     },
     "numbered_list_item": {
-      "label": "نمبر شدہ فہرست",
-      "description": "نمبروں کے ساتھ ایک فہرست بنائیں",
+      "label": "نمبر والی فہرست",
+      "description": "ایک فہرست جو خود بخود نمبر لگاتی ہے",
       "placeholder": "فہرست"
     },
     "toggle": {
       "label": "ٹوگل فہرست",
-      "description": "ٹوگل کے ذریعے اندر کا مواد چھپایا اور دکھایا جا سکتا ہے",
+      "description": "تفصیلات کو ضرورت پڑنے تک چھپا کر رکھیں",
       "placeholder": "ٹوگل"
     },
     "quote": {
       "label": "اقتباس",
-      "description": "اقتباس درج کریں",
+      "description": "کسی کے الفاظ کو الگ انداز میں دکھائیں",
       "placeholder": "خالی اقتباس"
     },
     "callout": {
       "label": "کال آؤٹ",
-      "description": "تحریر کو نمایاں کریں",
+      "description": "ایک نوٹ کو رنگین باکس میں رکھیں",
       "placeholder": "کچھ لکھیں…"
     },
     "divider": {
       "label": "ڈیوائیڈر",
-      "description": "بلاکس کو بصری طور پر تقسیم کریں"
+      "description": "بلاکس کے درمیان ایک لکیر کھینچیں"
     },
     "code": {
       "label": "کوڈ",
-      "description": "کوڈ کا اسنیپٹ درج کریں"
+      "description": "کوڈ کو سنٹیکس ہائی لائٹنگ کے ساتھ دکھائیں"
     },
     "equation": {
       "label": "بلاک مساوات",
-      "description": "ایک علیحدہ ریاضی کی مساوات دکھائیں"
+      "description": "ریاضی کو الگ سطر پر ٹائپ سیٹ کریں"
     },
     "table_of_contents": {
       "label": "فہرست مضامین",
-      "description": "اپنے صفحے کا خاکہ دکھائیں"
+      "description": "اس صفحے کی سرخیاں لنکس کی فہرست کی صورت میں دکھائیں"
     },
     "synced_block": {
-      "label": "سنکرون شدہ بلاک",
-      "description": "صفحات کے درمیان مواد ہم آہنگ کریں"
+      "label": "سنک شدہ بلاک",
+      "description": "ایک ہی مواد کئی جگہوں پر دکھائیں"
     },
     "button": {
       "label": "بٹن",
-      "description": "ایک کلک سے حسب ضرورت آٹومیشنز چلائیں"
+      "description": "ایک کلک سے کئی مراحل چلائیں"
     },
     "tab": {
       "label": "ٹیبز",
-      "description": "ٹیبز میں مواد منظم کریں",
+      "description": "مواد کو ٹیبز میں تقسیم کریں",
       "placeholder": "ٹیبز"
     },
     "breadcrumb": {
       "label": "بریڈ کرمب",
-      "description": "موجودہ صفحے کا مقام دکھائیں"
+      "description": "دکھائیں کہ یہ صفحہ کن صفحات کے تحت آتا ہے"
     },
     "action_copy_link": {
       "label": "بلاک کا لنک کاپی کریں",
       "description": ""
     },
     "action_duplicate": {
-      "label": "نقل کریں",
+      "label": "نقل بنائیں",
       "description": ""
     },
     "action_move_to": {
@@ -137,160 +137,160 @@
     },
     "simple_table": {
       "label": "ٹیبل",
-      "description": "اپنے صفحے میں سادہ جدولی مواد شامل کریں"
+      "description": "متن کی قطاریں اور کالم، بغیر کسی ڈیٹا بیس کے"
     },
     "column_list_2": {
       "label": "2 کالم",
-      "description": "بلاکس کے 2 کالم بنائیں"
+      "description": "بلاکس کو 2 کالموں میں ترتیب دیں"
     },
     "column_list_3": {
       "label": "3 کالم",
-      "description": "بلاکس کے 3 کالم بنائیں"
+      "description": "بلاکس کو 3 کالموں میں ترتیب دیں"
     },
     "column_list_4": {
       "label": "4 کالم",
-      "description": "بلاکس کے 4 کالم بنائیں"
+      "description": "بلاکس کو 4 کالموں میں ترتیب دیں"
     },
     "column_list_5": {
       "label": "5 کالم",
-      "description": "بلاکس کے 5 کالم بنائیں"
+      "description": "بلاکس کو 5 کالموں میں ترتیب دیں"
     },
     "code_mermaid": {
       "label": "کوڈ - Mermaid",
-      "description": "کوڈ لکھ کر ڈایاگرام بنائیں"
+      "description": "Mermaid کوڈ سے ڈایاگرام بنائیں"
     },
     "image": {
       "label": "تصویر",
-      "description": "اپ لوڈ کریں یا لنک کے ذریعے ایمبیڈ کریں"
+      "description": "اپنی ڈیوائس یا لنک سے تصویر شامل کریں"
     },
     "video": {
       "label": "ویڈیو",
-      "description": "YouTube، Vimeo… سے ایمبیڈ کریں"
+      "description": "اپ لوڈ کی گئی ویڈیو یا YouTube لنک چلائیں"
     },
     "audio": {
       "label": "آڈیو",
-      "description": "SoundCloud، Spotify… سے ایمبیڈ کریں"
+      "description": "اپ لوڈ کردہ آڈیو فائل یا Spotify لنک چلائیں"
     },
     "bookmark": {
       "label": "ویب بک مارک",
-      "description": "لنک کو بصری بک مارک کے طور پر محفوظ کریں"
+      "description": "لنک کو پیش نظارے والے کارڈ کے طور پر دکھائیں"
     },
     "embed": {
       "label": "ایمبیڈ",
-      "description": "PDF، Google Maps اور مزید کے لیے"
+      "description": "کسی دوسری سائٹ کا مواد صفحے پر دکھائیں"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML فائل اپ لوڈ کریں یا لنک کریں"
+      "description": "آپ کی اپ لوڈ کردہ یا لنک کی گئی HTML فائل دکھائیں"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc، Google Sheet وغیرہ ایمبیڈ کریں"
+      "description": "Google Drive سے ایک فائل دکھائیں"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google Maps کا نقشہ ایمبیڈ کریں"
+      "description": "Google Maps پر ایک جگہ دکھائیں"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma فائل ایمبیڈ کریں"
+      "description": "Figma ڈیزائن دکھائیں"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro بورڈ ایمبیڈ کریں"
+      "description": "صفحے پر Miro بورڈ دکھائیں"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw وائٹ بورڈ ایمبیڈ کریں"
+      "description": "ایک Excalidraw ڈرائنگ دکھائیں"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom ریکارڈنگ ایمبیڈ کریں"
+      "description": "Loom ویڈیو چلائیں"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform ایمبیڈ کریں"
+      "description": "لوگوں کو یہاں Typeform بھرنے دیں"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen ایمبیڈ کریں"
+      "description": "صفحے پر CodePen چلائیں"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl ایمبیڈ کریں"
+      "description": "Replit پروجیکٹ دکھائیں"
     },
     "file": {
       "label": "فائل",
       "insertLabel": "فائل",
-      "description": "اپ لوڈ کریں یا لنک کے ذریعے ایمبیڈ کریں"
+      "description": "اپنی ڈیوائس یا کسی لنک سے فائل منسلک کریں"
     },
     "child_database": {
-      "label": "ڈیٹا بیس - مکمل صفحہ",
-      "description": "نئی ڈیٹا بیس کو بطور ذیلی صفحہ شامل کریں"
+      "label": "پورے صفحے کا ڈیٹا بیس",
+      "description": "اپنے الگ صفحے پر ڈیٹا بیس شروع کریں"
     },
     "inline_database": {
-      "label": "ڈیٹا بیس - ان لائن",
+      "label": "ان لائن ڈیٹا بیس",
       "description": "اس صفحے کے اندر ہی نیا ڈیٹا بیس رکھیں"
     },
     "inline_database_table": {
       "label": "ٹیبل ویو",
-      "description": "نئے ڈیٹا سورس یا اپنے موجودہ ڈیٹا سورس کو جدول کی شکل میں دکھائیں"
+      "description": "نئے ڈیٹا سورس یا پہلے سے موجود ڈیٹا سورس کا ٹیبل ویو"
     },
     "inline_database_board": {
       "label": "بورڈ ویو",
-      "description": "کانبان بورڈ ڈیٹا بیس ویو بنائیں"
+      "description": "صفحات کو ایسے کارڈز کی صورت دیکھیں جنہیں کالمز کے درمیان منتقل کریں"
     },
     "inline_database_list": {
-      "label": "لسٹ ویو",
-      "description": "لسٹ ڈیٹا بیس ویو بنائیں"
+      "label": "فہرست ویو",
+      "description": "صفحات کو سادہ فہرست کی صورت دیکھیں"
     },
     "inline_database_timeline": {
       "label": "ٹائم لائن ویو",
-      "description": "ٹائم لائن ڈیٹا بیس ویو بنائیں"
+      "description": "صفحات کو آغاز سے اختتامی تاریخ تک بارز کی صورت دیکھیں"
     },
     "inline_database_calendar": {
       "label": "کیلنڈر ویو",
-      "description": "کیلنڈر ڈیٹا بیس ویو بنائیں"
+      "description": "کیلنڈر پر تاریخ کے حساب سے صفحات دیکھیں"
     },
     "inline_database_gallery": {
       "label": "گیلری ویو",
-      "description": "گیلری ڈیٹا بیس ویو بنائیں"
+      "description": "صفحات کو تصویروں والے کارڈز کی صورت براؤز کریں"
     },
     "inline_database_feed": {
       "label": "فیڈ ویو",
-      "description": "فیڈ ڈیٹا بیس ویو بنائیں"
+      "description": "صفحات ایک کے بعد ایک پڑھیں"
     },
     "inline_database_dashboard": {
       "label": "ڈیش بورڈ ویو",
-      "description": "ڈیش بورڈ ڈیٹا بیس ویو بنائیں"
+      "description": "ایک اسکرین پر کئی چارٹ اور ویو رکھیں"
     },
     "inline_database_map": {
       "label": "نقشہ ویو",
-      "description": "نقشہ ڈیٹا بیس ویو بنائیں"
+      "description": "نقشے پر جگہ کے حساب سے صفحات دیکھیں"
     },
     "chart_bar": {
       "label": "عمودی بار چارٹ",
-      "description": "ڈیٹا بیس کی قدروں کو عمودی سلاخوں کی صورت میں دکھائیں"
+      "description": "ڈیٹا بیس کی قدریں عمودی بارز کی صورت میں دکھائیں"
     },
     "chart_horizontal_bar": {
       "label": "افقی بار چارٹ",
-      "description": "ڈیٹا بیس کی قدروں کو افقی سلاخوں کی صورت میں دکھائیں"
+      "description": "ڈیٹا بیس کی قدریں افقی بارز کی صورت میں دکھائیں"
     },
     "chart_line": {
       "label": "لائن چارٹ",
-      "description": "ڈیٹا بیس سے لائن چارٹ بنائیں"
+      "description": "ڈیٹا بیس کی قدروں کو لائن کی صورت دکھائیں"
     },
     "chart_donut": {
       "label": "ڈونٹ چارٹ",
-      "description": "ڈیٹا بیس سے ڈونٹ چارٹ بنائیں"
+      "description": "حلقے کی شکل میں دکھائیں کہ کل مقدار کس طرح تقسیم ہوتی ہے"
     },
     "chart_number": {
       "label": "نمبر چارٹ",
-      "description": "ڈیٹا بیس سے نمبر چارٹ بنائیں"
+      "description": "گنتی، کل یا اوسط کو ایک نمبر کے طور پر دکھائیں"
     },
     "inline_database_form": {
       "label": "فارم",
-      "description": "شروع سے فارم بنائیں"
+      "description": "ڈیٹا بیس میں جوابات جمع کریں"
     },
     "inline_database_linked": {
       "label": "ڈیٹا سورس کا لنک شدہ ویو",
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF ایمبیڈ کریں"
+      "description": "PDF کو صفحے ہی پر پڑھیں"
     },
     "inline_person": {
       "label": "کسی شخص کو مینشن کریں",
-      "description": "کسی کو پنگ کریں تاکہ اسے اطلاع ملے"
+      "description": "کسی کو مینشن کریں تاکہ انہیں اطلاع ملے"
     },
     "inline_page": {
       "label": "کسی صفحے یا ڈیٹا سورس کو مینشن کریں",
@@ -390,7 +390,7 @@
     },
     "inline_date": {
       "label": "تاریخ یا یاد دہانی",
-      "description": "متن میں تاریخ یا یاد دہانی داخل کریں"
+      "description": "تاریخ شامل کریں، چاہیں تو یاد دہانی کے ساتھ"
     },
     "inline_emoji": {
       "label": "ایموجی",
@@ -398,10 +398,10 @@
     },
     "inline_equation": {
       "label": "ان لائن مساوات",
-      "description": "متن میں ریاضی کی علامات درج کریں"
+      "description": "جملے کے اندر ریاضی لکھیں"
     },
     "turn_into": {
-      "label": "تبدیل کریں",
+      "label": "اس میں تبدیل کریں",
       "description": ""
     },
     "import_csv": {

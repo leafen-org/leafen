@@ -70,10 +70,20 @@ func (m *mcpContract) resultsSayComplete(t *testing.T) {
 		{"the search", "leafen_search", map[string]any{"query": searchWord}, false},
 		{"a drive tool", "drive-list-files", map[string]any{}, false},
 		{"a messenger tool", "messenger-list-channels", map[string]any{}, false},
+		{"a messenger tool of a channel that isn't there", "messenger-read-channel", map[string]any{"channel": "C0NOTTHERE"}, true},
 		{"a tool run by name", "leafen_call", map[string]any{"tool": "drive-list-files", "arguments": map[string]any{}}, false},
 		{"an input that doesn't fit", "notion-fetch", map[string]any{}, true},
 		{"a service tool's input that doesn't fit", "drive-read-file", map[string]any{}, true},
 		{"a page that isn't there", "notion-fetch", map[string]any{"id": madeUpID(t)}, true},
+	}
+	// The messenger answers with ok: false, under a status of success, until
+	// someone makes its first workspace: told as the refusal it is.
+	if answer := callTool(t, m.session, "messenger-list-channels", map[string]any{}); !answer.IsError {
+		t.Fatalf("a messenger with no workspace answered rather than refused: %s", toolText(answer))
+	}
+	if answer := callTool(t, m.session, "leafen_call", map[string]any{"tool": "messenger-create-workspace",
+		"arguments": map[string]any{"team_name": "Contract Team", "team_domain": "contract-team"}}); answer.IsError {
+		t.Fatalf("making the messenger's first workspace: %s", toolText(answer))
 	}
 	var plugin framePackage
 	frameRaw(t, m.c.origin+apiPath+"/admin/apps/packages", "", m.c.key, "application/octet-stream", promptPluginPackage(t), &plugin)

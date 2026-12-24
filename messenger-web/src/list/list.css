@@ -17,17 +17,27 @@
 .m-list-title {
   display: flex;
   flex-direction: column;
-  padding: 16px 220px 8px 20px;
+  padding-block: 24px 0; padding-inline: 36px 220px;
 }
 .m-list-title input {
   border: 0;
   background: none;
   color: var(--m-text-bright);
-  font: 900 22px / 30px var(--m-font);
+  font: 900 28px / 35px var(--m-font);
+  padding: 3px 0 2.5px;
+  text-overflow: ellipsis;
+}
+/* On a page of its own nothing stands beside its name. */
+.m-given-head ~ .m-list-page .m-list-title {
+  padding-inline-end: 36px;
 }
 .m-list-title .m-list-about {
+  padding-block: 8px;
   color: var(--m-text);
-  font: 400 15px / 22px var(--m-font);
+  font: 400 15px / 22.5px var(--m-font);
+}
+.m-list-title .m-list-about::placeholder {
+  color: var(--m-text-dim);
 }
 .m-list-title input:focus {
   outline: none;
@@ -38,13 +48,14 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 4px 20px 8px;
+  padding: 16px 36px;
 }
 .m-view-pick {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: fit-content;
+  min-height: 28px;
   padding: 0 8px;
   border-radius: 6px;
 }
@@ -52,27 +63,8 @@
   background: var(--m-hover);
 }
 .m-list-tools .m-menu {
-  right: auto;
-  left: 0;
-}
-.m-views {
-  min-width: 280px;
-}
-.m-view-row {
-  display: flex;
-  align-items: center;
-}
-.m-view-row > button {
-  flex: 1;
-}
-.m-view-row small {
-  margin-left: auto;
-  color: var(--m-text-dim);
-}
-.m-list-tools .m-view-own {
-  left: 28px;
-  top: 0;
-  min-width: 140px;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
 }
 .m-list-find {
   width: 200px;
@@ -91,8 +83,7 @@
 .m-view-line select,
 .m-view-line input,
 .m-field-name select,
-.m-field-name input,
-.m-field-choices input {
+.m-field-name input {
   min-width: 0;
   height: 32px;
   padding: 0 8px;
@@ -114,16 +105,15 @@
 }
 
 /* The table: every line as high as the others, so those out of sight
-   needn't be drawn. As Slack's, it is as wide as its fields, framed: the
-   heads on the frame's ground with its top corners rounded, the cells on the
-   page's ground 4 in from the frame's sides, a line over each and around the
-   run of them, "항목 추가" under them with the frame's bottom corners. */
+   needn't be drawn. It is as wide as its fields, framed: the heads on the frame's ground with its
+   top corners rounded, the cells on the page's ground 4 in from the frame's sides, a line over each
+   and around the run of them, "항목 추가" under them with the frame's bottom corners. */
 .m-list-table {
   flex: 1;
   min-height: 0;
   overflow: auto;
   outline: none;
-  padding: 0 20px 24px;
+  padding: 0 36px 24px;
 }
 .m-list-line {
   display: grid;
@@ -150,7 +140,7 @@
 .m-list-heads > .m-list-head-add {
   position: absolute;
   top: 6px;
-  right: 8px;
+  inset-inline-end: 8px;
   height: 32px;
 }
 .m-list-head > .m-menu-holder,
@@ -164,7 +154,10 @@
   gap: 6px;
   padding: 0 10px;
   color: inherit;
-  font: 700 13px var(--m-font);
+  font: 400 13px var(--m-font);
+}
+.m-list-head > .m-menu-holder > button.m-list-head-name {
+  padding-inline-start: 12px;
 }
 .m-list-head > .m-menu-holder > button > span {
   overflow: hidden;
@@ -172,13 +165,13 @@
   white-space: nowrap;
 }
 .m-list-head .m-menu {
-  right: auto;
-  left: 0;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
 }
 .m-list-size {
   position: absolute;
   top: 0;
-  right: -3px;
+  inset-inline-end: -3px;
   bottom: 0;
   width: 6px;
   cursor: col-resize;
@@ -198,25 +191,25 @@
   background: var(--m-view);
 }
 .m-list-line > .m-cell:first-child {
-  border-left: 1px solid var(--m-list-cell-line);
+  border-inline-start: 1px solid var(--m-list-cell-line);
 }
 .m-list-line > .m-cell:last-of-type {
-  border-right: 1px solid var(--m-list-cell-line);
+  border-inline-end: 1px solid var(--m-list-cell-line);
 }
 .m-list-line[data-ends~="end"] > .m-cell {
   border-bottom: 1px solid var(--m-list-cell-line);
 }
 .m-list-line[data-ends~="top"] > .m-cell:first-child {
-  border-top-left-radius: 8px;
+  border-start-start-radius: 8px;
 }
 .m-list-line[data-ends~="top"] > .m-cell:last-of-type {
-  border-top-right-radius: 8px;
+  border-start-end-radius: 8px;
 }
 .m-list-line[data-ends~="end"] > .m-cell:first-child {
-  border-bottom-left-radius: 8px;
+  border-end-start-radius: 8px;
 }
 .m-list-line[data-ends~="end"] > .m-cell:last-of-type {
-  border-bottom-right-radius: 8px;
+  border-end-end-radius: 8px;
 }
 /* Read only, the last line closes the frame. */
 .m-list-line[data-ends~="end"]:last-child,
@@ -225,6 +218,30 @@
 }
 .m-cell[aria-selected="true"] {
   box-shadow: inset 0 0 0 2px var(--m-link);
+}
+/* Several cells chosen (⇧ and the arrows), in one frame. */
+.m-list-line > .m-cell[data-range] {
+  background: linear-gradient(var(--m-link-soft), var(--m-link-soft)), var(--m-view);
+  box-shadow: none;
+}
+.m-cell[data-range]::after {
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--m-link);
+  pointer-events: none;
+  content: "";
+}
+.m-cell[data-range~="top"]::after {
+  border-block-start-width: 2px;
+}
+.m-cell[data-range~="bottom"]::after {
+  border-block-end-width: 2px;
+}
+.m-cell[data-range~="start"]::after {
+  border-inline-start-width: 2px;
+}
+.m-cell[data-range~="end"]::after {
+  border-inline-end-width: 2px;
 }
 .m-list-line:not(.m-list-heads):hover > .m-cell,
 .m-list-line[data-open] > .m-cell {
@@ -238,9 +255,6 @@
 .m-board-card strong[data-done] {
   color: var(--m-text-dim);
   text-decoration: line-through;
-}
-.m-cell-name[data-depth="1"] {
-  padding-left: 40px;
 }
 .m-cell-value {
   display: flex;
@@ -256,6 +270,7 @@
 }
 .m-cell-name .m-cell-value {
   color: var(--m-text-bright);
+  font-weight: 700;
 }
 .m-cell-blank {
   color: var(--m-text-dim);
@@ -264,7 +279,7 @@
   color: var(--m-danger);
 }
 .m-cell-number {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-cell-person,
 .m-cell-file,
@@ -286,7 +301,7 @@
   gap: 6px;
   max-width: 100%;
   min-width: 0;
-  padding: 2px 8px 2px 4px;
+  padding-block: 2px; padding-inline: 4px 8px;
   border: 1px solid var(--m-line);
   border-radius: 6px;
   color: var(--m-text);
@@ -315,64 +330,17 @@
   height: 20px;
   font-size: 11px;
 }
-.m-choice {
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--m-choice-gray);
-  color: var(--m-text-bright);
-  font-size: 13px;
-  line-height: 20px;
-  white-space: nowrap;
-}
-.m-choice[data-color="red"] {
-  background: var(--m-choice-red);
-}
-.m-choice[data-color="orange"] {
-  background: var(--m-choice-orange);
-}
-.m-choice[data-color="yellow"] {
-  background: var(--m-choice-yellow);
-}
-.m-choice[data-color="green"] {
-  background: var(--m-choice-green);
-}
-.m-choice[data-color="cyan"] {
-  background: var(--m-choice-cyan);
-}
-.m-choice[data-color="blue"] {
-  background: var(--m-choice-blue);
-}
-.m-choice[data-color="indigo"] {
-  background: var(--m-choice-indigo);
-}
-.m-choice[data-color="purple"] {
-  background: var(--m-choice-purple);
-}
-.m-choice[data-color="pink"] {
-  background: var(--m-choice-pink);
-}
-.m-choice[data-color="brown"] {
-  background: var(--m-choice-brown);
-}
 .m-list-grip {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   color: var(--m-text-dim);
   cursor: grab;
   opacity: 0;
 }
-.m-list-fold {
-  flex: none;
-  width: 14px;
-  color: var(--m-text-dim);
-}
-.m-list-fold[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
 .m-list-own {
   position: absolute;
   top: 4px;
-  right: 6px;
+  inset-inline-end: 6px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -389,19 +357,19 @@
 .m-list-group {
   display: flex;
   align-items: center;
-  padding-left: 12px;
+  padding-inline-start: 12px;
 }
 .m-list-group button,
 .m-list-add button {
   position: sticky;
-  left: 12px;
+  inset-inline-start: 12px;
   display: flex;
   align-items: center;
   gap: 8px;
   height: 100%;
 }
 .m-list-group button[aria-expanded="false"] > svg {
-  transform: rotate(-90deg);
+  transform: rotate(calc(-90deg * var(--inline-sign, 1)));
 }
 .m-list-group small {
   color: var(--m-text-dim);
@@ -412,10 +380,11 @@
   border-radius: 0 0 8px 8px;
 }
 .m-list-add button {
-  left: 4px;
+  inset-inline-start: 4px;
   padding-inline: 18px 10px;
   border-radius: 8px;
-  color: var(--m-text-dim);
+  color: var(--m-icon);
+  font: 700 13px / 19.5px var(--m-font);
 }
 .m-list-add button:hover {
   color: var(--m-text-bright);
@@ -424,6 +393,7 @@
 /* Changing a cell. */
 .m-cell-box {
   position: absolute;
+  box-sizing: border-box;
   inset: 0;
   z-index: 1;
   min-height: 100%;
@@ -461,6 +431,10 @@
   align-items: center;
   gap: 8px;
 }
+/* One is lit at a time: where the pointer rests isn't chosen until it moves. */
+.m-menu .m-cell-choices button:not([data-at]) {
+  background: none;
+}
 .m-menu .m-cell-choices button[data-at] {
   background: var(--m-hover);
 }
@@ -469,7 +443,7 @@
 }
 .m-cell-clear {
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   bottom: 8px;
   color: var(--m-link);
 }
@@ -493,4 +467,9 @@
 }
 .m-cell-held .m-icon-button {
   width: auto;
+}
+/* Whether a field tells the people put in it, after its name. */
+.m-list-bell {
+  display: inline-flex;
+  flex: none;
 }

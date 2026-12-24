@@ -45,6 +45,7 @@ import { administratorErrorCodes } from "@/administratorWire.generated";
 import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle";
 import { SettingsSaveBar } from "./SettingsSaveBar";
 import { authErrorCodes } from "@/authWire.generated";
+import { listed } from "@/lib/sentenceGap";
 
 /** The server's apps ("앱 관리"), or the services alone on a build without the app platform, with why the App Store edition has none. */
 function ServerApps({ session, place, onPlace }: { session: Session; place: ManageAppsPlace; onPlace?(place: ManageAppsPlace): void }) {
@@ -153,7 +154,7 @@ export function AdministratorSettingsContent({
       setSettings(loaded);
       setDraft(merged);
       onSettingsChange(loaded);
-      if (clashes.shown.length) setNotice(tc("shell.reloadClashes", { values: clashes.shown.map((value) => `“${value}”`).join(", ") }));
+      if (clashes.shown.length) setNotice(tc("shell.reloadClashes", { values: listed(clashes.shown.map((value) => tc("shell.reloadClashValue", { value }))) }));
       else if (clashes.hidden) setNotice(tc("shell.reloadClashesHidden"));
     } catch (caught) {
       setError(messageFor(

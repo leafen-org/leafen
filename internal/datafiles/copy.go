@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // besideOthers has a connection wait out a moment's lock, as the server's own
@@ -144,18 +145,15 @@ func HoldsSealed(ctx context.Context, dataDir string, file File) (bool, error) {
 // (File.Stored), read from its file in the data folder, whichever process
 // has it open; none for a service that has made no file yet.
 func StoredKeys(ctx context.Context, dataDir string, file File, most int) ([]string, error) {
-	path := filepath.Join(dataDir, file.Name)
-	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) || file.Stored == nil {
+	if file.Stored == nil {
 		return nil, nil
-	} else if err != nil {
-		return nil, err
 	}
-	db, err := openFile(path)
-	if err != nil {
-		return nil, err
-	}
-	keys, err := file.Stored(ctx, db, most)
-	return keys, errors.Join(err, db.Close())
+	var keys []string
+	err := OpenAt(dataDir, file, func(db *sql.DB) (err error) {
+		keys, err = file.Stored(ctx, db, most)
+		return err
+	})
+	return keys, err
 }
 
 // QueryStored reads keys with a query whose one argument is how many: a
@@ -177,6 +175,66 @@ func QueryStored(query string) func(context.Context, *sql.DB, int) ([]string, er
 		}
 		return keys, rows.Err()
 	}
+}
+
+// KeptFile is a file a service's records say it keeps in its area: its key,
+// its size, and its content's SHA-256 where the records know it.
+type KeptFile struct {
+	Key, SHA256 string
+	Bytes       int64
+}
+
+// QueryKept reads a service's Kept with a query of a key, a size and a
+// SHA-256 a row.
+func QueryKept(query string) func(context.Context, *sql.DB, func(KeptFile) error) error {
+	return func(ctx context.Context, db *sql.DB, each func(KeptFile) error) error {
+		rows, err := db.QueryContext(ctx, query)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			kept := KeptFile{}
+			if err := rows.Scan(&kept.Key, &kept.Bytes, &kept.SHA256); err != nil {
+				return err
+			}
+			if err := each(kept); err != nil {
+				return err
+			}
+		}
+		return rows.Err()
+	}
+}
+
+// QueryCalled reads a service's Called with a query whose arguments are all
+// the key.
+func QueryCalled(query string) func(context.Context, *sql.DB, string) (string, error) {
+	return func(ctx context.Context, db *sql.DB, key string) (string, error) {
+		arguments, name := make([]any, strings.Count(query, "?")), ""
+		for at := range arguments {
+			arguments[at] = key
+		}
+		if err := db.QueryRowContext(ctx, query, arguments...).Scan(&name); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return "", err
+		}
+		return name, nil
+	}
+}
+
+// OpenAt has read use a service's file as it lies in a data folder, which
+// may be one being put together; one that isn't there isn't read.
+func OpenAt(dataDir string, file File, read func(*sql.DB) error) error {
+	path := filepath.Join(dataDir, file.Name)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	db, err := openFile(path)
+	if err != nil {
+		return err
+	}
+	return errors.Join(read(db), db.Close())
 }
 
 // Check says whether a copy of a service's file at path is whole — it opens
@@ -204,4 +262,16 @@ func Check(ctx context.Context, file File, path string) (int, error) {
 			file.Name, version, file.Newest)
 	}
 	return version, nil
+}
+
+// QueryMade is a File's Made: query answers what tells the making of the file
+// from another and whether anyone's is in it, nothing for a file that says
+// neither yet.
+func QueryMade(query string) func(context.Context, *sql.DB) (string, bool, error) {
+	return func(ctx context.Context, db *sql.DB) (made string, used bool, err error) {
+		if err = db.QueryRowContext(ctx, query).Scan(&made, &used); errors.Is(err, sql.ErrNoRows) {
+			err = nil
+		}
+		return made, used, err
+	}
 }

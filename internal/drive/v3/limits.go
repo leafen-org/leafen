@@ -2,6 +2,8 @@ package v3
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"net/http"
 
 	"leafen.org/leafen/internal/account"
@@ -81,7 +83,11 @@ func (api *API) generalAccess(ctx context.Context, q querier, item *file) (*gene
 	for _, kind := range []string{"anyone", "domain"} {
 		for _, perm := range perms {
 			if perm.kind == kind && !perm.gone {
-				return &generalAccessWire{Type: kind, Role: &perm.role, Domain: &perm.domain, DisplayName: &perm.name}, nil
+				general := &generalAccessWire{Type: kind, Role: &perm.role, Domain: &perm.domain, DisplayName: &perm.name}
+				if kind == "domain" {
+					general.AllowFileDiscovery = &perm.discoverable
+				}
+				return general, nil
 			}
 		}
 	}
@@ -129,7 +135,26 @@ func (api *API) beside(ctx context.Context, q querier, person member, item *file
 		}
 		resource.LeafenOutside = &outside
 	}
+	if _, asked := selection["leafenCreator"]; (asked || all) && item.Drive.Valid {
+		if resource.LeafenCreator, err = madeBy(ctx, q, person, item.ID); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// madeBy is who made an item, by its history, nil where that doesn't say.
+func madeBy(ctx context.Context, q querier, person member, id string) (*driveUserWire, error) {
+	var maker, name, email string
+	err := q.QueryRowContext(ctx, `SELECT m.user_id, m.display_name, COALESCE(m.email_address, '') FROM activities a JOIN members m ON m.user_id = a.actor_id
+		WHERE a.file_id = ? AND a.action = 'create' ORDER BY a.time LIMIT 1`, id).Scan(&maker, &name, &email)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return userOf(maker, name, email, person), nil
 }
 
 // listWithoutAccess answers, of the people an item's editor names by
@@ -153,13 +178,13 @@ func (api *API) listWithoutAccess(response http.ResponseWriter, request *http.Re
 	for _, address := range named {
 		found, err := api.seenAs(ctx, person, address)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		held := ""
 		if found != "" {
 			if held, err = api.role(ctx, db, member{Identity: account.Identity{UserID: found}, organizationID: person.organizationID}, item); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 		}

@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useRef } from "react";
 import type * as Y from "yjs";
 import { i18next } from "@/i18n";
-import { compareGraphOrder, type ContentGraph, type GraphBlock, type GraphOperation } from "@/contentGraph";
+import { compareGraphOrder, type ContentGraph, type GraphBlock } from "@/contentGraph";
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { copyText } from "@/lib/copyText";
 import { formBuilderHolds } from "@/lib/formDraftsHeld";
-import type { NativeFormSave } from "@/lib/formSaveEntry";
 import { dlpHeldNoticeWords } from "@/lib/dlpHeldText";
+import { FORM_WORDS, keptChangeWords } from "@/lib/keptChangeWords";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
 import { productLockRefusalReason } from "@/lib/productErrorPresentation";
 import { useProductToast } from "@/lib/productToast";
 import type { RefusedEditsHeard } from "@/lib/refusedTextLetGo";
+import { joinSentences } from "@/lib/sentenceGap";
+import type { UnsentLine } from "@/lib/unsentPageLines";
 
-/** The page's text as it was here, block by block in the page's order. */
-function pageTextHere(graph: ContentGraph, document: Y.Doc): string {
+/**
+ * The page's text as it was here, block by block in the page's order, then
+ * the lines written here whose blocks the page no longer shows: new ones the
+ * server refused with the rest, which went from it first.
+ */
+function pageTextHere(graph: ContentGraph, document: Y.Doc, written: readonly UnsentLine[] = []): string {
   const children = new Map<string, GraphBlock[]>();
   for (const block of graph.blocks) {
     const siblings = children.get(block.parentId ?? "") ?? [];
@@ -29,7 +35,8 @@ function pageTextHere(graph: ContentGraph, document: Y.Doc): string {
     }
   };
   walk("");
-  return lines.join("\n");
+  const shown = new Set(graph.blocks.map((block) => block.id));
+  return [...lines, ...written.filter(({ blockId }) => !shown.has(blockId)).map(({ text }) => text)].join("\n");
 }
 
 /**
@@ -43,8 +50,8 @@ export function useRefusedEditsNotice(readGraph: () => ContentGraph): RefusedEdi
   const { notify } = useProductToast();
   const graphNow = useRef(readGraph);
   graphNow.current = readGraph;
-  return useCallback((document: Y.Doc, lockedPageId?: string) => {
-    const text = pageTextHere(graphNow.current(), document);
+  return useCallback((document: Y.Doc, lockedPageId?: string, written?: readonly UnsentLine[]) => {
+    const text = pageTextHere(graphNow.current(), document, written);
     if (lockedPageId) sayLockRefused(notify, lockedPageId, productLockRefusalReason({ code: "LEAFEN_PAGE_LOCKED", status: 423 }), [["page-text", text]]);
     else notify(i18next.t("syncStatusBadge:refusedEdits"), "error", text ? copyAction(() => text, notify) : undefined);
   }, [notify]);
@@ -84,37 +91,6 @@ function copyAction(text: () => string, notify: Notify, [copiedWords, notCopiedW
   };
 }
 
-/** What a form says, a line each: its title, its questions and what they say under them, in order, its button and its thanks. */
-function formWords({ form: { title, description, questions, submit } }: NativeFormSave): string {
-  return [title, description, ...questions.flatMap((question) => [question.label, question.description]),
-    submit.buttonLabel, submit.confirmationTitle, submit.confirmationBody].filter(Boolean).join("\n");
-}
-
-const FORM_WORDS = "form:";
-
-/**
- * What a change kept on this device wrote, by what it is, for a person to
- * keep: a title, the text of a block it made or changed (as the page's copy
- * here holds it), a property's or a view's name, a page's text, a form's
- * words as its builder had them.
- */
-function keptChangeWords(written: unknown, document: Y.Doc | null, words: Map<string, () => string>) {
-  const value = written && typeof written === "object" ? written as Record<string, unknown> : {};
-  const title = ((value.kind === "page_create" ? value.page : value.change) as { title?: unknown } | undefined)?.title;
-  if ((value.kind === "page_metadata" || value.kind === "page_create") && typeof title === "string") words.set("title", () => title);
-  const content = (value.patch as { content?: unknown } | undefined)?.content;
-  if (value.kind === "page_update" && typeof content === "string") words.set("text", () => content);
-  const formSave = value.formSave as NativeFormSave | undefined;
-  if (formSave) words.set(FORM_WORDS + formSave.viewId, () => formWords(formSave));
-  if (value.kind !== "content_graph_mutation" || !Array.isArray(value.operations)) return;
-  for (const operation of value.operations as GraphOperation[]) {
-    if (operation?.kind === "upsertBlock" && document) {
-      words.set(`block:${operation.block.id}`, () => document.getText(BLOCK_TEXT_ROOT_PREFIX + operation.block.id).toString());
-    } else if (operation?.kind === "upsertProperty") words.set(`property:${operation.property.id}`, () => operation.property.name);
-    else if (operation?.kind === "upsertView") words.set(`view:${operation.view.id}`, () => operation.view.name);
-  }
-}
-
 // Refusals of one turn of the outbox come a round trip apart: they are said once.
 const LOCK_REFUSALS_SETTLE_MS = 300;
 // What a lock refused of a page's text comes some seconds after the outbox's
@@ -131,7 +107,7 @@ function sayLockRefused(notify: Notify, pageId: string, reason: string, words: I
   lockRefusalsSaid.set(pageId, { reason, words: joined, at: Date.now() });
   // The page's title first, as the page shows it, then the rest in the order written.
   const text = [...joined].sort(([a], [b]) => Number(b === "title") - Number(a === "title")).map(([, word]) => word).filter(Boolean).join("\n");
-  notify(text ? `${reason} ${i18next.t("syncStatusBadge:lockRefusedKept")}` : reason, "error", text ? copyAction(() => text, notify) : undefined);
+  notify(text ? joinSentences([reason, i18next.t("syncStatusBadge:lockRefusedKept")]) : reason, "error", text ? copyAction(() => text, notify) : undefined);
 }
 
 /**
@@ -156,7 +132,7 @@ export function useLockRefusedKeptNotice(outbox: NativeGraphMutationOutbox | nul
       refused = null;
       const held = [...words.keys()].filter((key) => key.startsWith(FORM_WORDS) && formBuilderHolds(key.slice(FORM_WORDS.length)));
       for (const key of held) words.delete(key);
-      if (held.length && only && !words.size) notify(`${reason} ${i18next.t("syncStatusBadge:lockRefusedFormHeld")}`, "error");
+      if (held.length && only && !words.size) notify(joinSentences([reason, i18next.t("syncStatusBadge:lockRefusedFormHeld")]), "error");
       else sayLockRefused(notify, pageId, reason, [...words].map(([key, word]) => [key, word()] as const));
     };
     const stop = outbox.subscribeGraphLane((event) => {

@@ -32,7 +32,7 @@ import {
   commentDraftEmpty,
   editedCommentSpans,
   isReactionThread,
-  quoteText,
+  threadQuote,
   renderCommentRichText,
   richTextSpans,
   spansToPlainTextSafe,
@@ -177,7 +177,7 @@ export function CommentCard({
   const text = spansToPlainTextSafe(spans);
   // Under a value's property's icon and name, the quote is the value's words alone.
   const windowQuote = inWindow && quoteLabel !== undefined;
-  const quote = quoteText(comment.body, { words: windowQuote });
+  const quote = threadQuote(comment, windowQuote);
   const reactionPicker = useReactionPicker((emoji) => onReact(comment, emoji, true),
     { workspaceId: comment.workspaceId, pageId: comment.pageId });
   // In a card under its block every thread is on that block; none stands out.
@@ -193,6 +193,8 @@ export function CommentCard({
   // Without words it is headed and pictured by who reacts on it: no time, no line of words under its quote (ReactionThreadHead).
   const reactedHead = reactionThread && !text;
   const reactors = reactedHead ? reactionThreadPeople(comment) : null;
+  // Quoted by a bar beside the words: in a block's card, and a reaction under a page's title.
+  const barQuote = under || windowQuote || reactedHead && !comment.blockId;
   const spokenAuthor = reactors ? reactionThreadNames(reactors, actorProfiles) : author;
   // A suggestion is settled by accepting or rejecting it, and its thread
   // can go once it is settled.
@@ -351,7 +353,7 @@ export function CommentCard({
             <span className={commentUnreadDot} role="img" aria-label={t("commentsPanel:card.unread")} data-comment-unread />
           ) : null}
         </div>
-        {listed || under || windowQuote ? (
+        {listed || barQuote ? (
           (listed ? listedQuote : quote) ? (
             <div className={listedStyles.quote} data-discussion-quote>
               <span className={listedStyles.quoteBar} aria-hidden="true" />
@@ -370,7 +372,7 @@ export function CommentCard({
                 : t("commentsPanel:anchor.onABlock")}
           </div>
         )}
-        {quote && !beside && !listed && !under && !windowQuote && <div className={styles.commentQuote}><span {...ownWords()}><CommentQuoteWords body={comment.body} /></span></div>}
+        {quote && !beside && !listed && !barQuote && <div className={styles.commentQuote}><span {...ownWords()}><CommentQuoteWords body={comment.body} /></span></div>}
         {/* A settled suggestion says so only by its thread's "✓ 해결됨", its
             summary as it was, accepted or rejected alike (ResolvedThreadMark). */}
         {suggestion ? <SuggestionCardSummary facts={suggestion} listed={listed} /> : editing ? (

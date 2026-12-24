@@ -1,5 +1,5 @@
-/* A Work Object, as Slack's: the card under its message and its details
-   beside the conversation (WorkObject.tsx, EntityPane.tsx). */
+/* A Work Object: the card under its message and its details beside the conversation
+   (WorkObject.tsx, EntityPane.tsx). */
 .m-wo-card {
   display: flex;
   flex-direction: column;
@@ -70,13 +70,13 @@
 .m-wo-pane {
   position: fixed;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
   width: 400px;
-  border-left: 1px solid var(--m-line);
+  border-inline-start: 1px solid var(--m-line);
   background: var(--m-view);
 }
 .m-wo-pane > header {
@@ -146,7 +146,7 @@
 .m-kit-tabs-end {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding-bottom: 4px;
 }
 .m-connect-provider {
@@ -161,7 +161,7 @@
   flex-direction: column;
 }
 
-/* Slack's older dialogs (kit/Dialog.tsx): a field a row, its label above. */
+/* The older dialogs (kit/Dialog.tsx): a field a row, its label above. */
 .m-kit-dialog-field {
   display: flex;
   flex-direction: column;

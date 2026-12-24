@@ -32,7 +32,7 @@ func (api *API) listRetention(response http.ResponseWriter, request *http.Reques
 		err = db.QueryRowContext(ctx, `SELECT collaborators FROM vault_state WHERE id = 1`).Scan(&collaborators)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, retentionRuleListWire{Rules: rules, Collaborators: collaborators})
@@ -130,7 +130,7 @@ func (api *API) setRetention(response http.ResponseWriter, request *http.Request
 		_, err := tx.ExecContext(ctx, `UPDATE vault_state SET collaborators = ? WHERE id = 1`, *wanted.Collaborators)
 		return err
 	}); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(ctx, "CHANGE_RETENTION_SETTING", "SETTING_NAME", "useCollaboratorsRules", "NEW_VALUE", map[bool]string{true: "true", false: "false"}[*wanted.Collaborators])
@@ -148,7 +148,7 @@ func (api *API) changeVault(ctx context.Context, change func(*sql.Tx) error) err
 	})
 }
 
-// retentionMost is the most days a rule keeps, as Google's: a hundred years.
+// retentionMost is the most days a rule keeps: a hundred years.
 const retentionMost = 36500
 
 // checkRetention says what is wrong with a rule as it is sent, and leaves out

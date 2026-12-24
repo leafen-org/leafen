@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { afterNextPaint } from "@/lib/afterPress";
+import { hearAppsOnServer } from "@/lib/appsChangedEvents";
 import { followAccountUsed } from "@/lib/authSessionStore";
 import type { AdministratorUpdateSettings } from "@/administratorWire.generated";
 import SyncStatusBadge from "@/components/SyncStatusBadge";
@@ -13,7 +14,7 @@ import { usePersonNotices } from "@/lib/appNotices";
 import { serverOnThisComputer } from "@/lib/deviceFolder";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
-import { PAGES_PATH, pushRoute } from "@/lib/router";
+import { pushRoute } from "@/lib/router";
 import { openOtherAccount } from "@/lib/serverAccounts";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { openServiceInWindow, takePreferencesAsked } from "@/lib/serviceWindow";
@@ -25,7 +26,7 @@ import type { Session } from "@/types";
 import css from "./ServiceChooser.module.css";
 import { SERVER_ADMIN_PATH, serverAdminAddress, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
 import { DesktopPreferences, usePreferencesAhead } from "./DesktopPreferences";
-import { usePagesAtLaunch, usePagesOpenedAtLaunch } from "./pagesAtLaunch";
+import { usePagesAtLaunch } from "./pagesAtLaunch";
 import { useServiceLooksAhead } from "./driveLookAhead";
 import { useInstalledServiceApps } from "./installedServiceApps";
 import { useOpenOnWeb } from "./useOpenOnWeb";
@@ -59,9 +60,7 @@ import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
  * hands the menu bar, which shows the account's notifications, the person's
  * choices for them (appNotices.ts); the app's own update says itself over it
  * as it did over the pages (AppUpdateNotice); the app's own preferences (⌘,
- * on a Mac, Ctrl+, on Windows, or the tray's 환경설정…) open over it. Where
- * the person chose the pages as the app starts, the window, hidden as it
- * starts, opens them on the web (pagesAtLaunch.tsx).
+ * on a Mac, Ctrl+, on Windows, or the tray's 환경설정…) open over it.
  */
 export function ServiceChooser({ session, onSession, outbox, inApp }: {
   session: Session;
@@ -79,7 +78,9 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
   // What the server last said of this account here, which the first picture is drawn with (lib/startScreenKept.ts).
   const [first] = useState(() => keptStartScreen(session.user.id));
   const [administrator, setAdministrator] = useState(first.administrator ?? false);
-  // Whether that, and the mark on the administrator's link, are known: read, or kept.
+  // Whether that is known: the GitHub star an administrator has takes cells the places go around.
+  const [administratorRead, setAdministratorRead] = useState(first.administrator !== undefined);
+  // Whether it, and the mark on the administrator's link, are known: read, or kept.
   const [administratorKnown, setAdministratorKnown] = useState(first.administrator !== undefined);
   // The app's own server's version, as its administrators read it.
   const [updates, setUpdates] = useState<AdministratorUpdateSettings | null>(null);
@@ -98,7 +99,7 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
     setPreferences(false);
     if (inApp) takePreferencesAhead();
   }, [inApp, takePreferencesAhead]);
-  // Whether the app's window starts on the pages (pagesAtLaunch.tsx).
+  // Whether the app's window starts on the pages, in a tab (pagesAtLaunch.tsx).
   const pagesAtLaunch = usePagesAtLaunch(inApp);
 
   // The window and its tab are named Leafen, not the page a tab last showed.
@@ -137,6 +138,10 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
   // status then say where an administrator logs in rather than print a
   // one-time code for them.
   useEffect(() => holdOpenOnServer(), []);
+  // Holding no workspace's change socket, it hears there of the apps changed
+  // anywhere — installed, removed, given or taken —, and its lists of them read
+  // again (lib/appsChangedEvents.ts).
+  useEffect(() => hearAppsOnServer(), []);
   // The app's start screen under the tabs is its server's account used last, which the person may change in a page's tab.
   useEffect(() => (underTabs() ? followAccountUsed((userId) => void openOtherAccount(userId, "", "/")) : undefined), []);
   // Whether the account administers the server, for its settings' line; read
@@ -150,6 +155,7 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
         stop();
         if (!current) return;
         setAdministrator(state.administrator === true);
+        setAdministratorRead(true);
         const settings = state.administrator === true ? await api.administratorSettings(session).catch(() => null) : null;
         if (!current) return;
         setAdministratorKnown(true);
@@ -169,7 +175,7 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
     };
   }, [session]);
   const serverAdmin = serverAdminSections({ administrator }).length > 0;
-  const firstRun = useFirstRun({ session, workspaceId: workspaceIds[0] ?? null, onSession, onCloseSettings: closePreferences });
+  const firstRun = useFirstRun({ session, workspaceId: firstWorkspace && firstWorkspace.id, onSession, onCloseSettings: closePreferences });
 
   const answering = useKnownServices();
   const places = useStartPlaces({ answering, messengerOff: useServiceTurnedOff("messenger"), apps: serviceApps.apps });
@@ -214,9 +220,6 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
   }, []);
   // The server's own pages and a section of the settings: in a tab where the window has them, else on the web.
   const openBeside = underTabs() ? openInWindow : openPath;
-  // The pages as the app starts, where the person chose so: opened on the web (pagesAtLaunch.tsx).
-  const openPages = useCallback(() => openPath(PAGES_PATH, () => undefined), [openPath]);
-  usePagesOpenedAtLaunch(inApp, openPages);
 
   // The app's own update says itself here, as over the pages: a version ready
   // to restart into, and a security release the app's own server found,
@@ -254,7 +257,7 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
   return (
     <main className={css.screen} data-desktop-landing data-service-chooser={inApp ? "app" : "browser"}>
       {appUpdate.notice ? <div className={css.band} data-desktop-landing-band>{appUpdate.notice}</div> : null}
-      <StartScreen session={session} inApp={inApp} places={places} placesKnown={answering !== null && serviceApps.known} first={first} keep={keepPart}
+      <StartScreen session={session} inApp={inApp} places={places} placesKnown={answering !== null && serviceApps.known && administratorRead} first={first} keep={keepPart}
         administrator={administrator} platform={serviceApps.platform} linkTo={linkTo} open={inApp ? openInWindow : openPath} openOnWeb={openPath}
         links={links} linkFailed={place === "failed" ? t("openFailed") : ""} />
       {ways.dialog}

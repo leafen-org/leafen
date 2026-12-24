@@ -25,15 +25,46 @@ type carrier struct {
 	// canvases are the titles of the export's canvases, by their IDs;
 	// canvasIDs what those brought are here.
 	canvases, canvasIDs map[string]string
+	// bots are the names of bots by their IDs, and apps those of apps, as
+	// the export tells of them being put in; groups are the user groups here.
+	bots, apps map[string]string
+	groups     map[string]bool
+	// called are the handles of those the message at hand calls on that
+	// aren't here (calls).
+	called map[string]string
 }
 
 var (
 	slackNamed = regexp.MustCompile(`<([@#])([A-Z0-9]+)(\|[^>]*)?>`)
 	slackLink  = regexp.MustCompile(`https://[a-z0-9-]+(?:\.enterprise)?\.slack\.com/archives/([A-Z0-9]+)(/p\d{16})?`)
+	// A person's profile: its own link, or beside a conversation as the app's address has it.
+	slackProfile = regexp.MustCompile(`https://[a-z0-9-]+(?:\.enterprise)?\.slack\.com/(?:team|client/[A-Z0-9]+/[A-Z0-9]+/user_profile)/([A-Z0-9]+)`)
 )
 
-// text is a message's text with what it names as it is here.
+// slackGroup is a user group called on in a message's text, with its handle
+// where the text says it.
+var slackGroup = regexp.MustCompile(`<!subteam\^(S[A-Z0-9]+)\|@?([^>]+)>`)
+
+// calls learns the handles of the user groups a message's text calls on that
+// aren't here: its blocks name them by their IDs alone.
+func (carry *carrier) calls(text string) {
+	carry.called = map[string]string{}
+	for _, found := range slackGroup.FindAllStringSubmatch(text, -1) {
+		if !carry.groups[found[1]] {
+			carry.called[found[1]] = "@" + found[2]
+		}
+	}
+}
+
+// text is a message's text with what it names as it is here; a user group
+// that isn't goes by its handle.
 func (carry *carrier) text(text string) string {
+	text = slackGroup.ReplaceAllStringFunc(text, func(whole string) string {
+		if found := slackGroup.FindStringSubmatch(whole); !carry.groups[found[1]] {
+			return "@" + found[2]
+		}
+		return whole
+	})
 	text = slackNamed.ReplaceAllStringFunc(text, func(whole string) string {
 		found := slackNamed.FindStringSubmatch(whole)
 		if found[1] == "@" {
@@ -44,6 +75,12 @@ func (carry *carrier) text(text string) string {
 		}
 		if channel, ok := carry.channels[found[2]]; ok {
 			return "<#" + channel.ID + found[3] + ">"
+		}
+		return whole
+	})
+	text = slackProfile.ReplaceAllStringFunc(text, func(whole string) string {
+		if user, ok := carry.users[slackProfile.FindStringSubmatch(whole)[1]]; ok && carry.origin != "" {
+			return carry.origin + Prefix + "team/" + user.ID
 		}
 		return whole
 	})
@@ -64,6 +101,13 @@ func (carry *carrier) walk(node any) any {
 			node[at] = carry.walk(one)
 		}
 	case map[string]any:
+		if group, _ := node["usergroup_id"].(string); node["type"] == "usergroup" && carry.called[group] != "" {
+			said := map[string]any{"type": "text", "text": plainAgain(carry.called[group])}
+			if node["style"] != nil {
+				said["style"] = node["style"]
+			}
+			return said
+		}
 		for name, value := range node {
 			word, ok := value.(string)
 			switch {
@@ -125,7 +169,11 @@ var linesKept = map[string]string{
 	"channel_archive": "channel_archive", "channel_unarchive": "channel_unarchive",
 	"group_join": "channel_join", "group_topic": "channel_topic", "group_purpose": "channel_purpose", "group_name": "channel_name",
 	"group_archive": "channel_archive", "group_unarchive": "channel_unarchive",
-	"me_message":                 "me_message",
+	"me_message":  "me_message",
+	"bot_message": "bot_message",
+	"bot_add":     "bot_add",
+	// This messenger's own exports have these.
+	"channel_teams": "channel_teams", reminderAddSubtype: reminderAddSubtype, retentionChangedSubtype: retentionChangedSubtype, bridgeSubtype: bridgeSubtype,
 	"channel_convert_to_private": "channel_convert_to_private", "channel_convert_to_public": "channel_convert_to_public",
 	"channel_posting_permissions": "channel_posting_permissions",
 }
@@ -148,13 +196,15 @@ func (carry *carrier) message(conversation int64, message slackexport.Message) (
 	if !ok || message.Hidden || message.Subtype == "tombstone" || message.Subtype == "channel_leave" || message.Subtype == "group_leave" {
 		return store.Old{}, false
 	}
+	carry.calls(message.Text)
 	old := store.Old{Conversation: conversation, TS: ts, Text: carry.text(message.Text), Subtype: linesKept[message.Subtype],
 		Blocks: carry.blocks(message.Blocks), Attachments: carry.attachments(message.Attached)}
 	if user, ok := carry.writer(message); ok {
 		old.User = user.PK
 	}
 	metadata := map[string]string{}
-	if message.BotID != "" || message.Subtype == "bot_message" {
+	// Who put an app in, or took one out, says so themselves.
+	if (message.BotID != "" || message.Subtype == "bot_message") && message.Subtype != "bot_add" && message.Subtype != "bot_remove" {
 		if old.Bot = message.BotID; old.Bot == "" {
 			old.Bot = "B0"
 		}
@@ -176,6 +226,11 @@ func (carry *carrier) message(conversation int64, message slackexport.Message) (
 	}
 	if inviter, ok := carry.users[message.Inviter]; ok {
 		metadata["inviter"] = inviter.ID
+	}
+	if event := (struct {
+		Type string `json:"event_type"`
+	}{}); len(message.Metadata) > 0 && json.Unmarshal(message.Metadata, &event) == nil && event.Type != "" {
+		metadata["event"] = string(message.Metadata)
 	}
 	if len(metadata) > 0 {
 		encoded, _ := json.Marshal(metadata)

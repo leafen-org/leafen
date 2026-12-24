@@ -1,11 +1,12 @@
-// The ⠿ beside the block the pointer is on, as Slack's: dragged, the block
-// moves; pressed, its menu — a link to it, what kind of line it is, in a
-// callout or not, and taking it away.
+// The ⠿ beside the block the pointer is on: dragged, the block moves; pressed,
+// its menu — a link to it, what kind of line it is, in a callout or not, and
+// taking it away.
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useState } from "react";
 
 import * as I from "../icons";
+import { Under } from "../Under";
 import type { Word, Words } from "../words";
 import type { Over } from "./useBlockOver";
 
@@ -60,58 +61,55 @@ export function BlockHandle(props: {
         <span aria-hidden="true">⠿</span>
       </button>
       {open && (
-        <>
-          <div className="m-menu-catch" role="presentation" onClick={() => (setOpen(false), setKinds(false))} />
-          <div className="m-menu" role="menu">
-            {over.id && <button type="button" role="menuitem" onClick={act(() => props.onCopyLink(over.id))}><span>{t("copySectionLink")}</span></button>}
-            {over.id && <button type="button" role="menuitem" onClick={act(() => props.onComment(over))}><span>{t("addComment")}</span></button>}
-            {over.id && (
-              <button type="button" role="menuitem" onClick={(event) => {
-                const at = event.currentTarget.getBoundingClientRect();
-                act(() => props.onReact(over, at))();
-              }}><span>{t("reactToSection")}</span></button>
-            )}
-            {line && (
-              <button type="button" role="menuitem" aria-expanded={kinds} onClick={() => setKinds(!kinds)}><span>{t("turnInto")}</span><I.CaretRight size={12} /></button>
-            )}
-            {kinds &&
-              ([
-                ["blockParagraph", () => on().setParagraph().run()],
-                ["blockH1", () => on().setHeading({ level: 1 }).run()],
-                ["blockH2", () => on().setHeading({ level: 2 }).run()],
-                ["blockH3", () => on().setHeading({ level: 3 }).run()],
-                ["blockChecklist", () => on().toggleTaskList().run()],
-                ["blockBullet", () => on().toggleBulletList().run()],
-                ["blockOrdered", () => on().toggleOrderedList().run()],
-                ["blockQuote", () => on().toggleBlockquote().run()],
-              ] as [Word, () => void][]).map(([word, run]) => (
-                <button key={word} type="button" role="menuitem" className="m-canvas-sub" onClick={act(run)}><span>{t(word)}</span></button>
-              ))}
-            {(line || over.type === "callout") && (
-              <button type="button" role="menuitem" onClick={act(() => void on().toggleWrap("callout").run())}><span>{t(over.type === "callout" ? "removeCallout" : "addCallout")}</span></button>
-            )}
-            <div className="m-menu-line" role="separator" />
-            <button
-              type="button"
-              role="menuitem"
-              className="m-danger"
-              onClick={act(() => {
-                const { doc } = editor.state;
-                const node = doc.nodeAt(over.at);
-                if (!node) return;
-                // The only line of a list goes with the list.
-                const at = doc.resolve(over.at);
-                const gone = listed && at.parent.childCount === 1 ? { from: at.before(), to: at.after() } : { from: over.at, to: over.at + node.nodeSize };
-                // A canvas always has a line to write on.
-                if (doc.childCount <= 2 && doc.resolve(gone.from).depth === 0) editor.chain().focus().insertContentAt(gone, { type: "paragraph" }).run();
-                else editor.chain().focus().deleteRange(gone).run();
-              })}
-            >
-              <span>{t("removeSection")}</span>
-            </button>
-            {props.edited && <p className="m-menu-note">{props.edited}</p>}
-          </div>
-        </>
+        <Under role="menu" label={t("sectionMenu")} onClose={() => (setOpen(false), setKinds(false))}>
+          {over.id && <button type="button" role="menuitem" onClick={act(() => props.onCopyLink(over.id))}><span>{t("copySectionLink")}</span></button>}
+          {over.id && <button type="button" role="menuitem" onClick={act(() => props.onComment(over))}><span>{t("addComment")}</span></button>}
+          {over.id && (
+            <button type="button" role="menuitem" onClick={(event) => {
+              const at = event.currentTarget.getBoundingClientRect();
+              act(() => props.onReact(over, at))();
+            }}><span>{t("reactToSection")}</span></button>
+          )}
+          {line && (
+            <button type="button" role="menuitem" aria-expanded={kinds} onClick={() => setKinds(!kinds)}><span>{t("turnInto")}</span><I.CaretRight size={12} /></button>
+          )}
+          {kinds &&
+            ([
+              ["blockParagraph", () => on().setParagraph().run()],
+              ["blockH1", () => on().setHeading({ level: 1 }).run()],
+              ["blockH2", () => on().setHeading({ level: 2 }).run()],
+              ["blockH3", () => on().setHeading({ level: 3 }).run()],
+              ["blockChecklist", () => on().toggleTaskList().run()],
+              ["blockBullet", () => on().toggleBulletList().run()],
+              ["blockOrdered", () => on().toggleOrderedList().run()],
+              ["blockQuote", () => on().toggleBlockquote().run()],
+            ] as [Word, () => void][]).map(([word, run]) => (
+              <button key={word} type="button" role="menuitem" className="m-canvas-sub" onClick={act(run)}><span>{t(word)}</span></button>
+            ))}
+          {(line || over.type === "callout") && (
+            <button type="button" role="menuitem" onClick={act(() => void on().toggleWrap("callout").run())}><span>{t(over.type === "callout" ? "removeCallout" : "addCallout")}</span></button>
+          )}
+          <div className="m-menu-line" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className="m-danger"
+            onClick={act(() => {
+              const { doc } = editor.state;
+              const node = doc.nodeAt(over.at);
+              if (!node) return;
+              // The only line of a list goes with the list.
+              const at = doc.resolve(over.at);
+              const gone = listed && at.parent.childCount === 1 ? { from: at.before(), to: at.after() } : { from: over.at, to: over.at + node.nodeSize };
+              // A canvas always has a line to write on.
+              if (doc.childCount <= 2 && doc.resolve(gone.from).depth === 0) editor.chain().focus().insertContentAt(gone, { type: "paragraph" }).run();
+              else editor.chain().focus().deleteRange(gone).run();
+            })}
+          >
+            <span>{t("removeSection")}</span>
+          </button>
+          {props.edited && <p className="m-menu-note">{props.edited}</p>}
+        </Under>
       )}
     </div>
   );

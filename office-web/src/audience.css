@@ -48,20 +48,20 @@
 .audience-ask-foot .muted { margin-inline-start: auto; font-size: 12px; }
 .audience-closed { margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--panel); color: var(--muted); }
 
-/* Tools › Q&A history (QuestionsHistory.tsx), as the original's side sheet. */
+/* Tools › Q&A history (QuestionsHistory.tsx), a side sheet. */
 .qa-history .comments-head h2 { flex: 1; font-size: 16px; font-weight: 500; }
 .qa-history-none { margin: 40px 8px 0; text-align: center; font-size: 14px; line-height: 1.5; }
 .qa-session summary { display: grid; gap: 2px; padding: 8px 0; cursor: pointer; }
 .qa-session summary small { color: var(--muted); }
 
-/* Slideshow beside Share (SlideshowButton.tsx), as the original's split button: the show, and a narrow part opening its list. */
+/* Slideshow beside Share (SlideshowButton.tsx), a split button: the show, and a narrow part opening its list. */
 .head-present-split { position: relative; flex: none; display: inline-flex; }
 .head-present-split > .head-present { height: 40px; border-start-end-radius: 0; border-end-end-radius: 0; }
 .head-present-split > .head-present-more { width: 36px; height: 40px; padding: 0; justify-content: center; border-inline-start: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
 .head-present-menu { position: absolute; top: 44px; inset-inline-end: 0; width: 320px; }
 .head-present-menu .menu-label { display: grid; gap: 2px; white-space: normal; }
 .head-present-menu small { color: var(--muted); font-size: 12px; }
-/* Presentation display options (DisplayOptions.tsx), as the original's window: three boxes, the screen the show is on. */
+/* Presentation display options (DisplayOptions.tsx), a window: three boxes, the screen the show is on. */
 .display-options { width: 500px; }
 .display-options h3 { margin: 8px 0 0; font-size: 18px; font-weight: 400; }
 .display-option span { display: grid; gap: 2px; }

@@ -249,7 +249,7 @@ func beginMFAChallengeForSignInInTransaction(
 		)
 		return response, authMFAChallengeResponse{}, false, err
 	}
-	ticket, err := generateMFATicket()
+	ticket, err := challengeTicketWithRoom(app, user.Id, replaceOldest)
 	if err != nil {
 		return sessionResponse{}, authMFAChallengeResponse{}, false, err
 	}

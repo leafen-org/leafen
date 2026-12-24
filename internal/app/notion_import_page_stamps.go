@@ -43,6 +43,8 @@ const (
 func notionImportPageSourceText(object notionProviderObject) string {
 	presentation := notionImportObjectPresentation(object, true)
 	presentation.History = notionImportObjectHistory(object)
+	// The page holding a wiki is the wiki's (notion_import_wiki.go).
+	presentation.Wiki = notionProviderIsWiki(object)
 	return encodeNotionImportPresentation(presentation)
 }
 

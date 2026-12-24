@@ -36,7 +36,7 @@ func loadWorkspaceExportScopedTemplateRootWindow(app core.App, authorization wor
 	return queryWorkspaceExportStage(app, `
 		SELECT [[kind]], [[sort_key]], [[page_id]], [[payload]] FROM (
 			SELECT 'row' AS [[kind]], '0' AS [[part]], [[template]].[[id]] AS [[item_id]],
-				'11:0:' || [[template]].[[id]] AS [[sort_key]], [[template]].[[page_id]], json_object(
+				'11:' || json_array('0', [[template]].[[id]]) AS [[sort_key]], [[template]].[[page_id]], json_object(
 					'id', [[template]].[[id]], 'pageId', [[template]].[[page_id]], 'dataSourceId', [[template]].[[data_source_id]],
 					'position', [[template]].[[position]], 'icon', [[record]].[[icon]], 'iconType', [[record]].[[icon_type]],
 					'cover', [[record]].[[cover]], 'coverPosition', [[record]].[[cover_position]], 'font', [[record]].[[font]],
@@ -50,7 +50,7 @@ func loadWorkspaceExportScopedTemplateRootWindow(app core.App, authorization wor
 			WHERE `+workspaceExportTemplateRootSQL+` AND [[template]].[[workspace_id]] = {:workspaceId}
 				AND [[template]].[[owner]] = {:ownerId}
 			UNION ALL
-			SELECT 'rowPageBlock', '1', [[items]].[[id]], '11:1:' || [[items]].[[id]], [[template]].[[page_id]], json_patch(json_object(
+			SELECT 'rowPageBlock', '1', [[items]].[[id]], '11:' || json_array('1', [[items]].[[id]]), [[template]].[[page_id]], json_patch(json_object(
 					'id', [[items]].[[id]], 'pageId', [[template]].[[page_id]], 'rowId', [[template]].[[id]],
 					'parentId', [[items]].[[parent_id]], 'position', [[items]].[[position]],
 					'type', [[items]].[[type]], 'content', json([[items]].[[content]]),

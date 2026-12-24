@@ -10,34 +10,34 @@
   "steps": {
     "copy": {
       "title": "पत्ता कॉपी करा",
-      "caption": "Leafen मध्ये [पत्ता कॉपी करा] दाबा. {{app}} या पत्त्याला कनेक्ट होते."
+      "caption": "Leafen मध्ये “पत्ता कॉपी करा” दाबा. {{app}} याच पत्त्याशी कनेक्ट होते."
     },
     "signIn": {
       "title": "Leafen मध्ये लॉग इन करा",
-      "caption": "Leafen ने तुम्हाला लॉग इन करायला सांगितले, तर लॉग इन केलेल्या डिव्हाइसवर साइडबारमधील वर्कस्पेसच्या नावावर → डिव्हाइस जोडा अंतर्गत दिसणारा कोड टाका."
+      "caption": "Leafen ने तुम्हाला लॉग इन करण्यास सांगितल्यास, लॉग इन केलेल्या डिव्हाइसवर साइडबारमधील वर्कस्पेसचे नाव → डिव्हाइस जोडा येथे मिळणारा कोड टाका."
     },
     "allow": {
-      "title": "कनेक्शनला परवानगी द्या",
-      "caption": "{{app}} वापरू शकते ती वर्कस्पेस निवडा आणि [कनेक्शनला परवानगी द्या] दाबा."
+      "title": "कनेक्शनला अनुमती द्या",
+      "caption": "{{app}} ला वापरता येतील अशी वर्कस्पेस निवडा आणि “कनेक्शनला अनुमती द्या” दाबा."
     }
   },
   "claude": {
     "steps": {
       "open": {
-        "title": "कस्टम कनेक्टर जोडा",
-        "caption": "वेब किंवा डेस्कटॉपवरील Claude मध्ये कस्टमाइझ → कनेक्टर उघडा, नंतर + जोडा → कस्टम कनेक्टर जोडा निवडा."
+        "title": "सानुकूल कनेक्टर जोडा",
+        "caption": "वेब किंवा डेस्कटॉपवरील Claude मध्ये “Customize” → “Connectors” उघडा, नंतर “+ Add” → “Add custom connector” निवडा."
       },
       "address": {
         "title": "नाव आणि पत्ता",
-        "caption": "नाव टाइप करा, MCP सर्व्हर URL मध्ये पत्ता पेस्ट करा आणि [सुरू ठेवा] दाबा."
+        "caption": "नाव टाका, “MCP server URL” मध्ये पत्ता पेस्ट करा आणि “Continue” दाबा."
       },
       "auth": {
-        "title": "लॉग इनची पद्धत",
-        "caption": "प्रमाणीकरणाखाली 'आता साइन इन करा' तसेच ठेवा; OAuth क्लायंटखाली 'स्वयंचलितपणे नोंदणी करा' निवडा. [जोडा] दाबा."
+        "title": "लॉगिनची पद्धत",
+        "caption": "“Authentication” खाली “Sign in now” तसेच राहू द्या; “OAuth client” खाली “Register automatically” निवडा. नंतर “Add” दाबा."
       },
       "connect": {
         "title": "कनेक्ट करा",
-        "caption": "आता सूचीमध्ये Leafen आहे. त्याच्या शेजारी [कनेक्ट करा] दाबा."
+        "caption": "आता सूचीमध्ये Leafen आहे. त्याच्या शेजारील “Connect” दाबा."
       },
       "done": {
         "title": "कनेक्ट झाले",
@@ -46,47 +46,47 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "नवीन",
-      "search": "शोधा",
-      "projects": "प्रकल्प",
-      "artifacts": "आर्टिफॅक्ट्स",
-      "customize": "कस्टमाइझ",
-      "skills": "कौशल्ये",
-      "connectors": "कनेक्टर",
-      "plugins": "प्लगइन्स",
-      "yours": "तुमचे",
-      "discover": "एक्सप्लोर",
-      "add": "जोडा",
-      "addCustom": "सानुकूल कनेक्टर जोडा",
-      "connector": "कनेक्टर",
-      "type": "प्रकार",
-      "status": "स्थिती",
-      "web": "वेब",
-      "connect": "कनेक्ट करा",
-      "intro": "Claude ला तुमच्या डेटाशी आणि साधनांशी कनेक्ट करा.",
-      "name": "नाव",
-      "nameHint": "कनेक्टरच्या सूचीमध्ये दिसते.",
-      "url": "MCP सर्व्हर URL",
-      "urlHint": "सर्व्हर MCP विनंत्या ज्या HTTPS पत्त्यावर स्वीकारतो, उदाहरणार्थ https://mcp.example.com/mcp.",
-      "cancel": "रद्द करा",
-      "continue": "सुरू ठेवा",
-      "authentication": "प्रमाणीकरण",
-      "signInNow": "आता साइन इन करा",
-      "signInWhenNeeded": "आवश्यक असल्यास साइन इन करा",
-      "noSignIn": "साइन इन नाही",
-      "oauthClient": "OAuth क्लायंट",
-      "publishedIdentity": "Claude ची प्रकाशित ओळख वापरा",
-      "recommended": "शिफारस केलेले",
-      "registerAutomatically": "स्वयंचलितपणे नोंदणी करा",
-      "ownClient": "तुमचा स्वतःचा OAuth क्लायंट वापरा",
-      "connected": "{{name}} शी कनेक्ट झाले."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "कस्टम MCP सर्व्हर जोडा",
-        "caption": "वेबवरील ChatGPT मध्ये प्लगइन्स उघडा, + दाबा आणि कस्टम MCP सर्व्हर जोडा निवडा. तुमचा प्लॅन आणि वर्कस्पेस परवानगी देत असल्यास हे दिसते."
+        "title": "सानुकूल MCP सर्व्हर जोडा",
+        "caption": "वेबवरील ChatGPT मध्ये “प्लगइन्स” उघडा, “+” दाबा आणि “सानुकूल MCP सर्व्हर जोडा” निवडा. तुमच्या प्लॅनमध्ये आणि वर्कस्पेसमध्ये त्याला परवानगी असल्यास हे दिसते."
       },
       "address": {
         "title": "नाव आणि पत्ता",
@@ -104,7 +104,7 @@
       "plugins": "प्लगइन्स",
       "settings": "सेटिंग्ज",
       "searchPlugins": "प्लगइन्स शोधा",
-      "addServer": "कस्टम MCP सर्व्हर जोडा",
+      "addServer": "सानुकूल MCP सर्व्हर जोडा",
       "name": "नाव",
       "connection": "कनेक्शन",
       "url": "MCP सर्व्हर URL",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "{{app}} मध्ये Leafen जोडत आहे",
-  "claudePort": "Claude चा कनेक्टर {{port}} पोर्टवरील या पत्त्याशी कनेक्ट होऊ शकत नाही. Claude मध्ये तो जोडण्याच्या पायऱ्या 443 पोर्टवरील पत्त्यावर दाखवल्या आहेत."
+  "claudePort": "Claude चा कनेक्टर {{port}} पोर्टवरील या पत्त्याशी कनेक्ट होऊ शकत नाही. Claude मध्ये हे जोडण्याच्या पायऱ्या 443 पोर्टवरील पत्त्यावर दिसतात."
 }

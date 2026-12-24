@@ -13,9 +13,9 @@ const talkerManifest = `{
 	"oauth_config": {"scopes": {"bot": ["assistant:write", "chat:write", "im:history", "links:read", "links:write", "channels:read", "channels:history"]}},
 	"settings": {"socket_mode_enabled": true, "event_subscriptions": {"bot_events": ["assistant_thread_started", "message.im", "link_shared"]}}}`
 
-// TestAssistant talks with an app as Slack's AI apps: it hears of the
-// conversation begun, offers things to ask, says what it is at, and writes
-// its answer as it thinks; and it says what a link of its own is.
+// TestAssistant talks with an app: it hears of the conversation begun, offers
+// things to ask, says what it is at, and writes its answer as it thinks; and it
+// says what a link of its own is.
 func TestAssistant(t *testing.T) {
 	routes, _, _ := listServer(t)
 	const admin = "admin00000000001"
@@ -186,7 +186,7 @@ func TestCallRejected(t *testing.T) {
 	}
 }
 
-// files.upload is retired, answered as Slack answers it now.
+// files.upload is retired, answered as the Web API answers it now.
 func TestFilesUploadRetired(t *testing.T) {
 	routes, _, _ := listServer(t)
 	_, token, _ := installedBot(t, routes, "admin00000000001")

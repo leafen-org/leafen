@@ -20,7 +20,7 @@
     {
       "goName": "approvalWire",
       "tsName": "Approval",
-      "about": "An approval asked of reviewers on a file, as Google Drive's Approval, with\nLeafen's log of what was said and done beside it (log, approvedRevisionId,\ndue — Leafen's method for its due time).",
+      "about": "An approval asked of reviewers on a file, as the Drive API's Approval,\nwith Leafen's log of what was said and done beside it (log, approvedRevisionId,\ndue — Leafen's method for its due time).",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#approval\"" },
         { "goName": "ApprovalID", "jsonName": "approvalId", "goType": "string", "tsType": "string" },

@@ -35,7 +35,7 @@ func revokeWorkspaceMembershipsInTransaction(txApp core.App, actorID, workspaceI
 	together := make([]string, 0, len(userIDs))
 	for _, userID := range userIDs {
 		if userID != "" && userID == named {
-			if _, err := revokeWorkspaceMembershipInTransaction(txApp, actorID, workspaceID, userID); err != nil {
+			if _, err := takeOutOfWorkspaceInTransaction(txApp, actorID, workspaceID, userID); err != nil {
 				return err
 			}
 			continue
@@ -113,5 +113,5 @@ func revokeWorkspaceMembershipsInTransaction(txApp core.App, actorID, workspaceI
 	}).Execute(); err != nil {
 		return err
 	}
-	return clearWorkspacePlacesAfterLeaving(txApp, workspaceID, removed...)
+	return clearWorkspacePlacesAfterLeaving(txApp, workspaceID, workspaceLeftRemoved, removed...)
 }

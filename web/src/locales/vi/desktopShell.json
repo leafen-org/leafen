@@ -50,7 +50,7 @@
     "history": {
       "title": "Lịch sử",
       "back": "Quay lại",
-      "forward": "Chuyển tiếp"
+      "forward": "Tiến tới"
     },
     "window": {
       "title": "Cửa sổ",
@@ -68,7 +68,7 @@
       "showLogsInFiles": "Hiển thị nhật ký trong trình quản lý tệp",
       "openConsole": "Mở bảng điều khiển",
       "documentation": "Mở trợ giúp & tài liệu",
-      "whatsNewMac": "Mở Có gì mới trong Leafen cho macOS"
+      "whatsNewMac": "Xem có gì mới trong Leafen cho macOS"
     }
   },
   "update": {
@@ -113,7 +113,7 @@
     "copyImage": "Sao chép hình ảnh",
     "copyImageAddress": "Sao chép địa chỉ hình ảnh",
     "lookUp": "Tra cứu “{{text}}”",
-    "searchWithGoogle": "Tìm kiếm với Google"
+    "searchWithGoogle": "Tìm bằng Google"
   },
   "panel": {
     "imageFiles": "Tệp hình ảnh",
@@ -132,8 +132,13 @@
     "useMicrophone": "Cho phép {{site}} sử dụng micrô của bạn?",
     "useCameraAndMicrophone": "Cho phép {{site}} sử dụng camera và micrô của bạn?",
     "shareScreen": "Cho phép {{site}} chia sẻ màn hình của bạn?",
+    "useLocation": "Cho phép {{site}} sử dụng vị trí của bạn?",
     "allow": "Cho phép",
-    "dontAllow": "Không cho phép"
+    "dontAllow": "Không cho phép",
+    "notOnWebYet": "Chưa thể mở trên web",
+    "notOnWebYetWhy": "Trang sẽ mở được khi máy chủ nhận đủ mọi thay đổi bạn đã làm trong tab này. Hãy thử lại sau giây lát.",
+    "tryAgain": "Thử lại",
+    "cancel": "Hủy"
   },
   "fatal": {
     "windowFailed": "Không thể mở cửa sổ Leafen: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen chỉ sử dụng vị trí của bạn khi bạn chọn Vị trí hiện tại cho một địa điểm.",
     "camera": "Leafen chỉ sử dụng camera khi bạn chọn quét mã QR của máy chủ.",
-    "microphone": "Leafen chỉ sử dụng micrô khi màn hình bạn đang dùng yêu cầu, chẳng hạn như một đoạn clip hoặc một buổi hội ý trong ứng dụng nhắn tin, hoặc một ứng dụng ghi âm.",
-    "computerCamera": "Leafen chỉ sử dụng camera khi màn hình bạn đang dùng yêu cầu, chẳng hạn như một đoạn clip video hoặc một buổi hội ý trong ứng dụng nhắn tin, hoặc một ứng dụng sử dụng camera."
+    "microphone": "Leafen chỉ sử dụng micrô khi màn hình bạn đang dùng yêu cầu, chẳng hạn như một đoạn clip hoặc một cuộc gọi trong Messenger, hoặc một ứng dụng ghi âm.",
+    "computerCamera": "Leafen chỉ sử dụng camera khi màn hình bạn đang dùng yêu cầu, chẳng hạn như một đoạn clip video hoặc một cuộc gọi trong Messenger, hoặc một ứng dụng sử dụng camera."
   },
   "phonePush": {
     "newNotice": "Thông báo mới"

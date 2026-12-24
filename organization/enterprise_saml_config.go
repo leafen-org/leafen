@@ -113,50 +113,100 @@ func validSAMLEnforcement(value string) bool {
 		value == leafen.SAMLEnforcementAllMembers
 }
 
+// validSAMLRuleGiven refuses a rule a save names that is none of the three,
+// before the save reads it over the login (normalizeSAMLConfiguration checks
+// the rest there); one left out stays as the login has it.
+func validSAMLRuleGiven(input leafen.SAMLConfigurationInput) error {
+	if input.Enforcement != "" && !validSAMLEnforcement(input.Enforcement) {
+		return ssoRefused(leafen.ErrorCodeSAMLFieldsRequired,
+			"enforcement is optional, required_for_verified_domains or required_for_all_members.")
+	}
+	return nil
+}
+
+// samlSentFields is which of a save's always-held settings its request sent:
+// one left out, or sent null, stays as the connection's SAML login has it.
+type samlSentFields struct {
+	Enabled           *bool   `json:"enabled"`
+	Issuer            *string `json:"issuer"`
+	LoginURL          *string `json:"loginUrl"`
+	AllowIDPInitiated *bool   `json:"allowIdpInitiated"`
+	Enforcement       *string `json:"enforcement"`
+	EmailAttribute    *string `json:"emailAttribute"`
+}
+
+// samlInputOver is a save's settings over the connection's SAML login as it
+// is (current, when found): a save changes what its request names, and what
+// it leaves out stays — so a screen sends only what was changed in it, and a
+// setting another administrator changed meanwhile isn't put back to what that
+// screen read (2026-12-22: a save of one switch put the login URL back). The
+// certificate is never shown again, so one left empty stays too — turning
+// SSO off or changing its rule doesn't ask for it once more (2026-10-18) —,
+// and so does 계정 자동 생성 left empty (an older screen or an API call that
+// knows nothing of it); a new configuration makes no accounts until it is
+// turned on. Turned off with its rule left out, it requires nothing.
+func samlInputOver(app core.App, current storedSAMLProvider, found bool, input leafen.SAMLConfigurationInput, sent samlSentFields) (leafen.SAMLConfigurationInput, error) {
+	if input.AccountCreation = strings.TrimSpace(input.AccountCreation); input.AccountCreation == "" {
+		input.AccountCreation = leafen.SAMLAccountCreationOff
+		if found {
+			input.AccountCreation = current.AccountCreation
+		}
+	}
+	if !found {
+		return input, nil
+	}
+	if sent.Enabled == nil {
+		input.Enabled = current.Enabled == 1
+	}
+	if sent.Issuer == nil {
+		input.Issuer = current.Issuer
+	}
+	if sent.LoginURL == nil {
+		input.LoginURL = current.LoginURL
+	}
+	if sent.AllowIDPInitiated == nil {
+		input.AllowIDPInitiated = current.AllowIDPInitiated == 1
+	}
+	if sent.Enforcement == nil && (sent.Enabled == nil || *sent.Enabled) {
+		input.Enforcement = current.Enforcement
+	}
+	if sent.EmailAttribute == nil {
+		input.EmailAttribute = current.EmailAttribute
+	}
+	if strings.TrimSpace(input.Certificate) == "" && current.CertificateCipher != "" {
+		kept, err := leafen.DecryptAdministratorSetting(app, current.CertificateCipher)
+		if err != nil {
+			return input, err
+		}
+		input.Certificate = kept
+	}
+	return input, nil
+}
+
+// saveSAMLConfiguration keeps the connection's SAML login, the request read
+// over it as it is in the save's own transaction.
 func saveSAMLConfiguration(
 	app core.App,
 	access ssoConnectionAccess,
 	input leafen.SAMLConfigurationInput,
+	sent samlSentFields,
 ) (leafen.SAMLProviderResponse, error) {
-	// The certificate is never shown again, so a save that leaves it empty
-	// keeps the one stored — turning SSO off or changing its rule doesn't
-	// ask for it once more (2026-10-18).
-	if strings.TrimSpace(input.Certificate) == "" {
-		if current, err := loadStoredSAMLProviderByConnection(app, access.ConnectionID); err == nil && current.CertificateCipher != "" {
-			kept, err := leafen.DecryptAdministratorSetting(app, current.CertificateCipher)
-			if err != nil {
-				return leafen.SAMLProviderResponse{}, err
-			}
-			input.Certificate = kept
-		} else if err != nil && !errors.Is(err, errSAMLProviderNotFound) {
-			return leafen.SAMLProviderResponse{}, err
-		}
-	}
-	normalized, err := normalizeSAMLConfiguration(input)
-	if err != nil {
-		return leafen.SAMLProviderResponse{}, err
-	}
-	// 계정 자동 생성 keeps its value when a request leaves it out (an older
-	// screen or an API call that knows nothing of it); a new configuration
-	// makes no accounts until it is turned on.
-	normalized.AccountCreation = strings.TrimSpace(normalized.AccountCreation)
-	if normalized.AccountCreation == "" {
-		normalized.AccountCreation = leafen.SAMLAccountCreationOff
-		if current, err := loadStoredSAMLProviderByConnection(app, access.ConnectionID); err == nil {
-			normalized.AccountCreation = current.AccountCreation
-		} else if !errors.Is(err, errSAMLProviderNotFound) {
-			return leafen.SAMLProviderResponse{}, err
-		}
-	}
-	if normalized.AccountCreation != leafen.SAMLAccountCreationAutomatic && normalized.AccountCreation != leafen.SAMLAccountCreationOff {
-		return leafen.SAMLProviderResponse{}, ssoRefused(leafen.ErrorCodeSAMLFieldsRequired,
-			"Choose whether SAML login makes accounts.")
-	}
 	response := leafen.SAMLProviderResponse{}
-	err = app.RunInTransaction(func(txApp core.App) error {
+	err := app.RunInTransaction(func(txApp core.App) error {
 		current, err := loadStoredSAMLProviderByConnection(txApp, access.ConnectionID)
 		if err != nil && !errors.Is(err, errSAMLProviderNotFound) {
 			return err
+		}
+		asked, readErr := samlInputOver(txApp, current, err == nil, input, sent)
+		if readErr != nil {
+			return readErr
+		}
+		normalized, readErr := normalizeSAMLConfiguration(asked)
+		if readErr != nil {
+			return readErr
+		}
+		if normalized.AccountCreation != leafen.SAMLAccountCreationAutomatic && normalized.AccountCreation != leafen.SAMLAccountCreationOff {
+			return ssoRefused(leafen.ErrorCodeSAMLFieldsRequired, "Choose whether SAML login makes accounts.")
 		}
 		// The settings it has already are no change: no new revision and no audit line, as an
 		// organization settings change that leaves its settings as they are.

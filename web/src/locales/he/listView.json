@@ -1,7 +1,7 @@
 {
   "addDate": "הוספת {{name}}",
-  "markComplete": "סימון {{title}} כ'הושלם'",
-  "markIncomplete": "סימון {{title}} כלא הושלם",
+  "markComplete": "סימון {{title}} כ\"הושלם\"",
+  "markIncomplete": "סימון {{title}} כ\"לא הושלם\"",
   "newPageIn": "דף חדש ב-{{dbTitle}}",
   "openRow": "פתיחת {{title}}"
 }

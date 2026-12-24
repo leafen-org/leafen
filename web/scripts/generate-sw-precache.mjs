@@ -98,14 +98,14 @@ export function writeServiceWorkerPrecache(dist) {
   // of assuming the first visit's uncontrolled requests remain available. Do not
   // let the entry module's import.meta.glob pull every optional language chunk
   // into that graph; those remain on-demand runtime-cache entries, and so do the
-  // emoji picker's names in each language (src/emojiNames/<language>.json).
+  // emoji picker's names in each language (shared-web/src/emojiNames/<language>.json).
   const assets = new Set([...bootAssets, ...brandAssets]);
   // public typography fonts stay runtime-cached on demand. They are deliberately
   // outside Vite's module manifest so an offline warm never downloads every CJK
   // locale family; covered glyphs become durable after their same-origin use.
   const deferredLanguageEntries = new Set([
     ...languageEntries.filter((key) => !bootLanguageEntries.includes(key)),
-    ...Object.keys(viteManifest).filter((key) => /^src\/emojiNames\/[^/]+\.json$/.test(key)),
+    ...Object.keys(viteManifest).filter((key) => /(?:^|\/)src\/emojiNames\/[^/]+\.json$/.test(key)),
   ]);
   includeManifestEntry(entryKey, assets, true, new Set(), deferredLanguageEntries);
   const fontFormatSelection = planOfflineFontFormatSelection(viteManifest, assets, bootAssets);

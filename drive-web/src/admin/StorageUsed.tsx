@@ -1,20 +1,27 @@
 // How much storage is used, as the console shows it: of everything, a bar
-// parted between people's files and the shared drives'; of one person, what
+// parted between people's files, the shared drives' and the apps'; of one person, what
 // they take, against their limit where they have one and where that is set.
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
+import type { StorageUse } from "../storageWire.generated";
 import type { UserStorage } from "./adminApi";
 import { shownBytes } from "./useAdmin";
 
-export type Total = { usageBytes: number; userBytes: number; sharedDriveBytes: number };
-
-/** What all files take, people's and the shared drives'. */
-export function StorageTotal({ total }: { total: Total }) {
-  const share = (bytes: number) => `${total.usageBytes ? (bytes / total.usageBytes) * 100 : 0}%`;
+/** What all files take, people's, the shared drives' and the apps', which the server counts beside the two. */
+export function StorageTotal({ total }: { total: StorageUse }) {
+  const apps = total.appBytes ?? 0, all = total.usageBytes + apps;
+  const share = (bytes: number) => `${all ? (bytes / all) * 100 : 0}%`;
   return (
     <div className="ac-used">
-      <p><strong>{shownBytes(total.usageBytes)}</strong> {t("admin.storage.usedWord")}</p>
-      <div className="ac-meter parts"><span style={{ width: share(total.userBytes) }} /><span style={{ width: share(total.sharedDriveBytes) }} /></div>
-      <p className="ac-legend"><span>{t("admin.storage.ofPeople", { used: shownBytes(total.userBytes) })}</span><span>{t("admin.storage.ofDrives", { used: shownBytes(total.sharedDriveBytes) })}</span></p>
+      <p><strong>{shownBytes(all)}</strong> {t("admin.storage.usedWord")}</p>
+      <div className="ac-meter parts">
+        <span style={{ width: share(total.userBytes) }} /><span style={{ width: share(total.sharedDriveBytes) }} />
+        {apps > 0 && <span style={{ width: share(apps) }} />}
+      </div>
+      <p className="ac-legend">
+        <span>{t("admin.storage.ofPeople", { used: shownBytes(total.userBytes) })}</span>
+        <span>{t("admin.storage.ofDrives", { used: shownBytes(total.sharedDriveBytes) })}</span>
+        {apps > 0 && <span>{t("admin.storage.ofApps", { used: shownBytes(apps) })}</span>}
+      </p>
     </div>
   );
 }
@@ -26,7 +33,7 @@ export function StorageUsed({ usage, from }: { usage: UserStorage; from?: string
     <>
       <dl className="ac-sums">
         <div><dt>{t("admin.storage.total")}</dt><dd>{shownBytes(usage.usageBytes)}</dd></div>
-        <div><dt>{t("admin.storage.owned")}</dt><dd>{usage.itemCount.toLocaleString()}</dd></div>
+        <div><dt>{t("admin.storage.owned")}</dt><dd>{formatNumber(usage.itemCount)}</dd></div>
         <div>
           <dt>{t("admin.storage.user")}</dt><dd>{limit === undefined ? t("admin.off") : shownBytes(limit)}</dd>
           <dd className="muted small">{from === undefined ? t("admin.fromDefault") : t("admin.inheritedOf", { name: from })}</dd>

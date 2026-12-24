@@ -1,5 +1,5 @@
-/* An empty canvas's dashed cards under its first line, two to a row as
-   Slack's. Colors only by the palette's names (palettes.css). */
+/* An empty canvas's dashed cards under its first line, two to a row. Colors only by the palette's
+   names (palettes.css). */
 .m-canvas-page > .m-canvas-starts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -11,7 +11,7 @@
   align-items: center;
   gap: 16px;
   min-width: 0;
-  padding: 16px 16px 16px 12px;
+  padding-block: 16px; padding-inline: 12px 16px;
   border: 1px dashed var(--m-theme-line);
   border-radius: 10px;
   background: var(--m-view);

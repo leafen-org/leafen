@@ -4,7 +4,7 @@
   "views": {
     "recents": "Viimeisimmät",
     "favorites": "Suosikit",
-    "shared": "Jaettu",
+    "shared": "Jaetut",
     "private": "Yksityinen",
     "teamspaces": "Tiimitilat",
     "documents": "Asiakirjat"
@@ -12,15 +12,15 @@
   "viewsLabel": "Kirjaston näkymät",
   "moreViews_one": "{{count}} muu…",
   "moreViews_other": "{{count}} muuta…",
-  "searchViews": "Hae näkymiä...",
+  "searchViews": "Hae näkymää…",
   "columns": {
     "name": "Sivun nimi",
     "creator": "Luonut",
     "source": "Lähde",
     "edited": "Viimeksi muokattu",
-    "visited": "Viimeksi vierailtu",
+    "visited": "Viimeksi käyty",
     "created": "Luotu",
-    "lastEditor": "Muokannut viimeksi"
+    "lastEditor": "Viimeksi muokannut"
   },
   "sources": {
     "private": "Yksityinen",
@@ -29,19 +29,19 @@
   "table": "Sivut näkymässä {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Suosikkisivusi näkyvät tässä",
-      "body": "Lisää sivu suosikkeihin, niin löydät sen nopeasti mistä tahansa työtilastasi."
+      "title": "Ei vielä suosikkeja",
+      "body": "Lisää sivu suosikkeihin, niin löydät sen nopeasti mistä tahansa työtilastasi"
     },
     "shared": {
-      "title": "Jaetut sivusi näkyvät tässä",
+      "title": "Ei vielä jaettuja sivuja",
       "body": "Työtilassa muille jakamasi sivut näkyvät tässä"
     },
     "recents": {
-      "title": "Viimeksi vieraillut sivut näkyvät tässä",
+      "title": "Ei vielä viimeaikaisia sivuja",
       "body": "Avaamasi sivut näkyvät tässä, joten niihin on helppo palata"
     },
     "private": {
-      "title": "Yksityiset sivusi näkyvät tässä",
+      "title": "Ei vielä yksityisiä sivuja",
       "body": "Yksityinen sivu Leafenissä on vain sinun, kunnes jaat sen"
     },
     "createPage": "Luo uusi sivu"
@@ -50,95 +50,94 @@
   "editFilters": "Muokkaa suodattimia",
   "noResults": "Ei tuloksia",
   "noResultsTip": "Tässä näkymässä ei ole näytettävää, eikä oikeutesi riitä lisäämiseen.",
-  "showMore": "Näytä enemmän",
+  "showMore": "Näytä lisää",
   "loadFailed": "Sivujen tekijöitä ja vierailuaikoja ei voitu ladata.",
-  "columnMenu": "{{name}}-sarake",
+  "columnMenu": "Sarake {{name}}",
   "sort": "Lajittelu",
   "wrapContent": "Rivitä sisältö",
   "sortText": {
-    "ascending": "Lajittelujärjestys: A → Z",
-    "descending": "Lajittelujärjestys: Z → A"
+    "ascending": "Lajittele A → Z",
+    "descending": "Lajittele Z → A"
   },
   "sortTime": {
-    "ascending": "Lajittelujärjestys: vanha → uusi",
-    "descending": "Lajittelujärjestys: uusi → vanha"
+    "ascending": "Lajittele vanhimmasta uusimpaan",
+    "descending": "Lajittele uusimmasta vanhimpaan"
   },
   "hide": "Piilota",
   "search": "Haku",
-  "searchPlaceholder": "Hae kirjoittamalla…",
+  "searchPlaceholder": "Hae…",
   "closeSearch": "Sulje haku",
   "settings": "Asetukset",
   "viewSettings": "Näkymän asetukset",
   "closeSettings": "Sulje",
   "back": "Takaisin",
-  "propertyVisibility": "Ominaisuuden näkyvyys",
+  "propertyVisibility": "Ominaisuuksien näkyvyys",
   "searchProperties": "Hae ominaisuutta…",
-  "shownInTable": "Näytetään taulukossa",
-  "hiddenInTable": "Piilotettu taulukossa",
+  "shownInTable": "Näkyy taulukossa",
+  "hiddenInTable": "Piilotetut taulukossa",
   "hideAll": "Piilota kaikki",
   "showAll": "Näytä kaikki",
   "hideProperty": "Piilota {{name}}",
   "showProperty": "Näytä {{name}}",
   "openRow": "Avaa {{title}}",
-  "addPageInside": "Lisää alasivu",
-  "filter": "Suodata",
+  "addPageInside": "Lisää sivu sisään",
+  "filter": "Suodatin",
   "addFilter": "Lisää suodatin",
-  "closeFilterMenu": "Sulje suodatin",
-  "group": "Ryhmittele",
+  "group": "Ryhmä",
   "noGrouping": "Ei mitään",
   "includeArchived": "Sisällytä arkistoidut sivut",
   "editProperty": "Muokkaa ominaisuutta",
   "teamspaceColumns": {
     "name": "Nimi",
     "description": "Kuvaus",
-    "security": "Käyttöoikeus",
+    "security": "Pääsy",
     "members": "Jäsenet"
   },
   "teamspaceHandle": "Siirrä {{name}} vetämällä",
-  "rowHandle": "Siirrä vetämällä, avaa valikko napsauttamalla",
+  "rowHandle": "Vedä siirtääksesi, napsauta valikko auki",
   "manualSort": {
     "question": "Vaihdetaanko manuaaliseen lajitteluun?",
     "yes": "Kyllä, käytä manuaalista lajittelua.",
     "no": "Ei, säilytä lajittelu viimeisimmän muokkauksen perusteella."
   },
   "teamspaceSettings": "{{name}}: asetukset ja jäsenet",
-  "newTeamspace": "Uusi tiimitila",
+  "newTeamspace": "Luo tiimitila",
   "openTeamspace": "Näytä tiimitilan {{name}} sivut",
   "addTeamspacePage": "Lisää uusi",
   "myTeamspaces": "Omat tiimitilat",
-  "moreTeamspaces": "Lisää tiimitiloja",
-  "noJoinedTeamspaces": "Ei liittynyt yhteenkään tiimitilaan",
+  "moreTeamspaces": "Muut tiimitilat",
+  "noJoinedTeamspaces": "Et ole liittynyt tiimitiloihin",
   "noTeamspacesToJoin": "Ei liityttäviä tiimitiloja",
-  "moreTeamspaceSettings": "Liity, näytä jäsenet tai kopioi {{name}}",
-  "moreClosedTeamspaceSettings": "Pyydä liittyä, näytä jäsenet tai kopioi {{name}}",
+  "moreTeamspaceSettings": "Liity, näytä jäsenet tai monista {{name}}",
+  "moreClosedTeamspaceSettings": "Pyydä liittymistä, näytä jäsenet tai monista {{name}}",
   "editView": "Muokkaa näkymää",
-  "hideSidebarSection": "Piilota osio sivupalkista",
-  "showSidebarSection": "Näytä osio sivupalkissa",
-  "viewOptions": "{{name}}-näkymän vaihtoehdot",
-  "moveView": "Siirrä {{name}}-näkymä",
+  "hideSidebarSection": "Piilota osio sivuvalikosta",
+  "showSidebarSection": "Näytä osio sivuvalikossa",
+  "viewOptions": "Näkymän {{name}} vaihtoehdot",
+  "moveView": "Siirrä näkymä {{name}}",
   "selection": {
     "count_one": "{{count}} valittu",
     "count_other": "{{count}} valittu",
-    "clear_one": "Tyhjennä {{count}} valittu",
-    "clear_other": "Tyhjennä {{count}} valittua",
-    "more": "Lisää toimintoja valituille",
+    "clear_one": "Poista {{count}} kohteen valinta",
+    "clear_other": "Poista {{count}} kohteen valinta",
+    "more": "Muut toiminnot valituille",
     "actions_one": "{{count}} valitun kohteen toiminnot",
     "actions_other": "{{count}} valitun kohteen toiminnot",
-    "removeRecent": "Poista viimeaikaisista",
-    "copyLinks": "Kopioi linkit kaikkiin",
-    "couldntRemoveRecent": "Poistaminen viimeaikaisista epäonnistui.",
+    "removeRecent": "Poista viimeisimmistä",
+    "copyLinks": "Kopioi kaikkien linkit",
+    "couldntRemoveRecent": "Poistaminen viimeaikaisista epäonnistui",
     "select": "Valitse {{title}}",
     "selectAll": "Valitse kaikki",
     "moveTeamspacesTop": "Siirrä tiimitilojen yläreunaan",
     "moveFavoritesTop": "Siirrä suosikkien yläreunaan",
     "movePrivateTop": "Siirrä yksityisen yläreunaan",
-    "searchActions": "Hae toimintoja…"
+    "searchActions": "Hae toimintoja"
   },
   "documentList": {
     "partial": {
       "length": "Vain alkuosa on haettavissa – loppuosa ylittää haun pituusrajan",
       "size": "Sisältö ei ole haettavissa – tiedosto on suurempi kuin 64 Mt",
-      "unread": "Sisältö ei ole haettavissa — tiedostoa ei voitu lukea"
+      "unread": "Sisältö ei ole haettavissa – tiedostoa ei voitu lukea"
     },
     "table": "Asiakirjat",
     "columns": {
@@ -164,16 +163,16 @@
     "searchPlaceholder": "Hae nimiä ja sisältöjä…",
     "empty": "Ei asiakirjatiedostoja näkyvillä sivuilla.",
     "noMatch": "Asiakirjoja ei löytynyt",
-    "loadFailed": "Asiakirjojen lataaminen epäonnistui.",
+    "loadFailed": "Asiakirjojen lataaminen epäonnistui",
     "loading": "Ladataan asiakirjoja…",
     "open": "Avaa {{name}}",
     "newDocument": "Uusi asiakirja",
-    "where": "Kohteessa",
+    "where": "Sivulla",
     "homeTitle": "Asiakirjat",
     "choosePage": "Hae sivua…",
-    "createFailed": "Asiakirjan luominen epäonnistui.",
-    "pageConflict": "Asiakirjaa ei voi luoda kyseiselle sivulle.",
-    "pageLocked": "Kyseinen sivu on lukittu, joten siihen ei voi aloittaa asiakirjaa. Poista lukitus ensin sivun yläosassa olevasta “Lukittu”-kohdasta.",
+    "createFailed": "Asiakirjan luominen epäonnistui",
+    "pageConflict": "Asiakirjaa ei voi luoda kyseiselle sivulle",
+    "pageLocked": "Kyseinen sivu on lukittu, joten siihen ei voi aloittaa asiakirjaa. Poista lukitus ensin sivun yläosassa olevasta ”Lukittu”-kohdasta.",
     "untitled": {
       "docx": "Nimetön asiakirja",
       "xlsx": "Nimetön laskentataulukko",

@@ -1,0 +1,136 @@
+/* The pictures and videos of a message. How wide the widest may be follows the room its words have
+   (--picture-wide, .m-files being the container): 417 where there is room, less in a thread and
+   in a window; the tallest and a row of several follow from it. */
+.m-files-media {
+  --picture-wide: clamp(120px, 74cqi - 43px, 417px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* A picture whole in its frame, a small one no larger than it is. */
+.m-file-picture {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: 108px;
+  max-width: min(var(--picture-wide), 100%);
+  min-height: 108px;
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: inset 0 0 0 1px var(--m-line);
+}
+.m-picture-in {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.m-picture-in > img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(var(--picture-wide) * 0.849);
+  cursor: zoom-in;
+}
+/* Several in rows of one height. */
+.m-files-media:not(.m-files-alone) .m-file-picture {
+  height: calc(var(--picture-wide) * 0.5635);
+}
+.m-files-media:not(.m-files-alone) .m-picture-in > img {
+  max-height: calc(var(--picture-wide) * 0.5635);
+}
+.m-files-media:not(.m-files-alone) .m-video-clip video {
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: calc(var(--picture-wide) * 0.5635);
+  object-fit: cover;
+}
+/* Two with one upright among them are taller. */
+.m-files-media.m-files-upright .m-file-picture {
+  max-width: 100%;
+  height: calc(var(--picture-wide) * 0.849);
+}
+.m-files-media.m-files-upright .m-picture-in > img {
+  max-height: calc(var(--picture-wide) * 0.849);
+}
+/* Three or more in one row of frames of one shape, each filled by its picture. */
+.m-files-media.m-files-frames {
+  display: grid;
+  grid-template-columns: repeat(var(--frames), minmax(0, 1fr));
+}
+.m-files-media.m-files-frames .m-file-picture {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+}
+.m-files-media.m-files-frames .m-picture-in > img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+.m-files-frames > .m-file-picture:nth-child(n + 5) {
+  display: none;
+}
+/* How many more there are, over the last frame: pressed, its picture opens. */
+.m-pictures-more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--m-on-accent) 50%, transparent);
+  color: var(--m-tip);
+  font-size: 22px;
+  font-weight: 900;
+  pointer-events: none;
+}
+@container (min-width: 501px) {
+  .m-files-media.m-files-frames > .m-file-picture:has(> .m-pictures-more) > :not(.m-picture-in, .m-pictures-more) {
+    display: none;
+  }
+}
+@container (max-width: 500px) {
+  .m-files-media.m-files-frames {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+  .m-files-media.m-files-frames .m-file-picture {
+    height: 132px;
+    aspect-ratio: auto;
+  }
+  .m-files-frames > .m-file-picture:nth-child(n + 5) {
+    display: grid;
+  }
+  .m-pictures-more {
+    display: none;
+  }
+}
+/* A picture's two, over its corner while it is under the pointer. */
+.m-picture-tools {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  display: none;
+  gap: 2px;
+}
+.m-file-picture:is(:hover, :focus-within) > .m-picture-tools,
+.m-picture-tools:has([aria-expanded="true"]) {
+  display: flex;
+}
+.m-picture-tools .m-menu-holder > .m-icon-button,
+.m-picture-tools > .m-icon-button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--m-over-line);
+  border-radius: 4px;
+  background: var(--m-over-picture);
+  color: var(--m-on-tip);
+}

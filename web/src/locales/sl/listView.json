@@ -2,6 +2,6 @@
   "addDate": "Dodaj {{name}}",
   "markComplete": "Označi {{title}} kot dokončano",
   "markIncomplete": "Označi {{title}} kot nedokončano",
-  "newPageIn": "Nova stran v {{dbTitle}}",
+  "newPageIn": "Nova stran v zbirki {{dbTitle}}",
   "openRow": "Odpri {{title}}"
 }

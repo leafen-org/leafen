@@ -1,17 +1,20 @@
 // A folder read with no sign-in: what is open in it, as a list or a grid, to
 // go into, to look at and to download — one, those picked, or all as a zip.
 // Its path starts at the folder that is open: what is above it isn't told.
-// As the original's: the list right under its title with no bar over it, its
-// order at the head's end, and a line's download under the pointer.
+// The list right under its title with no bar over it, its order at the head's
+// end, and a line's download under the pointer.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { PageMenu, type MenuItem } from "../Menu";
+import { sortsInOrder } from "../menuOrder";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
+import { endOf } from "@leafen/shared-web/readingSides";
 import type { DriveFile } from "../api";
 import { FOLDER, FOLDER_DEPTH, SHORTCUT } from "../driveTypes";
 import { gridOf, useFit, type Column } from "../files/columns";
 import { readWithLink } from "../files/editors";
 import { ListEnd, usePages } from "../files/pages";
+import { useAskedFirst } from "../files/risky";
 import { SortArrow } from "../files/SortArrow";
 import { formatSize, formatWhen, kindName, shownKind } from "../format";
 import { t } from "../i18n";
@@ -20,6 +23,7 @@ import { previewId } from "../preview/store";
 import { saidOf } from "../refusals";
 import { go } from "../router";
 import { useTabTitle } from "../shell/tabTitle";
+import { offItems, ViewList, ViewTop } from "../shell/View";
 import { LinkFile } from "./LinkFile";
 import { SignInButton } from "./LinkPage";
 import { listLinked, readLinked, saveLinked, type LinkedSort } from "./linkApi";
@@ -63,6 +67,7 @@ export function LinkFolder({ folder }: { folder: DriveFile }) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [anchor, setAnchor] = useState<string | null>(null);
   const [opened, setOpened] = useState<DriveFile | null>(null);
+  const [stepped, setStepped] = useState(false);
   useTabTitle(folder.name);
   const fail = useCallback((error: unknown) => setSaid(saidOf(error)), []);
   const { items: files, more } = usePages(
@@ -70,17 +75,20 @@ export function LinkFolder({ folder }: { folder: DriveFile }) {
     `${folder.id}\n${sort.key}\n${sort.descending}`, 0, fail,
   );
   const choose = (next: boolean) => (setGrid(next), window.localStorage.setItem(LAYOUT, next ? "grid" : "list"));
-  const save = (which: DriveFile[]) => (setSaid(""), setLeftOut(0), void saveLinked(which, (file) => file.mimeType === FOLDER, setSaid).then(setLeftOut));
+  const [asking, askFirst] = useAskedFirst();
+  const save = (which: DriveFile[]) =>
+    askFirst(which, () => (setSaid(""), setLeftOut(0), void saveLinked(which, (file) => file.mimeType === FOLDER, setSaid).then(setLeftOut)));
   const chosen = (files ?? []).filter((file) => picked.has(file.id));
   // What a shortcut leads to is opened and not saved, as a zip leaves shortcuts out.
   const savable = chosen.filter((file) => file.capabilities?.canDownload === true);
 
-  const look = async (file: DriveFile) => {
+  const look = async (file: DriveFile, step = false) => {
     const id = behind(file);
     const found = file.mimeType === SHORTCUT ? await readLinked(id).catch(() => null) : file;
     if (!found) return;
     readWithLink(found.id);
     setOpened(found);
+    setStepped(step);
   };
   const open = (file: DriveFile) => (opensFolder(file) ? go(`/drive/folders/${behind(file)}`) : void look(file));
   const beside = (by: 1 | -1) => {
@@ -103,12 +111,12 @@ export function LinkFolder({ folder }: { folder: DriveFile }) {
       setAnchor(file.id);
     },
     open,
-    // A picked line's download takes every picked one that may be downloaded, as the original's line buttons act on what is picked.
+    // A picked line's download takes every picked one that may be downloaded.
     save: (file: DriveFile) => save(picked.has(file.id) && savable.length > 1 ? savable : [file]),
   };
   const step = (by: 1 | -1) => {
     const other = beside(by);
-    return other ? () => void look(other) : null;
+    return other ? () => void look(other, true) : null;
   };
   const sorted = (key: LinkedSort["key"], label: ReactNode) => (
     <button className={`column-sort${sort.key === key ? " on" : ""}`} onClick={() => setSort({ ...sort, key, descending: sort.key === key ? !sort.descending : key !== "name" })}>
@@ -128,55 +136,60 @@ export function LinkFolder({ folder }: { folder: DriveFile }) {
           <SignInButton />
         </header>
         <main className="main">
-          <div className="file-view" onClick={(event) => event.target === event.currentTarget && setPicked(new Set())}>
-            <div className="view-head">
-              <h1 className="view-title">
-                <nav className="breadcrumb" aria-label={t("path.label")}>
-                  {trail.map((one, index) => (
-                    <span key={one.id} className={`crumb-part${index === trail.length - 1 ? " now" : ""}`}>
-                      {index > 0 && <Icon name="right" size={18} />}
-                      {index === trail.length - 1
-                        ? <span className={`crumb current${index ? "" : " lead"}`} aria-current="page"><span className="crumb-name">{one.name}</span></span>
-                        : <button className={`crumb${index ? "" : " lead"}`} onClick={() => go(`/drive/folders/${one.id}`)}><span className="crumb-name">{one.name}</span></button>}
-                    </span>
-                  ))}
-                </nav>
-              </h1>
-              <div className="view-tools">
-                {folder.capabilities?.canDownload === true && files !== null && files.length > 0 && (
-                  <>
-                    <button className="text-button link-all" onClick={() => save([folder])}>{t("link.downloadAll")}</button>
-                    <span className="link-divider" aria-hidden />
-                  </>
-                )}
-                <div className="segmented layout-toggle" role="radiogroup" aria-label={t("view.layout")}>
-                  {([["view.list", "list", !grid, 19], ["view.grid", "grid", grid, 20]] as const).map(([label, icon, on, size]) => (
-                    <button key={icon} className={`segment${on ? " on" : ""}`} role="radio" aria-checked={on} aria-label={t(label)} data-tip={t(label)} onClick={() => choose(icon === "grid")}>
-                      {on && <Icon name="check" size={16} />}
-                      <Icon name={icon} size={size} />
-                    </button>
-                  ))}
+          <div className="file-view" onClick={(event) => offItems(event) && setPicked(new Set())}>
+            <ViewTop>
+              <div className="view-head">
+                <h1 className="view-title">
+                  <nav className="breadcrumb" aria-label={t("path.label")}>
+                    {trail.map((one, index) => (
+                      <span key={one.id} className={`crumb-part${index === trail.length - 1 ? " now" : ""}`}>
+                        {index > 0 && <Icon name="right" size={18} />}
+                        {index === trail.length - 1
+                          ? <span className={`crumb current${index ? "" : " lead"}`} aria-current="page"><span className="crumb-name">{one.name}</span></span>
+                          : <button className={`crumb${index ? "" : " lead"}`} onClick={() => go(`/drive/folders/${one.id}`)}><span className="crumb-name">{one.name}</span></button>}
+                      </span>
+                    ))}
+                  </nav>
+                </h1>
+                <div className="view-tools">
+                  {folder.capabilities?.canDownload === true && files !== null && files.length > 0 && (
+                    <>
+                      <button className="text-button link-all" onClick={() => save([folder])}>{t("link.downloadAll")}</button>
+                      <span className="link-divider" aria-hidden />
+                    </>
+                  )}
+                  <div className="segmented layout-toggle" role="radiogroup" aria-label={t("view.layout")}>
+                    {([["view.list", "list", !grid, 19], ["view.grid", "grid", grid, 20]] as const).map(([label, icon, on, size]) => (
+                      <button key={icon} className={`segment${on ? " on" : ""}`} role="radio" aria-checked={on} aria-label={t(label)} data-tip={t(label)} onClick={() => choose(icon === "grid")}>
+                        {on && <Icon name="check" size={16} />}
+                        <Icon name={icon} size={size} />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-            {said && <p className="link-said" role="alert">{t("toast.failed", { message: said })}</p>}
-            {leftOut > 0 && <p className="link-said" role="status">{t("toast.zipLeftOut", { count: leftOut })}</p>}
-            {files === null ? <div className="muted pad">{t("app.loading")}</div>
-              : files.length === 0 ? <div className="empty"><div className="empty-art" aria-hidden /><h2>{t("link.empty")}</h2></div>
-              : grid ? (
-                <>
-                  <div className="sort-row">{sorted("name", t("column.name"))}{sorted("modifiedTime", t("column.modified"))}</div>
-                  <Tiles files={files} picked={picked} use={use} />
-                </>
-              ) : (
-                <Rows files={files} picked={picked} use={use} name={sorted("name", t("column.name"))} modified={sorted("modifiedTime", t("column.modified"))} sort={sort}
-                  sorting={<LinkSortButton sort={sort} onSort={setSort} />} />
-              )}
-            {files !== null && files.length > 0 && <ListEnd more={more} />}
+            </ViewTop>
+            <ViewList>
+              {said && <p className="link-said" role="alert">{t("toast.failed", { message: said })}</p>}
+              {leftOut > 0 && <p className="link-said" role="status">{t("toast.zipLeftOut", { count: leftOut })}</p>}
+              {files === null ? <div className="muted pad">{t("app.loading")}</div>
+                : files.length === 0 ? <div className="empty"><div className="empty-art" aria-hidden /><h2>{t("link.empty")}</h2></div>
+                : grid ? (
+                  <>
+                    <div className="sort-row">{sorted("name", t("column.name"))}{sorted("modifiedTime", t("column.modified"))}</div>
+                    <Tiles files={files} picked={picked} use={use} />
+                  </>
+                ) : (
+                  <Rows files={files} picked={picked} use={use} name={sorted("name", t("column.name"))} modified={sorted("modifiedTime", t("column.modified"))} sort={sort}
+                    sorting={<LinkSortButton sort={sort} onSort={setSort} />} />
+                )}
+              {files !== null && files.length > 0 && <ListEnd more={more} />}
+            </ViewList>
           </div>
         </main>
       </div>
-      {opened && <LinkFile key={opened.id} file={opened} onClose={() => setOpened(null)} previous={step(-1)} next={step(1)} />}
+      {opened && <LinkFile key={opened.id} file={opened} stepped={stepped} onClose={() => setOpened(null)} previous={step(-1)} next={step(1)} />}
+      {asking}
     </>
   );
 }
@@ -196,7 +209,7 @@ const used = (file: DriveFile, use: Use) => ({
 const said = (file: DriveFile) => [file.name, kindName(shownKind(file)), file.mimeType === SHORTCUT && t("type.shortcuts")].filter(Boolean).join(", ");
 const ItemIcon = ({ file }: { file: DriveFile }) => <KindIcon kind={shownKind(file)} color={file.folderColorRgb} shortcut={file.mimeType === SHORTCUT} />;
 
-/** A line's download: its mark alone, and in a wide list the word beside it under the pointer, as the original's. */
+/** A line's download: its mark alone, and in a wide list the word beside it under the pointer. */
 function SaveButton({ file, use }: { file: DriveFile; use: Use }) {
   if (file.capabilities?.canDownload !== true) return null;
   return (
@@ -207,13 +220,13 @@ function SaveButton({ file, use }: { file: DriveFile; use: Use }) {
   );
 }
 
-/** The order's button at the head's end, as the original's: by name or date, which way, and where folders go. */
+/** The order's button at the head's end: by name or date, which way, and where folders go. */
 function LinkSortButton({ sort, onSort }: { sort: LinkedSort; onSort: (sort: LinkedSort) => void }) {
   const [at, setAt] = useState<{ end: number; y: number } | null>(null);
   const dates = sort.key !== "name";
   const items: MenuItem[] = [
     { label: t("sort.by"), heading: true },
-    ...(["name", "modifiedTime"] as const).map((key) => ({
+    ...sortsInOrder(["name", "modifiedTime"]).map((key) => ({
       label: t(key === "name" ? "sort.name" : "sort.modified"), checked: sort.key === key, onSelect: () => onSort({ ...sort, key, descending: sort.key === key ? sort.descending : key !== "name" }),
     })),
     "separator",
@@ -231,7 +244,7 @@ function LinkSortButton({ sort, onSort }: { sort: LinkedSort; onSort: (sort: Lin
         className="icon-button small sort-button" aria-label={t("sort.options")} aria-haspopup="menu"
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          setAt({ end: box.right, y: box.bottom + 4 });
+          setAt({ end: endOf(box), y: box.bottom + 4 });
         }}
       >
         <Icon name="sortLines" size={18} />

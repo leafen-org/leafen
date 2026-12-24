@@ -136,9 +136,11 @@ func (handler *newWindowHandler) listen() {
 		return
 	}
 	add(coreWebView2AddNavigationStarting, &handler.navigation)
-	// What its pages ask to use — a server's sign-in it went to too — the app
-	// answers by their address (page_asks_windows.go), after Wails.
+	// What its pages and the frames in them ask to use — a server's sign-in it
+	// went to too — the app answers by their address (page_asks_windows.go),
+	// after Wails.
 	hearPageAsks(webView)
+	letGoOfEarlierAnswers(webView)
 	if handler.window == links.appWindow() {
 		if add(coreWebView2AddContentLoading, &handler.loading) {
 			appWindowPages.followed.Store(true)

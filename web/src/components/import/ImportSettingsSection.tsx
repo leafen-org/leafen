@@ -15,6 +15,7 @@ export function ImportSettingsSection({
   workspaceId,
   workspaceName,
   destination = null,
+  asked,
   initialSource,
   arrival = "",
   onNewWorkspaceFromLeafen,
@@ -26,6 +27,8 @@ export function ImportSettingsSection({
   workspaceName?: string;
   /** Files go into this page; without it, to the workspace's top level. */
   destination?: ImportDestination | null;
+  /** The ask the window opened by (useImportSources). */
+  asked?: object;
   initialSource?: ImportSource;
   /** How Notion's window was asked for, when it was. */
   arrival?: NotionImportArrival;
@@ -34,7 +37,7 @@ export function ImportSettingsSection({
   /** Leaves settings for another place in Leafen. */
   onNavigate?: (path: string) => void;
 }) {
-  const sources = useImportSources({ active: true, initialSource, initialArrival: arrival, session, workspaceId });
+  const sources = useImportSources({ active: true, asked, initialSource, initialArrival: arrival, session, workspaceId });
   return (
     <>
       <ImportSourcePanels

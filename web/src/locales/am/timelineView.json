@@ -16,15 +16,15 @@
     "5_years": "5 ዓመት"
   },
   "dependencies": {
-    "startFrom": "ከ{{title}} ጥገኝነት ይጀምሩ",
-    "makeDependOn": "{{title}} በ{{predecessor}} ላይ ጥገኛ እንዲሆን ያድርጉ"
+    "startFrom": "ከ{{title}} ጥገኝነት ጀምር",
+    "makeDependOn": "{{title}} በ{{predecessor}} ላይ ጥገኛ እንዲሆን አድርግ"
   },
   "toolbar": {
     "today": "ዛሬ",
-    "previousRange": "የቀድሞ ክልል",
-    "nextRange": "የቀጣይ ክልል",
+    "previousRange": "ቀዳሚ ክልል",
+    "nextRange": "ቀጣይ ክልል",
     "showTable": "ሰንጠረዥ አሳይ",
-    "hideTable": "ሰንጠረዥ ይደብቁ",
+    "hideTable": "ሰንጠረዥ ደብቅ",
     "createInCanvas": "አዲስ"
   },
   "table": {
@@ -33,7 +33,7 @@
   },
   "bar": {
     "openAriaLabelWithDates": "{{title}}ን ክፈት፣ ከ{{start}} እስከ {{end}}",
-    "newTitle": "ስም አስገባ"
+    "newTitle": "ስም ያስገቡ"
   },
   "lanes": {
     "noItemsInRange": "በዚህ ክልል ውስጥ ንጥሎች የሉም",

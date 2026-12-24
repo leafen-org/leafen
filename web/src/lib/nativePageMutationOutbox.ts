@@ -17,8 +17,8 @@ import { createKeepsOnTheirWay, createNativeLaneAnswers, keepUnansweredWith, lan
 import { createNativeLaneSending, MAX_LANE_STEPS } from "./nativeLaneSending";
 import { createLaneDropsBehind } from "./nativeLaneDropsBehind";
 import { answeredOrHeardLate, laneLateAnswer, tellLaneEntryWent, textLateAnswer, type LateAnswer } from "./nativeLaneLateAnswers";
-import { graphWireErrorCodes } from "@/contentGraphWire.generated";
-import { errorField } from "./errorField";
+import { createGraphChangesBehind, goesOnAfter } from "./graphChangesBehind";
+import { refusedForWhatItNames } from "./graphMadeAgain";
 import { goesAgainWhileStoreKept, isDeviceStoreOut } from "./deviceStoreLock";
 import { sendTextPastHeldStore } from "./nativePageTextPastStore";
 import type { NativeChangeTurn } from "./nativePageStoreOpening";
@@ -207,7 +207,8 @@ export function createNativePageMutationOutbox<TResult>(options: {
   onGraphLane?: (event: NativeGraphLaneEvent) => void;
   outbox: NativePageMutationOutboxPort;
   send(input: NativePageMutation, signal?: AbortSignal): Promise<TResult>;
-  sendGraph?: (input: NativeGraphMutation, signal?: AbortSignal) => Promise<unknown>;
+  /** Refused for what it names, a graph change is made again, unless `goesBehind`, asked then, has it go behind others (graphMadeAgain.ts). */
+  sendGraph?: (input: NativeGraphMutation, signal?: AbortSignal, goesBehind?: () => boolean) => Promise<unknown>;
   sendMetadata?: (input: NativeMetadataMutation, signal?: AbortSignal) => Promise<unknown>;
   sendPageCreation?: (input: NativePageCreation, signal?: AbortSignal) => Promise<unknown>;
   /** The turns of each page's texts, which outlive this owner (nativePageTextChain.ts). */
@@ -221,7 +222,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
   const texts = options.texts ?? createNativePageTextChains<TResult>();
   const answers = options.answers ?? createNativeLaneAnswers();
   // The lane going on in a turn nobody awaits, again soon while that turn meets the store kept elsewhere (deviceStoreLock.ts).
-  const laneGoesOn = goesAgainWhileStoreKept(() => replay());
+  const laneGoesOn = goesAgainWhileStoreKept(() => replay()), behind = createGraphChangesBehind();
   const keepsOnTheirWay = createKeepsOnTheirWay<NativePageMutationReceipt>((receipt) => options.outbox.settle(receipt, "committed"));
   const sendGraph = options.sendGraph ?? (() => Promise.reject(new Error("Graph mutations have no transport.")));
   const sendMetadata = options.sendMetadata ?? (() => Promise.reject(new Error("Page settings changes have no transport.")));
@@ -259,7 +260,8 @@ export function createNativePageMutationOutbox<TResult>(options: {
     if (metadata === "unreadable" || creation === "unreadable" || graph === "unreadable") return "unreadable";
     if (metadata) return { kind: "metadata", pageId: metadata.pageId, send: (signal?: AbortSignal) => sendMetadata(metadata, signal) } as const;
     if (creation) return { kind: "creation", pageId: creation.pageId, send: (signal?: AbortSignal) => sendPageCreation(creation, signal) } as const;
-    if (graph) return { kind: "graph", mutationId: graph.mutationId, pageId: graph.pageId, send: (signal?: AbortSignal) => sendGraph(graph, signal) } as const;
+    if (graph) return { kind: "graph", mutationId: graph.mutationId, pageId: graph.pageId,
+      send: (signal?: AbortSignal, goesBehind?: () => boolean) => sendGraph(graph, signal, goesBehind) } as const;
     return null;
   };
 
@@ -290,19 +292,15 @@ export function createNativePageMutationOutbox<TResult>(options: {
     let pageWaiting = false, graphWaiting = false, heldOnly = true;
     let unreadable = false, takenOver = false;
     let reached: NativeGraphMutationDelivery | { error: unknown; state: "rejected" } | null = null;
-    const page = await options.outbox.listReplayStep({ afterSeq, limit: options.bounds.maxEntriesPerStep, ...(target === null ? {} : { through: target }) });
+    const listedAt = performance.now(), page = await options.outbox.listReplayStep({ afterSeq, limit: options.bounds.maxEntriesPerStep, ...(target === null ? {} : { through: target }) });
     if (page.items.length > options.bounds.maxEntriesPerStep) {
       throw new RangeError("Page-mutation replay exceeded its step bound.");
     }
-    // Whether a change of `pageId` after `item` is still to go, in this step or maybe past it: one refused for a block it
-    // makes goes behind it.
-    const pageGoesOnAfter = (item: (typeof page.items)[number], pageId: string) => page.nextAfterSeq !== null
-      || page.items.slice(page.items.indexOf(item) + 1).some((other) => {
-        if (other.entry.entryKey === item.entry.entryKey || answers.answered(other.entry.entryKey)) return false;
-        const value = keptOutboxEntry(other.entry.value);
-        const later = value === "unreadable" ? null : laneEntryOf(value);
-        return later !== null && later !== "unreadable" && later.kind === "graph" && later.pageId === pageId;
-      });
+    // Whether a change of `pageId` after `item` is still to go, in this step or maybe past it.
+    const pageGoesOnAfter = (item: (typeof page.items)[number], pageId: string) => goesOnAfter(page, item, ({ entryKey, value }) => {
+      const kept = answers.answered(entryKey) ? "unreadable" : keptOutboxEntry(value), later = kept === "unreadable" ? null : laneEntryOf(kept);
+      return later !== null && later !== "unreadable" && later.kind === "graph" && later.pageId === pageId;
+    });
     if (
       page.nextAfterSeq !== null
       && (page.items.length === 0 || !Number.isSafeInteger(page.nextAfterSeq))
@@ -344,12 +342,16 @@ export function createNativePageMutationOutbox<TResult>(options: {
           }
           continue;
         }
-        let result: unknown;
+        let result: unknown, asked = null as boolean | null;
+        // Refused for naming what the page doesn't hold, it goes behind the page's others first (graphChangesBehind.ts).
+        const goesBehind = () => asked = !ownTarget && !answers.awaits(item.entry.entryKey)
+          && behind.mayGo(entry.pageId, item.entry.entryKey, () => pageGoesOnAfter(item, entry.pageId));
         // Given up on, what the server answers later is heard: it leaves the device then, the lane going on behind it.
         const late = laneLateAnswer(lateLane, item.entry.entryKey, entry, () => void settled(item.receipt));
         try {
           // Under the wait a change just made goes under, the replay too: one unanswered waits for the server, kept.
-          result = await answeredInTime((bounded) => entry.send(bounded), ownTarget ? signal : undefined, late);
+          result = await answeredInTime((bounded) => entry.kind === "graph" ? entry.send(bounded, goesBehind) : entry.send(bounded),
+            ownTarget ? signal : undefined, late);
         } catch (error) {
           if ((ownTarget && signal?.aborted) || waitsForServer(error)) {
             graphWaiting = true;
@@ -361,16 +363,13 @@ export function createNativePageMutationOutbox<TResult>(options: {
             }
             continue;
           }
-          // Refused for naming a block the page doesn't hold yet, with a change of its page after it here and no writer
-          // here awaiting it: kept out of their order, it goes again behind that change, refused for good once none is left
-          // (2026-12-07: a closing window's keep of one part of a 30,000-line paste went ahead of the parts after it, 1,000
-          // lines gone). Its writer here hears the refusal and makes it anew (blockChangeRemade.ts): it went once.
-          if (!ownTarget && entry.kind === "graph" && errorField(error, "code") === graphWireErrorCodes.referenceInvalid
-            && !answers.awaits(item.entry.entryKey) && pageGoesOnAfter(item, entry.pageId)) {
+          if (entry.kind === "graph" && refusedForWhatItNames(error) && (asked ?? goesBehind())) {
+            behind.went(entry.pageId, item.entry.entryKey);
             unsettled = true;
             continue;
           }
           unsettled = (!(await drops.drop(item.receipt, ownTarget)) && !(ownTarget && targetGoing)) || unsettled;
+          behind.answered(entry.pageId);
           if (entry.kind === "graph") graphLane({ kind: "answered", mutationId: entry.mutationId, pageId: entry.pageId, refused: true, error });
           // The writer hears its own refusal as an error, and so does one here awaiting it (NativeLaneAnswers): none sends it again.
           const awaited = answers.refuse(item.entry.entryKey, error);
@@ -381,6 +380,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
         }
         const told = answers.answered(item.entry.entryKey) !== undefined; // heard late from a turn before, and told then
         answers.remember(item.entry.entryKey, result);
+        behind.answered(entry.pageId);
         unsettled = (!(await drops.drop(item.receipt, ownTarget)) && !(ownTarget && targetGoing)) || unsettled;
         committed += 1;
         if (!told) tellLaneEntryWent(graphLane, entry, result, !ownTarget);
@@ -419,10 +419,10 @@ export function createNativePageMutationOutbox<TResult>(options: {
     unsettled = !(await drops.settled()) || unsettled;
     const last = !takenOver && (reached === null || page.items.at(-1)?.entry.entryKey === target);
     const graphDrained = !graphWaiting && last && page.nextAfterSeq === null && !unsettled;
-    if (graphDrained && !targetGoing) graphLane({ kind: "drained" });
+    if (graphDrained && !targetGoing) graphLane({ kind: "drained", listedAt });
     const deferred = pageWaiting || graphWaiting;
     return {
-      drained: graphDrained,
+      drainedAt: graphDrained ? listedAt : null,
       graphWaiting,
       nextAfterSeq: page.nextAfterSeq,
       reached,

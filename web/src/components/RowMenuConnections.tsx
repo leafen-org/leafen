@@ -18,6 +18,7 @@ import own from "./RowMenuConnections.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { nameInitial } from "@/lib/nameInitial";
+import { asName } from "../../../shared-web/src/countedWords";
 
 type PageConnections = ReturnType<typeof usePageConnections>;
 type ConnectableApp = NonNullable<PageConnections["apps"]>[number];
@@ -52,9 +53,9 @@ export function usePageConnectionLists(connections: PageConnections, query: stri
     ...connections.notion.map((notion) => ({ key: `notion:${notion.grantId}`, name: notion.name, creator: notion.creatorName, notion })),
   ];
   const isOn = (item: Listed) => (item.app ? connections.connected(item.app) : item.notion?.reach !== "none");
-  const needle = query.trim().toLowerCase();
-  const addable = listed.filter((item) => !isOn(item) && item.name.toLowerCase().includes(needle))
-    .sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0));
+  const needle = query.trim().toLowerCase(), plain = (item: Listed) => asName(item.name).toLowerCase();
+  const addable = listed.filter((item) => !isOn(item) && plain(item).includes(needle))
+    .sort((a, b) => (plain(a) < plain(b) ? -1 : plain(a) > plain(b) ? 1 : 0));
   const change = async (item: Listed) => {
     const adding = !isOn(item);
     const made = Boolean(await (item.app ? connections.toggle(item.app) : connections.toggleNotion(item.notion!)));

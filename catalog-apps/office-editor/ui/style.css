@@ -8,6 +8,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--back);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 body { display: flex; flex-direction: column; }
 .state { color: var(--muted); font-size: 14px; text-align: center; margin: 40px 16px; }
+/* While a file's password is asked for (light-shut.js), nothing else shows. */
+body.asking > :not(.lightShut) { display: none; }
 .state[hidden], .stage[hidden], .bar[hidden], .edit[hidden] { display: none; }
 /* What the light view shows, and the press to edit instead. In a narrow
    window the words wrap and the button keeps its one line, on a line of its

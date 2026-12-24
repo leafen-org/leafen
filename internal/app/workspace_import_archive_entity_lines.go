@@ -43,11 +43,10 @@ func workspaceImportArchiveLineBytes() int64 {
 }
 
 // workspaceImportArchiveYgoStateBytes is the largest text document state a
-// line may bring: a sixteenth of the memory planned for (32 MiB on 512 MiB,
-// 128 MiB on 2 GiB), never under 4 MiB.
+// line may bring: the largest the server takes whole on its own
+// (ygoDocumentHeldMost).
 func workspaceImportArchiveYgoStateBytes() int64 {
-	limit, _ := serverMemoryLimit()
-	return max(limit/16, workspaceImportArchiveDirectBytes/2)
+	return ygoDocumentHeldMost()
 }
 
 // readWorkspaceImportArchiveLine reads a line whole, up to limit bytes.
@@ -268,7 +267,7 @@ func (lines *workspaceImportArchiveYgoLineReader) state() (workspaceImportArchiv
 // is read as JSON reads it.
 func (lines *workspaceImportArchiveYgoLineReader) short(end byte) (string, error) {
 	raw := []byte{'"'}
-	for len(raw) <= 4*maxGraphIdentifierLength {
+	for len(raw) <= 4*maxGraphBlockIdentifierLength {
 		sign, err := lines.byte()
 		if err != nil {
 			return "", err

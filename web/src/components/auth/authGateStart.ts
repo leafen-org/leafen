@@ -59,6 +59,8 @@ export type AuthGateStart = {
   acceptSession(session: Session): Promise<void>;
   /** A provider's or the organization's SSO's sign-in come back (useProviderSignIn.ts). */
   finishProviderAuthentication(result: ProviderResult, from: ProviderReturn): Promise<void>;
+  /** Its refusal at the account's sign-in limit, offered the choice to end the oldest sign-in with that sign-in kept (useProviderSignIn.ts). */
+  providerAtCapacity(caught: unknown, from: ProviderReturn): boolean;
   setStep: Set<AuthGateControllerStep>;
   setBusy: Set<boolean>;
   setError: Set<AuthText>;
@@ -95,7 +97,7 @@ export type AuthGateStart = {
 export function startAuthGate(gate: AuthGateStart): () => void {
   const {
     onReturn, signedOut, saysAdministratorCode, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication,
-    setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
+    providerAtCapacity, setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
     setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
   } = gate;
@@ -113,6 +115,24 @@ export function startAuthGate(gate: AuthGateStart): () => void {
     let errorContext: AuthErrorContext = "auth.bootstrap";
     // What the app's shell handed for its own server (appServerEntry).
     const appServer = appServerEntry();
+    // A link or a sign-in come back that is refused opens the ways in with
+    // why, as every other start does — the server's sign-in providers and the
+    // company's sign-in among them, to start again by. One the server gave no
+    // answer to waits for the next try.
+    const refused = (context: AuthErrorContext) => (caught: unknown) => {
+      if (!live() || isServerUnreachable(caught)) throw caught;
+      setError(authErrorLine(caught, context));
+      return null;
+    };
+    // A provider's or SSO's return at the account's sign-in limit opens the
+    // sign-in ways with the choice to end the oldest sign-in, its code kept
+    // for it; anything else it failed with is said.
+    let providerAtLimit = false;
+    const returnRefused = (from: ProviderReturn) => (caught: unknown) => {
+      if (!live() || !providerAtCapacity(caught, from)) return refused("auth.providerExchange")(caught);
+      providerAtLimit = true;
+      return null;
+    };
     try {
       // With nobody signed in here, the page reads in this device's language
       // (returnToDeviceLanguage) before it draws a step or signs anyone in,
@@ -165,10 +185,10 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         const result = await completeAuthenticationOnce(
           `oauth:${code}`,
           () => authProviderService.exchange(code),
-        );
-        if (live()) await finishProviderAuthentication(result, { saml: false, code });
+        ).catch(returnRefused({ saml: false, code }));
+        if (result && live()) await finishProviderAuthentication(result, { saml: false, code });
         // A choice to make first shows over the sign-in ways, which load below for its "log in to that account".
-        if (!isProviderChoice(result)) return;
+        if (result && !isProviderChoice(result)) return;
       }
       if (entry.pathname === "/verify-email") {
         errorContext = "auth.emailVerification";
@@ -181,9 +201,11 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         const session = await completeAuthenticationOnce(
           `email:${entry.credential}`,
           () => api.confirmEmailVerification(entry.credential),
-        );
-        if (live()) await acceptSession(session);
-        return;
+        ).catch(refused("auth.emailVerification"));
+        if (session) {
+          if (live()) await acceptSession(session);
+          return;
+        }
       }
       // A code that can't join leaves its own step open with why, once the page is ready.
       let deviceFailure: AuthText = "";
@@ -218,9 +240,9 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         const result = await completeAuthenticationOnce(
           `saml:${entry.credential}`,
           () => api.exchangeSAMLCompletion(entry.credential) as Promise<ProviderResult>,
-        );
-        if (live()) await finishProviderAuthentication(result, { saml: true, code: entry.credential });
-        if (!isProviderChoice(result)) return;
+        ).catch(returnRefused({ saml: true, code: entry.credential }));
+        if (result && live()) await finishProviderAuthentication(result, { saml: true, code: entry.credential });
+        if (result && !isProviderChoice(result)) return;
       }
       if (entry.pathname === "/auth/saml" && !entry.organization) {
         // An address naming no organization has no sign-in to go to: the
@@ -234,7 +256,7 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         // the sign-in ways load below (CompanySignIn.tsx).
         void companySignInThroughApp({ connectionId: entry.organization }, {
           setBusy, setNotice, finish: finishProviderAuthentication,
-          fail: (caught) => setError(authErrorLine(caught, "auth.providerExchange")),
+          fail: (caught, from) => { if (!providerAtCapacity(caught, from)) setError(authErrorLine(caught, "auth.providerExchange")); },
         });
       } else if (entry.pathname === "/auth/saml") {
         errorContext = "auth.providerExchange";
@@ -330,6 +352,8 @@ export function startAuthGate(gate: AuthGateStart): () => void {
           await Promise.race([codeAsked, new Promise((done) => setTimeout(done, CODE_WAIT_MS))]);
           if (!live()) return;
         }
+        // The offer stays past the step's reset, as a device code link's does.
+        if (providerAtLimit) capacityOfferOpened.current = true;
         setStep("signin");
       }
       setBusy(false);

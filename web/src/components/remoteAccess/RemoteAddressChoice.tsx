@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FirstRunScreen } from "@/components/firstInstall/FirstRunScreen";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { X } from "../icons";
 import { UploadProgressBar } from "../import/UploadProgressBar";
 import { RemoteAddressOwnWay } from "./RemoteAddressOwnWay";
 import { useAddressStepPlace } from "./addressStepPlace";
+import { addressBrokenIn, addressIn, type TunnelStatus } from "./addressStepStatus";
 import { OutsideAddressGuide } from "./OutsideAddressGuide";
 import { TailscaleAddressGuide } from "./TailscaleAddressGuide";
 import { tailscaleReason, tunnelChangeMessage, type ServerReach } from "./remoteAddressPrompt";
@@ -29,38 +30,14 @@ import { TunnelFailureDetails } from "./TunnelFailureDetails";
 import { tunnelFailureLine } from "./tunnelFailureLine";
 import { displayDateTime } from "@/lib/displayDate";
 import { QuickAddressNote } from "./QuickAddressNote";
+import { listed } from "@/lib/sentenceGap";
 import { sameNetworkOrigin } from "@/lib/sameNetworkOrigin";
 import { agentConnectAddress } from "@/lib/agentConnection";
 import { serverOrigin } from "@/lib/serverOrigin";
 import { serverComputerContext } from "@/lib/serverComputer";
 import { FirstRunLater } from "@/components/firstSetup/FirstRunLater";
 
-type TunnelStatus = {
-  mode: string;
-  state: "off" | "starting" | "on" | "retrying";
-  url?: string;
-  failure?: string;
-  /** What kind of failure it is (internal/app/server_tunnel_failure.go), which the screen's line says. */
-  failureKind?: string;
-  tailscaleLogin?: string;
-  tailscaleAllow?: string;
-  tailscaleAddress?: string;
-  /** The address is open, its name not in the public DNS yet. */
-  tailscalePublishing?: boolean;
-  address?: string;
-  /** What the server found at the address: its own, or its own Cloudflare tunnel's once it connects. */
-  addressCheck?: { resolves?: string[]; names?: string[]; notAfter?: number; trusted: boolean; problem?: string };
-  /** Where a tunnel's route sends requests on this server. */
-  door?: string;
-  /** The address the start settings give (LEAFEN_PUBLIC_URL), which links use. */
-  configured?: string; configuredInUse?: boolean;
-};
-
 type Step = "checking" | "choose" | "own" | "domain" | "domainCheck" | "ownTunnel" | "tailscale" | "quick" | "done" | "configured";
-
-/** The address's check found it isn't this server answering there (its own, or its own tunnel's). */
-const addressBrokenIn = (status: TunnelStatus | null) =>
-  (status?.mode === "address" || status?.mode === "token") && Boolean(status.addressCheck?.problem);
 
 /**
  * Choosing the server's outside address once, when something first needs one: agents on the internet, phones and
@@ -111,8 +88,7 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
-  const close = useCallback(() => onClose(step === "configured" ? status?.configured
-    : step === "done" ? (status?.mode === "address" ? status.address : status?.url) : undefined),
+  const close = useCallback(() => onClose(step === "configured" ? status?.configured : step === "done" ? addressIn(status) : undefined),
     [onClose, status, step]);
   const { zIndex } = useOverlayLayer(!screen, { kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: close });
   // The dialog's step takes the focus as it opens, once it is drawn (it opens
@@ -140,13 +116,19 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
         setStatus(next);
       }
       // The start settings' address while it is the server's: said, another way choosable over it,
-      // where the measure behind it sends a first open, or on "checking" until it ends.
+      // where the measure behind it sends a first open, or on "checking" until it ends. Another way asked for
+      // before this answer came stands: opened saying the address, the step is on "checking" by that press alone.
       if (next?.configured && next.configuredInUse) {
-        setStep("configured");
+        setStep((now) => (startAddress && now === "checking" ? now : "configured"));
         return true;
       }
       // Opened as the start settings' while another way was chosen since: as with none said.
       if (next) setStep((now) => (now === "configured" ? "checking" : now));
+      // An address saved and looked at since: what was found there, and the way back to change it.
+      if (addressIn(next) && next?.addressCheck) {
+        setStep("done");
+        return false;
+      }
       if (next?.mode === "tailscale") setStep(next.state === "on" && next.url ? "done" : "tailscale");
       else return true;
       return false;
@@ -167,8 +149,11 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
   // A saved address its check found broken is followed too, so it says when it comes right.
   const following = step === "own" || step === "domainCheck" || step === "choose" || step === "done" && addressBrokenIn(status) ? 3000
     : step === "tailscale" || step === "quick" || step === "ownTunnel" ? 2000 : 0;
-  const stepNow = useRef(step);
+  const stepNow = useRef(step), statusNow = useRef(status);
   stepNow.current = step;
+  statusNow.current = status;
+  // The broken address "뒤로" was pressed on: the choices stay for another one until it comes right.
+  const leftAddress = useRef("");
   useEffect(() => {
     if (!following) return undefined;
     return followTunnel(session.user.id, following, () => request<TunnelStatus>("/admin/tunnel", { method: "GET" }, session),
@@ -177,8 +162,13 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
         const at = stepNow.current;
         if (!alive.current || (at !== "own" && at !== "domainCheck" && at !== "choose" && at !== "tailscale" && at !== "quick"
           && at !== "ownTunnel" && at !== "done")) return;
+        const before = statusNow.current;
         setStatus(next);
-        if (at === "done") return;
+        // What every other screen says of the address follows as it comes right.
+        if (at === "done") {
+          if (addressBrokenIn(before) !== addressBrokenIn(next)) void refreshRuntimeConfig();
+          return;
+        }
         // A tunnel of one's own is done once connected and its address checked (server_address_tls.go).
         if (at === "ownTunnel") {
           if (next.state === "on" && next.url && next.addressCheck) {
@@ -190,7 +180,7 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
             setStep("done");
             void refreshRuntimeConfig();
           }
-        } else if (next.mode === "address" && next.addressCheck) {
+        } else if (next.mode === "address" && next.addressCheck && (next.address !== leftAddress.current || !addressBrokenIn(next))) {
           setStep("done");
           void refreshRuntimeConfig();
         } else if (next.mode === "tailscale") {
@@ -280,7 +270,17 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
   const waitingAt = status?.tailscaleLogin || status?.tailscaleAllow || "";
   const outside = useOutsideOpener(step === "tailscale" ? waitingAt : "", step === "done");
   const signInPicture = useQRCode(step === "tailscale" ? waitingAt : "");
-  const doneAddress = status?.mode === "address" ? status.address ?? "" : status?.url ?? "";
+  const doneAddress = addressIn(status);
+  // Turned off meanwhile — in Settings, by an agent — there is no address left to end on, and nothing to press:
+  // the step asks again, as it would opened now.
+  const addressGone = step === "done" && !doneAddress;
+  useLayoutEffect(() => {
+    if (!addressGone) return;
+    if (status?.configured && status.configuredInUse) setStep("configured");
+    else afterCheck(reach ?? null);
+    // Asked once as the address goes, with what was measured as the step opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressGone]);
   // The phone that scans it joins this account there (account_device_codes.go).
   // A saved address that does not answer yet is not offered as open: no "has a public address" title, no QR.
   const addressBroken = addressBrokenIn(status);
@@ -447,7 +447,7 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
           {(status?.mode === "address" || status?.mode === "token") && status.addressCheck ? (
             <p className={styles.note} data-remote-address-check={status.addressCheck.problem || "ok"}>
               {status.addressCheck.problem ? t(`serverConsole:remoteChoice.check.${status.addressCheck.problem}`, { context: serverComputerContext() })
-                : t("serverConsole:remoteChoice.check.ok", { names: (status.addressCheck.names ?? []).join(", "),
+                : t("serverConsole:remoteChoice.check.ok", { names: listed(status.addressCheck.names ?? []),
                   date: status.addressCheck.notAfter ? displayDateTime(status.addressCheck.notAfter) : "" })}
             </p>
           ) : null}
@@ -460,7 +460,8 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
           <QuickAddressNote address={doneAddress} className={styles.note} block />
           <button type="button" className={styles.openButton} onClick={close}>{t("serverConsole:remoteChoice.finish")}</button>
           {/* Not this server answering there: back to the address and its tunnel's token, kept as saved meanwhile. */}
-          {addressBroken ? <button type="button" className={styles.laterLink} data-remote-done-back onClick={() => setStep("domain")}>
+          {addressBroken ? <button type="button" className={styles.laterLink} data-remote-done-back
+            onClick={() => { leftAddress.current = doneAddress; setDomain((typed) => typed || doneAddress); setStep("domain"); }}>
             {t("common:actions.back")}</button> : null}
           {/* How a Tailscale address is named is for whoever wants it, folded. */}
           {status?.mode === "tailscale" ? (

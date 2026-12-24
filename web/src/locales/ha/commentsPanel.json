@@ -2,7 +2,7 @@
   "openComments": "Buɗe sharhi",
   "title": "Sharhi",
   "closeAria": "Rufe sharhi",
-  "originalGone": "Abin cikin da aka bar wannan a kai ya ɓace.",
+  "originalGone": "Abin da aka bar wannan a kansa ya ɓace",
   "subtitle": {
     "block": "Tattaunawar tubali",
     "page": "Tattaunawar shafi"
@@ -30,7 +30,7 @@
   },
   "mention": {
     "trigger": "Ambaci mutane",
-    "you": "Kai"
+    "you": "Ku"
   },
   "list": {
     "threadsAria": "Zaren sharhi",
@@ -49,12 +49,13 @@
     "emptyComment": "(sharhi mara komai)",
     "emptyReply": "(amsa mara komai)",
     "unread": "Ba a karanta ba",
-    "reactedSelf": "<name>Kai</name> ka yi martani",
-    "reacted": "ya yi martani",
+    "reactedSelf": "<name>Ku</name> kun yi martani",
+    "reactedBy_one": "<names/> na da martani",
+    "reactedBy_other": "<names/> na da martani",
     "newLine": "Sabo",
     "resolved": "An warware",
     "resolvedTitle": "Tattaunawar da aka warware",
-    "resolvedNote": "Sake buɗe ta don sake ba da amsa a nan."
+    "resolvedNote": "Ku sake buɗe ta don ku sake ba da amsa a nan."
   },
   "actions": {
     "showInPage": "Nuna a shafi",
@@ -71,76 +72,77 @@
     "placeholder": "Amsa…",
     "addComment": "Ƙara sharhi…",
     "send": "Aika sharhi",
-    "discardConfirm": "A jefar da amsar da kake rubutawa?",
+    "discardConfirm": "A watsar da amsar da kuke rubutawa?",
     "discard": "Watsar"
   },
   "edit": {
     "aria": "Gyara sharhi",
     "cancel": "Soke gyaran sharhi",
     "save": "Sabunta sharhi",
-    "discardConfirm": "A watsar da sauye-sauyenku a wannan sharhi?",
+    "discardConfirm": "A watsar da canje-canjenku a wannan sharhi?",
     "discard": "Watsar"
   },
   "delete": {
-    "commentConfirm": "A share wannan sharhi?"
+    "commentConfirm": "A goge wannan sharhi?"
   },
   "suggestion": {
     "insert": "Ƙara: “{{text}}”",
     "lineBreak": "Ƙara: sabon layi",
     "block": "Ƙara: tubali",
-    "delete": "Share: “{{text}}”",
+    "delete": "Goge: “{{text}}”",
     "replaceOld": "Maye gurbin: “{{text}}”",
     "replaceNew": "da: “{{text}}”",
-    "bold": "Mai ƙarfi: “{{text}}”",
+    "bold": "Mai kauri: “{{text}}”",
     "italic": "Mai karkata: “{{text}}”",
-    "underline": "Layi ƙasa: “{{text}}”",
+    "underline": "Layi a ƙasa: “{{text}}”",
     "strikethrough": "Layi a tsakiya: “{{text}}”",
-    "code": "Lamba: “{{text}}”",
+    "code": "Kod: “{{text}}”",
     "format": "Tsari: “{{text}}”"
   },
   "errors": {
-    "notAllowed": "Ba za a iya yin wannan canji a cikin tattaunawar ba.",
-    "changed": "Tattaunawar ta canja tun lokacin. Sake gwadawa.",
+    "notAllowed": "Ba za ku iya yin wannan canji a cikin tattaunawar ba.",
+    "changed": "Tattaunawar ta canza ana cikin haka. Ku sake gwadawa.",
     "gone": "A wannan lokacin, an goge wannan sharhi ko tattaunawa a wani wuri.",
     "replyKeptInPageField": "A wannan lokacin, an goge wannan tattaunawa a wani wuri, don haka an mayar da amsar da kuke rubutawa zuwa filin ‘Ƙara sharhi’ na shafin.",
     "resolvedMeanwhile": "A wannan lokacin, an riga an warware wannan tattaunawa a wani wuri.",
     "reopenedMeanwhile": "A wannan lokacin, an riga an sake buɗe wannan tattaunawa a wani wuri.",
-    "failed": "Ba a iya canza tattaunawar ba. Sake gwadawa.",
-    "suggestFailed": "Ba a iya ba da shawarar ba. Sake gwadawa.",
-    "loadFailed": "Ba a iya loda sharhi ba. Sake gwadawa."
+    "failed": "Ba a iya canza tattaunawar ba. Ku sake gwadawa.",
+    "suggestFailed": "Ba a iya ba da shawarar ba. Ku sake gwadawa.",
+    "loadFailed": "Ba a iya loda sharhi ba. Ku sake gwadawa."
   },
   "reactions": {
     "add": "Ƙara martani",
-    "chip": "{{emoji}} martani, {{count}}",
+    "chip": "martanin {{emoji}}, {{count}}",
     "customEmoji": "emoji na wurin aiki",
     "resolve": "Warware",
     "sheetTitle": "Martani",
-    "tip": "{{names}} <dim>sun yi martani da</dim> <emoji/>"
+    "tip_one": "<dim>An yi martani da</dim> <emoji/>: {{names}}",
+    "tip_other": "<dim>An yi martani da</dim> <emoji/>: {{names}}"
   },
   "menu": {
     "markUnread": "Yi alamar ba a karanta ba",
     "markRead": "Yi alamar an karanta",
     "edit": "Gyara",
     "copyLink": "Kwafi hanyar haɗi",
-    "muteReplies": "Kashe amsoshi",
-    "unmuteReplies": "Kunna amsoshi",
-    "delete": "Share"
+    "muteReplies": "Kashe sanarwar amsoshi",
+    "unmuteReplies": "Kunna sanarwar amsoshi",
+    "delete": "Goge"
   },
   "toast": {
-    "linkCopied": "An kwafi hanyar haɗi zuwa allon kwafi",
+    "linkCopied": "An kwafa hanyar haɗi zuwa allon kwafi",
     "linkCopyFailed": "Ba a iya kwafa hanyar haɗi ba",
-    "repliesMuted": "An kashe amsoshin wannan tattaunawa",
-    "repliesUnmuted": "An kunna amsoshin wannan tattaunawa"
+    "repliesMuted": "An kashe sanarwar amsoshin wannan tattaunawa",
+    "repliesUnmuted": "An kunna sanarwar amsoshin wannan tattaunawa"
   },
   "discussions": {
     "title": "Tattaunawa",
     "all": "Duk tattaunawa",
-    "notifications": "Saitin sanarwar shafi",
+    "notifications": "Saitunan sanarwar shafi",
     "viewAll": "Duba duka",
     "newSection": "Sabo",
     "earlierSection": "A baya",
-    "replyPrefix": "An amsa:",
-    "caughtUp": "Kun gama duba komai",
+    "replied": "Amsa: {{words}}",
+    "caughtUp": "Babu sabon abin karantawa",
     "noOpen": "Babu buɗaɗɗun tattaunawa",
     "noMatch": "Babu tattaunawar da ta dace da tacewa",
     "applyFilter": "Aiwatar da tacewa don ganin tattaunawa",
@@ -158,7 +160,7 @@
     "everyone": "Kowa",
     "today": "Yau",
     "yesterday": "Jiya",
-    "youMark": "(Kai)"
+    "youMark": "(Ku)"
   },
   "attachments": {
     "attach": "Haɗa fayil",
@@ -168,12 +170,12 @@
     "slideOn": "Nuna ƙarin fayiloli",
     "uploadFailed": "Ba a iya loda {{name}} ba",
     "failed": "An kasa loda",
-    "limit_one": "Sharhi yana ɗaukar har zuwa fayil {{count}}.",
-    "limit_other": "Sharhi yana ɗaukar har zuwa fayiloli {{count}}.",
+    "limit_one": "Sharhi yana ɗaukar har zuwa fayil {{count}}",
+    "limit_other": "Sharhi yana ɗaukar har zuwa fayiloli {{count}}",
     "limitOk": "OK",
     "file": "Fayil",
     "image": "Hoto",
-    "delete": "Share",
+    "delete": "Goge",
     "viewOriginal": "Duba na asali",
     "downloadItem": "Zazzage",
     "download": "Zazzage {{name}}",
@@ -184,7 +186,7 @@
   "margin": {
     "label": "Tattaunawa a gefen shafi",
     "open": "Buɗe tattaunawar {{author}}",
-    "more": "Ƙara gani",
+    "more": "Duba ƙari",
     "unfold": "Faɗaɗa",
     "moreReplies_one": "Nuna amsa {{count}}",
     "moreReplies_other": "Nuna amsoshi {{count}}"
@@ -194,8 +196,8 @@
     "hideReplies": "Ɓoye amsoshi"
   },
   "draft": {
-    "unfinished": "Kammala daftarin sharhinka?",
-    "unfinishedDetail": "Sabon sharhi zai maye gurbin daftarin da ake rubutawa, kuma za a goge shi.",
+    "unfinished": "A kammala daftarin sharhinku?",
+    "unfinishedDetail": "Sabon sharhi zai maye gurbin daftarin da kuke rubutawa, kuma za a goge shi.",
     "back": "Koma zuwa daftari",
     "commentingEnded": "Ba za ku ƙara iya yin sharhi a wannan shafin ba",
     "copyWords": "Kwafi abin da kuka rubuta"

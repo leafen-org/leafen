@@ -25,8 +25,9 @@ archive is in [Leafen workspace bundles](../bundle.md), and backups are in
      paper.
    - **HTML**: web pages you can open in any browser.
    - **Markdown & CSV**: Markdown for pages, and CSV for databases.
-   - **Leafen archive**: a lossless copy of the page and its subpages, files
-     included, that Leafen can import again.
+   - **Leafen archive**: a copy of the page and its subpages that Leafen can
+     bring back in, with their databases, comments and files
+     ([what it holds](#take-it-anywhere)).
 3. Choose what goes in:
    - **Page content**: **Everything**, or **Exclude files and images**.
    - **Database views**: **Current view** or **Default view**, for the rows a
@@ -41,10 +42,13 @@ the export goes on on the server. When the export ends, a notice in your inbox
 — sent by email too, as your notification settings say, on a server that sends
 mail — opens a window with the file to **Download**, or says why it stopped.
 
-A page whose linked database or relation points to a database outside it
-can't be exported as a Leafen archive on its own; export the workspace's
-archive instead. With **Markdown & CSV**, each database on the page is written
-as a CSV file of its rows.
+A Leafen archive stands alone, so a page whose linked database or relation
+points to a database outside it needs that database too: the window names the
+databases, and **Export together** takes the pages they are on, whole, with
+this one. A task database with sprints on, exported by itself, always has such
+a pair. Where one of them is on a page you can't open, the window says who can
+export both. With **Markdown & CSV**, each database on the page is written as
+a CSV file of its rows.
 
 ## Export a workspace
 
@@ -76,10 +80,17 @@ one without pages too — with its settings and the person importing as its
 owner; its members stay behind. Into one that already has pages
 — a page's archive brought into another workspace, say — **Bring it in** moves
 it there as a bundle from another tool moves ([bundle](../bundle.md#moving-from-another-tool)):
-choose the page it goes under and check what moves, and it comes with its
-relations and files. The same pages exported again and brought in the same way
+choose which of the file's top pages and databases move and the page they go
+under, check what moves, and it comes with its relations and files, and its
+databases with their page layouts, sub-items, dependencies, sprints and
+template schedules. The same pages exported again and brought in the same way
 run that move again: what is new in the Leafen file comes in, what changed in
-it is updated, and what you changed in the workspace stays.
+it is updated, and what you changed in the workspace stays. A top page or
+database of the file that wasn't chosen before, or is new in it, is offered
+first: choose any to bring in too. The import's report
+names what stayed in the file: a top page or database that wasn't chosen, a
+page layout's tab whose database didn't move with it, sprints whose task or
+Sprints database didn't, and what is in the file's trash.
 
 **Members** → **Export** on the same page, or the download button beside the
 search on Settings → **People**, saves a CSV of every member and guest in the
@@ -105,8 +116,10 @@ Your work isn't tied to Leafen:
   public source.
 - **One folder.** Everything a server holds is in its data folder. Its
   database, `data.db`, is a SQLite file (its logs are in a second one,
-  `auxiliary.db`): with Leafen stopped, `sqlite3 data.db` opens it, or a copy
-  of it. Page titles are in `leafen_pages`, the
+  `auxiliary.db`, and the messenger, the drive and each app have one of their
+  own beside it, such as `messenger.db`): with Leafen stopped,
+  `sqlite3 data.db` opens it, or a copy of it. Page titles are in
+  `leafen_pages`, the
   values of database rows in `leafen_database_row_values` (as JSON) and the
   blocks of a page in `leafen_blocks`; a page's text is kept in its
   collaborative-editing document in the same file, so read the text through
@@ -123,11 +136,33 @@ Your work isn't tied to Leafen:
   with a link to its file. The formula itself, the relation as a link both
   ways, and the views (their filters, sorts and layouts) are not in these
   files.
-- **Leafen archive.** It keeps everything, formulas, relations, views and
-  files included, in the format [Leafen workspace bundles](../bundle.md)
-  describes; that description is under the Apache License 2.0, so any tool
-  may follow it. What another tool takes in from these files is up to that
-  tool.
+- **Leafen archive.** It is the copy Leafen can bring back in: pages, and
+  databases with their formulas, relations, views, page layouts (**Customize
+  page layout**), templates and automations, comments, files, and what is in
+  the trash: pages, databases and templates, all as they stood at one moment:
+  people can go on working while it is made. A task database goes on with its
+  [sprints](sprints.md), and a template with its **Duplicate every…**
+  schedule: the next page comes at the schedule's first time after the import,
+  so a day whose page came in the archive gets no second one, and those pages
+  are the importing person's. In a
+  page's own archive, a page layout's tab that shows a database outside the
+  page is left out when the archive comes back in, and the import says so. A
+  Leafen before 0.10.3 made its archives without page layouts, sprints,
+  schedules and the trash's databases and templates, and brings a newer one in
+  without them: the databases' pages have the original layout. It leaves out:
+  - **Page history**, which holds what was since deleted. **Move to another
+    server** brings it.
+  - **Sharing, published sites and form links.** What an archive brings in is
+    open to no one new: share and publish again where you want it. A form comes
+    in with a new link, open to the workspace's members as it was; one that was
+    open to the web is open to the members only until you open it again.
+  - **What is each person's own**, such as favorites and notifications, and who
+    locked a page and when. The page comes in locked.
+
+  A [backup of the server](#back-up-the-whole-server) holds those too. Its
+  format is the one [Leafen workspace bundles](../bundle.md) describes; that
+  description is under the Apache License 2.0, so any tool may follow it. What
+  another tool takes in from these files is up to that tool.
 
 ## Back up the whole server
 
@@ -169,8 +204,9 @@ for a script, and `leafen_get_file` gives a file's download address. A workspace
 - Notion's PDF export makes the file on its servers. Leafen opens the
   browser's print window, where you save it as a PDF; the Mac app's window
   asks where to save the file and makes it there.
-- Notion has no lossless archive that goes back in. Leafen's **Leafen
-  archive** brings a page or workspace into any Leafen as it was.
+- Notion has no archive of its own that goes back in. Leafen's **Leafen
+  archive** brings a page or workspace into any Leafen, with
+  [what it holds](#take-it-anywhere).
 - Notion emails the download link of an export that runs on its servers.
   Leafen sends it to your inbox, which emails it too on a server that sends
   mail.

@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { LeafenApiError, request } from "@/apiTransport";
 import { appPlatformErrorCodes, appPlatformOperations, type UsableApp, type UsableAppListResponse } from "@/appPlatformWire.generated";
 import { readAppPlatformAvailable } from "@/lib/appPlatformAvailability";
-import { announceAppsChanged, onAppsChanged } from "@/lib/appsChangedEvents";
+import { announceAppsChanged, onAppsChanged, onAppsChangedOrComingBack } from "@/lib/appsChangedEvents";
 import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
 import type { Session } from "@/types";
+import { letGoOfPluginsBut } from "../../../../shared-web/src/appFilesKept";
 
 /**
  * Turns for reading a list of apps again as apps change: each read takes one,
@@ -30,25 +31,48 @@ let cached: { token: string; at: number; reading: Promise<UsableApp[]> } | null 
 // (a session's token may change across it): offline the switcher's apps went
 // missing until the page was opened again.
 let lastRead: { person: string; apps: UsableApp[] } | null = null;
+let changedSince = false;
 const readings = latestReads();
 
-/** The list, read once for every place that asks within a few seconds, and again after apps change. */
-export function readUsableApps(session: Session): Promise<UsableApp[]> {
-  const now = Date.now();
-  if (cached && cached.token === session.token && now - cached.at < FRESH_MS) return cached.reading;
-  // A build without the app platform has none to list, and isn't asked; the
-  // list read last shows at once while the server is away (answeredUnlessAway).
+/** The list the page's places read last for this person: empty before one was, null once apps changed since. */
+export const lastUsableApps = (session: Session): readonly UsableApp[] | null => (changedSince ? null : lastRead?.person === session.user.id ? lastRead.apps : []);
+
+/** The list as the server says it now. A plugin removed, stopped, or no longer the person's to use leaves none of its files in the browser. */
+export async function listUsableApps(session: Session): Promise<UsableAppListResponse> {
+  const listed = await request<UsableAppListResponse>(appPlatformOperations.usable.path, { method: appPlatformOperations.usable.method }, session);
+  void letGoOfPluginsBut(listed.apps.map(({ installId }) => installId));
+  return listed;
+}
+
+// Offline the list read last shows at once (answeredUnlessAway).
+const listedApps = (session: Session) => answeredUnlessAway(listUsableApps(session)).then((listed) => listed.apps);
+
+/** Shares a reading of the list with every place that asks within a few seconds. */
+function share(session: Session, asked: Promise<UsableApp[]>): Promise<UsableApp[]> {
   const latest = readings();
-  const reading = readAppPlatformAvailable().then((available) => available
-    ? answeredUnlessAway(request<UsableAppListResponse>(appPlatformOperations.usable.path, { method: appPlatformOperations.usable.method }, session))
-      .then((listed) => listed.apps)
-    : []).then((apps) => { if (latest()) lastRead = { person: session.user.id, apps }; return apps; });
-  cached = { token: session.token, at: now, reading };
+  const reading = asked.then((apps) => {
+    if (latest()) {
+      lastRead = { person: session.user.id, apps };
+      if (cached?.reading === reading) changedSince = false;
+    }
+    return apps;
+  });
+  cached = { token: session.token, at: Date.now(), reading };
   reading.catch(() => { if (cached?.reading === reading) cached = null; });
   return reading;
 }
 
-onAppsChanged(() => { cached = null; });
+/** The list, read once for every place that asks within a few seconds, and again after apps change. */
+export function readUsableApps(session: Session): Promise<UsableApp[]> {
+  if (cached && cached.token === session.token && Date.now() - cached.at < FRESH_MS) return cached.reading;
+  // A build without the app platform has none to list, and isn't asked.
+  return share(session, readAppPlatformAvailable().then((available) => (available ? listedApps(session) : [])));
+}
+
+/** The list asked for as the page starts, by a server known to have the app platform; the places of the page's that read it then share it. */
+export const readUsableAppsAtStart = (session: Session): Promise<UsableApp[]> => share(session, listedApps(session));
+
+onAppsChanged(() => { cached = null; changedSince = true; });
 
 /** The list read again now, past the shared few seconds: what a call that changes something checks first. */
 export function readUsableAppsNow(session: Session): Promise<UsableApp[]> {
@@ -107,14 +131,8 @@ export function useUsableAppList(session: Session | null | undefined, enabled = 
     // once from this window, and when the person comes back to it from
     // another (2026-11-09: an open block kept running after an emergency
     // stop, and stayed "stopped" after the app was on again).
-    const again = () => { if (document.visibilityState === "visible") void read(); };
-    const stopListening = onAppsChanged(() => { void read(); });
-    document.addEventListener("visibilitychange", again);
-    window.addEventListener("focus", again);
-    return () => {
-      live = false; stopRetrying?.(); stopListening();
-      document.removeEventListener("visibilitychange", again); window.removeEventListener("focus", again);
-    };
+    const stopListening = onAppsChangedOrComingBack(() => { void read(); });
+    return () => { live = false; stopRetrying?.(); stopListening(); };
   }, [enabled, session]);
   return state;
 }

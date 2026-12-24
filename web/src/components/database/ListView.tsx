@@ -363,7 +363,7 @@ export function ListView({
   useDataFindSource({
     listRef,
     items: entries.flatMap((entry, index) => entry.kind === "row" ? [{ index, row: entry.item.row }] : []),
-    reveal: ({ index }) => windowedRows.reveal(index),
+    reveal: ({ index }) => windowedRows.reveal(index, "center"),
     parts: ({ row }) => [{
       text: [rowTitle(row), ...[...leading, ...others].map((property) => propertySearchText(row, property, searchContext))].join("\n"),
       drawn: () => listRef.current?.querySelector<HTMLElement>(`[data-list-row-id="${CSS.escape(row.id)}"]`) ?? null,

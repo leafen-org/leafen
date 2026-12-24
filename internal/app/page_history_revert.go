@@ -45,7 +45,7 @@ func pageHistoryRevertRequestHash(pageID, versionID string, baseRevision int, co
 // or have one's changes taken back, as asked.
 func pageHistoryChangeProblem(requestID, databaseID string, baseRevision int) string {
 	return firstNonempty(newIDProblem("requestId", requestID, 255), identifierFieldProblem("databaseId", databaseID, 255, false),
-		expectedRevisionProblem("baseRevision", baseRevision, 0, "the page's revision as its history reads it"), queryPathProblem)
+		expectedRevisionProblem("baseRevision", baseRevision, 1, "the page's revision as its history reads it"), queryPathProblem)
 }
 
 func revertPageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error {
@@ -61,7 +61,7 @@ func revertPageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgoP
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if pageID == "" || versionID == "" || input.RequestID == "" ||
-		len([]rune(input.RequestID)) > 255 || input.BaseRevision < 0 {
+		len([]rune(input.RequestID)) > 255 || input.BaseRevision < 1 {
 		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the revert request.", pageHistoryChangeProblem(input.RequestID, "", input.BaseRevision)))
 	}
 	storeRoomTypingBeforeRevert(event, pageID)

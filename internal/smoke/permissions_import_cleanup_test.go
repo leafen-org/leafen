@@ -47,25 +47,23 @@ func TestImportCleanupInAPlaceTheOwnerOnlyViews(t *testing.T) {
 		want(t, "Markdown added to a full-page database's body", "LEAFEN_WORKSPACE_IMPORT_INVALID", http.StatusBadRequest)
 	r.addRow(t, r.member, tasks, "Still takes rows").want(t, "a row added after", "", http.StatusOK, http.StatusCreated)
 
-	// A replacement cancelled at once ends, and the page takes changes again.
+	// A replacement cancelled at once ends, and the page takes changes again;
+	// one made by then, in its one write, says so, and stands whole.
 	notes := r.newPage(t, r.member, "Notes", team.TeamspaceID)
 	r.writeText(t, r.member, notes, "Kept line").want(t, "writing the page", "", http.StatusOK, http.StatusCreated)
 	long := cleanupLongMarkdown("Replacement line")
 	job := cleanupImportStart(t, r, http.MethodPut, notes, "/imports/markdown/replace", long)
-	cleanupImportCancel(t, r, job)
-	cleanupImportEnds(t, r, job)
+	cancelled := cleanupReplacementCancel(t, r, job)
 	r.writeText(t, r.member, notes, "Written after").want(t, "writing the page after the replacement ended", "", http.StatusOK, http.StatusCreated)
-	cleanupNoBlocksOf(t, r, notes, job)
-
-	// An addition cancelled once some of it is in ends with all of it out.
-	job = cleanupImportStart(t, r, http.MethodPost, notes, "/imports/markdown", cleanupLongMarkdown("Appended line"))
-	deadline := time.Now().Add(time.Minute)
-	for cleanupImportRead(t, r, job).ProcessedItems == 0 && time.Now().Before(deadline) {
-		time.Sleep(50 * time.Millisecond)
+	if cancelled {
+		cleanupNoBlocksOf(t, r, notes, job)
 	}
-	cleanupImportCancel(t, r, job)
-	cleanupImportEnds(t, r, job)
-	cleanupNoBlocksOf(t, r, notes, job)
+
+	// So does an addition, which goes in at once too.
+	job = cleanupImportStart(t, r, http.MethodPost, notes, "/imports/markdown", cleanupLongMarkdown("Appended line"))
+	if cleanupReplacementCancel(t, r, job) {
+		cleanupNoBlocksOf(t, r, notes, job)
+	}
 }
 
 // cleanupFullPageDatabase makes a page a full-page database with a title
@@ -103,9 +101,8 @@ func cleanupLongMarkdown(line string) string {
 }
 
 type cleanupImport struct {
-	ID             string `json:"id"`
-	Status         string `json:"status"`
-	ProcessedItems int    `json:"processedItems"`
+	ID     string `json:"id"`
+	Status string `json:"status"`
 }
 
 func cleanupImportStart(t *testing.T, r *realm, method, pageID, route, markdown string) string {
@@ -125,10 +122,25 @@ func cleanupImportRead(t *testing.T, r *realm, jobID string) cleanupImport {
 	return job
 }
 
-func cleanupImportCancel(t *testing.T, r *realm, jobID string) {
+// cleanupReplacementCancel cancels a replacement or an addition and waits for its end: true
+// for one that ended as cancelled, false for one that was made before the
+// cancel came, which says it is.
+func cleanupReplacementCancel(t *testing.T, r *realm, jobID string) bool {
 	t.Helper()
-	r.site.call(t, r.member.token, http.MethodPost, "/workspaces/"+r.workspaceID+"/imports/"+jobID+"/cancel", map[string]any{}).
-		want(t, "cancelling the import", "", http.StatusOK)
+	answer := r.site.call(t, r.member.token, http.MethodPost, "/workspaces/"+r.workspaceID+"/imports/"+jobID+"/cancel", map[string]any{})
+	if answer.ok() {
+		cleanupImportEnds(t, r, jobID)
+		return true
+	}
+	answer.want(t, "cancelling an import already made", "LEAFEN_WORKSPACE_IMPORT_STATE_INVALID", http.StatusConflict)
+	deadline := time.Now().Add(time.Minute)
+	for cleanupImportRead(t, r, jobID).Status != "completed" {
+		if time.Now().After(deadline) {
+			t.Fatalf("the import %s was made and never ended", jobID)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	return false
 }
 
 // cleanupImportEnds waits for the import to show it ended as cancelled.

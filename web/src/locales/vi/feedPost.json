@@ -1,6 +1,6 @@
 {
-  "react": "Cảm xúc",
-  "loading": "Đang tải...",
+  "react": "Biểu cảm",
+  "loading": "Đang tải…",
   "bodyFailed": "Không tải được bài đăng này",
   "readMore": "Mở để đọc thêm",
   "showMore": "Xem thêm",
@@ -11,8 +11,8 @@
   "sendFailed": "Không thể thêm bình luận. Vui lòng thử lại.",
   "viewers_other": "{{count}} người đã xem",
   "recentViewers": "Người xem gần đây",
-  "edited": "(đã chỉnh sửa)",
-  "replyCount_other": "{{count}} phản hồi",
-  "replyCountMore_other": "{{count}}+ phản hồi",
+  "edited": "(đã sửa)",
+  "replyCount_other": "{{count}} câu trả lời",
+  "replyCountMore_other": "{{count}}+ câu trả lời",
   "discussion": "Thảo luận"
 }

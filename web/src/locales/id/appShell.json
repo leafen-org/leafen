@@ -3,7 +3,7 @@
   "skipToMain": "Lewati ke konten utama",
   "navigationComplete": "Berpindah ke {{destination}}",
   "route": {
-    "trash": "Sampah",
+    "trash": "Tempat Sampah",
     "settings": "Pengaturan",
     "apps": "Plugin halaman",
     "people": "Orang",
@@ -11,12 +11,12 @@
     "notFound": "Halaman tidak ditemukan"
   },
   "developerBar": {
-    "label": "Bilah developer",
+    "label": "Bilah pengembang",
     "user": "Pengguna",
     "workspace": "Ruang kerja",
     "page": "Halaman",
     "copy": "Salin ID ({{id}})",
-    "hide": "Sembunyikan bilah developer"
+    "hide": "Sembunyikan bilah pengembang"
   },
   "closeSidebar": "Tutup bilah sisi"
 }

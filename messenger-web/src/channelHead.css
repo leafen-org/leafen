@@ -1,11 +1,14 @@
-/* The beginning of a channel someone made, as Slack's: its name big, who
-   made it and what it is for, and its buttons. */
+/* The beginning of a channel someone made: its name big, who made it and what it is for, and its
+   buttons. */
 .m-made-head h2.m-made-title {
-  display: flex;
-  align-items: center;
-  gap: 2px;
   margin: 0 0 8px;
   font: 900 28px/35px var(--m-font);
+  overflow-wrap: anywhere;
+}
+/* Its mark goes along with its first word, a long name going on under it. */
+.m-made-title > svg {
+  margin-inline-end: 2px;
+  vertical-align: -3px;
 }
 .m-made-about {
   margin: 0 0 16px;
@@ -29,7 +32,7 @@
   margin-block-start: 8px;
 }
 .m-made-buttons .m-outline {
-  height: 28px;
+  min-height: 28px;
   padding: 0 12px 1px;
   border-radius: 4px;
   font-size: 13px;

@@ -1,7 +1,8 @@
 // What a list shows: its query, its order and its columns, by the page it
 // is, the chips picked and the sort chosen.
-import { FOLDER, quoted } from "../api";
+import { FOLDER, quoted, SHORTCUT, type DriveFile } from "../api";
 import type { Column } from "./columns";
+import { recency } from "./dateGroups";
 import { asksMore, searchTerms, writeSearch, type Search } from "./searchQuery";
 
 export type Source =
@@ -10,6 +11,8 @@ export type Source =
   | { kind: "starred" }
   | { kind: "shared" }
   | { kind: "search"; text: string }
+  /** What a search finds by name among installed apps' files (appPlaces.ts). */
+  | { kind: "apps"; text: string }
   | { kind: "type"; mimeTypes: string[] }
   | { kind: "trash"; driveId?: string };
 
@@ -22,7 +25,7 @@ export const timeColumns: Partial<Record<SortKey, Column>> = {
   modifiedTime: "modified", modifiedByMeTime: "changed", viewedByMeTime: "opened", sharedWithMeTime: "sharedDate", trashedTime: "trashed",
 };
 
-/** What each list can go by, the first unless chosen otherwise. */
+/** What each list can go by, the first unless chosen otherwise; the menu lists them in its own order (menuOrder.ts). */
 export function sortKeys(source: Source): SortKey[] {
   switch (source.kind) {
     case "shared":
@@ -31,7 +34,9 @@ export function sortKeys(source: Source): SortKey[] {
       return ["relevance", "modifiedTime"];
     case "recent":
       return [];
-    // The trash's own date last, as the original's menu lists it; it goes by it at first.
+    case "apps":
+      return ["name", "modifiedTime"];
+    // It goes by when each went in at first (sortOf).
     case "trash":
       return ["name", "modifiedTime", "modifiedByMeTime", "viewedByMeTime", "trashedTime"];
     default:
@@ -44,7 +49,7 @@ const sortPlace = (source: Source) => `leafen:drive:sort:${source.kind}`;
 /** The sort a list was left at on this browser, folders first as the settings say unless it was chosen; a search starts by relevance each time. */
 export function sortOf(source: Source, foldersFirst: boolean): Sort {
   const first = source.kind === "trash" ? "trashedTime" : sortKeys(source)[0];
-  // The trash keeps folders among the files, as the original's has no choice of it.
+  // The trash keeps folders among the files: its menu has no choice of it.
   const mixed = source.kind === "shared" || source.kind === "search" || source.kind === "trash";
   const fresh: Sort = { key: first ?? "modifiedTime", descending: first !== "name", foldersFirst: !mixed && foldersFirst };
   if (source.kind === "search") return fresh;
@@ -66,11 +71,12 @@ export function queryFor(source: Source, chips: Search, inTrash = false): string
   const terms: string[] = [inTrash && source.kind === "folder" ? "explicitlyTrashed = false" : "trashed = false"];
   switch (source.kind) {
     case "folder":
-      // What narrows a folder looks in the folders in it too, as the original's does.
+      // What narrows a folder looks in the folders in it too.
       terms.unshift(`${quoted(source.id)} in ${asksMore(chips) ? "ancestors" : "parents"}`);
       break;
     case "recent":
-      terms.push(`mimeType != ${quoted(FOLDER)}`, "removedByMe = false");
+      // A file opened by its shortcut is there itself.
+      terms.push(`mimeType != ${quoted(FOLDER)}`, `mimeType != ${quoted(SHORTCUT)}`, "removedByMe = false");
       break;
     case "starred":
       terms.push("starred = true");
@@ -83,10 +89,14 @@ export function queryFor(source: Source, chips: Search, inTrash = false): string
     case "shared":
       terms.push("sharedWithMe");
       break;
+    case "apps":
+      terms.push(`name contains ${quoted(source.text)}`);
+      break;
     case "search": {
-      // Read before the list's own terms are written out: is:trashed changes the first of them.
+      // Read before the list's own terms are written out: is:trashed changes the first of them. What the person took out of
+      // their views is found no more.
       const found = searchTerms(source.text, terms);
-      return [...terms, ...found].join(" and ");
+      return [...terms, ...found, "removedByMe = false"].join(" and ");
     }
     case "type":
       terms.push(`(${source.mimeTypes.map((type) => `mimeType = ${quoted(type)}`).join(" or ")})`);
@@ -107,10 +117,20 @@ export function orderFor(source: Source, sort: Sort): string {
 }
 
 /**
+ * A page of a list as it shows: Recent holds what the person opened or changed themself, so it ends at the first item they
+ * never did, which its order has after all of those — shared with them, or put in a shared drive, but not opened yet.
+ */
+export function pageOf(source: Source, items: DriveFile[], next: string | undefined): { items: DriveFile[]; next: string | undefined } {
+  const end = source.kind === "recent" ? items.findIndex((file) => !recency(file)) : -1;
+  return end < 0 ? { items, next } : { items: items.slice(0, end), next: undefined };
+}
+
+/**
  * A list's columns, the second the one a narrow list keeps beside the name.
  * The date is the one the list goes by. A shared drive's items have no
- * owner, so its folders show none; narrowed to what someone else owns, a
- * list says where each is.
+ * owner, so its folders show none. A list of items from many folders says
+ * where each is: Starred, and one narrowed by its chips, which looks in the
+ * folders in it too.
  */
 export function columnsFor(source: Source, sort: Sort, chips: Search, inSharedDrive = false): { columns: Column[]; main: Column } {
   const date = timeColumns[sort.key];
@@ -121,9 +141,11 @@ export function columnsFor(source: Source, sort: Sort, chips: Search, inSharedDr
       return { columns: ["sharedBy", date ?? "sharedDate"], main: "sharedBy" };
     case "search":
       return { columns: ["modified", "owner", "location"], main: "modified" };
+    case "apps":
+      return { columns: ["modified", "size", "location"], main: "modified" };
   }
   const main = date ?? "modified";
-  if (inSharedDrive && source.kind === "folder") return { columns: [main, "size"], main };
-  const others = chips.people?.some(({ who, as }) => as === "owner" && who !== "me");
-  return { columns: ["owner", main, "size", ...(others ? (["location"] as const) : [])], main };
+  const where: Column[] = source.kind === "starred" || asksMore(chips) ? ["location"] : [];
+  if (inSharedDrive && source.kind === "folder") return { columns: [main, "size", ...where], main };
+  return { columns: ["owner", main, "size", ...where], main };
 }

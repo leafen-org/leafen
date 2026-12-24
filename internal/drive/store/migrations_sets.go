@@ -274,11 +274,10 @@ CREATE INDEX approvals_initiator ON approvals(initiator_id) WHERE status = 'IN_P
 `
 
 // usageWhole counts beside a file's size the earlier versions that stay for
-// good, kept forever or named, as the original's quotaBytesUsed does; the
-// others go by themselves and count for nothing. And how much of what
-// someone, or a shared drive, uses is in the trash is kept beside what they
-// use in all: the drive's every page asks it of its person (about.get's
-// usageInDriveTrash).
+// good, kept forever or named (the API's quotaBytesUsed); the others go by
+// themselves and count for nothing. And how much of what someone, or a shared
+// drive, uses is in the trash is kept beside what they use in all: the drive's
+// every page asks it of its person (about.get's usageInDriveTrash).
 const usageWhole = `
 ALTER TABLE files ADD COLUMN kept_bytes INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE purged_files ADD COLUMN kept_bytes INTEGER NOT NULL DEFAULT 0;

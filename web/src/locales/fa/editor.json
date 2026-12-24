@@ -6,7 +6,7 @@
   "starter": {
     "getStarted": "شروع کنید",
     "region": "شروع صفحه",
-    "actions": "کنش‌های شروع صفحه",
+    "actions": "اقدامات شروع صفحه",
     "moreOptions": "گزینه‌های شروع بیشتر",
     "more": "بیشتر",
     "creating": "در حال ایجاد…",
@@ -26,8 +26,8 @@
       "respondent": "پاسخ‌دهنده",
       "submittedAt": "زمان ارسال"
     },
-    "loading": "بارگذاری…",
-    "retry": "تلاش مجدد"
+    "loading": "در حال بارگذاری…",
+    "retry": "تلاش دوباره"
   },
   "content": {
     "loadingPageBody": "در حال بارگذاری بدنه صفحه",

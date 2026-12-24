@@ -34,6 +34,12 @@ import (
 // heldPageFailureAnswer is the answer to a road refused while an operation
 // holds the page its address names; the answer as it was otherwise.
 func heldPageFailureAnswer(event *core.RequestEvent, status int, code, message string) (int, string, string) {
+	// One on a page a held way back leaves to read says so whatever refused it (undo_hold_refusals.go).
+	if pageID, busy := heldBackRoad(event, status, code); busy != "" {
+		apiErrorAbout(event, &apiErrorTarget{Kind: "page", ID: pageID})
+		apiErrorBecause(event, "", busy)
+		return http.StatusLocked, errorCodePageBusy, pageBusyMessage(busy)
+	}
 	if !heldPageRefusal(status, code) || event == nil || event.Request == nil || event.Auth == nil {
 		return status, code, message
 	}
@@ -99,11 +105,24 @@ func failurePageAddress(event *core.RequestEvent) string {
 func failureRoadHeld(app core.App, principalID, pageID string, role pageAccessRole) string {
 	// dropped read: words only; unread, the page's own way is told
 	if row, err := isDatabaseRowPageRoom(app, pageID); err == nil && row {
+		if role == pageAccessRoleComment {
+			page, err := findRecordRemembered(app, pagesCollection, pageID)
+			if err == nil {
+				_, err = authorizeRowPageRecord(app, principalID, page, role)
+			}
+			return pageAccessHeld(err)
+		}
 		requirement := permissionWorkspaceWrite
 		if role == pageAccessRoleView {
 			requirement = permissionWorkspaceRead
 		}
 		_, err := authorizeDatabaseRowPage(app, principalID, pageID, requirement)
+		return pageAccessHeld(err)
+	}
+	// A database's template opens by its database's page.
+	// dropped read: words only; unread, the page's own way is told
+	if template, err := isDatabaseTemplatePageID(app, pageID); err == nil && template {
+		_, err := authorizeDatabaseTemplateBody(app, principalID, pageID, role)
 		return pageAccessHeld(err)
 	}
 	_, err := authorizePageAccessRole(app, principalID, pageID, role)
@@ -112,14 +131,16 @@ func failureRoadHeld(app core.App, principalID, pageID string, role pageAccessRo
 
 // failureRoadRole is the role a road takes on its page: to read for a read,
 // or for what is the person's own about it — their favorite, their notice
-// setting —, to comment for one on comments, to edit for any other write.
+// setting —, to comment for one on comments, a reaction or a suggestion, to
+// edit for any other write.
 func failureRoadRole(request *http.Request) pageAccessRole {
 	path := request.URL.Path
 	switch {
 	case request.Method == http.MethodGet || request.Method == http.MethodHead,
 		strings.HasSuffix(path, "/favorite"), strings.HasSuffix(path, "/notification-preference"):
 		return pageAccessRoleView
-	case strings.Contains(path, "/comments") || strings.Contains(path, "/discussions"):
+	case strings.Contains(path, "/comments"), strings.Contains(path, "/discussions"),
+		strings.Contains(path, "/reactions"), strings.HasSuffix(path, "/suggestions"):
 		return pageAccessRoleComment
 	}
 	return pageAccessRoleEdit

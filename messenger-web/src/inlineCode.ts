@@ -1,7 +1,7 @@
 // Inline code in the message box, put on and taken off as any other of its
-// formats is, as Slack's: what is chosen stays chosen, and with nothing
-// chosen what is typed next is code, or code no more. The browser has no
-// command of its own for it; its others are used, so ⌘Z takes each back.
+// formats is: what is chosen stays chosen, and with nothing chosen what is
+// typed next is code, or code no more. The browser has no command of its own
+// for it; its others are used, so ⌘Z takes each back.
 import { choose, escapeHTML, lineAt } from "./editing";
 import { chosenWords } from "./simpleLink";
 

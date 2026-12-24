@@ -1,10 +1,12 @@
 // The frame's top bar (history, search, help) and its tab rail (the
-// workspace, Home, DMs, Activity, Files, To-dos, More), as Slack's.
+// workspace, Home, DMs, Activity, Files, To-dos, More).
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import type { Person } from "./Frame";
 import { ProfileMenu } from "./ProfileMenu";
+import { RailAdmin } from "./AdminTools";
 import { FocusMenu } from "./FocusMenu";
+import { focusBox } from "./focusPlaces";
 import type { HuddlePlaces } from "./huddle/HuddlesTop";
 import * as I from "./icons";
 import { useMyPref } from "./myPrefs";
@@ -27,7 +29,9 @@ export function TopBar({ t, workspace, org, onSearch, searching, onEndSearch, si
 }) {
   const search = (
     <span className="m-search-holder">
-      <button type="button" className={`m-search${searching ? " m-searching" : ""}`} aria-label={t("searchIn", { workspace: org ?? workspace })} onClick={onSearch}>
+      {/* Said aloud as it reads: what is searched, while it is. */}
+      <button type="button" className={`m-search${searching ? " m-searching" : ""}`}
+        aria-label={searching ? t("searchingFor", { query: searching }) : t("searchIn", { workspace: org ?? workspace })} onClick={onSearch}>
         <I.Search size={15} />
         <span>{searching ? t("searchingFor", { query: searching }) : t("searchIn", { workspace: org ?? workspace })}</span>
       </button>
@@ -40,10 +44,10 @@ export function TopBar({ t, workspace, org, onSearch, searching, onEndSearch, si
   );
   if (simple) return <SimpleTop t={t} search={search} {...simple} />;
   return (
-    <header className="m-top">
+    <header className="m-top" role="toolbar" aria-label={t("toolsTop")}>
       <div className="m-top-history">
-        <IconButton label={t("back")} onClick={() => window.history.back()}><I.ArrowLeft size={18} /></IconButton>
-        <IconButton label={t("forward")} onClick={() => window.history.forward()}><I.ArrowRight size={18} /></IconButton>
+        <IconButton label={t("back")} onClick={() => (window.history.back(), focusBox())}><I.ArrowLeft size={18} /></IconButton>
+        <IconButton label={t("forward")} onClick={() => (window.history.forward(), focusBox())}><I.ArrowRight size={18} /></IconButton>
         <RecentMenu t={t} />
       </div>
       {search}
@@ -55,34 +59,48 @@ export function TopBar({ t, workspace, org, onSearch, searching, onEndSearch, si
   );
 }
 
-// How tall a tab is, and what stands over and under the tabs.
-const TAB = 68;
-const AROUND = 58 + 164;
+// How tall More is before it is ever drawn.
+const MORE = 68;
 
-/** How many tabs the rail's height has room for, as Slack's: in a low
- * window the last of them fold into More. */
-function useFits(count: number) {
+/** How many tabs the rail's height has room for: in a low window the last of them fold into
+ * More. A tab is as tall as its words, two lines of some: each is measured, all of them drawn
+ * at first and again as their words change (key), before anything shows. */
+function useFits(count: number, key: string) {
   const rail = useRef<HTMLElement>(null);
-  const [height, setHeight] = useState(Infinity);
+  const tall = useRef<number[]>([]);
+  const [drawn, setDrawn] = useState({ key: "", fits: 0 });
+  const phone = useNarrow();
+  const all = drawn.key !== key;
   useLayoutEffect(() => {
-    const box = rail.current?.parentElement;
-    if (!box) return;
-    // The window's height, not the rail's own: one too tall would hold itself so.
-    const set = () => setHeight(window.innerHeight - rail.current!.getBoundingClientRect().top - window.scrollY);
+    const box = rail.current;
+    if (!box || phone) return;
+    const tabs = () => [...box.querySelectorAll<HTMLElement>(":scope > .m-rail-tab")];
+    if (all) tall.current = tabs().map((tab) => tab.offsetHeight);
+    const set = () => {
+      const top = box.getBoundingClientRect().top;
+      const over = (tabs()[0]?.getBoundingClientRect().top ?? top) - top;
+      const under = box.querySelector<HTMLElement>(".m-rail-end")?.offsetHeight ?? 0;
+      const more = box.querySelector<HTMLElement>(":scope > .m-menu-holder > .m-rail-tab")?.offsetHeight ?? MORE;
+      // The window's height, not the rail's own: one too tall would hold itself so.
+      const room = window.innerHeight - top - window.scrollY - over - under;
+      const upTo = (most: number) => {
+        let used = 0;
+        return tall.current.findIndex((one) => (used += one) > most);
+      };
+      const fits = upTo(room) < 0 ? count : Math.max(1, upTo(room - more));
+      setDrawn((was) => (was.key === key && was.fits === fits ? was : { key, fits }));
+    };
     set();
     const sized = new ResizeObserver(set);
-    sized.observe(box);
+    if (box.parentElement) sized.observe(box.parentElement);
     window.addEventListener("resize", set);
     return () => {
       sized.disconnect();
       window.removeEventListener("resize", set);
     };
-  }, []);
-  const phone = useNarrow();
-  const room = Math.floor((height - AROUND) / TAB);
+  }, [all, key, phone, count]);
   // Along a phone's bottom there is room for four and More.
-  if (phone) return { rail, fits: Math.min(count, 4) };
-  return { rail, fits: room >= count ? count : Math.max(1, room - 1) };
+  return { rail, fits: phone ? Math.min(count, 4) : all ? count : drawn.fits };
 }
 
 export type { RailTab } from "./railTabs";
@@ -102,14 +120,18 @@ export function Rail(props: {
   onTools?: () => void;
   // None while a search's results are shown.
   on: RailTab | "search";
-  // The unread activity and the due to-dos, as Slack's badges count them;
-  // whether something waits unread in the sidebar (Home's dot).
+  // The unread activity and the due to-dos, counted on the badges; whether
+  // something waits unread in the sidebar (Home's dot).
   badges?: { activity?: number; todos?: number };
   homeDot?: boolean;
   // What a tab holds, over it while the pointer rests there.
   peek?: Peek;
   // In the simplified layout, where the reader is (SimpleLayout.tsx).
   simple?: Pick<Parameters<typeof SimpleNav>[0], "inside" | "place" | "thread" | "onCloseThread">;
+  // Whether the reader looks after the one workspace shown: the gear of its
+  // admin tools under the tabs (an organization of several workspaces keeps
+  // them in its menu).
+  admin?: boolean;
 }) {
   const { t, workspace, me } = props;
   // 환경설정 › 홈 "읽지 않은 활동이 있는 경우 Home 아이콘에 점" (on as it comes).
@@ -126,7 +148,9 @@ export function Rail(props: {
   // The tabs the reader shows, in their order (환경설정 › 탐색), and icons alone.
   const shown = railOrder(useMyPref("nav_tabs"));
   const iconsOnly = useMyPref("nav_icons_only") === "true";
-  const { rail, fits } = useFits(shown.length);
+  const phone = useNarrow();
+  const admin = Boolean(props.admin) && !phone;
+  const { rail, fits } = useFits(shown.length, [...shown.map((tab) => every[tab][0]), iconsOnly, admin].join("|"));
   // More's menu, at its button; and a tab's own, at the pointer ("more" for More's).
   const [more, setMore] = useState<DOMRect | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; tab?: RailTab } | null>(null);
@@ -135,11 +159,11 @@ export function Rail(props: {
   const asked = (tab?: RailTab) => (event: MouseEvent) => (event.preventDefault(), peek.close(), setMenu({ x: event.clientX, y: event.clientY, tab }));
   const folded = shown.slice(fits).map((tab) => [tab, ...every[tab]] as const);
   const foldedOn = folded.some(([, , , selected]) => selected);
-  // More counts what its tabs count, as Slack's badge does (a dot when they only wait).
+  // More counts what its tabs count (a dot when they only wait).
   const foldedCount = folded.reduce((sum, [, , , , , badge]) => sum + Math.max(0, badge ?? 0), 0);
   const foldedWaits = folded.some(([, , , , , badge]) => badge);
   const openMore = () => folded.length > 0 && setMore(moreButton.current!.getBoundingClientRect());
-  // ⌃1 the first tab, ⌃2 the next…, ⌃0 More (useShortcuts.ts).
+  // ⌃2 the first tab, ⌃3 the next…, ⌃0 More (useShortcuts.ts).
   useLive((event) => {
     if (event.type === "rail_key") event.at === 0 ? openMore() : every[shown[Number(event.at) - 1]]?.[3]?.();
   });
@@ -179,6 +203,7 @@ export function Rail(props: {
       {peek.window}
       {menu && <TabMenu t={t} at={menu} tab={menu.tab} shown={shown} iconsOnly={iconsOnly} onClose={() => setMenu(null)} />}
       <div className="m-rail-end">
+        {admin && <RailAdmin t={t} />}
         <NewMenu t={t} sidebar={props.sidebar} me={me?.id ?? ""} />
         <FocusMenu t={t} language={props.language} />
         {me && <ProfileMenu t={t} language={props.language} me={me} />}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -72,6 +73,15 @@ func (r *durableJobRunner) applyInteractiveAutomationOtherPageJob(_ context.Cont
 	if payload.Write.PageID != job.PageID {
 		return errInteractiveAutomationInvalid
 	}
+	// Its databases may have moved to another page since, and that page be held (job_page_held.go).
+	pageID, err := interactiveAutomationWritePageNow(r.app, payload.Write)
+	if err != nil {
+		return err
+	}
+	if waits, err := waitsOutPageHold(r.app, job.ID, pageID); err != nil || waits {
+		return err
+	}
+	payload.Write.PageID = pageID
 	// Only database automations queue these (a button writes at once), and
 	// what they write sets off no automation.
 	if err := applyInteractiveAutomationOtherPages(r.ygo, payload.PrincipalID, []interactiveAutomationOtherPageWrite{payload.Write}, true); err != nil {
@@ -87,11 +97,44 @@ func (r *durableJobRunner) applyInteractiveAutomationOtherPageJob(_ context.Cont
 			}
 		}
 	}
-	_, err := r.app.DB().NewQuery(`UPDATE {{leafen_jobs}}
+	_, err = r.app.DB().NewQuery(`UPDATE {{leafen_jobs}}
 		SET [[status]] = {:status}, [[processed_items]] = [[total_items]], [[chunk_count]] = [[chunk_count]] + 1,
 			[[updated]] = {:updated}
 		WHERE [[id]] = {:id} AND [[status]] = 'queued'`).Bind(dbx.Params{
 		"status": durableJobStatusCompleted, "updated": time.Now().UTC().UnixMilli(), "id": job.ID,
 	}).Execute()
 	return err
+}
+
+// interactiveAutomationWritePageNow is the page the write's rows go to now:
+// where their database is, one page for them all, or the page it was planned
+// for.
+func interactiveAutomationWritePageNow(app core.App, write interactiveAutomationOtherPageWrite) (string, error) {
+	pageID := ""
+	for _, operation := range write.Operations {
+		if operation.Row == nil {
+			continue
+		}
+		now, err := dataSourcePageNow(app, operation.Row.DataSourceID, write.PageID)
+		if err != nil {
+			return "", err
+		}
+		if pageID != "" && now != pageID {
+			return write.PageID, nil
+		}
+		pageID = now
+	}
+	return cmp.Or(pageID, write.PageID), nil
+}
+
+// interactiveAutomationRowAwaited says a row an automation makes on another
+// page isn't there yet, the job that writes it still to come.
+func interactiveAutomationRowAwaited(app core.App, workspaceID, rowID string) (bool, error) {
+	var awaited int
+	err := app.DB().NewQuery(`
+		SELECT NOT EXISTS(SELECT 1 FROM {{leafen_database_rows}} WHERE [[id]]={:rowId})
+			AND EXISTS(SELECT 1 FROM {{leafen_jobs}} WHERE [[workspace_id]]={:workspaceId} AND [[kind]]={:kind}
+				AND [[status]]='queued' AND instr([[payload_json]], {:rowId}) > 0)
+	`).Bind(dbx.Params{"rowId": rowID, "workspaceId": workspaceID, "kind": interactiveAutomationOtherPageJobKind}).Row(&awaited)
+	return awaited != 0, err
 }

@@ -1,0 +1,129 @@
+diff --git a/crates/engine/src/cmd/tools/compare.rs b/crates/engine/src/cmd/tools/compare.rs
+index 5d193b7..5530878 100644
+--- a/crates/engine/src/cmd/tools/compare.rs
++++ b/crates/engine/src/cmd/tools/compare.rs
+@@ -7,7 +7,7 @@ use super::{
+ use wordcraft_doc::para::OBJ;
+ 
+ /// Compare and Combine take the same settings.
+-pub(super) const COMPARE_PARAMS: &str = r#"{"path"?: string (revised document), "text"?: string (revised text), "original"?: string (original document; default: this one), "author"?: string (label changes with), "caseChanges"?: bool, "whiteSpace"?: bool, "formatting"?: bool (default true: differences count), "level"?: "word|character" (character: paragraphs over 2000 characters fall back to word; see characterFallback/notHonoured), "showIn"?: "original|revised|new" (revised/new: an untitled document), "moves"|"comments"|"tables"|"headersFooters"|"textBoxes"|"fields"?: bool (accepted; not honoured yet except tables, always compared), "footnotes"?: bool (default true: compare footnotes and endnotes)}"#;
++pub(super) const COMPARE_PARAMS: &str = r#"{"path"?: string (revised document), "data"?: base64 (the revised document's bytes; `path` then only names it), "text"?: string (revised text), "original"?: string (original document; default: this one), "author"?: string (label changes with), "caseChanges"?: bool, "whiteSpace"?: bool, "formatting"?: bool (default true: differences count), "level"?: "word|character" (character: paragraphs over 2000 characters fall back to word; see characterFallback/notHonoured), "showIn"?: "original|revised|new" (revised/new: an untitled document), "moves"|"comments"|"tables"|"headersFooters"|"textBoxes"|"fields"?: bool (accepted; not honoured yet except tables, always compared), "footnotes"?: bool (default true: compare footnotes and endnotes)}"#;
+ 
+ /// What Compare / Combine compares (the More >> settings of Word's dialog).
+ struct CompareOptions {
+@@ -64,7 +64,7 @@ pub(super) fn compare(s: &mut Session, v: &Value) -> CmdResult {
+     let (revised, plain_revised) = if let Some(t) = p::str(v, "text") {
+         (Document::from_text(t), true)
+     } else if let Some(path) = p::str(v, "path") {
+-        (crate::io::open_path(std::path::Path::new(path)).map_err(CmdError::Failed)?, false)
++        (revised_document(path, p::str(v, "data"))?, false)
+     } else {
+         return Err(CmdError::Params("`path` or `text` of the revised document is required".into()));
+     };
+@@ -178,6 +178,24 @@ pub(super) fn compare(s: &mut Session, v: &Value) -> CmdResult {
+     }))
+ }
+ 
++/// The revised document: the file at `path`, or the one whose bytes are given (base64 in `data`, `path` then only naming
++/// it), as a browser build, which reads no paths, has them. Given so, it is compared as it reads: with the changes it
++/// tracks itself accepted, as its text would be, for they are recorded in its own table, not the result's.
++fn revised_document(path: &str, data: Option<&str>) -> Result<Document, CmdError> {
++    let Some(data) = data else {
++        return crate::io::open_path(std::path::Path::new(path)).map_err(CmdError::Failed);
++    };
++    let bytes = crate::cmd::insert::base64_decode(data).ok_or_else(|| CmdError::Params("bad base64".into()))?;
++    let mut doc = crate::io::open_bytes(path, &bytes).map_err(CmdError::Failed)?;
++    if doc.revisions.is_empty() {
++        return Ok(doc);
++    }
++    doc.settings.protection = None;
++    let mut read = Session::new(doc);
++    read.run("review.acceptAll", &json!({}))?;
++    Ok(std::mem::take(&mut read.doc))
++}
++
+ /// Paired, inserted, and deleted footnote/endnote IDs resolved by [`prepare_notes`].
+ struct NotePlan {
+     paired: Vec<(u32, u32)>,
+diff --git a/crates/engine/src/cmd/tools/tests.rs b/crates/engine/src/cmd/tools/tests.rs
+index 2d0a0e5..d2eee75 100644
+--- a/crates/engine/src/cmd/tools/tests.rs
++++ b/crates/engine/src/cmd/tools/tests.rs
+@@ -1,5 +1,6 @@
+ use super::*;
+ 
++mod compare_bytes;
+ mod compare_stage0;
+ 
+ #[test]
+diff --git a/crates/engine/src/cmd/tools/tests/compare_bytes.rs b/crates/engine/src/cmd/tools/tests/compare_bytes.rs
+new file mode 100644
+index 0000000..8b0f4f6
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/tests/compare_bytes.rs
+@@ -0,0 +1,65 @@
++//! Compare with a revised document given as its bytes, as a browser build has it.
++
++use super::*;
++
++/// A heading, two lines, a table and a last line.
++fn report() -> Session {
++    let mut s = Session::new(Document::from_text("Quarterly report\nThe quick brown fox.\nItems\nEnd."));
++    s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.style = Some("Heading1".into());
++    let mut table = wordcraft_doc::table::Table::new(2, 2, 400.0);
++    for (cell, text) in table.rows.iter_mut().flat_map(|r| r.cells.iter_mut()).zip(["Item", "Count", "Gear", "15"]) {
++        cell.blocks = vec![para_block(Paragraph::with_text(text, CharProps::default()))];
++    }
++    s.doc.body.insert(3, Arc::new(Block::Table(table)));
++    s
++}
++
++fn replace(s: &mut Session, text: &str, with: &str) {
++    s.run("select.text", &json!({"text": text})).unwrap();
++    s.run("text.insert", &json!({"text": with})).unwrap();
++}
++
++fn compare_with(revised: &Session) -> (Session, Value) {
++    let data = crate::cmd::insert::base64_encode(&crate::io::save_bytes("revised.docx", &revised.doc).unwrap());
++    let mut s = report();
++    let r = s.run("review.compare", &json!({"path": "revised.docx", "data": data})).unwrap();
++    (s, r)
++}
++
++/// Only what differs is marked: a table both have and a heading's style stay, which the document's text alone, all a
++/// browser build could give before, has nothing of.
++#[test]
++fn a_revised_document_is_compared_from_its_bytes() {
++    let mut revised = report();
++    replace(&mut revised, "brown", "red");
++    let (mut s, r) = compare_with(&revised);
++    assert_eq!(r["changes"], 1);
++    let cells = |s: &Session| -> Vec<(String, bool)> {
++        let table = s.doc.body[3].as_table().unwrap();
++        let paras = table.rows.iter().flat_map(|r| &r.cells).flat_map(|c| &c.blocks).map(|b| b.as_para().unwrap());
++        paras.map(|p| (p.plain_text(), p.runs.iter().any(|r| r.props.ins.is_some() || r.props.del.is_some()))).collect()
++    };
++    assert_eq!(cells(&s), ["Item", "Count", "Gear", "15"].map(|text| (text.to_string(), false)), "the table both have is unmarked");
++    let marked = |s: &Session, block: usize| s.doc.body[block].as_para().unwrap().runs.iter().any(|r| r.props.ins.is_some() || r.props.del.is_some());
++    assert_eq!([0, 1, 2, 4].map(|block| marked(&s, block)), [false, true, false, false]);
++    assert_eq!(s.doc.body[0].as_para().unwrap().props.style.as_deref(), Some("Heading1"));
++    s.run("review.rejectAll", &json!({})).unwrap();
++    assert_eq!(s.doc.plain_text(StoryRef::Body), report().doc.plain_text(StoryRef::Body));
++    assert!(s.run("review.compare", &json!({"path": "revised.docx", "data": "not base64!"})).is_err());
++}
++
++/// A revised document with changes of its own still tracked is compared as it reads with them: what it took away isn't
++/// marked as added, nor its records taken for the result's.
++#[test]
++fn a_revised_documents_own_tracked_changes_are_read_as_accepted() {
++    let mut revised = report();
++    revised.run("review.trackChanges", &json!({"value": true})).unwrap();
++    replace(&mut revised, "quick", "slow");
++    revised.run("select.text", &json!({"text": "End."})).unwrap();
++    revised.run("format.bold", &json!({"value": true})).unwrap();
++    for (resolve, line) in [("review.acceptAll", "The slow brown fox."), ("review.rejectAll", "The quick brown fox.")] {
++        let (mut s, _) = compare_with(&revised);
++        s.run(resolve, &json!({})).unwrap();
++        assert_eq!(s.doc.body[1].as_para().unwrap().plain_text(), line);
++    }
++}

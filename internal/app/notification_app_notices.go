@@ -2,12 +2,9 @@ package app
 
 import (
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
-	"errors"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -62,22 +59,6 @@ func systemNoticeSubjectVisible(app core.App, userID, pageID string) (handled, v
 // about an app.
 func appNoticeInstall(pageID string) (string, bool) {
 	return strings.CutPrefix(pageID, appNoticePagePrefix)
-}
-
-// personNoticeWorkspace is where a person's notice about an app lands.
-func personNoticeWorkspace(app core.App, userID, organizationID string) (string, error) {
-	var workspaceID string
-	err := app.DB().NewQuery(`SELECT [[workspace]].[[id]] FROM {{leafen_workspaces}} [[workspace]]
-		WHERE [[workspace]].[[app_install_id]] = '' AND [[workspace]].[[deletion_job_id]] = ''
-			AND ({:organization} = '' OR [[workspace]].[[organization]] = {:organization})
-			AND ([[workspace]].[[workspace_owner]] = {:user} OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[membership]]
-				WHERE [[membership]].[[workspace_id]] = [[workspace]].[[id]] AND [[membership]].[[user_id]] = {:user}))
-		ORDER BY [[workspace]].[[created]], [[workspace]].[[id]] LIMIT 1`).
-		Bind(dbx.Params{"user": userID, "organization": organizationID}).Row(&workspaceID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
-	}
-	return workspaceID, err
 }
 
 func appNoticeID(parts ...string) string {

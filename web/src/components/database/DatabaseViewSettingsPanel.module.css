@@ -422,7 +422,7 @@
 
 /* A new view's "완료": 28px high, 8px under the line above and 8px in at
    its sides, never pressed shorter by the panel's height. */
-.done { flex: 0 0 auto; height: 28px; margin: 8px 8px 0; border-radius: 6px; background: var(--accent-blue); color: var(--accent-blue-text); font-size: 14px; font-weight: 500; }
+.done { flex: 0 0 auto; height: 28px; margin: 8px 8px 0; border-radius: 6px; background: var(--accent-blue-ground); color: var(--accent-blue-text); font-size: 14px; font-weight: 500; }
 
 /* A phone's settings sheet (at 375px): the view's name alone in a white
    12px-round group 45px high (its icon 20px 13px in, the name 16px 11px on,
@@ -505,8 +505,8 @@
   background: var(--bg-hover);
 }
 
-/* A group's first and last rows round it; a chart's settings start groups of their own. */
-.phoneList > .item:first-child,
+/* A group's first and last rows round it, a screen's own first row too; a chart's settings start groups of their own. */
+:is(.phoneList, .phoneList > .screen, .phoneList > .screen > :first-child) > .item:first-child,
 .phoneList .viewName + .item,
 .phoneList .viewDescription + .item,
 .phoneList .divider + .item,

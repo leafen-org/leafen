@@ -4,17 +4,19 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
 
-// Finding one conversation and listing the readable ones keep to one rule:
-// for members, guests, people who left and people deactivated, over channels
-// of their workspace and another's, private ones, the organization's shared
-// channel and direct messages, each conversation is found exactly when it
-// is in the readable set — and finding one looks it up by key, building no
-// set of every conversation.
+// Finding one conversation, listing the readable ones and saying who reads one
+// keep to one rule: for members, guests, frontline members, people who left and
+// people deactivated, over channels of their workspace and another's, private
+// ones, the organization's shared channel and direct messages, each
+// conversation is found exactly when it is in the readable set, and its readers
+// are exactly those who find it — and finding one looks it up by key, building
+// no set of every conversation.
 func TestFindingAConversationKeepsTheReadableRule(t *testing.T) {
 	ctx := context.Background()
 	store, err := Open(ctx, filepath.Join(t.TempDir(), FileName))
@@ -24,7 +26,7 @@ func TestFindingAConversationKeepsTheReadableRule(t *testing.T) {
 	defer store.Close()
 	at := time.Unix(1_800_000_000, 0)
 	var org string
-	people := map[string]User{}
+	people, accounts := map[string]User{}, map[string]string{}
 	made := map[string]Made{}
 	err = store.Write(ctx, func(w *Writer) error {
 		if org, err = w.Organization("Synthetic", at); err != nil {
@@ -38,20 +40,24 @@ func TestFindingAConversationKeepsTheReadableRule(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		for index, name := range []string{"member", "guest", "left", "deactivated", "outsider", "other"} {
-			person, err := w.Person("synthetic"+string(rune('a'+index))+"0000000001", at)
+		for index, name := range []string{"member", "guest", "left", "deactivated", "outsider", "other", "frontline"} {
+			accounts[name] = "synthetic" + string(rune('a'+index)) + "0000000001"
+			person, err := w.Person(accounts[name], at)
 			if err != nil {
 				return err
 			}
 			people[name] = person
 		}
-		for _, name := range []string{"member", "left", "deactivated", "other"} {
+		for _, name := range []string{"member", "left", "deactivated", "other", "frontline"} {
 			if err := w.JoinOrganization(org, people[name].PK, "member", at); err != nil {
 				return err
 			}
 			if err := w.JoinWorkspace(home, people[name].PK, "member", at); err != nil {
 				return err
 			}
+		}
+		if err := errors.Join(w.SetFrontlineOn(org, true), w.SetFrontline(org, people["frontline"].PK, true)); err != nil {
+			return err
 		}
 		if err := w.JoinWorkspace(home, people["guest"].PK, "multi_channel_guest", at); err != nil {
 			return err
@@ -110,6 +116,17 @@ func TestFindingAConversationKeepsTheReadableRule(t *testing.T) {
 			reads[who][name] = found
 		}
 	}
+	for name, conversation := range made {
+		readers, err := store.Readers(ctx, conversation.PK)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for who := range people {
+			if reader := slices.Contains(readers, accounts[who]); reader != reads[who][name] {
+				t.Fatalf("%s is among the readers of %s: %v, finds it: %v", who, name, reader, reads[who][name])
+			}
+		}
+	}
 	// The rule itself, for the people it tells apart.
 	for _, want := range []struct {
 		who, conversation string
@@ -118,6 +135,7 @@ func TestFindingAConversationKeepsTheReadableRule(t *testing.T) {
 		{"member", "home-public", true}, {"member", "away-public", false}, {"member", "home-private", false},
 		{"member", "org-wide", true}, {"member", "dm", true}, {"member", "group", false},
 		{"guest", "home-public", false}, {"guest", "guest-private", true}, {"guest", "org-wide", false}, {"guest", "group", true},
+		{"frontline", "home-public", false}, {"frontline", "org-wide", false},
 		{"left", "home-public", false}, {"left", "org-wide", true}, {"left", "group", true},
 		{"deactivated", "home-public", true}, {"deactivated", "org-wide", false},
 		{"outsider", "home-public", false}, {"outsider", "org-wide", false},

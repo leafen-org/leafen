@@ -1,7 +1,7 @@
-// Slack Connect's workflow usage, as its row in Slack's permissions: whether
-// people of other organizations run the workspace's workflows, and whether
-// its members run theirs — each with whether workflows with connector steps
-// of apps made elsewhere are among them, asked under it while it is on.
+// Workflows across organizations, a row of the permissions: whether people of
+// other organizations run the workspace's workflows, and whether its members
+// run theirs — each with whether workflows with connector steps of apps made
+// elsewhere are among them, asked under it while it is on.
 import type { AdminShared } from "./AdminPage";
 import { SettingRow, Tick } from "./SettingRow";
 

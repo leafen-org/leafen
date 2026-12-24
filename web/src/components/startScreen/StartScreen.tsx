@@ -17,15 +17,17 @@ import { phoneScreen } from "@/lib/screenKind";
 import type { StartScreen as KeptStartScreen } from "@/lib/startScreenKept";
 import { userErrorText } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
+import { manageAddress } from "../../../../shared-web/src/appManage";
 import { mayDoAddress } from "../../../../shared-web/src/appMayDo";
 import { openNewTab } from "../../../../shared-web/src/ownPlaces";
 import { FeaturedAppCell, featuredCatalogApp, featuredPlace, opensInstalledApp } from "./FeaturedApp";
 import { HiddenAppsCell, HiddenAppsWindow } from "./HiddenApps";
+import { PraiseCard, usePraiseCardShown } from "./PraiseCard";
 import { StartBar } from "./StartBar";
 import { isSwitchedService } from "./ServiceOffDialog";
 import { StartCell } from "./StartCell";
 import { StartFound, type FoundRow } from "./StartFound";
-import { StartGrid, steppedTo, type StartGridHandle } from "./StartGrid";
+import { StartGrid, gridStops, pressAt, steppedTo, type StartGridHandle } from "./StartGrid";
 import { StartMenu, type StartMenuRow } from "./StartMenu";
 import { StartSearch } from "./StartSearch";
 import { StartWallpaper } from "./StartWallpaper";
@@ -56,7 +58,8 @@ type MenuOf = { place: StartPlace; hidden: boolean; cell: HTMLElement; at: Place
  * The start screen as an app screen: the places in the person's own order as
  * icons across the window, the apps they hid kept together at the end,
  * and after them, for the server's administrator, the app Leafen's list
- * offers them to install (FeaturedApp.tsx) and the place that adds one.
+ * offers them to install (FeaturedApp.tsx) and the place that adds one, and
+ * at the end of the first line, for the same, the praise card (PraiseCard.tsx).
  * Pressing one opens it: in a computer's browser in a tab of its own, the
  * start screen staying in its tab (`linkTo`), else right there (`open`). A
  * place's menu — the mouse's right button, a finger held on it — holds what
@@ -82,7 +85,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   /** The Mac and Windows app's window, not a browser. */
   inApp: boolean;
   places: readonly StartPlace[];
-  /** The server has said which places there are, now or last time. */
+  /** The server has said which places there are and whether the person administers it, now or last time. */
   placesKnown: boolean;
   /** The order, the hidden places and the newer versions as this browser last had them, which the first picture is drawn with. */
   first: Pick<Partial<KeptStartScreen>, "arrangement" | "updates">;
@@ -141,6 +144,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   // The app offered the administrator, drawn with the places, as a place of its own for its menu.
   const featured = administrator && platform ? arrangement.featured ?? null : null;
   const offered = useMemo(() => (featured ? featuredPlace(featured, i18n.language) : null), [featured, i18n.language]);
+  const praise = usePraiseCardShown(administrator);
 
   // "앱 관리" over this screen covers the places' lines: what came of a place opened from it is said where its own news is.
   const sayOpened = (state: Opening) => {
@@ -197,6 +201,8 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
       ...opens,
       // An app's screen has the whole tab: what it may do as this person is set here, over its page, as a phone sets an app's from its icon.
       ...(place.app && !place.building ? [{ key: "mayDo", label: t("start.mayDo"), run: () => openAsPressed({ ...place, path: mayDoAddress(place.path) }) }] : []),
+      // Whoever was given an app to manage does it over its page too, an administrator or not.
+      ...(place.app && place.manages ? [{ key: "manage", label: t("start.manageApp"), run: () => openAsPressed({ ...place, path: manageAddress(place.path) }) }] : []),
       ...(administrator && place.app ? [{ key: "about", label: t("start.about"), apart: true, run: () => manage({ tab: "installed", app: place.app }, back) }] : []),
       ...(update ? [{ key: "update", label: t("start.update"), run: () => install.fromCatalog(update) }] : []),
       ...(kept ? [{ key: "hide", label: t("start.hide"), apart: !(administrator && place.app), run: () => change({ hide: [place.id] }) }] : []),
@@ -267,13 +273,13 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
     }
     const element = grid.current?.element();
     if (!element) return;
-    const cells = [...element.querySelectorAll<HTMLElement>(":scope > [data-start-cell]")];
+    const cells = gridStops(element);
     const from = cells.find((cell) => cell.dataset.startKey === lit) ?? null;
     const place = from && [...shown, ...(offered ? [offered] : [])].find((each) => each.id === from.dataset.startPlace);
     if (fieldEnter(event)) {
       if (!from) return;
       event.preventDefault();
-      from.querySelector<HTMLElement>("[data-start-press]")?.click();
+      pressAt(from)?.click();
     } else if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
       if (!from || !place) return;
       event.preventDefault();
@@ -282,7 +288,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
       event.preventDefault();
       setLit(null);
     } else if (STEPS.has(event.key) && !event.ctrlKey && !event.metaKey && event.altKey === event.shiftKey) {
-      const next = from ? steppedTo(element, from, event.key) : (event.key === "End" ? cells.at(-1) : cells[0]) ?? null;
+      const next = from ? steppedTo(element, from, event.key, !event.altKey) : (event.key === "End" ? cells.at(-1) : cells[0]) ?? null;
       if (!next) return;
       event.preventDefault();
       if (event.altKey) {
@@ -315,6 +321,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
                     <StartCell name={t("start.addApp")} icon={<span className={css.add}><Plus size="empty" /></span>} quiet lit={litOf("start:add")}
                       onPress={() => manage({ tab: "browse" })} attributes={{ "data-desktop-landing-add-app": true }} />
                   ) : null}
+                  {praise ? <PraiseCard session={session} litOf={litOf} /> : null}
                 </>
               )} />
           </div>

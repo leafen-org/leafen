@@ -1,4 +1,4 @@
-/* Smart chips' windows (useChipWindows.tsx), as the original's. */
+/* Smart chips' windows (useChipWindows.tsx). */
 
 /* The box at the caret to pick a person, a file or a space in (ChipPicker.tsx), as the @ menu: the kind's heading, rows with a face or a mark, the name and its address. */
 .chip-box { width: 340px; }
@@ -22,7 +22,7 @@
 .dropdown-add:hover { background: var(--hover); }
 .dropdown-add:disabled { color: var(--muted); }
 
-/* A document's variables (VariablesPanel.tsx), as the original's side sheet: New variable across it, a card for each. */
+/* A document's variables (VariablesPanel.tsx), a side sheet: New variable across it, a card for each. */
 .variables .comments-head h2 { flex: 1; font-size: 16px; font-weight: 500; }
 .variables-new { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 20px; background: var(--accent-soft); color: var(--text); font-weight: 500; }
 .variables-new:hover { filter: brightness(.97); }
@@ -30,7 +30,7 @@
 .variables-none strong { font-size: 15px; font-weight: 500; }
 .variables-none p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
 /* A variable's card: its name of 14, its value and how many times it is shown of 12 under it, and, pointed at, the two round buttons
-   40 wide at its end and Insert at its foot, as the original's. */
+   40 wide at its end and Insert at its foot. */
 .variable-card { position: relative; display: grid; gap: 12px; padding: 14px 16px 18px; border-radius: 8px; background: var(--home-strip); }
 .variable-card:is(:hover, :focus-within) { background: color-mix(in srgb, var(--text) 8%, var(--home-strip)); }
 .variable-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 500; }

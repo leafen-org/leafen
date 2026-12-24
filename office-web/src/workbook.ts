@@ -40,6 +40,9 @@ export const grownHeight = (points: number) => Math.round(((points * 4) / 3) * 1
 
 const every = (root: Document | Element, name: string) => Array.from(root.getElementsByTagNameNS("*", name));
 const first = (root: Document | Element | undefined, name: string) => root?.getElementsByTagNameNS("*", name)[0];
+/** How long reading a sheet's cells holds the page at a time. */
+const TURN_MS = 10;
+
 const parse = (text: string | null) => new DOMParser().parseFromString(text || "<none/>", "application/xml");
 const numberOf = (element: Element | undefined, name: string, otherwise = 0) => Number(element?.getAttribute(name) ?? otherwise);
 const isOn = (element: Element | undefined) => Boolean(element) && !["0", "false", "none"].includes(element!.getAttribute("val") ?? "1");
@@ -220,7 +223,15 @@ export class Book {
     let row: Row = { look: -1, sized: false, hidden: false, cells: new Map() };
     let rowAt = -1;
     let cellAt = -1;
+    let read = 0;
+    let since = performance.now();
     for (const [tag, what, words] of text.matchAll(/<(?:\w+:)?(row|c)(?:\s[^>]*)?>(?:<(?:\w+:)?v>(\d+)<)?/gu)) {
+      // A large sheet's a few thousand at a time: read at once, a million cells held the page for most of a second.
+      read += 1;
+      if (read % 2_000 === 0 && performance.now() - since > TURN_MS) {
+        await new Promise((next) => window.setTimeout(next));
+        since = performance.now();
+      }
       if (what === "row") {
         rowAt = said(tag, "r") ? Number(said(tag, "r")) - 1 : rowAt + 1;
         cellAt = -1;

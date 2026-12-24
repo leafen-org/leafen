@@ -104,9 +104,9 @@ const fileTextMost = 64 << 10
 // them from where the call says (content_from, in bytes), and where the
 // rest begins (content_next). What agents read a file by; the names are
 // ours. With its first part, a file of words that may be edited here says
-// how many lines it has in all, as Slack's lines: it is never longer than
+// how many lines it has in all (the Web API's lines): it is never longer than
 // one edit may make it, so they are counted at once.
-func (w *web) fileText(ctx context.Context, me caller, call *slackapi.Call, file store.File, object map[string]any) error {
+func (w *web) fileText(ctx context.Context, me caller, call *slackapi.Call, file store.File, object *fileWire) error {
 	if file.Given() || file.App != "" && !strings.HasPrefix(file.URL, hostFilePrefix) {
 		return nil
 	}
@@ -131,18 +131,19 @@ func (w *web) fileText(ctx context.Context, me caller, call *slackapi.Call, file
 			cut--
 		}
 		read = read[:cut]
-		object["content_next"] = from + int64(cut)
+		object.ContentNext = from + int64(cut)
 	}
 	if !utf8.Valid(read) || slices.Contains(read, 0) {
-		delete(object, "content_next")
+		object.ContentNext = 0
 		return nil
 	}
-	object["content"] = string(read)
+	words := string(read)
+	object.Content = &words
 	if from > 0 {
 		return nil
 	}
 	lines := bytes.Count(whole, []byte("\n")) + 1
-	if _, more := object["content_next"]; more {
+	if object.ContentNext > 0 {
 		if !wordsEditable(file) {
 			return nil
 		}
@@ -152,6 +153,6 @@ func (w *web) fileText(ctx context.Context, me caller, call *slackapi.Call, file
 		}
 		lines += bytes.Count(rest, []byte("\n"))
 	}
-	object["lines"] = lines
+	object.Lines = lines
 	return nil
 }

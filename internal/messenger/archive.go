@@ -12,54 +12,13 @@ func (w *web) registerArchive(api *slackapi.API) {
 	api.Handle(conversationsArchiveMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.conversationsArchive})
 	api.Handle(conversationsStartOverMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.conversationsStartOver})
 	api.Handle(conversationsUnarchiveMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.conversationsUnarchive})
-	api.Handle("admin.conversations.convertToPrivate", slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.convertToPrivate})
+	w.registerChannelPrivacy(api)
 }
 
-// convertToPrivate turns a public channel private, as Slack's (its admin
-// API's name, channel_id): a workspace admin or owner or one of its channel
-// managers may, never for the general channel; its history and people stay,
-// and from then on only its people read it — the workspace hears, so those
-// outside drop it.
-func (w *web) convertToPrivate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	if call.Args["channel"] == nil {
-		call.Args["channel"] = call.Args["channel_id"]
-	}
-	channel, err := w.conversation(ctx, me, call)
-	if err != nil {
-		return nil, err
-	}
-	switch {
-	case channel.Kind == "private":
-		return nil, slackapi.Refuse("channel_already_private")
-	case channel.Kind != "public":
-		return nil, slackapi.Refuse("method_not_supported_for_channel_type")
-	case channel.General:
-		return nil, slackapi.Refuse("cant_convert_general")
-	}
-	may, err := w.mayManage(ctx, me, channel)
-	if err != nil {
-		return nil, err
-	}
-	if !may {
-		return nil, slackapi.Refuse("restricted_action")
-	}
-	// As Slack's, a line in the channel says so (channel_convert_to_private).
-	if _, err := w.saySet(ctx, me, channel, func(writer *store.Writer) error { return writer.MakePrivate(channel.PK) },
-		"channel_convert_to_private", "made this channel *private*. It can only be viewed or joined by invitation.", map[string]string{}); err != nil {
-		return nil, err
-	}
-	w.sendToPlaces(ctx, me, channel, realtime.Event{"type": "channel_converted_to_private", "channel": channel.ID, "user": me.user.ID})
-	return slackapi.Result{}, nil
-}
-
-// conversationsArchive archives a channel for everyone, as Slack's: anyone
-// in it but a guest may (Slack's workspace setting as it comes), never the
-// workspace's general channel; it says so in the channel, nothing more can
-// be posted there, it leaves everyone's sidebar, and its people hear of it.
+// conversationsArchive archives a channel for everyone: anyone in it but a
+// guest may (the workspace's setting as it comes), or who manages it alone by
+// its rules, never the workspace's general channel; it says so in the channel, nothing more can be posted there,
+// it leaves everyone's sidebar, and its people hear of it.
 func (w *web) conversationsArchive(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	return w.setArchived(ctx, call, true)
 }
@@ -71,27 +30,41 @@ func (w *web) conversationsUnarchive(ctx context.Context, call *slackapi.Call) (
 }
 
 func (w *web) setArchived(ctx context.Context, call *slackapi.Call, archive bool) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
+	me, channel, err := w.archivable(ctx, call, archive)
 	if err != nil {
 		return nil, err
+	}
+	return slackapi.Result{}, w.archiveChannel(ctx, me, channel, archive)
+}
+
+// archivable is the channel a call archives or brings back; a refusal where
+// it can't.
+func (w *web) archivable(ctx context.Context, call *slackapi.Call, archive bool) (caller, store.Channel, error) {
+	me, err := w.people.member(ctx, call)
+	if err != nil {
+		return me, store.Channel{}, err
 	}
 	channel, err := w.conversation(ctx, me, call)
 	if err != nil {
-		return nil, err
+		return me, channel, err
 	}
 	switch {
 	case channel.Kind != "public" && channel.Kind != "private":
-		return nil, slackapi.Refuse("method_not_supported_for_channel_type")
+		err = slackapi.Refuse("method_not_supported_for_channel_type")
 	case archive && channel.General:
-		return nil, slackapi.Refuse("cant_archive_general")
+		err = slackapi.Refuse("cant_archive_general")
 	case archive && channel.Archived:
-		return nil, slackapi.Refuse("already_archived")
+		err = slackapi.Refuse("already_archived")
 	case !archive && !channel.Archived:
-		return nil, slackapi.Refuse("not_archived")
+		err = slackapi.Refuse("not_archived")
 	case !channel.IsMember:
-		return nil, slackapi.Refuse("not_in_channel")
+		err = slackapi.Refuse("not_in_channel")
+	case !archive && channel.Frozen:
+		err = slackapi.Refuse("channel_frozen")
+	case archive:
+		err = w.refuseAct(ctx, me, channel, "can_archive")
 	}
-	return slackapi.Result{}, w.archiveChannel(ctx, me, channel, archive)
+	return me, channel, err
 }
 
 // archiveChannel archives a channel or brings it back, and tells whoever
@@ -102,8 +75,8 @@ func (w *web) archiveChannel(ctx context.Context, me caller, channel store.Chann
 
 // freezeCopy ends the sharing of a copy of another server's channel here —
 // its host took this server off it, or one of the two organizations
-// disconnected — and archives it, frozen: as Slack's, never brought back
-// here. Its line names the organization that did it, or whoever here did.
+// disconnected — and archives it, frozen: never brought back here. Its line
+// names the organization that did it, or whoever here did.
 func (w *web) freezeCopy(ctx context.Context, me caller, channel store.Channel, organization string) error {
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.EndCopy(channel.PK, w.now()) }); err != nil {
 		return err
@@ -121,8 +94,8 @@ func (w *web) freezeCopy(ctx context.Context, me caller, channel store.Channel, 
 // ended.
 func (w *web) archiveBy(ctx context.Context, me caller, channel store.Channel, archive bool, organization string, freezing bool) error {
 	// A copy of another server's channel archived as its sharing ended is
-	// frozen, as Slack's: never brought back here. One archived here while
-	// still shared is only archived.
+	// frozen: never brought back here. One archived here while still shared is
+	// only archived.
 	if !archive && channel.Frozen {
 		return slackapi.Refuse("channel_frozen")
 	}
@@ -161,14 +134,4 @@ func (w *web) archiveBy(ctx context.Context, me caller, channel store.Channel, a
 		w.federation.fill(channel.PK)
 	}
 	return nil
-}
-
-// tellChannel tells whoever sees a conversation: its workspaces' people for
-// a public channel, its members for any other.
-func (w *web) tellChannel(ctx context.Context, me caller, channel store.Channel, said realtime.Event) {
-	if channel.Kind == "public" {
-		w.sendToPlaces(ctx, me, channel, said)
-	} else if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, said)
-	}
 }

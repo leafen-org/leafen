@@ -12,7 +12,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 )
 
 func (r *durableJobRunner) retryNotionImportFileOutcome(event *core.RequestEvent) error {
@@ -228,10 +227,11 @@ func (r *durableJobRunner) commitRecoveredNotionFile(
 	task storedNotionFileTask,
 	fetched notionFetchedFile,
 ) (notionImportFileOutcome, error) {
-	upload, err := filesystem.NewFileFromPath(fetched.Path)
+	stored, err := storeNotionFile(r.app, job, payload, task, fetched)
 	if err != nil {
 		return notionImportFileOutcome{}, err
 	}
+	defer stored.letGoUnkept()
 	nowMillis := time.Now().UTC().UnixMilli()
 	quotaRelease, err := prepareProductOrganizationStorageAdmission(
 		context.Background(), r.app, job.WorkspaceID, nowMillis,
@@ -241,7 +241,7 @@ func (r *durableJobRunner) commitRecoveredNotionFile(
 	}
 	defer quotaRelease()
 	err = app.RunInTransaction(func(txApp core.App) error {
-		record, err := storeRecoveredNotionFile(txApp, job, payload, task, upload, fetched, nowMillis)
+		record, err := storeRecoveredNotionFile(txApp, job, payload, task, stored, nowMillis)
 		if err != nil || record == nil {
 			return err
 		}
@@ -288,15 +288,15 @@ func (r *durableJobRunner) commitRecoveredNotionFile(
 	return notionImportFileOutcomeFromStored(r.app, job.ID, task)
 }
 
-// storeRecoveredNotionFile keeps a recovered Notion file in the workspace and
-// marks its task copied; it returns nil when the task was copied meanwhile.
+// storeRecoveredNotionFile keeps a recovered Notion file, its bytes stored
+// already (storeNotionFile), in the workspace and marks its task copied; it
+// returns nil when the task was copied meanwhile.
 func storeRecoveredNotionFile(
 	txApp core.App,
 	job storedJob,
 	payload notionImportJobPayload,
 	task storedNotionFileTask,
-	upload *filesystem.File,
-	fetched notionFetchedFile,
+	stored *notionStoredFile,
 	nowMillis int64,
 ) (*core.Record, error) {
 	if _, err := authorizeNotionImportTurn(txApp, job, payload); err != nil {
@@ -306,27 +306,8 @@ func storeRecoveredNotionFile(
 	if err != nil || currentTask.Status == "copied" {
 		return nil, err
 	}
-	collection, err := txApp.FindCollectionByNameOrId(filesCollection)
+	record, err := stored.keep(txApp, nowMillis)
 	if err != nil {
-		return nil, err
-	}
-	record := core.NewRecord(collection)
-	record.Id = core.GenerateDefaultRandomId()
-	if _, err := reserveProductOrganizationStorage(
-		context.Background(), txApp, job.WorkspaceID, record.Id, fetched.Size, nowMillis,
-	); err != nil {
-		return nil, err
-	}
-	setWorkspaceFileRecordAuthority(record, job.WorkspaceID, payload.AuthorityOwnerID)
-	record.Set("original_name", notionImportFileName(task, fetched))
-	record.Set("content_type", fetched.ContentType)
-	record.Set("size", fetched.Size)
-	record.Set("sha256", fetched.SHA256)
-	record.Set("blob", upload)
-	if err := txApp.Save(record); err != nil {
-		return nil, err
-	}
-	if err := settleProductFileStorageIdentity(txApp, record); err != nil {
 		return nil, err
 	}
 	if _, err := txApp.DB().NewQuery(`

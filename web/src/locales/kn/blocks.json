@@ -2,126 +2,126 @@
   "defs": {
     "paragraph": {
       "label": "ಪಠ್ಯ",
-      "description": "ಸರಳ ಪಠ್ಯದಲ್ಲಿ ಬರೆಯಲು ಪ್ರಾರಂಭಿಸಿ",
-      "placeholder": "ಬ್ಲಾಕ್ಗಳನ್ನು ಸೇರಿಸಲು / ಒತ್ತಿ"
+      "description": "ಸಾಮಾನ್ಯ ಪಠ್ಯದ ಪ್ಯಾರಾಗ್ರಾಫ್ ಬರೆಯಿರಿ",
+      "placeholder": "ಬ್ಲಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲು / ಒತ್ತಿ"
     },
     "child_page": {
       "label": "ಪುಟ",
-      "description": "ಈ ಪುಟದೊಳಗೆ ಉಪಪುಟವನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "description": "ಇದರೊಳಗೆ ಹೊಸ ಪುಟ ಪ್ರಾರಂಭಿಸಿ"
     },
     "link_to_page": {
       "label": "ಪುಟಕ್ಕೆ ಲಿಂಕ್",
-      "description": "ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಪುಟಕ್ಕೆ ಲಿಂಕ್ ಮಾಡಿ"
+      "description": "ನಿಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ ಇರುವ ಪುಟಕ್ಕೆ ಲಿಂಕ್ ಮಾಡಿ"
     },
     "heading_1": {
       "label": "ಶೀರ್ಷಿಕೆ 1",
-      "description": "ದೊಡ್ಡ ವಿಭಾಗ ಶೀರ್ಷಿಕೆ",
+      "description": "ಪುಟದ ಪ್ರಮುಖ ಭಾಗಗಳಿಗಾಗಿ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 1"
     },
     "toggle_heading_1": {
       "label": "ಟಾಗಲ್ ಶೀರ್ಷಿಕೆ 1",
-      "description": "ದೊಡ್ಡ ಶೀರ್ಷಿಕೆಯೊಳಗೆ ವಿಷಯವನ್ನು ಮರೆಮಾಡಿ",
+      "description": "ತನ್ನ ಕೆಳಗಿನ ವಿಷಯವನ್ನು ಮಡಚುವ ಹಂತ 1ರ ಶೀರ್ಷಿಕೆ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 1"
     },
     "heading_2": {
       "label": "ಶೀರ್ಷಿಕೆ 2",
-      "description": "ಮಧ್ಯಮ ವಿಭಾಗ ಶೀರ್ಷಿಕೆ",
+      "description": "ಭಾಗದೊಳಗಿನ ವಿಭಾಗಗಳಿಗಾಗಿ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 2"
     },
     "toggle_heading_2": {
       "label": "ಟಾಗಲ್ ಶೀರ್ಷಿಕೆ 2",
-      "description": "ಮಧ್ಯಮ ಶೀರ್ಷಿಕೆಯೊಳಗೆ ವಿಷಯವನ್ನು ಮರೆಮಾಡಿ",
+      "description": "ತನ್ನ ಕೆಳಗಿನ ವಿಷಯವನ್ನು ಮಡಚುವ ಹಂತ 2ರ ಶೀರ್ಷಿಕೆ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 2"
     },
     "heading_3": {
       "label": "ಶೀರ್ಷಿಕೆ 3",
-      "description": "ಚಿಕ್ಕ ವಿಭಾಗ ಶೀರ್ಷಿಕೆ",
+      "description": "ವಿಭಾಗದೊಳಗಿನ ವಿಷಯಗಳಿಗಾಗಿ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 3"
     },
     "toggle_heading_3": {
       "label": "ಟಾಗಲ್ ಶೀರ್ಷಿಕೆ 3",
-      "description": "ಚಿಕ್ಕ ಶೀರ್ಷಿಕೆಯೊಳಗೆ ವಿಷಯವನ್ನು ಮರೆಮಾಡಿ",
+      "description": "ತನ್ನ ಕೆಳಗಿನ ವಿಷಯವನ್ನು ಮಡಚುವ ಹಂತ 3ರ ಶೀರ್ಷಿಕೆ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 3"
     },
     "heading_4": {
       "label": "ಶೀರ್ಷಿಕೆ 4",
-      "description": "ಇನ್ನೂ ಚಿಕ್ಕ ವಿಭಾಗ ಶೀರ್ಷಿಕೆ",
+      "description": "ವಿಷಯದೊಳಗಿನ ಅಂಶಗಳಿಗಾಗಿ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 4"
     },
     "toggle_heading_4": {
       "label": "ಟಾಗಲ್ ಶೀರ್ಷಿಕೆ 4",
-      "description": "ಇನ್ನೂ ಚಿಕ್ಕ ಶೀರ್ಷಿಕೆಯೊಳಗೆ ವಿಷಯವನ್ನು ಮರೆಮಾಡಿ",
+      "description": "ತನ್ನ ಕೆಳಗಿನ ವಿಷಯವನ್ನು ಮಡಚುವ ಹಂತ 4ರ ಶೀರ್ಷಿಕೆ",
       "placeholder": "ಶೀರ್ಷಿಕೆ 4"
     },
     "to_do": {
       "label": "ಮಾಡಬೇಕಾದ ಪಟ್ಟಿ",
-      "description": "ಮಾಡಬೇಕಾದ ಪಟ್ಟಿಯೊಂದಿಗೆ ಕಾರ್ಯಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ",
+      "description": "ಟಿಕ್ ಮಾಡಬಹುದಾದ ಐಟಂಗಳು",
       "placeholder": "ಮಾಡಬೇಕಾದ ಕೆಲಸ"
     },
     "bulleted_list_item": {
       "label": "ಬುಲೆಟ್ ಪಟ್ಟಿ",
-      "description": "ಸರಳ ಬುಲೆಟ್ ಪಟ್ಟಿಯನ್ನು ರಚಿಸಿ",
+      "description": "ಕ್ರಮವಿಲ್ಲದ ಪಟ್ಟಿ ಐಟಂಗಳು",
       "placeholder": "ಪಟ್ಟಿ"
     },
     "numbered_list_item": {
-      "label": "ಸಂಖ್ಯೆಗಳ ಪಟ್ಟಿ",
-      "description": "ಸಂಖ್ಯೆಗಳೊಂದಿಗೆ ಪಟ್ಟಿಯನ್ನು ರಚಿಸಿ",
+      "label": "ಸಂಖ್ಯಾಂಕಿತ ಪಟ್ಟಿ",
+      "description": "ತಾನೇ ಸಂಖ್ಯೆ ಹಾಕುವ ಪಟ್ಟಿ",
       "placeholder": "ಪಟ್ಟಿ"
     },
     "toggle": {
       "label": "ಟಾಗಲ್ ಪಟ್ಟಿ",
-      "description": "ಟಾಗಲ್‌ಗಳು ಒಳಗಿನ ವಿಷಯವನ್ನು ಮರೆಮಾಡಬಹುದು ಮತ್ತು ತೋರಿಸಬಹುದು",
+      "description": "ಅಗತ್ಯವಿರುವವರೆಗೆ ವಿವರಗಳನ್ನು ಮಡಚಿಡಿ",
       "placeholder": "ಟಾಗಲ್"
     },
     "quote": {
       "label": "ಉಲ್ಲೇಖ",
-      "description": "ಉಲ್ಲೇಖವನ್ನು ಸೆರೆಹಿಡಿಯಿರಿ",
+      "description": "ಬೇರೊಬ್ಬರ ಮಾತುಗಳನ್ನು ಪ್ರತ್ಯೇಕಿಸಿ",
       "placeholder": "ಖಾಲಿ ಉಲ್ಲೇಖ"
     },
     "callout": {
       "label": "ಕಾಲೌಟ್",
-      "description": "ಬರವಣಿಗೆಯನ್ನು ಎದ್ದು ಕಾಣಿಸುವಂತೆ ಮಾಡಿ",
+      "description": "ಟಿಪ್ಪಣಿಯನ್ನು ಬಣ್ಣದ ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಇರಿಸಿ",
       "placeholder": "ಏನನ್ನಾದರೂ ಟೈಪ್ ಮಾಡಿ…"
     },
     "divider": {
       "label": "ವಿಭಾಜಕ",
-      "description": "ಬ್ಲಾಕ್‌ಗಳನ್ನು ದೃಶ್ಯವಾಗಿ ವಿಭಜಿಸಿ"
+      "description": "ಬ್ಲಾಕ್‌ಗಳ ನಡುವೆ ಗೆರೆ ಎಳೆಯಿರಿ"
     },
     "code": {
       "label": "ಕೋಡ್",
-      "description": "ಕೋಡ್ ಸ್ನಿಪೆಟ್ ಅನ್ನು ಸೆರೆಹಿಡಿಯಿರಿ"
+      "description": "ಸಿಂಟ್ಯಾಕ್ಸ್ ಹೈಲೈಟಿಂಗ್‌ನೊಂದಿಗೆ ಕೋಡ್ ತೋರಿಸಿ"
     },
     "equation": {
       "label": "ಬ್ಲಾಕ್ ಸಮೀಕರಣ",
-      "description": "ಸ್ವತಂತ್ರ ಗಣಿತ ಸಮೀಕರಣವನ್ನು ಪ್ರದರ್ಶಿಸಿ"
+      "description": "ಗಣಿತವನ್ನು ಪ್ರತ್ಯೇಕ ಸಾಲಿನಲ್ಲಿ ಟೈಪ್‌ಸೆಟ್ ಮಾಡಿ"
     },
     "table_of_contents": {
       "label": "ಪರಿವಿಡಿ",
-      "description": "ನಿಮ್ಮ ಪುಟದ ರೂಪರೇಖೆಯನ್ನು ತೋರಿಸಿ"
+      "description": "ಈ ಪುಟದ ಶೀರ್ಷಿಕೆಗಳನ್ನು ಲಿಂಕ್‌ಗಳಾಗಿ ಪಟ್ಟಿ ಮಾಡಿ"
     },
     "synced_block": {
       "label": "ಸಿಂಕ್ ಮಾಡಿದ ಬ್ಲಾಕ್",
-      "description": "ಪುಟಗಳಾದ್ಯಂತ ವಿಷಯವನ್ನು ಸಿಂಕ್ ಮಾಡಿ"
+      "description": "ಒಂದೇ ವಿಷಯವನ್ನು ಹಲವು ಕಡೆ ತೋರಿಸಿ"
     },
     "button": {
       "label": "ಬಟನ್",
-      "description": "ಒಂದು ಕ್ಲಿಕ್ನಿಂದ ಕಸ್ಟಮ್ ಆಟೊಮೇಷನ್ಗಳನ್ನು ಚಲಾಯಿಸಿ"
+      "description": "ಒಂದೇ ಕ್ಲಿಕ್‌ನಲ್ಲಿ ಹಲವು ಹಂತಗಳನ್ನು ಚಲಾಯಿಸಿ"
     },
     "tab": {
-      "label": "ಟ್ಯಾಬ್ಗಳು",
-      "description": "ವಿಷಯವನ್ನು ಟ್ಯಾಬ್ಗಳಲ್ಲಿ ಜೋಡಿಸಿ",
-      "placeholder": "ಟ್ಯಾಬ್ಗಳು"
+      "label": "ಟ್ಯಾಬ್‌ಗಳು",
+      "description": "ವಿಷಯವನ್ನು ಟ್ಯಾಬ್‌ಗಳಾಗಿ ವಿಭಜಿಸಿ",
+      "placeholder": "ಟ್ಯಾಬ್‌ಗಳು"
     },
     "breadcrumb": {
-      "label": "ಬ್ರೆಡ್ಕ್ರಂಬ್",
-      "description": "ಪ್ರಸ್ತುತ ಪುಟದ ಸ್ಥಳವನ್ನು ತೋರಿಸಿ"
+      "label": "ಬ್ರೆಡ್‌ಕ್ರಂಬ್",
+      "description": "ಈ ಪುಟವು ಯಾವ ಪುಟಗಳ ಅಡಿಯಲ್ಲಿದೆ ಎಂದು ತೋರಿಸಿ"
     },
     "action_copy_link": {
-      "label": "ಬ್ಲಾಕ್ಗೆ ಲಿಂಕ್ ನಕಲಿಸಿ",
+      "label": "ಬ್ಲಾಕ್‌ನ ಲಿಂಕ್ ನಕಲಿಸಿ",
       "description": ""
     },
     "action_duplicate": {
-      "label": "ನಕಲಿಸಿ",
+      "label": "ನಕಲು ರಚಿಸಿ",
       "description": ""
     },
     "action_move_to": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "ಕೋಷ್ಟಕ",
-      "description": "ನಿಮ್ಮ ಪುಟಕ್ಕೆ ಸರಳ ಕೋಷ್ಟಕ ವಿಷಯವನ್ನು ಸೇರಿಸಿ"
+      "description": "ಡೇಟಾಬೇಸ್ ಇಲ್ಲದೆ ಪಠ್ಯದ ಸಾಲುಗಳು ಮತ್ತು ಕಾಲಮ್‌ಗಳು"
     },
     "column_list_2": {
       "label": "2 ಕಾಲಮ್‌ಗಳು",
-      "description": "ಬ್ಲಾಕ್ಗಳ 2 ಕಾಲಮ್‌ಗಳನ್ನು ರಚಿಸಿ"
+      "description": "ಬ್ಲಾಕ್‌ಗಳನ್ನು 2 ಕಾಲಮ್‌ಗಳಲ್ಲಿ ಜೋಡಿಸಿ"
     },
     "column_list_3": {
       "label": "3 ಕಾಲಮ್‌ಗಳು",
-      "description": "ಬ್ಲಾಕ್ಗಳ 3 ಕಾಲಮ್‌ಗಳನ್ನು ರಚಿಸಿ"
+      "description": "ಬ್ಲಾಕ್‌ಗಳನ್ನು 3 ಕಾಲಮ್‌ಗಳಲ್ಲಿ ಜೋಡಿಸಿ"
     },
     "column_list_4": {
       "label": "4 ಕಾಲಮ್‌ಗಳು",
-      "description": "ಬ್ಲಾಕ್ಗಳ 4 ಕಾಲಮ್‌ಗಳನ್ನು ರಚಿಸಿ"
+      "description": "ಬ್ಲಾಕ್‌ಗಳನ್ನು 4 ಕಾಲಮ್‌ಗಳಲ್ಲಿ ಜೋಡಿಸಿ"
     },
     "column_list_5": {
       "label": "5 ಕಾಲಮ್‌ಗಳು",
-      "description": "ಬ್ಲಾಕ್ಗಳ 5 ಕಾಲಮ್‌ಗಳನ್ನು ರಚಿಸಿ"
+      "description": "ಬ್ಲಾಕ್‌ಗಳನ್ನು 5 ಕಾಲಮ್‌ಗಳಲ್ಲಿ ಜೋಡಿಸಿ"
     },
     "code_mermaid": {
       "label": "ಕೋಡ್ - Mermaid",
-      "description": "ಕೋಡ್ ಬರೆಯುವ ಮೂಲಕ ಡಯಾಗ್ರಾಮ್ ರಚಿಸಿ"
+      "description": "Mermaid ಕೋಡ್‌ನಿಂದ ರೇಖಾಚಿತ್ರ ರಚಿಸಿ"
     },
     "image": {
       "label": "ಚಿತ್ರ",
-      "description": "ಲಿಂಕ್‌ನೊಂದಿಗೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಎಂಬೆಡ್ ಮಾಡಿ"
+      "description": "ನಿಮ್ಮ ಸಾಧನದಿಂದ ಅಥವಾ ಲಿಂಕ್‌ನಿಂದ ಚಿತ್ರ ಸೇರಿಸಿ"
     },
     "video": {
       "label": "ವೀಡಿಯೊ",
-      "description": "YouTube, Vimeo ಇಂದ ಎಂಬೆಡ್ ಮಾಡಿ…"
+      "description": "ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ವೀಡಿಯೊ ಅಥವಾ YouTube ಲಿಂಕ್ ಪ್ಲೇ ಮಾಡಿ"
     },
     "audio": {
       "label": "ಆಡಿಯೊ",
-      "description": "SoundCloud, Spotify ಇಂದ ಎಂಬೆಡ್ ಮಾಡಿ…"
+      "description": "ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಧ್ವನಿ ಫೈಲ್ ಅಥವಾ Spotify ಲಿಂಕ್ ಪ್ಲೇ ಮಾಡಿ"
     },
     "bookmark": {
       "label": "ವೆಬ್ ಬುಕ್‌ಮಾರ್ಕ್",
-      "description": "ಲಿಂಕ್ ಅನ್ನು ದೃಶ್ಯ ಬುಕ್‌ಮಾರ್ಕ್ ಆಗಿ ಉಳಿಸಿ"
+      "description": "ಲಿಂಕ್ ಅನ್ನು ಮುನ್ನೋಟದ ಕಾರ್ಡ್ ಆಗಿ ತೋರಿಸಿ"
     },
     "embed": {
       "label": "ಎಂಬೆಡ್",
-      "description": "PDF, Google Maps ಮುಂತಾದವುಗಳಿಗೆ"
+      "description": "ಇನ್ನೊಂದು ಸೈಟ್‌ನ ವಿಷಯವನ್ನು ಪುಟದಲ್ಲಿ ತೋರಿಸಿ"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML ಫೈಲ್ ಅನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಲಿಂಕ್ ಮಾಡಿ"
+      "description": "ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಅಥವಾ ಲಿಂಕ್ ಮಾಡಿದ HTML ಫೈಲ್ ತೋರಿಸಿ"
     },
     "embed_google_drive": {
-      "label": "Google ಡ್ರೈವ್",
-      "description": "Google Doc, Google Sheet ಮುಂತಾದವುಗಳನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "Google Drive",
+      "description": "Google Drive ನಿಂದ ಫೈಲ್ ತೋರಿಸಿ"
     },
     "embed_google_maps": {
-      "label": "Google ನಕ್ಷೆಗಳು",
-      "description": "Google Maps ಅನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "Google Maps",
+      "description": "Google Maps ನಲ್ಲಿ ಸ್ಥಳ ತೋರಿಸಿ"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma ಫೈಲ್ ಅನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "description": "Figma ಡಿಸೈನ್ ತೋರಿಸಿ"
     },
     "embed_miro": {
-      "label": "ಮಿರೋ",
-      "description": "Miro ಬೋರ್ಡ್ ಅನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "Miro",
+      "description": "ಪುಟದಲ್ಲಿ Miro ಬೋರ್ಡ್ ತೋರಿಸಿ"
     },
     "embed_excalidraw": {
-      "label": "ಎಕ್ಸ್‌ಕಾಲಿಡ್ರಾ",
-      "description": "Excalidraw ವೈಟ್‌ಬೋರ್ಡ್ ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "Excalidraw",
+      "description": "Excalidraw ರೇಖಾಚಿತ್ರವನ್ನು ತೋರಿಸಿ"
     },
     "embed_loom": {
-      "label": "ಲೂಮ್",
-      "description": "Loom ರೆಕಾರ್ಡಿಂಗ್ ಅನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "Loom",
+      "description": "Loom ವೀಡಿಯೊವನ್ನು ಪ್ಲೇ ಮಾಡಿ"
     },
     "embed_typeform": {
-      "label": "ಟೈಪ್‌ಫಾರ್ಮ್",
-      "description": "Typeform ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "Typeform",
+      "description": "ಇಲ್ಲಿ ಜನರು Typeform ಭರ್ತಿ ಮಾಡಲಿ"
     },
     "embed_codepen": {
-      "label": "ಕೋಡ್‌ಪೆನ್",
-      "description": "CodePen ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "CodePen",
+      "description": "ಪುಟದಲ್ಲಿ CodePen ಚಲಾಯಿಸಿ"
     },
     "embed_replit": {
-      "label": "ರೆಪ್ಲಿಟ್",
-      "description": "Repl ಅನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "label": "Replit",
+      "description": "Replit ಪ್ರಾಜೆಕ್ಟ್ ಅನ್ನು ತೋರಿಸಿ"
     },
     "file": {
       "label": "ಫೈಲ್",
       "insertLabel": "ಫೈಲ್",
-      "description": "ಅಪ್ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಲಿಂಕ್‌ನೊಂದಿಗೆ ಎಂಬೆಡ್ ಮಾಡಿ"
+      "description": "ನಿಮ್ಮ ಸಾಧನದಿಂದ ಅಥವಾ ಲಿಂಕ್‌ನಿಂದ ಫೈಲ್ ಲಗತ್ತಿಸಿ"
     },
     "child_database": {
-      "label": "ಡೇಟಾಬೇಸ್ - ಪೂರ್ಣ ಪುಟ",
-      "description": "ಹೊಸ ಡೇಟಾಬೇಸ್ ಅನ್ನು ಉಪಪುಟವಾಗಿ ಸೇರಿಸಿ"
+      "label": "ಪೂರ್ಣ ಪುಟದ ಡೇಟಾಬೇಸ್",
+      "description": "ತನ್ನದೇ ಆದ ಪುಟದಲ್ಲಿ ಡೇಟಾಬೇಸ್ ಪ್ರಾರಂಭಿಸಿ"
     },
     "inline_database": {
-      "label": "ಡೇಟಾಬೇಸ್ - ಇನ್‌ಲೈನ್",
+      "label": "ಇನ್‌ಲೈನ್ ಡೇಟಾಬೇಸ್",
       "description": "ಈ ಪುಟದ ಒಳಗೇ ಹೊಸ ಡೇಟಾಬೇಸ್ ಸೇರಿಸಿ"
     },
     "inline_database_table": {
@@ -238,59 +238,59 @@
     },
     "inline_database_board": {
       "label": "ಬೋರ್ಡ್ ವೀಕ್ಷಣೆ",
-      "description": "ಕಾನ್‌ಬನ್ ಬೋರ್ಡ್ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ನೀವು ಕಾಲಮ್‌ಗಳ ನಡುವೆ ಸರಿಸುವ ಕಾರ್ಡ್‌ಗಳಾಗಿ ಪುಟಗಳನ್ನು ನೋಡಿ"
     },
     "inline_database_list": {
       "label": "ಪಟ್ಟಿ ವೀಕ್ಷಣೆ",
-      "description": "ಪಟ್ಟಿ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ಪುಟಗಳನ್ನು ಸರಳ ಪಟ್ಟಿಯಾಗಿ ನೋಡಿ"
     },
     "inline_database_timeline": {
       "label": "ಟೈಮ್‌ಲೈನ್ ವೀಕ್ಷಣೆ",
-      "description": "ಟೈಮ್‌ಲೈನ್ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ಪ್ರಾರಂಭ ದಿನಾಂಕದಿಂದ ಅಂತ್ಯ ದಿನಾಂಕದವರೆಗಿನ ಬಾರ್‌ಗಳಾಗಿ ಪುಟಗಳನ್ನು ನೋಡಿ"
     },
     "inline_database_calendar": {
       "label": "ಕ್ಯಾಲೆಂಡರ್ ವೀಕ್ಷಣೆ",
-      "description": "ಕ್ಯಾಲೆಂಡರ್ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ದಿನಾಂಕದ ಪ್ರಕಾರ ಪುಟಗಳನ್ನು ನೋಡಿ"
     },
     "inline_database_gallery": {
       "label": "ಗ್ಯಾಲರಿ ವೀಕ್ಷಣೆ",
-      "description": "ಗ್ಯಾಲರಿ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ಚಿತ್ರಗಳಿರುವ ಕಾರ್ಡ್‌ಗಳಾಗಿ ಪುಟಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ"
     },
     "inline_database_feed": {
       "label": "ಫೀಡ್ ವೀಕ್ಷಣೆ",
-      "description": "ಫೀಡ್ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ಪುಟಗಳನ್ನು ಒಂದಾದ ಮೇಲೊಂದರಂತೆ ಓದಿ"
     },
     "inline_database_dashboard": {
       "label": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ವೀಕ್ಷಣೆ",
-      "description": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ಒಂದೇ ಪರದೆಯಲ್ಲಿ ಹಲವು ಚಾರ್ಟ್‌ಗಳು ಮತ್ತು ವೀಕ್ಷಣೆಗಳನ್ನು ಇರಿಸಿ"
     },
     "inline_database_map": {
       "label": "ನಕ್ಷೆ ವೀಕ್ಷಣೆ",
-      "description": "ನಕ್ಷೆ ಡೇಟಾಬೇಸ್ ವೀಕ್ಷಣೆ ರಚಿಸಿ"
+      "description": "ಸ್ಥಳದ ಪ್ರಕಾರ ನಕ್ಷೆಯಲ್ಲಿ ಪುಟಗಳನ್ನು ನೋಡಿ"
     },
     "chart_bar": {
       "label": "ಲಂಬ ಬಾರ್ ಚಾರ್ಟ್",
-      "description": "ಡೇಟಾಬೇಸ್ ಮೌಲ್ಯಗಳನ್ನು ಲಂಬ ಪಟ್ಟಿಗಳಾಗಿ ತೋರಿಸಿ"
+      "description": "ಡೇಟಾಬೇಸ್ ಮೌಲ್ಯಗಳನ್ನು ಲಂಬ ಬಾರ್‌ಗಳಾಗಿ ತೋರಿಸಿ"
     },
     "chart_horizontal_bar": {
       "label": "ಅಡ್ಡ ಬಾರ್ ಚಾರ್ಟ್",
-      "description": "ಡೇಟಾಬೇಸ್ ಮೌಲ್ಯಗಳನ್ನು ಅಡ್ಡ ಪಟ್ಟಿಗಳಾಗಿ ತೋರಿಸಿ"
+      "description": "ಡೇಟಾಬೇಸ್ ಮೌಲ್ಯಗಳನ್ನು ಅಡ್ಡ ಬಾರ್‌ಗಳಾಗಿ ತೋರಿಸಿ"
     },
     "chart_line": {
       "label": "ಲೈನ್ ಚಾರ್ಟ್",
-      "description": "ಡೇಟಾಬೇಸ್ನಿಂದ ರೇಖಾ ಚಾರ್ಟ್ ರಚಿಸಿ"
+      "description": "ಡೇಟಾಬೇಸ್ ಮೌಲ್ಯಗಳನ್ನು ರೇಖೆಯಾಗಿ ತೋರಿಸಿ"
     },
     "chart_donut": {
       "label": "ಡೋನಟ್ ಚಾರ್ಟ್",
-      "description": "ಡೇಟಾಬೇಸ್ನಿಂದ ಡೋನಟ್ ಚಾರ್ಟ್ ರಚಿಸಿ"
+      "description": "ಒಟ್ಟು ಮೊತ್ತವು ಹೇಗೆ ವಿಭಾಗವಾಗುತ್ತದೆ ಎಂಬುದನ್ನು ಉಂಗುರದ ರೂಪದಲ್ಲಿ ತೋರಿಸಿ"
     },
     "chart_number": {
       "label": "ಸಂಖ್ಯೆ ಚಾರ್ಟ್",
-      "description": "ಡೇಟಾಬೇಸ್ನಿಂದ ಸಂಖ್ಯೆ ಚಾರ್ಟ್ ರಚಿಸಿ"
+      "description": "ಎಣಿಕೆ, ಒಟ್ಟು ಮೊತ್ತ ಅಥವಾ ಸರಾಸರಿಯನ್ನು ಒಂದೇ ಸಂಖ್ಯೆಯಾಗಿ ತೋರಿಸಿ"
     },
     "inline_database_form": {
       "label": "ಫಾರ್ಮ್",
-      "description": "ಮೊದಲಿನಿಂದ ಫಾರ್ಮ್ ರಚಿಸಿ"
+      "description": "ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ಉತ್ತರಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ"
     },
     "inline_database_linked": {
       "label": "ಡೇಟಾ ಮೂಲದ ಲಿಂಕ್ ಮಾಡಿದ ವೀಕ್ಷಣೆ",
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF ಅನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ"
+      "description": "ಪುಟದಲ್ಲೇ PDF ಓದಿ"
     },
     "inline_person": {
       "label": "ವ್ಯಕ್ತಿಯನ್ನು ಮೆನ್ಷನ್ ಮಾಡಿ",
-      "description": "ಯಾರಿಗಾದರೂ ಪಿಂಗ್ ಮಾಡಿ, ಅವರಿಗೆ ಅಧಿಸೂಚನೆ ಸಿಗುತ್ತದೆ"
+      "description": "ಯಾರನ್ನಾದರೂ ಮೆನ್ಷನ್ ಮಾಡಿ, ಅವರಿಗೆ ತಿಳಿಸಿ"
     },
     "inline_page": {
       "label": "ಪುಟ ಅಥವಾ ಡೇಟಾ ಮೂಲವನ್ನು ಮೆನ್ಷನ್ ಮಾಡಿ",
@@ -390,15 +390,15 @@
     },
     "inline_date": {
       "label": "ದಿನಾಂಕ ಅಥವಾ ಜ್ಞಾಪನೆ",
-      "description": "ಪಠ್ಯದಲ್ಲಿ ದಿನಾಂಕ ಅಥವಾ ಜ್ಞಾಪನೆಯನ್ನು ಸೇರಿಸಿ"
+      "description": "ನೀವು ಬಯಸಿದರೆ ಜ್ಞಾಪನೆಯೊಂದಿಗೆ ದಿನಾಂಕ ಸೇರಿಸಿ"
     },
     "inline_emoji": {
       "label": "ಎಮೋಜಿ",
-      "description": "ಇಮೋಜಿ ಹುಡುಕಿ ನಿಮ್ಮ ಪಠ್ಯದಲ್ಲಿ ಸೇರಿಸಿ"
+      "description": "ಎಮೋಜಿ ಹುಡುಕಿ ನಿಮ್ಮ ಪಠ್ಯದಲ್ಲಿ ಸೇರಿಸಿ"
     },
     "inline_equation": {
-      "label": "ಇನ್ಲೈನ್ ಸಮೀಕರಣ",
-      "description": "ಪಠ್ಯದಲ್ಲಿ ಗಣಿತದ ಚಿಹ್ನೆಗಳನ್ನು ಸೇರಿಸಿ"
+      "label": "ಇನ್‌ಲೈನ್ ಸಮೀಕರಣ",
+      "description": "ವಾಕ್ಯದೊಳಗೆ ಗಣಿತವನ್ನು ಟೈಪ್‌ಸೆಟ್ ಮಾಡಿ"
     },
     "turn_into": {
       "label": "ಇದಕ್ಕೆ ಪರಿವರ್ತಿಸಿ",
@@ -410,15 +410,15 @@
     },
     "import_markdown": {
       "label": "ಪಠ್ಯ ಮತ್ತು Markdown",
-      "description": "ಪಠ್ಯ ಮತ್ತು Markdown ಫೈಲ್ಗಳನ್ನು Leafen ಪುಟಗಳನ್ನಾಗಿ ಮಾಡಿ"
+      "description": "ಪಠ್ಯ ಮತ್ತು Markdown ಫೈಲ್‌ಗಳನ್ನು Leafen ಪುಟಗಳನ್ನಾಗಿ ಮಾಡಿ"
     },
     "import_word": {
-      "label": "ವರ್ಡ್",
+      "label": "Word",
       "description": "Microsoft Word ನಿಂದ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು Leafen ಗೆ ಆಮದು ಮಾಡಿ"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "ಇತರ ಉಪಕರಣಗಳಿಂದ ಡೇಟಾವನ್ನು Leafen ಗೆ ತನ್ನಿ"
+      "description": "ಇತರ ಪರಿಕರಗಳಿಂದ ಡೇಟಾವನ್ನು Leafen ಗೆ ತನ್ನಿ"
     },
     "import_pdf": {
       "label": "PDF",

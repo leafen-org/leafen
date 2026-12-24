@@ -1,7 +1,7 @@
 {
-  "addPin": "Aktifkan mode tambahkan sematan",
-  "cancelAddPin": "Batalkan mode tambahkan sematan",
-  "roleDescription": "Peta",
+  "addPin": "Aktifkan mode tambah pin",
+  "cancelAddPin": "Batalkan mode tambah pin",
+  "roleDescription": "peta",
   "zoomIn": "Perbesar",
   "zoomOut": "Perkecil",
   "pinLimit_other": "Menampilkan {{shown}} tempat pertama dari {{count}} tempat",

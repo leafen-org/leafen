@@ -184,9 +184,10 @@ function SignedInAs({ account, onAddAccount }: { account: string; onAddAccount?:
  * window too: nothing moves them elsewhere, and
  * the way back opens what they can still reach, or the offer to make a
  * workspace when they have none. An open tab shows it as soon as its workspace
- * is deleted.
+ * is deleted. One open here and taken away (`deleted`) says it was deleted:
+ * no link of theirs brought the person to it.
  */
-export function PageNotFound({ account, onAddAccount }: { account: string; onAddAccount?: () => void }) {
+export function PageNotFound({ account, deleted, onAddAccount }: { account: string; deleted?: boolean; onAddAccount?: () => void }) {
   const { t } = useTranslation("routeState");
   useEffect(() => { resetDocumentChrome(); }, []);
   // A newer server's address the app reads as a page may only open in the newer app (ServerNewerHint).
@@ -196,8 +197,8 @@ export function PageNotFound({ account, onAddAccount }: { account: string; onAdd
     <WholeWindowScreen data-page-not-found="">
       <Brand />
       <div className={styles.notFound} role="status">
-        <h1>{t("pageNotFoundTitle")}</h1>
-        <p>{t("pageNotFoundBody")}</p>
+        <h1>{t(deleted ? "pageDeletedTitle" : "pageNotFoundTitle")}</h1>
+        <p>{t(deleted ? "pageDeletedBody" : "pageNotFoundBody")}</p>
         {hint ? <p data-server-newer-hint="">{hint.text}</p> : null}
         {hint?.action ? <div className={styles.notFoundActions}>{hint.action}{back}</div> : back}
       </div>

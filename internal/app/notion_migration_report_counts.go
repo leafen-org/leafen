@@ -2,12 +2,13 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
 	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The report counts as the person knows their Notion (2026-11-16: a real
@@ -36,19 +37,21 @@ type notionMigrationRunCounts struct {
 }
 
 // loadNotionMigrationRunTally is what a migration's last run counted it made
-// new, changed and left as it was; nil when it didn't count.
-func loadNotionMigrationRunTally(app core.App, migrationID string) (*notionMigrationRunTally, error) {
-	raw := ""
+// new, changed and left as it was, nil when it didn't count, and how many
+// views and properties it corrected.
+func loadNotionMigrationRunTally(app core.App, migrationID string) (*notionMigrationRunTally, int, error) {
+	raw, corrected := "", 0
 	if err := app.DB().NewQuery(`
-		SELECT COALESCE(json_extract([[run_report_json]], '$.tally'), '') FROM {{leafen_notion_migrations}} WHERE [[id]]={:id}
-	`).Bind(dbx.Params{"id": migrationID}).Row(&raw); err != nil || raw == "" {
-		return nil, err
+		SELECT COALESCE(json_extract([[run_report_json]], '$.tally'), ''), COALESCE(json_extract([[run_report_json]], '$.corrected'), 0)
+		FROM {{leafen_notion_migrations}} WHERE [[id]]={:id}
+	`).Bind(dbx.Params{"id": migrationID}).Row(&raw, &corrected); err != nil || raw == "" {
+		return nil, corrected, err
 	}
 	tally := notionMigrationRunTally{}
 	if err := json.Unmarshal([]byte(raw), &tally); err != nil {
-		return nil, err
+		return nil, corrected, err
 	}
-	return &tally, nil
+	return &tally, corrected, nil
 }
 
 // loadNotionMigrationRunCounts counts what a run read as its progress and a
@@ -88,6 +91,7 @@ var notionMigrationReportCountText = map[string]map[string]string{
 		"newLine":       "이번 실행에서 새로 만든 것: 페이지 %d · 데이터베이스 %d · 행 %d · 블록 %d",
 		"changedLine":   "Notion에서 바뀌어 이번 실행이 바꾼 것: 페이지 %d · 데이터베이스 %d · 행 %d · 블록 %d",
 		"keptLine":      "Notion에서 바뀌지 않아 그대로 둔 것(수정 시각과 편집한 사람도 그대로): 페이지 %d · 데이터베이스 %d · 행 %d · 블록 %d",
+		"mendedLine":    "이전 버전의 리펜이 덜 옮긴 설정을 이번에 채운 보기와 속성: %d개. 그 뒤 리펜에서 편집하신 설정은 그대로 두었습니다.",
 		"planLine":      "그중 이 계획이 옮기는 것: 페이지 %d · 데이터베이스 %d · 행 %d",
 		"fewerNote":     "계획보다 적은 것은 실행 때 Notion이 주지 않은 것입니다 — 스캔 뒤 Notion에서 지우거나 옮겼거나, 이 연결에 공유되지 않은 원본입니다.",
 		"moreNote":      "계획보다 많은 것은 실행이 행 본문 안의 페이지·데이터베이스까지 읽어 스캔이 찾지 못한 것을 더 찾았거나, 스캔 뒤 Notion에 생긴 것입니다.",
@@ -103,6 +107,7 @@ var notionMigrationReportCountText = map[string]map[string]string{
 		"newLine":             "Made new by this run: pages %d · databases %d · rows %d · blocks %d",
 		"changedLine":         "Changed by this run, as Notion changed them: pages %d · databases %d · rows %d · blocks %d",
 		"keptLine":            "Left as they were, unchanged in Notion (their times and editors too): pages %d · databases %d · rows %d · blocks %d",
+		"mendedLine":          "Views and properties an earlier version of Leafen had moved without some of their settings, filled in by this run: %d. Settings changed in Leafen since were left alone.",
 		"planLine":            "Of them, this plan brings: pages %d · databases %d · rows %d",
 		"fewerNote":           "What is fewer than the plan Notion didn’t give the run: deleted or moved in Notion since the scan, or a source not shared with this connection.",
 		"moreNote":            "What is more than the plan the run found beyond the scan: it reads into rows’ bodies, where it found pages and databases the scan didn’t, or they were made in Notion since the scan.",
@@ -134,9 +139,9 @@ func notionMigrationReportCountLines(
 		counted = notionMigrationReportForTool(counted, origin.Tool)
 	}
 	real := details.Counts
-	lines := []string{fmt.Sprintf(counted["readLine"], real.Pages, real.Databases, real.Rows, real.Blocks)}
+	lines := []string{countwords.Sprintf(counted["readLine"], real.Pages, real.Databases, real.Rows, real.Blocks)}
 	if real.TrashedRows > 0 {
-		lines = append(lines, fmt.Sprintf(counted["trashedLine"], real.TrashedRows))
+		lines = append(lines, countwords.Sprintf(counted["trashedLine"], real.TrashedRows))
 	}
 	if real.Templates > 0 {
 		words, plain := counted["templatesLine"]
@@ -151,30 +156,22 @@ func notionMigrationReportCountLines(
 	switch tally := details.Tally; {
 	case origin.RunAgain && tally != nil:
 		lines = append(lines,
-			fmt.Sprintf(counted["newLine"], tally.Made.Pages, tally.Made.Databases, tally.Made.Rows, tally.Made.Blocks),
-			fmt.Sprintf(counted["changedLine"], tally.Changed.Pages, tally.Changed.Databases, tally.Changed.Rows, tally.Changed.Blocks),
-			fmt.Sprintf(counted["keptLine"], tally.Kept.Pages, tally.Kept.Databases, tally.Kept.Rows, tally.Kept.Blocks))
+			countwords.Sprintf(counted["newLine"], tally.Made.Pages, tally.Made.Databases, tally.Made.Rows, tally.Made.Blocks),
+			countwords.Sprintf(counted["changedLine"], tally.Changed.Pages, tally.Changed.Databases, tally.Changed.Rows, tally.Changed.Blocks),
+			countwords.Sprintf(counted["keptLine"], tally.Kept.Pages, tally.Kept.Databases, tally.Kept.Rows, tally.Kept.Blocks))
 	case origin.RunAgain:
-		lines = append(lines, fmt.Sprintf(counted["madeLine"], job.Report.Pages, job.Report.Databases, job.Report.Rows, job.Report.Blocks))
+		lines = append(lines, countwords.Sprintf(counted["madeLine"], job.Report.Pages, job.Report.Databases, job.Report.Rows, job.Report.Blocks))
 	}
-	scanned, expected := notionMigrationPlannedCounts(summary, details.Expected)
-	lines = append(lines, fmt.Sprintf(text["scanLine"], scanned.Pages, scanned.Databases, scanned.Rows))
-	if expected != scanned {
-		lines = append(lines, fmt.Sprintf(counted["planLine"], expected.Pages, expected.Databases, expected.Rows))
+	if origin.RunAgain && details.Corrected > 0 { // notion_import_corrections.go
+		lines = append(lines, countwords.Sprintf(counted["mendedLine"], details.Corrected))
 	}
-	// Why what moved differs from what the plan brings, as Leafen's import
-	// window says it beside the same counts (runReport.moved).
-	fewer, more := notionMigrationMovedDiffers(real, expected)
-	if fewer {
-		lines = append(lines, counted["fewerNote"])
-	}
-	if more {
-		lines = append(lines, counted["moreNote"])
+	if !details.BeyondScan {
+		lines = append(lines, notionMigrationReportPlannedLines(text, counted, summary, details)...)
 	}
 	switch left := job.Report.FilesOmitted; {
 	case origin.Tool != "":
 		if job.Report.FilesCopied > 0 {
-			lines = append(lines, fmt.Sprintf(text["filesLineTool"], job.Report.FilesCopied))
+			lines = append(lines, countwords.Sprintf(text["filesLineTool"], job.Report.FilesCopied))
 		}
 	default:
 		// What stays in Notion is the files the list under what didn't move
@@ -183,15 +180,36 @@ func notionMigrationReportCountLines(
 			left = notionMigrationReportFilesLeft(details)
 		}
 		if job.Report.FilesCopied > 0 || left > 0 {
-			lines = append(lines, fmt.Sprintf(text["filesLine"], job.Report.FilesCopied, left))
+			lines = append(lines, countwords.Sprintf(text["filesLine"], job.Report.FilesCopied, left))
 		}
 	}
 	if details.Views > 0 {
 		inRows := min(real.ViewsInRows, details.Views)
-		lines = append(lines, fmt.Sprintf(counted["viewsLine"], details.Views, details.Views-inRows, inRows))
+		lines = append(lines, countwords.Sprintf(counted["viewsLine"], details.Views, details.Views-inRows, inRows))
 	}
 	if details.LinkedViews > 0 {
-		lines = append(lines, fmt.Sprintf(counted["linkedLine"], details.LinkedViews, min(real.LinkedInRows, details.LinkedViews)))
+		lines = append(lines, countwords.Sprintf(counted["linkedLine"], details.LinkedViews, min(real.LinkedInRows, details.LinkedViews)))
+	}
+	return lines
+}
+
+// notionMigrationReportPlannedLines are the scan's count, what the plan brings
+// of it, and why what moved differs from that, as Leafen's import window says
+// it beside the same counts (runReport.moved).
+func notionMigrationReportPlannedLines(
+	text, counted map[string]string, summary notionMigrationSummary, details notionMigrationReportDetails,
+) []string {
+	scanned, expected := notionMigrationPlannedCounts(summary, details.Expected)
+	lines := []string{countwords.Sprintf(text["scanLine"], scanned.Pages, scanned.Databases, scanned.Rows)}
+	if expected != scanned {
+		lines = append(lines, countwords.Sprintf(counted["planLine"], expected.Pages, expected.Databases, expected.Rows))
+	}
+	fewer, more := notionMigrationMovedDiffers(details.Counts, expected)
+	if fewer {
+		lines = append(lines, counted["fewerNote"])
+	}
+	if more {
+		lines = append(lines, counted["moreNote"])
 	}
 	return lines
 }
@@ -219,9 +237,9 @@ func notionMigrationPlannedCounts(summary notionMigrationSummary, planned *notio
 // (runReport.moved), with what the plan brings when they differ from it
 // (2026-12-09: the window said the plan's 75 pages and 35 databases as moved
 // where the run made 69 and 32, and the agent's status said 69 and 81).
-func notionMigrationMovedOf(real notionMigrationRunCounts, planned *notionMigrationPlanCounts) notionMigrationMovedCounts {
+func notionMigrationMovedOf(real notionMigrationRunCounts, planned *notionMigrationPlanCounts, beyondScan bool) notionMigrationMovedCounts {
 	moved := notionMigrationMovedCounts{Pages: real.Pages, Databases: real.Databases, Rows: real.Rows, Blocks: real.Blocks}
-	if planned != nil {
+	if planned != nil && !beyondScan {
 		if fewer, more := notionMigrationMovedDiffers(real, *planned); fewer || more {
 			kept := *planned
 			moved.Planned = &kept

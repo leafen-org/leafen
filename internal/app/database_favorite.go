@@ -165,14 +165,9 @@ func bootstrapDatabaseFavorites(app core.App, principalID string, pageIDs map[st
 	for _, row := range shown {
 		containers = append(containers, row.ContainerID)
 	}
-	names := databaseNamesAsRead(app, principalID, containers)
-	// One of several sources by its own name (inline_database_own_name.go).
-	several, err := inlineDatabaseNamesOfSeveral(app, readerCloser(app, principalID), containers)
+	names, err := inlineDatabaseRowNames(app, principalID, containers)
 	if err != nil {
 		return nil, err
-	}
-	for containerID, name := range several {
-		names[containerID] = name
 	}
 	// A linked view by its own name and icon, none while it has none, as the
 	// sidebar lists it under its page (sidebar_inline_linked_views.go).

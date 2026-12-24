@@ -55,6 +55,11 @@ type pageHistoryGraphCapture struct {
 	// which a batch's write tells only by the parent's order: finish reads
 	// them whole.
 	reordered map[string]struct{}
+	// placed gathers the blocks the change gives new stored places, given by
+	// a writer that notes them as it makes the change: finish then reads only
+	// the blocks around those and the changed ones (placeWritten). nil, it
+	// reads the parents' orders.
+	placed *structuralPlacesNoted
 	// reachesPastPage tells a change naming or taking away a block that
 	// holds a database or another page's synced copies, as the page stood
 	// before it (content_graph_changed_blocks.go).
@@ -62,12 +67,15 @@ type pageHistoryGraphCapture struct {
 }
 
 func beginPageHistoryGraphCapture(
-	doc *crdt.Doc, operations []graphOperation,
+	doc *crdt.Doc, operations []graphOperation, placed ...*structuralPlacesNoted,
 ) (*pageHistoryGraphCapture, error) {
 	metadata := newStructuralMetadataView(doc)
 	capture := &pageHistoryGraphCapture{
 		parents: map[string]struct{}{}, changedIDs: map[string]struct{}{}, deletedIDs: map[string]struct{}{},
 		movedIDs: map[string]struct{}{}, placedIn: map[string]struct{}{},
+	}
+	if len(placed) > 0 {
+		capture.placed = placed[0]
 	}
 	place := func(parentID string) {
 		capture.parents[parentID] = struct{}{}
@@ -144,6 +152,12 @@ type pageHistoryOpenBlockSpan struct {
 	Updated  int64  `db:"updated_at"`
 }
 
+// finish is what the change left different in the page's blocks from what its
+// history last kept of them, taken once the change is whole: what follows its
+// operations — an import giving a block back its own times, a suggestion
+// marking the block it made — is the change's too. Taken before those, the
+// blocks they wrote were found different by the next change under the same
+// parent, one read whole for each.
 func (capture *pageHistoryGraphCapture) finish(
 	app core.App, pageID string,
 ) ([]pageHistoryGraphDelta, error) {
@@ -164,6 +178,9 @@ func (capture *pageHistoryGraphCapture) finish(
 				current[neighbors.next.ID] = *neighbors.next
 				desiredAfter[neighbors.next.ID] = neighbors.before
 			}
+			continue
+		}
+		if capture.placed != nil {
 			continue
 		}
 		var blocks []pageHistoryProjectionBlock
@@ -199,6 +216,11 @@ func (capture *pageHistoryGraphCapture) finish(
 		if found {
 			current[next.ID] = next
 			desiredAfter[next.ID] = predecessor
+		}
+	}
+	if capture.placed != nil {
+		if err := capture.placeWritten(app, pageID, current, desiredAfter); err != nil {
+			return nil, err
 		}
 	}
 	if err := capture.followGoneBlocks(app, pageID, current, desiredAfter); err != nil {
@@ -335,57 +357,6 @@ func (capture *pageHistoryGraphCapture) emptiedParentNeighbors(
 // order index keeps by page, parent and place; without it a read of a few
 // blocks around a place went through all of the page's.
 const pageHistoryBlockOwnerSQL = `[[owner]]=(SELECT [[owner]] FROM {{leafen_pages}} WHERE [[id]]={:pageId})`
-
-// changedSuffix reads a parent's blocks the change touched when they are its
-// last ones — blocks added at its end, as each turn of a long import adds
-// them — with the block before them, so the blocks before those, whose places
-// stay, aren't read again (2026-10-15: every block of the parent read on each
-// turn, at 15,000 blocks a tenth of the import's time); suffix false
-// otherwise, and when none of them is there.
-func (capture *pageHistoryGraphCapture) changedSuffix(
-	app core.App, pageID, parentID string,
-) ([]pageHistoryProjectionBlock, string, bool, error) {
-	ids := make([]string, 0, len(capture.changedIDs))
-	for id := range capture.changedIDs {
-		ids = append(ids, id)
-	}
-	encoded, err := json.Marshal(ids)
-	if err != nil {
-		return nil, "", false, err
-	}
-	params := dbx.Params{"pageId": pageID, "parentId": parentID, "ids": string(encoded)}
-	blocks := []pageHistoryProjectionBlock{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[parent_id]],[[position]],[[type]],[[content]],[[created]],[[updated]]
-		FROM {{leafen_blocks}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			AND +[[page_id]]={:pageId} AND +[[parent_id]]={:parentId}
-		ORDER BY [[position]],[[id]]
-	`).Bind(params).All(&blocks); err != nil || len(blocks) == 0 {
-		return nil, "", false, err
-	}
-	params["position"], params["id"] = blocks[0].Position, blocks[0].ID
-	var later int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_blocks}} WHERE ` + pageHistoryBlockOwnerSQL + ` AND [[page_id]]={:pageId}
-			AND [[parent_id]]={:parentId} AND ([[position]],[[id]])>({:position},{:id})
-			AND [[id]] NOT IN (SELECT [[value]] FROM json_each({:ids}))
-	`).Bind(params).Row(&later); err != nil || later != 0 {
-		return nil, "", false, err
-	}
-	before := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_blocks}} WHERE ` + pageHistoryBlockOwnerSQL + ` AND [[page_id]]={:pageId}
-			AND [[parent_id]]={:parentId} AND [[id]] NOT IN (SELECT [[value]] FROM json_each({:ids}))
-		ORDER BY [[position]] DESC,[[id]] DESC LIMIT 1
-	`).Bind(params).Column(&before); err != nil {
-		return nil, "", false, err
-	}
-	if len(before) == 1 {
-		return blocks, before[0], true, nil
-	}
-	predecessor, err := pageHistoryPredecessorBeforeParent(app, pageID, parentID)
-	return blocks, predecessor, err == nil, err
-}
 
 func pageHistoryPredecessorBeforeParent(app core.App, pageID, parentID string) (string, error) {
 	var id string

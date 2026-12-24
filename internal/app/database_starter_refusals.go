@@ -16,6 +16,9 @@ import (
 
 const databaseStarterRefusalMessage = "Check the database template choices."
 
+// maxDatabaseStarterMadeWith is more than any new database is made with.
+const maxDatabaseStarterMadeWith = 64
+
 // databaseStarterRefused refuses a template's use for the reason given.
 func databaseStarterRefused(format string, args ...any) error {
 	return graphRefused(errorCodeDatabaseStarterInvalid, databaseStarterRefusalMessage, format, args...)
@@ -42,10 +45,14 @@ func databaseStarterInputRefusal(pageID string, input databaseStarterApplyInput)
 		return databaseStarterRefused("baseGraphRevision is the page's revision as it was read, 0 or more")
 	case len(input.Language) > 64:
 		return databaseStarterRefused("language is a language tag of at most 64 characters, such as ko or en")
-	case len(input.ReplaceBlockID) > maxGraphIdentifierLength:
-		return databaseStarterRefused("replaceBlockId is at most %d characters", maxGraphIdentifierLength)
+	case len(input.ReplaceBlockID) > maxGraphBlockIdentifierLength:
+		return databaseStarterRefused("replaceBlockId is at most %d characters", maxGraphBlockIdentifierLength)
 	case len(input.ReplaceDataSourceID) > maxGraphIdentifierLength:
 		return databaseStarterRefused("replaceDataSourceId is at most %d characters", maxGraphIdentifierLength)
+	case len(input.MadeWith) > maxDatabaseStarterMadeWith:
+		return databaseStarterRefused("madeWith names at most %d views, properties and rows", maxDatabaseStarterMadeWith)
+	case len(input.MadeWith) > 0 && input.ReplaceBlockID == "":
+		return databaseStarterRefused("madeWith goes with replaceBlockId: what the new database it names was made with")
 	case input.ReplaceDataSourceID != "" && input.ReplaceBlockID == "":
 		return databaseStarterRefused("replaceDataSourceId goes with replaceBlockId, the database block whose data source it is")
 	}

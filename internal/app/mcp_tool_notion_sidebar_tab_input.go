@@ -321,9 +321,9 @@ func (reader *mcpSidebarReader) newRowShortcut(shortcut *sidebarLayoutShortcutWi
 	viewID, _ := object["viewId"].(string)
 	if viewID == "" {
 		if _, err := queryRow(reader.app.DB().NewQuery(`
-			SELECT [[id]] FROM {{leafen_database_views}} WHERE [[data_source_id]] = {:source}
+			SELECT [[id]] FROM {{leafen_database_views}} WHERE [[page_id]] = {:page} AND [[data_source_id]] = {:source}
 			ORDER BY [[position]], [[id]] LIMIT 1
-		`).Bind(map[string]any{"source": location.ID}), &viewID); err != nil {
+		`).Bind(map[string]any{"page": location.PageID, "source": location.ID}), &viewID); err != nil {
 			return err
 		}
 	}

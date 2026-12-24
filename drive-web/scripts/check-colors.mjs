@@ -1,15 +1,15 @@
 // The drive's screens name colours by token only. A colour is written once,
 // in the palette blocks at the head of src/styles-palette.css (between
-// "palette:start" and "palette:end"): the original's set, which the screens
-// ship with and are measured in, and Leafen's own. Anywhere else a hex
-// colour, rgb()/hsl() or a named colour is refused, so changing a set never
-// touches a screen.
-// A line that carries data the API gives (not a colour a screen picks) says
-// so with "check-colors: data".
+// "palette:start" and "palette:end"): the drive's set, which the screens ship
+// with, and Leafen's own. Anywhere else a hex colour, rgb()/hsl() or a named
+// colour is refused, so changing a set never touches a screen. A line that
+// carries data the API gives (not a colour a screen picks) says so with
+// "check-colors: data".
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("../src/", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../src/", import.meta.url));
 const hex = /#[0-9a-fA-F]{3,8}\b/;
 const functions = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
 const named = /(?<![\w-])(?:white|black|red|green|blue|gray|grey|yellow|orange|purple|pink|silver|navy|teal|maroon)(?![\w-])/;

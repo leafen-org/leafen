@@ -2,6 +2,8 @@ package appengine
 
 import (
 	"errors"
+	"io/fs"
+	"os"
 	"strings"
 )
 
@@ -37,3 +39,9 @@ func FailureCode(err error) string {
 
 // DoesntLoad says a run failed for its module doesn't load here, as each run of it will.
 func DoesntLoad(err error) bool { return strings.HasPrefix(err.Error(), moduleUnloaded) }
+
+// ofFiles says an error came of a file or a folder, not of the module.
+func ofFiles(err error) bool {
+	path, link := (*fs.PathError)(nil), (*os.LinkError)(nil)
+	return errors.As(err, &path) || errors.As(err, &link)
+}

@@ -141,21 +141,8 @@ func loadAppInstall(app core.App, installID string) (storedAppInstall, error) {
 	return installs[0], nil
 }
 
-// appNeedsLeafen is the manifest's minLeafen when this server is older; a
-// prerelease of Leafen counts as its release, so a development build runs
-// the apps its release will.
-func appNeedsLeafen(manifest appManifest) string {
-	needed, neededOK := parseReleaseVersion(manifest.MinLeafen)
-	running, runningOK := parseReleaseVersion(leafenReleaseVersion)
-	if !neededOK || !runningOK {
-		return ""
-	}
-	needed.prerelease, running.prerelease = nil, nil
-	if compareReleaseVersions(running, needed) < 0 {
-		return manifest.MinLeafen
-	}
-	return ""
-}
+// appNeedsLeafen is the manifest's minLeafen when this server is older (leafenNeeded).
+func appNeedsLeafen(manifest appManifest) string { return leafenNeeded(manifest.MinLeafen) }
 
 // appVersionChange is what installing version next does to an installed
 // app at version installed, as its review and its catalog card say it:
@@ -186,6 +173,16 @@ func appVersionChange(installed, next string) string {
 // installAppPackage installs a package or updates the installed version to
 // it; an update that removes the app's data needs acceptRemovals.
 func installAppPackage(app core.App, packageHash, acceptHash, actorID string, acceptRemovals bool) (storedAppInstall, error) {
+	return installAppPackageOver(app, packageHash, acceptHash, actorID, acceptRemovals, "")
+}
+
+// errAppInstalledSince is a version that would come by itself over another than it was held against.
+var errAppInstalledSince = errors.New("another version was installed meanwhile")
+
+// installAppPackageOver is installAppPackage where the version installed is
+// still the package over, "" for any: what comes by itself
+// (app_platform_self_update.go) was held against that one.
+func installAppPackageOver(app core.App, packageHash, acceptHash, actorID string, acceptRemovals bool, over string) (storedAppInstall, error) {
 	var result storedAppInstall
 	err := app.RunInTransaction(func(tx core.App) error {
 		stored, manifest, err := loadAppPackage(tx, packageHash)
@@ -218,6 +215,9 @@ func installAppPackage(app core.App, packageHash, acceptHash, actorID string, ac
 		if taken > 0 {
 			return errAppSlugTaken
 		}
+		if over != "" && (len(existing) == 0 || existing[0].PackageHash != over) {
+			return errAppInstalledSince
+		}
 		action := "install"
 		if len(existing) == 0 {
 			result = storedAppInstall{
@@ -249,10 +249,14 @@ func installAppPackage(app core.App, packageHash, acceptHash, actorID string, ac
 					accepted = packageHash
 				}
 			}
+			updates, err := appUpdatesAfterInstall(tx, result, manifest.Version)
+			if err != nil {
+				return err
+			}
 			result.Slug, result.PackageHash, result.PermissionsHash, result.UpdatedAt = manifest.Slug, packageHash, permissions, now
 			changes := dbx.Params{
 				"slug": manifest.Slug, "package_hash": packageHash, "permissions_hash": permissions, "updated_by": actorID, "updated_at": now,
-				"data_removals_accepted": accepted,
+				"data_removals_accepted": accepted, "updates": updates,
 			}
 			// Another version ends a revocation — the route has refused one that
 			// is revoked itself — but the app stays stopped until the
@@ -283,6 +287,9 @@ func setAppInstallStatus(app core.App, installID, status, actorID string) (store
 // appSinceRevokedPausedReason is why an app is stopped that a trusted catalog
 // revoked before, its version now not revoked.
 const appSinceRevokedPausedReason = "revoked"
+
+// appBudgetPausedReason is why the server stopped an app it refused too often (app_platform_budget.go).
+const appBudgetPausedReason = "budget"
 
 // appInstallStatusRefusal is what setting an app's status refuses, read
 // before it is set: a status that isn't one, an app that isn't installed, a
@@ -321,6 +328,7 @@ func setAppInstallStatusWith(
 		if err != nil {
 			return err
 		}
+		was := install.Status
 		install.Status, install.UpdatedAt = status, time.Now().UnixMilli()
 		changes := dbx.Params{"status": status, "updated_by": actorID, "updated_at": install.UpdatedAt}
 		if status == "active" {
@@ -334,8 +342,11 @@ func setAppInstallStatusWith(
 			return err
 		}
 		if also != nil {
-			return also(tx, install)
+			if err := also(tx, install); err != nil {
+				return err
+			}
 		}
+		notePluginState(tx, install, was, actorID)
 		return nil
 	})
 	if err == nil && status == "emergency" {
@@ -439,6 +450,8 @@ func recordAppAudit(app core.App, install storedAppInstall, action, actorID stri
 	if err != nil {
 		return err
 	}
+	// Before its own record: what the last one says is how the plugin stood.
+	notePluginChange(app, install, action, actorID, detail)
 	_, err = app.DB().Insert(appAuditEventsTable, dbx.Params{
 		"install_id": install.ID, "app_id": install.AppID, "action": action, "actor_id": actorID,
 		"detail_json": string(encoded), "created": time.Now().UnixMilli(),

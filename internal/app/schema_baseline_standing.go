@@ -145,6 +145,12 @@ var schemaBaselineRetired = map[string]schemaBaselineRetirement{
 	// 1016: the documents' index, made again over the embeds that hold a
 	// document too (workspace_document_holders_schema.go).
 	workspaceDocumentsRetiredIndex: {nativeWorkspaceDocumentHoldersVersion, nativeWorkspaceDocumentHoldersName},
+	// 1029: a new block's backlinks, read only where it may have any
+	// (page_backlinks_new_blocks_schema.go).
+	newBlockBacklinksTrigger: {nativePageBacklinksNewBlocksVersion, nativePageBacklinksNewBlocksName},
+	// 1037: an account's one mail with a link, several since
+	// (auth_mails_apart_schema.go).
+	authMailOfAccountIndex: {nativeAuthMailsApartVersion, nativeAuthMailsApartName},
 }
 
 var earlierWikiListingRetired = schemaBaselineRetirement{832, "native_retire_earlier_wiki_listing"}

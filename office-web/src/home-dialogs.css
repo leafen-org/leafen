@@ -1,17 +1,21 @@
-/* A home's small windows (Home.tsx, HomeSettings.tsx), after styles.css: on the pale ground as the original's, their buttons
-   squarer, 85 wide in 500. */
+/* A home's small windows (Home.tsx, HomeSettings.tsx), after styles.css: on the pale ground, their buttons squarer, 85 wide
+   in 500. */
+/* A home's notice: its words 14/20 inside 16 and 24, the box 336 wide at least and 616 at most, its action 16/20 at
+   the far end, 4 either side of its word and 2 after what is said. */
+.home > .toast { min-width: min(336px, 100vw - 48px); max-width: min(616px, 100vw - 48px); gap: 2px; padding: 16px 24px; font-size: 14px; line-height: 20px; }
+.home > .toast button { flex: none; margin-inline-start: auto; padding: 0 4px; font-size: 16px; line-height: 20px; }
 .home .dialog { background: var(--home-strip); }
 .home .dialog input:not([type="checkbox"]) { background: var(--home); }
 .home .dialog-buttons .pill { min-width: 85px; justify-content: center; border-radius: 4px; font-weight: 500; }
 .home .dialog-buttons .pill:not(.primary) { border-color: var(--rule); background: var(--home); color: var(--accent); }
 .dialog > .dialog-said { margin: -6px 0 0; color: var(--muted); font-size: 16px; }
-/* Rename, as the original's: 391 wide on its dialogs' ground, the name in a box 29 high, the buttons 16 apart. */
+/* Rename: 391 wide on the dialogs' ground, the name in a box 29 high, the buttons 16 apart. */
 .home .dialog.rename { width: min(391px, calc(100% - 32px)); padding-block-end: 21px; background: var(--dialog-ground); }
 .home .dialog.rename h2 { margin-block-start: -2px; }
 .home .dialog.rename .dialog-said { margin-block-start: -1px; }
 .home .dialog.rename input { height: 29px; margin-block-start: 7px; }
 .home .dialog.rename .dialog-buttons { gap: 16px; margin-block-start: 8px; }
-/* Whether a file goes to the trash, as the original's: 648 wide, its title of 22, its words of 16 a line apart, the buttons 16 apart. */
+/* Whether a file goes to the trash: 648 wide, its title of 22, its words of 16 a line apart, the buttons 16 apart. */
 .home .dialog.trash { width: min(648px, calc(100% - 32px)); gap: 0; padding: 22px 24px 20px; background: var(--dialog-ground); outline: none; }
 .home .dialog.trash h2 { line-height: 27px; }
 .home .dialog.trash p { margin: 14px 0 0; color: var(--muted); font-size: 16px; line-height: 22.4px; }
@@ -19,8 +23,8 @@
 .home .dialog.trash a { color: var(--accent); text-decoration: none; }
 .home .dialog.trash .dialog-buttons { gap: 16px; margin-block-start: 25px; }
 .home .dialog.trash .pill { height: 36px; padding: 0 24px; }
-/* As the original's: its parts 24 apart, each a title of 16 over lines 28 apart — a box's of 16, the box 18 at 25 and its words at 53,
-   the others of 14 —, a switch 24 in from the end, its line 28 high under a title; a line's "Learn more" right under it. */
+/* The settings' window: its parts 24 apart, each a title of 16 over lines 28 apart — a box's of 16, the box 18 at 25 and its words at
+   53, the others of 14 —, a switch 24 in from the end, its line 28 high under a title; a line's "Learn more" right under it. */
 .dialog.settings { width: min(720px, calc(100% - 32px)); gap: 24px; }
 .dialog.settings section { display: grid; gap: 8px; justify-items: start; }
 .dialog.settings :is(section > a, p) { font-size: 14px; line-height: 20px; }
@@ -32,7 +36,44 @@
 .dialog.settings .check-line { gap: 10px; }
 .dialog.settings .settings-line { align-items: flex-start; justify-self: stretch; }
 .dialog.settings h2 { line-height: 26px; }
-.dialog.settings .check-line > input { width: 18px; height: 18px; margin: 0 0 0 1px; accent-color: var(--accent); }
+.dialog.settings .check-line > input { width: 18px; height: 18px; margin-block: 0; margin-inline: 1px 0; --mark-on: var(--kind-tick); }
 .dialog.settings p { margin: 0; }
+/* A window of a kind's home: what is turned on in it is in the kind's colour, a Hangul home's in a document's. */
+.dialog.in-kind { --kind-on: var(--docs-on); --kind-rail: var(--docs-rail); --kind-tick: var(--docs-tick); }
+.dialog.in-kind[data-kind="spreadsheets"] { --kind-on: var(--sheets-on); --kind-rail: var(--sheets-rail); --kind-tick: var(--sheets-tick); }
+.dialog.in-kind[data-kind="presentation"] { --kind-on: var(--slides-on); --kind-rail: var(--slides-rail); --kind-tick: var(--slides-tick); --mark-tick: var(--paper-ink); }
+.dialog.in-kind input.switch:not(:checked) { background: var(--rail-off); }
+.dialog.in-kind input.switch:checked { background: var(--kind-rail); }
+.dialog.in-kind input.switch:checked::before { background: var(--kind-on); }
+/* The window a template is put in the organization's gallery by: its lines at the window's sides, 24 in,
+   what is pressed in it cornered by 4 and in the kind's colour, the category a line to choose from under all of it. */
+.dialog.template-window { width: min(517px, calc(100% - 32px)); box-sizing: border-box; gap: 0; background: var(--window); }
+.template-window h2 { line-height: 28px; }
+.template-window p { margin: 24px 0 0; color: var(--muted); font-size: 14px; line-height: 18px; }
+.template-window p + p { margin-block-start: 8px; }
+.template-window p a { color: var(--accent); }
+.template-window .submit-file { min-width: 0; margin-block-start: 24px; }
+.template-window .pill { justify-content: center; min-width: 74px; height: 36px; padding: 0 16px; border-color: var(--rule); border-radius: 4px; font-size: 14px; font-weight: 500; }
+.home .template-window .pill:not(.primary) { background: var(--panel); color: var(--kind-on); }
+.home .template-window .pill:not(.primary):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--kind-on) 10%, var(--panel)); }
+.template-window .pill.primary { border-color: transparent; }
+.template-window .pill.primary:disabled { background: var(--bg); color: color-mix(in srgb, var(--text) 62%, transparent); }
+.template-window .submit-file > button.pill { min-width: 176px; }
+.template-window .submit-file > .chosen-file { justify-content: flex-start; color: var(--text); }
+.template-window .submit-copy { display: flex; align-items: center; gap: 16px; min-height: 24px; margin-block-start: 26px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.template-window .submit-copy > input.switch { margin: 0; }
+.template-window .submit-title { display: grid; gap: 4px; margin-block-start: 19px; color: var(--muted); font-size: 11px; line-height: 14px; }
+.template-window .submit-title:focus-within { color: var(--kind-on); }
+.home .template-window .submit-title > input { width: 100%; height: 26px; padding: 0; border: 0; border-block-end: 1px solid var(--rule); border-radius: 0;
+  background: none; font-size: 15px; outline: none; }
+.home .template-window .submit-title > input:focus { height: 27px; margin-block-end: -1px; border-block-end: 2px solid var(--kind-on); }
+.template-window .submit-category { width: 100%; margin-block-start: 36px; }
+.template-window .submit-category > select { width: 100%; height: 34px; padding-block: 0; padding-inline: 0 24px; border: 0; border-block-end: 1px solid var(--rule); border-radius: 0;
+  background: none; color: var(--text); font-size: 15px; }
+.template-window .submit-category > select:has(> option[value=""]:checked) { color: var(--muted); }
+.template-window .submit-category > svg { inset-inline-end: 4px; }
+.template-window .submit-title + .submit-category { margin-block-start: 41px; }
+.template-window .dialog-buttons { gap: 8px; margin-block-start: 32px; }
+.home .template-window .dialog-buttons .pill { min-width: 74px; padding: 0 22px; }
 .settings-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .dialog.settings h3 { margin: 0 0 2px; font-size: 16px; font-weight: 500; line-height: 20px; }

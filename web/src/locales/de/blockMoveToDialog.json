@@ -2,20 +2,20 @@
   "title": "Block verschieben nach",
   "search": {
     "label": "Verschiebeziele suchen",
-    "placeholder": "Seite verschieben nach…"
+    "placeholder": "Seite verschieben nach …"
   },
   "dialog": {
     "closeLabel": "Verschiebedialog schließen"
   },
   "results": {
-    "empty": "Keine Ergebnisse",
-    "suggested": "Vorgeschlagen",
+    "empty": "Keine Treffer",
+    "suggested": "Vorschläge",
     "pages": "Seiten",
     "teamspaces": "Teamspaces",
     "cannotEdit": "Du kannst diese Seite nicht bearbeiten"
   },
   "toast": {
-    "locked": "Seite gesperrt",
+    "locked": "Seite ist gesperrt",
     "moveFailed": "Block konnte nicht verschoben werden"
   }
 }

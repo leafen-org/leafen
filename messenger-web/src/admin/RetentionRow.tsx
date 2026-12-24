@@ -1,8 +1,7 @@
-// Slack's "데이터 보존" line: for public channels, private channels and
-// direct messages each, messages never deleted (keeping what they said
-// before they were changed or deleted, or not), or deleted after so many
-// days or years, and who may set a conversation's own. A shorter keeping
-// asks first.
+// The "데이터 보존" line: for public channels, private channels and direct
+// messages each, messages never deleted (keeping what they said before they
+// were changed or deleted, or not), or deleted after so many days or years, and
+// who may set a conversation's own. A shorter keeping asks first.
 import type { Words } from "../words";
 import { Choices, SettingRow } from "./SettingRow";
 
@@ -83,9 +82,8 @@ export function RetentionRow(o: {
   );
 }
 
-/** Slack's "파일 내역" and "캔버스 및 리스트 내역" lines: all kept, kept so
- * many days only, all kept with the deleted ones, or so many days with the
- * deleted ones; a shorter keeping asks first. */
+/** The "파일 내역" and "캔버스 및 리스트 내역" lines: all kept, kept so many days only, all kept
+ * with the deleted ones, or so many days with the deleted ones; a shorter keeping asks first. */
 export function HistoryRow(o: {
   t: Words;
   kind: "files" | "canvases";

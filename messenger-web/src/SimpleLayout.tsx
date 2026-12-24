@@ -1,13 +1,15 @@
-// The simplified layout's own parts, as Slack's: its top bar — back and
-// forward, the places opened lately, the search along it, the reader's menu,
-// what can be made new, help, and turning it off —, the workspace's page with
-// its tabs a row each, and over anything else the way to where the reader
-// is, each step of it a way back. What each of them shows is the same
-// screen's as ever, one at a time (oneAtATime.ts, simple.css).
+// The simplified layout's own parts: its top bar — back and forward, the places
+// opened lately, the search along it, the reader's menu, what can be made new,
+// help, and turning it off —, the workspace's page with its tabs a row each,
+// and over anything else the way to where the reader is, each step of it a way
+// back. What each of them shows is the same screen's as ever, one at a time
+// (oneAtATime.ts, simple.css).
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { Fragment, useState, type ReactNode } from "react";
 
 import "./simple.css";
 
+import { MarkOf } from "./channelMark";
 import { Over } from "./Confirm";
 import type { FrameProps } from "./Frame";
 import type { HuddlePlaces } from "./huddle/HuddlesTop";
@@ -44,12 +46,12 @@ export function SimpleTop({ t, language, search, me, sidebar }: {
 }
 
 // What each of the pages in a conversation's place is called.
-const PAGES: Record<NonNullable<FrameProps["pageRow"]>, Word> = { directory: "directories", saved: "saved", compose: "newMessage", outbox: "draftsSent", threads: "threads", huddles: "huddles", unreads: "unreads" };
+const PAGES: Record<NonNullable<FrameProps["pageRow"]>, Word> = { directory: "directories", saved: "saved", compose: "newMessage", outbox: "draftsSent", threads: "threads", huddles: "huddles", unreads: "unreads", sessions: "agentSessions" };
 
 /** What fills the screen inside a tab, as the way to it calls it; nothing for one of a tab's own pages. */
 export function placeWords(t: Words, o: Pick<FrameProps, "page" | "pageRow" | "current">, name: string): ReactNode {
   if (o.page) return o.pageRow && t(PAGES[o.pageRow]);
-  return o.current?.kind === "channel" ? <><I.Hash size={13} /> {name}</> : name;
+  return o.current?.kind === "channel" ? <><MarkOf id={o.current.id} size={13} /> {name}</> : name;
 }
 
 export type SimpleTab = { tab: RailTab; label: string; icon: ReactNode; on: boolean; count?: number; run?: () => void };
@@ -104,7 +106,6 @@ export function SimpleWelcome({ t, onClose }: { t: Words; onClose: () => void })
   const [step, setStep] = useState(0);
   const tools = useMyPref("simple_tools");
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  const [zoom, zoomEnd = ""] = t("simpleZoomAbout", { keys: "\u0000" }).split("\u0000");
   return (
     <Over onClose={onClose}>
       <div className="m-modal m-simple-welcome" role="dialog" aria-label={t(step === 0 ? "simpleWelcome" : step === 1 ? "simpleZoom" : "simpleTools")} onClick={(event) => event.stopPropagation()}>
@@ -114,7 +115,7 @@ export function SimpleWelcome({ t, onClose }: { t: Words; onClose: () => void })
           <IconButton label={t("close")} onClick={onClose}><I.Close size={18} /></IconButton>
         </div>
         {step === 0 && <p>{t("simpleWelcomeAbout")}</p>}
-        {step === 1 && <p>{zoom}<kbd>{mac ? "⌘" : "Ctrl"}</kbd> + <kbd>+</kbd>{zoomEnd}</p>}
+        {step === 1 && <p>{sentencePlaces({ keys: <><kbd>{mac ? "⌘" : "Ctrl"}</kbd> + <kbd>+</kbd></> }, (at) => t("simpleZoomAbout", at))}</p>}
         {step === 2 && (
           <div className="m-simple-tools" role="radiogroup" aria-label={t("simpleTools")}>
             {([["", "simpleToolsFolded", "simpleToolsFoldedAbout"], ["hover", "simpleToolsHover", "simpleToolsHoverAbout"]] as const).map(([value, word, about]) => (

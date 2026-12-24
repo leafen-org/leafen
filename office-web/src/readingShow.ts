@@ -1,13 +1,13 @@
-// A deck's slideshow for one who only reads it, as the original's viewer
-// plays one: a slide at a time over the whole screen, drawn by what draws the
-// deck read (the light view's pptx-renderer), with no editor to wait for —
-// from the first slide, or the one in view. The arrows, Space, Enter, Page
-// Down and a press go on; the arrows back, Page Up and Backspace go back; Home
-// and End to the first and the last; Escape, or leaving full screen, ends it
-// where the deck was. A slide hidden in the file (skipped, as the original
-// says) is passed over.
+// A deck's slideshow for one who only reads it: a slide at a time over the
+// whole screen, drawn by what draws the deck read (the light view's
+// pptx-renderer), with no editor to wait for — from the first slide, or the one
+// in view. The arrows, Space, Enter, Page Down and a press go on; the arrows
+// back, Page Up and Backspace go back; Home and End to the first and the last;
+// Escape, or leaving full screen, ends it where the deck was. A slide hidden in
+// the file (skipped) is passed over.
 import { slidesShown } from "./deckSlides";
-import { vendor } from "./read";
+import { aheadKey, backKey } from "@leafen/shared-web/readingSides";
+import { asTheFileReads, vendor } from "./read";
 import "./reading-show.css";
 
 export type Viewer = { goToSlide: (index: number) => Promise<void>; slideCount: number; currentSlideIndex: number; presentation?: { width: number; height: number } };
@@ -20,6 +20,7 @@ export type Opened = { viewer: Viewer; shown: number[] };
 export async function openSlides(base: string, bytes: Uint8Array, stage: HTMLElement, wanted: () => boolean): Promise<Opened | null> {
   const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = (await import(/* @vite-ignore */ vendor(base, "pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js"))) as Renderer;
   if (!wanted()) return null;
+  asTheFileReads(stage);
   const shown = await slidesShown(bytes);
   const viewer = await PptxViewer.open(bytes, stage, { zipLimits: RECOMMENDED_ZIP_LIMITS, renderMode: "slide", fitMode: "contain", pdfjs: false });
   if (!wanted()) return null;
@@ -39,9 +40,11 @@ export function slideShown(): number {
   return Number(nearest?.dataset.slideIndex ?? 0);
 }
 
-/** The keys that go on and back, as the original's slideshow takes them. */
-export const onward = new Set(["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"]);
-export const backward = new Set(["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"]);
+/** The keys that go on and back; of the two sideways the one ahead as the screen reads goes on, in Arabic the left. */
+const onward = new Set(["ArrowDown", "PageDown", " ", "Enter", "n", "N"]);
+const backward = new Set(["ArrowUp", "PageUp", "Backspace", "p", "P"]);
+export const goesOn = (key: string): boolean => key === aheadKey() || onward.has(key);
+export const goesBack = (key: string): boolean => key === backKey() || backward.has(key);
 
 /** Plays the deck in `bytes` from slide `from`; begun in the press itself, as full screen asks. */
 export function playDeck(base: string, bytes: Uint8Array, from: number): void {
@@ -71,8 +74,8 @@ export function playDeck(base: string, bytes: Uint8Array, from: number): void {
   show.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "Escape") end();
-    else if (onward.has(event.key)) go(at + 1);
-    else if (backward.has(event.key)) go(at - 1);
+    else if (goesOn(event.key)) go(at + 1);
+    else if (goesBack(event.key)) go(at - 1);
     else if (event.key === "Home") go(0);
     else if (event.key === "End") go(Number.MAX_SAFE_INTEGER);
     else return;

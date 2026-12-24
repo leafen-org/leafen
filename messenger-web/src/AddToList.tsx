@@ -1,7 +1,7 @@
-// A message added to a list, as Slack's message menu does (구성 › 리스트에
-// 추가…): a list picked by its title and added, the message's words made a
-// new item's name, and the item opened to fill in its other fields; or a new
-// list made of it — its name, the message and who reported it — and opened.
+// A message added to a list from its menu (구성 › 리스트에 추가…): a list
+// picked by its title and added, the message's words made a new item's name,
+// and the item opened to fill in its other fields; or a new list made of it —
+// its name, the message and who reported it — and opened.
 import { useState } from "react";
 
 import { callMethod } from "./api";
@@ -11,15 +11,13 @@ import type { ShownMessage } from "./Message";
 import { plainText } from "./mrkdwn";
 import type { Words } from "./words";
 
-type Schema = { list?: { list_metadata?: { schema?: { id: string; key?: string; is_primary_column?: boolean }[] } } };
-
 export function AddToList(props: { t: Words; message: ShownMessage; channel: string; me: string; names: Record<string, string>; onClose: () => void }) {
   const { t } = props;
   const [chosen, setChosen] = useState("");
   const words = () => plainText(props.message.text, props.names).trim();
   const named = () => [{ type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: words() }] }] }];
   async function columns(list: string) {
-    const info = (await callMethod("slackLists.info", { list_id: list })) as Schema & { ok: boolean; error?: string };
+    const info = await callMethod("slackLists.info", { list_id: list });
     if (!info.ok) return void broadcast({ type: "refused", why: info.error ?? "" });
     return info.list?.list_metadata?.schema ?? [];
   }
@@ -35,7 +33,7 @@ export function AddToList(props: { t: Words; message: ShownMessage; channel: str
     if (!answer.ok) return broadcast({ type: "refused", why: answer.error });
     broadcast({ type: "open_list", file: list, item: (answer.item as { id: string }).id });
   }
-  // Slack's: an untitled list of the message, its name, the message itself and its reporter (who is told of it).
+  // An untitled list of the message, its name, the message itself and its reporter (who is told of it).
   async function makeNew() {
     props.onClose();
     const made = await callMethod("slackLists.create", {

@@ -6,7 +6,9 @@ import { reacted } from "./events";
 import { broadcast } from "./liveBus";
 import type { Conversation, Person, ShownMessage } from "./Frame";
 import type { MessageActions } from "./Message";
+import { picturesHere } from "./sendFiles";
 import type { useTodos } from "./useTodos";
+import { waitingArgs } from "./waitingFiles";
 
 /** Changes a message where it shows; null takes it away. */
 export type Change = (ts: string, how: (message: ShownMessage) => ShownMessage | null) => void;
@@ -24,8 +26,8 @@ export function messageActions(scope: {
   // The reader's to-dos, what a reminder set says, and the to-dos' page.
   todos: ReturnType<typeof useTodos>;
   onReminded: (due: Date) => void;
-  // Says that a message was made a to-do, or its to-do done.
-  onTodo: (done: boolean) => void;
+  // Says that a message was made a to-do — one saved moved there —, its to-do done or taken away, or that it was saved.
+  onTodo: (what: "added" | "moved" | "done" | "cleared" | "saved") => void;
   // Says what was done to a screen reader, which the screen shows by itself.
   told: (what: "pinnedAloud" | "unpinnedAloud" | "unreadAloud") => void;
   openTodos: () => void;
@@ -33,10 +35,12 @@ export function messageActions(scope: {
   forward: (message: ShownMessage) => void;
   // Whether the reader left a draft in a thread of the open conversation.
   threadDraftAt: (ts: string) => boolean;
+  // Those the reader scheduled in one.
+  threadScheduledAt: MessageActions["threadScheduledAt"];
   // Says why something done to a message didn't go; copies a message's link.
   failed: (why: string) => void;
-  // A conversation left unread after a time, until it is opened again; what undoes it.
-  unreadFrom: (channel: string, after: string) => () => void;
+  // A conversation left unread after a time, until it is opened again; what undoes it, null where nobody else wrote since.
+  unreadFrom: (channel: string, after: string) => (() => void) | null;
   copyLink: (channel: string, ts: string) => void;
   // What is done with a message that wasn't sent, by the ID it has here.
   left: { again: (client: string) => void; drop: (client: string) => void };
@@ -49,6 +53,13 @@ export function messageActions(scope: {
     if (answer.ok || answer.error === already) return;
     putBack();
     scope.failed(answer.error ?? "network");
+  };
+  // Kept for later or no more, as the server is told.
+  const star = (where: string, ts: string, save: boolean) => {
+    change(ts, (old) => ({ ...old, saved: save }));
+    return settle(callMethod(save ? "stars.add" : "stars.remove", { channel: where, timestamp: ts }), save ? "already_starred" : "not_starred", () =>
+      change(ts, (old) => ({ ...old, saved: !save })),
+    ).then(() => scope.loadSaved());
   };
   return {
     me: me?.id ?? "",
@@ -65,7 +76,8 @@ export function messageActions(scope: {
     onThread: scope.openThread,
     onForward: scope.forward,
     threadDraftAt: scope.threadDraftAt,
-    onEdit: async (ts, text, blocks) => {
+    threadScheduledAt: scope.threadScheduledAt,
+    onEdit: async (ts, text, blocks, changed) => {
       const open = scope.open();
       if (!open) return "channel_not_found";
       // The edit box holds the message's rich text, which takes its place
@@ -73,9 +85,13 @@ export function messageActions(scope: {
       const kept: { message?: ShownMessage } = {};
       change(ts, (old) => {
         kept.message = old;
-        return { ...old, text, blocks: blocks ? JSON.parse(blocks) : undefined, edited: true };
+        const files = changed ? { files: changed.files.flatMap(({ id }) => [...(old.files ?? []), ...changed.shown].find((file) => file.id === id) ?? []) } : {};
+        return { ...old, text, blocks: blocks ? JSON.parse(blocks) : undefined, ...files, edited: true };
       });
-      const answer = await callMethod("chat.update", { channel: open.id, ts, text, blocks: blocks ?? "[]" });
+      const said: Record<string, string> = { channel: open.id, ts, text, blocks: blocks ?? "[]" };
+      if (changed) said.files = waitingArgs(changed.files).files ?? "[]";
+      for (const file of changed?.shown ?? []) if (file.mimetype.startsWith("image/") && file.url.startsWith("blob:")) picturesHere.set(file.id, file.url);
+      const answer = await callMethod("chat.update", said);
       if (answer.ok) return null;
       const before = kept.message;
       if (before) change(ts, () => before);
@@ -111,10 +127,15 @@ export function messageActions(scope: {
       void callMethod("chat.deleteAttachment", { channel: open.id, ts, attachment: String(id), ...(block ? { block: block === "link" ? "link" : "true" } : {}) })
         .then((answer) => !answer.ok && scope.failed(answer.error));
     },
+    onRemoveCard: (ts, url) => {
+      const open = scope.open();
+      if (open) void callMethod("chat.deleteAttachment", { channel: open.id, ts, link: url }).then((answer) => !answer.ok && scope.failed(answer.error));
+    },
     onPress: async (ts, value) => {
       const open = scope.open();
       if (!open) return;
-      // A request to invite someone, told an administrator by Slackbot: approved or denied as on the admin pages.
+      // A request to invite someone, told an administrator by the messenger's bot: approved or denied as on the
+      // admin pages.
       if (value.startsWith("invite_request|")) {
         const [, id, what] = value.split("|");
         const answer = await callMethod(`admin.inviteRequests.${what === "approve" ? "approve" : "deny"}`, { invite_request_id: id });
@@ -149,25 +170,37 @@ export function messageActions(scope: {
       if (!open) return;
       const todo = scope.todos.at(open.id, ts);
       if (due === null) {
-        if (todo) void scope.todos.complete(todo.id).then((went) => went && scope.onTodo(true));
+        if (todo) void scope.todos.complete(todo.id).then((went) => went && scope.onTodo("done"));
         return;
       }
+      // One kept for later is a to-do from then on: it stands in one place.
+      const was: { saved?: boolean } = {};
+      change(ts, (old) => ((was.saved = old.saved), old));
       void scope.todos.add({ channel: open.id, ts }, due).then((made) => {
-        if (!made.ok) scope.failed(made.why);
-        else if (due) scope.onReminded(due);
-        else scope.onTodo(false);
+        if (!made.ok) return scope.failed(made.why);
+        if (was.saved) void star(open.id, ts, false);
+        if (due) scope.onReminded(due);
+        else scope.onTodo(was.saved ? "moved" : "added");
       });
+    },
+    onClearTodo: (ts) => {
+      const open = scope.open();
+      const todo = open && scope.todos.at(open.id, ts);
+      if (todo) void scope.todos.remove(todo.id).then((went) => went && scope.onTodo("cleared"));
     },
     onOpenTodos: scope.openTodos,
     // Unread from this message on: the read cursor put just before it.
     onMarkUnread: (ts) => {
       const open = scope.open();
       if (!open) return;
-      scope.told("unreadAloud");
       const [seconds, micros = "0"] = ts.split(".");
       const before = BigInt(seconds) * 1_000_000n + BigInt(micros.padEnd(6, "0")) - 1n;
       const at = `${before / 1_000_000n}.${String(before % 1_000_000n).padStart(6, "0")}`;
-      void settle(callMethod("conversations.mark", { channel: open.id, ts: at }), "", scope.unreadFrom(open.id, at));
+      // One's own words are never unread: with nobody else's after it, nothing waits.
+      const undo = scope.unreadFrom(open.id, at);
+      if (!undo) return;
+      scope.told("unreadAloud");
+      void settle(callMethod("conversations.mark", { channel: open.id, ts: at }), "", undo);
     },
     onCopyLink: (ts) => {
       const where = scope.savedChannel(ts) ?? scope.open()?.id;
@@ -176,10 +209,11 @@ export function messageActions(scope: {
     onSave: (ts, save) => {
       const where = scope.savedChannel(ts) ?? scope.open()?.id;
       if (!where) return;
-      change(ts, (old) => ({ ...old, saved: save }));
-      void settle(callMethod(save ? "stars.add" : "stars.remove", { channel: where, timestamp: ts }), save ? "already_starred" : "not_starred", () =>
-        change(ts, (old) => ({ ...old, saved: !save })),
-      ).then(() => scope.loadSaved());
+      // A to-do put back among what is kept for later is one no more.
+      const todo = save ? scope.todos.at(where, ts) : undefined;
+      if (todo) void scope.todos.remove(todo.id);
+      void star(where, ts, save);
+      if (save) scope.onTodo("saved");
     },
   };
 }

@@ -8,22 +8,32 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// fileShares puts on a file's object where it shows, as Slack's files.info
+// fileShares is where a file shows, as Slack's files.info
 // has it ("shares": public channels apart from the rest, each conversation
 // with the moments the file was shared there and its name): the messages it
-// is on and the tabs it is, of the conversations the caller may read — those
-// they are in, and their organization's public channels. What a file's
-// details (ⓘ) list as its references.
-// It answers the conversations by kind, as Slack's file has them, and the
+// is on and the tabs it is, of the conversations the caller reads. What a
+// file's details (ⓘ) list as its references.
+// It answers the conversations by kind, as the Web API's file has them, and the
 // first message the file is on there (its link), "" for none.
-func (w *web) fileShares(ctx context.Context, me caller, file store.File, object map[string]any) (fileWhere, error) {
+func (w *web) fileShares(ctx context.Context, me caller, file store.File) (fileWhere, error) {
 	where := fileWhere{channels: []string{}, groups: []string{}, ims: []string{}}
 	places, err := me.data.FilePlaces(ctx, file.PK, file.ID)
 	if err != nil {
 		return where, err
 	}
-	public, private := map[string][]map[string]any{}, map[string][]map[string]any{}
+	conversations := []int64{}
 	for _, place := range places {
+		conversations = append(conversations, place.Conversation)
+	}
+	reads, err := me.data.ReadableIDs(ctx, me.user.PK, conversations)
+	if err != nil {
+		return where, err
+	}
+	public, private := map[string][]fileShareWire{}, map[string][]fileShareWire{}
+	for _, place := range places {
+		if reads[place.Conversation] == "" {
+			continue
+		}
 		channel, err := me.data.ChannelByPK(ctx, me.user.PK, place.Conversation)
 		if errors.Is(err, store.ErrNotFound) {
 			continue
@@ -31,13 +41,9 @@ func (w *web) fileShares(ctx context.Context, me caller, file store.File, object
 		if err != nil {
 			return where, err
 		}
-		open := channel.Kind == "public" && channel.Org == me.workspace.Org
-		if !channel.IsMember && !open {
-			continue
-		}
-		said := map[string]any{"channel_name": channel.Name}
+		said := fileShareWire{ChannelName: channel.Name}
 		if place.TS != 0 {
-			said["ts"] = store.TS(place.TS)
+			said.TS = store.TS(place.TS)
 			if where.first == "" {
 				where.first = messageLink(channel.ID, place.TS)
 			}
@@ -54,22 +60,16 @@ func (w *web) fileShares(ctx context.Context, me caller, file store.File, object
 		}
 		into[channel.ID] = append(into[channel.ID], said)
 	}
-	shares := map[string]any{}
-	if len(public) > 0 {
-		shares["public"] = public
-	}
-	if len(private) > 0 {
-		shares["private"] = private
-	}
-	if len(shares) > 0 {
-		object["shares"] = shares
+	if len(public)+len(private) > 0 {
+		where.shares = &fileSharesWire{Public: public, Private: private}
 	}
 	return where, nil
 }
 
-// fileWhere is where a file shows to one person, by the kind of
-// conversation, and the link of the first message it is on there.
+// fileWhere is where a file shows to one person: its shares, nil for none,
+// the conversations by their kind, and the link of the first message it is on there.
 type fileWhere struct {
+	shares                *fileSharesWire
 	channels, groups, ims []string
 	first                 string
 }

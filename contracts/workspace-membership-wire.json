@@ -393,6 +393,7 @@
         { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean" },
         { "goName": "TrashedAt", "jsonName": "trashedAt", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "RestoreClosed", "jsonName": "restoreClosed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "HoldsNothing", "jsonName": "holdsNothing", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ArchivedAt", "jsonName": "archivedAt", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "ArchivedBy", "jsonName": "archivedBy", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LockedBy", "jsonName": "lockedBy", "goType": "string", "tsType": "string", "optional": true },

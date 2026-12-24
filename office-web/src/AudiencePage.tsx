@@ -1,8 +1,8 @@
-// Where a presentation's audience asks, as the original's Q&A page at the
-// address on the slides: the presentation and who presents it, a box to ask
-// in — by one's name or without it, where one is signed in —, and the
-// questions asked, the most liked first, each to like or dislike.
-// /office/qa/<code>. A session taking anyone's questions needs no sign-in.
+// Where a presentation's audience asks, the page at the address on the slides:
+// the presentation and who presents it, a box to ask in — by one's name or
+// without it, where one is signed in —, and the questions asked, the most liked
+// first, each to like or dislike. /office/qa/<code>. A session taking anyone's
+// questions needs no sign-in.
 import { useCallback, useEffect, useState } from "react";
 import { signInAddress } from "@leafen/shared-web/commonSignIn";
 import { giveWordsBack } from "@leafen/shared-web/wordsBack";
@@ -92,7 +92,7 @@ export function AudiencePage({ code, signedIn }: { code: string; signedIn: boole
       <ol className="qa-questions">
         {session.questions.map((one) => (
           <li key={one.id} className={one.presented ? "shown" : ""}>
-            <p>{one.text}</p>
+            <p data-own-words>{one.text}</p>
             <div className="qa-meta">
               <small>{one.askedBy || t("qa.anonymous")}{one.mine ? ` · ${t("qa.yours")}` : ""}</small>
               <button type="button" className="round small" aria-pressed={one.myVote === 1} disabled={!open} aria-label={t("qa.like")} title={t("qa.like")} onClick={() => voteOn(one, 1)}>▲</button>

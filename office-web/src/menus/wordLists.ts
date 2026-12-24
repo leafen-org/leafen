@@ -1,7 +1,7 @@
 // Format › Bullets & numbering's List options and Checklist menu of a Word
-// file, as Google Docs' (word.ts): the mark of the level the caret's list
-// item is at, numbering restarted or continued from the list before, another
-// bullet, a number's prefix and suffix; and the checklist's two kinds.
+// file (word.ts): the mark of the level the caret's list item is at, numbering
+// restarted or continued from the list before, another bullet, a number's
+// prefix and suffix; and the checklist's two kinds.
 import { aside, perFrame, together, type Call } from "../engineCalls";
 import { toggleChecklist } from "./checklist";
 import { quietly, type Do, type Doing, type DrawnTile, type Here, type Line } from "./types";
@@ -88,7 +88,7 @@ const moreBullets: Do = (doing) => doing.ask({
   then: ({ char }) => char.trim() && marked("bullet", [...char.trim()][0])(doing),
 });
 
-/** Format › Bullets & numbering › List options, greyed outside a list as the original's. */
+/** Format › Bullets & numbering › List options, greyed outside a list. */
 export const listOptionsLine: Line = {
   label: "format.listOptions",
   off: (here) => !listed(here),

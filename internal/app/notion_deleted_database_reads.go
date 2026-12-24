@@ -282,11 +282,22 @@ func dropDeletedDatabasePublicID(app core.App, workspaceID, blockID string) erro
 }
 
 // databaseSourceDeletedSQL holds for a data source the trash of deleted
-// databases holds, which stays small: its databases leave it within 30 days.
+// databases holds.
 func databaseSourceDeletedSQL(dataSourceExpression string) string {
+	return deletedDatabaseHoldingSQL(dataSourceExpression, "")
+}
+
+// deletedDatabaseHoldingSQL holds for a data source that a deleted database
+// the condition also is true of ([[deleted_source_holder]]) keeps in the
+// trash. A deleted database and its sources are on one page, by whose index
+// it is found: every item read asks this of its source, and asked of each
+// deleted database of the server, whose sources are a list in it, a list of
+// 1,000 items read each list 1,000 times.
+func deletedDatabaseHoldingSQL(dataSourceExpression, also string) string {
 	return `EXISTS (
-		SELECT 1 FROM {{leafen_deleted_databases}} AS [[deleted_source_holder]],
-			json_each([[deleted_source_holder]].[[data_source_ids]]) AS [[deleted_source_member]]
-		WHERE [[deleted_source_member]].[[value]] = ` + dataSourceExpression + `
+		SELECT 1 FROM {{leafen_data_sources}} AS [[deleted_source]]
+		CROSS JOIN {{leafen_deleted_databases}} AS [[deleted_source_holder]] ON [[deleted_source_holder]].[[page_id]] = [[deleted_source]].[[page_id]]
+		CROSS JOIN json_each([[deleted_source_holder]].[[data_source_ids]]) AS [[deleted_source_member]]
+		WHERE [[deleted_source]].[[id]] = ` + dataSourceExpression + ` AND [[deleted_source_member]].[[value]] = [[deleted_source]].[[id]]` + also + `
 	)`
 }

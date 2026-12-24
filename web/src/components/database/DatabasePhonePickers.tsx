@@ -243,8 +243,8 @@ function PhoneFilterOptionRows({ property, value, onChange, onClear }: FilterOpt
       </PhoneSheetGroup>
       {!status && query.trim() && shown.length === 0 ? <PhoneSheetNoResults>{labels.noSearchResults}</PhoneSheetNoResults> : <PhoneSheetGroup>
         <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)}>
-          {status ? statusGroupColumns(property.config).map((group) => {
-            const key = statusGroupLabelKey(group.name);
+          {status ? statusGroupColumns(property.config).map((group, _at, groups) => {
+            const key = statusGroupLabelKey(groups, group);
             const inGroup = statusOptions.filter((option) => statusGroupForOption(property.config, option)?.id === group.id && matches(option.name) && !folded.has(option.id));
             return (
               <Fragment key={group.id}>

@@ -114,13 +114,13 @@ func visitedSearchDatabases(app core.App, closer func() searchMentionCloser, pag
 // fillWorkspaceSearchDatabaseSources names the sources of a found database
 // that holds several, as its reader reads their names.
 func fillWorkspaceSearchDatabaseSources(app core.App, closer func() searchMentionCloser, database *workspaceSearchDatabaseResult) error {
-	_, sources, err := pagePathContainer(app, database.ContainerID)
+	_, sources, _, err := pagePathContainer(app, closer, database.ContainerID)
 	if err != nil || len(sources) < 2 {
 		return err
 	}
 	for _, source := range sources {
 		row := workspaceSearchDatabaseSource{
-			DataSourceID: source.ID, Title: source.name(closer).Title, Linked: source.Linked,
+			DataSourceID: source.ID, Title: containerNameSaidNow(app, database.ContainerID, source.name(closer)), Linked: source.Linked,
 		}
 		// One it shows from another database lists no row of its own (searchHitRows), and opens at no view of it.
 		if !source.Linked {
@@ -137,10 +137,13 @@ func fillWorkspaceSearchDatabaseSources(app core.App, closer func() searchMentio
 
 // searchSeveralSourceWords are the words of the sources' names a database of
 // several sources is found by, each source's row being found by its own name;
-// none for a database of one source, which its name finds.
+// none for a database of one source, which its name finds. A source it shows
+// from another database finds that database alone, never this one, to whoever
+// reads both too: whoever searches may not know of it, and a word that found
+// this one would tell them.
 func searchSeveralSourceWords(app core.App, containerID string) (string, error) {
-	_, sources, err := pagePathContainer(app, containerID)
-	if err != nil || len(sources) < 2 {
+	_, sources, several, err := pagePathContainer(app, namedForEveryone, containerID)
+	if err != nil || !several {
 		return "", err
 	}
 	words := ""
@@ -151,10 +154,11 @@ func searchSeveralSourceWords(app core.App, containerID string) (string, error) 
 }
 
 // searchUntitledDatabaseWords are the words an untitled full-page database
-// is found by: its sources' names, as the one rule names it by them
+// is found by: its own sources' names, as the one rule names it by them
 // (databaseNameFrom), an untitled full-page database of two sources found
 // by either's name; none for one with a title or of one source, which its
-// title names.
+// title names, nor any of a source it shows from another database
+// (searchSeveralSourceWords).
 func searchUntitledDatabaseWords(app core.App, page *core.Record, title string) string {
 	if strings.TrimSpace(title) != "" {
 		return ""
@@ -165,13 +169,18 @@ func searchUntitledDatabaseWords(app core.App, page *core.Record, title string) 
 		Bind(dbx.Params{"id": page.Id}).Row(&containerID) != nil || containerID == "" {
 		return ""
 	}
-	names, err := databaseContainerNames(app, []string{containerID})
+	names, err := databaseContainerNamesFor(app, namedForEveryone, []string{containerID})
 	// dropped read: search words only; unread, the database's sources' names aren't added
 	if err != nil {
 		return ""
 	}
+	// One of its own beside those it shows from others is its name.
+	name := names[containerID]
+	if len(name.Sources) == 0 {
+		return searchWordsOf(spellingSpans(name.Spans, name.Title), name.Title)
+	}
 	words := []string{}
-	for _, source := range names[containerID].Sources {
+	for _, source := range name.Sources {
 		words = append(words, searchWordsOf(source.Spans, source.Title))
 	}
 	return strings.Join(words, " ")

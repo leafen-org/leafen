@@ -54,14 +54,14 @@
 .m-auto-tools {
   width: 72px;
   white-space: nowrap;
-  text-align: right;
+  text-align: end;
 }
 tr:not(:hover, :focus-within) > .m-auto-tools > button {
   opacity: 0;
 }
 .m-auto-info {
   display: inline-flex;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   color: var(--m-text-dim);
   vertical-align: -2px;
 }
@@ -78,10 +78,9 @@ tr:not(:hover, :focus-within) > .m-auto-tools > button {
   padding: 10px 0;
   border-bottom: 1px solid var(--m-line);
 }
-/* The prefixes the name so far begins, as Slack's: a list over what is under
-   the field, 2 below it and from its left edge, 22 wider than the field, its
-   rows 28 high 24 in, 12 above and below them; what catches a press beside
-   it is just before it. The field itself is 44 high there, as Slack's. */
+/* The prefixes the name so far begins: a list over what is under the field, 2 below it and from its
+   left edge, 22 wider than the field, its rows 28 high 24 in, 12 above and below them; what catches
+   a press beside it is just before it. The field itself is 44 high there. */
 .m-channel-dialog .m-name-field {
   position: relative;
   box-sizing: border-box;

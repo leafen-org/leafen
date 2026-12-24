@@ -1,5 +1,5 @@
 import { i18next } from "@/i18n";
-import type { FilterOperator, RelativeDateFilterUnit } from "@/lib/types";
+import type { FilterOperator, RelativeDateFilterUnit, RelativeDateFilterValue } from "@/lib/types";
 import { FIXED_RELATIVE_DATE_FILTER_VALUES, type RelativeFilterDay } from "@/shared/database/queryRelativeDate.mjs";
 
 // Filter labels and the rollup function sets filters read, apart from the
@@ -8,10 +8,10 @@ import { FIXED_RELATIVE_DATE_FILTER_VALUES, type RelativeFilterDay } from "@/sha
 export function filterOperatorLabels(): Record<FilterOperator, string> {
   const tr = (key: string) => i18next.t(`databaseView:operators.${key}`);
   // A fixed relative operator ("past_month") reads as the relative date it
-  // names, the way a date filter's pill words it ("지난 월", "Past month").
+  // names, the way a date filter's pill words it ("지난 달", "Past month").
   const fixed = (operator: keyof typeof FIXED_RELATIVE_DATE_FILTER_VALUES) => {
     const value = FIXED_RELATIVE_DATE_FILTER_VALUES[operator];
-    return dateFilterLabels().pillRelative(i18next.t(`databaseView:relativeDateDirections.${value.direction}`), 1, value.unit);
+    return dateFilterLabels().pillRelative(value);
   };
   return {
     equals: tr("equals"),
@@ -135,8 +135,7 @@ export function dateFilterLabels() {
     pillRange: (start: string, end: string) => tr("pill.range", { start, end }),
     pillRangeStart: (date: string) => tr("pill.rangeStart", { date }),
     pillRangeEnd: (date: string) => tr("pill.rangeEnd", { date }),
-    pillRelative: (direction: string, count: number, unit: RelativeDateFilterUnit) => count > 1
-      ? tr("pill.relativeMany", { direction, count, unit: tr(`pillUnitsMany.${unit}`) })
-      : tr("pill.relativeOne", { direction, unit: tr(`pillUnitsOne.${unit}`) }),
+    pillRelative: (value: RelativeDateFilterValue) => value.direction !== "this" && value.count > 1
+      ? tr(`pill.${value.direction}Many.${value.unit}`, { count: value.count }) : tr(`pill.${value.direction}One.${value.unit}`),
   };
 }

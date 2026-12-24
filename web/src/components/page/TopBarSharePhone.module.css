@@ -168,6 +168,17 @@
   line-height: 26px;
 }
 
+/* The name of a part of the sheet, as its headings: the people's 20px in with the rows, the link's in the foot. */
+.partTitle {
+  margin-block: 0 4px;
+  padding-inline: calc(20px + var(--phone-safe-start, 0px)) calc(20px + var(--phone-safe-end, 0px));
+  font-size: 15px;
+  line-height: 26px;
+}
+.foot .partTitle {
+  padding-inline: var(--phone-safe-start, 0px) var(--phone-safe-end, 0px);
+}
+
 /* The general access row, 64px: a 40px tile of tint, 6px round, its icon
    grey; the choice 14px and an 18px grey "›" after it. */
 .general {
@@ -231,6 +242,7 @@
   align-items: center;
   gap: 6px;
   height: 32px;
+  margin-top: 16px;
   padding-block: 0; padding-inline: calc(8px + var(--phone-safe-start, 0px)) calc(8px + var(--phone-safe-end, 0px));
   border: 0;
   border-radius: 6px;
@@ -247,13 +259,13 @@
   color: var(--icon-secondary);
 }
 
-/* "링크 복사": 48px across, 12px round, blue, 16px/500, 12px under "고급". */
+/* "링크 복사": 48px across, 12px round, blue, 16px/500, 12px under who the link opens it to. */
 .copy {
   height: 48px;
   margin-top: 12px;
   border: 0;
   border-radius: 12px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font: inherit;
   font-size: 16px;

@@ -15,8 +15,8 @@
     "user": "사용자",
     "workspace": "워크스페이스",
     "page": "페이지",
-    "copy": "ID({{id}}) 복사하기",
-    "hide": "개발자 바 숨기기"
+    "copy": "ID 복사 ({{id}})",
+    "hide": "개발자 표시줄 숨기기"
   },
   "closeSidebar": "사이드바 닫기"
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/tryapps"
 )
 
 // A refused restore left the empty databases and folders PocketBase's start
@@ -58,6 +59,7 @@ var restoreStartedEntries = map[string]bool{
 	"tmp": true, ".diagnostics": true, ".app-endpoint-bodies": true, "web_push": true, notionImportSecretDirectory: true,
 	appScreenshotsFolder: true, appPagePacksFolder: true,
 	workspaceImportDirectory: true, workspaceExportDirectory: true, instanceProductExportDirectory: true,
+	tryapps.MarkName: true,
 }
 
 // restoreEntriesStaying names what of a data folder stays where it is as a

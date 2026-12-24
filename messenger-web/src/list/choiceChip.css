@@ -1,0 +1,44 @@
+/* A select field's choice as it is shown in a cell, a group's head and its window. */
+.m-pick-chip {
+  display: inline-block;
+  overflow: hidden;
+  max-inline-size: 100%;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--m-choice-gray);
+  color: var(--m-text-bright);
+  font-size: 15px;
+  line-height: 22.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-pick-chip[data-color="red"] {
+  background: var(--m-choice-red);
+}
+.m-pick-chip[data-color="orange"] {
+  background: var(--m-choice-orange);
+}
+.m-pick-chip[data-color="yellow"] {
+  background: var(--m-choice-yellow);
+}
+.m-pick-chip[data-color="green"] {
+  background: var(--m-choice-green);
+}
+.m-pick-chip[data-color="cyan"] {
+  background: var(--m-choice-cyan);
+}
+.m-pick-chip[data-color="blue"] {
+  background: var(--m-choice-blue);
+}
+.m-pick-chip[data-color="indigo"] {
+  background: var(--m-choice-indigo);
+}
+.m-pick-chip[data-color="purple"] {
+  background: var(--m-choice-purple);
+}
+.m-pick-chip[data-color="pink"] {
+  background: var(--m-choice-pink);
+}
+.m-pick-chip[data-color="brown"] {
+  background: var(--m-choice-brown);
+}

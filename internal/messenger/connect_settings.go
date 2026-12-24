@@ -8,12 +8,12 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// What a workspace lets go to other organizations (관리 › 권한, Slack
-// Connect's rows): canvases and lists of shared channels — made, shared and
-// seen there — files uploaded or shared into them, direct messages with
-// organizations not yet connected, and members found by email. Each is
-// asked where it would cross: of the caller's workspace on its own server,
-// and of the channel's on the host.
+// What a workspace lets go to other organizations (관리 › 권한, the rows for
+// other organizations): canvases and lists of shared channels — made, shared
+// and seen there — files uploaded or shared into them, direct messages with
+// organizations not yet connected, and members found by email. Each is asked
+// where it would cross: of the caller's workspace on its own server, and of the
+// channel's on the host.
 
 // connectKind is what a method on a shared channel's tabs or canvases
 // carries across: "canvases", "lists", or "" for tabs alone.
@@ -78,7 +78,7 @@ func (w *web) refuseAcross(ctx context.Context, me caller, workspace, kind strin
 
 // mayMakeGroupPrivate refuses making a group direct message with people of
 // other organizations a private channel where the caller's workspace keeps
-// it one (Slack's "Change to a private Slack Connect channel").
+// it one (changing it to a private channel shared with them).
 func (w *web) mayMakeGroupPrivate(ctx context.Context, me caller) error {
 	set, err := settingsOf(ctx, me.data, me.workspace.ID)
 	if err != nil {

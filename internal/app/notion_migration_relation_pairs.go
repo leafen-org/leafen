@@ -82,13 +82,19 @@ func (linker *notionImportLinker) relationValue(rowValues map[string]graphRowVal
 // its two-way relations follows, and on a first run that of the rows a
 // column holds for another property (shared), each two-way column keeping
 // the rows whose column the run puts the row in for another
-// (notion_migration_shared_pairs.go).
+// (notion_migration_shared_pairs.go). The row keeps its place among its
+// database's rows and the row it is under: its relations written alone took
+// every sub-item out from under its parent, on each run again.
 func (linker *notionImportLinker) writeRow(
 	batch *structuralMutationBatch, pageID, rowSource string, operations []graphOperation,
 	externalRows map[string]graphEntityReference, shared map[string][]string,
 ) error {
 	owner := linker.payload.AuthorityOwnerID
 	if err := linker.keepSharedHolders(operations, rowSource, externalRows); err != nil {
+		return err
+	}
+	operations, err := keepGraphRowPlaces(linker.app, owner, operations)
+	if err != nil {
 		return err
 	}
 	if err := applyNotionGraphOperationsWith(
@@ -98,7 +104,6 @@ func (linker *notionImportLinker) writeRow(
 		return err
 	}
 	var links []databaseRelationPairPayload
-	var err error
 	if linker.payload.MigrationRerunSince > 0 {
 		links, err = linker.relationPairLinks(operations)
 	} else {

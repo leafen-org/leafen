@@ -21,12 +21,15 @@ import { displayDate, displayDateTime } from "@/lib/displayDate";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { developerMcpTokenHref, pushRoute } from "@/lib/router";
 import { rememberMcpTokenKey } from "@/lib/mcpTokens";
+import { NeedsWorkspace } from "./NeedsWorkspace";
 import { WorkspaceManualKeys } from "./WorkspaceManualKeys";
 import { useRowNotice } from "@/lib/useNoticeFor";
 import { agentEntryNames, agentServerLatinName } from "@/lib/agentEntryNames";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { QuickAddressNote } from "../remoteAccess/QuickAddressNote";
 import { useKeyRefusalWords } from "./KeyRefusalNotice";
+import { listed } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 // How few places left before the connection limit is said.
 const CAPACITY_NOTICE_LEFT = 4;
@@ -62,7 +65,8 @@ export function WorkspaceAIConnections({
   onNavigate,
 }: {
   session: Session;
-  workspace: Workspace;
+  /** Null for someone in no workspace: their agents work in the messenger, the drive and the apps. */
+  workspace: Workspace | null;
   /** Goes to a page outside the settings window, closing it. */
   onNavigate?: (path: string) => void;
 }) {
@@ -173,8 +177,8 @@ export function WorkspaceAIConnections({
   // Each workspace by its name, as the server reads them for the
   // connection (2026-10-16: workspaces besides this one showed their ids).
   const placeNames = (connection: MCPConnectionListItem, held: (place: MCPConnectionListWorkspace) => boolean = () => true) =>
-    (connection.workspaces ?? []).filter(held)
-      .map((place) => place.name || (place.id === workspace.id ? workspace.name : place.id)).join(", ");
+    listed((connection.workspaces ?? []).filter(held)
+      .map((place) => place.name || (place.id === workspace?.id ? workspace.name : place.id)));
   const workspaceNames = (connection: MCPConnectionListItem) => placeNames(connection);
   const blockedNames = (connection: MCPConnectionListItem) => placeNames(connection, (place) => Boolean(place.blocked));
   // A row's action that failed (disconnect, taking back the migration rights)
@@ -219,13 +223,13 @@ export function WorkspaceAIConnections({
           {connected.map((connection) => (
             <div className={styles.securityRow} key={connection.id}>
               <div className={styles.securityInstruction}>
-                <strong>{connection.clientName || connection.clientId}</strong>
+                <strong {...ownWords()}>{connection.clientName || connection.clientId}</strong>
                 <span>
                   {/* Its kind before where it works: an agent connection does what its person may in all
                       their workspaces, an MCP token is kept to its one workspace and what its page
                       chooses (internal/app/connection_kind_ways.go). */}
-                  {connection.kind ? <><span data-connection-kind={connection.kind}>{t(`agents.connectionKind.${connection.kind}`)}</span> · </> : null}
-                  {workspaceNames(connection)}
+                  {connection.kind ? <><span data-connection-kind={connection.kind}>{t(`agents.connectionKind.${connection.kind}`)}</span>{workspaceNames(connection) ? " · " : null}</> : null}
+                  <span {...ownWords()}>{workspaceNames(connection)}</span>
                 </span>
                 <span data-connection-key-scope>
                   {/* A person's connection does what they may; an outside app's grant says
@@ -249,6 +253,8 @@ export function WorkspaceAIConnections({
                       : connection.expiresAt ? t("keyExpiresShown", { date: displayDate(connection.expiresAt) }) : t("keyNoExpiry")}
                   </span>
                 </span>
+                {/* A token or an app's grant whose workspace they are no longer in, or that was deleted. */}
+                {connection.kind !== "agent" && !connection.workspaceIds.length ? <span className={styles.errorText} data-connection-lost>{t("agents.workspaceLost")}</span> : null}
                 {connection.reconnect ? (
                   <span className={styles.errorText} data-connection-reconnect>{t("agents.reconnectNeeded")}</span>
                 ) : null}
@@ -331,13 +337,13 @@ export function WorkspaceAIConnections({
         <ConnectionServicesDialog session={session} connectionId={servicesFor.id} name={servicesFor.name} onClose={() => setServicesFor(null)} />
       ) : null}
 
-      <AgentConnect session={session} workspaceId={workspace.id} onCodeMade={awaitConnection} guest={workspace.guest === true}
+      <AgentConnect session={session} workspaceId={workspace?.id ?? null} onCodeMade={awaitConnection} guest={workspace?.guest === true}
         connectedNow={idsWhenCodeMade ? connected.filter((connection) => !idsWhenCodeMade.has(connection.id))
           .map((connection) => connection.clientName || connection.clientId) : []} />
       {connectedList}
       {/* The installed apps working as them, beside the agents that do. */}
       <PersonAppConnections session={session} apps={connections.apps} busy={connections.busyActions} revoke={connections.revokeConnection} />
-      <WorkspaceUserKeyPolicy session={session} organizationId={workspace.organizationId} />
+      {workspace ? <WorkspaceUserKeyPolicy session={session} organizationId={workspace.organizationId} /> : null}
 
       <details className={styles.securityDetails} data-agent-advanced>
         <summary>{t("agents.advanced")}</summary>
@@ -361,10 +367,10 @@ export function WorkspaceAIConnections({
             </button>
           </div>
           <code className={styles.securityCode}>{mcpServerUrl || t("mcpUrlUnavailable")}</code>
-          <div className={styles.securityInstruction}>
+          {workspace ? <div className={styles.securityInstruction}>
             {/* The workspace a hand-set client names; which connections the list above shows is not this box's to say. */}
-            <span>{workspace.name} · <code>workspace_id: {workspace.id}</code></span>
-          </div>
+            <span><span {...ownWords()}>{workspace.name}</span> · <code>workspace_id: {workspace.id}</code></span>
+          </div> : null}
         </div>
 
         {mcpServerUrl ? (
@@ -391,9 +397,11 @@ export function WorkspaceAIConnections({
           </div>
         ) : null}
 
-        <WorkspaceManualKeys session={session} connections={connections} workspaceId={workspace.id} capacityFull={capacityFull} copy={copyMCPText}
+        {/* A key made by hand is an MCP token, kept to one workspace: it takes one. */}
+        {workspace ? <WorkspaceManualKeys session={session} connections={connections} workspaceId={workspace.id} capacityFull={capacityFull} copy={copyMCPText}
           onOpenPage={openConnectionPage}
           onChooseApps={appPlatform ? (id) => setAppsFor({ id, name: t("connectionApps.newKeyName") }) : undefined} />
+          : <NeedsWorkspace session={session} what="mcpToken" onNavigate={onNavigate} />}
       </details>
     </section>
   );

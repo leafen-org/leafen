@@ -9,21 +9,19 @@ import (
 	"leafen.org/leafen/internal/pdfpages"
 )
 
-// A workbook's pages for someone who may see it and not take it are its
-// sheets, as the original shows such a person a workbook: a tab for each,
-// in its order, the one it opened at chosen, and each sheet's table drawn
-// with its row and column heads (seen_office.go draws nothing; the editor
-// that gives the pages does). The editor gives, beside the PDF, each sheet's
-// name and how many of the PDF's pages, one after another, hold it
-// ("sheets":[{"name":…,"pages":…,"active":true}], seen_given.go); a hidden sheet isn't
-// among them. A sheet its pages stop short of — past the most rows, columns
-// or pages the editor draws — says how many rows and columns it has
-// ("cut":{"rows":…,"columns":…}), which the preview says under its tab. As
-// the original's preview shows every sheet of a workbook, a workbook may give
-// as many sheets as its pages can hold; where its pages stop short of its
-// sheets the cut says how many it has ("cut":{"sheets":…}), which the preview
-// says over them. The pages' answer then carries the sheets with the page
-// each starts at.
+// A workbook's pages for someone who may see it and not take it are its sheets:
+// a tab for each, in its order, the one it opened at chosen, and each sheet's
+// table drawn with its row and column heads (seen_office.go draws nothing; the
+// editor that gives the pages does). The editor gives, beside the PDF, each
+// sheet's name and how many of the PDF's pages, one after another, hold it
+// ("sheets":[{"name":…,"pages":…,"active":true}], seen_given.go); a hidden
+// sheet isn't among them. A sheet its pages stop short of — past the most rows,
+// columns or pages the editor draws — says how many rows and columns it has
+// ("cut":{"rows":…,"columns":…}), which the preview says under its tab. So that
+// the preview shows every sheet, a workbook may give as many sheets as its
+// pages can hold; where its pages stop short of its sheets the cut says how
+// many it has ("cut":{"sheets":…}), which the preview says over them. The
+// pages' answer then carries the sheets with the page each starts at.
 
 // A sheet of the pages is the preview contract's GivenSheet (pageSheetWire),
 // kept with them as it is given, and its heads and cut are the answer's.

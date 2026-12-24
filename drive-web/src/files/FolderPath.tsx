@@ -1,8 +1,9 @@
-// Where the folder being shown is, as the original's: its own name, pressed
-// for its menu, after the folders it is in. Three steps at most: with more
-// above it, or no room for them, all but the one it is in go behind three
-// dots; with as little room as a phone's, every one of them does.
+// Where the folder being shown is: its own name, pressed for its menu, after
+// the folders it is in. Three steps at most: with more above it, or no room for
+// them, all but the one it is in go behind three dots; with as little room as a
+// phone's, every one of them does.
 import { useLayoutEffect, useRef, useState, type DragEvent, type ReactElement, type RefObject } from "react";
+import { startOf } from "@leafen/shared-web/readingSides";
 import { FOLDER, type DriveFile } from "../api";
 import { t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
@@ -36,8 +37,8 @@ function useRoom(path: RefObject<HTMLElement | null>): number {
 export const receivedTrail = (trail: DriveFile[], rootId: string): boolean =>
   trail.length > 0 && trail[0].parents?.[0] !== rootId && !trail[0].ownedByMe;
 
-export function FolderPath({ trail, inDrive, dropOn, onMenu, onShare }: {
-  trail: DriveFile[]; /** Its shared drive leads the trail. */ inDrive: boolean;
+export function FolderPath({ trail, inDrive, app = false, dropOn, onMenu, onShare }: {
+  trail: DriveFile[]; /** Its shared drive leads the trail. */ inDrive: boolean; /** An installed app's place leads it, under App files. */ app?: boolean;
   dropOn: (folder: DriveFile) => { onDragOver: (event: DragEvent) => void; onDrop: (event: DragEvent) => void };
   onMenu: (folder: DriveFile, x: number, y: number) => void; onShare: (folder: DriveFile) => void;
 }) {
@@ -46,11 +47,12 @@ export function FolderPath({ trail, inDrive, dropOn, onMenu, onShare }: {
   const room = useRoom(path);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const last = trail[trail.length - 1];
-  // A folder in the trash, put there while it was open too, is shown in it, as the original's.
+  // A folder in the trash, put there while it was open too, is shown in it.
   const binned = trail.findIndex((folder) => folder.trashed);
   const received = receivedTrail(trail, about.rootFolderId);
   const above = [
-    ...(binned >= 0 ? [{ key: "trash", name: t("nav.trash"), to: "/drive/trash", icon: <Icon name="trash" size={20} /> }] : inDrive ? [] : received
+    ...(binned >= 0 ? [{ key: "trash", name: t("nav.trash"), to: "/drive/trash", icon: <Icon name="trash" size={20} /> }] : inDrive ? []
+      : app ? [{ key: "apps", name: t("nav.appFiles"), to: "/drive/apps", icon: <Icon name="apps" size={20} /> }] : received
       ? [{ key: "shared", name: t("nav.sharedWithMe"), to: "/drive/shared-with-me", icon: <Icon name="people" size={20} /> }]
       : [{ key: "mine", name: t("nav.myDrive"), to: "/drive/my-drive", icon: <Icon name="drive" size={20} />, folder: { id: about.rootFolderId, name: t("nav.myDrive"), mimeType: FOLDER } }]),
     ...trail.slice(Math.max(binned, 0), -1).map((folder, index) => ({
@@ -67,7 +69,7 @@ export function FolderPath({ trail, inDrive, dropOn, onMenu, onShare }: {
           className="icon-button crumb-more" aria-label={t("path.show")} aria-haspopup="menu"
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
-            setMenu({ x: box.left, y: box.bottom });
+            setMenu({ x: startOf(box), y: box.bottom });
           }}
         >
           <Icon name="dots" size={20} />
@@ -98,7 +100,7 @@ export function FolderPath({ trail, inDrive, dropOn, onMenu, onShare }: {
   );
 }
 
-/** After a folder's name in the head, as the original's: that it is shared, or its access limited; pressed, its sharing. */
+/** After a folder's name in the head: that it is shared, or its access limited; pressed, its sharing. */
 function WhoseMark({ folder, onShare }: { folder: DriveFile; onShare: () => void }) {
   const limited = folder.inheritedPermissionsDisabled === true;
   if (!limited && (!folder.shared || folder.driveId)) return null;

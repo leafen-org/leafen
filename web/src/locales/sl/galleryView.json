@@ -1,5 +1,5 @@
 {
   "newInline": "Nova stran",
-  "newPageIn": "Nova stran v {{dbTitle}}",
+  "newPageIn": "Nova stran v zbirki {{dbTitle}}",
   "openRow": "Odpri {{title}}"
 }

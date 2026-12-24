@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-// conversations.history reads any part of a conversation as Slack's does:
+// conversations.history reads any part of a conversation as the Web API's does:
 // up to a message (latest, with inclusive taking it too) and back by the
 // cursor, on from a message (oldest alone reads the oldest after it first,
-// newest first in the page, its cursor reading on), between two messages,
-// and refuses a time it can't read.
+// newest first in the page, its cursor reading on), between two messages, and
+// refuses a time it can't read.
 func TestHistoryRanges(t *testing.T) {
 	routes := server(t)
 	const admin = "admin00000000001"
@@ -29,7 +29,7 @@ func TestHistoryRanges(t *testing.T) {
 		for _, raw := range answer["messages"].([]any) {
 			texts = append(texts, raw.(map[string]any)["text"].(string))
 		}
-		// Where the next page starts is said while there is one, as Slack's.
+		// Where the next page starts is said while there is one.
 		metadata, _ := answer["response_metadata"].(map[string]any)
 		cursor, _ := metadata["next_cursor"].(string)
 		if more := answer["has_more"] == true; more != (cursor != "") {

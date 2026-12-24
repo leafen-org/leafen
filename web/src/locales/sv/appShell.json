@@ -3,20 +3,20 @@
   "skipToMain": "Hoppa till huvudinnehåll",
   "navigationComplete": "Navigerade till {{destination}}",
   "route": {
-    "trash": "Skräp",
+    "trash": "Papperskorgen",
     "settings": "Inställningar",
-    "apps": "Sidplugins",
+    "apps": "Sidtillägg",
     "people": "Personer",
     "noAccess": "En sida du inte har åtkomst till",
-    "notFound": "Sidan hittades inte"
+    "notFound": "En sida som inte hittades"
   },
   "developerBar": {
     "label": "Utvecklarfält",
-    "user": "Användare",
+    "user": "Anv.",
     "workspace": "Arbetsyta",
     "page": "Sida",
     "copy": "Kopiera ID ({{id}})",
     "hide": "Dölj utvecklarfältet"
   },
-  "closeSidebar": "Stäng sidofältet"
+  "closeSidebar": "Stäng sidofält"
 }

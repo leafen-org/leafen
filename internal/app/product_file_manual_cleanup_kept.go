@@ -10,7 +10,8 @@ import (
 // A workspace's file cleanup deletes the uploads that were never finished.
 // A file no page uses waits before it goes — a day after it was uploaded
 // when no page ever took it, five minutes after a page let it go — and the
-// server deletes it on its own when its wait is over; the cleanup leaves it
+// server deletes it on its own when its wait is over, unless a page's
+// version names it (page_history_named_files.go); the cleanup leaves it
 // (the data is kept on purpose). A cleanup done says so: how many such
 // files the workspace still keeps, when the last of them goes and which
 // they are, the way to delete one now named in the operation's note (before,
@@ -68,7 +69,8 @@ func productFileManualCleanupAnswer(
 
 func init() {
 	const kept = "A file no page uses isn't deleted here: it waits a day after it was uploaded when no page took it, five minutes " +
-		"after a page let it go, and the server deletes it on its own then. A cleanup done says how many the workspace still keeps " +
+		"after a page let it go, and the server deletes it on its own then. A file a page's version history names is in use, and stays " +
+		"until the page is deleted for good. A cleanup done says how many the workspace still keeps " +
 		"(job.keptFiles), when the last goes (job.keptUntil, milliseconds) and up to 25 of them (job.keptFileIds); " +
 		"DELETE /files/{id} with {\"requestId\"} deletes one of them now."
 	for id, note := range map[string]string{

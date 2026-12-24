@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/storedfiles"
@@ -36,6 +37,11 @@ type serviceSwitch struct {
 	Service     string `json:"service"`
 	Snapshot    string `json:"snapshot"`
 	RequestedBy string `json:"requestedBy,omitempty"`
+	// Made is when the backup was made, and At when it goes in (serviceRestoreRecord).
+	Made string `json:"made,omitempty"`
+	At   int64  `json:"at,omitempty"`
+	// CommandLine is one restore-service made.
+	CommandLine bool `json:"commandLine,omitempty"`
 	// Before is the folder what it replaces goes into, and FilesBefore the
 	// one in the service's area its files go into where they can't leave the
 	// disk they are on.
@@ -83,11 +89,11 @@ func switchServiceIn(ctx context.Context, dataDir string, file datafiles.File, c
 			_ = datafiles.DropStagedRestore(dataDir, file)
 		}
 	}()
-	if err := files.settled(); err != nil {
-		return nil, 0, err
-	}
 	staged, version, err := datafiles.StageRestore(ctx, dataDir, file.Service, copied)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := datafiles.Stay(ctx, dataDir, file, staged, datafiles.Staying{Alone: true, Noted: notedInPlace(dataDir)}); err != nil {
 		return nil, 0, err
 	}
 	if err := ctx.Err(); err != nil {
@@ -97,7 +103,7 @@ func switchServiceIn(ctx context.Context, dataDir string, file datafiles.File, c
 	if err != nil {
 		return nil, 0, err
 	}
-	change.Snapshot, change.RequestedBy = restore.Snapshot, restore.RequestedBy
+	change.Snapshot, change.RequestedBy, change.Made, change.At, change.CommandLine = restore.Snapshot, restore.RequestedBy, restore.Made, restore.At, restore.CommandLine
 	// What another program holds is waited for before anything is switched (held_files.go).
 	wait := &heldFiles{}
 	err = wait.free(ctx, change.from(dataDir)...)
@@ -265,6 +271,9 @@ func (change *serviceSwitch) settle(dataDir string) error {
 			return fmt.Errorf("%w (%s; undoing it: %w)", errServiceSwitchHalf, change.Cause, err)
 		}
 		cause = errors.New(change.Cause)
+	} else if err := noteServiceRestore(dataDir, change.Service, change.record()); err != nil {
+		// Without it nothing would say that the service's data came from a backup.
+		return fmt.Errorf("%w (keeping its record: %w)", errServiceSwitchHalf, err)
 	}
 	if err := dropServiceSwitchNote(dataDir); err != nil {
 		return errors.Join(cause, err)
@@ -273,6 +282,16 @@ func (change *serviceSwitch) settle(dataDir string) error {
 		_ = change.dropEmptyAside(dataDir)
 	}
 	return cause
+}
+
+// record is that of a switch that was made, kept before its note goes, with
+// the same moment however often a start that was cut off did it.
+func (change *serviceSwitch) record() serviceRestoreRecord {
+	at := change.At
+	if at == 0 {
+		at = time.Now().UnixMilli() // a note a version before left
+	}
+	return serviceRestoreRecord{Snapshot: change.Snapshot, At: at, Made: change.Made, Unaudited: true, RequestedBy: change.RequestedBy, CommandLine: change.CommandLine}
 }
 
 // forward makes each move not made yet. A move was made once something is

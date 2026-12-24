@@ -8,9 +8,8 @@ import { Icon } from "../icons";
 import { useDrive } from "../state";
 import { useOrganization } from "./GeneralAccess";
 import { Check, Confirm, Face, MessageField, PickButton, ShareWindow, type Pick } from "./parts";
-import { roleName, roles } from "./roles";
+import { roles, rolesOn } from "./roles";
 import { requestLine } from "./ShareDialog";
-import { isFolder } from "./sharing";
 
 export function AccessRequest({ file, request, onBack, onAnswered }: { file: DriveFile; request: AccessProposal; onBack: () => void; onAnswered: (granted: boolean) => void }) {
   const { fail } = useDrive();
@@ -33,16 +32,16 @@ export function AccessRequest({ file, request, onBack, onAnswered }: { file: Dri
       setBusy(false);
     }
   };
+  const { named, hint } = rolesOn([file]);
   const picks = roles.map((each): Pick => ({
-    label: roleName(each, Boolean(file.driveId)), hint: each === "writer" && isFolder(file) ? t("share.role.writerFolder") : undefined, choice: true, checked: role === each, onPick: () => setRole(each),
+    label: named(each), hint: hint(each), choice: true, checked: role === each, onPick: () => setRole(each),
   }));
   return (
     <>
       <ShareWindow
-        narrow title={t("share.requestTitle")} onBack={onBack}
+        narrow title={t("share.requestTitle")} onBack={onBack} start="back"
         foot={
           <>
-            <span className="grow" />
             <button className="share-pill deny" disabled={busy} onClick={() => void answer("DENY")}>
               {t("share.deny")}
             </button>
@@ -58,7 +57,7 @@ export function AccessRequest({ file, request, onBack, onAnswered }: { file: Dri
             <span className="share-name wrap">{requestLine(request)}</span>
             <span className="share-under">{request.requesterEmailAddress}</span>
             {request.requestMessage && <blockquote>{request.requestMessage}</blockquote>}
-            <PickButton className="boxed" label={roleName(role, Boolean(file.driveId))} picks={picks} name={t("share.role")} start />
+            <PickButton className="boxed" label={named(role)} picks={picks} name={t("share.role")} start />
             <div className="share-request-told">
               <Check checked={notify} label={t("share.notifyRequester")} onChange={setNotify} />
               <span className="icon-button small" tabIndex={0} aria-label={t("share.notifyHelp")} data-tip={t("share.notifyHelp")}>

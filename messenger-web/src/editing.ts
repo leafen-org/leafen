@@ -83,6 +83,13 @@ export function setIndent(line: HTMLElement, level: number) {
   }
 }
 
+/** A line made a kind; a list's may stand in a quote (data-quoted), its bar along it. */
+export function setKindOf(line: HTMLElement, kind: LineKind, quoted = false) {
+  line.dataset.kind = kind;
+  if (quoted) line.dataset.quoted = "1";
+  else delete line.dataset.quoted;
+}
+
 // The line the caret is in.
 export function lineAt(box: HTMLElement): HTMLElement | null {
   let node: Node | null | undefined = window.getSelection()?.anchorNode;
@@ -212,9 +219,11 @@ export function textBeforeCaret(box: HTMLElement): string {
 }
 
 // As the closing mark of *bold*, _italic_, ~struck~ or `code` is typed,
-// the words between take that style and the marks go, as in Slack.
-export function markdown(box: HTMLElement) {
+// the words between take that style and the marks go.
+export function markdown(box: HTMLElement, input?: InputEvent) {
   const selection = window.getSelection();
+  // What was taken back (⌘Z) is as it was typed, and stays, the caret after it.
+  if (input?.inputType?.startsWith("history")) return void (/^([*_~`]).+\1$/.test(selection?.toString() ?? "") && selection?.collapseToEnd());
   const node = selection?.anchorNode;
   if (!selection || !node || node.nodeType !== Node.TEXT_NODE || blockAt(box) === "pre") return;
   ensureLines(box);

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { IconSvg } from "@/icons/leafen/iconPrimitives";
 import styles from "./DatabaseDashboardWidgets.module.css";
 
-// The five marks over an empty dashboard's "+ 조회수 보기" in Edit mode: a
+// The five marks over an empty dashboard's "+ 보기 추가" in Edit mode: a
 // timeline, three bars with no base line, a pie with one slice cut, a table
 // and a line over an L of axes, 32 boxes 24 apart, their lines 2px.
 const EMPTY_MARKS: readonly { glyph: string; marks: ReactNode }[] = [

@@ -103,7 +103,7 @@ all:
 
 - **Pages**: the workspace's pages and databases. The rest of this chapter
   starts there; [Pages](pages.md) and [Databases](databases.md) go on.
-- **Messenger**: channels, direct messages, threads and huddles with your
+- **Messenger**: channels, direct messages, threads and calls with your
   team; a team moving from Slack brings its messages along
   ([Messenger](messenger.md)).
 - **Drive**: your files and folders, and sharing them with others
@@ -118,13 +118,13 @@ you ([Apps](apps.md)).
 ## Your workspace
 
 A Leafen you started yourself has one workspace, named after you: a person
-named Alex Example gets **Alex Example’s Space**. Its first page, **Getting
-Started** (👋), is a private page with a few lines on typing **/**, adding
+named Alex Example gets **Alex Example’s workspace**. Its first page, **Getting
+started** (👋), is a private page with a few lines on typing **/**, adding
 pages, databases, inviting people, importing from Notion and connecting
 agents. It is yours to keep, change or delete. A workspace made by importing
 from Notion starts without it.
 
-![The workspace on its first page: the sidebar on the left, the Getting Started page on the right](img/first-page.png)
+![The workspace on its first page: the sidebar on the left, the Getting started page on the right](img/first-page.png)
 
 The sidebar on the left holds, from the top: **Close sidebar**, **Inbox** and
 **New**; the **Search** field; **Home**; your pages under **Private**; and at
@@ -216,8 +216,8 @@ on the server ([Self-hosting](../self-hosting.md#logging-in-on-another-device)).
 | Setup code | Printed in the setup address after `#code=`, or `LEAFEN_SETUP_CODE` (at least 8 characters) | Asked only from the outside internet, and at a public name behind a proxy that doesn't pass each visitor's own address on; from the server's own network (the same computer, a private network, Tailscale) the setup takes a name alone. Wrong codes are limited by address. |
 | Name | Asked once; changed in Settings › Account | The only thing the first run needs. |
 | Language | The browser's language until you choose; 58 languages | Settings › Preferences › Language. |
-| Workspace name | `<your name>’s Space`, up to 65 characters | Changed in Settings › General. |
-| Welcome page | **Getting Started**, private, in your language | Only in a workspace that starts empty. A workspace you make later shares it with everyone in it. |
+| Workspace name | `<your name>’s workspace`, up to 65 characters | Changed in Settings › General. |
+| Welcome page | **Getting started**, private, in your language | Only in a workspace that starts empty. A workspace you make later shares it with everyone in it. |
 | Device code | 12 digits, works once, 10 minutes | From **Add a device**; an account holds up to 5 at once, a sixth ending the oldest. |
 | Invitation by email | 7 days | Settings › People shows it with **Copy link** and **Cancel invitation**. |
 | Invitation by name | One person, once, 7 days | Settings › People › **Add members** › **Invite by name**. |

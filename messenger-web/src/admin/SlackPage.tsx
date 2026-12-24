@@ -6,13 +6,16 @@ import { useCallback, useEffect, useState } from "react";
 import { callMethod, cursorOf } from "./adminCalls";
 import { Confirm } from "../Confirm";
 import { ReadFailed, whyWords } from "../FailedLine";
+import { channelChoice } from "../channelMark";
 import * as I from "../icons";
 import { useLive } from "../liveBus";
 import { PeoplePicker, type Choice } from "../PeoplePicker";
+import { unheard } from "../unheard";
 import type { Word, Words } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
+import "./bridges.css";
 
-type Bridge = { id: string; channel: string; name: string; is_private: boolean; slack_channel: string; slack_name: string };
+type Bridge = { id: string; channel: string; name: string; is_private: boolean; slack_channel: string; slack_name: string; trouble?: string };
 type Connection = { app_url: string; connected: boolean; bridges: Bridge[]; team?: { id: string; name: string; url: string }; trouble?: string };
 type Theirs = { id: string; name: string; is_private: boolean; num_members: number };
 
@@ -31,7 +34,17 @@ const WHYS: Record<string, Word> = {
   slack_account_inactive: "slackWhyGone",
   slack_not_authed: "slackWhyGone",
   slack_channel_not_found: "slackWhyInvite",
+  slack_token_expired: "slackWhyGone",
+  slack_not_allowed_token_type: "slackWhyGone",
   slack_secret_unreadable: "slackWhySealed",
+  slack_is_archived: "slackWhyArchived",
+};
+// Why one channel stopped, where its connection itself didn't.
+const STOPPED: Record<string, Word> = {
+  ...WHYS,
+  slack_not_in_channel: "slackWhyOut",
+  slack_channel_not_found: "slackWhyOut",
+  slack_turned_away: "slackWhyTurned",
 };
 
 const words = (t: Words, why: string) => (WHYS[why] ? t(WHYS[why]) : whyWords(t, why));
@@ -50,7 +63,7 @@ export default function SlackPage(props: AdminShared) {
   }, []);
   useEffect(() => void call("bridges.info"), [call]);
   useLive((event) => {
-    if (event.type === "bridge_changed" || event.type === "hello") void call("bridges.info");
+    if (event.type === "bridge_changed" || unheard(event, /^bridge_changed$/)) void call("bridges.info");
   });
   return (
     <>
@@ -107,6 +120,7 @@ function Channels(props: AdminShared & { bridges: Bridge[]; call: (method: strin
   const [into, setInto] = useState("");
   const [going, setGoing] = useState(false);
   const [stopping, setStopping] = useState<Bridge | null>(null);
+  const [resuming, setResuming] = useState<Bridge | null>(null);
   const joined = bridges.map((one) => one.id).join();
   useEffect(() => {
     let alive = true;
@@ -145,6 +159,12 @@ function Channels(props: AdminShared & { bridges: Bridge[]; call: (method: strin
           <span className="m-dim"><I.ArrowLeft size={14} /><I.ArrowRight size={14} /></span>
           <button type="button" className="m-link-button" onClick={() => props.onChannel(one.channel)}>{one.is_private ? <I.Lock size={14} /> : <I.Hash size={14} />} {one.name}</button>
           <button type="button" className="m-icon-button" aria-label={t("slackStop")} title={t("slackStop")} onClick={() => setStopping(one)}><I.Close size={14} /></button>
+          {one.trouble && (
+            <p className="m-admin-bridge-why">
+              <span>{one.trouble === "awaits_word" ? t("slackChannelWaits") : t("slackChannelStopped", { why: t(STOPPED[`slack_${one.trouble}`] ?? "slackWhyReach") })}</span>
+              <button type="button" className="m-outline m-small" onClick={() => setResuming(one)}>{t("slackResume")}</button>
+            </p>
+          )}
         </div>
       ))}
       <h3>{t("slackAdd")}</h3>
@@ -156,12 +176,26 @@ function Channels(props: AdminShared & { bridges: Bridge[]; call: (method: strin
         </div>
         <div>
           <span className="m-field-label">{t("slackOurs")}</span>
-          <PeoplePicker t={t} label={t("slackOurs")} placeholder={t("slackNewChannel")} choices={props.channels} picked={into ? [into] : []} onPick={(ids) => setInto(ids.at(-1) ?? "")} />
+          <PeoplePicker t={t} label={t("slackOurs")} placeholder={t("slackNewChannel")} choices={props.channels.map(channelChoice)} picked={into ? [into] : []} onPick={(ids) => setInto(ids.at(-1) ?? "")} />
         </div>
         <button type="button" className="m-green" disabled={!from || going} aria-busy={going || undefined} onClick={() => void add()}>{t("slackConnect")}</button>
       </div>
       <p className="m-dim">{t("slackPrivateHelp")}</p>
+      {resuming && <Resume t={t} onClose={() => setResuming(null)} onYes={(missed) => (setResuming(null), void call("bridges.resume", { id: resuming.id, missed: String(missed) }))} />}
       {stopping && <Confirm t={t} danger title={t("slackStop")} help={t("slackStopHelp")} yes={t("slackStop")} onClose={() => setStopping(null)} onYes={() => (setStopping(null), void call("bridges.remove", { id: stopping.id }))} />}
     </>
+  );
+}
+
+// A channel that stopped goes on: whether what was written on each side meanwhile comes over too is said here.
+function Resume({ t, onClose, onYes }: { t: Words; onClose: () => void; onYes: (missed: boolean) => void }) {
+  const [missed, setMissed] = useState(true);
+  return (
+    <Confirm t={t} title={t("slackResumeTitle")} help={t("slackResumeHelp")} yes={t("slackResume")} onClose={onClose} onYes={() => onYes(missed)}>
+      <label className="m-admin-check">
+        <input type="checkbox" checked={missed} onChange={(event) => setMissed(event.target.checked)} />
+        <span>{t("slackResumeMissed")}<br /><small className="m-dim">{t("slackResumeMissedHelp")}</small></span>
+      </label>
+    </Confirm>
   );
 }

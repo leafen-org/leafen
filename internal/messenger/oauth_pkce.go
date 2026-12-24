@@ -10,19 +10,22 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// PKCE for an app's installing address, as Slack's: an app that opted in
-// (oauth_config.pkce_enabled, for good) may trade its code with the
-// verifier of the code's challenge alone, without its client secret, and
-// sends people back to an address of its own scheme (a desktop app's) only
-// with a challenge. A verifier given is always checked.
+// PKCE for an app's installing address: an app that opted in
+// (oauth_config.pkce_enabled, for good) may trade its code with the verifier of
+// the code's challenge alone, without its client secret, and may send people
+// back to an address of its own scheme (a desktop app's), only with a
+// challenge. Such an address — and, for an app that opted in, this computer's —
+// is a desktop one, which asks for no bot: people alone let the app in. A
+// verifier given is always checked.
 
-// pkceSendsBack refuses an app that opted in to PKCE sending people back to
-// an address that is no web page's without a code challenge.
-func pkceSendsBack(manifest appdoc.Manifest, redirect, challenge string) error {
-	if !manifest.OAuth.PKCE || challenge != "" {
-		return nil
+// pkceSendsBack refuses sending people back to a desktop address with the
+// app's bot asked for, and to an address of the app's own scheme without a
+// code challenge.
+func pkceSendsBack(manifest appdoc.Manifest, redirect, challenge string, bot []string) error {
+	if appdoc.Desktop(redirect, manifest.OAuth.PKCE) && len(bot) > 0 {
+		return slackapi.Refuse("bot_scopes_on_non_web_redirect")
 	}
-	if back, err := url.Parse(redirect); err == nil && back.Scheme != "https" && back.Scheme != "http" {
+	if back, err := url.Parse(redirect); err == nil && back.Scheme != "https" && back.Scheme != "http" && challenge == "" {
 		return slackapi.Refuse("invalid_code_challenge")
 	}
 	return nil

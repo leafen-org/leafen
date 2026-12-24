@@ -72,6 +72,10 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 	if reason != "" {
 		return apiError(event, http.StatusBadRequest, errorCodeGraphInvalid, refusalMessage("Check the content change details.", reason))
 	}
+	// Each operation holds its kind's one payload, all of them asked before any is taken (content_graph_in_turn.go).
+	if err := graphChangesShapeRefusal(changes, inTurn); err != nil {
+		return writeGraphChangeError(event, err, "mutation", errorCodeGraphInvalid, "Check the content change details.")
+	}
 	var answered graphMutationReceipt
 	taken := false
 	turns := input.InTurn
@@ -329,6 +333,9 @@ func readContentGraph(event *core.RequestEvent) error {
 			if linkedScope.trashed, err = loadGraphTrashedDatabase(txApp, authorization.Workspace.OwnerID, pageID, trashedID); err != nil {
 				return err
 			}
+			if err = linkedScope.readTrashedLinks(txApp, user.Id, authorization, pageID); err != nil {
+				return err
+			}
 		}
 		changed := false
 		if since >= 0 {
@@ -442,17 +449,28 @@ func pageAcceptsContentEdits(app core.App, principalID string, pageID string) (b
 		return false, err
 	}
 	trashed, err := pageInTrashPath(app, pageID)
-	if err != nil {
+	if err != nil || trashed {
 		return false, err
 	}
-	return !trashed, nil
+	// While its content is being replaced it takes none (page_replacing_refusal.go).
+	replacing, err := workspaceMarkdownReplacePageLeased(app, pageID, "")
+	return err == nil && !replacing, err
 }
 
 // pageAcceptsSuggestions tells a reader whether they may suggest edits to
 // the page's text, by the rule the suggestion routes apply: comment access
-// to a page, or a database page, outside the trash. The page's lock is shown
-// with the page.
+// to a page, or a database page, outside the trash, whose content isn't being
+// replaced. The page's lock is shown with the page.
 func pageAcceptsSuggestions(app core.App, principalID string, pageID string) (bool, error) {
+	if replacing, err := workspaceMarkdownReplacePageLeased(app, pageID, ""); err != nil || replacing {
+		return false, err
+	}
+	return pageAcceptsSuggestionsApart(app, principalID, pageID)
+}
+
+// pageAcceptsSuggestionsApart is pageAcceptsSuggestions apart from a
+// replacement of the page's content.
+func pageAcceptsSuggestionsApart(app core.App, principalID string, pageID string) (bool, error) {
 	rowPage, err := isDatabaseRowPageRoom(app, pageID)
 	if err != nil {
 		return false, err

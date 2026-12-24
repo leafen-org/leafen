@@ -1,0 +1,373 @@
+/* The activity's tabs and "+", the bar over its list and its items — by day, each as three lines or
+   one, with their hover tools. Its filter and the windows of a view of one's own are
+   activityFilter.css's. */
+.m-activity-tabs {
+  display: flex;
+  gap: 8px;
+  height: 33px;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-activity-tabs > [role="tablist"] {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m-activity-tabs button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 33px;
+  padding: 0 8px;
+  border-radius: 8px 8px 0 0;
+  color: var(--m-icon);
+  font: 700 13px/16px var(--m-font);
+}
+.m-activity-tabs button:hover {
+  color: var(--m-text-bright);
+}
+.m-activity-tabs [aria-selected="true"] {
+  box-shadow: inset 0 -2px var(--m-accent-line);
+  color: var(--m-text-bright);
+}
+.m-activity-tab-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-activity-dot {
+  width: 7px;
+  height: 7px;
+  margin-inline-start: 8px;
+  border-radius: 50%;
+  background: var(--m-rail-badge);
+}
+.m-activity-tabs .m-activity-add {
+  position: relative;
+  padding: 0;
+  width: 16px;
+  justify-content: center;
+}
+.m-activity-add::before {
+  position: absolute;
+  inset: 2px -6px;
+  border-radius: 50%;
+  content: "";
+}
+.m-activity-add[aria-expanded="true"]::before,
+.m-activity-add:hover::before {
+  background: var(--m-hover);
+}
+.m-activity-add-menu {
+  width: 280px;
+}
+.m-activity-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+}
+.m-activity-pickall,
+.m-activity-filterholder {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-activity-pickall {
+  box-sizing: border-box;
+  gap: 0;
+  height: 32px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+}
+.m-activity-pickall > label {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+}
+.m-activity-pickall > button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 16px;
+  border-inline-start: 1px solid var(--m-row-line);
+}
+.m-activity-bar > .m-activity-chip,
+.m-activity-filterholder > .m-activity-chip[aria-haspopup="dialog"] {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px;
+  border-color: var(--m-row-line);
+  border-radius: 8px;
+}
+.m-activity-bar > .m-activity-search {
+  width: 38px;
+  justify-content: center;
+}
+.m-activity-pickmenu,
+.m-activity-filter {
+  position: absolute;
+  top: 34px;
+  inset-inline-start: 0;
+  z-index: 30;
+}
+.m-activity-picked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin: -8px 16px 16px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.m-activity-list {
+  flex: 1;
+  overflow-y: auto;
+}
+.m-activity-day {
+  box-sizing: border-box;
+  height: 50px;
+  padding: 16px 16px 0;
+  border-block-end: 1px solid var(--m-line);
+  color: var(--m-icon);
+  font: 700 13px/18px var(--m-font);
+}
+.m-activity-one {
+  display: flex;
+  align-items: center;
+}
+.m-activity-pick {
+  flex: none;
+  margin-inline: 22px 10px;
+}
+.m-activity-pick + .m-activity-row {
+  margin-inline-end: 16px;
+}
+.m-activity-row {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 14px 16px 11px;
+  border-block-end: 1px solid var(--m-line);
+  box-sizing: border-box;
+  color: var(--m-icon);
+  cursor: pointer;
+}
+.m-activity-row:hover {
+  background: var(--m-hover-faint);
+}
+.m-activity-row.m-unread.m-picked {
+  background: var(--m-link-soft);
+}
+.m-activity-row > .m-avatar,
+.m-activity-icon {
+  margin-block-start: 4px;
+}
+.m-activity-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--m-raised);
+}
+/* A link among the words, in the links' color; a name's chip keeps its own. */
+:where(.m-activity-words, .m-activity-line) a {
+  color: var(--m-link);
+}
+.m-activity-words {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  min-width: 0;
+}
+.m-activity-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+  line-height: 22px;
+}
+.m-activity-top strong,
+.m-activity-who {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-unread .m-activity-top strong,
+.m-unread .m-activity-who,
+.m-unread :is(.m-activity-text, .m-activity-line) {
+  color: var(--m-text-bright);
+}
+.m-unread .m-activity-top strong {
+  font-weight: 900;
+}
+.m-unread .m-activity-who {
+  font-weight: 700;
+}
+.m-activity-when {
+  flex: none;
+  font-size: 13px;
+}
+.m-activity-text {
+  max-width: 100%;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.m-activity-reacted {
+  display: flex;
+  gap: 6px;
+}
+.m-activity-emoji {
+  font-size: 16px;
+}
+.m-activity-where {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 7px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.m-activity-where .m-channel-named {
+  font-weight: 700;
+}
+.m-activity-complete {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin-block: 12px 5px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: var(--m-send);
+  color: var(--m-on-accent);
+  font: 700 13px var(--m-font);
+}
+.m-activity-count,
+.m-activity-seen {
+  flex: none;
+  box-sizing: border-box;
+  height: 20px;
+  margin: 3px 4px 0;
+  border-radius: 10px;
+}
+.m-activity-count {
+  min-width: 22px;
+  padding: 0 7px;
+  background: var(--m-rail-badge);
+  color: var(--m-rail-badge-text);
+  font: 700 10px/20px var(--m-font);
+  text-align: center;
+}
+.m-activity-seen {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+}
+/* One line: who, what waits, its kind, its words, where and when, each in a column of its own. */
+.m-activity-row.m-compact {
+  align-items: center;
+  min-height: 50px;
+  padding: 0 16px;
+}
+.m-compact > .m-avatar,
+.m-compact > .m-activity-icon,
+.m-compact .m-activity-count,
+.m-compact .m-activity-seen {
+  margin-block: 0;
+}
+.m-compact .m-activity-icon {
+  width: 20px;
+  height: 20px;
+}
+.m-compact .m-activity-who {
+  flex: none;
+  width: 108px;
+}
+.m-activity-state {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: 28px;
+}
+.m-compact .m-activity-state > * {
+  margin-inline: 0;
+}
+.m-activity-kind {
+  display: flex;
+  flex: none;
+}
+.m-activity-kind svg {
+  width: 20px;
+  height: 20px;
+}
+.m-activity-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-compact .m-activity-place {
+  flex: none;
+  width: min(224px, 24%);
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-compact.m-unread .m-activity-place {
+  font-weight: 700;
+}
+.m-compact .m-activity-when {
+  width: 60px;
+  text-align: end;
+}
+.m-activity-tools {
+  position: absolute;
+  z-index: 2;
+  top: -26px;
+  inset-inline-end: 16px;
+  display: none;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--m-view);
+  box-shadow: 0 0 0 1px var(--m-line), 0 4px 12px var(--m-shadow);
+}
+/* The first has nothing over it to stand on. */
+.m-activity-one:first-child .m-activity-tools {
+  top: 8px;
+}
+.m-activity-tools .m-icon-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--m-text-bright);
+}
+.m-activity-row:hover .m-activity-tools,
+.m-activity-tools:has([aria-expanded="true"]) {
+  display: flex;
+}
+.m-activity-menu {
+  width: 300px;
+}
+.m-activity-snooze {
+  width: 240px;
+}

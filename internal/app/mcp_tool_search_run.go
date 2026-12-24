@@ -222,7 +222,7 @@ func (run mcpSearchRun) results(
 			// everywhere (databaseNameFrom): one of several without a name of
 			// its own by its sources' names listed.
 			// dropped read: names only; unread, the database goes by its own title
-			if names, err := databaseContainerNames(app, []string{row.PageID}); err == nil && names[row.PageID].Sourced {
+			if names, err := databaseContainerNamesFor(app, mcpReaderCloser(app, authority), []string{row.PageID}); err == nil && names[row.PageID].Sourced {
 				name := names[row.PageID]
 				result.Title = mcpDatabaseNameShown(app, authority, row.WorkspaceID, name)
 				result.indexed = mcpDatabaseNameAsIndexed(app, authority.PrincipalID, name)
@@ -235,7 +235,7 @@ func (run mcpSearchRun) results(
 			}
 			// An untitled one is called a new database (mcp_untitled_names.go);
 			// Notion's search lists none, by the title it keeps (indexed).
-			result.Title = mcpNamedOr(result.Title, mcpUntitledDatabaseName(app, authority.PrincipalID, nil, true))
+			result.Title = mcpNamedOr(result.Title, mcpUntitledDatabaseName(app, mcpReaderCloser(app, authority), authority.PrincipalID, nil, true))
 			results = append(results, result)
 			continue
 		}
@@ -293,7 +293,7 @@ func (run mcpSearchRun) results(
 				// them (searchUntitledDatabaseWords).
 				if isFullPageDatabase(record) && strings.TrimSpace(row.Title) == "" {
 					// dropped read: names only; unread, the database goes by its own title
-					if names, err := databaseContainerNames(app, []string{container}); err == nil && len(names[container].Sources) > 0 {
+					if names, err := databaseContainerNamesFor(app, mcpReaderCloser(app, authority), []string{container}); err == nil && (len(names[container].Sources) > 0 || names[container].Title != "") {
 						name := names[container]
 						result.Title = mcpDatabaseNameShown(app, authority, row.WorkspaceID, name)
 						result.indexed = mcpDatabaseNameAsIndexed(app, authority.PrincipalID, name)
@@ -313,7 +313,7 @@ func (run mcpSearchRun) results(
 			// fetch heads it (mcp_untitled_names.go), notion-search's too
 			// (notionMCPSearchTitle).
 			if strings.TrimSpace(result.Title) == "" {
-				result.Title = mcpUntitledPageName(app, authority.PrincipalID, record)
+				result.Title = mcpUntitledPageName(app, mcpReaderCloser(app, authority), authority.PrincipalID, record)
 			}
 		}
 		results = append(results, result)

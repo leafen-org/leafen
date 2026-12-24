@@ -35,6 +35,9 @@ import { withPlainTextsUnsent } from "@/lib/pagePlainTextUnsent";
 
 // A list read a later one retired.
 const retiredRead = Symbol("retired bootstrap read");
+// A list read is the person's list wherever the app is: going elsewhere as it reads keeps it (2026-12-22:
+// the pages' entrance, opening its start page, had it read twice), and only a newer read or another sign-in retires it.
+const LIST_READ = "page-list";
 
 const emptyBootstrap: Bootstrap = {
   snapshotRevision: 0,
@@ -155,12 +158,12 @@ export function useAuthenticatedBootstrap({
   const [listShown, setListShown] = useState(false);
   const readContext = useRef({
     principalId: session.user.id,
-    route: pathname,
+    route: LIST_READ,
     sessionToken: session.token,
   });
   readContext.current = {
     principalId: session.user.id,
-    route: pathname,
+    route: LIST_READ,
     sessionToken: session.token,
   };
 
@@ -204,8 +207,8 @@ export function useAuthenticatedBootstrap({
   };
 
   // A list read gives way to one begun after it. Whoever waited on it gets
-  // that newer read's list, the one shown, rather than nothing; one the
-  // address retired with no read after it reads again (2026-10-16: a copy
+  // that newer read's list, the one shown, rather than nothing; one retired
+  // with no read after it reads again (2026-10-16: a copy
   // was reported as not made when its workspace's change began a read while
   // the copy's own was reading).
   const newestRefresh = useRef<{ run: Promise<Bootstrap | null>; token: string } | null>(null);
@@ -232,11 +235,9 @@ export function useAuthenticatedBootstrap({
   }
 
   async function readBootstrap(activeSession: Session, signal?: AbortSignal): Promise<Bootstrap | null | typeof retiredRead> {
-    // The address as it is now: a refresh kept from an earlier render holds
-    // an older one, which the read owner would retire as it began.
     const context = {
       principalId: activeSession.user.id,
-      route: readContext.current.route,
+      route: LIST_READ,
       sessionToken: activeSession.token,
     };
     const read = readOwner.begin(context, () => readContext.current);
@@ -451,7 +452,7 @@ export function useAuthenticatedBootstrap({
   useEffect(() => {
     readOwner.observe(readContext.current);
     return () => readOwner.retire();
-  }, [pathname, readOwner, session.token, session.user.id]);
+  }, [readOwner, session.token, session.user.id]);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };

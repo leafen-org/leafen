@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Session } from "../../types";
 import { NotionImportPanel } from "./NotionImportPanel";
-import type { NotionImportArrival, NotionImportController } from "./useNotionImportController";
+import type { NotionImportCame, NotionImportController } from "./useNotionImportController";
 import importStyles from "./ImportDialog.module.css";
 import styles from "./NotionMigrationWindow.module.css";
 
@@ -16,22 +16,22 @@ import styles from "./NotionMigrationWindow.module.css";
 // root and imports it. Someone who wants to change the structure on the way
 // tells their connected agent, which has the migration tools.
 
-function NotionMigrationBody({ arrival, controller, session, workspaceId }: {
-  arrival: NotionImportArrival;
+function NotionMigrationBody({ came, controller, session, workspaceId }: {
+  came?: NotionImportCame;
   controller: NotionImportController;
   session: Session;
   workspaceId: string;
 }) {
   return (
     <div className={styles.body}>
-      <NotionImportPanel controller={controller} arrival={arrival} session={session} workspaceId={workspaceId} />
+      <NotionImportPanel controller={controller} came={came} session={session} workspaceId={workspaceId} />
     </div>
   );
 }
 
-export function NotionMigrationWindow({ arrival = "", controller, onClose, session, workspaceId, workspaceName = "" }: {
+export function NotionMigrationWindow({ came, controller, onClose, session, workspaceId, workspaceName = "" }: {
   /** How it was come to: by an agent's link it opens at the token. */
-  arrival?: NotionImportArrival;
+  came?: NotionImportCame;
   controller: NotionImportController;
   onClose(): void;
   session: Session;
@@ -68,7 +68,7 @@ export function NotionMigrationWindow({ arrival = "", controller, onClose, sessi
             <X size="regular" aria-hidden="true" />
           </button>
         </header>
-        <NotionMigrationBody arrival={arrival} controller={controller} session={session} workspaceId={workspaceId} />
+        <NotionMigrationBody came={came} controller={controller} session={session} workspaceId={workspaceId} />
       </section>
     </div>
   );

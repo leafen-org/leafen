@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Щракнете, за да добавите блок отдолу; щракване с {{key}} добавя блок отгоре",
     "dragHint": "Плъзнете за преместване, щракнете за отваряне на менюто",
-    "clickHint": "Щракнете за отваряне на менюто",
-    "closeBlockActions": "Затворете действията за блока"
+    "clickHint": "Щракнете за отваряне на менюто"
   },
   "menu": {
     "ariaLabel": "Действия за блок",
@@ -11,7 +10,7 @@
     "insertBelow": "Вмъкване отдолу",
     "duplicate": "Дублиране",
     "turnInto": "Превръщане в",
-    "turnIntoMention": "Преобразуване в споменаване",
+    "turnIntoMention": "Превръщане в споменаване",
     "copyCode": "Копиране на код",
     "wrapCode": "Пренасяне на код",
     "codeLanguage": "Език",
@@ -42,22 +41,21 @@
     },
     "quoteSize": "Размер на цитата",
     "quoteLarge": "Голям",
-    "clickEffect": "Ефект при кликване",
+    "clickEffect": "Ефект при щракване",
     "clickEffects": {
       "confetti": "Конфети",
       "none": "Няма"
     },
-    "turnIntoPage": "Преобразуване в страница",
+    "turnIntoPage": "Превръщане в страница",
     "turnIntoInline": "Превръщане във вградена база данни",
     "turnIntoDatabase": "Превръщане в база данни",
     "searchActions": "Търсене на действия…",
-    "textColorNamed": "{{color}} текст",
     "textDirection": "Посока на текста",
     "suggestEdits": "Предлагане на редакции",
     "headerRow": "Заглавен ред",
     "headerColumn": "Заглавна колона",
     "fitWidth": "Побиране по ширина",
-    "presentHere": "Представяне от тук",
+    "presentHere": "Представяне оттук",
     "beta": "Бета",
     "blockCount_one": "{{count}} блок",
     "blockCount_other": "{{count}} блока",
@@ -86,7 +84,7 @@
     "copyImage": "Копиране на изображението",
     "caption": "Надпис",
     "moreOptions": "Още опции",
-    "copyingImage": "Копиране...",
+    "copyingImage": "Копиране…",
     "copiedImage": "Изображението е копирано в клипборда",
     "couldNotCopyImage": "Изображението не можа да бъде копирано в клипборда",
     "crop": "Изрязване на изображение",
@@ -111,7 +109,7 @@
   },
   "footer": {
     "editedBy": "Последно редактирано от {{name}}",
-    "lastEdited": "Последно редактирано",
+    "lastEdited": "Редактирано",
     "via": "с {{name}}",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_one": "{{count}} дума",
@@ -227,5 +225,17 @@
     "above": "за добавяне отгоре",
     "drag": "Плъзнете <note>за преместване</note>",
     "menu": "Щракнете <note>или</note> <kbd>{{key}}</kbd> <note>за да отворите менюто</note>"
+  },
+  "textColors": {
+    "default": "Текст по подразбиране",
+    "gray": "Сив текст",
+    "brown": "Кафяв текст",
+    "orange": "Оранжев текст",
+    "yellow": "Жълт текст",
+    "green": "Зелен текст",
+    "blue": "Син текст",
+    "purple": "Лилав текст",
+    "pink": "Розов текст",
+    "red": "Червен текст"
   }
 }

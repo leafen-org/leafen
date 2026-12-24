@@ -8,6 +8,9 @@
     "high": "높음",
     "middle": "중간",
     "low": "낮음",
+    "small": "적음",
+    "medium": "중간",
+    "large": "큼",
     "reviewing": "검토 중",
     "planned": "계획됨",
     "closed": "종료",
@@ -101,7 +104,7 @@
         "requests": {
           "title": "도움 요청 추적기",
           "about": "모든 요청, 요청한 사람, 맡은 사람, 진행 상황.",
-          "columns": { "request": "요청", "status": "상태", "priority": "우선순위", "asker": "제출한 사람", "details": "세부 정보", "owner": "담당자" },
+          "columns": { "request": "요청", "status": "상태", "priority": "우선순위", "asker": "제출한 사람", "details": "세부정보", "owner": "담당자" },
           "items": [
             { "request": "공유 드라이브 접근 권한", "status": "new", "priority": "high", "details": "월요일 검토에 필요합니다." },
             { "request": "3층 프린터 용지 걸림", "status": "todo", "priority": "middle", "details": "양면 인쇄할 때 생깁니다." },
@@ -130,12 +133,13 @@
         "priorities": {
           "title": "팀의 우선순위",
           "about": "팀이 지금 하는 일과 각각을 이끄는 사람.",
-          "columns": { "priority": "우선순위", "status": "상태", "owner": "책임자", "due": "마감 기한" },
+          "columns": { "project": "프로젝트", "owner": "책임자", "priority": "우선순위", "effort": "노력", "status": "상태", "channel": "채널", "due": "기한" },
           "items": [
-            { "priority": "다음 분기 계획", "status": "doing" },
-            { "priority": "공유 폴더 정리", "status": "todo" },
-            { "priority": "새 팀원 맞이", "status": "done" }
-          ]
+            { "project": "다음 분기 계획", "priority": "3", "effort": "large", "status": "doing", "owner": "me" },
+            { "project": "새 팀원 맞이", "priority": "2", "effort": "medium", "status": "doing", "owner": "me" },
+            { "project": "공유 폴더 정리", "priority": "1", "effort": "small", "status": "todo", "owner": "me" }
+          ],
+          "views": { "mine": "내 프로젝트", "byOwner": "책임자별", "byPriority": "우선순위순" }
         }
       },
       "flows": {
@@ -160,7 +164,7 @@
         "feedback": {
           "title": "피드백 추적기",
           "about": "모든 피드백, 그 종류, 어떻게 되었는지.",
-          "columns": { "feedback": "피드백", "kind": "유형", "status": "상태", "sender": "제출한 사람", "details": "세부 정보" },
+          "columns": { "feedback": "피드백", "kind": "유형", "status": "상태", "sender": "제출한 사람", "details": "세부정보" },
           "items": [
             { "feedback": "검색이 마지막 필터를 기억하면 좋겠습니다", "kind": "idea", "status": "reviewing" },
             { "feedback": "CSV로 내보내면 날짜가 빠집니다", "kind": "problem", "status": "planned" },
@@ -243,12 +247,13 @@
         "deals": {
           "title": "거래 추적기",
           "about": "진행 중인 거래, 규모, 맡은 사람.",
-          "columns": { "deal": "거래", "status": "단계", "amount": "금액", "owner": "담당자", "close": "마감일" },
+          "columns": { "deal": "거래", "amount": "거래 규모", "priority": "우선순위", "status": "단계", "channel": "채널", "next": "다음 할 일", "contact": "주 연락처", "phone": "전화번호", "email": "이메일", "owner": "담당자" },
           "items": [
-            { "deal": "노스윈드 재계약", "status": "proposal", "amount": "12000" },
-            { "deal": "콘토소 시범 도입", "status": "talks", "amount": "4500" },
-            { "deal": "파브리캄 확장", "status": "lead", "amount": "20000" }
-          ]
+            { "deal": "노스윈드 재계약", "amount": "12000", "priority": "3", "status": "proposal", "next": "계약서 초안 보내기", "contact": "김하늘", "phone": "555-0101", "email": "email@example.com" },
+            { "deal": "콘토소 시범 도입", "amount": "4500", "priority": "2", "status": "talks", "next": "요금제 설명하기", "contact": "이바다", "phone": "555-0102", "email": "email@example.com" },
+            { "deal": "파브리캄 확장", "amount": "20000", "priority": "1", "status": "lead", "next": "다음 달에 다시 연락하기", "contact": "박나무", "phone": "555-0103", "email": "email@example.com" }
+          ],
+          "views": { "mine": "내 거래", "newLeads": "새 잠재 고객", "top": "주요 거래", "pipeline": "파이프라인" }
         }
       },
       "flows": {
@@ -273,7 +278,7 @@
         "feedback": {
           "title": "제품 피드백",
           "about": "고객이 바라고 알려 준 것.",
-          "columns": { "feedback": "피드백", "kind": "유형", "status": "상태", "sender": "제출한 사람", "details": "세부 정보" },
+          "columns": { "feedback": "피드백", "kind": "유형", "status": "상태", "sender": "제출한 사람", "details": "세부정보" },
           "items": [
             { "feedback": "보고서를 월이 아니라 주 단위로 보고 싶어 함", "kind": "idea", "status": "new" },
             { "feedback": "로그인 링크가 너무 빨리 만료됨", "kind": "problem", "status": "reviewing" },
@@ -431,7 +436,7 @@
         "tips": {
           "title": "팀 팁 추적기",
           "about": "해 본 사람이 알려 주는, 통하는 방법.",
-          "columns": { "tip": "팁", "topic": "주제", "sender": "나눈 사람", "details": "세부 정보" },
+          "columns": { "tip": "팁", "topic": "주제", "sender": "나눈 사람", "details": "세부정보" },
           "items": [
             { "tip": "시연은 고객의 자료로 시작하기", "topic": "demo" },
             { "tip": "요약은 그날 바로 보내기", "topic": "closing" },

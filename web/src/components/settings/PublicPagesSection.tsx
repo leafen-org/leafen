@@ -36,6 +36,8 @@ import { useCopyNotice } from "@/lib/copyNotice";
 import { newId } from "@/lib/ids";
 import { databaseShareSubject, publicMutationService } from "@/lib/publicMutationService";
 import { publicMutationActions } from "@/publicMutationWire.generated";
+import { listed } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 type Kind = "sites" | "forms" | "links";
 type SortKey = "title" | "publisher" | "date";
@@ -175,7 +177,7 @@ export function PublicPagesSection({
           <div className={rowStyles.list} data-public-list>
           <div className={rowStyles.listBody}>
           {/* One line, "‹ 〈kind〉", the way back and the list's name. */}
-          <button type="button" className={rowStyles.back} onClick={() => setOpen(null)} aria-label={`${t("connectionsBack")}, ${t(kind.title)}`} data-public-back>
+          <button type="button" className={rowStyles.back} onClick={() => setOpen(null)} aria-label={listed([t("connectionsBack"), t(kind.title)])} data-public-back>
             <ChevronLeft size="small" aria-hidden="true" /><span>{t(kind.title)}</span>
           </button>
           {/* Empty, the table keeps its head over a centred line under it, outside the table: no row spans its
@@ -221,7 +223,7 @@ export function PublicPagesSection({
                       <td>
                         <span className={rowStyles.person}>
                           <PersonAvatar userId={item.publishedBy.id} name={item.publishedBy.name} size={20} />
-                          <span>{item.publishedBy.name || t("connectionUnknownPerson")}</span>
+                          <span {...ownWords()}>{item.publishedBy.name || t("connectionUnknownPerson")}</span>
                         </span>
                       </td>
                       <td>{date(item.publishedAt)}</td>

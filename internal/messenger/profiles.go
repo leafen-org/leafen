@@ -21,35 +21,36 @@ import (
 	_ "golang.org/x/image/webp" // and as WebP
 
 	"leafen.org/leafen/internal/messenger/guard"
-	"leafen.org/leafen/internal/messenger/realtime"
+	"leafen.org/leafen/internal/messenger/nameform"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/servedfiles"
 )
 
-// Profiles, as Slack's Web API answers them: users.profile.get and
+// Profiles, as the Web API answers them: users.profile.get and
 // users.profile.set (real and display name, title, phone, pronouns, how the
-// name is said, the day one started, the status), users.setPhoto (a square
-// cut of the picture, kept at photoSide pixels) and users.deletePhoto; every
-// change goes to the workspace as user_change. A photo is served at an
-// address no one can guess (/messenger/photos/<key>), as Slack's are, so it
-// shows wherever the person's name does.
+// name is said, the day one started, the status), users.setPhoto (a square cut
+// of the picture, kept at photoSide pixels) and users.deletePhoto; every change
+// goes to the workspace as user_change. A photo is served at an address no one
+// can guess (/messenger/photos/<key>), so it shows wherever the person's name
+// does.
 
 const (
 	photoSide = 512
 	// photoMost is the most a picture uploaded for a person, a workspace's
-	// logo, an emoji, an app or a workflow may weigh, as Slack's 10 MB.
+	// logo, an emoji, an app or a workflow may weigh, 10 MB.
 	photoMost = 10 << 20
 )
 
 func (w *web) registerProfiles(api *slackapi.API) {
 	w.registerNameRecordings(api)
-	api.Handle("users.profile.get", reading(w.profileGet))
-	api.Handle("team.profile.get", reading(w.teamProfile))
-	api.Handle("team.profile.set", changing(w.teamProfileSet))
-	api.Handle("users.profile.set", changing(w.profileSet))
-	api.Handle("users.setPhoto", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.setPhoto})
-	api.Handle("users.deletePhoto", changing(w.deletePhoto))
+	api.Handle(usersProfileGetMethod, reading(w.profileGet))
+	api.Handle(teamProfileGetMethod, reading(w.teamProfile))
+	api.Handle(teamProfileSetMethod, changing(w.teamProfileSet))
+	api.Handle(usersProfileSetMethod, changing(w.profileSet))
+	api.Handle(usersSetPhotoMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.setPhoto})
+	api.Handle(usersDeletePhotoMethod, changing(w.deletePhoto))
+	w.registerAddressesTold(api)
 }
 
 // appPicture is the photo of an app without a picture of its own.
@@ -62,52 +63,6 @@ func photoURL(profile store.Profile) string {
 	}
 	_, name, _ := strings.Cut(profile.PhotoKey, "/")
 	return Prefix + "photos/" + name
-}
-
-// profileObject is a person's profile as Slack's Web API writes it.
-func profileObject(workspace store.Workspace, person store.Person) map[string]any {
-	profile := person.Profile
-	text, canonical, emoji, expires := statusNow(profile, time.Now())
-	object := map[string]any{
-		"real_name": person.RealName, "real_name_normalized": person.RealName,
-		"display_name": person.DisplayName, "display_name_normalized": person.DisplayName,
-		"title": profile.Title, "phone": profile.Phone, "pronouns": profile.Pronouns, "email": profile.Email,
-		"name_pronunciation": profile.NamePronunciation, "start_date": profile.StartDate,
-		"status_text": text, "status_text_canonical": canonical, "status_emoji": emoji, "status_expiration": expires,
-		"team": workspace.ID, "avatar_hash": "",
-	}
-	if url := photoURL(profile); url != "" {
-		object["avatar_hash"] = strconv.FormatInt(profile.PhotoChanged, 36)
-		object["is_custom_image"] = true
-		for _, side := range []string{"24", "32", "48", "72", "192", "512", "1024", "original"} {
-			object["image_"+side] = url
-		}
-	}
-	if url := photoURL(store.Profile{PhotoKey: profile.OutsidePhotoKey}); url != "" {
-		object["outside_image_512"] = url
-	}
-	if recording := nameRecordingObject(profile.NameRecording); recording != nil {
-		object["name_recording"] = recording
-	}
-	// An app's bot says its app, and its ID as a bot, its app taken out or not.
-	if person.App != "" {
-		object["api_app_id"] = person.App
-	}
-	if person.Bot.ID != "" {
-		object["bot_id"] = person.Bot.ID
-	}
-	return object
-}
-
-// zoneOf is a person's time zone as Slack's user object writes it: its
-// name, label and offset from UTC in seconds now.
-func zoneOf(name string, now time.Time) (string, string, int) {
-	zone, err := time.LoadLocation(name)
-	if name == "" || err != nil {
-		zone, name = time.Local, time.Local.String()
-	}
-	label, offset := now.In(zone).Zone()
-	return name, label, offset
 }
 
 func (w *web) profileGet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -137,8 +92,8 @@ func (w *web) profileGet(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err == nil {
 		err = w.directoryValues(ctx, me, person, values)
 	}
-	profile["fields"] = values
-	return slackapi.Result{"profile": profile}, err
+	profile.Fields = profileFieldsSaid(values)
+	return slackapi.Answer(userProfileAnswer{Profile: profile}), err
 }
 
 // profileLimits are the most letters each field may hold.
@@ -148,7 +103,7 @@ var profileLimits = map[string]int{
 }
 
 var (
-	emojiName = regexp.MustCompile(`^:[\p{Ll}\p{Lo}\p{N}_+'-]+(::skin-tone-[2-6])?:$`)
+	emojiName = regexp.MustCompile(`^:` + nameform.Emoji + `(::skin-tone-[2-6])?:$`)
 	dayForm   = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 )
 
@@ -211,8 +166,8 @@ func (w *web) profileSet(ctx context.Context, call *slackapi.Call) (slackapi.Res
 			return nil, err
 		}
 	}
-	// A field it doesn't know is passed over, as Slack's: the profile is
-	// answered as it stands.
+	// A field it doesn't know is passed over: the profile is answered as it
+	// stands.
 	if edit.RealName != nil && *edit.RealName == "" {
 		return nil, slackapi.Refuse("invalid_name_required")
 	}
@@ -275,7 +230,7 @@ func (w *web) profileSet(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"profile": profileObject(me.workspace, person)}, nil
+	return slackapi.Answer(userProfileAnswer{Profile: profileObject(me.workspace, person)}), nil
 }
 
 // announceUser tells the person's workspace how they stand now
@@ -285,7 +240,7 @@ func (w *web) announceUser(ctx context.Context, me caller) (store.Person, error)
 }
 
 // announceStatus is announceUser for a person whose status changed: the
-// apps hear it as their profile and their status changed too, as Slack's.
+// apps hear it as their profile and their status changed too.
 func (w *web) announceStatus(ctx context.Context, me caller) (store.Person, error) {
 	return w.personChanged(ctx, me, me.user.PK, profileChanged, statusChanged)
 }
@@ -309,7 +264,7 @@ func (w *web) personChanged(ctx context.Context, me caller, user int64, also ...
 	if !ok {
 		return person, store.ErrNotFound
 	}
-	event := realtime.Event{"type": "user_change", "user": userObject(me.workspace, person), "cache_ts": w.now().Unix()}
+	event := userEvent(userEventWire{Type: userChangeEvent, User: userRecord(me.workspace, person), CacheTS: w.now().Unix()})
 	if len(also) > 0 {
 		event[alsoKey] = also
 	}
@@ -324,7 +279,7 @@ const mostPixels = 40_000_000
 // decodeWithin unpacks an uploaded picture once its size, read from its
 // head, is within mostPixels: a small file may say it is tens of thousands
 // of pixels a side, and unpacked first it would take the server's memory
-// before its size could be seen. Past the limit it is too_large, as Slack
+// before its size could be seen. Past the limit it is too_large, as the Web API
 // says of a picture too big; one that can't be read is bad_image.
 func decodeWithin(raw []byte) (image.Image, string, error) { return decodeFrom(bytes.NewReader(raw)) }
 
@@ -458,7 +413,11 @@ func (w *web) changePhoto(ctx context.Context, me caller, who store.User, key st
 		return nil, err
 	}
 	profile := profileObject(me.workspace, person)
-	return slackapi.Result{"profile": map[string]any{"avatar_hash": profile["avatar_hash"], "image_512": profile["image_512"]}}, nil
+	photo := userPhotoWire{AvatarHash: profile.AvatarHash}
+	if profile.Image512 != "" {
+		photo.Image512 = &profile.Image512
+	}
+	return slackapi.Answer(userPhotoAnswer{Profile: photo}), nil
 }
 
 // servePhoto answers a profile photo at its address.

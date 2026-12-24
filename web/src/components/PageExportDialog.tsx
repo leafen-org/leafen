@@ -25,7 +25,7 @@ import styles from "./PageExportDialog.module.css";
 import { AppSelect } from "@/components/AppSelect";
 import { PageExportPhone } from "./PageExportPhone";
 import { errorField } from "@/lib/errorField";
-import { pageExportFailureWords } from "./pageExportFailure";
+import { outsideDatabaseNames, pageExportFailureWords, pageExportOutsideWords } from "./pageExportFailure";
 
 export type PageExportFormat = "pdf" | "html" | "markdown_csv" | "leafen_archive";
 
@@ -41,6 +41,8 @@ export type PageExportChoice = {
   includePrivatePages: boolean;
   paper: PrintPaperFormat;
   scale: number;
+  /** A Leafen archive takes the databases it leads to too, with the pages they are on. */
+  withOutside?: boolean;
 };
 
 const FORMATS: PageExportFormat[] = ["pdf", "html", "markdown_csv", "leafen_archive"];
@@ -218,6 +220,11 @@ export function PageExportDialog({
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (told) closeRef.current?.focus(); }, [told]);
 
+  // The databases outside the page its Leafen archive leads to, once one
+  // ended for them: the next is made with them.
+  const [outside, setOutside] = useState<string[]>([]);
+  const together = outside.length > 0 && choice.format === "leafen_archive";
+
   async function submit() {
     if (busy) return;
     const controller = new AbortController();
@@ -225,7 +232,7 @@ export function PageExportDialog({
     setBusy(true);
     setError("");
     try {
-      await onExport({ ...choice, scale: clampPrintScale(choice.scale) }, controller.signal);
+      await onExport({ ...choice, scale: clampPrintScale(choice.scale), ...(together ? { withOutside: true } : {}) }, controller.signal);
       if (!controller.signal.aborted) onClose();
     } catch (caught) {
       if (!controller.signal.aborted && !(caught instanceof DOMException && caught.name === "AbortError")) {
@@ -236,7 +243,9 @@ export function PageExportDialog({
         // An archive whose linked database or relation reaches outside the
         // page says so and where to go instead, rather than to try again.
         const linkOutside = [errorField(caught, "causeCode"), errorField(caught, "code")].includes(workspaceExportErrorCodes.linkOutside);
+        const named = linkOutside ? outsideDatabaseNames(errorField(caught, "outsideDatabases"), t) : [];
         if (refused) setTurnedOff(true);
+        else if (named.length > 0) setOutside(named);
         else setError(linkOutside ? t("pageExport:linkOutside") : pageExportFailureWords(caught, t));
       }
     } finally {
@@ -260,7 +269,7 @@ export function PageExportDialog({
         aria-busy={busy || undefined}
         data-page-export-dialog
       >
-        {phone ? <PageExportPhone titleId={titleId} choice={choice} formats={formats} busy={busy} turnedOff={turnedOff} error={error ?? ""}
+        {phone ? <PageExportPhone titleId={titleId} choice={choice} formats={formats} busy={busy} turnedOff={turnedOff} error={error ?? ""} outside={together ? pageExportOutsideWords(outside, t) : ""}
           onFormat={(format) => { rememberFormat(format); update({ format }); }} update={update} onClose={onClose} onExport={() => void submit()} /> : <>
         <h2 id={titleId} className={styles.title}>{t("pageExport:title")}</h2>
         {/* While it runs, the window is a small card saying so;
@@ -278,14 +287,15 @@ export function PageExportDialog({
         <fieldset className={styles.body} disabled={busy || turnedOff}>
           <ExportChoiceRows choice={choice} update={update} formats={formats} archiveNote={t("pageExport:archiveNote")} />
           {turnedOff ? <p className={styles.error} role="alert">{t("pageExport:turnedOff")}</p>
-            : error ? <p className={styles.error} role="alert">{error}</p> : null}
+            : error ? <p className={styles.error} role="alert">{error}</p>
+              : together ? <p className={styles.note} role="alert" data-page-export-outside>{pageExportOutsideWords(outside, t)}</p> : null}
         </fieldset>
         <footer className={styles.footer}>
           <button type="button" className={styles.secondary} onClick={onClose} disabled={busy}>
             {t("pageExport:cancel")}
           </button>
           <button type="button" className={styles.primary} onClick={() => void submit()} disabled={busy || turnedOff}>
-            {t("pageExport:export")}
+            {t(together ? "pageExport:exportTogether" : "pageExport:export")}
           </button>
         </footer>
         </>}

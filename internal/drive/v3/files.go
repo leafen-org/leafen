@@ -2,7 +2,10 @@ package v3
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
+	"encoding/base64"
+	"time"
 )
 
 // querier is the database or a transaction on it.
@@ -17,8 +20,10 @@ type file struct {
 	ID, Name, MimeType, Description, Created, Modified string
 
 	Parent, Drive, Owner, LastModifier, MD5, SHA256, HeadRevision sql.NullString
-	ShortcutTarget, Color, Properties, AppProperties              sql.NullString
-	Size                                                          sql.NullInt64
+	// Color is a folder's as the person asking has it: the one they gave it, or
+	// the one it had for everyone before each person had their own.
+	ShortcutTarget, Color, Properties, AppProperties sql.NullString
+	Size                                             sql.NullInt64
 	// KeptBytes is what the earlier versions that stay for good take (store usageWhole).
 	KeptBytes                                                    int64
 	Version                                                      int64
@@ -50,14 +55,16 @@ type file struct {
 	// Media is what its content says of itself (media.go), SHA1 its content's,
 	// and Sharer who shared it with the person.
 	Media, SHA1, Sharer, SharerName, SharerEmail sql.NullString
+	// ofApp is set for an app's file a copy is made of (copiedAs).
+	ofApp bool
 }
 
 // fileSelect reads files as scanFile takes them; its one argument is the
 // person whose state joins in.
-// sharedSelect says whether an item is shared, as the original's "shared":
-// given to someone itself or, in a person's drive, through a folder above
-// it, up to a folder that limits its access; a shared drive's items count
-// only what is given on them (hasAugmentedPermissions reads it so).
+// sharedSelect says whether an item is shared, the API's "shared": given to
+// someone itself or, in a person's drive, through a folder above it, up to a
+// folder that limits its access; a shared drive's items count only what is
+// given on them (hasAugmentedPermissions reads it so).
 const sharedSelect = `EXISTS (SELECT 1 FROM permissions p WHERE p.file_id = f.id
 		OR f.drive_id IS NULL AND f.inherited_permissions_disabled = 0 AND p.file_id IN (
 			WITH RECURSIVE up(id, cut) AS (SELECT a.id, a.inherited_permissions_disabled FROM files a WHERE a.id = f.parent_id
@@ -67,7 +74,7 @@ const sharedSelect = `EXISTS (SELECT 1 FROM permissions p WHERE p.file_id = f.id
 
 const fileSelect = `SELECT f.id, f.name, f.mime_type, f.description, f.created_time, f.modified_time,
 	f.parent_id, f.drive_id, f.owner_id, f.last_modifying_user_id, f.md5_checksum, f.sha256_checksum,
-	f.head_revision_id, f.shortcut_target_id, f.folder_color_rgb, f.properties, f.app_properties, f.size,
+	f.head_revision_id, f.shortcut_target_id, COALESCE(s.folder_color_rgb, f.folder_color_rgb), f.properties, f.app_properties, f.size,
 	f.version, f.trashed, f.explicitly_trashed, f.writers_can_share, f.copy_requires_writer_permission,
 	f.inherited_permissions_disabled, f.download_restricted_for_writers,
 	` + rulesOfDrive + `,
@@ -137,3 +144,20 @@ func (item *file) isShortcut() bool { return item.MimeType == ShortcutType }
 func (item *file) named() fileNamedWire {
 	return fileNamedWire{Kind: "drive#file", ID: item.ID, Name: item.Name, MimeType: item.MimeType}
 }
+
+// NewID is a new item ID: random, URL-safe and as long as the Drive API's, so
+// it says nothing of where the item sits or when it was made.
+func NewID() string {
+	bytes := make([]byte, 24)
+	if _, err := rand.Read(bytes); err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(bytes)
+}
+
+// Now is the time as the API writes times, in UTC to the millisecond.
+func Now() string {
+	return time.Now().UTC().Format(timeLayout)
+}
+
+const timeLayout = "2006-01-02T15:04:05.000Z"

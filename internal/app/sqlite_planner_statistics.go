@@ -3,8 +3,13 @@ package app
 import (
 	"context"
 	"log/slog"
+	"path/filepath"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	sqlite3 "modernc.org/sqlite/lib"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // The data database keeps no planner statistics, so SQLite picks the same
@@ -37,12 +42,9 @@ func registerSQLitePlannerStatistics(pb core.App) {
 	_ = pb.Cron().Add(pocketBaseNightlyOptimizeJob, "0 0 * * *", func() {
 		// PocketBase's checkpoints of both databases' logs, without its
 		// optimize, stopped with the server (server_background.go).
-		serverBackgroundOf(pb).run("nightly log checkpoints", func(context.Context) {
-			if _, err := pb.NonconcurrentDB().NewQuery("PRAGMA wal_checkpoint(TRUNCATE)").Execute(); err != nil {
-				pb.Logger().Warn("Failed to run periodic PRAGMA wal_checkpoint for the main DB", slog.String("error", err.Error()))
-			}
-			if _, err := pb.AuxNonconcurrentDB().NewQuery("PRAGMA wal_checkpoint(TRUNCATE)").Execute(); err != nil {
-				pb.Logger().Warn("Failed to run periodic PRAGMA wal_checkpoint for the auxiliary DB", slog.String("error", err.Error()))
+		serverBackgroundOf(pb).run("nightly log checkpoints", func(ctx context.Context) {
+			for _, name := range []string{dataDatabaseFile, logDatabaseFile} {
+				emptyLogAtNight(ctx, pb, name)
 			}
 		})
 	})
@@ -54,6 +56,29 @@ func registerSQLitePlannerStatistics(pb core.App) {
 		return nil
 	})
 }
+
+// emptyLogAtNight empties a database's log as PocketBase's nightly checkpoint
+// did, which held the write lock while it waited for readers to leave the log:
+// ten seconds each night with a continuous replica, whose reader never leaves.
+// Someone in the log now is asked again a little later, nobody's write waiting
+// meanwhile (datafiles.EmptyLog).
+func emptyLogAtNight(ctx context.Context, app core.App, name string) {
+	for range emptyLogTries {
+		emptied, err := datafiles.EmptyLog(ctx, filepath.Join(app.DataDir(), name))
+		if err != nil && !isSQLiteBaseCode(err, sqlite3.SQLITE_BUSY) {
+			app.Logger().Warn("Failed to empty a database's log at night", slog.String("database", name), slog.String("error", err.Error()))
+			return
+		}
+		if emptied || !waited(ctx, emptyLogAgain) {
+			return
+		}
+	}
+}
+
+const (
+	emptyLogTries = 30
+	emptyLogAgain = time.Second
+)
 
 // dropSQLitePlannerStatistics drops the data database's statistics tables
 // where they exist. A table it can't drop leaves the start going, as before.

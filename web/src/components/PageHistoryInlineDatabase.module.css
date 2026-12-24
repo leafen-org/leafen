@@ -66,6 +66,16 @@
   max-width: 220px;
 }
 
+/* A touch screen's are 36px, their names 15px. */
+[data-page-history-touch-preview] .tab {
+  height: 36px;
+  font-size: 15px;
+}
+
+[data-page-history-touch-preview] .more {
+  font-size: 14px;
+}
+
 .tabName {
   overflow: hidden;
   text-overflow: ellipsis;

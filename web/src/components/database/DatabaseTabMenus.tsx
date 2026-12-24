@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { menuParted, type MenuLine } from "@/lib/menuOrder";
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createFocusManager } from "@react-aria/focus";
 import { useDialog } from "react-aria";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,10 @@ import { NativeChoiceGrid } from "@/lib/nativeChoiceGrid";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { ArrowUpRightIcon, CheckIcon, ChevronRight, Plus, SquareOnSquarePlusIcon } from "@/icons/leafen";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { DatabaseDataSourcesContext, sourceGoesBeside } from "./databaseDataSourcesContext";
+import { SourceBesideNote } from "./SourceBesideNote";
 import { ViewTypeIcon } from "./databaseViewShared";
+import { viewTypeTiles } from "./viewTypeParts";
 import { VIEW_TAB_DISPLAYS, type ViewTabDisplay } from "./databaseViewTabDisplay";
 import styles from "./databaseSheet";
 import { placeAround, popoverPlacementStyle, popoverRectOf, POPOVER_MARGIN, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -27,14 +31,15 @@ export function DatabaseAddViewChoices({ types, open, onCreate, selectedType, cl
 }) {
   const { t } = useTranslation("databaseView");
   const labels = databaseViewLabels(), ref = useRef<HTMLDivElement>(null), dialogRef = useRef<HTMLDivElement>(null);
+  const sourceNowhere = sourceGoesBeside(useContext(DatabaseDataSourcesContext), "own")?.room === false;
   const { dialogProps } = useDialog({ "aria-label": labels.addNewView }, dialogRef);
   // On a touch screen the first tile is lit without taking the focus, so it
   // has no key's ring; a mouse's menu gives the keys the first tile.
-  const [keys] = useState(() => !touchScreen());
+  const [keys] = useState(() => !touchScreen()), tiles = viewTypeTiles(types);
   return <div {...dialogProps} ref={dialogRef}>
     {heading && <div className={styles.titleAddViewHeading}>{heading}</div>}
-    <NativeChoiceGrid items={types} keyOf={type => type} textOf={type => labels.viewTypes[type]} autoFocus={keys}
-      marker={keys ? undefined : (type): Record<string, string> => (type === types[0] ? { "data-lit": "true" } : {})}
+    <NativeChoiceGrid {...tiles} keyOf={type => type} textOf={type => labels.viewTypes[type]} autoFocus={keys}
+      marker={keys ? undefined : (type): Record<string, string> => (type === tiles.items[0] ? { "data-lit": "true" } : {})}
       listRef={ref} open={open} checkedKey={selectedType} label={labels.addNewView} className={className ?? styles.titleAddViewGrid}
       itemClassName={itemClassName ?? styles.inlineAddViewType} onAction={onCreate}>
       {/* Beside a database's title the tiles carry 22px marks. */}
@@ -42,9 +47,10 @@ export function DatabaseAddViewChoices({ types, open, onCreate, selectedType, cl
     </NativeChoiceGrid>
     {onAddSource && <>
       {heading && <div className={`${styles.viewMenuSeparator} ${styles.titleAddViewSeparator}`} role="separator" />}
-      <button type="button" className={heading ? `${styles.viewMenuItem} ${styles.titleAddViewSource}` : styles.viewMenuItem} onClick={onAddSource}>
+      <button type="button" className={heading ? `${styles.viewMenuItem} ${styles.titleAddViewSource}` : styles.viewMenuItem} disabled={sourceNowhere} onClick={onAddSource}>
         {heading ? <SquareOnSquarePlusIcon size={sheet ? "wide" : "regular"} aria-hidden="true" /> : <Plus size="small" aria-hidden="true" />}{t("newDataSource")}
       </button>
+      <SourceBesideNote kind="own" inset />
     </>}
   </div>;
 }
@@ -104,23 +110,32 @@ export function DatabaseViewActionsBeside({ anchor, onClose, children, gap = 4 }
 }
 
 export type DatabaseViewAction = {
+  /** Its line among the menus' (menuOrder), which places it. */
+  line: MenuLine;
   id: string; label: string; icon?: ReactNode; disabled?: boolean; danger?: boolean;
   /** Why a dim row can't be chosen, in a tip before it, as "보기 복제" at its views' limit. */
   reason?: string;
-  /** A line goes before it, starting a group of the menu. */
+  /** A line goes before it, starting a group of the menu (viewActionsInOrder). */
   grouped?: boolean;
+  /** Where what it makes goes, said under it before it is chosen (SourceBesideNote). */
+  note?: string;
   /** What it names now, in gray after its label; another database's source after "↗". */
   meta?: string; metaLinked?: boolean;
   /** Its choices open beside the menu (›); `open` while they show. */
   next?: boolean; open?: boolean;
   act(): void;
 };
+/** A view's actions as its menu lists them, a computer's and a phone's: the menus' order, a line between its groups. */
+export function viewActionsInOrder(actions: readonly DatabaseViewAction[]) {
+  return menuParted("row", actions, (action) => action.line, (action, grouped) => ({ ...action, grouped }));
+}
 /** A view's actions, under its name to change when the menu names it. */
-export function DatabaseViewActionChoices({ actions, name, onName, onRename, open, label }: {
+export function DatabaseViewActionChoices({ actions: given, name, onName, onRename, open, label }: {
   actions: DatabaseViewAction[]; name?: string; onName?(value: string): void; onRename?(): void;
   open: boolean; label: string;
 }) {
   const ref = useRef<HTMLDivElement>(null), dialogRef = useRef<HTMLDivElement>(null), entered = useRef(false), labels = databaseViewLabels();
+  const actions = viewActionsInOrder(given);
   const { dialogProps } = useDialog({ "aria-label": label }, dialogRef);
   // Opened by the pointer, the view menu lights no row until one is
   // hovered; from the keyboard its first row is lit. The menu's own
@@ -157,10 +172,11 @@ export function DatabaseViewActionChoices({ actions, name, onName, onRename, ope
         aria-haspopup={action.next ? "menu" : undefined} aria-expanded={action.next ? Boolean(action.open) : undefined}>
         {() => <>{action.icon}<span>{action.label}</span>
           {action.meta ? <span className={styles.viewMenuMeta}>
-            {action.metaLinked ? <ArrowUpRightIcon size="page" className={styles.viewMenuMetaArrow} aria-hidden="true" /> : null}{action.meta}
+            {action.metaLinked ? <ArrowUpRightIcon size="page" className={styles.viewMenuMetaArrow} aria-hidden="true" /> : null}<bdi>{action.meta}</bdi>
           </span> : null}
           {action.next ? <ChevronRight size="small" className={styles.viewMenuNext} aria-hidden="true" /> : null}</>}
       </NativeMenuItem>
+      {action.note ? <SourceBesideNote kind="linked" inset /> : null}
     </Fragment>)}</div>
   </div>;
 }

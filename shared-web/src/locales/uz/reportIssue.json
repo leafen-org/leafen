@@ -1,7 +1,7 @@
 {
-  "title": "Nimadir xato ketdi.",
-  "detail": "Qayta urinib ko‘ring. Agar xatolik takrorlansa, quyidagi kod bilan bu haqda xabar bering.",
-  "reference": "Xatolik referensi: {{reference}}",
+  "title": "Xatolik yuz berdi.",
+  "detail": "Qayta urinib ko‘ring. Muammo davom etsa, quyidagi kod bilan xabar bering.",
+  "reference": "Xato kodi: {{reference}}",
   "retry": "Qayta urinish",
   "report": "Muammo haqida xabar berish"
 }

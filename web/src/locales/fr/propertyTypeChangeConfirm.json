@@ -4,7 +4,7 @@
   "linksGo": "Chaque ligne perd les pages liées dans cette propriété",
   "linksComeBack": "Si vous la reconvertissez en relation vers la même base de données sous 30 jours, les liens réapparaissent.",
   "twoWayEnds": "La base de données liée cesse aussi de synchroniser cette relation dans les deux sens",
-  "twoWayContinue": "Continuer",
+  "twoWayContinue": "Changer le type",
   "changedToast": "Type de propriété modifié",
   "undo": "Annuler",
   "restoredToast": "Type de propriété restauré",

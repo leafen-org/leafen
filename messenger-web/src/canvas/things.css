@@ -1,0 +1,289 @@
+/* What stands in a canvas to be used there: a clip, a list, a workflow. */
+.m-canvas-clip,
+.m-canvas-person,
+.m-canvas-thing {
+  margin-block: 18px;
+}
+/* In a callout the callout's own room is enough. */
+[data-callout] .m-canvas-thing {
+  margin-block: 0;
+}
+
+/* A person's profile. */
+.m-canvas-person {
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-canvas-person > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 13px;
+}
+.m-canvas-person > div > :is(button, strong) {
+  margin-inline-start: 4px;
+  color: var(--m-text-bright);
+  font: 900 15px / 22px var(--m-font);
+  text-align: start;
+}
+.m-canvas-person > div > button:hover {
+  text-decoration: underline;
+}
+.m-canvas-person > p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px;
+  border-block-start: 1px solid var(--m-line);
+  color: var(--m-text-bright);
+  font: 15px / 22px var(--m-font);
+}
+.m-canvas-clip .m-video-spot,
+.m-canvas-clip .m-video-clip {
+  width: 100%;
+}
+.m-canvas-clip .m-video-clip {
+  box-sizing: border-box;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-canvas-clip .m-video-clip video {
+  aspect-ratio: auto;
+  width: 100%;
+  height: min(400px, 56vw);
+}
+.m-canvas-person.m-chosen,
+.m-canvas-clip.m-chosen > *,
+.m-canvas-thing.m-chosen > .m-canvas-workflow {
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--m-link);
+}
+.m-canvas-clip .m-sound-wide {
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-sound-wide > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.m-sound-wide > div + div {
+  margin-block-start: 8px;
+}
+.m-sound-wide a.m-icon-button {
+  color: var(--m-icon);
+}
+.m-sound-wide .m-wave {
+  min-width: 0;
+  overflow: hidden;
+}
+.m-sound-wide .m-attached-words {
+  flex: 1;
+  min-width: 0;
+}
+.m-sound-wide .m-attached-words :is(strong, small) {
+  font-size: 15px;
+  line-height: 18px;
+}
+.m-sound-wide .m-clip-play {
+  width: 36px;
+  height: 36px;
+}
+
+/* A list: its name as a heading, its table wider than the words by the table's own sides. */
+.m-canvas-list-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 0 30px;
+}
+.m-canvas-list-head > button:first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--m-text-bright);
+  font: 900 18px / 28px var(--m-font);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-canvas-list-head > .m-icon-button {
+  visibility: hidden;
+}
+.m-canvas-list:is(:hover, :focus-within) > .m-canvas-list-head > .m-icon-button {
+  visibility: visible;
+}
+.m-canvas-list {
+  margin-block: 24px;
+}
+/* Its own sides stand out past the words, its first column's box beside them. */
+.m-canvas-list > .m-list-table {
+  margin-inline: -46px -48px;
+}
+.m-canvas-list.m-chosen {
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--m-link);
+}
+
+/* A workflow's card. */
+.m-canvas-workflow {
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-canvas-workflow-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+}
+.m-canvas-workflow-head > strong {
+  flex: 1;
+  min-width: 0;
+  color: var(--m-text-bright);
+  font: 900 15px / 22px var(--m-font);
+}
+.m-canvas-workflow-tools {
+  display: flex;
+  visibility: hidden;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-canvas-workflow:is(:hover, :focus-within) > .m-canvas-workflow-head > .m-canvas-workflow-tools {
+  visibility: visible;
+}
+.m-canvas-workflow > p {
+  margin: 12px 0 0;
+  color: var(--m-text-bright);
+  font: 15px / 22px var(--m-font);
+}
+.m-canvas-workflow > .m-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  min-height: 36px;
+  margin-block-start: 16px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--m-primary);
+  font: 700 15px var(--m-font);
+}
+
+/* A canvas in a canvas: as tall whatever it holds, its border outside the words' width, its foot fading. */
+.m-canvas-inside {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: calc(100% + 2px);
+  block-size: 402px;
+  margin-inline: -1px;
+  overflow: clip;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-canvas-inside-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  block-size: 61px;
+  padding-inline: 12px;
+  box-sizing: border-box;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-canvas-inside-head > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--m-text-bright);
+  text-align: start;
+}
+.m-canvas-inside-head > button > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.m-canvas-inside-head > button > span:last-child > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-canvas-inside-head strong {
+  overflow: hidden;
+  font: 900 15px / 22px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-canvas-inside-head > button:hover strong {
+  text-decoration: underline;
+}
+.m-canvas-inside-head small {
+  color: var(--m-text-dim);
+  font: 13px / 18px var(--m-font);
+}
+.m-canvas-inside:is(:hover, :focus-within) > .m-canvas-inside-head > .m-canvas-workflow-tools {
+  visibility: visible;
+}
+.m-canvas-inside-begins {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  mask-image: linear-gradient(to bottom, black calc(100% - 96px), transparent);
+}
+.m-canvas-thing.m-chosen > .m-canvas-inside {
+  box-shadow: 0 0 0 2px var(--m-link);
+}
+@media (max-width: 640px) {
+  .m-canvas-inside {
+    block-size: 280px;
+  }
+}
+
+/* A sound being recorded for the canvas. */
+.m-canvas-sound {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  width: 302px;
+  height: 52px;
+  padding-block: 0; padding-inline: 20px 24px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
+  outline: none;
+}
+.m-canvas-sound > .m-wave {
+  height: 20px;
+  cursor: default;
+}
+.m-canvas-sound > [role="timer"] {
+  min-width: 34px;
+  text-align: end;
+}
+.m-canvas-sound > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--m-icon);
+  color: var(--m-view);
+}
+.m-canvas-sound > .m-canvas-sound-stop {
+  border-radius: 4px;
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}

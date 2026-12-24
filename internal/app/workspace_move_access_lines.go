@@ -21,8 +21,8 @@ import (
 // server's request that carries them inline is written to such a file too.
 // The lines come in the order they go in: groups, then the people's
 // settings — restricted members, owners, teamspace settings — teamspace
-// places, page roles, unlinked sharing, property rules, shares, links and
-// sites.
+// places, page roles, unlinked sharing, property rules, shares, who left
+// with rows open to them, what page rules open, the page rules (workspace_move_rules_out.go), links and sites.
 
 const (
 	workspaceMoveAccessLineBytes  = 64 << 20
@@ -50,6 +50,9 @@ type workspaceMoveAccessLine struct {
 	Unlink            string                          `json:"unlink,omitempty"`
 	Property          *workspaceMovePropertyAccess    `json:"property,omitempty"`
 	Permission        *workspaceMovePermission        `json:"permission,omitempty"`
+	LeftPerson        *workspaceMoveLeftPerson        `json:"leftPerson,omitempty"`
+	RuleShare         *workspaceMoveRuleShare         `json:"ruleShare,omitempty"`
+	PageRule          *workspaceMovePageRule          `json:"pageRule,omitempty"`
 	Link              *workspaceMoveLink              `json:"link,omitempty"`
 	Site              *workspaceMoveSite              `json:"site,omitempty"`
 }

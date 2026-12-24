@@ -103,6 +103,12 @@ type Tool struct {
 	// refusal, before the person is asked. It only makes the request: the
 	// server runs it, and not at all where the person says no.
 	Request func(ctx context.Context, arguments json.RawMessage) (*http.Request, error)
+	// Refused, for a route whose API says in its answer's body, under a
+	// status of success, that it did nothing of what was asked ("ok": false
+	// under 200), says whether an answer (its JSON, decoded) is such: the call
+	// is then told the agent as refused, as one its status refuses is, with
+	// the answer as it came. nil for a route whose status says it.
+	Refused func(answer any) bool
 }
 
 // Openings is what the request a tool's Opens makes is answered, in JSON,

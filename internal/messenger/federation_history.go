@@ -86,6 +86,11 @@ func (w *web) takeHistory(ctx context.Context, data *store.Store, _ string, key 
 	for _, message := range parents {
 		messages = append(messages, told(message))
 	}
+	for at, object := range messages {
+		if messages[at], err = w.federation.named(ctx, server, object); err != nil {
+			return nil, err
+		}
+	}
 	if !more {
 		next = ""
 	}

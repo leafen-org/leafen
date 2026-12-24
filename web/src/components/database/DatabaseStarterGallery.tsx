@@ -69,10 +69,10 @@ export function DatabaseStarterGallery({ busy, loadSources, held, onSource, onTe
       <div className={styles.grid}>{sources.map((source, place) => <button key={source.id + ":" + source.dataSourceId} type="button" className={styles.card}
         data-tone={starterSourceTone(source)} disabled={busy || loading} data-starter-source={source.dataSourceId} onClick={() => onSource(source)}>
         <div className={styles.cardText}>
-          <strong>{dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)}</strong>
+          <strong>{dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1)}</strong>
           <small><PlaceLine place={addWindowSourcePlace(source, pagesById, "card")} /></small>
         </div>
-        <DatabaseStarterPreview title={dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)} mark={<SketchSourceMark source={source} />}
+        <DatabaseStarterPreview title={dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1)} mark={<SketchSourceMark source={source} />}
           properties={source.sketchProperties ?? source.previewProperties ?? []} thumbnail titled localize={false} firstSample={place} />
       </button>)}</div>
       {loading ? <p role="status">{t("editor:starter.loading")}</p> : null}

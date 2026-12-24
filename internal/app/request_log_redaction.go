@@ -1,6 +1,10 @@
 package app
 
 import (
+	"net/url"
+	"strings"
+	"sync"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -11,9 +15,67 @@ import (
 // those values first: the log keeps that there was a token, not the token.
 var requestLogRedactedQuery = []string{"token", "ticket"}
 
+// requestLogRedactedParts are the parts of a path that carry one: a frame with
+// no origin sends nothing with what it asks for but its address
+// (frame_routes.go). The name after a file's pass goes too, a person's file's.
+var requestLogRedactedParts = map[string]bool{"{ticket}": true, "{pass}": true, "{name}": true}
+
+// redactedRoutes are the frames' routes with such parts, each by its parts.
+var redactedRoutes = sync.OnceValue(func() [][]string {
+	routes := [][]string{}
+	for _, route := range frameRoutes() {
+		_, path, _ := strings.Cut(route, " ")
+		parts := strings.Split(path, "/")
+		for _, part := range parts {
+			if requestLogRedactedParts[part] {
+				routes = append(routes, parts)
+				break
+			}
+		}
+	}
+	return routes
+})
+
+// redactRequestLogPath replaces what a frame's address carries in its path.
+func redactRequestLogPath(address *url.URL) {
+	parts := strings.Split(address.Path, "/")
+	for _, route := range redactedRoutes() {
+		if !routeHolds(route, parts) {
+			continue
+		}
+		for at, part := range route {
+			if requestLogRedactedParts[part] {
+				parts[at] = "redacted"
+			}
+		}
+		address.Path, address.RawPath = strings.Join(parts, "/"), ""
+		return
+	}
+}
+
+// routeHolds says whether a path's parts are a route's: its words where it has
+// words, anything where it has a name, and any more after a name of the rest.
+func routeHolds(route, parts []string) bool {
+	for at, part := range route {
+		switch {
+		case at >= len(parts):
+			return false
+		case strings.HasSuffix(part, "...}"):
+			return true
+		case !strings.HasPrefix(part, "{") && part != parts[at]:
+			return false
+		}
+	}
+	return len(route) == len(parts)
+}
+
 func redactRequestLogQuery(event *core.RequestEvent) error {
 	err := event.Next()
-	if event.Request == nil || event.Request.URL == nil || event.Request.URL.RawQuery == "" {
+	if event.Request == nil || event.Request.URL == nil {
+		return err
+	}
+	redactRequestLogPath(event.Request.URL)
+	if event.Request.URL.RawQuery == "" {
 		return err
 	}
 	query := event.Request.URL.Query()

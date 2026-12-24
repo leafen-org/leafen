@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -70,18 +71,17 @@ func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]
 		Icon        string `db:"icon"`
 		IconType    string `db:"icon_type"`
 		Gone        bool   `db:"gone"`
-		Linked      bool   `db:"linked"`
+		From        string `db:"source_container_id"`
 		read        []graphTextSpan
 	}
-	sources := map[string][]sourceRow{}
-	closer := readerCloser(app, readerID)
+	listed := []sourceRow{}
 	for start := 0; start < len(containerIDs); start += 500 {
 		batch := []sourceRow{}
 		if err := app.DB().NewQuery(`
 			SELECT [[place]].[[container_id]], [[source]].[[title]], [[source]].[[title_spans]],
 				` + dataSourceIconSQL("[[source]]") + ` AS [[icon]], ` + dataSourceIconTypeSQL("[[source]]") + ` AS [[icon_type]],
 				` + databaseSourceGoneWithViewsSQL("[[place]].[[container_id]]", "[[place]].[[data_source_id]]") + ` AS [[gone]],
-				[[place]].[[source_container_id]] != '' AS [[linked]]
+				[[place]].[[source_container_id]]
 			FROM {{leafen_database_container_sources}} [[place]]
 			JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]]=[[place]].[[data_source_id]]
 			WHERE [[place]].[[container_id]] IN (` + inlineDatabaseInList("container", containerIDs[start:min(start+500, len(containerIDs))]) + `)
@@ -89,15 +89,28 @@ func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]
 		`).Bind(inlineDatabaseInParams("container", containerIDs[start:min(start+500, len(containerIDs))])).All(&batch); err != nil {
 			return nil, err
 		}
-		for _, row := range batch {
-			if strings.Contains(row.Spans, `"mention"`) {
-				// Its name and spans as its reader reads them: a plain title
-				// says its mentions by them (closedMentions.ts).
-				read := databaseNameSpansAsRead(closer, row.Title, decodeStoredTextSpans(row.Spans))
-				row.Title, row.read = read.Title, read.Spans
-			}
-			sources[row.ContainerID] = append(sources[row.ContainerID], row)
+		listed = append(listed, batch...)
+	}
+	// What the names ask of the reader's reach is worked out together.
+	targets := []mentionTarget{}
+	for index := range listed {
+		if row := &listed[index]; strings.Contains(row.Spans, `"mention"`) {
+			row.read = decodeStoredTextSpans(row.Spans)
+			targets = spansMentionTargets(targets, row.read)
 		}
+		if from := listed[index].From; from != "" {
+			targets = append(targets, mentionTarget{mention: linkedSourceMention, id: from})
+		}
+	}
+	closer, sources := personCloserKnowing(app, readerID)(targets), map[string][]sourceRow{}
+	for _, row := range listed {
+		if row.read != nil {
+			// Its name and spans as its reader reads them: a plain title
+			// says its mentions by them (closedMentions.ts).
+			read := databaseNameSpansAsRead(closer, row.Title, row.read)
+			row.Title, row.read = read.Title, read.Spans
+		}
+		sources[row.ContainerID] = append(sources[row.ContainerID], row)
 	}
 	held := map[string]map[string]bool{}
 	for _, container := range containers {
@@ -111,15 +124,18 @@ func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]
 		return nil, err
 	}
 	// A source in the trash with its views neither names nor counts
-	// (databaseNamingSources).
-	for containerID, own := range sources {
-		sources[containerID] = databaseNamingSources(own, func(source sourceRow) bool { return source.Gone }, func(source sourceRow) bool { return source.Linked })
-	}
+	// (databaseNamingSources), and one from another database closed to the
+	// reader isn't named (database_names_for_reader.go); a linked view closed
+	// to them isn't listed at all.
 	several := []string{}
 	for _, container := range containers {
-		if len(sources[container.ID]) > 1 && container.Kind != databaseContainerKindLinked {
+		own := databaseNamingSources(sources[container.ID],
+			func(source sourceRow) bool { return source.Gone }, func(source sourceRow) bool { return source.From != "" })
+		if len(own) > 1 && container.Kind != databaseContainerKindLinked {
 			several = append(several, container.ID)
+			own = slices.DeleteFunc(own, func(source sourceRow) bool { return source.From != "" && !linkedSourceNamed(closer, source.From) })
 		}
+		sources[container.ID] = own
 	}
 	ownNames, err := inlineDatabaseNamesOfSeveral(app, closer, several)
 	if err != nil {
@@ -138,11 +154,11 @@ func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]
 		}
 		if len(own) > 1 || container.Kind == databaseContainerKindLinked {
 			for _, source := range own {
-				row.SourceTitles = append(row.SourceTitles, databaseSourceTitle{Title: source.Title, Linked: source.Linked})
+				row.SourceTitles = append(row.SourceTitles, databaseSourceTitle{Title: source.Title, Linked: source.From != ""})
 			}
-			if name, named := ownNames[container.ID]; named {
-				row.Title, row.TitleSpans = name.Title, name.Spans
-			}
+		}
+		if name, named := ownNames[container.ID]; named && (len(own) > 1 || name.Title != "") {
+			row.Title, row.TitleSpans = name.Title, name.Spans
 		}
 		if container.Kind == databaseContainerKindLinked {
 			sidebarLinkedViewNamed(&row, container, closer)

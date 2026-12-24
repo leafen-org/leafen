@@ -66,7 +66,7 @@ type watching struct {
 
 func (file *watching) ReadAt(buffer []byte, at int64) (int, error) {
 	n, err := file.from.ReadAt(buffer, at)
-	if err != nil && err != io.EOF {
+	if err != nil && err != io.EOF && err != errShort {
 		file.failed = err
 	}
 	return n, err

@@ -72,7 +72,8 @@ const (
 //   - the app's own page goes on within itself;
 //   - a redirect goes on, as it left from somewhere the tab was let go to: a
 //     sign-in that asks another site, where the tab goes on (away) till it is
-//     back;
+//     back; and so does the page its server answers with at an address it
+//     left, which takes the tab's sign-in to the one it is at now;
 //   - elsewhere, a press opens it apart, and so does the page leaving by
 //     itself: its script, a form.
 func tabWay(tab *openTab, address string, link, newTab, redirected bool) (way int, to string) {
@@ -103,13 +104,22 @@ func tabWay(tab *openTab, address string, link, newTab, redirected bool) (way in
 		return tabGoesOn, ""
 	case here && tab.showsService() && !redirected && !app.ServicePlace(parsed.Path) && !passesThroughTab(parsed.Path):
 		return tabOpens, address
-	case here, redirected, tab.away:
+	case here, redirected, tab.away, tab.serverMoved(parsed, link):
 		return tabGoesOn, ""
 	}
 	if kind, _ := newWindowKindOf(address); kind != newWindowOutside {
 		return tabGoesNowhere, ""
 	}
 	return tabOpens, address
+}
+
+// serverMoved says whether a tab's page goes by itself to where its server
+// says it is now (internal/app/address_handoff_pages.go). The tab is away
+// from there on, as after any redirect: what it opens is not opened as the
+// account at an address its server alone named, till the window's own page
+// has followed the server there (web/src/lib/addressChangeFollow.ts).
+func (tab *openTab) serverMoved(to *url.URL, link bool) bool {
+	return !tab.place.Own && !link && (to.Scheme == "https" || to.Scheme == "http") && app.AddressHandoffArrival(to.Path)
 }
 
 // showsService says whether a tab was opened on a service's place.
@@ -166,11 +176,11 @@ func tabGoes(id, address string, link, newTab, redirected bool) bool {
 		return address == ownPageOrigin+tabFailedPage
 	}
 	if tab.unseen {
-		tabs.mu.Unlock()
-		return address == tab.place.Address
+		defer tabs.mu.Unlock()
+		return address == tab.place.Address || tab.goesOn(address)
 	}
 	way, to := tabWay(tab, address, link, newTab, redirected)
-	if way == tabGoesOn && redirected && !tab.holds(address) {
+	if parsed, err := url.Parse(address); way == tabGoesOn && !tab.holds(address) && (redirected || err == nil && tab.serverMoved(parsed, link)) {
 		tab.away = true
 	}
 	place, asked := tab.place, tab.asks(to)
@@ -201,13 +211,17 @@ func tabGoes(id, address string, link, newTab, redirected bool) bool {
 func signTabInAgain(place TabPlace) {
 	window := links.appWindow()
 	address, origin, err := tabAddress(place)
-	if window == nil || err != nil {
+	if window == nil || err != nil || isEarlier(place.Profile, origin) {
+		// At an address its server left it goes with it instead (window_tab_follows.go).
 		return
 	}
 	if token := keptToken(place.Profile, place.User); token != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), tabSignInWait)
 		code, refused := deviceCodeOrRefused(ctx, origin, menuBarSignIns.identity(origin), token)
 		cancel()
+		if refused && tellServerGoesOn(context.Background(), place.Profile, origin, menuBarSignIns.identity(origin)) {
+			return
+		}
 		if refused {
 			tellPages(tabSignInRefusedEvent, map[string]string{"profile": place.Profile, "user": place.User})
 			return

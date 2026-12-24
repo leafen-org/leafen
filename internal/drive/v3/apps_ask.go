@@ -4,11 +4,10 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
-	"unicode"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What a person is asked before an app of theirs does what AppRule says is
@@ -29,10 +28,7 @@ func (api *API) AppQuestion(request *http.Request, language string) (account.App
 	if err != nil {
 		return account.AppQuestion{}, err
 	}
-	asking := &asking{api: api, person: person, words: askWords[delivery.WrittenLanguage(language)]}
-	if asking.words == nil {
-		asking.words = askWords[delivery.English]
-	}
+	asking := &asking{api: api, person: person, language: delivery.WrittenLanguage(language)}
 	askRoutes.ServeHTTP(asking, request)
 	if refused := new(apiError); errors.As(asking.err, &refused) || errors.Is(asking.err, errNotFound) || errors.Is(asking.err, errInsufficient) {
 		// The handler refuses it in its own words.
@@ -42,6 +38,9 @@ func (api *API) AppQuestion(request *http.Request, language string) (account.App
 		// What is asked each time is never a kind said yes to for an hour.
 		asking.question.Kind = agentRuleOf(request).kind
 	}
+	if asking.does.In(asking.language) != "" {
+		asking.question.Say(asking.language, asking.does, asking.details, nil)
+	}
 	return asking.question, asking.err
 }
 
@@ -50,9 +49,12 @@ func (api *API) AppQuestion(request *http.Request, language string) (account.App
 type asking struct {
 	api      *API
 	person   member
-	words    map[string]string
+	language string
 	question account.AppQuestion
-	err      error
+	// does is what the question says first, and details its lines.
+	does    meant.Line
+	details []meant.Line
+	err     error
 }
 
 func (*asking) Header() http.Header             { return http.Header{} }
@@ -71,22 +73,22 @@ var askRoutes = func() *http.ServeMux {
 		"POST " + Root + "files/{fileId}/permissions":                           (*asking).shares,
 		"PATCH " + Root + "files/{fileId}/permissions/{permissionId}":           (*asking).changesShare,
 		"DELETE " + Root + "files/{fileId}/permissions/{permissionId}":          (*asking).endsShare,
-		"POST " + Root + "files/{fileId}/permissions/{permissionId}/invitation": onFile("invites"),
-		"POST " + Root + "files/{fileId}/accessproposals":                       plainly("asksAccess"),
+		"POST " + Root + "files/{fileId}/permissions/{permissionId}/invitation": onFile(meant.DriveInvites),
+		"POST " + Root + "files/{fileId}/accessproposals":                       plainly(meant.DriveAsksAccess, meant.DriveAsksAccessMore),
 		"POST " + Root + "files/{fileId}/accessproposals/{proposalId}":          (*asking).answersAccess,
 		"POST " + Root + "files/{fileId}/approvals/{approvalId}":                (*asking).answersApproval,
 		"POST " + Root + "files/{fileId}/letters":                               (*asking).writes,
 		"POST " + Root + "files/{fileId}/signature:request":                     (*asking).asksToSign,
-		"POST " + Root + "files/{fileId}/signature:cancel":                      onFile("cancelsSignature"),
+		"POST " + Root + "files/{fileId}/signature:cancel":                      onFile(meant.DriveCancelsSignature),
 		"PATCH " + Root + "drives/{driveId}":                                    (*asking).changesDrive,
 		"DELETE " + Root + "drives/{driveId}":                                   (*asking).deletesDrive,
 		teamDrivesUpdateHTTPMethod + " " + teamDrivesUpdatePath:                 (*asking).changesDrive,
 		teamDrivesDeleteHTTPMethod + " " + teamDrivesDeletePath:                 (*asking).deletesDrive,
-		"POST " + Root + "templates":                                            plainly("givesTemplate"),
-		"PATCH " + Root + "templates/{fileId}":                                  onFile("changesTemplate"),
-		"DELETE " + Root + "templates/{fileId}":                                 onFile("endsTemplate"),
+		"POST " + Root + "templates":                                            plainly(meant.DriveGivesTemplate),
+		"PATCH " + Root + "templates/{fileId}":                                  onFile(meant.DriveChangesTemplate),
+		"DELETE " + Root + "templates/{fileId}":                                 onFile(meant.DriveEndsTemplate),
 		"POST " + Root + "versions/restore":                                     (*asking).rewinds,
-		TakeoutPath:                                                             plainly("takesOut"),
+		TakeoutPath:                                                             plainly(meant.DriveTakesOut, meant.DriveTakesOutMore),
 		"PATCH " + UploadRoot + "files/{fileId}":                                (*asking).movesByUpload,
 		"PATCH " + UploadAlias + "files/{fileId}":                               (*asking).movesByUpload,
 	}
@@ -103,33 +105,14 @@ var askRoutes = func() *http.ServeMux {
 }()
 
 // title is what a question says first: what is done, and the item's name.
-func (asking *asking) title(word, name string) {
-	asking.question.Does = asking.words[word]
-	if name != "" {
-		asking.question.Does += " · ‘" + oneLine(name) + "’"
+func (asking *asking) title(does meant.Line, name string) {
+	if asking.does = does; name != "" {
+		asking.does = meant.On(does, meant.Quoted(meant.Name(name)))
 	}
 }
 
-// more adds a line to a question: one of the words, with what it is said of.
-func (asking *asking) more(word string, of ...string) {
-	pairs := make([]string, 0, 2*len(of))
-	for at, value := range of {
-		pairs = append(pairs, "{"+string(rune('1'+at))+"}", oneLine(value))
-	}
-	asking.question.Details = append(asking.question.Details, strings.NewReplacer(pairs...).Replace(asking.words[word]))
-}
-
-// oneLine is a name, which is someone else's to choose, as a question says
-// it: on one line and no longer than a name is.
-func oneLine(name string) string {
-	name = strings.Join(strings.FieldsFunc(name, func(one rune) bool {
-		return unicode.IsSpace(one) || unicode.IsControl(one) || unicode.In(one, unicode.Cf)
-	}), " ")
-	if runes := []rune(name); len(runes) > 120 {
-		name = string(runes[:120]) + "…"
-	}
-	return name
-}
+// more adds a line to a question.
+func (asking *asking) more(line meant.Line) { asking.details = append(asking.details, line) }
 
 // file is the item a request is about, as the person sees it.
 func (asking *asking) file(request *http.Request) (*file, string, error) {
@@ -160,56 +143,57 @@ func body[T any](request *http.Request) (T, error) {
 
 // who is whom a permission is for, as a question names them, with a word on
 // one outside the organization.
-func (asking *asking) who(ctx context.Context, perm permission) (string, bool, error) {
+func (asking *asking) who(ctx context.Context, perm permission) (meant.Value, bool, error) {
 	named := []permission{perm}
 	if err := asking.api.nameThem(ctx, named); err != nil {
-		return "", false, err
+		return meant.Value{}, false, err
 	}
 	perm = named[0]
 	switch perm.kind {
 	case "anyone":
-		return asking.words["anyone"], false, nil
+		return meant.Said(meant.DriveAnyone), false, nil
 	case "domain":
-		return asking.words["organization"], false, nil
+		return meant.Said(meant.DriveOrganization), false, nil
 	case "group":
-		return asking.words["group"] + " " + perm.name, false, nil
+		return meant.Said(meant.DriveGroup(meant.Name(perm.name))), false, nil
 	}
-	name := perm.name
+	name := meant.Name(perm.name)
 	switch {
-	case name == "":
-		name = perm.email
+	case perm.name == "":
+		name = meant.Name(perm.email)
 	case perm.email != "":
-		name += " (" + perm.email + ")"
+		name = meant.Noted(name, meant.Name(perm.email))
 	}
 	outside, err := asking.api.isOutside(ctx, perm.userID)
 	return name, outside || perm.userID == "", err
 }
 
-func (asking *asking) role(role string) string {
-	if word := asking.words["role."+role]; word != "" {
-		return word
+var askRoles = map[string]meant.Line{"reader": meant.DriveRoleReader, "commenter": meant.DriveRoleCommenter, "writer": meant.DriveRoleWriter,
+	"fileOrganizer": meant.DriveRoleFileOrganizer, "organizer": meant.DriveRoleOrganizer, "owner": meant.DriveRoleOwner}
+
+func askRole(role string) meant.Value {
+	if words, known := askRoles[role]; known {
+		return meant.Said(words)
 	}
-	return role
+	return meant.Name(role)
 }
 
-// onFile asks of something done with an item that a word says whole.
-func onFile(word string) func(*asking, *http.Request) error {
+// onFile asks of something done with an item that a line says whole.
+func onFile(does meant.Line) func(*asking, *http.Request) error {
 	return func(asking *asking, request *http.Request) error {
 		item, _, err := asking.file(request)
 		if err == nil {
-			asking.title(word, item.Name)
+			asking.title(does, item.Name)
 		}
 		return err
 	}
 }
 
-// plainly asks of something a word says whole.
-func plainly(word string) func(*asking, *http.Request) error {
+// plainly asks of something its lines say whole.
+func plainly(does meant.Line, more ...meant.Line) func(*asking, *http.Request) error {
 	return func(asking *asking, _ *http.Request) error {
-		asking.title(word, "")
-		if asking.words[word+"More"] != "" {
-			asking.more(word + "More")
-		}
+		asking.title(does, "")
+		asking.details = append(asking.details, more...)
 		return nil
 	}
 }

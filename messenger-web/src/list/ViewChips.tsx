@@ -1,16 +1,18 @@
 // What a list's view keeps out, sorts by, hides and groups by, each as a chip
-// on the line over the list once used or asked for from "보기 편집", as
-// Slack's: "필터링 기준", "정렬: N개", "숨겨짐: N", "그룹화 기준: …", each
-// opening its own small window.
+// on the line over the list once used or asked for from "보기 편집": "그룹화
+// 기준: …", "정렬: N개", one for each filter ("단계: 진행 중"), "숨겨짐: N",
+// each opening its own small window.
 import { useState } from "react";
 
 import * as I from "../icons";
 import { Pick } from "../Pick";
+import { emojiOf } from "../Presence";
 import { Under } from "../Under";
 import type { Word } from "../words";
 import { useList } from "./Cell";
-import { iconOf } from "./FieldDialog";
-import { HOLDS, canGroup, operatorsOf, type Column, type Filter, type View } from "./model";
+import { iconOf } from "./fieldKinds";
+import { HOLDS, VIEWER, canGroup, operatorsOf, type Column, type Filter, type View } from "./model";
+import { listed } from "../namesSaid";
 
 export type Chip = "filter" | "sort" | "hidden" | "group";
 
@@ -53,43 +55,63 @@ function FieldFind(props: { placeholder: Word; columns: Column[]; children: (sho
   );
 }
 
+/** A chip for each filter, saying the field and what it takes, its window that
+ * filter's alone; and one to add another, while there is none or it is asked
+ * for from "보기 편집". */
 export function FilterChip(props: ChipProps) {
   const list = useList();
   const { t } = list;
   const { view } = props;
   const filters = view.filters ?? [];
+  // The filter whose window is open; none, the one that adds.
+  const [at, setAt] = useState(-1);
+  const open = (index: number) => (on: boolean) => (setAt(on ? index : -1), props.onOpen(on));
   // A view keeps out by its fields, not by the name the search finds by.
   const some = props.columns.filter((column) => !column.is_primary_column && column.type !== "todo_completed");
-  const setFilter = (at: number, next: Partial<Filter>) => props.onChange({ ...view, filters: filters.map((one, index) => (index === at ? { ...one, ...next } : one)) });
-  const add = (column: Column) => props.onChange({ ...view, filters: [...filters, { column_id: column.id, operator: operatorsOf(column)[0]!, values: [] }] });
+  const set = (next: Partial<Filter>) => props.onChange({ ...view, filters: filters.map((one, index) => (index === at ? { ...one, ...next } : one)) });
+  const add = (column: Column) => {
+    props.onChange({ ...view, filters: [...filters, { column_id: column.id, operator: operatorsOf(column)[0]!, values: [] }] });
+    setAt(filters.length);
+  };
   return (
-    <ChipButton label={t("filterBy")} open={props.open} onOpen={props.onOpen}>
-      <div className="m-list-chip-body">
-        {filters.length > 1 && (
-          <Pick value={view.any_filter ? "any" : "all"} items={[["all", t("everyFilter")], ["any", t("anyFilter")]]} onPick={(value) => props.onChange({ ...view, any_filter: value === "any" })} />
-        )}
-        {filters.map((filter, at) => {
-          const column = props.columns.find((one) => one.id === filter.column_id);
-          if (!column) return null;
-          return (
-            <div key={at} className="m-view-line">
-              <span className="m-list-chip-field">{column.name}</span>
-              <select value={filter.operator} aria-label={t("operatorWord")} onChange={(event) => setFilter(at, { operator: event.target.value })}>
-                {operatorsOf(column).map((operator) => <option key={operator} value={operator}>{t(`op_${operator}` as Word)}</option>)}
-              </select>
-              {!filter.operator.endsWith("empty") && <FilterValue column={column} values={filter.values ?? []} onChange={(values) => setFilter(at, { values })} />}
-              <button type="button" className="m-icon-button" aria-label={t("delete")} onClick={() => props.onChange({ ...view, filters: filters.filter((_, index) => index !== at) })}><I.Trash size={14} /></button>
+    <>
+      {filters.map((filter, index) => {
+        const column = props.columns.find((one) => one.id === filter.column_id);
+        // What a view the list has of itself keeps to is its name, not a filter of anyone's.
+        if (!column || (view.built_in && column.type === "todo_completed")) return null;
+        return (
+          <ChipButton key={index} label={filterWords(list, column, filter)} open={props.open && at === index} onOpen={open(index)}>
+            <div className="m-list-chip-body">
+              {filters.length > 1 && (
+                <Pick value={view.any_filter ? "any" : "all"} items={[["all", t("everyFilter")], ["any", t("anyFilter")]]} onPick={(value) => props.onChange({ ...view, any_filter: value === "any" })} />
+              )}
+              <div className="m-view-line">
+                <select value={filter.operator} aria-label={t("operatorWord")} onChange={(event) => set({ operator: event.target.value })}>
+                  {operatorsOf(column).map((operator) => <option key={operator} value={operator}>{t(`op_${operator}` as Word)}</option>)}
+                </select>
+                {!filter.operator.endsWith("empty") && <FilterValue column={column} values={filter.values ?? []} onChange={(values) => set({ values })} />}
+              </div>
+              <div className="m-menu-line" role="separator" />
+              <button type="button" role="menuitem" className="m-danger" onClick={() => (open(index)(false), props.onChange({ ...view, filters: filters.filter((_, one) => one !== index) }))}>
+                <I.Trash size={16} /> <span>{t("removeFilter")}</span>
+              </button>
             </div>
-          );
-        })}
-        <FieldFind placeholder="filterFieldsFind" columns={some}>
-          {(shown) => shown.map((column) => {
-            const Icon = iconOf(column);
-            return <button key={column.id} type="button" role="menuitem" onClick={() => add(column)}><Icon size={16} /> <span>{column.name}</span></button>;
-          })}
-        </FieldFind>
-      </div>
-    </ChipButton>
+          </ChipButton>
+        );
+      })}
+      {(filters.length === 0 || (props.open && at < 0)) && (
+        <ChipButton label={t("filterBy")} open={props.open} onOpen={open(-1)}>
+          <div className="m-list-chip-body">
+            <FieldFind placeholder="filterFieldsFind" columns={some}>
+              {(shown) => shown.map((column) => {
+                const Icon = iconOf(column);
+                return <button key={column.id} type="button" role="menuitem" onClick={() => add(column)}><Icon size={16} /> <span>{column.name}</span></button>;
+              })}
+            </FieldFind>
+          </div>
+        </ChipButton>
+      )}
+    </>
   );
 }
 
@@ -97,7 +119,7 @@ export function SortChip(props: ChipProps) {
   const { t } = useList();
   const { view, columns } = props;
   const sorts = view.sorts ?? [];
-  // Slack's window begins with a line whose field is still to be chosen.
+  // The window begins with a line whose field is still to be chosen.
   const [more, setMore] = useState(sorts.length === 0);
   const pick = (value: string, run: (id: string) => void) => (
     <select value={value} aria-label={t("sortBy")} onChange={(event) => event.target.value && run(event.target.value)}>
@@ -198,20 +220,34 @@ export function GroupChip(props: ChipProps) {
   );
 }
 
+type Here = ReturnType<typeof useList>;
+
+/** What a filter by a column picks from; null where it is typed. */
+function takes(list: Here, column: Column): [string, string][] | null {
+  const { t } = list;
+  const holds = HOLDS[column.type];
+  if (holds === "select") return (column.options?.choices ?? []).map((choice) => [choice.value, choice.label]);
+  if (holds === "user" || column.type.endsWith("_by")) return [[VIEWER, t("viewerWord")], ...Object.entries(list.named.users)];
+  if (holds === "channel") return list.channels.map((channel) => [channel.id, channel.name]);
+  return holds === "checkbox" ? [["true", t("checkedWord")], ["false", t("uncheckedWord")]] : null;
+}
+
+/** A filter as its chip says it: "단계: 잠재 고객", what it does said where it isn't taking what it names. */
+function filterWords(list: Here, column: Column, filter: Filter): string {
+  const how = list.t(`op_${filter.operator}` as Word);
+  if (filter.operator.endsWith("empty")) return `${column.name}: ${how}`;
+  if (!filter.values?.length) return column.name;
+  const some = takes(list, column);
+  const mark = HOLDS[column.type] === "rating" ? emojiOf(column.options?.emoji ?? ":star:") : "";
+  const said = listed(filter.values.map((value) => (mark && mark.repeat(Number(value) || 0)) || (some?.find(([one]) => one === value)?.[1] ?? value)));
+  return `${column.name}: ${["is", "contains"].includes(filter.operator) ? "" : `${how} `}${said}`;
+}
+
 function FilterValue({ column, values, onChange }: { column: Column; values: string[]; onChange: (values: string[]) => void }) {
   const list = useList();
   const { t } = list;
   const holds = HOLDS[column.type];
-  const some: [string, string][] | null =
-    holds === "select"
-      ? (column.options?.choices ?? []).map((choice) => [choice.value, choice.label])
-      : holds === "user" || column.type.endsWith("_by")
-        ? Object.entries(list.named.users)
-        : holds === "channel"
-          ? list.channels.map((channel) => [channel.id, channel.name])
-          : holds === "checkbox"
-            ? [["true", t("checkedWord")], ["false", t("uncheckedWord")]]
-            : null;
+  const some = takes(list, column);
   if (some)
     return (
       <select value={values[0] ?? ""} aria-label={t("valueWord")} onChange={(event) => onChange(event.target.value ? [event.target.value] : [])}>

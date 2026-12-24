@@ -1,11 +1,11 @@
-// The people a search finds, as Slack's: cards with their photo, name — the
-// searched words lit —, whether they are active, their title, the time where
-// they are and, an owner's, that they are one; kept by title, by kind of
-// account and by what is celebrated, in an order. Pressed, a card opens
-// their profile beside the results.
+// The people a search finds: cards with their photo, name — the searched words
+// lit —, whether they are active, their title, the time where they are and, an
+// owner's, that they are one; kept by title, by kind of account and by what is
+// celebrated, in an order. Pressed, a card opens their profile beside the
+// results.
 import { useMemo, useState } from "react";
 
-import { nameOf } from "../DirectoryPeople";
+import { calledName as nameOf } from "../personName";
 import { usePeopleKinds } from "../PeopleKinds";
 import * as I from "../icons";
 import { calledBy } from "../peopleNames";
@@ -13,10 +13,11 @@ import { PresenceMark, StatusEmoji } from "../Presence";
 import { localTime } from "../ProfilePane";
 import { Avatar } from "../ui";
 import type { User } from "../usePeople";
-import type { Word, Words } from "../words";
+import { formatNumber, type Word, type Words } from "../words";
 import { Dropping } from "./Filters";
 import { lit } from "./SearchCard";
 import { Counted, NoResults, Sorting } from "./Sorting";
+import { noted } from "../namesSaid";
 
 type Order = "relevant" | "az" | "za";
 const ORDERS: readonly (readonly [Order, Word])[] = [["relevant", "mostRelevant"], ["az", "sortAZ"], ["za", "sortZA"]];
@@ -52,7 +53,7 @@ export function usePeopleResults(o: { t: Words; language: string; me: string; us
           </div>
         )}
       </Dropping>
-      <Dropping label={`${t("moreWord")}${behind > 0 ? ` (${behind})` : ""}`} mark={<I.Filter size={14} />} on={behind > 0} name={t("searchMoreFilters")}>
+      <Dropping label={behind > 0 ? noted(t("moreWord"), formatNumber(behind)) : t("moreWord")} mark={<I.Filter size={14} />} on={behind > 0} name={t("searchMoreFilters")}>
         {() => kinds.rows}
       </Dropping>
       {(title.trim() || behind > 0) && <button type="button" className="m-link-button" onClick={() => (setTitle(""), kinds.clear())}>{t("resetFilters")}</button>}
@@ -61,7 +62,7 @@ export function usePeopleResults(o: { t: Words; language: string; me: string; us
   const list = (
     <>
       <Sorting t={t} orders={ORDERS} order={order} onOrder={setOrder} />
-      <Counted t={t} language={language} total={shown.length} />
+      <Counted t={t} total={shown.length} />
       <div className="m-search-people" role="list">
         {shown.map((user) => (
           <div key={user.id} role="listitem">
@@ -69,7 +70,7 @@ export function usePeopleResults(o: { t: Words; language: string; me: string; us
               <span className="m-search-who">
                 <Avatar name={nameOf(user)} size={72} id={user.id} />
                 <span>
-                  <strong>{lit(nameOf(user), o.words)}{user.id === me && ` (${t("meWord")})`} <PresenceMark t={t} id={user.id} /> <StatusEmoji t={t} language={language} id={user.id} /></strong>
+                  <strong>{lit(nameOf(user), o.words)}{user.id === me && noted("", t("meWord"))} <PresenceMark t={t} id={user.id} /> <StatusEmoji t={t} language={language} id={user.id} /></strong>
                   {user.profile?.title && <small>{lit(user.profile.title, o.words)}</small>}
                 </span>
               </span>

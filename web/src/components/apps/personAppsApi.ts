@@ -5,6 +5,8 @@ import {
   type AppPasswordCreated,
   type AppPasswordList,
   type AppPersonCredentialList,
+  type AppPersonLocation,
+  type AppPersonLocationList,
   type AppPersonScheduleList,
 } from "@/appPlatformWire.generated";
 import { answeredUnlessAway } from "@/lib/serverReach";
@@ -66,5 +68,25 @@ export function readPersonSchedules(session: Session) {
 export function setPersonSchedule(session: Session, installId: string, schedule: string, on: boolean) {
   return request<AppPersonScheduleList>(fill(appPlatformOperations.setPersonSchedule.path, { installId, schedule }), {
     method: appPlatformOperations.setPersonSchedule.method, body: JSON.stringify({ on }),
+  }, session);
+}
+
+/** The page plugins the person uses that ask where they are, and what they said of each; failing at once while the server is away. */
+export function readPersonLocations(session: Session) {
+  return answeredUnlessAway(request<AppPersonLocationList>(appPlatformOperations.personLocations.path,
+    { method: appPlatformOperations.personLocations.method }, session));
+}
+
+/** What the person said of one, as it stands now. */
+export function readPersonLocation(session: Session, installId: string) {
+  return request<AppPersonLocation>(fill(appPlatformOperations.personLocation.path, { installId }), {
+    method: appPlatformOperations.personLocation.method,
+  }, session);
+}
+
+/** Keeps whether the plugin may know where the person is. */
+export function setPersonLocation(session: Session, installId: string, on: boolean) {
+  return request<AppPersonLocation>(fill(appPlatformOperations.setPersonLocation.path, { installId }), {
+    method: appPlatformOperations.setPersonLocation.method, body: JSON.stringify({ on }),
   }, session);
 }

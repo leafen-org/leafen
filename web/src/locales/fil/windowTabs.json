@@ -18,19 +18,19 @@
   "saving": "Nagse-save",
   "unread_one": "{{count}} hindi pa nabasa",
   "unread_other": "{{count}} hindi pa nabasa",
-  "offline": "Offline · Nasa computer na ito ang sinulat mo.",
-  "failed": "Hindi makakonekta sa server.",
+  "offline": "Offline · Nasa computer na ito ang isinulat mo",
+  "failed": "Hindi makakonekta sa server",
   "again": "Subukan muli",
   "asks": {
     "keep": "Iwanang bukas",
     "call": {
-      "title": "Nasa call ka",
-      "detail": "Kapag isinara ang tab, matatapos ang call.",
+      "title": "Nasa tawag ka",
+      "detail": "Kapag isinara ang tab, matatapos ang tawag.",
       "close": "Tapusin at isara"
     },
     "upload": {
       "title": "Nag-a-upload pa ang mga file",
-      "detail": "Hindi na ma-upload ang mga natitira.",
+      "detail": "Hindi na maa-upload ang mga natitira.",
       "close": "Ihinto at isara"
     },
     "unsaved": {
@@ -40,7 +40,7 @@
     },
     "ending": {
       "title": "May hindi pa naka-save dito",
-      "detail": "Mawawala ito kapag umalis ka sa app.",
+      "detail": "Mawawala ito kapag lumabas ka sa app.",
       "close": "Itapon at lumabas"
     }
   }

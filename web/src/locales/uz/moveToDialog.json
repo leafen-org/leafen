@@ -8,8 +8,8 @@
     "path": "Jamoa maydoni"
   },
   "search": {
-    "label": "Ko‘chirish manzillarini qidirish",
-    "placeholder": "Sahifani ko‘chirish manzili…",
+    "label": "Ko‘chiriladigan joyni qidirish",
+    "placeholder": "Sahifa qayerga ko‘chirilsin…",
     "addToPlaceholder": "Qo‘shish uchun sahifani qidirish…"
   },
   "dialog": {
@@ -18,22 +18,24 @@
   "results": {
     "empty": "Natija yo‘q",
     "loadMore": "Ko‘proq yuklash",
-    "suggested": "Tavsiya",
+    "suggested": "Tavsiya etilgan",
     "pages": "Sahifalar",
     "teamspaces": "Jamoa maydonlari"
   },
   "locked": {
-    "parent": "Qulflangan ota sahifa"
+    "parent": "Qulflangan yuqori sahifa"
   },
   "toast": {
-    "lockedParent": "Sahifa qulflangan ota sahifada joylashgan",
+    "lockedParent": "Sahifa qulflangan yuqori sahifa ichida joylashgan",
     "locked": "Sahifa qulflangan",
     "moved": "Sahifa ko‘chirildi",
     "moveFailed": "Sahifani ko‘chirib bo‘lmadi",
     "moveClosedPages": "Bu sahifa ostidagi sahifalar siz uchun yopiq, shuning uchun uni ko‘chirib bo‘lmaydi",
-    "copied": "{{title}} {{workspace}}ga nusxalandi",
-    "copyFailed": "Sahifani nusxalab bo‘lmadi",
-    "copyBlockedByOrganization": "Bu ish maydonining xavfsizlik sozlamalari sahifalarini boshqa ish maydonlariga ko‘chirish yoki nusxalashga yo‘l qo‘ymaydi",
+    "copied": "{{workspace}} ish maydonida “{{title}}” nusxasi yaratildi",
+    "copiedCount_one": "{{workspace}} ichiga {{count}} ta sahifa nusxasi yaratildi",
+    "copiedCount_other": "{{workspace}} ichiga {{count}} ta sahifa nusxasi yaratildi",
+    "copyFailed": "Sahifadan nusxa yaratib bo‘lmadi",
+    "copyBlockedByOrganization": "Bu ish maydonining xavfsizlik sozlamalari sahifalarini boshqa ish maydonlariga ko‘chirishga yoki ularda nusxa yaratishga yo‘l qo‘ymaydi",
     "movedCountTo_one": "{{count}} ta sahifa {{place}}ga ko‘chirildi",
     "movedCountTo_other": "{{count}} ta sahifa {{place}}ga ko‘chirildi",
     "movedTo": "{{title}} {{place}}ga ko‘chirildi",
@@ -43,12 +45,13 @@
     "go": "Ochish",
     "undo": "Bekor qilish"
   },
-  "privateConfirm": "Bu sahifani shaxsiy qilasizmi?",
+  "privateConfirm": "Bu sahifa shaxsiy qilinsinmi?",
   "privateConfirmDetail": "Bu sahifani sizdan boshqa hech kim ocha olmaydi.",
   "intoTeamspaceConfirm": "Bu sahifani {{teamspace}} ichiga ko‘chirasizmi?",
+  "intoTeamspaceConfirm_unnamed": "Bu sahifani shu jamoa maydoniga ko‘chirasizmi?",
   "intoTeamspaceConfirmDetail": "Uning o‘z ulashish sozlamalari o‘rniga {{teamspace}} a’zolarining ruxsatlari qo‘llanadi.",
+  "intoTeamspaceConfirmDetail_unnamed": "Uning o‘z ulashish sozlamalari o‘rniga jamoa maydoni a’zolarining ruxsatlari qo‘llanadi.",
   "intoTeamspaceConfirmAction": "Ko‘chirish",
-  "intoTeamspaceFallback": "bu jamoa maydoni",
   "tree": {
     "expand": "Yoyish",
     "collapse": "Yig‘ish",
@@ -56,23 +59,26 @@
   },
   "copy": {
     "notice": "Sahifalarni ish maydonlari orasida ko‘chirib bo‘lmaydi, lekin ularning nusxasini yaratishingiz mumkin.",
-    "searchPlaceholder": "Sahifani nusxalash…",
-    "title": "Sahifa ko‘chirilmaydi, nusxalanadi",
+    "searchPlaceholder": "Sahifadan nusxa yaratish…",
+    "title": "Sahifa ko‘chirilmaydi, nusxasi yaratiladi",
     "stays": "Asl sahifa shu yerda o‘zgarmagan holda qoladi; tanlagan ish maydoningizda uning nusxasi yaratiladi.",
+    "titleMany": "Sahifalar ko‘chirilmaydi, nusxalari yaratiladi",
+    "staysMany": "Asl sahifalar shu yerda o‘zgarmagan holda qoladi; tanlagan ish maydoningizda ularning nusxalari yaratiladi.",
     "mayDiffer": "Nusxa hamma narsani to‘liq ko‘chira olmasligi mumkin: havolalar, bog‘lanishlar, ruxsatlar, versiyalar tarixi va boshqa qismlar buzilishi mumkin.",
-    "confirmAction": "Nusxalash",
-    "progress": "Sahifa nusxalanmoqda",
+    "confirmAction": "Nusxa yaratish",
+    "progress": "Sahifadan nusxa yaratilmoqda",
     "dismiss": "Yopish"
   },
   "move": {
-    "notice": "Uni boshqa ish maydoniga ko‘chirish yoki nusxalash mumkin. Ko‘chirsangiz, bu ish maydonidagi ulashishlar va shu yerda qoladigan ma’lumotlar bazalari bilan aloqalar uziladi.",
-    "preparing": "Nima ko‘chirilishini tekshirish…",
-    "chooseTitle": "Sahifani {{workspace}} ish maydoniga nusxalash yoki ko‘chirish",
-    "closedPages_one": "Bu sahifa ostidagi {{count}} ta sahifa siz uchun yopiq, shuning uchun uni ko‘chirib bo‘lmaydi. Nusxalashda faqat siz ocha oladigan sahifalar olinadi.",
-    "closedPages_other": "Bu sahifa ostidagi {{count}} ta sahifa siz uchun yopiq, shuning uchun uni ko‘chirib bo‘lmaydi. Nusxalashda faqat siz ocha oladigan sahifalar olinadi.",
-    "duplicateNote": "Nusxalash asl nusxani shu yerda o‘zgartirmasdan qoldiradi va tanlagan ish maydoningizda yangi manzilda nusxa yaratadi. Nusxa hamma narsani to‘liq ko‘chira olmasligi mumkin: havolalar, bog‘lanishlar, ruxsatlar, versiyalar tarixi va boshqa qismlar buzilishi mumkin.",
-    "moveNote": "Ko‘chirish uni quyi sahifalari va ma’lumotlar bazalari bilan, ularning manzillarini saqlagan holda, shuningdek izohlari, versiyalar tarixi va sevimlilari bilan olib o‘tadi va bu yerda hech narsa qoldirmaydi. Ko‘chirish unga bog‘langan narsalarni uzadi.",
-    "nothingCut": "Hech qanday aloqa yoki ulashish uzilmaydi.",
+    "notice": "Uni boshqa ish maydoniga ko‘chirish yoki u yerda nusxasini yaratish mumkin. Ko‘chirsangiz, bu ish maydonidagi ulashishlar va shu yerda qoladigan ma’lumotlar bazalari bilan bog‘lanishlar uziladi.",
+    "preparing": "Nima ko‘chishi tekshirilmoqda…",
+    "chooseTitle": "Sahifani {{workspace}} ish maydoniga ko‘chirish yoki u yerda nusxasini yaratish",
+    "closedPages_one": "Bu sahifa ostidagi {{count}} ta sahifa siz uchun yopiq, shuning uchun uni ko‘chirib bo‘lmaydi. Nusxa yaratilganda faqat siz ocha oladigan sahifalar olinadi.",
+    "closedPages_other": "Bu sahifa ostidagi {{count}} ta sahifa siz uchun yopiq, shuning uchun uni ko‘chirib bo‘lmaydi. Nusxa yaratilganda faqat siz ocha oladigan sahifalar olinadi.",
+    "duplicateNote": "Nusxa yaratish asl sahifani shu yerda o‘zgartirmasdan qoldiradi va tanlagan ish maydoningizda yangi manzilda uning nusxasini yaratadi. Nusxa hamma narsani to‘liq ko‘chira olmasligi mumkin: havolalar, bog‘lanishlar, ruxsatlar, versiyalar tarixi va boshqa qismlar buzilishi mumkin.",
+    "moveNote": "Ko‘chirish uni ichki sahifalari va ma’lumotlar bazalari bilan, ularning manzillarini saqlagan holda, shuningdek izohlari, versiyalar tarixi va sevimlilari bilan olib o‘tadi va bu yerda hech narsa qoldirmaydi.",
+    "cutsFollow": "Ko‘chirilganda quyidagilar uziladi.",
+    "nothingCut": "Hech qanday bog‘lanish yoki ulashish uzilmaydi.",
     "cutRelations_one": "Shu yerda qoladigan ma’lumotlar bazasiga {{count}} ta bog‘lanish ({{valuesText}}) uziladi va o‘chirilgan xususiyatlarga o‘tadi.",
     "cutRelations_other": "Shu yerda qoladigan ma’lumotlar bazalariga {{count}} ta bog‘lanish ({{valuesText}}) uziladi va o‘chirilgan xususiyatlarga o‘tadi.",
     "cutRelationValues_one": "{{count}} ta qiymat",
@@ -83,16 +89,16 @@
     "cutPeopleAtLeast_other": "Bu sahifani hozir ocha oladigan {{count}} yoki undan ko‘p kishi endi ocha olmaydi.",
     "cutShares_one": "{{count}} ta ulashish tugaydi.",
     "cutShares_other": "{{count}} ta ulashish tugaydi.",
-    "cutLinks_one": "{{count}} ta ommaviy yoki taklif havolasi tugaydi.",
-    "cutLinks_other": "{{count}} ta ommaviy yoki taklif havolasi tugaydi.",
+    "cutLinks_one": "{{count}} ta ochiq havola yoki taklif havolasi ishlamay qoladi.",
+    "cutLinks_other": "{{count}} ta ochiq havola yoki taklif havolasi ishlamay qoladi.",
     "cutFavorites_one": "Boshqalarning sevimlilaridan {{count}} tasi olib tashlanadi.",
     "cutFavorites_other": "Boshqalarning sevimlilaridan {{count}} tasi olib tashlanadi.",
-    "across_one": "U bilan shu yerda qoladigan sahifalar o‘rtasidagi {{count}} ta eslatib o‘tish yoki havola faqat ikkala ish maydonini ham ocha oladigan odamlar uchun ochiladi.",
-    "across_other": "U bilan shu yerda qoladigan sahifalar o‘rtasidagi {{count}} ta eslatib o‘tish va havola faqat ikkala ish maydonini ham ocha oladigan odamlar uchun ochiladi.",
+    "across_one": "U bilan shu yerda qoladigan sahifalar o‘rtasidagi {{count}} ta tilga olish yoki havola faqat ikkala ish maydonini ham ocha oladigan odamlar uchun ochiladi.",
+    "across_other": "U bilan shu yerda qoladigan sahifalar o‘rtasidagi {{count}} ta tilga olish va havola faqat ikkala ish maydonini ham ocha oladigan odamlar uchun ochiladi.",
     "acrossSynced_one": "Asli va nusxasi turli ish maydonlarida qoladigan {{count}} ta sinxronlangan blok mazmunini faqat ikkala ish maydonini ham ocha oladigan odamlarga ko‘rsatadi.",
     "acrossSynced_other": "Asli va nusxasi turli ish maydonlarida qoladigan {{count}} ta sinxronlangan blok mazmunini faqat ikkala ish maydonini ham ocha oladigan odamlarga ko‘rsatadi.",
-    "cutLinkedViews_one": "Ikki ish maydoni bo‘ylab ma’lumotlar bazasini ko‘rsatadigan {{count}} ta bog‘langan ma’lumotlar bazasi o‘z ma’lumot manbasini yo‘qotadi.",
-    "cutLinkedViews_other": "Ikki ish maydoni bo‘ylab ma’lumotlar bazasini ko‘rsatadigan {{count}} ta bog‘langan ma’lumotlar bazasi o‘z ma’lumot manbasini yo‘qotadi.",
+    "cutLinkedViews_one": "Endi boshqa ish maydonida bo‘ladigan ma’lumotlar bazasini ko‘rsatadigan {{count}} ta bog‘langan baza ma’lumotlar manbasini yo‘qotadi.",
+    "cutLinkedViews_other": "Endi boshqa ish maydonida bo‘ladigan ma’lumotlar bazasini ko‘rsatadigan {{count}} ta bog‘langan baza ma’lumotlar manbasini yo‘qotadi.",
     "sharedFiles_one": "Boshqa sahifalar ham foydalanadigan {{count}} ta fayl shu ish maydonida qoladi.",
     "sharedFiles_other": "Boshqa sahifalar ham foydalanadigan {{count}} ta fayl shu ish maydonida qoladi.",
     "confirmAction": "Ko‘chirish",
@@ -101,7 +107,7 @@
   "workspace": {
     "label": "Ish maydoni: {{name}}",
     "menuLabel": "Ish maydonlari",
-    "pagesStayIn": "Bu ish maydonining xavfsizlik sozlamalari sahifalarini boshqa ish maydonlariga ko‘chirish yoki nusxalashga yo‘l qo‘ymaydi."
+    "pagesStayIn": "Bu ish maydonining xavfsizlik sozlamalari sahifalarini boshqa ish maydonlariga ko‘chirishga yoki ularda nusxa yaratishga yo‘l qo‘ymaydi."
   },
   "privateConfirmAction": "Shaxsiyga ko‘chirish"
 }

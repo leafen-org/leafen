@@ -1,8 +1,8 @@
-// Moving about the screen by the keys, as Slack's: into the box of the
-// conversation a key led to; from one part of the screen to the next (F6:
-// the rail, the list beside it, the conversation, the right pane); from day
-// to day in a conversation; and along its tabs. useShortcuts.ts hears the
-// keys and says which.
+// Moving about the screen by the keys: into the box of the conversation a key
+// led to; from one part of the screen to the next (F6: the rail, the list
+// beside it, the conversation, the right pane); from day to day in a
+// conversation; and along its tabs. useShortcuts.ts hears the keys and says
+// which.
 import { caretToEnd } from "./boxWords";
 import { narrow } from "./phone";
 
@@ -40,6 +40,22 @@ export function focusBox(where: "conversation" | "thread" | "split" = "conversat
   requestAnimationFrame(look);
 }
 
+/** Puts the focus on a message opened beside a list — in its conversation or its
+ * thread —, or, of none, on what is beside it, once it is there; the reader who
+ * goes on meanwhile keeps it. */
+export function focusMessage(ts?: string) {
+  const before = document.activeElement;
+  const until = performance.now() + 3000;
+  const look = () => {
+    const now = document.activeElement;
+    if (now && now !== document.body && now !== before) return;
+    const to = ts ? [...document.querySelectorAll<HTMLElement>(`:is(.m-thread, .m-view) [role="listitem"][data-ts="${CSS.escape(ts)}"]`)].find(shown) : undefined;
+    if (to) return to.focus({ preventScroll: true });
+    if (performance.now() < until) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
 // Where the focus was last in each part, to come back to.
 const last = new Map<string, WeakRef<HTMLElement>>();
 
@@ -54,23 +70,35 @@ export function stepSection(by: number) {
   const kept = last.get(next.name)?.deref();
   const own = next.at!;
   const target = (kept?.isConnected && own.contains(kept) && shown(kept) ? kept : null)
-    ?? own.querySelector<HTMLElement>('.m-editor, .m-rail-tab[aria-selected="true"], .m-row[aria-current="true"], [role="listitem"][tabindex="0"]')
+    ?? own.querySelector<HTMLElement>('.m-editor, .m-rail-tab[aria-selected="true"], .m-row[aria-current="true"], [role="listitem"][tabindex="0"], [role="treeitem"][tabindex="0"]')
     ?? [...own.querySelectorAll<HTMLElement>(CAN_FOCUS)].find(shown);
   if (target?.matches(".m-editor")) intoBox(target);
   else target?.focus();
 }
 
 /** ⇧Page Up and ⇧Page Down: the day before in the conversation, or the one
- * after — past those read so far, the list's end, where more are read. */
+ * after — past those read so far, the list's end, where more are read —, the
+ * keys on its first message, or on the first in sight at the end. */
 export function stepDay(by: number): boolean {
   const list = document.querySelector<HTMLElement>(".m-view .m-messages");
   if (!list) return false;
   const edge = list.getBoundingClientRect().top;
-  const days = [...list.querySelectorAll<HTMLElement>(".m-day")].map((day) => ({ day, at: day.getBoundingClientRect().top - edge }));
+  const days = [...list.querySelectorAll<HTMLElement>(".m-day-rows:has(> .m-day)")].map((day) => ({ day, at: day.getBoundingClientRect().top - edge }));
   const next = by < 0 ? days.filter((one) => one.at < -4).at(-1) : days.find((one) => one.at > 12);
   if (next) next.day.scrollIntoView({ block: "start" });
   else list.scrollTop = by < 0 ? 0 : list.scrollHeight;
+  const messages = [...(next?.day ?? list).querySelectorAll<HTMLElement>(".m-message")];
+  (next ? messages[0] : messages.find((one) => one.getBoundingClientRect().top >= edge) ?? messages.at(-1))?.focus({ preventScroll: true });
   return true;
+}
+
+/** ↓ on the last of a list's messages goes into the box under it: for the list, after the message had the key. */
+export function pastLast(event: { key: string; altKey: boolean; metaKey: boolean; ctrlKey: boolean; target: EventTarget; currentTarget: HTMLElement }) {
+  const message = event.target;
+  if (event.key !== "ArrowDown" || event.altKey || event.metaKey || event.ctrlKey || !(message instanceof HTMLElement) || !message.matches(".m-message")) return;
+  if ([...event.currentTarget.querySelectorAll(".m-message")].at(-1) !== message) return;
+  const editor = (message.closest(".m-thread") ?? message.closest(".m-view"))?.querySelector<HTMLElement>(message.closest(".m-thread") ? ".m-editor" : ":scope > .m-composer .m-editor");
+  if (editor) intoBox(editor);
 }
 
 /** ⌃Page Down and ⌃Page Up: the conversation's next tab, or the one before. */

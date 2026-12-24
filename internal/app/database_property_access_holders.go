@@ -76,7 +76,7 @@ func (list *propertyAccessHolderList) add(holder DatabasePropertyAccessHolder) {
 // loadDatabasePropertyAccessHolders names who has full access to the
 // database page, for someone with full access to it.
 func loadDatabasePropertyAccessHolders(app core.App, actorID, pageID string) (*DatabasePropertyAccessHolders, error) {
-	authorization, err := authorizePageAccessRole(app, actorID, pageID, pageAccessRoleFullAccess)
+	authorization, err := authorizePageHolding(app, actorID, pageID, pageAccessRoleFullAccess)
 	if err != nil {
 		return nil, err
 	}

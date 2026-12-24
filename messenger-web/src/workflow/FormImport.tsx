@@ -1,8 +1,8 @@
-// A form made from another step's fields ("다른 단계에서 필드 가져오기"), as
-// Slack's: the step whose fields it asks — a list's item added or updated —,
-// the list it is of, its title and questions (the list's fields, none of them
-// required), then what each of the list's fields is set to: the answer to its
-// question. Kept, it is the form and that step after it.
+// A form made from another step's fields ("다른 단계에서 필드 가져오기"): the
+// step whose fields it asks — a list's item added or updated —, the list it is
+// of, its title and questions (the list's fields, none of them required), then
+// what each of the list's fields is set to: the answer to its question. Kept,
+// it is the form and that step after it.
 import { useEffect, useState } from "react";
 
 import * as I from "../icons";
@@ -10,7 +10,7 @@ import { useKnown, type ListColumn } from "./context";
 import { FilePick } from "./fields";
 import { newID, type Question, type Step } from "./model";
 
-// The steps whose fields a form may ask, Slack's two of a list.
+// The steps whose fields a form may ask, the two of a list.
 const FROM = [["list_add", "wfListAdd"], ["list_update", "wfListUpdate"]] as const;
 // The fields nobody writes: the list fills them, or a form can't ask them.
 const UNWRITTEN = ["created_by", "last_edited_by", "created_time", "last_edited_time", "vote", "attachment", "message", "reference", "canvas"];
@@ -36,7 +36,7 @@ export function FormImport(props: { onCancel: () => void; onMade: (steps: Step[]
   const [questions, setQuestions] = useState<(Question & { column: string })[]>([]);
   const word = FROM.find(([type]) => type === from)?.[1];
   useEffect(() => wantList(list), [list, wantList]);
-  // Once set up, the window is the step's, as Slack's names it.
+  // Once set up, the window is the step's, by its name.
   useEffect(() => props.onTitle(at === "step" || !word ? "" : t(word)), [at, word]);
   const known = columns[list];
   const toForm = () => {

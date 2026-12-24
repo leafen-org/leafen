@@ -1,25 +1,16 @@
-// The analytics tables, as Slack's: the members' and the public channels'
-// use over the last 30 days, last month or chosen days, the columns picked
-// in a window of their own (kept on this browser), sorted by any of them,
-// found by name and saved as CSV. Slack sends the CSV once it is made; here
-// it is saved at once, as the messenger has no Slackbot to send it.
-import { useEffect, useMemo, useState } from "react";
-
-import { callMethod } from "./adminCalls";
-import { whyWords } from "../FailedLine";
-import { saveAsCsv } from "../saveAsFile";
-import { SelectField } from "../SelectField";
+// What the analytics tables of a workspace and of an organization are of: the
+// members, the public channels, the organization's workspaces and its
+// workflows, each with its columns (AnalyticsTable.tsx draws them).
 import * as I from "../icons";
+import { fieldName } from "../profileLayout";
 import type { Word, Words } from "../words";
-import { AdminHead, type AdminShared } from "./AdminPage";
-import { DataLine } from "./Analytics";
-
-type Row = Record<string, string | number | undefined>;
-type Column = { id: string; word: Word; kind: "text" | "number" | "date" | "day" | "role"; group: "basics" | "activity" };
+import type { AdminShared } from "./AdminPage";
+import { AnalyticsTable, type Column, type Narrow, type Row, type TableSpec } from "./AnalyticsTable";
 
 const ROLES: Record<string, Word> = {
   primary_owner: "rolePrimaryOwner", owner: "roleOwner", admin: "roleAdmin", member: "roleMember",
   multi_channel_guest: "roleGuest", single_channel_guest: "roleSingleGuest",
+  org_primary_owner: "anOrgPrimaryOwner", org_owner: "anOrgOwner", org_admin: "anOrgAdmin",
 };
 
 const MEMBER_COLUMNS: Column[] = [
@@ -27,7 +18,7 @@ const MEMBER_COLUMNS: Column[] = [
   { id: "name", word: "anColUsername", kind: "text", group: "basics" },
   { id: "display_name", word: "anColDisplay", kind: "text", group: "basics" },
   { id: "email", word: "anColEmail", kind: "text", group: "basics" },
-  { id: "account_type", word: "anColType", kind: "role", group: "basics" },
+  { id: "account_type", word: "anColType", kind: "word", words: ROLES, group: "basics" },
   { id: "created", word: "anColCreated", kind: "date", group: "basics" },
   { id: "claimed", word: "anColClaimed", kind: "date", group: "basics" },
   { id: "deactivated", word: "anColDeactivated", kind: "date", group: "basics" },
@@ -43,7 +34,6 @@ const MEMBER_COLUMNS: Column[] = [
   { id: "last_active_android", word: "anColLastAndroid", kind: "day", group: "activity" },
   { id: "last_active_ios", word: "anColLastIOS", kind: "day", group: "activity" },
 ];
-const MEMBER_FIRST = ["account_type", "created", "active_days", "messages_posted"];
 
 const CHANNEL_COLUMNS: Column[] = [
   { id: "created", word: "anColChCreated", kind: "date", group: "basics" },
@@ -55,172 +45,120 @@ const CHANNEL_COLUMNS: Column[] = [
   { id: "messages_posted", word: "anColPosted", kind: "number", group: "activity" },
   { id: "messages_posted_by_members", word: "anColByMembers", kind: "number", group: "activity" },
   { id: "members_who_posted", word: "anColPosters", kind: "number", group: "activity" },
-  { id: "members_who_posted_change", word: "anColPostersChange", kind: "number", group: "activity" },
+  { id: "members_who_posted_change", word: "anColPostersChange", kind: "change", group: "activity" },
   { id: "members_who_viewed", word: "anColViewers", kind: "number", group: "activity" },
   { id: "reactions_added", word: "anColReactions", kind: "number", group: "activity" },
   { id: "members_who_reacted", word: "anColReactors", kind: "number", group: "activity" },
 ];
-const CHANNEL_FIRST = ["created", "total_members", "messages_posted", "members_who_posted", "members_who_viewed"];
 
-/** The period a table reads: the last 30 days, last month, or days chosen. */
-function periodArgs(period: string, from: string, to: string): Record<string, string> {
-  if (period === "month") {
-    const now = new Date();
-    const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-    const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));
-    return { from: first.toISOString().slice(0, 10), to: last.toISOString().slice(0, 10) };
-  }
-  return period === "range" && from && to ? { from, to } : {};
-}
+const PLACES: Column = { id: "workspaces", word: "anColPlaces", kind: "places", group: "basics" };
+const memberName = (row: Row) => String(row.display_name || row.real_name || row.name);
+const channelName = (row: Row) => `# ${String(row.name)}`;
+const publicOnly = (t: Words) => <span className="m-dim" title={t("anPublicOnlyHelp")}>{t("anPublicOnly")} <I.Info size={12} /></span>;
 
-/** The columns window: every column by its group, found by name, picked or not. */
-function ColumnEditor({ t, columns, chosen, first, onDone }: { t: Words; columns: Column[]; chosen: string[]; first: string[]; onDone: (chosen: string[]) => void }) {
-  const [picked, setPicked] = useState(chosen);
-  const [find, setFind] = useState("");
-  const shown = columns.filter((one) => t(one.word).toLowerCase().includes(find.trim().toLowerCase()));
-  return (
-    <div className="m-modal-back" role="presentation" onClick={() => onDone(picked)}>
-      <div className="m-modal m-analytics-columns" role="dialog" aria-label={t("anColumns")} onClick={(event) => event.stopPropagation()}>
-        <div className="m-dialog-head">
-          <h2>{t("anColumns")}</h2>
-          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={() => onDone(picked)}><I.Close size={18} /></button>
-        </div>
-        <div className="m-analytics-columns-bar">
-          <button type="button" className="m-marker-link" onClick={() => setPicked(columns.map((one) => one.id))}>{t("anSelectAll")}</button>
-          <span aria-hidden="true">|</span>
-          <button type="button" className="m-marker-link" onClick={() => setPicked(first)}>{t("anResetColumns")}</button>
-          <input value={find} placeholder={t("anFilterColumns")} aria-label={t("anFilterColumns")} onChange={(event) => setFind(event.target.value)} />
-        </div>
-        <div className="m-analytics-columns-list">
-          {(["basics", "activity"] as const).map((group) => (
-            <fieldset key={group}>
-              <legend>{t(group === "basics" ? "anBasics" : "anActivity")}</legend>
-              {shown.filter((one) => one.group === group).map((one) => (
-                <label key={one.id}>
-                  <input type="checkbox" checked={picked.includes(one.id)}
-                    onChange={(event) => setPicked((now) => (event.target.checked ? [...now, one.id] : now.filter((id) => id !== one.id)))} />
-                  {t(one.word)}
-                </label>
-              ))}
-            </fieldset>
-          ))}
-        </div>
-        <div className="m-dialog-foot">
-          <span className="m-dim">{t("anColumnsChosen", { count: picked.length })}</span>
-          <button type="button" className="m-outline" onClick={() => onDone(picked)}>{t("anDone")}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
+const MEMBERS: TableSpec = {
+  kind: "members", method: "analytics.members", field: "members", id: "user_id", title: "anMembersTitle", count: "anMemberCount", find: "anFilterMembers",
+  columns: MEMBER_COLUMNS, first: ["account_type", "created", "active_days", "messages_posted"], days: 30, month: true, nameOf: memberName,
+};
+const CHANNELS: TableSpec = {
+  kind: "channels", method: "analytics.channels", field: "channels", id: "channel_id", title: "anChannelsTitle", count: "anChannelCount", find: "anFilterChannels",
+  columns: CHANNEL_COLUMNS, first: ["created", "total_members", "messages_posted", "members_who_posted", "members_who_viewed"], days: 30, month: true, nameOf: channelName, aside: publicOnly,
+};
 
-function AnalyticsTable(props: AdminShared & { kind: "members" | "channels" }) {
-  const { t, language, kind } = props;
-  const columns = kind === "members" ? MEMBER_COLUMNS : CHANNEL_COLUMNS;
-  const first = kind === "members" ? MEMBER_FIRST : CHANNEL_FIRST;
-  const keyName = `messenger.analytics.${kind}`;
-  const [chosen, setChosen] = useState<string[]>(() => JSON.parse(localStorage.getItem(keyName) ?? "null") ?? first);
-  const [editing, setEditing] = useState(false);
-  const [period, setPeriod] = useState("30");
-  const [range, setRange] = useState({ from: "", to: "" });
-  const [find, setFind] = useState("");
-  const [sort, setSort] = useState<{ by: string; down: boolean }>({ by: "name", down: false });
-  const [read, setRead] = useState<{ date: string; updated: number; rows: Row[] } | null>(null);
-  const [why, setWhy] = useState("");
-  useEffect(() => {
-    setRead(null);
-    void callMethod(`analytics.${kind}`, periodArgs(period, range.from, range.to)).then((answer) => {
-      if (!answer.ok) return setWhy(whyWords(t, answer.error));
-      setWhy("");
-      setRead({ date: String(answer.date), updated: Number(answer.updated), rows: (answer[kind] as Row[]) ?? [] });
-    });
-  }, [period, range.from, range.to]);
-  const dateOf = (seconds: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "UTC" }).format(new Date(seconds * 1000));
-  const cell = (row: Row, column: Column): string => {
-    const value = row[column.id];
-    if (value === undefined || value === "" || value === 0 && (column.kind === "date" || column.kind === "day")) return "";
-    if (column.kind === "role") return ROLES[String(value)] ? t(ROLES[String(value)]!) : String(value);
-    if (column.kind === "date" || column.kind === "day") return dateOf(Number(value));
-    return String(value);
-  };
-  const rows = useMemo(() => {
-    const wanted = find.trim().toLowerCase();
-    const found = (read?.rows ?? []).filter((row) => String(row.name ?? "").toLowerCase().includes(wanted) || String(row.display_name ?? "").toLowerCase().includes(wanted));
-    const value = (row: Row) => row[sort.by] ?? "";
-    return [...found].sort((a, b) => {
-      const left = value(a), right = value(b);
-      const order = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right), language);
-      return sort.down ? -order : order;
-    });
-  }, [read, find, sort, language]);
-  const picked = columns.filter((one) => chosen.includes(one.id));
-  const nameOf = (row: Row) => String(kind === "members" ? row.display_name || row.real_name || row.name : row.name);
-  const save = () => {
-    const lines = [[t("anColName"), ...picked.map((one) => t(one.word))], ...rows.map((row) => [nameOf(row), ...picked.map((one) => cell(row, one))])];
-    saveAsCsv(`${kind}-${read?.date ?? ""}.csv`, lines);
-  };
-  const lastMonth = new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)));
-  const header = (id: string, label: string, number = false) => (
-    <th key={id} className={number ? "m-analytics-number" : undefined} aria-sort={sort.by === id ? (sort.down ? "descending" : "ascending") : undefined}>
-      <button type="button" className="m-analytics-sort" onClick={() => setSort((now) => ({ by: id, down: now.by === id ? !now.down : id !== "name" }))}>
-        {label} <I.Sort size={12} />
-      </button>
-    </th>
-  );
-  return (
-    <div className="m-analytics">
-      <AdminHead title={t(kind === "members" ? "anMembersTitle" : "anChannelsTitle")} />
-      {read && <DataLine t={t} language={language} date={read.date} updated={read.updated} />}
-      <div className="m-admin-bar m-analytics-band">
-        <span>{t(kind === "members" ? "anMemberCount" : "anChannelCount", { count: rows.length })}</span>
-        <button type="button" className="m-marker-link" disabled={!read} onClick={save}>{t("anCsv")}</button>
-        <button type="button" className="m-marker-link" onClick={() => setEditing(true)}>{t("anColumns")}</button>
-        <span className="m-analytics-band-right">
-          {kind === "channels" && <span className="m-dim" title={t("anPublicOnlyHelp")}>{t("anPublicOnly")} <I.Info size={12} /></span>}
-          <SelectField small label={t("anPeriod")} value={period} onChange={setPeriod} options={[
-            { value: "30", label: t("anLast30") },
-            { value: "month", label: t("anLastMonth", { month: lastMonth }) },
-            { value: "range", label: t("anRange") },
-          ]} />
-          {period === "range" && (
-            <>
-              <input type="date" aria-label={t("anFrom")} value={range.from} onChange={(event) => setRange((now) => ({ ...now, from: event.target.value }))} />
-              <input type="date" aria-label={t("anTo")} value={range.to} onChange={(event) => setRange((now) => ({ ...now, to: event.target.value }))} />
-            </>
-          )}
-          <input value={find} placeholder={t(kind === "members" ? "anFilterMembers" : "anFilterChannels")} aria-label={t(kind === "members" ? "anFilterMembers" : "anFilterChannels")}
-            onChange={(event) => setFind(event.target.value)} />
-        </span>
-      </div>
-      {why && <p className="m-field-error" role="alert">{why}</p>}
-      {!read && !why && <div aria-busy="true" />}
-      {read && (
-        <div className="m-admin-table m-analytics-table">
-          <table>
-            <thead><tr>{header("name", t("anColName"))}{picked.map((one) => header(one.id, t(one.word), one.kind === "number"))}</tr></thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={String(row.user_id ?? row.channel_id)}>
-                  <td>{kind === "channels" ? `# ${row.name}` : nameOf(row)}</td>
-                  {picked.map((one) => <td key={one.id} className={one.kind === "number" ? "m-analytics-number" : undefined}>{cell(row, one)}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {editing && (
-        <ColumnEditor t={t} columns={columns} chosen={chosen} first={first}
-          onDone={(next) => (setEditing(false), setChosen(next), localStorage.setItem(keyName, JSON.stringify(next)))} />
-      )}
-    </div>
-  );
-}
+const after = (columns: Column[], id: string, more: Column[]): Column[] => columns.flatMap((one) => (one.id === id ? [one, ...more] : [one]));
+/** The filter by workspace, where there are several. */
+const byPlace = (places: { id: string; name: string }[]): Narrow[] =>
+  places.length > 1 ? [{ id: "place", title: "anFilterPlaces", choices: places.map((one) => [one.id, one.name]), keeps: (row, chosen) => ((row.workspaces as string[]) ?? []).some((one) => chosen.has(one)) }] : [];
 
-export function AnalyticsMembers(props: AdminShared) {
-  return <AnalyticsTable {...props} kind="members" />;
-}
+const ORG_WORKSPACES: TableSpec = {
+  kind: "org-workspaces", method: "analytics.organization.workspaces", field: "workspaces", id: "team_id", title: "anOrgWorkspacesTitle", count: "anWorkspaceCount", find: "anFilterWorkspaces",
+  columns: [
+    { id: "domain", word: "anColDomain", kind: "text", group: "basics" },
+    { id: "created", word: "anColChCreated", kind: "date", group: "basics" },
+    { id: "total_members", word: "anColTotal", kind: "number", group: "basics" },
+    { id: "full_members", word: "anColFull", kind: "number", group: "basics" },
+    { id: "guests", word: "anColGuests", kind: "number", group: "basics" },
+    { id: "apps", word: "anColApps", kind: "number", group: "basics" },
+    { id: "public_channels", word: "anColOwnChannels", kind: "number", group: "basics" },
+    { id: "shared_public_channels", word: "anColSharedChannels", kind: "number", group: "basics" },
+    { id: "active_members", word: "anColActive", kind: "number", group: "activity" },
+    { id: "active_members_share", word: "anColActiveShare", kind: "percent", group: "activity" },
+    { id: "active_members_change", word: "anColActiveChange", kind: "change", group: "activity" },
+    { id: "members_who_posted", word: "anColPosters", kind: "number", group: "activity" },
+    { id: "files_added", word: "anFiles", kind: "number", group: "activity" },
+    { id: "messages_posted_by_members", word: "anColByMembers", kind: "number", group: "activity" },
+    { id: "messages_public", word: "anColInOwn", kind: "number", group: "activity" },
+    { id: "messages_shared", word: "anColInShared", kind: "number", group: "activity" },
+    { id: "messages_private", word: "anColInPrivate", kind: "number", group: "activity" },
+    { id: "messages_dm", word: "anColInDms", kind: "number", group: "activity" },
+    { id: "messages_public_share", word: "anColPublicMessages", kind: "percent", group: "activity" },
+    { id: "views_public_share", word: "anColPublicViews", kind: "percent", group: "activity" },
+  ],
+  first: ["created", "total_members", "guests", "active_members", "active_members_change", "members_who_posted", "apps", "public_channels", "messages_posted_by_members", "views_public_share"],
+  days: 30, month: true, nameOf: (row) => String(row.name),
+};
 
-export function AnalyticsChannels(props: AdminShared) {
-  return <AnalyticsTable {...props} kind="channels" />;
-}
+const ORG_MEMBERS: TableSpec = {
+  ...MEMBERS, kind: "org-members", method: "analytics.organization.members", title: "anOrgMembersTitle",
+  columns: after(after(after(MEMBER_COLUMNS, "deactivated", [PLACES]), "active_days_ios", [{ id: "outside_days", word: "anColOutsideDays", kind: "number", group: "activity" }]), "reactions_added", [
+    { id: "files_added", word: "anFiles", kind: "number", group: "activity" },
+    { id: "huddles", word: "anColHuddles", kind: "number", group: "activity" },
+    { id: "workflow_runs", word: "anColRunsStarted", kind: "number", group: "activity" },
+  ]),
+  // What their profiles say in the organization's own fields, each a column.
+  more: (t, answer) => ((answer.profile_fields as { id: string; label: string; standard?: string }[] | null) ?? [])
+    .map((one) => ({ id: one.id, word: "anProfileFields", label: fieldName(t, one), kind: "text", group: "profile" })),
+  first: ["account_type", "created", "workspaces", "active_days", "messages_posted"],
+  // Those of a workspace whose members' analytics are off aren't among them.
+  note: (t, answer) => (Number(answer.workspaces_left_out) > 0 ? <p className="m-dim">{t("anPlacesLeftOut", { count: Number(answer.workspaces_left_out) })}</p> : null),
+  filters: (t, places) => [
+    { id: "type", title: "anColType", choices: (["member", "single_channel_guest", "multi_channel_guest", "org_owner", "org_admin"] as const).map((one) => [one, t(ROLES[one]!)]),
+      keeps: (row, chosen) => chosen.has(row.account_type === "org_primary_owner" ? "org_owner" : String(row.account_type)) },
+    ...byPlace(places),
+  ],
+};
+
+const ORG_CHANNELS: TableSpec = {
+  ...CHANNELS, kind: "org-channels", method: "analytics.organization.channels", title: "anOrgChannelsTitle",
+  columns: [...after(CHANNEL_COLUMNS, "created", [PLACES]), { id: "huddles", word: "anColHuddlesHere", kind: "number", group: "activity" }],
+  first: ["created", "workspaces", "total_members", "messages_posted", "members_who_posted", "members_who_viewed"],
+  filters: (_t, places) => byPlace(places),
+};
+
+const TRIGGERS: Record<string, Word> = {
+  link: "wfStartLink", schedule: "wfStartSchedule", reaction: "wfStartReaction", keyword: "wfStartKeyword", joined: "wfStartJoined", list_item: "wfStartList", webhook: "wfStartWebhook",
+};
+const ORG_WORKFLOWS: TableSpec = {
+  kind: "org-workflows", method: "analytics.organization.workflows", field: "workflows", id: "workflow_id", title: "anOrgWorkflowsTitle", count: "anWorkflowCount", find: "anFilterWorkflows",
+  columns: [
+    { id: "workflow_id", word: "anColWorkflowId", kind: "text", group: "basics" },
+    { id: "description", word: "anColAbout", kind: "text", group: "basics" },
+    PLACES,
+    { id: "managers", word: "anColManagers", kind: "places", group: "basics" },
+    { id: "created", word: "anColChCreated", kind: "date", group: "basics" },
+    { id: "updated", word: "anColUpdated", kind: "date", group: "basics" },
+    { id: "published", word: "anColPublished", kind: "date", group: "basics" },
+    { id: "last_run", word: "anColLastRun", kind: "date", group: "basics" },
+    { id: "status", word: "anColStatus", kind: "word", words: { published: "anPublished", unpublished: "anUnpublished", deleted: "anDeleted" }, group: "basics" },
+    { id: "steps", word: "anColSteps", kind: "number", group: "basics" },
+    { id: "trigger", word: "anColTrigger", kind: "word", words: TRIGGERS, group: "basics" },
+    { id: "runs", word: "anColRuns", kind: "number", group: "activity" },
+    { id: "people", word: "anColRunPeople", kind: "number", group: "activity" },
+  ],
+  first: ["published", "trigger", "status", "runs", "people"],
+  // Those published, until others are asked for.
+  starts: { status: ["published"] },
+  days: 28, nameWord: "anColWorkflow", nameOf: (row) => String(row.name), empty: "anNoWorkflows",
+  note: (t, answer) => <p className="m-dim">{t("anRunsKept", { count: Number(answer.runs_kept_days) })}</p>,
+  filters: (t, places) => [
+    { id: "status", title: "anColStatus", choices: [["published", t("anPublished")], ["unpublished", t("anUnpublished")], ["deleted", t("anDeleted")]], keeps: (row, chosen) => chosen.has(String(row.status)) },
+    ...byPlace(places),
+  ],
+};
+
+export const AnalyticsMembers = (props: AdminShared) => <AnalyticsTable {...props} spec={MEMBERS} />;
+export const AnalyticsChannels = (props: AdminShared) => <AnalyticsTable {...props} spec={CHANNELS} />;
+export const OrgWorkspacesAnalytics = (props: AdminShared) => <AnalyticsTable {...props} spec={ORG_WORKSPACES} />;
+export const OrgMembersAnalytics = (props: AdminShared) => <AnalyticsTable {...props} spec={ORG_MEMBERS} />;
+export const OrgChannelsAnalytics = (props: AdminShared) => <AnalyticsTable {...props} spec={ORG_CHANNELS} />;
+export const OrgWorkflowsAnalytics = (props: AdminShared) => <AnalyticsTable {...props} spec={ORG_WORKFLOWS} />;

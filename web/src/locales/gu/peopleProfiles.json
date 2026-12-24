@@ -1,6 +1,6 @@
 {
   "selfName": "{{name}} (તમે)",
-  "restricted": "પ્રતિબંધિત",
+  "restricted": "મર્યાદિત",
   "localTime": "{{time}} સ્થાનિક સમય",
   "email": "ઇમેઇલ",
   "people": "લોકો",
@@ -8,19 +8,18 @@
   "unavailable": "આ વર્કસ્પેસ તેની લોકોની ડિરેક્ટરી બતાવતું નથી",
   "loadFailed": "લોકોને લોડ કરી શકાયા નહીં",
   "profileMissing": "આ પ્રોફાઇલ ઉપલબ્ધ નથી",
-  "profileLoadFailed": "પ્રોફાઇલ લોડ કરી શકાઈ નહીં.",
-  "directoryView": "ડિરેક્ટરી દૃશ્ય",
-  "cardView": "કાર્ડ દૃશ્ય",
+  "profileLoadFailed": "પ્રોફાઇલ લોડ કરી શકાઈ નહીં",
+  "directoryView": "ડિરેક્ટરી વ્યૂ",
+  "cardView": "કાર્ડ વ્યૂ",
   "name": "નામ",
   "emailProperty": "ઇમેઇલ",
-  "about": "વિશે",
+  "about": "પરિચય",
   "membershipType": "સભ્યપદ પ્રકાર",
-  "personProperty": "વ્યક્તિ",
   "selfMark": "(તમે)",
   "deactivatedStatus": "નિષ્ક્રિય",
   "empty": "ખાલી",
   "collaborators": "મુખ્ય સહયોગીઓ",
-  "noCollaborators": "હજી કોઈ સહયોગી નથી!",
+  "noCollaborators": "હજી કોઈ સહયોગી નથી",
   "teamspaces": "ટીમસ્પેસ",
   "noTeamspaces": "કોઈ નથી",
   "aboutFailed": "સાચવી શકાયું નહીં",
@@ -46,14 +45,14 @@
   "membership": {
     "owner": "વર્કસ્પેસ માલિક",
     "member": "સભ્ય",
-    "restricted": "પ્રતિબંધિત સભ્ય",
-    "guest": "મહેમાન",
+    "restricted": "મર્યાદિત સભ્ય",
+    "guest": "ગેસ્ટ",
     "deactivated": "નિષ્ક્રિય"
   },
   "memberStatus": {
     "owner": "વર્કસ્પેસ માલિક",
     "member": "સભ્ય",
-    "restricted": "પ્રતિબંધિત સભ્ય",
-    "guest": "મહેમાન"
+    "restricted": "મર્યાદિત સભ્ય",
+    "guest": "ગેસ્ટ"
   }
 }

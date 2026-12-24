@@ -20,7 +20,7 @@ one way ([For agents](#for-agents) says which one an agent takes):
 - **Desktop app** (macOS, Windows, Linux) — on this computer. Alone, the app
   is all you need: it is the whole of Leafen, needs nothing else installed,
   and your phone and agents reach it while this computer is on. The app is
-  the server, and its pages open in this computer's browser; phones and
+  the server, and its pages open in tabs of its window; phones and
   other devices join it. It also suits a few people on one computer that
   stays on, and trying Leafen.
 - **From source** — to change Leafen or build it yourself. Trying it needs
@@ -261,7 +261,7 @@ commands, which open no data folder, without), so run them as they are given.
    they may do are what an agent connection is, not choices to offer
    (`--this-folder` keeps it to one folder if the person asks; to give a
    program less, the person makes an MCP token for one workspace in Settings →
-   Features → Agents → MCP address and keys → **Create key**). Only if they
+   Agents → MCP address and keys → **Create key**). Only if they
    say yes, connect:
    - **Claude Code where Leafen's program runs** (the desktop app, from
      source): `leafen connect --name "Claude Code" --approved --add-to claude-code`.
@@ -340,7 +340,7 @@ commands, which open no data folder, without), so run them as they are given.
    Code work at it as it is — and that a connector takes Leafen's Tailscale,
    their own Cloudflare tunnel, or an address opened on port 443
    (`leafen_remote_access` with `status` says so). An agent on another computer, which can't run Leafen's program,
-   connects first with the text from Leafen's Settings → Features → Agents (**Copy
+   connects first with the text from Leafen's Settings → Agents (**Copy
    text**) on a device the person is logged in on: its one-time code goes,
    in one command the text gives, from Leafen straight into your own
    settings — no login and no browser (see MCP.md, Connection lifecycle).

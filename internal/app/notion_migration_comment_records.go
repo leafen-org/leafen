@@ -39,6 +39,7 @@ func createNotionMigrationComments(
 	}
 	threads, started, created := map[string]string{}, map[string]bool{}, 0
 	location := personLocation(app, job.Owner)
+	language, _ := serverTextLanguage(app, job.Owner, nil) // dropped read: words only; unread, they take the default language
 	resolver := &notionImportReferenceResolver{app: app, jobID: job.ID, resolved: map[string]string{}}
 	authorize := func(txApp core.App) (commentAuthorization, error) {
 		return authorizeCommentPage(txApp, job.Owner, pageID, permissionWorkspaceWrite, "")
@@ -54,6 +55,11 @@ func createNotionMigrationComments(
 		root := !started[thread]
 		started[thread] = true
 		if native, done := moved[comment.ID]; done {
+			if bundle == "" {
+				if err := nameNotionMigrationMovedComment(app, native, notionMigrationCommentText(comment, people, "", location, language)); err != nil {
+					return created, err
+				}
+			}
 			// A thread whose first comment is still in Leafen goes on under it.
 			if root {
 				var present int
@@ -74,7 +80,7 @@ func createNotionMigrationComments(
 		// first line; the source's Leafen author is whoever imported it.
 		first := ""
 		if bundle == "" {
-			first = notionMigrationCommentText(comment, people, "", location)
+			first = notionMigrationCommentText(comment, people, "", location, language)
 		}
 		spans, err := notionMigrationCommentSpans(resolver, members, first, comment.RichText)
 		if err != nil {
@@ -85,7 +91,7 @@ func createNotionMigrationComments(
 		// empty), each with its formatting (notion_migration_comment_spans.go).
 		parts := map[string]any{"rich": spans}
 		digest := sha256.Sum256([]byte("notion-migration-comment\x00" + migrationID + "\x00" + comment.ID))
-		id := "notion-" + hex.EncodeToString(digest[:12])
+		id := notionMigrationCommentIDPrefix + hex.EncodeToString(digest[:12])
 		input := commentCreateInput{ID: id, RequestID: id, ParentID: threads[thread]}
 		// A thread's first comment stands on its block, and names the words
 		// it was left on there; its replies follow it.
@@ -130,6 +136,9 @@ func createNotionMigrationComments(
 		}
 		if made == 0 && !response.Duplicate {
 			if err := keepNotionMigrationCommentTime(app, id, comment.CreatedTime); err != nil {
+				return created, err
+			}
+			if err := keepWorkspaceImportCommentAuthor(app, workspaceImportStagedComment{ID: id, KeptAuthor: importedCommentAuthorByName}); err != nil {
 				return created, err
 			}
 		}
@@ -205,7 +214,7 @@ func notionMigrationMovedComments(app core.App, migrationID string, comments []n
 
 // notionMigrationCommentText marks a comment with who wrote it in Notion
 // and when, since its Leafen author is the person who moved it.
-func notionMigrationCommentText(comment notionProviderComment, people func(string) string, text string, location *time.Location) string {
+func notionMigrationCommentText(comment notionProviderComment, people func(string) string, text string, location *time.Location, language string) string {
 	author := people(comment.CreatedBy.ID)
 	if author == "" && comment.CreatedBy.Name != nil {
 		author = *comment.CreatedBy.Name
@@ -213,10 +222,38 @@ func notionMigrationCommentText(comment notionProviderComment, people func(strin
 	if author == "" {
 		author = comment.DisplayName.ResolvedName
 	}
+	if author == "" && comment.CreatedBy.ID != "" {
+		// Someone without a name goes by the code their values show them by.
+		author = notionUserPlaceholder(language, notionMigrationKeptID(comment.CreatedBy.ID))
+	}
 	if author == "" {
-		author = "Notion"
+		author = notionMigrationCommentUnnamed
 	}
 	return commentAuthorLine(author, comment.CreatedTime, location) + "\n" + text
+}
+
+// notionMigrationCommentUnnamed begins the first line of a comment whose
+// writer Notion says nothing of, their ID neither.
+const notionMigrationCommentUnnamed = "Notion"
+
+// nameNotionMigrationMovedComment gives a comment moved before the first line
+// a move gives it now, when it still opens with no one's name: an earlier
+// version named someone without a name so, and not by the code the pages show
+// them by. One changed since, or named, stays as it is.
+func nameNotionMigrationMovedComment(app core.App, commentID, first string) error {
+	first = strings.TrimSuffix(first, "\n")
+	author, when, found := strings.Cut(first, commentAuthorLineBetween)
+	if !found || author == notionMigrationCommentUnnamed {
+		return nil
+	}
+	_, err := app.DB().NewQuery(`
+		UPDATE {{leafen_comments}} SET [[revision]]=[[revision]]+1,
+			[[body_json]]=json_set([[body_json]], '$.rich[0].text', {:first} || substr(json_extract([[body_json]], '$.rich[0].text'), length({:unnamed})+1))
+		WHERE [[id]]={:id} AND json_valid([[body_json]]) AND substr(json_extract([[body_json]], '$.rich[0].text'), 1, length({:unnamed})+1)={:unnamed} || char(10)
+	`).Bind(dbx.Params{
+		"id": commentID, "first": first, "unnamed": notionMigrationCommentUnnamed + commentAuthorLineBetween + when,
+	}).Execute()
+	return err
 }
 
 // commentAuthorLine names who wrote a comment outside Leafen — in Notion, in
@@ -230,5 +267,11 @@ func commentAuthorLine(author, written string, location *time.Location) string {
 			break
 		}
 	}
-	return author + " · " + when
+	return author + commentAuthorLineBetween + when
 }
+
+// commentAuthorLineBetween stands between the name and the time of that line.
+const commentAuthorLineBetween = " · "
+
+// notionMigrationCommentIDPrefix begins the ID a migration gives a comment.
+const notionMigrationCommentIDPrefix = "notion-"

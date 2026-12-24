@@ -13,7 +13,7 @@
   <a href="https://github.com/leafen-org/leafen/blob/main/docs/install.md">Install guide</a>
 </p>
 
-<p align="center"><img src="assets/readme/leafen-tour.gif" alt="Eight screens of Leafen, two seconds each: a project board in the pages, a messenger channel with a thread open, a folder of photos in the drive, an Excel budget in the office, a wiki page with a comment thread, a channel canvas, the drive's share window, and a Word document" width="800" /></p>
+<p align="center"><img src="assets/readme/leafen-tour.webp" alt="Leafen in use, half a minute: a team home page; the same projects as a table, a board, a calendar, a timeline, a chart and a gallery; a page two people write at the same time, with the / menu; search and dark mode; then a messenger channel, an Excel budget, files in the drive, and the start screen" width="800" /></p>
 
 ## Get started
 
@@ -124,10 +124,10 @@ again, in **Manage apps** ([Services](https://github.com/leafen-org/leafen/blob/
 Pages, databases and every view, the way Notion's work: blocks, relations,
 rollups and formulas, forms, buttons and automations, templates, wikis,
 comments and mentions, version history, public sites. Notion, Confluence,
-Evernote, Obsidian, Logseq, SiYuan, Markdown and CSV come in, and everything
-goes out to Markdown, CSV, HTML or PDF.
+Evernote, Obsidian, Logseq, SiYuan, Markdown and CSV come in, and pages and
+databases go out to Markdown, CSV, HTML or PDF.
 
-<p align="center"><img src="assets/readme/pages.gif" alt="Leafen's pages, four screens: a project board, a wiki page with a comment thread, the projects as a table, and a content calendar" width="800" /></p>
+<p align="center"><img src="assets/readme/pages.webp" alt="Leafen's pages in use: a wiki page where a colleague adds a sentence and a comment is answered beside the words, a card dragged across a board, an AI agent adding cards to the board over MCP, and a form whose answer becomes a row" width="800" /></p>
 
 ### Messenger — early in development
 
@@ -135,14 +135,14 @@ Channels, threads and direct messages, canvases, search and a people
 directory, the way Slack's work. Its API takes Slack's shape, so bots and
 scripts written for Slack keep working. Calls are still being tried out.
 
-<p align="center"><img src="assets/readme/messenger.gif" alt="Leafen's messenger, four screens: a channel's conversation, a thread open beside it, a channel canvas, and message search" width="800" /></p>
+<p align="center"><img src="assets/readme/messenger.webp" alt="Leafen's messenger in use: a message comes into a channel, a reply is typed and sent, and people react to it" width="800" /></p>
 
 ### Drive — early in development
 
 My Drive and shared drives, sharing, previews and an admin console, the way
 Google Drive works, with an API in Google Drive's shape.
 
-<p align="center"><img src="assets/readme/drive.gif" alt="Leafen's drive, four screens: a folder of photos in grid view, the share window for a spreadsheet, a photo preview, and the drive and office admin console" width="800" /></p>
+<p align="center"><img src="assets/readme/drive.webp" alt="Leafen's drive in use: a list of folders and of Word, PowerPoint, Excel and Hangul files, a spreadsheet dragged into the Finance folder, and that folder opened with the spreadsheet inside" width="800" /></p>
 
 ### Office — early in development
 
@@ -151,22 +151,22 @@ Sheets and Slides do, on Word, Excel, PowerPoint and Hangul files that open and
 save in their own formats, from the drive or from a page. For now one person
 edits a file at a time; others read it and comment.
 
-<p align="center"><img src="assets/readme/office.gif" alt="Leafen's office, four screens: an Excel budget, a Word document, a PowerPoint presentation, and a Hangul approval form" width="800" /></p>
+<p align="center"><img src="assets/readme/office.webp" alt="Leafen's office in use: a number changed in an Excel budget and its totals following, a sentence added to a Word document, the slides of a PowerPoint presentation, and a line filled in on a Hangul approval form" width="800" /></p>
 
 ### Apps
 
 Apps and games for Leafen's app platform install on the same server, sit on
 its start screen beside the services, and use the pages, the messenger and the
 drive as the person who opens them. The one you want, your agent can make with
-you from **Add app** and install: an agent made Snake from a one-line request
-in about five minutes. Open it to everyone on your server, put it on GitHub for
-others to install, or send it to [Leafen's app list](https://github.com/leafen-org/apps#apps-and-games),
+you from **Add app** and install: an agent made the first Snake from a one-line
+request in about five minutes. Open it to everyone on your server, put it on
+GitHub for others to install, or send it to [Leafen's app list](https://github.com/leafen-org/apps#apps-and-games),
 which reviews each version, so any Leafen can add it. On it now: File
-Collection, every file in your pages in one place, and three games —
-Aervoltis, VECTRAIL and Wolha. Snake and Team Quiz are
-samples to try and to build from. Page plugins already made keep running.
+Collection, every file in your pages in one place, and four games —
+Aervoltis, VECTRAIL, Wolha and Snake. Team Quiz is a sample to try and to
+build from. Page plugins already made keep running.
 
-<p align="center"><img src="assets/readme/apps.gif" alt="Leafen's apps, five screens: the start screen with four apps beside the services — Aervoltis, VECTRAIL, Wolha and File Collection; File Collection listing the files in the pages, each with its page and tags; four people on the same server fighting an Aervoltis boss together; a VECTRAIL race through a neon city at night; and the Wolha title screen, a woman with a fan under the moon" width="800" /></p>
+<p align="center"><img src="assets/readme/apps.webp" alt="Leafen's apps in use: the start screen with the apps beside the services; File Collection showing the files in the pages as a list and a grid; four pilots on the same server in Aervoltis; a VECTRAIL night race through a neon city; a Wolha hero among paper cranes; and Snake with three people from the same server in one arena" width="800" /></p>
 
 ## Different from the originals
 
@@ -344,11 +344,13 @@ try restoring into a new folder first.
 
 You can take it anywhere. Leafen is AGPL software you can run on any
 computer or server, and everything a server holds is in that one folder: its
-database in SQLite files standard SQLite tools open (`data.db`, and its logs
-in `auxiliary.db`), with the attached files beside them. Copy the stopped
+databases in SQLite files standard SQLite tools open (`data.db`, its logs in
+`auxiliary.db`, and each service's own, such as `messenger.db`), with the
+attached files beside them. Copy the stopped
 folder, or back it up and restore it as below, to move from a desktop to a
 NAS or a cloud server. Pages export as Markdown or HTML and databases as CSV;
-a Leafen archive keeps everything in an open format
+a Leafen archive holds both, relations and views included, in an open format
+Leafen takes back in
 ([Take it anywhere](https://github.com/leafen-org/leafen/blob/main/docs/guide/exporting.md#take-it-anywhere)).
 
 ```sh
@@ -454,7 +456,7 @@ own, a worker on the server and its own data, and it uses the other services
 as the person who opens it. A page plugin lives inside an organization's pages
 and keeps its data in their pages and databases. New apps are built on the app
 platform; page plugins already made keep running
-([Building an app](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md), [Page plugins](https://github.com/leafen-org/leafen/blob/main/docs/apps.md)).
+([Building an app for Leafen's app platform](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md), [Page plugins](https://github.com/leafen-org/leafen/blob/main/docs/apps.md)).
 
 </details>
 
@@ -470,10 +472,10 @@ through the built-in Tailscale.
 <details>
 <summary>What happens to my data if Leafen stops?</summary>
 
-Your data is one folder: a standard SQLite database that SQLite tools read
-without Leafen, and the attached files. You can export everything to
-Markdown, CSV, HTML or PDF at any time, and the source is AGPL, so anyone can
-keep running it.
+Your data is one folder: standard SQLite databases that SQLite tools read
+without Leafen, and the attached files. You can export your pages and
+databases to Markdown, CSV, HTML or PDF at any time, and the source is AGPL,
+so anyone can keep running it.
 
 </details>
 
@@ -523,12 +525,13 @@ commits kept in this history, and a reported bug's fix credits its reporter.
 
 macOS spells file names with decomposed letters, a Hangul syllable as its
 separate jamo, which look the same but break search. Leafen stores names and
-imported text composed (Unicode NFC) whichever way they come in: a page's
-title, an uploaded file's name, text pasted or dropped into a page, a
-comment's words however it is written (in the app, by the API or an agent),
-Markdown, HTML, Obsidian or Notion export files imported, and a Notion
-workspace moved in with a Notion token. Exports write their file names in UTF-8, marked as such
-in the ZIP.
+imported text composed (Unicode NFC, though a character that isn't in parts,
+such as a compatibility Hanja, stays the one it came as) whichever way they come
+in: a page's title, an uploaded file's name, text pasted or dropped into a page,
+a comment's or a suggested edit's words however they are written (in the app,
+by the API or an agent), Markdown, HTML, Obsidian or Notion export files
+imported, and a Notion workspace moved in with a Notion token. Exports write
+their file names in UTF-8, marked as such in the ZIP.
 
 </details>
 
@@ -565,7 +568,7 @@ Report security problems privately as [SECURITY.md](https://github.com/leafen-or
 not in a public post.
 
 Sharing apps or integrations you build on Leafen in Discussions is welcome too
-([Building Leafen apps](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md)).
+([Building an app for Leafen's app platform](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md)).
 
 ## Community projects
 
@@ -575,6 +578,10 @@ Sharing apps or integrations you build on Leafen in Discussions is welcome too
 - [Google Calendar Sync](https://github.com/noctjar/leafen-google-calendar-sync)
   by [@noctjar](https://github.com/noctjar) — a Leafen app that keeps your
   Google calendars and a private Leafen calendar database in sync, both ways.
+- [Tip-In](https://github.com/noctjar/tip-in) by
+  [@noctjar](https://github.com/noctjar) — a Chrome extension that saves text,
+  images and whole pages from the web to your Leafen, with a link to where each
+  came from.
 
 ## Videos
 
@@ -604,8 +611,8 @@ people, is free and asks nothing of you. The AGPL's duties start only when you
 change Leafen and let others use it (over a network too), or pass Leafen on to
 others.
 
-Leafen — its server, web client, desktop apps and its own apps, built
-in or from its app catalog — is [AGPL-3.0-only](https://github.com/leafen-org/leafen/blob/main/LICENSE). What others use to
+Leafen — its server, web client, desktop apps and built-in apps — is
+[AGPL-3.0-only](https://github.com/leafen-org/leafen/blob/main/LICENSE). What others use to
 build on Leafen is Apache-2.0,
 each with that license's text beside it: the app SDK (`sdk/`), the connection
 contracts (`contracts/`), the examples (`examples/`), the benchmark tools

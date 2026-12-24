@@ -1,6 +1,6 @@
 import { LeafenApiError } from "@/apiTransport";
 import { logProductError } from "@/lib/safeErrorLog";
-import { PlatformRefused } from "./platformAppsApi";
+import { PlatformRefused } from "./platformAnswered";
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 
@@ -8,14 +8,16 @@ type Translate = (key: string, values?: Record<string, unknown>) => string;
 // platform's codes (internal/platform); another says its own line, its code
 // in the log.
 const SAID = new Set(["unsigned_needs_trust", "slug_taken", "installed_elsewhere", "slug_kept", "signer_changed", "app_revoked", "package_invalid",
-  "catalog_package_refused", "not_administrator", "release_changed", "data_ahead", "page_plugin_release", "github_address_invalid", "github_release_not_found",
+  "catalog_package_refused", "catalog_package_changed", "not_administrator", "release_changed", "data_ahead", "page_plugin_release", "github_address_invalid", "github_release_not_found",
   "github_limit_reached", "github_unreachable", "github_several_packages", "github_no_package", "github_package_not_found",
-  "github_package_too_large", "github_release_other_app", "github_app_not_found", "github_unavailable"]);
+  "github_package_too_large", "final_at_install", "needs_leafen", "github_release_other_app", "github_app_not_found", "github_unavailable",
+  "setting_url_invalid", "credential_invalid", "take_back_first", "manager_unknown", "app_handed", "door_around_shut",
+  "takeout_making", "takeout_no_data", "takeout_gone", "disk_low"]);
 
 /** Why the platform didn't do what was asked, in the reader's words. */
 export function platformRefusalText(failure: unknown, t: Translate, line: string): string {
   if (failure instanceof PlatformRefused) {
-    if (SAID.has(failure.code)) return t(`apps.platform.refusals.${failure.code}`);
+    if (SAID.has(failure.code)) return t(`apps.platform.refusals.${failure.code}`, { version: failure.needs });
     logProductError("warn", "settings.unlocalized-backend-error", failure, { errorCode: failure.code });
   }
   return line;

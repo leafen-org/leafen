@@ -3,8 +3,8 @@
   "relationUnavailable": "Vipengee vya uhusiano havipatikani",
   "unavailable": "Haipatikani",
   "checkbox": {
-    "checked": "Imetiwa alama",
-    "unchecked": "Haijatiwa alama"
+    "checked": "Imetiwa tiki",
+    "unchecked": "Haijatiwa tiki"
   },
   "openRelation": "Fungua {{title}}",
   "openOrDownloadFile": "Fungua au pakua {{name}}",

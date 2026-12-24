@@ -1,13 +1,12 @@
 // A kind's home follows what changes elsewhere — a file put in the trash,
 // renamed, deleted, or no longer shared with the person, in another tab, by
-// someone else or by an agent — as the original's list does within seconds:
-// it hears the drive's changes the way the drive's own lists do (shared-web
-// driveChanges.ts), and where one is of a file it shows, or of its kind, or
-// something went from the person's reach (a folder or a shared drive above a
-// file shown), it reads the list again as far as it was shown, the cards
-// staying until then.
-// So a card is never left for a file that is gone, nor with a name it no
-// longer has, for the person to rename, remove or open from.
+// someone else or by an agent — within seconds: it hears the drive's changes
+// the way the drive's own lists do (shared-web driveChanges.ts), and where one
+// is of a file it shows, or of its kind, or something went from the person's
+// reach (a folder or a shared drive above a file shown), it reads the list
+// again as far as it was shown, the cards staying until then. So a card is
+// never left for a file that is gone, nor with a name it no longer has, for the
+// person to rename, remove or open from.
 import { useEffect, useRef } from "react";
 import { followDriveChanges, someLeft } from "@leafen/shared-web/driveChanges";
 import { driveGet, type OfficeFile } from "./api";

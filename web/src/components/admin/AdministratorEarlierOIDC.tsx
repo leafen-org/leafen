@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AdministratorSettings } from "../../administratorWire.generated";
 import type { Session } from "../../types";
@@ -5,6 +6,7 @@ import { AdministratorProviderRedirect } from "./AdministratorProviderRedirect";
 import { SettingField, SettingSwitch } from "./AdministratorSettingRows";
 import type { EarlierOIDC, ProviderField } from "./AdministratorSignInSettings";
 import styles from "./AdministratorSettingsPage.module.css";
+import { typedValues } from "../../../../shared-web/src/typedValues";
 
 /**
  * The generic OIDC login where the server still keeps it in its settings: the
@@ -22,6 +24,9 @@ export function AdministratorEarlierOIDC({ session, settings, oidc, busy, errorO
   onProviderReturn(settings: AdministratorSettings): void;
 }) {
   const { t } = useTranslation("serverConsole");
+  // The scopes as typed, a space after the last one too, while they say the settings' own.
+  const [typed, setTyped] = useState("");
+  const kept = oidc.scopes.join(" ");
   return (
     <section className={styles.section} aria-labelledby="administrator-oidc-title" data-administrator-provider="oidc">
       <div id="administrator-oidc-title" className={styles.sectionTitle}>{t("providers.genericOidc")}</div>
@@ -45,7 +50,8 @@ export function AdministratorEarlierOIDC({ session, settings, oidc, busy, errorO
                 onChange={(event) => onOIDC({ clientSecret: event.target.value, clearSecret: false })} disabled={busy} />
             </SettingField>
             <SettingField title={t("providers.scopes")} error={errorOf("oidcScopes")}>
-              <input value={oidc.scopes.join(" ")} onChange={(event) => onOIDC({ scopes: event.target.value.split(/[\s,]+/u).filter(Boolean) })} disabled={busy} />
+              <input value={typedValues(typed, "spaces").join(" ") === kept ? typed : kept} disabled={busy}
+                onChange={(event) => { setTyped(event.target.value); onOIDC({ scopes: typedValues(event.target.value, "spaces") }); }} />
             </SettingField>
           </>
         ) : settings.providers.oidc.secretConfigured ? (

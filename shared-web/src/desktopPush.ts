@@ -9,6 +9,7 @@
 // if they want their own pushes alone, their service's name.
 import type { Session } from "./authWire.generated";
 import { API_ROOT, fetchSignedIn } from "./signedInRequests";
+import { within } from "./withinTime";
 
 export type BrowserPushState = "unsupported" | "denied" | "on" | "off";
 
@@ -107,17 +108,6 @@ export function browserPushSupported(): boolean {
     && "PushManager" in window && "Notification" in window;
 }
 
-// A step that never ends fails the switch rather than leave it busy for good
-// (2026-10-17 a service worker that never got ready; 2026-10-26 an iPhone
-// whose push service never started, so neither its subscription nor the
-// permission ask answered).
-function within<T>(work: Promise<T>, milliseconds: number, what: string): Promise<T> {
-  return Promise.race([
-    work,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new DOMException(what, "TimeoutError")), milliseconds)),
-  ]);
-}
-
 function applicationServerKey(publicKey: string) {
   const padded = `${publicKey}${"=".repeat((4 - (publicKey.length % 4)) % 4)}`
     .replaceAll("-", "+").replaceAll("_", "/");
@@ -180,6 +170,21 @@ function subscriptionInput(place: BrowserPushPlace, subscription: PushSubscripti
 }
 
 /**
+ * What the person let the browser do with notifications, asked without
+ * holding the page: Notification.permission waits for the browser's own
+ * process, and a page asked it as it started, while that was busiest — in a
+ * test browser on a busy computer the page stood still for 0.2 to 1.1 s.
+ */
+async function notificationPermission(): Promise<NotificationPermission> {
+  try {
+    const { state } = await within(navigator.permissions.query({ name: "notifications" }), 3_000, "The browser didn't say what is allowed.");
+    return state === "prompt" ? "default" : state;
+  } catch {
+    return Notification.permission;
+  }
+}
+
+/**
  * A browser that holds a push subscription keeps it with the sign-in it is
  * in now, as that sign-in starts here: the server keeps a subscription with
  * the sign-in that gave it and forgets it once that sign-in ends — signed out
@@ -190,7 +195,7 @@ function subscriptionInput(place: BrowserPushPlace, subscription: PushSubscripti
  * out here, the browser holds none.
  */
 export async function keepBrowserPushWithSignIn(place: BrowserPushPlace): Promise<void> {
-  if (!browserPushSupported() || Notification.permission !== "granted") return;
+  if (!browserPushSupported() || await notificationPermission() !== "granted") return;
   const current = await currentSubscription(place.scope);
   if (current?.subscription) await place.server.save(subscriptionInput(place, current.subscription));
 }
@@ -205,7 +210,7 @@ export async function keepBrowserPushWithSignIn(place: BrowserPushPlace): Promis
  */
 export async function readBrowserPushState(place: BrowserPushPlace): Promise<BrowserPushState> {
   if (!browserPushSupported()) return "unsupported";
-  if (Notification.permission === "denied") return "denied";
+  if (await notificationPermission() === "denied") return "denied";
   const current = await currentSubscription(place.scope);
   if (!current?.subscription) return "off";
   // Kept with the person behind the switch, which shows what this browser
@@ -249,7 +254,7 @@ export async function turnBrowserPushOff(
     waitsOn("server");
     await place.server.forget(current.subscription.endpoint);
     waitsOn("browser");
-    await current.subscription.unsubscribe();
+    await within(current.subscription.unsubscribe(), 10_000, "The push subscription didn't end.");
   }
   return "off";
 }

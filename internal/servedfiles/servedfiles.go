@@ -119,6 +119,26 @@ func Decide(name, kept string, save bool) Serving {
 	return Serving{Type: defaultType, Save: true}
 }
 
+// NoText is the type of a file kept as a type — or, kept with none, of its
+// name's extension — that is known here to be no text: a picture, a film, a
+// sound, an archive, an office file. It is "" for a text, and for a type not
+// known here, of which nothing is said.
+func NoText(kept, name string) string {
+	base, _, _ := strings.Cut(kept, ";")
+	base = strings.ToLower(strings.TrimSpace(base))
+	if base == "" || base == defaultType {
+		base = extensionTypes[extension(name)]
+	}
+	switch base {
+	case "", defaultType, "application/json", "application/rtf", "application/x-yaml", "application/yaml":
+		return ""
+	}
+	if !servedTypes[base] || strings.HasPrefix(base, "text/") {
+		return ""
+	}
+	return base
+}
+
 // listed is how a file that goes as a type on the allow list goes out.
 func listed(served, kept string, save bool) Serving {
 	serving := Serving{Type: served, Save: save}

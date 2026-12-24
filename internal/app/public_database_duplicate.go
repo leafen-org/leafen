@@ -118,7 +118,7 @@ func pageDuplicationTopTitle(app core.App, page *core.Record, publicLinkID strin
 		}
 		return pageDuplicationCopyTitle(app, page, numbered)
 	}
-	names, err := databaseContainerNames(app, []string{container})
+	names, err := databaseContainerNamesFor(app, namedForEveryone, []string{container})
 	return names[container].Title, err
 }
 
@@ -202,6 +202,8 @@ func databaseAloneCarriesFile(app core.App, container string, reference pageDupl
 	switch reference.OwnerKind {
 	case productFileReferenceOwnerBlock:
 		return reference.OwnerID == container, nil
+	case productFileReferenceOwnerDatabaseView:
+		return databaseShowsView(app, container, reference.OwnerID)
 	case productFileReferenceOwnerDataSourceIcon, productFileReferenceOwnerDataSourceCover:
 		owner = `{:owner}`
 	case productFileReferenceOwnerRow, productFileReferenceOwnerDatabaseRowPageIcon:

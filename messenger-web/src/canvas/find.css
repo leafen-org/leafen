@@ -1,0 +1,58 @@
+/* The find box at a canvas's top corner, over its words, and the places found. */
+.m-canvas-find {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 24px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 332px;
+  max-width: calc(100% - 24px);
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+}
+.m-canvas-find-head,
+.m-canvas-find-field,
+.m-canvas-find-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-canvas-find-head,
+.m-canvas-find-foot {
+  justify-content: space-between;
+}
+.m-canvas-find-field {
+  padding-inline: 8px 4px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+}
+.m-canvas-find-field:focus-within {
+  border-color: var(--m-link);
+}
+.m-canvas-find-field input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--m-text-bright);
+  font: inherit;
+}
+.m-canvas-find-foot {
+  min-height: 20px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-canvas-found {
+  background: var(--m-saved);
+}
+.m-canvas-found-at {
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}

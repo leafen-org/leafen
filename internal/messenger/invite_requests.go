@@ -11,17 +11,16 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Inviting where only administrators may, as Slack's: a member asks, the
-// administrators hear of it from Slackbot (invite_request_cards.go), and one
-// says yes (the invitation goes out as the member's) or no
-// (admin.inviteRequests.*).
+// Inviting where only administrators may: a member asks, the administrators
+// hear of it from the messenger's bot (invite_request_cards.go), and one says
+// yes (the invitation goes out as the member's) or no (admin.inviteRequests.*).
 
 func (w *web) registerInviteRequests(api *slackapi.API) {
 	api.Handle("admin.inviteRequests.list", reading(w.inviteRequests("")))
 	api.Handle("admin.inviteRequests.approved.list", reading(w.inviteRequests("approved")))
 	api.Handle("admin.inviteRequests.denied.list", reading(w.inviteRequests("denied")))
-	api.Handle("admin.inviteRequests.approve", changing(w.inviteDecided("approved")))
-	api.Handle("admin.inviteRequests.deny", changing(w.inviteDecided("denied")))
+	api.Handle(adminInviteRequestsApproveMethod, changing(w.inviteDecided("approved")))
+	api.Handle(adminInviteRequestsDenyMethod, changing(w.inviteDecided("denied")))
 }
 
 // askInvite asks the administrators to invite an address.
@@ -113,7 +112,7 @@ func (w *web) inviteDecided(decision string) func(context.Context, *slackapi.Cal
 		if err != nil {
 			return nil, found(err, "invite_request_not_found")
 		}
-		result := map[string]any{"email": one.Email}
+		answer := inviteDecidedAnswer{Email: one.Email}
 		if decision == "approved" {
 			invite, err := me.data.InviteTo(ctx, me.workspace.ID, one.Email)
 			if errors.Is(err, store.ErrNotFound) || err == nil && !invite.Waits(w.now()) {
@@ -124,12 +123,13 @@ func (w *web) inviteDecided(decision string) func(context.Context, *slackapi.Cal
 			} else if err != nil {
 				return nil, err
 			}
+			before := invite
 			invite.Workspace, invite.Email, invite.Role, invite.Channels, invite.Message = me.workspace.ID, one.Email, one.Role, one.Channels, one.Reason
 			invite.InvitedBy, invite.ExpiresAt, invite.GuestUntil = one.RequestedBy, w.now().Add(inviteLife).Unix(), one.GuestUntil
-			if err := w.invite(ctx, me, invite); err != nil {
+			if err := w.inviteAs(ctx, me, before, &invite); err != nil {
 				return nil, err
 			}
-			if err := w.handInvite(ctx, me, invite, result); err != nil {
+			if answer.Mailed, answer.Link, err = w.handInvite(ctx, me, invite); err != nil {
 				return nil, err
 			}
 		}
@@ -143,10 +143,6 @@ func (w *web) inviteDecided(decision string) func(context.Context, *slackapi.Cal
 		}
 		w.settleRequest(ctx, me, one, decision)
 		w.toAdministrators(ctx, me, realtime.Event{"type": "invite_requested"})
-		answer := slackapi.Result{}
-		for name, value := range result {
-			answer[name] = value
-		}
-		return answer, nil
+		return slackapi.Answer(answer), nil
 	}
 }

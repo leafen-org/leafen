@@ -1,21 +1,22 @@
-// A document table's column types (Format › Table › Set column type), as
-// the original's: the column the caret is in, every cell of it at once. A
-// Word table has no types of its own, so a column's empty cells take the
-// kind's content control — a date picker, a drop-down list, a person's or a
-// file's chip waiting to be filled (placeholderChips.ts) — and a dropdown's
-// cells whose words are one of its choices take it with that choice; what
-// is written in the others stays (the engine's controls take the place of
-// the words they are put over), a red corner on the cell telling that it
-// isn't of the column's type (typedColumns.ts); None takes the controls away,
-// what was chosen in them kept as text.
+// A document table's column types (Format › Table › Set column type): the
+// column the caret is in, every cell of it at once. A Word table has no types
+// of its own, so a column's empty cells take the kind's content control — a
+// date picker, a drop-down list, a person's or a file's chip waiting to be
+// filled (placeholderChips.ts) — and a dropdown's cells whose words are one of
+// its choices take it with that choice; what is written in the others stays
+// (the engine's controls take the place of the words they are put over), a red
+// corner on the cell telling that it isn't of the column's type
+// (typedColumns.ts); None takes the controls away, what was chosen in them kept
+// as text.
 import { aside, perFrame, together, type Call } from "../engineCalls";
 import { t } from "../i18n";
+import { controlsAt, type FoundControl, type Place } from "./controls";
+import { dateFormat } from "./dateFormat";
 import { keepColumn } from "./typedColumns";
 import type { Doing } from "./types";
 
 export type ColumnKind = "none" | "date" | "dropdown" | "file" | "person";
-export type Pos = { story: unknown; path: number[]; off: number };
-type Control = { type?: string; tag?: string; showingPlaceholder?: boolean; start?: Pos };
+export type Pos = Place;
 
 /** The tags a person's and a file's chip waiting to be filled are known by, in the file and in Word. */
 export const chipTags = { person: "chip-person", file: "chip-file" } as const;
@@ -23,7 +24,7 @@ export const chipTags = { person: "chip-person", file: "chip-file" } as const;
 export const columnTags = { date: "column-date", dropdown: "column-dropdown", person: "column-person", file: "column-file" } as const;
 
 /** What a control is, as Set column type names its kinds. */
-export function kindOf(control: Control | null | undefined): ColumnKind {
+export function kindOf(control: FoundControl | null | undefined): ColumnKind {
   if (control?.type === "date") return "date";
   if (control?.type === "dropDown") return "dropdown";
   if (control?.tag === chipTags.person || control?.tag === columnTags.person) return "person";
@@ -34,7 +35,7 @@ export function kindOf(control: Control | null | undefined): ColumnKind {
 /** What puts the kind's control where the caret is, in a cell left empty or with its choice chosen. */
 function fill(kind: Exclude<ColumnKind, "none">, items: string[]): Call[] {
   const tag = columnTags[kind];
-  if (kind === "date") return [["developer.datePicker", { format: t("date.format"), tag }], ["developer.properties", { placeholder: t("insert.placeholderDate") }]];
+  if (kind === "date") return [["developer.datePicker", { format: dateFormat(), tag }], ["developer.properties", { placeholder: t("insert.placeholderDate") }]];
   if (kind === "dropdown") return [["developer.dropDown", { items, tag }], ["developer.properties", { placeholder: t("chips.choose") }]];
   return [["developer.plainText", { tag }], ["developer.properties", { placeholder: t(kind === "person" ? "insert.placeholderPerson" : "insert.placeholderFile") }]];
 }
@@ -62,7 +63,7 @@ export async function setColumn(doing: Doing, kind: ColumnKind, items: string[] 
     cells.push(...rows.filter((_, n) => read[n] !== null));
     if (known === Infinity && read.includes(null)) break;
   }
-  const controls = (await together(quietly, cells.map((cell): Call => ["developer.control", { at: cell }]))) as (Control | null)[];
+  const controls = await controlsAt(quietly, cells);
   const other = cells.filter((_, n) => !controls[n] || kindOf(controls[n]) !== kind);
   await aside(quietly, cells.filter((cell, n) => controls[n] && other.includes(cell)).map((cell): Call[] => [["developer.removeControl", { at: cell }]]));
   // Those of the kind already, put in one by one, are the column's now.

@@ -8,7 +8,15 @@ package app
 
 func (c *notionMigrationPlanChecker) checkProperties(plan notionMigrationPlan, planned map[string]notionMigrationPlanDatabase) {
 	// A target database's columns by name; merged databases add to them.
-	targets := map[string]map[string]notionMigrationTargetColumn{}
+	targets, shared := map[string]map[string]notionMigrationTargetColumn{}, map[string]bool{}
+	for _, database := range plan.Databases {
+		if database.Action == "merge" {
+			shared[notionMigrationSourceKey(database.Into)] = true
+		}
+		for _, rule := range database.Split {
+			shared[notionMigrationSourceKey(rule.Into)] = true
+		}
+	}
 	for _, merging := range []bool{false, true} {
 		for _, database := range plan.Databases {
 			key := notionMigrationSourceKey(database.SourceID)
@@ -23,7 +31,7 @@ func (c *notionMigrationPlanChecker) checkProperties(plan notionMigrationPlan, p
 			if targets[target] == nil {
 				targets[target] = map[string]notionMigrationTargetColumn{}
 			}
-			c.checkDatabaseProperties(c.databases[key], database, targets[target], merging)
+			c.checkDatabaseProperties(c.databases[key], database, targets[target], merging, shared[target])
 		}
 	}
 	// A split's rows bring their columns to the database they go to.
@@ -75,7 +83,7 @@ func (c *notionMigrationPlanChecker) checkDataSources(source notionMigrationData
 		c.checkDatabaseProperties(
 			notionMigrationDatabase{ID: id, Title: dataSource.Name, Properties: dataSource.Properties},
 			notionMigrationPlanDatabase{SourceID: id, Action: database.Action, Properties: entry.Properties},
-			map[string]notionMigrationTargetColumn{}, false,
+			map[string]notionMigrationTargetColumn{}, false, false,
 		)
 		c.nameProblems(from, dataSource.Name)
 	}

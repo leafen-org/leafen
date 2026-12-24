@@ -16,6 +16,17 @@
           "limit": "Neçə"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Veb kliplər",
+      "title": "Başlıq",
+      "uRL": "URL",
+      "excerpt": "Çıxarış",
+      "byline": "Müəllif",
+      "keywords": "Açar sözlər",
+      "note": "Qeyd",
+      "sentFrom": "Göndərən",
+      "received": "Alınma"
     }
   },
   "document-viewer": {
@@ -30,7 +41,7 @@
     }
   },
   "import-toolbox": {
-    "name": "İdxal alət qutusu",
+    "name": "İdxal alətləri",
     "description": "Digər alətlərdəki məkanları və qeydləri miqrasiyanın planı və hesabatı vasitəsilə Leafen-ə köçürür: Confluence, Evernote, Logseq, SiYuan, Obsidian anbarları və Markdown ixracı.",
     "surfaces": {
       "importSources": {
@@ -40,7 +51,7 @@
         },
         "evernote": {
           "name": "Evernote",
-          "description": "ENEX ixracından notbuklar"
+          "description": "ENEX ixracından dəftərlər"
         },
         "logseq": {
           "name": "Logseq",
@@ -48,7 +59,7 @@
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "data qovluğu və ya notbukun .sy.zip ixracı"
+          "description": "data qovluğu və ya dəftərin .sy.zip ixracı"
         },
         "markdown": {
           "name": "Markdown alətləri",
@@ -59,7 +70,7 @@
     "credentials": {
       "confluence": {
         "name": "Confluence hesabı",
-        "help": "Atlassian hesabınızın e-poçt ünvanı və id.atlassian.com › Təhlükəsizlik › API tokenləri bölməsində yaratdığınız API tokeni (Confluence-i oxuya bilən məhdud əhatəli token də olar) — parolunuz deyil.",
+        "help": "Atlassian hesabınızın e-poçt ünvanı və id.atlassian.com › Security › API tokens bölməsində yaratdığınız API tokeni (Confluence-i oxuya bilən məhdud icazəli token də olar) — parolunuz deyil.",
         "fields": {
           "email": {
             "name": "E-poçt"
@@ -89,11 +100,11 @@
   },
   "approvals": {
     "name": "Təsdiqlər",
-    "description": "Təsdiq istəyin, sizi gözləyən müraciətləri qərara alın və hər sorğunun hansı mərhələdə olduğunu görün.",
+    "description": "Təsdiq istəyin, sizi gözləyən sorğular barədə qərar verin və hər sorğunun hansı mərhələdə olduğunu görün.",
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "Təsdiqlərə qısa baxış"
+          "name": "Təsdiqlərin icmalı"
         }
       }
     },
@@ -104,7 +115,7 @@
     },
     "actions": {
       "submit": {
-        "name": "Təsdiq istəyin",
+        "name": "Təsdiq istə",
         "description": "Təsdiqləyən şəxsə sorğu göndərir.",
         "inputLabels": {
           "requestId": "Sorğu",
@@ -116,7 +127,7 @@
         }
       },
       "draft": {
-        "name": "Buradan sorğuya başlayın"
+        "name": "Buradan sorğu başlat"
       },
       "discard": {
         "name": "Qaralamanı sil",
@@ -140,7 +151,7 @@
         }
       },
       "pending": {
-        "name": "Məni nə gözləyir",
+        "name": "Məni gözləyənlər",
         "description": "Şəxsin qərar verməsini gözləyən sorğular, hər dəfə 50 ədəd: növbəti üçün nextCursor dəyərini cursor kimi verin."
       },
       "overview": {
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Təsdiq istə"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Təsdiq sorğuları",
+      "title": "Başlıq",
+      "status": "Status",
+      "draft": "Qaralama",
+      "waiting": "Gözləyir",
+      "approved": "Təsdiqləndi",
+      "rejected": "Rədd edildi",
+      "requester": "Sorğu göndərən",
+      "approver": "Təsdiqləyən",
+      "amount": "Məbləğ",
+      "reason": "Səbəb",
+      "relatedPage": "Əlaqəli səhifə",
+      "decisionNote": "Qərar qeydi",
+      "decided": "Qərar tarixi"
     }
   },
   "briefing": {
@@ -208,13 +235,13 @@
             "name": "İstifadəçi adı"
           },
           "password": {
-            "name": "Şifrə"
+            "name": "Parol"
           }
         }
       },
       "gmail": {
-        "name": "Tətbiq şifrəsi ilə Gmail",
-        "help": "Gmail ünvanınız və Google hesabınızda yaratdığınız tətbiq şifrəsi (Təhlükəsizlik → İki addımlı doğrulama → Tətbiq şifrələri, myaccount.google.com/apppasswords) — Google şifrəniz deyil.",
+        "name": "Tətbiq parolu ilə Gmail",
+        "help": "Gmail ünvanınız və Google hesabınızda yaratdığınız tətbiq parolu (Təhlükəsizlik → İkiaddımlı doğrulama → Tətbiq parolları, myaccount.google.com/apppasswords) — Google parolunuz deyil.",
         "fields": {
           "address": {
             "name": "Gmail ünvanı"
@@ -245,7 +272,7 @@
       },
       "send": {
         "name": "Məktub göndər",
-        "description": "Mesajı poçt hesabımdan göndərir.",
+        "description": "Mesajı şəxsin poçt hesabından göndərir.",
         "inputLabels": {
           "to": "Kimə",
           "cc": "Cc",
@@ -298,6 +325,36 @@
         "table-3": "Masa 3",
         "table-4": "Masa 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Viktorina sualları",
+      "question": "Sual",
+      "choice1": "Seçim 1",
+      "choice2": "Seçim 2",
+      "choice3": "Seçim 3",
+      "choice4": "Seçim 4",
+      "answer": "Cavab",
+      "theRightChoiceSNumber1": "Düzgün seçimin nömrəsi (1-4)",
+      "whatOpensWhenYouTypeOn": "Yeni sətirdə '/' yazdıqda nə açılır?",
+      "search": "Axtarış",
+      "theBlockMenu": "Blok menyusu",
+      "settings": "Parametrlər",
+      "trash": "Zibil qutusu",
+      "howManyDaysAreInA": "Həftədə neçə gün var?",
+      "5Days": "5 gün",
+      "6Days": "6 gün",
+      "7Days": "7 gün",
+      "8Days": "8 gün",
+      "howManyColorsIsARainbow": "Göy qurşağının adətən neçə rəngi olduğu deyilir?",
+      "seven": "Yeddi",
+      "five": "Beş",
+      "nine": "Doqquz",
+      "three": "Üç",
+      "quizResults": "Viktorina nəticələri",
+      "table": "Masa",
+      "ended": "Bitmə vaxtı",
+      "ranking": "Reytinq",
+      "questions": "Suallar"
     }
   },
   "vault": {
@@ -339,19 +396,74 @@
         "name": "Təşkilatın paylaşılan seyfləri"
       },
       "link": {
-        "name": "Qrupu paylaşılan seyfə bağla",
+        "name": "Qrupu paylaşılan seyflə əlaqələndir",
         "inputLabels": {
           "vault": "Paylaşılan seyf",
           "group": "Qrup"
         }
       },
       "unlink": {
-        "name": "Qrupun paylaşılan seyflə bağlantısını kəs",
+        "name": "Qrupun paylaşılan seyflə əlaqəsini kəs",
         "inputLabels": {
-          "vault": "Paylaşılan anbar",
+          "vault": "Paylaşılan seyf",
           "link": "Qrup"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Seyf hesabları",
+      "vaultDevices": "Seyf cihazları",
+      "vaultFolders": "Seyf qovluqları",
+      "vaultSharedVaults": "Seyfin paylaşılan seyfləri",
+      "vaultSharedVaultMembers": "Seyfin paylaşılan seyf üzvləri",
+      "vaultCollections": "Seyf kolleksiyaları",
+      "vaultItems": "Seyf elementləri",
+      "vaultSettings": "Seyf parametrləri",
+      "email": "E-poçt",
+      "person": "Şəxs",
+      "status": "Status",
+      "pending": "gözləyir",
+      "active": "aktiv",
+      "closed": "bağlı",
+      "invited": "dəvət edilib",
+      "accepted": "qəbul edilib",
+      "confirmed": "təsdiqlənib",
+      "revoked": "ləğv edilib",
+      "name": "Ad",
+      "hint": "İpucu",
+      "key": "Açar",
+      "publicKey": "Açıq açar",
+      "privateKey": "Məxfi açar",
+      "stamp": "Möhür",
+      "hash": "Heş",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "İterasiyalar",
+      "memory": "Yaddaş",
+      "parallelism": "Paralellik",
+      "created": "Yaradılma",
+      "revision": "Son dəyişiklik",
+      "expires": "Bitmə vaxtı",
+      "identifier": "İdentifikator",
+      "account": "Hesab",
+      "type": "Növ",
+      "refresh": "Yeniləmə",
+      "seen": "Son görülmə",
+      "billingEmail": "Ödəniş e-poçtu",
+      "groups": "Qruplar",
+      "organization": "Təşkilat",
+      "role": "Rol",
+      "source": "Mənbə",
+      "accessAll": "Hamısına giriş",
+      "collections": "Kolleksiyalar",
+      "externalId": "Xarici ID",
+      "kind": "Növ",
+      "folder": "Qovluq",
+      "favorite": "Sevimli",
+      "data": "Məlumat",
+      "deleted": "Silinmə",
+      "places": "Yerlər",
+      "value": "Dəyər"
     }
   },
   "webdav": {
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Qeydi oxu",
-        "description": "Qeyd yazıldığı kimi, ön məlumatı, keçidləri və teqləri ilə.",
+        "description": "Qeyd yazıldığı kimi, ön məlumatı, linkləri və teqləri ilə.",
         "inputLabels": {
           "path": "Yol"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mənim fayllarım",
+      "sharedFiles": "Paylaşılan fayllar"
     }
   }
 }

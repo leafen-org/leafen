@@ -109,6 +109,23 @@ func (r *durableJobRunner) stageNotionImportLinkedFullPage(
 	})
 }
 
+// notionImportLinkedRoot stages a linked database on a page of its own that
+// is itself a root — a bundle's Sprint board beside its task database — as
+// one a page holds is, but in no page; it waits its turn among the databases,
+// which makes its page of it (stageNotionImportLinkedFullPage).
+func notionImportLinkedRoot(payload notionImportJobPayload, database notionProviderObject) stagedNotionSource {
+	return stagedNotionSource{
+		SourceID: database.ID, Kind: "database", Position: payload.RootIndex, Title: notionObjectTitle(database),
+		Text: notionImportDatabaseSourceText(database, false),
+	}
+}
+
+func notionImportLinkedRootWaits(payload notionImportJobPayload, rootID string) notionImportJobPayload {
+	payload.RootIndex++
+	payload.PendingDatabaseIDs = append(payload.PendingDatabaseIDs, rootID)
+	return payload
+}
+
 // notionImportLinkedPageName is what the page of a linked database without a
 // name of its own is called: its first view's source's name with "보기"
 // after it, "새 데이터베이스 보기" for a source without one, in the language

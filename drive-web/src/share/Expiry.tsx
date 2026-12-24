@@ -1,9 +1,11 @@
 // When someone's access ends, or an approval is due: a day and a time on it,
 // picked from a month — or first its year, the month's head turning to a list
-// of years — within a year from now, as the original's.
+// of years — within a year from now.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 import { language, t } from "../i18n";
 import { Icon } from "../icons";
+import { useKeyboardBack } from "../shell/keyboardPlace";
 import { useEscape } from "./parts";
 
 const DAY = 86400000;
@@ -15,7 +17,7 @@ export function inThirtyDays(): string {
   return new Date(when.getFullYear(), when.getMonth(), when.getDate(), 23, 59).toISOString();
 }
 
-/** An end as the original writes it: its date in figures, then its time. */
+/** An end as it is written: its date in figures, then its time. */
 export function writtenEnd(value: string): string {
   const when = new Date(value);
   const date = when.toLocaleDateString(language(), { year: "numeric", month: "numeric", day: "numeric" });
@@ -44,37 +46,38 @@ export function ExpiryButton({ value, onPick, held }: {
 const day = (when: Date) => new Date(when.getFullYear(), when.getMonth(), when.getDate());
 const monthOf = (when: Date) => new Date(when.getFullYear(), when.getMonth(), 1);
 
-/** `due` is an approval's, as the original's: named in its head, from today on, put on by OK; an end is put on by Done, or taken away. */
+/** `due` is an approval's: named in its head, from today on, put on by OK; an end is put on by Done, or taken away. */
 export function Calendar({ from, value, due = false, onPick, onClose }: { from: DOMRect; value: Date; due?: boolean; onPick: (when: string) => void; onClose: () => void }) {
   const [view, setView] = useState<"days" | "years">("days");
   const [listing, setListing] = useState(false);
   useEscape(() => (listing ? setListing(false) : onClose()));
+  useKeyboardBack();
   const box = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState({ left: from.left, top: from.bottom });
+  const [at, setAt] = useState({ insetInlineStart: sidesOf(from).start, top: from.bottom });
   const [picked, setPicked] = useState(day(value));
   const [minutes, setMinutes] = useState(value.getHours() * 60 + value.getMinutes());
   const [month, setMonth] = useState(monthOf(value));
   const hours = useRef<HTMLDivElement>(null);
-  // The list opens on the time picked, else its first, as the original's: that one lit and holding the keys.
+  // The list opens on the time picked, else its first: that one lit and holding the keys.
   useEffect(() => {
     if (!listing) return;
     const list = hours.current;
     (list?.querySelector<HTMLButtonElement>("[aria-selected=true]") ?? list?.querySelector<HTMLButtonElement>("button"))?.focus();
   }, [listing]);
-  // Placed once, as the original's: under the pencil, else over it, else on the screen's middle — and kept there as its view changes.
+  // Placed once: under the pencil, else over it, else on the screen's middle — and kept there as its view changes.
   useLayoutEffect(() => {
     const size = box.current?.getBoundingClientRect();
     if (!size) return;
     const top = from.bottom + size.height <= window.innerHeight - 8 ? from.bottom
       : from.top - size.height >= 8 ? from.top - size.height : Math.max(8, (window.innerHeight - size.height) / 2);
-    setAt({ left: Math.max(8, Math.min(from.left, window.innerWidth - size.width - 8)), top });
+    setAt({ insetInlineStart: Math.max(8, Math.min(sidesOf(from).start, window.innerWidth - size.width - 8)), top });
   }, [from]);
   const first = day(new Date(Date.now() + (due ? 0 : DAY)));
   const last = day(new Date(Date.now() + 365 * DAY));
   const start = new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay());
   const weeks = due ? Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7) : 6;
   const days = Array.from({ length: weeks * 7 }, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index));
-  // On the hour, as the original lists them; a time already set off the hour is kept among them.
+  // On the hour; a time already set off the hour is kept among them.
   const times = Array.from({ length: 24 }, (_, index) => index * 60);
   if (minutes !== END && !times.includes(minutes)) times.push(minutes);
   const written = (at: number) => new Date(2000, 0, 1, 0, at).toLocaleTimeString(language(), { hour: "numeric", minute: "2-digit" });

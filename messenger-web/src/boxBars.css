@@ -1,0 +1,43 @@
+/* What stands where a box to write in would be: an archived channel's, one the reader may not post in,
+   a direct message with someone who left. */
+.m-archived-bar {
+  margin: 0 20px 20px;
+  padding: 18px 20px;
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text);
+  text-align: center;
+}
+.m-archived-bar strong {
+  color: var(--m-text-bright);
+}
+/* Where a box would be, for who may not post there: 42 high at one line. */
+.m-archived-bar.m-post-bar {
+  margin-block-end: 24px;
+  padding: 10px 20px;
+  border: 1px solid var(--m-line);
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 20px;
+}
+/* With one whose account is deactivated, over the foot from edge to edge. */
+.m-left-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  min-height: 66px;
+  padding: 10px 30px;
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--m-text-dim);
+}
+.m-left-bar > .m-outline {
+  min-height: 28px;
+  margin-inline-start: 16px;
+  border-radius: 4px;
+  background: var(--m-view);
+  font-size: 13px;
+}

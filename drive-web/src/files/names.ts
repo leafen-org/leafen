@@ -1,9 +1,10 @@
 // The names of the folders and shared drives a list's items are in, for the
-// location column and a shared drive's items' owner column, as the original
-// shows them: each asked for once while the list is up, the folders' only
-// where the list says where its items are.
+// location column and a shared drive's items' owner column: each asked for once
+// while the list is up, the folders' only where the list says where its items
+// are.
 import { startTransition, useEffect, useRef, useState } from "react";
 import { api, type DriveFile } from "../api";
+import { knowFolders } from "./shown";
 
 export function useNames(files: DriveFile[] | null, rootId: string, located = true): Map<string, string> {
   const [names, setNames] = useState<Map<string, string>>(new Map());
@@ -19,7 +20,7 @@ export function useNames(files: DriveFile[] | null, rootId: string, located = tr
     if (!fresh.length) return;
     fresh.forEach((id) => asked.current.add(id));
     // Kept whatever the list does meanwhile: each is asked for only once.
-    void Promise.all(fresh.map((id) => api.oneOf(id).then((folder) => [id, folder.name] as const, () => null))).then((found) => {
+    void Promise.all(fresh.map((id) => api.oneOf(id).then((folder) => (knowFolders([folder]), [id, folder.name] as const), () => null))).then((found) => {
       // Each row they name is drawn again, a long list's in pieces a press meanwhile goes before.
       startTransition(() =>
         setNames((now) => {

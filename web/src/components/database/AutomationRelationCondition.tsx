@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, XMarkBoldSmallIcon } from "@/icons/leafen";
-import { useAutomationRelationPages } from "@/components/automation/automationRelationRows";
+import { useAutomationRelationPages, useAutomationRelationPagesNamed } from "@/components/automation/automationRelationRows";
 import { SearchClearButton } from "@/components/PageActionSearch";
+import { PageNamedIcon, pageNamedTitle, pageSeen, type PageNamed } from "@/components/page/PageNamed";
 import { pageHref } from "@/lib/navigation";
 import { pageNamesNow, usePageNames } from "@/lib/pageNames";
 import type { DbProperty, Page } from "@/lib/types";
@@ -17,9 +18,8 @@ import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWind
 import styles from "./AutomationRelationCondition.module.css";
 
 /**
- * A relation condition's pages: its database's, as the automation's view
- * reads them (AutomationRelationRowsContext), in the relation picker's
- * order (useRelationRowsInOrder). None where the
+ * A relation condition's pages: its database's (useAutomationRelationPages),
+ * in the relation picker's order (useRelationRowsInOrder). None where the
  * property is no relation.
  */
 export function useTriggerRelationPages(property: DbProperty | undefined): readonly Page[] {
@@ -37,12 +37,10 @@ export function relationPageName(page: Page) {
  * A page a relation condition names on its card: its 18px icon in a 20px
  * box, its name 500 4px after it.
  */
-export function RelationConditionPage({ page, name }: { page: Page | undefined; name: string }) {
+export function RelationConditionPage({ page, name }: { page: PageNamed; name: string }) {
   return (
-    <span className={styles.page} data-relation-condition-page={page?.id}>
-      <span className={styles.pageIcon} aria-hidden="true">
-        <PageIconGlyph emojiBox={20} page={page ? pageIconSource(page) : { icon: "", iconType: "none", kind: "page" }} size={18} />
-      </span>
+    <span className={styles.page} data-relation-condition-page={pageSeen(page)?.id}>
+      <span className={styles.pageIcon} aria-hidden="true"><PageNamedIcon page={page} size={18} box={20} room={20} /></span>
       <span className={styles.pageName}>{name}</span>
     </span>
   );
@@ -64,6 +62,13 @@ export function PhoneRelationConditionPages({ property, value, onChange }: {
 }) {
   const { t } = useTranslation("databaseView");
   const pages = useTriggerRelationPages(property), names = usePageNames();
+  const chosen = useMemo(() => (triggerChosen(value) ?? []).filter((id): id is string => typeof id === "string"), [value]);
+  const pageNamed = useAutomationRelationPagesNamed(property.config?.relationDatabaseId ?? property.databaseId, chosen);
+  // Those the list doesn't offer, in the trash or out of the reader's sight.
+  const others = chosen.map((id): FilterPick => {
+    const page = pageNamed(id);
+    return { id, label: pageNamedTitle(page, names), unseen: !pageSeen(page), icon: () => <PageNamedIcon page={page} size={18} box={20} room={20} /> };
+  });
   const choices = useMemo(() => pages.map((page): FilterPick => ({
     id: page.id, label: names.title(page),
     icon: (place) => <PageIconGlyph page={pageIconSource(page)} size={place === "sheetChip" ? 18 : 22} emojiBox={place === "sheetChip" ? 20 : 24} />,
@@ -72,7 +77,7 @@ export function PhoneRelationConditionPages({ property, value, onChange }: {
   return <>
     <div className={styles.phoneLevel} aria-hidden="true" />
     <PhoneChoiceList label={t("automationTriggerOperatorFor", { name: property.name })} placeholder={t("automationTriggerSearchPages")}
-      choices={choices} value={value} pages condition onChange={(next) => onChange(next ?? [])} onClear={() => onChange([])} clearStays />
+      choices={choices} others={others} value={value} pages condition onChange={(next) => onChange(next ?? [])} onClear={() => onChange([])} clearStays />
   </>;
 }
 
@@ -95,11 +100,10 @@ export function RelationConditionPicks({ property, value, inputRef, onChange }: 
   const [query, setQuery] = useState("");
   const pages = useTriggerRelationPages(property);
   const chosen = (triggerChosen(value) ?? []).filter((id): id is string => typeof id === "string");
-  const named = useRef(new Map<string, Page>());
-  for (const page of pages) named.current.set(page.id, page);
+  const pageNamed = useAutomationRelationPagesNamed(property.config?.relationDatabaseId ?? property.databaseId, chosen), names = usePageNames();
   const toggle = (id: string) => onChange(chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id]);
   // Found again only as the pages or the words change.
-  const shown = useMemo(() => relationPagesFound([...pages], query, relationPageName), [pages, query]);
+  const shown = useMemo(() => relationPagesFound(pages, query, relationPageName), [pages, query]);
   // Past 100 pages only those around what the window shows are drawn, as the
   // relation cell's picker draws them (usePickerWindow): each 28 high, in the
   // condition's window that scrolls them with its search.
@@ -125,16 +129,15 @@ export function RelationConditionPicks({ property, value, inputRef, onChange }: 
         <div className={styles.search}>
           <div className={styles.picks}>
             {chosen.map((id) => {
-              const page = named.current.get(id);
+              const page = pageNamed(id), name = pageNamedTitle(page, names);
+              const parts = <>
+                <span className={styles.chipIcon} aria-hidden="true"><PageNamedIcon page={page} size={FILTER_PAGE_CHIP_ICON} box={16} room={16} /></span>
+                <span className={styles.chipName}>{name}</span>
+              </>;
               return (
                 <span key={id} className={styles.chip}>
-                  <a className={styles.chipLink} href={pageHref(id)}>
-                    <span className={styles.chipIcon} aria-hidden="true">
-                      <PageIconGlyph page={page ? pageIconSource(page) : { icon: "", iconType: "none", kind: "page" }} size={FILTER_PAGE_CHIP_ICON} emojiBox={16} />
-                    </span>
-                    <span className={styles.chipName}>{page ? relationPageName(page) : t("untitled")}</span>
-                  </a>
-                  <button type="button" aria-label={t("sheetRemoveChoice", { name: page ? relationPageName(page) : t("untitled") })} onClick={() => toggle(id)}>
+                  {pageSeen(page) ? <a className={styles.chipLink} href={pageHref(id)}>{parts}</a> : <span className={styles.chipLink}>{parts}</span>}
+                  <button type="button" aria-label={t("sheetRemoveChoice", { name })} onClick={() => toggle(id)}>
                     <XMarkBoldSmallIcon size="small" aria-hidden="true" />
                   </button>
                 </span>

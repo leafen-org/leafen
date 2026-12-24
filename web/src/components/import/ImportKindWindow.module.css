@@ -103,7 +103,7 @@
   padding: 32px 16px 37px;
   border: 1px dashed var(--accent-blue);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--accent-blue) 6%, var(--bg-default));
+  background: color-mix(in srgb, var(--accent-blue-ground) 6%, var(--bg-default));
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 18px;
@@ -130,7 +130,7 @@
 }
 
 .drop[data-over="true"] {
-  background: color-mix(in srgb, var(--accent-blue) 14%, var(--bg-default));
+  background: color-mix(in srgb, var(--accent-blue-ground) 14%, var(--bg-default));
 }
 
 .drop small {
@@ -208,7 +208,7 @@
   height: 36px;
   margin-top: 24px;
   border-radius: 6px;
-  background: var(--c-accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;

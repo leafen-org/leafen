@@ -1,9 +1,9 @@
 {
   "title": "Hiba történt.",
-  "detail": "Próbáld újra. Ha a probléma továbbra is fennáll, jelentsd az alábbi hivatkozás megadásával.",
+  "detail": "Próbáld újra. Ha a probléma továbbra is fennáll, jelentsd az alábbi hibaazonosítóval.",
   "lateTitle": "A képernyő betöltése a szokásosnál tovább tart.",
-  "lateDetail": "Amikor megérkezik, automatikusan megnyílik. Ha ez így folytatódik, ellenőrizze az internetkapcsolatát.",
-  "reference": "Hibahivatkozás: {{reference}}",
+  "lateDetail": "Amikor megérkezik, automatikusan megnyílik. Ha ez így folytatódik, ellenőrizd az internetkapcsolatodat.",
+  "reference": "Hibaazonosító: {{reference}}",
   "reload": "Alkalmazás újratöltése",
   "retry": "Újrapróbálás",
   "reportIssue": "Hiba jelentése"

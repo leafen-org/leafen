@@ -3,12 +3,12 @@
   "shows": "Abin da adireshin kansa ke yi",
   "scenes": [
     {
-      "title": "A yau, wannan kwamfuta kaɗai",
+      "title": "Yau, wannan kwamfuta kaɗai",
       "caption": "A yanzu wannan kwamfutar ce kaɗai ke buɗe Leafen. Waya ba za ta iya shiga ba."
     },
     {
       "title": "Shiga Tailscale",
-      "caption": "Kuna shiga da asusun Tailscale na kyauta kuma ku ba shi izini. Babu abin da za a girka."
+      "caption": "Kuna shiga da asusun Tailscale na kyauta kuma ku ba shi izini. Babu abin da za a shigar."
     },
     {
       "title": "Adireshin kansa",
@@ -16,7 +16,7 @@
     },
     {
       "title": "Buɗe daga ko'ina",
-      "caption": "Wayarku, mutanen da kuke aiki da su da manhajojin AI irin su Claude suna buɗe Leafen a wannan adireshin."
+      "caption": "Wayarku, mutanen da kuke aiki da su da manhajojin AI suna buɗe Leafen a wannan adireshin."
     }
   ],
   "networkScene": {

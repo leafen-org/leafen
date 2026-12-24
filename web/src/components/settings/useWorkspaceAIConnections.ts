@@ -11,6 +11,7 @@ import type { MCPConnectionInput } from "@/mcpOAuthWire.generated";
 import type { Session, Workspace } from "@/types";
 import { announceMcpConnectionsChanged } from "@/lib/mcpTokens";
 import { errorField } from "@/lib/errorField";
+import { onKeyDaysChanged } from "@/lib/heldKeyDays";
 
 type ConnectionState = {
   authorityRevision: number;
@@ -41,11 +42,13 @@ export function useWorkspaceAIConnections({
   workspace,
 }: {
   session: Session;
-  workspace: Workspace;
+  /** Null for someone in no workspace: all their connections, none made by hand, as an MCP token is one workspace's. */
+  workspace: Workspace | null;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const sessionIdentity = session.user.id;
-  const contextKey = `${sessionIdentity}\u0000${workspace.id}`;
+  const workspaceId = workspace?.id ?? "";
+  const contextKey = `${sessionIdentity}\u0000${workspaceId}`;
   const contextKeyRef = useRef(contextKey);
   const requestGeneration = useRef(1);
   if (contextKeyRef.current !== contextKey) {
@@ -92,10 +95,10 @@ export function useWorkspaceAIConnections({
       session,
       sessionIdentity,
       signal: controller.signal,
-      workspaceId: workspace.id,
+      workspaceId,
     };
     return result;
-  }, [contextKey, session, sessionIdentity, workspace.id]);
+  }, [contextKey, session, sessionIdentity, workspaceId]);
 
   const startController = useCallback(() => {
     const controller = new AbortController();
@@ -185,6 +188,12 @@ export function useWorkspaceAIConnections({
       controllers.current.clear();
     };
   }, [contextKey, loadConnections]);
+
+  // Whether an organization's key policy takes each key is the server's to
+  // say with the list, so a policy changed in this window, on this section
+  // under the list, has it read again: a key held back or let through says so
+  // at once, not once the section opens again.
+  useEffect(() => onKeyDaysChanged(() => void loadConnections()), [loadConnections]);
 
   const createManualConnection = useCallback(async (options: Pick<MCPConnectionInput, "expiresIn"> & { clientName?: string }) => {
     const action = "manual-token";
@@ -300,7 +309,8 @@ export function useWorkspaceAIConnections({
     notice: "",
   };
   const workspaceConnections = current.connections.filter((connection) => (
-    connection.workspaceIds.includes(workspace.id)
+    // One whose workspaces are all lost is no workspace's, and shows in each, to disconnect.
+    !workspaceId || !connection.workspaceIds.length || connection.workspaceIds.includes(workspaceId)
   ));
   return {
     ...current,

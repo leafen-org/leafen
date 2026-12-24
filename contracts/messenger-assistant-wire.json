@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-assistant",
+  "methods": [
+    { "goName": "assistantThreadsSetStatus", "tsName": "setStatus", "name": "assistant.threads.setStatus" },
+    { "goName": "assistantThreadsSetTitle", "tsName": "setTitle", "name": "assistant.threads.setTitle" },
+    { "goName": "assistantThreadsSetSuggestedPrompts", "tsName": "setSuggestedPrompts", "name": "assistant.threads.setSuggestedPrompts" },
+    { "goName": "appsThreadsStart", "tsName": "threadsStart", "name": "apps.threads.start", "answer": "AssistantThreadStarted" },
+    { "goName": "appsThreadsList", "tsName": "threadsList", "name": "apps.threads.list", "answer": "AssistantThreadsAnswer" }
+  ],
+  "events": [
+    { "goName": "assistantStatus", "type": "assistant_status", "record": "AssistantStatusEvent" }
+  ],
+  "records": [
+    {
+      "goName": "assistantThreadStarted",
+      "tsName": "AssistantThreadStarted",
+      "about": "A conversation with an app one talks with, begun as its place opens: the\nthread in the app's direct message, a new one where nothing was said in\nthe last yet.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "MessageObject", "about": "The thread's first message, the app's." }
+      ]
+    },
+    {
+      "goName": "assistantThreadWire",
+      "tsName": "AssistantThread",
+      "about": "One of the conversations had with an app: its title, or what was first\nasked, and when it was last answered. Its fields in the order their\nnames sort, as the answer writes them.",
+      "fields": [
+        { "goName": "LatestReply", "jsonName": "latest_reply", "goType": "string", "tsType": "string" },
+        { "goName": "ReplyCount", "jsonName": "reply_count", "goType": "int", "tsType": "number" },
+        { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "assistantThreadsAnswer",
+      "tsName": "AssistantThreadsAnswer",
+      "about": "The conversations had with an app, the latest first, a page at a time.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "Threads", "jsonName": "threads", "goType": "[]assistantThreadWire", "tsType": "AssistantThread[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "assistantStatusEventWire",
+      "tsName": "AssistantStatusEvent",
+      "about": "The live line's word to a thread's readers of what an app says it is at\nthere (assistant.threads.setStatus), until it writes or its time is up;\nno status where it is over.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"assistant_status\"" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "about": "The app's bot user." },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "string" },
+        { "goName": "LoadingMessages", "jsonName": "loading_messages", "goType": "[]string", "tsType": "string[]", "about": "Lines shown in turn in its place, as the app gave them." },
+        { "goName": "Expires", "jsonName": "expires", "goType": "int64", "tsType": "number", "about": "When it goes, in Unix seconds." }
+      ]
+    }
+  ]
+}

@@ -18,31 +18,26 @@ const (
 	workspaceMarkdownReplaceCleanupRestore = "restore"
 )
 
-// cleanupWorkspaceMarkdownReplace takes a turn of a replacement's cleanup:
-// the system takes out the blocks it put in, then puts back those it took
+// cleanupWorkspaceMarkdownReplace takes a turn of a replacement's cleanup,
+// which lets its page go. A replacement stopped before its one write
+// (workspace_import_replace_swap.go) has nothing in the page to take out nor
+// put back. One an earlier release began, which wrote in the page a turn at a
+// time and was on its way as the server was updated, may have: the system
+// takes out the blocks it put in, then puts back those it took
 // (workspace_import_cleanup_subject.go). Only a turn that changes the page
-// asks for it; one with nothing to take out or put back, and the cleanup's
-// end, which lets the page go, ask nothing. A turn refused in a way that
-// doesn't clear by itself ends the cleanup where it is, letting the page go
-// (endWorkspaceMarkdownReplaceCleanup); one the page holds for a while, or a
-// busy store, is tried again.
+// asks for it; the others, and the cleanup's end, ask nothing. A turn that
+// keeps failing ends the cleanup where it is (workspace_import_failure.go).
 func (r *durableJobRunner) cleanupWorkspaceMarkdownReplace(
 	job storedJob,
 	payload workspaceImportJobPayload,
 ) error {
-	var err error
 	switch payload.ReplaceCleanupStage {
 	case "", workspaceMarkdownReplaceCleanupNew:
-		err = r.cleanupWorkspaceMarkdownReplaceNewGraph(job, payload)
+		return r.cleanupWorkspaceMarkdownReplaceNewGraph(job, payload)
 	case workspaceMarkdownReplaceCleanupRestore:
-		err = r.restoreWorkspaceMarkdownReplaceOldGraph(job, payload)
-	default:
-		err = workspaceImportStateErrorAt("replace-cleanup-stage")
+		return r.restoreWorkspaceMarkdownReplaceOldGraph(job, payload)
 	}
-	if err == nil || !workspaceImportRefusedForGood(err) || workspaceImportCleanupHeld(r.app, err, job.PageID) {
-		return err
-	}
-	return r.endWorkspaceMarkdownReplaceCleanup(job, err)
+	return workspaceImportStateErrorAt("replace-cleanup-stage")
 }
 
 func (r *durableJobRunner) cleanupWorkspaceMarkdownReplaceNewGraph(
@@ -309,47 +304,6 @@ func (r *durableJobRunner) finishWorkspaceMarkdownReplaceCleanup(
 		if residue != 0 {
 			return workspaceImportStateErrorAt("replace-cleanup-residue")
 		}
-		return r.releaseWorkspaceMarkdownReplace(txApp, current, currentPayload)
+		return r.releaseEndedWorkspaceImport(txApp, current, currentPayload)
 	})
-}
-
-// releaseWorkspaceMarkdownReplace ends a replacement whose cleanup is over:
-// its hold on the page, what it kept of the page and its source go, and it
-// shows as failed when it was refused, else as cancelled.
-func (r *durableJobRunner) releaseWorkspaceMarkdownReplace(
-	txApp core.App,
-	current storedJob,
-	currentPayload workspaceImportJobPayload,
-) error {
-	if _, err := txApp.DB().NewQuery(`
-		DELETE FROM {{leafen_workspace_import_sources}} WHERE [[job_id]] = {:jobId};
-		DELETE FROM {{leafen_workspace_import_replace_snapshots}} WHERE [[job_id]] = {:jobId};
-		DELETE FROM {{leafen_workspace_import_replace_leases}} WHERE [[job_id]] = {:jobId};
-	`).Bind(dbx.Params{"jobId": current.ID}).Execute(); err != nil {
-		return err
-	}
-	status := durableJobStatusCanceled
-	currentPayload.Phase = workspaceImportPhaseCancelled
-	if currentPayload.TerminalErrorCode != "" {
-		status = durableJobStatusFailed
-		currentPayload.Phase = workspaceImportPhaseFailed
-	}
-	encoded, err := json.Marshal(currentPayload)
-	if err != nil {
-		return err
-	}
-	now := r.clock.now().UnixMilli()
-	_, err = txApp.DB().NewQuery(`
-		UPDATE {{leafen_jobs}}
-		SET [[status]] = {:status}, [[payload_json]] = {:payload},
-			[[error_code]] = {:errorCode}, [[updated]] = {:updated}
-		WHERE [[id]] = {:id} AND [[owner]] = {:owner} AND [[status]] = 'queued'
-	`).Bind(dbx.Params{
-		"id": current.ID, "owner": current.Owner, "status": status,
-		"payload": string(encoded), "errorCode": currentPayload.TerminalErrorCode, "updated": now,
-	}).Execute()
-	if err != nil {
-		return err
-	}
-	return cleanupWorkspaceImportTerminalHistory(txApp, current.WorkspaceID)
 }

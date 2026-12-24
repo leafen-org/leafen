@@ -11,7 +11,7 @@ import (
 
 // Making and changing a label: everything an administrator changes goes to
 // the label's draft, a new revision each time, and reaches files once it is
-// published (labels.delta, labels.publish), as in Google's label manager.
+// published (labels.delta, labels.publish).
 
 // createLabel answers labels.create: a draft, with the fields given.
 func (api *API) createLabel(response http.ResponseWriter, request *http.Request, person member) {

@@ -1,7 +1,7 @@
 {
-  "openComments": "Buksan ang komento",
-  "title": "Komento",
-  "closeAria": "Isara ang komento",
+  "openComments": "Buksan ang mga komento",
+  "title": "Mga komento",
+  "closeAria": "Isara ang mga komento",
   "originalGone": "Wala na ang nilalaman kung saan ito iniwan",
   "subtitle": {
     "block": "Talakayan sa block",
@@ -10,7 +10,7 @@
   "status": {
     "aria": "Status ng komento",
     "open": "Bukas",
-    "resolved": "Nalutas"
+    "resolved": "Na-resolve"
   },
   "anchor": {
     "commentingOn": "Nagkokomento sa",
@@ -29,49 +29,50 @@
     "pageInlinePlaceholder": "Magdagdag ng komento…"
   },
   "mention": {
-    "trigger": "Magbanggit ng mga tao",
+    "trigger": "Mag-mention ng mga tao",
     "you": "Ikaw"
   },
   "list": {
     "threadsAria": "Mga thread ng komento",
     "empty": "Wala pang komento",
-    "noOpen": "Walang nakabukas na komento",
-    "noResolved": "Walang nalutas na komento."
+    "noOpen": "Walang bukas na komento",
+    "noResolved": "Walang na-resolve na komento."
   },
   "card": {
     "commentAria": "Komento ni {{author}}, {{time}}",
-    "commentAriaResolved": "Komento ni {{author}}, {{time}}, nalutas",
+    "commentAriaResolved": "Komento ni {{author}}, {{time}}, na-resolve",
     "replyAria": "Sagot ni {{author}}, {{time}}",
     "customAuthor": "{{name}} (gamit ang {{connection}})",
-    "repliesAria_one": "{{count}} tugon",
-    "repliesAria_other": "{{count}} tugon",
+    "repliesAria_one": "{{count}} sagot",
+    "repliesAria_other": "{{count}} na sagot",
     "edited": "(na-edit)",
     "emptyComment": "(walang laman na komento)",
     "emptyReply": "(walang laman na sagot)",
     "unread": "Hindi pa nabasa",
-    "reactedSelf": "<name>Ikaw</name> ay nag-react",
-    "reacted": "nag-react",
+    "reactedSelf": "Nag-react <name>ka</name>",
+    "reactedBy_one": "Nag-react: <names/>",
+    "reactedBy_other": "Nag-react: <names/>",
     "newLine": "Bago",
-    "resolved": "Nalutas",
-    "resolvedTitle": "Nalutas na diskusyon",
+    "resolved": "Na-resolve",
+    "resolvedTitle": "Na-resolve na talakayan",
     "resolvedNote": "Buksan muli ito para makasagot dito muli."
   },
   "actions": {
-    "showInPage": "Ipakita sa pahina",
+    "showInPage": "Ipakita sa page",
     "open": "Buksan",
-    "reply": "Sagutin",
+    "reply": "Sumagot",
     "resolve": "I-resolve",
     "reopen": "Buksan muli",
     "accept": "Tanggapin",
     "reject": "Tanggihan",
-    "more": "Iba pang aksyon",
+    "more": "Higit pang aksyon",
     "closeMenu": "Isara ang menu"
   },
   "reply": {
-    "placeholder": "Tumugon…",
+    "placeholder": "Sumagot…",
     "addComment": "Magdagdag ng komento…",
     "send": "Ipadala ang komento",
-    "discardConfirm": "Itatapon ba ang reply na isinusulat mo?",
+    "discardConfirm": "Itapon ang sagot na isinusulat mo?",
     "discard": "Itapon"
   },
   "edit": {
@@ -82,40 +83,41 @@
     "discard": "Itapon"
   },
   "delete": {
-    "commentConfirm": "Tanggalin ang komentong ito?"
+    "commentConfirm": "I-delete ang komentong ito?"
   },
   "suggestion": {
     "insert": "Idagdag: “{{text}}”",
     "lineBreak": "Idagdag: putol ng linya",
     "block": "Idagdag: block",
-    "delete": "Burahin: “{{text}}”",
+    "delete": "I-delete: “{{text}}”",
     "replaceOld": "Palitan: “{{text}}”",
     "replaceNew": "Gawing: “{{text}}”",
     "bold": "Bold: “{{text}}”",
-    "italic": "Pahilig: “{{text}}”",
-    "underline": "Salungguhit: “{{text}}”",
-    "strikethrough": "Ekis: “{{text}}”",
+    "italic": "Italic: “{{text}}”",
+    "underline": "Underline: “{{text}}”",
+    "strikethrough": "Strikethrough: “{{text}}”",
     "code": "Code: “{{text}}”",
     "format": "Format: “{{text}}”"
   },
   "errors": {
     "notAllowed": "Hindi mo magagawa ang pagbabagong ito sa talakayan.",
     "changed": "Nagbago ang talakayan samantala. Subukan muli.",
-    "gone": "Nabura na pala sa ibang lugar ang komento o discussion na ito.",
-    "replyKeptInPageField": "Nabura na pala sa ibang lugar ang discussion na ito, kaya inilipat ang sinusulat mong reply sa ‘Magdagdag ng komento’ na field sa page.",
-    "resolvedMeanwhile": "Naresolba na pala sa ibang lugar ang discussion na ito.",
-    "reopenedMeanwhile": "Muling nabuksan na pala sa ibang lugar ang discussion na ito.",
+    "gone": "Na-delete na pala sa ibang lugar ang komento o talakayang ito.",
+    "replyKeptInPageField": "Na-delete na pala sa ibang lugar ang talakayang ito, kaya inilipat ang isinusulat mong sagot sa field na ‘Magdagdag ng komento’ ng page.",
+    "resolvedMeanwhile": "Na-resolve na pala sa ibang lugar ang talakayang ito.",
+    "reopenedMeanwhile": "Muling nabuksan na pala sa ibang lugar ang talakayang ito.",
     "failed": "Hindi nabago ang talakayan. Subukan muli.",
     "suggestFailed": "Hindi naipadala ang mungkahi. Subukan muli.",
     "loadFailed": "Hindi na-load ang mga komento. Subukan muli."
   },
   "reactions": {
     "add": "Magdagdag ng reaksyon",
-    "chip": "{{emoji}} reaksyon, {{count}}",
+    "chip": "{{emoji}} na reaksyon, {{count}}",
     "customEmoji": "emoji ng workspace",
     "resolve": "I-resolve",
     "sheetTitle": "Mga reaksyon",
-    "tip": "{{names}} <dim>ay nag-react gamit ang</dim> <emoji/>"
+    "tip_one": "<dim>Nag-react ng</dim> <emoji/>: {{names}}",
+    "tip_other": "<dim>Nag-react ng</dim> <emoji/>: {{names}}"
   },
   "menu": {
     "markUnread": "Markahan bilang hindi pa nabasa",
@@ -124,7 +126,7 @@
     "copyLink": "Kopyahin ang link",
     "muteReplies": "I-mute ang mga sagot",
     "unmuteReplies": "I-unmute ang mga sagot",
-    "delete": "Burahin"
+    "delete": "I-delete"
   },
   "toast": {
     "linkCopied": "Nakopya ang link sa clipboard",
@@ -135,25 +137,25 @@
   "discussions": {
     "title": "Mga talakayan",
     "all": "Lahat ng talakayan",
-    "notifications": "Mga setting ng notification sa pahina",
+    "notifications": "Mga setting ng notification ng page",
     "viewAll": "Tingnan lahat",
     "newSection": "Bago",
-    "earlierSection": "Mas maaga",
-    "replyPrefix": "Sumagot:",
-    "caughtUp": "Nabasa mo na lahat",
+    "earlierSection": "Dati",
+    "replied": "Sumagot: {{words}}",
+    "caughtUp": "Wala nang bagong babasahin",
     "noOpen": "Walang bukas na talakayan",
     "noMatch": "Walang talakayang tumutugma sa filter",
     "applyFilter": "Mag-apply ng mga filter para makita ang mga talakayan",
-    "resolvedHere": "May mga nalutas na thread sa page na ito",
+    "resolvedHere": "May mga na-resolve na thread sa page na ito",
     "filter": "Filter",
     "type": "Uri",
-    "comments": "Komento",
+    "comments": "Mga komento",
     "suggestions": "Mungkahi",
     "status": "Status",
     "open": "Bukas",
     "unread": "Hindi pa nabasa",
     "read": "Nabasa",
-    "resolved": "Nalutas",
+    "resolved": "Na-resolve",
     "people": "Mga tao",
     "everyone": "Lahat",
     "today": "Ngayon",
@@ -168,12 +170,12 @@
     "slideOn": "Ipakita ang higit pang mga file",
     "uploadFailed": "Hindi na-upload ang {{name}}",
     "failed": "Hindi na-upload",
-    "limit_one": "Maaaring maglaman ang isang komento ng hanggang {{count}} file.",
-    "limit_other": "Maaaring maglaman ang isang komento ng hanggang {{count}} file.",
+    "limit_one": "Maaaring maglaman ang isang komento ng hanggang {{count}} file",
+    "limit_other": "Maaaring maglaman ang isang komento ng hanggang {{count}} file",
     "limitOk": "OK",
     "file": "File",
     "image": "Larawan",
-    "delete": "Burahin",
+    "delete": "I-delete",
     "viewOriginal": "Tingnan ang orihinal",
     "downloadItem": "I-download",
     "download": "I-download ang {{name}}",
@@ -182,22 +184,22 @@
     "morePictures_other": "{{count}} pang larawan"
   },
   "margin": {
-    "label": "Mga talakayan sa tabi ng pahina",
-    "open": "Buksan ang talakayan ng {{author}}",
+    "label": "Mga talakayan sa tabi ng page",
+    "open": "Buksan ang talakayan ni {{author}}",
     "more": "Tingnan pa",
     "unfold": "Palawakin",
     "moreReplies_one": "Ipakita ang {{count}} sagot",
     "moreReplies_other": "Ipakita ang {{count}} sagot"
   },
   "thread": {
-    "showReplies": "Ipakita ang mga tugon",
-    "hideReplies": "Itago ang mga tugon"
+    "showReplies": "Ipakita ang mga sagot",
+    "hideReplies": "Itago ang mga sagot"
   },
   "draft": {
     "unfinished": "Tapusin ang draft ng iyong komento?",
-    "unfinishedDetail": "Papalitan ng bagong komento ang draft na sinusulat mo, at mabubura ito.",
+    "unfinishedDetail": "Papalitan ng bagong komento ang draft na isinusulat mo, at made-delete ang draft.",
     "back": "Bumalik sa draft",
-    "commentingEnded": "Hindi ka na makakapagkomento sa page na ito.",
+    "commentingEnded": "Hindi ka na makakapagkomento sa page na ito",
     "copyWords": "Kopyahin ang isinulat mo"
   },
   "property": {

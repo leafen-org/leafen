@@ -11,7 +11,7 @@ import (
 // a connection of its own, as a table taken back to an earlier form is made
 // again under its name with its rows: dropping it with them on would delete
 // what refers to it. A migration this test doesn't know yet stops it here,
-// naming the migration to add to undoneAfterTheOffice.
+// naming the migration to add to undoneLater.
 func undoAfterTheOffice(t *testing.T, db *sql.DB, after []string) {
 	t.Helper()
 	conn, err := db.Conn(t.Context())
@@ -25,7 +25,10 @@ func undoAfterTheOffice(t *testing.T, db *sql.DB, after []string) {
 	for _, name := range after {
 		undo, known := undoneAfterTheOffice[name]
 		if !known {
-			t.Fatalf("migration %s comes after the office's: add what undoes it to undoneAfterTheOffice, so it runs again", name)
+			undo, known = undoneLater[name]
+		}
+		if !known {
+			t.Fatalf("migration %s comes after the office's: add what undoes it to undoneLater, so it runs again", name)
 		}
 		for _, statement := range undo {
 			if _, err := conn.ExecContext(t.Context(), statement); err != nil {
@@ -452,4 +455,40 @@ var undoneAfterTheOffice = map[string][]string{
 	},
 	// It changes only rows of the search index's queue: nothing to undo.
 	"native_search_file_names_shown": nil,
+	// It mends only the title spans pages and their history kept: nothing
+	// to undo.
+	"native_page_title_spans_mended": nil,
+	// A file catalog's packages kept in parts.
+	"native_app_catalog_package_parts": {
+		"DROP TABLE leafen_app_catalog_package_parts",
+	},
+	// It gives only rows that came in a file or a move the time they were
+	// made: nothing to undo.
+	"native_database_row_made_times_mended": nil,
+	// Where the reading of the versions kept before for the files they name
+	// got to, and what versions let go of waiting for its cleanup.
+	"native_page_history_naming": {
+		"DROP TRIGGER leafen_page_history_named_files_DELETE",
+		"DROP TABLE leafen_page_history_naming",
+	},
+	// How long the name of the block a page hangs on may be: no page's own
+	// value changed with it.
+	"native_page_anchor_block_length": {
+		`UPDATE _collections SET fields = replace(fields, '"max":4096,"min":0,"name":"anchor_block_id"', '"max":64,"min":0,"name":"anchor_block_id"') ` +
+			`WHERE name = 'leafen_pages'`,
+	},
+	// A deleted database's views of other databases' sources.
+	"native_deleted_database_linked_views": {
+		"ALTER TABLE leafen_deleted_databases DROP COLUMN linked_views",
+	},
+	// The references of views', properties' and buttons' files going and moving
+	// with them. The references it makes stay: a server before reads none of
+	// their kinds.
+	"native_settings_file_references": {
+		"DROP TRIGGER leafen_database_settings_files_DELETE",
+		"DROP TRIGGER leafen_database_views_files_DELETE",
+		"DROP TRIGGER leafen_database_views_files_UPDATE",
+		"DROP TRIGGER leafen_database_properties_files_DELETE",
+		"DROP TRIGGER leafen_database_properties_files_UPDATE",
+	},
 }

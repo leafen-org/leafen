@@ -1,11 +1,12 @@
 // The rail's tabs, and those the reader shows in their order (환경설정 › 탐색).
+import { RAIL } from "./menuOrder";
 import { setMyPref } from "./myPrefs";
 
-export type RailTab = "home" | "todos" | "dms" | "activity" | "files" | "tools";
-export const RAIL_TABS: RailTab[] = ["home", "dms", "activity", "files", "todos", "tools"];
+export type RailTab = typeof RAIL[number];
+export const RAIL_TABS: RailTab[] = [...RAIL];
 /** What each is called. */
 export const TAB_WORDS = { home: "home", dms: "dms", activity: "activity", files: "files", todos: "todos", tools: "agentsAndTools" } as const;
-/** Those always shown, as Slack's. */
+/** Those always shown. */
 export const FIXED_TABS: RailTab[] = ["home", "activity"];
 
 /** The rail's tabs shown, in the reader's order ("" every one as it comes). */

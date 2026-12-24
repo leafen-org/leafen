@@ -21,7 +21,7 @@ section.card[data-closable="true"] { padding: 47px 24px 24px; }
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--icon-secondary);
 }
 .close svg { width: 14px; height: 14px; }
@@ -32,7 +32,7 @@ section.card[data-closable="true"] { padding: 47px 24px 24px; }
   color: var(--icon-secondary);
 }
 .card[data-closable="true"] .mark { margin-bottom: 15px; }
-.mark[data-tone="danger"] { color: var(--danger-fill); }
+.mark[data-tone="danger"] { color: var(--danger-outline-text); }
 .card h2.title {
   margin: 0;
   font-size: 17px;
@@ -86,6 +86,9 @@ section.card[data-closable="true"] { padding: 47px 24px 24px; }
 .card .error { margin: 4px 0 0; color: var(--danger); font-size: 12px; line-height: 16px; }
 /* What a field's person does who has no answer for it, under it. */
 .card .hint { margin: 8px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+.typed { display: flex; flex-direction: column; }
+/* What answers a question, right under its words. */
+.answers { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 /* A confirmation's buttons stand 28px under what it asks for (an account's or a workspace's deletion). */
 .stack.confirmStack { margin-top: 28px; }
@@ -96,14 +99,14 @@ section.card[data-closable="true"] { padding: 47px 24px 24px; }
   font-size: 14px;
   font-weight: 500;
 }
-.wide[data-kind="primary"] { background: var(--accent-blue); color: var(--accent-blue-text); }
+.wide[data-kind="primary"] { background: var(--accent-blue-ground); color: var(--accent-blue-text); }
 .wide[data-kind="danger"] { background: var(--danger-fill); color: var(--danger-fill-text); }
 .wide[data-kind="quiet"] { background: transparent; color: var(--icon-secondary); font-weight: 400; }
 .wide[data-kind="cancel"] { background: transparent; color: var(--text-secondary); }
 .wide:disabled { opacity: .5; }
 .end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .end button { height: 28px; padding: 0 8px; border-radius: 6px; font-size: 14px; }
-.end button[data-kind="primary"] { background: var(--accent-blue); color: var(--accent-blue-text); font-weight: 500; }
+.end button[data-kind="primary"] { background: var(--accent-blue-ground); color: var(--accent-blue-text); font-weight: 500; }
 .end button[data-kind="quiet"] { background: transparent; color: var(--icon-secondary); }
 /* What can't be undone, as the wide one (account deletion): an address removed. */
 .end button[data-kind="danger"] { background: var(--danger-fill); color: var(--danger-fill-text); font-weight: 500; }

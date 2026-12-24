@@ -219,7 +219,7 @@ func authMFACompletionAPIError(
 		code = errorCodePersonCheckWait
 		message = wait.message()
 		causeCode = errorCodePersonCheckWait
-	case errors.Is(err, errAuthSessionCapacity), errors.Is(err, errAdministratorAccountDisabled), errors.Is(err, errAccountBeingDeleted):
+	case errors.Is(err, errAuthSessionCapacity), errors.Is(err, errAdministratorAccountDisabled):
 		failure := browserSessionFailure(err)
 		status = failure.Status
 		code = failure.Code
@@ -241,7 +241,9 @@ func authMFACompletionAPIError(
 		code = errorCodeMFARecoveryCodeInvalid
 		message = "The recovery code is invalid or was already used."
 		causeCode = errorCodeMFARecoveryCodeInvalid
-	case errors.Is(err, errMFAChallengeInvalid):
+	// An account being deleted is gone to every way in, each in its own
+	// words (account_deleting_sign_in.go): here the login starts again.
+	case errors.Is(err, errMFAChallengeInvalid), errors.Is(err, errAccountBeingDeleted):
 		status = http.StatusConflict
 		code = errorCodeMFAChallengeInvalid
 		message = "The multi-factor authentication request expired or was already completed."

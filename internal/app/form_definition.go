@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"encoding/json"
@@ -64,10 +65,17 @@ func loadStoredFormLinkByToken(app core.App, token string) (storedFormLink, erro
 	// going for good: it reads as closed or deleted, signed in or not, as the
 	// guide says, never as a form not open to the public that asks its visitor
 	// to log in; a form back from the trash opens again as it was.
+	if !rows[0].Enabled {
+		return storedFormLink{}, errFormClosed
+	}
 	if gone, err := formGone(app, rows[0]); err != nil {
 		return storedFormLink{}, err
-	} else if gone || !rows[0].Enabled {
-		return storedFormLink{}, errFormClosed
+	} else if gone {
+		// Its database's parts stand on two pages while it moves between them:
+		// that form is held, not gone (form_held.go).
+		if held, err := pageHeldForNow(app, rows[0].PageID); err != nil || held == "" {
+			return storedFormLink{}, cmp.Or(err, errFormClosed)
+		}
 	}
 	return rows[0], nil
 }
@@ -102,6 +110,9 @@ func authorizeFormDefinition(
 	if link.Audience == formAudienceWorkspace {
 		if principalID == "" {
 			return errFormAuthenticationRequired
+		}
+		if err := refuseHeldForm(app, link); err != nil {
+			return err
 		}
 		// A member of its workspace answers it whether or not they can open
 		// its database, a members-only form being for the workspace's members;
@@ -231,6 +242,12 @@ func readFormDefinition(
 		for index, question := range form.Questions {
 			form.Questions[index].MaxSelections = formQuestionMostSelections(question, byID[question.PropertyID])
 		}
+		if form.Cover, err = respondentFormPicture(txApp, link, form.Cover); err != nil {
+			return err
+		}
+		if form.Icon, err = respondentFormPicture(txApp, link, form.Icon); err != nil {
+			return err
+		}
 		response = formDefinitionResponse{
 			Form: form, Properties: properties, Revision: revision,
 			ResponseCopy: formResponseCopyAvailable(txApp, principalID),
@@ -263,7 +280,7 @@ func formMemberPlaceFor(app core.App, principalID string, link storedFormLink) *
 	if err != nil {
 		return nil
 	}
-	_, denied := authorizePage(app, principalID, link.PageID, permissionWorkspaceWrite)
+	_, denied := authorizePageBody(app, principalID, link.PageID, permissionWorkspaceWrite)
 	// dropped read: words for the screen only; unread, the member's place reads as one they can't edit
 	return &formMemberPlace{PageID: link.PageID, DatabaseID: formViewDatabaseBlock(app, link), DataSourceID: link.DataSourceID, ViewID: link.ViewID,
 		Title: rowTitleAsRead(app, principalID, link.PageID, authorization.Page.GetString("title")), CanEdit: denied == nil}
@@ -322,14 +339,15 @@ func formPageOpen(app core.App, link storedFormLink) error {
 
 // answerableFormToken is a form's link for one who may answer it, as a
 // button that opens the form hands it to whoever pressed, opening the
-// form's answer page; "" when it takes no answers or none
+// form's answer page, made then where the form has none yet
+// (form_link_said.go); "" when it takes no answers or none
 func answerableFormToken(app core.App, principalID, pageID, viewID string) string {
 	page, err := app.FindRecordById(pagesCollection, pageID)
 	// dropped read: offers the form only; unread, it isn't offered this time
 	if err != nil {
 		return ""
 	}
-	link, found, err := loadStoredFormLinkByView(app, page.GetString("owner"), pageID, viewID)
+	link, found, err := formLinkAsSaid(app, principalID, page, viewID)
 	// dropped read: offers the form only; unread, it isn't offered this time
 	if err != nil || !found || !link.Enabled || authorizeFormDefinition(app, principalID, link) != nil {
 		return ""

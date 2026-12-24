@@ -20,11 +20,11 @@
   "untitled": "Bez tytułu",
   "wholeWorkspace": "Cała przestrzeń robocza",
   "kinds": {
-    "viewedLog": "przejrzenie rejestru wyświetleń",
-    "watchOn": "włączenie rejestrowania",
-    "watchOff": "wyłączenie rejestrowania",
-    "readersCompliance": "ograniczenie rejestru do administratorów ds. zgodności",
-    "readersFullAccess": "udostępnienie rejestru wszystkim z pełnym dostępem"
+    "viewedLog": "– przejrzenie rejestru wyświetleń",
+    "watchOn": "– włączenie rejestrowania",
+    "watchOff": "– wyłączenie rejestrowania",
+    "readersCompliance": "– ograniczenie rejestru do administratorów ds. zgodności",
+    "readersFullAccess": "– udostępnienie rejestru wszystkim z pełnym dostępem"
   },
   "via": {
     "appOpen": "Otwarto w aplikacji",
@@ -33,7 +33,7 @@
     "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
-    "share": "Udostępnianie",
+    "share": "Link udostępniania",
     "export": "Eksport",
     "fileLink": "Link do pliku",
     "app": "Aplikacja"

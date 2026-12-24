@@ -3,49 +3,49 @@
     "ariaLabel": "Textformatering"
   },
   "turnInto": {
-    "label": "Ändra till",
-    "currentText": "Normal text",
-    "multipleTypes": "Flera typer",
+    "label": "Gör om till",
+    "currentText": "Vanlig text",
+    "multipleTypes": "Blandade typer",
     "options": {
       "text": "Text",
       "heading1": "Rubrik 1",
       "heading2": "Rubrik 2",
       "heading3": "Rubrik 3",
       "heading4": "Rubrik 4",
-      "toDoList": "Att-göra-lista",
+      "toDoList": "Att göra-lista",
       "bulletedList": "Punktlista",
       "numberedList": "Numrerad lista",
-      "toggleList": "Växlingslista",
+      "toggleList": "Hopfällbar lista",
       "quote": "Citat",
       "callout": "Framhävt block",
       "code": "Kod"
     }
   },
   "marks": {
-    "bold": "Fetstil",
+    "bold": "Fet",
     "italic": "Kursiv",
-    "underline": "Understrykning",
-    "strikethrough": "Genomstrykning",
+    "underline": "Understruken",
+    "strikethrough": "Genomstruken",
     "code": "Kod",
     "link": "Länk",
     "equation": "Ekvation"
   },
   "tips": {
     "color": "Textfärg",
-    "bold": "Fetstil",
+    "bold": "Fet",
     "italic": "Kursivera",
-    "underline": "Understrykning",
-    "link": "Lägg till länk",
+    "underline": "Understruken",
+    "link": "Länka",
     "strikethrough": "Genomstruken",
-    "code": "Markera som kod",
-    "equation": "Markera som ekvation",
-    "reaction": "Reagera på den valda texten",
+    "code": "Gör till kod",
+    "equation": "Gör till ekvation",
+    "reaction": "Reagera på markerad text",
     "suggest": "Föreslå ändringar"
   },
   "comment": {
     "label": "Kommentera"
   },
-  "reaction": "Lägg till reaktion",
+  "reaction": "Reagera",
   "colorButton": {
     "ariaLabel": "Textfärg: {{color}}"
   },
@@ -86,14 +86,14 @@
     "open": "Öppna länk",
     "copy": "Kopiera länk",
     "copied": "Kopierad",
-    "copiedLink": "Kopierade länk till urklipp",
+    "copiedLink": "Länken har kopierats till urklipp",
     "remove": "Ta bort",
-    "recentPages": "Senaste sidorna",
-    "fullAddress": "Skriv in en fullständig webbadress för att länka",
+    "recentPages": "Senaste sidor",
+    "fullAddress": "Ange en fullständig webbadress att länka till",
     "edit": "Redigera",
     "pageOrUrl": "Sida eller webbadress",
     "editPlaceholder": "Redigera länk eller sök efter sidor",
-    "title": "Länkens titel",
+    "title": "Länktitel",
     "removeLink": "Ta bort länk",
     "webPageLink": "Länk till webbsida"
   },

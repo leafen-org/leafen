@@ -19,7 +19,7 @@
   "manual": "Nastaviť tu",
   "address": "Adresa",
   "noProxy": "Priame pripojenia",
-  "username": "Používateľské meno (nepovinné)",
+  "username": "Používateľské meno (voliteľné)",
   "password": "Heslo",
   "unchanged": "Bez zmeny",
   "clearPassword": "Zabudnúť uložené heslo",

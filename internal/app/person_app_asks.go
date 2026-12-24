@@ -2,14 +2,12 @@ package app
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"regexp"
-	"slices"
-	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What an installed app does only with its person's yes each time: what an
@@ -77,56 +75,13 @@ var personAppAskedKind = map[string]string{
 	"POST /workspaces/{workspaceId}/teamspace-mutations":                 "members",
 }
 
-// personAppPageQuestion is the question for a change in the pages, in the
-// words an agent's is asked in (describeMCPAction), and what more it opens.
-func personAppPageQuestion(app core.App, current func(path string) map[string]any, personID, operation, kind, preview string,
-	more func(language string) []string) account.AppQuestion {
-	language := personAppLanguage(app, personID)
-	words := describeMCPAction(app, current, personID, operation, preview, language)
-	question := account.AppQuestion{Does: mcpActionLine(words), Final: words.Final, Language: language}
-	_, body := mcpActionRequestParts(preview)
-	for _, change := range words.Changes {
-		line := change.Field + ": " + change.After
-		if change.Before != "" {
-			line = change.Field + ": " + change.Before + " → " + change.After
-		}
-		named := slices.ContainsFunc(words.Targets, func(target mcpActionTarget) bool { return target.Name == change.After })
-		switch {
-		// A title sent as it is says nothing the name above didn't.
-		case change.Before == "" && named:
-		// A field with no name of its own reads as code.
-		case strings.Contains(string(body), `"`+change.Field+`"`):
-			question.Sent = append(question.Sent, line)
-		default:
-			question.Details = append(question.Details, line)
-		}
-	}
-	if web, found := personAppWebSharing[operation+" "+mcpActionBodyAction(body)]; found {
-		says := web(body)
-		words.Action = says.does.in(language)
-		on := mcpActionFieldNames["enabled"].in(language) + ": "
-		question.Details = slices.DeleteFunc(question.Details, func(line string) bool { return strings.HasPrefix(line, on) })
-		question.Does, question.Details = mcpActionLine(words), append(question.Details, says.seen.in(language))
-	}
-	if more != nil {
-		question.Details = append(question.Details, more(language)...)
-	}
-	if kind == "" {
-		kind = personAppAskedKind[operation]
-	}
-	question.Effect = mcpActionDoesSaid(operation, kind, body, words.Final, language)
-	return question
-}
-
 // personAppWebSays is a change of a page's sharing on the web as its person
 // is asked about it: what it does, and who comes to see the page.
-type personAppWebSays struct{ does, seen mcpWords }
+type personAppWebSays struct{ does, seen meant.Line }
 
 var (
-	personAppWebOpens = personAppWebSays{does: mcpWords{"웹에 공개", "Share to web"},
-		seen: mcpWords{"링크가 있는 누구나 이 페이지와 하위 페이지를 볼 수 있게 됩니다.", "Anyone with the link can then view this page and the pages under it."}}
-	personAppWebCloses = personAppWebSays{does: mcpWords{"웹 공개 끄기", "Stop sharing to web"},
-		seen: mcpWords{"웹 링크로 보던 사람은 더 볼 수 없게 됩니다.", "People who viewed it by its web link no longer can."}}
+	personAppWebOpens  = personAppWebSays{does: meant.PagesSharesToWeb, seen: meant.PagesSharesToWebMore}
+	personAppWebCloses = personAppWebSays{does: meant.PagesStopsWebSharing, seen: meant.PagesStopsWebSharingMore}
 )
 
 // personAppWebSharing words such a change by the action its request names.
@@ -168,26 +123,30 @@ func personAppServiceAsks(event *core.RequestEvent, service Service, identity ac
 	return !answered, answered, err
 }
 
-var personAppPlainDoes = mcpWords{"%s에서 이 요청을 합니다", "Make this request in %s"}
+// personAppServiceLines are the services as their person calls them.
+var personAppServiceLines = map[string]meant.Line{"pages": meant.ServicePages, "messenger": meant.ServiceMessenger, "drive": meant.ServiceDrive,
+	"office": meant.ServiceOffice}
 
 // personAppPlainQuestion is the question for a request whose service gives
 // no words of its own: the request as it is sent.
 func personAppPlainQuestion(service Service, request *http.Request, body []byte, language string) account.AppQuestion {
-	question := account.AppQuestion{Does: fmt.Sprintf(personAppPlainDoes.in(language), firstNonempty(service.Title, service.Name)),
-		Details: []string{request.Method + " " + request.URL.RequestURI()}}
-	if len(body) > 0 {
-		question.Details = append(question.Details, personAppDetail(mcpActionHideSecrets(string(body))))
+	called := meant.Name(firstNonempty(service.Title, service.Name))
+	if line, known := personAppServiceLines[service.Name]; known {
+		called = meant.Said(line)
 	}
+	lines := []meant.Line{meant.Plain(personAppDetail(request.Method + " " + request.URL.RequestURI()))}
+	if len(body) > 0 {
+		lines = append(lines, meant.Plain(personAppDetail(mcpActionHideSecrets(string(body)))))
+	}
+	question := account.AppQuestion{}
+	question.Say(language, meant.Request(called), lines, nil)
 	return question
 }
 
 // personAppDetail is a line of a question no longer than one reads.
 func personAppDetail(text string) string {
 	const most = 500
-	if runes := []rune(text); len(runes) > most {
-		return string(runes[:most]) + "…"
-	}
-	return text
+	return meant.OneLine(text, most)
 }
 
 // withPersonAppAsking carries what an app's person said yes to, and takes

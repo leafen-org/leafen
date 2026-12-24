@@ -8,6 +8,7 @@ import { useRowNotice } from "@/lib/useNoticeFor";
 import type { Session } from "@/types";
 import { SettingsRowMenu } from "./SettingsRowMenu";
 import { styles } from "./workspaceSettingsOverviewStyles";
+import { ownWords } from "@/lib/textDirection";
 
 type PersonAppConnectionsProps = {
   session: Session;
@@ -62,7 +63,7 @@ function PersonAppList({ session, apps, busy, revoke }: PersonAppConnectionsProp
           return (
             <div className={styles.securityRow} key={app.id} data-person-app-connection={app.appId}>
               <div className={styles.securityInstruction}>
-                <strong>{app.name}</strong>
+                <strong {...ownWords()}>{app.name}</strong>
                 <span data-person-app-uses>{uses(app)}</span>
                 <span>
                   <span data-person-app-allowed>{t("personApps.allowed", { date: displayDate(app.allowedAt) })}</span>

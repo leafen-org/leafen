@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvents";
-import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { announceAppsChanged, hearAppsOnServer } from "@/lib/appsChangedEvents";
 import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
-import { SOCKET_LOGGED_OUT, signInProtocols } from "@/lib/roomParams";
+import { changeSocketOpener, changeSocketSaid, saysMissed } from "@/lib/changeSocketOpening";
+import { SOCKET_LOGGED_OUT } from "@/lib/roomParams";
 import { askServer } from "@/lib/serverAnswers";
-import { serverWebSocketUrl } from "@/lib/serverOrigin";
 import { announceServerSettingsChanged } from "@/lib/serverSettingsEvents";
 import type { Session } from "@/types";
 import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
@@ -20,37 +20,44 @@ const SOCKET_RETRY_MAX_MS = 30_000;
  * up or going down by itself — as the pages do: the administrator's change
  * socket on a workspace of theirs says so (server_settings_follow.go), and
  * the page's sections read again (lib/serverSettingsEvents.ts). Opened or
- * back in view it asks for what it missed meanwhile. Without a workspace,
+ * back in view it asks for what it missed meanwhile — the server, where it
+ * agrees, says itself what changed since the page last heard
+ * (lib/changeSocketOpening.ts), and only that is read again, with the open
+ * section's lists, which the socket doesn't tell of whole. Without a workspace,
  * what shows is read again when the page comes back into view, and the
  * page holds the socket every other signed-in screen holds instead
  * (openOnServer.ts), which the server counts the person having it open by.
  */
 export function useServerSettingsFollow(session: Session, workspaceId: string | null | undefined) {
-  // Held once the administrator is known to have no workspace (null), not while that is read (undefined).
+  // Held once the administrator is known to have no workspace (null), not while that is read (undefined),
+  // with the apps changed anywhere heard there (lib/appsChangedEvents.ts).
   useEffect(() => (workspaceId === null ? holdOpenOnServer() : undefined), [workspaceId]);
+  useEffect(() => (workspaceId === null ? hearAppsOnServer() : undefined), [workspaceId]);
   useEffect(() => {
     let stopped = false;
     let socket: WebSocket | null = null;
     let retryDelay = SOCKET_RETRY_FIRST_MS;
     let retryTimer = 0;
-    const missed = () => {
-      announceServerSettingsChanged(true);
+    let listenedBefore = false;
+    const openSocket = workspaceId ? changeSocketOpener(session, workspaceId) : null;
+    // `told`: the server says itself what changed of what the socket tells of.
+    const missed = (told = false) => {
+      announceServerSettingsChanged(true, told);
       void refreshRuntimeConfig().catch(() => undefined);
     };
     const listen = () => {
-      if (!workspaceId || socket || stopped || document.visibilityState !== "visible") return;
-      // Its sign-in goes in a subprotocol, out of the address (lib/roomParams.ts).
-      const opened = new WebSocket(serverWebSocketUrl(`/api/leafen/v1/workspaces/${encodeURIComponent(workspaceId)}/change-socket`),
-        signInProtocols(session));
+      if (!openSocket || socket || stopped || document.visibilityState !== "visible") return;
+      const opened = openSocket();
       socket = opened;
       let openedAt = 0;
       opened.onopen = () => {
         openedAt = Date.now();
-        missed();
+        if (listenedBefore || !saysMissed(opened)) missed(saysMissed(opened));
+        listenedBefore = true;
       };
       opened.onmessage = (message) => {
-        let said: { server?: boolean; apps?: boolean; account?: boolean } = {};
-        try { said = JSON.parse(String(message.data)); } catch { return; }
+        const said = changeSocketSaid(message.data);
+        if (said.missed) missed();
         if (said.server) {
           announceServerSettingsChanged();
           void refreshRuntimeConfig().catch(() => undefined);

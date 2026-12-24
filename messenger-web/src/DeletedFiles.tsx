@@ -1,19 +1,18 @@
-// The Files tab's "삭제됨", as Slack's: the reader's canvases and lists
-// deleted in the last day, the last deleted first — each its trash mark,
-// its name and how long ago it went —, and beside each ↶, which puts it
-// back where it was shared and given (files_restore.go on the server).
+// The Files tab's "삭제됨": the reader's canvases and lists deleted in the last
+// day, the last deleted first — each its trash mark, its name and how long ago
+// it went —, and beside each ↶, which puts it back where it was shared and
+// given (files_restore.go on the server).
 import { acted } from "./act";
 import { callMethod, list } from "./api";
 import { EmojiWords } from "./EmojiFace";
+import type { DeletedFile } from "./filesWire.generated";
 import * as I from "./icons";
 import { useLive } from "./liveBus";
 import { ReadEnd } from "./ReadEnd";
 import { useRead } from "./useRead";
 import type { Words } from "./words";
 
-type Gone = { id: string; title: string; mode: string; date_deleted: number };
-
-/** How long ago a time was, as Slack's lists say it ("6시간 전"). */
+/** How long ago a time was, as the lists say it ("6시간 전"). */
 export function agoWords(language: string, at: number): string {
   const seconds = Math.max(0, Date.now() / 1000 - at);
   const words = new Intl.RelativeTimeFormat(language, { numeric: "always" });
@@ -23,15 +22,15 @@ export function agoWords(language: string, at: number): string {
 }
 
 export function DeletedFiles({ t, language }: { t: Words; language: string }) {
-  const read = useRead<Gone>("deleted files", async () => {
+  const read = useRead<DeletedFile>("deleted files", async () => {
     const answer = await callMethod("files.listDeleted");
-    const items = list<Gone>(answer, "files");
+    const items = list(answer, "files");
     return items ? { items, next: "" } : { why: answer.ok ? "network" : answer.error };
   });
   useLive((event) => {
     if (event.type === "file_deleted" || event.type === "file_change") read.reload();
   });
-  const restore = async (one: Gone) => {
+  const restore = async (one: DeletedFile) => {
     if ((await acted("files.restore", { file: one.id })).ok) read.reload();
   };
   return (

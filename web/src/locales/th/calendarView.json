@@ -14,7 +14,7 @@
   "gridAriaLabel": "ปฏิทิน {{title}}",
   "cell": {
     "ariaLabel_other": "{{date}}, {{count}} รายการ",
-    "newRowAriaLabel": "แถวใหม่ใน {{date}}"
+    "newRowAriaLabel": "แถวใหม่ในวันที่ {{date}}"
   },
   "card": {
     "openAriaLabelWithDate": "เปิด {{title}} ซึ่งกำหนดเวลาไว้ใน {{date}}"
@@ -23,8 +23,8 @@
     "dateDefaultName": "วันที่"
   },
   "phone": {
-    "previousDay": "ไปที่วันก่อนหน้า",
-    "nextDay": "ไปที่วันถัดไป",
-    "newItem": "รายการใหม่"
+    "previousDay": "ไปยังวันก่อนหน้า",
+    "nextDay": "ไปยังวันถัดไป",
+    "newItem": "เพิ่มรายการ"
   }
 }

@@ -28,7 +28,7 @@ export function FormSharePhoneSheet({
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
-  const { session, publishing, audienceLabel, audienceTag, audiences, accesses } = choices;
+  const { session, publishing, audienceShown, audienceTag, audiences, accesses } = choices;
   const [open, setOpen] = useState<"audience" | "access" | null>(null);
   const [embedding, setEmbedding] = useState(false);
   const shownAccess = anonymous ? formSubmitterAccesses.none : submitterAccess;
@@ -37,7 +37,7 @@ export function FormSharePhoneSheet({
     <PhoneSheetMenu label={label} onClose={() => setOpen(null)}>
       {choices.map((choice) => (
         <PhoneSheetRow key={choice.value} more={false} disabled={choice.disabled}
-          label={<>{choice.label}{choice.tag ? <span className={`${menuStyles.shareTag} ${own.tag}`} data-tone={choice.tag.tone}>{choice.tag.text}</span> : null}</>}
+          label={<>{choice.shown ?? choice.label}{choice.tag ? <span className={`${menuStyles.shareTag} ${own.tag}`} data-tone={choice.tag.tone}>{choice.tag.text}</span> : null}</>}
           value={choice.value === current ? <PhoneSheetTick /> : undefined}
           onPress={() => { setOpen(null); onPick(choice.value); }}
           data={{ "data-form-share-choice": choice.value, "data-chosen": choice.value === current ? "true" : undefined }} />
@@ -58,7 +58,7 @@ export function FormSharePhoneSheet({
       <PhoneSheet title={t("shareForm")} size="half" onClose={onClose} data={{ "data-form-share-menu": "", "data-form-share-sheet": "" }}>
         <PhoneSheetGroup>
           <PhoneSheetRow icon={<PersonCircleIcon size="regular" />} label={t("whoCanFill")}
-            value={<><span className={own.value}>{audienceLabel(audience)}</span>{audienceTag(audience)}</>}
+            value={<><span className={own.value}>{audienceShown(audience)}</span>{audienceTag(audience)}</>}
             onPress={() => setOpen("audience")} data={{ "data-form-share-row": "audience" }} />
           {/* A closed form shows who can fill it and its link alone. */}
           {audience === "none" ? null : <>

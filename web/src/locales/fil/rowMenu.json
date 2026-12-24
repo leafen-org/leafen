@@ -2,19 +2,17 @@
   "searchActions": "Maghanap ng mga aksyon…",
   "searchPageActions": "Maghanap ng mga aksyon…",
   "noResults": "Walang resulta",
-  "themeAndLayout": "Hitsura at layout",
+  "themeAndLayout": "Itsura at layout",
   "more": "Higit pa",
   "sections": {
     "page": "Page",
     "fontStyle": "Estilo ng font",
-    "theme": "Hitsura",
+    "theme": "Itsura",
     "style": "Estilo"
   },
   "aria": {
-    "closeDatabaseRowActions": "Isara ang mga action sa row ng database",
-    "closePageActions": "Isara ang mga action sa page",
-    "databaseRowActionsFor": "Mga action sa row ng database para sa {{title}}",
-    "pageActionsFor": "Mga action sa page para sa {{title}}",
+    "databaseRowActionsFor": "Mga aksyon sa row ng database para sa {{title}}",
+    "pageActionsFor": "Mga aksyon sa page para sa {{title}}",
     "pageFont": "Font ng page"
   },
   "actions": {
@@ -35,23 +33,22 @@
     "moveToTrash": "Ilipat sa Basurahan",
     "rename": "Palitan ang pangalan",
     "import": "I-import",
-    "mergeCSV": "Pagsamahin sa CSV",
+    "mergeCSV": "I-merge sa CSV",
     "unlockPage": "I-unlock ang page",
     "lockPage": "I-lock ang page",
-    "pageHistory": "Kasaysayan ng bersyon",
+    "pageHistory": "History ng bersyon",
     "undo": "I-undo",
     "archive": "I-archive",
     "unarchive": "I-unarchive",
     "export": "I-export",
-    "duplicateWithContent": "I-duplicate nang may content",
-    "duplicateWithoutContent": "I-duplicate nang walang content",
+    "duplicateWithContent": "I-duplicate kasama ang nilalaman",
+    "duplicateWithoutContent": "I-duplicate nang walang nilalaman",
     "duplicateToPrivate": "I-duplicate sa Pribado",
     "unlockForMe": "I-unlock para sa akin",
-    "lockForMeAgain": "I-lock muli para sa akin",
     "suggestEdits": "Magmungkahi ng mga edit",
     "stopSuggesting": "Itigil",
     "connections": "Mga koneksyon",
-    "copyContents": "Kopyahin ang mga nilalaman ng pahina",
+    "copyContents": "Kopyahin ang nilalaman",
     "pageLock": "I-lock ang page",
     "wikiLock": "I-lock ang wiki",
     "databaseLock": "I-lock ang database",
@@ -63,16 +60,16 @@
     "send": "Ipadala"
   },
   "dimmed": {
-    "copyContents": "Hindi makapag-kopya ang bisitang walang buong access ng mga nilalaman ng page na ito.",
-    "export": "Hindi makapag-export ang bisitang walang buong access ng page na ito.",
+    "copyContents": "Hindi makokopya ng bisitang walang buong access ang nilalaman ng page na ito.",
+    "export": "Hindi mae-export ng bisitang walang buong access ang page na ito.",
     "copyContentsOff": "Naka-off ang pag-export dahil sa organisasyon mo o sa teamspace ng page na ito, kaya hindi rin makopya ang nilalaman nito.",
     "exportsOff": "Naka-off ang mga export dahil sa organisasyon mo o sa teamspace ng page na ito.",
     "move": "Kailangan ng buong access para ilipat ang page na ito.",
-    "moveAbove": "Para ilipat ang pahinang ito, kailangan ng edit access sa pahina sa itaas nito.",
-    "trash": "Ang paglilipat ng pahinang ito sa basurahan ay nangangailangan ng access para i-edit ang pahina sa itaas nito."
+    "moveAbove": "Para ilipat ang page na ito, kailangan ng access sa pag-edit sa page sa itaas nito.",
+    "trash": "Para ilipat ang page na ito sa basurahan, kailangan ng access sa pag-edit sa page sa itaas nito."
   },
   "customize": {
-    "pageComments": "Mga diskusyon sa pahina",
+    "pageComments": "Mga talakayan sa page",
     "tableOfContents": "Talaan ng nilalaman",
     "inlineComments": "Mga inline na komento",
     "inlineDefault": "Default",
@@ -90,42 +87,42 @@
   "meta": {
     "wordCount_one": "{{count}} salita",
     "wordCount_other": "{{count}} salita",
-    "cannotEdit": "Limitado ang pahinang ito, kaya hindi mo ito ma-edit."
+    "cannotEdit": "Limitado ang page na ito, kaya hindi mo ito mae-edit."
   },
   "toast": {
     "subscribedAllComments": "Naka-subscribe ka na sa lahat ng komento",
     "subscribedRepliesAndMentions": "Naka-subscribe ka na sa mga sagot at @mention",
-    "copiedLink": "Nakopya ang link ng pahina sa clipboard",
+    "copiedLink": "Nakopya ang link ng page sa clipboard",
     "couldntChangeIcon": "Hindi nabago ang icon",
-    "couldntChangeCover": "Hindi nabago ang pabalat",
-    "couldntChangePageStyle": "Hindi nabago ang estilo ng pahina",
+    "couldntChangeCover": "Hindi nabago ang cover",
+    "couldntChangePageStyle": "Hindi nabago ang estilo ng page",
     "couldntCopyLink": "Hindi nakopya ang link",
     "couldntUpdateFavorites": "Hindi na-update ang mga paborito",
-    "couldntDuplicatePage": "Hindi na-duplicate ang pahina",
-    "cantDuplicateIntoLockedPage": "Hindi mai-duplicate sa naka-lock na pahina",
+    "couldntDuplicatePage": "Hindi na-duplicate ang page",
+    "cantDuplicateIntoLockedPage": "Hindi makapag-duplicate sa naka-lock na page",
     "movedToTrash": "Inilipat sa Basurahan",
-    "couldntRestorePage": "Hindi maibalik ang pahina",
+    "couldntRestorePage": "Hindi na-restore ang page",
     "couldntMoveToTrash": "Hindi mailipat sa Basurahan",
-    "couldntLeavePage": "Hindi makaalis sa pahina",
+    "couldntLeavePage": "Hindi makaalis sa page",
     "archivedPage": "Na-archive ang page",
-    "couldntArchivePage": "Hindi mai-archive ang pahina",
+    "couldntArchivePage": "Hindi ma-archive ang page",
     "couldntUnarchivePage": "Hindi ma-unarchive ang page",
     "couldntUpdateNotifications": "Hindi ma-update ang mga notification",
-    "deletedPageForever": "Nabura nang tuluyan",
-    "legalHoldKeepsPage": "Pinoprotektahan ng aktibong legal hold ang pahinang ito, kaya hindi ito mabubura. Mabubura ito kapag na-release na ang hold.",
-    "couldntDeletePageForever": "Hindi mabura ang pahina",
-    "pageGoneMeanwhile": "Permanenteng nabura na pala ang page na ito sa ibang lugar, o hindi mo na ito mabubuksan.",
-    "destinationGoneMeanwhile": "Permanenteng nabura na pala ang page na lilipatan mo, o hindi mo na ito mabubuksan.",
-    "couldntChangePageLock": "Hindi mabago ang lock ng pahina",
-    "couldntChangeLockForMe": "Hindi mabago ang lock ng pahina para sa iyo",
-    "copiedContents": "Nakopya ang nilalaman ng pahina",
-    "couldntCopyContents": "Hindi makopya ang nilalaman ng pahina",
-    "nothingToCopy": "Walang makokopya sa pahinang ito",
-    "alreadyDuplicatingPage": "Kasalukuyang nire-duplicate ang pahinang ito. Lalabas ang kopya sa sidebar kapag natapos na.",
-    "couldntConvertToTeamspace": "Hindi nagawang gawing teamspace ang pahina"
+    "deletedPageForever": "Na-delete nang tuluyan",
+    "legalHoldKeepsPage": "Pinoprotektahan ng aktibong legal hold ang page na ito, kaya hindi ito made-delete. Made-delete ito kapag na-release na ang hold.",
+    "couldntDeletePageForever": "Hindi na-delete ang page",
+    "pageGoneMeanwhile": "Permanenteng na-delete na pala ang page na ito sa ibang lugar, o hindi mo na ito mabubuksan.",
+    "destinationGoneMeanwhile": "Permanenteng na-delete na pala ang page na lilipatan mo, o hindi mo na ito mabubuksan.",
+    "couldntChangePageLock": "Hindi mabago ang lock ng page",
+    "couldntChangeLockForMe": "Hindi mabago ang lock ng page para sa iyo",
+    "copiedContents": "Nakopya ang nilalaman ng page",
+    "couldntCopyContents": "Hindi makopya ang nilalaman ng page",
+    "nothingToCopy": "Walang makokopya sa page na ito",
+    "alreadyDuplicatingPage": "Dine-duplicate na ang page na ito. Lalabas ang kopya sa sidebar kapag tapos na.",
+    "couldntConvertToTeamspace": "Hindi nagawang gawing teamspace ang page"
   },
   "leaveKeepsFullAccess": {
-    "message": "Ikaw lang ang may full access sa page na ito. Bigyan muna ng full access ang ibang tao bago mo ito iwanan, o ilipat ito sa basurahan.",
+    "message": "Ikaw lang ang may buong access sa page na ito. Bigyan muna ng buong access ang ibang tao bago mo ito iwanan, o ilipat ito sa basurahan.",
     "ok": "OK"
   },
   "notify": {
@@ -143,11 +140,9 @@
     "loadFailed": "Hindi ma-load"
   },
   "moveConfirm": {
-    "title": "Kumpirmahin ang paglipat",
-    "body": "Hindi mailipat ang mga value na ito sa {{title}} at tatanggalin ang mga ito:",
-    "confirm": "Ilipat pa rin",
-    "cancel": "Kanselahin",
-    "checkFailed": "Hindi nasuri ang paglipat"
+    "body": "Hindi maililipat ang mga value na ito sa {{title}} at aalisin ang mga ito:",
+    "staysGone": "Hindi maibabalik ng pag-undo sa paglipat ang {{names}}.",
+    "confirm": "Ilipat pa rin"
   },
   "moveSearch": "Maghanap ng page at database",
   "moveTopLevel": "Root ng workspace",
@@ -159,31 +154,31 @@
     "couldntCopyPageId": "Hindi nakopya ang page ID"
   },
   "connections": {
-    "empty": "Walang app na naka-install bilang guest. Maaaring mag-install ng app ang may-ari ng workspace kapag hiniling ito ng isang app.",
+    "empty": "Walang app na naka-install bilang bisita. Maaaring mag-install ng app ang may-ari ng workspace kapag hiniling ito ng isang app.",
     "appName": "{{name}} (app)",
     "loadFailed": "Hindi ma-load ang mga koneksyon",
     "failed": "Hindi nabago ang koneksyon",
     "none": "Wala",
     "search": "Maghanap ng koneksyon",
-    "manage": "Pamahalaan ang koneksyon",
-    "fullAccessOnly": "Ang mga taong may full access lang ang makakakonekta ng app dito.",
-    "fromParent": "Konektado sa pamamagitan ng pahina sa itaas",
+    "manage": "Pamahalaan ang mga koneksyon",
+    "fullAccessOnly": "Ang mga taong may buong access lang ang makakapagkonekta ng app dito.",
+    "fromParent": "Konektado sa pamamagitan ng page sa itaas nito",
     "active": "Mga aktibong koneksyon",
     "creator": "Ginawa ni {{name}}",
     "add": "Magdagdag ng koneksyon",
     "addNew": "Magdagdag ng bagong koneksyon",
     "back": "Bumalik",
     "developerPortal": "Portal ng developer",
-    "source": "Konektado sa",
+    "source": "Konektado gamit ang",
     "capabilities": "Mga kakayahan",
     "disconnect": "Idiskonekta",
     "removeTitle": "Alisin ang {{name}}",
-    "removeDetail": "Ididiskonekta ang {{name}} mula sa page na ito. Magpatuloy?",
-    "removeConfirm": "Kumpirmahin",
+    "removeDetail": "Ididiskonekta ang {{name}} mula sa page na ito.",
+    "removeConfirm": "Idiskonekta",
     "added": "Naabot na ng {{name}} ang page na ito at ang mga page sa ilalim nito.",
-    "unlinkInheritedTitle": "Idiskonekta ba ang {{name}} at itigil ang pagsunod sa sharing ng parent page?",
-    "unlinkInheritedDetail": "Titigil na ang page na ito sa pagsunod sa share settings ng parent nito at pananatilihin ang sarili nitong settings. Maaari pang ibalik ng admin ang settings ng parent mamaya.",
-    "unlinkInheritedConfirm": "Idiskonekta at tanggalin ang link",
+    "unlinkInheritedTitle": "Idiskonekta ang {{name}} at itigil ang pagsunod sa pagbabahagi ng parent page?",
+    "unlinkInheritedDetail": "Titigil na ang page na ito sa pagsunod sa mga setting ng pagbabahagi ng parent nito at pananatilihin ang sarili nitong mga setting. Maaari pa ring ibalik ng admin ang mga setting ng parent sa ibang pagkakataon.",
+    "unlinkInheritedConfirm": "Idiskonekta at i-unlink",
     "capability": {
       "read_content": {
         "yes": "Makakabasa ng nilalaman",
@@ -194,54 +189,54 @@
         "no": "Hindi makakapagpasok ng nilalaman"
       },
       "update_content": {
-        "yes": "Maaaring mag-update ng content",
-        "no": "Hindi maaaring mag-update ng content"
+        "yes": "Makakapag-update ng nilalaman",
+        "no": "Hindi makakapag-update ng nilalaman"
       },
       "insert_comments": {
-        "yes": "Maaaring maglagay ng komento",
-        "no": "Hindi maaaring maglagay ng komento"
+        "yes": "Makakapaglagay ng komento",
+        "no": "Hindi makakapaglagay ng komento"
       },
       "read_comments": {
-        "yes": "Maaaring magbasa ng komento",
-        "no": "Hindi maaaring magbasa ng komento"
+        "yes": "Makakabasa ng komento",
+        "no": "Hindi makakabasa ng komento"
       }
     }
   },
   "apps": {
-    "openBeside": "Buksan ang {{app}} sa tabi ng pahina"
+    "openBeside": "Buksan ang {{app}} sa tabi ng page"
   },
   "trashDatabase": {
     "title": "Ilipat ang database sa Basurahan?",
-    "detail": "Ililipat ang lahat ng pahina sa Basurahan",
+    "detail": "Ililipat ang lahat ng page sa Basurahan",
     "detailSources_one": "Ililipat sa Basurahan ang {{count}} data source nito kasama ang lahat ng page sa loob nito",
     "detailSources_other": "Ililipat sa Basurahan ang {{count}} data source nito kasama ang lahat ng page sa loob ng mga ito",
     "restore": "I-restore",
-    "sprintsTitle": "Burahin ang {{name}}?",
-    "sprintsDetail": "Nakakonekta ang {{name}} sprints. Kapag iniwan mo ang mga ito, maaaring magkaroon ng problema pagkatapos nilang maghiwalay.",
-    "sprintsAlone": "Burahin lang ang {{name}}",
-    "sprintsBoth": "Burahin din ang {{name}} sprints"
+    "sprintsTitle": "I-delete ang {{name}}?",
+    "sprintsDetail": "Nakakonekta ang mga sprint ng {{name}}. Kung iiwan mo ang mga ito, maaaring magkaproblema kapag nagkahiwalay sila.",
+    "sprintsAlone": "I-delete lang ang {{name}}",
+    "sprintsBoth": "I-delete din ang mga sprint ng {{name}}"
   },
   "trashRows": {
-    "titleOne": "Ilipat ang item na ito sa Trash?",
-    "titleMany": "Ilipat ang mga item na ito sa Trash?",
-    "detailOne_one": "Mapupunta rin sa Trash ang {{count}} sub-item sa ilalim nito",
-    "detailOne_other": "Mapupunta rin sa Trash ang {{count}} na mga sub-item sa ilalim nito",
-    "detailMany_one": "Mapupunta rin sa Trash ang {{count}} sub-item sa ilalim ng mga ito",
-    "detailMany_other": "Mapupunta rin sa Trash ang {{count}} na mga sub-item sa ilalim ng mga ito",
-    "detailUncounted": "Mapupunta rin sa Trash ang mga sub-item sa ilalim nito"
+    "titleOne": "Ilipat ang item na ito sa Basurahan?",
+    "titleMany": "Ilipat ang mga item na ito sa Basurahan?",
+    "detailOne_one": "Mapupunta rin sa Basurahan ang {{count}} sub-item sa ilalim nito",
+    "detailOne_other": "Mapupunta rin sa Basurahan ang {{count}} na sub-item sa ilalim nito",
+    "detailMany_one": "Mapupunta rin sa Basurahan ang {{count}} sub-item sa ilalim ng mga ito",
+    "detailMany_other": "Mapupunta rin sa Basurahan ang {{count}} na sub-item sa ilalim ng mga ito",
+    "detailUncounted": "Mapupunta rin sa Basurahan ang mga sub-item sa ilalim nito"
   },
   "phone": {
-    "page": "Pahina",
+    "page": "Page",
     "title": "Mga aksyon",
-    "customize": "I-customize ang pahina",
+    "customize": "I-customize ang page",
     "updates": "Mga update sa page",
-    "pageLocked": "Naka-lock ang pahina"
+    "pageLocked": "Naka-lock ang page"
   },
   "convert": {
     "teamspace": "Teamspace",
     "teamspaceNote": "Isang espasyo na may sariling mga miyembro at access",
     "wiki": "Wiki",
-    "question": "Gawing teamspace ang pahinang ito?",
-    "detail": "Ang pahina, ang mga sub-page nito, at ang mga miyembrong naka-share dito ay lilipat sa isang bagong teamspace."
+    "question": "Gawing teamspace ang page na ito?",
+    "detail": "Ang page, ang mga sub-page nito, at ang mga miyembrong naka-share dito ay lilipat sa isang bagong teamspace."
   }
 }

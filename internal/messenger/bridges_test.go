@@ -160,12 +160,8 @@ func TestBridge(t *testing.T) {
 	refusing.Store(true)
 	ok(t, call(t, here, member, "chat.delete", map[string]string{"channel": channel, "ts": later}), "delete while down")
 	until(t, "the deletion written down", func() bool {
-		for _, line := range service.web.bridges.lines {
-			if kept, err := service.Data().OutgoingTo(t.Context(), line.target(), 10); err == nil && len(kept) > 0 && kept[0].Tries > 0 {
-				return true
-			}
-		}
-		return false
+		kept, err := service.Data().OutgoingTo(t.Context(), bridgeTarget(added["id"].(string)), 10)
+		return err == nil && len(kept) > 0 && kept[0].Tries > 0
 	})
 	refusing.Store(false)
 	until(t, "the deletion once Slack takes it", func() bool {

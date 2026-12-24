@@ -1,7 +1,7 @@
-// Tools › Spelling and grammar › Show grammar suggestions, as the original's:
-// the word processor's grammar underlines (its own Options' "Mark grammar
-// errors as you type"). The engine keeps the setting in this browser, where
-// the menu reads it: asking the engine for it would lay the document out again.
+// Tools › Spelling and grammar › Show grammar suggestions: the word processor's
+// grammar underlines (its own Options' "Mark grammar errors as you type"). The
+// engine keeps the setting in this browser, where the menu reads it: asking the
+// engine for it would lay the document out again.
 import type { Do } from "./types";
 
 const kept = "wordcraft/config.toml";

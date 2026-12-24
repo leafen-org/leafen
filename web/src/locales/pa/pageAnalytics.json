@@ -6,7 +6,7 @@
     "analytics": "ਵਿਸ਼ਲੇਸ਼ਣ"
   },
   "updates": {
-    "description": "ਵਰਜ਼ਨ ਇਤਿਹਾਸ ਵਿੱਚ ਇਸ ਪੰਨੇ ਦੇ ਵਿਸਥਾਰਤ ਸੋਧ ਅਤੇ ਗਤੀਵਿਧੀ ਵੇਖੋ।",
+    "description": "ਵਰਜਨ ਇਤਿਹਾਸ ਵਿੱਚ ਇਸ ਪੇਜ ਦੀਆਂ ਵਿਸਥਾਰਤ ਸੋਧਾਂ ਅਤੇ ਗਤੀਵਿਧੀ ਦੇਖੋ।",
     "now": "ਹੁਣ",
     "minutesAgo": "{{minutes}} ਮਿੰਟ ਪਹਿਲਾਂ",
     "hoursAgo": "{{hours}} ਘੰਟੇ ਪਹਿਲਾਂ",
@@ -17,13 +17,13 @@
     "editedByOne": "<who>{{name}}</who> ਨੇ <page>{{page}}</page> ਨੂੰ ਸੋਧਿਆ",
     "editedByIntegration": "<who>{{name}}</who> ਨੇ <page>{{page}}</page> ਨੂੰ ਸੋਧਿਆ",
     "editedByTwo": "<first>{{first}}</first> ਅਤੇ <who>{{second}}</who> ਨੇ <page>{{page}}</page> ਨੂੰ ਸੋਧਿਆ",
-    "editedByMany_one": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰ ਨੇ <page>{{page}}</page> ਨੂੰ ਸੰਪਾਦਿਤ ਕੀਤਾ",
-    "editedByMany_other": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰਾਂ ਨੇ <page>{{page}}</page> ਨੂੰ ਸੰਪਾਦਿਤ ਕੀਤਾ",
+    "editedByMany_one": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰ ਨੇ <page>{{page}}</page> ਨੂੰ ਸੋਧਿਆ",
+    "editedByMany_other": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰਾਂ ਨੇ <page>{{page}}</page> ਨੂੰ ਸੋਧਿਆ",
     "editedThroughBySelf": "ਤੁਸੀਂ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਸੋਧਿਆ",
     "editedThroughByOne": "<who>{{name}}</who> ਨੇ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਸੋਧਿਆ",
     "editedThroughByTwo": "<first>{{first}}</first> ਅਤੇ <who>{{second}}</who> ਨੇ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਸੋਧਿਆ",
-    "editedThroughByMany_one": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰ ਨੇ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਨੂੰ ਸੰਪਾਦਿਤ ਕੀਤਾ",
-    "editedThroughByMany_other": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰਾਂ ਨੇ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਨੂੰ ਸੰਪਾਦਿਤ ਕੀਤਾ",
+    "editedThroughByMany_one": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰ ਨੇ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਨੂੰ ਸੋਧਿਆ",
+    "editedThroughByMany_other": "<first>{{first}}</first> ਅਤੇ {{count}} ਹੋਰਾਂ ਨੇ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਨੂੰ ਸੋਧਿਆ",
     "lockedBySelf": "ਤੁਸੀਂ <page>{{page}}</page> ਲਾਕ ਕੀਤਾ",
     "lockedByOne": "<who>{{name}}</who> ਨੇ <page>{{page}}</page> ਲਾਕ ਕੀਤਾ",
     "lockedByIntegration": "<who>{{name}}</who> ਨੇ <page>{{page}}</page> ਲਾਕ ਕੀਤਾ",
@@ -46,28 +46,13 @@
     "untrashedThroughByOne": "<who>{{name}}</who> ਨੇ {{connection}} ਰਾਹੀਂ <page>{{page}}</page> ਬਹਾਲ ਕੀਤਾ",
     "titleLabel": "ਸਿਰਲੇਖ",
     "loading": "ਅੱਪਡੇਟ ਲੋਡ ਹੋ ਰਹੇ ਹਨ…",
-    "loadError": "ਇਸ ਪੰਨੇ ਦੇ ਅੱਪਡੇਟ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ",
-    "empty": "ਹਾਲੇ ਇਸ ਪੰਨੇ ਉੱਤੇ ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ।",
-    "viewVersion": "ਸੰਸਕਰਣ ਵੇਖੋ",
+    "loadError": "ਇਸ ਪੇਜ ਦੇ ਅੱਪਡੇਟ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ",
+    "empty": "ਹਾਲੇ ਇਸ ਪੇਜ ਉੱਤੇ ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ।",
+    "viewVersion": "ਵਰਜਨ ਦੇਖੋ",
     "commented": "<page>{{page}}</page> ਉੱਤੇ ਟਿੱਪਣੀ ਕੀਤੀ",
-    "reply": "ਜਵਾਬ ਦਿਓ",
-    "database": {
-      "self": "ਤੁਸੀਂ",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> ਨੇ ਪੰਨਾ <item>{{title}}</item> {{verb}}",
-      "view": "<actor>{{name}}</actor> ਨੇ <db>{{database}}</db> ਵਿੱਚ <icon></icon> <item>{{title}}</item> ਵਿਊ {{verb}}",
-      "property": "<actor>{{name}}</actor> ਨੇ <db>{{database}}</db> ਵਿੱਚ <icon></icon> <item>{{title}}</item> ਪ੍ਰਾਪਰਟੀ {{verb}}",
-      "dataSource": "<actor>{{name}}</actor> ਨੇ <db>{{database}}</db> ਕਲੈਕਸ਼ਨ {{verb}}",
-      "verbs": {
-        "create": "ਬਣਾਇਆ",
-        "edit": "ਸੋਧਿਆ",
-        "delete": "ਮਿਟਾਇਆ",
-        "restore": "ਬਹਾਲ ਕੀਤਾ",
-        "move": "ਹਿਲਾਇਆ"
-      }
-    }
+    "reply": "ਜਵਾਬ ਦਿਓ"
   },
-  "period": "ਅਵਧੀ",
+  "period": "ਮਿਆਦ",
   "ranges": {
     "7": "ਪਿਛਲੇ 7 ਦਿਨ",
     "28": "ਪਿਛਲੇ 28 ਦਿਨ",
@@ -76,16 +61,16 @@
   },
   "loading": "ਵਿਸ਼ਲੇਸ਼ਣ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
   "empty": {
-    "heading": "ਹਾਲੇ ਕੋਈ ਪੰਨਾ ਵਿਸ਼ਲੇਸ਼ਣ ਨਹੀਂ",
+    "heading": "ਹਾਲੇ ਕੋਈ ਪੇਜ ਵਿਸ਼ਲੇਸ਼ਣ ਨਹੀਂ",
     "description": "ਵਿਊਜ਼ ਇੱਥੇ ਦਿਸਣ ਵਿੱਚ ਕੁਝ ਸਮਾਂ ਲੈ ਸਕਦੇ ਹਨ।"
   },
-  "noRecentViewers": "ਇਸ ਅਵਧੀ ਵਿੱਚ ਕੋਈ ਪਛਾਣਿਆ ਹੋਇਆ ਦਰਸ਼ਕ ਨਹੀਂ।",
-  "viewersHidden": "ਤੁਹਾਡੀ ਸੰਸਥਾ ਨਹੀਂ ਦਿਖਾਉਂਦੀ ਕਿ ਕਿਸਨੇ ਵੇਖਿਆ; ਸਿਰਫ਼ ਵਿਊਜ਼ ਦੀ ਗਿਣਤੀ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।",
+  "noRecentViewers": "ਇਸ ਮਿਆਦ ਵਿੱਚ ਕੋਈ ਪਛਾਣਿਆ ਹੋਇਆ ਦੇਖਣ ਵਾਲਾ ਨਹੀਂ।",
+  "viewersHidden": "ਤੁਹਾਡਾ ਸੰਗਠਨ ਨਹੀਂ ਦਿਖਾਉਂਦਾ ਕਿ ਕਿਸਨੇ ਦੇਖਿਆ; ਸਿਰਫ਼ ਵਿਊਜ਼ ਦੀ ਗਿਣਤੀ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।",
   "memberFallback": "ਵਰਕਸਪੇਸ ਮੈਂਬਰ",
-  "anonymousSummary_one": "{{count}} ਅਗਿਆਤ ਵਿਲੱਖਣ ਵਿਜ਼ਿਟ ਦਰਸ਼ਕ ਪਛਾਣ ਤੋਂ ਬਿਨਾਂ ਸ਼ਾਮਲ ਕੀਤੀ ਗਈ ਹੈ।",
-  "anonymousSummary_other": "{{count}} ਅਗਿਆਤ ਵਿਲੱਖਣ ਵਿਜ਼ਿਟਾਂ ਦਰਸ਼ਕ ਪਛਾਣਾਂ ਤੋਂ ਬਿਨਾਂ ਸ਼ਾਮਲ ਕੀਤੀਆਂ ਗਈਆਂ ਹਨ।",
-  "pageIdentifiedHistory": "ਆਪਣਾ ਵੇਖਣ ਦਾ ਇਤਿਹਾਸ ਦਿਖਾਓ",
-  "pageIdentifiedHistoryDescription": "ਜੋ ਲੋਕ ਇਹ ਪੰਨਾ ਸੰਪਾਦਿਤ ਕਰ ਸਕਦੇ ਹਨ, ਉਹ ਦੇਖ ਸਕਦੇ ਹਨ ਕਿ ਤੁਸੀਂ ਇਹ ਪੰਨਾ ਕਦੋਂ ਦੇਖਿਆ ਸੀ।",
+  "anonymousSummary_one": "{{count}} ਗੁਮਨਾਮ ਵਿਲੱਖਣ ਵਿਜ਼ਿਟ ਦੇਖਣ ਵਾਲੇ ਦੀ ਪਛਾਣ ਤੋਂ ਬਿਨਾਂ ਸ਼ਾਮਲ ਹੈ।",
+  "anonymousSummary_other": "{{count}} ਗੁਮਨਾਮ ਵਿਲੱਖਣ ਵਿਜ਼ਿਟਾਂ ਦੇਖਣ ਵਾਲਿਆਂ ਦੀ ਪਛਾਣ ਤੋਂ ਬਿਨਾਂ ਸ਼ਾਮਲ ਹਨ।",
+  "pageIdentifiedHistory": "ਆਪਣਾ ਦੇਖਣ ਦਾ ਇਤਿਹਾਸ ਦਿਖਾਓ",
+  "pageIdentifiedHistoryDescription": "ਜੋ ਲੋਕ ਇਹ ਪੇਜ ਸੋਧ ਸਕਦੇ ਹਨ, ਉਹ ਦੇਖ ਸਕਦੇ ਹਨ ਕਿ ਤੁਸੀਂ ਇਹ ਪੇਜ ਕਦੋਂ ਦੇਖਿਆ ਸੀ।",
   "views": "ਵਿਊਜ਼",
   "viewsTotal": "(ਕੁੱਲ {{total}})",
   "chart": {
@@ -97,11 +82,11 @@
     "unique_one": "ਵਿਲੱਖਣ ਵਿਊਜ਼ {{count}}",
     "unique_other": "ਵਿਲੱਖਣ ਵਿਊਜ਼ {{count}}"
   },
-  "viewers": "ਵੇਖਣ ਵਾਲੇ",
-  "organizationShowsEveryone": "ਤੁਹਾਡੀ ਸੰਸਥਾ ਦੇਖਣ ਵਾਲੇ ਹਰ ਵਿਅਕਤੀ ਨੂੰ ਦਿਖਾਉਂਦੀ ਹੈ",
+  "viewers": "ਦੇਖਣ ਵਾਲੇ",
+  "organizationShowsEveryone": "ਤੁਹਾਡਾ ਸੰਗਠਨ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਕਿਸ-ਕਿਸ ਨੇ ਦੇਖਿਆ",
   "allow": "ਇਜਾਜ਼ਤ ਦਿਓ",
   "deny": "ਇਜਾਜ਼ਤ ਨਾ ਦਿਓ",
   "editors": "ਸੰਪਾਦਕ",
   "createdBy": "ਬਣਾਉਣ ਵਾਲਾ",
-  "recentEditors": "ਹਾਲ ਹੀ ਦੇ ਸੰਪਾਦਕ"
+  "recentEditors": "ਹਾਲ ਹੀ ਵਿੱਚ ਸੋਧ ਕਰਨ ਵਾਲੇ"
 }

@@ -79,7 +79,7 @@ func mcpInternalPagePart(address string) (string, string) {
 // mcpLinkedBlockID is the block an address's anchor names: the app's
 // (block-ID) or Notion's (the ID, with or without dashes); "" for none.
 func mcpLinkedBlockID(fragment string) string {
-	if own, found := strings.CutPrefix(fragment, "block-"); found && workspaceImportReferenceIDPattern.MatchString(own) {
+	if own := anchoredBlockID(fragment); own != "" {
 		return own
 	}
 	if notionAddressBlockPattern.MatchString(fragment) {

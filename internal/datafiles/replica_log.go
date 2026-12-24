@@ -1,6 +1,8 @@
 package datafiles
 
 import (
+	"context"
+	"database/sql"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -19,6 +21,12 @@ import (
 // documents' database's stop connection (internal/app's replica_log_kept.go),
 // emptied where it does. A file is the replica's while the replica's working
 // state is beside it (ReplicaState).
+//
+// A connection opened before the replica began doesn't keep it, so the first
+// stop after replication was turned on took every service's log away, and the
+// next start sent all of them whole: a connection of its own to each of those
+// files opens before the services close theirs and closes after them
+// (keepReplicaLogs).
 
 // replicaSendsFrom says whether the file a DSN names has the replica's working
 // state beside it.
@@ -37,4 +45,33 @@ func replicaSendsFrom(dsn string) bool {
 	}
 	info, err := os.Stat(filepath.Join(filepath.Dir(path), ReplicaState(filepath.Base(path))))
 	return err == nil && info.IsDir()
+}
+
+// keepReplicaLogs opens a connection that keeps the log to each service's file
+// the replica sends from; the function it answers closes them.
+func keepReplicaLogs(ctx context.Context, dataDir string, services []File) func() {
+	keeping := []*sql.DB{}
+	for _, file := range services {
+		path := filepath.Join(dataDir, file.Name)
+		if _, err := os.Stat(path); err != nil || !replicaSendsFrom(path) {
+			continue
+		}
+		db, err := OpenDatabase(path + "?_pragma=busy_timeout(0)")
+		if err != nil {
+			continue
+		}
+		db.SetMaxOpenConns(1)
+		// It holds the file open from its first read on. One that can't is as
+		// before: the replica sends the whole file at its next start.
+		if err := db.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master`).Scan(new(int)); err != nil {
+			_ = db.Close()
+			continue
+		}
+		keeping = append(keeping, db)
+	}
+	return func() {
+		for _, db := range keeping {
+			_ = db.Close()
+		}
+	}
 }

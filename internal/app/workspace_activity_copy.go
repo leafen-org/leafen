@@ -124,13 +124,10 @@ func recordWorkspaceDatabaseCopyActivities(app core.App, job storedPageDuplicati
 	return nil
 }
 
-// recordWorkspaceCopiedBlock records a block a copy put in a page, an edit
-// of it. A page's copy lists its sub-pages among its edit's changes, never
-// a line of their own (no "〈sub〉 블록을 생성했습니다" for a copy at the top
-// with sub-pages; workspace_activity_copy_changes.go); a copy of blocks into
-// another page — a template's body — keeps its sub-pages' block lines
-// (subPageLines).
-func recordWorkspaceCopiedBlock(app core.App, actor, jobID, pageID, blockID, kind string, at int64, subPageLines bool) error {
+// recordWorkspaceCopiedBlock records a block a copy of blocks put in another
+// page — a template's body — an edit of it; a sub-page's block is a line of
+// its own.
+func recordWorkspaceCopiedBlock(app core.App, actor, jobID, pageID, blockID, kind string, at int64) error {
 	page, err := app.FindRecordById(pagesCollection, pageID)
 	if err != nil {
 		return err
@@ -141,12 +138,11 @@ func recordWorkspaceCopiedBlock(app core.App, actor, jobID, pageID, blockID, kin
 		return nil
 	}
 	metadata := workspaceActivityMetadata{BlockID: blockID, Kind: kind, LocationID: pageID, OperationJobID: jobID}
-	// Blocks copied into a page are the person's edit of it, the copy held
-	// in it (workspace_activity_copy_merge.go).
-	if subPageLines && kind != graphBlockTypeChildPage {
+	if kind != graphBlockTypeChildPage {
+		// Blocks copied into a page are the person's edit of it, the copy held
+		// in it (workspace_activity_copy_merge.go).
 		metadata.OperationJobID, metadata.CopyJobs = "", []string{jobID}
-	}
-	if kind == graphBlockTypeChildPage && subPageLines {
+	} else {
 		metadata.SubjectPageID = blockID
 		child, err := app.FindRecordById(pagesCollection, blockID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -157,6 +153,28 @@ func recordWorkspaceCopiedBlock(app core.App, actor, jobID, pageID, blockID, kin
 		}
 	}
 	return recordWorkspaceActivity(app, page, actor, "copy:"+jobID, "block", blockID, "create", metadata, at)
+}
+
+// recordWorkspacePageCopyBlocks records the blocks a window of a page's copy
+// made, edits of the copy all of them: its sub-pages are among its edit's
+// changes, never a line of their own (no "〈sub〉 블록을 생성했습니다" for a
+// copy at the top with sub-pages; workspace_activity_copy_changes.go). They
+// are written as the one entry they come to: written for each, they were
+// half the copy's work (2026-12-23).
+func recordWorkspacePageCopyBlocks(app core.App, job storedPageDuplicationJob, pageID string, blocks []pageDuplicationSourceBlock, at int64) error {
+	page, err := app.FindRecordById(pagesCollection, pageID)
+	if err != nil {
+		return err
+	}
+	changes := make([]workspaceBlockActivity, 0, len(blocks))
+	for _, block := range blocks {
+		if workspaceActivityDatabaseOwnBlock(page, block.Type) {
+			continue
+		}
+		changes = append(changes, workspaceBlockActivity{BlockID: block.TargetID, Action: "create",
+			Metadata: workspaceActivityMetadata{BlockID: block.TargetID, Kind: block.Type, LocationID: pageID, OperationJobID: job.ID}})
+	}
+	return recordWorkspaceBlockActivities(app, page, job.ActorID, "copy:"+job.ID, changes, at, 0)
 }
 
 func recordWorkspaceMovedBlock(app core.App, job storedBlockMoveJob, blockID, kind string, at int64) error {

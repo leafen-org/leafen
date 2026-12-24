@@ -1,8 +1,8 @@
 package store
 
-// A workspace's automated messages and channel prefixes, as Slack's
-// customize pages keep them: words people say and the answers the workspace
-// gives in its own name; the standard beginnings its channels' names take.
+// A workspace's automated messages and channel prefixes: words people say and
+// the answers the workspace gives in its own name; the standard beginnings its
+// channels' names take.
 
 import (
 	"context"

@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Close icon picker",
     "label": "Select icon"
   },
   "tabs": {
@@ -20,7 +19,6 @@
     "gridLabel": "Emoji",
     "noResults": "No icons match “{{query}}”. Try a different word or clear the filter.",
     "noMatches": "No results",
-    "clearFilter": "Clear Input",
     "skinTone": "Select skin tone",
     "tones": {
       "0": "Default",
@@ -59,7 +57,7 @@
     "gridLabel": "Icons",
     "colors": {
       "gray": "Default",
-      "lightgray": "Light Gray",
+      "lightgray": "Light gray",
       "brown": "Brown",
       "yellow": "Yellow",
       "orange": "Orange",
@@ -104,7 +102,7 @@
       "hint": "Everyone in the workspace can use the emoji you add",
       "upload": "Upload an image",
       "name": "Emoji name",
-      "namePlaceholder": "have-fun-with-it",
+      "namePlaceholder": "happy-little-leaf",
       "cancel": "Cancel",
       "save": "Save",
       "preview": "Preview",

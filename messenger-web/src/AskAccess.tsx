@@ -1,10 +1,10 @@
-// Asking a canvas's or a list's owner for more of it, as Slack's
-// (files.access.request), who hears of it from Slackbot with a button to
-// grant it. One the reader can't open — gone, or never given them — offers
-// to ask for access: asked, it says so; one gone for good says it can't be
-// found; one the reader was given since is opened again. One they may only
-// view says so at its top, "View only", which offers to ask for edit access
-// and, a canvas, for comment only access; asking again reminds its owner.
+// Asking a canvas's or a list's owner for more of it (files.access.request), who
+// hears of it from the messenger's bot with a button to grant it. One the
+// reader can't open — gone, or never given them — offers to ask for access:
+// asked, it says so; one gone for good says it can't be found; one the reader
+// was given since is opened again. One they may only view says so at its top,
+// "View only", which offers to ask for edit access and, a canvas, for comment
+// only access; asking again reminds its owner.
 import { useState } from "react";
 
 import { callMethod } from "./api";
@@ -30,6 +30,8 @@ export function ViewOnly({ t, file, levels }: { t: Words; file: string; levels: 
       </button>
       {open && (
         <Under label={t("canvasReadOnly")} onClose={() => setOpen(false)}>
+          {/* What one may do, over the asks. */}
+          <p className="m-menu-note">{t("viewOnlyNote")}</p>
           {levels.map((level) => (
             <button key={level} type="button" role="menuitem" onClick={() => ask(level)}>{t(level === "write" ? "accessAskEdit" : "accessAskComment")}</button>
           ))}

@@ -1,14 +1,18 @@
 import type { TFunction } from "i18next";
 import { formatFileSize } from "@/components/database/files";
+import { plainDigitsText } from "@/components/database/numberFormat";
 
 // What an app's run came to, in the words of whoever reads it: the jobs
 // window's runs, and the webhooks' rows in both kinds of app's windows.
 
 // What Leafen itself records of a failed run reads in the person's language;
 // anything else is the app's or the runtime's own words, kept as they came.
+/** Milliseconds as seconds to one decimal, at the mark the screen's numbers take ("12.3", "12,3"). */
+export const secondsText = (ms: number) => plainDigitsText((ms / 1000).toFixed(1));
+
 /** How long a run took, in the seconds people read past the first one. */
 export function runDuration(ms: number, t: TFunction) {
-  return ms < 1000 ? t("apps.jobs.duration", { ms }) : t("apps.jobs.durationSeconds", { seconds: (ms / 1000).toFixed(1) });
+  return ms < 1000 ? t("apps.jobs.duration", { ms }) : t("apps.jobs.durationSeconds", { seconds: secondsText(ms) });
 }
 
 // A failed run's record keeps a code (appRunFailure on the server); a

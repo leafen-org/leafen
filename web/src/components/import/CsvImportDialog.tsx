@@ -56,6 +56,7 @@ import { CsvImportSourceStep, type CsvImportMethod } from "./CsvImportSourceStep
 import { useImportTeamspaces } from "./useImportTeamspaces";
 import styles from "./CsvImportDialog.module.css";
 import outcomeStyles from "./ImportOutcome.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 /** The rows the preview shows; the import takes them all. */
 const PREVIEW_ROWS = 50;
@@ -415,7 +416,7 @@ export function CsvImportDialog({
                   count: unread.reduce((cells, column) => cells + column.cells, 0),
                   columns: unread.map((column) => t("importDialog:csvWindow.unreadColumn", {
                     count: column.lines.length, column: column.column,
-                    lines: `${column.lines.join(", ")}${column.cells > column.lines.length ? ", …" : ""}`,
+                    lines: `${listed(column.lines)}${column.cells > column.lines.length ? ", …" : ""}`,
                   })).join("; "),
                 })}
               </p>

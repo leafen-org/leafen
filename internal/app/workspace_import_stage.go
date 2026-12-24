@@ -258,7 +258,7 @@ func loadWorkspaceImportStagedChunk(appDir string, source storedWorkspaceImportS
 	}
 	chunk := workspaceImportStagedChunk{}
 	if err := json.Unmarshal(line[:len(line)-1], &chunk); err != nil || chunk.SchemaVersion != source.SchemaVersion ||
-		chunk.Index != expectedIndex || (len(chunk.Items) < 1 && !(chunk.Last && source.ChunkCount == 1)) ||
+		chunk.Index != expectedIndex || (len(chunk.Items) < 1 && !chunk.Last) ||
 		len(chunk.Items) > workspaceImportStagedRecordsPerChunk {
 		return workspaceImportStagedChunk{}, 0, workspaceImportStateError()
 	}

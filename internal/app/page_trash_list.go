@@ -22,8 +22,8 @@ import (
 //
 //   - a page in the trash, and each page under one there that the reader
 //     reads, which went with it (listed beside the page it went with), less a
-//     full-page database's page
-//     left as a signpost;
+//     full-page database's page left as a signpost and a page holding
+//     nothing (page_trash_holds_nothing.go);
 //   - a database page in the trash, a page of a data source in the trash
 //     among them; one the page list holds too (a wiki's page) once, as the
 //     database page;
@@ -37,10 +37,10 @@ import (
 // read the list reads it as the window: a reader of the workspace, each
 // line one they may see (a database one whose page they may edit).
 //
-// Notion's MCP has no such read (its tool pages, 2026-11-26: delete and
-// restore only); its public API finds what is in the trash with its search
-// (filter in_trash, notion_search_api.go), the trash's own items alone. This
-// one lists the window's lines, beside the trash's other routes (trash/empty,
+// The Notion-compatible tools have no such read (delete and restore only); the
+// compatible API finds what is in the trash with its search (filter in_trash,
+// notion_search_api.go), the trash's own items alone. This one lists the
+// window's lines, beside the trash's other routes (trash/empty,
 // trash/legal-holds), in their words.
 
 func registerPageTrashListRoutes(event *core.ServeEvent) {
@@ -200,7 +200,8 @@ func trashListPages(app core.App, stored []storedBootstrapPage) ([]pageResponse,
 	for _, row := range stored {
 		page := pageResponse{ID: row.ID, WorkspaceID: row.WorkspaceID, Title: row.Title, ParentID: row.ParentID,
 			InTrash: row.InTrash, TrashedAt: optionalPageTrashTimestamp(row.TrashedAt), MovedDatabase: row.MovedDatabase,
-			CreatedBy: row.CreatedBy, LastEditedBy: row.LastEditedBy, UpdatedAt: row.UpdatedAt}
+			HoldsNothing: trashedPageHoldsNothing(app, row.ID, row.HoldsNothing),
+			CreatedBy:    row.CreatedBy, LastEditedBy: row.LastEditedBy, UpdatedAt: row.UpdatedAt}
 		if metadata, exists := wikiMetadata[row.ID]; exists {
 			page = applyWikiMetadataToPageResponse(page, metadata)
 		}
@@ -321,7 +322,7 @@ func trashLinesOf(workspaceID string, pages []pageResponse, rows []databaseRowTr
 	}
 	entries := []trashLineEntry{}
 	for _, page := range pages {
-		if page.WorkspaceID != workspaceID || page.MovedDatabase || listedAsRow[page.ID] {
+		if page.WorkspaceID != workspaceID || page.MovedDatabase || page.HoldsNothing || listedAsRow[page.ID] {
 			continue
 		}
 		root, trashed := trashRoot(page.ID)

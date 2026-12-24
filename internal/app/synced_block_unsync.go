@@ -71,7 +71,7 @@ func (p *pocketBaseYgoPersistence) unsyncSyncedCopy(
 	if err != nil {
 		return nil, 0, refusedUnlessStorage(graphNotFoundError(), err)
 	}
-	input, roots, err := planSyncedBlockUnsync(app, actorID, authorization, blockID)
+	input, roots, err := planSyncedBlockUnsync(ctx, app, actorID, authorization, blockID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -85,7 +85,7 @@ func (p *pocketBaseYgoPersistence) unsyncSyncedCopy(
 // planSyncedBlockUnsync reads the copy and its original and writes the
 // original's content after the copy, then removes the copy.
 func planSyncedBlockUnsync(
-	app core.App, principalID string, authorization pageAuthorization, blockID string,
+	ctx context.Context, app core.App, principalID string, authorization pageAuthorization, blockID string,
 ) (graphMutationInput, []string, error) {
 	page := authorization.Page
 	copyBlock := storedSyncedBlockSource{}
@@ -161,6 +161,8 @@ func planSyncedBlockUnsync(
 	if original == 0 && root != "" {
 		return graphMutationInput{}, nil, errSyncedBlockUnsyncUnavailable
 	}
+	// With what was typed in it last, which its page's open room still holds.
+	storeRoomTypingBeforeWrite(ctx, app, sourcePageID)
 	document, _, err := loadYgoDoc(app, sourcePageID)
 	if err != nil {
 		return graphMutationInput{}, nil, err

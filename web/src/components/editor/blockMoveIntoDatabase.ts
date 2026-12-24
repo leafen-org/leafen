@@ -187,7 +187,7 @@ export async function moveBlocksIntoDatabase(
   // move, no change of this page's own nor a step of its history (graphChangesCarried.ts): sent first, a line left
   // a sub-page here when the tab was closed before its page went in (2026-11-30, NAS-class server, three of three).
   const linesMadePages = () => turned.length ? carryGraphChanges(sourcePageId, () => {
-    adapter.changeType(turned, "child_page");
+    adapter.changeType(turned, "child_page", { ownTurn: true });
     // Listed here as the change made them, they are hidden at once (hidePassing).
     context.showPagesAhead?.();
     asTurned = blocksDrawn(adapter.graph, turned);

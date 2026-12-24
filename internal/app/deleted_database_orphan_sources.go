@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -23,7 +24,31 @@ import (
 // keepOrphanDataSourcesInTrash records each source left so as a deleted
 // database.
 func keepOrphanDataSourcesInTrash(app core.App) error {
-	_, err := app.DB().NewQuery(`
+	return keepOrphanDataSourcesInTrashAmong(app, "", nil)
+}
+
+// keepOrphanDataSourcesOfPagesInTrash does so for those some pages hold.
+func keepOrphanDataSourcesOfPagesInTrash(app core.App, pageIDs []string) error {
+	if len(pageIDs) == 0 {
+		return nil
+	}
+	return keepOrphanDataSourcesInTrashAmong(app, "", pageIDs)
+}
+
+// keepOrphanDataSourcesInTrashOf does so for one workspace's, or for every
+// one's when it is "": for a workspace an archive is being put in, whose
+// pages are let out in the same change. A database an old import left without
+// a block is the block backfill's to show there (database_block_backfill.go).
+func keepOrphanDataSourcesInTrashOf(app core.App, workspaceID string) error {
+	return keepOrphanDataSourcesInTrashAmong(app, workspaceID, nil)
+}
+
+func keepOrphanDataSourcesInTrashAmong(app core.App, workspaceID string, pageIDs []string) error {
+	pages, err := json.Marshal(append([]string{}, pageIDs...))
+	if err != nil {
+		return err
+	}
+	_, err = app.DB().NewQuery(`
 		INSERT INTO {{leafen_deleted_databases}}
 			([[block_id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_ids]],[[block_content]],[[title]],
 			 [[deleted_at]],[[expires_at]])
@@ -38,7 +63,8 @@ func keepOrphanDataSourcesInTrash(app core.App) error {
 		FROM {{leafen_data_sources}} [[source]]
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[source]].[[page_id]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[source]].[[workspace_id]]
-		WHERE [[page]].[[notion_import_staging]] = 0
+		WHERE ({:workspace} = '' AND [[page]].[[notion_import_staging]] = 0 OR [[source]].[[workspace_id]] = {:workspace})
+			AND ({:pages} = '[]' OR [[source]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages})))
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_container_sources}} [[member]]
 				WHERE [[member]].[[data_source_id]] = [[source]].[[id]] AND [[member]].[[source_container_id]] = '')
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_deleted_databases}} [[deleted]], json_each([[deleted]].[[data_source_ids]]) [[listed]]
@@ -47,7 +73,11 @@ func keepOrphanDataSourcesInTrash(app core.App) error {
 			AND EXISTS (SELECT 1 FROM {{leafen_database_views}} [[view]]
 				WHERE [[view]].[[data_source_id]] = [[source]].[[id]] AND [[view]].[[page_id]] = [[source]].[[page_id]]
 					AND [[view]].[[container_id]] = '')
-	`).Bind(dbx.Params{"now": time.Now().UTC().UnixMilli()}).Execute()
+			AND ({:workspace} = '' OR NOT EXISTS (SELECT 1 FROM {{leafen_database_views}} [[marked]]
+				WHERE [[marked]].[[data_source_id]] = [[source]].[[id]] AND [[marked]].[[page_id]] = [[source]].[[page_id]]
+					AND [[marked]].[[position]] = {:mark}))
+	`).Bind(dbx.Params{"now": time.Now().UTC().UnixMilli(), "workspace": workspaceID, "pages": string(pages),
+		"mark": databaseBlockBackfillViewMark}).Execute()
 	return err
 }
 

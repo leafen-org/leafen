@@ -6,10 +6,10 @@ import (
 	"errors"
 )
 
-// stepWelcomeAnswersGone takes away what new workspaces' makers answered
-// Slack's two welcome questions — how well they knew the messenger and what
-// they meant to use it for —, which the messenger once asked and kept but
-// never read, and no longer asks: no other preference is touched.
+// stepWelcomeAnswersGone takes away what new workspaces' makers answered the
+// two welcome questions — how well they knew the messenger and what they meant
+// to use it for —, which the messenger once asked and kept but never read, and
+// no longer asks: no other preference is touched.
 const stepWelcomeAnswersGone = `
 DELETE FROM user_prefs WHERE key IN ('welcome_experience', 'welcome_uses');
 `

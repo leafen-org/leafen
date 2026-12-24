@@ -16,8 +16,8 @@
     "favorites": "Favorite",
     "results": "Rezultate"
   },
-  "searchingDetail": "Se caută...",
-  "searchingPageContent": "Se caută în conținutul paginii...",
+  "searchingDetail": "Se caută…",
+  "searchingPageContent": "Se caută în conținutul paginilor…",
   "indexBacklog": "Unele modificări recente sunt încă în curs de indexare și este posibil să nu apară încă.",
   "noPagesFound": "Nicio pagină găsită",
   "contentState": {
@@ -34,7 +34,7 @@
     "teamspace": "Spațiu de echipă",
     "in": "În",
     "date": "Dată",
-    "sort": "Sortează",
+    "sort": "Sortare",
     "count": "{{label}} · {{count}}",
     "me": "Eu",
     "searchPeople": "Caută persoane",
@@ -49,7 +49,7 @@
     "noPages": "Niciun rezultat",
     "unchoose": "Elimină {{name}}",
     "sheet": "Filtre",
-    "sortBy": "Sortează după"
+    "sortBy": "Sortare după"
   },
   "date": {
     "today": "Astăzi",
@@ -58,13 +58,13 @@
     "reset": "Resetează",
     "fields": {
       "created": "Data creării",
-      "edited": "Ultima editare"
+      "edited": "Ultima modificare"
     }
   },
   "sort": {
     "best": "Cele mai bune potriviri",
-    "edited_desc": "Ultima editare: cele mai noi primele",
-    "edited_asc": "Ultima editare: cele mai vechi primele",
+    "edited_desc": "Ultima modificare: cele mai noi primele",
+    "edited_asc": "Ultima modificare: cele mai vechi primele",
     "created_desc": "Data creării: cele mai noi primele",
     "created_asc": "Data creării: cele mai vechi primele"
   },
@@ -82,7 +82,7 @@
     "days": "acum {{days}} z"
   },
   "highlights": {
-    "label": "Elemente principale",
+    "label": "Evidențieri",
     "show": "Afișează panoul de evidențiere",
     "hide": "Ascunde panoul de evidențiere",
     "copyLink": "Copiază linkul",
@@ -91,9 +91,9 @@
   },
   "footer": {
     "openInNewTab": "Deschide într-o filă nouă",
-    "commandSearch": "Căutare comenzi",
-    "commandSearchEdit": "Clic pentru a edita scurtătura",
-    "commandSearchTipHeader": "Caută oriunde",
+    "commandSearch": "Căutare rapidă",
+    "commandSearchEdit": "Fă clic pentru a edita scurtătura",
+    "commandSearchTipHeader": "Caută de oriunde",
     "commandSearchTip": "Caută oricând, chiar și cu Leafen minimizat: apasă {{shortcut}} sau fă clic pe <icon></icon> din bara de meniu."
   },
   "settings": {
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "Niciun rezultat",
-    "inTrash": "S-ar putea ca ceea ce cauți să fie în paginile șterse.",
+    "inTrash": "S-ar putea ca ceea ce cauți să fie în paginile șterse",
     "searchTrash": "Caută în paginile șterse"
   },
   "visits": {
@@ -118,7 +118,7 @@
     "pdf": "PDF",
     "file": "Fișier",
     "audio": "Audio",
-    "video": "Video",
+    "video": "Videoclip",
     "bookmark": "Marcaj",
     "embed": "Încorporare",
     "table": "Tabel",

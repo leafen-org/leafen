@@ -1,23 +1,23 @@
 {
   "toolbar": {
-    "ariaLabel": "การจัดรูปแบบข้อความ"
+    "ariaLabel": "จัดรูปแบบข้อความ"
   },
   "turnInto": {
     "label": "เปลี่ยนเป็น",
-    "currentText": "ข้อความธรรมดา",
-    "multipleTypes": "หลายประเภท",
+    "currentText": "ข้อความปกติ",
+    "multipleTypes": "ประเภทผสม",
     "options": {
       "text": "ข้อความ",
-      "heading1": "ส่วนหัว 1",
-      "heading2": "ส่วนหัว 2",
-      "heading3": "ส่วนหัว 3",
-      "heading4": "ส่วนหัว 4",
-      "toDoList": "ลิสต์สิ่งที่ต้องทำ",
-      "bulletedList": "ลิสต์ย่อย",
-      "numberedList": "ลิสต์ที่มีหมายเลขกำกับ",
-      "toggleList": "เปิด/ปิดลิสต์",
-      "quote": "คำพูด",
-      "callout": "ข้อความไฮไลต์",
+      "heading1": "หัวเรื่อง 1",
+      "heading2": "หัวเรื่อง 2",
+      "heading3": "หัวเรื่อง 3",
+      "heading4": "หัวเรื่อง 4",
+      "toDoList": "รายการสิ่งที่ต้องทำ",
+      "bulletedList": "รายการหัวข้อย่อย",
+      "numberedList": "รายการลำดับเลข",
+      "toggleList": "รายการพับ",
+      "quote": "ข้อความอ้างอิง",
+      "callout": "กล่องเน้นข้อความ",
       "code": "โค้ด"
     }
   },
@@ -25,27 +25,27 @@
     "bold": "ตัวหนา",
     "italic": "ตัวเอียง",
     "underline": "ขีดเส้นใต้",
-    "strikethrough": "ขีดทับ",
-    "code": "รหัส",
-    "link": "ลิงค์",
+    "strikethrough": "ขีดฆ่า",
+    "code": "โค้ด",
+    "link": "ลิงก์",
     "equation": "สมการ"
   },
   "tips": {
     "color": "สีข้อความ",
     "bold": "ตัวหนา",
-    "italic": "ปรับให้เป็นตัวเอียง",
+    "italic": "ทำเป็นตัวเอียง",
     "underline": "ขีดเส้นใต้",
-    "link": "เพิ่มลิงค์",
-    "strikethrough": "ขีดทับ",
-    "code": "ทำเครื่องหมายว่าเป็นรหัส",
-    "equation": "ทำเครื่องหมายเป็นสมการ",
-    "reaction": "ตอบสนองต่อข้อความที่เลือก",
-    "suggest": "แนะนำการแก้ไข"
+    "link": "เพิ่มลิงก์",
+    "strikethrough": "ขีดฆ่า",
+    "code": "ทำเป็นโค้ด",
+    "equation": "ทำเป็นสมการ",
+    "reaction": "เพิ่มรีแอ็กชันให้ข้อความที่เลือก",
+    "suggest": "เสนอแนะการแก้ไข"
   },
   "comment": {
-    "label": "ความคิดเห็น"
+    "label": "แสดงความคิดเห็น"
   },
-  "reaction": "เพิ่มรีแอ็คชัน",
+  "reaction": "เพิ่มรีแอ็กชัน",
   "colorButton": {
     "ariaLabel": "สีข้อความ: {{color}}"
   },
@@ -54,15 +54,15 @@
     "text": {
       "heading": "สีข้อความ",
       "default": "ค่าเริ่มต้น",
-      "gray": "เทา",
+      "gray": "สีเทา",
       "brown": "น้ำตาล",
-      "orange": "ส้ม",
+      "orange": "สีส้ม",
       "yellow": "เหลือง",
-      "green": "เขียว",
+      "green": "สีเขียว",
       "blue": "น้ำเงิน",
-      "purple": "ม่วง",
+      "purple": "สีม่วง",
       "pink": "ชมพู",
-      "red": "แดง"
+      "red": "สีแดง"
     },
     "background": {
       "heading": "สีพื้นหลัง",
@@ -80,24 +80,24 @@
     "recent": "ล่าสุด"
   },
   "linkEditor": {
-    "ariaLabel": "แก้ไขลิงค์",
-    "placeholder": "วางลิงค์หรือค้นหาหน้า",
-    "urlAriaLabel": "ลิงค์ URL",
-    "open": "เปิดลิงค์",
-    "copy": "คัดลอกลิงค์",
+    "ariaLabel": "แก้ไขลิงก์",
+    "placeholder": "วางลิงก์หรือค้นหาหน้า",
+    "urlAriaLabel": "URL ของลิงก์",
+    "open": "เปิดลิงก์",
+    "copy": "คัดลอกลิงก์",
     "copied": "คัดลอกแล้ว",
-    "copiedLink": "คัดลอกลิงก์ไปยังคลิปบอร์ดแล้ว",
-    "remove": "ลบออก",
+    "copiedLink": "คัดลอกลิงก์แล้ว",
+    "remove": "นำออก",
     "recentPages": "หน้าล่าสุด",
-    "fullAddress": "พิมพ์ URL ที่ครบถ้วนเพื่อเชื่อมโยง",
+    "fullAddress": "พิมพ์ URL แบบเต็มเพื่อสร้างลิงก์",
     "edit": "แก้ไข",
     "pageOrUrl": "หน้าหรือ URL",
-    "editPlaceholder": "แก้ไขลิงค์หรือค้นหาหน้า",
-    "title": "ชื่อลิงค์",
-    "removeLink": "ลบลิงค์ออก",
-    "webPageLink": "ลิงค์ไปยังหน้าเว็บ"
+    "editPlaceholder": "แก้ไขลิงก์หรือค้นหาหน้า",
+    "title": "ชื่อลิงก์",
+    "removeLink": "ลบลิงก์ออก",
+    "webPageLink": "ลิงก์ไปยังหน้าเว็บ"
   },
-  "clearFormatting": "ล้างการจัดรูปแบบ",
+  "clearFormatting": "ล้างรูปแบบ",
   "more": "เพิ่มเติม",
-  "suggestEdits": "แนะนำการแก้ไข"
+  "suggestEdits": "เสนอแนะการแก้ไข"
 }

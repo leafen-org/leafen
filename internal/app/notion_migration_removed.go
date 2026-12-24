@@ -13,6 +13,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // What the source deleted, when the same plan runs again (what changed in
@@ -382,7 +384,7 @@ func (item notionMigrationNotGiven) mention(language string) string {
 	if item.Database == "" {
 		return name
 	}
-	return fmt.Sprintf(words, name, fmt.Sprintf(`<mention-page url="%s"/>`, item.Database))
+	return countwords.Sprintf(words, name, fmt.Sprintf(`<mention-page url="%s"/>`, item.Database))
 }
 
 // notionMigrationNotGivenGroupText says many of them at once: the pages and
@@ -404,7 +406,7 @@ func notionMigrationNotGivenGroups(language string, notGiven []notionMigrationNo
 		grouping.add(map[bool]string{true: "templates", false: "pages"}[item.Template], item.mention(language), 1)
 	}
 	return grouping.list([]string{"pages", "templates"}, func(group *notionMigrationReportGroup) {
-		group.Say = fmt.Sprintf(text[group.Key], group.Count)
+		group.Say = countwords.Sprintf(text[group.Key], group.Count)
 		if group.Total == 1 {
 			group.One = group.Items[0]
 		}

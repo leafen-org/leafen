@@ -13,15 +13,19 @@ import { forgetSharedAppSessions, forgetSharedAppSessionsDrawnFrom, openAppSessi
 import { appFrameTheme, bridgeAppFrame, type AppFrameAnswer, appBridgeRefusal } from "./appFrameBridge";
 import { useAppFrameReveal } from "./useAppFrameReveal";
 import { AppFrameBox, AppWaitingLine } from "./AppFrameBox";
-import { AppFrameStopped } from "./AppFrameStopped";
+import { AppFrameStopped, type AppFrameStop } from "./AppFrameStopped";
 import { AppUnavailableNotice, useAppAvailability } from "./AppUnavailable";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { onFrameLetGo } from "../../../../shared-web/src/framesOfOthers";
+import { pressesWaitPast } from "../../../../shared-web/src/pressGuard";
 import styles from "./AppPlaceFrame.module.css";
 import { randomUUID } from "@/lib/browserCrypto";
 import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { withAppInstalledAgain } from "./useUsableApps";
 import { appScreenContext } from "@/lib/leafenAppWords";
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
+import { useAppFilesKept } from "./useAppFilesKept";
+import { useAppLocation, withoutLocation } from "./useAppLocation";
 import { useAppNewer } from "./useAppNewer";
 import { AppNewerLine } from "./AppNewerLine";
 
@@ -60,11 +64,12 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   const { t, i18n } = useTranslation("common");
   const pages = useProductPages();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
-  const [flooded, setFlooded] = useState(false);
+  const [stop, setStop] = useState<AppFrameStop | null>(null);
   const [generation, setGeneration] = useState(0);
   // Each opening of the app's session, again after "다시 시도".
   const [opening, setOpening] = useState(0), [tries] = useState(triesInRow);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => onFrameLetGo(() => frameRef.current, () => setStop("tookKeys")), []);
   const nonceRef = useRef("");
   const tokenRef = useRef<AppToken>({ token: "", expiresAt: 0 });
   const loadsRef = useRef(0);
@@ -161,6 +166,8 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   };
   const newerLine = newer && place !== "propertyCell" ? <AppNewerLine language={i18n.language} onRefresh={refresh} /> : null;
   const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad } = useAppFrameReveal(nonceRef.current);
+  const kept = useAppFilesKept(app, frameRef, generation);
+  useAppLocation(session, app, frameRef, generation);
   const shownRef = useRef(onShown);
   shownRef.current = onShown;
   useEffect(() => { if (app && !waiting && frameRef.current) shownRef.current?.(frameRef.current); }, [app, generation, waiting]);
@@ -182,7 +189,10 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
           return null;
         }
       } : undefined,
-      navigate: (next) => pushRoute(`/apps/${app.slug}${next ? `/${next}` : ""}`),
+      navigate: (next) => {
+        pressesWaitPast(frameRef.current);
+        pushRoute(`/apps/${app.slug}${next ? `/${next}` : ""}`);
+      },
       notice: (message) => pages?.onStatus?.(message, "default"),
       frame: () => frameRef.current,
       extra: (method, params) => {
@@ -192,7 +202,7 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
       },
     });
     return bridgeAppFrame({
-      frame: frameRef, nonce: nonceRef.current, port, answer, onReady: onChannelReady, onHello: onChannelOpened, onFlood: () => setFlooded(true),
+      frame: frameRef, nonce: nonceRef.current, port, answer, onReady: onChannelReady, onHello: onChannelOpened, onFlood: () => setStop("flooded"),
       onGone: (code) => {
         // An administrator removed the install the frame opened with and
         // installed the app again, in another window or through the API: the
@@ -245,19 +255,19 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
       </div>
     );
   }
-  if (flooded) {
+  if (stop) {
     return (
       <div className={styles.stoppedBox} style={style}>
-        <AppFrameStopped onReopen={() => {
+        <AppFrameStopped why={stop} onReopen={() => {
           nonceRef.current = randomUUID();
           loadsRef.current = 0;
-          setFlooded(false);
+          setStop(null);
           setGeneration((value) => value + 1);
         }} />
       </div>
     );
   }
-  const allow = phase.app.device.join("; ");
+  const allow = withoutLocation(phase.app.device).join("; ");
   // A place the frame fills says the app is opening until it shows; a cell or a block keeps its quiet box.
   const fills = place === "fileOpener" || place === "sidePanel" || place === "importSource";
   const frame = (
@@ -267,6 +277,9 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
       className={styles.frame}
       style={fills ? frameStyle : { ...style, ...frameStyle }}
       title={title}
+      // Beside what is written, its code moves no focus unasked, from its opening on (internal/appframe/focus.go); and
+      // what the browser kept of it is waited for (useAppFilesKept).
+      name={[kept, place === "block" || place === "sidePanel" || place === "propertyCell" ? "leafen-beside" : ""].filter(Boolean).join(" ") || undefined}
       src={`${serverPath(phase.app.frameUrl)}#leafen=${nonceRef.current}`}
       sandbox="allow-scripts allow-forms"
       allow={allow || undefined}
@@ -278,6 +291,8 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
         if (loadsRef.current > 1) { port.current?.close(); port.current = null; }
       }}
       data-app-place-frame={place}
+      // Opened to work in, not to stand beside what is written (shared-web typingKept.ts).
+      data-work-frame={fills && place !== "sidePanel" || place === "propertyEditor" ? "" : undefined}
     />
   );
   // The line stands before the frame, which stays as it is when the line comes.

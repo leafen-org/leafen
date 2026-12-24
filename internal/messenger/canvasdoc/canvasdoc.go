@@ -94,30 +94,10 @@ type Canvas struct {
 	Blocks []Node
 }
 
-// Files are the IDs of the files a canvas's blocks show: its pictures, its
-// cards and its cover.
-func Files(canvas Canvas) []string {
-	found := []string{}
-	if canvas.Cover != "" {
-		found = append(found, canvas.Cover)
-	}
-	var gather func(blocks []Node)
-	gather = func(blocks []Node) {
-		for _, block := range blocks {
-			if id := block.Attr("file"); id != "" {
-				found = append(found, id)
-			}
-			gather(block.Content)
-		}
-	}
-	gather(canvas.Blocks)
-	return found
-}
-
 // sectionBlocks are the blocks that are sections — that have an ID of their
 // own, by which the Web API changes them and a link leads to them.
 var sectionBlocks = map[string]bool{Paragraph: true, Heading: true, BulletList: true, OrderedList: true, TaskList: true, ListItem: true, TaskItem: true,
-	Quote: true, Callout: true, Code: true, Rule: true, Table: true, Columns: true, Image: true, File: true, UserCard: true, Message: true, Bookmark: true}
+	Quote: true, Callout: true, Code: true, Rule: true, Table: true, Columns: true, Image: true, File: true, UserCard: true, Message: true, Bookmark: true, Placeholder: true}
 
 // Sections are the IDs of a canvas's sections, those within others too.
 func Sections(blocks []Node) map[string]bool {
@@ -176,6 +156,7 @@ func titleNode(canvas Canvas) Node {
 
 // element makes a node the shared document's element, not yet in it.
 func element(txn *crdt.Transaction, node Node) *crdt.YXmlElement {
+	node = asKept(node)
 	made := crdt.NewYXmlElement(node.Type)
 	for name, value := range node.Attrs {
 		if value != nil && name != "id" {
@@ -271,7 +252,7 @@ func read(block *crdt.YXmlElement) Node {
 			}
 		}
 	}
-	return node
+	return asCode(node)
 }
 
 // Fresh are blocks with no IDs of their own yet, for a copy of them.
@@ -295,6 +276,7 @@ func Fresh(blocks []Node) []Node {
 func JSON(blocks []Node) []map[string]any {
 	list := []map[string]any{}
 	for _, block := range blocks {
+		block = asKept(block)
 		one := map[string]any{"type": block.Type}
 		if block.Type == Text {
 			one["text"] = block.Text

@@ -7,7 +7,7 @@
   "readers": "Bu günlüğü kimler görebilir",
   "readersFullAccess": "Tam erişimi olan herkes",
   "readersCompliance": "Yalnızca uyum yöneticileri",
-  "readersFrom": "{{name}} için yalnızca uyum yöneticileri olarak ayarlandı",
+  "readersFrom": "{{name}} düzeyinde yalnızca uyum yöneticilerine açık olarak ayarlandı",
   "empty": "Henüz bir kayıt yok",
   "more": "Daha fazla yükle",
   "notAllowed": "Okuma günlüğünü yalnızca tam erişimi olan kişiler görebilir.",

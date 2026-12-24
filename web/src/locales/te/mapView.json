@@ -1,10 +1,10 @@
 {
-  "addPin": "పిన్ జోడింపు మోడ్ను ప్రారంభించండి",
-  "cancelAddPin": "పిన్ జోడింపు మోడ్ను రద్దు చేయండి",
+  "addPin": "పిన్ జోడింపు మోడ్‌ను ఆన్ చేయండి",
+  "cancelAddPin": "పిన్ జోడింపు మోడ్‌ను రద్దు చేయండి",
   "roleDescription": "మ్యాప్",
   "zoomIn": "జూమ్ ఇన్",
   "zoomOut": "జూమ్ అవుట్",
-  "pinLimit_one": "{{count}} స్థలంలో మొదటి {{shown}} చూపబడుతోంది",
-  "pinLimit_other": "{{count}} స్థలాలలో మొదటి {{shown}} చూపబడుతున్నాయి",
-  "naturalEarth": "న్యాచురల్ ఎర్త్"
+  "pinLimit_one": "{{count}} ప్రదేశాలలో మొదటి {{shown}} చూపబడుతోంది",
+  "pinLimit_other": "{{count}} ప్రదేశాలలో మొదటి {{shown}} చూపబడుతున్నాయి",
+  "naturalEarth": "Natural Earth"
 }

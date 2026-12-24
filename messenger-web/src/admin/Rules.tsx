@@ -1,9 +1,10 @@
-// Slack's settings and permissions: its tabs `설정` (SettingsTab), `권한` —
-// who may do what, how long one's message may be changed, whether a file's
-// link may be made for anyone — and `첨부 파일`, with the access logs on the
-// right. Each line opens on `열기` and keeps a change on `저장`; what would
-// delete something asks first.
+// The settings and permissions: the tabs `설정` (SettingsTab), `권한` — who may
+// do what, how long one's message may be changed, whether a file's link may be
+// made for anyone — and `첨부 파일`, with the access logs on the right. Each
+// line opens on `열기` and keeps a change on `저장`; what would delete
+// something asks first.
 import { useEffect, useState } from "react";
+import { aheadArrow } from "@leafen/shared-web/readingSides";
 
 import { callMethod } from "./adminCalls";
 import { Confirm } from "../Confirm";
@@ -37,7 +38,6 @@ export default function RulesPage(props: AdminShared) {
   }, [props.place]);
   const answered = (answer: { ok: boolean; error?: string }) => {
     setWhy(answer.ok ? "" : answer.error ?? "");
-    if (answer.ok) props.say(t("adminSaved"));
     return answer.ok;
   };
   const save = async (change: Partial<Rules>) => {
@@ -73,7 +73,7 @@ export default function RulesPage(props: AdminShared) {
   return (
     <>
       <AdminHead title={t("adminRules")} help={t("adminRulesHelp", { workspace: props.workspace })}>
-        <button type="button" className="m-plain" onClick={() => props.onPart("export")}>{t("setImportExport")} →</button>
+        <button type="button" className="m-plain" onClick={() => props.onPart("export")}>{t("setImportExport")} {aheadArrow()}</button>
       </AdminHead>
       <div className="m-setting-tabs" role="tablist">
         {tabs.map(([id, word]) => (

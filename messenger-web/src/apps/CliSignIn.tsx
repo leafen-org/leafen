@@ -1,6 +1,7 @@
 // The window "/slackauthticket <ticket>" opens, drawn as an app's window
 // (kit/Windows.tsx): what the Slack CLI may do once let in, each a line of
-// its own; Confirm lets it work as the person in this workspace, and the
+// its own; Confirm lets it work as the person in this workspace, or, where
+// they are in more of the organization's (org, its name), in all of those, and the
 // window turns to the challenge code to give the CLI, which trades it and
 // the ticket for its token. Its words are in English whatever the screen's
 // language, as the CLI's own are.
@@ -17,7 +18,7 @@ import type { Word, Words } from "../words";
 const CAN: Word[] = ["cliCanSeeApps", "cliCanDeploy", "cliCanSeeConfig", "cliCanConfigure", "cliCanReadData", "cliCanWriteData", "cliCanMakeTriggers",
   "cliCanSeeTriggers", "cliCanSeePeople"];
 
-export function CliSignIn({ t, ticket, onClose }: { t: Words; ticket: string; onClose: () => void }) {
+export function CliSignIn({ t, ticket, org, onClose }: { t: Words; ticket: string; org: string; onClose: () => void }) {
   const [going, setGoing] = useState(false);
   const [why, setWhy] = useState("");
   const [code, setCode] = useState("");
@@ -52,6 +53,7 @@ export function CliSignIn({ t, ticket, onClose }: { t: Words; ticket: string; on
               <ul className="m-cli-can">
                 {CAN.map((word) => <li key={word}><EmojiFace name="black_small_square" /> {t(word)}</li>)}
               </ul>
+              {org && <p>{t("cliSignInOrg", { org })}</p>}
             </>
           )}
         </div>

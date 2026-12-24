@@ -63,7 +63,7 @@ export function DatabaseSourcePicker({
     const pagesById = pagesByIdOf(pages ?? []);
     return sources.map((source) => ({
       source,
-      title: dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1),
+      title: dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1),
       description: placeText(foundDatabaseSourcePlace(source, pagesById)) || blockItemText("database.label"),
     }));
   }, [pages, sources]);

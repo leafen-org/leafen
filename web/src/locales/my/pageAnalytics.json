@@ -13,10 +13,10 @@
     "daysAgo": "{{days}} ရက်က",
     "me": "သင်",
     "someone": "တစ်စုံတစ်ဦး",
-    "editedBySelf": "သင် <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်။",
-    "editedByOne": "<who>{{name}}</who> သည် <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်။",
-    "editedByIntegration": "<who>{{name}}</who> သည် <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်။",
-    "editedByTwo": "<first>{{first}}</first> နှင့် <who>{{second}}</who> သည် <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်။",
+    "editedBySelf": "သင် <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်",
+    "editedByOne": "<who>{{name}}</who> က <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်",
+    "editedByIntegration": "<who>{{name}}</who> က <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်",
+    "editedByTwo": "<first>{{first}}</first> နှင့် <who>{{second}}</who> က <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်",
     "editedByMany_other": "<first>{{first}}</first> နှင့် နောက်ထပ် {{count}} ဦးက <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်",
     "editedThroughBySelf": "သင် <page>{{page}}</page> ကို {{connection}} မှတစ်ဆင့် တည်းဖြတ်ခဲ့သည်",
     "editedThroughByOne": "<who>{{name}}</who> က {{connection}} မှတစ်ဆင့် <page>{{page}}</page> ကို တည်းဖြတ်ခဲ့သည်",
@@ -47,23 +47,8 @@
     "loadError": "ဤစာမျက်နှာ၏ အပ်ဒိတ်များကို ဖွင့်၍ မရပါ",
     "empty": "ဤစာမျက်နှာတွင် ပြောင်းလဲမှု မရှိသေးပါ။",
     "viewVersion": "ဗားရှင်း ကြည့်ရန်",
-    "commented": "<page>{{page}}</page> တွင် မှတ်ချက်ပေးခဲ့သည်။",
-    "reply": "ပြန်ကြားရန်",
-    "database": {
-      "self": "သင်",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor>သည် <item>{{title}}</item> စာမျက်နှာကို {{verb}}။",
-      "view": "<actor>{{name}}</actor>သည် <db>{{database}}</db> ရှိ <icon></icon> <item>{{title}}</item> မြင်ကွင်းကို {{verb}}။",
-      "property": "<actor>{{name}}</actor>သည် <db>{{database}}</db> ရှိ <icon></icon> <item>{{title}}</item> ဂုဏ်သတ္တိကို {{verb}}။",
-      "dataSource": "<actor>{{name}}</actor>သည် <db>{{database}}</db> စုစည်းမှုကို {{verb}}။",
-      "verbs": {
-        "create": "ဖန်တီးခဲ့သည်",
-        "edit": "တည်းဖြတ်ခဲ့သည်",
-        "delete": "ဖျက်ခဲ့သည်",
-        "restore": "ပြန်လည်ရယူခဲ့သည်",
-        "move": "ရွှေ့ခဲ့သည်"
-      }
-    }
+    "commented": "<page>{{page}}</page> တွင် မှတ်ချက်ပေးခဲ့သည်",
+    "reply": "ပြန်ကြားရန်"
   },
   "period": "ကာလ",
   "ranges": {
@@ -72,7 +57,7 @@
     "90": "နောက်ဆုံး 90 ရက်",
     "365": "အချိန်အားလုံး"
   },
-  "loading": "ခွဲခြမ်းစိတ်ဖြာချက်ကို ရယူနေသည်…",
+  "loading": "ခွဲခြမ်းစိတ်ဖြာချက်များကို ဖွင့်နေသည်…",
   "empty": {
     "heading": "စာမျက်နှာ ခွဲခြမ်းစိတ်ဖြာချက် မရှိသေးပါ",
     "description": "ကြည့်ရှုမှုများ ဤနေရာတွင် ပေါ်ရန် အချိန်အနည်းငယ် ကြာနိုင်ပါသည်။"
@@ -80,7 +65,7 @@
   "noRecentViewers": "ဤကာလတွင် ဖော်ထုတ်နိုင်သည့် ကြည့်ရှုသူ မရှိပါ။",
   "viewersHidden": "သင့်အဖွဲ့အစည်းသည် မည်သူကြည့်ရှုသည်ကို မပြပါ။ ကြည့်ရှုမှုအရေအတွက်ကိုသာ ရေတွက်ပါသည်။",
   "memberFallback": "အလုပ်ခွင် အဖွဲ့ဝင်",
-  "anonymousSummary_other": "ကြည့်ရှုသူ အထောက်အထား မပါဘဲ အမည်မသိ ထူးခြားသည့် ဝင်ရောက်ကြည့်ရှုမှု {{count}} ခု ပါဝင်ပါသည်။",
+  "anonymousSummary_other": "ကြည့်ရှုသူ မည်သူမည်ဝါကို မဖော်ပြဘဲ မထပ်သော အမည်မသိ ဝင်ကြည့်မှု {{count}} ခု ပါဝင်ပါသည်။",
   "pageIdentifiedHistory": "သင့်ကြည့်ရှုမှု မှတ်တမ်းကို ပြရန်",
   "pageIdentifiedHistoryDescription": "ဤစာမျက်နှာကို တည်းဖြတ်နိုင်သူများသည် သင်ကြည့်ရှုခဲ့သည့်အချိန်ကို မြင်နိုင်ပါသည်။",
   "views": "ကြည့်ရှုမှုများ",
@@ -89,7 +74,7 @@
     "label_other": "နေ့အလိုက် ကြည့်ရှုမှုများ၊ စုစုပေါင်း {{count}}",
     "on": "{{date}} တွင်",
     "total_other": "စုစုပေါင်း ကြည့်ရှုမှု {{count}}",
-    "unique_other": "ထူးခြား ကြည့်ရှုမှု {{count}}"
+    "unique_other": "မထပ်သော ကြည့်ရှုမှု {{count}}"
   },
   "viewers": "ကြည့်ရှုသူများ",
   "organizationShowsEveryone": "သင့်အဖွဲ့အစည်းသည် ကြည့်ရှုခဲ့သူအားလုံးကို ပြသထားသည်",

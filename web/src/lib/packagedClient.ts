@@ -16,6 +16,7 @@ import { sendNewWindowsToApp } from "./newWindowRequests";
 import { installDesktopClipboard } from "./desktopClipboard";
 import { installDesktopTextMenu } from "./desktopTextMenu";
 import { checkServerKey } from "./serverKeyPin";
+import { followProfileAddress } from "./serverMoveCheck";
 import { setServerOrigin } from "./serverOrigin";
 
 
@@ -212,6 +213,7 @@ export async function startPackagedClient(says?: (state: ServerStartState) => vo
     // A server at its Tailscale address must show the identity the app remembers.
     await checkServerKey(address);
     setServerOrigin(address, active);
+    followProfileAddress();
     await openKeptSignIn(active);
     return;
   }

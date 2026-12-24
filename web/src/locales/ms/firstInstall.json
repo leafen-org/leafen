@@ -21,10 +21,10 @@
   "agentsConnected": "Disambungkan: {{names}}",
   "agentsConnectedBody": "Ejen anda kini boleh membaca dan menulis Leafen dengan akses anda.",
   "agentsContinue": "Teruskan",
-  "agentsSkipCost": "Anda boleh menyambung satu kemudian melalui nama ruang kerja di bar sisi → {{connectAgent}}.",
+  "agentsSkipCost": "Anda boleh menyambungkan ejen kemudian melalui nama ruang kerja di bar sisi → {{connectAgent}}.",
   "managedServer": "Organisasi anda telah menetapkan pelayan yang digunakan komputer ini",
   "freshBody": "Jika anda baru. Leafen berada di komputer ini, dan anda boleh memindahkannya ke tempat lain nanti.",
-  "phoneLeftData": "Telefon ini masih menyimpan data Leafen daripada versi terdahulu apl ini yang berjalan pada telefon itu sendiri. Apl ini kini log masuk ke pelayan; apa yang disimpannya kekal di telefon ini tanpa diusik.",
+  "phoneLeftData": "Telefon ini masih menyimpan data Leafen daripada versi terdahulu aplikasi ini yang berjalan pada telefon itu sendiri. Aplikasi ini kini log masuk ke pelayan; apa yang disimpannya kekal di telefon ini tanpa diusik.",
   "phoneNoLeafenYet": "Belum ada Leafen?",
   "otherConnect": "Log masuk",
   "otherConnectNote": "Jika anda sudah menggunakan Leafen — pada pelayan syarikat atau pasukan, peranti lain, atau yang dijalankan secara berasingan di komputer ini"

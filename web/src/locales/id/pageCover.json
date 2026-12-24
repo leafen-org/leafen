@@ -4,7 +4,7 @@
     "reposition": "Ubah posisi",
     "remove": "Hapus",
     "uploadFile": "Unggah file",
-    "uploading": "Mengunggah...",
+    "uploading": "Mengunggah…",
     "submit": "Kirim",
     "savePosition": "Simpan posisi"
   },
@@ -15,11 +15,11 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Tempel tautan gambar...",
+    "placeholder": "Tempel tautan gambar…",
     "hint": "Tempel alamat gambar apa pun yang ada di internet.",
     "unavailable": "Sepertinya itu bukan tautan gambar.",
     "checking": "Memeriksa gambar…",
-    "acknowledge": "OKE"
+    "acknowledge": "OK"
   },
   "upload": {
     "error": "Tidak dapat mengunggah gambar tersebut",
@@ -28,10 +28,10 @@
     "invalid": "Pilih file gambar"
   },
   "reposition": {
-    "hint": "Seret gambar untuk memposisikan ulang"
+    "hint": "Seret gambar untuk mengubah posisi"
   },
   "progress": {
-    "preparing": "Menyiapkan...",
+    "preparing": "Menyiapkan…",
     "finalizing": "Menyelesaikan",
     "complete": "Selesai",
     "uploading": "Mengunggah"
@@ -58,7 +58,7 @@
     "photoBy": "Foto oleh"
   },
   "gallery": {
-    "colors": "Warna & Gradien",
+    "colors": "Warna dan gradien",
     "landscapes": "Lanskap Leafen",
     "textures": "Pola Leafen",
     "space": "Angkasa Leafen",
@@ -82,14 +82,14 @@
     "landscapes2": "Senja hangat",
     "landscapes3": "Bukit hijau",
     "landscapes4": "Pesisir sunyi",
-    "textures1": "Berlian indigo",
+    "textures1": "Belah ketupat indigo",
     "textures2": "Bulatan lembut",
     "textures3": "Anyaman ombak",
     "textures4": "Sapuan terakota",
     "space1": "Planet biru",
     "space2": "Planet ambar",
     "space3": "Orbit hijau",
-    "space4": "Orbit mawar"
+    "space4": "Orbit merah mawar"
   },
   "unsplash": {
     "search": "Cari gambar…",

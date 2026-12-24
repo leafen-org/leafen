@@ -81,6 +81,15 @@ func runNotionMigration(
 	if err := json.Unmarshal([]byte(stored.RootsJSON), &roots); err != nil {
 		return notionMigration{}, err
 	}
+	added, err := notionMigrationAddedRoots(app, stored, roots, input)
+	if err != nil {
+		return notionMigration{}, err
+	}
+	roots = append(roots, added...)
+	rootsJSON, err := json.Marshal(roots)
+	if err != nil {
+		return notionMigration{}, err
+	}
 	// A first run brings nothing another move already brought here
 	// (notion_migration_moved_before.go).
 	if err := notionMigrationFirstRunMovedBefore(app, stored, roots, input.SecondCopy); err != nil {
@@ -140,7 +149,7 @@ func runNotionMigration(
 		// and invites: an earlier run's error would stand over people this one
 		// matched.
 		if err := updateNotionMigrationRunReport(tx, stored.ID, func(report *notionMigrationRunReport) {
-			report.Tally = nil
+			report.Tally, report.Corrected = nil, 0
 			report.PeopleMapped, report.PeopleSkippedPages, report.PeopleError = 0, 0, ""
 			report.PeopleNotInvited, report.PeopleInviteRefused = 0, 0
 			// One that takes over a stopped run goes on counting the stopped
@@ -157,13 +166,13 @@ func runNotionMigration(
 		_, err = tx.DB().NewQuery(`
 			UPDATE {{leafen_notion_migrations}}
 			SET [[run_state]]={:running},[[run_plan_revision]]={:revision},[[import_job_id]]={:jobId},
-				[[run_started_at]]={:now},[[updated_at]]={:now},[[connection_id]]={:connectionId}
+				[[run_started_at]]={:now},[[updated_at]]={:now},[[connection_id]]={:connectionId},[[roots_json]]={:roots}
 			WHERE [[id]]={:id} AND ([[run_state]] IN ('', {:done})
 				OR ([[run_state]]={:running} AND {:stoppedJob} != '' AND [[import_job_id]]={:stoppedJob}))
 		`).Bind(dbx.Params{
 			"running": notionMigrationRunRunning, "revision": stored.PlanRevision, "jobId": jobID,
 			"now": now, "id": stored.ID, "done": notionMigrationRunDone, "stoppedJob": stoppedJob,
-			"connectionId": connectionID,
+			"connectionId": connectionID, "roots": string(rootsJSON),
 		}).Execute()
 		return err
 	})
@@ -223,7 +232,7 @@ func finishNotionMigrationRun(app core.App, payload notionImportJobPayload, jobI
 	now, behind := time.Now().UTC().UnixMilli(), false
 	if err := updateNotionMigrationRunReport(app, payload.MigrationID, func(report *notionMigrationRunReport) {
 		behind = report.Failure != nil || report.ChangedMeanwhile > 0
-		moved := notionMigrationMovedOf(counts, nil)
+		moved := notionMigrationMovedOf(counts, nil, false)
 		if said := report.Moved; said != nil {
 			if counted := *said; counted.Planned != nil {
 				counted.Planned = nil
@@ -248,6 +257,9 @@ func finishNotionMigrationRun(app core.App, payload notionImportJobPayload, jobI
 		if err := recordNotionMigrationLedger(app, payload.MigrationID, jobID); err != nil {
 			return false, err
 		}
+	}
+	if err := keepNotionMigrationConversion(app, payload); err != nil { // notion_import_corrections.go
+		return false, err
 	}
 	_, err = app.DB().NewQuery(`
 		UPDATE {{leafen_notion_migrations}} SET [[run_state]]={:done},[[last_done_run_started_at]]=[[run_started_at]],[[updated_at]]={:now}

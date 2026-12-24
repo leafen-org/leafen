@@ -15,8 +15,8 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// apps.icon.set, as Slack's: the app's owner, or the app managing it, gives
-// a square-ish picture (512 to 2000 pixels a side) as a file or a public
+// apps.icon.set, as the Web API's: the app's owner, or the app managing it,
+// gives a square-ish picture (512 to 2000 pixels a side) as a file or a public
 // address; it becomes the picture of the app's bots, and of those installed
 // later (step 60 keeps it with the app).
 func (w *web) appsIconSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -72,7 +72,7 @@ func (w *web) appsIconSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 }
 
 // iconGiven is the picture a call gives: its file, or what its public
-// address answers — one of them, as Slack's.
+// address answers — one of them.
 func (w *web) iconGiven(ctx context.Context, call *slackapi.Call) ([]byte, error) {
 	var files int
 	if form := call.Request.MultipartForm; form != nil {

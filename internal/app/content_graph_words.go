@@ -83,14 +83,20 @@ var pageWordsRoomMoments sync.Map // page ID -> *pageWordsRoomMoment
 const pageWordsMomentKept = 30 * time.Second
 
 func pageWordsOfRoom(pageID string, document *crdt.Doc) ([]byte, pageWordsMoment) {
+	return pageWordsOfRoomSince(pageID, document, nil)
+}
+
+// pageWordsOfRoomSince is what a page's open room holds that a document at a
+// state doesn't, with the moment it was taken at.
+func pageWordsOfRoomSince(pageID string, document *crdt.Doc, state crdt.StateVector) ([]byte, pageWordsMoment) {
 	found, ok := pageWordsRoomMoments.Load(pageID)
 	if !ok {
-		return crdt.EncodeStateAsUpdateV1(document, nil), pageWordsMoment{}
+		return crdt.EncodeStateAsUpdateV1(document, state), pageWordsMoment{}
 	}
 	room := found.(*pageWordsRoomMoment)
 	room.mu.Lock()
 	defer room.mu.Unlock()
-	return crdt.EncodeStateAsUpdateV1(document, nil), room.pageWordsMoment
+	return crdt.EncodeStateAsUpdateV1(document, state), room.pageWordsMoment
 }
 
 // letGoOfPageWordsUncommitted lets go of the mark of a change whose text was

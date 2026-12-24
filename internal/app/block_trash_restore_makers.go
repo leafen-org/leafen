@@ -43,12 +43,19 @@ func keepRestoredBlockTrashMakers(app core.App, row storedRecoverableBlockTrash)
 }
 
 // settleRestoredBlockTrash ends a restore of a trash entry whose blocks are
-// on the page again: they keep their making, and the entry goes.
-func settleRestoredBlockTrash(app core.App, row storedRecoverableBlockTrash) error {
+// on the page again: they keep their making, and the entry goes, the widgets
+// it kept coming back by actorID.
+func settleRestoredBlockTrash(app core.App, row storedRecoverableBlockTrash, actorID string) error {
 	if err := keepRestoredBlockTrashMakers(app, row); err != nil {
 		return err
 	}
-	return deleteRecoverableBlockTrash(app, row.RootBlockID, row.PageID)
+	if err := deleteRecoverableBlockTrash(app, row.RootBlockID, row.PageID); err != nil {
+		return err
+	}
+	if err := returnTrashedDashboardWidgets(app, row, actorID); err != nil {
+		return err
+	}
+	return settleWaitingComments(app)
 }
 
 // keepRestoredBlockHistoryMaker gives a block brought back under its own ID,

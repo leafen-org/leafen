@@ -1,6 +1,6 @@
 {
   "empty": {
-    "title": "Tiada properti tarikh",
+    "title": "Tiada sifat tarikh",
     "description": "Garis masa menyusun halaman mengikut tarikh, jadi ia memerlukan sifat tarikh.",
     "add": "<add>Tambahkan sifat tarikh</add> pada pangkalan data untuk memaparkan garis masa ini."
   },
@@ -11,7 +11,7 @@
     "week": "Minggu",
     "month": "Bulan",
     "bi_week": "Dua minggu",
-    "quarter": "Kuartal",
+    "quarter": "Suku tahun",
     "year": "Tahun",
     "5_years": "5 Tahun"
   },

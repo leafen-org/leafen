@@ -4,30 +4,30 @@
   "scenes": [
     {
       "title": "Net hierdie rekenaar, vandag",
-      "caption": "Op die oomblik maak net hierdie rekenaar Leafen oop. 'n Foon kan nie inkom nie."
+      "caption": "Op die oomblik maak net hierdie rekenaar Leafen oop. ’n Foon kan nie inkom nie."
     },
     {
       "title": "Meld aan by Tailscale",
-      "caption": "Jy meld aan met 'n gratis Tailscale-rekening en keur dit goed. Niks om te installeer nie."
+      "caption": "Jy meld aan met ’n gratis Tailscale-rekening en laat dit toe. Niks om te installeer nie."
     },
     {
-      "title": "'n Eie adres",
-      "caption": "Leafen kry 'n eie internetadres."
+      "title": "’n Eie adres",
+      "caption": "Leafen kry ’n eie internetadres."
     },
     {
       "title": "Van enige plek oopmaak",
-      "caption": "Jou foon, mense met wie jy saamwerk en KI-toepassings soos Claude maak Leafen by daardie adres oop."
+      "caption": "Jou foon, mense met wie jy saamwerk en KI-apps maak Leafen by daardie adres oop."
     }
   ],
   "networkScene": {
     "title": "Vandag net hierdie netwerk",
-    "caption": "Nou tans maak telefone en rekenaars op dieselfde netwerk vir Leafen oop. Weg daarvan kan hulle nie inkom nie."
+    "caption": "Nou kan fone en rekenaars op dieselfde netwerk Leafen oopmaak. Weg daarvan af kan hulle nie inkom nie."
   },
   "mock": {
     "pageTitle": "Kom aan die gang",
     "unreachable": "Hierdie webwerf kan nie bereik word nie",
-    "chatApp": "KI-toep",
+    "chatApp": "KI-app",
     "chatAsk": "Vind verlede week se vergadernotas in Leafen",
-    "chatAnswer": "Ek het dit in Leafen se “Vergadernotas” gevind."
+    "chatAnswer": "Ek het dit in Leafen se “Vergadernotas” gevind"
   }
 }

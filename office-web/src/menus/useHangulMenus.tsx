@@ -25,6 +25,7 @@ import { pressed } from "./keys";
 import { MenuBar } from "./MenuBar";
 import { MenuSearch } from "./MenuSearch";
 import { usePictureWindows } from "./pictureWindows";
+import { useLineBoxes } from "./useLineBoxes";
 import { ToolBar } from "./ToolBar";
 import type { Ask, Do, Doing, Here, Line, Menu, Page, Tool } from "./types";
 import "./menubar.css";
@@ -110,6 +111,7 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem, waiting = fal
   const pictures = usePictureWindows(() => setTold("menu.notHere"), pictureTypes);
   const { drivePicture, cameraPicture, urlPicture } = pictures;
   const before = useRef<HTMLElement | null>(null);
+  const { emoji, boxes } = useLineBoxes({ kind: "hwp", control: null });
   const menus = useMemo(() => hangulMenus({ korean, hwpx }), [korean, hwpx]);
   const tools = useMemo(() => [searchTool, ...hangulTools(korean)], [korean]);
   const owned = useMemo(() => ownLines(menus), [menus]);
@@ -131,7 +133,7 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem, waiting = fal
       }
     };
     window.addEventListener("message", heard);
-    // The office's bar and toolbar stand in for the studio's own, and its status line has no place in the original.
+    // The office's bar and toolbar stand in for the studio's own, and its status line has no place here.
     void studio.chrome.set({ menu: false, toolbar: false, statusbar: false }).catch(() => undefined);
     tell({ leafenStudio: "menus", keys: owned.map(({ keys }) => keys).filter((keys) => !studioOwn.has(keys)) });
     return () => window.removeEventListener("message", heard);
@@ -191,6 +193,7 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem, waiting = fal
       findReplace: () => void run("edit:find-replace"),
       link: () => void run("insert:hyperlink"),
       note: () => undefined,
+      emoji: () => emoji(run),
       // The file in the other Hangul format, as the studio writes it, downloaded at once.
       keep: (format, _params, ending) => {
         void (format === "hwp" ? studio.exportHwp() : studio.exportHwpx()).then((bytes) => download(bytes, downloadedAs(stem, ending)), () => setTold("menu.notHere"));
@@ -243,7 +246,7 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem, waiting = fal
       },
     };
     return made;
-  }, [studio, page, tell, stem, drivePicture, cameraPicture, urlPicture]);
+  }, [studio, page, tell, stem, drivePicture, cameraPicture, urlPicture, emoji]);
   doingNow.current = doing;
   // The page's own keys over the studio's, where the page has them (the frame sends those pressed in it): Alt+/ is the menus' search.
   useEffect(() => {
@@ -275,6 +278,7 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem, waiting = fal
             onRun={(command) => void doing.run(command)} onClose={() => (setSearching(false), again())} />
         )}
         <Reading kind="hwp" watch={reads} />
+        {boxes}
         {pictures.windows}
         {ask && <AskWindow key={ask.title} ask={ask} onClose={() => (setAsk(null), again())} onFailed={(error) => setTold({ words: saidWhyNot(error) })} />}
         {told && <div className="toast" role="status">{typeof told === "string" ? t(told) : told.words}</div>}

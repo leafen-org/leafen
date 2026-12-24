@@ -50,6 +50,8 @@ func deleteProductFileDataSourceCoverReference(app core.App, workspaceID, pageID
 	for _, row := range rows {
 		fileIDs = append(fileIDs, row.FileID)
 	}
-	noteReleasedFiles(app, pageID, fileIDs...)
+	if err := noteReleasedFiles(app, pageID, fileIDs...); err != nil {
+		return err
+	}
 	return reconcileProductFileReferenceLifecycle(app, workspaceID, fileIDs)
 }

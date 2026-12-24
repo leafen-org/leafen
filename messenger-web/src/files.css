@@ -1,7 +1,6 @@
-/* Files, as Slack's: the cards in the box before sending (a picture's small
-   square, any other file's mark, name and kind; ✕ on hover, a spinner while
-   it uploads), and a message's files — the head above several, a picture
-   large, a card for any other — with their tools on hover. */
+/* Files: the cards in the box before sending (a picture's small square, any other file's mark, name
+   and kind; ✕ on hover, a spinner while it uploads), and a message's files — the head above
+   several, a picture large, a card for any other — with their tools on hover. */
 .m-attached {
   display: flex;
   flex-wrap: wrap;
@@ -20,7 +19,7 @@
   align-items: center;
   gap: 10px;
   max-width: 300px;
-  padding: 8px 12px 8px 8px;
+  padding-block: 8px; padding-inline: 8px 12px;
   border: 1px solid var(--m-line);
   border-radius: 12px;
   background: var(--m-raised);
@@ -68,7 +67,7 @@
 .m-attached-remove {
   position: absolute;
   top: -6px;
-  right: -6px;
+  inset-inline-end: -6px;
   display: none;
   place-items: center;
   width: 20px;
@@ -88,21 +87,12 @@
 }
 .m-files {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin-top: 4px;
+  container-type: inline-size;
 }
-/* Pictures and videos in rows of one height; the rest two abreast. */
-.m-files-media {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.m-files-media:not(.m-files-alone) :is(.m-file-picture img, .m-video-clip video) {
-  inline-size: auto;
-  max-inline-size: 100%;
-  block-size: 235px;
-  object-fit: cover;
-}
+/* The cards of files, two abreast. */
 .m-files-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, min(328px, 100%));
@@ -111,34 +101,44 @@
 .m-files-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--m-text-dim);
+  gap: 8px;
+  min-width: 0;
+  color: var(--m-help-text);
   font-size: 13px;
+  line-height: 19.5px;
 }
 .m-files-fold,
 .m-files-all {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+  min-width: 0;
   color: inherit;
 }
-.m-file-picture {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
+.m-files-all {
+  gap: 4px;
 }
-.m-file-picture img {
-  display: block;
-  box-sizing: border-box;
-  max-width: min(416px, 100%);
-  max-height: 360px;
-  border-radius: 8px;
-  border: 1px solid var(--m-line);
+.m-files-fold > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Folded, its arrow points on. */
+.m-files-fold > svg {
+  flex: none;
+}
+.m-files-fold[aria-expanded="false"] > svg {
+  transform: rotate(calc(-90deg * var(--inline-sign, 1)));
+}
+.m-files-between {
+  width: 1px;
+  height: 12px;
+  background: var(--m-line);
 }
 .m-file-tools {
   position: absolute;
   top: 6px;
-  right: 6px;
+  inset-inline-end: 6px;
   display: none;
   gap: 2px;
   padding: 2px;
@@ -174,19 +174,10 @@
   place-items: center;
   color: inherit;
 }
-.m-menu.m-attach-menu {
-  top: auto;
-  bottom: 36px;
-  left: 0;
-  right: auto;
-}
-.m-file-picture img {
-  cursor: zoom-in;
-}
 .m-menu.m-file-menu {
   top: 32px;
-  right: 0;
-  left: auto;
+  inset-inline-end: 0;
+  inset-inline-start: auto;
   min-width: 200px;
 }
 /* A file's ⋮ stands where the screen has room for it, under it or over it. */
@@ -215,7 +206,7 @@
   gap: 8px;
   margin-bottom: 12px;
 }
-/* Its order, as Slack's: a pill with its caret, a menu under it. */
+/* Its order: a pill with its caret, a menu under it. */
 .m-files-order {
   position: relative;
   flex: none;
@@ -225,9 +216,8 @@
   align-items: center;
   gap: 4px;
 }
-.m-files-pane > .m-files-find {
-  height: 36px;
-  margin-bottom: 21px;
+.m-files-pane > .m-file-find {
+  margin: 0 0 21px;
 }
 .m-files-pane > .m-files-bar {
   margin-bottom: 9px;
@@ -282,13 +272,28 @@ section + .m-files-list {
   grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
   gap: 16px;
 }
+/* Beside the other files and the links, the latest that fit in one row. */
+.m-files-first-row {
+  grid-template-rows: 140px;
+  grid-auto-rows: 0;
+  row-gap: 0;
+  overflow: hidden;
+}
 .m-files-tile {
+  position: relative;
   height: 140px;
   overflow: hidden;
   border: 1px solid var(--m-line);
   border-radius: 8px;
 }
-.m-files-tile img {
+.m-files-tile > svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: var(--m-on-accent);
+  filter: drop-shadow(0 0 2px var(--m-shadow));
+}
+.m-files-tile :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -301,12 +306,12 @@ section + .m-files-list {
   border-radius: 8px;
   color: inherit;
   text-decoration: none;
-  text-align: left;
+  text-align: start;
 }
 .m-files-line:hover {
   background: var(--m-hover-faint);
 }
-/* A file's link for anyone in its window, as Slack's: blue, whole. */
+/* A file's link for anyone in its window: blue, whole. */
 .m-public-link a {
   color: var(--m-link);
   text-decoration: none;
@@ -335,9 +340,7 @@ section + .m-files-list {
   background: var(--m-hover);
   color: var(--m-text-bright);
 }
-/* The rail's Files: its list and "모든 파일". What outgrows the pane
-   scrolls under its head, as Slack's side lists do; a short list before
-   another (the workflows' places) keeps its height. */
+/* The rail's Files: its list and "모든 파일". What outgrows the pane scrolls under its head; a short list before another (the workflows' places) keeps its height. */
 .m-files-nav {
   display: grid;
   flex: 0 1 auto;
@@ -349,9 +352,9 @@ section + .m-files-list {
 .m-dms-find + .m-files-nav {
   flex: none;
 }
-/* The lines that set 삭제됨 apart, as Slack's. */
+/* The lines that set 삭제됨 apart. */
 .m-files-nav-line {
-  margin: 8px 6px;
+  margin: 12px 4px;
   border-block-start: 1px solid var(--m-line);
 }
 /* 삭제됨: what it says beside its name, then a box of lines, each its trash
@@ -400,10 +403,10 @@ section + .m-files-list {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
+  min-height: 28px;
   padding: 0 10px;
   border-radius: 6px;
-  color: var(--m-sidebar-text);
+  color: var(--m-sidebar-text); text-align: start;
 }
 /* A recent workflow's name on one line, cut short where it is long. */
 .m-files-nav > button {
@@ -419,18 +422,19 @@ section + .m-files-list {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
-  margin: 8px 0 0;
+  height: 28px;
+  margin: 12px 0 0;
   padding: 0 10px;
   color: var(--m-sidebar-text);
   font: inherit;
+}
+.m-files-nav-line + h2 {
+  margin-block-start: 0;
 }
 .m-files-recent {
   display: flex;
   align-items: center;
   border-radius: 6px;
-}
-.m-files-recent {
   color: var(--m-sidebar-text);
 }
 .m-files-nav .m-files-recent > button {
@@ -439,7 +443,7 @@ section + .m-files-list {
 .m-files-recent > [data-leads] {
   flex: 1;
   min-width: 0;
-  padding-left: 28px;
+  padding-inline-start: 28px;
   background: none !important;
 }
 .m-files-recent > [data-leads] > span {
@@ -451,7 +455,7 @@ section + .m-files-list {
   flex: none;
   width: 24px;
   height: 24px;
-  margin-right: 4px;
+  margin-inline-end: 4px;
   padding: 0;
   color: inherit;
 }
@@ -485,8 +489,8 @@ section + .m-files-list {
   color: var(--m-text-bright);
   font: 900 20px var(--m-font);
 }
-/* The band asking for desktop notifications, as Slack's: under the panel
-   beside the rail, in a row of its own that the panel gives up. */
+/* The band asking for desktop notifications: under the panel beside the rail, in a row of its own
+   that the panel gives up. */
 .m-push-band {
   grid-column: 2;
   position: relative;
@@ -515,25 +519,6 @@ section + .m-files-list {
   height: 36px;
   border-radius: 8px;
   color: inherit;
-}
-/* A picture's "ALT", by its uploader: on its bottom left while the pointer
-   is on it, as Slack's. */
-.m-file-alt {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  display: none;
-  padding: 2px 6px;
-  border: 1px solid var(--m-line);
-  border-radius: 4px;
-  background: var(--m-raised);
-  color: var(--m-text-bright);
-  font-size: 11px;
-  font-weight: 700;
-}
-.m-file-picture:hover .m-file-alt,
-.m-file-alt:focus-visible {
-  display: block;
 }
 /* Its "Starred" while nothing is: how to put a file there. */
 .m-files-starred-help {

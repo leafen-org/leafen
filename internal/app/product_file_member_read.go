@@ -8,8 +8,10 @@ import (
 // A workspace's member reads a file where it is held, as a guest does
 // (2026-10-24: a member opened by its ID the files of a room they weren't
 // in): a page's file — a block's,
-// the page's icon or cover, a row's, a comment's, one its history, trash or
-// templates keep — to who may read that page; the workspace's own — its
+// the page's icon or cover, a row's, a comment's, one its databases'
+// settings show (settings_file_references.go), one its trash or templates
+// keep — to who may read that page, one its versions keep to who may read those
+// (page_history_contents_access.go); the workspace's own — its
 // emojis, its public sites' pictures and its icon — to every member, a
 // group's icon too and a teamspace's to who may see the teamspace (to every
 // member while its invite link is on), a person's profile cover to who opens
@@ -31,8 +33,9 @@ func memberProductFileOpen(app core.App, principalID, workspaceID, fileID, creat
 			OR EXISTS (SELECT 1 FROM {{leafen_file_references}} WHERE [[file_id]] = {:file} AND [[workspace_id]] = {:workspace}
 				AND [[owner_kind]] IN ({:sitePreview}, {:siteFavicon})) AS [[workspace_wide]],
 		EXISTS (SELECT 1 FROM {{leafen_app_endpoint_files}} WHERE [[file_id]] = {:file} AND [[user_id]] = {:principal}) AS [[app_for]],
-		EXISTS (SELECT 1 FROM {{leafen_file_references}} WHERE [[file_id]] = {:file} AND [[workspace_id]] = {:workspace}) AS [[referenced]]`).
-		Bind(dbx.Params{"file": fileID, "workspace": workspaceID, "principal": principalID,
+		EXISTS (SELECT 1 FROM {{leafen_file_references}} WHERE [[file_id]] = {:file} AND [[workspace_id]] = {:workspace}
+			AND [[owner_kind]] != {:named}) AS [[referenced]]`).
+		Bind(dbx.Params{"named": productFileReferenceOwnerPageHistoryNamed, "file": fileID, "workspace": workspaceID, "principal": principalID,
 			"sitePreview": productFileReferenceOwnerSitePreviewImage, "siteFavicon": productFileReferenceOwnerSiteFavicon}).One(&held); err != nil {
 		return false, err
 	}
@@ -56,6 +59,10 @@ func memberProductFileOpen(app core.App, principalID, workspaceID, fileID, creat
 			return true, nil
 		} else if !isPermissionDenied(err) {
 			return false, err
+		}
+		// A form's pictures open to whoever the form does (form_picture_files.go).
+		if formOpen, err := memberFormPictureOpen(app, principalID, workspaceID, fileID); err != nil || formOpen {
+			return formOpen, err
 		}
 	}
 	var heldElsewhere bool

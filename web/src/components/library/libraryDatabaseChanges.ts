@@ -1,7 +1,6 @@
 import type { ContentGraph } from "@/contentGraph";
 import { confirmBlockRemoval, readDatabasePageTrashAhead } from "@/components/editor/databaseBlockRemoval";
-import { removeEditorBlocks } from "@/components/editor/editorGraphModel";
-import { databaseArchiveOperations } from "@/components/sidebar/sidebarDatabaseBlock";
+import { databaseArchiveOperations, removeBlocksOfPage } from "@/components/sidebar/sidebarDatabaseBlock";
 import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
 import { databaseTrashRead, readDatabaseTrashAhead, useDatabaseTrashAhead } from "@/lib/databaseTrashAhead";
@@ -130,7 +129,7 @@ export async function trashDatabasesAlone(session: Session, databases: readonly 
   if (!await confirmBlockRemoval(all, databases.map((database) => database.containerId), { session, databases: fullPage })) return false;
   for (const [pageId, graph] of graphs) {
     const ids = databases.flatMap((database) => (database.pageId === pageId ? [database.containerId] : []));
-    if (ids.length > 0) await sendContentGraphChange(session, pageId, removeEditorBlocks(graph, ids).operations);
+    if (ids.length > 0) await removeBlocksOfPage(session, pageId, graph, ids);
   }
   // Gone, they leave the recent pages.
   announcePageVisitsChanged();

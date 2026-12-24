@@ -51,14 +51,27 @@ func givenCover(field string, value *string, stored string) givenLookFile {
 	return givenLookFile{Field: field, Value: *value, Stored: stored, File: true, Picture: true}
 }
 
-// givenImageIcon is an icon a write gives of the kind it gives, nil when it
-// gives none.
-func givenImageIcon(field string, value, kind *string, stored string) givenLookFile {
-	if value == nil || kind == nil {
+// givenImageIcon is an icon as a write leaves it, of the kind it leaves it,
+// none when it changes neither. An icon stored under another kind shows no
+// file whatever it says, so a write that makes a picture of it, its kind
+// alone changed too, gives the file it names: before, a file's ID kept as an
+// emoji became a picture unasked, and opened the file to whoever wrote it.
+func givenImageIcon(field string, value, kind *string, stored, storedKind string) givenLookFile {
+	if value == nil && kind == nil {
 		return givenLookFile{}
 	}
-	picture := *kind == graphDataSourceIconImage
-	return givenLookFile{Field: field, Value: *value, Stored: stored, File: picture, Picture: picture}
+	left, leftKind, shown := stored, storedKind, stored
+	if value != nil {
+		left = *value
+	}
+	if kind != nil {
+		leftKind = *kind
+	}
+	if storedKind != graphDataSourceIconImage {
+		shown = ""
+	}
+	picture := leftKind == graphDataSourceIconImage
+	return givenLookFile{Field: field, Value: left, Stored: shown, File: picture, Picture: picture && value != nil && kind != nil}
 }
 
 // checkGivenLookFiles refuses a changed icon or cover showing an uploaded
@@ -110,25 +123,35 @@ func checkGivenLookFiles(app core.App, giver fileGiver, looks ...givenLookFile) 
 func checkGraphDataSourceLookFiles(app core.App, workspaceID string, operations []graphOperation) error {
 	for _, operation := range operations {
 		source := operation.DataSource
-		if operation.Kind != graphOperationKindUpsertDataSource || source == nil || (source.Icon == nil && source.Cover == nil) {
+		if operation.Kind != graphOperationKindUpsertDataSource || source == nil || (source.Icon == nil && source.IconType == nil && source.Cover == nil) {
 			continue
 		}
-		stored := struct {
-			Icon  string `db:"icon"`
-			Cover string `db:"cover"`
-		}{}
-		if _, err := queryOne(app.DB().NewQuery(`SELECT [[icon]], [[cover]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": source.ID}), &stored); err != nil {
+		stored, err := storedDataSourceLook(app, source.ID)
+		if err != nil {
 			return err
 		}
 		if err := checkGivenLookFiles(app, fileGiver{WorkspaceID: workspaceID},
-			givenImageIcon("dataSource.icon", source.Icon, source.IconType, stored.Icon),
+			givenImageIcon("dataSource.icon", source.Icon, source.IconType, stored.Icon, stored.IconType),
 			givenCover("dataSource.cover", source.Cover, stored.Cover),
 		); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// dataSourceLook is a data source's icon and cover as it keeps them.
+type dataSourceLook struct {
+	Icon     string `db:"icon"`
+	IconType string `db:"icon_type"`
+	Cover    string `db:"cover"`
+}
+
+func storedDataSourceLook(app core.App, dataSourceID string) (dataSourceLook, error) {
+	stored := dataSourceLook{}
+	_, err := queryOne(app.DB().NewQuery(`SELECT [[icon]], [[icon_type]], [[cover]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": dataSourceID}), &stored)
+	return stored, err
 }
 
 // pictureAddress is whether a look's value, naming no file, says where a

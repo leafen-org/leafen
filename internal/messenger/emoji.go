@@ -24,7 +24,7 @@ import (
 
 // The emoji an organization's people add: pictures of their own, and other
 // names for an emoji. Anyone but a guest adds one; whoever added it or an
-// administrator takes it away, as on Slack.
+// administrator takes it away.
 func (w *web) registerEmoji(api *slackapi.API) {
 	api.Handle(emojiListMethod, reading(w.emojiList))
 	api.Handle(emojiAdminListMethod, reading(w.emojiAdminList))
@@ -38,7 +38,7 @@ func (w *web) registerEmoji(api *slackapi.API) {
 }
 
 const (
-	// emojiSide is how large an emoji's picture is kept, as Slack's.
+	// emojiSide is how large an emoji's picture is kept.
 	emojiSide = 128
 	// emojiMoving is how much a moving picture weighs at most: it is kept as
 	// it came.
@@ -47,7 +47,7 @@ const (
 
 // ownEmoji is what an emoji of one's own may be called.
 // 100 letters at most, counted apart (bounded_rules.go).
-var ownEmoji = boundedRule{rule: regexp.MustCompile(`^[\p{L}\p{N}_'-]+$`), most: 100}
+var ownEmoji = boundedRule{rule: regexp.MustCompile(`^[\p{L}\p{M}\p{N}_'-]+$`), most: 100}
 
 func emojiAddress(one store.Emoji) string {
 	if one.AliasFor != "" {
@@ -91,15 +91,8 @@ func (w *web) emojiAdminList(ctx context.Context, call *slackapi.Call) (slackapi
 // emojiAdd adds an emoji: a picture (image), or another name of one that is
 // there (mode alias, alias_for).
 func (w *web) emojiAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, admin, err := w.appMaker(ctx, call)
-	if err == nil {
-		err = w.allowed(ctx, me, admin, func(set rules) string { return set.Emoji })
-	}
+	me, one, err := w.newEmoji(ctx, call)
 	if err != nil {
-		return nil, err
-	}
-	one := store.Emoji{Name: strings.ToLower(strings.Trim(arg(call, "name"), ":"))}
-	if err := w.emojiFree(ctx, me, one.Name); err != nil {
 		return nil, err
 	}
 	if arg(call, "mode") == "alias" {
@@ -217,18 +210,42 @@ func emojiPicture(raw []byte) ([]byte, error) {
 }
 
 func (w *web) emojiRemove(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, admin, err := w.appMaker(ctx, call)
+	me, one, err := w.ownEmoji(ctx, call)
 	if err != nil {
 		return nil, err
 	}
+	return slackapi.Result{}, w.dropEmoji(ctx, me, one)
+}
+
+// newEmoji is the emoji an emoji.add makes, by the name it is given: one
+// nobody has, by someone who may make one.
+func (w *web) newEmoji(ctx context.Context, call *slackapi.Call) (caller, store.Emoji, error) {
+	one := store.Emoji{Name: strings.ToLower(strings.Trim(arg(call, "name"), ":"))}
+	me, admin, err := w.appMaker(ctx, call)
+	if err == nil {
+		err = w.allowed(ctx, me, admin, func(set rules) string { return set.Emoji })
+	}
+	if err == nil {
+		err = w.emojiFree(ctx, me, one.Name)
+	}
+	return me, one, err
+}
+
+// ownEmoji is the emoji an emoji.remove takes away: one of the caller's own,
+// or any as an administrator.
+func (w *web) ownEmoji(ctx context.Context, call *slackapi.Call) (caller, store.Emoji, error) {
+	me, admin, err := w.appMaker(ctx, call)
+	if err != nil {
+		return me, store.Emoji{}, err
+	}
 	one, err := me.data.EmojiNamed(ctx, me.workspace.Org, strings.Trim(arg(call, "name"), ":"))
 	if err != nil {
-		return nil, found(err, "emoji_not_found")
+		return me, one, found(err, "emoji_not_found")
 	}
 	if !admin && one.By != me.user.ID {
-		return nil, slackapi.Refuse("no_permission")
+		err = slackapi.Refuse("no_permission")
 	}
-	return slackapi.Result{}, w.dropEmoji(ctx, me, one)
+	return me, one, err
 }
 
 func (w *web) dropEmoji(ctx context.Context, me caller, one store.Emoji) error {

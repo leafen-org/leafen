@@ -6,10 +6,13 @@ import { administratorErrorCodes, type AdministratorScheduledBackup as Schedule 
 import { LeafenApiError } from "../../apiTransport";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import { serverComputerContext } from "../../lib/serverComputer";
+import { joinSentences } from "@/lib/sentenceGap";
 import type { Session } from "../../types";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingRow } from "./AdministratorSettingRows";
 import { protectionRequiredText } from "./scheduledBackupFolderWords";
+import { listMessage } from "./backupRestoreMessages";
+import { backupPlaceUnavailable, backupRefusalDetails } from "./scheduledBackupFailure";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 
@@ -243,7 +246,7 @@ export function BackupProtection({ session, schedule, onSchedule, askCode, onCod
  * restored here — opened with their recovery code or password, which this
  * server then keeps to open and go on writing them.
  */
-export function BackupOpener({ session, onSchedule }: { session: Session; onSchedule: (schedule: Schedule) => void }) {
+export function BackupOpener({ session, target, onSchedule }: { session: Session; target: string; onSchedule: (schedule: Schedule) => void }) {
   const { t } = useTranslation("serverConsole");
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
@@ -266,7 +269,7 @@ export function BackupOpener({ session, onSchedule }: { session: Session; onSche
       setSecret("");
       onSchedule(result.schedule);
     } catch (cause) {
-      if (mounted.current) setError(protectionMessage(cause, t));
+      if (mounted.current) setError(openerMessage(cause, target, t));
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -289,6 +292,18 @@ export function BackupOpener({ session, onSchedule }: { session: Session; onSche
       {error ? <p id={errorId} className={styles.emailProviderMeta} role="alert" data-error>{error}</p> : null}
     </form>
   );
+}
+
+// Backups whose place didn't give their keys, or gave damaged ones, say so as the list of them does.
+function openerMessage(error: unknown, target: string, t: Translate) {
+  if (error instanceof LeafenApiError) {
+    if (error.code === administratorErrorCodes.scheduledBackupSnapshotUnavailable) {
+      return joinSentences([t("protection.keysDamaged"), backupRefusalDetails(error, t)]);
+    }
+    if (backupPlaceUnavailable(error.code) || error.code === administratorErrorCodes.scheduledBackupWebDAVUnauthorized
+      || error.code === administratorErrorCodes.scheduledBackupS3Unauthorized) return listMessage(error, target, t);
+  }
+  return protectionMessage(error, t);
 }
 
 function protectionMessage(error: unknown, t: Translate) {

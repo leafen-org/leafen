@@ -32,7 +32,8 @@ import (
 // the connection's own wait for the lock is shortened to what is left of
 // that — and no longer than its context lasts. It is then refused as busy (sqlite_errors.go), before any of it was
 // written — each request answers busy in its own words, and the background
-// tries again on its next turn, behind those already waiting. Once the server
+// tries again on its next turn, behind those already waiting. Behind a write
+// known to take long it waits on (sqlite_write_gate_long.go). Once the server
 // is closing, waits end when its stop says (serverStop, shutdown.go): after
 // the writes it stops were stopped, so its background work, whose writes
 // don't carry its context, stops waiting, while what is written last still can.
@@ -189,9 +190,9 @@ func (gate *writeConnectionGate) waitEnd(by time.Time) (time.Time, bool) {
 // Connect lends the connection to one who asks, once those who asked before
 // have had it, by the end of their wait.
 func (gate *writeConnectionGate) Connect(ctx context.Context) (driver.Conn, error) {
-	by := time.Now().Add(writeConnectionWaitNow())
+	by, longest := time.Now().Add(writeConnectionWaitNow()), time.Now().Add(writeConnectionLongWait)
 	if deadline, ok := ctx.Deadline(); ok {
-		by = deadline
+		by, longest = deadline, deadline
 	}
 	gate.mu.Lock()
 	if gate.closed {
@@ -222,6 +223,14 @@ func (gate *writeConnectionGate) Connect(ctx context.Context) (driver.Conn, erro
 			gate.mu.Unlock()
 			timer.Reset(time.Until(end))
 		case <-timer.C:
+			if on, waits := gate.waitsOnBehindLong(longest); waits && !closing {
+				by = on
+				gate.mu.Lock()
+				end, closing = gate.waitEnd(by)
+				gate.mu.Unlock()
+				timer.Reset(time.Until(end))
+				continue
+			}
 			err = &writeConnectionWaitError{}
 			if closing {
 				err = &writeConnectionWaitError{cause: context.Canceled}
@@ -354,6 +363,8 @@ type writeConnectionHolder struct {
 	// stop is what the statements that bring no context of their own run
 	// under (interruptWriteStatementsOn).
 	stop atomic.Pointer[context.Context]
+	// long says the write holding it is known to take long (tellLongWrite).
+	long atomic.Bool
 }
 
 // interruptWriteStatementsOn has the statements of the transaction holding

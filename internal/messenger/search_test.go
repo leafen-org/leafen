@@ -43,7 +43,7 @@ func TestSearchMethods(t *testing.T) {
 	text := func(match any) string { return match.(map[string]any)["text"].(string) }
 	for query, want := range map[string]float64{
 		"budget": 3, "budget -review": 2, `"plan for"`: 1, "budget in:#plans": 3, "budget in:#nowhere": 0,
-		"has:link budget": 1, "is:thread budget": 1, "on:today budget": 3, "before:2000-01-01 budget": 0,
+		"has:link budget": 1, "is:thread budget": 2, "on:today budget": 3, "before:2000-01-01 budget": 0,
 		"from:<@" + adminID + ">": 3, "from:me": 1, "with:me": 0, "budget with:<@" + adminID + ">": 2,
 	} {
 		if total, _ := search(query, nil); total != want {

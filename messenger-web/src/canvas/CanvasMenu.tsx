@@ -1,23 +1,26 @@
-// A canvas's ⋮, as Slack's: its link, sharing it, its details, saving it,
-// making it a to-do and moving it to Starred; its cover; its threads and
-// versions; a copy, a template of it, printing it; its keys and reading it;
-// and deleting it. On a page of its own sharing, the details and the star
+// A canvas's ⋮: sharing it, its link, printing it; its details; saving it,
+// making it a to-do and moving it to Starred; its threads and cover; a copy
+// and a template of it; its versions, its automations, its keys and reading
+// it; and deleting it. On a page of its own sharing, the details and the star
 // stand in the head over it (CanvasHead). The windows these open are
 // CanvasWindows.
 import { useState } from "react";
 
 import { act, acted } from "../act";
-import { Confirm } from "../Confirm";
 import { GivenShare } from "../GivenShare";
 import { FileSectionLines } from "../FileSections";
 import * as I from "../icons";
+import { useFrontline } from "../guest";
 import { fileTodo } from "../list/ListHead";
 import { isFileSaved, saveFile } from "../SavedFiles";
 import { broadcast } from "../liveBus";
+import { MenuParts } from "../MenuParts";
 import { useNameRules } from "../quick";
 import { Submenu, SubmenuRow } from "../Submenu";
-import type { Word, Words } from "../words";
+import { startFrom } from "../TemplateHead";
+import { asName, type Word, type Words } from "../words";
 import type { CanvasInfo, CanvasProps } from "./CanvasPane";
+import { GivenDeleteAsk } from "./DeleteAsk";
 
 /** What a canvas has open over it or beside it. */
 export type CanvasWhat = "" | "share" | "versions" | "delete";
@@ -58,7 +61,7 @@ export function CanvasMenu(props: CanvasMenuProps) {
   const [under, setUnder] = useState<"" | "move" | "reach">("");
   const writes = props.access !== "read";
   const shares = useCanvasShares(info, props.access);
-  const rules = useNameRules();
+  const rules = useNameRules(), frontline = useFrontline();
   const close = () => (setOpen(false), setUnder(""));
   const item = (word: Word, run: () => void, Icon?: typeof I.Plus, danger = false, keys = "") => (
     <button type="button" role="menuitem" className={danger ? "m-danger" : undefined} onClick={() => (close(), run())}>
@@ -67,9 +70,8 @@ export function CanvasMenu(props: CanvasMenuProps) {
       {keys && <kbd>{keys}</kbd>}
     </button>
   );
-  const line = <div className="m-menu-line" role="separator" />;
   const copy = async () => {
-    const answer = await acted("canvases.copy", { canvas_id: info.id, title: t("copyOf", { name: info.title || t("untitled") }) });
+    const answer = await acted("canvases.copy", { canvas_id: info.id, title: asName(t("copyOf", { name: info.title || t("untitled") })) });
     if (answer.ok) props.onOpen(String(answer.canvas_id));
   };
   return (
@@ -79,37 +81,38 @@ export function CanvasMenu(props: CanvasMenuProps) {
         <>
           <div className="m-menu-catch" role="presentation" onClick={close} />
           <div className="m-menu m-canvas-menu" role="menu">
-            {item("copyLink", () => broadcast({ type: "copy_canvas_link", file: info.id }), I.LinkIcon)}
-            {tab && shares && item("shareCanvas", () => props.onWhat("share"), I.Forward)}
-            {tab && item("fileDetailsView", props.onDetails, I.Info)}
-            {item(isFileSaved(info.id) ? "removeFromSaved" : "addToSaved", () => saveFile(t, info.id, props.say), I.Bookmark)}
-            {item("addTodo", () => fileTodo(t, info.id, props.say), I.CheckCircle)}
-            {tab && (
-              <SubmenuRow open={under === "move"} onOpen={() => setUnder("move")} onClose={() => setUnder("")} row={<><I.Folder size={16} /><span>{t("moveToSection")}</span><I.CaretRight size={14} /></>}>
-                <Submenu><FileSectionLines t={t} file={info.id} onDone={close} /></Submenu>
-              </SubmenuRow>
-            )}
-            {line}
-            {props.onCover && item(props.hasCover ? "removeCover" : "addCoverImage", props.onCover)}
-            {props.onCover && line}
-            {item("seeAllThreads", props.onThreads)}
-            {rules.canvasVersions && item("seeVersions", () => props.onWhat("versions"))}
-            {writes && item("manageAutomations", props.onAutomations)}
-            {line}
-            {item("makeCopy", () => void copy())}
-            {writes && item(info.is_template ? "notTemplate" : "makeTemplate", () => void act("canvases.setTemplate", { canvas_id: info.id, template: String(!info.is_template) }).then((went) => went && props.onInfo()))}
-            {rules.canvasPrinting && item("printCanvas", () => window.print())}
-            {line}
-            <SubmenuRow open={under === "reach"} onOpen={() => setUnder("reach")} onClose={() => setUnder("")} row={<><span>{t("prefAccessibility")}</span><I.CaretRight size={14} /></>}>
-              <Submenu>
-                {item("scTitle", () => broadcast({ type: "open_shortcuts" }), undefined, false, MAC ? "⌘ /" : "Ctrl /")}
-                {props.onReading && item(props.reading ? "canvasWriteView" : "canvasReadView", props.onReading, undefined, false, MAC ? "⌘ Option R" : "Ctrl Alt R")}
-              </Submenu>
-            </SubmenuRow>
-            {props.onSplit && line}
-            {props.onSplit && item("openInSplit", props.onSplit, I.SidePane)}
-            {props.access === "owner" && line}
-            {props.access === "owner" && item("deleteCanvas", () => props.onWhat("delete"), undefined, true)}
+            <MenuParts t={t} menu="given" rows={{
+              share: tab && shares && item("shareCanvas", () => props.onWhat("share"), I.Forward),
+              "copy-link": item("copyLink", () => broadcast({ type: "copy_canvas_link", file: info.id }), I.LinkIcon),
+              print: rules.canvasPrinting && item("printCanvas", () => window.print()),
+              details: tab && item("fileDetailsView", props.onDetails, I.Info),
+              split: props.onSplit && item("openInSplit", props.onSplit, I.SidePane),
+              save: item(isFileSaved(info.id) ? "removeFromSaved" : "addToSaved", () => saveFile(t, info.id, props.say), I.Bookmark),
+              todo: item("addTodo", () => fileTodo(t, info.id, props.say), I.CheckCircle),
+              "add-to-section": tab && (
+                <SubmenuRow open={under === "move"} onOpen={() => setUnder("move")} onClose={() => setUnder("")} row={<><I.Folder size={16} /><span>{t("moveToSection")}</span><I.CaretRight size={14} /></>}>
+                  <Submenu><FileSectionLines t={t} file={info.id} name={info.title || t("untitled")} onDone={close} /></Submenu>
+                </SubmenuRow>
+              ),
+              threads: item("seeAllThreads", props.onThreads),
+              cover: props.onCover && item(props.hasCover ? "removeCover" : "addCoverImage", props.onCover),
+              start: info.is_template && !frontline && item("useTemplate", () => void startFrom(t, "canvas", info.id)),
+              duplicate: item("makeCopy", () => void copy()),
+              template: writes && item(info.is_template ? "notTemplate" : "makeTemplate", () => void act("canvases.setTemplate", { canvas_id: info.id, template: String(!info.is_template) }).then((went) => went && props.onInfo())),
+              versions: rules.canvasVersions && item("seeVersions", () => props.onWhat("versions")),
+              automations: writes && item("manageAutomations", props.onAutomations),
+              accessibility: (
+                <SubmenuRow open={under === "reach"} onOpen={() => setUnder("reach")} onClose={() => setUnder("")} row={<><span>{t("prefAccessibility")}</span><I.CaretRight size={14} /></>}>
+                  <Submenu>
+                    {item("scTitle", () => broadcast({ type: "open_shortcuts" }), undefined, false, MAC ? "⌘ /" : "Ctrl /")}
+                    {props.onReading && item(props.reading ? "canvasWriteView" : "canvasReadView", props.onReading, undefined, false, MAC ? "⌘ Option R" : "Ctrl Alt R")}
+                  </Submenu>
+                </SubmenuRow>
+              ),
+              unpublish: info.is_template && Boolean(info.everyone) && shares
+                && item("wfUnpublish", () => void act("canvases.access.delete", { canvas_id: info.id, everyone: "true" }).then((went) => went && props.onInfo())),
+              delete: props.access === "owner" && item("deleteCanvas", () => props.onWhat("delete"), undefined, true),
+            }} />
           </div>
         </>
       )}
@@ -123,6 +126,6 @@ export function CanvasWindows(props: { canvas: CanvasProps; what: CanvasWhat; in
   const { t, names, me, channelName, link, workspace, say } = canvas;
   if (props.what === "share") return <GivenShare t={t} kind="canvas" {...{ names, me, channelName, link, workspace, say }} info={info} onClose={props.onClose} />;
   if (props.what === "delete")
-    return <Confirm t={t} title={t("deleteCanvasConfirm")} help={t("deleteCanvasHelp")} yes={t("delete")} danger onClose={props.onClose} onYes={() => (props.onClose(), void act("canvases.delete", { canvas_id: info.id }))} />;
+    return <GivenDeleteAsk t={t} kind="canvas" id={info.id} title={info.title} owner={info.owner} created={info.created} me={me} names={names} onClose={props.onClose} />;
   return null;
 }

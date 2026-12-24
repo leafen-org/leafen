@@ -20,6 +20,7 @@ import {
   sideRowPeekLayoutFromEvent,
 } from "@/lib/sideRowPeekLayout";
 import styles from "./AppShell.module.css";
+import "./cornerCardPlace.css";
 import { useInboxDock } from "@/components/updates/inboxDock";
 import { inlineSign } from "@/lib/readingDirection";
 import { appleTouchDevice } from "@/lib/iosViewport";

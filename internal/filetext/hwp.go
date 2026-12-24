@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"maps"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,7 +20,8 @@ import (
 // paragraphs' runs hold the text; an HWP 5 file is a compound file whose
 // BodyText sections hold records, compressed unless the header says not, and
 // whose paragraph text records hold the text with its controls among it. A
-// file locked by a password or made for distribution only keeps its words.
+// file locked by a password keeps its words; one saved for distribution, which
+// anyone opens, is read (hwp_distributed.go).
 
 // hwpxText reads an HWPX file's sections in their numbers' order, a
 // section that fails kept as the file's failure and the rest read.
@@ -46,6 +48,9 @@ func hwpxText(archive *zip.Reader, collected *textCollector) error {
 	return nil
 }
 
+// hwpSignature is what an HWP file's header starts with.
+const hwpSignature = "HWP Document File"
+
 const (
 	hwpTagParaText      = 67
 	hwpHeaderCompressed = 1 << 0
@@ -64,22 +69,28 @@ func hwpText(source io.ReaderAt, size int64, collected *textCollector) error {
 	if err != nil {
 		return err
 	}
-	if len(header) < 40 || !bytes.HasPrefix(header, []byte("HWP Document File")) {
+	if len(header) < 40 || !bytes.HasPrefix(header, []byte(hwpSignature)) {
 		return errors.New("not an HWP 5 file")
 	}
 	properties := binary.LittleEndian.Uint32(header[36:40])
-	if properties&(hwpHeaderPassword|hwpHeaderDistribute) != 0 {
+	if hwpShut(header) {
 		return nil
+	}
+	prefix := "BodyText/Section"
+	if properties&hwpHeaderDistribute != 0 {
+		prefix = hwpDistributePrefix
 	}
 	// The sections in their numbers' order, a section that fails kept as the
 	// file's failure and the rest read; past hwpMaxSections the file is
 	// read in part.
 	numbers := []int{}
 	for path := range file.pathsToStream {
-		if number, err := strconv.Atoi(strings.TrimPrefix(path, "BodyText/Section")); err == nil && number >= 0 &&
-			strings.HasPrefix(path, "BodyText/Section") {
+		if number, err := strconv.Atoi(strings.TrimPrefix(path, prefix)); err == nil && number >= 0 && strings.HasPrefix(path, prefix) {
 			numbers = append(numbers, number)
 		}
+	}
+	if len(numbers) == 0 {
+		return errors.New("an HWP file with no section")
 	}
 	slices.Sort(numbers)
 	if len(numbers) > hwpMaxSections {
@@ -89,7 +100,10 @@ func hwpText(source io.ReaderAt, size int64, collected *textCollector) error {
 		if collected.done() {
 			break
 		}
-		section, err := file.stream("BodyText/Section" + strconv.Itoa(number))
+		section, err := file.stream(prefix + strconv.Itoa(number))
+		if err == nil && prefix == hwpDistributePrefix {
+			section, err = hwpDistributed(section)
+		}
 		if err != nil {
 			collected.fail(err)
 			continue
@@ -178,6 +192,8 @@ const (
 	compoundMaxDirectory = 1 << 16
 )
 
+var compoundSignature = []byte{0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1}
+
 // compoundFile reads the streams of a compound file, as an HWP 5 file is
 // kept: sectors chained by an allocation table, small streams in a mini
 // stream with its own table, and a directory of named entries.
@@ -208,7 +224,7 @@ func openCompoundFile(source io.ReaderAt, size int64, collected *textCollector) 
 	if _, err := source.ReadAt(header, 0); err != nil {
 		return nil, err
 	}
-	if !bytes.Equal(header[:8], []byte{0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1}) {
+	if !bytes.Equal(header[:8], compoundSignature) {
 		return nil, errors.New("not a compound file")
 	}
 	sectorShift, miniShift := binary.LittleEndian.Uint16(header[0x1e:]), binary.LittleEndian.Uint16(header[0x20:])
@@ -353,8 +369,8 @@ func (file *compoundFile) sector(number uint32) ([]byte, error) {
 // file whose budget runs out mid-chain keeps what was read, as a file read
 // in part.
 func (file *compoundFile) chain(start uint32, length uint64) ([]byte, error) {
-	data := make([]byte, 0, min(length, uint64(file.size)))
-	for sector, hops := start, 0; sector < compoundEndOfChain && !file.collected.done(); hops++ {
+	data := make([]byte, 0, min(length, uint64(file.size), MaxSourceBytes))
+	for sector, hops := start, 0; sector < compoundEndOfChain && !file.collected.done() && (length == 0 || uint64(len(data)) < length); hops++ {
 		if hops > len(file.fat) || int64(len(data)) > MaxSourceBytes {
 			return nil, errors.New("the compound file's chain loops")
 		}
@@ -376,13 +392,18 @@ func (file *compoundFile) chain(start uint32, length uint64) ([]byte, error) {
 
 // stream reads the stream at a path, from the mini stream when it is small.
 func (file *compoundFile) stream(path string) ([]byte, error) {
+	return file.head(path, math.MaxUint64)
+}
+
+// head reads the stream at a path up to most bytes of it.
+func (file *compoundFile) head(path string, most uint64) ([]byte, error) {
 	id, ok := file.pathsToStream[path]
 	if !ok {
 		return nil, errCompoundStreamMissing
 	}
 	entry := file.entries[id]
 	if entry.length >= file.miniCutoff {
-		return file.chain(entry.start, entry.length)
+		return file.chain(entry.start, min(entry.length, most))
 	}
 	data := make([]byte, 0, entry.length)
 	for sector, hops := entry.start, 0; sector < compoundEndOfChain && uint64(len(data)) < entry.length; hops++ {

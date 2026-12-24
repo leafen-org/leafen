@@ -113,7 +113,7 @@
 }
 
 .leafen[data-look="dialog"] .leafenButton {
-  background: var(--rec-blue);
+  background: var(--rec-blue-ground);
   color: #ffffff;
 }
 

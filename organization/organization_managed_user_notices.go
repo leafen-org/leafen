@@ -10,6 +10,7 @@ import (
 	"time"
 
 	leafen "leafen.org/leafen/internal/app"
+	"leafen.org/leafen/internal/delivery"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -19,6 +20,8 @@ import (
 // Managed users are told by email when their SSO connection's administrators
 // reset their password or remove them from a workspace, in the name of the
 // organization that takes the connection's people, else the connection's.
+// A reset is told to those who type a password to log in: whoever logs in
+// with the company account alone, or knows no password, is asked for none.
 // Those notices wait in a queue the email runner sends, as page invitations
 // do (page_share_invite_emails.go); without email settings they are skipped.
 
@@ -36,6 +39,7 @@ type storedManagedUserNotice struct {
 	OrganizationName string `db:"sender_name"`
 	WorkspaceName    string `db:"workspace_name"`
 	Attempts         int    `db:"attempts"`
+	ErrorCode        string `db:"error_code"`
 }
 
 // queueManagedUserNotice queues one email to a managed user, sent after the
@@ -87,7 +91,7 @@ func sendDueNotices(ctx context.Context, app core.App, now time.Time) error {
 	}
 	rows := []storedManagedUserNotice{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[user_id]], [[kind]], [[sender_name]], [[workspace_name]], [[attempts]]
+		SELECT [[id]], [[user_id]], [[kind]], [[sender_name]], [[workspace_name]], [[attempts]], [[error_code]]
 		FROM {{leafen_managed_user_notices}}
 		WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:now}
 		ORDER BY [[next_attempt_at]], [[id]] LIMIT {:limit}
@@ -97,14 +101,21 @@ func sendDueNotices(ctx context.Context, app core.App, now time.Time) error {
 	if len(rows) == 0 {
 		return nil
 	}
+	// What became of a mail is written though the server is stopping.
+	settling := context.WithoutCancel(ctx)
 	settle := func(row storedManagedUserNotice, status, code string, attempts int, next int64) error {
 		_, err := app.DB().NewQuery(`
 			UPDATE {{leafen_managed_user_notices}} SET [[status]] = {:status}, [[error_code]] = {:code},
 				[[attempts]] = {:attempts}, [[next_attempt_at]] = {:next}, [[updated_at]] = {:now}
 			WHERE [[id]] = {:id}
-		`).WithContext(ctx).Bind(dbx.Params{
+		`).WithContext(settling).Bind(dbx.Params{
 			"status": status, "code": code, "attempts": attempts, "next": next, "now": now.UnixMilli(), "id": row.ID,
 		}).Execute()
+		return err
+	}
+	ending := func(row storedManagedUserNotice) error {
+		_, err := app.DB().NewQuery(`UPDATE {{leafen_managed_user_notices}} SET [[error_code]] = {:ending} WHERE [[id]] = {:id}`).
+			WithContext(ctx).Bind(dbx.Params{"ending": delivery.MailEnding, "id": row.ID}).Execute()
 		return err
 	}
 	retry := func(row storedManagedUserNotice, code string) error {
@@ -128,6 +139,11 @@ func sendDueNotices(ctx context.Context, app core.App, now time.Time) error {
 		if err := ctx.Err(); err != nil {
 			return errors.Join(append(turnErrors, err)...)
 		}
+		// The server went down as its mail's end was sent (SendQueuedSMTP).
+		if row.ErrorCode == delivery.MailEnding {
+			turnErrors = append(turnErrors, settle(row, "failed", delivery.MailUncertain, row.Attempts+1, 0))
+			continue
+		}
 		if !configured {
 			turnErrors = append(turnErrors, settle(row, "skipped", "email_unavailable", row.Attempts, 0))
 			continue
@@ -142,6 +158,15 @@ func sendDueNotices(ctx context.Context, app core.App, now time.Time) error {
 			turnErrors = append(turnErrors, settle(row, "skipped", "recipient_missing", row.Attempts, 0))
 			continue
 		}
+		if row.Kind == managedUserNoticePasswordReset {
+			if typed, err := leafen.PasswordTyped(app, row.UserID); err != nil {
+				turnErrors = append(turnErrors, retry(row, "recipient_unreadable"))
+				continue
+			} else if !typed {
+				turnErrors = append(turnErrors, settle(row, "skipped", "no_password_login", row.Attempts, 0))
+				continue
+			}
+		}
 		if passwordErr != nil {
 			turnErrors = append(turnErrors, retry(row, "smtp_settings_unreadable"))
 			continue
@@ -152,17 +177,20 @@ func sendDueNotices(ctx context.Context, app core.App, now time.Time) error {
 			continue
 		}
 		recipient := strings.TrimSpace(user.Email())
-		outcome, sendErr := leafen.SendConfiguredSMTP(settings, password, recipient, buildManagedUserNotice(settings, recipient, language, row))
+		outcome, sendErr := leafen.SendQueuedSMTP(ctx, settings, password, recipient, buildManagedUserNotice(settings, recipient, language, row),
+			func() error { return ending(row) })
 		// What the mail server answered is written while the store is busy
 		// too, or the notice still reads unsent and goes again.
 		switch outcome {
+		case leafen.SMTPDeliveryStopped:
+			turnErrors = append(turnErrors, sendErr)
 		case leafen.SMTPDeliveryAccepted:
 			turnErrors = append(turnErrors, leafen.HoldSettleAfterSend(ctx, app, "managed-user-notice.send", now.Add(leafen.EmailSettleHold),
 				func() error { return settle(row, "sent", "", row.Attempts+1, 0) }))
 		case leafen.SMTPDeliveryUncertain:
 			leafen.LogNotificationEmailFailure(app, "managed-user-notice-uncertain", sendErr)
 			turnErrors = append(turnErrors, leafen.HoldSettleAfterSend(ctx, app, "managed-user-notice.send", now.Add(leafen.EmailSettleHold),
-				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, 0) }))
+				func() error { return settle(row, "failed", delivery.MailUncertain, row.Attempts+1, 0) }))
 		default:
 			leafen.LogNotificationEmailFailure(app, "managed-user-notice-failed", sendErr)
 			turnErrors = append(turnErrors, retry(row, "delivery_failed"))

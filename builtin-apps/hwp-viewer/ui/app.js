@@ -14,6 +14,11 @@ import { closeByEscape } from "./closing-key.js";
 import { hasKeys, whenGivenKeys } from "./frame-keys.js";
 import { filesByPage, handFilesTo, pageHandsFiles } from "./page-files.js";
 import { showUnopened } from "./unopened.js";
+import { hangulHeld, hangulShut } from "./hangulShut.js";
+import { drawPage } from "./hangulWords.js";
+import { fontsCome, fontsHere, fontsIn } from "./page-fonts.js";
+import { openShut, shutAgain, tellPassword } from "./shut-file.js";
+import { heldWords, holdBack, pagesToPrint } from "./held-back.js";
 
 const VERSION = "0.9.2";
 // How long nothing may come of a studio that doesn't answer: not while its engine still comes, on a slow line.
@@ -94,6 +99,10 @@ try {
     const read = await leafen.api("GET", `/files/${encodeURIComponent(file.fileId)}`);
     if (read.status !== 200 || !(read.body instanceof ArrayBuffer)) throw new Error(`read ${read.status}`);
     const bytes = new Uint8Array(read.body);
+    // One a password keeps shut opens by it, asked for in place of its pages (shut-file.js).
+    const kept = await hangulShut(bytes);
+    if (kept === "distribution") throw Object.assign(new Error("saved for distribution"), { said: say.sealed.distribution });
+    const shut = kept ? await openShut(await core(), bytes, { root, say: say.sealed, waiting: () => root.replaceChildren(state) }) : null;
     // A phone reads, by the screen Leafen says it is on: the frame's own width
     // doesn't say, as it may stand beside the sidebar (2026-11-14: 534px of an
     // 834px iPad). A wider touch screen reads first and offers the editor
@@ -106,7 +115,7 @@ try {
     // The editor, or reading again with why when it doesn't start.
     const editing = async () => {
       try {
-        await edit(leafen, file, bytes);
+        await edit(leafen, file, bytes, shut?.password);
         return true;
       } catch (error) {
         state.dataset.error = String(error?.message ?? error);
@@ -116,12 +125,30 @@ try {
         return false;
       }
     };
-    if (file.canEdit && touch && !phone) {
-      await view(bytes, say.touch, async () => {
-        if (!await editing()) await view(bytes, say.noEditor);
+    const drawn = shut?.doc ?? bytes;
+    const held = hangulHeld(bytes);
+    // One saved for distribution is read by everyone (held-back.js); and one whose password is too short to shut it by
+    // again, which a save would leave open.
+    if (held) {
+      holdBack(root, held);
+      const doc = await view(drawn, heldWords(say.held, held, file.canEdit));
+      const print = document.getElementById("print");
+      print.textContent = say.print;
+      print.hidden = !file.canEdit || phone || held.printing;
+      print.addEventListener("click", async () => {
+        // Pressed first, and drawn after.
+        print.disabled = true;
+        await pagesToPrint(doc, held).then((pages) => leafen.printPages(pages, { title: file.name })).catch(() => leafen.notice(say.printFailed));
+        print.disabled = false;
+      });
+    } else if (file.canEdit && !phone && shut?.short) {
+      await view(drawn, say.sealed.short);
+    } else if (file.canEdit && touch && !phone) {
+      await view(drawn, say.touch, async () => {
+        if (!await editing()) await view(drawn, say.noEditor);
       });
     } else if (!(file.canEdit && !touch && await editing())) {
-      await view(bytes, file.canEdit && !phone ? say.noEditor : "");
+      await view(drawn, file.canEdit && !phone ? say.noEditor : "");
     }
   }
 } catch (error) {
@@ -129,15 +156,14 @@ try {
   document.getElementById("editor").hidden = true;
   root.hidden = false;
   root.replaceChildren(state);
-  showUnopened(state, say.failed, unopened, error?.unreadable ? "hangul" : "");
+  showUnopened(state, error?.said ?? say.failed, unopened, error?.unreadable ? "hangul" : "");
   state.dataset.error = String(error?.message ?? error);
 }
 
 // --- Reading -------------------------------------------------------------
 
-// Draws the pages to read, with a note on why in the bar and, given
-// `editLater`, "편집기로 열기", which puts the pages away for the editor.
-async function view(bytes, why, editLater) {
+// rhwp's core, ready to read with.
+async function core() {
   const rhwp = await import(new URL(`rhwp-core-${VERSION}/rhwp.js`, vendor).href);
   // rhwp lays text out by widths the page measures.
   const context = document.createElement("canvas").getContext("2d");
@@ -146,9 +172,16 @@ async function view(bytes, why, editLater) {
     return context.measureText(text).width;
   };
   await rhwp.default({ module_or_path: byPage ? byPage(wasmUrl) : wasmUrl });
-  let doc;
-  try {
-    doc = new rhwp.HwpDocument(bytes);
+  return rhwp;
+}
+
+// Draws the pages to read — of a file, or of one open already (a file its
+// password opened) —, with a note on why in the bar and, given `editLater`,
+// "편집기로 열기", which puts the pages away for the editor; answers the document open.
+async function view(file, why, editLater) {
+  let doc = file;
+  if (file instanceof Uint8Array) try {
+    doc = new (await core()).HwpDocument(file);
   } catch (error) {
     // Read whole, but not a document rhwp can make out: damaged, or another kind of file.
     throw Object.assign(error instanceof Error ? error : new Error(String(error)), { unreadable: true });
@@ -189,7 +222,7 @@ async function view(bytes, why, editLater) {
     for (const entry of entries) {
       if (!entry.isIntersecting || entry.target.dataset.drawn) continue;
       entry.target.dataset.drawn = "1";
-      entry.target.replaceChildren(svgOf(doc.renderPageSvg(Number(entry.target.dataset.page) - 1)));
+      drawn(doc, Number(entry.target.dataset.page) - 1, entry.target);
     }
   }, { rootMargin: "1200px 0px" });
   for (const page of pages) near.observe(page);
@@ -206,6 +239,15 @@ async function view(bytes, why, editLater) {
     });
   }
   addEventListener("scroll", onScroll, { passive: true });
+  return doc;
+}
+
+// Draws a page in the fonts it names (hangulWords.js): as its SVG meanwhile, where one of them still comes.
+function drawn(doc, at, page) {
+  const markup = doc.renderPageSvg(at), words = svgOf(markup), fonts = fontsIn(markup);
+  if (fontsHere(fonts)) return drawPage(doc, at, page, words, undefined, 794);
+  page.replaceChildren(words);
+  void fontsCome(fonts).then(() => page.isConnected && drawPage(doc, at, page, words, undefined, 794));
 }
 
 // svgOf takes rhwp's drawing of a page as SVG elements, without anything that
@@ -309,7 +351,7 @@ async function openStudio(host) {
   }
 }
 
-async function edit(leafen, file, bytes) {
+async function edit(leafen, file, bytes, password) {
   const host = document.getElementById("editor");
   host.hidden = false;
   root.hidden = true;
@@ -319,6 +361,7 @@ async function edit(leafen, file, bytes) {
   saveButton.hidden = true;
   status.textContent = say.loading;
   const editor = await openStudio(host);
+  if (password !== undefined) tellPassword(editor, password);
   await editor.loadFile(bytes.slice().buffer, file.name);
   // An HWPX file, or an HWP once saved as HWPX, stays HWPX.
   let hwpx = bytes[0] === 0x50 && bytes[1] === 0x4b;
@@ -378,16 +421,18 @@ async function edit(leafen, file, bytes) {
     // app says so now rather than at its next look (2026-11-07).
     tellUnsaved(saving !== undefined && saving !== savedAt);
     try {
+      // One its password opened is shut by it again.
+      const written = (format) => (password !== undefined ? shutAgain(editor, format, password) : format === "hwpx" ? editor.exportHwpx() : editor.exportHwp());
       let out, type = hwpx ? "application/hwp+zip" : "application/x-hwp", asHwpx = false;
       if (hwpx) {
-        out = await editor.exportHwpx();
+        out = await written("hwpx");
       } else {
         // An HWP goes back as HWP only when rhwp reads its own writing back whole.
         const verify = await editor.exportHwpVerify().catch(() => null);
         if (verify?.recovered && verify.pageCountBefore === verify.pageCountAfter) {
-          out = await editor.exportHwp();
+          out = await written("hwp");
         } else {
-          out = await editor.exportHwpx();
+          out = await written("hwpx");
           type = "application/hwp+zip";
           asHwpx = true;
         }

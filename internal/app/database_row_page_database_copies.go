@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -147,8 +148,9 @@ func rowPageDatabasesCopying(app core.App, pageID string) (bool, error) {
 }
 
 // pageHoldForMember is what holds a page its reader is shown: an operation
-// under way when they can't edit it, and its databases being copied into it
-// when they can, which it waits for.
+// under way when they can't edit it — one replacing its content told to whom
+// it keeps from editing alone (pageReplacingFor) — and its databases being
+// copied into it when they can, which it waits for.
 func pageHoldForMember(app core.App, principalID, pageID string, canEdit bool) string {
 	if canEdit {
 		// dropped read: a notice on the page only; unread, the page shows no hold
@@ -156,7 +158,7 @@ func pageHoldForMember(app core.App, principalID, pageID string, canEdit bool) s
 			return ""
 		}
 	}
-	return pageBusyForMember(app, principalID, pageID)
+	return cmp.Or(pageBusyForMember(app, principalID, pageID), pageReplacingFor(app, principalID, pageID))
 }
 
 // applyRowPageDatabaseCopyJob takes the job one step: it begins the next

@@ -9,8 +9,8 @@
   },
   "status": {
     "aria": "Stato dei commenti",
-    "open": "Aperto",
-    "resolved": "Risolto"
+    "open": "Aperte",
+    "resolved": "Risolte"
   },
   "anchor": {
     "commentingOn": "Commento su",
@@ -21,12 +21,12 @@
     "onABlock": "Su un blocco"
   },
   "composer": {
-    "addBlockComment": "Aggiungi un commento",
+    "addBlockComment": "Aggiungi commento",
     "addPageComment": "Aggiungi commento",
-    "blockPlaceholder": "Aggiungi un commento",
-    "pagePlaceholder": "Aggiungi un commento...",
+    "blockPlaceholder": "Aggiungi un commento…",
+    "pagePlaceholder": "Aggiungi un commento…",
     "submit": "Commenta",
-    "pageInlinePlaceholder": "Aggiungi un commento"
+    "pageInlinePlaceholder": "Aggiungi un commento…"
   },
   "mention": {
     "trigger": "Menziona persone",
@@ -49,9 +49,11 @@
     "edited": "(modificato)",
     "emptyComment": "(commento vuoto)",
     "emptyReply": "(risposta vuota)",
-    "unread": "Non letti",
+    "unread": "Non letto",
     "reactedSelf": "<name>Tu</name> hai reagito",
-    "reacted": "ha reagito",
+    "reactedBy_one": "<names/> ha reagito",
+    "reactedBy_many": "Reazioni: <names/>",
+    "reactedBy_other": "Reazioni: <names/>",
     "newLine": "Nuovo",
     "resolved": "Risolto",
     "resolvedTitle": "Conversazione risolta",
@@ -66,21 +68,21 @@
     "accept": "Accetta",
     "reject": "Rifiuta",
     "more": "Altre azioni",
-    "closeMenu": "Chiudi il menu"
+    "closeMenu": "Chiudi menu"
   },
   "reply": {
-    "placeholder": "Rispondi...",
-    "addComment": "Aggiungi un commento",
+    "placeholder": "Rispondi…",
+    "addComment": "Aggiungi un commento…",
     "send": "Invia commento",
-    "discardConfirm": "Vuoi eliminare la risposta che stavi scrivendo?",
-    "discard": "Ignora"
+    "discardConfirm": "Vuoi scartare la risposta che stavi scrivendo?",
+    "discard": "Scarta"
   },
   "edit": {
     "aria": "Modifica commento",
-    "cancel": "Annulla la modifica del commento",
+    "cancel": "Annulla modifica commento",
     "save": "Aggiorna commento",
     "discardConfirm": "Vuoi annullare le modifiche a questo commento?",
-    "discard": "Ignora"
+    "discard": "Scarta"
   },
   "delete": {
     "commentConfirm": "Eliminare questo commento?"
@@ -102,10 +104,10 @@
   "errors": {
     "notAllowed": "Non è possibile apportare questa modifica alla conversazione.",
     "changed": "La conversazione è cambiata nel frattempo. Riprova.",
-    "gone": "Questo commento o questa discussione è stato eliminato altrove nel frattempo.",
-    "replyKeptInPageField": "Nel frattempo, questa discussione è stata eliminata altrove, quindi la risposta che stavi scrivendo è stata spostata nel campo «Aggiungi un commento» della pagina.",
-    "resolvedMeanwhile": "Nel frattempo, questa discussione è già stata risolta altrove.",
-    "reopenedMeanwhile": "Nel frattempo, questa discussione è già stata riaperta altrove.",
+    "gone": "Questo commento o questa conversazione sono stati eliminati altrove nel frattempo.",
+    "replyKeptInPageField": "Nel frattempo questa conversazione è stata eliminata altrove, quindi la risposta che stavi scrivendo è stata spostata nel campo “Aggiungi commento” della pagina.",
+    "resolvedMeanwhile": "Nel frattempo, questa conversazione è già stata risolta altrove.",
+    "reopenedMeanwhile": "Nel frattempo, questa conversazione è già stata riaperta altrove.",
     "failed": "Impossibile modificare la conversazione. Riprova.",
     "suggestFailed": "Impossibile lasciare il suggerimento. Riprova.",
     "loadFailed": "Impossibile caricare i commenti. Riprova."
@@ -116,45 +118,47 @@
     "customEmoji": "emoji dello spazio di lavoro",
     "resolve": "Risolvi",
     "sheetTitle": "Reazioni",
-    "tip": "{{names}} <dim>ha reagito con</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>ha reagito con</dim> <emoji/>",
+    "tip_many": "{{names}} <dim>hanno reagito con</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>hanno reagito con</dim> <emoji/>"
   },
   "menu": {
-    "markUnread": "Contrassegna come non letto",
-    "markRead": "Contrassegna come letto",
+    "markUnread": "Segna come non letto",
+    "markRead": "Segna come letto",
     "edit": "Modifica",
     "copyLink": "Copia link",
-    "muteReplies": "Disattiva audio per le risposte",
-    "unmuteReplies": "Riattiva l'audio delle risposte",
+    "muteReplies": "Silenzia risposte",
+    "unmuteReplies": "Riattiva risposte",
     "delete": "Elimina"
   },
   "toast": {
     "linkCopied": "Link copiato negli appunti",
     "linkCopyFailed": "Impossibile copiare il link",
-    "repliesMuted": "Risposte a questa conversazione con audio disattivato",
-    "repliesUnmuted": "Risposte a questa conversazione con audio riattivato"
+    "repliesMuted": "Hai silenziato le risposte a questa conversazione",
+    "repliesUnmuted": "Hai riattivato le risposte a questa conversazione"
   },
   "discussions": {
     "title": "Conversazioni",
     "all": "Tutte le conversazioni",
-    "notifications": "Impostazioni delle notifiche della pagina",
-    "viewAll": "Visualizza tutto",
+    "notifications": "Impostazioni notifiche pagina",
+    "viewAll": "Vedi tutte",
     "newSection": "Nuove",
-    "earlierSection": "Precedente",
-    "replyPrefix": "Risposta:",
-    "caughtUp": "Tutto aggiornato",
-    "noOpen": "Non ci sono discussioni aperte",
+    "earlierSection": "Precedenti",
+    "replied": "Risposta: {{words}}",
+    "caughtUp": "Niente di nuovo da leggere",
+    "noOpen": "Non ci sono conversazioni aperte",
     "noMatch": "Nessuna conversazione corrisponde al filtro",
-    "applyFilter": "Applica filtri per visualizzare le discussioni",
-    "resolvedHere": "In questa pagina sono presenti discussioni risolte",
+    "applyFilter": "Applica i filtri per vedere le conversazioni",
+    "resolvedHere": "Ci sono conversazioni risolte in questa pagina",
     "filter": "Filtra",
     "type": "Tipo",
     "comments": "Commenti",
     "suggestions": "Suggerimenti",
     "status": "Stato",
-    "open": "Apri",
-    "unread": "Non letti",
-    "read": "Letti",
-    "resolved": "Risolto",
+    "open": "Aperte",
+    "unread": "Non lette",
+    "read": "Lette",
+    "resolved": "Risolte",
     "people": "Persone",
     "everyone": "Tutti",
     "today": "Oggi",
@@ -176,7 +180,7 @@
     "file": "File",
     "image": "Immagine",
     "delete": "Elimina",
-    "viewOriginal": "Visualizza originale",
+    "viewOriginal": "Apri originale",
     "downloadItem": "Scarica",
     "download": "Scarica {{name}}",
     "more": "Altro per {{name}}",
@@ -187,7 +191,7 @@
   "margin": {
     "label": "Conversazioni accanto alla pagina",
     "open": "Apri conversazione di {{author}}",
-    "more": "Visualizza altri",
+    "more": "Mostra altro",
     "unfold": "Espandi",
     "moreReplies_one": "Mostra {{count}} risposta",
     "moreReplies_many": "Mostra {{count}} risposte",

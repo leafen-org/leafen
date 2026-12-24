@@ -7,6 +7,7 @@ import { closeFirstTimeWindow, firstTimeWindowClosed } from "@leafen/shared-web/
 import { idleRelease } from "./presence";
 import { t, type MessageKey } from "./i18n";
 import type { LostCell } from "./engine";
+import { listed } from "./joined";
 
 export type Keeping = "copy" | "original" | "cancel";
 
@@ -15,7 +16,7 @@ const minutes = Math.round(idleRelease / 60_000);
 /** The cells a save would lose formatting in, named as Excel names them, a few of them. */
 function cellNames(lost: LostCell[]): string {
   const named = lost.slice(0, 5).map(({ sheet, ref }) => `${/^[\p{L}\p{N}_]+$/u.test(sheet) ? sheet : `'${sheet.replaceAll("'", "''")}'`}!${ref}`);
-  return lost.length > named.length ? `${named.join(", ")} …` : named.join(", ");
+  return lost.length > named.length ? `${listed(named)} …` : listed(named);
 }
 
 /** Asks how to save what the engine can't write back whole. */
@@ -101,15 +102,12 @@ export function Introduction({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Why the file isn't opened, with the way to it in the drive where there is one; or, before anything of it is drawn, that it comes. */
-export function StageSaid({ fileId, said, loading }: { fileId: string; said: { key: MessageKey; values?: Record<string, string> } | null; loading: boolean }) {
-  if (said) {
-    return (
-      <div className="office-message">
-        <p>{t(said.key, said.values)}</p>
-        {said.key !== "home.off" && <a className="pill" href={`/drive/file/d/${encodeURIComponent(fileId)}/view`}>{t("editor.openInDrive")}</a>}
-      </div>
-    );
-  }
-  return loading ? <div className="office-message">{t("app.loading")}</div> : null;
+/** Why the file isn't opened, with the way to it in the drive where there is one. */
+export function StageSaid({ fileId, said }: { fileId: string; said: { key: MessageKey; values?: Record<string, string> } }) {
+  return (
+    <div className="office-message">
+      <p>{t(said.key, said.values)}</p>
+      {said.key !== "home.off" && <a className="pill" href={`/drive/file/d/${encodeURIComponent(fileId)}/view`}>{t("editor.openInDrive")}</a>}
+    </div>
+  );
 }

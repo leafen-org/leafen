@@ -1,7 +1,7 @@
 // The services beside the documents — the messenger, the drive and the
-// office editors — speak their originals' APIs to their screens: Slack's Web
-// API, Google Drive's API and its editors'. What a resource's calls carry is
-// written once, with the original's own names, in
+// office editors — speak to their screens the APIs programs already know:
+// Slack's Web API, the Google Drive API and its editors'. What a resource's
+// calls carry is written once, with that API's own names, in
 // contracts/<service>-<resource>-wire.json; from each this writes the Go the
 // service's server answers with and the TypeScript its screens read the
 // answers by, as the documents' generators do for theirs, so neither side
@@ -11,11 +11,13 @@
 //
 // A contract holds:
 //
-// - methods: the calls, each by the name the original's API gives it
+// - methods: the calls, each by the name its API gives it
 //   ("conversations.list", "files.list"), with the records of what it asks
-//   (request) and answers (answer), and its HTTP method and path where the
-//   original is called by those (http). The Go has each name as
-//   <goName>Method (with <goName>HTTPMethod and <goName>Path); the TypeScript
+//   (request) and answers (answer — a list of them for a call that answers
+//   in one shape or another, as a message shared now or for later), and its
+//   HTTP method and path where the API is called by those (http). The
+//   Go has each name as <goName>Method (with <goName>HTTPMethod and
+//   <goName>Path); the TypeScript
 //   has them as <resource>Methods, and the records each asks and answers as
 //   <Resource>Requests and <Resource>Answers, by its name.
 // - events: what the server tells the screens on its live line, by their
@@ -98,7 +100,9 @@ const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/u
 const packageName = /^[a-z][a-z0-9]*$/u
 
 /** The packages a record's Go types may name, by the name they are used by. */
-const goPackages = { directory: 'leafen.org/leafen/internal/directory', dlp: 'leafen.org/leafen/internal/drive/dlp', json: 'encoding/json', time: 'time' }
+const goPackages = { appdoc: 'leafen.org/leafen/internal/messenger/appdoc', directory: 'leafen.org/leafen/internal/directory',
+  dlp: 'leafen.org/leafen/internal/drive/dlp', json: 'encoding/json', listdoc: 'leafen.org/leafen/internal/messenger/listdoc', time: 'time',
+  workflowdoc: 'leafen.org/leafen/internal/messenger/workflowdoc' }
 
 const camel = (words) => words.replace(/-([a-z0-9])/gu, (_, letter) => letter.toUpperCase())
 const pascal = (words) => camel(words).replace(/^[a-z]/u, (letter) => letter.toUpperCase())
@@ -156,7 +160,10 @@ function readContract(name) {
   const recordNames = new Set(records.map(({ tsName }) => tsName))
   for (const method of methods) {
     for (const key of ['request', 'answer']) {
-      if (key in method && !recordNames.has(method[key])) fail(name, `${method.name}'s ${key} ${method[key]} is no record here`)
+      const given = key === 'answer' && Array.isArray(method[key]) ? method[key] : [method[key]]
+      for (const one of key in method ? given : []) {
+        if (!recordNames.has(one)) fail(name, `${method.name}'s ${key} ${one} is no record here`)
+      }
     }
     if ('http' in method && (typeof method.http?.method !== 'string' || typeof method.http?.path !== 'string')) {
       fail(name, `${method.name}'s http needs a method and a path`)
@@ -291,7 +298,7 @@ function renderGo(read, reader) {
     for (const [goName, value] of entries) lines.push(`\t${goName} = ${value}`)
     lines.push(')', '')
   }
-  constants('The methods, by the names the original API gives them.', (contract.methods ?? []).flatMap((method) => [
+  constants('The methods, by the names the API gives them.', (contract.methods ?? []).flatMap((method) => [
     [`${method.goName}Method`, JSON.stringify(method.name)],
     ...(method.http ? [[`${method.goName}HTTPMethod`, JSON.stringify(method.http.method)], [`${method.goName}Path`, JSON.stringify(method.http.path)]] : []),
   ]))
@@ -352,7 +359,7 @@ function renderTypeScript(read, imported) {
   block(`/** What each method asks, by its name. */\nexport type ${Prefix}Requests = {`,
     methods.filter((method) => method.request).map((method) => `${JSON.stringify(method.name)}: ${method.request};`))
   block(`/** What each method answers besides ok, by its name. */\nexport type ${Prefix}Answers = {`,
-    methods.map((method) => `${JSON.stringify(method.name)}: ${method.answer ?? '{}'};`))
+    methods.map((method) => `${JSON.stringify(method.name)}: ${[method.answer ?? '{}'].flat().join(' | ')};`))
   block(`/** What the live line tells, by type. */\nexport type ${Prefix}Events = {`,
     (contract.events ?? []).map((event) => `${JSON.stringify(event.type)}: ${event.record};`))
   return `${lines.join('\n').trimEnd()}\n`

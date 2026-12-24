@@ -1,8 +1,7 @@
 {
   "inlineDatabasePlaceholder": "Нова база података",
-  "sourcesAnd": " и ",
   "sourcesMore_one": "{{names}} и још {{count}}",
   "sourcesMore_few": "{{names}} и још {{count}}",
   "sourcesMore_other": "{{names}} и још {{count}}",
-  "dashboardTitle": "Нови дашборд"
+  "dashboardTitle": "Нова контролна табла"
 }

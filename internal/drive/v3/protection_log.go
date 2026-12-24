@@ -11,9 +11,9 @@ import (
 	"leafen.org/leafen/internal/drive/dlp"
 )
 
-// What the data protection rules find and do stands in a log of its own, as
-// Google's rule log events, and, for a rule that raises alerts, in the alert
-// center's list, its administrators told by mail and notice.
+// What the data protection rules find and do stands in a log of its own, and,
+// for a rule that raises alerts, in the alert center's list, its administrators
+// told by mail and notice.
 
 // The rules' log's events.
 const (
@@ -26,7 +26,7 @@ const (
 	eventActed = "action_complete"
 )
 
-// alertsADay is how many alerts a rule raises in a day, as Google's.
+// alertsADay is how many alerts a rule raises in a day.
 const alertsADay = 50
 
 // ruleEvent is an event of a rule about a file, its actor the one who last
@@ -130,8 +130,15 @@ func (api *API) raise(ctx context.Context, tx *sql.Tx, rule *protectionRule, ite
 // alertNotice is an alert as a notice tells it: what happened, not what the
 // file holds, whose name the administrator could read in the log anyway.
 func (api *API) alertNotice(ctx context.Context, user, fileID, rule string) (told, bool, error) {
-	var title string
-	_ = api.store.DB().QueryRowContext(ctx, `SELECT name FROM files WHERE id = ?`, fileID).Scan(&title)
+	var title, drive string
+	_ = api.store.DB().QueryRowContext(ctx, `SELECT name, COALESCE(drive_id, '') FROM files WHERE id = ?`, fileID).Scan(&title, &drive)
+	handed, err := api.handedPlaces(ctx, api.store.DB(), user)
+	if err != nil {
+		return told{}, false, err
+	}
+	if without, is := api.unnamed(ctx, user, handed)(drive); is {
+		title = without
+	}
 	words := noticeWords[api.languageOf(context.Background(), user)]
 	return told{fmt.Sprintf(words["protectionAlert"], rule, title), "", "/drive/ac/alertcenter", words}, title != "", nil
 }

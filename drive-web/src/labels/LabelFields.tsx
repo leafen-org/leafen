@@ -1,9 +1,10 @@
 // A label's fields to fill in, each by its kind: words, a whole number, a
 // day, one or some of its options, one or some people.
 import { useEffect, useState } from "react";
-import { api, type Person } from "../api";
+import type { Person } from "../api";
 import { initials } from "../format";
 import { language, t } from "../i18n";
+import { findPeople, useNames } from "../people";
 import { Badge } from "./chips";
 import { fieldsShown, kindOf, mostOf, type Choice, type Field, type Label } from "./labelsApi";
 import { OutlinedBox, PickBox, type Pick } from "./Picks";
@@ -56,6 +57,7 @@ function FieldInput({ field, values, onChange, hint, missing }: InputProps) {
           options={choices.filter((choice) => choice.displayHints.shownInApply && choice.lifecycle.state !== "UNPUBLISHED_DRAFT").map(pickOf)}
           picked={values.flatMap((id) => choices.filter((choice) => choice.id === id).map(pickOf))}
           most={most}
+          none={most === 1}
           onPick={(id) => onChange(most > 1 ? [...values, id] : [id])}
           onDrop={(id) => onChange(values.filter((value) => value !== id))}
           onClear={() => onChange([])}
@@ -93,17 +95,18 @@ function numberOf(typed: string): string[] {
   return digits ? [digits] : [];
 }
 
-/** People by address, from the organization's as they are typed. */
+/** People by their accounts, whether or not the organization shows their addresses, from those it finds as they are typed. */
 export function PeopleInput({ values, onChange, most, ...box }: {
   label: string; most: number; values: string[]; onChange: (values: string[]) => void;
   counted?: boolean; plain?: boolean; required?: boolean; missing?: boolean; hint?: string;
 }) {
   const [text, setText] = useState("");
   const [found, setFound] = useState<Person[]>([]);
+  const called = useNames(values);
   useEffect(() => {
     let live = true;
     if (!text.trim()) return setFound([]);
-    const wait = window.setTimeout(() => void api.people(text.trim()).then(({ people }) => live && setFound(people), () => undefined), 150);
+    const wait = window.setTimeout(() => void findPeople(text.trim()).then(({ people }) => live && setFound(people), () => undefined), 150);
     return () => {
       live = false;
       window.clearTimeout(wait);
@@ -113,8 +116,8 @@ export function PeopleInput({ values, onChange, most, ...box }: {
     <PickBox
       {...box}
       icon="person"
-      options={found.filter((person) => !values.includes(person.emailAddress)).map((person) => ({ id: person.emailAddress, name: person.displayName || person.emailAddress, note: person.emailAddress }))}
-      picked={values.map((address) => ({ id: address, name: address }))}
+      options={found.filter((person) => !values.includes(person.permissionId)).map(offerOf)}
+      picked={values.map((id) => ({ id, name: called(id) }))}
       most={most}
       text={text}
       setText={setText}
@@ -126,9 +129,15 @@ export function PeopleInput({ values, onChange, most, ...box }: {
           {pick.name}
         </>
       )}
-      onPick={(address) => onChange(most > 1 ? [...values, address] : [address])}
-      onDrop={(address) => onChange(values.filter((value) => value !== address))}
+      onPick={(id) => onChange(most > 1 ? [...values, id] : [id])}
+      onDrop={(id) => onChange(values.filter((value) => value !== id))}
       onClear={() => onChange([])}
     />
   );
+}
+
+/** Someone found, offered by name over their address where it shows. */
+function offerOf({ permissionId, displayName, emailAddress }: Person): Pick {
+  const name = displayName || emailAddress;
+  return { id: permissionId, name, note: emailAddress || undefined, face: <span className="avatar" aria-hidden>{initials(name)}</span> };
 }

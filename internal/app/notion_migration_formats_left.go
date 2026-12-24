@@ -27,7 +27,8 @@ import (
 // of a database with templates, until a reading says it has none), and each
 // view whose rows people may have put in an order by hand, which Notion's
 // API doesn't give (view_row_order_unavailable): its rows show newest first
-// until matched to the order Notion's screen shows. A view's conditions on
+// until matched to the order Notion's screen shows — and how each property
+// that shows a number shows it (notion_migration_formats_left_numbers.go). A view's conditions on
 // properties people deleted can't come at all, so the plan's agenda says them
 // (notion_migration_formats_deleted_filters.go), which blocks have
 // comments only steers the run's comments step, and a picture's, video's or
@@ -59,6 +60,8 @@ var notionMigrationFormatSettings = map[string][]string{
 	"form":                          {"questions"},
 	notionMigrationViewTemplateLeft: {"default_template"},
 	"row_order":                     {"row_order"},
+	// notion_migration_formats_left_numbers.go.
+	notionMigrationNumberDisplayLeft: {"number_display", "decimal_places"},
 }
 
 type leafenMCPNotionFormatLeft struct {
@@ -68,13 +71,14 @@ type leafenMCPNotionFormatLeft struct {
 	// board's heads'), wrap (a table's; its settings name its foot
 	// calculations too until a reading), calculations (a table's or a
 	// timeline's foot's), form, view_template (a view's own default template)
-	// or row_order (a view whose rows' order set by hand Notion didn't give);
+	// row_order (a view whose rows' order set by hand Notion didn't give) or
+	// number_display (a property showing a number);
 	// what else a reading leaves goes by its own name
 	// (notionMigrationViewLeftKinds).
 	Kind string `json:"kind"`
-	// The Leafen page or template, or the view.
+	// The Leafen page, template or property, or the view.
 	ID string `json:"id"`
-	// The Notion page, template, database or view it came from.
+	// The Notion page, template, database, view or property it came from.
 	NotionID string `json:"notion_id"`
 	Title    string `json:"title"`
 	// Where a view or a database is, as the report names it before its own
@@ -128,7 +132,7 @@ func notionMigrationViewUnsavedLeft(format notionMigrationViewFormat) []string {
 // default templates and views' row orders; what else a reading leaves
 // follows, as it came (notionMigrationFormatsLeftKindsIn).
 var notionMigrationFormatsLeftKindOrder = []string{"page", notionMigrationDatabasePageLeft, "rows", "template", "database", graphViewTypeBoard, "groups",
-	"group_calculation", "wrap", "calculations", graphViewTypeForm, notionMigrationViewTemplateLeft, "row_order"}
+	"group_calculation", "wrap", "calculations", graphViewTypeForm, notionMigrationViewTemplateLeft, "row_order", notionMigrationNumberDisplayLeft}
 
 // notionMigrationFormatsLeftKindsIn is that order, with any other kind among
 // them after it (one said in another's line too).
@@ -187,6 +191,8 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 		SourceID string `db:"source_id"`
 		NativeID string `db:"native_id"`
 		Title    string `db:"title"`
+		// A wiki's page is an ordinary page (notion_import_wiki.go).
+		PageKind string `db:"page_kind"`
 		ViewType string `db:"view_type"`
 		Config   string `db:"view_config"`
 		// The data source a view shows.
@@ -198,7 +204,7 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 		Database   string `db:"database"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[mapping]].[[kind]], [[mapping]].[[source_id]], [[mapping]].[[native_id]],
+		SELECT [[mapping]].[[kind]], [[mapping]].[[source_id]], [[mapping]].[[native_id]], COALESCE([[page]].[[kind]], '') AS [[page_kind]],
 			COALESCE([[page]].[[title]], [[view]].[[name]], [[source]].[[title]], '') AS [[title]],
 			COALESCE([[view]].[[type]], '') AS [[view_type]], COALESCE([[view]].[[config]], '') AS [[view_config]],
 			COALESCE([[view]].[[data_source_id]], '') AS [[view_source]],
@@ -235,8 +241,7 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 	if err != nil {
 		return nil, err
 	}
-	left := []leafenMCPNotionFormatLeft{}
-	orders := []leafenMCPNotionFormatLeft{}
+	left, orders := []leafenMCPNotionFormatLeft{}, []leafenMCPNotionFormatLeft{}
 	// Each of a row's: a view or a database named where it is.
 	place, layout := "", ""
 	add := func(kind, id, notionID, title string, count int) {
@@ -255,17 +260,28 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 			Kind: kind, ID: id, NotionID: notionID, Title: title, Place: place, Layout: layout, Count: count, Settings: settings, Reason: reason,
 		})
 	}
+	sources := map[string]string{}
+	for _, row := range rows {
+		if row.Kind == "data_source" {
+			sources[row.SourceID] = row.NativeID
+		}
+	}
 	for _, row := range rows {
 		notionID := strings.TrimPrefix(row.SourceID, "notion-database-root-page:")
 		place, layout = notionMigrationFormatsLeftPlace(row.Kind, row.Holder, row.HolderKind, row.Database), row.ViewType
 		switch row.Kind {
 		case "page":
 			kind := "page"
-			if strings.HasPrefix(row.SourceID, notionDatabaseRootPageSourceID("")) {
+			if strings.HasPrefix(row.SourceID, notionDatabaseRootPageSourceID("")) && row.PageKind == pageKindDatabase {
 				kind = notionMigrationDatabasePageLeft
 			}
 			add(kind, row.NativeID, notionID, row.Title, 0)
 		case "data_source":
+			// The first of a database's several is staged as the database, and
+			// again by its own ID.
+			if database, _, several := strings.Cut(row.SourceID, notionImportDataSourceKeyMarker); several && sources[database] == row.NativeID {
+				continue
+			}
 			add("database", row.NativeID, notionID, row.Title, 0)
 			// Its templates are no rows, a row standing for one either.
 			if rows := row.Rows - templates.pending[row.NativeID]; rows > 0 {
@@ -324,8 +340,9 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 			}
 		}
 	}
+	numbers, err := notionMigrationNumberDisplaysLeft(app, jobID, read.numbers)
 	// Last, as the import screen lists them (notionMigrationFormatsLeftKinds).
-	return append(left, orders...), nil
+	return append(append(left, orders...), numbers...), err
 }
 
 // notionMigrationViewKeepsHandOrder reports whether a view shows its rows in
@@ -350,6 +367,8 @@ type notionMigrationFormatsMatched struct {
 	// What each view's reading left that notionMigrationViewLeftKinds
 	// doesn't name, and why.
 	others map[string]notionMigrationViewLeftOthers
+	// What the reading did with the numbers (notion_migration_formats_left_numbers.go).
+	numbers notionMigrationNumbersRead
 }
 
 type notionMigrationViewLeftOthers struct {
@@ -377,7 +396,7 @@ type notionMigrationViewRead struct {
 
 func loadNotionMigrationFormatsMatched(app core.App, jobID string) (notionMigrationFormatsMatched, error) {
 	matched := notionMigrationFormatsMatched{items: map[string]string{}, viewTemplates: map[string]string{},
-		others: map[string]notionMigrationViewLeftOthers{}}
+		others: map[string]notionMigrationViewLeftOthers{}, numbers: notionMigrationNumbersRead{}}
 	rows := []struct {
 		Kind     string `db:"kind"`
 		NotionID string `db:"notion_id"`
@@ -392,7 +411,9 @@ func loadNotionMigrationFormatsMatched(app core.App, jobID string) (notionMigrat
 	}
 	for _, row := range rows {
 		state := struct {
-			Matched bool `json:"matched"`
+			Matched        bool                          `json:"matched"`
+			NumbersMatched notionMigrationNumbersMatched `json:"numbersMatched"`
+			SourcesMatched map[string]bool               `json:"sourcesMatched"`
 			notionMigrationViewRead
 		}{}
 		if json.Unmarshal([]byte(row.Value), &state) != nil {
@@ -432,6 +453,10 @@ func loadNotionMigrationFormatsMatched(app core.App, jobID string) (notionMigrat
 			}
 		default:
 			matched.items[key] = map[bool]string{true: "matched", false: "not_matched"}[state.Matched]
+			for source, done := range state.SourcesMatched { // notion_migration_formats_sources.go
+				matched.items[row.Kind+":"+source] = map[bool]string{true: "matched", false: "not_matched"}[done]
+			}
+			matched.numbers.add(state.NumbersMatched)
 		}
 	}
 	return matched, nil

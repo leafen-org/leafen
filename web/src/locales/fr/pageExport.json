@@ -1,27 +1,28 @@
 {
   "title": "Exporter",
-  "format": "Format",
+  "format": "Format d’exportation",
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
-    "markdown_csv": "Markdown et CSV",
+    "markdown_csv": "Markdown & CSV",
     "leafen_archive": "Archive Leafen"
   },
   "includeContent": "Contenu de la page",
   "content": {
     "everything": "Tout",
-    "noFiles": "Exclure les fichiers et les images"
+    "noFiles": "Sans fichiers ni images"
   },
   "includeSubpages": "Inclure les sous-pages",
   "includePrivatePages": "Inclure les pages privées",
-  "createFolders": "Créer des dossiers pour les sous-pages",
+  "createFolders": "Créer un dossier par sous-page",
   "includeComments": "Exporter les commentaires",
-  "pageFormat": "Format de page",
-  "scale": "Échelle (%)",
+  "pageFormat": "Format papier",
+  "scale": "Échelle (%)",
   "pdfNote": "Une fenêtre d’impression s’ouvre. Choisissez Enregistrer au format PDF pour l’enregistrer sous forme de fichier.",
-  "archiveNote": "Une copie sans perte de cette page et de ses sous-pages, fichiers inclus, que Leafen peut importer à nouveau.",
+  "archiveNote": "Une copie de cette page et de ses sous-pages que Leafen peut importer à nouveau, avec leurs bases de données, leurs commentaires et leurs fichiers.",
   "cancel": "Annuler",
   "export": "Exporter",
+  "exportTogether": "Exporter ensemble",
   "exporting": "Exportation en cours…",
   "toldWhenEnded": "Nous vous enverrons également le lien de téléchargement dans votre boîte de réception.",
   "exported": "Exportation téléchargée",
@@ -31,12 +32,19 @@
     "changed": "Cette page ou un fichier qu’elle contient a changé pendant son exportation. Réessayez.",
     "storage": "Le serveur n’a pas pu lire un fichier de cette page, qui n’a donc pas été exportée. Prévenez l’administrateur de votre serveur.",
     "busy": "Le serveur était occupé par d’autres tâches, la page n’a donc pas été exportée. Réessayez dans un instant.",
+    "tooLarge": "Une page de cette exportation contient plus de texte que ce serveur ne peut en traiter à la fois, elle n’a donc pas été exportée. Attribuez plus de mémoire au serveur ou divisez la page, puis réessayez.",
     "permission": "Vous n’avez pas l’autorisation d’exporter cette page ou une page qu’elle contient.",
     "save": "Le fichier a été créé, mais ce navigateur n’a pas pu l’enregistrer. Vérifiez l’espace disponible et réessayez.",
     "saveApp": "Le fichier a été créé, mais il n’a pas pu être enregistré sur cet appareil. Vérifiez l’espace disponible et réessayez.",
     "reference": "Référence d’erreur : {{reference}}"
   },
-  "linkOutside": "Une base de données liée ou une relation sur cette page pointe vers une base de données extérieure à celle-ci, cette page ne peut donc pas être exportée seule en tant qu’archive Leafen. Utilisez l’exportation de l’archive de l’espace de travail pour l’emporter avec sa source.",
+  "linkOutside": "Une base de données liée ou une relation sur cette page pointe vers une base de données extérieure à celle-ci, cette page ne peut donc pas être exportée seule en tant qu’archive Leafen. Le propriétaire de l’espace de travail peut l’exporter avec sa source, en même temps que tout l’espace de travail, dans Paramètres → Général → Exporter.",
+  "outside_one": "Cette page utilise une base de données qui ne s’y trouve pas : {{names}}. Une archive Leafen doit aussi la contenir : la page où elle se trouve est donc incluse, avec tout ce que contient cette page.",
+  "outside_many": "Cette page utilise des bases de données qui ne s’y trouvent pas : {{names}}. Une archive Leafen doit aussi les contenir : les pages où elles se trouvent sont donc incluses, avec tout ce que contiennent ces pages.",
+  "outside_other": "Cette page utilise des bases de données qui ne s’y trouvent pas : {{names}}. Une archive Leafen doit aussi les contenir : les pages où elles se trouvent sont donc incluses, avec tout ce que contiennent ces pages.",
+  "outsideMore_one": "{{count}} de plus",
+  "outsideMore_many": "{{count}} de plus",
+  "outsideMore_other": "{{count}} de plus",
   "turnedOff": "Les exportations sont désactivées par votre organisation ou par l’espace d’équipe de cette page. Demandez-en une à un administrateur de l’espace de travail si vous en avez besoin.",
   "includeDatabases": "Vues de base de données",
   "databaseView": {
@@ -46,9 +54,9 @@
   "paper": {
     "A4": "A4",
     "A3": "A3",
-    "Letter": "Lettre",
+    "Letter": "Letter",
     "Legal": "Legal",
-    "Tabloid": "Tabloïd"
+    "Tabloid": "Tabloid"
   },
   "offline": "Vous pourrez exporter dès que vous serez de nouveau connecté au serveur."
 }

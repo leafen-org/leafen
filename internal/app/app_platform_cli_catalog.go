@@ -14,8 +14,11 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/spf13/cobra"
+	"leafen.org/leafen/internal/applisting"
+	"leafen.org/leafen/internal/countwords"
 )
 
 // appCatalogCommand makes a catalog's signed index from the entries
@@ -24,7 +27,8 @@ import (
 // (app ids), revoked.json (id, packageHash, reason) and platform-revoked.json
 // (the platform's apps: key or digest, reason) when it has them,
 // into catalog.json and catalog.json.sig, signed by the catalog's list
-// key. It reads the result back as a server would, so a catalog it writes
+// key. Of an entry's older versions, those revoked are left out, and any no
+// server would be given refuse the entry (internal/applisting). It reads the result back as a server would, so a catalog it writes
 // is one Leafen accepts. The official catalog is made this way at each
 // release.
 func appCatalogCommand() *cobra.Command {
@@ -68,6 +72,17 @@ func appCatalogCommand() *cobra.Command {
 				if kind.Kind == appCatalogKindServiceApp {
 					schema = 2
 				}
+				// An older version revoked since is offered to no one.
+				raw, left, err := applisting.OlderWithoutRevoked(folder, raw)
+				if err != nil {
+					return fmt.Errorf("%s: %w", path, err)
+				}
+				if problem := applisting.OlderProblem(raw, appVersionChange); problem != "" {
+					return fmt.Errorf("%s %s", path, problem)
+				}
+				if len(left) > 0 {
+					fmt.Fprintf(command.OutOrStdout(), "left out of %s, revoked: %s\n", path, strings.Join(left, ", "))
+				}
 				apps = append(apps, json.RawMessage(raw))
 			}
 			index := map[string]any{"schema": schema, "catalog": name, "apps": apps}
@@ -104,6 +119,14 @@ func appCatalogCommand() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("the catalog wouldn't read: %w", err)
 			}
+			for _, entry := range append(slices.Clone(parsed.Apps), parsed.ServiceApps...) {
+				for position, older := range entry.Older {
+					// A server passes over an older version it can't read: said here, where it is mended.
+					if problem := appCatalogEntryProblem(entry.at(older)); problem != "" {
+						return fmt.Errorf("the catalog's %q older[%d] %s", entry.ID, position, problem)
+					}
+				}
+			}
 			// A retired id no entry has retires nothing: a misspelt one would leave the app offered.
 			for _, id := range parsed.Retired {
 				if !slices.ContainsFunc(append(parsed.Apps, parsed.ServiceApps...), func(entry appCatalogApp) bool { return entry.ID == id }) {
@@ -119,7 +142,7 @@ func appCatalogCommand() *cobra.Command {
 			}
 			out := command.OutOrStdout()
 			digest := sha256.Sum256(encoded)
-			fmt.Fprintf(out, "wrote %s (%d apps, sha256 %s) and %s\n", indexPath, len(parsed.Apps)+len(parsed.ServiceApps), hex.EncodeToString(digest[:]), sigPath)
+			fmt.Fprint(out, countwords.Sprintf("wrote %s (%d apps, sha256 %s) and %s\n", indexPath, len(parsed.Apps)+len(parsed.ServiceApps), hex.EncodeToString(digest[:]), sigPath))
 			fmt.Fprintf(out, "list key (a catalog's address is trusted with it):\n%s\n", public)
 			fmt.Fprintf(out, "attach both to the release; a server reads <address of catalog.json> and that address with .sig\n")
 			return nil

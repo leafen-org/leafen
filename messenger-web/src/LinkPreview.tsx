@@ -1,8 +1,7 @@
-// A link's preview under its message, as Slack's unfurl: a card with the
-// page's title (its link), description, site's icon and name, and its
-// picture on the right — on a hover over it, a larger card above with the
-// picture at its size, as Slack's; on the writer's own message a ✕ that
-// asks first ("미리보기를 제거할까요?") and removes it.
+// A link's preview under its message: a card with the page's title (its link),
+// description, site's icon and name, and its picture on the right — on a hover
+// over it, a larger card above with the picture at its size; on the writer's
+// own message a ✕ that asks first ("미리보기를 제거할까요?") and removes it.
 import type { Entity } from "./WorkObject";
 import { unfurledInto } from "./kit/MessageKit";
 import { useContext, useState, type SyntheticEvent } from "react";
@@ -38,7 +37,7 @@ const hideBroken = (event: SyntheticEvent<HTMLImageElement>) => {
   event.currentTarget.style.display = "none";
 };
 
-/** A message's link previews, from Slack's unfurl attachments. */
+/** A message's link previews, from the Web API's unfurl attachments. */
 export function previewsOf(attachments: unknown): Preview[] | undefined {
   if (!Array.isArray(attachments)) return undefined;
   const found = (attachments as Record<string, unknown>[])

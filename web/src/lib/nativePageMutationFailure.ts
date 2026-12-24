@@ -8,6 +8,7 @@ import { productErrorMessage, productErrorPresentation, type ProductErrorContext
 import type { ProductStatusSink } from "./productStatus";
 import { appToastStack } from "./productToast";
 import { errorField } from "@/lib/errorField";
+import { joinSentences } from "./sentenceGap";
 
 /**
  * Whether a write that failed waits in the outbox for the server, the one
@@ -69,7 +70,7 @@ function requestGivenUp(error: unknown): boolean {
  */
 export function keptChangeRefusedMessage(error: unknown): string {
   return laterChangeStandsText(error)
-    || `${i18next.t("syncStatusBadge:keptChangeRefused")} ${productErrorPresentation(error, "contentGraph.update").cause}`;
+    || joinSentences([i18next.t("syncStatusBadge:keptChangeRefused"), productErrorPresentation(error, "contentGraph.update").cause]);
 }
 
 /**

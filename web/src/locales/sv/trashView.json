@@ -1,13 +1,13 @@
 {
-  "trash": "Skräp",
-  "searchTrash": "Sök efter sidor i papperskorgen",
+  "trash": "Papperskorgen",
+  "searchTrash": "Sök sidor i papperskorgen",
   "deletedPages": "Raderade sidor",
-  "noSearchMatches": "Inga matchningar",
-  "noSearchMatchesHint": "Kontrollera stavfel.",
-  "clearSearch": "Rensa inmatning",
+  "noSearchMatches": "Inga träffar",
+  "noSearchMatchesHint": "Kontrollera stavningen.",
+  "clearSearch": "Rensa fältet",
   "actions": {
     "restore": "Återställ",
-    "deleteForever": "Radera för alltid"
+    "deleteForever": "Radera permanent"
   },
   "aria": {
     "openFromTrash": "Öppna {{title}} från papperskorgen",
@@ -15,10 +15,10 @@
     "deletePageForever": "Radera {{title}} permanent"
   },
   "confirm": {
-    "legalHoldError": "En aktiv arkiveringsskyldighet skyddar den här sidan, så den kan inte raderas. Den kan raderas när arkiveringsskyldigheten har tagits bort.",
-    "legalHoldErrorDatabase": "En aktiv arkiveringsskyldighet skyddar den här databasen, så den kan inte raderas. Den kan raderas när arkiveringsskyldigheten har tagits bort.",
-    "deletePage": "Radera den här sidan permanent?",
-    "restoreToPrivate": "Återställ sidan?",
+    "legalHoldError": "Ett aktivt bevarandekrav skyddar den här sidan, så den kan inte raderas. Den kan raderas när bevarandekravet har hävts.",
+    "legalHoldErrorDatabase": "Ett aktivt bevarandekrav skyddar den här databasen, så den kan inte raderas. Den kan raderas när bevarandekravet har hävts.",
+    "deletePage": "Vill du radera den här sidan permanent?",
+    "restoreToPrivate": "Vill du återställa sidan?",
     "restoreToPrivateDetail": "Den överordnade sidan har raderats, så sidan hamnar bland dina privata sidor och de gamla behörigheterna tas bort."
   },
   "toast": {
@@ -28,22 +28,24 @@
     "deletingAlready": "Den här sidan håller redan på att raderas permanent. Den lämnar papperskorgen när det är klart.",
     "restoredMeanwhile": "Den här sidan har återställts någon annanstans under tiden, så den raderades inte permanent.",
     "databaseGoneMeanwhile": "Den här databasen har under tiden raderats permanent någon annanstans eller stängts för dig.",
-    "databaseRestoredMeanwhile": "Den här databasen har återställts någon annanstans under tiden, så den raderades inte permanent."
+    "databaseRestoredMeanwhile": "Den här databasen har återställts någon annanstans under tiden, så den raderades inte permanent.",
+    "tabsLeftOut_one": "{{count}} flik som visade en annan databas kom inte tillbaka. Den databasen har raderats, eller så har du inte åtkomst till den.",
+    "tabsLeftOut_other": "{{count}} flikar som visade andra databaser kom inte tillbaka. De databaserna har raderats, eller så har du inte åtkomst till dem."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} la den här sidan i papperskorgen {{when}}.",
-    "deletedIn_one": "Den raderas permanent efter {{count}} dag till.",
-    "deletedIn_other": "Den raderas permanent efter {{count}} dagar till.",
+    "movedToTrash": "{{actor}} flyttade den här sidan till papperskorgen {{when}}.",
+    "deletedIn_one": "Den raderas permanent om {{count}} dag.",
+    "deletedIn_other": "Den raderas permanent om {{count}} dagar.",
     "when": {
-      "justNow": "Precis nu",
-      "minutes_one": "{{count}} minut sedan",
-      "minutes_other": "{{count}} minuter sedan",
-      "hours_one": "{{count}} timme sedan",
-      "hours_other": "{{count}} timmar sedan",
-      "days_one": "{{count}} dag sedan",
-      "days_other": "{{count}} dagar sedan"
+      "justNow": "nyss",
+      "minutes_one": "för {{count}} minut sedan",
+      "minutes_other": "för {{count}} minuter sedan",
+      "hours_one": "för {{count}} timme sedan",
+      "hours_other": "för {{count}} timmar sedan",
+      "days_one": "för {{count}} dag sedan",
+      "days_other": "för {{count}} dagar sedan"
     },
-    "keptByHold": "En aktiv arkiveringsskyldighet skyddar den, så den raderas inte permanent.",
+    "keptByHold": "Ett aktivt bevarandekrav skyddar den, så den raderas inte permanent.",
     "restore": "Återställ sida",
     "deleteForever": "Radera permanent"
   },
@@ -58,7 +60,7 @@
     "searchPages": "Sök sidor"
   },
   "retention": "Sidor raderas automatiskt efter 30 dagar i papperskorgen",
-  "retentionHeld": "— men inte sidor som en aktiv arkiveringsskyldighet skyddar, och de finns kvar tills den tas bort.",
+  "retentionWithHeld": "Sidor raderas automatiskt efter 30 dagar i papperskorgen – men inte sidor som skyddas av ett aktivt bevarandekrav; de finns kvar tills det hävs.",
   "phone": {
     "nothingToShow": "Inga resultat att visa",
     "searchClear": "Rensa sökning",

@@ -1,0 +1,40 @@
+/* The line under a message that leads to its thread. */
+.m-thread-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.m-thread-link:hover {
+  background: var(--m-view);
+  outline: 1px solid var(--m-line);
+}
+.m-thread-when {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-thread-link > svg {
+  color: var(--m-link);
+}
+.m-thread-count {
+  color: var(--m-link);
+  font-weight: 700;
+  font-size: 13px;
+}
+/* Replies the reader hasn't read: said after how many there are, with its dot. */
+.m-thread-unread {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-text);
+  font-size: 13px;
+}
+.m-thread-unread::before {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--m-link);
+  content: "";
+}

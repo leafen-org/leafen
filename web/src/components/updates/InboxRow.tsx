@@ -25,12 +25,14 @@ import { PropertyTypeIcon } from "../database/PropertyTypeIcon";
 import { listedPageIcon, PageIconGlyph, WorkspaceIconGlyph, workspaceIconKind } from "../page/PageIcon";
 import type { useAccessRequestDecisions } from "./useAccessRequestDecisions";
 import { InboxAccessRequest } from "./InboxAccessRequest";
+import { InboxGuestAsk } from "./InboxGuestAsk";
 import { InboxPermissionChange } from "./InboxPermissionChange";
 import { InboxPropertyChanges } from "./InboxPropertyChanges";
 import { permissionLineContext } from "./permissionLine";
 import type { useDeadlineAcknowledgements } from "./useDeadlineAcknowledgements";
+import type { useGuestAsks } from "./useGuestAsks";
 import {
-  accessRequestIdOf, inboxAge, inboxSentenceKey, isAppNotice, isGuestRequestNotice, isPagelessNotice, isPersonPropertyNotice, isWorkspaceNotice,
+  accessRequestIdOf, guestAskIdOf, inboxAge, inboxSentenceKey, isAppNotice, isGuestRequestNotice, isPagelessNotice, isPersonPropertyNotice, isWorkspaceNotice,
   permissionChangeOf,
   type NotificationActivity,
 } from "./updatesPanelModel";
@@ -40,6 +42,7 @@ import markStyles from "./InboxPageMark.module.css";
 import { useInboxRowGestures } from "./useInboxRowGestures";
 import { InboxRowCard } from "./InboxRowCard";
 import touchStyles from "./InboxRowTouch.module.css";
+import { noted } from "@/lib/sentenceGap";
 import { keysFocusHolder } from "@/lib/lastPress";
 import { nameInitial } from "@/lib/nameInitial";
 import { koreanActorSubject } from "@/lib/koreanParticles";
@@ -95,7 +98,7 @@ function commentLineWithReader(notification: NotificationActivity["notification"
   return spans.map((span, index) => {
     if (span.mention === "person" && span.userId === readerId) {
       const name = span.text.replace(/^@/, "");
-      return <span key={index} className={styles.readerMention} data-inbox-reader-mention><span>@</span>{name}</span>;
+      return <bdi key={index} className={styles.readerMention} data-inbox-reader-mention><span>@</span>{name}</bdi>;
     }
     return spanNode(span, index);
   });
@@ -113,7 +116,7 @@ function personPropertyLineNodes(notification: NotificationActivity["notificatio
     <>
       <span className={styles.propertyName}><PropertyTypeIcon type="person" />{name.text.trimEnd()}</span>{" "}
       {people.map((span, index) => span.mention === "person"
-        ? <span key={index} className={styles.lineMention}><span>@</span>{span.text.replace(/^@/, "")}</span>
+        ? <bdi key={index} className={styles.lineMention}><span>@</span>{span.text.replace(/^@/, "")}</bdi>
         : spanNode(span, index))}
     </>
   );
@@ -177,7 +180,7 @@ function ageLabel(at: number, now: number, t: (key: string, options?: Record<str
  * its card (useInboxRowGestures, InboxRowCard).
  */
 export function InboxRow({
-  activity, profiles, now, archived, requests, deadlines, readerId, readerName, workspaceIcon,
+  activity, profiles, now, archived, requests, deadlines, guestAsks, readerId, readerName, workspaceIcon,
   pageSettingsOpen, closed, onOpen, onPageSettings, onMarkRead, onMarkUnread, onArchive, onUnarchive,
 }: {
   activity: NotificationActivity;
@@ -197,6 +200,7 @@ export function InboxRow({
   archived: boolean;
   requests: AccessRequests;
   deadlines: DeadlineAcknowledgements;
+  guestAsks: ReturnType<typeof useGuestAsks>;
   onOpen: () => void;
   /** Its bell's menu is open: its buttons stay up, the menu under its bell, though the pointer goes down into it. */
   pageSettingsOpen?: boolean;
@@ -223,7 +227,7 @@ export function InboxRow({
   // In a sentence another of the same name is told apart in brackets (personDistinction).
   const distinction = profile && notification.actorId ? personDistinction(notification.actorId) : null;
   const name = connection ? connection.name
-    : profile?.displayName ? (distinction ? `${profile.displayName} (${distinction})` : profile.displayName) : t("inbox.someone");
+    : profile?.displayName ? (distinction ? noted(profile.displayName, distinction) : profile.displayName) : t("inbox.someone");
   const subject = koreanActorSubject(connection || profile?.displayName ? "person" : "unnamed");
   const sentence = inboxSentenceKey(notification);
   // A notice about a database item names the item (notification_item_now.go), a
@@ -244,6 +248,7 @@ export function InboxRow({
     ? notification.title.trim() : "";
   const label = noticeTitle || title;
   const requestId = accessRequestIdOf(notification);
+  const guestAskId = guestAskIdOf(notification);
   const permission = permissionChangeOf(notification);
   const noticeId = deadlineNoticeIdOf(notification.activityKey);
   // A request names no role unless it asks to edit; a guest's names who it asks for.
@@ -258,10 +263,22 @@ export function InboxRow({
     // A new address the old doesn't reach, to an administrator: what the old one cut off and the way back.
     : sentence === "quickAddressChanged" ? t("rows.quickAddressCut")
     : sentence === "addressCut" ? t("rows.addressCut")
+    // What a replica was found to lack, sent again or not to be had.
+    : sentence === "replicaRefilled" || sentence === "replicaLost" || sentence === "standbyHeld" || sentence === "takeoverWithout" ? t(`rows.${sentence}`)
     : sentence === "startAddressUnreached" ? t(notification.preview === "railway" ? "rows.startAddressUnreachedRailway" : "rows.startAddressUnreached")
     : sentence === "wikiExpired" || sentence === "pageEdit" || sentence === "propertyEdit" ? ""
+    // The apps that take most of a disk almost full, as the server names them for its reader.
+    : (sentence === "serverDisk" || sentence === "serverFilesDisk") && notification.preview ? t("rows.largestApps", { list: notification.preview })
     // How many webhook calls a stopped app never ran.
     : sentence === "appCallsLost" ? t("rows.appCallsLost", { count: Number(notification.preview) })
+    // How much an app had planned wasn't run after a restore, or waits for the administrator's word.
+    : sentence === "appLaterMissed" ? t("rows.appLaterMissed", { count: Number(notification.preview) })
+    : sentence === "appLaterHeld" ? t("rows.appLaterHeld", { count: Number(notification.preview) })
+    // Which other app a notice about an app's use of one is about.
+    : sentence.startsWith("appLink") || sentence === "appManageLinks" ? t("rows.otherApp", { name: notification.preview })
+    // What went with an address an app its reader manages connected to, and what no one managing one means.
+    : sentence === "appManageAddress" ? notification.preview ? t("rows.appManageDropped") : ""
+    : sentence === "appManageNobody" ? t("rows.appManageNobody")
     // A stopped automation's line says why, as its list does.
     : sentence === "automationPaused" ? t(`databaseView:automationPausedReason.${notification.preview}`, { defaultValue: t("databaseView:automationPausedReason.unknown") })
     : lineAsItStands(notification) || lineWithClosedMentions(notification.preview);
@@ -375,6 +392,8 @@ export function InboxRow({
       {closed ? null : requestId ? (
         <InboxAccessRequest requestId={requestId} requests={requests} readerId={readerId} unread={unread}
           onMarkRead={onMarkRead} onArchive={archived ? undefined : onArchive} onViewAll={onOpen} />
+      ) : guestAskId ? (
+        <InboxGuestAsk askId={guestAskId} asks={guestAsks} readerId={readerId} unread={unread} onMarkRead={onMarkRead} />
       ) : noticeId && deadlines.acknowledged[noticeId] ? (
         <div className={styles.requestState} role="status" data-deadline-acknowledged>{t("rows.deadlineAcknowledged")}</div>
       ) : noticeId && deadlines.acknowledged[noticeId] === false ? (

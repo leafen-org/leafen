@@ -1,10 +1,14 @@
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { DbProperty, Page, TextSpan } from "@/lib/types";
+import { pageNamedTitle } from "@/components/page/PageNamed";
 import { pageNamesNow } from "@/lib/pageNames";
+import { rowGoneHere } from "@/lib/rowsGoneHere";
 import { rowTypedOn } from "@/lib/rowTypedIn";
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import { evaluateFormula, rollupFormulaValues } from "./formula";
+import { propertiesOwnCopy } from "@/lib/closedDatabase";
 import { evaluateRollupGroupingValue } from "./rollup";
+import type { GroupPage } from "./GroupPageGlyph";
 import { galleryPresentationPage, galleryPresentationProperty } from "./galleryViewModel";
 import { cellWordsNow } from "./textCellValueNow";
 import { valueAsRead } from "./valueAsRead";
@@ -42,7 +46,7 @@ export function tableGroupValueReader(
     // as it is (tableGroupsOf).
     const relation = props.find((candidate) => candidate.id === prop.config?.rollupRelationPropertyId);
     const targetId = relation?.config?.relationDatabaseId ?? prop.databaseId;
-    const others = Object.fromEntries(Object.entries(propsByDb ?? {}).map(([id, list]) => [id, [...list]]));
+    const others = Object.fromEntries(Object.entries(propsByDb ?? {}).map(([id, list]) => [id, propertiesOwnCopy(list)]));
     const targetProps = others[targetId] ?? (targetId === prop.databaseId ? props : []);
     return (row) => {
       const page = pages[row.id];
@@ -72,7 +76,9 @@ export function tableGroupValueReader(
 
 /**
  * What a related page's group is called: its title as its relation cell
- * shows it, from the view's own rows or the pages it holds besides.
+ * shows it, from the view's own rows or the pages it holds besides; one out
+ * of the reader's sight as the cell says it, "사용 권한 없음" beside the
+ * crossed-out eye (PageNamed.tsx).
  */
 export function tableGroupPages(
   properties: readonly GraphProperty[],
@@ -89,6 +95,7 @@ export function tableGroupPages(
     const row = own.get(pageId);
     return row ? galleryPresentationPage({ row, titleProperty, workspaceId: "", position: 0 }) : pagesById?.[pageId];
   };
+  const unseen = (pageId: string) => pagesById && !rowGoneHere(pageId) ? "unseen" as const : undefined;
   return {
     textNow: (text: string) => {
       renamed ??= new Map(rows.flatMap((row) => Object.values(row.values).flatMap((cell): [string, string][] => {
@@ -98,10 +105,10 @@ export function tableGroupPages(
       })));
       return renamed.get(text) ?? text;
     },
-    pageTitle: (pageId: string) => pageNamesNow.title(pageOf(pageId)),
-    pageIcon: (pageId: string) => {
+    pageTitle: (pageId: string) => pageNamedTitle(pageOf(pageId) ?? unseen(pageId), pageNamesNow),
+    pageIcon: (pageId: string): GroupPage | undefined => {
       const page = pageOf(pageId);
-      return page ? { icon: page.icon ?? "", iconType: page.iconType, workspaceId: page.workspaceId } : undefined;
+      return page ? { icon: page.icon ?? "", iconType: page.iconType, workspaceId: page.workspaceId } : unseen(pageId);
     },
   };
 }

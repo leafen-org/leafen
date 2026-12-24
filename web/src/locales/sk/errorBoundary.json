@@ -4,7 +4,7 @@
   "lateTitle": "Načítanie tejto obrazovky trvá dlhšie ako zvyčajne.",
   "lateDetail": "Otvorí sa automaticky, keď sa načíta. Ak to bude pokračovať, skontrolujte pripojenie.",
   "reference": "Referencia chyby: {{reference}}",
-  "reload": "Znovu načítať aplikáciu",
+  "reload": "Znova načítať aplikáciu",
   "retry": "Skúsiť znova",
   "reportIssue": "Nahlásiť problém"
 }

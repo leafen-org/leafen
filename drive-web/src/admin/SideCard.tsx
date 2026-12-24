@@ -36,7 +36,7 @@ export function Targets({ data, target, choose, types, parts, everyone, notify }
       {everyone && (
         <button className={`ac-everyone${target.kind === "everyone" ? " current" : ""}`} aria-current={target.kind === "everyone"} onClick={() => choose({ kind: "everyone" })}>{t("admin.everyone")}</button>
       )}
-      {/* The original's well under the name, each part's way in turned beside its name. */}
+      {/* The well under the name, each part's way in turned beside its name. */}
       <div className="ac-parts">
         {parts.map((part) => (
           <section key={part} className="ac-part">

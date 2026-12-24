@@ -199,8 +199,8 @@ func (places *readPlaces) loadRows(rowIDs []string) error {
 	return nil
 }
 
-// file is every place that holds a file: each of its references, not the
-// first few.
+// file is every place that shows a file: each of its references, not the
+// first few, but for a page whose versions only name it.
 func (places *readPlaces) file(fileID string) ([]string, error) {
 	references := []struct {
 		PageID    string `db:"page_id"`
@@ -209,8 +209,8 @@ func (places *readPlaces) file(fileID string) ([]string, error) {
 	}{}
 	if err := places.app.DB().NewQuery(`
 		SELECT [[page_id]], [[owner_kind]], [[owner_id]] FROM {{leafen_file_references}}
-		WHERE [[file_id]] = {:fileId} ORDER BY [[page_id]], [[owner_kind]], [[owner_id]]
-	`).Bind(dbx.Params{"fileId": fileID}).All(&references); err != nil {
+		WHERE [[file_id]] = {:fileId} AND [[owner_kind]] != {:named} ORDER BY [[page_id]], [[owner_kind]], [[owner_id]]
+	`).Bind(dbx.Params{"fileId": fileID, "named": productFileReferenceOwnerPageHistoryNamed}).All(&references); err != nil {
 		return nil, err
 	}
 	scopes := []string{}

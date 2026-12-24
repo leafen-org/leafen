@@ -1,0 +1,130 @@
+/* The lines the messenger writes in a conversation by itself (SystemLine.tsx). */
+/* A line's words begin where a message's do, its time after them wherever they turn. */
+.m-system {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding-block: 8px; padding-inline: calc(var(--row-side, 20px) + 10px) var(--row-side, 20px);
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 19.5px;
+}
+/* A canvas named in a line (a canvas tab's update): its icon and title, a
+   link to it. */
+.m-canvas-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0 2px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+  font: inherit;
+  cursor: pointer;
+}
+/* A line is one to point at, as a message is: lit under the pointer, its
+   tools over its corner. */
+.m-line-row {
+  position: relative;
+}
+.m-line-row:hover {
+  background: var(--m-message-hover);
+}
+.m-system .m-tools {
+  font-size: 15px;
+  line-height: 22.5px;
+  color: var(--m-text);
+}
+.m-huddle-message > .m-reactions {
+  margin-inline-start: 34px;
+}
+.m-system .m-time {
+  margin-inline-start: 4px;
+}
+.m-system-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 19.5px;
+}
+/* The tabs an agent added, under the line that says so (AgentViewCards.tsx): a diff's files with their first
+   lines, their numbers before and after beside them; a page as a file is. */
+.m-system > div:has(> :is(.m-diff-card, .m-added-page)) {
+  flex: 1;
+  min-width: 0;
+}
+.m-diff-card {
+  max-width: 940px;
+  margin-block-start: 8px;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text);
+}
+.m-diff-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+.m-diff-card-head > button {
+  margin-inline-start: auto;
+}
+.m-diff-counts > :first-child {
+  color: var(--m-name-green);
+}
+.m-diff-counts > :last-child {
+  color: var(--m-danger-words);
+}
+.m-diff-file {
+  direction: ltr;
+  font: 12px/20px Monaco, Menlo, Consolas, "Courier New", monospace;
+}
+.m-diff-name {
+  padding: 4px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.m-diff-line {
+  display: grid;
+  grid-template-columns: 40px 40px minmax(0, 1fr);
+}
+.m-diff-line > span {
+  padding-inline-end: 8px;
+  color: var(--m-text-dim);
+  text-align: end;
+}
+.m-diff-line > code {
+  padding-inline: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font: inherit;
+}
+.m-diff-line[data-kind="hunk"] {
+  background: var(--m-link-soft);
+}
+.m-diff-line[data-kind="add"] {
+  background: var(--m-choice-green);
+}
+.m-diff-line[data-kind="del"] {
+  background: var(--m-choice-red);
+}
+.m-file-card.m-added-page {
+  width: 100%;
+  max-width: 598px;
+  margin-block-start: 8px;
+  color: var(--m-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.m-diff-card + .m-added-page {
+  margin-block-start: 6px;
+}

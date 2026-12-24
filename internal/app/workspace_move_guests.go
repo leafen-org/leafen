@@ -117,11 +117,17 @@ func (guests *workspaceMoveAddressGuests) admit(address string) error {
 }
 
 // workspaceMovedInvitees leaves out of the people to invite the guests a move
-// carried to their address: an invitation would make them members.
+// carried to their address, whom an invitation would make members, and those
+// who had left the workspace before it moved.
 func workspaceMovedInvitees(people []workspaceMovedPerson, moved []workspaceImportPerson) []workspaceMovedPerson {
 	addresses := map[string]bool{}
 	for _, address := range workspaceMoveGuestAddresses(moved) {
 		addresses[address] = true
+	}
+	for _, person := range moved {
+		if person.Former {
+			addresses[normalizePageShareEmail(person.Email)] = true
+		}
 	}
 	invitees := []workspaceMovedPerson{}
 	for _, person := range people {

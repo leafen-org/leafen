@@ -1,13 +1,13 @@
 {
   "dialog": {
-    "label": "Trouver dans la page"
+    "label": "Rechercher dans la page"
   },
   "input": {
-    "placeholder": "Trouvez ou remplacez…"
+    "placeholder": "Rechercher / remplacer…"
   },
   "actions": {
-    "previous": "Correspondance précédente",
-    "next": "Correspondance suivante",
+    "previous": "Résultat précédent",
+    "next": "Résultat suivant",
     "close": "Fermer la recherche"
   }
 }

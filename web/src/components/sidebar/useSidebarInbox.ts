@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "@/api";
+import { api, LeafenApiError } from "@/api";
 import { useSidebarUnreadRefresh } from "@/components/useSidebarUnreadRefresh";
 import {
   INBOX_WIDTH, inboxPinned, inboxWidth, setInboxDock, storeInboxPinned, storeInboxWidth,
@@ -7,6 +7,12 @@ import {
 import { setDocumentUnread } from "@/lib/documentChrome";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import type { Session } from "@/types";
+
+/**
+ * Stands where a workspace's ID does for the inbox of someone in no workspace: what Leafen tells them of their account,
+ * their agents, the server they manage and what they asked of an app (the server's notification_own_inbox.go).
+ */
+export const OWN_INBOX = "own";
 
 const SIDEBAR_UNREAD_BOUNDS = { maxLanes: 1 } as const;
 
@@ -17,6 +23,7 @@ const SIDEBAR_UNREAD_BOUNDS = { maxLanes: 1 } as const;
  */
 export function useSidebarInbox({ session, workspaceId, mobile, collapsed }: {
   session: Session;
+  /** The workspace whose inbox it is, or OWN_INBOX. */
   workspaceId: string | undefined;
   mobile: boolean;
   collapsed: boolean;
@@ -25,11 +32,16 @@ export function useSidebarInbox({ session, workspaceId, mobile, collapsed }: {
   const [rendered, setRendered] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [unread, setUnread] = useState(0);
+  // A server from before people had one of their own gives none.
+  const [ownRefused, setOwnRefused] = useState(false);
   const [pinned, setPinnedValue] = useState(() => inboxPinned(session.user.id));
   const [width, setWidthValue] = useState(() => inboxWidth(session.user.id));
 
   const readUnreadNotifications = useCallback(async ({ workspaceId: id }: { workspaceId: string }) => {
-    const result = await api.listNotifications(session, id, 1, undefined, "personal");
+    const result = await api.listNotifications(session, id, 1, undefined, "personal").catch((error: unknown) => {
+      if (id === OWN_INBOX && error instanceof LeafenApiError && (error.status === 403 || error.status === 404)) setOwnRefused(true);
+      throw error;
+    });
     return { complete: result.complete, unreadCount: result.unreadCount };
   }, [session]);
 
@@ -106,5 +118,5 @@ export function useSidebarInbox({ session, workspaceId, mobile, collapsed }: {
     if (keep) storeInboxWidth(session.user.id, next);
   }, [session.user.id]);
 
-  return { open, setOpen, rendered, exiting, unread, active: open || rendered, pinned, setPinned, width, setWidth };
+  return { open, setOpen, refused: ownRefused && workspaceId === OWN_INBOX, rendered, exiting, unread, active: open || rendered, pinned, setPinned, width, setWidth };
 }

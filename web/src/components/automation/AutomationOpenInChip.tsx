@@ -27,7 +27,6 @@ export function AutomationOpenInChip({ value, number, onChange }: {
       aria-haspopup="menu" aria-expanded={open} data-automation-open-in={current} onClick={() => setOpen((shown) => !shown)}>
       <span>{t(`peekModes.${mode}`)}</span><ChevronDown size="small" aria-hidden="true" />
     </button>
-    <span className={styles.actionTitleText} data-head-word>{t("openInAfter")}</span>
     {/* 280 wide, centred under the chip, as a view's own page choice opens. */}
     {open ? <AutomationChoicePopover label={t("openPagesIn")} width={280} align="center" stacked trigger={trigger.current}
       choices={MODES.map(([key, name, Icon]) => ({ key, text: t(`peekModes.${name}`), detail: t(`peekModeHints.${name}`), chosen: key === current, icon: <Icon size="small" /> }))}

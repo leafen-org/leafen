@@ -77,13 +77,16 @@ func admitGraphRichTextSpans(valueType string, value json.RawMessage, spans []gr
 	if json.Unmarshal(value, &text) != nil {
 		return nil, graphContentRefused("Check the formatted text value.", "spans go with a value that is text")
 	}
-	var spelled strings.Builder
 	formatted := false
 	for _, span := range spans {
-		spelled.WriteString(span.Text)
 		formatted = formatted || span != graphTextSpan{Text: span.Text}
 	}
-	if spelled.String() != text {
+	// A value comes in composed (decodeBoundedGraphJSON), and spans that spell
+	// it once their words are composed are kept so with it.
+	if graphSpansSpell(spans) != text {
+		spans = composedSpans(spans)
+	}
+	if graphSpansSpell(spans) != text {
 		return nil, graphInputError(errorCodeGraphInvalid, "The formatted text doesn't match the text value.")
 	}
 	// One plain piece is the value itself. Plain pieces more than one keep
@@ -94,6 +97,15 @@ func admitGraphRichTextSpans(valueType string, value json.RawMessage, spans []gr
 		return nil, nil
 	}
 	return spans, nil
+}
+
+// graphSpansSpell is the text spans spell.
+func graphSpansSpell(spans []graphTextSpan) string {
+	var spelled strings.Builder
+	for _, span := range spans {
+		spelled.WriteString(span.Text)
+	}
+	return spelled.String()
 }
 
 // validGraphTitleSpans admits a title's spans as a caption's are, for words

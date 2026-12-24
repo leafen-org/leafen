@@ -1,10 +1,10 @@
-// The huddles of the reader's conversations, as Slack's Huddles view: its
-// header's 새 허들, the band about huddles until closed, those going on —
-// else cards suggesting one where the reader huddled most this past week —,
-// the filters (HuddlesFilters.tsx), and those they took part in or missed,
-// the latest first, under the days they fall in: today, yesterday, this
-// week, last week, and before. Each is a card (HuddleListRow.tsx); its faces
-// open a window naming its people (HuddlePeople.tsx).
+// The huddles of the reader's conversations, the Huddles view: its header's 새
+// 허들, the band about huddles until closed, those going on — else cards
+// suggesting one where the reader huddled most this past week —, the filters
+// (HuddlesFilters.tsx), and those they took part in or missed, the latest
+// first, under the days they fall in: today, yesterday, this week, last week,
+// and before. Each is a card (HuddleListRow.tsx); its faces open a window
+// naming its people (HuddlePeople.tsx).
 import { useEffect, useRef, useState } from "react";
 
 import { act } from "../act";
@@ -17,7 +17,7 @@ import { useLive } from "../liveBus";
 import { setMyPref, useMyPref } from "../myPrefs";
 import type { Word, Words } from "../words";
 import { joined } from "../useRead";
-import type { Room } from "./call";
+import type { Room } from "./picks";
 import { HuddleListRow, huddleTitleOf, type ListedRoom } from "./HuddleListRow";
 import { HuddlePeople } from "./HuddlePeople";
 import { useHuddles } from "./Huddles";
@@ -28,8 +28,8 @@ import "./huddlesPage.css";
 
 const DAY_WORDS: Word[] = ["huddlesToday", "huddlesYesterday", "huddlesThisWeek", "huddlesLastWeek", "huddlesOlder"];
 
-/** Which of the days a huddle that began at `start` falls in, as Slack's
- * view sorts them: today, yesterday, this week, last week, or before. */
+/** Which of the days a huddle that began at `start` falls in, as the view sorts them: today,
+ * yesterday, this week, last week, or before. */
 function dayOf(start: number, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const week = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
@@ -60,7 +60,7 @@ export function HuddlesPage(props: {
   me: string;
   names: Record<string, string>;
   placeOf: (id: string) => Conversation | null;
-  sidebar: { channels: Channel[]; people: Person[]; groups: Group[] };
+  sidebar: { channels: Channel[]; people: Person[]; talks: Person[]; groups: Group[] };
 }) {
   const { t, names, me } = props;
   const { rooms } = useHuddles();

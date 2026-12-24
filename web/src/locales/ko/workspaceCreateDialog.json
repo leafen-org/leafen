@@ -2,7 +2,7 @@
   "title": "새 워크스페이스",
   "name": {
     "label": "워크스페이스 이름",
-    "placeholder": "우리 회사"
+    "placeholder": "강변 작업실"
   },
   "startLabel": "시작 방식",
   "options": {
@@ -29,7 +29,7 @@
   "join": {
     "title": "참여할 수 있는 워크스페이스",
     "members_other": "멤버 {{count}}명",
-    "join": "참여하기",
+    "join": "참여",
     "joining": "참여하는 중…",
     "disabled": "서버 정책상 워크스페이스에 멤버를 추가할 수 없습니다.",
     "failed": "워크스페이스에 참여하지 못했습니다. 다시 시도하세요.",

@@ -155,6 +155,7 @@ func listNotificationInboxRoute(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
+	settledOwnNotices(event.App, user.Id)
 	query := event.Request.URL.Query()
 	response, err := readNotificationInboxKindPage(
 		event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")),

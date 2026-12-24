@@ -28,7 +28,7 @@
       "fields": [
         { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "optional": true, "about": "Where a message saved is." },
         { "goName": "DateCreate", "jsonName": "date_create", "goType": "int64", "tsType": "number" },
-        { "goName": "File", "jsonName": "file", "goType": "map[string]any", "tsType": "unknown", "optional": true, "about": "A file saved, as files.info has it." },
+        { "goName": "File", "jsonName": "file", "goType": "map[string]any", "tsType": "FileObject", "optional": true, "about": "A file saved, as files.info has it." },
         { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "MessageObject", "optional": true, "about": "A message saved, gone out, as the method answers it." },
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\" | \"file\"" }
       ]
@@ -36,7 +36,7 @@
     {
       "goName": "starsPagingWire",
       "tsName": "StarsPaging",
-      "about": "Which page it is, of how many, as Slack's: per_page on each, total in all;\nspill is always 0.",
+      "about": "Which page it is, of how many: per_page on each, total in all; spill is\nalways 0.",
       "fields": [
         { "goName": "PerPage", "jsonName": "per_page", "goType": "int", "tsType": "number" },
         { "goName": "Spill", "jsonName": "spill", "goType": "int", "tsType": "number" },

@@ -41,9 +41,8 @@ func (service *Service) HoldsStored(ctx context.Context, key string) (bool, erro
 
 // Departure is what the messenger says and does as an account is deleted:
 // it keeps the account while a legal hold names the person or they are a
-// primary owner, as in Slack, and once the account goes the person reads as
-// a deactivated user with the name and photo they had, everything they wrote
-// still theirs.
+// primary owner, and once the account goes the person reads as a deactivated
+// user with the name and photo they had, everything they wrote still theirs.
 func (service *Service) Departure() account.Departure {
 	return account.Departure{Keep: service.keep, Leave: service.leave}
 }
@@ -59,8 +58,9 @@ func (service *Service) keep(ctx context.Context, userID string) (account.Keep, 
 		return account.Kept, err
 	case keeping.LegalHold:
 		return account.KeptForLegalHold, nil
-	case keeping.PrimaryOwner:
-		return account.KeptForOwnership, nil
+	case keeping.PrimaryOwnerOf != "":
+		// The refusal leads to where the workspace is handed on.
+		return account.KeptForOwnership.Of(0, adminAddress(keeping.PrimaryOwnerOf, "transferOwnership")), nil
 	}
 	return account.Kept, nil
 }

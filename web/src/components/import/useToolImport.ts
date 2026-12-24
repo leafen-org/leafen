@@ -171,7 +171,7 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
         known = await api.bundleSource(session, workspaceId, known.connectionId);
         if (known.stagingWorkspaceName) await removeWorkspace(known.stagingWorkspaceId, known.stagingWorkspaceName);
       }
-      const name = t("tools.stagingName", { name: label });
+      const name = t("tools.stagingName", { name: label, copied: true });
       const place = await api.createWorkspace(session, { requestId: newId(), name, skipDefaultPages: true });
       unbound = { id: place.id, name };
       const source = known

@@ -13,8 +13,8 @@
       "caption": "Leafen'de “Adresi kopyala” düğmesine basın. {{app}} bu adrese bağlanır."
     },
     "signIn": {
-      "title": "Leafen'e giriş yapın",
-      "caption": "Leafen sizden giriş yapmanızı isterse, oturum açmış bir cihazda kenar çubuğundaki çalışma alanı adı → Cihaz ekle bölümündeki kodu girin."
+      "title": "Leafen'de oturum açın",
+      "caption": "Leafen sizden oturum açmanızı isterse, oturum açmış bir cihazda kenar çubuğundaki çalışma alanı adı → Cihaz ekle bölümündeki kodu girin."
     },
     "allow": {
       "title": "Bağlantıya izin verin",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Özel bağlayıcı ekleyin",
-        "caption": "Web'de veya masaüstünde Claude'da Özelleştir → Bağlayıcılar bölümünü açın, ardından + Ekle → Özel bağlayıcı ekle'yi seçin."
+        "caption": "Web'de veya masaüstünde Claude'da Customize → Connectors bölümünü açın, ardından + Add → Add custom connector seçeneğini seçin."
       },
       "address": {
         "title": "Ad ve adres",
-        "caption": "Bir ad yazın, adresi MCP sunucu URL’si alanına yapıştırın ve “Devam” düğmesine basın."
+        "caption": "Bir ad yazın, adresi “MCP server URL” alanına yapıştırın ve “Continue” düğmesine basın."
       },
       "auth": {
-        "title": "Giriş yöntemi",
-        "caption": "Kimlik doğrulama bölümünde “Şimdi oturum aç” seçeneğini olduğu gibi bırakın, OAuth istemcisi bölümünde ise “Otomatik kaydet” seçeneğini seçin. “Ekle” düğmesine basın."
+        "title": "Oturum açma yöntemi",
+        "caption": "“Authentication” bölümünde “Sign in now” seçeneğini olduğu gibi bırakın, “OAuth client” bölümünde ise “Register automatically” seçeneğini seçin. “Add” düğmesine basın."
       },
       "connect": {
-        "title": "Bağlan",
-        "caption": "Leafen artık listede. Yanındaki “Bağlan” düğmesine basın."
+        "title": "Bağlanın",
+        "caption": "Leafen artık listede. Yanındaki “Connect” düğmesine basın."
       },
       "done": {
         "title": "Bağlandı",
@@ -46,46 +46,46 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Yeni",
-      "search": "Ara",
-      "projects": "Projeler",
-      "artifacts": "Yapıtlar",
-      "customize": "Özelleştir",
-      "skills": "Yetenekler",
-      "connectors": "Bağlayıcılar",
-      "plugins": "Eklentiler",
-      "yours": "Sizinkiler",
-      "discover": "Keşfet",
-      "add": "Ekle",
-      "addCustom": "Özel bağlayıcı ekle",
-      "connector": "Bağlayıcı",
-      "type": "Tür",
-      "status": "Durum",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
       "web": "Web",
-      "connect": "Bağlan",
-      "intro": "Claude’u verilerinize ve araçlarınıza bağlayın.",
-      "name": "Ad",
-      "nameHint": "Bağlayıcılar listesinde gösterilir.",
-      "url": "MCP sunucu URL'si",
-      "urlHint": "Sunucunun MCP isteklerini kabul ettiği HTTPS adresi, örneğin https://mcp.example.com/mcp.",
-      "cancel": "İptal",
-      "continue": "Devam",
-      "authentication": "Kimlik doğrulama",
-      "signInNow": "Şimdi oturum aç",
-      "signInWhenNeeded": "Gerektiğinde oturum aç",
-      "noSignIn": "Oturum açma yok",
-      "oauthClient": "OAuth istemcisi",
-      "publishedIdentity": "Claude’un yayımlanmış kimliğini kullan",
-      "recommended": "Önerilen",
-      "registerAutomatically": "Otomatik kaydet",
-      "ownClient": "Kendi OAuth istemcinizi kullanın",
-      "connected": "{{name}} ile bağlantı kuruldu."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "Özel MCP sunucusu ekle",
+        "title": "Özel MCP sunucusu ekleyin",
         "caption": "Web’deki ChatGPT’de Eklentiler’i açın, + simgesine basın ve Özel MCP sunucusu ekle’yi seçin. Planınız ve çalışma alanınız izin verdiğinde görünür."
       },
       "address": {
@@ -94,7 +94,7 @@
       },
       "done": {
         "title": "Sohbette kullanın",
-        "caption": "Eklentiyi yükleyin, ardından yeni bir sohbette @ yazıp Leafen'i seçin."
+        "caption": "Eklentiyi kurun, ardından yeni bir sohbette @ yazıp Leafen'i seçin."
       }
     },
     "mock": {
@@ -115,5 +115,5 @@
     }
   },
   "shows": "Leafen'i {{app}} uygulamasına ekleme",
-  "claudePort": "Claude bağlayıcısı {{port}} numaralı bağlantı noktasındaki bu adrese bağlanamaz. Claude'a ekleme adımları 443 numaralı bağlantı noktasındaki bir adreste gösterilir."
+  "claudePort": "Claude bağlayıcısı {{port}} numaralı porttaki bu adrese bağlanamaz. Claude'a ekleme adımları 443 numaralı porttaki bir adreste gösterilir."
 }

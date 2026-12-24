@@ -6,10 +6,12 @@ import type { DataSourceIcon, NativeDatabaseViewProductAdapter } from "@/lib/nat
 import { inlineDatabaseAtAddress, rememberInlineDatabaseAddress } from "@/lib/inlineDatabaseAddress";
 import { pageHref } from "@/lib/navigation";
 import { inlineDatabasePlaceholderTitle, linkedDatabaseName, untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
+import { namesReadNow, plainTitleOf } from "@/lib/closedMentions";
 import { databaseBlockMembers, databaseNamingSourceIds, databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import { sourceNameNow, useSourceNamesFollowed } from "@/lib/pageNames";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import type { TextSpan } from "@/lib/types";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { cellSpans, cellValueFromSpans } from "@/components/database/richTextCellModel";
 
 /**
@@ -92,7 +94,9 @@ export function databaseNamingSourceTitles(block: GraphBlock, sources: readonly 
  * its block keeps with its formatting (pageTitleSpans), its sources keeping
  * theirs — its sources' names listed ("A 및 B", one it links "X 보기") stand
  * in while it has none. The server names it so (inline_database_own_name.go).
- * Given the sources naming it in order, the first naming one of one.
+ * Given the sources naming it in order, the first naming one of one; one of
+ * several stays so to a reader some of them are closed to, who has only the
+ * rest.
  */
 export function inlineDatabaseName(block: GraphBlock, sources: readonly (Pick<GraphDataSource, "id" | "title"> & Partial<Pick<GraphDataSource, "titleSpans">>)[]): {
   title: string;
@@ -102,7 +106,7 @@ export function inlineDatabaseName(block: GraphBlock, sources: readonly (Pick<Gr
   /** Whether the name is its own, apart from its sources'. */
   own: boolean;
 } {
-  if (sources.length < 2) return { title: sources[0]?.title ?? "", titleSpans: sources[0]?.titleSpans, own: false };
+  if (sources.length < 2 && databaseNamingSourceIds(block).length < 2) return { title: sources[0]?.title ?? "", titleSpans: sources[0]?.titleSpans, own: false };
   const kept = Array.isArray(block.content.pageTitleSpans) ? block.content.pageTitleSpans as TextSpan[] : [];
   const title = kept.map(({ text }) => text).join("");
   return {
@@ -169,13 +173,14 @@ export function inlineDatabaseDrawable(graph: ContentGraph, blockId: string) {
  * has none (inlineDatabaseName); any other by its source's, "" while that has
  * none, which its reader calls "새 데이터베이스". With the formatting that
  * spells it, when it has any. Its sources are named as the screen names them
- * now (sourceNameNow) — a name typed for one anywhere, before it is saved.
+ * now (sourceNameNow) — a name typed for one anywhere, before it is saved —
+ * and a linked one's says whom and what it mentions by their names now.
  */
 export function inlineDatabaseShownName(opened: OpenedInlineDatabase): { title: string; titleSpans?: GraphDataSource["titleSpans"] } {
   const block = opened.block, source = sourceNamedNow(opened.titleSource);
   if (block.content.linkedDatabaseSource === true) {
     const own = linkedDatabasePresentation(block);
-    return { title: linkedDatabaseName(own.title, source.title), titleSpans: own.title ? own.titleSpans as GraphDataSource["titleSpans"] : undefined };
+    return { title: linkedDatabaseName(own.title, plainTitleOf(source)), titleSpans: own.title ? own.titleSpans as GraphDataSource["titleSpans"] : undefined };
   }
   if (opened.viewBlock === true) {
     return source.title.trim() ? { title: source.title.trim(), titleSpans: source.titleSpans } : { title: untitledPageDisplayTitle({ kind: "database", viewBlock: true }) };
@@ -203,6 +208,7 @@ function sourceNamedNow(source: GraphDataSource): GraphDataSource {
  */
 export function useInlineDatabaseShownName(opened: OpenedInlineDatabase | null | undefined) {
   useSourceNamesFollowed(opened ? [opened.titleSource.id, ...(opened.sources ?? []).map(({ id }) => id)] : []);
+  usePeopleDirectoryRevision(namesReadNow(opened?.titleSource.titleSpans as readonly TextSpan[] | undefined));
   return opened ? inlineDatabaseShownName(opened) : null;
 }
 
@@ -225,6 +231,8 @@ export type InlineDatabasePage = {
   titleSpans?: GraphDataSource["titleSpans"];
   /** A linked database's: its large title shows only once it has a name of its own. */
   linked?: boolean;
+  /** Its large title shows only once it has a name, as a linked database's: one in the trash (TrashedDatabaseBanner). */
+  onceNamed?: boolean;
   /**
    * A dashboard's or a link's still waiting for its source — a view block
    * with no database of its own (databaseViewBlock): its page shows no name,

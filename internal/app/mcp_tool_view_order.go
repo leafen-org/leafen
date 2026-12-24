@@ -141,7 +141,7 @@ func deleteMCPView(ctx context.Context, app core.App, input leafenMCPDeleteViewI
 				}
 				authorized, err := authorizePageBody(txApp, authority.PrincipalID, location.PageID, permissionWorkspaceWrite)
 				if err != nil || authorized.Workspace.WorkspaceID != workspace.WorkspaceID || authorized.Workspace.OwnerID != source.OwnerID {
-					return pageAuthorization{}, mcpRefusedUnlessStorage(errMCPCantChange, err)
+					return pageAuthorization{}, mcpCantChange(txApp, authority, location.PageID, err)
 				}
 				return authorized, nil
 			},

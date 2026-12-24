@@ -237,7 +237,7 @@ func mcpPageMetadataRefusal(status pageMetadataMutationStatus, conflict string) 
 	case pageMetadataPageMissing:
 		return graphNotFoundError()
 	case pageMetadataReplacementLocked:
-		return mcpInvalid("the page's content is being replaced: try again when that is done")
+		return mcpPageReplacing()
 	}
 	return graphConflictError(errorCodeGraphPageCursorConflict, conflict)
 }

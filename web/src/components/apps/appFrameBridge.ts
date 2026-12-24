@@ -3,6 +3,7 @@ import { LeafenApiError } from "@/apiTransport";
 import { appPlatformErrorCodes } from "@/appPlatformWire.generated";
 import { screenKind } from "@/lib/screenKind";
 import { appDateContext } from "@/lib/appDateContext";
+import { languageWritten } from "../../../../shared-web/src/languageWriting";
 
 // The channel between Leafen and an app's frame (docs/app-platform.md 4):
 // the frame says hello with the one-time value in its address; only then
@@ -210,7 +211,9 @@ export function bridgeAppFrame({ frame, nonce, port, answer, context, onReady, o
       });
     };
     // Every place tells the app what screen it is on, by Leafen's own rule, and how the person writes days.
-    target.contentWindow?.postMessage({ type: "leafen:ready", context: { screen: screenKind(), ...appDateContext(), ...context() } }, "*",
+    // And how its language is written, where this browser can't (internal/appframe language.go).
+    const told = { screen: screenKind(), ...appDateContext(), ...context() } as Record<string, unknown>;
+    target.contentWindow?.postMessage({ type: "leafen:ready", context: told, writing: languageWritten(String(told.locale ?? "en")) }, "*",
       [channel.port2]);
     if (draws) window.setTimeout(ready, APP_FRAME_DRAW_WAIT_MS);
     else ready();

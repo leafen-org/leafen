@@ -49,7 +49,7 @@
 .topbar[data-phone="true"] .crumb:has(> [data-topbar-crumb-icon]:first-child) { padding-inline: 6px 5px; }
 .topbar[data-phone="true"] .crumbIcon[data-topbar-crumb-icon] { width: 24px; height: 24px; flex-basis: 24px; font-size: 16.8px; }
 /* Share, on a page with comments the comments, and "⋯": 24px icons (share's drawn 20, TopBarTouch.module.css) in
-   the dark icon color (icoPri), each in its 44px square, side by side, the last ending 13px from the edge — 44 apart,
+   the dark icon color, each in its 44px square, side by side, the last ending 13px from the edge — 44 apart,
    "⋯" 35 from the edge to its middle — the grey cell a tap leaves (touchHoverCells.css), as a phone app bar's actions. */
 .topbar[data-phone="true"] :is(.shareAction, .commentAction, [data-page-menu-trigger]) { width: 44px; height: 44px; padding: 0; border: 0; color: var(--icon-primary); }
 .topbar[data-phone="true"] .shareAction svg,
@@ -311,7 +311,7 @@
   height: 8px;
   border: 1px solid var(--bg-app);
   border-radius: 50%;
-  background: var(--unread-mark);
+  background: var(--unread-dot);
 }
 /* "공유": no frame, 400, its icon in a 17px place
    (a lock's 12px) 6px before the word. */

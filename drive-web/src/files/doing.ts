@@ -11,25 +11,29 @@ import { changed, fileEdits, gone, holdPending, knownFolders, type Facts } from 
 /** What an action makes of an item: its facts as they now are, or null where it leaves every list. */
 export type Becomes = Facts | null;
 
+/** One edit, then another of what it leaves. */
+const then = (one: ListEdit<DriveFile>, other: ListEdit<DriveFile>): ListEdit<DriveFile> => (items, key, more) => {
+  const first = one(items, key, more);
+  return other(first ?? items, key, more) ?? first;
+};
+
 /** One edit of an item each: those changed, then those gone. */
 export function editOf(after: { item: DriveFile; now: Becomes }[]): ListEdit<DriveFile> {
   const facts = after.flatMap(({ now }) => (now ? [now] : []));
   const away = after.flatMap(({ item, now }) => (now ? [] : [item.id]));
-  const change = changed(facts), out = gone(away);
-  return (items, key, more) => {
-    const first = change(items, key, more);
-    return out(first ?? items, key, more) ?? first;
-  };
+  return then(changed(facts), gone(away));
 }
 
 /**
  * Does an action to items, shown first (`becomes`), asked of the server
  * (`act`), then shown as it answered (`answered`, `becomes` again where none);
- * `refused` reads the lists again where it refused one.
+ * `refused` reads the lists again where it refused one. An undo's `back` puts the items where they were in the lists
+ * that can't say by themselves that they hold them (shown.ts backAsTheyAre).
  */
 export async function eachShown<R>(files: DriveFile[], becomes: (file: DriveFile) => Becomes, act: (file: DriveFile) => Promise<R>,
-  { answered, refused }: { answered?: (result: R, file: DriveFile) => Becomes; refused: () => void }): Promise<Each<DriveFile, R>> {
-  const release = fileEdits.hold(editOf(files.map((item) => ({ item, now: becomes(item) }))));
+  { answered, refused, back }: { answered?: (result: R, file: DriveFile) => Becomes; refused: () => void; back?: ListEdit<DriveFile> }): Promise<Each<DriveFile, R>> {
+  const shown = editOf(files.map((item) => ({ item, now: becomes(item) })));
+  const release = fileEdits.hold(back ? then(shown, back) : shown);
   const done = holdPending(files.map((item) => item.id));
   const outcome = await eachItem(files, act);
   (release(), done());

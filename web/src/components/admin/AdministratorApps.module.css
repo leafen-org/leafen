@@ -75,6 +75,7 @@
 }
 
 .dialog {
+  composes: window from "./AdministratorAppWindowFoot.module.css";
   position: relative;
   display: flex;
   flex-direction: column;
@@ -113,7 +114,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The one orange note: a name that looks like Leafen's or a built-in app's. Facts that turn a control off stay grey. */
+/* The orange notes: a name that looks like Leafen's or a built-in app's, and an app that reads other apps and reaches
+   outside too. Facts that turn a control off stay grey. */
 .nameWarning { color: var(--c-orange); }
 
 .permissionsTitle {
@@ -134,14 +136,14 @@
   line-height: 1.45;
 }
 
-.permissions li {
+.permissions > li {
   position: relative;
   padding-inline-start: 16px;
   color: var(--text-default);
   overflow-wrap: anywhere;
 }
 
-.permissions li::before {
+.permissions > li::before {
   position: absolute;
   top: 7px;
   inset-inline-start: 2px;
@@ -220,13 +222,16 @@
 }
 
 .error {
+  composes: failure from "./AdministratorAppWindowFoot.module.css";
   color: var(--danger);
   font-size: 13px;
   white-space: pre-line;
 }
 
 .dialogActions {
+  composes: foot from "./AdministratorAppWindowFoot.module.css";
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
@@ -240,18 +245,6 @@
   margin: 0;
 }
 
-/* A long review keeps its buttons in sight at the window's foot, over what
-   scrolls under them (2026-11-06: in a 723px window "설치" was below the fold). */
-.dialog > .dialogActions {
-  position: sticky;
-  z-index: 1;
-  bottom: -24px;
-  margin: -6px -24px -24px;
-  padding: 12px 24px 24px;
-  border-radius: 0 0 var(--modal-radius) var(--modal-radius);
-  background: var(--modal-bg);
-}
-
 .primary,
 .secondary {
   height: 30px;
@@ -263,7 +256,7 @@
 }
 
 .primary {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 600;
 }

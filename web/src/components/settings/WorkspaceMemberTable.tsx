@@ -28,6 +28,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { SettingsChevron } from "./SettingsChevron";
 import { nameInitial } from "@/lib/nameInitial";
 import { useWorkspaceMemberMemberships } from "./useWorkspaceMemberMemberships";
+import { ownWords } from "@/lib/textDirection";
 
 /** Rows drawn whole up to this many; past it, those near what the window shows. */
 const WINDOW_THRESHOLD = 60;
@@ -258,7 +259,7 @@ export function WorkspaceMemberTable({
               <div role="cell" className={tableStyles.userCell}>
                 <PersonAvatar className={tableStyles.avatar} userId={member.userId} name={name} size={28} />
                 <span className={styles.memberText}>
-                  <strong>{name}</strong>
+                  <strong {...ownWords()}>{name}</strong>
                   <span className={tableStyles.userSub}>{[member.app ? t("appAccountMember") : member.email || personDistinction(member.userId), isCurrent ? t("me") : ""].filter(Boolean).join(" · ")}</span>
                 </span>
               </div>
@@ -285,7 +286,7 @@ export function WorkspaceMemberTable({
                 <strong>{invitation.email}</strong>
                 {invitation.mailFailed ? <span className={tableStyles.mailFailed} data-invitation-mail-failed>{t("invitationMailFailed")}</span>
                   : <span className={tableStyles.userSub}>{invitation.mailWaitsUntil
-                    ? t("invitationMailLater", { time: inviteMailTime(invitation.mailWaitsUntil) }) : t("invitationPending")}</span>}
+                    ? t("invitationMailLater", { ...inviteMailTime(invitation.mailWaitsUntil) }) : t("invitationPending")}</span>}
               </span>
             </div>
             <div role="cell" className={`${tableStyles.cell} ${tableStyles.roleCell}`}>

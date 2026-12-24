@@ -17,14 +17,15 @@ import (
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/servedfiles"
+	"leafen.org/leafen/internal/zipentry"
 )
 
-// A workspace export's canvases, as Slack's standard export has them: the
-// canvases of the channels it holds (canvases.json), each to download as
-// HTML by its address; each one's comments in a conversation of its own
-// (file_conversations.json and a folder FC:<canvas>:<title>), a thread's
-// first comment a line of Slackbot's quoting what was commented on; and the
-// lists and huddle transcripts Slack's standard export holds none of.
+// A workspace export's canvases, as a Slack standard export has them: the
+// canvases of the channels it holds (canvases.json), each to download as HTML
+// by its address; each one's comments in a conversation of its own
+// (file_conversations.json and a folder FC:<canvas>:<title>), a thread's first
+// comment a line of the bot's quoting what was commented on; and the lists and
+// huddle transcripts Slack's standard export holds none of.
 
 // canvasNamed is a person a canvas's Markdown names, as its HTML has it.
 var canvasNamed = regexp.MustCompile(`&lt;@([UW][A-Z0-9]+)&gt;`)
@@ -79,8 +80,8 @@ func (w *web) writeCanvases(ctx context.Context, archive *zip.Writer, data *stor
 		name   string
 		values []any
 	}{{"canvases.json", listed}, {"file_conversations.json", rooms}, {"lists.json", nil}, {"huddle_transcripts.json", nil}} {
-		// A list with nothing in it holds one empty string, as Slack writes
-		// it.
+		// A list with nothing in it holds one empty string, as a Slack export
+		// writes it.
 		if len(list.values) == 0 {
 			list.values = []any{""}
 		}
@@ -171,7 +172,7 @@ func (w *web) writeCanvasComments(ctx context.Context, archive *zip.Writer, data
 		if len(lines) == 0 {
 			return nil
 		}
-		part, err := archive.Create(name + "/" + day + ".json")
+		part, err := zipentry.Create(archive, name+"/"+day+".json")
 		if err != nil {
 			return err
 		}
@@ -185,8 +186,8 @@ func (w *web) writeCanvasComments(ctx context.Context, archive *zip.Writer, data
 		if one.Thread != "" {
 			return nil
 		}
-		// A thread's first comment, as Slackbot's line of it: what was
-		// commented on, and who.
+		// A thread's first comment, as the bot's line of it: what was commented
+		// on, and who.
 		at := time.UnixMilli(one.CreatedAt)
 		if on := at.UTC().Format("2006-01-02"); on != day {
 			if err := flush(); err != nil {
@@ -199,11 +200,25 @@ func (w *web) writeCanvasComments(ctx context.Context, archive *zip.Writer, data
 		if wrote == nil {
 			wrote = []string{who(one.User)}
 		}
-		lines = append(lines, map[string]any{"user": slackbotID, "subtype": "document_comment_root", "type": "message", "ts": store.TS(at.UnixMicro()), "text": one.Quote,
+		line := map[string]any{"user": slackbotID, "subtype": "document_comment_root", "type": "message", "ts": store.TS(at.UnixMicro()), "text": one.Quote,
 			"document_comment": map[string]any{"thread_id": one.ID, "authors": wrote, "is_archived": one.ResolvedAt != 0, "is_visible": true,
 				"most_recent_editor": who(one.User)},
 			"blocks": []any{map[string]any{"type": "rich_text", "block_id": one.Anchor, "elements": []any{map[string]any{"type": "rich_text_section",
-				"elements": []any{map[string]any{"type": "text", "text": one.Quote}}}}}}})
+				"elements": []any{map[string]any{"type": "text", "text": one.Quote}}}}}}}
+		// The files put in the thread, by its one line.
+		files, err := data.ThreadFiles(ctx, one.ID)
+		if err != nil {
+			return err
+		}
+		if len(files) > 0 {
+			put := []map[string]any{}
+			for _, file := range files {
+				put = append(put, w.fileObject(ctx, file, map[int64]store.Person{file.User: {PK: file.User, ID: who(file.User)}}))
+			}
+			w.lastingFiles(ctx, files, put)
+			line["files"] = put
+		}
+		lines = append(lines, line)
 		return nil
 	}); err != nil {
 		return nil, err
@@ -240,12 +255,12 @@ func (w *web) serveCanvasHTML(response http.ResponseWriter, request *http.Reques
 		http.NotFound(response, request)
 		return
 	}
-	written, err := markdownHTML(canvasdoc.Markdown(canvas.Blocks))
+	written, err := canvasdoc.HTML(canvas.Blocks, markdownHTML)
 	if err != nil {
 		http.Error(response, "canvas_unreadable", http.StatusInternalServerError)
 		return
 	}
-	// The people it names, as Slack's HTML names them.
+	// The people it names, as a Slack export's HTML names them.
 	written = canvasNamed.ReplaceAllString(written, `<control><a>@$1</a></control>`)
 	page := bytes.NewReader([]byte(`<div class="quip-canvas-content">` + written + `</div>`))
 	response.Header().Set("Cache-Control", "private, no-store")

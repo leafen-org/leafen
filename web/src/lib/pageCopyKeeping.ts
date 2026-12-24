@@ -30,8 +30,10 @@ export type PageCopyFailureStage = "browser_recovery_append" | "browser_recovery
  * here went (lib/pageTextOpenLock.ts).
  */
 export function keepPageCopy(userId: string, pageId: string, failed: (error: unknown, stage: PageCopyFailureStage) => void,
-  { signIn, room, take, signal }: {
+  { signIn, room, take, signal, writer }: {
     signIn: () => Session; room: () => { synced: boolean } | null; take: (update: Uint8Array) => void; signal: AbortSignal;
+    /** The page's document's Yjs client, which writes this tab's own text. */
+    writer: number;
   }) {
   const held = followRoomTextHeld(signIn, pageId, room);
   // One take at a time, and the next TAKE_GAP_MS after: a background sender
@@ -96,7 +98,7 @@ export function keepPageCopy(userId: string, pageId: string, failed: (error: unk
   };
   const recovery = createCollaborationRecoveryCollector({
     append: async (update, local) => {
-      const ready = await appendYgoRecoveryUpdate(userId, pageId, update, local);
+      const ready = await appendYgoRecoveryUpdate(userId, pageId, update, local, [writer]);
       held.kept(local);
       if (ready) scheduleCompaction();
     },

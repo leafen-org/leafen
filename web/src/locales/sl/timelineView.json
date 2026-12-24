@@ -16,8 +16,8 @@
     "5_years": "5 let"
   },
   "dependencies": {
-    "startFrom": "Začni odvisnost od {{title}}",
-    "makeDependOn": "Naj bo {{title}} odvisen od {{predecessor}}"
+    "startFrom": "Začni odvisnost od elementa {{title}}",
+    "makeDependOn": "Naj bo element {{title}} odvisen od elementa {{predecessor}}"
   },
   "toolbar": {
     "today": "Danes",

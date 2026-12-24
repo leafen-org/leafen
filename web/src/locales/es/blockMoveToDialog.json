@@ -1,21 +1,21 @@
 {
   "title": "Mover bloque a",
   "search": {
-    "label": "Buscar destinos de movimiento",
-    "placeholder": "Mover página a..."
+    "label": "Buscar destinos",
+    "placeholder": "Mover página a…"
   },
   "dialog": {
     "closeLabel": "Cerrar diálogo de movimiento"
   },
   "results": {
     "empty": "Sin resultados",
-    "suggested": "Sugeridas",
+    "suggested": "Sugeridos",
     "pages": "Páginas",
     "teamspaces": "Espacios de equipo",
     "cannotEdit": "No puedes editar esta página"
   },
   "toast": {
-    "locked": "La página está bloqueada",
+    "locked": "Página bloqueada",
     "moveFailed": "No se pudo mover el bloque"
   }
 }

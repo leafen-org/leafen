@@ -2,7 +2,7 @@ import type { GraphProperty } from "@/contentGraph";
 import type { DbProperty, Page } from "@/lib/types";
 import { aggregateChartValue, aggregateDateSpan, type ChartAggregate } from "./chartViewModel";
 import { formatDateForProperty } from "./dateUtils";
-import { formatCalculatedNumber, numberDisplayForProperty } from "./numberFormat";
+import { formatNumberValue, numberDisplayForProperty, plainDigitsText } from "./numberFormat";
 import { percentPresentationProperty } from "./rollupNumberDisplay";
 import { rollupDurationText } from "./rollupDateDisplay";
 import type { SummaryValueBounds } from "./summaryValue";
@@ -92,8 +92,8 @@ export type TableCalculationEnvironment = {
  * dropped ("비어 있음 66.733%", "비어 있지 않음 33.267%", "66.7%"), and a number in its
  * property's format and decimal places, an average to two places where none
  * are chosen ("평균 1510.83", "1,510.83", "₩1,510.83"; with 0 places "1511"),
- * all in the language's separators whatever the account's "숫자 형식"
- * (formatCalculatedNumber).
+ * all in the separators the column's cells take, the account's "숫자 형식" too:
+ * a sum of "1,224" under cells of "1.234,5" would read as little more than one.
  */
 export function tableCalculationResult(
   calculation: TableCalculation,
@@ -112,7 +112,7 @@ export function tableCalculationResult(
     return { label: calculation, value: environment.limitLargeCounts ? cappedCount(value) : String(value) };
   }
   if (calculation === "percent_empty" || calculation === "percent_not_empty" || calculation === "percent_checked" || calculation === "percent_unchecked") {
-    return { label: calculation, value: `${trimmed(value, 3)}%` };
+    return { label: calculation, value: `${plainDigitsText(trimmed(value, 3))}%` };
   }
   if (calculation === "earliest_date" || calculation === "latest_date") {
     return { label: calculation, value: formatDateForProperty(localDateKey(new Date(value)), presentation) };
@@ -124,7 +124,7 @@ export function tableCalculationResult(
   }
   const { format, decimals } = numberDisplayForProperty({ config: { ...percentPresentationProperty(presentation,
     environment.properties, environment.propertiesByDatabaseId).config } });
-  return { label: calculation, value: formatCalculatedNumber(value, format, calculation === "average" ? decimals ?? 2 : decimals) };
+  return { label: calculation, value: formatNumberValue(value, format, calculation === "average" ? decimals ?? 2 : decimals) };
 }
 
 function trimmed(value: number, digits: number) {

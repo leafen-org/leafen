@@ -7,19 +7,18 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// Account types, as Slack's 역할 및 권한 › 계정 유형 table: what each kind
-// of account may do, row by row, in the original's order. A row's answer
-// is read from where the messenger decides it — the workspace's rules
-// (rules.go) and settings (settings.go), and what a guest may do
-// (guests.go) —, so the table says what is so. A row the administrators
-// change names the rule or setting it changes (written by admin.rules.set
-// and admin.settings.set, as on the Permissions tab) and the kinds whose
-// box it is, or is edited on its own (admin.accountTypes.set); the
-// workspace's primary owner keeps every right. Rows for
-// what Leafen has not — moving to Grid, Slackbot's skills, a channel's
-// email address — are left out.
+// Account types, the 역할 및 권한 › 계정 유형 table: what each kind of account
+// may do, row by row. A row's answer is read from where the messenger decides
+// it — the workspace's rules (rules.go) and settings (settings.go), and what a
+// guest may do (guests.go) —, so the table says what is so. A row the
+// administrators change names the rule or setting it changes (written by
+// admin.rules.set and admin.settings.set, as on the Permissions tab) and the
+// kinds whose box it is, or is edited on its own (admin.accountTypes.set); the
+// workspace's primary owner keeps every right. Rows for what Leafen has not —
+// an organization's larger plan, a bot's skills, a channel's email address —
+// are left out.
 
-// accountKinds are the table's columns, in Slack's order.
+// accountKinds are the table's columns, in their order.
 var accountKinds = []string{"single_channel_guest", "multi_channel_guest", "member", "admin", "owner", "primary_owner"}
 
 // accountRow is one row: who may, and what changes it.

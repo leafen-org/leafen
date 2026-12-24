@@ -1,6 +1,6 @@
-// The font list's More fonts, as the original's window: the library searched
-// and filtered by script and kind, sorted by use or by name, and the person's
-// own fonts beside it; Done adds the ticked ones to every editor's font list.
+// The window of the font list's More fonts: the library searched and filtered
+// by script and kind, sorted by use or by name, and the person's own fonts
+// beside it; Done adds the ticked ones to every editor's font list.
 import { useMemo, useState } from "react";
 import { CaretDownIcon, CloseIcon, SearchIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";

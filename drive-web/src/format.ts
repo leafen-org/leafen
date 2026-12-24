@@ -1,12 +1,14 @@
 // How the screens write sizes, times and kinds of file.
 import { FOLDER, SHORTCUT, type DriveFile } from "./api";
-import { language, t, type MessageKey } from "./i18n";
+import { formatNumber, language, t, type MessageKey } from "./i18n";
 
-export type Kind = "folder" | "shortcut" | "word" | "excel" | "powerpoint" | "hangul" | "pdf" | "image" | "video" | "audio" | "archive" | "text" | "file";
+export type Kind = "folder" | "shortcut" | "word" | "excel" | "csv" | "tsv" | "powerpoint" | "hangul" | "pdf" | "image" | "video" | "audio" | "archive" | "text" | "file";
 
 const byType: [RegExp, Kind][] = [
   [/wordprocessingml|msword|opendocument\.text/, "word"],
-  [/spreadsheetml|ms-excel|opendocument\.spreadsheet|text\/csv/, "excel"],
+  [/spreadsheetml|ms-excel|opendocument\.spreadsheet/, "excel"],
+  [/^text\/csv/, "csv"],
+  [/^text\/tab-separated-values/, "tsv"],
   [/presentationml|ms-powerpoint|opendocument\.presentation/, "powerpoint"],
   [/hwp/, "hangul"],
   [/^application\/pdf$/, "pdf"],
@@ -31,8 +33,9 @@ export function shownKind(file: DriveFile): Kind {
   return kindOf(file.mimeType);
 }
 
+/** A kind's name; values parted by tabs are a text by name, though their mark is a table's of values. */
 export function kindName(kind: Kind): string {
-  return t(`kind.${kind}` as MessageKey);
+  return t(`kind.${kind === "tsv" ? "text" : kind}` as MessageKey);
 }
 
 /** A size as the drive writes one: 37KB, 1.2MB. */
@@ -40,7 +43,7 @@ export function formatSize(bytes: number | string | undefined): string {
   if (bytes === undefined) return t("size.none");
   const value = typeof bytes === "string" ? Number(bytes) : bytes;
   if (!Number.isFinite(value)) return t("size.none");
-  if (value < 1024) return t("size.bytes", { n: value });
+  if (value < 1024) return t("size.bytes", { n: value, count: value });
   const units = ["KB", "MB", "GB", "TB"];
   let size = value / 1024;
   let unit = 0;
@@ -48,14 +51,13 @@ export function formatSize(bytes: number | string | undefined): string {
     size /= 1024;
     unit++;
   }
-  // Kilobytes whole, as the original writes them (1KB, 8KB); larger units to a tenth below ten.
-  const shown = unit === 0 || size >= 10 ? Math.round(size).toString() : (Math.round(size * 10) / 10).toString();
-  return `${shown}${units[unit]}`;
+  // Kilobytes whole (1KB, 8KB); larger units to a tenth below ten.
+  return `${formatNumber(size, { maximumFractionDigits: unit === 0 || size >= 10 ? 0 : 1, useGrouping: false })}${units[unit]}`;
 }
 
 /**
- * A time as the list writes it, as the original's: the time today, the day and month this year, and before it the language's own
- * medium date — "2024. 4. 18." in Korean, "Apr 18, 2024" in English.
+ * A time as the list writes it: the time today, the day and month this year, and before it the language's own medium date —
+ * "2024. 4. 18." in Korean, "Apr 18, 2024" in English.
  */
 export function formatWhen(iso: string | undefined): string {
   if (!iso) return "";
@@ -68,8 +70,8 @@ export function formatWhen(iso: string | undefined): string {
 }
 
 /**
- * A time as the versions window writes it, as the original's: the time today, the weekday and the time in the week
- * before ("토 오후 5:36"), and the date as the list writes it before that.
+ * A time as the versions window writes it: the time today, the weekday and the time in the week before ("토 오후
+ * 5:36"), and the date as the list writes it before that.
  */
 export function formatRecent(iso: string | undefined): string {
   if (!iso) return "";
@@ -106,7 +108,7 @@ export function formatDate(iso: string | undefined): string {
   return iso ? new Date(iso).toLocaleDateString(language(), { year: "numeric", month: "long", day: "numeric" }) : "";
 }
 
-/** A day by its numbers alone, as the details pane writes it, as the original's ("2026. 12. 15." in Korean, "12/15/2026" in English). */
+/** A day by its numbers alone, as the details pane writes it ("2026. 12. 15." in Korean, "12/15/2026" in English). */
 export function formatNumericDay(iso: string | undefined): string {
   return iso ? new Date(iso).toLocaleDateString(language(), { year: "numeric", month: "numeric", day: "numeric" }) : "";
 }

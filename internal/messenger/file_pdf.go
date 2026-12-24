@@ -14,10 +14,9 @@ import (
 )
 
 // A PDF opens in the screens' file view with its pages drawn by the server
-// (internal/pdfpages, the one place a PDF is drawn in Go), as Slack's view
-// shows a PDF's pages: files.info says its pages' sizes when asked (pages),
-// and its signed address draws one of them as a picture (page, counted from
-// 0, and width, in pixels). The names are ours.
+// (internal/pdfpages, the one place a PDF is drawn in Go): files.info says its
+// pages' sizes when asked (pages), and its signed address draws one of them as
+// a picture (page, counted from 0, and width, in pixels). The names are ours.
 
 // pdfPageWidth is how wide a page is drawn when the address says no width.
 const pdfPageWidth = 1600
@@ -47,7 +46,7 @@ func (w *web) pdfOf(data *store.Store, file store.File) pdfpages.Source {
 // filePages puts a PDF's pages' sizes on its object, each [width, height] in
 // points (page_sizes); nothing for a file that isn't one or that the engine
 // can't read now, which the screens show as a file with no preview.
-func (w *web) filePages(ctx context.Context, me caller, file store.File, object map[string]any) {
+func (w *web) filePages(ctx context.Context, me caller, file store.File, object *fileWire) {
 	if !isPDF(file) || file.Given() || file.Size > pdfpages.BytesMost {
 		return
 	}
@@ -59,7 +58,7 @@ func (w *web) filePages(ctx context.Context, me caller, file store.File, object 
 	for _, size := range sizes {
 		pages = append(pages, [2]float64{math.Round(size.Width*10) / 10, math.Round(size.Height*10) / 10})
 	}
-	object["page_sizes"] = pages
+	object.PageSizes = pages
 }
 
 // servePDFPage answers a page of a PDF at the file's signed address, as a

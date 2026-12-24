@@ -1,0 +1,12 @@
+{
+  "pickCell": "Zaɓi sel don ganin ƙimarsa",
+  "sheetsLeft": "Gungura fallaye hagu",
+  "sheetsRight": "Gungura fallaye dama",
+  "unreadable": "Ba za a iya nuna wannan falle a nan ba.",
+  "unreadableWhy": "Fayil ɗin ya lalace ko kuma ba takardar lissafi ta Excel ba ne.",
+  "noSlides": "Wannan gabatarwar ba ta da faifan da za a nuna.",
+  "heldChanging": "An ajiye wannan takardar don rarrabawa, don haka ba za a iya gyara ta ba.",
+  "heldCopying": "An ajiye wannan takardar don rarrabawa, don haka ba za a iya gyara ta ko kwafa daga cikinta ba.",
+  "heldPrinting": "An ajiye wannan takardar don rarrabawa, don haka ba za a iya gyara ta ko buga ta ba.",
+  "heldBoth": "An ajiye wannan takardar don rarrabawa, don haka ba za a iya gyara ta, kwafa daga cikinta ko buga ta ba."
+}

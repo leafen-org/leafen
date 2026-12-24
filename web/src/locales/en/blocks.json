@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Text",
-      "description": "Just start writing with plain text",
+      "description": "Write a regular paragraph of text",
       "placeholder": "Press / to insert blocks"
     },
     "child_page": {
       "label": "Page",
-      "description": "Embed a sub-page inside this page"
+      "description": "Start a new page inside this one"
     },
     "link_to_page": {
       "label": "Link to page",
-      "description": "Link to an existing page"
+      "description": "Link to a page you already have"
     },
     "heading_1": {
       "label": "Heading 1",
-      "description": "Big section heading",
+      "description": "For the main parts of a page",
       "placeholder": "Heading 1"
     },
     "toggle_heading_1": {
       "label": "Toggle heading 1",
-      "description": "Hide content inside a large heading",
+      "description": "A level 1 heading that folds what’s under it",
       "placeholder": "Heading 1"
     },
     "heading_2": {
       "label": "Heading 2",
-      "description": "Medium section heading",
+      "description": "For sections within a part",
       "placeholder": "Heading 2"
     },
     "toggle_heading_2": {
       "label": "Toggle heading 2",
-      "description": "Hide content inside a medium heading",
+      "description": "A level 2 heading that folds what’s under it",
       "placeholder": "Heading 2"
     },
     "heading_3": {
       "label": "Heading 3",
-      "description": "Small section heading",
+      "description": "For topics within a section",
       "placeholder": "Heading 3"
     },
     "toggle_heading_3": {
       "label": "Toggle heading 3",
-      "description": "Hide content inside a small heading",
+      "description": "A level 3 heading that folds what’s under it",
       "placeholder": "Heading 3"
     },
     "heading_4": {
       "label": "Heading 4",
-      "description": "Smaller section heading",
+      "description": "For points within a topic",
       "placeholder": "Heading 4"
     },
     "toggle_heading_4": {
       "label": "Toggle heading 4",
-      "description": "Hide content inside a smaller heading",
+      "description": "A level 4 heading that folds what’s under it",
       "placeholder": "Heading 4"
     },
     "to_do": {
       "label": "To-do list",
-      "description": "Track tasks with a to-do list",
+      "description": "Items you can check off",
       "placeholder": "To-do"
     },
     "bulleted_list_item": {
       "label": "Bulleted list",
-      "description": "Create a simple bulleted list",
+      "description": "List items in no particular order",
       "placeholder": "List"
     },
     "numbered_list_item": {
       "label": "Numbered list",
-      "description": "Create a list with numbering",
+      "description": "A list that numbers itself",
       "placeholder": "List"
     },
     "toggle": {
       "label": "Toggle list",
-      "description": "Toggles can hide and show content inside",
+      "description": "Fold details away until they’re needed",
       "placeholder": "Toggle"
     },
     "quote": {
       "label": "Quote",
-      "description": "Capture a quote",
+      "description": "Set someone’s words apart",
       "placeholder": "Empty quote"
     },
     "callout": {
       "label": "Callout",
-      "description": "Make writing stand out",
+      "description": "Put a note in a colored box",
       "placeholder": "Type something…"
     },
     "divider": {
       "label": "Divider",
-      "description": "Visually divide blocks"
+      "description": "Draw a line between blocks"
     },
     "code": {
       "label": "Code",
-      "description": "Capture a code snippet"
+      "description": "Show code with syntax highlighting"
     },
     "equation": {
       "label": "Block equation",
-      "description": "Display a standalone math equation"
+      "description": "Typeset math on a line of its own"
     },
     "table_of_contents": {
       "label": "Table of contents",
-      "description": "Show an outline of your page"
+      "description": "List this page’s headings as links"
     },
     "synced_block": {
       "label": "Synced block",
-      "description": "Sync content across pages"
+      "description": "Show the same content in several places"
     },
     "button": {
       "label": "Button",
-      "description": "Run custom automations with a click"
+      "description": "Run several steps with one click"
     },
     "tab": {
       "label": "Tabs",
-      "description": "Organize content in tabs",
+      "description": "Split content into tabs",
       "placeholder": "Tabs"
     },
     "breadcrumb": {
       "label": "Breadcrumb",
-      "description": "Show the current page location"
+      "description": "Show which pages this one sits under"
     },
     "action_copy_link": {
       "label": "Copy link to block",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Table",
-      "description": "Add simple tabular content to your page"
+      "description": "Rows and columns of text, without a database"
     },
     "column_list_2": {
       "label": "2 columns",
-      "description": "Create 2 columns of blocks"
+      "description": "Lay blocks out in 2 columns"
     },
     "column_list_3": {
       "label": "3 columns",
-      "description": "Create 3 columns of blocks"
+      "description": "Lay blocks out in 3 columns"
     },
     "column_list_4": {
       "label": "4 columns",
-      "description": "Create 4 columns of blocks"
+      "description": "Lay blocks out in 4 columns"
     },
     "column_list_5": {
       "label": "5 columns",
-      "description": "Create 5 columns of blocks"
+      "description": "Lay blocks out in 5 columns"
     },
     "code_mermaid": {
       "label": "Code - Mermaid",
-      "description": "Create a diagram by writing code"
+      "description": "Draw a diagram from Mermaid code"
     },
     "image": {
       "label": "Image",
-      "description": "Upload or embed with a link"
+      "description": "Add a picture from your device or a link"
     },
     "video": {
       "label": "Video",
-      "description": "Embed from YouTube, Vimeo…"
+      "description": "Play an uploaded video or a YouTube link"
     },
     "audio": {
       "label": "Audio",
-      "description": "Embed from SoundCloud, Spotify…"
+      "description": "Play an uploaded sound file or a Spotify link"
     },
     "bookmark": {
       "label": "Web bookmark",
-      "description": "Save a link as a visual bookmark"
+      "description": "Show a link as a card with a preview"
     },
     "embed": {
       "label": "Embed",
-      "description": "For PDFs, Google Maps, and more"
+      "description": "Show another site’s content on the page"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Upload or link an HTML file"
+      "description": "Show an HTML file you upload or link to"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Embed a Google Doc, Google Sheet…"
+      "description": "Show a file from Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Embed a Google Map"
+      "description": "Show a place on Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Embed a Figma file"
+      "description": "Show a Figma design"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Embed a Miro board"
+      "description": "Show a Miro board on the page"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Embed an Excalidraw whiteboard"
+      "description": "Show an Excalidraw drawing"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Embed a Loom recording"
+      "description": "Play a Loom video"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Embed a Typeform"
+      "description": "Let people fill in a Typeform here"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Embed a CodePen"
+      "description": "Run a CodePen on the page"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Embed a repl"
+      "description": "Show a Replit project"
     },
     "file": {
       "label": "File",
       "insertLabel": "File",
-      "description": "Upload or embed with a link"
+      "description": "Attach a file from your device or a link"
     },
     "child_database": {
-      "label": "Database - Full page",
-      "description": "Add a new database as a sub-page"
+      "label": "Full-page database",
+      "description": "Start a database on a page of its own"
     },
     "inline_database": {
-      "label": "Database - Inline",
+      "label": "Inline database",
       "description": "Put a new database right inside this page"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "Board view",
-      "description": "Create a kanban board database view"
+      "description": "See pages as cards you move between columns"
     },
     "inline_database_list": {
       "label": "List view",
-      "description": "Create a list database view"
+      "description": "See pages as a plain list"
     },
     "inline_database_timeline": {
       "label": "Timeline view",
-      "description": "Create a timeline database view"
+      "description": "See pages as bars from start to end date"
     },
     "inline_database_calendar": {
       "label": "Calendar view",
-      "description": "Create a calendar database view"
+      "description": "See pages by date on a calendar"
     },
     "inline_database_gallery": {
       "label": "Gallery view",
-      "description": "Create a gallery database view"
+      "description": "Browse pages as cards with pictures"
     },
     "inline_database_feed": {
       "label": "Feed view",
-      "description": "Create a feed database view"
+      "description": "Read pages one after another"
     },
     "inline_database_dashboard": {
       "label": "Dashboard view",
-      "description": "Create a dashboard database view"
+      "description": "Keep several charts and views on one screen"
     },
     "inline_database_map": {
       "label": "Map view",
-      "description": "Create a map database view"
+      "description": "See pages on a map, by place"
     },
     "chart_bar": {
       "label": "Vertical bar chart",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "Line chart",
-      "description": "Create a line chart from a database"
+      "description": "Show database values as a line"
     },
     "chart_donut": {
       "label": "Donut chart",
-      "description": "Create a donut chart from a database"
+      "description": "Show how a total divides up, as a ring"
     },
     "chart_number": {
       "label": "Number chart",
-      "description": "Create a number chart from a database"
+      "description": "Show a count, total or average as one number"
     },
     "inline_database_form": {
       "label": "Form",
-      "description": "Create a form from scratch"
+      "description": "Collect answers in a database"
     },
     "inline_database_linked": {
       "label": "Linked view of data source",
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Embed a PDF"
+      "description": "Read a PDF right on the page"
     },
     "inline_person": {
       "label": "Mention a person",
-      "description": "Ping someone so they get a notification"
+      "description": "Mention someone to notify them"
     },
     "inline_page": {
       "label": "Mention a page or data source",
@@ -390,7 +390,7 @@
     },
     "inline_date": {
       "label": "Date or reminder",
-      "description": "Insert a date or reminder in text"
+      "description": "Add a date, with a reminder if you like"
     },
     "inline_emoji": {
       "label": "Emoji",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Inline equation",
-      "description": "Insert mathematical symbols in text"
+      "description": "Typeset math within a sentence"
     },
     "turn_into": {
       "label": "Turn into",

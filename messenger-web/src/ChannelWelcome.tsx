@@ -1,13 +1,15 @@
-// A channel's beginning, as Slack's: an archived one says so; the two its
-// sign-up made say what they are for — the first one welcomes the reader to
-// their first channel, the social one asks for a chat — with Slack's cards
-// for starting out (a template for the first, connecting apps, inviting the
-// team — HeadCards.tsx) where the reader lets them (환경설정 › 홈 › "새로운
-// 채널에서 시작하기에 대한 제안 표시"); any other, archived or not, begins as
-// a channel someone made (MadeChannelHead). Slack's GIF card isn't (no GIF
-// search is offered).
+// A channel's beginning: an archived one says so; the two its sign-up made say
+// what they are for — the first one welcomes the reader to their first channel,
+// the social one asks for a chat — with cards for starting out (a template for
+// the first, connecting apps, inviting the team — HeadCards.tsx) where the
+// reader lets them (환경설정 › 홈 › "새로운 채널에서 시작하기에 대한 제안
+// 표시"); any other, archived or not, begins as a channel someone made
+// (MadeChannelHead), an agent's code channel as one (CodeHead). There is no GIF
+// card, as no GIF search is offered.
 import { useContext } from "react";
 
+import { CodeHead } from "./CodeHead";
+import { useCodeState } from "./codeStates";
 import { HeadCard, HeadCards } from "./HeadCards";
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
@@ -15,20 +17,25 @@ import { MadeChannelHead } from "./MadeChannelHead";
 import { useMyPref } from "./myPrefs";
 import { useNameRules } from "./quick";
 import { PeopleContext } from "./usePeople";
-import type { Words } from "./words";
 
-export function ChannelWelcome(props: { t: Words; language: string; id: string; name: string; archived?: boolean; me?: string; names: Record<string, string> }) {
+/** Whether a channel is one of the two a workspace began with: its "first", its "social", or neither. */
+export function useStarterKind(id: string): "first" | "social" | "" {
+  const { starters } = useNameRules();
+  try {
+    const kept = starters ? (JSON.parse(starters) as Record<string, string>) : {};
+    return kept.first === id ? "first" : kept.social === id ? "social" : "";
+  } catch {
+    return "";
+  }
+}
+
+export function ChannelWelcome(props: Parameters<typeof MadeChannelHead>[0]) {
   const { t, id, name, archived, me } = props;
-  const rules = useNameRules();
   const cards = useMyPref("channel_suggestions") !== "false";
   const user = useContext(PeopleContext).users[me ?? ""];
-  let starters: Record<string, string> = {};
-  try {
-    starters = rules.starters ? (JSON.parse(rules.starters) as Record<string, string>) : {};
-  } catch {
-    starters = {};
-  }
-  const kind = starters.first === id ? "first" : starters.social === id ? "social" : "";
+  const kind = useStarterKind(id);
+  const code = useCodeState(id);
+  if (code) return <CodeHead {...props} />;
   if (!kind || archived) return <MadeChannelHead {...props} />;
   const person = user?.profile?.display_name || user?.real_name || user?.name || "";
   return (

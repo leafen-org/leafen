@@ -1,9 +1,9 @@
 {
-  "loading": "Ładowanie",
-  "startingOnDevice": "Uruchamianie Leafena na tym urządzeniu…",
+  "loading": "Wczytywanie",
+  "startingOnDevice": "Uruchamianie Leafen na tym urządzeniu…",
   "updatingOnDevice": "Aktualizowanie Leafen na tym urządzeniu…",
   "waitingOnDevice": "Oczekiwanie, aż inny program zakończy pracę z danymi Leafen…",
-  "keychainAsking": "macOS pyta, czy Leafen może użyć twojego pęku kluczy. Odpowiedz tam, aby kontynuować.",
+  "keychainAsking": "macOS pyta, czy Leafen może użyć Twojego pęku kluczy. Odpowiedz tam, aby kontynuować.",
   "appUpdate": {
     "ready": "Leafen {{version}} jest gotowy. Zostanie zastosowany po ponownym uruchomieniu aplikacji.",
     "securityReady": "Aktualizacja zabezpieczeń, Leafen {{version}}, jest gotowa. Uruchom aplikację ponownie, aby ją zastosować.",
@@ -24,15 +24,15 @@
     "byHandSecurity": "Dostępna jest aktualizacja zabezpieczeń aplikacji Leafen w wersji {{version}}. Pobierz ją ze strony pobierania i zainstaluj.",
     "update": "Aktualizuj",
     "serverNewer": "Ten serwer działa na Leafen w wersji {{version}}. Zaktualizuj aplikację, aby korzystać z nowych funkcji i linków serwera.",
-    "serverNewerHere": "Ten serwer działa na Leafen w wersji {{version}}, nowszej niż wersja tej aplikacji. Aktualizacja aplikacji może otworzyć ten adres.",
+    "serverNewerHere": "Ten serwer działa na Leafen w wersji {{version}}, nowszej niż wersja tej aplikacji. Po aktualizacji aplikacji ten adres może się otworzyć.",
     "serverNewerNone": "Ten serwer działa na Leafen w wersji {{version}}. Nowsza wersja tej aplikacji nie jest jeszcze dostępna.",
     "dismiss": "Zamknij"
   },
   "serverKeyChanged": {
     "title": "Klucz tego serwera się zmienił",
-    "body": "{{host}} odpowiedział jako inny serwer niż ten, który zapamiętała ta aplikacja. Ktoś może podszywać się pod jego adres, aby odczytać twoje połączenie. Zaufaj nowemu serwerowi tylko wtedy, gdy masz pewność, że jego administrator zainstalował go ponownie bez kopii zapasowej.",
-    "unvouched": "{{host}} odpowiedział certyfikatem, którego serwer nie poświadczył. Ktoś może podszywać się pod jego adres, aby odczytać twoje połączenie. Zapytaj jego administratora przed kontynuowaniem.",
-    "back": "Wróć do Leafena na tym urządzeniu",
+    "body": "{{host}} odpowiedział jako inny serwer niż ten, który zapamiętała ta aplikacja. Ktoś może podszywać się pod jego adres, aby odczytać Twoje połączenie. Zaufaj nowemu serwerowi tylko wtedy, gdy masz pewność, że jego administrator zainstalował go ponownie bez kopii zapasowej.",
+    "unvouched": "{{host}} odpowiedział certyfikatem, którego serwer nie poświadczył. Ktoś może podszywać się pod jego adres, aby odczytać Twoje połączenie. Zapytaj jego administratora przed kontynuowaniem.",
+    "back": "Wróć do Leafen na tym urządzeniu",
     "accept": "Przyjmij nowy klucz"
   },
   "serverMoved": {
@@ -50,8 +50,8 @@
         "otherServer": "{{host}} to inny serwer Leafen. Wpisz nowy adres tego serwera.",
         "unproven": "{{host}} nie potwierdził, że to ten serwer, więc ta karta nic tam nie wysłała. Sprawdź adres u administratora.",
         "locked": "Zmiany zablokowane na tym urządzeniu Twoim hasłem nie mogą przejść do {{host}}. Najpierw je odblokuj, aby je zabrać, albo naciśnij ponownie, aby kontynuować bez nich.",
-        "services": "Coś, co zostało w Messengerze, Drive lub Office w tej przeglądarce, nie jest jeszcze na serwerze. Pozostaje pod tym adresem i nie może przenieść się do {{host}}. Naciśnij ponownie, aby kontynuować bez tego.",
-        "servicesUnknown": "Pamięć tej przeglądarki nie odpowiedziała, więc nie można było sprawdzić, czy coś pozostawionego tutaj w komunikatorze, na dysku lub w Office nie jest jeszcze na serwerze. Takie rzeczy zostaną pod tym adresem i nie mogą przenieść się na {{host}}. Naciśnij ponownie, aby kontynuować bez nich.",
+        "services": "Coś, co zostało w Komunikatorze, na Dysku lub w Office w tej przeglądarce, nie jest jeszcze na serwerze. Pozostanie pod tym adresem i nie można tego przenieść na {{host}}. Naciśnij ponownie, aby kontynuować bez tego.",
+        "servicesUnknown": "Pamięć tej przeglądarki nie odpowiedziała, więc nie można było sprawdzić, czy wszystko, co zostało tutaj w Komunikatorze, na Dysku lub w Office, jest już na serwerze. To, czego tam nie ma, zostanie pod tym adresem i nie można tego przenieść na {{host}}. Naciśnij ponownie, aby kontynuować bez tego.",
         "unsent": "Część zmian z tej karty nie dotarła jeszcze do {{host}}. Spróbuj ponownie; do tego czasu pozostaną w tej karcie.",
         "failed": "Nie udało się otworzyć tej strony pod adresem {{host}}. Spróbuj ponownie."
       }
@@ -69,7 +69,7 @@
     "workspaceSending": "Ta przestrzeń robocza jest przenoszona na inny serwer i nie przyjmuje tutaj zmian."
   },
   "properAddress": {
-    "offer": "Ten serwer ma teraz stały adres {{address}}. Ten adres nadal tutaj działa; kontynuuj tam, aby korzystać z niego z dowolnego miejsca.",
+    "offer": "Ten serwer ma teraz stały adres {{address}}. Obecny adres nadal tutaj działa; aby korzystać z serwera z dowolnego miejsca, przejdź pod stały adres.",
     "goOn": "Kontynuuj pod stałym adresem",
     "temporaryOffer": "Ten serwer ma teraz tymczasowy adres {{address}}. Zmienia się on przy każdym ponownym uruchomieniu Leafen, a ten adres nadal tutaj działa. Przejdź tam, aby już teraz korzystać z niego z dowolnego miejsca.",
     "temporaryGoOn": "Przejdź na adres tymczasowy",
@@ -98,7 +98,8 @@
     "homeScreenAppCode": "W aplikacji {{name}} na ekranie początkowym wpisz powyższy kod w „Zaloguj się kodem”. Można go użyć raz, w ciągu 10 minut."
   },
   "localReach": {
-    "unreached": "Linki są tworzone za pomocą adresu {{address}}, który nie dociera już do tego serwera: dopóki administrator nie zmieni adresu startowego serwera (LEAFEN_PUBLIC_URL), nie będą się otwierać.",
+    "unreached": "Linki są tworzone z adresem {{address}}, który nie prowadzi już do tego serwera: dopóki administrator nie zmieni adresu startowego serwera (LEAFEN_PUBLIC_URL), nie będą się otwierać.",
+    "notOpening": "Linki są tworzone z adresem {{address}}, ale gdy serwer to sprawdził, Leafen się pod nim nie otworzył. Zaczną się otwierać, gdy administrator poprawi adres.",
     "fixAddress": "Zmień adres",
     "loopbackOnly": "Ten adres otwiera się tylko na tym komputerze: inne osoby i inne urządzenia nie mogą go otworzyć.",
     "loopbackServerOnly": "Ten adres otwiera się tylko na komputerze, na którym działa Leafen: inne osoby i inne urządzenia, w tym to, nie mogą go otworzyć.",
@@ -107,13 +108,15 @@
     "publishHome": "Na razie ten serwer otwiera się tylko w swojej sieci (tej samej w biurze lub domu). Nawet jeśli opublikujesz, nikt spoza niej nie zobaczy tej witryny.",
     "formLoopback": "Na razie ten serwer otwiera się tylko na komputerze, na którym działa Leafen. Nawet jeśli wyślesz link, nikt inny nie otworzy tego formularza.",
     "formHome": "Na razie ten serwer otwiera się tylko w swojej sieci (tej samej w biurze lub domu). Nawet jeśli wyślesz link, nikt spoza niej nie otworzy tego formularza.",
+    "appLoopback": "Na razie ten serwer otwiera się tylko na komputerze, na którym działa Leafen. Nawet z linkiem nikt inny nie otworzy tej aplikacji.",
+    "appHome": "Na razie ten serwer otwiera się tylko w tej samej sieci (w biurze lub domu). Nawet z linkiem nikt spoza niej nie otworzy tej aplikacji.",
     "askAdministrator": "Poproś administratora serwera o włączenie dostępu z zewnątrz.",
     "turnOn": "Włącz dostęp z zewnątrz",
     "keepAddress": "Ustaw stały adres"
   },
   "startupRecovery": {
     "slowTitle": "Leafen uruchamia się dłużej niż zwykle",
-    "slowBody": "Nadal się uruchamia i otworzy się automatycznie, gdy będzie gotowe. Jeśli to się powtarza, zapisz log lub sprawdź folder danych.",
+    "slowBody": "Nadal się uruchamia i otworzy się automatycznie, gdy będzie gotowy. Jeśli to się przeciąga, zapisz log lub sprawdź folder danych.",
     "lockedTitle": "Inny program używa danych Leafen",
     "lockedBody": "Może je blokować inny Leafen albo aplikacja do kopii zapasowych lub synchronizacji. Zamknij ten program i spróbuj ponownie.",
     "servedTitle": "Inny serwer Leafen korzysta z tych danych",
@@ -121,19 +124,19 @@
     "damagedTitle": "Dane Leafen są uszkodzone",
     "damagedBody": "Baza danych się nie otwiera.",
     "diskFullTitle": "Dysk jest pełny",
-    "diskFullBody": "Leafen potrzebuje miejsca na dysku, na którym są jego dane. Zwolnij trochę i spróbuj ponownie.",
+    "diskFullBody": "Leafen potrzebuje miejsca na dysku, na którym są jego dane. Zwolnij trochę miejsca i spróbuj ponownie.",
     "folderRefusedTitle": "Leafen nie może zapisywać w folderze danych",
-    "folderRefusedBody": "Uprawnienia folderu mogły się zmienić lub może on znajdować się na dysku tylko do odczytu. Otwórz folder danych, pozwól Leafen znów w nim zapisywać lub podłącz dysk, na którym można zapisywać, a następnie spróbuj ponownie.",
+    "folderRefusedBody": "Uprawnienia folderu mogły się zmienić lub może on znajdować się na dysku tylko do odczytu. Otwórz folder danych, pozwól Leafen znów w nim zapisywać lub podłącz dysk tak, aby można było na nim zapisywać, a następnie spróbuj ponownie.",
     "newerTitle": "Nowsza wersja Leafen zaktualizowała te dane",
     "newerBody": "Ta wersja Leafen nie może tego otworzyć, więc dane pozostawiono bez zmian. Otwórz ponownie nowszą wersję Leafen lub zaktualizuj Leafen do najnowszej wersji.",
     "failedTitle": "Nie udało się uruchomić Leafen",
-    "failedBody": "Spróbuj ponownie. Jeśli to się powtarza, zapisz log i wyślij go osobie, która pomaga ci w Leafen.",
-    "backup": "Ostatnia kopia zapasowa została utworzona {{when}}. Przywrócenie odkłada bieżące dane na bok do następnej kopii zapasowej, maksymalnie na 7 dni, więc można je cofnąć.",
-    "noBackup": "Na tym urządzeniu nie ma zapisanej kopii zapasowej. Zapisz log, zanim zmienisz cokolwiek w folderze danych.",
+    "failedBody": "Spróbuj ponownie. Jeśli to się powtarza, zapisz log i wyślij go osobie, która pomaga Ci w Leafen.",
+    "backup": "Ostatnia kopia zapasowa została utworzona {{when}}.",
+    "noBackup": "Na tym urządzeniu nie odnotowano żadnej kopii zapasowej. Zapisz log, zanim zmienisz cokolwiek w folderze danych.",
     "retry": "Spróbuj ponownie",
     "retrying": "Ponawianie…",
     "restore": "Przywróć ostatnią kopię zapasową",
-    "restoreConfirm": "Przywrócić kopię zapasową utworzoną {{when}}?",
+    "restoreConfirm": "Przywrócić kopię zapasową utworzoną {{when}}? Zmian wprowadzonych później nie będzie w Leafen, ale to urządzenie przechowa je do następnej kopii zapasowej, maksymalnie przez 7 dni. Do tego czasu możesz cofnąć przywrócenie w sekcji Administracja serwera → Przywracanie i przenosiny.",
     "restoreGo": "Przywróć",
     "restoring": "Przywracanie…",
     "cancel": "Anuluj",

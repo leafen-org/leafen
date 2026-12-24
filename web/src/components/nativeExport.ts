@@ -278,17 +278,19 @@ export function createNativePageExportAdapter(
       });
     },
 
-    exportPageAsNativeArchive(page: NativePageExportTarget, context: NativePageExportContext) {
+    exportPageAsNativeArchive(page: NativePageExportTarget, context: NativePageExportContext, withOutside = false) {
       return exportScoped(page, context, {
         format: workspaceExportFormats.pageNativeArchive,
+        options: { includeFiles: true, ...(withOutside ? { includeLinkedDatabases: true } : {}) },
         scopeKind: workspaceExportScopeKinds.page,
       });
     },
 
     /** A database's Leafen archive: the database alone, which comes back as a full-page database. */
-    exportDatabaseAsNativeArchive(database: NativePageExportTarget, context: NativePageExportContext) {
+    exportDatabaseAsNativeArchive(database: NativePageExportTarget, context: NativePageExportContext, withOutside = false) {
       return exportScoped(database, context, {
         format: workspaceExportFormats.pageNativeArchive,
+        options: { includeFiles: true, ...(withOutside ? { includeLinkedDatabases: true } : {}) },
         scopeKind: workspaceExportScopeKinds.database,
       });
     },
@@ -319,8 +321,8 @@ export async function exportMenuChoice(
   const database = shown && (shown.inline || (choice.format !== "pdf" && choice.format !== "leafen_archive"))
     ? { id: shown.id, title: shown.title, workspaceId: shown.workspaceId } : null;
   if (choice.format === "leafen_archive") {
-    if (database) await nativePageExportAdapter.exportDatabaseAsNativeArchive(database, context);
-    else await nativePageExportAdapter.exportPageAsNativeArchive(page, context);
+    if (database) await nativePageExportAdapter.exportDatabaseAsNativeArchive(database, context, choice.withOutside);
+    else await nativePageExportAdapter.exportPageAsNativeArchive(page, context, choice.withOutside);
   } else if (choice.format === "pdf") {
     await nativePageExportAdapter.printPage(database ?? page, choice, context,
       database ? workspaceExportScopeKinds.database : workspaceExportScopeKinds.page);

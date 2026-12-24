@@ -19,6 +19,7 @@ import {
   type PageHistoryDatabaseAtResponse,
 } from "@/pageHistoryWire.generated";
 import { newId } from "./ids";
+import { holdingHere } from "./pageBusy";
 import { subscribeSessionGenerationReset } from "./sessionGeneration";
 import { readEveryWindow } from "@/lib/listWindows";
 
@@ -131,15 +132,13 @@ export function restorePageHistoryVersion(
   input: PageHistoryRestoreRequest,
   signal?: AbortSignal,
 ) {
+  // A version from the other side of a turn into a wiki holds the page while it turns: the person's own doing, not said as another's.
+  const letGo = holdingHere([pageId]);
   return request<PageHistoryRestoreResponse>(
     pageHistoryPath(pageHistoryOperations.restore.path, pageId, versionId),
-    {
-      method: pageHistoryOperations.restore.method,
-      body: JSON.stringify(input),
-      signal,
-    },
+    { method: pageHistoryOperations.restore.method, body: JSON.stringify(input), signal },
     session,
-  );
+  ).finally(letGo);
 }
 
 /**

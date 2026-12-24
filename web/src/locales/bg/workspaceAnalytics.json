@@ -41,7 +41,7 @@
   "editsCount_other": "{{count}} редакции",
   "none": "Все още нищо",
   "exportCsv": "Експортиране като CSV",
-  "membersTruncated": "Показват се първите 1,000 члена",
+  "membersTruncated": "Показват се първите 1000 членове",
   "contentTruncated": "Показват се първите 200 страници",
   "viewHistoryHidden": "Този член не записва историята на прегледите си",
   "notRecorded": "Прегледите не се записват",
@@ -60,7 +60,7 @@
     "searchQuery": "Заявка",
     "searches": "Търсения",
     "uniqueSearches": "Уникални търсения",
-    "clickThroughRate": "Процент на кликване"
+    "clickThroughRate": "Процент на щракванията"
   },
   "filters": "Филтри за съдържание",
   "searchPages": "Търсене на страници",

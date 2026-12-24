@@ -23,7 +23,8 @@ A write the gate drops that the room doesn't hold leaves the client's later
 edits building on it, which the room couldn't integrate — the reason upstream
 closes a peer whose update `OnPeerUpdate` refused — so that peer is closed
 with 4205 once the gate lets its writes through again, and it reconnects and
-sends them all; and `StatelessInfo.Identity`: upstream's
+sends them all, told at once where `ConnectionConfig.WriteGateTag` names a
+frame for it; and `StatelessInfo.Identity`: upstream's
 `ConnectionConfig.Identity` (v1.56.0), which upstream hands to `OnPeerUpdate`
 with each update, comes with each stateless message of that connection too,
 so the application knows who sent it, and
@@ -54,7 +55,9 @@ of it. And `Server.SendServerFrame`, which sends
 a room's peers a frame of the application's own tag (`ServerFrameTagMin` and
 above) in turn with the room's other frames: only the server sends those, as
 a peer's frames of such tags are never carried on, where any peer may
-broadcast a Stateless message to the others. And `crdt.UpdateRootsV1`
+broadcast a Stateless message to the others. And `Server.SendStatelessTo`,
+which sends a Stateless message to some of a room's peers alone, by the
+identity `Authorize` gave each. And `crdt.UpdateRootsV1`
 (`crdt/update_roots.go`), which names the root types an update writes into,
 read from its own structs or the document's items they follow, so a page's
 history names the blocks of an update stored ahead of the text it builds on,
@@ -95,7 +98,34 @@ peer left between Leafen's look and the inject was loaded again under that
 order and waited for good.
 And `Server.Subprotocols`, the WebSocket subprotocols the server agrees to,
 since Leafen's screens carry their sign-in in one, out of the address that
-logs keep.
+logs keep. And `ConnectionConfig.Ended`, which is told as a connection's read
+loop ends whether the peer closed it or it dropped, so an app's room keeps the
+seat of someone whose connection dropped and not of someone who left.
+
+And what the rooms an app lets people into by a pass need
+(`internal/approoms/passed.go`): `ConnectionConfig.ReadOnlySilent`, with which a
+read-only peer's Stateless and BroadcastStateless messages are dropped as its
+updates are, where upstream carries them on;
+`ConnectionConfig.OwnAwareness`, which keeps a peer to the awareness client it
+brought itself, where the room takes any peer's word for any client — to move
+another's cursor, or to take it away — and to those of an earlier connection of
+the same `WriteQueueKey`, as a screen whose connection broke comes back with
+the client it had before the server knows the last one is gone
+(`provider/websocket/awareness_holders.go`); the pages' rooms
+(`internal/app/ygo_authorization.go`) and the messenger's canvases
+(`internal/messenger/canvas_rooms.go`) are held to it too; an empty answer of
+`ConnectionConfig.AwarenessState`, which leaves an entry out with the client's
+state as it was; `ConnectionConfig.AwarenessView`
+(`provider/websocket/awareness_view.go`), which shows some of a room's peers its
+awareness otherwise than the rest, on every way a state goes out, where
+`AwarenessState` changes a state for the whole room as it comes in: who a person
+is stands by name for the others who use the app and not for a guest beside them,
+and the peers of one view are sent one frame, made once for each change; `ConnectionConfig.WriteGateDeletes`, which lets a write that
+only deletes through a closed `WriteGate`, so a document that takes no more can
+be made smaller; and `Server.MaxPartsBytes` (`provider/websocket/parts.go`), with
+which a peer sends one large message in several frames (tag 99), other frames
+between them, so that a document of megabytes on a slow line is no silence that
+ends the connection. Each is off unless it is set.
 
 How these keep upstream's rules for a room:
 
@@ -113,7 +143,7 @@ How these keep upstream's rules for a room:
   goes out; a room not resident, or still loading, is left alone.
 - `FlushRoom` also waits for what `CloseRoom` left a removed room's worker to
   store (upstream's `retiring`, v1.62.1), which a load of the room waits for.
-- `SendServerFrame` and `BroadcastStateless`
+- `SendServerFrame`, `BroadcastStateless` and `SendStatelessTo`
   (`provider/websocket/server_frames.go`) go through the peer's queue, in
   turn and within `PeerWriteQueueBytes`, as upstream's own frames do.
 - `OutboundUpdate` rewrites a frame as it is written, after it left the
@@ -237,7 +267,10 @@ what a state holds. `MarkChanges` and `EncodeChangesSinceV1`
 (`crdt/change_mark.go`) encode what a document changed since a moment — the
 items after its state vector then and the deletions made since — which is
 the merge of its transactions' updates, for a server that edits a loaded
-document and stores the change.
+document and stores the change. `Doc.SetClientID` (`crdt/doc.go`), Yjs's
+assignable `doc.clientID`, lets such a server write under a page's one client
+ID in a document it had loaded only to read (2026-12-21: what search read of a
+long page was read a second time by the page's next change).
 
 `RewriteUpdateV1` (`crdt/rewrite.go`, Leafen, 2026-10-21) passes the
 string values and map keys of an update's structs through a function, each
@@ -266,6 +299,15 @@ beside the fork's own earlier tests (`provider/websocket/persistence_metadata_te
 runs the module's tests with Node and the Yjs packages of
 `testutil/package-lock.json`, so the tests that hold this copy to Yjs run there
 instead of skipping (`YGO_REQUIRE_NODE=1`).
+
+Checking an insert's formatting attributes no longer writes a name for each of
+them for an error that seldom comes (`checkAttrsUTF8`, `checkTextAttrs`, Leafen,
+2026-12-22): of the text of a page's content replaced, that took more than the
+insert itself.
+
+`crdt/root_kinds.go` adds `Doc.RootKinds` (Leafen, 2026-12-23): the names of a
+document's root types with the kind of each, told from what is in it, for a
+document written as JSON by someone who doesn't know what it holds.
 
 `go.mod` names Leafen's Go release and newer releases of
 `github.com/gorilla/websocket`, `golang.org/x/net` and `golang.org/x/sys` than

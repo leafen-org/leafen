@@ -44,7 +44,8 @@ const (
 	// reads it: a 2-step code or a passkey.
 	SignInTwoFactor SignInWay = "two_factor"
 	// SignInSSO is through a provider's sign-in, a company's SAML or OIDC
-	// connection's or Google's — whatever second factor the provider asked.
+	// connection's or the Google login's — whatever second factor the provider
+	// asked.
 	SignInSSO SignInWay = "sso"
 	// SignInDevice is by its devices alone, each joined by a code or by the
 	// invitation that made the account: nobody chose it a password.
@@ -103,6 +104,12 @@ type Session struct {
 	UserAgent, IP, Country string
 	// Created is when it signed in, LastUsed when it was last used.
 	Created, LastUsed time.Time
+	// Proved is when its person last proved it is them: as it signed in, or,
+	// of a device or an app carried on from another sign-in, as that one did.
+	// Zero where no one did, or it isn't known. Of an account with no way to
+	// prove itself at this address it is Created: asked, its person would
+	// have nothing to answer with.
+	Proved time.Time
 }
 
 // SessionKind is which of a person's sessions EndSessions ends when none

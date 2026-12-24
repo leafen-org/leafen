@@ -44,6 +44,9 @@ export function forgetAppTenancy(slug: string) {
 }
 
 /** The organization the person picked the app for in this tab, or "". */
+export const chosenAppTenancy = stored;
+
+/** The same, followed as they pick another. */
 export function useChosenAppTenancy(slug: string) {
   return useSyncExternalStore((listener) => {
     listeners.add(listener);

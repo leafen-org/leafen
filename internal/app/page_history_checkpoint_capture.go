@@ -89,6 +89,12 @@ func capturePageHistoryCheckpointOf(app core.App, page *core.Record, versionCurs
 		"collaborationState": packPageHistory(collaborationState), "databases": packPageHistoryText(databases),
 		"createdAt": time.Now().UTC().UnixMilli(),
 	}).Execute()
+	if err != nil {
+		return err
+	}
+	if err := holdPageHistoryCheckpointFiles(app, page, pageJSON, []byte(databases), blocks); err != nil {
+		return err
+	}
 	return documents.took(result, err, pageID, versionCursor, string(blocksJSON), collaboration)
 }
 

@@ -3,6 +3,7 @@ import type { UsableApp, UsableAppInputField } from "@/appPlatformWire.generated
 import { appText } from "@/components/admin/administratorAppsApi";
 import type { RunAppActionAutomationAction } from "@/lib/types";
 import styles from "./automationActionEditor.module.css";
+import { noted } from "@/lib/sentenceGap";
 import { AppSelect } from "@/components/AppSelect";
 
 /**
@@ -78,7 +79,7 @@ export function AutomationAppActionFields({ action, apps, number, onChange }: {
         }
         return (
           <label key={field.key} className={styles.fieldLabel}>
-            <span aria-hidden="true">{`${label(field)} (JSON)`}</span>
+            <span aria-hidden="true">{noted(label(field), "JSON")}</span>
             <textarea aria-label={label(field)} data-automation-app-field={field.key}
               defaultValue={value === undefined ? "" : JSON.stringify(value)}
               onChange={(event) => {

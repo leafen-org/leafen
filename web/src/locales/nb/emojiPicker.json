@@ -1,12 +1,11 @@
 {
   "dialog": {
-    "backdropLabel": "Lukk ikonvelgeren",
     "label": "Velg ikon"
   },
   "tabs": {
     "groupLabel": "Ikontype",
     "emoji": "Emoji",
-    "icons": "Ikon",
+    "icons": "Ikoner",
     "image": "Last opp"
   },
   "remove": {
@@ -15,13 +14,12 @@
   },
   "emoji": {
     "searchPlaceholder": "Filtrer",
-    "searchLabel": "Søk i ikoner",
+    "searchLabel": "Søk etter ikoner",
     "randomLabel": "Tilfeldig",
     "gridLabel": "Emoji",
     "noResults": "Ingen ikoner samsvarer med «{{query}}». Prøv et annet ord eller tøm filteret.",
-    "noMatches": "Ingen resultater",
-    "clearFilter": "Tøm inndata",
-    "skinTone": "Velg hudfargetone",
+    "noMatches": "Ingen treff",
+    "skinTone": "Velg hudtone",
     "tones": {
       "0": "Standard",
       "1": "Lys hudtone",
@@ -31,32 +29,32 @@
       "5": "Mørk hudtone"
     },
     "groups": {
-      "recent": "Nylig",
-      "callout": "Uthevet tekst",
-      "people": "Personer",
+      "recent": "Nylige",
+      "callout": "Uthevet blokk",
+      "people": "Folk",
       "nature": "Dyr og natur",
       "food": "Mat og drikke",
       "activity": "Aktivitet",
-      "travel": "Reiser og steder",
+      "travel": "Reise og steder",
       "objects": "Objekter",
       "symbols": "Symboler",
       "flags": "Flagg",
-      "custom": "Tilpasset"
+      "custom": "Egne"
     },
     "groupsLabel": "Emojigrupper",
     "loading": "Laster inn emoji …",
     "loadFailed": "Kunne ikke laste inn emoji"
   },
   "icons": {
-    "searchLabel": "Søk i ikoner",
+    "searchLabel": "Søk etter ikoner",
     "randomLabel": "Tilfeldig",
-    "colorLabel": "Velg ikonfarge, {{color}} er valgt",
+    "colorLabel": "Velg ikonfarge, {{color}} valgt",
     "colorTip": "Velg ikonfarge",
     "colorGroupLabel": "Ikonfarge",
-    "setColorLabel": "Sett farge som {{color}}",
-    "sectionLabel": "Ikon",
-    "recentLabel": "Nylig",
-    "gridLabel": "Ikon",
+    "setColorLabel": "Sett farge til {{color}}",
+    "sectionLabel": "Ikoner",
+    "recentLabel": "Nylige",
+    "gridLabel": "Ikoner",
     "colors": {
       "gray": "Standard",
       "lightgray": "Lysegrå",
@@ -70,15 +68,15 @@
       "red": "Rød"
     },
     "chooseEachTime": "Spør hver gang",
-    "noColor": "Ingen farge",
-    "colorChoicesLabel": "Farger for {{name}}-ikonet",
+    "noColor": "ingen farge",
+    "colorChoicesLabel": "Farger for ikonet {{name}}",
     "groupsLabel": "Ikongrupper",
     "groups": {
-      "people": "Personer",
+      "people": "Folk",
       "nature": "Dyr og natur",
       "food": "Mat og drikke",
       "activity": "Aktivitet",
-      "travel": "Reiser og steder",
+      "travel": "Reise og steder",
       "objects": "Objekter",
       "shapes": "Piler og former",
       "symbols": "Symboler og kontroller"
@@ -86,12 +84,12 @@
   },
   "custom": {
     "uploadFailed": "Kunne ikke laste opp bildet",
-    "added": "{{name}} har blitt lagt til i arbeidsområdet",
-    "addToLibrary": "Legg til i emoji-oversikten for arbeidsområdet",
+    "added": "{{name}} er lagt til i arbeidsområdet ditt",
+    "addToLibrary": "Legg til i arbeidsområdets emojibibliotek",
     "back": "Tilbake",
     "link": {
       "or": "eller",
-      "placeholder": "Lim inn en lenke til et bilde …",
+      "placeholder": "Lim inn en bildelenke …",
       "next": "Neste",
       "noImage": "Fant ingen bilder på denne lenken.",
       "pasteAnother": "Prøv en annen lenke med {{mod}}+V."
@@ -100,11 +98,11 @@
     "pasteLinkHint": "Lim inn en bildelenke med {{mod}}+V",
     "add": {
       "button": "Legg til emoji",
-      "title": "Legg til egendefinert emoji",
+      "title": "Legg til egen emoji",
       "hint": "Alle i arbeidsområdet kan bruke emojien du legger til",
-      "upload": "Last opp et bilde",
-      "name": "Emoji-navn",
-      "namePlaceholder": "ha-det-gøy",
+      "upload": "Last opp bilde",
+      "name": "Emojinavn",
+      "namePlaceholder": "glad-lite-blad",
       "cancel": "Avbryt",
       "save": "Lagre",
       "preview": "Forhåndsvisning",
@@ -112,10 +110,10 @@
       "replace": "Erstatt"
     },
     "edit": {
-      "title": "Rediger egendefinert emoji"
+      "title": "Rediger egen emoji"
     },
     "deleted": "(slettet)",
-    "edited": "{{name}} har blitt redigert"
+    "edited": "{{name}} er redigert"
   },
   "pageIconCard": {
     "title": "Sideikon"

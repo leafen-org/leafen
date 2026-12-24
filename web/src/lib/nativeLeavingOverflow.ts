@@ -2,6 +2,8 @@ import { holdLeaving } from "./leavingHeld";
 import { EVERY_PIECE, leavingTakenAway, type LeavingTakenAway } from "./nativeLeavingTakenAway";
 import { deviceWritesLand, holdGoingFor, pageLeaving } from "./pageLeaving";
 import { serverScopedName } from "./serverOrigin";
+import { within } from "../../../shared-web/src/withinTime";
+import { diskWaitsFor } from "../../../shared-web/src/writtenHere";
 
 // A change written down as its page goes (nativePageMutationLeaving.ts),
 // and the page's own text written down so (pageTextLeaving.ts), lies in its
@@ -104,7 +106,7 @@ export function leavingOverflow(userId: string): LeavingOverflow {
 function createLeavingOverflow(name: string, lists: readonly string[], takenAway: LeavingTakenAway): LeavingOverflow {
   let database: IDBDatabase | null = null;
   let opening: Promise<IDBDatabase | null> | null = null;
-  const open = () => opening ??= new Promise<IDBDatabase | null>((resolve) => {
+  const opens = () => opening ??= new Promise<IDBDatabase | null>((resolve) => {
     if (typeof indexedDB === "undefined") return resolve(null);
     let request: IDBOpenDBRequest;
     try {
@@ -127,7 +129,7 @@ function createLeavingOverflow(name: string, lists: readonly string[], takenAway
       made.onclose = () => {
         database = null;
         opening = null;
-        void open();
+        void opens();
       };
       database = made;
       resolve(made);
@@ -137,7 +139,9 @@ function createLeavingOverflow(name: string, lists: readonly string[], takenAway
       resolve(null);
     };
   });
-  void open();
+  void opens();
+  // One the browser doesn't open in time is read as one that isn't there now, and is used once it opens.
+  const open = () => within(opens(), diskWaitsFor(), "What was written down as a page went couldn't be read in time.").catch(() => null);
   // A piece's key sorts by its place: the text is its pieces in key order.
   const pieceKey = (id: string, at: number) => `${id}|${String(at).padStart(6, "0")}`;
   const pieces = (id: string) => IDBKeyRange.bound(`${id}|`, `${id}|￿`);

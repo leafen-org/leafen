@@ -1,9 +1,8 @@
 {
   "buttons": {
     "addBlockBelow": "Klik untuk menambah blok di bawah, klik {{key}} untuk menambah di atas",
-    "dragHint": "Seret untuk mengalih, klik untuk membuka menu",
-    "clickHint": "Klik untuk buka menu",
-    "closeBlockActions": "Tutup tindakan blok"
+    "dragHint": "Seret untuk memindahkan, klik untuk membuka menu",
+    "clickHint": "Klik untuk membuka menu"
   },
   "menu": {
     "ariaLabel": "Tindakan blok",
@@ -11,9 +10,9 @@
     "insertBelow": "Sisipkan di bawah",
     "duplicate": "Duplikasi",
     "turnInto": "Tukar kepada",
-    "turnIntoMention": "Jadikan sebutan",
+    "turnIntoMention": "Tukar kepada sebutan",
     "copyCode": "Salin kod",
-    "wrapCode": "Bungkus kod",
+    "wrapCode": "Balut kod",
     "codeLanguage": "Bahasa",
     "formatCode": "Format kod",
     "copyLinkToBlock": "Salin pautan ke blok",
@@ -31,7 +30,7 @@
     "listFormat": "Format senarai",
     "formatDefault": "Lalai",
     "bullet": {
-      "disc": "Cakera",
+      "disc": "Bulatan penuh",
       "circle": "Bulatan",
       "square": "Petak"
     },
@@ -51,7 +50,6 @@
     "turnIntoInline": "Tukar kepada pangkalan data sebaris",
     "turnIntoDatabase": "Tukar kepada pangkalan data",
     "searchActions": "Cari tindakan…",
-    "textColorNamed": "Teks {{color}}",
     "textDirection": "Arah teks",
     "suggestEdits": "Cadangkan suntingan",
     "headerRow": "Baris pengepala",
@@ -64,7 +62,7 @@
   },
   "turnMenu": {
     "columns": "Lajur",
-    "pageIn": "Halaman dalam"
+    "pageIn": "Halaman di dalam"
   },
   "turnPageIn": {
     "title": "Di mana hendak meletakkan halaman",
@@ -73,9 +71,9 @@
   },
   "media": {
     "download": "Muat turun",
-    "viewOriginal": "Lihat asal",
+    "viewOriginal": "Lihat fail asal",
     "openLink": "Buka pautan",
-    "copySourceLink": "Salin pautan ke asal",
+    "copySourceLink": "Salin pautan asal",
     "fullScreen": "Skrin penuh",
     "addImageLink": "Tambah pautan pada imej",
     "editImageLink": "Edit pautan imej",
@@ -84,17 +82,17 @@
     "copyImage": "Salin imej",
     "caption": "Kapsyen",
     "moreOptions": "Pilihan lain",
-    "copyingImage": "Menyalin...",
+    "copyingImage": "Menyalin…",
     "copiedImage": "Imej disalin ke papan keratan",
     "couldNotCopyImage": "Gagal menyalin imej ke papan keratan",
-    "crop": "Potong imej",
+    "crop": "Pangkas imej",
     "fit": "Jajarkan",
     "rename": "Namakan semula",
     "openWith": "Buka dengan",
     "allDocuments": "Semua dokumen"
   },
   "align": {
-    "choose": "Pilih jajaran imej",
+    "choose": "Pilih penjajaran imej",
     "left": "Kiri",
     "center": "Tengah",
     "right": "Kanan"
@@ -162,7 +160,7 @@
     "confirm": "Tukar kepada sebaris"
   },
   "pageInPicker": {
-    "label": "Halaman di",
+    "label": "Halaman di dalam",
     "suggested": "Dicadangkan",
     "expand": "Kembangkan",
     "collapse": "Runtuhkan",
@@ -180,16 +178,16 @@
     "circle": "Bulatan",
     "square": "Segi empat sama",
     "original": "Imej asli untuk diedit",
-    "move": "Gunakan kekunci anak panah untuk mengalihkan kawasan pilihan potong",
+    "move": "Gunakan kekunci anak panah untuk memindahkan kawasan pangkas",
     "handles": {
-      "nw": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong barat laut",
-      "n": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong utara",
-      "ne": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong timur laut",
-      "e": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong timur",
-      "se": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong tenggara",
-      "s": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong selatan",
-      "sw": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong barat daya",
-      "w": "Gunakan kekunci anak panah untuk mengalihkan pemegang potong barat"
+      "nw": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas barat laut",
+      "n": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas utara",
+      "ne": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas timur laut",
+      "e": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas timur",
+      "se": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas tenggara",
+      "s": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas selatan",
+      "sw": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas barat daya",
+      "w": "Gunakan kekunci anak panah untuk memindahkan pemegang pangkas barat"
     }
   },
   "page": {
@@ -206,8 +204,8 @@
     "copiedLink": "Pautan blok disalin ke papan keratan",
     "moveToTrash": "Pindahkan ke Tong Sampah",
     "archive": "Arkibkan",
-    "openInSidePeek": "Buka dalam intip sisi",
-    "turnIntoSimpleTable": "Tukar menjadi jadual ringkas",
+    "openInSidePeek": "Buka dalam pratonton sisi",
+    "turnIntoSimpleTable": "Tukar kepada jadual ringkas",
     "simpleTableNeedsFullAccess": "Hanya orang dengan akses penuh boleh menukar ini kepada jadual ringkas.",
     "tableTitleColumn": "Tajuk",
     "tableColumn": "Lajur {{count}}",
@@ -221,5 +219,17 @@
     "above": "untuk tambah di atas",
     "drag": "Seret <note>untuk memindahkan</note>",
     "menu": "Klik <note>atau</note> <kbd>{{key}}</kbd> <note>untuk buka menu</note>"
+  },
+  "textColors": {
+    "default": "Teks lalai",
+    "gray": "Teks kelabu",
+    "brown": "Teks coklat",
+    "orange": "Teks oren",
+    "yellow": "Teks kuning",
+    "green": "Teks hijau",
+    "blue": "Teks biru",
+    "purple": "Teks ungu",
+    "pink": "Teks merah jambu",
+    "red": "Teks merah"
   }
 }

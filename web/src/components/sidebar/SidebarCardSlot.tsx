@@ -9,7 +9,7 @@ import { keyCameLast } from "@/lib/lastPress";
 import type { PublicRuntimeConfig } from "@/lib/runtimeConfigContract";
 import { fetchRuntimeConfig, subscribeRuntimeConfig } from "@/lib/runtimeConfigService";
 import { readServerAdministrator } from "@/lib/serverAdministrator";
-import { serverOrigin } from "@/lib/serverOrigin";
+import { publishedAddressOpen, serverOrigin } from "@/lib/serverOrigin";
 import { sameNetworkOrigin } from "@/lib/sameNetworkOrigin";
 import type { SettingsSection } from "@/components/settings/settingsWindowModel";
 import type { Session, Workspace } from "@/types";
@@ -68,8 +68,8 @@ export function SidebarCardSlot({ session, workspace, onInvite, onOpenSettings }
     if (!asksAdministrator) return undefined;
     let live = true;
     const take = (read: PublicRuntimeConfig) => {
-      // The address agents are given (AgentConnect), judged as everywhere (lib/addressReach.ts).
-      const outside = outsideAddress(read.publicAddress || serverOrigin());
+      // Judged as everywhere (lib/addressReach.ts), once the server knows the address opens: the card put away stays so.
+      const outside = outsideAddress(publishedAddressOpen(read) || serverOrigin());
       if (live) setConfig({ outsideAddress: outside });
     };
     // A read that failed stands in with defaults: it says nothing of the cards.

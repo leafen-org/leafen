@@ -151,11 +151,13 @@
   inset: 0;
   z-index: 100;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   background: var(--modal-shade);
 }
 .pendingSignOutDialog {
+  composes: inShade from "../VerticalScroller.module.css";
   width: min(420px, 100%);
   padding: 22px;
   border-radius: var(--modal-radius);
@@ -226,7 +228,7 @@
 /* An account's head takes a ground under the pointer, rounded 6, its "…" on it too. */
 .profileHeader:hover,
 .profileHeader:has(+ .profileOptionsButton:hover) {
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
 }
 .profileHeader {
   position: relative;
@@ -418,9 +420,13 @@
 .addServerError {
   color: var(--danger) !important;
 }
+.pendingSignOutDialog .addServerShares {
+  font-size: 13px;
+  line-height: 1.45;
+}
 .addServerContinue {
-  border: 1px solid var(--accent-blue);
-  background: var(--accent-blue);
+  border: 1px solid var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 .addServerContinue:disabled {
@@ -431,7 +437,7 @@
    and on the sidebar's workspace mark: an 8px red dot
    at the mark's top-right corner, 2px above and 4px out, ringed in the
    sidebar's color wherever it sits — its ring is the secondary ground
-   in the menu too, not the menu's (var(--c-bacSec)). */
+   in the menu too, not the menu's. */
 .workspaceUnreadDot {
   position: absolute;
   top: -2px;
@@ -440,7 +446,7 @@
   height: 8px;
   border: 1px solid var(--bg-sidebar);
   border-radius: 50%;
-  background: var(--unread-mark);
+  background: var(--unread-dot);
   pointer-events: none;
 }
 /* The mark holding the dot lets it out past its corner: the sidebar's, and

@@ -1,5 +1,6 @@
 import { createNativePage, pageCreationHere } from "@/lib/pageCreationService";
 import { showPageMadeHere, type PageMadeHereOutbox } from "@/lib/pageMadeHere";
+import { hangsOnLine } from "@/lib/blockAddress";
 import { pageHref } from "@/lib/navigation";
 import { pushRoute } from "@/lib/router";
 import type { Page } from "@/types";
@@ -38,7 +39,7 @@ export function makeAnchoredSubPage({ move, outbox, parentId, workspaceId, title
   // One on a line (a block's ID, not a title or a database page's cell) is
   // drawn there as living in it (pageMentionIconCss.ts), as the server says
   // once it reads the page again.
-  const line = !field && anchor !== titleAnchor && /^[A-Za-z0-9_-]+$/u.test(anchor);
+  const line = !field && hangsOnLine(anchor);
   if (line) creation.page.anchorBlockId = anchor;
   // One on the title is its parent's first sub-page, as the title stands above the body (childPageBodyOrder).
   const siblings = move.pages.filter(page => page.parentId === parentId && page.workspaceId === workspaceId);

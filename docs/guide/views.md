@@ -27,8 +27,9 @@ A database's views are the tabs above its rows.
 
 1. Press **+** after the last tab (**Add view**), which shows while the
    pointer is over the tabs. **Add a new view** lists
-   **Table**, **Board**, **Gallery**, **List**, **Chart**, **Dashboard**,
-   **Timeline**, **Feed**, **Map**, **Calendar** and **Form**, and
+   **Table**, **Board**, **List**, **Gallery** and **Feed** under **One by
+   one**, **Calendar**, **Timeline**, **Map**, **Chart** and **Dashboard** under
+   **By date, place or number**, then **Form**, and
    **New data source**, which adds a data source with a view of its own.
 2. Choose a layout. The view is added and its settings open under
    **New view**: a name field ("View name"), the layouts to switch between,
@@ -41,25 +42,25 @@ A database's views are the tabs above its rows.
 
 A database holds at most 100 views.
 
-Pressing a view's tab while it is open opens its menu: **Rename**,
-**Display as** (**Text and icon**, **Text only** or **Icon only**, for you
-alone), **Edit view**, **Source**, **Copy link to view**,
-**Add view to sidebar**, **Duplicate view** and **Delete view**. Drag a tab to
+Pressing a view's tab while it is open opens its menu: **Copy link to view**,
+**Add view to sidebar**, **Display as** (**Text and icon**, **Text only** or
+**Icon only**, for you alone), **Rename**, **Edit view**, **Source**,
+**Duplicate view** and **Delete view**. Drag a tab to
 reorder the views.
 
 ## View settings
 
-**Settings** in the database toolbar opens **View settings** for the view on
-screen:
+**Settings** in the database toolbar opens **View settings**, the view on
+screen's own under **This view only**:
 
 | Setting | What it does |
 | --- | --- |
 | View name and icon | the tab's name and icon |
-| **Layout** | the layout and its options (below, under each layout) |
-| **Property visibility** | which properties show, with how many show; drag to reorder |
 | **Filter** | which rows show |
 | **Sort** | the order of the rows |
 | **Group** | splits the rows into groups by a property |
+| **Layout** | the layout and its options (below, under each layout) |
+| **Property visibility** | which properties show, with how many show; drag to reorder |
 | **Conditional color** | colors rows or values that match rules |
 | **Copy link to view** | copies an address that opens this view |
 
@@ -195,7 +196,8 @@ each **Load more**.
 Cards in columns, one column for each value of the property it groups by.
 A new board groups by the first Status property, else the first Select,
 Person, Multi-select or Relation property, in the order the properties are
-listed; a board can group by any property a table can. Without one, it says "Group this board". Its layout options are
+listed; a board can group by any property a table can. Without one, it says "No group property", and its
+**Add a group property** opens the view's properties to add one. Its layout options are
 **Show page icon**, **Wrap all content**, **Group by**, **Color columns**
 (each column tinted with its option's color; on), **Open pages in**, and the
 card options:
@@ -247,7 +249,7 @@ the bars, with **Table properties**), **Open pages in** and **Load limit**.
 The zoom is **Hours**, **Day**, **Week**, **Bi-week**, **Month**,
 **Quarter**, **Year** or **5 Years**; changing it keeps the time in the
 middle of the bars where it is. Dragging a bar or its ends changes the
-dates. With **More settings** › **Dependencies** on, arrows between bars show
+dates. With **Structure and source** › **More settings** › **Dependencies** on, arrows between bars show
 which rows block others, and moving one row can shift the rows that depend on
 it (**Shift & maintain time between items**, **Shift only when dates
 overlap** or **Do not automatically shift**, and **Avoid weekends**). Shifting
@@ -282,11 +284,14 @@ A chart of the rows. **Edit chart** (or **Settings**) opens its settings:
 
 - **Chart type**: **Vertical bar**, **Horizontal bar**, **Line**, **Donut**
   or **Number**;
-- **X axis**: **What to show** (the property to group rows by), **Sort by**
-  and **Omit zero values**;
-- **Y axis**: **What to show** (**Count**, or a calculation such as **Sum** or
-  **Average** of a number property), **Group by** (to split each bar),
-  **Range** (**Auto** or **Custom**, with **Min** and **Max**) and
+- **Y axis**: **What to show** (**Count**, a calculation such as **Sum** or
+  **Average** of a number property, or — with the title on the X axis —
+  each row's own **Value** of one) and **Group by** (to split each bar; none
+  while each row is drawn on its own);
+- **X axis**: **What to show** (the property to group rows by, or the title
+  to draw each row on its own), **Sort by** and **Omit zero values** — a
+  horizontal bar chart's two axes change places;
+- **Scale**: **Range** (**Auto** or **Custom**, with **Min** and **Max**) and
   **Reference line** (up to 10 lines, each with a **Value**, **Label**,
   **Style** and **Color**);
 - **Style**: **Color** (**Auto**, **Colorful**, **Colorless** or one color)
@@ -306,7 +311,10 @@ with none, by the first Date, Person or Number; with none of those either, by
 the first property it can group by at all, such as a checkbox or text, the
 title last, each time in the order the properties are listed. A chart with
 nothing to group by says
-"Nothing to chart yet". Pressing a bar shows its rows.
+"Nothing to chart yet". Pressing a bar shows its rows. Picking the title on
+the X axis draws each row as a bar of its own, as tall as its value of the
+first number property by name; picking another property after it counts the
+rows again.
 
 ### Map (`map`)
 
@@ -363,6 +371,10 @@ comments and how many people viewed it. Its layout options are
   `type` `board` with `configure`
   `FILTER "Bed" = "North"; GROUP BY "Stage" BY OPTION`. The answer gives the
   view's `view://` address.
+- A database that holds two or more data sources of its own, or held them
+  before, takes no view of another database's: `notion-create-view` refuses
+  it, and `parent_page_id` puts the view on the page in a linked view of its
+  own ([Data sources](databases.md#data-sources)).
 - `notion-update-view` changes a view's name, filters, sorts, grouping or
   display, only what it is given; `CLEAR` removes a setting.
 - `notion-query-data-sources` with `mode` `view` reads a saved view's rows

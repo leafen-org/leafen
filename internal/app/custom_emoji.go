@@ -14,7 +14,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/google/uuid"
 	"golang.org/x/text/cases"
-	"golang.org/x/text/unicode/norm"
 )
 
 const (
@@ -389,7 +388,7 @@ func loadCustomEmojiPage(
 				AND [[file]].[[authority_state]]={:authority} AND [[file]].[[created_by]]!=''
 			WHERE [[emoji]].[[workspace_id]]={:workspaceId} AND [[emoji]].[[id]]` + notionCursorComparison(including) + `{:afterId}
 				AND [[emoji]].[[workspace_import_job_id]]='' AND [[emoji]].[[carried]]=0
-				AND ({:name}='' OR [[emoji]].[[name]]={:name})
+				AND ({:name}='' OR leafen_compared([[emoji]].[[name]])=leafen_compared({:name}))
 				AND NOT EXISTS (SELECT 1 FROM {{leafen_file_delete_receipts}} AS [[deletion]]
 					WHERE [[deletion]].[[file_id]]=[[emoji]].[[file_id]]
 						AND [[deletion]].[[status]]={:deletePending})
@@ -433,7 +432,7 @@ var (
 )
 
 func normalizeCustomEmojiName(value string) (string, string, error) {
-	name := norm.NFC.String(strings.TrimSpace(value))
+	name := composedText(strings.TrimSpace(value))
 	if name == "" || len([]rune(name)) > customEmojiMaximumNameRunes {
 		return "", "", customEmojiRefused("name is 1–%d characters", customEmojiMaximumNameRunes)
 	}
@@ -442,7 +441,7 @@ func normalizeCustomEmojiName(value string) (string, string, error) {
 			return "", "", customEmojiRefused("name holds a control character")
 		}
 	}
-	return name, cases.Fold().String(name), nil
+	return name, cases.Fold().String(comparedText(name)), nil
 }
 
 func customEmojiID(workspaceID, actorID, requestID string) string {

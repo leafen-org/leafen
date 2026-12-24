@@ -12,13 +12,13 @@ import (
 	"unicode/utf8"
 )
 
-// Electronic signatures, as the original's eSignature: an editor puts fields
-// on a PDF for up to ten signers and asks them to sign. The request is of a
-// copy of the PDF made for it, locked and shared with the signers, each of
-// whom fills in their own fields; once all have signed, the server writes
-// what they signed into the PDF with a page that tells who and when. A signer
-// who declines ends the request, and so does whoever asked by canceling it.
-// Google's API has none of this: the resource is Leafen's, beside the file's.
+// Electronic signatures: an editor puts fields on a PDF for up to ten signers
+// and asks them to sign. The request is of a copy of the PDF made for it,
+// locked and shared with the signers, each of whom fills in their own fields;
+// once all have signed, the server writes what they signed into the PDF with a
+// page that tells who and when. A signer who declines ends the request, and so
+// does whoever asked by canceling it. The Drive API has none of this: the
+// resource is Leafen's, beside the file's.
 
 const (
 	signersMost    = 10
@@ -175,7 +175,7 @@ func (api *API) asksForSignatures(next func(http.ResponseWriter, *http.Request, 
 		allowed, err := api.signaturesAllowed(request.Context(), person.UserID)
 		switch {
 		case err != nil:
-			writeBackendError(response)
+			writeBackendError(response, err)
 		case !allowed:
 			writeError(response, http.StatusForbidden, "domainPolicy", "Electronic signatures are turned off for this user.")
 		default:
@@ -213,13 +213,13 @@ func (api *API) answerSignature(response http.ResponseWriter, request *http.Requ
 	if errors.Is(err, sql.ErrNoRows) {
 		places, err := savedPlaces(ctx, db, item.ID)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		// allowed is the organization's: an editor of another kind of file asks by it before it makes a PDF.
 		allowed, err := api.signaturesAllowed(ctx, person.UserID)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		may := allowed && maySignWith(item, role)
@@ -232,7 +232,7 @@ func (api *API) answerSignature(response http.ResponseWriter, request *http.Requ
 		resource, err = api.signatureResource(ctx, db, person, item, role, asked)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(resource))
@@ -296,7 +296,7 @@ func (api *API) signatureResource(ctx context.Context, q querier, person member,
 // mayCancelSignature says whether a person may cancel a request: whoever
 // asked, and the file's owner or a manager of its shared drive.
 func mayCancelSignature(asked *signatureRequest, item *file, role string, person member) bool {
-	return asked.requester == person.UserID || manages(item, role)
+	return asked.requester == person.UserID || role == "owner" || item.Drive.Valid && atLeast(role, "fileOrganizer")
 }
 
 func savedPlaces(ctx context.Context, q querier, fileID string) (signaturePlacesWire, error) {

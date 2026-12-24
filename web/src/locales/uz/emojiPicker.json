@@ -1,12 +1,11 @@
 {
   "dialog": {
-    "backdropLabel": "Belgi tanlashni yopish",
     "label": "Belgi tanlash"
   },
   "tabs": {
     "groupLabel": "Belgi turi",
     "emoji": "Emoji",
-    "icons": "Ikonkalar",
+    "icons": "Belgilar",
     "image": "Yuklash"
   },
   "remove": {
@@ -18,9 +17,8 @@
     "searchLabel": "Belgilarni qidirish",
     "randomLabel": "Tasodifiy",
     "gridLabel": "Emoji",
-    "noResults": "“{{query}}” bilan mos ikonka topilmadi. Boshqa so‘zni sinab ko‘ring yoki filtrni tozalang.",
+    "noResults": "“{{query}}” bo‘yicha belgi topilmadi. Boshqa so‘zni sinab ko‘ring yoki filtrni tozalang.",
     "noMatches": "Natija yo‘q",
-    "clearFilter": "Tozalash",
     "skinTone": "Teri rangini tanlash",
     "tones": {
       "0": "Standart",
@@ -32,14 +30,14 @@
     },
     "groups": {
       "recent": "So‘nggi",
-      "callout": "Eslatma",
+      "callout": "Diqqat bloki",
       "people": "Odamlar",
       "nature": "Hayvonlar va tabiat",
       "food": "Ovqat va ichimlik",
       "activity": "Faoliyat",
       "travel": "Sayohat va joylar",
       "objects": "Buyumlar",
-      "symbols": "Belgilar",
+      "symbols": "Ramzlar",
       "flags": "Bayroqlar",
       "custom": "Maxsus"
     },
@@ -50,16 +48,16 @@
   "icons": {
     "searchLabel": "Belgilarni qidirish",
     "randomLabel": "Tasodifiy",
-    "colorLabel": "Ikonka rangini tanlang, {{color}} tanlandi",
-    "colorTip": "Ikonka rangini tanlang",
-    "colorGroupLabel": "Ikonka rangi",
+    "colorLabel": "Belgi rangini tanlash, {{color}} tanlangan",
+    "colorTip": "Belgi rangini tanlash",
+    "colorGroupLabel": "Belgi rangi",
     "setColorLabel": "Rangni {{color}} qilib belgilash",
-    "sectionLabel": "Ikonkalar",
+    "sectionLabel": "Belgilar",
     "recentLabel": "So‘nggi",
-    "gridLabel": "Ikonkalar",
+    "gridLabel": "Belgilar",
     "colors": {
       "gray": "Standart",
-      "lightgray": "och kulrang",
+      "lightgray": "Och kulrang",
       "brown": "Jigarrang",
       "yellow": "Sariq",
       "orange": "To‘q sariq",
@@ -71,7 +69,7 @@
     },
     "chooseEachTime": "Har safar so‘rash",
     "noColor": "rangsiz",
-    "colorChoicesLabel": "{{name}} ikonkasining ranglari",
+    "colorChoicesLabel": "{{name}} belgisining ranglari",
     "groupsLabel": "Belgilar guruhlari",
     "groups": {
       "people": "Odamlar",
@@ -91,20 +89,20 @@
     "back": "Orqaga",
     "link": {
       "or": "yoki",
-      "placeholder": "Rasm havolasini joylashtiring…",
+      "placeholder": "Rasm havolasini qo‘ying…",
       "next": "Keyingi",
       "noImage": "Bu havolada rasm topilmadi.",
       "pasteAnother": "{{mod}}+V bilan boshqa havolani qo‘yib ko‘ring."
     },
-    "pasteHint": "yoki rasm yoki havolani joylashtirish uchun {{mod}}+V",
-    "pasteLinkHint": "Rasm havolasini {{mod}}+V bilan joylashtiring",
+    "pasteHint": "yoxud rasm yoki havolani qo‘yish uchun {{mod}}+V",
+    "pasteLinkHint": "Rasm havolasini {{mod}}+V bilan qo‘ying",
     "add": {
       "button": "Emoji qo‘shish",
       "title": "Maxsus emoji qo‘shish",
-      "hint": "Ish maydonidagi barcha odamlar siz qo‘shgan emojidan foydalanishi mumkin.",
+      "hint": "Ish maydonidagi hamma siz qo‘shgan emojidan foydalana oladi",
       "upload": "Rasm yuklash",
       "name": "Emoji nomi",
-      "namePlaceholder": "zavqli-nom",
+      "namePlaceholder": "baxtli-kichik-barg",
       "cancel": "Bekor qilish",
       "save": "Saqlash",
       "preview": "Oldindan ko‘rish",

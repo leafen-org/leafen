@@ -5,14 +5,15 @@ import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { blockTypeLabel } from "./blockActionMenuItems";
 import { setIconCompanions, takeIconCompanions } from "./blockIconCompanions";
 import { blockItemText } from "./blockItemLabels";
-import { blockKindsTakeColor, blockMenuShape, type BlockMenuShape, type SeveralBlockKind } from "./blockMenuShape";
+import { blockKindsTakeColor, blockMenuShape, type BlockMenuShape } from "./blockMenuShape";
+import { chosenBlockKinds, type SeveralBlockKind } from "./blockTurnRule";
 import type { BlockListFormat } from "./BlockMenuSubmenu";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { requestBlockIconEdit } from "./CalloutIcon";
 import { codeLanguageOptions } from "./codeLanguages";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { inlineDatabaseShownView } from "./useBlockDatabaseMenu";
-import { childPageBlockPageId } from "./useBlockPageMenu";
+import { childPageBlockPageId } from "./pageBlock";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
 
 /**
@@ -35,17 +36,9 @@ export type BlockMenuSeveral = {
   language?: BlockListFormat;
 };
 
-/** A chosen block's kind: a full-page database's line is apart from a sub-page's, as the menus tell them apart. */
-function severalKind(adapter: NativeEditorGraphAdapter, block: GraphBlock): SeveralBlockKind {
-  if (block.type === "child_database") return "database_page";
-  if (block.type !== "child_page") return block.type;
-  const pageId = childPageBlockPageId(block);
-  return adapter.moveContext?.pages.find((page) => page.id === pageId)?.kind === "database" ? "database_page" : "child_page";
-}
-
 /** Whether the chosen blocks' menu has "색", so that ⌘⇧H colors them (blockKindsTakeColor). */
 export function chosenBlocksTakeColor(adapter: NativeEditorGraphAdapter, selectedIds: readonly string[]) {
-  return blockKindsTakeColor(selectedRootsInOrder(adapter.graph, new Set(selectedIds)).map((root) => severalKind(adapter, root)));
+  return blockKindsTakeColor(chosenBlockKinds(selectedRootsInOrder(adapter.graph, new Set(selectedIds)), adapter.moveContext?.pages).kinds);
 }
 
 /** The head of one block's own menu (BlockActionMenu, useBlockPageMenu, useBlockDatabaseMenu). */
@@ -77,7 +70,7 @@ export function blockMenuSeveral(adapter: NativeEditorGraphAdapter, selectedIds:
   const roots = selectedRootsInOrder(adapter.graph, new Set(selectedIds));
   const first = roots[0];
   if (!first || roots.length < 2) return undefined;
-  const kinds = roots.map((root) => severalKind(adapter, root)), lead = kinds[0]!;
+  const { kinds, locked } = chosenBlockKinds(roots, adapter.moveContext?.pages), lead = kinds[0]!, shape = blockMenuShape(kinds);
   const alike = kinds.every((kind) => kind === lead);
   const viewType = lead === "inline_database" ? inlineDatabaseShownView(adapter, first)?.type : undefined;
   const view = viewType ? i18next.t(`databaseView:viewTypes.${viewType}`) : undefined;
@@ -86,7 +79,8 @@ export function blockMenuSeveral(adapter: NativeEditorGraphAdapter, selectedIds:
   const icons = editable && alike && (lead === "callout" || lead === "child_page" || lead === "database_page")
     && roots.every((root) => root.type === "callout" || !lockedForMeHere(adapter.moveContext?.pages.find((page) => page.id === childPageBlockPageId(root))));
   return {
-    shape: blockMenuShape(kinds),
+    // A page locked for the reader turns into nothing, as its own menu says (blockTurnRule.ts).
+    shape: { ...shape, turn: shape.turn && !locked },
     head: alike ? ownHead(lead, view)
       : view ? i18next.t("blockHandle:menu.blockCountView", { count: roots.length, view }) : i18next.t("blockHandle:menu.blockCount", { count: roots.length }),
     deleteToTrash: lead === "child_page",

@@ -11,7 +11,7 @@
   "editIcon": "Editează pictograma",
   "editLayout": "Editează aspectul",
   "editTitle": "Editează titlul",
-  "emptyTogglePrompt": "Acest comutator este gol. Fă clic sau trage blocuri aici.",
+  "emptyTogglePrompt": "Acest bloc pliabil este gol. Fă clic sau trage blocuri aici.",
   "groupDate": "Dată",
   "groupLinkToPage": "Link către pagină",
   "groupNewPage": "Pagină nouă",
@@ -39,7 +39,6 @@
     "slashQuery": "Tastează pentru a căuta…"
   },
   "common": {
-    "addCaption": "Adaugă o legendă",
     "captionPlaceholder": "Scrie o legendă…",
     "change": "Modifică",
     "close": "Închide",
@@ -73,8 +72,8 @@
     "reactionThread": "Reacție {{emoji}} la text, {{people}}"
   },
   "toggle": {
-    "close": "Închide comutatorul",
-    "open": "Deschide comutatorul"
+    "close": "Închide blocul pliabil",
+    "open": "Deschide blocul pliabil"
   },
   "tabs": {
     "add": "Adaugă o filă",
@@ -118,8 +117,8 @@
     "rowHandle": "Acțiuni pentru rândul {{number}}",
     "columnHandle": "Acțiuni pentru coloana {{number}}",
     "rowMenu": "Acțiuni pentru rând",
-    "columnMenu": "Acțiuni coloană",
-    "cellMenu": "Acțiuni celulă",
+    "columnMenu": "Acțiuni pentru coloană",
+    "cellMenu": "Acțiuni pentru celulă",
     "insertAbove": "Inserează deasupra",
     "insertBelow": "Inserează dedesubt",
     "insertLeft": "Inserează la stânga",
@@ -131,9 +130,9 @@
     "delete": "Șterge",
     "searchActions": "Caută acțiuni…",
     "color": "Culoare",
-    "addColumnTip": "**Fă clic** pentru a adăuga o coloană nouă\n**Glisează** pentru a adăuga sau elimina coloane",
-    "addRowTip": "**Fă clic** pentru a adăuga un rând nou\n**Glisează** pentru a adăuga sau elimina rânduri",
-    "resizeTip": "**Glisează** pentru a adăuga sau elimina rânduri/coloane"
+    "addColumnTip": "**Fă clic** pentru a adăuga o coloană nouă\n**Trage** pentru a adăuga sau elimina coloane",
+    "addRowTip": "**Fă clic** pentru a adăuga un rând nou\n**Trage** pentru a adăuga sau elimina rânduri",
+    "resizeTip": "**Trage** pentru a adăuga sau elimina rânduri/coloane"
   },
   "image": {
     "caption": "Legendă imagine",
@@ -158,12 +157,12 @@
       "crop": "Decupează imaginea"
     },
     "tips": {
-      "comment": "Comentariu",
+      "comment": "Comentează",
       "align": "Aliniere",
       "caption": "Legendă",
-      "crop": "Decupare",
-      "fullScreen": "Mărire",
-      "download": "Descărcare",
+      "crop": "Decupează",
+      "fullScreen": "Extinde",
+      "download": "Descarcă",
       "original": "Vezi originalul",
       "menu": "Mai multe"
     },
@@ -194,7 +193,7 @@
     "play": "Redă",
     "videoFormatUnplayable": "Acest dispozitiv nu acceptă formatul videoclipului ({{extension}}).",
     "videoLoadFailed": "Videoclipul nu s-a putut încărca.",
-    "unknownFormat": "necunoscută"
+    "unknownFormat": "necunoscut"
   },
   "bookmark": {
     "invalidLink": "Introdu un link valid",
@@ -218,7 +217,7 @@
     "interact": "Interacționează",
     "documentTools": {
       "comment": "Adaugă comentariu",
-      "fullScreen": "Deschide în ecran complet",
+      "fullScreen": "Deschide pe ecran complet",
       "present": "Mod prezentare",
       "more": "Mai multe"
     }
@@ -232,22 +231,30 @@
     "previewNamed": "Previzualizează {{fileName}}",
     "previewDownload": "Descarcă",
     "previewDownloadDocument": "Descarcă fișierul",
+    "sealedTitle": "Acest fișier este protejat cu parolă",
+    "sealedBody": "Introdu parola pentru a vedea fișierul.",
+    "sealedWrong": "Parola nu este corectă. Încearcă din nou.",
+    "sealedPassword": "Parolă",
+    "sealedOpen": "Deschide",
+    "sealedUnknown": "Acest fișier este protejat într-un mod care nu permite deschiderea lui aici. Descarcă-l și deschide-l în altă aplicație.",
+    "previewOpening": "Se deschide documentul…",
+    "previewComing": "{{come}} din {{there}} · {{percent}}%",
+    "previewStalled": "Descărcarea fișierului s-a oprit. Închide această fereastră și deschide fișierul din nou.",
     "previewFailed": "Acest document nu poate fi previzualizat aici. Descarcă-l pentru a-l deschide.",
     "previewUnavailable": "Nu se poate încărca previzualizarea",
     "previewUnavailableReason": "Acest fișier nu s-a încărcat din cauza unei erori.",
     "previewDownloadFile": "Descarcă fișierul",
     "previewAddToPage": "Adaugă în pagină",
-    "previewAddToPageSearch": "Adaugă în pagină...",
+    "previewAddToPageSearch": "Adaugă în pagină…",
     "previewAdded": "Adăugat în pagină",
     "previewAddFailed": "Nu s-a putut adăuga la pagina respectivă",
     "previewAddNoAccess": "Nu s-a putut adăuga: nu poți edita pagina respectivă",
-    "previewAddLocked": "Nu s-a putut adăuga: pagina aceea este blocată. Deblocheaz-o mai întâi din „Blocat” din partea de sus a paginii.",
+    "previewAddLocked": "Nu s-a putut adăuga: pagina aceea este blocată. Deblocheaz-o mai întâi din „Blocată” din partea de sus a paginii.",
     "previewCurrentPage": "Pagina curentă",
     "previewNoPages": "Niciun rezultat",
     "previewNewPrivatePage": "Pagină privată nouă",
-    "previewFit": "Potrivește la pagină",
     "previewResetZoom": "Resetează zoomul",
-    "previewExit": "Ieșire",
+    "previewExit": "Ieși",
     "previewZoom": "Zoom",
     "previewZoomIn": "Mărește",
     "previewZoomOut": "Micșorează",
@@ -275,7 +282,7 @@
     "renameFailed": "Nu s-a putut redenumi pagina"
   },
   "pageLink": {
-    "change": "Schimbă pagina conectată",
+    "change": "Schimbă pagina asociată",
     "linkToPage": "Link către pagină",
     "noAccess": "Fără acces",
     "mentionNoAccess": "Fără acces",
@@ -288,8 +295,8 @@
     "search": "Caută pagini",
     "searchPlaceholder": "Caută o pagină…",
     "selectTitle": "Selectează o pagină",
-    "unavailable": "Pagina conectată indisponibilă",
-    "comment": "Comentariu"
+    "unavailable": "Pagina asociată nu este disponibilă",
+    "comment": "Comentează"
   },
   "toc": {
     "empty": "Cuprinsul se completează când pagina are titluri.",
@@ -319,28 +326,28 @@
     "empty": "Bloc sincronizat gol",
     "original": "Original",
     "thisPage": "Această pagină",
-    "otherPages_one": "Sincronizat cu {{count}} altă pagină",
-    "otherPages_few": "Sincronizat cu {{count}} alte pagini",
-    "otherPages_other": "Sincronizat cu {{count}} de alte pagini",
-    "otherPagesAtLeast_one": "Sincronizat cu {{count}}+ altă pagină",
-    "otherPagesAtLeast_few": "Sincronizat cu {{count}}+ alte pagini",
-    "otherPagesAtLeast_other": "Sincronizat cu {{count}}+ de alte pagini",
+    "otherPages_one": "Sincronizat cu încă {{count}} pagină",
+    "otherPages_few": "Sincronizat cu încă {{count}} pagini",
+    "otherPages_other": "Sincronizat cu încă {{count}} de pagini",
+    "otherPagesAtLeast_one": "Sincronizat cu încă {{count}}+ pagină",
+    "otherPagesAtLeast_few": "Sincronizat cu încă {{count}}+ pagini",
+    "otherPagesAtLeast_other": "Sincronizat cu încă {{count}}+ de pagini",
     "places": "Pagini cu blocul sincronizat",
-    "placesMore": "Mai multe",
+    "placesMore": "Afișează mai multe",
     "placesHead": "Sincronizat cu:",
     "removeAllConfirm": "Acest bloc sincronizat are peste 10 copii, așa că dacă le desincronizezi pe toate, se șterg toate copiile, iar asta nu poate fi anulată.",
     "unavailable": "Blocul original nu este disponibil.",
     "noAccess": "Fără acces",
     "noAccessBody": "Doar persoanele care pot deschide pagina originalului pot vedea ce conține.",
     "accessRequested": "Acces solicitat",
-    "accessRequestLater": "Reîncearcă mai târziu",
+    "accessRequestLater": "Încearcă din nou mai târziu",
     "unsyncAllKept_one": "{{count}} copie a rămas neschimbată: nu îi poți schimba pagina sau conținutul.",
     "unsyncAllKept_few": "{{count}} copii au rămas neschimbate: nu le poți schimba paginile sau conținutul.",
     "unsyncAllKept_other": "{{count}} de copii au rămas neschimbate: nu le poți schimba paginile sau conținutul.",
     "removeAllConfirmAction": "Desincronizează tot",
-    "editingOriginal": "Editare original",
+    "editingOriginal": "Editezi originalul",
     "copyBlock": "Copiază blocul sincronizat",
-    "openPlaces": "Deschide backlinkurile",
+    "openPlaces": "Deschide linkurile inverse",
     "pageInTrash": "Pagina originală este în coșul de gunoi.",
     "openPage": "Deschide pagina",
     "originalPageDeleted": "Pagina blocului original a fost ștearsă.",
@@ -360,7 +367,7 @@
     "removeOriginalDetail_other": "Copiile acestor blocuri sunt pe {{count}} de alte pagini. Odată ce originalul este șters, copiile nu se mai modifică împreună cu el.",
     "removeOriginalAction": "Șterge și desincronizează copiile",
     "removeOriginalManyTitle": "Ștergi toate copiile?",
-    "removeOriginalManyDetail": "Acest bloc sincronizat are peste 10 copii, așa că ștergerea originalului le șterge pe toate, fără a putea fi anulat.",
+    "removeOriginalManyDetail": "Acest bloc sincronizat are peste 10 copii, așa că ștergerea originalului le șterge pe toate, iar acțiunea nu poate fi anulată.",
     "removeOriginalManyAction": "Șterge toate copiile"
   },
   "button": {
@@ -368,7 +375,7 @@
     "name": "Nume",
     "newButton": "Buton nou",
     "when": "Se folosește când:",
-    "clicked": "La clic pe buton",
+    "clicked": "Se face clic pe buton",
     "actions": "Acțiuni",
     "done": "Gata",
     "noActions": "Acest buton nu are nicio acțiune",
@@ -401,6 +408,7 @@
     "inlinePlacement": "inline",
     "label": "Bază de date",
     "unavailable": "Bază de date indisponibilă",
+    "heldBack": "Această bază de date era pe drum spre alt loc când mutarea ei s-a blocat, așa că o parte din ea nu este acum aici. Nu s-a pierdut nimic: apare din nou întreagă aici după ce revine.",
     "noAccess": "Fără acces",
     "noAccessBody": "Doar persoanele care pot deschide baza de date pe care o arată această vizualizare pot vedea ce conține.",
     "duplicating": "Se duplică…",
@@ -409,9 +417,9 @@
     "copying": "Se încarcă…"
   },
   "mention": {
-    "changeDueDate": "Modifică data limită",
+    "changeDueDate": "Modifică data scadentă",
     "addAssignee": "Adaugă responsabil",
-    "setDueDate": "Setează data limită",
+    "setDueDate": "Setează data scadentă",
     "setAssignee": "Setează responsabilul",
     "mentionOnly": "Doar mențiune",
     "closeMenu": "Închide meniul de mențiuni",
@@ -425,9 +433,9 @@
     "morePages_other": "Încă {{count}} de rezultate",
     "remind-today": "Amintește-mi astăzi la {{time}}",
     "remind-tomorrow": "Amintește-mi mâine la {{time}}",
-    "remind-next-week": "Amintește-mi luni viitoare la {{time}}",
-    "nextTuesdayAfternoon": "Marți viitoare la 15:00",
-    "nextTuesdayAfternoonComment": "Marți viitoare la 15:00",
+    "remind-next-week": "Amintește-mi lunea viitoare la {{time}}",
+    "nextTuesdayAfternoon": "Marțea viitoare la 15:00",
+    "nextTuesdayAfternoonComment": "Marțea viitoare la 15:00",
     "template": {
       "today": "Astăzi",
       "now": "Acum",
@@ -452,34 +460,50 @@
     "addSubPage": "Adaugă subpagină nouă",
     "addPage": "Adaugă pagină nouă în…",
     "inviteAsk": "Inviți persoana în pagină?",
-    "inviteAskDetail": "Fără o invitație la pagină, nu primesc notificări.",
+    "inviteAskDetail": "Fără o invitație la pagină, persoana nu primește notificarea.",
     "inviteIgnore": "Ignoră",
     "inviteSent": "Invitație trimisă",
-    "inviteSentDetail": "Au primit o notificare și acum pot edita pagina.",
-    "inviteFailed": "Nu i-am putut invita.",
+    "inviteSentDetail": "Persoana a primit o notificare și acum poate edita pagina.",
+    "inviteFailed": "Invitația nu a putut fi trimisă.",
     "inviteUndoFailed": "Nu s-a putut anula invitația.",
-    "reachInvite": "Poate fi invitat în această pagină",
+    "reachInvite": "Poate primi o invitație la această pagină",
     "reachSilent": "Nu va primi notificări",
-    "fromNow": "peste {{distance}}",
-    "ago": "acum {{distance}}",
-    "distanceMinutes_one": "{{count}} minut",
-    "distanceMinutes_few": "{{count}} minute",
-    "distanceMinutes_other": "{{count}} de minute",
-    "distanceHours_one": "{{count}} oră",
-    "distanceHours_few": "{{count}} ore",
-    "distanceHours_other": "{{count}} de ore",
-    "distanceDays_one": "{{count}} zi",
-    "distanceDays_few": "{{count}} zile",
-    "distanceDays_other": "{{count}} de zile",
-    "distanceWeeks_one": "{{count}} săptămână",
-    "distanceWeeks_few": "{{count}} săptămâni",
-    "distanceWeeks_other": "{{count}} de săptămâni",
-    "distanceMonths_one": "{{count}} lună",
-    "distanceMonths_few": "{{count}} luni",
-    "distanceMonths_other": "{{count}} de luni",
-    "distanceYears_one": "{{count}} an",
-    "distanceYears_few": "{{count}} ani",
-    "distanceYears_other": "{{count}} de ani"
+    "fromMinutes_one": "peste {{count}} minut",
+    "fromMinutes_few": "peste {{count}} minute",
+    "fromMinutes_other": "peste {{count}} de minute",
+    "fromHours_one": "peste {{count}} oră",
+    "fromHours_few": "peste {{count}} ore",
+    "fromHours_other": "peste {{count}} de ore",
+    "fromDays_one": "peste {{count}} zi",
+    "fromDays_few": "peste {{count}} zile",
+    "fromDays_other": "peste {{count}} de zile",
+    "fromWeeks_one": "peste {{count}} săptămână",
+    "fromWeeks_few": "peste {{count}} săptămâni",
+    "fromWeeks_other": "peste {{count}} de săptămâni",
+    "fromMonths_one": "peste {{count}} lună",
+    "fromMonths_few": "peste {{count}} luni",
+    "fromMonths_other": "peste {{count}} de luni",
+    "fromYears_one": "peste {{count}} an",
+    "fromYears_few": "peste {{count}} ani",
+    "fromYears_other": "peste {{count}} de ani",
+    "agoMinutes_one": "acum {{count}} minut",
+    "agoMinutes_few": "acum {{count}} minute",
+    "agoMinutes_other": "acum {{count}} de minute",
+    "agoHours_one": "acum {{count}} oră",
+    "agoHours_few": "acum {{count}} ore",
+    "agoHours_other": "acum {{count}} de ore",
+    "agoDays_one": "acum {{count}} zi",
+    "agoDays_few": "acum {{count}} zile",
+    "agoDays_other": "acum {{count}} de zile",
+    "agoWeeks_one": "acum {{count}} săptămână",
+    "agoWeeks_few": "acum {{count}} săptămâni",
+    "agoWeeks_other": "acum {{count}} de săptămâni",
+    "agoMonths_one": "acum {{count}} lună",
+    "agoMonths_few": "acum {{count}} luni",
+    "agoMonths_other": "acum {{count}} de luni",
+    "agoYears_one": "acum {{count}} an",
+    "agoYears_few": "acum {{count}} ani",
+    "agoYears_other": "acum {{count}} de ani"
   },
   "databaseSource": {
     "choose": "Selectează sursa bazei de date",
@@ -493,14 +517,14 @@
     "searchPlaceholder": "Caută baze de date"
   },
   "todo": {
-    "assignPlaceholder": "Folosește @ pentru a atribui un responsabil sau o dată limită",
+    "assignPlaceholder": "Folosește @ pentru a atribui un responsabil sau o dată scadentă",
     "addAssignee": "Adaugă responsabil",
-    "addDueDate": "Adaugă data limită",
+    "addDueDate": "Adaugă data scadentă",
     "assignees": "Responsabil: {{names}}",
-    "due": "Data limită: {{date}}"
+    "due": "Data scadentă: {{date}}"
   },
   "callout": {
-    "changeIcon": "Schimbă pictograma callout"
+    "changeIcon": "Schimbă pictograma casetei evidențiate"
   },
   "code": {
     "caption": "Legendă cod",
@@ -517,8 +541,8 @@
     "plainText": "Text simplu",
     "notionFormula": "Formulă Notion",
     "smalltalk": "Smalltalk",
-    "toggleWrap": "Împachetează codul",
-    "wrap": "Împachetează codul",
+    "toggleWrap": "Încadrează codul",
+    "wrap": "Încadrează codul",
     "searchLanguage": "Caută un limbaj…",
     "noLanguage": "Niciun rezultat",
     "blockMenu": "Deschide meniul de acțiuni al blocului",
@@ -608,10 +632,12 @@
     "adding": "Se adaugă…"
   },
   "pdf": {
-    "loading": "Se încarcă PDF…",
+    "loading": "Se încarcă PDF-ul…",
     "notFound": "Fișierul PDF nu a fost găsit",
     "publicUnavailable": "Acest PDF nu poate fi previzualizat dintr-un link public.",
     "previewFailed": "Nu s-a putut încărca previzualizarea PDF",
+    "locked": "Acest PDF este protejat cu parolă.",
+    "unlock": "Introdu parola",
     "previewNamed": "Previzualizare PDF: {{fileName}}",
     "previewUnavailable": "Previzualizare PDF indisponibilă",
     "linkPreviewFailed": "PDF-ul din acest link nu poate fi previzualizat aici",
@@ -640,9 +666,9 @@
   },
   "appBlock": {
     "mark": "Plugin de pagină",
-    "platformMark": "App",
+    "platformMark": "Aplicație",
     "markNamed": "Plugin de pagină · {{app}}",
-    "platformMarkNamed": "App · {{app}}",
+    "platformMarkNamed": "Aplicație · {{app}}",
     "markHint": "Afișat de acest plugin în propriul cadru; vede doar ce poate citi pluginul din această pagină.",
     "platformMarkHint": "Afișat de această aplicație în propriul cadru; vede doar ce poate citi aplicația din această pagină.",
     "more": "Mai multe",
@@ -659,16 +685,16 @@
     "linkPlaceholder": "https://…",
     "image": {
       "row": "Adaugă o imagine",
-      "upload": "Încarcă fișierul",
+      "upload": "Încarcă un fișier",
       "placeholder": "Lipește linkul imaginii…",
       "submit": "Încorporează imaginea",
-      "hint": "Funcționează cu orice imagine de pe web"
+      "hint": "Folosește un link către o imagine de pe web"
     },
     "video": {
       "row": "Încorporează sau încarcă un videoclip",
       "placeholder": "Lipește linkul videoclipului…",
       "submit": "Încorporează videoclipul",
-      "hint": "Funcționează cu YouTube, Vimeo și altele"
+      "hint": "Folosește un link de pe YouTube, Vimeo sau alt site de videoclipuri"
     },
     "audio": {
       "row": "Adaugă un fișier audio",
@@ -678,13 +704,13 @@
     "file": {
       "row": "Încarcă sau încorporează un fișier",
       "placeholder": "Lipește linkul fișierului…",
-      "submit": "Încorporează link",
+      "submit": "Încorporează linkul",
       "hint": "Acceptă fișiere PDF, linkuri Google Drive, Google Maps, CodePen și altele"
     },
     "pdf": {
-      "row": "Încorporează PDF",
+      "row": "Încorporează un PDF",
       "submit": "Încorporează PDF",
-      "hint": "Încorporează un fișier PDF"
+      "hint": "Folosește un link către un PDF"
     },
     "bookmark": {
       "row": "Adaugă un marcaj web",
@@ -694,22 +720,22 @@
     },
     "embed": {
       "row": "Adaugă o încorporare din Google Docs, Google Maps, Spotify, PDF…",
-      "submit": "Încorporează link"
+      "submit": "Încorporează linkul"
     },
     "service": {
       "submit": "Link",
-      "embedLink": "Încorporează link",
+      "embedLink": "Încorporează linkul",
       "embedMap": "Încorporează harta",
       "embedNamed": "Încorporează {{service}}"
     },
     "serviceHint": {
-      "google_maps": "Funcționează cu locuri de pe Google Maps",
+      "google_maps": "Folosește un link către un loc de pe Google Maps",
       "miro": "Folosește un link către o tablă Miro partajată public",
-      "excalidraw": "Funcționează cu tablele albe Excalidraw",
-      "loom": "Funcționează cu orice link Loom partajabil",
-      "typeform": "Funcționează cu orice link Typeform public",
-      "codepen": "Funcționează cu orice link CodePen public…",
-      "replit": "Funcționează cu Replit"
+      "excalidraw": "Folosește un link către un desen Excalidraw",
+      "loom": "Folosește un link de partajare de pe Loom",
+      "typeform": "Folosește un link către un Typeform public",
+      "codepen": "Folosește un link către un CodePen public",
+      "replit": "Folosește un link către un proiect Replit"
     }
   }
 }

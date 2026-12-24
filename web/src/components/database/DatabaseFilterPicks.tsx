@@ -24,15 +24,20 @@ export const pickNote = (pick: FilterPick) => pick.note ? <small className={note
  * emptying both and closing the list where it closes (`onCleared`); then the list — its
  * relative choices first, without icons — the chosen ones marked "✓" at
  * their end, only those around what the window shows drawn once they are many
- * (useFilterPickWindow). Words nobody has leave "결과 없음" where the list was;
+ * (useFilterPickWindow). Words nobody has leave "결과 없음" where the list was,
+ * as a related database with no page yet does before any (`empty`);
  * words no page has, the row making one in the related database where it can
  * be made (`maker`), pressed alone (FilterPicksUnfound).
  */
-export function FilterPicks({ label, placeholder, leads, picks, value, pages, maker, onChange, onCleared }: {
+export function FilterPicks({ label, placeholder, leads, picks, others, empty, value, pages, maker, onChange, onCleared }: {
   label: string;
   placeholder: string;
   leads: readonly FilterPick[];
   picks: readonly FilterPick[];
+  /** Chosen pages the list doesn't offer (useFilterPages). */
+  others?: readonly FilterPick[];
+  /** There is none to offer (useFilterPages). */
+  empty?: boolean;
   /** Pages, found where words start (relationPagesFound); people anywhere in a name. */
   pages?: boolean;
   /** Where pages are made when a search finds none (useFilterPageMaker). */
@@ -50,7 +55,7 @@ export function FilterPicks({ label, placeholder, leads, picks, value, pages, ma
   const { made, unlisted } = pagesMade;
   const all = useMemo(() => leads.length ? [...leads, ...picks] : picks, [leads, picks]);
   // One made here is named by its words where the list doesn't name it yet.
-  const named = [...useChosenPicks(useMemo(() => made.length ? [...made, ...all] : all, [all, made]), chosen), ...pagesMade.making];
+  const named = [...useChosenPicks(useMemo(() => made.length ? [...made, ...all] : all, [all, made]), chosen, others), ...pagesMade.making];
   const toggle = (id: string) => {
     pagesMade.relist();
     const next = chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id];
@@ -115,8 +120,8 @@ export function FilterPicks({ label, placeholder, leads, picks, value, pages, ma
             onCleared?.();
           }} />
       </div>
-      {shown.length === 0 && query.trim()
-        ? <FilterPicksUnfound words={query.trim()} database={pages ? maker?.database : undefined} onMake={() => makePage(query.trim())} />
+      {shown.length === 0 && (empty || query.trim())
+        ? <FilterPicksUnfound words={query.trim()} database={pages && query.trim() ? maker?.database : undefined} onMake={() => makePage(query.trim())} />
         : <div ref={listRef} role="listbox" aria-multiselectable="true" aria-label={label} className={`${styles.editorOptionList} ${listStyles.list}`} data-edge-fade="">
           {drawn.windowed
             ? <div ref={drawn.linesRef} role="presentation" style={pickerWindowBox(drawn.height)}>{drawn.lines.map(row)}</div>

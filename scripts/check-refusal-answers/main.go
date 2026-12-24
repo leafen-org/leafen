@@ -79,7 +79,6 @@ var contractCodes = map[string]string{
 // with the cause that passes.
 var toolRetries = map[string]string{
 	"the template changed meanwhile or is gone: fetch it again and retry":                                              "a change met meanwhile: a fetch shows what is there now",
-	"the page's content is being replaced: try again when that is done":                                                "a replacement under way, which ends",
 	"it moved or changed while this call ran: fetch it again and retry":                                                "a change met meanwhile",
 	"that page or item, or where it goes, changed while this call ran or is being converted: fetch them and try again": "a change or a conversion under way",
 }

@@ -64,6 +64,11 @@ func findOrCreateSCIMUser(app core.App, email string, name string, unknown *leaf
 	if err := app.Save(user); err != nil {
 		return nil, err
 	}
+	// Its person proves who they are by the company's login, not by a
+	// password no one gave them (internal/app/company_made_accounts.go).
+	if err := leafen.MarkAccountCompanyMade(app, user.Id); err != nil {
+		return nil, err
+	}
 	if err := leafen.AdmitVerifiedEmailInvitations(app, user); err != nil {
 		return nil, err
 	}

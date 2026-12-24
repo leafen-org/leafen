@@ -22,7 +22,7 @@ func (w *web) registerBarriers(api *slackapi.API) {
 	api.Handle("admin.barriers.delete", changing(w.barriersDelete))
 }
 
-// barrierSubjects are what a barrier keeps; Slack's barriers take all three.
+// barrierSubjects are what a barrier keeps: all three together.
 var barrierSubjects = []string{"im", "mpim", "call"}
 
 func (w *web) barrierObject(ctx context.Context, me caller, one store.Barrier) (map[string]any, error) {
@@ -42,7 +42,7 @@ func (w *web) barrierObject(ctx context.Context, me caller, one store.Barrier) (
 }
 
 func (w *web) barriersList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func (w *web) barriersList(ctx context.Context, call *slackapi.Call) (slackapi.R
 
 // barriersKeep makes a barrier, or changes the one named by barrier_id.
 func (w *web) barriersKeep(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func (w *web) barriersKeep(ctx context.Context, call *slackapi.Call) (slackapi.R
 }
 
 func (w *web) barriersDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}

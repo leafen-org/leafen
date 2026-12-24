@@ -293,7 +293,7 @@ func propertyAccessManager(app core.App, readerID, dataSourceID string, roles ma
 	if full, known := roles[stored.PageID]; known {
 		return full, nil
 	}
-	authorization, err := authorizePageAccessRole(app, readerID, stored.PageID, pageAccessRoleFullAccess)
+	authorization, err := authorizePageHolding(app, readerID, stored.PageID, pageAccessRoleFullAccess)
 	if err != nil && !isPermissionDenied(err) {
 		return false, err
 	}

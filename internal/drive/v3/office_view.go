@@ -7,11 +7,11 @@ import (
 	"regexp"
 )
 
-// The office editors' View toggles a person keeps with their account, as the
-// original keeps them from computer to computer: for each kind of file, each
-// toggle's name and whether it is on — a document's ruler, a workbook's
-// formula bar, a presentation's speaker notes. What a file keeps in itself
-// (a sheet's gridlines) isn't among them.
+// The office editors' View toggles a person keeps with their account, the same
+// from computer to computer: for each kind of file, each toggle's name and
+// whether it is on — a document's ruler, a workbook's formula bar, a
+// presentation's speaker notes. What a file keeps in itself (a sheet's
+// gridlines) isn't among them.
 var (
 	officeViewKinds = map[string]bool{"docx": true, "xlsx": true, "pptx": true}
 	officeViewName  = regexp.MustCompile(`^[A-Za-z]{1,32}$`)

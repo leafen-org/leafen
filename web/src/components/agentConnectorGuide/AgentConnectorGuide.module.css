@@ -35,7 +35,7 @@
 }
 
 .app[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 12%, transparent);
   color: var(--accent-blue);
 }
 

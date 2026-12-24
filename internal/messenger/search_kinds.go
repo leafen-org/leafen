@@ -9,16 +9,17 @@ import (
 )
 
 // searchKinds is how many results of each kind a search finds — messages,
-// direct messages, files and canvases —, as a search's kinds say beside
-// each (Slack's menu and column of them): search.all asked with kinds
+// direct messages (the conversations, by their people), files and
+// canvases —, as a search's kinds say beside each: search.all asked with kinds
 // (ours), one call for them all, each counted and none read.
 func (w *web) searchKinds(ctx context.Context, me caller, call *slackapi.Call) (slackapi.Result, error) {
 	text := strings.TrimSpace(arg(call, "query"))
-	kinds := map[string]any{}
+	kinds := searchKindsWire{}
 	for _, kind := range []struct {
-		name, more string
-		files      bool
-	}{{"messages", "", false}, {"dms", " is:dm", false}, {"files", "", true}, {"canvases", " type:canvases", true}} {
+		count *searchKindCountWire
+		more  string
+		files bool
+	}{{&kinds.Messages, "", false}, {&kinds.Files, "", true}, {&kinds.Canvases, " type:canvases", true}} {
 		read, err := w.parseQuery(ctx, me, text+kind.more)
 		if err != nil {
 			return nil, err
@@ -28,9 +29,15 @@ func (w *web) searchKinds(ctx context.Context, me caller, call *slackapi.Call) (
 		if err != nil {
 			return nil, err
 		}
-		kinds[kind.name] = map[string]any{"total": total, "total_more": more}
+		*kind.count = searchKindCountWire{Total: total, TotalMore: more}
 	}
-	return slackapi.Result{"query": arg(call, "query"), "kinds": kinds}, nil
+	// The direct messages themselves, by their people's names (dms_found.go).
+	total, more, err := w.countDMs(ctx, me, text)
+	if err != nil {
+		return nil, err
+	}
+	kinds.Dms = searchKindCountWire{Total: total, TotalMore: more}
+	return slackapi.Answer(searchKindsAnswer{Query: arg(call, "query"), Kinds: kinds}), nil
 }
 
 // kindCount counts what a search finds of messages or of files, as their

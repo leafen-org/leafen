@@ -23,8 +23,8 @@
     "dateDefaultName": "Ngày"
   },
   "phone": {
-    "previousDay": "Chuyển đến ngày hôm trước",
-    "nextDay": "Chuyển đến ngày hôm sau",
+    "previousDay": "Chuyển đến ngày trước đó",
+    "nextDay": "Chuyển đến ngày tiếp theo",
     "newItem": "Mục mới"
   }
 }

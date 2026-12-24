@@ -3,7 +3,7 @@ import { confirmAction } from "@/components/ConfirmActionDialog";
 
 /**
  * The question before an invite not yet sent goes: a chosen address's chip alone or with a
- * message, closed by Escape or by a press outside alike, asks, its "예"
+ * message, closed by Escape or by a press outside alike, asks, its "버리기"
  * solid red under light words over a plain "취소", 324 wide. True when the
  * invite is to go. The phone's invite screen asks it the same way.
  */

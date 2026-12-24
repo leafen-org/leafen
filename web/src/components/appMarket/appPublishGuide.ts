@@ -20,6 +20,6 @@ export function usePublishCopy(app: MarketApp) {
   const { t } = useTranslation("agentPrompt");
   const copyNotice = useCopyNotice();
   return () => void copyNotice(t("publishApp", {
-    name: app.name, slug: app.entry.slug, version: app.version ?? "", guide: LISTING_GUIDE, interpolation: { escapeValue: false },
+    name: app.name, slug: app.entry.slug, version: app.version ?? "", guide: LISTING_GUIDE, copied: true, interpolation: { escapeValue: false },
   }));
 }

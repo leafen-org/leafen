@@ -3,6 +3,7 @@ import { embedServiceFrame } from "./embedServices";
 import { googleMapsPageLink } from "./googleMapsFrame";
 import { safeUrl } from "./richtextUrlPolicy";
 import { endsAsVideoFile, endsOnlyAsVideoFile } from "@/lib/videoFiles";
+import { focusNotTaken } from "../../../../shared-web/src/typingKept";
 
 export type PastedAssetBlockType = "image" | "video" | "audio" | "pdf";
 
@@ -142,7 +143,9 @@ export function streamingVideoEmbed(raw: string): string | null {
 }
 
 /** What a streaming provider's player may do in its frame. */
-export const PROVIDER_FRAME_ALLOW = "accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture";
+export const PROVIDER_FRAME_ALLOW = `accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; ${focusNotTaken}`;
+/** A web page framed in a page: it takes the whole screen where it is asked to, and never the focus from what is written beside it. */
+export const WEB_FRAME_ALLOW = `fullscreen; ${focusNotTaken}`;
 
 /**
  * Where a frame opens a streaming provider's player. A page whose address isn't http(s),

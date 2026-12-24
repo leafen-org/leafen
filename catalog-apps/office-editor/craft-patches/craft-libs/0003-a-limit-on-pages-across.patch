@@ -1,0 +1,63 @@
+diff --git a/crates/pages/src/layout.rs b/crates/pages/src/layout.rs
+index 1189ba99fc..9637ab80dc 100644
+--- a/crates/pages/src/layout.rs
++++ b/crates/pages/src/layout.rs
+@@ -105,15 +105,17 @@ pub struct LayoutOptions {
+     pub markup: f64,
+     /// [`PageDisplay::Columns`]: at least this many pages across.
+     pub min_columns: usize,
++    /// [`PageDisplay::Columns`]: at most this many pages across, however many more fit; 0 for no such limit.
++    pub max_columns: usize,
+ }
+ 
+ impl LayoutOptions {
+     /// PdfCraft's: single page, continuous, page gaps.
+     pub const ACROBAT: LayoutOptions =
+-        LayoutOptions { display: PageDisplay::Single, cover: false, continuous: true, page_gaps: true, markup: 0.0, min_columns: 1 };
++        LayoutOptions { display: PageDisplay::Single, cover: false, continuous: true, page_gaps: true, markup: 0.0, min_columns: 1, max_columns: 0 };
+     /// WordCraft's: as many across as fit, continuous, page gaps.
+     pub const WORD: LayoutOptions =
+-        LayoutOptions { display: PageDisplay::Columns, cover: false, continuous: true, page_gaps: true, markup: 0.0, min_columns: 1 };
++        LayoutOptions { display: PageDisplay::Columns, cover: false, continuous: true, page_gaps: true, markup: 0.0, min_columns: 1, max_columns: 0 };
+ }
+ 
+ /// The spacing of a page layout: screen points, except [`white_space_pad`](Self::white_space_pad),
+@@ -161,7 +163,7 @@ pub struct PagedLayout {
+ ///   on the taller one; with a cover the first
+ ///   page sits alone right of the centre line.
+ /// - [`PageDisplay::Columns`]: rows of as many slots as fit (`(width - gap) / (slot + gap)`,
+-///   at least `min_columns`, at most the page count), each slot as wide as the widest page plus
++///   at least `min_columns`, at most `max_columns` and the page count), each slot as wide as the widest page plus
+ ///   the markup area; a narrower page is centred in its slot, keeping its markup area beside it.
+ ///
+ /// Sizes that aren't finite or are below 1 pt count as 72 pt (WordCraft's `sane_dim`); the scale
+@@ -223,7 +225,8 @@ pub fn place_pages(sizes: &[Size], scale: f64, viewport: Size, options: &LayoutO
+             let widest = dims.iter().map(|d| d.width).fold(0.0, f64::max);
+             let slot = (widest + markup) * scale;
+             let fit = ((vw - gap) / (slot + gap)).floor().max(1.0) as usize;
+-            columns = fit.max(options.min_columns).min(dims.len().max(1)).max(1);
++            let most = if options.max_columns == 0 { usize::MAX } else { options.max_columns };
++            columns = fit.max(options.min_columns).min(most).min(dims.len().max(1)).max(1);
+             let row_w = columns as f64 * slot + (columns as f64 - 1.0) * gap;
+             content_w = (row_w + 2.0 * gap).max(vw);
+             for row in shown.chunks(columns).zip(dims.chunks(columns)) {
+diff --git a/crates/pages/src/layout_tests.rs b/crates/pages/src/layout_tests.rs
+index 71055b46c7..507d7a76cf 100644
+--- a/crates/pages/src/layout_tests.rs
++++ b/crates/pages/src/layout_tests.rs
+@@ -77,3 +77,15 @@ fn a_page_fit_two_up_row_fits_the_spread_with_and_without_a_cover() {
+ }
+ 
+ // Every zoom the view offers lays out as shown: 6400 % is not cut to a smaller scale.
++
++/// Columns kept to one page across: however wide the view, each page has a row of its own, standing in the middle
++/// together with the markup column beside it. Without the limit a second page took the room.
++#[trial]
++fn a_page_to_a_row_stands_in_the_middle_with_its_markup() {
++    let (sizes, view) = ([Size::new(600.0, 800.0); 3], Size::new(3000.0, 900.0));
++    let laid = |max_columns| place_pages(&sizes, 1.0, view, &LayoutOptions { markup: 200.0, max_columns, ..LayoutOptions::WORD }, &SPACING);
++    assert!(laid(0).columns > 1);
++    let one = laid(1);
++    assert_eq!(one.columns, 1);
++    assert!(one.rects.iter().all(|r| r.x0 == (3000.0 - 800.0) / 2.0), "{:?}", one.rects);
++}

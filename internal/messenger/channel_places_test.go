@@ -3,10 +3,10 @@ package messenger
 import "testing"
 
 // TestChannelTakesItsWorkspacesPeopleAlone lets into a channel of one of an
-// organization's workspaces only the people of that workspace, as Slack's
-// Grid: whoever is in another alone isn't added — by an invitation to it, an
-// administrator, or by joining —, said as Slack's conversations.invite says
-// it; once they are in its workspace they are.
+// organization's workspaces only the people of that workspace: whoever is in
+// another alone isn't added — by an invitation to it, an administrator, or by
+// joining —, said as the Web API's conversations.invite says it; once they are
+// in its workspace they are.
 func TestChannelTakesItsWorkspacesPeopleAlone(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"

@@ -1,13 +1,13 @@
 {
   "toggle": {
-    "count_one": "{{count}} backlink",
-    "count_other": "{{count}} backlink",
-    "partial_one": "{{count}}+ backlink",
-    "partial_other": "{{count}}+ backlink"
+    "count_one": "hanyar haɗi ta baya {{count}}",
+    "count_other": "hanyoyin haɗi na baya {{count}}",
+    "partial_one": "hanyoyin haɗi na baya {{count}}+",
+    "partial_other": "hanyoyin haɗi na baya {{count}}+"
   },
   "private": "Na sirri",
   "more": {
-    "loading": "Ana lodawa hanyoyin haɗi na baya…"
+    "loading": "Ana loda hanyoyin haɗi na baya…"
   },
   "fallback": {
     "linkedPageBlock": "Tubalin shafin haɗi",

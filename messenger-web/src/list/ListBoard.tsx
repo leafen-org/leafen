@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import * as I from "../icons";
-import { CellView, ChoiceChip, useList } from "./Cell";
+import { CellView, useList } from "./Cell";
+import { GroupMark } from "./GroupMark";
 import { many, primaryOf, words, type Column, type Group, type Item } from "./model";
 
 export function ListBoard(props: {
@@ -27,6 +28,7 @@ export function ListBoard(props: {
     if (!dragging || dragging.from === to) return;
     const { item, from } = dragging;
     if (by.type === "checkbox" || by.type === "completed" || by.type === "todo_completed") return void list.save(item, by, { checkbox: to === "true" }, to === "true" ? true : undefined);
+    if (by.type === "rating") return void list.save(item, by, { rating: to ? [Number(to)] : [] }, to ? [Number(to)] : undefined);
     const held = many(by) ? words(item.cells[by.id]).filter((one) => one !== from && one !== to) : [];
     const next = to ? [...held, to] : held;
     void list.save(item, by, { [by.type.includes("select") ? "select" : "user"]: next }, next.length > 0 ? next : undefined);
@@ -44,7 +46,7 @@ export function ListBoard(props: {
           onDrop={(event) => (event.preventDefault(), drop(group.key))}
         >
           <header>
-            {group.color ? <ChoiceChip choice={{ value: group.key, label: group.label, color: group.color }} /> : <strong>{group.label}</strong>}
+            <GroupMark group={group} />
             <small>{group.items.length}</small>
           </header>
           <div className="m-board-cards">

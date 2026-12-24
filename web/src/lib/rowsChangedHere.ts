@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { ContentGraph, GraphRow } from "@/contentGraph";
+import { noteRowDrawnHere, noteRowGoneHere } from "@/lib/rowsGoneHere";
 import { sameCell } from "@/lib/valueSteps";
 
 /*
@@ -33,6 +34,8 @@ function note(rowId: string, values: GraphRow["values"] | null | undefined) {
   }
   changed.delete(rowId);
   changed.set(rowId, { at, values });
+  if (values === null) noteRowGoneHere(rowId);
+  else noteRowDrawnHere(rowId);
 }
 
 /** Notes the rows a change made here left otherwise than they were: those it changed or made, and those it took away. */

@@ -4,6 +4,7 @@ import {
 } from "@/deadlineWire.generated";
 import { loadSession } from "@/lib/authSessionStore";
 import { asciiDigitsText } from "@/lib/typedDigits";
+import { typedValues } from "../../../shared-web/src/typedValues";
 
 // A deadline someone must not miss (the server's deadline_values.go): a
 // database date's "deadline", the days before it its notices go, as
@@ -17,7 +18,7 @@ const MAX_DEADLINE_DAYS = 365;
 export function canonicalDeadlineDays(text: string): string | null {
   const days = new Set<number>();
   // Its digits in any script or full-width, as a number cell reads them (asciiDigitsText).
-  for (const part of asciiDigitsText(text).split(/[,\s]+/u).filter(Boolean)) {
+  for (const part of typedValues(asciiDigitsText(text), "spaces")) {
     if (!/^\d+$/u.test(part)) return null;
     const day = Number(part);
     if (day > MAX_DEADLINE_DAYS) return null;

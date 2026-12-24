@@ -3,9 +3,12 @@ import type { AdministratorAuditEvent } from "../../administratorWire.generated"
 import { personDistinction } from "@/lib/peopleDirectory";
 import { authAuditMethodText, authAuditOutcomeText, authAuditPhaseText, authAuditReasonText, authAuditSignInText } from "@/lib/authAuditText";
 import { shownAddress } from "@/lib/shownAddress";
+import { fromTo } from "../../../../shared-web/src/fromTo";
+import { serviceDataName } from "./serviceDataName";
+import { appAuditDetails, appAuditLabelKey, appNamed, isAppAudit, type AuditAppDetail } from "./administratorAuditApps";
 
-/** A catalog key and its value for one line of an audit event's details. */
-export type AdministratorAuditDetail = readonly [key: string, value: string];
+/** A catalog key and its value for one line of an audit event's details: words, or names someone else chose. */
+export type AdministratorAuditDetail = AuditAppDetail;
 
 const accountActions: Record<string, string> = {
   setup: "auditInstanceMasterBootstrap",
@@ -53,9 +56,15 @@ const settingsFields: Record<string, string> = {
   // A standby that took over, and an agent a server administrator connected (server_audit_administrator_changes.go).
   standby_takeover: "auditStandbyTakeover",
   administrator_agent_connection: "auditAdministratorAgentConnection",
+  // What someone in no workspace answered an agent, and the agent they connected, as an organization's log words them.
+  agent_request_allowed: "auditEvents.agent.connection.request_allowed",
+  agent_request_declined: "auditEvents.agent.connection.request_declined",
+  agent_connection: "auditEvents.connection.create",
   // A restore and its undoing, kept in the data they brought back; one of a service's data alone names the service (server_audit_restore.go).
   restore: "auditChangeRestore",
   restore_undo: "auditRestoreUndo",
+  // A reset, in the data it left, with the backup made before it.
+  server_reset: "auditServerReset",
   // The commercial license file put in, replaced or taken out (numbers), and its number found revoked or not (commercial_license_store.go).
   commercial_license: "auditCommercialLicenseUpdate",
   commercial_license_revoked: "auditCommercialLicenseRevokedUpdate",
@@ -105,7 +114,12 @@ const administratorChanges: ReadonlyArray<readonly [route: RegExp, key: string]>
   [/^POST \/admin\/backups\/standby\/takeover$/u, "auditChangeStandbyTakeoverByHand"],
   [/^POST \/admin\/backups(\/schedule\/run)?$/u, "auditChangeBackupRun"],
   [/^\S+ \/admin\/backups\/protection\b/u, "auditChangeBackupProtection"],
-  [/^\S+ \/admin\/backups\/(replica|schedule)\/restore\b/u, "auditChangeRestore"],
+  // Asked for, called off before the server started again, or started again for: the restore's own line, in the data it
+  // brought back, is what says one was made.
+  [/^DELETE \/admin\/backups\/schedule\/restore$/u, "auditRestoreCalledOff"],
+  [/^POST \/admin\/backups\/schedule\/restore\/undo$/u, "auditRestoreUndoAsked"],
+  [/^POST \/admin\/backups\/schedule\/restore\/restart$/u, "auditRestoreRestart"],
+  [/^POST \/admin\/(backups\/(replica|schedule)|server-reset\/backup)\/restore\b/u, "auditRestoreAsked"],
   [/^POST \/admin\/backups\/[^/]+\/(cancel|retry)$/u, "auditChangeBackupJob"],
   [/^POST \/admin\/settings\/smtp-test$/u, "auditChangeSMTPTest"],
   [/^\S+ \/admin\/server-move\b/u, "auditChangeServerMove"],
@@ -158,6 +172,8 @@ const ssoChanges: Record<string, string> = {
   "scim.token.created": "auditScimSettings",
   "scim.token.revoked": "auditScimSettings",
   "claim.configuration.updated": "auditGroupsClaimSettings",
+  // A login that confirmed it's the person, answered by the company without asking them again (internal/app/person_check_sso.go).
+  "login.not_asked_again": "auditCompanyLoginNotAskedAgain",
 };
 
 /** Whom or which group such a line is of, and how many came on the group and went: "company_group:<id> <name> (+3 -1)". */
@@ -171,12 +187,17 @@ function ssoChangeDetails(event: AdministratorAuditEvent, target: string, t: TFu
   ];
 }
 
+/** What a line of a service's workspace handed on starts with, the service after it (administrator_service_workspaces.go). */
+const SERVICE_OWNER = "service_owner.";
+
 /** The catalog key that names what an audit event records. */
 export function administratorAuditLabelKey(event: AdministratorAuditEvent): string {
   if (event.kind === "sign_in") return "auditLoginAttempt";
+  if (isAppAudit(event)) return appAuditLabelKey(event);
   if (event.kind === "settings" && event.action === "administrator_change") return administratorChangeKey(event.toValue) ?? "auditAdministratorChange";
   // What was done in an SSO connection or to its people, by its directory, its logins or its administrators (sso_connections.go).
   if (event.kind === "settings" && event.action.startsWith("sso.")) return ssoChanges[event.action.slice("sso.".length)] ?? "auditChangeSSO";
+  if (event.kind === "settings" && event.action.startsWith(SERVICE_OWNER)) return "auditServiceOwner";
   if (event.kind === "settings") return settingsFields[event.action] ?? "auditSettingsUpdate";
   if (event.action === "state") {
     return event.toValue === "disabled" ? "auditInstanceUserDisable" : "auditInstanceUserRestore";
@@ -212,23 +233,40 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
   // A connection's directory did it, not a person.
   if (event.actorId === "scim") details.push(["auditDetailActor", t("ssoDirectory.byScim")]);
   else if (actor) details.push(["auditDetailActor", actor]);
+  else if (event.commandLine) details.push(["auditDetailActor", t("auditByCommandLine")]);
+  if (event.through) details.push(["auditDetailAgent", { names: [event.through] }]);
+  if (isAppAudit(event)) {
+    // An app the server updated or stopped with no one asking.
+    if (!event.actorId) details.push(["auditDetailActor", t("auditByServer")]);
+    return [...details, ...appAuditDetails(event, t)];
+  }
   if (event.kind === "settings" && event.action === "administrator_change") return details;
   if (event.kind === "settings" && event.action.startsWith("workspace_") && settingsFields[event.action]) {
     if (event.fromValue) details.push(["auditDetailWorkspace", event.fromValue]);
     if (event.toValue) details.push(["auditDetailTarget", event.toValue]);
     return details;
   }
+  // The server's owner made someone the primary owner of a service's workspace, themselves too.
+  if (event.kind === "settings" && event.action.startsWith(SERVICE_OWNER)) {
+    details.push(["auditDetailService", serviceDataName(event.action.slice(SERVICE_OWNER.length), t)], ["auditDetailWorkspace", event.fromValue]);
+    if (target) details.push(["auditDetailTarget", target]);
+    return details;
+  }
   if (event.kind === "settings" && event.action.startsWith("sso.")) {
     details.push(...ssoChangeDetails(event, target, t));
     return details;
   }
-  if (event.kind === "settings" && event.action === "administrator_agent_connection") {
-    if (event.toValue) details.push(["auditDetailTarget", event.toValue]);
+  if (event.kind === "settings" && /^(administrator_agent_connection|agent_connection|agent_request_(allowed|declined))$/u.test(event.action)) {
+    if (event.toValue) details.push(["auditDetailTarget", { names: [event.toValue] }]);
+    // Where the agent asked from, on the answer to it.
+    if (event.fromValue) details.push(["auditDetailPrincipal", shownAddress(t, event.fromValue, event.addressHidden)]);
     return details;
   }
-  if (event.kind === "settings" && (event.action === "restore" || event.action === "restore_undo")) {
-    if (event.fromValue) details.push(["auditDetailService", event.fromValue]);
-    if (event.toValue) details.push(["auditDetailBackup", event.toValue]);
+  if (event.kind === "settings" && ["restore", "restore_undo", "server_reset"].includes(event.action)) {
+    if (event.app) details.push(...appNamed(event.app));
+    else if (event.fromValue) details.push(["auditDetailService", serviceDataName(event.fromValue, t)]);
+    const backup = event.app ? event.app.to : event.toValue;
+    if (backup) details.push(["auditDetailBackup", backup]);
     return details;
   }
   if (event.kind === "settings") {
@@ -238,7 +276,7 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
       const from = settingsValue(event.action, event.fromValue, t), to = settingsValue(event.action, event.toValue, t);
       // A setting turned on or off says so as the organization's log does: "바뀜: 끔 → 켬".
       const words = from !== event.fromValue || to !== event.toValue;
-      details.push([words ? "auditDetailChange" : settingsValueKeys[event.action] ?? "auditDetailEnabled", `${from} → ${to}`]);
+      details.push([words ? "auditDetailChange" : settingsValueKeys[event.action] ?? "auditDetailEnabled", fromTo(from, to)]);
     }
     return details;
   }

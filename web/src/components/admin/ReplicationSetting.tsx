@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
-import { administratorErrorCodes, type AdministratorScheduledBackup as Schedule } from "../../administratorWire.generated";
+import { administratorErrorCodes, type AdministratorReplicaLeft, type AdministratorScheduledBackup as Schedule } from "../../administratorWire.generated";
 import { LeafenApiError } from "../../apiTransport";
 import { followAcrossTabs, tellTabs } from "../../lib/followAcrossTabs";
 import { activeDateLocale } from "../../lib/i18n";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import type { Session } from "../../types";
 import { announceScheduledBackupSaved } from "./BackupFailureNotice";
+import { replicaServiceNamer } from "./ReplicaLacks";
 import { replicationFailureText } from "./scheduledBackupFailure";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingSwitch } from "./AdministratorSettingRows";
@@ -119,11 +120,20 @@ export function ReplicationSetting({ session, schedule, onSchedule, onOpenRestor
 function ReplicationState({ schedule }: { schedule: Schedule }) {
   const { t } = useTranslation("serverConsole");
   const replication = schedule.replication;
+  const missing = replication.missingFiles ?? 0;
+  const lost = replication.lostFiles ?? 0;
   let text: string;
   if (replication.state === "failing") {
     text = replicationFailureText(replication.errorCode, schedule.target, t);
   } else if (replication.state === "starting" || replication.state === "off") {
-    text = t("replication.starting");
+    text = t(replication.left ? "replication.first" : "replication.starting");
+  } else if (missing > 0) {
+    text = t("replication.sendingMissing", { count: missing });
+  } else if (replication.checking) {
+    // Until all of it was looked for, what is there isn't said to be up to date.
+    text = t("replication.checking", { percent: replication.checkedPercent ?? 0 });
+  } else if (lost > 0) {
+    text = t("replication.lost", { count: lost });
   } else if (replication.behindSeconds > 0) {
     text = t("replication.behindSeconds", { count: replication.behindSeconds });
   } else if (replication.lastSyncAt) {
@@ -138,6 +148,26 @@ function ReplicationState({ schedule }: { schedule: Schedule }) {
         <span>{t("replication.state")}</span>
         <strong role={replication.state === "failing" ? "alert" : undefined}>{text}</strong>
       </div>
+      {replication.state === "starting" && replication.left ? <ReplicationLeft left={replication.left} /> : null}
+      {lost > 0 ? <p className={styles.settingNote} role="status" data-replication-lost={lost}>{t("replication.lostHelp", { count: lost })}</p> : null}
+    </div>
+  );
+}
+
+// What a replica that starts hasn't got yet: lost before it has, the server
+// isn't restored whole from it.
+function ReplicationLeft({ left }: { left: AdministratorReplicaLeft }) {
+  const { t } = useTranslation("serverConsole");
+  const service = replicaServiceNamer(t);
+  return (
+    <div data-replication-left>
+      {left.databases.map((database) => (
+        <p key={database.service} className={styles.settingNote}>
+          {t(database.percent > 0 ? "replication.leftDatabase" : "replication.leftDatabaseReady", { service: service(database.service), size: formatFileSize(database.bytes), percent: database.percent })}
+        </p>
+      ))}
+      {left.files > 0 ? <p className={styles.settingNote}>{t("replication.leftFiles", { count: left.files, size: formatFileSize(left.bytes) })}</p> : null}
+      <p className={styles.settingNote}>{t("replication.leftHelp")}</p>
     </div>
   );
 }

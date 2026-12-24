@@ -114,6 +114,18 @@ export function chartGroupChangePatch(property: DbProperty, properties: readonly
 }
 
 /**
+ * What picking a chart's X axis does to its Y axis: the title draws each row,
+ * as tall as its value of the first property holding numbers in the order its
+ * settings list them (`numbers`, by name), whatever the Y axis showed; any
+ * other property after a chart drawing each row counts the rows again; else
+ * the Y axis stays as it was.
+ */
+export function chartRowsPatch(property: DbProperty, numbers: readonly string[], aggregate: string): Record<string, unknown> {
+  if (property.type === "title") return numbers[0] ? { chartAggregate: "value", chartAggregateBy: numbers[0] } : {};
+  return aggregate === "value" ? { chartAggregate: undefined, chartAggregateBy: undefined } : {};
+}
+
+/**
  * How numbers picked on the screen split, a number's or a formula's of
  * numbers, as the views API reads them: each value, with no ranges
  * (notion_view_number_grouping.go). None for any other.

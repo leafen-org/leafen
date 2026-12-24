@@ -8,7 +8,7 @@
   "taskSources": "Task sources",
   "newPersonalTaskDatabase": "New private task database",
   "missingTasks": "Don’t see your tasks?",
-  "missingTasksHelp": "Only task databases can be sources. In a database’s View settings, choose Data source settings › Turn into › “Turn into task database”, and make yourself the task’s assignee.",
+  "missingTasksHelp": "Only task databases can be sources. In a database’s View settings, choose Structure and source › Turn into › “Turn into a task database”, and make yourself the task’s assignee.",
   "dueDate": "Due date",
   "status": "Status",
   "group": {

@@ -33,7 +33,7 @@ func reconcileProductFileReferenceLifecycle(app core.App, workspaceID string, fi
 	}
 	sort.Strings(ordered)
 	now := time.Now().UTC().UnixMilli()
-	due := now + int64(fileReferenceDeleteGraceSeconds)*int64(time.Second/time.Millisecond)
+	due := productFileReleaseDueAt()
 	scheduled := false
 	for _, fileID := range ordered {
 		var current storedProductFileReferenceCleanup
@@ -42,7 +42,7 @@ func reconcileProductFileReferenceLifecycle(app core.App, workspaceID string, fi
 		if currentErr != nil && !errors.Is(currentErr, sql.ErrNoRows) {
 			return currentErr
 		}
-		referenced, err := findActiveProductFileReference(app, fileID)
+		referenced, err := findHeldProductFile(app, fileID, true)
 		if err != nil {
 			return err
 		}
@@ -84,6 +84,11 @@ func reconcileProductFileReferenceLifecycle(app core.App, workspaceID string, fi
 		notifyProductFileReferenceCleanupAfterCommit(app)
 	}
 	return nil
+}
+
+// productFileReleaseDueAt is when a file let go of now may go at the soonest.
+func productFileReleaseDueAt() int64 {
+	return time.Now().UTC().UnixMilli() + int64(fileReferenceDeleteGraceSeconds)*int64(time.Second/time.Millisecond)
 }
 
 func cancelProductFileReferenceCleanup(ctx context.Context, app core.App, fileID string) error {

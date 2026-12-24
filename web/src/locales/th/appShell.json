@@ -1,14 +1,14 @@
 {
-  "couldntCopyLink": "คัดลอกลิงค์ไม่ได้",
+  "couldntCopyLink": "คัดลอกลิงก์ไม่ได้",
   "skipToMain": "ข้ามไปยังเนื้อหาหลัก",
   "navigationComplete": "ไปยัง {{destination}} แล้ว",
   "route": {
     "trash": "ถังขยะ",
     "settings": "การตั้งค่า",
-    "apps": "ปลั๊กอินหน้า",
+    "apps": "ปลั๊กอินของหน้า",
     "people": "ผู้คน",
-    "noAccess": "หน้าที่คุณไม่มีสิทธิเข้าถึง",
-    "notFound": "ไม่พบหน้าที่ต้องการ"
+    "noAccess": "หน้าที่คุณไม่มีสิทธิ์เข้าถึง",
+    "notFound": "หน้าที่หาไม่พบ"
   },
   "developerBar": {
     "label": "แถบนักพัฒนา",

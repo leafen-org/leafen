@@ -18,7 +18,7 @@ function useWorkspacePeopleCsvDownload(session: Session, workspace: Workspace) {
     try {
       const response = await api.downloadWorkspacePeopleCsv(session, workspace.id);
       const saved = await triggerBrowserFileDownload(await response.blob(),
-        t("peopleCsvFilename", { name: workspace.name || t("untitledWorkspace") }), { revokeAfterMs: 60_000 });
+        t("peopleCsvFilename", { name: workspace.name || t("untitledWorkspace"), copied: true }), { revokeAfterMs: 60_000 });
       if (saved === "failed") toast?.notify(t("peopleCsvFailed"), "error");
     } catch {
       toast?.notify(t("peopleCsvFailed"), "error");

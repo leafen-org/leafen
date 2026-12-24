@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { databaseSourcesRefusalReason } from "./databaseSourcesRefusal";
 import { forgetFullPageDatabaseOf } from "./inlineDatabaseAddress";
 import { replaceRoute } from "./router";
 import { pagesPagePath } from "./pagesAddressSpace.mjs";
@@ -17,6 +18,19 @@ const followed = new Map<string, number>();
 // the database they were to be till they are read again, that database's
 // view named no address of theirs (databaseStartRefused).
 const refused = new Set<string>();
+
+// What the server said as it refused a page's last start.
+const said = new Map<string, unknown>();
+
+/** Notes what the server said as it refused the page's database start. */
+export function noteDatabaseStartRefused(pageId: string, error: unknown) {
+  said.set(pageId, error);
+}
+
+/** Why the page's database start was refused, as its person is told: a database a template was to replace that holds something now, or that it wasn't made. */
+export function databaseStartRefusalText(pageId: string): string {
+  return databaseSourcesRefusalReason(said.get(pageId)) ?? i18next.t("syncStatusBadge:status.databaseStartFailed");
+}
 
 /**
  * Whether the page's database start was refused here, the page a page
@@ -59,6 +73,7 @@ function pageStaysPage(pageId: string) {
 export function databaseStartFollowed(pageId: string, made: Promise<boolean>, replaces = false): Promise<boolean> {
   followed.set(pageId, (followed.get(pageId) ?? 0) + 1);
   refused.delete(pageId);
+  said.delete(pageId);
   return made.then((done) => {
     if (!done && !replaces) pageStaysPage(pageId);
     return done;
@@ -77,10 +92,11 @@ export function databaseStartFollowed(pageId: string, made: Promise<boolean>, re
  * (2026-11-18) — and what to say where no sender is left to. The page stays
  * the page it was either way.
  */
-export function keptDatabaseStartRefusal(pageId: string, written: unknown): string | null {
+export function keptDatabaseStartRefusal(pageId: string, written: unknown, error: unknown): string | null {
   const value = written && typeof written === "object" ? written as Record<string, unknown> : {};
   const start = value.start && typeof value.start === "object" ? value.start as Record<string, unknown> : null;
   if (!start && value.pageKind !== "database") return null;
   if (!start?.replace) pageStaysPage(pageId);
-  return followed.has(pageId) ? "" : i18next.t("syncStatusBadge:status.databaseStartFailed");
+  noteDatabaseStartRefused(pageId, error);
+  return followed.has(pageId) ? "" : databaseStartRefusalText(pageId);
 }

@@ -55,7 +55,9 @@ func decideMCPDeviceConnection(app core.App, request mcpDeviceConnection, yes bo
 	status, scope, workspaces := "declined", "", []byte("[]")
 	if yes {
 		status, scope = "approved", personConnectionScopeName
-		workspaces, _ = json.Marshal(plan.WorkspaceIDs)
+		// An empty list for someone in no workspace, whose agent uses the messenger, the drive and the apps: none at
+		// all is written as null, which the column refuses.
+		workspaces, _ = json.Marshal(append([]string{}, plan.WorkspaceIDs...))
 	}
 	result, err := app.DB().NewQuery(`UPDATE {{leafen_mcp_device_connections}} SET [[status]] = {:status}, [[owner_id]] = {:owner},
 		[[workspace_ids]] = {:workspaces}, [[scope]] = {:scope}, [[decided_by_connection]] = {:by}, [[decided_in]] = {:in},
@@ -76,8 +78,8 @@ func decideMCPDeviceConnection(app core.App, request mcpDeviceConnection, yes bo
 }
 
 // recordMCPDeviceDecision writes the answer in the audit of the
-// organizations of the workspaces it names; the request's row is the record
-// on a server without one.
+// organizations of the workspaces it names, or, for someone in none, in the
+// server's.
 func recordMCPDeviceDecision(app core.App, request mcpDeviceConnection, yes bool, plan mcpDevicePlan, byConnection, in string) {
 	organizations := []string{}
 	for _, workspaceID := range plan.WorkspaceIDs {
@@ -88,9 +90,14 @@ func recordMCPDeviceDecision(app core.App, request mcpDeviceConnection, yes bool
 			organizations = append(organizations, organization)
 		}
 	}
-	action := "agent.connection.request_declined"
+	action, inServer := "agent.connection.request_declined", serverAuditAgentDeclined
 	if yes {
-		action = "agent.connection.request_allowed"
+		action, inServer = "agent.connection.request_allowed", serverAuditAgentAllowed
+	}
+	if len(organizations) == 0 {
+		if err := insertServerAuditLine(app, plan.OwnerID, inServer, request.RequestIP, appOneLine(request.ClientName, 80)); err != nil {
+			app.Logger().Warn("leafen agent connection request audit failed", "request", request.ID, "error", err)
+		}
 	}
 	for _, organizationID := range organizations {
 		if err := insertOrganizationAuditEvent(app, organizationAuditEvent{

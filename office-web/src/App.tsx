@@ -10,11 +10,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { followSessionRenewals, followStoredSession, loadSession } from "@leafen/shared-web/authSessionStore";
-import { leaveForSignIn, signInAddress } from "@leafen/shared-web/commonSignIn";
-import { nameInstalledApp } from "@leafen/shared-web/installedApp";
-import { documentDirectionForLanguage } from "@leafen/shared-web/languages";
+import { leaveForSignIn } from "@leafen/shared-web/commonSignIn";
+import { turnPage } from "@leafen/shared-web/readingSides";
 import { useAccountLanguage } from "./accountLanguage";
-import { signInAnewOnceEnded } from "@leafen/shared-web/signedInRequests";
+import { signInAnewOnceEnded, signInTaken } from "@leafen/shared-web/signedInRequests";
 import { useAppearance } from "./appearance";
 import { AudiencePage } from "./AudiencePage";
 import { Editor } from "./Editor";
@@ -27,17 +26,27 @@ import { PublishedPage } from "./PublishedPage";
 import { PrintPage } from "./PrintPage";
 import { SendPage } from "./SendPage";
 import { EarlierUnsent } from "./EarlierUnsent";
+import { KeepsAsked } from "./keepingAsked";
 import { ServerBand } from "./ServerBand";
 import { SignedOut } from "./SignedOut";
+import { fileOpenToAnyone, NoOneSignedIn, sessionOpenToAnyone } from "./openToAnyone";
 import { homeKinds, type HomeKind } from "./kinds";
 import { t, useLanguage } from "./i18n";
 import { useUnsaved } from "./unsaved";
 
 /**
  * Once the sign-in ended it signs in anew; a file being edited stays open, and a file published to the web is read as
- * anyone reads it (PublishedPage.tsx). Started with the sign-in the page starts with (main.tsx).
+ * anyone reads it (PublishedPage.tsx). A file, or a presentation's questions, opened with a sign-in that had ended is
+ * read with none where it is open to anyone. Started with the sign-in the page starts with (main.tsx).
  */
-export const signInAnew = () => publishedAt(window.location.pathname) === null && signInAnewOnceEnded({ onlyOpening: fileOf(window.location.pathname) !== null });
+export const signInAnew = () => publishedAt(window.location.pathname) === null
+  && signInAnewOnceEnded({ onlyOpening: fileOf(window.location.pathname) !== null, openToAnyone });
+
+async function openToAnyone(): Promise<boolean> {
+  if (signInTaken()) return false;
+  const file = fileOf(window.location.pathname), code = askedAt(window.location.pathname);
+  return file ? fileOpenToAnyone(file.id) : code !== null && sessionOpenToAnyone(code);
+}
 
 function useSession(): Session | null {
   const [session, setSession] = useState<Session | null>(() => loadSession());
@@ -103,30 +112,23 @@ export function App() {
   const language = useAccountLanguage(session?.user.id ?? "");
   const spoken = useLanguage(language);
   useAppearance(session?.user.id ?? "", homeOf(window.location.pathname) !== null);
-  useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = documentDirectionForLanguage(language);
-    nameInstalledApp(language);
-  }, [language]);
-  const file = fileOf(window.location.pathname);
-  // A home opened signed out goes straight to signing in and comes back to it, as the original's; a file's page says so.
+  useEffect(() => turnPage(language), [language]);
+  // The file an editor opens, as the page's address names it once for the person: one that goes on with another — a copy, or
+  // what a file made on this device became — changes the address, and has that file open already.
+  const opened = useRef<{ by: string; file: ReturnType<typeof fileOf> } | null>(null);
+  if (opened.current?.by !== (session?.user.id ?? "")) opened.current = { by: session?.user.id ?? "", file: fileOf(window.location.pathname) };
+  const { file } = opened.current!;
+  // A home opened signed out goes straight to signing in and comes back to it; a file's page says so.
   const leaving = !session && homeOf(window.location.pathname) !== null;
   useEffect(() => void (leaving && leaveForSignIn()), [leaving]);
   if (!spoken) return null;
   const asked = askedAt(window.location.pathname);
-  if (asked) return <AudiencePage code={asked} signedIn={Boolean(session)} />;
+  if (asked) return <AudiencePage key={session?.user.id ?? ""} code={asked} signedIn={Boolean(session)} />;
   const published = publishedAt(window.location.pathname);
   if (published) return <PublishedPage token={published} embedded={new URLSearchParams(window.location.search).get("embedded") === "true"} language={language} />;
   if (!session) {
     if (leaving) return null;
-    return (
-      <main className="office-message">
-        <p>{t("app.signInNeeded")}</p>
-        <a className="pill primary" href={signInAddress(window.location.pathname + window.location.search)}>
-          {t("app.signIn")}
-        </a>
-      </main>
-    );
+    return <NoOneSignedIn file={fileOf(window.location.pathname)?.id ?? null} />;
   }
   // Someone else signing in in another tab starts the screen anew as them:
   // an editor lets the file go as the one who held it and opens it again.
@@ -145,6 +147,7 @@ export function App() {
     <>
       <ServerBand />
       <EarlierUnsent key={session.user.id} user={session.user.id} />
+      <KeepsAsked user={session.user.id} />
       {signedIn && signedIn.user.id !== session.user.id && <SignedOut email={session.user.email} now={signedIn.user.email} />}
       {home ? (
         <Home key={session.user.id} kind={home} session={session} language={language} />

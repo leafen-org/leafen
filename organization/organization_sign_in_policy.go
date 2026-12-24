@@ -75,8 +75,7 @@ func loadOrganizationSignInPolicy(app core.App, organizationID string) (organiza
 		(SELECT COUNT(*) FROM {{leafen_organization_memberships}} [[membership]]
 			WHERE [[membership]].[[organization]] = {:organizationId} AND [[membership]].[[status]] = 'active'
 				AND [[membership]].[[role]] NOT IN ('owner', 'guest')
-				AND (EXISTS (SELECT 1 FROM {{leafen_account_unknown_passwords}} [[unknown]]
-						WHERE [[unknown]].[[owner_id]] = [[membership]].[[user]])
+				AND (`+leafen.AccountOwesPasswordSQL("[[membership]].[[user]]")+`
 					OR NOT EXISTS (SELECT 1 FROM {{leafen_auth_mfa_factors}} [[factor]]
 						WHERE [[factor]].[[owner_id]] = [[membership]].[[user]] AND [[factor]].[[type]] = 'totp'
 							AND [[factor]].[[verified_at]] > 0)))`).

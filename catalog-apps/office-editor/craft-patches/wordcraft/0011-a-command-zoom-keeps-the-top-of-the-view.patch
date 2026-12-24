@@ -1,0 +1,120 @@
+diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
+index 35d3e1b..3f37aac 100644
+--- a/crates/ui-egui/src/canvas.rs
++++ b/crates/ui-egui/src/canvas.rs
+@@ -726,6 +726,20 @@ fn sync_view_state(app: &WordApp, state: &mut PageViewState) {
+     state.hide_white_space = v.hide_white_space && v.mode == wordcraft_layout::ViewMode::Print && !editing_part;
+ }
+ 
++/// Where a zoom that a command set (the zoom list, the status bar's slider) takes the view, from what it showed: the
++/// line at its top stays there, and what was across its middle stays across it. The view's own rule for a new scale,
++/// the middle of the view, scrolled a document shown from its top down as it was zoomed in. A wheel or pinch zoom is
++/// the view's own, about the pointer.
++fn top_kept(shown: &ShownPages) -> Option<GoTo> {
++    let top = pos2(shown.view.center().x, shown.view.min.y);
++    // Of pages side by side the first: the others may go to rows below it at the new size.
++    let page = shown.pages.iter().find(|p| p.rect.max.y > top.y)?;
++    let (at, width) = (page.to_page(top), f64::from(page.rect.width()) / page.scale);
++    let at = Point::new(at.x.clamp(0.0, width), at.y);
++    // With the room above a page at the top, that room, which no zoom changes, stays there.
++    Some(if at.y <= 0.0 { GoTo::Top { page: page.page, fraction: 0.0 } } else { GoTo::Point { page: page.page, at, view: (0.5, 0.0) } })
++}
++
+ /// Every page of the pass's layout on screen: the layout's content rects moved by where a placed page shows.
+ fn laid_rects(out: &craft::pages::ui::PageViewOutput) -> Vec<Rect> {
+     let Some(shift) = out.pages.iter().find_map(|placed| {
+@@ -842,7 +856,11 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
+     // pages took it.
+     let laid_before = app.session.layout();
+     let mut state = std::mem::take(&mut app.canvas.view);
++    let zoom_shown = state.zoom;
+     sync_view_state(app, &mut state);
++    if state.zoom != zoom_shown && state.go_to.is_none() {
++        state.go_to = top_kept(&app.canvas.shown);
++    }
+     let before = (state.zoom, state.fit);
+     if app.canvas.nav_to_caret {
+         app.canvas.nav_to_caret = false;
+diff --git a/crates/ui-egui/src/canvas/tests.rs b/crates/ui-egui/src/canvas/tests.rs
+index 31ee3f0..3b5d231 100644
+--- a/crates/ui-egui/src/canvas/tests.rs
++++ b/crates/ui-egui/src/canvas/tests.rs
+@@ -18,6 +18,7 @@ fn rest_for_tip(h: &mut H) {
+ 
+ mod markup;
+ mod overlays;
++mod zoom;
+ 
+ /// A double-click in the body while editing a header closes the header and ends the gesture.
+ #[test]
+diff --git a/crates/ui-egui/src/canvas/tests/zoom.rs b/crates/ui-egui/src/canvas/tests/zoom.rs
+new file mode 100644
+index 0000000..bdf1074
+--- /dev/null
++++ b/crates/ui-egui/src/canvas/tests/zoom.rs
+@@ -0,0 +1,65 @@
++//! Tests of how the pages stand in the view as a command zooms or lays them out, driven through the app frame.
++
++use super::*;
++use crate::table_resize::tests::{H, steps};
++
++/// The app's window on ten pages of short lines, zoomed to `percent`, without rulers.
++fn long_document(percent: u32) -> H {
++    let text = vec!["A line of text."; 400].join("\n");
++    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(&text)), Default::default());
++    a.run("view.ruler", json!({"value": false})).unwrap();
++    a.run("caret.docStart", json!({})).unwrap();
++    a.run("view.zoom", json!({"value": percent})).unwrap();
++    let mut h = crate::test_harness::builder().with_size(vec2(1440.0, 900.0)).with_step_dt(0.25).build_ui_state(
++        |ui, app: &mut WordApp| {
++            let ctx = ui.ctx().clone();
++            app.logic(&ctx);
++            app.ui(ui);
++        },
++        a,
++    );
++    steps(&mut h, 6);
++    h
++}
++
++fn run(h: &mut H, command: &str, params: serde_json::Value) {
++    h.state_mut().run(command, params).unwrap();
++    steps(h, 6);
++}
++
++/// The page at the view's top edge and how far down it that edge is, page points.
++fn at_top(h: &H) -> (usize, f64) {
++    let shown = &h.state().canvas.shown;
++    let top = shown.view.min.y;
++    let page = shown.pages.iter().find(|p| p.rect.max.y > top).expect("a page is shown");
++    (page.page, page.to_page(pos2(page.rect.center().x, top)).y)
++}
++
++/// A document shown from its top is zoomed in and out at its top, and one scrolled on keeps the line at the view's top
++/// there: the zoom list scrolled it down, by a sixth of the view from 75 % to 100 %.
++#[test]
++fn a_command_zoom_keeps_what_is_at_the_top() {
++    let mut h = long_document(75);
++    for percent in [100, 150, 50] {
++        run(&mut h, "view.zoom", json!({"value": percent}));
++        assert_eq!(h.state().canvas.view.offset.1, 0.0, "the top of the document stays shown at {percent} %");
++    }
++    run(&mut h, "view.pageWidth", json!({}));
++    run(&mut h, "view.zoom", json!({"value": 100}));
++    h.event(egui::Event::PointerMoved(h.state().canvas.shown.view.center()));
++    h.event(egui::Event::MouseWheel {
++        unit: egui::MouseWheelUnit::Point,
++        delta: vec2(0.0, -1500.0),
++        phase: egui::TouchPhase::Move,
++        source: egui::MouseWheelSource::Unknown,
++        modifiers: Default::default(),
++    });
++    steps(&mut h, 6);
++    let before = at_top(&h);
++    assert_eq!(before.0, 1, "scrolled into the second page: {before:?}");
++    for percent in [150, 75, 100] {
++        run(&mut h, "view.zoom", json!({"value": percent}));
++        let after = at_top(&h);
++        assert!(after.0 == before.0 && (after.1 - before.1).abs() < 1.0, "{percent} %: {before:?} then {after:?}");
++    }
++}

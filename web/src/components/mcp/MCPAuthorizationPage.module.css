@@ -221,7 +221,7 @@
 .allow {
   border: 0;
   border-radius: var(--radius);
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 600;
 }

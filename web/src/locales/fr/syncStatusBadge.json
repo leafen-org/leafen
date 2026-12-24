@@ -2,7 +2,7 @@
   "status": {
     "loadingScreen": "Chargement de l’écran…",
     "openingFromCache": "Ouverture depuis le cache local…",
-    "synced": "Synchronisée",
+    "synced": "À jour",
     "usingOfflineCache": "Utilisation du cache hors ligne",
     "retryAfterReconnect": "Nouvelle tentative après reconnexion",
     "offlineChangesSaved": "Modifications hors ligne enregistrées",
@@ -17,14 +17,14 @@
     "linkedDatabaseAdded": "Base de données liée ajoutée",
     "databaseStartFailed": "Impossible de convertir la page en base de données",
     "pageContent": "Contenu de la page",
-    "pageContentPlaceholder": "Écrivez quelque chose…"
+    "pageContentPlaceholder": "Saisissez quelque chose"
   },
   "collaboration": {
     "connecting": "Connexion à la collaboration en direct…",
     "connected": "Collaboration en direct connectée",
-    "disconnected": "Travail en équipe déconnecté — les modifications locales sont conservées sur cet appareil",
-    "storageError": "L’enregistrement du travail en équipe est suspendu à cause d’un problème de stockage du serveur — les modifications sont conservées dans la copie de récupération de cet appareil et une nouvelle tentative sera faite automatiquement.",
-    "storageRecovered": "Le stockage du serveur est rétabli et les modifications du travail en équipe en attente ont été enregistrées automatiquement.",
+    "disconnected": "Collaboration déconnectée — les modifications locales sont conservées sur cet appareil",
+    "storageError": "L’enregistrement de la collaboration est suspendu à cause d’un problème de stockage du serveur — les modifications sont conservées dans la copie de récupération de cet appareil et une nouvelle tentative sera faite automatiquement.",
+    "storageRecovered": "Le stockage du serveur est rétabli et les modifications collaboratives en attente ont été enregistrées automatiquement.",
     "recoveryFailed": "Impossible d’enregistrer la copie de récupération sur cet appareil — vos modifications n’y ont pas été enregistrées. Aucune nouvelle tentative automatique n’aura lieu, copiez donc votre contenu pour le conserver."
   },
   "restored": {
@@ -32,9 +32,9 @@
     "cause": {
       "restore": "Le serveur a été restauré à partir d’une sauvegarde le {{when}}.",
       "undo": "Une restauration du serveur a été annulée le {{when}}.",
-      "takeover": "Un serveur de secours ou une réplique a repris les données du serveur le {{when}}.",
+      "takeover": "Un serveur de secours ou une réplique a pris le relais du serveur, avec ses données, le {{when}}.",
       "move": "Les données d’un autre serveur ont été déplacées vers ce serveur le {{when}}.",
-      "reset": "Le ou la propriétaire du serveur a réinitialisé le serveur à un état vide {{when}}.",
+      "reset": "Le {{when}}, le propriétaire du serveur l’a réinitialisé pour en faire un serveur vide.",
       "unknown": "Les données du serveur ont changé le {{when}} : elles ont été restaurées à partir d’une sauvegarde ou remplacées par celles d’un autre serveur."
     },
     "causeUnread": "Le serveur a été restauré à partir d’une sauvegarde ou remplacé par un autre.",
@@ -53,8 +53,8 @@
   },
   "disconnected": "Connexion perdue · Les modifications seront envoyées dès votre retour en ligne",
   "disconnectedReadOnly": "Connexion perdue · Reconnexion en cours",
-  "addressGone": "Cette adresse n’atteint plus Leafen · Les modifications sont conservées sur cet appareil et iront à la nouvelle adresse dès que vous la saisirez dans la bande en haut",
-  "addressGoneReadOnly": "Cette adresse n’atteint plus Leafen · Saisissez la nouvelle adresse dans la bande en haut pour continuer là-bas",
+  "addressGone": "Cette adresse ne mène plus à Leafen · Les modifications sont conservées sur cet appareil et iront à la nouvelle adresse dès que vous la saisirez dans le bandeau en haut",
+  "addressGoneReadOnly": "Cette adresse ne mène plus à Leafen · Saisissez la nouvelle adresse dans le bandeau en haut pour continuer à cette adresse",
   "disconnectedPending_one": "Connexion perdue · Les modifications sont conservées sur cet appareil et seront envoyées dès votre retour en ligne",
   "disconnectedPending_many": "Connexion perdue · Les modifications sont conservées sur cet appareil et seront envoyées dès votre retour en ligne",
   "disconnectedPending_other": "Connexion perdue · Les modifications sont conservées sur cet appareil et seront envoyées dès votre retour en ligne",
@@ -69,7 +69,7 @@
   "serverStandbyPending_other": "Ce serveur est un serveur de secours · Les modifications sont uniquement sur cet appareil et ne seront pas enregistrées ici",
   "restoredPaused": "Les données du serveur ont changé, cet appareil n’envoie donc pas ses modifications",
   "retry": "Réessayer",
-  "retrying": "Vérification en cours",
+  "retrying": "Vérification…",
   "dismiss": "Fermer",
   "refusedEdits": "Vous ne pouvez plus modifier cette page, les modifications apportées ici qui n’ont pas pu être envoyées ont donc été supprimées. Copiez la page telle qu’elle était ici pour les conserver.",
   "keptChangeRefused": "Le serveur n’a pas accepté une modification conservée sur cet appareil, elle a donc été supprimée ici.",
@@ -84,17 +84,31 @@
   "copyRefusedEdits": "Copier",
   "refusedEditsCopied": "Page copiée telle qu’elle était ici",
   "refusedEditsNotCopied": "Impossible de copier la page telle qu’elle était ici",
+  "pageGoneText": "Ce que vous avez écrit, commençant par « {{line}} », n’a pas pu être enregistré. La page a été supprimée, ou vous ne pouvez plus l’ouvrir.",
+  "pageClosedText": "Ce que vous avez écrit, commençant par « {{line}} », n’a pas pu être enregistré. La page est dans la corbeille, ou vous ne pouvez plus la modifier.",
+  "pageRefusedText": "Ce que vous avez écrit, commençant par « {{line}} », n’a pas pu être enregistré. La page avait changé entre-temps, le serveur n’a donc pas accepté votre texte.",
+  "pagesGoneText_one": "Ce que vous avez écrit sur {{count}} page, commençant par « {{line}} », n’a pas pu être enregistré. La page a été supprimée, ou vous ne pouvez plus la modifier.",
+  "pagesGoneText_many": "Ce que vous avez écrit sur {{count}} pages, commençant par « {{line}} », n’a pas pu être enregistré. Les pages ont été supprimées, ou vous ne pouvez plus les modifier.",
+  "pagesGoneText_other": "Ce que vous avez écrit sur {{count}} pages, commençant par « {{line}} », n’a pas pu être enregistré. Les pages ont été supprimées, ou vous ne pouvez plus les modifier.",
+  "pageGoneTextKept": "Votre texte est conservé sur cet appareil jusqu’à ce que vous le copiiez.",
+  "pageGoneTextCopyFirst": "Copiez votre texte avant de fermer cette notification.",
+  "writtenWordsCopied": "Ce que vous avez écrit a été copié",
+  "writtenWordsNotCopied": "Impossible de copier ce que vous avez écrit",
   "dlpHeldEditsCopied": "Page copiée telle qu’elle est ici",
   "dlpHeldEditsNotCopied": "Impossible de copier la page telle qu’elle est ici",
   "pageBusy": {
     "copying": "Cette page est en cours de copie, elle ne peut donc pas être modifiée pour le moment. Vous pourrez la modifier de nouveau une fois la copie terminée.",
     "moving": "Les blocs de cette page sont en cours de déplacement, elle ne peut donc pas être modifiée pour le moment. Vous pourrez la modifier de nouveau une fois l’opération terminée.",
+    "replacing": "Le contenu de cette page est en cours de remplacement par du Markdown importé, elle ne peut donc pas être modifiée pour le moment. Vous pourrez la modifier de nouveau une fois l’opération terminée.",
+    "adding": "Un long texte importé est encore en cours d’ajout à cette page, elle ne peut donc pas être copiée pour le moment. Réessayez une fois tout le texte ajouté.",
     "wiki": "Cette page est en cours de conversion en wiki ou depuis un wiki, elle ne peut donc pas être modifiée pour le moment. Vous pourrez la modifier de nouveau une fois l’opération terminée.",
     "deleting": "Cette page est en cours de suppression définitive",
     "other": "Cette page est occupée par une autre modification, elle ne peut donc pas être modifiée pour le moment. Vous pourrez la modifier de nouveau une fois l’opération terminée.",
     "workspaceMoved": "L’espace de travail de cette page a été déplacé vers un autre serveur, elle ne peut donc pas être modifiée ici.",
     "workspaceSending": "L’espace de travail de cette page est en cours de déplacement vers un autre serveur, elle ne peut donc pas être modifiée ici.",
-    "workspaceMoving": "Cette page est en cours de déplacement vers un autre espace de travail, elle ne peut donc pas être ouverte pour le moment. Elle s’ouvrira de nouveau une fois arrivée à destination."
+    "workspaceMoving": "Cette page est en cours de déplacement vers un autre espace de travail, elle ne peut donc pas être ouverte pour le moment. Elle s’ouvrira de nouveau une fois arrivée à destination.",
+    "movingBack": "Cette page est en lecture seule pour le moment, car des blocs déplacés entre elle et une autre page sont bloqués au retour. Rien n’est perdu. Vous pourrez la modifier de nouveau une fois les blocs revenus ; s’ils restent bloqués pendant environ un jour, un administrateur du serveur peut libérer la page dans Administration du serveur → Sauvegardes.",
+    "workspaceMovingBack": "Cette page est en lecture seule pour le moment, car elle est bloquée pendant son retour depuis un autre espace de travail. Rien n’est perdu. Vous pourrez la modifier de nouveau une fois qu’elle sera revenue ; si elle reste bloquée pendant environ un jour, un administrateur du serveur peut la libérer dans Administration du serveur → Sauvegardes."
   },
   "offlinePill": {
     "label": "Hors ligne",
@@ -108,7 +122,7 @@
     "heldHint": "Appuyez pour revoir l’avis"
   },
   "unsavedMark": {
-    "saving": "Enregistrement en cours",
+    "saving": "Enregistrement…",
     "lateIn_one": "Pas encore enregistré. Nouvel envoi dans {{count}} seconde.",
     "lateIn_many": "Pas encore enregistré. Nouvel envoi dans {{count}} secondes.",
     "lateIn_other": "Pas encore enregistré. Nouvel envoi dans {{count}} secondes.",

@@ -620,7 +620,7 @@ export function DatabaseRowPage({
               onCustomizeLayout: customizeLayout, openWhole,
             })} />
         </div>
-        {session ? <PageTopBands session={session} workspaceId={snapshot.workspaceId} pageId={snapshot.row.id} trashed={Boolean(snapshot.row.trashedAt)} /> : null}
+        {session ? <PageTopBands session={session} workspaceId={snapshot.workspaceId} pageId={snapshot.row.id} trashed={Boolean(snapshot.row.trashedAt)} heldBack={snapshot.heldBack} /> : null}
         {/* A deleted template's trash banner leads its own. */}
         {banner ? <>{trashBanner}{banner}</> : null}
         <div className={`${styles.rowPeekScroll} nscroll`} data-page-scroll data-side-panel={sidePanelShown ? "true" : undefined}>

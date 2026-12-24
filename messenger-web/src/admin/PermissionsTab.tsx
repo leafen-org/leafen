@@ -1,9 +1,9 @@
-// The Permissions tab of Slack's settings and permissions, in the original's
-// order: who may call everyone, invitations waiting for an administrator,
-// who makes user groups, how long and whether messages may be changed and
-// deleted, who adds profile fields, who sees the analytics, automated
-// messages, custom emoji, links for anyone, the gateways Slack no longer
-// has, who publishes workflows and what they may do, and the apps.
+// The Permissions tab of the settings and permissions, in this order: who may
+// call everyone, invitations waiting for an administrator, who makes user
+// groups, how long and whether messages may be changed and deleted, who adds
+// profile fields, who sees the analytics, automated messages, custom emoji,
+// links for anyone, the gateways, who publishes workflows and what they may do,
+// and the apps.
 
 import { sayWhy } from "./adminCalls";
 import * as I from "../icons";
@@ -64,9 +64,9 @@ export type Rules = {
   keep_files: number;
 };
 
-// Slack's choices for how long a message may be changed.
-const EDITS: [number, Word, Record<string, number>?][] = [[-1, "ruleAnyTime"], [0, "ruleNever"], [1, "ruleMinutes", { count: 1 }], [5, "ruleMinutes", { count: 5 }],
-  [30, "ruleMinutes", { count: 30 }], [60, "ruleHours", { count: 1 }], [1440, "ruleHours", { count: 24 }], [10080, "ruleDays", { count: 7 }]];
+// The choices for how long a message may be changed.
+const EDITS: [number, Word, Record<string, number>?][] = [[-1, "ruleAnyTime"], [0, "ruleNever"], [1, "ruleEditsMinutes", { count: 1 }], [5, "ruleEditsMinutes", { count: 5 }],
+  [30, "ruleEditsMinutes", { count: 30 }], [60, "ruleEditsHours", { count: 1 }], [1440, "ruleEditsHours", { count: 24 }], [10080, "ruleEditsDays", { count: 7 }]];
 
 export function PermissionsTab(o: AdminShared & {
   rules: Rules | null;
@@ -126,8 +126,8 @@ export function PermissionsTab(o: AdminShared & {
           <label className="m-setting-line">
             <span>{t("ruleEditsAllow")}</span>
             <select aria-label={t("ruleEdits")} value={edits} onChange={(event) => put(Number(event.target.value))}>
-              {!EDITS.some(([minutes]) => minutes === edits) && <option value={edits}>{t("ruleMinutes", { count: edits })}</option>}
-              {EDITS.map(([minutes, word, given]) => <option key={minutes} value={minutes}>{minutes > 0 ? t("ruleEditsUpTo", { time: t(word, given) }) : t(word, given)}</option>)}
+              {!EDITS.some(([minutes]) => minutes === edits) && <option value={edits}>{t("ruleEditsMinutes", { count: edits })}</option>}
+              {EDITS.map(([minutes, word, given]) => <option key={minutes} value={minutes}>{t(word, given)}</option>)}
             </select>
           </label>
         )}
@@ -220,13 +220,13 @@ export function PermissionsTab(o: AdminShared & {
             <Tick label={t("permConnectDMsTick")} value={dms.on} set={(on) => put({ ...dms, on })} />
             {dms.on && (
               <>
-                {/* Slack's word, once fewer than everyone may: those in a shared channel still write to each other. */}
+                {/* A word, once fewer than everyone may: those in a shared channel still write to each other. */}
                 {dms.who !== "" && <p className="m-setting-note m-setting-info"><I.Info size={16} /> {t("permConnectDMsStill")}</p>}
                 <h4>{t("permConnectDMsWho")}</h4>
                 <Choices name="connect_dms_who" value={dms.who} set={(who) => put({ ...dms, who })} choices={[
                   ["", t("permConnectDMsAll")], ["admins", t("permConnectDMsAdmins")], ["admins_and", t("permConnectDMsAdminsAnd")],
                 ]} />
-                {/* The people and groups besides, under the choice that asks for them, as Slack's. */}
+                {/* The people and groups besides, under the choice that asks for them. */}
                 {dms.who === "admins_and" && (
                   <div className="m-setting-select">
                     <PeoplePicker t={t} label={t("permConnectDMsAdminsAnd")} placeholder={t("permConnectDMsPick")} choices={[...groups, ...members]} picked={dms.chosen}
@@ -303,9 +303,8 @@ function useGroupChoices() {
   return { ...groups, choices: groups.items.map((one): Choice => ({ id: one.id, name: `@${one.handle} (${one.name})` })) };
 }
 
-/** Who makes private channels, as the line of Slack's account types: its
- * guests of many channels where its owners let them; members and the
- * administrators always here. */
+/** Who makes private channels, as the line of the account types: its guests of many channels where
+ * its owners let them; members and the administrators always here. */
 function PrivateChannelsRow(o: { t: AdminShared["t"]; permits: Permits | null; savePermits: (change: Partial<Permits>) => Promise<boolean> }) {
   const { t } = o;
   return (

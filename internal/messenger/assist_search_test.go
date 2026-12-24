@@ -27,7 +27,7 @@ func callJSON(t *testing.T, routes http.Handler, who, method string, args map[st
 }
 
 // searchContext asks assistant.search.context as someone by a token of an
-// app of theirs: Slack's method is an app's, which a person's own sign-in
+// app of theirs: the Web API's method is an app's, which a person's own sign-in
 // doesn't call.
 func searchContext(t *testing.T, routes http.Handler, tokens map[string]string, who string, args map[string]any) map[string]any {
 	t.Helper()
@@ -82,7 +82,7 @@ func TestAssistSearchPages(t *testing.T) {
 	if got := search(map[string]any{"query": "contract"}); strings.Join(texts(got), "|") != "a contract in the open" || next(got) != "" {
 		t.Fatalf("public alone: %v", got)
 	}
-	// Kinds as a JSON list, as Slack's examples write them.
+	// Kinds as a JSON list, as apps write them.
 	both := search(map[string]any{"query": "contract", "channel_types": []string{"public_channel", "private_channel"}})
 	if len(texts(both)) != 20 || next(both) != "2" {
 		t.Fatalf("both kinds: %d %q", len(texts(both)), next(both))
@@ -196,7 +196,7 @@ func TestAssistSearchContext(t *testing.T) {
 	if got := find(map[string]any{"query": "What do we drink?", "term_clauses": []string{"banana date", "milkshake"}}); len(got) != 2 {
 		t.Fatalf("clauses: %v", got)
 	}
-	if got := find(map[string]any{"query": "What do we drink?", "term_clauses": []string{"banana date", "milkshake"}, "modifiers": "is:thread"}); len(got) != 1 {
+	if got := find(map[string]any{"query": "What do we drink?", "term_clauses": []string{"banana date", "milkshake"}, "modifiers": "is:thread"}); len(got) != 2 {
 		t.Fatalf("clauses and a modifier: %v", got)
 	}
 	// Someone who isn't in the channel finds it, and not among their own.
@@ -228,23 +228,23 @@ func TestSlackMCPKeepsItsWord(t *testing.T) {
 	if got := mcpTool(t, routes, token, "slack_search_public", map[string]any{"query": "orchard", "include_context": false}); strings.Contains(got, "earlier words") {
 		t.Fatalf("without: %s", got)
 	}
-	if got := mcpTool(t, routes, token, "slack_search_public", map[string]any{"query": "orchard", "only_my_channels": true}); got != "No results found." {
+	if got := mcpTool(t, routes, token, "slack_search_public", map[string]any{"query": "orchard", "only_my_channels": true}); !strings.Contains(got, "No results found.") {
 		t.Fatalf("a channel they aren't in: %s", got)
 	}
 	// A file's words, a part at a time when they are many.
 	short := textFile(t, routes, admin, plans, "memo.txt", strings.Repeat("memo ", 20))
-	if got := mcpTool(t, routes, token, "slack_read_file", map[string]any{"file_id": short}); !strings.Contains(got, strings.Repeat("memo ", 19)) || strings.Contains(got, "cut here") {
+	if got := mcpTool(t, routes, token, "slack_read_file", map[string]any{"file_id": short}); !strings.Contains(got, strings.Repeat("memo ", 19)) || strings.Contains(got, "There is more") {
 		t.Fatalf("a short file: %s", got)
 	}
 	words := strings.Repeat("가나다라 ", 8000) + "the very end"
 	long := textFile(t, routes, admin, plans, "long.txt", words)
 	first := mcpTool(t, routes, token, "slack_read_file", map[string]any{"file_id": long})
-	_, cursor, more := strings.Cut(first, "Next cursor: ")
-	if !more || !strings.Contains(first, "cut here: "+strconv.Itoa(len(words))+" bytes") || strings.Contains(first, "the very end") || strings.Contains(first, "�") {
+	_, cursor, more := strings.Cut(first, "There is more: call again with the cursor: `")
+	if !more || !strings.Contains(first, "Size: "+strconv.Itoa(len(words))+" Bytes") || strings.Contains(first, "the very end") || strings.Contains(first, "�") {
 		t.Fatalf("a long file's first part: …%s", first[max(len(first)-200, 0):])
 	}
-	second := mcpTool(t, routes, token, "slack_read_file", map[string]any{"file_id": long, "cursor": strings.TrimSpace(cursor)})
-	if !strings.Contains(second, "the very end") || strings.Contains(second, "Next cursor") || strings.Contains(second, "�") {
+	second := mcpTool(t, routes, token, "slack_read_file", map[string]any{"file_id": long, "cursor": strings.TrimSuffix(strings.TrimSpace(cursor), "`")})
+	if !strings.Contains(second, "the very end") || strings.Contains(second, "There is more") || strings.Contains(second, "�") {
 		t.Fatalf("its rest: …%s", second[max(len(second)-200, 0):])
 	}
 	picture := textFile(t, routes, admin, plans, "pic.png", "\x89PNG\r\n\x1a\n\x00synthetic")
@@ -253,10 +253,10 @@ func TestSlackMCPKeepsItsWord(t *testing.T) {
 	}
 	// A channel is made whoever can't be added to it, and both are said.
 	made := mcpTool(t, routes, token, "slack_create_conversation", map[string]any{"channel_name": "orchard", "user_ids": []string{ids[admin], "U404", ids[member]}})
-	if !strings.Contains(made, "Created #orchard (C") || !strings.Contains(made, "Could not add U404 (user_not_found).") {
+	if !strings.Contains(made, `Name: orchard\nMembers invited: 2`) || !strings.Contains(made, "Could not add: U404 (user_not_found)") {
 		t.Fatalf("made, with one who isn't: %s", made)
 	}
-	if got := mcpTool(t, routes, token, "slack_create_conversation", map[string]any{"channel_name": "lone", "user_ids": []string{"U404"}}); !strings.Contains(got, "Created #lone (C") || !strings.Contains(got, "user_not_found") {
+	if got := mcpTool(t, routes, token, "slack_create_conversation", map[string]any{"channel_name": "lone", "user_ids": []string{"U404"}}); !strings.Contains(got, `Name: lone\nMembers invited: 1`) || !strings.Contains(got, "user_not_found") {
 		t.Fatalf("made, with nobody added: %s", got)
 	}
 }

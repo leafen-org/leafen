@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { sayWhy } from "./act";
 import { callMethod, type Answered, type Contracted } from "./api";
 import { listen } from "./liveBus";
-import { shownKept } from "./sendFiles";
+import { shownWith } from "./sendFiles";
 import { DELETED, fromBox, noAnswer, post, sentHere, signInOver } from "./outgoing";
 import {
   beginSend, dropSend, goesByItself, leftUnanswered, letGoOfSend, onTabsTold, refuseSend, sendAnew, signedIn, stillWaits, tellTabs, type Unanswered,
@@ -43,7 +43,7 @@ const rowOf = ({ client, sent, waits }: Left): Waiting => ({
   client, channel: sent.channel, thread: sent.thread, broadcast: sent.broadcast,
   message: {
     ts: (sent.at / 1000).toFixed(6), client, sending: true, left: waits ? "waits" : "not", refused: sent.refused, user: "", name: "", text: sent.text,
-    blocks: sent.blocks ? JSON.parse(sent.blocks) : undefined, ...(sent.files ? { files: sent.files.map(shownKept) } : {}),
+    blocks: sent.blocks ? JSON.parse(sent.blocks) : undefined, ...shownWith(sent.files),
     ...(sent.thread ? { thread: sent.thread } : {}), ...(sent.thread && sent.broadcast ? { subtype: "thread_broadcast" } : {}),
   },
 });

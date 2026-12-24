@@ -1,5 +1,34 @@
 package store
 
+import (
+	"context"
+	"fmt"
+)
+
+// ownCategories are the categories a drive made now begins with, in place of
+// those its migration brings: one made before keeps what it has.
+const ownCategories = `
+DELETE FROM template_categories;
+INSERT INTO template_categories (id, position) VALUES ('everyday', 1), ('plans', 2), ('agreements', 3), ('notices', 4), ('money', 5),
+	('progress', 6), ('schedules', 7), ('promotion', 8);`
+
+// beginCategories gives a drive made just now, with nothing in it yet, the
+// categories one begins with, all of them or, on an error, none.
+func (store *Store) beginCategories(ctx context.Context, made bool) error {
+	if !made {
+		return nil
+	}
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("drive: its first categories: %w", err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, ownCategories); err != nil {
+		return fmt.Errorf("drive: its first categories: %w", err)
+	}
+	return tx.Commit()
+}
+
 // templateGallery is the migration that brings the organization's template
 // gallery.
 const templateGallery = `

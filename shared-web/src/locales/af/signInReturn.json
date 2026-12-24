@@ -1,0 +1,12 @@
+{
+  "title": "Koppel ’n rekening",
+  "body": "Koppel jou {service}-rekening aan die Leafen van {name}",
+  "app": "Die app {app} sal hierdie rekening gebruik.",
+  "help": "Kies “Koppel aan” net as jy dit self begin het. As die naam nie joune is nie, kies “Kanselleer”.",
+  "connect": "Koppel aan",
+  "cancel": "Kanselleer",
+  "trialTitle": "Toets ’n aanmelding",
+  "trialBody": "Wys aan {name} wat {service} oor jou sê",
+  "trialHelp": "Kies “Wys” net as jy self hierdie aanmelding toets. As die naam nie joune is nie, kies “Kanselleer”.",
+  "trialConnect": "Wys"
+}

@@ -1,10 +1,10 @@
 {
   "web-clip": {
     "name": "Klip Web",
-    "description": "Menyimpan halaman web yang dikirim pengklip Anda — MarkSnip atau alat apa pun yang mengirim ke webhook — sebagai halaman di database Klip Web milik Anda sendiri.",
+    "description": "Menyimpan halaman web yang dikirim clipper Anda — MarkSnip atau alat apa pun yang mengirim ke webhook — sebagai halaman di database Klip Web milik Anda sendiri.",
     "endpoints": {
       "clip": {
-        "name": "Tempat pengklip mengirim klip"
+        "name": "Tempat clipper mengirim klip"
       }
     },
     "actions": {
@@ -16,6 +16,17 @@
           "limit": "Berapa banyak"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Klip Web",
+      "title": "Judul",
+      "uRL": "URL",
+      "excerpt": "Cuplikan",
+      "byline": "Nama penulis",
+      "keywords": "Kata kunci",
+      "note": "Catatan",
+      "sentFrom": "Dikirim dari",
+      "received": "Diterima"
     }
   },
   "document-viewer": {
@@ -44,7 +55,7 @@
         },
         "logseq": {
           "name": "Logseq",
-          "description": "Folder grafik, sebagai ZIP"
+          "description": "Folder graph, sebagai ZIP"
         },
         "siyuan": {
           "name": "SiYuan",
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Minta persetujuan"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Permintaan persetujuan",
+      "title": "Judul",
+      "status": "Status",
+      "draft": "Draf",
+      "waiting": "Menunggu",
+      "approved": "Disetujui",
+      "rejected": "Ditolak",
+      "requester": "Pemohon",
+      "approver": "Penyetuju",
+      "amount": "Jumlah",
+      "reason": "Alasan",
+      "relatedPage": "Halaman terkait",
+      "decisionNote": "Catatan keputusan",
+      "decided": "Diputuskan"
     }
   },
   "briefing": {
-    "name": "Pengarahan Harian",
-    "description": "Tugas Anda yang masih terbuka dan sudah lewat tenggat, yang jatuh tempo hari ini dan minggu ini, serta sebutan yang belum dibaca — dengan pemberitahuan pagi pada jam yang Anda pilih.",
+    "name": "Ringkasan Harian",
+    "description": "Tugas Anda yang belum selesai dan lewat tenggat, tenggatnya hari ini, atau tenggatnya minggu ini, serta sebutan yang belum dibaca — dengan pemberitahuan pagi pada jam yang Anda pilih.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -173,33 +200,33 @@
     },
     "schedules": {
       "hourly": {
-        "name": "Pengarahan harian pada jam yang Anda pilih"
+        "name": "Ringkasan harian pada jam yang Anda pilih"
       }
     },
     "actions": {
       "today": {
-        "name": "Pengarahan hari ini",
+        "name": "Ringkasan hari ini",
         "description": "Tugas terbuka orang tersebut menurut tenggat waktu dan sebutan yang belum dibacanya."
       }
     }
   },
   "mail": {
-    "name": "Mail",
-    "description": "Kotak surat Anda di server surat organisasi Anda atau di Gmail: kotak masuk dan folder Anda lainnya, setiap pesan, serta surat yang Anda kirim setelah menyetujuinya — dengan pemberitahuan saat ada surat baru.",
+    "name": "Email",
+    "description": "Kotak email Anda di server email organisasi atau di Gmail: kotak masuk dan folder Anda lainnya, setiap pesan, serta email yang Anda kirim setelah menyetujuinya — dengan pemberitahuan saat ada email baru.",
     "settings": {
       "imap": {
-        "name": "Server surat masuk (IMAP)",
+        "name": "Server email masuk (IMAP)",
         "help": "Alamat TLS-nya, biasanya port 993."
       },
       "smtp": {
-        "name": "Server surat keluar (SMTP)",
+        "name": "Server email keluar (SMTP)",
         "help": "Alamat TLS-nya, biasanya port 465."
       }
     },
     "credentials": {
       "mail": {
         "name": "Akun email",
-        "help": "Akun Anda di server surat organisasi. Nama pengguna biasanya adalah alamat email Anda.",
+        "help": "Akun Anda di server email organisasi. Nama pengguna biasanya adalah alamat email Anda.",
         "fields": {
           "address": {
             "name": "Alamat email"
@@ -227,7 +254,7 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "Notifikasi surat baru"
+        "name": "Notifikasi email baru"
       }
     },
     "actions": {
@@ -237,17 +264,17 @@
       },
       "folders": {
         "name": "Folder",
-        "description": "Folder surat orang tersebut — kotak masuk, surat terkirim, draf, spam, sampah, folder miliknya sendiri, dan label Gmail — masing-masing dengan kegunaan khususnya dan id yang diterima oleh inbox dan read sebagai folder; jawaban yang berisi next hanya memuat sebagian: berikan next sebagai cursor untuk sisanya."
+        "description": "Folder email orang tersebut — kotak masuk, email terkirim, draf, spam, tempat sampah, folder miliknya sendiri, dan label Gmail — masing-masing dengan kegunaan khususnya dan id yang diterima oleh inbox dan read sebagai folder; jawaban yang berisi next hanya memuat sebagian: berikan next sebagai cursor untuk sisanya."
       },
       "read": {
         "name": "Baca pesan",
         "description": "Teks satu pesan dari kotak masuk atau folder lain, yang ditandai sudah dibaca."
       },
       "send": {
-        "name": "Kirim surat",
+        "name": "Kirim email",
         "description": "Mengirim pesan dari akun email orang tersebut.",
         "inputLabels": {
-          "to": "Ke",
+          "to": "Kepada",
           "cc": "Cc",
           "subject": "Subjek",
           "body": "Pesan",
@@ -298,6 +325,36 @@
         "table-3": "Meja 3",
         "table-4": "Meja 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Pertanyaan kuis",
+      "question": "Pertanyaan",
+      "choice1": "Pilihan 1",
+      "choice2": "Pilihan 2",
+      "choice3": "Pilihan 3",
+      "choice4": "Pilihan 4",
+      "answer": "Jawaban",
+      "theRightChoiceSNumber1": "Nomor pilihan yang benar (1-4)",
+      "whatOpensWhenYouTypeOn": "Apa yang terbuka saat Anda mengetik “/” di baris baru?",
+      "search": "Pencarian",
+      "theBlockMenu": "Menu blok",
+      "settings": "Pengaturan",
+      "trash": "Tempat Sampah",
+      "howManyDaysAreInA": "Berapa hari dalam satu minggu?",
+      "5Days": "5 hari",
+      "6Days": "6 hari",
+      "7Days": "7 hari",
+      "8Days": "8 hari",
+      "howManyColorsIsARainbow": "Pelangi biasanya dianggap memiliki berapa warna?",
+      "seven": "Tujuh",
+      "five": "Lima",
+      "nine": "Sembilan",
+      "three": "Tiga",
+      "quizResults": "Hasil kuis",
+      "table": "Meja",
+      "ended": "Berakhir",
+      "ranking": "Peringkat",
+      "questions": "Pertanyaan"
     }
   },
   "vault": {
@@ -339,7 +396,7 @@
         "name": "Brankas bersama organisasi"
       },
       "link": {
-        "name": "Hubungkan grup ke brankas bersama",
+        "name": "Tautkan grup ke brankas bersama",
         "inputLabels": {
           "vault": "Brankas bersama",
           "group": "Grup"
@@ -352,6 +409,61 @@
           "link": "Grup"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Akun brankas",
+      "vaultDevices": "Perangkat brankas",
+      "vaultFolders": "Folder brankas",
+      "vaultSharedVaults": "Brankas bersama",
+      "vaultSharedVaultMembers": "Anggota brankas bersama",
+      "vaultCollections": "Koleksi brankas",
+      "vaultItems": "Item brankas",
+      "vaultSettings": "Pengaturan brankas",
+      "email": "Email",
+      "person": "Orang",
+      "status": "Status",
+      "pending": "tertunda",
+      "active": "aktif",
+      "closed": "ditutup",
+      "invited": "diundang",
+      "accepted": "diterima",
+      "confirmed": "dikonfirmasi",
+      "revoked": "dicabut",
+      "name": "Nama",
+      "hint": "Petunjuk",
+      "key": "Kunci",
+      "publicKey": "Kunci publik",
+      "privateKey": "Kunci privat",
+      "stamp": "Stempel",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterasi",
+      "memory": "Memori",
+      "parallelism": "Paralelisme",
+      "created": "Dibuat",
+      "revision": "Revisi",
+      "expires": "Kedaluwarsa",
+      "identifier": "Pengenal",
+      "account": "Akun",
+      "type": "Jenis",
+      "refresh": "Token penyegar",
+      "seen": "Terakhir dilihat",
+      "billingEmail": "Email penagihan",
+      "groups": "Grup",
+      "organization": "Organisasi",
+      "role": "Peran",
+      "source": "Sumber",
+      "accessAll": "Akses ke semua",
+      "collections": "Koleksi",
+      "externalId": "ID eksternal",
+      "kind": "Jenis",
+      "folder": "Folder",
+      "favorite": "Favorit",
+      "data": "Data",
+      "deleted": "Dihapus",
+      "places": "Tempat",
+      "value": "Nilai"
     }
   },
   "webdav": {
@@ -392,6 +504,10 @@
           "path": "Jalur"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "File saya",
+      "sharedFiles": "File bersama"
     }
   }
 }

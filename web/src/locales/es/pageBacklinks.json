@@ -1,22 +1,22 @@
 {
   "toggle": {
-    "count_one": "{{count}} enlace interno",
-    "count_many": "{{count}} enlaces internos",
-    "count_other": "{{count}} enlaces internos",
-    "partial_one": "{{count}}+ enlace interno",
-    "partial_many": "{{count}}+ enlaces internos",
-    "partial_other": "{{count}}+ enlaces internos"
+    "count_one": "{{count}} enlace entrante",
+    "count_many": "{{count}} enlaces entrantes",
+    "count_other": "{{count}} enlaces entrantes",
+    "partial_one": "{{count}}+ enlace entrante",
+    "partial_many": "{{count}}+ enlaces entrantes",
+    "partial_other": "{{count}}+ enlaces entrantes"
   },
-  "private": "Privado",
+  "private": "Privada",
   "more": {
-    "loading": "Cargando enlaces internos…"
+    "loading": "Cargando enlaces entrantes…"
   },
   "fallback": {
     "linkedPageBlock": "Bloque de enlace a página",
-    "linkedToPage": "Vinculado a esta página",
+    "linkedToPage": "Enlazó esta página",
     "mentioned": "Mencionó esta página"
   },
   "popover": {
-    "title": "Vinculado a esta página"
+    "title": "Enlaces a esta página"
   }
 }

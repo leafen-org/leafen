@@ -7,19 +7,23 @@
     },
     {
       "title": "接続を作成する",
-      "caption": "app.notion.com/developers/connections（Notionの開発者ツールのDeveloper connections）で「新しい接続」をクリックします。"
+      "caption": "app.notion.com/developers/connections（Notionの開発者ツールの「開発者向け接続」）で「新しい接続」をクリックします。"
     },
     {
       "title": "名前を付けて作成する",
-      "caption": "「接続名」にLeafenなどの名前を入力し、「APIトークン」はそのままにして「接続を作成」をクリックします。"
+      "caption": "「接続名」にLeafenなどの名前を入力し、「APIトークン」はそのまま、「トークンの有効期限」も「有効期限なし」のままにして、「接続を作成」をクリックします。"
     },
     {
       "title": "移動するページを選ぶ",
-      "caption": "接続の「コンテンツへのアクセス」で「アクセスを編集」をクリックし、移動する最上位のページを選んで「保存」をクリックします。"
+      "caption": "接続の「コンテンツへのアクセス」で「アクセスを編集」をクリックし、グループ（チームスペースやプライベートページなど）を開いて、移動する最上位のページにチェックを入れ、「保存」をクリックします。"
+    },
+    {
+      "title": "読み取れる内容を選ぶ",
+      "caption": "「構成」を下に進み、「機能」で「コンテンツの読み取り」と「コメントの読み取り」にチェックを入れ、「メールアドレスを含むユーザー情報の読み取り」を選択します。"
     },
     {
       "title": "APIトークンをコピーする",
-      "caption": "「設定」で「コンテンツの読み取り」にチェックが入っていることを確認し、「APIトークン」の横でトークン（ntn_…）をコピーします。"
+      "caption": "「構成」の上部で、「APIトークン」の横のコピーボタンを使ってトークン（ntn_…）をコピーします。"
     },
     {
       "title": "Leafenにトークンを入力する",
@@ -36,67 +40,91 @@
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
     "devTools": "開発者ツール",
-    "devConnections": "開発者向けの接続",
+    "devConnections": "開発者向け接続",
     "topTabs": [
       "始めに",
       "Worker",
-      "開発者向けの接続",
+      "開発者向け接続",
       "個人用アクセストークン",
       "MCPトークン"
     ],
-    "navNew": "新規",
-    "newConnection": "新規コネクト",
-    "columns": [
+    "workersBadge": "ベータ",
+    "newConnection": "新しい接続",
+    "oauthNote": "OAuth接続は、作成したワークスペースの一覧にのみ表示されます",
+    "oauthNoteMore": "見つからない場合は、サイドバーでそのワークスペースに切り替えてください。",
+    "listColumns": [
       "接続",
-      "インストール先",
       "認証タイプ",
       "オーナー",
-      "作成日時"
+      "作成日"
     ],
     "workspaceName": "マイワークスペース",
-    "modalTitle": "新規コネクト",
-    "modalLead": "コネクトを使うと、アプリ、エージェント、ワークフローがNotionにログインできます。対象は1つのワークスペースにも、複数にもできます。",
-    "nameLabel": "コネクト名",
+    "modalTitle": "新しい接続",
+    "modalLead": "接続を使うと、アプリ、エージェント、ワークフローがNotionにログインできます。対象は1つのワークスペースにも、複数にもできます。",
+    "nameLabel": "接続名",
     "integrationName": "Leafen",
-    "authMethod": "認証方法",
+    "devWorkspace": "開発用ワークスペース",
+    "devWorkspaceNote": "接続はこのワークスペースに作成され、後から別のワークスペースに移すことはできません。",
+    "authMethod": "認証方式",
     "apiToken": "APIトークン",
     "apiTokenDesc": "1つのワークスペース用の固定APIトークンで、共同作業者と共有し、独自のアクセス設定を持ちます。マーケットプレイスには公開できません。",
     "oauth": "OAuth",
-    "oauthDesc": "ユーザーごとのOAuth 2.0で、ログインしたユーザーがアクセスできる範囲だけに届きます。複数のワークスペースで機能し、マーケットプレイスにも公開できます。",
+    "oauthDesc": "ユーザーごとのOAuth 2.0です。アクセスできるのは、ログインしたユーザーがアクセスできる範囲だけです。複数のワークスペースで使え、マーケットプレイスにも公開できます。",
+    "tokenExpiry": "トークンの有効期限",
+    "newBadge": "新機能",
+    "tokenExpiryDesc": "この接続のAPIトークンが有効な期間",
+    "noExpiration": "有効期限なし",
     "terms": "接続を作成すると、Notionの開発者規約に同意したことになります。",
-    "createButton": "コネクトを作成",
-    "connectionTabs": [
+    "createButton": "接続を作成",
+    "pageTabs": [
       "構成",
       "コンテンツへのアクセス",
-      "エージェントへのアクセス",
-      "Webhook",
-      "オーナー"
+      "エージェントのアクセス",
+      "Webhook"
     ],
     "contentAccessDesc": "この接続が使用できるページとデータベース",
     "editAccess": "アクセスを編集",
     "contentSearch": "ページまたはチームスペースを検索",
-    "pageAccessTitle": "ページアクセスを管理",
+    "pageAccessTitle": "ページアクセスの管理",
     "pageAccessDesc": "この接続がアクセスできるページを設定します。リンクされていないページは検索から追加できます。",
     "pagePick": "ページを選択",
     "pageSearch": "ページを検索",
-    "privatePages": "プライベート",
-    "topPages": "トップレベルのページ",
+    "pickerGroups": [
+      "システム",
+      "チームスペース",
+      "共有",
+      "プライベート"
+    ],
+    "topPages": "最上位のページ",
     "selectAll": "すべて選択",
     "pageNames": [
-      "チームウィキ",
-      "ミーティングノート"
+      "チームWiki",
+      "議事録"
     ],
     "cancel": "キャンセル",
     "save": "保存",
+    "displayInfo": "表示情報",
     "tokenSectionTitle": "インテグレーショントークン",
     "tokenSectionDesc": "このワークスペースへのAPIリクエストはこのトークンで認証されます。トークンを持つ人は誰でもこの接続として操作できるため、トークンは秘密にしてください。",
-    "wsLabel": "インストール可能なワークスペース：",
+    "wsLabel": "インストール先",
+    "clientId": "クライアントID",
+    "newTokenExpiry": "新しいトークンの有効期限",
+    "tokenRotation": "プログラムによるトークンのローテーション",
     "tokenDots": "••••••••••••••••••••••••••••",
     "capabilitiesTitle": "機能",
     "capabilitiesDesc": "APIトークンで呼び出したときにこの接続で実行できる操作",
     "contentCapabilities": "コンテンツ機能",
-    "readContent": "コンテンツを読み取る",
-    "readContentDesc": "既存のページとデータベースエントリを表示する"
+    "readContent": "コンテンツの読み取り",
+    "updateContent": "コンテンツの更新",
+    "insertContent": "コンテンツの挿入",
+    "commentCapabilities": "コメント機能",
+    "readComments": "コメントの読み取り",
+    "insertComments": "コメントの挿入",
+    "userCapabilities": "ユーザー機能",
+    "noUserInfo": "ユーザー情報なし",
+    "userInfoNoEmail": "メールアドレスを含まないユーザー情報の読み取り",
+    "userInfoEmail": "メールアドレスを含むユーザー情報の読み取り",
+    "agentCapabilities": "エージェント機能"
   },
   "shows": "Notionでトークンを作成してLeafenに渡す様子"
 }

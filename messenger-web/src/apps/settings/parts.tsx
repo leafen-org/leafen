@@ -1,6 +1,6 @@
 // What the pages of an app's settings share: a part of a page, a secret shown
 // on asking, a switch, and saving a change to the app's manifest — every page
-// changes the app through its manifest, as Slack's settings write it.
+// changes the app through its manifest.
 import { useState, type ReactNode } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
@@ -58,7 +58,7 @@ export function Secret({ t, label, value, unread = false, onRenew }: { t: Words;
   );
 }
 
-/** A value shown plainly, as Slack's settings show an app's ID. */
+/** A value shown plainly, as an app's ID is. */
 export function Shown({ label, value }: { label: string; value: string }) {
   return <div className="m-app-secret"><span>{label}</span><code>{value}</code></div>;
 }
@@ -99,8 +99,7 @@ export function useManifestSave(props: Pick<PageProps, "t" | "app" | "reload" | 
 }
 
 /** What saving a change says: that the app is to be installed again where it
- * asks more than it was given — an app installed nowhere only saved, as
- * Slack's settings say nothing more of one. */
+ * asks more than it was given — an app installed nowhere only saved. */
 export const savedWord = (app: OwnApp, answer: Record<string, unknown>) => (answer.permissions_updated && app.installation ? "appSavedBehind" : "appSaved");
 
 /** Calls a method on the app, reading it again after; its answer, null when refused. */

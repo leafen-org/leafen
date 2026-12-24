@@ -12,7 +12,7 @@ import { holdingTyping } from "./pageTitleFocus";
 import { escapeForPeekBeside } from "./peekBesideEscape";
 import { focusMovedSince, giveBackAsked } from "./focusMovedByPerson";
 import { holdsPlaced } from "./popoverLayer";
-import { handRingOn, holdUnderKind, type KindExceptions, type OverlayKind, takeHandedRing, withKind } from "./overlayKinds";
+import { handRingOn, holdUnderKind, type KindExceptions, type OverlayKind, type SearchKeys, takeHandedRing, withKind } from "./overlayKinds";
 import { layScreenLayerOnPhonePage } from "./phoneBarGround";
 import { sheetPhoneWindow } from "./phoneWindowSheet";
 import { phoneScreen, raisesKeyboard } from "./screenKind";
@@ -44,7 +44,7 @@ type Layer = {
   /** What opened it, and the layer that held that, for a layer opened from it; where it leaves the focus while open (focusLeftBySheet). */
   opener: HTMLElement | null; host: Layer | null; kept?: HTMLElement | null;
   /** A hover tip (OverlayLayerOptions.passive); its kind (overlayKinds.ts). */
-  passive: () => boolean; kind: () => OverlayKind | undefined;
+  passive: () => boolean; kind: () => OverlayKind | undefined; /** What ⌘K and ⌘P do over it (searchKeyOverLayers.ts). */ searchKeys: () => SearchKeys;
   /** Floats over the page, which takes no pointer under it (OverlayLayerOptions.floats). */
   shields: () => boolean;
   /** Drawn for the text's selection (OverlayLayerOptions.followsText). */
@@ -201,7 +201,7 @@ function syncModalIsolation() {
 // A hover tip is drawn over the others yet takes none of their keys or presses: Escape and a press outside still reach
 // the menu or editor under it (2026-11-06: a card value's tip held the first Escape meant for a filter's editor, and
 // the next press outside was swallowed).
-function topDrawnLayer() { return [...layers].reverse().find(layer => layer.ref.current?.isConnected && !layer.passive()); }
+/** The windows and menus open now, the top one first. */ export function drawnLayers() { return [...layers].reverse().filter(layer => layer.ref.current?.isConnected && !layer.passive()); } const topDrawnLayer = () => drawnLayers().at(0);
 /** The top window or menu's kind (not a hover tip's): what a page key pressed over it may do (⌘⇧O, ⌘/). */ export const topLayerKind = () => topDrawnLayer()?.kind();
 function topModalLayer() { return [...layers].reverse().find(layer => layer.modal && layer.ref.current?.isConnected); }
 /**
@@ -538,7 +538,7 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
       above, modal, ref: latest.current.ref, escape: onKeyDown, escapeGoesOn: () => latest.current.escapeGoesOn === true, inside: () => latest.current.inside?.() ?? [],
       answers: () => (latest.current.answersThroughShield ?? latest.current.inside)?.() ?? [],
       caretKey: event => (latest.current.onCaretKeyDown?.(event), Boolean(latest.current.onCaretKeyDown)),
-      modalOwned: () => latest.current.modalOwned?.() ?? [],
+      modalOwned: () => latest.current.modalOwned?.() ?? [], searchKeys: () => latest.current.searchKeys ?? "over",
       opener, host, passive: () => latest.current.passive === true, kind: () => latest.current.kind, followsText: () => latest.current.followsText === true,
       outsidePress: () => (latest.current.onOutsidePress?.(), Boolean(latest.current.onOutsidePress)), closesHost: () => latest.current.closesHost === true,
       surface: () => latest.current.kind === "side-peek" || latest.current.kind === "panel" || latest.current.closesAfterClick === true,

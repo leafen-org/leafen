@@ -9,7 +9,7 @@
   "readers": "Kdo může číst tento protokol",
   "readersFullAccess": "Všichni s plným přístupem",
   "readersCompliance": "Pouze správci compliance",
-  "readersFrom": "V {{name}} nastaveno pouze pro správce compliance",
+  "readersFrom": "V „{{name}}“ nastaveno pouze pro správce compliance",
   "empty": "Zatím nic nezaznamenáno",
   "more": "Načíst další",
   "notAllowed": "Protokol čtení mohou zobrazit jen lidé s plným přístupem.",
@@ -23,7 +23,7 @@
     "viewedLog": "zobrazil(a) protokol čtení",
     "watchOn": "zapnul(a) zaznamenávání",
     "watchOff": "vypnul(a) zaznamenávání",
-    "readersCompliance": "omezil(a) tento protokol na administrátory compliance",
+    "readersCompliance": "omezil(a) tento protokol na správce compliance",
     "readersFullAccess": "umožnil(a) všem s plným přístupem zobrazit tento protokol"
   },
   "via": {

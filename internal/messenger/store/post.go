@@ -68,11 +68,11 @@ type Message struct {
 	// ClientMsgID stands in the conversation already.
 	Once  bool
 	Marks int
-	// Metadata is the message's Slack metadata as JSON (for one, who added
-	// someone to a channel: {"inviter": "U…"}), "" for none.
+	// Metadata is the message's metadata as JSON (for one, who added someone to
+	// a channel: {"inviter": "U…"}), "" for none.
 	Metadata string
-	// Attachments are its Slack attachments as JSON (a forwarded message's
-	// original), "" for none.
+	// Attachments are its attachments as JSON (a forwarded message's original),
+	// "" for none.
 	Attachments string
 	// At is when it was sent. Its time is At, or just after the
 	// conversation's newest when that is later, so times never repeat or go
@@ -84,6 +84,10 @@ type Message struct {
 	// channel another server keeps, as it comes from there. Its people hear
 	// of it as of any.
 	Come bool
+	// Quiet is for one said a while ago that comes now, among many: whom it
+	// calls on find it in their activity and as unread, and hear nothing of
+	// it away from the screens.
+	Quiet bool
 }
 
 // Post adds a message and returns its time. A reply counts on its thread's

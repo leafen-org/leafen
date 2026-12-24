@@ -132,25 +132,34 @@ func (p *people) announceJoins(ctx context.Context, data *store.Store, user stor
 // its people's screens hear it — but a guest who doesn't see them — and the
 // apps installed there.
 func (p *people) tellCame(ctx context.Context, data *store.Store, user store.User, workspace store.Workspace) {
+	if person, accounts, ok := p.seenBy(ctx, data, user, workspace); ok {
+		event := userEvent(userEventWire{Type: teamJoinEvent, User: userRecord(workspace, person)})
+		event[placesKey] = []string{workspace.ID}
+		p.live.Send(accounts, event)
+	}
+}
+
+// seenBy is someone as a workspace shows them, and the accounts of its
+// people who see them: all but the guests who don't.
+func (p *people) seenBy(ctx context.Context, data *store.Store, user store.User, workspace store.Workspace) (store.Person, []string, bool) {
 	if p.live == nil {
-		return
+		return store.Person{}, nil, false
 	}
 	people, err := data.PeopleByPK(ctx, workspace, []int64{user.PK})
 	if err != nil {
-		return
+		return store.Person{}, nil, false
 	}
 	person, ok := people[user.PK]
 	if !ok {
-		return
+		return person, nil, false
 	}
 	accounts, err := data.WorkspaceAccounts(ctx, workspace.ID)
 	if err != nil {
-		return
+		return person, nil, false
 	}
 	blind, err := data.GuestsNotSeeing(ctx, workspace.Org, user.PK)
 	if err != nil {
-		return
+		return person, nil, false
 	}
-	accounts = slices.DeleteFunc(accounts, func(account string) bool { return slices.Contains(blind, account) })
-	p.live.Send(accounts, realtime.Event{"type": "team_join", "user": userObject(workspace, person), placesKey: []string{workspace.ID}})
+	return person, slices.DeleteFunc(accounts, func(account string) bool { return slices.Contains(blind, account) }), true
 }

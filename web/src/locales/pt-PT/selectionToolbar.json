@@ -3,9 +3,9 @@
     "ariaLabel": "Formatação de texto"
   },
   "turnInto": {
-    "label": "Transformar em",
+    "label": "Converter em",
     "currentText": "Texto normal",
-    "multipleTypes": "Vários tipos",
+    "multipleTypes": "Tipos mistos",
     "options": {
       "text": "Texto",
       "heading1": "Título 1",
@@ -13,9 +13,9 @@
       "heading3": "Título 3",
       "heading4": "Título 4",
       "toDoList": "Lista de tarefas",
-      "bulletedList": "Lista com marcadores",
+      "bulletedList": "Lista com marcas",
       "numberedList": "Lista numerada",
-      "toggleList": "Lista com alternância",
+      "toggleList": "Lista recolhível",
       "quote": "Citação",
       "callout": "Destaque",
       "code": "Código"
@@ -35,7 +35,7 @@
     "bold": "Negrito",
     "italic": "Itálico",
     "underline": "Sublinhado",
-    "link": "Adicionar ligação",
+    "link": "Adicionar link",
     "strikethrough": "Rasurado",
     "code": "Marcar como código",
     "equation": "Marcar como equação",

@@ -1,15 +1,14 @@
 // The parts the preferences' rows are made of, each kept as one of the
 // reader's preferences (myPrefs.ts) and set as it is pressed: a tick, its
 // words with a dimmed line under them where it has one; radios; and a choice
-// from a list, as Slack's own select.
+// from a list.
 import type { ReactNode } from "react";
 
 import { setMyPref, useMyPref } from "./myPrefs";
 import { SelectField, type Choice } from "./SelectField";
 
-/** A tick kept as a preference: "" while it stands as it comes. Its words are
- * the row's own weight, as most of Slack's are, or bold where Slack's are
- * (strong); a line under them is dimmed. */
+/** A tick kept as a preference: "" while it stands as it comes. Its words are the row's own weight,
+ * or bold (strong); a line under them is dimmed. */
 export function PrefTick(o: { name: string; byDefault: boolean; words: ReactNode; hint?: ReactNode; disabled?: boolean; strong?: boolean }) {
   const value = useMyPref(o.name);
   const on = value === "" ? o.byDefault : value === "true";

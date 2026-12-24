@@ -13,11 +13,13 @@ import (
 // The settings' "인증된 페이지":
 // the workspace's verified pages a member can open, to search and to filter
 // by owner or teamspace — pages verified in or outside a wiki, and databases
-// verified on their page — each with its owners, its teamspace, who
-// verified it, when, and until when. A verification past its time is left
-// out; the expiry runner takes it away and reminds its owners. A page in the
-// trash or under a page there, and a database in the trash or on such a
-// page, is left out too.
+// verified on their page — each with its icon, its owners, its teamspace, who
+// verified it, when, and until when. One whose verification ran out stays
+// listed as expired until it is verified again or its verification is taken
+// away: the expiry runner clears it on the page, reminds its owners and keeps
+// the turn it had, whose generation is still the page's. A page in the trash
+// or under a page there, and a database in the trash or on such a page, is
+// left out.
 
 const (
 	workspaceVerifiedPagesPath   = "/workspaces/{workspaceId}/verified-pages"
@@ -36,12 +38,19 @@ type verifiedPageItem struct {
 	Title   string `json:"title"`
 	// A page's title's spans as its reader reads them, while it holds a
 	// mention (page_title_spans.go).
-	TitleSpans []graphTextSpan   `json:"titleSpans,omitempty"`
-	Owners     []verifiedPageRef `json:"owners"`
-	Teamspace  *verifiedPageRef  `json:"teamspace"`
-	VerifiedBy verifiedPageRef   `json:"verifiedBy"`
-	VerifiedAt string            `json:"verifiedAt"`
-	ExpiresAt  string            `json:"expiresAt"`
+	TitleSpans []graphTextSpan `json:"titleSpans,omitempty"`
+	// Its icon, and a page's kind: one without an icon is drawn by it.
+	Icon      string            `json:"icon"`
+	IconType  string            `json:"iconType"`
+	PageKind  string            `json:"pageKind,omitempty"`
+	Owners    []verifiedPageRef `json:"owners"`
+	Teamspace *verifiedPageRef  `json:"teamspace"`
+	// Who verified it; empty for one that ran out, which keeps no name.
+	VerifiedBy verifiedPageRef `json:"verifiedBy"`
+	VerifiedAt string          `json:"verifiedAt"`
+	ExpiresAt  string          `json:"expiresAt"`
+	// Its verification ran out at ExpiresAt.
+	Expired bool `json:"expired,omitzero"`
 	// The pages above it, nearest first, for "다음에 포함".
 	AncestorIDs []string `json:"ancestorIds"`
 }
@@ -59,11 +68,78 @@ type storedVerifiedPage struct {
 	BlockID      string `db:"block_id"`
 	DataSourceID string `db:"data_source_id"`
 	Title        string `db:"title"`
+	Icon         string `db:"icon"`
+	IconType     string `db:"icon_type"`
+	PageKind     string `db:"page_kind"`
 	TeamspaceID  string `db:"teamspace_id"`
 	VerifiedAt   string `db:"verified_at"`
 	VerifiedBy   string `db:"verified_by"`
 	Verifier     string `db:"verifier"`
 	ExpiresAt    string `db:"verification_expires_at"`
+}
+
+// verifiedRows says which verifications a query of the list reads.
+type verifiedRows bool
+
+const (
+	verifiedNow    verifiedRows = true
+	verifiedRanOut verifiedRows = false
+)
+
+// verificationColumnsSQL is a listed row's verification from a page's or a
+// data source's own columns, or, once it ran out, from the turn it had: made
+// when it was verified, due when it ended. Both are written as the columns
+// are, so the list sorts the two together.
+func (which verifiedRows) verificationColumnsSQL(table string) string {
+	if which == verifiedNow {
+		return table + `.[[verified_at]], ` + table + `.[[verified_by]], COALESCE([[person]].[[name]], '') AS [[verifier]], ` +
+			table + `.[[verification_expires_at]]`
+	}
+	return `strftime('%Y-%m-%dT%H:%M:%fZ', [[turn]].[[created_at]] / 1000.0, 'unixepoch') AS [[verified_at]], '' AS [[verified_by]],
+				'' AS [[verifier]], strftime('%Y-%m-%dT%H:%M:%fZ', [[turn]].[[due_at]] / 1000.0, 'unixepoch') AS [[verification_expires_at]]`
+}
+
+// verifiedPageRowsSQL are the workspace's pages verified now, found by their
+// own index (migration 826), or those whose verification ran out, found by
+// its turn; the trash and import marks are read after the row (+).
+func verifiedPageRowsSQL(which verifiedRows) string {
+	from := `{{leafen_pages}} [[page]] LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[page]].[[verified_by]]
+			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[verified_at]] != ''`
+	if which == verifiedRanOut {
+		from = `{{leafen_wiki_verification_queue}} [[turn]] JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[turn]].[[page_id]]
+			WHERE [[turn]].[[workspace_id]] = {:workspaceId} AND [[turn]].[[data_source_id]] = '' AND [[turn]].[[expired_at]] > 0
+				AND [[turn]].[[generation]] = [[page]].[[wiki_verification_generation]] AND +[[page]].[[verified_at]] = ''`
+	}
+	return `SELECT 'page:' || [[page]].[[id]] AS [[item_key]], [[page]].[[id]] AS [[page_id]], '' AS [[block_id]],
+				'' AS [[data_source_id]], [[page]].[[title]], [[page]].[[icon]], [[page]].[[icon_type]], [[page]].[[kind]] AS [[page_kind]],
+				[[page]].[[teamspace_id]], ` + which.verificationColumnsSQL("[[page]]") + `
+			FROM ` + from + `
+				AND +[[page]].[[in_trash]] = FALSE AND [[page]].[[archived_at]] = '' AND +[[page]].[[notion_import_staging]] = FALSE`
+}
+
+// verifiedSourceRowsSQL are the workspace's databases verified on their page,
+// or those whose verification ran out, as verifiedPageRowsSQL.
+func verifiedSourceRowsSQL(which verifiedRows) string {
+	from := `{{leafen_data_sources}} [[source]] LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[source]].[[verified_by]]`
+	where := `[[source]].[[workspace_id]] = {:workspaceId} AND [[source]].[[verified_at]] != ''`
+	if which == verifiedRanOut {
+		from = `{{leafen_wiki_verification_queue}} [[turn]] JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[turn]].[[data_source_id]]`
+		where = `[[turn]].[[workspace_id]] = {:workspaceId} AND [[turn]].[[data_source_id]] != '' AND [[turn]].[[expired_at]] > 0
+				AND [[turn]].[[generation]] = [[source]].[[verification_generation]] AND [[source]].[[verified_at]] = ''`
+	}
+	return `SELECT 'source:' || [[source]].[[id]], [[source]].[[page_id]],
+				COALESCE((SELECT [[container]].[[block_id]] FROM {{leafen_database_container_sources}} [[membership]]
+					JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[membership]].[[container_id]]
+					WHERE [[membership]].[[data_source_id]] = [[source]].[[id]] AND [[container]].[[kind]] = 'source'
+						AND [[container]].[[page_id]] = [[source]].[[page_id]]
+					ORDER BY [[container]].[[id]] LIMIT 1), ''),
+				[[source]].[[id]], [[source]].[[title]], [[source]].[[icon]], [[source]].[[icon_type]], 'database',
+				[[page]].[[teamspace_id]], ` + which.verificationColumnsSQL("[[source]]") + `
+			FROM ` + from + `
+			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[source]].[[page_id]]
+				AND [[page]].[[in_trash]] = FALSE AND [[page]].[[archived_at]] = '' AND [[page]].[[notion_import_staging]] = FALSE
+			WHERE ` + where + `
+				AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]")
 }
 
 func registerWorkspaceVerifiedPageRoutes(event *core.ServeEvent) {
@@ -85,36 +161,11 @@ func listWorkspaceVerifiedPages(event *core.RequestEvent) error {
 	}
 	// Pages and databases together, newest verification first, a bounded
 	// batch looked at each time; the next window goes on from the last one.
-	// The verified pages are found by their own index (migration 826), the
-	// trash and import marks read after the row (+).
 	scan := workspaceVerifiedPagesWindow * 4
 	rows := []storedVerifiedPage{}
 	if err := event.App.DB().NewQuery(`
-		SELECT * FROM (
-			SELECT 'page:' || [[page]].[[id]] AS [[item_key]], [[page]].[[id]] AS [[page_id]], '' AS [[block_id]],
-				'' AS [[data_source_id]], [[page]].[[title]],
-				[[page]].[[teamspace_id]], [[page]].[[verified_at]], [[page]].[[verified_by]],
-				COALESCE([[person]].[[name]], '') AS [[verifier]], [[page]].[[verification_expires_at]]
-			FROM {{leafen_pages}} [[page]]
-			LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[page]].[[verified_by]]
-			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[verified_at]] != ''
-				AND +[[page]].[[in_trash]] = FALSE AND [[page]].[[archived_at]] = '' AND +[[page]].[[notion_import_staging]] = FALSE
-			UNION ALL
-			SELECT 'source:' || [[source]].[[id]], [[source]].[[page_id]],
-				COALESCE((SELECT [[container]].[[block_id]] FROM {{leafen_database_container_sources}} [[membership]]
-					JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[membership]].[[container_id]]
-					WHERE [[membership]].[[data_source_id]] = [[source]].[[id]] AND [[container]].[[kind]] = 'source'
-						AND [[container]].[[page_id]] = [[source]].[[page_id]]
-					ORDER BY [[container]].[[id]] LIMIT 1), ''),
-				[[source]].[[id]], [[source]].[[title]], [[page]].[[teamspace_id]],
-				[[source]].[[verified_at]], [[source]].[[verified_by]], COALESCE([[person]].[[name]], ''),
-				[[source]].[[verification_expires_at]]
-			FROM {{leafen_data_sources}} [[source]]
-			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[source]].[[page_id]]
-				AND [[page]].[[in_trash]] = FALSE AND [[page]].[[archived_at]] = '' AND [[page]].[[notion_import_staging]] = FALSE
-			LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[source]].[[verified_by]]
-			WHERE [[source]].[[workspace_id]] = {:workspaceId} AND [[source]].[[verified_at]] != ''
-				AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + `
+		SELECT * FROM (` + verifiedPageRowsSQL(verifiedNow) + ` UNION ALL ` + verifiedPageRowsSQL(verifiedRanOut) + `
+			UNION ALL ` + verifiedSourceRowsSQL(verifiedNow) + ` UNION ALL ` + verifiedSourceRowsSQL(verifiedRanOut) + `
 		)
 		WHERE {:afterKey} = '' OR [[verified_at]] < {:afterAt} OR ([[verified_at]] = {:afterAt} AND [[item_key]] > {:afterKey})
 		ORDER BY [[verified_at]] DESC, [[item_key]] LIMIT {:limit}
@@ -142,9 +193,6 @@ func listWorkspaceVerifiedPages(event *core.RequestEvent) error {
 	// The data source each listed database is, by its place in the list.
 	sources := []string{}
 	for index, row := range rows {
-		if until, err := time.Parse(time.RFC3339Nano, row.ExpiresAt); err == nil && !until.After(now) {
-			continue
-		}
 		if _, inTrash := trashed[row.PageID]; inTrash {
 			continue
 		}
@@ -161,8 +209,10 @@ func listWorkspaceVerifiedPages(event *core.RequestEvent) error {
 		if err != nil {
 			return wikiAPIError(event, err, "verified-pages")
 		}
+		until, err := time.Parse(time.RFC3339Nano, row.ExpiresAt)
 		item := verifiedPageItem{
 			PageID: row.PageID, BlockID: row.BlockID, Title: row.Title, Owners: []verifiedPageRef{},
+			Icon: row.Icon, IconType: row.IconType, PageKind: row.PageKind, Expired: err == nil && !until.After(now),
 			VerifiedBy: verifiedPageRef{ID: row.VerifiedBy, Name: row.Verifier},
 			VerifiedAt: row.VerifiedAt, ExpiresAt: row.ExpiresAt,
 		}

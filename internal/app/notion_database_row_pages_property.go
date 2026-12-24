@@ -48,9 +48,9 @@ func projectNotionRowPagePropertyOf(
 		return notionDatabaseRowPageProjectedProperty{}, false, nil
 	}
 	var err error
-	computed, computedUnsupported := map[string]databaseComputedValue{}, false
+	computed := map[string]databaseComputedValue{}
 	if wantedType == graphValueTypeFormula || wantedType == graphValueTypeRollup {
-		computed, computedUnsupported, err = loadNotionDatabaseRowPageComputedValuesWith(
+		computed, err = loadNotionDatabaseRowPageComputedValuesWith(
 			app, authorization.Identity, authorization.Authority, rows, contexts,
 		)
 		if err != nil {
@@ -73,7 +73,7 @@ func projectNotionRowPagePropertyOf(
 			return notionDatabaseRowPageProjectedProperty{}, false, nil
 		}
 		property, err := projectNotionRowProperty(
-			app, authorization, row, computed, computedUnsupported, fileIssuer, empty[row.ID],
+			app, authorization, row, computed, fileIssuer, empty[row.ID],
 		)
 		return property, err == nil, err
 	}

@@ -132,8 +132,13 @@
     "useMicrophone": "Allow {{site}} to use your microphone?",
     "useCameraAndMicrophone": "Allow {{site}} to use your camera and microphone?",
     "shareScreen": "Allow {{site}} to share your screen?",
+    "useLocation": "Allow {{site}} to use your location?",
     "allow": "Allow",
-    "dontAllow": "Don’t Allow"
+    "dontAllow": "Don’t Allow",
+    "notOnWebYet": "This can’t be opened on the web yet",
+    "notOnWebYetWhy": "It opens once the server has everything you changed in this tab. Try again in a moment.",
+    "tryAgain": "Try Again",
+    "cancel": "Cancel"
   },
   "fatal": {
     "windowFailed": "Leafen couldn’t open its window: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen uses your location only when you choose Current location for a place.",
     "camera": "Leafen uses the camera only when you choose to scan a server’s QR code.",
-    "microphone": "Leafen uses the microphone only when the screen you are using asks for it, such as a clip or a huddle in the messenger, or an app that records sound.",
-    "computerCamera": "Leafen uses the camera only when the screen you are using asks for it, such as a video clip or a huddle in the messenger, or an app that uses the camera."
+    "microphone": "Leafen uses the microphone only when the screen you are using asks for it, such as a clip or a call in the messenger, or an app that records sound.",
+    "computerCamera": "Leafen uses the camera only when the screen you are using asks for it, such as a video clip or a call in the messenger, or an app that uses the camera."
   },
   "phonePush": {
     "newNotice": "New notification"

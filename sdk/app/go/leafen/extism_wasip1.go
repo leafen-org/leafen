@@ -16,6 +16,9 @@ func extismInputLoadU64(offset uint64) uint64
 //go:wasmimport extism:host/env alloc
 func extismAlloc(length uint64) uint64
 
+//go:wasmimport extism:host/env free
+func extismFree(offset uint64)
+
 //go:wasmimport extism:host/env store_u8
 func extismStoreU8(offset uint64, value uint32)
 
@@ -138,6 +141,9 @@ func load(offset uint64) []byte {
 	return data
 }
 
+// hostCall sends a host function a payload and reads its answer, then gives
+// the memory of both back: kept, a run of thousands of calls — a room's loop —
+// would slow with each and run out.
 func hostCall(function hostFunction, payload []byte) ([]byte, error) {
 	offset := store(payload)
 	var answer uint64
@@ -171,5 +177,8 @@ func hostCall(function hostFunction, payload []byte) ([]byte, error) {
 	case hostFilesJoin:
 		answer = leafenFilesJoin(offset)
 	}
-	return load(answer), nil
+	data := load(answer)
+	extismFree(answer)
+	extismFree(offset)
+	return data, nil
 }

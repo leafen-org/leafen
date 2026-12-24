@@ -5,18 +5,18 @@
   "statusIdle": "Tidak melayani sekarang: menutup jendela akan menghentikan Leafen",
   "statusNothingServed": "Tidak melayani sekarang",
   "keepRunning": "Tetap di latar belakang",
-  "keepRunningHelp": "Sembunyikan Leafen alih-alih menutupnya saat Anda menutup jendela terakhirnya, sehingga Command Search dan layanan ke perangkat lain tetap berjalan.",
+  "keepRunningHelp": "Sembunyikan Leafen alih-alih menutupnya saat Anda menutup jendela terakhirnya, sehingga Pencarian Perintah dan layanan ke perangkat lain tetap berjalan.",
   "openAtLogin": "Buka saat login",
   "openAtLoginHelp": "Selama komputer ini melayani ruang kerjanya untuk perangkat lain, Leafen akan terbuka saat Anda login.",
   "openAtLoginApproval": "Izinkan Leafen di Pengaturan Sistem → Umum → Item Login & Ekstensi.",
   "openAtLoginApprovalWindows": "Aktifkan Leafen di Pengaturan Windows → Aplikasi → Startup.",
   "keepAwake": "Jaga komputer ini agar tidak tidur saat melayani",
   "keepAwakeHelp": "Komputer tidak akan tidur saat melayani ruang kerjanya untuk perangkat lain. Layar tetap akan mati.",
-  "awakeOnBattery": "Juga saat baterai",
+  "awakeOnBattery": "Juga saat memakai baterai",
   "awakeOnBatteryHelp": "Nonaktif secara default: saat memakai baterai, komputer tidur seperti biasa, sama seperti pengaturan pencegah tidur bawaan sistem yang hanya berlaku saat terhubung ke daya.",
-  "commandSearch": "Gunakan Command Search",
+  "commandSearch": "Gunakan Pencarian Perintah",
   "commandSearchHelp": "Pintasan akan membuka pencarian Leafen bahkan saat aplikasi ditutup.",
-  "commandSearchShortcut": "Pintasan Command Search",
+  "commandSearchShortcut": "Pintasan Pencarian Perintah",
   "commandSearchShortcutHelp": "Tetapkan pintasan yang membuka Pencarian Perintah.",
   "commandSearchShortcutShared": "Jika aplikasi lain (misalnya Notion) memakai pintasan yang sama, aplikasi itulah yang mendapatkannya — jika bentrok, pilih pintasan lain.",
   "menuBarIcon": "Tampilkan Leafen di bilah menu",
@@ -31,7 +31,7 @@
   "finishSkippedSteps": "Dilewati: {{steps}}",
   "finishSkippedStep": {
     "address": "Akses dari luar",
-    "agents": "Hubungkan agent AI"
+    "agents": "Hubungkan agen AI"
   },
   "finishSkippedButton": "Selesaikan"
 }

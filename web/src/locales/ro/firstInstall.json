@@ -9,7 +9,7 @@
   "addressThisComputer": "Pentru un Leafen care rulează separat pe acest computer, introdu 127.0.0.1:port.",
   "connect": "Continuă",
   "scanCode": "Scanează un cod QR",
-  "scanUnavailable": "Camera nu poate fi folosită aici. Lipește în schimb linkul de invitație sau adresa.",
+  "scanUnavailable": "Camera nu poate fi folosită aici. Lipește linkul de invitație sau adresa.",
   "notLeafen": "Niciun Leafen nu răspunde la acea adresă",
   "plainAddressRefused": "Aici Leafen se conectează doar la o adresă securizată (https://). Introdu adresa https a serverului sau scanează codul QR ori deschide linkul de invitație afișat pe ecranul serverului.",
   "choiceHead": "Cum vrei să începi?",
@@ -24,8 +24,8 @@
   "agentsSkipCost": "Poți conecta unul mai târziu din numele spațiului de lucru din bara laterală → {{connectAgent}}.",
   "managedServer": "Organizația ta a stabilit serverul pe care îl folosește acest computer",
   "freshBody": "Dacă abia începi. Leafen se află pe acest computer și îl poți muta altundeva mai târziu.",
-  "phoneLeftData": "Acest telefon mai păstrează datele Leafen pe care o versiune anterioară a acestei aplicații le rula direct pe telefon. Aplicația se autentifică acum pe un server; datele păstrate rămân pe acest telefon, neatinse.",
+  "phoneLeftData": "Acest telefon mai păstrează Leafenul pe care o versiune anterioară a acestei aplicații îl rula chiar pe telefon. Acum aplicația se conectează la un server; ce a păstrat rămâne pe acest telefon, neatins.",
   "phoneNoLeafenYet": "Nu ai încă Leafen?",
-  "otherConnect": "Conectare",
+  "otherConnect": "Conectează-te",
   "otherConnectNote": "Dacă folosești deja Leafen — pe un server de companie sau de echipă, pe un alt dispozitiv sau într-o versiune care rulează separat pe acest computer"
 }

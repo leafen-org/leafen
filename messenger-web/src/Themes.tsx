@@ -1,17 +1,17 @@
 // The messenger's themes (palette.ts, themes-dark.css, themes-light.css,
-// themes-paired-*.css): purple, Slack's own colors, Slack's other single
-// colors under the messenger's own names, navy, Slack's two vision-assist
-// themes and its two-color ones under names of the messenger's own. The cards to pick one by, as Slack's
-// 환경설정 › 모양 shows its themes: a swatch of the theme's own ground and its
-// name. The theme drawn: the one the reader chose, kept on their account so
-// every device of theirs draws it, else the one an administrator chose for
-// the workspace, else gray (DEFAULT_THEME). No window asks for one: the
-// first visit draws the default at once, and anyone picks theirs in
-// 환경설정 › 모양 — an administrator the workspace's in admin › settings, the
-// server letting no one else make it; those who chose none see it, anyone
-// else's is their own.
+// themes-paired-*.css): purple and the other single colors, navy, the two
+// vision-assist themes and the two-color ones, all under names of the
+// messenger's own. The cards to pick one by, in 환경설정 › 모양: a swatch of
+// the theme's own ground and its name. The theme drawn: the one the reader
+// chose, kept on their account so every device of theirs draws it, else the one
+// an administrator chose for the workspace, else gray (DEFAULT_THEME). No
+// window asks for one: the first visit draws the default at once, and anyone
+// picks theirs in 환경설정 › 모양 — an administrator the workspace's in admin ›
+// settings, the server letting no one else make it; those who chose none see
+// it, anyone else's is their own.
 import { lazy, Suspense, useEffect, useState, type KeyboardEvent } from "react";
 import { EarlyAccess } from "@leafen/shared-web/earlyAccess";
+import { aheadKey, backKey } from "@leafen/shared-web/readingSides";
 
 import * as I from "./icons";
 import { setMyPref, useMyPref, useMyPrefsRead } from "./myPrefs";
@@ -54,7 +54,7 @@ const NAMES: Record<Theme, Word> = {
   strawberry: "themeStrawberry",
 };
 
-/** The themes as Slack's 모양 groups them, each under its heading. */
+/** The themes as 모양 groups them, each under its heading. */
 const GROUPS: [Word, readonly Theme[]][] = [
   ["themesSingle", SINGLE],
   ["themesAssist", ASSIST],
@@ -70,9 +70,8 @@ export const themeWord = (theme: string | null | undefined): Word => NAMES[theme
  * direction) and takes the focus to it. */
 function radioKeys(theme: Theme | null, pick: (theme: Theme) => void) {
   return (event: KeyboardEvent<HTMLDivElement>) => {
-    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    const ahead = event.key === "ArrowDown" || event.key === (rtl ? "ArrowLeft" : "ArrowRight");
-    const back = event.key === "ArrowUp" || event.key === (rtl ? "ArrowRight" : "ArrowLeft");
+    const ahead = event.key === "ArrowDown" || event.key === aheadKey();
+    const back = event.key === "ArrowUp" || event.key === backKey();
     if (!ahead && !back) return;
     event.preventDefault();
     const now = theme ? THEMES.indexOf(theme) : ahead ? -1 : 0;
@@ -82,9 +81,9 @@ function radioKeys(theme: Theme | null, pick: (theme: Theme) => void) {
   };
 }
 
-/** The themes to pick from as Slack's 환경설정 › 모양 has them, in its
- * groups, each under its heading; the one drawn marked. One group of radios:
- * the arrows go from one theme to the next across the headings. */
+/** The themes to pick from in 환경설정 › 모양, in their groups, each under its heading; the one
+ * drawn marked. One group of radios: the arrows go from one theme to the next across the
+ * headings. */
 export function ThemeCards({ t, theme, pick }: { t: Words; theme: Theme | null; pick: (theme: Theme) => void }) {
   return (
     <div className="m-themes-all" role="radiogroup" aria-label={t("theme")} onKeyDown={radioKeys(theme, pick)}>
@@ -106,8 +105,8 @@ export function ThemeCards({ t, theme, pick }: { t: Words; theme: Theme | null; 
   );
 }
 
-/** The color mode, as Slack's 모양 has it: light, dark or the computer's,
- * each with its mark (a sun, a moon, a computer). */
+/** The color mode: light, dark or the computer's, each with its mark (a sun, a moon, a
+ * computer). */
 export function ColorModes({ t, mode, choose }: { t: Words; mode: ColorMode; choose: (mode: ColorMode) => void }) {
   return (
     <div className="m-color-modes" role="radiogroup" aria-label={t("colorMode")}>
@@ -138,7 +137,7 @@ export function useTheme() {
   return { mine, theirs, theme, own, read: read && theirs !== null };
 }
 
-/** 모양's themes, as Slack's: its own themes and the reader's own colors, on two tabs; the one drawn's tab first. */
+/** 모양's themes: its own themes and the reader's own colors, on two tabs; the one drawn's tab first. */
 export function ThemeTabs({ t, light }: { t: Words; light: boolean }) {
   const theme = useTheme();
   // A theme picked is looked at until its change is saved (themePreview.ts).

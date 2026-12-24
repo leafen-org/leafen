@@ -1,0 +1,12 @@
+{
+  "pickCell": "Vælg en celle for at se dens værdi",
+  "sheetsLeft": "Rul ark til venstre",
+  "sheetsRight": "Rul ark til højre",
+  "unreadable": "Dette ark kan ikke vises her.",
+  "unreadableWhy": "Filen er beskadiget, eller også er den ikke en Excel-projektmappe.",
+  "noSlides": "Denne præsentation har ingen slides at vise.",
+  "heldChanging": "Dette dokument er gemt til distribution, så det kan ikke redigeres.",
+  "heldCopying": "Dette dokument er gemt til distribution, så det kan ikke redigeres, og der kan ikke kopieres fra det.",
+  "heldPrinting": "Dette dokument er gemt til distribution, så det kan ikke redigeres eller udskrives.",
+  "heldBoth": "Dette dokument er gemt til distribution, så det kan ikke redigeres eller udskrives, og der kan ikke kopieres fra det."
+}

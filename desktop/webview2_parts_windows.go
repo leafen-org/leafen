@@ -12,6 +12,7 @@ import "golang.org/x/sys/windows"
 const (
 	comAddRef                                 = 1
 	environmentCreateController               = 3
+	environmentCreateWebResourceResponse      = 4
 	environmentCreateControllerOptions        = 20 // ICoreWebView2Environment10
 	environmentCreateControllerWithOptions    = 21 // ICoreWebView2Environment10
 	controllerOptionsPutProfileName           = 4
@@ -57,6 +58,7 @@ const (
 	navigationDoneArgsGetSuccess              = 3
 	processFailedArgsGetKind                  = 3
 	contentLoadingArgsGetErrorPage            = 3
+	webResourceArgsPutResponse                = 5
 
 	webResourcesAll       = 0
 	memoryTargetNormal    = 0
@@ -76,6 +78,8 @@ var (
 		Data4: [8]byte{0xaa, 0x1d, 0x0f, 0xcc, 0x2e, 0x5b, 0xc7, 0xf1}}
 	iidWebMessageHandler = windows.GUID{Data1: 0x57213f19, Data2: 0x00e6, Data3: 0x49fa,
 		Data4: [8]byte{0x8e, 0x07, 0x89, 0x8e, 0xa0, 0x1e, 0xcb, 0xd2}}
+	iidWebResourceRequestedHandler = windows.GUID{Data1: 0xab00b74c, Data2: 0x15f1, Data3: 0x4646,
+		Data4: [8]byte{0x80, 0xe8, 0xe7, 0x63, 0x41, 0xd2, 0x5d, 0x71}}
 	iidFullScreenHandler = windows.GUID{Data1: 0xe45d98b1, Data2: 0xafef, Data3: 0x45be,
 		Data4: [8]byte{0x8b, 0xaf, 0x6c, 0x77, 0x28, 0x86, 0x7f, 0x73}}
 	iidAddScriptHandler = windows.GUID{Data1: 0xb99369f3, Data2: 0x9b11, Data3: 0x47b5,

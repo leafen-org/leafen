@@ -3,31 +3,35 @@
   "steps": [
     {
       "title": "Fungua ukurasa wa tokeni kutoka Leafen",
-      "caption": "Katika Leafen, “Fungua ukurasa wa tokeni wa Notion” hufungua zana za msanidi za Notion katika kichupo kipya."
+      "caption": "Katika Leafen, “Fungua ukurasa wa tokeni wa Notion” hufungua zana za wasanidi za Notion katika kichupo kipya."
     },
     {
       "title": "Unda muunganisho",
-      "caption": "Kwenye app.notion.com/developers/connections (Miunganisho ya msanidi katika zana za msanidi za Notion), unabofya “Muunganisho mpya”."
+      "caption": "Kwenye app.notion.com/developers/connections (Developer connections katika zana za wasanidi za Notion), unabofya “New connection”."
     },
     {
-      "title": "Ipe jina na uiunde",
-      "caption": "Unaipa jina katika “Jina la muunganisho”, kama vile Leafen, unaacha “Tokeni ya API” kama ilivyo na kubofya “Unda muunganisho”."
+      "title": "Upe jina na uuunde",
+      "caption": "Unaupa jina katika “Connection name”, kwa mfano Leafen, unaacha “API token” ilivyo, unaacha “Token expiration” kwenye “No expiration” na unabofya “Create connection”."
     },
     {
       "title": "Chagua kurasa za kuhamisha",
-      "caption": "Katika “Ufikiaji wa maudhui” ya muunganisho, unabofya “Hariri ufikiaji”, unachagua kurasa za juu za kuhamisha na kubofya “Hifadhi”."
+      "caption": "Katika “Content access” ya muunganisho, unabofya “Edit access”, unafungua vikundi (nafasi zako za timu, kurasa za faragha na kadhalika), unaweka tiki kwenye kurasa za ngazi ya juu za kuhamisha na unabofya “Save”."
+    },
+    {
+      "title": "Chagua ambacho muunganisho unaruhusiwa kusoma",
+      "caption": "Chini zaidi katika “Configuration”, chini ya “Capabilities”, “Read content” na “Read comments” zina tiki, na “Read user information including email addresses” imechaguliwa."
     },
     {
       "title": "Nakili tokeni ya API",
-      "caption": "Katika “Usanidi”, unahakikisha kuwa “Kusoma maudhui” kumetiwa tiki na kunakili tokeni (ntn_…) karibu na “Tokeni ya API”."
+      "caption": "Juu ya “Configuration”, unanakili tokeni (ntn_…) kwa kitufe cha kunakili kilicho kando ya “API token”."
     },
     {
       "title": "Weka tokeni katika Leafen",
-      "caption": "Ukirudi Leafen, unabandika tokeni katika sehemu ya “Tokeni ya API ya Notion” na kubofya “Hifadhi tokeni”."
+      "caption": "Ukirudi katika Leafen, unabandika tokeni katika sehemu ya “Tokeni ya API ya Notion” na unabofya “Hifadhi tokeni”."
     },
     {
-      "title": "Chagua unachohamisha",
-      "caption": "Unachagua kurasa na hifadhidata za kuhamisha kutoka kile ambacho muunganisho unafikia. Utafutaji pia hupata kurasa zilizo ndani zaidi."
+      "title": "Chagua unachotaka kuhamisha",
+      "caption": "Unachagua kurasa na hifadhidata za kuhamisha kutoka kile muunganisho unachofikia. Utafutaji hupata pia kurasa zilizo ndani zaidi."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Zana za msanidi",
-    "devConnections": "Miunganisho ya msanidi",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Anza",
+      "Get started",
       "Workers",
-      "Miunganisho ya msanidi",
-      "Tokeni za ufikiaji binafsi",
-      "Tokeni za MCP"
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Mpya",
-    "newConnection": "Muunganisho mpya",
-    "columns": [
-      "Muunganisho",
-      "Inaweza kusakinishwa katika",
-      "Aina ya uthibitishaji",
-      "Mmiliki",
-      "Imeundwa"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Nafasi yangu ya kazi",
-    "modalTitle": "Muunganisho mpya",
-    "modalLead": "Muunganisho huwezesha programu, mawakala na mitiririko ya kazi kuingia kwenye Notion. Unaweza kujumuisha nafasi moja ya kazi au kadhaa.",
-    "nameLabel": "Jina la muunganisho",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Njia ya uthibitishaji",
-    "apiToken": "Tokeni ya API",
-    "apiTokenDesc": "Tokeni ya API ya kudumu kwa nafasi moja ya kazi, inayoshirikiwa na washirika, na mipangilio yake ya ufikiaji. Haiwezi kuwekwa kwenye Marketplace.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 kwa kila mtumiaji, ikifikia tu kile ambacho mtumiaji aliyeingia anaweza kufikia. Inafanya kazi katika nafasi kadhaa za kazi na inaweza kuwekwa kwenye Marketplace.",
-    "terms": "Kuunda muunganisho humaanisha kukubali Masharti ya Wasanidi wa Notion.",
-    "createButton": "Unda muunganisho",
-    "connectionTabs": [
-      "Usanidi",
-      "Ufikiaji wa maudhui",
-      "Ufikiaji wa mawakala",
-      "Webhook",
-      "Wamiliki"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Kurasa na hifadhidata ambazo muunganisho huu unaweza kutumia",
-    "editAccess": "Ufikiaji wa kuhariri",
-    "contentSearch": "Tafuta kurasa au nafasi za timu",
-    "pageAccessTitle": "Dhibiti ufikiaji wa kurasa",
-    "pageAccessDesc": "Weka ni kurasa zipi muunganisho huu unaweza kufikia. Kurasa zisizounganishwa zinaweza kuongezwa kupitia utafutaji.",
-    "pagePick": "Chagua kurasa",
-    "pageSearch": "Tafuta kurasa",
-    "privatePages": "Binafsi",
-    "topPages": "Kurasa za ngazi ya juu",
-    "selectAll": "Chagua zote",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Wiki ya timu",
-      "Maelezo ya mikutano"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Ghairi",
-    "save": "Hifadhi",
-    "tokenSectionTitle": "Tokeni ya ujumuishaji",
-    "tokenSectionDesc": "Maombi ya API kwenye nafasi hii ya kazi huthibitishwa kwa tokeni hii. Mtu yeyote anayeimiliki anaweza kutenda kama muunganisho huu, kwa hivyo iweke kwa siri.",
-    "wsLabel": "Inaweza kusakinishwa katika",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Uwezo",
-    "capabilitiesDesc": "Mambo ambayo muunganisho huu unaweza kufanya unapoitwa kwa tokeni yake ya API",
-    "contentCapabilities": "Uwezo wa maudhui",
-    "readContent": "Soma maudhui",
-    "readContentDesc": "Tazama kurasa zilizopo na maingizo ya hifadhidata"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Kutengeneza tokeni ya Notion na kuipa Leafen"
 }

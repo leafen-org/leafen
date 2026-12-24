@@ -9,42 +9,42 @@
   },
   "quickFind": "리펜 검색",
   "closeSearch": "검색 닫기",
-  "phoneCancel": "취소하기",
+  "phoneCancel": "취소",
   "sections": {
     "recentlyViewed": "최근 본 항목",
     "pages": "페이지",
     "favorites": "즐겨찾기",
     "results": "결과"
   },
-  "searchingDetail": "검색 중...",
-  "searchingPageContent": "페이지 내용 검색 중...",
+  "searchingDetail": "검색 중…",
+  "searchingPageContent": "페이지 내용 검색 중…",
   "indexBacklog": "최근 바뀐 일부 항목은 아직 색인 중이라 검색에 나오지 않을 수 있습니다.",
   "noPagesFound": "페이지를 찾을 수 없습니다",
   "contentState": {
     "label": "콘텐츠 상태",
-    "active": "모든 페이지(보관된 페이지 제외)",
-    "archived": "보관된 페이지만",
-    "all": "모든 페이지(보관된 페이지 포함)",
+    "active": "모든 페이지(보관 제외)",
+    "archived": "보관 페이지만",
+    "all": "모든 페이지(보관 포함)",
     "verified": "인증된 페이지만"
   },
   "filters": {
-    "label": "검색 필터링하기",
+    "label": "검색 필터",
     "titleOnly": "제목만",
-    "createdBy": "생성자",
+    "createdBy": "만든 사람",
     "teamspace": "팀스페이스",
-    "in": "검색 범위:",
+    "in": "위치",
     "date": "날짜",
     "sort": "정렬",
     "count": "{{label}} · {{count}}",
     "me": "나",
-    "searchPeople": "사용자 검색",
-    "searchPages": "페이지 검색하기",
+    "searchPeople": "사람 검색",
+    "searchPages": "페이지 검색",
     "show": "필터 표시",
     "hide": "필터 숨기기",
     "add": "필터",
-    "inEmpty": "검색 범위:",
+    "inEmpty": "위치",
     "searchTeamspaces": "팀스페이스 검색",
-    "remove": "제거하기",
+    "remove": "제거",
     "clearChosen": "지우기",
     "noPages": "검색 결과 없음",
     "unchoose": "{{name}} 제거",
@@ -53,38 +53,38 @@
   },
   "date": {
     "today": "오늘",
-    "week": "지난 7일",
-    "month": "지난 30일",
+    "week": "최근 7일",
+    "month": "최근 30일",
     "reset": "초기화",
     "fields": {
       "created": "생성일",
-      "edited": "최종 편집"
+      "edited": "마지막 편집"
     }
   },
   "sort": {
-    "best": "결과 상위 일치",
-    "edited_desc": "최종 편집: 최신순",
-    "edited_asc": "최종 편집: 오래된 순",
-    "created_desc": "생성 일시: 최신순",
-    "created_asc": "생성 일시: 오래된 순"
+    "best": "관련도순",
+    "edited_desc": "편집일: 최신순",
+    "edited_asc": "편집일: 오래된순",
+    "created_desc": "생성일: 최신순",
+    "created_asc": "생성일: 오래된순"
   },
   "databaseBadge": "데이터베이스",
   "templateBadge": "템플릿",
   "currentPage": "현재 페이지",
   "resultsHead": "검색 결과",
-  "resultsCount": "검색 결과({{count}}개)",
-  "resultsCountMore": "검색 결과({{count}}개 이상)",
-  "editedAt": "편집 시간: {{time}}",
+  "resultsCount": "검색 결과 ({{count}})",
+  "resultsCountMore": "검색 결과 ({{count}}+)",
+  "editedAt": "{{time}} 편집",
   "editedTime": {
-    "now": "지금",
+    "now": "방금",
     "minutes": "{{minutes}}분 전",
     "hours": "{{hours}}시간 전",
     "days": "{{days}}일 전"
   },
   "highlights": {
-    "label": "하이라이트",
-    "show": "하이라이트 창 표시하기",
-    "hide": "하이라이트 창 숨기기",
+    "label": "찾은 부분",
+    "show": "찾은 부분 보기",
+    "hide": "찾은 부분 숨기기",
     "copyLink": "링크 복사",
     "copiedLink": "링크 복사됨",
     "open": "열기"
@@ -98,7 +98,7 @@
   },
   "settings": {
     "label": "검색 설정",
-    "keepFilters": "세션 전반에 걸쳐 필터 유지"
+    "keepFilters": "다음에도 필터 유지"
   },
   "noResults": {
     "title": "결과 없음",

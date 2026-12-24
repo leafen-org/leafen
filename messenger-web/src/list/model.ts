@@ -3,47 +3,21 @@
 // heads. The server orders and filters by the same rules
 // (internal/messenger/listdoc/views.go).
 import { toText } from "../richtext";
+import type { ListChoice, ListColumn, ListColumnOptions, ListFilter, ListItem, ListSort, ListView, ListViewColumn } from "../listsWire.generated";
 import type { Word, Words } from "../words";
 
-export type Choice = { value: string; label: string; color?: string };
-export type Options = {
-  choices?: Choice[];
-  format?: string;
-  precision?: number;
-  date_format?: string;
-  emoji?: string;
-  max?: number;
-  notify_users?: boolean;
-};
-export type Column = { id: string; key: string; name: string; type: string; is_primary_column: boolean; options?: Options };
-export type Filter = { column_id: string; operator: string; values?: string[] };
-export type Sort = { column_id: string; descending?: boolean };
-export type ViewColumn = { id: string; visible: boolean; width?: number; should_wrap_text?: boolean };
-export type View = {
-  id: string;
-  name: string;
-  type: "table" | "board";
-  is_all_items_view: boolean;
-  show_completed_items: boolean;
-  group_by?: string;
-  filters?: Filter[];
-  any_filter?: boolean;
-  sorts?: Sort[];
-  columns?: ViewColumn[];
-  // The items' names kept in sight as the table scrolls across ("필드 고정").
-  stick_column_left?: boolean;
-};
-export type Item = {
-  id: string;
-  parent_record_id?: string;
-  cells: Record<string, unknown>;
-  created_by?: string;
-  updated_by?: string;
-  date_created: number;
-  updated_timestamp: number;
-  position: number;
-  archived?: boolean;
-};
+export type Choice = ListChoice;
+export type Options = ListColumnOptions;
+export type Column = ListColumn;
+export type Filter = ListFilter;
+export type Sort = ListSort;
+export type ViewColumn = ListViewColumn;
+/** A view as the server keeps it, or one the screen has of itself: one every
+ * list that tracks what is done has beside those made ("미해결", "완료됨"),
+ * not kept, nor changed for anyone (built_in). The items' names kept in sight
+ * as the table scrolls across are "필드 고정" (stick_column_left). */
+export type View = Pick<ListView, "id" | "name" | "type" | "is_all_items_view" | "show_completed_items"> & Partial<ListView> & { built_in?: "open" | "done" };
+export type Item = ListItem;
 
 /** What a cell's value goes by, as the server takes it, by its column's type; "" for one the list fills. */
 export const HOLDS: Record<string, string> = {
@@ -56,12 +30,19 @@ export const HOLDS: Record<string, string> = {
 };
 
 export const isTask = (column: Column) => column.type.startsWith("todo_");
-/** A column's width until someone sets it, as Slack's: the primary field 384
- * (and 32 more where the line begins with what is done), a task's assignee
- * 230, its due date 200, the rest 180. */
+/** A column's width until someone sets it, by what its field holds: the primary field 384 (and 32
+ * more where the line begins with what is done); people, and who made or last changed an item, 230;
+ * days, and when it was made or changed, 200; words, numbers, files, canvases, links, email
+ * addresses and phone numbers 250; ratings 192; messages 160; choices, checkboxes and channels 128;
+ * votes 96. */
+const WIDTHS: Record<string, number> = {
+  user: 230, date: 200, rich_text: 250, number: 250, attachment: 250, canvas: 250, link: 250, email: 250, phone: 250,
+  rating: 192, message: 160, select: 128, checkbox: 128, channel: 128, vote: 96,
+};
+const FILLED: Record<string, number> = { created_by: 230, last_edited_by: 230, created_time: 200, last_edited_time: 200 };
 export function widthOf(column: Column, tracked = false): number {
   if (column.is_primary_column) return 384 + (tracked ? 32 : 0);
-  return column.type === "todo_assignee" ? 230 : column.type === "todo_due_date" ? 200 : 180;
+  return FILLED[column.type] ?? WIDTHS[HOLDS[column.type] ?? ""] ?? 180;
 }
 
 export const many = (column: Column) => column.type === "multi_select" || ["multi_select", "multi_entity"].includes(column.options?.format ?? "");
@@ -79,7 +60,21 @@ export function valueOf(column: Column, item: Item): unknown {
 export const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === "string") : []);
 
 /** What the IDs in a list's cells are called. */
-export type Named = { users: Record<string, string>; channels: (id: string) => string | undefined };
+export type Named = { users: Record<string, string>; channels: (id: string) => string | undefined; me?: string };
+
+/** Whoever looks at a view, among the people it is filtered by ("조회자"): each sees their own. */
+export const VIEWER = "viewer";
+
+/** The views a list that tracks what is done has of itself: what is still to do, and what is done. */
+export function builtInViews(t: Words, columns: Column[], tasks: boolean): View[] {
+  const done = tasks ? columns.find((column) => column.type === "todo_completed") : undefined;
+  if (!done) return [];
+  return [
+    { id: "ViewOPEN", name: t("viewOpen"), type: "table", is_all_items_view: false, built_in: "open", show_completed_items: false },
+    { id: "ViewDONE", name: t("viewDone"), type: "table", is_all_items_view: false, built_in: "done", show_completed_items: true,
+      filters: [{ column_id: done.id, operator: "is", values: ["true"] }] },
+  ];
+}
 
 /** A cell as plain words, to search, sort and show. */
 export function textOf(column: Column, item: Item, named: Named): string {
@@ -118,17 +113,20 @@ export function textOf(column: Column, item: Item, named: Named): string {
 const size = (value: unknown) => (Array.isArray(value) && typeof value[0] === "number" ? value[0] : 0);
 const place = (column: Column, value: unknown) => (column.options?.choices ?? []).findIndex((choice) => choice.value === words(value)[0]);
 
-function compare(column: Column, a: Item, b: Item, named: Named): number {
-  const one = valueOf(column, a);
-  const other = valueOf(column, b);
+/** What a column's order reads of an item's cell, none when it is empty:
+ * numbers by size, choices in their column's order, days by time, votes by
+ * how many, the rest by their words in lower case. */
+function keyOf(column: Column, item: Item, named: Named): number | string | undefined {
+  const value = valueOf(column, item);
+  if (value === undefined) return undefined;
   const holds = HOLDS[column.type];
-  if (holds === "select") return place(column, one) - place(column, other);
-  if (holds === "number" || holds === "rating" || column.type.endsWith("_time")) return size(one) - size(other);
-  if (holds === "vote") return words(one).length - words(other).length;
-  const first = textOf(column, a, named).toLowerCase();
-  const then = textOf(column, b, named).toLowerCase();
-  return first < then ? -1 : first > then ? 1 : 0;
+  if (holds === "select") return place(column, value);
+  if (holds === "number" || holds === "rating" || column.type.endsWith("_time")) return size(value);
+  if (holds === "vote") return words(value).length;
+  return textOf(column, item, named).toLowerCase();
 }
+
+const compareKeys = (a: number | string, b: number | string) => (typeof a === "number" && typeof b === "number" ? a - b : a < b ? -1 : a > b ? 1 : 0);
 
 /** What a column's cells can be asked, the first the one a new filter asks. */
 export function operatorsOf(column: Column): string[] {
@@ -163,7 +161,7 @@ function fits(column: Column, item: Item, filter: Filter, named: Named): boolean
   if (holds === "checkbox") return (value !== undefined) === ((wanted[0]!.toLowerCase() === "true") === (filter.operator === "is"));
   if (["select", "user", "channel", "vote", "attachment", "canvas"].includes(holds ?? "")) {
     const held = words(value);
-    return wanted.some((one) => held.includes(one)) === (filter.operator === "is" || filter.operator === "contains");
+    return wanted.some((one) => held.includes(one === VIEWER ? named.me ?? "" : one)) === (filter.operator === "is" || filter.operator === "contains");
   }
   const text = textOf(column, item, named).toLowerCase();
   const word = wanted[0]!.toLowerCase();
@@ -172,8 +170,10 @@ function fits(column: Column, item: Item, filter: Filter, named: Named): boolean
     const order = holds === "number" || holds === "rating" ? size(value) - Number(word) : text < word ? -1 : text > word ? 1 : 0;
     return filter.operator === "greater" ? order > 0 : order < 0;
   }
-  if (filter.operator === "is") return text === word;
-  if (filter.operator === "is_not") return text !== word;
+  // A number is the one it is, however few of its decimals its field shows.
+  const same = text === word || (holds === "number" && value !== undefined && word.trim() !== "" && size(value) === Number(word));
+  if (filter.operator === "is") return same;
+  if (filter.operator === "is_not") return !same;
   return text.includes(word) === (filter.operator === "contains");
 }
 
@@ -193,42 +193,54 @@ export function shownOf(view: View, items: Item[], columns: Column[], named: Nam
   });
   const sorts = (view.sorts ?? []).filter((sort) => byID.has(sort.column_id));
   if (sorts.length === 0) return shown;
+  // What each sort reads of an item is worked out once, not at each comparison.
+  const keys = new Map(shown.map((item) => [item, sorts.map((sort) => keyOf(byID.get(sort.column_id)!, item, named))]));
   return [...shown].sort((a, b) => {
-    for (const sort of sorts) {
-      const column = byID.get(sort.column_id)!;
-      const empty = Number(valueOf(column, a) === undefined) - Number(valueOf(column, b) === undefined);
+    const one = keys.get(a)!;
+    const other = keys.get(b)!;
+    for (const [i, sort] of sorts.entries()) {
+      const empty = Number(one[i] === undefined) - Number(other[i] === undefined);
       // Empty cells stand last, whichever way the rest is sorted.
       if (empty !== 0) return empty;
-      const order = compare(column, a, b, named);
+      const order = one[i] === undefined ? 0 : compareKeys(one[i]!, other[i]!);
       if (order !== 0) return sort.descending ? -order : order;
     }
     return 0;
   });
 }
 
-export type Group = { key: string; label: string; color?: string; items: Item[] };
+// rating: a rating's group, drawn as so many of its emoji.
+export type Group = { key: string; label: string; color?: string; rating?: number; emoji?: string; items: Item[] };
 
 /** Whether a view can stand its items under a column's values. */
-export const canGroup = (column: Column) => ["select", "user", "checkbox"].includes(HOLDS[column.type] ?? "");
+export const canGroup = (column: Column) => ["select", "user", "checkbox", "rating"].includes(HOLDS[column.type] ?? "");
+
+// A rating's value as the group it stands in.
+const ratingKeys = (value: unknown) => (Array.isArray(value) && typeof value[0] === "number" && value[0] > 0 ? [String(value[0])] : []);
 
 /** Items under what a column says of them: its choices in their order (the
- * empty ones too, as a board's columns), its people by name, then those
+ * empty ones too, as a board's columns), its people by name, its ratings
+ * given, most first where the view sorts them so (descending), then those
  * that say nothing. */
-export function groupsOf(column: Column, items: Item[], named: Named, none: string, yes: string): Group[] {
+export function groupsOf(column: Column, items: Item[], named: Named, none: string, yes: string, descending = false): Group[] {
   const holds = HOLDS[column.type];
   const groups: Group[] =
     holds === "select"
       ? (column.options?.choices ?? []).map((choice) => ({ key: choice.value, label: choice.label, color: choice.color, items: [] }))
       : holds === "checkbox"
         ? [{ key: "true", label: yes, items: [] }]
-        : [...new Set(items.flatMap((item) => words(valueOf(column, item))))]
-            .map((id) => ({ key: id, label: named.users[id] ?? id, items: [] as Item[] }))
-            .sort((a, b) => a.label.localeCompare(b.label));
+        : holds === "rating"
+          ? [...new Set(items.flatMap((item) => ratingKeys(valueOf(column, item))))]
+              .map((key) => ({ key, label: key, rating: Number(key), emoji: column.options?.emoji, items: [] as Item[] }))
+              .sort((a, b) => (descending ? b.rating - a.rating : a.rating - b.rating))
+          : [...new Set(items.flatMap((item) => words(valueOf(column, item))))]
+              .map((id) => ({ key: id, label: named.users[id] ?? id, items: [] as Item[] }))
+              .sort((a, b) => a.label.localeCompare(b.label));
   const rest: Group = { key: "", label: none, items: [] };
   const byKey = new Map(groups.map((group) => [group.key, group]));
   for (const item of items) {
     const value = valueOf(column, item);
-    const keys = holds === "checkbox" ? (value === undefined ? [] : ["true"]) : words(value);
+    const keys = holds === "checkbox" ? (value === undefined ? [] : ["true"]) : holds === "rating" ? ratingKeys(value) : words(value);
     const under = keys.map((key) => byKey.get(key)).filter((group): group is Group => Boolean(group));
     if (under.length === 0) rest.items.push(item);
     for (const group of under) group.items.push(item);

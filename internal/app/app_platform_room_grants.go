@@ -2,7 +2,11 @@
 
 package app
 
-import "ganigeorgiev.com/pocketbase/pocketbase/core"
+import (
+	"slices"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+)
 
 // appHolder is the person an app's room, ticket or guest session stands by,
 // in the organization they have the app in: the one it was given to or, for
@@ -75,4 +79,22 @@ func (rooms *appRooms) closeUngranted(app core.App, installID string) {
 	}
 	endAppGuestSessions(func(session appGuestSession) bool { return ungranted(session.holder()) })
 	rooms.end(func(grant appRoomGrant) bool { return ungranted(grant.holder()) })
+}
+
+// occupied says whether anyone is in an app's rooms, or about to come in.
+func (rooms *appRooms) occupied(installID string) bool {
+	if rooms == nil {
+		return false
+	}
+	if slices.ContainsFunc(rooms.tickets.Grants(), func(grant appRoomGrant) bool { return grant.InstallID == installID }) {
+		return true
+	}
+	rooms.mu.Lock()
+	defer rooms.mu.Unlock()
+	for _, grant := range rooms.sockets {
+		if grant.InstallID == installID {
+			return true
+		}
+	}
+	return false
 }

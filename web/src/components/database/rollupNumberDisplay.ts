@@ -1,5 +1,5 @@
 import type { DbProperty } from "@/lib/types";
-import { formatNumberForProperty, numberFormatForProperty } from "./numberFormat";
+import { formatNumberForProperty, numberFormatForProperty, plainDigitsText } from "./numberFormat";
 import { consumeRollupString, createRollupBudget, rollupShownFunction, rollupStatusGroupOf, type RollupBounds } from "./rollupPolicy";
 
 const ARITHMETIC = new Set(["sum", "average", "median", "min", "max", "range"]);
@@ -7,14 +7,18 @@ const ORIGINALS = new Set(["show_original", "show_unique"]);
 
 /**
  * A rollup's numbers show in the format of the property it rolls up, and an
- * average always with two decimal places. Its originals come formatted
- * already, each at its property's owner.
+ * average always with two decimal places; one without a format, and a share
+ * ("33.33%"), keep their digits at the decimal mark every number takes. Its
+ * originals come formatted already, each at its property's owner.
  */
 export function rollupNumberText(
   fn: unknown, text: string, target: DbProperty | undefined, bounds: RollupBounds,
 ): string {
-  if (!target || !["number", "formula", "rollup"].includes(target.type)
-    || (numberFormatForProperty({ config: { ...target.config } }) === "number" && fn !== "average")) return text;
+  if (SHARES.has(String(fn)) && /^\d+(?:\.\d+)?%$/u.test(text)) return plainDigitsText(text);
+  if (!target || !["number", "formula", "rollup"].includes(target.type)) return text;
+  if (numberFormatForProperty({ config: { ...target.config } }) === "number" && fn !== "average") {
+    return ARITHMETIC.has(String(fn)) && text.trim() && Number.isFinite(Number(text)) ? plainDigitsText(text) : text;
+  }
   const budget = createRollupBudget(bounds);
   const config = { ...target.config, ...(fn === "average" ? { decimalPlaces: 2 } : {}) };
   const format = (value: number) => formatNumberForProperty(value, { config });
@@ -61,6 +65,8 @@ export function rollupFormatProperty(
 
 const COUNTS = new Set(["count", "count_values", "unique", "empty", "not_empty", "checked", "unchecked"]);
 export const PERCENT_ROLLUPS: ReadonlySet<string> = new Set(["percent_empty", "percent_not_empty", "percent_checked", "percent_unchecked"]);
+/** The rollups worked out as a share of their values, a status group's among them. */
+const SHARES: ReadonlySet<string> = new Set([...PERCENT_ROLLUPS, "percent_per_group"]);
 const DISPLAY_KEYS = ["numberDisplay", "numberDisplayColor", "numberDivideBy", "numberShowValue"] as const;
 
 /**

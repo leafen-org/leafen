@@ -1,0 +1,127 @@
+diff --git a/crates/ui-egui/src/app/fonts.rs b/crates/ui-egui/src/app/fonts.rs
+index 79e8c33..8110739 100644
+--- a/crates/ui-egui/src/app/fonts.rs
++++ b/crates/ui-egui/src/app/fonts.rs
+@@ -98,9 +98,11 @@ pub fn install_ui_fonts(ctx: &egui::Context, lang: Lang) -> Stack {
+ 
+ /// The scripts whose letters join each other or are written from the right, each by a letter of it and the plain face it
+ /// is best read in at the interface's sizes. A web build embeds no face of them (`build.rs`), and a browser draws what no
+-/// face has one letter at a time: Arabic came apart, each letter in the shape it has alone.
++/// face has one letter at a time: Arabic came apart, each letter in the shape it has alone, and Hindi's vowel signs stood
++/// beside their letters.
+ #[cfg(any(test, target_arch = "wasm32"))]
+-const JOINED: [(&str, char, &str); 2] = [("Arab", 'ع', "Noto Sans Arabic"), ("Hebr", 'א', "Noto Sans Hebrew")];
++const JOINED: [(&str, char, &str); 3] =
++    [("Arab", 'ع', "Noto Sans Arabic"), ("Hebr", 'א', "Noto Sans Hebrew"), ("Deva", 'क', "Noto Sans Devanagari")];
+ 
+ /// Lends the interface the document's faces for the scripts [`JOINED`] that `faces`, its own, have none of: one a page
+ /// hands over with a file, or for its person's language, draws them in the windows and the comment cards as on the page.
+@@ -172,6 +174,12 @@ mod tests {
+         let (lam, alef, joined) = (wide("ل"), wide("ا"), wide("لا"));
+         assert!(lam > 0.0 && alef > 0.0, "drawn at all: {lam}, {alef}");
+         assert!((joined - lam - alef).abs() > 1.0, "lam and alef joined take {joined}, alone {lam} and {alef}");
++        // So are ka and ssha of Devanagari, with the sign between them.
++        let Some(deva) = CRAFT_FONTS.iter().find(|f| f.has_script("Deva")) else { return };
++        db.add_font(deva.bytes.to_vec());
++        super::lend_joined_scripts(&ctx, &db, &[]);
++        let (ka, ssha, joined) = (wide("\u{915}"), wide("\u{937}"), wide("\u{915}\u{94D}\u{937}"));
++        assert!(ka > 0.0 && ssha > 0.0 && (joined - ka - ssha).abs() > 1.0, "ka and ssha joined take {joined}, alone {ka} and {ssha}");
+     }
+ 
+     /// A name in every script the app ships must draw in the window caption, comments and the
+diff --git a/crates/ui-egui/src/i18n.rs b/crates/ui-egui/src/i18n.rs
+index 95251e2..054667e 100644
+--- a/crates/ui-egui/src/i18n.rs
++++ b/crates/ui-egui/src/i18n.rs
+@@ -77,7 +77,7 @@ pub struct LangInfo {
+ 
+ /// The languages WordCraft offers, when their catalogs are embedded. English first: it is the
+ /// fallback and the source language.
+-pub static LANGUAGES: [LangInfo; 30] = [
++pub static LANGUAGES: [LangInfo; 38] = [
+     LangInfo { code: "en", prefer_hans: false, editing_lang: None },
+     // Simplified Chinese; `zh`, `zh-CN`, `zh-SG` and `zh-Hans-*` resolve here (the crate's matching).
+     LangInfo { code: "zh-hans", prefer_hans: true, editing_lang: None },
+@@ -142,12 +142,29 @@ pub static LANGUAGES: [LangInfo; 30] = [
+     // Hindi, Devanagari script; `hi`, `hi-IN` and `hi_IN.UTF-8` resolve here. WordCraft doesn't proof
+     // Hindi yet, so it doesn't set the language of new documents.
+     LangInfo { code: "hi", prefer_hans: false, editing_lang: None },
++    // Hebrew; `he`, `he-IL` and `he_IL.UTF-8` resolve here. Right to left, like Arabic.
++    LangInfo { code: "he", prefer_hans: false, editing_lang: None },
++    // Persian; `fa`, `fa-IR` and `fa_IR.UTF-8` resolve here. Right to left, like Arabic.
++    LangInfo { code: "fa", prefer_hans: false, editing_lang: None },
++    // Greek; `el`, `el-GR` and `el-CY` resolve here.
++    LangInfo { code: "el", prefer_hans: false, editing_lang: None },
++    // Indonesian; `id` and `id-ID` resolve here.
++    LangInfo { code: "id", prefer_hans: false, editing_lang: None },
++    // Norwegian Bokmål; `nb`, `nb-NO` and `nb_NO.UTF-8` resolve here.
++    LangInfo { code: "nb", prefer_hans: false, editing_lang: None },
++    // Slovak; `sk` and `sk-SK` resolve here.
++    LangInfo { code: "sk", prefer_hans: false, editing_lang: None },
++    // Latvian; `lv` and `lv-LV` resolve here.
++    LangInfo { code: "lv", prefer_hans: false, editing_lang: None },
++    // Georgian; `ka` and `ka-GE` resolve here.
++    LangInfo { code: "ka", prefer_hans: false, editing_lang: None },
++    // Bengali has a catalog too, but most of its rows are still empty: it stays in English.
+ ];
+ 
+ /// Interface languages written right to left. Their catalogs are written in typing order and
+ /// egui's text layout orders each line itself, so the lookups return them as they are; the window
+ /// is mirrored ([`crate::rtl`]).
+-const RTL_LANGUAGES: [&str; 1] = ["ar"];
++const RTL_LANGUAGES: [&str; 3] = ["ar", "he", "fa"];
+ 
+ /// A language the UI can be shown in: English, or an offered language whose catalogs are embedded.
+ #[derive(Clone, Copy)]
+diff --git a/crates/ui-egui/src/i18n/tests.rs b/crates/ui-egui/src/i18n/tests.rs
+index c9c6104..3f030f7 100644
+--- a/crates/ui-egui/src/i18n/tests.rs
++++ b/crates/ui-egui/src/i18n/tests.rs
+@@ -151,6 +151,14 @@ const LOCALES: &[(&str, &[&str], Option<&str>)] = &[
+     ("bs", &["bs", "bs-BA", "bs-Latn-BA"], Some("Bosanski")),
+     ("hi", &["hi", "hi-IN", "hi_IN.UTF-8", "hi-Deva-IN"], Some("हिन्दी")),
+     ("ar", &["ar", "ar-MA", "ar_EG.UTF-8", "AR-sa", "ar-Arab-AE"], None),
++    ("he", &["he", "he-IL", "he_IL.UTF-8"], Some("עברית")),
++    ("fa", &["fa", "fa-IR", "fa_IR.UTF-8"], Some("فارسی")),
++    ("el", &["el", "el-GR", "el-CY"], Some("Ελληνικά")),
++    ("id", &["id", "id-ID", "id_ID.UTF-8"], Some("Bahasa Indonesia")),
++    ("nb", &["nb", "nb-NO", "nb_NO.UTF-8"], Some("Norsk bokmål")),
++    ("sk", &["sk", "sk-SK", "sk_SK.UTF-8"], Some("Slovenčina")),
++    ("lv", &["lv", "lv-LV", "lv_LV.UTF-8"], Some("Latviešu")),
++    ("ka", &["ka", "ka-GE", "ka_GE.UTF-8"], Some("ქართული")),
+ ];
+ 
+ /// A system locale and a saved preference pick each language, and choosing one leaves the open
+@@ -194,10 +202,9 @@ fn a_system_locale_and_a_saved_preference_pick_the_language_and_leave_the_docume
+     assert_eq!(app.ui.language, AUTO);
+     assert_eq!(lang_from_tag("bs-Cyrl-BA"), None, "Cyrillic Bosnian has no catalog: a script is never crossed");
+     assert_eq!(lang_from_tag("sr-Latn-RS"), Some(lang("sr-latn")));
+-    if let Some(ar) = Lang::from_code("ar") {
+-        assert!(ar.rtl());
+-        assert!(Lang::all().filter(|l| l.rtl()).eq([ar]), "Arabic is the only right-to-left language");
+-    }
++    let rtl: Vec<&str> = Lang::all().filter(|l| l.rtl()).map(Lang::code).collect();
++    assert!(rtl.iter().all(|code| ["ar", "he", "fa"].contains(code)), "{rtl:?}");
++    assert!(Lang::from_code("ar").is_none_or(Lang::rtl));
+ }
+ 
+ /// The interface language names the language of new documents where WordCraft can proof it, and
+diff --git a/packaging/macos/Info.plist.in b/packaging/macos/Info.plist.in
+index 1f08c4c..e0c45c4 100644
+--- a/packaging/macos/Info.plist.in
++++ b/packaging/macos/Info.plist.in
+@@ -43,6 +43,14 @@
+     <string>vi</string>
+     <string>zh-Hans</string>
+     <string>zh-Hant</string>
++    <string>he</string>
++    <string>fa</string>
++    <string>el</string>
++    <string>id</string>
++    <string>nb</string>
++    <string>sk</string>
++    <string>lv</string>
++    <string>ka</string>
+   </array>
+   <key>CFBundleDisplayName</key>
+   <string>WordCraft</string>

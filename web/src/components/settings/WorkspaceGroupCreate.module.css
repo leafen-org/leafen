@@ -20,6 +20,8 @@
 }
 
 .dialog {
+  composes: inShade from "../VerticalScroller.module.css";
+  --shade-room: 32px;
   position: relative;
   /* A member picked by pointer rests the focus here, ringless. */
   outline: none;
@@ -186,7 +188,7 @@
   height: 32px;
   margin-top: 14px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;
@@ -218,13 +220,41 @@
    20px in all round; a 32px mark, the title 17/22 8px under it, its line
    14/20 8px under that; each field name 4px over its field, the name row
    32px (mark, 8px, field) 20px over the next name, the members field 28px;
-   "그룹 생성" 26px under it and "취소" 8px under that, both 440 wide. */
+   "그룹 생성" 26px under it and "취소" 8px under that, both 440 wide.
+   Taller than the screen less 70, as the settings' other windows, it scrolls,
+   its two buttons staying at its foot. */
 .createDialog {
   width: min(480px, calc(100vw - 32px));
-  padding: 20px;
+  max-height: calc(100dvh - 70px);
+  padding: 20px 20px 0;
+  overflow-y: auto;
+  scroll-padding-bottom: 112px;
 }
 
-.createDialog > svg {
+.createDialog > * {
+  flex-shrink: 0;
+}
+
+.foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px -2px 0;
+  padding: 12px 2px 20px;
+  background: var(--modal-bg);
+}
+
+/* In the form, whose foot may then rise up to the window's top. */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.head > svg {
   width: 32px;
   height: 32px;
 }
@@ -236,7 +266,7 @@
 }
 
 .createDialog .dialogLead {
-  margin: 8px 0 26px;
+  margin: 8px 0 22px;
   font-size: 14px;
   line-height: 20px;
 }
@@ -275,7 +305,7 @@
 }
 
 .createDialog .create {
-  margin-top: 22px;
+  margin-top: 0;
 }
 
 .createDialog .cancel {

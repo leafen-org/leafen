@@ -46,8 +46,6 @@ func storeWorkspaceExportFileSnapshots(
 				ELSE 'uploads'
 			END
 		WHERE [[leafen_workspace_export_files]].[[storage_key]] = excluded.[[storage_key]]
-			AND [[leafen_workspace_export_files]].[[name]] = excluded.[[name]]
-			AND [[leafen_workspace_export_files]].[[content_type]] = excluded.[[content_type]]
 			AND [[leafen_workspace_export_files]].[[bytes]] = excluded.[[bytes]]
 			AND [[leafen_workspace_export_files]].[[sha256]] = excluded.[[sha256]]
 	`).Bind(dbx.Params{"jobId": jobID, "snapshots": string(encoded)}).Execute()
@@ -81,4 +79,23 @@ func loadWorkspaceExportFileWindow(
 		ORDER BY [[record_id]] LIMIT {:limit}
 	`).Bind(dbx.Params{"jobId": jobID, "cursor": cursor, "limit": limit}).All(&rows)
 	return rows, err
+}
+
+// workspaceExportFilesHeld are those of the files the export's archive holds.
+func workspaceExportFilesHeld(app core.App, jobID string, fileIDs []string) (map[string]struct{}, error) {
+	encoded, err := json.Marshal(fileIDs)
+	if err != nil {
+		return nil, err
+	}
+	ids := []string{}
+	if err := app.DB().NewQuery(`SELECT [[record_id]] FROM {{leafen_workspace_export_files}}
+		WHERE [[job_id]] = {:jobId} AND [[record_id]] IN (SELECT [[value]] FROM json_each({:ids}))`).
+		Bind(dbx.Params{"jobId": jobID, "ids": string(encoded)}).Column(&ids); err != nil {
+		return nil, err
+	}
+	held := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		held[id] = struct{}{}
+	}
+	return held, nil
 }

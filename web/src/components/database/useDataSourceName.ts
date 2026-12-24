@@ -13,5 +13,5 @@ import { DatabaseDataSourcesContext } from "./databaseDataSourcesContext";
 export function useDataSourceName(source: { id: string; title: string }) {
   const surface = useContext(DatabaseDataSourcesContext);
   const naming = surface?.own.some((own) => own.id === source.id) ? surface.naming : 1;
-  return dataSourceDisplayTitle(source.title, naming);
+  return dataSourceDisplayTitle(source, naming);
 }

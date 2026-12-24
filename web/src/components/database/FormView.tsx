@@ -54,6 +54,7 @@ import { FormShareMenu } from "./FormShareMenu";
 import { FormAudienceNotice, formIsNew } from "./FormAudienceControls";
 import { useFormBuilderDraft } from "./useFormBuilderDraft";
 import type { FormSurfaceBounds } from "../forms/formSurfaceBudget";
+import { useShownFormCover } from "../forms/shownFormCover";
 import styles from "./FormView.module.css";
 import { disambiguatePropertyLabels } from "./propertyOptionLabels";
 import { propertyAfterTypeChange } from "./propertyEditModel";
@@ -169,10 +170,8 @@ export function FormView({
   const [retypedQuestionId, setRetypedQuestionId] = useState("");
   // The condition group whose choice of a question is open, and whether an option's branch opened it.
   const [[addingGroupId, branchAdding], setAddingGroup] = useState<readonly [string, boolean]>(["", false]);
-  const propertiesById = useMemo(
-    () => new Map(properties.map((property) => [property.id, property])),
-    [properties],
-  );
+  const propertiesById = useMemo(() => new Map(properties.map((property) => [property.id, property])), [properties]);
+  const look = { ...draft, cover: useShownFormCover(draft.cover) };
   useEffect(() => {
     const retyped = draft.questions.find(({ id }) => id === retypedQuestionId);
     if (retyped && propertiesById.has(retyped.propertyId)) setRetypedQuestionId("");
@@ -388,7 +387,7 @@ export function FormView({
   async function duplicateQuestion(question: FormViewQuestion) {
     const source = propertiesById.get(question.propertyId);
     if (!source || source.type === "title" || !onAddProperty) return;
-    const copyName = t("databaseView:copyName", { name: source.name });
+    const copyName = t("databaseView:copyName", { name: source.name, copied: true });
     const config = source.config
       ? (typeof structuredClone === "function" ? structuredClone(source.config) : JSON.parse(JSON.stringify(source.config)))
       : undefined;
@@ -616,9 +615,9 @@ export function FormView({
           onCopyLink={configurationReady && audienceCompatible ? () => linkNow().catch(() => "") : undefined}>
           {audience === "none" ? <FormUnavailableNotice /> : previewOf(draft)}
         </FormPreviewDialog> : null}
-        <FormHeadCover form={draft} pageId={pageId} workspaceId={productPages?.workspaceId ?? ""} onChange={changeDecor} />
-        <FormBuilderColumn label={t("formView:editForm")} hasCover={Boolean(draft.cover)} footTick={footTick}>
-          <FormHeadDecor form={draft} onChange={changeDecor} />
+        <FormHeadCover form={look} pageId={pageId} workspaceId={productPages?.workspaceId ?? ""} onChange={changeDecor} />
+        <FormBuilderColumn label={t("formView:editForm")} hasCover={Boolean(look.cover)} footTick={footTick}>
+          <FormHeadDecor form={look} onChange={changeDecor} />
           {/* A long title runs on to more lines, staying one line of text. */}
           <textarea ref={titleRef} className={styles.formTitle} rows={1} value={draft.title} placeholder={t("formView:title")} aria-label={t("formView:title")} {...ownWords()}
             onChange={(event) => changeDraft((form) => ({ ...form, title: event.target.value.replace(/[\r\n]+/gu, " ") }))} onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }} />

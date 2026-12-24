@@ -1,9 +1,9 @@
 {
   "toggle": {
     "count_one": "{{count}} બેકલિંક",
-    "count_other": "{{count}} બેકલિંકો",
+    "count_other": "{{count}} બેકલિંક્સ",
     "partial_one": "{{count}}+ બેકલિંક",
-    "partial_other": "{{count}}+ બેકલિંકો"
+    "partial_other": "{{count}}+ બેકલિંક્સ"
   },
   "private": "ખાનગી",
   "more": {

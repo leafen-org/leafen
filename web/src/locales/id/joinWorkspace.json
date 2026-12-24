@@ -2,7 +2,7 @@
   "loading": "Memeriksa undangan…",
   "invalidTitle": "Tautan undangan ini tidak dapat dibuka",
   "invalidBody": "Tautan telah dinonaktifkan atau diganti dengan tautan baru. Minta tautan baru kepada pemilik ruang kerja.",
-  "failed": "Tidak dapat memeriksa undangan. Coba kembali sebentar lagi.",
+  "failed": "Tidak dapat memeriksa undangan. Coba lagi sebentar lagi.",
   "joinFailed": "Tidak dapat bergabung. Coba lagi sebentar lagi.",
   "requestFailed": "Tidak dapat mengirim permintaan. Coba lagi sebentar lagi.",
   "title": "Gabung ke {{name}}",

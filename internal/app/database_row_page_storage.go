@@ -235,6 +235,12 @@ func loadDatabaseRowPageWindowInTransactionFor(
 			return databaseRowPageSnapshot{}, err
 		}
 	}
+	// Read alone while a move stuck on its way back holds it or its database, it says so (undo_hold_reading.go).
+	if role <= pageAccessRoleView {
+		if busy := pageBusyForMember(app, principalID, rowID); pageHoldLeavesReading(busy) {
+			snapshot.HeldBack = busy
+		}
+	}
 	// A People row's page is its person's profile, which the app opens in its place.
 	if snapshot.Person, err = peopleRowPersonOf(app, authority.DataSourceID, rowID); err != nil {
 		return databaseRowPageSnapshot{}, err
@@ -257,7 +263,7 @@ func loadDatabaseRowPageWindowInTransactionFor(
 	if body != "" {
 		return snapshot, nil
 	}
-	if err := giveDatabaseRowPageRelated(ctx, app, principalID, &snapshot); err != nil {
+	if err := giveDatabaseRowPageRelated(ctx, app, principalID, authority.OwnerID, &snapshot); err != nil {
 		return databaseRowPageSnapshot{}, err
 	}
 	return snapshot, nil
@@ -282,10 +288,7 @@ func loadDatabaseRowPageValues(
 	if err != nil {
 		return nil, err
 	}
-	if err := hideTrashedRelationTargets(app, stored); err != nil {
-		return nil, err
-	}
-	if stored, err = withoutDeletedPropertyValues(app, stored); err != nil {
+	if stored, err = graphRowValuesShown(app, stored); err != nil {
 		return nil, err
 	}
 	values := make(map[string]map[string]any, len(stored))

@@ -14,6 +14,7 @@ export type AppApprovalAnswer = "decline" | "once" | "hour";
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 let answerOpen: ((answer: AppApprovalAnswer) => void) | null = null;
+let asked = 0;
 
 /**
  * Leafen's window — never the app's frame — asking the person to allow
@@ -47,7 +48,8 @@ export function askAppApproval(request: {
       resolve(choice);
     };
     answerOpen = answer;
-    root?.render(<AppApprovalDialog {...request} onAnswer={answer} />);
+    // Each question is a window of its own, never the last one with other words in it.
+    root?.render(<AppApprovalDialog key={++asked} {...request} onAnswer={answer} />);
   });
 }
 

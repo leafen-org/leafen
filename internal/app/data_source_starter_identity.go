@@ -13,7 +13,7 @@ import (
 // (notion_database_types.go) and the name it keeps for its pages without a
 // title (data_source_untitled_name.go). A duplicated or copied database takes
 // them from the one it copies, and an archive carries them, so a copied task
-// tracker's untitled rows and templates still read "신규 작업".
+// tracker's untitled rows and templates still read "새 작업".
 
 // archiveDataSourceStarterIdentity is what an archived data source was made
 // as; a database made otherwise carries none.

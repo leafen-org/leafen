@@ -12,3 +12,9 @@
   background: var(--page-find-active-bg, rgba(255, 176, 0, 0.72));
   color: inherit;
 }
+/* Words marked that can't be chosen otherwise, in an engine that marks only
+   those that can (lib/markedWords.ts). */
+:root [data-words-marked][data-words-marked] {
+  -webkit-user-select: text;
+  user-select: text;
+}

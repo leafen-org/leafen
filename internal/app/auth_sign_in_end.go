@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -65,7 +64,7 @@ func endSignInByItsHalf(event *core.RequestEvent) error {
 	if err != nil || json.Unmarshal(decoded, &named) != nil || named.Type != core.TokenTypeAuth || !validAuthSessionID(named.SessionID) {
 		return signInEndRefused(event)
 	}
-	ended, err := endSignIns(event.App, `[[id]] = {:id} AND [[owner_id]] = {:ownerId}`, dbx.Params{"id": named.SessionID, "ownerId": named.ID})
+	ended, err := endOwnSignIn(event.App, named.SessionID, named.ID)
 	if err != nil {
 		if storageError, ok := authStorageAPIError(event, err, diagnosticOperation(event), "session-end-later"); ok {
 			return storageError

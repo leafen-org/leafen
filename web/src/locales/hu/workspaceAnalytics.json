@@ -39,11 +39,11 @@
   "viewsCount_other": "{{count}} megtekintés",
   "editsCount_one": "{{count}} szerkesztés",
   "editsCount_other": "{{count}} szerkesztés",
-  "none": "Még semmi",
+  "none": "Még nincs semmi",
   "exportCsv": "Exportálás CSV-ként",
-  "membersTruncated": "Az első 1000 tag látható.",
-  "contentTruncated": "Az első 200 oldal látható.",
-  "viewHistoryHidden": "Ez a tag nem rögzíti a megtekintési előzményeit.",
+  "membersTruncated": "Az első 1000 tag látható",
+  "contentTruncated": "Az első 200 oldal látható",
+  "viewHistoryHidden": "Ez a tag nem rögzíti a megtekintési előzményeit",
   "notRecorded": "Nincs rögzített megtekintés",
   "never": "Nincs tevékenység",
   "columns": {
@@ -76,5 +76,5 @@
   "noPages": "Nincs megfelelő oldal",
   "searchesNote": "Csak azok a keresések jelennek meg, amelyeket legalább 2 ember legalább 2 alkalommal keresett.",
   "searchesTruncated": "A 200 legkeresettebb keresés látható.",
-  "noSearches": "Még nincs megjeleníthető keresés."
+  "noSearches": "Még nincs megjeleníthető keresés"
 }

@@ -9,23 +9,23 @@ import (
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/filenames"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A file edited by its uploader (files.edit), as Slack's own screens do it:
-// its title, a picture's words for what it shows (files_alt.go), and the
-// words of a file of words ("코드조각 편집"), which take their place in every
-// message the file is on, and the kind they are read as (its "유형", by the
-// ending of a file of that kind: "py", "txt"). What the call doesn't name
-// stays as it is. The name and the arguments are ours.
+// A file edited by its uploader (files.edit), which the screens call: its
+// title, a picture's words for what it shows (files_alt.go), a video's still
+// picture (thumb, a picture put up for it), and the words of a
+// file of words ("코드조각 편집"), which take their place in every message the
+// file is on, and the kind they are read as (its "유형", by the ending of a
+// file of that kind: "py", "txt"). What the call doesn't name stays as it is.
+// The name and the arguments are ours.
 
 const (
 	// mostTitle is the longest a file's title may be.
 	mostTitle = 255
 	// mostWords is the most a file of words holds once it is edited here, in
-	// bytes: as much as one of Slack's snippets.
+	// bytes: as much as a snippet holds.
 	mostWords = 1 << 20
 )
 
@@ -48,7 +48,7 @@ func wordsEditable(file store.File) bool {
 	return editable(file) && file.Size <= mostWords
 }
 
-// editableMode is Slack's editable of a file, whether it is kept to be
+// editableMode is the Web API's editable of a file, whether it is kept to be
 // edited where it is: a canvas or a list, or a file of words one may edit
 // whole. The screens offer to edit one by it alone.
 func editableMode(file store.File) bool {
@@ -71,7 +71,11 @@ func (w *web) filesEdit(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	_, described := call.Args["alt_txt"]
 	words, rewritten := call.Args["content"].(string)
 	_, typed := call.Args["filetype"]
+	still := arg(call, "thumb")
 	edited := file
+	if still != "" && !strings.HasPrefix(file.Mimetype, "video/") {
+		return nil, slackapi.Refuse("invalid_arguments")
+	}
 	if typed {
 		if !editable(file) {
 			return nil, slackapi.Refuse("not_text")
@@ -79,7 +83,7 @@ func (w *web) filesEdit(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		if edited.Filetype = strings.ToLower(strings.TrimSpace(arg(call, "filetype"))); !wordsKind.MatchString(edited.Filetype) {
 			return nil, slackapi.Refuse("invalid_arguments")
 		}
-		// Plain words are Slack's "text", whatever ends their name.
+		// Plain words are the Web API's "text", whatever ends their name.
 		if edited.Filetype == "txt" {
 			edited.Filetype = "text"
 		}
@@ -133,6 +137,11 @@ func (w *web) filesEdit(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 				return err
 			}
 		}
+		if still != "" {
+			if err := writer.SetFileStill(&edited, still); err != nil {
+				return err
+			}
+		}
 		if typed && edited.Filetype != file.Filetype {
 			if err := writer.SetFileType(file.PK, edited.Filetype); err != nil {
 				return err
@@ -150,12 +159,15 @@ func (w *web) filesEdit(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		if errors.Is(err, store.ErrFileKept) {
 			return nil, slackapi.Refuse("file_kept")
 		}
+		if errors.Is(err, store.ErrNotUploaded) {
+			return nil, slackapi.Refuse("file_upload_not_complete")
+		}
 		return nil, found(err, "file_not_found")
 	}
-	w.tellFileReach(ctx, me, edited, realtime.Event{"type": "file_change", "file_id": file.ID, "file": map[string]any{"id": file.ID}, "event_ts": store.TS(w.now().UnixMicro())})
+	w.tellFileReach(ctx, me, edited, fileEvent(w.fileSaid(fileChangeEvent, file.ID)))
 	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{file.User})
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"file": w.fileObject(ctx, edited, people)}, nil
+	return slackapi.Answer(fileAnswer{File: w.fileRecord(ctx, edited, people)}), nil
 }

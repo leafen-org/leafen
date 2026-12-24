@@ -1,7 +1,7 @@
 {
   "aggregates": {
     "count": "تعداد",
-    "countTasks": "تعداد وظایف",
+    "countTasks": "تعداد کارها",
     "count_values": "تعداد مقادیر",
     "sum": "مجموع",
     "average": "میانگین",
@@ -20,7 +20,8 @@
     "percent_unchecked": "درصد علامت‌نخورده",
     "earliest_date": "قدیمی‌ترین تاریخ",
     "latest_date": "جدیدترین تاریخ",
-    "date_range": "بازه تاریخ"
+    "date_range": "بازه تاریخ",
+    "value": "مقدار"
   },
   "chartAria": "نمودار {{name}}",
   "chartType": "نوع نمودار",
@@ -28,7 +29,7 @@
     "bar": "میله عمودی",
     "horizontal_bar": "میله افقی",
     "line": "خط",
-    "donut": "دونات",
+    "donut": "حلقه",
     "number": "عدد"
   },
   "empty": "خالی",
@@ -46,13 +47,14 @@
     "median": "میانهٔ {{property}}",
     "min": "کمترین {{property}}",
     "max": "بیشترین {{property}}",
-    "unique": "یکتای {{property}}"
+    "unique": "مقادیر یکتای {{property}}"
   },
   "unsupportedAggregateDesc": "محاسبه {{aggregate}} از {{property}} ممکن نیست. یک ویژگی یا محاسبه سازگار انتخاب کنید.",
   "unsupportedAggregateTitle": "این محاسبهٔ نمودار در دسترس نیست",
   "untitledProperty": "بدون عنوان",
   "xAxis": "محور X",
   "yAxis": "محور Y",
+  "scale": "مقیاس",
   "showAs": "چه چیزی نمایش داده شود",
   "sortBy": "مرتب‌سازی بر اساس",
   "omitZero": "حذف مقادیر صفر",
@@ -122,7 +124,7 @@
   "groupStyles": {
     "normal": "انباشته",
     "percent": "درصدی",
-    "side_by_side": "انباشته نشده"
+    "side_by_side": "انباشته‌نشده"
   },
   "gridLines": "خط شبکه",
   "gridLineChoices": {
@@ -152,7 +154,7 @@
     "name": "نام",
     "name_and_value": "نام و مقدار (%)"
   },
-  "caption": "زیرنویس",
+  "caption": "شرح",
   "smoothLine": "خط هموار",
   "lineFill": "ناحیه گرادیان",
   "showValue": "نمایش مقدار",
@@ -164,7 +166,7 @@
   "calculate": "محاسبه",
   "format": "قالب",
   "numberFormat": "قالب اعداد",
-  "numberFormatFilter": "فیلتر قالب‌های عددی...",
+  "numberFormatFilter": "فیلتر قالب‌های عدد…",
   "decimals": "تعداد اعشار",
   "inherit": "ارث‌بری",
   "defaultSetting": "پیش‌فرض",
@@ -176,9 +178,9 @@
   "defaultColor": "پیش‌فرض",
   "ruleValue": "اگر مقدار",
   "ruleValuePlaceholder": "مقدار",
-  "addRule": "افزودن قانون",
-  "deleteRule": "حذف قانون",
-  "moveRule": "جابه‌جایی قانون {{index}}",
+  "addRule": "افزودن قاعده",
+  "deleteRule": "حذف قاعده",
+  "moveRule": "جابه‌جایی قاعده {{index}}",
   "operators": {
     "greater": "بزرگ‌تر از",
     "greaterOrEqual": "بزرگ‌تر یا مساوی",
@@ -215,13 +217,12 @@
   "copyPng": "کپی به‌صورت PNG",
   "downloadPng": "دانلود PNG",
   "downloadSvg": "دانلود SVG",
-  "pictureCopied": "نمودار کپی شد",
   "pictureFailed": "نمودار ذخیره نشد",
   "pictureFileName": "نمودار",
   "editChart": "ویرایش نمودار",
   "chartSettings": "تنظیمات نمودار",
   "valueOfProperty": "{{property}} ({{aggregate}})",
-  "numberTitle": "{{aggregate}} از {{property}}",
+  "numberTitle": "{{aggregate}} {{property}}",
   "dateBy": {
     "relative": "نسبی",
     "day": "روز",

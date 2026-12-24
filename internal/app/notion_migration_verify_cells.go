@@ -141,7 +141,7 @@ func (v *notionMigrationVerifier) cells() error {
 		row := cmpOr(strings.TrimSpace(cell.Row), untitled)
 		v.differ(notionMigrationVerifyDifference{
 			Kind: notionMigrationVerifyKindCell, Setting: notionMigrationVerifyEmptyInNotion, NotionID: notionMigrationVerifyDatabase(cell.Database), ID: cell.RowID,
-			Title: row + " · " + cell.Name, Notion: "", Leafen: notionMigrationVerifyCellValue(cell, titles, untitled),
+			Title: row + " · " + cell.Name, Notion: "", Leafen: notionMigrationVerifyCellValue(v.language, cell, titles, untitled),
 			Reason: reason,
 		})
 	}
@@ -197,7 +197,7 @@ func (v *notionMigrationVerifier) cellRowTitles(cells []notionMigrationVerifyCel
 
 // notionMigrationVerifyCellValue is a cell's value as the check says it: its
 // words, its options' and related rows' names, a date, its files' names.
-func notionMigrationVerifyCellValue(cell notionMigrationVerifyCell, titles map[string]string, untitled string) string {
+func notionMigrationVerifyCellValue(language string, cell notionMigrationVerifyCell, titles map[string]string, untitled string) string {
 	var decoded any
 	if json.Unmarshal([]byte(cell.Value), &decoded) != nil {
 		return notionMigrationVerifyCut(cell.Value)
@@ -226,6 +226,10 @@ func notionMigrationVerifyCellValue(cell notionMigrationVerifyCell, titles map[s
 					return text
 				}
 			}
+			// A person kept without a name goes by the name the screens give
+			// them; anything else without one is said to be there.
+			id, _ := value["id"].(string)
+			return cmpOr(notionUserPlaceholder(language, id), "…")
 		}
 		return fmt.Sprint(item)
 	}

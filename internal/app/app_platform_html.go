@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/appframe"
 )
 
 // User HTML (docs/app-platform.md 14): an uploaded HTML file — an
@@ -218,8 +220,8 @@ func serveHTMLFrameRoute(event *core.RequestEvent) error {
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "no-referrer")
 	header.Set("Cache-Control", "private, max-age=300")
-	// Gzipped as it goes, as an app's files are (frame_file_compression.go).
-	if reader.Size() >= responseCompressionMinBytes && frameGzipWanted(event.Response, event.Request, contentType, "") {
+	// Gzipped as it goes, as an app's files are (internal/appframe/compressed.go).
+	if reader.Size() >= responseCompressionMinBytes && appframe.GzipWanted(event.Response, event.Request, contentType, "") {
 		return sendFrameGzipping(event.Response, event.Request, body)
 	}
 	event.Response.WriteHeader(http.StatusOK)

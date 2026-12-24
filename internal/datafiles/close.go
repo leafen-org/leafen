@@ -54,6 +54,7 @@ func Close(dataDir string, limit time.Duration) error {
 		err  error
 	}
 	services := Services()
+	defer keepReplicaLogs(ctx, dataDir, services)()
 	done, waiting, failures := make(chan closed, len(services)), map[string]bool{}, []error{}
 	for _, file := range services {
 		if !closing[file.Service] || file.Close == nil {

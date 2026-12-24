@@ -1,6 +1,6 @@
 {
-  "noPagesInside": "Enthält keine Seiten",
-  "pageLocked": "Seite gesperrt",
+  "noPagesInside": "Keine Seiten",
+  "pageLocked": "Seite ist gesperrt",
   "pageAccessRequired": "Seitenzugriff erforderlich",
   "addOffline": "Der Server ist nicht erreichbar, daher wurde dies nicht hinzugefügt. Versuche es erneut, sobald die Verbindung besteht.",
   "copiedBlocks_one": "Block auf Seite kopiert",
@@ -19,16 +19,16 @@
   "couldntMoveBlocks": "Blöcke konnten nicht verschoben werden",
   "lockedName": "{{title}} (gesperrt)",
   "dragToMove": "{{title}} zum Verschieben ziehen",
-  "collapse": "{{title}} minimieren",
-  "expand": "{{title}} erweitern",
+  "collapse": "{{title}} einklappen",
+  "expand": "{{title}} ausklappen",
   "showInside": "Öffnen",
   "hideInside": "Schließen",
-  "actionsTitle": "Löschen, duplizieren und mehr…",
-  "favoriteActionsTitle": "Entfernen, umbenennen und mehr…",
+  "actionsTitle": "Löschen, duplizieren und mehr …",
+  "favoriteActionsTitle": "Entfernen, umbenennen und mehr …",
   "openActions": "Seitenaktionen für {{title}} öffnen",
-  "addInsideTitle": "Füge eine Unterseite hinzu",
+  "addInsideTitle": "Unterseite hinzufügen",
   "addInside": "Seite in {{title}} hinzufügen",
-  "subpages": "{{title}} Unterseiten",
+  "subpages": "Unterseiten von {{title}}",
   "archived": "Archiviert",
-  "archivedPage": "Seite archiviert"
+  "archivedPage": "Archivierte Seite"
 }

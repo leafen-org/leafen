@@ -1,7 +1,6 @@
 // The files the reader saved for later (a canvas's or a list's ⋮ "저장됨에
-// 추가"), at the head of 저장됨 as Slack's lists them among the messages:
-// each opened as it is pressed, or taken out; and how many there are, for
-// the sidebar's 저장됨 row.
+// 추가"), at the head of 저장됨, over the messages: each opened as it is
+// pressed, or taken out; and how many there are, for the sidebar's 저장됨 row.
 import { useSyncExternalStore } from "react";
 
 import { act } from "./act";
@@ -10,7 +9,7 @@ import { EmojiWords } from "./EmojiFace";
 import { ReadFailed } from "./FailedLine";
 import * as I from "./icons";
 import { broadcast, listen, useLive } from "./liveBus";
-import type { SavedItem, StarEvent } from "./starsWire.generated";
+import type { StarEvent } from "./starsWire.generated";
 import { useRead } from "./useRead";
 import type { Words } from "./words";
 
@@ -22,7 +21,7 @@ async function readSaved() {
   for (let cursor = ""; ; ) {
     const answer = await callMethod("stars.list", { types: "file", limit: "1000", ...(cursor ? { cursor } : {}) });
     if (!answer.ok) return { why: answer.error };
-    const page = (answer.items as (Omit<SavedItem, "file"> & { file?: { id: string; title?: string; name?: string; filetype?: string } })[]) ?? [];
+    const page = answer.items ?? [];
     items.push(...page.flatMap((item): Saved[] => (item.type === "file" && item.file
       ? [{ id: item.file.id, title: item.file.title || item.file.name || "", kind: item.file.filetype === "list" ? "list" : item.file.filetype === "quip" ? "canvas" : "file" }]
       : [])));

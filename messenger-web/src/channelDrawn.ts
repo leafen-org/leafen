@@ -7,6 +7,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { act } from "./act";
 import { callMethod } from "./api";
 import type { Conversation } from "./Frame";
+import { askLeave } from "./LeaveAsk";
 import { broadcast, useLive } from "./liveBus";
 import type { RawChannel } from "./raw";
 
@@ -23,24 +24,44 @@ type Flag = "is_starred" | "is_open" | "is_member";
 const isFlag = (what: unknown): what is Flag => what === "is_starred" || what === "is_open" || what === "is_member";
 const drawFlag = (id: string, what: Flag, on: boolean) => broadcast({ type: "conversation_drawn", id, what, value: on });
 
-/** Stars a conversation or takes its star off; whether it is so now. */
-export async function starConversation(id: string, add: boolean): Promise<boolean> {
+/** Draws a conversation starred or not, before the server has it. */
+export function drawStarred(id: string, on: boolean) {
+  drawFlag(id, "is_starred", on);
+}
+
+/** Stars a conversation or takes its star off; whether it is so now. The
+ * sidebar moves it in or out of Starred at once and says so (star_drawn) —
+ * quiet, an undo's, says nothing — and back as it was when refused
+ * (star_refused). */
+export async function starConversation(id: string, add: boolean, quiet = false): Promise<boolean> {
   drawFlag(id, "is_starred", add);
+  broadcast({ type: "star_drawn", id, add, quiet });
   const answer = await callMethod(add ? "stars.add" : "stars.remove", { channel: id });
   if (answer.ok || answer.error === (add ? "already_starred" : "not_starred")) return true;
   drawFlag(id, "is_starred", !add);
+  broadcast({ type: "star_refused", id, add });
   broadcast({ type: "refused", why: answer.error, detail: "" });
   return false;
 }
 
-/** Takes a direct message off the reader's list; whether it went. */
+/** A conversation being opened: a code channel the reader had taken off their list is on it again. */
+export function openedAgain(channel: RawChannel | undefined): RawChannel | undefined {
+  if (!channel || channel.is_open !== false || channel.record_channel?.record_type !== "agent_channel") return channel;
+  drawFlag(channel.id, "is_open", true);
+  void act("conversations.open", { channel: channel.id }, () => drawFlag(channel.id, "is_open", false));
+  return channel;
+}
+
+/** Takes a direct message or a code channel off the reader's list; whether it went. */
 export function closeConversation(id: string): Promise<boolean> {
   drawFlag(id, "is_open", false);
   return act("conversations.close", { channel: id }, () => drawFlag(id, "is_open", true));
 }
 
-/** Leaves a channel, off the reader's list at once; whether they left. */
-export function leaveConversation(id: string): Promise<boolean> {
+/** Leaves a channel, off the reader's list at once; whether they left. A
+ * private one is asked about first (LeaveAsk.tsx) unless it was. */
+export async function leaveConversation(id: string, asked = false): Promise<boolean> {
+  if (!asked && !(await askLeave(id))) return false;
   drawFlag(id, "is_member", false);
   return act("conversations.leave", { channel: id }, () => drawFlag(id, "is_member", true));
 }

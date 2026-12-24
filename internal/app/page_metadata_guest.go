@@ -59,9 +59,12 @@ const guestArchiveRefusal = "a guest doesn't archive pages: ask a member of the 
 var errDatabaseRowPageGuestArchive = fmt.Errorf("%s: %w", guestArchiveRefusal, permissionDenied())
 
 // workspaceGuest reports whether the actor is a guest of the workspace: one
-// who writes none of its pages but those shared with them.
+// who writes none of its pages but those shared with them. A workspace moved
+// to another server takes no one's changes and keeps its people: they are
+// asked for as its readers, whose changes are refused by the move alone
+// (workspace_move_fence.go), and still export what they read there.
 func workspaceGuest(app core.App, actorID, workspaceID string) (bool, error) {
-	_, err := authorizeWorkspace(app, actorID, workspaceID, permissionWorkspaceWrite)
+	_, err := authorizeWorkspace(app, actorID, workspaceID, permissionWorkspaceRead)
 	if isPermissionDenied(err) {
 		return true, nil
 	}

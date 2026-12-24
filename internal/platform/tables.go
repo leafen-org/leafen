@@ -155,23 +155,6 @@ func (manifest Manifest) appTables(files func(name string) []byte) []account.App
 	return tables
 }
 
-// tableKeys and eventKeys are the app's tables and events by key, as its review shows them.
-func (manifest Manifest) tableKeys() []string {
-	keys := []string{}
-	for _, table := range manifest.Tables {
-		keys = append(keys, table.Key)
-	}
-	return keys
-}
-
-func (manifest Manifest) eventKeys() []string {
-	keys := []string{}
-	for _, event := range manifest.Events {
-		keys = append(keys, event.Key)
-	}
-	return keys
-}
-
 // eventRules are the app's events as the pages hear them.
 func (manifest Manifest) eventRules() []account.AppEventRule {
 	rules := []account.AppEventRule{}
@@ -379,12 +362,14 @@ func (service *Service) deliver(ctx context.Context, slug string, event account.
 	}
 	err := hears(ctx, app)
 	if err == nil {
-		_, err = service.perform(ctx, performance{app: app, person: account.Identity{}, action: app.manifest.Events[index].Action,
+		_, err = service.perform(ctx, performance{app: app, person: account.Identity{}, action: app.manifest.Events[index].Action, by: byEvent,
 			told: map[string]any{"event": map[string]any{"rule": event.Rule, "organization": event.OrganizationID, "change": event.Change,
-				"at": event.At.UTC().Format(time.RFC3339)}}, stands: hears})
+				"at": event.At.UTC().Format(time.RFC3339)}}, stands: hears, line: eventRun})
 	}
 	stopped := appPaused{}
 	switch {
+	case errors.Is(err, errOtherVersion):
+		return service.deliver(ctx, slug, event)
 	case errors.Is(err, errAppGone), errors.Is(err, errOrganizationOff):
 		return nil
 	case tooBusy(err), errors.As(err, &stopped):
@@ -424,7 +409,7 @@ func (service *Service) startTables(ctx *datafiles.Opening) {
 					if service.Answers(ctx) {
 						service.keepMembers(ctx, service.installedApps()...)
 					}
-				case <-ctx.Done():
+				case <-ctx.Stopping():
 				}
 			}
 		})

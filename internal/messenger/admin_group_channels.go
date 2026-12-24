@@ -8,11 +8,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The channels a user group's people start in, as Slack's administrators
-// keep them (admin.usergroups.listChannels, .addChannels, .removeChannels).
-// A company group is connected only to a channel all of it can be in: one of
-// a workspace the group must be in, or one of the whole organization — but
-// its general one, where everyone is already.
+// The channels a user group's people start in, as administrators keep them
+// (admin.usergroups.listChannels, .addChannels, .removeChannels). A company
+// group is connected only to a channel all of it can be in: one of a workspace
+// the group must be in, or one of the whole organization — but its general one,
+// where everyone is already.
 
 // adminGroup is the user group an administrator's call names.
 func (w *web) adminGroup(ctx context.Context, call *slackapi.Call) (caller, store.Usergroup, error) {
@@ -99,8 +99,8 @@ func whyNotStart(channel store.Channel, links []store.GroupWorkspace) string {
 	return why
 }
 
-// namedChannels are the channels a call names (channel_ids), at most as many
-// as Slack's takes at once, and those there is none of.
+// namedChannels are the channels a call names (channel_ids), at most as many as
+// the Web API takes at once, and those there is none of.
 func (w *web) namedChannels(ctx context.Context, me caller, call *slackapi.Call) (channels []store.Channel, wrong []string, err error) {
 	named := listed(call, "channel_ids")
 	if len(named) == 0 {

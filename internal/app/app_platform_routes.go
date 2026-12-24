@@ -45,6 +45,7 @@ func registerAppPlatformRoutes(event *core.ServeEvent) {
 	registerAppFrameRoutes(event)
 	registerAppRelayRoutes(event)
 	registerAppPersonScheduleRoutes(event)
+	registerAppLocationRoutes(event)
 	registerAppActionRoutes(event)
 	registerAppRoomRoutes(event)
 	registerAppGuestRoutes(event)
@@ -109,7 +110,9 @@ func uploadAppPackageRoute(event *core.RequestEvent) error {
 	}
 	user, _ := authenticatedUser(event)
 	// The package goes to disk as it arrives, up to the server's limit, and
-	// is read from there, its files spooled beside it.
+	// is read from there, its files spooled beside it: read once, straight
+	// from its sender, and handed to the disk a window at a time
+	// (stored_file_write_pace.go), never copied by the router on its way.
 	limit := appPackageLimit(event.App)
 	spool, err := serverSpoolDir(event.App.DataDir(), "app-package")
 	if err != nil {
@@ -121,7 +124,8 @@ func uploadAppPackageRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAppPackageInvalid, "The package couldn't be kept.", err)
 	}
-	written, copyErr := io.Copy(out, io.LimitReader(event.Request.Body, limit+1))
+	readBodyOnce(event)
+	written, copyErr := io.Copy(&pacedSpoolWriter{file: out}, io.LimitReader(event.Request.Body, limit+1))
 	if closeErr := out.Close(); copyErr == nil {
 		copyErr = closeErr
 	}
@@ -145,17 +149,21 @@ func uploadAppPackageRoute(event *core.RequestEvent) error {
 	if err := storeAppPackage(event.App, pkg, trust, user.Id); err != nil {
 		return appPlatformFailure(event, err)
 	}
-	return respondAppPackageReview(event, pkg.Hash)
+	return respondAppPackageReview(event, pkg.Hash, nil)
 }
 
 func readAppPackageRoute(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
 	}
-	return respondAppPackageReview(event, strings.TrimSpace(event.Request.PathValue("packageHash")))
+	return respondAppPackageReview(event, strings.TrimSpace(event.Request.PathValue("packageHash")), nil)
 }
 
-func respondAppPackageReview(event *core.RequestEvent, hash string) error {
+// respondAppPackageReview answers a package's review; newer is the version its
+// catalog has that this server is too old for, nil for none.
+func respondAppPackageReview(event *core.RequestEvent, hash string, newer *appCatalogNewerWire) error {
+	// Read to be reviewed, it installs nothing yet.
+	administratorRequestChangedNothing(event)
 	stored, manifest, err := loadAppPackage(event.App, hash)
 	if err != nil {
 		return appPlatformFailure(event, err)
@@ -165,7 +173,7 @@ func respondAppPackageReview(event *core.RequestEvent, hash string) error {
 		Name: manifest.Name, Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest, stored.KeyFingerprint),
 		Trust: stored.Trust, Size: stored.Size, FileCount: stored.FileCount, Permissions: appPackagePermissions(event.App, stored.Hash, manifest),
 		PermissionsHash: appPermissionsHash(manifest), NeedsLeafen: appNeedsLeafen(manifest), NameLooksLike: appNameLooksLike(event.App, manifest, stored.Trust),
-		DeveloperLooksLike: appDeveloperLooksLike(event.App, manifest, stored),
+		DeveloperLooksLike: appDeveloperLooksLike(event.App, manifest, stored), Newer: newer,
 	}
 	// A version a trusted catalog revoked says so as soon as it is uploaded.
 	revocations, err := appCatalogRevocations(event.App)
@@ -288,6 +296,7 @@ func setAppGrantsRoute(event *core.RequestEvent) error {
 	}
 	// The people let back in join the app's teamspaces again.
 	giveTurnsBack(event.Request)
+	before := pluginGrants(event.App, installID)
 	if err := setAppGrants(event.App, installID, input.Grants, user.Id); err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -295,6 +304,7 @@ func setAppGrantsRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	notePluginGrants(event, install, before, user.Id)
 	return respondAppInstall(event, install)
 }
 
@@ -332,17 +342,6 @@ func removeAppRoute(event *core.RequestEvent) error {
 	return event.NoContent(http.StatusNoContent)
 }
 
-func readAppRemovalRoute(event *core.RequestEvent) error {
-	if !authorizeAdministratorRequest(event) {
-		return nil
-	}
-	preview, err := appRemovalPreview(event.App, event.Request.PathValue("installId"))
-	if err != nil {
-		return appPlatformFailure(event, err)
-	}
-	return event.JSON(http.StatusOK, preview)
-}
-
 func restoreAppRoute(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
@@ -363,6 +362,7 @@ func restoreAppRoute(event *core.RequestEvent) error {
 func startAppPlatformUpkeep(app core.App) func(context.Context) error {
 	background := newAppPlatformBackground(app)
 	startAppPlatformWorkers(app, background)
+	startAppUpdates(app, background)
 	background.run(func(ctx context.Context) {
 		ticker := time.NewTicker(time.Hour)
 		defer ticker.Stop()
@@ -387,6 +387,7 @@ func startAppPlatformUpkeep(app core.App) func(context.Context) error {
 			if err := refreshDueAppCatalogs(app, time.Now()); err != nil {
 				app.Logger().Warn("leafen app catalog upkeep failed", "error", err)
 			}
+			lookForAppUpdates()
 			if err := pruneAppDataReads(app, time.Now()); err != nil {
 				app.Logger().Warn("leafen app data reads upkeep failed", "error", err)
 			}

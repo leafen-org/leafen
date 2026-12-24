@@ -14,8 +14,8 @@ import (
 // conversation for it to hand over the same way. Only a person who'd rather
 // not paste it there puts it in the import screen, by where the setup person
 // sees Leafen (setupFacts.Window, person_window.go): in the desktop app, the
-// app opens it in their browser, logged in, its address beside it for
-// another browser, which logs in first (it said no browser was logged in
+// app opens it in a tab of its window, logged in, its address beside it for
+// a browser, which logs in first (it said no browser was logged in
 // there, and the agent sent a person working in Chrome to a window they
 // couldn't see, 2026-12-09); on a server installed on its own, the browser
 // at its address.
@@ -28,8 +28,8 @@ func setupNotionNext(facts setupFacts) string {
 		"conversation for you to pass on the same way. Only if they'd rather not paste it there, "
 	if facts.Window == personWindowApp {
 		road += "it goes into Leafen's own field on its import screen, which " + leafenCommand("setup notion") +
-			", or leafen_notion_migration_sources waiting for the token, has the Leafen app on this computer open in their browser, logged in — " +
-			"in another browser the same screen is at " + setupNotionScreen(facts) + " " + strings.TrimSpace(notionImportScreenSignIn)
+			", or leafen_notion_migration_sources waiting for the token, has the Leafen app on this computer open " + appShowsScreen + ", logged in — " +
+			"in a browser the same screen is at " + setupNotionScreen(facts) + " " + strings.TrimSpace(notionImportScreenSignIn)
 	} else {
 		road += "it goes into Leafen's import screen, which you open for them in their browser at " + setupNotionScreen(facts) +
 			" (" + leafenCommand("setup notion") + " also opens it in a Leafen window of theirs open on this server)"
@@ -49,7 +49,7 @@ func setupNotionScreen(facts setupFacts) string {
 func setupSignInNext(facts setupFacts) string {
 	if facts.Window == personWindowApp {
 		return "To open this Leafen on another device (a phone, another computer): " + leafenCommand("account device-code --name \"<their name>\"") + " " +
-			"gives a one-time link and code (ten minutes) for the person; on this computer, the Leafen app's start screen opens it in the browser, logged in."
+			"gives a one-time link and code (ten minutes) for the person; on this computer, the Leafen app's start screen opens it " + appShowsScreen + ", logged in."
 	}
 	return "To open Leafen logged in, on this computer or another device: " + leafenCommand("account device-code --name \"<their name>\"") + " " +
 		"gives a one-time link and code (ten minutes) for the person; a Leafen window already open on its setup logs itself in."
@@ -58,7 +58,7 @@ func setupSignInNext(facts setupFacts) string {
 // runSetupNotion asks the setup person's window to open the Notion import,
 // the way of a person who'd rather not paste the Notion token into the
 // conversation: they put the token they make with the agent in Leafen's own hidden
-// field — in the desktop app, the app opens it in their browser, logged in,
+// field — in the desktop app, the app opens it in a tab of its window, logged in,
 // past the first run's agents step an agent is connected for
 // (askWindowOpen) — and it
 // says the import screen's last step in the person's words, for the agent to
@@ -82,8 +82,8 @@ func runSetupNotion(out io.Writer, dir string) error {
 	facts, screen := state.Facts, ""
 	screen = setupNotionScreen(facts)
 	if facts.Window == personWindowApp {
-		fmt.Fprintln(out, "The Leafen app on this computer now opens Settings › Import › Notion in their browser, logged in, at its token field.")
-		fmt.Fprintf(out, "In another browser, the same screen is at %s: open it for them %s.\n", screen,
+		fmt.Fprintln(out, "The Leafen app on this computer now opens Settings › Import › Notion "+appShowsScreen+", logged in, at its token field: they look there, not in their browser.")
+		fmt.Fprintf(out, "In a browser, the same screen is at %s: open it for them %s.\n", screen,
 			strings.TrimSpace(notionImportScreenSignIn))
 	} else {
 		fmt.Fprintln(out, "A Leafen window of theirs open on this server now opens Settings › Import › Notion.")

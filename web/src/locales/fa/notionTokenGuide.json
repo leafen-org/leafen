@@ -2,32 +2,36 @@
   "region": "راهنمای توکن Notion",
   "steps": [
     {
-      "title": "باز کردن صفحهٔ توکن از Leafen",
-      "caption": "در Leafen، «باز کردن صفحهٔ توکن Notion» ابزارهای توسعه‌دهندهٔ Notion را در زبانهٔ جدیدی باز می‌کند."
+      "title": "باز کردن صفحه توکن از Leafen",
+      "caption": "در Leafen، «باز کردن صفحه توکن Notion» ابزارهای توسعه‌دهنده Notion را در یک زبانه جدید باز می‌کند."
     },
     {
-      "title": "ساختن اتصال",
-      "caption": "در app.notion.com/developers/connections (بخش «اتصال‌های توسعه‌دهنده» در ابزارهای توسعه‌دهندهٔ Notion)، روی «اتصال جدید» کلیک می‌کنید."
+      "title": "ایجاد اتصال",
+      "caption": "در app.notion.com/developers/connections (Developer connections در ابزارهای توسعه‌دهنده Notion)، روی «New connection» کلیک می‌کنید."
     },
     {
-      "title": "نام‌گذاری و ایجاد",
-      "caption": "در «نام اتصال» نامی مانند Leafen می‌گذارید، «توکن API» را نگه می‌دارید و روی «ایجاد اتصال» کلیک می‌کنید."
+      "title": "نام‌گذاری و ایجاد اتصال",
+      "caption": "نام آن را در «Connection name» وارد می‌کنید، مثلاً Leafen، گزینه «API token» را نگه می‌دارید، «Token expiration» را روی «No expiration» می‌گذارید و روی «Create connection» کلیک می‌کنید."
     },
     {
       "title": "انتخاب صفحه‌ها برای انتقال",
-      "caption": "در «دسترسی به محتوا»ی اتصال، روی «ویرایش دسترسی» کلیک می‌کنید، صفحه‌های اصلی موردانتقال را انتخاب می‌کنید و روی «ذخیره» کلیک می‌کنید."
+      "caption": "در بخش «Content access» در اتصال، روی «Edit access» کلیک می‌کنید، گروه‌ها (فضاهای تیمی، صفحه‌های خصوصی و غیره) را باز می‌کنید، صفحه‌های سطح بالایی را که می‌خواهید منتقل کنید علامت می‌زنید و روی «Save» کلیک می‌کنید."
+    },
+    {
+      "title": "انتخاب آنچه اتصال می‌تواند بخواند",
+      "caption": "پایین‌تر در «Configuration»، زیر «Capabilities»، «Read content» و «Read comments» را علامت می‌زنید و «Read user information including email addresses» را انتخاب می‌کنید."
     },
     {
       "title": "کپی توکن API",
-      "caption": "در «پیکربندی»، بررسی می‌کنید که «خواندن محتوا» تیک خورده باشد و توکن (ntn_…) را از کنار «توکن API» کپی می‌کنید."
+      "caption": "در بالای «Configuration»، توکن (ntn_…) را با دکمه کپی کنار «API token» کپی می‌کنید."
     },
     {
-      "title": "گذاشتن توکن در Leafen",
-      "caption": "به Leafen برمی‌گردید، توکن را در فیلد «توکن API Notion» جای‌گذاری می‌کنید و روی «ذخیرهٔ توکن» کلیک می‌کنید."
+      "title": "قرار دادن توکن در Leafen",
+      "caption": "پس از بازگشت به Leafen، توکن را در فیلد «توکن API Notion» جای‌گذاری می‌کنید و روی «ذخیره توکن» کلیک می‌کنید."
     },
     {
-      "title": "انتخاب موارد انتقال",
-      "caption": "از میان صفحه‌ها و پایگاه‌داده‌هایی که اتصال به آن‌ها دسترسی دارد، موارد موردانتقال را انتخاب می‌کنید. جست‌وجو صفحه‌های عمیق‌تر را هم پیدا می‌کند."
+      "title": "انتخاب آنچه منتقل می‌شود",
+      "caption": "صفحه‌ها و پایگاه‌های داده‌ای را که می‌خواهید منتقل کنید از میان آنچه اتصال به آن دسترسی دارد انتخاب می‌کنید. جستجو صفحه‌های تودرتو را هم پیدا می‌کند."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "ابزارهای توسعه‌دهنده",
-    "devConnections": "اتصال‌های توسعه‌دهنده",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "شروع",
-      "Workerها",
-      "اتصال‌های توسعه‌دهنده",
-      "توکن‌های دسترسی شخصی",
-      "توکن‌های MCP"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "جدید",
-    "newConnection": "اتصال جدید",
-    "columns": [
-      "اتصال",
-      "قابل نصب در",
-      "نوع احراز هویت",
-      "مالک",
-      "تاریخ ایجاد"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "فضای کاری من",
-    "modalTitle": "اتصال جدید",
-    "modalLead": "یک اتصال به برنامه‌ها، ایجنت‌ها و گردش‌کارها اجازه می‌دهد به Notion وارد شوند. این اتصال می‌تواند یک یا چند فضای کاری را پوشش دهد.",
-    "nameLabel": "نام اتصال",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "روش احراز هویت",
-    "apiToken": "توکن API",
-    "apiTokenDesc": "یک توکن API ثابت برای یک فضای کاری که همکاران به اشتراک می‌گذارند و تنظیمات دسترسی مخصوص خود را دارد. نمی‌توان آن را در Marketplace قرار داد.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 برای هر کاربر، فقط تا محدوده‌ای که کاربر واردشده دسترسی دارد. در فضای‌های کاری مختلف کار می‌کند و می‌تواند در Marketplace هم قرار بگیرد.",
-    "terms": "ساختن یک اتصال به معنای پذیرش شرایط توسعه‌دهندگان Notion است.",
-    "createButton": "ایجاد اتصال",
-    "connectionTabs": [
-      "پیکربندی",
-      "دسترسی به محتوا",
-      "دسترسی ایجنت",
-      "وب‌هوک‌ها",
-      "مالکان"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "صفحه‌ها و پایگاه‌داده‌هایی که این اتصال می‌تواند از آن‌ها استفاده کند",
-    "editAccess": "ویرایش دسترسی",
-    "contentSearch": "جستجوی صفحه‌ها یا فضاهای تیمی",
-    "pageAccessTitle": "مدیریت دسترسی به صفحه",
-    "pageAccessDesc": "مشخص کنید این اتصال به کدام صفحه‌ها دسترسی داشته باشد. صفحه‌های متصل‌نشده را می‌توان از طریق جستجو اضافه کرد.",
-    "pagePick": "انتخاب صفحه‌ها",
-    "pageSearch": "جستجوی صفحه‌ها",
-    "privatePages": "خصوصی",
-    "topPages": "صفحه‌های سطح بالا",
-    "selectAll": "انتخاب همه",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "ویکی تیم",
-      "یادداشت‌های جلسه"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "لغو",
-    "save": "ذخیره",
-    "tokenSectionTitle": "توکن یکپارچه‌سازی",
-    "tokenSectionDesc": "درخواست‌های API به این فضای کاری با این توکن احراز هویت می‌شوند. هر کس آن را داشته باشد می‌تواند با هویت این اتصال عمل کند؛ پس آن را محرمانه نگه دارید.",
-    "wsLabel": "قابل نصب در",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "قابلیت‌ها",
-    "capabilitiesDesc": "کارهایی که این اتصال هنگام فراخوانی با توکن API خود می‌تواند انجام دهد",
-    "contentCapabilities": "قابلیت‌های محتوا",
-    "readContent": "خواندن محتوا",
-    "readContentDesc": "مشاهده صفحه‌ها و ورودی‌های پایگاه‌داده موجود"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "ساختن توکن Notion و دادن آن به Leafen"
 }

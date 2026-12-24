@@ -5,10 +5,10 @@ import (
 	"time"
 )
 
-// paced says whether a client's requests go at its connection's pace —
-// Notion's three requests a second and its Retry-After, shared by everyone
-// reading the connection. Notion's do; a bundle another tool made, staged in
-// a workspace of its own, is read through Leafen's own router in this
+// paced says whether a client's requests go at its connection's pace — its
+// budget's (notion_provider_budget.go) and Notion's Retry-After, shared by
+// everyone reading the connection. Notion's do; a bundle another tool made,
+// staged in a workspace of its own, is read through Leafen's own router in this
 // process (notionBundleTransport), where that pace only made the scan and the
 // run wait between requests (2026-11-24: an Obsidian vault of 2,401 pages
 // scanned at about 0.9 pages a second, some 45 minutes, while the server's

@@ -1,7 +1,7 @@
-// A double click on a list opens what its first press picked, as the
-// original's lists do: picking an item may move the list under the pointer
-// before the second press — the trash's notice steps aside as an item is
-// picked — and the second then lands on another item, or on none.
+// A double click on a list opens what its first press picked: picking an item
+// may move the list under the pointer before the second press — the trash's
+// notice steps aside as an item is picked — and the second then lands on
+// another item, or on none.
 import { useRef, type MouseEvent } from "react";
 import type { DriveFile } from "../api";
 

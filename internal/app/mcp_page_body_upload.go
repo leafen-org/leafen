@@ -28,6 +28,11 @@ import (
 // an uploaded file in its place.
 var mcpPageBodyUploads = map[string]string{"new_str": "new_str_file_upload_id", "content": "content_file_upload_id"}
 
+// uploadReadWholeMostBytes is the most of an upload read whole into memory,
+// however large a file an upload address takes: a page's body is Markdown
+// read and checked at once. A larger file is refused with its size and this.
+const uploadReadWholeMostBytes = 20 << 20
+
 // mcpPageBodyUploadTypes are the files a body is read from: Markdown or
 // plain text.
 var mcpPageBodyUploadTypes = map[string]bool{".md": true, ".markdown": true, ".txt": true}
@@ -97,16 +102,20 @@ func mcpPageBody(ctx context.Context, app core.App, argument, written string, wr
 		return "", mcpFileToolError(err)
 	}
 	defer read.Filesystem.Close()
+	if size := int64(record.GetFloat("size")); size > uploadReadWholeMostBytes {
+		return "", mcpInvalid("%s names a file of %s; a page's body from a file is at most %s",
+			mcpPageBodyUploads[argument], requestBodyAmount(size), requestBodyAmount(uploadReadWholeMostBytes))
+	}
 	reader, err := read.Filesystem.GetReader(record.BaseFilesPath() + "/" + record.GetString("blob"))
 	if err != nil {
 		return "", failedBecause(errMCPToolFailed, err)
 	}
 	defer reader.Close()
-	content, err := io.ReadAll(io.LimitReader(reader, mcpFileUploadMaximumBytes+1))
+	content, err := io.ReadAll(io.LimitReader(reader, uploadReadWholeMostBytes+1))
 	if err != nil {
 		return "", failedBecause(errMCPToolFailed, err)
 	}
-	if int64(len(content)) > mcpFileUploadMaximumBytes || !utf8.Valid(content) {
+	if int64(len(content)) > uploadReadWholeMostBytes || !utf8.Valid(content) {
 		return "", mcpInvalid("%s names a file of UTF-8 text", mcpPageBodyUploads[argument])
 	}
 	// The file's text, as `leafen mcp secret --from-file` reads one: a

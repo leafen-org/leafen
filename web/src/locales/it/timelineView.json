@@ -1,8 +1,8 @@
 {
   "empty": {
-    "title": "Nessuna proprietà data",
-    "description": "Una timeline organizza le pagine per data, quindi serve una proprietà data.",
-    "add": "<add>Aggiungi una proprietà data</add> al database per mostrare questa timeline."
+    "title": "Nessuna proprietà Data",
+    "description": "Una timeline organizza le pagine per data, quindi serve una proprietà Data.",
+    "add": "<add>Aggiungi una proprietà Data</add> al database per mostrare questa timeline."
   },
   "zoom": {
     "ariaLabel": "Zoom timeline",
@@ -10,7 +10,7 @@
     "day": "Giorno",
     "week": "Settimana",
     "month": "Mese",
-    "bi_week": "Bisettimanale",
+    "bi_week": "2 settimane",
     "quarter": "Trimestre",
     "year": "Anno",
     "5_years": "5 anni"
@@ -25,7 +25,7 @@
     "nextRange": "Intervallo successivo",
     "showTable": "Mostra tabella",
     "hideTable": "Nascondi tabella",
-    "createInCanvas": "Nuovo"
+    "createInCanvas": "Crea"
   },
   "table": {
     "ariaLabel": "Tabella timeline",

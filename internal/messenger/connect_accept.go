@@ -207,7 +207,7 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 	if accounts, err := me.data.MemberAccounts(ctx, copied); err == nil && there {
 		w.live.Send(accounts, realtime.Event{"type": "channel_unarchive", "channel": channel.ID, "user": me.user.ID})
 	}
-	return slackapi.Result{"implicit_approval": told.Implicit, "channel_id": channel.ID, "invite_id": taken}, nil
+	return slackapi.Answer(acceptSharedInviteAnswer{ImplicitApproval: told.Implicit, ChannelID: channel.ID, InviteID: taken}), nil
 }
 
 // lookOrTake asks an invitation's host what it is to, or takes it.

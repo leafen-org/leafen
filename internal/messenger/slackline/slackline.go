@@ -29,6 +29,9 @@ type Client struct {
 	Base  string
 	Token string
 	HTTP  *http.Client
+	// Lost, where there is one, is told of each connection of Listen's that
+	// couldn't be made, or broke off.
+	Lost func(error)
 }
 
 // New is a client for an app's token.
@@ -194,6 +197,9 @@ func Listen(ctx context.Context, app *Client, up func(), hear func(event json.Ra
 		}
 		if Refused(err, "invalid_auth", "not_authed", "account_inactive", "token_revoked", "not_allowed_token_type", "missing_scope") {
 			return err
+		}
+		if err != nil && app.Lost != nil {
+			app.Lost(err)
 		}
 		if time.Since(stood) > time.Minute {
 			wait = time.Second

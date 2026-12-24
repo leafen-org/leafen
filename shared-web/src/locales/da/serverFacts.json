@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Denne adresse åbner kun på denne computer: andre personer og andre enheder kan ikke åbne den.",
+  "loopbackServerOnly": "Denne adresse åbner kun på den computer, hvor Leafen kører: andre personer og andre enheder, også denne, kan ikke åbne den.",
+  "homeOnly": "Denne adresse åbner kun på enheder på samme netværk (samme kontor- eller hjemme-wi-fi): personer uden for det kan ikke åbne den.",
+  "unreached": "Links laves med {{address}}, som ikke længere fører til denne server: indtil en administrator ændrer serverens startadresse (LEAFEN_PUBLIC_URL), kan de ikke åbnes.",
+  "notOpening": "Links laves med {{address}}, men da serveren kontrollerede det, åbnede Leafen ikke der. De kan åbnes, når en administrator har rettet adressen.",
+  "quick": "Dette er en midlertidig adresse: den ændrer sig, hver gang Leafen starter igen (efter en opdatering eller en genstart af denne computer eller af Docker), og når tunnelen slås fra og til, og derefter holder agenter, telefoner og links, der bruger den, op med at virke. Vil du have en fast adresse, skal du bruge dit eget domæne, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Adgang udefra.",
+  "quickAway": "Dette er en midlertidig adresse: Den ændres, hver gang Leafen starter igen (efter en opdatering eller en genstart af computeren, som Leafen kører på, eller af Docker), og når tunnelen slås fra og til, og derefter holder agenter, telefoner og links, der bruger den, op med at virke. Vil du have en fast adresse, så brug dit eget domæne, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Adgang udefra.",
+  "turnOn": "Slå adgang udefra til",
+  "fixAddress": "Skift adresse",
+  "keepAddress": "Opsæt en fast adresse"
+}

@@ -3,14 +3,14 @@
   "untitled": "Walang pamagat",
   "to": "Ipadala kay",
   "search": "Maghanap ng tao",
-  "property": "Property na itatalaga",
-  "none": "Walang nahanap na tao",
-  "loadFailed": "Hindi ma-load ang mga taong padadalhan.",
+  "property": "Property na pagtatalagaan",
+  "none": "Walang natagpuang tao",
+  "loadFailed": "Hindi ma-load ang mga taong padadalhan",
   "message": "Mensahe",
   "send": "Ipadala",
   "sent": "Naipadala kay {{name}}",
-  "sendFailed": "Hindi ito maipadala. Subukang muli.",
+  "sendFailed": "Hindi ito maipadala. Subukan muli.",
   "cantSee": "Hindi mabuksan",
-  "willShare": "Kapag ipinadala, ibabahagi ito kay {{name}}.",
-  "cantShare": "Hindi mabuksan ni {{name}} ito, at ang taong may full access lang ang makakapagbahagi nito. Hilingin sa taong may full access na ibahagi ito."
+  "willShare": "Kapag ipinadala, ibabahagi ito kay {{name}}",
+  "cantShare": "Hindi ito mabuksan ni {{name}}, at ang taong may buong access lang ang makakapagbahagi nito. Hilingin sa taong may buong access na ibahagi ito."
 }

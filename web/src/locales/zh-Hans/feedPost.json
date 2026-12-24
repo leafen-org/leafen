@@ -1,7 +1,7 @@
 {
-  "react": "反应",
+  "react": "表情回应",
   "loading": "正在加载…",
-  "bodyFailed": "无法加载此帖文",
+  "bodyFailed": "无法加载此帖子",
   "readMore": "展开阅读",
   "showMore": "显示更多",
   "commentsFor": "{{title}}的评论",

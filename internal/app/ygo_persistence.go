@@ -349,6 +349,7 @@ func (p *pocketBaseYgoPersistence) mutateRoomDocumentContext(
 		return err
 	}
 
+	awaitYgoDocumentReaders(room)
 	var recovered *ygoStructuralRecovery
 	err = p.runOperationTransaction(parent, p.operationStop(startedBeforeShutdown), func(txApp core.App) (err error) {
 		// The blocks a change writes raise their workspace's revisions once
@@ -424,12 +425,7 @@ func (p *pocketBaseYgoPersistence) mutateRoomDocumentContext(
 			if err != nil || !marked {
 				return err
 			}
-			transaction.OnComplete(func(txErr error) error {
-				if txErr == nil {
-					ygoStructuralDocuments.put(room, after, doc, bytes)
-				}
-				return nil
-			})
+			ygoStructuralDocuments.putAtCommit(txApp, room, after, doc, bytes)
 			return nil
 		}
 		writer.keep(txApp, doc)

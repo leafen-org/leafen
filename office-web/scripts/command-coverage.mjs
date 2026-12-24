@@ -1,16 +1,16 @@
 // Makes src/menus/command-coverage.json: each command of the three engines,
 // as each engine lists them (engine.commands — read in a browser with a file
 // open, and given here as files), with where the office reaches it, or why
-// it is left out. The office shows the original's menus and toolbar in place
-// of the engines' ribbons, so no ribbon command may be left out unsaid (the
-// user's choices, 2026-12-14): one the original has a place for is there —
-// its menu bar and toolbar (src/menus/reach.ts) —, or the engine's own
-// shortcut reaches it, or it is done in the file itself with the pointer and
-// keys ("canvas"), or, one of Word's, Excel's and PowerPoint's own, the menus'
-// search finds it by the name their ribbons call it, in English or Korean
-// ("search"); those left out say why (`omitted`, by the rules below). A check
-// that every command an engine lists is in the table, every menu or tool
-// place is still in the menus and every searched one is found keeps it so.
+// it is left out. The office shows its own menus and toolbar in place of the
+// engines' ribbons, so no ribbon command may be left out unsaid (the user's
+// choices, 2026-12-14): one the office has a place for is there — its menu bar
+// and toolbar (src/menus/reach.ts) —, or the engine's own shortcut reaches it,
+// or it is done in the file itself with the pointer and keys ("canvas"), or,
+// one of Word's, Excel's and PowerPoint's own, the menus' search finds it by
+// the name their ribbons call it, in English or Korean ("search"); those left
+// out say why (`omitted`, by the rules below). A check that every command an
+// engine lists is in the table, every menu or tool place is still in the menus
+// and every searched one is found keeps it so.
 //
 // A command's Korean name is the one Craft's own Korean catalog gives its
 // English label (storytold/craft-i18n at the commit the engines were built
@@ -64,6 +64,7 @@ const placesInKorean = {
  */
 const left = [
   [/^(file\.(new|open|save|saveAs|close|closeDocument|share|openBytes|saveBytes|info)|app\.backstage|ui\.backstage)$/, 'The office does this itself: its own File menu, its head and the drive open, save, share and close the file.'],
+  [/^file\.export$/, 'The engine\'s Export window (app.exportDialog) asks for the format and hands the file over.'],
   [/^font\.(add|list|remove|loadSystem|missing|rescan|used)$/, 'The office hands the engine the fonts a file needs (catalog-apps/office-editor/ui/fonts.js); there are none of the person\'s to add.'],
   [/^ui\.print/, 'The office prints through its own File › Print, as a PDF the browser prints.'],
   [/^(ui\.window\.|app\.(about|checkForUpdates|checkUpdates)$|ui\.ribbonTab$|ui\.pythonMode$)/, 'The engine\'s own window, which the office\'s page stands in for: its title bar, ribbon and updates.'],
@@ -116,9 +117,16 @@ const aka = [
   [/^(insert\.(header|footer|editHeader|editFooter)|hf\.)/, ['머리말', '꼬리말']],
   [/^view\.freeze|^view\.unfreeze/, ['고정', 'Freeze']],
   [/^(insert\.pivot|pivot\.)/, ['Pivot', '피벗']],
+  [/^insert\.wordArt$/, ['WordArt', 'Word art', '워드아트']],
+  [/^app\.exportDialog$/, ['다른 형식으로 다운로드', 'Download in another format', 'GIF']],
+  [/^format\.fontDialog$/, ['글꼴 설정', 'Font settings']],
 ]
+/** Commands the office names itself, whatever an engine or Craft's catalog calls them. */
+const ownNames = { 'insert.wordArt': { label: 'Decorative text', ko: '꾸민 글자' } }
+/** Not on the engine's ribbon, and found by the menus' search all the same: a window of the engine's own that no line opens. */
+const windowed = new Set(['app.exportDialog'])
 const ribbonless = 'Not on the engine\'s ribbon: a command for programs — agents and the page around the engine — not for a person.'
-/** Done in the file itself, with the pointer and the keys, as in the original. */
+/** Done in the file itself, with the pointer and the keys. */
 const inTheFile = new Set(['Navigation', 'Editing'])
 /** Commands seen in the engines' own right-click menus in the file (a screenshot of each; the engines don't list their menus). */
 const inEngineMenus = {
@@ -155,16 +163,17 @@ try {
       const before = kept[kind]?.[command.id]
       const rule = left.find(([test]) => test.test(command.id))
       // What the menus, the toolbar or a shortcut reach is reached, whatever a rule says of the command.
-      const omitted = places.length ? undefined : rule?.[1] ?? before?.omitted ?? (ribbon ? undefined : ribbonless)
+      const omitted = places.length ? undefined : rule?.[1] ?? before?.omitted ?? (ribbon || windowed.has(command.id) ? undefined : ribbonless)
       if (inEngineMenus[kind]?.has(command.id)) places.push('canvas')
       if (!omitted && !places.length) places.push(inTheFile.has(ribbon) ? 'canvas' : 'search')
-      const ko = korean.get(command.label) ?? before?.ko
+      const own = ownNames[command.id]
+      const ko = own?.ko ?? korean.get(command.label) ?? before?.ko
       // The ribbon's place in Korean, each part as Craft's catalog says it, where it says all of them.
       const parts = ribbon ? ribbon.split(' › ').map((part) => korean.get(part) ?? placesInKorean[part]) : []
       const koRibbon = parts.length && parts.every(Boolean) ? parts.join(' › ') : before?.koRibbon
       const also = aka.filter(([test]) => test.test(command.id)).flatMap(([, names]) => names)
       entries[command.id] = {
-        label: command.label,
+        label: own?.label ?? command.label,
         ...(ko ? { ko } : {}),
         ...(ribbon ? { ribbon } : {}),
         ...(koRibbon ? { koRibbon } : {}),

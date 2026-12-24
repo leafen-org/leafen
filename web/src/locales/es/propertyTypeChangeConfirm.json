@@ -4,7 +4,7 @@
   "linksGo": "Cada fila pierde las páginas vinculadas en esta propiedad",
   "linksComeBack": "Si la vuelves a cambiar a una relación con la misma base de datos en un plazo de 30 días, los vínculos vuelven.",
   "twoWayEnds": "La base de datos relacionada también deja de sincronizar la relación en ambos sentidos",
-  "twoWayContinue": "Continuar",
+  "twoWayContinue": "Cambiar tipo",
   "changedToast": "Se cambió el tipo de propiedad",
   "undo": "Deshacer",
   "restoredToast": "Se restauró el tipo de propiedad",

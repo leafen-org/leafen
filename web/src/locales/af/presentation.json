@@ -1,5 +1,5 @@
 {
-  "label": "Bied {{title}} aan",
+  "label": "Bied tans {{title}} aan",
   "previous": "Vorige skyfie",
   "next": "Volgende skyfie",
   "count": "{{current}} van {{total}}",

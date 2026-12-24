@@ -55,6 +55,12 @@
 .card[data-arriving] {
   content-visibility: visible;
 }
+/* Safari alone skips none: it finds one near the view only once it is in it,
+   so a page scrolled fast showed cards at the place they hold and, a frame
+   later, those under them pushed down by their height. */
+@supports (font: -apple-system-body) {
+  .card { content-visibility: visible; }
+}
 .card[draggable="true"] {
   cursor: grab;
 }

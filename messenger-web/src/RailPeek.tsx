@@ -1,13 +1,15 @@
-// What a rail tab holds, shown beside it while the pointer rests on it, as
-// Slack's: the newest of the direct messages and the activity (the unread
-// alone by a switch), the files (the starred alone), the to-dos going on, the
-// workflows — each opened on its tab as it is pressed. The tab that is on,
-// and Home, have none. The reader may turn them off (환경설정 › 접근성 › "탭을
-// 마우스로 가리키면 미리보기가 나타남"); a finger and the keys open the tabs alone.
+// What a rail tab holds, shown beside it while the pointer rests on it: the
+// newest of the direct messages and the activity (the unread alone by a
+// switch), the files (the starred alone), the to-dos going on, the workflows —
+// each opened on its tab as it is pressed. The tab that is on, and Home, have
+// none. The reader may turn them off (환경설정 › 접근성 › "탭을 마우스로
+// 가리키면 미리보기가 나타남"); a finger and the keys open the tabs alone.
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 
 import "./railPeek.css";
 
+import { AT, ChannelWordsOf } from "./channelMark";
 import { callMethod } from "./api";
 import { ActivityRow, type FeedItem, type RowActions } from "./ActivityRow";
 import { MissingCard } from "./DmsHead";
@@ -18,13 +20,14 @@ import { kindOf, markOf } from "./fileKinds";
 import type { Conversation } from "./Frame";
 import { useGuest } from "./guest";
 import { useCovered } from "./hidePeople";
-import * as I from "./icons";
+import { GivenFace } from "./GivenFace";
 import { useLive } from "./liveBus";
 import { Faces, lineText, useNamesInLines } from "./mrkdwn";
 import { useMyPref } from "./myPrefs";
 import { narrow } from "./phone";
 import { TAB_WORDS, type RailTab } from "./railTabs";
 import { ReadEnd } from "./ReadEnd";
+import { useMinute } from "./threadTime";
 import { readFiles, type Filed } from "./readFiles";
 import { Avatar } from "./ui";
 import { useRead, type Read } from "./useRead";
@@ -82,7 +85,7 @@ export function useRailPeek(o: { t: Words; on: string; peek?: Peek }) {
     window: shown && o.peek && (
       <div className="m-peek" role="dialog" aria-label={o.t(TAB_WORDS[shown.tab])} onPointerEnter={() => window.clearTimeout(timer.current)} onPointerLeave={leaves}
         // Its top 44 over its tab's, as low as the window takes it whole.
-        style={{ insetInlineStart: shown.at.right + 6, insetBlockStart: Math.max(10, Math.min(shown.at.top - 44, window.innerHeight * 0.35 - 10)) }}>
+        style={{ insetInlineStart: sidesOf(shown.at).end + 6, insetBlockStart: Math.max(10, Math.min(shown.at.top - 44, window.innerHeight * 0.35 - 10)) }}>
         {o.peek(shown.tab, close)}
       </div>
     ),
@@ -137,10 +140,11 @@ export function ActivityPeek(o: { t: Words; language: string; me: string; names:
     return { items: (answer.items as FeedItem[]) ?? [], next: (answer.response_metadata as { next_cursor?: string })?.next_cursor ?? "" };
   });
   useLive((event) => event.type === "activity_changed" && read.reload());
+  const now = useMinute();
   return (
     <Framed t={t} title={t("activity")} only={["unreadOnly", unread, setUnread]}>
       {read.items.map((feed) => (
-        <ActivityRow key={feed.key} t={t} language={o.language} feed={feed} names={o.names} me={o.me} placeName={o.placeName} compact={false} picking={false} picked={false}
+        <ActivityRow key={feed.key} t={t} language={o.language} now={now} feed={feed} names={o.names} me={o.me} placeName={o.placeName} compact={false} picking={false} picked={false}
           onPick={() => undefined} opened={false} first={false} actions={o.actions} />
       ))}
       <ReadEnd t={t} read={read} words={t("activityFailed")} />
@@ -161,7 +165,7 @@ export function FilesPeek({ t, language, onOpen }: { t: Words; language: string;
   const row = (one: { id: string; kind: "canvas" | "list" | "file"; title: string; file?: Filed; at?: number }) => (
     <button key={one.id} type="button" role="listitem" className="m-peek-row" disabled={one.kind === "file" && !one.file} onClick={() => onOpen(one)}>
       {one.kind === "file" ? <span className="m-file-mark" data-kind={one.file && kindOf(one.file)}>{markOf(one.file?.name ?? one.title)}</span>
-        : <span className="m-file-mark">{one.kind === "list" ? <I.ListTable size={20} /> : <I.Canvas size={20} />}</span>}
+        : <GivenFace kind={one.kind} size={20} />}
       <span className="m-peek-words">
         <strong><EmojiWords text={one.title || t("untitled")} /></strong>
         {one.at ? <small>{t("peekUpdated", { ago: fromNow(language, one.at) })}</small> : null}
@@ -197,12 +201,12 @@ export function TodosPeek(o: { t: Words; language: string; me: string; names: Re
           : <span>{t("dueLine", { when: fromNow(o.language, todo.due) })}</span>);
         return (
           <div key={todo.id} role="listitem">
-            <div className="m-peek-facts">{due || (!todo.channel && <span>{t("todos")}</span>)}{todo.channel && <span># {o.placeName(todo.channel)}</span>}</div>
+            <div className="m-peek-facts">{due || (!todo.channel && <span>{t("todos")}</span>)}{todo.channel && <span><ChannelWordsOf id={todo.channel} said={`# ${AT}`} name={o.placeName(todo.channel)} /></span>}</div>
             <button type="button" className="m-peek-row" onClick={() => o.onOpen(todo)}>
               <Avatar name={o.names[o.me] ?? ""} size={36} id={o.me} />
               <span className="m-peek-words">
                 <strong>{o.names[o.me] ?? ""}</strong>
-                <span>{todo.channel && covered(todo.writer) ? t("todoMessageLost") : <Faces text={todo.channel ? lineText(todo.text || todo.title, o.names) : todo.title} />}</span>
+                <span>{todo.channel && covered(todo.writer) ? t("todoMessageLost") : todo.channel && todo.gone ? t("todoMessageDeleted") : <Faces text={todo.channel ? lineText(todo.text || todo.title, o.names) : todo.title} />}</span>
               </span>
             </button>
           </div>

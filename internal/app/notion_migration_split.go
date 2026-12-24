@@ -72,14 +72,14 @@ func (run *notionMigrationRunPlan) splitTarget(app core.App, jobID string, sourc
 func notionSplitMatches(app core.App, jobID, propertySource string, value notionDatabaseRowValuePlan, values []string) (bool, error) {
 	wanted := map[string]bool{}
 	for _, item := range values {
-		wanted[strings.ToLower(strings.TrimSpace(item))] = true
+		wanted[strings.ToLower(strings.TrimSpace(comparedText(item)))] = true
 	}
 	switch typed := value.Value.(type) {
 	case bool:
 		return wanted[fmt.Sprint(typed)], nil
 	case string:
 		if !notionMigrationOptionTypes[value.Type] {
-			return wanted[strings.ToLower(strings.TrimSpace(typed))], nil
+			return wanted[strings.ToLower(strings.TrimSpace(comparedText(typed)))], nil
 		}
 	}
 	if !notionMigrationOptionTypes[value.Type] {
@@ -97,7 +97,7 @@ func notionSplitMatches(app core.App, jobID, propertySource string, value notion
 		fields, _ := option.(map[string]any)
 		id, _ := fields["id"].(string)
 		name, _ := fields["name"].(string)
-		names[id] = strings.ToLower(strings.TrimSpace(name))
+		names[id] = strings.ToLower(strings.TrimSpace(comparedText(name)))
 	}
 	ids := []any{value.Value}
 	if list, isList := value.Value.([]any); isList {

@@ -2,10 +2,17 @@
 // line that says what failed, why, and how to go on.
 import { logFailure } from "@leafen/shared-web/failureLog";
 
-export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
+/** Makes an element; a window over the app's screen is appWindow.ts's alone to make. */
+export function element<K extends Exclude<keyof HTMLElementTagNameMap, "dialog">>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
   const made = document.createElement(tag);
   if (text !== undefined) made.textContent = text;
   if (className) made.className = className;
+  return made;
+}
+
+/** What an app says of itself, or a person wrote, in a line of its own: it reads its own way whichever way the screen does (shared-web readingSides.css). */
+export function ownWords<E extends HTMLElement>(made: E): E {
+  made.dataset.ownWords = "";
   return made;
 }
 

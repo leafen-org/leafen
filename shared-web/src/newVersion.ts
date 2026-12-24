@@ -13,6 +13,8 @@
 // screen is never opened anew by itself here: what the person is writing in
 // it is theirs, and its page may not keep it.
 
+import { followsServer } from "./serverMoved";
+
 /** How often a tab in sight looks again. */
 export const LOOK_EVERY_MS = 60_000;
 
@@ -44,11 +46,14 @@ function startModules(base: string): string[] {
  * the one this page started from: the build list beside its page
  * (app-files.json, shared-web/build/appFiles.mjs) no longer names a module
  * the page started with. Each build names its files by their content, so the
- * list of another build names others. Null where the list doesn't come.
+ * list of another build names others. Null where the list doesn't come. A
+ * screen nothing else is asked of learns here that its server moved
+ * (serverMoved.ts).
  */
 async function servesAnother(base: string, started: string[]): Promise<boolean | null> {
   try {
     const response = await fetch(`${base}app-files.json`, { cache: "no-store", credentials: "same-origin" });
+    followsServer(`${base}app-files.json`, response);
     const sizes = response.ok ? ((await response.json()) as { sizes?: unknown } | null)?.sizes : null;
     return !sizes || typeof sizes !== "object" ? null : !started.every((path) => path in sizes);
   } catch {

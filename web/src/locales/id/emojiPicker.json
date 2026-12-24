@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Tutup pemilih ikon",
     "label": "Pilih ikon"
   },
   "tabs": {
@@ -20,7 +19,6 @@
     "gridLabel": "Emoji",
     "noResults": "Tidak ada ikon yang cocok dengan “{{query}}”. Coba kata lain atau hapus filter.",
     "noMatches": "Tidak ada hasil",
-    "clearFilter": "Hapus Input",
     "skinTone": "Pilih warna kulit",
     "tones": {
       "0": "Default",
@@ -31,7 +29,7 @@
       "5": "Warna kulit gelap"
     },
     "groups": {
-      "recent": "Terbaru",
+      "recent": "Terakhir digunakan",
       "callout": "Callout",
       "people": "Orang",
       "nature": "Hewan & alam",
@@ -50,27 +48,27 @@
   "icons": {
     "searchLabel": "Cari ikon",
     "randomLabel": "Acak",
-    "colorLabel": "Pilih warna ikon, {{color}} dipilih",
+    "colorLabel": "Pilih warna ikon, {{color}} terpilih",
     "colorTip": "Pilih warna ikon",
     "colorGroupLabel": "Warna ikon",
-    "setColorLabel": "Atur warna sebagai {{color}}",
+    "setColorLabel": "Atur warna ke {{color}}",
     "sectionLabel": "Ikon",
-    "recentLabel": "Terbaru",
+    "recentLabel": "Terakhir digunakan",
     "gridLabel": "Ikon",
     "colors": {
       "gray": "Default",
-      "lightgray": "Abu-abu Terang",
+      "lightgray": "Abu-abu muda",
       "brown": "Cokelat",
       "yellow": "Kuning",
       "orange": "Oranye",
       "green": "Hijau",
       "blue": "Biru",
       "purple": "Ungu",
-      "pink": "Merah Muda",
+      "pink": "Pink",
       "red": "Merah"
     },
-    "chooseEachTime": "Tanya setiap saat",
-    "noColor": "tidak ada warna",
+    "chooseEachTime": "Tanya setiap kali",
+    "noColor": "tanpa warna",
     "colorChoicesLabel": "Warna ikon {{name}}",
     "groupsLabel": "Grup ikon",
     "groups": {
@@ -104,7 +102,7 @@
       "hint": "Semua orang di ruang kerja dapat menggunakan emoji yang Anda tambahkan",
       "upload": "Unggah gambar",
       "name": "Nama emoji",
-      "namePlaceholder": "have-fun-with-it",
+      "namePlaceholder": "daun-kecil-ceria",
       "cancel": "Batalkan",
       "save": "Simpan",
       "preview": "Pratinjau",

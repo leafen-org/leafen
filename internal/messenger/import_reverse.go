@@ -7,7 +7,6 @@ import (
 
 	"leafen.org/leafen/internal/delivery"
 	"leafen.org/leafen/internal/messenger/guard"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -174,7 +173,7 @@ func (w *web) takeBackAll(ctx context.Context, me caller, id string) error {
 	if err := data.Write(ctx, func(writer *store.Writer) error { return writer.ForgetGone() }); err != nil {
 		return err
 	}
-	w.sendToWorkspace(ctx, me, realtime.Event{"type": "workspace_changed"})
+	w.sendToWorkspace(ctx, me, workspaceChanged(workspaceChangedEventWire{}))
 	return nil
 }
 

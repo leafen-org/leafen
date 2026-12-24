@@ -1,17 +1,17 @@
 {
   "couldntCreateDatabase": "ዳታቤዝ መፍጠር አልተቻለም",
-  "pasteRefused": "ይህ የቅንጥብ ሰሌዳ ይዘት በጣም ትልቅ፣ በጣም ጥልቅ የተደራረበ ወይም የማይደገፍ ነው። ምንም አልተለጠፈም። ትንሽ ክፍል ቅዳ እና እንደገና ሞክር።",
+  "pasteRefused": "ይህ የቅንጥብ ሰሌዳ ይዘት በጣም ትልቅ፣ በጣም ጥልቅ የተደራረበ ወይም የማይደገፍ ነው። ምንም አልተለጠፈም። ያነሰ ክፍል ቀድተው እንደገና ይሞክሩ።",
   "pasteTooLarge": "ምንም አልተለጠፈም፦ አንድ ጊዜ የሚለጠፈው እስከ {{lines}} መስመሮች ነው። በክፍል በክፍል ይለጥፉ ወይም እንደ ፋይል ያስገቡ።",
-  "pasteLimits": "ገደቦችን ይመልከቱ",
+  "pasteLimits": "ገደቦችን ተመልከት",
   "starter": {
     "getStarted": "ይጀምሩ",
-    "region": "የገጽ ጀማሪ",
-    "actions": "የገጽ ጀማሪ እርምጃዎች",
-    "moreOptions": "ተጨማሪ የጀማሪ አማራጮች",
+    "region": "የገጽ ማስጀመሪያ",
+    "actions": "የገጽ ማስጀመሪያ እርምጃዎች",
+    "moreOptions": "ተጨማሪ የማስጀመሪያ አማራጮች",
     "more": "ተጨማሪ",
-    "creating": "በመፍጠር ላይ...",
+    "creating": "በመፍጠር ላይ…",
     "database": "ዳታቤዝ",
-    "import": "አስመጣ",
+    "import": "አስገባ",
     "form": "ቅጽ",
     "sources": "ነባር የውሂብ ምንጮች",
     "chooseDatabase": "ዳታቤዝ ምረጥ",
@@ -24,15 +24,15 @@
       "question": "ጥያቄ {{count}}",
       "option": "አማራጭ {{count}}",
       "respondent": "ምላሽ ሰጪ",
-      "submittedAt": "የማስገቢያ ጊዜ"
+      "submittedAt": "የገባበት ጊዜ"
     },
     "loading": "በመጫን ላይ…",
-    "retry": "እንደገና ይሞክሩ"
+    "retry": "እንደገና ሞክር"
   },
   "content": {
     "loadingPageBody": "የገጽ ይዘት በመጫን ላይ",
     "pageBodyUnavailable": "ይህን ገጽ መክፈት አልተቻለም። ግንኙነት ሲመለስ ይከፈታል።",
-    "pageBodyAddressGone": "ይህን ገጽ መክፈት አልተቻለም፦ ይህ አድራሻ ከእንዲህ ወዲያ ወደ Leafen አይደርስም። እዚያ ለመክፈት አዲሱን አድራሻ በላይኛው ሰሌዳ ላይ ያስገቡ።",
+    "pageBodyAddressGone": "ይህን ገጽ መክፈት አልተቻለም፦ ይህ አድራሻ ከእንግዲህ ወደ Leafen አይደርስም። እዚያ ለመክፈት ከላይ ባለው ባነር ውስጥ አዲሱን አድራሻ ያስገቡ።",
     "pageBody": "የገጽ ይዘት"
   },
   "colors": {
@@ -65,8 +65,8 @@
     "comment": "አስተያየት ስጥ",
     "image": "ምስል",
     "delete": "ሰርዝ",
-    "outdent": "መግቢያ ቀንስ",
-    "indent": "መግቢያ ጨምር",
+    "outdent": "ገብ ቀንስ",
+    "indent": "ገብ ጨምር",
     "moveUp": "ወደ ላይ አንቀሳቅስ",
     "moveDown": "ወደ ታች አንቀሳቅስ",
     "undo": "ቀልብስ",
@@ -74,16 +74,16 @@
     "color": "ቀለም",
     "textColor": "የጽሑፍ ቀለም",
     "more": "ተጨማሪ",
-    "textStyle": "የጽሑፍ አቀራረብ",
-    "back": "ወደኋላ",
-    "keyboard": "ኪቦርድ ደብቅ",
+    "textStyle": "የጽሑፍ ቅርጸት",
+    "back": "ተመለስ",
+    "keyboard": "የቁልፍ ሰሌዳ ደብቅ",
     "closePanel": "ዝጋ",
     "media": {
-      "title": "ሚዲያ ማስገባት",
+      "title": "ሚዲያ አስገባ",
       "close": "ዝጋ",
       "gallery": "ጋለሪ ክፈት",
-      "photo": "ፎቶ ማንሳት",
-      "video": "ቪዲዮ መቅረጽ"
+      "photo": "ፎቶ አንሳ",
+      "video": "ቪዲዮ ቅረጽ"
     }
   }
 }

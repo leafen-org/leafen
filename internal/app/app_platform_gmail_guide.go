@@ -31,7 +31,7 @@ type leafenMCPGmailGuideOutput struct {
 func registerMCPGmailGuide(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
 	server.AddResource(&mcp.Resource{
 		URI: gmailGuideURI, Name: "gmail-guide", Title: "Connecting Gmail to Leafen",
-		Description: "How a person connects their Gmail to Leafen's Mail app: an app password first; a Google client the administrator makes only when needed.",
+		Description: "How a person connects their Gmail to Leafen's Mail plugin: an app password first; a Google client the administrator makes only when needed.",
 		MIMEType:    "text/markdown",
 	}, func(ctx context.Context, _ *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 		// Its Leafen screens as the person opens them (person_links.go).

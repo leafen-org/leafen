@@ -14,7 +14,7 @@ import (
 )
 
 // Guests (docs/platform-apps.md "Guests"), as a page plugin's: once the
-// administrator lets an app take them, a person who uses it makes a link to
+// administrator lets an app take them (guest_lets.go), a person who uses it makes a link to
 // one of its rooms that runs out — guestLink(room, minutes) in the screen
 // module — its token after "#", so no server or log sees it. A guest opens
 // the app's screen with no account at /a/<slug>/_/guest and reaches only that
@@ -23,7 +23,11 @@ import (
 // or two hours, and taking a link back ends its guests at once. Opening one
 // is counted as the server counts anyone with no account, a link holds only
 // its share of the server's places for guests (roomForGuest), and a session
-// or a link that ended is cleared away (clearGuests).
+// or a link that ended is cleared away (clearGuests). An app open by its own
+// address takes guests with no link, who reach its other rooms too
+// (guest_visits.go, guest_rooms.go). And an app may give them actions of its to
+// run (guest_runs.go), files to put in (guest_files.go), and links of its own
+// to come back by (guest_links.go).
 
 const (
 	// guestHeader carries a guest's session, never a cookie.
@@ -36,11 +40,12 @@ const (
 var guestOpens = outbound.NewGate()
 
 // admitsGuest counts a guest's opening of a session against its caller's
-// minute and its place's (publicCaller); false once either is full.
-func (service *Service) admitsGuest(request *http.Request) bool {
+// minute and its place's (publicCaller), those of one kind — by links, or by
+// an app's address — together; false once either is full.
+func (service *Service) admitsGuest(request *http.Request, kind string) bool {
 	caller := service.publicCaller(request)
-	release, refused := guestOpens.AdmitPlaced("guests", caller.Own, caller.Place, outbound.GateLimits{PerMinute: approoms.GuestOpensPerMinute,
-		PlacePerMinute: approoms.GuestOpensPerMinute * caller.PlaceTimes, Concurrent: math.MaxInt}, time.Now(), new(uint64))
+	release, refused := guestOpens.AdmitPlaced(kind, caller.Own, caller.Place, outbound.GateLimits{PerMinute: approoms.GuestOpensPerMinute,
+		PlacePerMinute: approoms.GuestOpensPerMinute * caller.PlaceTimes, Concurrent: math.MaxInt}, appNow(), new(uint64))
 	if refused != 0 {
 		return false
 	}
@@ -54,64 +59,42 @@ func (service *Service) admitsGuest(request *http.Request) bool {
 // own or, on a full server, the fullest link's. False when there is none to.
 // The caller holds guestDoor.
 func (service *Service) roomForGuest(ctx context.Context, link string) (bool, error) {
-	now, ofLink, all := stamp(time.Now()), 0, 0
+	now, ofLink, all := stamp(appNow()), 0, 0
 	if err := service.db.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM guest_sessions WHERE link_id = ? AND expires_at > ?),
-		(SELECT count(*) FROM guest_sessions WHERE expires_at > ?)`, link, now, now).Scan(&ofLink, &all); err != nil {
+		(SELECT count(*) FROM guest_sessions WHERE link_id <> '' AND app_link = '' AND expires_at > ?)`, link, now, now).Scan(&ofLink, &all); err != nil {
 		return false, err
 	}
 	if over := ofLink - approoms.GuestSessionsPerLink + 1; over > 0 {
-		left, err := service.letGuestsGo(ctx, link, over)
+		left, err := service.letVisitsGo(ctx, "", link, over)
 		return left == 0, err
 	}
 	over := all - approoms.GuestSessionsMost + 1
 	if over <= 0 {
 		return true, nil
 	}
-	rows, err := service.db.QueryContext(ctx, `SELECT link_id FROM guest_sessions WHERE expires_at > ? GROUP BY link_id ORDER BY count(*) DESC`, now)
+	fullest, err := texts(service.db.QueryContext(ctx, `SELECT link_id FROM guest_sessions WHERE link_id <> '' AND app_link = '' AND expires_at > ? GROUP BY link_id ORDER BY count(*) DESC`, now))
 	if err != nil {
 		return false, err
 	}
-	fullest := []string{}
-	for rows.Next() {
-		each := ""
-		if err := rows.Scan(&each); err != nil {
-			rows.Close()
-			return false, err
-		}
-		fullest = append(fullest, each)
-	}
-	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-		return false, err
-	}
 	for _, each := range fullest {
-		if over, err = service.letGuestsGo(ctx, each, over); err != nil || over == 0 {
+		if over, err = service.letVisitsGo(ctx, "", each, over); err != nil || over == 0 {
 			return over == 0, err
 		}
 	}
 	return false, nil
 }
 
-// letGuestsGo ends so many sessions of a link, of the guests longest away
-// from its room, and says how many more it was to end than it could.
-func (service *Service) letGuestsGo(ctx context.Context, link string, so int) (int, error) {
-	rows, err := service.db.QueryContext(ctx, `SELECT guest FROM guest_sessions WHERE link_id = ? AND expires_at > ? ORDER BY rowid`, link, stamp(time.Now()))
+// letVisitsGo ends so many visits by a link — or, with none, by the address
+// of the app named —, of the guests longest away from their rooms, and says
+// how many more it was to end than it could.
+func (service *Service) letVisitsGo(ctx context.Context, appID, link string, so int) (int, error) {
+	guests, err := texts(service.db.QueryContext(ctx, `SELECT guest FROM guest_sessions WHERE link_id = ? AND (? = '' OR app_id = ?) AND expires_at > ? ORDER BY rowid`,
+		link, appID, appID, stamp(appNow())))
 	if err != nil {
 		return so, err
 	}
-	guests := []string{}
-	for rows.Next() {
-		guest := ""
-		if err := rows.Scan(&guest); err != nil {
-			rows.Close()
-			return so, err
-		}
-		guests = append(guests, guest)
-	}
-	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-		return so, err
-	}
 	for _, guest := range service.rooms.Seen.LetGo(guests, so) {
-		if _, err := service.db.ExecContext(ctx, `DELETE FROM guest_sessions WHERE link_id = ? AND guest = ?`, link, guest); err != nil {
+		if _, err := service.db.ExecContext(ctx, `DELETE FROM guest_sessions WHERE guest = ? AND link_id = ?`, guest, link); err != nil {
 			return so, err
 		}
 		so--
@@ -120,38 +103,48 @@ func (service *Service) letGuestsGo(ctx context.Context, link string, so int) (i
 }
 
 // clearGuests clears away the sessions and the links that ended, so many at
-// each look: an ended session opens nothing, and an ended link has none.
+// each look — an ended session opens nothing, and an ended link has none —,
+// and the requests for guests answered long ago (guest_asks.go).
 func (service *Service) clearGuests(ctx context.Context) {
-	service.rooms.Seen.Forget(time.Now())
-	now := stamp(time.Now())
+	service.rooms.Seen.Forget(appNow())
+	now := stamp(appNow())
 	for _, table := range []string{"guest_sessions", "guest_links"} {
 		_, _ = service.records().ExecContext(ctx, `DELETE FROM `+table+` WHERE rowid IN (SELECT rowid FROM `+table+` WHERE expires_at <= ? LIMIT ?)`,
 			now, guestsCleared)
 	}
+	_, _ = service.records().ExecContext(ctx, `DELETE FROM guest_asks WHERE answer <> '' AND answered_at <= ?`, stamp(appNow().Add(-guestAsksKept)))
+	service.clearOwnLinks(ctx)
 }
 
 // guestsPart is what an app declares of guests in its rooms: how many a
 // room takes, and each room's name for the people who make links to it.
 type guestsPart struct {
-	MaxPerRoom int                          `json:"maxPerRoom"`
+	MaxPerRoom int                          `json:"maxPerRoom,omitzero"`
 	Names      map[string]map[string]string `json:"names,omitempty"`
+	// ByAddress says the version takes guests who come by the app's address,
+	// with no room to begin in (guest_visits.go).
+	ByAddress bool `json:"byAddress,omitzero"`
+	// Actions are what they may do beside being in its rooms, and Files what
+	// they may put in its files (guest_actions.go).
+	Actions []guestAction `json:"actions,omitempty"`
+	Files   *guestFiles   `json:"files,omitempty"`
 }
 
 func (manifest Manifest) checkGuests() error {
-	if guests := manifest.Guests; guests != nil && (manifest.Realtime == nil || guests.MaxPerRoom < 1 || guests.MaxPerRoom > 100) {
+	guests := manifest.Guests
+	switch {
+	case guests == nil:
+	case manifest.Realtime != nil && (guests.MaxPerRoom < 1 || guests.MaxPerRoom > 100):
 		return errors.New("guests takes maxPerRoom 1–100, with realtime rooms")
+	case manifest.Realtime == nil && len(guests.Actions) == 0:
+		return errors.New("guests come to the app's rooms (realtime) or to run its actions (guests.actions), and the manifest has neither")
+	case manifest.Realtime == nil && guests.MaxPerRoom != 0:
+		return errors.New("guests takes maxPerRoom with realtime rooms alone")
 	}
 	return nil
 }
 
 func guestHash(token string) string { return approoms.GuestTokenHash(token) }
-
-// guestsOn says the administrator lets the app take guests.
-func (service *Service) guestsOn(ctx context.Context, appID string) bool {
-	on := false
-	_ = service.db.QueryRowContext(ctx, `SELECT enabled FROM guest_policy WHERE app_id = ?`, appID).Scan(&on)
-	return on
-}
 
 // guestLinkStands says a guest link of the app still lets guests in: neither
 // run out nor taken back, the app running and taking guests, and given still
@@ -161,12 +154,8 @@ func (service *Service) guestsOn(ctx context.Context, appID string) bool {
 func (service *Service) guestLinkStands(ctx context.Context, app *installed, link string) bool {
 	maker := ""
 	err := service.db.QueryRowContext(ctx, `SELECT made_by FROM guest_links WHERE id = ? AND app_id = ? AND revoked_at = '' AND expires_at > ?`,
-		link, app.manifest.ID, stamp(time.Now())).Scan(&maker)
-	if err != nil || !app.runs() || !service.guestsOn(ctx, app.manifest.ID) {
-		return false
-	}
-	may, err := service.mayStay(ctx, app, maker)
-	return err == nil && may
+		link, app.manifest.ID, stamp(appNow())).Scan(&maker)
+	return err == nil && app.runs() && service.guestsOn(ctx, app) && service.linkMakerStands(ctx, app, maker)
 }
 
 // endGuestSessions ends the sessions of an app's guests: of every one, or of
@@ -184,36 +173,56 @@ func (service *Service) makeGuestLink(response http.ResponseWriter, request *htt
 	if !ok {
 		return
 	}
+	room, minutes, ok := inviteAsked(response, request)
+	if !ok {
+		return
+	}
+	// Said before the administrator is asked to let guests in: their link would open nothing yet.
+	if app.manifest.Guests != nil && service.handOnOrigin(request) == "" {
+		service.refuseHandOn(response, request, identity.UserID)
+		return
+	}
+	if !service.guestsOn(request.Context(), app) {
+		service.refuseGuestLink(response, request, app, identity)
+		return
+	}
+	service.keepLink(response, request, app, room, identity.UserID, appNow().Add(minutes))
+}
+
+// inviteAsked is what an invite link is asked for, how long as given or an
+// hour; it answers the refusal itself.
+func inviteAsked(response http.ResponseWriter, request *http.Request) (room string, lasts time.Duration, ok bool) {
 	asked := struct {
 		Room    string `json:"room"`
 		Minutes int    `json:"minutes"`
 	}{}
 	if err := readJSON(request, &asked); err != nil || !roomPattern.MatchString(asked.Room) {
-		refuse(response, http.StatusBadRequest, "guest_invalid", `A guest link takes {"room", "minutes"}.`)
-		return
-	}
-	if app.manifest.Guests == nil || !service.guestsOn(request.Context(), app.manifest.ID) {
-		refuse(response, http.StatusForbidden, "guests_off", "The administrator hasn't let this app take guests.")
-		return
+		refuse(response, http.StatusBadRequest, "guest_invalid", `An invite link takes {"room", "minutes"}.`)
+		return "", 0, false
 	}
 	minutes := asked.Minutes
 	if minutes == 0 {
 		minutes = 60
 	}
 	if minutes < 5 || minutes > 1440 {
-		refuse(response, http.StatusBadRequest, "guest_invalid", "A guest link lasts 5 to 1440 minutes.")
-		return
+		refuse(response, http.StatusBadRequest, "guest_invalid", "An invite link lasts 5 to 1440 minutes.")
+		return "", 0, false
 	}
+	return asked.Room, time.Duration(minutes) * time.Minute, true
+}
+
+// keepLink makes an invite link to a room, for the person or the guest named,
+// and answers it.
+func (service *Service) keepLink(response http.ResponseWriter, request *http.Request, app *installed, room, maker string, expires time.Time) {
 	token, link := hookID()+hookID(), hookID()
-	expires := time.Now().Add(time.Duration(minutes) * time.Minute)
 	if _, err := service.db.ExecContext(request.Context(), `INSERT INTO guest_links (id, app_id, room, token_hash, made_by, made_at, expires_at, revoked_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, '')`, link, app.manifest.ID, asked.Room, guestHash(token), identity.UserID, stamp(time.Now()), stamp(expires)); err != nil {
+		VALUES (?, ?, ?, ?, ?, ?, ?, '')`, link, app.manifest.ID, room, guestHash(token), maker, stamp(appNow()), stamp(expires)); err != nil {
 		refuse(response, http.StatusInternalServerError, "guest_failed", "The link wasn't made.")
 		return
 	}
-	origin, _ := service.origin(request)
-	answer(response, map[string]any{"id": link, "url": origin + Prefix + app.manifest.Slug + "/_/guest#" + token, "room": asked.Room,
-		"expires": expires.UTC().Format(time.RFC3339)})
+	// open has Leafen's window over the app not say its address lets no one in (platform-web/src/guestLink.ts).
+	answer(response, map[string]any{"id": link, "url": service.handOnOrigin(request) + Prefix + app.manifest.Slug + "/_/guest#" + token, "room": room,
+		"expires": expires.UTC().Format(time.RFC3339), "open": service.opensByAddress(request.Context(), app)})
 }
 
 // revokeGuestLink takes a link back, its maker or the administrator: its guests leave at once.
@@ -225,7 +234,7 @@ func (service *Service) revokeGuestLink(response http.ResponseWriter, request *h
 	maker := ""
 	link := request.PathValue("id")
 	if err := service.db.QueryRowContext(request.Context(), `SELECT made_by FROM guest_links WHERE id = ? AND app_id = ?`, link, app.manifest.ID).Scan(&maker); err != nil {
-		refuse(response, http.StatusNotFound, "guest_not_found", "No such guest link.")
+		refuse(response, http.StatusNotFound, "guest_not_found", "No such invite link.")
 		return
 	}
 	if maker != identity.UserID {
@@ -234,7 +243,7 @@ func (service *Service) revokeGuestLink(response http.ResponseWriter, request *h
 			return
 		}
 	}
-	_, _ = service.db.ExecContext(request.Context(), `UPDATE guest_links SET revoked_at = ? WHERE id = ?`, stamp(time.Now()), link)
+	_, _ = service.db.ExecContext(request.Context(), `UPDATE guest_links SET revoked_at = ? WHERE id = ?`, stamp(appNow()), link)
 	_, _ = service.db.ExecContext(request.Context(), `DELETE FROM guest_sessions WHERE link_id = ?`, link)
 	service.rooms.Close(func(grant approoms.Grant) bool { return grant.GuestLink == link })
 	answer(response, map[string]any{"ok": true})
@@ -242,10 +251,16 @@ func (service *Service) revokeGuestLink(response http.ResponseWriter, request *h
 
 // openGuestSession opens a guest's session by a link's token: POST
 // /a/<slug>/_/guest/session {"token"}, no account. It answers the session —
-// sent back in X-Leafen-Guest — the app's screen and the link's room.
+// sent back in X-Leafen-Guest — the app's screen and the link's room. Asked
+// with a session, by the guest's page loaded again, it goes on with that one
+// (resumeGuestSession).
 func (service *Service) openGuestSession(response http.ResponseWriter, request *http.Request) {
+	if request.Header.Get(guestHeader) != "" {
+		service.resumeGuestSession(response, request)
+		return
+	}
 	ctx := request.Context()
-	if !service.admitsGuest(request) {
+	if !service.admitsGuest(request, "guests") {
 		response.Header().Set("Retry-After", "60")
 		refuse(response, http.StatusTooManyRequests, "guest_limited", "Too many tries; wait a minute.")
 		return
@@ -254,63 +269,120 @@ func (service *Service) openGuestSession(response http.ResponseWriter, request *
 	asked := struct {
 		Token string `json:"token"`
 	}{}
-	if err := readJSON(request, &asked); err != nil || !held || app.manifest.Guests == nil || !app.runs() {
-		refuse(response, http.StatusNotFound, "guest_link_gone", "This link doesn't open anything now.")
-		return
+	visit, why := guestVisit{}, linkGone
+	if err := readJSON(request, &asked); err == nil && held && app.whole.Guests != nil {
+		visit, why = service.visitBy(ctx, app, guestHash(asked.Token))
 	}
-	var link, room, expires string
-	err := service.db.QueryRowContext(ctx, `SELECT id, room, expires_at FROM guest_links WHERE token_hash = ? AND app_id = ? AND revoked_at = ''`,
-		guestHash(asked.Token), app.manifest.ID).Scan(&link, &room, &expires)
-	ends, _ := time.Parse(time.RFC3339, expires)
-	if err != nil || !ends.After(time.Now()) || !service.guestLinkStands(ctx, app, link) {
-		refuse(response, http.StatusNotFound, "guest_link_gone", "This link ran out or was revoked.")
-		return
+	switch why {
+	case "":
+		service.beginVisit(response, request, app, visit)
+	case linkClosed:
+		refuse(response, http.StatusForbidden, linkClosed, "No one comes in by this link just now.")
+	default:
+		// The same words where there is no such app, or one that takes no guests: a made-up link tells no one which are there.
+		refuse(response, http.StatusNotFound, linkGone, "This link ran out or was revoked.")
 	}
-	if most := time.Now().Add(approoms.GuestVisit); most.Before(ends) {
-		ends = most
-	}
-	session := hookID() + hookID()
-	// Each guest is one of their own, by their session, as a page plugin's (approoms.GuestName).
-	guest := approoms.GuestName(session)
-	opened, err := func() (bool, error) {
-		service.guestDoor.Lock()
-		defer service.guestDoor.Unlock()
-		if fits, err := service.roomForGuest(ctx, link); err != nil || !fits {
-			return false, err
-		}
-		_, err := service.db.ExecContext(ctx, `INSERT INTO guest_sessions (token_hash, link_id, app_id, room, guest, expires_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			guestHash(session), link, app.manifest.ID, room, guest, stamp(ends))
-		return err == nil, err
-	}()
-	if err != nil {
-		refuse(response, http.StatusInternalServerError, "guest_failed", "The session didn't open.")
-		return
-	}
-	if !opened {
-		response.Header().Set("Retry-After", "60")
-		refuse(response, http.StatusServiceUnavailable, "guests_full", "The server has too many guests right now; try again later.")
-		return
-	}
-	service.rooms.Seen.Saw(guest, time.Now())
-	answer(response, map[string]any{"session": session, "name": app.manifest.NameIn(service.languageOf(request)), "room": room,
-		"screen": service.screenAddress(app.manifest.Slug, guest, app.manifest.Screen), "expires": ends.UTC().Format(time.RFC3339),
-		"device": app.manifest.Device})
 }
 
-// guestSession is the guest a request's X-Leafen-Guest names.
-func (service *Service) guestSession(request *http.Request, app *installed) (link, room, guest string, ends time.Time, ok bool) {
+// Why a link lets no one in: linkClosed to whoever has one that stands, while
+// the app is stopped or the administrator lets no one come by links, and
+// linkGone for one that ran out or was taken back, or never was.
+const (
+	linkClosed = "guest_link_closed"
+	linkGone   = "guest_link_gone"
+)
+
+// visitBy is the visit a link begins, by its token's digest: an invite link to
+// a room, or one the app made itself (guest_links.go). why says it lets no one in.
+func (service *Service) visitBy(ctx context.Context, app *installed, hash string) (visit guestVisit, why string) {
+	var link, room, maker, expires string
+	err := service.db.QueryRowContext(ctx, `SELECT id, room, made_by, expires_at FROM guest_links WHERE token_hash = ? AND app_id = ? AND revoked_at = ''`,
+		hash, app.manifest.ID).Scan(&link, &room, &maker, &expires)
+	if err != nil {
+		own, stands := service.ownLinkBy(ctx, app, "token_hash", hash)
+		switch {
+		case !stands:
+			return visit, linkGone
+		case !service.opensOwnLinks(ctx, app):
+			return visit, linkClosed
+		}
+		return guestVisit{link: ownLink + own.id, open: own.open, ends: own.ends}, ""
+	}
+	ends, _ := time.Parse(time.RFC3339, expires)
+	switch {
+	case !ends.After(appNow()):
+		return visit, linkGone
+	case !app.runs() || !service.guestsOn(ctx, app):
+		return visit, linkClosed
+	case !service.guestLinkStands(ctx, app, link):
+		return visit, linkGone
+	}
+	visit = guestVisit{link: link, room: room, ends: ends}
+	if strings.HasPrefix(maker, "guest:") {
+		// Another guest's link says which room to begin in; the visit is one
+		// by the app's address, which it is open by, so no visit stands by
+		// another's that stands by another's.
+		visit.link, visit.ends = "", appNow().Add(approoms.AddressVisit)
+	} else if most := appNow().Add(approoms.GuestVisit); most.Before(ends) {
+		visit.ends = most
+	}
+	return visit, ""
+}
+
+// resumeGuestSession answers a session that stands as its opening did, the
+// same guest for no longer: one run out, or whose link was taken back, is
+// refused as it is everywhere. Nothing is made and no try at a link's token
+// is spent, so a page loaded again and again takes no place of anyone's.
+func (service *Service) resumeGuestSession(response http.ResponseWriter, request *http.Request) {
+	if app, held := service.app(request.PathValue("slug")); held {
+		if visit, ok := service.guestSession(request, app); ok {
+			service.answerGuest(response, request, app, request.Header.Get(guestHeader), visit)
+			return
+		}
+	}
+	refuse(response, http.StatusUnauthorized, "guest_session_over", "The guest's time ran out, or the link was revoked.")
+}
+
+// guestSession is the visit a request's X-Leafen-Guest names, false for one
+// that doesn't stand: run out, its link taken back, or by the address of an
+// app that isn't open by it any more.
+func (service *Service) guestSession(request *http.Request, app *installed) (guestVisit, bool) {
 	token := request.Header.Get(guestHeader)
 	if token == "" {
-		return "", "", "", time.Time{}, false
+		return guestVisit{}, false
 	}
-	var expires string
-	err := service.db.QueryRowContext(request.Context(), `SELECT link_id, room, guest, expires_at FROM guest_sessions WHERE token_hash = ? AND app_id = ?`,
-		guestHash(token), app.manifest.ID).Scan(&link, &room, &guest, &expires)
-	ends, _ = time.Parse(time.RFC3339, expires)
-	if err != nil || !ends.After(time.Now()) || !service.guestLinkStands(request.Context(), app, link) {
-		return "", "", "", time.Time{}, false
+	return service.visitKept(request.Context(), app, "token_hash", guestHash(token))
+}
+
+// visitKept is an app's visit by its session (token_hash) or by who its guest is
+// (guest), false for one that doesn't stand now.
+func (service *Service) visitKept(ctx context.Context, app *installed, column, value string) (guestVisit, bool) {
+	visit, expires := guestVisit{}, ""
+	err := service.db.QueryRowContext(ctx, `SELECT link_id, room, guest, expires_at FROM guest_sessions WHERE `+column+` = ? AND app_id = ?`,
+		value, app.manifest.ID).Scan(&visit.link, &visit.room, &visit.guest, &expires)
+	visit.ends, _ = time.Parse(time.RFC3339, expires)
+	if err != nil || !visit.ends.After(appNow()) {
+		return guestVisit{}, false
 	}
-	return link, room, guest, ends, true
+	if id := visit.ownLink(); id != "" {
+		link, stands := service.ownLinkStands(ctx, app, id)
+		visit.open = link.open
+		return visit, stands
+	}
+	return visit, service.visitStands(ctx, app, visit.link)
+}
+
+// visitStands says whether visits by a link, one of the app's own by its name
+// with ownLink before it, or with "" by the app's address, stand now.
+func (service *Service) visitStands(ctx context.Context, app *installed, link string) bool {
+	if link == "" {
+		return service.opensByAddress(ctx, app)
+	}
+	if id, own := strings.CutPrefix(link, ownLink); own {
+		_, stands := service.ownLinkStands(ctx, app, id)
+		return stands
+	}
+	return service.guestLinkStands(ctx, app, link)
 }
 
 // Guest names the guest a request to a guest's route comes from — under
@@ -322,71 +394,23 @@ func (service *Service) Guest(request *http.Request) string {
 	if !held || !strings.HasPrefix(route, "_/guest/") {
 		return ""
 	}
-	_, _, guest, _, _ := service.guestSession(request, app)
-	return guest
+	visit, _ := service.guestSession(request, app)
+	return visit.guest
 }
 
-// guestRoom answers a guest a ticket to its link's room: POST /a/<slug>/_/guest/room.
-func (service *Service) guestRoom(response http.ResponseWriter, request *http.Request) {
-	app, held := service.app(request.PathValue("slug"))
-	if !held {
-		refuse(response, http.StatusNotFound, "guest_link_gone", "This link doesn't open anything now.")
-		return
-	}
-	link, room, guest, ends, ok := service.guestSession(request, app)
-	if !ok {
-		refuse(response, http.StatusUnauthorized, "guest_session_over", "The guest's time ran out, or the link was revoked.")
-		return
-	}
-	service.rooms.Seen.Saw(guest, time.Now())
-	service.issueRoom(response, request, app, approoms.Grant{App: app.manifest.ID, Room: room, GuestLink: link, SessionEnds: ends,
-		Sender: approoms.Sender{Guest: strings.TrimPrefix(guest, "guest:")}})
-}
-
-// languageOf is the language a request's browser asks for, for one with no account.
+// languageOf is the language someone with no account reads Leafen in, by its
+// code: a run of theirs is told it as a person's is told theirs (language),
+// so an app finds its words by the same name for both.
 func (service *Service) languageOf(request *http.Request) string {
-	language, _, _ := strings.Cut(request.Header.Get("Accept-Language"), ",")
-	language, _, _ = strings.Cut(language, ";")
-	return strings.TrimSpace(language)
-}
-
-// adminGuests lets an app take guests or not: {"app", "enabled"}; off ends every guest's session.
-func (service *Service) adminGuests(response http.ResponseWriter, request *http.Request) {
-	identity, ok := service.administratorThemself(response, request)
-	if !ok {
-		return
+	if service.checks.LanguageAsked == nil {
+		return "en"
 	}
-	asked := struct {
-		App     string `json:"app"`
-		Enabled bool   `json:"enabled"`
-	}{}
-	if err := readJSON(request, &asked); err != nil {
-		refuse(response, http.StatusBadRequest, "guests_invalid", `This takes {"app": "app:<slug>", "enabled": true}.`)
-		return
-	}
-	slug, ok := appSlug(asked.App)
-	app, held := service.app(slug)
-	if !ok || !held || app.manifest.Guests == nil {
-		refuse(response, http.StatusNotFound, "app_not_found", "No such installed app that takes guests.")
-		return
-	}
-	if _, err := service.db.ExecContext(request.Context(), `INSERT INTO guest_policy (app_id, enabled, set_by, set_at) VALUES (?, ?, ?, ?)
-		ON CONFLICT (app_id) DO UPDATE SET enabled = excluded.enabled, set_by = excluded.set_by, set_at = excluded.set_at`,
-		app.manifest.ID, asked.Enabled, identity.UserID, stamp(time.Now())); err != nil {
-		refuse(response, http.StatusInternalServerError, "guests_unsaved", "It wasn't saved.")
-		return
-	}
-	if !asked.Enabled {
-		// dropped write: a session left is refused while guests are off (guestLinkStands), and the rooms end below
-		_ = service.endGuestSessions(request.Context(), app.manifest.ID, "")
-		service.rooms.Close(func(grant approoms.Grant) bool { return grant.App == app.manifest.ID && grant.GuestLink != "" })
-	}
-	answer(response, map[string]any{"ok": true, "guests": asked.Enabled})
+	return service.checks.LanguageAsked(request)
 }
 
 // dropGuests forgets an app's guests as it is removed.
 func dropGuests(ctx context.Context, tx *sql.Tx, appID string) error {
-	for _, table := range []string{"guest_policy", "guest_links", "guest_sessions"} {
+	for _, table := range []string{"guest_policy", "guest_links", "guest_sessions", "guest_asks", "rooms_standing"} {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE app_id = ?`, appID); err != nil {
 			return err
 		}

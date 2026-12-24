@@ -1,17 +1,16 @@
 // The drive's dialogs for the file — Share, Move, Version history, picking a
-// folder — over the editor's page, as the original's editors show Drive's
-// share dialog: in a frame of the drive's own screens covering the page,
-// see-through but for the dialog and its scrim (drive-web views/Framed.tsx).
-// The frame is the one loaded ahead for the file where it is ready
-// (driveFrame.ts), told which dialog to open, which it draws at once; else
-// one of its own, which loads the drive first. It goes when the drive says
+// folder — over the editor's page: in a frame of the drive's own screens
+// covering the page, see-through but for the dialog and its scrim (drive-web
+// views/Framed.tsx). The frame is the one loaded ahead for the file where it is
+// ready (driveFrame.ts), told which dialog to open, which it draws at once;
+// else one of its own, which loads the drive first. It goes when the drive says
 // the dialog closed; a notice its action left stands at the foot of the page
 // with the drive's Undo where it has one, which the frame, kept unseen until
 // then, does. Till the drive says the dialog shows, the frame is unseen too —
 // the drive's screens, starting in it, are opaque before they know they are
 // framed, and covered the whole editor — and the page is dimmed at once
-// instead, as the original's is while its dialog comes, with a spinner where
-// the dialog takes more than a moment; Escape or a press on it closes it meanwhile.
+// instead, with a spinner where the dialog takes more than a moment; Escape or
+// a press on it closes it meanwhile.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { framedAddress, letDriveFrameGo, takeDriveFrame } from "./driveFrame";
 import { t } from "./i18n";

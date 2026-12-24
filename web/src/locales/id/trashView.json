@@ -1,22 +1,22 @@
 {
-  "trash": "Sampah",
-  "searchTrash": "Cari halaman di Sampah",
+  "trash": "Tempat Sampah",
+  "searchTrash": "Cari halaman di Tempat Sampah",
   "deletedPages": "Halaman yang dihapus",
-  "noSearchMatches": "Tidak ada yang cocok",
+  "noSearchMatches": "Tidak ada hasil",
   "noSearchMatchesHint": "Periksa kesalahan ketik.",
   "clearSearch": "Hapus input",
   "actions": {
     "restore": "Pulihkan",
-    "deleteForever": "Hapus selamanya"
+    "deleteForever": "Hapus permanen"
   },
   "aria": {
-    "openFromTrash": "Buka {{title}} dari Sampah",
+    "openFromTrash": "Buka {{title}} dari Tempat Sampah",
     "restorePage": "Pulihkan {{title}}",
-    "deletePageForever": "Hapus {{title}} selamanya"
+    "deletePageForever": "Hapus {{title}} secara permanen"
   },
   "confirm": {
-    "legalHoldError": "Pengamanan informasi terkait litigasi yang aktif melindungi halaman ini, jadi halaman ini tidak dapat dihapus. Halaman ini dapat dihapus setelah pengamanan tersebut dicabut.",
-    "legalHoldErrorDatabase": "Pengamanan informasi terkait litigasi yang aktif melindungi database ini, sehingga tidak dapat dihapus. Database ini dapat dihapus setelah pengamanan tersebut dilepas.",
+    "legalHoldError": "Pembekuan hukum yang aktif melindungi halaman ini, jadi halaman ini tidak dapat dihapus. Halaman ini dapat dihapus setelah pembekuan tersebut dicabut.",
+    "legalHoldErrorDatabase": "Pembekuan hukum yang aktif melindungi database ini, jadi database ini tidak dapat dihapus. Database ini dapat dihapus setelah pembekuan tersebut dicabut.",
     "deletePage": "Hapus halaman ini secara permanen?",
     "restoreToPrivate": "Pulihkan halaman ini?",
     "restoreToPrivateDetail": "Halaman induknya telah dihapus, jadi halaman ini dipindahkan ke halaman privat Anda dan izin lamanya dihapus."
@@ -25,27 +25,28 @@
     "deletedForever": "Dihapus permanen",
     "couldntDelete": "Tidak dapat menghapus halaman",
     "couldntRestore": "Tidak dapat memulihkan halaman",
-    "deletingAlready": "Halaman ini sudah dalam proses dihapus secara permanen. Halaman akan hilang dari Sampah setelah selesai.",
-    "restoredMeanwhile": "Sementara itu, halaman ini dipulihkan di tempat lain, jadi tidak dihapus selamanya.",
-    "databaseGoneMeanwhile": "Sementara itu, database ini telah dihapus permanen di tempat lain, atau ditutup untuk Anda.",
-    "databaseRestoredMeanwhile": "Sementara itu, database ini dipulihkan di tempat lain, jadi tidak dihapus selamanya."
+    "deletingAlready": "Halaman ini sudah dalam proses dihapus secara permanen. Halaman akan hilang dari Tempat Sampah setelah selesai.",
+    "restoredMeanwhile": "Halaman ini sudah dipulihkan di tempat lain, jadi tidak dihapus permanen.",
+    "databaseGoneMeanwhile": "Database ini sudah dihapus permanen di tempat lain, atau tidak lagi dapat Anda akses.",
+    "databaseRestoredMeanwhile": "Database ini sudah dipulihkan di tempat lain, jadi tidak dihapus permanen.",
+    "tabsLeftOut_other": "{{count}} tab yang menampilkan database lain tidak ikut dipulihkan. Database tersebut sudah dihapus, atau Anda tidak memiliki akses."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} memasukkan halaman ini ke Sampah {{when}}.",
+    "movedToTrash": "{{actor}} memasukkan halaman ini ke Tempat Sampah {{when}}.",
     "deletedIn_other": "Halaman ini dihapus permanen setelah {{count}} hari lagi.",
     "when": {
-      "justNow": "Baru saja",
+      "justNow": "baru saja",
       "minutes_other": "{{count}} menit lalu",
       "hours_other": "{{count}} jam lalu",
       "days_other": "{{count}} hari lalu"
     },
-    "keptByHold": "Halaman ini dilindungi oleh pengamanan informasi terkait litigasi yang aktif, sehingga tidak akan dihapus secara permanen.",
+    "keptByHold": "Halaman ini dilindungi oleh pembekuan hukum yang aktif, sehingga tidak akan dihapus secara permanen.",
     "restore": "Pulihkan halaman",
     "deleteForever": "Hapus permanen"
   },
-  "close": "Tutup Sampah",
+  "close": "Tutup Tempat Sampah",
   "filters": {
-    "label": "Filter Sampah",
+    "label": "Filter Tempat Sampah",
     "editedBy": "Terakhir diedit oleh",
     "in": "Di",
     "teamspace": "Ruang tim",
@@ -53,8 +54,8 @@
     "searchPeople": "Cari orang",
     "searchPages": "Cari halaman"
   },
-  "retention": "Halaman dihapus otomatis setelah 30 hari di Sampah",
-  "retentionHeld": "— tetapi bukan halaman yang dilindungi pengamanan informasi terkait litigasi aktif, yang tetap tersimpan sampai pengamanan tersebut dicabut.",
+  "retention": "Halaman dihapus otomatis setelah 30 hari di Tempat Sampah",
+  "retentionWithHeld": "Halaman dihapus otomatis setelah 30 hari di Tempat Sampah — kecuali halaman yang dilindungi pembekuan hukum aktif, yang tetap ada sampai pembekuannya dicabut.",
   "phone": {
     "nothingToShow": "Tidak ada hasil untuk ditampilkan",
     "searchClear": "Hapus pencarian",

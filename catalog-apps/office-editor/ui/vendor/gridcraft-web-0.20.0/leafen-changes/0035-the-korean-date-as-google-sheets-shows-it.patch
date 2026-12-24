@@ -1,0 +1,70 @@
+diff --git a/crates/core/src/region.rs b/crates/core/src/region.rs
+index 960bd79..7790d22 100644
+--- a/crates/core/src/region.rs
++++ b/crates/core/src/region.rs
+@@ -23,8 +23,8 @@
+ //! - The long date is CLDR's *full* date (with the weekday), like Windows en-US, except where
+ //!   Windows' long date differs: Russian, Japanese and Chinese have no weekday (`23 августа
+ //!   2005 г.`, `2005年8月23日`), as in Microsoft's National Language Support tables.
+-//! - Korean writes the short date `yyyy-mm-dd` (CLDR: `yy. M. d.`), also as in Microsoft's
+-//!   National Language Support tables.
++//! - Korean writes the short date `yyyy. m. d` (CLDR: `yy. M. d.`), as Google Sheets shows a
++//!   Korean date (Microsoft's National Language Support tables have `yyyy-mm-dd`).
+ //! - Month names for `mmm` are CLDR's abbreviated names (so en-GB has `Sept`), except
+ //!   Portuguese, which drops CLDR's period (`jan`, not `jan.`) as Excel in Brazil shows it.
+ //! - French and Portuguese (Portugal) group digits with U+00A0 (Windows), not CLDR's U+202F.
+@@ -559,11 +559,12 @@ static KO_KR: Region = Region {
+     date_order: DateOrder::Ymd,
+     date_sep: '-',
+     time_sep: ':',
+-    short_date: "yyyy-mm-dd",
++    // As Google Sheets shows a Korean date (2008. 9. 26).
++    short_date: "yyyy. m. d",
+     long_date: "yyyy\"년\" m\"월\" d\"일\" dddd",
+     short_time: "AM/PM h:mm",
+     long_time: "AM/PM h:mm:ss",
+-    datetime: "yyyy-mm-dd hh:mm",
++    datetime: "yyyy. m. d hh:mm",
+     months: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
+     months_abbr: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
+     months_genitive: None,
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 3655ece..9f68ebf 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -145,7 +145,7 @@ pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+ 
+ /// The format a moment is edited in, as Google Sheets' formula bar writes it: a time of day in the
+ /// region's long time, a day in its short date, and both with the time on 24 hours unless the
+-/// region's time starts with its AM/PM words (9/26/2008 15:59:00, 2008-09-26 오후 3:59:00).
++/// region's time starts with its AM/PM words (9/26/2008 15:59:00, 2008. 9. 26 오후 3:59:00).
+ fn moment_code(n: f64, region: &Region) -> String {
+     if n < 1.0 {
+         return region.long_time.to_string();
+diff --git a/crates/engine/src/tests/formula_bar_values.rs b/crates/engine/src/tests/formula_bar_values.rs
+index 2c98916..fe3e1d7 100644
+--- a/crates/engine/src/tests/formula_bar_values.rs
++++ b/crates/engine/src/tests/formula_bar_values.rs
+@@ -43,7 +43,7 @@ fn a_moment_is_edited_to_the_second_in_the_region() {
+     expect(
+         &mut s,
+         "ko-KR",
+-        ["2008-09-26 오후 3:59:00", "2008-09-26 오후 3:59:00", "오후 3:59:00", "2008-09-26", "25:30:00.000", "10.512345%", "1000.12"],
++        ["2008. 9. 26 오후 3:59:00", "2008. 9. 26 오후 3:59:00", "오후 3:59:00", "2008. 9. 26", "25:30:00.000", "10.512345%", "1000.12"],
+     );
+     // What the editor starts from reads back as the same value, so committing it unchanged keeps the cell.
+     for region in ["en-US", "de-DE", "ko-KR"] {
+diff --git a/crates/numfmt/src/tests.rs b/crates/numfmt/src/tests.rs
+index e8961c7..5183f8e 100644
+--- a/crates/numfmt/src/tests.rs
++++ b/crates/numfmt/src/tests.rs
+@@ -1001,7 +1001,8 @@ fn built_in_formats_14_and_22_show_the_regions_short_date() {
+     assert_eq!(fin("ru-RU", "m/d/yyyy", v), "25.09.2026");
+     assert_eq!(fin("cs-CZ", "m/d/yyyy", v), "25.09.2026");
+     assert_eq!(fin("ja-JP", "m/d/yyyy", v), "2026/9/25");
+-    assert_eq!(fin("ko-KR", "m/d/yyyy", v), "2026-09-25");
++    assert_eq!(fin("ko-KR", "m/d/yyyy", v), "2026. 9. 25");
++    assert_eq!(fin("ko-KR", "m/d/yyyy h:mm", v), "2026. 9. 25 18:00");
+     assert_eq!(fin("zh-TW", "m/d/yyyy h:mm", v), "2026/9/25 18:00");
+     // Other date codes are written out as they are.
+     assert_eq!(fin("de-DE", "d-mmm-yy", v), "25-Sep-26");

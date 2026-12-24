@@ -9,8 +9,8 @@
   },
   "search": {
     "label": "Søg efter flyttedestinationer",
-    "placeholder": "Flyt side til...",
-    "addToPlaceholder": "Søg efter side for at føje til…"
+    "placeholder": "Flyt side til …",
+    "addToPlaceholder": "Søg efter siden, du vil tilføje til …"
   },
   "dialog": {
     "closeLabel": "Luk flyttedialog"
@@ -18,7 +18,7 @@
   "results": {
     "empty": "Ingen resultater",
     "loadMore": "Indlæs flere",
-    "suggested": "Foreslået",
+    "suggested": "Foreslåede",
     "pages": "Sider",
     "teamspaces": "Teamområder"
   },
@@ -32,6 +32,8 @@
     "moveFailed": "Kunne ikke flytte siden",
     "moveClosedPages": "Sider under denne side er lukkede for dig, så den kan ikke flyttes",
     "copied": "Duplikerede {{title}} til {{workspace}}",
+    "copiedCount_one": "{{count}} side duplikeret til {{workspace}}",
+    "copiedCount_other": "{{count}} sider duplikeret til {{workspace}}",
     "copyFailed": "Kunne ikke duplikere siden",
     "copyBlockedByOrganization": "Dette arbejdsområdes sikkerhedsindstillinger forhindrer, at dets sider flyttes eller duplikeres til andre arbejdsområder",
     "movedCountTo_one": "Flyttede {{count}} side til {{place}}",
@@ -40,15 +42,16 @@
     "movedOne": "{{title}} flyttet",
     "movedCount_one": "{{count}} side flyttet",
     "movedCount_other": "{{count}} sider flyttet",
-    "go": "Besøg",
+    "go": "Gå til siden",
     "undo": "Fortryd"
   },
   "privateConfirm": "Vil du gøre denne side privat?",
   "privateConfirmDetail": "Ingen andre end dig kan åbne denne side.",
   "intoTeamspaceConfirm": "Vil du flytte denne side til {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "Vil du flytte denne side til dette teamområde?",
   "intoTeamspaceConfirmDetail": "Dens egen deling viger for den adgang, som medlemmerne af {{teamspace}} har.",
+  "intoTeamspaceConfirmDetail_unnamed": "Dens egen deling viger for den adgang, som teamområdets medlemmer har.",
   "intoTeamspaceConfirmAction": "Flyt",
-  "intoTeamspaceFallback": "dette teamområde",
   "tree": {
     "expand": "Udvid",
     "collapse": "Skjul",
@@ -56,25 +59,28 @@
   },
   "copy": {
     "notice": "Sider kan ikke flyttes mellem arbejdsområder, men du kan duplikere dem.",
-    "searchPlaceholder": "Dupliker side …",
+    "searchPlaceholder": "Dupliker side …",
     "title": "Siden duplikeres og flyttes ikke",
     "stays": "Den oprindelige side bliver her, urørt; der oprettes en kopi i det arbejdsområde, du valgte.",
+    "titleMany": "Siderne duplikeres og flyttes ikke",
+    "staysMany": "De oprindelige sider bliver her, urørte; der oprettes kopier i det arbejdsområde, du valgte.",
     "mayDiffer": "Kopien tager måske ikke alt med: links, relationer, tilladelser, versionshistorik og andre dele kan gå tabt.",
-    "confirmAction": "Duplikér",
+    "confirmAction": "Dupliker",
     "progress": "Duplikerer siden",
-    "dismiss": "Afvis"
+    "dismiss": "Luk"
   },
   "move": {
-    "notice": "Du kan flytte eller duplikere den til et andet arbejdsområde. Flytning afslutter dette arbejdsområdes delinger og relationerne til databaser, der bliver her.",
+    "notice": "Du kan flytte eller duplikere den til et andet arbejdsområde. Hvis du flytter den, ophører dette arbejdsområdes delinger og relationerne til databaser, der bliver her.",
     "preparing": "Kontrollerer, hvad der flyttes …",
     "chooseTitle": "Dupliker eller flyt siden til {{workspace}}",
     "closedPages_one": "{{count}} side under denne side er lukket for dig, så den kan ikke flyttes. Dupliker henter kun de sider, du kan åbne.",
     "closedPages_other": "{{count}} sider under denne side er lukkede for dig, så den kan ikke flyttes. Dupliker henter kun de sider, du kan åbne.",
-    "duplicateNote": "Duplikér lader originalen blive her og opretter en kopi på en ny adresse i det valgte arbejdsområde. Kopien tager måske ikke alt med: links, relationer, tilladelser, versionshistorik og andre dele kan gå tabt.",
-    "moveNote": "Flyt tager den med sammen med undersider og databaser, beholder deres adresser og tager kommentarer, versionshistorik og favoritter med, og efterlader intet her. Flytning afbryder det, der følger.",
+    "duplicateNote": "Dupliker lader originalen blive her og opretter en kopi på en ny adresse i det valgte arbejdsområde. Kopien tager måske ikke alt med: links, relationer, tilladelser, versionshistorik og andre dele kan gå tabt.",
+    "moveNote": "Flyt tager siden med sammen med dens undersider og databaser, beholder deres adresser, tager kommentarer, versionshistorik og favoritter med og efterlader intet her.",
+    "cutsFollow": "Flytningen afbryder følgende.",
     "nothingCut": "Ingen relationer eller delinger afbrydes.",
-    "cutRelations_one": "{{count}} relation til en database, der bliver her ({{valuesText}}), klippes af og flyttes til slettede egenskaber.",
-    "cutRelations_other": "{{count}} relationer til databaser, der bliver her ({{valuesText}}), klippes af og flyttes til slettede egenskaber.",
+    "cutRelations_one": "{{count}} relation til en database, der bliver her ({{valuesText}}), afbrydes og flyttes til slettede egenskaber.",
+    "cutRelations_other": "{{count}} relationer til databaser, der bliver her ({{valuesText}}), afbrydes og flyttes til slettede egenskaber.",
     "cutRelationValues_one": "{{count}} værdi",
     "cutRelationValues_other": "{{count}} værdier",
     "cutPeople_one": "{{count}} person, der kan åbne denne side nu, vil ikke længere kunne det.",
@@ -91,8 +97,8 @@
     "across_other": "{{count}} omtaler og links mellem den og sider, der bliver her, åbnes kun for personer, der kan åbne begge arbejdsområder.",
     "acrossSynced_one": "{{count}} synkroniseret blok, hvis original og kopi ender i forskellige arbejdsområder, viser kun sit indhold til personer, der kan åbne begge.",
     "acrossSynced_other": "{{count}} synkroniserede blokke, hvis original og kopi ender i forskellige arbejdsområder, viser kun deres indhold til personer, der kan åbne begge.",
-    "cutLinkedViews_one": "{{count}} linket database, der viser en database på tværs af de to arbejdsområder, mister sin datakilde.",
-    "cutLinkedViews_other": "{{count}} linkede databaser, der viser en database på tværs af de to arbejdsområder, mister deres datakilde.",
+    "cutLinkedViews_one": "{{count}} tilknyttet database, der viser en database på tværs af de to arbejdsområder, mister sin datakilde.",
+    "cutLinkedViews_other": "{{count}} tilknyttede databaser, der viser en database på tværs af de to arbejdsområder, mister deres datakilde.",
     "sharedFiles_one": "{{count}} fil, som andre sider også bruger, bliver i dette arbejdsområde.",
     "sharedFiles_other": "{{count}} filer, som andre sider også bruger, bliver i dette arbejdsområde.",
     "confirmAction": "Flyt",

@@ -21,13 +21,15 @@ import (
 
 func init() {
 	for method, one := range map[string]asking{
-		"apps.auth.external.clientSecret.add":       {ko: "앱이 외부 서비스에 쓰는 비밀 바꾸기", en: "Change the secret an app uses with an external service", once: true, about: (*question).ownApp},
-		"apps.auth.external.start":                  {ko: "앱에서 외부 서비스에 로그인", en: "Log in to an external service for an app", about: (*question).ownApp},
+		appsAuthExternalClientSecretAddMethod:       {ko: "앱이 외부 서비스에 쓰는 비밀 바꾸기", en: "Change the secret an app uses with an external service", once: true, about: (*question).ownApp},
+		appsAuthExternalStartMethod:                 {ko: "앱에서 외부 서비스에 로그인", en: "Log in to an external service for an app", about: (*question).ownApp},
 		"admin.audit.anomaly.allow.updateItem":      {ko: "이상 징후 허용 목록 바꾸기", en: "Change the anomaly allow list", once: true, about: (*question).anomalyList},
 		"admin.functions.permissions.set":           {ko: "함수를 쓸 수 있는 사람 바꾸기", en: "Change who may use a function", about: (*question).functionAccess},
 		"admin.apps.permissions.set":                {ko: "앱을 쓸 수 있는 사람 바꾸기", en: "Change who may use an app", kind: "admin.apps.permissions", about: (*question).appAccess},
 		"admin.apps.permissions.add":                {ko: "앱을 쓸 수 있는 사람·채널 추가", en: "Let more people or channels use an app", kind: "admin.apps.permissions", about: (*question).appAccess},
 		"admin.apps.permissions.remove":             {ko: "앱을 쓸 수 있는 사람·채널 빼기", en: "Let fewer people or channels use an app", kind: "admin.apps.permissions", about: (*question).appAccess},
+		"admin.apps.collaborators.remove":           {ko: "앱의 공동 작업자 제거", en: "Take a collaborator off an app", about: (*question).collaboratorTaken},
+		"admin.apps.takeOver":                       {ko: "앱 이어받기", en: "Take an app over", once: true, about: (*question).takenOver},
 		"admin.apps.config.set":                     {ko: "앱의 연결 설정 바꾸기", en: "Change an app’s connection settings", once: true, about: (*question).appConfig},
 		"admin.apps.clearResolution":                {ko: "앱 제한 풀기", en: "Lift an app’s restriction", about: (*question).restrictionLifted},
 		"admin.barriers.update":                     {ko: "정보 차단 바꾸기", en: "Change an information barrier", once: true, about: (*question).barrierChanged},
@@ -120,7 +122,7 @@ func (asked *question) appAccess() error {
 		if !known {
 			return slackapi.Refuse("invalid_permission_type")
 		}
-		asked.lines = append(asked.lines, map[bool]string{true: words[0], false: words[1]}[asked.ko])
+		asked.tell(asked.own(words[0], words[1]))
 	} else if acl, err := me.data.AdminAppACLOf(asked.ctx, app.ID, app.Org); err != nil || acl.Kind == "" {
 		return cmp.Or(err, slackapi.Refuse("app_acl_not_found"))
 	}
@@ -224,7 +226,7 @@ func (asked *question) restrictionLifted() error {
 }
 
 // barrierWords are what a barrier keeps, as people read it.
-var barrierWords = map[string][2]string{"im": {"다이렉트 메시지", "direct messages"}, "mpim": {"그룹 다이렉트 메시지", "group direct messages"}, "call": {"허들", "huddles"}}
+var barrierWords = map[string][2]string{"im": {"다이렉트 메시지", "direct messages"}, "mpim": {"그룹 다이렉트 메시지", "group direct messages"}, "call": {"통화", "calls"}}
 
 // barrierChanged asks where a barrier changed lets people talk again: a
 // group, or a way, it no longer keeps them from, or another group kept.
@@ -367,7 +369,7 @@ func (asked *question) retentionRemoved() error {
 	}
 	if set.KeepMessages > 0 {
 		asked.final = true
-		asked.add("워크스페이스 설정대로 %d일이 지난 메시지는 영구 삭제됩니다.", "As the workspace’s setting says, messages older than %d days are deleted for good.", set.KeepMessages)
+		asked.addDays("워크스페이스 설정대로 %d일이 지난 메시지는 영구 삭제됩니다.", "As the workspace’s setting says, messages older than %s are deleted for good.", set.KeepMessages)
 	} else {
 		asked.add("워크스페이스 설정대로 메시지를 계속 보존합니다.", "As the workspace’s setting says, messages are kept for good.")
 	}

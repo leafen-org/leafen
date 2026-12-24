@@ -49,5 +49,7 @@ function restoreCodeMessage(code: string, target: string, t: Translate): string 
   if (code === administratorErrorCodes.scheduledBackupUndoUnavailable) return t("restore.undoUnavailable");
   // A replica whose server still sends to it, which a restore takes over only when asked again.
   if (code === administratorErrorCodes.replicaPrimarySending) return t("restore.replicaPrimarySending");
+  // One that isn't whole, which a restore goes on without only when asked again (ReplicaLacks).
+  if (code === administratorErrorCodes.replicaIncomplete) return t("restore.replicaIncomplete");
   return null;
 }

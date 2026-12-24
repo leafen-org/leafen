@@ -88,6 +88,17 @@ func servicesPagesApps(ctx context.Context, userID string) []organizationPlatfor
 	return apps
 }
 
+// nameOfPagesApp is what the person knows an app by, for the audit log's line;
+// its id where no app that shows in pages has it any more.
+func nameOfPagesApp(ctx context.Context, userID, appID string) string {
+	for _, app := range servicesPagesApps(ctx, userID) {
+		if app.ID == appID && app.Name != "" {
+			return app.Name
+		}
+	}
+	return appID
+}
+
 // setOrganizationPlatformAppRoute turns one of the platform's apps on or off
 // in the organization's pages, for its owner or IT admin, kept in its audit
 // log as a change of who may use an app there.
@@ -120,7 +131,14 @@ func setOrganizationPlatformAppRoute(event *core.RequestEvent) error {
 		return err
 	}
 	tenancy, on := "org:"+authorization.OrganizationID, *input.On
+	name := nameOfPagesApp(event.Request.Context(), actorID, appID)
 	err := event.App.RunInTransaction(func(tx core.App) error {
+		wasOn := false
+		if err := tx.DB().NewQuery(`SELECT NOT EXISTS (SELECT 1 FROM {{leafen_platform_apps_off}}
+			WHERE [[tenancy_key]] = {:tenancy} AND [[app_id]] = {:app})`).
+			Bind(dbx.Params{"tenancy": tenancy, "app": appID}).Row(&wasOn); err != nil {
+			return err
+		}
 		query := `DELETE FROM {{leafen_platform_apps_off}} WHERE [[tenancy_key]] = {:tenancy} AND [[app_id]] = {:app}`
 		if !on {
 			query = `INSERT INTO {{leafen_platform_apps_off}} ([[tenancy_key]], [[app_id]], [[updated_by]], [[updated_at]])
@@ -133,7 +151,7 @@ func setOrganizationPlatformAppRoute(event *core.RequestEvent) error {
 		}
 		return insertOrganizationAuditEvent(tx, organizationAuditEvent{
 			OrganizationID: authorization.OrganizationID, ActorID: actorID, Action: organizationAppAccessAuditAction,
-			TargetType: "app", TargetID: appID, Metadata: map[string]any{"name": appID, "on": on},
+			TargetType: "app", TargetID: appID, Metadata: map[string]any{"name": name, "on": on, "from": wasOn, "to": on},
 		})
 	})
 	if err != nil {

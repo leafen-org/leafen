@@ -3,12 +3,12 @@
   "shows": "Qué hace una dirección propia",
   "scenes": [
     {
-      "title": "Por ahora, solo este equipo",
-      "caption": "Ahora mismo, Leafen solo se abre en este equipo. Un teléfono no puede entrar."
+      "title": "Por ahora, solo esta computadora",
+      "caption": "Ahora mismo, Leafen solo se abre en esta computadora. Un teléfono no puede entrar."
     },
     {
       "title": "Inicia sesión en Tailscale",
-      "caption": "Inicias sesión con una cuenta gratuita de Tailscale y la autorizas. No hay nada que instalar."
+      "caption": "Inicias sesión con una cuenta gratuita de Tailscale y das permiso. No hay nada que instalar."
     },
     {
       "title": "Una dirección propia",
@@ -16,7 +16,7 @@
     },
     {
       "title": "Desde cualquier lugar",
-      "caption": "Tu teléfono, las personas con las que trabajas y apps de IA como Claude abren Leafen en esa dirección."
+      "caption": "Tu teléfono, las personas con las que trabajas y las apps de IA abren Leafen en esa dirección."
     }
   ],
   "networkScene": {
@@ -28,6 +28,6 @@
     "unreachable": "No se puede acceder a este sitio",
     "chatApp": "App de IA",
     "chatAsk": "Busca las notas de reunión de la semana pasada en Leafen",
-    "chatAnswer": "Las encontré en «Notas de reunión» de Leafen"
+    "chatAnswer": "Las encontré en “Notas de reunión” de Leafen"
   }
 }

@@ -158,7 +158,7 @@ func graphBlockKeptFileIDs(app core.App, workspaceID string, block *graphBlock) 
 // recoverableBlockTrashManagedFiles are the files a trashed block's snapshot
 // keeps until it is deleted for good.
 func recoverableBlockTrashManagedFiles(
-	app core.App, workspaceID string, snapshot recoverableBlockTrashSnapshot,
+	app core.App, workspaceID, pageID string, snapshot recoverableBlockTrashSnapshot,
 ) (graphFilesValue, error) {
 	files := graphFilesValue{}
 	seen := map[string]struct{}{}
@@ -170,6 +170,9 @@ func recoverableBlockTrashManagedFiles(
 			}
 		}
 		fileIDs, err := graphBlockKeptFileIDs(app, workspaceID, block)
+		if block.Type == graphBlockTypeButton {
+			fileIDs, err = settingsHeldFiles(app, workspaceID, pageID, productFileReferenceOwnerBlock, block.ID)
+		}
 		if err != nil {
 			return nil, err
 		}

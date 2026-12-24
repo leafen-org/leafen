@@ -13,10 +13,9 @@ import (
 // What the Permissions tab's lines and the canvas and list settings keep
 // from whom, as each place that does it asks (settings.go keeps them).
 
-// analyticsReader is who reads a workspace's analytics (Slack's "Workspace
-// analytics"): its administrators; its members but guests while the
-// workspace lets them. Each member's own figures (perPerson) are its
-// administrators' alone, while member analytics is on.
+// analyticsReader is who reads a workspace's analytics: its administrators; its
+// members but guests while the workspace lets them. Each member's own figures
+// (perPerson) are its administrators' alone, while member analytics is on.
 func (w *web) analyticsReader(ctx context.Context, call *slackapi.Call, perPerson bool) (caller, error) {
 	me, err := w.adminIn(ctx, call)
 	if err == nil || perPerson {
@@ -113,7 +112,7 @@ func (w *web) fieldsAddedBy(ctx context.Context, me caller) error {
 }
 
 // versionsAllowed refuses a canvas's earlier versions where the workspace
-// keeps them from its editors (Slack's "Canvas" setting).
+// keeps them from its editors.
 func (w *web) versionsAllowed(ctx context.Context, me caller) error {
 	set, err := settingsOf(ctx, me.data, me.workspace.ID)
 	if err == nil && !set.CanvasVersions {
@@ -130,7 +129,7 @@ func (w *web) shareAllowed(ctx context.Context, me caller, file store.File) erro
 		return err
 	}
 	// Another organization's people open what is shared with them, and
-	// share it on to no one, as Slack's.
+	// share it on to no one.
 	if me.remote != "" || file.OwnerShares || file.Filetype == store.CanvasFiletype && set.CanvasOwnerShares || file.Filetype == store.ListFiletype && set.ListOwnerShares {
 		return slackapi.Refuse("restricted_action")
 	}
@@ -141,8 +140,8 @@ func (w *web) shareAllowed(ctx context.Context, me caller, file store.File) erro
 // conversation — a tab, a line of a folder — gives it to the conversation's
 // people, as sharing it with the conversation does: one who edits it and may
 // share it does. One who only reads it, or whom its owner or the workspace
-// keeps from sharing it (shareAllowed), puts it there for whoever may open
-// it already, as Slack's others ask its owner for access then.
+// keeps from sharing it (shareAllowed), puts it there for whoever may open it
+// already; others ask its owner for access then.
 func (w *web) givesAtTop(ctx context.Context, me caller, file store.File, access string) (bool, error) {
 	if access != "write" && access != "owner" {
 		return false, nil
@@ -155,7 +154,7 @@ func (w *web) givesAtTop(ctx context.Context, me caller, file store.File, access
 }
 
 // listsAllowed refuses making and changing lists where the workspace's
-// members may only read them (Slack's "Lists" turned off).
+// members may only read them.
 func (w *web) listsAllowed(ctx context.Context, me caller) error {
 	set, err := settingsOf(ctx, me.data, me.workspace.ID)
 	if err == nil && !set.ListsMade {

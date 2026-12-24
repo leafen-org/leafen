@@ -8,7 +8,7 @@
   "wrongPassphrase": "Salalause ei ole oikea",
   "unsupportedBrowser": "Paikallinen lukitus ei ole saatavilla tässä selaimessa",
   "unsupportedBrowserApp": "Paikallinen lukitus ei ole käytettävissä tässä sovelluksessa",
-  "awayHint": "Palvelimeen ei juuri nyt saada yhteyttä. Vain verkossa: mitään sivua ei voi avata ennen kuin yhteys palaa.",
+  "awayHint": "Palvelimeen ei juuri nyt saada yhteyttä. Vain verkossa: mitään sivua ei voi avata, ennen kuin yhteys palaa.",
   "onlineOnlyAwayTitle": "Tämä välilehti toimii vain verkossa",
   "onlineOnlyAway": "Mitään ei näytetä, kun palvelimeen ei saada yhteyttä. Avaa lukitus, niin voit avata tälle laitteelle tallennetut sivut."
 }

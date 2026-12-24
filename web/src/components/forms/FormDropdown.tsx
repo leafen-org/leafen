@@ -7,6 +7,7 @@ import styles from "./FormDropdown.module.css";
 import { inlineStartX } from "@/lib/readingDirection";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { ReadOwnWay } from "@/components/ReadOwnWay";
 
 type Option = { id: string; name: string };
 
@@ -105,7 +106,7 @@ export function FormDropdown({ label, placeholder, options, values, multiple, ma
         disabled={disabled} data-form-dropdown-field onClick={() => (open ? close() : openList())}>
         {chosen.length ? (
           <span className={styles.fieldChips}>
-            {chosen.map((option) => <span key={option.id} className={styles.chip} data-form-dropdown-chip={option.id}>{option.name}</span>)}
+            {chosen.map((option) => <span key={option.id} className={styles.chip} data-form-dropdown-chip={option.id}><ReadOwnWay>{option.name}</ReadOwnWay></span>)}
           </span>
         ) : <span className={styles.placeholder}>{placeholder}</span>}
         <ChevronUpDown size="small" className={styles.fieldIcon} aria-hidden="true" />
@@ -116,7 +117,7 @@ export function FormDropdown({ label, placeholder, options, values, multiple, ma
           <div className={styles.search}>
             {chosen.map((option) => (
               <span key={option.id} className={styles.searchChip} data-form-dropdown-chip={option.id}>
-                {option.name}
+                <ReadOwnWay>{option.name}</ReadOwnWay>
                 <button type="button" className={styles.chipRemove} aria-label={t("dropdownRemove", { name: option.name })}
                   onClick={() => remove(option.id)}><X size="small" aria-hidden="true" /></button>
               </span>
@@ -133,7 +134,7 @@ export function FormDropdown({ label, placeholder, options, values, multiple, ma
                 <div key={option.id} id={`${listId}-${option.id}`} role="option" aria-selected={values.includes(option.id)}
                   className={styles.option} data-active={index === active ? "true" : undefined} data-form-dropdown-option={option.id}
                   onPointerMove={() => setActive(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => pick(option)}>
-                  {option.name}
+                  <ReadOwnWay>{option.name}</ReadOwnWay>
                 </div>
               ))}
             </div>

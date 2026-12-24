@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Anwani hii inafunguka kwenye kompyuta hii tu: watu wengine na vifaa vingine hawawezi kuifungua.",
+  "loopbackServerOnly": "Anwani hii inafunguka kwenye kompyuta inayoendesha Leafen tu: watu wengine na vifaa vingine, ikiwemo kifaa hiki, hawawezi kuifungua.",
+  "homeOnly": "Anwani hii inafunguka kwenye vifaa vilivyo kwenye mtandao huo huo tu (ofisi moja au Wi-Fi ya nyumbani): watu walio nje hawawezi kuifungua.",
+  "unreached": "Viungo hutengenezwa kwa {{address}}, ambayo haifikii tena seva hii: hadi msimamizi abadilishe anwani ya kuanzia ya seva (LEAFEN_PUBLIC_URL), havitafunguka.",
+  "notOpening": "Viungo hutengenezwa kwa {{address}}, lakini seva ilipokagua, Leafen haikufunguka hapo. Vitafunguka msimamizi atakaporekebisha anwani hiyo.",
+  "quick": "Hii ni anwani ya muda: hubadilika kila Leafen inapoanza upya (baada ya sasisho, au kuwasha upya kompyuta hii au Docker) na tuneli inapozimwa na kuwashwa, na kisha mawakala, simu na viungo vinavyotumia anwani hiyo huacha kufanya kazi. Kwa anwani inayodumu, tumia kikoa chako, tuneli yako ya Cloudflare au Tailscale katika Usimamizi wa seva → Ufikiaji kutoka nje.",
+  "quickAway": "Hii ni anwani ya muda: hubadilika kila Leafen inapoanza upya (baada ya sasisho, au kuwasha upya kompyuta inayoendesha Leafen au Docker) na tuneli inapozimwa na kuwashwa, na kisha mawakala, simu na viungo vinavyotumia anwani hiyo huacha kufanya kazi. Kwa anwani inayodumu, tumia kikoa chako, tuneli yako ya Cloudflare au Tailscale katika Usimamizi wa seva → Ufikiaji kutoka nje.",
+  "turnOn": "Washa ufikiaji wa nje",
+  "fixAddress": "Badilisha anwani",
+  "keepAddress": "Weka anwani ya kudumu"
+}

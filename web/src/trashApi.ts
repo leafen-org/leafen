@@ -1,4 +1,5 @@
 import type { Session } from "./types";
+import { notePageDeletedHere } from "./lib/pagesDeletedHere";
 import {
   pagePermanentDeleteOperations,
   type DeletedPageRecoverResponse,
@@ -65,7 +66,10 @@ export function createTrashApi(request: JsonRequest) {
         signal,
       },
       session,
-    ),
+    ).then((answer) => {
+      notePageDeletedHere(session.user.id, pageId);
+      return answer;
+    }),
     /** Of the whole trash, or of the pages and databases asked alone (a band's own). */
     readTrashLegalHolds: (session: Session, workspaceId: string, signal?: AbortSignal, asked?: TrashLegalHoldsAsked) => request<TrashLegalHolds>(
       deletedPagePath(pagePermanentDeleteOperations.readTrashLegalHolds, workspaceId) + trashLegalHoldsQuery(asked), { signal }, session,

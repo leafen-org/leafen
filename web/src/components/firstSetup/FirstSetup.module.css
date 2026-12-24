@@ -57,6 +57,17 @@
   font-size: 12px;
 }
 
+/* Where the agents step's connect part comes, about as tall as it, so the
+   "나중에" under it stands where it will stay: a few lines where this address
+   takes no agents. */
+.connectPlace {
+  min-block-size: 640px;
+}
+
+.connectPlace[data-no-agents] {
+  min-block-size: 82px;
+}
+
 /* The agents step once an agent connected: on, as wide as a step with a field. */
 .connectedActions {
   display: grid;

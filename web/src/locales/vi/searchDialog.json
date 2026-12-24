@@ -1,13 +1,13 @@
 {
   "partial": "Một số tài liệu ở đây chỉ được tìm kiếm một phần",
-  "searchPlaceholder": "Tìm kiếm trong {{workspace}}…",
+  "searchPlaceholder": "Tìm trong {{workspace}}…",
   "scope": {
     "label": "Tất cả không gian làm việc",
-    "tip": "Tìm kiếm mọi không gian làm việc bạn tham gia",
+    "tip": "Tìm trong mọi không gian làm việc bạn tham gia",
     "narrowed": "Bộ lọc giới hạn tìm kiếm này trong không gian làm việc này",
-    "placeholder": "Tìm kiếm tất cả không gian làm việc…"
+    "placeholder": "Tìm trong tất cả không gian làm việc…"
   },
-  "quickFind": "Tìm kiếm trong Leafen",
+  "quickFind": "Tìm trong Leafen",
   "closeSearch": "Đóng tìm kiếm",
   "phoneCancel": "Hủy",
   "sections": {
@@ -16,21 +16,21 @@
     "favorites": "Yêu thích",
     "results": "Kết quả"
   },
-  "searchingDetail": "Đang tìm kiếm...",
-  "searchingPageContent": "Đang tìm kiếm nội dung trang...",
+  "searchingDetail": "Đang tìm kiếm…",
+  "searchingPageContent": "Đang tìm trong nội dung trang…",
   "indexBacklog": "Một số thay đổi gần đây vẫn đang được lập chỉ mục và có thể chưa hiển thị.",
-  "noPagesFound": "Không tìm thấy trang nào",
+  "noPagesFound": "Không tìm thấy trang",
   "contentState": {
     "label": "Nội dung",
-    "active": "Tất cả các trang (không bao gồm trang đã lưu trữ)",
-    "archived": "Chỉ các trang đã lưu trữ",
-    "all": "Tất cả các trang (bao gồm cả trang đã lưu trữ)",
-    "verified": "Chỉ các trang đã xác minh"
+    "active": "Mọi trang (trừ lưu trữ)",
+    "archived": "Chỉ trang đã lưu trữ",
+    "all": "Mọi trang (kể cả lưu trữ)",
+    "verified": "Chỉ trang đã xác minh"
   },
   "filters": {
     "label": "Bộ lọc tìm kiếm",
     "titleOnly": "Chỉ tiêu đề",
-    "createdBy": "Được tạo bởi",
+    "createdBy": "Người tạo",
     "teamspace": "Không gian nhóm",
     "in": "Trong",
     "date": "Ngày",
@@ -38,14 +38,14 @@
     "count": "{{label}} · {{count}}",
     "me": "Tôi",
     "searchPeople": "Tìm người",
-    "searchPages": "Tìm kiếm trang",
+    "searchPages": "Tìm trang",
     "show": "Hiển thị bộ lọc",
     "hide": "Ẩn bộ lọc",
     "add": "Bộ lọc",
     "inEmpty": "Trong",
     "searchTeamspaces": "Tìm không gian nhóm",
     "remove": "Xóa",
-    "clearChosen": "Xóa",
+    "clearChosen": "Bỏ chọn",
     "noPages": "Không có kết quả",
     "unchoose": "Xóa {{name}}",
     "sheet": "Bộ lọc",
@@ -57,16 +57,16 @@
     "month": "30 ngày qua",
     "reset": "Đặt lại",
     "fields": {
-      "created": "Đã tạo",
-      "edited": "Chỉnh sửa lần cuối"
+      "created": "Ngày tạo",
+      "edited": "Chỉnh sửa gần nhất"
     }
   },
   "sort": {
-    "best": "Kết quả phù hợp nhất",
-    "edited_desc": "Chỉnh sửa lần cuối: Từ mới đến cũ",
-    "edited_asc": "Chỉnh sửa lần cuối: Từ cũ đến mới",
-    "created_desc": "Đã tạo: Từ mới đến cũ",
-    "created_asc": "Đã tạo: Từ cũ đến mới"
+    "best": "Phù hợp nhất",
+    "edited_desc": "Chỉnh sửa gần nhất: Mới nhất trước",
+    "edited_asc": "Chỉnh sửa gần nhất: Cũ nhất trước",
+    "created_desc": "Ngày tạo: Mới nhất trước",
+    "created_asc": "Ngày tạo: Cũ nhất trước"
   },
   "databaseBadge": "Cơ sở dữ liệu",
   "templateBadge": "Mẫu",
@@ -82,9 +82,9 @@
     "days": "{{days}} ngày trước"
   },
   "highlights": {
-    "label": "Những điểm nổi bật",
-    "show": "Hiển thị ngăn tô sáng",
-    "hide": "Ẩn ngăn tô sáng",
+    "label": "Điểm nổi bật",
+    "show": "Hiển thị khung nổi bật",
+    "hide": "Ẩn khung nổi bật",
     "copyLink": "Sao chép liên kết",
     "copiedLink": "Đã sao chép liên kết",
     "open": "Mở"
@@ -92,13 +92,13 @@
   "footer": {
     "openInNewTab": "Mở trong tab mới",
     "commandSearch": "Tìm kiếm lệnh",
-    "commandSearchEdit": "Nhấp để chỉnh sửa lối tắt",
+    "commandSearchEdit": "Nhấp để chỉnh sửa phím tắt",
     "commandSearchTipHeader": "Dùng tìm kiếm ở bất cứ đâu",
     "commandSearchTip": "Tìm kiếm bất cứ lúc nào, ngay cả khi cửa sổ Leafen đã thu nhỏ: nhấn {{shortcut}} hoặc nhấp vào <icon></icon> trên thanh menu."
   },
   "settings": {
     "label": "Cài đặt tìm kiếm",
-    "keepFilters": "Giữ nguyên bộ lọc giữa các phiên làm việc"
+    "keepFilters": "Lưu bộ lọc qua các phiên"
   },
   "noResults": {
     "title": "Không có kết quả",
@@ -116,12 +116,12 @@
     "equation": "Phương trình",
     "inlineEquation": "Phương trình",
     "pdf": "PDF",
-    "file": "File",
+    "file": "Tệp",
     "audio": "Âm thanh",
     "video": "Video",
     "bookmark": "Dấu trang",
-    "embed": "Nhúng",
-    "table": "Bảng biểu",
+    "embed": "Nội dung nhúng",
+    "table": "Bảng",
     "database": "Cơ sở dữ liệu",
     "databasePage": "Cơ sở dữ liệu"
   },

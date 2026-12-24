@@ -10,7 +10,9 @@ Workspace › Import › Leafen, or `POST
 /api/leafen/v1/workspaces/{id}/imports/archive` with the bytes and
 `Content-Type: application/vnd.leafen.archive+zip`; past 8 MB, the resumable
 upload under `…/imports/archive/uploads`). Leafen checks the whole bundle first
-and refuses it, with nothing written, when anything is out of place.
+and refuses it, with nothing written, when it doesn't hold together; one block,
+value or setting it can't put back doesn't refuse the rest
+([Checking a bundle](#checking-a-bundle)).
 The zip holds its entries uncompressed, in the order below: `zip -X -0 -D` makes
 one.
 
@@ -202,6 +204,13 @@ the one Leafen keeps for the file's name refuses the bundle.
 `offset` is where its bytes start in `files.bin` (the files follow one another
 with nothing between), and `bytes` and `sha256` are of them.
 
+Every file a line names is a line here, wherever it is named: a view's
+settings (a form's `cover` and `icon`), a Teamspace's `icon`, what a button
+adds, a comment's `attachmentIds`. A name whose file the bundle doesn't hold
+comes in empty — no cover, no icon, a file block with its caption alone — and
+everything else as it is; the finished import says how many files were
+missing (`missingFiles`) and on which pages (`missingFilePages`).
+
 ### Comments
 
 A comment is a `comment` line on its page — a discussion's first comment, or a
@@ -215,8 +224,9 @@ reply to one:
 ```
 
 `parentId` is the comment a reply answers (`""` opens a discussion). `blockId`
-puts a comment on one of the page's blocks; `targetKind` `"database_row"` with
-`targetId` puts it on a row. `body.rich` is runs of text, each `{"text"}` with
+puts a comment on one of the page's blocks, and one naming a block the bundle
+has no line of comes as a comment whose block was deleted stands; `targetKind`
+`"database_row"` with `targetId` puts it on a row. `body.rich` is runs of text, each `{"text"}` with
 `bold`, `italic`, `code`, `link` and the like, as Leafen's comment API takes
 them. `createdAt` is when it was written (an ISO time). The person importing
 the bundle becomes each comment's author in Leafen, so `author` names who wrote
@@ -247,6 +257,41 @@ each reader sees as its layout's name in their own language. In a bundle of
 version 11 or before, a view still called its layout's name (`"Table"`,
 `"표"` …) without `"namedAsLayout": true` in its `config` comes in never
 named, as Leafen read such a view then.
+
+How a database's pages are laid out is its `dataSource` line's `pageLayout`,
+which may be left out: `heading` with the `pinned` properties, the modules of
+the `page` and of its details `panel`, the `propertyGroup` with its sections,
+the `structure` with its `tabs`, and the `options`, as `GET
+/api/leafen/v1/pages/{pageId}/data-sources/{dataSourceId}/page-layout` gives
+them in `layout`, naming the bundle's own properties, data sources and rows.
+Without it, or with `null`, the pages have the original layout, as in a bundle
+made before Leafen 0.10.3; those Leafens don't know the field and bring the
+database in without its layout.
+
+Four more fields, which may be left out as well and which a Leafen before
+0.10.3 passes over:
+
+- `sprints`, on a task database's `dataSource` line, runs its sprints on:
+  `sprintsDataSourceId`, its Sprints database; `boardPageId`, the Sprint
+  board; `taskSprintPropertyId` on the tasks and `sprintTasksPropertyId`,
+  `statusPropertyId` and `datesPropertyId` on the sprints; the `views` each is
+  shown in; `settings`, as `GET
+  /api/leafen/v1/pages/{pageId}/databases/{dataSourceId}/sprints` gives them;
+  the `sequence` of the last sprint made; and `nextRolloverAt` (milliseconds),
+  when an automatic one completes next.
+- `deletedDatabase`, on the first `dataSource` line of a database deleted from
+  its page, puts it in the trash: `blockId`, `content` (its block's, which
+  names its data sources), `title`, `deletedAt` and `expiresAt` (milliseconds;
+  `expiresAt` 0 waits for a person), and `views`, which may be left out: its
+  tabs and dashboard widgets of other databases' data sources, each as a `view`
+  line's value, which have no line of their own. Such a database has no `block`
+  and no `databaseContainer` line. One without the field comes back in the
+  trash too, each of its data sources on its own.
+- `repeat`, on a `template` line, is its schedule, as the database's toolbar
+  configuration gives it (`frequency`, `interval`, `time`, `timeZone`,
+  `startsOn` …), with the `runs` it made. Its next page comes at its first
+  time after the import, in the importing person's name.
+- `deletedAt` (an ISO time), on a `template` line, puts it in the trash.
 
 A full-page database another tool writes is these lines (ids are the tool's):
 
@@ -296,11 +341,30 @@ entry and its line, then the field:
   says 41 records`, and the same for each entry's SHA-256 and the counts by
   kind
 
-Content that fits the bundle but not Leafen — an unknown block type, a
-`content` field a block doesn't take — is refused as it is written, with the
-content graph's code (`LEAFEN_GRAPH_INVALID`) and its words as the
-`errorDetail` (`Unsupported block type.`), without a line. An import refused
-while it is being started answers the same words in its `message`.
+An import refused while it is being started answers the same words in its
+`message`.
+
+One place that fits the bundle but not Leafen — an unknown block type, a
+`content` field a block doesn't take, a setting naming a property the bundle
+doesn't hold — comes in empty or in the nearest shape, and the rest comes in as
+it is: such a block is a paragraph with what it said, a view or a property has
+its plain settings, a row lacks that value, a `pageLayout` that doesn't read
+leaves the original layout (`pageLayout`) and one's tab whose data source isn't
+in the workspace is left out (`pageLayoutTab`), a task database whose `sprints`
+name something the bundle doesn't hold runs none (`sprints`), a template whose
+`repeat` doesn't read has no schedule (`repeat`). A comment keeps its words and
+loses what doesn't fit — its place in a thread, its reactions or its files —, a
+template its values or the blocks of its body that don't read, and an emoji
+whose name another one has shows where it is used but isn't one of the
+workspace's own. An automation, or an entry of the
+trash, that can't be placed is left out. A top page whose teamspace the bundle
+doesn't hold, or that couldn't be made, is a private page of whoever imports it
+(`teamspace`). The
+finished import names them in its `leftOut`: `count`, and for the first 20
+`places` the page (`pageId`, `pageTitle`), `what` it was (`callout`, `view`,
+`value`, …) and `why` in the content graph's words (`Unsupported block type.`);
+its `warning` says the same in a line. A tool making bundles checks that there
+is none.
 
 ## Moving from another tool
 
@@ -315,8 +379,9 @@ on the import screen of a workspace that already has pages goes the same way
 (its source's `tool` is `leafen:archive`, and its `origin` the archive's
 workspace and, for a page's archive, its page, so the same workspace or page
 archived again carries on its move). Give the bundle one top
-page — the vault, the space — and it moves without a choice. The steps below are
-the same for an agent or a script.
+page — the vault, the space — and it moves without a choice; of several pages
+and databases at its top, the person leaves out what stays, all of them chosen
+until then. The steps below are the same for an agent or a script.
 
 1. Make a new, empty workspace for the bundle.
 2. `POST /api/leafen/v1/workspaces/{target}/imports/bundle-sources` with
@@ -335,7 +400,7 @@ the same for an agent or a script.
    `losses`.
 4. Migrate from the connection as from Notion's: `GET
    …/workspaces/{target}/notion-import/connections/{connectionId}/scope` gives
-   the roots (the bundle's top pages); `POST …/workspaces/{target}/notion-migrations`
+   the roots (the pages and databases at the bundle's top); `POST …/workspaces/{target}/notion-migrations`
    with `{"connectionId", "roots"}` starts it; `POST …/notion-migrations/{id}/scan`
    until it is no longer `scanning`; `GET` and `PUT …/notion-migrations/{id}/plan`
    (`{"baseRevision", "plan"}`) read and save the plan; `POST
@@ -346,7 +411,9 @@ To bring the tool's next bundle with the same plan: delete the workspace the
 last bundle went into, to its end (its IDs are the next bundle's; until the
 deletion is done, `PUT` answers 409 "still being deleted"), make a new empty one,
 `PUT …/bundle-sources/{connectionId}` with `{"stagingWorkspaceId": "<the new
-one>"}`, import the next bundle there, and run the migration again: what is
+one>"}`, import the next bundle there, and run the migration again — with
+`"addRoots"`, in the form of `roots`, for pages and databases at the bundle's
+top that it didn't take before; the import screen offers those: what is
 new comes, what the tool changed is updated in place, and what you changed in
 Leafen on what the tool didn't change stays. A block the next bundle no longer
 has, on a page it still has, goes to the page's version history unless you

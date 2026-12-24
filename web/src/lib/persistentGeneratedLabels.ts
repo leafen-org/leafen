@@ -5,7 +5,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => unknown;
 type PropertyNameLike = { name: string };
 
 function translated(t: Translate, key: string, options?: Record<string, unknown>) {
-  return String(t(key, options));
+  return String(t(key, options && { ...options, copied: true }));
 }
 
 export function persistentGeneratedLabels(t: Translate) {

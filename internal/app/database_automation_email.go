@@ -10,7 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // An automation's "send email" goes out through the server's own mail, the
@@ -28,6 +30,18 @@ var (
 	// errDatabaseAutomationEmailUncertain is a send the mail server may have
 	// taken: sending it again could send it twice, so it isn't.
 	errDatabaseAutomationEmailUncertain = errors.New("the mail server may have taken the email")
+	// errDatabaseAutomationEmailStopped is a send that stopped short of its end.
+	errDatabaseAutomationEmailStopped = errors.New("the email stopped short of its end")
+)
+
+const (
+	// databaseAutomationEmailEnding marks a delivery whose email's end is
+	// being sent, and databaseAutomationEmailUncertain one whose fate no one knows.
+	databaseAutomationEmailEnding    = delivery.MailEnding
+	databaseAutomationEmailUncertain = "email_uncertain"
+	// databaseAutomationEmailStopped is one that stopped short of its end, as
+	// the server is stopping: it goes again as it stood, no try spent.
+	databaseAutomationEmailStopped = "email_stopped"
 )
 
 // serverDatabaseAutomationEmail sends an automation's email with the
@@ -35,10 +49,11 @@ var (
 type serverDatabaseAutomationEmail struct{ app core.App }
 
 // SupportsIdempotency: each email carries its delivery's own Message-ID, and
-// one the mail server may have taken is never sent again.
+// one the mail server may have taken is never sent again, though the server
+// went down as it did (sendQueuedSMTP).
 func (e serverDatabaseAutomationEmail) SupportsIdempotency() bool { return true }
 
-func (e serverDatabaseAutomationEmail) Send(_ context.Context, payload databaseAutomationEmailPayload, deliveryID string) (string, error) {
+func (e serverDatabaseAutomationEmail) Send(ctx context.Context, payload databaseAutomationEmailPayload, deliveryID string) (string, error) {
 	settings, err := loadAdministratorSettings(e.app)
 	if err != nil {
 		return "", err
@@ -50,14 +65,20 @@ func (e serverDatabaseAutomationEmail) Send(_ context.Context, payload databaseA
 	if err != nil {
 		return "", err
 	}
-	outcome, err := sendConfiguredSMTP(settings, password, payload.RecipientEmail,
-		databaseAutomationEmailMessage(settings, payload, deliveryID, time.Now().UTC()))
+	outcome, err := sendQueuedSMTP(ctx, settings, password, payload.RecipientEmail,
+		databaseAutomationEmailMessage(settings, payload, deliveryID, time.Now().UTC()), func() error {
+			_, err := e.app.DB().NewQuery(`UPDATE {{leafen_database_automation_deliveries}} SET [[last_error]] = {:ending} WHERE [[id]] = {:id}`).
+				WithContext(ctx).Bind(dbx.Params{"ending": databaseAutomationEmailEnding, "id": deliveryID}).Execute()
+			return err
+		})
 	switch outcome {
 	case smtpDeliveryAccepted:
 		return "smtp:" + deliveryID, nil
 	case smtpDeliveryUncertain:
 		logNotificationEmailFailure(e.app, "automation-email-uncertain", err)
 		return "", errors.Join(errDatabaseAutomationEmailUncertain, err)
+	case smtpDeliveryStopped:
+		return "", errors.Join(errDatabaseAutomationEmailStopped, err)
 	}
 	logNotificationEmailFailure(e.app, "automation-email-failed", err)
 	return "", err

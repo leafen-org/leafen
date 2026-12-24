@@ -11,7 +11,7 @@
         "operation": "Hantera kontots e-postadresser",
         "deniedEffect": "E-postbegäran godkändes inte; sparade adresser ändrades inte.",
         "uncertainEffect": "Leafen kunde inte bekräfta om e-postbegäran slutfördes.",
-        "stateCheckAction": "Uppdatera e-postlistan och kontrollera verifieringsmeddelandet innan du försöker igen."
+        "stateCheckAction": "Uppdatera e-postlistan och titta efter verifieringsmeddelandet innan du försöker igen."
       }
     },
     "accountLanguage": {
@@ -58,10 +58,10 @@
         "stateCheckAction": "Läs in kontosäkerheten igen innan du försöker med en annan ändring av tvåstegsverifieringen."
       },
       "password": {
-        "operation": "Ändra kontolösenord",
+        "operation": "Byt kontolösenord",
         "deniedEffect": "Lösenordet ändrades inte, och aktuella sessioner förblir giltiga.",
         "uncertainEffect": "Leafen kunde inte bekräfta om lösenordet ändrades och andra sessioner avslutades.",
-        "stateCheckAction": "Läs in kontosäkerhet igen och logga in på nytt om den aktuella sessionen inte längre fungerar."
+        "stateCheckAction": "Läs in kontosäkerheten på nytt och logga in igen om den aktuella sessionen inte längre fungerar."
       },
       "read": {
         "operation": "Läs in kontosäkerhet",
@@ -70,14 +70,14 @@
         "stateCheckAction": "Läs in kontosäkerheten igen innan du gör en ändring."
       },
       "recovery": {
-        "operation": "Ersätt reservkoder",
-        "deniedEffect": "De nya reservkoderna godkändes inte; tidigare oanvända koder fungerar fortfarande.",
-        "uncertainEffect": "Leafen kunde inte bekräfta vilka reservkoder som är aktiva.",
+        "operation": "Ersätt återställningskoder",
+        "deniedEffect": "De nya återställningskoderna godkändes inte; tidigare oanvända koder fungerar fortfarande.",
+        "uncertainEffect": "Leafen kunde inte bekräfta vilka återställningskoder som är aktiva.",
         "stateCheckAction": "Läs in kontosäkerheten igen innan du bestämmer om koderna ska ersättas på nytt."
       },
       "sessionRevoke": {
         "operation": "Återkalla kontosession",
-        "deniedEffect": "Den valda sessionen bekräftades inte som återkallad; andra sessioner ändrades inte.",
+        "deniedEffect": "Det bekräftades inte att den valda sessionen återkallades; andra sessioner ändrades inte.",
         "uncertainEffect": "Leafen kunde inte bekräfta om den valda sessionen återkallades.",
         "stateCheckAction": "Läs in sessionslistan igen innan du bestämmer om du ska försöka igen."
       }
@@ -102,7 +102,7 @@
         "stateCheckAction": "Kontrollera statusen för den slutförda säkerhetskopian innan du laddar ner igen."
       },
       "retry": {
-        "operation": "Försök igen med serverbackup",
+        "operation": "Försök säkerhetskopiera servern igen",
         "deniedEffect": "Den misslyckade säkerhetskopieringen startades inte om.",
         "uncertainEffect": "Leafen kunde inte bekräfta om säkerhetskopieringen startades om.",
         "stateCheckAction": "Kontrollera säkerhetskopians aktuella status innan du försöker igen."
@@ -150,16 +150,16 @@
     },
     "administratorRequestLog": {
       "read": {
-        "operation": "Läs in inställningarna för förfrågningsloggen",
-        "deniedEffect": "Inställningarna för förfrågningsloggen lästes inte in; inga inställningar ändrades.",
-        "uncertainEffect": "Det gick inte att bekräfta de aktuella inställningarna för förfrågningsloggen.",
-        "stateCheckAction": "Läs in inställningarna för förfrågningsloggen igen innan du ändrar dem."
+        "operation": "Läs in inställningarna för begärandeloggen",
+        "deniedEffect": "Inställningarna för begärandeloggen lästes inte in; inga inställningar ändrades.",
+        "uncertainEffect": "Det gick inte att bekräfta de aktuella inställningarna för begärandeloggen.",
+        "stateCheckAction": "Läs in inställningarna för begärandeloggen igen innan du ändrar dem."
       },
       "save": {
-        "operation": "Spara inställningarna för förfrågningsloggen",
-        "deniedEffect": "Inställningarna för förfrågningsloggen ändrades inte.",
-        "uncertainEffect": "Det gick inte att bekräfta om inställningarna för förfrågningsloggen sparades.",
-        "stateCheckAction": "Läs in inställningarna för förfrågningsloggen igen för att se vilka som gäller innan du sparar igen."
+        "operation": "Spara inställningarna för begärandeloggen",
+        "deniedEffect": "Inställningarna för begärandeloggen ändrades inte.",
+        "uncertainEffect": "Det gick inte att bekräfta om inställningarna för begärandeloggen sparades.",
+        "stateCheckAction": "Läs in inställningarna för begärandeloggen igen för att se vilka som gäller innan du sparar igen."
       }
     },
     "administratorNetworkProxy": {
@@ -211,12 +211,12 @@
       },
       "mfa": {
         "operation": "Slutför tvåstegsverifieringen",
-        "deniedEffect": "Du loggades inte in och MFA-utmaningen är fortfarande inte slutförd.",
+        "deniedEffect": "Du loggades inte in och tvåstegsverifieringen är fortfarande inte slutförd.",
         "uncertainEffect": "Leafen kunde inte bekräfta om tvåstegsverifieringen slutfördes.",
         "stateCheckAction": "Börja om inloggningen."
       },
       "passwordResetConfirm": {
-        "operation": "Ändra lösenord",
+        "operation": "Byt lösenord",
         "deniedEffect": "Lösenordet ändrades inte.",
         "uncertainEffect": "Leafen kunde inte bekräfta om lösenordet ändrades.",
         "stateCheckAction": "Prova att logga in med det nya lösenordet. Om det inte fungerar hämtar du en ny återställningslänk."
@@ -312,22 +312,22 @@
     },
     "importedPeople": {
       "apply": {
-        "operation": "Tillämpa personmappningar",
-        "deniedEffect": "De nya mappningarna accepterades inte.",
-        "uncertainEffect": "Leafen kunde inte bekräfta vilka mappningar som tillämpades.",
-        "stateCheckAction": "Läs in mappningsresultaten på nytt innan du tillämpar dem igen."
+        "operation": "Tillämpa personkopplingar",
+        "deniedEffect": "De nya kopplingarna accepterades inte.",
+        "uncertainEffect": "Leafen kunde inte bekräfta vilka kopplingar som tillämpades.",
+        "stateCheckAction": "Läs in kopplingarnas resultat på nytt innan du tillämpar dem igen."
       },
       "refresh": {
-        "operation": "Uppdatera personmappningar",
-        "deniedEffect": "De senaste mappningarna lästes inte in; sparade mappningar ändrades inte.",
-        "uncertainEffect": "Leafen kunde inte bekräfta mappningarnas aktuella status.",
-        "stateCheckAction": "Läs in mappningspanelen på nytt innan du fortsätter."
+        "operation": "Uppdatera personkopplingar",
+        "deniedEffect": "De senaste kopplingarna lästes inte in; sparade kopplingar ändrades inte.",
+        "uncertainEffect": "Leafen kunde inte bekräfta kopplingarnas aktuella status.",
+        "stateCheckAction": "Läs in kopplingspanelen på nytt innan du fortsätter."
       },
       "scan": {
         "operation": "Skanna importerade personer",
-        "deniedEffect": "Importerade personer listades inte och befintliga mappningar ändrades inte.",
+        "deniedEffect": "Importerade personer listades inte och befintliga kopplingar ändrades inte.",
         "uncertainEffect": "Leafen kunde inte bekräfta den aktuella listan med importerade personer.",
-        "stateCheckAction": "Läs in mappningspanelen igen innan du gör ändringar."
+        "stateCheckAction": "Läs in kopplingspanelen igen innan du gör ändringar."
       }
     },
     "interactiveAutomation": {
@@ -341,14 +341,14 @@
     "notionAdmin": {
       "clipboard": {
         "operation": "Kopiera organisationens API-token",
-        "deniedEffect": "Token bekräftades inte i urklipp; själva token ändrades inte.",
+        "deniedEffect": "Det bekräftades inte att tokenen finns i urklipp; själva tokenen ändrades inte.",
         "uncertainEffect": "Leafen kunde inte bekräfta om skrivningen till urklipp slutfördes.",
-        "stateCheckAction": "Kontrollera urklipp innan du kopierar token igen."
+        "stateCheckAction": "Kontrollera urklipp innan du kopierar tokenen igen."
       },
       "create": {
-        "operation": "Skapa organisationens API-token",
+        "operation": "Skapa API-token för organisationen",
         "deniedEffect": "En ny token bekräftades inte.",
-        "uncertainEffect": "Leafen kunde inte bekräfta om token skapades.",
+        "uncertainEffect": "Leafen kunde inte bekräfta om tokenen skapades.",
         "stateCheckAction": "Läs in tokenlistan igen innan du skapar en ny token."
       },
       "list": {
@@ -359,16 +359,16 @@
       },
       "revoke": {
         "operation": "Återkalla organisationens API-token",
-        "deniedEffect": "Återkallandet av token bekräftades inte.",
-        "uncertainEffect": "Leafen kunde inte bekräfta om token återkallades.",
+        "deniedEffect": "Det bekräftades inte att tokenen återkallades.",
+        "uncertainEffect": "Leafen kunde inte bekräfta om tokenen återkallades.",
         "stateCheckAction": "Läs in tokenlistan igen innan du försöker återkalla igen."
       }
     },
     "page": {
       "bootstrap": {
-        "operation": "Läs in arbetsytesidor",
+        "operation": "Läs in arbetsytans sidor",
         "deniedEffect": "Sidorna lästes inte in och sparade arbetsytedata ändrades inte.",
-        "uncertainEffect": "Leafen kunde inte bekräfta de aktuella arbetsytesidorna.",
+        "uncertainEffect": "Leafen kunde inte bekräfta arbetsytans aktuella sidor.",
         "stateCheckAction": "Läs in arbetsytan igen innan du redigerar."
       },
       "create": {
@@ -467,7 +467,7 @@
       },
       "configurationWrite": {
         "operation": "Spara formulärinställningar",
-        "deniedEffect": "Formulärinställningarna bekräftades inte som sparade.",
+        "deniedEffect": "Det bekräftades inte att formulärinställningarna sparades.",
         "uncertainEffect": "Leafen kunde inte bekräfta den aktuella formulärkonfigurationen.",
         "stateCheckAction": "Läs in formulärinställningarna igen innan du sparar igen."
       },
@@ -478,7 +478,7 @@
         "stateCheckAction": "Läs in formuläret igen innan du anger ett svar."
       },
       "optionsRead": {
-        "operation": "Läs in formulärval",
+        "operation": "Läs in formulärets alternativ",
         "deniedEffect": "De begärda alternativen lästes inte in och utkastet till svar skickades inte in.",
         "uncertainEffect": "Leafen kunde inte bekräfta de aktuella alternativen.",
         "stateCheckAction": "Läs in alternativen igen innan du skickar formuläret."
@@ -500,20 +500,20 @@
     },
     "syncStatus": {
       "flush": {
-        "operation": "Synkronisera pågående ändringar",
-        "deniedEffect": "Pågående ändringar ligger kvar i kön och bekräftades inte av servern.",
-        "uncertainEffect": "Leafen kunde inte bekräfta vilka pågående ändringar som nådde servern.",
+        "operation": "Synkronisera väntande ändringar",
+        "deniedEffect": "Väntande ändringar ligger kvar i kön och bekräftades inte av servern.",
+        "uncertainEffect": "Leafen kunde inte bekräfta vilka väntande ändringar som nådde servern.",
         "stateCheckAction": "Håll den här fliken öppen, anslut igen och kontrollera det sparade läget innan du försöker igen."
       },
       "pendingRead": {
-        "operation": "Kontrollera pågående ändringar",
-        "deniedEffect": "Antalet pågående ändringar lästes inte in; köade ändringar slängdes inte.",
+        "operation": "Kontrollera väntande ändringar",
+        "deniedEffect": "Antalet väntande ändringar lästes inte in; köade ändringar slängdes inte.",
         "uncertainEffect": "Leafen kunde inte bekräfta hur många ändringar som fortfarande väntar.",
         "stateCheckAction": "Håll den här fliken öppen och kontrollera synkroniseringsstatusen igen."
       },
       "retry": {
         "operation": "Synkronisera igen",
-        "deniedEffect": "Synkroniseringen bekräftades inte; pågående ändringar ligger kvar i kön.",
+        "deniedEffect": "Synkroniseringen bekräftades inte; väntande ändringar ligger kvar i kön.",
         "uncertainEffect": "Leafen kunde inte bekräfta det senaste synkroniseringsresultatet.",
         "stateCheckAction": "Kontrollera det sparade läget och anslutningen innan du försöker igen."
       }
@@ -526,7 +526,7 @@
         "stateCheckAction": "Läs in listan över arbetsytor igen och kontrollera om den nya arbetsytan finns innan du försöker igen."
       },
       "delete": {
-        "operation": "Ta bort arbetsyta permanent",
+        "operation": "Radera arbetsyta permanent",
         "deniedEffect": "Raderingen accepterades inte; arbetsytan och befintliga data ändrades inte.",
         "uncertainEffect": "Leafen kunde inte bekräfta om arbetsytan raderades.",
         "stateCheckAction": "Läs in listan över arbetsytor igen innan du försöker igen."
@@ -612,7 +612,7 @@
         "stateCheckAction": "Spara diagnostikreferensen och starta en ny import från källfilen."
       },
       "start": {
-        "operation": "Börja importera",
+        "operation": "Starta import",
         "deniedEffect": "En ny import togs inte emot och ingen sida skapades.",
         "uncertainEffect": "Leafen kunde inte bekräfta om importen togs emot.",
         "stateCheckAction": "Försök igen med samma fil utan att ändra den så att Leafen kan återansluta till samma begäran."
@@ -678,20 +678,22 @@
     "recoveryCodeNext": "Ange en återställningskod som du inte har använt.",
     "accountDeactivated": "Det här kontot har inaktiverats av serverns administratör.",
     "accountDeactivatedNext": "Be administratören att aktivera det igen.",
-    "organizationSSO": "Den här organisationen tillåter endast inloggning via single sign-on (SSO).",
+    "organizationSSO": "Den här organisationen tillåter endast inloggning via enkel inloggning (SSO).",
     "organizationSSONext": "Logga in med ditt företagskonto i stället.",
     "organizationPasswordTwoStep": "Din organisation kräver att du loggar in med lösenord och tvåstegsverifiering, inte med en enhetskod.",
     "organizationPasswordTwoStepNext": "Logga in med din e-postadress och ditt lösenord; om du inte har något lösenord kan du be en administratör om ett engångslösenord.",
     "deviceCode": "Koden är fel, har redan använts, har gått ut eller så stängdes fönstret som visade den.",
     "deviceCodeNext": "Hämta en ny kod och ange den igen.",
     "setupCode": "Konfigurationskoden är fel.",
-    "setupCodeNext": "Öppna konfigurationslänken som servern skrev ut igen, eller ange koden som servern startades med.",
+    "setupCodeNext": "Öppna på nytt konfigurationslänken som servern skrev ut, eller ange koden som servern startades med.",
     "setupCodeMissing": "Ange konfigurationskoden.",
-    "setupCodeMissingNext": "Öppnar du konfigurationslänken som servern skrev ut fylls den i; koden som servern startades med fungerar också.",
+    "setupCodeMissingNext": "Om du öppnar konfigurationslänken som servern skrev ut fylls koden i åt dig; koden som servern startades med fungerar också.",
     "sessionCapacity": "Det här kontot har nått sin enhetsgräns.",
-    "sessionCapacityNext": "Logga ut en enhet du inte längre använder i Inställningar → Konto → Enheter och försök sedan igen.",
+    "sessionCapacityNext": "Gå till en enhet där det här kontot fortfarande är inloggat och logga ut en enhet du inte längre använder i Inställningar → Konto → Enheter. Försök sedan igen.",
     "signInEnded": "Den här inloggningsbegäran har avslutats: antingen har tidsgränsen överskridits eller så angavs fel kod för många gånger.",
     "signInEndedNext": "Logga in igen med din e-postadress och ditt lösenord.",
+    "loginEnded": "Inloggningen slutfördes inte: det tog för lång tid, eller så hade den redan använts.",
+    "loginEndedNext": "Logga in igen från början.",
     "emailNotVerified": "E-postadressen för det här kontot är inte bekräftad ännu.",
     "emailNotVerifiedNext": "Öppna länken i e-postmeddelandet du fick när du registrerade dig och logga sedan in.",
     "registrationFailed": "Det gick inte att skapa kontot.",
@@ -705,13 +707,13 @@
     "temporaryAddressAskNew": "Det är en tillfällig adress som ändras varje gång Leafen startar igen. Ange den nya adress som en administratör ger dig i fältet högst upp för att fortsätta där.",
     "askLeafenAddressNow": "Kontrollera adressen, eller, om Leafens adress har ändrats, ange den nya i fältet högst upp för att fortsätta där.",
     "safeRetryAtLeafenAddress": "Inget nådde Leafen, så det är säkert att göra om det på Leafens adress.",
-    "samlAccountCreationOff": "Den här organisationen skapar inte nya konton vid inloggning med företagskonto.",
+    "samlAccountCreationOff": "Den här organisationen skapar inte nya konton vid företagsinloggning.",
     "samlAccountCreationOffNext": "Be din organisations administratör att bjuda in dig.",
     "samlRetryAfterInvite": "Logga in igen när du har blivit inbjuden.",
-    "samlIdentityDenied": "Den här e-postadressen kan inte använda organisationens inloggning med företagskonto.",
+    "samlIdentityDenied": "Den här e-postadressen kan inte använda organisationens företagsinloggning.",
     "samlIdentityDeniedNext": "Be din organisations administratör att kontrollera e-postdomänen och ditt medlemskap.",
-    "samlRetryAfterAdministrator": "Logga in igen när administratören har kontrollerat.",
-    "samlResponseInvalid": "Det gick inte att verifiera svaret från inloggningen med företagskonto.",
+    "samlRetryAfterAdministrator": "Logga in igen när administratören har kontrollerat saken.",
+    "samlResponseInvalid": "Det gick inte att verifiera svaret från företagsinloggningen.",
     "samlResponseInvalidNext": "Börja logga in igen. Om det fortsätter att hända kan du be organisationens administratör att kontrollera SAML-inställningarna.",
     "samlConfigurationInvalid": "Inställningarna för företagsinloggning i den här organisationen innehåller ett värde som inte kan användas.",
     "samlSettingsCheckNext": "Be administratören för din organisation att kontrollera inställningarna för företagsinloggning.",
@@ -722,7 +724,7 @@
     "anotherAdministratorAlreadyCompletedServerSetup": "En annan administratör har redan slutfört serverkonfigurationen.",
     "anotherServerOperationTemporarilyLockedAccount": "En annan serveråtgärd låste tillfälligt kontolagringen.",
     "anotherServerOperationTemporarilyLockedDatabase": "En annan serveråtgärd låste tillfälligt databasen, så exporten kunde inte fortsätta.",
-    "anotherServerOperationTemporarilyLockedDlp": "En annan serveråtgärd låste tillfälligt lagringen för DLP-principer.",
+    "anotherServerOperationTemporarilyLockedDlp": "En annan serveråtgärd låste tillfälligt lagringen för DLP-policyer.",
     "anotherServerOperationTemporarilyLockedFile": "En annan serveråtgärd låste tillfälligt fillagringen.",
     "anotherServerOperationTemporarilyLockedPage": "En annan serveråtgärd låste tillfälligt lagringen av sidinnehåll.",
     "anotherServerOperationTemporarilyLockedProduct": "En annan serveråtgärd låste tillfälligt produktlagringen.",
@@ -783,6 +785,9 @@
     "serverDiskAlmostFull": "Serverns disk är nästan full.",
     "askServerAdministratorToFreeSpace": "Be serverns administratör att frigöra utrymme; det fungerar igen när det finns plats.",
     "safeRetryOnceServerHasRoom": "Det är säkert att försöka med samma sak igen när servern har utrymme.",
+    "serverStoppedInThisStep": "Servern stannade tre gånger mitt i det här steget, troligen på grund av minnesbrist.",
+    "askServerAdministratorForMoreMemory": "Be serverns administratör att ge den mer minne. Steget går igenom när servern har fått mer.",
+    "safeRetryOnceServerHasMoreMemory": "Det är säkert att försöka med samma sak igen när servern har fått mer minne.",
     "serverDiskTooSmall": "Serverns disk är för liten för att rymma det här.",
     "askServerAdministratorForLargerDisk": "Be serverns administratör om en större disk.",
     "freeServerDiskOrMoveDataFolder": "Frigör utrymme på serverns disk eller flytta datamappen till en större disk; det fungerar igen när det finns plats.",
@@ -791,8 +796,8 @@
     "railwayVolumeTooSmall": "Serverns Railway-volym är för liten för att rymma det här.",
     "growRailwayVolume": "I Railway-projektet öppnar du volymen som är kopplad till tjänsten och väljer Live Resize. Volymer kan växa i planerna Hobby och Pro; i Trial eller Free stannar volymen på 0,5 GB.",
     "storedFilesDiskAway": "Disken som den här servern lagrar filer på är inte ansluten.",
-    "askServerAdministratorToConnectDisk": "Be serverns administratör att ansluta den; den fungerar igen när den är tillbaka.",
-    "connectStoredFilesDisk": "Anslut disken igen (lagringen i serverns datamapp); den fungerar igen när den är tillbaka.",
+    "askServerAdministratorToConnectDisk": "Be serverns administratör att ansluta den; allt fungerar igen när disken är tillbaka.",
+    "connectStoredFilesDisk": "Anslut disken igen (lagringen i serverns datamapp); allt fungerar igen när den är tillbaka.",
     "readDoesNotChangeSavedData": "Den här läsningen ändrar inte sparade data, så det är säkert att försöka igen.",
     "reloadCurrentBackupBeforeChoosingAnother": "Läs in den aktuella säkerhetskopian igen innan du väljer en annan åtgärd.",
     "reloadCurrentBackupStateBeforeContinuing": "Läs in säkerhetskopians aktuella status igen innan du fortsätter.",
@@ -800,8 +805,8 @@
     "reloadSignInPageAndStart": "Uppdatera inloggningssidan och logga in igen.",
     "removeUnneededFilesOrAskOrganization": "Ta bort filer du inte behöver eller be en faktureringsadministratör i organisationen att höja gränsen.",
     "reportChangedAfterScreenLoaded": "Rapporten ändrades efter att den här skärmen lästes in.",
-    "requestIdentifierBelongsDifferentOperation": "Den här förfrågan har redan använts för en annan åtgärd.",
-    "requestIdentifierBelongsDifferentReportRefresh": "Den här förfrågan har redan använts för en annan rapportuppdatering.",
+    "requestIdentifierBelongsDifferentOperation": "Den här begäran har redan använts för en annan åtgärd.",
+    "requestIdentifierBelongsDifferentReportRefresh": "Den här begäran har redan använts för en annan rapportuppdatering.",
     "requestedItemNoLongerExistsOr": "Det begärda objektet finns inte längre eller är inte synligt för det här kontot.",
     "retryExportAfterOtherServerOperation": "Försök exportera igen efter att den andra serveråtgärden har slutförts.",
     "retryExportJobAfterServerStorage": "Försök igen med det här exportjobbet när serverlagringen har återställts.",
@@ -812,8 +817,8 @@
     "retrySameContentChangeNow": "Försök igen med samma innehållsändring nu.",
     "changeTooLargeForOneChange": "Det här är för stort för att ändra på en gång. En ändring rymmer upp till 64 MB, text inräknad.",
     "pageKeepsWhatItHadBefore": "Sidan är som den var innan.",
-    "makeTheChangeInParts": "Dela upp ändringen: radera blocken inuti en stor växling eller sektion i delar först och klistra in lång text i delar.",
-    "sameSizeIsRefusedAgain": "Samma storlek avvisas igen. När den har delats är det säkert att försöka igen.",
+    "makeTheChangeInParts": "Dela upp ändringen: radera först blocken inuti ett stort hopfällbart block eller avsnitt i omgångar, och klistra in lång text i omgångar.",
+    "sameSizeIsRefusedAgain": "Samma storlek avvisas igen. När ändringen har delats upp är det säkert att försöka igen.",
     "linkCannotBeKeptHere": "Den här ändringen länkar en sida eller ett block som inte kan länkas här.",
     "chooseAnotherPageOrRefresh": "Välj en annan sida eller uppdatera sidan och försök igen.",
     "sameLinkIsRefusedAgain": "Om du länkar samma objekt igen avvisas det igen.",
@@ -834,8 +839,8 @@
     "safeRetrySameAuthenticationOperationAfter": "Det är säkert att försöka igen med samma autentiseringsåtgärd när lagringen har återställts.",
     "safeRetrySameContentChangeAfter": "Det är säkert att försöka igen med samma innehållsändring när den tillfälliga låsningen har hävts.",
     "safeRetrySameContentChangeAfter2": "Det är säkert att försöka igen med samma innehållsändring när lagringen har återställts.",
-    "safeRetrySameDlpPolicySave": "Det är säkert att spara samma DLP-princip igen när lagringen har återställts.",
-    "safeRetrySameDlpPolicySave2": "Det är säkert att spara samma DLP-princip igen när den tillfälliga låsningen har hävts.",
+    "safeRetrySameDlpPolicySave": "Det är säkert att spara samma DLP-policy igen när lagringen har återställts.",
+    "safeRetrySameDlpPolicySave2": "Det är säkert att spara samma DLP-policy igen när den tillfälliga låsningen har hävts.",
     "safeRetrySameDomainVerificationAfter": "Det är säkert att försöka igen med samma domänverifiering när tjänsten har återställts.",
     "safeRetrySameFileOperationAfter": "Det är säkert att försöka igen med samma filåtgärd när lagringen är tillgänglig igen.",
     "safeRetrySameFileOperationAfter2": "Det är säkert att försöka igen med samma filåtgärd när lagringen har återställts.",
@@ -857,11 +862,11 @@
     "serverDataMovedElsewhere": "Den här serverns data har flyttats till en annan server.",
     "doItOnNewServer": "Gör det på den nya servern.",
     "serverDataMovedNoRetry": "Det sparas inte om du försöker igen här.",
-    "serverIsStandby": "Den här servern är en standby-server: den följer sin primära server och tar inte emot några egna ändringar.",
+    "serverIsStandby": "Den här servern är en reservserver: den följer sin primära server och tar inte emot några egna ändringar.",
     "doItOnPrimary": "Gör det på den primära servern.",
     "sameRequestIdentityCanRetriedSafely": "Samma begäran kan göras igen på ett säkert sätt efter en kort stund.",
-    "saveSameDlpPolicyAgainAfter": "Spara samma DLP-princip igen när serverlagringen har återställts.",
-    "saveSameDlpPolicyAgainAfter2": "Spara samma DLP-princip igen när den andra serveråtgärden har slutförts.",
+    "saveSameDlpPolicyAgainAfter": "Spara samma DLP-policy igen när serverlagringen har återställts.",
+    "saveSameDlpPolicyAgainAfter2": "Spara samma DLP-policy igen när den andra serveråtgärden har slutförts.",
     "serverAccountStorageTemporarilyUnavailable": "Serverns kontolagring är tillfälligt otillgänglig.",
     "serverCannotCurrentlyConfirmResourceState": "Servern kan för närvarande inte bekräfta sin resursstatus.",
     "serverCouldNotCompleteAdministratorSettings": "Servern kunde inte slutföra sparandet av administratörsinställningarna.",
@@ -888,10 +893,10 @@
     "startReplacementExportFromLatestWorkspace": "Starta en ersättningsexport från den senaste arbetsytan.",
     "storedBackupDidNotMatchVerified": "Den sparade säkerhetskopian matchade inte den verifierade filen.",
     "submittedInformationDidNotMeetOperation": "Den angivna informationen uppfyllde inte kraven för åtgärden.",
-    "tooManyRequestsLimited": "För många förfrågningar har gjorts, så den här åtgärden är begränsad.",
-    "tooManyRequestsMadeSoOperation": "För många förfrågningar gjordes, så den här åtgärden är tillfälligt begränsad.",
-    "tooManyWrongProofs": "Att bekräfta att det är du har misslyckats för många gånger, så det är pausat ett tag.",
-    "tryAgainAfterServerStorageRecovers": "Försök igen när serverlagringen har återhämtat sig.",
+    "tooManyRequestsLimited": "För många begäranden har gjorts, så den här åtgärden är begränsad.",
+    "tooManyRequestsMadeSoOperation": "För många begäranden gjordes, så den här åtgärden är tillfälligt begränsad.",
+    "tooManyWrongProofs": "Bekräftelsen av att det är du har misslyckats för många gånger, så den är pausad ett tag.",
+    "tryAgainAfterServerStorageRecovers": "Försök igen när serverlagringen har återställts.",
     "tryAgainInHours_one": "Försök igen om ungefär en timme.",
     "tryAgainInHours_other": "Försök igen om ungefär {{count}} timmar.",
     "tryAgainInMinutes_one": "Försök igen om ungefär en minut.",
@@ -899,14 +904,14 @@
     "tryAgainInSeconds_one": "Försök igen om ungefär {{count}} sekund.",
     "tryAgainInSeconds_other": "Försök igen om ungefär {{count}} sekunder.",
     "useAnotherSignInMethodOr": "Använd en annan inloggningsmetod eller prova den här leverantören senare.",
-    "useResumableArchiveUploadSoProgress": "Använd återupptagningsbar arkivuppladdning så att förloppet kan fortsätta från det sparade läget.",
-    "useResumableUploadSoProgressCan": "Använd återupptagningsbar uppladdning så att förloppet kan fortsätta från det sparade läget.",
+    "useResumableArchiveUploadSoProgress": "Använd återupptagbar arkivuppladdning så att förloppet kan fortsätta från det sparade läget.",
+    "useResumableUploadSoProgressCan": "Använd återupptagbar uppladdning så att förloppet kan fortsätta från det sparade läget.",
     "waitForCompletionThenRetryDownload": "Vänta tills det är klart och försök sedan ladda ner igen.",
     "waitForOtherServerOperationFinish": "Vänta tills den andra serveråtgärden är klar och försök sedan igen.",
     "waitForStorageReconciliationAdvanceThen": "Vänta en stund tills lagringen har kommit ikapp och försök sedan igen med samma åtgärd.",
     "waitMomentBeforeTryingAgain": "Vänta en stund innan du försöker igen.",
     "workspaceChangedWhileExportRunning": "Arbetsytan ändrades medan exporten kördes.",
-    "youNotSignedInAndNo": "Du var inte inloggad och inga kontouppgifter ändrades.",
+    "youNotSignedInAndNo": "Du loggades inte in och ingen kontodata ändrades.",
     "pageIsLocked": "Sidan är låst, så inga ändringar kan göras.",
     "unlockPageThenTryAgain": "Lås upp sidan för dig själv eller för alla i sidmenyn och försök sedan igen.",
     "safeToRetryAfterUnlocking": "Det är säkert att försöka igen när sidan har låsts upp.",
@@ -916,9 +921,9 @@
     "safeToRetryAfterDatabaseUnlocked": "Det är säkert att försöka igen när databasen har låsts upp.",
     "rowMoveNeedsFullAccess": "För att flytta det behövs full åtkomst till det och redigeringsåtkomst till platsen det flyttas till.",
     "askFullAccessHolderToMoveIt": "Be någon med full åtkomst att flytta det, eller välj en plats du kan redigera.",
-    "rowMoveRefusedUntilAccess": "Det går inte att flytta det igen förrän du har den åtkomsten.",
+    "rowMoveRefusedUntilAccess": "Flytten nekas igen tills du har den åtkomsten.",
     "otherWorkspaceCantMoveOrLink": "Innehåll kan inte flyttas eller länkas mellan arbetsytor.",
-    "makeItAnewInThatWorkspace": "Skapa det i den arbetsytan och kopiera över innehållet. En hel sida flyttas eller kopieras dit från Flytta till genom att välja arbetsytan.",
+    "makeItAnewInThatWorkspace": "Skapa det i den arbetsytan och kopiera över innehållet. En hel sida flyttar eller kopierar du dit via ”Flytta till” genom att välja arbetsytan.",
     "otherWorkspaceRefusedAgain": "Ett nytt försök nekas av samma orsak.",
     "destinationReadOnly": "Sidan som den skulle flyttas till låter dig bara visa eller kommentera, så den kan inte redigeras.",
     "chooseEditablePlaceOrAskEdit": "Välj en plats du kan redigera, eller be om redigeringsåtkomst till den sidan.",
@@ -929,7 +934,7 @@
     "retryAfterSigningInAgain": "Försök igen efter att du har loggat in igen.",
     "serverRestoredSinceDeviceCopies": "Serverns data har ändrats och den här enhetens kopior är från före ändringen.",
     "changeKeptOnThisDeviceOnly": "Ändringen sparades inte på servern; den finns bara på den här enheten.",
-    "takeServerContentAnew": "Välj ”Läs in igen från servern” för att hämta serverns aktuella innehåll.",
+    "takeServerContentAnew": "Välj ”Läs in från servern” för att hämta serverns aktuella innehåll.",
     "retryAfterTakingContentAnew": "Försök igen när du har läst in på nytt från servern.",
     "propertyUsedByViewOrDependency": "Den här egenskapen kan inte ändras nu: den är titeln eller finns bland raderade egenskaper.",
     "changeWhatUsesPropertyFirst": "Läs in sidan igen för att se egenskapen som den är nu.",
@@ -939,7 +944,7 @@
     "retryInNewWorkspace": "Du kan importera det igen i en ny arbetsyta.",
     "workspaceMoveLargerThanServerTakes": "Den nya servern avvisade flyttens sista steg med hänvisning till att det var större än vad den klarar: arbetsytan har fler personer att para ihop än en flytt rymmer.",
     "askNewServerAboutMoveSize": "Arbetsytan ligger kvar här som den var. Fråga den som driver den nya servern hur mycket en begäran får innehålla där.",
-    "sameMoveStopsAgain": "Att flytta samma arbetsyta igen stannar vid samma steg.",
+    "sameMoveStopsAgain": "Om du flyttar samma arbetsyta igen stannar flytten vid samma steg.",
     "importFileDoesNotFitFormat": "Filen matchar inte formatet som Leafen läser, så ingenting importerades.",
     "exportFileAgainToImport": "Exportera filen igen från platsen där den skapades och importera sedan den filen.",
     "sameFileRefusedAgain": "Det går inte att importera samma fil igen.",
@@ -948,7 +953,7 @@
     "importPageInTrash": "Sidan som detta ska in i ligger i papperskorgen, så ingenting importerades.",
     "restorePageThenImportAgain": "Återställ sidan från papperskorgen och importera igen.",
     "importPageDeletedForGood": "Sidan som detta ska in i har raderats permanent, så ingenting importerades.",
-    "ownerBringsDeletedPageBack": "Inom 30 dagar kan arbetsytans ägare återställa den under Säkerhet → Datalagring; återställ den sedan från papperskorgen och importera igen.",
+    "ownerBringsDeletedPageBack": "Inom 30 dagar kan arbetsytans ägare återställa den under Säkerhet → Lagringstid; återställ den sedan från papperskorgen och importera igen.",
     "importAgainOnceRestored": "Att försöka igen importerar ingenting förrän sidan har återställts.",
     "pageInTrashCantChange": "En sida i papperskorgen kan inte ändras förrän den har återställts.",
     "restorePageThenTryAgain": "Återställ sidan från papperskorgen och försök igen.",
@@ -961,6 +966,9 @@
     "trashChangedSince": "Sidan har flyttats till papperskorgen eller återställts någon annanstans under tiden, så ändringen som gjordes här har inte tillämpats.",
     "viewChangedSince": "Den här vyn har raderats eller samma inställning har ändrats någon annanstans under tiden, så ändringen som gjordes här har inte tillämpats.",
     "databaseItemGoneSince": "Det här databasobjektet har under tiden raderats permanent någon annanstans eller stängts för dig, så ändringen som gjordes här har inte tillämpats.",
+    "blockKindKept": "Ett block som visas i synkroniserade kopior, eller som innehåller en fil eller en databas, skulle förlora det innehållet om det gjordes om till en annan typ av block, så det lämnades som det var.",
+    "addBlockBelowInstead": "Om du behöver text där lägger du till ett nytt block nedanför.",
+    "sameTurnIsRefusedAgain": "Ett nytt försök med samma block ändrar ingenting.",
     "changeAgainAsItStands": "Kontrollera hur det är nu och ändra det igen om du fortfarande vill.",
     "tryAgainAsItStands": "Det är säkert att ändra det igen utifrån hur det ser ut nu.",
     "tryAgainOnceDatabaseItemRestored": "Det går inte att försöka igen förrän objektet har återställts.",

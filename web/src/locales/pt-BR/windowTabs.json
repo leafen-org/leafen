@@ -1,10 +1,10 @@
 {
   "tabs": "Guias",
-  "home": "Página inicial",
+  "home": "Início",
   "newTab": "Nova guia",
   "allTabs": "Todas as guias",
   "find": "Buscar uma guia",
-  "noneFound": "Nenhuma guia corresponde",
+  "noneFound": "Nenhuma guia encontrada",
   "pin": "Fixar",
   "unpin": "Desafixar",
   "duplicate": "Duplicar",
@@ -30,8 +30,8 @@
       "close": "Encerrar e fechar"
     },
     "upload": {
-      "title": "Os arquivos ainda estão sendo carregados",
-      "detail": "O restante não será carregado.",
+      "title": "O upload dos arquivos ainda está em andamento",
+      "detail": "O upload do restante não será feito.",
       "close": "Parar e fechar"
     },
     "unsaved": {

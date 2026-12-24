@@ -5,7 +5,7 @@ import { addressReach, outsideAddress } from "@/lib/addressReach";
 import { finishFirstRun, firstRunStepsLeft, firstRunStepsLeftNow, firstRunStartAddress, followFirstRun, passFirstRunStep, type FirstRunStep } from "@/lib/firstRunSteps";
 import { holdPhoneOffer } from "@/lib/phoneOffer";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
-import { linkOrigin } from "@/lib/serverOrigin";
+import { linkOrigin, publishedAddressReached } from "@/lib/serverOrigin";
 import { sameNetworkOrigin } from "@/lib/sameNetworkOrigin";
 import { useAfterTyping } from "@/lib/typingHold";
 import type { Session } from "@/types";
@@ -31,8 +31,8 @@ const FOLLOW_EVERY = 2000;
  */
 export function FirstRunSteps({ session, workspaceId, blocked, onFinished }: {
   session: Session;
-  /** The workspace, once its list is read; the address step doesn't wait for it. */
-  workspaceId: string | null;
+  /** The workspace; undefined until its list is read, which no step waits for, null where the account has none. */
+  workspaceId: string | null | undefined;
   /** Another top-level window (Settings) is open: the steps wait behind it. */
   blocked: boolean;
   /** The steps are over. */
@@ -47,9 +47,10 @@ export function FirstRunSteps({ session, workspaceId, blocked, onFinished }: {
   const finish = async () => {
     if (finished.current) return;
     finished.current = true;
-    // An address only this computer opens offers no phone: once an outside
-    // one comes up, it does, once (PhoneOfferLater).
-    if (addressReach(linkOrigin()) === "loopback") holdPhoneOffer(userId);
+    // An address only this computer opens offers no phone, nor does one chosen that the server hasn't found to open:
+    // once an outside one does, it is offered, once (PhoneOfferLater).
+    const said = await fetchRuntimeConfig().then(({ config }) => config, () => null);
+    if (addressReach(linkOrigin()) === "loopback" || said?.publicAddressCheck) holdPhoneOffer(userId);
     await finishFirstRun(session).catch(() => undefined);
     onFinished();
   };
@@ -107,13 +108,13 @@ export function FirstRunSteps({ session, workspaceId, blocked, onFinished }: {
     // pass reads the steps it renders with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startsOutside]);
-  // A server that has its outside address passes the address step.
+  // A server that has its outside address passes the address step; one whose check found it leads nowhere is shown there.
   useEffect(() => {
     if (step !== "address" || startsOutside) return undefined;
     let current = true;
     void fetchRuntimeConfig(true).then(({ config }) => {
       if (!current) return;
-      if (outsideAddress(config.publicAddress ?? "")) pass("address", true);
+      if (outsideAddress(publishedAddressReached(config))) pass("address", true);
       else setAddressChecked(true);
     }, () => { if (current) setAddressChecked(true); });
     return () => { current = false; };
@@ -138,5 +139,6 @@ export function FirstRunSteps({ session, workspaceId, blocked, onFinished }: {
       </FirstRunScreen>
     );
   }
-  return workspaceId ? <AgentConnectStep session={session} workspaceId={workspaceId} onDone={(connected) => pass("agents", connected)} /> : null;
+  // An agent connects to a workspace: without one there is no step to show.
+  return workspaceId !== null ? <AgentConnectStep session={session} workspaceId={workspaceId} onDone={(connected) => pass("agents", connected)} /> : null;
 }

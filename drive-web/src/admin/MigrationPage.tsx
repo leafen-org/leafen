@@ -17,6 +17,7 @@ import { counted, PairTable, sourceNames, stateWords, tableOf } from "./Migratio
 import { SettingsForm } from "./MigrationSteps";
 import { addressOf, Crumbs } from "./parts";
 import { failed, type ScreenProps } from "./useAdmin";
+import { listed } from "../i18n/joined";
 
 const lineStates: Record<MigrationLine["state"], MessageKey> = {
   notStarted: "migration.state.notStarted", receiving: "migration.line.receiving", waiting: "migration.line.waiting", running: "migration.state.running",
@@ -53,10 +54,10 @@ export function MigrationPage({ id, notify }: ScreenProps & { id: string }) {
             <button className="ac-link" onClick={() => setAsking("remove")}>{t("migration.remove")}</button>
           </header>
           <p className="ac-migration-about">
-            {t("migration.summary", {
-              source: sourceNames[one.source], state: t(stateWords[one.state]), done: counted(one.lineCount.done), all: counted(one.lineCount.all),
-              files: counted(one.filesDone), size: formatSize(one.bytes), left: counted(one.failed),
-            })}
+            {[
+              sourceNames[one.source], t(stateWords[one.state]), t("migration.made.lines", { done: one.lineCount.done, count: one.lineCount.all }),
+              t("migration.made.files", { count: one.filesDone, size: formatSize(one.bytes) }), t("migration.made.left", { count: one.failed }),
+            ].join(" · ")}
           </p>
           <table className="ac-table">
             <thead><tr><th className="number">{t("migration.number")}</th><th>{t("migration.from")}</th><th>{t("migration.to")}</th><th>{t("migration.state")}</th>
@@ -108,13 +109,13 @@ function Line({ migration, line, notify, changed, showLeft }: {
   const chosen = (files: File[]) => {
     if (!files.length) return;
     run(cut && brought
-      ? continueImport(brought.id, files).then((missing) => missing.length && notify(t("import.notChosen", { names: missing.join(", ") })))
+      ? continueImport(brought.id, files).then((missing) => missing.length && notify(t("import.notChosen", { names: listed(missing) })))
       : migrationsApi.start(migration, line.line, files).then((started) => void sendArchives(started, files).then(changed)));
   };
   const said = brought?.state === "stopped" && brought.reason ? why(brought.reason.code)
     : now ? t(now.waiting ? "import.uploadWaits" : "import.uploading", { name: fileNameInLine(now.archive), sent: formatSize(now.sent), size: formatSize(brought.archives.find((each) => each.name === now.archive)?.size) })
     : cut ? t("import.uploadCut")
-    : brought && goes(line) && brought.files > 0 ? t("import.progress", { done: counted(brought.filesDone), of: counted(brought.files) }) : "";
+    : brought && goes(line) && brought.files > 0 ? t("import.progress", { done: brought.filesDone, of: brought.files, count: brought.files }) : "";
   return (
     <tr>
       <td className="number">{counted(line.line)}</td>
@@ -172,7 +173,7 @@ function ShareAgain({ one, onClose, onPeople, onShare }: { one: MigrationDetail;
       </>
     }>
       <div className="ac-form">
-        <p>{t("migration.shareBody", { count: counted(one.peopleKnown) })} <button className="ac-link" onClick={onPeople}>{t("migration.people")}</button></p>
+        <p>{t("migration.shareBody", { count: one.peopleKnown })} <button className="ac-link" onClick={onPeople}>{t("migration.people")}</button></p>
         <label className="ac-choice"><input type="checkbox" checked={links} onChange={(event) => setLinks(event.target.checked)} />{t("migration.shareLinks")}</label>
         <label className="ac-choice"><input type="checkbox" checked={organization} onChange={(event) => setOrganization(event.target.checked)} />{t("migration.shareAll")}</label>
       </div>

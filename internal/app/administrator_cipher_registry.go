@@ -38,6 +38,7 @@ const (
 	cipherMCPToken        administratorCipherPurpose = "mcp-token"
 	cipherInvitationCode  administratorCipherPurpose = "invitation-code"
 	cipherServiceSecret   administratorCipherPurpose = "service-secret"
+	cipherMoveCode        administratorCipherPurpose = "move-code"
 )
 
 type administratorCipherColumn struct {
@@ -54,6 +55,7 @@ var administratorCipherStorage = map[administratorCipherPurpose][]administratorC
 		{"leafen_server_settings", "google_secret_cipher"},
 		{"leafen_server_settings", "place_search_config_cipher"},
 	},
+	// Kept by the versions that sent an account's mail again with the same link: none is sealed since.
 	cipherAuthMessage:   {{"leafen_auth_messages", "token_cipher"}},
 	cipherMFAFactor:     {{"leafen_auth_mfa_factors", "secret_cipher"}},
 	cipherProviderState: {{"leafen_auth_provider_states", "verifier_cipher"}},
@@ -103,6 +105,10 @@ var administratorCipherStorage = map[administratorCipherPurpose][]administratorC
 	// (datafiles.File.Sealed); a service that doesn't say asks for it again —
 	// an app's secret, a sign-in, a credential.
 	cipherServiceSecret: nil,
+	// A move's code waiting through a start lives beside its receiving place
+	// for its hour (move_code_kept.go); with the key lost it goes, and a new
+	// one is made.
+	cipherMoveCode: nil,
 }
 
 func requireNoAdministratorSecretCiphertext(app core.App) error {

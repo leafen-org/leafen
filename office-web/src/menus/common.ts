@@ -1,20 +1,22 @@
 // The menus the three editors share: what is done to the file itself, to
 // what is picked in it, and where help is.
+import { canKeep } from "@leafen/shared-web/offlineKept";
 import { t, type MessageKey } from "../i18n";
 import { myFonts } from "./fontLibrary";
 import { onMac } from "./keys";
-import { runs, under, type Do, type Line, type Menu } from "./types";
+import { runs, under, type Do, type Here, type Line, type Menu } from "./types";
 
 /**
- * File › Make available offline, ticked once asked for. Where this device keeps no files yet it asks first, as the
- * original asks for its extension, and leads to the drive's settings that turn that on; off where the file may not be kept.
+ * File › Make available offline, ticked once asked for. Where this device keeps no files yet it asks first, and
+ * leads to the drive's settings that turn that on — or says that it can't be on here; off where the file may not be
+ * kept.
  */
 export const offlineLine: Line = {
   label: "menu.offline",
-  do: (doing) => (doing.page.offline?.ready ? doing.page.offline.turn() : doing.ask({
+  do: (doing) => (doing.page.offline?.ready ? doing.page.offline.turn() : doing.ask(canKeep() ? {
     title: "offline.needed", says: "offline.neededWhat", cancel: true, press: "offline.openSettings", fields: [],
     then: () => void window.open("/drive/settings", "_blank", "noopener"),
-  })),
+  } : { title: "status.notHere", says: "offline.notPossible", press: "ask.ok", fields: [], then: () => undefined })),
   off: (_, page) => !page.offline, on: (_, page) => Boolean(page.offline?.ready && page.offline.on),
 };
 
@@ -23,7 +25,7 @@ export const approvalsLine: Line = { label: "menu.approvals", do: ({ page }) => 
 export const labelsLine: Line = { label: "menu.labels", do: ({ page }) => page.pane("labels") };
 export const restrictionsLine: Line = { label: "menu.restrictions", do: ({ page }) => page.pane("restrictions") };
 
-export function fileMenu({ blank, formats, setup, reuse, language, more, imports, settings, copy, preview }: {
+export function fileMenu({ blank, formats, setup, ruled, reuse, language, more, imports, settings, copy, preview }: {
   blank: MessageKey;
   /** New's lines after the blank file's, under a line. */
   more?: Line[];
@@ -32,7 +34,10 @@ export function fileMenu({ blank, formats, setup, reuse, language, more, imports
   /** After the file's language, before Page setup. */
   settings?: Line;
   formats: Line[];
-  setup: Line;
+  /** Page setup, where the kind has it in this menu: a spreadsheet's is in its print settings. */
+  setup?: Line;
+  /** A rule before Page setup and Print, as a spreadsheet's and a presentation's have, and not a document's. */
+  ruled?: true;
   /** Between Open and Make a copy. */
   reuse?: Line;
   /** Make a copy where it has lines under it, as a presentation's. */
@@ -78,7 +83,8 @@ export function fileMenu({ blank, formats, setup, reuse, language, more, imports
       restrictionsLine,
       ...(language ? [language] : []),
       ...(settings ? [settings] : []),
-      setup,
+      ...(ruled ? ["line" as const] : []),
+      ...(setup ? [setup] : []),
       ...(preview ? [preview] : []),
       { label: "menu.print", do: ({ asPdf }) => asPdf("print"), keys: "Mod+P", own: true },
     ],
@@ -86,28 +92,24 @@ export function fileMenu({ blank, formats, setup, reuse, language, more, imports
 }
 
 /**
- * Tools › Voice typing, as the original's line and keys: the computer's own
- * dictation types into the file, as into any page (the user's choice,
- * 2026-12-15), and the line says how to start it.
+ * Tools › Voice typing, its line and keys: the computer's own dictation types into the file, as
+ * into any page (the user's choice, 2026-12-15), and the line says how to start it.
  */
 export const voiceLine = (label: MessageKey): Line => ({
   label, keys: "Mod+Shift+S", own: true,
   do: (doing) => doing.ask({ title: label, fields: [], press: "ask.done", then: () => undefined, told: [["voice.mac", t("voice.macHow")], ["voice.windows", t("voice.windowsHow")]] }),
 });
 
-/** Insert › Emoji: the faces and marks most used, each put in as the editor puts in text. */
-export const emojiLine = (put: (text: string) => Do): Line => ({
-  label: "menu.item",
-  symbols: {
-    chars: [..."😀😃😄😁😆😅😂🤣😊😇🙂😉😍🥰😘😋😎🤔🤗😐😏😮😢😭😡👍👎👏🙌🙏💪👀🎉🎊🎁❤💙💚💛🔥⭐✨✅❌⚠❓❗💡📌📎📅📝📊🚀🏠☀☕🍀"].map((char) => [char, char]),
-    pick: put,
-  },
-});
-
-/** Tools' last line, as the original's: the file's activity dashboard. */
+/** Tools' last line, after a rule: the file's activity dashboard. One who may not edit the file keeps their own setting in it. */
 export const dashboardLine: Line = { label: "editor.dashboard", do: ({ page }) => page.activity() };
 
-/** Find and replace's keys, as the original's: ⌘⇧H on a Mac, where ⌘H hides the browser, else Ctrl+H. */
+/** Tools › Check accessibility: what the engine finds, said beside the file (AccessPanel.tsx). */
+export const accessChecks: Line = { label: "tools.accessibility", do: ({ chips }) => chips?.panel("accessibility") };
+
+/** Insert › Emoji: the window they are found and picked in, by what is written (EmojiWindow.tsx). */
+export const emojiLine: Line = { label: "insert.emoji", do: (doing) => doing.emoji?.() };
+
+/** Find and replace's keys: ⌘⇧H on a Mac, where ⌘H hides the browser, else Ctrl+H. */
 export const findKeys = onMac ? "Mod+Shift+H" : "Ctrl+H";
 
 /** Undo to Select all, which each editor's Edit menu starts with. */
@@ -131,13 +133,12 @@ const releases = "https://github.com/leafen-org/leafen/releases";
 const feedback = "https://github.com/leafen-org/leafen/issues/new/choose";
 
 /**
- * Help, as the original's: Search the menus, the kind's help, Training and Updates, the line to help improve it, a
- * spreadsheet's Function list, and Keyboard shortcuts — Leafen's guide, its releases' notes and its issues in
- * place of Google's pages.
+ * Help: Search the menus, the kind's help, Training and Updates, the line to help improve it, a spreadsheet's
+ * Function list, and Keyboard shortcuts — Leafen's guide, its releases' notes and its issues.
  */
 export const helpMenuOf = (help: MessageKey, more: Line[] = []): Menu => ({
   label: "menu.help",
-  // The original's first line finds any line of the menus; here the engine's own commands too (MenuSearch.tsx).
+  // The first line finds any line of the menus; here the engine's own commands too (MenuSearch.tsx).
   lines: [
     { label: "menu.searchMenus", do: ({ search }) => search(), keys: "Alt+/", own: true },
     "line",
@@ -162,8 +163,10 @@ export const helpMenu: Menu = {
   ],
 };
 
-export const zoomLines = (command: string, param: string, values: number[]): Line[] =>
-  values.map((value) => ({ label: "menu.item", text: `${value}%`, do: (doing) => doing.run(command, { [param]: value }) }));
+/** The zoom list's sizes; given the size in force (`at`, in percent), its line lit. */
+export const zoomLines = (command: string, param: string, values: number[], at?: (here: Here) => number | undefined): Line[] =>
+  values.map((value) => ({ label: "menu.item", text: `${value}%`, do: (doing) => doing.run(command, { [param]: value }),
+    ...(at ? { lit: (here: Here) => !here.view.fit && at(here) === value } : {}) }));
 
 export const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72, 96];
 
@@ -173,9 +176,45 @@ const fonts = [
   "Inter", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
 ];
 
-/** The toolbar's font list, as the original's: More fonts, then those offered — with an editor's own, `more` — and the person's own (My fonts) by name. */
-export const fontLines = (line: (name: string) => Line, more: string[] = []) => (): Line[] => [
-  { label: "fonts.more", do: ({ page }) => page.fonts() },
-  "line",
-  ...[...new Set([...fonts, ...more, ...myFonts()])].sort((one, other) => one.localeCompare(other)).map(line),
-];
+/** The fonts last put, the latest first: five, whatever the file. */
+const recentAt = "leafen:office:recentFonts";
+const recentMost = 5;
+const recentFonts = (): string[] => {
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(recentAt) ?? "[]") as unknown;
+    return Array.isArray(kept) ? kept.filter((name): name is string => typeof name === "string").slice(0, recentMost) : [];
+  } catch {
+    return [];
+  }
+};
+/** The heading over them: 11 bold on a line of 32, 12 from the list's edge. */
+const recentHeading = { padding: "6px 12px", color: "var(--text)", fontSize: 11, fontWeight: 500, lineHeight: "20px" };
+const keepRecent = (name: string) => {
+  try {
+    window.localStorage.setItem(recentAt, JSON.stringify([name, ...recentFonts().filter((one) => one !== name)].slice(0, recentMost)));
+  } catch {
+    // A browser that keeps nothing lists none.
+  }
+};
+
+/** The fonts offered, an editor's own (`more`) and the person's among them, by name. */
+export const fontsOffered = (more: string[] = []): string[] => [...new Set([...fonts, ...more, ...myFonts()])].sort((one, other) => one.localeCompare(other));
+/**
+ * The toolbar's font list: More fonts, the fonts last put under a heading, then those offered — with an editor's own,
+ * `more` — and the person's own (My fonts) by name; each named in its own face, the one the text is in ticked and lit.
+ */
+export const fontLines = (line: (name: string) => Line, more: string[] = []) => (): Line[] => {
+  const drawn = (name: string): Line => {
+    const one = line(name);
+    if (one === "line") return one;
+    const put = one.do;
+    return { ...one, look: { fontFamily: `"${name}", system-ui, sans-serif` }, lit: (here) => here.font === name, do: put && ((doing) => (keepRecent(name), put(doing))) };
+  };
+  const recent = recentFonts();
+  return [
+    { label: "fonts.more", mark: "fontAdd", do: ({ page }) => page.fonts() },
+    "line",
+    ...(recent.length ? [{ label: "fonts.recent", heading: true, look: recentHeading } as Line, ...recent.map(drawn), "line" as const] : []),
+    ...fontsOffered(more).map(drawn),
+  ];
+};

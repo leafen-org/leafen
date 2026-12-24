@@ -11,11 +11,11 @@
   flex-direction: column;
   gap: 2px;
   padding: 16px 12px;
-  border-right: 1px solid var(--m-line);
+  border-inline-end: 1px solid var(--m-line);
   overflow-y: auto;
 }
 .m-admin-nav button {
-  display: flex;
+  flex: none; display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -23,7 +23,7 @@
   padding: 0 10px;
   border-radius: 6px;
   color: var(--m-text);
-  text-align: left;
+  text-align: start;
 }
 .m-admin-nav button:hover {
   background: var(--m-hover);
@@ -73,6 +73,16 @@
   gap: 12px;
   margin: 12px 0;
 }
+.m-admin-bar > .m-dms-find {
+  flex: 0 1 280px;
+}
+/* A table found in by one field: as wide as the table. */
+.m-admin-bar-find > .m-dms-find {
+  flex: 1 1 100%;
+}
+.m-admin-bar-find > .m-red {
+  margin-inline-start: auto;
+}
 .m-admin-bar-end {
   justify-content: flex-end;
 }
@@ -80,7 +90,7 @@
   flex: 1;
   min-width: 200px;
   max-width: 320px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-admin-bar > input,
 .m-admin :is(select, input[type="date"]),
@@ -103,7 +113,7 @@
 .m-admin-table :is(th, td) {
   padding: 10px 8px;
   border-bottom: 1px solid var(--m-line);
-  text-align: left;
+  text-align: start;
   vertical-align: middle;
 }
 .m-admin-table th {
@@ -174,11 +184,11 @@
 }
 .m-admin-two ul {
   margin: 8px 0;
-  padding-left: 20px;
+  padding-inline-start: 20px;
 }
 .m-admin-steps {
   max-width: 640px;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   line-height: 1.7;
 }
 .m-admin-line {
@@ -191,7 +201,7 @@
   padding: 12px 8px;
   border-bottom: 1px solid var(--m-line);
   color: var(--m-text);
-  text-align: left;
+  text-align: start;
 }
 .m-admin-line:hover {
   background: var(--m-hover-faint);
@@ -231,8 +241,8 @@
   min-width: 0;
 }
 .m-menu-holder > .m-workspace-menu {
-  right: auto;
-  left: 0;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
   width: 300px;
   box-sizing: border-box;
 }
@@ -249,11 +259,6 @@
   display: block;
   color: var(--m-text-dim);
 }
-.m-submenu-holder > .m-submenu-right {
-  right: auto;
-  left: calc(100% + 4px);
-  width: 260px;
-}
 @media (max-width: 767px) {
   .m-admin {
     grid-template-columns: minmax(0, 1fr);
@@ -261,7 +266,7 @@
   }
   .m-admin-nav {
     max-height: 35vh;
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--m-line);
   }
   .m-admin-part {
@@ -309,27 +314,9 @@
 }
 .m-admin-form ol a {
   display: inline-block;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   text-decoration: none;
 }
-.m-admin-state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.m-admin-bridge {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-  max-width: 620px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--m-line);
-}
-.m-admin-bridge .m-link-button {
-  justify-self: start;
-}
-
 .m-channel-rules {
   width: min(464px, calc(100% - 96px));
 }

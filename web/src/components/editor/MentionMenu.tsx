@@ -54,6 +54,7 @@ import { typedRemindPrefix } from "./mentionDateWords";
 import panelStyles from "./MentionPhonePanel.module.css";
 import { useMenuLineHandlesAway } from "./menuLineHandles";
 import { touchScreen } from "@/lib/screenKind";
+import { ownWords } from "@/lib/textDirection";
 
 /** How a row was picked: a to-do's "@" menu assigns or sets the due date unless ⇧↵ asked for the mention alone. */
 export type MentionPick = { mentionOnly: boolean };
@@ -426,7 +427,7 @@ export function MentionMenu({
                 {({ labelProps }) => <>
                   <span className={styles.mentionGlyph} aria-hidden="true"><DotsHorizontal size="regular" /></span>
                   <span className={styles.mentionLine}><span className={styles.slashName} {...labelProps}>
-                    <span className={styles.slashNameText}>{item.label}</span></span></span>
+                    <span className={styles.slashNameText} {...ownWords()}>{item.label}</span></span></span>
                 </>}
               </CaretPickerOption>
             ) : (

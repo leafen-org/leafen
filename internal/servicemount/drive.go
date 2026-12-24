@@ -30,18 +30,19 @@ const officeName = "office"
 // the server's administrators have it (drive.Config's Office).
 func officeOn(context.Context) bool { return app.ServiceOn(officeName) }
 
-// familyDirectory is the organization the Google Workspace-like family —
-// drive, office, calendar, mail — shares on the server (internal/directory):
-// one for them all, made, and its file registered with the server's data
-// files, as the first service of the family is mounted. So its file,
-// directory.db, opens before theirs, which don't open without it, and is in
-// every backup, restore, replica and upgrade.
+// familyDirectory is the organization the family of services — drive, office,
+// calendar, mail — shares on the server (internal/directory): one for them all,
+// made, and its file registered with the server's data files, as the first
+// service of the family is mounted. So its file, directory.db, opens before
+// theirs, which don't open without it, and is in every backup, restore, replica
+// and upgrade.
 var familyDirectory = sync.OnceValue(func() *directory.Directory {
 	shared := directory.New()
 	file := shared.DataFile()
-	// The messenger finds the server's people in it too: it stays closed only
-	// while both are off (datafiles.Rest).
-	file.For = []string{drive.Name, messenger.Name}
+	// The messenger finds the server's people in it too, and so do the
+	// installed apps, in a build that has them: it stays closed only while
+	// all of these are off (datafiles.Rest).
+	file.For = append([]string{drive.Name, messenger.Name}, platformmount.FindsPeople...)
 	datafiles.Register(file)
 	return shared
 })
@@ -84,12 +85,14 @@ func driveInstalledApps(ctx context.Context, userID string, all bool) ([]v3.Inst
 
 // driveScreens are the server's open screens that hear of the drive's
 // changes, which the drive tells that something of a person's changed
-// (app.TellScreens): its lists follow other people's changes by them. A
-// screen hears of them by the name the open socket's contract gives the
-// drive (contracts/open-screen-wire.json).
+// (app.TellScreens): its lists follow other people's changes by them. One
+// that opens a moment after the drive changed, which it read before, looks
+// too (app.MarkEveryScreen). A screen hears of them by the name the open
+// socket's contract gives the drive (contracts/open-screen-wire.json).
 var driveScreens = v3.Screens{
 	Hearing: func() []string { return app.ScreensHearing(app.DriveScreensHear) },
 	Tell:    func(userIDs []string) { app.TellScreens(app.DriveScreensHear, userIDs) },
+	Changed: func() { app.MarkEveryScreen(app.DriveScreensHear) },
 }
 
 // driveReads are the drive's routes that only read though they are sent as a
@@ -110,16 +113,17 @@ var driveReads = []string{
 	"POST " + v3.ProtectionRoot + "detectors:test",
 }
 
-// mountDrive mounts the drive under /drive/ (and Google's upload path
+// mountDrive mounts the drive under /drive/ (and the Drive API's upload path
 // /upload/drive/) and its office editors under /office/. Its file, drive.db,
 // joins the server's data files: opened as the server starts, and in every
-// backup, restore, replica and upgrade; the content of its files is kept in
-// its area of the server's stored files, which go with them; its notices go
-// by the server's mail and push.
+// backup, restore, replica and upgrade; the content of its files is kept in its
+// area of the server's stored files, which go with them; its notices go by the
+// server's mail and push.
 func mountDrive() {
 	// The organization's file opens before the drive's (familyDirectory).
 	service := drive.New(drive.Config{Enabled: driveOn, Office: officeOn, Directory: familyDirectory(), Outside: app.ServiceOutsideClient(), Within: app.ServeCallWithin,
-		InstalledApps: driveInstalledApps, Screens: driveScreens, Secrets: store.Keys{Seal: app.SealForService, Unseal: app.UnsealForService}})
+		InstalledApps: driveInstalledApps, AppPeople: drivePeople, Screens: driveScreens, Secrets: store.Keys{Seal: app.SealForService, Unseal: app.UnsealForService}})
+	driveForApps = service
 	datafiles.Register(service.DataFile())
 	service.StoreFilesIn(storedfiles.Register(drive.Name, service.Holds))
 	storedfiles.Releases(drive.Name, service.Released())
@@ -164,12 +168,13 @@ func mountDrive() {
 			{Route: "POST " + wopi.Root + "files/{fileId}/contents", Bytes: officeSaveMost},
 			{Route: "POST " + wopi.Root + "files/{fileId}", Bytes: officeSaveMost},
 		}})
-	// Google's upload path, where a Drive client sends content (v3.UploadRoot).
+	// The Drive API's upload path, where a client of it sends content
+	// (v3.UploadRoot).
 	app.RegisterService(app.Service{Name: drive.Name, Prefix: "/upload/drive/", Routes: service.DriveRoutes, Apps: v3.AppRule, AgentAsks: v3.AgentAsks, AppQuestion: service.AppQuestion,
 		BodyLimits: uploadLimits(v3.UploadRoot)})
-	// Google's batch path, many calls of the API in one request (v3.BatchPath).
-	// The batch itself changes nothing; the server asks of each call in it what it asks of one that comes
-	// alone (app.ServeCallWithin).
+	// The Drive API's batch path, many calls in one request (v3.BatchPath). The batch itself changes
+	// nothing; the server asks of each call in it what it asks of one that comes alone
+	// (app.ServeCallWithin).
 	app.RegisterService(app.Service{Name: drive.Name, Prefix: "/batch/drive/", Routes: service.DriveRoutes,
 		Changes: app.ChangesBesides("POST " + v3.BatchPath)})
 	// A messenger workflow adds rows to its office sheets.

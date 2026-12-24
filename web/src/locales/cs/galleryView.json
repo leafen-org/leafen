@@ -1,5 +1,5 @@
 {
   "newInline": "Nová stránka",
-  "newPageIn": "Nová stránka v {{dbTitle}}",
+  "newPageIn": "Nová stránka v databázi {{dbTitle}}",
   "openRow": "Otevřít {{title}}"
 }

@@ -9,11 +9,11 @@ import (
 
 // channelDetails is what conversations.info tells of a conversation beyond
 // what every listing does: its newest message; of a channel, whether a
-// private one is open to its reader and its channel managers, which Slack's
-// own screens show in its details and its Web API leaves to the admin roles
-// methods. Of one shared with other servers' organizations it tells, as a
-// list of channels does, those connected in it and, of a copy, its host's —
-// whose alone it is to remove one.
+// private one is open to its reader and its channel managers, which the screens
+// show in its details and the Web API leaves to the admin roles methods. Of one
+// shared with other servers' organizations it tells, as a list of channels
+// does, those connected in it and, of a copy, its host's — whose alone it is to
+// remove one.
 func (w *web) channelDetails(ctx context.Context, me caller, channel store.Channel, object *conversationWire) error {
 	if err := w.latestOn(ctx, me, channel, object); err != nil {
 		return err
@@ -21,8 +21,8 @@ func (w *web) channelDetails(ctx context.Context, me caller, channel store.Chann
 	if channel.Kind != "public" && channel.Kind != "private" {
 		return nil
 	}
-	// A private channel says it is open to whoever reads it in it, as Slack's.
-	if open := channel.IsMember; channel.Kind == "private" {
+	// A private channel says it is open to whoever reads it in it.
+	if open := channel.IsMember; channel.Kind == "private" && !channel.Agent {
 		object.IsOpen = &open
 	}
 	var err error

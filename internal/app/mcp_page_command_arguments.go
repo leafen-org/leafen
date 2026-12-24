@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -104,9 +103,12 @@ func updateNotionMCPPage(ctx context.Context, app core.App, input notionMCPUpdat
 	if err := mcpPageCommandRefusal(arguments, input.Command); err != nil {
 		return notionMCPPageOutput{}, err
 	}
-	if err := mcpPageBodyOfDatabase(ctx, app, input); err != nil {
+	// A database's ID names its own page (mcp_page_of_database.go).
+	pageID, err := mcpUpdatedPageID(ctx, app, input)
+	if err != nil {
 		return notionMCPPageOutput{}, err
 	}
+	input.PageID = pageID
 	if strings.TrimSpace(input.Command) == "insert_content" && input.Position != nil && notionMarkdownAnchored(input.Position.Type) {
 		return insertMCPPageAnchored(ctx, app, input)
 	}
@@ -126,7 +128,7 @@ func updateNotionMCPPage(ctx context.Context, app core.App, input notionMCPUpdat
 		return notionMCPPageOutput{}, err
 	}
 	_, output, err := updateMCPPage(ctx, app, mcpUpdatePageInput{
-		PageID: mcpLocalID(app, input.PageID), Command: input.Command, NewString: newString,
+		PageID: input.PageID, Command: input.Command, NewString: newString,
 		Content: input.Content, Position: position, ContentUpdates: input.ContentUpdates, Properties: input.Properties,
 		Verification: mcpPageVerification{
 			Status: input.VerificationStatus, ExpiryDays: input.VerificationExpiryDays, ExpiresOn: strings.TrimSpace(input.VerificationExpiresOn),
@@ -138,40 +140,4 @@ func updateNotionMCPPage(ctx context.Context, app core.App, input notionMCPUpdat
 		return notionMCPPageOutput{}, err
 	}
 	return notionPageOutputFromMutation(output), nil
-}
-
-// mcpPageBodyCommands are the commands that write a page's body.
-var mcpPageBodyCommands = map[string]bool{"replace_content": true, "insert_content": true, "update_content": true}
-
-// mcpPageBodyOfDatabase refuses a body command given a database's ID, which
-// fetch and search name a database by, in words that say what to write to
-// instead: a database has no body of its own, its rows have theirs (2026-12-02:
-// an agent's insert_content into a database its person made heard "this
-// account can't change it", as if it weren't theirs). Only one the
-// connection reaches is said to be a database; any other ID goes on.
-func mcpPageBodyOfDatabase(ctx context.Context, app core.App, input notionMCPUpdatePageInput) error {
-	if !mcpPageBodyCommands[strings.TrimSpace(input.Command)] {
-		return nil
-	}
-	authority, err := mcpAuthorityFromContext(ctx)
-	if err != nil {
-		return nil
-	}
-	databaseID := mcpLocalID(app, input.PageID)
-	// dropped read: a database's words only; unread, the ID goes on as a page's
-	if _, err := app.FindRecordById(pagesCollection, databaseID); err == nil || !mcpDatabaseContainerExists(app, databaseID) {
-		return nil
-	}
-	holder := ""
-	// dropped read: a database's words only; unread, the ID goes on as a page's
-	if app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_database_containers}} WHERE [[id]]={:id}`).
-		Bind(dbx.Params{"id": databaseID}).Row(&holder) != nil || holder == "" || !mcpAuthorityReachesPageID(app, authority, holder) {
-		return nil
-	}
-	if _, err := authorizePage(app, authority.PrincipalID, holder, permissionWorkspaceRead); err != nil {
-		return nil
-	}
-	return mcpInvalid("that ID is a database's, and a database has no body of its own to write: its rows are pages with " +
-		"bodies of their own — notion-create-pages with parent data_source_id adds one, and notion-update-page with a row's " +
-		"page_id writes its body; notion-update-data-source changes the database's properties")
 }

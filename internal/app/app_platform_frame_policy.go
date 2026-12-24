@@ -56,7 +56,7 @@ func appFramePolicy(origins []string, ticket string, manifest appManifest, inner
 				map[bool]string{true: " 'unsafe-eval' 'unsafe-inline'"}[manifest.ScriptEval],
 			"style-src " + own + " 'unsafe-inline'",
 			"img-src " + sources("img", own, "data:", "blob:"),
-			"font-src " + sources("font", own, "data:"),
+			"font-src " + sources("font", own, "data:", "blob:"),
 			"media-src " + sources("media", own, "blob:"),
 			"connect-src " + sources("connect", connect...),
 			"frame-src " + sources("frame", own),

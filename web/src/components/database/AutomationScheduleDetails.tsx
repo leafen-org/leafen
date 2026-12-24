@@ -160,7 +160,7 @@ export function ScheduleDetailsFields({ draft, readOnly, onChange, children, kee
   return (
     <>
       <div className={styles.every} data-schedule-row="every">
-        <span>{t("databaseView:scheduleEveryLabel")}</span>
+        <span>{t(`databaseView:scheduleEveryUnit.${draft.frequency}`)}</span>
         <span className={styles.controls}>
           {/* A text field: nothing typed refused but past the unit's longest count — two characters for every
               unit; a day's three, as its 365 still take; left as typed (scheduleIntervalCount). */}

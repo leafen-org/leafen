@@ -28,7 +28,7 @@
   "save": "Salvar proxy",
   "saved": "O proxy foi salvo e está em uso",
   "loading": "Carregando o proxy de rede…",
-  "managedByApp": "Este servidor é do próprio aplicativo para computador: o proxy dele é definido nas configurações do aplicativo, Este dispositivo → Proxy de rede.",
+  "managedByApp": "Este servidor é do próprio app para computador: o proxy dele é definido nas configurações do app, Este dispositivo → Proxy de rede.",
   "readFailed": "Não foi possível ler o proxy de rede",
   "saveFailed": "Não foi possível salvar o proxy de rede"
 }

@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Tekst",
-      "description": "Po prostu zacznij pisać zwykłym tekstem",
+      "description": "Napisz zwykły akapit tekstu",
       "placeholder": "Naciśnij /, aby wstawić bloki"
     },
     "child_page": {
       "label": "Strona",
-      "description": "Osadź podstronę na tej stronie"
+      "description": "Utwórz nową stronę wewnątrz tej"
     },
     "link_to_page": {
       "label": "Link do strony",
-      "description": "Utwórz link do istniejącej strony"
+      "description": "Utwórz link do strony, którą już masz"
     },
     "heading_1": {
       "label": "Nagłówek 1",
-      "description": "Duży nagłówek sekcji",
+      "description": "Do głównych części strony",
       "placeholder": "Nagłówek 1"
     },
     "toggle_heading_1": {
       "label": "Nagłówek rozwijany 1",
-      "description": "Ukryj zawartość w dużym nagłówku",
+      "description": "Nagłówek poziomu 1, który zwija zawartość pod nim",
       "placeholder": "Nagłówek 1"
     },
     "heading_2": {
       "label": "Nagłówek 2",
-      "description": "Średni nagłówek sekcji",
+      "description": "Do sekcji w obrębie części",
       "placeholder": "Nagłówek 2"
     },
     "toggle_heading_2": {
       "label": "Nagłówek rozwijany 2",
-      "description": "Ukryj zawartość w średnim nagłówku",
+      "description": "Nagłówek poziomu 2, który zwija zawartość pod nim",
       "placeholder": "Nagłówek 2"
     },
     "heading_3": {
       "label": "Nagłówek 3",
-      "description": "Mały nagłówek sekcji",
+      "description": "Do tematów w obrębie sekcji",
       "placeholder": "Nagłówek 3"
     },
     "toggle_heading_3": {
       "label": "Nagłówek rozwijany 3",
-      "description": "Ukryj zawartość w małym nagłówku",
+      "description": "Nagłówek poziomu 3, który zwija zawartość pod nim",
       "placeholder": "Nagłówek 3"
     },
     "heading_4": {
       "label": "Nagłówek 4",
-      "description": "Mniejszy nagłówek sekcji",
+      "description": "Do punktów w obrębie tematu",
       "placeholder": "Nagłówek 4"
     },
     "toggle_heading_4": {
       "label": "Nagłówek rozwijany 4",
-      "description": "Ukryj zawartość w mniejszym nagłówku",
+      "description": "Nagłówek poziomu 4, który zwija zawartość pod nim",
       "placeholder": "Nagłówek 4"
     },
     "to_do": {
       "label": "Lista zadań",
-      "description": "Śledź zadania za pomocą listy zadań",
+      "description": "Elementy do odhaczenia",
       "placeholder": "Zadanie"
     },
     "bulleted_list_item": {
       "label": "Lista punktowana",
-      "description": "Utwórz prostą listę punktowaną",
+      "description": "Elementy listy w dowolnej kolejności",
       "placeholder": "Lista"
     },
     "numbered_list_item": {
       "label": "Lista numerowana",
-      "description": "Utwórz listę numerowaną",
+      "description": "Lista, która numeruje się sama",
       "placeholder": "Lista"
     },
     "toggle": {
       "label": "Lista rozwijana",
-      "description": "Przełączniki mogą ukrywać i pokazywać zawartość",
-      "placeholder": "Przełącznik"
+      "description": "Ukryj szczegóły, dopóki nie będą potrzebne",
+      "placeholder": "Lista rozwijana"
     },
     "quote": {
       "label": "Cytat",
-      "description": "Zapisz cytat",
+      "description": "Wyróżnij czyjeś słowa",
       "placeholder": "Pusty cytat"
     },
     "callout": {
       "label": "Wyróżnienie",
-      "description": "Spraw, by tekst się wyróżniał",
+      "description": "Umieść notatkę w kolorowym polu",
       "placeholder": "Wpisz coś…"
     },
     "divider": {
       "label": "Separator",
-      "description": "Wizualnie oddziel bloki"
+      "description": "Narysuj linię między blokami"
     },
     "code": {
       "label": "Kod",
-      "description": "Zapisz fragment kodu"
+      "description": "Pokaż kod z podświetlaniem składni"
     },
     "equation": {
       "label": "Równanie blokowe",
-      "description": "Wyświetl samodzielne równanie matematyczne"
+      "description": "Zapisz wzór matematyczny w osobnym wierszu"
     },
     "table_of_contents": {
       "label": "Spis treści",
-      "description": "Pokaż konspekt strony"
+      "description": "Wypisz nagłówki tej strony jako linki"
     },
     "synced_block": {
       "label": "Blok zsynchronizowany",
-      "description": "Synchronizuj treść między stronami"
+      "description": "Pokaż tę samą treść w kilku miejscach"
     },
     "button": {
       "label": "Przycisk",
-      "description": "Uruchamiaj niestandardowe automatyzacje jednym kliknięciem"
+      "description": "Wykonaj kilka kroków jednym kliknięciem"
     },
     "tab": {
       "label": "Karty",
-      "description": "Organizuj treść w kartach",
+      "description": "Podziel treść na karty",
       "placeholder": "Karty"
     },
     "breadcrumb": {
       "label": "Ścieżka nawigacji",
-      "description": "Pokaż bieżącą lokalizację strony"
+      "description": "Pokaż, pod jakimi stronami jest ta strona"
     },
     "action_copy_link": {
       "label": "Kopiuj link do bloku",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tabela",
-      "description": "Dodaj do strony prostą treść tabelaryczną"
+      "description": "Wiersze i kolumny tekstu bez bazy danych"
     },
     "column_list_2": {
       "label": "2 kolumny",
-      "description": "Utwórz 2 kolumny bloków"
+      "description": "Ułóż bloki w 2 kolumnach"
     },
     "column_list_3": {
       "label": "3 kolumny",
-      "description": "Utwórz 3 kolumny bloków"
+      "description": "Ułóż bloki w 3 kolumnach"
     },
     "column_list_4": {
       "label": "4 kolumny",
-      "description": "Utwórz 4 kolumny bloków"
+      "description": "Ułóż bloki w 4 kolumnach"
     },
     "column_list_5": {
       "label": "5 kolumn",
-      "description": "Utwórz 5 kolumn bloków"
+      "description": "Ułóż bloki w 5 kolumnach"
     },
     "code_mermaid": {
       "label": "Kod – Mermaid",
-      "description": "Utwórz diagram, pisząc kod"
+      "description": "Narysuj diagram z kodu Mermaid"
     },
     "image": {
       "label": "Obraz",
-      "description": "Prześlij lub osadź za pomocą linku"
+      "description": "Dodaj obraz z urządzenia lub z linku"
     },
     "video": {
       "label": "Wideo",
-      "description": "Osadź z YouTube, Vimeo…"
+      "description": "Odtwórz przesłane wideo lub link YouTube"
     },
     "audio": {
       "label": "Audio",
-      "description": "Osadź z SoundCloud, Spotify…"
+      "description": "Odtwórz przesłany plik dźwiękowy lub link Spotify"
     },
     "bookmark": {
       "label": "Zakładka WWW",
-      "description": "Zapisz link jako zakładkę wizualną"
+      "description": "Pokaż link jako kartę z podglądem"
     },
     "embed": {
       "label": "Osadzenie",
-      "description": "Do plików PDF, Google Maps i nie tylko"
+      "description": "Pokaż treść innej witryny na stronie"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Prześlij lub dodaj link do pliku HTML"
+      "description": "Pokaż plik HTML przesłany lub podlinkowany"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Osadź dokument Google, arkusz Google…"
+      "description": "Pokaż plik z Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Osadź mapę Google"
+      "description": "Pokaż miejsce w Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Osadź plik Figmy"
+      "description": "Pokaż projekt Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Osadź tablicę Miro"
+      "description": "Pokaż tablicę Miro na stronie"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Osadź tablicę Excalidraw"
+      "description": "Pokaż rysunek Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Osadź nagranie Loom"
+      "description": "Odtwórz wideo Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Osadź Typeform"
+      "description": "Pozwól ludziom wypełnić tutaj formularz Typeform"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Osadź CodePen"
+      "description": "Uruchom CodePen na stronie"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Osadź REPL"
+      "description": "Pokaż projekt Replit"
     },
     "file": {
       "label": "Plik",
       "insertLabel": "Plik",
-      "description": "Prześlij lub osadź za pomocą linku"
+      "description": "Załącz plik ze swojego urządzenia lub z linku"
     },
     "child_database": {
-      "label": "Baza danych – pełna strona",
-      "description": "Dodaj nową bazę danych jako podstronę"
+      "label": "Baza na całą stronę",
+      "description": "Utwórz bazę danych na osobnej stronie"
     },
     "inline_database": {
-      "label": "Baza danych – w treści",
+      "label": "Baza w treści",
       "description": "Umieść nową bazę danych bezpośrednio na tej stronie"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "Widok tablicy",
-      "description": "Utwórz widok bazy danych w formie tablicy Kanban"
+      "description": "Wyświetlaj strony jako karty, które przenosisz między kolumnami"
     },
     "inline_database_list": {
       "label": "Widok listy",
-      "description": "Utwórz widok bazy danych w formie listy"
+      "description": "Wyświetlaj strony jako zwykłą listę"
     },
     "inline_database_timeline": {
       "label": "Widok osi czasu",
-      "description": "Utwórz widok bazy danych w formie osi czasu"
+      "description": "Wyświetlaj strony jako paski od daty rozpoczęcia do daty zakończenia"
     },
     "inline_database_calendar": {
       "label": "Widok kalendarza",
-      "description": "Utwórz widok bazy danych w formie kalendarza"
+      "description": "Wyświetlaj strony według daty w kalendarzu"
     },
     "inline_database_gallery": {
       "label": "Widok galerii",
-      "description": "Utwórz widok bazy danych w formie galerii"
+      "description": "Przeglądaj strony jako karty z obrazami"
     },
     "inline_database_feed": {
       "label": "Widok feedu",
-      "description": "Utwórz widok bazy danych w formie feedu"
+      "description": "Czytaj strony jedną po drugiej"
     },
     "inline_database_dashboard": {
       "label": "Widok pulpitu",
-      "description": "Utwórz widok bazy danych w formie pulpitu"
+      "description": "Zbierz kilka wykresów i widoków na jednym ekranie"
     },
     "inline_database_map": {
       "label": "Widok mapy",
-      "description": "Utwórz widok bazy danych w formie mapy"
+      "description": "Wyświetlaj strony na mapie, według miejsca"
     },
     "chart_bar": {
       "label": "Pionowy wykres słupkowy",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "Wykres liniowy",
-      "description": "Utwórz wykres liniowy z bazy danych"
+      "description": "Pokaż wartości bazy danych jako linię"
     },
     "chart_donut": {
       "label": "Wykres pierścieniowy",
-      "description": "Utwórz wykres pierścieniowy z bazy danych"
+      "description": "Pokaż podział sumy jako pierścień"
     },
     "chart_number": {
       "label": "Wykres liczbowy",
-      "description": "Utwórz wykres liczbowy z bazy danych"
+      "description": "Pokaż liczbę, sumę lub średnią jako jedną wartość"
     },
     "inline_database_form": {
       "label": "Formularz",
-      "description": "Utwórz formularz od zera"
+      "description": "Zbieraj odpowiedzi w bazie danych"
     },
     "inline_database_linked": {
       "label": "Połączony widok źródła danych",
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Osadź plik PDF"
+      "description": "Czytaj PDF bezpośrednio na stronie"
     },
     "inline_person": {
-      "label": "Wspomnij osobę",
-      "description": "Wspomnij kogoś, aby otrzymał powiadomienie"
+      "label": "Wspomnij o osobie",
+      "description": "Wspomnij o kimś, aby wysłać powiadomienie"
     },
     "inline_page": {
-      "label": "Wspomnij stronę lub źródło danych",
-      "description": "Wstaw link do strony lub źródła danych w tekście"
+      "label": "Wspomnij o stronie lub źródle danych",
+      "description": "Wstaw do tekstu link do strony lub źródła danych"
     },
     "inline_date": {
       "label": "Data lub przypomnienie",
-      "description": "Wstaw datę lub przypomnienie w tekście"
+      "description": "Dodaj datę, z przypomnieniem, jeśli chcesz"
     },
     "inline_emoji": {
       "label": "Emoji",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Równanie w tekście",
-      "description": "Wstaw symbole matematyczne w tekście"
+      "description": "Zapisz wzór matematyczny w zdaniu"
     },
     "turn_into": {
       "label": "Zmień na",

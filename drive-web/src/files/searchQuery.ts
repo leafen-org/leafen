@@ -1,10 +1,10 @@
-// The search box's words, as Google Drive's operators write a search:
-// owner:, creator:, from:, to:, sharedwith:, with:, type:, before:, after:,
-// createdbefore:, createdafter:, title:, is:starred, is:trashed, is:unorganized, parent:,
-// source:domain, approval:, followup:, pendingowner: —
-// -word, and the rest, a phrase in double quotes whole. The search's window and its
-// chips read the conditions out of the words and write them back, so what
-// is shown, what is typed and what the address says are one search.
+// The search box's words, with the operators a search is written with: owner:,
+// creator:, from:, to:, sharedwith:, with:, type:, before:, after:, createdbefore:,
+// createdafter:, title:, is:starred, is:trashed, is:unorganized, parent:,
+// source:domain, approval:, followup:, pendingowner: — -word, and the rest, a
+// phrase in double quotes whole. The search's window and its chips read the
+// conditions out of the words and write them back, so what is shown, what is typed
+// and what the address says are one search.
 import { FOLDER, quoted } from "../api";
 import { t, type MessageKey } from "../i18n";
 import { askTerms, readAsk, writeAsk, type LabelAsk } from "../labels/asks";
@@ -17,12 +17,12 @@ export type Place = "mine" | "shared" | "organization" | { id: string };
  * where they have none to show, or a group by "group:" and its ID — and as what — its owner, one
  * it is shared with, or either.
  */
-/** Who: one person, or the organization, people outside it, or anyone with the link ("public", by the operator only, as the original). */
+/** Who: one person, or the organization, people outside it, or anyone with the link ("public", by the operator only). */
 export type Sharer = { who: "me" | "organization" | "outside" | "public" | { id: string }; as?: "owner" | "shared" | "creator" };
 
 export type Search = {
   words: string;
-  /** Found in the item's name alone. */
+  /** Found in the item's name alone, as it is written after title:, in quotes or not. */
   title?: string;
   type?: string;
   people?: Sharer[];
@@ -44,10 +44,12 @@ export type Search = {
   labels?: LabelAsk[];
 };
 
-export const followups = ["any", "suggestions", "actionitems"] as const;
+/** `actionitems` is what a person types for the comments given to them, `assignedcomments` what a chip or the window writes. */
+export const followups = ["any", "suggestions", "actionitems", "assignedcomments"] as const;
 export type Followup = (typeof followups)[number];
 
-/** The kinds offered; Google's document, spreadsheet and presentation are read too, where typed. */
+/** The kinds offered; an online editor's document, spreadsheet and presentation are read too, where
+   typed. */
 export const searchKinds = ["folder", "word", "excel", "powerpoint", "hangul", "markdown", "html", "image", "pdf", "video", "archive", "audio", "shortcut"] as const;
 
 /** A kind's name as chips and the window show it. */
@@ -97,7 +99,7 @@ export function parseSearch(text: string, rootId: string): Search & { rest: stri
     else if (name === "sharedwith" && ["external", "organization", "public"].includes(raw)) search.people = [...(search.people ?? []), { who: raw === "external" ? "outside" : (raw as "organization" | "public") }];
     else if (name === "sharedwith") person(raw, "shared");
     else if (name === "type" && kindTerms[raw.toLowerCase()]) search.type = raw.toLowerCase();
-    else if (name === "title") search.title = raw;
+    else if (name === "title") search.title = [search.title, piece.slice("title:".length)].filter(Boolean).join(" ");
     else if (name === "parent") search.place = raw === "sharedWithMe" ? "shared" : raw === "root" || raw === rootId ? "mine" : { id: raw };
     else if (name === "source" && raw === "domain") search.place = "organization";
     else if (name === "is" && raw === "starred") search.starred = true;
@@ -118,6 +120,37 @@ export function parseSearch(text: string, rootId: string): Search & { rest: stri
 /** Operators no chip shows: these, and one with a value that means nothing. */
 const operators = new Set(["from", "to", "pendingowner", "-owner", "app", "type", "source", "approval", "followup", "is", "createdbefore", "createdafter"]);
 
+/** The words of a name searched for, without the quotes they may be written in. */
+export const titleWords = (title: string) => title.replace(/"/g, "").trim();
+const titled = (title: string) => `title:${/^("[^"]*"|[^\s"]+)$/.test(title) ? title : `"${titleWords(title)}"`}`;
+
+/**
+ * What a chip says of a search: its other words are the search box's. What is asked of names alone, a follow-up with no
+ * chip of its own or typed by its name, and the operators with no chip stay in the box as they are written.
+ */
+const inChips = (piece: string, rootId: string) => {
+  const { words, rest, title, followup } = parseSearch(piece, rootId);
+  return !words && !rest.length && !title && followup !== "any" && followup !== "actionitems";
+};
+
+/** A search as the box holds it: what its chips say, and the rest as its words, in the order they are written. */
+export function boxed(text: string, rootId: string): Search {
+  const { rest: _rest, title: _title, followup, ...chips } = parseSearch(text, rootId);
+  return {
+    ...chips, words: (text.match(part) ?? []).filter((piece) => !inChips(piece, rootId)).join(" "),
+    followup: followup === "suggestions" || followup === "assignedcomments" ? followup : undefined,
+  };
+}
+
+/** The search a chip made last: its Title only stays with the chip, its words alone in the box. */
+let chosen = "";
+export const chipMade = (text: string) => (chosen = text);
+/** The words the box says of a search only names of which a chip has just asked, else none. */
+export function namedByChip(text: string, rootId: string): string {
+  const { title, words, rest } = parseSearch(text, rootId);
+  return text === chosen && title && !words && !rest.length ? titleWords(title) : "";
+}
+
 /** A search as the search box and the address write it. */
 export function writeSearch(search: Search & { rest?: string[] }, rootId: string): string {
   const parts = [...(search.rest ?? [])];
@@ -128,7 +161,7 @@ export function writeSearch(search: Search & { rest?: string[] }, rootId: string
     if (who === "organization" || who === "outside" || who === "public") parts.push(`sharedwith:${who === "outside" ? "external" : who}`);
     else say(as === "shared" ? "sharedwith" : (as ?? "with"), who === "me" ? who : who.id);
   }
-  if (search.title) parts.push(`title:"${search.title.replace(/"/g, "")}"`);
+  if (search.title) parts.push(titled(search.title));
   if (search.place === "organization") parts.push("source:domain");
   else if (search.place) say("parent", search.place === "mine" ? rootId : search.place === "shared" ? "sharedWithMe" : search.place.id);
   if (search.trashed) parts.push("is:trashed");
@@ -158,13 +191,13 @@ export function dayFromToday(days: number): string {
 const openToAll = "(visibility = 'domainCanFind' or visibility = 'domainWithLink')";
 
 /** A search with all it asks but its words let go. */
-export const wordsOf = (search: Search): Search => ({ words: [search.title, search.words].filter(Boolean).join(" ") });
+export const wordsOf = (search: Search): Search => ({ words: [search.title && titleWords(search.title), search.words].filter(Boolean).join(" ") });
 
-/** Whether a search asks anything but words. */
+/** Whether a search asks anything but words that a chip says; any follow-up has none. */
 export const asksMore = (search: Search) =>
-  Object.entries(search).some(([name, value]) => name !== "words" && name !== "rest" && value !== undefined && value !== false && !(Array.isArray(value) && !value.length));
+  Object.entries(search).some(([name, value]) => name !== "words" && name !== "rest" && !(name === "followup" && value === "any") && value !== undefined && value !== false && !(Array.isArray(value) && !value.length));
 
-/** No item's: what an operator with a value that means nothing finds, as the original's. */
+/** No item's: what an operator with a value that means nothing finds. */
 const nothing = ["trashed = true", "trashed = false"];
 
 /** A search's words as q terms for files.list; the trash is left out unless asked. */
@@ -188,11 +221,12 @@ export function searchTerms(text: string, terms: string[]): string[] {
         found.push(`${person(raw)} in owners`);
         break;
       case "from":
-        found.push(`${person(raw)} in owners`, "sharedWithMe");
+        // Shared straight by them with the person, whoever owns it; from:me, what the person shared so with others.
+        found.push(`${person(raw)} in sharedFrom`);
         break;
       case "to":
-        if (raw === "me") found.push("sharedWithMe");
-        else found.push(`${person(raw)} in readers`, "'me' in owners");
+        // Shared straight by the person with them, not what reaches them through a folder; to:me, with the person.
+        found.push(`${person(raw)} in sharedTo`);
         break;
       case "with":
         found.push(`${person(raw)} in readers`);
@@ -233,7 +267,7 @@ export function searchTerms(text: string, terms: string[]): string[] {
       case "followup":
         // What waits for the person: comments given to them, and edits suggested in files they may edit
         // (a Word file's tracked changes).
-        found.push(...(raw === "actionitems" ? ["assignedToMe = true"] : raw === "suggestions" ? ["suggestions = true"]
+        found.push(...(raw === "actionitems" || raw === "assignedcomments" ? ["assignedToMe = true"] : raw === "suggestions" ? ["suggestions = true"]
           : raw === "any" ? ["(assignedToMe = true or suggestions = true)"] : nothing));
         break;
       case "is":
@@ -243,12 +277,12 @@ export function searchTerms(text: string, terms: string[]): string[] {
         else found.push(...(raw === "starred" ? ["starred = true"] : raw === "unorganized" ? ["unorganized = true"] : nothing));
         break;
       case "pendingowner":
-        // Ownership moves at once inside the organization, as the original's
-        // does there: nothing ever waits for a new owner to accept it.
+        // Ownership moves at once inside the organization: nothing ever waits
+        // for a new owner to accept it.
         found.push(...nothing);
         break;
       case "app":
-        // Which app a file opens with narrows nothing, as the original's search with it lists everything.
+        // Which app a file opens with narrows nothing: a search with it lists everything.
         break;
       default:
         // -word leaves out what holds it.
@@ -260,8 +294,35 @@ export function searchTerms(text: string, terms: string[]): string[] {
   return found;
 }
 
-/** A search's page. */
-export const searchAddress = (text: string) => `/drive/search?q=${encodeURIComponent(text)}`;
+const conditions = new Set([...operators, "owner", "creator", "with", "sharedwith", "before", "after", "title", "parent"]);
+/** The words typed in a search apart from its conditions — its operators and what it leaves out —, by which files are offered as it is typed. */
+export function wordsApart(text: string): { words: string[]; conditions: string } {
+  const pieces = text.match(part) ?? [];
+  const asks = (piece: string) => /^-[^-]/.test(piece) || conditions.has(read(piece)[0]) || readAsk(piece) !== null;
+  return { words: pieces.filter((piece) => !asks(piece)), conditions: pieces.filter(asks).join(" ") };
+}
+
+/** The operators whose value is a person or a group. */
+const ofPeople = new Set(["owner", "-owner", "creator", "with", "sharedwith", "from", "to"]);
+/** Someone held by their account, or a group by its ID, as those with no address to show are: nothing a person reads. */
+const byID = /^(?:group:.+|[a-z0-9]{15})$/;
+
+/** Those a search's words hold by an ID alone, for their names. */
+export const heldByID = (text: string): string[] =>
+  (text.match(part) ?? []).map(read).flatMap(([name, raw]) => (ofPeople.has(name) && byID.test(raw) ? [raw] : []));
+
+/** A search as a line of it reads: as it was written, those it holds by an ID by name. */
+export const saidSearch = (text: string, called: (held: string) => string): string =>
+  text.replace(part, (piece) => {
+    const [name, raw] = read(piece);
+    return ofPeople.has(name) && byID.test(raw) ? `${name}:${/\s/.test(called(raw)) ? `"${called(raw)}"` : called(raw)}` : piece;
+  });
+
+/** Whether a search asks for a label. */
+export const asksLabels = (text: string): boolean => (text.match(part) ?? []).some((piece) => readAsk(piece) !== null);
+
+/** A search's page; one that asks for nothing lists everything the person can find. */
+export const searchAddress = (text: string) => (text ? `/drive/search?q=${encodeURIComponent(text)}` : "/drive/search");
 
 /** The search of what is in a folder or a shared drive, at any depth, its words still to be typed. */
 export const searchWithin = (id: string) => searchAddress(`parent:${id}`);

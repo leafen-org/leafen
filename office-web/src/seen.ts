@@ -4,6 +4,7 @@
 // to pick, a workbook's sheets as tabs, and a word where the drawing stops
 // short of the file.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { joinSentences } from "@leafen/shared-web/sentenceGap";
 import { t } from "./i18n";
 import { Refusal, refusalOf } from "./refusals";
 
@@ -96,10 +97,10 @@ async function readSeen(fileId: string, root: HTMLElement, tabs: HTMLElement | n
   if (sheets?.length && tabs) {
     const choose = (sheet: Sheet) => {
       for (const button of tabs.querySelectorAll("button")) button.setAttribute("aria-selected", String(button.dataset.sheet === sheet.name));
-      show(sheet.firstPage, sheet.pages, [
-        cut?.sheets ? t("seen.sheetsCut", { total: cut.sheets.toLocaleString(), count: sheets.length.toLocaleString() }) : "",
-        sheet.cut ? t("seen.sheetCut", { rows: sheet.cut.rows.toLocaleString(), columns: sheet.cut.columns.toLocaleString() }) : "",
-      ].filter(Boolean).join(" "));
+      show(sheet.firstPage, sheet.pages, joinSentences([
+        cut?.sheets ? t("seen.sheetsHeld", { count: cut.sheets, shown: sheets.length }) : "",
+        sheet.cut ? t("seen.sheetHolds", { rows: t("seen.rows", { count: sheet.cut.rows }), columns: t("seen.columns", { count: sheet.cut.columns }) }) : "",
+      ]));
     };
     tabs.replaceChildren(...sheets.map((sheet) => {
       const button = Object.assign(document.createElement("button"), { type: "button", textContent: sheet.name });
@@ -114,5 +115,5 @@ async function readSeen(fileId: string, root: HTMLElement, tabs: HTMLElement | n
     choose(sheets.find((sheet) => sheet.active) ?? sheets[0]);
     return;
   }
-  show(1, pages.length, cut?.pages ? t("seen.pagesCut", { total: cut.pages.toLocaleString(), count: pages.length.toLocaleString() }) : "");
+  show(1, pages.length, cut?.pages ? t("seen.pagesHeld", { count: cut.pages, shown: pages.length }) : "");
 }

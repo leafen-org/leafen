@@ -10,8 +10,8 @@ import (
 // What an agent tells its person to press names Leafen's screens in the
 // words of that person's own screen, as the web app's catalogs have them
 // (mcp_screen_names.generated.go): 2026-11-15, an agent sent a person whose
-// screen says "AI 에이전트 연결" and "설정 → 기능 → 에이전트" to "Connect an AI
-// agent" and "Settings → Features → Agents". The rest of an agent's text
+// screen says "AI 에이전트 연결" and "설정 → 에이전트" to "Connect an AI
+// agent" and "Settings → Agents". The rest of an agent's text
 // stays in English, which agents read.
 
 // mcpScreenLanguage is the language of a person's screens, by the rule

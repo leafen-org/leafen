@@ -1,8 +1,8 @@
-// What the admin pages ask is asked of the workspace they are of (team_id),
-// as Slack's workspace admin pages, opened at that workspace's own address,
-// are of it alone; the organization's pages ask of all of it. A call that
-// names a workspace of its own keeps it. The pages import their calls from
-// here, not from ../api, ../act or ../useEvery.
+// What the admin pages ask is asked of the workspace they are of (team_id), as
+// pages opened at that workspace's own address are of it alone; the
+// organization's pages ask of all of it. A call that names a workspace of its
+// own keeps it. The pages import their calls from here, not from ../api, ../act
+// or ../useEvery.
 import { act as actHere, acted as actedHere, sayCant, sayDone, sayWhy } from "../act";
 import { callMethod as callHere, callProven as provenHere, cursorOf, list, nextCursor, type Answered, type Contracted, type SlackAnswer } from "../api";
 import { useEvery as everyHere } from "../useEvery";

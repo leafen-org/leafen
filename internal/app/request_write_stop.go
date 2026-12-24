@@ -261,6 +261,24 @@ func (app requestWriteApp) RunInTransaction(fn func(txApp core.App) error) error
 	return err
 }
 
+// unseenWriteApp is a request's app for writes no one sees and that are
+// taken away again unless the request's own write shows them: under the
+// same stop, and not counted as kept, so that a request refused before it
+// showed anything is answered as one that kept nothing.
+func unseenWriteApp(app core.App) core.App {
+	if kept, ok := app.(*mcpCallApp); ok {
+		app = kept.App
+		if call := kept.call.Load(); call != nil {
+			app = call.app
+		}
+	}
+	if asked, ok := app.(requestWriteApp); ok {
+		asked.note = &requestWriteNote{}
+		return asked
+	}
+	return app
+}
+
 // transactionRowChanges is how many rows the connection of a transaction has
 // changed since it opened, triggers' changes among them; false when it could
 // not be read. A transaction that changed none kept nothing, though it ended:

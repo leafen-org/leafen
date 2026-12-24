@@ -5,18 +5,18 @@
       "about": "Tungkol sa Leafen",
       "preferences": "Mga Kagustuhan…",
       "restartToUpdate": "I-restart para ilapat ang update",
-      "checkForUpdates": "Tingnan ang mga Update…",
+      "checkForUpdates": "Tingnan kung may mga Update…",
       "downloadingUpdate": "Dina-download ang Update ({{percent}}%)",
       "services": "Mga Serbisyo",
       "hide": "Itago ang Leafen",
       "hideOthers": "Itago ang Iba",
       "showAll": "Ipakita ang Lahat",
-      "quit": "Umalis"
+      "quit": "Lumabas"
     },
     "file": {
       "title": "File",
       "newTab": "Bagong tab",
-      "reopenTab": "Buksang muli ang saradong tab",
+      "reopenTab": "Buksan muli ang isinarang tab",
       "closeTab": "Isara ang tab",
       "closeWindow": "Isara ang window",
       "switchService": "Lumipat ng serbisyo",
@@ -27,7 +27,7 @@
       "title": "I-edit",
       "undo": "I-undo",
       "redo": "I-redo",
-      "cut": "Gupitin",
+      "cut": "I-cut",
       "copy": "Kopyahin",
       "paste": "I-paste",
       "pasteAndMatchStyle": "I-paste at Itugma ang Estilo",
@@ -37,18 +37,18 @@
       "stopSpeaking": "Itigil ang Pagsasalita"
     },
     "view": {
-      "title": "Tanawin",
+      "title": "View",
       "reload": "I-reload",
       "forceReload": "Puwersahing I-reload",
       "developerTools": "I-toggle ang Mga Developer Tool",
       "sidebar": "Ipakita/Itago ang Sidebar",
-      "zoomIn": "Mag-zoom In",
-      "zoomOut": "Mag-zoom Out",
+      "zoomIn": "I-zoom in",
+      "zoomOut": "I-zoom out",
       "actualSize": "Aktuwal na Sukat",
       "fullScreen": "I-toggle ang Buong Screen"
     },
     "history": {
-      "title": "Kasaysayan",
+      "title": "History",
       "back": "Bumalik",
       "forward": "Sumulong"
     },
@@ -72,28 +72,28 @@
     }
   },
   "update": {
-    "noConnection": "Hindi maabot ang server ng update. Suriin ang koneksyon sa internet, pagkatapos ay subukang muli maya-maya.",
+    "noConnection": "Hindi maabot ang server ng update. Suriin ang koneksyon sa internet, pagkatapos ay subukan muli maya-maya.",
     "checkFailed": "Hindi masuri kung may bagong bersyon. Hindi nagpadala ang update server ng sagot na magagamit ng app na ito. Subukan muli maya-maya.",
     "latest": "Ang kopyang ito ng Leafen ay ang pinakabagong bersyon.",
     "downloading": "May mas bagong Leafen na dina-download sa background. Kapag handa na ito, mag-aalok ang menu ng app na i-restart upang gamitin ito.",
     "moveToApplications": "Ang Leafen na binuksan mula sa disk image nito o sa pinag-downloadan ay hindi makapag-update sa sarili. Ilipat ito sa folder na Applications at buksan muli.",
     "insideZip": "Ang Leafen na binuksan mula sa loob ng zip nito ay hindi makapag-update ng sarili. I-extract ang zip, pagkatapos ay buksan ang Leafen mula sa na-extract na folder.",
-    "folderLocked": "Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya hindi makapag-update ang app sa sarili nito. I-download ang bagong bersyon at palitan ng iyon ang Leafen sa Applications.",
+    "folderLocked": "Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya hindi makapag-update ang app sa sarili nito. I-download ang bagong bersyon at iyon ang ipalit sa Leafen sa Applications.",
     "folderLockedWindows": "Hindi mababago ng user na ito ang folder na kinaroroonan ng Leafen, kaya hindi makapag-update ng sarili ang app. I-download ang bagong zip at ilagay ang folder nito sa lugar ng folder ng Leafen.",
-    "byHand": "Lumabas na ang mas bagong Leafen. Kunin ito sa pahina ng download at i-install.",
-    "openDownload": "Buksan ang pahina ng download"
+    "byHand": "Lumabas na ang mas bagong Leafen. Kunin ito sa page ng download at i-install.",
+    "openDownload": "Buksan ang page ng download"
   },
   "tray": {
-    "serving": "Nagsisilbi sa workspace na ito",
+    "serving": "Nagse-serve ng workspace na ito",
     "open": "Buksan ang Leafen",
     "toggleCommandSearch": "I-toggle ang Command Search",
     "changeCommandSearchKey": "Palitan ang Shortcut ng Command Search",
     "menuBarIcon": "Ipakita ang Leafen sa menu bar",
     "quit": "Lumabas sa Leafen",
     "launch": "Buksan ang Mga Kagustuhan",
-    "openAtLogin": "Buksan ang Leafen sa pag-login",
-    "quickSearch": "Paganahin ang Quick Search",
-    "keepInBackground": "Panatilihin sa Background",
+    "openAtLogin": "Buksan ang Leafen sa pag-log in",
+    "quickSearch": "I-on ang Quick Search",
+    "keepInBackground": "Panatilihin sa background",
     "showImmediately": "Ipakita Agad"
   },
   "caption": {
@@ -116,31 +116,36 @@
     "searchWithGoogle": "Maghanap gamit ang Google"
   },
   "panel": {
-    "imageFiles": "Mga Larawang File",
+    "imageFiles": "Mga File ng Larawan",
     "audioFiles": "Mga Audio File",
     "videoFiles": "Mga Video File",
     "customFiles": "Mga Custom na File",
     "extensionFile": "{{kind}} na File (.{{extension}})",
     "format": "Format:",
-    "allFiles": "Lahat ng File"
+    "allFiles": "Lahat ng file"
   },
   "page": {
-    "leaveAsk": "Sigurado ka bang gusto mong umalis sa pahinang ito?",
-    "leave": "Umalis sa pahina",
-    "stay": "Manatili sa pahina",
+    "leaveAsk": "Sigurado ka bang gusto mong umalis sa page na ito?",
+    "leave": "Umalis sa page",
+    "stay": "Manatili sa page",
     "useCamera": "Payagan ang {{site}} na gamitin ang iyong camera?",
     "useMicrophone": "Payagan ang {{site}} na gamitin ang iyong mikropono?",
     "useCameraAndMicrophone": "Payagan ang {{site}} na gamitin ang iyong camera at mikropono?",
     "shareScreen": "Payagan ang {{site}} na ibahagi ang iyong screen?",
+    "useLocation": "Payagan ang {{site}} na gamitin ang iyong lokasyon?",
     "allow": "Payagan",
-    "dontAllow": "Huwag payagan"
+    "dontAllow": "Huwag payagan",
+    "notOnWebYet": "Hindi pa ito mabubuksan sa web",
+    "notOnWebYetWhy": "Mabubuksan ito kapag nasa server na ang lahat ng binago mo sa tab na ito. Subukan muli sa ilang sandali.",
+    "tryAgain": "Subukan muli",
+    "cancel": "Kanselahin"
   },
   "fatal": {
     "windowFailed": "Hindi mabuksan ng Leafen ang window nito: {{error}}",
     "webviewMissing": "Kailangan ng Leafen ang Microsoft Edge WebView2 Runtime para mabuksan ang window nito. Piliin ang OK para mabuksan ang page na nag-aalok nito, i-install ito, at buksan muli ang Leafen.",
-    "sandboxTitle": "Hindi mabuksan ng Leafen ang window nito dito",
+    "sandboxTitle": "Hindi mabuksan ng Leafen dito ang window nito",
     "sandboxWhy": "Nagpapakita ang window ng Leafen ng mga web page, gaya ng mga site na ini-embed mo at mga app na ginawa ng ibang tao. Pinapanatili ito sa isang sandbox, na hiwalay sa iyong mga file. Hindi pinapayagan ng computer na ito ang Leafen na gumawa ng sandbox na iyon, kaya hindi bumukas ang Leafen.",
-    "sandboxDeb": "I-install na lang ang .deb mula sa pahina ng download. Inaayos nito ang sandbox. Mananatiling tulad ng dati ang data mo sa Leafen.",
+    "sandboxDeb": "I-install na lang ang .deb mula sa page ng download. Inaayos nito ang sandbox. Mananatiling tulad ng dati ang data mo sa Leafen.",
     "sandboxGuide": "Nasa install guide ang dapat gawin sa system na ito.",
     "sandboxMissing": "Nagpapakita ang window ng Leafen ng mga web page, gaya ng mga site na ini-embed mo at mga app na ginawa ng ibang tao. Pinapanatili ito sa isang sandbox, na hiwalay sa iyong mga file. Kailangan ng sandbox ang {{programs}}, na wala sa computer na ito, kaya hindi bumukas ang Leafen.",
     "sandboxInstall": "I-install ang {{programs}} gamit ang package manager ng system na ito, pagkatapos ay buksan muli ang Leafen.",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Ginagamit lang ng Leafen ang iyong lokasyon kapag pinili mo ang Kasalukuyang lokasyon para sa isang lugar.",
     "camera": "Ginagamit lang ng Leafen ang camera kapag pinili mong i-scan ang QR code ng isang server.",
-    "microphone": "Ginagamit lang ng Leafen ang mikropono kapag hinihiling ito ng screen na ginagamit mo, gaya ng clip o huddle sa messenger, o ng app na nagre-record ng tunog.",
-    "computerCamera": "Ginagamit lang ng Leafen ang camera kapag hinihiling ito ng screen na ginagamit mo, gaya ng video clip o huddle sa messenger, o ng app na gumagamit ng camera."
+    "microphone": "Ginagamit lang ng Leafen ang mikropono kapag hinihiling ito ng screen na ginagamit mo, gaya ng clip o tawag sa messenger, o ng app na nagre-record ng tunog.",
+    "computerCamera": "Ginagamit lang ng Leafen ang camera kapag hinihiling ito ng screen na ginagamit mo, gaya ng video clip o tawag sa messenger, o ng app na gumagamit ng camera."
   },
   "phonePush": {
     "newNotice": "Bagong notification"

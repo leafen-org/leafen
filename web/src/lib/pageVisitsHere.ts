@@ -50,15 +50,15 @@ export function visitsHereNow() {
 }
 
 /**
- * A list of visits the server answered, read from `readAt` on, with the
- * visits made here that it may lack first, newest first: those the server
- * hadn't kept when the read was asked. A visit kept before is the server's
- * to place.
+ * A list of visits the server answered, asked for at `askedAt` — by the
+ * list's own read, or by an earlier one it shared —, with the visits made here
+ * that it may lack first, newest first: those the server hadn't kept when it
+ * was asked. A visit kept before is the server's to place.
  */
-export function withVisitsHere(list: readonly PageVisit[], readAt: number, userId: string, workspaceId: string,
+export function withVisitsHere(list: readonly PageVisit[], askedAt: number, userId: string, workspaceId: string,
   here: readonly VisitHere[] = visitsHere): PageVisit[] {
   const missing = here.filter((visit) => visit.userId === userId && (!visit.workspaceId || visit.workspaceId === workspaceId)
-    && (visit.kept === undefined || visit.kept >= readAt));
+    && (visit.kept === undefined || visit.kept >= askedAt));
   if (missing.length === 0) return list as PageVisit[];
   const first = new Set(missing.map((visit) => visit.pageId));
   return [

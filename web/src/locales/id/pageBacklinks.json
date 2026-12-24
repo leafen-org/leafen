@@ -1,18 +1,18 @@
 {
   "toggle": {
-    "count_other": "{{count}} backlink",
-    "partial_other": "{{count}}+ backlink"
+    "count_other": "{{count}} tautan balik",
+    "partial_other": "{{count}}+ tautan balik"
   },
   "private": "Privat",
   "more": {
-    "loading": "Memuat backlink…"
+    "loading": "Memuat tautan balik…"
   },
   "fallback": {
     "linkedPageBlock": "Blok halaman tertaut",
-    "linkedToPage": "Ditautkan ke halaman ini",
+    "linkedToPage": "Tertaut ke halaman ini",
     "mentioned": "Menyebut halaman ini"
   },
   "popover": {
-    "title": "Ditautkan ke halaman ini"
+    "title": "Tertaut ke halaman ini"
   }
 }

@@ -3,13 +3,16 @@ import { useTranslation } from "react-i18next";
 import { activeOwnDigitsLocale } from "@/lib/i18n";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import type { PageHistoryRowMark } from "@/lib/pageHistoryChanges";
+import type { PageHistoryDatabaseProperty } from "@/pageHistoryWire.generated";
 import sheet from "./database/databaseSheet";
 import { calendarCells, calendarShownMonth, layoutCalendarWeek } from "./database/calendarViewModel";
 import { CardTitleIcon } from "./database/CardTitleIcon";
 import { dateKey, shownDateKey, shownEndDate } from "./database/dateUtils";
 import { dateInShape } from "./database/dateShapes";
 import { firstViewDateSource, viewDateSources } from "./database/viewDateSource";
-import { marked, rowPage, rowTitle, shownProperties, Value, type KindProps } from "./PageHistoryDatabaseKindParts";
+import { ViewPropertyMissing } from "./database/ViewPropertyMissing";
+import { PageHistoryPhoneCalendar } from "./PageHistoryPhoneCalendar";
+import { marked, type PageHistoryPhoneLook, rowPage, rowTitle, shownProperties, Value, type KindProps } from "./PageHistoryDatabaseKindParts";
 import styles from "./PageHistoryDatabaseKinds.module.css";
 
 // A line of cards: a 28px card and the 6px under it, as the live calendar's (CalendarWeek).
@@ -23,22 +26,30 @@ const CARD_LINE = 28, CARD_GAP = 6, META_LINE = 24;
  * (layoutCalendarWeek), one the version added on its author's tint 6px past
  * its sides and 3px over and under it, rounded 4px; one over two weeks
  * both its pieces so, counted once, as its first. A row dated outside these weeks isn't drawn,
- * nor counted among the changes.
+ * nor counted among the changes. One of a database with no date says so
+ * (ViewPropertyMissing). A phone's is the small month its own
+ * calendar is there (PageHistoryPhoneCalendar).
  */
-export function PageHistoryDatabaseCalendar({ database, view, rows, colorOf, workspaceId }: KindProps): ReactNode {
+export function PageHistoryDatabaseCalendar({ phone, ...props }: KindProps & { phone: PageHistoryPhoneLook }): ReactNode {
+  const properties = props.database.properties ?? [];
+  const sources = viewDateSources(properties.map((property, position) => ({ ...property, position })));
+  const date = sources.find((property) => property.id === props.view.display?.calendarBy) ?? firstViewDateSource(sources);
+  if (!date) return <ViewPropertyMissing view="calendarView" />;
+  return phone ? <PageHistoryPhoneCalendar {...props} date={date} still={phone === "page"} /> : <CalendarWeeks {...props} date={date} />;
+}
+
+function CalendarWeeks({ database, view, rows, colorOf, workspaceId, date }: KindProps & { date: PageHistoryDatabaseProperty }) {
   const { t } = useTranslation("common");
   const weekStart = useWeekStartDay();
   const properties = database.properties ?? [];
   const display = view.display ?? {};
-  const sources = viewDateSources(properties.map((property, position) => ({ ...property, position })));
-  const date = sources.find((property) => property.id === display.calendarBy) ?? firstViewDateSource(sources);
   const today = new Date();
   const days = calendarCells(today, "month", weekStart);
   const month = calendarShownMonth(today, weekStart), todayKey = dateKey(today);
   const weekends = display.showWeekends !== false;
   const meta = shownProperties(properties, view).filter((property) => property.type !== "title");
   const pageIcons = display.showPageIcons !== false;
-  const valueOf = (mark: PageHistoryRowMark) => date ? mark.row.values[date.id]?.value : undefined;
+  const valueOf = (mark: PageHistoryRowMark) => mark.row.values[date.id]?.value;
   const adapters = {
     dateKey: (mark: PageHistoryRowMark) => shownDateKey(valueOf(mark)),
     endKey: (mark: PageHistoryRowMark) => { const end = shownEndDate(valueOf(mark)); return end ? dateKey(end.date) : ""; },
@@ -54,7 +65,7 @@ export function PageHistoryDatabaseCalendar({ database, view, rows, colorOf, wor
       <div className={sheet.calendarGrid} data-weekends={weekends ? undefined : "hidden"} role="grid">
         {weeks.map((week) => {
           const shown = weekends ? week : week.filter((day) => day.getDay() !== 0 && day.getDay() !== 6);
-          const cards = date ? layoutCalendarWeek(shown.map(dateKey), rows, adapters) : [];
+          const cards = layoutCalendarWeek(shown.map(dateKey), rows, adapters);
           const lanes = cards.reduce((count, card) => Math.max(count, card.lane + 1), 1);
           return (
             <div key={dateKey(week[0])} className={sheet.calendarGridWeek} role="row">

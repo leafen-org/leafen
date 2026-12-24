@@ -317,7 +317,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 13px;
   font-weight: 600;

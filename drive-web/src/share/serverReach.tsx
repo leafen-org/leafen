@@ -17,6 +17,7 @@ import { Icon } from "../icons";
 import { useDrive } from "../state";
 import { leaveFor } from "../shell/openPlace";
 import { sharingApi } from "./sharingApi";
+import { namesTogether } from "../i18n/joined";
 
 /** What becomes of the mail of an invitation the drive makes to an address (serverFacts inviteMail): null until the server's facts are read. */
 export type InvitationMail = "sent" | "sentWithoutLink" | "notSent";
@@ -33,7 +34,7 @@ export function useInvitationMail(): InvitationMail | null {
 
 /** What the window says once it invited people at addresses whose invitations went by no mail, or by one without its link. */
 export function invitedNotice(names: string[], mail: InvitationMail): string {
-  return `${t("share.invitedNoMail", { name: names.join(", ") })} ${t(mail === "notSent" ? "share.invitedNoMailDetail" : "share.invitedNoLinkDetail")}`;
+  return t(mail === "notSent" ? "share.invitedUnmailed" : "share.invitedUnlinked", { name: namesTogether(names) });
 }
 
 /** The hint under the people being added, by whether an invitation by address would go by mail. */

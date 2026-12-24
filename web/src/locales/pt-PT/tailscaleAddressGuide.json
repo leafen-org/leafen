@@ -6,8 +6,8 @@
       "caption": "O Leafen abre a página de início de sessão do Tailscale no navegador deste computador. Para usar o telemóvel, leia o código QR."
     },
     {
-      "title": "Ler o QR com o telemóvel",
-      "caption": "A câmara do telemóvel lê o código QR; toque na hiperligação login.tailscale.com que aparece."
+      "title": "Ler o código com o telemóvel",
+      "caption": "A câmara do telemóvel lê o código QR; toque no link login.tailscale.com que aparece."
     },
     {
       "title": "Iniciar sessão no Tailscale",
@@ -15,7 +15,7 @@
     },
     {
       "title": "Permitir o endereço público",
-      "caption": "Depois, o Leafen mostra o passo que permite um endereço público; num navegador, prima «Abrir Tailscale» para abrir a respetiva página. Num telemóvel, leia o novo código QR."
+      "caption": "Depois, o Leafen mostra o passo que permite um endereço público; num navegador, clique em «Abrir o Tailscale» para abrir a respetiva página. Num telemóvel, leia o novo código QR."
     },
     {
       "title": "Ativar HTTPS e Funnel",

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"reflect"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -12,15 +13,16 @@ import (
 // properties, a sprint database and its board, a new status's options, the
 // checkbox a to-do moved into a database keeps its check in and the new
 // other side of a relation restored on its own. The server
-// writes these names in the languages it writes its text in, by the one rule
-// its texts follow (server_text_language.go): the chosen language, or for
+// writes these names by the one rule its texts follow
+// (server_text_language.go): the chosen language, or for
 // one following the system or not chosen the language their own request
 // names first, else their last screen's, else the server's, else English —
 // on an agent's path (a key's call, leafen_call's, an MCP tool's) and in work
 // done later on its own too (2026-11-27: an agent's status read "Not
-// started" while its questions to the same person were Korean), Korean where
-// that language is Korean and English otherwise. The web sends a new wiki's
-// names in its own language. The Owner that comes with a Verification property
+// started" while its questions to the same person were Korean). They come in
+// every language Leafen speaks: English and Korean stand here, the others are
+// the web's (generatedNamesElsewhere).
+// The web sends a new wiki's names in its own language. The Owner that comes with a Verification property
 // a database is given is named alike in every language, "Owner" on a
 // Korean screen too, beside the Verification itself, while the sub-item and
 // dependency pairs it makes beside them take the screen's language (a
@@ -99,13 +101,13 @@ var generatedNamesByLanguage = map[string]generatedNames{
 	accountLanguageKo: {
 		Wiki: wikiDatabaseNames{
 			Page: "페이지", Owner: "소유자", Tags: "태그", Verification: "인증",
-			LastEditedTime: "최종 편집 일시", AllPages: "모든 페이지", PagesIOwn: "내가 소유한 페이지",
+			LastEditedTime: "마지막 편집 시간", AllPages: "모든 페이지", PagesIOwn: "내가 소유한 페이지",
 			ParentItem: "상위 항목", SubItems: "하위 항목",
 		},
 		ParentItem: "상위 항목", SubItems: "하위 항목", ParentTask: "상위 작업", SubTasks: "하위 작업",
 		ParentPage: "상위 페이지", SubPages: "하위 페이지",
 		BlockedBy: "선행 작업", Blocking: "후속 작업", Date: "날짜",
-		Checked: "체크 표시됨", VerificationOwner: "Owner",
+		Checked: "체크됨", VerificationOwner: "Owner",
 		Sprints: generatedSprintNames{
 			Page: "스프린트", Board: "스프린트 보드", Name: "스프린트 이름", Status: "스프린트 상태",
 			Dates: "날짜", Tasks: "작업", Sprint: "스프린트", AllSprints: "모든 스프린트", Timeline: "타임라인",
@@ -132,13 +134,32 @@ func generatedNamesIn(language string) generatedNames {
 }
 
 // generatedNamesFor are the names the server gives what it makes for the
-// actor, in generatedNameLanguage.
+// actor, in the language they read Leafen in; a name that language has none
+// for yet is the English one.
 func generatedNamesFor(ctx context.Context, app core.App, actorID string) generatedNames {
-	return generatedNamesIn(generatedNameLanguage(ctx, app, actorID))
+	// dropped read: words' language only; unread, they are in English
+	code, _ := accountLanguageCodeIn(ctx, app, actorID)
+	names, elsewhere := generatedNamesElsewhere[code]
+	if !elsewhere {
+		return generatedNamesIn(textLanguageOfCode(code))
+	}
+	fillGeneratedNames(reflect.ValueOf(&names).Elem(), reflect.ValueOf(generatedNamesIn(accountLanguageEn)))
+	return names
 }
 
-// generatedNameLanguage is the language the server names what it makes for
-// the actor in, as serverTextLanguageIn says: the actor's account language,
+// fillGeneratedNames gives each name left empty the one of others.
+func fillGeneratedNames(names, others reflect.Value) {
+	for index := range names.NumField() {
+		if name := names.Field(index); name.Kind() == reflect.Struct {
+			fillGeneratedNames(name, others.Field(index))
+		} else if name.String() == "" {
+			name.SetString(others.Field(index).String())
+		}
+	}
+}
+
+// generatedNameLanguage is the language, Korean or English, the server writes
+// for the actor in, as serverTextLanguageIn says: the actor's account language,
 // or, for an account that follows the system or hasn't chosen, the language
 // the person's own request carried in ctx prefers, then the rule's later
 // steps (server_text_language.go). A name made after a person — their

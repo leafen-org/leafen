@@ -1,11 +1,11 @@
 {
   "couldntCopyLink": "አገናኙን መቅዳት አልተቻለም",
-  "skipToMain": "ወደ ዋናው ይዘት ይዝለሉ",
-  "navigationComplete": "ወደ {{destination}} ተሸጋግሯል",
+  "skipToMain": "ወደ ዋናው ይዘት ዝለል",
+  "navigationComplete": "ወደ {{destination}} ሄደዋል",
   "route": {
     "trash": "መጣያ",
     "settings": "ቅንብሮች",
-    "apps": "የገጽ ፕለጊኖች",
+    "apps": "የገጽ ፕላጊኖች",
     "people": "ሰዎች",
     "noAccess": "መዳረሻ የሌለዎት ገጽ",
     "notFound": "ያልተገኘ ገጽ"
@@ -15,8 +15,8 @@
     "user": "ተጠቃሚ",
     "workspace": "የስራ ቦታ",
     "page": "ገጽ",
-    "copy": "ID ይቅዱ ({{id}})",
-    "hide": "የገንቢውን አሞሌ ይደብቁ"
+    "copy": "መታወቂያ ቅዳ ({{id}})",
+    "hide": "የገንቢ አሞሌን ደብቅ"
   },
   "closeSidebar": "የጎን አሞሌን ዝጋ"
 }

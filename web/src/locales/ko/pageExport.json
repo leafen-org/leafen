@@ -4,26 +4,27 @@
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
-    "markdown_csv": "Markdown & CSV",
+    "markdown_csv": "Markdown과 CSV",
     "leafen_archive": "리펜 아카이브"
   },
-  "includeContent": "페이지 콘텐츠",
+  "includeContent": "페이지 내용",
   "content": {
-    "everything": "모든 콘텐츠",
-    "noFiles": "파일 및 이미지 제외"
+    "everything": "전체",
+    "noFiles": "파일과 이미지 제외"
   },
   "includeSubpages": "하위 페이지 포함",
   "includePrivatePages": "개인 페이지 포함",
-  "createFolders": "하위 페이지용 폴더 생성",
+  "createFolders": "하위 페이지마다 폴더 만들기",
   "includeComments": "댓글 내보내기",
   "pageFormat": "페이지 형식",
-  "scale": "크기 비율",
+  "scale": "배율(%)",
   "pdfNote": "인쇄 창이 열립니다. PDF로 저장을 선택하면 파일로 저장할 수 있습니다.",
-  "archiveNote": "이 페이지와 하위 페이지를 파일과 함께 손실 없이 담아 리펜으로 다시 가져올 수 있습니다.",
+  "archiveNote": "리펜으로 다시 가져올 수 있는 사본입니다. 이 페이지와 하위 페이지, 그 안의 데이터베이스와 댓글, 파일이 들어갑니다.",
   "cancel": "취소",
   "export": "내보내기",
-  "exporting": "내보내기 진행 중…",
-  "toldWhenEnded": "다운로드 링크는 수신함으로도 보내 드립니다.",
+  "exportTogether": "함께 내보내기",
+  "exporting": "내보내는 중…",
+  "toldWhenEnded": "다운로드 링크는 받은편지함으로도 보내 드립니다.",
   "exported": "내보내기를 다운로드했습니다",
   "printing": "인쇄 창을 열었습니다",
   "failed": "이 페이지를 내보내지 못했습니다. 다시 시도해 주세요.",
@@ -31,12 +32,15 @@
     "changed": "내보내는 동안 이 페이지나 그 안의 파일이 바뀌어 내보내지 못했습니다. 다시 시도해 주세요.",
     "storage": "서버가 이 페이지의 파일을 읽지 못해 내보내지 못했습니다. 서버 관리자에게 알려 주세요.",
     "busy": "서버가 다른 작업으로 바빠 내보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+    "tooLarge": "이 페이지나 그 안의 페이지에 이 서버가 한 번에 다루는 양보다 긴 글이 있어 내보내지 못했습니다. 서버 메모리를 늘리거나 페이지를 나눈 뒤 다시 시도해 주세요.",
     "permission": "이 페이지나 그 안의 페이지를 내보낼 권한이 없습니다.",
     "save": "파일은 만들었지만 이 브라우저에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.",
     "saveApp": "파일은 만들었지만 이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.",
     "reference": "오류 참조: {{reference}}"
   },
-  "linkOutside": "이 페이지의 링크된 데이터베이스나 관계형 속성이 페이지 밖의 데이터베이스를 가리켜 이 페이지만 리펜 아카이브로 내보낼 수 없습니다. 워크스페이스 아카이브 내보내기로 원본과 함께 내보내세요.",
+  "linkOutside": "이 페이지의 링크된 데이터베이스나 관계형 속성이 페이지 밖의 데이터베이스를 가리켜 이 페이지만 리펜 아카이브로 내보낼 수 없습니다. 워크스페이스 소유자가 설정 → 일반 → 내보내기에서 워크스페이스를 통째로 내보내면 원본까지 함께 나옵니다.",
+  "outside_other": "이 페이지가 쓰는 데이터베이스 중 페이지 밖에 있는 것이 있습니다: {{names}}. 리펜 아카이브에는 함께 있어야 하므로, 그 데이터베이스가 있는 페이지도 내용까지 모두 들어갑니다.",
+  "outsideMore_other": "그 밖에 {{count}}개",
   "turnedOff": "조직이나 이 페이지의 팀스페이스에서 내보내기를 껐습니다. 필요하면 워크스페이스 관리자에게 요청하세요.",
   "includeDatabases": "데이터베이스 보기",
   "databaseView": {
@@ -46,9 +50,9 @@
   "paper": {
     "A4": "A4",
     "A3": "A3",
-    "Letter": "Letter 용지",
-    "Legal": "Legal 용지",
-    "Tabloid": "Tabloid 용지"
+    "Letter": "Letter",
+    "Legal": "Legal",
+    "Tabloid": "Tabloid"
   },
   "offline": "서버에 다시 연결되면 내보낼 수 있습니다."
 }

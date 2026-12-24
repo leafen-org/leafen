@@ -98,6 +98,7 @@ func (broker *CredentialBroker) ListAccounts() (AccountList, error) {
 			list.Entries[origin] = entry
 		}
 	}
+	noticeServersReached(list.Entries, true)
 	return list, nil
 }
 
@@ -115,7 +116,12 @@ func (broker *CredentialBroker) KeepAccount(profile, entry string) error {
 	}
 	broker.mu.Lock()
 	defer broker.mu.Unlock()
-	return broker.accounts.save(account, entry)
+	if err := broker.accounts.save(account, entry); err != nil {
+		return err
+	}
+	origin, _ := profileOrigin(profile)
+	noticeServersReached(map[string]string{origin: entry}, false)
+	return nil
 }
 
 // DropAccount takes a server out of the list; one never kept is already out.

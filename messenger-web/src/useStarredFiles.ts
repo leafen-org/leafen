@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./api";
+import type { FileObject } from "./filesWire.generated";
 import { useLive } from "./liveBus";
 import { filesOf, type ShownFile } from "./MessageFiles";
 import { useMyPref } from "./myPrefs";
@@ -20,9 +21,7 @@ export type NamedFiles = { files: StarredFile[]; failed?: { why: string; again: 
 // How many files one call asks about: the server's most.
 const MOST = 100;
 
-type RawFile = { id?: string; title?: string; name?: string; filetype?: string };
-
-const named = (file: RawFile): StarredFile => {
+const named = (file: FileObject): StarredFile => {
   const kind = file.filetype === "list" ? "list" : file.filetype === "quip" || file.filetype === "canvas" ? "canvas" : "file";
   return { id: String(file.id), kind, title: file.title || file.name || "", file: filesOf([file])?.[0] };
 };
@@ -39,8 +38,8 @@ export function useNamedFiles(on: boolean, ids: string[]): NamedFiles {
     for (let from = 0; from < wanted.length; from += MOST) {
       const answer = await callMethod("files.infos", { files: wanted.slice(from, from + MOST).join(",") });
       if (!answer.ok) return setWhy(answer.error);
-      const files = (answer.files as RawFile[]).map(named);
-      const gone = (answer.gone as string[]).map((id) => [id, null] as const);
+      const files = answer.files.map(named);
+      const gone = answer.gone.map((id) => [id, null] as const);
       setRead((now) => ({ ...now, ...Object.fromEntries([...files.map((file) => [file.id, file] as const), ...gone]) }));
     }
   };

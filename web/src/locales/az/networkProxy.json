@@ -1,7 +1,7 @@
 {
   "title": "Şəbəkə proksisi",
-  "serverMeta": "Bu serverin xaricə göndərilən sorğular üçün istifadə etdiyi proksi: keçid önizləmələri, webhook-lar, idxallar və qoşulmuş xidmətlər.",
-  "computerMeta": "Bu kompüterdəki Leafenin xarici bağlantılar üçün istifadə etdiyi proksi: tətbiq və öz serveri.",
+  "serverMeta": "Bu serverin xaricə göndərilən sorğular üçün istifadə etdiyi proksi: link önizləmələri, webhook-lar, idxallar və qoşulmuş xidmətlər.",
+  "computerMeta": "Bu kompüterdəki Leafen-in xarici bağlantılar üçün istifadə etdiyi proksi: tətbiq və öz serveri.",
   "inForce": {
     "system": "Sistem proksisindən istifadə olunur, {{address}}.",
     "environment": "Mühit proksisindən (HTTPS_PROXY) istifadə olunur, {{address}}.",
@@ -15,20 +15,20 @@
     "socks": "Sistem SOCKS proksisi təyin edib, lakin Leafen ondan istifadə etmir. Xarici sorğular uğursuz olarsa, burada HTTP proksisinin ünvanını təyin edin."
   },
   "mode": "Proksi",
-  "system": "Sistem ayarlarına uyğun",
+  "system": "Sistem parametrlərinə uyğun",
   "manual": "Burada təyin et",
   "address": "Ünvan",
-  "noProxy": "Birbaşa çatılan",
+  "noProxy": "Proksisiz ünvanlar",
   "username": "İstifadəçi adı (istəyə bağlı)",
   "password": "Parol",
   "unchanged": "Dəyişməz",
   "clearPassword": "Parolu sil",
-  "help": "Birbaşa çatılan hostlar vergüllə ayrılır: adlar (alt domenləri üçün .corp.example), ünvanlar və 10.0.0.0/8 kimi aralıqlar. Bu kompüterin öz ünvanları həmişə birbaşa çatılır. Parol şifrələnmiş şəkildə saxlanılır və bir daha göstərilmir.",
+  "help": "Proksisiz qoşulan hostlar vergüllə ayrılır: adlar (alt domenləri üçün .corp.example), ünvanlar və 10.0.0.0/8 kimi aralıqlar. Bu kompüterin öz ünvanları üçün proksidən heç vaxt istifadə olunmur. Parol şifrələnmiş şəkildə saxlanılır və bir daha göstərilmir.",
   "invalid": "Portu ilə birlikdə http:// və ya https:// ünvanı daxil edin.",
-  "save": "Proksini saxla",
+  "save": "Proksini yadda saxla",
   "saved": "Proksi yadda saxlanıldı və istifadə olunur",
   "loading": "Şəbəkə proksisi yüklənir…",
-  "managedByApp": "Bu server masaüstü tətbiqin öz serveridir: onun proksisi tətbiq ayarlarında «Bu cihaz → Şəbəkə proksisi» bölməsində təyin olunur.",
+  "managedByApp": "Bu server masaüstü tətbiqin öz serveridir: onun proksisi tətbiqin parametrlərində, Bu cihaz → Şəbəkə proksisi bölməsində təyin olunur.",
   "readFailed": "Şəbəkə proksisini oxumaq mümkün olmadı",
   "saveFailed": "Şəbəkə proksisini yadda saxlamaq mümkün olmadı"
 }

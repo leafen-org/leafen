@@ -1,0 +1,12 @@
+{
+  "title": "Fiók csatlakoztatása",
+  "body": "A(z) {service} fiókod csatlakoztatása {name} Leafenjéhez",
+  "app": "Ezt a fiókot a(z) {app} alkalmazás fogja használni.",
+  "help": "Csak akkor válaszd a „Csatlakoztatás” gombot, ha ezt te magad indítottad. Ha a név nem a tiéd, válaszd a „Mégse” gombot.",
+  "connect": "Csatlakoztatás",
+  "cancel": "Mégse",
+  "trialTitle": "Bejelentkezés tesztelése",
+  "trialBody": "Mutasd meg {name} számára, mit közöl rólad a(z) {service}",
+  "trialHelp": "Csak akkor válaszd a „Megjelenítés” gombot, ha ezt a bejelentkezést te magad teszteled. Ha a név nem a tiéd, válaszd a „Mégse” gombot.",
+  "trialConnect": "Megjelenítés"
+}

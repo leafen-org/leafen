@@ -1,0 +1,34 @@
+/* A private channel's lock before its name (channelMark.tsx): as big as the words, 2px from the
+   name, on the words' middle. */
+.m-channel-named > svg {
+  margin-inline-end: 2px;
+  vertical-align: middle;
+  position: relative;
+  inset-block-start: -1px;
+}
+/* A private channel's box words, drawn over the empty box after them where
+   its own words would be — its first line, inside its padding (message.css)
+   — and gone with its first letter, as those are. */
+.m-box-words {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  inset-block-start: calc(-1 * max(1lh, 22.5px) - 8px);
+  padding-inline: 12px;
+  color: var(--m-text-dim);
+  white-space: nowrap;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+/* Any box's own words keep to one line too, however long its channel's name. */
+.m-editor:empty::before,
+.m-editor.m-blank:has(> div:only-child > br:only-child)::before {
+  inset-inline: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-editor:not(:empty):not(.m-blank:has(> div:only-child > br:only-child)) + .m-box-words {
+  display: none;
+}

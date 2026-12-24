@@ -300,7 +300,7 @@ export function WorkspaceConnectionsSection({
                   <Fragment key={connection.id}>
                     <tr data-workspace-connection={connection.id}>
                       <td className={table.name} {...ownWords()}>{connection.name}</td>
-                      <td>{connection.installedBy.name || t("connectionUnknownPerson")}</td>
+                      <td {...ownWords()}>{connection.installedBy.name || t("connectionUnknownPerson")}</td>
                       <td>{reach(connection)}</td>
                       <td>{date(connection.createdAt)}</td>
                       <td className={table.actions}>
@@ -337,7 +337,7 @@ export function WorkspaceConnectionsSection({
                   <Fragment key={token.id}>
                     <tr data-personal-access-token={token.id} data-status={token.status}>
                       <td className={table.name} {...ownWords()}>{token.name}</td>
-                      <td>{token.creator?.name || t("connectionUnknownPerson")}</td>
+                      <td {...ownWords()}>{token.creator?.name || t("connectionUnknownPerson")}</td>
                       <td>{t(TOKEN_STATUS_KEYS[token.status])}</td>
                       <td>{date(token.createdAt)}</td>
                       <td>{token.lastUsedAt ? date(token.lastUsedAt) : t("personalAccessTokenNeverUsed")}</td>

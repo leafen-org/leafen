@@ -1,9 +1,10 @@
-// Data loss prevention, as Slack's: what the rules found, looked over, and
-// the rules themselves.
+// Data loss prevention: what the rules found, looked over, and the rules
+// themselves.
 import { useState } from "react";
 
 import { sayCant, sayWhy } from "./adminCalls";
 import { callMethod, list } from "./adminCalls";
+import { AT, ChannelWordsOf } from "../channelMark";
 import { Confirm, Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
@@ -15,7 +16,7 @@ import { AdminHead, type AdminShared } from "./AdminPage";
 
 type Conditions = { kinds?: string[]; words?: string[]; patterns?: string[]; direct?: boolean };
 type Rule = { id: string; name: string; conditions: Conditions; action: "alert" | "warn" | "tombstone"; notice?: string; is_enabled: boolean; alerts: number };
-// What each action is called, as Slack's.
+// What each action is called.
 const ACTIONS: Record<Rule["action"], Word> = { alert: "dlpAlertOnly", warn: "dlpWarn", tombstone: "dlpHide" };
 type Alert = {
   id: string; rule: string; user?: string; found: string; text?: string; action: string;
@@ -71,7 +72,8 @@ export default function Dlp(props: AdminShared) {
                   <td>{day(one.date_created)}</td>
                   <td>{one.rule}</td>
                   <td>{one.user ? (names[one.user] ?? one.user) : ""}</td>
-                  <td>{one.channel_kind === "im" || one.channel_kind === "mpim" ? t("directMessages") : one.channel_name ? `#${one.channel_name}` : ""}</td>
+                  <td>{one.channel_kind === "im" || one.channel_kind === "mpim" ? t("directMessages") : one.channel_name
+                    ? <ChannelWordsOf id={one.channel ?? ""} said={`#${AT}`} name={one.channel_name} known={one.channel_kind === "private"} /> : ""}</td>
                   <td>
                     {one.found}
                     {one.file && <div className="m-dim">{one.file.title || one.file.name}</div>}

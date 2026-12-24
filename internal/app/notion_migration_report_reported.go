@@ -3,6 +3,8 @@ package app
 import (
 	"fmt"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // What the report says of a computed property it reported: its values are
@@ -41,7 +43,7 @@ func renderNotionMigrationReportReported(
 			if value.RowID == "" && strings.Trim(strings.TrimSpace(value.Value), `"`) == "" {
 				lines[index] = append(lines[index], "- "+text["computedEmpty"])
 			} else if value.RowID == "" {
-				lines[index] = append(lines[index], "- "+fmt.Sprintf(text["computed"], notionMigrationReportWords(value.Value)))
+				lines[index] = append(lines[index], "- "+countwords.Sprintf(text["computed"], notionMigrationReportWords(value.Value)))
 			} else {
 				row := text["untitledPage"]
 				if title := strings.TrimSpace(value.RowTitle); title != "" {
@@ -68,13 +70,13 @@ func renderNotionMigrationReportReported(
 		case reported.Kept == "property" && computed:
 			line("%s", computedText["keptProperty"])
 		case reported.Kept == "property":
-			line("%s", fmt.Sprintf(text["keptProperty"], total))
+			line("%s", countwords.Sprintf(text["keptProperty"], total))
 		case reported.Kept == "formula":
 			line("%s", text["keptFormula"])
 		case computed:
 			line("%s", computedText["keptDeleted"])
 		default:
-			line("%s", fmt.Sprintf(text["keptDeleted"], total))
+			line("%s", countwords.Sprintf(text["keptDeleted"], total))
 		}
 		for _, value := range lines[index][:shown[index]] {
 			line("%s", value)

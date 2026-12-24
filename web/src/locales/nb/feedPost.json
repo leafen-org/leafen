@@ -1,8 +1,8 @@
 {
   "react": "Reaksjoner",
-  "loading": "Laster inn …",
+  "loading": "Laster inn …",
   "bodyFailed": "Kunne ikke laste inn dette innlegget",
-  "readMore": "Åpne og les mer",
+  "readMore": "Åpne for å lese mer",
   "showMore": "Vis mer",
   "commentsFor": "Kommentarer til {{title}}",
   "unknownAuthor": "Noen",

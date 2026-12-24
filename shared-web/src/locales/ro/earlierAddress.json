@@ -1,0 +1,13 @@
+{
+  "stays": "Adresa Leafen s-a schimbat. Acest browser are încă aici modificări care nu au fost trimise, așa că rămâne la adresa veche până când sunt trimise.",
+  "opens": "Deschide {{part}}",
+  "pages": "Pagini",
+  "messenger": "Mesagerie",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Continuă fără ele",
+  "left": "Acest browser are încă modificări netrimise la adresa veche a Leafen, {{address}}. Deschide Leafen acolo ca să le trimiți.",
+  "openEarlier": "Deschide adresa veche",
+  "leftInApp": "O parte din ce ai scris la adresa veche a Leafen, {{address}}, nu a putut fi mutată încă aici. Aplicația încearcă din nou la următoarea pornire.",
+  "dismiss": "Închide"
+}

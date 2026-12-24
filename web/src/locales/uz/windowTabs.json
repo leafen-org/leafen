@@ -6,18 +6,18 @@
   "find": "Varaqni topish",
   "noneFound": "Mos varaq yo‘q",
   "pin": "Qadash",
-  "unpin": "Qadashni yechish",
-  "duplicate": "Nusxalash",
+  "unpin": "Qadashni bekor qilish",
+  "duplicate": "Nusxa yaratish",
   "openOnWeb": "Vebda ochish",
   "close": "Yopish",
   "closeOthers": "Boshqa barcha varaqlarni yopish",
   "reopen": "Yopilgan varaqni qayta ochish",
   "closeName": "{{name}}ni yopish",
-  "menuOf": "{{name}} varaqining menyusi",
+  "menuOf": "{{name}} varag‘ining menyusi",
   "pinnedName": "{{name}}, qadalgan",
   "saving": "Saqlanmoqda",
-  "unread_one": "{{count}} o‘qilmagan",
-  "unread_other": "{{count}} o‘qilmagan",
+  "unread_one": "{{count}} ta o‘qilmagan",
+  "unread_other": "{{count}} ta o‘qilmagan",
   "offline": "Oflayn · Yozganlaringiz shu kompyuterda",
   "failed": "Serverga ulanib bo‘lmadi",
   "again": "Qayta urinish",
@@ -25,7 +25,7 @@
     "keep": "Ochiq qoldirish",
     "call": {
       "title": "Siz qo‘ng‘iroqdasiz",
-      "detail": "Tabni yopsangiz, qo‘ng‘iroq tugaydi.",
+      "detail": "Varaqni yopsangiz, qo‘ng‘iroq tugaydi.",
       "close": "Tugatib yopish"
     },
     "upload": {
@@ -35,7 +35,7 @@
     },
     "unsaved": {
       "title": "Bu yerda saqlanmagan narsa bor",
-      "detail": "Tabni yopsangiz, yo‘qoladi.",
+      "detail": "Varaqni yopsangiz, yo‘qoladi.",
       "close": "Saqlamasdan yopish"
     },
     "ending": {

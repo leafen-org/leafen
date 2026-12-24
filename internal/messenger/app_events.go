@@ -18,7 +18,7 @@ import (
 
 // What apps are told of, as Slack's Events API tells them: the events their
 // manifests name, of what their bot — or a person they act for — may see,
-// at their own address, signed and tried again as Slack does, or over the
+// at their own address, signed and tried again as that API does, or over the
 // connection they open (Socket Mode).
 
 // apps knows the apps installed and tells them things.
@@ -31,8 +31,13 @@ type apps struct {
 	loaded *store.Store
 	// changes count what was forgotten, so a list read before it isn't kept.
 	changes int
-	// wake says deliveries wait.
-	wake chan struct{}
+	// wake says deliveries wait; the rest is how they are told (app_deliver.go):
+	// the installations being told theirs, each with the signal that more came,
+	// the places for requests to their addresses, and who left the last unanswered.
+	wake              chan struct{}
+	telling           map[string]chan struct{}
+	places, fewPlaces chan struct{}
+	unanswered        map[string]bool
 	// sockets are the connections apps opened, by app.
 	sockets map[string][]*appSocket
 	tickets map[string]socketTicket
@@ -59,7 +64,8 @@ type heardBy struct {
 }
 
 func newApps(w *web) *apps {
-	return &apps{web: w, wake: make(chan struct{}, 1), sockets: map[string][]*appSocket{}, tickets: map[string]socketTicket{},
+	return &apps{web: w, wake: make(chan struct{}, 1), telling: map[string]chan struct{}{}, unanswered: map[string]bool{},
+		places: make(chan struct{}, mostRequests), fewPlaces: make(chan struct{}, mostUnanswered), sockets: map[string][]*appSocket{}, tickets: map[string]socketTicket{},
 		triggers: map[string]trigger{}, responses: map[string]*responding{}, alone: map[string]shownAlone{},
 		streams: map[string]*streamed{}, statuses: map[string]assistStatus{}}
 }
@@ -238,9 +244,9 @@ func (apps *apps) spread(ctx context.Context, event realtime.Event) []store.Deli
 		return nil
 	}
 	deliveries := []store.Delivery{}
-	// An app is told an event once, however many of its installations see
-	// it, as Slack's: by the first that does (apps.event.authorizations.list
-	// names the rest). A message is told once under one of its names.
+	// An app is told an event once, however many of its installations see it:
+	// by the first that does (apps.event.authorizations.list names the rest). A
+	// message is told once under one of its names.
 	told := map[string]bool{}
 	heardAs := func(one heardBy, name string) string {
 		if strings.HasPrefix(name, "message.") {
@@ -248,8 +254,16 @@ func (apps *apps) spread(ctx context.Context, event realtime.Event) []store.Deli
 		}
 		return one.app.ID + " " + name
 	}
-	put := func(one heardBy, event realtime.Event, name, whose string, bot bool) {
-		if delivery, ok := apps.delivery(ctx, one, event, whose, bot); ok {
+	put := func(one heardBy, event realtime.Event, name string, whose store.User, bot bool) {
+		data := apps.web.service.Data()
+		if data == nil {
+			return
+		}
+		event, err := namedTo(ctx, data.Within(one.installation.Workspace), whose.PK, event)
+		if err != nil {
+			return
+		}
+		if delivery, ok := apps.delivery(ctx, one, event, whose.ID, bot); ok {
 			deliveries = append(deliveries, delivery)
 			told[heardAs(one, name)] = true
 		}
@@ -294,7 +308,7 @@ func (apps *apps) spread(ctx context.Context, event realtime.Event) []store.Deli
 			botUser := store.User{PK: one.installation.BotUser, ID: one.bot.ID}
 			if asBot && botUser.PK != 0 && (scope == "" || slices.Contains(one.installation.BotScopes, scope)) && apps.sees(ctx, one, botUser, channel, event) {
 				if said := worded(name, event, one.bot.ID); said != nil {
-					put(one, said, name, one.bot.ID, true)
+					put(one, addressesTold(said, one.installation.BotScopes), name, botUser, true)
 				}
 				continue
 			}
@@ -313,7 +327,7 @@ func (apps *apps) spread(ctx context.Context, event realtime.Event) []store.Deli
 				}
 				if apps.sees(ctx, one, person, channel, event) {
 					if said := worded(name, event, person.ID); said != nil {
-						put(one, said, name, person.ID, false)
+						put(one, addressesTold(said, one.installation.UserScopes), name, person, false)
 					}
 					break
 				}
@@ -327,9 +341,9 @@ func (apps *apps) spread(ctx context.Context, event realtime.Event) []store.Deli
 // conversation: one they are in — a channel made or changed is seen by
 // whoever reads it, what is their own (selfKey) by them wherever it was, and
 // a conversation deleted by whoever was in it (membersKey), or by everyone
-// where a public channel was; a file changed or made public by whoever may
-// read it, as Slack's. It is asked only where the app is installed in the
-// workspace the event is of (placeOf).
+// where a public channel was; a file changed or made public by whoever may read
+// it. It is asked only where the app is installed in the workspace the event is
+// of (placeOf).
 func (apps *apps) sees(ctx context.Context, one heardBy, user store.User, channel string, event realtime.Event) bool {
 	if event[selfKey] == user.ID {
 		return true
@@ -426,8 +440,8 @@ func (apps *apps) delivery(ctx context.Context, one heardBy, event realtime.Even
 func (one heardBy) payload(event realtime.Event, id, whose string, bot bool, now time.Time, origin string) ([]byte, error) {
 	event = eventOut(event)
 	// An organization's installation is authorized for it, not one of its
-	// workspaces (team_id null), as Slack's; and of a channel made, it is
-	// told the channel's own workspace alone (event.channel.context_team_id).
+	// workspaces (team_id null); and of a channel made, it is told the
+	// channel's own workspace alone (event.channel.context_team_id).
 	org := one.installation.Workspace == ""
 	var authorizedTeam any = one.workspace.ID
 	if org {
@@ -454,24 +468,30 @@ func (one heardBy) payload(event realtime.Event, id, whose string, bot bool, now
 // once, beside what is going on: nothing of it waits in the file, which the
 // app may leave at once.
 func (w *web) tellApp(ctx context.Context, installation store.Installation, event realtime.Event) {
+	w.appTeller(ctx, installation)(event)
+}
+
+// appTeller tells an app so later, by what it is now: it may be out by then.
+func (w *web) appTeller(ctx context.Context, installation store.Installation) func(realtime.Event) {
 	installed, err := w.apps.installed(ctx)
-	if err != nil {
-		return
+	at := slices.IndexFunc(installed, func(one heardBy) bool { return one.installation.ID == installation.ID })
+	if err != nil || at < 0 {
+		return func(realtime.Event) {}
 	}
-	kind, _ := event["type"].(string)
-	for _, one := range installed {
-		if one.installation.ID == installation.ID {
-			if asBot, _ := one.manifest.Hears(kind); asBot {
-				event["event_ts"] = store.TS(w.now().UnixMicro())
-				payload, err := one.payload(event, newSecret("Ev", 6), one.bot.ID, true, w.now(), w.origin())
-				if err == nil {
-					guard.Go("app event pushed", func() { w.apps.push(context.WithoutCancel(ctx), one, store.Delivery{Payload: payload}) })
-				}
-			}
+	one := installed[at]
+	return func(event realtime.Event) {
+		kind, _ := event["type"].(string)
+		if asBot, _ := one.manifest.Hears(kind); !asBot {
+			return
+		}
+		event["event_ts"] = store.TS(w.now().UnixMicro())
+		payload, err := one.payload(event, newSecret("Ev", 6), one.bot.ID, true, w.now(), w.origin())
+		if err == nil {
+			guard.Go("app event pushed", func() { w.apps.push(context.WithoutCancel(ctx), one, store.Delivery{Payload: payload}) })
 		}
 	}
 }
 
-// retries are how long after each try that failed an app is told again, as
-// Slack waits: almost at once, a minute, five.
+// retries are how long after each try that failed an app is told again, as the
+// Events API waits: almost at once, a minute, five.
 var retries = []time.Duration{10 * time.Second, time.Minute, 5 * time.Minute}

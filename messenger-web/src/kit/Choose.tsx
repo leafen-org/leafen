@@ -10,6 +10,7 @@ import { useKit } from "./context";
 import { holds, type Element, type Group, type Option } from "./model";
 import { plain } from "./Words";
 import { calledBy } from "../peopleNames";
+import { labelled, listed } from "../namesSaid";
 
 type Item = { id: string; name: string; note?: string; icon?: ReactNode; option?: Option };
 type Part = { label?: string; items: Item[] };
@@ -46,7 +47,7 @@ export function Choose({ block, element }: { block: string; element: Element }) 
   const words = plain(element.placeholder) || t(own ? "kitChoose" : kind === "users_select" ? "kitChoosePerson" : "kitChooseChannel");
   return (
     <span className="m-kit-choose">
-      <button type="button" className="m-kit-select" aria-haspopup="listbox" aria-expanded={open} aria-label={chosen.length ? `${words}: ${chosen.map((one) => one.name).join(", ")}` : words} onClick={() => setOpen(!open)}>
+      <button type="button" className="m-kit-select" aria-haspopup="listbox" aria-expanded={open} aria-label={chosen.length ? labelled(words, listed(chosen.map((one) => one.name))) : words} onClick={() => setOpen(!open)}>
         {multi && chosen.length > 0 ? (
           <span className="m-kit-chips">{chosen.map((one) => <span key={one.id} className="m-chip">{one.icon}{one.name}</span>)}</span>
         ) : (
@@ -55,7 +56,7 @@ export function Choose({ block, element }: { block: string; element: Element }) 
         <I.Caret size={14} />
       </button>
       {open && (
-        <Under label={words} onClose={() => setOpen(false)}>
+        <Under label={words} onClose={() => setOpen(false)} over={Boolean(kit.channel)}>
           <Offers block={block} element={element} kind={kind} all={all} chosen={new Set(chosen.map((one) => one.id))} multi={multi} onTake={take} onClose={() => setOpen(false)} />
           {full && <p className="m-start-error" role="status">{t("kitTooManyChosen", { count: element.max_selected_items ?? 0 })}</p>}
         </Under>

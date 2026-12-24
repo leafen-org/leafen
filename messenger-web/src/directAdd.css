@@ -1,0 +1,125 @@
+/* Adding people to a direct message (DirectAddPeople.tsx): the limit under its field; then its
+   history's window (DirectHistory.tsx) — its words under the title over a line, its choices, the
+   day picked under them, what moves shown in a box, and that it can't be undone beside its
+   buttons. */
+/* The window here is 520 wide, its field rounder and its words larger than a channel's adding
+   window. */
+.m-direct-add .m-chip-field {
+  border-radius: 12px;
+}
+.m-direct-add .m-chip-field > input {
+  font-size: 18px;
+}
+.m-direct-limit {
+  margin: 8px 0 0;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-modal.m-direct-history {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100% - 40px));
+  max-height: calc(100vh - 56px);
+  padding-inline: 0;
+  padding-bottom: 0;
+  box-sizing: border-box;
+}
+.m-direct-history > .m-dialog-head,
+.m-direct-history > .m-direct-help {
+  padding-inline: 24px;
+}
+.m-direct-history > .m-dialog-head {
+  padding-bottom: 6px;
+}
+.m-direct-help {
+  margin: 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-direct-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 24px 16px;
+}
+.m-direct-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 26px;
+  font-size: 15px;
+}
+.m-direct-choice > input {
+  margin: 0;
+}
+.m-direct-day {
+  margin-block-start: 4px;
+  margin-inline-start: 25px;
+}
+.m-direct-day .m-pick-field {
+  inline-size: 239px;
+  block-size: 36px;
+  font-size: 15px;
+}
+/* Its month opens under the day, over what is below. */
+.m-direct-body:has(.m-month) {
+  overflow: visible;
+}
+.m-direct-day .m-menu.m-month {
+  inset-block-start: calc(100% + 4px);
+  inset-block-end: auto;
+}
+.m-direct-preview-head {
+  margin: 12px 0 8px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  font-weight: 700;
+}
+.m-direct-preview {
+  height: 300px;
+  overflow-y: auto;
+  padding: 8px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.m-direct-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-direct-day-pill {
+  position: relative;
+  padding: 0 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 24px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 700 13px/27px var(--m-font);
+}
+.m-direct-row {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 8px;
+  padding: 8px 20px;
+}
+.m-direct-row strong {
+  font-weight: 900;
+}
+.m-modal-buttons.m-direct-foot {
+  align-items: center;
+  margin-top: 0;
+  padding: 16px 24px 24px;
+}
+.m-direct-foot > p {
+  flex: 1;
+  margin: 0;
+  color: var(--m-text-dim);
+  font-size: 15px;
+}

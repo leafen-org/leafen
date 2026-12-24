@@ -2,8 +2,8 @@
   "region": "Guide du jeton Notion",
   "steps": [
     {
-      "title": "Ouvrir la page du jeton depuis Leafen",
-      "caption": "Dans Leafen, « Ouvrir la page du jeton Notion » ouvre les outils de développement de Notion dans un nouvel onglet."
+      "title": "Ouvrir la page des jetons depuis Leafen",
+      "caption": "Dans Leafen, « Ouvrir la page des jetons Notion » ouvre les outils de développement de Notion dans un nouvel onglet."
     },
     {
       "title": "Créer une connexion",
@@ -11,15 +11,19 @@
     },
     {
       "title": "La nommer et la créer",
-      "caption": "Donnez-lui un nom dans « Nom de la connexion », par exemple Leafen, laissez « Jeton d’API » sélectionné et cliquez sur « Créer la connexion »."
+      "caption": "Donnez-lui un nom dans « Nom de la connexion », par exemple Leafen, conservez « Jeton d’API », laissez « Expiration du jeton » sur « Sans expiration » et cliquez sur « Créer une connexion »."
     },
     {
       "title": "Choisir les pages à déplacer",
-      "caption": "Dans « Accès au contenu » de la connexion, cliquez sur « Modifier l’accès », choisissez les pages principales à déplacer et cliquez sur « Enregistrer »."
+      "caption": "Dans « Accès au contenu » de la connexion, cliquez sur « Modifier l’accès », ouvrez les groupes (vos espaces d’équipe, vos pages privées, etc.), cochez les pages principales à déplacer et cliquez sur « Enregistrer »."
+    },
+    {
+      "title": "Choisir ce qu’elle peut lire",
+      "caption": "Plus bas dans « Configuration », sous « Capacités », « Lire le contenu » et « Lire les commentaires » sont cochés et « Lire les informations utilisateur, y compris les adresses e-mail » est sélectionné."
     },
     {
       "title": "Copier le jeton d’API",
-      "caption": "Dans « Configuration », vérifiez que « Lire le contenu » est coché et copiez le jeton (ntn_…) à côté de « Jeton d’API »."
+      "caption": "En haut de « Configuration », copiez le jeton (ntn_…) avec le bouton de copie à côté de « Jeton d’API »."
     },
     {
       "title": "Mettre le jeton dans Leafen",
@@ -35,8 +39,8 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Outils pour les développeur·euses",
-    "devConnections": "Connexions développeur·euse",
+    "devTools": "Outils de développement",
+    "devConnections": "Connexions pour développement",
     "topTabs": [
       "Commencer",
       "Workers",
@@ -44,43 +48,54 @@
       "Jetons d’accès personnels",
       "Jetons MCP"
     ],
-    "navNew": "Nouveau",
+    "workersBadge": "Bêta",
     "newConnection": "Nouvelle connexion",
-    "columns": [
+    "oauthNote": "Les connexions OAuth n’apparaissent que dans l’espace de travail où elles ont été créées",
+    "oauthNoteMore": "Il en manque une ? Passez à son espace de travail dans la barre latérale.",
+    "listColumns": [
       "Connexion",
-      "Peut être installée dans",
       "Type d’authentification",
       "Propriétaire",
-      "Création"
+      "Créée le"
     ],
     "workspaceName": "Mon espace de travail",
     "modalTitle": "Nouvelle connexion",
     "modalLead": "Une connexion permet aux applications, aux agents et aux workflows de se connecter à Notion. Elle peut couvrir un ou plusieurs espaces de travail.",
     "nameLabel": "Nom de la connexion",
     "integrationName": "Leafen",
+    "devWorkspace": "Espace de travail de développement",
+    "devWorkspaceNote": "La connexion est créée dans cet espace de travail et y reste définitivement.",
     "authMethod": "Méthode d’authentification",
     "apiToken": "Jeton d’API",
     "apiTokenDesc": "Un jeton d’API fixe pour un espace de travail, partagé par les collaborateurs, avec ses propres paramètres d’accès. Il ne peut pas être publié sur le Marketplace.",
     "oauth": "OAuth",
     "oauthDesc": "OAuth 2.0 par utilisateur, limité aux ressources accessibles à l’utilisateur connecté. Il fonctionne sur plusieurs espaces de travail et peut être proposé sur le Marketplace.",
+    "tokenExpiry": "Expiration du jeton",
+    "newBadge": "Nouveau",
+    "tokenExpiryDesc": "Durée de validité de ses jetons d’API",
+    "noExpiration": "Sans expiration",
     "terms": "Créer une connexion revient à accepter les Conditions d’utilisation pour les développeurs de Notion.",
     "createButton": "Créer une connexion",
-    "connectionTabs": [
+    "pageTabs": [
       "Configuration",
       "Accès au contenu",
       "Accès des agents",
-      "Webhooks",
-      "Propriétaires"
+      "Webhooks"
     ],
     "contentAccessDesc": "Pages et bases de données que cette connexion peut utiliser",
-    "editAccess": "Accès en écriture",
-    "contentSearch": "Chercher des pages ou des espaces d’équipe",
-    "pageAccessTitle": "Gérer l’accès à la page",
+    "editAccess": "Modifier l’accès",
+    "contentSearch": "Rechercher des pages ou des espaces d’équipe",
+    "pageAccessTitle": "Gérer l’accès aux pages",
     "pageAccessDesc": "Définissez les pages auxquelles cette connexion peut accéder. Les pages non liées peuvent être ajoutées via la recherche.",
     "pagePick": "Sélectionner des pages",
     "pageSearch": "Rechercher des pages",
-    "privatePages": "Pages privées",
-    "topPages": "Pages principales",
+    "pickerGroups": [
+      "Système",
+      "Espaces d’équipe",
+      "Partagé",
+      "Privé"
+    ],
+    "topPages": "Pages racine",
     "selectAll": "Tout sélectionner",
     "pageNames": [
       "Wiki d’équipe",
@@ -88,15 +103,28 @@
     ],
     "cancel": "Annuler",
     "save": "Enregistrer",
+    "displayInfo": "Informations d’affichage",
     "tokenSectionTitle": "Jeton d’intégration",
-    "tokenSectionDesc": "Les requêtes API adressées à cet espace de travail s’authentifient avec ce jeton. Quiconque le détient peut agir en tant que cette connexion, alors gardez-le secret.",
-    "wsLabel": "Peut être installée dans",
+    "tokenSectionDesc": "Les requêtes API vers cet espace de travail s’authentifient avec ce jeton. Quiconque le détient peut agir au nom de cette connexion : gardez-le secret.",
+    "wsLabel": "Installable dans",
+    "clientId": "ID client",
+    "newTokenExpiry": "Expiration du nouveau jeton",
+    "tokenRotation": "Rotation programmatique des jetons",
     "tokenDots": "••••••••••••••••••••••••••••",
     "capabilitiesTitle": "Capacités",
     "capabilitiesDesc": "Ce que cette connexion peut faire lorsqu’elle est appelée avec son jeton d’API",
-    "contentCapabilities": "Autorisations liées au contenu",
+    "contentCapabilities": "Capacités de contenu",
     "readContent": "Lire le contenu",
-    "readContentDesc": "Consulter les pages et les entrées de base de données existantes"
+    "updateContent": "Mettre à jour le contenu",
+    "insertContent": "Insérer du contenu",
+    "commentCapabilities": "Capacités de commentaire",
+    "readComments": "Lire les commentaires",
+    "insertComments": "Insérer des commentaires",
+    "userCapabilities": "Capacités utilisateur",
+    "noUserInfo": "Aucune information utilisateur",
+    "userInfoNoEmail": "Lire les informations utilisateur sans adresses e-mail",
+    "userInfoEmail": "Lire les informations utilisateur, y compris les adresses e-mail",
+    "agentCapabilities": "Capacités d’agent"
   },
   "shows": "Création d’un jeton Notion et ajout à Leafen"
 }

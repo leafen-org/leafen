@@ -1,11 +1,13 @@
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { InSettingsContext } from "./settingsSurface";
-import { Fragment, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountSettingsContent, type AccountSettingsSection } from "@/components/account/AccountSettingsPage";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { ImportSettingsSection } from "@/components/import/ImportSettingsSection";
+import { OwnConnectionsSection } from "./OwnConnectionsSection";
+import { WorkspaceAIConnections } from "./WorkspaceAIConnections";
 import type { AdministratorSettings } from "@/administratorWire.generated";
 import { api } from "@/api";
 import { ArrowUpRightIcon, X } from "@/icons/leafen";
@@ -44,7 +46,7 @@ import styles from "./SettingsWindow.module.css";
 import { SettingsPageTitle } from "./SettingsSectionTitle";
 import { serverDisplayName } from "@/lib/serverName";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { PHONE_SETTINGS_SECTIONS, SettingsPhoneDangerZone, SettingsPhoneHead, SettingsPhoneMore, SettingsPhoneSection, useSettingsPhoneScreenFocus } from "./SettingsPhoneScreen";
+import { PHONE_SETTINGS_SECTIONS, SettingsPhoneDangerZone, SettingsPhoneHead, phoneMoreGroups, SettingsPhoneMore, SettingsPhoneSection, useSettingsPhoneScreenFocus } from "./SettingsPhoneScreen";
 import { AccountSecurityShareProvider } from "@/components/account/AccountSecurityShare";
 import touchHead from "./SettingsTouchHead.module.css";
 import touchWindow from "./SettingsTouchWindow.module.css";
@@ -99,7 +101,7 @@ export function SettingsWindow(windowProps: SettingsWindowProps) {
   // it first (the invite field) — and returns to its opener. On a phone,
   // which has no search there, the window itself takes it (overlayLayer.ts).
   const { phone, touch } = useSidebarLayout(true);
-  const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: onClose,
+  const { zIndex } = useOverlayLayer(true, { kind: "dialog", searchKeys: "p-over", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: onClose,
     initialFocus: phone ? dialogRef : searchRef, returnFocusRef: windowProps.opener });
 
   const workspace = props.workspace ?? null;
@@ -233,7 +235,10 @@ function SettingsLayout({
   const revealed = phoneRoot && !emailManagementOpen
     ? phoneReveal?.section === section ? phoneReveal : { part: `section-${section}`, at: 0 } : undefined;
   const part = props.state.section === section ? props.state.part ?? revealed?.part : undefined;
-  useSettingsPartReveal(panelRef, part, `${section}:${revealed?.at ?? ""}`, scrollStartNow);
+  // Asked for once more, the same place as before, it is shown anew: each ask is a state of its own.
+  const revealedAt = revealed?.at;
+  const shownBy = useMemo(() => ({ section, revealedAt, asked: props.state }), [section, revealedAt, props.state]);
+  useSettingsPartReveal(panelRef, part, shownBy, scrollStartNow);
   // A screen that asks for a row lit opens at it lit, as a found row is.
   const lit = props.state.lit;
   useEffect(() => {
@@ -303,9 +308,13 @@ function SettingsLayout({
   let content: ReactNode = null;
   if (section === "account" || section === "preferences" || section === "notifications" || section === "servers") {
     content = accountContent(section, emailManagementOpen);
+  } else if (section === "integrations" && (!workspace || workspace.guest)) {
+    content = <OwnConnectionsSection session={props.session} />;
+  } else if (section === "connections" && !workspace) {
+    content = <WorkspaceAIConnections session={props.session} workspace={null} onNavigate={(path) => { props.onClose(); pushRouteClosingWindow(path); }} />;
   } else if (section === "import" && workspace) {
-    content = <ImportSettingsSection session={props.session} workspaceId={workspace.id} workspaceName={workspace.name} destination={props.state.importPlace} initialSource={props.state.importSource}
-      arrival={props.state.importArrival}
+    content = <ImportSettingsSection session={props.session} workspaceId={workspace.id} workspaceName={workspace.name} destination={props.state.importPlace}
+      asked={props.state} initialSource={props.state.importSource} arrival={props.state.importArrival}
       onNewWorkspaceFromLeafen={(file) => { props.onClose(); requestWorkspaceCreateFrom("leafen", file); }}
       onNavigate={(path) => { props.onClose(); pushRouteClosingWindow(path); }} />;
   } else if (workspace && workspaceAccess) {
@@ -313,7 +322,7 @@ function SettingsLayout({
       <WorkspaceSettingsContent
         section={section}
         access={workspaceAccess}
-        invite={props.state.invite === true && section === "people"}
+        inviteAsked={props.state.invite === true && section === "people" ? props.state : null}
         requestsTab={touchList && props.state.section === "requests"}
         session={props.session}
         workspace={workspace}
@@ -370,7 +379,7 @@ function SettingsLayout({
               </AccountSecurityShareProvider>
               {phoneRestShown ? <SettingsPhoneDangerZone session={props.session} onDeleted={accountDeleted} workspace={workspace} owned={props}
                 onNavigate={(path) => { props.onClose(); pushRouteClosingWindow(path); }} /> : null}
-              {phoneRestShown ? <SettingsPhoneMore groups={settingsGroups(access).filter((group) => group.id !== "account")}
+              {phoneRestShown ? <SettingsPhoneMore groups={phoneMoreGroups(access)}
                 newVersion={props.administratorSettings?.updates.marked === true}
                 onOpen={(item) => { setPhoneOpenedFrom(section); setFoundRow(null); props.onSelect(item); }} /> : null}
             </> : emailShown ? contentDrawn ? <Fragment key={readAgain}>{accountContent("account", true)}</Fragment> : null : <>

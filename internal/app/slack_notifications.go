@@ -123,7 +123,8 @@ func enqueueSlackNotificationDeliveries(app core.App, projections []productNotif
 	}
 	queued := []queuedSlack{}
 	for _, projection := range projections {
-		if !personInboxTells(projection) {
+		// A message goes as a workspace's; an inbox of no workspace's has none.
+		if !personInboxTells(projection) || projection.WorkspaceID == ownNoticeInbox {
 			continue
 		}
 		on, known := enabled[projection.UserID]

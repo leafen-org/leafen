@@ -31,11 +31,11 @@ func keptOwnAuditLine(event *core.RequestEvent) {
 }
 
 // administratorAuditWindow is one administration request's span: the last
-// rows of the audit log as it began, and whether another request of the
-// same administrator ran in it.
+// rows of the audit log as it began, and of the page plugins' own record,
+// and whether another request of the same administrator ran in it.
 type administratorAuditWindow struct {
-	settingsRow, accountRow int64
-	shared                  bool
+	settingsRow, accountRow, pluginRow int64
+	shared                             bool
 }
 
 type administratorAuditWindows struct {
@@ -56,8 +56,9 @@ func openAdministratorAuditWindow(app core.App, actorID string) (*administratorA
 	// dropped read: a request whose start isn't known keeps its own line (sharedAuditWindow)
 	if err := app.DB().NewQuery(`SELECT
 		(SELECT COALESCE(MAX(rowid), 0) FROM {{leafen_server_settings_audit_events}}),
-		(SELECT COALESCE(MAX(rowid), 0) FROM {{leafen_administrator_account_audit_events}})`).
-		Row(&window.settingsRow, &window.accountRow); err != nil {
+		(SELECT COALESCE(MAX(rowid), 0) FROM {{leafen_administrator_account_audit_events}}),
+		(SELECT COALESCE(MAX(rowid), 0) FROM {{leafen_app_audit_events}})`).
+		Row(&window.settingsRow, &window.accountRow, &window.pluginRow); err != nil {
 		window.shared = true
 	}
 	windows := administratorAuditWindowsOf(app)
@@ -82,7 +83,9 @@ func openAdministratorAuditWindow(app core.App, actorID string) (*administratorA
 	}
 }
 
-// keptItsOwnLine says whether the request's route kept its own line.
+// keptItsOwnLine says whether the request's route kept its own line. What a
+// page plugin's own record has of the request had its line looked at there
+// (notePluginChange): with none beside it, it left everything as it was.
 func (window *administratorAuditWindow) keptItsOwnLine(event *core.RequestEvent, actorID string) bool {
 	if kept, _ := event.Get(administratorKeptOwnLineKey).(bool); kept {
 		return true
@@ -94,7 +97,8 @@ func (window *administratorAuditWindow) keptItsOwnLine(event *core.RequestEvent,
 	// dropped read: unread, the change keeps a line of its own here
 	_ = event.App.DB().NewQuery(`SELECT
 		EXISTS (SELECT 1 FROM {{leafen_server_settings_audit_events}} WHERE rowid > {:settingsRow} AND [[actor_id]] = {:actor})
-		OR EXISTS (SELECT 1 FROM {{leafen_administrator_account_audit_events}} WHERE rowid > {:accountRow} AND [[actor_id]] = {:actor})`).
-		Bind(dbx.Params{"settingsRow": window.settingsRow, "accountRow": window.accountRow, "actor": actorID}).Row(&kept)
+		OR EXISTS (SELECT 1 FROM {{leafen_administrator_account_audit_events}} WHERE rowid > {:accountRow} AND [[actor_id]] = {:actor})
+		OR EXISTS (SELECT 1 FROM {{leafen_app_audit_events}} WHERE rowid > {:pluginRow} AND [[actor_id]] = {:actor})`).
+		Bind(dbx.Params{"settingsRow": window.settingsRow, "accountRow": window.accountRow, "pluginRow": window.pluginRow, "actor": actorID}).Row(&kept)
 	return kept == 1
 }

@@ -27,14 +27,16 @@ func keepToDoCheckInRow(
 		return []graphOperation{row}, nil
 	}
 	name := generatedNamesFor(ctx, app, request.PrincipalID).Checked
+	// One made before the names came in the mover's own language is found by the name it was given then.
+	former := generatedNamesIn(generatedNameLanguage(ctx, app, request.PrincipalID)).Checked
 	var propertyID string
 	err := app.DB().NewQuery(`
 		SELECT [[id]] FROM {{leafen_database_properties}}
-		WHERE [[data_source_id]] = {:sourceId} AND [[page_id]] = {:pageId} AND [[type]] = {:type} AND [[name]] = {:name}
+		WHERE [[data_source_id]] = {:sourceId} AND [[page_id]] = {:pageId} AND [[type]] = {:type} AND [[name]] IN ({:name}, {:former})
 			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
-		ORDER BY [[position]], [[id]] LIMIT 1
+		ORDER BY [[name]] != {:name}, [[position]], [[id]] LIMIT 1
 	`).Bind(dbx.Params{
-		"sourceId": request.DataSourceID, "pageId": request.ContainerPageID, "type": graphValueTypeCheckbox, "name": name,
+		"sourceId": request.DataSourceID, "pageId": request.ContainerPageID, "type": graphValueTypeCheckbox, "name": name, "former": former,
 	}).Row(&propertyID)
 	operations := []graphOperation{}
 	if errors.Is(err, sql.ErrNoRows) {

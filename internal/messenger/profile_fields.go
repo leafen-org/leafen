@@ -14,39 +14,38 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Fields of the workspace's own in its people's profiles, as Slack's:
-// administrators say which there are (team.profile.set, the name Slack's own
-// admin page calls), everyone fills in theirs (users.profile.set, fields),
-// and an app reads them by Slack's names.
+// Fields of the workspace's own in its people's profiles: administrators say
+// which there are (team.profile.set, the messenger's own), everyone fills in
+// theirs (users.profile.set, fields), and an app reads them by the Web API's
+// names.
 
 const mostProfileFields = 50
 
 // profileFieldTypes are the kinds a field may be: a person's is the people
-// section's alone (Slack's "+ 사용자 추가").
+// section's alone.
 var profileFieldTypes = []string{"text", "long_text", "date", "link", "options_list", "user"}
 
-func profileFieldObject(one store.ProfileField, ordering int) map[string]any {
+func profileFieldObject(one store.ProfileField, ordering int) teamProfileFieldWire {
 	name := one.Standard
 	if name == "" {
 		name = strings.ReplaceAll(strings.ToLower(one.Label), " ", "_")
 	}
-	object := map[string]any{"id": one.ID, "ordering": ordering, "label": one.Label, "field_name": name, "hint": one.Hint, "type": one.Type,
-		"possible_values": nil, "options": map[string]any{"is_hidden": one.Hidden, "is_scim": one.Source == "scim", "is_protected": one.Source != "user"},
-		"is_hidden": one.Hidden, "section_id": sectionIDs[one.Section],
+	object := teamProfileFieldWire{ID: one.ID, Ordering: ordering, Label: one.Label, FieldName: name, Hint: one.Hint, Type: one.Type,
+		Options:  profileFieldOptionsWire{IsHidden: one.Hidden, IsScim: one.Source == "scim", IsProtected: one.Source != "user"},
+		IsHidden: one.Hidden, SectionID: sectionIDs[one.Section],
 		// The messenger's own: who fills it, the directory's attribute, whether
 		// search finds people by it, and which standard field it is.
-		"source": one.Source, "scim_attribute": one.Attribute, "is_searchable": one.Searchable, "standard": one.Standard}
+		Source: one.Source, ScimAttribute: one.Attribute, IsSearchable: one.Searchable, Standard: one.Standard}
 	if one.Type == "options_list" {
-		object["possible_values"] = append([]string{}, one.Options...)
+		object.PossibleValues = append([]string{}, one.Options...)
 	}
 	return object
 }
 
-// The sections a profile shows, as Slack's profile configuration has them,
-// in their order: its header, how to reach someone, the people they work
-// with, where they belong in the company, what they say of themselves, and
-// the rest. The first two always show; the others as the workspace's
-// administrators say (settings' profile_hidden).
+// The sections a profile shows, in their order: its header, how to reach
+// someone, the people they work with, where they belong in the company, what
+// they say of themselves, and the rest. The first two always show; the others
+// as the workspace's administrators say (settings' profile_hidden).
 var profileSectionNames = []string{"header", "contact", "people", "org", "about", "other"}
 
 var sectionIDs = map[string]string{"header": "XsHEADER", "contact": "XsCONTACT", "people": "XsPEOPLE", "org": "XsORG", "about": "XsABOUTME", "other": "XsOTHER"}
@@ -70,15 +69,15 @@ func sectionNamed(given string) string {
 	return ""
 }
 
-func profileSections(team string, korean bool, hidden []string) []map[string]any {
-	sections := []map[string]any{}
+func profileSections(team string, korean bool, hidden []string) []teamProfileSectionWire {
+	sections := []teamProfileSectionWire{}
 	for order, name := range profileSectionNames {
 		label := sectionWords[name][0]
 		if korean {
 			label = sectionWords[name][1]
 		}
-		sections = append(sections, map[string]any{"id": sectionIDs[name], "team_id": team, "section_type": name, "label": label, "order": order + 1,
-			"is_hidden": slices.Contains(hidden, name)})
+		sections = append(sections, teamProfileSectionWire{ID: sectionIDs[name], TeamID: team, SectionType: name, Label: label, Order: order + 1,
+			IsHidden: slices.Contains(hidden, name)})
 	}
 	return sections
 }
@@ -89,13 +88,23 @@ func (w *web) teamProfile(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	fields, err := me.data.ProfileFields(ctx, me.workspace.Org)
+	profile, err := w.teamProfileOf(ctx, me, arg(call, "visibility"))
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
+	return slackapi.Answer(teamProfileAnswer{Profile: profile}), nil
+}
+
+// teamProfileOf are the fields a workspace's profiles have — those shown
+// alone, or those hidden alone, as visibility says — and their sections.
+func (w *web) teamProfileOf(ctx context.Context, me caller, visibility string) (teamProfileWire, error) {
+	fields, err := me.data.ProfileFields(ctx, me.workspace.Org)
+	if err != nil {
+		return teamProfileWire{}, err
+	}
+	objects := []teamProfileFieldWire{}
 	for at, one := range fields {
-		if one.Hidden && arg(call, "visibility") == "visible" || !one.Hidden && arg(call, "visibility") == "hidden" {
+		if one.Hidden && visibility == "visible" || !one.Hidden && visibility == "hidden" {
 			continue
 		}
 		objects = append(objects, profileFieldObject(one, at))
@@ -103,9 +112,9 @@ func (w *web) teamProfile(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	korean := strings.HasPrefix(w.service.workspaceLocale(ctx, me.data, me.workspace), "ko")
 	set, err := settingsOf(ctx, me.data, me.workspace.ID)
 	if err != nil {
-		return nil, err
+		return teamProfileWire{}, err
 	}
-	return slackapi.Result{"profile": map[string]any{"fields": objects, "sections": profileSections(me.workspace.ID, korean, set.ProfileHidden)}}, nil
+	return teamProfileWire{Fields: objects, Sections: profileSections(me.workspace.ID, korean, set.ProfileHidden)}, nil
 }
 
 // teamProfileSet changes the fields as changeProfileFields says, reading
@@ -138,13 +147,18 @@ func (w *web) teamProfileSet(ctx context.Context, call *slackapi.Call) (slackapi
 	}); err != nil {
 		return nil, err
 	}
-	w.sendToWholeOrg(ctx, me, realtime.Event{"type": "team_profile_change", "profile": map[string]any{"fields": []any{}}})
-	answer, err := w.teamProfile(ctx, call)
-	if err == nil && call.Args["seen"] != nil {
-		// Whether what it read had changed, someone else's change kept.
-		answer["changed_by_others"] = change.others
+	w.sendToWholeOrg(ctx, me, realtime.Event(slackapi.Fields(teamProfileChangeEventWire{Type: teamProfileChangeEvent,
+		Profile: teamProfileChangeWire{Fields: []teamProfileFieldWire{}}})))
+	profile, err := w.teamProfileOf(ctx, me, arg(call, "visibility"))
+	if err != nil {
+		return nil, err
 	}
-	return answer, err
+	answer := teamProfileSetAnswer{Profile: profile}
+	if call.Args["seen"] != nil {
+		// Whether what it read had changed, someone else's change kept.
+		answer.ChangedByOthers = &change.others
+	}
+	return slackapi.Answer(answer), nil
 }
 
 // profileFieldLabels are the names of fields, as their administrators

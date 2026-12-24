@@ -1,8 +1,8 @@
-// The workflows page's ⋮, beside "+ 새 항목", as Slack's: "워크플로 통합
-// 관리" with its 관리자 mark, for administrators, opening the admin pages'
-// workflow permissions in a tab of their own; then "고객지원센터" and
-// "피드백 보내기", which lead to Leafen's own guide and its GitHub issues
-// where Slack's lead to its help center — never another product's.
+// The workflows page's ⋮, beside "+ 새 항목": "워크플로 통합 관리" with its
+// 관리자 mark, for administrators, opening the admin pages' workflow
+// permissions in a tab of their own; then "고객지원센터" and "피드백 보내기",
+// which lead to Leafen's own guide and its GitHub issues — never another
+// product's help.
 import { useContext, useState } from "react";
 
 import { adminPath } from "../address";

@@ -3,7 +3,7 @@
   "steps": [
     {
       "title": "Copia il testo",
-      "caption": "“Copia il testo” copia quello che devi dire al tuo agente. Non serve leggerlo."
+      "caption": "“Copia testo” copia quello che devi dire al tuo agente. Non serve leggerlo."
     },
     {
       "title": "Incolla nella chat",
@@ -11,7 +11,7 @@
     },
     {
       "title": "Consenti",
-      "caption": "Quando l’agente chiede il permesso, glielo concedi. In alcune app il pulsante dice “Sì”."
+      "caption": "Quando l'agente chiede il permesso, glielo concedi. In alcune app il pulsante dice “Sì”."
     },
     {
       "title": "Connesso",
@@ -32,9 +32,9 @@
     "agentConnected": "Connesso a Leafen."
   },
   "shows": "Incollando il testo in un agente, la connessione avviene così",
-  "tried": "Provato con l’app Claude (scheda Code), Claude Code e Codex.",
+  "tried": "Provato con l'app Claude (scheda Code), Claude Code e Codex.",
   "chatOnly": {
-    "otherWays": "Un’app che può solo chattare non può connettersi da sola: connettila nella sezione <way>“{{ways}}”</way>.",
-    "publicAddress": "Un’app che può solo chattare non può connettersi da sola: le serve prima un <way>indirizzo pubblico</way>."
+    "otherWays": "Un'app che può solo chattare non può connettersi da sola: connettila nella sezione <way>“{{ways}}”</way>.",
+    "publicAddress": "Un'app che può solo chattare non può connettersi da sola: le serve prima un <way>indirizzo pubblico</way>."
   }
 }

@@ -37,25 +37,23 @@ func (r *durableJobRunner) applyWorkspaceImportChunk(ctx context.Context, job st
 			(payload.Phase == workspaceImportPhaseApply && !payload.ReadyToPublish)) {
 		return r.applyWorkspaceArchiveImportChunk(job, payload)
 	}
+	if payload.ReplaceExistingPage && payload.Phase != workspaceImportPhasePublishCleanup && payload.Phase != workspaceImportPhaseCleanup {
+		return r.swapWorkspaceMarkdownReplace(ctx, job, payload)
+	}
+	if payload.addsText() {
+		return r.addWorkspaceMarkdown(ctx, job, payload)
+	}
 	switch payload.Phase {
 	case workspaceImportPhaseStaged:
-		if payload.ReplaceExistingPage {
-			return r.snapshotWorkspaceMarkdownReplace(job, payload)
-		}
 		if payload.AppendToExistingPage {
 			return r.prepareWorkspaceMarkdownAppend(job, payload)
 		}
 		return r.createWorkspaceImportRoot(job, payload)
 	case workspaceImportPhaseApply:
 		if payload.ReadyToPublish {
-			if payload.ReplaceExistingPage {
-				return r.beginWorkspaceMarkdownReplaceDelete(job, payload)
-			}
 			return r.publishWorkspaceImport(job, payload)
 		}
 		return r.applyWorkspaceImportItems(job, payload)
-	case workspaceImportPhaseReplaceDelete:
-		return r.deleteWorkspaceMarkdownReplaceSnapshot(job, payload)
 	case workspaceImportPhasePublishCleanup:
 		return r.cleanupPublishedWorkspaceImportIntoRow(ctx, job, payload)
 	case workspaceImportPhaseCleanup:
@@ -184,6 +182,10 @@ func (r *durableJobRunner) updateWorkspaceImportPayload(app core.App, job stored
 }
 
 func (r *durableJobRunner) publishWorkspaceImport(job storedJob, payload workspaceImportJobPayload) error {
+	// A moved workspace's history is read whole before its pages are shown.
+	if payload.History != nil && !payload.History.Checked {
+		return workspaceImportPublicationRetry(r.checkWorkspaceMoveHistoryTurn(job, payload)) // workspace_move_history_check.go
+	}
 	if err := r.prepareWorkspaceImportPublish(job, payload); err != nil { // workspace_import_archive_history_begins.go
 		return err
 	}
@@ -254,6 +256,7 @@ func (r *durableJobRunner) publishWorkspaceImport(job storedJob, payload workspa
 		}
 		payload.Phase = workspaceImportPhasePublishCleanup
 		payload.TerminalErrorCode, payload.TerminalErrorDetail = "", ""
+		payload.AddsSince = 0
 		encoded, err := json.Marshal(payload)
 		if err != nil {
 			return err
@@ -317,6 +320,14 @@ func (r *durableJobRunner) cleanupPublishedWorkspaceImport(job storedJob, payloa
 		`).Bind(dbx.Params{"jobId": current.ID}).Execute(); err != nil {
 			return err
 		}
+		// What the file held away from its block goes there, the pages in and open to who opens them.
+		if err := settleWaitingComments(txApp); err != nil {
+			return err
+		}
+		// Whom a moved workspace had invited, all that names them in.
+		if err := keepWorkspaceMovedInvitees(txApp, current.WorkspaceID, current.Owner, payload.People); err != nil {
+			return err
+		}
 		payload.Phase = workspaceImportPhaseCompleted
 		payload.TerminalErrorCode, payload.TerminalErrorDetail = "", ""
 		encoded, err := json.Marshal(payload)
@@ -341,7 +352,7 @@ func (r *durableJobRunner) cleanupPublishedWorkspaceImport(job storedJob, payloa
 
 func (r *durableJobRunner) beginWorkspaceImportCleanup(job storedJob, payload workspaceImportJobPayload, code string) error {
 	payload.Phase = workspaceImportPhaseCleanup
-	payload.CleanupLane = 4
+	payload.CleanupLane = workspaceImportCleanupFirstLane
 	if code != "" {
 		payload.TerminalErrorCode = code
 	}
@@ -378,12 +389,8 @@ func (r *durableJobRunner) cleanupWorkspaceImport(ctx context.Context, job store
 			if err != nil {
 				return err
 			}
-			more, err := cleanPagePermanentDeleteResidueLane(txApp, rootPageID, payload.CleanupLane)
-			if err != nil {
+			if _, err := newWorkspaceImportCleanupWindow().emptyPage(txApp, rootPageID, &payload.CleanupLane); err != nil {
 				return err
-			}
-			if !more {
-				payload.CleanupLane++
 			}
 			return r.updateWorkspaceImportPayload(txApp, current, payload, current.Cursor, current.Processed, true)
 		})
@@ -459,69 +466,4 @@ func (r *durableJobRunner) finishWorkspaceImportCleanup(job storedJob, payload w
 		}
 		return cleanupWorkspaceImportTerminalHistory(txApp, current.WorkspaceID)
 	})
-}
-
-func (r *durableJobRunner) scheduleWorkspaceImportFailure(
-	app core.App, jobID, reference, code, detail string,
-	retryPublication bool,
-) (bool, error) {
-	handled := false
-	err := app.RunInTransaction(func(txApp core.App) error {
-		job, err := loadStoredJob(txApp, jobID, "")
-		if err != nil || job.Kind != workspaceImportJobKind || job.Status != durableJobStatusQueued {
-			return err
-		}
-		handled = true
-		payload, decodeErr := decodeWorkspaceImportPayload(job)
-		if decodeErr != nil {
-			appendTarget := false
-			if job.PageID != "" {
-				if page, pageErr := txApp.FindRecordById(pagesCollection, job.PageID); pageErr == nil { // dropped read: words of the failure only; unread, the target isn't named in it
-					appendTarget = !page.GetBool("notion_import_staging")
-				}
-			}
-			payloadVersion := 1
-			if appendTarget {
-				payloadVersion = 2
-			}
-			payload = workspaceImportJobPayload{
-				SchemaVersion: payloadVersion, Format: workspaceImportFormatMarkdown, Title: "corrupt import",
-				RootPageID: job.PageID, RootPageIDs: []string{job.PageID}, AppendToExistingPage: appendTarget,
-			}
-		}
-		retryDelay := durableJobReadyDelay
-		preservePublication := retryPublication && payload.Phase == workspaceImportPhaseApply &&
-			payload.ReadyToPublish && job.Processed == job.Total
-		// An ended import's cleanup keeps why it ended; its own failure is only tried again.
-		if payload.Phase == workspaceImportPhaseCleanup && payload.TerminalErrorCode != "" {
-			code, detail = payload.TerminalErrorCode, payload.TerminalErrorDetail
-		}
-		if payload.Phase == workspaceImportPhaseCleanup || payload.Phase == workspaceImportPhasePublishCleanup {
-			retryDelay = workspaceImportCleanupRetryDelay
-		} else if !preservePublication {
-			payload.Phase = workspaceImportPhaseCleanup
-			payload.CleanupLane = 4
-		}
-		if !payload.CancelRequested {
-			payload.TerminalErrorCode, payload.TerminalErrorDetail = code, detail
-		}
-		encoded, err := json.Marshal(payload)
-		if err != nil {
-			return err
-		}
-		now := r.clock.now().UnixMilli()
-		_, err = txApp.DB().NewQuery(`
-			UPDATE {{leafen_jobs}}
-			SET [[payload_json]] = {:payload}, [[error_code]] = {:errorCode},
-				[[diagnostic_reference]] = {:reference},
-				[[attempt]] = CASE WHEN [[attempt]] < [[max_attempts]] THEN [[attempt]] + 1 ELSE [[attempt]] END,
-				[[not_before]] = {:notBefore}, [[updated]] = {:updated}
-			WHERE [[id]] = {:id} AND [[status]] = 'queued'
-		`).Bind(dbx.Params{
-			"id": job.ID, "payload": string(encoded), "errorCode": code, "reference": reference,
-			"notBefore": now + retryDelay.Milliseconds(), "updated": now,
-		}).Execute()
-		return err
-	})
-	return handled, err
 }

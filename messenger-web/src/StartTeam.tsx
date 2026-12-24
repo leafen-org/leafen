@@ -1,10 +1,10 @@
-// Slack's step after a new workspace is named: "이메일로 팀원 추가" — the
-// addresses of people to invite as members, as the invite window takes them
-// (EmailChips) and from this server's accounts where Slack adds from Google
-// Contacts (ServerAccounts.tsx), its invite link copied, or the step skipped. Invitations this
-// server has no mail for come back as links to hand over, as in the invite
-// window, before the workspace opens. A link copied on a server only its
-// computer or its network opens says who can open it (shared-web serverFacts.ts).
+// The step after a new workspace is named: "이메일로 팀원 추가" — the addresses
+// of people to invite as members, as the invite window takes them (EmailChips)
+// and from this server's accounts (ServerAccounts.tsx), its invite link copied,
+// or the step skipped. Invitations this server has no mail for come back as links
+// to hand over, as in the invite window, before the workspace opens. A link
+// copied on a server only its computer or its network opens says who can open it
+// (shared-web serverFacts.ts).
 import { useState } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
@@ -17,7 +17,8 @@ import { whyWords } from "./FailedLine";
 import * as I from "./icons";
 import { HandOver, type Sent } from "./InviteDialog";
 import { ServerAccounts } from "./ServerAccounts";
-import type { Words } from "./words";
+import { sentences, type Words } from "./words";
+import { labelled } from "./namesSaid";
 
 export function AddTeammates({ t, domain, onDone }: { t: Words; domain: string; onDone: () => void }) {
   const [chips, setChips] = useState<string[]>([]);
@@ -35,7 +36,7 @@ export function AddTeammates({ t, domain, onDone }: { t: Words; domain: string; 
     const answer = await callMethod("users.invites.send", { emails: addresses.join(","), message: "", type: "member", channel_ids: "" });
     setGoing(false);
     if (!answer.ok) return setNote(whyWords(t, answer.error));
-    const sent = answer.invites as Sent[];
+    const sent = answer.invites;
     const byHand = sent.filter((one) => one.link);
     if (byHand.length > 0) return setLinks(byHand);
     const left = sent.filter((one) => !one.ok);
@@ -56,7 +57,7 @@ export function AddTeammates({ t, domain, onDone }: { t: Words; domain: string; 
     if (!address || !(await copyText(address))) return;
     const facts = await readServerFacts();
     const reach = facts && reachSaid(facts.reach);
-    setNote(reach ? `${t("linkCopied")} ${reach.line}` : t("linkCopied"));
+    setNote(sentences(t, [t("linkCopied"), reach && reach.line]));
   };
   return (
     <div className="m-start">
@@ -70,7 +71,7 @@ export function AddTeammates({ t, domain, onDone }: { t: Words; domain: string; 
               onChips={(next) => (setRefused([]), setNote(""), setChips(next))} onTyping={(words) => (setRefused([]), setNote(""), setTyping(words))} />
             {refused.map((one) => (
               <small key={one.email} className="m-wf-missing" role="alert">
-                {one.email}: {one.error === "already_in_team" ? t("alreadyHere") : one.error === "invalid_email" ? t("notAnAddress") : whyWords(t, one.error ?? "")}
+                {labelled(one.email, one.error === "already_in_team" ? t("alreadyHere") : one.error === "invalid_email" ? t("notAnAddress") : whyWords(t, one.error ?? ""))}
               </small>
             ))}
             <div className="m-start-buttons">

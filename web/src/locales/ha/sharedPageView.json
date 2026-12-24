@@ -1,23 +1,25 @@
 {
   "title": "Shafin da aka raba",
   "loading": "Ana loda shafin da aka raba",
-  "unavailable": "Wannan shafin da aka raba ba ya samuwa.",
+  "unavailable": "Wannan shafin da aka raba ba ya samuwa",
   "tryAgain": "Sake gwadawa",
   "viewSecretTitle": "Wannan hanyar haɗin kallo tana buƙatar sirrinta",
-  "viewSecretHint": "Shigar da sirrin da kuka karɓa daban da hanyar haɗin. Kada ku liƙa shi cikin hira.",
+  "viewSecretHint": "Ku shigar da sirrin da kuka karɓa dabam da hanyar haɗin. Kada ku manna shi cikin hira.",
   "viewSecretLabel": "Sirrin kallo",
   "viewSecretOpen": "Buɗe",
   "viewSecretWrong": "Wannan ba sirrin ba ne. Ƙarin ƙoƙari kaɗan da ba daidai ba za su rufe wannan hanyar haɗin.",
   "pageNotFound": "Ba a sami wannan shafin ba",
-  "pageNotFoundBody": "Duba hanyar haɗin. Wataƙila an motsa ko an share shafin, ko kuma ba a ba da damar shiga ba.",
+  "pageNotFoundBody": "Ku duba hanyar haɗin. Wataƙila an matsar da shafin ko an goge shi, ko kuma ba ku da damar shiga.",
+  "serviceOff": "An kashe wannan sabis a wannan sabar",
+  "serviceOffBody": "Mai gudanar da sabar ya kashe {{name}}, don haka ba a iya buɗe wannan adireshin ba. Kashe sabis ba ya goge komai a cikinsa, kuma adireshin zai sake buɗewa da zarar an kunna shi.",
   "linkAccess": {
-    "canEdit": "Membobin ƙungiyar wannan shafi za su iya gyara wannan shafin.",
-    "canComment": "Membobin ƙungiyar wannan shafi za su iya yin sharhi a kan wannan shafin.",
+    "canEdit": "Mambobin ƙungiyar wannan shafi za su iya gyara wannan shafin.",
+    "canComment": "Mambobin ƙungiyar wannan shafi za su iya yin sharhi a kan wannan shafin.",
     "edit": "Gyara a cikin Leafen",
     "comment": "Yi sharhi a cikin Leafen",
     "signInToComment": "Shiga don yin sharhi",
     "signInToEdit": "Shiga don gyara",
-    "notInOrganization": "Membobin ƙungiyar wannan shafi ne kawai za su iya yin aiki a cikinsa ta wannan hanyar haɗi.",
+    "notInOrganization": "Mambobin ƙungiyar wannan shafi ne kawai za su iya yin aiki a cikinsa ta wannan hanyar haɗi.",
     "failed": "An kasa buɗe shafin a cikin Leafen"
   }
 }

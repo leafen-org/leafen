@@ -6,6 +6,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { SettingsChoiceSheet } from "./SettingsTouchChoice";
 import { SettingsChevron } from "./SettingsChevron";
 import styles from "./SettingsFilterChip.module.css";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 export type SettingsFilterChoice = { value: string; label: string; detail?: string; icon?: ReactNode };
 
@@ -62,7 +63,7 @@ export function SettingsFilterChip({ icon, label, active, disabled, choices, val
     kind: "menu", inside: () => [buttonRef.current], onEscape: close, onOutsidePress: close, initialFocus: "first",
   });
   const needle = query.trim().toLocaleLowerCase();
-  const shown = needle ? choices.filter((choice) => choice.label.toLocaleLowerCase().includes(needle)) : choices;
+  const shown = needle ? choices.filter((choice) => asName(choice.label).toLocaleLowerCase().includes(needle)) : choices;
   return (
     <>
       <button ref={buttonRef} type="button" className={styles.chip} data-active={active || undefined} disabled={disabled}

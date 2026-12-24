@@ -24,6 +24,7 @@
       "fields": [
         { "goName": "BaseFileName", "jsonName": "BaseFileName", "goType": "string", "tsType": "string" },
         { "goName": "CloseURL", "jsonName": "CloseUrl", "goType": "*string", "tsType": "string", "optional": true, "about": "Where an outside editor sends its person when they close the file: the drive." },
+        { "goName": "DisableCopy", "jsonName": "DisableCopy", "goType": "bool", "tsType": "boolean", "about": "Collabora Online's: the file may not be copied from." },
         { "goName": "DisableExport", "jsonName": "DisableExport", "goType": "bool", "tsType": "boolean" },
         { "goName": "DisablePrint", "jsonName": "DisablePrint", "goType": "bool", "tsType": "boolean" },
         { "goName": "FileExtension", "jsonName": "FileExtension", "goType": "string", "tsType": "string" },

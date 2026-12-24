@@ -11,6 +11,8 @@ import { DatabaseTemplateRepeatChooser, templateRepeatLabel } from "./DatabaseTe
 import { templateRepeats } from "./templateRepeatModel";
 import { databaseViewLabels } from "./databaseViewLabels";
 import styles from "./databaseSheet";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
+import { ownWords } from "@/lib/textDirection";
 
 // A file of its own, apart from the template's window (DatabaseTemplateEditor),
 // so a page under a template draws its band (PageTemplateBands) without
@@ -37,19 +39,20 @@ export function TemplateEditingBanner({ databaseTitle, databaseIcon, repeat, vie
   const { t } = useTranslation("databaseView");
   const icon = databaseIcon && hasExplicitPageIcon(databaseIcon) ? databaseIcon : null;
   const touchBand = !viewing && screenKind() !== "desktop";
-  const [before = "", after = ""] = touchBand ? t("templateInDatabase", { name: "\u0001" }).split("\u0001").map((part) => part.trim()) : [];
+  const source = (
+    <span className={styles.templateEditorBannerSource}>
+      {/* A database with no icon of its own is a cylinder with one band. */}
+      {icon ? <span className={styles.templateEditorBannerIcon} aria-hidden="true"><PageIconGlyph page={icon} size={18} emojiBox={20} fallback="none" /></span> : <DatabaseCylinderIcon size="regular" aria-hidden="true" />}
+      <span className={styles.templateEditorBannerName} {...ownWords()}>{databaseTitle}</span>
+    </span>
+  );
   return (
     <div className={styles.templateEditorBanner} data-database-template-editor data-touch-band={touchBand || undefined}>
-      {touchBand ? before ? <span>{before}</span> : null : <span>{viewing ? labels.viewingTemplateIn : labels.editingTemplateIn}</span>}
-      <span className={styles.templateEditorBannerSource}>
-        {/* A database with no icon of its own is a cylinder with one band. */}
-        {icon ? <span className={styles.templateEditorBannerIcon} aria-hidden="true"><PageIconGlyph page={icon} size={18} emojiBox={20} fallback="none" /></span> : <DatabaseCylinderIcon size="regular" aria-hidden="true" />}
-        <span className={styles.templateEditorBannerName}>{databaseTitle}</span>
-      </span>
-      {after ? <span>{after}</span> : null}
+      {touchBand ? sentencePlaces({ name: source }, (at) => t("templateInDatabase", at), (words) => words.trim() && <span>{words.trim()}</span>)
+        : <><span>{viewing ? labels.viewingTemplateIn : labels.editingTemplateIn}</span>{source}</>}
       {viewing ? null : <GuideTipButton place="templates" />}
       {repeat && !touchBand ? <TemplateRepeatButton template={repeat.template} label={templateRepeats(repeat.template)
-        ? `${t("templateMenu.repeat")} ${templateRepeatLabel(repeat.template, t)}` : t("templateMenu.repeat")} onSave={repeat.onSave} /> : null}
+        ? t("templateMenu.repeatEvery", { every: templateRepeatLabel(repeat.template, t) }) : t("templateMenu.repeat")} onSave={repeat.onSave} /> : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // The Hello app's worker: greet answers with a message and counts the
 // greetings in the app's temporary store (a new key there needs a lifetime).
 //
-//	GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o ../workers/hello.wasm .
+//	GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o ../workers/main.wasm .
 package main
 
 import (

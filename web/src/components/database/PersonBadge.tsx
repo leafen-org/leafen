@@ -5,6 +5,7 @@ import { personIsBot, personIsInvitee } from "@/lib/peopleDirectory";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { personLabel } from "./people";
 import styles from "./databaseSheet";
+import { ownWords } from "@/lib/textDirection";
 
 // A database template's person that is whoever uses the template.
 export const templateMe = "@me";
@@ -51,7 +52,7 @@ export function PersonBadge({ id, currentUserId, look }: {
     <span className={styles.personChip} data-person-look={shown} data-person-card={id === templateMe || personIsBot(id) || personIsInvitee(id) ? undefined : id}
       role={faceOnly ? "img" : undefined} aria-label={faceOnly ? label : undefined}>
       <PersonAvatar className={styles.personAvatar} userId={id} name={label} size={AVATAR_SIZES[shown]} />
-      {faceOnly ? null : <span>{label}</span>}
+      {faceOnly ? null : <span {...ownWords()}>{label}</span>}
     </span>
   );
 }

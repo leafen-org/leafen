@@ -27,7 +27,11 @@ import (
 
 // noticeWatch is what the window last watched on a phone.
 type noticeWatch struct {
-	Profile    string   `json:"profile"`
+	Profile string `json:"profile"`
+	// Address is where a phone's window last knew that server at, "" at its
+	// profile's: the address it was added at, which the server may have left
+	// since (asks). A desktop's profile here is where it is reached already.
+	Address    string   `json:"address,omitempty"`
 	Workspaces []string `json:"workspaces"`
 	Through    int64    `json:"through"`
 	// The server identity the window remembers there, "" for none.
@@ -92,8 +96,7 @@ var signedOutCodes = map[string]bool{"LEAFEN_UNAUTHORIZED": true, "LEAFEN_AUTH_S
 // first, with the unread count and where to ask after next; errSignedOut when
 // the server no longer takes the sign-in.
 func fetchNotices(ctx context.Context, watch noticeWatch, token string) (phoneNotices, error) {
-	profile, err := profileOrigin(watch.Profile)
-	if err != nil || token == "" || len(watch.Workspaces) == 0 && !watch.Services {
+	if _, err := profileOrigin(watch.Profile); err != nil || token == "" || len(watch.Workspaces) == 0 && !watch.Services {
 		return phoneNotices{}, errors.New("nothing to ask")
 	}
 	answer := phoneNotices{Notices: []phoneNotice{}}
@@ -109,7 +112,7 @@ func fetchNotices(ctx context.Context, watch noticeWatch, token string) (phoneNo
 			query.Set("computer", watch.Computer)
 		}
 		part := phoneNotices{}
-		if err := askNotices(ctx, profile, watch.Identity, token, "/api/leafen/v1/account/desktop-notices?"+query.Encode(), &part); err != nil {
+		if err := askNotices(ctx, &watch, token, "/api/leafen/v1/account/desktop-notices?"+query.Encode(), &part); err != nil {
 			return phoneNotices{}, err
 		}
 		answer.Notices = append(answer.Notices, part.Notices...)
@@ -121,18 +124,13 @@ func fetchNotices(ctx context.Context, watch noticeWatch, token string) (phoneNo
 	sort.SliceStable(answer.Notices, func(i, j int) bool { return answer.Notices[i].OccurredAt < answer.Notices[j].OccurredAt })
 	for index := range answer.Notices {
 		notice := &answer.Notices[index]
-		notice.Link = "leafen://open?url=" + url.QueryEscape(profile+notice.URL)
+		notice.Link = "leafen://open?url=" + url.QueryEscape(watch.origin()+notice.URL)
 	}
 	return answer, nil
 }
 
-func askNotices(ctx context.Context, profile, identity, token, path string, into *phoneNotices) error {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, profile+path, nil)
-	if err != nil {
-		return err
-	}
-	request.Header.Set("Authorization", "Bearer "+token)
-	response, err := askServer(profile, identity, request)
+func askNotices(ctx context.Context, watch *noticeWatch, token, path string, into *phoneNotices) error {
+	response, err := watch.asks(ctx, http.MethodGet, path, token, nil)
 	if err != nil {
 		return err
 	}
@@ -158,10 +156,21 @@ func signedOutAnswer(body io.Reader) bool {
 }
 
 // askServer sends the request to the server, over a connection showing the
-// identity remembered there when there is one.
+// identity remembered there when there is one. One with a sign-in goes to that
+// address alone: sent on to another it would go without the sign-in, what it
+// carries with it, to whoever is there (sentOnTo).
 func askServer(profile, identity string, request *http.Request) (*http.Response, error) {
 	if identity == "" {
-		return (&http.Client{Timeout: 20 * time.Second}).Do(request)
+		client := &http.Client{Timeout: 20 * time.Second}
+		if request.Header.Get("Authorization") != "" {
+			client.CheckRedirect = func(next *http.Request, _ []*http.Request) error {
+				if next.URL.Scheme != request.URL.Scheme || next.URL.Host != request.URL.Host {
+					return http.ErrUseLastResponse
+				}
+				return nil
+			}
+		}
+		return client.Do(request)
 	}
 	return askVouched(profile, identity, request)
 }

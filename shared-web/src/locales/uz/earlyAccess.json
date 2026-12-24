@@ -1,10 +1,10 @@
 {
-  "mark": "Erta kirish",
-  "title": "Erta kirish",
+  "mark": "Dastlabki versiya",
+  "title": "Dastlabki versiya",
   "close": "Yopish",
-  "about.messenger": "Messenger hali rivojlanishning dastlabki bosqichida.",
-  "about.drive": "Drive hali rivojlanishning dastlabki bosqichida.",
-  "about.office": "Office hali rivojlanishning dastlabki bosqichida.",
-  "use": "U qanday ishlashini ko‘rish uchun atrofga nazar tashlang; u hali kundalik ish uchun tayyor emas.",
+  "about.messenger": "Messenjer hali ishlab chiqishning dastlabki bosqichida.",
+  "about.drive": "Disk hali ishlab chiqishning dastlabki bosqichida.",
+  "about.office": "Ofis hali ishlab chiqishning dastlabki bosqichida.",
+  "use": "U qanday ishlashini ko‘rib chiqing; u hali kundalik ish uchun tayyor emas.",
   "calls": "Qo‘ng‘iroqlar hali sinovdan o‘tmoqda."
 }

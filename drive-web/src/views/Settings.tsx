@@ -1,13 +1,16 @@
-// The settings, a page of their own as the original's: General — storage,
-// start page, workspaces, appearance, density, opening PDFs, hover cards,
-// sounds, sharing suggestions, and the language, which is the account's —;
-// Privacy — what was searched for, the people blocked, and all of one's files
-// to take along —; Notifications; and Manage apps — the apps installed on the
-// server that the person connected to the drive.
+// The settings, a page of their own: General — storage, start page, workspaces,
+// appearance, density, opening PDFs, hover cards, sounds, sharing suggestions,
+// and the language, which is the account's —; Privacy — what was searched for,
+// the people blocked, and all of one's files to take along —; Notifications;
+// and Manage apps — the apps installed on the server that the person connected
+// to the drive.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
-import { api, saveFrom, type Settings as SettingsShape, type SettingsChange } from "../api";
-import { refusalOf } from "../refusals";
+import { ACCOUNT_LANGUAGE_PLACE } from "@leafen/shared-web/commonSignIn";
+import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
+import { inPhoneApp } from "@leafen/shared-web/packagedOrigins";
+import { api, type Settings as SettingsShape, type SettingsChange } from "../api";
 import { formatSize } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
@@ -16,7 +19,7 @@ import { go } from "../router";
 import { AccountMenu } from "../shell/AccountMenu";
 import { useDrive } from "../state";
 import { BlockedPeople } from "../files/BlockedPeople";
-import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { ExportDrive } from "./ExportDrive";
 import { ManageApps } from "./ManageApps";
 import { useTabTitle } from "../shell/tabTitle";
 
@@ -49,18 +52,12 @@ function Toggle({ setting, label, said, barred = false }: {
   );
 }
 
-/** Words with one term in them that tells more on pointing at it, as the original's "list restarting". */
-function Explained({ text, term, tip }: { text: string; term: string; tip: string }) {
-  const at = text.indexOf(term);
-  if (at < 0) return <>{text}</>;
+/** A term in a setting's words that tells more on pointing at it. */
+function Term({ term, tip }: { term: string; tip: string }) {
   return (
-    <>
-      {text.slice(0, at)}
-      <button type="button" className="text-button settings-term" data-tip={`${term}\n${tip}`} data-tip-titled onClick={(event) => event.preventDefault()}>
-        {term}
-      </button>
-      {text.slice(at + term.length)}
-    </>
+    <button type="button" className="text-button settings-term" data-tip={`${term}\n${tip}`} data-tip-titled onClick={(event) => event.preventDefault()}>
+      {term}
+    </button>
   );
 }
 
@@ -148,7 +145,7 @@ function General() {
         <Toggle setting="hoverCards" label="settings.hoverCardsBody" />
       </Section>
       <Section title="settings.sounds">
-        <Toggle setting="sounds" label="settings.soundsBody" said={<Explained text={t("settings.soundsBody")} term={t("settings.soundsRestart")} tip={t("settings.soundsRestartTip")} />} />
+        <Toggle setting="sounds" label="settings.sounds" said={sentencePlaces({ restart: <Term term={t("settings.soundsRestart")} tip={t("settings.soundsRestartTip")} /> }, (at) => t("settings.soundsTold", at))} />
       </Section>
       <Section title="settings.sharing">
         <Toggle setting="sharingSuggestions" label="settings.sharingBody" barred={!settings.organization.sharingSuggestions} />
@@ -156,11 +153,14 @@ function General() {
       <Section title="settings.hangul">
         <Toggle setting="hangulFiles" label="settings.hangulBody" />
       </Section>
-      <Section title="settings.language">
-        <a href="/account" className="outline-button settings-button">
-          {t("settings.changeLanguage")}
-        </a>
-      </Section>
+      {/* The phone app speaks its device's language: none is chosen there. */}
+      {!inPhoneApp() && (
+        <Section title="settings.language">
+          <a {...ownPlaceLink(ACCOUNT_LANGUAGE_PLACE)} className="outline-button settings-button">
+            {t("settings.changeLanguage")}
+          </a>
+        </Section>
+      )}
     </>
   );
 }
@@ -207,7 +207,7 @@ function Privacy() {
         <p className="settings-said">{t("block.peopleBody")}</p>
         <BlockedPeople />
       </Section>
-      {/* Gone where the organization keeps its people from it, as the original's Takeout. */}
+      {/* Gone where the organization keeps its people from it. */}
       {about.leafenCanTakeOut !== false && (
         <Section title="settings.export">
           <ExportDrive />
@@ -228,35 +228,6 @@ function Notifications() {
         <p className="settings-said settings-under">{t("settings.emailNote")}</p>
         <Toggle setting="notifyDigest" label="settings.digestBody" />
       </Section>
-    </>
-  );
-}
-
-/**
- * The person's whole drive as one zip, as Google Takeout exports Drive: the
- * server gives an address that downloads it for ten minutes, which the
- * browser opens, so the archive goes straight to disk.
- */
-function ExportDrive() {
-  const { fail } = useDrive();
-  const [busy, setBusy] = useState(false);
-  const start = () => {
-    setBusy(true);
-    fetchSignedIn("/drive/takeout/v1/archive", { method: "POST" })
-      .then(async (response) => {
-        if (!response.ok) throw await refusalOf(response);
-        const { downloadUrl } = (await response.json()) as { downloadUrl: string };
-        saveFrom(downloadUrl);
-      })
-      .catch(fail)
-      .finally(() => setBusy(false));
-  };
-  return (
-    <>
-      <button className="outline-button settings-button" disabled={busy} onClick={start}>
-        {t("settings.exportRun")}
-      </button>
-      <p className="settings-said">{t("settings.exportBody")}</p>
     </>
   );
 }

@@ -47,8 +47,8 @@
 }
 
 /* The preview: 92% of the column, rounded 6px in its outline
-   shadow (shaOutMd), as tall as the small page in it; a 22px browser bar
-   (its gray 75: rgba(84, 72, 49, 0.08), dark #1c1c1c) with three 6px dots,
+   shadow, as tall as the small page in it; a 22px browser bar
+   (a faint grey: rgba(84, 72, 49, 0.08), dark #1c1c1c) with three 6px dots,
    a line, the site's 9px bar 6px above and below its 19.5px line, a line. */
 .preview {
   position: relative;
@@ -200,7 +200,7 @@
 .publish {
   height: 32px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;

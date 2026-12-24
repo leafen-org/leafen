@@ -512,23 +512,16 @@ func notionCommentObject(
 			return notionComment{}, err
 		}
 	}
-	displayType, resolvedName := "user", ""
-	if body.Notion != nil {
-		displayType, resolvedName = body.Notion.DisplayNameType, body.Notion.ResolvedName
-	}
-	if resolvedName == "" {
-		user, findErr := app.FindRecordById("users", row.AuthorID)
-		if findErr != nil {
-			return notionComment{}, findErr
-		}
-		resolvedName = strings.TrimSpace(user.GetString("name"))
+	author, name, err := notionCommentAuthor(app, row, body, publicAuthorID)
+	if err != nil {
+		return notionComment{}, err
 	}
 	response := notionComment{
 		Object: "comment", ID: publicID, Parent: parent,
 		CreatedTime: row.CreatedAt, LastEditedTime: row.UpdatedAt,
-		CreatedBy:   notionCommentUser{Object: "user", ID: publicAuthorID},
+		CreatedBy:   notionCommentUser{Object: "user", ID: author},
 		RichText:    richText,
-		DisplayName: notionCommentName{Type: displayType, ResolvedName: resolvedName},
+		DisplayName: name,
 	}
 	if err := originals.describe(app, row, &response); err != nil {
 		return notionComment{}, err

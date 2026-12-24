@@ -1,14 +1,14 @@
-// Package drive is Leafen Drive: a drive in Google Drive's shape — My Drive,
-// shared drives, sharing, versions, trash, search — and the office editors
-// that open its Word, Excel, PowerPoint and Hangul files in place. It is a
-// service beside the documents (internal/app) and never imports them: who a
-// request is comes from internal/account, the server's further checks about
-// a person come as account.Checks when its routes are wired, and its data is
-// its own file, drive.db (internal/drive/store). The organization its people
-// and shared drives are in — units, settings, allowlisted domains — is the
-// one the Google Workspace-like family shares (internal/directory), which
-// the drive is handed; the admin console that changes it is in the drive's
-// screens, and its API answers under the drive's path.
+// Package drive is Leafen Drive: a drive — My Drive, shared drives, sharing,
+// versions, trash, search — and the office editors that open its Word, Excel,
+// PowerPoint and Hangul files in place. It is a service beside the documents
+// (internal/app) and never imports them: who a request is comes from
+// internal/account, the server's further checks about a person come as
+// account.Checks when its routes are wired, and its data is its own file,
+// drive.db (internal/drive/store). The organization its people and shared
+// drives are in — units, settings, allowlisted domains — is the one the family
+// of services shares (internal/directory), which the drive is handed; the admin
+// console that changes it is in the drive's screens, and its API answers under
+// the drive's path.
 //
 // It answers under two paths, each mounted by the program's entry:
 //
@@ -85,6 +85,9 @@ type Config struct {
 	// one that does or uses the drive, for its administrator
 	// (v3.InstalledApp). Nil, none is offered.
 	InstalledApps func(ctx context.Context, userID string, all bool) ([]v3.InstalledApp, error)
+	// AppPeople says who may use and who manages an installed app, whose own
+	// files the drive keeps (app_places.go). None, no one sees any.
+	AppPeople v3.AppPeople
 	// Secrets are what the drive's secrets are sealed and opened with, the
 	// server's own key (store.Keys). None, it keeps none it has to give again.
 	Secrets store.Keys
@@ -159,6 +162,9 @@ func (service *Service) DataFile() datafiles.File {
 		Newest:  store.Newest(),
 		Version: func(ctx context.Context, db *sql.DB) (int, error) { return store.ReadVersion(ctx, db) },
 		Open:    service.open, Close: service.close, Stored: datafiles.QueryStored(v3.StoredKeysQuery),
+		Kept: datafiles.QueryKept(v3.KeptQuery), Called: datafiles.QueryCalled(v3.CalledQuery),
+		CopiedLast: true,
+		Made:       datafiles.QueryMade(`SELECT applied_time, EXISTS (SELECT 1 FROM files) FROM drive_migrations ORDER BY version LIMIT 1`),
 		// What it keeps sealed with the server's key it lets go of, the key
 		// lost for good (store/forget.go).
 		Unopened: store.Unopened,
@@ -170,20 +176,24 @@ func (service *Service) DataFile() datafiles.File {
 // unavailable answers a request the drive can't take now — while it is
 // under maintenance, or one the whole server refuses — as the drive's API
 // answers an error (v3): the code and message, and in errors the domain
-// and reason Google's gives for the status — usageLimits' rateLimitExceeded
-// for too many requests, authError for a sign-in or key it doesn't take
-// (401), insufficientPermissions for a change by a key that only reads (403),
-// uploadTooLarge for a body past what its route takes (413),
-// storageQuotaExceeded for one the server's disk has no room for (507), as
-// the drive's own uploads say it, so a program stops sending rather than
-// trying again; backendError for the rest.
-func unavailable(response http.ResponseWriter, status int, message string) {
+// and reason the Drive API gives for the status — usageLimits'
+// rateLimitExceeded for too many requests, authError for a sign-in or key it
+// doesn't take (401), insufficientPermissions for a change by a key that only
+// reads (403), uploadTooLarge for a body past what its route takes (413),
+// storageQuotaExceeded for one the server's disk has no room for (507), as the
+// drive's own uploads say it, so a program stops sending rather than trying
+// again; backendError for the rest.
+func unavailable(response http.ResponseWriter, status int, code, message string) {
 	domain, reason := "global", "backendError"
 	if status == http.StatusTooManyRequests {
 		domain, reason = "usageLimits", "rateLimitExceeded"
 	} else if known := map[int]string{http.StatusUnauthorized: "authError", http.StatusForbidden: "insufficientPermissions", http.StatusNotFound: "notFound",
 		http.StatusRequestEntityTooLarge: "uploadTooLarge", http.StatusInsufficientStorage: "storageQuotaExceeded"}[status]; known != "" {
 		reason = known
+	}
+	// A yes passed on for a request that isn't waiting lacks no permission.
+	if code == datafiles.ApprovalRefused {
+		reason = "approvalRefused"
 	}
 	response.Header().Set("Content-Type", "application/json; charset=UTF-8")
 	response.WriteHeader(status)
@@ -198,13 +208,14 @@ func init() {
 	// The words of office and PDF files reach the drive's search as they
 	// reach the documents', through the server's one reader.
 	v3.ExtractText = func(ctx context.Context, mimeType, name string, source io.ReaderAt, size int64) (filetext.Reading, error) {
-		kind := filetext.KindOf(mimeType, name)
+		kind := filetext.SearchKindOf(mimeType, name)
 		if kind == "" {
 			return filetext.Reading{}, nil
 		}
 		return filetext.ReadContext(ctx, kind, source, size)
 	}
 	v3.ReadsText = func(mimeType, name string) bool { return filetext.KindOf(mimeType, name) != "" }
+	v3.SearchesText = func(mimeType, name string) bool { return filetext.SearchKindOf(mimeType, name) != "" }
 }
 
 // UseDelivery takes the server's delivery, which sends the drive's
@@ -330,6 +341,7 @@ func (service *Service) ready() bool {
 			}
 		}
 		service.api.UseInstalledApps(installed)
+		service.api.UseAppPeople(service.config.AppPeople)
 		service.api.UseEditors(func(ctx context.Context, userID, pack string) (bool, error) {
 			if service.config.Office != nil && !service.config.Office(ctx) {
 				return false, nil
@@ -376,7 +388,7 @@ func (service *Service) serveDrive(response http.ResponseWriter, request *http.R
 		service.api.ServeHTTP(response, request)
 		return
 	}
-	// Google's upload path holds the API's uploads only, and no screen.
+	// The Drive API's upload path holds uploads only, and no screen.
 	if !strings.HasPrefix(request.URL.Path, "/drive/") {
 		http.NotFound(response, request)
 		return

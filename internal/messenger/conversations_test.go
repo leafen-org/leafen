@@ -102,8 +102,8 @@ func ok(t *testing.T, answer map[string]any, method string) map[string]any {
 
 // A server's administrator makes the workspace; another person of the
 // server, let in, comes in as a member of it and of its general channel; a channel
-// made, joined and written in reads back as Slack's would, and the message
-// reaches the other person's live line.
+// made, joined and written in reads back as the Web API's would, and the
+// message reaches the other person's live line.
 func TestWorkspaceChannelsAndMessages(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -239,7 +239,7 @@ func TestWorkspaceChannelsAndMessages(t *testing.T) {
 	}
 }
 
-// A thread, a reaction, an edit and a deletion read back as Slack's do.
+// A thread, a reaction, an edit and a deletion read back as the Web API's do.
 func TestThreadsReactionsEditsAndDeletes(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -294,10 +294,10 @@ func TestThreadsReactionsEditsAndDeletes(t *testing.T) {
 func TestInvitesDefaultsAndMentions(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"
-	ok(t, call(t, routes, admin, "admin.teams.create", map[string]string{"team_name": "T", "team_domain": "t"}), "admin.teams.create")
+	team := ok(t, call(t, routes, admin, "admin.teams.create", map[string]string{"team_name": "T", "team_domain": "t"}), "admin.teams.create")["team"].(string)
 	made := ok(t, call(t, routes, admin, "conversations.create", map[string]string{"name": "plans"}), "create")
 	channel := made["channel"].(map[string]any)["id"].(string)
-	ok(t, call(t, routes, admin, "admin.teams.settings.setDefaultChannels", map[string]string{"channel_ids": channel}), "setDefaultChannels")
+	ok(t, call(t, routes, admin, "admin.teams.settings.setDefaultChannels", map[string]string{"team_id": team, "channel_ids": channel}), "setDefaultChannels")
 
 	// The member comes in now: the general channel and the default one.
 	ok(t, call(t, routes, member, "team.info", nil), "team.info")
@@ -311,7 +311,7 @@ func TestInvitesDefaultsAndMentions(t *testing.T) {
 	if info["is_member"] != true {
 		t.Fatalf("a new member is not in the default channel: %v", info)
 	}
-	if got := call(t, routes, member, "admin.teams.settings.setDefaultChannels", map[string]string{"channel_ids": channel}); got["error"] != "not_an_admin" {
+	if got := call(t, routes, member, "admin.teams.settings.setDefaultChannels", map[string]string{"team_id": team, "channel_ids": channel}); got["error"] != "not_an_admin" {
 		t.Fatalf("a member set default channels: %v", got)
 	}
 

@@ -1,0 +1,13 @@
+{
+  "stays": "Địa chỉ của Leafen đã thay đổi. Trình duyệt này vẫn còn những thay đổi chưa gửi ở đây, nên vẫn ở lại địa chỉ cũ cho đến khi gửi xong.",
+  "opens": "Mở {{part}}",
+  "pages": "Trang",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Tiếp tục mà không gửi",
+  "left": "Trình duyệt này vẫn còn những thay đổi chưa gửi tại địa chỉ cũ của Leafen, {{address}}. Hãy mở Leafen ở đó để gửi các thay đổi này.",
+  "openEarlier": "Mở địa chỉ cũ",
+  "leftInApp": "Một số nội dung bạn viết tại địa chỉ cũ của Leafen, {{address}}, chưa thể chuyển sang đây. Ứng dụng sẽ thử lại khi khởi động lần tới.",
+  "dismiss": "Đóng"
+}

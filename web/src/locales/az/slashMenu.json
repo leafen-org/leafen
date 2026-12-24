@@ -1,5 +1,5 @@
 {
-  "phoneLinkedView": "Bağlı görünüş",
+  "phoneLinkedView": "Əlaqəli görünüş",
   "blockCommands": "Blok əmrləri",
   "closeBlockCommands": "Blok əmrlərini bağla",
   "closeMenu": "Menyunu bağla",
@@ -7,8 +7,8 @@
     "Basic": "Əsas bloklar",
     "Media": "Media",
     "Database": "Verilənlər bazası",
-    "Advanced": "Təkmil bloklar",
-    "Inline": "Sətir içi",
+    "Advanced": "Qabaqcıl bloklar",
+    "Inline": "Sətirdaxili",
     "Embed": "Yerləşdirmələr",
     "Import": "İdxal",
     "TurnInto": "Çevir",
@@ -22,7 +22,7 @@
   "listStatus_one": "{{count}} blok əmri mövcuddur",
   "listStatus_other": "{{count}} blok əmri mövcuddur",
   "noBlocks": "Blok tapılmadı",
-  "noBlocksFor": "\"{{query}}\" üçün blok tapılmadı",
+  "noBlocksFor": "“{{query}}” üçün blok tapılmadı",
   "inlineEmoji": "Emoji",
   "filteredResults": "Filtrlənmiş nəticələr",
   "suggested": "Təkliflər",
@@ -32,6 +32,6 @@
   "appBlockDescription": "{{app}} tətbiqinin öz çərçivəsində göstərdiyi blok.",
   "pluginBlockDescription": "{{app}} plagininin öz çərçivəsində göstərdiyi blok.",
   "appActionDescription": "{{app}} tətbiqinin əməliyyatını burada icra edir.",
-  "pluginActionDescription": "{{app}} tətbiqinin əməliyyatını burada icra edir.",
+  "pluginActionDescription": "{{app}} plagininin əməliyyatını burada icra edir.",
   "betaMark": "Beta"
 }

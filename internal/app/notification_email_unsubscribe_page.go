@@ -1,21 +1,18 @@
 package app
 
 import (
-	"html"
 	"net/http"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/delivery"
 )
 
-// A mail's unsubscribe link opens a page of Leafen's own look, as its sign-in
-// screens are drawn (AuthGate): Leafen's mark and name over a column of 360,
-// the step's title and its line, and the step's button full width, in the
-// person's light or dark look — not a browser's bare white page, which read
-// as broken (2026-12-09). It asks first, so a link scanner that follows the
-// link changes nothing; once the mails are off it says so and opens the
-// notification settings, where they are turned on again.
+// A mail's unsubscribe link opens a page that asks first (delivery.StopPage);
+// once the mails are off it says so and opens the notification settings, where
+// they are turned on again.
 
 // unsubscribePageWords are what one of the pages says.
 type unsubscribePageWords struct {
@@ -25,68 +22,21 @@ type unsubscribePageWords struct {
 	Button, Settings string
 }
 
-// notificationEmailUnsubscribePage is one of the pages. The look the person
-// chose in Leafen comes from the browser's own keeping of it (lib/theme.ts,
-// "leafen:theme"), the system's look while none is kept.
+// notificationEmailUnsubscribePage is one of the pages (delivery.StopPage).
 func notificationEmailUnsubscribePage(language string, words unsubscribePageWords, nonce string) string {
-	lang := "ko"
-	if language != accountLanguageKo {
-		lang = "en"
-	}
-	page := `<!doctype html><html lang="` + lang + `"><head><meta charset="utf-8">` +
-		`<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">` +
-		`<title>` + html.EscapeString(words.Title) + ` | Leafen</title>` + appIconLink() +
-		`<script nonce="` + nonce + `">try{const p=localStorage.getItem("leafen:theme")||"system";` +
-		`document.documentElement.dataset.theme=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch{}</script>` +
-		`<style nonce="` + nonce + `">` + notificationEmailUnsubscribeStyle + `</style></head><body><main>` +
-		`<div class="brand"><img src="/icon-96.png" alt="" width="48" height="48"><h1>Leafen</h1></div>` +
-		`<div class="step"><strong>` + html.EscapeString(words.Title) + `</strong>`
-	if words.Line != "" {
-		page += `<p>` + html.EscapeString(words.Line) + `</p>`
-	}
-	page += `</div>`
-	if words.Button != "" {
-		page += `<form method="post"><button class="primary" type="submit">` + html.EscapeString(words.Button) + `</button></form>`
-	}
+	page := delivery.StopPage{Language: language, Title: words.Title, Line: words.Line, Button: words.Button, Icon: appIconLink()}
 	if words.Settings != "" {
-		class := "primary"
-		if words.Button != "" {
-			class = "quiet"
-		}
-		page += `<a class="` + class + `" href="` + pagesSettingsAddress("section=notifications") + `">` + html.EscapeString(words.Settings) + `</a>`
+		page.Link = delivery.MailAction{Label: words.Settings, URL: pagesSettingsAddress("section=notifications")}
 	}
-	return page + `</main></body></html>`
+	return page.HTML(nonce)
 }
-
-// notificationEmailUnsubscribeStyle is the sign-in screen's look: its
-// colours, light and dark (globals.css), its column and its button.
-const notificationEmailUnsubscribeStyle = `:root{--bg:#ffffff;--ink:#2c2c2b;--muted:#7d7a75;--hover:rgba(33,27,23,.05)}` +
-	`:root[data-theme="dark"]{--bg:#191919;--ink:#f0efed;--muted:#ada9a3;--hover:rgba(255,255,255,.055)}` +
-	`@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#191919;--ink:#f0efed;--muted:#ada9a3;--hover:rgba(255,255,255,.055)}}` +
-	`body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",` +
-	`"Apple SD Gothic Neo","Noto Sans KR",Helvetica,Arial,sans-serif}` +
-	`main{box-sizing:border-box;width:min(100%,408px);margin:0 auto;padding:max(24px,12vh) 24px 24px;display:grid;gap:10px}` +
-	`main:lang(ko){word-break:keep-all}` +
-	`.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:24px;direction:ltr}` +
-	`.brand img{width:48px;height:48px;object-fit:contain}` +
-	`.brand h1{margin:0;font-size:22px;line-height:1.15;font-weight:650}` +
-	`.step{display:grid;gap:8px;margin-bottom:8px;text-align:center}` +
-	`.step strong{font-size:20px;line-height:26px;font-weight:600}` +
-	`.step p{margin:0;color:var(--muted)}` +
-	`form{margin:0}` +
-	`.primary,.quiet{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;` +
-	`border:0;border-radius:6px;font:inherit;font-weight:550;text-decoration:none;cursor:pointer}` +
-	`.primary{background:var(--ink);color:var(--bg)}` +
-	`.quiet{min-height:32px;background:none;color:var(--muted)}` +
-	`.quiet:hover{color:var(--ink)}`
 
 func notificationEmailUnsubscribeResponse(event *core.RequestEvent, status int, language string, words unsubscribePageWords) error {
 	nonce := security.RandomString(24)
 	header := event.Response.Header()
 	header.Set("Cache-Control", "no-store")
 	header.Set("Referrer-Policy", "no-referrer")
-	header.Set("Content-Security-Policy", "default-src 'none'; "+appIconPolicy+"; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
-		"'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	header.Set("Content-Security-Policy", delivery.StopPagePolicy(nonce))
 	return event.HTML(status, notificationEmailUnsubscribePage(language, words, nonce))
 }
 

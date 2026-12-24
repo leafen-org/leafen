@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -13,32 +14,31 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// settings are a workspace's Settings tab in Slack's settings and
-// permissions (the rules beside them, rules.go, are its Permissions tab):
-// whether an author and a mention show a person's full name or their display
-// name; who sees a member's email address on their profile; whether pronouns
-// show; what a display name should be; the do-not-disturb hours of one who
-// set none (store.fillWorkspaceDnd); and whether joining and leaving a big
-// public channel is said in it (store.JoinLineSaid). One never set is as
-// Slack's begins.
+// settings are a workspace's Settings tab in the settings and permissions (the
+// rules beside them, rules.go, are its Permissions tab): whether an author and
+// a mention show a person's full name or their display name; who sees a
+// member's email address on their profile; whether pronouns show; what a
+// display name should be; the do-not-disturb hours of one who set none
+// (store.fillWorkspaceDnd); and whether joining and leaving a big public
+// channel is said in it (store.JoinLineSaid). One never set is as a new
+// workspace's begins.
 type settings struct {
 	RealNames           bool `json:"display_real_names"`
 	RealNamesInMentions bool `json:"display_real_names_in_mentions"`
 	// Emails is who sees a member's email address on their profile: "none",
 	// "members" (the workspace's members and guests) or "everyone" (theirs
 	// and the people of organizations it is connected with). Apps and the
-	// API read them as before, as Slack's.
+	// API read them as before.
 	Emails   string `json:"display_email_addresses"`
 	Pronouns bool   `json:"allow_display_pronouns"`
-	// NameGuidelines are the workspace's own words for a display name; ""
-	// keeps Slack's.
+	// NameGuidelines are the workspace's own words for a display name; "" keeps
+	// the messenger's own.
 	NameGuidelines string `json:"custom_username_policy"`
 	Dnd            bool   `json:"dnd_enabled"`
 	DndStart       string `json:"dnd_start_hour"`
 	DndEnd         string `json:"dnd_end_hour"`
 	JoinLeave      bool   `json:"show_join_leave"`
-	// WorkflowExport lets a workflow's managers save it as a file (Slack's
-	// "Workflow export").
+	// WorkflowExport lets a workflow's managers save it as a file.
 	WorkflowExport bool `json:"workflow_export_enabled"`
 	// Canvases: whether their editors see and restore earlier versions, who
 	// may see one prints it, only its owner shares it, and their tabs say
@@ -51,23 +51,20 @@ type settings struct {
 	ListsMade         bool `json:"lists_enabled"`
 	ListOwnerShares   bool `json:"list_restricted_sharing"`
 	// DomainsJoin lets a person of the organization whose email address is at
-	// one of Domains come into the workspace by themselves, invited or not
-	// (Slack's "Join with an approved email domain").
+	// one of Domains come into the workspace by themselves, invited or not.
 	DomainsJoin bool     `json:"signup_by_domain"`
 	Domains     []string `json:"signup_domains"`
 	// StartChannel is the channel a new member's screens open at first, ""
-	// for the general channel (Slack's default channels line).
+	// for the general channel (the default channels line).
 	StartChannel string `json:"start_channel"`
 	// Retention is for how long messages are kept, by the kind of
-	// conversation ("public", "private", "dms" — Slack's data retention):
-	// for good, keeping what they said before they were changed or deleted
-	// or not, or for so many days. A kind with none follows the rules'
-	// keep_messages (retention_sweep.go).
+	// conversation ("public", "private", "dms"): for good, keeping what they
+	// said before they were changed or deleted or not, or for so many days. A
+	// kind with none follows the rules' keep_messages (retention_sweep.go).
 	Retention map[string]keeping `json:"retention"`
-	// FilesKeepDeleted keeps deleted files for the files' period (Slack's
-	// file history "including deleted files"); CanvasDays is for how many
-	// days canvases and lists are kept since they last changed, 0 for good,
-	// and CanvasKeepDeleted keeps deleted ones for that period.
+	// FilesKeepDeleted keeps deleted files for the files' period; CanvasDays is
+	// for how many days canvases and lists are kept since they last changed, 0
+	// for good, and CanvasKeepDeleted keeps deleted ones for that period.
 	FilesKeepDeleted  bool `json:"files_keep_deleted"`
 	CanvasDays        int  `json:"canvas_retention_days"`
 	CanvasKeepDeleted bool `json:"canvas_keep_deleted"`
@@ -77,16 +74,16 @@ type settings struct {
 	// channels).
 	RetentionOverride string `json:"retention_override"`
 	// AltReminder is whether everyone is asked for a picture's words as they
-	// upload one ("always"), or as each chose ("user", Slack's default).
+	// upload one ("always"), or as each chose ("user", the default).
 	AltReminder string `json:"alt_text_reminder"`
-	// Locale is the workspace's language (Slack's "Workspace language"): what
-	// its invitations are written in; "" for its primary owner's.
+	// Locale is the workspace's language: what its invitations are written in;
+	// "" for its primary owner's.
 	Locale string `json:"locale"`
 	// Theme is the theme its people see who chose none of their own
 	// (themes.go), "" while no administrator chose one.
 	Theme string `json:"theme"`
-	// BlockedPreviews are the websites whose links show no preview here
-	// (Slack's Attachments tab), each a host and those under it.
+	// BlockedPreviews are the websites whose links show no preview here (the
+	// Attachments tab), each a host and those under it.
 	BlockedPreviews []string `json:"blocked_previews"`
 	// AdminsGroup and OwnersGroup keep @admins and @owners (role_groups.go).
 	AdminsGroup bool `json:"subteams_auto_create_admin"`
@@ -115,17 +112,17 @@ type settings struct {
 	// (invite_request_cards.go).
 	InviteChannel string `json:"invite_requests_channel"`
 	// ConnectApproval has an administrator approve each channel shared with
-	// another organization before it is (Slack Connect's approvals).
+	// another organization before it is.
 	ConnectApproval bool `json:"slack_connect_approval_required"`
 	// ConnectRequests has members' invitations to other organizations wait
-	// for an administrator before they are sent (Slack's invite requests).
+	// for an administrator before they are sent.
 	ConnectRequests bool `json:"slack_connect_invite_requests"`
-	// Slack Connect's canvases, lists, file uploads, direct messages with
-	// organizations not yet connected (and who may send and take their
-	// invitations: "" every member but guests, "admins", "admins_and" — them
-	// and the people and user groups of ConnectDMsChosen —, "owners"), and
-	// whether people elsewhere find members by email: off, that much stays
-	// inside the workspace (connect_settings.go).
+	// What is shared with other organizations: canvases, lists, file uploads,
+	// direct messages with organizations not yet connected (and who may send
+	// and take their invitations: "" every member but guests, "admins",
+	// "admins_and" — them and the people and user groups of ConnectDMsChosen —,
+	// "owners"), and whether people elsewhere find members by email: off, that
+	// much stays inside the workspace (connect_settings.go).
 	ConnectCanvases  bool     `json:"slack_connect_canvases"`
 	ConnectLists     bool     `json:"slack_connect_lists"`
 	ConnectFiles     bool     `json:"slack_connect_file_upload"`
@@ -148,7 +145,7 @@ type settings struct {
 	// ConnectOn lets the workspace share channels and direct messages with
 	// other servers at all; off, none starts or is taken.
 	ConnectOn bool `json:"slack_connect_enabled"`
-	// Slack Connect's workflow usage (connect_workflows.go): people of other
+	// Workflows across organizations (connect_workflows.go): people of other
 	// organizations run the workspace's workflows — those with steps of apps
 	// made elsewhere too, when OutsideConnectors —, and its members run those
 	// of other organizations — those with such steps too, when
@@ -159,16 +156,15 @@ type settings struct {
 	TheirsConnectors  bool `json:"slack_connect_workflows_members_connectors"`
 	// Starters are the channels its sign-up made besides the general one —
 	// "first", the one its maker started in, and "social" — whose
-	// beginnings say what they are for, as Slack's.
+	// beginnings say what they are for.
 	Starters map[string]string `json:"starter_channels,omitempty"`
-	// ProfileHidden are the parts of its profiles turned off in Slack's
-	// profile configuration: sections (people, org, about, other) and
-	// standard fields its people fill in (name_recording,
-	// name_pronunciation, email, start_date). Pronouns go by Pronouns.
+	// ProfileHidden are the parts of its profiles turned off in the profiles'
+	// settings: sections (people, org, about, other) and standard fields its
+	// people fill in (name_recording, name_pronunciation, email, start_date).
+	// Pronouns go by Pronouns.
 	ProfileHidden []string `json:"profile_hidden"`
-	// GuestPrivate lets its guests of many channels make private channels,
-	// as Slack's account types do as they begin ("Create private channels");
-	// its owners turn it off (guests.go).
+	// GuestPrivate lets its guests of many channels make private channels, as
+	// the account types begin; its owners turn it off (guests.go).
 	GuestPrivate bool `json:"guests_create_private_channels"`
 }
 
@@ -223,19 +219,19 @@ func joinLinesShown(ctx context.Context, data *store.Store, workspace string) (b
 // team.prefs.get says them: how names, emails and pronouns show, what the
 // screens offer — the analytics, a workflow's export and its answers — and
 // the theme drawn for those who chose none.
-func (set settings) shownToMembers() map[string]any {
-	return map[string]any{"display_real_names": set.RealNames, "display_real_names_in_mentions": set.RealNamesInMentions,
-		"display_email_addresses": set.Emails, "allow_display_pronouns": set.Pronouns, "custom_username_policy": set.NameGuidelines,
-		"stats_only_admins": set.StatsAdminsOnly, "workflow_export_enabled": set.WorkflowExport, "workflows_export_csv_enabled": set.Answers,
-		"canvas_history_enabled": set.CanvasVersions, "canvas_printing_enabled": set.CanvasPrinting, "canvas_restricted_sharing": set.CanvasOwnerShares,
-		"lists_enabled": set.ListsMade, "list_restricted_sharing": set.ListOwnerShares, "start_channel": set.StartChannel,
-		"alt_text_reminder": set.AltReminder, "theme": set.Theme, "guests_create_private_channels": set.GuestPrivate, "profile_hidden": set.ProfileHidden,
-		"starter_channels": set.Starters,
+func (set settings) shownToMembers() teamPrefsWire {
+	return teamPrefsWire{DisplayRealNames: set.RealNames, DisplayRealNamesInMentions: set.RealNamesInMentions,
+		DisplayEmailAddresses: set.Emails, AllowDisplayPronouns: set.Pronouns, CustomUsernamePolicy: set.NameGuidelines,
+		StatsOnlyAdmins: set.StatsAdminsOnly, WorkflowExportEnabled: set.WorkflowExport, WorkflowsExportCsvEnabled: set.Answers,
+		CanvasHistoryEnabled: set.CanvasVersions, CanvasPrintingEnabled: set.CanvasPrinting, CanvasRestrictedSharing: set.CanvasOwnerShares,
+		ListsEnabled: set.ListsMade, ListRestrictedSharing: set.ListOwnerShares, StartChannel: set.StartChannel,
+		AltTextReminder: set.AltReminder, Theme: set.Theme, GuestsCreatePrivateChannels: set.GuestPrivate, ProfileHidden: set.ProfileHidden,
+		StarterChannels: set.Starters,
 		// Whether a group with people of other organizations may be made a
 		// private channel (mayMakeGroupPrivate), for its screen to offer it.
-		"external_group_to_private": set.ConnectGroupPrivate == "on" || set.ConnectGroupPrivate == "" && !set.ConnectApproval,
+		ExternalGroupToPrivate: set.ConnectGroupPrivate == "on" || set.ConnectGroupPrivate == "" && !set.ConnectApproval,
 		// Whether a workflow's builder may let other organizations run it.
-		"workflows_outside": set.ConnectOn && set.OutsideRuns}
+		WorkflowsOutside: set.ConnectOn && set.OutsideRuns}
 }
 
 func (w *web) registerSettings(api *slackapi.API) {
@@ -346,12 +342,20 @@ func (w *web) settingsSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err := set.settle(was); err != nil {
 		return nil, err
 	}
-	// What an account type may do is its owners' to change, as Slack's are.
+	// What an account type may do is its owners' to change.
 	if set.GuestPrivate != was.GuestPrivate {
 		if self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID); err != nil {
 			return nil, err
-		} else if self.Role != "owner" && self.Role != "primary_owner" {
+		} else if !isOwner(self.Role) {
 			return nil, slackapi.Refuse("restricted_action")
+		}
+	}
+	// So is how long what is said is kept, and who keeps a conversation's
+	// own (owners.go).
+	if !maps.Equal(set.Retention, was.Retention) || set.RetentionOverride != was.RetentionOverride || set.FilesKeepDeleted != was.FilesKeepDeleted ||
+		set.CanvasDays != was.CanvasDays || set.CanvasKeepDeleted != was.CanvasKeepDeleted {
+		if err := w.ownerOnly(ctx, me); err != nil {
+			return nil, err
 		}
 	}
 	if set.InviteChannel != "" && set.InviteChannel != was.InviteChannel {
@@ -402,12 +406,12 @@ func (w *web) settingsSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	}
 	// What it keeps no more goes with the next clean-up.
 	w.holdsSettled.Store(false)
-	shown, wasShown := set.shownToMembers(), was.shownToMembers()
+	shown, wasShown := slackapi.Fields(set.shownToMembers()), slackapi.Fields(was.shownToMembers())
 	for name, value := range shown {
 		// Some are lists (who hides profile fields, the starter channels):
 		// compared by what they hold, never as values.
 		if !reflect.DeepEqual(value, wasShown[name]) {
-			w.sendToWorkspace(ctx, me, realtime.Event{"type": "team_pref_change", "name": name, "value": value})
+			w.sendToWorkspace(ctx, me, teamPrefChanged(name, value))
 		}
 	}
 	if set.Dnd != was.Dnd || set.DndStart != was.DndStart || set.DndEnd != was.DndEnd {
@@ -424,8 +428,8 @@ func (w *web) settingsSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	return w.settingsSaid(ctx, me, set), nil
 }
 
-// halfHour says whether a clock is "HH:MM" on the hour or the half hour, as
-// Slack's default do-not-disturb hours are chosen.
+// halfHour says whether a clock is "HH:MM" on the hour or the half hour, as the
+// default do-not-disturb hours are chosen.
 func halfHour(clock string) bool {
 	minutes, ok := clockMinutes(clock)
 	return ok && minutes%30 == 0

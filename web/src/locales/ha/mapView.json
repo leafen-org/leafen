@@ -2,9 +2,9 @@
   "addPin": "Kunna yanayin ƙara alama",
   "cancelAddPin": "Soke yanayin ƙara alama",
   "roleDescription": "taswira",
-  "zoomIn": "Ƙara girma",
-  "zoomOut": "Rage girma",
-  "pinLimit_one": "Ana nuna farkon {{shown}} cikin {{count}} wuri",
-  "pinLimit_other": "Ana nuna farkon {{shown}} cikin {{count}} wurare",
+  "zoomIn": "Ƙara zuƙowa",
+  "zoomOut": "Rage zuƙowa",
+  "pinLimit_one": "Ana nuna wuri {{shown}} na farko cikin {{count}}",
+  "pinLimit_other": "Ana nuna wurare {{shown}} na farko cikin {{count}}",
   "naturalEarth": "Natural Earth"
 }

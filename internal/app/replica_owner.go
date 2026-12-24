@@ -66,6 +66,12 @@ type replicaHolder struct {
 	// took the replica over from: their backups in the place are its own
 	// (replica_takeover_lineage.go).
 	Succeeds []string `json:"succeeds,omitempty"`
+	// Compared is how far the replica was compared with what its place holds
+	// (replica_files_compare.go).
+	Compared replicaCompared `json:"compared,omitzero"`
+	// Aside is what this server keeps aside of the replica it took over
+	// (replica_set_aside.go).
+	Aside *replicaAside `json:"keepsAside,omitempty"`
 }
 
 // replicaFence is what a moved server keeps: where its data went.
@@ -75,6 +81,21 @@ type replicaFence struct {
 	// Settled is that the other server has every file this one held alone
 	// as it was taken over (replica_left_behind_send.go).
 	Settled bool `json:"settled,omitempty"`
+	// Handed is that this server had sent all it held as the other took over,
+	// and took no change since.
+	Handed bool `json:"handed,omitempty"`
+}
+
+// nothingAlone is whether what a standby holds of its own is nowhere else but
+// here for nobody: it handed all of it over to the server it follows now, or is
+// a new server's, with no workspace yet.
+func nothingAlone(app core.App) (bool, error) {
+	if fence := readReplicaFence(app.DataDir()); fence != nil && fence.Handed {
+		return true, nil
+	}
+	held := false
+	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_workspaces}})`).Row(&held)
+	return !held, err
 }
 
 func replicaRoot() string {

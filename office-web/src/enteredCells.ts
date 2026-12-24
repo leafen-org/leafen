@@ -1,25 +1,21 @@
-// The cells of a workbook entered and not in the drive yet, kept on this device. A save waits while a cell is being
-// typed in, which saving would end (Editor.tsx), so whoever opens a cell and leaves it open has every cell entered before
-// it unsaved until they finish it, and a browser or a computer that goes meanwhile would take them. The original saves
-// each cell as it is entered. Here each is kept on the device as it is entered — its sheet, its place and what it holds
-// — over the version of the file it was entered on (shared-web/writtenHere.ts, on the disk as soon as it is kept), and
-// let go once a save has it. The file opened again on that version has them back. Opened on another — the person saved
-// it on another device since, or someone else did — those it hasn't as they were entered go in a copy beside it, as what
-// is changed in an editor does when another version comes in: they are entered over the version the file has now and
-// the editor's content is taken as made over the one they were entered on, which the drive refuses to save over the
-// newer, so the editor keeps it apart and opens the file again, saying so (Editor.tsx `reopen`). They are kept only
-// while entering cells is all that was done since that version: after any other change (a cell cleared, a row put in,
-// an undo) they would land wrong, so none are kept till a save has it. What a window only tries in the file meanwhile — a
-// sheet's print settings, taken back or kept as it closes — is no such change, and is not judged as one.
+// The cells of a workbook entered and not in the drive yet, kept on this device. A save waits for a pause, and the
+// longer the larger the workbook is (saves.ts), and a browser or a computer that goes meanwhile would take every cell
+// entered since the last. So each is kept on the device as it is entered — its sheet, its place and what it holds — over the version of the file it was entered on
+// (shared-web/writtenHere.ts, on the disk as soon as it is kept), and let go once a save has it. The file opened again
+// on that version has them back. Opened on another — the person saved it on another device since, or someone else did —
+// those it hasn't as they were entered go in a copy beside it, as what is changed in an editor does when another
+// version comes in: they are entered over the version the file has now and the editor's content is taken as made over
+// the one they were entered on, which the drive refuses to save over the newer, so the editor keeps it apart and opens
+// the file again, saying so (useOpenFile.ts `reopen`). They are kept only while entering cells is all that was done since
+// that version: after any other change (a cell cleared, a row put in, an undo) they would land wrong, so none are kept
+// till a save has it. What a window only tries in the file meanwhile — a sheet's print settings, taken back or kept as
+// it closes — is no such change, and is not judged as one.
 import { changeWritten, readWritten } from "@leafen/shared-web/writtenHere";
 import type { EngineControl } from "./engine";
+import { enterAgain, heldBy, holdsOther, showsOther, type Cell } from "./enteredCell";
 import { letters, place } from "./menus/smartChips";
 import type { Content } from "./wopi";
 
-// `region`: the one `input` was typed in (a cell kept as its edit is entered), read there as it is entered again; without
-// it `input` is the engine's own, canonical. A formula that doesn't parse is entered again as it was kept, showing #ERROR!
-// (the engine's `invalid: "keep"`), as the editor entered it.
-type Cell = { sheet: string; cell: string; input: string; region?: string };
 type Kept = { over: string; cells: Cell[] };
 // `enters`: the keys that enter a cell heard by when it was seen open.
 type Open = { cell: string; sheet: Promise<string>; enters: number };
@@ -41,7 +37,8 @@ export type EnteredCells = Along & {
 
 /** Each file's cells, by its ID, under the person. */
 const NAME = "leafen-office-entered-cells";
-const asText = (input: unknown) => (input === null || input === undefined ? "" : String(input));
+/** The files whose cells wait here for their next opening. */
+export const filesWithCells = async (user: string): Promise<string[]> => Object.keys(await readWritten<Kept>(NAME, user));
 const named = (cell: Cell) => `${cell.sheet}\u0000${cell.cell}`;
 const isCell = (cell: unknown): cell is Cell =>
   Boolean(cell) && ["sheet", "cell", "input"].every((field) => typeof (cell as Record<string, unknown>)[field] === "string");
@@ -103,7 +100,7 @@ export function keepEntered(user: string, file: () => string, latest: { current:
         const place = file();
         const others = [...places].filter((other) => other !== place);
         places.clear();
-        const kept: Kept | null = cells.size ? { over: version(), cells: [...cells.values()].map(({ sheet, cell, input, region }) => ({ sheet, cell, input, region })) } : null;
+        const kept: Kept | null = cells.size ? { over: version(), cells: [...cells.values()].map(({ at: _, ...cell }) => cell) } : null;
         if (kept) places.add(place);
         // A device with no room keeps none: the cells are saved as before, once the open one is finished.
         await changeWritten<Kept>(NAME, user, (all) => {
@@ -170,9 +167,9 @@ export function keepEntered(user: string, file: () => string, latest: { current:
     const finished = async ({ cell, sheet }: Open) => {
       const where = await sheet;
       finishedAt.set(named({ sheet: where, cell, input: "" }), enterKeys);
-      const now = (await control.request("cell.get", { cell, sheet: where }).catch(() => null)) as { input?: unknown } | null;
+      const now = await heldBy(control, where, cell);
       await done();
-      if (now) entered({ sheet: where, cell, input: asText(now.input) });
+      if (now) entered(now);
     };
     let later = 0;
     const look = (last: boolean, enters = false, starts = false) => {
@@ -190,8 +187,8 @@ export function keepEntered(user: string, file: () => string, latest: { current:
         void shown.then(async (editor) => {
           if (!editor?.cell) return;
           const sheet = open?.cell === editor.cell ? await open.sheet : await sheetNow();
-          const now = (await control.request("cell.get", { cell: editor.cell, sheet }).catch(() => null)) as { input?: unknown } | null;
-          if (now && (finishedAt.get(named({ sheet, cell: editor.cell, input: "" })) ?? 0) < mine) entered({ sheet, cell: editor.cell, input: asText(now.input) });
+          const now = await heldBy(control, sheet, editor.cell);
+          if (now && (finishedAt.get(named(now)) ?? 0) < mine) entered(now);
         }).catch(() => undefined);
       }
       line = line.then(async () => {
@@ -245,21 +242,21 @@ export function keepEntered(user: string, file: () => string, latest: { current:
     if (!kept || typeof kept.over !== "string" || !Array.isArray(kept.cells)) return;
     places.add(file());
     const there: Cell[] = [];
-    const differ: Cell[] = [];
+    const differ: { cell: Cell; now: Cell }[] = [];
+    const same = kept.over === version();
     for (const cell of kept.cells.filter(isCell)) {
-      const now = (await control.request("cell.get", { cell: cell.cell, sheet: cell.sheet }).catch(() => null)) as { input?: unknown } | null;
+      const now = await heldBy(control, cell.sheet, cell.cell);
       if (!now) continue;
       there.push(cell);
-      if (asText(now.input) !== cell.input) differ.push(cell);
+      // What another version shows a cell in may be another's doing: there only what the cells hold tells them apart.
+      if (holdsOther(cell, now) || (same && showsOther(cell, now))) differ.push({ cell, now });
     }
-    if (kept.over !== version()) {
+    if (!same) {
       if (!differ.length || !latest.current) return write();
       // Not the version's, made over theirs here: the save the cells bring about is refused, and kept apart.
       latest.current = { ...latest.current, version: kept.over, changed: true };
     }
-    for (const { cell, sheet, input, region } of differ) {
-      await control.request("cell.set", { cell, sheet, input, invalid: "keep", ...(typeof region === "string" ? { region } : {}) }).catch(() => undefined);
-    }
+    for (const { cell, now } of differ) await enterAgain(control, cell, now);
     for (const cell of there) entered(cell);
     if (!there.length) write();
   };

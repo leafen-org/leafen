@@ -1,10 +1,10 @@
 {
-  "addPin": "पिन जोड़ने का मोड सक्षम करें",
+  "addPin": "पिन जोड़ने का मोड चालू करें",
   "cancelAddPin": "पिन जोड़ने का मोड रद्द करें",
   "roleDescription": "मैप",
   "zoomIn": "ज़ूम इन करें",
   "zoomOut": "ज़ूम आउट करें",
   "pinLimit_one": "{{count}} स्थान में से पहला {{shown}} दिखाया जा रहा है",
   "pinLimit_other": "{{count}} स्थानों में से पहले {{shown}} दिखाए जा रहे हैं",
-  "naturalEarth": "नेचुरल अर्थ"
+  "naturalEarth": "Natural Earth"
 }

@@ -49,7 +49,9 @@ func writeDatabaseAutomationError(event *core.RequestEvent, err error) error {
 	}
 	switch {
 	case isPermissionDenied(err), errors.Is(err, errDatabaseAutomationNotFound):
-		return apiError(event, http.StatusNotFound, errorCodeDatabaseAutomationNotFound, "Automation not found.")
+		return answerDatabaseChangeRefused(event, func() error {
+			return apiError(event, http.StatusNotFound, errorCodeDatabaseAutomationNotFound, "Automation not found.")
+		})
 	case errors.Is(err, errDatabaseAutomationUnsupported):
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseAutomationUnsupported, refusalMessage("This automation isn't supported yet.", refusalReason(err)))
 	case errors.Is(err, errDatabaseAutomationInvalid):

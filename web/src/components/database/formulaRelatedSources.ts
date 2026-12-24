@@ -1,5 +1,6 @@
 import type { DbProperty, Page } from "@/lib/types";
 import { formulaPropertyReferences, resolveFormulaPropertyReference } from "./formulaCore";
+import { databaseClosed, type PropertiesByDatabase } from "@/lib/closedDatabase";
 import { unreadableRelationIds, valueAsIds } from "./rollup";
 import type { RollupBounds } from "./rollupPolicy";
 
@@ -48,22 +49,28 @@ export function formulaRelatedSources(prop: DbProperty, props: readonly DbProper
 
 /**
  * Whether a formula's value on a row can be worked out: each relation it
- * reads pages through names none on the row, names one its reader can't
- * open — worked out without it, as before, where a rollup's says it has no
+ * reads pages through names none on the row, leads to a database closed to
+ * its reader, read as empty (lib/closedDatabase.ts), names a page out of
+ * their sight — worked out without it, where a rollup's says it has no
  * access: that database's properties never come, and the wait mark stayed
  * for a guest of the row's page alone —, or leads to a database whose
  * properties are known.
  */
 export function formulaRelatedReady(row: Page, prop: DbProperty, props: readonly DbProperty[], read: {
-  propsByDb: Readonly<Record<string, readonly unknown[] | undefined>>;
+  propsByDb: NonNullable<PropertiesByDatabase>;
   pagesById: Readonly<Record<string, unknown>>;
   hydrated: ReadonlySet<string>;
   bounds: RollupBounds;
 }) {
   return formulaRelations(prop, props).every((relation) => {
     const target = relationTarget(relation);
-    if (!target || (read.propsByDb[target]?.length ?? 0) > 0) return true;
+    if (!target || databaseClosed(read.propsByDb, target) || (read.propsByDb[target]?.length ?? 0) > 0) return true;
     const ids = valueAsIds(row.properties?.[relation.id], read.bounds);
     return ids.length === 0 || unreadableRelationIds(ids, read.pagesById, read.hydrated).length > 0;
   });
+}
+
+/** Whether a formula reads a database closed to its reader, itself or through a rollup or another formula it names. */
+export function formulaReadsClosed(prop: DbProperty, props: readonly DbProperty[], propsByDb: PropertiesByDatabase): boolean {
+  return formulaRelations(prop, props).some((relation) => databaseClosed(propsByDb, relationTarget(relation)));
 }

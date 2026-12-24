@@ -13,6 +13,8 @@ import (
 type Member struct {
 	Person
 	JoinedAt, LeftAt, ExpiresAt int64
+	// Invite is the invitation someone invited stands for, "" for the rest.
+	Invite string
 }
 
 // Members are a workspace's, by name.
@@ -21,7 +23,9 @@ func (store *Store) Members(ctx context.Context, workspace Workspace) ([]Member,
 	if err != nil {
 		return nil, err
 	}
-	rows, err := store.db.QueryContext(ctx, `SELECT user, joined_at, ifnull(left_at, 0), ifnull(guest_expires_at, 0) FROM workspace_members WHERE workspace = ?`, workspace.ID)
+	rows, err := store.db.QueryContext(ctx, `SELECT user, joined_at, ifnull(left_at, 0), ifnull(guest_expires_at, 0),
+		ifnull((SELECT id FROM invites WHERE invitee = workspace_members.user AND accepted_at IS NULL AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1), '')
+		FROM workspace_members WHERE workspace = ?`, workspace.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +34,7 @@ func (store *Store) Members(ctx context.Context, workspace Workspace) ([]Member,
 	for rows.Next() {
 		var user int64
 		one := Member{}
-		if err := rows.Scan(&user, &one.JoinedAt, &one.LeftAt, &one.ExpiresAt); err != nil {
+		if err := rows.Scan(&user, &one.JoinedAt, &one.LeftAt, &one.ExpiresAt, &one.Invite); err != nil {
 			return nil, err
 		}
 		when[user] = one
@@ -64,8 +68,47 @@ func (w *Writer) SetRole(workspace Workspace, user int64, role string, expires i
 	return err
 }
 
+// HandWorkspaceOn makes a member a workspace's primary owner in place of
+// whoever is (from, 0 for nobody), who is one of its owners from then on. An
+// organization's primary owner who has none of its workspaces left hands that
+// on with the last one: it is nobody's who looks after nothing of it; and one
+// with none has them. ErrNotFound where either isn't what they were any more.
+func (w *Writer) HandWorkspaceOn(workspace Workspace, from, to int64) error {
+	if from != 0 {
+		if err := w.one(`UPDATE workspace_members SET role = 'owner' WHERE workspace = ? AND user = ? AND role = 'primary_owner'`, workspace.ID, from); err != nil {
+			return err
+		}
+	}
+	if err := w.one(`UPDATE workspace_members SET role = 'primary_owner', guest_expires_at = NULL
+		WHERE workspace = ? AND user = ? AND left_at IS NULL AND role IN ('member', 'admin', 'owner')`, workspace.ID, to); err != nil {
+		return err
+	}
+	err := w.one(`UPDATE org_members SET role = 'owner' WHERE org = ?1 AND user = ?2 AND role = 'primary_owner' AND NOT EXISTS (SELECT 1 FROM workspace_members AS wm
+		JOIN workspaces AS w ON w.id = wm.workspace WHERE w.org = ?1 AND w.deleted_at IS NULL AND wm.user = ?2 AND wm.role = 'primary_owner' AND wm.left_at IS NULL)`, workspace.Org, from)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	_, err = w.exec(`UPDATE org_members SET role = 'primary_owner' WHERE org = ?1 AND user = ?2 AND deactivated_at IS NULL
+		AND NOT EXISTS (SELECT 1 FROM org_members WHERE org = ?1 AND role = 'primary_owner')`, workspace.Org, to)
+	return err
+}
+
+// one runs a change that is of one row: ErrNotFound where there was none.
+func (w *Writer) one(query string, args ...any) error {
+	result, err := w.exec(query, args...)
+	if err != nil {
+		return err
+	}
+	if changed, err := result.RowsAffected(); err != nil || changed == 0 {
+		return errors.Join(err, ErrNotFound)
+	}
+	return nil
+}
+
 // EndMember takes a person out of a workspace, or has them back as they
-// were. What they wrote stays.
+// were, in its channels too (putAside, backIn). What they wrote stays. Someone
+// who hasn't come yet goes with their invitation, which would let them in all
+// the same (endInvitee).
 func (w *Writer) EndMember(workspace string, user int64, at time.Time, back bool) error {
 	var left any
 	if !back {
@@ -75,10 +118,15 @@ func (w *Writer) EndMember(workspace string, user int64, at time.Time, back bool
 		return err
 	}
 	if back {
-		return nil
+		return w.backIn(workspace, user, at)
 	}
-	_, err := w.exec(`UPDATE tokens SET revoked_at = ? WHERE user = ? AND revoked_at IS NULL`, at.Unix(), user)
-	return err
+	if err := w.endInvitee(workspace, user, at); err != nil {
+		return err
+	}
+	if err := w.putAside(workspace, user); err != nil {
+		return err
+	}
+	return w.EndTokensOut(user, at)
 }
 
 // KeepOnly leaves a person in the channels named alone: a guest is where
@@ -88,6 +136,7 @@ func (w *Writer) KeepOnly(user int64, org string, channels []int64) error {
 	if err != nil {
 		return err
 	}
+	w.noticeTo(user)
 	_, err = w.exec(`DELETE FROM conversation_members WHERE user = ?1 AND conversation IN (SELECT pk FROM conversations WHERE org = ?2 AND kind IN ('public', 'private'))
 		AND conversation NOT IN (SELECT value FROM json_each(?3))`, user, org, string(kept))
 	return err
@@ -188,6 +237,13 @@ func (store *Store) WorkspaceAbout(ctx context.Context, workspace string) (strin
 	return about, err
 }
 
+// WorkspaceCreated is when a workspace was made, in Unix seconds.
+func (store *Store) WorkspaceCreated(ctx context.Context, workspace string) (int64, error) {
+	var at int64
+	err := store.db.QueryRowContext(ctx, `SELECT created_at FROM workspaces WHERE id = ?`, workspace).Scan(&at)
+	return at, err
+}
+
 // Audited is something an administrator's record keeps: who did what, to
 // what.
 type Audited struct {
@@ -201,29 +257,6 @@ func (w *Writer) Audit(org string, one Audited) error {
 	_, err := w.exec(`INSERT INTO audit_events (org, event_id, action, actor, entity, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		org, one.ID, one.Action, one.Actor, one.Entity, one.Details, one.At)
 	return err
-}
-
-// AuditedBefore are an organization's records before one's number (0 for
-// the latest), newest first, of some actions or of any.
-func (store *Store) AuditedBefore(ctx context.Context, org, action string, before int64, limit int) ([]Audited, int64, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT id, event_id, action, actor, entity, details, created_at FROM audit_events
-		WHERE org = ?1 AND (?2 = '' OR action = ?2) AND (?3 = 0 OR id < ?3) ORDER BY id DESC LIMIT ?4`, org, action, before, limit+1)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-	list, last := []Audited{}, int64(0)
-	for rows.Next() {
-		one, id := Audited{}, int64(0)
-		if err := rows.Scan(&id, &one.ID, &one.Action, &one.Actor, &one.Entity, &one.Details, &one.At); err != nil {
-			return nil, 0, err
-		}
-		if len(list) == limit {
-			return list, last, rows.Err()
-		}
-		list, last = append(list, one), id
-	}
-	return list, 0, rows.Err()
 }
 
 // IntegrationLogs are a page of what was recorded of apps put in and taken
@@ -284,11 +317,8 @@ func (store *Store) pageOf(ctx context.Context, conversation int64, where string
 // of its channels no other workspace they stay in has (one the whole
 // organization shares stays), their direct messages kept.
 func (w *Writer) LeaveWorkspace(workspace string, user int64, at time.Time) error {
-	if _, err := w.exec(`DELETE FROM conversation_members WHERE user = ?1 AND conversation IN (
-		SELECT cw.conversation FROM conversation_workspaces AS cw JOIN conversations AS c ON c.pk = cw.conversation
-		WHERE cw.workspace = ?2 AND c.org_wide = 0 AND NOT EXISTS (
-			SELECT 1 FROM conversation_workspaces AS other JOIN workspace_members AS wm ON wm.workspace = other.workspace
-			WHERE other.conversation = cw.conversation AND other.workspace != ?2 AND wm.user = ?1 AND wm.left_at IS NULL))`, user, workspace); err != nil {
+	w.noticeTo(user)
+	if _, err := w.exec(`DELETE FROM conversation_members WHERE user = ?1 AND conversation IN (`+leftBehind+`)`, user, workspace); err != nil {
 		return err
 	}
 	_, err := w.exec(`UPDATE workspace_members SET left_at = ? WHERE workspace = ? AND user = ?`, at.Unix(), workspace, user)

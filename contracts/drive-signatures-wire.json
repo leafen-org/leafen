@@ -17,7 +17,7 @@
     {
       "goName": "signatureWire",
       "tsName": "Signature",
-      "about": "A PDF's electronic signatures, as the original's eSignature, Leafen's\nresource beside the file's (Google's API has none): the request it is of,\nor the places it was given for one (NONE).",
+      "about": "A PDF's electronic signatures, a resource of Leafen's own beside the\nfile's, as the Drive API has none: the request it is of, or the places it was\ngiven for one (NONE).",
       "fields": [
         { "goName": "Capabilities", "jsonName": "capabilities", "goType": "signatureCapabilitiesWire", "tsType": "SignatureCapabilities" },
         { "goName": "CompleteTime", "jsonName": "completeTime", "goType": "string", "tsType": "string", "optional": true, "about": "When the last signer signed." },

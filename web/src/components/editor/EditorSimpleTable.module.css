@@ -284,8 +284,8 @@
   outline: none;
 }
 .simpleTableHandle:is([aria-expanded="true"], [data-chosen="true"]) {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
   color: #fff;
   outline: none;
 }

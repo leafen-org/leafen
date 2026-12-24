@@ -10,7 +10,6 @@
 package approoms
 
 import (
-	"bufio"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -19,7 +18,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net"
 	"net/http"
 	"slices"
 	"sync"
@@ -27,6 +25,8 @@ import (
 
 	ygowebsocket "github.com/reearth/ygo/provider/websocket"
 	"golang.org/x/time/rate"
+
+	"leafen.org/leafen/internal/tryapps"
 )
 
 const (
@@ -82,14 +82,41 @@ type Message struct {
 }
 
 // Grant is what a ticket admits: the app, its place, the room, who; for a
-// guest the link they came by and when their session ends.
+// guest the link they came by, "" for one who came by the app's address, and
+// when their session ends.
 type Grant struct {
 	App, Space, Room string
 	Sender           Sender
 	GuestLink        string
 	Expires          time.Time
 	SessionEnds      time.Time
+	// Open says a guest is let in because the app is open to anyone with its
+	// address, rather than by the room's own link: the room they open counts
+	// among the guests' (guest_rooms.go), against each of Counted.
+	Open    bool
+	Counted []Counted
+	// Strange says a guest came by no one's invitation but the app's: by its
+	// address, or by a link of its own (Strangers).
+	Strange bool
+	// Again is the ticket the same screen came in by before its connection
+	// dropped: it takes its place in the room back (standing.go).
+	Again string
+	// Reads says a pass let them only read (passed.go), Kept that the room's
+	// document is kept, and Life which one it is: a document made anew since
+	// is another, which this grant doesn't admit to.
+	Reads, Kept bool
+	Life        string
 }
+
+// Guest says the grant is a guest's, a person with no account.
+func (grant Grant) Guest() bool { return grant.Sender.Guest != "" }
+
+// ByAddress says the grant is a guest's who is there by the app's address:
+// who came by it, or by an invite link to another room.
+func (grant Grant) ByAddress() bool { return grant.Guest() && (grant.Open || grant.GuestLink == "") }
+
+// whose is whose the grant is, for what counts by person (WaitingKey).
+func (grant Grant) whose() string { return WaitingKey(grant.Sender.Person, grant.Sender.Guest) }
 
 // Limits are what an app declared of its rooms: the people a room seats,
 // the guests it takes, the rooms it keeps open, and whether each has a loop.
@@ -98,33 +125,54 @@ type Limits struct {
 	Loop                  bool
 }
 
-// ErrRefused is a socket or a ticket refused, with why.
-var ErrRefused = errors.New("the room refused")
+// ErrRefused is a socket or a ticket refused, with why, and ErrOver one that
+// comes back to a room that closed meanwhile.
+var (
+	ErrRefused = errors.New("the room refused")
+	ErrOver    = fmt.Errorf("%w: the room closed", ErrRefused)
+)
 
 // Hub is the rooms of the apps on a server.
 type Hub struct {
-	mu      sync.Mutex
-	server  *ygowebsocket.Server
+	mu     sync.Mutex
+	server *ygowebsocket.Server
+	// passed is the server of the rooms only a pass opens (passed.go), and
+	// Keeper keeps the documents of those that are kept.
+	passed  *ygowebsocket.Server
+	Keeper  Keeper
 	tickets *Tickets[Grant]
 	peers   map[string]int
 	guests  map[string]int
 	owners  map[string]Grant
+	// visits are the apps' workers at rooms' documents (document.go).
+	visits  map[string]*visit
 	sockets map[*socket]Grant
+	// stands is what each room that stands is besides who is in it, and
+	// restored what the rooms that stood as the server stopped were, for
+	// those who come back to them until restoring ends (standing.go).
+	stands    map[string]*standing
+	restored  map[string]Stands
+	restoring time.Time
 	// held are how many sockets each person or guest's session holds, by
 	// WaitingKey (admit.go).
 	held  map[string]int
 	loops map[string]chan Message
 	// loopsMost is how many loops the server runs at once.
 	loopsMost int
+	// guestsView is how the rooms' guests are shown who is there (shown.go).
+	guestsView *ygowebsocket.AwarenessView
 	// Seen is when each guest was last in their room, or asked for something.
 	Seen *GuestsSeen
 
 	// Heard is told each message a room sends the server, as it is read off
 	// the sender's socket: it returns at once, the message put in its app's
 	// line (Inbox). A room with a loop hands it to the loop instead. Began is
-	// told a room's first person came, Emptied that its last left.
+	// told a room's first person came, Emptied that it closed: its last left,
+	// and no one's place is kept. Changed is told a room opened, closed or is
+	// listed otherwise, by its name (Standing).
 	Heard          func(name string, grant Grant, message Message)
 	Began, Emptied func(name string, grant Grant)
+	Changed        func(name string)
 }
 
 // New makes a server's rooms, bounded as the page plugins' are.
@@ -143,38 +191,47 @@ func New() *Hub {
 	// Where a socket may come from is asked by whoever serves it.
 	server.AllowedOrigins = []string{"*"}
 	hub := &Hub{server: server, tickets: NewTickets[Grant](), peers: map[string]int{}, guests: map[string]int{}, owners: map[string]Grant{},
-		sockets: map[*socket]Grant{}, held: map[string]int{}, loops: map[string]chan Message{}, loopsMost: LoopsMax, Seen: NewGuestsSeen()}
+		sockets: map[*socket]Grant{}, stands: map[string]*standing{}, restored: map[string]Stands{}, held: map[string]int{}, loops: map[string]chan Message{}, loopsMost: LoopsMax, Seen: NewGuestsSeen(),
+		guestsView: guestsView()}
 	server.MessageByteRateLimit, server.MessageByteBurst = SocketBytesPerSecond, SocketByteBurst
 	server.Authorize = func(request *http.Request) (ygowebsocket.ConnectionConfig, bool) {
-		sender, ok := request.Context().Value(senderKey{}).(Sender)
-		return ygowebsocket.ConnectionConfig{Identity: sender, WriteQueueKey: WaitingKey(sender.Person, sender.Guest)}, ok
-	}
-	server.OnStateless = func(info ygowebsocket.StatelessInfo) {
-		if info.IsBroadcast {
-			return
+		held, ok := request.Context().Value(socketKey{}).(*socket)
+		if !ok {
+			return ygowebsocket.ConnectionConfig{}, false
 		}
-		hub.mu.Lock()
-		grant, owned := hub.owners[info.Room]
-		loop := hub.loops[info.Room]
-		hub.mu.Unlock()
-		sender, _ := info.Identity.(Sender)
-		message := Message{Text: info.Payload, From: sender}
-		switch {
-		case !owned:
-		case loop != nil:
-			select {
-			case loop <- message:
-			default:
-				// A loop that falls this far behind loses the newest messages.
-			}
-		case hub.Heard != nil:
-			hub.Heard(info.Room, grant, message)
-		}
+		return hub.lets(held), true
 	}
+	server.OnStateless = hub.stateless
+	hub.passed = hub.newPassedServer()
+	hub.passed.Authorize = server.Authorize
 	return hub
 }
 
-type senderKey struct{}
+// stateless hands a message a room sent the server to its loop, or to Heard.
+func (hub *Hub) stateless(info ygowebsocket.StatelessInfo) {
+	if info.IsBroadcast {
+		return
+	}
+	hub.mu.Lock()
+	grant, owned := hub.owners[info.Room]
+	loop := hub.loops[info.Room]
+	hub.mu.Unlock()
+	sender, _ := info.Identity.(Sender)
+	message := Message{Text: info.Payload, From: sender}
+	switch {
+	case !owned:
+	case loop != nil:
+		select {
+		case loop <- message:
+		default:
+			// A loop that falls this far behind loses the newest messages.
+		}
+	case hub.Heard != nil:
+		hub.Heard(info.Room, grant, message)
+	}
+}
+
+type socketKey struct{}
 
 // WaitingKey is whose screens' waiting bytes count together: a person's, or
 // a guest's session.
@@ -201,11 +258,11 @@ func (hub *Hub) Issue(grant Grant, now time.Time) (string, time.Time) {
 	_, _ = rand.Read(data)
 	ticket := "lrt_" + base64.RawURLEncoding.EncodeToString(data)
 	grant.Expires = now.Add(TicketLife)
-	if grant.GuestLink != "" && grant.SessionEnds.Before(grant.Expires) {
+	if grant.Guest() && grant.SessionEnds.Before(grant.Expires) {
 		grant.Expires = grant.SessionEnds
 	}
 	holder, most := grant.App+"\x00"+grant.Sender.Person, PersonTickets
-	if grant.GuestLink != "" {
+	if grant.Guest() {
 		holder, most = grant.App+"\x00guest:"+grant.Sender.Guest, GuestTickets
 	}
 	hub.tickets.Keep(ticket, holder, most, grant, now)
@@ -219,14 +276,26 @@ func (hub *Hub) Refusal(name, app string, limits Limits, guest bool) string {
 	return hub.refusalLocked(name, app, limits, guest)
 }
 
+// RefusalFor is Refusal for whom a grant is, who takes a place of theirs in
+// the room back where they have one.
+func (hub *Hub) RefusalFor(name string, grant Grant, limits Limits) string {
+	hub.mu.Lock()
+	defer hub.mu.Unlock()
+	if dropped, kept := hub.placeLocked(name, grant); dropped != nil || kept != nil {
+		return ""
+	}
+	return hub.refusalLocked(name, grant.App, limits, grant.Guest())
+}
+
 func (hub *Hub) refusalLocked(name, app string, limits Limits, guest bool) string {
-	if hub.peers[name] >= limits.People {
+	people, guests := hub.takenLocked(name)
+	if people >= limits.People {
 		return fmt.Sprintf("The room is full: it seats %d.", limits.People)
 	}
-	if guest && hub.guests[name] >= limits.Guests {
+	if guest && guests >= limits.Guests {
 		return fmt.Sprintf("The room takes no more guests: it takes %d.", limits.Guests)
 	}
-	if hub.peers[name] == 0 {
+	if people == 0 {
 		open := 0
 		for _, owner := range hub.owners {
 			if owner.App == app {
@@ -252,7 +321,7 @@ func (hub *Hub) refusalLocked(name, app string, limits Limits, guest bool) strin
 func (hub *Hub) Serve(response http.ResponseWriter, request *http.Request, room string, admit func(Grant) (Limits, error)) error {
 	ticket := request.URL.Query().Get("ticket")
 	grant, ok := hub.tickets.Grant(ticket)
-	if !ok || !grant.Expires.After(time.Now()) {
+	if !ok || !grant.Expires.After(tryapps.Now()) {
 		return fmt.Errorf("%w: the room ticket isn't valid", ErrRefused)
 	}
 	name := Name(grant.App, grant.Space, grant.Room)
@@ -263,28 +332,11 @@ func (hub *Hub) Serve(response http.ResponseWriter, request *http.Request, room 
 	if err != nil {
 		return err
 	}
-	guest, whose := grant.GuestLink != "", WaitingKey(grant.Sender.Person, grant.Sender.Guest)
-	hub.mu.Lock()
-	if reason := hub.refusalLocked(name, grant.App, limits, guest); reason != "" {
-		hub.mu.Unlock()
-		return fmt.Errorf("%w: %s", ErrRefused, reason)
+	held := &socket{ResponseWriter: response, name: name, ticket: ticket, grant: grant}
+	first, err := hub.enter(held, limits)
+	if err != nil {
+		return err
 	}
-	if !hub.heldLocked(whose) {
-		hub.mu.Unlock()
-		return ErrTooMany
-	}
-	hub.peers[name]++
-	first := hub.peers[name] == 1
-	if first && limits.Loop {
-		hub.holdLoopLocked(name)
-	}
-	held := &socket{ResponseWriter: response}
-	hub.sockets[held] = grant
-	if guest {
-		hub.guests[name]++
-	}
-	hub.owners[name] = grant
-	hub.mu.Unlock()
 	// A ticket ended while it was let in (Close).
 	if _, standing := hub.tickets.Grant(ticket); !standing {
 		held.close()
@@ -292,34 +344,14 @@ func (hub *Hub) Serve(response http.ResponseWriter, request *http.Request, room 
 	if first && hub.Began != nil {
 		hub.Began(name, grant)
 	}
-	if guest {
-		ends := time.AfterFunc(time.Until(grant.SessionEnds), held.close)
-		defer ends.Stop()
-		hub.Seen.Came("guest:"+grant.Sender.Guest, time.Now())
-		defer func() { hub.Seen.Left("guest:"+grant.Sender.Guest, time.Now()) }()
+	if grant.Guest() {
+		defer tryapps.When(grant.SessionEnds, held.close)()
+		hub.Seen.Came("guest:"+grant.Sender.Guest, tryapps.Now())
+		defer func() { hub.Seen.Left("guest:"+grant.Sender.Guest, tryapps.Now()) }()
 	}
-	defer func() {
-		hub.mu.Lock()
-		hub.peers[name]--
-		hub.leftLocked(whose)
-		delete(hub.sockets, held)
-		if guest {
-			if hub.guests[name]--; hub.guests[name] <= 0 {
-				delete(hub.guests, name)
-			}
-		}
-		empty := hub.peers[name] <= 0
-		if empty {
-			delete(hub.peers, name)
-			delete(hub.owners, name)
-		}
-		hub.mu.Unlock()
-		if empty && hub.Emptied != nil {
-			hub.Emptied(name, grant)
-		}
-	}()
+	defer hub.leave(held)
 	request.SetPathValue("room", name)
-	hub.server.ServeHTTP(held, request.WithContext(contextWith(request, grant.Sender)))
+	hub.serverOf(name).ServeHTTP(held, request.WithContext(context.WithValue(request.Context(), socketKey{}, held)))
 	return nil
 }
 
@@ -336,24 +368,31 @@ func (hub *Hub) Close(ends func(Grant) bool) {
 			sockets = append(sockets, held)
 		}
 	}
+	closed := hub.letGoLocked(func(seat *keptSeat) bool { return ends(seat.grant) })
 	hub.mu.Unlock()
+	hub.told(closed)
 	for _, held := range sockets {
 		held.close()
 	}
 }
 
-// Grants are what the tickets held now admit and the sockets in the rooms
-// came in by.
+// Grants are what the tickets held now admit, and what those in the rooms, or
+// whose place there is kept, came in by.
 func (hub *Hub) Grants() []Grant {
 	grants := hub.tickets.Grants()
 	hub.mu.Lock()
 	defer hub.mu.Unlock()
+	for _, stands := range hub.stands {
+		for _, seat := range stands.kept {
+			grants = append(grants, seat.grant)
+		}
+	}
 	return slices.AppendSeq(grants, maps.Values(hub.sockets))
 }
 
 // Broadcast sends a stateless message to everyone in a room.
 func (hub *Hub) Broadcast(name, text string) error {
-	return hub.server.BroadcastStateless(name, text)
+	return hub.serverOf(name).BroadcastStateless(name, text)
 }
 
 // Peers is how many are in a room now.
@@ -361,95 +400,4 @@ func (hub *Hub) Peers(name string) int {
 	hub.mu.Lock()
 	defer hub.mu.Unlock()
 	return hub.peers[name]
-}
-
-// holdLoopLocked takes a loop's place for a room of a loop's app as its
-// first person comes in, under the lock their coming was let in under
-// (refusalLocked counted a free one): rooms whose first sockets come at
-// the same moment never take more places than the server has, as they
-// would if each took its place only once its loop started (Began).
-func (hub *Hub) holdLoopLocked(name string) {
-	if _, held := hub.loops[name]; !held {
-		hub.loops[name] = make(chan Message, LoopQueue)
-	}
-}
-
-// OpenLoop gives a room's loop its queue of the messages sent to the
-// server: the place its first person took as they came in, or a free one;
-// false when it has none and the server runs as many loops as it may. One
-// loop runs for a room at a time: whoever starts it sees to that.
-func (hub *Hub) OpenLoop(name string) (chan Message, bool) {
-	hub.mu.Lock()
-	defer hub.mu.Unlock()
-	if queue, held := hub.loops[name]; held {
-		return queue, true
-	}
-	if len(hub.loops) >= hub.loopsMost {
-		return nil, false
-	}
-	queue := make(chan Message, LoopQueue)
-	hub.loops[name] = queue
-	return queue, true
-}
-
-// SetLoops sets how many loops the server runs at once, as many as the
-// engine for loops has children: the loops open keep going.
-func (hub *Hub) SetLoops(most int) {
-	hub.mu.Lock()
-	defer hub.mu.Unlock()
-	hub.loopsMost = max(most, 1)
-}
-
-// CloseLoop lets a room's loop place go, for a room no loop runs for:
-// messages go to Heard again.
-func (hub *Hub) CloseLoop(name string) {
-	hub.mu.Lock()
-	defer hub.mu.Unlock()
-	delete(hub.loops, name)
-}
-
-// LoopEnded lets the place of a room's loop that ended go — unless someone
-// came into the room meanwhile, counting on it as they were let in: the
-// room keeps it for the loop their coming starts (Began).
-func (hub *Hub) LoopEnded(name string) {
-	hub.mu.Lock()
-	defer hub.mu.Unlock()
-	if hub.peers[name] == 0 {
-		delete(hub.loops, name)
-	}
-}
-
-// socket keeps the connection a socket took over so it can be cut on its own.
-type socket struct {
-	http.ResponseWriter
-	mu   sync.Mutex
-	conn net.Conn
-	cut  bool
-}
-
-func (held *socket) Hijack() (net.Conn, *bufio.ReadWriter, error) {
-	conn, buffer, err := http.NewResponseController(held.ResponseWriter).Hijack()
-	if err != nil {
-		return conn, buffer, err
-	}
-	held.mu.Lock()
-	defer held.mu.Unlock()
-	held.conn = conn
-	if held.cut {
-		_ = conn.Close()
-	}
-	return conn, buffer, nil
-}
-
-func (held *socket) close() {
-	held.mu.Lock()
-	defer held.mu.Unlock()
-	held.cut = true
-	if held.conn != nil {
-		_ = held.conn.Close()
-	}
-}
-
-func contextWith(request *http.Request, sender Sender) context.Context {
-	return context.WithValue(request.Context(), senderKey{}, sender)
 }

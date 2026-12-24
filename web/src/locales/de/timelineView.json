@@ -10,19 +10,19 @@
     "day": "Tag",
     "week": "Woche",
     "month": "Monat",
-    "bi_week": "Zwei Wochen",
+    "bi_week": "2 Wochen",
     "quarter": "Quartal",
     "year": "Jahr",
     "5_years": "5 Jahre"
   },
   "dependencies": {
-    "startFrom": "Abhängigkeit von {{title}} starten",
+    "startFrom": "Abhängigkeit bei {{title}} beginnen",
     "makeDependOn": "{{title}} von {{predecessor}} abhängig machen"
   },
   "toolbar": {
     "today": "Heute",
-    "previousRange": "Vorheriger Bereich",
-    "nextRange": "Nächster Bereich",
+    "previousRange": "Vorheriger Zeitraum",
+    "nextRange": "Nächster Zeitraum",
     "showTable": "Tabelle anzeigen",
     "hideTable": "Tabelle ausblenden",
     "createInCanvas": "Neu"
@@ -33,10 +33,10 @@
   },
   "bar": {
     "openAriaLabelWithDates": "{{title}} öffnen, {{start}} bis {{end}}",
-    "newTitle": "Gib einen Namen ein"
+    "newTitle": "Namen eingeben"
   },
   "lanes": {
-    "noItemsInRange": "Keine Elemente in diesem Bereich",
+    "noItemsInRange": "Keine Elemente in diesem Zeitraum",
     "noDatedItems": "Noch keine Elemente mit Datum",
     "jumpTo": "Zu {{date}} springen"
   }

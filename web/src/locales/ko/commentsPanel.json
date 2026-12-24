@@ -23,10 +23,10 @@
   "composer": {
     "addBlockComment": "댓글 추가",
     "addPageComment": "댓글 추가",
-    "blockPlaceholder": "댓글 추가",
-    "pagePlaceholder": "댓글 추가",
+    "blockPlaceholder": "댓글 추가…",
+    "pagePlaceholder": "댓글 추가…",
     "submit": "댓글 달기",
-    "pageInlinePlaceholder": "댓글 추가"
+    "pageInlinePlaceholder": "댓글 추가…"
   },
   "mention": {
     "trigger": "사람 멘션",
@@ -42,14 +42,14 @@
     "commentAria": "{{author}}님의 댓글, {{time}}",
     "commentAriaResolved": "{{author}}님의 댓글, {{time}}, 해결됨",
     "replyAria": "{{author}}님의 답글, {{time}}",
-    "customAuthor": "{{name}} ({{connection}}에서 제공)",
+    "customAuthor": "{{name}} ({{connection}} 경유)",
     "repliesAria_other": "답글 {{count}}개",
-    "edited": "(편집됨)",
+    "edited": "(수정됨)",
     "emptyComment": "(빈 댓글)",
     "emptyReply": "(빈 답글)",
     "unread": "읽지 않음",
     "reactedSelf": "<name>내가</name> 반응함",
-    "reacted": "반응함",
+    "reactedBy_other": "<names/>{{subject}} 반응함",
     "newLine": "New",
     "resolved": "해결됨",
     "resolvedTitle": "해결된 토론",
@@ -63,25 +63,25 @@
     "reopen": "다시 열기",
     "accept": "수락",
     "reject": "거부",
-    "more": "추가 작업",
+    "more": "더 보기",
     "closeMenu": "메뉴 닫기"
   },
   "reply": {
-    "placeholder": "회신…",
-    "addComment": "댓글 추가",
-    "send": "댓글 보내기",
+    "placeholder": "답글 입력…",
+    "addComment": "댓글 추가…",
+    "send": "댓글 전송",
     "discardConfirm": "쓰던 답글을 버릴까요?",
-    "discard": "삭제"
+    "discard": "버리기"
   },
   "edit": {
     "aria": "댓글 수정",
     "cancel": "댓글 편집 취소",
-    "save": "댓글 업데이트",
+    "save": "댓글 수정",
     "discardConfirm": "고친 내용을 버릴까요?",
     "discard": "삭제"
   },
   "delete": {
-    "commentConfirm": "이 댓글을 삭제하시겠어요?"
+    "commentConfirm": "이 댓글을 삭제할까요?"
   },
   "suggestion": {
     "insert": "추가: “{{text}}”",
@@ -109,50 +109,50 @@
     "loadFailed": "댓글을 불러오지 못했습니다. 다시 시도하세요."
   },
   "reactions": {
-    "add": "리액션 추가",
+    "add": "반응 추가",
     "chip": "{{emoji}} 리액션 {{count}}개",
     "customEmoji": "사용자 지정 이모지",
     "resolve": "해결",
     "sheetTitle": "리액션",
-    "tip": "{{names}} <dim>님이</dim> <emoji/> 이모티콘으로 반응함"
+    "tip_other": "{{names}} <dim>님이</dim> <emoji/> 이모티콘으로 반응함"
   },
   "menu": {
     "markUnread": "읽지 않음으로 표시",
     "markRead": "읽음으로 표시",
-    "edit": "편집하기",
+    "edit": "편집",
     "copyLink": "링크 복사",
     "muteReplies": "답글 알림 끄기",
     "unmuteReplies": "답글 알림 켜기",
-    "delete": "삭제하기"
+    "delete": "삭제"
   },
   "toast": {
-    "linkCopied": "링크 복사 완료",
+    "linkCopied": "링크 복사됨",
     "linkCopyFailed": "링크를 복사하지 못했습니다",
-    "repliesMuted": "이 토론에 대한 답글(알림 꺼짐)",
-    "repliesUnmuted": "이 토론에 대한 답글(알림 켜짐)"
+    "repliesMuted": "이 토론의 답글 알림을 껐습니다",
+    "repliesUnmuted": "이 토론의 답글 알림을 켰습니다"
   },
   "discussions": {
     "title": "토론",
-    "all": "모든 토론",
+    "all": "전체 토론",
     "notifications": "페이지 알림 설정",
-    "viewAll": "모두 보기",
-    "newSection": "신규",
+    "viewAll": "전체 보기",
+    "newSection": "새 댓글",
     "earlierSection": "이전",
-    "replyPrefix": "답글:",
-    "caughtUp": "모두 확인하셨습니다.",
-    "noOpen": "미해결 토론이 없습니다.",
+    "replied": "답글: {{words}}",
+    "caughtUp": "새로 읽을 토론이 없습니다",
+    "noOpen": "열린 토론이 없습니다",
     "noMatch": "조건에 맞는 토론이 없습니다.",
-    "applyFilter": "토론을 보려면 필터를 적용하세요.",
+    "applyFilter": "토론을 보려면 필터를 적용하세요",
     "resolvedHere": "해결된 스레드가 이 페이지에 남아 있습니다.",
     "filter": "필터",
     "type": "유형",
     "comments": "댓글",
     "suggestions": "제안",
     "status": "상태",
-    "open": "미해결",
+    "open": "열림",
     "unread": "읽지 않음",
     "read": "읽음",
-    "resolved": "해결",
+    "resolved": "해결됨",
     "people": "사람",
     "everyone": "모든 사용자",
     "today": "오늘",
@@ -190,7 +190,7 @@
     "hideReplies": "답글 숨기기"
   },
   "draft": {
-    "unfinished": "댓글 초안 작성을 완료하시겠습니까?",
+    "unfinished": "댓글 초안 작성을 완료할까요?",
     "unfinishedDetail": "새 댓글을 쓰기 시작하면 쓰던 초안은 삭제됩니다.",
     "back": "초안으로 돌아가기",
     "commentingEnded": "이제 이 페이지에 댓글을 달 수 없습니다",

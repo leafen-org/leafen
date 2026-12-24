@@ -5,8 +5,10 @@ import (
 )
 
 // failureAnswer is what a failed request is answered, whatever shape its
-// answer takes: one refused as its page not found while an operation holds
-// the page is held (page_held_failure_answer.go), one its client left is the
+// answer takes: one refused because a Markdown replacement holds its page is
+// that refusal (page_replacing_refusal.go), one refused as its page not
+// found while an operation holds the page is held
+// (page_held_failure_answer.go), one its client left is the
 // client's (499), one a stopping server ended is said so (server_stopping.go),
 // with the wait to come again after when nothing of it was kept
 // (stoppedRequestAnswer), and one whose write the stop ended so
@@ -17,6 +19,8 @@ import (
 // an empty body, plain text, a page, an OAuth error — goes through
 // answeredFailure.
 func failureAnswer(event *core.RequestEvent, status int, code, message string, cause error) (int, string, string) {
+	// A page a replacement holds is refused, not failed (page_replacing_refusal.go).
+	status, code, message = pageReplacingAnswer(event, status, code, message, cause)
 	// A page an operation holds a while is held, not gone (page_held_failure_answer.go).
 	status, code, message = heldPageFailureAnswer(event, status, code, message)
 	status = requestFailureStatus(event, status)

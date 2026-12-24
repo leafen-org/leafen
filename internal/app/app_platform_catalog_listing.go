@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -176,8 +177,15 @@ func serveAppCatalogScreenshot(event *core.RequestEvent) error {
 	}
 	var shot *appCatalogScreenshot
 	for _, entry := range append(append([]appCatalogApp{}, index.Apps...), index.ServiceApps...) {
-		if shots := entry.Screenshots.of(event.Request.PathValue("device")); entry.ID == event.Request.PathValue("appId") && position >= 0 && position < len(shots) {
-			shot = &shots[position]
+		if entry.ID != event.Request.PathValue("appId") || position < 0 {
+			continue
+		}
+		// Of the version Browse shows, which its address names.
+		for _, version := range entry.shown() {
+			if shots := version.Screenshots.of(event.Request.PathValue("device")); shot == nil && position < len(shots) &&
+				strings.HasPrefix(shots[position].SHA256, event.Request.URL.Query().Get("v")) {
+				shot = &shots[position]
+			}
 		}
 	}
 	if shot == nil || !appDigestPattern.MatchString(shot.SHA256) {

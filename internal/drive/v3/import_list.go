@@ -166,7 +166,7 @@ func (api *API) receiveList(response http.ResponseWriter, request *http.Request,
 	}
 	stage, err := openStage(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer stage.close()
@@ -181,13 +181,13 @@ func (api *API) receiveList(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	if err := stage.place(ctx, run); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for start := 1; start <= stage.count; start += listWindow {
 		items, placed, err := stage.window(ctx, start, start+listWindow)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if err := run.commit(ctx, func(q querier, _ *importTally) error {

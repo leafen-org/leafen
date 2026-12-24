@@ -30,6 +30,17 @@ export function caretToEnd(box: HTMLElement) {
   caretInto(end);
 }
 
+/** A press on a tools row's own ground, beside its buttons, goes on writing in the box: the caret stays where it
+ * is, or comes to the end of the words where the box wasn't being written in. */
+export function blankPressed(event: { target: EventTarget; preventDefault: () => void }, box: HTMLElement | null) {
+  if (!box || !(event.target instanceof Element) || event.target.getAttribute("role") !== "toolbar") return;
+  event.preventDefault();
+  if (document.activeElement === box) return;
+  const kept = box.contains(window.getSelection()?.anchorNode ?? null);
+  box.focus();
+  if (!kept) caretToEnd(box);
+}
+
 /** Puts lines (their HTML) in a box before or after the ones written there,
  * those and the caret left as they are; or in their place, the caret at the
  * end — as an empty box is always filled. */

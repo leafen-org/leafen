@@ -4,6 +4,8 @@ go 1.27.5
 
 replace github.com/reearth/ygo => ./third_party/ygo
 
+replace github.com/benbjohnson/litestream => ./third_party/litestream
+
 require (
 	ganigeorgiev.com/pocketbase/dbx v1.13.0
 	ganigeorgiev.com/pocketbase/ozzo-validation/v4 v4.4.1

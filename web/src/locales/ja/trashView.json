@@ -1,9 +1,9 @@
 {
   "trash": "ゴミ箱",
-  "searchTrash": "ゴミ箱の中を検索",
-  "deletedPages": "ページを削除済み",
+  "searchTrash": "ゴミ箱のページを検索",
+  "deletedPages": "削除済みページ",
   "noSearchMatches": "該当なし",
-  "noSearchMatchesHint": "誤字がないか確認してください",
+  "noSearchMatchesHint": "誤字がないか確認してください。",
   "clearSearch": "入力をクリア",
   "actions": {
     "restore": "復元",
@@ -11,7 +11,7 @@
   },
   "aria": {
     "openFromTrash": "ゴミ箱から{{title}}を開く",
-    "restorePage": "{{title}}を復元する",
+    "restorePage": "{{title}}を復元",
     "deletePageForever": "{{title}}を完全に削除"
   },
   "confirm": {
@@ -27,8 +27,9 @@
     "couldntRestore": "ページを復元できませんでした",
     "deletingAlready": "このページはすでに完全削除の処理中です。完了するとゴミ箱から削除されます。",
     "restoredMeanwhile": "このページはその間に別の場所で復元されたため、完全に削除されませんでした。",
-    "databaseGoneMeanwhile": "このデータベースは、その間に別の場所で完全に削除されたか、あなたにはアクセスできなくなりました。",
-    "databaseRestoredMeanwhile": "このデータベースはその間に別の場所で復元されたため、完全に削除されませんでした。"
+    "databaseGoneMeanwhile": "このデータベースは、その間に別の場所で完全に削除されたか、あなたがアクセスできなくなりました。",
+    "databaseRestoredMeanwhile": "このデータベースはその間に別の場所で復元されたため、完全に削除されませんでした。",
+    "tabsLeftOut_other": "他のデータベースを表示していたタブ{{count}}件は復元されませんでした。それらのデータベースが削除されたか、アクセス権がありません。"
   },
   "rowBanner": {
     "movedToTrash": "{{when}}、{{actor}}がこのページをゴミ箱に入れました。",
@@ -50,16 +51,16 @@
     "in": "場所",
     "teamspace": "チームスペース",
     "me": "自分",
-    "searchPeople": "ユーザーを検索する",
-    "searchPages": "ページを検索する"
+    "searchPeople": "ユーザーを検索",
+    "searchPages": "ページを検索"
   },
   "retention": "ゴミ箱内のページは30日後に自動的に削除されます",
-  "retentionHeld": "— ただし、有効な訴訟ホールドで保護されているページは除きます。これらは解除されるまで残ります。",
+  "retentionWithHeld": "ゴミ箱内のページは30日後に自動的に削除されます。ただし、有効な訴訟ホールドで保護されているページは、解除されるまで残ります。",
   "phone": {
     "nothingToShow": "表示する結果がありません",
     "searchClear": "検索をクリア",
     "noResults": "該当なし",
-    "searchPages": "ページを検索する",
+    "searchPages": "ページを検索",
     "searchTeamspaces": "チームスペースを検索",
     "meMark": "（あなた）",
     "removeChoice": "{{name}}を削除"

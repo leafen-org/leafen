@@ -13,13 +13,13 @@ internal/messenger/rtm.go
 -->
 
 Leafen's messenger, at `/messenger/` on your server, keeps the way of working
-someone moving from Slack already knows: its places, menus, words, keys and
-the shape of every part. It is in early access. This chapter lists where it
-works differently on purpose, and why, so someone moving from Slack knows what
-to expect. Small differences in wording or help links are left out. The
-drive's and the office's differences are in
-[Differences from Google Workspace](differences-from-google-workspace.md), the
-pages' in [Differences from Notion](differences-from-notion.md).
+someone moving from Slack already knows: channels, threads, direct messages,
+search and keyboard shortcuts. It is in early access. This chapter lists where it
+works differently on purpose, and why, so someone moving from Slack knows what to
+expect. Small differences in wording or help links are left out. The drive's and
+the office's differences are in [Differences from Google
+Workspace](differences-from-google-workspace.md), the pages' in [Differences from
+Notion](differences-from-notion.md).
 
 ## Where it runs
 
@@ -33,10 +33,10 @@ pages' in [Differences from Notion](differences-from-notion.md).
   ([Accounts and devices](accounts-and-devices.md)). An account works across
   the messenger, the drive, the office and the pages.
 - **The admin menus for sign-in lead to the server.** SAML, SCIM, sessions,
-  password resets and suspending an account stay where Slack has them in the
-  menus, shown to the administrators who may use them, and open the matching
-  part of **Server admin**: one server has one sign-in for every app. Removing
-  someone from a messenger workspace stays in the messenger.
+  password resets and suspending an account have lines of their own in the
+  messenger's admin menus, shown to the administrators who may use them, and
+  open the matching part of **Server admin**: one server has one sign-in for
+  every app. Removing someone from a messenger workspace stays in the messenger.
 - **The organization's name is the server's name.** One server is one
   organization: where the messenger names the organization — its icon, its
   admin pages, the tools agents use — it shows the server's name, the one its
@@ -52,11 +52,11 @@ pages' in [Differences from Notion](differences-from-notion.md).
   its own people are in, because one server may hold several companies. A
   group deleted on the server takes nobody out of a workspace.
 - **Add a workspace looks at this server.** The switcher's **Add a
-  workspace** has Slack's three rows: **Sign in to another workspace** adds
-  another Leafen server, **Find workspaces** lists the workspaces of this
-  server you may join, and **Create a new workspace** is for the server's
-  administrators. Nothing looks your email up across other servers, because no
-  central service knows them.
+  workspace** has three rows: **Sign in to another workspace** adds another Leafen
+  server, **Find workspaces** lists the workspaces of this server you may join,
+  and **Create a new workspace** is for the server's administrators. Nothing
+  looks your email up across other servers, because no central service knows
+  them.
 - **Other organizations are other servers, reached over https.** A channel or
   a direct message shared with another organization passes between your
   server and theirs, so a server at a plain `http://` address on the internet
@@ -76,7 +76,7 @@ pages' in [Differences from Notion](differences-from-notion.md).
   that answers its own slash command.
 - **Preferences for features Leafen doesn't have** aren't shown: focus time
   from a calendar, automatic translation of messages and captions in
-  huddles.
+  calls.
 - **No automatic sorting of channels into sidebar sections, no surveys and no
   channel suggestions.** Channels stay where you put them, and Leafen asks
   for no answers it has no use for. For the same reason a new workspace
@@ -92,6 +92,14 @@ pages' in [Differences from Notion](differences-from-notion.md).
 - **No email into Leafen.** A server receives no mail, so there is no address
   that sends email to a channel or a conversation, and a notice email can't be
   answered by replying to it.
+- **Analytics of what Leafen doesn't record.** The organization's analytics
+  have no pages for apps, canvases and lists, and a member's line has no
+  searches, clips played or canvases opened: a server doesn't note those of a
+  person, so there is nothing to count. Clips are counted as they are recorded.
+- **Security advice on settings Leafen doesn't have.** The security advisor
+  has no items for rooted phones, claimed web domains or unusual activity: it
+  lists only what the server can check
+  ([Security advisor](messenger.md#security-advisor)).
 - **Nothing of Slack's hosted enterprise plumbing:** no moving workspaces into
   an Enterprise Grid organization (a Leafen workspace is in its server's
   organization from the start), no Enterprise Key Management (the company
@@ -99,31 +107,34 @@ pages' in [Differences from Notion](differences-from-notion.md).
 
 ## How it looks
 
-- **Slack's layout, Leafen's marks.** Placement, sizes, spacing, corners,
-  shapes, behaviour and words are Slack's. The logo, icons, pictures and the
-  service's name are Leafen's, one set shared with the rest of Leafen.
+- **Leafen's own marks and menu order.** The logo, icons, pictures and the
+  service's name are Leafen's, one set shared with the rest of Leafen. Its
+  notices and explanations are written for Leafen, and the lines of its menus
+  are in Leafen's own order.
 - **Themes under Leafen's names, gray by default.** **Preferences** →
-  **Appearance** has Slack's two tabs. **Leafen themes** groups them as Slack
-  does: its eight single colours — **Purple**, **Orange**, **Yellow**,
-  **Green**, **Teal**, **Pink**, **Gray** and **Indigo** — with the
-  messenger's own **Navy**; its two themes for colour vision, **Blue-yellow
-  assist** and **Red-green assist**; and its two-colour themes, **Fun and
-  new** and **Updated classics**, each under a Leafen name. **Custom theme**
-  makes a theme of four colours of your own, as Slack's does — share them,
-  import them, or take a surprise — and where a colour you pick is light, the
-  words and marks on it turn dark so they read, which Slack's don't. No
-  window asks for a theme on a first visit. Your theme is kept with your
+  **Appearance** has two tabs. **Leafen themes** has eight single colours —
+  **Purple**, **Orange**, **Yellow**, **Green**, **Teal**, **Pink**, **Gray** and
+  **Indigo** — with the messenger's own **Navy**; its two themes for colour
+  vision, **Blue-yellow assist** and **Red-green assist**; and its two-colour
+  themes, **Fun and new** and **Updated classics**, each under a Leafen name.
+  **Custom theme** makes a theme of four colours of your own, as Slack's does —
+  share them, import them, or take a surprise — and where a colour you pick is
+  light, the words and marks on it turn dark so they read, which Slack's don't.
+  No window asks for a theme on a first visit. Your theme is kept with your
   account, the same on every browser and app; an administrator sets the
-  workspace's **Default theme** under **Settings & permissions** for those
-  who chose none, and gray is the default before that.
-- **Slack's pictures and customer quotes aren't copied.** The directory's
-  empty **External** tab keeps Slack's cards and steps in Leafen's words, and
-  the huddles page's band has no picture.
+  workspace's **Default theme** under **Settings & permissions** for those who
+  chose none, and gray is the default before that.
+- **Slack's pictures and customer quotes aren't copied.** The directory's empty
+  **External** tab explains the steps in Leafen's words, and the calls page's
+  band has no picture.
 - **Emoji names in Korean are Unicode's.** Searching emoji in Korean uses the
-  open Unicode names; the short names, such as `:thumbsup:`, are Slack's.
+  open Unicode names; the short names, such as `:thumbsup:`, are the same
+  as in Slack.
 
-## People, links and huddles
+## People, links and calls
 
+- **Huddles are called calls, and Workflow Builder the workflow editor.** They
+  do what they did, and `/huddle` still starts a call.
 - **No username.** A profile has a full name, an optional display name and an
   email; mentions and pickers find people by their names.
 - **An administrator edits a member's names, not their email.** The email is
@@ -131,25 +142,34 @@ pages' in [Differences from Notion](differences-from-notion.md).
   account settings: a workspace administrator who could change it could take
   their other accounts.
 - **Scheduled exports come as a message.** A weekly or monthly export is
-  posted as a Slackbot line with its link, valid 7 days, in your own direct
-  messages, by email too where the server sends mail. A server may have no
+  posted as a message from Leafen with its link, valid 7 days, in your own
+  direct messages, by email too where the server sends mail. A server may have no
   mail.
+- **Someone activated again is back in their channels.** Their direct messages
+  and what they wrote are theirs again, and so are the channels they were in
+  ([Looking after a workspace](messenger.md#looking-after-a-workspace)).
 - **A channel's share link shows once.** Each **Copy link** in the share window
   makes a new link, as Slack's does, but the **Invitations** card can't copy it
   again later: a link that lets anyone into a channel isn't kept readable on
   the server, only a hash of its secret. The card keeps when it was made and
   when it ends, and **Deactivate link** still ends it.
+- **A reminder of yours that repeats is a to-do.** `/remind me … every Monday`
+  comes in **Activity** and **To-dos** as your other reminders do, to tick off
+  or snooze, not as a message from Slackbot. `/remind` reads times in Korean
+  as well as in English, and asks when where it finds a day it can't read,
+  instead of reminding you today
+  ([Reminders with /remind](messenger.md#reminders-with-remind)).
 - **Invited people wait as members without an account.** Direct messages and
   mentions wait for them and are theirs when they join. Where the server sends
   mail they get a notice email with the invitation's link, at most one a day.
-- **On the web, the huddle window is inside the page.** It floats over the
+- **On the web, the call window is inside the page.** It floats over the
   messenger and folds into the band with **Hide**, instead of opening a popup
   window.
-- **The notifications band says how to allow notifications.** Slack's "You’re
-  in the loop." shows only when the browser allowed them; refused or closed,
-  the band says how to allow them in the address bar's site information.
-- **Link warnings come from the link itself.** **Show a warning for potentially
-  malicious links** warns before opening a link whose words name another
+- **The notifications band says how to allow notifications.** It says
+  notifications are on only when the browser allowed them; refused or closed,
+  it says how to allow them in the address bar's site information.
+- **Link warnings come from the link itself.** **Warn me about links that
+  may be harmful** warns before opening a link whose words name another
   address than the one it opens. No outside threat list is asked: the server
   tells no one what its people open.
 - **Deleting a workspace for good asks you to confirm it's you**, as Slack asks

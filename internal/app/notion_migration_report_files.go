@@ -8,6 +8,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The files a migration still couldn't copy are one count for its report: its
@@ -167,7 +169,7 @@ func notionMigrationReportFileGroupsWith(details notionMigrationReportDetails, t
 		if group.Total == 0 {
 			continue
 		}
-		group.Say = fmt.Sprintf(text[why+"Group"], group.Count)
+		group.Say = countwords.Sprintf(text[why+"Group"], group.Count)
 		if group.Total == 1 && len(group.Items) == 1 {
 			group.One = group.Items[0] + ": " + text[why]
 		} else if len(group.Items) == 0 {

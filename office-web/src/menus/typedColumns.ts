@@ -1,16 +1,17 @@
 // The cells of a document's tables that don't hold what their column's type
-// asks for, which the original marks with a red corner (ColumnMarks.tsx
-// draws it). A Word table has no column types: a typed column is known by
-// the content controls Set column type put in it, which say so by their tag,
-// and one whose every cell had words of its own, where none was put, by what
-// was set here while the file is open. Nothing is written in the file for it.
+// asks for, which are marked with a red corner (ColumnMarks.tsx draws it). A
+// Word table has no column types: a typed column is known by the content
+// controls Set column type put in it, which say so by their tag, and one whose
+// every cell had words of its own, where none was put, by what was set here
+// while the file is open. Nothing is written in the file for it.
 import { perFrame, together, type Call, type Control } from "../engineCalls";
+import { entriesOf, partPieces } from "../zip";
 import { columnTags, kindOf, type ColumnKind, type Pos } from "./chipColumns";
 import { fileIdOf } from "./chipSources";
+import { controlsAt, type FoundControl } from "./controls";
 
 type Typed = Exclude<ColumnKind, "none">;
 type Table = { index: number; rows: number; cols: number; cells: string[][] };
-type Found = { type?: string; tag?: string } | null;
 /** Where the engine says a place in the document is: its page, and the cell around it in points of the page. */
 type Place = { page: number; pageWidth: number; cell: { x: number; y: number; w: number; h: number } | null } | null;
 export type Mark = { kind: Typed; path: number[]; place: NonNullable<Place> & { cell: NonNullable<NonNullable<Place>["cell"]> } };
@@ -29,8 +30,34 @@ const tablesOf = (inspected: unknown): Table[] =>
   ((inspected as { blocks?: (Partial<Table> & { index: number; type: string })[] } | null)?.blocks ?? [])
     .flatMap((block) => (block.type === "table" ? [{ index: block.index, rows: block.rows ?? 0, cols: block.cols ?? 0, cells: block.cells ?? [] }] : []));
 
+/**
+ * Whether the file open may have a typed column: it had one as it opened (typedIn), or a column was given a type here. A
+ * document's tables are its words whole to read, which most files are spared: the engine tells of no control by its tag
+ * but by a failure (controls.ts).
+ */
+let typedHere = false;
+const isColumns = (tag?: string) => (Object.values(columnTags) as string[]).includes(tag ?? "");
+/** A control met where the caret is: a column's own, in words pasted from another document, says there is one too. */
+export const metControl = (found: FoundControl | null): void => void (typedHere ||= isColumns(found?.tag));
+
+/** Whether a file's body has a control a column's type put in, looked for across it a piece at a time. */
+export async function typedIn(bytes: Uint8Array | null): Promise<boolean> {
+  const entry = bytes && entriesOf(bytes)?.find(({ name }) => name === "word/document.xml");
+  if (!bytes || !entry) return false;
+  const letters = new TextDecoder();
+  const tags = Object.values(columnTags).map((tag) => `"${tag}"`);
+  let [before, found] = ["", false];
+  await partPieces(bytes, entry, (piece) => {
+    const words = before + letters.decode(piece, { stream: true });
+    before = words.slice(-32);
+    return (found = tags.some((tag) => words.includes(tag)));
+  });
+  return found;
+}
+
 /** Keeps, or forgets, that a column of the document's own table was given a type with nothing put in it. */
 export async function keepColumn(control: Control, table: number[], column: number, kind: ColumnKind, put: boolean): Promise<void> {
+  if (kind !== "none") typedHere = true;
   const tables = tablesOf(await control.execute("document.inspect").catch(() => null));
   const nth = table.length === 1 ? tables.findIndex(({ index }) => index === table[0]) : -1;
   if (nth < 0) return;
@@ -49,23 +76,19 @@ function linked(read: unknown, kind: Typed): boolean {
   return runs.some(({ props }) => (kind === "person" ? /^mailto:/iu.test(props?.link ?? "") : kind === "file" && fileIdOf(props?.link ?? "") !== null));
 }
 
-/** Reads a document's typed columns and the cells in them of other words. */
-export async function readMarks(control: Control): Promise<Marks> {
+/** Reads a document's typed columns and the cells in them of other words; `opened`, whether its file had any as it opened. */
+export async function readMarks(control: Control, opened: boolean): Promise<Marks> {
   const quietly: Control = { execute: (command, parameters) => control.execute(command, parameters).catch(() => null) };
   const kinds = Object.keys(columnTags) as Typed[];
-  const [selection, ...tagged] = await together(quietly, [["document.selection"], ...kinds.map((kind): Call => ["developer.control", { control: columnTags[kind] }])]);
-  const caret = (selection as { focus?: Pos } | null)?.focus?.path ?? [];
+  const selection = (await quietly.execute("document.selection")) as { focus?: Pos } | null;
+  const caret = selection?.focus?.path ?? [];
   const columns = new Map<string, Typed>();
-  // A file with no typed column, as most are, is asked no more than whether it has a control of each tag: its tables,
-  // the document's words whole, are read only where it has one, or a column was given a type here.
-  if (!tagged.some(Boolean) && !given.length) return (typed = columns, { marks: [], caret });
+  if (!opened && !typedHere) return (typed = columns, { marks: [], caret });
   const tables = tablesOf(await quietly.execute("document.inspect"));
   if (!tables.length) return (typed = columns, { marks: [], caret });
   const cells = tables.flatMap(({ index, cells }) => cells.flatMap((row, r) => row.map((words, c) => ({ path: [index, r, c, 0], words }))));
   const at = ({ path }: { path: number[] }): Pos => ({ story: "body", path, off: 0 });
-  const controls = tagged.some(Boolean)
-    ? ((await together(quietly, cells.map((cell): Call => ["developer.control", { at: at(cell) }]))) as Found[])
-    : cells.map(() => null);
+  const controls: (FoundControl | null)[] = await controlsAt(quietly, cells.map(at));
   cells.forEach(({ path }, n) => {
     const kind = kinds.find((one) => controls[n]?.tag === columnTags[one]);
     if (kind) columns.set(named(path[0], path[2]), kind);

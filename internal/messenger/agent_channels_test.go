@@ -1,7 +1,6 @@
 package messenger
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 )
@@ -36,16 +35,20 @@ func TestCodeChannels(t *testing.T) {
 		t.Fatalf("the same session made another: %v", again)
 	}
 	info := ok(t, call(t, routes, member, "conversations.info", map[string]string{"channel": code}), "info")["channel"].(map[string]any)
-	if info["name"] != "synthetic-fix-the-login-page" || info["record_channel"].(map[string]any)["record_type"] != "agent_channel" {
+	if info["name"] != "Synthetic: Fix the login page" || info["record_channel"].(map[string]any)["record_type"] != "agent_channel" {
 		t.Fatalf("the channel: %v", info)
 	}
 	if session := ok(t, call(t, routes, member, "agents.sessions.info", map[string]string{"channel_id": code}), "session")["session"].(map[string]any); session["title"] != "Synthetic: Fix the login page" {
 		t.Fatalf("its session: %v", session)
 	}
 	ok(t, call(t, routes, member, "chat.postMessage", map[string]string{"channel": code, "text": "Synthetic: also the footer"}), "in the code channel")
-	// The code channel began with what was asked, by the one who asked (its "Context" line): past it.
+	// The code channel began with what was asked, by the one who asked, under a line saying where it is from: past it.
+	origin := func(event map[string]any) bool {
+		blocks, _ := event["blocks"].([]any)
+		return len(blocks) > 0 && blocks[0].(map[string]any)["block_id"] == "agent_channel_origin_context"
+	}
 	heard := agent.next(t, "events_api")["event"].(map[string]any)
-	for heard["type"] != "message" || heard["channel"] != code || heard["subtype"] != nil || strings.HasPrefix(fmt.Sprint(heard["text"]), "<") {
+	for heard["type"] != "message" || heard["channel"] != code || heard["subtype"] != nil || origin(heard) {
 		heard = agent.next(t, "events_api")["event"].(map[string]any)
 	}
 	if heard["user"] != ids[member] || heard["text"] != "Synthetic: also the footer" {

@@ -20,7 +20,7 @@ func cloneAttributedYgoUpdates(updates []attributedYgoUpdate) []attributedYgoUpd
 	for index, update := range updates {
 		cloned[index] = attributedYgoUpdate{
 			update: bytes.Clone(update.update), actorID: update.actorID, connection: update.connection,
-			textChanges: cloneYgoTextChanges(update.textChanges), at: update.at,
+			textChanges: cloneYgoTextChanges(update.textChanges), at: update.at, whole: update.whole,
 		}
 	}
 	return cloned
@@ -46,7 +46,7 @@ func mergeAttributedYgoUpdates(
 	for _, update := range incoming {
 		candidate := attributedYgoUpdate{
 			update: bytes.Clone(update.update), actorID: update.actorID, connection: update.connection,
-			textChanges: cloneYgoTextChanges(update.textChanges), at: update.at,
+			textChanges: cloneYgoTextChanges(update.textChanges), at: update.at, whole: update.whole,
 		}
 		for index := len(merged) - 1; index >= 0; index-- {
 			own := merged[index]
@@ -63,6 +63,7 @@ func mergeAttributedYgoUpdates(
 				candidate.update = combined
 				candidate.textChanges = append(own.textChanges, candidate.textChanges...)
 				candidate.at = laterYgoEditTime(own.at, candidate.at)
+				candidate.whole = own.whole && candidate.whole
 				merged = slices.Delete(merged, index, index+1)
 			}
 			break

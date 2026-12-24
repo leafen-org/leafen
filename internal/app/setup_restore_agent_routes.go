@@ -53,6 +53,8 @@ type setupRestoreAgentCall struct {
 	Choice string `json:"choice"`
 	// TakeOver takes a replica over even from a server still sending to it.
 	TakeOver bool `json:"takeOver"`
+	// WithoutMissing restores a replica that isn't whole without what it lacks.
+	WithoutMissing bool `json:"withoutMissing"`
 }
 
 func registerSetupRestoreAgentRoutes(event *core.ServeEvent) {
@@ -242,7 +244,7 @@ func callSetupRestoreAgentRun(event *core.RequestEvent) error {
 	if !ok {
 		return nil
 	}
-	status, err := setupRestoreAgentOf(event.App).run(event.App, session, call.Choice, call.TakeOver)
+	status, err := setupRestoreAgentOf(event.App).run(event.App, session, call.Choice, call.TakeOver, call.WithoutMissing)
 	if err != nil {
 		return answerSetupRestoreError(event, err)
 	}

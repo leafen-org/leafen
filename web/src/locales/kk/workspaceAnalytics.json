@@ -33,7 +33,7 @@
   "membersCount_one": "{{count}} мүше",
   "membersCount_other": "{{count}} мүше",
   "topTeamspaces": "Ең белсенді командалық кеңістіктер",
-  "topViewers": "Ең белсенді көрушілер",
+  "topViewers": "Ең белсенді қараушылар",
   "topEditors": "Ең белсенді редакторлар",
   "viewsCount_one": "{{count}} қаралым",
   "viewsCount_other": "{{count}} қаралым",
@@ -54,7 +54,7 @@
     "lastActive": "Соңғы белсенділік",
     "page": "Бет",
     "views": "Қаралымдар",
-    "uniqueViewers": "Бірегей көрермендер",
+    "uniqueViewers": "Бірегей қараушылар",
     "lastEdited": "Соңғы өңдеу",
     "created": "Жасалған",
     "searchQuery": "Сұрау",
@@ -65,9 +65,9 @@
   "filters": "Мазмұн сүзгілері",
   "searchPages": "Беттерді іздеу",
   "createdOn": "Жасалған күні",
-  "createdAny": "Кез келген уақытта құрылған",
-  "createdWithin_one": "Соңғы {{count}} күн ішінде құрылған",
-  "createdWithin_other": "Соңғы {{count}} күн ішінде құрылған",
+  "createdAny": "Кез келген уақытта жасалған",
+  "createdWithin_one": "Соңғы {{count}} күнде жасалған",
+  "createdWithin_other": "Соңғы {{count}} күнде жасалған",
   "createdBy": "Жасаған",
   "anyone": "Кез келген адам",
   "me": "Мен",
@@ -76,5 +76,5 @@
   "noPages": "Сәйкес беттер жоқ",
   "searchesNote": "Тек 2 немесе одан көп адам 2 немесе одан көп рет іздеген сұраулар ғана көрсетіледі.",
   "searchesTruncated": "Ең көп ізделген 200 сұрау көрсетілуде.",
-  "noSearches": "Әзірге көрсетілетін сұрау жоқ."
+  "noSearches": "Әзірге көрсетілетін сұрау жоқ"
 }

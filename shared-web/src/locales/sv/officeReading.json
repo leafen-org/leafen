@@ -1,0 +1,12 @@
+{
+  "pickCell": "Välj en cell för att se dess värde",
+  "sheetsLeft": "Rulla bladen åt vänster",
+  "sheetsRight": "Rulla bladen åt höger",
+  "unreadable": "Det här bladet kan inte visas här.",
+  "unreadableWhy": "Filen är skadad eller är inte en Excel-arbetsbok.",
+  "noSlides": "Den här presentationen har inga bilder att visa.",
+  "heldChanging": "Det här dokumentet sparades för distribution, så det går inte att redigera.",
+  "heldCopying": "Det här dokumentet sparades för distribution, så det går inte att redigera eller kopiera från.",
+  "heldPrinting": "Det här dokumentet sparades för distribution, så det går inte att redigera eller skriva ut.",
+  "heldBoth": "Det här dokumentet sparades för distribution, så det går inte att redigera, kopiera från eller skriva ut."
+}

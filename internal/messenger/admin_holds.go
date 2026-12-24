@@ -11,10 +11,10 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Legal holds, as Slack's: what some people wrote and what was said where
-// they are, or in some conversations, of a span of time, stays as it was
-// whatever its writer or the workspace's rules do, until the hold is
-// released. Nobody is told of one but the administrators.
+// Legal holds: what some people wrote and what was said where they are, or in
+// some conversations, of a span of time, stays as it was whatever its writer or
+// the workspace's rules do, until the hold is released. Nobody is told of one
+// but the administrators.
 
 func (w *web) registerHolds(api *slackapi.API) {
 	api.Handle("admin.legalHolds.list", reading(w.holdsList))
@@ -24,7 +24,7 @@ func (w *web) registerHolds(api *slackapi.API) {
 }
 
 func (w *web) holdsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (w *web) holdsList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 
 // holdsKeep makes a hold, or changes one named by hold_id.
 func (w *web) holdsKeep(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func (w *web) holdsKeep(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 }
 
 func (w *web) holdsRelease(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}

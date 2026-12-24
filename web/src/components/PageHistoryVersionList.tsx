@@ -13,6 +13,7 @@ import { pageHistoryBookmarkItemClass, PageHistoryBookmarkedMark, PageHistoryBoo
 import { PageHistoryAuthorName, PageHistoryShowChangesButton } from "./PageHistoryChangeList";
 import styles from "./PageHistoryVersionList.module.css";
 import { sentenceGap } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 const groupingLabelKey = {
   minute: "updatesPanel:versions.groupMinute",
@@ -122,7 +123,7 @@ export function PageHistoryVersionList({
         {timelineToggle}
         <div id={titleId} className={styles.historyVersionLabel}>{t("updatesPanel:versions.versionHistory")}</div>
         {/* An untitled page or database reads "제목 없음" here. */}
-        <div className={styles.historyVersionPageTitle}>{pageTitle || t("common:labels.untitled")}</div>
+        <div className={styles.historyVersionPageTitle} {...ownWords()}>{pageTitle || t("common:labels.untitled")}</div>
         <div className={styles.historyGroupBy}>
           <button
             ref={buttonRef}

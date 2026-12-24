@@ -1,0 +1,60 @@
+/* A picture's words (AltWords.tsx): "ALT", or "+ ALT" to its uploader while it
+   has none, on its corner while the pointer is on it; pressed, the words over
+   it. */
+.m-file-alt-spot {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-start: 8px;
+}
+.m-file-alt {
+  display: none;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: 27px;
+  padding: 4px;
+  border-radius: 4px;
+  background: var(--m-over-picture);
+  color: var(--m-on-tip);
+  font: 700 13px/19px var(--m-font);
+}
+.m-file-alt > svg {
+  margin-inline-end: 4px;
+}
+.m-file-picture:is(:hover, :focus-within) .m-file-alt,
+.m-file-alt[aria-expanded="true"] {
+  display: flex;
+}
+.m-file-alt-words {
+  position: absolute;
+  inset-block-end: 35px;
+  inset-inline-start: 0;
+  z-index: 11;
+  box-sizing: border-box;
+  inline-size: 256px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  color: var(--m-text);
+}
+.m-file-alt-words > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.m-file-alt-words strong {
+  flex: 1;
+  color: var(--m-text);
+  font: 900 18px/27px var(--m-font);
+}
+.m-file-alt-words .m-icon-button {
+  inline-size: 32px;
+  block-size: 32px;
+}
+.m-file-alt-words p {
+  margin: 8px 0 0;
+  max-block-size: 180px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

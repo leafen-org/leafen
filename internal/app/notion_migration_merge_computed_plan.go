@@ -1,8 +1,9 @@
 package app
 
 import (
-	"fmt"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The plan's side of a formula or rollup kept beside its target's of the
@@ -287,7 +288,7 @@ func notionMigrationComputedBesideLines(language string, summary notionMigration
 				}
 			}
 		}
-		lines = append(lines, fmt.Sprintf(text, name(issue.SourceTitle), notionMigrationReportWords(property), notionMigrationReportWords(issue.Detail)))
+		lines = append(lines, countwords.Sprintf(text, name(issue.SourceTitle), notionMigrationReportWords(property), notionMigrationReportWords(issue.Detail)))
 	}
 	return lines
 }

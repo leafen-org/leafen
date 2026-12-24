@@ -13,7 +13,7 @@ const PageExportDialog = lazyScreen(() => (
   import("../PageExportDialog").then(({ PageExportDialog: Dialog }) => ({ default: Dialog }))
 ));
 
-// A database page exports in Notion's formats; its database restores it.
+// A database page exports in a page's formats; its database restores it.
 const ROW_PAGE_EXPORT_FORMATS: readonly PageExportFormat[] = ["pdf", "html", "markdown_csv"];
 
 /**

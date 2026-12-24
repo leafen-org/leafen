@@ -1,12 +1,11 @@
-// The open conversation's messages as far back as the reader has scrolled,
-// read the way Slack's clients read them: the newest page first, the page
-// before it each time the list reaches its top (conversations.history's
-// cursor), and the newest page again after the live line comes back, merged
-// with what was there so nothing that happened while it was down is
-// missing. Going to a message reads the messages up to it and after it,
-// the newer ones then read as the list reaches its bottom; until the
-// newest is shown, new messages are left for that reading. A thread is
-// read to its end, page by page.
+// The open conversation's messages as far back as the reader has scrolled, read
+// a page at a time: the newest page first, the page before it each time the
+// list reaches its top (conversations.history's cursor), and the newest page
+// again after the live line comes back, merged with what was there so nothing
+// that happened while it was down is missing. Going to a message reads the
+// messages up to it and after it, the newer ones then read as the list reaches
+// its bottom; until the newest is shown, new messages are left for that
+// reading. A thread is read to its end, page by page.
 import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 
 import { callMethod, list, nextCursor } from "./api";

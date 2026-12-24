@@ -158,20 +158,29 @@ func normalizeDatabaseSubitemParents(app core.App, ownerID string, operations []
 			}
 			setParent(child, pair, row.ID)
 		}
+		left := false
 		for _, childID := range remove {
 			if _, gone := writes.deleted[childID]; gone {
 				continue
 			}
-			child, err := moving(row.DataSourceID, childID)
+			child, here, err := writes.row(row.DataSourceID, childID)
 			if err != nil {
 				return nil, err
+			}
+			if !here {
+				// The change takes it to another database, where nothing it holds
+				// names this row: this row's own value lets it go.
+				left = true
+				continue
 			}
 			if child.SubitemParentID != nil && *child.SubitemParentID == row.ID {
 				setParent(child, pair, "")
 			}
 		}
 		// The rows moved relate back to this row in the same change.
-		delete(row.Values, pair.Children)
+		if !left {
+			delete(row.Values, pair.Children)
+		}
 	}
 
 	// Each row's Parent item and sub-item parent say the same, where the

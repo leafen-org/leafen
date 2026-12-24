@@ -1,12 +1,12 @@
 /* The Open a file window over a home (OpenFile.tsx), after styles.css so its rows keep their own height over a list's head. */
 .pick { display: grid; grid-template: auto auto auto minmax(0, 1fr) auto / minmax(0, 1fr); width: min(1000px, calc(100vw - 48px)); height: min(620px, calc(100vh - 80px));
   border-radius: 28px; background: var(--dialog-ground); overflow: hidden; outline: none; }
-/* As the original's, on its dialogs' ground: the search 648 wide by the close button, its magnifier 15 in and its words at 52; the
-   tabs' words 32 apart from 40 in, the one chosen underlined as wide as its words; the views two pills 54 by 32, 25 from the end;
-   a list on a card 16 in and 25 short of the end, its names alone, each line 48 high, the mark at 23 and the name at 58. */
-.pick-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px 20px 24px; }
-.pick-head h2 { margin: 0 24px 0 0; font-size: 20px; font-weight: 400; white-space: nowrap; }
-.pick-search { position: relative; display: flex; align-items: center; gap: 17px; flex: 0 1 648px; height: 46px; margin-inline: auto 2px; padding: 0 8px 0 15px;
+/* On the dialogs' ground: the search 648 wide by the close button, its magnifier 15 in and its words at 52; the tabs' words 32
+   apart from 40 in, the one chosen underlined as wide as its words; the views two pills 54 by 32, 25 from the end; a list on a
+   card 16 in and 25 short of the end, its names alone, each line 48 high, the mark at 23 and the name at 58. */
+.pick-head { display: flex; align-items: center; gap: 12px; padding-block: 12px 20px; padding-inline: 24px 16px; }
+.pick-head h2 { margin-block: 0; margin-inline: 0 24px; font-size: 20px; font-weight: 400; white-space: nowrap; }
+.pick-search { position: relative; display: flex; align-items: center; gap: 17px; flex: 0 1 648px; height: 46px; margin-inline: auto 2px; padding-block: 0; padding-inline: 15px 8px;
   border-radius: 23px; background: var(--dialog-field); }
 .pick-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; outline: none; }
 .pick-search:focus-within { box-shadow: 0 0 0 2px var(--accent); }
@@ -18,14 +18,14 @@
 .pick-tabs button { flex: none; height: 42px; margin: 0 16px; padding: 3px 0 0; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .pick-tabs button:hover { background: var(--hover); }
 .pick-tabs button.chosen { border-color: var(--accent); color: var(--accent); }
-.pick-bar { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 12px 25px 0 24px; }
+.pick-bar { display: flex; align-items: center; gap: 4px; min-height: 46px; padding-block: 12px 0; padding-inline: 24px 25px; }
 .pick-views { display: flex; flex: none; gap: 2px; }
 .pick-views > button { display: grid; place-items: center; width: 54px; height: 32px; border-radius: 16px; background: var(--dialog-field); color: var(--muted); }
 .pick-views > button:hover { filter: brightness(0.96); }
 .pick-views > button[aria-pressed="true"] { background: var(--nav-current); color: var(--accent); }
-.pick-list.listed { margin: 10px 25px 0 16px; padding: 0 0 24px; border-radius: 12px 12px 0 0; background: var(--panel); }
+.pick-list.listed { margin-block: 10px 0; margin-inline: 16px 25px; padding: 0 0 24px; border-radius: 12px 12px 0 0; background: var(--panel); }
 .pick-list.listed .period { margin: 0; padding: 15px 23px; border-bottom: 1px solid var(--line); font-weight: 400; }
-.pick-list.listed .pick-row { min-height: 48px; padding: 0 12px 0 23px; }
+.pick-list.listed .pick-row { min-height: 48px; padding-block: 0; padding-inline: 23px 12px; }
 .pick-list.listed .row-head { min-height: 40px; }
 .pick-list.listed .row-name { gap: 19px; }
 .pick-list.listed .row-name > .kind-mark.tiny { width: 16px; height: 16px; margin: 0; }
@@ -33,20 +33,20 @@
 .pick-trail span { display: inline-flex; align-items: center; gap: 4px; }
 .pick-trail button { padding: 4px 6px; border-radius: 4px; white-space: nowrap; }
 .pick-trail button:hover { background: var(--hover); }
-/* Tiles, as the original's: 17 in, each 180 wide and 8 apart whatever the window's width, a page 139 high with the name in a line of 46
-   under it, a folder that line alone; a period's or a kind's name 22 in over them, 53 from the tiles above to those below. */
-.pick-list { min-height: 0; overflow: auto; padding: 4px 25px 24px 17px; }
+/* Tiles: 17 in, each 180 wide and 8 apart whatever the window's width, a page 139 high with the name in a line of 46 under it, a folder
+   that line alone; a period's or a kind's name 22 in over them, 53 from the tiles above to those below. */
+.pick-list { min-height: 0; overflow: auto; padding-block: 4px 24px; padding-inline: 17px 25px; }
 .pick-list:not(.listed) .period { margin: 0; padding: 0 22px; font-size: 14px; line-height: 53px; font-weight: 400; color: var(--muted); }
 .pick-cards { display: grid; grid-template-columns: repeat(auto-fill, 180px); gap: 8px; }
 .pick-card, .pick-folder, .pick-drive { border-radius: 12px; background: var(--panel); cursor: pointer; overflow: hidden; }
-.pick-folder, .pick-drive { display: flex; align-items: center; gap: 19px; min-height: 46px; padding: 0 12px 0 18px; text-align: start; }
+.pick-folder, .pick-drive { display: flex; align-items: center; gap: 19px; min-height: 46px; padding-block: 0; padding-inline: 18px 12px; text-align: start; }
 .pick-drive { min-height: 72px; }
 /* A long name gives way, not the picture before it. */
 :is(.pick-folder, .pick-drive, .pick-name) > svg { flex: none; }
 .pick-folder span, .pick-name span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pick-page { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: 139px; margin: 8px 8px 0;
   border: 1px solid var(--line); border-radius: 4px; background: var(--paper); overflow: hidden; }
-.pick-name { display: flex; align-items: center; gap: 22px; box-sizing: border-box; height: 46px; padding: 0 12px 0 22px; }
+.pick-name { display: flex; align-items: center; gap: 22px; box-sizing: border-box; height: 46px; padding-block: 0; padding-inline: 22px 12px; }
 .pick-name > .kind-mark.tiny { width: 16px; height: 16px; margin: 0; }
 .pick-card:hover, .pick-folder:hover, .pick-drive:hover { background: var(--hover); }
 .pick [role="option"][aria-selected="true"] { background: var(--selected); }

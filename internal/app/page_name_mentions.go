@@ -274,7 +274,8 @@ func databaseNameSpansAsRead(closer func() searchMentionCloser, title string, sp
 
 // sourceNamesAsReadBy puts the names of the data sources listed (by source
 // ID) as a reader's closer reads them on a screen: a mention closed to them
-// in marks, for the few whose name holds a page or database mention.
+// in marks, and a person by their name now (nameSaidNow), for the few whose
+// name holds a mention.
 func sourceNamesAsReadBy(app core.App, closer func() searchMentionCloser, names map[string]*string) {
 	sourceNamesAsReadKnowing(app, closerAsGiven(closer), names)
 }
@@ -291,13 +292,14 @@ func sourceNamesAsReadKnowing(app core.App, knowing closerKnowing, names map[str
 		return
 	}
 	rows := []struct {
-		ID    string `db:"id"`
-		Title string `db:"title"`
-		Spans string `db:"title_spans"`
+		ID          string `db:"id"`
+		WorkspaceID string `db:"workspace_id"`
+		Title       string `db:"title"`
+		Spans       string `db:"title_spans"`
 	}{}
 	if app.DB().NewQuery(`
-		SELECT [[id]], [[title]], [[title_spans]] FROM {{leafen_data_sources}}
-		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND `+mentionSpansSQL("[[title_spans]]")+`
+		SELECT [[id]], [[workspace_id]], [[title]], [[title_spans]] FROM {{leafen_data_sources}}
+		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND `+anyMentionSpansSQL("[[title_spans]]")+`
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&rows) != nil {
 		return
 	}
@@ -309,7 +311,7 @@ func sourceNamesAsReadKnowing(app core.App, knowing closerKnowing, names map[str
 	closer := knowing(targets)
 	for index, row := range rows {
 		if name := names[row.ID]; name != nil && *name == row.Title {
-			*name = databaseNameAsRead(closer, row.Title, spans[index])
+			*name = nameSaidNow(app, row.WorkspaceID, databaseNameSpansAsRead(closer, row.Title, spans[index]))
 		}
 	}
 }
@@ -413,10 +415,10 @@ func searchPageTitleWords(app core.App, page *core.Record) string {
 		if words := searchUntitledDatabaseWords(app, page, title); words != "" {
 			return words
 		}
-		return searchWordsOf(databasePageTitleSpans(app, page.GetString("owner"), page.Id, title), title) +
+		return searchNameWordsNow(app, page.GetString("workspace"), databasePageTitleSpans(app, page.GetString("owner"), page.Id, title), title) +
 			searchNamedDatabaseSourceWords(app, page, title)
 	}
-	return searchWordsOf(ordinaryPageTitleSpans(page), title)
+	return searchNameWordsNow(app, page.GetString("workspace"), ordinaryPageTitleSpans(page), title)
 }
 
 // searchNameWords is a page's title, as written, as search finds it: without

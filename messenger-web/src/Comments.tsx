@@ -1,36 +1,27 @@
 // What people say of a canvas or a list, in threads at what they are about:
 // a block of the canvas or an item of the list. Read whole as the file
 // opens and kept as the live line tells of each.
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { act } from "./act";
 import { callMethod } from "./api";
 import { Composer } from "./Composer";
 import { Confirm } from "./Confirm";
+import type { FileComment } from "./filesWire.generated";
 import * as I from "./icons";
 import { useLive } from "./liveBus";
+import { filesOf, MessageFiles } from "./MessageFiles";
 import { MrkdwnText, RichBlocks } from "./MessageText";
 import { richBlocks } from "./richtext";
-import { fromNow } from "./useTodos";
+import { useCommentsLater } from "./scheduledComments";
+import type { SentFile } from "./sendFiles";
+import { threadTime, useMinute } from "./threadTime";
 import { Avatar } from "./ui";
 import { PeopleContext } from "./usePeople";
 import { watch } from "./watching";
 import type { Words } from "./words";
 
-export type Comment = {
-  id: string;
-  anchor: string;
-  // What the canvas said there as it was commented on.
-  quote?: string;
-  thread?: string;
-  user: string;
-  text: string;
-  blocks?: unknown;
-  created: number;
-  edited?: number;
-  resolved?: number;
-  resolved_by?: string;
-};
+export type Comment = FileComment;
 export type Talk = { first: Comment; replies: Comment[] };
 
 /** A file's comments as threads, the oldest first; null until they are read,
@@ -49,7 +40,7 @@ export function useComments(file: string): { talks: Talk[] | null; at: (anchor: 
       // when asked or as the line comes back.
       if (mine !== turn.current) return;
       if (!answer.ok) return setWhy(answer.error);
-      read.push(...(answer.comments as Comment[]));
+      read.push(...answer.comments);
       cursor = (answer.response_metadata as { next_cursor: string }).next_cursor;
     } while (cursor);
     setAll(read);
@@ -74,13 +65,15 @@ export function useComments(file: string): { talks: Talk[] | null; at: (anchor: 
       put(comment);
       // A settled thread written in is open again.
       if (comment.thread) setAll((now) => now?.map((one) => (one.id === comment.thread ? { ...one, resolved: undefined, resolved_by: undefined } : one)) ?? now);
-    }
+      // One with files another server keeps: read as that server answers them.
+    } else void load();
   });
   const talks = useMemo(() => all?.filter((one) => !one.thread).map((first) => ({ first, replies: all.filter((one) => one.thread === first.id) })) ?? null, [all]);
   return { talks, at: (anchor) => talks?.filter((talk) => talk.first.anchor === anchor) ?? [], put, why, again: () => void load() };
 }
 
-type Shared = { t: Words; language: string; me: string; names: Record<string, string>; file: string; owner: boolean };
+// face: how large each comment's picture is (a canvas's, 36).
+type Shared = { t: Words; language: string; me: string; names: Record<string, string>; file: string; owner: boolean; face?: number };
 
 /** Who may be named in a comment. */
 function usePeopleHere() {
@@ -88,35 +81,54 @@ function usePeopleHere() {
   return useMemo(() => Object.values(users).filter((one) => !one.deleted && !one.is_bot).map((one) => ({ id: one.id, name: one.name || one.real_name || one.id })), [users]);
 }
 
+/** The words a thread is about, under who began it. */
+export function Quoted({ names, user, words }: { names: Record<string, string>; user: string; words: string }) {
+  const who = names[user] ?? user;
+  return (
+    <blockquote className="m-rt-quote m-talk-quote">
+      <span className="m-talk-by"><Avatar name={who} size={16} id={user} /><strong>{who}</strong></span>
+      {words}
+    </blockquote>
+  );
+}
+
 /** A thread: what started it and its replies, with a box to reply in; or,
  * with none yet, the box that starts one. */
 export function TalkView(props: Shared & {
-  talk?: Talk; anchor: string; quote?: string; resolves?: boolean; onStarted?: (comment: Comment) => void; put: (comment: Comment) => void;
-  // What the box says, where it differs (a list item's thread).
+  talk?: Talk; anchor: string; quote?: string; onStarted?: (comment: Comment) => void; put: (comment: Comment) => void;
+  // What the box says, where it differs (a list item's thread, a canvas's).
   placeholder?: string;
+  // What stands between what it is about and its comments (a canvas's count of them).
+  counted?: ReactNode;
 }) {
   const { t, talk } = props;
   const people = usePeopleHere();
-  const add = async (text: string, blocks?: string) => {
+  const now = useMinute();
+  const pane = useRef<HTMLElement>(null);
+  const { edited, ...later } = useCommentsLater({ file: props.file, thread: talk?.first.id ?? "", anchor: props.anchor, quote: props.quote });
+  const add = async (text: string, blocks?: string, files?: SentFile[]) => {
     const answer = await callMethod("files.comments.add", {
       file: props.file,
       text,
       ...(blocks ? { blocks } : {}),
+      ...(files?.length ? { files: JSON.stringify(files) } : {}),
       ...(talk ? { thread: talk.first.id } : { anchor: props.anchor, ...(props.quote ? { quote: props.quote.slice(0, 300) } : {}) }),
     });
     if (!answer.ok) return answer.error;
-    props.put(answer.comment as Comment);
-    if (!talk) props.onStarted?.(answer.comment as Comment);
+    props.put(answer.comment);
+    if (!talk) props.onStarted?.(answer.comment);
+    // The box goes on under what was said, in view.
+    else requestAnimationFrame(() => pane.current?.querySelector(".m-composer")?.scrollIntoView({ block: "nearest" }));
     return null;
   };
-  const settle = () => void act("files.comments.resolve", { file: props.file, id: talk!.first.id, resolved: String(!talk!.first.resolved) });
   return (
-    <section className="m-talk" aria-label={t("commentsWord")}>
-      {talk?.first.quote && <blockquote className="m-rt-quote m-talk-quote">{talk.first.quote}</blockquote>}
-      {talk && [talk.first, ...talk.replies].map((comment, at) => <CommentLine key={comment.id} {...props} comment={comment} settle={props.resolves && at === 0 ? settle : undefined} />)}
+    <section ref={pane} className="m-talk" aria-label={t("commentsWord")}>
+      {talk?.first.quote && <Quoted names={props.names} user={talk.first.user} words={talk.first.quote} />}
+      {talk && props.counted}
+      {talk && [talk.first, ...talk.replies].map((comment) => <CommentLine key={comment.id} {...props} comment={comment} now={now} />)}
       {talk?.first.resolved && <p className="m-dim m-talk-settled"><I.CheckCircle size={14} /> {t("resolvedBy", { name: props.names[talk.first.resolved_by ?? ""] ?? "" })}</p>}
       <Composer
-        key={talk?.first.id ?? "new"}
+        key={edited ? `scheduled-${edited.id}` : (talk?.first.id ?? "new")}
         t={t}
         language={props.language}
         people={people}
@@ -125,12 +137,14 @@ export function TalkView(props: Shared & {
         thread
         opensToWrite
         onSend={(text, _also, blocks) => add(text, blocks)}
+        onSendFiles={edited ? undefined : (text, blocks, files) => add(text, blocks, files)}
+        {...later} draft={edited?.blocks} editing={edited?.editing}
       />
     </section>
   );
 }
 
-function CommentLine(props: Shared & { comment: Comment; settle?: () => void }) {
+function CommentLine(props: Shared & { comment: Comment; now: Date }) {
   const { t, comment, names } = props;
   const people = usePeopleHere();
   const [editing, setEditing] = useState(false);
@@ -138,6 +152,9 @@ function CommentLine(props: Shared & { comment: Comment; settle?: () => void }) 
   const mine = comment.user === props.me;
   const who = names[comment.user] ?? comment.user;
   const blocks = richBlocks(comment.blocks);
+  const files = useMemo(() => filesOf(comment.files) ?? [], [comment.files]);
+  const at = new Date(comment.created);
+  const words = blocks.length ? <RichBlocks blocks={blocks} names={names} me={props.me} /> : comment.text && <MrkdwnText text={comment.text} names={names} me={props.me} />;
   const save = async (text: string, kept?: string) => {
     const answer = await callMethod("files.comments.edit", { id: comment.id, text, ...(kept ? { blocks: kept } : {}) });
     if (answer.ok) setEditing(false);
@@ -145,25 +162,21 @@ function CommentLine(props: Shared & { comment: Comment; settle?: () => void }) 
   };
   return (
     <div className="m-comment" role="listitem">
-      <Avatar name={who} size={28} id={comment.user} />
+      <Avatar name={who} size={props.face ?? 28} id={comment.user} />
       <div>
-        <strong>{who}</strong> <span className="m-time">{fromNow(props.language, comment.created / 1000)}</span>
+        <strong>{who}</strong> <span className="m-time">{threadTime(t, props.language, at, props.now)}</span>
         {editing ? (
           <Composer t={t} language={props.language} people={people} names={names} draft={blocks.length ? blocks : [{ type: "rich_text",
             elements: [{ type: "rich_text_section", elements: [{ type: "text", text: comment.text }] }] }]} inlineEdit={{ onSave: save, onCancel: () => setEditing(false) }} />
-        ) : (
+        ) : (words || comment.edited) && (
           <div className="m-text">
-            {blocks.length ? <RichBlocks blocks={blocks} names={names} me={props.me} /> : <MrkdwnText text={comment.text} names={names} me={props.me} />}
+            {words}
             {comment.edited && <span className="m-edited"> {t("edited")}</span>}
           </div>
         )}
+        {files.length > 0 && <MessageFiles t={t} language={props.language} files={files} me={props.me} sender={who} at={at} />}
       </div>
       <span className="m-comment-tools">
-        {props.settle && (
-          <button type="button" className="m-icon-button" aria-label={t(comment.resolved ? "reopenThread" : "resolveThread")} title={t(comment.resolved ? "reopenThread" : "resolveThread")} onClick={props.settle}>
-            <I.CheckCircle size={16} filled={Boolean(comment.resolved)} />
-          </button>
-        )}
         {mine && <button type="button" className="m-icon-button" aria-label={t("edit")} title={t("edit")} onClick={() => setEditing(true)}><I.Edit size={16} /></button>}
         {(mine || props.owner) && <button type="button" className="m-icon-button" aria-label={t("delete")} title={t("delete")} onClick={() => setRemoving(true)}><I.Trash size={16} /></button>}
       </span>

@@ -1,11 +1,11 @@
-/* Print settings over the page (PrintSettings.tsx), as the original's: a dark band, the pages on grey, the choices in a column of 300 beside them. */
+/* Print settings over the page (PrintSettings.tsx): a dark band, the pages on grey, the choices in a column of 300 beside them. */
 .print-settings {
   position: fixed; inset: 0; z-index: 28; display: grid; grid-template: 60px 1fr / 1fr 300px; background: var(--print-ground); color: var(--text);
   font-size: 13px;
 }
 .print-settings:focus { outline: 0; }
 .print-settings > header {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 17px 0 40px; background: var(--print-band);
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding-block: 0; padding-inline: 40px 17px; background: var(--print-band);
   color: var(--print-band-ink);
 }
 .print-settings > header h2 { margin: 0; font-size: 18px; font-weight: 500; }
@@ -29,28 +29,28 @@
 /* The margins of one's own, over the first page: where each runs, and how wide it is. */
 .print-margin { position: absolute; border: 0 dashed var(--print-line); pointer-events: none; }
 .print-margin.left, .print-margin.right { top: 0; bottom: 0; border-inline-start-width: 2px; }
-.print-margin.top, .print-margin.bottom { left: 0; right: 0; border-block-start-width: 2px; }
+.print-margin.top, .print-margin.bottom { inset-inline-start: 0; inset-inline-end: 0; border-block-start-width: 2px; }
 .print-margin-of {
   position: absolute; display: grid; align-content: center; gap: 4px; padding: 0 14px; border: 2px dashed var(--print-line); background: var(--paper);
   color: var(--paper-ink); box-sizing: border-box;
 }
 .print-margin-of span { font-size: 11px; opacity: 0.7; }
 .print-margin-of input { width: 60px; border: 0; border-block-end: 1px solid currentcolor; background: transparent; color: inherit; font: inherit; }
-.print-margin-of.top, .print-margin-of.bottom { left: calc(50% - 47px); width: 95px; height: 67px; }
+.print-margin-of.top, .print-margin-of.bottom { inset-inline-start: calc(50% - 47px); width: 95px; height: 67px; }
 .print-margin-of.left, .print-margin-of.right { top: calc(50% - 35px); width: 94px; height: 70px; }
 .print-panel { display: flex; flex-direction: column; gap: 16px; padding: 28px 16px 24px; overflow-y: auto; background: var(--panel); }
 .print-choice, .print-percent { display: grid; gap: 8px; min-width: 0; }
 .print-choice > span:first-child, .print-percent > span, .print-turn legend { color: var(--muted); font-size: 11px; }
 .print-select { position: relative; display: flex; align-items: center; }
 .print-select select {
-  width: 100%; height: 42px; padding: 0 32px 0 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--text);
+  width: 100%; height: 42px; padding-block: 0; padding-inline: 8px 32px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--text);
   font: inherit; appearance: none; text-overflow: ellipsis;
 }
 .print-select svg { position: absolute; inset-inline-end: 10px; pointer-events: none; }
 .print-turn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 0; margin: 0; padding: 0; border: 0; }
 .print-turn legend { padding: 0; margin-block-end: 12px; }
 .print-turn label, .print-check { display: flex; align-items: center; gap: 10px; min-height: 20px; }
-.print-turn input, .print-check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.print-turn input, .print-check input { flex: none; width: 18px; height: 18px; margin: 0; }
 .print-scale { display: grid; grid-template-columns: 1fr 84px; gap: 20px; }
 .print-percent input {
   width: 100%; height: 30px; border: 0; border-block-end: 1px solid var(--muted); background: transparent; color: var(--text); font: inherit;
@@ -64,6 +64,7 @@
 .print-part p { margin: -8px 0 0; color: var(--muted); font-size: 11px; }
 .print-part + .print-part { margin-block-start: -16px; }
 .print-check:has(input:disabled) { opacity: 0.5; }
+.print-check:has(input:disabled) > input:disabled { opacity: 1; }
 .print-align { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .print-link { justify-self: start; color: var(--accent); font: inherit; font-weight: 500; }
 .print-link:hover { text-decoration: underline; }
@@ -97,24 +98,24 @@
 .print-settings.breaking > header .go { margin-inline-start: auto; }
 .print-settings.breaking > header button:disabled { opacity: 0.5; }
 .break-sheet { position: relative; flex: none; background: var(--paper); box-shadow: 0 0 0 2px var(--print-line), 0 2px 8px var(--shade-30); }
-.break-sheet canvas { position: absolute; left: 0; top: 0; }
+.break-sheet canvas { position: absolute; inset-inline-start: 0; top: 0; }
 .break-edge { position: absolute; border: 0 dashed var(--print-line); pointer-events: none; }
 .break-edge.column { top: 0; bottom: 0; border-inline-start-width: 2px; margin-inline-start: -1px; }
-.break-edge.row { left: 0; right: 0; border-block-start-width: 2px; margin-block-start: -1px; }
+.break-edge.row { inset-inline-start: 0; inset-inline-end: 0; border-block-start-width: 2px; margin-block-start: -1px; }
 /* Wider to take hold of than it is drawn. */
 .break-line { position: absolute; touch-action: none; outline: 0; }
 .break-line::before { content: ""; position: absolute; border: 0 dashed var(--print-line); }
-.break-line.column { top: 0; bottom: 0; width: 13px; margin-left: -6px; cursor: col-resize; }
-.break-line.column::before { top: 0; bottom: 0; left: 5px; border-left-width: 2px; }
-.break-line.row { left: 0; right: 0; height: 13px; margin-top: -6px; cursor: row-resize; }
-.break-line.row::before { left: 0; right: 0; top: 5px; border-top-width: 2px; }
+.break-line.column { top: 0; bottom: 0; width: 13px; margin-left: -6px; cursor: col-resize; } /* physical: the paper's own side */
+.break-line.column::before { top: 0; bottom: 0; left: 5px; border-left-width: 2px; } /* physical: the paper's own side */
+.break-line.row { inset-inline-start: 0; inset-inline-end: 0; height: 13px; margin-top: -6px; cursor: row-resize; }
+.break-line.row::before { inset-inline-start: 0; inset-inline-end: 0; top: 5px; border-top-width: 2px; }
 .break-line.own::before, .break-line.moving::before { border-style: solid; }
 .break-line:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 2px; }
 .break-line button { position: absolute; display: grid; place-items: center; width: 8px; height: 8px; border-radius: 50%; background: var(--print-line); color: var(--on-accent); cursor: pointer; }
-.break-line.column button { left: 2px; top: -8px; }
-.break-line.row button { top: 2px; left: -8px; }
+.break-line.column button { left: 2px; top: -8px; } /* physical: the paper's own side */
+.break-line.row button { top: 2px; left: -8px; } /* physical: the paper's own side */
 .break-line button svg { visibility: hidden; }
 .break-line:is(:hover, :focus-within) button { width: 20px; height: 20px; background: var(--muted); }
-.break-line.column:is(:hover, :focus-within) button { left: -4px; top: -20px; }
-.break-line.row:is(:hover, :focus-within) button { top: -4px; left: -20px; }
+.break-line.column:is(:hover, :focus-within) button { left: -4px; top: -20px; } /* physical: the paper's own side */
+.break-line.row:is(:hover, :focus-within) button { top: -4px; left: -20px; } /* physical: the paper's own side */
 .break-line:is(:hover, :focus-within) button svg { visibility: visible; }

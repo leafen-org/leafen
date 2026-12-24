@@ -19,10 +19,45 @@
   border-bottom: 1px solid var(--border-default);
 }
 
+/* What ended, each a card of its own: 48 under the tabs, 12 apart. */
+.list[data-import-history="completed"] {
+  gap: 12px;
+  margin-block-start: 24px;
+}
+
+.list[data-import-history="completed"] > .row {
+  padding: 16px;
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+}
+
 .main {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* A file import's: its name 20 tall, what it was and when it ended 4 under
+   it, the one way to what it made in the card's middle, beside them on a
+   phone's width too. */
+.jobCard {
+  align-items: center;
+}
+
+.jobCard > .main {
+  flex-basis: 8rem;
+  gap: 4px;
+}
+
+.jobCard > .main > strong {
+  line-height: 20px;
+}
+
+.jobCard > .main > span,
+.jobCard > .details {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 /* An import row's buttons, the finished list's and the Notion window's
@@ -120,6 +155,14 @@
   font-size: 14px;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.openImported {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding-inline: 6px;
 }
 
 .open:hover,

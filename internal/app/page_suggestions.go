@@ -138,6 +138,10 @@ func registerPageSuggestionRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPers
 }
 
 func suggestionAPIError(event *core.RequestEvent, err error) error {
+	// One on a page whose content is being replaced names it and says so (refuseSuggestionBody).
+	if held, answer := answerNamedPageHeld(event, err); held {
+		return answer
+	}
 	var requestError *graphRequestError
 	switch {
 	case errors.Is(err, errSuggestionTextChanged):
@@ -158,7 +162,7 @@ func unreadableSuggestionSurface(event *core.RequestEvent, userID string, surfac
 	if !surface.Row {
 		return false, nil
 	}
-	_, _, err := authorizeDatabaseRowCommentTarget(event.App, userID, surface.Room, permissionWorkspaceRead)
+	err := unreadableCommentRow(event.App, userID, surface.Room)
 	if err == nil {
 		return false, nil
 	}
@@ -219,6 +223,8 @@ func (p *pocketBaseYgoPersistence) createSuggestion(
 ) (commentMutationResponse, error) {
 	input.ID, input.RequestID = strings.TrimSpace(input.ID), strings.TrimSpace(input.RequestID)
 	input.BlockID = strings.TrimSpace(input.BlockID)
+	// Suggested words are kept composed, as the page's own are, whoever suggests them (composed_text.go).
+	input.Text = composedText(input.Text)
 	inserting := input.Kind == textSuggestionInsert || input.Kind == textSuggestionReplace
 	marks, validMarks := suggestionMarkAttributes(input.Marks, inserting)
 	units := utf16.Encode([]rune(input.ExpectedText))

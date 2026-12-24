@@ -1,4 +1,4 @@
-/* Insert › Prebuilt tables (PrebuiltTables.tsx), as the original's Tables side sheet: categories opened by their chevron, a table's Insert shown as it is pointed at. */
+/* Insert › Prebuilt tables (PrebuiltTables.tsx), a side sheet: categories opened by their chevron, a table's Insert shown as it is pointed at. */
 .prebuilt-list { display: grid; align-content: start; gap: 2px; overflow: auto; }
 .prebuilt-head { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 56px; padding-inline: 12px; border-radius: 12px; font-size: 14px; text-align: start; }
 .prebuilt-head[aria-expanded="true"] { background: var(--accent-soft); }

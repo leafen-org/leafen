@@ -1,9 +1,9 @@
-// Set custom page breaks, over a sheet's Print settings (PrintSettings.tsx), as the original's: the sheet as it
-// stands, under its columns' letters and beside its rows' numbers, with a line where each page ends — dashed where
-// the paper ends it, solid where the person does. A line is dragged to another edge between two rows or columns;
-// dragged further than the paper reaches, the pages are printed smaller, so that all up to it fits. One of the
-// person's own is taken away by its ×, Reset takes them all, and Confirm breaks puts them in the sheet's settings,
-// where Excel keeps its own. The sheet is drawn as its file is written (sheetPicture.ts), what shows of it alone.
+// Set custom page breaks, over a sheet's Print settings (PrintSettings.tsx): the sheet as it stands, under its
+// columns' letters and beside its rows' numbers, with a line where each page ends — dashed where the paper ends
+// it, solid where the person does. A line is dragged to another edge between two rows or columns; dragged further
+// than the paper reaches, the pages are printed smaller, so that all up to it fits. One of the person's own is
+// taken away by its ×, Reset takes them all, and Confirm breaks puts them in the sheet's settings, where Excel
+// keeps its own. The sheet is drawn as its file is written (sheetPicture.ts), what shows of it alone.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, CloseIcon, PlusIcon } from "@leafen/shared-web/icons";
 import type { Control } from "./engineCalls";
@@ -202,7 +202,7 @@ export function PageBreaks({ control, name, active, start, pagesWith, onCancel, 
       <div className="print-pages">
         <div className="print-scroll" ref={scroller} tabIndex={-1} aria-label={t("print.breaks")}>
           {failed ? <p className="print-failed" role="alert">{t("print.failed")}</p> : !drawn ? <p className="print-failed" role="status">{t("app.loading")}</p> : (
-            <div className="break-sheet" style={{ width: width * zoom, height: height * zoom }}>
+            <div dir="ltr" className="break-sheet" style={{ width: width * zoom, height: height * zoom }}>
               <canvas ref={canvas} role="img" aria-label={name} />
               {(["column", "row"] as const).flatMap((axis) => [edges?.[axis].start ?? 0, sizes[axis].length - 1].map((at, end) => (
                 <i key={`${axis}${end}`} className={`break-edge ${axis}`} style={axis === "column" ? { left: sizes.column[at] * zoom } : { top: sizes.row[at] * zoom }} />

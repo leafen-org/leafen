@@ -1,6 +1,6 @@
-// Files dragged over a conversation, as Slack's: the whole of it says where
-// they go, and they are put in its box wherever on it they are let go. Over
-// the box itself the box takes them as it did.
+// Files dragged over a conversation: the whole of it says where they go, and
+// they are put in its box wherever on it they are let go. Over the box itself
+// the box takes them as it did.
 import { useContext, useEffect, useState } from "react";
 
 import * as I from "./icons";

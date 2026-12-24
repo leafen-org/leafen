@@ -2,7 +2,7 @@
   "openComments": "Izohlarni ochish",
   "title": "Izohlar",
   "closeAria": "Izohlarni yopish",
-  "originalGone": "Bu sharh qoldirilgan tarkib endi mavjud emas",
+  "originalGone": "Bu izoh tegishli bo‘lgan kontent endi mavjud emas",
   "subtitle": {
     "block": "Blok muhokamasi",
     "page": "Sahifa muhokamasi"
@@ -29,11 +29,11 @@
     "pageInlinePlaceholder": "Izoh qo‘shish…"
   },
   "mention": {
-    "trigger": "Odamlarni belgilash",
+    "trigger": "Odamlarni tilga olish",
     "you": "Siz"
   },
   "list": {
-    "threadsAria": "Izohlar mavzulari",
+    "threadsAria": "Izoh muhokamalari",
     "empty": "Hozircha izohlar yo‘q",
     "noOpen": "Ochiq izohlar yo‘q",
     "noResolved": "Hal qilingan izohlar yo‘q."
@@ -50,7 +50,8 @@
     "emptyReply": "(bo‘sh javob)",
     "unread": "O‘qilmagan",
     "reactedSelf": "<name>Siz</name> reaksiya bildirdingiz",
-    "reacted": "reaksiya bildirdi",
+    "reactedBy_one": "<names/> reaksiya bildirdi",
+    "reactedBy_other": "<names/> reaksiya bildirdi",
     "newLine": "Yangi",
     "resolved": "Hal qilindi",
     "resolvedTitle": "Hal qilingan muhokama",
@@ -71,15 +72,15 @@
     "placeholder": "Javob yozish…",
     "addComment": "Izoh qo‘shish…",
     "send": "Izohni yuborish",
-    "discardConfirm": "Yozayotgan javobingizni bekor qilasizmi?",
+    "discardConfirm": "Yozayotgan javobingizdan voz kechilsinmi?",
     "discard": "Voz kechish"
   },
   "edit": {
     "aria": "Izohni tahrirlash",
     "cancel": "Tahrirlashni bekor qilish",
     "save": "Izohni yangilash",
-    "discardConfirm": "Bu izohdagi o‘zgarishlaringiz tashlansinmi?",
-    "discard": "Tashlash"
+    "discardConfirm": "Bu izohdagi o‘zgarishlaringizdan voz kechilsinmi?",
+    "discard": "Voz kechish"
   },
   "delete": {
     "commentConfirm": "Bu izoh o‘chirilsinmi?"
@@ -102,7 +103,7 @@
     "notAllowed": "Muhokamaga bu o‘zgarishni kirita olmaysiz.",
     "changed": "Bu orada muhokama o‘zgardi. Qayta urinib ko‘ring.",
     "gone": "Bu izoh yoki muhokama shu orada boshqa joyda o‘chirilgan.",
-    "replyKeptInPageField": "Bu muhokama shu orada boshqa joyda o‘chirilgan, shuning uchun yozayotgan javobingiz sahifadagi «Izoh qo‘shish» maydoniga ko‘chirildi.",
+    "replyKeptInPageField": "Bu muhokama shu orada boshqa joyda o‘chirilgan, shuning uchun yozayotgan javobingiz sahifadagi “Izoh qo‘shish” maydoniga ko‘chirildi.",
     "resolvedMeanwhile": "Bu muhokama shu orada boshqa joyda allaqachon hal qilingan.",
     "reopenedMeanwhile": "Bu muhokama shu orada boshqa joyda allaqachon qayta ochilgan.",
     "failed": "Muhokamani o‘zgartirib bo‘lmadi. Qayta urinib ko‘ring.",
@@ -115,36 +116,37 @@
     "customEmoji": "ish maydoni emojisi",
     "resolve": "Hal qilish",
     "sheetTitle": "Reaksiyalar",
-    "tip": "{{names}} <dim>reaksiya bildirdi</dim> <emoji/>"
+    "tip_one": "{{names}} <emoji/> <dim>bilan reaksiya bildirdi</dim>",
+    "tip_other": "{{names}} <emoji/> <dim>bilan reaksiya bildirdi</dim>"
   },
   "menu": {
     "markUnread": "O‘qilmagan deb belgilash",
     "markRead": "O‘qilgan deb belgilash",
     "edit": "Tahrirlash",
     "copyLink": "Havolani nusxalash",
-    "muteReplies": "Javoblar bildirishnomasini o‘chirish",
+    "muteReplies": "Javoblarni ovozsiz qilish",
     "unmuteReplies": "Javoblar bildirishnomasini yoqish",
     "delete": "O‘chirish"
   },
   "toast": {
     "linkCopied": "Havola buferga nusxalandi",
     "linkCopyFailed": "Havolani nusxalab bo‘lmadi",
-    "repliesMuted": "Bu muhokamaga javoblar bildirishnomasi o‘chirildi",
-    "repliesUnmuted": "Bu muhokamaga javoblar bildirishnomasi yoqildi"
+    "repliesMuted": "Bu muhokamadagi javoblar ovozsiz qilindi",
+    "repliesUnmuted": "Bu muhokamadagi javoblar bildirishnomasi yoqildi"
   },
   "discussions": {
     "title": "Muhokamalar",
     "all": "Barcha muhokamalar",
     "notifications": "Sahifa bildirishnomalari sozlamalari",
-    "viewAll": "Barchasini ko‘rish",
+    "viewAll": "Hammasini ko‘rish",
     "newSection": "Yangi",
     "earlierSection": "Avvalroq",
-    "replyPrefix": "Javob:",
-    "caughtUp": "Hammasini ko‘rib chiqdingiz",
+    "replied": "Javob: {{words}}",
+    "caughtUp": "O‘qish uchun yangi narsa yo‘q",
     "noOpen": "Ochiq muhokamalar yo‘q",
     "noMatch": "Filtrga mos muhokamalar yo‘q",
     "applyFilter": "Muhokamalarni ko‘rish uchun filtrlarni qo‘llang",
-    "resolvedHere": "Bu sahifada hal qilingan mavzular bor",
+    "resolvedHere": "Bu sahifada hal qilingan muhokamalar bor",
     "filter": "Filtr",
     "type": "Turi",
     "comments": "Izohlar",
@@ -168,8 +170,8 @@
     "slideOn": "Keyingi fayllar",
     "uploadFailed": "{{name}} yuklanmadi",
     "failed": "Yuklab bo‘lmadi",
-    "limit_one": "Bir izohga {{count}} tagacha fayl biriktirish mumkin.",
-    "limit_other": "Bir izohga {{count}} tagacha fayl biriktirish mumkin.",
+    "limit_one": "Bir izohga {{count}} tagacha fayl biriktirish mumkin",
+    "limit_other": "Bir izohga {{count}} tagacha fayl biriktirish mumkin",
     "limitOk": "OK",
     "file": "Fayl",
     "image": "Rasm",
@@ -177,7 +179,7 @@
     "viewOriginal": "Asl nusxani ko‘rish",
     "downloadItem": "Yuklab olish",
     "download": "{{name}} faylini yuklab olish",
-    "more": "{{name}} uchun ko‘proq",
+    "more": "{{name}}: boshqa amallar",
     "morePictures_one": "yana {{count}} ta rasm",
     "morePictures_other": "yana {{count}} ta rasm"
   },

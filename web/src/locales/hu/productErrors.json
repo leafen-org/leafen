@@ -17,7 +17,7 @@
     "accountLanguage": {
       "save": {
         "operation": "A fiók nyelvének mentése",
-        "deniedEffect": "A nyelve nem lett elmentve.",
+        "deniedEffect": "A nyelved nem lett elmentve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a nyelve el lett-e mentve.",
         "stateCheckAction": "Nyomd meg újra a „Folytatás” gombot."
       }
@@ -26,7 +26,7 @@
       "read": {
         "operation": "Értesítési beállítások betöltése",
         "deniedEffect": "Az értesítési beállítások nem töltődtek be, a mentett beállítások nem változtak.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, milyen értesítéseket kap.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, milyen értesítéseket kapsz.",
         "stateCheckAction": "Zárd be és nyisd meg újra a beállításokat, hogy betöltődjenek az értesítési beállítások, mielőtt módosítod őket."
       },
       "update": {
@@ -39,23 +39,23 @@
     "accountProfile": {
       "read": {
         "operation": "Fiókprofil betöltése",
-        "deniedEffect": "A neve és a fényképe nem töltődött be, és a mentett profil nem változott.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi nevét és fényképét.",
+        "deniedEffect": "A neved és a fényképed nem töltődött be, a mentett profilod nem változott.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi nevedet és fényképedet.",
         "stateCheckAction": "Zárd be és nyisd meg újra a beállításokat, hogy betöltődjön a profilod, mielőtt módosítod."
       },
       "update": {
         "operation": "Fiókprofil mentése",
-        "deniedEffect": "A profilja nem változott.",
+        "deniedEffect": "A profilod nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a fiókprofilt elmentették-e.",
-        "stateCheckAction": "A fiókprofil és az auditelőzmények újratöltése után próbálja újra."
+        "stateCheckAction": "Mielőtt újra próbálkozol, töltsd újra a fiókprofilt és az auditelőzményeket."
       }
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "Kétlépéses ellenőrzés módosítása",
-        "deniedEffect": "A kért kétlépéses ellenőrzési módosítást nem fogadták el; a korábbi beállítás továbbra is érvényben van.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni a kétlépéses ellenőrzés jelenlegi állapotát.",
-        "stateCheckAction": "Mielőtt újabb kétlépéses ellenőrzési módosítást próbálna, töltse újra a fiókbiztonságot."
+        "operation": "Kétlépcsős azonosítás módosítása",
+        "deniedEffect": "A kétlépcsős azonosítás kért módosítása nem lett elfogadva; a korábbi beállítás marad érvényben.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni a kétlépcsős azonosítás jelenlegi állapotát.",
+        "stateCheckAction": "Mielőtt újra módosítanád a kétlépcsős azonosítást, töltsd újra a fiókbiztonságot."
       },
       "password": {
         "operation": "Fiókjelszó módosítása",
@@ -66,52 +66,52 @@
       "read": {
         "operation": "Fiókbiztonság betöltése",
         "deniedEffect": "A biztonsági beállítások és a munkamenetek nem töltődtek be; a mentett fiókállapot nem változott.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni a kétlépéses ellenőrzés és a munkamenetek jelenlegi állapotát.",
-        "stateCheckAction": "Módosítás előtt töltse újra a fiókbiztonságot."
+        "uncertainEffect": "A Leafen nem tudta megerősíteni a kétlépcsős azonosítás és a munkamenetek jelenlegi állapotát.",
+        "stateCheckAction": "Módosítás előtt töltsd újra a fiókbiztonságot."
       },
       "recovery": {
         "operation": "Helyreállítási kódok cseréje",
         "deniedEffect": "A helyettesítő helyreállítási kódokat nem fogadták el; a korábban még nem használt kódok továbbra is működnek.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, mely helyreállítási kódok aktívak.",
-        "stateCheckAction": "Mielőtt eldöntené, hogy ismét kicseréli-e a kódokat, töltse újra a fiókbiztonságot."
+        "stateCheckAction": "Mielőtt eldöntöd, hogy ismét kicseréled-e a kódokat, töltsd újra a fiókbiztonságot."
       },
       "sessionRevoke": {
         "operation": "Fiókmunkamenet visszavonása",
         "deniedEffect": "A kiválasztott munkamenet visszavonása nem lett megerősítve; a többi munkamenet nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a kiválasztott munkamenetet visszavonták-e.",
-        "stateCheckAction": "Mielőtt eldöntené, hogy újrapróbálja-e, töltse újra a munkamenetek listáját."
+        "stateCheckAction": "Mielőtt eldöntöd, hogy újrapróbálod-e, töltsd újra a munkamenetek listáját."
       }
     },
     "administratorBackup": {
       "cancel": {
-        "operation": "Szerverbiztonsági mentés megszakítása",
+        "operation": "Szervermentés megszakítása",
         "deniedEffect": "A biztonsági mentés megszakítása nem lett megerősítve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a biztonsági mentést megszakították-e.",
-        "stateCheckAction": "Ismételt megszakítás előtt ellenőrizze a biztonsági mentés jelenlegi állapotát."
+        "stateCheckAction": "Ismételt megszakítás előtt ellenőrizd a biztonsági mentés jelenlegi állapotát."
       },
       "create": {
-        "operation": "Szerverbiztonsági mentés létrehozása",
+        "operation": "Szervermentés létrehozása",
         "deniedEffect": "Az új biztonsági mentés létrehozása nem lett megerősítve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a biztonsági mentési kérést elfogadták-e.",
-        "stateCheckAction": "Mielőtt újabb kérést küldene, ellenőrizze a jelenlegi biztonsági mentést."
+        "stateCheckAction": "Mielőtt újabb kérést küldenél, ellenőrizd a jelenlegi biztonsági mentést."
       },
       "download": {
         "operation": "Szervermentés letöltése",
         "deniedEffect": "Nem töltődött le ellenőrzött biztonsági mentési fájl.",
         "uncertainEffect": "A Leafen nem tudta ellenőrizni vagy továbbítani a biztonsági mentési fájlt.",
-        "stateCheckAction": "Újabb letöltés előtt ellenőrizze a befejezett biztonsági mentés állapotát."
+        "stateCheckAction": "Újabb letöltés előtt ellenőrizd a befejezett biztonsági mentés állapotát."
       },
       "retry": {
         "operation": "Szervermentés újrapróbálása",
         "deniedEffect": "A sikertelen biztonsági mentés nem indult újra.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a biztonsági mentés újraindult-e.",
-        "stateCheckAction": "Mielőtt újra próbálkozik, ellenőrizze a biztonsági mentés jelenlegi állapotát."
+        "stateCheckAction": "Mielőtt újra próbálkozol, ellenőrizd a biztonsági mentés jelenlegi állapotát."
       },
       "status": {
         "operation": "Szervermentés állapotának betöltése",
         "deniedEffect": "A biztonsági mentés állapota nem töltődött be; a mentés állapota nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a biztonsági mentés jelenlegi állapotát.",
-        "stateCheckAction": "Mielőtt más műveletet végezne, töltse be újra a biztonsági mentés állapotát."
+        "stateCheckAction": "Mielőtt más műveletet végeznél, töltsd be újra a biztonsági mentés állapotát."
       }
     },
     "administratorReport": {
@@ -119,13 +119,13 @@
         "operation": "Szerverjelentés betöltése",
         "deniedEffect": "A jelentés nem töltődött be; a jelentés állapota nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelentés jelenlegi pillanatképét.",
-        "stateCheckAction": "A jelentés frissítése előtt töltse be újra a jelenlegi jelentést."
+        "stateCheckAction": "A jelentés frissítése előtt töltsd be újra a jelenlegi jelentést."
       },
       "refresh": {
         "operation": "Szerverjelentés frissítése",
         "deniedEffect": "Egy új jelentéspillanatkép nem lett megerősítve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a jelentés pillanatképe megváltozott-e.",
-        "stateCheckAction": "Újabb frissítés előtt töltse be a jelenlegi jelentést."
+        "stateCheckAction": "Újabb frissítés előtt töltsd be a jelenlegi jelentést."
       }
     },
     "administratorScheduledBackup": {
@@ -133,7 +133,7 @@
         "operation": "A biztonsági mentés ütemezésének betöltése",
         "deniedEffect": "A biztonsági mentés ütemezése nem töltődött be; semmilyen beállítás nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a biztonsági mentés jelenlegi ütemezését.",
-        "stateCheckAction": "Mielőtt módosítja a biztonsági mentés ütemezését, töltse be újra."
+        "stateCheckAction": "Mielőtt módosítod a biztonsági mentés ütemezését, töltsd be újra."
       },
       "restore": {
         "operation": "A szerver visszaállítása biztonsági mentésből",
@@ -144,8 +144,8 @@
       "save": {
         "operation": "A biztonsági mentés ütemezésének mentése",
         "deniedEffect": "A biztonsági mentés ütemezése nem változott.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a biztonsági mentés ütemezése elmentésre került-e.",
-        "stateCheckAction": "A mentés megismétlése előtt töltse újra a biztonsági mentés ütemezését, hogy lássa az érvényben lévő beállításokat."
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a biztonsági mentés ütemezése el lett-e mentve.",
+        "stateCheckAction": "A mentés megismétlése előtt töltsd újra a biztonsági mentés ütemezését, hogy lásd az érvényben lévő beállításokat."
       }
     },
     "administratorRequestLog": {
@@ -153,13 +153,13 @@
         "operation": "Kérésnapló beállításainak betöltése",
         "deniedEffect": "A kérésnapló beállításai nem töltődtek be; egyetlen beállítás sem módosult.",
         "uncertainEffect": "A Leafen nem tudta ellenőrizni a jelenlegi kérésnapló-beállításokat.",
-        "stateCheckAction": "Módosítás előtt töltse újra a kérésnapló beállításait."
+        "stateCheckAction": "Módosítás előtt töltsd újra a kérésnapló beállításait."
       },
       "save": {
         "operation": "Kérésnapló beállításainak mentése",
         "deniedEffect": "A kérésnapló beállításai nem módosultak.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a kérésnapló beállításai elmentésre kerültek-e.",
-        "stateCheckAction": "A mentés megismétlése előtt töltse újra a kérésnapló beállításait, hogy lássa az érvényben lévőket."
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a kérésnapló beállításai el lettek-e mentve.",
+        "stateCheckAction": "A mentés megismétlése előtt töltsd újra a kérésnapló beállításait, hogy lásd az érvényben lévőket."
       }
     },
     "administratorNetworkProxy": {
@@ -167,13 +167,13 @@
         "operation": "Hálózati proxy betöltése",
         "deniedEffect": "A hálózati proxy nem töltődött be; egyetlen beállítás sem módosult.",
         "uncertainEffect": "A Leafen nem tudta ellenőrizni a jelenlegi hálózati proxyt.",
-        "stateCheckAction": "A módosítás előtt töltse újra a hálózati proxyt."
+        "stateCheckAction": "A módosítás előtt töltsd újra a hálózati proxyt."
       },
       "save": {
         "operation": "Hálózati proxy mentése",
         "deniedEffect": "A hálózati proxy nem módosult.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a hálózati proxy elmentésre került-e.",
-        "stateCheckAction": "A mentés megismétlése előtt töltse újra a hálózati proxyt, hogy lássa az érvényben lévőt."
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a hálózati proxy el lett-e mentve.",
+        "stateCheckAction": "A mentés megismétlése előtt töltsd újra a hálózati proxyt, hogy lásd az érvényben lévőt."
       }
     },
     "administratorSettings": {
@@ -181,12 +181,12 @@
         "operation": "Szerverbeállítások betöltése",
         "deniedEffect": "A beállítások nem töltődtek be, és a mentett beállítások nem módosultak.",
         "uncertainEffect": "A Leafen nem tudta ellenőrizni a jelenlegi szerverbeállításokat.",
-        "stateCheckAction": "Módosítás előtt töltse újra a beállításokat."
+        "stateCheckAction": "Módosítás előtt töltsd újra a beállításokat."
       },
       "save": {
         "operation": "Szerverbeállítások mentése",
         "deniedEffect": "Az új beállítások nem lettek elfogadva; a korábban mentett beállítások továbbra is érvényben maradnak.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az új beállítások elmentésre kerültek-e.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az új beállítások el lettek-e mentve.",
         "stateCheckAction": "Töltsd újra a beállításokat, és hasonlítsd össze a jelenlegi értékeket, mielőtt újra próbálkozol."
       }
     },
@@ -210,9 +210,9 @@
         "stateCheckAction": "Próbálj meg bejelentkezni; ha nem sikerül, nyisd meg újra az e-mailben kapott linket."
       },
       "mfa": {
-        "operation": "Kétlépéses ellenőrzés befejezése",
-        "deniedEffect": "Nem történt bejelentkezés, és az MFA-kihívás befejezetlen maradt.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy befejeződött-e a kétlépéses ellenőrzés.",
+        "operation": "Kétlépcsős azonosítás befejezése",
+        "deniedEffect": "Nem történt bejelentkezés, és a többlépcsős azonosítás nem fejeződött be.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy befejeződött-e a kétlépcsős azonosítás.",
         "stateCheckAction": "Kezdd újra a bejelentkezést."
       },
       "passwordResetConfirm": {
@@ -223,8 +223,8 @@
       },
       "passwordResetRequest": {
         "operation": "Jelszó-visszaállítás kérése",
-        "deniedEffect": "Nem sikerült kézbesítésre elfogadni jelszó-visszaállítási üzenetet.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy elfogadták-e a visszaállítási kérelmet.",
+        "deniedEffect": "Nem ment el jelszó-visszaállítási üzenet.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy elfogadták-e a visszaállítási kérést.",
         "stateCheckAction": "Várj az e-mailre, mielőtt újabb kérést küldesz."
       },
       "providerExchange": {
@@ -234,8 +234,8 @@
         "stateCheckAction": "Jelentkezz be újra ugyanúgy."
       },
       "serverSetup": {
-        "operation": "A Leafen szerver beállítása",
-        "deniedEffect": "Az adminisztrátori fiók nem jött létre.",
+        "operation": "A Leafen-szerver beállítása",
+        "deniedEffect": "A rendszergazdai fiók nem jött létre.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy befejeződött-e a szerver beállítása.",
         "stateCheckAction": "Töltsd újra az oldalt, és a következő próbálkozás előtt ellenőrizd a beállítás állapotát."
       },
@@ -252,10 +252,10 @@
         "stateCheckAction": "Próbálj bejelentkezni; ha nem sikerül, regisztrálj újra."
       },
       "passkey": {
-        "operation": "Bejelentkezés passkey használatával",
+        "operation": "Bejelentkezés jelkulccsal",
         "deniedEffect": "A bejelentkezést nem fogadták el.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy befejeződött-e a bejelentkezés.",
-        "stateCheckAction": "Jelentkezz be újra passkey használatával."
+        "stateCheckAction": "Jelentkezz be újra a jelkulcsoddal."
       }
     },
     "contentGraph": {
@@ -263,12 +263,12 @@
         "operation": "Oldaltartalom betöltése",
         "deniedEffect": "Az oldal tartalma nem töltődött be, és a mentett tartalom nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni az oldal jelenlegi tartalmát.",
-        "stateCheckAction": "Szerkesztés előtt töltse újra az oldalt."
+        "stateCheckAction": "Szerkesztés előtt töltsd újra az oldalt."
       },
       "update": {
         "operation": "Oldaltartalom mentése",
-        "deniedEffect": "A módosítást nem fogadták el; a kiszolgálón lévő legfrissebb tartalom marad érvényben.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a tartalom mentésre került-e.",
+        "deniedEffect": "A módosítást nem fogadták el; a szerveren lévő legfrissebb tartalom marad érvényben.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a tartalom el lett-e mentve.",
         "stateCheckAction": "Töltsd újra a legfrissebb tartalmat, és hasonlítsd össze, mielőtt újra próbálkozol."
       }
     },
@@ -276,22 +276,22 @@
       "write": {
         "operation": "Adatbázis-automatizálás mentése",
         "deniedEffect": "Az automatizálás nem változott.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az adatbázis-automatizálás módosítása mentésre került-e.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az adatbázis-automatizálás módosítása el lett-e mentve.",
         "stateCheckAction": "Töltsd újra az automatizálást, mielőtt újra próbálkozol."
       }
     },
     "enterpriseDlp": {
       "policyUpdate": {
         "operation": "DLP-szabályzat mentése",
-        "deniedEffect": "Az új DLP-szabályzat nem került mentésre; az előző szabályzat marad érvényben.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a DLP-szabályzat mentésre került-e.",
+        "deniedEffect": "Az új DLP-szabályzat nem lett elmentve; az előző szabályzat marad érvényben.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a DLP-szabályzat el lett-e mentve.",
         "stateCheckAction": "Töltsd újra a DLP-szabályzatot és a szervezet auditelőzményeit, mielőtt újra próbálkozol."
       }
     },
     "enterpriseSaml": {
       "domainVerification": {
         "operation": "SAML-domain ellenőrzése",
-        "deniedEffect": "A tartomány ellenőrzése továbbra is függőben van; a SAML-konfiguráció, az auditnapló és a bejelentkezési munkamenetek nem változtak.",
+        "deniedEffect": "A domain ellenőrzése továbbra is függőben van; a SAML-konfiguráció, az auditnapló és a bejelentkezési munkamenetek nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a SAML-domain ellenőrzésének jelenlegi állapotát.",
         "stateCheckAction": "Töltsd újra a SAML-domain állapotát, mielőtt újra próbálkozol."
       }
@@ -301,13 +301,13 @@
         "operation": "Fájl törlése",
         "deniedEffect": "A fájl nem lett törölve, és nem módosult.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a fájl törlődött-e.",
-        "stateCheckAction": "Az újrapróbálkozás eldöntése előtt töltse be újra a fájlt és annak hivatkozásait."
+        "stateCheckAction": "Az újrapróbálkozás eldöntése előtt töltsd be újra a fájlt és annak hivatkozásait."
       },
       "upload": {
         "operation": "Fájl feltöltése",
         "deniedEffect": "Az új fájl nem lett elmentve; a meglévő fájlok nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy sikerült-e elmenteni a fájlt.",
-        "stateCheckAction": "Az újrapróbálkozás eldöntése előtt töltse be újra a fájllistát."
+        "stateCheckAction": "Az újrapróbálkozás eldöntése előtt töltsd be újra a fájllistát."
       }
     },
     "importedPeople": {
@@ -315,19 +315,19 @@
         "operation": "Személy-hozzárendelések alkalmazása",
         "deniedEffect": "Az új hozzárendelések nem lettek elfogadva.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy mely hozzárendelések lettek alkalmazva.",
-        "stateCheckAction": "Az ismételt alkalmazás előtt töltse be újra a hozzárendelési eredményeket."
+        "stateCheckAction": "Az ismételt alkalmazás előtt töltsd be újra a hozzárendelési eredményeket."
       },
       "refresh": {
         "operation": "Személy-hozzárendelések frissítése",
         "deniedEffect": "A legújabb hozzárendelések nem töltődtek be; a mentett hozzárendelések nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a hozzárendelések aktuális állapotát.",
-        "stateCheckAction": "A folytatás előtt töltse be újra a hozzárendelési panelt."
+        "stateCheckAction": "A folytatás előtt töltsd be újra a hozzárendelési panelt."
       },
       "scan": {
         "operation": "Importált személyek átvizsgálása",
         "deniedEffect": "Az importált személyek nem lettek listázva, a meglévő hozzárendelések nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni az importált személyek aktuális listáját.",
-        "stateCheckAction": "A módosítások elvégzése előtt töltse be újra a hozzárendelési panelt."
+        "stateCheckAction": "A módosítások elvégzése előtt töltsd be újra a hozzárendelési panelt."
       }
     },
     "interactiveAutomation": {
@@ -335,7 +335,7 @@
         "operation": "Gombautomatizálás végrehajtása",
         "deniedEffect": "A gomb műveletei nem futottak le, és az oldal tartalma nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a gombautomatizálás lefutott-e.",
-        "stateCheckAction": "Újrapróbálkozás előtt töltse be újra az érintett tartalmat és a végrehajtási állapotot."
+        "stateCheckAction": "Újrapróbálkozás előtt töltsd be újra az érintett tartalmat és a végrehajtási állapotot."
       }
     },
     "notionAdmin": {
@@ -343,25 +343,25 @@
         "operation": "Szervezeti API-token másolása",
         "deniedEffect": "A token meglétét nem sikerült megerősíteni a vágólapon; maga a token nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a vágólapra írás befejeződött-e.",
-        "stateCheckAction": "A token újbóli másolása előtt ellenőrizze a vágólapot."
+        "stateCheckAction": "A token újbóli másolása előtt ellenőrizd a vágólapot."
       },
       "create": {
         "operation": "Szervezeti API-token létrehozása",
         "deniedEffect": "Az új token létrejötte nem igazolódott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy létrejött-e a token.",
-        "stateCheckAction": "Mielőtt újabb tokent hoz létre, töltse újra a tokenlistát."
+        "stateCheckAction": "Mielőtt újabb tokent hozol létre, töltsd újra a tokenlistát."
       },
       "list": {
         "operation": "Szervezeti API-tokenek betöltése",
         "deniedEffect": "A tokenek nem lettek betöltve, a meglévő tokenek pedig nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi tokenlistát.",
-        "stateCheckAction": "Módosítások előtt töltse újra a tokenlistát."
+        "stateCheckAction": "Módosítások előtt töltsd újra a tokenlistát."
       },
       "revoke": {
         "operation": "Szervezeti API-token visszavonása",
         "deniedEffect": "A token visszavonása nem lett megerősítve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy visszavonták-e a tokent.",
-        "stateCheckAction": "Mielőtt újra visszavonást kísérel meg, töltse újra a tokenlistát."
+        "stateCheckAction": "Mielőtt újra visszavonást kísérelsz meg, töltsd újra a tokenlistát."
       }
     },
     "page": {
@@ -369,19 +369,19 @@
         "operation": "Munkaterületi oldalak betöltése",
         "deniedEffect": "Az oldalak nem lettek betöltve, és a mentett munkaterületi adatok nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a munkaterület jelenlegi oldalait.",
-        "stateCheckAction": "Szerkesztés előtt töltse újra a munkaterületet."
+        "stateCheckAction": "Szerkesztés előtt töltsd újra a munkaterületet."
       },
       "create": {
         "operation": "Oldal létrehozása",
         "deniedEffect": "Nem jött létre új oldal, és a meglévő oldalak nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy létrejött-e az oldal.",
-        "stateCheckAction": "Mielőtt újra próbálja, töltse újra az oldalak listáját, és ellenőrizze, hogy megjelent-e az új oldal."
+        "stateCheckAction": "Mielőtt újra próbálkozol, töltsd újra az oldalak listáját, és ellenőrizd, hogy megjelent-e az új oldal."
       },
       "title": {
         "update": {
           "operation": "Oldalcím mentése",
           "deniedEffect": "A cím módosítása nem lett elfogadva; a mentett cím továbbra is érvényben marad.",
-          "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy mentésre került-e a módosítás.",
+          "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a módosítás el lett-e mentve.",
           "stateCheckAction": "Töltsd újra az oldalt, és ellenőrizd a jelenlegi címet."
         }
       }
@@ -391,25 +391,25 @@
         "operation": "Oldalanalitika betöltése",
         "deniedEffect": "Az analitika nem lett betöltve, és az oldal adatai nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi analitikát.",
-        "stateCheckAction": "Mielőtt következtetéseket von le, töltse újra az analitikát."
+        "stateCheckAction": "Mielőtt következtetéseket vonsz le, töltsd újra az analitikát."
       },
       "policyUpdate": {
         "operation": "Analitikai szabályzat mentése",
         "deniedEffect": "Az új analitikai szabályzat nem lett elfogadva.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a szabályzat mentésre került-e.",
-        "stateCheckAction": "Mielőtt újra próbálja, töltse újra a szabályzatot, és hasonlítsa össze a korábbival."
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a szabályzat el lett-e mentve.",
+        "stateCheckAction": "Mielőtt újra próbálkozol, töltsd újra a szabályzatot, és hasonlítsd össze a korábbival."
       },
       "preferencesRead": {
         "operation": "Analitikai beállítások betöltése",
         "deniedEffect": "Az analitikai beállítások nem töltődtek be, és a mentett beállítások nem módosultak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi analitikai beállításokat.",
-        "stateCheckAction": "Szerkesztés előtt töltse be újra a beállításokat."
+        "stateCheckAction": "Szerkesztés előtt töltsd be újra a beállításokat."
       },
       "preferencesUpdate": {
         "operation": "Analitikai beállítások mentése",
         "deniedEffect": "Az új analitikai beállítások nem lettek elfogadva.",
-        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az analitikai beállítások mentésre kerültek-e.",
-        "stateCheckAction": "Újrapróbálkozás előtt töltse be újra a beállításokat, és hasonlítsa össze őket."
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az analitikai beállítások el lettek-e mentve.",
+        "stateCheckAction": "Újrapróbálkozás előtt töltsd be újra a beállításokat, és hasonlítsd össze őket."
       }
     },
     "pageMutation": {
@@ -429,7 +429,7 @@
         "operation": "Helyreállított módosítások újratöltése",
         "deniedEffect": "A helyreállított módosítások nem jelentek meg, és a mentett adatok nem lettek lecserélve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni az oldal aktuális állapotát a helyreállítás után.",
-        "stateCheckAction": "A következő szerkesztés előtt töltse be újra az oldalt."
+        "stateCheckAction": "A következő szerkesztés előtt töltsd be újra az oldalt."
       },
       "replay": {
         "operation": "Offline módosítások elküldése",
@@ -440,22 +440,22 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Nyilvános webhely keresése",
+        "operation": "Keresés a nyilvános webhelyen",
         "deniedEffect": "A keresési eredmények nem töltődtek be, és a közzétett tartalom nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi keresési eredményeket.",
-        "stateCheckAction": "Új keresés előtt ellenőrizze a webhely állapotát."
+        "stateCheckAction": "Új keresés előtt ellenőrizd a webhely állapotát."
       },
       "sharedPage": {
         "operation": "Megosztott oldal betöltése",
         "deniedEffect": "A megosztott oldal nem töltődött be, és a közzétett tartalom nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi megosztott oldalt.",
-        "stateCheckAction": "Újrapróbálkozás előtt ellenőrizze a megosztási hivatkozást."
+        "stateCheckAction": "Újrapróbálkozás előtt ellenőrizd a megosztási linket."
       },
       "site": {
         "operation": "Nyilvános webhely betöltése",
         "deniedEffect": "A nyilvános webhely nem töltődött be, és a közzétett tartalom nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi nyilvános webhelyet.",
-        "stateCheckAction": "Újrapróbálkozás előtt ellenőrizze a webhely címét."
+        "stateCheckAction": "Újrapróbálkozás előtt ellenőrizd a webhely címét."
       }
     },
     "publicForm": {
@@ -467,35 +467,35 @@
       },
       "configurationWrite": {
         "operation": "Űrlapbeállítások mentése",
-        "deniedEffect": "Nem erősíthető meg, hogy az űrlapbeállítások mentésre kerültek.",
+        "deniedEffect": "Nem erősíthető meg, hogy az űrlapbeállítások el lettek mentve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni az űrlap jelenlegi konfigurációját.",
-        "stateCheckAction": "Az újbóli mentés előtt töltse újra az űrlapbeállításokat."
+        "stateCheckAction": "Az újbóli mentés előtt töltsd újra az űrlapbeállításokat."
       },
       "definitionRead": {
         "operation": "Űrlap betöltése",
         "deniedEffect": "Az űrlap nem töltődött be, és válasz sem lett beküldve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni az űrlap jelenlegi definícióját.",
-        "stateCheckAction": "Válasz megadása előtt töltse újra az űrlapot."
+        "stateCheckAction": "Válasz megadása előtt töltsd újra az űrlapot."
       },
       "optionsRead": {
         "operation": "Űrlap lehetőségeinek betöltése",
-        "deniedEffect": "A kért választási lehetőségek nem töltődtek be, és a piszkozatválasz nem lett beküldve.",
+        "deniedEffect": "A kért választási lehetőségek nem töltődtek be, és a válasz piszkozata nem lett beküldve.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi választási lehetőségeket.",
-        "stateCheckAction": "Az űrlap beküldése előtt töltse újra a választási lehetőségeket."
+        "stateCheckAction": "Az űrlap beküldése előtt töltsd újra a választási lehetőségeket."
       },
       "responseSubmit": {
         "operation": "Űrlapválasz beküldése",
         "deniedEffect": "A válasz nem lett elfogadva.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a választ elfogadták-e.",
-        "stateCheckAction": "A válasz újbóli beküldése előtt ellenőrizze az űrlap eredményét."
+        "stateCheckAction": "A válasz újbóli beküldése előtt ellenőrizd az űrlap eredményét."
       }
     },
     "runtimeConfig": {
       "read": {
         "operation": "Futásidejű konfiguráció betöltése",
-        "deniedEffect": "A futásidejű konfiguráció nem töltődött be; a mentett kiszolgálóbeállítások nem változtak.",
+        "deniedEffect": "A futásidejű konfiguráció nem töltődött be; a mentett szerverbeállítások nem változtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a jelenlegi futásidejű konfigurációt, ezért biztonságos tartalék értékek vannak érvényben.",
-        "stateCheckAction": "A jelenlegi kiszolgálókonfiguráció beolvasásához töltse újra az oldalt."
+        "stateCheckAction": "A jelenlegi szerverkonfiguráció beolvasásához töltsd újra az oldalt."
       }
     },
     "syncStatus": {
@@ -515,7 +515,7 @@
         "operation": "Szinkronizálás újrapróbálása",
         "deniedEffect": "A szinkronizálást nem erősítették meg; a függő módosítások továbbra is a sorban maradtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni a legutóbbi szinkronizálás eredményét.",
-        "stateCheckAction": "Újrapróbálkozás előtt ellenőrizze a mentett állapotot és a kapcsolatot."
+        "stateCheckAction": "Újrapróbálkozás előtt ellenőrizd a mentett állapotot és a kapcsolatot."
       }
     },
     "workspace": {
@@ -550,7 +550,7 @@
           "operation": "Munkaterületi beállítások mentése",
           "deniedEffect": "A beállítások módosítását nem mentették el; a korábbi beállítások érvényben maradnak.",
           "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a munkaterület beállításai el lettek-e mentve.",
-          "stateCheckAction": "Az újbóli próbálkozás előtt töltse újra a munkaterület beállításait, a tevékenységet és az auditnaplót."
+          "stateCheckAction": "Az újbóli próbálkozás előtt töltsd újra a munkaterület beállításait, a tevékenységet és az auditelőzményeket."
         }
       }
     },
@@ -559,17 +559,17 @@
         "operation": "Munkaterület-exportálás megszakítása",
         "deniedEffect": "Az exportálás nem lett megszakítva, és elképzelhető, hogy továbbra is fut.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az exportálás meg lett-e szakítva.",
-        "stateCheckAction": "Az újbóli megszakítás előtt frissítse az exportálás állapotát."
+        "stateCheckAction": "Az újbóli megszakítás előtt frissítsd az exportálás állapotát."
       },
       "download": {
         "operation": "Munkaterület-exportálás letöltése",
         "deniedEffect": "Az archívum nem lett letöltve; a szerveroldali exportálás nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy az archívum letöltése befejeződött-e.",
-        "stateCheckAction": "Az újbóli letöltés előtt ellenőrizze a letöltések listáját."
+        "stateCheckAction": "Az újbóli letöltés előtt ellenőrizd a letöltések listáját."
       },
       "job": {
         "operation": "Munkaterület exportálása",
-        "deniedEffect": "Az archívum nem jött létre; a forrás munkaterület nem változott.",
+        "deniedEffect": "Az archívum nem jött létre; a forrásmunkaterület nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy ehhez a feladathoz tartozik-e használható archívum.",
         "stateCheckAction": "Indíts helyettesítő exportálást a jelenlegi munkaterületről."
       },
@@ -577,25 +577,25 @@
         "operation": "Munkaterület-exportálás megvárása",
         "deniedEffect": "A legutóbbi exportálási állapot nem lett betöltve; az exportálási feladat nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni az exportálás jelenlegi állapotát.",
-        "stateCheckAction": "Mielőtt másik műveletet hajt végre, frissítse az exportálás állapotát."
+        "stateCheckAction": "Mielőtt másik műveletet hajtasz végre, frissítsd az exportálás állapotát."
       },
       "retry": {
         "operation": "Munkaterület-exportálás újrapróbálása",
         "deniedEffect": "Az újrapróbálás nem lett elfogadva; a meglévő exportálási feladat nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy elfogadták-e az újrapróbálást.",
-        "stateCheckAction": "Mielőtt újra próbálkozik, frissítse az exportálás állapotát."
+        "stateCheckAction": "Mielőtt újra próbálkozol, frissítsd az exportálás állapotát."
       },
       "start": {
         "operation": "Munkaterület-exportálás indítása",
         "deniedEffect": "Az új exportálási feladat nem lett elfogadva; a munkaterület nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy elfogadtak-e egy exportálási feladatot.",
-        "stateCheckAction": "Mielőtt új feladatot indít, frissítse a legutóbbi exportálási állapotot."
+        "stateCheckAction": "Mielőtt új feladatot indítasz, frissítsd a legutóbbi exportálási állapotot."
       },
       "status": {
         "operation": "Munkaterület-exportálás állapotának betöltése",
         "deniedEffect": "A legutóbbi exportálási állapot nem lett betöltve; az exportálási feladat nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni az exportálás jelenlegi állapotát.",
-        "stateCheckAction": "Mielőtt másik műveletet hajt végre, töltse újra be az exportálási párbeszédablakot."
+        "stateCheckAction": "Mielőtt másik műveletet hajtasz végre, töltsd be újra az exportálási párbeszédablakot."
       }
     },
     "workspaceImport": {
@@ -603,13 +603,13 @@
         "operation": "Importálás megszakítása",
         "deniedEffect": "Az importálás nem lett megszakítva, és továbbra is futhat.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy megszakadt-e az importálás.",
-        "stateCheckAction": "Az ismételt megszakítás előtt frissítse az importálás állapotát."
+        "stateCheckAction": "Az ismételt megszakítás előtt frissítsd az importálás állapotát."
       },
       "job": {
         "operation": "Fájl importálása",
-        "deniedEffect": "Nem jött létre oldal; a részben importált tartalom eltávolításra került.",
+        "deniedEffect": "Nem jött létre oldal; a részben importált tartalmat eltávolítottuk.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy van-e használható oldal ehhez az importáláshoz.",
-        "stateCheckAction": "Őrizd meg a diagnosztikai hivatkozást, és indíts új importálást a forrásfájlból."
+        "stateCheckAction": "Őrizd meg a hibaazonosítót, és indíts új importálást a forrásfájlból."
       },
       "start": {
         "operation": "Importálás indítása",
@@ -633,7 +633,7 @@
       },
       "update": {
         "operation": "Fiók jelkulcsainak kezelése",
-        "deniedEffect": "A kiszolgáló nem változtatta meg a mentett jelkulcsokat.",
+        "deniedEffect": "A szerver nem változtatta meg a mentett jelkulcsokat.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy befejeződött-e a jelkulcs módosítása.",
         "stateCheckAction": "Frissítsd a jelkulcsok listáját, mielőtt újra próbálod. Ha új kulcs jött létre, de itt nem mentődött el, ellenőrizd az eszközöd kulcskezelőjét."
       }
@@ -643,13 +643,13 @@
         "operation": "A külső kapcsolatok beállításának betöltése",
         "deniedEffect": "A külső kapcsolatok beállítása nem töltődött be; semmi nem változott.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a külső kapcsolatok be vannak-e kapcsolva.",
-        "stateCheckAction": "A módosítás előtt töltse be újra a beállítást."
+        "stateCheckAction": "A módosítás előtt töltsd be újra a beállítást."
       },
       "save": {
         "operation": "A külső kapcsolatok be- és kikapcsolása",
         "deniedEffect": "A külső kapcsolatok változatlanok maradtak.",
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a módosítás el lett-e mentve.",
-        "stateCheckAction": "A következő módosítás előtt töltse be újra a beállítást, hogy lássa, be vannak-e kapcsolva a külső kapcsolatok."
+        "stateCheckAction": "Mielőtt újra módosítanád, töltsd be újra a beállítást, hogy lásd, be vannak-e kapcsolva a külső kapcsolatok."
       }
     },
     "administratorCommercialLicense": {
@@ -680,31 +680,33 @@
     "accountDeactivatedNext": "Kérd meg a rendszergazdát, hogy engedélyezze újra.",
     "organizationSSO": "Ennél a szervezetnél csak egyszeri bejelentkezéssel (SSO) lehet bejelentkezni.",
     "organizationSSONext": "Ehelyett jelentkezz be a vállalati fiókoddal.",
-    "organizationPasswordTwoStep": "A szervezeténél jelszóval és kétlépcsős ellenőrzéssel kell bejelentkezni, nem eszközkóddal.",
+    "organizationPasswordTwoStep": "A szervezetednél jelszóval és kétlépcsős azonosítással kell bejelentkezni, nem eszközkóddal.",
     "organizationPasswordTwoStepNext": "Jelentkezz be az e-mail-címeddel és jelszavaddal; ha nincs jelszavad, kérj egyszeri jelszót a rendszergazdától.",
     "deviceCode": "A kód hibás, már felhasználták, lejárt, vagy bezárták a kódot mutató ablakot.",
-    "deviceCodeNext": "Kérjen új kódot, és adja meg újra.",
+    "deviceCodeNext": "Kérj új kódot, és add meg újra.",
     "setupCode": "A beállítási kód helytelen.",
-    "setupCodeNext": "Nyisd meg újra a szerver által kiírt beállítási hivatkozást, vagy írd be a szerver indításakor megadott kódot.",
+    "setupCodeNext": "Nyisd meg újra a szerver által kiírt beállítási linket, vagy írd be a szerver indításakor megadott kódot.",
     "setupCodeMissing": "Add meg a beállítási kódot.",
-    "setupCodeMissingNext": "A szerver által kiírt beállítási hivatkozás megnyitásával kitöltődik; a szerver indításakor megadott kód is működik.",
+    "setupCodeMissingNext": "A szerver által kiírt beállítási link megnyitása kitölti; a szerver indításakor megadott kód is működik.",
     "sessionCapacity": "Ez a fiók elérte az eszközök maximális számát.",
-    "sessionCapacityNext": "Jelentkezz ki egy már nem használt eszközről a Beállítások → Fiók → Eszközök menüben, majd próbáld újra.",
+    "sessionCapacityNext": "Valamelyik olyan eszközön, ahol ez a fiók még be van jelentkezve, jelentkezz ki arról, amelyiket már nem használod (Beállítások → Fiók → Eszközök), majd próbáld újra.",
     "signInEnded": "Ez a bejelentkezési kérés véget ért: lejárt az idő, vagy a kód túl sokszor volt hibás.",
     "signInEndedNext": "Jelentkezz be újra az e-mail-címeddel és jelszavaddal.",
+    "loginEnded": "Nem sikerült befejezni a bejelentkezést: túl sokáig tartott, vagy már egyszer használták.",
+    "loginEndedNext": "Kezdd elölről a bejelentkezést.",
     "emailNotVerified": "A fiók e-mail-címe még nincs megerősítve.",
     "emailNotVerifiedNext": "Nyisd meg a regisztrációkor kapott e-mailben lévő linket, majd jelentkezz be.",
     "registrationFailed": "Nem sikerült létrehozni a fiókot.",
     "registrationFailedNext": "Próbáld újra egy pillanat múlva. Ha továbbra sem sikerül, értesítsd a szerver rendszergazdáját."
   },
   "labels": {
-    "reference": "Referencia"
+    "reference": "Hibaazonosító"
   },
   "meanings": {
     "addressNotLeafen": "Ez a cím most nem ér el a Leafenhez: a helyén valami más válaszolt.",
-    "temporaryAddressAskNew": "Ez egy ideiglenes cím, amely minden alkalommal megváltozik, amikor a Leafen újraindul. A folytatáshoz írja be a rendszergazdától kapott új címet a felső sávba.",
+    "temporaryAddressAskNew": "Ez egy ideiglenes cím, amely minden alkalommal megváltozik, amikor a Leafen újraindul. A folytatáshoz írd be a felső sávba a rendszergazdától kapott új címet.",
     "askLeafenAddressNow": "Ellenőrizd a címet, vagy ha a Leafen címe megváltozott, írd be az újat a felső sávba a folytatáshoz.",
-    "safeRetryAtLeafenAddress": "Semmi nem ért el a Leafenhez, így biztonságosan megismételheti a Leafen címén.",
+    "safeRetryAtLeafenAddress": "Semmi sem ért el a Leafenhez, így nyugodtan megismételheted a Leafen címén.",
     "samlAccountCreationOff": "Ez a szervezet nem hoz létre új fiókokat a vállalati bejelentkezés során.",
     "samlAccountCreationOffNext": "Kérd meg a szervezeted rendszergazdáját, hogy küldjön meghívót.",
     "samlRetryAfterInvite": "Miután megkaptad a meghívást, jelentkezz be újra.",
@@ -714,160 +716,163 @@
     "samlResponseInvalid": "Nem sikerült ellenőrizni a vállalati bejelentkezés válaszát.",
     "samlResponseInvalidNext": "Kezdd újra a bejelentkezést. Ha továbbra is előfordul, kérd meg a szervezet rendszergazdáját, hogy ellenőrizze a SAML-beállításokat.",
     "samlConfigurationInvalid": "A szervezet vállalati bejelentkezési beállításaiban van egy érték, amely nem használható.",
-    "samlSettingsCheckNext": "Kérd meg a szervezeted adminisztrátorát, hogy ellenőrizze a vállalati bejelentkezési beállításokat.",
+    "samlSettingsCheckNext": "Kérd meg a szervezeted rendszergazdáját, hogy ellenőrizze a vállalati bejelentkezési beállításokat.",
     "accountAlreadyExistsForEmailAddress": "Ehhez az e-mail-címhez már tartozik fiók.",
     "accountEmailCouldNotAdmittedFor": "Nem sikerült elküldeni a fiókhoz tartozó e-mailt.",
     "administratorSettingsDoNotMeetServer": "A rendszergazdai beállítások nem felelnek meg a szerver követelményeinek.",
     "administratorSettingsNotAvailableCurrentAccount": "A rendszergazdai beállítások a jelenlegi fiók számára nem érhetők el.",
-    "anotherAdministratorAlreadyCompletedServerSetup": "Egy másik rendszergazda már befejezte a kiszolgáló beállítását.",
-    "anotherServerOperationTemporarilyLockedAccount": "Egy másik kiszolgálóművelet ideiglenesen zárolta a fiók tárhelyét.",
-    "anotherServerOperationTemporarilyLockedDatabase": "Egy másik kiszolgálóművelet ideiglenesen zárolta az adatbázist, ezért az exportálás nem folytatódhatott.",
-    "anotherServerOperationTemporarilyLockedDlp": "Egy másik kiszolgálóművelet ideiglenesen zárolta a DLP-szabályzatok tárolóját.",
-    "anotherServerOperationTemporarilyLockedFile": "Egy másik kiszolgálóművelet ideiglenesen zárolta a fájltárhelyet.",
-    "anotherServerOperationTemporarilyLockedPage": "Egy másik kiszolgálóművelet ideiglenesen zárolta az oldaltartalom tárolóját.",
-    "anotherServerOperationTemporarilyLockedProduct": "Egy másik kiszolgálóművelet ideiglenesen zárolta a terméktárhelyet.",
+    "anotherAdministratorAlreadyCompletedServerSetup": "Egy másik rendszergazda már befejezte a szerver beállítását.",
+    "anotherServerOperationTemporarilyLockedAccount": "Egy másik szerverművelet ideiglenesen zárolta a fiók tárhelyét.",
+    "anotherServerOperationTemporarilyLockedDatabase": "Egy másik szerverművelet ideiglenesen zárolta az adatbázist, ezért az exportálás nem folytatódhatott.",
+    "anotherServerOperationTemporarilyLockedDlp": "Egy másik szerverművelet ideiglenesen zárolta a DLP-szabályzatok tárolóját.",
+    "anotherServerOperationTemporarilyLockedFile": "Egy másik szerverművelet ideiglenesen zárolta a fájltárhelyet.",
+    "anotherServerOperationTemporarilyLockedPage": "Egy másik szerverművelet ideiglenesen zárolta az oldaltartalom tárolóját.",
+    "anotherServerOperationTemporarilyLockedProduct": "Egy másik szerverművelet ideiglenesen zárolta a termék adatainak tárolóját.",
     "askOrganizationAdministratorToAllow": "Kérd meg a szervezet egyik rendszergazdáját vagy a csapattér tulajdonosát, hogy engedélyezze.",
-    "askServerAdministratorCheckEmailDelivery": "Kérd meg a kiszolgáló rendszergazdáját, hogy ellenőrizze az e-mail-kézbesítést, majd próbáld újra.",
+    "askServerAdministratorCheckEmailDelivery": "Kérd meg a szerver rendszergazdáját, hogy ellenőrizze az e-mail-kézbesítést, majd próbáld újra.",
     "backupArtifactNotCompleteYet": "A biztonsági mentés fájlja még nem teljes.",
     "backupStateNoLongerPermitsControl": "A biztonsági mentés jelenlegi állapota már nem teszi lehetővé ezt a műveletet.",
     "causeCouldNotDetermined": "Az ok nem állapítható meg.",
     "changeSaveReceiptAndSynchronizationState": "A módosítás nem lett mentve, és az oldal tartalma nem változott.",
-    "checkCurrentBackupBeforeRetrying": "Újrapróbálkozás előtt ellenőrizze a jelenlegi biztonsági mentést.",
-    "checkCurrentJobStateBeforeDeciding": "Az újrapróbálkozás eldöntése előtt ellenőrizze a feladat jelenlegi állapotát.",
-    "checkCurrentListBeforeTryingDifferent": "Másik elem kipróbálása előtt ellenőrizze a jelenlegi listát.",
-    "checkCurrentServerSettingsBeforeTrying": "Újrapróbálkozás előtt ellenőrizze a jelenlegi kiszolgálóbeállításokat.",
-    "checkCurrentServerSetupStateBefore": "Újrapróbálkozás előtt ellenőrizze a kiszolgáló beállításának jelenlegi állapotát.",
+    "checkCurrentBackupBeforeRetrying": "Újrapróbálkozás előtt ellenőrizd a jelenlegi biztonsági mentést.",
+    "checkCurrentJobStateBeforeDeciding": "Az újrapróbálkozás eldöntése előtt ellenőrizd a feladat jelenlegi állapotát.",
+    "checkCurrentListBeforeTryingDifferent": "Másik elem kipróbálása előtt ellenőrizd a jelenlegi listát.",
+    "checkCurrentServerSettingsBeforeTrying": "Újrapróbálkozás előtt ellenőrizd a jelenlegi szerverbeállításokat.",
+    "checkCurrentServerSetupStateBefore": "Újrapróbálkozás előtt ellenőrizd a szerver beállításának jelenlegi állapotát.",
     "checkCurrentStateAndUseNew": "Ellenőrizd a jelenlegi állapotot, és csak akkor indíts új biztonsági mentést, ha szükséged van rá.",
     "checkEmailAndPassword": "Ellenőrizd az e-mail-címet és a jelszót.",
-    "checkServerSecretStorageThenSave": "Ellenőrizd a kiszolgáló titkos tárolóját, majd mentsd újra ugyanazokat a beállításokat.",
-    "checkServerStateThenLoadSettings": "Ellenőrizd a kiszolgáló állapotát, majd töltsd be újra a beállításokat.",
-    "createNewBackupAndInspectServer": "Hozz létre új biztonsági mentést, és ha a hiba megismétlődik, vizsgáld meg a kiszolgáló tárhelyét.",
+    "checkServerSecretStorageThenSave": "Ellenőrizd, hogyan tárolja a szerver a titkos adatokat, majd mentsd újra ugyanazokat a beállításokat.",
+    "checkServerStateThenLoadSettings": "Ellenőrizd a szerver állapotát, majd töltsd be újra a beállításokat.",
+    "createNewBackupAndInspectServer": "Hozz létre új biztonsági mentést, és ha a hiba megismétlődik, vizsgáld meg a szerver tárhelyét.",
     "currentAccountNotAuthorizedForOperation": "A jelenlegi fiók nem jogosult erre a műveletre.",
     "currentStateMustCheckedBeforeRetry": "A jelenlegi állapotot ellenőrizni kell ahhoz, hogy az újrapróbálkozás biztonságosnak tekinthető legyen.",
     "currentStateMustCheckedBeforeRetrying": "Újrapróbálkozás előtt ellenőrizni kell a jelenlegi állapotot.",
     "dnsVerificationServiceTemporarilyUnavailable": "A DNS-ellenőrzési szolgáltatás átmenetileg nem érhető el.",
-    "doNotAssumeUnchangedRetrySafe": "Ne feltételezze, hogy az újrapróbálkozás biztonságos, amíg a kiszolgáló tárhelyét helyre nem állítják.",
+    "doNotAssumeUnchangedRetrySafe": "Ne feltételezd, hogy az újrapróbálkozás biztonságos, amíg a szerver tárhelyét helyre nem állítják.",
     "doNotKeepRetryingIdentifierNew": "Ne próbálkozz tovább ezzel a kéréssel; először töltsd újra, utána egy új próbálkozás biztonságos.",
     "doNotResumeFailedJobStart": "A sikertelen feladatot ne folytasd; indíts helyette új exportálást.",
-    "doNotRetryBeforeLoadingLatest": "A legújabb kiszolgálóbeállítások betöltése előtt ne próbálkozz újra.",
+    "doNotRetryBeforeLoadingLatest": "A legújabb szerverbeállítások betöltése előtt ne próbálkozz újra.",
     "doNotRetryDirectRequestUnchanged": "Ne próbáld újra ezt a feltöltést változatlanul; használj folytatható feltöltést.",
     "doNotRetryDirectRequestUnchanged2": "Ne próbáld újra ezt a feltöltést változatlanul; használj folytatható archívumfeltöltést.",
     "doNotRetrySetupRequestSign": "Ne próbáld újra ezt a beállítási kérést; jelentkezz be a meglévő rendszergazdai fiókkal.",
     "doNotReuseInvalidArtifactCreate": "Ne használd újra az érvénytelen biztonsági mentési fájlt; készíts új biztonsági mentést.",
-    "doNotReuseLinkNewAction": "Ne használja újra ezt a hivatkozást; biztonságos új műveletet indítani.",
+    "doNotReuseLinkNewAction": "Ne használd újra ezt a linket; új műveletet biztonságosan indíthatsz.",
     "emailOrPasswordDidNotMatch": "Az e-mail-cím vagy a jelszó nem egyezik.",
     "externalSignInProviderCouldNot": "A külső bejelentkezési szolgáltató nem tudta teljesíteni a kérést.",
     "fileLargerThanOneDirectUpload": "Ez a fájl túl nagy egyetlen közvetlen feltöltéshez.",
-    "formStorageTemporarilyLockedByAnother": "Az űrlaptárolót egy másik kiszolgálóművelet ideiglenesen zárolta.",
+    "formStorageTemporarilyLockedByAnother": "Az űrlaptárolót egy másik szerverművelet ideiglenesen zárolta.",
     "leafenArchiveLargerThanOneDirect": "Ez a Leafen-archívum túl nagy egyetlen közvetlen importáláshoz.",
-    "leafenDidNotReceiveServerResponse": "A Leafen nem kapott választ a kiszolgálótól.",
+    "leafenDidNotReceiveServerResponse": "A Leafen nem kapott választ a szervertől.",
     "leafenRebuildingOrganizationStorageUsageState": "A Leafen újraépíti a szervezet tárhelyhasználati állapotát.",
-    "leafenServiceCouldNotCompleteOperation": "A Leafen szolgáltatás nem tudta befejezni a műveletet.",
+    "leafenServiceCouldNotCompleteOperation": "A Leafen-szolgáltatás nem tudta befejezni a műveletet.",
     "isolatedRecordNotAppliedYourRequested": "A hiányos rekordot félretettük, a módosításod nem lett mentve, és az oldal tartalma változatlan.",
     "jobCannotRetriedStartReplacementExport": "Ezt a feladatot nem lehet újrapróbálni; indíts helyette új exportálást.",
-    "jobSArchiveNotPublishedAnd": "A feladat archívuma nem jött létre, és a forrás-munkaterület nem változott.",
-    "keepDiagnosticReferenceAndAskServer": "Őrizd meg a diagnosztikai hivatkozást, és kérd meg a kiszolgáló rendszergazdáját a kiszolgáló tárhelyének helyreállítására.",
+    "jobSArchiveNotPublishedAnd": "A feladat archívuma nem jött létre, és a forrásmunkaterület nem változott.",
+    "keepDiagnosticReferenceAndAskServer": "Őrizd meg a hibaazonosítót, és kérd meg a szerver rendszergazdáját a szerver tárhelyének helyreállítására.",
     "lastConfirmedSavedStateRestoredSo": "A legutóbb megerősített mentett állapot visszaállt, ezért biztonságos ugyanazt a módosítást újra próbálni.",
     "loadCurrentReportAndUseNew": "Töltsd be a jelenlegi jelentést, majd frissíts újra.",
-    "loadCurrentReportBeforeRefreshingAgain": "Újabb frissítés előtt töltse be a jelenlegi jelentést.",
+    "loadCurrentReportBeforeRefreshingAgain": "Újabb frissítés előtt töltsd be a jelenlegi jelentést.",
     "loadCurrentReportBeforeTryingAgain": "Töltsd be a jelenlegi jelentést, mielőtt újra próbálkoznál.",
     "newerOrIncompatibleStatePreventedOperation": "Egy újabb vagy inkompatibilis állapot akadályozta meg ezt a műveletet.",
-    "noNewArchivePublishedAndSource": "Nem készült új archívum, és a forrás-munkaterület, valamint a korábbi archívumok változatlanok maradtak.",
+    "noNewArchivePublishedAndSource": "Nem készült új archívum, és a forrásmunkaterület, valamint a korábbi archívumok változatlanok maradtak.",
     "noNewSignInSessionCreated": "Nem jött létre új bejelentkezési munkamenet, és a meglévő munkamenetek nem változtak.",
     "notKnownWhetherRetryingSafeUntil": "A jelenlegi állapot ellenőrzéséig nem tudható, hogy biztonságos-e az újrapróbálkozás.",
     "organizationStorageAuthorityInconsistent": "A szervezet tárhelyhasználati nyilvántartása ellentmondásos.",
-    "organizationDlpBlocksOperation": "A szervezete adatvesztés-megelőzési szabályzata blokkolja ezt.",
+    "organizationDlpBlocksOperation": "A szervezeted adatvesztés-megelőzési szabályzata blokkolja ezt.",
     "takeOutTermOrAskAboutDlp": "Távolíts el minden érzékeny kifejezést, és próbáld újra, vagy kérdezd meg a szervezet rendszergazdáját, ha nem vagy biztos benne.",
     "organizationSettingsDoNotAllowOperation": "A szervezet vagy a csapattér beállításai nem engedélyezik ezt.",
     "organizationStorageLimitWouldExceeded": "Ez meghaladná a szervezet tárhelykorlátját.",
-    "serverDiskAlmostFull": "A kiszolgáló lemeze majdnem tele van.",
-    "askServerAdministratorToFreeSpace": "Kérd meg a kiszolgáló rendszergazdáját, hogy szabadítson fel helyet; amint lesz hely, újra működik.",
-    "safeRetryOnceServerHasRoom": "Biztonságos ugyanazt újra megpróbálni, amint a kiszolgálón ismét lesz hely.",
-    "serverDiskTooSmall": "A kiszolgáló lemeze túl kicsi, ez nem fér el rajta.",
-    "askServerAdministratorForLargerDisk": "Kérjen nagyobb lemezt a kiszolgáló rendszergazdájától.",
-    "freeServerDiskOrMoveDataFolder": "Szabadíts fel helyet a kiszolgáló lemezén, vagy helyezd át az adatmappát egy nagyobb lemezre; amint lesz hely, ismét működik.",
+    "serverDiskAlmostFull": "A szerver lemeze majdnem tele van.",
+    "askServerAdministratorToFreeSpace": "Kérd meg a szerver rendszergazdáját, hogy szabadítson fel helyet; amint lesz hely, újra működik.",
+    "safeRetryOnceServerHasRoom": "Biztonságos ugyanazt újra megpróbálni, amint a szerveren ismét lesz hely.",
+    "serverStoppedInThisStep": "A szerver háromszor leállt a lépés közben, valószínűleg elfogyott a memóriája.",
+    "askServerAdministratorForMoreMemory": "Kérd meg a szerver rendszergazdáját, hogy adjon neki több memóriát; amint a szervernek több memóriája lesz, sikerül.",
+    "safeRetryOnceServerHasMoreMemory": "Nyugodtan megpróbálhatod ugyanazt újra, amint a szervernek több memóriája lesz.",
+    "serverDiskTooSmall": "A szerver lemeze túl kicsi, ez nem fér el rajta.",
+    "askServerAdministratorForLargerDisk": "Kérj nagyobb lemezt a szerver rendszergazdájától.",
+    "freeServerDiskOrMoveDataFolder": "Szabadíts fel helyet a szerver lemezén, vagy helyezd át az adatmappát egy nagyobb lemezre; amint lesz hely, ismét működik.",
     "moveDataFolderToLargerDisk": "Helyezd át az adatmappát egy nagyobb lemezre.",
-    "railwayVolumeAlmostFull": "A kiszolgáló Railway-kötete majdnem tele van.",
-    "railwayVolumeTooSmall": "A kiszolgáló Railway-kötete túl kicsi, ez nem fér el rajta.",
-    "growRailwayVolume": "A Railway projektben nyissa meg a szolgáltatáshoz csatolt kötetet, és válassza a Live Resize lehetőséget. A kötetek a Hobby és Pro csomagban növelhetők; a Trial vagy Free csomag kötete 0,5 GB marad.",
+    "railwayVolumeAlmostFull": "A szerver Railway-kötete majdnem tele van.",
+    "railwayVolumeTooSmall": "A szerver Railway-kötete túl kicsi, ez nem fér el rajta.",
+    "growRailwayVolume": "A Railway-projektben nyisd meg a szolgáltatáshoz csatolt kötetet, és válaszd a Live Resize lehetőséget. A kötetek a Hobby és a Pro csomagban növelhetők; a Trial vagy a Free csomag kötete 0,5 GB marad.",
     "storedFilesDiskAway": "A lemez, amelyen ez a szerver a fájlokat tárolja, nincs csatlakoztatva.",
     "askServerAdministratorToConnectDisk": "Kérd meg a szerver rendszergazdáját, hogy csatlakoztassa újra; ha újra elérhető, ismét működik.",
     "connectStoredFilesDisk": "Csatlakoztasd újra a lemezt (a szerver adatmappájában lévő storage); ha újra elérhető, ismét működik.",
     "readDoesNotChangeSavedData": "Ez az olvasás nem módosítja a mentett adatokat, így biztonságosan újrapróbálható.",
-    "reloadCurrentBackupBeforeChoosingAnother": "A másik művelet kiválasztása előtt töltse újra a jelenlegi biztonsági mentést.",
-    "reloadCurrentBackupStateBeforeContinuing": "A folytatás előtt töltse újra a jelenlegi biztonsági mentés állapotát.",
-    "reloadCurrentStateBeforeDecidingWhether": "Mielőtt eldönti, hogy újrapróbálja-e, töltse újra a jelenlegi állapotot.",
+    "reloadCurrentBackupBeforeChoosingAnother": "A másik művelet kiválasztása előtt töltsd újra a jelenlegi biztonsági mentést.",
+    "reloadCurrentBackupStateBeforeContinuing": "A folytatás előtt töltsd újra a jelenlegi biztonsági mentés állapotát.",
+    "reloadCurrentStateBeforeDecidingWhether": "Mielőtt eldöntöd, hogy újrapróbálod-e, töltsd újra a jelenlegi állapotot.",
     "reloadSignInPageAndStart": "Frissítsd a bejelentkezési oldalt, majd jelentkezz be újra.",
-    "removeUnneededFilesOrAskOrganization": "Töröld a felesleges fájlokat, vagy kérd meg a szervezet számlázási adminisztrátorát a korlát emelésére.",
+    "removeUnneededFilesOrAskOrganization": "Töröld a felesleges fájlokat, vagy kérd meg a szervezet számlázási rendszergazdáját a korlát emelésére.",
     "reportChangedAfterScreenLoaded": "A jelentés megváltozott a képernyő betöltése után.",
     "requestIdentifierBelongsDifferentOperation": "Ezt a kérést már felhasználták egy másik művelethez.",
     "requestIdentifierBelongsDifferentReportRefresh": "Ezt a kérést már felhasználták egy másik jelentésfrissítéshez.",
     "requestedItemNoLongerExistsOr": "A kért elem már nem létezik, vagy nem látható ezzel a fiókkal.",
-    "retryExportAfterOtherServerOperation": "A másik kiszolgálóművelet befejezése után próbálja újra ezt az exportálást.",
-    "retryExportJobAfterServerStorage": "A kiszolgáló tárhelyének helyreállása után próbálja újra ezt az exportálási feladatot.",
-    "retryOnlyAfterAccountOrPermission": "Csak a fiók vagy az engedélyek módosítása után próbálja újra.",
-    "retryOnlyAfterOrganizationSettingChanges": "Csak a beállítás módosítása után próbálja újra.",
-    "retrySameContentChangeAfterOther": "A másik kiszolgálóművelet befejezése után próbálja újra ugyanazt a tartalommódosítást.",
-    "retrySameContentChangeAfterServer": "A kiszolgáló tárhelyének helyreállása után próbálja újra ugyanazt a tartalommódosítást.",
-    "retrySameContentChangeNow": "Most próbálja újra ugyanazt a tartalommódosítást.",
-    "changeTooLargeForOneChange": "Ez túl nagy ahhoz, hogy egyszerre módosítsa. Egy módosítás legfeljebb 64 MB lehet, a benne lévő szöveggel együtt.",
+    "retryExportAfterOtherServerOperation": "A másik szerverművelet befejezése után próbáld újra ezt az exportálást.",
+    "retryExportJobAfterServerStorage": "A szerver tárhelyének helyreállása után próbáld újra ezt az exportálási feladatot.",
+    "retryOnlyAfterAccountOrPermission": "Csak a fiók vagy a jogosultság módosítása után próbáld újra.",
+    "retryOnlyAfterOrganizationSettingChanges": "Csak a beállítás módosítása után próbáld újra.",
+    "retrySameContentChangeAfterOther": "A másik szerverművelet befejezése után próbáld újra ugyanazt a tartalommódosítást.",
+    "retrySameContentChangeAfterServer": "A szerver tárhelyének helyreállása után próbáld újra ugyanazt a tartalommódosítást.",
+    "retrySameContentChangeNow": "Most próbáld újra ugyanazt a tartalommódosítást.",
+    "changeTooLargeForOneChange": "Ez túl nagy ahhoz, hogy egyszerre módosítsd. Egy módosítás legfeljebb 64 MB lehet, a benne lévő szöveggel együtt.",
     "pageKeepsWhatItHadBefore": "Az oldal a módosítás előtti állapotában marad.",
-    "makeTheChangeInParts": "Végezd el részekben: először részletekben töröld a nagy kapcsoló vagy szakasz belsejében lévő blokkokat, és a hosszú szöveget is részekben illeszd be.",
-    "sameSizeIsRefusedAgain": "Ugyanazzal a mérettel ismét elutasításra kerül; felosztás után biztonságosan újrapróbálható.",
-    "linkCannotBeKeptHere": "Ez a módosítás olyan oldalt vagy blokkot kapcsol össze, amely ezen a helyen nem kapcsolható össze.",
-    "chooseAnotherPageOrRefresh": "Válasszon másik oldalt, vagy frissítse az oldalt, és próbálja újra.",
-    "sameLinkIsRefusedAgain": "Ugyanannak az elemnek az ismételt összekapcsolása ismét elutasításra kerül.",
-    "retrySameDomainVerificationAfterDns": "A DNS-ellenőrzési szolgáltatás helyreállása után próbálja újra ugyanazt a tartományellenőrzést.",
-    "retrySameFileOperationAfterOther": "A másik kiszolgálóművelet befejezése után próbálja újra ugyanazt a fájlműveletet.",
-    "retrySameFileOperationAfterServer": "A kiszolgáló tárhelyének helyreállása után próbálja újra ugyanazt a fájlműveletet.",
-    "retrySameFormOperationAfterOther": "A másik kiszolgálóművelet befejezése után próbálja újra ugyanazt az űrlapműveletet.",
-    "retrySameFormOperationAfterServer": "Próbáld újra ugyanazt az űrlapműveletet, miután a kiszolgálói tároló helyreállt.",
-    "retrySameOperationAfterOtherServer": "Próbáld újra ugyanazt a műveletet, miután a másik kiszolgálói művelet befejeződött.",
-    "retrySameOperationAfterServerStorage": "Próbáld újra ugyanazt a műveletet, miután a kiszolgálói tároló helyreállt.",
+    "makeTheChangeInParts": "Végezd el részekben: először részletekben töröld a nagy összecsukható blokk vagy szakasz belsejében lévő blokkokat, és a hosszú szöveget is részekben illeszd be.",
+    "sameSizeIsRefusedAgain": "Ugyanezt a méretet a szerver ismét elutasítja; felosztás után biztonságosan újrapróbálható.",
+    "linkCannotBeKeptHere": "Ez a módosítás olyan oldalra vagy blokkra mutató linket tartalmaz, amely itt nem linkelhető.",
+    "chooseAnotherPageOrRefresh": "Válassz másik oldalt, vagy frissítsd az oldalt, és próbáld újra.",
+    "sameLinkIsRefusedAgain": "Ugyanannak az elemnek az ismételt linkelését a szerver újra elutasítja.",
+    "retrySameDomainVerificationAfterDns": "A DNS-ellenőrzési szolgáltatás helyreállása után próbáld újra ugyanazt a domainellenőrzést.",
+    "retrySameFileOperationAfterOther": "A másik szerverművelet befejezése után próbáld újra ugyanazt a fájlműveletet.",
+    "retrySameFileOperationAfterServer": "A szerver tárhelyének helyreállása után próbáld újra ugyanazt a fájlműveletet.",
+    "retrySameFormOperationAfterOther": "A másik szerverművelet befejezése után próbáld újra ugyanazt az űrlapműveletet.",
+    "retrySameFormOperationAfterServer": "Próbáld újra ugyanazt az űrlapműveletet, miután a szerver tárhelye helyreállt.",
+    "retrySameOperationAfterOtherServer": "Próbáld újra ugyanazt a műveletet, miután a másik szerverművelet befejeződött.",
+    "retrySameOperationAfterServerStorage": "Próbáld újra ugyanazt a műveletet, miután a szerver tárhelye helyreállt.",
     "returnSignInWithExistingAccount": "Térj vissza, és jelentkezz be a meglévő fiókkal.",
-    "reviewAndCorrectEnteredServerSettings": "Tekintsd át és javítsd a megadott kiszolgálóbeállításokat.",
+    "reviewAndCorrectEnteredServerSettings": "Tekintsd át és javítsd a megadott szerverbeállításokat.",
     "reviewEnteredValuesAndCorrectHighlighted": "Tekintsd át a megadott értékeket, és javítsd a kiemelt adatokat.",
-    "safeRetryAfterEmailDeliveryRestored": "Biztonságosan újrapróbálhatja, miután az e-mail-kézbesítés helyreállt.",
-    "safeRetryAfterServerResourceChecks": "Biztonságosan újrapróbálhatja, miután a kiszolgálói erőforrás-ellenőrzések helyreálltak.",
-    "safeRetryAfterTemporaryLockClears": "Biztonságosan újrapróbálhatja, miután az ideiglenes zárolás megszűnt.",
-    "safeRetryRead": "Biztonságosan újrapróbálhatja ezt az olvasási műveletet.",
-    "safeRetrySameAuthenticationOperationAfter": "Biztonságosan újrapróbálhatja ugyanazt a hitelesítési műveletet, miután a tároló helyreállt.",
-    "safeRetrySameContentChangeAfter": "Biztonságosan újrapróbálhatja ugyanazt a tartalommódosítást, miután az ideiglenes zárolás megszűnt.",
-    "safeRetrySameContentChangeAfter2": "Biztonságosan újrapróbálhatja ugyanazt a tartalommódosítást, miután a tároló helyreállt.",
-    "safeRetrySameDlpPolicySave": "Biztonságosan újrapróbálhatja ugyanazt a DLP-szabályzat-mentést, miután a tároló helyreállt.",
-    "safeRetrySameDlpPolicySave2": "Biztonságosan újrapróbálhatja ugyanazt a DLP-szabályzat-mentést, miután az ideiglenes zárolás megszűnt.",
-    "safeRetrySameDomainVerificationAfter": "Biztonságosan újrapróbálhatja ugyanazt a tartományellenőrzést, miután a szolgáltatás helyreállt.",
-    "safeRetrySameFileOperationAfter": "Biztonságosan újrapróbálhatja ugyanazt a fájlműveletet, miután a tároló elérhetővé válik.",
-    "safeRetrySameFileOperationAfter2": "Biztonságosan újrapróbálhatja ugyanazt a fájlműveletet, miután a tároló helyreállt.",
-    "safeRetrySameFileOperationAfter3": "Biztonságosan újrapróbálhatja ugyanazt a fájlműveletet, miután az ideiglenes zárolás megszűnt.",
-    "safeRetrySameFormOperationAfter": "Biztonságosan újrapróbálhatja ugyanazt az űrlapműveletet, miután a tároló helyreállt.",
-    "safeRetrySameFormOperationAfter2": "Biztonságosan újrapróbálhatja ugyanazt az űrlapműveletet, miután az ideiglenes zárolás megszűnt.",
-    "safeRetrySameOperationAfterStorage": "Biztonságosan újrapróbálhatja ugyanazt a műveletet, miután a tároló helyreállt.",
-    "safeRetrySameOperationAfterTemporary": "Biztonságosan újrapróbálhatja ugyanazt a műveletet, miután az ideiglenes zárolás megszűnt.",
-    "safeRetrySameSettingsAfterSecret": "Biztonságosan újrapróbálhatja ugyanazokat a beállításokat, miután a titkos tároló helyreállt.",
-    "safeRetrySameSettingsSaveAfter": "Biztonságosan újrapróbálhatja ugyanazt a beállításmentést, miután kijavította az érvénytelen értékeket.",
-    "safeRetryWithSameJobIdentifier": "Biztonságosan újrapróbálhatja ugyanazt a feladatot.",
-    "safeRetryWithSameJobIdentity": "Biztonságosan újrapróbálhatja ugyanazt a feladatot.",
-    "safeSignInInsteadCreatingAnother": "Nyugodtan jelentkezhet be ahelyett, hogy új fiókot hozna létre.",
-    "safeStartNewProviderSignIn": "Később nyugodtan indíthat új bejelentkezést a szolgáltatónál.",
-    "safeTryAgainAfterCorrectingDetails": "Biztonságosan újrapróbálhatja, miután kijavította az adatokat.",
-    "safeTryAgainAfterCorrectingInput": "A bemenet kijavítása után nyugodtan próbálja újra.",
-    "safeTryAgainAfterWait": "A várakozás után nyugodtan próbálja újra.",
+    "safeRetryAfterEmailDeliveryRestored": "Biztonságosan újrapróbálhatod, miután az e-mail-kézbesítés helyreállt.",
+    "safeRetryAfterServerResourceChecks": "Biztonságosan újrapróbálhatod, miután a szerver erőforrás-ellenőrzései helyreálltak.",
+    "safeRetryAfterTemporaryLockClears": "Biztonságosan újrapróbálhatod, miután az ideiglenes zárolás megszűnt.",
+    "safeRetryRead": "Biztonságosan újrapróbálhatod ezt az olvasási műveletet.",
+    "safeRetrySameAuthenticationOperationAfter": "Biztonságosan újrapróbálhatod ugyanazt a hitelesítési műveletet, miután a tárhely helyreállt.",
+    "safeRetrySameContentChangeAfter": "Biztonságosan újrapróbálhatod ugyanazt a tartalommódosítást, miután az ideiglenes zárolás megszűnt.",
+    "safeRetrySameContentChangeAfter2": "Biztonságosan újrapróbálhatod ugyanazt a tartalommódosítást, miután a tárhely helyreállt.",
+    "safeRetrySameDlpPolicySave": "Ugyanazt a DLP-szabályzatot biztonságosan újra elmentheted, miután a tárhely helyreállt.",
+    "safeRetrySameDlpPolicySave2": "Ugyanazt a DLP-szabályzatot biztonságosan újra elmentheted, miután az ideiglenes zárolás megszűnt.",
+    "safeRetrySameDomainVerificationAfter": "Biztonságosan újrapróbálhatod ugyanazt a domainellenőrzést, miután a szolgáltatás helyreállt.",
+    "safeRetrySameFileOperationAfter": "Biztonságosan újrapróbálhatod ugyanazt a fájlműveletet, amint a tárhely elérhetővé válik.",
+    "safeRetrySameFileOperationAfter2": "Biztonságosan újrapróbálhatod ugyanazt a fájlműveletet, miután a tárhely helyreállt.",
+    "safeRetrySameFileOperationAfter3": "Biztonságosan újrapróbálhatod ugyanazt a fájlműveletet, miután az ideiglenes zárolás megszűnt.",
+    "safeRetrySameFormOperationAfter": "Biztonságosan újrapróbálhatod ugyanazt az űrlapműveletet, miután a tárhely helyreállt.",
+    "safeRetrySameFormOperationAfter2": "Biztonságosan újrapróbálhatod ugyanazt az űrlapműveletet, miután az ideiglenes zárolás megszűnt.",
+    "safeRetrySameOperationAfterStorage": "Biztonságosan újrapróbálhatod ugyanazt a műveletet, miután a tárhely helyreállt.",
+    "safeRetrySameOperationAfterTemporary": "Biztonságosan újrapróbálhatod ugyanazt a műveletet, miután az ideiglenes zárolás megszűnt.",
+    "safeRetrySameSettingsAfterSecret": "Biztonságosan újrapróbálhatod ugyanazokat a beállításokat, miután a titkos adatok tárolója helyreállt.",
+    "safeRetrySameSettingsSaveAfter": "Ugyanazokat a beállításokat biztonságosan újra elmentheted, miután kijavítottad az érvénytelen értékeket.",
+    "safeRetryWithSameJobIdentifier": "Biztonságosan újrapróbálhatod ugyanazt a feladatot.",
+    "safeRetryWithSameJobIdentity": "Biztonságosan újrapróbálhatod ugyanazt a feladatot.",
+    "safeSignInInsteadCreatingAnother": "Nyugodtan jelentkezz be ahelyett, hogy új fiókot hoznál létre.",
+    "safeStartNewProviderSignIn": "Később nyugodtan indíthatsz új bejelentkezést a szolgáltatónál.",
+    "safeTryAgainAfterCorrectingDetails": "Biztonságosan újrapróbálhatod, miután kijavítottad az adatokat.",
+    "safeTryAgainAfterCorrectingInput": "A bevitt adatok kijavítása után nyugodtan próbáld újra.",
+    "safeTryAgainAfterWait": "A várakozás után nyugodtan próbáld újra.",
     "serverTakesNoChangesNow": "Ez a szerver nem éri el a biztonsági mentés helyét, ezért jelenleg nem fogad módosításokat.",
     "serverDataMovedElsewhere": "A szerver adatai átkerültek egy másik szerverre.",
     "doItOnNewServer": "Végezd el az új szerveren.",
-    "serverDataMovedNoRetry": "Itt hiába próbálja újra, nem menthető el.",
-    "serverIsStandby": "Ez a szerver tartalék: az elsődleges szervert követi, és nem fogad saját módosításokat.",
+    "serverDataMovedNoRetry": "Hiába próbálod újra, itt nem menthető el.",
+    "serverIsStandby": "Ez egy készenléti szerver: az elsődleges szervert követi, és nem fogad saját módosításokat.",
     "doItOnPrimary": "Végezd el az elsődleges szerveren.",
     "sameRequestIdentityCanRetriedSafely": "Ugyanaz a kérés rövid várakozás után biztonságosan újrapróbálható.",
-    "saveSameDlpPolicyAgainAfter": "A szerver tárhelyének helyreállása után mentse el újra ugyanazt a DLP-szabályzatot.",
-    "saveSameDlpPolicyAgainAfter2": "A másik szerverművelet befejeződése után mentse el újra ugyanazt a DLP-szabályzatot.",
+    "saveSameDlpPolicyAgainAfter": "A szerver tárhelyének helyreállása után mentsd el újra ugyanazt a DLP-szabályzatot.",
+    "saveSameDlpPolicyAgainAfter2": "A másik szerverművelet befejeződése után mentsd el újra ugyanazt a DLP-szabályzatot.",
     "serverAccountStorageTemporarilyUnavailable": "A szerver fióktárolója átmenetileg nem elérhető.",
-    "serverCannotCurrentlyConfirmResourceState": "A szerver jelenleg nem tudja megerősíteni az erőforrás állapotát.",
+    "serverCannotCurrentlyConfirmResourceState": "A szerver jelenleg nem tudja megállapítani az erőforrásai állapotát.",
     "serverCouldNotCompleteAdministratorSettings": "A szerver nem tudta befejezni a rendszergazdai beállítások mentését.",
     "serverCouldNotCompleteAdministratorSetup": "A szerver nem tudta befejezni a rendszergazdai beállítási kérést.",
     "serverCouldNotCompleteBackupLifecycle": "A szerver nem tudta befejezni a biztonsági mentést.",
-    "serverCouldNotLoadBackupState": "A szerver nem tudta betölteni azt a biztonsági mentési állapotot.",
+    "serverCouldNotLoadBackupState": "A szerver nem tudta betölteni a biztonsági mentés állapotát.",
     "serverCouldNotProtectAdministratorSecret": "A szerver nem tudta megvédeni a rendszergazdai titkos értékeket.",
     "serverCouldNotReadAdministratorState": "A szerver nem tudta beolvasni a rendszergazdai állapotot.",
     "serverCouldNotReadOneExact": "A szerver nem tudott beolvasni egy konzisztens jelentéspillanatképet.",
@@ -880,18 +885,18 @@
     "serverStorageTemporarilyUnavailableSoArchive": "A szerver tárhelye átmenetileg nem volt elérhető, ezért nem sikerült létrehozni az archívumot.",
     "serverStorageTemporarilyUnavailableSoDlp": "A szerver tárhelye átmenetileg nem érhető el, ezért nem sikerült elmenteni a DLP-szabályzatot.",
     "signInAttemptIdentifierAlreadyBelongs": "Ezt a bejelentkezési kísérletet már más adatokkal használták.",
-    "signInOrAccountActionLink": "A bejelentkezési vagy fiókműveleti hivatkozás már nem érvényes.",
+    "signInOrAccountActionLink": "A bejelentkezési vagy fiókműveleti link már nem érvényes.",
     "signInWithAuthorizedAccountOr": "Jelentkezz be jogosult fiókkal, vagy kérj hozzáférést egy rendszergazdától.",
     "signInWithExistingAdministratorAccount": "Jelentkezz be a meglévő rendszergazdai fiókkal.",
-    "signInWithServerAdministratorAccount": "Jelentkezz be kiszolgáló-rendszergazdai fiókkal, vagy kérj hozzáférést egy másik rendszergazdától.",
-    "startAccountActionAgainGetNew": "Indítsd újra a fiókműveletet, hogy új hivatkozást kapj.",
-    "startReplacementExportFromLatestWorkspace": "Indíts helyettesítő exportálást a legutóbbi munkaterületről.",
+    "signInWithServerAdministratorAccount": "Jelentkezz be egy szerver-rendszergazdai fiókkal, vagy kérj hozzáférést egy másik rendszergazdától.",
+    "startAccountActionAgainGetNew": "Indítsd újra a fiókműveletet, hogy új linket kapj.",
+    "startReplacementExportFromLatestWorkspace": "Indíts helyette új exportálást a munkaterület legfrissebb állapotából.",
     "storedBackupDidNotMatchVerified": "A tárolt biztonsági mentés nem egyezett az ellenőrzött fájllal.",
     "submittedInformationDidNotMeetOperation": "A beküldött adatok nem feleltek meg a művelet követelményeinek.",
     "tooManyRequestsLimited": "Túl sok kérés érkezett, ezért ez a művelet korlátozott.",
     "tooManyRequestsMadeSoOperation": "Túl sok kérés érkezett, ezért ez a művelet átmenetileg korlátozott.",
     "tooManyWrongProofs": "Túl sokszor ment félre a személyazonosság megerősítése, ezért egy időre szünetel.",
-    "tryAgainAfterServerStorageRecovers": "A kiszolgáló tárhelyének helyreállása után próbálja újra.",
+    "tryAgainAfterServerStorageRecovers": "A szerver tárhelyének helyreállása után próbáld újra.",
     "tryAgainInHours_one": "Próbáld újra körülbelül egy óra múlva.",
     "tryAgainInHours_other": "Próbáld újra körülbelül {{count}} óra múlva.",
     "tryAgainInMinutes_one": "Próbáld újra körülbelül egy perc múlva.",
@@ -902,76 +907,79 @@
     "useResumableArchiveUploadSoProgress": "Használj folytatható archívumfeltöltést, hogy a folyamat a mentett állapotból folytatódhasson.",
     "useResumableUploadSoProgressCan": "Használj folytatható feltöltést, hogy a folyamat a mentett állapotból folytatódhasson.",
     "waitForCompletionThenRetryDownload": "Várd meg a befejezést, majd próbáld újra a letöltést.",
-    "waitForOtherServerOperationFinish": "Várd meg a másik kiszolgálóművelet befejezését, majd próbáld újra.",
+    "waitForOtherServerOperationFinish": "Várd meg a másik szerverművelet befejezését, majd próbáld újra.",
     "waitForStorageReconciliationAdvanceThen": "Várj egy pillanatot, amíg a tárhely utoléri a változásokat, majd próbáld újra ugyanazt a műveletet.",
     "waitMomentBeforeTryingAgain": "Várj egy pillanatot, mielőtt újra próbálod.",
     "workspaceChangedWhileExportRunning": "A munkaterület megváltozott az exportálás futása közben.",
-    "youNotSignedInAndNo": "Nem jelentkezett be, és a fiókadatok nem változtak.",
-    "pageIsLocked": "Az oldal le van zárva, ezért nem lehet módosítani.",
-    "unlockPageThenTryAgain": "Oldd fel az oldalt magadnak vagy mindenkinek az oldalmenüből, majd próbáld újra.",
-    "safeToRetryAfterUnlocking": "Biztonságos újra próbálni az oldal feloldása után.",
-    "databaseIsLocked": "Az adatbázis le van zárva, ezért a tulajdonságai és nézetei nem módosíthatók.",
+    "youNotSignedInAndNo": "Nem történt bejelentkezés, és a fiókadatok nem változtak.",
+    "pageIsLocked": "Az oldal zárolva van, ezért nem lehet módosítani.",
+    "unlockPageThenTryAgain": "Oldd fel az oldal zárolását magadnak vagy mindenkinek az oldal menüjében, majd próbáld újra.",
+    "safeToRetryAfterUnlocking": "Az oldal zárolásának feloldása után nyugodtan próbáld újra.",
+    "databaseIsLocked": "Az adatbázis zárolva van, ezért a tulajdonságai és nézetei nem módosíthatók.",
     "unlockDatabaseThenTryAgain": "Oldd fel az adatbázis zárolását saját magad vagy mindenki számára a „Zárolt” gombbal, majd próbáld újra.",
     "databaseEditorsCanUnlock": "Csak az tudja feloldani az adatbázis zárolását, aki szerkesztheti az adatbázist.",
-    "safeToRetryAfterDatabaseUnlocked": "Az adatbázis zárolásának feloldása után nyugodtan próbálja újra.",
+    "safeToRetryAfterDatabaseUnlocked": "Az adatbázis zárolásának feloldása után nyugodtan próbáld újra.",
     "rowMoveNeedsFullAccess": "Az áthelyezéséhez teljes hozzáférés kell az elemhez, és szerkesztési hozzáférés ahhoz, ahová kerül.",
-    "askFullAccessHolderToMoveIt": "Kérjen meg valakit teljes hozzáféréssel, hogy helyezze át, vagy válasszon egy helyet, amelyet szerkeszthet.",
-    "rowMoveRefusedUntilAccess": "Az áthelyezés ismét elutasításra kerül, amíg nem rendelkezik ezzel a hozzáféréssel.",
+    "askFullAccessHolderToMoveIt": "Kérj meg valakit, akinek teljes hozzáférése van, hogy helyezze át, vagy válassz egy helyet, amelyet szerkeszthetsz.",
+    "rowMoveRefusedUntilAccess": "Amíg nincs ilyen hozzáférésed, az áthelyezést a szerver újra elutasítja.",
     "otherWorkspaceCantMoveOrLink": "A munkaterületek között nem lehet áthelyezni vagy összekapcsolni elemeket.",
-    "makeItAnewInThatWorkspace": "Hozd létre abban a munkaterületben, és másold át a tartalmát. Teljes oldalt az Áthelyezés ide menüből lehet áthelyezni vagy másolni oda a munkaterület kiválasztásával.",
-    "otherWorkspaceRefusedAgain": "Az újrapróbálkozást ugyanezen ok miatt elutasítja.",
-    "destinationReadOnly": "A céloldal csak megtekintést vagy hozzászólást engedélyez, ezért nem szerkeszthető.",
-    "chooseEditablePlaceOrAskEdit": "Válasszon egy szerkeszthető helyet, vagy kérjen szerkesztési jogosultságot ahhoz az oldalhoz.",
-    "destinationReadOnlyRefusedAgain": "Az újrapróbálkozást addig elutasítja a rendszer, amíg nem tudja szerkeszteni azt az oldalt.",
+    "makeItAnewInThatWorkspace": "Hozd létre azon a munkaterületen, és másold át a tartalmát. Teljes oldalt az Áthelyezés menüpontból lehet oda áthelyezni vagy másolni, a munkaterület kiválasztásával.",
+    "otherWorkspaceRefusedAgain": "Ha újra próbálod, ugyanezért nem fog sikerülni.",
+    "destinationReadOnly": "A céloldalt csak megtekintheted, vagy megjegyzést írhatsz hozzá, ezért nem szerkeszthető.",
+    "chooseEditablePlaceOrAskEdit": "Válassz egy olyan helyet, amelyet szerkeszthetsz, vagy kérj szerkesztési hozzáférést ahhoz az oldalhoz.",
+    "destinationReadOnlyRefusedAgain": "Amíg nem szerkesztheted azt az oldalt, az újbóli próbálkozás sem fog sikerülni.",
     "signInEndedForThisBrowser": "A böngésző bejelentkezése lejárt vagy megszűnt.",
     "signInEndedForThisApp": "Az alkalmazás bejelentkezése lejárt vagy megszűnt.",
     "signInAgainToContinue": "A folytatáshoz jelentkezz be újra.",
     "retryAfterSigningInAgain": "Jelentkezz be újra, majd próbáld újra.",
     "serverRestoredSinceDeviceCopies": "A szerver adatai megváltoztak, az eszköz másolatai viszont a változás előttiek.",
     "changeKeptOnThisDeviceOnly": "A módosítás nem lett elmentve a szerveren, csak ezen az eszközön található.",
-    "takeServerContentAnew": "Válassza az „Újratöltés a szerverről” lehetőséget, hogy megkapja a szerver jelenlegi tartalmát.",
-    "retryAfterTakingContentAnew": "A szerverről való újratöltés után próbálja újra.",
-    "propertyUsedByViewOrDependency": "Ez a tulajdonság most nem módosítható: ez a cím tulajdonság, vagy a Törölt tulajdonságok között van.",
+    "takeServerContentAnew": "Válaszd az „Újratöltés a szerverről” lehetőséget, hogy megkapd a szerver jelenlegi tartalmát.",
+    "retryAfterTakingContentAnew": "A szerverről való újratöltés után próbáld újra.",
+    "propertyUsedByViewOrDependency": "Ez a tulajdonság most nem módosítható: vagy ez a cím, vagy a Törölt tulajdonságok között van.",
     "changeWhatUsesPropertyFirst": "Töltsd újra az oldalt, hogy a tulajdonságot a jelenlegi állapotában lásd.",
-    "retryAfterChangingWhatUsesProperty": "Először állíts vissza egy törölt tulajdonságot, hogy módosíthasd.",
+    "retryAfterChangingWhatUsesProperty": "Törölt tulajdonságot csak azután módosíthatsz, hogy visszaállítottad.",
     "workspaceAlreadyHasContentForArchive": "Ennek a munkaterületnek már van tartalma, ezért egy Leafen-archívum nem importálható bele.",
     "makeNewWorkspaceToImportArchive": "Hozz létre egy új munkaterületet, és importáld oda ezt az archívumot.",
-    "retryInNewWorkspace": "Egy új munkaterületen újra importálhatja.",
+    "retryInNewWorkspace": "Egy új munkaterületen újra importálhatod.",
     "workspaceMoveLargerThanServerTakes": "Az új szerver elutasította az áthelyezés utolsó lépését azzal, hogy nagyobb annál, mint amekkorát fogad: a munkaterületen több párosítandó személy van, mint amennyit egy áthelyezés elbír.",
     "askNewServerAboutMoveSize": "A munkaterület változatlanul itt marad. Kérdezd meg az új szerver üzemeltetőjétől, mekkora lehet egy kérés ott.",
     "sameMoveStopsAgain": "Ugyanazon munkaterület újbóli áthelyezése ugyanannál a lépésnél áll le.",
     "importFileDoesNotFitFormat": "A fájl nem felel meg a Leafen által olvasott formátumnak, ezért semmi sem lett importálva.",
     "exportFileAgainToImport": "Exportáld újra a fájlt onnan, ahol készült, majd importáld azt.",
     "sameFileRefusedAgain": "Ugyanazon fájl ismételt importálása nem fog működni.",
-    "pageBusyWithAnotherChange": "Ezen az oldalon más módosítás folyamatban van, ezért egy pillanatig nem szerkeszthető.",
+    "pageBusyWithAnotherChange": "Ezen az oldalon éppen egy másik módosítás van folyamatban, ezért egy pillanatig nem szerkeszthető.",
     "tryAgainOnceThatChangeIsDone": "Próbáld újra, amikor ez a módosítás befejeződött.",
     "importPageInTrash": "A céloldal a kukában van, ezért semmi sem lett importálva.",
     "restorePageThenImportAgain": "Állítsd vissza az oldalt a kukából, majd importálj újra.",
     "importPageDeletedForGood": "A céloldal véglegesen törölve lett, ezért semmi sem lett importálva.",
     "ownerBringsDeletedPageBack": "30 napon belül a munkaterület tulajdonosa visszaállíthatja a Biztonság → Adatmegőrzés alatt; utána állítsd vissza a kukából, és importálj újra.",
     "importAgainOnceRestored": "Újrapróbálkozással sem importálható, amíg az oldal nincs visszaállítva.",
-    "pageInTrashCantChange": "A kukában lévő oldal nem módosítható, amíg vissza nem állítja.",
+    "pageInTrashCantChange": "A kukában lévő oldal nem módosítható, amíg vissza nem állítod.",
     "restorePageThenTryAgain": "Állítsd vissza az oldalt a kukából, majd próbáld újra.",
     "tryAgainOnceRestored": "Az újrapróbálkozás nem fog működni, amíg az oldal nincs visszaállítva.",
-    "databaseItemInTrashCantChange": "A Lomtárban lévő adatbázis-elem nem módosítható, amíg vissza nem állítják.",
-    "restoreDatabaseItemThenTryAgain": "Állítsd vissza az elemet a Lomtárból, majd próbáld újra.",
+    "databaseItemInTrashCantChange": "A kukában lévő adatbáziselem nem módosítható, amíg vissza nem állítják.",
+    "restoreDatabaseItemThenTryAgain": "Állítsd vissza az elemet a kukából, majd próbáld újra.",
     "lockChangedSince": "Az oldalt közben máshol zárolták vagy feloldották, ezért az itt végrehajtott zárolásmódosítás nem érvényesült.",
     "archiveChangedSince": "Az oldalt közben máshol archiválták vagy az archiválását visszavonták, ezért az itt végrehajtott módosítás nem érvényesült.",
     "placeChangedSince": "Az oldalt közben máshol áthelyezték, ezért az itt végrehajtott áthelyezés nem érvényesült.",
-    "trashChangedSince": "Az oldalt közben máshol a Lomtárba tették vagy visszaállították, ezért az itt végrehajtott módosítás nem érvényesült.",
+    "trashChangedSince": "Az oldalt közben máshol a kukába tették vagy visszaállították, ezért az itt végrehajtott módosítás nem érvényesült.",
     "viewChangedSince": "Ezt a nézetet közben máshol törölték, vagy ugyanazt a beállítást módosították, ezért az itt végrehajtott változtatás nem érvényesült.",
     "databaseItemGoneSince": "Ezt az adatbáziselemet közben máshol véglegesen törölték, vagy már nincs hozzá hozzáférésed, ezért az itt végrehajtott módosítás nem érvényesült.",
+    "blockKindKept": "Ha egy blokkot szinkronizált másolatok is megjelenítenek, vagy fájl vagy adatbázis van benne, más típusú blokként elveszítené ezt a tartalmat, ezért változatlan maradt.",
+    "addBlockBelowInstead": "Ha szöveget szeretnél oda, adj hozzá alá egy új blokkot.",
+    "sameTurnIsRefusedAgain": "Ha ugyanezzel a blokkal újra próbálkozol, az sem változtat rajta.",
     "changeAgainAsItStands": "Nézd meg, milyen most, és módosítsd újra, ha még mindig szeretnéd.",
     "tryAgainAsItStands": "A mostani állapotából kiindulva biztonságosan módosíthatod újra.",
-    "tryAgainOnceDatabaseItemRestored": "Hiába próbálja újra, amíg az elemet vissza nem állítják.",
+    "tryAgainOnceDatabaseItemRestored": "Hiába próbálod újra, amíg az elemet vissza nem állítják.",
     "optionNameHasComma": "Egy opció neve nem tartalmazhat vesszőt (,).",
-    "takeCommaOutOrSplitOption": "Vegye ki a vesszőt, vagy alakítsa két opcióvá.",
-    "optionRefusedUntilRenamed": "A név módosítása után próbálja újra.",
+    "takeCommaOutOrSplitOption": "Vedd ki a vesszőt, vagy bontsd két opcióra.",
+    "optionRefusedUntilRenamed": "A név módosítása után próbáld újra.",
     "optionNameTaken": "Ennek a tulajdonságnak már van ilyen nevű opciója.",
     "useAnotherOptionName": "Használj más nevet, vagy válaszd a már meglévő opciót.",
-    "optionsInUseLeftOut": "Ez a módosítás kizárja az oldalak által használt opciókat.",
+    "optionsInUseLeftOut": "Ez a módosítás kihagyja azokat az opciókat, amelyeket oldalak használnak.",
     "keepOptionsOrDeleteOneByOne": "Tartsd meg ezeket az opciókat, vagy töröld őket egyenként az egyes opciók menüjéből.",
-    "optionsRefusedUntilKeptOrDeleted": "Ha változtatás nélkül próbálja újra, a rendszer ugyanezen ok miatt elutasítja.",
+    "optionsRefusedUntilKeptOrDeleted": "Ha változtatás nélkül próbálod újra, ugyanezért nem fog sikerülni.",
     "providerEmailUnverified": "A bejelentkezési szolgáltató nem jelzi, hogy ez az e-mail-cím ellenőrzött.",
     "providerEmailUnverifiedNext": "Kérd meg a rendszergazdát, hogy a szolgáltató ellenőrzöttként küldje el az e-mail-címedet, vagy a vállalati címtáron keresztül vegyen fel."
   }

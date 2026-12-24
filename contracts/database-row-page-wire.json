@@ -127,7 +127,7 @@
     {
       "goName": "databaseRowPageCursorBytes",
       "tsName": "cursorBytes",
-      "value": 2048
+      "value": 16384
     },
     {
       "goName": "databaseRowPageMaxBodyBytes",
@@ -521,6 +521,13 @@
           "optional": true
         },
         {
+          "goName": "HeldBack",
+          "jsonName": "heldBack",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
           "goName": "DatabaseLocked",
           "jsonName": "databaseLocked",
           "goType": "bool",
@@ -567,6 +574,13 @@
           "jsonName": "relatedProperties",
           "goType": "map[string][]databaseRowPagePropertyWire",
           "tsType": "Record<string, DatabaseRowPageProperty[]>",
+          "optional": true
+        },
+        {
+          "goName": "ClosedDataSources",
+          "jsonName": "closedDataSources",
+          "goType": "[]string",
+          "tsType": "string[]",
           "optional": true
         },
         {
@@ -1285,6 +1299,13 @@
           "jsonName": "type",
           "goType": "string",
           "tsType": "string"
+        },
+        {
+          "goName": "ComesBack",
+          "jsonName": "comesBack",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         }
       ]
     },
@@ -1347,6 +1368,13 @@
           "optional": true
         },
         {
+          "goName": "AcceptDroppedComingBack",
+          "jsonName": "acceptDroppedComingBack",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "Position",
           "jsonName": "position",
           "goType": "string",
@@ -1358,6 +1386,13 @@
           "jsonName": "leaveDatabase",
           "goType": "bool",
           "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "Undoes",
+          "jsonName": "undoes",
+          "goType": "string",
+          "tsType": "string",
           "optional": true
         },
         {

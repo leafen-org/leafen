@@ -218,7 +218,7 @@ export function DatabaseToolbar({
   }, [snapshot.activeView, snapshot.contextIdentity, toggleMenu]);
 
   // A cell's "속성 편집" opens the view settings at that property, from the settings button; a card's menu at the layout or properties.
-  const [propertyStart, setPropertyStart] = useState<{ id?: string; screen?: "layout" | "properties" | "sprints" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean; request: number } | null>(null);
+  const [propertyStart, setPropertyStart] = useState<{ id?: string; screen?: "layout" | "properties" | "editProperties" | "sprints" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean; request: number } | null>(null);
   const viewSettingsOpen = controller.openMenu === "view";
   // A new view turned to another database's source goes on to that source's views, kept here so a redraw of the panel keeps it.
   const [sourceViews, setSourceViews] = useState<{ viewId: string; candidate: DatabaseContainerSource } | null>(null);
@@ -232,7 +232,7 @@ export function DatabaseToolbar({
   const showTabFilters = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!commandsRef) return;
-    const openSettingsAt = (start: { id?: string; screen?: "layout" | "properties" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean }) => {
+    const openSettingsAt = (start: { id?: string; screen?: "layout" | "properties" | "editProperties" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean }) => {
       const trigger = toolbarRef.current?.querySelector<HTMLElement>("[data-database-settings-trigger]");
       if (!trigger) return;
       setPropertyStart((current) => ({ ...start, request: (current?.request ?? 0) + 1 }));
@@ -405,7 +405,7 @@ export function DatabaseToolbar({
   useEffect(() => templatesWritable ? offerDatabaseTemplateActions(snapshot.dataSource.id, offeredTemplateActions) : undefined,
     [offeredTemplateActions, snapshot.dataSource.id, templatesWritable]);
 
-  const databaseTitle = databaseDisplayTitle(snapshot.dataSource.title);
+  const databaseTitle = databaseDisplayTitle(snapshot.dataSource);
   const viewDefault = viewDefaultTemplate(snapshot.templates, snapshot.activeView);
   // "기본으로 설정" asks how far it reaches: the database's views, which leaves this
   // view no default of its own (others keep theirs), or this view alone, whose
@@ -567,7 +567,7 @@ export function DatabaseToolbar({
         }} />
       {editingTemplate && (
         <DatabaseTemplateEditor session={session} template={editingTemplate} focusTitle={editingMade}
-          databaseTitle={databaseDisplayTitle(snapshot.dataSource.title)}
+          databaseTitle={databaseDisplayTitle(snapshot.dataSource)}
           databaseIcon={templateBandDatabaseIcon(databasePage, snapshot.dataSource, snapshot.workspaceId)}
           properties={snapshot.properties} propertyCells={snapshot.templatePropertyCells}
           writable={snapshot.writable} workspaceId={snapshot.workspaceId}

@@ -10,6 +10,8 @@
   "viewSecretWrong": "That isn’t the secret. A few more wrong attempts will close this link.",
   "pageNotFound": "This page couldn’t be found",
   "pageNotFoundBody": "Check the link. The page may have been moved or deleted, or you may not have access.",
+  "serviceOff": "This service is off on this server",
+  "serviceOffBody": "The server’s administrator turned {{name}} off, so this address can’t open. Turning a service off deletes nothing in it, and the address opens again once it’s on.",
   "linkAccess": {
     "canEdit": "Members of this page’s organization can edit this page.",
     "canComment": "Members of this page’s organization can comment on this page.",

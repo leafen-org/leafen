@@ -239,8 +239,7 @@ func serveNotionBlockChildrenFollowing(event *core.RequestEvent, blockID string,
 }
 
 func loadNotionBlockTextDocument(app core.App, pageID string) (*crdt.Doc, error) {
-	document, _, err := loadYgoDoc(app, pageID)
-	return document, err
+	return readPageTextDocument(app, pageID)
 }
 
 func loadNotionBlockChildCounts(app core.App, blockIDs []string) (map[string]int, error) {

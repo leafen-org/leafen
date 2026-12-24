@@ -61,6 +61,10 @@ func registerAppByBrowser(event *core.RequestEvent) error {
 	if factor != "totp" && factor != "passkey" {
 		factor = ""
 	}
+	proof, err := signInProofOf(event.App, user.Id, currentBrowserSessionID(event))
+	if err != nil {
+		return deviceCodeAPIError(event, err)
+	}
 	random := make([]byte, appSignInCodeBytes)
 	if _, err := rand.Read(random); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeDeviceCodeFailed, "Couldn't register the app.", err)
@@ -73,10 +77,10 @@ func registerAppByBrowser(event *core.RequestEvent) error {
 			return err
 		}
 		_, err := txApp.DB().NewQuery(`INSERT INTO {{leafen_auth_app_sign_ins}}
-			([[code_hash]], [[owner_id]], [[challenge]], [[second_factor]], [[expires_at]], [[created_at]])
-			VALUES ({:hash}, {:ownerId}, {:challenge}, {:factor}, {:expires}, {:now})`).
+			([[code_hash]], [[owner_id]], [[challenge]], [[second_factor]], [[proved_at]], [[expires_at]], [[created_at]])
+			VALUES ({:hash}, {:ownerId}, {:challenge}, {:factor}, {:proved}, {:expires}, {:now})`).
 			Bind(dbx.Params{"hash": mcpTokenHash(code), "ownerId": user.Id, "challenge": appReturn.Challenge, "factor": factor,
-				"expires": now + appSignInLifetime.Milliseconds(), "now": now}).Execute()
+				"proved": proof.At, "expires": now + appSignInLifetime.Milliseconds(), "now": now}).Execute()
 		return err
 	}); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeDeviceCodeFailed, "Couldn't register the app.", err)
@@ -92,7 +96,7 @@ func registerAppByBrowser(event *core.RequestEvent) error {
 // exchangeAppSignIn gives the app that holds a code and its verifier its own
 // device's sign-in, once.
 func exchangeAppSignIn(event *core.RequestEvent) error {
-	input := authProviderExchangeInput{}
+	input := authAppSignInExchangeInput{}
 	_ = event.BindBody(&input)
 	if strings.TrimSpace(input.Code) == "" {
 		return refuseMissingInput(event, errorCodeDeviceCodeInvalid, "code", "the code the app's login page sent back to it.")
@@ -100,56 +104,7 @@ func exchangeAppSignIn(event *core.RequestEvent) error {
 	if strings.TrimSpace(input.Verifier) == "" {
 		return refuseMissingInput(event, errorCodeDeviceCodeInvalid, "verifier", "the verifier the app made its login's challenge from.")
 	}
-	code := strings.TrimSpace(input.Code)
-	metadata := browserSessionMetadataFromEvent(event)
-	session := sessionResponse{}
-	err := errAppSignInInvalid
-	stored := struct {
-		OwnerID      string `db:"owner_id"`
-		Challenge    string `db:"challenge"`
-		SecondFactor string `db:"second_factor"`
-	}{}
-	if code != "" && len(code) <= 128 {
-		// The code is spent first, so a wrong verifier spends it too.
-		err = event.App.RunInTransaction(func(txApp core.App) error {
-			now := time.Now().UTC().UnixMilli()
-			err := txApp.DB().NewQuery(`SELECT [[owner_id]], [[challenge]], [[second_factor]] FROM {{leafen_auth_app_sign_ins}}
-				WHERE [[code_hash]] = {:hash} AND [[used_at]] = 0 AND [[expires_at]] > {:now}`).
-				Bind(dbx.Params{"hash": mcpTokenHash(code), "now": now}).One(&stored)
-			if errors.Is(err, sql.ErrNoRows) {
-				return errAppSignInInvalid
-			}
-			if err != nil {
-				return err
-			}
-			_, err = txApp.DB().NewQuery(`UPDATE {{leafen_auth_app_sign_ins}} SET [[used_at]] = {:now}
-				WHERE [[code_hash]] = {:hash} AND [[used_at]] = 0`).Bind(dbx.Params{"hash": mcpTokenHash(code), "now": now}).Execute()
-			return err
-		})
-	}
-	if err == nil && !authAppVerifierMatches(stored.Challenge, input.Verifier) {
-		err = errAppSignInInvalid
-	}
-	if err == nil {
-		err = event.App.RunInTransaction(func(txApp core.App) error {
-			user, err := txApp.FindRecordById("users", stored.OwnerID)
-			if err != nil {
-				return refusedUnlessStorage(errAppSignInInvalid, err)
-			}
-			if err := authorizeDeviceSignIn(txApp, user.Id); err != nil {
-				return err
-			}
-			session, err = issueAuthenticatedBrowserSessionInTransaction(
-				txApp, user, metadata, false, authSessionMethodDevice, "", stored.SecondFactor,
-			)
-			if err != nil {
-				return err
-			}
-			return recordAuthAttemptInTransactionSuccessWithMetadata(
-				txApp, user.Id, user.Email(), authAuditMethodDeviceCode, authAuditPhaseVerify, metadata,
-			)
-		})
-	}
+	session, err := consumeAppSignIn(event.App, input, browserSessionMetadataFromEvent(event))
 	if err != nil {
 		if errors.Is(err, errAppSignInInvalid) {
 			return apiError(event, http.StatusBadRequest, errorCodeDeviceCodeInvalid, "That code isn't one this server gave, or it was used or ran out.")
@@ -159,4 +114,63 @@ func exchangeAppSignIn(event *core.RequestEvent) error {
 	recheckCollaborationAccessAfterCommit(event.App)
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusCreated, session)
+}
+
+// consumeAppSignIn takes an app's code for its own device's sign-in. A wrong
+// verifier spends the code too. Refused for its account — at the sign-in
+// limit until its person chooses to end the least recently used sign-in
+// (auth_session_room.go), or by its organization's rules — the code stays
+// unused while it lasts, for the app to send again.
+func consumeAppSignIn(app core.App, input authAppSignInExchangeInput, metadata browserSessionMetadata) (session sessionResponse, err error) {
+	code := strings.TrimSpace(input.Code)
+	if len(code) > 128 {
+		return session, errAppSignInInvalid
+	}
+	verified := false
+	err = app.RunInTransaction(func(txApp core.App) error {
+		stored := struct {
+			OwnerID      string `db:"owner_id"`
+			Challenge    string `db:"challenge"`
+			SecondFactor string `db:"second_factor"`
+			ProvedAt     int64  `db:"proved_at"`
+		}{}
+		now := time.Now().UTC().UnixMilli()
+		err := txApp.DB().NewQuery(`SELECT [[owner_id]], [[challenge]], [[second_factor]], [[proved_at]] FROM {{leafen_auth_app_sign_ins}}
+			WHERE [[code_hash]] = {:hash} AND [[used_at]] = 0 AND [[expires_at]] > {:now}`).
+			Bind(dbx.Params{"hash": mcpTokenHash(code), "now": now}).One(&stored)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errAppSignInInvalid
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_auth_app_sign_ins}} SET [[used_at]] = {:now}
+			WHERE [[code_hash]] = {:hash} AND [[used_at]] = 0`).Bind(dbx.Params{"hash": mcpTokenHash(code), "now": now}).Execute(); err != nil {
+			return err
+		}
+		if verified = authAppVerifierMatches(stored.Challenge, input.Verifier); !verified {
+			return nil
+		}
+		user, err := txApp.FindRecordById("users", stored.OwnerID)
+		if err != nil {
+			return refusedUnlessStorage(errAppSignInInvalid, err)
+		}
+		if err := authorizeDeviceSignIn(txApp, user.Id); err != nil {
+			return err
+		}
+		metadata.ProvedAt = stored.ProvedAt
+		session, err = issueAuthenticatedBrowserSessionInTransaction(
+			txApp, user, metadata, input.ReplaceOldestSession, authSessionMethodDevice, "", stored.SecondFactor,
+		)
+		if err != nil {
+			return err
+		}
+		return recordAuthAttemptInTransactionSuccessWithMetadata(
+			txApp, user.Id, user.Email(), authAuditMethodDeviceCode, authAuditPhaseVerify, metadata,
+		)
+	})
+	if err == nil && !verified {
+		err = errAppSignInInvalid
+	}
+	return session, err
 }

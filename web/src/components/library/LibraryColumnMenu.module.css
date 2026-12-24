@@ -55,3 +55,11 @@
   background: var(--bg-hover);
   outline: none;
 }
+
+/* A line across the menu, over what is put away last. */
+.columnMenuRule {
+  flex: none;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border-subtle);
+}

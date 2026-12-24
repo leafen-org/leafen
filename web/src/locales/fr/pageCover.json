@@ -1,11 +1,11 @@
 {
   "actions": {
-    "changeCover": "Modifier",
+    "changeCover": "Changer",
     "reposition": "Repositionner",
-    "remove": "Supprimer",
+    "remove": "Retirer",
     "uploadFile": "Charger un fichier",
-    "uploading": "Chargement en cours…",
-    "submit": "Envoyer",
+    "uploading": "Chargement…",
+    "submit": "Valider",
     "savePosition": "Enregistrer la position"
   },
   "tabs": {
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Collez le lien d’une image…",
+    "placeholder": "Collez un lien vers une image…",
     "hint": "Collez l’adresse d’une image en ligne.",
     "unavailable": "Cela ne ressemble pas à un lien d’image.",
     "checking": "Vérification de l’image…",
@@ -24,17 +24,17 @@
   "upload": {
     "error": "Impossible de charger cette image",
     "defaultFileName": "Image de couverture",
-    "idealSize": "Pour une couverture nette, utilisez une image d’au moins 1500 pixels de large.",
+    "idealSize": "Pour une couverture nette, utilisez une image d’au moins 1 500 pixels de large.",
     "invalid": "Choisissez un fichier image"
   },
   "reposition": {
     "hint": "Faites glisser l’image pour la repositionner"
   },
   "progress": {
-    "preparing": "Préparation en cours…",
+    "preparing": "Préparation…",
     "finalizing": "Finalisation",
     "complete": "Terminé",
-    "uploading": "Chargement en cours"
+    "uploading": "Chargement"
   },
   "toast": {
     "downloadFailed": "Impossible de télécharger l’image de couverture"
@@ -44,13 +44,13 @@
     "coverVerticalPosition": "Position verticale de la couverture",
     "positionFromTop": "{{position}} % du haut",
     "closeCoverMenu": "Fermer le menu de la couverture",
-    "changePageCover": "Mettre à jour l’image de couverture de la page",
+    "changePageCover": "Modifier l’image de couverture de la page",
     "repositionPageCover": "Repositionner l’image de couverture",
-    "removePageCover": "Supprimer l’image de couverture",
-    "changeCoverDialog": "Modifier l’image de couverture",
+    "removePageCover": "Retirer l’image de couverture",
+    "changeCoverDialog": "Changer la couverture",
     "coverSource": "Source de la couverture",
     "uploadFromDevice": "Charger une image de couverture depuis cet appareil",
-    "uploadingFile": "Chargement du fichier {{fileName}}",
+    "uploadingFile": "Chargement de {{fileName}}",
     "coverImageLink": "Lien de l’image de couverture",
     "downloadCoverImage": "Télécharger l’image de couverture"
   },
@@ -61,7 +61,7 @@
     "colors": "Couleurs et dégradés",
     "landscapes": "Paysages Leafen",
     "textures": "Motifs Leafen",
-    "space": "Espace Leafen",
+    "space": "Cosmos Leafen",
     "color1": "Rouge",
     "color2": "Jaune",
     "color3": "Bleu",

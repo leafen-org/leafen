@@ -16,7 +16,7 @@
     },
     {
       "title": "Mở từ mọi nơi",
-      "caption": "Điện thoại của bạn, những người bạn làm việc cùng và các ứng dụng AI như Claude mở Leafen tại địa chỉ đó."
+      "caption": "Điện thoại của bạn, những người bạn làm việc cùng và các ứng dụng AI mở Leafen tại địa chỉ đó."
     }
   ],
   "networkScene": {
@@ -25,9 +25,9 @@
   },
   "mock": {
     "pageTitle": "Bắt đầu",
-    "unreachable": "Không thể truy cập trang này",
+    "unreachable": "Không thể truy cập trang web này",
     "chatApp": "Ứng dụng AI",
-    "chatAsk": "Tìm ghi chép cuộc họp tuần trước trong Leafen",
-    "chatAnswer": "Đã tìm thấy trong “Ghi chép cuộc họp” của Leafen"
+    "chatAsk": "Tìm ghi chú cuộc họp tuần trước trong Leafen",
+    "chatAnswer": "Đã tìm thấy trong “Ghi chú cuộc họp” của Leafen"
   }
 }

@@ -9,11 +9,13 @@
 }
 /* The window itself takes the keyboard where it asks in no field: it is no place to mark. */
 .share-window:focus, .share-confirm:focus { outline: none; }
+/* Where the keyboard is among a sharing window's buttons: a ring 3 thick, 2 off the button. */
+:is(.share-window, .share-confirm) :is(button:focus-visible, [data-opened-on]:is(button):focus) { outline: 3px solid var(--tab-on-ink); outline-offset: 2px; }
 .share-window.narrow { width: min(440px, calc(100vw - 32px)); }
 .share-window.wide { width: min(800px, calc(100vw - 32px)); }
-.share-top { flex: none; display: flex; align-items: center; min-height: 64px; padding: 16px 8px 4px 24px; }
-.share-top:has(.share-back) { padding-left: 8px; }
-.share-back { margin-right: 8px; }
+.share-top { flex: none; display: flex; align-items: center; min-height: 64px; padding-block: 16px 4px; padding-inline: 24px 8px; }
+.share-top:has(.share-back) { padding-inline-start: 8px; }
+.share-back { margin-inline-end: 8px; }
 .share-top .icon-button { color: var(--text); }
 .share-title, .share-top > .share-title.dialog-title {
   flex: 1; min-width: 0; margin: 0; font-size: 22px; line-height: 28px; font-weight: 400; overflow-wrap: anywhere; display: -webkit-box;
@@ -25,10 +27,10 @@
 .share-end { flex: none; border-top: 1px solid transparent; }
 .share-window.cut .share-end { padding-top: 14px; border-top-color: var(--line); }
 .share-end > .share-note { margin: 0 24px 24px; }
-.share-foot > .icon-button { color: var(--text); margin-left: 0; }
-.share-waiting { margin-right: 18px; color: var(--muted); }
+.share-foot > .icon-button { color: var(--text); margin-inline-start: 0; }
+.share-waiting { margin-inline-end: 18px; color: var(--muted); }
 .share-pill {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 24px 0 16px; border: 1px solid var(--outline);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding-block: 0; padding-inline: 16px 24px; border: 1px solid var(--outline);
   border-radius: 20px; color: var(--accent); font-weight: 500; white-space: nowrap;
 }
 .share-pill:hover:not(:disabled) { background: var(--hover); }
@@ -36,20 +38,20 @@
 .share-pill.filled:hover:not(:disabled) { background: var(--accent); box-shadow: 0 1px 3px var(--shade-30); }
 .share-lead { margin: 0 0 20px; color: var(--muted); }
 .share-lead.small { margin: -11px 0 16px; font-size: 12px; line-height: 16px; }
-/* The windows of someone who can't share: their parts where the original's are, and a button that waits in grey. */
+/* The windows of someone who can't share: their parts, and a button that waits in grey. */
 .share-lead.small ~ .share-adding:has(+ .share-message) { margin-bottom: -4px; }
 .share-lead.small ~ .share-general { margin-top: 13px; }
-.share-pill.filled:disabled { background: var(--shade-8); color: var(--muted); opacity: 1; }
+.share-pill.filled:disabled { background: var(--off-fill); color: var(--off-ink); opacity: 1; }
 .share-hint { margin: 0 0 12px; font-size: 12px; line-height: 16px; color: var(--muted); }
 
-/* As the original's: a text button 64 across at the least, 16 before the filled one. */
+/* A text button 64 across at the least, 16 before the filled one. */
 .share-foot .text-button { height: 40px; min-width: 64px; padding: 0 12px; border-radius: 20px; }
-.share-foot .text-button + .share-pill { margin-left: 4px; }
+.share-foot .text-button + .share-pill { margin-inline-start: 4px; }
 .share-body > .share-message:last-child { margin-bottom: 14px; }
 
 /* The band of a request under the head, and a note in the window. */
 .share-band {
-  flex: none; display: flex; align-items: center; gap: 4px; min-height: 56px; margin: 8px 24px 8px; padding: 8px 8px 8px 16px; border-radius: 8px;
+  flex: none; display: flex; align-items: center; gap: 4px; min-height: 56px; margin: 8px 24px 8px; padding-block: 8px; padding-inline: 16px 8px; border-radius: 8px;
   background: var(--accent-soft);
 }
 .share-band .text-button { flex: none; }
@@ -57,28 +59,28 @@
   display: flex; align-items: center; gap: 14px; min-height: 56px; margin-top: 12px; padding: 10px 18px; border-radius: 8px;
   background: var(--accent-soft); color: var(--note-ink, var(--text));
 }
-/* Under the editors' row while they may not share, as the original's: over its foot by 6, 26 above the next heading. */
-.share-settings .share-note { margin: -6px 2px 26px 8px; padding: 13px 18px; line-height: 20px; }
-/* Saving, as the original's: a bar running along the window's top, its boxes held. */
+/* Under the editors' row while they may not share: right below it and 6 in, 12 above the next row (a heading keeps its own room). */
+.share-settings .share-note { gap: 16px; min-height: 48px; margin-block: 0 12px; margin-inline: 6px 0; padding: 14px 16px; line-height: 20px; }
+/* Saving: a bar running along the window's top, its boxes held. */
 .share-progress { position: relative; z-index: 1; flex: none; height: 4px; margin-bottom: -4px; overflow: hidden; background: var(--accent-soft); }
-.share-progress::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: var(--accent); animation: share-progress 1.2s linear infinite; }
-@keyframes share-progress { to { left: 100%; } }
+.share-progress::after { content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: -40%; width: 40%; background: var(--accent); animation: share-progress 1.2s linear infinite; }
+@keyframes share-progress { to { inset-inline-start: 100%; } }
 .share-note .icon { flex: none; color: var(--accent); }
-/* A limited folder's band, as the original's: 4 wider than the window's parts each way, its mark 20 in, its words and the way to read more
-   20 after it in the band's own ink. */
-.share-note.share-limited { gap: 20px; margin: 16px -4px 0; padding: 10px 16px 10px 20px; color: var(--limited-ink, var(--note-ink, var(--text))); }
+/* A limited folder's band: 4 wider than the window's parts each way, its mark 20 in, its words and the way to read more 20 after it in the
+   band's own ink. */
+.share-note.share-limited { gap: 20px; margin: 16px -4px 0; padding-block: 10px; padding-inline: 20px 16px; color: var(--limited-ink, var(--note-ink, var(--text))); }
 .share-limited .learn-more { color: inherit; font-weight: 500; }
-/* Under the message as one is added a viewer of a Word, Excel or PowerPoint file, as the original's: 28 below it. */
+/* Under the message as one is added a viewer of a Word, Excel or PowerPoint file: 28 below it. */
 .share-note.share-viewers { margin-top: 28px; }
 
 .share-field { position: relative; display: flex; min-height: 50px; border: 1px solid var(--outline); border-radius: 4px; background: var(--panel); cursor: text; }
 .share-field:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .share-field-label {
-  position: absolute; left: 14px; top: 24px; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  position: absolute; inset-inline-start: 14px; top: 24px; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   transform: translateY(-50%); color: var(--muted); font-size: 16px; line-height: 20px; pointer-events: none;
 }
 .share-field:focus-within .share-field-label, .share-field.filled .share-field-label {
-  top: 0; left: 15px; padding: 0 5px; background: var(--panel); font-size: 12px; line-height: 16px;
+  top: 0; inset-inline-start: 15px; padding: 0 5px; background: var(--panel); font-size: 12px; line-height: 16px;
 }
 .share-field:focus-within .share-field-label { color: var(--accent); }
 .share-field input, .share-field textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 0 16px; font-size: 16px; }
@@ -89,7 +91,7 @@
 
 .people-field { position: relative; }
 .share-field.with-chips { flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 16px; max-height: 132px; overflow-y: auto; }
-.share-field.with-chips:has(.share-chip) { padding-left: 20px; }
+.share-field.with-chips:has(.share-chip) { padding-inline-start: 20px; }
 /* The label sits on the border, which a field that scrolls would cut. */
 .share-field.with-chips:not(:has(.share-chip ~ .share-chip ~ .share-chip ~ .share-chip ~ .share-chip ~ .share-chip)) { overflow: visible; max-height: none; }
 .share-chip {
@@ -97,20 +99,21 @@
   border-radius: 16px; font-weight: 500;
 }
 .share-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* An address no account has, as the original marks it: a yellow ⓘ that says so. */
-.share-chip-alert { display: grid; place-items: center; width: 20px; height: 20px; margin-left: 3px; color: var(--alert-ink, var(--amber-ink)); }
-.share-chip button { display: grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; border-radius: 50%; }
+/* An address no account has: a yellow ⓘ that says so. */
+.share-chip-alert { display: grid; place-items: center; width: 20px; height: 20px; margin-inline-start: 3px; color: var(--alert-ink, var(--amber-ink)); }
+.share-chip button { display: grid; place-items: center; width: 22px; height: 22px; margin-inline-start: 4px; border-radius: 50%; }
 .share-chip button:hover { background: var(--hover); }
 .people-typing { position: relative; flex: 1; min-width: 48px; display: flex; align-items: center; height: 32px; }
 .share-field .people-typing input { padding: 0; height: 100%; }
 .people-rest { position: absolute; inset: 0; display: flex; align-items: center; font-size: 16px; white-space: pre; overflow: hidden; pointer-events: none; color: var(--muted); }
 .people-rest > span { visibility: hidden; }
-/* As the original's: on its tinted ground, rows 60 high with a 40 face, both lines 16, the one at hand under a 4% shade. */
+/* The people offered: on a tinted ground, rows 60 high with a 40 face, both lines 16, the one at hand under a 4%
+   shade. */
 .people-offers {
-  position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% + 1px); max-height: 296px; overflow-y: auto; padding: 4px 0; border-radius: 4px;
+  position: absolute; z-index: 2; inset-inline-start: 0; inset-inline-end: 0; top: calc(100% + 1px); max-height: 296px; overflow-y: auto; padding: 4px 0; border-radius: 4px;
   background: var(--dialog-tint, var(--panel)); box-shadow: 0 3px 5px -1px var(--shade-20), 0 6px 10px var(--shade-15), 0 1px 18px var(--shade-8);
 }
-.people-offer { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 60px; padding: 6px 16px; text-align: left; }
+.people-offer { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 60px; padding: 6px 16px; text-align: start; }
 .people-offer > .face { width: 40px; height: 40px; font-size: 16px; }
 .people-offer.at { background: color-mix(in srgb, var(--text) 4%, transparent); }
 .people-names { display: grid; min-width: 0; margin-top: -3px; font-size: 16px; line-height: 20px; }
@@ -125,7 +128,12 @@
 .face.small { width: 20px; height: 20px; font-size: 9px; }
 .face.group, .face.unknown { background: var(--accent-soft); color: var(--accent); }
 
-.share-section { display: flex; align-items: center; height: 40px; margin: 7px -12px 6px 0; }
+/* The names over the window's two parts, its people and who its link opens it to, a line between them. */
+.share-part { margin: 0 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
+.share-part ~ .share-part { margin: 12px -24px 4px; padding: 16px 24px 0; border-top: 1px solid var(--line); }
+.share-part + .share-general > .share-section { margin-top: 0; }
+.share-link { margin-top: 12px; }
+.share-section { display: flex; align-items: center; height: 40px; margin-block: 7px 6px; margin-inline: 0 -12px; }
 .share-section h3 { flex: 1; margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
 .share-section .icon-button { width: 36px; color: var(--text); }
 .share-row { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0 -24px; padding: 6px 24px; }
@@ -136,9 +144,9 @@
 .share-under { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--muted); }
 /* A waiting invitation's line that its mail didn't go, with its link to copy: kept whole, on two lines where narrow. */
 .share-under.wrap { white-space: normal; }
-.share-owner { margin-right: 14px; color: var(--off-ink); }
+.share-owner { margin-inline-end: 14px; color: var(--off-ink); }
 .share-expires { display: flex; align-items: center; gap: 6px; min-height: 32px; margin-top: 5px; font-size: 12px; }
-/* A person whose access ends, as the original's: the row 90 high, the end's line 5 under the address. */
+/* A person whose access ends: the row 90 high, the end's line 5 under the address. */
 .share-row:has(.share-expires) { align-items: flex-start; padding-top: 7px; padding-bottom: 10px; }
 .share-row:has(.share-expires) > .pick-button { align-self: flex-start; }
 .share-row.gone .share-name, .share-row.out .share-name { text-decoration: line-through; color: var(--muted); }
@@ -146,20 +154,21 @@
 .share-row.out .share-name { color: var(--text); }
 .share-was { flex: none; margin-inline-end: -4px; color: var(--muted); }
 .share-none { margin: 8px 0 16px; }
-/* As the original's, measured on its window: the first person 5 under the heading, General access 17 past the people and its row 1 into the heading's foot. */
+/* The first person 5 under the heading, General access 17 past the people and its row 1 into the heading's foot. */
 .share-people > .share-section { margin-bottom: 5px; }
 .share-general .share-section { margin-top: 17px; margin-bottom: -1px; }
 .share-row.general { min-height: 62px; margin-top: -7px; margin-bottom: -6px; }
 .share-general:not(.off) > .share-row.general:hover, .share-general:not(.off) > .share-row.general:focus-within { background: var(--hover); }
-.share-row.general .share-under { margin-top: 4px; }
+.share-row.general .share-under { margin-top: 4px; margin-inline-start: -2px; }
 .share-general > .share-row.general { margin-bottom: -2px; }
 .share-general .share-under { white-space: normal; }
-.share-general.off .share-name, .share-general.off .share-role { color: var(--muted); opacity: 0.75; }
-.share-general.off .share-role { flex: none; padding-right: 20px; font-weight: 500; }
+/* Not theirs to change: as faint as the roles over it. */
+.share-general.off .share-name, .share-general.off .share-role { color: var(--off-ink); }
+.share-general.off .share-role { flex: none; padding-inline-end: 20px; font-weight: 500; }
 .general-mark { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--line); color: var(--text); }
 .general-mark.domain { background: var(--accent-soft); color: var(--accent); }
 .general-mark.anyone { background: var(--open-soft); color: var(--open-ink); }
-/* The items' room, as the original's: across the window, 110 high at most, its lines at the edges it scrolls past. */
+/* The items' room: across the window, 110 high at most, its lines at the edges it scrolls past. */
 .share-eachs { max-height: 110px; margin: 14px -24px -2px; padding: 0 24px 6px; overflow-y: auto; border-block: 1px solid transparent; }
 .share-eachs.above { border-top-color: var(--line); }
 .share-eachs.below { border-bottom-color: var(--line); }
@@ -170,31 +179,33 @@
 .share-eachs > .share-each:first-child { margin-top: 0; }
 .share-each .share-row { margin-top: 10px; }
 .file-chip {
-  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 32px; padding: 0 16px 0 8px; border: 1px solid var(--outline);
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 32px; padding-block: 0; padding-inline: 8px 16px; border: 1px solid var(--outline);
   border-radius: 8px; font-weight: 500;
 }
+.file-chip:hover { background: var(--hover); }
 .file-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .share-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
-/* A limited folder's two lists, as the original's: right under Manage access, each tab as wide as its words 16 in either way, from the start. */
+/* A limited folder's two lists: right under Manage access, each tab as wide as its words 16 in either way, from the start. */
 .share-people > .share-section:has(+ .share-tabs) { margin-bottom: -8px; }
+.share-people > .share-section:has(+ .share-tabs > :nth-child(3)) { margin-bottom: -3px; }
 .share-tabs { display: flex; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
 .share-tabs button { position: relative; flex: none; height: 47px; padding: 0 16px; color: var(--muted); font-weight: 500; }
 .share-tabs button:hover { background: var(--hover); }
 .share-tabs button[aria-selected="true"] { color: var(--accent); }
 .share-tabs button[aria-selected="true"]::after {
-  content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
+  content: ""; position: absolute; inset-inline-start: 16px; inset-inline-end: 16px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
   background: var(--accent);
 }
 
-.pick-button { flex: none; display: inline-flex; align-items: center; gap: 14px; height: 36px; padding: 0 18px 0 12px; border-radius: 4px; white-space: nowrap; }
+.pick-button { flex: none; display: inline-flex; align-items: center; gap: 14px; height: 36px; padding-block: 0; padding-inline: 12px 18px; border-radius: 4px; white-space: nowrap; }
 .pick-button:hover:not(:disabled), .pick-button[aria-expanded="true"] { background: var(--hover); }
 .pick-caret { width: 0; height: 0; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; }
-.pick-button.inline { height: 24px; gap: 12px; margin-left: -4px; padding: 0 4px; font-weight: 500; }
+.pick-button.inline { height: 24px; gap: 12px; margin-inline-start: -4px; padding: 0 4px; font-weight: 500; }
 .pick-button.inline .pick-caret { border-width: 4px; border-bottom: 0; }
 .share-row.all { min-height: 36px; margin-top: -6px; padding-top: 0; padding-bottom: 0; }
-.share-row.all .pick-button.inline { margin-left: 0; }
-.pick-button.boxed { justify-content: space-between; min-width: 102px; height: 50px; padding: 0 22px 0 16px; border: 1px solid var(--outline); }
+.share-row.all .pick-button.inline { margin-inline-start: 0; }
+.pick-button.boxed { justify-content: space-between; min-width: 102px; height: 50px; padding-block: 0; padding-inline: 16px 22px; border: 1px solid var(--outline); }
 .pick-button.boxed.wide { width: 100%; }
 .share-adding { display: flex; align-items: flex-start; gap: 10px; }
 .share-adding .people-field { flex: 1; min-width: 0; }
@@ -204,34 +215,40 @@
   position: fixed; z-index: 42; min-width: 187px; max-width: 320px; overflow-y: auto; padding: 8px 0; border-radius: 4px; background: var(--panel); color: var(--text);
   box-shadow: 0 2px 6px var(--shade-15), 0 6px 20px var(--shade-15);
 }
-.pick { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 6px 24px 6px 16px; text-align: left; }
-.pick.choice { padding-left: 0; }
+.pick { display: flex; align-items: center; width: 100%; min-height: 48px; padding-block: 6px; padding-inline: 16px 24px; text-align: start; }
+.pick.choice { padding-inline-start: 0; }
 .pick-check { flex: none; display: grid; place-items: center; width: 56px; color: var(--accent); }
-.pick:hover:not(:disabled), .pick:focus-visible { background: var(--hover); outline: 0; }
+.pick:hover:not(:disabled, [aria-disabled]), .pick:focus-visible { background: var(--hover); outline: 0; }
+.pick[aria-disabled] { cursor: default; }
+.pick[aria-disabled] > * { opacity: 0.45; }
 .pick-label { display: grid; line-height: 20px; }
 .pick-hint { font-size: 12px; line-height: 16px; color: var(--muted); }
 .picks-line { height: 1px; margin: 8px 0; background: var(--line); }
-/* Who may open it, as the original's: 264 wide. */
+/* Who may open it: 264 wide. */
 .picks.picks-access { min-width: 264px; }
-/* While a share window stays open, its notices come at its foot, as the original's: 48 high, on its middle, 4 past its lower edge, words alone. */
+/* While a share window stays open, its notices come at its foot: 48 high, on its middle, 4 past its lower edge, words alone. */
 .toasts.at-window { bottom: auto; translate: -50% -100%; z-index: 60; }
 .toasts.at-window .toast { max-width: 192px; min-height: 48px; padding: 14px 24px; line-height: 17px; }
 .toasts.at-window .toast > .grow { max-width: none; }
 .toasts.at-window .toast > .icon-button.small { display: none; }
 .picks-heading { padding: 8px 16px; font-size: 12px; color: var(--muted); }
+/* A choice with its help at the menu's end, as the "need link" one. */
+.pick-label:has(> .pick-with-help) { flex: 1; }
+.pick-with-help { display: flex; align-items: center; gap: 16px; }
+.pick-help { display: inline-grid; margin-inline-start: auto; color: var(--muted); }
 .picks-note { display: grid; margin-top: 8px; padding: 9px 16px; border-top: 1px solid var(--outline); font-size: 10px; line-height: 16px; white-space: nowrap; }
 .picks-note a { justify-self: start; color: var(--accent); text-decoration: none; }
 .picks:has(> .picks-note:last-child) { padding-bottom: 0; }
-/* A shared drive's roles, as the original's: names 16 and what they allow 14, the mark 16 in, the words 56 in, its lifted shadow. */
+/* A shared drive's roles: names 16 and what they allow 14, the mark 16 in, the words 56 in, its lifted shadow. */
 .picks.picks-drive { min-width: 303px; max-width: none; box-shadow: 0 3px 5px -1px var(--shade-20), 0 6px 10px var(--shade-15), 0 1px 18px var(--shade-8); }
-.picks-drive .pick.choice { gap: 0; padding: 4px 24px 4px 0; }
-/* Scrolled, the original's is wider by its bar. */
+.picks-drive .pick.choice { gap: 0; padding-block: 4px; padding-inline: 0 24px; }
+/* Scrolled, it is wider by its bar. */
 .picks.picks-drive.scrolls { min-width: 315px; }
-.picks-drive .pick-check { place-items: center start; padding-left: 16px; }
+.picks-drive .pick-check { place-items: center start; padding-inline-start: 16px; }
 .picks-drive .pick-label { font-size: 16px; line-height: 20px; }
 .picks-drive .pick-hint { font-size: 14px; line-height: 20px; }
 
-.share-check { display: flex; align-items: flex-start; gap: 13px; min-height: 48px; padding: 14px 0 14px 9px; line-height: 20px; cursor: pointer; }
+.share-check { display: flex; align-items: flex-start; gap: 13px; min-height: 48px; padding-block: 14px; padding-inline: 9px 0; line-height: 20px; cursor: pointer; }
 .share-check.off { color: var(--muted); cursor: default; }
 .share-check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
 .share-check > span { display: grid; gap: 4px; }
@@ -241,47 +258,52 @@
   justify-self: start; padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--accent); font: inherit; font-size: 12px; line-height: 16px; text-decoration: underline;
 }
-.share-settings { padding: 0 8px 20px 24px; }
-.share-settings h3 { margin: 12px 0 4px; font-size: 12px; line-height: 16px; font-weight: 500; }
-.share-settings h3:first-child { margin-top: 7px; }
-/* The original's settings rows: the box on the middle of its words, 23 before them, the headings in line with the boxes. */
-.share-settings h3 { padding-left: 10px; }
-.share-settings .share-check { align-items: center; gap: 23px; padding-left: 11px; }
-/* As the original's: each later group 18 below the last and its first row 12 under its heading. */
-.share-settings h3:not(:first-child) { margin: 18px 0 12px; }
+/* With the body's own room and the foot's line, 44 below the last row. */
+.share-settings { padding-block: 0 19px; padding-inline: 24px 8px; }
+/* A group's heading: in line with the boxes, 26 below the last group and 12 over its first row. */
+.share-settings h3 { margin: 26px 0 12px; padding-inline-start: 10px; font-size: 12px; line-height: 16px; font-weight: 500; }
+.share-settings h3:first-child { margin-top: 8px; }
+/* The settings' rows, one right under the other: as high as their words, 48 at least, the box on the middle of the words and 23 before them. */
+.share-settings .share-check { align-items: center; gap: 23px; padding-block: 0; padding-inline-start: 11px; }
 .share-request { display: flex; gap: 12px; margin-bottom: 16px; }
-/* A request, as the original's: who asks at the left, and beside them what they said, the role to give and what they are told. */
-.share-request.asked { margin: 0 0 8px -8px; }
+/* A request: who asks at the left, and beside them what they said, the role to give and what they are told. */
+.share-request.asked { margin-block: 0 8px; margin-inline: -8px 0; }
 .asked > .share-names { flex: 1; min-width: 0; justify-items: start; }
 .asked .share-name { font-size: 16px; line-height: 20px; }
-.asked blockquote { margin: 12px 0 0; padding: 8px; border-radius: 4px 16px 16px; background: var(--accent-soft); line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.asked .pick-button.boxed { min-width: 0; height: 42px; margin-top: 16px; padding: 0 24px 0 20px; gap: 16px; }
+.asked blockquote {
+  margin: 12px 0 0; padding: 8px; border-start-start-radius: 4px; border-start-end-radius: 16px; border-end-end-radius: 16px; border-end-start-radius: 16px;
+  background: var(--accent-soft); line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.asked .pick-button.boxed { min-width: 0; height: 42px; margin-top: 16px; padding-block: 0; padding-inline: 20px 24px; gap: 16px; }
 .share-foot .share-pill.deny { padding: 0 24px; color: var(--accent); }
-.share-foot .share-pill.deny + .share-pill { margin-left: -4px; }
+.share-foot .share-pill.deny + .share-pill { margin-inline-start: -4px; }
 .share-request-told { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
-.share-request-told .share-check { gap: 23px; padding-left: 1px; }
+.share-request-told .share-check { gap: 23px; padding-inline-start: 1px; }
 .asked .share-message { width: 100%; min-height: 56px; }
-.asked .share-message textarea { height: 54px; }
+.asked .share-message textarea { height: 54px; padding-block: 15px; }
 .letter-roles { display: flex; flex-wrap: wrap; gap: 0 24px; margin: -8px 0 12px; }
 
 .share-confirm {
-  width: min(384px, calc(100vw - 48px)); padding: 20px 24px 12px; border-radius: 8px; background: var(--panel); color: var(--text);
+  width: min(384px, calc(100vw - 48px)); padding: 18px 24px 12px; border-radius: 8px; background: var(--panel); color: var(--text);
   box-shadow: 0 8px 28px var(--shade-28);
 }
-.share-confirm h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
-.share-confirm p { margin: 0; line-height: 24px; overflow-wrap: anywhere; }
-.share-confirm-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-.share-confirm.strong { width: min(348px, calc(100vw - 48px)); padding: 24px; }
-.share-confirm.strong h2 { font-size: 20px; line-height: 28px; font-weight: 400; }
+.share-confirm h2 { margin: 0 0 16px; font-size: 18px; line-height: 24px; font-weight: 400; overflow-wrap: anywhere; }
+.share-confirm p { margin: 0; font-size: 16px; line-height: 24px; color: var(--muted); overflow-wrap: anywhere; }
+/* Its buttons side by side, the last 8 from the edge. */
+.share-confirm-foot.dialog-actions { gap: 0; margin-block-start: 20px; margin-inline-end: -16px; }
+.share-confirm-foot .text-button.primary { padding: 0 12px; }
+.share-confirm.strong { width: min(360px, calc(100vw - 48px)); padding-block: 24px 20px; background: var(--tile); }
+.share-confirm.strong h2 { margin-bottom: 24px; font-size: 22px; line-height: 28px; }
 .share-confirm.strong p { line-height: 20px; }
-.share-confirm.strong .share-confirm-foot.dialog-actions { align-items: center; gap: 16px; margin-top: 20px; }
+.share-confirm.strong .share-confirm-foot.dialog-actions { align-items: center; gap: 24px; margin-block-start: 22px; margin-inline-end: 9px; }
+.share-confirm.strong .share-confirm-foot button { min-width: 72px; height: 36px; }
 .text-button.plain { color: var(--text); }
-/* The end given to access being added, as the original's: its clock, the end in words, a pencil and a bin, under the field. */
-.share-ends { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 6px 0 -4px 8px; font-size: 14px; }
+/* The end given to access being added: its clock, the end in words, a pencil and a bin, under the field. */
+.share-ends { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-block: 6px -4px; margin-inline: 8px 0; font-size: 14px; }
 .share-ends > .icon { flex: none; }
-.share-ends > span { margin-right: 12px; }
-/* Taking away access from above, as the original asks it: 560 across, the question 24 large, the words 48 in, the folder over the item each losing its role. */
-.share-confirm.parent-ask { width: min(560px, calc(100vw - 48px)); padding: 24px 24px 24px 24px; border-radius: 28px; }
+.share-ends > span { margin-inline-end: 12px; }
+/* Taking away access from above, or lowering it, asked: 560 across, the question 24 large, the words 48 in, the folder over the item each going from the role it gives. */
+.share-confirm.parent-ask { width: min(560px, calc(100vw - 48px)); padding: 24px; border-radius: 28px; }
 .parent-ask h2 { margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: 400; }
 .parent-ask p { margin: 0 24px; font-size: 14px; line-height: 20px; color: var(--muted); }
 .learn-more { padding: 0; color: var(--accent); text-decoration: underline; }
@@ -291,28 +313,36 @@
 .parent-tree > div > :first-child { align-self: start; }
 .parent-tree > .parent-folder > :first-child { margin-top: -4px; }
 .parent-name { font-weight: 500; line-height: 20px; color: var(--muted); }
-.parent-tree > .parent-item { position: relative; margin-left: 32px; grid-template-columns: 18px 1fr; column-gap: 17px; }
-.parent-item::before { content: ""; position: absolute; left: -19px; top: -38px; width: 18px; height: 48px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.parent-tree > .parent-item { position: relative; margin-inline-start: 32px; grid-template-columns: 18px 1fr; column-gap: 17px; }
+.parent-item::before {
+  content: ""; position: absolute; inset-inline-start: -19px; top: -38px; width: 18px; height: 48px; border-inline-start: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+/* Folders on the way that aren't named: three dots on the line, 20 across. */
+.parent-item.far::after {
+  content: "···"; position: absolute; inset-inline-start: -28px; top: -23px; width: 20px; height: 20px; border-radius: 50%; background: var(--line); color: var(--muted);
+  font-size: 13px; line-height: 19px; font-weight: 700; text-align: center;
+}
 .parent-role { grid-column: 2; display: flex; align-items: center; gap: 0; font-size: 14px; line-height: 16px; color: var(--muted); }
-/* The arrow between the roles a picture 32 by 18, as the original's. */
+/* The arrow between the roles a picture 32 by 18. */
 .parent-arrow { display: inline-grid; place-items: center; width: 32px; height: 18px; }
 .parent-role s { color: var(--muted); }
-.parent-ask .share-confirm-foot { margin: 0; gap: 8px; align-items: center; }
+.parent-ask .share-confirm-foot.dialog-actions { margin: 0; gap: 8px; align-items: center; }
 .parent-ask .text-button { color: var(--accent); }
-/* The original's question before unsaved changes are lost: 472 across, its question 24 large, Cancel and a tonal Discard 40 high. */
-.share-confirm.share-discard { width: min(472px, calc(100vw - 48px)); padding: 24px 17px 14px 24px; }
-.share-discard h2 { margin: 0 7px 43px 0; font-size: 24px; line-height: 32px; font-weight: 400; }
-.share-discard .share-confirm-foot { margin: 0; gap: 8px; }
+/* The question before unsaved changes are lost: 472 across, its question 24 large, Cancel and a tonal Discard 40 high. */
+.share-confirm.share-discard { width: min(472px, calc(100vw - 48px)); padding-block: 24px 14px; padding-inline: 24px 17px; }
+.share-discard h2 { margin-block: 0 43px; margin-inline: 0 7px; font-size: 24px; line-height: 32px; font-weight: 400; }
+.share-discard .share-confirm-foot.dialog-actions { margin: 0; gap: 8px; }
 .share-discard .text-button { height: 40px; padding: 0 12px; color: var(--accent); }
 .share-discard .text-button.tonal { padding: 0 19px; border-radius: 20px; background: var(--accent-soft); }
 
-/* The end's picker, as the original's: 296 across; its month's head 56 high, a button that turns to the years; days 40 a side from 8 in;
-   the time a field 42 high 17 under them, its hours listed over it; the buttons 30 under that, 22 from the foot. */
+/* The end's picker: 296 across; its month's head 56 high, a button that turns to the years; days 40 a side from 8 in; the time a field
+   42 high 17 under them, its hours listed over it; the buttons 30 under that, 22 from the foot. */
 .expiry {
   position: fixed; width: 296px; padding: 0 0 22px; border-radius: 8px; background: var(--panel); color: var(--text);
   box-shadow: 0 2px 6px var(--shade-15), 0 8px 28px var(--shade-28);
 }
-.expiry-head { display: flex; align-items: center; height: 56px; padding: 0 19px 0 16px; }
+.expiry-head { display: flex; align-items: center; height: 56px; padding-block: 0; padding-inline: 16px 19px; }
 .expiry-head .icon-button { width: 31px; height: 32px; }
 .expiry-month { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border-radius: 16px; font-size: 14px; font-weight: 500; }
 .expiry-month:hover { background: var(--hover); }
@@ -330,16 +360,16 @@
 .expiry-time > .icon { margin-top: -4px; }
 .expiry-field { position: relative; flex: 1; min-width: 0; }
 .expiry-select {
-  display: flex; align-items: center; width: 100%; height: 42px; padding: 0 19px 0 16px; border: 1px solid var(--outline); border-radius: 4px;
-  color: var(--text); font-size: 16px; text-align: left;
+  display: flex; align-items: center; width: 100%; height: 42px; padding-block: 0; padding-inline: 16px 19px; border: 1px solid var(--outline); border-radius: 4px;
+  color: var(--text); font-size: 16px; text-align: start;
 }
 .expiry-select.unset { color: var(--muted); }
 .expiry-select .pick-caret { border-width: 5px; border-bottom: 0; }
 .expiry-times {
-  position: absolute; left: 0; right: 4px; bottom: calc(100% + 4px); z-index: 1; display: grid; max-height: 308px; padding: 4px 0; overflow-y: auto;
+  position: absolute; inset-inline-start: 0; inset-inline-end: 4px; bottom: calc(100% + 4px); z-index: 1; display: grid; max-height: 308px; padding: 4px 0; overflow-y: auto;
   border-radius: 4px; background: var(--panel); box-shadow: 0 2px 6px var(--shade-15), 0 8px 28px var(--shade-28);
 }
-.expiry-times button { height: 32px; padding: 0 16px; text-align: left; }
+.expiry-times button { height: 32px; padding: 0 16px; text-align: start; }
 .expiry-times button:hover, .expiry-times button:focus, .expiry-times button[aria-selected="true"] { background: var(--hover); outline: none; }
 .expiry-foot { display: flex; justify-content: flex-end; gap: 18px; margin-top: 30px; padding: 0 26px; }
 .expiry-foot .text-button { height: 36px; padding: 0 12px; font-size: 14px; }
@@ -347,17 +377,22 @@
 .settings-note { margin: 0 0 12px; }
 
 /* The mark of a file people outside can open, by its name. */
-.outside-mark { position: relative; display: inline-flex; flex: none; align-items: center; margin-left: 8px; }
+.outside-mark { position: relative; display: inline-flex; flex: none; align-items: center; margin-inline-start: 8px; }
 .outside-mark > button {
-  height: 20px; padding: 0 8px; border-radius: 4px; background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; font-weight: 500;
-  line-height: 20px;
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 5px; border-radius: 4px; background: var(--preview-outside); color: var(--preview-outside-ink);
+  font-size: 12px; font-weight: 500; line-height: 20px;
 }
 .outside-said {
   position: fixed; z-index: 42; display: grid; gap: 8px; justify-items: start; width: 320px; padding: 16px;
-  border-radius: 8px; background: var(--panel); color: var(--text); font-size: 14px; line-height: 20px; white-space: normal;
+  border-radius: 12px; background: var(--panel); color: var(--text); font-size: 14px; line-height: 20px; white-space: normal;
   box-shadow: 0 2px 6px var(--shade-15), 0 6px 20px var(--shade-15);
 }
-.outside-said .text-button { justify-self: end; }
+.outside-said::before {
+  content: ""; position: absolute; top: -16px; inset-inline-start: calc(var(--at) - 14px); width: 28px; height: 16px; background: inherit;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.outside-said strong { color: var(--muted); font-size: 16px; line-height: 24px; font-weight: 400; }
+.outside-said .text-button { justify-self: end; margin-block: 12px 8px; }
 .report-reasons { margin: 0 0 8px; }
 .report-block { padding-top: 8px; border-top: 1px solid var(--line); }
 .blocked-people .share-row { margin: 0; padding: 4px 0; }

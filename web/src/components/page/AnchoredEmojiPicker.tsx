@@ -7,6 +7,7 @@ import type { WorkspaceFileTarget } from "@/lib/storage";
 import { PageIconPicker } from "./PageIconPicker";
 import { PhoneEmojiSheet } from "./PhoneEmojiSheet";
 import styles from "./AnchoredEmojiPicker.module.css";
+import { inlineStartX } from "@/lib/readingDirection";
 
 const PICKER_GAP = 4;
 export const PICKER_WIDTH = 408;
@@ -44,6 +45,11 @@ export function usePageIconPickerAnchor(open: boolean, iconRef: RefObject<HTMLEl
     });
   }, [open, iconRef]);
   return anchor;
+}
+
+/** The left of a picker with its middle by a block's handle, which stands this far before the block's start. */
+export function leftByHandle(block: Element, before: number): number {
+  return inlineStartX(block.getBoundingClientRect(), -before, block) - Math.min(PICKER_WIDTH, window.innerWidth - 2 * POPOVER_MARGIN) / 2;
 }
 
 /**

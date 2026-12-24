@@ -2,8 +2,8 @@
   "title": "ትንታኔዎች",
   "rangeSummary": "{{from}} – {{to}}",
   "range": "የቀን ክልል",
-  "lastDays_one": "ባለፈው {{count}} ቀን",
-  "lastDays_other": "ባለፉት {{count}} ቀናት",
+  "lastDays_one": "ያለፈው {{count}} ቀን",
+  "lastDays_other": "ያለፉት {{count}} ቀናት",
   "loading": "ትንታኔ በመጫን ላይ…",
   "loadFailed": "ትንታኔን መጫን አልተቻለም",
   "tabs": {
@@ -21,14 +21,14 @@
   "activeGuestsCount_one": "{{count}} ንቁ እንግዳ",
   "activeGuestsCount_other": "{{count}} ንቁ እንግዶች",
   "change": {
-    "up_one": "ከባለፈው ቀን {{percent}}% ተጨማሪ",
-    "up_other": "ካለፉት {{count}} ቀናት {{percent}}% ተጨማሪ",
-    "down_one": "ከባለፈው ቀን {{percent}}% ያነሰ",
-    "down_other": "ካለፉት {{count}} ቀናት {{percent}}% ያነሰ",
-    "same_one": "ባለፈው ቀን ምንም ለውጥ የለም",
-    "same_other": "ባለፉት {{count}} ቀናት ምንም ለውጥ የለም",
-    "fromNone_one": "ባለፈው ቀን ምንም አልነበረም",
-    "fromNone_other": "ባለፉት {{count}} ቀናት ምንም አልነበረም"
+    "up_one": "ከቀደመው ቀን በ{{percent}}% የበለጠ",
+    "up_other": "ከቀደሙት {{count}} ቀናት በ{{percent}}% የበለጠ",
+    "down_one": "ከቀደመው ቀን በ{{percent}}% ያነሰ",
+    "down_other": "ከቀደሙት {{count}} ቀናት በ{{percent}}% ያነሰ",
+    "same_one": "ከቀደመው ቀን ምንም ለውጥ የለም",
+    "same_other": "ከቀደሙት {{count}} ቀናት ምንም ለውጥ የለም",
+    "fromNone_one": "በቀደመው ቀን ምንም አልነበረም",
+    "fromNone_other": "በቀደሙት {{count}} ቀናት ምንም አልነበረም"
   },
   "membersCount_one": "{{count}} አባል",
   "membersCount_other": "{{count}} አባላት",
@@ -39,11 +39,11 @@
   "viewsCount_other": "{{count}} እይታዎች",
   "editsCount_one": "{{count}} አርትዖት",
   "editsCount_other": "{{count}} አርትዖቶች",
-  "none": "እስካሁን ምንም",
-  "exportCsv": "ወደ CSV አስወጣ",
+  "none": "እስካሁን ምንም የለም",
+  "exportCsv": "እንደ CSV ወደ ውጭ ላክ",
   "membersTruncated": "የመጀመሪያዎቹ 1,000 አባላት ብቻ ይታያሉ",
   "contentTruncated": "የመጀመሪያዎቹ 200 ገጾች ብቻ ይታያሉ",
-  "viewHistoryHidden": "ይህ አባል የእይታ ታሪክ አይመዘግብም",
+  "viewHistoryHidden": "የዚህ አባል የእይታ ታሪክ አይመዘገብም",
   "notRecorded": "እይታዎች አልተመዘገቡም",
   "never": "እንቅስቃሴ የለም",
   "columns": {
@@ -56,8 +56,8 @@
     "views": "እይታዎች",
     "uniqueViewers": "ልዩ ተመልካቾች",
     "lastEdited": "የመጨረሻ አርትዖት",
-    "created": "የተፈጠረ",
-    "searchQuery": "ጥያቄ",
+    "created": "የተፈጠረበት",
+    "searchQuery": "የፍለጋ ቃል",
     "searches": "ፍለጋዎች",
     "uniqueSearches": "ልዩ ፍለጋዎች",
     "clickThroughRate": "የጠቅታ ምጣኔ"
@@ -74,7 +74,7 @@
   "teamspace": "የቡድን ቦታ",
   "allTeamspaces": "ሁሉም የቡድን ቦታዎች",
   "noPages": "የሚዛመዱ ገጾች የሉም",
-  "searchesNote": "በ2 ወይም ከዚያ በላይ ሰዎች 2 ጊዜ ወይም ከዚያ በላይ የፈለጉት ፍለጋዎች ብቻ ይታያሉ።",
+  "searchesNote": "2 ወይም ከዚያ በላይ ሰዎች 2 ጊዜ ወይም ከዚያ በላይ የፈለጓቸው ፍለጋዎች ብቻ ይታያሉ።",
   "searchesTruncated": "በብዛት የተፈለጉ 200 ፍለጋዎች ይታያሉ።",
-  "noSearches": "እስካሁን የሚታዩ ፍለጋዎች የሉም።"
+  "noSearches": "እስካሁን የሚታዩ ፍለጋዎች የሉም"
 }

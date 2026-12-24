@@ -41,9 +41,10 @@
    from the right, its hint and caret on that side (a new page's "صفحة جديدة"
    at the right; in Korean at the left, as dir="auto" finds it). A letter typed
    gives it its words' way; a body line with none, nativeTiptapLineWay.ts.
-   An empty caption, whose words find their own way too, reads so. */
+   So do a title's box as it is renamed, a row's and a database's name, and an empty caption, whose words find their own way too. */
 :root[dir="rtl"] :is(h1[dir="auto"]:has(> [data-page-title-editor][data-empty="true"]),
-  [data-page-title-editor][dir="auto"][data-empty="true"], [data-native-caption] [dir="auto"][data-empty="true"]) {
+  :is([data-page-title-editor], [data-page-rename-title], [data-row-page-title], [data-name-field])[dir="auto"][data-empty="true"],
+  [data-native-caption] [dir="auto"][data-empty="true"]) {
   direction: rtl;
 }
 /* An icon that points along the reading direction turns over with it: a
@@ -153,6 +154,8 @@ button, input, textarea { font: inherit; }
    any ground. A hint drawn otherwise says so itself (a title's faint hint, a
    form's description). */
 ::placeholder { color: inherit; opacity: 0.375; }
+/* A hint longer than its field, as some languages' are, ends in "…" there. */
+input:placeholder-shown { text-overflow: ellipsis; }
 /* A field of many lines has no size grip at its corner, as none is resized
    by hand (the invite message, a property's description, a form's long
    answer). Each field sets its own height. */
@@ -235,8 +238,8 @@ textarea { resize: none; }
   vertical-align: -3px;
 }
 :where(input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate) {
-  border-color: var(--accent-blue);
-  background-color: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background-color: var(--accent-blue-ground);
 }
 :where(input[type="checkbox"]:checked) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.9 8.1 6.6 10.8 12.1 5.3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E");
@@ -249,7 +252,7 @@ textarea { resize: none; }
 }
 :where(input[type="checkbox"]:disabled:checked, input[type="checkbox"]:disabled:indeterminate) {
   border-color: transparent;
-  background-color: color-mix(in srgb, var(--accent-blue) 45%, transparent);
+  background-color: color-mix(in srgb, var(--accent-blue-ground) 45%, transparent);
 }
 /* Text that can't be written in — a read-only page's title, still a text box
    to the keyboard — takes no ring when pressed: a ring would say it takes letters. */

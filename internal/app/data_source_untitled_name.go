@@ -9,8 +9,8 @@ import (
 )
 
 // A database keeps what it calls its pages without a title, its item name:
-// a database made from the task tracker calls them "신규 작업", the
-// projects "신규 프로젝트", the docs hub "신규 문서", whichever template is
+// a database made from the task tracker calls them "새 작업", the
+// projects "새 프로젝트", the docs hub "새 문서", whichever template is
 // its default. It
 // is written once, in the language the database was made in, as the
 // template's database is made; a database made otherwise has none and names

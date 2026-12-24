@@ -12,14 +12,15 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A notice's devices, as Slack's 환경설정 › 알림 has them: a person's
-// computers (browsers and Leafen's desktop app) hear of it at once, their
-// phones as the person says — at once even while they use the messenger, as
-// soon as they are no longer active on a screen (the default), or after
-// some minutes of not being so — each kind only while it is turned on
-// (데스크톱 알림, 모바일 알림), and a phone by its own level where the person
-// set one (모바일 재정의). A notice for phones is an item of its own ("m:"),
-// due when its wait is over; one sent anyway goes to every device at once.
+// A notice's devices, by 환경설정 › 알림: a person's computers (browsers and
+// Leafen's desktop app) hear of it at once, their phones as the person says —
+// at once even while they use the messenger, as soon as they are no longer
+// active on a screen (the default), or after some minutes of not being so —
+// each kind only while it is turned on (데스크톱 알림, 모바일 알림), and a
+// phone by its own level where the person set one (모바일 재정의) —, and what
+// they set for one conversation goes before what they set for all. A notice for
+// phones is an item of its own ("m:"), due when its wait is over; one sent
+// anyway goes to every device at once.
 
 // phoneNotice names a notice's item for the person's phones.
 const phoneNotice = "m"
@@ -47,23 +48,27 @@ func (service *Service) onDevices(ctx context.Context, data *store.Store, user i
 // quiet says the person hears of nothing of this notice on the kind of
 // device it is for: where they hear of nothing, or, of a post that called on
 // no one, where they hear of mentions alone — by their phones' own level when
-// they set one.
+// they set one, for that conversation or for all left at their default.
 func quiet(state store.NoticeState, prefs map[string]string, phone, post bool) bool {
 	level := state.Notify
 	if level == "default" || level == "" {
 		level = state.Default
-		if phone && prefs["mobile_override"] == "true" && prefs["notify_mobile_level"] != "" {
+		if phone && state.MobileLevel == "" && prefs["mobile_override"] == "true" && prefs["notify_mobile_level"] != "" {
 			level = prefs["notify_mobile_level"]
 		}
 		if level == "" {
 			level = "all"
 		}
 	}
+	if phone && (state.MobileLevel == "all" || state.MobileLevel == "mentions") {
+		level = state.MobileLevel
+	}
 	return level == "nothing" || post && level != "all"
 }
 
 // heard says a notice is one the person hears of at all: a reply in a
-// thread only while they hear of thread replies — or where it names them —,
+// thread (0 for none, or one of a conversation whose every thread they
+// follow) only while they hear of thread replies — or where it names them —,
 // and a huddle begun only while they hear of new huddles.
 func heard(prefs map[string]string, message store.Stored, thread int64, person string) bool {
 	if message.Subtype == huddleSubtype {
@@ -101,6 +106,12 @@ func (service *Service) devicePush(ctx context.Context, item delivery.Queued, no
 	prefs := notice.prefs
 	push := delivery.Push{Title: notice.title, Body: notice.line, URL: notice.link, Tag: fmt.Sprintf("messenger-%d", conversation)}
 	computers, phones, wait := prefs["notify_desktop"] != "false", prefs["notify_mobile"] != "false", prefs["mobile_push_after"]
+	if notice.apart.DesktopPush.Valid {
+		computers = notice.apart.DesktopPush.Bool
+	}
+	if notice.apart.MobilePush.Valid {
+		phones = notice.apart.MobilePush.Bool
+	}
 	switch {
 	case strings.HasPrefix(item.ID, phoneNotice+":"):
 		if !phones || wait == "now" || anyway || service.onScreen(item.UserID, wait, now) {

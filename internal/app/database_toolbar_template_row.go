@@ -129,6 +129,12 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 		return response, err
 	}
 	rowID := databaseToolbarTemplateRowID(principalID, pageID, dataSourceID, input.RequestID)
+	if err := awaitPageCopied(ctx, p.app, pageID); err != nil {
+		return response, err
+	}
+	if err := awaitPagesText(ctx, p.app, input.TemplateID); err != nil {
+		return response, err
+	}
 	var admittedTemplate storedDatabaseToolbarTemplate
 	// One use of the template gives its values and its body their value.
 	var use databaseTemplateUse
@@ -142,11 +148,14 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 				current, authorizeErr := authorizeDatabaseToolbarConfig(
 					txApp, principalID, pageID, dataSourceID, permissionWorkspaceRead,
 				)
+				if pageAccessHeld(authorizeErr) != "" {
+					return pageAuthorization{}, authorizeErr
+				}
 				if authorizeErr != nil || current != authority {
 					return pageAuthorization{}, refusedUnlessStorage(errDatabaseToolbarConfigNotFound, authorizeErr)
 				}
 				authorization, authorizeErr := authorizePageBody(txApp, principalID, pageID, permissionWorkspaceWrite)
-				if isPermissionDenied(authorizeErr) {
+				if isPermissionDenied(authorizeErr) && pageAccessHeld(authorizeErr) == "" {
 					return pageAuthorization{}, errDatabaseToolbarConfigNotFound
 				}
 				return authorization, authorizeErr

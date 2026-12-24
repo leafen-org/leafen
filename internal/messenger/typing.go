@@ -13,9 +13,9 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Typing, as Slack's: a person's client says on the live line that they are
-// typing in a conversation (or a thread of it), and its other people hear
-// user_typing — at most once every few seconds for one person there.
+// Typing: a person's client says on the live line that they are typing in a
+// conversation (or a thread of it), and its other people hear user_typing — at
+// most once every few seconds for one person there.
 
 const (
 	// typingEvery is how often one person's typing in one place is told.

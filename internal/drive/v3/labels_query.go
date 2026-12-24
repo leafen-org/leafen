@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-// What a query asks of the labels on files, as Google's search has it:
-// 'labels/ID' in labels, and labels/ID.FIELD with the operators its kind
-// takes; a list's, 'VALUE' in labels/ID.FIELD.
+// What a query asks of the labels on files, in the Drive API's terms:
+// 'labels/ID' in labels, and labels/ID.FIELD with the operators its kind takes;
+// a list's, 'VALUE' in labels/ID.FIELD.
 
 // labelSeen is the condition that a file carries a label the person may
 // see: a label they can't see finds nothing, rather than telling it is there.

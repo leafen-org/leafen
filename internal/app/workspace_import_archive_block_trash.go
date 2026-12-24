@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -35,12 +34,12 @@ func decodeWorkspaceImportArchiveBlockTrash(
 	value := archiveBlockTrashValue{}
 	if json.Unmarshal(encoded, &value) != nil ||
 		strings.TrimSpace(value.RootBlockID) != value.RootBlockID || value.RootBlockID == "" ||
-		len(value.RootBlockID) > maxGraphIdentifierLength ||
+		len(value.RootBlockID) > maxGraphBlockIdentifierLength ||
 		strings.TrimSpace(value.PageID) != value.PageID || value.PageID == "" ||
-		len(value.PageID) > maxGraphIdentifierLength ||
-		strings.TrimSpace(value.ParentID) != value.ParentID || len(value.ParentID) > maxGraphIdentifierLength ||
-		strings.TrimSpace(value.PredecessorID) != value.PredecessorID || len(value.PredecessorID) > maxGraphIdentifierLength ||
-		strings.TrimSpace(value.SuccessorID) != value.SuccessorID || len(value.SuccessorID) > maxGraphIdentifierLength ||
+		len(value.PageID) > maxGraphBlockIdentifierLength ||
+		strings.TrimSpace(value.ParentID) != value.ParentID || len(value.ParentID) > maxGraphBlockIdentifierLength ||
+		strings.TrimSpace(value.PredecessorID) != value.PredecessorID || len(value.PredecessorID) > maxGraphBlockIdentifierLength ||
+		strings.TrimSpace(value.SuccessorID) != value.SuccessorID || len(value.SuccessorID) > maxGraphBlockIdentifierLength ||
 		value.DeletedAt < 0 || value.ExpiresAt <= value.DeletedAt ||
 		value.BlockCount < 1 ||
 		value.Snapshot.Format != 1 || value.Snapshot.RootID != value.RootBlockID ||
@@ -61,9 +60,9 @@ func decodeWorkspaceImportArchiveBlockTrash(
 		return archiveBlockTrashValue{}, nil, workspaceImportInputError()
 	}
 	for _, block := range value.Snapshot.Blocks {
-		if strings.TrimSpace(block.ID) != block.ID || len(block.ID) > maxGraphIdentifierLength ||
-			strings.TrimSpace(block.ParentID) != block.ParentID || len(block.ParentID) > maxGraphIdentifierLength ||
-			strings.TrimSpace(block.AfterID) != block.AfterID || len(block.AfterID) > maxGraphIdentifierLength {
+		if strings.TrimSpace(block.ID) != block.ID || len(block.ID) > maxGraphBlockIdentifierLength ||
+			strings.TrimSpace(block.ParentID) != block.ParentID || len(block.ParentID) > maxGraphBlockIdentifierLength ||
+			strings.TrimSpace(block.AfterID) != block.AfterID || len(block.AfterID) > maxGraphBlockIdentifierLength {
 			return archiveBlockTrashValue{}, nil, workspaceImportInputError()
 		}
 	}
@@ -357,38 +356,17 @@ func (r *durableJobRunner) applyWorkspaceArchiveBlockTrash(
 	chunk workspaceImportStagedChunk,
 	nextOffset int64,
 ) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, err := loadStoredJob(txApp, job.ID, job.Owner)
-		if err != nil || current.Status != durableJobStatusQueued || current.Cursor != job.Cursor {
-			return err
-		}
-		currentPayload, err := decodeWorkspaceImportPayload(current)
-		if err != nil || currentPayload.ChunkIndex != payload.ChunkIndex || currentPayload.ItemOffset != 0 {
-			if err != nil {
-				return err
-			}
-			return workspaceImportStateError()
-		}
-		authorization, err := authorizeWorkspace(txApp, current.Owner, current.WorkspaceID, permissionWorkspaceWrite)
-		if err != nil {
-			return err
-		}
-		for _, item := range chunk.Items {
+	return r.applyWorkspaceArchiveItems(job, payload, chunk, nextOffset, func(
+		txApp core.App, current storedJob, authorization workspaceAuthorization, items []workspaceImportStagedItem,
+	) error {
+		for _, item := range items {
 			if err := storeWorkspaceImportArchiveBlockTrash(
 				txApp, current, authorization, item, r.clock.now().UnixMilli(),
 			); err != nil {
 				return err
 			}
 		}
-		currentPayload.SourceVerified = true
-		currentPayload.ItemOffset = 0
-		currentPayload.ChunkIndex++
-		currentPayload.ReadyToPublish = chunk.Last
-		currentPayload.Phase = workspaceImportPhaseApply
-		return r.updateWorkspaceImportPayload(
-			txApp, current, currentPayload, strconv.FormatInt(nextOffset, 10),
-			current.Processed+len(chunk.Items), true,
-		)
+		return nil
 	})
 }
 

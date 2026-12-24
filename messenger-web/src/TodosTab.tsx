@@ -1,18 +1,23 @@
-// The to-dos tab as a whole, as Slack's: whether it is on, its list in the
-// sidebar's place (at a width kept in this browser), which to-do is picked
-// and what the right side shows for it — a message's conversation at the
-// message, a to-do of one's own words, the box a new one is added in, or
-// what to do with nothing picked — and what its tools and clean-up do.
-import { useState } from "react";
+// The to-dos tab as a whole: whether it is on, its list in the sidebar's place
+// (at a width kept in this browser), which to-do is picked and what the right
+// side shows for it — a message's conversation at the message, a canvas or a
+// list itself (at the day or the item it is of), a to-do of one's own words, the box a new one is added in, or what to do with nothing picked —
+// and what its tools and clean-up do.
+import { Fragment, useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 import { broadcast } from "./liveBus";
 import type { Person } from "./Frame";
 import { TodoDetail, type TodoPick } from "./TodoDetail";
 import { TodoList, type Tidy } from "./Todos";
+import type { GivenView } from "./useGivenFiles";
 import type { Todo, useTodos } from "./useTodos";
+import type { Say } from "./useRail";
 import type { Words } from "./words";
 import { keep, useKept } from "./kept";
+
+// What draws a canvas or a list open where it is asked for (useGivenFiles.tsx).
+type GivenPane = (view: GivenView, onGone: () => void, part?: string, alone?: boolean, onClose?: () => void) => ReactNode;
 
 const WIDTH = "todos-width";
 const DAY = 86400;
@@ -29,7 +34,7 @@ export function useTodosTab(o: {
   goTo: (channel: string, ts: string) => void;
   goHome: (channel: string, ts: string) => void;
   loadSaved: () => Promise<void>;
-  toast: (text: string) => void;
+  toast: Say;
 }) {
   const { t, todos } = o;
   const [on, setOn] = useState(false);
@@ -42,7 +47,8 @@ export function useTodosTab(o: {
   };
   const remove = (todo: Todo) => {
     if (pick?.kind === "todo" && pick.id === todo.id) setPick(null);
-    void todos.remove(todo.id);
+    // Said once it went, "해야 할 일 지워짐".
+    void todos.remove(todo.id).then((went) => went && o.toast(t("todoCleared"), false, false, { erased: true }));
   };
   // The message saved first, the to-do let go only once it is: whether it
   // moved.
@@ -102,7 +108,14 @@ export function useTodosTab(o: {
       onTidy={(way) => void tidy(way)}
     />
   ) : undefined;
-  // The right side, unless it is a message's conversation.
+  const close = () => setPick(null);
+  // The right side, unless it is a message's conversation: a canvas or a list
+  // it is of stands there itself, to be worked in.
+  const page = (pane: GivenPane) => {
+    const of = picked?.file;
+    if (!of || of.kind === "file") return detail;
+    return <Fragment key={picked.id}>{pane(`${of.kind}:${of.id}`, close, picked.record, false, close)}</Fragment>;
+  };
   const detail =
     on && !(picked?.channel && picked.ts) ? (
       <TodoDetail
@@ -113,7 +126,7 @@ export function useTodosTab(o: {
         me={o.me}
         names={o.names}
         people={o.people}
-        onClose={() => setPick(null)}
+        onClose={close}
         onAdd={async (title, due) => {
           const made = await todos.add({ title }, due);
           if (made.ok) o.toast(t("todoAdded"));
@@ -125,12 +138,12 @@ export function useTodosTab(o: {
   return {
     on,
     list,
-    detail,
+    page,
     width,
     setWidth: (next: number) => keep(WIDTH, String(next)),
     show: () => setOn(true),
     hide: () => setOn(false),
-    close: () => setPick(null),
+    close,
     pickOne,
   };
 }

@@ -28,16 +28,17 @@ const RelevantWindow = searchengine.RelevantWindow
 // Query is a message search, its words and filters already read from what
 // the person typed.
 type Query struct {
-	// Words must all be in a message, each as the shared search engine finds
-	// a word (searchengine.Term): the start of a word, an English word's stem,
-	// a word of Hangul by its pairs, a Korean word by its morphemes too.
+	// Words must all be in a message, each as a message search finds a word
+	// (matchOf): a word of letters whole or by its English stem, one typed with
+	// a "*" by its start, a word of Hangul by its pairs, a Korean word by its
+	// morphemes too.
 	Words []string
 	// Phrases must each stand in a message as written, their words in that
-	// order, as Slack finds one (slackPhrases); Without, none of these words
-	// and phrases.
+	// order, as a message search finds one (slackPhrases); Without, none of
+	// these words and phrases.
 	Phrases, Without []string
 	// In keeps to these conversations, From to these senders; Out leaves
-	// these conversations out (the searcher's own choice, as Slack's).
+	// these conversations out (the searcher's own choice).
 	In, From, Out []int64
 	// To keeps to what was said to all these people in a direct message,
 	// theirs or a group's, by someone else.
@@ -54,7 +55,8 @@ type Query struct {
 	WithID string
 	// After and Before keep to message times between them, 0 for no bound.
 	After, Before int64
-	// Has keeps to messages with all these marks; Threads to replies.
+	// Has keeps to messages with all these marks; Threads to threads: their
+	// replies and the messages they answer.
 	Has     int
 	Threads bool
 	// Kept is what else it keeps to (search_kept.go).
@@ -79,6 +81,19 @@ func folded(given []string) []string {
 	return words
 }
 
+// wholeWords is which folded words a message search asks whole: all but those
+// typed with a "*" after them ("rep*"), found by their start as a wildcard
+// finds them — the last word each folds to.
+func wholeWords(given []string) map[string]bool {
+	whole := map[string]bool{}
+	for _, word := range given {
+		if parts := folded([]string{word}); strings.HasSuffix(word, "*") && len(parts) > 0 {
+			whole[parts[len(parts)-1]] = false
+		}
+	}
+	return whole
+}
+
 // clauses are a query's clauses as its match asks them, those of no word
 // left out.
 func (query Query) clauses() [][]string {
@@ -92,14 +107,23 @@ func (query Query) clauses() [][]string {
 }
 
 // matchOf is the full-text match of words and phrases: every word, in the
-// written columns or the search terms, its start asked as the words the
-// index holds of it (searchengine.Held); one word of every clause; every
-// phrase in the written columns, its words in that order; and none of those
-// it is without. It is "" when it asks for no word and no phrase.
-func matchOf(held searchengine.Held, written string, words []string, clauses [][]string, phrases, without []string) string {
+// written columns or the search terms, by its start, asked as the words the
+// index holds of it (searchengine.Held) — or, where whole (nil for none) is
+// given, as a message search finds one: a word of letters whole, or by its
+// English stem ("checks" finds "check", "arch" no "archived"), a word typed
+// with a "*" (in whole as false) and one of a paired script by its start —; one
+// word of every clause; every phrase in the written columns, its words in that
+// order; and none of those it is without. It is "" when it asks for no word and
+// no phrase.
+func matchOf(held searchengine.Held, whole map[string]bool, written string, words []string, clauses [][]string, phrases, without []string) string {
 	terms := []string{}
 	term := func(folded string) string {
-		return "{" + written + " search_terms} : " + held.Term(strings.ReplaceAll(folded, `"`, `""`))
+		word := strings.ReplaceAll(folded, `"`, `""`)
+		asked := held.Term(word)
+		if keep, said := whole[folded]; whole != nil && (keep || !said) && !searchengine.PairedWord(word) {
+			asked = searchengine.WholeTerm(word)
+		}
+		return "{" + written + " search_terms} : " + asked
 	}
 	for _, folded := range words {
 		terms = append(terms, term(folded))
@@ -142,9 +166,10 @@ func withoutMatch(written string, without []string) string {
 	return strings.Join(terms, " OR ")
 }
 
-// slackPhrases is how Slack finds a phrase in quotes: its words whole, in
-// that order, and a phrase of one word of Korean, Chinese or Japanese as the
-// word is found ("나무" finds "사과나무를", "주간 보고" not "주간 보고를").
+// slackPhrases is how a message search finds a phrase in quotes: its words
+// whole, in that order, and a phrase of one word of Korean, Chinese or Japanese
+// as the word is found ("나무" finds "사과나무를", "주간 보고" not "주간
+// 보고를").
 const slackPhrases = searchengine.PhraseOneWord
 
 // phrased is whether a phrase asks for any word.
@@ -220,7 +245,7 @@ func (store *Store) SearchPage(ctx context.Context, viewer int64, query Query) (
 			return SearchPage{}, err
 		}
 	}
-	match := matchOf(held, "text", query.words(), clauses, query.Phrases, query.Without)
+	match := matchOf(held, wholeWords(slices.Concat(append([][]string{query.Words}, query.Clauses...)...)), "text", query.words(), clauses, query.Phrases, query.Without)
 	filters := query.filters()
 	filters.add(`m.conversation IN (SELECT value FROM json_each(?))`, numberList(conversations))
 	from := ` FROM messages_fts JOIN messages AS m ON m.id = messages_fts.rowid WHERE messages_fts MATCH ? AND ` + filters.all()
@@ -348,8 +373,9 @@ func (query Query) filters() *clauses {
 			OR (m.thread_ts IS NOT NULL AND EXISTS (SELECT 1 FROM messages AS r
 				WHERE r.conversation = m.conversation AND r.thread_ts = m.thread_ts AND r.user = ?)))`, "<@"+query.WithID+">", query.With, query.With)
 	}
+	// A thread is its replies and the message they answer.
 	if query.Threads {
-		where.add(`m.thread_ts IS NOT NULL AND m.thread_ts != m.ts`)
+		where.add(`m.thread_ts IS NOT NULL AND (m.thread_ts != m.ts OR m.reply_count > 0)`)
 	}
 	query.Kept.filter(where)
 	return where

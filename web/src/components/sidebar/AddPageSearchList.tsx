@@ -69,7 +69,7 @@ export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
     rows: sources.map((source) => {
       const place = addWindowSourcePlace(source, pagesById, "row");
       return { key: "source:" + source.id + ":" + source.dataSourceId, act: () => onSource(source),
-        icon: <DataSourceMark source={source} size="page" />, name: dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1),
+        icon: <DataSourceMark source={source} size="page" />, name: dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1),
         line: place.length ? <PlaceLine place={place} /> : undefined, data: { "data-starter-source": source.dataSourceId } };
     }) });
   if (templates.length) groups.push({ key: "templates", head: <><TemplatesIcon size="small" aria-hidden="true" />{t("addWindow.templates")}</>,

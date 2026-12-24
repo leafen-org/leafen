@@ -60,7 +60,7 @@ func loadNotionDatabaseRowPageProperties(
 	if err != nil {
 		return nil, err
 	}
-	computed, computedUnsupported, err := loadNotionDatabaseRowPageComputedValues(
+	computed, err := loadNotionDatabaseRowPageComputedValues(
 		app, authorization.Identity, authorization.Authority, rows,
 	)
 	if err != nil {
@@ -85,7 +85,7 @@ func loadNotionDatabaseRowPageProperties(
 		}
 		names[row.Name] = struct{}{}
 		property, err := projectNotionRowProperty(
-			app, authorization, row, computed, computedUnsupported, fileIssuer, empty[row.ID],
+			app, authorization, row, computed, fileIssuer, empty[row.ID],
 		)
 		if err != nil {
 			return nil, err

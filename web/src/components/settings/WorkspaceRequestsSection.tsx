@@ -26,6 +26,7 @@ import type { PublicMutationRole } from "@/publicMutationWire.generated";
 import { useApprovedRequestToast } from "./useInvitationToast";
 import { useProductToast } from "@/lib/productToast";
 import { WorkspaceRequestReviewDialog } from "./WorkspaceRequestReviewDialog";
+import { ownWords } from "@/lib/textDirection";
 
 type RequestsTab = "all" | "controls";
 
@@ -67,7 +68,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
   /** Opens the security settings, from the touch tab's note. */
   onOpenSecurity?: () => void;
   /** Who may invite whom, for those who may see the security settings. */
-  controls?: ReactNode;
+  controls?: (openRequests: () => void) => ReactNode;
 }) {
   const pageNames = usePageNames();
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -184,7 +185,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
   function rowSentence(request: AccessRequest) {
     const [before, ...after] = describe(request, ASKER_MARK).split(ASKER_MARK);
     return <span className={requestStyles.sentence}>
-      {before}{after.length ? <span className={requestStyles.requester}>{request.requesterName}</span> : null}{after.join(request.requesterName)}
+      {before}{after.length ? <span className={requestStyles.requester} {...ownWords()}>{request.requesterName}</span> : null}{after.join(request.requesterName)}
     </span>;
   }
 
@@ -255,7 +256,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
       {tab === "controls" && controls ? (
         <div role="tabpanel" className={requestStyles.panel} data-requests-controls>
           <div className={requestStyles.heading}>{t("requestsControlsTitle")}</div>
-          {controls}
+          {controls(() => setTab("all"))}
         </div>
       ) : (
         <div role="tabpanel" className={requestStyles.panel} {...listHold}>

@@ -20,7 +20,7 @@ func (api *API) copyFile(response http.ResponseWriter, request *http.Request, pe
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -44,7 +44,7 @@ func (api *API) copyFile(response http.ResponseWriter, request *http.Request, pe
 		wanted.Description, wanted.LeafenDescription = source.describes()
 	}
 	if len(wanted.Parents) == 0 && source.Parent.Valid {
-		// The copy goes beside the original when the person may add there.
+		// The copy goes beside the item copied when the person may add there.
 		if parent, _, err := api.find(ctx, tx, person, source.Parent.String, "writer"); err == nil && parent.isFolder() {
 			wanted.Parents = []string{parent.ID}
 		}
@@ -66,7 +66,7 @@ func (api *API) copyFile(response http.ResponseWriter, request *http.Request, pe
 			return
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		mimeType := source.MimeType
@@ -81,7 +81,10 @@ func (api *API) copyFile(response http.ResponseWriter, request *http.Request, pe
 	if wanted.MimeType == nil {
 		wanted.MimeType = &source.MimeType
 	}
-	wanted.copyOf = source
+	if wanted.copyOf, err = api.copiedAs(ctx, tx, person, source); err != nil {
+		writeBackendError(response, err)
+		return
+	}
 	newID, err := api.insertFile(ctx, tx, person, wanted, body)
 	if err == nil && body != nil {
 		err = api.roomFor(ctx, tx, newID, body.size)
@@ -94,24 +97,24 @@ func (api *API) copyFile(response http.ResponseWriter, request *http.Request, pe
 		return
 	}
 	if err := copyThumbnail(ctx, tx, source.ID, newID); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if request.URL.Query().Get("copyComments") == "true" {
 		if err := copyComments(ctx, tx, source.ID, newID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
 	if body == nil {
 		// An empty file stays empty.
 		if _, err := tx.ExecContext(ctx, `UPDATE files SET size = 0 WHERE id = ?`, newID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerFile(response, request, person, newID, http.StatusOK)

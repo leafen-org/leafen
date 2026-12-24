@@ -47,15 +47,15 @@ func mcpFileUploadCurl(uploadURL string) string {
 
 // mcpFileUploadWay is the way, said after what a request did otherwise.
 func mcpFileUploadWay() string {
-	return fmt.Sprintf("Send it by POST as multipart/form-data, one file of at most %d MiB in the field %q: %s.",
-		mcpFileUploadMaximumBytes>>20, mcpFileUploadFormField, mcpFileUploadCurl("<upload_url>"))
+	return fmt.Sprintf("Send it by POST as multipart/form-data, one file of at most %s in the field %q: %s.",
+		requestBodyAmount(fileTransferMaxFileBytes), mcpFileUploadFormField, mcpFileUploadCurl("<upload_url>"))
 }
 
 // registerMCPFileUploadRoutes takes an upload at its address by POST, and
 // answers any other method with the way.
 func registerMCPFileUploadRoutes(event *core.ServeEvent) {
 	event.Router.POST(mcpFileUploadCapabilityPath, uploadMCPFileWithCapability).
-		Bind(requestBodyLimit(mcpFileUploadMaximumBytes + mcpFileUploadMultipartAllowance))
+		Bind(requestBodyLimit(fileTransferMaxFileBytes + mcpFileUploadMultipartAllowance))
 	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodPatch, http.MethodDelete} {
 		event.Router.Route(method, mcpFileUploadCapabilityPath, refuseMCPFileUploadMethod)
 	}
@@ -69,25 +69,21 @@ func refuseMCPFileUploadMethod(event *core.RequestEvent) error {
 
 // mcpFileUploadBodyRefused says what a POST's body held otherwise than one
 // file in the field, and the way.
-func mcpFileUploadBodyRefused(event *core.RequestEvent, files int, empty bool) error {
+func mcpFileUploadBodyRefused(seen mcpFileUploadSeen) error {
 	said := "This upload holds no file in the field \"" + mcpFileUploadFormField + "\""
-	contentType := strings.ToLower(strings.TrimSpace(event.Request.Header.Get("Content-Type")))
 	switch {
-	case !strings.HasPrefix(contentType, "multipart/form-data"):
+	case !seen.multipart:
 		said = "This upload's body isn't multipart/form-data"
-		if contentType != "" {
-			said += " (it was " + strings.SplitN(contentType, ";", 2)[0] + ")"
+		if seen.contentType != "" {
+			said += " (it was " + strings.SplitN(seen.contentType, ";", 2)[0] + ")"
 		}
-	case files > 1:
-		said = fmt.Sprintf("This upload holds %d files in the field \"%s\", where it takes one", files, mcpFileUploadFormField)
-	case empty:
+	case seen.files > 1:
+		said = fmt.Sprintf("This upload holds %d files in the field \"%s\", where it takes one", seen.files, mcpFileUploadFormField)
+	case seen.empty:
 		said = "The file this upload holds is empty"
-	case event.Request.MultipartForm != nil && len(event.Request.MultipartForm.File) > 0:
+	case len(seen.others) > 0:
 		names := []string{}
-		for name := range event.Request.MultipartForm.File {
-			if len(name) > 40 {
-				name = name[:40] + "…"
-			}
+		for name := range seen.others {
 			names = append(names, fmt.Sprintf("%q", name))
 		}
 		slices.Sort(names)

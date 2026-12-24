@@ -3,7 +3,7 @@
   "steps": [
     {
       "title": "Copia el texto",
-      "caption": "«Copia el texto» copia lo que debes decirle a tu agente. No hace falta que lo leas."
+      "caption": "“Copia el texto” copia lo que debes decirle a tu agente. No hace falta que lo leas."
     },
     {
       "title": "Pégalo en el chat",
@@ -11,11 +11,11 @@
     },
     {
       "title": "Permítelo",
-      "caption": "Cuando el agente pregunta si puede, se lo permites. Algunas apps dicen «Sí» en ese paso."
+      "caption": "Cuando el agente pregunta si puede, se lo permites. Algunas apps dicen “Sí” en ese paso."
     },
     {
       "title": "Conectado",
-      "caption": "Cuando Leafen dice «Conectado» con el nombre de tu agente, ya está."
+      "caption": "Cuando Leafen dice “Conectado” con el nombre de tu agente, ya está."
     }
   ],
   "mock": {
@@ -34,7 +34,7 @@
   "shows": "Al pegar el texto en un agente, se conecta así",
   "tried": "Se probó con la app de Claude (su pestaña Code), Claude Code y Codex.",
   "chatOnly": {
-    "otherWays": "Una app que solo chatea no puede conectarse por su cuenta: conéctala en <way>«{{ways}}»</way>.",
+    "otherWays": "Una app que solo chatea no puede conectarse por su cuenta: conéctala en <way>“{{ways}}”</way>.",
     "publicAddress": "Una app que solo chatea no puede conectarse por su cuenta: primero necesita una <way>dirección pública</way>."
   }
 }

@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Metin",
-      "description": "Düz metinle yazmaya hemen başlayın",
+      "description": "Normal bir metin paragrafı yazın",
       "placeholder": "Blok eklemek için / tuşuna basın"
     },
     "child_page": {
       "label": "Sayfa",
-      "description": "Bu sayfanın içine bir alt sayfa yerleştirin"
+      "description": "Bu sayfanın içinde yeni bir sayfa oluşturun"
     },
     "link_to_page": {
       "label": "Sayfaya bağlantı",
-      "description": "Mevcut bir sayfaya bağlantı verin"
+      "description": "Zaten var olan bir sayfaya bağlantı verin"
     },
     "heading_1": {
       "label": "Başlık 1",
-      "description": "Büyük bölüm başlığı",
+      "description": "Sayfanın ana kısımları için",
       "placeholder": "Başlık 1"
     },
     "toggle_heading_1": {
-      "label": "Açılır başlık 1",
-      "description": "İçeriği büyük bir başlık içinde gizleyin",
+      "label": "Katlanır başlık 1",
+      "description": "Altındaki içeriği katlayan 1. düzey başlık",
       "placeholder": "Başlık 1"
     },
     "heading_2": {
       "label": "Başlık 2",
-      "description": "Orta bölüm başlığı",
+      "description": "Bir kısmın içindeki bölümler için",
       "placeholder": "Başlık 2"
     },
     "toggle_heading_2": {
-      "label": "Açılır başlık 2",
-      "description": "İçeriği orta boy bir başlık içinde gizleyin",
+      "label": "Katlanır başlık 2",
+      "description": "Altındaki içeriği katlayan 2. düzey başlık",
       "placeholder": "Başlık 2"
     },
     "heading_3": {
       "label": "Başlık 3",
-      "description": "Küçük bölüm başlığı",
+      "description": "Bir bölümün içindeki konular için",
       "placeholder": "Başlık 3"
     },
     "toggle_heading_3": {
-      "label": "Açılır başlık 3",
-      "description": "İçeriği küçük bir başlık içinde gizleyin",
+      "label": "Katlanır başlık 3",
+      "description": "Altındaki içeriği katlayan 3. düzey başlık",
       "placeholder": "Başlık 3"
     },
     "heading_4": {
       "label": "Başlık 4",
-      "description": "Daha küçük bölüm başlığı",
+      "description": "Bir konunun içindeki noktalar için",
       "placeholder": "Başlık 4"
     },
     "toggle_heading_4": {
-      "label": "Açılır başlık 4",
-      "description": "Daha küçük bir başlığın içindeki içeriği gizle",
+      "label": "Katlanır başlık 4",
+      "description": "Altındaki içeriği katlayan 4. düzey başlık",
       "placeholder": "Başlık 4"
     },
     "to_do": {
       "label": "Yapılacaklar listesi",
-      "description": "Yapılacaklar listesiyle görevleri takip et",
+      "description": "İşaretleyebileceğiniz öğeler",
       "placeholder": "Yapılacak"
     },
     "bulleted_list_item": {
       "label": "Madde işaretli liste",
-      "description": "Basit bir madde işaretli liste oluştur",
+      "description": "Belirli bir sıralaması olmayan liste öğeleri",
       "placeholder": "Liste"
     },
     "numbered_list_item": {
       "label": "Numaralı liste",
-      "description": "Numaralandırılmış liste oluştur",
+      "description": "Kendini numaralandıran bir liste",
       "placeholder": "Liste"
     },
     "toggle": {
-      "label": "Açılır liste",
-      "description": "Açılır listeler içindeki içeriği gizleyip gösterebilir",
-      "placeholder": "Açılır liste"
+      "label": "Katlanır liste",
+      "description": "Ayrıntıları ihtiyaç duyulana kadar gizleyin",
+      "placeholder": "Katlanır liste"
     },
     "quote": {
       "label": "Alıntı",
-      "description": "Alıntı ekle",
+      "description": "Birinin sözlerini alıntı olarak ayırın",
       "placeholder": "Boş alıntı"
     },
     "callout": {
-      "label": "Vurgu",
-      "description": "Metni öne çıkar",
-      "placeholder": "Bir şey yaz…"
+      "label": "Bilgi kutusu",
+      "description": "Bir notu renkli bir kutuya koyun",
+      "placeholder": "Bir şeyler yazın…"
     },
     "divider": {
       "label": "Ayırıcı",
-      "description": "Blokları görsel olarak ayır"
+      "description": "Bloklar arasına çizgi çizin"
     },
     "code": {
       "label": "Kod",
-      "description": "Kod parçacığı ekle"
+      "description": "Kodu söz dizimi vurgulamayla gösterin"
     },
     "equation": {
-      "label": "Blok denklemi",
-      "description": "Bağımsız bir matematik denklemi görüntüle"
+      "label": "Blok denklem",
+      "description": "Matematik denklemini kendi satırına yazın"
     },
     "table_of_contents": {
       "label": "İçindekiler",
-      "description": "Sayfanızın ana hatlarını göster"
+      "description": "Bu sayfanın başlıklarını bağlantı olarak listeleyin"
     },
     "synced_block": {
       "label": "Senkronize blok",
-      "description": "İçeriği sayfalar arasında eşitle"
+      "description": "Aynı içeriği birden fazla yerde gösterin"
     },
     "button": {
       "label": "Düğme",
-      "description": "Tek tıkla özel otomasyonları çalıştır"
+      "description": "Tek tıklamayla birkaç adımı çalıştırın"
     },
     "tab": {
       "label": "Sekmeler",
-      "description": "İçeriği sekmelerde düzenle",
+      "description": "İçeriği sekmelere bölün",
       "placeholder": "Sekmeler"
     },
     "breadcrumb": {
       "label": "Gezinti yolu",
-      "description": "Geçerli sayfa konumunu göster"
+      "description": "Bu sayfanın hangi sayfaların altında yer aldığını gösterin"
     },
     "action_copy_link": {
       "label": "Bloğun bağlantısını kopyala",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tablo",
-      "description": "Sayfanıza basit tablo içeriği ekle"
+      "description": "Veritabanı olmadan metin satırları ve sütunları"
     },
     "column_list_2": {
       "label": "2 sütun",
-      "description": "2 sütunlu blok oluştur"
+      "description": "Blokları 2 sütun halinde düzenleyin"
     },
     "column_list_3": {
       "label": "3 sütun",
-      "description": "3 sütunlu blok oluştur"
+      "description": "Blokları 3 sütun halinde düzenleyin"
     },
     "column_list_4": {
       "label": "4 sütun",
-      "description": "4 sütunlu blok oluştur"
+      "description": "Blokları 4 sütun halinde düzenleyin"
     },
     "column_list_5": {
       "label": "5 sütun",
-      "description": "5 sütunlu blok oluştur"
+      "description": "Blokları 5 sütun halinde düzenleyin"
     },
     "code_mermaid": {
       "label": "Kod - Mermaid",
-      "description": "Kod yazarak diyagram oluştur"
+      "description": "Mermaid kodundan bir diyagram çizin"
     },
     "image": {
       "label": "Görsel",
-      "description": "Yükle veya bağlantıyla göm"
+      "description": "Cihazınızdan veya bir bağlantıdan resim ekleyin"
     },
     "video": {
       "label": "Video",
-      "description": "YouTube, Vimeo gibi kaynaklardan göm"
+      "description": "Yüklenen bir videoyu veya YouTube bağlantısını oynatın"
     },
     "audio": {
       "label": "Ses",
-      "description": "SoundCloud, Spotify gibi kaynaklardan göm"
+      "description": "Yüklenen bir ses dosyasını veya Spotify bağlantısını oynatın"
     },
     "bookmark": {
       "label": "Web yer imi",
-      "description": "Bağlantıyı görsel yer imi olarak kaydet"
+      "description": "Bir bağlantıyı önizlemeli bir kart olarak gösterin"
     },
     "embed": {
-      "label": "Gömme",
-      "description": "PDF'ler, Google Maps ve daha fazlası için"
+      "label": "Gömülü içerik",
+      "description": "Başka bir sitenin içeriğini sayfada gösterin"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML dosyası yükle veya bağlantı ekle"
+      "description": "Yüklediğiniz veya bağlantı verdiğiniz bir HTML dosyasını gösterin"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Dokümanı, Google E-Tablosu gibi dosyaları göm"
+      "description": "Google Drive'dan bir dosya gösterin"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google Haritası'nı göm"
+      "description": "Google Maps'te bir yer gösterin"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma dosyasını göm"
+      "description": "Bir Figma tasarımı gösterin"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro panosunu göm"
+      "description": "Sayfada bir Miro panosu gösterin"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw beyaz tahtasını göm"
+      "description": "Bir Excalidraw çizimi gösterin"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom kaydını göm"
+      "description": "Bir Loom videosu oynatın"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform'u göm"
+      "description": "Kişilerin burada bir Typeform doldurmasına izin verin"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen'i göm"
+      "description": "Sayfada bir CodePen çalıştırın"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl'i yerleştir"
+      "description": "Bir Replit projesi gösterin"
     },
     "file": {
       "label": "Dosya",
       "insertLabel": "Dosya",
-      "description": "Yükle veya bağlantıyla yerleştir"
+      "description": "Cihazınızdan veya bir bağlantıdan dosya ekleyin"
     },
     "child_database": {
-      "label": "Veritabanı - Tam sayfa",
-      "description": "Alt sayfa olarak yeni bir veritabanı ekle"
+      "label": "Tam sayfa veritabanı",
+      "description": "Kendi sayfasında bir veritabanı oluşturun"
     },
     "inline_database": {
-      "label": "Veritabanı - Satır içi",
+      "label": "Satır içi veritabanı",
       "description": "Doğrudan bu sayfanın içine yeni bir veritabanı ekleyin"
     },
     "inline_database_table": {
@@ -238,59 +238,59 @@
     },
     "inline_database_board": {
       "label": "Pano görünümü",
-      "description": "Veritabanı için Kanban panosu görünümü oluştur"
+      "description": "Sayfaları sütunlar arasında taşıdığınız kartlar olarak görüntüleyin"
     },
     "inline_database_list": {
       "label": "Liste görünümü",
-      "description": "Veritabanı için liste görünümü oluştur"
+      "description": "Sayfaları düz bir liste olarak görüntüleyin"
     },
     "inline_database_timeline": {
       "label": "Zaman çizelgesi görünümü",
-      "description": "Veritabanı için zaman çizelgesi görünümü oluştur"
+      "description": "Sayfaları başlangıçtan bitiş tarihine uzanan çubuklar olarak görüntüleyin"
     },
     "inline_database_calendar": {
       "label": "Takvim görünümü",
-      "description": "Veritabanı için takvim görünümü oluştur"
+      "description": "Sayfaları bir takvimde tarihe göre görüntüleyin"
     },
     "inline_database_gallery": {
       "label": "Galeri görünümü",
-      "description": "Veritabanı için galeri görünümü oluştur"
+      "description": "Sayfalara resimli kartlar olarak göz atın"
     },
     "inline_database_feed": {
       "label": "Akış görünümü",
-      "description": "Veritabanı için akış görünümü oluştur"
+      "description": "Sayfaları art arda okuyun"
     },
     "inline_database_dashboard": {
       "label": "Gösterge paneli görünümü",
-      "description": "Veritabanı için gösterge paneli görünümü oluştur"
+      "description": "Birden çok grafiği ve görünümü tek bir ekranda tutun"
     },
     "inline_database_map": {
       "label": "Harita görünümü",
-      "description": "Veritabanı için harita görünümü oluştur"
+      "description": "Sayfaları bir haritada konuma göre görüntüleyin"
     },
     "chart_bar": {
       "label": "Dikey çubuk grafik",
-      "description": "Veritabanı değerlerini dikey çubuklar olarak göster"
+      "description": "Veritabanı değerlerini dikey çubuklar olarak gösterin"
     },
     "chart_horizontal_bar": {
       "label": "Yatay çubuk grafik",
-      "description": "Veritabanı değerlerini yatay çubuklar olarak göster"
+      "description": "Veritabanı değerlerini yatay çubuklar olarak gösterin"
     },
     "chart_line": {
       "label": "Çizgi grafik",
-      "description": "Veritabanından çizgi grafik oluştur"
+      "description": "Veritabanı değerlerini çizgi olarak gösterin"
     },
     "chart_donut": {
       "label": "Halka grafik",
-      "description": "Veritabanından halka grafik oluştur"
+      "description": "Bir toplamın nasıl bölündüğünü halka olarak gösterin"
     },
     "chart_number": {
       "label": "Sayı grafiği",
-      "description": "Veritabanından sayı grafiği oluştur"
+      "description": "Bir sayım, toplam veya ortalamayı tek bir sayı olarak gösterin"
     },
     "inline_database_form": {
       "label": "Form",
-      "description": "Sıfırdan form oluştur"
+      "description": "Yanıtları bir veritabanında toplayın"
     },
     "inline_database_linked": {
       "label": "Veri kaynağının bağlantılı görünümü",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF yerleştir"
+      "description": "Bir PDF'i doğrudan sayfada okuyun"
     },
     "inline_person": {
       "label": "Kişiden bahset",
-      "description": "Birine bildirim gitmesi için ping at"
+      "description": "Birinden bahsederek ona bildirim gönderin"
     },
     "inline_page": {
       "label": "Sayfadan veya veri kaynağından bahset",
-      "description": "Metne bir sayfa veya veri kaynağı bağlantısı ekle"
+      "description": "Metninize bir sayfa veya veri kaynağı bağlantısı ekleyin"
     },
     "inline_date": {
       "label": "Tarih veya hatırlatıcı",
-      "description": "Metne tarih veya hatırlatıcı ekle"
+      "description": "Tarih ekleyin, isterseniz bir hatırlatıcıyla birlikte"
     },
     "inline_emoji": {
       "label": "Emoji",
-      "description": "Bir emoji bulup metne ekle"
+      "description": "Bir emoji bulup metninize ekleyin"
     },
     "inline_equation": {
       "label": "Satır içi denklem",
-      "description": "Metne matematiksel simgeler ekleyin"
+      "description": "Bir cümlenin içine matematik denklemi yazın"
     },
     "turn_into": {
       "label": "Dönüştür",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "CSV verilerini Leafen'a aktarın"
+      "description": "CSV verilerini Leafen'e aktarın"
     },
     "import_markdown": {
       "label": "Metin ve Markdown",
-      "description": "Metin ve Markdown dosyalarını Leafen sayfalarına dönüştür"
+      "description": "Metin ve Markdown dosyalarını Leafen sayfalarına dönüştürün"
     },
     "import_word": {
       "label": "Word",
-      "description": "Microsoft Word belgelerini Leafen'a aktarın"
+      "description": "Microsoft Word belgelerini Leafen'e aktarın"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Diğer araçlardan Leafen'a veri aktarın"
+      "description": "Diğer araçlardan Leafen'e veri aktarın"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "PDF verilerini Leafen'a aktarın"
+      "description": "PDF verilerini Leafen'e aktarın"
     }
   }
 }

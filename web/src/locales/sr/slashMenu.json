@@ -8,8 +8,8 @@
     "Media": "Медији",
     "Database": "База података",
     "Advanced": "Напредни блокови",
-    "Inline": "Инлајн",
-    "Embed": "Уметања",
+    "Inline": "У тексту",
+    "Embed": "Уграђени садржај",
     "Import": "Увоз",
     "TurnInto": "Претвори у",
     "Actions": "Радње",
@@ -31,8 +31,8 @@
   "appMark": "Апликација · {{app}}",
   "pluginMark": "Додатак за странице · {{app}}",
   "appBlockDescription": "Блок који апликација {{app}} приказује у сопственом оквиру.",
-  "pluginBlockDescription": "Блок који апликација {{app}} приказује у сопственом оквиру.",
+  "pluginBlockDescription": "Блок који додатак {{app}} приказује у сопственом оквиру.",
   "appActionDescription": "Овде покреће радњу апликације {{app}}.",
-  "pluginActionDescription": "Овде покреће радњу апликације {{app}}.",
+  "pluginActionDescription": "Овде покреће радњу додатка {{app}}.",
   "betaMark": "Бета"
 }

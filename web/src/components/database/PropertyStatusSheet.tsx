@@ -37,7 +37,7 @@ export function PropertyStatusSheet({ prop, options, groups, label, sheetRef, on
         {groups.map((group) => {
           const shown = options.filter((option) => group.optionIds.includes(option.id));
           if (!shown.length) return null;
-          const key = statusGroupLabelKey(group.name);
+          const key = statusGroupLabelKey(groups, group);
           return (
             <PhoneSheetGroup key={group.id} label={<span className={own.groupLabel}>{key ? t(`propertyCell:${key}`) : group.name}</span>}>
               {shown.map((option) => (

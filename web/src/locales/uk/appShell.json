@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Не вдалося скопіювати посилання",
   "skipToMain": "Перейти до основного вмісту",
-  "navigationComplete": "Перейдено до {{destination}}",
+  "navigationComplete": "Відкрито: {{destination}}",
   "route": {
     "trash": "Кошик",
     "settings": "Налаштування",

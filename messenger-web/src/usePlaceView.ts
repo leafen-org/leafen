@@ -1,8 +1,7 @@
-// How the reader's workspaces show, as Slack's Grid: the one the sidebar
-// keeps to ("" for every workspace shown), and which of them show and in
-// what order ("Edit and reorder workspaces"). Kept on this device — a
-// reload opens as it was; a workspace the reader is no longer in, or the
-// only one, shows all.
+// How the reader's workspaces show: the one the sidebar keeps to ("" for every
+// workspace shown), and which of them show and in what order ("Edit and reorder
+// workspaces"). Kept on this device — a reload opens as it was; a workspace the
+// reader is no longer in, or the only one, shows all.
 import { useCallback, useMemo, useState } from "react";
 
 import type { Place } from "./sidebar";
@@ -57,10 +56,9 @@ export function usePlaceView(places: Place[]): {
 }
 
 /** What the messenger is called at its top — the switcher's mark, the head
- * of the sidebar, the search box, the tab's title — as Slack names it: the
- * organization (the server's name, else the alias it was made with) once the
- * reader is in more than one of its workspaces, as a Grid shows itself;
- * else the one workspace, as a workspace on its own shows itself. */
+ * of the sidebar, the search box, the tab's title —: the organization (the server's name, else the
+ * alias it was made with) once the reader is in more than one of its workspaces; else the one
+ * workspace. */
 export function orgShown(workspace: string, org: string | undefined, places: number): string {
   return places > 1 ? org || workspace : workspace;
 }

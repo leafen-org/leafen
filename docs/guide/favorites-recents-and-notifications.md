@@ -93,6 +93,17 @@ settings** on its notifications in the inbox, offer the same choices as its
 menu.
 A discussion's ⋯ › **Mute replies** stops one discussion.
 
+### With no workspace
+
+Someone who uses the messenger, the drive or an app alone, and is in no
+workspace, has an inbox too: in **Pages**, at the same place, counted on the
+start screen. It holds what Leafen tells you of your account, your agents and
+what you asked of an app and, for an administrator, of the server. What is
+not to be missed there — a server's new address or its disk almost full, an
+answer you were told to expect — also comes by email and push, as your
+notification settings say. Once you are in a workspace, or a page of one is
+shared with you, what it held is in that workspace's inbox.
+
 ## Notification settings
 
 Settings › **Notifications** (in the **Account** group):
@@ -136,10 +147,12 @@ turned it off, and your own choice is kept for when it is allowed again.
   does.
 - `leafen_inbox` reads your inbox when you ask an agent about your notices
   or its task concerns one; an agent doesn't bring them up on its own.
+  In no workspace it reads the inbox of your own that you have there.
   `leafen_inbox_item`, `leafen_inbox_read` and `leafen_inbox_remind` open one,
   mark them read and leave them out of that agent's list until later. See
   the [MCP reference](../../MCP.md#the-inbox-on-the-native-endpoint).
-- The native API: `GET /api/leafen/v1/workspaces/{workspaceId}/notifications`.
+- The native API: `GET /api/leafen/v1/workspaces/{workspaceId}/notifications`;
+  `own` in place of a workspace's ID is the inbox of someone in none.
 
 ## Differences from Notion
 

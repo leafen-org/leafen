@@ -13,7 +13,7 @@
   "closeOthers": "Lukk alle andre faner",
   "reopen": "Gjenåpne lukket fane",
   "closeName": "Lukk {{name}}",
-  "menuOf": "Meny for {{name}}-fanen",
+  "menuOf": "Meny for fanen {{name}}",
   "pinnedName": "{{name}}, festet",
   "saving": "Lagrer",
   "unread_one": "{{count}} ulest",

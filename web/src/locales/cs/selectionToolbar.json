@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "Převést na",
     "currentText": "Normální text",
-    "multipleTypes": "Více typů",
+    "multipleTypes": "Různé typy",
     "options": {
       "text": "Text",
       "heading1": "Nadpis 1",
@@ -15,7 +15,7 @@
       "toDoList": "Seznam úkolů",
       "bulletedList": "Seznam s odrážkami",
       "numberedList": "Číslovaný seznam",
-      "toggleList": "Přepínací seznam",
+      "toggleList": "Sbalitelný seznam",
       "quote": "Citace",
       "callout": "Zvýraznění",
       "code": "Kód"
@@ -81,7 +81,7 @@
   },
   "linkEditor": {
     "ariaLabel": "Upravit odkaz",
-    "placeholder": "Vložit odkaz nebo hledat stránky",
+    "placeholder": "Vložte odkaz nebo hledejte stránky",
     "urlAriaLabel": "URL odkazu",
     "open": "Otevřít odkaz",
     "copy": "Kopírovat odkaz",
@@ -92,7 +92,7 @@
     "fullAddress": "Zadejte úplnou adresu URL, na kterou chcete odkazovat",
     "edit": "Upravit",
     "pageOrUrl": "Stránka nebo URL",
-    "editPlaceholder": "Upravit odkaz nebo hledat stránky",
+    "editPlaceholder": "Upravte odkaz nebo hledejte stránky",
     "title": "Název odkazu",
     "removeLink": "Odebrat odkaz",
     "webPageLink": "Odkaz na webovou stránku"

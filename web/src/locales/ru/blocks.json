@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Текст",
-      "description": "Просто начните писать обычным текстом",
+      "description": "Написать обычный абзац текста",
       "placeholder": "Нажмите /, чтобы вставить блоки"
     },
     "child_page": {
       "label": "Страница",
-      "description": "Встроить подстраницу на этой странице"
+      "description": "Создать новую страницу внутри текущей"
     },
     "link_to_page": {
       "label": "Ссылка на страницу",
-      "description": "Ссылка на существующую страницу"
+      "description": "Добавить ссылку на существующую страницу"
     },
     "heading_1": {
       "label": "Заголовок 1",
-      "description": "Большой заголовок раздела",
+      "description": "Для основных частей страницы",
       "placeholder": "Заголовок 1"
     },
     "toggle_heading_1": {
       "label": "Сворачиваемый заголовок 1",
-      "description": "Скрыть содержимое внутри большого заголовка",
+      "description": "Заголовок уровня 1, который сворачивает содержимое под ним",
       "placeholder": "Заголовок 1"
     },
     "heading_2": {
       "label": "Заголовок 2",
-      "description": "Средний заголовок раздела",
+      "description": "Для разделов внутри части",
       "placeholder": "Заголовок 2"
     },
     "toggle_heading_2": {
       "label": "Сворачиваемый заголовок 2",
-      "description": "Скрыть содержимое внутри среднего заголовка",
+      "description": "Заголовок уровня 2, который сворачивает содержимое под ним",
       "placeholder": "Заголовок 2"
     },
     "heading_3": {
       "label": "Заголовок 3",
-      "description": "Небольшой заголовок раздела",
+      "description": "Для тем внутри раздела",
       "placeholder": "Заголовок 3"
     },
     "toggle_heading_3": {
       "label": "Сворачиваемый заголовок 3",
-      "description": "Скрыть содержимое внутри небольшого заголовка",
+      "description": "Заголовок уровня 3, который сворачивает содержимое под ним",
       "placeholder": "Заголовок 3"
     },
     "heading_4": {
       "label": "Заголовок 4",
-      "description": "Меньший заголовок раздела",
+      "description": "Для пунктов внутри темы",
       "placeholder": "Заголовок 4"
     },
     "toggle_heading_4": {
       "label": "Сворачиваемый заголовок 4",
-      "description": "Скрыть содержимое под заголовком меньшего размера",
+      "description": "Заголовок уровня 4, который сворачивает содержимое под ним",
       "placeholder": "Заголовок 4"
     },
     "to_do": {
       "label": "Список задач",
-      "description": "Отслеживать задачи с помощью списка задач",
+      "description": "Пункты, которые можно отметить",
       "placeholder": "Задача"
     },
     "bulleted_list_item": {
       "label": "Маркированный список",
-      "description": "Создать простой маркированный список",
+      "description": "Пункты списка в произвольном порядке",
       "placeholder": "Список"
     },
     "numbered_list_item": {
       "label": "Нумерованный список",
-      "description": "Создать список с нумерацией",
+      "description": "Список с автоматической нумерацией",
       "placeholder": "Список"
     },
     "toggle": {
-      "label": "Список-переключатель",
-      "description": "Переключатели могут скрывать и показывать содержимое",
-      "placeholder": "Переключатель"
+      "label": "Сворачиваемый список",
+      "description": "Спрятать подробности, пока они не понадобятся",
+      "placeholder": "Сворачиваемый список"
     },
     "quote": {
       "label": "Цитата",
-      "description": "Сохранить цитату",
+      "description": "Выделить чужие слова",
       "placeholder": "Пустая цитата"
     },
     "callout": {
       "label": "Выноска",
-      "description": "Сделать текст заметным",
+      "description": "Поместить заметку в цветную рамку",
       "placeholder": "Введите текст…"
     },
     "divider": {
       "label": "Разделитель",
-      "description": "Визуально разделить блоки"
+      "description": "Провести линию между блоками"
     },
     "code": {
       "label": "Код",
-      "description": "Сохранить фрагмент кода"
+      "description": "Показать код с подсветкой синтаксиса"
     },
     "equation": {
       "label": "Формула",
-      "description": "Отобразить отдельную математическую формулу"
+      "description": "Набрать формулу отдельной строкой"
     },
     "table_of_contents": {
       "label": "Оглавление",
-      "description": "Показать структуру страницы"
+      "description": "Перечислить заголовки этой страницы в виде ссылок"
     },
     "synced_block": {
       "label": "Синхронизированный блок",
-      "description": "Синхронизировать контент между страницами"
+      "description": "Показать одно и то же содержимое в нескольких местах"
     },
     "button": {
       "label": "Кнопка",
-      "description": "Запускать пользовательские автоматизации в один клик"
+      "description": "Выполнить несколько шагов одним нажатием"
     },
     "tab": {
       "label": "Вкладки",
-      "description": "Организовывать контент во вкладках",
+      "description": "Разделить содержимое на вкладки",
       "placeholder": "Вкладки"
     },
     "breadcrumb": {
       "label": "Навигационная цепочка",
-      "description": "Показать расположение текущей страницы"
+      "description": "Показать, под какими страницами находится эта"
     },
     "action_copy_link": {
       "label": "Копировать ссылку на блок",
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "Презентовать отсюда",
+      "label": "Начать показ отсюда",
       "description": ""
     },
     "action_delete": {
@@ -137,136 +137,136 @@
     },
     "simple_table": {
       "label": "Таблица",
-      "description": "Добавить на страницу простую таблицу"
+      "description": "Строки и столбцы текста без базы данных"
     },
     "column_list_2": {
       "label": "2 столбца",
-      "description": "Создать 2 столбца блоков"
+      "description": "Расположить блоки в 2 столбца"
     },
     "column_list_3": {
       "label": "3 столбца",
-      "description": "Создать 3 столбца блоков"
+      "description": "Расположить блоки в 3 столбца"
     },
     "column_list_4": {
       "label": "4 столбца",
-      "description": "Создать 4 столбца блоков"
+      "description": "Расположить блоки в 4 столбца"
     },
     "column_list_5": {
       "label": "5 столбцов",
-      "description": "Создать 5 столбцов блоков"
+      "description": "Расположить блоки в 5 столбцов"
     },
     "code_mermaid": {
       "label": "Код — Mermaid",
-      "description": "Создать диаграмму с помощью кода"
+      "description": "Нарисовать диаграмму по коду Mermaid"
     },
     "image": {
       "label": "Изображение",
-      "description": "Загрузить или встроить по ссылке"
+      "description": "Добавить изображение с устройства или по ссылке"
     },
     "video": {
       "label": "Видео",
-      "description": "Встроить из YouTube, Vimeo…"
+      "description": "Воспроизвести загруженное видео или видео YouTube по ссылке"
     },
     "audio": {
       "label": "Аудио",
-      "description": "Встроить из SoundCloud, Spotify…"
+      "description": "Воспроизвести загруженный аудиофайл или аудио Spotify по ссылке"
     },
     "bookmark": {
       "label": "Веб-закладка",
-      "description": "Сохранить ссылку как визуальную закладку"
+      "description": "Показать ссылку в виде карточки с предпросмотром"
     },
     "embed": {
       "label": "Встраивание",
-      "description": "Для PDF, Google Maps и других сервисов"
+      "description": "Показать содержимое другого сайта на странице"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Загрузить HTML-файл или добавить ссылку"
+      "description": "Показать HTML-файл, загруженный вами или по ссылке"
     },
     "embed_google_drive": {
-      "label": "Google Диск",
-      "description": "Встроить документ или таблицу Google…"
+      "label": "Google Drive",
+      "description": "Показать файл из Google Drive"
     },
     "embed_google_maps": {
-      "label": "Google Карты",
-      "description": "Встроить карту Google"
+      "label": "Google Maps",
+      "description": "Показать место на Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Встроить файл Figma"
+      "description": "Показать макет из Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Встроить доску Miro"
+      "description": "Показать доску Miro на странице"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Встроить доску Excalidraw"
+      "description": "Показать рисунок Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Встроить запись Loom"
+      "description": "Воспроизвести видео Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Встроить Typeform"
+      "description": "Позволить заполнить Typeform прямо здесь"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Встроить CodePen"
+      "description": "Запустить CodePen на странице"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Встроить Repl"
+      "description": "Показать проект Replit"
     },
     "file": {
       "label": "Файл",
       "insertLabel": "Файл",
-      "description": "Загрузить файл или встроить его по ссылке"
+      "description": "Прикрепить файл с устройства или по ссылке"
     },
     "child_database": {
-      "label": "База данных – на всю страницу",
-      "description": "Добавить новую базу данных как подстраницу"
+      "label": "База на всю страницу",
+      "description": "Создать базу данных на отдельной странице"
     },
     "inline_database": {
-      "label": "Встроенная база данных",
-      "description": "Добавьте новую базу данных прямо на эту страницу"
+      "label": "Встроенная база",
+      "description": "Добавить новую базу данных прямо на эту страницу"
     },
     "inline_database_table": {
       "label": "Таблица",
       "description": "Табличное представление нового или уже имеющегося источника данных"
     },
     "inline_database_board": {
-      "label": "Канбан-доска",
-      "description": "Создать представление базы данных в виде канбан-доски"
+      "label": "Доска",
+      "description": "Просматривать страницы как карточки, которые можно перемещать между столбцами"
     },
     "inline_database_list": {
       "label": "Список",
-      "description": "Создать представление базы данных в виде списка"
+      "description": "Просматривать страницы в виде простого списка"
     },
     "inline_database_timeline": {
       "label": "Таймлайн",
-      "description": "Создать представление базы данных в виде таймлайна"
+      "description": "Просматривать страницы в виде полос от даты начала до даты окончания"
     },
     "inline_database_calendar": {
       "label": "Календарь",
-      "description": "Создать представление базы данных в виде календаря"
+      "description": "Просматривать страницы по датам в календаре"
     },
     "inline_database_gallery": {
       "label": "Галерея",
-      "description": "Создать представление базы данных в виде галереи"
+      "description": "Просматривать страницы в виде карточек с картинками"
     },
     "inline_database_feed": {
       "label": "Лента",
-      "description": "Создать представление базы данных в виде ленты"
+      "description": "Читать страницы одну за другой"
     },
     "inline_database_dashboard": {
       "label": "Дашборд",
-      "description": "Создать представление базы данных в виде дашборда"
+      "description": "Разместить несколько диаграмм и представлений на одном экране"
     },
     "inline_database_map": {
       "label": "Карта",
-      "description": "Создать представление базы данных в виде карты"
+      "description": "Просматривать страницы на карте по местам"
     },
     "chart_bar": {
       "label": "Столбчатая диаграмма",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "Линейный график",
-      "description": "Создать линейный график на основе базы данных"
+      "description": "Показать значения базы данных в виде линии"
     },
     "chart_donut": {
       "label": "Кольцевая диаграмма",
-      "description": "Создать кольцевую диаграмму на основе базы данных"
+      "description": "Показать, как общая сумма делится на части, в виде кольца"
     },
     "chart_number": {
       "label": "Числовая диаграмма",
-      "description": "Создать числовую диаграмму на основе базы данных"
+      "description": "Показать количество, сумму или среднее в виде одного числа"
     },
     "inline_database_form": {
       "label": "Форма",
-      "description": "Создать форму с нуля"
+      "description": "Собирать ответы в базе данных"
     },
     "inline_database_linked": {
       "label": "Связанное представление источника данных",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Встроить PDF"
+      "description": "Читать PDF прямо на странице"
     },
     "inline_person": {
       "label": "Упомянуть пользователя",
-      "description": "Упомяните кого-нибудь, чтобы человек получил уведомление"
+      "description": "Упомянуть кого-то, чтобы отправить уведомление"
     },
     "inline_page": {
       "label": "Упомянуть страницу или источник данных",
-      "description": "Вставьте в текст ссылку на страницу или источник данных"
+      "description": "Вставить в текст ссылку на страницу или источник данных"
     },
     "inline_date": {
       "label": "Дата или напоминание",
-      "description": "Вставьте дату или напоминание в текст"
+      "description": "Добавить дату и, если нужно, напоминание"
     },
     "inline_emoji": {
       "label": "Эмодзи",
-      "description": "Найдите эмодзи и вставьте в текст"
+      "description": "Найти эмодзи и вставить в текст"
     },
     "inline_equation": {
       "label": "Встроенная формула",
-      "description": "Вставьте математические символы в текст"
+      "description": "Набрать формулу прямо в предложении"
     },
     "turn_into": {
       "label": "Превратить в",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Импортируйте данные из CSV в Leafen"
+      "description": "Импортировать данные из CSV в Leafen"
     },
     "import_markdown": {
       "label": "Текст и Markdown",
-      "description": "Преобразуйте текстовые файлы и файлы Markdown в страницы Leafen"
+      "description": "Преобразовать текстовые файлы и файлы Markdown в страницы Leafen"
     },
     "import_word": {
       "label": "Документ Word",
-      "description": "Импортируйте документы из Microsoft Word в Leafen"
+      "description": "Импортировать документы из Microsoft Word в Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Импортируйте данные из других инструментов в Leafen"
+      "description": "Импортировать данные из других инструментов в Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Импортируйте данные из PDF в Leafen"
+      "description": "Импортировать данные из PDF в Leafen"
     }
   }
 }

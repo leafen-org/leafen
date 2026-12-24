@@ -30,7 +30,9 @@ export type NotionChartAggregate =
   | "percent_unchecked"
   | "earliest_date"
   | "latest_date"
-  | "date_range";
+  | "date_range"
+  // Each row's own value, of a chart drawing each row (chartViewSeries.ts).
+  | "value";
 
 export type RelativeDateFilterUnit = "day" | "week" | "month" | "year";
 export type RelativeDateFilterValue =

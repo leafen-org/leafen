@@ -17,6 +17,7 @@ func TestTeamIcon(t *testing.T) {
 	routes, service, _ := listServer(t)
 	filesFor(service)
 	const admin, member = "admin00000000001", "member0000000002"
+	team := ok(t, call(t, routes, admin, "team.info", nil), "team.info")["team"].(map[string]any)["id"].(string)
 	set := func(who string) map[string]any {
 		t.Helper()
 		var picture, body bytes.Buffer
@@ -24,6 +25,7 @@ func TestTeamIcon(t *testing.T) {
 			t.Fatal(err)
 		}
 		form := multipart.NewWriter(&body)
+		_ = form.WriteField("team_id", team)
 		part, _ := form.CreateFormFile("image", "icon.png")
 		_, _ = part.Write(picture.Bytes())
 		_ = form.Close()
@@ -51,7 +53,7 @@ func TestTeamIcon(t *testing.T) {
 	if status, header, _ := raw(t, routes, http.MethodGet, address, ""); status != http.StatusOK || header.Get("Content-Type") != "image/png" {
 		t.Fatalf("the icon at %q: %d %v", address, status, header)
 	}
-	ok(t, call(t, routes, admin, "admin.teams.settings.setIcon", map[string]string{"clear": "true"}), "clear")
+	ok(t, call(t, routes, admin, "admin.teams.settings.setIcon", map[string]string{"team_id": team, "clear": "true"}), "clear")
 	if after := icon(); after["image_default"] != true {
 		t.Fatalf("after: %v", after)
 	}

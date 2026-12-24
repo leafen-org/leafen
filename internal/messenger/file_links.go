@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -93,6 +94,14 @@ func (w *web) serveFile(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 	file, err := data.FileByID(ctx, id)
+	if errors.Is(err, store.ErrNotFound) && what == "file:"+id {
+		// One put up and not sent yet, whose address its writer alone is given
+		// (draftWaiting).
+		if upload, waits := data.Upload(ctx, id); waits == nil && upload.StoredKey != "" {
+			file, err = store.File{ID: id, Name: upload.Filename, Size: upload.Length, StoredKey: upload.StoredKey}, nil
+			file.Mimetype, file.Filetype = fileKind(upload.Filename)
+		}
+	}
 	if err == nil && file.Hidden && !looksAtHidden(request) {
 		http.NotFound(response, request)
 		return

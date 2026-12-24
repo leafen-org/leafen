@@ -86,6 +86,7 @@ func claimProductFileUploadPublication(
 }
 
 func newProductFileRecord(
+	app core.App,
 	collection *core.Collection,
 	upload storedProductFileUpload,
 	file *filesystem.File,
@@ -99,11 +100,11 @@ func newProductFileRecord(
 	record.Set("size", upload.TotalSize)
 	record.Set("sha256", digest)
 	// The blob keeps the name the file is stored under, as the storage
-	// takes one (file_sent_name.go), never the bytes a part was sent with.
+	// takes one (file_sent_name.go), never the bytes a part was sent with,
+	// and is copied in a window at a time (stored_file_write_pace.go).
 	if file != nil {
-		blob := *file
-		blob.OriginalName = fileBlobName(upload.OriginalName)
-		file = &blob
+		file = pacedStoredFile(app, file)
+		file.OriginalName = fileBlobName(upload.OriginalName)
 	}
 	record.Set("blob", file)
 	return record

@@ -3,8 +3,8 @@
   "shows": "Was eine eigene Adresse bewirkt",
   "scenes": [
     {
-      "title": "Heute nur dieser Computer",
-      "caption": "Im Moment öffnet nur dieser Computer Leafen. Ein Telefon kommt nicht hinein."
+      "title": "Bisher nur auf diesem Computer",
+      "caption": "Im Moment öffnet nur dieser Computer Leafen. Ein Smartphone kommt nicht hinein."
     },
     {
       "title": "Bei Tailscale anmelden",
@@ -16,12 +16,12 @@
     },
     {
       "title": "Von überall öffnen",
-      "caption": "Dein Telefon, Menschen, mit denen du arbeitest, und KI-Apps wie Claude öffnen Leafen unter dieser Adresse."
+      "caption": "Dein Smartphone, Menschen, mit denen du arbeitest, und KI-Apps öffnen Leafen unter dieser Adresse."
     }
   ],
   "networkScene": {
-    "title": "Heute nur in diesem Netzwerk",
-    "caption": "Gerade öffnen Telefone und Computer im selben Netzwerk Leafen. Von außerhalb kommen sie nicht hinein."
+    "title": "Bisher nur in diesem Netzwerk",
+    "caption": "Im Moment öffnen Smartphones und Computer im selben Netzwerk Leafen. Von außerhalb kommen sie nicht hinein."
   },
   "mock": {
     "pageTitle": "Erste Schritte",

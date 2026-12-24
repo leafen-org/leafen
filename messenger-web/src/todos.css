@@ -5,7 +5,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: fit-content;
+  min-height: 28px;
   font-size: 13px;
 }
 .m-list-pane {
@@ -14,7 +15,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--m-line);
+  border-inline-end: 1px solid var(--m-line);
   background: var(--m-view);
 }
 /* The home sidebar's edge resizes it too. */
@@ -24,7 +25,7 @@
 .m-resizer {
   position: absolute;
   top: 0;
-  right: -3px;
+  inset-inline-end: -3px;
   bottom: 0;
   width: 6px;
   cursor: col-resize;
@@ -39,7 +40,7 @@
 .m-todo-head {
   position: relative;
   height: 50px;
-  padding: 0 8px 0 20px;
+  padding-block: 0; padding-inline: 20px 8px;
   border-bottom: 1px solid var(--m-line);
 }
 .m-todo-head h1.m-title {
@@ -72,7 +73,7 @@
   padding: 16px 16px 8px;
 }
 .m-todo-bar-row .m-outline.m-small {
-  height: 32px;
+  min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--m-divider);
   border-radius: 8px;
@@ -81,25 +82,25 @@
   font-weight: 700;
 }
 .m-todo-bar-row .m-outline.m-small.m-sort {
-  height: 28px;
+  min-height: 28px;
   padding: 0 8px;
 }
 .m-menu.m-todo-menu {
   top: 42px;
-  right: 8px;
+  inset-inline-end: 8px;
   position: absolute;
 }
 .m-menu.m-todo-filter {
   position: absolute;
   top: 52px;
-  left: 16px;
-  right: auto;
+  inset-inline-start: 16px;
+  inset-inline-end: auto;
   min-width: 260px;
 }
 .m-menu.m-todo-sort {
   position: absolute;
   top: 52px;
-  right: 16px;
+  inset-inline-end: 16px;
   min-width: 225px;
 }
 .m-menu-title {
@@ -130,10 +131,6 @@
 }
 .m-menu button.m-menu-on {
   color: var(--m-link);
-}
-.m-menu.m-submenu.m-submenu-right {
-  right: auto;
-  left: calc(100% + 4px);
 }
 .m-todo-rows {
   flex: 1;
@@ -220,7 +217,7 @@
 .m-todo-tools {
   position: absolute;
   top: -11px;
-  right: 28px;
+  inset-inline-end: 28px;
   display: none;
   padding: 2px;
   border: 1px solid var(--m-line);
@@ -285,9 +282,10 @@
   margin: 0;
 }
 .m-add-button {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0 12px;
-  height: 28px;
+  height: fit-content;
+  min-height: 28px;
   border-radius: 4px;
   color: var(--m-text-dim);
   font: 700 13px var(--m-font);
@@ -306,8 +304,8 @@
 .m-menu.m-todo-remind-menu {
   position: absolute;
   top: 28px;
-  left: 0;
-  right: auto;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
 }
 .m-todo-state {
   display: flex;
@@ -342,27 +340,13 @@
 .m-tool-on {
   color: var(--m-send);
 }
-.m-submenu-holder {
-  position: relative;
-}
-.m-submenu-holder > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-.m-menu.m-submenu {
-  position: absolute;
-  top: -6px;
-  right: calc(100% + 4px);
-  left: auto;
-  min-width: 200px;
-}
 .m-toast {
   position: fixed;
-  right: 20px;
-  bottom: 28px;
+  inset-inline-end: 20px;
+  bottom: 20px;
   z-index: 20;
+  box-sizing: border-box;
+  max-width: min(350px, calc(100vw - 40px));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -377,6 +361,13 @@
   color: inherit;
   text-decoration: underline;
 }
+/* What is gone for good — a canvas deleted —, a notice: at the window's top corner, in bold, with a
+   bin. */
+.m-toast-gone {
+  inset-block: 70px auto;
+  inset-inline: auto 14px;
+  font-weight: 700;
+}
 /* A to-do of a canvas or a list: its name opens it. */
 .m-todo-file {
   display: inline-flex;
@@ -387,8 +378,7 @@
 .m-todo-file:hover {
   text-decoration: underline;
 }
-/* A list's item's to-do, as Slack's: the list's mark in its place, and the
-   list it is in. */
+/* A list's item's to-do: the list's mark in its place, and the list it is in. */
 .m-todo-list-mark {
   display: inline-flex;
   flex: none;
@@ -400,10 +390,17 @@
   background: var(--m-warning);
   color: var(--m-on-accent);
 }
-/* A to-do of a message the reader can't see (one of a person they hid), as
-   Slack's: a question mark where the face is, and that alone. */
+/* A day's in a canvas, the canvas's. */
+.m-todo-canvas-mark {
+  background: var(--m-link);
+}
+/* A to-do of a message the reader can't see (one of a person they hid, or one deleted since): a
+   question mark or a bin where the face is, and that alone, in the dim gray. */
 .m-todo-lost {
   align-items: center;
+}
+.m-todo-lost .m-todo-words {
+  color: var(--m-text-dim);
 }
 .m-todo-lost-mark {
   display: inline-flex;

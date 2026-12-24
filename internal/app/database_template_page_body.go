@@ -25,19 +25,34 @@ type databaseTemplateBodyBlock struct {
 }
 
 // databaseTemplateBodyBlocks turns a template body given as blocks into the
-// template page's blocks. A block keeps its ID under the template's, so a
-// body saved again keeps its IDs and two templates never share one. A stored
-// body moving to its page keeps block kinds a new body may not take.
-func databaseTemplateBodyBlocks(templateID string, raw json.RawMessage, stored bool) ([]newRowPageBlock, error) {
+// template page's blocks. A block takes an ID of the template's own for the
+// one it is given with (rowPageBodyCopyID), so two templates never share one.
+// A stored body coming in keeps the IDs of its blocks that none here has,
+// which its links and comments name, and block kinds a new body may not take.
+func databaseTemplateBodyBlocks(app core.App, templateID string, raw json.RawMessage, stored bool) ([]newRowPageBlock, error) {
 	blocks := []graphBlock{}
 	if len(raw) > 0 && json.Unmarshal(raw, &blocks) != nil {
 		return nil, databaseTemplateBodyRefused("blocks is a list of blocks, each with id, parentId, position, type and content")
 	}
+	kept := map[string]bool{}
+	if stored {
+		ids := make([]string, 0, len(blocks))
+		for _, block := range blocks {
+			ids = append(ids, block.ID)
+		}
+		taken, err := blockIDsTaken(app, ids, templateID)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			kept[id] = !taken[id]
+		}
+	}
 	scoped := func(id string) string {
-		if id == "" || strings.HasPrefix(id, templateID+":") {
+		if id == "" || kept[id] || strings.HasPrefix(id, templateID+":") {
 			return id
 		}
-		return templateID + ":" + id
+		return rowPageBodyCopyID(templateID, id)
 	}
 	for index := range blocks {
 		blocks[index].ID = scoped(blocks[index].ID)
@@ -124,7 +139,7 @@ func replaceDatabaseTemplatePageBody(app core.App, templateID, workspaceID, acto
 	if len(raw) > databaseRowPageMaxBodyBytes {
 		return databaseTemplateBodyRefused("blocks is %d bytes, over the %d a row's page keeps", len(raw), databaseRowPageMaxBodyBytes)
 	}
-	blocks, err := databaseTemplateBodyBlocks(templateID, raw, false)
+	blocks, err := databaseTemplateBodyBlocks(app, templateID, raw, false)
 	if err != nil {
 		return err
 	}
@@ -143,7 +158,9 @@ func replaceDatabaseTemplatePageBody(app core.App, templateID, workspaceID, acto
 		Bind(dbx.Params{"templateId": templateID, "workspaceId": workspaceID}).Column(&released); err != nil {
 		return err
 	}
-	noteReleasedFiles(app, templateID, released...)
+	if err := noteReleasedFiles(app, templateID, released...); err != nil {
+		return err
+	}
 	for _, statement := range []string{
 		`DELETE FROM {{leafen_file_references}} WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] = {:templateId}
 			AND [[owner_kind]] IN ('block', 'block_trash')`,
@@ -174,9 +191,9 @@ func prepareDatabaseTemplateBody(blocks []graphBlock, stored bool) ([]databaseTe
 	parents := make(map[string]string, len(blocks))
 	for index := range blocks {
 		block := &blocks[index]
-		id, err := normalizeGraphID(block.ID)
+		id, err := graphBlockIDField("an id", block.ID)
 		if err != nil {
-			return nil, databaseTemplateBodyRefused("blocks[%d].id is 1–%d characters", index, maxGraphIdentifierLength)
+			return nil, databaseTemplateBodyRefused("blocks[%d].id is 1–%d characters", index, maxGraphBlockIdentifierLength)
 		}
 		if first, duplicate := ids[id]; duplicate {
 			return nil, databaseTemplateBodyRefused("blocks[%d].id is blocks[%d]'s too: each block has its own", index, first)
@@ -184,9 +201,9 @@ func prepareDatabaseTemplateBody(blocks []graphBlock, stored bool) ([]databaseTe
 		block.ID = id
 		ids[id] = index
 		if block.ParentID != nil {
-			parentID, err := normalizeGraphID(*block.ParentID)
+			parentID, err := graphBlockIDField("an id", *block.ParentID)
 			if err != nil {
-				return nil, databaseTemplateBodyRefused("blocks[%d].parentId is left out, or 1–%d characters", index, maxGraphIdentifierLength)
+				return nil, databaseTemplateBodyRefused("blocks[%d].parentId is left out, or 1–%d characters", index, maxGraphBlockIdentifierLength)
 			}
 			block.ParentID = &parentID
 			parents[id] = parentID
@@ -282,6 +299,9 @@ func workspaceExportTemplatePayloadWithBody(app core.App, payload string) (strin
 		return "", err
 	}
 	templateID, _ := value["id"].(string)
+	if err := workspaceExportRowPageWithinReach(app, templateID); err != nil {
+		return "", err
+	}
 	blocks, _, err := loadDatabaseTemplatePageBody(app, templateID, true)
 	if err != nil {
 		return "", err
@@ -311,7 +331,7 @@ func authorizeDatabaseTemplateBody(
 	app core.App, principalID, templateID string, minimum pageAccessRole,
 ) (pageAuthorization, error) {
 	return authorizeDatabaseTemplateBodyBy(app, templateID, minimum, func(containerID string) (pageAuthorization, error) {
-		return authorizePageAccessRole(app, principalID, containerID, minimum)
+		return authorizePageHolding(app, principalID, containerID, minimum)
 	})
 }
 

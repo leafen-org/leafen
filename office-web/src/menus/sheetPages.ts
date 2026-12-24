@@ -1,7 +1,7 @@
-// A workbook's Web page (.html), as the original's File › Download makes it: a zip named after the file, holding a
-// page for each of its sheets — hidden ones too, in their order, each named by its sheet —, the styles they share in
-// resources/sheet.css and their pictures beside them in resources/. Each page is the engine's page of its sheet, shown
-// in turn on an engine out of sight (the print frame, printer.ts), so the sheet the open file shows never changes.
+// A workbook's Web page (.html), made by File › Download: a zip named after the file, holding a page for each of its
+// sheets — hidden ones too, in their order, each named by its sheet —, the styles they share in resources/sheet.css
+// and their pictures beside them in resources/. Each page is the engine's page of its sheet, shown in turn on an
+// engine out of sight (the print frame, printer.ts), so the sheet the open file shows never changes.
 import { openPrinter } from "../printer";
 import { encoded, pageOf, zipOf } from "./bookFiles";
 import type { Do } from "./types";

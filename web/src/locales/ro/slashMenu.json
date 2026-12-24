@@ -1,7 +1,7 @@
 {
   "phoneLinkedView": "Vizualizare conectată",
-  "blockCommands": "Comenzi bloc",
-  "closeBlockCommands": "Închide comenzile bloc",
+  "blockCommands": "Comenzi pentru blocuri",
+  "closeBlockCommands": "Închide comenzile pentru blocuri",
   "closeMenu": "Închide meniul",
   "groups": {
     "Basic": "Blocuri de bază",
@@ -23,15 +23,15 @@
   "listStatus_few": "{{count}} comenzi de bloc disponibile",
   "listStatus_other": "{{count}} de comenzi de bloc disponibile",
   "noBlocks": "Nu s-au găsit blocuri",
-  "noBlocksFor": "Nu s-au găsit blocuri pentru „{{query}}“",
+  "noBlocksFor": "Nu s-au găsit blocuri pentru „{{query}}”",
   "inlineEmoji": "Emoji",
   "filteredResults": "Rezultate filtrate",
   "suggested": "Sugestii",
   "newMark": "Nou",
   "appMark": "Aplicație · {{app}}",
-  "pluginMark": "Aplicație · {{app}}",
+  "pluginMark": "Plugin de pagină · {{app}}",
   "appBlockDescription": "Un bloc afișat de aplicația {{app}} în propriul cadru.",
-  "pluginBlockDescription": "Un bloc afișat de aplicația {{app}} în propriul cadru.",
+  "pluginBlockDescription": "Un bloc afișat de pluginul {{app}} în propriul cadru.",
   "appActionDescription": "Execută aici o acțiune din {{app}}.",
   "pluginActionDescription": "Execută aici o acțiune din {{app}}.",
   "betaMark": "Beta"

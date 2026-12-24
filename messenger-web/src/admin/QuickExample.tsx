@@ -1,13 +1,13 @@
-// What the one-press reactions look like, as Slack's customize page shows
-// them: a message with the tools that come over it, the three first.
+// What the one-press reactions look like, on the customize page: a message with
+// the tools that come over it, the three first.
 import { EmojiFace } from "../EmojiFace";
 import * as I from "../icons";
 import { Avatar } from "../ui";
-import type { Words } from "../words";
+import { messengerLanguage, type Words } from "../words";
 
 export function QuickExample({ t, quick }: { t: Words; quick: string[] }) {
   const name = t("quickExampleName");
-  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date());
+  const time = new Intl.DateTimeFormat(messengerLanguage(), { hour: "numeric", minute: "2-digit" }).format(new Date());
   return (
     <>
       <p className="m-quick-example-label">{t("quickReactionsExample")}</p>

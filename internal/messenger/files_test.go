@@ -84,10 +84,10 @@ func raw(t *testing.T, routes http.Handler, method, target string, body string) 
 	return response.Code, response.Header(), response.Body.String()
 }
 
-// A file comes in as Slack's: an address for its bytes, the bytes, and the
-// completion that shares it in a channel as one message; its signed address
-// reads it — a picture shown, anything else downloaded — and deleting it
-// takes it off the message.
+// A file comes in as the Web API's: an address for its bytes, the bytes, and
+// the completion that shares it in a channel as one message; its signed address
+// reads it — a picture shown, anything else downloaded — and deleting it takes
+// it off the message.
 func TestFiles(t *testing.T) {
 	routes, service := serverWith(t)
 	filesFor(service)

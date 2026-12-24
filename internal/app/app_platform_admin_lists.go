@@ -101,3 +101,15 @@ func appRunLogRoute(event *core.RequestEvent) error {
 	}
 	return event.JSON(http.StatusOK, answer)
 }
+
+// readAppRemovalRoute answers what goes with an app as it is removed.
+func readAppRemovalRoute(event *core.RequestEvent) error {
+	if !authorizeAdministratorRequest(event) {
+		return nil
+	}
+	preview, err := appRemovalPreview(event.App, event.Request.PathValue("installId"))
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	return event.JSON(http.StatusOK, preview)
+}

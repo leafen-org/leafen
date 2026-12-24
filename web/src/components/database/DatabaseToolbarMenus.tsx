@@ -9,7 +9,7 @@ import { useRef, type CSSProperties, type ReactNode, type RefObject } from "reac
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import type { OverlayLayerOptions } from "@/lib/overlayLayer";
 import { useTranslation } from "react-i18next";
-import type { GraphDataSource, GraphProperty, GraphRow, GraphView } from "@/contentGraph";
+import type { GraphDataSource, GraphProperty, GraphRow, GraphView, GraphViewType } from "@/contentGraph";
 import type { DatabaseToolbarTaskFeatureWire } from "@/databaseToolbarConfigWire.generated";
 import type { DatabaseAutomationService } from "@/databaseAutomationApi";
 import { isDashboardWidget } from "@/lib/dashboardLayout";
@@ -31,6 +31,7 @@ import { DatabaseSortSettings, viewSorts } from "./DatabaseSortSettings";
 import { DatabasePropertiesMenu } from "./DatabasePropertiesMenu";
 import { regroupedViewConfig, switchedLayoutConfig, viewGroupsRows } from "./viewLayoutDefaults";
 import { carryViewChoice } from "@/lib/selectionMemory";
+import { viewTypeTiles } from "./viewTypeParts";
 import { DatabaseViewLayoutOptions } from "./DatabaseViewLayoutOptions";
 import { ChartSettingsPanel } from "./ChartSettingsPanel";
 import { ConditionalColorMenu } from "./ConditionalColorMenu";
@@ -42,7 +43,6 @@ import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { dashboardFilterProperties, useDashboardFilterSources } from "./dashboardFilterSources";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { defaultOpenPageIn, effectiveOpenPageIn, renamedView, viewOwnName, ViewTypeIcon } from "./databaseViewShared";
-import type { GraphViewType } from "@/contentGraph";
 import { MenuSelect } from "./MenuSelect";
 import { offersInitialLoad, shownInitialLoadLimit, TABLE_INITIAL_LOAD_OPTIONS } from "./queryProjection";
 import { LAYOUT_VIEW_TYPES, layoutViewTypes, propertyPickerOrder, type DatabaseToolbarMenu } from "./databaseToolbarModel";
@@ -84,7 +84,7 @@ type ViewSettingsSurface = {
    * Opens at this property's settings, as a cell's "속성 편집", or at the
    * layout or properties, as a card's menu; each request opens anew.
    */
-  startProperty?: { id?: string; screen?: "layout" | "properties" | "sprints" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean; request: number };
+  startProperty?: { id?: string; screen?: "layout" | "properties" | "editProperties" | "sprints" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean; request: number };
   /** The source a new view just turned to, whose views it may take after (kept across the panel's redraws). */
   sourceViews?: DatabaseContainerSource;
   onSourceViews?(candidate: DatabaseContainerSource | null): void;
@@ -99,8 +99,6 @@ type AutomationSurface = {
   automationCount?: number;
   editorPages: Page[];
   properties: DbProperty[];
-  /** The rows a relation's value may name, by the related database. */
-  relationRows?: (dataSourceId: string) => Page[];
   service: DatabaseAutomationService;
   views: DbView[];
   /** The properties a condition may name, unset any it lists: People's Name, About, Membership Type and Person. */
@@ -284,7 +282,7 @@ export function DatabaseToolbarMenus({
     <DatabaseAutomationPanel {...automation} phone={phone} {...exits} dockRef={toolbarRef} deletedProperties={deletedProperties}
       databaseIcon={automation.databaseIcon ?? (dataSource.icon && dataSource.iconType !== "none"
         ? <PageIconGlyph page={{ icon: dataSource.icon, iconType: dataSource.iconType ?? "none" }} size={16} emojiBox={18} box={18} fallback="database" /> : undefined)}
-      databaseName={databaseDisplayTitle(dataSource.title)} />
+      databaseName={databaseDisplayTitle(dataSource)} />
   ) : null;
   if (openMenu === "automations") {
     const panel = automationPanel({ onClose, onBack: onBackToSettings, onSettings: onShowSettings, wideSheet: wideSheets });
@@ -368,7 +366,7 @@ export function DatabaseToolbarMenus({
     // A locked database shows its layout without changing it.
     <fieldset className={styles.layoutFieldset} disabled={!writable} data-layout-locked={!writable ? "true" : undefined}>
       {!inPanel && <div className={styles.toolbarMenuLabel}>{labels.layout}</div>}
-      <NativeChoiceGrid items={openMenu === "newView" ? newViewLayoutTypes : layoutTypes} keyOf={type => type} textOf={type => labels.viewTypes[type]}
+      <NativeChoiceGrid {...viewTypeTiles(openMenu === "newView" ? newViewLayoutTypes : layoutTypes)} keyOf={type => type} textOf={type => labels.viewTypes[type]}
         checkedKey={activeView.type} disabledKeys={writable ? [activeView.type] : layoutTypes}
         onAction={type => void switchLayout(type)} listRef={layoutGridRef} autoFocus={false}
         label={labels.databaseViewType}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -41,8 +42,26 @@ func blockIsPageItself(app core.App, pageID, blockID string) bool {
 // anchor and for one at the page itself (pageID), which opens the page
 // unchosen.
 func appAnchorBlockID(fragment, pageID string) string {
+	block := anchoredBlockID(fragment)
+	if block == "" || sameAddressID(block, pageID) {
+		return ""
+	}
+	return block
+}
+
+var anchoredBlockIDPattern = regexp.MustCompile(`^[A-Za-z0-9_:-]+$`)
+
+// anchoredBlockID is the ID the app's own anchor, block-ID, holds, written
+// as it is or with its ':' as %3A, or "" for any other anchor. A block of a
+// duplicated item may have an ID of its item's and its own joined by ':'
+// (rowPageBodyCopyID).
+func anchoredBlockID(fragment string) string {
 	block, found := strings.CutPrefix(fragment, "block-")
-	if !found || !workspaceImportReferenceIDPattern.MatchString(block) || sameAddressID(block, pageID) {
+	if !found || len(block) > 3*maxGraphBlockIdentifierLength {
+		return ""
+	}
+	block, err := url.PathUnescape(block)
+	if err != nil || len(block) > maxGraphBlockIdentifierLength || !anchoredBlockIDPattern.MatchString(block) {
 		return ""
 	}
 	return block

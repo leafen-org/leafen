@@ -1,6 +1,6 @@
 {
   "labels": {
-    "title": "Заголовок",
+    "title": "Название",
     "rich_text": "Текст",
     "number": "Число",
     "select": "Выбор",
@@ -11,7 +11,7 @@
     "files": "Файлы и медиа",
     "checkbox": "Флажок",
     "url": "URL",
-    "email": "Электронная почта",
+    "email": "Эл. почта",
     "phone": "Телефон",
     "formula": "Формула",
     "relation": "Связь",
@@ -22,8 +22,8 @@
     "last_edited_by": "Кем изменено",
     "unique_id": "ID",
     "button": "Кнопка",
-    "location": "Локация",
-    "verification": "Проверка",
+    "location": "Местоположение",
+    "verification": "Подтверждение",
     "last_visited_time": "Последний визит",
     "place": "Место"
   }

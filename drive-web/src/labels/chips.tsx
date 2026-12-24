@@ -1,7 +1,7 @@
 // The labels a file carries as they show beside its name: the first one's
 // badge, or its name on a plain chip, and how many more there are. Pointing
 // at them shows them all; a press opens them in the file's details.
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { DriveFile } from "../api";
 import { t } from "../i18n";
@@ -33,13 +33,19 @@ export function FileLabels({ file, words = false, onPress, children }: { file: D
   const all = useLabels();
   const shown = shownOf(file.labelInfo?.labels, all);
   return shown.length ? (
-    <Chips shown={shown} words={words} onPress={onPress}>
+    <Chips id={file.id} shown={shown} words={words} onPress={onPress}>
       {children}
     </Chips>
   ) : null;
 }
 
-function Chips({ shown, words, onPress, children }: { shown: Shown[]; words: boolean; onPress?: (first: boolean) => void; children?: ReactNode }) {
+/** Whether any of these files shows a label. */
+export function useLabelled(files: DriveFile[]): boolean {
+  const all = useLabels();
+  return useMemo(() => files.some((file) => shownOf(file.labelInfo?.labels, all).length > 0), [files, all]);
+}
+
+function Chips({ id, shown, words, onPress, children }: { id: string; shown: Shown[]; words: boolean; onPress?: (first: boolean) => void; children?: ReactNode }) {
   const { setDetailsOpen, setDetailsTab } = useDrive();
   const box = useRef<HTMLSpanElement>(null);
   const wait = useRef(0);
@@ -51,7 +57,7 @@ function Chips({ shown, words, onPress, children }: { shown: Shown[]; words: boo
     if (onPress) return onPress(first);
     setDetailsTab("details");
     setDetailsOpen(true);
-    showLabelSection();
+    showLabelSection(id);
   };
   return (
     <span

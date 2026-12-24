@@ -73,6 +73,19 @@ func (tickets *Tickets[Grant]) Grant(ticket string) (Grant, bool) {
 	return none, false
 }
 
+// Take is Grant for one used up as it is asked now: it admits no more.
+func (tickets *Tickets[Grant]) Take(ticket string, now time.Time) (Grant, bool) {
+	tickets.mu.Lock()
+	defer tickets.mu.Unlock()
+	if at, held := tickets.held[ticket]; held {
+		grant := at.Value.(*heldTicket[Grant])
+		tickets.drop(at)
+		return grant.grant, grant.until.After(now)
+	}
+	var none Grant
+	return none, false
+}
+
 // Grants are what the tickets held now admit, the oldest first.
 func (tickets *Tickets[Grant]) Grants() []Grant {
 	tickets.mu.Lock()

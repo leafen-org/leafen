@@ -1,15 +1,15 @@
 // Makes src/menus/hangul-command-coverage.json: each command of rhwp-studio's
 // own menus (its `data-cmd`s), with its names as the studio gives them in
 // Korean and English and its shortcut, and where the office reaches it — the
-// Hangul editor draws Google Docs' menu bar and toolbar (src/menus/hangul.ts)
-// in place of the studio's, so no command of the studio's menus may be left
-// out unsaid: a line or a tool of the office's (src/menus/reach.ts), the
-// studio's own shortcut, or the menus' search, which finds it by the studio's
-// own names ("search"); one left out says why (`omitted`). The commands the
-// office's lines run beyond those (the studio lists them, its menus don't
-// show them) are in the table too, with their places. A check that every
-// command of the studio's menus is in the table and every place it names is
-// still in the menus keeps it so.
+// Hangul editor draws the office's menu bar and toolbar (src/menus/hangul.ts)
+// in place of the studio's, so no command of the studio's menus may be left out
+// unsaid: a line or a tool of the office's (src/menus/reach.ts), the studio's
+// own shortcut, or the menus' search, which finds it by the studio's own names
+// ("search"); one left out says why (`omitted`). The commands the office's
+// lines run beyond those (the studio lists them, its menus don't show them) are
+// in the table too, with their places. A check that every command of the
+// studio's menus is in the table and every place it names is still in the menus
+// keeps it so.
 //
 // The names are the studio's own catalog's (rhwp-studio's src/i18n/locales,
 // MIT), by the label its menu line shows, else by its command's: read from the

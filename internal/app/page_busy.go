@@ -28,6 +28,9 @@ const (
 	// (page_workspace_move.go): it takes edits again there once it arrives,
 	// or here if the move goes back.
 	pageBusyWorkspaceMoving = "workspaceMoving"
+	// The page's content is being replaced from Markdown, which leaves it
+	// open to read (page_replacing_refusal.go).
+	pageBusyReplacing = "replacing"
 )
 
 // pageBusyReason says which operation holds the page, or the page above it,
@@ -83,11 +86,23 @@ func pageBusyReasonOf(app core.App, pageID string, copies bool) (string, error) 
 		if !check.on {
 			continue
 		}
-		if active, err := check.active(app, pageID); err != nil || active {
+		active, err := check.active(app, pageID)
+		if err != nil {
 			return check.reason, err
 		}
+		if !active {
+			continue
+		}
+		// A move whose way back is held leaves the page open to read (undo_hold_reading.go).
+		switch check.reason {
+		case pageBusyMoving:
+			return blockMoveHoldOn(app, pageID)
+		case pageBusyWorkspaceMoving:
+			return pageWorkspaceMoveHoldOn(app, pageID)
+		}
+		return check.reason, nil
 	}
-	return "", nil
+	return heldAbove(app, page)
 }
 
 // pageBusyForMember is the operation holding the page, told only to someone
@@ -113,8 +128,8 @@ func pageBusyForMemberOf(app core.App, principalID, pageID string, copies bool) 
 		return ""
 	}
 	switch busy {
-	case pageBusyMoving, pageBusyWiki, pageBusyCopying, pageBusyWorkspaceMoving:
-		if _, err := pageAccessDespiteHold(authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView)); err != nil {
+	case pageBusyMoving, pageBusyWiki, pageBusyCopying, pageBusyWorkspaceMoving, pageBusyMovingBack, pageBusyWorkspaceMovingBack:
+		if _, err := pageAccessDespiteHold(authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView)); err != nil && !heldBackToldTo(app, principalID, pageID, busy) {
 			return ""
 		}
 		return busy
@@ -195,9 +210,29 @@ func pageBusyMessage(reason string) string {
 		return "This page's workspace is moving to another server; it takes no changes here meanwhile."
 	case pageBusyWorkspaceMoving:
 		return "This page is being moved to another workspace; it opens again once it's there."
+	case pageBusyReplacing:
+		return "This page's content is being replaced from Markdown; it takes edits again once that's done."
+	case pageBusyAdding:
+		return "Markdown is still being added to this page, a part at a time: what takes the page whole, a copy, an export or a template's use, " +
+			"waits until all of it is in. Ask again once that's done."
+	case pageBusyMovingBack:
+		return "This page can be read but not changed for now. Blocks of it, or the database it belongs to, were being moved between two pages; " +
+			"that move couldn't be finished, and moving them back is stuck part way. " + pageBusyMovingBackWays
+	case pageBusyWorkspaceMovingBack:
+		return "This page can be read but not changed for now. It was being moved to another workspace; that move couldn't be finished, " +
+			"and moving it back is stuck part way. " + pageBusyMovingBackWays
 	}
 	return "This page is busy with another change; it takes edits again once that's done."
 }
+
+// pageBusyMovingBackWays is what is kept safe while a way back is stuck, and
+// what frees its page, as a refusal of a change says it to a person and to an
+// agent alike.
+const pageBusyMovingBackWays = "Nothing on it is lost, though a database that was on its way may show only in part, as its parts stand on both sides: " +
+	"changes are refused so that nothing new is left behind when its data goes back together. " +
+	"The server tries again every 5 minutes and takes changes by itself once that works, so the change can be made again then. " +
+	"Stuck for about a day, it is told to the server's administrators, who can free the page in Server admin → Backups → Moves stuck going back: " +
+	"Keep waiting leaves it to the next update to fix, and Let go split makes the page take changes at once, its data left where it stands, after showing what stays where."
 
 // pageHeldRefusal is the operation that err, or the error it carries, says
 // holds its page for a while (pageBusyError), which a road that words

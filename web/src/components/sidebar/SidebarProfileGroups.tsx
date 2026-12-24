@@ -84,10 +84,10 @@ export function SidebarProfileGroups({
   const packaged = isPackagedClient();
   useEffect(() => { void refreshServerLists(); }, []);
 
-  function connect(profileId: string) {
+  function connect(profile: SwitcherProfile) {
     const signedIn = loadSession();
     onCloseMenu();
-    if (signedIn) void startServerConnect(signedIn, profileId);
+    if (signedIn) void startServerConnect(signedIn, profile.serverId ?? profile.id, "", profile.accountId);
   }
 
   // The computer's own space, always beside the other servers' accounts: one
@@ -266,7 +266,7 @@ export function SidebarProfileGroups({
             // A page a server serves reads another server's list once the person allows it there.
             <NativeActionMenuItem type="button" className={styles.workspaceMenuItem} data-workspace-menu-item
               data-switcher-connect={profile.id} data-switcher-list-state={profile.listState || undefined} role="menuitem"
-              onClick={() => connect(profile.id)}>
+              onClick={() => connect(profile)}>
               <span>{profile.workspaces.length ? t("profiles.reconnect") : t("profiles.connect")}</span>
             </NativeActionMenuItem>
           ) : null}

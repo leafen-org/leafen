@@ -1,5 +1,5 @@
 {
   "updateReady": "Versi baru aplikasi tersedia",
-  "reload": "Refresh",
-  "staleBuild": "Aplikasi telah diperbarui, sehingga bagian ini tidak dapat dibuka. Refresh untuk melanjutkan di versi baru."
+  "reload": "Segarkan",
+  "staleBuild": "Aplikasi telah diperbarui, sehingga bagian ini tidak dapat dibuka. Muat ulang untuk melanjutkan di versi baru."
 }

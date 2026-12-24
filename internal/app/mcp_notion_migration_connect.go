@@ -79,8 +79,9 @@ func connectMCPNotionMigration(ctx context.Context, app core.App, input leafenMC
 	switch {
 	case err == nil:
 	case notionProviderTokenRejected(err):
-		return nil, leafenMCPNotionMigrationConnectOutput{}, mcpInvalid("Notion didn't take this token: copy the connection's API token again (ntn_…) — yourself in your tab, or ask the person to — " +
-			"as leafen_notion_migration_guide section 1 says, and hand it over again")
+		return nil, leafenMCPNotionMigrationConnectOutput{}, mcpInvalid("Notion didn't take this token: it may have expired, been copied only in part, or belong to a deleted connection. Copy the connection's API token " +
+			"again (ntn_…) — yourself in your tab, or ask the person to — as leafen_notion_migration_guide section 1 says, or make a new one there with no expiration " +
+			"if it has expired, and hand it over again")
 	case isPermissionDenied(err):
 		return nil, leafenMCPNotionMigrationConnectOutput{}, mcpInvalid("the person can't add pages to this workspace; name another with workspace_id")
 	case errors.Is(err, errNotionConnectionInputInvalid), errors.Is(err, errNotionConnectionRequestReused),

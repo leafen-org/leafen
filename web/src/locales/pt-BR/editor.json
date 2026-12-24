@@ -4,7 +4,7 @@
   "pasteTooLarge": "Nada foi colado: uma colagem aceita até {{lines}} linhas. Cole em partes ou importe como arquivo.",
   "pasteLimits": "Ver limites",
   "starter": {
-    "getStarted": "Comece já",
+    "getStarted": "Primeiros passos",
     "region": "Opções iniciais da página",
     "actions": "Ações iniciais da página",
     "moreOptions": "Mais opções iniciais da página",
@@ -16,22 +16,22 @@
     "sources": "Fontes de dados existentes",
     "chooseDatabase": "Escolha uma base de dados",
     "loadFailed": "Não foi possível carregar as fontes de dados.",
-    "linkedTitle": "Visualização de {{title}}",
+    "linkedTitle": "Visualização {{title}}",
     "formDefaults": {
       "newForm": "Novo formulário",
-      "builder": "Criador de formulário",
+      "builder": "Construtor de formulários",
       "responses": "Respostas",
       "question": "Pergunta {{count}}",
       "option": "Opção {{count}}",
-      "respondent": "Participante",
-      "submittedAt": "Horário do envio"
+      "respondent": "Respondente",
+      "submittedAt": "Horário de envio"
     },
     "loading": "Carregando…",
     "retry": "Tentar novamente"
   },
   "content": {
     "loadingPageBody": "Carregando corpo da página",
-    "pageBodyUnavailable": "Não foi possível abrir esta página. Ela abre quando a conexão voltar.",
+    "pageBodyUnavailable": "Não foi possível abrir esta página. Ela abrirá quando a conexão voltar.",
     "pageBodyAddressGone": "Não foi possível abrir esta página: este endereço não leva mais ao Leafen. Insira o novo endereço na faixa no topo para abri-la lá.",
     "pageBody": "Corpo da página"
   },
@@ -62,7 +62,7 @@
     "insert": "Inserir bloco",
     "turn": "Transformar em",
     "mention": "Menção",
-    "comment": "Comentário",
+    "comment": "Comentar",
     "image": "Imagem",
     "delete": "Excluir",
     "outdent": "Diminuir recuo",

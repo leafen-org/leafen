@@ -26,9 +26,9 @@
   "help": "Direkt erreichbare Hosts werden durch Kommas getrennt: Namen (.corp.example für Subdomains), Adressen und Bereiche wie 10.0.0.0/8. Die eigenen Adressen dieses Computers werden immer direkt erreicht. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt.",
   "invalid": "Gib eine http://- oder https://-Adresse mit Port an.",
   "save": "Proxy speichern",
-  "saved": "Der Proxy ist gespeichert und wird verwendet.",
+  "saved": "Der Proxy ist gespeichert und wird verwendet",
   "loading": "Netzwerk-Proxy wird geladen …",
   "managedByApp": "Dieser Server ist der Server der Desktop-App selbst: Der Proxy wird in den Einstellungen der App festgelegt, unter „Dieses Gerät → Netzwerk-Proxy“.",
-  "readFailed": "Der Netzwerk-Proxy konnte nicht gelesen werden",
+  "readFailed": "Der Netzwerk-Proxy konnte nicht geladen werden",
   "saveFailed": "Der Netzwerk-Proxy konnte nicht gespeichert werden"
 }

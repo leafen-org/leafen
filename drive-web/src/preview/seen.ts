@@ -5,7 +5,7 @@
 import { readShownText } from "@leafen/shared-web/readText";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
-import { answer, ApiError, call, type DriveFile } from "../api";
+import { answer, ApiError, asScreen, call, type DriveFile } from "../api";
 import type { SeenPages, SeenStream, SeenText } from "../previewWire.generated";
 import type { PdfDocument, PdfPage, PdfViewport } from "./pdf";
 
@@ -20,7 +20,7 @@ const plain = (error: unknown): never => {
 };
 
 async function picture(path: string, signal?: AbortSignal): Promise<Blob> {
-  const response = await fetchSignedIn(path, { signal });
+  const response = await fetchSignedIn(asScreen(path), { signal });
   if (!response.ok) await answer(response);
   return response.blob();
 }

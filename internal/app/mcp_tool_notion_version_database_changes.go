@@ -43,7 +43,7 @@ func readMCPVersionDatabaseSide(
 		return side, err
 	}
 	side.State, side.Exists = state, len(state.Sources) > 0 || len(state.Views) > 0
-	ids, _, err := mcpVersionRowIDs(app, authority.PrincipalID, state, at)
+	ids, _, err := mcpVersionRowIDs(app, authority.PrincipalID, state, &pageHistoryThen{PageID: target.PageID, Cursor: version.VersionCursor, At: at})
 	for _, id := range ids {
 		side.Rows[id] = true
 	}

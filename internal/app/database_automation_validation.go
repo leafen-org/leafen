@@ -94,6 +94,10 @@ func normalizeDatabaseAutomationDefinition(
 	if err := databaseAutomationPropertyRefusal(app, databaseID, normalized); err != nil {
 		return normalizedDatabaseAutomationDefinition{}, err
 	}
+	// Values written out that a run would stop at (database_automation_value_refusals.go).
+	if err := databaseAutomationValuesRefusal(app, authorization, databaseID, normalized.ActionDocument); err != nil {
+		return normalizedDatabaseAutomationDefinition{}, err
+	}
 	// People's database's own rules (people_automation_source.go).
 	if database, people, err := peopleDatabaseOfPage(app, authorization.Page.Id); err != nil {
 		return normalizedDatabaseAutomationDefinition{}, err

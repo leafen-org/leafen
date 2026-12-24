@@ -23,6 +23,7 @@ import { coverDocumentChrome, resetDocumentChrome } from "@/lib/documentChrome";
 import { rememberedWorkspace } from "@/lib/landingWorkspace";
 import { pageMarkSource } from "@/lib/pageMark";
 import { pushRoute, replaceRoute, usePathname, useSearchParams } from "@/lib/router";
+import { AUDIT_LOG_PART } from "@/components/settings/WorkspaceOrganizationAudit";
 import { userFailureText } from "@/lib/settingsErrors";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
 import { organizationModule } from "@/lib/organizationModule";
@@ -35,6 +36,7 @@ import { useServerAdminStart } from "./useServerAdminStart";
 import { ServerMovedWorkspaces } from "./ServerMovedWorkspaces";
 import type { ManageAppsPlace } from "@/components/manageApps/ManageApps";
 import styles from "./ServerAdminPage.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 // Stands in while no workspace of the person's is known: its settings are read only for one.
 const NO_WORKSPACE = { id: "", organizationId: "" } as Workspace;
@@ -100,7 +102,7 @@ export function ServerAdminPage({ session }: { session: Session }) {
     section: workspace && section === "server-audit" ? "organization" : "account", session, workspace: workspace ?? NO_WORKSPACE, workspaces: workspace ? [workspace] : [],
   });
   const organizationAudit = !workspace ? undefined : workspaceAccess.organizationAudit === null ? null
-    : workspaceAccess.organizationAudit ? () => pushRoute("/settings/organization") : undefined;
+    : workspaceAccess.organizationAudit ? () => pushRoute(`/settings/organization?part=${AUDIT_LOG_PART}`) : undefined;
 
   const title = t("page.title");
   // The window is named for the page while it shows; to one who sees none of it, plainly Leafen.
@@ -204,7 +206,7 @@ export function ServerAdminPage({ session }: { session: Session }) {
           {back}
           <div className={styles.head}>
             <h1 className={styles.headTitle}>{title}</h1>
-            {serverName ? <span className={styles.headServer} data-server-admin-name>{serverName}</span> : null}
+            {serverName ? <span className={styles.headServer} data-server-admin-name {...ownWords()}>{serverName}</span> : null}
           </div>
           <div className={styles.sections}>
             {sections.map((item) => (

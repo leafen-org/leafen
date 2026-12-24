@@ -1,6 +1,5 @@
 {
-  "inlineDatabasePlaceholder": "מאגר ידע חדש",
-  "sourcesAnd": " וגם ",
+  "inlineDatabasePlaceholder": "מאגר נתונים חדש",
   "sourcesMore_one": "{{names}} ועוד {{count}}",
   "sourcesMore_two": "{{names}} ועוד {{count}}",
   "sourcesMore_other": "{{names}} ועוד {{count}}",

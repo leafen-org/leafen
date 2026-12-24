@@ -8,7 +8,7 @@
   "unavailable": "Bu site kullanılamıyor",
   "tryAgain": "Tekrar dene",
   "shareSite": "Siteyi sosyal medyada paylaş",
-  "moreActions": "Daha fazla işlem",
+  "moreActions": "Diğer işlemler",
   "searchShort": "Ara",
   "more": "Daha fazla",
   "linkCopied": "Bağlantı panoya kopyalandı",
@@ -19,7 +19,7 @@
   "duplicate": "Çoğalt",
   "duplicateTo": "Çoğaltma hedefi",
   "duplicateLoading": "Çalışma alanlarınız yükleniyor…",
-  "duplicateNoWorkspaces": "Çoğaltacağınız hedef çalışma alanı yok",
+  "duplicateNoWorkspaces": "Sayfayı çoğaltabileceğiniz bir çalışma alanınız yok",
   "duplicating": "Çoğaltılıyor…",
   "duplicateFailed": "Sayfa çoğaltılamadı",
   "duplicateBusy": "Başka biri bu sayfayı çoğaltıyor. Birazdan tekrar deneyin.",
@@ -27,5 +27,5 @@
   "copyUrl": "URL'yi kopyala",
   "siteAddress": "Site adresi",
   "shareOnWhatsApp": "WhatsApp'ta paylaş",
-  "shareByEmail": "E-posta ile paylaş"
+  "shareByEmail": "E-postayla paylaş"
 }

@@ -22,6 +22,23 @@ const changeId = ({ before, after }: GraphViewChange) => (after ?? before!).id;
 /** Whether the step takes a view away, which ⌘Z brings back from the press on, the server's answer not waited for. */
 export const graphViewStepDeletes = (step: GraphViewStep) => step.views.some(({ after }) => !after);
 
+// The step that made each view, by its key in the page's history.
+const madeBy = new Map<string, string>();
+
+/** The key a change to views is kept by in the page's history, `sent` telling one from the next. */
+export function graphViewStepKey(step: GraphViewStep, sent: number) {
+  const key = `view-step/${step.views.map(({ before, after }) => (after ?? before)?.id).join(",")}/${sent}`;
+  for (const { before, after } of step.views) if (!before && after) madeBy.set(after.id, key);
+  return key;
+}
+
+/** The key of the step that made a view, once: what the view was made for went elsewhere, and its step with it (databasePlacedBeside.ts). */
+export function takeViewMadeStep(viewId: string) {
+  const key = madeBy.get(viewId);
+  madeBy.delete(viewId);
+  return key;
+}
+
 /**
  * The step a write to views makes on the graph as drawn, or none when it
  * changes nothing. A linked view waiting in its "새 보기" counts as the view

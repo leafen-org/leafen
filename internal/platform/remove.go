@@ -50,19 +50,28 @@ type removedView struct {
 	Name         string `json:"name"`
 	RemovedAt    string `json:"removedAt"`
 	StorageBytes int64  `json:"storageBytes"`
+	// Storage says of that and of its files, kept for it installed again, each apart.
+	Storage appStorage `json:"storage"`
+	// TakesOut is as an installed app's (appView).
+	TakesOut bool         `json:"takesOut,omitempty"`
+	Untaken  *untakenView `json:"untaken,omitempty"`
+	// Managers are who manages it, as they did while it was installed.
+	Managers managersView `json:"managers"`
+	appID    string
 }
 
-// removedApps are the apps removed whose data is kept, the last removed first.
-func (service *Service) removedApps(ctx context.Context, language string) ([]removedView, error) {
-	views := []removedView{}
-	rows, err := service.db.QueryContext(ctx, `SELECT slug, name, removed_at FROM removed_apps ORDER BY removed_at DESC, slug`)
+// removedApps are the apps removed whose data is kept, the last removed first,
+// for the administrator userID.
+func (service *Service) removedApps(ctx context.Context, language, userID string) ([]removedView, error) {
+	views, files := []removedView{}, service.filesUse(ctx)
+	rows, err := service.db.QueryContext(ctx, `SELECT slug, app_id, name, removed_at FROM removed_apps ORDER BY removed_at DESC, slug`)
 	if err != nil {
 		return views, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		slug, names, view := "", "", removedView{}
-		if err := rows.Scan(&slug, &names, &view.RemovedAt); err != nil {
+		slug, id, names, view := "", "", "", removedView{}
+		if err := rows.Scan(&slug, &id, &names, &view.RemovedAt); err != nil {
 			return views, err
 		}
 		manifest := Manifest{}
@@ -70,9 +79,19 @@ func (service *Service) removedApps(ctx context.Context, language string) ([]rem
 			manifest.Name = map[string]string{"en": slug}
 		}
 		view.ID, view.Name, view.StorageBytes = "app:"+slug, manifest.NameIn(language), service.storage(slug, 0)
+		view.Storage, view.appID = service.storageOf(slug, id, 0, false, files), id
 		views = append(views, view)
 	}
-	return views, rows.Err()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return views, err
+	}
+	for index := range views {
+		views[index].TakesOut, views[index].Untaken = service.takesOut(ctx, views[index].appID, userID), service.takeouts.untaken(views[index].appID, userID)
+		if views[index].Managers, err = service.managersViewed(ctx, views[index].appID); err != nil {
+			return views, err
+		}
+	}
+	return views, nil
 }
 
 // remove ends an installed app, keeping its data.
@@ -91,7 +110,10 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 	}
 	// Who turned its notices off is forgotten with it; its notices go behind the answer (dropRemovedAppsCalls).
 	_, offErr := service.records().ExecContext(ctx, `DELETE FROM notices_off WHERE app_id = ?`, actorID(app.manifest.ID))
-	if err := errors.Join(service.dropAsks(ctx, actorID(app.manifest.ID), ""), offErr, service.dropSchedules(ctx, actorID(app.manifest.ID), "")); err != nil {
+	// The modules brought in among its files are let go of as all it was let is: installed again, whoever manages it runs each first anew.
+	if err := errors.Join(service.dropAsks(ctx, actorID(app.manifest.ID), ""), offErr, service.dropSchedules(ctx, actorID(app.manifest.ID), ""),
+		service.dropLocations(ctx, actorID(app.manifest.ID), ""),
+		service.forgetCode(ctx, app.manifest.ID)); err != nil {
 		return err
 	}
 	if _, err := service.change(slug, func(now *installed) (*installed, error) {
@@ -99,10 +121,16 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 	}); err != nil {
 		return err
 	}
+	service.noted(ctx, by, account.Administered{What: account.AppRemoved, App: app.audited()})
+	service.didWithHanded(ctx, managedApp{id: app.manifest.ID, slug: slug, names: app.manifest.Name}, didRemove, by, managedNote{})
+	// What it asked to be mailed doesn't go any more. A mail this misses is dropped at its turn (mailLetter).
+	_ = service.dropAppMails(context.WithoutCancel(ctx), app.manifest.ID)
+	// What people let other apps run in it was for the app as it was: installed again, it is asked anew.
+	service.endCallers(context.WithoutCancel(ctx), app.manifest.ID)
 	// Its notices and its hooks' calls, which may be many, go once it is gone, a piece at a time behind the
 	// answer (pieces.go): no one is shown those of an app no longer there. Those from before it went alone go,
 	// should it be installed again meanwhile; what a stop leaves, their days clear (notices, clearHooks).
-	go service.dropRemovedAppsCalls(context.WithoutCancel(ctx), app.manifest.ID, stamp(time.Now()))
+	go service.dropRemovedAppsCalls(context.WithoutCancel(ctx), app.manifest.ID, stamp(appNow()))
 	// It hears nothing more of its places, and no one is let in them; they stay, for it installed again (tables.go).
 	service.stopTables(app.manifest.ID)
 	if end := service.checks.AppTables.End; end != nil && app.manifest.keepsPlaces() {
@@ -110,6 +138,8 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 	}
 	// What it kept in memory goes with it; its long run stops at the next tick.
 	appkv.Default.Forget(app.manifest.ID)
+	compiled.Forget(datafiles.Scratch(service.folder, ""), slug)
+	service.keptCode().Forget(slug)
 	service.closeRooms(app.manifest.ID)
 	if app.data != nil {
 		// A statement running now ends first; the action it belongs to ends at its next one.
@@ -132,7 +162,7 @@ func (service *Service) keepRemoved(ctx context.Context, app *installed, by stri
 	}
 	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO removed_apps (slug, app_id, name, signed_by, removed_by, removed_at, audience)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`, slug, app.manifest.ID, string(names), app.signedBy, by, time.Now().UTC().Format(time.RFC3339),
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, slug, app.manifest.ID, string(names), app.signedBy, by, appNow().UTC().Format(time.RFC3339),
 		app.audience.kept()); err != nil {
 		return err
 	}
@@ -140,39 +170,78 @@ func (service *Service) keepRemoved(ctx context.Context, app *installed, by stri
 	if _, err := tx.ExecContext(ctx, `DELETE FROM apps WHERE slug = ?`, slug); err != nil {
 		return err
 	}
+	// What was opened to it isn't kept: installed again, it asks anew.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM app_doors WHERE app_id = ?`, app.manifest.ID); err != nil {
+		return err
+	}
 	if err := errors.Join(dropSecrets(ctx, tx, app.manifest.ID), dropConnections(ctx, tx, app.manifest.ID), dropLogins(ctx, tx, app.manifest.ID),
 		dropHooks(ctx, tx, app.manifest.ID), dropGuests(ctx, tx, app.manifest.ID),
-		dropEndpoints(ctx, tx, app.manifest.ID)); err != nil {
+		dropEndpoints(ctx, tx, app.manifest.ID), dropLinks(ctx, tx, app.manifest.ID)); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-// empty takes everything out of a removed app's file; the slug is free then.
-func (service *Service) empty(ctx context.Context, slug string) error {
+// emptied is what emptying a removed app leaves: how many of its files a legal
+// matter's hold or a retention rule keeps, and whether its files go later, as
+// soon as the drive is on.
+type emptied struct {
+	FilesKept  int  `json:"filesKept"`
+	FilesLater bool `json:"filesLater"`
+}
+
+// empty takes everything out of a removed app's file, and deletes its files
+// in the drive for good; the slug is free then.
+func (service *Service) empty(ctx context.Context, slug, by string) (emptied, error) {
 	service.installing.Lock()
 	defer service.installing.Unlock()
+	done := emptied{}
 	left, found, err := service.removedApp(ctx, slug)
 	if err != nil || !found {
-		return err
+		return done, err
 	}
 	// Its places in the organizations go for good with its data (tables.go).
 	if end := service.checks.AppTables.End; end != nil {
 		if err := end(ctx, actorID(left.AppID), false); err != nil {
-			return err
+			return done, err
 		}
+	}
+	if done.FilesKept, done.FilesLater, err = service.clearFiles(ctx, left.AppID, by); err != nil {
+		return done, err
+	}
+	if err := service.forgetCode(ctx, left.AppID); err != nil {
+		return done, err
 	}
 	path := service.appFile(slug)
 	if err := emptyFile(ctx, path); err != nil {
 		// One that doesn't read as a database any more goes whole.
 		for _, beside := range []string{"-wal", "-shm", ""} {
 			if err := os.Remove(path + beside); err != nil && !errors.Is(err, os.ErrNotExist) {
-				return err
+				return done, err
 			}
 		}
 	}
-	_, err = service.db.ExecContext(ctx, `DELETE FROM removed_apps WHERE slug = ?`, slug)
-	return err
+	// The documents of its rooms, which nothing has the names of now (rooms_kept_files.go).
+	if err := emptyRoomFiles(ctx, slug); err != nil {
+		return done, err
+	}
+	// The steps its data took, and the names of the changes it made in others and they in it, go with its data.
+	if _, err := service.db.ExecContext(ctx, `DELETE FROM app_steps WHERE app_id = ?`, left.AppID); err != nil {
+		return done, err
+	}
+	if _, err := service.db.ExecContext(ctx, `DELETE FROM app_requests WHERE caller_id = ? OR callee_id = ?`, left.AppID, left.AppID); err != nil {
+		return done, err
+	}
+	// So do the IDs of the accounts deleted meanwhile, which its tables may have named.
+	if _, err := service.db.ExecContext(ctx, `DELETE FROM app_gone_people WHERE app_id = ?`, left.AppID); err != nil {
+		return done, err
+	}
+	if _, err = service.db.ExecContext(ctx, `DELETE FROM removed_apps WHERE slug = ?`, slug); err == nil {
+		service.noted(ctx, by, account.Administered{What: account.AppDataDeleted, App: left.audited()})
+		// Who manages it stays, for it installed again, and for what of its files a hold keeps.
+		service.didWithHanded(ctx, managedApp{id: left.AppID, slug: slug, names: left.Name}, didEmpty, by, managedNote{App: left.Name, Kept: done.FilesKept > 0 || done.FilesLater})
+	}
+	return done, err
 }
 
 // emptyFile drops all an app's file holds and gives its space back.
@@ -246,7 +315,7 @@ func (service *Service) adminRemove(response http.ResponseWriter, request *http.
 
 // adminEmpty deletes the data kept of an app removed.
 func (service *Service) adminEmpty(response http.ResponseWriter, request *http.Request) {
-	_, id, ok := service.namedApp(response, request)
+	identity, id, ok := service.namedApp(response, request)
 	if !ok {
 		return
 	}
@@ -255,11 +324,16 @@ func (service *Service) adminEmpty(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusNotFound, "app_not_found", "No data of a removed app is kept under this name.")
 		return
 	}
-	if err := service.empty(request.Context(), slug); err != nil {
+	if left, _, err := service.removedApp(request.Context(), slug); err != nil || service.takeouts.making(left.AppID) {
+		refuse(response, http.StatusConflict, "takeout_making", "The app's data is being taken out now: delete it once that is done, or stop that first.")
+		return
+	}
+	done, err := service.empty(request.Context(), slug, identity.UserID)
+	if err != nil {
 		refuse(response, http.StatusInternalServerError, "empty_failed", "The app's data wasn't deleted.")
 		return
 	}
-	answer(response, map[string]any{"ok": true})
+	answer(response, map[string]any{"ok": true, "filesKept": done.FilesKept, "filesLater": done.FilesLater})
 }
 
 // Departure is what the platform does as an account is deleted: it keeps
@@ -270,8 +344,17 @@ func (service *Service) Departure() account.Departure {
 		if service.db == nil {
 			return errors.New("platform.db isn't open")
 		}
+		if err := errors.Join(service.tellDeleted(ctx, departed.UserID), service.managerDeleted(ctx, departed)); err != nil {
+			return err
+		}
 		if err := errors.Join(service.dropAsks(ctx, "", departed.UserID), service.dropNotices(ctx, "", departed.UserID),
-			service.dropSchedules(ctx, "", departed.UserID)); err != nil {
+			service.dropSchedules(ctx, "", departed.UserID), service.dropGuestAsker(ctx, departed.UserID),
+			service.dropLocations(ctx, "", departed.UserID),
+			service.dropMails(ctx, departed.UserID), service.dropFromAudiences(ctx, departed.UserID)); err != nil {
+			return err
+		}
+		service.dropTakeoutsOf(departed.UserID)
+		if err := service.keepGone(ctx, departed.UserID); err != nil {
 			return err
 		}
 		// What they gave apps of their own goes with them.
@@ -279,6 +362,10 @@ func (service *Service) Departure() account.Departure {
 			return err
 		}
 		if _, err := service.db.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE holder = ?`, departed.UserID); err != nil {
+			return err
+		}
+		// What their changes in other apps were answered: a name of theirs still runs nothing twice.
+		if _, err := service.db.ExecContext(ctx, `UPDATE app_requests SET answer = NULL WHERE user_id = ?`, departed.UserID); err != nil {
 			return err
 		}
 		_, err := service.db.ExecContext(ctx, `DELETE FROM app_people WHERE user_id = ?`, departed.UserID)

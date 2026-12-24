@@ -12,11 +12,23 @@
     {
       "goName": "storageUseWire",
       "tsName": "StorageUse",
-      "about": "What the drive takes of the storage, as the admin console's storage page\nsays it, Leafen's: all of it, people's own files and shared drives'.",
+      "about": "What the drive takes of the storage, as the admin console's storage page\nsays it, Leafen's: people's own files and shared drives', and beside them\nwhat the installed apps keep, which neither counts.",
       "fields": [
         { "goName": "UsageBytes", "jsonName": "usageBytes", "goType": "int64", "tsType": "number" },
         { "goName": "UserBytes", "jsonName": "userBytes", "goType": "int64", "tsType": "number" },
-        { "goName": "SharedDriveBytes", "jsonName": "sharedDriveBytes", "goType": "int64", "tsType": "number" }
+        { "goName": "SharedDriveBytes", "jsonName": "sharedDriveBytes", "goType": "int64", "tsType": "number" },
+        { "goName": "AppBytes", "jsonName": "appBytes", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]storageAppWire", "tsType": "StorageApp[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "storageAppWire",
+      "tsName": "StorageApp",
+      "about": "An installed app and what its files take, its trash counted: its name and\nthe amount alone, whoever manages it.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Usage", "jsonName": "usageBytes", "goType": "int64", "tsType": "number" }
       ]
     },
     {

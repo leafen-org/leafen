@@ -1,13 +1,13 @@
 {
   "label": "Đang trình bày {{title}}",
-  "previous": "Trang chiếu trước",
-  "next": "Trang chiếu tiếp theo",
+  "previous": "Trang trình bày trước",
+  "next": "Trang trình bày sau",
   "count": "{{current}}/{{total}}",
-  "copyLink": "Sao chép liên kết trang chiếu",
-  "linkCopied": "Đã sao chép liên kết trang trình chiếu vào khay nhớ tạm",
-  "linkCopyFailed": "Không thể sao chép liên kết trang trình chiếu",
-  "fullscreen": "Vào chế độ toàn màn hình",
-  "exitFullscreen": "Thoát chế độ toàn màn hình",
-  "exit": "Thoát chế độ trình chiếu",
+  "copyLink": "Sao chép liên kết trang trình bày",
+  "linkCopied": "Đã sao chép liên kết trang trình bày vào khay nhớ tạm",
+  "linkCopyFailed": "Không thể sao chép liên kết trang trình bày",
+  "fullscreen": "Bật toàn màn hình",
+  "exitFullscreen": "Thoát toàn màn hình",
+  "exit": "Thoát trình chiếu",
   "exitHint": "Thoát chế độ trình chiếu (Esc)"
 }

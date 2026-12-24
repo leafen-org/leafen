@@ -7,33 +7,35 @@
   "clearSearch": "I-clear ang input",
   "actions": {
     "restore": "I-restore",
-    "deleteForever": "I-delete nang permanente"
+    "deleteForever": "I-delete nang tuluyan"
   },
   "aria": {
     "openFromTrash": "Buksan ang {{title}} mula sa Basurahan",
     "restorePage": "I-restore ang {{title}}",
-    "deletePageForever": "Permanenteng i-delete ang {{title}}"
+    "deletePageForever": "I-delete nang tuluyan ang {{title}}"
   },
   "confirm": {
     "legalHoldError": "Pinoprotektahan ng aktibong legal hold ang page na ito, kaya hindi ito puwedeng i-delete. Puwede itong i-delete kapag na-release na ang hold.",
     "legalHoldErrorDatabase": "Pinoprotektahan ng aktibong legal hold ang database na ito, kaya hindi ito puwedeng i-delete. Puwede itong i-delete kapag na-release na ang hold.",
-    "deletePage": "I-delete nang permanente ang page na ito?",
+    "deletePage": "I-delete nang tuluyan ang page na ito?",
     "restoreToPrivate": "I-restore ang page na ito?",
     "restoreToPrivateDetail": "Na-delete ang parent nito, kaya mapupunta ang page na ito sa iyong mga pribadong page at mawawala ang dati nitong mga pahintulot."
   },
   "toast": {
-    "deletedForever": "Permanenteng na-delete",
+    "deletedForever": "Na-delete nang tuluyan",
     "couldntDelete": "Hindi na-delete ang page",
     "couldntRestore": "Hindi na-restore ang page",
-    "deletingAlready": "Kasalukuyang permanenteng dine-delete ang page na ito. Aalis ito sa Basurahan kapag natapos na.",
-    "restoredMeanwhile": "Samantala, naibalik ang page na ito sa ibang lugar, kaya hindi ito tuluyang na-delete.",
+    "deletingAlready": "Dine-delete na nang tuluyan ang page na ito. Aalis ito sa Basurahan kapag natapos na.",
+    "restoredMeanwhile": "Samantala, na-restore ang page na ito sa ibang lugar, kaya hindi ito tuluyang na-delete.",
     "databaseGoneMeanwhile": "Samantala, tuluyan nang na-delete ang database na ito sa ibang lugar, o wala ka nang access dito.",
-    "databaseRestoredMeanwhile": "Samantala, naibalik ang database na ito sa ibang lugar, kaya hindi ito tuluyang na-delete."
+    "databaseRestoredMeanwhile": "Samantala, na-restore ang database na ito sa ibang lugar, kaya hindi ito tuluyang na-delete.",
+    "tabsLeftOut_one": "Hindi na-restore ang {{count}} tab na nagpapakita ng ibang database. Na-delete na ang ipinapakitang database, o wala kang access dito.",
+    "tabsLeftOut_other": "Hindi na-restore ang {{count}} na tab na nagpapakita ng ibang database. Na-delete na ang mga database na iyon, o wala kang access sa mga iyon."
   },
   "rowBanner": {
     "movedToTrash": "Inilagay ni {{actor}} ang page na ito sa Basurahan {{when}}.",
-    "deletedIn_one": "Pagkatapos ng {{count}} pang araw, permanenteng mabubura ito.",
-    "deletedIn_other": "Pagkatapos ng {{count}} pang araw, permanenteng mabubura ito.",
+    "deletedIn_one": "Ide-delete ito nang tuluyan pagkalipas ng {{count}} pang araw.",
+    "deletedIn_other": "Ide-delete ito nang tuluyan pagkalipas ng {{count}} pang araw.",
     "when": {
       "justNow": "ngayon lang",
       "minutes_one": "{{count}} minuto ang nakalipas",
@@ -43,13 +45,13 @@
       "days_one": "{{count}} araw ang nakalipas",
       "days_other": "{{count}} araw ang nakalipas"
     },
-    "keptByHold": "Pinoprotektahan ito ng aktibong legal hold, kaya hindi ito permanenteng ide-delete.",
+    "keptByHold": "Pinoprotektahan ito ng aktibong legal hold, kaya hindi ito ide-delete nang tuluyan.",
     "restore": "I-restore ang page",
-    "deleteForever": "Permanenteng i-delete"
+    "deleteForever": "I-delete nang tuluyan"
   },
-  "close": "Isara ang basurahan",
+  "close": "Isara ang Basurahan",
   "filters": {
-    "label": "Mga filter ng basurahan",
+    "label": "Mga filter ng Basurahan",
     "editedBy": "Huling na-edit ni",
     "in": "Sa",
     "teamspace": "Teamspace",
@@ -57,17 +59,17 @@
     "searchPeople": "Maghanap ng tao",
     "searchPages": "Maghanap ng page"
   },
-  "retention": "Awtomatikong nabubura ang mga page pagkatapos ng 30 araw sa Basurahan",
-  "retentionHeld": "— pero hindi ang mga page na pinoprotektahan ng aktibong legal hold, na nananatili hanggang maalis ito.",
+  "retention": "Awtomatikong dine-delete ang mga page pagkalipas ng 30 araw sa Basurahan",
+  "retentionWithHeld": "Awtomatikong dine-delete ang mga page pagkalipas ng 30 araw sa Basurahan — maliban sa mga page na pinoprotektahan ng aktibong legal hold, na mananatili hanggang ma-release ang hold.",
   "phone": {
     "nothingToShow": "Walang resultang maipapakita",
-    "searchClear": "Burahin ang paghahanap",
+    "searchClear": "I-clear ang paghahanap",
     "noResults": "Walang resulta",
     "searchPages": "Maghanap ng page",
     "searchTeamspaces": "Maghanap ng teamspace",
     "meMark": "(Ikaw)",
     "removeChoice": "Alisin ang {{name}}"
   },
-  "deleteForeverNotAllowed": "Kailangan mo ng pahintulot na wala sa iyo para permanenteng mabura ang page na ito.",
-  "restoreNotAllowed": "Para maibalik ang page na ito, kailangan ng access sa pag-edit. Hilingin sa makakapag-edit nito na ibalik ito."
+  "deleteForeverNotAllowed": "Kailangan ng pahintulot na wala sa iyo para i-delete nang tuluyan ang page na ito.",
+  "restoreNotAllowed": "Para ma-restore ang page na ito, kailangan ng access sa pag-edit. Hilingin sa taong makakapag-edit nito na i-restore ito."
 }

@@ -3,7 +3,7 @@
 .label-manager-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
 .label-manager-head h2 { margin: 0; font-size: 28px; line-height: 36px; }
 .label-manager-head p { margin: 4px 0 0; font-size: 16px; line-height: 24px; }
-.label-manager-head .pill-button { flex: none; padding: 10px 24px 10px 16px; }
+.label-manager-head .pill-button { flex: none; padding-block: 10px; padding-inline: 16px 24px; }
 .label-manager-find {
   display: flex; align-items: center; gap: 8px; width: 400px; max-width: 100%; height: 56px; margin-bottom: 16px; padding: 0 12px;
   border: 1px solid var(--outline); border-radius: 4px; box-sizing: border-box;
@@ -32,12 +32,15 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-editor-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .label-editor-head .pill-button { padding: 9px 24px; }
 .pill-button:disabled { opacity: 0.5; }
-.label-editor-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 24px; max-width: 1400px; padding: 24px 24px 120px 0; }
+.label-editor-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 24px; max-width: 1400px; padding-block: 24px 120px; padding-inline: 0 24px; }
 /* The label and its card side by side while the label keeps a width its fields and their tools fit in; past that the card goes under it,
    rather than over the fields, whatever the width the console's menu leaves. */
 .label-editor-panes { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; min-width: 0; }
 .label-editor-nav { position: sticky; top: 92px; display: grid; }
-.label-editor-nav > a { display: flex; align-items: center; height: 44px; padding-inline: 24px 16px; border-radius: 0 24px 24px 0; color: var(--ink); text-decoration: none; }
+.label-editor-nav > a {
+  display: flex; align-items: center; height: 44px; padding-inline: 24px 16px; border-start-start-radius: 0; border-start-end-radius: 24px; border-end-end-radius: 24px;
+  border-end-start-radius: 0; color: var(--ink); text-decoration: none;
+}
 .label-editor-nav > a:hover { background: var(--hover); }
 .label-editor-nav > a.current { background: var(--accent-soft); color: var(--accent); }
 .label-editor-main { flex: 1 1 520px; min-width: 0; max-width: 700px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: stretch; }
@@ -53,12 +56,12 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-optional { display: grid; grid-template-columns: minmax(0, 1fr) 40px; align-items: start; gap: 12px; }
 .label-optional > .icon-button { margin-top: 8px; }
 .label-check { display: flex; align-items: center; gap: 12px; min-height: 40px; }
-.label-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0 4px; accent-color: var(--accent); }
+.label-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0 4px; }
 .label-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .label-app > .label-select { max-width: calc(100% - 34px); margin-inline-start: 34px; }
 .label-select { position: relative; display: inline-block; width: 200px; max-width: 100%; }
 .label-select.wide { width: 470px; }
-.label-select > span { position: absolute; z-index: 1; left: 12px; top: -7px; padding: 0 4px; background: var(--bg); color: var(--muted); font-size: 12px; line-height: 14px; }
+.label-select > span { position: absolute; z-index: 1; inset-inline-start: 12px; top: -7px; padding: 0 4px; background: var(--bg); color: var(--muted); font-size: 12px; line-height: 14px; }
 .label-select > select {
   width: 100%; height: 56px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 4px; background: var(--bg); color: inherit;
   font: inherit; font-size: 16px;
@@ -69,9 +72,10 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-field-card { position: relative; border-top: 1px solid var(--outline); }
 .label-field-card:first-child { border-top: 0; }
 .label-field-card.open::before, .label-choice-row.open::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); border-radius: 4px 0 0 4px;
+  content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); border-start-start-radius: 4px;
+  border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 4px;
 }
-.label-field-head { display: flex; align-items: flex-start; gap: 8px; min-height: 68px; padding: 0 16px 0 18px; box-sizing: border-box; }
+.label-field-head { display: flex; align-items: flex-start; gap: 8px; min-height: 68px; padding-block: 0; padding-inline: 18px 16px; box-sizing: border-box; }
 .label-field-card:not(.open) > .label-field-head { align-items: center; }
 .label-field-card:not(.open) > .label-field-head:hover { background: var(--hover); }
 .label-field-type { display: inline-grid; place-items: center; width: 20px; color: var(--muted); }
@@ -82,12 +86,12 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-field-card.disabled .label-field-title.folded { color: var(--muted); }
 .label-star { color: var(--danger); }
 .label-row-tools { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.label-field-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; padding: 16px 16px 20px 54px; }
+.label-field-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; padding-block: 16px 20px; padding-inline: 54px 16px; }
 .label-field-body h4 { margin: 0; font-size: 14px; font-weight: 400; }
 .label-choices { width: 100%; border: 1px solid var(--outline); border-radius: 8px; }
 .label-choice-row { position: relative; border-top: 1px solid var(--outline); }
 .label-choice-row:first-child { border-top: 0; }
-.label-choice-head { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 12px 0 16px; }
+.label-choice-head { display: flex; align-items: center; gap: 8px; min-height: 60px; padding-block: 0; padding-inline: 16px 12px; }
 .label-choice-row:not(.open) > .label-choice-head:hover { background: var(--hover); }
 .label-choice-row.open > .label-choice-head { align-items: flex-start; padding-top: 16px; }
 .label-choice-row.open > .label-choice-head > .label-choice-number { padding-top: 10px; }
@@ -96,7 +100,7 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-choice-name.folded { align-self: stretch; text-align: start; overflow-wrap: anywhere; }
 .label-choice-note { padding-inline-start: 12px; font-size: 12px; }
 .label-choice-off { color: var(--muted); }
-.label-choice-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 8px 24px 20px 60px; }
+.label-choice-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 8px 20px; padding-inline: 60px 24px; }
 .label-choice-adds { display: flex; flex-wrap: wrap; gap: 8px; }
 .label-badge-colors { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .label-color-pick { position: relative; width: 240px; }
@@ -105,10 +109,10 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
   border-radius: 4px; font-size: 16px; text-align: start;
 }
 .label-color-box[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.label-color-name { position: absolute; left: 12px; top: -7px; padding: 0 4px; background: var(--bg); color: var(--muted); font-size: 12px; line-height: 14px; }
+.label-color-name { position: absolute; inset-inline-start: 12px; top: -7px; padding: 0 4px; background: var(--bg); color: var(--muted); font-size: 12px; line-height: 14px; }
 .label-color { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); box-sizing: border-box; }
 .label-color-list {
-  position: absolute; z-index: 5; left: 0; bottom: calc(100% + 4px); display: grid; grid-template-columns: repeat(5, 48px); padding: 8px 0;
+  position: absolute; z-index: 5; inset-inline-start: 0; bottom: calc(100% + 4px); display: grid; grid-template-columns: repeat(5, 48px); padding: 8px 0;
   border-radius: 4px; background: var(--panel); box-shadow: 0 2px 10px var(--shade-28);
 }
 .label-color-none { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 14px; font-size: 16px; }
@@ -133,7 +137,7 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-editor-side .label-preview .label-box-edge { min-height: 42px; background: var(--panel); }
 .label-editor-side .label-preview .label-box input { height: 38px; }
 .label-saving:not(:empty) {
-  position: fixed; left: 24px; bottom: 24px; z-index: 30; max-width: 208px; padding: 12px 16px; box-sizing: border-box; border-radius: 4px;
+  position: fixed; inset-inline-start: 24px; bottom: 24px; z-index: 30; max-width: 208px; padding: 12px 16px; box-sizing: border-box; border-radius: 4px;
   background: var(--toast-bg); color: var(--toast-ink); animation: label-saving 5s forwards;
 }
 @keyframes label-saving { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }

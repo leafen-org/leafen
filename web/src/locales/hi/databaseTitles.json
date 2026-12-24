@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "नया डेटाबेस",
-  "sourcesAnd": " और ",
   "sourcesMore_one": "{{names}} और {{count}} अन्य",
   "sourcesMore_other": "{{names}} और {{count}} अन्य",
   "dashboardTitle": "नया डैशबोर्ड"

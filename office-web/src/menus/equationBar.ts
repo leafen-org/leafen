@@ -1,8 +1,7 @@
-// The word processor's equation toolbar, as the original's View › Show
-// equation toolbar: a row under the toolbar with New equation and the
-// symbols and structures an equation is written with, greyed where the
-// caret isn't in one. Whether it shows is this browser's (as the original
-// keeps it for the person).
+// The word processor's equation toolbar, View › Show equation toolbar: a row
+// under the toolbar with New equation and the symbols and structures an
+// equation is written with, greyed where the caret isn't in one. Whether it
+// shows is this browser's.
 import { useSyncExternalStore } from "react";
 import type { Line, Tool } from "./types";
 
@@ -31,7 +30,7 @@ const symbols = (chars: string): Line => ({
   label: "menu.item", symbols: { chars: [...chars].map((char) => [char, char]), pick: (char) => (doing) => doing.run("equation.insertSymbol", { char }) },
 });
 
-/** The original's lists, by their own order: Greek letters, other operations, relations, math operations and arrows. */
+/** The lists, in their order: Greek letters, other operations, relations, math operations and arrows. */
 const greek = "αβγδϵεζηθϑικλμνξπϖρϱσςτυϕφχψωΓΔΘΛΞΠΣΥΦΨΩ";
 const operations = "×÷⋅±∓∗⋆∘∙⊕⊖⊘⊗⊙†‡∨∧∩∪ℵℜℑ⊤⊥∞∂∀∃¬△⋄";
 const relations = "≤≥≺≻⪯⪰≪≫≡∼≃≍≈≠⊂⊃⊆⊇∈∋∉";

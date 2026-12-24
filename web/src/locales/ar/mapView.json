@@ -1,14 +1,14 @@
 {
-  "addPin": "تمكين وضع إضافة الدبوس",
-  "cancelAddPin": "إلغاء وضع إضافة الدبوس",
+  "addPin": "تفعيل وضع إضافة دبوس",
+  "cancelAddPin": "إلغاء وضع إضافة دبوس",
   "roleDescription": "خريطة",
   "zoomIn": "تكبير",
   "zoomOut": "تصغير",
-  "pinLimit_zero": "عرض أول {{shown}} من أصل {{count}} من الأماكن",
+  "pinLimit_zero": "عرض أول {{shown}} من أصل {{count}} مكان",
   "pinLimit_one": "عرض أول {{shown}} من أصل {{count}} مكان",
-  "pinLimit_two": "عرض أول {{shown}} من أصل {{count}} من الأماكن",
-  "pinLimit_few": "عرض أول {{shown}} من أصل {{count}} من الأماكن",
-  "pinLimit_many": "عرض أول {{shown}} من أصل {{count}} من الأماكن",
-  "pinLimit_other": "عرض أول {{shown}} من أصل {{count}} من الأماكن",
+  "pinLimit_two": "عرض أول {{shown}} من أصل {{count}} أماكن",
+  "pinLimit_few": "عرض أول {{shown}} من أصل {{count}} أماكن",
+  "pinLimit_many": "عرض أول {{shown}} من أصل {{count}} مكاناً",
+  "pinLimit_other": "عرض أول {{shown}} من أصل {{count}} مكان",
   "naturalEarth": "Natural Earth"
 }

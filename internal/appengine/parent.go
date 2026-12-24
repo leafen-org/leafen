@@ -32,6 +32,16 @@ type Child struct {
 	// loaded are the modules the child was given, by moduleKey.
 	loaded map[string]bool
 	nextID int64
+	// ahead is how far ahead of the wall's its modules' clock is (Config.Ahead), nil for never.
+	ahead func() time.Duration
+}
+
+// aheadMs is ahead now, as a frame has it.
+func (child *Child) aheadMs() int64 {
+	if child.ahead == nil {
+		return 0
+	}
+	return child.ahead().Milliseconds()
 }
 
 // StartChild starts command as a child, with an empty environment in an
@@ -80,14 +90,16 @@ func (child *Child) Stopped() bool { return child.stopped.Load() }
 // Run runs a call on the child, answering its host calls, until its result
 // comes. A Refusal is the module's own reason; a PastLimit is a run its time
 // ended. The child is stopped when it doesn't answer within the call's time
-// and a margin, goes away, or answers out of turn.
+// and a margin — none but a moment once it said the function begins, as a
+// module in a loop ends no other way (overran.go) —, goes away, or answers
+// out of turn.
 func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 	if child.Stopped() {
 		return nil, ErrStopped
 	}
 	child.nextID++
 	frame := callFrame(call)
-	frame.ID = child.nextID
+	frame.ID, frame.AheadMs = child.nextID, child.aheadMs()
 	key := moduleKey(frame)
 	most := call.MaxHostCalls
 	if most == 0 {
@@ -135,7 +147,21 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 		return nil, err
 	}
 	child.loaded[key] = true
-	asked := 0
+	asked, begun := 0, false
+	// over ends the host calls as the call's time is up, from the first of them on.
+	over, first := time.AfterFunc(time.Hour, end), time.Time{}
+	over.Stop()
+	defer over.Stop()
+	// A host call may have the call last longer (Longer) as it is under way: the child hears of it first.
+	hosted := withLonger(ctx, ctx, func(lasts time.Duration) time.Time {
+		if lasts > timeout && writeFrame(child.in, message{Op: "longer", ID: frame.ID, TimeoutMs: lasts.Milliseconds()}) == nil {
+			timeout = lasts
+			left := time.Until(first.Add(timeout))
+			late.Reset(left + margin)
+			over.Reset(left)
+		}
+		return first.Add(timeout)
+	})
 	for {
 		reply, err := readFrame(child.out)
 		if err != nil {
@@ -145,31 +171,43 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 			}
 			// The child didn't come back in the call's time and its margin.
 			if time.Since(started) >= timeout {
+				if begun {
+					overran.Store(frame.Module, true)
+				}
 				return nil, PastLimit{Text: fmt.Sprintf("the call ran past %s", timeout)}
 			}
 			return nil, fmt.Errorf("%w: %w", ErrStopped, err)
 		}
 		switch {
+		case reply.Op == "begun" && reply.ID == frame.ID && !begun:
+			begun, started = true, time.Now()
+			late.Reset(timeout + overrun)
+		case reply.Op == "printed" && reply.ID == frame.ID && call.Printed != nil:
+			call.Printed(reply.Payload)
 		case reply.Op == "host" && reply.ID == frame.ID:
 			if asked++; asked == 1 {
 				// The module runs already, so its time is up by a timeout from now.
-				defer time.AfterFunc(timeout, end).Stop()
+				first = time.Now()
+				over.Reset(timeout)
 			}
 			answer := message{Op: "host_reply", ID: frame.ID, HostID: reply.HostID}
 			host, ok := call.Hosts[reply.Name]
 			switch {
 			case most > 0 && asked > most:
 				answer.Error, answer.End = fmt.Sprintf("the run made more than %d host calls", most), true
+			case !ok && call.Unknown != nil:
+				answer.Result = call.Unknown(ctx, reply.Name)
 			case !ok:
 				answer.Error = "no such host function"
 			default:
-				result, hostErr := host(ctx, reply.Payload)
+				result, hostErr := host(hosted, reply.Payload)
 				if hostErr != nil {
 					answer.Error, answer.End = hostErr.Error(), errors.As(hostErr, new(ending))
 				} else {
 					answer.Result = result
 				}
 			}
+			answer.AheadMs = child.aheadMs()
 			err := writeFrame(child.in, answer)
 			if errors.Is(err, errFrameTooLarge) {
 				answer.Result, answer.Error = nil, "the answer is "+err.Error()
@@ -185,6 +223,9 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 				return nil, err
 			}
 		case reply.Op == "result" && reply.ID == frame.ID:
+			if reply.Last {
+				child.Stop()
+			}
 			switch {
 			case reply.Error == "":
 				return reply.Result, nil
@@ -209,10 +250,12 @@ func callFrame(call Call) message {
 		module = hex.EncodeToString(sum[:])
 	}
 	frame := message{Op: "call", Module: module, Function: call.Function, Input: call.Input, TimeoutMs: call.Timeout.Milliseconds(),
-		MemoryPages: call.MemoryPages, MaxOutput: call.MaxOutput, Long: call.Long, Resident: call.Resident, CompiledIn: call.CompiledIn}
+		MemoryPages: call.MemoryPages, MaxOutput: call.MaxOutput, Long: call.Long, Resident: call.Resident, CompiledIn: call.CompiledIn, Load: call.load}
 	if frame.MaxOutput <= 0 {
 		frame.MaxOutput = 4 << 20
 	}
+	frame.Checked = ranOver(module)
+	frame.Unknown, frame.Prints = call.Unknown != nil, call.Printed != nil
 	// Sorted, so the child knows a module it compiled with the same ones.
 	frame.Hosts = slices.Sorted(maps.Keys(call.Hosts))
 	return frame

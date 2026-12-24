@@ -3,13 +3,14 @@ import { Copy, Plus, RepeatIcon, SquareOnSquarePlusIcon, Trash } from "@/icons/l
 import type { DbProperty, FilterGroup, FilterOperator, ViewFilter } from "@/lib/types";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetHeadButton, PhoneSheetRow, PhoneSheetTone, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { PhoneChoiceSheet } from "./DatabasePhonePickers";
-import { NO_VALUE_FILTERS, relativeDateUnitLabels } from "./databaseFilterLabels";
+import { dateFilterLabels, NO_VALUE_FILTERS } from "./databaseFilterLabels";
 import {
   dateFilterRelativeValue, defaultOperator, defaultValue, effectiveFilterOperator, filterOperatorLabel, filterPropertyForComparison,
 } from "./databaseFilterPolicy";
 import { isDateFilterProperty } from "./DateFilterEditor";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterValueText } from "./databaseFilterValueText";
+import { groupFilterValues, useFilterPageNames } from "./filterPickLists";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { filterGroupAt, filterRuleCount, updateFilterGroupAt } from "./databaseToolbarModel";
 import {
@@ -21,6 +22,10 @@ import { shownFilterGroupTerms } from "./rowTimestampFilters";
 import { PhoneFilterRuleRows } from "./PhoneFilterRuleRows";
 import styles from "./DatabasePhoneAdvancedFilter.module.css";
 import windowStyles from "./PhoneAdvancedFilterWindow.module.css";
+import { quoted } from "@/lib/sentenceGap";
+
+/** What a page a rule names by its ID is called (useFilterPageNames). */
+type PageName = (id: string) => string;
 
 type Picking = { kind: "group"; index: number } | { kind: "conjunction" } | null;
 
@@ -38,29 +43,26 @@ const QUOTED_TYPES = new Set(["title", "rich_text", "url", "email", "phone", "se
  * checkbox's, unticked until picked ('확인 값과 동일한 데이터 체크 표시되지 않음'); a relative date in its words, a count of one left out ('오늘 기준 이번 주', '지난
  * 주', '지난 2 주').
  */
-function summaryValue(filter: ViewFilter, property: DbProperty, operator: FilterOperator): string {
+function summaryValue(filter: ViewFilter, property: DbProperty, operator: FilterOperator, pageName: PageName): string {
   if (NO_VALUE_FILTERS.has(operator)) return "";
   if (operator === "relative_to_today" && isDateFilterProperty(property)) {
-    const relative = dateFilterRelativeValue(filter);
-    const count = relative.direction !== "this" && (relative.count ?? 1) > 1 ? String(relative.count) : "";
-    return [databaseViewLabels().relativeDateDirections[relative.direction], count, relativeDateUnitLabels(relative)[relative.unit]]
-      .filter(Boolean).join(" ");
+    return dateFilterLabels().pillRelative(dateFilterRelativeValue(filter));
   }
   // A checkbox's state not yet picked is written as not ticked, as its line reads while its row says "값 선택".
-  const text = filterValueText(property.type === "checkbox" ? filter.value ?? false : filter.value, property);
-  return QUOTED_TYPES.has(property.type) ? `"${text}"` : text;
+  const text = filterValueText(property.type === "checkbox" ? filter.value ?? false : filter.value, property, pageName);
+  return QUOTED_TYPES.has(property.type) ? quoted(text) : text;
 }
 
-/** A group's rules in a line ('Name 값을 포함하는 데이터 "ab"'). */
-function groupSummary(group: FilterGroup, properties: DbProperty[], join: string): string {
+/** A group's rules in a line ('Name 값을 포함하는 데이터 "ab"'), a group in it in parentheses, each joined by its own word. */
+function groupSummary(group: FilterGroup, properties: DbProperty[], words: { and: string; or: string }, pageName: PageName): string {
   return shownFilterGroupTerms(group).map((term) => {
-    if (term.kind === "group") return `(${groupSummary(term.group, properties, join)})`;
+    if (term.kind === "group") return `(${groupSummary(term.group, properties, words, pageName)})`;
     const selected = properties.find(({ id }) => id === term.filter.propertyId);
     if (!selected) return "";
     const property = filterPropertyForComparison(selected, properties);
     const operator = effectiveFilterOperator(property, term.filter.operator);
-    return [selected.name, filterOperatorLabel(operator, property), summaryValue(term.filter, property, operator)].filter(Boolean).join(" ");
-  }).filter(Boolean).join(` ${join} `);
+    return [selected.name, filterOperatorLabel(operator, property), summaryValue(term.filter, property, operator, pageName)].filter(Boolean).join(" ");
+  }).filter(Boolean).join(` ${group.conjunction === "or" ? words.or : words.and} `);
 }
 
 /**
@@ -87,6 +89,7 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
   const labels = databaseViewLabels();
   const [picking, setPicking] = useState<Picking>(null);
   const group = filterGroupAt(root, path);
+  const pageName = useFilterPageNames((group?.groups ?? []).flatMap((child) => groupFilterValues(child, properties)), snapshot);
   if (!group) return null;
   const edit = (change: (group: FilterGroup) => FilterGroup) => onCommit(updateFilterGroupAt(root, path, change));
   const first = () => properties[0] ? firstRule(properties[0]) : undefined;
@@ -118,7 +121,7 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
     const single = child.filters.length === 1 && !(child.groups ?? []).length;
     return (
       <PhoneSheetGroup key={`group-${index}`} label={labels.sheetFilterGroupNumber(place + 1)}>
-        <PhoneSheetRow label={groupSummary(child, properties, child.conjunction === "or" ? labels.sheetOr : labels.sheetAnd)}
+        <PhoneSheetRow label={groupSummary(child, properties, { and: labels.sheetAnd, or: labels.sheetOr }, pageName)}
           value={<span className={styles.count}>{filterRuleCount(child)}</span>} onPress={() => setPicking({ kind: "group", index })}
           data={{ "data-filter-group-open": String(index) }} />
         <PhoneSheetRow icon={<Trash size="regular" />} label={labels.sheetRemove} danger more={false} data={{ "data-filter-group-remove": "" }}

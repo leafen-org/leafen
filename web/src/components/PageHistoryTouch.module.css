@@ -176,13 +176,15 @@
 .versionBody {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 24px 96px 380px;
+  --history-canvas-top: 24px;
+  --history-canvas-side: 96px;
+  padding: var(--history-canvas-top) var(--history-canvas-side) 380px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 :global([data-phone="true"]) .versionBody {
-  padding-inline: 18px;
+  --history-canvas-side: 18px;
 }
 
 .error {

@@ -12,40 +12,30 @@ import (
 )
 
 func (w *web) registerShare(api *slackapi.API) {
-	api.Handle("chat.shareMessage", slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.chatShareMessage})
+	api.Handle(chatShareMessageMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: w.chatShareMessage})
 }
 
-// chatShareMessage forwards a message, as Slack's client does (its own name
-// for it — the Web API has none): a new message in the conversation it goes
-// to (share_channel), its words the sharer's note (text or blocks, none at
-// all too), carrying the original as Slack's share attachment — who wrote
-// it, where and when, its words and blocks — as it was when forwarded, so
-// everyone where it goes reads it even when the original is in a private
-// channel or a direct message. Its files are shared where it goes, the same
-// files with one share more, so they are read there too; a forward without
-// words of its own forwards the original it carries. The sharer reads the
-// original (channel, timestamp) and is in the conversation it goes to.
+// chatShareMessage forwards a message (the messenger's own name — the Web API
+// has none): a new message in the conversation it goes to (share_channel), its
+// words the sharer's note (text or blocks, none at all too), carrying the
+// original as the Web API's share attachment — who wrote it, where and when,
+// its words and blocks — as it was when forwarded, so everyone where it goes
+// reads it even when the original is in a private channel or a direct message.
+// Its files are shared where it goes, the same files with one share more, so
+// they are read there too; a forward without words of its own forwards the
+// original it carries. The sharer reads the original (channel, timestamp) and
+// is in the conversation it goes to.
 func (w *web) chatShareMessage(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
 		return nil, err
 	}
-	source, err := w.conversation(ctx, me, call)
+	source, original, err := w.original(ctx, me, arg(call, "channel"), arg(call, "timestamp"))
 	if err != nil {
 		return nil, err
 	}
-	if !source.IsMember && source.Kind != "public" {
-		return nil, slackapi.Refuse("channel_not_found")
-	}
-	ts, ok := store.ParseTS(arg(call, "timestamp"))
-	if !ok {
-		return nil, slackapi.Refuse("message_not_found")
-	}
-	original, err := me.data.Message(ctx, source.PK, ts)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && original.Deleted) {
-		return nil, slackapi.Refuse("message_not_found")
-	} else if err != nil {
-		return nil, err
+	if !call.MayIn(source.Kind) {
+		return nil, slackapi.Refuse("missing_scope")
 	}
 	target, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, arg(call, "share_channel"))
 	if errors.Is(err, store.ErrNotFound) {
@@ -77,7 +67,7 @@ func (w *web) chatShareMessage(ctx context.Context, call *slackapi.Call) (slacka
 		return nil, err
 	}
 	if arg(call, "post_at") != "" {
-		return w.scheduleShare(ctx, me, call, target, text, blocks, string(attachments))
+		return w.scheduleShare(ctx, me, call, target, text, blocks, string(attachments), store.MessageAt{Conversation: source.PK, ChannelID: source.ID, TS: original.TS})
 	}
 	said := saying{text: text, blocks: blocks, attachments: string(attachments)}
 	posted, object, err := w.say(ctx, me, target, said, func(writer *store.Writer, ts int64) error {
@@ -89,12 +79,13 @@ func (w *web) chatShareMessage(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
+	w.followSaid(ctx, me, target, posted, keepsLinks(call))
 	// It is answered as a message posted is.
 	return slackapi.Answer(chatPostMessageAnswer{Channel: target.ID, TS: store.TS(posted.TS), Message: object}), nil
 }
 
-// shareAttachment is a forwarded original as Slack's share attachment: its
-// author, the conversation it was in (a channel's name; none for a direct
+// shareAttachment is a forwarded original as the Web API's share attachment:
+// its author, the conversation it was in (a channel's name; none for a direct
 // message), its time, words and blocks.
 func shareAttachment(original store.Stored, source store.Channel, author store.Person, team string) map[string]any {
 	attachment := map[string]any{
@@ -130,7 +121,8 @@ func shareAttachment(original store.Stored, source store.Channel, author store.P
 		attachment["files"] = files
 	}
 	if carried := carriedShares(original.Attachments); len(carried) > 0 {
-		if strings.TrimSpace(original.Text) == "" && len(original.Files) == 0 {
+		// Of several, none stands for the message alone.
+		if strings.TrimSpace(original.Text) == "" && len(original.Files) == 0 && len(carried) == 1 {
 			return carried[0]
 		}
 		attachment["attachments"] = carried
@@ -155,13 +147,12 @@ func carriedShares(attachments string) []map[string]any {
 	return shares
 }
 
-// scheduleShare forwards a message later, as Slack's "나중에 예약" beside
-// Forward (post_at — the name is a guess, as the client's method is): a
-// scheduled message where it goes carrying the original as it is now, sent
-// when its time comes as any scheduled message is, listed and changed with
-// them.
-func (w *web) scheduleShare(ctx context.Context, me caller, call *slackapi.Call, target store.Channel, text, blocks, attachments string) (slackapi.Result, error) {
-	if err := w.mayWait(ctx, me, target, saying{text: text, blocks: blocks, attachments: attachments}); err != nil {
+// scheduleShare forwards a message later (post_at, the messenger's own): a
+// scheduled message where it goes carrying the original as it is now, sent when
+// its time comes as any scheduled message is, listed and changed with them.
+func (w *web) scheduleShare(ctx context.Context, me caller, call *slackapi.Call, target store.Channel, text, blocks, attachments string, original store.MessageAt) (slackapi.Result, error) {
+	said := saying{text: text, blocks: blocks, attachments: attachments}
+	if err := w.mayWait(ctx, me, target, &said); err != nil {
 		return nil, err
 	}
 	postAt, err := postAtArg(call, w.now())
@@ -172,7 +163,8 @@ func (w *web) scheduleShare(ctx context.Context, me caller, call *slackapi.Call,
 	if err != nil {
 		return nil, err
 	}
-	item := store.Scheduled{ID: id, Conversation: target.PK, User: me.user.PK, PostAt: postAt, Text: text, Blocks: blocks, Attachments: attachments}
+	item := store.Scheduled{ID: id, Conversation: target.PK, User: me.user.PK, PostAt: postAt, Text: said.text, Blocks: said.blocks, Attachments: said.attachments,
+		Forwards: []store.MessageAt{original}}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.Schedule(item, w.now()) }); err != nil {
 		return nil, err
 	}

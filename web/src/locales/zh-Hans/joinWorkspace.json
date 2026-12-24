@@ -12,15 +12,15 @@
   "teamspaceAlreadyMember": "你已经是该团队协作区的成员",
   "teamspaceJoined": "你已加入团队协作区",
   "notMemberTitle": "你不是该工作空间的成员。",
-  "notMemberBody": "请求获批后，工作空间即会向你开放。",
+  "notMemberBody": "申请获批后，工作空间即会向你开放。",
   "backToContent": "返回到我的内容",
   "openTeamspace": "打开团队协作区",
-  "untitledWorkspace": "无标题的工作空间",
+  "untitledWorkspace": "无标题工作空间",
   "body": "加入后你将成为该工作空间的成员。",
-  "request": "请求访问权限",
+  "request": "申请访问权限",
   "join": "加入",
-  "pending": "你已请求加入。工作空间所有者批准后即可进入。",
+  "pending": "你已申请加入。工作空间所有者批准后即可进入。",
   "alreadyMember": "你已经是该工作空间的成员。",
   "open": "打开工作空间",
-  "serverAdminSeesAll": "此服务器的管理员负责管理帐号和用户登录方式，并备份整个服务器。"
+  "serverAdminSeesAll": "此服务器的管理员负责管理账号和用户登录方式，并备份整个服务器。"
 }

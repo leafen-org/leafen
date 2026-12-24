@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Teksto",
-      "description": "Simulan lang ang pagsulat gamit ang payak na teksto",
-      "placeholder": "Pindutin ang / para magsingit ng mga block"
+      "description": "Sumulat ng karaniwang talata ng teksto",
+      "placeholder": "Pindutin ang / para magpasok ng mga block"
     },
     "child_page": {
       "label": "Page",
-      "description": "Mag-embed ng subpage sa loob ng page na ito"
+      "description": "Magsimula ng bagong page sa loob ng page na ito"
     },
     "link_to_page": {
-      "label": "I-link sa pahina",
-      "description": "I-link sa isang umiiral na pahina"
+      "label": "I-link sa page",
+      "description": "Mag-link sa isang page na mayroon ka na"
     },
     "heading_1": {
-      "label": "Pamagat 1",
-      "description": "Malaking pamagat ng seksyon",
-      "placeholder": "Pamagat 1"
+      "label": "Heading 1",
+      "description": "Para sa mga pangunahing bahagi ng isang page",
+      "placeholder": "Heading 1"
     },
     "toggle_heading_1": {
-      "label": "Toggle na pamagat 1",
-      "description": "Itago ang nilalaman sa loob ng malaking pamagat",
-      "placeholder": "Pamagat 1"
+      "label": "Toggle heading 1",
+      "description": "Isang heading na antas 1 na tumutupi sa nasa ilalim nito",
+      "placeholder": "Heading 1"
     },
     "heading_2": {
-      "label": "Pamagat 2",
-      "description": "Katamtamang pamagat ng seksyon",
-      "placeholder": "Pamagat 2"
+      "label": "Heading 2",
+      "description": "Para sa mga seksyon sa loob ng isang bahagi",
+      "placeholder": "Heading 2"
     },
     "toggle_heading_2": {
-      "label": "Toggle na pamagat 2",
-      "description": "Itago ang nilalaman sa loob ng katamtamang pamagat",
-      "placeholder": "Pamagat 2"
+      "label": "Toggle heading 2",
+      "description": "Isang heading na antas 2 na tumutupi sa nasa ilalim nito",
+      "placeholder": "Heading 2"
     },
     "heading_3": {
-      "label": "Pamagat 3",
-      "description": "Maliit na pamagat ng seksyon",
-      "placeholder": "Pamagat 3"
+      "label": "Heading 3",
+      "description": "Para sa mga paksa sa loob ng isang seksyon",
+      "placeholder": "Heading 3"
     },
     "toggle_heading_3": {
-      "label": "Toggle na pamagat 3",
-      "description": "Itago ang nilalaman sa loob ng maliit na pamagat",
-      "placeholder": "Pamagat 3"
+      "label": "Toggle heading 3",
+      "description": "Isang heading na antas 3 na tumutupi sa nasa ilalim nito",
+      "placeholder": "Heading 3"
     },
     "heading_4": {
-      "label": "Pamagat 4",
-      "description": "Mas maliit na pamagat ng seksyon",
-      "placeholder": "Pamagat 4"
+      "label": "Heading 4",
+      "description": "Gamitin para sa mga punto sa loob ng isang paksa",
+      "placeholder": "Heading 4"
     },
     "toggle_heading_4": {
-      "label": "Toggle na pamagat 4",
-      "description": "Itago ang nilalaman sa loob ng mas maliit na pamagat",
-      "placeholder": "Pamagat 4"
+      "label": "Toggle heading 4",
+      "description": "Isang heading na antas 4 na tumutupi sa nasa ilalim nito",
+      "placeholder": "Heading 4"
     },
     "to_do": {
-      "label": "Listahan ng gagawin",
-      "description": "Subaybayan ang mga gawain gamit ang listahan ng gagawin",
+      "label": "To-do list",
+      "description": "Mga item na puwedeng lagyan ng check",
       "placeholder": "Gagawin"
     },
     "bulleted_list_item": {
       "label": "Listahang may bullet",
-      "description": "Gumawa ng simpleng listahang may bullet",
+      "description": "Mga item sa listahan na walang partikular na order",
       "placeholder": "Listahan"
     },
     "numbered_list_item": {
       "label": "Listahang may numero",
-      "description": "Gumawa ng listahang may numero",
+      "description": "Listahang kusang naglalagay ng numero",
       "placeholder": "Listahan"
     },
     "toggle": {
-      "label": "Toggle na listahan",
-      "description": "Maaaring itago at ipakita ng mga toggle ang nilalaman sa loob",
+      "label": "Toggle list",
+      "description": "Tiklopin ang mga detalye hanggang kailanganin",
       "placeholder": "Toggle"
     },
     "quote": {
       "label": "Sipi",
-      "description": "Kumuha ng sipi",
+      "description": "Ibukod ang mga salita ng iba",
       "placeholder": "Walang laman na sipi"
     },
     "callout": {
       "label": "Callout",
-      "description": "Gawing kapansin-pansin ang teksto",
+      "description": "Ilagay ang tala sa may kulay na kahon",
       "placeholder": "Mag-type ng kahit ano…"
     },
     "divider": {
-      "label": "Panghati",
-      "description": "Paghiwalayin ang mga block nang biswal"
+      "label": "Divider",
+      "description": "Gumuhit ng linya sa pagitan ng mga block"
     },
     "code": {
       "label": "Code",
-      "description": "Kumuha ng snippet ng code"
+      "description": "Ipakita ang code na may syntax highlighting"
     },
     "equation": {
-      "label": "Ekwasyon sa block",
-      "description": "Magpakita ng nakapag-iisang ekwasyong matematika"
+      "label": "Block equation",
+      "description": "I-typeset ang math sa sarili nitong linya"
     },
     "table_of_contents": {
       "label": "Talaan ng nilalaman",
-      "description": "Ipakita ang balangkas ng iyong pahina"
+      "description": "Ilista ang mga heading ng page na ito bilang mga link"
     },
     "synced_block": {
       "label": "Naka-sync na block",
-      "description": "I-sync ang nilalaman sa mga pahina"
+      "description": "Ipakita ang parehong nilalaman sa ilang lugar"
     },
     "button": {
       "label": "Button",
-      "description": "Magpatakbo ng mga custom na automation sa isang click"
+      "description": "Ipatakbo ang ilang hakbang sa isang pindot"
     },
     "tab": {
       "label": "Mga tab",
-      "description": "I-organisa ang nilalaman sa mga tab",
+      "description": "Hatiin ang nilalaman sa mga tab",
       "placeholder": "Mga tab"
     },
     "breadcrumb": {
       "label": "Breadcrumb",
-      "description": "Ipakita ang lokasyon ng kasalukuyang page"
+      "description": "Ipakita kung sa ilalim ng aling mga page ito nakalagay"
     },
     "action_copy_link": {
       "label": "Kopyahin ang link ng block",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Table",
-      "description": "Magdagdag ng simpleng tabular na nilalaman sa iyong pahina"
+      "description": "Mga row at column ng teksto, walang database"
     },
     "column_list_2": {
-      "label": "2 kolum",
-      "description": "Gumawa ng 2 kolum ng mga block"
+      "label": "2 column",
+      "description": "Ilatag ang mga block sa 2 column"
     },
     "column_list_3": {
-      "label": "3 kolum",
-      "description": "Gumawa ng 3 kolum ng mga block"
+      "label": "3 column",
+      "description": "Ilatag ang mga block sa 3 column"
     },
     "column_list_4": {
-      "label": "4 kolum",
-      "description": "Gumawa ng 4 kolum ng mga block"
+      "label": "4 na column",
+      "description": "Ilatag ang mga block sa 4 column"
     },
     "column_list_5": {
-      "label": "5 kolum",
-      "description": "Gumawa ng 5 column ng mga block"
+      "label": "5 column",
+      "description": "Ilatag ang mga block sa 5 column"
     },
     "code_mermaid": {
       "label": "Code - Mermaid",
-      "description": "Gumawa ng diagram gamit ang code"
+      "description": "Gumuhit ng diagram mula sa code ng Mermaid"
     },
     "image": {
       "label": "Larawan",
-      "description": "Mag-upload o mag-embed gamit ang link"
+      "description": "Magdagdag ng larawan mula sa device mo o sa isang link"
     },
     "video": {
       "label": "Video",
-      "description": "Mag-embed mula sa YouTube, Vimeo…"
+      "description": "I-play ang na-upload na video o link ng YouTube"
     },
     "audio": {
       "label": "Audio",
-      "description": "Mag-embed mula sa SoundCloud, Spotify…"
+      "description": "Ipatugtog ang na-upload na sound file o link ng Spotify"
     },
     "bookmark": {
-      "label": "Bookmark sa web",
-      "description": "I-save ang link bilang visual na bookmark"
+      "label": "Web bookmark",
+      "description": "Ipakita ang link bilang card na may preview"
     },
     "embed": {
-      "label": "I-embed",
-      "description": "Para sa mga PDF, Google Maps, at iba pa"
+      "label": "Embed",
+      "description": "Ipakita ang nilalaman ng ibang site sa page"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Mag-upload o mag-link ng HTML file"
+      "description": "Ipakita ang HTML file na in-upload mo o naka-link"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Mag-embed ng Google Doc, Google Sheet…"
+      "description": "Ipakita ang file mula sa Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Mag-embed ng Google Map"
+      "description": "Ipakita ang lugar sa Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Mag-embed ng Figma file"
+      "description": "Ipakita ang disenyo ng Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Mag-embed ng Miro board"
+      "description": "Ipakita ang board ng Miro sa page"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Mag-embed ng Excalidraw whiteboard"
+      "description": "Ipakita ang isang drawing sa Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Mag-embed ng Loom recording"
+      "description": "I-play ang isang video sa Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Mag-embed ng Typeform"
+      "description": "Hayaan ang mga tao na sagutan ang isang Typeform dito"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "I-embed ang CodePen"
+      "description": "Patakbuhin ang isang CodePen sa page"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "I-embed ang repl"
+      "description": "Ipakita ang isang proyekto sa Replit"
     },
     "file": {
       "label": "File",
       "insertLabel": "File",
-      "description": "Mag-upload o mag-embed gamit ang isang link"
+      "description": "Maglakip ng file mula sa device mo o sa isang link"
     },
     "child_database": {
-      "label": "Database - Buong page",
-      "description": "Magdagdag ng bagong database bilang subpage"
+      "label": "Full-page na database",
+      "description": "Magsimula ng database sa sarili nitong page"
     },
     "inline_database": {
-      "label": "Database - Naka-inline",
+      "label": "Inline na database",
       "description": "Maglagay ng bagong database sa loob ng page na ito"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "View ng board",
-      "description": "Gumawa ng kanban board na database view"
+      "description": "Tingnan ang mga page bilang mga card na maililipat mo sa pagitan ng mga column"
     },
     "inline_database_list": {
-      "label": "View ng list",
-      "description": "Gumawa ng list na database view"
+      "label": "View ng listahan",
+      "description": "Tingnan ang mga page bilang payak na listahan"
     },
     "inline_database_timeline": {
       "label": "View ng timeline",
-      "description": "Gumawa ng timeline na database view"
+      "description": "Tingnan ang mga page bilang mga bar mula sa petsa ng simula hanggang sa petsa ng pagtatapos"
     },
     "inline_database_calendar": {
-      "label": "View ng calendar",
-      "description": "Gumawa ng calendar na database view"
+      "label": "View ng kalendaryo",
+      "description": "Tingnan ang mga page ayon sa petsa sa kalendaryo"
     },
     "inline_database_gallery": {
       "label": "View ng gallery",
-      "description": "Gumawa ng gallery na database view"
+      "description": "Mag-browse ng mga page bilang mga card na may mga larawan"
     },
     "inline_database_feed": {
       "label": "View ng feed",
-      "description": "Gumawa ng feed na database view"
+      "description": "Basahin ang mga page nang sunod-sunod"
     },
     "inline_database_dashboard": {
       "label": "View ng dashboard",
-      "description": "Gumawa ng dashboard na database view"
+      "description": "Pagsamahin ang ilang chart at view sa isang screen"
     },
     "inline_database_map": {
-      "label": "View ng map",
-      "description": "Gumawa ng map na database view"
+      "label": "View ng mapa",
+      "description": "Tingnan ang mga page sa mapa, ayon sa lugar"
     },
     "chart_bar": {
       "label": "Vertical na bar chart",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "Line chart",
-      "description": "Gumawa ng line chart mula sa isang database"
+      "description": "Ipakita ang mga value ng database bilang isang linya"
     },
     "chart_donut": {
       "label": "Donut chart",
-      "description": "Gumawa ng donut chart mula sa isang database"
+      "description": "Ipakita kung paano nahahati ang kabuuan, bilang isang donut"
     },
     "chart_number": {
       "label": "Number chart",
-      "description": "Gumawa ng number chart mula sa isang database"
+      "description": "Ipakita ang bilang, kabuuan o average bilang isang numero"
     },
     "inline_database_form": {
       "label": "Form",
-      "description": "Gumawa ng form mula sa simula"
+      "description": "Kolektahin ang mga sagot sa isang database"
     },
     "inline_database_linked": {
       "label": "Naka-link na view ng data source",
@@ -301,39 +301,39 @@
       "description": ""
     },
     "color_gray": {
-      "label": "Gray na teksto",
+      "label": "Abong teksto",
       "description": ""
     },
     "color_brown": {
-      "label": "Brown na teksto",
+      "label": "Kayumangging teksto",
       "description": ""
     },
     "color_orange": {
-      "label": "Orange na teksto",
+      "label": "Kahel na teksto",
       "description": ""
     },
     "color_yellow": {
-      "label": "Yellow na teksto",
+      "label": "Dilaw na teksto",
       "description": ""
     },
     "color_green": {
-      "label": "Green na teksto",
+      "label": "Berdeng teksto",
       "description": ""
     },
     "color_blue": {
-      "label": "Blue na teksto",
+      "label": "Asul na teksto",
       "description": ""
     },
     "color_purple": {
-      "label": "Purple na teksto",
+      "label": "Lilang teksto",
       "description": ""
     },
     "color_pink": {
-      "label": "Pink na teksto",
+      "label": "Rosas na teksto",
       "description": ""
     },
     "color_red": {
-      "label": "Red na teksto",
+      "label": "Pulang teksto",
       "description": ""
     },
     "color_default_background": {
@@ -345,7 +345,7 @@
       "description": ""
     },
     "color_brown_background": {
-      "label": "Brown na background",
+      "label": "Kayumangging background",
       "description": ""
     },
     "color_orange_background": {
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Mag-embed ng PDF"
+      "description": "Basahin ang PDF mismo sa page"
     },
     "inline_person": {
       "label": "Mag-mention ng tao",
-      "description": "Mag-ping ng isang tao para makakuha siya ng notification"
+      "description": "I-mention ang isang tao para maabisuhan siya"
     },
     "inline_page": {
       "label": "Mag-mention ng page o data source",
@@ -390,7 +390,7 @@
     },
     "inline_date": {
       "label": "Petsa o paalala",
-      "description": "Maglagay ng petsa o paalala sa teksto"
+      "description": "Magdagdag ng petsa, na may paalala kung gusto mo"
     },
     "inline_emoji": {
       "label": "Emoji",
@@ -398,10 +398,10 @@
     },
     "inline_equation": {
       "label": "Inline na equation",
-      "description": "Maglagay ng mga simbolo ng matematika sa teksto"
+      "description": "I-typeset ang matematika sa loob ng isang pangungusap"
     },
     "turn_into": {
-      "label": "I-convert sa",
+      "label": "Gawing",
       "description": ""
     },
     "import_csv": {

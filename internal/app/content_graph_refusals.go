@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -27,16 +28,68 @@ var graphOperationPayloadFields = map[string]string{
 	graphOperationKindDeleteDependencyEdge: "dependencyEdgeDeletion",
 }
 
+// graphOperationPayloadsHeld names the payloads an operation holds, as the
+// request names them.
+func graphOperationPayloadsHeld(operation graphOperation) []string {
+	held := []string{}
+	for _, payload := range []struct {
+		field   string
+		present bool
+	}{
+		{"block", operation.Block != nil}, {"move", operation.Move != nil}, {"deletion", operation.Deletion != nil},
+		{"dataSource", operation.DataSource != nil}, {"dataSourceDeletion", operation.DataSourceDeletion != nil},
+		{"view", operation.View != nil}, {"viewUpdate", operation.ViewUpdate != nil}, {"viewDeletion", operation.ViewDeletion != nil},
+		{"property", operation.Property != nil}, {"propertyDeletion", operation.PropertyDeletion != nil},
+		{"row", operation.Row != nil}, {"dateRestore", operation.DateRestore != nil}, {"rowDeletion", operation.RowDeletion != nil},
+		{"dependencyBinding", operation.DependencyBinding != nil}, {"dependencyEdge", operation.DependencyEdge != nil},
+		{"dependencyEdgeDeletion", operation.DependencyEdgeDeletion != nil},
+	} {
+		if payload.present {
+			held = append(held, payload.field)
+		}
+	}
+	return held
+}
+
+// graphOperationShapeProblem is why operations[index] isn't one change, or
+// nil: a kind this route takes, holding that kind's one payload and no
+// other. A change's operations are asked it as the request is read, before
+// anything reads a payload by its kind (graphChangesShapeRefusal), and again
+// as a change made on the server is checked (validateGraphMutation).
+func graphOperationShapeProblem(index int, operation graphOperation) error {
+	held := graphOperationPayloadsHeld(operation)
+	if field := graphOperationPayloadFields[operation.Kind]; field == "" || len(held) != 1 || held[0] != field {
+		return graphOperationShapeRefusal(index, operation)
+	}
+	return nil
+}
+
 // graphOperationShapeRefusal is why operations[index] isn't one change: a
-// kind this route doesn't take, or a payload other than its kind's one.
+// kind this route doesn't take, its kind's payload missing, or another
+// payload beside or instead of it.
 func graphOperationShapeRefusal(index int, operation graphOperation) error {
 	field := graphOperationPayloadFields[operation.Kind]
 	if field == "" {
 		return graphRefused(errorCodeGraphInvalid, "Unsupported content change.",
 			"operations[%d].kind %q isn't one of %s", index, operation.Kind, graphNamesList(graphOperationPayloadFields))
 	}
+	held := graphOperationPayloadsHeld(operation)
+	others := []string{}
+	for _, name := range held {
+		if name != field {
+			others = append(others, strconv.Quote(name))
+		}
+	}
+	not := ""
+	if len(others) > 0 {
+		not = ", not " + strings.Join(others, " or ")
+	}
+	if !slices.Contains(held, field) {
+		return graphRefused(errorCodeGraphInvalid, "Check the content change details.",
+			"operations[%d].%s is missing: kind %s holds it and no other change%s", index, field, operation.Kind, not)
+	}
 	return graphRefused(errorCodeGraphInvalid, "Check the content change details.",
-		"operations[%d] (kind %s) holds %q and no other change", index, operation.Kind, field)
+		"operations[%d] (kind %s) holds %q and no other change%s", index, operation.Kind, field, not)
 }
 
 // graphNamesList is a set's names, sorted and joined for a refusal.
@@ -52,23 +105,38 @@ func graphNamesList[V any](names map[string]V) string {
 // graphIDField is a content id the request names field, trimmed, or why it
 // can't be one.
 func graphIDField(field, value string) (string, error) {
+	return graphIDFieldWithin(field, value, maxGraphIdentifierLength)
+}
+
+// graphBlockIDField is graphIDField for the ID of a block, or of a linked
+// database's view: a copy of an item once named each by the copy and the ID
+// it had, so a copy of a copy of a copy grew by 37 bytes each time, and the
+// sixth took no change (rowPageBodyCopyID names them now). Those stay under
+// the IDs they have, which the page's text, its comments, its versions,
+// links to them and edits made offline name.
+func graphBlockIDField(field, value string) (string, error) {
+	return graphIDFieldWithin(field, value, maxGraphBlockIdentifierLength)
+}
+
+func graphIDFieldWithin(field, value string, most int) (string, error) {
 	value = strings.TrimSpace(value)
 	switch {
 	case value == "":
 		return "", graphRefused(errorCodeGraphInvalid, "Check the content ID.", "%s is empty", field)
-	case len(value) > maxGraphIdentifierLength:
+	case len(value) > most:
 		return "", graphRefused(errorCodeGraphInvalid, "Check the content ID.",
-			"%s is %d bytes, over %d", field, len(value), maxGraphIdentifierLength)
+			"%s is %d bytes, over %d", field, len(value), most)
 	}
 	return value, nil
 }
 
-// graphOptionalIDField is graphIDField for an id the request may leave out.
-func graphOptionalIDField(field string, value **string) error {
+// graphOptionalBlockIDField is graphBlockIDField for an id the request may
+// leave out.
+func graphOptionalBlockIDField(field string, value **string) error {
 	if *value == nil {
 		return nil
 	}
-	normalized, err := graphIDField(field, **value)
+	normalized, err := graphBlockIDField(field, **value)
 	if err != nil {
 		return err
 	}

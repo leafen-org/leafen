@@ -16,6 +16,7 @@ import { windowedLines } from "@/lib/useWindowedRows";
 import { useKeptChoice } from "@/lib/selectionMemory";
 import { usePeekSetsChoiceAside } from "@/lib/peekSetsChoiceAside";
 import { openRowMenuByKey, rowMenuChoosesRow } from "./rowMenuByKey";
+import { useChosenRowsAnswered } from "./chosenRowsMenu";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { escapeForWindowOver } from "./viewWindowEscape";
 import { useCarried, useChoiceLetGo } from "@/lib/carriedChoice";
@@ -50,7 +51,7 @@ import { useViewChoicePaste } from "./viewChoicePaste";
  * item chosen, and it stays chosen once the menu closes — the views call
  * `choose`. A right press on a list's row, a gallery's or a board's card or a
  * timeline's bar does the same, alone unless it was among those chosen
- * (menuChoose): a list wears the chosen blue on all its lines while its menu
+ * (menuChoose), whose menu it then opens, all of theirs together (chosenRowsMenu.ts): a list wears the chosen blue on all its lines while its menu
  * is open, and a list, gallery, table, board, timeline and calendar leave it
  * chosen after Escape, ↓ then choosing the next card or bar.
  * ⌘C copies the chosen ones (rowPagesClipboard.ts): the first as a heading, "#
@@ -276,14 +277,13 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
         return;
       }
       // ⌘/ opens its menu, as a chosen row's does: one chosen, its page
-      // item menu (rowMenuByKey.ts).
+      // item menu (rowMenuByKey.ts); several, theirs (chosenRowsMenu.ts).
       if (primaryModifier(event) && event.key === "/" && onMenu) {
         const rowId = [...chosen][0];
         const item = itemOf(rowId);
         if (item) {
           event.preventDefault();
-          if (chosen.size === 1) openRowMenuByKey(() => onMenu(lineRowId(rowId), item, copyHere(item, lineRowId(rowId))));
-          else onMenu(lineRowId(rowId), item, copyHere(item, lineRowId(rowId)));
+          openRowMenuByKey(() => onMenu(lineRowId(rowId), item, copyHere(item, lineRowId(rowId))));
         }
         return;
       }
@@ -338,11 +338,12 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     // A press anywhere but on a chosen item lets them go, but one that keeps
     // a view's choice, as a table's rows (keepsViewChoice: a toolbar control
     // that opens a window, a filter's pill, a menu or dialog over the view).
-    // A press in an item's own menu still lets them go, as it did: the item
+    // A press in an item's own menu still lets it go, as it did: the item
     // it trashes leaves no choice behind (the views keep no list of theirs here).
+    // In the menu of several they stay, as a table's: what it sets goes to them all.
     const press = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (event.shiftKey || (target && keepsViewChoice(target) && !target.closest("[data-row-menu-variant]"))) return;
+      if (event.shiftKey || (target && keepsViewChoice(target) && (chosen.size > 1 || !target.closest("[data-row-menu-variant]")))) return;
       // On a chosen item, or on the handle beside a chosen list row, which drags them all (useDragReorder's `carry`), they stay.
       if (!target || !onChosen(target as HTMLElement)) setChosen(new Set());
     };
@@ -435,6 +436,13 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     const line = cardLine(element);
     if (line && !chosenRowsOf(chosenNow.current).has(lineRowId(line)) && rowMenuChoosesRow()) chooseOne(line);
   }
+  // A menu opened on one of several is theirs together (chosenRowsMenu.ts), copying each from its own line.
+  useChosenRowsAnswered(root, () => {
+    const lines = [...chosenNow.current], rowIds = [...chosenRowsOf(lines)];
+    return rowIds.length < 2 ? null : { rowIds, onTrash: onTrash && (() => trashChosen(rowIds)), onDuplicate: duplicateNow.current && (() => {
+      void Promise.resolve(duplicateNow.current?.(lines)).then((copies) => { if (copies?.length) chooseMany(copies); });
+    }) };
+  });
   const value = useMemo<CardSelection>(() => ({ chosen, chosenRows: chosenRowsOf(chosen), root, marquee, choose: (rowId) => chooseNow.current.one(rowId),
     chooseMany: (rowIds) => chooseNow.current.many(rowIds) }), [chosen, marquee]);
   return { value, choose: chooseOne, chooseMany, copyHere, menuChoose };

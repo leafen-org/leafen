@@ -1,0 +1,12 @@
+{
+  "pickCell": "Selecione uma célula para ver o valor",
+  "sheetsLeft": "Rolar abas para a esquerda",
+  "sheetsRight": "Rolar abas para a direita",
+  "unreadable": "Esta aba não pode ser exibida aqui.",
+  "unreadableWhy": "O arquivo está danificado ou não é uma planilha do Excel.",
+  "noSlides": "Esta apresentação não tem slides para exibir.",
+  "heldChanging": "Este documento foi salvo para distribuição, por isso não é possível editá-lo.",
+  "heldCopying": "Este documento foi salvo para distribuição, por isso não é possível editá-lo nem copiar o conteúdo dele.",
+  "heldPrinting": "Este documento foi salvo para distribuição, por isso não é possível editá-lo nem imprimi-lo.",
+  "heldBoth": "Este documento foi salvo para distribuição, por isso não é possível editá-lo, copiar o conteúdo dele nem imprimi-lo."
+}

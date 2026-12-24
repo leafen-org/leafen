@@ -8,7 +8,8 @@ import (
 )
 
 // about answers about.get with its contract's record
-// (contracts/drive-about-wire.json). As Google's, it asks for the fields wanted.
+// (contracts/drive-about-wire.json). As in the Drive API, it asks for the fields
+// wanted.
 func (api *API) about(response http.ResponseWriter, request *http.Request, person member) {
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
@@ -17,57 +18,57 @@ func (api *API) about(response http.ResponseWriter, request *http.Request, perso
 	}
 	usage, err := usedBy(request.Context(), api.store.DB(), "", person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	administers, err := api.administers(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var trashed int64
 	if err := api.store.DB().QueryRowContext(request.Context(), `SELECT COALESCE((SELECT trashed_bytes FROM usage WHERE owner_id = ? AND drive_id = ''), 0)`,
 		person.UserID).Scan(&trashed); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	quota := storageQuotaWire{Usage: strconv.FormatInt(usage, 10), UsageInDrive: strconv.FormatInt(usage, 10),
 		UsageInDriveTrash: strconv.FormatInt(trashed, 10)}
 	if limit, _, limited, err := api.limitFor(request.Context(), api.store.DB(), "", person.UserID); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	} else if limited {
 		quota.Limit = strconv.FormatInt(limit, 10)
 	}
 	canCreate, err := api.mayCreateDrives(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	canAsk, err := api.signaturesAllowed(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	canTakeOut, err := api.takeoutAllowed(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	sharing, err := api.domainSharingPolicy(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	// The server's name, in the person's language (directory.OrganizationName).
 	organizationName, err := api.directory.OrganizationName(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	outside, err := api.isOutside(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, fields, aboutWire{

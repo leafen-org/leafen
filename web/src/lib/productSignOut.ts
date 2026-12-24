@@ -4,6 +4,13 @@ import type { Session } from "@/types";
 import { errorField } from "@/lib/errorField";
 import type { SignOutWayBackAsk } from "@/lib/signOutWayBack";
 import { keepSignInEnding, signInEndedThere } from "../../../shared-web/src/signInsEnding";
+import { within } from "../../../shared-web/src/withinTime";
+
+// How long the sign-in's end on the server waits for what goes before it. All of that ends with the sign-in there too
+// (its push, its list keys), so a browser that doesn't answer — a push service, a worker — only goes without the word ahead.
+const BEFORE_REVOKE_MS = 2_000;
+// How long the sign-out waits for the changes let go of to be gone from this device.
+const DISCARD_MS = 2_000;
 
 /**
  * What sign-out asks about: unsynced changes found (a null count means they
@@ -118,9 +125,9 @@ export interface ProductSignOutSteps {
    * without being told. Without this step only what is waiting asks.
    */
   readWayBack?(): Promise<SignOutWayBackAsk>;
-  /** Drops those changes; only called after the person chose to discard. */
-  discardPending(): Promise<void>;
-  /** Server-side work that needs the token before it is revoked. */
+  /** Drops those changes; only called after the person chose to discard. One that takes too long goes on behind the sign-out, and `told`, where the question said there were or may be some, what stays then goes later (shared-web changesLetGo.ts). */
+  discardPending(told: boolean): Promise<void>;
+  /** Server-side work that needs the token before it is revoked, which waits for it a while only. */
   beforeRevoke(): Promise<unknown>;
   revokeServerSession(): Promise<void>;
   /**
@@ -141,8 +148,9 @@ export interface ProductSignOutSteps {
  * Sign-out asks before discarding durable unsynced changes, starts revoking
  * the server session while this device still holds the token, and then
  * forgets the session locally even when the server cannot be reached, so a
- * shared device is never left signed in. A server session that stays open is
- * reported with a retry.
+ * shared device is never left signed in. Nothing of it waits for good on what
+ * the browser answers. A server session that stays open is reported with a
+ * retry.
  */
 export function createProductSignOut(steps: ProductSignOutSteps) {
   let settling = false;
@@ -178,9 +186,11 @@ export function createProductSignOut(steps: ProductSignOutSteps) {
     }
   };
 
+  // Whether the question asked last said something here would be lost.
+  let told = false;
   const signOut = async (discard: boolean) => {
     const server = (async () => {
-      await steps.beforeRevoke().catch(() => undefined);
+      await within(steps.beforeRevoke(), BEFORE_REVOKE_MS, "What goes before logging out took too long.").catch(() => undefined);
       await steps.revokeServerSession();
     })();
     void server.catch(() => {
@@ -189,7 +199,7 @@ export function createProductSignOut(steps: ProductSignOutSteps) {
     });
     if (discard) {
       try {
-        await steps.discardPending();
+        await within(steps.discardPending(told), DISCARD_MS, "The changes let go of didn't go in time.");
       } catch (error) {
         steps.onDiscardFailed(error);
       }
@@ -213,6 +223,7 @@ export function createProductSignOut(steps: ProductSignOutSteps) {
           steps.readWayBack?.().catch(() => null) ?? null,
         ]);
         if (count !== 0 || wayBack || ask) {
+          told = count !== 0;
           steps.onPending(wayBack ? { count, wayBack } : { count });
           return;
         }

@@ -390,6 +390,10 @@ func syncFolderReplicaPlace(folder string) bool {
 
 var errReplicaPlaceSlow = errors.New("the backup place shows changes to the other server too late for a standby")
 
+// errReplicaPrimarySilent is a primary whose beat stands still where the place
+// is read: it isn't running, or doesn't reach the place.
+var errReplicaPrimarySilent = errors.New("the primary doesn't answer at the backup place")
+
 // errReplicaJoinRefused is a primary refusing a code it has made again since.
 var errReplicaJoinRefused = errors.New("the primary has made a newer connection code")
 
@@ -408,19 +412,30 @@ func probeReplicaPlace(ctx context.Context, store scheduledBackupStore, holder, 
 		return err
 	}
 	defer func() { _ = store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaPairProbeName)) }()
-	deadline := time.Now().Add(replicaPairVisibleWithin)
-	for time.Now().Before(deadline) {
+	// A place that shows changes late shows the primary's beats all the same,
+	// each in its turn; one lost, or not running, has none, and is waited for
+	// as long as a restore waits for a server that still sends.
+	began, first, beats := time.Now(), int64(0), false
+	for time.Since(began) < replicaPairVisibleWithin || (!beats && time.Since(began) < replicaPrimaryWatchFor) {
 		lease := replicaLease{}
 		if present, err := readReplicaJSON(store, replicaLeaseName, &lease); err == nil && present && lease.Echo == nonce {
 			return nil
 		} else if err == nil && present && lease.Refused == nonce {
 			return errReplicaJoinRefused
+		} else if err == nil && present {
+			if first == 0 {
+				first = lease.Beat
+			}
+			beats = beats || lease.Beat != first
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(500 * time.Millisecond):
 		}
+	}
+	if !beats {
+		return errReplicaPrimarySilent
 	}
 	return errReplicaPlaceSlow
 }

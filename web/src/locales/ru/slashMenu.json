@@ -8,7 +8,7 @@
     "Media": "Медиа",
     "Database": "База данных",
     "Advanced": "Расширенные блоки",
-    "Inline": "Встроенные",
+    "Inline": "В тексте",
     "Embed": "Встраивания",
     "Import": "Импорт",
     "TurnInto": "Превратить в",
@@ -31,9 +31,9 @@
   "newMark": "Новое",
   "appMark": "Приложение · {{app}}",
   "pluginMark": "Плагин страницы · {{app}}",
-  "appBlockDescription": "Блок, который приложение {{app}} отображает в собственном фрейме.",
-  "pluginBlockDescription": "Блок, который приложение {{app}} отображает в собственном фрейме.",
-  "appActionDescription": "Выполняет действие {{app}} здесь.",
-  "pluginActionDescription": "Выполняет действие {{app}} здесь.",
+  "appBlockDescription": "Блок, который приложение «{{app}}» отображает в собственном фрейме.",
+  "pluginBlockDescription": "Блок, который плагин «{{app}}» отображает в собственном фрейме.",
+  "appActionDescription": "Выполняет здесь действие приложения «{{app}}».",
+  "pluginActionDescription": "Выполняет здесь действие плагина «{{app}}».",
   "betaMark": "Бета"
 }

@@ -239,7 +239,7 @@ func serveNotionViewCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	}
 	formAudience := ""
 	if formSettings.present() {
-		formAudience = nextNotionViewFormAudience(storedFormLink{}, false, formSettings)
+		formAudience = nextNotionViewFormAudience(formAudienceNone, formSettings)
 		if config, err = withNotionViewFormAudience(event.App, created.DataSourceID, config, formAudience, formSettings); err != nil {
 			return notionDataSourceMutationError(event, err)
 		}
@@ -420,7 +420,7 @@ func serveNotionViewUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 		if err != nil {
 			return notionDataSourceMutationError(event, err)
 		}
-		formAudience = nextNotionViewFormAudience(link, found, formSettings)
+		formAudience = nextNotionViewFormAudience(formAudienceNow(link, found, location.Config), formSettings)
 		if err := checkNotionViewFormQuestions(event.App, location, config, formAudience); err != nil {
 			return notionDataSourceMutationError(event, err)
 		}

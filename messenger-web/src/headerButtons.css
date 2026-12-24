@@ -1,0 +1,68 @@
+/* The buttons at a conversation header's end (ConversationHeader.tsx): 28 high, 6 apart, the call's two
+   halves (huddle/HuddleBits.tsx) one beside the other. */
+.m-header-end {
+  flex: none;
+  margin-inline-start: auto;
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-icon);
+}
+.m-header .m-icon-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.m-members {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.m-huddle {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.m-huddle > button,
+.m-huddle-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+  font: 700 13px var(--m-font);
+}
+.m-huddle-options {
+  min-width: 20px;
+  padding: 0;
+  border-radius: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}
+.m-huddle:hover:not(.m-huddle-on) > button,
+.m-huddle:hover:not(.m-huddle-on) .m-huddle-options,
+.m-huddle-options[aria-expanded="true"] {
+  background: var(--m-hover);
+}
+.m-huddle > button:hover,
+.m-huddle .m-huddle-options:hover {
+  background: var(--m-hover-strong);
+}
+.m-huddle.m-huddle-on {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+/* The call's menu, no wider than its two lines ask. */
+.m-huddle .m-menu.m-under {
+  width: 200px;
+  min-width: 0;
+}

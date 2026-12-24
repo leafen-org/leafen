@@ -9,7 +9,7 @@ import type { Session } from "@/types";
 import type { SidebarLayoutView } from "@/workspaceMembershipWire.generated";
 import { popoverPlacementStyle } from "@/lib/popoverPlacement";
 import { sidebarTemplateChoiceRow, sidebarViewChoiceRow, useSidebarDatabaseChoices } from "./SidebarDatabaseShortcut";
-import { SidebarActionMenu, useSidebarBesidePlacement, type SidebarBesidePlace, type SidebarMenuRow } from "./SidebarActionMenu";
+import { SidebarActionMenu, useSidebarBesidePlacement, type SidebarBesidePlace, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { SIDEBAR_VIEW_SECTION_LIMITS, sidebarItemName, sidebarViewOpenMode } from "./sidebarLayoutModel";
 import { SIDEBAR_OPEN_MODES, sidebarOpenModeIcon, sidebarOpenModeLabel } from "./SidebarShortcutMenu";
 import { SidebarViewPicker, sidebarViewPickerAnchor } from "./SidebarViewPicker";
@@ -92,7 +92,7 @@ export function SidebarViewSectionMenu({
   }
 
   const action = (key: string) => ({ "data-sidebar-section-action": key });
-  const rows: SidebarMenuRow[] = [
+  const rows = sidebarRowsInOrder([
     { key: "rename", label: t("viewRename"), icon: <ComposeIcon size="regular" aria-hidden="true" />, data: action("rename"), submenu: {
       label: t("viewRename"), custom: (place) => <SidebarViewRename place={place} label={t("viewRename")} placeholder={shownName}
         value={view.name} onRename={(value) => { onChange({ name: sidebarItemName(value) }); close(); }} /> } },
@@ -125,12 +125,12 @@ export function SidebarViewSectionMenu({
       query: viewQuery, onQuery: setViewQuery, onChoose: (viewId) => { onChange({ viewId }); close(); } }),
     sidebarTemplateChoiceRow(t, { data: action("templates"), choices, templateId: view.templateId ?? "",
       onChoose: (templateId) => { onChange({ templateId }); close(); } }),
-    ...(canMoveUp ? [{ key: "move-up", label: t("sectionMoveUp"), icon: <ArrowUp size="regular" aria-hidden="true" />, separatorBefore: true, data: action("move-up"), run: () => { onMove(-1); close(); } }] : []),
-    ...(canMoveDown ? [{ key: "move-down", label: t("sectionMoveDown"), icon: <ArrowDown size="regular" aria-hidden="true" />, separatorBefore: !canMoveUp, data: action("move-down"), run: () => { onMove(1); close(); } }] : []),
-    ...(customizing ? [] : [{ key: "remove", label: t("sectionRemove"), icon: <X size="regular" aria-hidden="true" />, separatorBefore: !canMoveUp && !canMoveDown, data: action("remove"), run: () => { close(); onRemove(); } }]),
-    ...(onCustomize ? [{ key: "customize", label: t("customizeSidebar"), icon: <SlidersIcon size="regular" aria-hidden="true" />, separatorBefore: true,
+    ...(canMoveUp ? [{ key: "move-up" as const, label: t("sectionMoveUp"), icon: <ArrowUp size="regular" aria-hidden="true" />, data: action("move-up"), run: () => { onMove(-1); close(); } }] : []),
+    ...(canMoveDown ? [{ key: "move-down" as const, label: t("sectionMoveDown"), icon: <ArrowDown size="regular" aria-hidden="true" />, data: action("move-down"), run: () => { onMove(1); close(); } }] : []),
+    ...(customizing ? [] : [{ key: "remove" as const, label: t("sectionRemove"), icon: <X size="regular" aria-hidden="true" />, data: action("remove"), run: () => { close(); onRemove(); } }]),
+    ...(onCustomize ? [{ key: "customize-sidebar" as const, label: t("customizeSidebar"), icon: <SlidersIcon size="regular" aria-hidden="true" />,
       data: action("customize"), run: () => { close(); onCustomize(); } }] : []),
-  ];
+  ] satisfies SidebarOrderedRow[]);
 
   return (
     <>

@@ -19,6 +19,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import { displayDateTime } from "@/lib/displayDate";
 import { SettingSwitch } from "./AdministratorSettingRows";
 import { ReadFailed } from "../ReadFailed";
+import { listed } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
 
 /**
@@ -167,7 +168,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
     }
   }
 
-  const hosts = (relays: string[]) => relays.map((relay) => { try { return new URL(relay).host; } catch { return relay; } }).join(", ");
+  const hosts = (relays: string[]) => listed(relays.map((relay) => { try { return new URL(relay).host; } catch { return relay; } }));
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-secrets>
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />

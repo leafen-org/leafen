@@ -4,24 +4,31 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
+	"leafen.org/leafen/internal/typedvalues"
 )
 
-// The Activity tab, as Slack's (its client's activity.* methods — their
-// names and shapes guesses, Slack publishes none): what calls on the
-// person — mentions by name or of everyone, replies in their threads,
-// direct messages, reactions to their messages, invitations to channels and
-// their to-dos' reminders — newest first; activity.feed pages through it
-// (types picks kinds, unread_only the unread ones, cleared the cleared
-// ones) and says how many are unread; activity.mark marks items by their
-// keys read, unread or cleared (through clears an item and all older);
-// subscriptions.thread.mark notes how far a thread is read. The person's
-// windows hear activity_changed with the new unread count.
+// The Activity tab (the activity.* methods, the messenger's own, as the Web API
+// has none): what calls on the person — mentions by name or of everyone,
+// replies in their threads, direct messages, reactions to their messages,
+// invitations to channels and their to-dos' reminders, and the newest post of
+// each channel they hear every post of — newest first; activity.feed pages
+// through it (types picks kinds, "app" what apps say directly; from "people" or
+// "apps" alone; vips their VIPs'; channels some conversations'; unread_only the
+// unread ones, cleared the cleared ones) and says how many are unread, and
+// which channels' posts are among them; activity.mark
+// marks items by their keys read, unread or cleared (through clears an item and
+// all older), or restores cleared ones, read; subscriptions.thread.mark notes
+// how far a thread is read. The person's windows hear activity_changed with the
+// new unread count — not of a channel's new post, which each of its people's
+// screens hears of as a message already.
 func (w *web) registerActivity(api *slackapi.API) {
 	api.Handle("activity.feed", reading(w.activityFeed))
 	api.Handle("activity.mark", changing(w.activityMark))
@@ -37,7 +44,7 @@ var activityKinds = map[string]bool{
 	store.ActivityMention: true, store.ActivityChannel: true, store.ActivityEveryone: true, store.ActivityThread: true,
 	store.ActivityDM: true, store.ActivityReaction: true, store.ActivityInvite: true, store.ActivityReminder: true,
 	store.ActivityKeyword: true, store.ActivityAllPosts: true, store.ActivityListItem: true, store.ActivityComment: true,
-	store.ActivityCanvas: true, store.ActivityListUpdate: true,
+	store.ActivityCanvas: true, store.ActivityListUpdate: true, store.ActivityApp: true,
 }
 
 func (w *web) activityFeed(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -45,7 +52,11 @@ func (w *web) activityFeed(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	query := store.ActivityQuery{UnreadOnly: flag(call, "unread_only"), Cleared: flag(call, "cleared")}
+	query := store.ActivityQuery{UnreadOnly: flag(call, "unread_only"), Cleared: flag(call, "cleared"), From: arg(call, "from"), VIPs: flag(call, "vips"),
+		Channels: typedvalues.Split(arg(call, "channels"))}
+	if !slices.Contains([]string{"", "people", "apps"}, query.From) || len(query.Channels) > 1000 {
+		return nil, slackapi.Refuse("invalid_arguments")
+	}
 	for _, kind := range strings.Split(arg(call, "types"), ",") {
 		if kind = strings.TrimSpace(kind); kind == "" {
 			continue
@@ -66,11 +77,15 @@ func (w *web) activityFeed(ctx context.Context, call *slackapi.Call) (slackapi.R
 			return nil, slackapi.Refuse("invalid_cursor")
 		}
 	}
-	page, more, err := me.data.ActivityPage(ctx, me.user.PK, query)
+	page, more, err := me.data.ActivityPage(ctx, me.user.PK, query, w.now())
 	if err != nil {
 		return nil, err
 	}
-	unread, err := me.data.UnreadActivity(ctx, me.user.PK)
+	unread, err := me.data.UnreadCalls(ctx, me.user.PK)
+	if err != nil {
+		return nil, err
+	}
+	posts, err := me.data.UnreadPosts(ctx, me.user.PK, w.now())
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +97,7 @@ func (w *web) activityFeed(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if more && len(page) > 0 {
 		next = store.ActivityCursor(page[len(page)-1])
 	}
-	return slackapi.Result{"items": items, "unread_count": unread, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Result{"items": items, "unread_count": unread + len(posts), "unread_posts": posts, "response_metadata": map[string]any{"next_cursor": next}}, nil
 }
 
 // activityItems writes a page of items as the tab reads them: each with its
@@ -209,9 +224,15 @@ func (w *web) activityItems(ctx context.Context, me caller, page []store.Activit
 				body["reaction"] = detail.Name
 			}
 		}
-		items = append(items, map[string]any{
-			"key": item.Key, "feed_ts": store.TS(item.At), "is_unread": !item.Read, "is_cleared": item.Cleared, "item": body,
-		})
+		more, err := me.data.ActivityMore(ctx, me.user.PK, item)
+		if err != nil {
+			return nil, err
+		}
+		one := map[string]any{"key": item.Key, "feed_ts": store.TS(item.At), "is_unread": !item.Read, "is_cleared": item.Cleared, "unread_count": more.Unread, "item": body}
+		if more.AnsweredTS != 0 {
+			one["answered"] = map[string]any{"ts": store.TS(more.AnsweredTS), "text": more.Answered}
+		}
+		items = append(items, one)
 	}
 	return items, nil
 }
@@ -222,7 +243,7 @@ func (w *web) activityMark(ctx context.Context, call *slackapi.Call) (slackapi.R
 		return nil, err
 	}
 	how := arg(call, "mark")
-	if how != "read" && how != "unread" && how != "clear" {
+	if !slices.Contains([]string{"read", "unread", "clear", "restore"}, how) {
 		return nil, slackapi.Refuse("invalid_mark")
 	}
 	keys := []string{}
@@ -287,6 +308,7 @@ func (w *web) remindDue(ctx context.Context) {
 		return
 	}
 	w.channelRemindersDue(ctx, data)
+	w.repeatingDue(ctx, data)
 	due, err := data.DueReminders(ctx, w.now())
 	if err != nil || len(due) == 0 {
 		return
@@ -320,10 +342,14 @@ func (service *Service) noticeActivity(users []int64) {
 		if !live.Connected(account) {
 			continue
 		}
-		unread, err := data.UnreadActivity(ctx, user)
+		unread, err := data.UnreadCalls(ctx, user)
 		if err != nil {
 			continue
 		}
-		live.Send([]string{account}, realtime.Event{"type": "activity_changed", "unread_count": unread})
+		posts, err := data.UnreadPosts(ctx, user, time.Now())
+		if err != nil {
+			continue
+		}
+		live.Send([]string{account}, realtime.Event{"type": "activity_changed", "unread_count": unread + len(posts), "unread_posts": posts})
 	}
 }

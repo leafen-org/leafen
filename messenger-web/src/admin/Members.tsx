@@ -1,5 +1,5 @@
-// The workspace's members, as Slack's member management: who they are, what
-// each is, and changing it, taking them out or having them back.
+// The workspace's members, to manage: who they are, what each is, and changing
+// it, taking them out or having them back.
 import { useState } from "react";
 
 import { sayWhy } from "./adminCalls";
@@ -7,6 +7,7 @@ import { callMethod, list } from "./adminCalls";
 import { dayField, fromDayField } from "../Calendar";
 import { Confirm, Over } from "../Confirm";
 import { ReadFailed } from "../FailedLine";
+import { channelChoice } from "../channelMark";
 import * as I from "../icons";
 import { broadcast, useLive } from "../liveBus";
 import { PeoplePicker } from "../PeoplePicker";
@@ -17,6 +18,7 @@ import { Under } from "../Under";
 import { useRead } from "../useRead";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
+import { extendInvite } from "./extendInvite";
 import { MemberProfile } from "./MemberProfile";
 import { FilterGroup, SortHead, TableFilter, type Order } from "./TableTools";
 import { useFrontline } from "./useFrontline";
@@ -34,8 +36,9 @@ export type Member = {
   access_paused_ts?: number;
   // How their account signs in, as the server says it.
   sign_in?: string;
-  // Invited by address, not come yet: Slack's "초대된 멤버".
+  // Invited by address, not come yet: "초대된 멤버", and the invitation they stand for.
   is_invited_user?: boolean;
+  invite_id?: string;
 };
 
 const ROLES: Record<string, Word> = {
@@ -59,7 +62,7 @@ const KINDS: [string, Word, Word][] = [
 export default function Members(props: AdminShared) {
   const { t, say } = props;
   const [find, setFind] = useState("");
-  // Slack's filter: account types, sign-in ways, deactivated accounts hidden; and the order.
+  // The filter: account types, sign-in ways, deactivated accounts hidden; and the order.
   const [kinds, setKinds] = useState(new Set<string>());
   const [ways, setWays] = useState(new Set<string>());
   const [hidden, setHidden] = useState(new Set<string>());
@@ -73,7 +76,7 @@ export default function Members(props: AdminShared) {
     return answer.ok ? { items: list<Member>(answer, "users") ?? [], next: "" } : { why: answer.error };
   });
   useLive((event) => {
-    if (event.type === "user_change" || event.type === "team_join" || event.type === "workspace_changed") read.reload();
+    if (event.type === "invites_changed" || event.type === "user_change" || event.type === "team_join" || event.type === "workspace_changed") read.reload();
   });
   const [frontline, , frontlineRead] = useFrontline();
   const wanted = find.trim().toLowerCase();
@@ -96,6 +99,9 @@ export default function Members(props: AdminShared) {
     read.reload();
     return true;
   };
+  const item = (word: Word, does: () => void, danger = false) => (
+    <button type="button" role="menuitem" className={danger ? "m-danger" : undefined} onClick={() => (setMenu(""), does())}>{t(word)}</button>
+  );
   const save = () => {
     const rows = [["name", "email", "id", "role", "active", "joined"], ...shown.map((one) => [nameOf(one), one.email ?? "", one.id, one.role, String(one.is_active), new Date(one.date_created * 1000).toISOString()])];
     saveAsCsv("members.csv", rows);
@@ -119,7 +125,7 @@ export default function Members(props: AdminShared) {
         <input value={find} placeholder={t("adminFindMember")} aria-label={t("adminFindMember")} onChange={(event) => setFind(event.target.value)} />
       </div>
       {frontlineRead.why && <ReadFailed t={t} why={frontlineRead.why} words={t("frontlineFailed")} onRetry={frontlineRead.again} />}
-      <div className="m-admin-table">
+      <div className="m-admin-table m-admin-rows">
         <table>
           <thead>
             <tr>
@@ -133,20 +139,28 @@ export default function Members(props: AdminShared) {
                 <td><span className="m-admin-who"><Avatar name={nameOf(one)} size={20} id={one.id} /> {nameOf(one)}</span></td>
                 <td>
                   <span className="m-menu-holder">
-                    {one.id !== props.me && one.role !== "primary_owner" && (
+                    {(one.id === props.me || one.role !== "primary_owner") && (
                       <button type="button" className="m-icon-button" aria-label={t("adminActionsFor", { name: nameOf(one) })} aria-haspopup="menu" aria-expanded={menu === one.id} onClick={() => setMenu(one.id)}><I.Dots size={16} /></button>
                     )}
                     {menu === one.id && (
                       <Under label={t("adminActionsFor", { name: nameOf(one) })} onClose={() => setMenu("")}>
-                        <button type="button" role="menuitem" onClick={() => (setMenu(""), setEditing(one))}>{t("adminEditProfile")}</button>
-                        {one.is_active && <button type="button" role="menuitem" onClick={() => (setMenu(""), setChanging(one))}>{t("adminChangeRole")}</button>}
-                        {one.is_active && frontline.on && frontline.may && one.role === "member" && (
-                          <FrontlineItems t={t} member={one} run={(method, args, said) => (setMenu(""), void run(method, args, said))} />
-                        )}
-                        {one.is_active ? (
-                          <button type="button" role="menuitem" className="m-danger" onClick={() => (setMenu(""), setEnding(one))}>{t("adminDeactivate")}</button>
+                        {one.id === props.me ? (
+                          <>
+                            {item("adminEditOwnProfile", () => broadcast({ type: "edit_profile" }))}
+                            {one.role === "primary_owner" && item("ownTransfer", () => props.onPart("transferOwnership"))}
+                          </>
                         ) : (
-                          <button type="button" role="menuitem" onClick={() => (setMenu(""), void run("admin.users.restore", { user_id: one.id }, "adminRestored"))}>{t("adminRestore")}</button>
+                          <>
+                            {item("adminEditProfile", () => setEditing(one))}
+                            {one.invite_id && item("adminExtend", () => void extendInvite(t, say, one.invite_id!, one.email ?? ""))}
+                            {one.is_active && item("adminChangeRole", () => setChanging(one))}
+                            {one.is_active && frontline.on && frontline.may && one.role === "member" && !one.invite_id && (
+                              <FrontlineItems t={t} member={one} run={(method, args, said) => (setMenu(""), void run(method, args, said))} />
+                            )}
+                            {one.invite_id ? item("adminDropInvite", () => void run("users.invites.revoke", { invite_id: one.invite_id! }, "adminInviteDropped"), true)
+                              : one.is_active ? item("adminDeactivate", () => setEnding(one), true)
+                                : item("adminRestore", () => void run("admin.users.restore", { user_id: one.id }, "adminRestored"))}
+                          </>
                         )}
                       </Under>
                     )}
@@ -247,7 +261,7 @@ function RoleDialog(props: AdminShared & { member: Member; name: string; onClose
           <>
             <div className="m-wf-field">
               <span>{t("addToChannels")}</span>
-              <PeoplePicker t={t} label={t("addToChannels")} placeholder={t("searchChannels")} choices={props.channels} picked={channels} onPick={(ids) => setChannels(one ? ids.slice(-1) : ids)} />
+              <PeoplePicker t={t} label={t("addToChannels")} placeholder={t("searchChannels")} choices={props.channels.map(channelChoice)} picked={channels} onPick={(ids) => setChannels(one ? ids.slice(-1) : ids)} />
             </div>
             <label className="m-wf-field"><span>{t("adminUntil")} <small>{t("optionalWord")}</small></span><input type="date" value={until} min={dayField(Date.now() / 1000)} onChange={(event) => setUntil(event.target.value)} /></label>
           </>

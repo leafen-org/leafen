@@ -61,7 +61,7 @@ func apiBodyUnreadableJSON(event *core.RequestEvent) bool {
 		return false
 	case kept.ended && len(kept.read) <= apiErrorBodyBytes:
 		return !apiJSONBodyReads(kept.read)
-	case kept.ended:
+	case kept.ended && !kept.once:
 		// Read to its end, the body starts over as it was sent. A route that
 		// then read only part of it — up to its own limit, as an app's store
 		// does at 64 KB — left it there: read to its end and read again

@@ -383,7 +383,7 @@ func readWorkspaceGuestPages(event *core.RequestEvent) error {
 	}
 	for _, share := range shares {
 		access, err := authorizePageAccessRole(event.App, user.Id, share.PageID, pageAccessRoleView)
-		if isPermissionDenied(err) || (err == nil && access.AccessRole < pageAccessRoleFullAccess) {
+		if isPermissionDenied(err) || (err == nil && access.apartFromHold().AccessRole < pageAccessRoleFullAccess) {
 			response.NoAccess++
 			continue
 		}

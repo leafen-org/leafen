@@ -3,31 +3,35 @@
   "steps": [
     {
       "title": "Åpne tokensiden fra Leafen",
-      "caption": "I Leafen åpner «Åpne Notion-tokenside» Notions utviklerverktøy i en ny fane."
+      "caption": "I Leafen åpner «Åpne Notion-tokensiden» Notions utviklerverktøy i en ny fane."
     },
     {
-      "title": "Opprett en forbindelse",
-      "caption": "På app.notion.com/developers/connections (Developer connections i Notions utviklerverktøy) klikker du på «Ny forbindelse»."
+      "title": "Opprett en tilkobling",
+      "caption": "På app.notion.com/developers/connections («Utviklertilkoblinger» i Notions utviklerverktøy) klikker du på «Ny tilkobling»."
     },
     {
       "title": "Gi den navn og opprett den",
-      "caption": "Du gir den et navn i «Navn på forbindelse», for eksempel Leafen, lar «API-token» stå og klikker på «Opprett forbindelse»."
+      "caption": "Du gir den et navn i «Tilkoblingsnavn», for eksempel Leafen, beholder «API-token», lar «Utløp for token» stå på «Ingen utløpsdato» og klikker på «Opprett tilkobling»."
     },
     {
       "title": "Velg sidene som skal flyttes",
-      "caption": "Under forbindelsens «Innholdstilgang» klikker du på «Rediger tilgang», velger de øverste sidene som skal flyttes og klikker på «Lagre»."
+      "caption": "Under «Innholdstilgang» for tilkoblingen klikker du på «Rediger tilgang», åpner gruppene (teamområdene dine, private sider og så videre), merker av for de øverste sidene som skal flyttes, og klikker på «Lagre»."
+    },
+    {
+      "title": "Velg hva den kan lese",
+      "caption": "Lenger ned i «Konfigurasjon», under «Funksjoner», er «Les innhold» og «Les kommentarer» merket av, og «Les brukerinformasjon, inkludert e-postadresser» er valgt."
     },
     {
       "title": "Kopier API-tokenet",
-      "caption": "Under «Konfigurasjon» sjekker du at «Les innhold» er haket av, og kopierer tokenet (ntn_…) ved siden av «API-token»."
+      "caption": "Øverst i «Konfigurasjon» kopierer du tokenet (ntn_…) med kopieringsknappen ved siden av «API-token»."
     },
     {
-      "title": "Sett inn tokenet i Leafen",
+      "title": "Legg tokenet inn i Leafen",
       "caption": "Tilbake i Leafen limer du inn tokenet i feltet «Notion API-token» og klikker på «Lagre token»."
     },
     {
       "title": "Velg hva som skal flyttes",
-      "caption": "Du velger sidene og databasene som skal flyttes, blant det forbindelsen når. Et søk finner også sider lenger ned."
+      "caption": "Du velger hvilke sider og databaser som skal flyttes, blant det tilkoblingen har tilgang til. Et søk finner også sider lenger ned."
     }
   ],
   "screen": {
@@ -40,47 +44,58 @@
     "topTabs": [
       "Kom i gang",
       "Workers",
-      "Utviklerforbindelser",
+      "Utviklertilkoblinger",
       "Personlige tilgangstokener",
       "MCP-tokener"
     ],
-    "navNew": "Ny",
-    "newConnection": "Ny forbindelse",
-    "columns": [
-      "Forbindelse",
-      "Kan installeres i",
+    "workersBadge": "Beta",
+    "newConnection": "Ny tilkobling",
+    "oauthNote": "OAuth-tilkoblinger vises bare i arbeidsområdet de ble laget i",
+    "oauthNoteMore": "Finner du ikke en tilkobling? Bytt til arbeidsområdet dens i sidestolpen.",
+    "listColumns": [
+      "Tilkobling",
       "Autentiseringstype",
       "Eier",
       "Opprettet"
     ],
     "workspaceName": "Mitt arbeidsområde",
-    "modalTitle": "Ny forbindelse",
+    "modalTitle": "Ny tilkobling",
     "modalLead": "En tilkobling lar apper, agenter og arbeidsflyter logge inn på Notion. Den kan gjelde ett arbeidsområde eller flere.",
-    "nameLabel": "Navn på forbindelse",
+    "nameLabel": "Tilkoblingsnavn",
     "integrationName": "Leafen",
+    "devWorkspace": "Utviklingsarbeidsområde",
+    "devWorkspaceNote": "Tilkoblingen lages i dette arbeidsområdet og blir værende der for godt.",
     "authMethod": "Autentiseringsmetode",
     "apiToken": "API-token",
     "apiTokenDesc": "Et fast API-token for ett arbeidsområde, delt av samarbeidspartnere, med egne tilgangsinnstillinger. Det kan ikke legges ut på Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 per bruker, med tilgang bare til det den påloggede brukeren har tilgang til. Det fungerer på tvers av arbeidsområder og kan publiseres i Marketplace.",
+    "oauthDesc": "OAuth 2.0 per bruker, med tilgang bare til det den innloggede brukeren har tilgang til. Det fungerer på tvers av arbeidsområder og kan publiseres i Marketplace.",
+    "tokenExpiry": "Utløp for token",
+    "newBadge": "Nytt",
+    "tokenExpiryDesc": "Hvor lenge API-tokenene er gyldige",
+    "noExpiration": "Ingen utløpsdato",
     "terms": "Når du oppretter en tilkobling, godtar du Notions utviklervilkår.",
-    "createButton": "Opprett forbindelse",
-    "connectionTabs": [
+    "createButton": "Opprett tilkobling",
+    "pageTabs": [
       "Konfigurasjon",
       "Innholdstilgang",
       "Agenttilgang",
-      "Webhooker",
-      "Eiere"
+      "Webhooker"
     ],
     "contentAccessDesc": "Sider og databaser denne tilkoblingen kan bruke",
-    "editAccess": "Redigeringstilgang",
-    "contentSearch": "Søk i sider eller teamområder",
+    "editAccess": "Rediger tilgang",
+    "contentSearch": "Søk etter sider eller teamområder",
     "pageAccessTitle": "Administrer sidetilgang",
     "pageAccessDesc": "Angi hvilke sider denne tilkoblingen har tilgang til. Sider som ikke er koblet til, kan legges til via søk.",
     "pagePick": "Velg sider",
     "pageSearch": "Søk etter sider",
-    "privatePages": "Privat",
-    "topPages": "Sider på toppnivå",
+    "pickerGroups": [
+      "System",
+      "Teamområder",
+      "Delt",
+      "Privat"
+    ],
+    "topPages": "Toppnivåsider",
     "selectAll": "Velg alle",
     "pageNames": [
       "Teamwiki",
@@ -88,15 +103,28 @@
     ],
     "cancel": "Avbryt",
     "save": "Lagre",
+    "displayInfo": "Visningsinformasjon",
     "tokenSectionTitle": "Integrasjonstoken",
     "tokenSectionDesc": "API-forespørsler til dette arbeidsområdet autentiseres med dette tokenet. Den som har det, kan opptre som denne tilkoblingen, så hold det hemmelig.",
     "wsLabel": "Kan installeres i",
+    "clientId": "Klient-ID",
+    "newTokenExpiry": "Utløp for nytt token",
+    "tokenRotation": "Programmatisk rotering av token",
     "tokenDots": "••••••••••••••••••••••••••••",
     "capabilitiesTitle": "Funksjoner",
     "capabilitiesDesc": "Hva denne tilkoblingen kan gjøre når den kalles med API-tokenet",
     "contentCapabilities": "Innholdsfunksjoner",
     "readContent": "Les innhold",
-    "readContentDesc": "Vis eksisterende sider og databaseoppføringer"
+    "updateContent": "Oppdater innhold",
+    "insertContent": "Sett inn innhold",
+    "commentCapabilities": "Kommentarfunksjoner",
+    "readComments": "Les kommentarer",
+    "insertComments": "Sett inn kommentarer",
+    "userCapabilities": "Brukerfunksjoner",
+    "noUserInfo": "Ingen brukerinformasjon",
+    "userInfoNoEmail": "Les brukerinformasjon uten e-postadresser",
+    "userInfoEmail": "Les brukerinformasjon, inkludert e-postadresser",
+    "agentCapabilities": "Agentfunksjoner"
   },
-  "shows": "Lager et Notion-token og gir det til Leafen"
+  "shows": "Slik lager du et Notion-token og gir det til Leafen"
 }

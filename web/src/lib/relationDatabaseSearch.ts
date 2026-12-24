@@ -30,7 +30,7 @@ export function createRelationDatabaseSearch(session: Session, workspaceId: stri
       // The page holding it, until a list with the reader's pages says where it sits (databaseSourcePlace).
       const where = item.pageTitle !== item.title ? titleWithClosedMentions(item.pageTitle) : "";
       // An untitled one is "새 데이터베이스", or "새 데이터 소스" among others.
-      return [{ id: item.dataSourceId, title: dataSourceDisplayTitle(item.title, item.sourceTitles?.length ?? 1),
+      return [{ id: item.dataSourceId, title: dataSourceDisplayTitle(item, item.sourceTitles?.length ?? 1),
         position: relationDatabaseSearchLimit + index, pageId: item.pageId, containerId: item.id, where, sourceTitles: item.sourceTitles,
         ...(item.title.trim() ? {} : { untitled: true }),
         ...(item.databaseTitle ? { databaseTitle: item.databaseTitle } : {}),

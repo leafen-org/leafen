@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -44,12 +45,23 @@ func databaseRowPageMoveNameStem(name string) string {
 }
 
 // databaseRowPageMoveTargets chooses the target property for each source
-// property but the title, those of its own name first.
+// property but the title: for one the move being undone made (made), the
+// property it was made of, whatever either is named by now, while it takes the
+// value as it is; then those of its own name first.
 func databaseRowPageMoveTargets(
-	sources, targets []databaseRowPageProperty, sourceTitleID, targetTitleID string,
+	sources, targets []databaseRowPageProperty, sourceTitleID, targetTitleID string, made *databaseRowPageMoveMade,
 ) map[string]databaseRowPageProperty {
 	chosen := map[string]databaseRowPageProperty{}
 	taken := map[string]struct{}{}
+	if made != nil {
+		for _, property := range made.Properties {
+			source := slices.IndexFunc(sources, func(source databaseRowPageProperty) bool { return source.ID == property.ID })
+			target := slices.IndexFunc(targets, func(target databaseRowPageProperty) bool { return target.ID == property.From })
+			if source >= 0 && target >= 0 && graphValueTypesShareRepresentation(sources[source].Type, targets[target].Type) {
+				chosen[property.ID], taken[property.From] = targets[target], struct{}{}
+			}
+		}
+	}
 	for _, matches := range []func(source, target databaseRowPageProperty) bool{
 		func(source, target databaseRowPageProperty) bool {
 			return normalizedDatabaseRowPagePropertyName(source.Name) == normalizedDatabaseRowPagePropertyName(target.Name)

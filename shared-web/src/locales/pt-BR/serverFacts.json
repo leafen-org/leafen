@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Este endereço abre somente neste computador: outras pessoas e outros dispositivos não conseguem abri-lo.",
+  "loopbackServerOnly": "Este endereço abre somente no computador onde o Leafen roda: outras pessoas e outros dispositivos, incluindo este, não conseguem abri-lo.",
+  "homeOnly": "Este endereço abre somente em dispositivos na mesma rede (o mesmo Wi-Fi do escritório ou de casa): pessoas fora dela não conseguem abri-lo.",
+  "unreached": "Os links são criados com {{address}}, que não chega mais a este servidor: até que um administrador altere o endereço inicial do servidor (LEAFEN_PUBLIC_URL), eles não vão abrir.",
+  "notOpening": "Os links são criados com {{address}}, mas, quando o servidor verificou, o Leafen não abriu nesse endereço. Eles vão abrir quando um administrador corrigir o endereço.",
+  "quick": "Este é um endereço temporário: ele muda cada vez que o Leafen reinicia (após uma atualização, ou ao reiniciar este computador ou o Docker) e quando o túnel é desligado e ligado, e então agentes, celulares e links que o usam param de funcionar. Para um endereço que permanece, use seu próprio domínio, seu próprio túnel do Cloudflare ou o Tailscale em Administração do servidor → Acesso externo.",
+  "quickAway": "Este é um endereço temporário: ele muda sempre que o Leafen é iniciado novamente (depois de uma atualização ou de uma reinicialização do computador em que o Leafen roda ou do Docker) e quando o túnel é desligado e ligado; nesse caso, agentes, celulares e links que usam esse endereço param de funcionar. Para um endereço que permanece, use seu próprio domínio, seu próprio túnel do Cloudflare ou o Tailscale em Administração do servidor → Acesso externo.",
+  "turnOn": "Ativar acesso externo",
+  "fixAddress": "Alterar endereço",
+  "keepAddress": "Definir um endereço fixo"
+}

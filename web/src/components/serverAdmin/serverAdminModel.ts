@@ -1,5 +1,6 @@
 import type { ManageAppsPlace } from "@/components/manageApps/ManageApps";
 import { pushRoute, replaceRoute, routeInfoFromPath } from "@/lib/router";
+import { placeHere } from "../../../../shared-web/src/placeHere";
 
 // The server management page: the server's own administration — its
 // accounts and their sign-in, mail, outside address, backups, updates and
@@ -155,14 +156,9 @@ let cameFrom: string | null = null;
 
 /** Notes the place here the page is come to from: an address on this server, never one of the page's own. */
 export function noteServerAdminCameFrom(path: string | null | undefined) {
-  if (!path || !path.startsWith("/") || path.startsWith("//")) return;
-  try {
-    const url = new URL(path, "http://leafen.invalid");
-    if (routeInfoFromPath(url.pathname).kind === "server") return;
-    cameFrom = `${url.pathname}${url.search}${url.hash}`;
-  } catch {
-    // An address that doesn't read is no place to go back to.
-  }
+  const place = placeHere(path);
+  if (!place || routeInfoFromPath(place.pathname).kind === "server") return;
+  cameFrom = `${place.pathname}${place.search}${place.hash}`;
 }
 
 /** Where the page's way back goes: the place it was come to from, else the services' start. */

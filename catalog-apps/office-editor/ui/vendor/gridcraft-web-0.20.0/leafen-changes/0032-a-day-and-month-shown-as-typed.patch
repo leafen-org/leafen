@@ -1,0 +1,97 @@
+diff --git a/crates/core/src/parse.rs b/crates/core/src/parse.rs
+index f54ddcc..9e0a577 100644
+--- a/crates/core/src/parse.rs
++++ b/crates/core/src/parse.rs
+@@ -392,6 +392,9 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+             return valid_ymd(sys, full_year(y, c.len()), m as i64, d).map(|s| (s, "d-mmm-yy"));
+         }
+     }
++    // A day and month typed with a closing dot where the region writes one (`1.5.` in de-DE).
++    let closed = r.date_sep == '.' && parts.len() == 3 && parts.last().is_some_and(|p| p.trim().is_empty());
++    let parts = if closed { parts.get(..2).unwrap_or(&[]).to_vec() } else { parts };
+     if parts.len() == 2 {
+         let (a, b) = (parts.first()?.trim(), parts.get(1)?.trim());
+         // A date without a year is in the current year (what Excel does). A name is accepted
+@@ -402,7 +405,14 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+                 DateOrder::Mdy | DateOrder::Ymd => (x, y),
+             };
+             if (1..=12).contains(&m) && (1..=31).contains(&d) {
+-                return valid_ymd(sys, current_year(), m, d).map(|s| (s, "d-mmm"));
++                // Shown as it was typed, as Google Sheets shows it (`1.5`, `01.05`, `9/26`), where
++                // Excel shows `1-May`.
++                let (first, second) = match r.date_order {
++                    DateOrder::Dmy => (digits(a, "d"), digits(b, "m")),
++                    DateOrder::Mdy | DateOrder::Ymd => (digits(a, "m"), digits(b, "d")),
++                };
++                let code = format!("{first}{}{second}{}", literal_separator(t), if closed { "." } else { "" });
++                return valid_ymd(sys, current_year(), m, d).map(|s| (s, interned(code)));
+             }
+             // month/yyyy (and yyyy/month in year-first regions).
+             if b.len() == 4 && (1..=12).contains(&x) {
+@@ -436,6 +446,37 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+     None
+ }
+ 
++/// The first separator typed in a date, as a format code writes it as it is: a slash escaped.
++fn literal_separator(t: &str) -> &'static str {
++    match t.chars().find(|c| matches!(c, '/' | '-' | '.')) {
++        Some('/') => "\\/",
++        Some('-') => "-",
++        _ => ".",
++    }
++}
++
++/// A date part's code with as many digits as were typed for it: `d` or `dd`, `m` or `mm`.
++fn digits(typed: &str, part: &'static str) -> &'static str {
++    match (part, typed.len() > 1) {
++        ("d", true) => "dd",
++        ("m", true) => "mm",
++        _ => part,
++    }
++}
++
++/// A format code made from what was typed, kept for the program's life: there are few of them
++/// (each part's digits and the separators typed), so each is made once.
++fn interned(code: String) -> &'static str {
++    static CODES: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<&'static str>>> = std::sync::LazyLock::new(Default::default);
++    let mut codes = CODES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    if let Some(code) = codes.get(code.as_str()) {
++        return code;
++    }
++    let code: &'static str = Box::leak(code.into_boxed_str());
++    codes.insert(code);
++    code
++}
++
+ fn valid_ymd(sys: DateSystem, y: i64, m: i64, d: i64) -> Option<f64> {
+     // Dates before 1900 stay text (`DATE()` would add 1900 to such a year).
+     if !(1..=12).contains(&m) || d < 1 || y < 1900 {
+@@ -775,8 +816,8 @@ mod tests {
+         assert_eq!(pin("de-DE", "1,234.5").value, Value::text("1,234.5"));
+         assert_eq!(pin("pt-BR", "1,23,4").value, Value::text("1,23,4"));
+         assert_eq!(pin("de-DE", "12.34").value.as_f64().map(|_| ()), None, "a point is not a decimal in de-DE");
+-        // "1.5" is 1 May there, as in Excel, not a number.
+-        assert_eq!(pin("fr-FR", "1.5").format, Some("d-mmm"));
++        // "1.5" is 1 May there, as in Excel, not a number, and shows as it was typed.
++        assert_eq!(pin("fr-FR", "1.5").format, Some("d.m"));
+     }
+ 
+     #[test]
+@@ -869,8 +910,15 @@ mod tests {
+         assert_eq!(pin("en-GB", "25/09/2026").format, Some("m/d/yyyy"));
+         assert_eq!(pin("ja-JP", "2026/9/25").format, Some("m/d/yyyy"));
+         assert_eq!(pin("en-GB", "2026-09-25").format, Some("yyyy-mm-dd"));
+-        // Day and month of the current year, month and year.
+-        assert_eq!(pin("de-DE", "25.9").format, Some("d-mmm"));
++        // Day and month of the current year, shown as typed (Google Sheets: 1.5, 01.05, 1.5.,
++        // 9/26), and month and year.
++        assert_eq!(pin("de-DE", "25.9").format, Some("dd.m"));
++        assert_eq!(pin("de-DE", "1.5").format, Some("d.m"));
++        assert_eq!(pin("de-DE", "01.05").format, Some("dd.mm"));
++        assert_eq!(pin("de-DE", "1.5.").format, Some("d.m."));
++        assert_eq!(pin("de-DE", "1.5.").value, pin("de-DE", "1.5").value);
++        assert_eq!(pin("en-US", "9/26").format, Some("m\\/dd"));
++        assert_eq!(pin("en-GB", "26-9").format, Some("dd-m"));
+         assert_eq!(pin("en-GB", "9/2026").format, Some("mmm-yy"));
+         assert_eq!(pin("en-GB", "9/2026").value, Value::Number(46266.0));
+         assert_eq!(pin("ja-JP", "2026/9").value, Value::Number(46266.0));

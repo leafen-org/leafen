@@ -50,10 +50,12 @@ func shownAsk(id string, question account.AppQuestion) ask {
 	return ask{ID: id, Question: question, Seen: question.Key()}
 }
 
-// asksOfRun are the requests one run of an action left waiting.
+// asksOfRun are the requests one run of an action left waiting, and what it lacked.
 type asksOfRun struct {
 	mu   sync.Mutex
 	asks []ask
+	// need are the other apps it needed and wasn't given (app_asks.go).
+	need []appNeed
 }
 
 func (run *asksOfRun) add(waiting ask) {
@@ -101,7 +103,7 @@ func (service *Service) hold(ctx context.Context, made account.AppCall, organiza
 			"This needs the person's yes, on the app's own page: an agent can't give it. They run the action there.")
 		return waiting, &said, nil
 	}
-	now, request := time.Now(), requestKey(made, organization)
+	now, request := appNow(), requestKey(made, organization)
 	said, _ := json.Marshal(question)
 	header, _ := json.Marshal(made.Header)
 	tx, err := service.db.BeginTx(ctx, nil)
@@ -148,7 +150,7 @@ func (service *Service) hold(ctx context.Context, made account.AppCall, organiza
 // waitingAsks are the requests of an app's that wait for a person.
 func (service *Service) waitingAsks(ctx context.Context, app *installed, userID string) ([]ask, error) {
 	rows, err := service.db.QueryContext(ctx, `SELECT id, question FROM asks WHERE app_id = ? AND user_id = ? AND state = 'waiting' AND asked_at >= ?
-		ORDER BY asked_at, id`, actorID(app.manifest.ID), userID, stamp(time.Now().Add(-askHeld)))
+		ORDER BY asked_at, id`, actorID(app.manifest.ID), userID, stamp(appNow().Add(-askHeld)))
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +216,7 @@ func (service *Service) answerAsk(response http.ResponseWriter, request *http.Re
 	header, said, question, organization := "", "", account.AppQuestion{}, ""
 	err := service.db.QueryRowContext(ctx, `SELECT method, target, header, body, question, organization FROM asks
 		WHERE id = ? AND app_id = ? AND user_id = ? AND state = 'waiting' AND asked_at >= ?`, id, appID, identity.UserID,
-		stamp(time.Now().Add(-askHeld))).Scan(&made.Method, &made.Target, &header, &made.Body, &said, &organization)
+		stamp(appNow().Add(-askHeld))).Scan(&made.Method, &made.Target, &header, &made.Body, &said, &organization)
 	if err != nil || json.Unmarshal([]byte(header), &made.Header) != nil || json.Unmarshal([]byte(said), &question) != nil {
 		refuse(response, http.StatusGone, "ask_gone", "This isn't waiting for you any more.")
 		return
@@ -229,7 +231,7 @@ func (service *Service) answerAsk(response http.ResponseWriter, request *http.Re
 	}
 	// One answer, however often it is pressed.
 	changed, err := service.db.ExecContext(ctx, `UPDATE asks SET state = ?, answered_at = ?, body = CASE WHEN ? = 'declined' THEN NULL ELSE body END
-		WHERE id = ? AND state = 'waiting'`, state, stamp(time.Now()), state, id)
+		WHERE id = ? AND state = 'waiting'`, state, stamp(appNow()), state, id)
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "answer_failed", "Your answer wasn't kept.")
 		return
@@ -277,7 +279,7 @@ func (service *Service) answerAsk(response http.ResponseWriter, request *http.Re
 func (service *Service) quieted(ctx context.Context, appID, userID string) bool {
 	declined := 0
 	if err := service.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM asks WHERE app_id = ? AND user_id = ? AND state = 'declined' AND answered_at >= ?`,
-		appID, userID, stamp(time.Now().Add(-askHeld))).Scan(&declined); err != nil || declined < maxAsksDeclined {
+		appID, userID, stamp(appNow().Add(-askHeld))).Scan(&declined); err != nil || declined < maxAsksDeclined {
 		return false
 	}
 	_, err := service.db.ExecContext(ctx, `DELETE FROM asks WHERE app_id = ? AND user_id = ? AND state = 'waiting'`, appID, userID)

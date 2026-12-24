@@ -83,6 +83,12 @@ func admitDataSourceMove(
 	if err := refusePeopleSourceMove(app, origin.DataSource, target.PageID); err != nil {
 		return "", err
 	}
+	// A database showing another's data source, or that once did, takes none (database_source_history.go).
+	if !spec.NewDatabase {
+		if err := refuseDatabaseTakingSource(app, target.WorkspaceID, target.PageID, target.ContainerID, origin.DataSource); err != nil {
+			return "", err
+		}
+	}
 	active, err := blockMoveSetFenceActive(app, []string{origin.PageID, target.PageID})
 	if err != nil {
 		return "", err
@@ -190,6 +196,15 @@ func advanceDataSourceMoveForward(
 	} else if err != nil {
 		return false, beginBlockMoveRollback(app, job, errorCodeBlockMoveConflict)
 	}
+	// The destination may have linked another database's source meanwhile.
+	if !payload.NewDatabase {
+		err := refuseDatabaseTakingSource(app, job.WorkspaceID, job.DestinationPageID, job.TargetRootBlockID, payload.DataSourceID)
+		if refused := (*graphRequestError)(nil); errors.As(err, &refused) {
+			return false, beginBlockMoveRollback(app, job, errorCodeBlockMoveConflict)
+		} else if err != nil {
+			return false, err
+		}
+	}
 	batches := map[string]*structuralMutationBatch{}
 	if payload.Back != nil {
 		if moved, err := applyDataSourceMoveBackTurn(app, job, payload, batches); err != nil || !moved {
@@ -288,7 +303,7 @@ func applyRecordedDatabaseStep(
 		return nil
 	}
 	// Its databases' links follow their sources (database_source_membership.go).
-	operations, err := settleDatabaseSourceMembership(app, batch.doc, ownerID, workspaceID, pageID, operations)
+	operations, err := settleDatabaseSourceMembership(app, batch.doc, ownerID, workspaceID, pageID, operations, false)
 	if err != nil {
 		return err
 	}
@@ -307,13 +322,14 @@ func applyRecordedDatabaseStep(
 	if len(operationJobID) > 0 {
 		activity.OperationJobID = operationJobID[0]
 	}
-	capture, err := beginPageHistoryGraphCapture(batch.doc, operations)
+	placed := &structuralPlacesNoted{}
+	capture, err := beginPageHistoryGraphCapture(batch.doc, operations, placed)
 	if err != nil {
 		return err
 	}
 	mark := crdt.MarkChanges(batch.doc)
 	if _, err := applyStructuralGraphMutation(
-		app, batch.doc, ownerID, workspaceID, pageID, actorID, operations, false, nil,
+		app, batch.doc, ownerID, workspaceID, pageID, actorID, operations, false, nil, placed,
 	); err != nil {
 		return err
 	}

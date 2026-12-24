@@ -17,7 +17,7 @@ func loadWorkspaceExportBlockTrashWindow(
 	params["afterPage"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'blockTrash' AS [[kind]],
-			'10:' || [[items]].[[page_id]] || ':' || [[items]].[[root_block_id]] AS [[sort_key]],
+			'10:' || json_array([[items]].[[page_id]], [[items]].[[root_block_id]]) AS [[sort_key]],
 			[[items]].[[page_id]], json_object(
 				'rootBlockId', [[items]].[[root_block_id]], 'pageId', [[items]].[[page_id]],
 				'parentId', [[items]].[[parent_id]], 'predecessorId', [[items]].[[predecessor_id]],
@@ -44,7 +44,7 @@ func loadWorkspaceExportRowPageBlockWindow(
 	params["afterRow"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'rowPageBlock' AS [[kind]],
-			'12:' || [[items]].[[page_id]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'12:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
 			[[rows]].[[page_id]], json_patch(json_object(
 				'id', [[items]].[[id]], 'pageId', [[rows]].[[page_id]], 'rowId', [[items]].[[page_id]],
 				'parentId', [[items]].[[parent_id]], 'position', [[items]].[[position]],
@@ -75,7 +75,7 @@ func loadWorkspaceExportRowBlockTrashWindow(
 	params["afterRow"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'rowBlockTrash' AS [[kind]],
-			'13:' || [[items]].[[page_id]] || ':' || [[items]].[[root_block_id]] AS [[sort_key]],
+			'13:' || json_array([[items]].[[page_id]], [[items]].[[root_block_id]]) AS [[sort_key]],
 			[[rows]].[[page_id]] AS [[page_id]], json_object(
 				'rootBlockId', [[items]].[[root_block_id]], 'pageId', [[rows]].[[page_id]],
 				'rowId', [[items]].[[page_id]], 'parentId', [[items]].[[parent_id]],

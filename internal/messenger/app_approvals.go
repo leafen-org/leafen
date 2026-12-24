@@ -14,13 +14,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Apps the administrators look at first, as Slack's app approval: where
-// only they install apps, a member asks for one, and they approve it —
-// for everyone, as long as it asks for no more than it did — or restrict
-// it, which keeps it out even where everyone installs apps.
+// Apps the administrators look at first: where only they install apps, a member
+// asks for one, and they approve it — for everyone, as long as it asks for no
+// more than it did — or restrict it, which keeps it out even where everyone
+// installs apps.
 
 func (w *web) registerAppApprovals(api *slackapi.API) {
-	api.Handle("apps.requests.add", changing(w.appAsked))
+	api.Handle(appsRequestsAddMethod, changing(w.appAsked))
 	api.Handle("admin.apps.requests.list", reading(w.appPolicies("requested")))
 	api.Handle("admin.apps.approved.list", reading(w.appPolicies("approved")))
 	api.Handle("admin.apps.restricted.list", reading(w.appPolicies("restricted")))
@@ -30,11 +30,16 @@ func (w *web) registerAppApprovals(api *slackapi.API) {
 	api.Handle("admin.apps.clearResolution", changing(w.appDecided("")))
 	api.Handle("admin.apps.uninstall", changing(w.adminUninstall))
 	w.registerOrgApps(api)
+	w.registerAppAccess(api)
 }
 
-// mayInstall refuses whoever may not install an app that asks for scopes in
-// their workspace.
-func (w *web) mayInstall(ctx context.Context, me caller, app string, scopes []string) error {
+// mayInstall refuses whoever may not install an app that asks for scopes, for
+// its bot and for people, in their workspace.
+func (w *web) mayInstall(ctx context.Context, me caller, app string, bot, user []string) error {
+	if err := w.mayGiveMore(ctx, me, app, bot); err != nil {
+		return err
+	}
+	scopes := slices.Concat(bot, user)
 	person, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
 	if err != nil || isAdmin(person.Role) {
 		return err
@@ -89,7 +94,7 @@ func (w *web) appAsked(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	}
 	scopes := askedScopes(manifest)
 	refusal := &slackapi.Error{}
-	if err := w.mayInstall(ctx, me, app.ID, scopes); err == nil {
+	if err := w.mayInstall(ctx, me, app.ID, manifest.OAuth.Scopes.Bot, manifest.OAuth.Scopes.User); err == nil {
 		return nil, slackapi.Refuse("already_allowed")
 	} else if !errors.As(err, &refusal) || refusal.Code != "app_approval_required" {
 		return nil, err
@@ -108,7 +113,7 @@ func (w *web) appAsked(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	return slackapi.Result{}, nil
 }
 
-// appRequestID is a request's ID as Slack writes one, and back.
+// appRequestID is a request's ID as the Web API writes one, and back.
 func appRequestID(id int64) string { return "Ar" + strconv.FormatInt(id, 10) }
 
 func appRequestArg(call *slackapi.Call) (int64, bool) {
@@ -215,7 +220,7 @@ func (w *web) appDecided(status string) func(context.Context, *slackapi.Call) (s
 		}); err != nil {
 			return nil, err
 		}
-		w.sendToWorkspace(ctx, me, map[string]any{"type": "apps_changed"})
+		w.sendToWorkspace(ctx, me, appsChangedTold())
 		return slackapi.Result{}, nil
 	}
 }
@@ -234,13 +239,13 @@ func (w *web) appAskCanceled(ctx context.Context, call *slackapi.Call) (slackapi
 	}); err != nil {
 		return nil, found(err, "request_not_found")
 	}
-	w.sendToWorkspace(ctx, me, map[string]any{"type": "apps_changed"})
+	w.sendToWorkspace(ctx, me, appsChangedTold())
 	return slackapi.Result{}, nil
 }
 
 // adminUninstall takes an app out of the workspace — one installed over the
 // whole organization out of it alone, or, as its administrators name the
-// organization (enterprise_id), out of the whole of it, as Slack's.
+// organization (enterprise_id), out of the whole of it.
 func (w *web) adminUninstall(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminOf(ctx, call)
 	if err != nil {
@@ -261,5 +266,5 @@ func (w *web) adminUninstall(ctx context.Context, call *slackapi.Call) (slackapi
 			return nil, err
 		}
 	}
-	return slackapi.Result{}, w.uninstall(ctx, me, installation, uninstalledByUser)
+	return slackapi.Result{}, w.uninstall(ctx, me, uninstalledByUser, mayTakeOut, installation)
 }

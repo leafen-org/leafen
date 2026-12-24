@@ -86,6 +86,8 @@ func notionMarkdownAnchorBlocksFor(
 	}
 	reader.KeptFiles = &notionMarkdownKeptFiles{}
 	update := *reader
+	// As the update reads the page it changes.
+	update.Stored = true
 	input.InsertContent.Position.blocks = func(current string) ([]notionMarkdownBlockSpan, error) {
 		marks := &notionMarkdownBlockMarks{}
 		projection := notionPageMarkdownProjection{}

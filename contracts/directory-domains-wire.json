@@ -17,7 +17,7 @@
     {
       "goName": "domainWire",
       "tsName": "Domain",
-      "about": "A domain (Google's Domains). The server keeps addresses, not domains, so none\nis said to be verified.",
+      "about": "A domain (the Directory API's Domains). The server keeps addresses, not\ndomains, so none is said to be verified.",
       "fields": [
         { "goName": "DomainName", "jsonName": "domainName", "goType": "string", "tsType": "string" },
         { "goName": "IsPrimary", "jsonName": "isPrimary", "goType": "bool", "tsType": "boolean", "about": "The domain of the most people, the first by name among as many." },

@@ -18,7 +18,7 @@
     {
       "goName": "revisionWire",
       "tsName": "Revision",
-      "about": "A version of a file's content, as Google Drive's Revision resource, with\nLeafen's fields beside Google's: its name, how an editor made it, its\nother checksums and what there is to say of it published.",
+      "about": "A version of a file's content, as the Drive API's Revision resource, with\nfields of Leafen's own: its name, how an editor made it, its other checksums and\nwhat there is to say of it published.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#revision\"" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
@@ -29,7 +29,7 @@
         { "goName": "Size", "jsonName": "size", "goType": "string", "tsType": "string", "about": "Bytes, as a decimal string." },
         { "goName": "OriginalFilename", "jsonName": "originalFilename", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "SaveKind", "jsonName": "saveKind", "goType": "string", "tsType": "\"saved\" | \"autosaved\" | \"restored\"", "optional": true, "about": "Leafen's: how an editor made the version — saved by the person, by\nitself, or restored —, which its history folds a stretch of work by; none\nfor one uploaded." },
-        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true, "about": "Leafen's: the name a person gave the version in its editor's version\nhistory, which Google keeps out of its API." },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true, "about": "Leafen's: the name a person gave the version in its editor's version\nhistory, which the Drive API has no field for." },
         { "goName": "MD5Checksum", "jsonName": "md5Checksum", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "SHA256Checksum", "jsonName": "sha256Checksum", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "SHA1Checksum", "jsonName": "sha1Checksum", "goType": "*string", "tsType": "string", "optional": true },
@@ -73,6 +73,7 @@
       "about": "A file published to the web, as its page reads it by the address's token,\nLeafen's: what version it shows and whether it follows the file; its bytes\nare published.content's, a copy of what the page shows.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#published\"" },
+        { "goName": "Locale", "jsonName": "locale", "goType": "string", "tsType": "string", "optional": true, "about": "The locale of a workbook that has one of its own, as the version shown has it." },
         { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" },
         { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },

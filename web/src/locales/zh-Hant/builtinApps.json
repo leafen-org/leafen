@@ -1,21 +1,32 @@
 {
   "web-clip": {
-    "name": "網頁剪貼",
-    "description": "將剪貼工具（MarkSnip 或任何會將內容傳送到 Webhook 的工具）送來的網頁，保存為你專屬「網頁剪貼」資料庫中的頁面。",
+    "name": "網頁剪輯",
+    "description": "將剪輯工具（MarkSnip 或任何會將內容傳送到 Webhook 的工具）送來的網頁，保存為你自己「網頁剪輯」資料庫中的頁面。",
     "endpoints": {
       "clip": {
-        "name": "剪貼工具傳送剪貼內容的位置"
+        "name": "剪輯工具傳送剪輯的位置"
       }
     },
     "actions": {
       "find": {
-        "name": "尋找網頁剪貼",
-        "description": "依標題、網址或摘要中的字詞尋找使用者的網頁剪貼，最新在前。",
+        "name": "尋找網頁剪輯",
+        "description": "依標題、網址或摘要中的字詞尋找使用者的網頁剪輯，最新在前。",
         "inputLabels": {
           "query": "字詞",
           "limit": "數量"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "網頁剪輯",
+      "title": "標題",
+      "uRL": "網址",
+      "excerpt": "摘要",
+      "byline": "作者",
+      "keywords": "關鍵字",
+      "note": "備註",
+      "sentFrom": "傳送來源",
+      "received": "收到時間"
     }
   },
   "document-viewer": {
@@ -59,7 +70,7 @@
     "credentials": {
       "confluence": {
         "name": "Confluence 帳號",
-        "help": "你的 Atlassian 帳號電子郵件地址，以及你在 id.atlassian.com › 安全性 › API 權杖中建立的 API 權杖（可讀取 Confluence 的範圍權杖也可以）——不是你的密碼。",
+        "help": "你的 Atlassian 帳號電子郵件地址，以及你在 id.atlassian.com › 安全性 › API 權杖中建立的 API 權杖（可讀取 Confluence 的範圍權杖也可以），而不是你的密碼。",
         "fields": {
           "email": {
             "name": "電子郵件"
@@ -72,15 +83,15 @@
     }
   },
   "hwp-viewer": {
-    "name": "韓文文件",
+    "name": "Hangul 文件",
     "description": "在頁面上開啟 Hangul（HWP 和 HWPX）文件，無須 Hancom Office 即可閱讀及編輯，並以其原始格式儲存。",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "韓文文件",
+          "name": "Hangul 文件",
           "newFiles": {
             "0": {
-              "name": "韓文文件"
+              "name": "Hangul 文件"
             }
           }
         }
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "核准",
-    "description": "送出核准申請、處理等待你核准的項目，並查看每筆申請的進度。",
+    "description": "送出核准要求、處理等待你核准的項目，並查看每筆要求的進度。",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -104,10 +115,10 @@
     },
     "actions": {
       "submit": {
-        "name": "請求核准",
-        "description": "將申請送給負責核准的人員。",
+        "name": "要求核准",
+        "description": "將要求送給負責核准的人員。",
         "inputLabels": {
-          "requestId": "申請",
+          "requestId": "要求",
           "title": "標題",
           "approver": "核准者",
           "amount": "金額",
@@ -116,7 +127,7 @@
         }
       },
       "draft": {
-        "name": "從這裡建立申請"
+        "name": "從這裡建立要求"
       },
       "discard": {
         "name": "刪除草稿",
@@ -128,20 +139,20 @@
       "approve": {
         "name": "核准",
         "inputLabels": {
-          "requestId": "申請",
+          "requestId": "要求",
           "note": "備註"
         }
       },
       "reject": {
         "name": "拒絕",
         "inputLabels": {
-          "requestId": "申請",
+          "requestId": "要求",
           "note": "備註"
         }
       },
       "pending": {
         "name": "等待我核准的項目",
-        "description": "等待你決定的請求，每次 50 筆：請將 nextCursor 作為 cursor 傳入，以取得下一批。"
+        "description": "等待你決定的要求，每次 50 筆：請將 nextCursor 作為 cursor 傳入，以取得下一批。"
       },
       "overview": {
         "name": "概觀"
@@ -157,8 +168,24 @@
     },
     "menuActions": {
       "draft": {
-        "name": "請求核准"
+        "name": "要求核准"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "核准要求",
+      "title": "標題",
+      "status": "狀態",
+      "draft": "草稿",
+      "waiting": "等待中",
+      "approved": "已核准",
+      "rejected": "已拒絕",
+      "requester": "要求者",
+      "approver": "核准者",
+      "amount": "金額",
+      "reason": "原因",
+      "relatedPage": "相關頁面",
+      "decisionNote": "決定備註",
+      "decided": "決定時間"
     }
   },
   "briefing": {
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "今日簡報",
-        "description": "依截止日期列出你尚未完成的任務，以及你未讀的提及。"
+        "description": "依到期日列出你尚未完成的任務，以及你未讀的提及。"
       }
     }
   },
@@ -189,11 +216,11 @@
     "settings": {
       "imap": {
         "name": "收件伺服器（IMAP）",
-        "help": "其 TLS 地址，連接埠通常是 993。"
+        "help": "其 TLS 位址，連接埠通常是 993。"
       },
       "smtp": {
         "name": "寄件伺服器（SMTP）",
-        "help": "其 TLS 地址，連接埠通常是 465。"
+        "help": "其 TLS 位址，連接埠通常是 465。"
       }
     },
     "credentials": {
@@ -241,13 +268,13 @@
       },
       "read": {
         "name": "讀取郵件",
-        "description": "讀取收件匣或其他資料夾中一封郵件的內容，並將其標記為已讀。"
+        "description": "讀取收件匣或其他資料夾中一封郵件的內容，並將其標示為已讀。"
       },
       "send": {
         "name": "傳送郵件",
         "description": "從你的郵件帳號傳送郵件。",
         "inputLabels": {
-          "to": "發送至",
+          "to": "收件者",
           "cc": "副本",
           "subject": "主旨",
           "body": "內文",
@@ -257,12 +284,12 @@
     }
   },
   "office-editor": {
-    "name": "辦公室編輯器",
+    "name": "Office 編輯器",
     "description": "在頁面中開啟 Word、Excel 和 PowerPoint（docx、xlsx、pptx）檔案，並在瀏覽器中以 WordCraft、GridCraft 和 DeckCraft 編輯，再以原始格式儲存。",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "辦公室編輯器",
+          "name": "Office 編輯器",
           "newFiles": {
             "0": {
               "name": "Word 文件"
@@ -270,7 +297,7 @@
           }
         },
         "xlsx": {
-          "name": "辦公室編輯器",
+          "name": "Office 編輯器",
           "newFiles": {
             "0": {
               "name": "Excel 試算表"
@@ -278,7 +305,7 @@
           }
         },
         "pptx": {
-          "name": "辦公室編輯器",
+          "name": "Office 編輯器",
           "newFiles": {
             "0": {
               "name": "PowerPoint 簡報"
@@ -298,11 +325,41 @@
         "table-3": "第 3 桌",
         "table-4": "第 4 桌"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "測驗問題",
+      "question": "問題",
+      "choice1": "選項 1",
+      "choice2": "選項 2",
+      "choice3": "選項 3",
+      "choice4": "選項 4",
+      "answer": "答案",
+      "theRightChoiceSNumber1": "正確選項的編號（1-4）",
+      "whatOpensWhenYouTypeOn": "在新的一行輸入「/」時會開啟什麼？",
+      "search": "搜尋",
+      "theBlockMenu": "區塊選單",
+      "settings": "設定",
+      "trash": "垃圾桶",
+      "howManyDaysAreInA": "一週有幾天？",
+      "5Days": "5 天",
+      "6Days": "6 天",
+      "7Days": "7 天",
+      "8Days": "8 天",
+      "howManyColorsIsARainbow": "一般認為彩虹有幾種顏色？",
+      "seven": "七",
+      "five": "五",
+      "nine": "九",
+      "three": "三",
+      "quizResults": "測驗結果",
+      "table": "桌次",
+      "ended": "結束時間",
+      "ranking": "排名",
+      "questions": "題數"
     }
   },
   "vault": {
     "name": "保險庫",
-    "description": "供 Bitwarden 應用程式作為伺服器使用的密碼保險庫：內容在你的裝置上加密，連 Leafen 也無法讀取。共用保險庫（測試版）會依組織的分組運作。",
+    "description": "供 Bitwarden 應用程式作為伺服器使用的密碼保險庫：內容在你的裝置上加密，連 Leafen 也無法讀取。共用保險庫（測試版）會依組織的群組運作。",
     "endpoints": {
       "bw": {
         "name": "Bitwarden 應用程式的伺服器"
@@ -313,7 +370,7 @@
         "name": "每晚整理已關閉和未使用的保險庫"
       },
       "follow": {
-        "name": "共享保險庫會跟隨所屬群組"
+        "name": "共用保險庫會跟隨其群組"
       }
     },
     "actions": {
@@ -333,30 +390,85 @@
         "name": "刪除我的保險庫並重新開始"
       },
       "shared": {
-        "name": "我的共享保險庫"
+        "name": "我的共用保險庫"
       },
       "orgVaults": {
-        "name": "組織的共享保險庫"
+        "name": "組織的共用保險庫"
       },
       "link": {
-        "name": "將群組連結至共享保險庫",
+        "name": "將群組連結至共用保險庫",
         "inputLabels": {
-          "vault": "共享保險庫",
+          "vault": "共用保險庫",
           "group": "群組"
         }
       },
       "unlink": {
-        "name": "將群組從共享保險庫取消連結",
+        "name": "將群組從共用保險庫取消連結",
         "inputLabels": {
-          "vault": "共享保險庫",
+          "vault": "共用保險庫",
           "link": "群組"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "保險庫帳號",
+      "vaultDevices": "保險庫裝置",
+      "vaultFolders": "保險庫資料夾",
+      "vaultSharedVaults": "保險庫的共用保險庫",
+      "vaultSharedVaultMembers": "保險庫的共用保險庫成員",
+      "vaultCollections": "保險庫集合",
+      "vaultItems": "保險庫項目",
+      "vaultSettings": "保險庫設定",
+      "email": "電子郵件",
+      "person": "人員",
+      "status": "狀態",
+      "pending": "待處理",
+      "active": "啟用中",
+      "closed": "已關閉",
+      "invited": "已邀請",
+      "accepted": "已接受",
+      "confirmed": "已確認",
+      "revoked": "已撤銷",
+      "name": "名稱",
+      "hint": "提示",
+      "key": "金鑰",
+      "publicKey": "公開金鑰",
+      "privateKey": "私密金鑰",
+      "stamp": "戳記",
+      "hash": "雜湊",
+      "salt": "鹽值",
+      "kdf": "Kdf",
+      "iterations": "迭代次數",
+      "memory": "記憶體",
+      "parallelism": "平行度",
+      "created": "建立時間",
+      "revision": "修訂時間",
+      "expires": "到期時間",
+      "identifier": "識別碼",
+      "account": "帳號",
+      "type": "類型",
+      "refresh": "更新權杖",
+      "seen": "上次出現時間",
+      "billingEmail": "帳單電子郵件",
+      "groups": "群組",
+      "organization": "組織",
+      "role": "角色",
+      "source": "來源",
+      "accessAll": "存取全部",
+      "collections": "集合",
+      "externalId": "外部 ID",
+      "kind": "類型",
+      "folder": "資料夾",
+      "favorite": "最愛",
+      "data": "資料",
+      "deleted": "刪除時間",
+      "places": "位置",
+      "value": "值"
     }
   },
   "webdav": {
     "name": "WebDAV 雲端硬碟",
-    "description": "透過 WebDAV，在 Finder、Windows 檔案總管和 Office 中將 Leafen 的頁面和檔案當作資料夾開啟，並為你的個人檔案和共享檔案提供存放位置。",
+    "description": "透過 WebDAV，在 Finder、Windows 檔案總管和 Office 中將 Leafen 的頁面和檔案當作資料夾開啟，並為你的個人檔案和共用檔案提供存放位置。",
     "surfaces": {
       "importSources": {
         "obsidian": {
@@ -392,6 +504,10 @@
           "path": "路徑"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "我的檔案",
+      "sharedFiles": "共用檔案"
     }
   }
 }

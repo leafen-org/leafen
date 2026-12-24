@@ -68,4 +68,13 @@ if (sets.length < 2 || themes.length < 4 || lacking.length > 0) {
   for (const line of lacking) console.error(`  ${line}`);
   process.exit(1);
 }
+// What the apps are told a person's color is (users.info): the light page's, in the order nameColors.ts names them.
+const told = [...(/nameColors = [^{]*\{([^}]*)\}/.exec(readFileSync(join(root, "..", "internal", "messenger", "name_colors.go"), "utf8"))?.[1] ?? "").matchAll(/"([0-9a-f]{6})"/g)].map(([, hex]) => hex);
+const light = sets.find(([, name]) => name.includes('[data-mode="light"]'))?.[2] ?? "";
+const names = [...(/COLORS = \[([^\]]*)\]/.exec(readFileSync(join(source, "nameColors.ts"), "utf8"))?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, name]) => name);
+const drawn = names.map((name) => (new RegExp(`--m-name-${name}: rgb\\((\\d+), (\\d+), (\\d+)\\)`).exec(light) ?? []).slice(1).map((part) => Number(part).toString(16).padStart(2, "0")).join(""));
+if (names.length === 0 || told.join() !== drawn.join()) {
+  console.error(`check-colors: internal/messenger/name_colors.go tells other colors than palettes.css draws:\n  ${told.join(" ")}\n  ${drawn.join(" ")}`);
+  process.exit(1);
+}
 console.log(`check-colors: the screens name every color through src/palettes.css and ${themes.length / 2} themes`);

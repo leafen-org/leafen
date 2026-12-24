@@ -17,9 +17,9 @@ export function buttonClickEffect(block: Pick<GraphBlock, "content">): ButtonCli
  * An empty video, sound, PDF, file, embed or web bookmark's menu, nothing
  * chosen or uploaded for it yet: it neither turns nor colors — a file and a
  * bookmark keep their color — and has no comment or presenting on a file.
- * A bookmark's, a Google Drive's and a Figma block's lead with their
- * source's link, which with no source yet copies nothing and closes the
- * menu (`onCopySource`), the clipboard left as it was.
+ * A bookmark's, a Google Drive block's and a Figma block's lead with their source's link, which
+ * with no source yet copies nothing and closes the menu (`onCopySource`), the clipboard left as it
+ * was.
  */
 export type EmptyMediaMenu = { color: boolean; talk: boolean; onCopySource?: () => void };
 

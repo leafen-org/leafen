@@ -27,6 +27,9 @@ export type NotionImportStep = "connect" | "scope" | "apply";
  */
 export type NotionImportArrival = "" | "agent" | "token" | "direct";
 
+/** One coming to Notion's window; `again`, the person opened it from Leafen where it was left at the token's step (notionTokenStepKept.ts). */
+export type NotionImportCame = { arrival: NotionImportArrival; again: boolean };
+
 /** Whether an import job still goes: waiting its turn or running. */
 export function notionImportJobGoing(job: Pick<NativeNotionImportJob, "status">): boolean {
   return job.status === nativeNotionImportStatuses.queued || job.status === nativeNotionImportStatuses.running;

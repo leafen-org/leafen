@@ -20,8 +20,9 @@
  * in a copy, over the original as chosen, or aren't saved. `parts`
  * (keep-parts.js) first puts back what the engine doesn't write and says what
  * can't be kept: where it could judge, `keep` asks only when something is lost.
+ * `seal` shuts what is saved by the file's password, where one keeps it shut.
  */
-export function savingState({ leafen, say, status, saveButton, contentType, copied, keep, parts }) {
+export function savingState({ leafen, say, status, saveButton, contentType, copied, keep, parts, seal = async (bytes) => bytes }) {
   let unsaved = false, typed = false, before = "", changes = 0, queue = Promise.resolve(), named = "";
   const show = (word) => { status.textContent = named && word ? `${named} · ${word}` : word; };
   const flag = () => leafen.setUnsaved(unsaved || typed).catch(() => undefined);
@@ -66,7 +67,7 @@ export function savingState({ leafen, say, status, saveButton, contentType, copi
         show(say.saving);
         saveButton.disabled = true;
         try {
-          const result = await leafen.saveFile(kept.bytes, how === "copy" ? { contentType, copy: true } : { contentType });
+          const result = await leafen.saveFile(await seal(kept.bytes), how === "copy" ? { contentType, copy: true } : { contentType });
           if (result.ok) {
             keep?.done(kept.lost, kept.judged);
             const copy = result.copied?.name;

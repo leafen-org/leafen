@@ -36,7 +36,7 @@ func (w *web) federate(ctx context.Context, data *store.Store, to, op string, jo
 // of that shape.
 func (w *web) federateInto(ctx context.Context, data *store.Store, to, op string, job, into any) error {
 	size, said := sizeOf(op), bytes.Buffer{}
-	// The marks of Slack's text (<, >, &) go as they are: escaped, they
+	// The marks of a message's text (<, >, &) go as they are: escaped, they
 	// would be six times as long.
 	writer := json.NewEncoder(&said)
 	writer.SetEscapeHTML(false)

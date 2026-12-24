@@ -1,13 +1,14 @@
-// A matter's search, as Google Vault's for Drive: whose files, what is in
-// them and when they were last changed, all of them or those on hold;
-// deleted ones are found while they are kept. A search is saved by name, or
-// what it finds exported as it is, or as it was on a day.
+// A matter's search: whose files, what is in them and when they were last
+// changed, all of them or those on hold; deleted ones are found while they are
+// kept. A search is saved by name, or what it finds exported as it is, or as it
+// was on a day.
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useCallback, useEffect, useState } from "react";
 import { downloadFrom } from "../../api";
 import { Dialog } from "../../dialogs/Dialog";
 import { formatWhen, kindName, kindOf } from "../../format";
 import { t, type MessageKey } from "../../i18n";
+import { listed } from "../../i18n/joined";
 import { Icon } from "../../icons";
 import { called, PersonField, UnitPicker } from "../parts";
 import { bareId, failed, shownBytes, type ScreenProps } from "../useAdmin";
@@ -29,7 +30,7 @@ export function MatterSearch({ data, matter, notify, exported }: ScreenProps & {
   const [query, setQuery] = useState<VaultQuery>(fresh);
   const [names, setNames] = useState<Record<string, string>>({});
   const [until, setUntil] = useState("");
-  const [found, setFound] = useState<{ query: VaultQuery; files: FoundFile[]; count?: string; next?: string } | null>(null);
+  const [found, setFound] = useState<{ query: VaultQuery; files: FoundFile[]; count?: string; next?: string; without?: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<SavedQuery[]>([]);
   const [naming, setNaming] = useState<"save" | "export" | null>(null);
@@ -44,7 +45,10 @@ export function MatterSearch({ data, matter, notify, exported }: ScreenProps & {
     setBusy(true);
     try {
       const answer = await vaultApi.search(matter.matterId, asked, pageToken);
-      setFound((now) => ({ query: asked, files: pageToken ? [...(now?.files ?? []), ...answer.files] : answer.files, count: pageToken ? now?.count : answer.count, next: answer.nextPageToken }));
+      setFound((now) => ({
+        query: asked, files: pageToken ? [...(now?.files ?? []), ...answer.files] : answer.files,
+        count: pageToken ? now?.count : answer.count, next: answer.nextPageToken, without: answer.leftOutApps,
+      }));
     } catch (error) {
       failed(notify, { ...refused, invalid: "vault.badSearch" })(error);
     }
@@ -142,10 +146,11 @@ export function MatterSearch({ data, matter, notify, exported }: ScreenProps & {
       {found && (
         <>
           <p className="ac-results">
-            <span>{found.count === undefined ? t("vault.foundShown", { count: found.files.length }) : t("vault.foundCount", { count: Number(found.count).toLocaleString() })}</span>
+            <span>{found.count === undefined ? t("vault.foundShown", { count: found.files.length }) : t("vault.foundCount", { count: Number(found.count) })}</span>
             <button className="ac-link" disabled={!found.files.length} onClick={() => setNaming("export")}>{t("vault.export")}</button>
             <button className="ac-link" onClick={() => setNaming("save")}>{t("vault.saveSearch")}</button>
           </p>
+          {found.without?.length ? <p className="ac-note" data-vault-left-out>{t("vault.leftOut", { apps: listed(found.without) })}</p> : null}
           <div className="ac-wide">
             <table className="ac-table">
               <thead>
@@ -191,7 +196,7 @@ function NameDialog({ title, close, keep }: { title: string; close: () => void; 
         <button className="text-button primary" disabled={!name.trim()} onClick={() => keep(name)}>{title}</button>
       </>
     }>
-      <div className="ac-form"><label>{t("admin.users.name")}<input autoFocus value={name} maxLength={100} onChange={(event) => setName(event.target.value)} /></label></div>
+      <div className="ac-form"><label>{t("admin.thingName")}<input autoFocus value={name} maxLength={100} onChange={(event) => setName(event.target.value)} /></label></div>
     </Dialog>
   );
 }

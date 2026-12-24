@@ -7,6 +7,7 @@ import { confirmAction } from "@/components/ConfirmActionDialog";
 import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
 import { SettingsRowMenu } from "@/components/settings/SettingsRowMenu";
 import type { EnterpriseActionRunner, EnterpriseOperationContext } from "@/lib/enterpriseSettingsAdapter";
+import { errorField } from "@/lib/errorField";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { ConnectionLoginMethod } from "./enterprise/ConnectionLoginMethod";
@@ -16,8 +17,9 @@ import { ManagedUserPolicies } from "./ManagedUserPolicies";
 import { ServerSSOCompanyGroups } from "./ServerSSOCompanyGroups";
 import { ServerSSOEmailsDialog, ServerSSONameDialog } from "./ServerSSODialogs";
 import { connectionIdentitySnapshot, createConnectionIdentityService, ssoConnectionsApi } from "./ssoConnectionsApi";
+import { joinSentences, listed } from "@/lib/sentenceGap";
 
-type Run = (key: string, action: () => Promise<unknown>) => Promise<boolean>;
+type Run = (key: string, action: () => Promise<unknown>, say?: (failure: string) => void) => Promise<boolean>;
 
 /**
  * One SSO connection: its name and what it holds (the server's administrator
@@ -63,7 +65,9 @@ export function ServerSSOConnection({ session, connection, domains, administrato
       return answer;
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return undefined;
-      setResult({ action: key, error: settingsErrorMessage(error, i18next.t("settingsErrors:requestFailed")) });
+      const code = errorField(error, "code");
+      setResult({ action: key, error: settingsErrorMessage(error, i18next.t("settingsErrors:requestFailed")),
+        code: typeof code === "string" ? code : undefined });
       return undefined;
     } finally {
       setIdentityBusy("");
@@ -71,8 +75,9 @@ export function ServerSSOConnection({ session, connection, domains, administrato
   }, [connection.id, reads, reread, session.user.id, snapshot.snapshotIdentity]);
 
   const remove = async () => {
+    const alone = connection.accountsByItAlone;
     if (!await confirmAction({ message: t("serverSSO.removeConfirm", { name: connection.name }),
-      detail: t("serverSSO.removeConfirmDetail"), confirmLabel: t("remove"), danger: true })) return;
+      detail: joinSentences([t("serverSSO.removeConfirmDetail"), alone > 0 ? t("serverSSO.removeConfirmAlone", { count: alone }) : ""]), confirmLabel: t("remove"), danger: true })) return;
     await run(`remove:${connection.id}`, () => ssoConnectionsApi.remove(session, connection.id));
   };
   const shared = { busy: identityBusy, result, runAction, service, snapshot, organizationId: connection.id, canManageSecurity: true };
@@ -100,7 +105,7 @@ export function ServerSSOConnection({ session, connection, domains, administrato
           <div className={styles.securityInstruction}>
             <strong>{t("serverSSO.administratorsTitle")}</strong>
             <span>{connection.administrators.length
-              ? connection.administrators.map((person) => person.name ? `${person.name} · ${person.email}` : person.email).join(", ")
+              ? listed(connection.administrators.map((person) => person.name ? `${person.name} · ${person.email}` : person.email))
               : t("serverSSO.noAdministrators")}</span>
           </div>
         </div>
@@ -126,13 +131,13 @@ export function ServerSSOConnection({ session, connection, domains, administrato
       {renaming ? (
         <ServerSSONameDialog title={t("serverSSO.rename")} initial={connection.name} busy={busy === `rename:${connection.id}`}
           onClose={() => setRenaming(false)}
-          onSave={(name) => run(`rename:${connection.id}`, () => ssoConnectionsApi.rename(session, connection.id, name))} />
+          onSave={(name, say) => run(`rename:${connection.id}`, () => ssoConnectionsApi.rename(session, connection.id, name), say)} />
       ) : null}
       {choosing ? (
         <ServerSSOEmailsDialog title={t("serverSSO.administratorsEdit")} note={t("serverSSO.administratorsDescription")}
           initial={connection.administrators.map((person) => person.email)} busy={busy === `administrators:${connection.id}`}
           onClose={() => setChoosing(false)}
-          onSave={(emails) => run(`administrators:${connection.id}`, () => ssoConnectionsApi.setAdministrators(session, connection.id, emails))} />
+          onSave={(change, say) => run(`administrators:${connection.id}`, () => ssoConnectionsApi.setAdministrators(session, connection.id, change), say)} />
       ) : null}
     </>
   );

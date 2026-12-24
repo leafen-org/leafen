@@ -362,7 +362,7 @@ export function boardGroupOptions(
     if (groups.length > 0) {
       // Named in the reader's language and marked by where it stands.
       return groups.map((group, index) => {
-        const key = statusGroupLabelKey(group.name);
+        const key = statusGroupLabelKey(groups, group);
         return { id: group.id, name: key ? i18next.t(`propertyCell:${key}`) : group.name, color: group.color,
           statusStage: statusStageOf(index, groups.length) };
       });

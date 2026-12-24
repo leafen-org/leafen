@@ -240,7 +240,7 @@ func prepareCurrentFormSubmission(
 		if member {
 			prepared.Member = true
 			prepared.Authorization, err = formAnswerAuthority(app, link)
-		} else {
+		} else if err = refuseHeldForm(app, link); err == nil {
 			prepared.Authorization, err = authorizePageBody(
 				app, principalID, link.PageID, permissionWorkspaceWrite,
 			)

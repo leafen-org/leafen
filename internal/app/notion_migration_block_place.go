@@ -496,8 +496,8 @@ func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string)
 		}
 		if !found {
 			// The source moved a block to another page, unless it moved its
-			// parent too, with it.
-			if staged.Kind != "page" {
+			// parent too, with it. A page's block or a link listing it stays.
+			if staged.Kind != "page" && !notionImportListed(staged.SourceID) {
 				away = append(away, id)
 			}
 			continue

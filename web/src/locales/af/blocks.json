@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Teks",
-      "description": "Begin sommer met gewone teks skryf",
+      "description": "Skryf 'n gewone paragraaf met teks",
       "placeholder": "Druk / om blokke in te voeg"
     },
     "child_page": {
       "label": "Bladsy",
-      "description": "Voeg 'n subbladsy binne hierdie bladsy in"
+      "description": "Begin 'n nuwe bladsy binne-in hierdie een"
     },
     "link_to_page": {
       "label": "Skakel na bladsy",
-      "description": "Skakel na 'n bestaande bladsy"
+      "description": "Skakel na 'n bladsy wat jy reeds het"
     },
     "heading_1": {
       "label": "Opskrif 1",
-      "description": "Groot afdelingopskrif",
+      "description": "Vir die hoofdele van 'n bladsy",
       "placeholder": "Opskrif 1"
     },
     "toggle_heading_1": {
-      "label": "Opvoubare opskrif 1",
-      "description": "Versteek inhoud binne 'n groot opskrif",
+      "label": "Invoubare opskrif 1",
+      "description": "'n Vlak 1-opskrif wat die inhoud daaronder toevou",
       "placeholder": "Opskrif 1"
     },
     "heading_2": {
       "label": "Opskrif 2",
-      "description": "Middelgroot afdelingopskrif",
+      "description": "Vir afdelings binne 'n deel",
       "placeholder": "Opskrif 2"
     },
     "toggle_heading_2": {
-      "label": "Opvoubare opskrif 2",
-      "description": "Versteek inhoud binne 'n middelgroot opskrif",
+      "label": "Invoubare opskrif 2",
+      "description": "'n Vlak 2-opskrif wat die inhoud daaronder toevou",
       "placeholder": "Opskrif 2"
     },
     "heading_3": {
       "label": "Opskrif 3",
-      "description": "Klein afdelingopskrif",
+      "description": "Vir onderwerpe binne 'n afdeling",
       "placeholder": "Opskrif 3"
     },
     "toggle_heading_3": {
-      "label": "Opvoubare opskrif 3",
-      "description": "Versteek inhoud binne 'n klein opskrif",
+      "label": "Invoubare opskrif 3",
+      "description": "'n Vlak 3-opskrif wat die inhoud daaronder toevou",
       "placeholder": "Opskrif 3"
     },
     "heading_4": {
       "label": "Opskrif 4",
-      "description": "Kleiner afdelingsopskrif",
+      "description": "Vir punte binne 'n onderwerp",
       "placeholder": "Opskrif 4"
     },
     "toggle_heading_4": {
-      "label": "Opvoubare opskrif 4",
-      "description": "Versteek inhoud binne 'n kleiner opskrif",
+      "label": "Invoubare opskrif 4",
+      "description": "'n Vlak 4-opskrif wat die inhoud daaronder toevou",
       "placeholder": "Opskrif 4"
     },
     "to_do": {
-      "label": "Te-doen-lys",
-      "description": "Volg take met 'n te-doen-lys",
-      "placeholder": "Te doen"
+      "label": "Taaklys",
+      "description": "Items wat jy kan afmerk",
+      "placeholder": "Taak"
     },
     "bulleted_list_item": {
       "label": "Kolpuntlys",
-      "description": "Skep 'n eenvoudige kolpuntlys",
+      "description": "Lysitems in geen bepaalde orde nie",
       "placeholder": "Lys"
     },
     "numbered_list_item": {
       "label": "Genommerde lys",
-      "description": "Skep 'n lys met nommering",
+      "description": "'n Lys wat homself nommer",
       "placeholder": "Lys"
     },
     "toggle": {
-      "label": "Inklapbare lys",
-      "description": "Wissellyste kan inhoud verberg en wys",
-      "placeholder": "Wissel"
+      "label": "Invoubare lys",
+      "description": "Vou besonderhede weg totdat dit nodig is",
+      "placeholder": "Invoubare lys"
     },
     "quote": {
       "label": "Aanhaling",
-      "description": "Neem 'n aanhaling op",
+      "description": "Skei iemand se woorde uit",
       "placeholder": "Leë aanhaling"
     },
     "callout": {
-      "label": "Uitgeligte blok",
-      "description": "Laat skryfwerk uitstaan",
+      "label": "Uitligblok",
+      "description": "Plaas 'n nota in 'n gekleurde boks",
       "placeholder": "Tik iets…"
     },
     "divider": {
-      "label": "Skeier",
-      "description": "Skei blokke visueel"
+      "label": "Skeidingslyn",
+      "description": "Trek 'n streep tussen blokke"
     },
     "code": {
       "label": "Kode",
-      "description": "Neem 'n kodebrokkie op"
+      "description": "Wys kode met sintaksis-hoogligting"
     },
     "equation": {
       "label": "Blokvergelyking",
-      "description": "Vertoon 'n selfstandige wiskundevergelyking"
+      "description": "Skryf wiskunde op ’n eie reël"
     },
     "table_of_contents": {
       "label": "Inhoudsopgawe",
-      "description": "Wys 'n oorsig van jou bladsy"
+      "description": "Lys hierdie bladsy se opskrifte as skakels"
     },
     "synced_block": {
       "label": "Gesinkroniseerde blok",
-      "description": "Sinkroniseer inhoud oor bladsye heen"
+      "description": "Wys dieselfde inhoud op verskeie plekke"
     },
     "button": {
       "label": "Knoppie",
-      "description": "Voer pasgemaakte outomatiserings met 'n klik uit"
+      "description": "Voer verskeie stappe met een klik uit"
     },
     "tab": {
       "label": "Oortjies",
-      "description": "Organiseer inhoud in oortjies",
+      "description": "Verdeel inhoud in oortjies",
       "placeholder": "Oortjies"
     },
     "breadcrumb": {
       "label": "Broodkrummel",
-      "description": "Wys die huidige bladsy se ligging"
+      "description": "Wys onder watter bladsye hierdie een val"
     },
     "action_copy_link": {
       "label": "Kopieer skakel na blok",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tabel",
-      "description": "Voeg eenvoudige tabelinhoud by jou bladsy"
+      "description": "Rye en kolomme met teks, sonder 'n databasis"
     },
     "column_list_2": {
       "label": "2 kolomme",
-      "description": "Skep 2 kolomme van blokke"
+      "description": "Lê blokke in 2 kolomme uit"
     },
     "column_list_3": {
       "label": "3 kolomme",
-      "description": "Skep 3 kolomme van blokke"
+      "description": "Lê blokke in 3 kolomme uit"
     },
     "column_list_4": {
       "label": "4 kolomme",
-      "description": "Skep 4 kolomme van blokke"
+      "description": "Lê blokke in 4 kolomme uit"
     },
     "column_list_5": {
       "label": "5 kolomme",
-      "description": "Skep 5 kolomme van blokke"
+      "description": "Lê blokke in 5 kolomme uit"
     },
     "code_mermaid": {
       "label": "Kode - Mermaid",
-      "description": "Skep 'n diagram deur kode te skryf"
+      "description": "Teken 'n diagram uit Mermaid-kode"
     },
     "image": {
       "label": "Beeld",
-      "description": "Laai op of bed in met 'n skakel"
+      "description": "Voeg 'n prent van jou toestel of 'n skakel by"
     },
     "video": {
       "label": "Video",
-      "description": "Bed vanaf YouTube, Vimeo in…"
+      "description": "Speel ’n opgelaaide video of ’n YouTube-skakel af"
     },
     "audio": {
       "label": "Oudio",
-      "description": "Bed vanaf SoundCloud, Spotify in…"
+      "description": "Speel ’n opgelaaide klanklêer of ’n Spotify-skakel af"
     },
     "bookmark": {
       "label": "Webboekmerk",
-      "description": "Stoor 'n skakel as 'n visuele boekmerk"
+      "description": "Wys 'n skakel as 'n kaart met 'n voorskou"
     },
     "embed": {
-      "label": "Inbed",
-      "description": "Vir PDF's, Google Maps en meer"
+      "label": "Inbedding",
+      "description": "Wys 'n ander webwerf se inhoud op die bladsy"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Laai 'n HTML-lêer op of skakel dit"
+      "description": "Wys 'n HTML-lêer wat jy oplaai of waarna jy skakel"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Bed 'n Google-dokument, Google-sigblad in…"
+      "description": "Wys 'n lêer van Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Bed 'n Google Maps-kaart in"
+      "description": "Wys 'n plek op Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Bed 'n Figma-lêer in"
+      "description": "Wys 'n Figma-ontwerp"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Bed 'n Miro-bord in"
+      "description": "Wys 'n Miro-bord op die bladsy"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Bed 'n Excalidraw-witbord in"
+      "description": "Wys 'n Excalidraw-tekening"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Bed 'n Loom-opname in"
+      "description": "Speel 'n Loom-video af"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Bed 'n Typeform in"
+      "description": "Laat mense hier 'n Typeform invul"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Bed 'n CodePen in"
+      "description": "Voer 'n CodePen op die bladsy uit"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Bed 'n repl in"
+      "description": "Wys 'n Replit-projek"
     },
     "file": {
       "label": "Lêer",
       "insertLabel": "Lêer",
-      "description": "Laai op of bed in met 'n skakel"
+      "description": "Heg 'n lêer van jou toestel of 'n skakel aan"
     },
     "child_database": {
-      "label": "Databasis - Volle bladsy",
-      "description": "Voeg 'n nuwe databasis as 'n subbladsy by"
+      "label": "Volbladsy-databasis",
+      "description": "Begin 'n databasis op 'n bladsy van sy eie"
     },
     "inline_database": {
-      "label": "Databasis - Inlyn",
+      "label": "Inlyn-databasis",
       "description": "Plaas ’n nuwe databasis reg binne hierdie bladsy"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "Bordaansig",
-      "description": "Skep 'n kanban-bord-databasisaansig"
+      "description": "Sien bladsye as kaarte wat jy tussen kolomme skuif"
     },
     "inline_database_list": {
       "label": "Lysaansig",
-      "description": "Skep 'n lys-databasisaansig"
+      "description": "Sien bladsye as 'n eenvoudige lys"
     },
     "inline_database_timeline": {
       "label": "Tydlynaansig",
-      "description": "Skep 'n tydlyn-databasisaansig"
+      "description": "Sien bladsye as stawe van begin- tot einddatum"
     },
     "inline_database_calendar": {
       "label": "Kalenderaansig",
-      "description": "Skep 'n kalender-databasisaansig"
+      "description": "Sien bladsye volgens datum op 'n kalender"
     },
     "inline_database_gallery": {
       "label": "Galeryaansig",
-      "description": "Skep 'n galery-databasisaansig"
+      "description": "Blaai deur bladsye as kaarte met prente"
     },
     "inline_database_feed": {
       "label": "Voeraansig",
-      "description": "Skep 'n voer-databasisaansig"
+      "description": "Lees bladsye een na die ander"
     },
     "inline_database_dashboard": {
-      "label": "Dashboard-aansig",
-      "description": "Skep 'n dashboard-databasisaansig"
+      "label": "Paneelbordaansig",
+      "description": "Hou verskeie grafieke en aansigte op een skerm"
     },
     "inline_database_map": {
       "label": "Kaartaansig",
-      "description": "Skep 'n kaart-databasisaansig"
+      "description": "Sien bladsye op 'n kaart, volgens plek"
     },
     "chart_bar": {
       "label": "Vertikale staafgrafiek",
@@ -278,26 +278,26 @@
     },
     "chart_line": {
       "label": "Lyngrafiek",
-      "description": "Skep 'n lyngrafiek uit 'n databasis"
+      "description": "Wys databasiswaardes as 'n lyn"
     },
     "chart_donut": {
       "label": "Donutgrafiek",
-      "description": "Skep 'n donutgrafiek uit 'n databasis"
+      "description": "Wys hoe 'n totaal opgedeel word, as 'n ring"
     },
     "chart_number": {
       "label": "Getalgrafiek",
-      "description": "Skep 'n getalgrafiek uit 'n databasis"
+      "description": "Wys 'n telling, totaal of gemiddelde as een getal"
     },
     "inline_database_form": {
       "label": "Vorm",
-      "description": "Skep 'n vorm van nuuts af"
+      "description": "Versamel antwoorde in 'n databasis"
     },
     "inline_database_linked": {
       "label": "Gekoppelde aansig van databron",
       "description": "Wys ’n databron wat jy reeds het op hierdie bladsy"
     },
     "color_default": {
-      "label": "Standaardteks",
+      "label": "Verstekteks",
       "description": ""
     },
     "color_gray": {
@@ -337,7 +337,7 @@
       "description": ""
     },
     "color_default_background": {
-      "label": "Standaardagtergrond",
+      "label": "Verstekagtergrond",
       "description": ""
     },
     "color_gray_background": {
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Bed 'n PDF in"
+      "description": "Lees 'n PDF reg op die bladsy"
     },
     "inline_person": {
       "label": "Vermeld 'n persoon",
-      "description": "Ping iemand sodat hulle 'n kennisgewing ontvang"
+      "description": "Vermeld iemand om hulle in kennis te stel"
     },
     "inline_page": {
       "label": "Vermeld 'n bladsy of databron",
@@ -390,15 +390,15 @@
     },
     "inline_date": {
       "label": "Datum of herinnering",
-      "description": "Voeg 'n datum of herinnering in die teks in"
+      "description": "Voeg 'n datum by, met 'n herinnering as jy wil"
     },
     "inline_emoji": {
       "label": "Emoji",
       "description": "Soek 'n emoji en plaas dit in jou teks"
     },
     "inline_equation": {
-      "label": "Inlyn-vergelyking",
-      "description": "Voeg wiskundige simbole in teks in"
+      "label": "Inlynvergelyking",
+      "description": "Skryf wiskunde binne ’n sin"
     },
     "turn_into": {
       "label": "Skakel om na",

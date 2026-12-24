@@ -1,0 +1,99 @@
+diff --git a/crates/engine/src/cmd/inspect.rs b/crates/engine/src/cmd/inspect.rs
+index 922f39c..024e3be 100644
+--- a/crates/engine/src/cmd/inspect.rs
++++ b/crates/engine/src/cmd/inspect.rs
+@@ -7,7 +7,7 @@ use super::{CommandSpec, EngineError, Result, Session, always, bad, bool_param,
+ 
+ pub fn specs() -> Vec<CommandSpec> {
+     vec![
+-        cmd!(query "document.inspect", "Inspect Workbook", [], None, "{} → sheets, selection, names, tables, charts, dirty, trust (local|fromFile), history", has_doc, inspect),
++        cmd!(query "document.inspect", "Inspect Workbook", [], None, "{} → sheets, selection, names, tables, charts (parts: their data, legend, titles and series), theme, dirty, trust (local|fromFile), history", has_doc, inspect),
+         cmd!(query "sheet.read", "Read Range", [], None, "{range?: \"A1:D10\" (default: used range), sheet?, formulas?: bool, formatted?: bool} → rows of values", has_doc, read),
+         cmd!(query "cell.get", "Get Cell", [], None, "{cell?, sheet?} → value, formula, display text, style, comment, link, python {code, output, typeName, preview, stale}", has_doc, cell_get),
+         cmd!(query "sheet.spills", "Spilled Ranges", [], None, "{range?: \"A1:D10\" (default: the whole sheet), sheet?} → spills: [{cell, range}] that reach into the range", has_doc, spills),
+@@ -32,6 +32,33 @@ pub fn value_json(v: &Value) -> Json {
+     }
+ }
+ 
++/// Most series a chart's parts name: what a person sets one by one.
++const MAX_TOLD_SERIES: usize = 50;
++
++/// What a chart is made of and shows, as `chart.set` and `chart.selectData` take it, for a panel that
++/// edits it.
++fn chart_parts(c: &gridcraft_model::Chart, wb: &gridcraft_model::Workbook) -> Json {
++    let series: Vec<Json> = c
++        .series
++        .iter()
++        .take(MAX_TOLD_SERIES)
++        .map(|s| json!({"name": s.name, "values": s.values, "color": s.color.and_then(|color| color.hex(&wb.theme)), "smooth": s.smooth, "trendlines": s.trendlines.len()}))
++        .collect();
++    json!({
++        "source": c.source,
++        "byRows": c.by_rows,
++        "categories": c.series.first().and_then(|s| s.categories.as_deref()),
++        "series": series,
++        "legend": format!("{:?}", c.legend).to_lowercase(),
++        "xTitle": c.x_title,
++        "yTitle": c.y_title,
++        "dataLabels": c.data_labels,
++        "gridlines": c.gridlines,
++        "holeSize": c.hole_size,
++        "firstSliceAngle": c.first_slice_angle,
++    })
++}
++
+ fn inspect(s: &mut Session, _: &Json) -> Result<Json> {
+     let d = s.doc()?;
+     let wb = &d.wb;
+@@ -47,7 +74,7 @@ fn inspect(s: &mut Session, _: &Json) -> Result<Json> {
+                 "freeze": sh.freeze,
+                 "merges": sh.merges.iter().map(|m| m.a1()).collect::<Vec<_>>(),
+                 "tables": sh.tables.iter().map(|t| json!({"name": t.name, "range": t.range.a1(), "style": t.style, "totals": t.totals_row, "columns": t.columns.iter().map(|c| c.name.clone()).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+-                "charts": sh.charts.iter().map(|c| json!({"id": c.id, "kind": format!("{:?}", c.kind), "title": c.title, "at": c.anchor.cell.a1(), "series": c.series.len(), "dataTable": c.data_table.as_ref().map(|t| json!({"showKeys": t.show_keys, "horizontalBorder": t.horizontal_border, "verticalBorder": t.vertical_border, "outline": t.outline})), "trendlines": c.series.iter().flat_map(|s| s.trendlines.iter().map(|t| format!("{:?}", t.kind))).collect::<Vec<_>>()})).collect::<Vec<_>>(),
++                "charts": sh.charts.iter().map(|c| json!({"id": c.id, "kind": format!("{:?}", c.kind), "title": c.title, "at": c.anchor.cell.a1(), "series": c.series.len(), "parts": chart_parts(c, wb), "dataTable": c.data_table.as_ref().map(|t| json!({"showKeys": t.show_keys, "horizontalBorder": t.horizontal_border, "verticalBorder": t.vertical_border, "outline": t.outline})), "trendlines": c.series.iter().flat_map(|s| s.trendlines.iter().map(|t| format!("{:?}", t.kind))).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+                 "images": sh.images.len(),
+                 "shapes": sh.shapes.len(),
+                 "conditionalFormats": sh.cond_formats.len(),
+@@ -74,6 +101,9 @@ fn inspect(s: &mut Session, _: &Json) -> Result<Json> {
+         "undo": d.undo.iter().rev().take(20).map(|e| e.label.clone()).collect::<Vec<_>>(),
+         "redo": d.redo.iter().rev().take(20).map(|e| e.label.clone()).collect::<Vec<_>>(),
+         "theme": wb.theme.name,
++        // lt1, dk1, lt2, dk2, the six accents, a link and one followed, as `pageLayout.theme` takes them.
++        "themeColors": wb.theme.colors.iter().map(|c| format!("{c:06X}")).collect::<Vec<_>>(),
++        "themeFonts": {"major": wb.theme.major_font, "minor": wb.theme.minor_font},
+         "mode": format!("{:?}", s.mode),
+     }))
+ }
+@@ -190,3 +220,32 @@ fn list_commands(s: &mut Session, p: &Json) -> Result<Json> {
+         .collect();
+     Ok(Json::Array(v))
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_charts_parts_and_the_theme_are_told() {
++        let mut s = Session::new();
++        s.new_workbook();
++        s.execute("range.setValues", json!({"range": "A1", "values": [["Fruit", "Sold", "Left"], ["Apple", 3, 1], ["Pear", 5, 2]]})).unwrap();
++        s.execute("insert.chart", json!({"range": "A1:C3", "type": "column", "title": "Fruit"})).unwrap();
++        s.execute("chart.set", json!({"legend": "right", "xTitle": "Kind", "dataLabels": true})).unwrap();
++        s.execute("chart.formatSelection", json!({"series": 1, "color": "#102030"})).unwrap();
++        let told = s.execute("document.inspect", json!({})).unwrap();
++        let parts = &told["sheets"][0]["charts"][0]["parts"];
++        assert_eq!((&parts["legend"], &parts["xTitle"], &parts["yTitle"]), (&json!("right"), &json!("Kind"), &Json::Null));
++        assert_eq!((&parts["dataLabels"], &parts["byRows"]), (&json!(true), &json!(false)));
++        assert_eq!(parts["series"].as_array().map(Vec::len), Some(2));
++        assert_eq!((&parts["series"][0]["color"], &parts["series"][1]["color"]), (&Json::Null, &json!("#102030")));
++        assert!(parts["source"].as_str().is_some_and(|source| source.replace('$', "").ends_with("A1:C3")), "{parts}");
++        assert!(parts["categories"].as_str().is_some_and(|names| names.replace('$', "").ends_with("A2:A3")), "{parts}");
++        // What a file, and the workbook, has of them is as it was: asking changes nothing.
++        assert_eq!(told["undo"], s.execute("document.inspect", json!({})).unwrap()["undo"]);
++        s.execute("pageLayout.theme", json!({"name": "Ember"})).unwrap();
++        let told = s.execute("document.inspect", json!({})).unwrap();
++        assert_eq!((&told["theme"], &told["themeColors"][4], told["themeColors"].as_array().map(Vec::len)), (&json!("Ember"), &json!("D9532B"), Some(12)));
++        assert!(told["themeFonts"]["minor"].is_string());
++    }
++}

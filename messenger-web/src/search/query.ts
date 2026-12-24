@@ -1,6 +1,6 @@
 // What a search asks is one line of words and modifiers (from:, in:, has: …),
-// typed by hand or turned on by a filter alike, as Slack's: the filters read
-// the line and write it, and the server reads it (search.messages).
+// typed by hand or turned on by a filter alike: the filters read the line and
+// write it, and the server reads it (search.messages).
 const PIECE = /-?"[^"]*"|\S+/g;
 export const MODIFIERS = ["from", "to", "with", "in", "has", "hasmy", "is", "type", "before", "after", "on", "during"] as const;
 export type Modifier = (typeof MODIFIERS)[number];
@@ -33,15 +33,32 @@ export function turned(line: string, modifier: Modifier, value: string): string 
   return (rest.length < all.length ? rest : [...rest, `${modifier}:${value}`]).join(" ");
 }
 
-/** A line as its reader reads it: people and channels by name. */
-export function shownLine(line: string, names: Record<string, string>, channel: (id: string) => string): string {
-  return pieces(line).map((one) => (one.modifier ? `${one.modifier}:${shownValue(one.value, names, channel)}` : one.raw)).join(" ");
+/** A section of the reader's sidebar as a line names it: in:<!section^L…>. */
+export const sectionSaid = (id: string) => `<!section^${id}>`;
+/** The section a value names. */
+export const sectionIn = (value: string) => /^<!section\^([^>|]+)>$/.exec(value)?.[1];
+
+/** How a line's modifiers are said to its reader: people, channels
+ * and sections by name, a channel with its "#" (hash) or without, beside the
+ * mark a piece shows; and the values said in the screen's words (said). */
+export type Saying = {
+  names: Record<string, string>; channel: (id: string) => string; section: (id: string) => string;
+  said?: (modifier: Modifier, value: string) => string | undefined; hash?: boolean;
+};
+
+/** A line as its reader reads it: "s290 in:#새-채널 is:스레드". */
+export function shownLine(line: string, saying: Saying): string {
+  return pieces(line).map((one) => (one.modifier ? `${one.modifier}:${shownValue(one.modifier, one.value, saying)}` : one.raw)).join(" ");
 }
 
-export function shownValue(value: string, names: Record<string, string>, channel: (id: string) => string): string {
+export function shownValue(modifier: Modifier, value: string, saying: Saying): string {
+  const said = saying.said?.(modifier, value);
+  if (said) return said;
+  const section = sectionIn(value);
+  if (section) return saying.section(section);
   const named = /^<([@#])([^>|]+)/.exec(value);
-  if (!named) return value;
-  return named[1] === "@" ? `@${names[named[2]!] ?? named[2]}` : `#${channel(named[2]!) || named[2]}`;
+  if (!named) return saying.hash === false && modifier === "in" ? value.replace(/^#/, "") : value;
+  return named[1] === "@" ? `@${saying.names[named[2]!] ?? named[2]}` : `${saying.hash === false ? "" : "#"}${saying.channel(named[2]!) || named[2]}`;
 }
 
 const DATES: readonly Modifier[] = ["before", "after", "on", "during"];

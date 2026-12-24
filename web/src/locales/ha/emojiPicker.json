@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Rufe zaɓin alama",
     "label": "Zaɓi alama"
   },
   "tabs": {
@@ -18,23 +17,22 @@
     "searchLabel": "Nemo alamomi",
     "randomLabel": "Bazuwa",
     "gridLabel": "Emoji",
-    "noResults": "Babu alamomin da suka dace da “{{query}}”. Gwada wata kalma ta daban ko share tacewa.",
+    "noResults": "Babu alamomin da suka dace da “{{query}}”. Ku gwada wata kalma ko ku cire tacewa.",
     "noMatches": "Babu sakamako",
-    "clearFilter": "Share shigarwa",
     "skinTone": "Zaɓi launin fata",
     "tones": {
       "0": "Na asali",
       "1": "Launin fata mai haske",
       "2": "Launin fata mai matsakaicin haske",
-      "3": "Launin fata mai matsakaici",
+      "3": "Launin fata matsakaici",
       "4": "Launin fata mai matsakaicin duhu",
       "5": "Launin fata mai duhu"
     },
     "groups": {
       "recent": "Kwanan nan",
-      "callout": "Sanarwa",
+      "callout": "Akwatin bayani",
       "people": "Mutane",
-      "nature": "Dabbobi da yanayi",
+      "nature": "Dabbobi da tsirrai",
       "food": "Abinci da abin sha",
       "activity": "Ayyuka",
       "travel": "Tafiya da wurare",
@@ -43,7 +41,7 @@
       "flags": "Tutoci",
       "custom": "Na musamman"
     },
-    "groupsLabel": "Ƙungiyoyin emoji",
+    "groupsLabel": "Rukunonin emoji",
     "loading": "Ana loda emoji…",
     "loadFailed": "Ba a iya loda emoji ba"
   },
@@ -72,13 +70,13 @@
     "chooseEachTime": "Tambaya kowane lokaci",
     "noColor": "babu launi",
     "colorChoicesLabel": "Launukan alamar {{name}}",
-    "groupsLabel": "Ƙungiyoyin alamomi",
+    "groupsLabel": "Rukunonin alamomi",
     "groups": {
       "people": "Mutane",
-      "nature": "Dabbobi da yanayi",
+      "nature": "Dabbobi da tsirrai",
       "food": "Abinci da abin sha",
       "activity": "Ayyuka",
-      "travel": "Tafiye-tafiye da wurare",
+      "travel": "Tafiya da wurare",
       "objects": "Abubuwa",
       "shapes": "Kibiyoyi da siffofi",
       "symbols": "Alamomi da sarrafawa"
@@ -87,34 +85,34 @@
   "custom": {
     "uploadFailed": "Ba a iya loda wannan hoton ba",
     "added": "An ƙara {{name}} zuwa wurin aikinku",
-    "addToLibrary": "Ƙara zuwa ɗakin karatun emoji na wurin aiki",
-    "back": "Koma baya",
+    "addToLibrary": "Ƙara zuwa laburaren emoji na wurin aiki",
+    "back": "Baya",
     "link": {
       "or": "ko",
       "placeholder": "Manna hanyar haɗin hoto…",
-      "next": "Na gaba",
+      "next": "Gaba",
       "noImage": "Ba a sami hoto a wannan hanyar haɗin ba.",
       "pasteAnother": "Gwada wata hanyar haɗi da {{mod}}+V."
     },
-    "pasteHint": "ko {{mod}}+V don liƙa hoto ko hanyar haɗi",
-    "pasteLinkHint": "Liƙa hanyar haɗin hoto da {{mod}}+V",
+    "pasteHint": "ko {{mod}}+V don manna hoto ko hanyar haɗi",
+    "pasteLinkHint": "Manna hanyar haɗin hoto da {{mod}}+V",
     "add": {
       "button": "Ƙara emoji",
       "title": "Ƙara emoji na musamman",
-      "hint": "Kowa a cikin wurin aiki zai iya amfani da emojin da ka ƙara",
+      "hint": "Kowa a cikin wurin aiki zai iya amfani da emojin da kuka ƙara",
       "upload": "Loda hoto",
       "name": "Sunan emoji",
-      "namePlaceholder": "yi-wasa-da-shi",
+      "namePlaceholder": "ganye-ƙarami-mai-murna",
       "cancel": "Soke",
       "save": "Ajiye",
-      "preview": "Dubawa",
+      "preview": "Samfoti",
       "unreadable": "Ba a iya karanta wannan hoton ba.",
-      "replace": "Maye gurbin"
+      "replace": "Maye gurbi"
     },
     "edit": {
       "title": "Gyara emoji na musamman"
     },
-    "deleted": "(an share)",
+    "deleted": "(an goge)",
     "edited": "An gyara {{name}}"
   },
   "pageIconCard": {

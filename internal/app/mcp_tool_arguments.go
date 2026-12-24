@@ -247,6 +247,9 @@ func mcpWorkspaceNeeded(authority mcpAuthority, orElse string) error {
 	if authority.heldEverywhereByClientApproval() {
 		return errMCPClientNotApproved
 	}
+	if authority.inNoWorkspace() {
+		return fmt.Errorf("%w: %s", errMCPWorkspaceRequired, mcpInNoWorkspace)
+	}
 	listed := make([]string, 0, min(len(authority.ApprovedWorkspaces), mcpWorkspacesNamed))
 	for index, workspace := range authority.ApprovedWorkspaces {
 		if index == mcpWorkspacesNamed {

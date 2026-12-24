@@ -42,13 +42,9 @@ import { WIKI_HOME_VIEW_ID } from "@/lib/wikiHome";
 import { PhoneViewMenus } from "./DatabaseViewPhoneSheets";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { sidebarViewDimmed, useViewToSidebar } from "@/components/sidebar/useViewToSidebar";
-import { DatabaseDataSourcesContext, surfaceDataSourceName, viewSourceSwitchable } from "./databaseDataSourcesContext";
+import { copyViewBeside, DatabaseDataSourcesContext, sourceGoesBeside, surfaceDataSourceName, viewSourceSwitchable } from "./databaseDataSourcesContext";
 import { useDrawnViewTabWidths } from "./drawnViewTabWidths";
-import type {
-  DatabaseViewOperationContext,
-  DatabaseViewOperations,
-  DatabaseViewSnapshot,
-} from "./DatabaseView";
+import type { DatabaseViewOperationContext, DatabaseViewOperations, DatabaseViewSnapshot } from "./DatabaseView";
 import styles from "./databaseSheet";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { useDragReorder } from "@/lib/useDragReorder";
@@ -326,6 +322,7 @@ export function DatabaseViewTabs({
   function duplicateView(view: GraphView) {
     setMenu(null);
     const name = copyName(viewDisplayName(view));
+    if (copyViewBeside(dataSources, view, name)) return;
     makeView(`view:duplicate:${view.id}`, view.type, (created) => {
       createdViewFocusRef.current = created.id;
       void run(`view:duplicate-config:${created.id}`, (owner) => operations.updateViews(
@@ -382,19 +379,20 @@ export function DatabaseViewTabs({
     const linked = dataSources?.linked.find(({ dataSourceId }) => dataSourceId === view.dataSourceId);
     const source = view.dataSourceId === snapshot.dataSource.id ? snapshot.dataSource.title
       : dataSources?.own.find(({ id }) => id === view.dataSourceId)?.title ?? linked?.title;
+    const linkedBeside = linked ? sourceGoesBeside(dataSources, "linked") : null;
     // A dashboard's opens alone from its toolbar's "⤢" only.
     const opens = linked ? linked.href : inline && view.type !== "dashboard" ? fullPageHref : null;
     const shared: DatabaseViewAction[] = [
-      ...(onCopyViewLink ? [{ id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />, act: () => { setMenu(null); onCopyViewLink(view.id); } }] : []),
+      ...(onCopyViewLink ? [{ line: "view-link" as const, id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />, act: () => { setMenu(null); onCopyViewLink(view.id); } }] : []),
       // A view no sidebar section can show has its row faded, a grouped view's, a calendar's or a map's with a tip saying
       // why (sidebarViewDimmed).
-      ...(addToSidebar ? [{ id: "sidebar", label: labels.addViewToSidebar, icon: <MenuIcon size="regular" />,
+      ...(addToSidebar ? [{ line: "to-sidebar" as const, id: "sidebar", label: labels.addViewToSidebar, icon: <MenuIcon size="regular" />,
         ...(sprintBoard ? { disabled: true, reason: undefined } : sidebarViewDimmed(view, labels)),
         act: () => { setMenu(null); addToSidebar(view); } }] : []),
-      ...(opens ? [{ id: "fullPage", label: linked ? labels.openSourceDatabase : labels.openAsFullPage, icon: <ArrowUpRightIcon size="regular" />,
+      ...(opens ? [{ line: "full" as const, id: "fullPage", label: linked ? labels.openSourceDatabase : labels.openAsFullPage, icon: <ArrowUpRightIcon size="regular" />,
         act: () => { setMenu(null); router.push(opens); } }] : []),
       // The database's title for all its tabs at once (databaseTitleShown.ts); a dashboard's from its settings alone.
-      ...(!pageTitleNamesSource && view.type !== "dashboard" ? [{ id: "title", label: titleHidden ? labels.showDataSourceTitle : labels.hideDataSourceTitle, icon: <EyeIcon size="regular" weight="regular" />,
+      ...(!pageTitleNamesSource && view.type !== "dashboard" ? [{ line: "title-shown" as const, id: "title", label: titleHidden ? labels.showDataSourceTitle : labels.hideDataSourceTitle, icon: <EyeIcon size="regular" weight="regular" />,
         act: () => {
           setMenu(null);
           void run(`view:title:${view.id}`, (owner) => operations.updateViews([{ ...view, config: { ...view.config, showDataSourceTitle: titleHidden ? undefined : false } }], owner, true));
@@ -404,19 +402,20 @@ export function DatabaseViewTabs({
     // As in its settings (viewSourceSwitchable).
     const switchable = viewSourceSwitchable(dataSources, view.dataSourceId, structureLocked || viewsReadOnly);
     const actions: DatabaseViewAction[] = [
-      { id: "rename", label: labels.renameView, icon: <Pencil size="regular" />, disabled: sprintNames.has(view.id), act: () => openSettings(view, true) },
-      { id: "display", label: labels.showTabsAs, icon: <PaintBrushIcon size="regular" />, next: true, open: Boolean(displayRow),
+      { line: "rename", id: "rename", label: labels.renameView, icon: <Pencil size="regular" />, disabled: sprintNames.has(view.id), act: () => openSettings(view, true) },
+      { line: "tabs-as", id: "display", label: labels.showTabsAs, icon: <PaintBrushIcon size="regular" />, next: true, open: Boolean(displayRow),
         act: () => setDisplayRow(menuRef.current?.querySelector<HTMLElement>('[data-view-action="display"]') ?? null) },
-      { id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: () => openSettings(view, false) },
+      { line: "edit", id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: () => openSettings(view, false) },
       // A dashboard draws from its widgets' sources, naming none of its own.
       ...(view.type === "dashboard" ? [] :
-        [{ id: "database", label: labels.database,
+        [{ line: "source" as const, id: "database", label: labels.database,
           meta: surfaceDataSourceName(dataSources, { id: view.dataSourceId, title: source }), metaLinked: Boolean(linked),
           icon: <DataPathIcon size="regular" />,
         next: switchable, disabled: !switchable, act: () => openSettings(view, false, true) }]),
-      ...shared.map((action, index) => index === 0 ? { ...action, grouped: true } : action),
-      { id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, grouped: true, disabled: Boolean(atViewLimit), reason: atViewLimit, act: () => void duplicateView(view) },
-      ...(others ? [{ id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: () => void deleteView(view) }] : []),
+      ...shared,
+      { line: "duplicate", id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, act: () => void duplicateView(view),
+        ...(linkedBeside ? { note: linkedBeside.words, disabled: !linkedBeside.room } : { disabled: Boolean(atViewLimit), reason: atViewLimit }) },
+      ...(others ? [{ line: "delete" as const, id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: () => void deleteView(view) }] : []),
     ];
     // A wiki's view keeps its name, settings, link, copy and deleting: no tabs to show, no other database.
     return wiki ? actions.filter(({ id }) => WIKI_VIEW_ACTIONS.has(id)) : actions;
@@ -427,9 +426,9 @@ export function DatabaseViewTabs({
   // a published site's visitor has the link alone.
   function readerActions(view: GraphView): DatabaseViewAction[] {
     return [
-      ...(signedIn ? [{ id: "display", label: labels.showTabsAs, icon: <PaintBrushIcon size="regular" />, next: true, open: Boolean(displayRow),
+      ...(signedIn ? [{ line: "tabs-as" as const, id: "display", label: labels.showTabsAs, icon: <PaintBrushIcon size="regular" />, next: true, open: Boolean(displayRow),
         act: () => setDisplayRow(menuRef.current?.querySelector<HTMLElement>('[data-view-action="display"]') ?? null) }] : []),
-      ...(onCopyViewLink ? [{ id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />,
+      ...(onCopyViewLink ? [{ line: "view-link" as const, id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />,
         act: () => { setMenu(null); onCopyViewLink(view.id); } }] : []),
     ];
   }
@@ -445,21 +444,21 @@ export function DatabaseViewTabs({
     const linked = dataSources?.linked.find(({ dataSourceId }) => dataSourceId === view.dataSourceId);
     const opens = linked ? linked.href : fullPageHref;
     return [
-      ...(viewRows && onCopyViewLink ? [{ id: "link", label: labels.copyViewLink, icon: <LinkIcon size="small" />,
+      ...(viewRows && onCopyViewLink ? [{ line: "view-link" as const, id: "link", label: labels.copyViewLink, icon: <LinkIcon size="small" />,
         act: () => { setMenu(null); onCopyViewLink(view.id); } }] : []),
-      ...(viewRows ? [{ id: "duplicate", label: labels.duplicateView, icon: <Copy size="small" />, disabled: Boolean(atViewLimit), reason: atViewLimit, act: () => void duplicateView(view) }] : []),
-      ...(opens ? [{ id: "database", label: linked ? labels.viewDataSource : labels.viewDatabase, icon: <ArrowUpRightIcon size="small" />, grouped: viewRows,
+      ...(viewRows ? [{ line: "duplicate" as const, id: "duplicate", label: labels.duplicateView, icon: <Copy size="small" />, disabled: Boolean(atViewLimit), reason: atViewLimit, act: () => void duplicateView(view) }] : []),
+      ...(opens ? [{ line: "full" as const, id: "database", label: linked ? labels.viewDataSource : labels.viewDatabase, icon: <ArrowUpRightIcon size="small" />,
         act: () => { setMenu(null); router.push(opens); } }] : []),
       ...(blockId ? [
-        { id: "title", label: labels.editTitle, icon: <Pencil size="small" />, grouped: viewRows && !opens,
+        { line: "rename" as const, id: "title", label: labels.editTitle, icon: <Pencil size="small" />,
           act: () => { setMenu(null); requestInlineDatabase(blockId, "title"); } },
-        { id: "icon", label: labels.editIcon, icon: <SmileIcon size="small" />,
+        { line: "icon" as const, id: "icon", label: labels.editIcon, icon: <SmileIcon size="small" />,
           act: () => { const row = menuRef.current?.querySelector('[data-view-action="icon"]')?.getBoundingClientRect(); setMenu(null); requestInlineDatabase(blockId, "icon", row); } },
       ] : []),
       // An inline database's pages too, from the page it sits on.
-      ...(signedIn && !viewsReadOnly && layoutPageId ? [{ id: "layout", label: labels.editLayout, icon: <PageLayoutIcon size="small" />,
+      ...(signedIn && !viewsReadOnly && layoutPageId ? [{ line: "customize" as const, id: "layout", label: labels.editLayout, icon: <PageLayoutIcon size="small" />,
         act: () => { setMenu(null); requestPageLayoutBuilder({ pageId: layoutPageId, dataSourceId: snapshot.dataSource.id }); } }] : []),
-      { id: "hide", label: labels.hideTitle, icon: <EyeSlashIcon size="small" />, grouped: true,
+      { line: "title-shown" as const, id: "hide", label: labels.hideTitle, icon: <EyeSlashIcon size="small" />,
         act: () => {
           setMenu(null);
           void run(`view:hide-title:${view.id}`, (owner) => operations.updateViews([{ ...view, config: { ...view.config, showDataSourceTitle: false } }], owner, true));
@@ -537,7 +536,7 @@ export function DatabaseViewTabs({
   // a published database's in iOS Safari too.
   const phoneTitleActions = (view: GraphView) => viewsReadOnly
     ? titleActions(view).filter(({ id }) => id === "link" || id === "database")
-    : [{ id: "add", label: labels.addNewView, icon: <Plus size="small" />, disabled: Boolean(atViewLimit), reason: atViewLimit,
+    : [{ line: "add" as const, id: "add", label: labels.addNewView, icon: <Plus size="small" />, disabled: Boolean(atViewLimit), reason: atViewLimit,
       act: () => setMenu((current) => current && { kind: "titleAdd", anchor: current.anchor }) },
       ...titleActions(view)];
   const phoneMenus = menu && sheetMenu ? (
@@ -594,7 +593,7 @@ export function DatabaseViewTabs({
         {/* Home's "⋯" holds "이름 바꾸기" alone. */}
         {menu.kind === "overflow" && wiki && lead && listActions?.viewId === WIKI_HOME_VIEW_ID && <DatabaseViewActionsBeside anchor={listActions.anchor}
           onClose={() => setListActions(null)}>
-          {open => <DatabaseViewActionChoices open={open} label={labels.openActions(lead.label)} actions={[{ id: "rename", label: labels.renameView,
+          {open => <DatabaseViewActionChoices open={open} label={labels.openActions(lead.label)} actions={[{ line: "rename" as const, id: "rename", label: labels.renameView,
             icon: <Pencil size="regular" />, act: () => { setListActions(null); setMenu(null); wiki.renameHome(); } }]} />}
         </DatabaseViewActionsBeside>}
         {(menu.kind === "view" || listView) && displayRow && <DatabaseViewTabDisplayChoices row={displayRow} value={tabDisplay}

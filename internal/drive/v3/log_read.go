@@ -46,8 +46,8 @@ var sharingEvents = []string{"change_user_access", "change_document_visibility",
 
 // listLog answers the log: everyone's, or with a userKey one person's,
 // narrowed by eventName, startTime and endTime, by filters on a file or its
-// owner (doc_id==…, owner==…, visibility==…, shared_drive_id==…), and,
-// beside Google's, by query, a text in the files' titles, and by caller.
+// owner (doc_id==…, owner==…, visibility==…, shared_drive_id==…), and, Leafen's
+// own, by query, a text in the files' titles, and by caller.
 func (api *API) listLog(of string) func(http.ResponseWriter, *http.Request, member) {
 	return func(response http.ResponseWriter, request *http.Request, person member) {
 		api.answerLog(response, request, person, of)
@@ -100,8 +100,17 @@ func (api *API) answerLog(response http.ResponseWriter, request *http.Request, p
 		}
 		meet("actor_id = ?", who)
 	}
+	handed, err := api.handedPlaces(ctx, api.store.DB(), person.UserID)
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
 	if text := strings.TrimSpace(query.Get("query")); text != "" {
 		meet(`title LIKE ? ESCAPE '\'`, "%"+likeEscape(text)+"%")
+		// What isn't told isn't found by either.
+		if len(handed) > 0 {
+			meet(`drive_id NOT IN (SELECT value FROM json_each(?))`, handedDrives(handed))
+		}
 	}
 	if caller := query.Get("caller"); caller != "" {
 		meet("caller = ?", caller)
@@ -119,9 +128,9 @@ func (api *API) answerLog(response http.ResponseWriter, request *http.Request, p
 		}
 		meet(column+" = ?", value)
 	}
-	items, next, err := api.readLog(ctx, person, of, strings.Join(conditions, " AND "), args, size)
+	items, next, err := api.readLog(ctx, person, of, strings.Join(conditions, " AND "), args, size, handed)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(logActivitiesWire{Kind: "admin#reports#activities", Items: items, NextPageToken: next}))
@@ -145,7 +154,7 @@ func (api *API) logUser(ctx context.Context, key string) (string, error) {
 }
 
 // readLog reads a page of the log, with where the next one goes on from.
-func (api *API) readLog(ctx context.Context, person member, of, condition string, args []any, size int) ([]logActivityWire, string, error) {
+func (api *API) readLog(ctx context.Context, person member, of, condition string, args []any, size int, handed []handedPlace) ([]logActivityWire, string, error) {
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT l.id, l.time, l.event, l.actor_id, l.actor, COALESCE(m.display_name, ''), l.caller, l.app,
 		l.file_id, l.title, l.mime_type, l.drive_id, l.owner, l.visibility, l.detail
 		FROM (SELECT * FROM log_events WHERE `+condition+` ORDER BY time DESC, id DESC LIMIT ?) l LEFT JOIN members m ON m.user_id = l.actor_id
@@ -154,7 +163,7 @@ func (api *API) readLog(ctx context.Context, person member, of, condition string
 		return nil, "", err
 	}
 	defer rows.Close()
-	items, next := []logActivityWire{}, ""
+	items, next, unnamed := []logActivityWire{}, "", api.unnamed(ctx, person.UserID, handed)
 	var last stamp
 	for rows.Next() {
 		var one happening
@@ -169,6 +178,9 @@ func (api *API) readLog(ctx context.Context, person member, of, condition string
 			break
 		}
 		last = stamp{time: one.time, id: id}
+		if title, without := unnamed(one.drive); without {
+			one = one.withoutNames(title)
+		}
 		items = append(items, logged(person.organizationID, of, id, name, visibility, one))
 	}
 	return items, next, rows.Err()
@@ -216,6 +228,19 @@ func logged(organization, of string, id int64, name, visibility string, one happ
 		ID:     logActivityIDWire{Time: one.time, UniqueQualifier: strconv.FormatInt(id, 10), ApplicationName: of, CustomerID: organization},
 		Actor:  logActorWire{CallerType: one.caller, Email: one.actor, ProfileID: one.actorID, DisplayName: name},
 		Events: []logEventWire{{Type: kind, Name: one.event, Parameters: parameters}}}
+}
+
+// detailOnly is an event's detail with those parts of it alone.
+func detailOnly(detail string, parts []string) string {
+	told, kept := map[string]any{}, map[string]any{}
+	_ = json.Unmarshal([]byte(detail), &told)
+	for _, part := range parts {
+		if value, there := told[part]; there {
+			kept[part] = value
+		}
+	}
+	text, _ := json.Marshal(kept)
+	return string(text)
 }
 
 // docType is a file's kind in the log's words.

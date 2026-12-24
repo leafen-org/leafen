@@ -23,6 +23,7 @@ import groupStyles from "./WorkspaceGroups.module.css";
 import tableStyles from "./WorkspaceMemberTable.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { EmptyLineReadFailed } from "./SettingsRowNotice";
+import { listed } from "@/lib/sentenceGap";
 
 type GroupSort = { key: "name" | "members"; descending: boolean };
 
@@ -204,8 +205,8 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
                 </div>
                 <div role="cell" className={tableStyles.cell}>
                   {group.owners?.length ? (
-                    <span className={groupStyles.ownerFaces} role="img" aria-label={group.owners.map(ownerName).join(", ")}
-                      title={group.owners.map(ownerName).join(", ")}>
+                    <span className={groupStyles.ownerFaces} role="img" aria-label={listed(group.owners.map(ownerName))}
+                      title={listed(group.owners.map(ownerName))}>
                       {group.owners.map((owner) => (
                         <PersonAvatar key={owner} userId={owner} name={ownerName(owner)} size={20} className={groupStyles.ownerFace} />
                       ))}

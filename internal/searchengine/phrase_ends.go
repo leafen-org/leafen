@@ -8,8 +8,8 @@ import (
 )
 
 // A phrase of words of Hangul found in a run of them (PhraseInRun) is found by
-// its pairs, which say nothing of where a word of the text begins or ends: the
-// original reads a text by its morphemes, so "사과나무 심" finds no
+// its pairs, which say nothing of where a word of the text begins or ends: a
+// phrase is what it means, read by its morphemes, so "사과나무 심" finds no
 // "사과나무 심기에", whose 심 is a verb's stem with its ending, nor "무 심기"
 // "사과나무 심기". So what the pairs find is read here for the phrase standing
 // in it with no word cut at either end: between two morphemes, and not after

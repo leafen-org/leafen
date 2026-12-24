@@ -157,7 +157,9 @@ function sourcePlace(labels: string[]): Place {
  * source.
  */
 export function severalSourcesDatabaseName(sourceTitles: readonly DatabaseSourceTitle[] | undefined, page?: Page, databaseTitle?: string): string[] {
-  if (!sourceTitles || sourceTitles.length < 2) return [];
+  // One whose other sources are closed to the reader says no more than its
+  // own name.
+  if (!sourceTitles || sourceTitles.length < 2) return databaseTitle?.trim() ? [databaseTitle.trim()] : [];
   if (page?.kind === "database") return [pageNamesNow.title(page)];
   return [databaseTitle?.trim() || untitledDatabaseSourcesName(sourceTitles)];
 }

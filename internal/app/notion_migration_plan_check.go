@@ -271,7 +271,7 @@ func (column notionMigrationTargetColumn) conflicts(name, kind, source, target s
 
 func (c *notionMigrationPlanChecker) checkDatabaseProperties(
 	source notionMigrationDatabase, database notionMigrationPlanDatabase,
-	columns map[string]notionMigrationTargetColumn, merging bool,
+	columns map[string]notionMigrationTargetColumn, merging, shared bool,
 ) {
 	properties := map[string]notionMigrationProperty{}
 	for _, property := range source.Properties {
@@ -337,7 +337,12 @@ func (c *notionMigrationPlanChecker) checkDatabaseProperties(
 				continue
 			}
 		}
-		folded := strings.ToLower(name)
+		// Names that differ in case are two, but where columns of one name
+		// become one: in a database others are merged or split into.
+		folded := strings.TrimSpace(name)
+		if shared {
+			folded = strings.ToLower(folded)
+		}
 		if own[folded] {
 			c.problem(notionMigrationProblemNameConflict, database.SourceID, entry.SourceID, name)
 			continue
@@ -388,11 +393,11 @@ func (c *notionMigrationPlanChecker) checkValues(
 	}
 	options := map[string]bool{}
 	for _, option := range property.Options {
-		options[option] = true
+		options[comparedText(option)] = true
 	}
 	// Options given one name become one (notion_migration_values.go).
 	for _, value := range entry.Values {
-		if !options[value.From] {
+		if !options[comparedText(value.From)] {
 			c.problem(notionMigrationProblemOptionUnknown, databaseID, entry.SourceID, value.From)
 		}
 		if to, ok := notionMigrationPlanName(value.To); !ok || to == "" {

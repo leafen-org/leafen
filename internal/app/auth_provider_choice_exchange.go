@@ -16,14 +16,17 @@ import (
 // account the browser has just signed in to for "log in to that account" and
 // the new account's password no one knows, hashed before the transaction
 // (password_outside_transaction.go), for "make a new account", with what
-// the services that invited its address said (service_invitations_asked.go).
+// the services that invited its address said (service_invitations_asked.go);
+// and, at the account's sign-in limit, whether its person chose to end the
+// least recently used sign-in for this one (auth_session_room.go).
 type authProviderExchangeAsk struct {
-	Code        string
-	Verifier    string
-	Choice      string
-	SignedIn    *core.Record
-	NewPassword preparedPassword
-	Asked       serviceInvitationsAsked
+	Code          string
+	Verifier      string
+	Choice        string
+	SignedIn      *core.Record
+	NewPassword   preparedPassword
+	Asked         serviceInvitationsAsked
+	ReplaceOldest bool
 }
 
 // authProviderExchangeAskOf reads the exchange's request, or answers its
@@ -33,6 +36,7 @@ type authProviderExchangeAsk struct {
 func authProviderExchangeAskOf(event *core.RequestEvent, input authProviderSignInExchangeInput) (ask authProviderExchangeAsk, answered bool, err error) {
 	ask = authProviderExchangeAsk{
 		Code: strings.TrimSpace(input.Code), Verifier: strings.TrimSpace(input.Verifier), Choice: strings.TrimSpace(input.Choice),
+		ReplaceOldest: input.ReplaceOldestSession,
 	}
 	switch ask.Choice {
 	case "":

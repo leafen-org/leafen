@@ -21,7 +21,8 @@ export function useFirstRun({
   onCloseSettings,
 }: {
   session: Session | null;
-  workspaceId: string | null;
+  /** Undefined until the account's workspaces are read, null where it has none. */
+  workspaceId: string | null | undefined;
   /** Takes the session a backup sign-in set from the later phone offer changed. */
   onSession: (session: Session) => void;
   /** Closes Settings, for the first start's steps it brings back, full-window screens under it. */

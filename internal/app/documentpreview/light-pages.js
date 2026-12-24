@@ -8,11 +8,18 @@
 // a page that counts the document's paragraphs reads them whole (whole). A part that goes on from the page before is
 // marked data-continued: a paragraph's, a table's, a word's put in or taken out.
 
+import { ruleOf } from "./light-notes.js";
+
 const EDGE = 0.5;
 const LINES_KEPT = 2;
+const LINE_MOST = 40; // a table's line, 12pt at most, double
 const PAGES_MOST = 5000;
 
 const rectOf = (element) => element.getBoundingClientRect();
+// The room a paragraph's last line leaves under its words by its spacing (light-lines.js), which a page's last line may
+// have past the page's foot, as Word lets it; and where a block ends without it.
+const leadingOf = (block) => (block.tagName === "P" ? parseFloat(block.style.getPropertyValue("--line-under")) || 0 : 0);
+const endOf = (block, box) => box.bottom - leadingOf(block);
 const isText = (node) => node?.nodeType === Node.TEXT_NODE;
 
 /**
@@ -79,7 +86,7 @@ function planOf(section, at, heads) {
   const end = rectOf(articles.at(-1)).bottom;
   const first = page - (box.height - (end - start) - lists);
   const boxes = blocks.map(rectOf);
-  const last = boxes.at(-1).bottom;
+  const last = endOf(blocks.at(-1), boxes.at(-1));
   const cuts = [];
   const later = first - heads.roomTaken(at) * scale;
   let from = start;
@@ -112,7 +119,7 @@ function planOf(section, at, heads) {
 // end above it, or none can go on.
 function cutIn(blocks, boxes, begun, from, limit) {
   let at = begun;
-  while (at < blocks.length && boxes[at].bottom <= limit + EDGE) at += 1;
+  while (at < blocks.length && endOf(blocks[at], boxes[at]) <= limit + EDGE) at += 1;
   if (at >= blocks.length) return null;
   const inner = cutBlock(blocks[at], from, limit);
   if (inner) return { at: blocks[at], inner, y: inner.y };
@@ -144,11 +151,17 @@ const headingRows = (table) => {
   return rows.slice(0, Math.max(0, most));
 };
 
-// cutRows cuts a table in the first row that reaches past: within it where each cell that does can be cut too, else
-// before it — after it where it stands first on the page —, but not after its heading rows alone.
+/** How wide the line under a row is as the file has it (light-table-look.js), which goes on past it; a table's last has it already. */
+const lineUnder = (row) => Math.max(0, ...[...row.cells].map((cell) => parseFloat(cell.style.borderBottomWidth) || 0));
+
+// cutRows cuts a table in the first row that reaches past, with the line under it: within it where each cell that does can
+// be cut too, else before it — after it where it stands first on the page —, but not after its heading rows alone.
 function cutRows(table, from, limit) {
   const rows = [...table.rows];
-  const at = rows.findIndex((row) => rectOf(row).bottom > limit + EDGE);
+  const at = rows.findIndex((row, index) => {
+    const { bottom } = rectOf(row);
+    return bottom > limit + EDGE || (bottom > limit - LINE_MOST && index < rows.length - 1 && bottom + lineUnder(row) > limit + EDGE / 5);
+  });
   if (at < 0) return null;
   const heading = headingRows(table).length;
   const row = rows[at];
@@ -168,14 +181,14 @@ function cutRows(table, from, limit) {
 function cutLines(paragraph, limit) {
   const lines = linesOf(paragraph);
   const style = getComputedStyle(paragraph);
-  // A line is as tall as its spacing, its words in the middle of it: what the last one leaves under its words, each does.
-  const under = lines.length ? rectOf(paragraph).bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth) - lines.at(-1).bottom : 0;
-  let kept = lines.findIndex((line) => line.bottom + Math.max(0, under) > limit + EDGE);
+  // A line is as tall as its spacing: what the first one has over its words, each has.
+  const over = lines.length ? Math.max(0, lines[0].top - rectOf(paragraph).top - parseFloat(style.paddingTop) - parseFloat(style.borderTopWidth)) : 0;
+  let kept = lines.findIndex((line) => line.bottom > limit + EDGE);
   if (kept < 0) return null;
   kept = Math.min(kept, lines.length - LINES_KEPT);
   if (kept < LINES_KEPT) return null;
   const line = lines[kept];
-  return { ...startOf(line), y: line.top - Math.max(0, under), justified: style.textAlign === "justify" };
+  return { ...startOf(line), y: line.top - over, justified: style.textAlign === "justify" };
 }
 
 /** A paragraph's lines: how far down each stands, and what it starts with — a text and its first letter there, or a picture. */
@@ -234,10 +247,17 @@ function startOf({ node, after }) {
   return { node, offset: low };
 }
 
+// ending has a page end with a block's words: no space under it, nor what its last line leaves under them, which would
+// draw the page longer than its paper.
+const ending = (block) => setting(block, "marginBottom", `${-leadingOf(block)}px`);
+
 // apply cuts a page by its plan, the last cut first, so that each block moves once, writing alone: one look at a style here
 // would have the whole document's worked out again for each page. Answers the pages made, in order.
 function apply(section, cuts, undo) {
   const made = [];
+  const last = [...section.children].filter((child) => child.tagName === "ARTICLE").at(-1)?.lastElementChild;
+  // The endnotes come after the last, with the space under it over them.
+  if (last && leadingOf(last) && !section.querySelector(":scope > ol.ends")) undo.push(ending(last));
   for (const cut of [...cuts].reverse()) {
     const page = section.cloneNode(false);
     page.removeAttribute("id");
@@ -253,10 +273,9 @@ function apply(section, cuts, undo) {
     if (items.length) {
       const list = items[0].parentElement;
       const rest = list.cloneNode(false);
-      rest.start = [...list.children].indexOf(items[0]) + (list.start || 1);
-      rest.append(...items);
+      rest.append(...[ruleOf(list)].filter(Boolean), ...items);
       page.append(rest);
-      const gone = list.childElementCount === 0 ? list.nextSibling : undefined;
+      const gone = list.querySelector(":scope > li") ? undefined : list.nextSibling;
       if (gone !== undefined) list.remove();
       undo.push(() => {
         if (gone !== undefined) section.insertBefore(list, gone);
@@ -274,7 +293,7 @@ function apply(section, cuts, undo) {
     undo.push(() => page.remove());
     // Word gives what starts a page no space above it, nor what ends one any under it.
     const [end, top] = [from.lastElementChild, article.firstElementChild];
-    if (end) undo.push(setting(end, "marginBottom", "0"));
+    if (end) undo.push(ending(end));
     if (top) undo.push(setting(top, "marginTop", "0"));
     made.unshift(page);
   }

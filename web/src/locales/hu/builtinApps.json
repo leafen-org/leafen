@@ -1,7 +1,7 @@
 {
   "web-clip": {
-    "name": "Webklipek",
-    "description": "A klipper által küldött weboldalakat – a MarkSnip vagy bármely webhookra küldő eszköz – oldalakként tárolja a saját Webklipek adatbázisában.",
+    "name": "Webes klipek",
+    "description": "Azokat a weboldalakat, amelyeket a klippered – a MarkSnip vagy bármely webhookra küldő eszköz – küld, oldalakként őrzi meg a saját „Webes klipek” adatbázisodban.",
     "endpoints": {
       "clip": {
         "name": "A klipperek küldési címe"
@@ -9,13 +9,24 @@
     },
     "actions": {
       "find": {
-        "name": "Webklipek keresése",
-        "description": "A felhasználó klippjei, a legújabbak elöl, a címükben, webcímükben vagy összefoglalójukban szereplő szavak szerint.",
+        "name": "Webes klipek keresése",
+        "description": "A felhasználó klipjei, a legújabbak elöl, a címükben, webcímükben vagy összefoglalójukban szereplő szavak szerint.",
         "inputLabels": {
           "query": "Szavak",
           "limit": "Darabszám"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webes klipek",
+      "title": "Cím",
+      "uRL": "URL",
+      "excerpt": "Kivonat",
+      "byline": "Szerző",
+      "keywords": "Kulcsszavak",
+      "note": "Megjegyzés",
+      "sentFrom": "Küldő",
+      "received": "Beérkezett"
     }
   },
   "document-viewer": {
@@ -36,11 +47,11 @@
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Munkaterület a fiókjából vagy annak HTML-exportjából"
+          "description": "Egy tér a fiókodból vagy annak HTML-exportja"
         },
         "evernote": {
           "name": "Evernote",
-          "description": "Jegyzetfüzetek az ENEX-exportból"
+          "description": "Jegyzetfüzetek az ENEX-exportjukból"
         },
         "logseq": {
           "name": "Logseq",
@@ -52,14 +63,14 @@
         },
         "markdown": {
           "name": "Markdown-eszközök",
-          "description": "Obsidian-tároló, illetve a Bear, Joplin, Craft vagy Roam Markdown-exportja."
+          "description": "Obsidian-tároló, illetve a Bear, Joplin, Craft vagy Roam Markdown-exportja"
         }
       }
     },
     "credentials": {
       "confluence": {
         "name": "Confluence-fiók",
-        "help": "Az Atlassian-fiókja e-mail-címe és egy API-token, amelyet az id.atlassian.com › Biztonság › API-tokenek alatt hoz létre (egy Confluence olvasására jogosult, hatókörrel korlátozott token is megfelel) — nem a jelszava.",
+        "help": "Az Atlassian-fiókod e-mail-címe és egy API-token, amelyet az id.atlassian.com › Security › API tokens alatt hozol létre (egy korlátozott hatókörű, a Confluence olvasására jogosult token is megfelel) – nem a jelszavad.",
         "fields": {
           "email": {
             "name": "E-mail"
@@ -89,11 +100,11 @@
   },
   "approvals": {
     "name": "Jóváhagyások",
-    "description": "Kérj jóváhagyást, döntsd el, mely kérések várnak rád, és lásd, hol tart minden kérés.",
+    "description": "Kérj jóváhagyást, dönts a rád váró kérésekről, és nézd meg, hol tart minden kérés.",
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "Jóváhagyások egy pillantásra"
+          "name": "Jóváhagyások áttekintése"
         }
       }
     },
@@ -119,35 +130,35 @@
         "name": "Kérés indítása innen"
       },
       "discard": {
-        "name": "Vázlat törlése",
-        "description": "Törli a felhasználó egyik el nem küldött saját vázlatát.",
+        "name": "Piszkozat törlése",
+        "description": "Törli a felhasználó egyik el nem küldött saját piszkozatát.",
         "inputLabels": {
-          "requestId": "Kérelem"
+          "requestId": "Kérés"
         }
       },
       "approve": {
         "name": "Jóváhagyás",
         "inputLabels": {
-          "requestId": "Kérelem",
+          "requestId": "Kérés",
           "note": "Megjegyzés"
         }
       },
       "reject": {
         "name": "Elutasítás",
         "inputLabels": {
-          "requestId": "Kérelem",
+          "requestId": "Kérés",
           "note": "Megjegyzés"
         }
       },
       "pending": {
-        "name": "Rám váró kérelmek",
+        "name": "Rám váró kérések",
         "description": "A személy döntésére váró kérések, egyszerre 50 darab: a következőhöz a nextCursor értékét add meg cursor néven."
       },
       "overview": {
         "name": "Áttekintés"
       },
       "more": {
-        "name": "Több"
+        "name": "Továbbiak"
       }
     },
     "slashItems": {
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Jóváhagyás kérése"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Jóváhagyási kérések",
+      "title": "Cím",
+      "status": "Állapot",
+      "draft": "Piszkozat",
+      "waiting": "Függőben",
+      "approved": "Jóváhagyva",
+      "rejected": "Elutasítva",
+      "requester": "Kérelmező",
+      "approver": "Jóváhagyó",
+      "amount": "Összeg",
+      "reason": "Indok",
+      "relatedPage": "Kapcsolódó oldal",
+      "decisionNote": "Döntési megjegyzés",
+      "decided": "Döntés ideje"
     }
   },
   "briefing": {
     "name": "Napi összefoglaló",
-    "description": "Lejárt, ma és ezen a héten esedékes nyitott feladatai, valamint olvasatlan említései – reggeli értesítéssel, a választott időpontban.",
+    "description": "Lejárt, ma és ezen a héten esedékes nyitott feladataid, valamint olvasatlan említéseid – reggeli értesítéssel, az általad választott órában.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -179,13 +206,13 @@
     "actions": {
       "today": {
         "name": "Mai összefoglaló",
-        "description": "A nyitott feladatai határidő szerint rendezve, valamint az olvasatlan említései."
+        "description": "A felhasználó nyitott feladatai határidő szerint, valamint az olvasatlan említései."
       }
     }
   },
   "mail": {
     "name": "Levelezés",
-    "description": "A postafiókod a szervezeted levelezőszerverén vagy a Gmailben: a beérkező üzenetek és a többi mappád, az egyes üzenetek, valamint a jóváhagyás után általad küldött levelek — értesítéssel, ha új levél érkezik.",
+    "description": "A postafiókod a szervezeted levelezőszerverén vagy a Gmailben: a beérkező üzenetek és a többi mappád, az egyes üzenetek, valamint a jóváhagyás után általad küldött levelek – értesítéssel, ha új levél érkezik.",
     "settings": {
       "imap": {
         "name": "Bejövő levelezőszerver (IMAP)",
@@ -198,8 +225,8 @@
     },
     "credentials": {
       "mail": {
-        "name": "E-mail-fiók",
-        "help": "A fiókja a szervezet levelezőszerverén. A felhasználónév gyakran az e-mail-címe.",
+        "name": "Postafiók",
+        "help": "A fiókod a szervezet levelezőszerverén. A felhasználónév gyakran az e-mail-címed.",
         "fields": {
           "address": {
             "name": "E-mail-cím"
@@ -214,13 +241,13 @@
       },
       "gmail": {
         "name": "Gmail alkalmazásjelszóval",
-        "help": "A Gmail-címe és egy alkalmazásjelszó, amelyet a Google-fiókjában hoz létre (Biztonság → Kétlépcsős megerősítés → Alkalmazásjelszavak, a myaccount.google.com/apppasswords oldalon) – nem a Google-jelszava.",
+        "help": "A Gmail-címed és egy alkalmazásjelszó, amelyet a Google-fiókodban hozol létre (Biztonság → Kétlépcsős azonosítás → Alkalmazásjelszavak, a myaccount.google.com/apppasswords oldalon) – nem a Google-jelszavad.",
         "fields": {
           "address": {
             "name": "Gmail-cím"
           },
           "password": {
-            "name": "App-jelszó"
+            "name": "Alkalmazásjelszó"
           }
         }
       }
@@ -233,11 +260,11 @@
     "actions": {
       "inbox": {
         "name": "Beérkező",
-        "description": "A személy legújabb üzenetei a beérkező mappájából vagy egy másik mappájából."
+        "description": "A felhasználó legújabb üzenetei a beérkezők közül vagy egy másik mappájából."
       },
       "folders": {
         "name": "Mappák",
-        "description": "A személy levelezési mappái — beérkező, elküldött, piszkozatok, spam, kuka, a saját mappái és a Gmail-címkék — mindegyik a saját különleges rendeltetésével és azzal az azonosítóval, amelyet az inbox és a read a folder paraméterként kap; a next mezőt tartalmazó válasz csak egy részüket tartalmazza: a többihez add vissza a next értékét cursor néven."
+        "description": "A felhasználó levelezési mappái – beérkezők, elküldött levelek, piszkozatok, spam, kuka, a saját mappái és a Gmail-címkék –, mindegyik a különleges rendeltetésével és azzal az azonosítóval, amelyet az inbox és a read a folder paraméterként kap; a next mezőt tartalmazó válasz csak egy részüket tartalmazza: a többihez add vissza a next értékét cursor néven."
       },
       "read": {
         "name": "Üzenet olvasása",
@@ -245,7 +272,7 @@
       },
       "send": {
         "name": "E-mail küldése",
-        "description": "Üzenetet küld a felhasználó e-mail-fiókjából.",
+        "description": "Üzenetet küld a felhasználó postafiókjából.",
         "inputLabels": {
           "to": "Címzett",
           "cc": "Másolat",
@@ -281,7 +308,7 @@
           "name": "Office-szerkesztő",
           "newFiles": {
             "0": {
-              "name": "PowerPoint-prezentáció"
+              "name": "PowerPoint-bemutató"
             }
           }
         }
@@ -298,11 +325,41 @@
         "table-3": "3. asztal",
         "table-4": "4. asztal"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Kvízkérdések",
+      "question": "Kérdés",
+      "choice1": "1. válasz",
+      "choice2": "2. válasz",
+      "choice3": "3. válasz",
+      "choice4": "4. válasz",
+      "answer": "Válasz",
+      "theRightChoiceSNumber1": "A helyes válasz száma (1–4)",
+      "whatOpensWhenYouTypeOn": "Mi nyílik meg, ha egy új sorban beírod a „/” jelet?",
+      "search": "Keresés",
+      "theBlockMenu": "Blokkmenü",
+      "settings": "Beállítások",
+      "trash": "Kuka",
+      "howManyDaysAreInA": "Hány nap van egy héten?",
+      "5Days": "5 nap",
+      "6Days": "6 nap",
+      "7Days": "7 nap",
+      "8Days": "8 nap",
+      "howManyColorsIsARainbow": "Hány színe van általában a szivárványnak?",
+      "seven": "Hét",
+      "five": "Öt",
+      "nine": "Kilenc",
+      "three": "Három",
+      "quizResults": "Kvízeredmények",
+      "table": "Asztal",
+      "ended": "Véget ért",
+      "ranking": "Ranglista",
+      "questions": "Kérdések"
     }
   },
   "vault": {
     "name": "Széf",
-    "description": "Egy jelszószéf, amelyet a Bitwarden alkalmazásai szerverként használnak: az eszközein titkosítva van, így még a Leafen sem tudja elolvasni. A megosztott széfek (béta) a szervezete csoportjait követik.",
+    "description": "Egy jelszószéf, amelyet a Bitwarden alkalmazásai szerverként használnak: az eszközeiden titkosítva van, így még a Leafen sem tudja elolvasni. A megosztott széfek (béta) a szervezeted csoportjait követik.",
     "endpoints": {
       "bw": {
         "name": "Szerver a Bitwarden alkalmazásokhoz"
@@ -321,16 +378,16 @@
         "name": "Saját széfem"
       },
       "prepare": {
-        "name": "Saját széfem előkészítése",
+        "name": "Széfem előkészítése",
         "inputLabels": {
-          "email": "E-mail a Bitwardenhez"
+          "email": "E-mail-cím a Bitwardenhez"
         }
       },
       "signout": {
         "name": "Kijelentkezés minden eszközről"
       },
       "reset": {
-        "name": "Saját széfem törlése és újrakezdés"
+        "name": "Széfem törlése és újrakezdés"
       },
       "shared": {
         "name": "Saját megosztott széfjeim"
@@ -348,14 +405,69 @@
       "unlink": {
         "name": "Csoport leválasztása egy megosztott széfról",
         "inputLabels": {
-          "vault": "Megosztott tároló",
+          "vault": "Megosztott széf",
           "link": "Csoport"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Széffiókok",
+      "vaultDevices": "Széfeszközök",
+      "vaultFolders": "Széfmappák",
+      "vaultSharedVaults": "A Széf megosztott széfjei",
+      "vaultSharedVaultMembers": "Megosztott széfek tagjai",
+      "vaultCollections": "Széfgyűjtemények",
+      "vaultItems": "Széfelemek",
+      "vaultSettings": "Széfbeállítások",
+      "email": "E-mail",
+      "person": "Személy",
+      "status": "Állapot",
+      "pending": "függőben",
+      "active": "aktív",
+      "closed": "lezárva",
+      "invited": "meghívva",
+      "accepted": "elfogadva",
+      "confirmed": "megerősítve",
+      "revoked": "visszavonva",
+      "name": "Név",
+      "hint": "Tipp",
+      "key": "Kulcs",
+      "publicKey": "Nyilvános kulcs",
+      "privateKey": "Privát kulcs",
+      "stamp": "Biztonsági kód",
+      "hash": "Hash",
+      "salt": "Só",
+      "kdf": "Kdf",
+      "iterations": "Iterációk",
+      "memory": "Memória",
+      "parallelism": "Párhuzamosság",
+      "created": "Létrehozva",
+      "revision": "Revízió",
+      "expires": "Lejárat",
+      "identifier": "Azonosító",
+      "account": "Fiók",
+      "type": "Típus",
+      "refresh": "Frissítési kód",
+      "seen": "Utoljára aktív",
+      "billingEmail": "Számlázási e-mail",
+      "groups": "Csoportok",
+      "organization": "Szervezet",
+      "role": "Szerepkör",
+      "source": "Forrás",
+      "accessAll": "Összes elérése",
+      "collections": "Gyűjtemények",
+      "externalId": "Külső azonosító",
+      "kind": "Fajta",
+      "folder": "Mappa",
+      "favorite": "Kedvenc",
+      "data": "Adat",
+      "deleted": "Törölve",
+      "places": "Helyek",
+      "value": "Érték"
     }
   },
   "webdav": {
-    "name": "WebDAV meghajtó",
+    "name": "WebDAV-meghajtó",
     "description": "A Leafen oldalait és fájljait mappaként nyitja meg a Finderben, a Windows Intézőben és az Office-ban WebDAV-on keresztül, helyet adva a saját és megosztott fájloknak.",
     "surfaces": {
       "importSources": {
@@ -373,7 +485,7 @@
     "actions": {
       "vaults": {
         "name": "Obsidian-tárolók",
-        "description": "A személy meghajtó mappáiba szinkronizált Obsidian-tárolói."
+        "description": "A felhasználónak a meghajtó mappáiba szinkronizált Obsidian-tárolói."
       },
       "notes": {
         "name": "Jegyzetek keresése",
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Jegyzet olvasása",
-        "description": "A jegyzet úgy, ahogy megírták, a front matterével, hivatkozásaival és címkéivel.",
+        "description": "A jegyzet úgy, ahogy megírták, a front matterével, linkjeivel és címkéivel.",
         "inputLabels": {
           "path": "Útvonal"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Saját fájlok",
+      "sharedFiles": "Megosztott fájlok"
     }
   }
 }

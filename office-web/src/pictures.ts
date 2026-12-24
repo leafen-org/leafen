@@ -5,6 +5,7 @@
 // behind, so each time what was saved rests a moment another is given.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { FileChange } from "./filesWire.generated";
+import { withFormulaFont } from "./formulaFont";
 
 /** How wide the drive keeps a picture, and the most of a page's top it shows. */
 export const pictureWidth = 560;
@@ -33,8 +34,11 @@ export async function drawnImage(address: string): Promise<HTMLImageElement> {
   return image;
 }
 
+/** A page of a Hangul file, as rhwp draws it, as an image: with the font of its formulas in it, as it has none of the page's. */
+export const drawnPage = async (svg: string) => drawnImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(await withFormulaFont(svg))}`);
+
 /** The picture of a Hangul file's page, which rhwp draws as SVG. */
-export const pictureOfPage = async (svg: string) => topOf(await drawnImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`));
+export const pictureOfPage = async (svg: string) => topOf(await drawnPage(svg));
 
 /** Gives the drive a file's picture: whether it took it. */
 export async function givePicture(fileId: string, canvas: HTMLCanvasElement): Promise<boolean> {
@@ -52,6 +56,9 @@ export type Pictures = {
   /** Draws none any more, the one still owed first. */
   stop: () => Promise<void>;
 };
+
+/** Those of a file no picture is given of. */
+export const noPictures: Pictures = { saved: () => undefined, stop: async () => undefined };
 
 /**
  * Does something of a file — `give` — once what was saved rests `wait` milliseconds, or as its tab goes out of sight;

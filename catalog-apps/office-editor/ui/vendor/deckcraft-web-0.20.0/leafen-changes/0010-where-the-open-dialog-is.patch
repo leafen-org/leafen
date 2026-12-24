@@ -1,0 +1,102 @@
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index 845f591..1f3bdd9 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -52,6 +52,7 @@ impl SlideApp {
+             control_rx: None,
+             squiggles: Default::default(),
+             dialog: None,
++            dialog_rect: None,
+             thesaurus_query: String::new(),
+             show: None,
+             anim_preview: None,
+diff --git a/crates/ui-egui/src/control.rs b/crates/ui-egui/src/control.rs
+index 926333b..451a6fd 100644
+--- a/crates/ui-egui/src/control.rs
++++ b/crates/ui-egui/src/control.rs
+@@ -96,6 +96,9 @@ pub fn inspect(app: &SlideApp, ctx: &egui::Context) -> Value {
+         "slideRect": app.slide_rect.map(|c| json!([c.left(), c.top(), c.width(), c.height()])),
+         "canvasScale": app.canvas_scale,
+         "dialog": app.dialog.as_ref().map(|d| d.id.clone()),
++        // Where it is, in the window's points, so a page that hosts the canvas can leave it in view
++        // and cover the rest.
++        "dialogRect": app.dialog.as_ref().and(app.dialog_rect).map(|c| json!([c.left(), c.top(), c.width(), c.height()])),
+         "home": app.backstage_open(),
+         "backstage": app.backstage.as_ref().map(|b| b.page.id()),
+         "showing": app.show.as_ref().map(|s| {
+diff --git a/crates/ui-egui/src/dialogs.rs b/crates/ui-egui/src/dialogs.rs
+index 9f65c09..c00c4ee 100644
+--- a/crates/ui-egui/src/dialogs.rs
++++ b/crates/ui-egui/src/dialogs.rs
+@@ -80,7 +80,10 @@ fn title(id: &str) -> &'static str {
+ /// Render the active dialog, clearing it when dismissed and preserving or restoring application
+ /// state as its close path requires.
+ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
+-    let Some(mut d) = app.dialog.take() else { return };
++    let Some(mut d) = app.dialog.take() else {
++        app.dialog_rect = None;
++        return;
++    };
+     let mut open = true;
+     let mut close = false;
+     let mut window = egui::Window::new(title(&d.id))
+@@ -96,7 +99,7 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
+     } else if d.id == "themeFonts" {
+         window = window.default_size(vec2(460.0, 320.0)).min_width(420.0).min_height(300.0);
+     }
+-    window.show(ctx, |ui| {
++    let shown = window.show(ctx, |ui| {
+         ui.set_min_width(match d.id.as_str() {
+             "themeColors" => 700.0,
+             "themeFonts" => 400.0,
+@@ -112,6 +115,7 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
+         }
+         close = body(app, ui, &mut d);
+     });
++    app.dialog_rect = shown.map(|shown| shown.response.rect);
+     let escape = crate::framework::escape_pressed(ctx);
+     if open && !close && !escape {
+         app.dialog = Some(d);
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 3775a3b..8d6e2cf 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -233,6 +233,8 @@ pub struct SlideApp {
+     /// Spelling squiggles, checked on a worker thread.
+     pub squiggles: squiggles::Squiggles,
+     pub dialog: Option<dialogs::Dialog>,
++    /// Where the open dialog was drawn last frame, in the window's points (`ui.inspect`'s `dialogRect`).
++    pub dialog_rect: Option<egui::Rect>,
+     /// The word looked up in the Thesaurus pane.
+     pub thesaurus_query: String,
+     pub show: Option<show::Show>,
+diff --git a/crates/ui-egui/src/tests.rs b/crates/ui-egui/src/tests.rs
+index 7dabe3f..7008b74 100644
+--- a/crates/ui-egui/src/tests.rs
++++ b/crates/ui-egui/src/tests.rs
+@@ -1907,6 +1907,25 @@ fn ui_screenshot_round_trips_through_the_callable_slot() {
+     assert_eq!(harness.state().capture.reserved_bytes(), 0, "the reservation is released after the reply");
+ }
+ 
++/// `ui.inspect` says where the open dialog is, inside the window, so a page hosting the canvas can
++/// cover the rest; with none open it says nothing.
++#[test]
++fn inspect_says_where_the_dialog_is() {
++    let mut h = harness();
++    h.state_mut().run("file.new", json!({})).unwrap();
++    h.run_steps(3);
++    assert!(crate::control::inspect(h.state(), &h.ctx)["dialogRect"].is_null(), "no dialog");
++    h.state_mut().dialog = Some(crate::dialogs::Dialog::new("font"));
++    h.run_steps(3);
++    let seen = crate::control::inspect(h.state(), &h.ctx);
++    let at: Vec<f64> = seen["dialogRect"].as_array().expect("the Font dialog's rect").iter().map(|v| v.as_f64().unwrap()).collect();
++    assert!(at[2] > 200.0 && at[3] > 100.0, "{at:?}");
++    assert!(at[0] >= 0.0 && at[1] >= 0.0 && at[0] + at[2] <= 1200.0 && at[1] + at[3] <= 800.0, "{at:?}");
++    h.state_mut().dialog = None;
++    h.run_steps(2);
++    assert!(crate::control::inspect(h.state(), &h.ctx)["dialogRect"].is_null(), "closed");
++}
++
+ /// A hidden/logic-only iteration drains control requests and autosave/screenshot queues; it does
+ /// not need a painted frame for those side effects.
+ #[test]

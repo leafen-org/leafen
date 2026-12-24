@@ -8,13 +8,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Whom a guest sees of a workspace's people, as Slack's guest roles have it:
-// the members and apps of the channels and direct messages they are in —
-// and whoever wrote in one, whose names what they read keeps (store.Seen).
-// The people list and directory, a person's profile and presence, an
-// address looked up, the names a search and a list go by, and the live
-// line's word of someone's change all ask it here; anyone else sees the
-// workspace's people whole.
+// Whom a guest sees of a workspace's people: the members and apps of the
+// channels and direct messages they are in — and whoever wrote in one, whose
+// names what they read keeps (store.Seen). The people list and directory, a
+// person's profile and presence, an address looked up, the names a search and a
+// list go by, and the live line's word of someone's change all ask it here;
+// anyone else sees the workspace's people whole.
 
 // sight is whom a caller sees: everyone, or those a guest sees.
 type sight struct {

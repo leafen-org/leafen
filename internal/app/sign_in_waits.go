@@ -15,20 +15,48 @@ import (
 // the earlier one's, and the connection that made one ending — so what
 // follows is told each time alike, once the change commits: the open
 // collaboration sockets are checked again, and the people's open screens ask
-// at once and hear that they are logged out.
+// at once and hear that they are logged out. The list keys they gave other
+// servers' pages end with them (account_switcher_key_logins.go).
 func endSignIns(app core.App, where string, params dbx.Params) (int64, error) {
-	bound := dbx.Params{"endedNow": time.Now().UTC().UnixMilli()}
+	return endSignInsAnd(app, where, params, "", "")
+}
+
+// endOwnSignIn ends a sign-in its own device logs out of: the pages its list
+// keys were given drop the account.
+func endOwnSignIn(app core.App, sessionID, ownerID string) (int64, error) {
+	return endSignInsAnd(app, `[[id]] = {:id} AND [[owner_id]] = {:ownerId}`, dbx.Params{"id": sessionID, "ownerId": ownerID}, "", switcherKeySignedOut)
+}
+
+// endSignInsAnd ends sign-ins as endSignIns: `goesOn`, one of them, is a
+// device's that goes on in a new one, its list keys with it
+// (switcherKeysGoOnIn); `keysEnded` is what the pages holding the others'
+// keys hear.
+func endSignInsAnd(app core.App, where string, params dbx.Params, goesOn, keysEnded string) (int64, error) {
+	now := time.Now().UTC().UnixMilli()
+	bound := dbx.Params{"endedNow": now}
 	for name, value := range params {
 		bound[name] = value
 	}
-	owners := []string{}
-	if err := app.DB().NewQuery(`UPDATE {{leafen_auth_sessions}} SET [[revoked_at]] = {:endedNow}, [[updated_at]] = {:endedNow}
-		WHERE [[revoked_at]] = 0 AND (` + where + `) RETURNING [[owner_id]]`).Bind(bound).Column(&owners); err != nil {
+	ended := []struct {
+		ID    string `db:"id"`
+		Owner string `db:"owner_id"`
+	}{}
+	ids, owners := []string{}, []string{}
+	if err := app.RunInTransaction(func(txApp core.App) error {
+		if err := txApp.DB().NewQuery(`UPDATE {{leafen_auth_sessions}} SET [[revoked_at]] = {:endedNow}, [[updated_at]] = {:endedNow}
+			WHERE [[revoked_at]] = 0 AND (` + where + `) RETURNING [[id]], [[owner_id]]`).Bind(bound).All(&ended); err != nil {
+			return err
+		}
+		for _, signIn := range ended {
+			ids, owners = append(ids, signIn.ID), append(owners, signIn.Owner)
+		}
+		return endSwitcherKeysOfLogins(txApp, ids, owners, goesOn, keysEnded, now)
+	}); err != nil {
 		return 0, err
 	}
 	recheckCollaborationAccessAfterCommit(app)
 	endSignInWaits(app, owners...)
-	return int64(len(owners)), nil
+	return int64(len(ended)), nil
 }
 
 // endSignInWaits ends the waits of a person's open screens once one of

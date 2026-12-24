@@ -25,10 +25,10 @@
     "error": "Nije moguće prenijeti tu sliku",
     "defaultFileName": "Naslovna slika",
     "idealSize": "Za oštru naslovnicu upotrijebite sliku široku najmanje 1500 piksela.",
-    "invalid": "Odaberi datoteku slike"
+    "invalid": "Odaberite slikovnu datoteku"
   },
   "reposition": {
-    "hint": "Povuci sliku za premještanje"
+    "hint": "Povucite sliku za premještanje"
   },
   "progress": {
     "preparing": "Priprema…",
@@ -50,7 +50,7 @@
     "changeCoverDialog": "Promijeni naslovnicu",
     "coverSource": "Izvor naslovnice",
     "uploadFromDevice": "Prenesi sliku naslovnice s ovog uređaja",
-    "uploadingFile": "Prijenos {{fileName}}",
+    "uploadingFile": "Prijenos datoteke {{fileName}}",
     "coverImageLink": "Poveznica slike naslovnice",
     "downloadCoverImage": "Preuzmi sliku naslovnice"
   },
@@ -92,14 +92,14 @@
     "space4": "Ružičasta orbita"
   },
   "unsplash": {
-    "search": "Pretraži sliku…",
+    "search": "Pretraži slike…",
     "select": "Odaberi fotografiju autora {{author}}: {{description}}",
     "loading": "Učitavanje fotografija…",
     "applying": "Primjena naslovnice…",
     "empty": "Nema pronađenih slika. Pokušajte s drugom pretragom.",
     "error": "Nije moguće učitati fotografije. Pokušajte ponovno.",
     "rateLimited": "Dosegnuto je ograničenje pretraživanja slika. Pokušajte kasnije.",
-    "retry": "Pokušajte ponovno",
+    "retry": "Pokušaj ponovno",
     "more": "Učitaj više",
     "previous": "Prethodne fotografije"
   },

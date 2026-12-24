@@ -87,7 +87,12 @@ func notionImportFileOutcomeLimit(raw string) (int, error) {
 
 // loadNotionImportFileOutcomeRows reads a page of an import's settled file
 // tasks, each with the page or database page it sits in: a file in a toggle,
-// a column or another block belongs to the page that block is on.
+// a column or another block belongs to the page that block is on. A database's
+// template is staged as a row, which keeps no title, and a row's mapping goes
+// once it is the template (makeNotionImportTemplate): it is then the
+// migration's ledger that says which template it became, as the other
+// problems' places are read (loadNotionImportIssuePlaces), named by its name,
+// or by the name it was staged with once that template is gone too.
 func loadNotionImportFileOutcomeRows(app core.App, jobID, cursor string, limit int) ([]storedNotionFileOutcome, error) {
 	stored := make([]storedNotionFileOutcome, 0, limit)
 	err := app.DB().NewQuery(`
@@ -108,8 +113,9 @@ func loadNotionImportFileOutcomeRows(app core.App, jobID, cursor string, limit i
 			WHERE up.[[kind]] NOT IN ('page', 'row')
 		)
 		SELECT task.[[source_id]], task.[[name]], task.[[url_cipher]], task.[[status]], task.[[file_id]],
-			task.[[error_code]], task.[[attempt]], COALESCE(mapping.[[native_id]], '') AS [[page_id]],
-			COALESCE(page.[[title]], '') AS [[page_title]]
+			task.[[error_code]], task.[[attempt]], COALESCE(mapping.[[native_id]], template.[[id]], '') AS [[page_id]],
+			COALESCE(NULLIF(page.[[title]], ''), template.[[name]], CASE WHEN page.[[kind]] = 'row' AND json_valid(page.[[text]])
+				THEN json_extract(page.[[text]], {:templateName}) END, '') AS [[page_title]]
 		FROM chosen
 		JOIN {{leafen_notion_import_file_tasks}} task
 			ON task.[[job_id]] = {:jobId} AND task.[[source_id]] = chosen.[[task_source]]
@@ -123,9 +129,14 @@ func loadNotionImportFileOutcomeRows(app core.App, jobID, cursor string, limit i
 		LEFT JOIN {{leafen_notion_import_mappings}} mapping
 			ON mapping.[[job_id]] = {:jobId} AND mapping.[[source_id]] = page.[[source_id]]
 				AND mapping.[[kind]] = page.[[kind]]
+		LEFT JOIN {{leafen_notion_migration_ledger}} entry
+			ON entry.[[migration_id]] = (SELECT json_extract([[payload_json]], '$.migrationId') FROM {{leafen_jobs}} WHERE [[id]] = {:jobId})
+				AND entry.[[source_id]] = page.[[source_id]] AND entry.[[kind]] = {:template} AND page.[[kind]] = 'row'
+		LEFT JOIN {{leafen_database_templates}} template ON template.[[id]] = entry.[[native_id]]
 		ORDER BY task.[[source_id]]
 	`).Bind(dbx.Params{
-		"jobId": jobID, "cursor": cursor, "limit": limit,
+		"jobId": jobID, "cursor": cursor, "limit": limit, "template": notionMigrationLedgerTemplate,
+		"templateName": `$."` + notionImportRowTemplateKey + `".value.name`,
 	}).All(&stored)
 	return stored, err
 }

@@ -6,7 +6,9 @@ import { useProductPages } from "@/components/product/productPagesContext";
 import { DotsHorizontal } from "@/icons/leafen";
 import { DataSourceMark } from "./DataSourceMark";
 import { DataSourceListRow } from "./DataSourceListRow";
-import type { DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
+import { sourceGoesBeside, type DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
+import { SourceBesideNote } from "./SourceBesideNote";
+import { SeparateDashboardChoice } from "./SeparateDashboardChoice";
 import styles from "./DatabaseViewSourceScreen.module.css";
 import { dataSourceDisplayTitle } from "../editor/databaseTitles";
 import { EXISTING_COUNTED, existingSourcesShown, useSourceListLimit } from "./linkableSources";
@@ -34,15 +36,20 @@ import linkStyles from "./DatabaseLinkPhoneSheets.module.css";
  * under, then its database's name while that holds several, the database's own
  * sources under "추천" too ("… / 사과 DB 및 사과 둘째"). A new view's list, "기존 데이터 소스
  * 연결하기", leaves People out as a source to build on, while a view's own "데이터베이스"
- * turns to it too (SOURCES_TO_BUILD_ON).
+ * turns to it too (SOURCES_TO_BUILD_ON). A database that takes no view of
+ * another's says over them where the source goes instead (SourceBesideNote).
  */
-export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, newView = false, onDone, onSwitched }: {
+export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, newView = false, widget = false, onDone, onSwitched, onBeside }: {
   surface: DatabaseDataSourcesSurface;
   viewId: string;
   currentSourceId: string;
   newView?: boolean;
+  /** The view is a dashboard's widget: a source its database doesn't take is no choice, a dashboard of its own is (SeparateDashboardChoice). */
+  widget?: boolean;
   onDone(): void;
   onSwitched?(candidate: DatabaseContainerSource): void;
+  /** The source went beside the database (SourceBesideNote): the settings are done. */
+  onBeside?(): void;
 }) {
   const { t } = useTranslation(["propertyTypeConfig", "databaseView"]);
   const phone = useContext(PhoneSettingsListContext);
@@ -62,8 +69,10 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [loadCandidates, query, newView]);
   const ownIds = new Set(surface.own.map(({ id }) => id));
-  // The sources it links from other databases are among its "추천", not again below.
-  const linkedIds = new Set(surface.linked.map(({ dataSourceId }) => dataSourceId));
+  // The sources it links from other databases are among its "추천", not again below, while it takes a view of them.
+  const linkedMembers = surface.takesLinked ? surface.linked : [];
+  const linkedIds = new Set(linkedMembers.map(({ dataSourceId }) => dataSourceId));
+  const goesBeside = sourceGoesBeside(surface, "linked"), others = !(widget && goesBeside);
   // The view's own source isn't among the others to turn to; a new view's is, to go on to
   // its views.
   const sources = (candidates ?? []).filter((candidate, index, list) => !ownIds.has(candidate.dataSourceId)
@@ -80,7 +89,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
     .map((own): DatabaseContainerSource => ({ id: surface.databaseId, pageId: own.pageId ?? "", pageTitle: "", dataSourceId: own.id,
       viewId: "", viewType: "table", viewName: "", viewConfig: {}, title: own.title, icon: own.icon, iconType: own.iconType,
       sourceTitles: surface.sourceTitles && [...surface.sourceTitles], databaseTitle: surface.databaseTitle }))
-    .concat(surface.linked.filter((linked) => (newView || linked.dataSourceId !== currentSourceId)
+    .concat(linkedMembers.filter((linked) => (newView || linked.dataSourceId !== currentSourceId)
       && (!needle || linked.title.toLocaleLowerCase().includes(needle)))
       .map((linked): DatabaseContainerSource => (candidates ?? []).find((candidate) => candidate.dataSourceId === linked.dataSourceId)
         ?? { id: linked.sourceContainerId ?? "", pageId: linked.pageId ?? "", pageTitle: "", dataSourceId: linked.dataSourceId,
@@ -95,8 +104,9 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
   async function choose(candidate: DatabaseContainerSource) {
     if (candidate.dataSourceId !== currentSourceId) {
       setBusy(true);
-      const switched = await surface.switchView(viewId, candidate);
+      const switched = await surface.switchView(viewId, candidate, newView);
       setBusy(false);
+      if (switched === "beside") { (onBeside ?? onDone)(); return; }
       if (!switched) return;
     }
     if (onSwitched) {
@@ -105,11 +115,12 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
     }
     onDone();
   }
+  const noRoomFor = (candidate: DatabaseContainerSource) => goesBeside?.room === false && !ownIds.has(candidate.dataSourceId);
   const row = (candidate: DatabaseContainerSource) => {
     const where = foundDatabaseSourcePlace(candidate, pagesById);
     return (
-      <DataSourceListRow key={candidate.dataSourceId} role="option" disabled={busy} source={candidate} place={where}
-        name={dataSourceDisplayTitle(candidate.title, ownIds.has(candidate.dataSourceId) ? surface.naming + surface.linked.length : candidate.sourceTitles?.length ?? 1)}
+      <DataSourceListRow key={candidate.dataSourceId} role="option" disabled={busy || noRoomFor(candidate)} source={candidate} place={where}
+        name={dataSourceDisplayTitle(candidate, ownIds.has(candidate.dataSourceId) ? surface.naming + surface.linked.length : candidate.sourceTitles?.length ?? 1)}
         aria-selected={candidate.dataSourceId === currentSourceId} data-view-source-candidate={candidate.dataSourceId}
         onClick={() => void choose(candidate)} />
     );
@@ -122,8 +133,8 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
     // A source with nowhere to name has no second line, as on a wide screen.
     const placeLine = (place: ReturnType<typeof foundDatabaseSourcePlace>) => place.length ? <PlaceLine place={place} /> : undefined;
     const phoneRow = (candidate: DatabaseContainerSource) => (
-      <PhoneSheetRow key={candidate.dataSourceId} icon={<span className={styles.phoneMark}><DataSourceMark source={candidate} size="regular" /></span>} more={false} disabled={busy}
-        label={dataSourceDisplayTitle(candidate.title, ownIds.has(candidate.dataSourceId) ? surface.naming + surface.linked.length : candidate.sourceTitles?.length ?? 1)}
+      <PhoneSheetRow key={candidate.dataSourceId} icon={<span className={styles.phoneMark}><DataSourceMark source={candidate} size="regular" /></span>} more={false} disabled={busy || noRoomFor(candidate)}
+        label={dataSourceDisplayTitle(candidate, ownIds.has(candidate.dataSourceId) ? surface.naming + surface.linked.length : candidate.sourceTitles?.length ?? 1)}
         description={placeLine(foundDatabaseSourcePlace(candidate, pagesById))}
         onPress={() => void choose(candidate)} data={{ "data-view-source-candidate": candidate.dataSourceId }} />
     );
@@ -136,13 +147,14 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
           <SearchClearButton value={query} inputRef={searchRef} onClear={() => search("")} />
         </label>
         {suggested.length > 0 ? <PhoneSheetGroup label={t("databaseView:suggestedDataSources")}>{suggested.map(phoneRow)}</PhoneSheetGroup> : null}
-        <PhoneSheetGroup label={t("propertyTypeConfig:existingDataSources")} className={none ? linkStyles.bare : undefined}>
+        {others ? <PhoneSheetGroup label={t("propertyTypeConfig:existingDataSources")} className={none ? linkStyles.bare : undefined}>
+          <SourceBesideNote kind="linked" />
           {shown.map(phoneRow)}
           {none ? <p className={linkStyles.empty}>{t("databaseView:noSearchResults")}</p> : null}
           {moreCount > 0 ? <PhoneSheetRow icon={<DotsHorizontal size="regular" />} more={false} muted disabled={busy}
             label={t("databaseView:showMoreDataSources", { count: moreCount })} onPress={more}
             data={{ "data-view-source-more": "" }} /> : null}
-        </PhoneSheetGroup>
+        </PhoneSheetGroup> : <SeparateDashboardChoice surface={surface} onDone={onBeside ?? onDone} />}
       </div>
     );
   }
@@ -154,8 +166,9 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
         <div className={styles.section}>{t("databaseView:suggestedDataSources")}</div>
         <div role="listbox" aria-label={t("databaseView:suggestedDataSources")} data-view-source-suggested>{suggested.map(row)}</div>
       </div> : null}
-      <div className={styles.group}>
+      {others ? <div className={styles.group}>
       <div className={styles.section}>{t("propertyTypeConfig:existingDataSources")}</div>
+      <SourceBesideNote kind="linked" />
       <div role="listbox" aria-label={t("propertyTypeConfig:existingDataSources")}>
         {shown.map(row)}
         {moreCount > 0 ? (
@@ -166,7 +179,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
         ) : null}
         {candidates && sources.length === 0 ? <p className={styles.none}>{t("databaseView:noSearchResults")}</p> : null}
       </div>
-      </div>
+      </div> : <SeparateDashboardChoice surface={surface} onDone={onBeside ?? onDone} />}
     </div>
   );
 }

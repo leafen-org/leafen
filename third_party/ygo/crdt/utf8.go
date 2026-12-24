@@ -55,9 +55,27 @@ func checkAnyUTF8(op, what string, v any) {
 // V1 writes attribute values through json.Marshal (which sanitises) while V2
 // writes them through WriteAny (which does not) — validating only keys would
 // leave a version-dependent failure.
+//
+// What is wrong is named only once something is: naming each attribute of
+// each insert took longer than checking it.
 func checkAttrsUTF8(op string, attrs Attributes) {
 	for k, v := range attrs {
+		if utf8.ValidString(k) && plainUTF8(v) {
+			continue
+		}
 		checkUTF8(op, fmt.Sprintf("attribute key %q", k), k)
 		checkAnyUTF8(op, fmt.Sprintf("attribute %q", k), v)
 	}
+}
+
+// plainUTF8 reports whether v is a valid string or holds no text at all;
+// anything else is checkAnyUTF8's to walk.
+func plainUTF8(v any) bool {
+	switch t := v.(type) {
+	case nil, bool, int, int64, float64:
+		return true
+	case string:
+		return utf8.ValidString(t)
+	}
+	return false
 }

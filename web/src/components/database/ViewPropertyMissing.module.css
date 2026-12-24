@@ -1,0 +1,39 @@
+/* A 250px box, its two lines centred in it, 16px/500 over 14px, both in the
+   tertiary text color, the link to add underlined; on the database's own page
+   7.5px lower. */
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 250px;
+  padding: 16px 0 15px;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+.root[data-own-page="true"] {
+  padding-bottom: 0;
+}
+/* A phone's own page holds its views 8px inside its words: the lines stand in the middle of the screen. */
+:global([data-phone="true"]) .root[data-own-page="true"] {
+  margin-inline-start: -8px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+.description {
+  font-size: 14px;
+  line-height: 21px;
+}
+.add {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

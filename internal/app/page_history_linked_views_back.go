@@ -31,8 +31,8 @@ import (
 // public ID — and one the restore took away kept its row, a database left on
 // no page and in no trash (2026-11-25).
 
-// takeAwayPageHistoryDatabaseBlocks reads the page's database blocks, by ID
-// with their content, before a restore rewrites its blocks, and takes away
+// takeAwayPageHistoryDatabaseBlocks reads the page's databases, by their
+// block's ID with its content, before a restore rewrites its blocks, and takes away
 // the databases of those the version's blocks don't hold, as the content
 // graph's removal does (deleteDatabaseContainerBlocks).
 func takeAwayPageHistoryDatabaseBlocks(
@@ -41,9 +41,12 @@ func takeAwayPageHistoryDatabaseBlocks(
 	rows := []struct {
 		ID      string `db:"id"`
 		Content string `db:"content"`
+		Stands  bool   `db:"stands"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[content]] FROM {{leafen_blocks}} WHERE [[page_id]]={:pageId} AND [[type]]={:type} ORDER BY [[id]]
+		SELECT [[id]], [[content]], EXISTS (SELECT 1 FROM {{leafen_database_containers}} AS [[row]]
+			WHERE [[row]].[[id]] = {{leafen_blocks}}.[[id]]) AS [[stands]]
+		FROM {{leafen_blocks}} WHERE [[page_id]]={:pageId} AND [[type]]={:type} ORDER BY [[id]]
 	`).Bind(dbx.Params{"pageId": pageID, "type": graphBlockTypeInlineDatabase}).All(&rows); err != nil {
 		return nil, err
 	}
@@ -56,12 +59,15 @@ func takeAwayPageHistoryDatabaseBlocks(
 	now := make(map[string]string, len(rows))
 	gone := []string{}
 	for _, row := range rows {
-		now[row.ID] = row.Content
+		// One on the page as a block alone is brought back as one that left it.
+		if row.Stands {
+			now[row.ID] = row.Content
+		}
 		if _, kept := held[row.ID]; !kept {
 			gone = append(gone, row.ID)
 		}
 	}
-	return now, deleteDatabaseContainerBlocks(app, gone, actorID)
+	return now, deleteDatabaseContainerBlocks(app, gone, actorID, nil)
 }
 
 // bringBackPageHistoryDatabaseBlocks writes the database row of each

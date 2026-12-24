@@ -4,7 +4,7 @@
   "views": {
     "recents": "Recentes",
     "favorites": "Favoritos",
-    "shared": "Partilhados",
+    "shared": "Partilhadas",
     "private": "Privado",
     "teamspaces": "Espaços de equipa",
     "documents": "Documentos"
@@ -13,7 +13,7 @@
   "moreViews_one": "Mais {{count}}…",
   "moreViews_many": "Mais {{count}}…",
   "moreViews_other": "Mais {{count}}…",
-  "searchViews": "Pesquisar uma vista...",
+  "searchViews": "Pesquisar uma vista…",
   "columns": {
     "name": "Nome da página",
     "creator": "Criado por",
@@ -30,19 +30,19 @@
   "table": "Páginas em {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "As suas páginas favoritas aparecerão aqui",
+      "title": "Ainda sem favoritos",
       "body": "Marque uma página como favorita para lhe aceder rapidamente em qualquer parte do espaço de trabalho"
     },
     "shared": {
-      "title": "As suas páginas partilhadas aparecerão aqui",
+      "title": "Ainda sem páginas partilhadas",
       "body": "As páginas que partilhou com outras pessoas no seu espaço de trabalho aparecem aqui"
     },
     "recents": {
-      "title": "As suas páginas visitadas recentemente aparecerão aqui",
+      "title": "Ainda sem páginas recentes",
       "body": "As páginas que abre aparecem aqui, para voltar a elas facilmente"
     },
     "private": {
-      "title": "As suas páginas privadas aparecerão aqui",
+      "title": "Ainda sem páginas privadas",
       "body": "Uma página privada no Leafen é só sua até a partilhar"
     },
     "createPage": "Criar nova página"
@@ -84,7 +84,6 @@
   "addPageInside": "Adicionar página",
   "filter": "Filtro",
   "addFilter": "Adicionar filtro",
-  "closeFilterMenu": "Fechar filtro",
   "group": "Agrupar",
   "noGrouping": "Nenhum",
   "includeArchived": "Incluir páginas arquivadas",
@@ -108,9 +107,9 @@
   "addTeamspacePage": "Adicionar",
   "myTeamspaces": "Os meus espaços de equipa",
   "moreTeamspaces": "Mais espaços de equipa",
-  "noJoinedTeamspaces": "Sem espaços de equipa associados",
-  "noTeamspacesToJoin": "Sem espaços de equipa para aderir",
-  "moreTeamspaceSettings": "Aderir, ver membros ou duplicar {{name}}",
+  "noJoinedTeamspaces": "Não aderiu a nenhum espaço de equipa",
+  "noTeamspacesToJoin": "Sem espaços de equipa em que entrar",
+  "moreTeamspaceSettings": "Entrar, ver membros ou duplicar {{name}}",
   "moreClosedTeamspaceSettings": "Pedir adesão, ver membros ou duplicar {{name}}",
   "editView": "Editar vista",
   "hideSidebarSection": "Ocultar secção na barra lateral",
@@ -121,15 +120,15 @@
     "count_one": "{{count}} selecionado",
     "count_many": "{{count}} selecionados",
     "count_other": "{{count}} selecionados",
-    "clear_one": "Limpar o {{count}} selecionado",
-    "clear_many": "Limpar os {{count}} selecionados",
-    "clear_other": "Limpar os {{count}} selecionados",
+    "clear_one": "Limpar seleção ({{count}})",
+    "clear_many": "Limpar seleção ({{count}})",
+    "clear_other": "Limpar seleção ({{count}})",
     "more": "Mais ações para os selecionados",
     "actions_one": "Ações para {{count}} selecionado",
     "actions_many": "Ações para {{count}} selecionados",
     "actions_other": "Ações para {{count}} selecionados",
     "removeRecent": "Remover dos recentes",
-    "copyLinks": "Copiar links para todos",
+    "copyLinks": "Copiar links de todos",
     "couldntRemoveRecent": "Não foi possível remover dos recentes",
     "select": "Selecionar {{title}}",
     "selectAll": "Selecionar tudo",
@@ -175,8 +174,8 @@
     "where": "Em",
     "homeTitle": "Documentos",
     "choosePage": "Pesquisar uma página…",
-    "createFailed": "Não foi possível iniciar o documento",
-    "pageConflict": "Não é possível iniciar um documento nessa página",
+    "createFailed": "Não foi possível criar o documento",
+    "pageConflict": "Não é possível criar um documento nessa página",
     "pageLocked": "Essa página está bloqueada, pelo que não é possível criar um documento nela. Desbloqueie-a primeiro em «Bloqueada», no topo da página.",
     "untitled": {
       "docx": "Documento sem título",

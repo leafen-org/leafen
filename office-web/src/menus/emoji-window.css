@@ -1,0 +1,36 @@
+/* Insert › Emoji (EmojiWindow.tsx): by the line written, 370 by 404 — a field, the groups' buttons, nine emoji of 40 to a
+   row, and the nine most put in at its foot. On a narrower screen as many to a row as fit. */
+.emoji-window { position: fixed; z-index: 31; display: flex; flex-direction: column; box-sizing: border-box; width: min(370px, 100vw - 16px); height: min(404px, 100vh - 16px); border-radius: 8px;
+  background: var(--panel); color: var(--text); box-shadow: 0 2px 6px 2px var(--shade-15); }
+.emoji-field { display: flex; flex: none; align-items: center; gap: 6px; box-sizing: border-box; height: 32px; margin: 12px 8px 0; padding-inline: 9px;
+  border: 1px solid var(--line); border-radius: 20px; color: var(--muted); }
+.emoji-field:focus-within { border-color: var(--accent); }
+.emoji-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+.emoji-groups { display: flex; flex: none; justify-content: space-between; box-sizing: border-box; height: 60px; padding: 16px 13px 0; }
+.emoji-groups button { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
+.emoji-groups button:hover, .emoji-groups button:focus-visible { background: var(--hover); outline: none; }
+.emoji-groups button:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.emoji-groups button[aria-pressed="true"] { color: var(--accent); }
+.emoji-groups button[aria-pressed="true"]::after { content: ""; position: absolute; inset-inline: 9px; inset-block-end: 0; height: 2px; border-radius: 1px; background: currentColor; }
+.emoji-list { flex: 1; min-height: 0; margin-block-start: 2px; overflow: hidden auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.emoji-list [data-group] { content-visibility: auto; }
+.emoji-list h3 { height: 20px; margin: 8px 10px 10px; font-size: 11px; font-weight: 500; line-height: 20px; }
+.emoji-list p { margin: 24px 16px; color: var(--muted); font-size: 14px; text-align: center; }
+/* Nine to a row beside a scrollbar that takes its own room too. */
+.emoji-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); padding-inline: 4px; }
+.emoji-cells > span, .emoji-tones > span, .emoji-most > button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 25px; line-height: 1; cursor: pointer; }
+.emoji-cells > span { width: 100%; }
+.emoji-cells > span:hover, .emoji-cells > span[aria-selected="true"], .emoji-tones > span[aria-selected="true"],
+.emoji-most > button:hover, .emoji-most > button:focus-visible { background: var(--lit); outline: none; }
+/* The corner that opens its skin tones: a triangle of 5 in a place of 14 to press. */
+.emoji-cells [data-tones] { position: absolute; inset-block-end: 0; inset-inline-end: 0; width: 14px; height: 14px; }
+.emoji-cells [data-tones]::after { content: ""; position: absolute; inset-block-end: 2px; inset-inline-end: 2px; border-block-start: 5px solid transparent;
+  border-inline-end: 5px solid var(--muted); }
+.emoji-most { display: flex; flex: none; box-sizing: border-box; height: 46px; padding: 4px 4px 0; overflow: hidden; }
+.emoji-tones { position: absolute; z-index: 1; display: flex; padding: 4px; border-radius: 4px; background: var(--panel); box-shadow: 0 2px 6px 2px var(--shade-15); }
+.emoji-told { position: absolute; z-index: 1; width: max-content; max-width: 240px; padding: 4px 8px; border-radius: 4px; background: var(--toast-bg);
+  color: var(--toast-ink); font-size: 12px; transform: translateX(calc(-50% * var(--inline-sign, 1))); pointer-events: none; }
+@media (forced-colors: active) {
+  .emoji-cells > span[aria-selected="true"], .emoji-tones > span[aria-selected="true"] { outline: 2px solid Highlight; }
+}

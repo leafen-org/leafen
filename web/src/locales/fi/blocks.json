@@ -2,126 +2,126 @@
   "defs": {
     "paragraph": {
       "label": "Teksti",
-      "description": "Aloita kirjoittamalla vain tekstiä",
-      "placeholder": "Lisää lohkoja painamalla /"
+      "description": "Kirjoita tavallinen tekstikappale",
+      "placeholder": "Paina / lisätäksesi lohkoja"
     },
     "child_page": {
       "label": "Sivu",
-      "description": "Upota tähän sivuun alisivu"
+      "description": "Aloita uusi sivu tämän sivun sisään"
     },
     "link_to_page": {
-      "label": "Linkki sivuun",
-      "description": "Linkitä olemassa olevalle sivulle"
+      "label": "Sivulinkki",
+      "description": "Linkitä sivulle, joka sinulla jo on"
     },
     "heading_1": {
       "label": "Otsikko 1",
-      "description": "Suuri osion otsikko",
+      "description": "Sivun pääosille",
       "placeholder": "Otsikko 1"
     },
     "toggle_heading_1": {
-      "label": "Avattava otsikko 1",
-      "description": "Piilota suuren otsikon sisällä oleva sisältö",
+      "label": "Supistettava otsikko 1",
+      "description": "Tason 1 otsikko, jonka alla olevan sisällön voi piilottaa",
       "placeholder": "Otsikko 1"
     },
     "heading_2": {
       "label": "Otsikko 2",
-      "description": "Keskikokoinen osion otsikko",
+      "description": "Osan sisällä oleville osioille",
       "placeholder": "Otsikko 2"
     },
     "toggle_heading_2": {
-      "label": "Avattava otsikko 2",
-      "description": "Piilota keskikokoisen otsikon sisällä oleva sisältö",
+      "label": "Supistettava otsikko 2",
+      "description": "Tason 2 otsikko, jonka alla olevan sisällön voi piilottaa",
       "placeholder": "Otsikko 2"
     },
     "heading_3": {
       "label": "Otsikko 3",
-      "description": "Pieni osion otsikko",
+      "description": "Osion sisällä oleville aiheille",
       "placeholder": "Otsikko 3"
     },
     "toggle_heading_3": {
-      "label": "Avattava otsikko 3",
-      "description": "Piilota pienen otsikon sisällä oleva sisältö",
+      "label": "Supistettava otsikko 3",
+      "description": "Tason 3 otsikko, jonka alla olevan sisällön voi piilottaa",
       "placeholder": "Otsikko 3"
     },
     "heading_4": {
       "label": "Otsikko 4",
-      "description": "Pienempi osion otsikko",
+      "description": "Aiheen sisällä oleville kohdille",
       "placeholder": "Otsikko 4"
     },
     "toggle_heading_4": {
-      "label": "Avattava otsikko 4",
-      "description": "Piilota sisältö pienemmän otsikon sisälle",
+      "label": "Supistettava otsikko 4",
+      "description": "Tason 4 otsikko, jonka alla olevan sisällön voi piilottaa",
       "placeholder": "Otsikko 4"
     },
     "to_do": {
       "label": "Tehtävälista",
-      "description": "Seuraa tehtäviä tehtäväluettelon avulla",
+      "description": "Kohteita, jotka voit rastittaa",
       "placeholder": "Tehtävä"
     },
     "bulleted_list_item": {
-      "label": "Luettelo",
-      "description": "Luo yksinkertainen luettelo",
+      "label": "Pisteluettelo",
+      "description": "Listaa kohdat ilman tiettyä järjestystä",
       "placeholder": "Lista"
     },
     "numbered_list_item": {
       "label": "Numeroitu luettelo",
-      "description": "Luo numeroitu luettelo",
+      "description": "Lista, joka numeroi itsensä",
       "placeholder": "Lista"
     },
     "toggle": {
-      "label": "Avattava lista",
-      "description": "Vaihtuvat luettelot voivat näyttää tai piilottaa sisältöä",
-      "placeholder": "Avaa"
+      "label": "Supistettava luettelo",
+      "description": "Piilota yksityiskohdat, kunnes niitä tarvitaan",
+      "placeholder": "Supistettava lohko"
     },
     "quote": {
       "label": "Lainaus",
-      "description": "Tallenna lainaus",
+      "description": "Erottele toisen sanat muusta tekstistä",
       "placeholder": "Tyhjä lainaus"
     },
     "callout": {
-      "label": "Huomiokohta",
-      "description": "Saa tekstisi erottumaan",
+      "label": "Huomiolohko",
+      "description": "Lisää huomautus värilliseen laatikkoon",
       "placeholder": "Kirjoita jotain…"
     },
     "divider": {
-      "label": "Jakaja",
-      "description": "Jaa lohkoja visuaalisella tavalla"
+      "label": "Erotin",
+      "description": "Piirrä viiva lohkojen väliin"
     },
     "code": {
       "label": "Koodi",
-      "description": "Tallenna koodinpätkä"
+      "description": "Näytä koodi syntaksikorostuksella"
     },
     "equation": {
       "label": "Yhtälölohko",
-      "description": "Näytä erillinen matemaattinen yhtälö"
+      "description": "Matematiikka omalle rivilleen"
     },
     "table_of_contents": {
       "label": "Sisällysluettelo",
-      "description": "Näyttää sivun jäsennyksen"
+      "description": "Listaa tämän sivun otsikot linkkeinä"
     },
     "synced_block": {
       "label": "Synkronoitu lohko",
-      "description": "Synkronoi sisältöä eri sivujen välillä"
+      "description": "Näytä sama sisältö useassa paikassa"
     },
     "button": {
       "label": "Painike",
-      "description": "Suorita mukautettuja automaatioita yhdellä napsautuksella"
+      "description": "Suorita useita vaiheita yhdellä painalluksella"
     },
     "tab": {
       "label": "Välilehdet",
-      "description": "Järjestä välilehtien sisältöä",
+      "description": "Jaa sisältö välilehtiin",
       "placeholder": "Välilehdet"
     },
     "breadcrumb": {
       "label": "Navigointipolku",
-      "description": "Näytä nykyisen sivun sijainti"
+      "description": "Näytä sivut, joiden alla tämä sivu on"
     },
     "action_copy_link": {
-      "label": "Kopioi linkki lohkoon",
+      "label": "Kopioi lohkon linkki",
       "description": ""
     },
     "action_duplicate": {
-      "label": "Kopioi",
+      "label": "Monista",
       "description": ""
     },
     "action_move_to": {
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "Esitä täältä",
+      "label": "Esitä tästä",
       "description": ""
     },
     "action_delete": {
@@ -137,164 +137,164 @@
     },
     "simple_table": {
       "label": "Taulukko",
-      "description": "Lisää sivulle sisältöä yksinkertaisessa taulukkomuodossa"
+      "description": "Tekstiä riveinä ja sarakkeina ilman tietokantaa"
     },
     "column_list_2": {
       "label": "2 saraketta",
-      "description": "Luo kaksi lohkosaraketta"
+      "description": "Järjestä lohkot 2 sarakkeeseen"
     },
     "column_list_3": {
       "label": "3 saraketta",
-      "description": "Luo kolme lohkosaraketta"
+      "description": "Järjestä lohkot 3 sarakkeeseen"
     },
     "column_list_4": {
       "label": "4 saraketta",
-      "description": "Luo neljä lohkosaraketta"
+      "description": "Järjestä lohkot 4 sarakkeeseen"
     },
     "column_list_5": {
       "label": "5 saraketta",
-      "description": "Luo viisi lohkosaraketta"
+      "description": "Järjestä lohkot 5 sarakkeeseen"
     },
     "code_mermaid": {
       "label": "Koodi – Mermaid",
-      "description": "Luo kaavio koodia kirjoittamalla"
+      "description": "Piirrä kaavio Mermaid-koodista"
     },
     "image": {
       "label": "Kuva",
-      "description": "Lähetä tai upota linkkinä"
+      "description": "Lisää kuva laitteeltasi tai linkistä"
     },
     "video": {
       "label": "Video",
-      "description": "Upota YouTubesta, Vimeosta jne."
+      "description": "Toista lähetetty video tai YouTube-linkki"
     },
     "audio": {
       "label": "Ääni",
-      "description": "Upota SoundCloudista, Spotifystä jne."
+      "description": "Toista lähetetty äänitiedosto tai Spotify-linkki"
     },
     "bookmark": {
       "label": "Verkkokirjanmerkki",
-      "description": "Tallenna linkki visuaalisena kirjanmerkkinä"
+      "description": "Näytä linkki korttina, jossa on esikatselu"
     },
     "embed": {
-      "label": "Upota",
-      "description": "PDF-tiedostot, Google Maps ja paljon muuta"
+      "label": "Upotus",
+      "description": "Näytä toisen sivuston sisältö sivulla"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Lähetä tai linkitä HTML-tiedosto"
+      "description": "Näytä lähettämäsi tai linkittämäsi HTML-tiedosto"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Upota Google Doc- tai Google Sheet -tiedosto jne."
+      "description": "Näytä tiedosto Google Drivesta"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Upota Google Map"
+      "description": "Näytä paikka Google Mapsissa"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Upota Figma-tiedosto"
+      "description": "Näytä Figma-suunnitelma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Upota Miro-taulu"
+      "description": "Näytä Miro-taulu sivulla"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Upota Excalidraw-taulu"
+      "description": "Näytä Excalidraw-piirros"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Upota Loom-tallenne"
+      "description": "Toista Loom-video"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Upota Typeform-lomake"
+      "description": "Anna ihmisten täyttää Typeform-lomake tässä"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Upota CodePen-tiedosto"
+      "description": "Suorita CodePen sivulla"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Upota REPL"
+      "description": "Näytä Replit-projekti"
     },
     "file": {
       "label": "Tiedosto",
       "insertLabel": "Tiedosto",
-      "description": "Lähetä tai upota linkkinä"
+      "description": "Liitä tiedosto laitteeltasi tai linkki"
     },
     "child_database": {
-      "label": "Tietokanta – koko sivu",
-      "description": "Lisää uusi tietokanta alasivuna"
+      "label": "Koko sivun tietokanta",
+      "description": "Aloita tietokanta omalle sivulleen"
     },
     "inline_database": {
-      "label": "Tietokanta – tekstiin sidottu",
+      "label": "Upotettu tietokanta",
       "description": "Lisää uusi tietokanta suoraan tälle sivulle"
     },
     "inline_database_table": {
       "label": "Taulukkonäkymä",
-      "description": "Taulukkonäkymä uudesta tai jo olemassa olevasta tietolähteestä."
+      "description": "Taulukkonäkymä uudesta tai jo olemassa olevasta tietolähteestä"
     },
     "inline_database_board": {
       "label": "Taulunäkymä",
-      "description": "Luo Kanban-taulunäkymä tietokantaan"
+      "description": "Näytä sivut kortteina, joita siirrät sarakkeesta toiseen"
     },
     "inline_database_list": {
       "label": "Listanäkymä",
-      "description": "Luo listanäkymä tietokantaan"
+      "description": "Näytä sivut tavallisena listana"
     },
     "inline_database_timeline": {
       "label": "Aikajananäkymä",
-      "description": "Luo aikajananäkymä tietokantaan"
+      "description": "Näytä sivut palkkeina alku- ja loppupäivämäärän välillä"
     },
     "inline_database_calendar": {
       "label": "Kalenterinäkymä",
-      "description": "Luo kalenterinäkymä tietokantaan"
+      "description": "Näytä sivut kalenterissa päivämäärän mukaan"
     },
     "inline_database_gallery": {
       "label": "Gallerianäkymä",
-      "description": "Luo gallerianäkymä tietokantaan"
+      "description": "Selaa sivuja kuvallisina kortteina"
     },
     "inline_database_feed": {
-      "label": "Syötteen näkymä",
-      "description": "Luo syötteen tietokantanäkymä"
+      "label": "Syötenäkymä",
+      "description": "Lue sivuja peräkkäin"
     },
     "inline_database_dashboard": {
-      "label": "Koontinäyttönäkymä",
-      "description": "Luo koontinäytön tietokantanäkymä"
+      "label": "Koontinäyttö",
+      "description": "Useita kaavioita ja näkymiä yhdellä näytöllä"
     },
     "inline_database_map": {
       "label": "Karttanäkymä",
-      "description": "Luo kartan tietokantanäkymä"
+      "description": "Näytä sivut kartalla paikan mukaan"
     },
     "chart_bar": {
-      "label": "Pystysuuntainen pylväskaavio",
-      "description": "Näytä tietokannan arvot pystysuuntaisina pylväinä."
+      "label": "Pylväskaavio",
+      "description": "Näytä tietokannan arvot pystysuuntaisina pylväinä"
     },
     "chart_horizontal_bar": {
-      "label": "Vaakasuuntainen pylväskaavio",
-      "description": "Näytä tietokannan arvot vaakasuuntaisina pylväinä."
+      "label": "Vaakapalkkikaavio",
+      "description": "Näytä tietokannan arvot vaakasuuntaisina pylväinä"
     },
     "chart_line": {
       "label": "Viivakaavio",
-      "description": "Luo viivakaavio tietokannasta"
+      "description": "Näytä tietokannan arvot viivana"
     },
     "chart_donut": {
       "label": "Rengaskaavio",
-      "description": "Luo rengaskaavio tietokannasta"
+      "description": "Näytä kokonaisuuden jakautuminen renkaana"
     },
     "chart_number": {
       "label": "Numerokaavio",
-      "description": "Luo numerokaavio tietokannasta."
+      "description": "Näytä lukumäärä, summa tai keskiarvo yhtenä numerona"
     },
     "inline_database_form": {
       "label": "Lomake",
-      "description": "Luo lomake alusta alkaen"
+      "description": "Kerää vastauksia tietokantaan"
     },
     "inline_database_linked": {
       "label": "Tietolähteen linkitetty näkymä",
-      "description": "Näytä jo olemassa oleva tietolähde tällä sivulla."
+      "description": "Näytä jo olemassa oleva tietolähde tällä sivulla"
     },
     "color_default": {
       "label": "Oletusteksti",
@@ -329,7 +329,7 @@
       "description": ""
     },
     "color_pink": {
-      "label": "Vaaleanpunainen teksti",
+      "label": "Pinkki teksti",
       "description": ""
     },
     "color_red": {
@@ -378,39 +378,39 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Upota PDF"
+      "description": "Lue PDF suoraan sivulla"
     },
     "inline_person": {
-      "label": "Mainitse henkilö",
-      "description": "Pingaa jotakuta, jotta hän saa ilmoituksen"
+      "label": "Henkilön maininta",
+      "description": "Mainitse joku, niin hän saa ilmoituksen"
     },
     "inline_page": {
-      "label": "Mainitse sivu tai tietolähde",
-      "description": "Lisää linkki sivuun tai tietolähteeseen tekstiisi."
+      "label": "Sivun tai tietolähteen maininta",
+      "description": "Lisää linkki sivuun tai tietolähteeseen tekstiisi"
     },
     "inline_date": {
       "label": "Päivämäärä tai muistutus",
-      "description": "Syötä tekstiin päivämäärä tai muistutus"
+      "description": "Lisää päivämäärä ja halutessasi muistutus"
     },
     "inline_emoji": {
       "label": "Emoji",
-      "description": "Etsi emoji ja lisää se tekstiisi."
+      "description": "Etsi emoji ja lisää se tekstiisi"
     },
     "inline_equation": {
-      "label": "Tekstiin sidottu yhtälö",
-      "description": "Syötä tekstiin matemaattisia symboleita"
+      "label": "Riviyhtälö",
+      "description": "Matematiikka lauseen sisällä"
     },
     "turn_into": {
-      "label": "Muuta kohteeksi",
+      "label": "Muunna",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Tuo tietoja CSV-tiedostosta Leafeniin"
+      "description": "Tuo tietoja CSV:stä Leafeniin"
     },
     "import_markdown": {
-      "label": "Teksti ja Markdown",
-      "description": "Muunna teksti ja Markdown-tiedostot Leafen-sivuiksi."
+      "label": "Teksti & Markdown",
+      "description": "Muunna teksti- ja Markdown-tiedostot Leafen-sivuiksi"
     },
     "import_word": {
       "label": "Word",
@@ -422,7 +422,7 @@
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Tuo tietoja PDF-tiedostosta Leafeniin"
+      "description": "Tuo tietoja PDF:stä Leafeniin"
     }
   }
 }

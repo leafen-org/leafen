@@ -4,10 +4,10 @@
   "scope": {
     "label": "Nafasi zote za kazi",
     "tip": "Tafuta katika kila nafasi ya kazi uliyomo",
-    "narrowed": "Kichujio kinaifanya utafutaji huu uwe katika nafasi hii ya kazi pekee",
+    "narrowed": "Kichujio kinaufanya utafutaji huu uwe katika nafasi hii ya kazi pekee",
     "placeholder": "Tafuta katika nafasi zote za kazi…"
   },
-  "quickFind": "Tafuta Leafen",
+  "quickFind": "Tafuta katika Leafen",
   "closeSearch": "Funga utafutaji",
   "phoneCancel": "Ghairi",
   "sections": {
@@ -16,8 +16,8 @@
     "favorites": "Vipendwa",
     "results": "Matokeo"
   },
-  "searchingDetail": "Inatafuta...",
-  "searchingPageContent": "Inatafuta maudhui ya ukurasa...",
+  "searchingDetail": "Inatafuta…",
+  "searchingPageContent": "Inatafuta maudhui ya ukurasa…",
   "indexBacklog": "Baadhi ya mabadiliko ya hivi majuzi bado yanawekwa kwenye faharasa na huenda bado hayajaonekana.",
   "noPagesFound": "Hakuna kurasa zilizopatikana",
   "contentState": {
@@ -45,7 +45,7 @@
     "inEmpty": "Katika",
     "searchTeamspaces": "Tafuta nafasi za timu",
     "remove": "Ondoa",
-    "clearChosen": "Futa",
+    "clearChosen": "Ondoa",
     "noPages": "Hakuna matokeo",
     "unchoose": "Ondoa {{name}}",
     "sheet": "Vichujio",
@@ -77,32 +77,32 @@
   "editedAt": "Ilihaririwa {{time}}",
   "editedTime": {
     "now": "sasa hivi",
-    "minutes": "Dakika {{minutes}} zilizopita",
-    "hours": "Saa {{hours}} zilizopita",
-    "days": "Siku {{days}} zilizopita"
+    "minutes": "dakika {{minutes}} zilizopita",
+    "hours": "saa {{hours}} zilizopita",
+    "days": "siku {{days}} zilizopita"
   },
   "highlights": {
-    "label": "Mambo muhimu",
-    "show": "Onyesha paneli ya mambo muhimu",
-    "hide": "Ficha paneli ya mambo muhimu",
+    "label": "Sehemu zilizoangaziwa",
+    "show": "Onyesha paneli ya sehemu zilizoangaziwa",
+    "hide": "Ficha paneli ya sehemu zilizoangaziwa",
     "copyLink": "Nakili kiungo",
     "copiedLink": "Kiungo kimenakiliwa",
     "open": "Fungua"
   },
   "footer": {
     "openInNewTab": "Fungua kwenye kichupo kipya",
-    "commandSearch": "Utafutaji wa amri",
+    "commandSearch": "Utafutaji wa Amri",
     "commandSearchEdit": "Bofya ili kuhariri njia ya mkato",
     "commandSearchTipHeader": "Tumia utafutaji popote",
     "commandSearchTip": "Tafuta wakati wowote, hata Leafen ikiwa imepunguzwa: bonyeza {{shortcut}} au bofya <icon></icon> kwenye upau wa menyu."
   },
   "settings": {
     "label": "Mipangilio ya utafutaji",
-    "keepFilters": "Dumisha vichujio katika vipindi"
+    "keepFilters": "Kumbuka vichujio katika vipindi vijavyo"
   },
   "noResults": {
     "title": "Hakuna matokeo",
-    "inTrash": "Kurasa zilizofutwa zinaweza kuwa na kile unachotafuta.",
+    "inTrash": "Kurasa zilizofutwa zinaweza kuwa na kile unachotafuta",
     "searchTrash": "Tafuta kurasa zilizofutwa"
   },
   "visits": {

@@ -24,7 +24,8 @@ import { confirmBlockRemoval, removeBlocksAnnounced, removedDatabasePages } from
 import { confirmSyncedOriginalsRemoval, syncedOriginalsAmong } from "./syncedBlockAsks";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { insertEditorFiles } from "./mediaBlockUpload";
-import { childPageBlockPageId } from "./useBlockPageMenu";
+import { blocksTurnInto } from "./blockTurnRule";
+import { childPageBlockPageId } from "./pageBlock";
 import { moveBlocksByKeys } from "./syncedCopyMove";
 import { lineChosenByKey } from "./nativeTiptapProductKeys";
 import { markChosenBlocks } from "./chosenBlockMarks";
@@ -215,6 +216,8 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       const turnInto = shortcutBlockType(event);
       if (turnInto) {
         handled();
+        // As their menu: blocks it has no "전환" for stay as they are, chosen — a synced block or a divider, with lines too.
+        if (!blocksTurnInto(adapter, ids, turnInto)) return;
         // Chosen blocks turned pages, one or several, each stay in place
         // unopened and none stays chosen (⌘⌥9).
         if (turnInto !== "child_page") setSelection(new Set(adapter.changeType(ids, turnInto)));

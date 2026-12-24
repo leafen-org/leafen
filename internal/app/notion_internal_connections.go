@@ -348,7 +348,7 @@ func createInternalConnection(event *core.RequestEvent) error {
 			return err
 		}
 		if count >= internalConnectionMaxPerSpace {
-			return errInternalConnectionLimit
+			return refuse(internalConnectionRefused{errInternalConnectionLimit, "connectionsFull"}, "a workspace has up to %d connections; delete one you no longer use first", internalConnectionMaxPerSpace)
 		}
 		if _, err := txApp.DB().Insert(notionOAuthGrantsTable, dbx.Params{
 			"id": grantID, "owner_id": user.Id, "client_id": internalConnectionClientPrefix + id, "client_name": name,

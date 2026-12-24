@@ -16,10 +16,10 @@
       "fields": [
         { "goName": "ItemName", "jsonName": "itemName", "goType": "string", "tsType": "string", "optional": true, "about": "items/<the item's ID>." },
         { "goName": "AncestorName", "jsonName": "ancestorName", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Filter", "jsonName": "filter", "goType": "string", "tsType": "string", "optional": true, "about": "As Google's: time and detail.action_detail_case, as\ndetail.action_detail_case:PERMISSION_CHANGE." },
+        { "goName": "Filter", "jsonName": "filter", "goType": "string", "tsType": "string", "optional": true, "about": "As the Drive Activity API takes it: time and detail.action_detail_case,\nas detail.action_detail_case:PERMISSION_CHANGE." },
         { "goName": "PageSize", "jsonName": "pageSize", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "PageToken", "jsonName": "pageToken", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Everywhere", "jsonName": "leafenEverywhere", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Leafen's: everything the person may see — their My Drive, the shared\ndrives they are in and what others share with them — where Google's\nquery asks one item or one folder at a time." }
+        { "goName": "Everywhere", "jsonName": "leafenEverywhere", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Leafen's: everything the person may see — their My Drive, the shared\ndrives they are in and what others share with them — where the API's query asks\none item or one folder at a time." }
       ]
     },
     {

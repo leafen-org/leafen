@@ -2,11 +2,11 @@
 // document's print layout, ruler and non-printing characters, a workbook's
 // formula bar, a presentation's ruler, speaker notes and slides down the side
 // —, kept with their account for each kind (the drive's settings, officeView)
-// and put back as an editor opens a file, as the original keeps them over a
-// reload, from file to file and on another computer. This browser keeps a
-// copy, which the menus read at once and the account's replaces as a file
-// opens. What a file keeps in itself, and its editors change for everyone (a
-// sheet's gridlines, a deck's guides), stays the file's.
+// and put back as an editor opens a file, the same over a reload, from file to
+// file and on another computer. This browser keeps a copy, which the menus read
+// at once and the account's replaces as a file opens. What a file keeps in
+// itself, and its editors change for everyone (a sheet's gridlines, a deck's
+// guides), stays the file's.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { driveSettings, settingsChanged, STARTING } from "../driveSettings";
 import type { Kind } from "../engine";
@@ -78,8 +78,8 @@ export const keptLine = (kind: Kind, name: string, line: Line): Line => line ===
   },
 };
 
-/** A presentation's toggles kept, each set by its engine's command. */
-const deckKept = ["ruler", "notes", "thumbnails"];
+/** A presentation's toggles kept, each set by its engine's command; its slides down the side go by the window too (besidePage.ts). */
+const deckKept = ["ruler", "notes"];
 
 /** Puts the person's kept View back in an editor that has just opened a file, nothing of the file changed. */
 export async function restoreView(kind: Kind, control: Control): Promise<void> {

@@ -1,6 +1,6 @@
 {
   "play": "Predvajaj",
-  "pause": "Premor",
+  "pause": "Začasno ustavi",
   "prev": "Prejšnji korak",
   "next": "Naslednji korak",
   "stepLabel": "Korak {{n}} od {{total}}",

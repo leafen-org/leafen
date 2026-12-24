@@ -8,37 +8,45 @@ import (
 // pageHistoryLaterBlocks settles the page's databases and what the page holds
 // now that the version it goes back to doesn't: a sub-page made since goes
 // to the trash, where it can be
-// restored. Without the page's databases (the restore's option left off) the
+// restored. One the person may not put there stays the page's sub-page, its
+// block after the version's, as does a page that was in the version's wiki
+// with no link in its body: with its block gone, a page left under this one
+// showed neither in its body nor in the trash. Without the page's databases
+// (the restore's option left off) the
 // databases stay as they are now: one made since stays, after the version's
 // blocks, and one the version held that the page doesn't hold now stays away
 // — an inline or full-page database since moved to the trash, a linked view
 // since removed, none of them back nor in the restore's preview; before, it
 // came back, a linked view with its tabs. With the databases, the version's
 // come back and those made
-// since leave, a full-page one to the trash. It returns the sub-pages to put
-// in the trash once the page is restored. The page's structure is only read
-// here.
+// since leave, a full-page one to the trash. A wiki's database is no such
+// database: it comes back with its wiki, and stays with it, and so do the
+// links of the wiki's pages made since, unless the version's rows come back
+// with it. It returns the
+// sub-pages to put in the trash once the page is restored. The page's
+// structure is only read here.
 func pageHistoryLaterBlocks(
-	app core.App, pageID string, target pageHistoryMaterializedState, restoreDatabases bool,
-	documents *pageHistoryDocuments,
+	app core.App, actorID, pageID string, target pageHistoryMaterializedState, restoreDatabases bool,
+	shape pageHistoryRestoreShape, documents *pageHistoryDocuments,
 ) ([]string, error) {
 	current, _, found, err := documents.read(app, ygoStructuralStream, pageID)
 	if err != nil || !found {
 		return nil, err
 	}
-	now, err := structuralMetadata(current)
-	if err != nil {
-		return nil, err
-	}
+	now := shape.Now
 	then, err := structuralMetadata(target.Structural)
 	if err != nil {
 		return nil, err
 	}
 	if !restoreDatabases {
-		if err := leavePageHistoryDatabasesAway(app, target, now, then); err != nil {
+		if err := leavePageHistoryDatabasesAway(app, target, now, then, shape); err != nil {
 			return nil, err
 		}
 		keepPageHistoryDatabasesAsNow(target, now, then)
+	}
+	links, linked := map[string]string{}, pageHistorySubPages(then)
+	if shape.StaysWiki && (!restoreDatabases || !shape.StandsInVersion) {
+		links = markedWikiPageLinks(now)
 	}
 	order, err := structuralOrder(current, "")
 	if err != nil {
@@ -74,38 +82,62 @@ func pageHistoryLaterBlocks(
 			// full-page database goes to the trash.
 			if isChildPageBlock(id, entry) || entry.Type == graphBlockTypeChildDatabase {
 				if child, _ := entry.Content["childPageId"].(string); child != "" {
-					trash = append(trash, child)
+					goes, err := laterPageHistorySubPageGoes(app, actorID, target, shape, child)
+					if err != nil {
+						return nil, err
+					}
+					if goes {
+						trash = append(trash, child)
+					} else {
+						kept = append(kept, id)
+					}
 				}
 			}
 		case isChildPageBlock(id, entry):
-			trash = append(trash, id)
+			goes, err := laterPageHistorySubPageGoes(app, actorID, target, shape, id)
+			if err != nil {
+				return nil, err
+			}
+			if goes {
+				trash = append(trash, id)
+			} else {
+				kept = append(kept, id)
+			}
+		case links[id] != "" && !linked[links[id]]:
+			kept = append(kept, id)
 		}
 	}
-	if len(kept) > 0 {
-		target.Structural.Transact(func(transaction *crdt.Transaction) {
-			metadata := transaction.GetMap(ygoBlockMetadataRoot)
-			for _, id := range kept {
-				entry := now[id]
-				metadata.Set(transaction, id, map[string]any{
-					"parentId": "", "type": entry.Type, "content": entry.Content,
-				})
-			}
-			transaction.GetArray(blockOrderRoot("")).Push(transaction, stringSliceAsAny(kept))
-		})
-	}
+	appendPageHistoryBlocks(target, now, kept)
 	return trash, nil
+}
+
+// laterPageHistorySubPageGoes reports whether a sub-page the version's blocks
+// don't hold goes to the trash: one made since that the person may put there.
+func laterPageHistorySubPageGoes(
+	app core.App, actorID string, target pageHistoryMaterializedState, shape pageHistoryRestoreShape, pageID string,
+) (bool, error) {
+	if held, err := pageHistoryPageInWikiThen(app, target, shape.Then, pageID, shape.At); err != nil || held {
+		return false, err
+	}
+	if _, err := authorizePageBody(app, actorID, pageID, permissionWorkspaceWrite); isPermissionDenied(err) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // leavePageHistoryDatabasesAway takes out of the version's blocks the
 // databases the page doesn't hold now, so that a restore leaving the
 // databases as they are doesn't bring them back. A database moved to another
-// page stays there too, as it did (bringBackPageHistoryBlocks).
+// page stays there too, as it did (bringBackPageHistoryBlocks). The database
+// of the wiki the page turns into again comes back with it.
 func leavePageHistoryDatabasesAway(
-	app core.App, target pageHistoryMaterializedState, now, then map[string]structuralBlockMetadata,
+	app core.App, target pageHistoryMaterializedState, now, then map[string]structuralBlockMetadata, shape pageHistoryRestoreShape,
 ) error {
 	away := map[string][]string{}
 	for id, entry := range then {
-		if _, there := now[id]; there {
+		if _, there := now[id]; there || shape.Back && id == shape.Then.BlockID {
 			continue
 		}
 		database, err := isPageHistoryDatabaseBlock(app, id, entry)
@@ -208,7 +240,7 @@ func trashPageHistoryLaterSubPages(app core.App, actorID, requestID string, page
 		}
 		input := normalizePageMetadataInput(pageMetadataInput{
 			Title: page.GetString("title"), ParentID: page.GetString("parent_id"), InTrash: true,
-			MutationID: "page-history-restore-trash:" + requestID + ":" + id, BaseCursor: page.GetInt("cursor"),
+			MutationID: pageHistoryTrashedSubPageChange(requestID, id), BaseCursor: page.GetInt("cursor"),
 		})
 		if _, _, err := applyPageMetadata(app, actorID, id, input, pageMetadataRequestHash(id, input)); err != nil {
 			return err

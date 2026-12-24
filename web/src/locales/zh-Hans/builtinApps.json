@@ -16,6 +16,17 @@
           "limit": "数量"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "网页剪藏",
+      "title": "标题",
+      "uRL": "网址",
+      "excerpt": "摘录",
+      "byline": "作者署名",
+      "keywords": "关键词",
+      "note": "备注",
+      "sentFrom": "发送自",
+      "received": "收到时间"
     }
   },
   "document-viewer": {
@@ -31,23 +42,23 @@
   },
   "import-toolbox": {
     "name": "导入工具箱",
-    "description": "通过迁移方案和报告，将其他工具中的空间和笔记移入 Leafen：Confluence、Evernote、Logseq、SiYuan、Obsidian 仓库和 Markdown 导出文件。",
+    "description": "通过迁移计划和报告，将其他工具中的空间和笔记迁移到 Leafen：Confluence、Evernote、Logseq、SiYuan、Obsidian 仓库和 Markdown 导出文件。",
     "surfaces": {
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "来自你的帐号或 HTML 导出的空间"
+          "description": "来自你的账号或 HTML 导出的空间"
         },
         "evernote": {
           "name": "Evernote",
           "description": "来自 ENEX 导出的笔记本"
         },
         "logseq": {
-          "name": "Logseq 笔记",
+          "name": "Logseq",
           "description": "图谱文件夹，以 ZIP 形式提供"
         },
         "siyuan": {
-          "name": "思源笔记",
+          "name": "SiYuan",
           "description": "data 文件夹或笔记本的 .sy.zip 导出"
         },
         "markdown": {
@@ -58,8 +69,8 @@
     },
     "credentials": {
       "confluence": {
-        "name": "Confluence 帐号",
-        "help": "你的 Atlassian 帐号的电子邮件地址，以及你在 id.atlassian.com › 安全 › API 令牌中创建的 API 令牌（能读取 Confluence 的范围令牌也可以）——不是你的密码。",
+        "name": "Confluence 账号",
+        "help": "你的 Atlassian 账号的电子邮件地址，以及你在 id.atlassian.com › 安全 › API 令牌中创建的 API 令牌（能读取 Confluence 的范围令牌也可以）——不是你的密码。",
         "fields": {
           "email": {
             "name": "电子邮件"
@@ -72,15 +83,15 @@
     }
   },
   "hwp-viewer": {
-    "name": "韩文文档",
-    "description": "在页面上打开韩文（HWP 和 HWPX）文档，无需 Hancom Office 即可阅读和编辑，并以原格式保存。",
+    "name": "Hangul 文档",
+    "description": "在页面上打开 Hangul（HWP 和 HWPX）文档，无需 Hancom Office 即可阅读和编辑，并以原格式保存。",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "韩文文档",
+          "name": "Hangul 文档",
           "newFiles": {
             "0": {
-              "name": "韩文文档"
+              "name": "Hangul 文档"
             }
           }
         }
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "审批",
-    "description": "发起审批、处理等你决定的审批，并查看每个请求的进展。",
+    "description": "发起审批、处理等待你审批的事项，并查看每个申请的进展。",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -105,9 +116,9 @@
     "actions": {
       "submit": {
         "name": "发起审批",
-        "description": "向审批人发送请求。",
+        "description": "向审批人发送申请。",
         "inputLabels": {
-          "requestId": "请求",
+          "requestId": "申请",
           "title": "标题",
           "approver": "审批人",
           "amount": "金额",
@@ -116,32 +127,32 @@
         }
       },
       "draft": {
-        "name": "从这里发起请求"
+        "name": "从这里发起申请"
       },
       "discard": {
         "name": "删除草稿",
         "description": "删除此人自己尚未发送的草稿。",
         "inputLabels": {
-          "requestId": "请求"
+          "requestId": "申请"
         }
       },
       "approve": {
         "name": "批准",
         "inputLabels": {
-          "requestId": "请求",
+          "requestId": "申请",
           "note": "备注"
         }
       },
       "reject": {
         "name": "拒绝",
         "inputLabels": {
-          "requestId": "请求",
+          "requestId": "申请",
           "note": "备注"
         }
       },
       "pending": {
         "name": "待我审批",
-        "description": "等待你决定的审批请求，每次 50 条：将 nextCursor 作为 cursor 传入，以获取下一批。"
+        "description": "等待你审批的申请，每次 50 条：将 nextCursor 作为 cursor 传入，以获取下一批。"
       },
       "overview": {
         "name": "概览"
@@ -159,6 +170,22 @@
       "draft": {
         "name": "发起审批"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "审批申请",
+      "title": "标题",
+      "status": "状态",
+      "draft": "草稿",
+      "waiting": "等待中",
+      "approved": "已批准",
+      "rejected": "已拒绝",
+      "requester": "申请人",
+      "approver": "审批人",
+      "amount": "金额",
+      "reason": "原因",
+      "relatedPage": "相关页面",
+      "decisionNote": "审批备注",
+      "decided": "决定时间"
     }
   },
   "briefing": {
@@ -198,8 +225,8 @@
     },
     "credentials": {
       "mail": {
-        "name": "邮箱帐号",
-        "help": "你在组织邮件服务器上的帐号。用户名通常就是你的电子邮件地址。",
+        "name": "邮箱账号",
+        "help": "你在组织邮件服务器上的账号。用户名通常就是你的电子邮件地址。",
         "fields": {
           "address": {
             "name": "电子邮件地址"
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "使用应用专用密码的 Gmail",
-        "help": "你的 Gmail 地址，以及你在 Google 帐号中创建的应用专用密码（安全 → 两步验证 → 应用专用密码，网址为 myaccount.google.com/apppasswords）——不是你的 Google 密码。",
+        "help": "你的 Gmail 地址，以及你在 Google 账号中创建的应用专用密码（安全 → 两步验证 → 应用专用密码，网址为 myaccount.google.com/apppasswords）——不是你的 Google 密码。",
         "fields": {
           "address": {
             "name": "Gmail 地址"
@@ -245,9 +272,9 @@
       },
       "send": {
         "name": "发送邮件",
-        "description": "从你的邮箱帐号发送一封邮件。",
+        "description": "从你的邮箱账号发送一封邮件。",
         "inputLabels": {
-          "to": "发送至",
+          "to": "收件人",
           "cc": "抄送",
           "subject": "主题",
           "body": "正文",
@@ -273,7 +300,7 @@
           "name": "Office 文档编辑器",
           "newFiles": {
             "0": {
-              "name": "Excel 表格"
+              "name": "Excel 电子表格"
             }
           }
         },
@@ -298,11 +325,41 @@
         "table-3": "3 号桌",
         "table-4": "4 号桌"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "测验题目",
+      "question": "问题",
+      "choice1": "选项 1",
+      "choice2": "选项 2",
+      "choice3": "选项 3",
+      "choice4": "选项 4",
+      "answer": "答案",
+      "theRightChoiceSNumber1": "正确答案的编号（1-4）",
+      "whatOpensWhenYouTypeOn": "在新的一行输入“/”会打开什么？",
+      "search": "搜索",
+      "theBlockMenu": "区块菜单",
+      "settings": "设置",
+      "trash": "垃圾箱",
+      "howManyDaysAreInA": "一周有几天？",
+      "5Days": "5 天",
+      "6Days": "6 天",
+      "7Days": "7 天",
+      "8Days": "8 天",
+      "howManyColorsIsARainbow": "彩虹通常被认为有几种颜色？",
+      "seven": "七",
+      "five": "五",
+      "nine": "九",
+      "three": "三",
+      "quizResults": "测验结果",
+      "table": "所在桌",
+      "ended": "结束时间",
+      "ranking": "排名",
+      "questions": "问题"
     }
   },
   "vault": {
-    "name": "保险库",
-    "description": "Bitwarden 应用用作服务器的密码保险库：在你的设备上加密，连 Leafen 也无法读取。共享保险库（测试版）遵循你所在组织的群组。",
+    "name": "密码库",
+    "description": "Bitwarden 应用用作服务器的密码库：在你的设备上加密，连 Leafen 也无法读取。共享密码库（测试版）跟随你所在组织的群组。",
     "endpoints": {
       "bw": {
         "name": "Bitwarden 应用的服务器"
@@ -310,52 +367,107 @@
     },
     "schedules": {
       "tidy": {
-        "name": "每晚整理已关闭和未使用的保险库"
+        "name": "每晚整理已关闭和未使用的密码库"
       },
       "follow": {
-        "name": "共享保险库跟随其群组"
+        "name": "共享密码库跟随其群组"
       }
     },
     "actions": {
       "status": {
-        "name": "我的保险库"
+        "name": "我的密码库"
       },
       "prepare": {
-        "name": "准备我的保险库",
+        "name": "准备我的密码库",
         "inputLabels": {
           "email": "Bitwarden 邮箱"
         }
       },
       "signout": {
-        "name": "登出所有设备"
+        "name": "退出所有设备的登录"
       },
       "reset": {
-        "name": "删除我的保险库并重新开始"
+        "name": "删除我的密码库并重新开始"
       },
       "shared": {
-        "name": "我的共享保险库"
+        "name": "我的共享密码库"
       },
       "orgVaults": {
-        "name": "组织的共享保险库"
+        "name": "组织的共享密码库"
       },
       "link": {
-        "name": "将群组关联到共享保险库",
+        "name": "将群组关联到共享密码库",
         "inputLabels": {
-          "vault": "共享保险库",
+          "vault": "共享密码库",
           "group": "群组"
         }
       },
       "unlink": {
-        "name": "解除群组与共享保险库的关联",
+        "name": "解除群组与共享密码库的关联",
         "inputLabels": {
-          "vault": "共享保险库",
+          "vault": "共享密码库",
           "link": "群组"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "密码库账号",
+      "vaultDevices": "密码库设备",
+      "vaultFolders": "密码库文件夹",
+      "vaultSharedVaults": "共享密码库",
+      "vaultSharedVaultMembers": "共享密码库成员",
+      "vaultCollections": "密码库集合",
+      "vaultItems": "密码库条目",
+      "vaultSettings": "密码库设置",
+      "email": "电子邮件",
+      "person": "人员",
+      "status": "状态",
+      "pending": "待完成",
+      "active": "已启用",
+      "closed": "已关闭",
+      "invited": "已邀请",
+      "accepted": "已接受",
+      "confirmed": "已确认",
+      "revoked": "已撤销",
+      "name": "名称",
+      "hint": "提示",
+      "key": "密钥",
+      "publicKey": "公钥",
+      "privateKey": "私钥",
+      "stamp": "安全戳",
+      "hash": "哈希",
+      "salt": "盐值",
+      "kdf": "Kdf",
+      "iterations": "迭代次数",
+      "memory": "内存",
+      "parallelism": "并行度",
+      "created": "创建时间",
+      "revision": "修订时间",
+      "expires": "到期时间",
+      "identifier": "标识符",
+      "account": "账号",
+      "type": "类型",
+      "refresh": "刷新令牌",
+      "seen": "上次在线时间",
+      "billingEmail": "账单电子邮件",
+      "groups": "群组",
+      "organization": "组织",
+      "role": "角色",
+      "source": "来源",
+      "accessAll": "访问全部",
+      "collections": "集合",
+      "externalId": "外部 ID",
+      "kind": "类型",
+      "folder": "文件夹",
+      "favorite": "收藏",
+      "data": "数据",
+      "deleted": "删除时间",
+      "places": "所在位置",
+      "value": "值"
     }
   },
   "webdav": {
-    "name": "WebDAV 驱动器",
+    "name": "WebDAV 云端硬盘",
     "description": "通过 WebDAV 在 Finder、Windows 资源管理器和 Office 中将 Leafen 的页面和文件作为文件夹打开，并为你自己的文件和共享文件提供位置。",
     "surfaces": {
       "importSources": {
@@ -367,19 +479,19 @@
     },
     "endpoints": {
       "dav": {
-        "name": "WebDAV 硬盘"
+        "name": "WebDAV 云端硬盘"
       }
     },
     "actions": {
       "vaults": {
-        "name": "Obsidian 库",
-        "description": "此人的 Obsidian 仓库已同步到云端硬盘的文件夹中。"
+        "name": "Obsidian 仓库",
+        "description": "此人已同步到云端硬盘文件夹中的 Obsidian 仓库。"
       },
       "notes": {
         "name": "查找笔记",
-        "description": "按笔记名称或正文中的字词，在保管库中查找笔记。",
+        "description": "按笔记名称或正文中的字词，在仓库中查找笔记。",
         "inputLabels": {
-          "vault": "保管库",
+          "vault": "仓库",
           "query": "名称中的字词",
           "text": "正文中的字词",
           "limit": "数量"
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "读取笔记",
-        "description": "按撰写原样读取的笔记，包含其前置信息、链接和标签。",
+        "description": "按原样读取的笔记，包含其前置元数据、链接和标签。",
         "inputLabels": {
           "path": "路径"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "我的文件",
+      "sharedFiles": "共享文件"
     }
   }
 }

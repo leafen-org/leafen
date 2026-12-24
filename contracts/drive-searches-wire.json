@@ -16,7 +16,7 @@
     {
       "goName": "searchListWire",
       "tsName": "SearchList",
-      "about": "What the person searched for lately, the newest first, which the search\nbox offers again as the original's does: kept with the person, not in the\nbrowser, so it is there on their other devices and leaves nothing behind\nwhere they log out. Leafen's resource beside Google's.",
+      "about": "What the person searched for lately, the newest first, which the search\nbox offers again: kept with the person, not in the browser, so it is there on\ntheir other devices and leaves nothing behind where they log out. A resource of\nLeafen's own.",
       "fields": [
         { "goName": "Searches", "jsonName": "searches", "goType": "[]string", "tsType": "string[]" }
       ]

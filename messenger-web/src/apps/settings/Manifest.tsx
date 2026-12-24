@@ -1,60 +1,34 @@
-// An app's manifest as Slack's App Manifest page shows it: in JSON or YAML,
-// copied or downloaded whole, and changed in place — the server reads either.
+// An app's manifest on its App Manifest page: in JSON or YAML, copied or
+// downloaded whole, and changed in place — the server reads either, and says as
+// it is written what keeps it from being saved and what it warns of
+// (../ManifestLint.tsx).
 import { useState } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
 import { sayWhy } from "../../act";
 import { callMethod } from "../../api";
+import type { ManifestProblems } from "../../appsWire.generated";
 import { GuideLink } from "../../guide";
 import * as I from "../../icons";
 import { saveAsFile } from "../../saveAsFile";
+import { ManifestEditor, ManifestKinds } from "../ManifestEditor";
+import { FixErrors, LintList, useManifestLint } from "../ManifestLint";
+import { written, type WrittenIn } from "../manifestWords";
 import type { Problem } from "../model";
-import { Problems } from "../NewApp";
 import { savedWord, type PageProps } from "./parts";
-
-/** A plain value as YAML writes it: quoted where it would read as another. */
-function scalar(value: unknown): string {
-  if (typeof value === "string") {
-    const plain = /^[A-Za-z_/][\w ./#:@-]*$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) && !/: |#|:$/.test(value) && value.trim() === value;
-    return plain ? value : JSON.stringify(value);
-  }
-  return value === null || value === undefined ? "null" : String(value);
-}
-
-/** A manifest written as YAML, as Slack's page shows it. */
-export function toYaml(value: unknown, depth = 0): string {
-  const pad = "  ".repeat(depth);
-  if (Array.isArray(value)) {
-    if (value.length === 0) return " []";
-    return value.map((one) => {
-      if (one && typeof one === "object") {
-        const inner = toYaml(one, depth + 1).replace(/^\n/, "");
-        return `\n${pad}- ${inner.trimStart()}`;
-      }
-      return `\n${pad}- ${scalar(one)}`;
-    }).join("");
-  }
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).filter(([, one]) => one !== undefined);
-    if (entries.length === 0) return " {}";
-    return entries.map(([key, one]) => (one && typeof one === "object" ? `\n${pad}${scalar(key)}:${toYaml(one, depth + 1)}` : `\n${pad}${scalar(key)}: ${scalar(one)}`)).join("");
-  }
-  return ` ${scalar(value)}`;
-}
 
 export function ManifestPage(props: PageProps) {
   const { t, app, say } = props;
-  const [kind, setKind] = useState<"json" | "yaml">("json");
-  const written = (as: "json" | "yaml") => (as === "json" ? JSON.stringify(app.manifest, null, 4) : `${toYaml(app.manifest).replace(/^\n/, "")}\n`);
-  const now = written(kind);
+  const [kind, setKind] = useState<WrittenIn>("json");
+  const now = written(app.manifest, kind);
   const [words, setWords] = useState(now);
   const [problems, setProblems] = useState<Problem[]>([]);
   const [going, setGoing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const switchTo = (as: "json" | "yaml") => {
-    if (as === kind) return;
+  // Turned into the other of the two, what is written here goes with it.
+  const turn = (next: string, as: WrittenIn) => {
     setKind(as);
-    setWords(written(as));
+    setWords(words === now ? written(app.manifest, as) : next);
     setProblems([]);
   };
   const save = async () => {
@@ -66,30 +40,31 @@ export function ManifestPage(props: PageProps) {
       say(t(savedWord(app, answer)));
       return void props.reload();
     }
-    const found = ((answer as Record<string, unknown>).errors as Problem[]) ?? [];
+    const found = (answer as Partial<ManifestProblems>).errors ?? [];
     setProblems(found);
     if (found.length === 0) sayWhy(answer.error);
   };
   const download = () => saveAsFile(`manifest.${kind}`, words, kind === "json" ? "application/json" : "application/yaml");
+  // What the editor says as it is written; what saving was refused for, after.
+  const lint = useManifestLint({ app_id: app.id }, words, words === now);
+  const errors = problems.length ? problems : lint.errors;
   return (
     <div className="m-app-parts">
       <div className="m-app-part-head">
         <p className="m-dim">{t("appManifestEditHelp")}</p>
-        <button type="button" className="m-green" disabled={going || words === now} onClick={() => void save()}>{t("appSaveChanges")}</button>
+        <button type="button" className="m-green" disabled={going || words === now || errors.length > 0} onClick={() => void save()}>{t("appSaveChanges")}</button>
       </div>
+      <FixErrors t={t} words={words} errors={errors} />
       <div className="m-app-manifest-bar">
-        <div className="m-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={kind === "json"} onClick={() => switchTo("json")}>JSON</button>
-          <button type="button" role="tab" aria-selected={kind === "yaml"} onClick={() => switchTo("yaml")}>YAML</button>
-        </div>
+        <ManifestKinds t={t} words={words} wrong={errors.length > 0} onTurn={turn} />
         <span className="m-app-buttons">
           <GuideLink to="apps-and-bots">{t("appManifestExample")}</GuideLink>
           <button type="button" className="m-plain m-small" onClick={() => void copyText(words).then(setCopied)}>{copied ? <I.Check size={14} /> : <I.Copy size={14} />} {t("appManifestCopy")}</button>
           <button type="button" className="m-plain m-small" onClick={download}><I.ArrowDown size={14} /> {t("appManifestDownload")}</button>
         </span>
       </div>
-      <textarea className="m-app-manifest" aria-label={t("appManifest")} spellCheck={false} rows={28} value={words} onChange={(event) => setWords(event.target.value)} />
-      <Problems problems={problems} />
+      <ManifestEditor tall label={t("appManifest")} words={words} problems={errors} onChange={(next) => (setWords(next), setProblems([]))} />
+      <LintList errors={errors} warnings={lint.warnings} words={words} />
       <div className="m-app-buttons">
         <button type="button" className="m-plain" disabled={words === now} onClick={() => setWords(now)}>{t("appUndoEdits")}</button>
       </div>

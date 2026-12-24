@@ -133,7 +133,8 @@ func workspaceCSVMergePeople(app core.App, propertyID string) (map[string]string
 }
 
 // workspaceCSVMergeRelatedTitles are the rows of a relation's database by
-// title, when the importer can read them; none otherwise.
+// title as it reads (comparedText), when the importer can read them; none
+// otherwise.
 func workspaceCSVMergeRelatedTitles(app core.App, ownerID, dataSourceID string) (map[string]string, error) {
 	titles := map[string]string{}
 	var pageID string
@@ -171,8 +172,9 @@ func workspaceCSVMergeRelatedTitles(app core.App, ownerID, dataSourceID string) 
 		if json.Unmarshal([]byte(row.Value), &title) != nil || strings.TrimSpace(title) == "" {
 			continue
 		}
-		if _, known := titles[strings.TrimSpace(title)]; !known {
-			titles[strings.TrimSpace(title)] = row.ID
+		title = comparedText(strings.TrimSpace(title))
+		if _, known := titles[title]; !known {
+			titles[title] = row.ID
 		}
 	}
 	return titles, nil
@@ -234,7 +236,7 @@ func (column *workspaceCSVMergeColumn) relatedRow(name string) (string, bool) {
 	}
 	related.next++
 	related.rows = append(related.rows, row)
-	column.titles[name] = row.ID
+	column.titles[comparedText(name)] = row.ID
 	return row.ID, true
 }
 
@@ -255,7 +257,7 @@ func (column *workspaceCSVMergeColumn) value(text string) (json.RawMessage, bool
 			switch column.property.Type {
 			case graphValueTypeRelation:
 				name := workspaceCSVMergeRelationName(part)
-				if id, ok = column.titles[name]; !ok {
+				if id, ok = column.titles[comparedText(name)]; !ok {
 					id, ok = column.relatedRow(name)
 				}
 			case graphValueTypePerson:
@@ -323,15 +325,8 @@ func (column *workspaceCSVMergeColumn) option(name string) (string, bool) {
 	if name == "" {
 		return "", false
 	}
-	for _, option := range column.options {
-		if option.Name == name {
-			return option.ID, true
-		}
-	}
-	for _, option := range column.options {
-		if strings.EqualFold(option.Name, name) {
-			return option.ID, true
-		}
+	if option, found := databaseOptionNamed(column.options, name); found {
+		return option.ID, true
 	}
 	if !column.newDatabase && utf8.RuneCountInString(name) > workspaceCSVMergeNewOptionNameRunes {
 		column.tooLong = true

@@ -11,7 +11,7 @@
   "noResultsHint": "با واژه دیگری جستجو کنید یا دسته‌بندی‌های بالا را مرور کنید.",
   "tabs": {
     "popular": "محبوب",
-    "createStyle": "ایجاد و استایل",
+    "createStyle": "ایجاد و سبک‌دهی",
     "editMove": "ویرایش و جابه‌جایی",
     "markdown": "Markdown",
     "commands": "دستورها",
@@ -19,9 +19,9 @@
   },
   "sections": {
     "popular": "محبوب",
-    "createStyle": "ایجاد و استایل",
+    "createStyle": "ایجاد و سبک‌دهی",
     "editMove": "ویرایش و جابه‌جایی",
-    "markdown": "استایل Markdown",
+    "markdown": "سبک Markdown",
     "commands": "دستورها",
     "slash": "دستورهای اسلش"
   },
@@ -37,15 +37,15 @@
   "rows": {
     "popular": {
       "findInPage": "یافتن در صفحه فعلی",
-      "quickFind": "جستجو کنید یا به صفحه‌ای که اخیراً دیده‌اید برگردید",
+      "quickFind": "جستجو یا بازگشت به صفحه‌ای که اخیراً دیده‌اید",
       "addLink": "افزودن پیوند به متن انتخاب‌شده",
       "copyPageLink": "کپی URL صفحه",
       "navigateBack": "بازگشت به صفحه قبل",
       "navigateForward": "رفتن به صفحه بعد",
       "peekAbove": "نگاه اجمالی به محتوای بالا",
       "peekBelow": "نگاه اجمالی به محتوای پایین",
-      "toggleTheme": "تغییر حالت تاریک",
-      "toggleHighContrast": "تغییر حالت کنتراست بالا"
+      "toggleTheme": "روشن/خاموش کردن حالت تیره",
+      "toggleHighContrast": "روشن/خاموش کردن حالت کنتراست بالا"
     },
     "createStyle": {
       "insertLine": "درج خط متن",
@@ -53,7 +53,7 @@
       "addComment": "افزودن نظر",
       "bold": "پررنگ کردن متن انتخاب‌شده",
       "italic": "مورب کردن متن انتخاب‌شده",
-      "underline": "زیرخط کردن متن انتخاب‌شده",
+      "underline": "زیرخط‌دار کردن متن انتخاب‌شده",
       "strikethrough": "خط کشیدن روی متن انتخاب‌شده",
       "addLink": "افزودن پیوند به متن انتخاب‌شده",
       "inlineCode": "ایجاد کد درون‌خطی",
@@ -69,7 +69,7 @@
     "editMove": {
       "selectBlock": "انتخاب بلوک فعلی",
       "selectWithCursor": "انتخاب بلوک با مکان‌نما",
-      "insertSpace": "درج کاراکتر فاصله",
+      "insertSpace": "درج نویسه فاصله",
       "cursorLeft": "جابه‌جایی مکان‌نما به چپ یا انتخاب بلوک دیگر",
       "cursorRight": "جابه‌جایی مکان‌نما به راست یا انتخاب بلوک دیگر",
       "cursorUp": "جابه‌جایی مکان‌نما به بالا یا انتخاب بلوک دیگر",
@@ -81,7 +81,7 @@
       "editBlock": "ویرایش/تغییر بلوک‌های انتخاب‌شده",
       "moveBlockUp": "انتقال بلوک انتخاب‌شده به بالا",
       "moveBlockDown": "انتقال بلوک انتخاب‌شده به پایین",
-      "toggleAllToggles": "باز/بسته کردن همه تاگل‌ها",
+      "toggleAllToggles": "باز/بسته کردن همه بازشوها",
       "highlight": "برجسته‌سازی متن انتخاب‌شده"
     },
     "markdown": {
@@ -94,7 +94,7 @@
       "heading3": "ایجاد عنوان H3",
       "bulleted": "ایجاد فهرست نقطه‌ای",
       "numbered": "ایجاد فهرست شماره‌دار",
-      "todo": "ایجاد چک‌باکس انجام کار",
+      "todo": "ایجاد چک‌باکس کار",
       "toggle": "ایجاد فهرست بازشو",
       "quote": "ایجاد بلوک نقل‌قول"
     },
@@ -145,19 +145,19 @@
     "toggleTheme": "پوسته روشن تیره ظاهر"
   },
   "actions": {
-    "openKeyboardShortcuts": "باز کردن میانبرهای صفحه‌کلید",
+    "openKeyboardShortcuts": "باز کردن میان‌برهای صفحه‌کلید",
     "newPage": "صفحه جدید",
-    "quickFind": "جستجو کنید یا به صفحه‌ای که اخیراً دیده‌اید برگردید",
+    "quickFind": "جستجو یا بازگشت به صفحه‌ای که اخیراً دیده‌اید",
     "findInPage": "یافتن در صفحه فعلی",
     "copyPageLink": "کپی URL صفحه",
     "sharePage": "باز کردن منوی اشتراک‌گذاری",
     "navigateBack": "بازگشت به صفحه قبل",
     "navigateForward": "رفتن به صفحه بعد",
-    "toggleTheme": "تغییر حالت تاریک",
+    "toggleTheme": "روشن/خاموش کردن حالت تیره",
     "openParentPage": "باز کردن صفحه والد",
     "movePage": "انتقال صفحه فعلی",
     "renamePage": "تغییر نام صفحه فعلی",
-    "toggleSidebar": "باز و بستن نوار کناری",
+    "toggleSidebar": "نمایش/پنهان کردن نوار کناری",
     "openInbox": "باز کردن صندوق ورودی",
     "closeSidePanel": "بستن پنل",
     "previousPeekPage": "صفحه قبلی",
@@ -178,18 +178,18 @@
     "moveBlockDown": "انتقال بلوک انتخاب‌شده به پایین",
     "blockColor": "اعمال آخرین رنگ استفاده‌شده",
     "openBlockMenu": "باز کردن اقدامات بلوک",
-    "toggleAllToggles": "باز/بستن همه تاگل‌ها",
-    "suggestEdits": "پیشنهاد ویرایش‌ها",
+    "toggleAllToggles": "باز/بسته کردن همه بازشوها",
+    "suggestEdits": "پیشنهاد ویرایش",
     "inlineEquation": "معادله درون‌خطی",
     "clearFormatting": "پاک کردن قالب‌بندی",
-    "openInNewTab": "باز کردن در تب جدید",
+    "openInNewTab": "باز کردن در زبانه جدید",
     "presentPage": "شروع ارائه",
-    "toggleCaption": "توضیح",
+    "toggleCaption": "شرح",
     "imageLink": "پیوند تصویر",
     "fullScreen": "تمام‌صفحه",
     "unsyncAllSynced": "لغو همگام‌سازی همه",
     "turnInto": "تبدیل بلوک به نوع دیگر",
-    "toggleHighContrast": "تغییر حالت کنتراست بالا",
+    "toggleHighContrast": "روشن/خاموش کردن حالت کنتراست بالا",
     "switchWorkspace": "تغییر فضای کاری"
   }
 }

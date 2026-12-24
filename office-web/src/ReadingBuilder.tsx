@@ -1,10 +1,10 @@
-// View › Theme builder of a deck only read, as the original's viewer opens
-// it: over the stage the band of the editors' theme builder — the theme's
-// name, what is shown and how many slides use it, Rename greyed, the close
-// —, down the side the theme and its layouts in their order, and in the rest
-// the one picked, drawn large. Each is drawn as a slide made of its own part
-// of the file (deckFile.ts), its placeholders with the words the file gives
-// them, by the drawer the filmstrip draws with; nothing of the file changes.
+// View › Theme builder of a deck only read: over the stage the band of the
+// editors' theme builder — the theme's name, what is shown and how many slides
+// use it, Rename greyed, the close —, down the side the theme and its layouts
+// in their order, and in the rest the one picked, drawn large. Each is drawn as
+// a slide made of its own part of the file (deckFile.ts), its placeholders with
+// the words the file gives them, by the drawer the filmstrip draws with;
+// nothing of the file changes.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { deckThemes, type DeckTheme } from "./deckFile";
@@ -62,7 +62,7 @@ function itemsOf(model: Model, themes: DeckTheme[]): Item[] {
 }
 
 /** How many slides use what is shown, as the editors' band says it. */
-const usage = (used: number, all: number) => (used === all ? t("builder.usedByAll") : used === 1 ? t("builder.usedByOne") : t("builder.usedBy", { n: used }));
+const usage = (used: number, all: number) => (used === all ? t("builder.usedByAll") : t("builder.usedBy", { n: used, count: used }));
 
 /** One drawn as large as its place lets it be, again as the place changes size. */
 function Large({ drawer, index }: { drawer: Drawer; index: number }) {
@@ -87,7 +87,7 @@ function Large({ drawer, index }: { drawer: Drawer; index: number }) {
     draw();
     return () => (resized.disconnect(), drawn?.dispose());
   }, [drawer, index]);
-  return <div className="deck-builder-large" ref={place} />;
+  return <div dir="ltr" className="deck-builder-large" ref={place} />;
 }
 
 export function ReadingBuilder({ drawer, bytes, count: all, thumbnail, onClose }: {

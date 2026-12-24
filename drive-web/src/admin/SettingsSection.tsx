@@ -1,9 +1,9 @@
-// A settings section, as the original's: on the left whom the settings are
-// for, on the right the section's settings, each a row of what it says now
-// and where that comes from. One row at a time opens as a card to change it,
-// saved or cancelled there; a section of one setting stands open. A unit
-// takes its settings from the units above it until it overrides them; a
-// group's win over its people's units', in the order the groups are put in.
+// A settings section: on the left whom the settings are for, on the right the
+// section's settings, each a row of what it says now and where that comes from.
+// One row at a time opens as a card to change it, saved or cancelled there; a
+// section of one setting stands open. A unit takes its settings from the units
+// above it until it overrides them; a group's win over its people's units', in
+// the order the groups are put in.
 import { useEffect, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Icon } from "../icons";

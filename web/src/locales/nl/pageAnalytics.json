@@ -1,9 +1,9 @@
 {
-  "title": "Updates en analyses",
+  "title": "Updates & analyse",
   "close": "Updates en analyses sluiten",
   "tabs": {
     "updates": "Updates",
-    "analytics": "Analytische gegevens"
+    "analytics": "Analyse"
   },
   "updates": {
     "description": "Bekijk de gedetailleerde bewerkingen en activiteit van deze pagina in de versiegeschiedenis.",
@@ -50,40 +50,25 @@
     "empty": "Er is nog niets gewijzigd op deze pagina.",
     "viewVersion": "Versie bekijken",
     "commented": "Opmerking geplaatst op <page>{{page}}</page>",
-    "reply": "Reageren",
-    "database": {
-      "self": "Jij",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> heeft de pagina <item>{{title}}</item> {{verb}}",
-      "view": "<actor>{{name}}</actor> heeft de weergave <icon></icon> <item>{{title}}</item> in <db>{{database}}</db> {{verb}}",
-      "property": "<actor>{{name}}</actor> heeft de eigenschap <icon></icon> <item>{{title}}</item> in <db>{{database}}</db> {{verb}}",
-      "dataSource": "<actor>{{name}}</actor> heeft de collectie <db>{{database}}</db> {{verb}}",
-      "verbs": {
-        "create": "aangemaakt",
-        "edit": "bewerkt",
-        "delete": "verwijderd",
-        "restore": "hersteld",
-        "move": "verplaatst"
-      }
-    }
+    "reply": "Beantwoorden"
   },
   "period": "Periode",
   "ranges": {
-    "7": "Laatste 7 dagen",
-    "28": "Laatste 28 dagen",
-    "90": "Laatste 90 dagen",
-    "365": "Altijd"
+    "7": "Afgelopen 7 dagen",
+    "28": "Afgelopen 28 dagen",
+    "90": "Afgelopen 90 dagen",
+    "365": "Hele periode"
   },
   "loading": "Analyses laden…",
   "empty": {
-    "heading": "Nog geen analytische gegevens van de pagina",
-    "description": "Het kan even duren voor weergaven hier verschijnen."
+    "heading": "Nog geen pagina-analyse",
+    "description": "Het kan even duren voordat weergaven hier verschijnen."
   },
   "noRecentViewers": "Geen geïdentificeerde kijkers in deze periode.",
   "viewersHidden": "Je organisatie laat niet zien wie er heeft gekeken; weergaven worden alleen geteld.",
   "memberFallback": "Workspacelid",
-  "anonymousSummary_one": "{{count}} anonieme unieke weergave is inbegrepen zonder kijkersidentiteit.",
-  "anonymousSummary_other": "{{count}} anonieme unieke weergaven zijn inbegrepen zonder kijkersidentiteit.",
+  "anonymousSummary_one": "{{count}} anoniem uniek bezoek is meegeteld zonder de identiteit van de kijker.",
+  "anonymousSummary_other": "{{count}} anonieme unieke bezoeken zijn meegeteld zonder de identiteit van de kijkers.",
   "pageIdentifiedHistory": "Je weergavegeschiedenis tonen",
   "pageIdentifiedHistoryDescription": "Mensen die deze pagina kunnen bewerken, zien wanneer je deze hebt bekeken.",
   "views": "Weergaven",
@@ -97,11 +82,11 @@
     "unique_one": "Unieke weergaven {{count}}",
     "unique_other": "Unieke weergaven {{count}}"
   },
-  "viewers": "Kijkers",
+  "viewers": "Bezoekers",
   "organizationShowsEveryone": "Je organisatie laat iedereen zien die heeft gekeken",
   "allow": "Toestaan",
   "deny": "Niet toestaan",
   "editors": "Bewerkers",
-  "createdBy": "Gemaakt door",
+  "createdBy": "Aangemaakt door",
   "recentEditors": "Onlangs bewerkt door"
 }

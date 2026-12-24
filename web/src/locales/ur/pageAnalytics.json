@@ -50,33 +50,18 @@
     "empty": "اس صفحے پر ابھی تک کچھ تبدیل نہیں ہوا۔",
     "viewVersion": "ورژن دیکھیں",
     "commented": "<page>{{page}}</page> پر تبصرہ کیا",
-    "reply": "جواب دیں",
-    "database": {
-      "self": "آپ",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> نے صفحہ <item>{{title}}</item> {{verb}}",
-      "view": "<actor>{{name}}</actor> نے <db>{{database}}</db> میں <icon></icon> <item>{{title}}</item> ویو {{verb}}",
-      "property": "<actor>{{name}}</actor> نے <db>{{database}}</db> میں <icon></icon> <item>{{title}}</item> پراپرٹی کو {{verb}}",
-      "dataSource": "<actor>{{name}}</actor> نے <db>{{database}}</db> کلیکشن {{verb}}",
-      "verbs": {
-        "create": "بنایا",
-        "edit": "ترمیم کیا",
-        "delete": "حذف کیا",
-        "restore": "بحال کیا",
-        "move": "منتقل کیا"
-      }
-    }
+    "reply": "جواب دیں"
   },
   "period": "دورانیہ",
   "ranges": {
-    "7": "گزشتہ 7 دن",
-    "28": "گزشتہ 28 دن",
-    "90": "گزشتہ 90 دن",
-    "365": "تمام وقت"
+    "7": "پچھلے 7 دن",
+    "28": "پچھلے 28 دن",
+    "90": "پچھلے 90 دن",
+    "365": "تمام عرصہ"
   },
   "loading": "تجزیات لوڈ ہو رہے ہیں…",
   "empty": {
-    "heading": "صفحہ کے تجزیات ابھی موجود نہیں",
+    "heading": "صفحے کے تجزیات ابھی موجود نہیں",
     "description": "ویوز یہاں ظاہر ہونے میں کچھ وقت لے سکتے ہیں۔"
   },
   "noRecentViewers": "اس دورانیے میں کوئی شناخت شدہ ناظر نہیں۔",
@@ -102,6 +87,6 @@
   "allow": "اجازت دیں",
   "deny": "اجازت نہ دیں",
   "editors": "ایڈیٹرز",
-  "createdBy": "بنانے والا",
+  "createdBy": "تخلیق کنندہ",
   "recentEditors": "حالیہ ایڈیٹرز"
 }

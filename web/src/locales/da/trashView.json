@@ -1,47 +1,49 @@
 {
   "trash": "Papirkurv",
-  "searchTrash": "Søg sider i papirkurven",
+  "searchTrash": "Søg efter sider i papirkurven",
   "deletedPages": "Slettede sider",
-  "noSearchMatches": "Ingen matches",
+  "noSearchMatches": "Ingen match",
   "noSearchMatchesHint": "Tjek for stavefejl.",
   "clearSearch": "Ryd input",
   "actions": {
     "restore": "Gendan",
-    "deleteForever": "Slet for evigt"
+    "deleteForever": "Slet permanent"
   },
   "aria": {
     "openFromTrash": "Åbn {{title}} fra papirkurven",
     "restorePage": "Gendan {{title}}",
-    "deletePageForever": "Slet {{title}} for evigt"
+    "deletePageForever": "Slet {{title}} permanent"
   },
   "confirm": {
     "legalHoldError": "En aktiv lagringspligt beskytter denne side, så den ikke kan slettes. Den kan slettes, når lagringspligten er ophævet.",
-    "legalHoldErrorDatabase": "En aktiv lagringspligt beskytter denne database, så den ikke kan slettes. Den kan slettes, når lagringspligten ophæves.",
-    "deletePage": "Vil du slette denne side for altid?",
+    "legalHoldErrorDatabase": "En aktiv lagringspligt beskytter denne database, så den ikke kan slettes. Den kan slettes, når lagringspligten er ophævet.",
+    "deletePage": "Vil du slette denne side permanent?",
     "restoreToPrivate": "Vil du gendanne denne side?",
     "restoreToPrivateDetail": "Den overordnede side blev slettet, så siden flyttes til dine private sider, og dens gamle tilladelser fjernes."
   },
   "toast": {
-    "deletedForever": "Slettet for evigt",
+    "deletedForever": "Slettet permanent",
     "couldntDelete": "Kunne ikke slette siden",
     "couldntRestore": "Kunne ikke gendanne siden",
-    "deletingAlready": "Denne side er allerede ved at blive slettet for evigt. Den forsvinder fra papirkurven, når det er færdigt.",
-    "restoredMeanwhile": "Denne side blev gendannet et andet sted i mellemtiden, så den blev ikke slettet for evigt.",
-    "databaseGoneMeanwhile": "Denne database blev slettet for altid et andet sted eller lukket for dig i mellemtiden.",
-    "databaseRestoredMeanwhile": "Denne database blev gendannet et andet sted i mellemtiden, så den blev ikke slettet for evigt."
+    "deletingAlready": "Denne side er allerede ved at blive slettet permanent. Den forsvinder fra papirkurven, når det er færdigt.",
+    "restoredMeanwhile": "Denne side blev gendannet et andet sted i mellemtiden, så den blev ikke slettet permanent.",
+    "databaseGoneMeanwhile": "Denne database blev slettet permanent et andet sted eller lukket for dig i mellemtiden.",
+    "databaseRestoredMeanwhile": "Denne database blev gendannet et andet sted i mellemtiden, så den blev ikke slettet permanent.",
+    "tabsLeftOut_one": "{{count}} fane, der viste en anden database, kom ikke med tilbage. Den database blev slettet, eller du har ikke adgang til den.",
+    "tabsLeftOut_other": "{{count}} faner, der viste andre databaser, kom ikke med tilbage. De databaser blev slettet, eller du har ikke adgang til dem."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} lagde denne side i papirkurven {{when}}.",
     "deletedIn_one": "Den slettes permanent om {{count}} dag.",
     "deletedIn_other": "Den slettes permanent om {{count}} dage.",
     "when": {
-      "justNow": "Lige nu",
-      "minutes_one": "For {{count}} minut siden",
-      "minutes_other": "For {{count}} minutter siden",
-      "hours_one": "For {{count}} time siden",
-      "hours_other": "For {{count}} timer siden",
-      "days_one": "For {{count}} dag siden",
-      "days_other": "For {{count}} dage siden"
+      "justNow": "lige nu",
+      "minutes_one": "for {{count}} minut siden",
+      "minutes_other": "for {{count}} minutter siden",
+      "hours_one": "for {{count}} time siden",
+      "hours_other": "for {{count}} timer siden",
+      "days_one": "for {{count}} dag siden",
+      "days_other": "for {{count}} dage siden"
     },
     "keptByHold": "En aktiv lagringspligt beskytter den, så den ikke bliver slettet permanent.",
     "restore": "Gendan side",
@@ -54,11 +56,11 @@
     "in": "I",
     "teamspace": "Teamområde",
     "me": "Mig",
-    "searchPeople": "Søg efter personer",
+    "searchPeople": "Søg i personer",
     "searchPages": "Søg i sider"
   },
-  "retention": "Sider slettes automatisk efter 30 dage i papirkurven.",
-  "retentionHeld": "— men ikke sider, som en aktiv lagringspligt beskytter, og som bliver, indtil den ophæves.",
+  "retention": "Sider slettes automatisk efter 30 dage i papirkurven",
+  "retentionWithHeld": "Sider slettes automatisk efter 30 dage i papirkurven – men ikke sider, som en aktiv lagringspligt beskytter; de bliver, indtil den ophæves.",
   "phone": {
     "nothingToShow": "Ingen resultater at vise",
     "searchClear": "Ryd søgning",

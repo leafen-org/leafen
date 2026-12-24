@@ -4,7 +4,7 @@ import { usePageOnlyReader } from "@/lib/usePageOnlyReader";
 import { databaseKindRowName } from "@/lib/untitledRowNames";
 import { useShownViewFallback } from "./useShownViewFallback";
 import { type ReactNode, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { databaseBlockSourceName, databaseSourceInTrash } from "@/lib/nativeDataSourceManagement";
+import { databaseBlockSourceName, databaseSourceInTrash, databaseTakesViewOf } from "@/lib/nativeDataSourceManagement";
 import { createPortal } from "react-dom";
 import { DASHBOARD_WIDGET_SETTINGS_EVENT, DashboardFilteredContext, DashboardWidgetEditingContext } from "./dashboardWidgetHeight";
 import { useDatabaseDocumentViewName } from "./useDatabaseDocumentViewName";
@@ -296,7 +296,7 @@ export function NativeDatabaseViewMount({
   useRowPageAsListed(openedRowId, rowPageSnapshot, setRowPageSnapshot, () => Promise.all([openedRowId && rowPageService?.refresh(openedRowId), databaseViewAdapter.dataSources?.reread()]));
   useEffect(() => () => rowPageService?.dispose(), [rowPageService]);
   useEffect(() => setToolbarSearch(""), [activeView.id]);
-  const rowPageUnanswered = useRowPageRead(controller.rowSelection?.rowId, rowPageService, rows, () => setRowPageSnapshot(null), () => {
+  const rowPageUnread = useRowPageRead(controller.rowSelection?.rowId, rowPageService, rows, () => setRowPageSnapshot(null), () => {
     controller.closeRow();
     notify(t("tableView:rowLoadErrorTitle"), "error");
   }, (rowId, text, rowsNow) => saveHeldRowTitle(rowsWritten ? tableAdapter : undefined, rowsNow,
@@ -347,7 +347,7 @@ export function NativeDatabaseViewMount({
   }) : undefined, [presentedRow, selectedRowIndex, titleProperty, workspaceId]);
   const selectedValueRow = propertyValueSnapshot.pagesById[selectedRowId] ?? selectedPresentationRow;
   const shownRowPage = useRowPageWhileReading(rowPageSnapshot, controller.rowSelection, selectedRow, properties,
-    source.pageId ?? pageId, workspaceId, rowPageUnanswered),
+    source.pageId ?? pageId, workspaceId, rowPageUnread?.rowId ?? null),
     drawnRowPage = useRowPageWithDatabaseUnlocked(shownRowPage);
   const rowTitle = titleProperty && selectedRow
     ? String(selectedRow.values[titleProperty.id]?.value ?? "")
@@ -397,10 +397,6 @@ export function NativeDatabaseViewMount({
     automationCount: source.automationCount,
     editorPages: databaseAutomationEditorPages(workspaceId, dataSources),
     properties: databaseAutomationEditorProperties(properties),
-    // A relation's value names rows its database's view already reads, as its cell offers them.
-    relationRows: (dataSourceId: string) => Object.values(rowPageCellEnvironment?.snapshot.pagesById ?? {})
-      .filter((page) => page.parentType === "database" && page.parentId === dataSourceId && !page.inTrash && !page.archivedAt)
-      .sort((left, right) => left.position - right.position),
     service: automationService, currentUserId: session?.user.id,
     views: databaseAutomationEditorViews(views),
   } : null);
@@ -558,7 +554,7 @@ export function NativeDatabaseViewMount({
         openRow(rowId, way);
       }}
     onCopyViewLink={copyViewLink} {...(dashboardEditing ? {
-      onTurnIntoDashboard: (view: GraphView) => databaseViewAdapter.turnViewIntoDashboard(block, view, () => true),
+      onTurnIntoDashboard: databaseTakesViewOf(block, activeView.dataSourceId) ? (view: GraphView) => databaseViewAdapter.turnViewIntoDashboard(block, view, () => true) : undefined,
       onLeaveDashboard: (dashboard: GraphView, next: GraphView) => databaseViewAdapter.turnDashboardInto(dashboard, next, () => true),
     } : {})} />;
   // The open database page's lock, as its … menu and its bar's "Locked" change it; under a locked page, its own alone (rowPageUnderPageLock.ts).
@@ -653,9 +649,9 @@ export function NativeDatabaseViewMount({
           onClose={() => setCommentsRow(null)} onStatus={(message) => notify(message, "error")} />
       ) : null}
     </>
-    // A row whose page the server wasn't there to read opens as a page then says.
-    : controller.rowSelection && rowPageUnanswered === controller.rowSelection.rowId
-    ? <RowPageUnavailable mode={controller.rowSelection.mode} onClose={controller.closeRow}
+    // A row whose page wasn't read opens as a page then says.
+    : controller.rowSelection && rowPageUnread?.rowId === controller.rowSelection.rowId
+    ? <RowPageUnavailable mode={controller.rowSelection.mode} onClose={controller.closeRow} unread={rowPageUnread}
       title={String(selectedRow && titleProperty ? selectedRow.values[titleProperty.id]?.value ?? "" : "")} />
     : undefined;
   // Its pages' layout tabs show their views with this graph and these writers.
@@ -696,7 +692,8 @@ export function NativeDatabaseViewMount({
     ownQuery={ownQuery} toolbarSheet
     onUpdateView={(view) => readerPills ? personal.setOwnQuery(view) : void quickFilterAdapter?.updateView(view, () => true)} />;
   const cellComments = { session, containerPageId: listOnly ? "" : pageId, workspaceId, canEditPage: !readOnly, canComment: !readOnly || commentAccess };
-  const rowKinds = { source, tasks: taskDatabase || listOnly === "tasks", lockedRoles, rowTemplateName, cardPageContent, rows: sourceRows, properties, tableAdapter };
+  const rowKinds = { source, tasks: taskDatabase || listOnly === "tasks", lockedRoles, rowTemplateName, cardPageContent, rows: sourceRows, properties, tableAdapter,
+    rowsByDatabase: propertyValueSnapshot.rowsByDatabase };
   if (embedded) {
     // A widget's filters are its own, its "필터" no way to the dashboard's bar.
     return <DatabaseSourceRules source={source}>

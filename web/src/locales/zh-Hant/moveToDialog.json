@@ -1,5 +1,5 @@
 {
-  "title": "移動到",
+  "title": "移至",
   "private": {
     "label": "私人",
     "path": "只有你能看到這些頁面"
@@ -9,8 +9,8 @@
   },
   "search": {
     "label": "搜尋移動目的地",
-    "placeholder": "將頁面移動到...",
-    "addToPlaceholder": "搜尋欲在別處新增的頁面…"
+    "placeholder": "將頁面移至…",
+    "addToPlaceholder": "搜尋要加入的頁面…"
   },
   "dialog": {
     "closeLabel": "關閉移動對話方塊"
@@ -31,54 +31,59 @@
     "moved": "頁面已移動",
     "moveFailed": "無法移動頁面",
     "moveClosedPages": "此頁面下的部分頁面你無法開啟，因此無法移動",
-    "copied": "已將 {{title}} 的複本建立到 {{workspace}}",
+    "copied": "已在 {{workspace}} 建立 {{title}} 的副本",
+    "copiedCount_other": "已在 {{workspace}} 建立 {{count}} 個頁面的副本",
     "copyFailed": "無法建立頁面副本",
-    "copyBlockedByOrganization": "此工作空間的安全性設定不允許將頁面移動或儲存複本到其他工作空間",
+    "copyBlockedByOrganization": "此工作空間的安全性設定不允許將頁面移至其他工作空間，或在其他工作空間建立副本",
     "movedCountTo_other": "已將 {{count}} 個頁面移至 {{place}}",
     "movedTo": "已將 {{title}} 移至 {{place}}",
     "movedOne": "{{title}} 已移動",
     "movedCount_other": "{{count}} 個頁面已移動",
-    "go": "造訪",
-    "undo": "還原"
+    "go": "前往",
+    "undo": "復原"
   },
   "privateConfirm": "要將此頁面設為私人嗎？",
-  "privateConfirmDetail": "除了你之外，沒有人能打開此頁面。",
+  "privateConfirmDetail": "除了你之外，沒有人能開啟此頁面。",
   "intoTeamspaceConfirm": "要將此頁面移至 {{teamspace}} 嗎？",
+  "intoTeamspaceConfirm_unnamed": "要將此頁面移至此團隊協作區嗎？",
   "intoTeamspaceConfirmDetail": "此頁面本身的分享設定將改由 {{teamspace}} 成員的存取權限取代。",
+  "intoTeamspaceConfirmDetail_unnamed": "此頁面本身的分享設定將改由此團隊協作區成員的存取權限取代。",
   "intoTeamspaceConfirmAction": "移動",
-  "intoTeamspaceFallback": "此團隊協作區",
   "tree": {
     "expand": "展開",
-    "collapse": "收起",
-    "empty": "內無頁面"
+    "collapse": "收合",
+    "empty": "裡面沒有頁面"
   },
   "copy": {
     "notice": "頁面無法在工作空間之間移動，但你可以建立副本。",
-    "searchPlaceholder": "建立頁面的複本…",
-    "title": "系統將建立頁面副本，而不是移動",
+    "searchPlaceholder": "建立頁面副本…",
+    "title": "將建立頁面副本，不會移動頁面",
     "stays": "原始頁面會原封不動留在這裡，並在你選擇的工作空間建立一份副本。",
-    "mayDiffer": "複本可能無法完整移轉：連結、關聯關係、權限、版本紀錄等部分可能會失效。",
-    "confirmAction": "建立複本",
-    "progress": "正在複製頁面",
+    "titleMany": "將建立這些頁面的副本，不會移動頁面",
+    "staysMany": "原始頁面會原封不動留在這裡，並在你選擇的工作空間建立副本。",
+    "mayDiffer": "副本可能無法完整移轉：連結、關聯、權限、版本紀錄等部分可能會失效。",
+    "confirmAction": "建立副本",
+    "progress": "正在建立頁面副本",
     "dismiss": "關閉"
   },
   "move": {
-    "notice": "你可以將它移動或建立副本至另一個工作空間。移動後，此工作空間的分享會結束，與留在這裡的資料庫之間的關聯關係也會中斷。",
+    "notice": "你可以將它移動或建立副本至另一個工作空間。移動後，此工作空間的分享會結束，與留在這裡的資料庫之間的關聯也會中斷。",
     "preparing": "正在確認移動內容…",
     "chooseTitle": "建立頁面副本或移動至 {{workspace}}",
     "closedPages_other": "此頁面下有 {{count}} 個頁面你無法開啟，因此無法移動。建立副本只會包含你能開啟的頁面。",
-    "duplicateNote": "建立複本會將原始頁面原封不動地留在這裡，並在你選擇的工作空間中以新網址建立複本。複本可能無法完整移轉：連結、關聯關係、權限、版本紀錄等部分可能會失效。",
-    "moveNote": "移動會連同子頁面和資料庫一起移走，並保留其網址，同時帶走留言、版本紀錄和最愛，這裡不會留下任何內容。移動後，原本連向這裡的內容會中斷。",
-    "nothingCut": "沒有關聯關係或分享會中斷。",
-    "cutRelations_other": "{{count}} 個與留在這裡的資料庫之間的關聯關係（{{valuesText}}）會遭到剪下，並移至已刪除的屬性。",
+    "duplicateNote": "建立副本會將原始頁面原封不動地留在這裡，並在你選擇的工作空間中以新網址建立副本。副本可能無法完整移轉：連結、關聯、權限、版本紀錄等部分可能會失效。",
+    "moveNote": "移動會連同子頁面和資料庫一起移走，並保留其網址，同時帶走留言、版本紀錄和最愛，這裡不會留下任何內容。",
+    "cutsFollow": "移動會切斷以下項目。",
+    "nothingCut": "不會中斷任何關聯或分享。",
+    "cutRelations_other": "{{count}} 個與留在這裡的資料庫之間的關聯（{{valuesText}}）會被切斷，並移至已刪除的屬性。",
     "cutRelationValues_other": "{{count}} 個值",
-    "cutPeople_other": "目前可以打開此頁面的 {{count}} 位人員將無法再打開。",
+    "cutPeople_other": "目前可以開啟此頁面的 {{count}} 位人員將無法再開啟。",
     "cutPeopleAtLeast_other": "目前可以開啟此頁面的 {{count}} 位或更多人將無法再開啟。",
     "cutShares_other": "{{count}} 個分享將結束。",
     "cutLinks_other": "{{count}} 個公開或邀請連結將失效。",
     "cutFavorites_other": "{{count}} 個其他人的最愛將被移除。",
-    "across_other": "它與留在這裡的頁面之間的 {{count}} 個提及和連結，只有同時能打開這兩個工作空間的人才能開啟。",
-    "acrossSynced_other": "若原始和複本分別位於不同工作空間，{{count}} 個同步區塊的內容只會顯示給能同時開啟兩者的人。",
+    "across_other": "它與留在這裡的頁面之間的 {{count}} 個提及和連結，只有同時能開啟這兩個工作空間的人才能開啟。",
+    "acrossSynced_other": "若原始和副本分別位於不同工作空間，{{count}} 個同步區塊的內容只會顯示給能同時開啟兩者的人。",
     "cutLinkedViews_other": "顯示跨這兩個工作空間之資料庫的 {{count}} 個連結資料庫將失去資料來源。",
     "sharedFiles_other": "其他頁面也會使用的 {{count}} 個檔案會留在這個工作空間。",
     "confirmAction": "移動",
@@ -87,7 +92,7 @@
   "workspace": {
     "label": "工作空間：{{name}}",
     "menuLabel": "工作空間",
-    "pagesStayIn": "此工作空間的安全性設定不允許將頁面移動或儲存複本到其他工作空間。"
+    "pagesStayIn": "此工作空間的安全性設定不允許將頁面移動或儲存副本到其他工作空間。"
   },
   "privateConfirmAction": "移至私人"
 }

@@ -3,6 +3,7 @@ import { TRASH_MARK, TRASH_MARK_BACKGROUND, TRASH_MARK_COLOR } from "./trashMark
 import { nativeIconMarkup } from "@/components/page/nativeIconDrawing";
 import type { Page } from "@/types";
 import { verifiedMentionRule } from "@/components/page/PageNameVerifiedMark";
+import { hangsOnLine } from "@/lib/blockAddress";
 import { isPageVerified } from "@/lib/pageVerification";
 import editorStyles from "./editorStyles.generated.module.css";
 
@@ -125,7 +126,7 @@ export function pageMentionIconCss(pages: readonly MentionIconPage[], trashedLab
       rules.push(verifiedMentionRule(`:root :is(a[data-mention="page"], span[data-mention="page"][href])[data-page-id="${page.id}"][data-page-id]`
         + ":not([data-mention-block-id])"));
     }
-    if (page.anchorBlockId && /^[A-Za-z0-9_-]+$/u.test(page.anchorBlockId)) rules.push(lineAnchoredMentionRule(page, page.anchorBlockId));
+    if (page.anchorBlockId && hangsOnLine(page.anchorBlockId)) rules.push(lineAnchoredMentionRule(page, page.anchorBlockId));
     if (page.iconType === "emoji" && page.icon) {
       rules.push(emojiIconRule(mentionSelector(page.id), page.icon));
       continue;

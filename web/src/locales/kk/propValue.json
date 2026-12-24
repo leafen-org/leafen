@@ -6,8 +6,8 @@
     "checked": "Белгіленген",
     "unchecked": "Белгіленбеген"
   },
-  "openRelation": "{{title}} ашу",
-  "openOrDownloadFile": "{{name}} ашу немесе жүктеу",
+  "openRelation": "{{title}} бетін ашу",
+  "openOrDownloadFile": "{{name}} файлын ашу немесе жүктеп алу",
   "noAccess": "Рұқсат жоқ",
   "formulaError": "Қате"
 }

@@ -6,7 +6,7 @@
       "preferences": "偏好设置…",
       "restartToUpdate": "重启以应用更新",
       "checkForUpdates": "检查更新…",
-      "downloadingUpdate": "正在下载更新 ({{percent}}%)",
+      "downloadingUpdate": "正在下载更新（{{percent}}%）",
       "services": "服务",
       "hide": "隐藏 Leafen",
       "hideOthers": "隐藏其他",
@@ -15,9 +15,9 @@
     },
     "file": {
       "title": "文件",
-      "newTab": "新建选项卡",
-      "reopenTab": "重新打开已关闭的选项卡",
-      "closeTab": "关闭选项卡",
+      "newTab": "新建标签页",
+      "reopenTab": "重新打开已关闭的标签页",
+      "closeTab": "关闭标签页",
       "closeWindow": "关闭窗口",
       "switchService": "切换服务",
       "openOnWeb": "在网页中打开",
@@ -56,14 +56,14 @@
       "title": "窗口",
       "minimize": "最小化",
       "zoom": "缩放",
-      "nextTab": "下一个选项卡",
-      "previousTab": "上一个选项卡",
+      "nextTab": "下一个标签页",
+      "previousTab": "上一个标签页",
       "bringAllToFront": "全部置于顶层"
     },
     "help": {
       "title": "帮助",
       "troubleshooting": "故障排除",
-      "showLogsInFinder": "在访达中显示日志",
+      "showLogsInFinder": "在 Finder 中显示日志",
       "showLogsInExplorer": "在资源管理器中显示日志",
       "showLogsInFiles": "在文件管理器中显示日志",
       "openConsole": "打开控制台",
@@ -84,13 +84,13 @@
     "openDownload": "打开下载页面"
   },
   "tray": {
-    "serving": "正在服务此工作空间",
+    "serving": "正在为此工作空间提供服务",
     "open": "打开 Leafen",
     "toggleCommandSearch": "切换命令搜索",
     "changeCommandSearchKey": "更改命令搜索快捷键",
     "menuBarIcon": "在菜单栏中显示 Leafen",
     "quit": "退出 Leafen",
-    "launch": "打开偏好设置",
+    "launch": "启动偏好设置",
     "openAtLogin": "登录时打开 Leafen",
     "quickSearch": "启用快速搜索",
     "keepInBackground": "在后台保持运行",
@@ -108,7 +108,7 @@
     "disableSpellCheck": "禁用拼写检查",
     "enableSpellCheck": "启用拼写检查",
     "openLinkInBrowser": "在浏览器中打开链接",
-    "copyEmail": "拷贝邮件地址地址",
+    "copyEmail": "拷贝电子邮件地址",
     "copyLink": "拷贝链接",
     "copyImage": "拷贝图片",
     "copyImageAddress": "拷贝图片地址",
@@ -120,7 +120,7 @@
     "audioFiles": "音频文件",
     "videoFiles": "视频文件",
     "customFiles": "自定义文件",
-    "extensionFile": "{{kind}} 文件 (.{{extension}})",
+    "extensionFile": "{{kind}} 文件（.{{extension}}）",
     "format": "格式：",
     "allFiles": "所有文件"
   },
@@ -132,8 +132,13 @@
     "useMicrophone": "允许 {{site}} 使用你的麦克风吗？",
     "useCameraAndMicrophone": "允许 {{site}} 使用你的摄像头和麦克风吗？",
     "shareScreen": "允许 {{site}} 共享你的屏幕吗？",
+    "useLocation": "允许 {{site}} 使用你的位置吗？",
     "allow": "允许",
-    "dontAllow": "不允许"
+    "dontAllow": "不允许",
+    "notOnWebYet": "暂时还无法在网页上打开",
+    "notOnWebYetWhy": "服务器收到你在此标签页中所做的全部更改后就能打开。请稍等片刻再试一次。",
+    "tryAgain": "再试一次",
+    "cancel": "取消"
   },
   "fatal": {
     "windowFailed": "Leafen 无法打开窗口：{{error}}",
@@ -147,10 +152,10 @@
     "openInstallGuide": "打开安装指南"
   },
   "systemAsk": {
-    "location": "Leafen 仅在你为地点选择“当前位置”时使用你的位置。",
+    "location": "Leafen 仅在你为地点选择“使用当前位置”时使用你的位置。",
     "camera": "Leafen 仅在你选择扫描服务器二维码时使用摄像头。",
-    "microphone": "Leafen 仅在正在使用的屏幕请求时才使用麦克风，例如信使中的片段或短会，或录制声音的应用。",
-    "computerCamera": "Leafen 仅在正在使用的屏幕请求时才使用摄像头，例如信使中的视频片段或短会，或使用摄像头的应用。"
+    "microphone": "Leafen 仅在你正在使用的界面需要时才使用麦克风，例如即时通讯中的片段或通话，或者录制声音的应用。",
+    "computerCamera": "Leafen 仅在你正在使用的界面需要时才使用摄像头，例如即时通讯中的视频片段或通话，或者使用摄像头的应用。"
   },
   "phonePush": {
     "newNotice": "新通知"

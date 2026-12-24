@@ -73,7 +73,7 @@ func authorizeReadLogScope(app core.App, principalID, workspaceID, scope string)
 	if err != nil && !(isPermissionDenied(err) && resolved.Compliance) {
 		return resolved, err
 	}
-	if err == nil && authorization.Workspace.WorkspaceID == workspaceID && authorization.AccessRole >= pageAccessRoleFullAccess {
+	if err == nil && authorization.Workspace.WorkspaceID == workspaceID && authorization.apartFromHold().AccessRole >= pageAccessRoleFullAccess {
 		resolved.Name = strings.TrimSpace(authorization.Page.GetString("title"))
 		return resolved, nil
 	}

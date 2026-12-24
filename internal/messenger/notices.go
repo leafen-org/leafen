@@ -16,17 +16,17 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Notifications away from the screens, as Slack's: a message that calls on
-// someone — a mention, a keyword, a direct message, a reply in their thread
-// — and, where they hear of every post, any post, goes to their browsers
-// and phones by push at once, and by mail a while later if still unread.
-// As each falls due it is asked again: one read meanwhile, muted, out of
-// the conversation, deleted, or while their notifications are paused (but
-// for a sender's "그래도 알리기") doesn't go. The server's delivery sends them
-// from the messenger's own outboxes (UseDelivery).
+// Notifications away from the screens: a message that calls on someone — a
+// mention, a keyword, a direct message, a reply in their thread — and, where
+// they hear of every post, any post, goes to their browsers and phones by push
+// at once, and by mail a while later if still unread. As each falls due it is
+// asked again: one read meanwhile, muted, out of the conversation, deleted, or
+// while their notifications are paused (but for a sender's "그래도 알리기")
+// doesn't go. The server's delivery sends them from the messenger's own
+// outboxes (UseDelivery).
 
-// mailDelay is how long a notice waits before it goes by mail, as Slack
-// mails what is still unread after a while.
+// mailDelay is how long a notice waits before it goes by mail: a while, so what
+// is read meanwhile isn't mailed.
 const mailDelay = 15 * time.Minute
 
 type notices struct {
@@ -291,6 +291,8 @@ type told struct {
 	title, line, link, language string
 	prefs                       map[string]string
 	huddle                      bool
+	// apart is what the person set for its conversation alone.
+	apart store.NotifyApart
 	// sender is who wrote it, and alone whether its title is theirs.
 	sender string
 	alone  bool
@@ -347,7 +349,11 @@ func (service *Service) readNotice(ctx context.Context, id string, now time.Time
 		return told{}, false, err
 	}
 	people, err := data.PeopleByPK(ctx, store.Workspace{Org: channel.Org}, []int64{message.User, user})
-	if err != nil || !heard(prefs, message, thread, people[user].ID) {
+	among := thread
+	if state.FollowThreads {
+		among = 0
+	}
+	if err != nil || !heard(prefs, message, among, people[user].ID) {
 		return told{}, false, err
 	}
 	// One the person hides is heard of nowhere, "그래도 알리기" or not.
@@ -361,9 +367,9 @@ func (service *Service) readNotice(ctx context.Context, id string, now time.Time
 	}
 	sender := people[message.User].Name()
 	spoken := service.spoken(ctx, data, user)
-	text := service.line(ctx, data, channel.Org, message.Text, reader{user: user, language: delivery.WrittenLanguage(spoken)})
+	text := service.said(ctx, data, channel.Org, message, reader{user: user, language: delivery.WrittenLanguage(spoken)})
 	notice := told{language: spoken, link: fmt.Sprintf("%sarchives/%s/p%s", Prefix, channel.ID, strings.ReplaceAll(store.TS(ts), ".", "")),
-		prefs: prefs, huddle: message.Subtype == huddleSubtype}
+		prefs: prefs, apart: state.NotifyApart, huddle: message.Subtype == huddleSubtype}
 	if thread != 0 {
 		notice.link += fmt.Sprintf("?thread_ts=%s&cid=%s", store.TS(thread), channel.ID)
 	}
@@ -383,9 +389,9 @@ func (service *Service) readNotice(ctx context.Context, id string, now time.Time
 	return notice, true, nil
 }
 
-// huddleWords say someone began a huddle, in the languages the server
+// huddleWords say someone began a call, in the languages the server
 // writes.
-var huddleWords = map[string]string{"en": "Started a huddle", "ko": "허들을 시작했습니다"}
+var huddleWords = map[string]string{"en": "Started a call", "ko": "통화를 시작했습니다"}
 
 // mostNotice is how much of a message a notice says.
 const mostNotice = 300
@@ -401,8 +407,8 @@ func asLine(text string) string {
 }
 
 // chatNotifyAnyway sends a direct message's notice to its people whose
-// notifications are paused, as Slack's "그래도 알리기": the sender's own
-// message (channel, ts), at once.
+// notifications are paused ("그래도 알리기"): the sender's own message
+// (channel, ts), at once.
 func (w *web) chatNotifyAnyway(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {

@@ -1,13 +1,12 @@
 {
   "dialog": {
-    "backdropLabel": "إغلاق أداة اختيار الأيقونات",
     "label": "تحديد أيقونة"
   },
   "tabs": {
     "groupLabel": "نوع الأيقونة",
-    "emoji": "رمز تعبيري",
+    "emoji": "رموز تعبيرية",
     "icons": "الأيقونات",
-    "image": "تحميل"
+    "image": "رفع"
   },
   "remove": {
     "label": "إزالة",
@@ -15,12 +14,11 @@
   },
   "emoji": {
     "searchPlaceholder": "تصفية",
-    "searchLabel": "البحث عن أيقونات",
+    "searchLabel": "البحث في الأيقونات",
     "randomLabel": "عشوائي",
-    "gridLabel": "رمز تعبيري",
+    "gridLabel": "رموز تعبيرية",
     "noResults": "لا توجد أيقونات مطابقة لـ “{{query}}”. جرّب كلمة أخرى أو امسح عامل التصفية.",
     "noMatches": "لا توجد نتائج",
-    "clearFilter": "مسح الإدخال",
     "skinTone": "تحديد لون البشرة",
     "tones": {
       "0": "افتراضي",
@@ -31,31 +29,31 @@
       "5": "لون بشرة داكن"
     },
     "groups": {
-      "recent": "حديث",
-      "callout": "تنبيه",
+      "recent": "الأخيرة",
+      "callout": "مربع تمييز",
       "people": "الأشخاص",
       "nature": "الحيوانات والطبيعة",
       "food": "الطعام والشراب",
-      "activity": "النشاط",
+      "activity": "الأنشطة",
       "travel": "السفر والأماكن",
-      "objects": "الكائنات",
+      "objects": "أشياء",
       "symbols": "الرموز",
       "flags": "الأعلام",
-      "custom": "مُخصص"
+      "custom": "مخصص"
     },
     "groupsLabel": "مجموعات الرموز التعبيرية",
-    "loading": "جارٍ تحميل الرموز التعبيرية...",
+    "loading": "جارٍ تحميل الرموز التعبيرية…",
     "loadFailed": "تعذّر تحميل الرموز التعبيرية"
   },
   "icons": {
-    "searchLabel": "البحث عن أيقونات",
+    "searchLabel": "البحث في الأيقونات",
     "randomLabel": "عشوائي",
-    "colorLabel": "تحديد لون الأيقونة، {{color}} محدد",
+    "colorLabel": "تحديد لون الأيقونة، المحدد: {{color}}",
     "colorTip": "تحديد لون الأيقونة",
     "colorGroupLabel": "لون الأيقونة",
-    "setColorLabel": "ضبط اللون على {{color}}",
+    "setColorLabel": "تعيين اللون إلى {{color}}",
     "sectionLabel": "الأيقونات",
-    "recentLabel": "حديث",
+    "recentLabel": "الأخيرة",
     "gridLabel": "الأيقونات",
     "colors": {
       "gray": "الافتراضي",
@@ -65,33 +63,33 @@
       "orange": "برتقالي",
       "green": "أخضر",
       "blue": "أزرق",
-      "purple": "أرجواني",
+      "purple": "بنفسجي",
       "pink": "وردي",
       "red": "أحمر"
     },
-    "chooseEachTime": "اسأل في كل مرة",
-    "noColor": "لا يوجد لون",
+    "chooseEachTime": "السؤال في كل مرة",
+    "noColor": "بلا لون",
     "colorChoicesLabel": "ألوان أيقونة {{name}}",
     "groupsLabel": "مجموعات الأيقونات",
     "groups": {
       "people": "الأشخاص",
       "nature": "الحيوانات والطبيعة",
       "food": "الطعام والشراب",
-      "activity": "النشاط",
+      "activity": "الأنشطة",
       "travel": "السفر والأماكن",
-      "objects": "الكائنات",
+      "objects": "أشياء",
       "shapes": "الأسهم والأشكال",
       "symbols": "الرموز وعناصر التحكم"
     }
   },
   "custom": {
-    "uploadFailed": "تعذّر تحميل هذه الصورة",
+    "uploadFailed": "تعذّر رفع هذه الصورة",
     "added": "تمت إضافة {{name}} إلى مساحة عملك",
     "addToLibrary": "إضافة إلى مكتبة الرموز التعبيرية لمساحة العمل",
     "back": "رجوع",
     "link": {
       "or": "أو",
-      "placeholder": "لصق رابط إلى صورة…",
+      "placeholder": "الصق رابط صورة…",
       "next": "التالي",
       "noImage": "تعذّر العثور على صورة في هذا الرابط.",
       "pasteAnother": "جرّب رابطاً آخر باستخدام {{mod}}+V."
@@ -102,9 +100,9 @@
       "button": "إضافة رمز تعبيري",
       "title": "إضافة رمز تعبيري مخصص",
       "hint": "يمكن لكل من في مساحة العمل استخدام الرمز التعبيري الذي تضيفه",
-      "upload": "تحميل صورة",
+      "upload": "رفع صورة",
       "name": "اسم الرمز التعبيري",
-      "namePlaceholder": "have-fun-with-it",
+      "namePlaceholder": "ورقة-سعيدة",
       "cancel": "إلغاء",
       "save": "حفظ",
       "preview": "معاينة",

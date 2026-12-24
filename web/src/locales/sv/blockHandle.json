@@ -1,28 +1,27 @@
 {
   "buttons": {
-    "addBlockBelow": "Klicka för att lägga till ett block nedan, {{key}}-klicka för att lägga till ett ovan",
-    "dragHint": "Dra för att flytta, klicka för att öppna menyn",
-    "clickHint": "Klicka för att öppna menyn",
-    "closeBlockActions": "Stäng blockåtgärder"
+    "addBlockBelow": "Klicka för att lägga till ett block nedanför, {{key}}-klicka för att lägga till ett ovanför",
+    "dragHint": "Dra för att flytta, klicka för meny",
+    "clickHint": "Klicka för att öppna menyn"
   },
   "menu": {
     "ariaLabel": "Blockåtgärder",
     "phoneTitle": "Åtgärder",
-    "insertBelow": "Infoga nedan",
+    "insertBelow": "Infoga nedanför",
     "duplicate": "Duplicera",
-    "turnInto": "Ändra till",
-    "turnIntoMention": "Omvandla till omnämnande",
+    "turnInto": "Gör om till",
+    "turnIntoMention": "Gör om till omnämnande",
     "copyCode": "Kopiera kod",
     "wrapCode": "Radbryt kod",
     "codeLanguage": "Språk",
     "formatCode": "Formatera kod",
-    "copyLinkToBlock": "Kopiera länk till block",
-    "copiedBlockLink": "Kopierade blocklänk till urklipp",
-    "copyAllLinks": "Kopiera länkar till alla",
+    "copyLinkToBlock": "Kopiera länk till blocket",
+    "copiedBlockLink": "Blocklänken har kopierats till urklipp",
+    "copyAllLinks": "Kopiera länkar till alla block",
     "moveTo": "Flytta till",
     "comment": "Kommentera",
-    "unsyncSyncedBlock": "Osynka",
-    "unsyncAllSyncedBlocks": "Osynka alla",
+    "unsyncSyncedBlock": "Sluta synkronisera",
+    "unsyncAllSyncedBlocks": "Sluta synkronisera alla",
     "color": "Färg",
     "phoneColorTitle": "Blockfärg",
     "delete": "Radera",
@@ -31,32 +30,31 @@
     "listFormat": "Listformat",
     "formatDefault": "Standard",
     "bullet": {
-      "disc": "Skiva",
+      "disc": "Punkt",
       "circle": "Cirkel",
       "square": "Fyrkant"
     },
     "numbered": {
-      "numbers": "Tal",
+      "numbers": "Siffror",
       "letters": "Bokstäver",
       "roman": "Romerska siffror"
     },
     "quoteSize": "Citatstorlek",
     "quoteLarge": "Stor",
-    "clickEffect": "Klickeffekt",
+    "clickEffect": "Klickseffekt",
     "clickEffects": {
       "confetti": "Konfetti",
       "none": "Ingen"
     },
-    "turnIntoPage": "Omvandla till sida",
-    "turnIntoInline": "Gör om till inbyggd databas",
-    "turnIntoDatabase": "Omvandla till databas",
-    "searchActions": "Sökåtgärder…",
-    "textColorNamed": "{{color}} text",
+    "turnIntoPage": "Gör om till sida",
+    "turnIntoInline": "Gör om till inbäddad databas",
+    "turnIntoDatabase": "Gör om till databas",
+    "searchActions": "Sök åtgärder …",
     "textDirection": "Textriktning",
     "suggestEdits": "Föreslå ändringar",
     "headerRow": "Rubrikrad",
     "headerColumn": "Rubrikkolumn",
-    "fitWidth": "Anpassa efter bredd",
+    "fitWidth": "Anpassa bredd",
     "presentHere": "Presentera härifrån",
     "beta": "Beta",
     "blockCount_one": "{{count}} block",
@@ -66,7 +64,7 @@
   },
   "turnMenu": {
     "columns": "Kolumner",
-    "pageIn": "Sida i"
+    "pageIn": "Sida i sida"
   },
   "turnPageIn": {
     "title": "Var sidan ska placeras",
@@ -77,17 +75,17 @@
     "download": "Ladda ner",
     "viewOriginal": "Visa original",
     "openLink": "Öppna länk",
-    "copySourceLink": "Kopiera länk till original",
+    "copySourceLink": "Kopiera länk till originalet",
     "fullScreen": "Helskärm",
-    "addImageLink": "Lägg till en länk i en bild",
+    "addImageLink": "Lägg till länk till bild",
     "editImageLink": "Redigera bildlänk",
-    "altText": "Alternativ text",
+    "altText": "Alt-text",
     "replace": "Ersätt",
     "copyImage": "Kopiera bild",
-    "caption": "Undertext",
+    "caption": "Bildtext",
     "moreOptions": "Fler alternativ",
     "copyingImage": "Kopierar …",
-    "copiedImage": "Kopierade bilden till urklipp",
+    "copiedImage": "Bilden har kopierats till urklipp",
     "couldNotCopyImage": "Det gick inte att kopiera bilden till urklipp",
     "crop": "Beskär bild",
     "fit": "Justera",
@@ -98,11 +96,11 @@
   "align": {
     "choose": "Välj bildjustering",
     "left": "Vänster",
-    "center": "Centrerad",
+    "center": "Mitten",
     "right": "Höger"
   },
   "altText": {
-    "title": "Alternativ text",
+    "title": "Alt-text",
     "badgeHint": "Klicka för att visa och redigera alt-text",
     "windowHelp": "Alt-text beskriver bilden för personer som är blinda eller har nedsatt syn, så att de också kan använda sidan.",
     "windowPlaceholder": "Lägg till alt-text",
@@ -125,7 +123,7 @@
     "timeYesterday": "Igår kl. {{time}}"
   },
   "colorMenu": {
-    "recent": "Nyligen använd",
+    "recent": "Senast använda",
     "textColor": "Textfärg",
     "backgroundColor": "Bakgrundsfärg",
     "defaultBackground": "Standardbakgrund"
@@ -156,36 +154,36 @@
     "copiedToClipboard": "Kopierat till urklipp",
     "couldNotCopy": "Det gick inte att kopiera",
     "couldNotCopyLink": "Det gick inte att kopiera länken",
-    "copiedLinks": "Kopierade länkar till urklipp"
+    "copiedLinks": "Länkarna har kopierats till urklipp"
   },
   "turnInline": {
-    "title": "Gör om till inbyggd",
+    "title": "Gör om till inbäddad",
     "links": "Länkar till den här sidan kommer fortfarande att leda till databasen.",
     "shares_one": "{{count}} delning som bara har getts till den här sidan stannar på den gamla sidan och tillämpas inte på databasen.",
     "shares_other": "{{count}} delningar som bara har getts till den här sidan stannar på den gamla sidan och tillämpas inte på databasen.",
     "comments_one": "{{count}} sidkommentar stannar på den gamla sidan.",
     "comments_other": "{{count}} sidkommentarer stannar på den gamla sidan.",
-    "confirm": "Gör om till inbyggd"
+    "confirm": "Gör om till inbäddad"
   },
   "pageInPicker": {
-    "label": "Sida i",
+    "label": "Sida i sida",
     "suggested": "Förslag",
-    "expand": "Expandera",
-    "collapse": "Dölj",
+    "expand": "Fäll ut",
+    "collapse": "Fäll ihop",
     "empty": "Inga sidor hittades",
     "private": "{{name}}s privata sidor"
   },
   "direction": {
-    "auto": "Upptäck automatiskt",
-    "ltr": "Från vänster till höger",
-    "rtl": "Från höger till vänster"
+    "auto": "Automatiskt",
+    "ltr": "Vänster till höger",
+    "rtl": "Höger till vänster"
   },
   "crop": {
     "ratio": "Bildförhållande",
     "free": "Fri form",
     "circle": "Cirkel",
-    "square": "Fyrkant",
-    "original": "Ursprunglig bild att redigera",
+    "square": "Kvadrat",
+    "original": "Originalbild att redigera",
     "move": "Använd piltangenterna för att flytta beskärningsområdet",
     "handles": {
       "nw": "Använd piltangenterna för att flytta beskärningshandtaget i nordväst",
@@ -193,9 +191,9 @@
       "ne": "Använd piltangenterna för att flytta beskärningshandtaget i nordost",
       "e": "Använd piltangenterna för att flytta beskärningshandtaget i öster",
       "se": "Använd piltangenterna för att flytta beskärningshandtaget i sydost",
-      "s": "Flytta södra beskärningshandtaget med piltangenterna",
-      "sw": "Flytta sydvästra beskärningshandtaget med piltangenterna",
-      "w": "Flytta västra beskärningshandtaget med piltangenterna"
+      "s": "Använd piltangenterna för att flytta beskärningshandtaget i söder",
+      "sw": "Använd piltangenterna för att flytta beskärningshandtaget i sydväst",
+      "w": "Använd piltangenterna för att flytta beskärningshandtaget i väster"
     }
   },
   "page": {
@@ -204,16 +202,16 @@
   "database": {
     "title": "Databas",
     "header": "Databas · {{view}}",
-    "editIcon": "Redigera ikonen",
+    "editIcon": "Redigera ikon",
     "mergeCSV": "Slå samman med CSV",
     "openAsPage": "Öppna som sida",
     "openInNewTab": "Öppna i ny flik",
     "copyLink": "Kopiera länk",
-    "copiedLink": "Kopierade blocklänk till urklipp",
+    "copiedLink": "Blocklänken har kopierats till urklipp",
     "moveToTrash": "Flytta till papperskorgen",
     "archive": "Arkivera",
     "openInSidePeek": "Öppna i sidotitt",
-    "turnIntoSimpleTable": "Omvandla till enkel tabell",
+    "turnIntoSimpleTable": "Gör om till enkel tabell",
     "simpleTableNeedsFullAccess": "Bara personer med full åtkomst kan göra detta till en enkel tabell.",
     "tableTitleColumn": "Titel",
     "tableColumn": "Kolumn {{count}}",
@@ -221,11 +219,23 @@
   },
   "tip": {
     "click": "Klicka",
-    "below": "för att lägga till nedan",
+    "below": "för att lägga till nedanför",
     "optionClick": "{{key}}-klicka",
-    "optionKey": "Alternativ",
-    "above": "för att lägga till ovan",
+    "optionKey": "Option",
+    "above": "för att lägga till ovanför",
     "drag": "Dra <note>för att flytta</note>",
     "menu": "Klicka <note>eller</note> <kbd>{{key}}</kbd> <note>för att öppna menyn</note>"
+  },
+  "textColors": {
+    "default": "Standardtext",
+    "gray": "Grå text",
+    "brown": "Brun text",
+    "orange": "Orange text",
+    "yellow": "Gul text",
+    "green": "Grön text",
+    "blue": "Blå text",
+    "purple": "Lila text",
+    "pink": "Rosa text",
+    "red": "Röd text"
   }
 }

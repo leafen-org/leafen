@@ -1,13 +1,13 @@
 {
   "unknown": "未知使用者",
   "notionUser": "Notion {{identifier}} 使用者",
-  "you": "本人",
-  "youSuffix": "本人",
+  "you": "你",
+  "youSuffix": "你",
   "roles": {
     "owner": "擁有者",
     "admin": "管理員",
     "security_admin": "安全性管理員",
-    "billing_admin": "帳單管理員",
+    "billing_admin": "帳務管理員",
     "member": "成員",
     "guest": "訪客"
   },
@@ -15,7 +15,7 @@
     "deactivated": "已停用"
   },
   "avatarIcons": {
-    "cat": "貓",
+    "cat": "貓咪",
     "dog": "狗",
     "rabbit": "兔子",
     "horse": "馬",
@@ -88,7 +88,7 @@
     "shrimp": "蝦子",
     "crown": "皇冠",
     "trophy": "獎盃",
-    "diamond": "鑽石級",
+    "diamond": "鑽石",
     "gift": "禮物",
     "robot": "機器人"
   }

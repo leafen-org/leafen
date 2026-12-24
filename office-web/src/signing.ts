@@ -1,6 +1,5 @@
-// Signatures of a word document: the original puts their fields in the
-// document itself; here the document, saved, is made a PDF beside it, and the
-// drive puts the fields on that, asking for them as of any PDF. The PDF
+// Signatures of a word document: the document, saved, is made a PDF beside it,
+// and the drive puts the fields on that, asking for them as of any PDF. The PDF
 // remembers which version of the document it was made of.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { answer } from "./api";

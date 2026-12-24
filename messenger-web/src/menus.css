@@ -16,20 +16,20 @@
 .m-menu-holder > .m-menu {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 30;
 }
 .m-join-split > button + button {
-  margin-left: 1px;
+  margin-inline-start: 1px;
   padding: 0 6px;
 }
 .m-join-split > button:first-child {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 .m-join-split > button + button {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 .m-join-menu {
   min-width: 200px;
@@ -51,19 +51,21 @@
   font-size: 13px;
 }
 .m-menu-holder > .m-move-menu {
-  right: auto;
-  left: 0;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
 }
 .m-channel-menu,
 .m-conversation-menu {
   width: 300px;
   box-sizing: border-box;
+  /* Its lines' own rule, not the head's it is written in: a longer one goes on to a second line. */
+  white-space: normal;
 }
 .m-submenu-left-holder > .m-menu {
   position: absolute;
-  top: -6px;
-  right: calc(100% + 4px);
-  left: auto;
+  top: -13px;
+  inset-inline-end: calc(100% - 1px);
+  inset-inline-start: auto;
 }
 .m-move-menu button {
   justify-content: flex-start;
@@ -74,8 +76,11 @@
   display: inline-flex;
   width: 14px;
 }
-.m-starred {
+.m-starred,
+.m-unstarred {
   display: inline-flex;
+}
+.m-starred {
   color: var(--m-warning);
 }
 /* A small window at what opened it (Under), wherever that stands: its place
@@ -87,7 +92,7 @@
   z-index: 30;
 }
 .m-menu.m-under {
-  right: auto;
+  inset-inline-end: auto;
   width: 260px;
 }
 
@@ -120,15 +125,15 @@
   background: var(--m-hover);
 }
 
-/* A choice from a list in a window (SelectField), as Slack's select: the
-   field with its caret, its list over the window under it. */
+/* A choice from a list in a window (SelectField): the field with its caret, its list over the
+   window under it. */
 .m-select {
   position: relative;
 }
 .m-select > :is(button, input) {
   width: 100%;
   height: 44px;
-  padding: 0 36px 0 12px;
+  padding-block: 0; padding-inline: 12px 36px;
   border: 1px solid var(--m-composer-border);
   border-radius: 8px;
   background: var(--m-view);
@@ -145,7 +150,7 @@
 .m-select > :is(button, input):disabled {
   opacity: 0.5;
 }
-/* Slack's smaller select, among a screen's own fields: 36 high, 15px words. */
+/* The smaller select, among a screen's own fields: 36 high, 15px words. */
 .m-select-small > :is(button, input) {
   height: 36px;
   padding-inline: 12px 32px;
@@ -154,6 +159,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.m-select-small > .m-select-list {
+  width: max-content;
 }
 .m-select-small > .m-select-caret {
   inset-inline-end: 10px;
@@ -167,7 +175,7 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
-/* As Slack's: 12 above and under its rows. */
+/* 12 above and under its rows. */
 .m-select-list {
   position: fixed;
   z-index: 30;
@@ -180,12 +188,10 @@
   box-sizing: border-box;
 }
 .m-select-list > [role="option"] {
-  padding: 0 24px;
+  padding: 3px 24px;
   color: var(--m-text);
-  font: 400 15px/28px var(--m-font);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font: 400 15px/22px var(--m-font);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 /* A row with a number at its end, as a member filter's. */
@@ -198,17 +204,22 @@
 }
 .m-select-list > [role="option"] > small {
   display: block;
-  margin-top: -6px;
-  padding-bottom: 4px;
+  margin-top: -3px;
+  padding-bottom: 1px;
   font-size: 13px;
   line-height: 18px;
 }
-/* As Slack's: the one chosen in the link's blue with a check in the space
-   before it; the one the arrows or the pointer are at in the chosen blue,
-   its words white. */
+/* The one chosen in the link's blue with a check in the space before it; the one the arrows or the
+   pointer are at in the chosen blue, its words white. */
 .m-select-list > [aria-selected="true"] {
   position: relative;
   color: var(--m-action-link);
+}
+/* A choice's icon before its name, in the list and in the field. */
+.m-select-icon {
+  display: inline-flex;
+  margin-inline-end: 8px;
+  vertical-align: -3px;
 }
 .m-select-tick {
   position: absolute;
@@ -248,8 +259,8 @@
   color: var(--m-icon);
   transform: translateY(-50%);
 }
-/* The workspace switcher, as Slack's: the workspace one is in by its name
-   and address, and "+ 워크스페이스 추가" by a square mark. */
+/* The workspace switcher: the workspace one is in by its name and address, and "+ 워크스페이스
+   추가" by a square mark. */
 .m-menu .m-switch-current,
 .m-menu .m-switch-add {
   display: flex;
@@ -289,7 +300,7 @@
 .m-modal.m-workspace-add {
   width: min(416px, calc(100% - 96px));
 }
-/* Each way's mark in a square of its own, its words 12 beside, as Slack's. */
+/* Each way's mark in a square of its own, its words 12 beside. */
 .m-workspace-way {
   display: flex;
   align-items: center;
@@ -329,7 +340,7 @@
   margin-bottom: 5px;
 }
 
-/* The one chosen of a menu's choices is in the link's color, as Slack's. */
+/* The one chosen of a menu's choices is in the link's color. */
 .m-menu [role="menuitemradio"][aria-checked="true"] {
   color: var(--m-link);
 }

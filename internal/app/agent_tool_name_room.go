@@ -33,7 +33,7 @@ func agentToolNameFits(name string) bool {
 }
 
 // checkMCPToolNameRoom says which of a server's own tools have a name past
-// the room, but for those of Notion's it lacks, which aren't listed then
+// the room, but for Notion's tools it lacks, which aren't listed then
 // (mcpUnsupportedToolsLast).
 func checkMCPToolNameRoom(tools []*mcp.Tool) error {
 	problems := []string{}

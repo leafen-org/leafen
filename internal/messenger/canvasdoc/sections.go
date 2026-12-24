@@ -66,7 +66,7 @@ func Rewriting(was, written []Node) (Change, int) {
 		}
 	}
 	stays(Node{})
-	return Change{Operation: "rewrite", Stretches: stretches}, max(len(was)-same, len(written)-same)
+	return Change{Operation: "rewrite", Stretches: stretches, Markdown: true}, max(len(was)-same, len(written)-same)
 }
 
 // runs says how long the longest run common to two lists is, from any place

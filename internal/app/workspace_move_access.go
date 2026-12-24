@@ -147,7 +147,8 @@ func applyWorkspaceMoveAccess(app core.App, workspaceID, ownerID string, access 
 		return false, err
 	}
 	now := time.Now().UTC().UnixMilli()
-	from, shares, read, done := int64(0), 0, int64(0), true
+	rules := newWorkspaceMoveRulesIn(app, workspaceID, ownerID, people, now)
+	from, shares, read, ruled, done := int64(0), 0, int64(0), false, true
 	if access.File != nil {
 		from = access.File.Offset
 	}
@@ -161,12 +162,33 @@ func applyWorkspaceMoveAccess(app core.App, workspaceID, ownerID string, access 
 				return false, err
 			}
 		}
-		if access.File != nil && (shares >= workspaceMoveAccessTurnShares || read >= workspaceMoveAccessTurnBytes) {
+		if line.LeftPerson != nil {
+			if err := rules.left(*line.LeftPerson); err != nil {
+				return false, err
+			}
+		}
+		if line.RuleShare != nil {
+			shares++
+			if err := rules.put(*line.RuleShare); err != nil {
+				return false, err
+			}
+		}
+		if line.PageRule != nil {
+			// The rules go in in one turn with what finishes them.
+			ruled = true
+			if err := rules.rule(*line.PageRule); err != nil {
+				return false, err
+			}
+		}
+		if access.File != nil && !ruled && (shares >= workspaceMoveAccessTurnShares || read >= workspaceMoveAccessTurnBytes) {
 			done = false
 			return false, nil
 		}
 		return true, nil
 	})
+	if err == nil && done {
+		err = rules.finish()
+	}
 	return done, err
 }
 

@@ -11,7 +11,7 @@ import (
 // for it (include_locale), as Slack's users.info and users.list do: the
 // language they read Leafen in, or, for a bot and anyone the server knows
 // none of, the workspace's. Everyone's is asked of the server at once.
-func (w *web) putLocales(ctx context.Context, me caller, call *slackapi.Call, people []store.Person, objects []map[string]any) error {
+func (w *web) putLocales(ctx context.Context, me caller, call *slackapi.Call, people []store.Person, objects []userWire) error {
 	if !flag(call, "include_locale") {
 		return nil
 	}
@@ -31,10 +31,11 @@ func (w *web) putLocales(ctx context.Context, me caller, call *slackapi.Call, pe
 	}
 	otherwise := slackLocale(w.service.workspaceLocale(ctx, me.data, me.workspace))
 	for at, person := range people {
-		objects[at]["locale"] = otherwise
+		locale := otherwise
 		if said := languages[person.AccountID]; said != "" {
-			objects[at]["locale"] = slackLocale(said)
+			locale = slackLocale(said)
 		}
+		objects[at].Locale = &locale
 	}
 	return nil
 }

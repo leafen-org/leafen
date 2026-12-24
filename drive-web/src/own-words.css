@@ -1,0 +1,16 @@
+/* Names people gave — a file's, a folder's, a drive's, a label's, a person's — under a screen read from the right: each
+   reads its own way and is cut at its own end, lined up with the screen's start while it fits. An English name is
+   "a very long na…" there too, not its last letters after a "…" (shared-web/src/readingSides.css has the rule for what is
+   written anywhere). Under a screen read from the left they read as its lines do. */
+:root[dir="rtl"] :is(
+  .file-name, .tile-name, .nav-name, .crumb-name, .hover-card-name, .link-name, .pv-name, .details-title, .folder-card-place,
+  .share-name, .share-under, .share-chip-name, .file-chip > span:last-child, .drive-name > span, .people-names > span,
+  .named-only > span, .picker-path > span, .picker-here > span:last-child, .picker-step > button,
+  .picker-where > span:last-child, .picker-row > .grow, .caption-picker-name > span, .chip-label, .label-title, .signer-name > span,
+  .sign-field-label, .setup-title, .vault-name, .ac-link, .ac-organization, .ac-sd-name, .ac-taker > .grow, .ac-template > .grow, .ac-log td,
+  .pv-archive td > span, .pv-who b, .pv-people small
+) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}

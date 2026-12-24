@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { titleWithClosedMentions } from "./closedMentions";
 import { useCallback, useEffect, useState } from "react";
 import { request } from "@/apiTransport";
@@ -10,6 +11,7 @@ import {
 import type { Session } from "@/types";
 import { untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import { untitledPageDisplayTitle } from "./pageTitle";
+import { appToastStack } from "./productToast";
 import { isServerUnreachable } from "./serverReach";
 import { useReadAgainWhenAnswered } from "./unansweredRead";
 import { sendUntilAnswered } from "./nativeTrashLifecycle";
@@ -37,12 +39,20 @@ export function deletedDatabaseName(name: string | undefined, sourceTitles: read
     || untitledPageDisplayTitle("database");
 }
 
-export function restoreDeletedDatabase(session: Session, workspaceId: string, blockId: string) {
-  return request<DeletedDatabaseRestored>(
+/**
+ * Brings a database back out of the trash. One that also showed another
+ * database, gone since, comes back without its tabs of it, which a notice
+ * says wherever it was brought back from; it doesn't say which database, or
+ * whether it is gone or closed to them (deleted_database_tabs_left_out.go).
+ */
+export async function restoreDeletedDatabase(session: Session, workspaceId: string, blockId: string) {
+  const restored = await request<DeletedDatabaseRestored>(
     path(databaseDataSourceOperations.restoreDeletedDatabase.path, { workspaceId, blockId }),
     { method: databaseDataSourceOperations.restoreDeletedDatabase.method, body: "{}" },
     session,
   );
+  if (restored.linkedTabsLeftOut) appToastStack()?.notify(i18next.t("trashView:toast.tabsLeftOut", { count: restored.linkedTabsLeftOut }));
+  return restored;
 }
 
 export async function deleteDeletedDatabase(session: Session, workspaceId: string, blockId: string) {

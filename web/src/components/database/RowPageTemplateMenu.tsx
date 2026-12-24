@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { Fragment, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Copy, Pencil, RepeatIcon, Trash } from "@/icons/leafen";
@@ -60,14 +60,14 @@ function RowPageTemplateActions({ anchor, dataSourceId, template, menuRef, onRep
     <Backdrop under="menu" className={menu.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
     <div {...picker.menuProps} ref={menuRef} className={menu.menu} data-row-page-template-menu
       style={{ width: MENU_WIDTH, ...popoverPlacementStyle(place) }}>
-      {items.map(item => <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} className={menu.item}
+      {items.map(item => <Fragment key={item.id}>{item.id === "delete" ? <div className={menu.divider} role="separator" /> : null}<NativeMenuItem state={picker.state} itemKey={item.id} className={menu.item}
         data-row-page-template-action={item.id}>
         {({ labelProps }) => <><item.icon size="regular" aria-hidden="true" /><span {...labelProps}>{item.label}</span>
           {item.id === "repeat" ? <>
             <small>{metadata ? templateRepeatLabel(metadata, t) : t(template.repeating ? "templateRepeat.repeating" : "templateRowMenu.repeatOff")}</small>
             <ChevronDown size="tiny" aria-hidden="true" />
           </> : null}</>}
-      </NativeMenuItem>)}
+      </NativeMenuItem></Fragment>)}
     </div>
   </>;
 }

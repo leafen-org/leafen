@@ -40,7 +40,7 @@ func mcpTrashConfirmLines(app core.App, authority mcpAuthority, items []mcpTrash
 		// An untitled page as fetch calls it, as its person reads it; the answer's title stays "", as Notion's.
 		name := mcpNamedOrCalled(item.Title, func() string {
 			page, _ := app.FindRecordById(pagesCollection, item.ID) // dropped read: the line's words only; unread, it is called untitled
-			return mcpUntitledPageName(app, authority.PrincipalID, page)
+			return mcpUntitledPageName(app, mcpReaderCloser(app, authority), authority.PrincipalID, page)
 		})
 		line := fmt.Sprintf("- %s: %q (id: %s)", kind, name, item.ID)
 		switch {

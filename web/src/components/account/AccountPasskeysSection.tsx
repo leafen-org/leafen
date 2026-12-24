@@ -14,6 +14,7 @@ import { styles } from "./accountSettingsStyles";
 import dialogStyles from "./AccountEmailManagement.module.css";
 import { displayDateTime } from "@/lib/displayDate";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
+import { confirmAction } from "@/components/ConfirmActionDialog";
 
 export function AccountPasskeysSection({ session, onKeys, addRef }: {
   session: Session;
@@ -96,31 +97,34 @@ function PasskeyManager({ keys, canPrompt, onClose }: {
   const titleID = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [removeID, setRemoveID] = useState<string | null>(null);
   const { zIndex } = useOverlayLayer(true,
     { kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement],
-      onEscape: () => { if (!keys.busy) removeID ? setRemoveID(null) : onClose(); } });
-  useEffect(() => { closeRef.current?.focus(); }, [removeID]);
+      onEscape: () => { if (!keys.busy) onClose(); } });
+  useEffect(() => { closeRef.current?.focus(); }, []);
+  // Asked first, as every removal is.
+  async function remove(id: string, number: number) {
+    keys.clearError();
+    if (!await confirmAction({ message: t("passkeyRemoveConfirm", { number }), detail: t("passkeyRemoveDescription"),
+      confirmLabel: t("enterpriseRemove"), danger: true })) return;
+    await keys.remove(id);
+  }
   const date = (value: string) => displayDateTime(value);
   return createPortal(<div className={dialogStyles.backdrop} style={{ zIndex }} onMouseDown={(event) => { if (event.target === event.currentTarget && !keys.busy) onClose(); }}>
     <section ref={dialogRef} className={dialogStyles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleID} aria-busy={keys.busy}>
-      <h2 id={titleID}>{removeID ? t("enterpriseRemove") : t("managePasskeys")}</h2>
-      {removeID ? <p>{t("passkeyRemoveDescription")}</p> : <>
-        <p>{t("passkeysDescription")}</p>
-        <table className={dialogStyles.addresses} aria-label={t("managePasskeys")}><tbody>
-          {keys.state?.entries.map((entry, index) => <tr className={dialogStyles.address} key={entry.id}>
-            <td><strong>{t("passkeysTitle")} {index + 1}</strong><p>{t("passkeyAdded", { date: date(entry.createdAt) })}</p>
+      <h2 id={titleID}>{t("managePasskeys")}</h2>
+      <p>{t("passkeysDescription")}</p>
+      <table className={dialogStyles.addresses} aria-label={t("managePasskeys")}><tbody>
+        {keys.state?.entries.map((entry, index) => <tr className={dialogStyles.address} key={entry.id}>
+            <td><strong>{t("passkeyNumbered", { number: index + 1 })}</strong><p>{t("passkeyAdded", { date: date(entry.createdAt) })}</p>
               {entry.lastUsedAt ? <p>{t("passkeyLastUsed", { date: date(entry.lastUsedAt) })}</p> : null}</td>
-            <td><button disabled={keys.busy} onClick={() => { keys.clearError(); setRemoveID(entry.id); }}>{t("enterpriseRemove")}</button></td>
+            <td><button disabled={keys.busy} onClick={() => void remove(entry.id, index + 1)}>{t("enterpriseRemove")}</button></td>
           </tr>)}
-        </tbody></table>
-      </>}
+      </tbody></table>
       {keys.error ? <div className={styles.notice} role="alert">{keys.error}</div> : null}
       <div className={dialogStyles.footer}>
         <button disabled={keys.busy} onClick={() => void keys.refresh()}>{t("refresh")}</button>
-        <button ref={closeRef} disabled={keys.busy} onClick={() => removeID ? setRemoveID(null) : onClose()}>{t("managedUsersCancel")}</button>
-        {removeID ? <button className={dialogStyles.primary} disabled={keys.busy} onClick={() => void keys.remove(removeID).then((ok) => { if (ok) setRemoveID(null); })}>{t("enterpriseRemove")}</button>
-          : <button className={dialogStyles.primary} disabled={keys.busy || !keys.state?.canAdd || !canPrompt} onClick={() => void keys.add()}>{t("addPasskey")}</button>}
+        <button ref={closeRef} disabled={keys.busy} onClick={onClose}>{t("managedUsersCancel")}</button>
+        <button className={dialogStyles.primary} disabled={keys.busy || !keys.state?.canAdd || !canPrompt} onClick={() => void keys.add()}>{t("addPasskey")}</button>
       </div>
     </section>
   </div>, document.body);

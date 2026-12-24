@@ -33,11 +33,17 @@ properties' actions in [Automations and buttons](automations-and-buttons.md).
    the type's name.
 3. Choose a type under **Select type**.
 
-The list offers **Text**, **Number**, **Select**, **Multi-select**,
-**Status**, **Date**, **Person**, **Files & media**, **Checkbox**, **URL**,
-**Phone**, **Email**, **Relation**, **Rollup**, **Formula**, **Button**,
-**ID**, **Place**, **Verification**, **Created time**, **Last edited time**,
-**Created by** and **Last edited by**. A name the data source already has
+The list offers the types by how a value gets there:
+
+| Under | Types |
+| --- | --- |
+| **Type it in** | **Text**, **Number**, **Date** |
+| **Pick a choice** | **Status**, **Select**, **Multi-select**, **Person**, **Checkbox**, **Verification** |
+| **Links, files and contacts** | **URL**, **Files & media**, **Email**, **Phone**, **Place** |
+| **Connect and calculate** | **Relation**, **Rollup**, **Formula**, **Button** |
+| **Filled in for you** | **Created time**, **Created by**, **Last edited time**, **Last edited by**, **ID** |
+
+A name the data source already has
 gets a number: a second "Owner" is "Owner 1".
 
 You can also add a property from **Settings** › **Edit properties** ›
@@ -47,19 +53,21 @@ You can also add a property from **Settings** › **Edit properties** ›
 ## The property menu
 
 Press a column's name to open its menu. It holds the name field and, where
-they apply to the type:
+they apply to the type, what changes the view on screen alone, under **This
+view only**, then what changes the property for every view, under **Every
+view**:
 
 | Item | What it does |
 | --- | --- |
-| **Edit property** | the type's own settings, described under each type below |
-| **Property access** | who may see and edit this property ([below](#property-access)) |
-| **Change type** | turns the property into another type |
 | **Filter**, **Sort**, **Group**, **Calculate** | filter, sort or group the view by it, or show a calculation under the column ([Views](views.md)) |
-| **Freeze** | keeps the columns up to this one in place while the table scrolls sideways; on a phone every column scrolls |
 | **Hide** | hides it in this view |
+| **Freeze** | keeps the columns up to this one in place while the table scrolls sideways; on a phone every column scrolls |
 | **Wrap content** | wraps long values onto more lines in this view |
+| **Edit property** | the type's own settings, described under each type below |
+| **Change type** | turns the property into another type |
 | **Insert left**, **Insert right** | adds a property beside it |
 | **Duplicate property** | adds a copy of it right after it |
+| **Property access** | who may see and edit this property ([below](#property-access)) |
 | **Delete property** | moves it to **Deleted properties** |
 
 A name typed in the name field that another property of the data source
@@ -187,7 +195,9 @@ A number. **Edit property** has:
   property uses the change." closes these settings in a view and on a page;
   the page layout editor's settings leave that note out.
 
-In MCP schemas it is `NUMBER`, with `NUMBER FORMAT 'dollar'` for a format.
+In MCP schemas it is `NUMBER`, with `NUMBER FORMAT 'dollar'` for a format; a
+`FORMULA(…)` or `ROLLUP(…)` takes `FORMAT 'dollar'` after it for the number it
+gives.
 
 ### Select (`select`)
 
@@ -336,7 +346,7 @@ gives a number also has **Number format**, **Decimal places** and
 A number Leafen gives each row, counting up from 1 in the order rows are
 made, optionally with a prefix ("PL-1", "PL-2"). It can't be edited and its
 type can't change. **Edit property** has **Prefix**, with a preview of the
-first IDs, and **Add ID Prefix** or **Update ID Prefix**. A prefix starts
+first IDs, and **Add an ID prefix** or **Change the ID prefix**. A prefix starts
 with a letter, followed by 1 to 9 letters, numbers or hyphens; a prefix
 another ID property of the workspace uses is not available. A tap on a row's
 ID in a table on a phone, or a press on it on a card, copies it ("Copied

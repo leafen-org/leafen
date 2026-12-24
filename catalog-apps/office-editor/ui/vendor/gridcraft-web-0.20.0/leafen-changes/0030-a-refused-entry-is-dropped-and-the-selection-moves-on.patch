@@ -1,0 +1,103 @@
+diff --git a/crates/ui-egui/src/app/editing.rs b/crates/ui-egui/src/app/editing.rs
+index af0e4e1..d55c56f 100644
+--- a/crates/ui-egui/src/app/editing.rs
++++ b/crates/ui-egui/src/app/editing.rs
+@@ -200,8 +200,15 @@ impl SheetApp {
+             if dv.error_style == gridcraft_engine::model::ErrorStyle::Stop {
+                 let title = if dv.error_title.is_empty() { gridcraft_engine::cmd::data::REFUSED_TITLE.to_string() } else { dv.error_title.clone() };
+                 self.message = Some((title, msg));
+-                self.editor = Some(ed);
+-                self.session.mode = gridcraft_engine::Mode::Edit;
++                // The entry is refused and dropped, and the selection moves on from its cell as the key
++                // that entered it moves it, as Google Sheets rejects input; Excel keeps the entry open
++                // to retry.
++                if self.session.active().is_some_and(|d| d.wb.active_sheet() != ed.sheet) {
++                    let _ = self.session.run("sheet.activate", json!({"sheet": ed.sheet}));
++                }
++                if dr != 0 || dc != 0 {
++                    self.move_after_enter(dr, dc);
++                }
+                 return false;
+             }
+             self.toast = Some((msg, now_ms()));
+diff --git a/crates/ui-egui/tests/it/validation_alert.rs b/crates/ui-egui/tests/it/validation_alert.rs
+index 31c135c..bdd2e07 100644
+--- a/crates/ui-egui/tests/it/validation_alert.rs
++++ b/crates/ui-egui/tests/it/validation_alert.rs
+@@ -1,5 +1,5 @@
+-//! A data validation alert over the cell editor answers Enter and Esc itself, and closing it
+-//! puts the keyboard back in the entry so it can be fixed straight away.
++//! A data validation alert answers Enter and Esc itself. The entry it refuses is dropped and the
++//! selection moves on, as Google Sheets rejects input.
+ 
+ use egui::{Event, Key, Modifiers};
+ use egui_kittest::kittest::Queryable as _;
+@@ -62,46 +62,33 @@ fn entry(h: &Harness) -> Option<String> {
+     h.state().editor.as_ref().map(|e| e.text.clone())
+ }
+ 
+-fn a1(h: &Harness) -> Value {
+-    h.state().session.active().unwrap().wb.sheet(0).unwrap().value(CellRef::new(0, 0))
++fn active(h: &Harness) -> CellRef {
++    h.state().session.active().unwrap().selection.active
+ }
+ 
+-/// The first Esc closes the alert and the entry is still there to fix, with the keyboard in it; a
+-/// second Esc cancels the edit as usual. Before, the first Esc cancelled the edit behind the alert
+-/// and the second closed it, and then typing went nowhere until the cell was clicked.
+-#[test]
+-fn esc_closes_a_validation_alert_and_leaves_the_entry() {
+-    let mut h = harness();
+-    enter_50(&mut h);
+-    key(&mut h, Key::Escape);
+-    assert!(!alert_shown(&h), "one Esc closes the alert");
+-    assert_eq!(entry(&h), Some("50".to_string()), "the entry is still open behind it");
+-    type_text(&mut h, "9");
+-    assert_eq!(entry(&h), Some("509".to_string()), "typing goes into the entry");
+-    key(&mut h, Key::Escape);
+-    assert_eq!(entry(&h), None, "the next Esc cancels the edit");
+-    assert_eq!(a1(&h), Value::Number(5.0));
++fn a1(h: &Harness) -> Value {
++    h.state().session.active().unwrap().wb.sheet(0).unwrap().value(CellRef::new(0, 0))
+ }
+ 
+-/// Enter closes the alert too, without touching the entry, and the entry can be fixed and
+-/// committed from the keyboard. Before, the editor took Enter, tried the same entry again and the
+-/// alert stayed.
++/// A refused entry is dropped and the selection moves on as Enter moves it, as Google Sheets
++/// rejects input, and the alert says why; Esc or Enter closes it without moving the selection
++/// again. Before, the entry stayed open behind the alert to be fixed, as Excel's Retry keeps it.
+ #[test]
+-fn enter_closes_a_validation_alert_and_leaves_the_entry() {
+-    let mut h = harness();
+-    enter_50(&mut h);
+-    key(&mut h, Key::Enter);
+-    assert!(!alert_shown(&h), "Enter closes the alert");
+-    assert_eq!(entry(&h), Some("50".to_string()));
+-    assert_eq!(a1(&h), Value::Number(5.0));
+-    key(&mut h, Key::Backspace);
+-    key(&mut h, Key::Backspace);
+-    type_text(&mut h, "8");
+-    assert_eq!(entry(&h), Some("8".to_string()), "the entry is fixed from the keyboard");
+-    key(&mut h, Key::Enter);
+-    assert_eq!(entry(&h), None);
+-    assert_eq!(a1(&h), Value::Number(8.0), "the fixed entry goes in");
+-    assert!(!alert_shown(&h));
++fn a_refused_entry_is_dropped_and_the_selection_moves_on() {
++    for close in [Key::Escape, Key::Enter] {
++        let mut h = harness();
++        enter_50(&mut h);
++        assert_eq!(entry(&h), None, "the entry is dropped");
++        assert_eq!(a1(&h), Value::Number(5.0), "the cell keeps what it held");
++        assert_eq!(active(&h), CellRef::new(1, 0), "the selection moved down");
++        key(&mut h, close);
++        assert!(!alert_shown(&h), "{close:?} closes the alert");
++        assert_eq!(entry(&h), None);
++        assert_eq!(active(&h), CellRef::new(1, 0), "{close:?} only closes the alert");
++        type_text(&mut h, "7");
++        key(&mut h, Key::Enter);
++        assert_eq!(a1(&h), Value::Number(5.0));
++    }
+ }
+ 
+ /// A rule that says nothing is explained in the interface language, naming the cell, as Google

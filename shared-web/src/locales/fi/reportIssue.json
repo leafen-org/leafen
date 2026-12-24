@@ -1,6 +1,6 @@
 {
   "title": "Jokin meni vikaan.",
-  "detail": "Yritä uudelleen. Jos ongelma jatkuu, ilmoita siitä alla olevan viitetunnuksen kanssa.",
+  "detail": "Yritä uudelleen. Jos ongelma jatkuu, ilmoita siitä alla olevalla viitteellä.",
   "reference": "Virheviite: {{reference}}",
   "retry": "Yritä uudelleen",
   "report": "Ilmoita ongelmasta"

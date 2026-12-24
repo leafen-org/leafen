@@ -1,7 +1,7 @@
-// A presentation's toolbar Zoom, as the original's: a tool that stays on —
-// its button pressed, the pointer a magnifier over the slide — till it is
-// pressed again, another tool is picked or Escape is pressed; each press on
-// the slide zooms in, with Shift or Alt out.
+// A presentation's toolbar Zoom: a tool that stays on — its button pressed, the
+// pointer a magnifier over the slide — till it is pressed again, another tool
+// is picked or Escape is pressed; each press on the slide zooms in, with Shift
+// or Alt out.
 import type { Do, Tool } from "./types";
 
 let stop: (() => void) | null = null;

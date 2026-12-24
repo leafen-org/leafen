@@ -1,18 +1,26 @@
-// The bundles a channel starts from ("#채널에 템플릿 추가"), in Slack's order
-// and kinds: each a canvas (two lists for customer support, a list alone for
-// deals) and workflows, made in the channel at once. Here is what each is
-// made of; what each says — its canvases' writing, its lists' columns, choices
-// and first items, its workflows' words — is the messenger's own, in
+// The bundles a channel starts from ("#채널에 템플릿 추가"), in their order:
+// each a canvas (two lists for customer support, a list alone for deals) and
+// workflows, made in the channel at once. Here is what each is made of; what
+// each says — its canvases' writing, its lists' columns, choices and first
+// items, its workflows' words — is the messenger's own, in
 // words/<language>.json by the same keys.
 
 export type Column = {
   key: string;
   // A list column's type (listdoc), its choices' values and colors for a select.
-  type: "text" | "rich_text" | "select" | "user" | "date" | "number" | "rating" | "message";
+  type: "text" | "rich_text" | "select" | "user" | "date" | "number" | "rating" | "message" | "channel" | "phone" | "email";
   choices?: [string, string][];
+  // What a rating is drawn with, a star where it says nothing; and whether whom a person's column names is told.
+  emoji?: string;
+  tells?: true;
 };
-// A list Slack opens on a board of one of its columns (board) opens so.
-export type ListSpec = { key: string; columns: Column[]; tasks?: boolean; board?: string };
+// The views a list has beside all its items: a table or a board, grouped by
+// one of its columns (group), sorted by one most first (sort), of the items
+// one says so of (only: a choice, a rating, or "viewer", whoever looks at
+// it), named by its words' views[key], else by the column it is grouped by;
+// the one it opens on (opens), if not all its items.
+export type ViewSpec = { key?: string; type: "table" | "board"; group?: string; sort?: string; only?: [string, string]; opens?: true };
+export type ListSpec = { key: string; columns: Column[]; tasks?: boolean; views?: ViewSpec[] };
 // A workflow, by what it does:
 // - notice: a list's item changes in a column (to one choice, given equals) → a message in the channel;
 // - welcome: someone joins the channel → a message to them;
@@ -33,6 +41,7 @@ export type Bundle = { key: string; canvases: string[]; lists: ListSpec[]; flows
 
 const STATUS: [string, string][] = [["todo", "gray"], ["doing", "blue"], ["blocked", "red"], ["done", "green"]];
 const PRIORITY: [string, string][] = [["high", "red"], ["middle", "yellow"], ["low", "gray"]];
+const EFFORT: [string, string][] = [["small", "purple"], ["medium", "orange"], ["large", "blue"]];
 const text = (key: string): Column => ({ key, type: "text" });
 const notes = (key = "notes"): Column => ({ key, type: "rich_text" });
 const person = (key: string): Column => ({ key, type: "user" });
@@ -57,13 +66,23 @@ export const BUNDLES: Bundle[] = [
   {
     key: "help",
     canvases: ["guide"],
-    lists: [{ key: "requests", board: "status", columns: [text("request"), status([["new", "purple"], ...STATUS]), { key: "priority", type: "select", choices: PRIORITY }, person("asker"), notes("details"), person("owner")] }],
+    lists: [{ key: "requests", views: [{ type: "board", group: "status", opens: true }], columns: [text("request"), status([["new", "purple"], ...STATUS]), { key: "priority", type: "select", choices: PRIORITY }, person("asker"), notes("details"), person("owner")] }],
     flows: [{ key: "form", kind: "form", list: "requests", asks: ["request", "priority", "details"], set: { status: "new" }, who: "asker" }],
   },
   {
     key: "team",
     canvases: ["resources"],
-    lists: [{ key: "priorities", columns: [text("priority"), status(), person("owner"), day("due")] }],
+    // Projects by how much each matters (★ to ★★★), most first.
+    lists: [{
+      key: "priorities",
+      tasks: true,
+      views: [
+        { key: "mine", type: "table", only: ["owner", "viewer"] },
+        { key: "byOwner", type: "board", group: "owner" },
+        { key: "byPriority", type: "table", group: "priority", sort: "priority", opens: true },
+      ],
+      columns: [text("project"), person("owner"), { key: "priority", type: "rating" }, { key: "effort", type: "select", choices: EFFORT }, status(), { key: "channel", type: "channel" }, day("due")],
+    }],
     flows: [welcome, { key: "icebreaker", kind: "weekly", day: "mon", at: "10:00" }],
   },
   {
@@ -87,7 +106,21 @@ export const BUNDLES: Bundle[] = [
   {
     key: "deals",
     canvases: [],
-    lists: [{ key: "deals", columns: [text("deal"), status([["lead", "gray"], ["talks", "blue"], ["proposal", "yellow"], ["won", "green"], ["lost", "red"]]), { key: "amount", type: "number" }, person("owner"), day("close")] }],
+    // Deals by their stage, the largest first.
+    lists: [{
+      key: "deals",
+      views: [
+        { key: "mine", type: "table", group: "status", sort: "amount", only: ["owner", "viewer"] },
+        { key: "newLeads", type: "table", group: "status", only: ["status", "lead"] },
+        { key: "top", type: "table", only: ["priority", "3"] },
+        { key: "pipeline", type: "table", group: "status", sort: "amount", opens: true },
+      ],
+      columns: [
+        text("deal"), { key: "amount", type: "number" }, { key: "priority", type: "rating", emoji: ":fire:" },
+        status([["lead", "gray"], ["talks", "blue"], ["proposal", "yellow"], ["won", "green"], ["lost", "red"]]), { key: "channel", type: "channel" },
+        text("next"), text("contact"), { key: "phone", type: "phone" }, { key: "email", type: "email" }, { key: "owner", type: "user", tells: true },
+      ],
+    }],
     flows: [{ key: "won", kind: "notice", list: "deals", column: "status", equals: "won" }],
   },
   {
@@ -130,7 +163,11 @@ export const BUNDLES: Bundle[] = [
   {
     key: "bugs",
     canvases: ["guide"],
-    lists: [{ key: "bugs", board: "status", columns: [text("bug"), { key: "priority", type: "select", choices: PRIORITY }, status([["new", "purple"], ["triaged", "yellow"], ["fixing", "blue"], ["fixed", "green"]]), person("reporter"), notes("steps")] }],
+    lists: [{
+      key: "bugs",
+      views: [{ type: "board", group: "status", opens: true }],
+      columns: [text("bug"), { key: "priority", type: "select", choices: PRIORITY }, status([["new", "purple"], ["triaged", "yellow"], ["fixing", "blue"], ["fixed", "green"]]), person("reporter"), notes("steps")],
+    }],
     flows: [{ key: "form", kind: "form", list: "bugs", asks: ["bug", "priority", "steps"], set: { status: "new" }, who: "reporter" }, notice("bugs")],
     more: true,
   },

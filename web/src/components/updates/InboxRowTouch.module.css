@@ -87,6 +87,8 @@
    20 from the edge; the line under each, rgb(240, 239, 237), from the words'
    start to the screen's edge. */
 :global([data-placement="phone"]) .row {
+  --words-start: 56px;
+  --words-end: 20px;
   border-bottom: 0;
 }
 

@@ -149,13 +149,14 @@ func preloadNotionMigrationLedger(app core.App, migrationID, jobID string) error
 			SELECT {:jobId}, [[source_id]], [[native_id]], [[kind]], {:now}
 			FROM {{leafen_notion_migration_ledger}} WHERE [[migration_id]]={:migrationId}
 				AND [[source_id]]>{:after} AND [[source_id]]<={:last}
-				AND [[kind]] NOT IN ({:comment},{:template},{:blockSource},{:asked},{:dataSourceById},{:viewById},{:options})
+				AND [[kind]] NOT IN ({:comment},{:template},{:blockSource},{:asked},{:dataSourceById},{:viewById},{:options},{:conversion})
 			ORDER BY [[source_id]], [[kind]]
 		`).Bind(dbx.Params{
 			"jobId": jobID, "migrationId": migrationID, "comment": notionMigrationLedgerComment,
 			"template": notionMigrationLedgerTemplate, "blockSource": notionMigrationLedgerBlockSource,
 			"asked": notionMigrationLedgerCommentsAsked, "dataSourceById": notionMigrationLedgerDataSourceByID,
-			"viewById": notionMigrationLedgerViewByID, "options": notionMigrationLedgerOptions, "after": after, "last": last, "now": now,
+			"viewById": notionMigrationLedgerViewByID, "options": notionMigrationLedgerOptions,
+			"conversion": notionMigrationLedgerConversion, "after": after, "last": last, "now": now,
 		}).Execute()
 		return err
 	})

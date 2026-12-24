@@ -8,10 +8,9 @@ import (
 )
 
 // stepShareLinks lets a channel's invitation to other organizations be a
-// link anyone may take for a while, as Slack's "share a link": its secret
-// kept only as a hash (secret_hash), until when it lets people in
-// (expires_at, Unix seconds), and, of an invitation someone took by such a
-// link, the link it came by (link).
+// link anyone may take for a while: its secret kept only as a hash
+// (secret_hash), until when it lets people in (expires_at, Unix seconds), and,
+// of an invitation someone took by such a link, the link it came by (link).
 const stepShareLinks = `
 ALTER TABLE connect_invites ADD COLUMN secret_hash TEXT NOT NULL DEFAULT '';
 ALTER TABLE connect_invites ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0;

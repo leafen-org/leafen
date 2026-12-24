@@ -33,6 +33,7 @@ type storedAdministratorAuditEvent struct {
 	TargetMail   string `db:"target_email"`
 	FromValue    string `db:"from_value"`
 	ToValue      string `db:"to_value"`
+	Details      string `db:"details"`
 	Method       string `db:"method"`
 	Phase        string `db:"phase"`
 	Outcome      string `db:"outcome"`
@@ -44,18 +45,6 @@ type storedAdministratorAuditEvent struct {
 
 func registerServerAuditRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/admin/audit", listAdministratorAuditLog)
-}
-
-// recordAdministratorAccountAudit keeps an administrator action on an account.
-func recordAdministratorAccountAudit(
-	app core.App, actorID, targetID, action, fromStatus, toStatus string, revision int, requestID string, at int64,
-) error {
-	_, err := app.DB().Insert(administratorAccountAuditTable, dbx.Params{
-		"id": core.GenerateDefaultRandomId(), "actor_id": actorID, "target_user_id": targetID,
-		"action": action, "from_status": fromStatus, "to_status": toStatus,
-		"revision": revision, "request_id": requestID, "created_at": at,
-	}).Execute()
-	return err
 }
 
 // recordServerSettingsAudit keeps one event per server setting a save
@@ -101,7 +90,7 @@ func recordServerSettingsAudit(
 		}
 		if _, err := app.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
 			"id": core.GenerateDefaultRandomId(), "actor_id": actorID, "revision": revision, "field": item.field,
-			"from_value": item.from, "to_value": item.to, "created_at": at,
+			"from_value": item.from, "to_value": item.to, "details": serverAuditThrough(app), "created_at": at,
 		}).Execute(); err != nil {
 			return false, err
 		}
@@ -146,6 +135,10 @@ func listAdministratorAuditLog(event *core.RequestEvent) error {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed,
 			"Couldn't read the audit log.", "administrator-audit", "people", errorCodeAdministratorReadFailed, err)
 	}
+	reader := ""
+	if user, signed := authenticatedUser(event); signed {
+		reader = personLanguageCodeIn(event.Request.Context(), event.App, user.Id)
+	}
 	for _, row := range rows {
 		actor, target := people[row.ActorID], people[row.TargetID]
 		// A line names an account as it stands, and a deleted one by no one
@@ -170,6 +163,11 @@ func listAdministratorAuditLog(event *core.RequestEvent) error {
 			ReasonCode: row.ReasonCode, ReasonStatus: row.ReasonStatus, IP: row.IP, AddressHidden: clientAddressHidden(row.IP), UserAgent: row.UserAgent,
 			OccurredAt: time.UnixMilli(row.OccurredAt).UTC().Format(time.RFC3339Nano),
 		}
+		// Where an agent asked to connect from, on the answer it got.
+		if row.Action == serverAuditAgentAllowed || row.Action == serverAuditAgentDeclined {
+			item.AddressHidden = clientAddressHidden(row.FromValue)
+		}
+		readAdministered(event.App, &item, row.Details, reader)
 		log.Items = append(log.Items, item)
 	}
 	return event.JSON(http.StatusOK, log)
@@ -194,7 +192,7 @@ func queryAdministratorAuditEvents(app core.App, kind string, at int64, key stri
 			SELECT * FROM (
 				SELECT 'account' AS [[kind]], 'a:' || [[id]] AS [[sort_key]], [[id]], [[created_at]] AS [[occurred_at]],
 					[[action]], [[actor_id]], [[target_user_id]] AS [[target_id]], [[target_email]],
-					[[from_status]] AS [[from_value]], [[to_status]] AS [[to_value]], '' AS [[method]], '' AS [[phase]],
+					[[from_status]] AS [[from_value]], [[to_status]] AS [[to_value]], [[details]], '' AS [[method]], '' AS [[phase]],
 					'' AS [[outcome]], '' AS [[reason_code]], 0 AS [[reason_status]], '' AS [[ip]], '' AS [[user_agent]]
 				FROM {{leafen_administrator_account_audit_events}} INDEXED BY [[idx_leafen_administrator_account_audit_time]]
 				WHERE {:account} AND ([[created_at]] < {:at} OR ([[created_at]] = {:at} AND 'a:' || [[id]] < {:key}))
@@ -203,7 +201,7 @@ func queryAdministratorAuditEvents(app core.App, kind string, at int64, key stri
 			UNION ALL
 			SELECT * FROM (
 				SELECT 'settings', 's:' || [[id]], [[id]], [[created_at]], [[field]], [[actor_id]], '', '',
-					[[from_value]], [[to_value]], '', '', '', '', 0, '', ''
+					[[from_value]], [[to_value]], [[details]], '', '', '', '', 0, '', ''
 				FROM {{leafen_server_settings_audit_events}} INDEXED BY [[idx_leafen_server_settings_audit_time]]
 				WHERE {:settings} AND ([[created_at]] < {:at} OR ([[created_at]] = {:at} AND 's:' || [[id]] < {:key}))
 				ORDER BY [[created_at]] DESC, [[id]] DESC LIMIT {:limit}
@@ -211,7 +209,7 @@ func queryAdministratorAuditEvents(app core.App, kind string, at int64, key stri
 			UNION ALL
 			SELECT * FROM (
 				SELECT 'sign_in', 'l:' || [[id]], [[id]], [[occurred_at]] / 1000000, 'sign_in', COALESCE([[owner_id]], ''),
-					COALESCE([[owner_id]], ''), [[target_email]], '', '', [[method]], [[phase]], [[outcome]], [[reason_code]],
+					COALESCE([[owner_id]], ''), [[target_email]], '', '', '', [[method]], [[phase]], [[outcome]], [[reason_code]],
 					[[reason_status]], [[ip]], [[user_agent]]
 				FROM {{leafen_auth_audit_events}} INDEXED BY [[leafen_auth_audit_time_idx]]
 				WHERE {:signIn} AND ([[occurred_at]] < {:atNanos}
@@ -228,10 +226,11 @@ func queryAdministratorAuditEvents(app core.App, kind string, at int64, key stri
 }
 
 // ssoAuditPerson is the account a line of a single sign-on connection is of —
-// its target "user:<id>", what its directory or a sign-in did to them — or "".
+// its target "user:<id>", what its directory or a sign-in did to them —, or a
+// line of a service's workspace handed on to them, or "".
 func ssoAuditPerson(row storedAdministratorAuditEvent) string {
 	target, of := strings.CutPrefix(row.ToValue, "user:")
-	if !of || row.Kind != administratorAuditKindSettings || !strings.HasPrefix(row.Action, "sso.") {
+	if !of || row.Kind != administratorAuditKindSettings || !strings.HasPrefix(row.Action, "sso.") && !strings.HasPrefix(row.Action, serverAuditServiceOwner) {
 		return ""
 	}
 	id, _, _ := strings.Cut(target, " ")

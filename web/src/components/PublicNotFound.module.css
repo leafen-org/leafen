@@ -2,11 +2,10 @@
    top left, a 15px heading and two lines of 13px grey text a little above the
    middle, with no footer links at the bottom. */
 .page {
+  composes: windowToEdges from "./VerticalScroller.module.css";
   position: relative;
   display: flex;
-  align-items: center;
   justify-content: center;
-  min-height: 100dvh;
   padding: 16px 16px 104px;
   background: var(--bg-app);
 }
@@ -22,6 +21,7 @@
 }
 
 .message {
+  margin-block: auto;
   max-width: 320px;
   text-align: center;
 }
@@ -38,4 +38,11 @@
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.message .back {
+  display: inline-block;
+  margin-block-start: 12px;
+  color: var(--text-default);
+  font-weight: 500;
 }

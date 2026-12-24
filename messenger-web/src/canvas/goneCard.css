@@ -1,0 +1,35 @@
+/* A deleted canvas or list where it stood in a canvas: as wide as the words,
+   what it says in the middle. */
+.m-canvas-gone-given {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 400px;
+  padding: 24px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  text-align: center;
+}
+/* A canvas's has its border outside the words' width and that height. */
+.m-canvas-gone-given[data-kind="canvas"] {
+  inline-size: calc(100% + 2px);
+  min-block-size: 402px;
+  margin-inline: -1px;
+}
+.m-canvas-gone-given > strong {
+  margin-block-start: 6px;
+  color: var(--m-text-bright);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-canvas-gone-given > p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+@media (max-width: 640px) {
+  .m-canvas-gone-given {
+    min-block-size: 220px;
+  }
+}

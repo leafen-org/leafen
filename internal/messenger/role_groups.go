@@ -12,11 +12,10 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A workspace's @admins and @owners, as Slack's "Create @admins (@owners)
-// for all workspace admins (owners)": user groups the messenger makes and
-// keeps — every admin (owners count as admins) and every owner of the
-// workspace, as roles change — while its settings say so, and turns off
-// when they no longer do.
+// A workspace's @admins and @owners: user groups the messenger makes and keeps
+// — every admin (owners count as admins) and every owner of the workspace, as
+// roles change — while its settings say so, and turns off when they no longer
+// do.
 
 // roleGroupsKey is the workspace setting that keeps the two groups' IDs.
 const roleGroupsKey = "role_groups"

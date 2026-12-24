@@ -33,7 +33,7 @@ type DatabasePagePropertyAccessRule struct {
 // (database_page_rules_scope.go).
 func loadDatabasePagePropertyAccess(app core.App, actorID, pageID, blockID string) (DatabasePagePropertyAccess, error) {
 	access := DatabasePagePropertyAccess{Properties: []DatabasePagePropertyAccessProperty{}, Rules: []DatabasePagePropertyAccessRule{}}
-	if _, err := authorizePageAccessRole(app, actorID, pageID, pageAccessRoleFullAccess); isPermissionDenied(err) {
+	if _, err := authorizePageHolding(app, actorID, pageID, pageAccessRoleFullAccess); isPermissionDenied(err) {
 		return access, errDatabasePropertyAccessNotFound
 	} else if err != nil {
 		return access, err

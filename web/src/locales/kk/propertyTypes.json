@@ -1,12 +1,12 @@
 {
   "labels": {
-    "title": "Тақырып",
+    "title": "Атауы",
     "rich_text": "Мәтін",
     "number": "Сан",
     "select": "Таңдау",
     "multi_select": "Көп таңдау",
     "status": "Мәртебе",
-    "date": "Күні",
+    "date": "Күн",
     "person": "Адам",
     "files": "Файлдар мен медиа",
     "checkbox": "Құсбелгі",
@@ -16,15 +16,15 @@
     "formula": "Формула",
     "relation": "Байланыс",
     "rollup": "Жиынтық",
-    "created_time": "Жасалу уақыты",
+    "created_time": "Жасалған уақыт",
     "created_by": "Жасаған",
-    "last_edited_time": "Соңғы өңдеу уақыты",
+    "last_edited_time": "Соңғы өңделген уақыт",
     "last_edited_by": "Соңғы өңдеген",
     "unique_id": "ID",
     "button": "Батырма",
     "location": "Орналасуы",
     "verification": "Растау",
-    "last_visited_time": "Соңғы кіру уақыты",
+    "last_visited_time": "Соңғы қаралған уақыт",
     "place": "Орын"
   }
 }

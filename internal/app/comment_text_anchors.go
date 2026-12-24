@@ -65,7 +65,7 @@ func (anchor commentQuoteAnchor) textPlaces(blockID string) []commentTextPlace {
 		return nil
 	}
 	for _, block := range anchor.QuoteBlocks {
-		if block.Field != "" && block.Field != commentQuoteCaption || !validCommentIdentifier(block.BlockID) {
+		if block.Field != "" && block.Field != commentQuoteCaption || !validCommentBlockIdentifier(block.BlockID) {
 			return nil
 		}
 		places = append(places, commentTextPlace{blockID: block.BlockID, caption: block.Field == commentQuoteCaption,

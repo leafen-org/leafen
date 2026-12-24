@@ -1,5 +1,5 @@
 {
-  "couldntCopyLink": "Nem sikerült másolni a hivatkozást",
+  "couldntCopyLink": "Nem sikerült másolni a linket",
   "skipToMain": "Ugrás a fő tartalomra",
   "navigationComplete": "Megnyitva: {{destination}}",
   "route": {
@@ -7,7 +7,7 @@
     "settings": "Beállítások",
     "apps": "Oldalbővítmények",
     "people": "Személyek",
-    "noAccess": "Egy oldal, amelyhez nincs hozzáférése",
+    "noAccess": "Egy oldal, amelyhez nincs hozzáférésed",
     "notFound": "Nem található oldal"
   },
   "developerBar": {

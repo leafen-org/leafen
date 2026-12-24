@@ -1,12 +1,29 @@
-/* A message's formatting, as Slack draws its rich text — in a message and
-   in the box it is written in alike. Colours only through the palette's
-   names (palettes.css). */
+/* A message's formatting — in a message and in the box it is written in alike. Colours only through
+   the palette's names (palettes.css). */
 .m-rt-section,
 .m-rt {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* "(edited)" follows a message's last line of words, as Slack's. */
+/* A message reads its own way, as its first letter does, whichever way the screen does: an Arabic one
+   in an English screen, an English one in an Arabic screen, its full stop at its own end. Its lines
+   stand where the screen's do, at the screen's start. */
+.m-rt,
+.m-editor {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+/* A list and a quote are as wide as their words there, their marks and bar right beside them; code
+   starts at its own start. */
+.m-rt-lists,
+.m-rt-quote {
+  width: fit-content;
+  text-align: start;
+}
+.m-rt-pre {
+  text-align: start;
+}
+/* "(edited)" follows a message's last line of words. */
 .m-text > .m-rt:has(+ .m-edited),
 .m-text > .m-rt:has(+ .m-edited) > .m-rt-section:last-child {
   display: inline;
@@ -31,7 +48,7 @@
 .m-editor ul,
 .m-editor ol {
   margin: 0;
-  padding-left: 28px;
+  padding-inline-start: 28px;
 }
 ul.m-rt-level-1 {
   list-style-type: circle;
@@ -49,13 +66,18 @@ ol.m-rt-level-2 {
 .m-editor blockquote {
   position: relative;
   margin: 4px 0;
-  padding-left: 16px;
+  padding-inline-start: 16px;
+}
+.m-rt-lists,
+.m-rt-quote {
+  margin-left: var(--screen-left); /* physical: at the screen's start, not the words' */
+  margin-right: var(--screen-right); /* physical: as above */
 }
 .m-rt-quote::before,
 .m-editor blockquote::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
   width: 4px;
@@ -66,7 +88,7 @@ ol.m-rt-level-2 {
 .m-editor pre {
   position: relative;
   margin: 4px 0;
-  padding: 8px 32px 8px 13px;
+  padding-block: 8px; padding-inline: 13px 32px;
   border: 1px solid var(--m-code-line);
   border-radius: 4px;
   background: var(--m-code-bg);
@@ -99,6 +121,13 @@ ol.m-rt-level-2 {
 .m-editor a {
   color: var(--m-link);
 }
+/* An address written in the box (boxAddresses.ts). */
+.m-editor::highlight(m-address) {
+  color: var(--m-link);
+}
+.m-underline-links .m-editor::highlight(m-address) {
+  text-decoration: underline;
+}
 
 /* The box's tools: Aa hides the formatting row; the paragraph menu. */
 .m-composer-tools.m-tools-hidden {
@@ -113,8 +142,8 @@ ol.m-rt-level-2 {
   position: absolute;
   bottom: 34px;
   top: auto;
-  left: 0;
-  right: auto;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
   min-width: 220px;
   z-index: 5;
 }
@@ -125,23 +154,22 @@ ol.m-rt-level-2 {
 }
 .m-newline-hint {
   position: absolute;
-  right: 4px;
+  inset-inline-end: 4px;
   bottom: -18px;
   color: var(--m-text-dim);
   font-size: 11px;
 }
-/* Those typing, under the box at its left, as Slack's. */
+/* Those typing, under the box at its left. */
 .m-typing-line {
   position: absolute;
-  left: 4px;
+  inset-inline-start: 4px;
   bottom: -18px;
   color: var(--m-text-dim);
   font-size: 11px;
 }
-/* The box stands 24 above the message pane's foot (message.css), as
-   Slack's, the typing line in that room; a box that is a window's field (a
-   Block Kit input, a workflow form's question, a canvas's sharing) keeps the
-   room it had under it. */
+/* The box stands 24 above the message pane's foot (message.css), the typing line in that room; a
+   box that is a window's field (a Block Kit input, a workflow form's question, a canvas's sharing)
+   keeps the room it had under it. */
 .m-kit-input .m-composer,
 .m-wf-field .m-composer,
 .m-canvas-share > .m-composer {
@@ -151,24 +179,28 @@ ol.m-rt-level-2 {
 /* The box's lines by kind (the composer's line model). */
 .m-editor > div[data-kind="quote"] {
   position: relative;
-  padding-left: 16px;
+  padding-inline-start: 16px;
 }
-.m-editor > div[data-kind="quote"]::before {
+.m-editor > div[data-quoted] {
+  --quoted: 16px;
+}
+.m-editor > div[data-kind="quote"]::before,
+.m-editor > div[data-quoted]::after {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
   width: 4px;
   background: var(--m-quote-bar);
 }
-.m-editor > div[data-kind="quote"]:not(div[data-kind="quote"] + div)::before {
+.m-editor > div[data-kind="quote"]:not(div:is([data-kind="quote"], [data-quoted]) + div)::before {
   border-radius: 8px 8px 0 0;
 }
 .m-editor > div[data-kind="pre"] {
   padding: 0 13px;
-  border-left: 1px solid var(--m-code-line);
-  border-right: 1px solid var(--m-code-line);
+  border-inline-start: 1px solid var(--m-code-line);
+  border-inline-end: 1px solid var(--m-code-line);
   background: var(--m-code-bg);
   font: 12px/18px Monaco, Menlo, Consolas, "Courier New", monospace;
 }
@@ -187,18 +219,17 @@ ol.m-rt-level-2 {
 .m-editor > div[data-kind="pre"]:not(div[data-kind="pre"] + div):not(:has(+ div[data-kind="pre"])) {
   border-radius: 4px;
 }
-/* A list's lines, each level 28px further in (--indent), with Slack's
-   marks for its level: • ◦ ▪ and 1. a. i., a level's numbers starting over
-   under each line of the level above. */
+/* A list's lines, each level 28px further in (--indent), with its level's marks: • ◦ ▪ and 1. a.
+   i., a level's numbers starting over under each line of the level above. */
 .m-editor > div[data-kind="bullet"],
 .m-editor > div[data-kind="ordered"] {
   position: relative;
-  padding-left: calc(28px + var(--indent, 0) * 28px);
+  padding-inline-start: calc(28px + var(--indent, 0) * 28px + var(--quoted, 0px));
 }
 .m-editor > div[data-kind="bullet"]::before {
   content: "•";
   position: absolute;
-  left: calc(12px + var(--indent, 0) * 28px);
+  inset-inline-start: calc(12px + var(--indent, 0) * 28px + var(--quoted, 0px));
 }
 .m-editor > div[data-kind="bullet"]:is([data-indent="1"], [data-indent="4"], [data-indent="7"])::before {
   content: "◦";
@@ -228,7 +259,7 @@ ol.m-rt-level-2 {
 .m-editor > div[data-kind="ordered"]::before {
   content: counter(m-ol-0) ".";
   position: absolute;
-  left: calc(8px + var(--indent, 0) * 28px);
+  inset-inline-start: calc(8px + var(--indent, 0) * 28px + var(--quoted, 0px));
 }
 .m-editor > div[data-kind="ordered"][data-indent="1"]::before {
   content: counter(m-ol-1, lower-alpha) ".";
@@ -257,7 +288,7 @@ ol.m-rt-level-2 {
   border-bottom: 1px solid var(--m-divider);
 }
 
-/* The formatting row is dim while the box hasn't the focus, as Slack's. */
+/* The formatting row is dim while the box hasn't the focus. */
 .m-composer:not(:focus-within) .m-composer-tools {
   opacity: 0.4;
 }
@@ -266,7 +297,7 @@ ol.m-rt-level-2 {
 .m-copy-code {
   position: absolute;
   top: 4px;
-  right: 4px;
+  inset-inline-end: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

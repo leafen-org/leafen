@@ -34,6 +34,23 @@ func newBlockMoveDocument(doc *crdt.Doc) *blockMoveDocument {
 	}
 }
 
+// spotOf is where a block stands among its parent's.
+func (document *blockMoveDocument) spotOf(blockID, parentID string) (movedLineSpot, error) {
+	index, err := document.orders.indexOf(parentID, blockID)
+	if err != nil || index < 0 {
+		return movedLineSpot{}, err
+	}
+	spot := movedLineSpot{stood: true, parentID: parentID}
+	if index > 0 {
+		entry, err := document.orders.entry(parentID)
+		if err != nil {
+			return spot, err
+		}
+		spot.afterID = entry.ids[index-1]
+	}
+	return spot, nil
+}
+
 // detach takes a block out of its parent's order and its metadata out.
 func (document *blockMoveDocument) detach(blockID, parentID string) error {
 	index, err := document.orders.indexOf(parentID, blockID)

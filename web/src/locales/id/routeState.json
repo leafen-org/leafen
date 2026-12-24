@@ -1,12 +1,12 @@
 {
   "invalidTitle": "Alamat ini tidak lengkap.",
   "invalidBody": "Periksa apakah ada karakter yang hilang atau tidak valid pada tautan, lalu coba lagi.",
-  "notFoundTitle": "Halaman ini tidak dapat ditemukan",
+  "notFoundTitle": "Halaman ini tidak ditemukan",
   "notFoundBody": "Alamat ini tidak cocok dengan halaman Leafen mana pun. Halaman tersebut mungkin telah dipindahkan atau sudah tidak ada lagi.",
   "deletedWorkspaceTitle": "Ruang kerja ini dihapus.",
   "deletedWorkspaceBody": "Ruang kerja “{{name}}” dan semua halaman di dalamnya telah dihapus dan tidak dapat dibuka lagi.",
-  "sharedTitle": "Tautan bersama ini tidak valid",
-  "sharedBody": "Periksa apakah tautan bersama yang disalin sudah lengkap dan benar, lalu coba lagi.",
+  "sharedTitle": "Tautan yang dibagikan ini tidak valid",
+  "sharedBody": "Periksa apakah tautan yang dibagikan sudah disalin dengan lengkap, lalu coba lagi.",
   "openHome": "Buka beranda Leafen",
   "noAccessBrand": "Leafen",
   "noAccessTitle": "Tidak ada akses ke halaman ini di <name>{{workspace}}</name>",
@@ -36,7 +36,9 @@
   "guestMFASignOutOthers": "Keluarkan sesi tersebut",
   "guestMFASignOutFailed": "Tidak dapat mengeluarkan sesi tersebut. Coba lagi.",
   "guestMFARetry": "Coba lagi",
-  "pageNotFoundTitle": "Halaman ini tidak dapat ditemukan",
+  "pageNotFoundTitle": "Halaman ini tidak ditemukan",
   "pageNotFoundBody": "Periksa tautannya. Halaman mungkin telah dipindahkan atau dihapus, atau Anda tidak memiliki akses.",
-  "pageNotFoundBack": "Kembali ke konten saya"
+  "pageNotFoundBack": "Kembali ke konten saya",
+  "pageDeletedTitle": "Halaman ini telah dihapus",
+  "pageDeletedBody": "Halaman ini telah dihapus permanen di tempat lain dan tidak dapat dibuka lagi."
 }

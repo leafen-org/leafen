@@ -1,9 +1,9 @@
 {
   "title": "Registro de lecturas",
-  "keeping_one": "Todas las vistas aquí se registran · se conservan durante {{count}} día",
-  "keeping_many": "Todas las vistas aquí se registran · se conservan durante {{count}} días",
-  "keeping_other": "Todas las vistas aquí se registran · se conservan durante {{count}} días",
-  "keepingAlways": "Cada vista aquí se registra y se conserva",
+  "keeping_one": "Aquí se registran todas las visitas · se conservan durante {{count}} día",
+  "keeping_many": "Aquí se registran todas las visitas · se conservan durante {{count}} días",
+  "keeping_other": "Aquí se registran todas las visitas · se conservan durante {{count}} días",
+  "keepingAlways": "Cada visita aquí se registra y se conserva",
   "serverOff": "Los administradores de este servidor desactivaron el registro de lecturas; solo se muestra lo que se registró antes.",
   "readers": "Quién lee este registro",
   "readersFullAccess": "Todos con acceso completo",
@@ -26,14 +26,14 @@
     "readersFullAccess": "permitió que todos con acceso completo vieran este registro"
   },
   "via": {
-    "appOpen": "Abierto en la app",
-    "appList": "Mostrado en una lista en la app",
+    "appOpen": "Se abrió en la app",
+    "appList": "Se mostró en una lista en la app",
     "api": "API",
     "apiClient": "API · {{client}}",
     "mcp": "Agente",
     "mcpClient": "Agente · {{client}}",
     "share": "Enlace compartido",
-    "export": "Exportar",
+    "export": "Exportación",
     "fileLink": "Enlace del archivo",
     "app": "App"
   }

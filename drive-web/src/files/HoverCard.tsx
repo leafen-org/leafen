@@ -1,9 +1,10 @@
-// The card an item's icon shows when pointed at, as the original's: up and to
-// the right of the icon, its bottom at the icon's middle (under it where there
-// is no room above), the item's kind, name and a star; a file's picture (in a list) and
+// The card an item's icon shows when pointed at: up and to the right of the
+// icon, its bottom at the icon's middle (under it where there is no room
+// above), the item's kind, name and a star; a file's picture (in a list) and
 // whether it changed since the person last looked; a folder's date and the way
 // to it. It stays while pointed at, so its star and its path can be used.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { fromStart } from "@leafen/shared-web/readingSides";
 import { api, FOLDER, type DriveFile } from "../api";
 import { kindName, shownKind } from "../format";
 import { language, t } from "../i18n";
@@ -72,7 +73,7 @@ export function HoverCard({ file, at, keyed, pictured, onStar, onClose, onEnter,
   const changed = Boolean(file.viewedByMeTime && file.modifiedTime && file.modifiedTime > file.viewedByMeTime && !file.lastModifyingUser?.me);
   const picture = pictured && !folder && (file.hasThumbnail || file.mimeType.startsWith("image/"));
   return (
-    <div ref={box} className="hover-card" style={{ left: at.x + 24, top }} role={keyed ? "dialog" : "tooltip"} tabIndex={-1}
+    <div ref={box} className="hover-card" style={{ insetInlineStart: fromStart(at.x) + 24, top }} role={keyed ? "dialog" : "tooltip"} tabIndex={-1}
       aria-label={`${kindName(shownKind(file))}, ${file.name}.`} onMouseEnter={onEnter} onMouseLeave={onLeave}
       onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), onClose())}>
       <div className="hover-card-head">

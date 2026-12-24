@@ -16,7 +16,7 @@ import (
 
 func (api *API) listProtectionDetectors(response http.ResponseWriter, request *http.Request, _ member) {
 	if _, _, err := api.protections(request.Context()); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.protection.RLock()
@@ -112,7 +112,7 @@ func (api *API) deleteProtectionDetector(response http.ResponseWriter, request *
 	ctx, id, name := request.Context(), request.PathValue("id"), ""
 	rules, _, err := api.protections(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for _, rule := range rules {
@@ -135,8 +135,8 @@ func (api *API) deleteProtectionDetector(response http.ResponseWriter, request *
 	response.WriteHeader(http.StatusNoContent)
 }
 
-// testProtectionDetector tries a regular expression on a text, as the
-// original's dialog does, telling what it finds in it.
+// testProtectionDetector tries a regular expression on a text, telling what it
+// finds in it.
 func (api *API) testProtectionDetector(response http.ResponseWriter, request *http.Request, _ member) {
 	var wanted detectorTestWire
 	if err := readJSON(request.Body, &wanted); err != nil {

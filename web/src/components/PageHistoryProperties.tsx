@@ -19,8 +19,10 @@ import { PageHistoryCellValue } from "./PageHistoryCellValue";
 import { PageHistoryRelationRows } from "./pageHistoryRelationRows";
 import changeMarks from "./PageHistoryChangeMarks.module.css";
 import styles from "./PageHistoryProperties.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import { ownWords } from "@/lib/textDirection";
+import { fromTo } from "../../../shared-web/src/fromTo";
 
 type HistoryValues = NonNullable<PageHistorySnapshotResponse["values"]>;
 
@@ -32,13 +34,13 @@ export function readablePageHistoryValue(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "string" || typeof value === "number") return String(value);
   if (typeof value === "boolean") return value ? "✓" : "";
-  if (Array.isArray(value)) return value.map(readablePageHistoryValue).filter(Boolean).join(", ");
+  if (Array.isArray(value)) return listed(value.map(readablePageHistoryValue).filter(Boolean));
   if (typeof value === "object") {
     const object = value as Record<string, unknown>;
     for (const key of ["name", "plainText", "text", "title", "start"]) {
       if (key in object) {
         const text = readablePageHistoryValue(object[key]);
-        if (key === "start" && object.end) return `${text} → ${readablePageHistoryValue(object.end)}`;
+        if (key === "start" && object.end) return fromTo(text, readablePageHistoryValue(object.end));
         return text;
       }
     }
@@ -95,8 +97,8 @@ export function HistoryValue({ property, value, version }: {
   }
   if (property.type === "relation") {
     const ids = Array.isArray(value) ? value.map(String) : [];
-    return ids.filter((id) => id in relationTitles)
-      .map((id) => relationTitles[id] || untitledPageDisplayTitle("page")).join(", ");
+    return listed(ids.filter((id) => id in relationTitles)
+      .map((id) => relationTitles[id] || untitledPageDisplayTitle("page")));
   }
   // A formula's or a rollup's value as the server worked it out for the version, from its values and its related pages
   // as they are now (page_history_computed_values.go).

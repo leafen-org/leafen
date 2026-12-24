@@ -11,7 +11,7 @@ import (
 
 const (
 	// idleAfter is how long after a person last did something on any of
-	// their connections they count as away, as Slack's ten minutes.
+	// their connections they count as away, ten minutes.
 	idleAfter = 10 * time.Minute
 	// leaveGrace keeps a person active a moment after their last connection
 	// closes, so loading a page again doesn't show them away in between.
@@ -43,7 +43,7 @@ type tracked struct {
 // one of their connections lately (a "tickle", or a connection that says it
 // is always active, as a bot's library's is) and haven't said they are
 // away. A connection follows the people it names (presence_sub) and hears
-// their presence_change; what Slack's clients send and hear.
+// their presence_change; what a client of the real-time API sends and hears.
 type Presence struct {
 	mu     sync.Mutex
 	people map[string]*tracked
@@ -194,7 +194,7 @@ func (hub *Hub) Settle() {
 	}
 }
 
-// presenceChange is Slack's event: "user" for one, "users" for more.
+// presenceChange is the Events API's event: "user" for one, "users" for more.
 func presenceChange(active bool, users []string) Event {
 	event := presenceChangeWire{Type: presenceChangeEvent, Presence: "away"}
 	if active {

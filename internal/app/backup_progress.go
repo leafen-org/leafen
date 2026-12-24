@@ -214,7 +214,8 @@ func init() {
 			"step (files, database, finishing), bytesDone of bytesTotal and filesDone of filesTotal gone through, and bytesSent: " +
 			"what went over to the place, new there. lastRun is the last backup as it ended: the step it got to (done when it " +
 			"finished, with errorCode, errorReason — what the place or the system said — and errorCause, that answer's common cause, when it failed), what it went through " +
-			"and sent, filesSkipped (files deleted while it ran, left out), startedAt and finishedAt; lastRestore a " +
+			"and sent, filesSkipped (files deleted while it ran, left out), triedAgain (times it went on after the place went away as it ran), snapshotsUnread (backups in the place whose server it " +
+			"couldn't read, left as they are, snapshotsUnreadReason saying why), startedAt and finishedAt; lastRestore a " +
 			"restore that stopped after its request was answered.",
 		"POST /admin/backups/schedule/run": "Starts a backup now: it answers 202 with backupStarted true (false while a restore runs, which it waits for). While one is already running nothing more starts: it answers " +
 			"200 with alreadyRunning true and that run's schedule.progress — say it is already backing up. Turning backups on, " +
@@ -223,6 +224,8 @@ func init() {
 		"POST /admin/backups/schedule/restore/undo": "Asks the next start to put back what the server held just before the last restore. " +
 			"Where restoreRestart is automatic the server starts again by itself; where it is manual — the Leafen app's own server — " +
 			"the answer's restoreNext says the step that finishes it, for the person.",
+		"DELETE /admin/backups/schedule/restore/kept/{folder}": "Deletes for good what a takeover or a restore set aside, named by GET /admin/backups/schedule's restoreKept " +
+			"(when, how large, until when it stays). What a takeover set aside may be the only copy of what the server it took over never had: say so before.",
 		"POST /admin/backups/replica/restore": restoreProgress,
 		"POST /admin/backups/schedule/restore/service": "Puts one service's data back alone from a snapshot that holds it (the snapshot list's services), " +
 			"as the next start comes: the rest of the server's data stays. " + restoreProgress +

@@ -39,6 +39,8 @@ type setupRestoreFailure struct {
 	Reason  string `json:"reason,omitempty"`
 	// Its common cause (backup_failure_reason.go).
 	Cause string `json:"cause,omitempty"`
+	// Lacks is what a replica that isn't whole lacks (replica_restore_lacks.go).
+	Lacks *administratorReplicaLacks `json:"lacks,omitempty"`
 }
 
 type setupRestoreProgressInput struct {
@@ -91,6 +93,10 @@ func requestSetupRestoreApart(event *core.RequestEvent, input setupRestoreInput,
 		watch.done, watch.failure = stageErr == nil, setupRestoreFailureOf(stageErr)
 		watch.mu.Unlock()
 	}, func() error {
+		if failure := setupRestoreFailureOf(stageErr); failure != nil && failure.Lacks != nil {
+			event.Response.Header().Set("Cache-Control", "no-store")
+			return event.JSON(http.StatusOK, setupRestoreResult{Restart: restart, Failure: failure})
+		}
 		if stageErr != nil {
 			return answerSetupRestoreError(event, stageErr)
 		}
@@ -123,6 +129,10 @@ func setupRestoreFailureOf(err error) *setupRestoreFailure {
 		err = refusal.cause
 	}
 	failure.Reason, failure.Cause = backupFailureReason(err), backupFailureCause(err)
+	var lacking errReplicaLacks
+	if errors.As(err, &lacking) {
+		failure.Lacks = lacking.lacks.project()
+	}
 	return failure
 }
 

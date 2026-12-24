@@ -5,8 +5,8 @@
   "allTabs": "Alle oortjies",
   "find": "Vind ’n oortjie",
   "noneFound": "Geen oortjie pas nie",
-  "pin": "Vaspen",
-  "unpin": "Losmaak",
+  "pin": "Speld vas",
+  "unpin": "Maak los",
   "duplicate": "Dupliseer",
   "openOnWeb": "Maak op die web oop",
   "close": "Sluit",
@@ -14,7 +14,7 @@
   "reopen": "Heropen geslote oortjie",
   "closeName": "Sluit {{name}}",
   "menuOf": "Kieslys van die {{name}}-oortjie",
-  "pinnedName": "{{name}}, vasgepen",
+  "pinnedName": "{{name}}, vasgespeld",
   "saving": "Word gestoor",
   "unread_one": "{{count}} ongelees",
   "unread_other": "{{count}} ongelees",
@@ -26,7 +26,7 @@
     "call": {
       "title": "Jy is in 'n oproep",
       "detail": "As jy die oortjie sluit, eindig dit.",
-      "close": "Eindig en sluit"
+      "close": "Beëindig en sluit"
     },
     "upload": {
       "title": "Lêers laai steeds op",

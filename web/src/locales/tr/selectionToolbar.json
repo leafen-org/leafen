@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "Dönüştür",
     "currentText": "Normal metin",
-    "multipleTypes": "Birden fazla tür",
+    "multipleTypes": "Karışık türler",
     "options": {
       "text": "Metin",
       "heading1": "Başlık 1",
@@ -15,9 +15,9 @@
       "toDoList": "Yapılacaklar listesi",
       "bulletedList": "Madde işaretli liste",
       "numberedList": "Numaralı liste",
-      "toggleList": "Açılır liste",
+      "toggleList": "Katlanır liste",
       "quote": "Alıntı",
-      "callout": "Vurgu",
+      "callout": "Bilgi kutusu",
       "code": "Kod"
     }
   },
@@ -81,18 +81,18 @@
   },
   "linkEditor": {
     "ariaLabel": "Bağlantıyı düzenle",
-    "placeholder": "Bağlantıyı yapıştır veya sayfa ara",
+    "placeholder": "Bağlantı yapıştırın veya sayfa arayın",
     "urlAriaLabel": "Bağlantı URL'si",
     "open": "Bağlantıyı aç",
     "copy": "Bağlantıyı kopyala",
     "copied": "Kopyalandı",
     "copiedLink": "Bağlantı panoya kopyalandı",
     "remove": "Kaldır",
-    "recentPages": "Son sayfalar",
+    "recentPages": "Son kullanılan sayfalar",
     "fullAddress": "Bağlantı vermek için tam bir URL yazın",
     "edit": "Düzenle",
     "pageOrUrl": "Sayfa veya URL",
-    "editPlaceholder": "Bağlantıyı düzenle veya sayfa ara",
+    "editPlaceholder": "Bağlantıyı düzenleyin veya sayfa arayın",
     "title": "Bağlantı başlığı",
     "removeLink": "Bağlantıyı kaldır",
     "webPageLink": "Web sayfasına bağlantı ver"

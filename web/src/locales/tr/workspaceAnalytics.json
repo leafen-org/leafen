@@ -25,8 +25,8 @@
     "up_other": "Önceki {{count}} güne göre %{{percent}} daha fazla",
     "down_one": "Önceki güne göre %{{percent}} daha az",
     "down_other": "Önceki {{count}} güne göre %{{percent}} daha az",
-    "same_one": "Önceki günde değişiklik yok",
-    "same_other": "Önceki {{count}} günde değişiklik yok",
+    "same_one": "Önceki güne göre değişiklik yok",
+    "same_other": "Önceki {{count}} güne göre değişiklik yok",
     "fromNone_one": "Önceki günde hiç yoktu",
     "fromNone_other": "Önceki {{count}} günde hiç yoktu"
   },

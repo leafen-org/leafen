@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Kliknite da dodate blok ispod, {{key}} + klik da dodate iznad",
     "dragHint": "Povucite za premještanje, kliknite za otvaranje izbornika",
-    "clickHint": "Kliknite za otvaranje izbornika",
-    "closeBlockActions": "Zatvori radnje bloka"
+    "clickHint": "Kliknite za otvaranje izbornika"
   },
   "menu": {
     "ariaLabel": "Radnje bloka",
@@ -51,7 +50,6 @@
     "turnIntoInline": "Pretvori u ugrađenu bazu podataka",
     "turnIntoDatabase": "Pretvori u bazu podataka",
     "searchActions": "Pretraži radnje…",
-    "textColorNamed": "{{color}} tekst",
     "textDirection": "Smjer teksta",
     "suggestEdits": "Predloži izmjene",
     "headerRow": "Redak zaglavlja",
@@ -83,14 +81,14 @@
     "fullScreen": "Cijeli zaslon",
     "addImageLink": "Dodaj poveznicu na sliku",
     "editImageLink": "Uredi poveznicu slike",
-    "altText": "Alt tekst",
+    "altText": "Alternativni tekst",
     "replace": "Zamijeni",
     "copyImage": "Kopiraj sliku",
     "caption": "Natpis",
     "moreOptions": "Više opcija",
-    "copyingImage": "Kopiranje...",
+    "copyingImage": "Kopiranje…",
     "copiedImage": "Slika je kopirana u međuspremnik",
-    "couldNotCopyImage": "Kopiranje slike u međuspremnik nije uspjelo",
+    "couldNotCopyImage": "Nije moguće kopirati sliku u međuspremnik",
     "crop": "Obreži sliku",
     "fit": "Poravnanje",
     "rename": "Preimenuj",
@@ -98,7 +96,7 @@
     "allDocuments": "Svi dokumenti"
   },
   "align": {
-    "choose": "Odaberite poravnanje slike",
+    "choose": "Odaberi poravnanje slike",
     "left": "Lijevo",
     "center": "Sredina",
     "right": "Desno"
@@ -114,7 +112,7 @@
   "footer": {
     "editedBy": "Posljednja izmjena: {{name}}",
     "lastEdited": "Posljednja izmjena",
-    "via": "s {{name}}",
+    "via": "uz {{name}}",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_one": "{{count}} riječ",
     "words_few": "{{count}} riječi",
@@ -123,8 +121,8 @@
     "characters_few": "{{count}} znaka",
     "characters_other": "{{count}} znakova",
     "activity": "Aktivnost",
-    "activityEditor": "Uredio/la",
-    "activityCreator": "Stvorio/la",
+    "activityEditor": "Autor izmjene",
+    "activityCreator": "Autor",
     "timeToday": "Danas u {{time}}",
     "timeYesterday": "Jučer u {{time}}"
   },
@@ -228,10 +226,22 @@
   "tip": {
     "click": "Kliknite",
     "below": "za dodavanje ispod",
-    "optionClick": "{{key}}-klik",
+    "optionClick": "{{key}} + klik",
     "optionKey": "Option",
     "above": "za dodavanje iznad",
     "drag": "Povucite <note>za premještanje</note>",
     "menu": "Kliknite <note>ili</note> <kbd>{{key}}</kbd> <note>za otvaranje izbornika</note>"
+  },
+  "textColors": {
+    "default": "Zadani tekst",
+    "gray": "Sivi tekst",
+    "brown": "Smeđi tekst",
+    "orange": "Narančasti tekst",
+    "yellow": "Žuti tekst",
+    "green": "Zeleni tekst",
+    "blue": "Plavi tekst",
+    "purple": "Ljubičasti tekst",
+    "pink": "Ružičasti tekst",
+    "red": "Crveni tekst"
   }
 }

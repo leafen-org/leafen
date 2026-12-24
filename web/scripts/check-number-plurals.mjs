@@ -19,6 +19,13 @@
 // counting two things holds each count in a family of its own, set into it by
 // the code ("{{wordsText}}, {{charactersText}}").
 //
+// The services' screens keep their counted lines the same way
+// (shared-web/src/countedWords.ts), their values in single braces; each
+// service's own check names its folder here:
+//
+//   node scripts/check-number-plurals.mjs              the documents' screens
+//   node scripts/check-number-plurals.mjs drive-web    a service's
+//
 // NOT_A_COUNT holds the lines whose number names a place, not how many — a
 // row's, a column's or an action's number — with why; an entry no line needs
 // any more fails too, so the list holds only what it still excuses.
@@ -26,21 +33,30 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const directory = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'locales', 'en')
+const app = process.argv[2] ?? 'web'
+const directory = join(dirname(fileURLToPath(import.meta.url)), '..', '..', app, 'src', 'locales', 'en')
+const [OPEN, CLOSE] = app === 'web' ? ['\\{\\{', '\\}\\}'] : ['\\{', '\\}']
 const PLURAL_FORM = /_(?:zero|one|two|few|many|other)$/u
 const NUMBER_NAME = /^(?:n|num|number|max|min|limit|most|least|total|days|hours|minutes|seconds|weeks|months|years|words|chars|characters|pages|rows|blocks|files|comments|databases|people|groups|guests|calls|writes|requests|runs|bytes|ms|width|height|items|processed|read|chosen|done|left|others|expired|failed|copied|skipped|imported|remaining|waiting|shown|active|values|mentions|given|expected|here|there|on|size|used)$|Count$|Total$|^(?:num|max|min)[A-Z]/u
 // A value, then at most two words, then the counted word: an English plural
 // ("filters", "people") that is not a verb or a small word ending in s.
-const COUNTED = /\{\{\s*([A-Za-z_$][\w$]*)\s*\}\}\s+(?:[a-z]+\s+){0,2}?(?!(?:is|has|was|does|as|its|this|less|across|always|sets|opens|plus|minus)\b)([A-Za-z]+s|people)\b/gu
+const COUNTED = new RegExp(`${OPEN}\\s*([A-Za-z_$][\\w$]*)\\s*${CLOSE}\\s+(?:[a-z]+\\s+){0,2}?(?!(?:is|has|was|does|as|its|this|less|across|always|sets|opens|plus|minus)\\b)([A-Za-z]+s|people)\\b`, 'gu')
 
-const COUNT_BEFORE_WORD = /\{\{\s*count\s*\}\}\+?\s*(?:\p{L}|\{\{)/u
+const COUNT_BEFORE_WORD = new RegExp(`${OPEN}\\s*count\\s*${CLOSE}\\+?\\s*(?:\\p{L}|${OPEN})`, 'u')
 
-const NOT_A_COUNT = new Map([
-  ['blockItem:simpleTable.rowHandle', 'the number names the row the handle acts on'],
-  ['blockItem:simpleTable.columnHandle', 'the number names the column the handle acts on'],
-  ['databaseView:actionMenuFor', 'the number names the action in its list'],
-  ['serverConsole:apps.jobs.duration', '“ms” is a unit symbol that reads the same for any number'],
-])
+const NOT_COUNTS = {
+  web: [
+    ['blockItem:simpleTable.rowHandle', 'the number names the row the handle acts on'],
+    ['blockItem:simpleTable.columnHandle', 'the number names the column the handle acts on'],
+    ['databaseView:actionMenuFor', 'the number names the action in its list'],
+    ['serverConsole:apps.jobs.duration', '“ms” is a unit symbol that reads the same for any number'],
+  ],
+  'office-web': [
+    ['office:data.trimmedCount', 'the number is a part of the cells chosen, which read as several for any number'],
+    ['office:import.pastEnd', 'the numbers are the most rows and columns a sheet has, the same always'],
+  ],
+}
+const NOT_A_COUNT = new Map(NOT_COUNTS[app] ?? [])
 
 function lines(node, prefix, out) {
   for (const [key, value] of Object.entries(node)) {
@@ -53,9 +69,15 @@ function lines(node, prefix, out) {
 
 const failures = []
 const excused = new Set()
+// A counted line's own name is a line of its own nowhere: a language that
+// hasn't its forms yet would say that one in their place, without the number.
+const shared = (key, held) => PLURAL_FORM.test(key) && held.has(key.replace(PLURAL_FORM, ''))
 for (const file of readdirSync(directory).filter((name) => name.endsWith('.json') && !name.startsWith('_')).sort()) {
   const namespace = file.slice(0, -5)
-  for (const [key, value] of lines(JSON.parse(readFileSync(join(directory, file), 'utf8')), '', [])) {
+  const catalog = lines(JSON.parse(readFileSync(join(directory, file), 'utf8')), '', [])
+  const held = new Set(catalog.map(([key]) => key))
+  for (const [key, value] of catalog) {
+    if (shared(key, held)) failures.push(`${namespace}:${key}: another line is named ${key.replace(PLURAL_FORM, '')} — give one of the two a name of its own`)
     if (PLURAL_FORM.test(key)) continue
     const id = `${namespace}:${key}`
     const counted = [...value.matchAll(COUNTED)].filter((match) => NUMBER_NAME.test(match[1]))

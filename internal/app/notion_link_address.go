@@ -323,7 +323,7 @@ func notionAPIAppPageLink(app core.App, workspaceID, link string) (string, bool)
 	// Markdown named a block (#ID, with or without dashes); an anchor that
 	// names none reads as the page.
 	blockID := ""
-	if blockRef, own := strings.CutPrefix(anchor, "block-"); own && workspaceImportReferenceIDPattern.MatchString(blockRef) {
+	if blockRef := anchoredBlockID(anchor); blockRef != "" {
 		blockID, _ = notionBlockPublicID(app, workspaceID, blockRef)
 	} else if notionAddressBlockPattern.MatchString(anchor) {
 		blockID = notionLinkedID(anchor)

@@ -11,7 +11,7 @@ export const knownDrives = new Map<string, SharedDrive>();
 /**
  * What a list holds: an item in the trash none of these, a folder's list what
  * is in it, Starred what is starred; where chips narrow it, or only the server
- * knows (a search, Recent, Shared with me), what may leave it and no more.
+ * knows (a search, Recent, Shared with me), what may leave it and no more: what the person took out of their views leaves those.
  */
 export function ruleOf(source: Source, narrowed: boolean, compare: ListRule["compare"], inTrash = false): ListRule {
   const belongs = (file: DriveFile): boolean | undefined => {
@@ -24,6 +24,7 @@ export function ruleOf(source: Source, narrowed: boolean, compare: ListRule["com
         return !file.starred ? false : narrowed ? undefined : true;
       case "shared":
       case "recent":
+      case "search":
         return file.removedByMe ? false : undefined;
       default:
         return undefined;

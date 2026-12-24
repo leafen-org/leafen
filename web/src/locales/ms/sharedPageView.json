@@ -10,13 +10,15 @@
   "viewSecretWrong": "Itu bukan rahsianya. Beberapa percubaan salah lagi akan menutup pautan ini.",
   "pageNotFound": "Halaman ini tidak dapat ditemui",
   "pageNotFoundBody": "Semak pautan. Halaman mungkin telah dipindahkan atau dipadamkan, atau anda tiada akses.",
+  "serviceOff": "Perkhidmatan ini dimatikan pada pelayan ini",
+  "serviceOffBody": "Pentadbir pelayan telah mematikan {{name}}, jadi alamat ini tidak boleh dibuka. Mematikan perkhidmatan tidak memadam apa-apa di dalamnya, dan alamat ini akan dibuka semula setelah ia dihidupkan.",
   "linkAccess": {
     "canEdit": "Ahli dalam organisasi halaman ini boleh mengedit halaman ini.",
     "canComment": "Ahli dalam organisasi halaman ini boleh memberi komen pada halaman ini.",
     "edit": "Edit dalam Leafen",
-    "comment": "Komen dalam Leafen",
-    "signInToComment": "Log masuk untuk komen",
-    "signInToEdit": "Log masuk untuk edit",
+    "comment": "Beri komen dalam Leafen",
+    "signInToComment": "Log masuk untuk memberi komen",
+    "signInToEdit": "Log masuk untuk mengedit",
     "notInOrganization": "Hanya ahli organisasi halaman ini boleh bekerja di dalamnya melalui pautan ini.",
     "failed": "Tidak dapat membuka halaman dalam Leafen"
   }

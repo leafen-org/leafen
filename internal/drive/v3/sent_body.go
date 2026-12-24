@@ -18,7 +18,7 @@ import (
 const bodyMost = 3 << 20
 
 // readJSON reads a request's JSON body into value; an empty body is an
-// empty object, as Google takes one.
+// empty object, as the Drive API takes one.
 func readJSON(body io.Reader, value any) error {
 	limited := &io.LimitedReader{R: body, N: bodyMost + 1}
 	err := json.NewDecoder(limited).Decode(value)
@@ -37,7 +37,7 @@ var errBodyTooLarge error = &apiError{status: http.StatusRequestEntityTooLarge, 
 	message: "The request is too large: its body may hold 3 MiB at most."}
 
 // writeUnreadJSON answers a JSON body that couldn't be read: one too long as
-// such (413), any other as Google does.
+// such (413), any other as the Drive API does.
 func writeUnreadJSON(response http.ResponseWriter, err error) {
 	if errors.Is(err, errBodyTooLarge) {
 		writeFailure(response, err)

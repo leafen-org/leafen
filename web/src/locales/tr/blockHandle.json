@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Aşağıya blok eklemek için tıklayın, yukarıya eklemek için {{key}} tuşuyla tıklayın",
     "dragHint": "Taşımak için sürükleyin, menüyü açmak için tıklayın",
-    "clickHint": "Menüyü açmak için tıklayın",
-    "closeBlockActions": "Blok işlemlerini kapat"
+    "clickHint": "Menüyü açmak için tıklayın"
   },
   "menu": {
     "ariaLabel": "Blok işlemleri",
@@ -51,7 +50,6 @@
     "turnIntoInline": "Satır içi veritabanına dönüştür",
     "turnIntoDatabase": "Veritabanına dönüştür",
     "searchActions": "İşlem ara…",
-    "textColorNamed": "{{color}} metin",
     "textDirection": "Metin yönü",
     "suggestEdits": "Düzenleme öner",
     "headerRow": "Başlık satırı",
@@ -66,7 +64,7 @@
   },
   "turnMenu": {
     "columns": "Sütunlar",
-    "pageIn": "Sayfa konumu"
+    "pageIn": "Şu konumda sayfa"
   },
   "turnPageIn": {
     "title": "Sayfanın yerleştirileceği yer",
@@ -84,9 +82,9 @@
     "altText": "Alternatif metin",
     "replace": "Değiştir",
     "copyImage": "Görseli kopyala",
-    "caption": "Altyazı",
+    "caption": "Açıklama",
     "moreOptions": "Diğer seçenekler",
-    "copyingImage": "Kopyalanıyor...",
+    "copyingImage": "Kopyalanıyor…",
     "copiedImage": "Görsel panoya kopyalandı",
     "couldNotCopyImage": "Görsel panoya kopyalanamadı",
     "crop": "Görseli kırp",
@@ -105,7 +103,7 @@
     "title": "Alternatif metin",
     "badgeHint": "Alternatif metni görüntülemek ve düzenlemek için tıklayın",
     "windowHelp": "Alternatif metin, görseli kör veya az gören kişiler için açıklar; böylece onlar da sayfayı kullanabilir.",
-    "windowPlaceholder": "Alternatif metin ekle",
+    "windowPlaceholder": "Alternatif metin ekleyin",
     "add": "Alternatif metin ekle",
     "addShort": "ALT"
   },
@@ -159,13 +157,13 @@
     "copiedLinks": "Bağlantılar panoya kopyalandı"
   },
   "turnInline": {
-    "title": "Satır içine dönüştür",
+    "title": "Satır içi yap",
     "links": "Bu sayfaya giden bağlantılar veritabanına gitmeye devam eder.",
     "shares_one": "Yalnızca bu sayfaya verilen {{count}} paylaşım eski sayfada kalır ve veritabanına uygulanmaz.",
     "shares_other": "Yalnızca bu sayfaya verilen {{count}} paylaşım eski sayfada kalır ve veritabanına uygulanmaz.",
     "comments_one": "{{count}} sayfa yorumu eski sayfada kalır.",
     "comments_other": "{{count}} sayfa yorumu eski sayfada kalır.",
-    "confirm": "Satır içine dönüştür"
+    "confirm": "Satır içi yap"
   },
   "pageInPicker": {
     "label": "Sayfa konumu",
@@ -220,12 +218,24 @@
     "tooLargeToTurn": "Tek seferde dönüştürmek için çok büyük."
   },
   "tip": {
-    "click": "Tıklayın",
-    "below": "aşağıya eklemek için",
-    "optionClick": "{{key}}-tıklayın",
+    "click": "Tıklama",
+    "below": "aşağıya ekler",
+    "optionClick": "{{key}}+tıklama",
     "optionKey": "Option",
-    "above": "yukarıya eklemek için",
+    "above": "yukarıya ekler",
     "drag": "Taşımak için <note>sürükleyin</note>",
     "menu": "Menüyü açmak için <note>tıklayın veya</note> <kbd>{{key}}</kbd> <note>tuşuna basın</note>"
+  },
+  "textColors": {
+    "default": "Varsayılan metin",
+    "gray": "Gri metin",
+    "brown": "Kahverengi metin",
+    "orange": "Turuncu metin",
+    "yellow": "Sarı metin",
+    "green": "Yeşil metin",
+    "blue": "Mavi metin",
+    "purple": "Mor metin",
+    "pink": "Pembe metin",
+    "red": "Kırmızı metin"
   }
 }

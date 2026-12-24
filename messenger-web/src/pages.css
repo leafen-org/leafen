@@ -1,6 +1,5 @@
 /* The pages in place of a conversation — the directory, a new message — and
-   the channel details' window, laid out as Slack's. Colours only through
-   the palette's names (palettes.css). */
+   the channel details' window. Colours only through the palette's names (palettes.css). */
 
 /* The directory. */
 .m-directory {
@@ -21,7 +20,7 @@
 .m-directory-head .m-tabs {
   padding: 0 14px;
   margin: 0 -20px;
-  padding-left: 34px;
+  padding-inline-start: 34px;
 }
 .m-directory-search {
   display: flex;
@@ -51,13 +50,15 @@
   color: var(--m-text-bright);
   font: 15px var(--m-font);
 }
+/* A button with words is as high as its place says, and higher where a language's words need a second line; its row goes on under itself before that. */
 .m-outline {
-  height: 36px;
-  padding: 0 12px;
+  height: fit-content;
+  min-height: 36px;
+  padding: 2px 12px;
   border: 1px solid var(--m-composer-border);
   border-radius: 8px;
   color: var(--m-text-bright);
-  font: 700 15px var(--m-font);
+  font: 700 15px / 1.3 var(--m-font);
 }
 .m-outline:hover {
   background: var(--m-hover);
@@ -86,7 +87,7 @@
 .m-band-close {
   position: absolute;
   top: 20px;
-  right: 20px;
+  inset-inline-end: 20px;
 }
 .m-filters {
   display: flex;
@@ -94,8 +95,17 @@
   gap: 10px;
   padding: 0 34px 12px;
 }
+.m-filters,
+.m-modal-buttons {
+  flex-wrap: wrap;
+}
+/* What is said beside a window's buttons gives way to them, down to this. */
+.m-modal-buttons > :is(label, p) {
+  flex: 1 1 0;
+  min-width: 160px;
+}
 .m-filters-end {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-pick {
   position: relative;
@@ -104,24 +114,30 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px;
+  height: fit-content;
+  min-height: 28px;
+  padding: 2px 10px;
   border: 1px solid var(--m-composer-border);
   border-radius: 6px;
-  font: 700 13px var(--m-font);
+  font: 700 13px / 1.3 var(--m-font);
   color: var(--m-text-bright);
 }
 .m-menu.m-pick-menu {
   position: absolute;
   top: 32px;
-  left: 0;
-  right: auto;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
   min-width: 180px;
   z-index: 30;
 }
 .m-menu.m-pick-menu.m-pick-right {
-  left: auto;
-  right: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+.m-pick-menu > [role="menuitemradio"] {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
 }
 .m-pick-check {
   display: inline-flex;
@@ -178,7 +194,7 @@
 }
 .m-channel-item-view {
   display: none;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: var(--m-text-dim);
   font-size: 13px;
 }
@@ -196,7 +212,7 @@
 }
 .m-channel-item-facts > span + span::before {
   content: "·";
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 .m-joined {
   display: inline-flex;
@@ -247,7 +263,7 @@
   flex-direction: column;
   width: 100%;
   min-height: 264px;
-  text-align: left;
+  text-align: start;
 }
 .m-person-open .m-avatar {
   width: 100% !important;
@@ -270,7 +286,7 @@
 .m-outline.m-person-edit {
   position: absolute;
   top: 10px;
-  right: 10px;
+  inset-inline-end: 10px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -284,23 +300,42 @@
   color: var(--m-text-dim);
 }
 
-/* A public channel looked at from outside. */
+/* A public channel looked at from outside: its button stands under its words where both don't fit beside
+   each other (the split view). */
 .m-join-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   margin: 0 20px 20px;
   padding: 16px;
   border: 1px solid var(--m-line);
   border-radius: 8px;
 }
+.m-thread .m-join-card {
+  margin-block-start: 12px;
+}
+.m-join-card > div:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.m-join-card > .m-join-split {
+  flex: none;
+  white-space: nowrap;
+}
 .m-join-card h3 {
-  display: flex;
-  align-items: center;
-  gap: 2px;
   margin: 8px 0 4px;
   color: var(--m-text-bright);
   font: 900 18px var(--m-font);
+  overflow-wrap: anywhere;
+}
+.m-join-card h3 > svg {
+  margin-inline-end: 2px;
+  vertical-align: -2px;
+}
+.m-join-faces:empty + h3 {
+  margin-block-start: 0;
 }
 .m-join-card p {
   margin: 0;
@@ -316,14 +351,15 @@
   display: flex;
 }
 .m-join-faces .m-avatar + .m-avatar {
-  margin-left: -6px;
+  margin-inline-start: -6px;
 }
-/* A named group's pencil, as Slack's: there while it has no name, on a
-   hover over the header once it has one. */
-.m-header .m-group-pencil.m-on-hover {
+/* A group's pencil: there while the pointer is over its name, named or not. */
+.m-header .m-group-pencil {
   opacity: 0;
 }
-.m-header:hover .m-group-pencil {
+.m-header .m-title:hover + .m-group-pencil,
+.m-header .m-group-pencil:hover,
+.m-header .m-group-pencil:focus-visible {
   opacity: 1;
 }
 .m-row-after {
@@ -331,7 +367,7 @@
   font-weight: 400;
 }
 .m-header-topic {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: var(--m-text-dim);
   font-size: 13px;
   white-space: nowrap;
@@ -349,8 +385,8 @@
   font-size: 11px;
   font-weight: 700;
 }
-/* A filter found by typing (FindPick.tsx), as Slack's: a field over its list,
-   the first choice shown with Enter beside it. */
+/* A filter found by typing (FindPick.tsx): a field over its list, the first choice shown with Enter
+   beside it. */
 .m-menu.m-find-pick {
   min-width: 260px;
   padding-block: 12px 8px;

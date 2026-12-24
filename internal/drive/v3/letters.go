@@ -8,12 +8,12 @@ import (
 
 // Letters: mail one person writes to others about an item — to the people it
 // is shared with, to a shared drive's members, or with its link to someone
-// else, as Google's "send email" and "send link" do. It goes in the sender's
-// name to people with an account here, the server's mail keeping its one
-// sender, and to their Activity, as an account may have no address and a
-// server may send no mail. It lets no one in: one who can't open the item
-// asks for access from its link. Google's API has no such method; here it is Leafen's, beside
-// the permissions (contracts/drive-letters-wire.json).
+// else. It goes in the sender's name to people with an account here, the
+// server's mail keeping its one sender, and to their Activity, as an account
+// may have no address and a server may send no mail. It lets no one in: one who
+// can't open the item asks for access from its link. The Drive API has no such
+// method; it is Leafen's own, beside the permissions
+// (contracts/drive-letters-wire.json).
 
 // mostLetters is how many people one letter goes to, as many as an item is
 // shared with at most.
@@ -29,7 +29,7 @@ func (api *API) sendLetter(response http.ResponseWriter, request *http.Request, 
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -38,7 +38,7 @@ func (api *API) sendLetter(response http.ResponseWriter, request *http.Request, 
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(letterSentWire{Kind: "drive#letter", Sent: sent, NotSent: missed}))

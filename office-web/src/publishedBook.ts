@@ -1,11 +1,13 @@
 // A workbook published to the web, as its address asks for it (the publish window makes it, PublishWindow.tsx):
 // as a page, whole or one of its sheets alone, or as a file — the workbook itself, as an OpenDocument spreadsheet
-// (ods/odsOf.ts), a sheet's values between commas or tabs, or a PDF of its pages. `output` and `single` are Google's names for it; a sheet goes by its name here,
-// as an Excel file's has no number of its own a person sees. What is made is made of the published bytes alone,
-// here in the reader's browser: nothing more of the file is asked of the drive than the page itself asks.
+// (ods/odsOf.ts), a sheet's values between commas or tabs, or a PDF of its pages. `output` and `single` are the
+// names it is asked by; a sheet goes by its name here, as an Excel file's has no number of its own a person sees.
+// What is made is made of the published bytes alone, here in the reader's browser: nothing more of the file is
+// asked of the drive than the page itself asks.
 import { download, downloadedAs, lastRowEnded } from "./download";
 import { openInEngine } from "./engine";
 import { t } from "./i18n";
+import { lightRegion, ownLocale } from "./menus/sheetLocale";
 import { vendor } from "./read";
 import { Said } from "./refusals";
 import { entriesOf, partOf } from "./zip";
@@ -45,7 +47,7 @@ export async function sheetOfBook(bytes: Uint8Array, asked: string | null): Prom
 type Cell = { t?: string; f?: string; v?: unknown; w?: string; z?: string };
 type Book = { SheetNames: string[]; Sheets: Record<string, Record<string, Cell>>; Workbook?: { WBProps?: { date1904?: boolean } } };
 /** The light view's words of a number in its format, where SheetJS's can't say them (its light-number-words.js). */
-type NumberWords = { sayNumbers: (XLSX: Reader, cells: Cell[], formatOf: (cell: Cell) => string, date1904?: boolean) => void };
+type NumberWords = { sayNumbers: (XLSX: Reader, cells: Cell[], formatOf: (cell: Cell) => string, date1904?: boolean, region?: { locale: string; date: string }) => void };
 type Reader = {
   read: (bytes: Uint8Array, options: object) => Book;
   utils: { sheet_to_csv: (sheet: unknown, options: object) => string };
@@ -98,7 +100,11 @@ async function valuesOf(base: string, bytes: Uint8Array, sheet: string, between:
   // A number in a format SheetJS can't say it in ("₩#,##0", "dd.mm.yyyy") is written as the page shows it, not bare.
   const words = (await import(/* @vite-ignore */ new URL(`${base}light-number-words.js`, window.location.origin).href)) as NumberWords;
   const cells = Object.entries(book.Sheets[sheet] ?? {}).filter(([at]) => !at.startsWith("!")).map(([, cell]) => cell);
-  words.sayNumbers(held.XLSX!, cells, (cell) => cell.z ?? "", book.Workbook?.WBProps?.date1904);
+  // Of a workbook that has a locale of its own, every number as the page shows it, as the editor's download writes a
+  // sheet's values and File › Import reads them there (menus/wordsRead.ts): the short date's own formats in the region's.
+  const region = ownLocale() ? lightRegion() : undefined;
+  const short: Record<string, string> = region ? { "m/d/yy": region.date, "m/d/yy h:mm": `${region.date} h:mm`, General: "" } : {};
+  words.sayNumbers(held.XLSX!, cells, (cell) => short[cell.z ?? ""] ?? cell.z ?? "", book.Workbook?.WBProps?.date1904, region);
   // Each row on a line of its own, as the editor's download writes them, the last with no line break after it.
   return lastRowEnded(new TextEncoder().encode(held.XLSX!.utils.sheet_to_csv(book.Sheets[sheet], { FS: between, RS: "\r\n", blankrows: true, skipHidden: true })));
 }
@@ -132,7 +138,7 @@ export async function giveBook(base: string, bytes: Uint8Array, name: string, { 
     : output === "pdf" ? await pagesOf(base, bytes, name, sheets, sheet, language)
     : await valuesOf(base, bytes, one, output === "tsv" ? "\t" : ",", name, language);
   const whole = output === "xlsx" || output === "ods" || (output === "pdf" && sheet === null);
-  // Named as the editor's File › Download names them, as the original's published workbook does: "budget.xlsx - Sheet1.csv".
+  // Named as the editor's File › Download names them: "budget.xlsx - Sheet1.csv".
   const called = whole ? downloadedAs(name, output) : downloadedAs(name, output, one);
   const types: Record<string, string> = { csv: "text/csv", tsv: "text/tab-separated-values", pdf: "application/pdf", ods: "application/vnd.oasis.opendocument.spreadsheet" };
   const again = () => download(new Blob([made as BlobPart], { type: types[output] ?? "" }), called);

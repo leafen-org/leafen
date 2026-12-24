@@ -20,7 +20,8 @@
     "percent_unchecked": "चेक न केलेल्यांची टक्केवारी",
     "earliest_date": "सर्वात जुनी तारीख",
     "latest_date": "सर्वात नवीन तारीख",
-    "date_range": "तारीख श्रेणी"
+    "date_range": "तारीख श्रेणी",
+    "value": "मूल्य"
   },
   "chartAria": "{{name}} चार्ट",
   "chartType": "चार्ट प्रकार",
@@ -33,12 +34,12 @@
   },
   "empty": "रिक्त",
   "legend": "चार्ट लेजेंड",
-  "missingProperty": "जतन केलेली प्रॉपर्टी",
+  "missingProperty": "जतन केलेला गुणधर्म",
   "monthLabel": "{{month}} {{year}}",
   "noData": "डेटा नाही",
   "noDataInRange": "अक्ष श्रेणीमुळे डेटा उपलब्ध नाही",
   "noGroupProperty": "अजून चार्टसाठी काही नाही",
-  "noGroupPropertyDesc": "हा चार्ट गटबद्ध करण्यासाठी निवड, स्थिती, व्यक्ती, चेकबॉक्स, तारीख, संख्या किंवा मजकूर प्रॉपर्टी जोडा.",
+  "noGroupPropertyDesc": "या चार्टचे गट करण्यासाठी निवड, स्थिती, व्यक्ती, चेकबॉक्स, तारीख, संख्या किंवा मजकूर गुणधर्म जोडा.",
   "total": "एकूण",
   "donutCenterNames": {
     "sum": "बेरीज: {{property}}",
@@ -48,11 +49,12 @@
     "max": "कमाल: {{property}}",
     "unique": "अद्वितीय: {{property}}"
   },
-  "unsupportedAggregateDesc": "{{property}} वरून {{aggregate}} ची गणना करता येत नाही. सुसंगत प्रॉपर्टी किंवा गणना निवडा.",
+  "unsupportedAggregateDesc": "{{property}} वरून {{aggregate}} ची गणना करता येत नाही. सुसंगत गुणधर्म किंवा गणना निवडा.",
   "unsupportedAggregateTitle": "ही चार्ट गणना उपलब्ध नाही",
   "untitledProperty": "शीर्षकहीन",
   "xAxis": "X अक्ष",
   "yAxis": "Y अक्ष",
+  "scale": "स्केल",
   "showAs": "काय दाखवायचे",
   "sortBy": "यानुसार क्रमवारी",
   "omitZero": "शून्य मूल्ये वगळा",
@@ -68,7 +70,7 @@
   "referenceLines": "संदर्भ रेषा",
   "lineCount_one": "{{count}} रेषा",
   "lineCount_other": "{{count}} रेषा",
-  "referenceIntro": "संदर्भ रेषा चार्टवर ध्येय किंवा मर्यादा दाखवते, त्यामुळे ती एका दृष्टीक्षेपात समजते.",
+  "referenceIntro": "संदर्भ रेषा चार्टवर लक्ष्य किंवा मर्यादा दाखवते, त्यामुळे ती एका दृष्टिक्षेपात समजते.",
   "addReferenceLine": "संदर्भ रेषा जोडा",
   "lineValue": "मूल्य",
   "lineLabel": "लेबल",
@@ -90,7 +92,7 @@
   "lineLimit": "एका चार्टमध्ये जास्तीत जास्त 10 संदर्भ रेषा असू शकतात.",
   "dashes": {
     "dash": "डॅश",
-    "solid": "सॉलिड"
+    "solid": "अखंड"
   },
   "style": "शैली",
   "color": "रंग",
@@ -131,7 +133,7 @@
     "vertical": "अनुलंब",
     "both": "दोन्ही"
   },
-  "axisNames": "अक्ष नाव",
+  "axisNames": "अक्षाचे नाव",
   "axisNameChoices": {
     "none": "नाही",
     "x_axis": "X अक्ष",
@@ -164,9 +166,9 @@
   "calculate": "गणना करा",
   "format": "स्वरूप",
   "numberFormat": "संख्या स्वरूप",
-  "numberFormatFilter": "संख्या स्वरूप फिल्टर करा...",
+  "numberFormatFilter": "संख्या स्वरूप फिल्टर करा…",
   "decimals": "दशांश स्थाने",
-  "inherit": "इनहेरिट",
+  "inherit": "गुणधर्माप्रमाणे",
   "defaultSetting": "डीफॉल्ट",
   "searchProperties": "गुणधर्म शोधा",
   "custom": "सानुकूल",
@@ -201,7 +203,7 @@
   "showAll": "सर्व दाखवा",
   "showGroup": "{{name}} दाखवा",
   "hideGroup": "{{name}} लपवा",
-  "saveAs": "चार्ट म्हणून जतन करा…",
+  "saveAs": "चार्ट असा जतन करा…",
   "preview": "पूर्वावलोकन",
   "background": "पार्श्वभूमी",
   "backgrounds": {
@@ -215,7 +217,6 @@
   "copyPng": "PNG म्हणून कॉपी करा",
   "downloadPng": "PNG डाउनलोड करा",
   "downloadSvg": "SVG डाउनलोड करा",
-  "pictureCopied": "चार्ट कॉपी झाला",
   "pictureFailed": "चार्ट जतन करता आला नाही",
   "pictureFileName": "चार्ट",
   "editChart": "चार्ट संपादित करा",

@@ -6,7 +6,8 @@
 // put in it on the device writes it as a line of `kept` says, and needs
 // nothing more; what a screen remembers of its own look (a list's layout, a
 // band closed) isn't here. What a screen's first picture is drawn with of an
-// account (keptFirst.ts) goes the same ways. Nothing here asks the server.
+// account (keptFirst.ts) goes the same ways, and so does what the screens of
+// the apps installed here left for it (appDataKept.ts). Nothing here asks the server.
 //
 // What a person writes that a service keeps on the device until its server
 // has it — the messenger's words in a box, a workbook's cells entered while
@@ -14,7 +15,13 @@
 // a service, an entry in it for each thing not sent yet. It is counted and
 // asked about as the changes are, goes with a sign-out by hand and stays for
 // its writer once the server ended the sign-in.
+import { letGoOfAppData } from "./appDataKept";
+import { letGoOfApps } from "./appFilesKept";
+import { changesLetGo, changesWent, letGoFirst } from "./changesLetGo";
+import { forgetCopiedCells } from "./copiedCells";
 import { forgetKeptFirst, forgetKeptFirstBut } from "./keptFirst";
+import { accountsLeftHere, letAccountGo } from "./leavingAccounts";
+import { within } from "./withinTime";
 import { forgetWritten, writtenWaiting } from "./writtenHere";
 
 /** What a service keeps, in this browser's caches. */
@@ -44,10 +51,14 @@ export const kept: readonly Kept[] = [{
 
 /** Whose a thing changed here is, an account's ID. */
 export const OWNER = "X-Leafen-Owner";
+/** When it was changed here, as an ISO time. */
+export const SAVED = "X-Leafen-Saved";
 
 type Listed = { owner?: string; files?: unknown[] };
 
 const canKeep = () => typeof caches !== "undefined";
+// How long whoever signs out waits to hear what the caches hold.
+const CACHES_ANSWER_MS = 3_000;
 const pathOf = (key: Request) => new URL(key.url).pathname;
 
 /** One at a time in this browser: a sign-out removes what a tab that learned of it later would write anew. */
@@ -65,29 +76,78 @@ async function changesOf(cache: Cache, under: string, userId: string): Promise<R
   return changes.filter((_, at) => owners[at] === userId);
 }
 
+/** The services beside the pages that keep on this device what their server hasn't yet. */
+export type KeepsHere = "messenger" | "office" | "drive";
+
 /**
- * How many things the account changed in the services here that their server may not have yet; it rejects where what
- * they write on this device couldn't be read in time, which a sign-out and a tab moving to the server's new address
- * (web lib/addressCarry.ts) ask about as unknown, not as nothing.
+ * How many things the account changed in each of the services here that their server may not have yet; it rejects where
+ * what they write on this device couldn't be read in time, which a sign-out and a tab moving to the server's new address
+ * (web lib/addressCarry.ts, sendsFirst.ts) ask about as unknown, not as nothing.
  */
+export async function unsentByService(userId: string): Promise<Record<KeepsHere, number>> {
+  const changed = async () => {
+    let found = 0;
+    for (const { holds, changes } of canKeep() ? kept : []) {
+      if (await caches.has(holds)) found += (await changesOf(await caches.open(holds), changes, userId)).length;
+    }
+    return found;
+  };
+  const [written, drive] = await Promise.all([writtenWaiting(userId), within(changed(), CACHES_ANSWER_MS, "What was changed offline couldn't be read in time.")]);
+  const of = (service: KeepsHere) => written.reduce((all, { name, waiting }) => all + (name.startsWith(`leafen-${service}-`) ? waiting : 0), 0);
+  return { messenger: of("messenger"), office: of("office"), drive };
+}
+
+/** The same, of all of them together. */
 export async function unsentInServices(userId: string): Promise<number> {
-  let unsent = await writtenWaiting(userId);
-  if (!canKeep()) return unsent;
-  for (const { holds, changes } of kept) {
-    if (await caches.has(holds)) unsent += (await changesOf(await caches.open(holds), changes, userId)).length;
-  }
-  return unsent;
+  return Object.values(await unsentByService(userId)).reduce((all, one) => all + one, 0);
 }
 
 /**
  * Removes all the services keep here of an account signed out by hand or
  * deleted, what it changed with the rest: whoever signs out was asked about
- * that first (unsentInServices). Another account's stays.
+ * that first (unsentInServices). Another account's stays. What a browser that
+ * doesn't answer keeps goes from the server's next page here
+ * (forgetServicesLeft).
  */
-export async function forgetKeptByServices(userId: string): Promise<void> {
+export function forgetKeptByServices(userId: string): Promise<void> {
+  return letAccountGo(userId, "services", () => forgetServicesOf(userId));
+}
+
+/**
+ * Takes off the files changed offline that people let go of while the caches
+ * didn't answer (changesLetGo.ts): asked as a page starts, and before what
+ * waits here is sent. One changed since stays.
+ */
+export async function forgetChangesLetGo(): Promise<void> {
+  if (!canKeep()) for (const { user } of changesLetGo("offline")) changesWent("offline", user);
+  if (!changesLetGo("offline").length) return;
+  await alone(() => letGoFirst("offline", async ({ user, upTo }) => {
+    for (const { holds, changes } of kept) {
+      if (!await caches.has(holds)) continue;
+      const cache = await caches.open(holds);
+      for (const key of await changesOf(cache, changes, user)) {
+        const saved = Date.parse((await cache.match(key))?.headers.get(SAVED) ?? "");
+        if (!(saved > upTo)) await cache.delete(key);
+      }
+    }
+  }));
+}
+
+/** Tries again, as a page starts, what sign-outs here left of accounts not signed in now (leavingAccounts.ts), and what people let go of. */
+export function forgetServicesLeft(signedIn: readonly string[]): void {
+  void forgetChangesLetGo().catch(() => undefined);
+  for (const user of accountsLeftHere("services", signedIn)) void forgetKeptByServices(user).catch(() => undefined);
+}
+
+/** Whether all of it went. */
+async function forgetServicesOf(userId: string): Promise<boolean> {
   forgetKeptFirst(userId);
-  await forgetWritten(userId);
-  if (!canKeep()) return;
+  forgetCopiedCells();
+  // The files of the apps opened here are no one's (appFilesKept.ts), but say which apps were: they come again from the
+  // server. What the apps' screens left here is the account's, as the services' is.
+  void letGoOfApps();
+  const [, written] = await Promise.all([letGoOfAppData(({ user }) => user === userId), forgetWritten(userId)]);
+  if (!canKeep()) return written;
   await alone(async () => {
     for (const { holds, list, changes, answers, tools, workers } of kept) {
       if (!await caches.has(holds)) continue;
@@ -106,20 +166,25 @@ export async function forgetKeptByServices(userId: string): Promise<void> {
       }
       if ((await cache.keys()).length === 0) await caches.delete(holds);
     }
+    changesWent("offline", userId);
   });
+  return written;
 }
 
 /**
  * Lets go of what the services keep here of accounts no longer signed in in
  * this browser, whose sign-in the server ended — ran out, or ended from
- * another device — while any app of the server's was open: their files and
- * what screens were told of them. What they changed or wrote here stays for
- * them to send, and the list stays with what they had asked to be kept, so both are
- * as they left them once the same person signs in again.
+ * another device — while any app of the server's was open: their files,
+ * what screens were told of them and what the installed apps' screens left.
+ * What they changed or wrote here stays for them to send, and the list stays
+ * with what they had asked to be kept, so both are as they left them once the
+ * same person signs in again.
  */
 export function letGoOfEndedSignIns(signedIn: readonly string[]): Promise<void> {
   forgetKeptFirstBut(signedIn);
-  if (!canKeep()) return Promise.resolve();
+  forgetCopiedCells(signedIn);
+  const apps = letGoOfAppData(({ user }) => !signedIn.includes(user));
+  if (!canKeep()) return apps;
   return alone(async () => {
     for (const { holds, list, changes, answers } of kept) {
       if (!await caches.has(holds)) continue;
@@ -131,5 +196,6 @@ export function letGoOfEndedSignIns(signedIn: readonly string[]): Promise<void> 
       await cache.put(list, new Response(JSON.stringify({ ...held, files: [] }), { headers: { "Content-Type": "application/json" } }));
       await Promise.all([...files.map((key) => cache.delete(key)), ...answers.map((name) => caches.delete(name))]);
     }
+    await apps;
   });
 }

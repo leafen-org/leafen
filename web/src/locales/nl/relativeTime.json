@@ -22,7 +22,7 @@
   "hoursShort_other": "{{count}}u",
   "daysShort_one": "{{count}}d",
   "daysShort_other": "{{count}}d",
-  "createdAt": "Gemaakt op {{date}}",
+  "createdAt": "Aangemaakt op {{date}}",
   "libraryMinutesAgo_one": "{{count}}m geleden",
   "libraryMinutesAgo_other": "{{count}}m geleden",
   "libraryHoursAgo_one": "{{count}}u geleden",

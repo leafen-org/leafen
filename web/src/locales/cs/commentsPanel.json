@@ -23,10 +23,10 @@
   "composer": {
     "addBlockComment": "Přidat komentář",
     "addPageComment": "Přidat komentář",
-    "blockPlaceholder": "Přidat komentář…",
-    "pagePlaceholder": "Přidat komentář…",
+    "blockPlaceholder": "Přidejte komentář…",
+    "pagePlaceholder": "Přidejte komentář…",
     "submit": "Okomentovat",
-    "pageInlinePlaceholder": "Přidat komentář…"
+    "pageInlinePlaceholder": "Přidejte komentář…"
   },
   "mention": {
     "trigger": "Zmínit osobu",
@@ -39,9 +39,9 @@
     "noResolved": "Žádné vyřešené komentáře."
   },
   "card": {
-    "commentAria": "Komentář od {{author}}, {{time}}",
-    "commentAriaResolved": "Komentář od {{author}}, {{time}}, vyřešeno",
-    "replyAria": "Odpověď od {{author}}, {{time}}",
+    "commentAria": "Komentář – {{author}}, {{time}}",
+    "commentAriaResolved": "Komentář – {{author}}, {{time}}, vyřešeno",
+    "replyAria": "Odpověď – {{author}}, {{time}}",
     "customAuthor": "{{name}} (přes {{connection}})",
     "repliesAria_one": "{{count}} odpověď",
     "repliesAria_few": "{{count}} odpovědi",
@@ -52,7 +52,10 @@
     "emptyReply": "(prázdná odpověď)",
     "unread": "Nepřečtené",
     "reactedSelf": "<name>Vaše</name> reakce",
-    "reacted": "reagoval(a)",
+    "reactedBy_one": "Reakce: <names/>",
+    "reactedBy_few": "Reakce: <names/>",
+    "reactedBy_many": "Reakce: <names/>",
+    "reactedBy_other": "Reakce: <names/>",
     "newLine": "Nové",
     "resolved": "Vyřešeno",
     "resolvedTitle": "Vyřešená diskuze",
@@ -65,13 +68,13 @@
     "resolve": "Vyřešit",
     "reopen": "Znovu otevřít",
     "accept": "Přijmout",
-    "reject": "Odmítnout",
+    "reject": "Zamítnout",
     "more": "Další akce",
     "closeMenu": "Zavřít nabídku"
   },
   "reply": {
-    "placeholder": "Odpovědět…",
-    "addComment": "Přidat komentář…",
+    "placeholder": "Odpovězte…",
+    "addComment": "Přidejte komentář…",
     "send": "Odeslat komentář",
     "discardConfirm": "Zahodit rozepsanou odpověď?",
     "discard": "Zahodit"
@@ -117,7 +120,10 @@
     "customEmoji": "emoji pracovního prostoru",
     "resolve": "Vyřešit",
     "sheetTitle": "Reakce",
-    "tip": "{{names}} <dim>reagoval/a s</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>– reakce</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>– reakce</dim> <emoji/>",
+    "tip_many": "{{names}} <dim>– reakce</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>– reakce</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Označit jako nepřečtené",
@@ -141,11 +147,11 @@
     "viewAll": "Zobrazit vše",
     "newSection": "Nové",
     "earlierSection": "Dříve",
-    "replyPrefix": "Odpověď:",
-    "caughtUp": "Máte vše přečtené",
+    "replied": "Odpověď: {{words}}",
+    "caughtUp": "Nic nového ke čtení",
     "noOpen": "Nejsou žádné otevřené diskuze",
     "noMatch": "Filtru neodpovídají žádné diskuze",
-    "applyFilter": "Použijte filtry pro zobrazení diskuzí",
+    "applyFilter": "Diskuze zobrazíte použitím filtrů",
     "resolvedHere": "Na této stránce jsou vyřešená vlákna",
     "filter": "Filtr",
     "type": "Typ",
@@ -181,7 +187,7 @@
     "viewOriginal": "Zobrazit originál",
     "downloadItem": "Stáhnout",
     "download": "Stáhnout {{name}}",
-    "more": "Více pro {{name}}",
+    "more": "Další možnosti: {{name}}",
     "morePictures_one": "{{count}} další obrázek",
     "morePictures_few": "{{count}} další obrázky",
     "morePictures_many": "{{count}} dalšího obrázku",
@@ -189,7 +195,7 @@
   },
   "margin": {
     "label": "Diskuze vedle stránky",
-    "open": "Otevřít diskusi: {{author}}",
+    "open": "Otevřít diskuzi: {{author}}",
     "more": "Zobrazit více",
     "unfold": "Rozbalit",
     "moreReplies_one": "Zobrazit {{count}} odpověď",

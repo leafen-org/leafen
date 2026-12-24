@@ -2,8 +2,8 @@
   "labels": {
     "title": "Titre",
     "rich_text": "Texte",
-    "number": "Numéro",
-    "select": "Sélectionner",
+    "number": "Nombre",
+    "select": "Sélection",
     "multi_select": "Sélection multiple",
     "status": "État",
     "date": "Date",
@@ -17,14 +17,14 @@
     "relation": "Relation",
     "rollup": "Agrégation",
     "created_time": "Date de création",
-    "created_by": "Créée par",
+    "created_by": "Créé par",
     "last_edited_time": "Dernière modification",
     "last_edited_by": "Dernière modification par",
-    "unique_id": "Identifiant",
+    "unique_id": "ID",
     "button": "Bouton",
-    "location": "Emplacement",
+    "location": "Lieu",
     "verification": "Vérification",
-    "last_visited_time": "Heure de la dernière visite",
+    "last_visited_time": "Dernière visite",
     "place": "Lieu"
   }
 }

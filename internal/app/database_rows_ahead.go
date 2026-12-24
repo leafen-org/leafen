@@ -70,6 +70,10 @@ type databaseRowsAhead struct {
 	// factsOf is the stretch facts were read for.
 	factsOf int
 	waiting []databaseRowVersionLater
+	// made are the rows made at madeAt whose place in the order rows are made
+	// is ahead of it (database_row_made_order.go).
+	made   []string
+	madeAt int64
 }
 
 // databaseRowsAheadKept is whether what was read of a change's rows ahead
@@ -152,14 +156,22 @@ func (writes *databaseRowsAhead) recordLater(rowID, actorID, source string) {
 	writes.waiting = append(writes.waiting, databaseRowVersionLater{rowID: rowID, actorID: actorID, source: source})
 }
 
-// settle records the waiting versions and lets what was read go, before an
+// madeAhead notes a row made at now with a place ahead of it, for settle.
+func (writes *databaseRowsAhead) madeAhead(rowID string, now int64) {
+	writes.made, writes.madeAt = append(writes.made, rowID), now
+}
+
+// settle writes when the rows made were, records the waiting versions and lets what was read go, before an
 // operation that may change it and once the change's operations are done.
 func (writes *databaseRowsAhead) settle(app core.App) error {
 	if writes == nil {
 		return nil
 	}
-	waiting := writes.waiting
-	writes.facts, writes.waiting = nil, nil
+	waiting, made := writes.waiting, writes.made
+	writes.facts, writes.waiting, writes.made = nil, nil, nil
+	if err := settleDatabaseRowMadeTimes(app, made, writes.madeAt); err != nil {
+		return err
+	}
 	return recordDatabaseRowVersions(app, waiting)
 }
 

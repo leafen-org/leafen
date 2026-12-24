@@ -16,6 +16,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/reearth/ygo/crdt"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // A ZIP's batch leaves the page Notion's ZIP import leaves (seen 2026-11-07):
@@ -183,9 +185,9 @@ func sortWorkspaceImportZipLogMappings(mappings []workspaceImportZipLogMapping) 
 func workspaceImportZipLogBody(text map[string]string, log workspaceImportZipLog, workspaceID, jobID string) string {
 	failed := workspaceImportBatchFailedList(log.language, log.items)
 	var body strings.Builder
-	summary := fmt.Sprintf(text["zipPages"], log.pages)
+	summary := countwords.Sprintf(text["zipPages"], log.pages)
 	if log.attachments > 0 {
-		summary = fmt.Sprintf(text["zipPagesAttachments"], log.pages, log.attachments)
+		summary = countwords.Sprintf(text["zipPagesAttachments"], log.pages, log.attachments)
 	}
 	// Documents and files that didn't come in are said in the box, the
 	// documents with why, the files each with its page.

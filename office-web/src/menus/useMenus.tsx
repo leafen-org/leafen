@@ -2,7 +2,9 @@
 // is given to do with — the engine's commands, the clipboard, a picture from
 // the computer, a small window —, and where the person is, for what they show.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { copyParts, readPaste } from "@leafen/shared-web/copyParts";
+import { loadSession } from "@leafen/shared-web/authSessionStore";
+import { keepCopiedCells } from "@leafen/shared-web/copiedCells";
+import { readPaste } from "@leafen/shared-web/copyParts";
 import { base64Of } from "../base64";
 import { downloadedAs, madeToDownload } from "../download";
 import { endLetter } from "../composing";
@@ -18,10 +20,12 @@ import { saidWhyNot, whyNot } from "../protectedSheet";
 import { ScreenReader } from "../screenReader";
 import { LiveWordCount } from "./LiveWordCount";
 import { AskWindow } from "./AskWindow";
-import { nowhere, watchHere } from "./here";
+import { nowhere, watchHere, type Watched } from "./here";
+import { keepSlidesBeside } from "./besidePage";
 import { restoreView } from "./viewKept";
 import { firstOfTwo, pressed } from "./keys";
 import { MenuBar } from "./MenuBar";
+import { foundShows } from "./foundShows";
 import { MenuSearch } from "./MenuSearch";
 import { rtlShown, withDirections } from "./direction";
 import { useMenusFold } from "./MenusFold";
@@ -32,21 +36,25 @@ import { pictureTypes, usePictureWindows } from "./pictureWindows";
 import { useSlideDrawing } from "./SlideDrawing";
 import { SlideRail } from "./SlideRail";
 import { FindReplace } from "./FindReplace";
-import { tableOf, watchCopyKeys, wordless } from "./clipboardKeys";
+import { copyCells, type CopiedCells } from "./carriedCells";
+import { watchCopyKeys, wordless } from "./clipboardKeys";
+import { ontoClipboard } from "./ontoClipboard";
+import { cellPasting, type CellPasting } from "./pasteCells";
+import { regionShown } from "./wordsRead";
 import { equationEnd, equationTools, useEquationBar } from "./equationBar";
 import { useContextMenu } from "./context/ContextMenu";
 import { useChipWindows } from "./useChipWindows";
+import { useLineBoxes } from "./useLineBoxes";
 import { ColumnMarks } from "./ColumnMarks";
 import { useEditorOutline } from "./useEditorOutline";
 import "./menubar.css";
+import { followEngineLocale } from "../sheetFileLocale";
 import { sheetKeys, sheetMenus, sheetTools } from "./sheets";
 import { slideMenus, slideToolsAt } from "./slides";
 import { StageFoot } from "./StageFoot";
 import { ToolBar } from "./ToolBar";
-import type { Ask, Do, Doing, Here, Line, Menu, Page, Tool } from "./types";
+import type { Ask, Chosen, Do, Doing, Here, Line, Menu, Page, Tool } from "./types";
 import { wordMenus, wordModes, wordPreviewTools, wordTools } from "./word";
-
-type Copied = { text?: string; html?: string };
 
 /** The names of what an engine command needs that the screens have words for (param.*). */
 const worded = new Set([
@@ -62,11 +70,11 @@ const menus: Record<Kind, Menu[]> = { docx: wordMenus, xlsx: sheetMenus, pptx: s
 const wordMenusRtl = withDirections(wordMenus);
 /** A kind's menus, a document's with the right-to-left controls where the homes' Settings show them. */
 const menusOf = (kind: Kind): Menu[] => (kind === "docx" && rtlShown() ? wordMenusRtl : menus[kind]);
-/** The bar's first, as the original's: the menus' search (Alt+/). */
+/** The bar's first: the menus' search (Alt+/). */
 const searchTool: Tool = { icon: "search", label: "menu.searchMenus", keys: "Alt+/", do: (doing) => doing.search() };
-/** The toolbar where the person is: a presentation's changes with what is picked, as the original's. */
+/** The toolbar where the person is: a presentation's changes with what is picked. */
 const wordBar: Tool[] = [searchTool, ...wordTools];
-/** A document's while Review suggested edits shows it as if all were accepted or rejected: the original's short one. */
+/** A document's while Review suggested edits shows it as if all were accepted or rejected: a short one. */
 const wordPreviewBar: Tool[] = [searchTool, ...wordPreviewTools];
 const sheetBar: Tool[] = [searchTool, ...sheetTools];
 const toolsAt: Record<Kind, (here: Here) => Tool[]> = {
@@ -74,8 +82,8 @@ const toolsAt: Record<Kind, (here: Here) => Tool[]> = {
   xlsx: () => sheetBar,
   pptx: (here) => [searchTool, ...slideToolsAt(here)],
 };
-/** A document's mode at the bar's end, as the original's: the mark of the one it is in, its list under it. */
-const modeTool = (here: Here): Tool => here.view.readMode ? { icon: "viewing", label: "mode.viewingNow", lines: wordModes }
+/** A document's mode at the bar's end: the mark of the one it is in, its list under it. */
+const modeTool = (here: Here, page: Page): Tool => here.view.readMode || page.mode?.now() === "viewing" ? { icon: "viewing", label: "mode.viewingNow", lines: wordModes }
   : here.view.trackChanges ? { icon: "suggesting", label: "mode.suggestingNow", lines: wordModes } : { icon: "editing", label: "mode.editingNow", lines: wordModes };
 
 /** The lines whose keys the page answers (Line.own), in the menus and the lists under them, and the toolbar's buttons that are. */
@@ -94,19 +102,7 @@ function ownLines(menus: Menu[], tools: Tool[]): { keys: string; do: Do; when?: 
   return owned;
 }
 
-/**
- * Puts what the engine copies on the computer's clipboard, every app's one way — begun with the press, before the
- * engine has answered, as a browser asks —: "put", "refused" by the browser, or "nothing" to copy. An `object`
- * without words is put as the mark its engine's own copy is known by.
- */
-async function toClipboard(copying: Promise<Copied>, object: boolean): Promise<"put" | "refused" | "nothing"> {
-  const words = copying.then(({ text }) => text || (object ? wordless : Promise.reject(new Error("nothing"))));
-  const rich = copying.then(({ text, html }) => html || (text ? tableOf(text) : ""));
-  const put = await copyParts({ "text/plain": words, "text/html": rich });
-  return put ? "put" : (await words.catch(() => "")) ? "refused" : "nothing";
-}
-
-export function useMenus({ control, kind, page: filePage, stem, download, pdf, made, ran, hold, bytes, waiting = false }: {
+export function useMenus({ control, kind, page: filePage, stem, download, pdf, made, ran, hold, bytes, onPanel, waiting = false }: {
   /** The engine, once it has the file open to be changed. */
   control: EngineControl | null;
   /** The editor still comes, the file drawn to read meanwhile: the bar and the toolbar stand where they will, off. */
@@ -126,6 +122,8 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
   hold: (takeBack: (() => Promise<void>) | null) => Promise<void>;
   /** The file as last saved, or as it opened. */
   bytes: () => Uint8Array | null;
+  /** One of the menus' own side sheets is being opened: what else stands beside the file makes room for it. */
+  onPanel?: () => void;
 }): { bar: ReactNode; tools: ReactNode; over: ReactNode; panel: ReactNode } {
   const [here, setHere] = useState(nowhere);
   const hereNow = useRef(here);
@@ -146,16 +144,19 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
   }, []);
   const [replacing, setReplacing] = useState<string | null>(null);
   // A sheet's Print settings (PrintSettings.tsx), what is chosen in them in the file till they are closed: to print, or,
-  // as the original's File › Download › PDF opens them, to keep as a PDF.
+  // as File › Download › PDF opens them, to keep as a PDF.
   const [printing, setPrinting] = useState<"print" | "keep" | null>(null);
   const equationBar = useEquationBar();
   // A line's words, or the words a window's work failed with.
-  const [told, setTold] = useState<MessageKey | { words: string } | null>(null);
+  const [told, setTold] = useState<MessageKey | { words: string; undo?: () => void; done?: true } | null>(null);
   const pictures = usePictureWindows(() => setTold("menu.notHere"));
   const { drivePicture, cameraPicture, urlPicture, driveFile } = pictures;
   const { draw, sheet: drawingSheet } = useSlideDrawing(kind === "pptx" ? control : null);
+  // Whether the sheet shown takes what a window is to be opened for, told where it doesn't before anything is written in it.
+  const takes = useCallback(async (command: string) => Boolean(await control?.takes(command)) || (setTold("menu.protectedSheet"), false), [control]);
+  const { emoji, split, boxes } = useLineBoxes({ kind, control, takes, tell: setTold, again: useCallback(() => again.current(), []) });
   const again = useRef<() => void>(() => undefined);
-  const unread = useRef<() => boolean>(() => false);
+  const watching = useRef<Watched | null>(null);
   // A document's outline sidebar beside the page (useEditorOutline.tsx), which View's line folds and unfolds.
   const editorOutline = useEditorOutline({ control, kind, here, again: useCallback(() => again.current(), []) });
   const page = useMemo(() => (editorOutline.outline ? { ...filePage, outline: editorOutline.outline } : filePage), [filePage, editorOutline.outline]);
@@ -165,12 +166,13 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
     if (!control || !kind) return;
     const watched = watchHere(control, kind, setHere);
     again.current = watched.again;
-    unread.current = watched.unread;
+    watching.current = watched;
     // What the person keeps of the View, put back in the file just opened.
-    void restoreView(kind, control).then(() => watched.again(), () => undefined);
-    return watched.stop;
+    const restored = restoreView(kind, control).then(() => watched.again(), () => undefined);
+    const letSlides = kind === "pptx" ? keepSlidesBeside(control, restored, watched.again) : () => undefined;
+    return () => (letSlides(), watched.stop());
   }, [control, kind]);
-  const chipWindows = useChipWindows({ control, kind, here, bytes, again: useCallback(() => again.current(), []),
+  const chipWindows = useChipWindows({ control, kind, here, bytes, onPanel, again: useCallback(() => again.current(), []),
     ask: useCallback((wanted: Ask) => ((before.current = document.activeElement as HTMLElement | null), setAsk(wanted)), []) });
   // Read only while previewed so: the page's keys change nothing in it, but finding in it and printing it.
   const asIf = chipWindows.asIf;
@@ -181,18 +183,24 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
     const timer = window.setTimeout(() => setTold(null), toastFor);
     return () => window.clearTimeout(timer);
   }, [told]);
+  // A workbook's own ways to paste (pasteCells.ts), told of what is copied.
+  const cells = useRef<CellPasting | null>(null);
   // What a line does it does by an engine of its own (pageEngine.ts): all of it is one undo, however many commands it takes.
   const lineDoing = useMemo(() => {
     if (!control || !kind) return null;
-    // Whether the sheet shown takes what a window is to be opened for, told where it doesn't before anything is written in it.
-    const takes = async (command: string) => (await control.takes(command)) || (setTold("menu.protectedSheet"), false);
     return (engine: Control): Doing => {
       const run = async (command: string, params: object = {}) => {
         // A file's path ("*.pdf", named for the file); a paragraph's path, a list of numbers, goes as it is.
         const given = (params as { path?: unknown }).path;
         const path = typeof given === "string" ? given : undefined;
+        // With nothing chosen on a slide, its engine would take away the slide itself.
+        if (kind === "pptx" && command === "edit.delete" && !("ids" in params) && (await watching.current?.now())?.nothing !== false) return undefined;
         try {
-          if (command === "edit.undo" || command === "edit.redo") return await control.step(command === "edit.undo" ? "undo" : "redo");
+          if (command === "edit.undo" || command === "edit.redo") {
+            const stepped = await control.step(command === "edit.undo" ? "undo" : "redo");
+            if (kind === "xlsx") await followEngineLocale();
+            return stepped;
+          }
           return await engine.execute(command, path?.startsWith("*") ? { ...params, path: `${stem}${path.slice(1)}` } : params);
         } catch (error) {
           setTold(whyNot(error));
@@ -202,17 +210,11 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
           if (path || /font/iu.test(command)) ran();
         }
       };
-      // A workbook's words on the clipboard are its cells as they show in the region it is drawn in, and words pasted
-      // in it are read as if typed there, a formula that doesn't parse kept as typed (the engine's `app.region`).
-      const inRegion = async (): Promise<{ region?: string; invalid?: "keep" }> => {
-        if (kind !== "xlsx") return {};
-        const shown = (await engine.execute("app.region", {}).catch(() => undefined)) as { region?: unknown } | undefined;
-        return typeof shown?.region === "string" ? { region: shown.region, invalid: "keep" } : {};
-      };
       return {
         run,
         page,
         here: () => hereNow.current,
+        tell: (words, undo) => setTold({ words, undo, done: true }),
         ask: async (wanted) => {
           before.current = document.activeElement as HTMLElement | null;
           if (!wanted.runs || (await takes(wanted.runs))) setAsk(wanted);
@@ -225,6 +227,8 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
           // Beside the cell pressed (its right edge is a little past the press), else at the sheet's top left.
           setNoting(pressed ? { x: pressed.x + 36, y: pressed.y - 10 } : { x: (canvas?.left ?? 0) + 160, y: (canvas?.top ?? 0) + 160 });
         },
+        emoji: () => emoji(run),
+        split,
         link: async () => {
           before.current = document.activeElement as HTMLElement | null;
           if (!(await takes("insert.link"))) return;
@@ -240,6 +244,7 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
         made: (path, command, params) => made(path, command, params).catch(() => (setTold("menu.notHere"), null)),
         give: (bytes, ending) => download(bytes, downloadedAs(stem, ending)),
         stem,
+        bytes,
         keep: async (command, params, ending) => {
           const made = await madeToDownload(run, stem, command, params, ending);
           if (made) download(made[1], made[0]);
@@ -270,17 +275,21 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
           input.click();
         },
         // What is chosen goes to the clipboard first, and a cut takes it out of the file only once it is there; where
-        // the browser won't take it the person is told to use the keys, and nothing is taken out (as the original).
+        // the browser won't take it the person is told to use the keys, and nothing is taken out.
         copied: async (cut) => {
-          const where = inRegion().then(({ region }) => (region ? { region } : {}));
-          const copying = where.then((shown) => run("edit.copy", kind === "xlsx" ? { html: true, ...shown } : {})).then((made) => (made ?? {}) as Copied);
-          const object = kind === "pptx" || Boolean(hereNow.current.object);
-          const done = await toClipboard(copying, object);
-          if (done === "refused") return setTold(cut ? "menu.cutByKeys" : "menu.copyByKeys");
-          if (!cut || done === "nothing") return;
-          await run("edit.cut", await where);
-          // Cutting, the engine put its plain words there over them.
-          await toClipboard(copying, object);
+          const where = kind === "xlsx" ? regionShown(engine).then(({ region }) => (region ? { region } : {})) : Promise.resolve({});
+          // What a cell holds beyond the words that show, and the cells themselves, go to other workbooks opened here, and not to the clipboard.
+          const user = loadSession()?.user.id ?? "";
+          const keep = (made: CopiedCells) => made.text && (cells.current?.copied(made), keepCopiedCells(made.record, user));
+          // What is chosen now, not as it was before the last key or press.
+          const chosen = kind === "xlsx" ? Promise.resolve(null) : (watching.current?.now() ?? Promise.resolve(null));
+          const none = (now: Chosen | null) => (kind === "pptx" ? now?.nothing !== false : now?.nothing);
+          const copying = kind !== "xlsx" ? chosen.then((now) => (none(now) ? {} : run("edit.copy"))).then((made) => (made ?? {}) as CopiedCells)
+            : where.then((shown) => copyCells(control.under, { html: true, record: true, ...shown }, user, keep))
+              .catch((error: unknown): CopiedCells => (setTold(whyNot(error)), {})).finally(() => again.current());
+          const object = chosen.then((now) => (kind === "pptx" ? !none(now) : Boolean(now?.object)));
+          const done = await ontoClipboard(copying, object, cut ? async () => run("edit.cut", await where) : undefined);
+          if (done === "refused") setTold(cut ? "menu.cutByKeys" : "menu.copyByKeys");
         },
         search: () => {
           before.current = document.activeElement as HTMLElement | null;
@@ -296,19 +305,26 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
           }
           const html = held.getData("text/html") || undefined;
           const words = held.getData("text/plain") || undefined;
-          const text = words === wordless ? undefined : words;
+          if (cells.current) return void cells.current.paste(held);
           // Nothing the computer's clipboard can hold: what the engine itself copied, a shape or a slide.
-          const typed = await inRegion();
-          if (plain && kind === "xlsx") await run("edit.paste", { text: text ?? "", ...typed });
-          else if (plain) await run("edit.pasteText", text ? { text } : {});
-          else await run("edit.paste", { ...(text ? { text } : {}), ...(html ? { html } : {}), ...typed });
+          const text = words === wordless ? undefined : words;
+          if (plain) await run("edit.pasteText", text ? { text } : {});
+          else await run("edit.paste", { ...(text ? { text } : {}), ...(html ? { html } : {}) });
         },
+        pasteSpecial: kind === "xlsx" ? (special) => cells.current?.special(special) : undefined,
       };
     };
-  }, [control, kind, page, stem, download, pdf, made, ran, drivePicture, driveFile, cameraPicture, urlPicture, draw, chipWindows.chips]);
+  }, [control, kind, page, stem, bytes, download, pdf, made, ran, drivePicture, driveFile, cameraPicture, urlPicture, draw, chipWindows.chips, takes, emoji, split]);
   const doing = useMemo(() => (control && lineDoing ? lineDoing(control) : null), [control, lineDoing]);
   const act = useCallback((what: Do) => void (control && lineDoing && what(lineDoing(asOne(control)))), [control, lineDoing]);
-  useEffect(() => doing && kind ? watchCopyKeys(kind, () => hereNow.current, (cut) => doing.copied(cut), () => unread.current()) : undefined, [doing, kind]);
+  useEffect(() => {
+    if (!control || !doing || kind !== "xlsx") return;
+    const pasting = cellPasting({ control, run: doing.run, region: () => regionShown(control), tell: setTold });
+    cells.current = pasting;
+    const stop = pasting.watch(() => hereNow.current);
+    return () => (stop(), (cells.current = null), undefined);
+  }, [control, doing, kind]);
+  useEffect(() => doing && kind ? watchCopyKeys(kind, () => watching.current?.chosen() ?? null, (cut) => doing.copied(cut)) : undefined, [doing, kind]);
   // The page's own keys, over the engine's: its own ⌘P opens a page of its whole menu, and on a Mac ⌥/ types ÷.
   useEffect(() => {
     if (!doing || !kind || !control) return;
@@ -324,13 +340,13 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
         event.stopImmediatePropagation();
         return void endLetter().then(() => doing.run(`edit.${way}`));
       }
-      // ⌘K opens the page's link box (LinkBox.tsx), as the original's, not the engine's own window.
+      // ⌘K opens the page's link box (LinkBox.tsx), not the engine's own window.
       if (pressed("Mod+K", event) && !event.shiftKey && !event.altKey) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return void doing.link();
       }
-      // ⌘F opens the page's find box (FindBox.tsx), as the original's, not the engine's own pane.
+      // ⌘F opens the page's find box (FindBox.tsx), not the engine's own pane.
       if (pressed("Mod+F", event) && !event.shiftKey && !event.altKey) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -369,6 +385,8 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
     };
     const asIs = (value: string): unknown =>
       /^-?\d+(\.\d+)?$/u.test(value) ? Number(value) : value === "true" ? true : value === "false" ? false : /^[[{]/u.test(value) ? json(value) : value;
+    const shows = foundShows[command];
+    if (shows && doing) return act(shows);
     if (!needs.length) return void control.execute(command, {}).then(() => again.current(), (error) => setTold(whyNot(error)));
     before.current = document.activeElement as HTMLElement | null;
     doing?.ask({
@@ -380,15 +398,15 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
       then: (values) => control.execute(command, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, asIs(value)])))
         .then(() => again.current(), (error) => setTold(whyNot(error))),
     });
-  }, [control, doing]);
+  }, [control, doing, act]);
   // The box searches again only as what is sought changes, not as the page draws anew.
   const fold = useMenusFold(kind, Boolean(doing));
   const findInFile = useCallback((text: string) => (control && kind ? findIn(kind, control, text) : Promise.resolve({ count: 0, first: -1, go: async () => undefined })), [control, kind]);
   if (!kind || (!doing && !waiting)) return { bar: null, tools: null, over: null, panel: null };
   const bar = <MenuBar menus={menusOf(kind)} here={here} page={page} onDo={act} />;
   const toolBar = asIf ? <ToolBar tools={wordPreviewBar} after={fold} here={here} page={page} onDo={act} />
-    : <ToolBar tools={shownTools ?? []} end={kind === "docx" ? modeTool(here) : undefined} after={fold} moreKept={kind === "docx"} here={here} page={page} onDo={act} />;
-  // While the editor comes: where they will be, off, as the original's frame stands round a file from the first.
+    : <ToolBar tools={shownTools ?? []} end={kind === "docx" ? modeTool(here, page) : undefined} after={fold} here={here} page={page} onDo={act} />;
+  // While the editor comes: where they will be, off, so the frame stands round a file from the first.
   const rail = kind === "pptx" && <SlideRail onDo={act} />;
   if (!doing) return { bar: <div className="bars-off" inert>{bar}</div>, tools: <div className="bars-off" inert>{toolBar}{rail}</div>, over: null, panel: null };
   return {
@@ -406,7 +424,7 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
         {context}
         {editorOutline.node}
         {control && <ScreenReader control={control} kind={kind} />}
-        {control && kind === "docx" && <ColumnMarks control={control} here={here} />}
+        {control && kind === "docx" && <ColumnMarks control={control} here={here} bytes={bytes} />}
         {control && kind === "docx" && <LiveWordCount control={control} here={here} page={page} onDo={act} />}
         {searching && (
           <MenuSearch kind={kind} menus={menusOf(kind)} here={here} page={page} korean={/^ko\b/iu.test(document.documentElement.lang)} onDo={act} onRun={runFound}
@@ -422,6 +440,7 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
           <FindBox kind={kind} find={findInFile} onClose={() => (setFinding(false), window.setTimeout(() => before.current?.focus({ preventScroll: true })))}
             onMore={(text) => doing.findReplace(text)} />
         )}
+        {boxes}
         {pictures.windows}
         {drawingSheet}
         {chipWindows.over}
@@ -435,7 +454,12 @@ export function useMenus({ control, kind, page: filePage, stem, download, pdf, m
         )}
         {ask && <AskWindow key={ask.title} ask={ask} onClose={() => (setAsk(null), window.setTimeout(() => before.current?.focus({ preventScroll: true })))}
           onFailed={(error) => setTold({ words: saidWhyNot(error) })} />}
-        {told && <div className="toast" role="status">{typeof told === "string" ? t(told) : told.words}</div>}
+        {told && (
+          <div className={`toast${typeof told === "object" && told.done ? " mode-toast" : ""}`} role="status">
+            {typeof told === "string" ? t(told) : told.words}
+            {typeof told === "object" && told.undo && <button type="button" onClick={() => (setTold(null), told.undo?.())}>{t("menu.undo")}</button>}
+          </div>
+        )}
       </>
     ),
     panel: chipWindows.panel,

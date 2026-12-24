@@ -339,7 +339,7 @@ func updateWorkspaceSettings(event *core.RequestEvent) error {
 				return err
 			}
 			// Open screens of the workspace follow its new name or icon.
-			noteWorkspaceLookChangedAfterCommit(txApp, workspaceID)
+			noteWorkspaceLookChangedAfterCommit(txApp)
 			// The picture the icon showed goes once nothing shows it.
 			if iconChanged {
 				if err := settleHeldIconFiles(txApp, workspaceID, previousIcon, workspace.GetString("icon")); err != nil {

@@ -60,6 +60,31 @@ func databaseRowPageActionIdentity(action, principalID, rowID, requestID string)
 	return "row-page-" + action + "-" + hex.EncodeToString(digest[:])
 }
 
+// databaseRowPageMoveUndoes names the change of the move a move takes back.
+func databaseRowPageMoveUndoes(principalID, rowID string, input databaseRowPageActionInput) string {
+	if input.Undoes = strings.TrimSpace(input.Undoes); input.Undoes == "" {
+		return ""
+	}
+	return databaseRowPageActionIdentity("move", principalID, rowID, input.Undoes)
+}
+
+// databaseRowPageMoveAccepts is whether the mover lets a row go to a database
+// that can't hold a value of it: one named (acceptDroppedPropertyIds), or, with
+// acceptDroppedComingBack, any the move keeps for the row's return. The app
+// sends the second in place of asking first what would be left behind
+// (preview), so a row leaves at the press; a value that wouldn't come back
+// refuses the move, and only then is the person asked.
+func databaseRowPageMoveAccepts(input databaseRowPageActionInput) func(databaseRowPageMoveDroppedProperty) bool {
+	named := map[string]struct{}{}
+	for _, propertyID := range input.AcceptDroppedPropertyIDs {
+		named[strings.TrimSpace(propertyID)] = struct{}{}
+	}
+	return func(dropped databaseRowPageMoveDroppedProperty) bool {
+		_, accepted := named[dropped.PropertyID]
+		return accepted || input.AcceptDroppedComingBack && dropped.ComesBack
+	}
+}
+
 func databaseRowPageActionRequestHash(action, rowID string, input databaseRowPageActionInput) string {
 	accepted := append([]string{}, input.AcceptDroppedPropertyIDs...)
 	sort.Strings(accepted)
@@ -83,6 +108,12 @@ func databaseRowPageActionRequestHash(action, rowID string, input databaseRowPag
 	}
 	if input.OmitMissingProperties {
 		request += "\x00omitMissingProperties"
+	}
+	if input.Undoes != "" {
+		request += "\x00undoes\x00" + input.Undoes
+	}
+	if input.AcceptDroppedComingBack {
+		request += "\x00acceptDroppedComingBack"
 	}
 	digest := sha256.Sum256([]byte(request))
 	return hex.EncodeToString(digest[:])
@@ -169,7 +200,7 @@ func (p *pocketBaseYgoPersistence) copyDatabaseRowPage(
 	input databaseRowPageActionInput, preliminary databaseRowPageAuthority,
 ) (graphMutationReceipt, string, error) {
 	mutationID := databaseRowPageActionIdentity("duplicate", principalID, rowID, input.RequestID)
-	tree, err := readDatabaseRowDuplicateTree(app, preliminary, principalID, input.RequestID)
+	tree, err := readDatabaseRowDuplicateTree(ctx, app, preliminary, principalID, input.RequestID)
 	if err != nil {
 		return graphMutationReceipt{}, "duplicate-tree", err
 	}
@@ -268,12 +299,17 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 	}
 	rowID, input, err := bindDatabaseRowActionAsHeld(event)
 	toPage := input.TargetPageID != "" || input.TargetTopLevel
-	if err != nil || (input.TargetDataSourceID == "") == !toPage || input.TargetPageID != "" && input.TargetTopLevel || input.Position != "" ||
+	if err != nil || (input.TargetDataSourceID == "") == !toPage || input.TargetPageID != "" && input.TargetTopLevel ||
+		toPage && input.Position != "" || len(input.Position) > maxGraphPositionLength ||
 		input.TargetTeamspaceID != nil && !input.TargetTopLevel || input.FromTrash && !toPage || input.AsHeld && input.Preview {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the move details: send requestId (1 to 1,024 "+
-			"characters), expectedAuthorityRevision as the row was read, and targetDataSourceId to move it to another database, or "+
+			"characters), expectedAuthorityRevision as the row was read, and targetDataSourceId to move it to another database (with "+
+			"position, a row's as the database's rows hold it, to put it back where it stood; it goes after the last row without one; and "+
+			"undoes, the requestId of your move this one undoes, for the properties and options that move made to go with it while "+
+			"nothing else uses them; and acceptDroppedPropertyIds, the properties whose values the preview says that database can't "+
+			"hold, or acceptDroppedComingBack for all that come back with the row), or "+
 			"targetPageId or targetTopLevel (with targetTeamspaceId, or none for private pages) to move it out as a page, with fromTrash "+
-			"to take it out of the Trash as it goes (a cut row pasted on a page); a move takes no position.")
+			"to take it out of the Trash as it goes (a cut row pasted on a page).")
 	}
 	action := "move-into-database"
 	if toPage {
@@ -350,12 +386,9 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 			return err
 		}
 	}
-	accepted := map[string]struct{}{}
-	for _, propertyID := range input.AcceptDroppedPropertyIDs {
-		accepted[strings.TrimSpace(propertyID)] = struct{}{}
-	}
+	accepts := databaseRowPageMoveAccepts(input)
 	if targetPageID != preliminary.ContainerPageID {
-		return p.moveDatabaseRowPageAcross(event, user.Id, rowID, input, preliminary, targetPageID, accepted)
+		return p.moveDatabaseRowPageAcross(event, user.Id, rowID, input, preliminary, targetPageID, accepts)
 	}
 	mutationID := databaseRowPageActionIdentity("move", user.Id, rowID, input.RequestID)
 	plan := databaseRowPageMovePlan{}
@@ -363,6 +396,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 		event.Request.Context(), user.Id, preliminary.ContainerPageID,
 		graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
+			MovedRows: func() []string { return plan.Rows }, MoveMade: func() *databaseRowPageMoveMade { return plan.moveMade },
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				authority, authErr := authorizeDatabaseRowPage(
 					txApp, user.Id, rowID, permissionWorkspaceWrite,
@@ -391,15 +425,13 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 					return contentGraphMutationPreparation{}, errDatabaseRowPageConflict
 				}
 				authority.mover = databaseRowMover(event, user.Id)
-				authority.mover.addsNone, authority.mover.made = input.OmitMissingProperties, databaseRowActionMade(input)
-				plan, loadErr = planDatabaseRowPageMove(
-					txApp, authority, input.TargetDataSourceID,
-					func(propertyID string) bool { _, ok := accepted[propertyID]; return ok },
-				)
+				authority.mover.addsNone, authority.mover.made, authority.mover.position = input.OmitMissingProperties, databaseRowActionMade(input), input.Position
+				authority.mover.undoes = databaseRowPageMoveUndoes(user.Id, rowID, input)
+				plan, loadErr = planDatabaseRowPageMove(txApp, authority, input.TargetDataSourceID, accepts)
 				if loadErr != nil {
 					return contentGraphMutationPreparation{}, loadErr
 				}
-				return contentGraphMutationPreparation{Operations: plan.Operations}, nil
+				return contentGraphMutationPreparation{Operations: plan.Operations}, leavePageRules(txApp, plan.Rows)
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				return plan.finish(txApp, user.Id, mutationID)
@@ -417,43 +449,6 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 		RowID: rowID, ContainerPageID: authority.ContainerPageID,
 		AuthorityRevision: authority.AuthorityRevision, Duplicate: receipt.Duplicate,
 	})
-}
-
-func writeDatabaseRowPageActionError(event *core.RequestEvent, err error, stage string) error {
-	var requestError *graphRequestError
-	switch {
-	case errors.Is(err, errDatabaseRowPageReadOnly):
-		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You can view this database row but not change it.")
-	case errors.Is(err, errDatabaseRowPageMoveDenied):
-		return apiError(event, http.StatusForbidden, errorCodeDatabaseRowPageMoveDenied,
-			"Moving it out of its database, or into another, needs full access to it and edit access to where it goes.")
-	case errors.Is(err, errDatabaseRowPageNotFound), errors.Is(err, errDatabaseMutationNotFound), isPermissionDenied(err):
-		return apiError(event, http.StatusNotFound, errorCodeDatabaseRowPageNotFound, "Database row not found.")
-	case errors.Is(err, errLegalHoldPreventsPermanentDelete):
-		return apiError(event, http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete, "Release the active legal hold, then permanently delete.")
-	case databaseRowTrashRefused(err):
-		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageInTrash, "A row in Trash can be changed after it's restored.")
-	case errors.Is(err, errDatabaseRowPageMoveDropsValues):
-		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageMoveDropsValues, "The property values lost by the move changed. Check them again.")
-	case errors.Is(err, errDatabaseRowPageValueChanged):
-		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageValueChanged, "The value changed since it was read.")
-	case errors.Is(err, errDatabaseRowPageNotTrashed):
-		// As a page's permanent deletion says it (page_permanent_delete_route.go).
-		return apiError(event, http.StatusConflict, errorCodePagePermanentDeleteNotTrashed, "Move the page to Trash first.")
-	case errors.Is(err, errDatabaseRowPageNotInTrash):
-		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageConflict, "The database row isn't in Trash.")
-	case errors.Is(err, errDatabaseRowPageConflict), errors.Is(err, errDatabaseMutationConflict),
-		errors.Is(err, errDatabaseMutationRequestIDReused):
-		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageConflict, "The database row changed. Try again.")
-	case errors.As(err, &requestError):
-		return apiError(event, requestError.status, requestError.code, requestError.message)
-	default:
-		return apiErrorWithCause(
-			event, http.StatusInternalServerError, errorCodeDatabaseRowPageFailed,
-			"Couldn't complete the database row operation.", "database_row_page", stage,
-			errorCodeDatabaseRowPageFailed, err,
-		)
-	}
 }
 
 // databaseRowPageMoveTargetPage is the page that holds the target data

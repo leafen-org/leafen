@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+
+	"leafen.org/leafen/internal/appframe"
 )
 
 // The product's reads answer in JSON, and the page list of a large workspace
@@ -34,6 +36,10 @@ const (
 	responseCompressionID       = "leafenResponseCompression"
 )
 
+// frameGzipDirName is where an app's larger files are kept gzipped, made
+// again from the app's files when next asked for, so left out of backups.
+const frameGzipDirName = ".leafen-frame-gzip"
+
 // Fastest gzip: it keeps most of the gain on JSON's repeated names for a
 // fraction of the default level's time, which a NAS's slow cores feel.
 var responseGzipWriters = sync.Pool{New: func() any {
@@ -53,7 +59,7 @@ func compressReadAnswers(event *core.RequestEvent) error {
 	product := strings.HasPrefix(request.URL.Path, apiRoot+"/")
 	if request.Method != http.MethodGet || !product && !serviceJSONRead(request) ||
 		request.Header.Get("Range") != "" || request.Header.Get("Upgrade") != "" ||
-		!acceptsGzip(request) {
+		!appframe.AcceptsGzip(request) {
 		return event.Next()
 	}
 	writer := &compressingResponse{ResponseWriter: event.Response, service: !product}

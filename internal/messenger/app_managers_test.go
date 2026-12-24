@@ -55,7 +55,7 @@ func TestManagerApps(t *testing.T) {
 }
 
 // A manager installs an app it manages (its person's token first — a bot's
-// only installs again) and takes it out of a workspace.
+// only installs again); one of a workspace alone takes it out of none.
 func TestManagedInstall(t *testing.T) {
 	routes, _, _ := listServer(t)
 	const admin = "admin00000000001"
@@ -80,10 +80,11 @@ func TestManagedInstall(t *testing.T) {
 	ok(t, asToken(t, routes, token, "auth.test", nil), "its bot works")
 	ok(t, asToken(t, routes, bot, "apps.managedInstall", map[string]any{"app_id": target}), "install it again by the bot")
 	team := ok(t, call(t, routes, admin, "auth.test", nil), "auth.test")["team_id"].(string)
-	ok(t, asToken(t, routes, bot, "apps.managed.teamAccess.revoke", map[string]any{"app_id": target, "team_ids": []string{team}}), "take it out")
-	if got := asToken(t, routes, token, "auth.test", nil); got["ok"] == true {
-		t.Fatalf("its bot after it is out: %v", got)
+	// Taking apps out of an organization's workspaces is for a manager installed over the organization itself.
+	if got := asToken(t, routes, bot, "apps.managed.teamAccess.revoke", map[string]any{"app_id": target, "team_ids": []string{team}}); got["error"] != "not_allowed_token_type" {
+		t.Fatalf("taken out by a manager of one workspace: %v", got)
 	}
+	ok(t, asToken(t, routes, token, "auth.test", nil), "its bot stays")
 }
 
 // Who may use an app its manager set: once; one outside finds it not there.
@@ -109,7 +110,7 @@ func TestManagedPermissions(t *testing.T) {
 	ok(t, call(t, routes, member, "apps.home.open", map[string]string{"app_id": target, "tab": "home"}), "one named")
 }
 
-// Short token rotation: every token here is long, as Slack answers one.
+// Short token rotation: every token here is long, as the Web API answers one.
 func TestShortTokenRotation(t *testing.T) {
 	routes, _, _ := listServer(t)
 	const admin = "admin00000000001"
@@ -219,9 +220,9 @@ func TestUserAccess(t *testing.T) {
 	ok(t, call(t, routes, "", "oauth.v2.user.access", map[string]string{"client_id": client, "client_secret": secret, "code": allow("")}), "trade with the secret")
 }
 
-// Sign in with Slack: the person's yes for openid, email and profile; the
-// code traded for a token and an id_token signed by the key the keys address
-// serves; the person read back with userInfo.
+// Signing in to an app with the messenger's account: the person's yes for
+// openid, email and profile; the code traded for a token and an id_token signed
+// by the key the keys address serves; the person read back with userInfo.
 func TestSignInWithSlack(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -322,9 +323,6 @@ func TestManagedInstallIsAnInstall(t *testing.T) {
 	second := ok(t, call(t, routes, admin, "admin.teams.create", map[string]string{"team_name": "Second", "team_domain": "second", "team_discoverability": "closed"}), "second")["team"].(string)
 	if got := asToken(t, routes, person, "apps.managedInstall", map[string]any{"app_id": target, "team_ids": []string{second}}); got["error"] != "restricted_action" {
 		t.Fatalf("installed where its person isn't: %v", got)
-	}
-	if got := asToken(t, routes, person, "apps.managed.teamAccess.revoke", map[string]any{"app_id": target, "team_ids": []string{second}}); got["ok"] != true {
-		t.Fatalf("taken out of where it isn't: %v", got)
 	}
 	ok(t, call(t, routes, admin, "admin.rules.set", map[string]string{"rules": `{"apps":"admins"}`}), "rules")
 	if got := asToken(t, routes, person, "apps.managedInstall", map[string]any{"app_id": target}); got["error"] != "app_approval_required" {

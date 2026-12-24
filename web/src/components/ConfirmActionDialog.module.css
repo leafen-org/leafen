@@ -20,6 +20,7 @@
 }
 
 .dialog {
+  composes: inShade from "./VerticalScroller.module.css";
   position: relative;
   display: flex;
   width: min(324px, 100%);
@@ -89,7 +90,7 @@
 }
 .dialog[data-notes="true"] .icon {
   margin-bottom: 0;
-  color: var(--danger-fill);
+  color: var(--danger-outline-text);
 }
 .dialog[data-notes="true"] .message {
   margin-bottom: 0;
@@ -170,7 +171,7 @@
    (both themes). */
 .dialog[data-primary="true"] .action[data-lead] {
   border-color: transparent;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 .dialog[data-primary="true"] .action[data-lead]:hover,
@@ -309,7 +310,7 @@
 /* Its action blue and filled over the outlined other. */
 .dialog[data-accent="true"] .action[data-lead] {
   border-color: transparent;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 .dialog[data-accent="true"] .action[data-lead]:hover,
@@ -460,7 +461,7 @@
   box-shadow: inset 0 0 0 1px var(--border-default);
 }
 .dialog[data-danger-choices="true"] .choice[data-chosen="true"] {
-  box-shadow: inset 0 0 0 1px var(--danger-fill);
+  box-shadow: inset 0 0 0 1px var(--danger-outline-text);
 }
 .dialog[data-danger-choices="true"] .choice strong {
   font-size: 14px;
@@ -474,5 +475,5 @@
 }
 .dialog[data-danger-choices="true"] .choice input {
   margin-inline-end: 8px;
-  accent-color: var(--danger-fill);
+  accent-color: var(--danger-outline-text);
 }

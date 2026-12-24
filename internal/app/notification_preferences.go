@@ -303,6 +303,9 @@ func savePageNotificationPreference(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	if held, answer := answerChangeUnderHold(event, user.Id, authorization.Page.Id); held {
+		return answer
+	}
 	input := pageNotificationPreferenceInput{}
 	if err := event.BindBody(&input); err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, refusalMessage("Check the notification settings.", bodyRefusalReason("notification setting", err)))

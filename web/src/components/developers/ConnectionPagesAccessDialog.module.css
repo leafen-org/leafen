@@ -2,10 +2,19 @@
    wide, its page mark, title and two lines centered at its top, "페이지 선택"
    and its ⓘ, the search field (32 tall, blue ring as it is focused), a framed
    box of rows 40 tall with "›" at their end, and "취소하기" beside the blue
-   "저장하기" at the bottom end. The doubled class outranks the settings dialog's width. */
+   "저장하기" at the bottom end. The doubled class outranks the settings dialog's width.
+   On a shorter screen the box of rows gives way first; past three rows the
+   window scrolls, its buttons staying at its foot. */
 .dialog.dialog {
+  display: flex;
+  flex-direction: column;
   width: min(700px, calc(100vw - 32px));
+  max-height: calc(100dvh - 70px);
   padding: 24px;
+  overflow-y: auto;
+}
+.dialog > * {
+  flex-shrink: 0;
 }
 .head {
   display: flex;
@@ -36,8 +45,9 @@
 .pickLabel {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 6px;
-  margin-bottom: 16px;
+  margin: 5.5px 0 16px;
   color: var(--text-default);
   font-size: 12px;
   font-weight: 500;
@@ -71,8 +81,9 @@
   color: var(--text-default);
   font-size: 14px;
 }
-.box {
-  height: 280px;
+.dialog > .box {
+  flex: 0 1 280px;
+  min-height: 130px;
   padding: 4px 0;
   overflow-y: auto;
   border: 1px solid var(--border-secondary);
@@ -134,11 +145,15 @@
   font-size: 14px;
 }
 .actions {
+  position: sticky;
+  bottom: -24px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 20px;
+  margin: 8px 0 -24px;
+  padding: 12px 0 24px;
+  background: var(--modal-bg);
 }
 .actions button {
   height: 32px;

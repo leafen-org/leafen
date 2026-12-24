@@ -21,7 +21,9 @@ import (
 //     the trash, or a page above it — and its ancestors are named as any's;
 //     only one in the trash itself loses its content;
 //   - a database is `deleted` likewise: in the trash itself, its data
-//     sources all kept in the trash where they stand, or under a page in it;
+//     sources all kept in the trash where they stand, or under a page in it
+//     — or an inline one whose block left its page, which the trash of
+//     deleted databases keeps (mcp_fetch_deleted_database.go);
 //   - a data source in the trash fetches as any, and rows, sql and a view's
 //     query read its rows as any's, the rows in the trash themselves left
 //     out; fetch finds no view of one in the trash (its own or its

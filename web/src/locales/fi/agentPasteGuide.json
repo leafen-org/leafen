@@ -1,26 +1,26 @@
 {
-  "region": "Näin liität tekstin palvelijaasi",
+  "region": "Näin liität tekstin agenttiisi",
   "steps": [
     {
       "title": "Kopioi teksti",
-      "caption": "”Kopioi teksti” kopioi palvelijallesi kerrottavan asian. Sinun ei tarvitse lukea sitä."
+      "caption": "”Kopioi teksti” kopioi ohjeet agentillesi. Sinun ei tarvitse lukea niitä."
     },
     {
       "title": "Liitä se keskusteluun",
-      "caption": "Liitä se tietokoneellasi työskentelevän tekoälypalvelijan keskusteluun ja lähetä."
+      "caption": "Liitä teksti tietokoneellasi toimivan tekoälyagentin keskusteluun ja lähetä se."
     },
     {
       "title": "Salli se",
-      "caption": "Kun palvelija kysyy, saako se, salli se. Jotkin sovellukset näyttävät siinä kohdassa ”Yes”."
+      "caption": "Kun agentti kysyy lupaa, salli se. Joissakin sovelluksissa painikkeessa lukee ”Yes”."
     },
     {
       "title": "Yhdistetty",
-      "caption": "Kun Leafen näyttää ”Yhdistetty” ja palvelijasi nimen, olet valmis."
+      "caption": "Kun Leafenissä lukee ”Yhdistetty” ja agenttisi nimi, olet valmis."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentName": "Oma tekoälypalvelijani",
+    "agentName": "Tekoälyagenttini",
     "agentGreeting": "Miten voin auttaa sinua?",
     "writeHint": "Kirjoita viesti",
     "paste": "Liitä",
@@ -31,10 +31,10 @@
     "allowed": "Sallittu",
     "agentConnected": "Yhdistetty Leafeniin."
   },
-  "shows": "Kun liität tekstin palvelijaan, se yhdistyy näin.",
+  "shows": "Kun liität tekstin agenttiin, se yhdistyy näin",
   "tried": "Kokeiltu: Claude-sovellus (Code-välilehti), Claude Code ja Codex.",
   "chatOnly": {
-    "otherWays": "Vain keskusteleva sovellus ei voi yhdistää itseään: yhdistä se kohdasta <way>”{{ways}}”</way>.",
-    "publicAddress": "Vain keskusteleva sovellus ei voi yhdistää itseään: se tarvitsee ensin <way>julkisen osoitteen</way>."
+    "otherWays": "Sovellus, joka vain keskustelee, ei voi yhdistää itseään: yhdistä se kohdassa <way>”{{ways}}”</way>.",
+    "publicAddress": "Sovellus, joka vain keskustelee, ei voi yhdistää itseään: se tarvitsee ensin <way>julkisen osoitteen</way>."
   }
 }

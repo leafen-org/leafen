@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Ez a cím csak ezen a számítógépen nyílik meg: mások és más eszközök nem tudják megnyitni.",
+  "loopbackServerOnly": "Ez a cím csak azon a számítógépen nyílik meg, amelyen a Leafen fut: mások és más eszközök – ezt is beleértve – nem tudják megnyitni.",
+  "homeOnly": "Ez a cím csak az ugyanazon a hálózaton (ugyanaz az irodai vagy otthoni Wi‑Fi) lévő eszközökön nyílik meg: a hálózaton kívüliek nem tudják megnyitni.",
+  "unreached": "A linkek ezzel a címmel készülnek: {{address}}, de az már nem ér el ehhez a szerverhez: amíg egy rendszergazda nem módosítja a szerver indulási címét (LEAFEN_PUBLIC_URL), nem fognak megnyílni.",
+  "notOpening": "A linkek ezzel a címmel készülnek: {{address}}, de amikor a szerver ellenőrizte, a Leafen ott nem nyílt meg. Akkor fognak megnyílni, ha egy rendszergazda kijavítja a címet.",
+  "quick": "Ez egy ideiglenes cím: minden alkalommal megváltozik, amikor a Leafen újraindul (frissítés után, vagy amikor újraindítod ezt a számítógépet vagy a Dockert), valamint amikor az alagutat kikapcsolod és visszakapcsolod, és ilyenkor az ezt használó ügynökök, telefonok és linkek már nem működnek. Állandó címhez használd a saját domainedet, a saját Cloudflare-alagutadat vagy a Tailscale-t itt: Szerverfelügyelet → Hozzáférés kívülről.",
+  "quickAway": "Ez egy ideiglenes cím: minden alkalommal megváltozik, amikor a Leafen újraindul (frissítés után, illetve a Leafent futtató számítógép vagy a Docker újraindításakor), valamint amikor az alagutat kikapcsolod és visszakapcsolod, és ilyenkor az ezt használó ügynökök, telefonok és linkek már nem működnek. Állandó címhez használd a saját domainedet, a saját Cloudflare-alagutadat vagy a Tailscale-t itt: Szerverfelügyelet → Hozzáférés kívülről.",
+  "turnOn": "Külső hozzáférés bekapcsolása",
+  "fixAddress": "Cím módosítása",
+  "keepAddress": "Állandó cím beállítása"
+}

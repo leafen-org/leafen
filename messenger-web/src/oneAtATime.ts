@@ -1,9 +1,9 @@
-// The simplified layout (환경설정 › 접근성 › "단순 레이아웃 모드"), as Slack's:
-// on a computer too one thing fills the screen at a time — the workspace's
-// own page, a tab's list, what was opened from it, its thread —, each a step
-// of the browser's history, as a phone's layer has them (phone.ts). Kept on
-// the account, and in this browser to draw it before the account is read. A
-// phone's width is the phone's layer alone.
+// The simplified layout (환경설정 › 접근성 › "단순 레이아웃 모드"): on a
+// computer too one thing fills the screen at a time — the workspace's own page,
+// a tab's list, what was opened from it, its thread —, each a step of the
+// browser's history, as a phone's layer has them (phone.ts). Kept on the
+// account, and in this browser to draw it before the account is read. A phone's
+// width is the phone's layer alone.
 import { useEffect, useSyncExternalStore } from "react";
 
 import { keep, kept, useKept } from "./kept";

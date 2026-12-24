@@ -8,9 +8,9 @@
   "loadFailed": "Nie udało się wczytać odbiorców",
   "message": "Wiadomość",
   "send": "Wyślij",
-  "sent": "Wysłano do {{name}}",
+  "sent": "Wysłano do: {{name}}",
   "sendFailed": "Nie udało się wysłać. Spróbuj ponownie.",
-  "cantSee": "Nie można otworzyć",
+  "cantSee": "Nie może otworzyć",
   "willShare": "Po wysłaniu {{name}} otrzyma dostęp",
   "cantShare": "{{name}} nie może tego otworzyć, a udostępnić to może tylko osoba z pełnym dostępem. Poproś osobę z pełnym dostępem o udostępnienie."
 }

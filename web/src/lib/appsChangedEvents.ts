@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { forgetKeptApps } from "@/lib/startScreenKept";
 import type { Session } from "@/types";
+import { comingBack } from "../../../shared-web/src/comingBack";
+import { hearServer } from "../../../shared-web/src/openOnServer";
 
 // An app was installed, removed or given to people, or what the server offers
 // changed, on this screen or in a window over it, or elsewhere — by an
@@ -18,15 +20,46 @@ export function announceAppsChanged() {
   window.dispatchEvent(new Event(APPS_CHANGED_EVENT));
 }
 
-/** The apps may have changed while this screen heard nothing: the screens that list them read them again, and what is kept stands meanwhile. */
+// One reading for all of a while: the person coming back and the socket opening again as they do are one reason to read.
+let again: ReturnType<typeof comingBack> | null = null;
+const readAgain = () => (again ??= comingBack(() => window.dispatchEvent(new Event(APPS_CHANGED_EVENT))));
+
+/**
+ * The apps may have changed while this screen heard nothing: the screens that
+ * list them read them again, not more than once in a while however often it is
+ * said (comingBack.ts), and what is kept stands meanwhile.
+ */
 export function announceAppsMayHaveChanged() {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(APPS_CHANGED_EVENT));
+  if (typeof window !== "undefined") readAgain().ask();
+}
+
+/**
+ * Hears of the apps changing anywhere on the socket every signed-in screen
+ * holds (openOnServer.ts), for a screen that holds no workspace's change
+ * socket, which tells the pages so — the start screen: as the server says
+ * they changed, since the screen came too, or as the socket opens again, for
+ * what changed while it wasn't open. The page's first opening, by a server
+ * that doesn't say what changed before it, finds the apps the screen read as
+ * it came. Answers how to stop.
+ */
+export function hearAppsOnServer(): () => void {
+  return hearServer("apps", (why) => {
+    if (why === "came") return;
+    if (why === "opened") announceAppsMayHaveChanged();
+    else announceAppsChanged();
+  });
 }
 
 export function onAppsChanged(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   window.addEventListener(APPS_CHANGED_EVENT, listener);
   return () => window.removeEventListener(APPS_CHANGED_EVENT, listener);
+}
+
+/** onAppsChanged for a place apps run in: it hears as the person comes back to the page from another window too, where they may have changed them. */
+export function onAppsChangedOrComingBack(listener: () => void): () => void {
+  if (typeof window !== "undefined") readAgain();
+  return onAppsChanged(listener);
 }
 
 // The lists about the person's apps last read in this tab, by the person

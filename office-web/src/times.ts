@@ -1,5 +1,5 @@
 // How the office's lists say a file's times, and the periods they group a
-// list sorted by time under, as the original does.
+// list sorted by time under.
 import type { MessageKey } from "./i18n";
 
 export function shownTime(iso: string | undefined, language: string): string {

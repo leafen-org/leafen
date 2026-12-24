@@ -210,7 +210,7 @@ export function TabStrip({ tabs, home = "", change, openOnWeb, mayClose, buttons
       </button>
       {drag && dragged ? (
         <div className={css.ghost} style={{ left: drag.x, top: drag.y, width: Math.max(drag.width, 120) }} aria-hidden="true">
-          {dragged.icon ? <TabIcon className={css.icon} src={dragged.icon} /> : null}
+          <TabIcon className={css.icon} tab={dragged} />
           <span className={css.name} {...ownWords()}>{(isStartTab(dragged) ? "" : dragged.name) || t("newTab")}</span>
         </div>
       ) : null}

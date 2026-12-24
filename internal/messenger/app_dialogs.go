@@ -11,11 +11,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Dialogs, Slack's older windows that its apps still open (dialog.open): a
+// Dialogs, the Web API's older windows that apps still open (dialog.open): a
 // title, up to ten text, textarea and select elements, and a submit label;
-// submitted, the app is told dialog_submission and may answer which
-// elements are wrong; cancelled, dialog_cancellation when it asked to be.
-// The screen's side is the messenger's own apps.dialogs.submit and .cancel.
+// submitted, the app is told dialog_submission and may answer which elements
+// are wrong; cancelled, dialog_cancellation when it asked to be. The screen's
+// side is the messenger's own apps.dialogs.submit and .cancel.
 
 type openDialog struct {
 	installation, account string
@@ -30,14 +30,14 @@ var openDialogs = struct {
 	all map[string]openDialog
 }{all: map[string]openDialog{}}
 
-// dialogKinds are the elements a dialog takes, as Slack's.
+// dialogKinds are the elements a dialog takes.
 var dialogKinds = map[string]bool{"text": true, "textarea": true, "select": true}
 
 func (w *web) registerDialogs(api *slackapi.API) {
-	api.Handle("dialog.open", changing(w.dialogOpen))
-	api.Handle("apps.dialogs.submit", changing(w.dialogSubmit))
-	api.Handle("apps.dialogs.cancel", changing(w.dialogCancel))
-	api.Handle("apps.event.authorizations.list", reading(w.eventAuthorizations))
+	api.Handle(dialogOpenMethod, changing(w.dialogOpen))
+	api.Handle(appsDialogsSubmitMethod, changing(w.dialogSubmit))
+	api.Handle(appsDialogsCancelMethod, changing(w.dialogCancel))
+	api.Handle(appsEventAuthorizationsListMethod, reading(w.eventAuthorizations))
 }
 
 // checkDialog says what is wrong with a dialog as Slack's validation_errors
@@ -105,7 +105,7 @@ func (w *web) dialogOpen(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	}
 	openDialogs.all[id] = openDialog{installation: me.installation.ID, account: pressed.account, user: pressed.user, callback: callback, state: state, notify: notify, expires: now.Add(time.Hour)}
 	openDialogs.mu.Unlock()
-	w.live.Send([]string{pressed.account}, realtime.Event{"type": "dialog_open", "dialog_id": id, "app_id": me.app, "dialog": dialog})
+	w.live.Send([]string{pressed.account}, realtime.Event(slackapi.Fields(dialogOpenEventWire{Type: dialogOpenEvent, DialogID: id, AppID: me.app, Dialog: dialog})))
 	return slackapi.Result{}, nil
 }
 
@@ -163,7 +163,7 @@ func (w *web) dialogSubmit(ctx context.Context, call *slackapi.Call) (slackapi.R
 		Errors []map[string]any `json:"errors"`
 	}{}
 	if len(answer) > 0 && json.Unmarshal(answer, &said) == nil && len(said.Errors) > 0 {
-		return slackapi.Result{"errors": said.Errors}, nil
+		return slackapi.Answer(dialogSubmitAnswer{Errors: said.Errors}), nil
 	}
 	dropDialog(arg(call, "dialog_id"))
 	return slackapi.Result{}, nil

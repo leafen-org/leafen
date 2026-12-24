@@ -14,18 +14,20 @@ import {
 import { pageHistoryRowsWithMovedFrom, type PageHistoryMoves } from "@/lib/pageHistoryMoves";
 import type { PageHistoryBlock, PageHistoryDatabase, PageHistorySnapshotResponse } from "@/pageHistoryWire.generated";
 import type { TextSpan } from "@/lib/types";
-import type { Page } from "@/types";
 import { calloutGlyphSize, storedBlockIcon } from "./editor/blockIconModel";
 import { blockColorStyle } from "./editor/blockHandleModel";
 import { fileKindIcon, fileRowKindOf } from "./editor/fileKindIcon";
 import { EmojiGlyph, PageIconGlyph } from "./page/PageIcon";
-import { PageHistoryDatabaseName, PageHistoryDatabaseTools, PageHistoryInlineDatabaseTable, severalSources, viewTabsShown } from "./PageHistoryInlineDatabase";
+import { PageHistoryDatabaseName, PageHistoryDatabaseTools, PageHistoryInlineDatabaseTable, severalSources, usePhoneHistory, viewTabsShown } from "./PageHistoryInlineDatabase";
+import { PageHistoryPhoneActions } from "./PageHistoryPhoneViews";
+import { usePageHistoryAddedViews } from "./pageHistoryShownTab";
 import { PageHistoryDatabasePage } from "./PageHistoryDatabasePage";
 import { historyMediaShown, PageHistoryMedia } from "./PageHistoryMedia";
 import mediaStyles from "./PageHistoryMedia.module.css";
 import rowStyles from "./PageHistoryDatabaseRow.module.css";
 import { PageHistoryProperties, type PageHistoryProperty } from "./PageHistoryProperties";
 import type { PageHistoryMarks } from "./usePageHistoryMarks";
+import { PageHistoryCover, PageHistoryIcon } from "./PageHistoryCover";
 import { PageHistoryMovedFrom } from "./PageHistoryMovedFrom";
 import { usePageHistoryChangeAuthor } from "./PageHistoryChangeAuthor";
 import { usePageHistoryColumnRoom } from "./usePageHistoryColumnRoom";
@@ -44,6 +46,8 @@ import { untitledPageDisplayTitle } from "../lib/pageTitle";
 import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import { pageMapOf } from "@/lib/pageIndex";
 import { EquationPreview } from "./editor/EquationPreview";
+import { useSidebarLayout } from "./shell/AppShell";
+import { TEXT_DIRECTION_BLOCK_TYPES, ownWords, versionLineWords } from "@/lib/textDirection";
 
 // A file block reads as its row on the page: the block's icon, the file's
 // name and its size.
@@ -67,11 +71,11 @@ const OWN_LINE = {
 const TOGGLE_TYPES = new Set(["toggle", "toggle_heading_1", "toggle_heading_2", "toggle_heading_3", "toggle_heading_4"]);
 
 /**
- * A version of a page as it read then: its icon, title, properties and body,
+ * A version of a page as it read then: its cover, icon, title, properties and body,
  * with what it changed marked in its makers' colors when given.
  */
 export function PageHistoryPreview({
-  preview, title, properties, wiki, databases, loading, onLoadMore, changes, rowChanges, renamedProperties, changedDatabases,
+  preview, title, properties, wiki, databases: given, loading, onLoadMore, changes, rowChanges, renamedProperties, changedDatabases,
   removedFrom, titleParts, changedValues, fullPageDatabase, currentDatabases, marks, returnedBlocks, untitled, moved,
 }: {
   preview: PageHistorySnapshotResponse | null;
@@ -109,8 +113,10 @@ export function PageHistoryPreview({
   marks?: PageHistoryMarks;
 }) {
   const { t } = useTranslation(["updatesPanel", "common", "wikiView", "blockItem"]);
+  const databases = usePageHistoryAddedViews(given), phoneHistory = usePhoneHistory();
   const articleRef = useRef<HTMLElement>(null);
   usePageHistoryColumnRoom(articleRef);
+  const { phone } = useSidebarLayout(true), headed = !fullPageDatabase || phone;
   const author = usePageHistoryChangeAuthor(articleRef, marks);
   const colorVar = (color: string | undefined) => color ? { "--history-change-color": color } as CSSProperties : undefined;
   // A page block shows its page's icon and name; one made elsewhere keeps its name only on the page.
@@ -138,6 +144,9 @@ export function PageHistoryPreview({
   const colors = useMemo(() => pageHistoryPreviewColors(rows, layouts, [...(removedFrom ?? []), ...(preview?.blocks ?? [])]),
     [layouts, preview?.blocks, removedFrom, rows]);
   return (
+    <>
+    {/* A full-page database's version shows its name and views, its cover and icon on a phone alone. */}
+    {preview?.cover && headed ? <PageHistoryCover preview={preview} /> : null}
     <article ref={articleRef} className={`${styles.historyPreviewDocument} ${changeMarks.document} ${fontStyles.font}`}
       data-history-full-page-database={fullPageDatabase ? "true" : undefined}
       // The version's own font and small text (PageHistoryPreviewFont.module.css).
@@ -145,14 +154,8 @@ export function PageHistoryPreview({
       data-small-text={preview?.smallText ? "true" : undefined}
       onMouseOver={author.onMouseOver} onMouseLeave={author.onMouseLeave}>
       {author.chip}
-      {/* The version's icon as a page's head shows it: 78px, 8px in, 12px over
-          the title. */}
-      {preview?.icon ? (
-        <div className={styles.historyPreviewIcon} aria-hidden="true">
-          <PageIconGlyph page={{ icon: preview.icon, iconType: (preview.iconType || "emoji") as Page["iconType"] }} size={78} fallback="none" />
-        </div>
-      ) : null}
-      <h1 data-history-untitled={untitled ? "true" : undefined} data-history-changed={titleParts ? "true" : undefined}
+      {preview?.icon && headed ? <PageHistoryIcon preview={preview} database={fullPageDatabase} /> : null}
+      <h1 {...versionLineWords(title)} data-history-untitled={untitled ? "true" : undefined} data-history-changed={titleParts ? "true" : undefined}
         style={titleParts ? colorVar(marks?.color({ title: true })) : undefined}>
         {titleParts && titleParts.filter((part) => part.change !== "removed").map((part) => part.text).join("") === title.trim()
           ? <span className={styles.historyPreviewBlockText}>{changedText(titleParts, null)}</span> : title}
@@ -177,6 +180,7 @@ export function PageHistoryPreview({
         ) : null}
       </div>
     </article>
+    </>
   );
 
   /**
@@ -208,7 +212,7 @@ export function PageHistoryPreview({
       return (
         <div key={block.id} className={styles.historyPreviewTableRow} data-history-block={block.id} data-type="table_row"
           style={placeOf(block.id, base)}>
-          {tableRowPreviewCells(block).map((cell, index) => <span key={index} className={styles.historyPreviewTableCell}>{cell || "\u200b"}</span>)}
+          {tableRowPreviewCells(block).map((cell, index) => <span key={index} className={styles.historyPreviewTableCell} {...ownWords()}>{cell || "\u200b"}</span>)}
         </div>
       );
     }
@@ -270,6 +274,8 @@ export function PageHistoryPreview({
         <div
           className={inlineDatabase ? `${styles.historyPreviewBlock} ${rowStyles.name}` : styles.historyPreviewBlock}
           {...colorMarks}
+          // A line of words reads as on its page; a page's, a file's and a database's row stand as the frame does.
+          {...(TEXT_DIRECTION_BLOCK_TYPES.has(block.type) || block.type === "code" ? versionLineWords(text, block.content) : undefined)}
           data-history-block={block.id}
           data-type={database ? (database.fullPage ? "full_page_database" : "inline_database") : block.type}
           data-history-changed={parts && !inlineDatabase && !boxed ? "true" : undefined}
@@ -317,7 +323,7 @@ export function PageHistoryPreview({
             <span className={styles.historyPreviewMarker} data-toggle-caret data-open={block.content.collapsed === true ? undefined : "true"}>▸</span>
           ) : null}
           {block.type === "quote" && <span className={styles.historyPreviewQuote} aria-hidden="true" />}
-          <span className={styles.historyPreviewBlockText}>
+          <span className={styles.historyPreviewBlockText} {...(database || pageBlock ? ownWords() : undefined)}>
             {/* An equation block is drawn as its page draws it, not as its TeX, changed or not (its outline says so). */}
             {block.type === "equation" && text ? <EquationPreview className={styles.historyPreviewEquation} expression={text} />
               : inlineDatabase && severalSources(inlineDatabase) ? <PageHistoryDatabaseName database={inlineDatabase} fallback={text} />
@@ -326,6 +332,7 @@ export function PageHistoryPreview({
               : text || (TEXT_BLOCK_TYPES.has(block.type) ? "\u200b" : t("updatesPanel:versions.emptyBlock"))}
           </span>
           {fileSize ? <span className={styles.historyPreviewFileSize} data-history-file-size>{fileSize}</span> : null}
+          {inlineDatabase && phoneHistory ? <PageHistoryPhoneActions database={inlineDatabase} pageId={preview?.pageId ?? ""} /> : null}
           {/* An inline database's tools stand at its name's end, those of one under a bar of tabs at its tabs' end. */}
           {inlineDatabase && !viewTabsShown(inlineDatabase) ? <PageHistoryDatabaseTools /> : null}
         </div>
@@ -391,7 +398,7 @@ export function PageHistoryPreview({
         )}
         <div className={styles.historyPreviewCalloutBody}>
           {text || !inside?.length ? (
-            <div className={styles.historyPreviewBlock} data-type="paragraph"
+            <div className={styles.historyPreviewBlock} data-type="paragraph" {...versionLineWords(text, block.content)}
               style={{ ...OWN_LINE, color: colors.get(block.id)?.text } as CSSProperties}>
               <span className={styles.historyPreviewBlockText}>
                 {parts?.length ? changedText(parts, rich)

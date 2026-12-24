@@ -3,11 +3,14 @@
 package main
 
 /*
+#include <stdbool.h>
 #include <stdlib.h>
+
+void leafenLocationSaid(void *request, bool yes);
 */
 import "C"
 
-import "net/url"
+import "unsafe"
 
 // What a page in the Linux app's windows asks to use is asked here, for
 // every web view the app has (page_asks_linux.c), and answered by the app's
@@ -19,8 +22,8 @@ import "net/url"
 // origin of its own, as an installed app's in the app's own pages is
 // (web/src/components/apps, sandboxed without its origin), nor of another
 // site's frame the page doesn't let ask (its allow): it refuses those itself,
-// as it does on a Mac, so the location still goes to the app's own pages
-// alone.
+// as it does on a Mac, so the location still goes to the pages of the app's
+// own and of its servers alone.
 //
 //export leafenPageAsks
 func leafenPageAsks(asks C.int, address *C.char) C.int {
@@ -37,14 +40,13 @@ func leafenPageAskWord(key, address *C.char) *C.char {
 	return C.CString(words.say(C.GoString(key), "site", pageSite(words, C.GoString(address))))
 }
 
-// pageSite names the site of the page at an address as the person knows it:
-// its host, with the port where it has one; the app's own pages are the app's.
-func pageSite(words shellWords, address string) string {
-	if ownPageAddress(address) {
-		return words.say("appName")
-	}
-	if parsed, err := url.Parse(address); err == nil && parsed.Host != "" {
-		return parsed.Host
-	}
-	return address
+// leafenAskLocation has the person asked whether the server at a page's
+// address may have the location, and answers the request, held for it, on the
+// main thread.
+//
+//export leafenAskLocation
+func leafenAskLocation(request unsafe.Pointer, address *C.char) {
+	askForLocation(C.GoString(address), func(yes bool) {
+		onMain(func() { C.leafenLocationSaid(request, C.bool(yes)) })
+	})
 }

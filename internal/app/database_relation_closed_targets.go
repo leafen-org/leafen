@@ -208,6 +208,14 @@ func keepClosedRelationTargets(
 			return 0, err
 		}
 		closed[row.ID] = !open
+		if open {
+			continue
+		}
+		// One on a page a held way back leaves to read is closed to this write
+		// alone, whose other side stands there: told as held, not kept unsaid.
+		if busy := pageHeldForMember(app, principalID, row.PageID); pageHoldLeavesReading(busy) {
+			return 0, refusalOnPage(pageBusyError(busy), row.PageID)
+		}
 	}
 	changed := 0
 	for _, operation := range operations {

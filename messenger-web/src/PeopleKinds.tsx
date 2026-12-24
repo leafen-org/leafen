@@ -1,8 +1,8 @@
-// Whom a list of people keeps to, as Slack's 더 보기 over one has it — the
-// directory's, and a search's people — : 계정 유형 › (one kind of account),
-// 기념 › (new teammates, work anniversaries, each ticked) and 조직 › (the
-// people of another organization the reader shares channels with, where there
-// is any), each opening beside its row.
+// Whom a list of people keeps to, from the 더 보기 over one — the directory's,
+// and a search's people —: 계정 유형 › (one kind of account), 기념 › (new
+// teammates, work anniversaries, each ticked) and 조직 › (the people of another
+// organization the reader shares channels with, where there is any), each
+// opening beside its row.
 import { useEffect, useState, type ReactNode } from "react";
 
 import { callMethod, list } from "./api";
@@ -45,7 +45,7 @@ function useOrganizations(users: Record<string, User>): [string, string][] {
   useEffect(() => {
     if (teams.length === 0) return;
     void callMethod("team.externalTeams.list").then((answer) =>
-      setNames(Object.fromEntries((list<{ team_id: string; team_name: string }>(answer, "organizations") ?? []).map((one) => [one.team_id, one.team_name]))));
+      setNames(Object.fromEntries((list(answer, "organizations") ?? []).map((one) => [one.team_id, one.team_name]))));
   }, [teams.join()]);
   return teams.map((id) => [id, names[id] ?? id]);
 }
@@ -76,7 +76,7 @@ export function usePeopleKinds(t: Words, users: Record<string, User>) {
   const row = (which: "kind" | "marks" | "orgs", Icon: typeof I.Gift, label: string, inner: ReactNode) => (
     <SubmenuRow open={open === which} onOpen={() => setOpen(which)} onClose={() => setOpen((now) => (now === which ? null : now))} rowClass="m-kind-row"
       row={<><Icon size={16} /><span>{label}</span><I.CaretRight size={14} /></>}>
-      <Submenu className="m-submenu-right">{inner}</Submenu>
+      <Submenu>{inner}</Submenu>
     </SubmenuRow>
   );
   return {

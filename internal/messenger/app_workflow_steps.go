@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -19,9 +20,10 @@ import (
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// Slack's own functions as steps of an app's workflows: each takes and gives
-// what Slack's does, by the names its manifest uses, and is done by the
-// messenger's own step or method of the kind, as the app's bot.
+// The manifest's built-in functions as steps of an app's workflows: each takes
+// and gives what a manifest written for Slack expects, by the names its
+// manifest uses, and is done by the messenger's own step or method of the kind,
+// as the app's bot.
 
 // in is what a step is told under a name, whatever it is.
 func (turn *turn) in(step workflowdoc.Step, name string) any {
@@ -45,7 +47,7 @@ func (turn *turn) inIDs(step workflowdoc.Step, names ...string) []string {
 	return found
 }
 
-// out hands on what a step gives, under Slack's name for it.
+// out hands on what a step gives, under the manifest's name for it.
 func (turn *turn) out(step workflowdoc.Step, name string, is any) {
 	turn.give(step, name, workflowdoc.Raw, is)
 }
@@ -83,7 +85,7 @@ func pointedAt(value any, channel string) (map[string]any, error) {
 	return nil, slackapi.Refuse("message_not_found")
 }
 
-// slackMethods are the methods that do what Slack's functions do: an app's
+// slackMethods are the methods that do what the built-in functions do: an app's
 // workflow does no more than its installation lets its bot do itself.
 var slackMethods = map[string]string{
 	"send_message": "chat.postMessage", "send_dm": "chat.postMessage", "reply_in_thread": "chat.postMessage", "send_ephemeral_message": "chat.postEphemeral",
@@ -132,8 +134,36 @@ func (turn *turn) reached(ctx context.Context, value any, channel string) (map[s
 	return to, err
 }
 
-// slack does one of Slack's functions.
+// builtinRefusals are what the built-in functions say of what couldn't be done
+// where it isn't what the method behind them says, as the Web API names it: a
+// canvas is a file to those that copy, change or answer with one.
+var builtinRefusals = map[string]map[string]string{
+	"canvas_copy":                {"canvas_not_found": "file_not_found"},
+	"canvas_update_content":      {"canvas_not_found": "file_not_found"},
+	"share_canvas_in_thread":     {"canvas_not_found": "file_not_found"},
+	"add_user_to_usergroup":      {"no_such_subteam": "usergroup_not_found"},
+	"remove_user_from_usergroup": {"no_such_subteam": "usergroup_not_found"},
+	"create_usergroup":           {"handle_already_exists": "permission_denied"},
+}
+
+// slack does one of the built-in functions, refused in that function's words.
 func (turn *turn) slack(ctx context.Context, step workflowdoc.Step) (*wait, error) {
+	waits, err := turn.builtin(ctx, step)
+	if refusal := (*slackapi.Error)(nil); errors.As(err, &refusal) {
+		if code := builtinRefusals[strings.TrimPrefix(step.Type, slackStep)][refusal.Code]; code != "" {
+			err = &slackapi.Error{Code: code, Detail: refusal.Detail}
+		}
+	}
+	return waits, err
+}
+
+func (turn *turn) builtin(ctx context.Context, step workflowdoc.Step) (*wait, error) {
+	// The canvas shared is looked for before where it goes.
+	if name := strings.TrimPrefix(step.Type, slackStep); name == "share_canvas" || name == "share_canvas_in_thread" {
+		if _, _, err := turn.web.canvasByID(ctx, turn.me, turn.inWords(step, "canvas_id")); err != nil {
+			return nil, err
+		}
+	}
 	if method := slackMethods[strings.TrimPrefix(step.Type, slackStep)]; method != "" {
 		if err := turn.botMay(ctx, method, turn.inIDs(step, "channel_id", "channel_ids")...); err != nil {
 			return nil, err
@@ -260,7 +290,7 @@ func (turn *turn) slackPlaces(ctx context.Context, step workflowdoc.Step, channe
 		}
 		turn.out(step, "canvas_id", id)
 		channels := turn.inIDs(step, "channel_ids")
-		if err := turn.shareGiven(ctx, "canvases.access.set", "canvas_id", id, turn.inIDs(step, "user_ids"), strings.Join(channels, ","), access); err != nil {
+		if err := turn.shareGiven(ctx, canvasesAccessSetMethod, "canvas_id", id, turn.inIDs(step, "user_ids"), strings.Join(channels, ","), access); err != nil {
 			return err
 		}
 		for _, one := range append(channels, turn.inIDs(step, "user_ids")...) {
@@ -279,7 +309,7 @@ func (turn *turn) slackPlaces(ctx context.Context, step workflowdoc.Step, channe
 			return err
 		}
 		in, _ := to["channel"].(string)
-		if err := turn.shareGiven(ctx, "canvases.access.set", "canvas_id", id, nil, in, turn.canvasAccess(step)); err != nil {
+		if err := turn.shareGiven(ctx, canvasesAccessSetMethod, "canvas_id", id, nil, in, turn.canvasAccess(step)); err != nil {
 			return err
 		}
 		turn.out(step, "canvas_id", id)

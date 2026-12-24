@@ -33,7 +33,8 @@ const (
 	userTakeout          = "drive_and_docs.user_takeout"
 )
 
-// Settings are the drive's settings, as a new Google Workspace has them.
+// Settings are the drive's settings, each with what holds until an
+// administrator sets it.
 func Settings(shared *directory.Directory) []directory.Setting {
 	return append([]directory.Setting{
 		{Type: externalSharing, Defaults: directory.Values{
@@ -84,8 +85,7 @@ func Settings(shared *directory.Directory) []directory.Setting {
 			Words: map[string][]string{"submission": {"OPEN", "MODERATED", "RESTRICTED"}}},
 		// The default template of each kind of file, by its ID (default_templates.go).
 		{Type: defaultTemplates, Defaults: directory.Values{"presentation": ""}},
-		// Whether people take all they keep in My Drive out at once (takeout.go),
-		// as Google Takeout's own control for Drive.
+		// Whether people take all they keep in My Drive out at once (takeout.go).
 		{Type: userTakeout, Defaults: directory.Values{"takeoutStatus": "ENABLED"}, Words: map[string][]string{"takeoutStatus": {"ENABLED", "DISABLED"}}},
 	}, personSettings()...)
 }
@@ -278,8 +278,8 @@ func (api *API) mayCreateDrives(ctx context.Context, userID string) (bool, error
 }
 
 // unitForDrive is the unit a shared drive someone makes goes in: the one the
-// setting names — the top one for none, as a new Google Workspace has it, or
-// for one that isn't there — or theirs.
+// setting names — the top one for none, or for one that isn't there — or
+// theirs.
 func (api *API) unitForDrive(ctx context.Context, userID string, made directory.Values) (string, error) {
 	if made.Word("orgUnitForNewSharedDrives") == "CUSTOM_ORG_UNIT" {
 		return made.Word("customOrgUnit"), nil
@@ -422,6 +422,10 @@ func (api *API) editorsMoveIntoSharedDrives(ctx context.Context, userID string) 
 func (api *API) limitFor(ctx context.Context, q querier, driveID, ownerID string) (limit, used int64, limited bool, err error) {
 	var values directory.Values
 	if driveID != "" {
+		// An app's place counts against no one's storage: the disk's room bounds it.
+		if app, err := api.appOf(ctx, q, driveID); err != nil || app != "" {
+			return 0, 0, false, err
+		}
 		unit := ""
 		if unit, err = driveUnit(ctx, q, driveID); err == nil {
 			values, err = api.directory.Setting(ctx, unit, driveStorageLimit)
@@ -449,7 +453,7 @@ func usedBy(ctx context.Context, q querier, driveID, ownerID string) (int64, err
 }
 
 // roomFor refuses a write that added bytes past the storage limit of the
-// shared drive or the person the item counts against, as Google does.
+// shared drive or the person the item counts against.
 func (api *API) roomFor(ctx context.Context, q querier, fileID string, added int64) error {
 	if added <= 0 {
 		return nil

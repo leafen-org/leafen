@@ -1,9 +1,9 @@
 {
   "dialog": {
-    "label": "Maghanap sa pahina"
+    "label": "Maghanap sa page"
   },
   "input": {
-    "placeholder": "Maghanap o palitan…"
+    "placeholder": "Maghanap o magpalit…"
   },
   "actions": {
     "previous": "Nakaraang tugma",

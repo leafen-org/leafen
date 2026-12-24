@@ -1,12 +1,13 @@
 // The apps installed on the server that open and make files in the drive, as
-// Google's Drive UI integration offers them: under Open with, under New ›
-// More, and in Settings › Manage apps. The drive's apps resource lists them
-// for the person (installed_apps.go) — those they let use the drive
-// (authorized) and those they haven't yet, which Connect more apps offers;
-// an app their unit keeps from the drive isn't listed at all. An app opens at
-// its address with Google's state, and works on the files as the person.
+// the Drive API's UI integration offers them: under Open with, under New ›
+// More, and in Settings › Manage apps. The drive's apps resource lists them for
+// the person (installed_apps.go) — those they let use the drive (authorized)
+// and those they haven't yet, which Connect more apps offers; an app their unit
+// keeps from the drive isn't listed at all. An app opens at its address with
+// that integration's state, and works on the files as the person.
 import { openPlace } from "../shell/openPlace";
 import { useEffect, useState } from "react";
+import { onComingBack } from "@leafen/shared-web/comingBack";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { DriveFile } from "../api";
 import { refusalOf } from "../refusals";
@@ -41,13 +42,11 @@ export function knowInstalledApps(): Promise<void> {
 
 // Coming back to the page asks again: the person may have connected an app,
 // or let it go, in its own tab.
-if (typeof window !== "undefined") {
-  window.addEventListener("focus", () => {
-    if (!asked) return;
-    asked = null;
-    void knowInstalledApps();
-  });
-}
+onComingBack(() => {
+  if (!asked) return;
+  asked = null;
+  void knowInstalledApps();
+});
 
 /** Calls back as the list comes; answers how to stop. */
 export function onInstalledApps(listener: () => void): () => void {
@@ -85,7 +84,7 @@ export function defaultAppFor(file: Pick<DriveFile, "name" | "mimeType" | "drive
   return known.find((app) => app.authorized && defaults.includes(app.id) && opensFile(app, file, true));
 }
 
-/** Opens a file in an app, in a tab of its own as the original does. */
+/** Opens a file in an app, in a tab of its own. */
 export function openInApp(app: InstalledApp, file: Pick<DriveFile, "id">): void {
   if (!app.openUrlTemplate) return;
   const at = new URL(app.openUrlTemplate.replace("{ids}", encodeURIComponent(file.id)), window.location.href);

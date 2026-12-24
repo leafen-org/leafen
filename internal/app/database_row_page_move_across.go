@@ -39,6 +39,9 @@ type databaseRowPageMoveLeave struct {
 	// them.
 	released []string
 	edges    bool
+	// taken is what the database they leave lets go of, the move that brought
+	// them there undone (database_row_page_move_made.go).
+	taken databaseRowPageMoveTakenBack
 	// places are the rows' pages' places before they leave, which the pages
 	// under each shared with it (movePageTreeToPlace).
 	places map[string]pagePlace
@@ -59,20 +62,25 @@ type databaseRowPageMoveAcrossRequest struct {
 	// makes no property for a value (databaseMover).
 	Lock     pageLockMode
 	AddsNone bool
+	// Position is where the row goes among the target's, after its last without one.
+	Position string
 	// ExpectedRevision, when set, is the row authority the mover saw.
 	ExpectedRevision int
-	Accept           func(propertyID string) bool
-	// Made is the move as its mover's device kept it, or nothing.
-	Made pageStateChange
+	Accept           func(databaseRowPageMoveDroppedProperty) bool
+	// Made is the move as its mover's device kept it, or nothing, and Undoes
+	// the mutation of the move it takes back.
+	Made   pageStateChange
+	Undoes string
 }
 
 func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 	ctx context.Context, request databaseRowPageMoveAcrossRequest, access databaseRowPageMoveAccess,
 ) (graphMutationReceipt, error) {
-	leave := databaseRowPageMoveLeave{}
+	leave, moveMade := databaseRowPageMoveLeave{}, (*databaseRowPageMoveMade)(nil)
 	return p.applyContentGraphMutationContext(ctx, request.PrincipalID, request.TargetPageID,
 		graphMutationInput{MutationID: request.MutationID},
 		contentGraphMutationHooks{
+			MovedRows: func() []string { return leave.rows }, MoveMade: func() *databaseRowPageMoveMade { return moveMade },
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				authority, err := access.row(txApp)
 				if err != nil {
@@ -113,7 +121,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 					return contentGraphMutationPreparation{}, err
 				}
 				noteDatabaseRowsMoving(txApp, authority.WorkspaceID, databaseRowPageMoveTreeIDs(tree)...)
-				authority.mover = databaseMover{principalID: request.PrincipalID, lock: request.Lock, addsNone: request.AddsNone}
+				authority.mover = databaseMover{principalID: request.PrincipalID, lock: request.Lock, addsNone: request.AddsNone, undoes: request.Undoes}
 				values, err := planDatabaseRowPageMoveValues(
 					txApp, authority, request.TargetPageID, request.TargetDataSourceID, databaseRowPageMoveTreeIDs(tree),
 				)
@@ -121,9 +129,13 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 					return contentGraphMutationPreparation{}, err
 				}
 				for _, dropped := range values.Dropped {
-					if !request.Accept(dropped.PropertyID) {
+					if !request.Accept(dropped) {
 						return contentGraphMutationPreparation{}, errDatabaseRowPageMoveDropsValues
 					}
+				}
+				taken, err := planDatabaseRowPageMoveTakenBack(txApp, authority, request.TargetPageID, databaseRowPageMoveTreeIDs(tree), values)
+				if err != nil {
+					return contentGraphMutationPreparation{}, err
 				}
 				operations := []graphOperation{}
 				for index := range values.Added {
@@ -140,7 +152,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
-				moved, err := databaseRowPageMoveTreeOperations(tree, values, request.TargetDataSourceID, tail)
+				moved, err := databaseRowPageMoveTreeOperations(tree, values, request.TargetDataSourceID, tail, request.Position)
 				if err == nil {
 					err = ownRowsMovedIntoWiki(txApp, request.TargetDataSourceID, request.PrincipalID, moved)
 				}
@@ -149,13 +161,14 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 				}
 				operations = append(operations, moved...)
 				if len(tree) > 1 {
-					if err := enableDatabaseRowPageMoveSubitems(
+					if values.made.Subitems, err = enableDatabaseRowPageMoveSubitems(
 						txApp, authority, request.TargetPageID, request.TargetDataSourceID, values.TitleID,
 					); err != nil {
 						return contentGraphMutationPreparation{}, err
 					}
 				}
-				leave, err = leaveDatabaseRowPageSource(txApp, authority, tree, request.TargetPageID, request.TargetDataSourceID, request.PrincipalID)
+				moveMade = &values.made
+				leave, err = leaveDatabaseRowPageSource(txApp, authority, tree, request.TargetPageID, request.TargetDataSourceID, request.PrincipalID, taken)
 				if err == nil {
 					err = keepDatabaseRowPageMoveValues(txApp, leave.rows, values.Kept, authority.DataSourceID, request.TargetDataSourceID)
 				}
@@ -165,6 +178,9 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 				return contentGraphMutationPreparation{Operations: operations}, nil
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
+				if err := moveMade.asStored(txApp); err != nil {
+					return err
+				}
 				if err := leave.finish(txApp, request.PrincipalID, request.MutationID, request.TargetPageID, request.TargetDataSourceID); err != nil {
 					return err
 				}
@@ -181,15 +197,16 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPageAcross(
 	input databaseRowPageActionInput,
 	preliminary databaseRowPageAuthority,
 	targetPageID string,
-	accepted map[string]struct{},
+	accepts func(databaseRowPageMoveDroppedProperty) bool,
 ) error {
 	receipt, err := p.applyDatabaseRowPageMoveAcross(event.Request.Context(), databaseRowPageMoveAcrossRequest{
 		PrincipalID: userID, RowID: rowID, Lock: databaseRowMover(event, userID).lock, AddsNone: input.OmitMissingProperties,
 		MutationID:   databaseRowPageActionIdentity("move", userID, rowID, input.RequestID),
 		RequestHash:  databaseRowPageActionRequestHash("move", rowID, input),
 		SourcePageID: preliminary.ContainerPageID, TargetPageID: targetPageID,
-		TargetDataSourceID: input.TargetDataSourceID, ExpectedRevision: input.ExpectedAuthorityRevision, Made: databaseRowActionMade(input),
-		Accept: func(propertyID string) bool { _, ok := accepted[propertyID]; return ok },
+		TargetDataSourceID: input.TargetDataSourceID, Position: input.Position, ExpectedRevision: input.ExpectedAuthorityRevision, Made: databaseRowActionMade(input),
+		Undoes: databaseRowPageMoveUndoes(userID, rowID, input),
+		Accept: accepts,
 	}, databaseRowPageMoveAccess{
 		row: func(txApp core.App) (databaseRowPageAuthority, error) {
 			return authorizeDatabaseRowPage(txApp, userID, rowID, permissionWorkspaceWrite)
@@ -226,9 +243,12 @@ func leaveDatabaseRowPageSource(
 	app core.App,
 	authority databaseRowPageAuthority,
 	tree []databaseRowPageMoveTreeRow,
-	targetPageID, targetDataSourceID, actorID string,
+	targetPageID, targetDataSourceID, actorID string, taken databaseRowPageMoveTakenBack,
 ) (databaseRowPageMoveLeave, error) {
-	leave := databaseRowPageMoveLeave{authority: authority, rows: databaseRowPageMoveTreeIDs(tree)}
+	leave := databaseRowPageMoveLeave{authority: authority, rows: databaseRowPageMoveTreeIDs(tree), taken: taken}
+	if err := leavePageRules(app, leave.rows); err != nil {
+		return leave, err
+	}
 	sourcePageID := authority.ContainerPageID
 	places, err := pagePlacesOf(app, leave.rows)
 	if err != nil {
@@ -247,7 +267,7 @@ func leaveDatabaseRowPageSource(
 		return leave, err
 	}
 	if err := applyDatabaseGraphMutation(
-		app, nil, authority.OwnerID, authority.WorkspaceID, sourcePageID, actorID, append(edges, released...),
+		app, nil, authority.OwnerID, authority.WorkspaceID, sourcePageID, actorID, slices.Concat(edges, released, taken.Operations),
 	); err != nil {
 		return leave, err
 	}
@@ -319,6 +339,9 @@ func leaveDatabaseRowPageSource(
 // properties the rows no longer have, and reads the rows' search text and
 // reminders again on their new page.
 func (leave databaseRowPageMoveLeave) finish(app core.App, actorID, mutationID, targetPageID, targetDataSourceID string) error {
+	if err := leave.taken.finish(app, actorID, leave.authority.ContainerPageID, leave.authority.DataSourceID); err != nil {
+		return err
+	}
 	if err := leave.announceSource(app, mutationID, targetPageID); err != nil {
 		return err
 	}
@@ -384,8 +407,9 @@ func (leave databaseRowPageMoveLeave) finish(app core.App, actorID, mutationID, 
 // it was, so the same SQL query of the source kept listing a row moved away
 // (2026-11-26), and its open pages kept showing it. The change names the
 // rows that left, which its readers find gone, and those it changed there,
-// read again; one that took dependency edges, which rows show, or names more
-// rows than a page reads as its changes has the page read whole.
+// read again; one that took dependency edges, which rows show, or the
+// database's properties, or names more rows than a page reads as its changes
+// has the page read whole.
 func (leave databaseRowPageMoveLeave) announceSource(app core.App, mutationID, targetPageID string) error {
 	sourcePageID := leave.authority.ContainerPageID
 	if sourcePageID == "" || sourcePageID == targetPageID || len(leave.rows) == 0 {
@@ -393,7 +417,7 @@ func (leave databaseRowPageMoveLeave) announceSource(app core.App, mutationID, t
 	}
 	mutationID = "row-move-source:" + mutationID
 	named := slices.Compact(slices.Sorted(slices.Values(append(slices.Clone(leave.rows), leave.released...))))
-	if leave.edges || len(named) > maxGraphChangedRows {
+	if leave.edges || len(leave.taken.Operations) > 0 || leave.taken.subitems != nil || len(named) > maxGraphChangedRows {
 		return recordServerGraphChange(app, leave.authority.OwnerID, sourcePageID, mutationID,
 			crdt.EncodeStateAsUpdateV1(crdt.New(), nil), graphMutationCounts{Rows: len(leave.rows)})
 	}

@@ -1,110 +1,30 @@
-/* The messenger's frame, continued (after menus.css): the @ list, mentions,
+/* The messenger's frame, continued (after menus.css): mentions,
    what a message carries above it, and the marks over a conversation (older
    messages coming in, a failed read, the live line coming back). */
 
-/* The @ list over the composer. */
-.m-suggest {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 4px);
-  padding: 8px 0 0;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-raised);
-  box-shadow: 0 4px 12px var(--m-shadow);
-  z-index: 4;
-}
-.m-suggest-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 16px;
-  text-align: left;
-}
-.m-suggest-row[aria-selected="true"] {
-  background: var(--m-selected);
-  color: var(--m-on-accent);
-}
-.m-suggest-dim {
-  color: var(--m-text-dim);
-}
-.m-suggest-enter {
-  margin-left: auto;
-  font-size: 12px;
-  opacity: 0.8;
-}
-.m-suggest-outside {
-  margin-left: auto;
-}
-.m-suggest-outside + .m-suggest-enter {
-  margin-left: 8px;
-}
-/* @here or @channel off where one writes: its name dim too. */
-.m-suggest-off strong {
-  color: var(--m-text-dim);
-}
-/* "#": narrower, its channels alone. */
-.m-suggest.m-suggest-channels {
-  right: auto;
-  box-sizing: border-box;
-  width: 420px;
-  max-width: 100%;
-  padding-bottom: 8px;
-}
-/* "/": its lines of two, the list narrower and scrolling past four, as
-   Slack's (435 wide, lines 60 high); the chosen line lit softly. */
-.m-suggest.m-suggest-slash {
-  right: auto;
-  width: 435px;
-  max-width: 100%;
-  max-height: 262px;
-  overflow-y: auto;
-  padding: 0;
-}
-.m-suggest-slash .m-suggest-row {
-  height: 60px;
-  gap: 12px;
-}
-.m-suggest-slash .m-suggest-row[aria-selected="true"] {
-  background: var(--m-hover);
-  color: inherit;
-}
-.m-suggest-lines {
-  display: grid;
-  min-width: 0;
-}
-.m-suggest-lines > * {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.m-suggest-lines strong {
-  color: var(--m-text-bright);
-  font: 700 15px/22px var(--m-font);
-}
-.m-suggest-lines .m-suggest-dim {
-  font: 400 13px/18px var(--m-font);
-}
-.m-suggest-own {
-  flex: none;
-  border-radius: 4px;
-}
-.m-suggest-foot {
-  margin-top: 8px;
-  padding: 6px 16px;
-  border-top: 1px solid var(--m-line);
-  color: var(--m-text-dim);
-  font-size: 12px;
-}
 /* A mention in a message: blue, and yellow for the reader's own. */
 .m-mention {
   padding: 0 2px;
   border-radius: 3px;
   background: var(--m-mention-bg);
   color: var(--m-mention);
+}
+/* A channel the reader doesn't see: set back, its lock before its words. */
+.m-mention-off {
+  background: var(--m-hover);
+  color: var(--m-text-dim);
+}
+.m-mention-off > svg,
+.m-channel-mention:not(.m-code-mention) > svg {
+  margin-inline-end: 1px;
+  vertical-align: -2px;
+}
+.m-given-mention:not(:hover) {
+  text-decoration: none;
+}
+.m-given-mention > svg {
+  margin-inline-end: 3px;
+  vertical-align: -2px;
 }
 .m-mention-me {
   background: var(--m-mention-me-bg);
@@ -114,10 +34,6 @@
   color: var(--m-link);
 }
 
-/* The new channel window: Slack's 520 with its sides, as every window. */
-.m-channel-dialog {
-  width: min(464px, calc(100% - 96px));
-}
 .m-dialog-head {
   display: flex;
   align-items: center;
@@ -133,8 +49,8 @@
 .m-modal > .m-dialog-head:has(> .m-icon-button:first-child) {
   justify-content: flex-start;
 }
-/* A window's green button is Slack's primary, grey while off; its foot says
-   where it is in its steps in the window's words. */
+/* A window's green button is its primary one, grey while off; its foot says where it is in its
+   steps in the window's words. */
 .m-modal .m-green {
   background: var(--m-primary);
 }
@@ -150,7 +66,7 @@
 .m-modal > .m-dialog-head > h2:has(+ .m-icon-button:last-child) {
   padding-inline-end: 36px;
 }
-/* A window's close button, as Slack's: 36 square, 20 in from its corner. */
+/* A window's close button: 36 square, 20 in from its corner. */
 .m-modal > .m-dialog-head > .m-icon-button:last-child {
   position: absolute;
   inset-block-start: 20px;
@@ -224,15 +140,6 @@
   color: var(--m-text-dim);
   font-size: 13px;
 }
-.m-row-menu-holder {
-  position: relative;
-}
-.m-menu.m-row-menu {
-  position: absolute;
-  top: 30px;
-  left: 8px;
-  right: auto;
-}
 .m-ephemeral {
   background: var(--m-quiet);
 }
@@ -240,7 +147,7 @@
   color: var(--m-text-dim);
   font-size: 12px;
 }
-/* A reminder note's buttons, list and tip, as Slackbot's (remind.ts). */
+/* A reminder note's buttons, list and tip (remind.ts). */
 .m-reminder-note {
   display: flex;
   flex-direction: column;
@@ -250,17 +157,27 @@
 }
 .m-reminder-note > .m-reminder-buttons {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+/* As wide as its longest choices. */
+.m-reminder-note > .m-reminder-buttons > .m-select {
+  min-width: 224px;
+}
+.m-reminder-note .m-time-field {
+  flex: none;
+  width: 172px;
 }
 .m-reminder-note ul {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 .m-reminder-tip code {
   font-size: 12px;
 }
-/* The messenger's own icon, where Slack shows its app's (a message only the
-   reader sees, from the messenger itself). */
+/* The messenger's own icon, in the place of an app's (a message only the reader sees, from the
+   messenger itself). */
 .m-app-avatar {
   object-fit: cover;
 }
@@ -268,21 +185,32 @@
 /* What a message carries above it: saved for later (blue), pinned (olive). */
 .m-marker-row {
   grid-column: 1 / 3;
-  margin-left: 44px;
+  margin-block: -4px 6px;
+  margin-inline-start: 27px;
 }
+.m-follow > .m-marker-row {
+  margin-block: 0 1px;
+}
+/* Its mark stands before where the words begin. */
 .m-marker {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 19.5px;
+}
+.m-marker > svg {
+  flex: none;
 }
 .m-marker-saved {
   color: var(--m-link);
   font-weight: 700;
 }
 .m-marker-pin {
-  color: var(--m-text-dim);
+  color: var(--m-help-text);
+}
+.m-marker-pin > svg {
+  color: var(--m-warning);
 }
 .m-message.m-saved {
   background: var(--m-saved);
@@ -292,65 +220,28 @@
   margin: 6px 0;
   background: var(--m-line);
 }
+/* The name over a part of a menu, in line with its rows (24 in, message.css). */
 .m-menu-group {
-  padding: 4px 16px 2px;
+  padding: 4px 24px;
   color: var(--m-text-dim);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 16.25px;
 }
 
-.m-row-count {
-  color: var(--m-sidebar-text);
-  font-size: 13px;
-}
 .m-list-where {
-  padding: 12px 20px 0 64px;
+  padding-block: 12px 0; padding-inline: 64px 20px;
   color: var(--m-text-dim);
   font-size: 13px;
   font-weight: 700;
 }
 
-.m-scheduled-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--m-line);
-  color: var(--m-text);
-  font-size: 13px;
-}
 .m-marker-link {
   color: var(--m-link);
   cursor: pointer;
 }
-.m-schedule-menu {
-  position: absolute;
-  right: 8px;
-  bottom: 40px;
-  top: auto;
-}
 .m-composer-bottom {
   position: relative;
 }
-.m-custom-time {
-  display: flex;
-  gap: 16px;
-}
-.m-custom-time label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--m-text-bright);
-  font-weight: 700;
-}
-.m-custom-time input {
-  height: 36px;
-  padding: 0 8px;
-  border: 1px solid var(--m-composer-border);
-  border-radius: 6px;
-  background: var(--m-view);
-  color: var(--m-text-bright);
-}
-
 /* Where older messages come in, above the oldest read. */
 .m-older {
   min-height: 48px;
@@ -393,20 +284,14 @@
   text-align: center;
 }
 
-/* Slack's Unreads page: a conversation a group under a band that stays at
-   the list's top while its messages go by, folded by its ▾, its count and
-   Mark as read at its right (Esc's key on the one at the top); read, a line
-   saying so with Undo; Mark all at the bottom. */
+/* The Unreads page: a conversation a group under a band that stays at the list's top while its
+   messages go by, folded by its ▾, its count and Mark as read at its right (Esc's key on the one at
+   the top); read, a line saying so with Undo; Mark all at the bottom. */
 .m-unreads {
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-}
-.m-unreads-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .m-unreads-list {
   flex: 1;
@@ -429,13 +314,14 @@
   outline-offset: -2px;
 }
 .m-unreads-one > header > .m-icon-button[aria-expanded="false"] svg {
-  transform: rotate(-90deg);
+  transform: rotate(calc(-90deg * var(--inline-sign, 1)));
 }
+/* A conversation's band name: 15px/900, a channel's mark 2px before it (channelMark.css). */
 .m-unreads-name {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 700;
+  font-weight: 900;
 }
 .m-unreads-dot {
   width: 8px;
@@ -447,7 +333,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-unreads-esc .m-cap {
   min-width: 0;
@@ -474,10 +360,6 @@
   justify-content: center;
   width: 28px;
   color: var(--m-text-dim);
-}
-.m-unreads-all {
-  display: block;
-  margin: 24px auto;
 }
 /* A channel named in a message, a link to it. */
 .m-channel-mention {

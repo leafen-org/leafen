@@ -140,8 +140,11 @@ var schemaBaselineInstallationOwn = []struct {
 		return renewServerAlias(app)
 	}},
 	{"leafen_data_epoch", []string{"epoch", "changed_at"}, func(app core.App) error {
-		_, err := renewDataEpoch(app, time.Now(), "")
-		return err
+		epoch, err := newDataEpoch()
+		if err != nil {
+			return err
+		}
+		return renewDataEpoch(app, time.Now(), epoch, "")
 	}},
 }
 

@@ -123,8 +123,8 @@ func readMCPCatalog(
 	where, params := "", dbx.Params{"workspaceId": workspaceID, "limit": mcpCatalogPage + 1, "offset": offset}
 	for index, word := range strings.Fields(query) {
 		key := "word" + strconv.Itoa(index)
-		where += ` AND [[source]].[[title]] LIKE {:` + key + `} ESCAPE '\'`
-		params[key] = "%" + mcpCatalogLike.Replace(word) + "%"
+		where += ` AND leafen_folded([[source]].[[title]]) LIKE {:` + key + `} ESCAPE '\'`
+		params[key] = "%" + mcpCatalogLike.Replace(foldSearchText(word)) + "%"
 	}
 	err := app.DB().NewQuery(`
 		SELECT [[source]].[[id]], [[source]].[[owner]], [[source]].[[workspace_id]],

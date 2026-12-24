@@ -1,10 +1,10 @@
 {
   "relationLoading": "Caricamento degli elementi della relazione",
   "relationUnavailable": "Elementi della relazione non disponibili",
-  "unavailable": "Non disponibile",
+  "unavailable": "Indisponibile",
   "checkbox": {
-    "checked": "Selezionato",
-    "unchecked": "Non selezionato"
+    "checked": "Spuntato",
+    "unchecked": "Non spuntato"
   },
   "openRelation": "Apri {{title}}",
   "openOrDownloadFile": "Apri o scarica {{name}}",

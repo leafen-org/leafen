@@ -1,12 +1,12 @@
 // The drive's lists follow what changes elsewhere — other people's changes,
-// and the person's on another screen or by an agent — as the original's do
-// within seconds: the server says on its open socket that something of the
-// person's changed, and the screens read the changes list from where they
-// last read it, as the person (shared-web/src/driveChanges.ts, the way the
-// office's screens follow it too). What changed shows where the lists hold
-// it (shown.ts): changed in place, gone from where it no longer belongs, put
-// where it now does; a list that only the server can say holds an item reads
-// again, and so do the folders' tree and the shared drives.
+// and the person's on another screen or by an agent — within seconds: the
+// server says on its open socket that something of the person's changed, and
+// the screens read the changes list from where they last read it, as the person
+// (shared-web/src/driveChanges.ts, the way the office's screens follow it too).
+// What changed shows where the lists hold it (shown.ts): changed in place, gone
+// from where it no longer belongs, put where it now does; a list that only the
+// server can say holds an item reads again — but a search, which stays as it was
+// found —, and so do the folders' tree and the shared drives.
 import { useSyncExternalStore } from "react";
 import { followDriveChanges, type DriveChange } from "@leafen/shared-web/driveChanges";
 import { call, FILE_FIELDS, type DriveFile } from "../api";
@@ -24,15 +24,15 @@ const heardAgain = () => {
   for (const hearer of hearers) hearer();
 };
 
-/** How many times items changed elsewhere, for a list that can't tell by itself whether it now holds one (`tells` false) to read again on. */
-export function useHeard(tells: boolean): number {
+/** How many times items changed elsewhere, for a list that can't tell by itself whether it now holds one to read again on; none for one that can, or that stays as it was read (`stays`). */
+export function useHeard(stays: boolean): number {
   const count = useSyncExternalStore((listener) => (hearers.add(listener), () => void hearers.delete(listener)), () => heard);
-  return tells ? 0 : count;
+  return stays ? 0 : count;
 }
 
 // Items went out of the person's reach — deleted, their access taken away, from them or from a folder above them, which
 // the changes name alone: a screen showing an item (a folder open, its path, the details, a preview) reads it again on
-// this, and one the server no longer answers for them shows nothing more of it, as the original's empties within seconds.
+// this, and one the server no longer answers for them shows nothing more of it.
 let lost = 0;
 const losers = new Set<() => void>();
 const lostAgain = () => {

@@ -1,14 +1,13 @@
-// A message's links to the server's other services' things, under it as
-// Slack's Google Drive cards: to each reader as the holding service lets
-// them — its title, what it is and its picture where they can open it; that
-// they can't, and that opening it is the way to ask for access, where they
-// can't; that it was deleted where it was. Slack's card is the one who
-// shared it's for everyone, as of when it was made; here it is each
-// reader's own and read as it is now — what each may open differs, and a
-// copy would split who may see it from the file's own sharing —, so it has
-// no "as of" line. Nothing of it is kept in the message.
+// A message's links to the server's other services' things, under it in cards:
+// to each reader as the holding service lets them — its title, what it is and
+// its picture where they can open it; that they can't, and that opening it is
+// the way to ask for access, where they can't; that it was deleted where it
+// was. A card is each reader's own and read as it is now — what each may open
+// differs, and a copy would split who may see it from the file's own sharing —,
+// so it has no "as of" line. Nothing of it is kept in the message.
 import { useState, type SyntheticEvent } from "react";
 
+import { officeReadingOf, type OfficeReading } from "@leafen/shared-web/officeReading";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 
 import * as I from "./icons";
@@ -34,8 +33,7 @@ const hideBroken = (event: SyntheticEvent<HTMLImageElement>) => {
   event.currentTarget.style.display = "none";
 };
 
-// What a card says the thing is, as Slack's Drive card says "Document in
-// Google Docs" under its title.
+// What a card says the thing is, under its title.
 const kindWords: Record<string, Word> = {
   page: "serviceKindPage",
   database: "serviceKindDatabase",
@@ -43,6 +41,16 @@ const kindWords: Record<string, Word> = {
   folder: "serviceKindFolder",
   shared_drive: "serviceKindFolder",
 };
+
+// What a drive's file the office reads is said to be: the office's, not a file.
+const officeWords: Record<OfficeReading["kind"], Word> = { docx: "serviceKindDocument", hwp: "serviceKindDocument", xlsx: "serviceKindSpreadsheet", pptx: "serviceKindPresentation" };
+const officeKind = (card: ServiceCard): Word | undefined => {
+  const read = card.kind === "file" ? officeReadingOf(card.title ?? "", card.mimetype ?? "") : null;
+  return read ? officeWords[read.kind] : undefined;
+};
+
+/** The service a card is of: the office's where it opens the thing, by its type or, not to be opened, its link. */
+const cardService = (t: Words, card: ServiceCard) => (officeKind(card) || /^\/office\//.test(new URL(card.url, window.location.origin).pathname) ? t("serviceOffice") : serviceName(t, card.service));
 
 function Card({ t, card }: { t: Words; card: ServiceCard }) {
   if (!card.can_open) {
@@ -58,7 +66,7 @@ function Card({ t, card }: { t: Words; card: ServiceCard }) {
     );
   }
   const icon = card.icon && !card.icon.startsWith("/") && !/^https?:/.test(card.icon) ? card.icon : "";
-  const kind = kindWords[card.kind ?? ""];
+  const kind = officeKind(card) ?? kindWords[card.kind ?? ""];
   return (
     <div className="m-link-card m-service-card">
       <div className="m-link-card-words">
@@ -76,15 +84,14 @@ function Card({ t, card }: { t: Words; card: ServiceCard }) {
   );
 }
 
-// A card with its service's name above it, which folds it away as Slack's
-// "Google Docs ▾" does.
+// A card with its service's name above it, which folds it away.
 function Folding({ t, card }: { t: Words; card: ServiceCard }) {
   const [open, setOpen] = useState(true);
   return (
     <div className="m-service-cards">
       <div className="m-files-head">
         <button type="button" className="m-files-fold" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {serviceName(t, card.service)} <I.Caret size={10} />
+          {cardService(t, card)} <I.Caret size={10} />
         </button>
       </div>
       {open && <Card t={t} card={card} />}

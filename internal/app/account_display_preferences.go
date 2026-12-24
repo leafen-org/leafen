@@ -26,7 +26,8 @@ import (
 // format new @date mentions take (date_mention_format.go), and the Developer
 // item's "개발자 기능 활성화" shows the developer bar and page menu
 // (developer_ids.go). Beside them the account keeps that the person pressed
-// the workspace menu's GitHub line, which then shows them no more
+// the start screen's praise card, a small pill for them since
+// (account_praise_card.go), and what asked for a star on GitHub before it
 // (account_github_support.go), whether their search window searches
 // every workspace they reach, or the one open (account_search_workspaces.go),
 // the newest Leafen version they saw in Server admin → Updates, which
@@ -55,7 +56,7 @@ type accountDisplayPreferences struct {
 	TimeZone           string `json:"timeZone"`
 	// The block menu offers text direction whatever the language.
 	AlwaysShowTextDirection bool `json:"alwaysShowTextDirection"`
-	// The person opened Leafen's GitHub page from the workspace menu's line.
+	// The person pressed what asked for a star on GitHub in an earlier release.
 	GitHubSupportOpened bool `json:"githubSupportOpened"`
 	// The search window searches every workspace the person reaches.
 	SearchAllWorkspaces bool `json:"searchAllWorkspaces"`
@@ -70,6 +71,8 @@ type accountDisplayPreferences struct {
 	EarlyAccessCardsClosed []string `json:"earlyAccessCardsClosed"`
 	// The app list shows the apps in English too ("영어 앱도 보기").
 	EnglishAppsShown bool `json:"englishAppsShown"`
+	// The person pressed the start screen's praise card, a small pill since.
+	PraiseCardPressed bool `json:"praiseCardPressed"`
 }
 
 // A change names only the preferences it sets.
@@ -95,6 +98,7 @@ type accountDisplayPreferencesInput struct {
 	// keeps the card closed. Now when not sent, and never later than now.
 	EarlyAccessCardClosedAt *int64 `json:"earlyAccessCardClosedAt"`
 	EnglishAppsShown        *bool  `json:"englishAppsShown"`
+	PraiseCardPressed       *bool  `json:"praiseCardPressed"`
 }
 
 // accountNumberFormats are the "숫자 형식": the separators of the person's
@@ -206,6 +210,7 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 		LandingBandsClosed:      closed,
 		EarlyAccessCardsClosed:  closedEarlyAccessCards(readEarlyAccessClosings(stored.EarlyAccessCardsClosed), personZoneLocation(stored.TimeZone), time.Now()),
 		EnglishAppsShown:        startScreenShowsEnglishApps(stored.StartScreen),
+		PraiseCardPressed:       startScreenPraiseCardPressed(stored.StartScreen),
 	}, err
 }
 
@@ -235,10 +240,11 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 	if bound == nil && input.WeekStartsOnMonday == nil && input.EnterAddsNewLine == nil && input.DeveloperMode == nil &&
 		input.DateMentionFormat == nil && input.NumberFormat == nil && input.TimeZoneAuto == nil &&
 		input.TimeZone == nil && input.AlwaysShowTextDirection == nil && input.GitHubSupportOpened == nil && input.SearchAllWorkspaces == nil &&
-		input.UpdateSeenVersion == nil && input.LandingBandClosed == nil && input.EarlyAccessCardClosed == nil && input.EnglishAppsShown == nil {
+		input.UpdateSeenVersion == nil && input.LandingBandClosed == nil && input.EarlyAccessCardClosed == nil && input.EnglishAppsShown == nil &&
+		input.PraiseCardPressed == nil {
 		// Each is a change of its own; one at least is sent (api_missing_input.go).
 		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, "Send at least one of weekStartsOnMonday, "+
-			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened, searchAllWorkspaces, updateSeenVersion, landingBandClosed, earlyAccessCardClosed and englishAppsShown to change.")
+			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened, searchAllWorkspaces, updateSeenVersion, landingBandClosed, earlyAccessCardClosed, englishAppsShown and praiseCardPressed to change.")
 	}
 	if bound != nil || input.TimeZone != nil && !validAccountTimeZone(*input.TimeZone) ||
 		input.DateMentionFormat != nil && !validDateMentionFormat(*input.DateMentionFormat) ||
@@ -362,6 +368,11 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 		}
 		if input.EnglishAppsShown != nil {
 			if err := keepEnglishAppsShown(txApp, user.Id, *input.EnglishAppsShown); err != nil {
+				return err
+			}
+		}
+		if input.PraiseCardPressed != nil {
+			if err := keepPraiseCardPressed(txApp, user.Id, *input.PraiseCardPressed); err != nil {
 				return err
 			}
 		}

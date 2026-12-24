@@ -194,9 +194,9 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
     get fileId() { return held.current; },
     set fileId(next: string) { held.current = next; },
     get nothingToSave() { return tells.current && !unsaved.current; },
-    copyName: copyNameOf(shown.name, (base) => t("appPlace.copyName", { name: base })),
+    copyName: copyNameOf(shown.name, (base) => t("appPlace.copyName", { name: base, copied: true })),
     // When that name is taken on the page, the server numbers it: "{n}" is 2, 3…
-    copyNameNumbered: copyNameOf(shown.name, (base) => t("appPlace.copyNameNumbered", { name: base, n: "{n}" })),
+    copyNameNumbered: copyNameOf(shown.name, (base) => t("appPlace.copyNameNumbered", { name: base, n: "{n}", copied: true })),
     choose: (found) => new Promise((settle) => setConflict({ found, settle })),
     kept: (copy) => {
       version.current = copy.version;

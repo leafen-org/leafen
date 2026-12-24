@@ -5,6 +5,7 @@ import { blockColorStyle } from "../editor/blockHandleModel";
 import { EmojiGlyph, PageIconGlyph } from "../page/PageIcon";
 import { useProductPages } from "../product/productPagesContext";
 import styles from "./FeedPostCallout.module.css";
+import { pageLineWords } from "@/lib/textDirection";
 
 /**
  * A callout in a feed post or a card's "페이지 콘텐츠", as its page draws it: its
@@ -36,7 +37,7 @@ export function FeedPostCallout({ block, text, className, textClassName, childre
         </span>
       )}
       <div className={styles.words}>
-        {text || !children ? <p className={textClassName}>{text || "\u200b"}</p> : null}
+        {text || !children ? <p className={textClassName} {...pageLineWords()}>{text || "\u200b"}</p> : null}
         {children}
       </div>
     </div>

@@ -1,32 +1,38 @@
-// A clip in a message, as Slack's: a video's still with "▶ 0:11", playing in
-// place with its line of controls (a bar to move along, play, the clock, the
-// sound, the speed) and full screen on hover; a sound's round play button,
-// its shape to press along, the clock and the speed.
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+// A clip in a message: a video's still with "▶ 0:11", playing in place with its
+// line of controls (a bar to move along, play, the clock, the sound, the speed)
+// and full screen on hover; a sound's round play button, its shape to press
+// along, the clock and the speed.
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { backFromCorner, holdAtCorner, playAs, playingOf, useCorner, type HeldFrom, type Playing } from "./corner";
 import * as I from "./icons";
+import { mediaKey, SPEEDS } from "./mediaKeys";
 import type { ShownFile } from "./MessageFiles";
 import { useMyPref } from "./myPrefs";
 import { clockOf } from "./recorder";
+import { sizeWords } from "./sizeWords";
 import type { Words } from "./words";
 
-/** How large a file is, as Slack's cards say it. */
-const sizeWords = (bytes: number) => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1e3))}kB`);
 
-const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 // One clip sounds at a time: the one starting stops the one before.
 let sounding: HTMLMediaElement | null = null;
 
-export function useMedia(given: number) {
+export function useMedia(given: number, begin?: Playing) {
   // A file that didn't say how long it lasts, as a clip does, says it once the browser read it.
   const [read, setRead] = useState(0);
   const duration = given || read;
   const media = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
   const [at, setAt] = useState(0);
-  const [speed, setSpeed] = useState(1);
-  const [quiet, setQuiet] = useState(false);
+  const [speed, setSpeed] = useState(begin?.speed ?? 1);
+  const [quiet, setQuiet] = useState(begin?.quiet ?? false);
+  // Held at the corner, it goes on as its message had it.
+  useEffect(() => {
+    if (!begin || !media.current) return;
+    playAs(media.current, begin);
+    setAt(begin.at * 1000);
+  }, []);
   const toggle = () => {
     const one = media.current;
     if (!one) return;
@@ -36,8 +42,10 @@ export function useMedia(given: number) {
   const seek = (milliseconds: number) => {
     const one = media.current;
     if (!one) return;
-    one.currentTime = Math.min(Math.max(milliseconds, 0), duration) / 1000;
-    setAt(one.currentTime * 1000);
+    // One not read yet doesn't say how long it lasts, and keeps where it is to begin.
+    const to = Math.min(Math.max(milliseconds, 0), duration || Infinity);
+    one.currentTime = to / 1000;
+    setAt(to);
   };
   // The clock moves smoothly while it plays.
   useEffect(() => {
@@ -56,6 +64,9 @@ export function useMedia(given: number) {
       setOn(true);
     },
     onPause: () => setOn(false),
+    // Its keys (mediaKeys.ts) change it where it plays: what it shows follows.
+    onRateChange: () => media.current && setSpeed(media.current.playbackRate),
+    onVolumeChange: () => media.current && setQuiet(media.current.muted),
     onEnded: () => {
       setOn(false);
       setAt(0);
@@ -64,6 +75,8 @@ export function useMedia(given: number) {
   };
   return {
     media,
+    // Its keys, heard where it plays.
+    keys: (event: KeyboardEvent<HTMLElement>) => mediaKey(event.nativeEvent, media.current) && event.preventDefault(),
     duration,
     on,
     at,
@@ -81,6 +94,34 @@ export function useMedia(given: number) {
       setQuiet(next);
     },
   };
+}
+
+/** What plays in a message, from which it may be held at the corner: hold does, away says it is there now.
+ * Playing as its message goes from the screen, it goes on at the corner where the reader lets it. */
+function useHolding(player: ReturnType<typeof useMedia>, file: ShownFile, place?: HeldFrom, onOpen?: () => void) {
+  // The conversation its message came in: as another opens, the list is drawn for that one before this message goes.
+  const kept = useRef(place);
+  if (kept.current?.ts !== place?.ts) kept.current = place;
+  const from = kept.current;
+  const away = useCorner()?.file.id === file.id;
+  const goesOn = useMyPref("media_corner") !== "false";
+  const { media, seek } = player;
+  const hold = () => {
+    const one = media.current;
+    if (!one || !from) return;
+    holdAtCorner({ file, from, onOpen, ...playingOf(one) });
+    one.pause();
+  };
+  const left = useRef(() => {});
+  left.current = () => goesOn && media.current && !media.current.paused && hold();
+  useLayoutEffect(() => () => left.current(), []);
+  useEffect(() => {
+    const how = away || !from ? undefined : backFromCorner(file.id);
+    if (!how || !media.current) return;
+    playAs(media.current, how);
+    seek(how.at * 1000);
+  }, [away]);
+  return { away: Boolean(from) && away, hold: from && hold };
 }
 
 function SpeedMenu({ t, speed, onSpeed }: { t: Words; speed: number; onSpeed: (speed: number) => void }) {
@@ -145,11 +186,19 @@ export function Wave(props: { t: Words; samples: number[]; at: number; duration:
   );
 }
 
-export function AudioClip({ t, file, tools }: { t: Words; file: ShownFile; tools?: ReactNode }) {
-  const player = useMedia(file.clip?.duration ?? 0);
+/** What a sound or a video is given beside its file: the message it may be held at the corner from (from),
+ * or, at the corner, how it goes on there (begin). */
+type Placed = { from?: HeldFrom; begin?: Playing };
+/** Its tools, or what makes them from what holds it at the corner. */
+type Tools = ReactNode | ((corner?: () => void) => ReactNode);
+const toolsOf = (tools: Tools, hold?: () => void) => (typeof tools === "function" ? tools(hold) : tools);
+
+export function AudioClip({ t, file, tools, from, begin }: { t: Words; file: ShownFile; tools?: Tools } & Placed) {
+  const player = useMedia(file.clip?.duration ?? 0, begin);
   const { duration } = player;
+  const held = useHolding(player, file, from);
   return (
-    <div className="m-audio-clip">
+    <div className={held.away ? "m-audio-clip m-held-away" : "m-audio-clip"} inert={held.away} onKeyDown={player.keys}>
       <audio ref={player.media} src={file.url} preload="metadata" {...player.events} />
       <button type="button" className="m-clip-play" aria-label={t(player.on ? "pauseWord" : "playWord")} onClick={player.toggle}>
         {player.on ? <span className="m-pause-mark" /> : <I.Play size={18} filled />}
@@ -157,7 +206,40 @@ export function AudioClip({ t, file, tools }: { t: Words; file: ShownFile; tools
       <Wave t={t} samples={file.clip?.samples ?? []} at={player.at} duration={duration} bars={40} onSeek={player.seek} />
       <span className="m-clip-clock">{clockOf(player.at || (player.on ? 0 : duration))}</span>
       <SpeedMenu t={t} speed={player.speed} onSpeed={player.setSpeed} />
-      {tools}
+      {toolsOf(tools, held.hold)}
+    </div>
+  );
+}
+
+/** A sound on a page of its own words (a canvas's), in a card: its round play button beside its
+ * name, how long it lasts and how large it is, its tools at the end; under them its shape to press
+ * along, the clock and the speed. */
+export function SoundControls({ t, file, name, children }: { t: Words; file: ShownFile; name: string; children?: ReactNode }) {
+  const player = useMedia(file.clip?.duration ?? 0);
+  const { duration } = player;
+  // As many bars as its line has room for, 3 wide and 3 apart.
+  const line = useRef<HTMLDivElement>(null);
+  const [bars, setBars] = useState(100);
+  useEffect(() => {
+    const sized = new ResizeObserver(([entry]) => entry && setBars(Math.max(8, Math.floor((entry.contentRect.width - 110) / 6))));
+    if (line.current) sized.observe(line.current);
+    return () => sized.disconnect();
+  }, []);
+  return (
+    <div className="m-sound-wide" onKeyDown={player.keys}>
+      <audio ref={player.media} src={file.url} preload="metadata" {...player.events} />
+      <div>
+        <button type="button" className="m-clip-play" aria-label={t(player.on ? "pauseWord" : "playWord")} onClick={player.toggle}>
+          {player.on ? <span className="m-pause-mark" /> : <I.Play size={18} filled />}
+        </button>
+        <span className="m-attached-words"><strong>{name}</strong><small>{clockOf(duration)} ({sizeWords(file.size)})</small></span>
+        {children}
+      </div>
+      <div ref={line}>
+        <Wave t={t} samples={file.clip?.samples ?? []} at={player.at} duration={duration} bars={bars} onSeek={player.seek} />
+        <span className="m-clip-clock">{clockOf(player.at)}</span>
+        <SpeedMenu t={t} speed={player.speed} onSpeed={player.setSpeed} />
+      </div>
     </div>
   );
 }
@@ -183,42 +265,55 @@ function usePinned(playing: boolean) {
   return { spot, pinned: allowed && playing && away, height };
 }
 
-/** A sound file that is no clip, as Slack's card: its round play button, its name, how long it lasts and how large it is. */
-export function SoundFile({ t, file, tools, children }: { t: Words; file: ShownFile; tools?: ReactNode; children?: ReactNode }) {
-  const player = useMedia(0);
+/** A sound file that is no clip, in a card: its round play button, its name, how long it lasts and
+ * how large it is. One alone in its message (more, its ⋮) has a line of controls under them: a bar
+ * to move along, the clock and the speed. */
+export function SoundFile({ t, file, tools, more, children, from, begin }: { t: Words; file: ShownFile; tools?: ReactNode; more?: Tools; children?: ReactNode } & Placed) {
+  const player = useMedia(0, begin);
+  const { at, duration } = player;
+  const lined = more !== undefined;
+  const held = useHolding(player, file, from);
   return (
-    <div className="m-file-card m-sound-file">
+    <div className={`m-file-card m-sound-file${lined ? " m-sound-lined" : ""}${held.away ? " m-held-away" : ""}`} inert={held.away} onKeyDown={player.keys}>
       <audio ref={player.media} src={file.url} preload="metadata" {...player.events} />
       <button type="button" className="m-clip-play" aria-label={t(player.on ? "pauseWord" : "playWord")} onClick={player.toggle}>
         {player.on ? <span className="m-pause-mark" /> : <I.Play size={18} filled />}
       </button>
       <span className="m-attached-words">
         <strong>{file.title || file.name}</strong>
-        <small>{clockOf(player.on || player.at ? player.at : player.duration)} ({sizeWords(file.size)})</small>
+        <small>{clockOf(!lined && (player.on || at) ? at : duration)} ({sizeWords(file.size)})</small>
       </span>
       {tools}
       {children}
+      {lined && (
+        <div className="m-sound-line">
+          <input type="range" className="m-clip-scrub" min={0} max={duration} step={100} value={at} aria-label={t("timeScrubber")} aria-valuetext={clockOf(at)}
+            data-begun={player.on || at > 0} style={{ ["--part" as string]: `${duration ? (at / duration) * 100 : 0}%` }} onChange={(event) => player.seek(Number(event.target.value))} />
+          <span className="m-clip-clock">{clockOf(player.on || at ? at : duration)}</span>
+          <SpeedMenu t={t} speed={player.speed} onSpeed={player.setSpeed} />
+          {toolsOf(more, held.hold)}
+        </div>
+      )}
     </div>
   );
 }
 
-/** A video playing in place. Its tools stand at its corner; given as what
- * makes them from what holds it at the corner, they are a video file's
- * own ⋮, which holds that, and its ▶ and length stay until it plays. */
-export function VideoClip({ t, file, tools, onOpen }: { t: Words; file: ShownFile; tools?: ReactNode | ((corner: () => void) => ReactNode); onOpen?: () => void }) {
-  const player = useMedia(file.clip?.duration ?? 0);
+/** A video playing in place, its tools at its corner. A video file's ▶ and length stay until it plays. */
+export function VideoClip({ t, file, tools, onOpen, from, begin }: { t: Words; file: ShownFile; tools?: Tools; onOpen?: () => void } & Placed) {
+  const player = useMedia(file.clip?.duration ?? 0, begin);
   const { duration } = player;
-  const [begun, setBegun] = useState(false);
+  const [begun, setBegun] = useState(Boolean(begin && (begin.on || begin.at)));
+  const still = file.clip?.still ?? file.still;
   const part = duration ? (player.at / duration) * 100 : 0;
   const pin = usePinned(player.on);
-  const corner = () => void player.media.current?.requestPictureInPicture().catch(() => undefined);
+  const held = useHolding(player, file, from, onOpen);
   return (
-    <div ref={pin.spot} className="m-video-spot" style={pin.pinned ? { height: pin.height } : undefined}>
-    <div className={`m-video-clip${typeof tools === "function" ? " m-video-file" : ""}${begun ? " m-begun" : ""}${player.on ? " m-on" : ""}${pin.pinned ? " m-media-pinned" : ""}`}>
+    <div ref={pin.spot} className={held.away ? "m-video-spot m-held-away" : "m-video-spot"} inert={held.away} style={pin.pinned ? { height: pin.height } : undefined}>
+    <div className={`m-video-clip${file.clip ? "" : " m-video-file"}${begun ? " m-begun" : ""}${player.on ? " m-on" : ""}${pin.pinned ? " m-media-pinned" : ""}`} onKeyDown={player.keys}>
       <video
         ref={player.media}
         src={file.url}
-        poster={file.clip?.still}
+        poster={still}
         preload={file.clip?.still ? "none" : "metadata"}
         playsInline
         onClick={player.toggle}
@@ -234,16 +329,12 @@ export function VideoClip({ t, file, tools, onOpen }: { t: Words; file: ShownFil
         <button type="button" className="m-icon-button" aria-label={t("fullScreen")} title={t("fullScreen")} onClick={() => (onOpen ? (player.media.current?.pause(), onOpen()) : void player.media.current?.requestFullscreen())}>
           <I.Expand size={16} />
         </button>
-        {typeof tools === "function" ? tools(corner) : (
-          <>
-            {document.pictureInPictureEnabled && (
-              <button type="button" className="m-icon-button" aria-label={t("pinToCorner")} title={t("pinToCorner")} onClick={corner}>
-                <I.Copy size={16} />
-              </button>
-            )}
-            {tools}
-          </>
+        {held.hold && (
+          <button type="button" className="m-icon-button" aria-label={t("pinToCorner")} title={t("pinToCorner")} onClick={held.hold}>
+            <I.Copy size={16} />
+          </button>
         )}
+        {toolsOf(tools, held.hold)}
       </div>
       <div className="m-clip-line">
         <input
@@ -263,9 +354,11 @@ export function VideoClip({ t, file, tools, onOpen }: { t: Words; file: ShownFil
           </button>
           <span className="m-clip-clock">{clockOf(begun ? player.at : duration)}</span>
           <button type="button" aria-pressed={player.quiet} aria-label={t(player.quiet ? "soundOn" : "soundOff")} title={t(player.quiet ? "soundOn" : "soundOff")} onClick={() => player.setQuiet(!player.quiet)}>
-            {player.quiet ? <I.BellOff size={16} /> : <I.Headphones size={16} />}
+            {player.quiet ? <I.SpeakerOff size={16} /> : <I.Speaker size={16} />}
           </button>
           <SpeedMenu t={t} speed={player.speed} onSpeed={player.setSpeed} />
+          {/* A video has no captions here: the button stands dim and says so. */}
+          <button type="button" className="m-clip-captions" disabled aria-label={t("noCaptions")} title={t("noCaptions")}><span aria-hidden="true">CC</span></button>
         </div>
       </div>
     </div>

@@ -60,7 +60,7 @@ function renderGo(contract, digest) {
   lines.push('')
   const boundNames = {
     listPage: 'commentListPageSize', deleteTurn: 'commentDeleteTurnSize',
-    identifierRunes: 'commentIdentifierRunes', bodyBytes: 'commentBodyBytes',
+    identifierRunes: 'commentIdentifierRunes', blockIdentifierRunes: 'commentBlockIdentifierRunes', bodyBytes: 'commentBodyBytes',
     cursorBytes: 'commentCursorBytes',
     notificationInboxScan: 'commentNotificationInboxScanSize',
     notificationInboxDefault: 'commentNotificationInboxDefaultSize',

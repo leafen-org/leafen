@@ -7,23 +7,25 @@ import { UniqueID } from "@tiptap/extension-unique-id";
 import { Link } from "@tiptap/extension-link";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { columnResizing, tableEditing } from "@tiptap/pm/tables";
 import { ySyncPluginKey } from "y-prosemirror";
 
-import { BookmarkCard, DateMark, EmojiMark, FileCard, ImageBlock, Mention, ChannelMark, MessageCard, UserCard } from "./blocks";
+import { BookmarkCard, EmojiMark, FileCard, ImageBlock, Mention, ChannelMark, MessageCard, UserCard } from "./blocks";
+import { newID } from "./blockIDs";
+import { CodeCommands, CodeNames } from "./codeNames";
+import { DateNode } from "./dates";
+import { GivenMark, nameOf } from "./GivenMark";
+import { PlaceholderBlock } from "./PlaceholderBlock";
+import { OwnWay } from "./ownWay";
+import { isRemote } from "./remote";
+import { tableCells, tableResizing } from "./tableSides";
 import { Variable } from "./variable";
 
 // The blocks with an ID of their own: what a section's link and the Web
 // API's edits name them by.
 const SECTIONS = [
   "paragraph", "heading", "bulletList", "orderedList", "listItem", "taskList", "taskItem", "blockquote", "callout", "codeBlock",
-  "horizontalRule", "table", "columns", "image", "file", "userCard", "message", "bookmark",
+  "horizontalRule", "table", "columns", "image", "file", "userCard", "message", "bookmark", "placeholder",
 ];
-
-const LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789";
-function newID(): string {
-  return [...crypto.getRandomValues(new Uint8Array(20))].map((byte) => LETTERS[byte % LETTERS.length]).join("");
-}
 
 const Title = Node.create({
   name: "title",
@@ -59,7 +61,7 @@ const Canvas = Node.create({ name: "doc", topNode: true, content: "title block+"
 const Callout = Node.create({
   name: "callout",
   group: "block",
-  content: "(paragraph | heading | codeBlock | bulletList | orderedList | taskList)+",
+  content: "(paragraph | heading | codeBlock | bulletList | orderedList | taskList | bookmark)+",
   defining: true,
   parseHTML: () => [{ tag: "div[data-callout]" }],
   renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-callout": "" }), 0],
@@ -75,7 +77,7 @@ const Columns = Node.create({
 });
 const Column = Node.create({
   name: "column",
-  content: "(paragraph | heading | codeBlock | bulletList | orderedList | taskList | blockquote | callout | image | file | userCard | message | bookmark | horizontalRule)+",
+  content: "(paragraph | heading | codeBlock | bulletList | orderedList | taskList | blockquote | callout | image | file | userCard | message | bookmark | placeholder | horizontalRule)+",
   isolating: true,
   parseHTML: () => [{ tag: "div[data-column]" }],
   renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-column": "" }), 0],
@@ -92,7 +94,7 @@ const TableRoles = Extension.create({
   name: "tableRoles",
   extendNodeSchema: (extension) => (ROLES[extension.name] ? { tableRole: ROLES[extension.name] } : {}),
   addProseMirrorPlugins() {
-    return [...(this.editor.isEditable ? [columnResizing({ handleWidth: 5, cellMinWidth: 60 })] : []), tableEditing()];
+    return [...(this.editor.isEditable ? [tableResizing()] : []), tableCells()];
   },
 });
 const Table = Node.create({
@@ -118,7 +120,15 @@ function card(name: string, settings: Record<string, unknown>, view: Parameters<
     addAttributes: () => Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, { default: value }])),
     parseHTML: () => [{ tag: `div[data-canvas-${name.toLowerCase()}]` }],
     renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { [`data-canvas-${name.toLowerCase()}`]: "" })],
-    addNodeView: () => ReactNodeViewRenderer(view),
+    addNodeView: () => (props) => {
+      // Its ID on the element, as any block has: where its comments and reactions stand, and a link to it leads.
+      const named = { attrs: ({ node }: { node: { attrs: Record<string, unknown> } }) => ({ "data-id": String(node.attrs.id ?? "") }) };
+      const drawn = ReactNodeViewRenderer(view, named)(props) as ReturnType<ReturnType<typeof ReactNodeViewRenderer>> & { stopEvent: (event: Event) => boolean };
+      // A list stands in it to be worked with: its presses, keys and clipboard are its own, the canvas hears none of them.
+      const stop = drawn.stopEvent.bind(drawn);
+      drawn.stopEvent = (event) => (event.target instanceof Element && event.target.closest(".m-canvas-live") !== null) || stop(event);
+      return drawn;
+    },
   });
 }
 function inline(name: string, setting: string, view: Parameters<typeof ReactNodeViewRenderer>[0], words: (value: string) => string) {
@@ -139,10 +149,6 @@ function inline(name: string, setting: string, view: Parameters<typeof ReactNode
   });
 }
 
-// A change another screen made, brought in by the shared document.
-export const isRemote = (transaction: { getMeta: (key: typeof ySyncPluginKey) => unknown }): boolean =>
-  (transaction.getMeta(ySyncPluginKey) as { isChangeOrigin?: boolean } | undefined)?.isChangeOrigin === true;
-
 // Among those, one a person made there just now: not the document drawn
 // whole as the editor opens (binding), nor this screen's own undo.
 export const isOthers = (transaction: { getMeta: (key: typeof ySyncPluginKey) => unknown }): boolean => {
@@ -150,10 +156,31 @@ export const isOthers = (transaction: { getMeta: (key: typeof ySyncPluginKey) =>
   return meta?.isChangeOrigin === true && !meta.binding && !meta.isUndoRedoOperation;
 };
 
+// The canvas's keys where the editor's own differ: ⇧⌘X strikethrough, ⇧⌘C
+// inline code, ⇧⌘> block quote, ⌥⇧⌘C code block (its ⌘⇧S, ⌘E, ⌘⇧B and ⌘⌥C stay
+// too).
+const SlackKeys = Extension.create({
+  name: "slackKeys",
+  addKeyboardShortcuts() {
+    const quote = () => this.editor.commands.toggleBlockquote();
+    return {
+      "Mod-Shift-x": () => this.editor.commands.toggleStrike(),
+      "Mod-Shift-c": () => this.editor.commands.toggleCode(),
+      "Mod-Shift->": quote,
+      "Mod->": quote,
+      "Mod-Shift-.": quote,
+      "Mod-Alt-Shift-c": () => this.editor.commands.toggleCodeBlock(),
+    };
+  },
+});
+
 export function canvasExtensions(editable: boolean): Extensions {
   return [
     Canvas,
     Title,
+    SlackKeys,
+    CodeNames,
+    CodeCommands,
     // The shared document undoes and keeps its own end; links are ours.
     StarterKit.configure({ document: false, undoRedo: false, trailingNode: false, link: false, heading: { levels: [1, 2, 3] } }),
     Link.extend({ addAttributes: () => ({ href: { default: null } }) }).configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
@@ -173,11 +200,14 @@ export function canvasExtensions(editable: boolean): Extensions {
     card("userCard", { user: null }, UserCard),
     card("message", { channel: null, ts: null }, MessageCard),
     card("bookmark", { url: null }, BookmarkCard),
+    card("placeholder", { kind: null, title: null }, PlaceholderBlock),
     inline("mention", "user", Mention, (id) => `<@${id}>`),
     inline("channel", "channel", ChannelMark, (id) => `<#${id}>`),
     inline("emoji", "name", EmojiMark, (name) => `:${name}:`),
-    inline("date", "date", DateMark, (day) => day),
+    inline("given", "file", GivenMark, nameOf),
+    DateNode,
     Variable,
+    OwnWay,
     UniqueID.configure({ types: SECTIONS, attributeName: "id", generateID: newID, updateDocument: editable, filterTransaction: (transaction) => !isRemote(transaction) }),
   ];
 }

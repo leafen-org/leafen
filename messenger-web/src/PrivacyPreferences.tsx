@@ -1,11 +1,10 @@
-// 환경설정 › 비공개 및 가시성, as Slack's: whether people of connected
-// organizations find one by email — with Slack's word that it is this
-// workspace's alone (a preference is kept by the server one is signed in to;
-// one's other workspaces are found from the workspace switcher's "add"
-// window) —, who may share one's contact with people of other
-// organizations, and the people one hides — their messages not shown, their
-// mentions and direct messages heard of nowhere — each shown again with one
-// press.
+// 환경설정 › 비공개 및 가시성: whether people of connected organizations find
+// one by email — with a word that it is this workspace's alone (a preference is
+// kept by the server one is signed in to; one's other workspaces are found from
+// the workspace switcher's "add" window) —, who may share one's contact with
+// people of other organizations, and the people one hides — their messages not
+// shown, their mentions and direct messages heard of nowhere — each shown again
+// with one press.
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { useContext, useEffect, useState } from "react";
 import { callMethod } from "./api";
@@ -33,10 +32,11 @@ export function PrivacyPreferences({ t, me, onFind }: { t: Words; me: string; on
   return (
     <section>
       <h3>{t("connectFindable")}</h3>
-      <p>{t("connectFindableHint")}</p>
+      <p>{t("connectFindableHint")} <GuideLink to="channels-with-other-organizations">{t("learnMore")}</GuideLink></p>
       <label className="m-preferences-choice">
         <input type="radio" name="connect_discoverable" checked={found} onChange={() => void setMyPref("connect_discoverable", "")} />
-        <span>{t("connectFindableAnyone", { email })}</span>
+        {/* One with no address of their own (a server's first administrator, named alone) has none to show. */}
+        <span>{email ? t("connectFindableAnyone", { email }) : t("connectFindableAnyoneNoEmail")}</span>
       </label>
       <label className="m-preferences-choice">
         <input type="radio" name="connect_discoverable" checked={!found} onChange={() => void setMyPref("connect_discoverable", "nobody")} />
@@ -47,7 +47,7 @@ export function PrivacyPreferences({ t, me, onFind }: { t: Words; me: string; on
         <p>
           <strong>{t("prefsThisWorkspaceOnly")}</strong>
           {t("prefsThisWorkspaceOnlyHint")}
-          {/* Slack's link goes to one's other workspaces: here the switcher's "add" window, their ways. */}
+          {/* The way to one's other workspaces: the switcher's "add" window. */}
           {" "}<button type="button" className="m-pref-alert-link" onClick={onFind}>{t("findMyWorkspaces")}</button>
         </p>
       </div>

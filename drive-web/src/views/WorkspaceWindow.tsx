@@ -1,10 +1,11 @@
-// One workspace, as the original shows it over the workspaces' page: its name
-// with a menu, how many of its 25 files it holds, its files with when each was
-// last changed, each with the file's menu ending in taking it out; files are
-// added from a panel at the window's right, the person's recent files first.
+// One workspace, shown over the workspaces' page: its name with a menu, how
+// many of its 25 files it holds, its files with when each was last changed,
+// each with the file's menu ending in taking it out; files are added from a
+// panel at the window's right, the person's recent files first.
 import { useMemo, useState } from "react";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
-import { api, type DriveFile, type Workspace } from "../api";
+import { api, quoted, SHORTCUT, type DriveFile, type Workspace } from "../api";
+import { useDialogKeyboard } from "../dialogs/dialogKeyboard";
 import { useActions } from "../files/actions";
 import { dateGroup } from "../files/dateGroups";
 import { told } from "../files/each";
@@ -17,7 +18,9 @@ import { formatWhen, shownKind } from "../format";
 import { t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
+import { kindsInParts, parted } from "../menuOrder";
 import { useEscape } from "../share/parts";
+import { pointOf } from "../shell/pointOf";
 import { useDrive } from "../state";
 import { useIntoWorkspaces } from "./workspaceDeeds";
 import { useWorkspaceFiles, useWorkspaceFilesDeeds } from "./workspacesShown";
@@ -26,6 +29,7 @@ export function WorkspaceWindow({ workspace, onClose, onRename, onHide, onDelete
   workspace: Workspace; onClose: () => void; onRename: () => void; onHide: () => void; onDelete: () => void;
 }) {
   const { fail, notify } = useDrive();
+  const keyboard = useDialogKeyboard();
   const actions = useActions();
   const rowMenu = useWorkspaceFileMenu(workspace.id);
   const files = useWorkspaceFiles(workspace.id);
@@ -47,12 +51,12 @@ export function WorkspaceWindow({ workspace, onClose, onRename, onHide, onDelete
   };
   return (
     <div className={`scrim${adding ? " workspace-adding" : ""}`} onMouseDown={(event) => event.target === event.currentTarget && !adding && onClose()}>
-      <div className="workspace-window" role="dialog" aria-label={workspace.name}>
+      <div className="workspace-window" {...keyboard} aria-labelledby={undefined} aria-label={workspace.name}>
         <header className="workspace-window-head">
           <div className="grow">
             <h2>
               {workspace.name}
-              <button className="icon-button small" aria-label={t("workspaces.actions")} onClick={(event) => setMenu({ items: title, x: event.clientX, y: event.clientY + 12 })}>
+              <button className="icon-button small" aria-label={t("workspaces.actions")} onClick={(event) => setMenu({ items: title, ...pointOf(event, 12) })}>
                 <Icon name="down" size={20} />
               </button>
             </h2>
@@ -91,7 +95,7 @@ export function WorkspaceWindow({ workspace, onClose, onRename, onHide, onDelete
                     </span>
                   </span>
                   <span role="gridcell">{formatWhen(file.modifiedTime)} {file.lastModifyingUser?.me ? t("owner.me") : (file.lastModifyingUser?.displayName ?? "")}</span>
-                  <button className="icon-button small" aria-label={t("row.more")} onClick={(event) => setMenu({ items: rowMenu(file), x: event.clientX, y: event.clientY })}>
+                  <button className="icon-button small" aria-label={t("row.more")} onClick={(event) => setMenu({ items: rowMenu(file), ...pointOf(event) })}>
                     <Icon name="more" size={20} />
                   </button>
                 </div>
@@ -111,27 +115,24 @@ export function WorkspaceWindow({ workspace, onClose, onRename, onHide, onDelete
   );
 }
 
-/** A file's menu in a workspace: the file's own, its trash given way to taking it out of the workspace, as the original's. */
+/** A file's menu in a workspace: the file's own, its trash given way to taking it out of the workspace. */
 export function useWorkspaceFileMenu(workspaceId: string): (file: DriveFile) => MenuItem[] {
   const { about, fail, notify, setDetailsOpen, setDetailsTab, setDetailsPart } = useDrive();
   const actions = useActions();
   const { takeOut } = useWorkspaceFilesDeeds();
   const into = useIntoWorkspaces();
-  return (file) => {
-    const items = fileMenu([file], actions, {
+  return (file) =>
+    fileMenu([file], actions, {
       into, colors: about.folderColorPalette, elsewhere: true, asksToSign: about.leafenCanRequestSignatures,
       showDetails: (_file, tab, part) => (setDetailsTab(tab ?? "details"), setDetailsPart(part ?? null), setDetailsOpen(true)),
+      instead: ["remove-from-workspace", {
+        label: t("workspaces.remove"), icon: "close",
+        onSelect: () => void takeOut(workspaceId, [file]).then(({ failed }) => (failed.length ? fail(failed[0].error) : notify(t("workspaces.removed")))),
+      }],
     });
-    const at = items.findIndex((item) => item !== "separator" && "label" in item && item.label === t("menu.trash"));
-    const out: MenuItem = {
-      label: t("workspaces.remove"), icon: "close",
-      onSelect: () => void takeOut(workspaceId, [file]).then(({ failed }) => (failed.length ? fail(failed[0].error) : notify(t("workspaces.removed")))),
-    };
-    return at < 0 ? [...items, "separator", out] : [...items.slice(0, at), out, ...items.slice(at + 1)];
-  };
 }
 
-/** "Changed today", "changed yesterday" or "changed on 3 Dec", as the original says it under a workspace's file. */
+/** "Changed today", "changed yesterday" or "changed on 3 Dec", said under a workspace's file. */
 export function changedWhen(iso: string | undefined): string {
   const group = dateGroup(iso);
   return group === t("group.today") ? t("workspaces.changedToday") : t("workspaces.changedOn", { when: formatWhen(iso) });
@@ -145,6 +146,7 @@ const placeTerms: Record<Place, string> = { recent: "", mine: " and 'me' in owne
 /** The panel at the window's right whose files are added: where and of what kind, as rows or tiles by day, a bar taking those picked. */
 function AddToWorkspace({ room, onClose, onAdd }: { room: number; onClose: () => void; onAdd: (files: DriveFile[]) => void }) {
   const { about, fail } = useDrive();
+  const keyboard = useDialogKeyboard();
   const [place, setPlace] = useState<Place>("recent");
   const [kind, setKind] = useState<string | undefined>();
   const [layout, setLayout] = useState<"list" | "grid">("list");
@@ -153,7 +155,9 @@ function AddToWorkspace({ room, onClose, onAdd }: { room: number; onClose: () =>
   const [picked, setPicked] = useState<DriveFile[]>([]);
   const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
   const kindTerm = kind ? searchTerms(writeSearch({ words: "", type: kind }, about.rootFolderId), []).join(" and ") : "";
-  const query = ["trashed = false", `mimeType != 'application/vnd.google-apps.folder'`, ...(kindTerm ? [kindTerm] : []), ...(words.trim() ? [`name contains '${words.trim().replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`] : [])].join(" and ") + placeTerms[place];
+  const query = ["trashed = false", `mimeType != 'application/vnd.google-apps.folder'`, ...(kindTerm ? [kindTerm] : []), ...(words.trim() ? [`name contains '${words.trim().replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`] : []),
+    // Among the recent is no file the person took out of their views, found by its name still, and one opened by its shortcut is there itself.
+    ...(place === "recent" && !words.trim() ? [`mimeType != ${quoted(SHORTCUT)}`, "removedByMe = false"] : [])].join(" and ") + placeTerms[place];
   const { items, more } = usePages((token) => api.list(query, "recency desc", token).then((answer) => ({ items: answer.files, next: answer.nextPageToken })), query, 0, fail);
   const groups = useMemo(() => {
     const all: { name: string; files: DriveFile[] }[] = [];
@@ -165,13 +169,12 @@ function AddToWorkspace({ room, onClose, onAdd }: { room: number; onClose: () =>
     return all;
   }, [items]);
   const placeItems: MenuItem[] = places.map((each) => ({ label: t(placeNames[each]), checked: place === each, onSelect: () => setPlace(each) }));
-  const kindItems: MenuItem[] = searchKinds
-    .filter((each) => each !== "folder")
-    .map((each) => ({ label: kindName(each), checked: kind === each, onSelect: () => setKind(kind === each ? undefined : each) }));
+  const kindItems = parted(kindsInParts(searchKinds.filter((each) => each !== "folder"))
+    .map((part) => part.map((each) => ({ label: kindName(each), checked: kind === each, onSelect: () => setKind(kind === each ? undefined : each) }))));
   const pick = (file: DriveFile) =>
     setPicked((now) => (now.some((one) => one.id === file.id) ? now.filter((one) => one.id !== file.id) : now.length < room ? [...now, file] : now));
   return (
-    <aside className="workspace-add" role="dialog" aria-label={t("workspaces.addTitle")} onMouseDown={(event) => event.stopPropagation()}>
+    <div className="workspace-add" {...keyboard} aria-labelledby={undefined} aria-label={t("workspaces.addTitle")} onMouseDown={(event) => event.stopPropagation()}>
       <header className="workspace-add-head">
         <img src={serviceIconUrl("drive", 24)} srcSet={serviceIconSrcSet("drive", 24)} alt="" width={24} height={24} />
         <h2 className="grow">{t("workspaces.addTitle")}</h2>
@@ -187,10 +190,10 @@ function AddToWorkspace({ room, onClose, onAdd }: { room: number; onClose: () =>
             <Icon name="search" size={20} />
           </button>
         )}
-        <button className="chip on" onClick={(event) => setMenu({ x: event.clientX, y: event.clientY + 16, items: placeItems })}>
+        <button className="chip on" onClick={(event) => setMenu({ ...pointOf(event, 16), items: placeItems })}>
           <Icon name="check" size={16} /> {t(placeNames[place])} <Icon name="down" size={16} />
         </button>
-        <button className={`chip${kind ? " on" : ""}`} onClick={(event) => setMenu({ x: event.clientX, y: event.clientY + 16, items: kindItems })}>
+        <button className={`chip${kind ? " on" : ""}`} onClick={(event) => setMenu({ ...pointOf(event, 16), items: kindItems })}>
           {kind ? kindName(kind) : t("workspaces.kind")} <Icon name="down" size={16} />
         </button>
       </div>
@@ -213,7 +216,7 @@ function AddToWorkspace({ room, onClose, onAdd }: { room: number; onClose: () =>
                   {layout === "grid" ? (
                     <span className="workspace-add-thumb"><Thumbnail file={file} size={48} /></span>
                   ) : (
-                    // In rows a picture shows itself, any other file its kind, as the original's.
+                    // In rows a picture shows itself, any other file its kind.
                     <span className="workspace-add-icon">{file.mimeType.startsWith("image/") ? <Thumbnail file={file} size={20} /> : <KindIcon kind={shownKind(file)} />}</span>
                   )}
                   <span className="workspace-add-name">
@@ -239,6 +242,6 @@ function AddToWorkspace({ room, onClose, onAdd }: { room: number; onClose: () =>
         </footer>
       )}
       {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
-    </aside>
+    </div>
   );
 }

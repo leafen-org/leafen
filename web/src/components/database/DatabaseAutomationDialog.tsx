@@ -18,6 +18,8 @@ import { automationViewFilterCount, databaseAutomationEditorBounds, type Automat
 import { AutomationDialogConditions } from "./AutomationDialogConditions";
 import { triggerConditions } from "./automationConditionEditing";
 import styles from "./DatabaseAutomationDialog.module.css";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
+import { choiceWords } from "@/lib/textDirection";
 
 /**
  * An automation's editor on a desktop: 500×600 in the middle, its name in
@@ -105,7 +107,6 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
   const scopeName = draftScope.type === "view"
     ? (() => { const view = views.find(({ id }) => id === draftScope.viewId); return view ? viewDisplayName(view) : databaseName; })()
     : databaseName;
-  const [scopeBefore = "", scopeAfter = ""] = t("databaseView:automationScopeAllPages", { name: "\u0001" }).split("\u0001");
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
@@ -136,12 +137,12 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
           ) : null}
           <p className={styles.scope} data-automation-scope-row>
             {draftTrigger.type === "schedule" ? <span className={styles.scopeName}>{t("databaseView:automationScopeDatabase", { name: databaseName })}</span> : <>
-              {scopeBefore}
-              <button type="button" className={styles.scopeButton} disabled={readOnly} data-automation-scope-pick
-                onClick={(event) => setScopeFrom(event.currentTarget)}>
-                <span className={styles.scopeName}>{scopeName}</span><ChevronDown size="tiny" aria-hidden="true" />
-              </button>
-              {scopeAfter}
+              {sentencePlaces({
+                name: <button type="button" className={styles.scopeButton} disabled={readOnly} data-automation-scope-pick
+                  onClick={(event) => setScopeFrom(event.currentTarget)}>
+                  <span className={styles.scopeName} {...choiceWords(scopeName)}>{scopeName}</span><ChevronDown size="tiny" aria-hidden="true" />
+                </button>,
+              }, (at) => t("databaseView:automationScopeAllPages", at))}
             </>}
           </p>
           </div>

@@ -1,0 +1,1128 @@
+diff --git a/locales/ar/common.tsv b/locales/ar/common.tsv
+index 1ede7c2..7cf6d54 100644
+--- a/locales/ar/common.tsv
++++ b/locales/ar/common.tsv
+@@ -1302,3 +1302,67 @@ unit	{n} MiB	{n} م.ب.ث
+ unit	{n} TB	{n} ت.ب
+ unit	{n} TiB	{n} ت.ب.ث
+ 	● Recording	● قيد التسجيل
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	الآن
++@id	age.nowShort	الآن
++@id	age.yesterday	أمس
++@plural	{n} min ago|{n} min ago	قبل {n} دقيقة|قبل {n} دقيقة|قبل {n} دقيقة|قبل {n} دقيقة|قبل {n} دقيقة|قبل {n} دقيقة
++@plural	{n} h ago|{n} h ago	قبل {n} ساعة|قبل {n} ساعة|قبل {n} ساعة|قبل {n} ساعة|قبل {n} ساعة|قبل {n} ساعة
++@plural	{n} day ago|{n} days ago	قبل {n} يوم|قبل {n} يوم|قبل {n} يومين|قبل {n} أيام|قبل {n} يومًا|قبل {n} يوم
++@id	paragraphDialog.beforeText	قبل النص
++@id	paragraphDialog.afterText	بعد النص
++@id	paragraphDialog.by	بمقدار
++@id	paragraphDialog.spaceBefore	التباعد قبل الفقرة
++@id	paragraphDialog.spaceAfter	التباعد بعد الفقرة
++@id	paragraphDialog.at	بمقدار
++@id	paragraphDialog.sample	نص نموذجي
++@id	paragraphDialog.hanging	معلّقة
++@id	paragraphDialog.oneAndHalf	1.5 سطر
++@id	paragraphDialog.multiple	متعدد
++	Number of columns	عدد الأعمدة
++	Number of rows	عدد الصفوف
++@id	pageSetupDialog.charsPerLine	الأحرف في السطر
++@id	pageSetupDialog.gutter	هامش التجليد
++@id	pageSetupDialog.linesPerPage	الأسطر في الصفحة
++@id	pageSetupDialog.paperSize	حجم الورق
++@id	pageSetupDialog.sectionDirection	اتجاه المقطع
++@id	pageSetupDialog.verticalAlignment	المحاذاة العمودية
++@id	hyperlink.email	عنوان البريد الإلكتروني
++	Apply to the whole document	تطبيق على المستند بأكمله
++@id	find.clearHighlight	مسح التمييز
++@id	find.highlightAll	تمييز الكل
++@id	columns.number	العدد:
++@id	columns.columnN	العمود {n}:
++	Update automatically	تحديث تلقائي
++@id	comments.title	التعليقات {n}
++@id	comments.search	البحث في التعليقات
++@id	comments.sortBy	فرز حسب: {sort}
++@id	comments.sortPage	الصفحة
++@id	comments.sortAuthor	الكاتب
++@id	comments.sortDate	التاريخ
++@id	comments.sortType	النوع
++@id	comments.sortColor	اللون
++@id	comments.add	إضافة تعليق
++@id	comments.reply	إضافة رد
++@id	comments.post	نشر
++@id	comments.save	حفظ
++@id	comments.cancel	إلغاء
++@id	comments.more	المزيد
++@id	comments.edit	تحرير
++@id	comments.setStatus	تعيين الحالة
++@id	comments.delete	حذف
++@id	comments.replyButton	رد
++@id	comments.resolve	حل
++@id	comments.reopen	إعادة فتح
++@id	comments.resolved	تم الحل
++@id	comments.copyText	نسخ النص
++@id	comments.unknownAuthor	كاتب غير معروف
++@id	comments.plainKind	تعليق
++@id	comments.noMatch	لا توجد تعليقات مطابقة.
++@id	comments.filter	تصفية التعليقات
++@id	comments.showAll	إظهار الكل
++@id	comments.empty	لا توجد تعليقات بعد.
++@id	comments.sortHeading	فرز حسب
++@id	thread.post	نشر
++@id	thread.deleteThread	حذف سلسلة التعليقات
++@plural	{n} reply|{n} replies	رد واحد ({n})|رد واحد ({n})|ردّان ({n})|{n} ردود|{n} ردًا|{n} رد
+diff --git a/locales/bg/common.tsv b/locales/bg/common.tsv
+index 336b776..00065ff 100644
+--- a/locales/bg/common.tsv
++++ b/locales/bg/common.tsv
+@@ -1146,3 +1146,20 @@ theme	Appearance	Външен вид
+ @plural	{n} step|{n} steps	{n} стъпка|{n} стъпки
+ 	−Bin	−Bin
+ 	● Recording	● Запис
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Току-що
++@id	age.nowShort	Току-що
++@id	age.yesterday	Вчера
++@plural	{n} min ago|{n} min ago	преди {n} мин|преди {n} мин
++@plural	{n} h ago|{n} h ago	преди {n} ч|преди {n} ч
++@plural	{n} day ago|{n} days ago	преди {n} ден|преди {n} дни
++@id	paragraphDialog.beforeText	Преди текста
++@id	paragraphDialog.afterText	След текста
++@id	paragraphDialog.by	С
++@id	paragraphDialog.spaceBefore	Разстояние преди
++@id	paragraphDialog.spaceAfter	Разстояние след
++@id	paragraphDialog.at	На
++@id	paragraphDialog.sample	Примерен текст
++@id	paragraphDialog.hanging	Висящ
++@id	paragraphDialog.oneAndHalf	1,5 реда
++@id	paragraphDialog.multiple	Кратно
+diff --git a/locales/bs/common.tsv b/locales/bs/common.tsv
+index 9a15cfe..46353f6 100644
+--- a/locales/bs/common.tsv
++++ b/locales/bs/common.tsv
+@@ -1292,3 +1292,20 @@ theme	Appearance	Izgled
+ @plural	{n} step|{n} steps	{n} korak|{n} koraka|{n} koraka
+ 	−Bin	−Bin
+ 	● Recording	● Snimanje
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Upravo
++@id	age.nowShort	Upravo
++@id	age.yesterday	Jučer
++@plural	{n} min ago|{n} min ago	prije {n} min|prije {n} min|prije {n} min
++@plural	{n} h ago|{n} h ago	prije {n} h|prije {n} h|prije {n} h
++@plural	{n} day ago|{n} days ago	prije {n} dan|prije {n} dana|prije {n} dana
++@id	paragraphDialog.beforeText	Prije teksta
++@id	paragraphDialog.afterText	Poslije teksta
++@id	paragraphDialog.by	Za
++@id	paragraphDialog.spaceBefore	Razmak prije
++@id	paragraphDialog.spaceAfter	Razmak poslije
++@id	paragraphDialog.at	Na
++@id	paragraphDialog.sample	Primjer teksta
++@id	paragraphDialog.hanging	Viseća
++@id	paragraphDialog.oneAndHalf	1,5 red
++@id	paragraphDialog.multiple	Višestruko
+diff --git a/locales/cs/common.tsv b/locales/cs/common.tsv
+index 32836c6..50c8959 100644
+--- a/locales/cs/common.tsv
++++ b/locales/cs/common.tsv
+@@ -1281,3 +1281,20 @@ theme	Appearance	Motiv
+ @plural	{n} step|{n} steps	{n} krok|{n} kroky|{n} kroků
+ 	−Bin	−Bin
+ 	● Recording	● Záznam
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Právě teď
++@id	age.nowShort	Právě teď
++@id	age.yesterday	Včera
++@plural	{n} min ago|{n} min ago	před {n} min|před {n} min|před {n} min
++@plural	{n} h ago|{n} h ago	před {n} h|před {n} h|před {n} h
++@plural	{n} day ago|{n} days ago	před {n} dnem|před {n} dny|před {n} dny
++@id	paragraphDialog.beforeText	Před textem
++@id	paragraphDialog.afterText	Za textem
++@id	paragraphDialog.by	O kolik
++@id	paragraphDialog.spaceBefore	Mezera před
++@id	paragraphDialog.spaceAfter	Mezera za
++@id	paragraphDialog.at	Hodnota
++@id	paragraphDialog.sample	Ukázkový text
++@id	paragraphDialog.hanging	Předsazení
++@id	paragraphDialog.oneAndHalf	1,5 řádku
++@id	paragraphDialog.multiple	Násobky
+diff --git a/locales/da/common.tsv b/locales/da/common.tsv
+index b989b0f..1235567 100644
+--- a/locales/da/common.tsv
++++ b/locales/da/common.tsv
+@@ -906,3 +906,20 @@ theme	Appearance	Udseende
+ @plural	{n} Layer|{n} Layers	{n} lag|{n} lag
+ @plural	{n} step|{n} steps	{n} trin|{n} trin
+ 	● Recording	● Optager
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Lige nu
++@id	age.nowShort	Lige nu
++@id	age.yesterday	I går
++@plural	{n} min ago|{n} min ago	for {n} min siden|for {n} min siden
++@plural	{n} h ago|{n} h ago	for {n} t siden|for {n} t siden
++@plural	{n} day ago|{n} days ago	for {n} dag siden|for {n} dage siden
++@id	paragraphDialog.beforeText	Før tekst
++@id	paragraphDialog.afterText	Efter tekst
++@id	paragraphDialog.by	Med
++@id	paragraphDialog.spaceBefore	Afstand før
++@id	paragraphDialog.spaceAfter	Afstand efter
++@id	paragraphDialog.at	Værdi
++@id	paragraphDialog.sample	Eksempeltekst
++@id	paragraphDialog.hanging	Hængende
++@id	paragraphDialog.oneAndHalf	1,5 linje
++@id	paragraphDialog.multiple	Flere
+diff --git a/locales/de/common.tsv b/locales/de/common.tsv
+index 545a287..8c1669c 100644
+--- a/locales/de/common.tsv
++++ b/locales/de/common.tsv
+@@ -1225,3 +1225,20 @@ theme	Appearance	Erscheinungsbild
+ @plural	{n} step|{n} steps	{n} Schritt|{n} Schritte
+ 	−Bin	−Bin
+ 	● Recording	● Aufzeichnung
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Gerade eben
++@id	age.nowShort	Gerade eben
++@id	age.yesterday	Gestern
++@plural	{n} min ago|{n} min ago	vor {n} Min.|vor {n} Min.
++@plural	{n} h ago|{n} h ago	vor {n} Std.|vor {n} Std.
++@plural	{n} day ago|{n} days ago	vor {n} Tag|vor {n} Tagen
++@id	paragraphDialog.beforeText	Vor Text
++@id	paragraphDialog.afterText	Nach Text
++@id	paragraphDialog.by	Um
++@id	paragraphDialog.spaceBefore	Abstand vor
++@id	paragraphDialog.spaceAfter	Abstand nach
++@id	paragraphDialog.at	Von
++@id	paragraphDialog.sample	Beispieltext
++@id	paragraphDialog.hanging	Hängend
++@id	paragraphDialog.oneAndHalf	1,5 Zeilen
++@id	paragraphDialog.multiple	Mehrfach
+diff --git a/locales/el/common.tsv b/locales/el/common.tsv
+index afe3845..48ef684 100644
+--- a/locales/el/common.tsv
++++ b/locales/el/common.tsv
+@@ -1233,3 +1233,20 @@ theme	Appearance	Εμφάνιση
+ @plural	{n} step|{n} steps	{n} βήμα|{n} βήματα
+ 	−Bin	−Δυαδ.
+ 	● Recording	● Εγγραφή
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Μόλις τώρα
++@id	age.nowShort	Μόλις τώρα
++@id	age.yesterday	Χθες
++@plural	{n} min ago|{n} min ago	πριν από {n} λεπ.|πριν από {n} λεπ.
++@plural	{n} h ago|{n} h ago	πριν από {n} ώ.|πριν από {n} ώ.
++@plural	{n} day ago|{n} days ago	πριν από {n} ημέρα|πριν από {n} ημέρες
++@id	paragraphDialog.beforeText	Πριν από το κείμενο
++@id	paragraphDialog.afterText	Μετά το κείμενο
++@id	paragraphDialog.by	Κατά
++@id	paragraphDialog.spaceBefore	Διάστημα πριν
++@id	paragraphDialog.spaceAfter	Διάστημα μετά
++@id	paragraphDialog.at	Τιμή
++@id	paragraphDialog.sample	Δείγμα κειμένου
++@id	paragraphDialog.hanging	Προεξοχή
++@id	paragraphDialog.oneAndHalf	1,5 γραμμή
++@id	paragraphDialog.multiple	Πολλαπλό
+diff --git a/locales/es/common.tsv b/locales/es/common.tsv
+index 4822523..b230036 100644
+--- a/locales/es/common.tsv
++++ b/locales/es/common.tsv
+@@ -1292,3 +1292,20 @@ theme	Appearance	Apariencia
+ @plural	{n} step|{n} steps	{n} paso|{n} pasos
+ 	−Bin	−Bin
+ 	● Recording	● Grabando
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Ahora mismo
++@id	age.nowShort	Ahora mismo
++@id	age.yesterday	Ayer
++@plural	{n} min ago|{n} min ago	hace {n} min|hace {n} min
++@plural	{n} h ago|{n} h ago	hace {n} h|hace {n} h
++@plural	{n} day ago|{n} days ago	hace {n} día|hace {n} días
++@id	paragraphDialog.beforeText	Antes del texto
++@id	paragraphDialog.afterText	Después del texto
++@id	paragraphDialog.by	En
++@id	paragraphDialog.spaceBefore	Espacio antes
++@id	paragraphDialog.spaceAfter	Espacio después
++@id	paragraphDialog.at	En
++@id	paragraphDialog.sample	Texto de ejemplo
++@id	paragraphDialog.hanging	Francesa
++@id	paragraphDialog.oneAndHalf	1,5 líneas
++@id	paragraphDialog.multiple	Múltiple
+diff --git a/locales/et/common.tsv b/locales/et/common.tsv
+index b696fa4..b49c3e1 100644
+--- a/locales/et/common.tsv
++++ b/locales/et/common.tsv
+@@ -438,3 +438,20 @@
+ 	Zoom	Suum
+ 	Zoom In	Suurenda
+ 	Zoom Out	Vähenda
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Äsja
++@id	age.nowShort	Äsja
++@id	age.yesterday	Eile
++@plural	{n} min ago|{n} min ago	{n} min tagasi|{n} min tagasi
++@plural	{n} h ago|{n} h ago	{n} t tagasi|{n} t tagasi
++@plural	{n} day ago|{n} days ago	{n} päev tagasi|{n} päeva tagasi
++@id	paragraphDialog.beforeText	Enne teksti
++@id	paragraphDialog.afterText	Pärast teksti
++@id	paragraphDialog.by	Võrra
++@id	paragraphDialog.spaceBefore	Vahe enne
++@id	paragraphDialog.spaceAfter	Vahe pärast
++@id	paragraphDialog.at	Väärtus
++@id	paragraphDialog.sample	Näidistekst
++@id	paragraphDialog.hanging	Eenduv
++@id	paragraphDialog.oneAndHalf	1,5 rida
++@id	paragraphDialog.multiple	Mitmekordne
+diff --git a/locales/fa/common.tsv b/locales/fa/common.tsv
+index 2a9b0bc..6146e19 100644
+--- a/locales/fa/common.tsv
++++ b/locales/fa/common.tsv
+@@ -1292,3 +1292,67 @@ theme	Appearance	ظاهر
+ @plural	{n} step|{n} steps	{n} گام|{n} گام
+ 	−Bin	−سطل
+ 	● Recording	● در حال ضبط
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	همین حالا
++@id	age.nowShort	همین حالا
++@id	age.yesterday	دیروز
++@plural	{n} min ago|{n} min ago	{n} دقیقه پیش|{n} دقیقه پیش
++@plural	{n} h ago|{n} h ago	{n} ساعت پیش|{n} ساعت پیش
++@plural	{n} day ago|{n} days ago	{n} روز پیش|{n} روز پیش
++@id	paragraphDialog.beforeText	قبل از متن
++@id	paragraphDialog.afterText	بعد از متن
++@id	paragraphDialog.by	به اندازهٔ
++@id	paragraphDialog.spaceBefore	فاصلهٔ قبل
++@id	paragraphDialog.spaceAfter	فاصلهٔ بعد
++@id	paragraphDialog.at	به اندازهٔ
++@id	paragraphDialog.sample	متن نمونه
++@id	paragraphDialog.hanging	آویزان
++@id	paragraphDialog.oneAndHalf	۱٫۵ خط
++@id	paragraphDialog.multiple	چندگانه
++	Number of columns	تعداد ستون‌ها
++	Number of rows	تعداد سطرها
++@id	pageSetupDialog.charsPerLine	نویسه در هر خط
++@id	pageSetupDialog.gutter	حاشیهٔ عطف
++@id	pageSetupDialog.linesPerPage	خط در هر صفحه
++@id	pageSetupDialog.paperSize	اندازهٔ کاغذ
++@id	pageSetupDialog.sectionDirection	جهت بخش
++@id	pageSetupDialog.verticalAlignment	تراز عمودی
++@id	hyperlink.email	نشانی ایمیل
++	Apply to the whole document	اعمال بر کل سند
++@id	find.clearHighlight	پاک کردن برجسته‌سازی
++@id	find.highlightAll	برجسته کردن همه
++@id	columns.number	تعداد:
++@id	columns.columnN	ستون {n}:
++	Update automatically	به‌روزرسانی خودکار
++@id	comments.title	نظرها {n}
++@id	comments.search	جستجوی نظرها
++@id	comments.sortBy	مرتب‌سازی بر اساس: {sort}
++@id	comments.sortPage	صفحه
++@id	comments.sortAuthor	نویسنده
++@id	comments.sortDate	تاریخ
++@id	comments.sortType	نوع
++@id	comments.sortColor	رنگ
++@id	comments.add	افزودن نظر
++@id	comments.reply	افزودن پاسخ
++@id	comments.post	ارسال
++@id	comments.save	ذخیره
++@id	comments.cancel	لغو
++@id	comments.more	بیشتر
++@id	comments.edit	ویرایش
++@id	comments.setStatus	تعیین وضعیت
++@id	comments.delete	حذف
++@id	comments.replyButton	پاسخ
++@id	comments.resolve	حل شد
++@id	comments.reopen	باز کردن دوباره
++@id	comments.resolved	حل‌شده
++@id	comments.copyText	رونوشت متن
++@id	comments.unknownAuthor	نویسندهٔ ناشناس
++@id	comments.plainKind	نظر
++@id	comments.noMatch	هیچ نظری مطابقت ندارد.
++@id	comments.filter	پالایش نظرها
++@id	comments.showAll	نمایش همه
++@id	comments.empty	هنوز نظری نیست.
++@id	comments.sortHeading	مرتب‌سازی بر اساس
++@id	thread.post	ارسال
++@id	thread.deleteThread	حذف رشتهٔ نظر
++@plural	{n} reply|{n} replies	{n} پاسخ
+diff --git a/locales/fr/common.tsv b/locales/fr/common.tsv
+index 9971f37..2360904 100644
+--- a/locales/fr/common.tsv
++++ b/locales/fr/common.tsv
+@@ -1301,3 +1301,20 @@ unit	{n} TB	{n} To
+ unit	{n} TiB	{n} Tio
+ 	−Bin	−Bin
+ 	● Recording	● Enregistrement
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	À l’instant
++@id	age.nowShort	À l’instant
++@id	age.yesterday	Hier
++@plural	{n} min ago|{n} min ago	il y a {n} min|il y a {n} min
++@plural	{n} h ago|{n} h ago	il y a {n} h|il y a {n} h
++@plural	{n} day ago|{n} days ago	il y a {n} jour|il y a {n} jours
++@id	paragraphDialog.beforeText	Avant le texte
++@id	paragraphDialog.afterText	Après le texte
++@id	paragraphDialog.by	De
++@id	paragraphDialog.spaceBefore	Espacement avant
++@id	paragraphDialog.spaceAfter	Espacement après
++@id	paragraphDialog.at	De
++@id	paragraphDialog.sample	Exemple de texte
++@id	paragraphDialog.hanging	Suspendu
++@id	paragraphDialog.oneAndHalf	1,5 ligne
++@id	paragraphDialog.multiple	Multiple
+diff --git a/locales/he/common.tsv b/locales/he/common.tsv
+index f4ac6ae..ce9b202 100644
+--- a/locales/he/common.tsv
++++ b/locales/he/common.tsv
+@@ -1291,3 +1291,71 @@
+ @plural	{n} step|{n} steps	{n} צעד|{n} צעדים|{n} צעדים
+ #	−Bin	
+ #	● Recording	
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	עכשיו
++@id	age.nowShort	עכשיו
++@id	age.yesterday	אתמול
++@plural	{n} min ago|{n} min ago	לפני {n} דק׳|לפני {n} דק׳|לפני {n} דק׳
++@plural	{n} h ago|{n} h ago	לפני {n} שע׳|לפני {n} שע׳|לפני {n} שע׳
++@plural	{n} day ago|{n} days ago	לפני {n} יום|לפני {n} ימים|לפני {n} ימים
++@id	paragraphDialog.beforeText	לפני הטקסט
++@id	paragraphDialog.afterText	אחרי הטקסט
++@id	paragraphDialog.by	בשיעור
++@id	paragraphDialog.spaceBefore	מרווח לפני
++@id	paragraphDialog.spaceAfter	מרווח אחרי
++@id	paragraphDialog.at	בשיעור
++@id	paragraphDialog.sample	טקסט לדוגמה
++@id	paragraphDialog.hanging	תלויה
++@id	paragraphDialog.oneAndHalf	1.5 שורות
++@id	paragraphDialog.multiple	מכפלה
++	Number of columns	מספר עמודות
++	Number of rows	מספר שורות
++@id	pageSetupDialog.charsPerLine	תווים בשורה
++@id	pageSetupDialog.gutter	שולי כריכה
++@id	pageSetupDialog.linesPerPage	שורות בעמוד
++@id	pageSetupDialog.paperSize	גודל נייר
++@id	pageSetupDialog.sectionDirection	כיוון המקטע
++@id	pageSetupDialog.verticalAlignment	יישור אנכי
++@id	hyperlink.email	כתובת דוא״ל
++	Apply to the whole document	החלה על המסמך כולו
++@id	find.clearHighlight	ניקוי ההדגשה
++@id	find.highlightAll	הדגשת הכול
++@id	columns.number	מספר:
++@id	columns.columnN	עמודה {n}:
++	Update automatically	עדכון אוטומטי
++@id	comments.title	הערות {n}
++@id	comments.search	חיפוש בהערות
++@id	comments.sortBy	מיון לפי: {sort}
++@id	comments.sortPage	עמוד
++@id	comments.sortAuthor	מחבר
++@id	comments.sortDate	תאריך
++@id	comments.sortType	סוג
++@id	comments.sortColor	צבע
++@id	comments.add	הוספת הערה
++@id	comments.reply	הוספת תשובה
++@id	comments.post	פרסום
++@id	comments.save	שמירה
++@id	comments.cancel	ביטול
++@id	comments.more	עוד
++@id	comments.edit	עריכה
++@id	comments.setStatus	הגדרת מצב
++@id	comments.delete	מחיקה
++@id	comments.replyButton	תשובה
++@id	comments.resolve	סימון כטופל
++@id	comments.reopen	פתיחה מחדש
++@id	comments.resolved	טופל
++@id	comments.copyText	העתקת הטקסט
++@id	comments.unknownAuthor	מחבר לא ידוע
++@id	comments.plainKind	הערה
++@id	comments.noMatch	אין הערות תואמות.
++@id	comments.filter	סינון הערות
++@id	comments.showAll	הצגת הכול
++@id	comments.empty	אין עדיין הערות.
++@id	comments.sortHeading	מיון לפי
++@id	thread.post	פרסום
++@id	thread.deleteThread	מחיקת השרשור
++@plural	{n} reply|{n} replies	תשובה {n}|{n} תשובות|{n} תשובות
++	Height	גובה
++	Width	רוחב
++@id	pageSetupDialog.inside	פנימי
++@id	pageSetupDialog.outside	חיצוני
+diff --git a/locales/hi/common.tsv b/locales/hi/common.tsv
+index 63ec71f..5463a6b 100644
+--- a/locales/hi/common.tsv
++++ b/locales/hi/common.tsv
+@@ -1302,3 +1302,20 @@ theme	Appearance	स्वरूप
+ #unit	{n} TiB	
+ #	−Bin	
+ 	● Recording	● रिकॉर्डिंग
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	अभी
++@id	age.nowShort	अभी
++@id	age.yesterday	कल
++@plural	{n} min ago|{n} min ago	{n} मिनट पहले|{n} मिनट पहले
++@plural	{n} h ago|{n} h ago	{n} घंटे पहले|{n} घंटे पहले
++@plural	{n} day ago|{n} days ago	{n} दिन पहले|{n} दिन पहले
++@id	paragraphDialog.beforeText	टेक्स्ट से पहले
++@id	paragraphDialog.afterText	टेक्स्ट के बाद
++@id	paragraphDialog.by	मान
++@id	paragraphDialog.spaceBefore	पहले का अंतराल
++@id	paragraphDialog.spaceAfter	बाद का अंतराल
++@id	paragraphDialog.at	मान
++@id	paragraphDialog.sample	नमूना टेक्स्ट
++@id	paragraphDialog.hanging	हैंगिंग
++@id	paragraphDialog.oneAndHalf	1.5 पंक्तियाँ
++@id	paragraphDialog.multiple	एकाधिक
+diff --git a/locales/hr/common.tsv b/locales/hr/common.tsv
+index 567f62b..cd18c26 100644
+--- a/locales/hr/common.tsv
++++ b/locales/hr/common.tsv
+@@ -455,3 +455,20 @@
+ 	Zoom	Zumiranje
+ 	Zoom In	Povećaj
+ 	Zoom Out	Smanji
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Upravo
++@id	age.nowShort	Upravo
++@id	age.yesterday	Jučer
++@plural	{n} min ago|{n} min ago	prije {n} min|prije {n} min|prije {n} min
++@plural	{n} h ago|{n} h ago	prije {n} h|prije {n} h|prije {n} h
++@plural	{n} day ago|{n} days ago	prije {n} dan|prije {n} dana|prije {n} dana
++@id	paragraphDialog.beforeText	Prije teksta
++@id	paragraphDialog.afterText	Nakon teksta
++@id	paragraphDialog.by	Za
++@id	paragraphDialog.spaceBefore	Razmak prije
++@id	paragraphDialog.spaceAfter	Razmak nakon
++@id	paragraphDialog.at	Na
++@id	paragraphDialog.sample	Primjer teksta
++@id	paragraphDialog.hanging	Viseća
++@id	paragraphDialog.oneAndHalf	1,5 redak
++@id	paragraphDialog.multiple	Višestruko
+diff --git a/locales/hu/common.tsv b/locales/hu/common.tsv
+index 13ab1de..c2692c1 100644
+--- a/locales/hu/common.tsv
++++ b/locales/hu/common.tsv
+@@ -1288,3 +1288,20 @@ theme	Appearance	Kinézet
+ @plural	{n} step|{n} steps	{n} lépés|{n} lépés
+ 	−Bin	−Bin
+ 	● Recording	● Felvétel
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Az imént
++@id	age.nowShort	Az imént
++@id	age.yesterday	Tegnap
++@plural	{n} min ago|{n} min ago	{n} perce|{n} perce
++@plural	{n} h ago|{n} h ago	{n} órája|{n} órája
++@plural	{n} day ago|{n} days ago	{n} napja|{n} napja
++@id	paragraphDialog.beforeText	Szöveg előtt
++@id	paragraphDialog.afterText	Szöveg után
++@id	paragraphDialog.by	Mérték
++@id	paragraphDialog.spaceBefore	Térköz előtte
++@id	paragraphDialog.spaceAfter	Térköz utána
++@id	paragraphDialog.at	Érték
++@id	paragraphDialog.sample	Mintaszöveg
++@id	paragraphDialog.hanging	Függő
++@id	paragraphDialog.oneAndHalf	1,5 sor
++@id	paragraphDialog.multiple	Többszörös
+diff --git a/locales/id/common.tsv b/locales/id/common.tsv
+index 0efdd0a..652c9d2 100644
+--- a/locales/id/common.tsv
++++ b/locales/id/common.tsv
+@@ -1187,3 +1187,20 @@ theme	Appearance	Tampilan
+ 	{n} min ago	{n} mnt lalu
+ @plural	{n} step|{n} steps	{n} langkah
+ 	● Recording	● Merekam
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Baru saja
++@id	age.nowShort	Baru saja
++@id	age.yesterday	Kemarin
++@plural	{n} min ago|{n} min ago	{n} mnt lalu
++@plural	{n} h ago|{n} h ago	{n} jam lalu
++@plural	{n} day ago|{n} days ago	{n} hari lalu
++@id	paragraphDialog.beforeText	Sebelum teks
++@id	paragraphDialog.afterText	Setelah teks
++@id	paragraphDialog.by	Sebesar
++@id	paragraphDialog.spaceBefore	Spasi sebelum
++@id	paragraphDialog.spaceAfter	Spasi setelah
++@id	paragraphDialog.at	Pada
++@id	paragraphDialog.sample	Teks contoh
++@id	paragraphDialog.hanging	Gantung
++@id	paragraphDialog.oneAndHalf	1,5 baris
++@id	paragraphDialog.multiple	Beberapa
+diff --git a/locales/it/common.tsv b/locales/it/common.tsv
+index bbf1858..cf33268 100644
+--- a/locales/it/common.tsv
++++ b/locales/it/common.tsv
+@@ -1291,3 +1291,20 @@
+ @plural	{n} step|{n} steps	{n} passaggio|{n} passaggi
+ 	−Bin	−Bin
+ 	● Recording	● Registrazione in corso
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Adesso
++@id	age.nowShort	Adesso
++@id	age.yesterday	Ieri
++@plural	{n} min ago|{n} min ago	{n} min fa|{n} min fa
++@plural	{n} h ago|{n} h ago	{n} h fa|{n} h fa
++@plural	{n} day ago|{n} days ago	{n} giorno fa|{n} giorni fa
++@id	paragraphDialog.beforeText	Prima del testo
++@id	paragraphDialog.afterText	Dopo il testo
++@id	paragraphDialog.by	Di
++@id	paragraphDialog.spaceBefore	Spaziatura prima
++@id	paragraphDialog.spaceAfter	Spaziatura dopo
++@id	paragraphDialog.at	Valore
++@id	paragraphDialog.sample	Testo di esempio
++@id	paragraphDialog.hanging	Sporgente
++@id	paragraphDialog.oneAndHalf	1,5 righe
++@id	paragraphDialog.multiple	Multipla
+diff --git a/locales/ja/common.tsv b/locales/ja/common.tsv
+index fe8f7ae..6a94224 100644
+--- a/locales/ja/common.tsv
++++ b/locales/ja/common.tsv
+@@ -1352,3 +1352,34 @@ theme	Appearance	外観
+ @plural	{n} year ago|{n} years ago	{n} 年前
+ @plural	{n} min ago|{n} min ago	{n} 分前
+ @plural	{n} h ago|{n} h ago	{n} 時間前
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	paragraphDialog.beforeText	テキストの前
++@id	paragraphDialog.afterText	テキストの後
++@id	paragraphDialog.by	幅
++@id	paragraphDialog.spaceBefore	段落前の間隔
++@id	paragraphDialog.spaceAfter	段落後の間隔
++@id	paragraphDialog.at	間隔
++@id	paragraphDialog.sample	サンプル テキスト
++@id	paragraphDialog.hanging	ぶら下げ
++@id	paragraphDialog.oneAndHalf	1.5 行
++@id	paragraphDialog.multiple	倍数
++	Number of columns	列数
++	Number of rows	行数
++@id	pageSetupDialog.charsPerLine	1 行の文字数
++@id	pageSetupDialog.gutter	とじしろ
++@id	pageSetupDialog.linesPerPage	1 ページの行数
++@id	pageSetupDialog.paperSize	用紙サイズ
++@id	pageSetupDialog.sectionDirection	セクションの方向
++@id	pageSetupDialog.verticalAlignment	垂直方向の配置
++@id	hyperlink.email	メール アドレス
++	Apply to the whole document	文書全体に適用
++@id	find.clearHighlight	強調表示をクリア
++@id	find.highlightAll	すべて強調表示
++@id	columns.number	段数:
++@id	columns.columnN	段 {n}:
++	Update automatically	自動的に更新
++	For which item:	参照先:
++	Insert reference to:	相互参照の文字列:
++	Reference type:	参照する項目:
++	Heading	見出し
++	Heading text	見出し文字列
+diff --git a/locales/ka/common.tsv b/locales/ka/common.tsv
+index 51b93e5..82d9e5c 100644
+--- a/locales/ka/common.tsv
++++ b/locales/ka/common.tsv
+@@ -12,3 +12,20 @@
+ # consulted or copied; add entries the same way.
+ 
+ @id	language.name	ქართული
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	ახლახან
++@id	age.nowShort	ახლახან
++@id	age.yesterday	გუშინ
++@plural	{n} min ago|{n} min ago	{n} წთ-ის წინ|{n} წთ-ის წინ
++@plural	{n} h ago|{n} h ago	{n} სთ-ის წინ|{n} სთ-ის წინ
++@plural	{n} day ago|{n} days ago	{n} დღის წინ|{n} დღის წინ
++@id	paragraphDialog.beforeText	ტექსტამდე
++@id	paragraphDialog.afterText	ტექსტის შემდეგ
++@id	paragraphDialog.by	სიდიდე
++@id	paragraphDialog.spaceBefore	დაშორება წინ
++@id	paragraphDialog.spaceAfter	დაშორება შემდეგ
++@id	paragraphDialog.at	მნიშვნელობა
++@id	paragraphDialog.sample	ნიმუშის ტექსტი
++@id	paragraphDialog.hanging	გამოწეული
++@id	paragraphDialog.oneAndHalf	1,5 სტრიქონი
++@id	paragraphDialog.multiple	ჯერადი
+diff --git a/locales/ko/common.tsv b/locales/ko/common.tsv
+index f9fe70e..040feb0 100644
+--- a/locales/ko/common.tsv
++++ b/locales/ko/common.tsv
+@@ -1415,3 +1415,36 @@ theme	Appearance	외관
+ @id	fontPicker.clearSimilar	비슷한 글꼴 지우기
+ @id	fontPicker.showSimilar	{row}와(과) 비슷한 글꼴 보기
+ @id	fontPicker.loading	글꼴 불러오는 중…
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	paragraphDialog.beforeText	텍스트 앞
++@id	paragraphDialog.afterText	텍스트 뒤
++@id	paragraphDialog.by	값
++@id	paragraphDialog.spaceBefore	단락 앞 간격
++@id	paragraphDialog.spaceAfter	단락 뒤 간격
++@id	paragraphDialog.at	값
++@id	paragraphDialog.sample	보기 글
++@id	paragraphDialog.hanging	내어쓰기
++@id	paragraphDialog.oneAndHalf	1.5줄
++@id	paragraphDialog.multiple	배수
++	Number of columns	열 수
++	Number of rows	행 수
++@id	pageSetupDialog.charsPerLine	줄당 글자 수
++@id	pageSetupDialog.gutter	제본용 여백
++@id	pageSetupDialog.linesPerPage	페이지당 줄 수
++@id	pageSetupDialog.paperSize	용지 크기
++@id	pageSetupDialog.sectionDirection	구역 방향
++@id	pageSetupDialog.verticalAlignment	세로 맞춤
++@id	hyperlink.email	이메일 주소
++	Apply to the whole document	문서 전체에 적용
++@id	find.clearHighlight	강조 표시 지우기
++@id	find.highlightAll	모두 강조 표시
++@id	columns.number	개수:
++@id	columns.columnN	{n}단:
++	Update automatically	자동으로 업데이트
++	For which item:	대상 항목:
++	Insert reference to:	참조할 내용:
++	Reference type:	참조 유형:
++	Heading	제목
++	Heading text	제목 텍스트
++	Moved from:	옮기기 전:
++	Moved to:	옮긴 후:
+diff --git a/locales/lv/common.tsv b/locales/lv/common.tsv
+index a01b7fa..bcd8d28 100644
+--- a/locales/lv/common.tsv
++++ b/locales/lv/common.tsv
+@@ -1302,3 +1302,20 @@ unit	{n} TB	{n} TB
+ unit	{n} TiB	{n} TiB
+ 	−Bin	−Bin
+ 	● Recording	● Ieraksta
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Tikko
++@id	age.nowShort	Tikko
++@id	age.yesterday	Vakar
++@plural	{n} min ago|{n} min ago	pirms {n} min.|pirms {n} min.|pirms {n} min.
++@plural	{n} h ago|{n} h ago	pirms {n} st.|pirms {n} st.|pirms {n} st.
++@plural	{n} day ago|{n} days ago	pirms {n} dienām|pirms {n} dienas|pirms {n} dienām
++@id	paragraphDialog.beforeText	Pirms teksta
++@id	paragraphDialog.afterText	Aiz teksta
++@id	paragraphDialog.by	Par
++@id	paragraphDialog.spaceBefore	Atstarpe pirms
++@id	paragraphDialog.spaceAfter	Atstarpe pēc
++@id	paragraphDialog.at	Vērtība
++@id	paragraphDialog.sample	Parauga teksts
++@id	paragraphDialog.hanging	Pārkare
++@id	paragraphDialog.oneAndHalf	1,5 rindiņas
++@id	paragraphDialog.multiple	Vairākkārtēja
+diff --git a/locales/nb/common.tsv b/locales/nb/common.tsv
+index c5a7126..cc16c4a 100644
+--- a/locales/nb/common.tsv
++++ b/locales/nb/common.tsv
+@@ -1292,3 +1292,20 @@ theme	Appearance	Utseende
+ @plural	{n} step|{n} steps	{n} trinn|{n} trinn
+ 	−Bin	−Bin
+ 	● Recording	● Opptak
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Akkurat nå
++@id	age.nowShort	Akkurat nå
++@id	age.yesterday	I går
++@plural	{n} min ago|{n} min ago	for {n} min siden|for {n} min siden
++@plural	{n} h ago|{n} h ago	for {n} t siden|for {n} t siden
++@plural	{n} day ago|{n} days ago	for {n} dag siden|for {n} dager siden
++@id	paragraphDialog.beforeText	Før tekst
++@id	paragraphDialog.afterText	Etter tekst
++@id	paragraphDialog.by	Med
++@id	paragraphDialog.spaceBefore	Avstand før
++@id	paragraphDialog.spaceAfter	Avstand etter
++@id	paragraphDialog.at	Verdi
++@id	paragraphDialog.sample	Eksempeltekst
++@id	paragraphDialog.hanging	Hengende
++@id	paragraphDialog.oneAndHalf	1,5 linjer
++@id	paragraphDialog.multiple	Flere
+diff --git a/locales/nl/common.tsv b/locales/nl/common.tsv
+index 57de3a3..3c53918 100644
+--- a/locales/nl/common.tsv
++++ b/locales/nl/common.tsv
+@@ -1154,3 +1154,20 @@ theme	Appearance	Vormgeving
+ @plural	{n} Layer|{n} Layers	{n} laag|{n} lagen
+ @plural	{n} step|{n} steps	{n} stap|{n} stappen
+ 	● Recording	● Opnemen
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Zojuist
++@id	age.nowShort	Zojuist
++@id	age.yesterday	Gisteren
++@plural	{n} min ago|{n} min ago	{n} min geleden|{n} min geleden
++@plural	{n} h ago|{n} h ago	{n} uur geleden|{n} uur geleden
++@plural	{n} day ago|{n} days ago	{n} dag geleden|{n} dagen geleden
++@id	paragraphDialog.beforeText	Vóór tekst
++@id	paragraphDialog.afterText	Na tekst
++@id	paragraphDialog.by	Met
++@id	paragraphDialog.spaceBefore	Afstand ervoor
++@id	paragraphDialog.spaceAfter	Afstand erna
++@id	paragraphDialog.at	Op
++@id	paragraphDialog.sample	Voorbeeldtekst
++@id	paragraphDialog.hanging	Verkeerd-om
++@id	paragraphDialog.oneAndHalf	1,5 regel
++@id	paragraphDialog.multiple	Meerdere
+diff --git a/locales/pl/common.tsv b/locales/pl/common.tsv
+index 961e5bd..e437021 100644
+--- a/locales/pl/common.tsv
++++ b/locales/pl/common.tsv
+@@ -1271,3 +1271,20 @@ theme	Appearance	Wygląd
+ @plural	{n} step|{n} steps	{n} krok|{n} kroki|{n} kroków
+ 	−Bin	−Bin
+ 	● Recording	● Nagrywanie
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Przed chwilą
++@id	age.nowShort	Przed chwilą
++@id	age.yesterday	Wczoraj
++@plural	{n} min ago|{n} min ago	{n} min temu|{n} min temu|{n} min temu
++@plural	{n} h ago|{n} h ago	{n} godz. temu|{n} godz. temu|{n} godz. temu
++@plural	{n} day ago|{n} days ago	{n} dzień temu|{n} dni temu|{n} dni temu
++@id	paragraphDialog.beforeText	Przed tekstem
++@id	paragraphDialog.afterText	Za tekstem
++@id	paragraphDialog.by	Co
++@id	paragraphDialog.spaceBefore	Odstęp przed
++@id	paragraphDialog.spaceAfter	Odstęp po
++@id	paragraphDialog.at	Co
++@id	paragraphDialog.sample	Przykładowy tekst
++@id	paragraphDialog.hanging	Wysunięcie
++@id	paragraphDialog.oneAndHalf	1,5 wiersza
++@id	paragraphDialog.multiple	Wielokrotne
+diff --git a/locales/pt-br/common.tsv b/locales/pt-br/common.tsv
+index 5ed02b3..92dfa62 100644
+--- a/locales/pt-br/common.tsv
++++ b/locales/pt-br/common.tsv
+@@ -1301,3 +1301,20 @@ unit	{n} TB	{n} TB
+ unit	{n} TiB	{n} TiB
+ 	−Bin	−Bin
+ 	● Recording	● Gravando
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Agora mesmo
++@id	age.nowShort	Agora mesmo
++@id	age.yesterday	Ontem
++@plural	{n} min ago|{n} min ago	há {n} min|há {n} min
++@plural	{n} h ago|{n} h ago	há {n} h|há {n} h
++@plural	{n} day ago|{n} days ago	há {n} dia|há {n} dias
++@id	paragraphDialog.beforeText	Antes do texto
++@id	paragraphDialog.afterText	Depois do texto
++@id	paragraphDialog.by	Por
++@id	paragraphDialog.spaceBefore	Espaçamento antes
++@id	paragraphDialog.spaceAfter	Espaçamento depois
++@id	paragraphDialog.at	Em
++@id	paragraphDialog.sample	Texto de exemplo
++@id	paragraphDialog.hanging	Deslocamento
++@id	paragraphDialog.oneAndHalf	1,5 linha
++@id	paragraphDialog.multiple	Múltiplos
+diff --git a/locales/ro/common.tsv b/locales/ro/common.tsv
+index 85fd5ec..3596b6b 100644
+--- a/locales/ro/common.tsv
++++ b/locales/ro/common.tsv
+@@ -13,3 +13,20 @@
+ 
+ @id	language.name	Română
+ @plural	{n} byte|{n} bytes	{n} octet|{n} octeți|{n} de octeți
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Chiar acum
++@id	age.nowShort	Chiar acum
++@id	age.yesterday	Ieri
++@plural	{n} min ago|{n} min ago	acum {n} min|acum {n} min|acum {n} min
++@plural	{n} h ago|{n} h ago	acum {n} h|acum {n} h|acum {n} h
++@plural	{n} day ago|{n} days ago	acum {n} zi|acum {n} zile|acum {n} de zile
++@id	paragraphDialog.beforeText	Înainte de text
++@id	paragraphDialog.afterText	După text
++@id	paragraphDialog.by	Cu
++@id	paragraphDialog.spaceBefore	Spațiere înainte
++@id	paragraphDialog.spaceAfter	Spațiere după
++@id	paragraphDialog.at	La
++@id	paragraphDialog.sample	Text exemplu
++@id	paragraphDialog.hanging	Agățat
++@id	paragraphDialog.oneAndHalf	1,5 rânduri
++@id	paragraphDialog.multiple	Multiplu
+diff --git a/locales/ru/common.tsv b/locales/ru/common.tsv
+index 7944564..666eb96 100644
+--- a/locales/ru/common.tsv
++++ b/locales/ru/common.tsv
+@@ -1298,3 +1298,20 @@ unit	{n} TB	{n} ТБ
+ unit	{n} TiB	{n} ТиБ
+ 	−Bin	−двоич.
+ 	● Recording	● Запись
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Только что
++@id	age.nowShort	Только что
++@id	age.yesterday	Вчера
++@plural	{n} min ago|{n} min ago	{n} мин назад|{n} мин назад|{n} мин назад
++@plural	{n} h ago|{n} h ago	{n} ч назад|{n} ч назад|{n} ч назад
++@plural	{n} day ago|{n} days ago	{n} день назад|{n} дня назад|{n} дней назад
++@id	paragraphDialog.beforeText	Перед текстом
++@id	paragraphDialog.afterText	После текста
++@id	paragraphDialog.by	На
++@id	paragraphDialog.spaceBefore	Интервал перед
++@id	paragraphDialog.spaceAfter	Интервал после
++@id	paragraphDialog.at	Значение
++@id	paragraphDialog.sample	Образец текста
++@id	paragraphDialog.hanging	Выступ
++@id	paragraphDialog.oneAndHalf	1,5 строки
++@id	paragraphDialog.multiple	Множитель
+diff --git a/locales/sk/wordcraft.tsv b/locales/sk/wordcraft.tsv
+index eb04bcb..c9a0c5a 100644
+--- a/locales/sk/wordcraft.tsv
++++ b/locales/sk/wordcraft.tsv
+@@ -3009,3 +3009,20 @@ preview	Title	Názov
+ 	Uruguay	Uruguaj
+ 	Venezuela	Venezuela
+ 	South Africa	Južná Afrika
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Práve teraz
++@id	age.nowShort	Práve teraz
++@id	age.yesterday	Včera
++@plural	{n} min ago|{n} min ago	pred {n} min|pred {n} min|pred {n} min
++@plural	{n} h ago|{n} h ago	pred {n} h|pred {n} h|pred {n} h
++@plural	{n} day ago|{n} days ago	pred {n} dňom|pred {n} dňami|pred {n} dňami
++@id	paragraphDialog.beforeText	Pred textom
++@id	paragraphDialog.afterText	Za textom
++@id	paragraphDialog.by	O
++@id	paragraphDialog.spaceBefore	Medzera pred
++@id	paragraphDialog.spaceAfter	Medzera za
++@id	paragraphDialog.at	Hodnota
++@id	paragraphDialog.sample	Ukážkový text
++@id	paragraphDialog.hanging	Predsadenie
++@id	paragraphDialog.oneAndHalf	1,5 riadka
++@id	paragraphDialog.multiple	Násobky
+diff --git a/locales/sl/common.tsv b/locales/sl/common.tsv
+index f11a5dd..09005ce 100644
+--- a/locales/sl/common.tsv
++++ b/locales/sl/common.tsv
+@@ -384,3 +384,20 @@
+ 	{n} h ago	pred {n} h
+ 	{n} min ago	pred {n} min
+ 	−Bin	−Bin
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Pravkar
++@id	age.nowShort	Pravkar
++@id	age.yesterday	Včeraj
++@plural	{n} min ago|{n} min ago	pred {n} min|pred {n} min|pred {n} min|pred {n} min
++@plural	{n} h ago|{n} h ago	pred {n} h|pred {n} h|pred {n} h|pred {n} h
++@plural	{n} day ago|{n} days ago	pred {n} dnevom|pred {n} dnevoma|pred {n} dnevi|pred {n} dnevi
++@id	paragraphDialog.beforeText	Pred besedilom
++@id	paragraphDialog.afterText	Za besedilom
++@id	paragraphDialog.by	Za
++@id	paragraphDialog.spaceBefore	Razmik pred
++@id	paragraphDialog.spaceAfter	Razmik za
++@id	paragraphDialog.at	Pri
++@id	paragraphDialog.sample	Vzorčno besedilo
++@id	paragraphDialog.hanging	Viseče
++@id	paragraphDialog.oneAndHalf	1,5 vrstice
++@id	paragraphDialog.multiple	Večkratno
+diff --git a/locales/sr-latn/common.tsv b/locales/sr-latn/common.tsv
+index ab1f24f..77f3df1 100644
+--- a/locales/sr-latn/common.tsv
++++ b/locales/sr-latn/common.tsv
+@@ -1159,3 +1159,20 @@
+ @plural	{n} item|{n} items	{n} stavka|{n} stavke|{n} stavki
+ @plural	{n} Layer|{n} Layers	{n} sloj|{n} sloja|{n} slojeva
+ @plural	{n} step|{n} steps	{n} korak|{n} koraka|{n} koraka
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Upravo sada
++@id	age.nowShort	Upravo sada
++@id	age.yesterday	Juče
++@plural	{n} min ago|{n} min ago	pre {n} min|pre {n} min|pre {n} min
++@plural	{n} h ago|{n} h ago	pre {n} č|pre {n} č|pre {n} č
++@plural	{n} day ago|{n} days ago	pre {n} dan|pre {n} dana|pre {n} dana
++@id	paragraphDialog.beforeText	Ispred teksta
++@id	paragraphDialog.afterText	Iza teksta
++@id	paragraphDialog.by	Za
++@id	paragraphDialog.spaceBefore	Razmak pre
++@id	paragraphDialog.spaceAfter	Razmak posle
++@id	paragraphDialog.at	Na
++@id	paragraphDialog.sample	Primer teksta
++@id	paragraphDialog.hanging	Viseće
++@id	paragraphDialog.oneAndHalf	1,5 red
++@id	paragraphDialog.multiple	Višestruko
+diff --git a/locales/sr/common.tsv b/locales/sr/common.tsv
+index cf2f0c0..e41b25e 100644
+--- a/locales/sr/common.tsv
++++ b/locales/sr/common.tsv
+@@ -432,3 +432,20 @@
+ 	Zoom	Зумирање
+ 	Zoom In	Увећај
+ 	Zoom Out	Умањи
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Управо сада
++@id	age.nowShort	Управо сада
++@id	age.yesterday	Јуче
++@plural	{n} min ago|{n} min ago	пре {n} мин|пре {n} мин|пре {n} мин
++@plural	{n} h ago|{n} h ago	пре {n} ч|пре {n} ч|пре {n} ч
++@plural	{n} day ago|{n} days ago	пре {n} дан|пре {n} дана|пре {n} дана
++@id	paragraphDialog.beforeText	Испред текста
++@id	paragraphDialog.afterText	Иза текста
++@id	paragraphDialog.by	За
++@id	paragraphDialog.spaceBefore	Размак пре
++@id	paragraphDialog.spaceAfter	Размак после
++@id	paragraphDialog.at	На
++@id	paragraphDialog.sample	Пример текста
++@id	paragraphDialog.hanging	Висеће
++@id	paragraphDialog.oneAndHalf	1,5 ред
++@id	paragraphDialog.multiple	Вишеструко
+diff --git a/locales/sv/common.tsv b/locales/sv/common.tsv
+index 5a091b9..279ea0e 100644
+--- a/locales/sv/common.tsv
++++ b/locales/sv/common.tsv
+@@ -1100,3 +1100,20 @@ theme	Appearance	Utseende
+ @plural	{n} step|{n} steps	{n} steg|{n} steg
+ 	−Bin	−Bin
+ 	● Recording	● Inspelning
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Just nu
++@id	age.nowShort	Just nu
++@id	age.yesterday	I går
++@plural	{n} min ago|{n} min ago	för {n} min sedan|för {n} min sedan
++@plural	{n} h ago|{n} h ago	för {n} tim sedan|för {n} tim sedan
++@plural	{n} day ago|{n} days ago	för {n} dag sedan|för {n} dagar sedan
++@id	paragraphDialog.beforeText	Före text
++@id	paragraphDialog.afterText	Efter text
++@id	paragraphDialog.by	Med
++@id	paragraphDialog.spaceBefore	Avstånd före
++@id	paragraphDialog.spaceAfter	Avstånd efter
++@id	paragraphDialog.at	Värde
++@id	paragraphDialog.sample	Exempeltext
++@id	paragraphDialog.hanging	Hängande
++@id	paragraphDialog.oneAndHalf	1,5 rad
++@id	paragraphDialog.multiple	Flera
+diff --git a/locales/tr/common.tsv b/locales/tr/common.tsv
+index de10f16..4e6bfe3 100644
+--- a/locales/tr/common.tsv
++++ b/locales/tr/common.tsv
+@@ -1228,3 +1228,20 @@
+ 	{n} min ago	{n} dk önce
+ @plural	{n} step|{n} steps	{n} adım|{n} adım
+ 	−Bin	−Bin
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Az önce
++@id	age.nowShort	Az önce
++@id	age.yesterday	Dün
++@plural	{n} min ago|{n} min ago	{n} dk. önce|{n} dk. önce
++@plural	{n} h ago|{n} h ago	{n} sa. önce|{n} sa. önce
++@plural	{n} day ago|{n} days ago	{n} gün önce|{n} gün önce
++@id	paragraphDialog.beforeText	Metinden önce
++@id	paragraphDialog.afterText	Metinden sonra
++@id	paragraphDialog.by	Değer
++@id	paragraphDialog.spaceBefore	Önceki aralık
++@id	paragraphDialog.spaceAfter	Sonraki aralık
++@id	paragraphDialog.at	Değer
++@id	paragraphDialog.sample	Örnek metin
++@id	paragraphDialog.hanging	Asılı
++@id	paragraphDialog.oneAndHalf	1,5 satır
++@id	paragraphDialog.multiple	Çoklu
+diff --git a/locales/uk/common.tsv b/locales/uk/common.tsv
+index 11581a1..3fbd2b4 100644
+--- a/locales/uk/common.tsv
++++ b/locales/uk/common.tsv
+@@ -1275,3 +1275,20 @@ unit	{n} TB	{n} ТБ
+ unit	{n} TiB	{n} ТіБ
+ 	−Bin	−Bin
+ 	● Recording	● Запис
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Щойно
++@id	age.nowShort	Щойно
++@id	age.yesterday	Учора
++@plural	{n} min ago|{n} min ago	{n} хв тому|{n} хв тому|{n} хв тому
++@plural	{n} h ago|{n} h ago	{n} год тому|{n} год тому|{n} год тому
++@plural	{n} day ago|{n} days ago	{n} день тому|{n} дні тому|{n} днів тому
++@id	paragraphDialog.beforeText	Перед текстом
++@id	paragraphDialog.afterText	Після тексту
++@id	paragraphDialog.by	На
++@id	paragraphDialog.spaceBefore	Інтервал перед
++@id	paragraphDialog.spaceAfter	Інтервал після
++@id	paragraphDialog.at	Значення
++@id	paragraphDialog.sample	Зразок тексту
++@id	paragraphDialog.hanging	Виступ
++@id	paragraphDialog.oneAndHalf	1,5 рядка
++@id	paragraphDialog.multiple	Множник
+diff --git a/locales/vi/common.tsv b/locales/vi/common.tsv
+index e286bbe..2be89d6 100644
+--- a/locales/vi/common.tsv
++++ b/locales/vi/common.tsv
+@@ -1302,3 +1302,20 @@ unit	{n} TB	{n} TB
+ unit	{n} TiB	{n} TiB
+ 	−Bin	−Bin
+ 	● Recording	● Đang ghi
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	age.justNow	Vừa xong
++@id	age.nowShort	Vừa xong
++@id	age.yesterday	Hôm qua
++@plural	{n} min ago|{n} min ago	{n} phút trước
++@plural	{n} h ago|{n} h ago	{n} giờ trước
++@plural	{n} day ago|{n} days ago	{n} ngày trước
++@id	paragraphDialog.beforeText	Trước văn bản
++@id	paragraphDialog.afterText	Sau văn bản
++@id	paragraphDialog.by	Khoảng
++@id	paragraphDialog.spaceBefore	Khoảng cách trước
++@id	paragraphDialog.spaceAfter	Khoảng cách sau
++@id	paragraphDialog.at	Tại
++@id	paragraphDialog.sample	Văn bản mẫu
++@id	paragraphDialog.hanging	Treo
++@id	paragraphDialog.oneAndHalf	1,5 dòng
++@id	paragraphDialog.multiple	Nhiều
+diff --git a/locales/zh-hans/common.tsv b/locales/zh-hans/common.tsv
+index 6437259..c4685c1 100644
+--- a/locales/zh-hans/common.tsv
++++ b/locales/zh-hans/common.tsv
+@@ -1349,3 +1349,34 @@
+ @plural	{n} year ago|{n} years ago	{n} 年前
+ @plural	{n} min ago|{n} min ago	{n} 分钟前
+ @plural	{n} h ago|{n} h ago	{n} 小时前
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	paragraphDialog.beforeText	文本之前
++@id	paragraphDialog.afterText	文本之后
++@id	paragraphDialog.by	度量值
++@id	paragraphDialog.spaceBefore	段前间距
++@id	paragraphDialog.spaceAfter	段后间距
++@id	paragraphDialog.at	设置值
++@id	paragraphDialog.sample	示例文字
++@id	paragraphDialog.hanging	悬挂
++@id	paragraphDialog.oneAndHalf	1.5 倍行距
++@id	paragraphDialog.multiple	多倍行距
++	Number of columns	列数
++	Number of rows	行数
++@id	pageSetupDialog.charsPerLine	每行字符数
++@id	pageSetupDialog.gutter	装订线
++@id	pageSetupDialog.linesPerPage	每页行数
++@id	pageSetupDialog.paperSize	纸张大小
++@id	pageSetupDialog.sectionDirection	节的方向
++@id	pageSetupDialog.verticalAlignment	垂直对齐
++@id	hyperlink.email	电子邮件地址
++	Apply to the whole document	应用于整篇文档
++@id	find.clearHighlight	清除突出显示
++@id	find.highlightAll	全部突出显示
++@id	columns.number	栏数:
++@id	columns.columnN	第 {n} 栏:
++	Update automatically	自动更新
++	For which item:	引用哪一项:
++	Insert reference to:	引用内容:
++	Reference type:	引用类型:
++	Heading	标题
++	Heading text	标题文字
+diff --git a/locales/zh-hant/common.tsv b/locales/zh-hant/common.tsv
+index f136db5..e148414 100644
+--- a/locales/zh-hant/common.tsv
++++ b/locales/zh-hant/common.tsv
+@@ -1271,3 +1271,34 @@
+ @plural	{n} year ago|{n} years ago	{n} 年前
+ @plural	{n} min ago|{n} min ago	{n} 分鐘前
+ @plural	{n} h ago|{n} h ago	{n} 小時前
++# Leafen: words of the word processor's comment cards and windows (craft-libs' and its own), which this catalog had no rows for.
++@id	paragraphDialog.beforeText	文字之前
++@id	paragraphDialog.afterText	文字之後
++@id	paragraphDialog.by	位移點數
++@id	paragraphDialog.spaceBefore	段落前間距
++@id	paragraphDialog.spaceAfter	段落後間距
++@id	paragraphDialog.at	行高
++@id	paragraphDialog.sample	範例文字
++@id	paragraphDialog.hanging	凸排
++@id	paragraphDialog.oneAndHalf	1.5 倍行高
++@id	paragraphDialog.multiple	多行
++	Number of columns	欄數
++	Number of rows	列數
++@id	pageSetupDialog.charsPerLine	每行字元數
++@id	pageSetupDialog.gutter	裝訂邊
++@id	pageSetupDialog.linesPerPage	每頁行數
++@id	pageSetupDialog.paperSize	紙張大小
++@id	pageSetupDialog.sectionDirection	節方向
++@id	pageSetupDialog.verticalAlignment	垂直對齊
++@id	hyperlink.email	電子郵件地址
++	Apply to the whole document	套用至整份文件
++@id	find.clearHighlight	清除醒目提示
++@id	find.highlightAll	全部醒目提示
++@id	columns.number	欄數:
++@id	columns.columnN	第 {n} 欄:
++	Update automatically	自動更新
++	For which item:	參照項目:
++	Insert reference to:	插入參照:
++	Reference type:	參照類型:
++	Heading	標題
++	Heading text	標題文字

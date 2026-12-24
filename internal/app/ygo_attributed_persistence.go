@@ -26,6 +26,8 @@ type attributedYgoUpdate struct {
 	textChanges []crdt.TextChange
 	// at is when the room took the update; zero for one stored as it came.
 	at time.Time
+	// whole is that its writer sent every letter in it (room_letter_writers.go).
+	whole bool
 }
 
 func (p *pocketBaseYgoPersistence) StoreUpdate(room string, update []byte) error {
@@ -61,6 +63,7 @@ func (p *pocketBaseYgoPersistence) StoreUpdateBatchContext(
 		attributed[index].connection = actor.Connection
 	}
 	attributed = mergeAttributedYgoUpdates(nil, attributed)
+	lettersInRooms.sayWhole(room, attributed)
 	return p.storeAttributedUpdateBatchContext(ctx, room, attributed)
 }
 
@@ -106,33 +109,60 @@ func (p *pocketBaseYgoPersistence) storeAttributedUpdateBatchDurably(
 	room string,
 	updates []attributedYgoUpdate,
 ) error {
-	if err := ctx.Err(); err != nil {
+	staying, err := p.storeAttributedUpdateBatchInOrder(ctx, room, updates)
+	if err != nil {
 		return err
+	}
+	// A change of the page's blocks, made once its store is done (moved_line_words_left.go).
+	p.keepWordsLeftHere(ctx, room, staying)
+	return nil
+}
+
+func (p *pocketBaseYgoPersistence) storeAttributedUpdateBatchInOrder(
+	ctx context.Context,
+	room string,
+	updates []attributedYgoUpdate,
+) ([]wordsLeftHere, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	stripe := p.stripe(room)
 	stripe.Lock()
 	defer stripe.Unlock()
 	if err := ctx.Err(); err != nil {
-		return err
+		return nil, err
 	}
 
+	if ygoTextDocuments.holds(room) {
+		awaitYgoDocumentReaders(room)
+	}
 	// Its statements that bring no context of their own — the page's
 	// history, its last edit, its interactions — stop with it as those that
 	// do (runOperationTransaction): a closing server stops the whole write.
 	var stored ygoTextStored
+	var followed []followedText
+	var staying []wordsLeftHere
 	err := p.runOperationTransaction(ctx, ctx, func(txApp core.App) error {
 		var err error
-		stored, err = storeAttributedYgoUpdatesIn(ctx, txApp, room, updates, false)
+		if stored, err = storeAttributedYgoUpdatesIn(ctx, txApp, room, updates, false); err != nil {
+			return err
+		}
+		// What was typed in a line that went to another page meanwhile goes after it.
+		followed, staying, err = followMovedLines(ctx, txApp, room, updates)
 		return err
 	})
 	if err != nil {
 		if contextErr := ctx.Err(); contextErr != nil {
-			return contextErr
+			return nil, contextErr
 		}
-		return fmt.Errorf("%s: %w", errorCodeYgoPersistence, err)
+		return nil, fmt.Errorf("%s: %w", errorCodeYgoPersistence, err)
 	}
+	lettersInRooms.stored(room, updates)
 	p.settleStoredText(room, stored)
-	return nil
+	for _, text := range followed {
+		p.settleStoredText(text.pageID, text.stored)
+	}
+	return staying, nil
 }
 
 // settleStoredText is what follows a page's text stored once it is

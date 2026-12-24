@@ -1,6 +1,6 @@
 {
   "toggle": {
-    "count_other": "{{count}} 个反向链接",
+    "count_other": "{{count}} 条反向链接",
     "partial_other": "{{count}}+ 个反向链接"
   },
   "private": "私人",
@@ -9,7 +9,7 @@
   },
   "fallback": {
     "linkedPageBlock": "链接的页面区块",
-    "linkedToPage": "链接到此页面",
+    "linkedToPage": "链接到了此页面",
     "mentioned": "提及了此页面"
   },
   "popover": {

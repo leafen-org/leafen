@@ -22,8 +22,9 @@ const kinds = {
   hwp: [hangul, ({ look, blocks }, name, t) => hwpx(name, look, blocks(t)), "hwpx"],
 };
 const out = resolve(import.meta.dirname, "../../src/templates");
-// What the gallery shows of each: its kind's, in the order their content has them.
-const listed = Object.fromEntries(Object.entries(kinds).map(([kind, [list]]) => [kind, list.map(({ id, category, name: [ko, en] }) => ({ id, category, name: { ko, en } }))]));
+// What the gallery shows of each: its kind's, in the order their content has them. Its name is a word of the screens'
+// (src/templates.ts); a file has its own in its properties, in its language.
+const listed = Object.fromEntries(Object.entries(kinds).map(([kind, [list]]) => [kind, list.map(({ id, category }) => ({ id, category }))]));
 writeFileSync(`${out}/index.json`, `${JSON.stringify(listed, null, 1)}\n`);
 for (const [kind, [list, make, ending]] of Object.entries(kinds)) {
   if (process.argv[2] && process.argv[2] !== kind) continue;

@@ -1,6 +1,5 @@
-/* One's photo windows (ProfilePhoto.tsx), as Slack's "프로필 사진 추가": the
-   picture's square box, its preview as messages show it, and the buttons
-   under a line. */
+/* One's photo windows (ProfilePhoto.tsx), "프로필 사진 추가": the picture's square box, its preview
+   as messages show it, and the buttons under a line. */
 .m-modal.m-photo-window {
   display: flex;
   flex-direction: column;
@@ -10,7 +9,7 @@
   box-sizing: border-box;
 }
 .m-photo-window > .m-dialog-head {
-  padding: 20px 20px 14px 28px;
+  padding-block: 20px 14px; padding-inline: 28px 20px;
 }
 .m-photo-window h2 {
   margin: 0;
@@ -21,7 +20,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   /* Room for a scrollbar beside the box's 460 without moving it. */
-  padding: 8px 20px 0 28px;
+  padding-block: 8px 0; padding-inline: 28px 20px;
 }
 .m-photo-drop {
   display: flex;
@@ -41,7 +40,7 @@
   font: 900 18px var(--m-font);
 }
 .m-photo-drop .m-outline {
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px 1px;
 }
 .m-photo-drop-mark {
@@ -64,7 +63,7 @@
   height: 100%;
   user-select: none;
 }
-/* The cut: the rest shaded around it, as Slack's. */
+/* The cut: the rest shaded around it. */
 .m-photo-crop-cut {
   position: absolute;
   border: 1px dashed var(--m-on-accent);

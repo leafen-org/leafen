@@ -2,7 +2,7 @@
   "unknown": "Неизвестен потребител",
   "notionUser": "Потребител на Notion {{identifier}}",
   "you": "Вие",
-  "youSuffix": "Вие",
+  "youSuffix": "вие",
   "roles": {
     "owner": "собственик",
     "admin": "администратор",

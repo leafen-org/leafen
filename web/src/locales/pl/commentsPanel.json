@@ -29,7 +29,7 @@
     "pageInlinePlaceholder": "Dodaj komentarz…"
   },
   "mention": {
-    "trigger": "Wspomnij osoby",
+    "trigger": "Wspomnij o osobach",
     "you": "Ty"
   },
   "list": {
@@ -39,9 +39,9 @@
     "noResolved": "Brak rozwiązanych komentarzy."
   },
   "card": {
-    "commentAria": "Komentarz od {{author}}, {{time}}",
-    "commentAriaResolved": "Komentarz od {{author}}, {{time}}, rozwiązany",
-    "replyAria": "Odpowiedź od {{author}}, {{time}}",
+    "commentAria": "Komentarz: {{author}}, {{time}}",
+    "commentAriaResolved": "Komentarz: {{author}}, {{time}}, rozwiązany",
+    "replyAria": "Odpowiedź: {{author}}, {{time}}",
     "customAuthor": "{{name}} (przez {{connection}})",
     "repliesAria_one": "{{count}} odpowiedź",
     "repliesAria_few": "{{count}} odpowiedzi",
@@ -52,7 +52,10 @@
     "emptyReply": "(pusta odpowiedź)",
     "unread": "Nieprzeczytany",
     "reactedSelf": "<name>Twoja</name> reakcja",
-    "reacted": "zareagował(a)",
+    "reactedBy_one": "Reakcja: <names/>",
+    "reactedBy_few": "Reakcje: <names/>",
+    "reactedBy_many": "Reakcje: <names/>",
+    "reactedBy_other": "Reakcje: <names/>",
     "newLine": "Nowe",
     "resolved": "Rozwiązane",
     "resolvedTitle": "Rozwiązana dyskusja",
@@ -64,7 +67,7 @@
     "reply": "Odpowiedz",
     "resolve": "Rozwiąż",
     "reopen": "Otwórz ponownie",
-    "accept": "Akceptuj",
+    "accept": "Zaakceptuj",
     "reject": "Odrzuć",
     "more": "Więcej działań",
     "closeMenu": "Zamknij menu"
@@ -117,7 +120,10 @@
     "customEmoji": "emoji przestrzeni roboczej",
     "resolve": "Rozwiąż",
     "sheetTitle": "Reakcje",
-    "tip": "{{names}} <dim>zareagował(a) za pomocą</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>– reakcja</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>– reakcja</dim> <emoji/>",
+    "tip_many": "{{names}} <dim>– reakcja</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>– reakcja</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Oznacz jako nieprzeczytane",
@@ -141,8 +147,8 @@
     "viewAll": "Zobacz wszystkie",
     "newSection": "Nowe",
     "earlierSection": "Wcześniejsze",
-    "replyPrefix": "Odpowiedź:",
-    "caughtUp": "Jesteś na bieżąco",
+    "replied": "Odpowiedź: {{words}}",
+    "caughtUp": "Nic nowego do przeczytania",
     "noOpen": "Brak otwartych dyskusji",
     "noMatch": "Brak dyskusji pasujących do filtra",
     "applyFilter": "Zastosuj filtry, aby zobaczyć dyskusje",
@@ -164,23 +170,23 @@
   },
   "attachments": {
     "attach": "Załącz plik",
-    "uploading": "Przesyłanie {{name}}…",
+    "uploading": "Przesyłanie pliku „{{name}}”…",
     "remove": "Usuń plik",
     "slideBack": "Pokaż poprzednie pliki",
     "slideOn": "Pokaż więcej plików",
-    "uploadFailed": "Nie udało się przesłać {{name}}",
+    "uploadFailed": "Nie udało się przesłać pliku „{{name}}”",
     "failed": "Nie udało się przesłać",
-    "limit_one": "Komentarz może zawierać maksymalnie {{count}} plik.",
-    "limit_few": "Komentarz może zawierać maksymalnie {{count}} pliki.",
-    "limit_many": "Komentarz może zawierać maksymalnie {{count}} plików.",
-    "limit_other": "Komentarz może zawierać maksymalnie {{count}} pliku.",
+    "limit_one": "Komentarz może zawierać maksymalnie {{count}} plik",
+    "limit_few": "Komentarz może zawierać maksymalnie {{count}} pliki",
+    "limit_many": "Komentarz może zawierać maksymalnie {{count}} plików",
+    "limit_other": "Komentarz może zawierać maksymalnie {{count}} pliku",
     "limitOk": "OK",
     "file": "Plik",
     "image": "Obraz",
     "delete": "Usuń",
     "viewOriginal": "Pokaż oryginał",
     "downloadItem": "Pobierz",
-    "download": "Pobierz {{name}}",
+    "download": "Pobierz plik „{{name}}”",
     "more": "Więcej opcji: {{name}}",
     "morePictures_one": "Jeszcze {{count}} zdjęcie",
     "morePictures_few": "Jeszcze {{count}} zdjęcia",
@@ -202,13 +208,13 @@
     "hideReplies": "Ukryj odpowiedzi"
   },
   "draft": {
-    "unfinished": "Zakończyć szkic komentarza?",
+    "unfinished": "Dokończyć szkic komentarza?",
     "unfinishedDetail": "Nowy komentarz zastąpi szkic, który piszesz, a ten zostanie usunięty.",
     "back": "Wróć do szkicu",
     "commentingEnded": "Nie możesz już komentować tej strony",
-    "copyWords": "Skopiuj swoją treść"
+    "copyWords": "Skopiuj napisany tekst"
   },
   "property": {
-    "title": "Komentarze do {{name}}"
+    "title": "Komentarze do właściwości „{{name}}”"
   }
 }

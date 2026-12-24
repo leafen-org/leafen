@@ -6,8 +6,8 @@
       "preferences": "Zaɓuɓɓuka…",
       "restartToUpdate": "Sake farawa don amfani da sabuntawa",
       "checkForUpdates": "Duba sabuntawa…",
-      "downloadingUpdate": "Ana saukar da sabuntawa ({{percent}}%)",
-      "services": "Ayyuka",
+      "downloadingUpdate": "Ana zazzage sabuntawa ({{percent}}%)",
+      "services": "Sabis",
       "hide": "Ɓoye Leafen",
       "hideOthers": "Ɓoye sauran",
       "showAll": "Nuna duka",
@@ -19,7 +19,7 @@
       "reopenTab": "Sake buɗe tab ɗin da aka rufe",
       "closeTab": "Rufe tab",
       "closeWindow": "Rufe Taga",
-      "switchService": "Canza Sabis",
+      "switchService": "Canza sabis",
       "openOnWeb": "Buɗe a yanar gizo",
       "print": "Buga…"
     },
@@ -27,7 +27,7 @@
       "title": "Gyara",
       "undo": "Janye",
       "redo": "Maimaita",
-      "cut": "Yanka",
+      "cut": "Yanke",
       "copy": "Kwafi",
       "paste": "Manna",
       "pasteAndMatchStyle": "Manna kuma daidaita salo",
@@ -40,12 +40,12 @@
       "title": "Duba",
       "reload": "Sake loda",
       "forceReload": "Tilasta sake loda",
-      "developerTools": "Juya kayan aikin haɓakawa",
-      "sidebar": "Nuna/Ɓoye Sidebar",
-      "zoomIn": "Ƙara girma",
-      "zoomOut": "Rage girma",
+      "developerTools": "Nuna/Ɓoye kayan aikin masu haɓakawa",
+      "sidebar": "Nuna/Ɓoye Sandar gefe",
+      "zoomIn": "Ƙara zuƙowa",
+      "zoomOut": "Rage zuƙowa",
       "actualSize": "Girman ainihi",
-      "fullScreen": "Juya cikakken allo"
+      "fullScreen": "Kunna ko kashe cikakken allo"
     },
     "history": {
       "title": "Tarihi",
@@ -54,8 +54,8 @@
     },
     "window": {
       "title": "Taga",
-      "minimize": "Ƙarama",
-      "zoom": "Zuƙa",
+      "minimize": "Rage girma",
+      "zoom": "Zuƙowa",
       "nextTab": "Tab na gaba",
       "previousTab": "Tab na baya",
       "bringAllToFront": "Kawo duka gaba"
@@ -63,41 +63,41 @@
     "help": {
       "title": "Taimako",
       "troubleshooting": "Magance matsala",
-      "showLogsInFinder": "Nuna logs a cikin Finder",
-      "showLogsInExplorer": "Nuna logs a cikin Explorer",
-      "showLogsInFiles": "Nuna rajistan ayyuka a cikin mai sarrafa fayiloli",
+      "showLogsInFinder": "Nuna rikodi a Finder",
+      "showLogsInExplorer": "Nuna rikodi a Explorer",
+      "showLogsInFiles": "Nuna rikodi a mai sarrafa fayiloli",
       "openConsole": "Buɗe Console",
       "documentation": "Buɗe taimako da takardun bayani",
       "whatsNewMac": "Buɗe sabbin abubuwa a cikin Leafen don macOS"
     }
   },
   "update": {
-    "noConnection": "Ba a iya isa uwar garken sabuntawa ba. Duba haɗin Intanet, sannan ka sake ƙoƙari daga baya kaɗan.",
-    "checkFailed": "Ba a iya duba sabuwar siga ba. Uwar garken sabuntawa bai aiko da amsar da wannan app zai iya amfani da ita ba. Ku sake gwadawa bayan ɗan lokaci.",
+    "noConnection": "Ba a iya isa sabar sabuntawa ba. Ku duba haɗin Intanet, sannan ku sake gwadawa nan gaba kaɗan.",
+    "checkFailed": "Ba a iya duba sabuwar siga ba. Sabar sabuntawa ba ta aiko da amsar da wannan manhajar za ta iya amfani da ita ba. Ku sake gwadawa bayan ɗan lokaci.",
     "latest": "Wannan kwafin Leafen shi ne sabuwar sigar.",
-    "downloading": "Ana zazzage sabon Leafen a baya. Idan ya shirya, menu na manhaja zai ba da zaɓin sake farawa da shi.",
-    "moveToApplications": "Leafen da aka buɗe daga hoton diski ko inda aka zazzage shi ba zai iya sabunta kansa ba. Ku matsar da shi zuwa babban fayil ɗin Aikace-aikace sannan ku sake buɗe shi.",
-    "insideZip": "Leafen da aka buɗe daga cikin zip ɗinsa ba zai iya sabunta kansa ba. Fitar da zip ɗin, sannan ka buɗe Leafen daga babban fayil ɗin da aka fitar.",
-    "folderLocked": "Wannan mai amfani ba zai iya canza folder ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Sauke sabon siga, sannan a maye gurbin Leafen a cikin Applications da ita.",
-    "folderLockedWindows": "Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Zazzage sabon zip ɗin kuma ka saka babban fayil ɗinsa a madadin na Leafen.",
-    "byHand": "Wani sabon Leafen ya fito. Samo shi daga shafin saukarwa kuma shigar da shi.",
-    "openDownload": "Buɗe shafin saukarwa"
+    "downloading": "Ana zazzage sabon Leafen a bayan fage. Idan ya shirya, menu na manhaja zai ba da zaɓin sake farawa da shi.",
+    "moveToApplications": "Leafen da aka buɗe daga hoton faifai ko inda aka zazzage shi ba zai iya sabunta kansa ba. Ku matsar da shi zuwa babban fayil ɗin Applications sannan ku sake buɗe shi.",
+    "insideZip": "Leafen da aka buɗe daga cikin zip ɗinsa ba zai iya sabunta kansa ba. Fitar da zip ɗin, sannan ku buɗe Leafen daga babban fayil ɗin da aka fitar.",
+    "folderLocked": "Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Ku zazzage sabuwar siga, sannan a maye gurbin Leafen a cikin Applications da ita.",
+    "folderLockedWindows": "Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Ku zazzage sabon zip ɗin kuma ku saka babban fayil ɗinsa a madadin na Leafen.",
+    "byHand": "Wani sabon Leafen ya fito. Ku samo shi daga shafin zazzagewa kuma ku shigar da shi.",
+    "openDownload": "Buɗe shafin zazzagewa"
   },
   "tray": {
-    "serving": "Ana hidimar wannan wurin aiki",
+    "serving": "Ana gudanar da wannan wurin aiki",
     "open": "Buɗe Leafen",
-    "toggleCommandSearch": "Juyar da Binciken Umarni",
+    "toggleCommandSearch": "Nuna/Ɓoye binciken umarni",
     "changeCommandSearchKey": "Canza Gajeriyar Hanyar Binciken Umarni",
     "menuBarIcon": "Nuna Leafen a sandar menu",
     "quit": "Fita daga Leafen",
-    "launch": "Buɗe Zaɓuɓɓuka",
+    "launch": "Zaɓuɓɓukan farawa",
     "openAtLogin": "Buɗe Leafen lokacin shiga",
     "quickSearch": "Kunna Bincike Mai Sauri",
-    "keepInBackground": "Ci gaba a baya",
+    "keepInBackground": "Ci gaba a bayan fage",
     "showImmediately": "Nuna Nan Take"
   },
   "caption": {
-    "minimize": "Rage",
+    "minimize": "Rage girma",
     "maximize": "Faɗaɗa",
     "restore": "Maido",
     "close": "Rufe"
@@ -113,7 +113,7 @@
     "copyImage": "Kwafi hoto",
     "copyImageAddress": "Kwafi adireshin hoto",
     "lookUp": "Nemo “{{text}}”",
-    "searchWithGoogle": "Bincika da Google"
+    "searchWithGoogle": "Nemo da Google"
   },
   "panel": {
     "imageFiles": "Fayilolin Hotuna",
@@ -122,35 +122,40 @@
     "customFiles": "Fayilolin Musamman",
     "extensionFile": "Fayil ɗin {{kind}} (.{{extension}})",
     "format": "Tsari:",
-    "allFiles": "Duk Fayiloli"
+    "allFiles": "Duk fayiloli"
   },
   "page": {
-    "leaveAsk": "Ka tabbata kana son barin wannan shafi?",
+    "leaveAsk": "Kun tabbata kuna son barin wannan shafin?",
     "leave": "Bar shafi",
     "stay": "Zauna a shafi",
-    "useCamera": "A bar {{site}} ya yi amfani da kyamararka?",
-    "useMicrophone": "A bar {{site}} ya yi amfani da makirufarka?",
-    "useCameraAndMicrophone": "A bar {{site}} ya yi amfani da kyamara da makirufarka?",
-    "shareScreen": "A bar {{site}} ya raba allonka?",
-    "allow": "Bari",
-    "dontAllow": "Kada a bar"
+    "useCamera": "A bar {{site}} ya yi amfani da kyamararku?",
+    "useMicrophone": "A bar {{site}} ya yi amfani da makirufarku?",
+    "useCameraAndMicrophone": "A bar {{site}} ya yi amfani da kyamara da makirufarku?",
+    "shareScreen": "A bar {{site}} ya raba allonku?",
+    "useLocation": "A bar {{site}} ya yi amfani da wurin da kuke?",
+    "allow": "Yarda",
+    "dontAllow": "Kada a yarda",
+    "notOnWebYet": "Ba a iya buɗe wannan a yanar gizo ba tukuna",
+    "notOnWebYetWhy": "Za a iya buɗe shi da zarar sabar ta sami duk abin da kuka canza a wannan tab. Ku sake gwadawa nan ba da daɗewa ba.",
+    "tryAgain": "Sake gwadawa",
+    "cancel": "Soke"
   },
   "fatal": {
     "windowFailed": "Leafen ya kasa buɗe tagarsa: {{error}}",
-    "webviewMissing": "Leafen na buƙatar Microsoft Edge WebView2 Runtime domin buɗe tagarsa. Zaɓi OK domin buɗe shafin da ke bayar da shi, shigar da shi sannan ka sake buɗe Leafen.",
-    "sandboxTitle": "Leafen ba zai iya buɗe tagarta a nan ba",
+    "webviewMissing": "Leafen na buƙatar Microsoft Edge WebView2 Runtime domin buɗe tagarsa. Ku zaɓi OK domin buɗe shafin da ke bayar da shi, ku shigar da shi sannan ku sake buɗe Leafen.",
+    "sandboxTitle": "Leafen ba zai iya buɗe tagarsa a nan ba",
     "sandboxWhy": "Tagar Leafen tana nuna shafukan yanar gizo, kamar shafukan da kuke saka da kuma manhajojin da wasu suka yi. Tana tsare su a cikin sandbox, nesa da fayilolinku. Wannan kwamfutar ba ta barin Leafen ya ƙirƙiri waccan sandbox ɗin, don haka Leafen bai buɗe ba.",
-    "sandboxDeb": "A maimakon haka, shigar da .deb daga shafin saukarwa. Yana saita sandbox ɗin. Bayanan Leafen ɗinku za su kasance kamar yadda suke.",
+    "sandboxDeb": "A maimakon haka, shigar da .deb daga shafin zazzagewa. Yana saita sandbox ɗin. Bayanan Leafen ɗinku za su kasance kamar yadda suke.",
     "sandboxGuide": "Jagorar shigarwa ta faɗi abin da za a yi a wannan tsarin.",
     "sandboxMissing": "Tagar Leafen tana nuna shafukan yanar gizo, kamar shafukan da kuke saka da kuma manhajojin da wasu suka yi. Tana tsare su a cikin sandbox, nesa da fayilolinku. Sandbox ɗin yana buƙatar {{programs}}, waɗanda wannan kwamfutar ba ta da su, don haka Leafen bai buɗe ba.",
-    "sandboxInstall": "Shigar da {{programs}} da mai sarrafa fakitin wannan tsarin, sannan sake buɗe Leafen.",
+    "sandboxInstall": "Shigar da {{programs}} da mai sarrafa kunshin wannan tsarin, sannan sake buɗe Leafen.",
     "openInstallGuide": "Buɗe jagorar shigarwa"
   },
   "systemAsk": {
-    "location": "Leafen na amfani da wurin da kake ne kawai sa’ad da ka zaɓi “Wuri na yanzu” domin wani wuri.",
-    "camera": "Leafen na amfani da kyamara ne kawai sa’ad da ka zaɓi duba lambar QR ta uwar garke.",
-    "microphone": "Leafen yana amfani da makirufo ne kawai lokacin da fuskar da kake amfani da ita ta nemi yin amfani da shi, kamar clip ko huddle a cikin manzannin saƙo, ko manhaja da ke ɗaukar sauti.",
-    "computerCamera": "Leafen yana amfani da kyamara ne kawai lokacin da fuskar da kake amfani da ita ta nemi yin amfani da ita, kamar clip na bidiyo ko huddle a cikin manzannin saƙo, ko manhaja da ke amfani da kyamara."
+    "location": "Leafen na amfani da wurin da kuke ne kawai sa'ad da kuka zaɓi “Wuri na yanzu” domin wani wuri.",
+    "camera": "Leafen na amfani da kyamara ne kawai sa'ad da kuka zaɓi duba lambar QR ta sabar.",
+    "microphone": "Leafen yana amfani da makirufo ne kawai lokacin da allon da kuke amfani da shi ya nemi hakan, misali don naɗa sauti ko yin kira a Messenger, ko a manhajar da ke naɗa sauti.",
+    "computerCamera": "Leafen yana amfani da kyamara ne kawai lokacin da allon da kuke amfani da shi ya nemi hakan, misali don naɗa bidiyo ko yin kira a Messenger, ko a manhajar da ke amfani da kyamara."
   },
   "phonePush": {
     "newNotice": "Sabuwar sanarwa"

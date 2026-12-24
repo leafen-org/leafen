@@ -8,12 +8,12 @@
   "saving": "Чување…",
   "cancel": "Не укључуј",
   "close": "Затвори",
-  "codeTitle": "Сачувај овај код за опоравак",
+  "codeTitle": "Сачувајте овај код за опоравак",
   "codeLoading": "Прављење кода за опоравак…",
-  "codeKept": "Сачувао сам овај код негде ван овог сервера",
+  "codeKept": "Овај код је сачуван негде ван овог сервера",
   "show": "Прикажи",
-  "showNote": "Приказује се само вама, овај пут. Ваш агент га никада не види.",
-  "ended": "Ово је завршено. Замолите свог агента да га поново припреми.",
+  "showNote": "Приказује се само вама и само једном. Ваш агент га никада не види.",
+  "ended": "Ово више не важи. Замолите свог агента да га поново припреми.",
   "skip": "Не прави",
   "fields": {
     "s3AccessKey": "Приступни кључ",
@@ -21,10 +21,10 @@
     "webdavPassword": "WebDAV лозинка",
     "backupPassword": "Лозинка за резервну копију",
     "smtpPassword": "SMTP лозинка",
-    "googleClientSecret": "Google тајна клијента",
-    "oidcClientSecret": "OIDC тајна клијента",
+    "googleClientSecret": "Тајна Google клијента",
+    "oidcClientSecret": "Тајна OIDC клијента",
     "placeSearchApiKey": "API кључ за претрагу места",
-    "placeSearchApiKeyId": "ID API кључа за претрагу места",
+    "placeSearchApiKeyId": "ИД API кључа за претрагу места",
     "proxyPassword": "Прокси лозинка",
     "appSecret": "Тајна вредност",
     "standbyCode": "Код резервног сервера",
@@ -36,7 +36,7 @@
     "servicePassword": "Лозинка",
     "serviceKeyValue": "API кључ",
     "temporaryPassword": "Привремена лозинка",
-    "firstLink": "Веза за избор лозинке",
-    "firstLinkCode": "Код везе"
+    "firstLink": "Линк за избор лозинке",
+    "firstLinkCode": "Код линка"
   }
 }

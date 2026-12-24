@@ -10,13 +10,15 @@ import (
 
 // The admin console opens to an administrator who proved lately that it is
 // them — by signing in, or on being asked (account.Checks.TakeReauthToOpen) —
-// and stays open an hour, whatever else they are signed in to stays, as
-// Google's does: an hour that can't be set longer. It is the console of a
-// sign-in: a browser left signed in opens the drive to whoever sits at it,
-// not the organization. An account with no way to prove it but being signed
-// in has nothing to be asked, and goes in. A connection's key has no console;
-// what it may do there is asked of its person, as everywhere (agent_asks.go).
-// What can't be undone in there takes a proof of its own (console_final.go).
+// and stays open an hour from then, whatever else they are signed in to stays: an hour
+// that can't be set longer. It is the console of a sign-in: a browser left
+// signed in opens the drive to whoever sits at it, not the organization, and so
+// does an app or a device it has just been carried on to: that one's hour is
+// the hour of the sign-in it came from (account.Session's Proved). An
+// account with no way to prove it but being signed in has nothing to be asked,
+// and goes in. A connection's key has no console; what it may do there is asked
+// of its person, as everywhere (agent_asks.go). What can't be undone in there
+// takes a proof of its own (console_final.go).
 
 // consoleKept is how long the console stays open once its person proved it
 // is them, and consoleAction what they prove it for.
@@ -71,7 +73,7 @@ func (api *API) ConsoleOpen(response http.ResponseWriter, request *http.Request)
 	if api.checks.Sessions != nil {
 		if sessions, err := api.checks.Sessions(ctx, identity, identity.UserID); err == nil {
 			for _, each := range sessions {
-				if until := each.Created.Add(consoleKept); each.ID == identity.SessionID && now.Before(until) {
+				if until := each.Proved.Add(consoleKept); each.ID == identity.SessionID && now.Before(until) {
 					api.consoles.keep(identity.SessionID, now, until)
 					return true
 				}

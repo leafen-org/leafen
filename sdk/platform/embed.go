@@ -5,5 +5,5 @@ package platformsdk
 
 import "embed"
 
-//go:embed LICENSE AGENTS.md worker/host.go.txt ui/leafen.js
+//go:embed LICENSE AGENTS.md worker/host.go.txt ui/leafen.js ui/leafen-doc.js
 var Files embed.FS

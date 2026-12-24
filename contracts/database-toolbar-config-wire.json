@@ -353,7 +353,8 @@
         { "goName": "SubitemParentID", "jsonName": "subitemParentId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "HoldsSubitems", "jsonName": "holdsSubitems", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "DueKind", "jsonName": "dueKind", "goType": "string", "tsType": "\"overdue\" | \"today\" | \"soon\" | \"later\" | \"undated\"", "optional": true }
+        { "goName": "DueKind", "jsonName": "dueKind", "goType": "string", "tsType": "\"overdue\" | \"today\" | \"soon\" | \"later\" | \"undated\"", "optional": true },
+        { "goName": "InSources", "jsonName": "inSources", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

@@ -20,6 +20,7 @@ import { useWorkspaceInvitationWindows, useWholeWorkspaceInvitations } from "./u
 import { useWorkspaceMemberWindows } from "./useWorkspaceMemberWindows";
 import { workspaceMemberLabel, type WorkspaceMemberSort } from "./workspaceMemberTableModel";
 import type { WorkspaceMemberDirectoryItem } from "@/workspaceMembershipWire.generated";
+import { GuestInviteSecurityNote } from "./GuestInviteSecurityNote";
 import { WorkspaceGuestList } from "./WorkspaceGuestList";
 import { WorkspaceInviteLinkControls } from "./WorkspaceInviteLinkControls";
 import { WorkspaceMemberTable } from "./WorkspaceMemberTable";
@@ -52,7 +53,7 @@ const TOUCH_PEOPLE_TABS: readonly PeopleTab[] = ["members", "groups", "guests", 
 const MEMBER_ROLES = ["owner", "member", "restricted"] as const;
 
 export function WorkspacePeopleSection({
-  initialAddOpen = false,
+  addAsked = null,
   initialTab,
   onNavigate,
   onOpenApps,
@@ -61,10 +62,11 @@ export function WorkspacePeopleSection({
   session,
   workspace,
 }: {
-  initialAddOpen?: boolean;
+  /** The ask it opens its add window by, as "멤버 초대" does: another ask opens the window again, closed meanwhile. */
+  addAsked?: object | null;
   /** The tab it opens at: a wider touch screen's "요청" asked for by its address. */
   initialTab?: "requests";
-  /** Opens the security settings, from the touch "요청" tab's note. */
+  /** Opens the security settings at who invites whom, from the guests' note and the touch "요청" tab's. */
   onOpenSecurity?: () => void;
   /** Closes the settings window on another of the app's addresses. */
   onNavigate?(path: string): void;
@@ -80,7 +82,8 @@ export function WorkspacePeopleSection({
   const people = useWorkspacePeople({ onWorkspaceRefresh, session, workspace });
   const [memberQuery, setMemberQuery] = useState("");
   const [memberAddError, setMemberAddError] = useState("");
-  const [memberAddOpen, setMemberAddOpen] = useState(initialAddOpen);
+  const [memberAddOpen, setMemberAddOpen] = useState(addAsked !== null);
+  useEffect(() => { if (addAsked) setMemberAddOpen(true); }, [addAsked]);
   // The addresses the add window opens with: guests being made members.
   const [addInitial, setAddInitial] = useState<string[]>([]);
   const [guestReload, setGuestReload] = useState(0);
@@ -311,8 +314,8 @@ export function WorkspacePeopleSection({
       ) : null}
 
       {/* In the settings window the link sits at the end of the title's line; elsewhere on a line of its own.
-          A phone's members screen has none: the directory opens from the library and the sidebar there. */}
-      {directoryShown && !phone ? (titleAction ? createPortal(directoryLink, titleAction)
+          A touch screen's has none, phone or wider: the directory opens from the library and the search there. */}
+      {directoryShown && !touch ? (titleAction ? createPortal(directoryLink, titleAction)
         : <div className={styles.peopleDirectoryRow}>{directoryLink}</div>) : null}
 
       {phone && addButton ? <div className={phoneCss.addBlock}>{addButton}</div> : null}
@@ -333,7 +336,12 @@ export function WorkspacePeopleSection({
       </div>
 
       {touchTabs && tab === "members" && canManage ? <WorkspaceInviteLinkControls session={session} workspace={workspace} phone={phone} /> : null}
-      {/* A wider touch screen's search and add stand in their own line over the list. */}
+      {/* A wider touch screen's search and add stand in their own line over the list, an owner's list named over them,
+          apart from the link's row. */}
+      {touchTabs && tab === "members" && canManage ? <div className={`${styles.inviteLinkText} ${phoneCss.touchManage}`} data-members-manage-head>
+        <strong>{t("membersManageTitle")}</strong>
+        <span>{t("membersManageDescription")}</span>
+      </div> : null}
       {touchTabs && tab !== "requests" ? <div className={phoneCss.touchActions}>{tabActions}</div> : null}
       {tab === "requests" ? (
         <WorkspaceRequestsSection session={session} workspace={workspace} touchTab onOpenSecurity={onOpenSecurity} />
@@ -341,11 +349,12 @@ export function WorkspacePeopleSection({
         <WorkspaceGroupsTab session={session} workspace={workspace} members={allMembers} membersReading={!membersWhole && !everyone} canManage={canManage}
           createOpen={groupCreateOpen} onCreateOpenChange={setGroupCreateOpen} onCount={setGroupCount} />
       ) : <>
-      {tab === "guests" ? (
+      {tab === "guests" ? <>
+        {onOpenSecurity && !touch ? <GuestInviteSecurityNote onOpenSecurity={onOpenSecurity} /> : null}
         <WorkspaceGuestList key={guestReload} session={session} workspace={workspace} query={memberQuery}
           canManage={canManage && !appManaged} onCount={setGuestCount}
           onUpgrade={canManage && memberAddsEnabled && !appManaged ? (guests) => void upgradeGuests(guests) : undefined} />
-      ) : <>
+      </> : <>
 
       {/* A workspace keeps only so many invitations waiting at a time;
           nearing that, the list says so and how to make room. */}

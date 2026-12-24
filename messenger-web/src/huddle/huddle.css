@@ -51,9 +51,8 @@
   margin-block: 0;
   background: none;
 }
-/* Its reply in the thread, as Slack's: the mark at the middle of where a
-   picture stands, its head with "라이브" while it goes on and the time, who
-   is or was in it, the way in under them. */
+/* Its reply in the thread: the mark at the middle of where a picture stands, its head with "라이브"
+   while it goes on and the time, who is or was in it, the way in under them. */
 .m-huddle-reply-line {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
@@ -100,7 +99,7 @@
   background: color-mix(in srgb, var(--m-send) 16%, var(--m-clear));
 }
 .m-huddle-message .m-thread-link {
-  margin-left: 64px;
+  margin-inline-start: 64px;
 }
 .m-huddle-mark {
   display: inline-flex;
@@ -118,7 +117,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 5px 5px 1px;
+  margin-block: 0 5px; margin-inline: 1px 5px;
   padding: 6px 12px;
   border-radius: 6px;
   background: var(--m-send);
@@ -128,7 +127,7 @@
   flex: 1;
   overflow: hidden;
   font-weight: 700;
-  text-align: left;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -156,7 +155,7 @@
 /* The window. */
 .m-huddle-window {
   position: fixed;
-  right: 20px;
+  inset-inline-end: 20px;
   bottom: 56px;
   z-index: 30;
   display: flex;
@@ -182,7 +181,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
+  padding-block: 8px; padding-inline: 16px 8px;
 }
 .m-huddle-window > header strong {
   overflow: hidden;
@@ -192,7 +191,7 @@
 .m-huddle-corner {
   display: flex;
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-huddle-note {
   margin: 0;
@@ -255,7 +254,7 @@
 .m-huddle-name,
 .m-huddle-sticker {
   position: absolute;
-  left: 8px;
+  inset-inline-start: 8px;
   z-index: 1;
   display: inline-flex;
   align-items: center;
@@ -277,7 +276,7 @@
 }
 .m-huddle-floats {
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   bottom: 12px;
   z-index: 1;
   font-size: 32px;
@@ -312,7 +311,7 @@
 .m-huddle-screen figcaption {
   position: absolute;
   bottom: 8px;
-  left: 8px;
+  inset-inline-start: 8px;
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--m-raised);
@@ -368,7 +367,7 @@
   color: var(--m-text-dim);
 }
 .m-huddle-window footer .m-huddle-leave {
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 .m-huddle-devices {
   display: grid;
@@ -421,7 +420,7 @@
 .m-lobby-why {
   margin: 8px 0 0;
   padding: 8px 12px;
-  border-left: 3px solid var(--m-danger);
+  border-inline-start: 3px solid var(--m-danger);
   background: var(--m-hover-faint);
   font-size: 14px;
 }
@@ -432,7 +431,7 @@
 /* Someone wants the reader in one. */
 .m-huddle-ring {
   position: fixed;
-  right: 20px;
+  inset-inline-end: 20px;
   bottom: 20px;
   z-index: 50;
   display: flex;
@@ -446,7 +445,7 @@
 }
 .m-huddle-ring > div {
   display: grid;
-  margin-right: 12px;
+  margin-inline-end: 12px;
 }
 
 /* The huddles had. */
@@ -461,7 +460,7 @@
   display: grid;
   flex: 1;
   color: var(--m-text-bright);
-  text-align: left;
+  text-align: start;
 }
 .m-huddle-row small {
   color: var(--m-text-dim);
@@ -498,9 +497,9 @@
     flex-wrap: wrap;
   }
   .m-huddle-ring {
-    right: 8px;
+    inset-inline-end: 8px;
     bottom: calc(72px + env(safe-area-inset-bottom));
-    left: 8px;
+    inset-inline-start: 8px;
   }
 }
 
@@ -512,7 +511,7 @@
 /* Playing media held at the corner while its place is out of sight. */
 .m-media-pinned {
   position: fixed;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   z-index: 40;
   width: 320px;

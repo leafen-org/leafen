@@ -33,6 +33,7 @@ import { SidebarPageLinkMenu } from "./SidebarPageLinkMenu";
 import linkStyles from "./SidebarPageLinkRow.module.css";
 import { styles as treeStyles } from "./sidebarStyles";
 import { SidebarDatabaseViews } from "./SidebarViewRows";
+import { inlineStartX } from "@/lib/readingDirection";
 
 /**
  * A link to a page or a database under the row of the page holding it:
@@ -145,7 +146,7 @@ export function SidebarPageLinkRow({ link, depth }: { link: PageTreeRowLink; dep
           const row = event.currentTarget;
           onTreeRowKeyDown(event, { open, expanded, setExpanded, menu: () => {
             const rect = row.getBoundingClientRect();
-            openMenu({ x: rect.left + 24, y: rect.bottom });
+            openMenu({ x: inlineStartX(rect, 24, row), y: rect.bottom });
           } });
         }}>
         <span className={treeStyles.treeLeading} data-tree-leading="true">

@@ -1,5 +1,5 @@
 {
-  "couldntCreateDatabase": "Kon database niet aanmaken",
+  "couldntCreateDatabase": "Kan database niet aanmaken",
   "pasteRefused": "De inhoud van het klembord is te groot, te diep genest of wordt niet ondersteund. Er is niets geplakt. Kopieer een kleiner deel en probeer het opnieuw.",
   "pasteTooLarge": "Er is niets geplakt: één keer plakken kan tot {{lines}} regels bevatten. Plak het in delen of importeer het als bestand.",
   "pasteLimits": "Limieten bekijken",
@@ -15,8 +15,8 @@
     "form": "Formulier",
     "sources": "Bestaande gegevensbronnen",
     "chooseDatabase": "Kies een database",
-    "loadFailed": "Gegevensbronnen konden niet worden geladen.",
-    "linkedTitle": "{{title}}weergave",
+    "loadFailed": "Kan gegevensbronnen niet laden.",
+    "linkedTitle": "Weergave {{title}}",
     "formDefaults": {
       "newForm": "Nieuw formulier",
       "builder": "Formulierbouwer",
@@ -24,14 +24,14 @@
       "question": "Vraag {{count}}",
       "option": "Optie {{count}}",
       "respondent": "Respondent",
-      "submittedAt": "Tijd van inzending"
+      "submittedAt": "Verzonden op"
     },
     "loading": "Laden…",
-    "retry": "Probeer het opnieuw"
+    "retry": "Opnieuw proberen"
   },
   "content": {
     "loadingPageBody": "Paginahoofdtekst laden",
-    "pageBodyUnavailable": "Kan deze pagina niet openen. Opent zodra de verbinding terug is.",
+    "pageBodyUnavailable": "Kan deze pagina niet openen. De pagina wordt geopend zodra er weer verbinding is.",
     "pageBodyAddressGone": "Kan deze pagina niet openen: dit adres bereikt Leafen niet meer. Voer het nieuwe adres in de balk bovenaan in om de pagina daar te openen.",
     "pageBody": "Paginahoofdtekst"
   },
@@ -60,15 +60,15 @@
     "ariaLabel": "Blok bewerken",
     "add": "Toevoegen",
     "insert": "Blok invoegen",
-    "turn": "Veranderen in",
+    "turn": "Omzetten naar",
     "mention": "Vermelding",
-    "comment": "Opmerking",
+    "comment": "Opmerking toevoegen",
     "image": "Afbeelding",
     "delete": "Verwijderen",
     "outdent": "Inspringing verkleinen",
     "indent": "Inspringen",
-    "moveUp": "Omhoog verplaatsen",
-    "moveDown": "Omlaag verplaatsen",
+    "moveUp": "Omhoog",
+    "moveDown": "Omlaag",
     "undo": "Ongedaan maken",
     "redo": "Opnieuw",
     "color": "Kleur",

@@ -1,10 +1,10 @@
-// A page of the console that reads a log, as the original's audit and
-// investigation page: which log, the last seven days at first, narrowed by
-// its filters, a page at a time, each event opening beside the list, and
-// taken out as a CSV file. Nothing here changes a log.
+// A page of the console that reads a log: which log, the last seven days at
+// first, narrowed by its filters, a page at a time, each event opening beside
+// the list, and taken out as a CSV file. Nothing here changes a log.
 import { useEffect, useState, type ReactNode } from "react";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
+import { useKeyboardBack } from "../shell/keyboardPlace";
 import { downloadCsv } from "./csv";
 import { dates, Filters, span, type Filter, type Filtered } from "./Filters";
 import { Crumbs, PageFoot } from "./parts";
@@ -19,7 +19,7 @@ export type LogAsked = { startTime: string; endTime: string; userKey: string; pa
 /** The logs there are, each a page of its own. */
 const logs: [path: string, title: MessageKey][] = [["reporting/audit/admin", "admin.log.title"], ["reporting/audit/drive", "admin.driveLog.title"], ["reporting/audit/rules", "dlp.log.title"]];
 
-/** A moment as the original's log writes it: the clock's own time and how far it is from UTC. */
+/** A moment as the log writes it: the clock's own time and how far it is from UTC. */
 export function stamp(time: string): string {
   const at = new Date(time);
   const two = (value: number) => String(Math.floor(Math.abs(value))).padStart(2, "0");
@@ -27,7 +27,7 @@ export function stamp(time: string): string {
   return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}${apart < 0 ? "-" : "+"}${two(apart / 60)}:${two(apart % 60)}`;
 }
 
-/** The most events one file takes, as the original's export. */
+/** The most events one file takes. */
 const mostRows = 100_000;
 
 export function LogPage({ path, file, filters, first, heads, wide, read, notify, open }: {
@@ -64,7 +64,7 @@ export function LogPage({ path, file, filters, first, heads, wide, read, notify,
       }
       more ||= rows.length > mostRows;
       if (pages.rows?.length) downloadCsv(file, [pages.rows[0].facts.map(([name]) => name), ...rows.slice(0, mostRows)]);
-      if (more) notify(t("admin.log.exportCut", { count: mostRows.toLocaleString() }));
+      if (more) notify(t("admin.log.exportCut", { count: mostRows }));
     } catch (error) {
       failed(notify)(error);
     }
@@ -112,6 +112,7 @@ export function LogPage({ path, file, filters, first, heads, wide, read, notify,
 
 /** One event beside the list, all that is kept of it. */
 function Event({ facts, close }: { facts: LogLine["facts"]; close: () => void }) {
+  useKeyboardBack();
   useEffect(() => {
     const key = (event: KeyboardEvent) => event.key === "Escape" && close();
     window.addEventListener("keydown", key);

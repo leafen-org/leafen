@@ -9,13 +9,24 @@
     },
     "actions": {
       "find": {
-        "name": "Chercher des captures",
+        "name": "Rechercher des captures",
         "description": "Les captures de la personne, les plus récentes en premier, d’après les mots de leur titre, de leur adresse ou de leur résumé.",
         "inputLabels": {
           "query": "Mots",
           "limit": "Combien"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Captures web",
+      "title": "Titre",
+      "uRL": "URL",
+      "excerpt": "Extrait",
+      "byline": "Auteur",
+      "keywords": "Mots-clés",
+      "note": "Note",
+      "sentFrom": "Envoyé depuis",
+      "received": "Reçu le"
     }
   },
   "document-viewer": {
@@ -36,11 +47,11 @@
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Un espace de votre compte ou son export HTML"
+          "description": "Un espace de votre compte ou son exportation HTML"
         },
         "evernote": {
           "name": "Evernote",
-          "description": "Des carnets de notes depuis leur export ENEX"
+          "description": "Des carnets de notes depuis leur exportation ENEX"
         },
         "logseq": {
           "name": "Logseq",
@@ -48,7 +59,7 @@
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "Le dossier data ou l’export .sy.zip d’un carnet de notes"
+          "description": "Le dossier data ou l’exportation .sy.zip d’un carnet de notes"
         },
         "markdown": {
           "name": "Outils Markdown",
@@ -109,7 +120,7 @@
         "inputLabels": {
           "requestId": "Demande",
           "title": "Titre",
-          "approver": "Approbateur·rice",
+          "approver": "Approbateur",
           "amount": "Montant",
           "reason": "Motif",
           "pageId": "Page"
@@ -140,11 +151,11 @@
         }
       },
       "pending": {
-        "name": "Mes demandes en attente",
+        "name": "Demandes à approuver",
         "description": "Demandes qui attendent la décision de la personne, 50 à la fois : indiquez nextCursor comme cursor pour la suite."
       },
       "overview": {
-        "name": "Aperçu"
+        "name": "Vue d’ensemble"
       },
       "more": {
         "name": "Plus"
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Demander une approbation"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Demandes d’approbation",
+      "title": "Titre",
+      "status": "État",
+      "draft": "Brouillon",
+      "waiting": "En attente",
+      "approved": "Approuvée",
+      "rejected": "Refusée",
+      "requester": "Demandeur",
+      "approver": "Approbateur",
+      "amount": "Montant",
+      "reason": "Motif",
+      "relatedPage": "Page associée",
+      "decisionNote": "Note de décision",
+      "decided": "Décidé le"
     }
   },
   "briefing": {
     "name": "Briefing quotidien",
-    "description": "Vos tâches en cours en retard, à échéance aujourd’hui ou cette semaine, ainsi que vos mentions non lues — avec une notification matinale à l’heure de votre choix.",
+    "description": "Vos tâches non terminées — en retard, à échéance aujourd’hui ou cette semaine — et vos mentions non lues, avec une notification matinale à l’heure de votre choix.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -185,7 +212,7 @@
   },
   "mail": {
     "name": "E-mail",
-    "description": "Votre boîte mail, sur le serveur de messagerie de votre organisation ou dans Gmail : la boîte de réception et vos autres dossiers, chaque message, et les e-mails que vous envoyez après approbation — avec une notification à l’arrivée de nouveaux e-mails.",
+    "description": "Votre boîte e-mail, sur le serveur de messagerie de votre organisation ou dans Gmail : la boîte de réception et vos autres dossiers, chaque message, et les e-mails que vous envoyez après approbation — avec une notification à l’arrivée de nouveaux e-mails.",
     "settings": {
       "imap": {
         "name": "Serveur de messagerie entrant (IMAP)",
@@ -198,7 +225,7 @@
     },
     "credentials": {
       "mail": {
-        "name": "Compte de messagerie",
+        "name": "Compte e-mail",
         "help": "Votre compte sur le serveur de messagerie de l’organisation. Le nom d’utilisateur correspond souvent à votre adresse e-mail.",
         "fields": {
           "address": {
@@ -245,7 +272,7 @@
       },
       "send": {
         "name": "Envoyer un e-mail",
-        "description": "Envoie un message depuis le compte de messagerie de la personne.",
+        "description": "Envoie un message depuis le compte e-mail de la personne.",
         "inputLabels": {
           "to": "À",
           "cc": "Cc",
@@ -298,6 +325,36 @@
         "table-3": "Table 3",
         "table-4": "Table 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Questions du quiz",
+      "question": "Question",
+      "choice1": "Choix 1",
+      "choice2": "Choix 2",
+      "choice3": "Choix 3",
+      "choice4": "Choix 4",
+      "answer": "Réponse",
+      "theRightChoiceSNumber1": "Numéro du bon choix (1-4)",
+      "whatOpensWhenYouTypeOn": "Qu’est-ce qui s’ouvre quand vous saisissez « / » sur une nouvelle ligne ?",
+      "search": "Recherche",
+      "theBlockMenu": "Le menu des blocs",
+      "settings": "Paramètres",
+      "trash": "Corbeille",
+      "howManyDaysAreInA": "Combien de jours y a-t-il dans une semaine ?",
+      "5Days": "5 jours",
+      "6Days": "6 jours",
+      "7Days": "7 jours",
+      "8Days": "8 jours",
+      "howManyColorsIsARainbow": "Combien de couleurs dit-on généralement qu’un arc-en-ciel a ?",
+      "seven": "Sept",
+      "five": "Cinq",
+      "nine": "Neuf",
+      "three": "Trois",
+      "quizResults": "Résultats du quiz",
+      "table": "Table",
+      "ended": "Terminé le",
+      "ranking": "Classement",
+      "questions": "Questions"
     }
   },
   "vault": {
@@ -339,7 +396,7 @@
         "name": "Les coffres partagés de l’organisation"
       },
       "link": {
-        "name": "Lier un groupe à un coffre partagé",
+        "name": "Associer un groupe à un coffre partagé",
         "inputLabels": {
           "vault": "Coffre partagé",
           "group": "Groupe"
@@ -352,6 +409,61 @@
           "link": "Groupe"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Comptes Vault",
+      "vaultDevices": "Appareils Vault",
+      "vaultFolders": "Dossiers Vault",
+      "vaultSharedVaults": "Coffres partagés Vault",
+      "vaultSharedVaultMembers": "Membres des coffres partagés Vault",
+      "vaultCollections": "Collections Vault",
+      "vaultItems": "Éléments Vault",
+      "vaultSettings": "Paramètres Vault",
+      "email": "E-mail",
+      "person": "Personne",
+      "status": "État",
+      "pending": "en attente",
+      "active": "actif",
+      "closed": "fermé",
+      "invited": "invité",
+      "accepted": "accepté",
+      "confirmed": "confirmé",
+      "revoked": "révoqué",
+      "name": "Nom",
+      "hint": "Indice",
+      "key": "Clé",
+      "publicKey": "Clé publique",
+      "privateKey": "Clé privée",
+      "stamp": "Sceau",
+      "hash": "Hash",
+      "salt": "Sel",
+      "kdf": "Kdf",
+      "iterations": "Itérations",
+      "memory": "Mémoire",
+      "parallelism": "Parallélisme",
+      "created": "Créé le",
+      "revision": "Révision",
+      "expires": "Expire le",
+      "identifier": "Identifiant",
+      "account": "Compte",
+      "type": "Type",
+      "refresh": "Renouvellement",
+      "seen": "Vu le",
+      "billingEmail": "E-mail de facturation",
+      "groups": "Groupes",
+      "organization": "Organisation",
+      "role": "Rôle",
+      "source": "Source",
+      "accessAll": "Accès à tout",
+      "collections": "Collections",
+      "externalId": "ID externe",
+      "kind": "Type",
+      "folder": "Dossier",
+      "favorite": "Favori",
+      "data": "Données",
+      "deleted": "Supprimé le",
+      "places": "Lieux",
+      "value": "Valeur"
     }
   },
   "webdav": {
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Lire une note",
-        "description": "Une note telle qu’écrite, avec son en-tête, ses liens et ses étiquettes.",
+        "description": "Une note telle qu’écrite, avec son en-tête YAML, ses liens et ses étiquettes.",
         "inputLabels": {
           "path": "Chemin"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mes fichiers",
+      "sharedFiles": "Fichiers partagés"
     }
   }
 }

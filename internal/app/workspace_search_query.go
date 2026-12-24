@@ -178,10 +178,11 @@ func findWorkspaceSearchWithin(
 		if narrowed {
 			next = newWorkspaceSearchNarrowed(tiers, reader, filter).after
 		}
+	} else if batchFilter.TitleOnly = false; filter.Page != "" {
+		next = workspaceSearchPageAlone(filter.Page)
 	} else {
 		// A time sort reads its matches by their times
 		// (workspace_search_time_order.go).
-		batchFilter.TitleOnly = false
 		byTime, err := workspaceSearchByTime(app, authorization, queryFolded, match, filter, sets)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
@@ -435,7 +436,6 @@ func liveWorkspaceSearchCandidates(
 					AND [[row_page]].[[owner]] = {:ownerId} AND [[row_page]].[[workspace_id]] = {:workspaceId}
 					AND ` + databaseRowNotTrashedSQL("[[row_page]].[[row_id]]") + `
 					AND ` + databaseSourceNotTrashedSQL("[[row_page]].[[data_source_id]]") + `
-					AND ` + searchSourceNotDeletedSQL("{:workspaceId}", "[[row_page]].[[data_source_id]]") + `
 			) OR ` + searchDatabaseEntryLiveSQL("[[projection]]") + `)
 	`).Bind(dbx.Params{
 		"ids": string(encoded), "workspaceId": authorization.WorkspaceID, "ownerId": authorization.OwnerID,

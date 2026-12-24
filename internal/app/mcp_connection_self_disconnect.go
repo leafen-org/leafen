@@ -17,7 +17,7 @@ import (
 // overwrites a connection unasked stands). A key reaches only its own
 // connection here, whatever its scope and workspaces: it can only narrow
 // what an agent reaches. Its person disconnects any connection, signed in,
-// in Settings › Features › Agents › Connected agents (DELETE
+// in Settings › Agents › Connected agents (DELETE
 // /mcp/connections/{id}).
 
 const mcpOwnConnectionPath = "/mcp/connections/current"

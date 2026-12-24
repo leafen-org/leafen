@@ -3,21 +3,23 @@
   "loading": "Megosztott oldal betöltése",
   "unavailable": "Ez a megosztott oldal nem érhető el",
   "tryAgain": "Újrapróbálás",
-  "viewSecretTitle": "Ehhez a nézetlinkhez titok szükséges",
-  "viewSecretHint": "Add meg a linktől külön kapott titkot. Ne illeszd be csevegésbe.",
-  "viewSecretLabel": "Nézet titka",
+  "viewSecretTitle": "Ehhez a megtekintő linkhez titkos kód szükséges",
+  "viewSecretHint": "Add meg a linktől külön kapott titkos kódot. Ne illeszd be csevegésbe.",
+  "viewSecretLabel": "Titkos kód a megtekintéshez",
   "viewSecretOpen": "Megnyitás",
-  "viewSecretWrong": "Ez nem a helyes titok. Néhány további hibás próbálkozás után ez a link bezárul.",
+  "viewSecretWrong": "Ez nem a helyes titkos kód. Néhány további hibás próbálkozás után ez a link bezárul.",
   "pageNotFound": "Ez az oldal nem található",
-  "pageNotFoundBody": "Ellenőrizd a hivatkozást. Lehet, hogy az oldalt áthelyezték vagy törölték, vagy nincs hozzáférésed.",
+  "pageNotFoundBody": "Ellenőrizd a linket. Lehet, hogy az oldalt áthelyezték vagy törölték, vagy nincs hozzáférésed.",
+  "serviceOff": "Ez a szolgáltatás ki van kapcsolva ezen a szerveren",
+  "serviceOffBody": "A szerver rendszergazdája kikapcsolta ezt a szolgáltatást ({{name}}), ezért ez a cím nem nyitható meg. A kikapcsolás semmit sem töröl a szolgáltatásban, és a cím újra megnyílik, amint be van kapcsolva.",
   "linkAccess": {
     "canEdit": "Az oldal szervezetének tagjai szerkeszthetik ezt az oldalt.",
     "canComment": "Az oldal szervezetének tagjai megjegyzést fűzhetnek ehhez az oldalhoz.",
     "edit": "Szerkesztés a Leafenben",
     "comment": "Megjegyzés a Leafenben",
-    "signInToComment": "Jelentkezz be a megjegyzés írásához",
-    "signInToEdit": "Jelentkezz be a szerkesztéshez",
+    "signInToComment": "Bejelentkezés megjegyzés írásához",
+    "signInToEdit": "Bejelentkezés a szerkesztéshez",
     "notInOrganization": "Ezen a linken csak az oldal szervezetének tagjai dolgozhatnak.",
-    "failed": "Nem sikerült megnyitni az oldalt a Leafenben."
+    "failed": "Nem sikerült megnyitni az oldalt a Leafenben"
   }
 }

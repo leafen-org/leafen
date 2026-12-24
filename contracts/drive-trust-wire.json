@@ -15,7 +15,7 @@
     {
       "goName": "trustRule",
       "tsName": "TrustRule",
-      "about": "A trust rule, as Google's for Drive: for the files some own as they share\nthem (sharingFiles), or for some people as they receive others'\n(receivingFiles); whom that is about, and whether it is let, let with a\nwarning, or blocked. A standard one is made of the settings for sharing\noutside, and only turned on and off.",
+      "about": "A trust rule: for the files some own as they share them (sharingFiles), or\nfor some people as they receive others' (receivingFiles); whom that is about,\nand whether it is let, let with a warning, or blocked. A standard one is made of\nthe settings for sharing outside, and only turned on and off.",
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Standard", "jsonName": "standard", "goType": "string", "tsType": "\"INSIDE\" | \"ACCOUNTS\"", "optional": true },

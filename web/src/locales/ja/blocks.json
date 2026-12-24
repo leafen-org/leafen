@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "テキスト",
-      "description": "プレインテキストですぐに文章を書き始める",
-      "placeholder": "/を押してブロックを挿入"
+      "description": "通常のテキスト段落を作成",
+      "placeholder": "「/」を押してブロックを挿入"
     },
     "child_page": {
       "label": "ページ",
-      "description": "このページ内に子ページを埋め込む"
+      "description": "このページ内に新しいページを作成"
     },
     "link_to_page": {
-      "label": "ページにリンクする",
-      "description": "既存のページにリンクする"
+      "label": "ページへのリンク",
+      "description": "既存のページにリンク"
     },
     "heading_1": {
       "label": "見出し1",
-      "description": "大きいフォントのセクション見出し",
-      "placeholder": "見出し1"
+      "description": "ページの主要部分向け",
+      "placeholder": "見出し1を入力"
     },
     "toggle_heading_1": {
       "label": "トグル見出し1",
-      "description": "大見出し内のコンテンツを非表示にする",
-      "placeholder": "見出し1"
+      "description": "配下の内容を折りたためるレベル1の見出し",
+      "placeholder": "見出し1を入力"
     },
     "heading_2": {
       "label": "見出し2",
-      "description": "中くらいのフォントのセクション見出し",
-      "placeholder": "見出し2"
+      "description": "主要部分の中のセクション向け",
+      "placeholder": "見出し2を入力"
     },
     "toggle_heading_2": {
       "label": "トグル見出し2",
-      "description": "中見出し内のコンテンツを非表示にする",
-      "placeholder": "見出し2"
+      "description": "配下の内容を折りたためるレベル2の見出し",
+      "placeholder": "見出し2を入力"
     },
     "heading_3": {
       "label": "見出し3",
-      "description": "小さめのフォントのセクション見出し",
-      "placeholder": "見出し3"
+      "description": "セクション内のトピック向け",
+      "placeholder": "見出し3を入力"
     },
     "toggle_heading_3": {
       "label": "トグル見出し3",
-      "description": "小見出し内のコンテンツを非表示にする",
-      "placeholder": "見出し3"
+      "description": "配下の内容を折りたためるレベル3の見出し",
+      "placeholder": "見出し3を入力"
     },
     "heading_4": {
       "label": "見出し4",
-      "description": "小さめのフォントのセクション見出し",
-      "placeholder": "見出し4"
+      "description": "トピック内の項目向け",
+      "placeholder": "見出し4を入力"
     },
     "toggle_heading_4": {
       "label": "トグル見出し4",
-      "description": "小見出し内のコンテンツを非表示にする",
-      "placeholder": "見出し4"
+      "description": "配下の内容を折りたためるレベル4の見出し",
+      "placeholder": "見出し4を入力"
     },
     "to_do": {
       "label": "ToDoリスト",
-      "description": "ToDoリストでタスクを追跡する",
+      "description": "チェックできる項目",
       "placeholder": "ToDo"
     },
     "bulleted_list_item": {
-      "label": "箇条書きリスト",
-      "description": "シンプルな箇条書きリストを作成する",
+      "label": "箇条書き",
+      "description": "順不同の箇条書き",
       "placeholder": "リスト"
     },
     "numbered_list_item": {
       "label": "番号付きリスト",
-      "description": "番号付きのリストを作成",
+      "description": "自動で番号が付くリスト",
       "placeholder": "リスト"
     },
     "toggle": {
       "label": "トグルリスト",
-      "description": "トグルは、コンテンツの表示と非表示を切り替えられる",
+      "description": "必要なときまで詳細を折りたたむ",
       "placeholder": "トグル"
     },
     "quote": {
       "label": "引用",
-      "description": "引用文を入力",
-      "placeholder": "入力してください..."
+      "description": "他人の言葉を引用として際立たせる",
+      "placeholder": "引用を入力"
     },
     "callout": {
       "label": "コールアウト",
-      "description": "文章を目立たせる",
-      "placeholder": "入力してください…"
+      "description": "色付きのボックスにメモを入れる",
+      "placeholder": "内容を入力…"
     },
     "divider": {
       "label": "区切り線",
-      "description": "ブロックを視覚的に分割する"
+      "description": "ブロックの間に線を引く"
     },
     "code": {
       "label": "コード",
-      "description": "コードスニペットを入力する"
+      "description": "コードをシンタックスハイライトで表示"
     },
     "equation": {
-      "label": "式ブロック",
-      "description": "独立したブロックに数式を表示する"
+      "label": "数式ブロック",
+      "description": "独立した行に数式を表示"
     },
     "table_of_contents": {
       "label": "目次",
-      "description": "ページの概要を表示"
+      "description": "このページの見出しをリンクとして一覧表示"
     },
     "synced_block": {
       "label": "同期ブロック",
-      "description": "ページ間でコンテンツを同期する"
+      "description": "同じコンテンツを複数の場所に表示"
     },
     "button": {
       "label": "ボタン",
-      "description": "ワンクリックでカスタムオートメーションを実行する"
+      "description": "1回のクリックで複数のステップを実行"
     },
     "tab": {
       "label": "タブ",
-      "description": "タブでコンテンツを整理",
+      "description": "コンテンツをタブに分割",
       "placeholder": "タブ"
     },
     "breadcrumb": {
-      "label": "階層リンク",
-      "description": "現在のページの場所を表示する"
+      "label": "パンくずリスト",
+      "description": "このページの上位ページを表示"
     },
     "action_copy_link": {
       "label": "ブロックへのリンクをコピー",
@@ -125,11 +125,11 @@
       "description": ""
     },
     "action_move_to": {
-      "label": "別ページへ移動",
+      "label": "移動",
       "description": ""
     },
     "action_present": {
-      "label": "ここからプレゼンを開始",
+      "label": "ここから発表",
       "description": ""
     },
     "action_delete": {
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "テーブル",
-      "description": "ページにシンプルな表形式のコンテンツを追加する"
+      "description": "データベースを使わずにテキストを行と列で並べた表"
     },
     "column_list_2": {
       "label": "2列",
-      "description": "2列のブロックを作成する"
+      "description": "ブロックを2列で配置"
     },
     "column_list_3": {
       "label": "3列",
-      "description": "3列のブロックを作成する"
+      "description": "ブロックを3列で配置"
     },
     "column_list_4": {
       "label": "4列",
-      "description": "4列のブロックを作成する"
+      "description": "ブロックを4列で配置"
     },
     "column_list_5": {
       "label": "5列",
-      "description": "5列のブロックを作成する"
+      "description": "ブロックを5列で配置"
     },
     "code_mermaid": {
-      "label": "コード： Mermaid",
-      "description": "コードを記述してダイアグラムを作成する"
+      "label": "コード（Mermaid）",
+      "description": "Mermaidコードから図を描画"
     },
     "image": {
       "label": "画像",
-      "description": "アップロード、またはリンクを埋め込む"
+      "description": "デバイスまたはリンクから画像を追加"
     },
     "video": {
       "label": "動画",
-      "description": "YouTube、Vimeoから埋め込む..."
+      "description": "アップロードした動画やYouTubeリンクを再生"
     },
     "audio": {
       "label": "オーディオ",
-      "description": "SoundCloud、Spotifyから埋め込む..."
+      "description": "アップロードした音声ファイルやSpotifyのリンクを再生"
     },
     "bookmark": {
       "label": "Webブックマーク",
-      "description": "リンクをビジュアルブックマークとして保存する"
+      "description": "リンクをプレビュー付きカードで表示"
     },
     "embed": {
       "label": "埋め込み",
-      "description": "PDF、Googleマップなど"
+      "description": "他のサイトのコンテンツをページに表示"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTMLファイルをアップロードまたはリンクします"
+      "description": "アップロードまたはリンクしたHTMLファイルを表示"
     },
     "embed_google_drive": {
       "label": "Google ドライブ",
-      "description": "Googleドキュメント、Googleスプレッドシートを埋め込む..."
+      "description": "Google ドライブのファイルを表示"
     },
     "embed_google_maps": {
-      "label": "Googleマップ",
-      "description": "Googleマップを埋め込む"
+      "label": "Google マップ",
+      "description": "Google マップの場所を表示"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figmaファイルを埋め込む"
+      "description": "Figmaのデザインを表示"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miroのボードを埋め込む"
+      "description": "ページにMiroのボードを表示"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidrawホワイトボードを埋め込む"
+      "description": "Excalidrawの図を表示"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loomの録画を埋め込む"
+      "description": "Loomの動画を再生"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeformを埋め込む"
+      "description": "Typeformを埋め込んでここで回答を受け付ける"
     },
     "embed_codepen": {
-      "label": "Codepen",
-      "description": "CodePenを埋め込む"
+      "label": "CodePen",
+      "description": "ページ上でCodePenを実行"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Replitを埋め込む"
+      "description": "Replitプロジェクトを表示"
     },
     "file": {
       "label": "ファイル",
-      "insertLabel": "ファイル＆メディア",
-      "description": "アップロード、またはリンクを埋め込む"
+      "insertLabel": "ファイル",
+      "description": "デバイスまたはリンクからファイルを添付"
     },
     "child_database": {
-      "label": "データベース：フルページ",
-      "description": "子ページとして新規データベースを追加します"
+      "label": "フルページデータベース",
+      "description": "専用ページにデータベースを作成"
     },
     "inline_database": {
-      "label": "データベース： インライン",
-      "description": "このページ内に新しいデータベースを作成します"
+      "label": "インラインデータベース",
+      "description": "このページ内に新しいデータベースを作成"
     },
     "inline_database_table": {
       "label": "テーブルビュー",
@@ -238,70 +238,70 @@
     },
     "inline_database_board": {
       "label": "ボードビュー",
-      "description": "Kanbanボード形式のデータベースビューを作成する"
+      "description": "ページを列間で移動できるカードとして表示"
     },
     "inline_database_list": {
       "label": "リストビュー",
-      "description": "リスト形式のデータベースビューを作成"
+      "description": "ページをシンプルなリストで表示"
     },
     "inline_database_timeline": {
       "label": "タイムラインビュー",
-      "description": "タイムライン形式のデータベースビューを作成する"
+      "description": "ページを開始日から終了日までのバーで表示"
     },
     "inline_database_calendar": {
       "label": "カレンダービュー",
-      "description": "カレンダー形式のデータベースビューを作成する"
+      "description": "ページをカレンダー上で日付ごとに表示"
     },
     "inline_database_gallery": {
       "label": "ギャラリービュー",
-      "description": "ギャラリー形式のデータベースビューを作成"
+      "description": "画像付きのカードでページを表示"
     },
     "inline_database_feed": {
       "label": "フィードビュー",
-      "description": "フィード形式のデータベースビューを作成する"
+      "description": "ページを続けて読み進める"
     },
     "inline_database_dashboard": {
       "label": "ダッシュボードビュー",
-      "description": "ダッシュボードデータベースビューを作成"
+      "description": "複数のチャートとビューを1画面にまとめて表示"
     },
     "inline_database_map": {
-      "label": "マップビュー",
-      "description": "マップ形式のデータベースビューを作成する"
+      "label": "地図ビュー",
+      "description": "ページを場所ごとに地図上で表示"
     },
     "chart_bar": {
       "label": "縦棒グラフ",
-      "description": "データベースの値を縦棒で表示します"
+      "description": "データベースの値を縦棒で表示"
     },
     "chart_horizontal_bar": {
       "label": "横棒グラフ",
-      "description": "データベースの値を横棒で表示します"
+      "description": "データベースの値を横棒で表示"
     },
     "chart_line": {
-      "label": "線グラフ",
-      "description": "データベースの値に基づく線グラフを作成する"
+      "label": "折れ線グラフ",
+      "description": "データベースの値を折れ線で表示"
     },
     "chart_donut": {
       "label": "ドーナツグラフ",
-      "description": "データベースの値に基づくドーナツグラフを作成する"
+      "description": "合計の内訳をリング状に表示"
     },
     "chart_number": {
-      "label": "数値グラフ",
-      "description": "データベースの値に基づく数値グラフを作成します。"
+      "label": "数値チャート",
+      "description": "件数、合計、平均を1つの数値で表示"
     },
     "inline_database_form": {
       "label": "フォーム",
-      "description": "フォームをゼロから作成"
+      "description": "回答をデータベースに集める"
     },
     "inline_database_linked": {
-      "label": "データソースのリンクされたビュー",
-      "description": "既存のデータソースをこのページに表示します"
+      "label": "データソースにリンクしたビュー",
+      "description": "既存のデータソースをこのページに表示"
     },
     "color_default": {
-      "label": "既定のテキスト",
+      "label": "デフォルトのテキスト",
       "description": ""
     },
     "color_gray": {
-      "label": "灰色のテキスト",
+      "label": "グレーのテキスト",
       "description": ""
     },
     "color_brown": {
@@ -309,7 +309,7 @@
       "description": ""
     },
     "color_orange": {
-      "label": "オレンジ色のテキスト",
+      "label": "オレンジのテキスト",
       "description": ""
     },
     "color_yellow": {
@@ -317,112 +317,112 @@
       "description": ""
     },
     "color_green": {
-      "label": "緑色のテキスト",
+      "label": "緑のテキスト",
       "description": ""
     },
     "color_blue": {
-      "label": "青色のテキスト",
+      "label": "青のテキスト",
       "description": ""
     },
     "color_purple": {
-      "label": "紫色のテキスト",
+      "label": "紫のテキスト",
       "description": ""
     },
     "color_pink": {
-      "label": "ピンク色のテキスト",
+      "label": "ピンクのテキスト",
       "description": ""
     },
     "color_red": {
-      "label": "赤色のテキスト",
+      "label": "赤のテキスト",
       "description": ""
     },
     "color_default_background": {
-      "label": "背景色なし",
+      "label": "デフォルトの背景",
       "description": ""
     },
     "color_gray_background": {
-      "label": "背景色：グレー",
+      "label": "グレーの背景",
       "description": ""
     },
     "color_brown_background": {
-      "label": "背景色：ブラウン",
+      "label": "茶色の背景",
       "description": ""
     },
     "color_orange_background": {
-      "label": "背景色：オレンジ",
+      "label": "オレンジの背景",
       "description": ""
     },
     "color_yellow_background": {
-      "label": "背景色：黄色",
+      "label": "黄色の背景",
       "description": ""
     },
     "color_green_background": {
-      "label": "背景色：緑",
+      "label": "緑の背景",
       "description": ""
     },
     "color_blue_background": {
-      "label": "背景色：青",
+      "label": "青の背景",
       "description": ""
     },
     "color_purple_background": {
-      "label": "背景色：紫",
+      "label": "紫の背景",
       "description": ""
     },
     "color_pink_background": {
-      "label": "背景色：ピンク",
+      "label": "ピンクの背景",
       "description": ""
     },
     "color_red_background": {
-      "label": "背景色：赤",
+      "label": "赤の背景",
       "description": ""
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDFを埋め込む"
+      "description": "ページ上でPDFをそのまま閲覧"
     },
     "inline_person": {
-      "label": "ユーザーをメンション",
-      "description": "ユーザーに通知を送ります"
+      "label": "ユーザーのメンション",
+      "description": "メンションして相手に通知"
     },
     "inline_page": {
-      "label": "ページまたはデータソースをメンションする",
-      "description": "テキスト内にページまたはデータソースへのリンクを挿入します"
+      "label": "ページまたはデータソースのメンション",
+      "description": "テキスト内にページまたはデータソースへのリンクを挿入"
     },
     "inline_date": {
       "label": "日付またはリマインダー",
-      "description": "テキストに日付またはリマインダーを挿入します"
+      "description": "日付を追加（必要ならリマインダーも設定）"
     },
     "inline_emoji": {
       "label": "絵文字",
-      "description": "絵文字を検索してテキスト内に挿入します"
+      "description": "絵文字を検索してテキスト内に挿入"
     },
     "inline_equation": {
-      "label": "インライン式",
-      "description": "テキストに数学記号を挿入します"
+      "label": "インライン数式",
+      "description": "文中に数式を表示"
     },
     "turn_into": {
-      "label": "ブロックタイプの変換",
+      "label": "別のブロックに変換",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "CSVのデータをLeafenにインポートする"
+      "description": "CSVからデータをLeafenに取り込む"
     },
     "import_markdown": {
-      "label": "テキストとマークダウン",
-      "description": "テキストとMarkdownファイルをLeafenページに変換します"
+      "label": "テキストとMarkdown",
+      "description": "テキストとMarkdownファイルをLeafenページに変換"
     },
     "import_word": {
       "label": "Word",
-      "description": "Microsoft WordのドキュメントをLeafenにインポートする"
+      "description": "Microsoft WordのドキュメントをLeafenに取り込む"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "他のツールのデータをLeafenにインポート"
+      "description": "他のツールからデータをLeafenに取り込む"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "PDFのデータをLeafenにインポートする"
+      "description": "PDFからデータをLeafenに取り込む"
     }
   }
 }

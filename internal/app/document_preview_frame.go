@@ -13,6 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/app/documentpreview"
+	"leafen.org/leafen/internal/appframe"
 )
 
 // Leafen's own preview of a Word, Excel, PowerPoint or PDF file: pressing
@@ -129,8 +130,8 @@ func serveDocumentPreview(event *core.RequestEvent) error {
 	header.Set("Cross-Origin-Resource-Policy", "cross-origin")
 	header.Set("Cache-Control", "no-cache")
 	tag := documentPreviewTag(name, data)
-	// It may go gzipped (frame_file_compression.go), the same file either way.
-	if frameFileCompressible(kind, name) {
+	// It may go gzipped (internal/appframe/compressed.go), the same file either way.
+	if appframe.Compressible(kind, name) {
 		tag = "W/" + tag
 	}
 	header.Set("ETag", tag)
@@ -172,5 +173,5 @@ func serveDocumentPreview(event *core.RequestEvent) error {
 		event.Response.WriteHeader(http.StatusNotModified)
 		return nil
 	}
-	return writeFrameBody(event.Response, event.Request, kind, name, data, keptFrameGzip(tag, data))
+	return appframe.WriteBody(event.Response, event.Request, kind, name, data, appframe.KeptGzip(tag, data))
 }

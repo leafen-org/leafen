@@ -113,7 +113,7 @@
 }
 
 .send[data-sends] {
-  background: var(--rec-blue);
+  background: var(--rec-blue-ground);
 }
 
 .send svg:first-child {

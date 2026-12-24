@@ -1,12 +1,12 @@
 {
   "addPin": "Vklopi način dodajanja žebljičkov",
   "cancelAddPin": "Prekliči način dodajanja žebljičkov",
-  "roleDescription": "Zemljevid",
+  "roleDescription": "zemljevid",
   "zoomIn": "Povečaj",
   "zoomOut": "Pomanjšaj",
-  "pinLimit_one": "Prikazujemo prvih {{shown}} od {{count}} mesta.",
-  "pinLimit_two": "Prikazujemo prvih {{shown}} od {{count}} mest.",
-  "pinLimit_few": "Prikazujemo prvih {{shown}} od {{count}} mest.",
-  "pinLimit_other": "Prikazujemo prvih {{shown}} od {{count}} mest.",
-  "naturalEarth": "Naravna Zemlja"
+  "pinLimit_one": "Prikazujemo prvih {{shown}} od {{count}} mesta",
+  "pinLimit_two": "Prikazujemo prvih {{shown}} od {{count}} mest",
+  "pinLimit_few": "Prikazujemo prvih {{shown}} od {{count}} mest",
+  "pinLimit_other": "Prikazujemo prvih {{shown}} od {{count}} mest",
+  "naturalEarth": "Natural Earth"
 }

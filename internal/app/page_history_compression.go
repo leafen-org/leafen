@@ -58,11 +58,16 @@ func packPageHistory(raw []byte) []byte {
 // always goes in as bytes, never as text, whose zero bytes a reader could
 // cut.
 func packPageHistoryText(raw string) any {
-	packed := packPageHistory([]byte(raw))
-	if isPackedPageHistory(packed) {
-		return packed
+	return pageHistoryKeptText(packPageHistory([]byte(raw)))
+}
+
+// pageHistoryKeptText is a text column's content as it goes in: packed, as
+// bytes; else as the text it is.
+func pageHistoryKeptText(kept []byte) any {
+	if isPackedPageHistory(kept) {
+		return kept
 	}
-	return raw
+	return string(kept)
 }
 
 func isPackedPageHistory(stored []byte) bool {

@@ -23,6 +23,7 @@ import {
   workspaceImportBatchShortfall, workspaceImportEndedAs, workspaceImportIsCancellable, workspaceImportJobHeading, workspaceImportJobItems,
 } from "./directLeafenArchiveImportModel";
 import { ImportFailureLine } from "./ImportFailureLine";
+import { ImportNotWholeLines } from "./ImportNotWholeLines";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { IMPORTED_PEOPLE_PART } from "@/lib/importedPeopleMappingView";
 import { bundleSourceWord } from "@/lib/bundleSourceWords";
@@ -33,6 +34,10 @@ import styles from "./ImportBrowse.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
 import historyStyles from "./ImportHistory.module.css";
 import { sentenceGap } from "@/lib/sentenceGap";
+import { relativeAgoLabel, sentenceWithTime } from "@/lib/relativeTime";
+import { ArrowUpRightIcon } from "@/icons/leafen";
+import { jobCancelLateText, notionImportCancelState, workspaceImportCancelState } from "@/lib/jobCancelLate";
+import { WorkspaceImportCancelLate } from "./ImportCancelLate";
 
 const FINISHED = new Set<string>([workspaceImportStatuses.completed, workspaceImportStatuses.failed, workspaceImportStatuses.cancelled]);
 
@@ -106,7 +111,7 @@ export function ImportHistory({ onOpenNotion, onRunStarted, records, session, vi
             workspaceId={workspaceId} onRerun={() => void rerun(migration)} onChanged={records.refreshMoves} onOpenNotion={onOpenNotion} />
         ))}
         {jobs.map((job) => running ? <RunningJobRow key={job.id} job={job} session={session} when={time.format(job.created)} workspaceId={workspaceId} />
-          : <EndedJobRow key={job.id} job={job} when={time.format(job.updated)} />)}
+          : <EndedJobRow key={job.id} job={job} />)}
       </ul>
     );
   return running ? (
@@ -121,21 +126,26 @@ export function ImportHistory({ onOpenNotion, onRunStarted, records, session, vi
 const jobTitle = (job: WorkspaceImportJob, kind: string) => (job.format === workspaceImportFormats.fileBatch && job.title)
   || job.rootPageTitle?.trim() || (job.rootPageId ? activePersistentGeneratedLabels().untitled : kind);
 
-/** A file import that ended: how, when, and the page it made. */
-function EndedJobRow({ job, when }: { job: WorkspaceImportJob; when: string }) {
+/** A file import that ended, as a card: its kind, when and how it ended, and the page it made. */
+function EndedJobRow({ job }: { job: WorkspaceImportJob }) {
   const { t } = useTranslation("importDialog");
-  const batch = job.format === workspaceImportFormats.fileBatch;
   // How it ended is the one its window said: a batch with nothing in failed.
   const endedAs = workspaceImportEndedAs(job) ?? "failed";
+  const kind = t(`history.formats.${job.format}`);
+  // One whose files aren't all in says how many are; one with everything in has no count to give.
+  const partly = job.format === workspaceImportFormats.fileBatch && job.processedItems < job.totalItems;
   return (
-    <li className={historyStyles.row} data-import-history-job={endedAs}>
+    <li className={`${historyStyles.row} ${historyStyles.jobCard}`} data-import-history-job={endedAs}>
       <span className={`${historyStyles.main} ${historyStyles.named}`}>
-        <strong>{jobTitle(job, t(`history.formats.${job.format}`))}</strong>
-        <span>{t(`history.status.${endedAs}`)}{batch ? ` · ${t("job.items", { count: job.totalItems, processed: countText(job.processedItems), total: countText(job.totalItems) })}` : ""} · {when}</span>
+        <strong>{jobTitle(job, kind)}</strong>
+        <span>{sentenceWithTime((time) => t(`history.ended.${endedAs}`, { kind, time }), relativeAgoLabel(new Date(job.updated).toISOString()))}
+          {partly ? ` · ${t("job.items", { count: job.totalItems, processed: countText(job.processedItems), total: countText(job.totalItems) })}` : ""}</span>
       </span>
       <span className={historyStyles.actions}>
         {endedAs === "completed" && job.rootPageId ? (
-          <a className={`${styles.choose} ${historyStyles.open}`} href={pageHref(job.rootPageId)}>{t("history.open")}</a>
+          <a className={`${styles.choose} ${historyStyles.open} ${historyStyles.openImported}`} href={pageHref(job.rootPageId)}>
+            {t("history.openImported")}<ArrowUpRightIcon size="small" aria-hidden="true" />
+          </a>
         ) : null}
       </span>
       {/* Why it ended unfinished and what to do, as its window says it
@@ -143,6 +153,7 @@ function EndedJobRow({ job, when }: { job: WorkspaceImportJob; when: string }) {
           only "실패" here, or "진행 중" for the page's 30 days); a
           batch with some of its files left out, how many and why. */}
       {endedAs === "failed" || workspaceImportBatchShortfall(job) ? <ImportFailureLine job={job} /> : null}
+      {job.leftOut || job.missingFiles ? <span className={historyStyles.details}><ImportNotWholeLines job={job} /></span> : null}
     </li>
   );
 }
@@ -156,13 +167,16 @@ function RunningJobRow({ job, session, when, workspaceId }: { job: WorkspaceImpo
     try {
       await api.cancelWorkspaceImport(session, workspaceId, job.id);
     } catch {
-      // It ended first; the next read says how.
+      // Too late, it is in its last step or ended: the next read says how,
+      // and its last step says so where the button was (jobCancelLate.ts).
     } finally {
       setStopping(false);
     }
   }
   const items = workspaceImportJobItems(job);
   const kind = t(`importDialog:history.formats.${job.format}`);
+  // Its last step is let finish: why, how long and what then, in the button's place.
+  const late = workspaceImportCancelState(job);
   return (
     <li className={historyStyles.row} data-import-history-job="running">
       <span className={`${historyStyles.main} ${historyStyles.named}`}>
@@ -176,6 +190,7 @@ function RunningJobRow({ job, session, when, workspaceId }: { job: WorkspaceImpo
         ) : null}
       </span>
       {items ? <span className={historyStyles.details}><small data-import-history-job-count>{items}</small></span> : null}
+      {late?.finishing ? <span className={historyStyles.details}><WorkspaceImportCancelLate job={job} /></span> : null}
     </li>
   );
 }
@@ -314,6 +329,11 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
           <small data-import-history-progress={progress.stage}>{progress.count ? `${progress.phase} · ${progress.count}` : progress.phase}</small>
         ) : null}
         {progress?.leftWhy ? <small data-notion-migration-left-why>{progress.leftWhy}</small> : null}
+        {/* Past the point where it stops, its greyed stop button says why,
+            how long and what then here (jobCancelLate.ts). */}
+        {running && going && job && notionImportCancelState(job)?.finishing ? (
+          <small role="status" data-job-cancel-late="finishing">{jobCancelLateText(t, "notionImport", notionImportCancelState(job)!)}</small>
+        ) : null}
         {rerunFailed ? <small className={historyStyles.failed} role="alert" data-import-history-rerun-failed>{rerunFailed}</small> : null}
         {planChanged ? <small data-import-history-plan-changed>{t("history.planChanged")}</small> : null}
         {/* Its press starts the run at once, so how long it takes and what it
@@ -364,7 +384,7 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
         {/* Invited isn't mailed: past the limits on invitation mail the rest go in turn, said until the last has, and a
             server that sends no mail sends none; the links to hand on are with the waiting invitations. */}
         {!running && migration.runState === "done" && (report.peopleMailLater ?? 0) > 0 && (report.peopleMailLaterUntil ?? 0) > Date.now() ? (
-          <PeopleMailLine text={t("history.peopleMailLater", { count: report.peopleMailLater, time: inviteMailTime(report.peopleMailLaterUntil ?? 0) })} />
+          <PeopleMailLine text={t("history.peopleMailLater", { count: report.peopleMailLater, ...inviteMailTime(report.peopleMailLaterUntil ?? 0) })} />
         ) : null}
         {!running && migration.runState === "done" && (report.peopleMailUnsent ?? 0) > 0 ? (
           <PeopleMailLine text={t("history.peopleMailUnsent", { count: report.peopleMailUnsent })} />

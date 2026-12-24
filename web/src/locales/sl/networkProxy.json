@@ -26,9 +26,9 @@
   "help": "Gostitelje, do katerih se povezujemo neposredno, ločite z vejicami: imena (.corp.example za vse poddomene), naslove in obsege, kot je 10.0.0.0/8. Do naslovov tega računalnika se vedno povezujemo neposredno. Geslo je shranjeno šifrirano in se nikoli več ne prikaže.",
   "invalid": "Vnesite naslov http:// ali https:// skupaj z vrati.",
   "save": "Shrani proxy",
-  "saved": "Proxy je shranjen in v uporabi.",
-  "loading": "Nalaganje omrežnega proxyja…",
+  "saved": "Proxy je shranjen in v uporabi",
+  "loading": "Nalaganje omrežnega proxyja …",
   "managedByApp": "Ta strežnik pripada namizni aplikaciji: njegov proxy je nastavljen v nastavitvah aplikacije, Ta naprava → Omrežni proxy.",
-  "readFailed": "Omrežnega proxyja ni bilo mogoče prebrati.",
-  "saveFailed": "Omrežnega proxyja ni bilo mogoče shraniti."
+  "readFailed": "Omrežnega proxyja ni bilo mogoče prebrati",
+  "saveFailed": "Omrežnega proxyja ni bilo mogoče shraniti"
 }

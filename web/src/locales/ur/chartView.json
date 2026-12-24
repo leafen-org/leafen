@@ -2,14 +2,14 @@
   "aggregates": {
     "count": "تعداد",
     "countTasks": "ٹاسک کی تعداد",
-    "count_values": "اقدار کی تعداد",
+    "count_values": "قدروں کی تعداد",
     "sum": "مجموعہ",
     "average": "اوسط",
     "median": "وسطانیہ",
     "min": "کمترین",
-    "max": "زیادہ سے زیادہ",
-    "range": "حد",
-    "unique": "منفرد اقدار کی تعداد",
+    "max": "بیشترین",
+    "range": "رینج",
+    "unique": "منفرد قدروں کی تعداد",
     "empty": "خالی کی تعداد",
     "not_empty": "غیر خالی کی تعداد",
     "percent_empty": "خالی کا فیصد",
@@ -18,9 +18,10 @@
     "unchecked": "غیر چیک شدہ",
     "percent_checked": "چیک شدہ کا فیصد",
     "percent_unchecked": "غیر چیک شدہ کا فیصد",
-    "earliest_date": "قدیم ترین تاریخ",
-    "latest_date": "تازہ ترین تاریخ",
-    "date_range": "تاریخ کی حد"
+    "earliest_date": "سب سے پہلی تاریخ",
+    "latest_date": "سب سے بعد کی تاریخ",
+    "date_range": "تاریخ کی رینج",
+    "value": "قدر"
   },
   "chartAria": "{{name}} چارٹ",
   "chartType": "چارٹ کی قسم",
@@ -38,7 +39,7 @@
   "noData": "ڈیٹا نہیں",
   "noDataInRange": "محور کی رینج کی وجہ سے ڈیٹا نہیں",
   "noGroupProperty": "ابھی چارٹ کرنے کے لیے کچھ نہیں",
-  "noGroupPropertyDesc": "اس چارٹ کو گروپ کرنے کے لیے سلیکٹ، اسٹیٹس، شخص، چیک باکس، تاریخ، نمبر یا متن والی پراپرٹی شامل کریں۔",
+  "noGroupPropertyDesc": "اس چارٹ کو گروپ کرنے کے لیے انتخاب، حالت، شخص، چیک باکس، تاریخ، نمبر یا متن کی پراپرٹی شامل کریں۔",
   "total": "کل",
   "donutCenterNames": {
     "sum": "{{property}} کا مجموعہ",
@@ -53,6 +54,7 @@
   "untitledProperty": "بلا عنوان",
   "xAxis": "X محور",
   "yAxis": "Y محور",
+  "scale": "اسکیل",
   "showAs": "کیا دکھائیں",
   "sortBy": "ترتیب بلحاظ",
   "omitZero": "صفر کی قدریں چھوڑیں",
@@ -60,10 +62,10 @@
   "groupBy": "گروپ بندی",
   "range": "رینج",
   "rangeAuto": "خودکار",
-  "rangeCustom": "حسب ضرورت",
-  "rangeTitle": "حسب ضرورت رینج مقرر کریں",
-  "rangeMin": "کم از کم",
-  "rangeMax": "زیادہ سے زیادہ",
+  "rangeCustom": "حسبِ ضرورت",
+  "rangeTitle": "حسبِ ضرورت رینج مقرر کریں",
+  "rangeMin": "کمترین",
+  "rangeMax": "بیشترین",
   "reset": "ری سیٹ کریں",
   "referenceLines": "حوالہ لائن",
   "lineCount_one": "{{count}} لائن",
@@ -72,7 +74,7 @@
   "addReferenceLine": "حوالہ لائن شامل کریں",
   "lineValue": "قدر",
   "lineLabel": "لیبل",
-  "lineStyle": "انداز",
+  "lineStyle": "اسٹائل",
   "lineColor": "رنگ",
   "deleteLine": "حوالہ لائن حذف کریں",
   "lineColors": {
@@ -90,11 +92,11 @@
   "lineLimit": "ایک چارٹ میں 10 تک حوالہ لائنیں ہو سکتی ہیں۔",
   "dashes": {
     "dash": "ڈیش",
-    "solid": "ٹھوس"
+    "solid": "مسلسل"
   },
-  "style": "انداز",
+  "style": "اسٹائل",
   "color": "رنگ",
-  "moreStyle": "مزید اسٹائل کے اختیارات",
+  "moreStyle": "اسٹائل کے مزید آپشنز",
   "textColors": {
     "orange": "نارنجی"
   },
@@ -141,9 +143,9 @@
   "colorByValue": "قدر کے مطابق رنگ",
   "legendOption": "لیجنڈ",
   "legendPositions": {
-    "off": "بند",
+    "off": "آف",
     "bottom": "نیچے",
-    "side": "طرف"
+    "side": "سائیڈ میں"
   },
   "dataLabels": "ڈیٹا لیبلز",
   "donutLabelChoices": {
@@ -164,12 +166,12 @@
   "calculate": "حساب کریں",
   "format": "فارمیٹ",
   "numberFormat": "نمبر فارمیٹ",
-  "numberFormatFilter": "نمبر فارمیٹس فلٹر کریں...",
+  "numberFormatFilter": "نمبر فارمیٹس فلٹر کریں…",
   "decimals": "اعشاری مقامات",
-  "inherit": "ورثے میں لیں",
+  "inherit": "پراپرٹی کے مطابق",
   "defaultSetting": "ڈیفالٹ",
   "searchProperties": "پراپرٹیز تلاش کریں",
-  "custom": "حسب ضرورت",
+  "custom": "حسبِ ضرورت",
   "none": "کوئی نہیں",
   "countAll": "سب گنیں",
   "dynamicColor": "متحرک رنگ",
@@ -215,7 +217,6 @@
   "copyPng": "PNG کے طور پر کاپی کریں",
   "downloadPng": "PNG ڈاؤن لوڈ کریں",
   "downloadSvg": "SVG ڈاؤن لوڈ کریں",
-  "pictureCopied": "چارٹ کاپی ہو گیا",
   "pictureFailed": "چارٹ محفوظ نہیں ہو سکا",
   "pictureFileName": "چارٹ",
   "editChart": "چارٹ میں ترمیم کریں",
@@ -233,5 +234,5 @@
   "clickToView": "ڈیٹا دیکھنے کے لیے کلک کریں۔",
   "propertyValue": "{{property}} ({{aggregate}})",
   "distinct": "منفرد",
-  "uniqueValues": "منفرد اقدار"
+  "uniqueValues": "منفرد قدریں"
 }

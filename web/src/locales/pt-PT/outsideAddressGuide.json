@@ -16,18 +16,18 @@
     },
     {
       "title": "Abrir em qualquer lugar",
-      "caption": "O seu telemóvel, as pessoas com quem trabalha e aplicações de IA como o Claude abrem o Leafen nesse endereço."
+      "caption": "O seu telemóvel, as pessoas com quem trabalha e as aplicações de IA abrem o Leafen nesse endereço."
     }
   ],
   "networkScene": {
     "title": "Só esta rede, por agora",
-    "caption": "Neste momento, os telefones e computadores na mesma rede abrem o Leafen. Fora dela, não conseguem entrar."
+    "caption": "Neste momento, os telemóveis e computadores na mesma rede abrem o Leafen. Fora dela, não conseguem entrar."
   },
   "mock": {
     "pageTitle": "Primeiros passos",
     "unreachable": "Não é possível aceder a este site",
-    "chatApp": "App de IA",
-    "chatAsk": "Encontra as notas da reunião da semana passada no Leafen",
-    "chatAnswer": "Encontrei-as nas “Notas de reunião” do Leafen"
+    "chatApp": "Aplicação de IA",
+    "chatAsk": "Encontre as notas da reunião da semana passada no Leafen",
+    "chatAnswer": "Encontrei-as nas «Notas de reunião» do Leafen"
   }
 }

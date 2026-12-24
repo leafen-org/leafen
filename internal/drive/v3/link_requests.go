@@ -3,6 +3,7 @@ package v3
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/servicelinks"
@@ -27,10 +28,7 @@ func (api *API) tellRequests(ctx context.Context, person member, id string, made
 	if err != nil || len(people) == 0 {
 		return
 	}
-	kind, address := "file", "/drive/file/d/"+item.ID+"/view"
-	if item.MimeType == FolderType {
-		kind, address = "folder", "/drive/folders/"+item.ID
-	}
+	kind, address := linkPlace(item)
 	for _, one := range made {
 		asked, err := api.loadProposal(ctx, db, one)
 		if err != nil || asked.recipient != "" || asked.address != "" || asked.groupID != "" {
@@ -41,6 +39,35 @@ func (api *API) tellRequests(ctx context.Context, person member, id string, made
 			Requester: person.UserID, Role: servicelinks.Role(asked.role), Message: asked.message, Grantors: people,
 		})
 	}
+}
+
+// tellAnswer tells the services that tell people that a request for access
+// was answered, once the answer is kept and unless whoever answered said not
+// to tell: the asker alone, not one it was asked for.
+func (api *API) tellAnswer(ctx context.Context, person member, proposalID string, wanted resolveAccessProposalRequestWire) {
+	if !wanted.tells() {
+		return
+	}
+	db := api.store.DB()
+	asked, err := api.loadProposal(ctx, db, proposalID)
+	if err != nil || !asked.resolved || asked.recipient != "" || asked.address != "" || asked.groupID != "" {
+		return
+	}
+	item, err := loadFile(ctx, db, person, asked.fileID)
+	if err != nil {
+		return
+	}
+	kind, address := linkPlace(item)
+	servicelinks.Server().TellAnswer(ctx, servicelinks.Answer{Service: "drive", Address: address, Kind: kind, Title: item.Name,
+		Requester: asked.requester, Decider: person.UserID, Approved: wanted.Action == "ACCEPT", Message: strings.TrimSpace(wanted.Message)})
+}
+
+// linkPlace is what an item is to a link to it, and its address.
+func linkPlace(item *file) (kind, address string) {
+	if item.MimeType == FolderType {
+		return "folder", "/drive/folders/" + item.ID
+	}
+	return "file", "/drive/file/d/" + item.ID + "/view"
 }
 
 // linkDecide answers a request for access as the person who may share its
@@ -66,14 +93,18 @@ func (api *API) linkDecide(ctx context.Context, grantor member, proposalID strin
 	if err != nil {
 		return servicelinks.Refusal{Reason: servicelinks.Deleted, Code: "notFound", Message: "This request is no longer asked."}
 	}
-	action := "DENY"
+	wanted := resolveAccessProposalRequestWire{Action: "DENY"}
 	if approve {
-		action = "ACCEPT"
+		wanted.Action = "ACCEPT"
 	}
-	if err := api.resolveOn(ctx, tx, grantor, asked.fileID, proposalID, resolveAccessProposalRequestWire{Action: action}); err != nil {
+	if err := api.resolveOn(ctx, tx, grantor, asked.fileID, proposalID, wanted); err != nil {
 		return refused(err)
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	api.tellAnswer(ctx, grantor, proposalID, wanted)
+	return nil
 }
 
 // LinkDecideAs is linkDecide for the grantor as the request that answers

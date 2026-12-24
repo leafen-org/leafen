@@ -20,7 +20,7 @@
 }
 
 .chip[data-active] {
-  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 12%, transparent);
   color: var(--accent-blue);
 }
 
@@ -158,12 +158,4 @@
 .iconButton[aria-pressed="true"] {
   background: var(--bg-hover);
   outline: none;
-}
-
-/* A table's empty row. */
-.emptyCell {
-  padding: 10px 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-  text-align: center;
 }

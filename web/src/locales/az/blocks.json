@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Mətn",
-      "description": "Sadəcə adi mətnlə yazmağa başlayın",
+      "description": "Adi mətn abzası yazın",
       "placeholder": "Blok əlavə etmək üçün / düyməsini basın"
     },
     "child_page": {
       "label": "Səhifə",
-      "description": "Bu səhifənin daxilinə alt səhifə yerləşdirin"
+      "description": "Bu səhifənin daxilində yeni səhifə yaradın"
     },
     "link_to_page": {
       "label": "Səhifəyə link",
-      "description": "Mövcud səhifəyə link yaradın"
+      "description": "Mövcud səhifəyə link verin"
     },
     "heading_1": {
       "label": "Başlıq 1",
-      "description": "Böyük bölmə başlığı",
+      "description": "Səhifənin əsas hissələri üçün",
       "placeholder": "Başlıq 1"
     },
     "toggle_heading_1": {
       "label": "Açılıb-yığılan başlıq 1",
-      "description": "Böyük başlığın içində məzmunu gizlədin",
+      "description": "Altındakıları yığan 1-ci səviyyəli başlıq",
       "placeholder": "Başlıq 1"
     },
     "heading_2": {
       "label": "Başlıq 2",
-      "description": "Orta bölmə başlığı",
+      "description": "Hissə daxilindəki bölmələr üçün",
       "placeholder": "Başlıq 2"
     },
     "toggle_heading_2": {
       "label": "Açılıb-yığılan başlıq 2",
-      "description": "Orta başlığın içində məzmunu gizlədin",
+      "description": "Altındakıları yığan 2-ci səviyyəli başlıq",
       "placeholder": "Başlıq 2"
     },
     "heading_3": {
       "label": "Başlıq 3",
-      "description": "Kiçik bölmə başlığı",
+      "description": "Bölmə daxilindəki mövzular üçün",
       "placeholder": "Başlıq 3"
     },
     "toggle_heading_3": {
       "label": "Açılıb-yığılan başlıq 3",
-      "description": "Kiçik başlığın içində məzmunu gizlədin",
+      "description": "Altındakıları yığan 3-cü səviyyəli başlıq",
       "placeholder": "Başlıq 3"
     },
     "heading_4": {
       "label": "Başlıq 4",
-      "description": "Daha kiçik bölmə başlığı",
+      "description": "Mövzu daxilindəki məqamlar üçün",
       "placeholder": "Başlıq 4"
     },
     "toggle_heading_4": {
       "label": "Açılıb-yığılan başlıq 4",
-      "description": "Məzmunu daha kiçik başlıqda gizlədin",
+      "description": "Altındakıları yığan 4-cü səviyyəli başlıq",
       "placeholder": "Başlıq 4"
     },
     "to_do": {
-      "label": "Yapılacaqlar siyahısı",
-      "description": "Tapşırıqları yapılacaqlar siyahısı ilə izləyin",
-      "placeholder": "Yapılacaq"
+      "label": "Tapşırıq siyahısı",
+      "description": "İşarələnə bilən elementlər",
+      "placeholder": "Tapşırıq"
     },
     "bulleted_list_item": {
       "label": "İşarəli siyahı",
-      "description": "Sadə işarəli siyahı yaradın",
+      "description": "Müəyyən ardıcıllığı olmayan siyahı elementləri",
       "placeholder": "Siyahı"
     },
     "numbered_list_item": {
       "label": "Nömrəli siyahı",
-      "description": "Nömrələnmiş siyahı yaradın",
+      "description": "Özünü nömrələyən siyahı",
       "placeholder": "Siyahı"
     },
     "toggle": {
-      "label": "Açılan siyahı",
-      "description": "Açılan siyahılar içindəki məzmunu gizlədib göstərə bilər",
-      "placeholder": "Açılan"
+      "label": "Açılıb-yığılan siyahı",
+      "description": "Təfərrüatları lazım olana qədər gizlədin",
+      "placeholder": "Açılıb-yığılan"
     },
     "quote": {
       "label": "Sitat",
-      "description": "Sitat əlavə edin",
+      "description": "Kiminsə sözlərini ayrıca göstərin",
       "placeholder": "Boş sitat"
     },
     "callout": {
       "label": "Vurğu",
-      "description": "Mətni fərqləndirin",
+      "description": "Qeydi rəngli qutuya yerləşdirin",
       "placeholder": "Nəsə yazın…"
     },
     "divider": {
       "label": "Ayırıcı",
-      "description": "Blokları vizual olaraq ayırın"
+      "description": "Bloklar arasında xətt çəkin"
     },
     "code": {
       "label": "Kod",
-      "description": "Kod fraqmenti əlavə edin"
+      "description": "Kodu sintaksis vurğulaması ilə göstərin"
     },
     "equation": {
       "label": "Blok tənliyi",
-      "description": "Müstəqil riyazi tənliyi göstərin"
+      "description": "Riyazi ifadəni ayrı sətirdə yığın"
     },
     "table_of_contents": {
       "label": "Mündəricat",
-      "description": "Səhifənizin strukturunu göstərin"
+      "description": "Bu səhifənin başlıqlarını linklər kimi sadalayın"
     },
     "synced_block": {
       "label": "Sinxron blok",
-      "description": "Məzmunu səhifələr arasında sinxronlaşdırın"
+      "description": "Eyni məzmunu bir neçə yerdə göstərin"
     },
     "button": {
       "label": "Düymə",
-      "description": "Bir kliklə fərdi avtomatlaşdırmaları işə salın"
+      "description": "Bir kliklə bir neçə addımı işə salın"
     },
     "tab": {
       "label": "Tablar",
-      "description": "Məzmunu tablarda təşkil edin",
+      "description": "Məzmunu tablara bölün",
       "placeholder": "Tablar"
     },
     "breadcrumb": {
       "label": "Naviqasiya yolu",
-      "description": "Cari səhifənin yerini göstərin"
+      "description": "Bu səhifənin hansı səhifələrin altında yerləşdiyini göstərin"
     },
     "action_copy_link": {
       "label": "Blokun linkini kopyala",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Cədvəl",
-      "description": "Səhifənizə sadə cədvəl məzmunu əlavə edin"
+      "description": "Verilənlər bazası olmadan mətnin sətir və sütunları"
     },
     "column_list_2": {
       "label": "2 sütun",
-      "description": "2 sütunlu bloklar yaradın"
+      "description": "Blokları 2 sütunda yerləşdirin"
     },
     "column_list_3": {
       "label": "3 sütun",
-      "description": "3 sütunlu bloklar yaradın"
+      "description": "Blokları 3 sütunda yerləşdirin"
     },
     "column_list_4": {
       "label": "4 sütun",
-      "description": "4 sütunlu bloklar yaradın"
+      "description": "Blokları 4 sütunda yerləşdirin"
     },
     "column_list_5": {
       "label": "5 sütun",
-      "description": "5 sütunlu blok yaradın"
+      "description": "Blokları 5 sütunda yerləşdirin"
     },
     "code_mermaid": {
       "label": "Kod - Mermaid",
-      "description": "Kod yazaraq diaqram yaradın"
+      "description": "Mermaid kodu ilə diaqram çəkin"
     },
     "image": {
       "label": "Şəkil",
-      "description": "Yüklə və ya linklə yerləşdir"
+      "description": "Cihazınızdan və ya linkdən şəkil əlavə edin"
     },
     "video": {
       "label": "Video",
-      "description": "YouTube, Vimeo və digərlərindən yerləşdir"
+      "description": "Yüklənmiş videonu və ya YouTube linkini oynadın"
     },
     "audio": {
       "label": "Audio",
-      "description": "SoundCloud, Spotify və digərlərindən yerləşdir"
+      "description": "Yüklənmiş səs faylını və ya Spotify linkini oynadın"
     },
     "bookmark": {
       "label": "Veb əlfəcin",
-      "description": "Linki vizual əlfəcin kimi saxla"
+      "description": "Linki önizləməli kart kimi göstərin"
     },
     "embed": {
       "label": "Yerləşdirmə",
-      "description": "PDF, Google Maps və digərləri üçün"
+      "description": "Başqa saytın məzmununu səhifədə göstərin"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML faylını yükləyin və ya linkini əlavə edin"
+      "description": "Yüklədiyiniz və ya link verdiyiniz HTML faylını göstərin"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc, Google Sheet və s. yerləşdir"
+      "description": "Google Drive-dan fayl göstərin"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google xəritəsini yerləşdir"
+      "description": "Google Maps-də yer göstərin"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma faylını yerləşdir"
+      "description": "Figma dizaynı göstərin"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro lövhəsini yerləşdir"
+      "description": "Miro lövhəsini səhifədə göstərin"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw ağ lövhəsini yerləşdir"
+      "description": "Excalidraw rəsmini göstərin"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom yazısını yerləşdir"
+      "description": "Loom videosunu oynadın"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform yerləşdir"
+      "description": "İnsanlar Typeform-u burada doldursun"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen-i yerləşdirin"
+      "description": "Səhifədə CodePen işə salın"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl-i yerləşdirin"
+      "description": "Replit layihəsini göstərin"
     },
     "file": {
       "label": "Fayl",
       "insertLabel": "Fayl",
-      "description": "Fayl yüklə və ya linklə yerləşdir"
+      "description": "Cihazınızdan və ya linkdən fayl əlavə edin"
     },
     "child_database": {
-      "label": "Verilənlər bazası – Tam səhifə",
-      "description": "Yeni verilənlər bazasını alt səhifə kimi əlavə edin"
+      "label": "Tam səhifəli verilənlər bazası",
+      "description": "Ayrı səhifədə verilənlər bazası yaradın"
     },
     "inline_database": {
-      "label": "Verilənlər bazası – Daxili",
+      "label": "Səhifədaxili verilənlər bazası",
       "description": "Yeni verilənlər bazasını birbaşa bu səhifənin içinə yerləşdirin"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "Lövhə görünüşü",
-      "description": "Kanban lövhəsi şəklində verilənlər bazası görünüşü yaradın"
+      "description": "Səhifələri sütunlar arasında köçürdüyünüz kartlar kimi görün"
     },
     "inline_database_list": {
       "label": "Siyahı görünüşü",
-      "description": "Verilənlər bazası üçün siyahı görünüşü yaradın"
+      "description": "Səhifələrə sadə siyahı kimi baxın"
     },
     "inline_database_timeline": {
       "label": "Zaman xətti görünüşü",
-      "description": "Verilənlər bazası üçün zaman xətti görünüşü yaradın"
+      "description": "Səhifələrə başlanğıc tarixindən bitiş tarixinədək zolaqlar kimi baxın"
     },
     "inline_database_calendar": {
       "label": "Təqvim görünüşü",
-      "description": "Verilənlər bazası üçün təqvim görünüşü yaradın"
+      "description": "Səhifələrə təqvimdə tarixə görə baxın"
     },
     "inline_database_gallery": {
       "label": "Qalereya görünüşü",
-      "description": "Verilənlər bazası üçün qalereya görünüşü yaradın"
+      "description": "Səhifələrə şəkilli kartlar kimi baxın"
     },
     "inline_database_feed": {
       "label": "Lent görünüşü",
-      "description": "Verilənlər bazası üçün lent görünüşü yaradın"
+      "description": "Səhifələri bir-birinin ardınca oxuyun"
     },
     "inline_database_dashboard": {
       "label": "İdarə paneli görünüşü",
-      "description": "Verilənlər bazası üçün idarə paneli görünüşü yaradın"
+      "description": "Bir neçə diaqram və görünüşü bir ekranda saxlayın"
     },
     "inline_database_map": {
       "label": "Xəritə görünüşü",
-      "description": "Verilənlər bazası üçün xəritə görünüşü yaradın"
+      "description": "Səhifələrə yerinə görə xəritədə baxın"
     },
     "chart_bar": {
       "label": "Şaquli sütun diaqramı",
@@ -278,22 +278,22 @@
     },
     "chart_line": {
       "label": "Xətti diaqram",
-      "description": "Verilənlər bazasından xətti diaqram yaradın"
+      "description": "Verilənlər bazası dəyərlərini xətt kimi göstərin"
     },
     "chart_donut": {
       "label": "Halqa diaqramı",
-      "description": "Verilənlər bazasından halqa diaqramı yaradın"
+      "description": "Cəmin necə bölündüyünü halqa şəklində göstərin"
     },
     "chart_number": {
       "label": "Rəqəm diaqramı",
-      "description": "Verilənlər bazasından rəqəm diaqramı yaradın"
+      "description": "Sayı, cəmi və ya orta qiyməti bir ədəd kimi göstərin"
     },
     "inline_database_form": {
-      "label": "Form",
-      "description": "Sıfırdan form yaradın"
+      "label": "Forma",
+      "description": "Cavabları verilənlər bazasında toplayın"
     },
     "inline_database_linked": {
-      "label": "Məlumat mənbəyinin bağlı görünüşü",
+      "label": "Məlumat mənbəyinin əlaqəli görünüşü",
       "description": "Mövcud məlumat mənbəyini bu səhifədə göstərin"
     },
     "color_default": {
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF yerləşdir"
+      "description": "PDF-i elə səhifənin özündə oxuyun"
     },
     "inline_person": {
       "label": "Şəxsi qeyd et",
-      "description": "Bildiriş alsın deyə kimisə qeyd edin"
+      "description": "Kimisə xəbərdar etmək üçün qeyd edin"
     },
     "inline_page": {
       "label": "Səhifəni və ya məlumat mənbəyini qeyd et",
@@ -390,15 +390,15 @@
     },
     "inline_date": {
       "label": "Tarix və ya xatırlatma",
-      "description": "Mətnə tarix və ya xatırlatma daxil edin"
+      "description": "İstəsəniz, xatırlatma ilə tarix əlavə edin"
     },
     "inline_emoji": {
       "label": "Emoji",
       "description": "Mətninizə emoji tapıb əlavə edin"
     },
     "inline_equation": {
-      "label": "Sətir içi tənlik",
-      "description": "Mətnə riyazi simvollar daxil et"
+      "label": "Sətirdaxili tənlik",
+      "description": "Cümlə daxilində riyazi ifadə yazın"
     },
     "turn_into": {
       "label": "Çevir",
@@ -406,7 +406,7 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "CSV-dən məlumatları Leafen-ə idxal et"
+      "description": "CSV-dən məlumatları Leafen-ə idxal edin"
     },
     "import_markdown": {
       "label": "Mətn və Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "Microsoft Word sənədlərini Leafen-ə idxal et"
+      "description": "Microsoft Word sənədlərini Leafen-ə idxal edin"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Digər alətlərdən məlumatları Leafen-ə idxal et"
+      "description": "Digər alətlərdən məlumatları Leafen-ə idxal edin"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "PDF-dən məlumatları Leafen-ə idxal et"
+      "description": "PDF-dən məlumatları Leafen-ə idxal edin"
     }
   }
 }

@@ -10,14 +10,28 @@
 
 /* The copy window's line on what a copy of the file takes along, under its name. */
 .field-note { margin: -6px 0 0; color: var(--muted); font-size: 12px; }
-/* The copy window as the original's, 440 wide, its name outlined (styles.css .field.outlined). */
-.dialog.copy-window { width: min(440px, calc(100% - 32px)); }
-.copy-window .field.outlined { margin-top: 8px; }
-.copy-window .check-line { gap: 20px; min-height: 48px; padding-left: 12px; font-size: 16px; }
+/* The copy window (the editors' frame, editor-dialogs.css), 440 wide: its name outlined (styles.css .field.outlined) 36
+   under the title, the line on what goes along right under it at 14, the folder's name 16 bold on a line of 40 and its
+   chip 40 high in a row of 48 — outlined in the outline's colour, its icon and name in the accent —, the box 16 under
+   it on a line of 44, its words 16, and the buttons 24 under that. */
+.dialog.copy-window { width: min(440px, calc(100% - 32px)); gap: 0; }
+.copy-window h2 + p { margin-block-start: 16px; }
+.copy-window .field.outlined { margin-block-start: 36px; }
+.copy-window .field-note { margin: 0; font-size: 14px; line-height: 20px; }
+.copy-window p + .field-note { margin-block-start: 8px; }
+.copy-window .field:not(.outlined) { gap: 0; margin-block-start: 20px; }
+.copy-window .field:not(.outlined) > span { padding-block: 8px; color: var(--text); font-size: 16px; font-weight: 500; line-height: 24px; }
+.copy-window .folder-chip { height: 40px; margin-block: 4px; padding-block: 0; padding-inline: 16px 24px; gap: 0; border-color: var(--outline); color: var(--accent);
+  font-size: 14px; font-weight: 500; line-height: 20px; }
+.copy-window .folder-chip > svg { flex: none; margin-inline: 1px 8px; }
+.copy-window .check-line { gap: 21px; min-height: 44px; margin-block-start: 16px; padding-inline-start: 13px; color: var(--text); font-size: 16px;
+  line-height: 20px; letter-spacing: .25px; }
+.copy-window .check-line + .check-line { margin-block-start: 0; }
 .dialog.copy-window .check-line input { flex: none; width: 18px; height: 18px; margin: 0; }
+.dialog.copy-window > .dialog-buttons { margin-block-start: 24px; }
 
-/* File › Share › Publish to the web, as the original's window: 560 wide, its corners 28, its parts at the original's places
-   (the title 24 on a 72 band, the words 14, the tabs 47 high, the buttons 40, the lines with a box 36, the list 40). */
+/* The window of File › Share › Publish to the web: 560 wide, its corners 28, its parts in their places (the title 24 on a
+   72 band, the words 14, the tabs 47 high, the buttons 40, the lines with a box 36, the list 40). */
 .dialog.publish { width: min(560px, calc(100% - 32px)); gap: 0; padding: 0 24px 24px; border-radius: 28px; background: var(--panel); font-size: 14px; }
 .dialog.publish h2 { padding-block: 24px 16px; font-size: 24px; line-height: 32px; color: var(--text); }
 .dialog.publish p { margin: 0; font-weight: 400; line-height: 20px; }
@@ -35,8 +49,8 @@
 .dialog.publish .pill { height: 40px; padding-inline: 24px; font-size: 14px; font-weight: 500; }
 .dialog.publish .pill:not(.primary) { border-color: var(--rule); color: var(--accent); background: transparent; }
 .dialog.publish .publish-go { justify-self: start; padding-inline: 23px; }
-/* How a presentation plays from its link, as the original's: its lists 40 high with their names on their edge, two beside each other in the
-   embed, each box 18 at 13 with its words at 52, 44 apart. */
+/* How a presentation plays from its link: its lists 40 high with their names on their edge, two beside each other in the embed, each box 18
+   at 13 with its words at 52, 44 apart. */
 .publish-plays { display: grid; gap: 8px; margin-block-start: 24px; }
 .publish-picks, .publish-own { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 :is(.publish-picks, .publish-own) > label { position: relative; padding-block-start: 8px; }
@@ -47,7 +61,7 @@
 .dialog.publish .publish-unshown { margin-block-start: 12px; }
 .publish-note a { color: var(--accent); }
 .publish-plays > .check-line { display: flex; align-items: center; gap: 21px; height: 36px; padding-inline-start: 13px; }
-.publish-plays > .check-line > input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.publish-plays > .check-line > input { width: 18px; height: 18px; margin: 0; }
 .publish-shown { display: flex; gap: 8px; }
 .publish-shown input { flex: 1; min-width: 0; }
 .publish-more { justify-self: start; display: inline-flex; gap: 12px; align-items: center; height: 40px; margin-block-start: 16px; padding-inline: 19px 16px;
@@ -55,18 +69,20 @@
 .publish-more > span { font-size: 10px; }
 .publish-settings { display: grid; justify-items: start; }
 .publish-settings .publish-start { margin-block-start: 16px; }
-/* Which sheets are published: a pill with its list under it, as the original's. */
+/* Which sheets are published: a pill with its list under it. */
 .publish-sheets { position: relative; margin-block-start: 16px; }
 .publish-sheets > .pill { display: inline-flex; gap: 12px; align-items: center; }
 .publish-sheets > [role="menu"] { position: absolute; inset-block-start: 44px; inset-inline-start: 0; z-index: 1; min-width: 116px; max-height: 240px; padding-block: 8px;
   overflow: auto; border-radius: 4px; background: var(--panel); box-shadow: 0 2px 6px var(--scrim); }
-.publish-sheets [role="menuitemcheckbox"] { display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; padding-inline: 14px 16px; font-size: 14px; text-align: start; white-space: nowrap; }
+.publish-sheets [role="menuitemcheckbox"] {
+  display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; padding-inline: 14px 16px; font-size: 14px; text-align: start; white-space: nowrap;
+}
 .publish-sheets [role="menuitemcheckbox"]:hover { background: var(--hover); }
 .publish-sheets [aria-disabled="true"] { color: var(--muted); opacity: 0.6; }
 .publish-sheets .menu-check { width: 18px; }
 .publish-settings .check-line { display: flex; align-items: center; gap: 21px; min-height: 36px; margin-block-start: 16px; padding-inline-start: 13px; }
 .publish-settings .check-line + .check-line, .publish-organization + .check-line { margin-block-start: 11px; }
-.publish-settings .check-line > input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.publish-settings .check-line > input { width: 18px; height: 18px; margin: 0; }
 .publish-organization { justify-self: stretch; height: 40px; margin-block-start: 13px; padding-inline: 16px; border: 1px solid var(--muted); border-radius: 4px;
   background: transparent; color: var(--text); font: inherit; font-size: 16px; }
 .dialog.publish .publish-inside-only { margin-block-start: 4px; padding-inline-start: 13px; color: var(--muted); font-size: 12px; line-height: 16px; }

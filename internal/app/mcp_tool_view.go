@@ -158,7 +158,7 @@ func createMCPView(
 	}
 	formAudience := ""
 	if form.present() {
-		formAudience = nextNotionViewFormAudience(storedFormLink{}, false, form)
+		formAudience = nextNotionViewFormAudience(formAudienceNone, form)
 		if encodedConfig, err = withNotionViewFormAudience(app, dataSourceID, encodedConfig, formAudience, form); err != nil ||
 			json.Unmarshal(encodedConfig, &config) != nil {
 			return nil, notionMCPViewOutput{}, failedBecause(errMCPToolFailed, err)
@@ -168,7 +168,7 @@ func createMCPView(
 		app, authority.PrincipalID, container.PageID, permissionWorkspaceWrite,
 	); err != nil || target.Workspace.OwnerID != container.OwnerID ||
 		target.Workspace.WorkspaceID != container.WorkspaceID {
-		return nil, notionMCPViewOutput{}, mcpRefusedUnlessStorage(errMCPCantChange, err)
+		return nil, notionMCPViewOutput{}, mcpCantChange(app, authority, container.PageID, err)
 	}
 	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
 	if !ok || persistence == nil {
@@ -338,7 +338,7 @@ func updateMCPView(
 				)
 				if err != nil || authorized.Workspace.WorkspaceID != workspace.WorkspaceID ||
 					authorized.Workspace.OwnerID != source.OwnerID {
-					return pageAuthorization{}, mcpRefusedUnlessStorage(errMCPCantChange, err)
+					return pageAuthorization{}, mcpCantChange(txApp, authority, location.PageID, err)
 				}
 				currentWorkspace, err := selectMCPWorkspace(txApp, authority, mcpWorkspaceInput{PageChecked: true,
 					WorkspaceID: source.WorkspaceID,
@@ -412,7 +412,7 @@ func authorizeMCPViewSourceWrite(
 	page, err := authorizePageBody(app, authority.PrincipalID, location.PageID, permissionWorkspaceWrite)
 	if err != nil || page.Workspace.WorkspaceID != location.WorkspaceID ||
 		page.Workspace.OwnerID != location.OwnerID {
-		return workspaceAuthorization{}, mcpRefusedUnlessStorage(errMCPCantChange, err)
+		return workspaceAuthorization{}, mcpCantChange(app, authority, location.PageID, err)
 	}
 	workspace, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{PageChecked: true,
 		WorkspaceID: location.WorkspaceID,
@@ -586,18 +586,18 @@ func fetchMCPView(
 		if err != nil {
 			return err
 		}
-		// A linked view's database lies outside a narrowed token's pages
-		// when its own page does.
-		if !mcpAuthorityReachesPageID(txApp, authority, source.PageID) {
-			return errMCPOutsideTokenPages
+		// A linked view's database may be closed to the account, or lie
+		// outside a narrowed token's pages (mcp_database_closed_sources.go).
+		if err := mcpViewSourceClosed(txApp, authority, source); err != nil {
+			return err
 		}
 		properties, _, err := loadMCPDataSourceSchema(txApp, source, authority.PrincipalID)
 		if err != nil {
 			return err
 		}
-		config, err := mcpFetchedViewConfig(txApp, authority.PrincipalID, notionMCPDataSourceView{
+		config, err := mcpFetchedViewConfig(txApp, authority, notionMCPDataSourceView{
 			ID: view.ID, Name: view.Name, Type: view.Type, Config: view.Config,
-		}, location.DataSourceID, properties)
+		}, location.DataSourceID, properties, nil)
 		if err != nil {
 			return err
 		}

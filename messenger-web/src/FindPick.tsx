@@ -1,7 +1,7 @@
-// A filter of the directory's channels that is found by typing, as Slack's
-// "워크스페이스" and "조직" filters are: its list opens under a field
-// ("예: Acme Inc") whose words narrow it, the first one shown taken by
-// Enter; a group's name stands over the choices it holds.
+// A filter of the directory's channels that is found by typing, as the
+// "워크스페이스" and "조직" filters are: its list opens under a field ("예:
+// Acme Inc") whose words narrow it, the first one shown taken by Enter; a
+// group's name stands over the choices it holds.
 import { useState } from "react";
 
 import * as I from "./icons";

@@ -11,13 +11,13 @@ import (
 	"leafen.org/leafen/internal/directory"
 )
 
-// The activity dashboard's numbers, as the original's editors show them of a
-// file: who opened it and when last, how many did each day, and how its
-// comments came. Those who may edit a file of the organization's see them,
-// as far as the organization lets its people see views. A person keeps their
-// own views out, of one file or of all: none is kept while they do, and
-// those kept before show again once they don't. It isn't the log (log.go),
-// which keeps every view for the administrators whatever is hidden here.
+// The activity dashboard's numbers of a file: who opened it and when last, how
+// many did each day, and how its comments came. Those who may edit a file of
+// the organization's see them, as far as the organization lets its people see
+// views. A person keeps their own views out, of one file or of all: none is
+// kept while they do, and those kept before show again once they don't. It
+// isn't the log (log.go), which keeps every view for the administrators
+// whatever is hidden here.
 
 const viewHistory = "drive_and_docs.view_history"
 
@@ -66,7 +66,7 @@ func (api *API) getViewHistory(response http.ResponseWriter, request *http.Reque
 	}
 	answer := viewHistoryWire{Kind: "drive#viewHistory"}
 	if answer.You, err = api.ownViews(ctx, db, person, id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	dashboard, err := api.seesDashboard(ctx, person, item, role)
@@ -74,7 +74,7 @@ func (api *API) getViewHistory(response http.ResponseWriter, request *http.Reque
 		err = api.dashboard(ctx, db, person, item, zoneOf(request), &answer)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer.CanSeeDashboard = dashboard
@@ -338,7 +338,7 @@ func (api *API) setViewHistory(response http.ResponseWriter, request *http.Reque
 		change = `DELETE FROM file_views_hidden WHERE file_id = ? AND user_id = ?`
 	}
 	if _, err := db.ExecContext(ctx, change, id, person.UserID); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.getViewHistory(response, request, person)

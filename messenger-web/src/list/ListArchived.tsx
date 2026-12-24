@@ -1,13 +1,15 @@
-// A list's items put away, as Slack's "보관 항목 보기": not a window but the
-// list itself turned to them — its title marked so, the items it put away
-// under a search, each named so and dimmed, read-only, its own menu putting
-// it back or deleting it; with none, a word and a way back; and a band along
-// its foot saying what is shown, with the way back to the list.
+// A list's items put away, "보관 항목 보기": not a window but the list itself
+// turned to them — its title marked so, the items it put away under a search,
+// each named so and dimmed, read-only, its own menu putting it back or deleting
+// it; with none, a word and a way back; and a band along its foot saying what
+// is shown, with the way back to the list.
 import { useRef, useState } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { ReadFailed } from "../FailedLine";
 import * as I from "../icons";
+import { useLive } from "../liveBus";
 import { AtPointer } from "../Under";
 import { useRead } from "../useRead";
 import { CellView, useList } from "./Cell";
@@ -16,7 +18,7 @@ import { widthOf, type Column, type Item, type View } from "./model";
 import { readItems, type ListEdits } from "./useListData";
 import "./archived.css";
 
-// Slack's: a line 48 high, as the list's own.
+// A line 48 high, as the list's own.
 const LINE = 48;
 
 export function ListArchived(props: { id: string; title: string; columns: Column[]; view: View; edits: ListEdits; onOpen: (item: Item) => void; onBack: () => void }) {
@@ -27,6 +29,10 @@ export function ListArchived(props: { id: string; title: string; columns: Column
   const read = useRead<Item>(`archived|${props.id}`, async () => {
     const answer = await readItems(props.id, true);
     return "why" in answer ? answer : { items: answer.items, next: "" };
+  });
+  // One put back or away, deleted or put back since: read as they are now.
+  useLive((event) => {
+    if ((event.type === "list_items_changed" || (event.type === "list_changed" && event.whole)) && event.list_id === props.id) read.reload();
   });
   const name = props.columns.find((column) => column.is_primary_column) ?? props.columns[0];
   const wanted = find.trim().toLowerCase();
@@ -75,12 +81,9 @@ export function ListArchived(props: { id: string; title: string; columns: Column
                     <span className="m-cell-value">
                       {column.is_primary_column ? (
                         <span className="m-archived-view-name">
-                          {t("archivedItemName", { name: item.cells[column.id] === undefined ? t("untitledItem") : "\u0000" })
-                            .split("\u0000")
-                            .flatMap((part, at) => [
-                              ...(at ? [<CellView key="v" column={column} item={item} />] : []),
-                              ...(part ? [<span key={at} className="m-archived-view-words">{part}</span>] : []),
-                            ])}
+                          {sentencePlaces({ name: <CellView column={column} item={item} /> },
+                            (at) => t("archivedItemName", item.cells[column.id] === undefined ? { name: t("untitledItem") } : at),
+                            (words) => <span className="m-archived-view-words">{words}</span>)}
                         </span>
                       ) : <CellView column={column} item={item} />}
                     </span>
@@ -100,8 +103,8 @@ export function ListArchived(props: { id: string; title: string; columns: Column
           {one(t("openItem"), () => props.onOpen(menu.item), I.SidePane)}
           {one(t("copyItemLink"), () => void copyText(link(menu.item)).then((copied) => copied && list.say(t("linkCopied"))), I.LinkIcon)}
           {list.writes && <div className="m-menu-line" role="separator" />}
-          {list.writes && one(t("restoreItem"), () => void props.edits.archive([menu.item.id], false).then((went) => went && read.reload()))}
-          {list.writes && one(t("deleteItem"), () => void props.edits.remove([menu.item.id]).then((went) => went && read.reload()), undefined, true)}
+          {list.writes && one(t("restoreItem"), () => void props.edits.archive([menu.item.id], false))}
+          {list.writes && one(t("deleteItem"), () => void props.edits.remove([menu.item.id]), undefined, true)}
         </AtPointer>
       )}
     </div>

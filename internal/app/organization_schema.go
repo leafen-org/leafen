@@ -94,7 +94,7 @@ func ensureOwnerOrganization(app core.App, ownerID, language string) (*core.Reco
 
 // defaultOrganizationName names a new organization after its owner in a
 // language's own words, as their first workspace is (workspaceFirstNames):
-// "〈이름〉님의 조직" in Korean, "〈name〉’s Organization" in English, and in
+// "〈이름〉의 조직" in Korean, "〈name〉’s Organization" in English, and in
 // any language whose catalog has them, its words; one with none yet takes
 // English's. The language is the one the first workspace is made in, else
 // the one the server writes to its owner in (2026-10-27: the first setup

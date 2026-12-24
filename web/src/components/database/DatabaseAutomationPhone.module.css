@@ -160,7 +160,7 @@
   margin: 0 12px;
   border: 0;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;
@@ -312,7 +312,7 @@
   padding-block: 0;
   padding-inline: 6px 4px;
   border-radius: 4px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   font-weight: 400;
 }
 .scheduleChip svg { color: var(--icon-secondary); }

@@ -28,12 +28,14 @@ import { PageHistoryDatabasePage } from "./PageHistoryDatabasePage";
 import { PageHistoryRelationRows, pageHistoryRelationRows, type HistoryRelationRows } from "./pageHistoryRelationRows";
 import { severalSources } from "./PageHistoryInlineDatabase";
 import { PageHistoryVersionList } from "./PageHistoryVersionList";
+import { usePageHistoryRowOpen } from "./PageHistoryRowOpen";
 import { PageHistoryTouch, usePageHistoryTouchTimes } from "./PageHistoryTouch";
 import { pageHistoryTimeWords } from "./pageHistoryTimeWords";
 import { useSidebarLayout } from "./shell/AppShell";
 import previewStyles from "./PageHistoryPreview.module.css";
 import fontStyles from "./PageHistoryPreviewFont.module.css";
 import styles from "./UpdatesPanelHistory.module.css";
+import { listed as inList } from "@/lib/sentenceGap";
 
 /** The inline database opened alone whose own history this is. */
 export type DatabaseHistoryTarget = { pageId: string; workspaceId: string; blockId: string; sourceId: string; title: string };
@@ -51,7 +53,7 @@ export type DatabaseHistoryTarget = { pageId: string; workspaceId: string; block
  * sources' names faded in the preview — over its tabs and the shown tab's
  * table then (PageHistoryDatabasePage).
  */
-export function DatabaseHistoryDialog({ database, session, initialId, onClose }: {
+export function DatabaseHistoryDialog({ database, session, initialId, onClose: onClosed }: {
   database: DatabaseHistoryTarget;
   session: Session;
   /** The update it opens at, as an update's "버전 보기" asks; the latest otherwise. */
@@ -76,6 +78,7 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose }:
   const touch = useSidebarLayout(true).touch;
   const [touchVersionOpen, setTouchVersionOpen] = useState(false);
   const touchTimes = usePageHistoryTouchTimes();
+  const { onClose, openRow } = usePageHistoryRowOpen(onClosed);
   const touchDoneRef = useRef<HTMLButtonElement>(null);
   // Its sources, its own and those it links, from its block on the open
   // page; its versions are its own sources' updates (databaseUpdateSourceIds).
@@ -122,7 +125,7 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose }:
         return {
           id, pageId: database.pageId, versionCursor: 0, revision: 0, actorId: item.actorId,
           source: item.entityType, createdAt, connectionName: item.through ?? "",
-          ...(item.integrationsOnly ? { connectionKind: "integration" as const, connectionName: (item.integrations ?? []).join(", ") } : {}),
+          ...(item.integrationsOnly ? { connectionKind: "integration" as const, connectionName: inList(item.integrations ?? []) } : {}),
         };
       });
     });
@@ -215,7 +218,7 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose }:
         groups={groups} label={touchTimes.line} loading={loading}
         hasMore={Boolean(cursor)} onLoadMore={() => { if (!loading) void read(cursor); }}
         onChoose={(group) => { setSelectedId(group.version.id); setTouchVersionOpen(true); }}
-        onClose={onClose}
+        onClose={onClose} onOpenRow={openRow}
         version={touchVersionOpen && selectedGroup ? {
           title: touchTimes.title(selectedGroup.version.createdAt), error,
           onDone: () => setTouchVersionOpen(false), preview: table,

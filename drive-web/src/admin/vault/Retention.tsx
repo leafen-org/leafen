@@ -1,7 +1,7 @@
-// The console's retention rules, as Google Vault's: the default rule, which
-// keeps what no other is for, rules for a unit or for shared drives, and
-// whose rules count for a file shared with others. Nothing is kept past its
-// time, and nothing deleted before it, until a rule says so.
+// The console's retention rules: the default rule, which keeps what no other is
+// for, rules for a unit or for shared drives, and whose rules count for a file
+// shared with others. Nothing is kept past its time, and nothing deleted before
+// it, until a rule says so.
 import { useCallback, useEffect, useState } from "react";
 import { Dialog } from "../../dialogs/Dialog";
 import { formatWhen } from "../../format";
@@ -13,19 +13,22 @@ import { Crumbs, UnitPicker } from "../parts";
 import { bareId, failed, unitName, type AdminData, type Notify, type ScreenProps } from "../useAdmin";
 import { vaultApi, type RetentionRule } from "./vaultApi";
 import "./vault.css";
+import { listed } from "../../i18n/joined";
 
 const starts: Record<string, MessageKey> = { MODIFIED: "vault.from.modified", CREATED: "vault.from.created", TRASHED: "vault.from.trashed", LABEL: "vault.from.label" };
+
+const daysFrom: Record<string, MessageKey> = { MODIFIED: "vault.daysFromModified", CREATED: "vault.daysFromCreated", TRASHED: "vault.daysFromTrashed", LABEL: "vault.daysFromLabel" };
 
 /** Whom a rule is for, in a line. */
 export function scopeSaid(data: AdminData, rule: RetentionRule): string {
   if (rule.scope === "DEFAULT") return t("vault.scope.default");
   if (rule.scope === "ALL_SHARED_DRIVES") return t("vault.scope.allDrives");
-  if (rule.scope === "SHARED_DRIVES") return (rule.sharedDriveIds ?? []).map((id) => data.drives.find((drive) => drive.id === id)?.name ?? id).join(", ");
+  if (rule.scope === "SHARED_DRIVES") return listed((rule.sharedDriveIds ?? []).map((id) => data.drives.find((drive) => drive.id === id)?.name ?? id));
   const unit = data.units.find((each) => bareId(each) === rule.orgUnitId);
   return `${unit ? unitName(data, unit) : t("dlp.unitGone")}${rule.includeSharedDrives ? ` · ${t("vault.withDrives")}` : ""}`;
 }
 
-export const periodSaid = (rule: RetentionRule) => (rule.retentionDays ? t("vault.daysFrom", { days: rule.retentionDays.toLocaleString(), from: t(starts[rule.startOfPeriod ?? "MODIFIED"]) }) : t("vault.forever"));
+export const periodSaid = (rule: RetentionRule) => (rule.retentionDays ? t(daysFrom[rule.startOfPeriod ?? "MODIFIED"], { days: rule.retentionDays, count: rule.retentionDays }) : t("vault.forever"));
 
 export function Retention({ data, notify }: ScreenProps) {
   const [kept, setKept] = useState<{ rules: RetentionRule[]; useCollaboratorsRules: boolean } | null>(null);

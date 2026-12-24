@@ -85,8 +85,8 @@
 }
 
 .dialog {
-  position: relative;
-  width: min(466px, calc(100vw - 32px));
+  composes: inShade from "../VerticalScroller.module.css";
+  --shade-room: 32px; position: relative; width: min(466px, calc(100vw - 32px));
   margin: 0 auto;
   padding: 24px;
   border-radius: var(--modal-radius);
@@ -126,13 +126,12 @@
 }
 
 .dialogBody {
+  composes: body from "./SettingsWindowFoot.module.css";
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-
-/* Taller than the window, a window keeps its title (and the line under it)
-   and scrolls what is below, its buttons too. */
+/* Taller than the window, a window keeps its title (and the line under it) and its buttons, and scrolls what is between. */
 .dialog:has(> .dialogBody) {
   display: flex;
   flex-direction: column;
@@ -221,6 +220,7 @@
 }
 
 .dialogActions {
+  composes: foot from "./SettingsWindowFoot.module.css";
   display: flex;
   gap: 8px;
   justify-content: flex-end;
@@ -237,7 +237,7 @@
 }
 
 .primary {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 600;
 }
@@ -496,7 +496,7 @@
   line-height: 16px;
 }
 .tokenDialog form > .dialogActions {
-  margin-top: 10px;
+  --foot-rise: 10px;
 }
 
 /* The form to add a webhook, under the list's button, as a settings field:

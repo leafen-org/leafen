@@ -18,6 +18,7 @@ import { userErrorText } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { inviteStartRole, sharePermissionLabel } from "./TopBarSharePermissionPicker";
 import own from "./TopBarShareGuestLinks.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { errorField } from "@/lib/errorField";
 
 type Role = PageGuestLinkInput["role"];
@@ -185,7 +186,7 @@ function GuestLinks({ session, workspaceId, pageId, disabled, guestsAllowed, sta
       <span className={own.linkText}>
         <span>{[sharePermissionLabel(link.role, t), t("guestLinkUntil", { date: until(link.expiresAt) }),
           link.reusable ? t("guestLinkJoined", { count: link.uses ?? 0 }) : t("guestLinkOnceMark")].join(" · ")}</span>
-        <span className={own.linkPages}>{link.pages.map((page) => titleWithClosedMentions(page.title) || untitledPageDisplayTitle("page")).join(", ")}</span>
+        <span className={own.linkPages}>{listed(link.pages.map((page) => titleWithClosedMentions(page.title) || untitledPageDisplayTitle("page")))}</span>
       </span>
       {/* Wherever the server lets the reader turn it off: their own, or any as the workspace's owner (page_guest_link_turn_off.go). */}
       {link.revocable ? <button type="button" className={own.secondary} disabled={disabled} data-share-guest-link-off

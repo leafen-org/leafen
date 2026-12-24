@@ -1,7 +1,11 @@
 import chromeStyles from "@/components/WorkspaceSettingsChrome.module.css";
 
-/** What the last organization setting's save refused, and which save it was. */
-export type EnterpriseActionResult = { action: string; error: string };
+/**
+ * What the last organization setting's save refused, and which save it was;
+ * the refusal's code, where the server gave one, says which field a dialog
+ * marks (useRefusedFields.ts).
+ */
+export type EnterpriseActionResult = { action: string; error: string; code?: string };
 
 /**
  * A refusal and its reason where the form is, under the section whose action

@@ -179,6 +179,7 @@ export function useDatabaseToolbarController(
   const tabPill = usePageLayoutTabPill();
   const pillOf = (menu: DatabaseToolbarMenu | null) => menu === "view" ? tabPill?.() ?? null : null;
   const layer = {
+    searchKeys: "p-over" as const,
     // Opened from a builder tab's pill (its button unseen), they take the focus
     // at their first control, so Escape closes them at once.
     initialFocus: pillOf(openMenu) ? "first" as const : undefined,

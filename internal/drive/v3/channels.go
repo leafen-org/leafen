@@ -16,26 +16,26 @@ import (
 	"time"
 )
 
-// Google's push notifications: a client gives an address of its own, a
+// The Drive API's push notifications: a client gives an address of its own, a
 // channel, and is told there as a file it watches changes (files.watch), or
-// anything it may see does (changes.watch), until the channel ends or it
-// stops it (channels.stop) — or until the sign-in or the connection it was
-// made by ends: what is taken back tells no one more. A message says only that something changed, and
-// for a file what kind of thing: the client reads the rest through the API,
-// with its own key. Which messages go when is in channels_tell.go. What a
-// channel is, as the client writes it and the server answers it, is
-// contracts/drive-channels-wire.json's.
+// anything it may see does (changes.watch), until the channel ends or it stops
+// it (channels.stop) — or until the sign-in or the connection it was made by
+// ends: what is taken back tells no one more. A message says only that
+// something changed, and for a file what kind of thing: the client reads the
+// rest through the API, with its own key. Which messages go when is in
+// channels_tell.go. What a channel is, as the client writes it and the server
+// answers it, is contracts/drive-channels-wire.json's.
 
 // channelMost and channelUsual are how long a channel of each kind lasts at
-// most and when the client doesn't say, as Google's.
+// most and when the client doesn't say, as in the Drive API.
 const (
 	channelUsual       = time.Hour
 	channelMostFile    = 24 * time.Hour
 	channelMostChanges = 7 * 24 * time.Hour
 	// channelChanges is the resource of a channel for changes.
 	channelChanges = "changes"
-	// channelsMost is how many channels a person has open at once. Google
-	// names no number; each is looked at after every change to the drive.
+	// channelsMost is how many channels a person has open at once. The Drive
+	// API names no number; each is looked at after every change to the drive.
 	channelsMost = 1000
 )
 
@@ -51,7 +51,7 @@ func (api *API) watchFile(response http.ResponseWriter, request *http.Request, p
 	}
 	held, err := api.stateOf(request.Context(), person, item, role)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.watch(response, request, person, item.ID, Root+"files/"+url.PathEscape(item.ID)+"?alt=json", "", held, channelMostFile)
@@ -95,7 +95,7 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 	}
 	seen, err := api.nextChange(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	// The same thing watched by the same person is the same resource.
@@ -106,7 +106,7 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 	var open int
 	if err := api.store.DB().QueryRowContext(request.Context(), `SELECT COUNT(*) FROM channels WHERE user_id = ? AND id <> ? AND until > ?`,
 		person.UserID, wanted.ID, now.UnixMilli()).Scan(&open); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if open >= channelsMost {
@@ -118,7 +118,7 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 	// with the server's key.
 	token, err := api.store.Seal(wanted.Token)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	made, err := api.store.DB().ExecContext(request.Context(), `INSERT INTO channels (user_id, id, resource_id, resource, resource_uri, query, address,
@@ -130,7 +130,7 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 		person.UserID, wanted.ID, resourceID, resource, origin+uri, query, wanted.Address, token, until.UnixMilli(), seen-1, held,
 		channelMessage{State: "sync"}.text(), now.UnixMilli(), Now(), signInOf(person), now.UnixMilli())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if kept, err := made.RowsAffected(); err != nil || kept == 0 {
@@ -200,7 +200,7 @@ func (api *API) stopChannel(response http.ResponseWriter, request *http.Request,
 	gone, err := api.store.DB().ExecContext(request.Context(), `DELETE FROM channels WHERE user_id = ? AND id = ? AND resource_id = ? AND until > ?`,
 		person.UserID, wanted.ID, wanted.ResourceID, time.Now().UnixMilli())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if count, err := gone.RowsAffected(); err != nil || count == 0 {
@@ -217,7 +217,7 @@ func (api *API) forgetChannels(ctx context.Context, now time.Time) error {
 }
 
 // watchedFile is how a watched file was when it was last looked at: each part
-// Google's messages name apart (X-Goog-Changed), as a mark of it.
+// the API's messages name apart (X-Goog-Changed), as a mark of it.
 type watchedFile struct {
 	Version     int64  `json:"version"`
 	Content     string `json:"content"`

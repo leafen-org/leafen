@@ -14,12 +14,16 @@ import (
 // properties (database_row_page_related_values.go), so a relation shows each
 // by name and its rollups and the formulas reading through it work out over
 // all of them, as its database's view does.
-func giveDatabaseRowPageRelated(ctx context.Context, app core.App, principalID string, snapshot *databaseRowPageSnapshot) error {
+func giveDatabaseRowPageRelated(ctx context.Context, app core.App, principalID, ownerID string, snapshot *databaseRowPageSnapshot) error {
 	var err error
 	if snapshot.RelatedPages, err = databaseRowPageRelatedPages(ctx, app, principalID, databaseRowPageRelatedIDs(snapshot.Row.Values)); err != nil {
 		return err
 	}
-	return fillDatabaseRowPageRelatedValues(app, principalID, snapshot)
+	if err := fillDatabaseRowPageRelatedValues(app, principalID, snapshot); err != nil {
+		return err
+	}
+	snapshot.ClosedDataSources, err = databaseRowPageClosedSources(app, principalID, ownerID, snapshot)
+	return err
 }
 
 // databaseRowPageRelatedIDs are the rows a row's relations hold, in their

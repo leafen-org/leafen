@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-statuses",
+  "methods": [
+    { "goName": "usersScheduledStatusSet", "tsName": "schedule", "name": "users.scheduledStatus.set", "answer": "ScheduledStatusAnswer" },
+    { "goName": "usersScheduledStatusList", "tsName": "scheduled", "name": "users.scheduledStatus.list", "answer": "ScheduledStatusesAnswer" },
+    { "goName": "usersScheduledStatusDelete", "tsName": "unschedule", "name": "users.scheduledStatus.delete" },
+    { "goName": "usersSetFocus", "tsName": "setFocus", "name": "users.setFocus", "answer": "FocusAnswer" },
+    { "goName": "usersEndFocus", "tsName": "endFocus", "name": "users.endFocus" }
+  ],
+  "records": [
+    {
+      "goName": "scheduledStatusWire",
+      "tsName": "ScheduledStatus",
+      "about": "A status of the reader's that begins later (the messenger's own — the Web\nAPI has no method for it). Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "EndTS", "jsonName": "end_ts", "goType": "int64", "tsType": "number", "about": "When it ends, and when it begins (start_ts), in Unix seconds." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "PauseNotifications", "jsonName": "pause_notifications", "goType": "bool", "tsType": "boolean", "about": "Whether notifications are paused as long as it lasts." },
+        { "goName": "StartTS", "jsonName": "start_ts", "goType": "int64", "tsType": "number" },
+        { "goName": "StatusEmoji", "jsonName": "status_emoji", "goType": "string", "tsType": "string" },
+        { "goName": "StatusText", "jsonName": "status_text", "goType": "string", "tsType": "string" },
+        { "goName": "StatusTextCanonical", "jsonName": "status_text_canonical", "goType": "string", "tsType": "string", "about": "The suggestion it was taken from, in English; \"\" for words of one's own." }
+      ]
+    },
+    {
+      "goName": "scheduledStatusAnswer",
+      "tsName": "ScheduledStatusAnswer",
+      "about": "The status kept, as it is now.",
+      "fields": [
+        { "goName": "ScheduledStatus", "jsonName": "scheduled_status", "goType": "scheduledStatusWire", "tsType": "ScheduledStatus" }
+      ]
+    },
+    {
+      "goName": "scheduledStatusesAnswer",
+      "tsName": "ScheduledStatusesAnswer",
+      "about": "The reader's statuses that begin later.",
+      "fields": [
+        { "goName": "ScheduledStatuses", "jsonName": "scheduled_statuses", "goType": "[]scheduledStatusWire", "tsType": "ScheduledStatus[]" }
+      ]
+    },
+    {
+      "goName": "focusAnswer",
+      "tsName": "FocusAnswer",
+      "about": "Until when the reader focuses, in Unix seconds: far off for until they\nend it.",
+      "fields": [
+        { "goName": "FocusUntil", "jsonName": "focus_until", "goType": "int64", "tsType": "number" }
+      ]
+    }
+  ]
+}

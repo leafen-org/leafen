@@ -1,0 +1,13 @@
+{
+  "stays": "Leafen'in adresi değişti. Bu tarayıcıda, burada yapılmış ve henüz gönderilmemiş değişiklikler var; bu yüzden bunlar gönderilene kadar eski adreste kalıyor.",
+  "opens": "Aç: {{part}}",
+  "pages": "Sayfalar",
+  "messenger": "Mesajlaşma",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Bunlar olmadan devam et",
+  "left": "Bu tarayıcıda, Leafen'in eski adresinde ({{address}}) henüz gönderilmemiş değişiklikler var. Göndermek için Leafen'i o adreste açın.",
+  "openEarlier": "Eski adresi aç",
+  "leftInApp": "Leafen'in eski adresinde ({{address}}) yazdıklarınızın bir kısmı henüz buraya taşınamadı. Uygulama bir sonraki başlatılışında yeniden dener.",
+  "dismiss": "Kapat"
+}

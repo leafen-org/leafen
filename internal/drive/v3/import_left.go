@@ -31,7 +31,7 @@ func (api *API) importFailures(response http.ResponseWriter, request *http.Reque
 	after, _ := strconv.ParseInt(request.URL.Query().Get("pageToken"), 10, 64)
 	lines, err := api.failuresAfter(ctx, id, after, failuresPage+1)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer := importFailureListWire{Kind: "drive#importFailureList", Failures: []importFailureWire{}}
@@ -99,9 +99,10 @@ func (api *API) failuresFile(response http.ResponseWriter, request *http.Request
 // importReasons say why an import stopped or left something out, by the
 // code the screens have in the person's language.
 var importReasons = map[string]string{
-	"storageQuotaExceeded": "The storage limit has been reached. Make room, then let the import go on.",
-	"serverFull":           "The server's storage is full. Once it has room, let the import go on.",
+	"storageQuotaExceeded": "Storage is at its limit. Free up space, then continue the import.",
+	"serverFull":           "The server is out of space. Continue the import after some is freed.",
 	"backendError":         "The drive couldn't write it now.",
+	"serverStopped":        "The server stopped again and again as it unpacked this ZIP: it may need more memory. Continue the import once it has it.",
 	"accountEnded":         "The account may no longer use the drive.",
 	"noAccess":             "You can no longer add to the folder it goes in.",
 	"folderGone":           "The import's folder was put in the trash or deleted.",

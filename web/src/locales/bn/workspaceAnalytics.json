@@ -5,7 +5,7 @@
   "lastDays_one": "গত {{count}} দিন",
   "lastDays_other": "গত {{count}} দিন",
   "loading": "অ্যানালিটিক্স লোড হচ্ছে…",
-  "loadFailed": "বিশ্লেষণ লোড করা যায়নি",
+  "loadFailed": "অ্যানালিটিক্স লোড করা যায়নি",
   "tabs": {
     "overview": "সারসংক্ষেপ",
     "members": "সদস্য",
@@ -18,8 +18,8 @@
   "engagement": "ব্যবহারকারীর সম্পৃক্ততা",
   "activeMembersCount_one": "{{count}} জন সক্রিয় সদস্য",
   "activeMembersCount_other": "{{count}} জন সক্রিয় সদস্য",
-  "activeGuestsCount_one": "{{count}} জন সক্রিয় অতিথি",
-  "activeGuestsCount_other": "{{count}} জন সক্রিয় অতিথি",
+  "activeGuestsCount_one": "{{count}} জন সক্রিয় গেস্ট",
+  "activeGuestsCount_other": "{{count}} জন সক্রিয় গেস্ট",
   "change": {
     "up_one": "আগের দিনের চেয়ে {{percent}}% বেশি",
     "up_other": "আগের {{count}} দিনের চেয়ে {{percent}}% বেশি",
@@ -40,15 +40,15 @@
   "editsCount_one": "{{count}}টি সম্পাদনা",
   "editsCount_other": "{{count}}টি সম্পাদনা",
   "none": "এখনও কিছু নেই",
-  "exportCsv": "CSV হিসেবে রপ্তানি করুন",
+  "exportCsv": "CSV হিসেবে এক্সপোর্ট করুন",
   "membersTruncated": "প্রথম 1,000 জন সদস্য দেখানো হচ্ছে",
   "contentTruncated": "প্রথম 200টি পৃষ্ঠা দেখানো হচ্ছে",
-  "viewHistoryHidden": "এই সদস্য ভিউয়ের ইতিহাস সংরক্ষণ করেন না",
+  "viewHistoryHidden": "এই সদস্য দেখার ইতিহাস সংরক্ষণ করেন না",
   "notRecorded": "ভিউ রেকর্ড হয়নি",
   "never": "কোনো কার্যকলাপ নেই",
   "columns": {
     "member": "সদস্য",
-    "email": "ইমেইল",
+    "email": "ইমেল",
     "pageViews": "পৃষ্ঠা ভিউ",
     "pageEdits": "পৃষ্ঠা সম্পাদনা",
     "lastActive": "সর্বশেষ সক্রিয়",
@@ -76,5 +76,5 @@
   "noPages": "মিলে যাওয়া পৃষ্ঠা নেই",
   "searchesNote": "যে কোয়েরিগুলো 2 জন বা তার বেশি ব্যক্তি 2 বার বা তার বেশি খুঁজেছেন, সেগুলোই দেখানো হয়।",
   "searchesTruncated": "সবচেয়ে বেশি খোঁজা 200টি কোয়েরি দেখানো হচ্ছে।",
-  "noSearches": "এখনো দেখানোর মতো কোয়েরি নেই"
+  "noSearches": "এখনও দেখানোর মতো কোয়েরি নেই"
 }

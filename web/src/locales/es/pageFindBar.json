@@ -7,7 +7,7 @@
   },
   "actions": {
     "previous": "Coincidencia anterior",
-    "next": "Coincidencia siguiente",
+    "next": "Siguiente coincidencia",
     "close": "Cerrar búsqueda"
   }
 }

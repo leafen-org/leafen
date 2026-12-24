@@ -11,7 +11,7 @@
     "nextWeek": "Volgende week",
     "nextMonth": "Volgende maand"
   },
-  "gridAriaLabel": "{{title}}-kalender",
+  "gridAriaLabel": "Kalender {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} item",
     "ariaLabel_other": "{{date}}, {{count}} items",
@@ -24,8 +24,8 @@
     "dateDefaultName": "Datum"
   },
   "phone": {
-    "previousDay": "Navigeren naar vorige dag",
-    "nextDay": "Navigeren naar volgende dag",
+    "previousDay": "Ga naar de vorige dag",
+    "nextDay": "Ga naar de volgende dag",
     "newItem": "Nieuw item"
   }
 }

@@ -1,17 +1,28 @@
 // The person signed in, at the corner of every screen of the office: their
 // account's page and Log out, which is the server's one sign-out
-// (shared-web commonSignIn.ts). An editor first saves what it still has and
+// (shared-web commonSignIn.ts), which takes what this device keeps of the
+// drive once the person has left. An editor first saves what it still has and
 // lets its file go (`leaving`); where it can't, it is asked about here, once.
 import { useEffect, useRef, useState } from "react";
 import { ACCOUNT_PAGE_PATH, openSignOut } from "@leafen/shared-web/commonSignIn";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { initials } from "@leafen/shared-web/initials";
 import { t } from "./i18n";
-import { forgetHere } from "./offline";
 import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
+import { within } from "@leafen/shared-web/withinTime";
 
-/** What an editor does before its person leaves: saves all it has, saying whether it could, and lets its file go. */
-export type Leaving = { settle: () => Promise<boolean>; finish: () => Promise<boolean>; letGo: () => Promise<void> };
+// How long signing out waits for the file to be let go of: unheard, the drive lets it go by itself.
+const LET_GO_MS = 3_000;
+
+/**
+ * What an editor does before its person leaves: saves all it has, saying whether it could, and lets its file go;
+ * `unsaved` is the newest of what was changed that the drive hasn't said it has — on its way still, waiting its turn, or
+ * refused —, null where there is none (fileFate.tsx keeps it in a copy where the file is out of reach).
+ */
+export type Leaving = {
+  settle: () => Promise<boolean>; finish: () => Promise<boolean>; letGo: () => Promise<void>;
+  unsaved: () => Promise<{ bytes: Uint8Array; name: string } | null>;
+};
 
 export function AccountMenu({ session, leaving }: { session: Session; leaving?: () => Leaving | null }) {
   const [open, setOpen] = useState(false);
@@ -30,8 +41,7 @@ export function AccountMenu({ session, leaving }: { session: Session; leaving?: 
     };
   }, [open]);
   const go = async () => {
-    await leaving?.()?.letGo();
-    await forgetHere().catch(() => undefined);
+    await within(leaving?.()?.letGo() ?? Promise.resolve(), LET_GO_MS, "The file wasn't let go of in time.").catch(() => undefined);
     openSignOut("/office/");
   };
   const signOut = async () => {

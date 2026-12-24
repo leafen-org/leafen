@@ -419,7 +419,7 @@ func TestSettingsAudited(t *testing.T) {
 	} {
 		ok(t, call(t, routes, admin, "admin.settings.set", map[string]string{"settings": settings}), "settings")
 	}
-	lines, _, err := service.Data().AuditedBefore(t.Context(), workspaceOf(t, service).Org, "pref.settings", 1<<60, 1)
+	lines, _, err := service.Data().AuditedLike(t.Context(), workspaceOf(t, service).Org, store.AuditAsk{Actions: []string{"pref.settings"}, Limit: 1})
 	if err != nil || len(lines) != 1 {
 		t.Fatalf("the audit: %v %v", lines, err)
 	}

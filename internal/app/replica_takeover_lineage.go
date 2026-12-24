@@ -32,6 +32,8 @@ func succeedReplicaOwner(store scheduledBackupStore, dataDir string, previous *r
 	}
 	_, err = updateReplicaHolder(dataDir, func(current *replicaHolder) error {
 		current.Succeeds = replicaSuccession(*current, previous)
+		// What another server wrote is gone through as this one goes on from it.
+		current.Compared = replicaCompared{}
 		if mark != nil {
 			mark(current)
 		}

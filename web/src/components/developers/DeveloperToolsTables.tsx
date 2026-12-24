@@ -4,6 +4,8 @@ import { request } from "@/apiTransport";
 import { appRegistrationOperations, type AppRegistration, type AppRegistrationListResponse } from "@/appRegistrationWire.generated";
 import { WorkspaceIconGlyph } from "@/components/page/PageIcon";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
+import { AgentConnectDialog } from "@/components/settings/AgentConnectDialog";
+import { NeedsWorkspace } from "@/components/settings/NeedsWorkspace";
 import { PersonalAccessTokenDialog } from "@/components/settings/PersonalAccessTokenDialog";
 import { KeyRefusalTableRow } from "@/components/settings/KeyRefusalNotice";
 import { ArrowDown, CheckIcon, FilterIcon, GlobeIcon, Plus, Search } from "@/icons/leafen";
@@ -26,6 +28,7 @@ import { DeveloperMcpTokenDialog } from "./DeveloperMcpTokenDialog";
 import { PersonalAccessTokenRowMenu } from "./DeveloperTokenRowMenu";
 import styles from "./DeveloperTools.module.css";
 import shared from "./DeveloperTokenTables.module.css";
+import { listed } from "@/lib/sentenceGap";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
@@ -171,7 +174,7 @@ const matches = (query: string, ...texts: string[]) => !query.trim() || texts.jo
 
 /** "연결": the apps the person registered, which people connect to their workspaces. */
 export function DeveloperConnectionsTab({ session, workspace, creating, onCreatingChange }: {
-  session: Session; workspace: Workspace; creating: boolean; onCreatingChange(creating: boolean): void;
+  session: Session; workspace: Workspace | null; creating: boolean; onCreatingChange(creating: boolean): void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [apps, setApps] = useState<AppRegistration[] | null>(null);
@@ -183,13 +186,14 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
       const listed = await request<AppRegistrationListResponse>(appRegistrationOperations.list.path,
         { method: appRegistrationOperations.list.method }, session);
       setApps(listed.apps);
-      setInternal(await listInternalConnections(session, workspace.id));
+      // An internal connection is a workspace's: someone in none has only the apps.
+      if (workspace) setInternal(await listInternalConnections(session, workspace.id));
     } catch (failure) {
       setError(settingsErrorMessage(failure, t("appLoadFailed")));
     }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void load(); }, [session, workspace.id]);
+  useEffect(() => { void load(); }, [session, workspace?.id]);
   // A connection made without the server's answer and found in the list read
   // again goes on to its own page as the answer would have (lib/uncertainWrites.ts).
   const makeInternal = useMadeWithoutAnswer({
@@ -205,14 +209,14 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
   const shown = (apps ?? []).filter((app) => matches(query, app.name) && filter.authType !== "token");
   const shownInternal = internal.filter((connection) => matches(query, connection.name) && filter.authType !== "oauth"
     && filter.workspace !== "every" && (filter.owner !== "me" || connection.creator.id === session.user.id));
-  const capabilitySummary = (connection: InternalConnection) => [
+  const capabilitySummary = (connection: InternalConnection) => listed([
     connection.capabilities.readContent && t("developerTools.internal.capability.readContent"),
     connection.capabilities.updateContent && t("developerTools.internal.capability.updateContent"),
     connection.capabilities.insertContent && t("developerTools.internal.capability.insertContent"),
     connection.capabilities.readComments && t("developerTools.internal.capability.readComments"),
     connection.capabilities.insertComments && t("developerTools.internal.capability.insertComments"),
     connection.capabilities.userInfo !== "none" && t("developerTools.internal.capability.userInfo"),
-  ].filter(Boolean).join(", ");
+  ].filter(Boolean));
   return (
     <section role="tabpanel" data-developer-connections>
       <ListBar query={query} onQuery={setQuery} filter={<ConnectionFilterMenu filter={filter} onFilter={setFilter} />} action={
@@ -242,13 +246,13 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
                   </span>
                 </td>
                 <td><span className={styles.authType}>{t("developerTools.authMethods.token")}
-                  <small {...ownWords()}>{t("developerTools.internalTo", { workspace: workspace.name })}</small></span></td>
+                  <small {...ownWords()}>{t("developerTools.internalTo", { workspace: workspace?.name })}</small></span></td>
                 <td>{internal.creator.id === session.user.id ? <Me session={session} />
                   : <span className={styles.person}><PersonAvatar userId={internal.creator.id} size={20} /><span {...ownWords()}>{internal.creator.name}</span></span>}</td>
                 <td>{date(internal.createdAt)}</td>
               </tr>
               {/* Where the organization's key policy refuses its token, why, and that its page makes it again. */}
-              <KeyRefusalTableRow refusal={internal.keyRefusal} next="page" workspaces={workspace.name} columns={4} />
+              <KeyRefusalTableRow refusal={internal.keyRefusal} next="page" workspaces={workspace?.name ?? ""} columns={4} />
             </Fragment>
           ) : app ? (
             // A row opens its connection's page.
@@ -260,7 +264,7 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
                   <ConnectionMark name={app.name} />
                   <span>
                     <strong {...ownWords()}>{app.name}</strong>
-                    <small>{app.actsAs === "integration" ? t("appActsAsIntegration") : t("appActsAsPerson")} · {app.redirectUris.join(", ")}</small>
+                    <small>{app.actsAs === "integration" ? t("appActsAsIntegration") : t("appActsAsPerson")} · {listed(app.redirectUris)}</small>
                   </span>
                 </span>
               </td>
@@ -344,7 +348,7 @@ export function DeveloperTokensTab({ session, workspace }: { session: Session; w
 }
 
 /** "MCP 토큰": the person's agent connections, each opening its own page; "+ 새 MCP 토큰" makes one there. */
-export function DeveloperMcpTokensTab({ session, workspace }: { session: Session; workspace: Workspace }) {
+export function DeveloperMcpTokensTab({ session, workspace }: { session: Session; workspace: Workspace | null }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [connections, setConnections] = useState<MCPConnectionListItem[] | null>(null);
   const [query, setQuery] = useState("");
@@ -378,9 +382,11 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
     <section role="tabpanel" data-developer-mcp-tokens>
       <ListBar query={query} onQuery={setQuery} filter={<ListFilterMenu groups={filterGroups} values={filter}
         active={filter.workspace !== "all" || filter.owner !== "all"} onChoose={(key, value) => setFilter({ ...filter, [key]: value })} />} action={
-        <button type="button" className={styles.primary} data-developer-new-mcp-token onClick={() => setCreating(true)}>
-          <Plus size="small" aria-hidden="true" />{t("developerTools.newMcpToken")}
+        <button type="button" className={styles.primary} data-developer-new-mcp-token={workspace ? "" : undefined}
+          data-developer-connect-agent={workspace ? undefined : ""} onClick={() => setCreating(true)}>
+          <Plus size="small" aria-hidden="true" />{workspace ? t("developerTools.newMcpToken") : t("agents.connect")}
         </button>} />
+      {workspace ? null : <div className={styles.needsWorkspace}><NeedsWorkspace session={session} what="mcpToken" /></div>}
       {connections ? (
         <Table rows={shown.length} empty={t("developerTools.mcpEmpty")} shares={MCP_TOKEN_SHARES} columns={[t("developerTools.columns.mcpClient"),
           t("developerTools.columns.createdIn"), t("developerTools.columns.authType"), t("developerTools.columns.createdBy"),
@@ -399,13 +405,15 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
                     {/* An MCP token says what its tools let it do (internal/app/mcp_connection_list_capabilities.go),
                         in the words of a connection's capabilities; the others their description. */}
                     {connection.kind === "token" ? connection.capabilities?.length ? <small data-mcp-connection-capabilities>
-                      {connection.capabilities.map((capability) => t(`developerTools.internal.capability.${capability}`)).join(", ")}</small> : null
+                      {listed(connection.capabilities.map((capability) => t(`developerTools.internal.capability.${capability}`)))}</small> : null
                       : connection.description ? <small>{connection.description}</small> : null}
                   </span>
                 </span>
               </td>
-              <td><span className={styles.person}><WorkspaceMark workspace={workspace} />
-                <span className={shared.cut}>{connection.workspaces.map((place) => place.name).join(", ") || workspace.name}</span></span></td>
+              {/* "—" for an agent of someone in no workspace, and for a token whose workspace is lost. */}
+              <td>{workspace && connection.workspaces.length ? <span className={styles.person}><WorkspaceMark workspace={workspace} />
+                <span className={shared.cut}>{listed(connection.workspaces.map((place) => place.name)) || workspace.name}</span></span>
+                : <span className={shared.unused}>—</span>}</td>
               {/* Its kind as the list says it (internal/app/connection_kind_ways.go): an agent connection, made by
                   a connection code, `leafen connect` or a chat app's connector, is no MCP token; an app is an
                   OAuth client's. */}
@@ -416,7 +424,7 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
             </tr>
             {/* Where its organizations' key policy refuses its key, as the agent list says it. */}
             {(["keysOff", "keyDays"] as const).map((refusal) => {
-              const names = connection.workspaces.filter((place) => place.keyRefusal === refusal).map((place) => place.name || place.id).join(", ");
+              const names = listed(connection.workspaces.filter((place) => place.keyRefusal === refusal).map((place) => place.name || place.id));
               return names ? <KeyRefusalTableRow key={refusal} refusal={refusal} next={connection.kind === "token" ? "page" : "connect"}
                 workspaces={names} columns={5} /> : null;
             })}
@@ -425,7 +433,9 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
         </Table>
       ) : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {creating ? <DeveloperMcpTokenDialog session={session} workspace={workspace}
+      {creating && !workspace ? <AgentConnectDialog session={session} workspaceId={null}
+        onClose={() => { setCreating(false); setGeneration((value) => value + 1); }} /> : null}
+      {creating && workspace ? <DeveloperMcpTokenDialog session={session} workspace={workspace}
         onClose={(made) => { setCreating(false); if (made) setGeneration((value) => value + 1); }}
         onMade={(id) => { setCreating(false); pushRoute(developerMcpTokenHref(id)); }} /> : null}
     </section>

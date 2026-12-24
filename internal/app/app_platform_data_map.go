@@ -183,17 +183,12 @@ func appDataProperties(app core.App, authority userKeyAuthority, principal, page
 	return properties, nil
 }
 
-// appReviewerLanguage is the language Leafen writes in for the person a
-// package review is for, which names its data changes.
+// appReviewerLanguage is the language, by its code, the person a package
+// review is for reads Leafen in, which names its data changes.
 func appReviewerLanguage(event *core.RequestEvent) string {
 	user, ok := authenticatedUser(event)
 	if !ok {
 		return ""
 	}
-	language, err := serverTextLanguage(event.App, user.Id, event.Request)
-	// dropped read: words' language only; unread, the reviewer's request language is used
-	if err != nil {
-		return ""
-	}
-	return language
+	return personLanguageCode(event.App, user.Id, event.Request)
 }

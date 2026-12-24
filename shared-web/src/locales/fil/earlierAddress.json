@@ -1,0 +1,13 @@
+{
+  "stays": "Nagbago ang address ng Leafen. May mga pagbabago pa rito ang browser na ito na hindi pa naipapadala, kaya mananatili ito sa lumang address hanggang maipadala ang mga iyon.",
+  "opens": "Buksan ang {{part}}",
+  "pages": "mga page",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Tumuloy nang wala ang mga ito",
+  "left": "Sa lumang address ng Leafen, {{address}}, may mga pagbabago pa sa browser na ito na hindi pa naipapadala. Buksan ang Leafen doon para maipadala ang mga iyon.",
+  "openEarlier": "Buksan ang lumang address",
+  "leftInApp": "Hindi pa nailipat dito ang ilan sa mga isinulat mo sa lumang address ng Leafen, {{address}}. Susubukan itong muli ng app sa susunod na magsimula ito.",
+  "dismiss": "Isara"
+}

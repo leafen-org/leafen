@@ -61,8 +61,8 @@ export function DatabaseLinkPending({ view, views = [view], readOnly, onConnect,
   const [display, setDisplay] = useViewTabDisplay(view.dataSourceId);
   const labels = databaseViewLabels();
   const actionsFor = (candidate: GraphView): DatabaseViewAction[] => readOnly ? [] : [
-    { id: "display", label: labels.showTabsAs, icon: <PaintBrushIcon size="regular" />, next: true, act: () => undefined },
-    ...(onDeleteView && views.length > 1 ? [{ id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, grouped: true,
+    { line: "tabs-as", id: "display", label: labels.showTabsAs, icon: <PaintBrushIcon size="regular" />, next: true, act: () => undefined },
+    ...(onDeleteView && views.length > 1 ? [{ line: "delete" as const, id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true,
       act: () => { setMenu(null); onDeleteView(candidate); } }] : []),
   ];
   // "+" beside the tabs, under it or over it where only that side has room.
@@ -81,7 +81,7 @@ export function DatabaseLinkPending({ view, views = [view], readOnly, onConnect,
   useInlineDatabaseRequests(name?.blockId ?? "", (request) => {
     const block = frame.current?.getBoundingClientRect(), row = tabs.current?.getBoundingClientRect();
     if ((request === "rename" || request === "title" || request === "icon") && !readOnly && block && row) {
-      setEditing({ kind: request === "icon" ? "icon" : "rename", at: viewBlockNameAt(block.left, row.bottom, POPOVER_MARGIN) });
+      setEditing({ kind: request === "icon" ? "icon" : "rename", at: viewBlockNameAt(block, row.bottom, POPOVER_MARGIN) });
     }
   }, name ? { blockId: name.blockId, alone: name.alone === true } : undefined);
   return (

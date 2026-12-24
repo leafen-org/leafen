@@ -41,7 +41,7 @@ func suggestionRemovalProblem(input suggestionCreateInput) string {
 		return fmt.Sprintf("a removal takes at most %d blocks", suggestionRemovalBlocks)
 	}
 	for _, id := range input.BlockIDs {
-		if problem := commentIdentifierProblem("blockIds", id); problem != "" {
+		if problem := commentBlockIdentifierProblem("blockIds", id); problem != "" {
 			return problem + ": the blocks after blockId the removal takes"
 		}
 	}

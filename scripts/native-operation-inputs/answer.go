@@ -136,7 +136,7 @@ func funcScope(function *ast.FuncDecl) answerScope {
 // answer is the record the handler of scope answers with, its event named
 // event; a parameter's index when it answers with what it was handed.
 func (code source) answer(scope answerScope, event string, depth int) (string, int) {
-	record, parameter, noBody := "", -1, false
+	record, parameter, noBody, waits := "", -1, false, ""
 	ast.Inspect(scope.body, func(node ast.Node) bool {
 		if record != "" || parameter >= 0 {
 			return false
@@ -167,6 +167,9 @@ func (code source) answer(scope answerScope, event string, depth int) (string, i
 					parameter = index
 				} else if record = code.valueType(scope, call.Args[1]); refusalRecord(record) {
 					record = ""
+				} else if acceptedStatus(call.Args[0]) {
+					// Not done yet, it waits for more; what it answers once it is, if anything, comes first.
+					waits, record = firstNamed(waits, record), ""
 				}
 				return false
 			}
@@ -205,8 +208,10 @@ func (code source) answer(scope answerScope, event string, depth int) (string, i
 		}
 		return record == "" && parameter < 0
 	})
-	if record == "" && parameter < 0 && noBody {
-		record = answerNone
+	if record == "" && parameter < 0 {
+		if record = waits; record == "" && noBody {
+			record = answerNone
+		}
 	}
 	return record, parameter
 }
@@ -241,6 +246,19 @@ func successStatus(expression ast.Expr) bool {
 		return !strings.Contains(strings.ToLower(expression.Name), "error")
 	}
 	return false
+}
+
+// acceptedStatus tells the status of something asked for and not done yet.
+func acceptedStatus(expression ast.Expr) bool {
+	selector, named := expression.(*ast.SelectorExpr)
+	return named && selector.Sel.Name == "StatusAccepted"
+}
+
+func firstNamed(first, second string) string {
+	if first != "" {
+		return first
+	}
+	return second
 }
 
 // parameterIndex is the index of the parameter an expression names.
@@ -298,6 +316,11 @@ func (code source) valueType(scope answerScope, expression ast.Expr) string {
 		return code.resultType(scope, value, 0)
 	case *ast.Ident:
 		return code.scopeType(scope, value.Name)
+	case *ast.SelectorExpr:
+		// A field of a record: what an outcome holds of its session.
+		if record := code.valueType(scope, value.X); code.structs[record] != nil {
+			return answerTypeName(code.fieldType(record, value.Sel.Name))
+		}
 	}
 	return ""
 }

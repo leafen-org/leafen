@@ -1,13 +1,5 @@
-/* A map's settings list is short and its groups sit close: each line 8
-   under the rows above it (7 and the list's 1px gap) rather than a longer
-   list's 11, the one under "레이아웃" 9, and "스타일" 10 under its line and 9
-   over the row it names. A touch screen's list keeps its own groups. */
-.panel:has([data-map-height-choices]) .divider {
-  margin-block-start: 7px;
-}
-.panel:has([data-map-height-choices]) [data-view-setting="layout"] + .divider {
-  margin-block-start: 8px;
-}
-.panel:has([data-map-height-choices]) .divider + .section {
-  margin-block-start: 2px;
+/* A map's "높이", which has no mark, starts where the names of the rows
+   around it do: 28px in, past their 20px marks and the 8 after them. */
+.panel [data-view-setting="mapHeight"][data-map-height-choices] {
+  padding-inline-start: 36px;
 }

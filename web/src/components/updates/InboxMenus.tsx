@@ -60,9 +60,11 @@ const TYPE_ICONS: Record<InboxType, ReactNode> = {
  * under "유형" the kinds it shows. Choosing closes the state menu; workspace
  * activity has no notification types.
  */
-export function InboxFilterMenu({ anchor, state, hidden, onState, onToggleType, onClose }: {
+export function InboxFilterMenu({ anchor, state, own, hidden, onState, onToggleType, onClose }: {
   anchor: HTMLElement;
   state: InboxState;
+  /** The inbox of someone in no workspace, with no workspace's activity to choose. */
+  own: boolean;
   hidden: ReadonlySet<InboxType>;
   onState: (state: InboxState) => void;
   onToggleType: (type: InboxType) => void;
@@ -72,7 +74,7 @@ export function InboxFilterMenu({ anchor, state, hidden, onState, onToggleType, 
   return (
     <InboxMenu anchor={anchor} label={t("inbox.filter")} width={250} onClose={onClose}>
       <div className={styles.menuHeading}>{t("inbox.stateHeading")}</div>
-      {INBOX_STATES.map((value) => (
+      {INBOX_STATES.filter((value) => !own || value !== "workspace").map((value) => (
         <button key={value} type="button" role="menuitemradio" aria-checked={state === value} className={styles.menuItem}
           data-inbox-state={value} onClick={() => { onState(value); onClose(); }}>
           <span className={styles.menuRadio} aria-hidden="true" />

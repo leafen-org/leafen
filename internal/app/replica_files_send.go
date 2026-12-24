@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -46,17 +47,24 @@ var errReplicaFileChanged = errors.New("the file changed while it was sent")
 // Only the goroutine sending has its parts down to the lane's.
 type replicaFilesSending struct {
 	// waits is since when each path waits, and quick, long and removed are
-	// the last look's finds, in their order.
+	// the last look's finds, in their order; beyond is what waits past those
+	// (replica_files_queue.go).
 	waits       map[string]replicaFileWait
 	quick, long []replicaFile
 	removed     []string
+	beyond      replicaFilesBeyond
+	// lost are those of the last look that go off the list as neither the
+	// place nor this server has them (replica_files_lost.go).
+	lost []string
 	// failed are those whose last sending failed, the place answering.
 	failed map[string]bool
 	// lookedAt is when the last look began, or when the session did, with
 	// looked telling the two apart; the next is due rest after restFrom.
 	lookedAt, restFrom time.Time
-	looked             bool
-	rest               time.Duration
+	// firstLook is when the first look that was gone through began.
+	firstLook time.Time
+	looked    bool
+	rest      time.Duration
 	// away is a place that didn't answer, or wasn't this server's, when
 	// something last waited for it.
 	away bool
@@ -66,6 +74,9 @@ type replicaFilesSending struct {
 	// ask has the next round come now, and lookNow look through the folder.
 	ask     chan struct{}
 	lookNow atomic.Bool
+	// came are files just put in, sent ahead of the next look
+	// (replica_files_came.go).
+	came replicaFilesCame
 	// readAt is when a file on its way was last read from or last went on to
 	// the place, and pace how fast the files go (replica_files_waiting.go).
 	readAt atomic.Int64
@@ -83,11 +94,16 @@ type replicaFilesStatus struct {
 	// allThereAt is the last moment whose files are all at the place, and
 	// handedAt the last whose are but built-in apps' (onlyBuiltinWaits).
 	allThereAt, handedAt time.Time
+	// once is that every file the first look found is there.
+	once bool
 	// stuck is files that wait with nothing of them going.
 	stuck bool
 	err   error
 	// left is what waits, and about how long it takes.
 	left replicaFilesLeft
+	// lacking are the files the place turned out to lack and didn't get yet,
+	// and lost those it won't (replica_files_lost.go).
+	lacking, lost int
 }
 
 func (sending *replicaFilesSending) start(now time.Time) {
@@ -126,7 +142,7 @@ func (sending *replicaFilesSending) note(err error, handed bool) {
 	if err == nil {
 		err = sending.lane.err()
 	}
-	since := time.Time{}
+	since := sending.beyond.since
 	for _, wait := range sending.waits {
 		if since.IsZero() || wait.since.Before(since) {
 			since = wait.since
@@ -140,12 +156,24 @@ func (sending *replicaFilesSending) note(err error, handed bool) {
 	sending.mu.Lock()
 	defer sending.mu.Unlock()
 	sending.status.err, sending.status.waitingSince, sending.status.left = err, since, left
+	// What came since the first look may always have some of it waiting: all
+	// before the one waiting longest is there.
+	sending.status.once = sending.status.once || sending.looked && (since.IsZero() || since.After(sending.firstLook))
 	if since.IsZero() {
 		sending.status.allThereAt = sending.lookedAt
+	} else if sending.status.once {
+		sending.status.allThereAt = since
 	}
 	if sending.looked && handed {
 		sending.status.handedAt = sending.lookedAt
 	}
+}
+
+// noteLacks keeps how many files the place turned out to lack.
+func (sending *replicaFilesSending) noteLacks(lacking, lost int) {
+	sending.mu.Lock()
+	defer sending.mu.Unlock()
+	sending.status.lacking, sending.status.lost = lacking, lost
 }
 
 // run sends what the replica lacks, round after round, until ctx ends.
@@ -171,22 +199,33 @@ func (sync *replicaFileSync) round(ctx context.Context) time.Duration {
 		return 0
 	}
 	sending.note(err, sync.onlyBuiltinWaits())
+	sending.noteLacks(sync.sent.lacking, len(sync.sent.lostPaths))
 	switch {
 	case sending.away:
 		return replicaFilesEvery
 	case err != nil:
 		return replicaFilesRetry
-	case len(sending.quick) > 0:
+	case len(sending.quick) > 0, sending.ranOut():
 		return 0
 	}
 	return replicaFilesEvery
+}
+
+// ranOut is whether those held of a line have gone while more wait past them:
+// the folder is looked through again for the next.
+func (sending *replicaFilesSending) ranOut() bool {
+	return sending.beyond.quick > 0 && len(sending.quick) == 0 || sending.beyond.long > 0 && sending.lane.idle()
 }
 
 // sendSome looks for what waits where it is due, and sends some of it. With
 // nothing waiting it asks nothing of the place.
 func (sync *replicaFileSync) sendSome(ctx context.Context) error {
 	sending := &sync.sending
-	if sending.lookNow.Swap(false) || sinceBoth(sending.restFrom, time.Now()) >= sending.rest {
+	sync.sendCame(ctx)
+	if err := sync.takeCompared(ctx); err != nil {
+		return err
+	}
+	if sending.lookNow.Swap(false) || sending.ranOut() || sinceBoth(sending.restFrom, time.Now()) >= sending.rest {
 		if err := sync.look(ctx); err != nil {
 			// Looked through again at the next round.
 			sending.rest = 0
@@ -194,7 +233,7 @@ func (sync *replicaFileSync) sendSome(ctx context.Context) error {
 		}
 		sending.lane.give(sending.long)
 	}
-	if len(sending.waits) == 0 {
+	if len(sending.waits) == 0 && sending.beyond.files() == 0 {
 		sending.away = false
 		return nil
 	}
@@ -241,18 +280,29 @@ func (sync *replicaFileSync) sendSome(ctx context.Context) error {
 // ends; the rest goes first when this server sends again.
 func (sync *replicaFileSync) sendLast(ctx context.Context) error {
 	sending := &sync.sending
+	sync.back.end()
 	failure := sync.list(ctx, sync.fromLane())
-	if err := sync.look(ctx); err != nil {
-		return errors.Join(failure, err)
+	for {
+		if err := sync.look(ctx); err != nil {
+			return errors.Join(failure, err)
+		}
+		files, beyond := append(sending.quick, sending.long...), sending.beyond.files()
+		sending.quick, sending.long = nil, nil
+		if err := sync.sendAll(ctx, files, beyond); err != nil || beyond == 0 {
+			return errors.Join(failure, err)
+		}
 	}
-	files := append(sending.quick, sending.long...)
-	sending.quick, sending.long = nil, nil
+}
+
+// sendAll sends files one after another until ctx ends, with so many more
+// waiting beyond them.
+func (sync *replicaFileSync) sendAll(ctx context.Context, files []replicaFile, beyond int) (failure error) {
 	sent, went, failures := []replicaFileSent{}, 0, 0
 	listed := time.Now()
 	for _, file := range files {
 		one, err := sync.put(ctx, file)
 		if err != nil && ctx.Err() != nil {
-			failure = errors.Join(failure, fmt.Errorf("%d of %d changed files not sent: %w", len(files)-went, len(files), ctx.Err()))
+			failure = errors.Join(failure, fmt.Errorf("%d of %d changed files not sent: %w", len(files)-went+beyond, len(files)+beyond, ctx.Err()))
 			break
 		}
 		if replicaFileNotAsFound(err) {
@@ -281,7 +331,9 @@ func (sync *replicaFileSync) sendLast(ctx context.Context) error {
 // close waits for the lane to stop, its session's place ended, and lets go
 // of what it put there since.
 func (sync *replicaFileSync) close() {
+	sync.back.end()
 	sync.sending.lane.runs.Wait()
+	sync.back.runs.Wait()
 	for _, sent := range sync.fromLane() {
 		scheduledBackupContents.done(sent.name, false)
 	}
@@ -327,6 +379,12 @@ func (sync *replicaFileSync) put(ctx context.Context, file replicaFile) (replica
 	sent := replicaFileSent{path: file.path, state: replicaFileState{Bytes: size, ModifiedNS: file.modified.UnixNano(), SHA256: digest},
 		name: sync.key.blobName(digest)}
 	scheduledBackupContents.add(sent.name)
+	if sync.back.mends(file.path, digest) {
+		if err := sync.store.RemoveAll(scheduledBackupBlobStorePath(sync.root, sent.name)); err != nil {
+			scheduledBackupContents.done(sent.name, false)
+			return replicaFileSent{}, err
+		}
+	}
 	if scheduledBackupBlobExists(sync.store, sync.root, digest, size, sync.key) {
 		return sent, nil
 	}
@@ -382,7 +440,7 @@ func (sync *replicaFileSync) list(ctx context.Context, sent []replicaFileSent) (
 			sending.rest = 0
 		}
 	}()
-	removed := sending.removed
+	removed := slices.Concat(sending.removed, sending.lost)
 	if len(sent) == 0 && len(removed) == 0 {
 		return nil
 	}
@@ -391,8 +449,14 @@ func (sync *replicaFileSync) list(ctx context.Context, sent []replicaFileSent) (
 	for _, one := range sent {
 		updates[one.path] = one.state
 		// One whose time alone changed is as the list says already.
-		if !one.copied && sync.known[one.path].SHA256 == one.state.SHA256 {
-			continue
+		if !one.copied {
+			listed, err := sync.sent.content(one.path)
+			if err != nil {
+				return err
+			}
+			if listed == one.state.SHA256 {
+				continue
+			}
 		}
 		entry := scheduledBackupEntry{Path: one.path, SHA256: one.state.SHA256, Bytes: one.state.Bytes}
 		if sync.key != nil {
@@ -401,19 +465,26 @@ func (sync *replicaFileSync) list(ctx context.Context, sent []replicaFileSent) (
 		piece.Set = append(piece.Set, entry)
 	}
 	if len(piece.Set) > 0 || len(piece.Removed) > 0 {
+		// The place first: gone and back between the two, it would show its
+		// owner after an empty folder had shown the contents.
 		if err := sync.guard(ctx); err != nil {
 			return err
 		}
+		if err := sync.contentsHeld(piece.Set); err != nil {
+			return err
+		}
+		sync.comparing.lists(piece.Set, piece.Removed)
 		if err := sync.writePiece(piece, false); err != nil {
 			return err
 		}
 		sync.sinceWhole++
 	}
 	named = true
-	if err := sync.remember(updates, removed); err != nil {
+	if err := errors.Join(sync.sent.remember(updates, sending.removed), sync.sent.markFiles(sending.lost, replicaFileLost)); err != nil {
 		return err
 	}
-	sending.removed = nil
+	sayReplicaFilesLost(sending.lost)
+	sending.removed, sending.lost = nil, nil
 	for _, path := range removed {
 		delete(sending.waits, path)
 	}
@@ -422,7 +493,7 @@ func (sync *replicaFileSync) list(ctx context.Context, sent []replicaFileSent) (
 		delete(sending.failed, path)
 	}
 	if sync.sinceWhole >= replicaFilesWholeEvery {
-		return sync.writeWhole()
+		return sync.writeWhole(ctx)
 	}
 	return nil
 }

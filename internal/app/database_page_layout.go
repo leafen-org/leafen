@@ -210,7 +210,7 @@ func authorizeDatabasePageLayout(app core.App, principalID, pageID, dataSourceID
 	if pageID == "" || dataSourceID == "" || len(pageID) > databasePageLayoutMaxID || len(dataSourceID) > databasePageLayoutMaxID {
 		return "", errDatabasePageLayoutNotFound
 	}
-	authorization, err := authorizePageAccessRole(app, principalID, pageID, minimum)
+	authorization, err := authorizePageHolding(app, principalID, pageID, minimum)
 	if err != nil {
 		return "", err
 	}
@@ -267,7 +267,9 @@ func oneOf(value string, choices ...string) bool {
 func databasePageLayoutError(event *core.RequestEvent, err error, stage string) error {
 	switch {
 	case isPermissionDenied(err) || errors.Is(err, errDatabasePageLayoutNotFound):
-		return apiError(event, http.StatusNotFound, errorCodeDatabasePageLayoutNotFound, "Database not found.")
+		return answerDatabaseChangeRefused(event, func() error {
+			return apiError(event, http.StatusNotFound, errorCodeDatabasePageLayoutNotFound, "Database not found.")
+		})
 	case errors.Is(err, errDatabasePageLayoutInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodeDatabasePageLayoutInvalid, refusalMessage("Check the page layout.", refusalReason(err)))
 	case errors.Is(err, errDatabasePageLayoutConflict):

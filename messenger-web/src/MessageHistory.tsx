@@ -1,7 +1,7 @@
-// A conversation's "메시지 내역" in its details' Settings, as Slack's: shown
-// to whoever the workspace's retention override lets set it, with what it
-// keeps now and Edit — the workspace's setting, all messages, or messages
-// deleted after a period, said in the conversation once saved.
+// A conversation's "메시지 내역" in its details' Settings: shown to whoever the
+// workspace's retention override lets set it, with what it keeps now and Edit —
+// the workspace's setting, all messages, or messages deleted after a period,
+// said in the conversation once saved.
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./api";

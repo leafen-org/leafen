@@ -150,7 +150,7 @@
 }
 .profilePhotoAdd:hover,
 .profilePhotoAdd:focus-visible {
-  color: var(--accent-blue-hover);
+  color: var(--accent-blue-words-hover, var(--accent-blue-hover));
   outline: none;
 }
 .profilePhotoAdd:disabled {

@@ -38,7 +38,7 @@ export function PageTemplateBands({ page, pages, session, viewOnly }: {
   if (!template) return null;
   const database = template.database;
   // An untitled one by its kind's name, as the template's own band names it (templateBandDatabase).
-  return <TemplateEditingBanner databaseTitle={databaseDisplayTitle(database?.title)} viewing={viewOnly} repeat={repeat}
+  return <TemplateEditingBanner databaseTitle={databaseDisplayTitle(database)} viewing={viewOnly} repeat={repeat}
     databaseIcon={database ? { icon: database.icon, iconType: database.iconType, workspaceId: page.workspaceId } : undefined} />;
 }
 

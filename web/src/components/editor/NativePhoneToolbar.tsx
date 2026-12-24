@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PHONE_TOOLS_FOOT_GAP, placePhoneTools } from "@/lib/phoneTools";
+import { usePhoneStripUp } from "@/lib/phoneStripUp";
 import { bringLineOver, LINE_GAP } from "@/lib/phoneLineInSight";
 import { softKeyboardShown } from "@/lib/softKeyboard";
 import { ArrowLeftToLine, ArrowRightToLine, AtIcon, ChevronDown, CommentIcon, ImageIcon, KeyboardIcon, MoveDownIcon,
@@ -220,6 +221,7 @@ export function NativePhoneToolbar({ title: ownTitle = false, starter = false }:
     placePhoneTools(toolbar, toolbar.current && top !== null ? { top, bottom: top + toolbar.current.offsetHeight } : null);
   });
   useEffect(() => () => placePhoneTools(toolbar, null), []);
+  usePhoneStripUp(phone && top !== null);
   // Chosen words' tools take a line in or out as the caret's do.
   const chosen = usePhoneChosenWords(editor, adapter, lift => {
     const at = nativeTiptapSelectionContext(editor.state);

@@ -26,7 +26,7 @@ func (api *API) checkImport(response http.ResponseWriter, request *http.Request,
 		COALESCE(SUM(i.revision_id <> '' AND (f.id IS NULL OR f.trashed)), 0), COALESCE(SUM(f.id IS NOT NULL AND NOT f.trashed AND i.revision_id = ''), 0)
 		FROM import_items i LEFT JOIN files f ON f.id = i.file_id WHERE i.place = ? AND i.origin NOT LIKE '//version/%'`, one.folderID).
 		Scan(&same, &changedSince, &deletedSince, &folders); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer := importCheckWire{Kind: "drive#importCheck", ImportID: one.id, State: one.state, FilesAsTheyCame: same, Folders: folders,
@@ -36,7 +36,7 @@ func (api *API) checkImport(response http.ResponseWriter, request *http.Request,
 			FROM import_listed l LEFT JOIN import_items i ON i.place = l.place AND i.origin = l.target LEFT JOIN revisions r ON r.id = i.revision_id
 			WHERE l.place = ? AND l.import_id = ? AND l.folder = 0`, one.folderID, one.id)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		defer rows.Close()
@@ -47,7 +47,7 @@ func (api *API) checkImport(response http.ResponseWriter, request *http.Request,
 			var size int64
 			var here *int64
 			if err := rows.Scan(&at, &size, &sign, &here, &md5, &sha256); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			listed++

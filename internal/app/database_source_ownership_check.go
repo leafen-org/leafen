@@ -15,7 +15,7 @@ import (
 // and two databases trading sources are one write.
 type databaseOwnershipCheck struct {
 	owner, workspaceID, pageID, actorID string
-	// attached are the members each database took, own or linked.
+	// attached are the sources each database took as its own.
 	attached [][2]string
 	// owned are the sources the write's databases own.
 	owned []string
@@ -29,18 +29,18 @@ func newDatabaseOwnershipCheck(owner, workspaceID, pageID, actorID string) *data
 	}
 }
 
-// took notes a database's members as written, given those it held before
-// and the own sources it held before.
+// took notes a database's own sources as written, given the members it held
+// before and the own sources it held before. What it links was settled as the
+// write was authorized: a link to a database in the trash is one it held
+// already (database_kept_links.go).
 func (check *databaseOwnershipCheck) took(
 	blockID string, content databaseContainerBlockContent, before, ownBefore []string,
 ) {
-	for _, sourceID := range content.memberDataSourceIDs() {
+	own := content.ownDataSourceIDs()
+	for _, sourceID := range own {
 		if !slices.Contains(before, sourceID) {
 			check.attached = append(check.attached, [2]string{blockID, sourceID})
 		}
-	}
-	own := content.ownDataSourceIDs()
-	for _, sourceID := range own {
 		check.owned = append(check.owned, sourceID)
 		if !slices.Contains(ownBefore, sourceID) {
 			check.gained[sourceID] = blockID
@@ -54,8 +54,8 @@ func (check *databaseOwnershipCheck) took(
 	}
 }
 
-// verify refuses a write that leaves a source it attached in a database in
-// the trash, or a source owned by two databases.
+// verify refuses a write that leaves a source it gave to a database in
+// another in the trash, or a source owned by two databases.
 func (check *databaseOwnershipCheck) verify(app core.App) error {
 	for _, member := range check.attached {
 		var trashed int

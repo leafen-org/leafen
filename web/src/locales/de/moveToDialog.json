@@ -9,69 +9,75 @@
   },
   "search": {
     "label": "Verschiebeziele suchen",
-    "placeholder": "Seite verschieben nach…",
-    "addToPlaceholder": "Seite suchen, zu der hinzugefügt wird…"
+    "placeholder": "Seite verschieben nach …",
+    "addToPlaceholder": "Seite zum Hinzufügen suchen …"
   },
   "dialog": {
     "closeLabel": "Verschiebedialog schließen"
   },
   "results": {
-    "empty": "Keine Ergebnisse",
+    "empty": "Keine Treffer",
     "loadMore": "Mehr laden",
-    "suggested": "Vorgeschlagen",
+    "suggested": "Vorschläge",
     "pages": "Seiten",
     "teamspaces": "Teamspaces"
   },
   "locked": {
-    "parent": "Übergeordnet gesperrt"
+    "parent": "Übergeordnete Seite gesperrt"
   },
   "toast": {
     "lockedParent": "Die Seite befindet sich in einer gesperrten übergeordneten Seite",
-    "locked": "Seite gesperrt",
+    "locked": "Seite ist gesperrt",
     "moved": "Seite wurde verschoben",
     "moveFailed": "Seite konnte nicht verschoben werden",
     "moveClosedPages": "Unter dieser Seite liegen Seiten, die du nicht öffnen kannst, deshalb kann sie nicht verschoben werden",
-    "copied": "{{title}} in {{workspace}} dupliziert",
+    "copied": "{{title}} nach {{workspace}} dupliziert",
+    "copiedCount_one": "{{count}} Seite nach {{workspace}} dupliziert",
+    "copiedCount_other": "{{count}} Seiten nach {{workspace}} dupliziert",
     "copyFailed": "Die Seite konnte nicht dupliziert werden",
-    "copyBlockedByOrganization": "Die Sicherheitseinstellungen dieses Workspace verhindern, dass seine Seiten in andere Workspaces verschoben oder dupliziert werden",
+    "copyBlockedByOrganization": "Die Sicherheitseinstellungen dieses Workspaces verhindern, dass seine Seiten in andere Workspaces verschoben oder dupliziert werden",
     "movedCountTo_one": "{{count}} Seite wurde nach {{place}} verschoben",
     "movedCountTo_other": "{{count}} Seiten wurden nach {{place}} verschoben",
-    "movedTo": "{{title}} wurde nach {{place}} verschoben",
+    "movedTo": "{{title}} nach {{place}} verschoben",
     "movedOne": "{{title}} wurde verschoben",
     "movedCount_one": "{{count}} Seite wurde verschoben",
     "movedCount_other": "{{count}} Seiten wurden verschoben",
-    "go": "Besuchen",
-    "undo": "Rückgängig machen"
+    "go": "Öffnen",
+    "undo": "Rückgängig"
   },
   "privateConfirm": "Diese Seite privat machen?",
   "privateConfirmDetail": "Niemand außer dir wird diese Seite öffnen können.",
   "intoTeamspaceConfirm": "Diese Seite nach {{teamspace}} verschieben?",
+  "intoTeamspaceConfirm_unnamed": "Diese Seite in diesen Teamspace verschieben?",
   "intoTeamspaceConfirmDetail": "Die eigene Freigabe dieser Seite weicht dem Zugriff der Mitglieder von {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "Die eigene Freigabe dieser Seite weicht dem Zugriff der Mitglieder des Teamspaces.",
   "intoTeamspaceConfirmAction": "Verschieben",
-  "intoTeamspaceFallback": "diesen Teamspace",
   "tree": {
-    "expand": "Erweitern",
-    "collapse": "Minimieren",
-    "empty": "Beinhaltet keine Seiten"
+    "expand": "Ausklappen",
+    "collapse": "Einklappen",
+    "empty": "Keine Seiten"
   },
   "copy": {
     "notice": "Seiten können nicht zwischen Workspaces verschoben werden, aber du kannst sie duplizieren.",
-    "searchPlaceholder": "Seite duplizieren…",
+    "searchPlaceholder": "Seite duplizieren …",
     "title": "Die Seite wird dupliziert, nicht verschoben",
     "stays": "Das Original bleibt hier unverändert; eine Kopie wird in dem von dir gewählten Workspace erstellt.",
+    "titleMany": "Seiten werden dupliziert, nicht verschoben",
+    "staysMany": "Die Originale bleiben hier unverändert; die Kopien werden im ausgewählten Workspace erstellt.",
     "mayDiffer": "Die Kopie überträgt möglicherweise nicht alles: Links, Verknüpfungen, Berechtigungen, Versionsverlauf und andere Teile können verloren gehen.",
     "confirmAction": "Duplizieren",
     "progress": "Seite wird dupliziert",
-    "dismiss": "Verwerfen"
+    "dismiss": "Schließen"
   },
   "move": {
-    "notice": "Du kannst es in einen anderen Workspace verschieben oder duplizieren. Beim Verschieben enden die Freigaben dieses Workspaces, und die Verknüpfungen zu Datenbanken, die hier bleiben, werden getrennt.",
-    "preparing": "Verschieben wird geprüft…",
+    "notice": "Du kannst die Seite in einen anderen Workspace verschieben oder duplizieren. Beim Verschieben enden die Freigaben dieses Workspaces, und die Verknüpfungen zu Datenbanken, die hier bleiben, werden getrennt.",
+    "preparing": "Es wird geprüft, was verschoben wird …",
     "chooseTitle": "Seite nach {{workspace}} duplizieren oder verschieben",
     "closedPages_one": "{{count}} Seite unter dieser Seite kannst du nicht öffnen, deshalb kann diese Seite nicht verschoben werden. Beim Duplizieren werden nur die Seiten übernommen, die du öffnen kannst.",
     "closedPages_other": "{{count}} Seiten unter dieser Seite kannst du nicht öffnen, deshalb kann diese Seite nicht verschoben werden. Beim Duplizieren werden nur die Seiten übernommen, die du öffnen kannst.",
     "duplicateNote": "Duplizieren lässt das Original hier unangetastet und erstellt eine Kopie unter neuer Adresse in dem von dir gewählten Workspace. Die Kopie überträgt möglicherweise nicht alles: Links, Verknüpfungen, Berechtigungen, Versionsverlauf und andere Teile können verloren gehen.",
-    "moveNote": "Verschieben nimmt die Seite mit ihren Unterseiten und Datenbanken und deren Adressen mit, dazu Kommentare, Versionsverlauf und Favoriten, und lässt hier nichts zurück. Beim Verschieben brechen nachfolgende Verweise ab.",
+    "moveNote": "Verschieben nimmt die Seite mit ihren Unterseiten und Datenbanken und deren Adressen mit, dazu Kommentare, Versionsverlauf und Favoriten, und lässt hier nichts zurück.",
+    "cutsFollow": "Folgendes wird beim Verschieben getrennt.",
     "nothingCut": "Es werden keine Verknüpfungen oder Freigaben getrennt.",
     "cutRelations_one": "{{count}} Verknüpfung zu einer Datenbank, die hier bleibt ({{valuesText}}), wird getrennt und zu den gelöschten Eigenschaften verschoben.",
     "cutRelations_other": "{{count}} Verknüpfungen zu Datenbanken, die hier bleiben ({{valuesText}}), werden getrennt und zu den gelöschten Eigenschaften verschoben.",
@@ -91,8 +97,8 @@
     "across_other": "{{count}} Erwähnungen und Links zwischen ihr und Seiten, die hier bleiben, öffnen sich nur für Personen, die beide Workspaces öffnen können.",
     "acrossSynced_one": "{{count}} synchronisierter Block, dessen Original und Kopie in verschiedenen Workspaces landen, zeigt seinen Inhalt nur Personen, die beide öffnen können.",
     "acrossSynced_other": "{{count}} synchronisierte Blöcke, deren Original und Kopie in verschiedenen Workspaces landen, zeigen ihren Inhalt nur Personen, die beide öffnen können.",
-    "cutLinkedViews_one": "{{count}} verknüpfte Datenbank, die eine Datenbank über die beiden Workspaces hinweg anzeigt, verliert ihre Datenquelle.",
-    "cutLinkedViews_other": "{{count}} verknüpfte Datenbanken, die eine Datenbank über die beiden Workspaces hinweg anzeigen, verlieren ihre Datenquelle.",
+    "cutLinkedViews_one": "{{count}} verlinkte Datenbank, die eine Datenbank über die beiden Workspaces hinweg anzeigt, verliert ihre Datenquelle.",
+    "cutLinkedViews_other": "{{count}} verlinkte Datenbanken, die eine Datenbank über die beiden Workspaces hinweg anzeigen, verlieren ihre Datenquelle.",
     "sharedFiles_one": "{{count}} Datei, die auch andere Seiten nutzen, bleibt in diesem Workspace.",
     "sharedFiles_other": "{{count}} Dateien, die auch andere Seiten nutzen, bleiben in diesem Workspace.",
     "confirmAction": "Verschieben",
@@ -101,7 +107,7 @@
   "workspace": {
     "label": "Workspace: {{name}}",
     "menuLabel": "Workspaces",
-    "pagesStayIn": "Die Sicherheitseinstellungen dieses Workspace verhindern, dass seine Seiten in andere Workspaces verschoben oder dupliziert werden."
+    "pagesStayIn": "Die Sicherheitseinstellungen dieses Workspaces verhindern, dass seine Seiten in andere Workspaces verschoben oder dupliziert werden."
   },
   "privateConfirmAction": "Nach Privat verschieben"
 }

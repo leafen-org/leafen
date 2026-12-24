@@ -10,11 +10,11 @@
   "steps": {
     "copy": {
       "title": "လိပ်စာ ကူးယူခြင်း",
-      "caption": "Leafen တွင် လိပ်စာ ကူးယူရန် ကို နှိပ်ပါ။ {{app}} ချိတ်ဆက်မည့် လိပ်စာ ဖြစ်ပါသည်။"
+      "caption": "Leafen တွင် လိပ်စာကူးယူရန် ကို နှိပ်ပါ။ {{app}} ချိတ်ဆက်မည့် လိပ်စာ ဖြစ်ပါသည်။"
     },
     "signIn": {
       "title": "Leafen သို့ လော့ဂ်အင်ဝင်ရန်",
-      "caption": "Leafen က လော့ဂ်အင်ဝင်ရန် တောင်းဆိုပါက လော့ဂ်အင်ဝင်ထားသော စက်တစ်ခုတွင် ဘေးဘက်မီနူးရှိ ဝေါ့ခ်စပေ့စ်အမည် → စက်တစ်ခု ထည့်ရန် ဆိုသည့်နေရာမှ ကုဒ်ကို ထည့်ပါ။"
+      "caption": "Leafen က လော့ဂ်အင်ဝင်ရန် တောင်းဆိုပါက လော့ဂ်အင်ဝင်ထားသော စက်တစ်ခုတွင် ဘေးဘားရှိ အလုပ်ခွင်အမည် → စက် ထည့်ရန် ဆိုသည့်နေရာမှ ကုဒ်ကို ထည့်ပါ။"
     },
     "allow": {
       "title": "ချိတ်ဆက်မှု ခွင့်ပြုခြင်း",
@@ -24,20 +24,20 @@
   "claude": {
     "steps": {
       "open": {
-        "title": "စိတ်ကြိုက် ကွန်နက်တာ ထည့်ခြင်း",
-        "caption": "Claude ဝဘ် သို့မဟုတ် ဒက်စ်တော့တွင် စိတ်ကြိုက်ပြင်ဆင်ရန် → ကွန်နက်တာများ ကို ဖွင့်ပြီး + ထည့်ရန် → စိတ်ကြိုက် ကွန်နက်တာ ထည့်ရန် ကို နှိပ်ပါ။"
+        "title": "စိတ်ကြိုက် ချိတ်ဆက်ကိရိယာ ထည့်ခြင်း",
+        "caption": "Claude ဝဘ် သို့မဟုတ် ဒက်စ်တော့ပ်တွင် Customize → Connectors ကို ဖွင့်ပြီး + Add → Add custom connector ကို နှိပ်ပါ။"
       },
       "address": {
         "title": "အမည်နှင့် လိပ်စာ",
-        "caption": "အမည်တစ်ခု ရိုက်ထည့်ပြီး MCP ဆာဗာ URL တွင် လိပ်စာကို ကူးထည့်ကာ ဆက်လုပ်ရန် ကို နှိပ်ပါ။"
+        "caption": "အမည်တစ်ခု ရိုက်ထည့်ပြီး MCP server URL တွင် လိပ်စာကို ကူးထည့်ကာ Continue ကို နှိပ်ပါ။"
       },
       "auth": {
         "title": "လော့ဂ်အင်ဝင်ပုံ",
-        "caption": "အတည်ပြုခြင်း အောက်တွင် ‘ယခု အကောင့်ဝင်ရန်’ ကို ဆက်ထားပြီး OAuth ကလိုင်ယန့် အောက်တွင် ‘အလိုအလျောက် မှတ်ပုံတင်ရန်’ ကို ရွေးချယ်ပါ။ ‘ထည့်ရန်’ ကို နှိပ်ပါ။"
+        "caption": "Authentication အောက်တွင် Sign in now ကို မပြောင်းဘဲထားပြီး OAuth client အောက်တွင် Register automatically ကို ရွေးပါ။ Add ကို နှိပ်ပါ။"
       },
       "connect": {
         "title": "ချိတ်ဆက်ခြင်း",
-        "caption": "ယခု စာရင်းတွင် Leafen ရှိပါပြီ။ ၎င်း၏ ဘေးရှိ ချိတ်ဆက်ရန် ကို နှိပ်ပါ။"
+        "caption": "ယခု စာရင်းတွင် Leafen ရှိပါပြီ။ ၎င်း၏ ဘေးရှိ Connect ကို နှိပ်ပါ။"
       },
       "done": {
         "title": "ချိတ်ဆက်ပြီး",
@@ -46,54 +46,54 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "အသစ်",
-      "search": "ရှာဖွေရန်",
-      "projects": "ပရောဂျက်များ",
-      "artifacts": "အာတီဖက်များ",
-      "customize": "စိတ်ကြိုက်ပြင်ဆင်ရန်",
-      "skills": "ကျွမ်းကျင်မှုများ",
-      "connectors": "ကွန်နက်တာများ",
-      "plugins": "ပလပ်ဂင်များ",
-      "yours": "သင့်အရာ",
-      "discover": "ရှာဖွေတွေ့ရှိ",
-      "add": "ထည့်ရန်",
-      "addCustom": "စိတ်ကြိုက် ကွန်နက်တာ ထည့်ရန်",
-      "connector": "ကွန်နက်တာ",
-      "type": "အမျိုးအစား",
-      "status": "အခြေအနေ",
-      "web": "ဝဘ်",
-      "connect": "ချိတ်ဆက်ရန်",
-      "intro": "Claude ကို သင့်ဒေတာနှင့် ကိရိယာများနှင့် ချိတ်ဆက်ပါ။",
-      "name": "အမည်",
-      "nameHint": "ကွန်နက်တာများစာရင်းတွင် ပြသပါမည်။",
-      "url": "MCP ဆာဗာ URL",
-      "urlHint": "ဆာဗာက MCP တောင်းဆိုချက်များကို လက်ခံသည့် HTTPS လိပ်စာဖြစ်ပြီး ဥပမာအားဖြင့် https://mcp.example.com/mcp ဖြစ်သည်။",
-      "cancel": "ပယ်ဖျက်ရန်",
-      "continue": "ဆက်လုပ်ရန်",
-      "authentication": "အထောက်အထားစိစစ်ခြင်း",
-      "signInNow": "ယခု အကောင့်ဝင်ရန်",
-      "signInWhenNeeded": "လိုအပ်သည့်အခါ အကောင့်ဝင်ရန်",
-      "noSignIn": "အကောင့်ဝင်ရန်မလို",
-      "oauthClient": "OAuth ကလိုင်းယန့်",
-      "publishedIdentity": "Claude ၏ ထုတ်ပြန်ထားသော အထောက်အထားကို အသုံးပြုရန်",
-      "recommended": "အကြံပြုထားသည်",
-      "registerAutomatically": "အလိုအလျောက် မှတ်ပုံတင်ရန်",
-      "ownClient": "သင့်ကိုယ်ပိုင် OAuth ကလိုင်းယန့်ကို အသုံးပြုရန်",
-      "connected": "{{name}} နှင့် ချိတ်ဆက်ထားပါသည်။"
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "စိတ်ကြိုက် MCP ဆာဗာ ထည့်ရန်",
+        "title": "စိတ်ကြိုက် MCP ဆာဗာ ထည့်ခြင်း",
         "caption": "ဝဘ်ပေါ်ရှိ ChatGPT တွင် ပလပ်ဂင်များကို ဖွင့်ပြီး + ကို နှိပ်ကာ စိတ်ကြိုက် MCP ဆာဗာ ထည့်ရန် ကို ရွေးပါ။ သင့်ပလန်နှင့် အလုပ်ခွင်က ခွင့်ပြုမှသာ ၎င်းကို ပြပါမည်။"
       },
       "address": {
         "title": "အမည်နှင့် လိပ်စာ",
-        "caption": "အမည်တစ်ခု ရိုက်ထည့်ပါ၊ ချိတ်ဆက်မှု အောက်တွင် လိပ်စာကို ကူးထည့်ပါ၊ OAuth ကို ရွေးပါ၊ နားလည်ပြီး ဆက်လုပ်လိုပါသည် ကို အမှန်ခြစ်ပါ၊ ထို့နောက် ပလပ်ဂင်အဖြစ် ဖန်တီးပါ ကို နှိပ်ပါ။"
+        "caption": "အမည်တစ်ခု ရိုက်ထည့်ပါ၊ ချိတ်ဆက်မှု အောက်တွင် လိပ်စာကို ကူးထည့်ပါ၊ OAuth ကို ရွေးပါ၊ နားလည်ပြီး ဆက်လုပ်လိုပါသည် ကို အမှန်ခြစ်ပါ၊ ထို့နောက် ပလပ်ဂင်အဖြစ် ဖန်တီးရန် ကို နှိပ်ပါ။"
       },
       "done": {
-        "title": "ချတ်တွင် အသုံးပြုပါ",
+        "title": "ချတ်တွင် အသုံးပြုခြင်း",
         "caption": "ပလပ်ဂင်ကို ထည့်သွင်းပါ၊ ထို့နောက် ချတ်အသစ်တွင် @ ရိုက်ပြီး Leafen ကို ရွေးပါ။"
       }
     },
@@ -104,16 +104,16 @@
       "plugins": "ပလပ်ဂင်များ",
       "settings": "ဆက်တင်များ",
       "searchPlugins": "ပလပ်ဂင် ရှာရန်",
-      "addServer": "စိတ်ကြိုက် MCP ဆာဗာ ထည့်ပါ",
+      "addServer": "စိတ်ကြိုက် MCP ဆာဗာ ထည့်ရန်",
       "name": "အမည်",
       "connection": "ချိတ်ဆက်မှု",
       "url": "MCP ဆာဗာ URL",
       "authentication": "အထောက်အထားစိစစ်ခြင်း",
       "oauth": "OAuth",
       "understand": "နားလည်ပြီး ဆက်လုပ်လိုပါသည်",
-      "create": "ပလပ်ဂင်အဖြစ် ဖန်တီးပါ"
+      "create": "ပလပ်ဂင်အဖြစ် ဖန်တီးရန်"
     }
   },
   "shows": "{{app}} သို့ Leafen ထည့်နေသည်",
-  "claudePort": "Claude ၏ ကွန်နက်တာသည် ဤ port {{port}} ရှိ လိပ်စာသို့ ချိတ်ဆက်၍ မရပါ။ ၎င်းကို Claude တွင် ထည့်သွင်းရန် အဆင့်များကို port 443 ရှိ လိပ်စာတွင် ပြထားပါသည်။"
+  "claudePort": "Claude ၏ ချိတ်ဆက်ကိရိယာသည် ပို့တ် {{port}} ရှိ ဤလိပ်စာသို့ ချိတ်ဆက်၍ မရပါ။ ၎င်းကို Claude တွင် ထည့်ရန် အဆင့်များကို ပို့တ် 443 ရှိ လိပ်စာတွင် ပြပါသည်။"
 }

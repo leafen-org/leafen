@@ -5,7 +5,7 @@
   "phoneConnectBody": "Logg inn på en Leafen du allerede bruker – på en server for firmaet eller teamet, eller på en annen enhet.",
   "address": "Invitasjonslenke eller Leafen-adresse",
   "addressPlaceholder": "https://wiki.example.com",
-  "addressHelp": "Lim inn invitasjonslenken du fikk, eller adressen til den Leafen-installasjonen. Påloggingen til den kommer etterpå.",
+  "addressHelp": "Lim inn invitasjonslenken du fikk, eller adressen til den Leafen-installasjonen. Innloggingen til den kommer etterpå.",
   "addressThisComputer": "For en Leafen som kjører separat på denne datamaskinen, skriv inn 127.0.0.1:port.",
   "connect": "Fortsett",
   "scanCode": "Skann QR-kode",
@@ -13,7 +13,7 @@
   "notLeafen": "Ingen Leafen svarer på den adressen",
   "plainAddressRefused": "Her kobler Leafen bare til en sikker adresse (https://). Skriv inn serverens https-adresse, eller skann QR-koden eller åpne invitasjonslenken som vises på serverens skjerm.",
   "choiceHead": "Hvordan ønsker du å starte?",
-  "fresh": "Start nytt på denne datamaskinen",
+  "fresh": "Ny Leafen på denne datamaskinen",
   "startFailed": "Leafen kunne ikke starte her. Prøv på nytt.",
   "later": "Senere",
   "agentsTitle": "Koble til KI-agentene dine",
@@ -24,8 +24,8 @@
   "agentsSkipCost": "Du kan koble til én senere fra arbeidsområdenavnet i sidestolpen → {{connectAgent}}.",
   "managedServer": "Organisasjonen din har angitt serveren denne datamaskinen bruker",
   "freshBody": "Hvis du er ny. Leafen ligger på denne datamaskinen, og du kan flytte den et annet sted senere.",
-  "phoneLeftData": "Denne telefonen har fortsatt Leafen-dataene som en tidligere versjon av denne appen kjørte på selve telefonen. Appen logger nå inn på en server; det den har beholdt, blir liggende urørt på denne telefonen.",
+  "phoneLeftData": "På denne telefonen ligger fortsatt den Leafen-installasjonen en tidligere versjon av appen kjørte på selve telefonen. Appen logger nå inn på en server; det som var lagret, blir liggende urørt på telefonen.",
   "phoneNoLeafenYet": "Har du ikke Leafen ennå?",
   "otherConnect": "Logg inn",
-  "otherConnectNote": "Hvis du allerede bruker Leafen — på en firmaserver eller teamserver, en annen enhet, eller kjører separat på denne datamaskinen"
+  "otherConnectNote": "Hvis du allerede bruker Leafen – på en firma- eller teamserver, på en annen enhet eller separat på denne datamaskinen"
 }

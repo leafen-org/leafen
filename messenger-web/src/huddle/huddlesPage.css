@@ -1,7 +1,6 @@
-/* Slack's Huddles view: its header's "새 허들", the band about huddles, the
-   cards that suggest one where the reader huddled of late, the filters, and
-   the huddles had, under the days they fall in, each a bordered card. Its
-   parts stand 54px in from the view's edges, as Slack's (34px and 20px). */
+/* The Huddles view: its header's "새 허들", the band about huddles, the cards that suggest one
+   where the reader huddled of late, the filters, and the huddles had, under the days they fall in,
+   each a bordered card. Its parts stand 54px in from the view's edges (34px and 20px). */
 .m-huddles .m-header-end {
   gap: 8px;
 }
@@ -30,13 +29,13 @@
   margin-inline: 34px;
   padding-inline: 20px;
 }
-/* As Slack's band: its green, lines above and under it, the words 78 from its start
-   and 67 from its top (its picture left out). */
+/* The band: its green, lines above and under it, the words 78 from its start and 67 from its
+   top. */
 .m-huddles-hero {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 66px 44px 66px 78px;
+  padding-block: 66px; padding-inline: 78px 44px;
   border-block: 1px solid var(--m-row-line);
   background: var(--m-huddle-band);
 }
@@ -161,8 +160,7 @@
   background: var(--m-selected);
   color: var(--m-on-accent);
 }
-/* Too narrow for the filters on a line, as Slack's: one 필터 link at the
-   right opens them in a window. */
+/* Too narrow for the filters on a line: one 필터 link at the right opens them in a window. */
 .m-huddles-fold {
   display: none;
   align-items: center;
@@ -181,8 +179,8 @@
 .m-huddles-filter-window .m-dialog-head + .m-field-label {
   margin-block-start: 0;
 }
-/* A past huddle's 주제 편집, as Slack's: its field 36 high right under the
-   head, what it means in full size under it. */
+/* A past huddle's 주제 편집: its field 36 high right under the head, what it means in full size
+   under it. */
 .m-modal .m-huddle-topic-label {
   margin-top: 0;
 }
@@ -334,7 +332,7 @@
 .m-huddles-more:hover {
   background: var(--m-hover);
 }
-/* Their faces stand as Slack's, at the end of a box 76px wide. */
+/* Their faces stand at the end of a box 76px wide. */
 .m-huddles-what + .m-huddle-people-faces {
   margin-inline-start: 36px;
 }
@@ -404,7 +402,7 @@
   }
 }
 
-/* A view narrower than its parts at Slack's insets keeps them to the edges. */
+/* A view narrower than its parts at these insets keeps them to the edges. */
 @container (max-width: 560px) {
   .m-huddles-inset {
     margin-inline: 0;

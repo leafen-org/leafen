@@ -8,12 +8,12 @@ import (
 	"strings"
 )
 
-// A data protection rule may put labels on what it finds, as Google's rules
-// do: an option of a list that takes one. Which value a rule set on which
-// file is kept (protection_labels), so that it goes again as the rule stops
-// finding, is turned off or asks for another; where two rules ask for two
-// options, the one higher in the list stands. A value a rule set isn't
-// changed by hand, unless the rule lets people, and then theirs stays.
+// A data protection rule may put labels on what it finds: an option of a list
+// that takes one. Which value a rule set on which file is kept
+// (protection_labels), so that it goes again as the rule stops finding, is
+// turned off or asks for another; where two rules ask for two options, the one
+// higher in the list stands. A value a rule set isn't changed by hand, unless
+// the rule lets people, and then theirs stays.
 
 // labelKey is a list of a label.
 type labelKey struct{ label, field string }

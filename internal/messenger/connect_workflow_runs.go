@@ -7,7 +7,6 @@ import (
 	"errors"
 	"strings"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/messenger/workflowdoc"
@@ -15,8 +14,8 @@ import (
 
 // How a run of another server's workflow stands for someone here is that
 // server's to tell (workflow.run), and is kept here as their screens show
-// it: what runObject says of a run, its form among it, and nothing else of
-// what it sends, at most mostToldRun once written. Each person keeps the
+// it: what runObject says of a run (runWire), its form among it, and nothing
+// else of what it sends, at most mostToldRun once written. Each person keeps the
 // latest of each server's (store.MostRemoteRuns), and none that server
 // hasn't told of for remoteRunKept.
 
@@ -30,45 +29,13 @@ const (
 	remoteRunKept = runLife
 )
 
-// toldRun is a run of another server's workflow as this one keeps it.
-type toldRun struct {
-	ID         string    `json:"id"`
-	WorkflowID string    `json:"workflow_id"`
-	Title      string    `json:"title"`
-	Status     string    `json:"status"`
-	Error      string    `json:"error"`
-	ErrorStep  string    `json:"error_step"`
-	Said       string    `json:"said"`
-	Started    int64     `json:"started"`
-	Updated    int64     `json:"updated"`
-	Done       int       `json:"done"`
-	Steps      int       `json:"steps"`
-	WaitingFor *toldStep `json:"waiting_for,omitempty"`
-	Form       *toldForm `json:"form,omitempty"`
-	Server     string    `json:"server"`
-}
-
-type toldStep struct {
-	ID   string `json:"id"`
-	Type string `json:"type"`
-}
-
-type toldForm struct {
-	Step        string                 `json:"step"`
-	Title       string                 `json:"title"`
-	Questions   []workflowdoc.Question `json:"questions"`
-	Description string                 `json:"description,omitempty"`
-	SubmitLabel string                 `json:"submit_label,omitempty"`
-	Answers     map[string]any         `json:"answers,omitempty"`
-}
-
 // runStatuses are those a run may be in.
 var runStatuses = map[string]bool{"running": true, "waiting": true, "completed": true, "failed": true, "canceled": true}
 
 // tellOutsiders tells the servers of those of other organizations a run is
 // with how it stands, as their screens are told here (workflow.run): sent
 // in order with what else goes to each, until taken.
-func (w *web) tellOutsiders(ctx context.Context, data *store.Store, object map[string]any, people ...int64) {
+func (w *web) tellOutsiders(ctx context.Context, data *store.Store, object runWire, people ...int64) {
 	told := map[int64]bool{}
 	for _, pk := range people {
 		if pk == 0 || told[pk] {
@@ -100,7 +67,7 @@ func (w *web) takeWorkflowRun(ctx context.Context, data *store.Store, _ string, 
 	var told struct {
 		Person string `json:"person"`
 		Event  struct {
-			Run *toldRun `json:"run"`
+			Run *runWire `json:"run"`
 		} `json:"event"`
 	}
 	if err := json.Unmarshal(body, &told); err != nil || told.Event.Run == nil || !runStatuses[told.Event.Run.Status] ||
@@ -108,7 +75,9 @@ func (w *web) takeWorkflowRun(ctx context.Context, data *store.Store, _ string, 
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
 	run, server := told.Event.Run, "S"+strings.ToUpper(fingerprint(key))
-	run.Server = server
+	// Of what a run's record holds, what runObject says: no picture, whose
+	// address its screens would read as this server's, nor its log's lines.
+	run.Server, run.Image, run.How, run.User, run.Log = server, nil, nil, "", nil
 	kept, err := json.Marshal(run)
 	if err != nil {
 		return nil, err
@@ -145,7 +114,35 @@ func (w *web) takeWorkflowRun(ctx context.Context, data *store.Store, _ string, 
 		for _, account := range accounts {
 			to = append(to, account)
 		}
-		w.live.Send(to, realtime.Event{"type": "workflow_run", "run": run})
+		w.live.Send(to, runTold(*run))
 	}
 	return map[string]any{}, nil
+}
+
+// cancelElsewhere ends a run of another server's workflow whose form the
+// caller closed, there, as closing one of this server's does: that server
+// then tells how it stands.
+func (w *web) cancelElsewhere(ctx context.Context, call *slackapi.Call) (slackapi.Result, bool, error) {
+	if _, within := call.As.(caller); within {
+		return nil, false, nil
+	}
+	me, err := w.people.member(ctx, call)
+	if err != nil {
+		return nil, true, err
+	}
+	id := arg(call, "run_id")
+	if _, err := me.data.RunByID(ctx, id); !errors.Is(err, store.ErrNotFound) {
+		return nil, false, nil
+	}
+	run, err := me.data.RemoteRunByID(ctx, id)
+	if err != nil || run.User != me.user.PK {
+		return nil, false, nil
+	}
+	known, err := me.data.RemoteServerByID(ctx, run.Server)
+	if err != nil || !known.Connected() {
+		return nil, true, slackapi.Refuse("remote_unreachable")
+	}
+	answer, err := w.askWorkflowKeeper(ctx, me, known, workflowsRunsCancelMethod, map[string]any{"run_id": id})
+	w.settleRemoteRun(ctx, me, run, err)
+	return answer, true, err
 }

@@ -18,21 +18,27 @@ import (
 // server hands its reader over, as ExtractText is.
 var ReadsText func(mimeType, name string) bool
 
+// SearchesText is ReadsText for a search, which finds a ZIP too by what it
+// holds, though that is no text of its own to give.
+var SearchesText func(mimeType, name string) bool
+
 // CutNote ends an exported text that stops short of the file's, when the
 // asker wants it said where it reads (leafenCutNote=true) — an agent's tool,
 // whose answer carries no header.
 const CutNote = "\n\n[Leafen: this is the first two million characters of the file's text, and there is more. Download the file for the rest.]\n"
 
 // exportFile answers files.export (GET files/{fileId}/export?mimeType=…).
-// Google exports its own formats to others; Leafen keeps every file in its
-// own format, so the one export it makes is text/plain: a file's words as the
-// drive reads them for search — Word, Excel, PowerPoint, Hangul and PDF
-// files — or a text file as it is, which is what a program or an agent reads
-// of a document without opening it. Words past what the drive reads (two
-// million characters) are left off, as the answer's X-Leafen-Text-Cut header
-// says; a file past the 64 MiB the drive reads is refused as too large to
-// export, and one no reader can read — damaged, or protected with a password —
-// as one that can't be exported, which trying again doesn't change.
+// The method is there to turn an editor's own format into others; Leafen keeps
+// every file in its own format, so the one export it makes is text/plain: a
+// file's words as the drive reads them for search — Word, Excel, PowerPoint,
+// Hangul and PDF files — or a text file as it is, which is what a program or an
+// agent reads of a document without opening it. Words past what the drive reads
+// (two million characters) are left off, as the answer's X-Leafen-Text-Cut
+// header says; a file past the 64 MiB the drive reads is refused as too large
+// to export, and one no reader can read — damaged, or protected with a password
+// — as one that can't be exported, which trying again doesn't change; and so is
+// a Hangul file whose maker, saving it for distribution, held back its being
+// copied from (filetext.HeldBack), whose words only search reads.
 //
 // Leafen's leafenRevisionId exports an earlier version's words in place of
 // the file's, for whoever may have that version's bytes: its editors.
@@ -75,6 +81,19 @@ func (api *API) exportFile(response http.ResponseWriter, request *http.Request, 
 		writeForbidden(response, "exportSizeLimitExceeded", "This file is too large to be exported.")
 		return
 	}
+	key := item.HeadRevision.String
+	if version != nil {
+		key = version.id
+	}
+	if held, err := api.heldBack(ctx, item, key, mimeType); err != nil {
+		noteFailure(err)
+		writeError(response, http.StatusServiceUnavailable, "backendError", "The file's content couldn't be read. Try again later.")
+		return
+	} else if held.Copying {
+		writeForbidden(response, "fileNotExportable", "Whoever made this file for distribution keeps it from being copied from, so its text isn't given. "+
+			"Download it to have it as it is.")
+		return
+	}
 	text, cut := "", false
 	if version != nil || item.HeadRevision.Valid {
 		if version != nil && version.id != item.HeadRevision.String {
@@ -85,13 +104,23 @@ func (api *API) exportFile(response http.ResponseWriter, request *http.Request, 
 		} else {
 			text, cut, err = api.textOf(ctx, item)
 		}
+		// The words of one a password keeps shut read as none at all.
+		shut := false
+		if err == nil && text == "" && !plainText(mimeType) {
+			revision := item.HeadRevision.String
+			if version != nil {
+				revision = version.id
+			}
+			shut, err = api.versionShut(ctx, item.ID, revision)
+		}
 		var bad *unreadable
-		if errors.As(err, &bad) {
+		if shut || errors.As(err, &bad) {
 			writeForbidden(response, "fileNotExportable", "This file's text can't be read: it is damaged, protected with a password, "+
 				"or not the kind of file its name says. Download it to have it as it is.")
 			return
 		}
 		if err != nil {
+			noteFailure(err)
 			writeError(response, http.StatusServiceUnavailable, "backendError", "The file's content couldn't be read. Try again later.")
 			return
 		}
@@ -125,7 +154,7 @@ func (api *API) exportedVersion(response http.ResponseWriter, request *http.Requ
 		return nil, false
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return nil, false
 	}
 	return version, true

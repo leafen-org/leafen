@@ -31,8 +31,8 @@
 
 /* The picture (at 1440): 📋 36px 32 in, its lead 16 after it in 17/20; "☑
    내 작업" 10 in at 122; then six example tasks a 32px line apart from 158 —
-   an emoji at 48, the name at 74, the status at 247, a grey project at 362
-   cut to 48, a 16px mark at 415 — on no card. */
+   an emoji at 48, the name at 74, the status and a grey project as wide as
+   their longest, a 16px mark at the end — on no card. */
 .picture {
   display: flex;
   flex-direction: column;
@@ -66,12 +66,14 @@
 
 .sample {
   display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) max-content fit-content(110px) 16px;
   margin-top: 36px;
   font-size: 14px;
 }
 
 .sampleHead {
   display: inline-flex;
+  grid-column: 1 / -1;
   align-items: center;
   gap: 6px;
   height: 18px;
@@ -85,27 +87,30 @@
 
 .sampleRow {
   display: grid;
-  grid-template-columns: 26px 167px 121px 53px 16px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   height: 32px;
-  padding-inline-start: 16px;
   color: var(--text-default);
   font-weight: 500;
   line-height: 20px;
 }
 
 .sampleEmoji {
+  padding-inline-start: 16px;
   font-size: 14px;
 }
 
 .sampleTitle {
   overflow: hidden;
+  padding-inline-end: 8px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .sampleStatus {
   justify-self: start;
+  margin-inline-end: 8px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -139,10 +144,9 @@
 
 .sampleProject {
   overflow: hidden;
+  padding-inline-end: 8px;
   color: var(--text-secondary);
-  font-size: 16px;
   font-weight: 400;
-  line-height: 24px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -244,7 +248,7 @@
 .convert {
   height: 32px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: #fff;
   font-size: 14px;
   font-weight: 500;

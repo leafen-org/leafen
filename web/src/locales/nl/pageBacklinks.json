@@ -11,10 +11,10 @@
   },
   "fallback": {
     "linkedPageBlock": "Gekoppeld paginablok",
-    "linkedToPage": "Gekoppeld naar deze pagina",
-    "mentioned": "Vermeldde deze pagina"
+    "linkedToPage": "Verwijst naar deze pagina",
+    "mentioned": "Heeft deze pagina vermeld"
   },
   "popover": {
-    "title": "Gekoppeld naar deze pagina"
+    "title": "Verwijzingen naar deze pagina"
   }
 }

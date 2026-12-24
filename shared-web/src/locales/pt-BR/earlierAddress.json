@@ -1,0 +1,13 @@
+{
+  "stays": "O endereço do Leafen mudou. Este navegador ainda tem aqui alterações que não foram enviadas, por isso continua no endereço antigo até que elas sejam enviadas.",
+  "opens": "Abrir {{part}}",
+  "pages": "Páginas",
+  "messenger": "Mensageiro",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Ir sem elas",
+  "left": "Este navegador ainda tem alterações não enviadas no endereço antigo do Leafen, {{address}}. Abra esse endereço nele para enviá-las.",
+  "openEarlier": "Abrir o endereço antigo",
+  "leftInApp": "Parte do que você escreveu no endereço antigo do Leafen, {{address}}, ainda não pôde ser movida para cá. O app tentará novamente na próxima vez que for iniciado.",
+  "dismiss": "Dispensar"
+}

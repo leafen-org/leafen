@@ -146,11 +146,20 @@ func (r *durableJobRunner) createWorkspaceArchivePages(
 			page.Id = definition.ID
 			page.Set("owner", authorization.OwnerID)
 			page.Set("workspace", authorization.WorkspaceID)
+			parentID := definition.ParentID
 			teamspaceID, err := workspaceImportArchivePagePlace(txApp, current.Owner, authorization.WorkspaceID, definition, teamspaces)
 			if err != nil {
 				return err
 			}
 			page.Set("teamspace_id", teamspaceID)
+			if parentID != definition.ParentID {
+				currentPayload.ArchiveLeftOut.add(workspaceImportLeftOut{PageID: page.Id, ID: page.Id, What: workspaceExportItemPage,
+					Why: "The template it was in didn't come in, so it is a private page of its own"})
+			}
+			if parentID == "" && definition.TeamspaceID != "" && definition.Teamspace == nil && teamspaceID == "" {
+				currentPayload.ArchiveLeftOut.add(workspaceImportLeftOut{PageID: page.Id, ID: page.Id, What: workspaceExportItemTeamspace,
+					Why: "Its teamspace isn't in the bundle, so it came in as a private page"})
+			}
 			page.Set("title", definition.Title)
 			if definition.Kind != pageKindDatabase {
 				spans, _ := encodedPageTitleSpans(definition.Title, definition.TitleSpans)
@@ -295,9 +304,11 @@ func (r *durableJobRunner) applyWorkspaceArchiveOperations(
 		groups[item.PageID] = append(groups[item.PageID], item)
 	}
 	for _, pageID := range order {
-		if err := r.applyWorkspaceArchivePageOperations(job, payload, pageID, groups[pageID]); err != nil {
+		left, err := r.applyWorkspaceArchivePageOperations(job, payload, pageID, groups[pageID])
+		if err != nil {
 			return err
 		}
+		payload.ArchiveLeftOut.add(left...)
 	}
 	payload.ItemOffset = 0
 	payload.ChunkIndex++
@@ -389,7 +400,7 @@ func (r *durableJobRunner) publishWorkspaceArchiveImport(
 		payload.RootPageID = roots[0]
 	}
 	payload.RootPageIDs = roots
-	if err := publishWorkspaceArchiveSettings(txApp, current.ID, authorization, *payload, r.clock.now()); err != nil {
+	if err := publishWorkspaceArchiveSettings(txApp, current.ID, authorization, payload, r.clock.now()); err != nil {
 		return err
 	}
 	now := r.clock.now().UnixMilli()

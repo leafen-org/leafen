@@ -41,7 +41,7 @@
     {
       "goName": "databaseStarterSourceCursorBytes",
       "tsName": "sourceCursorBytes",
-      "value": 768
+      "value": 16384
     }
   ],
   "errors": [
@@ -122,6 +122,13 @@
           "jsonName": "replaceDataSourceId",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "MadeWith",
+          "jsonName": "madeWith",
+          "goType": "[]string",
+          "tsType": "string[]",
           "optional": true
         },
         {

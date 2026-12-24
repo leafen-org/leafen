@@ -1,12 +1,12 @@
 {
   "actions": {
     "changeCover": "Tukar",
-    "reposition": "Ubah posisi",
+    "reposition": "Ubah kedudukan",
     "remove": "Buang",
     "uploadFile": "Muat naik fail",
     "uploading": "Memuat naik…",
     "submit": "Hantar",
-    "savePosition": "Simpan posisi"
+    "savePosition": "Simpan kedudukan"
   },
   "tabs": {
     "gallery": "Galeri",
@@ -23,12 +23,12 @@
   },
   "upload": {
     "error": "Tidak dapat memuat naik imej itu",
-    "defaultFileName": "Imej kulit",
-    "idealSize": "Untuk kulit halaman yang tajam, gunakan imej selebar sekurang-kurangnya 1500 piksel.",
+    "defaultFileName": "Imej muka depan",
+    "idealSize": "Untuk muka depan yang tajam, gunakan imej selebar sekurang-kurangnya 1500 piksel.",
     "invalid": "Pilih fail imej"
   },
   "reposition": {
-    "hint": "Seret imej untuk ubah posisi"
+    "hint": "Seret imej untuk mengubah kedudukan"
   },
   "progress": {
     "preparing": "Menyediakan…",
@@ -37,28 +37,28 @@
     "uploading": "Memuat naik"
   },
   "toast": {
-    "downloadFailed": "Tidak dapat memuat turun imej kulit"
+    "downloadFailed": "Tidak dapat memuat turun imej muka depan"
   },
   "aria": {
-    "pageCover": "Kulit halaman",
-    "coverVerticalPosition": "Kedudukan menegak kulit",
+    "pageCover": "Muka depan halaman",
+    "coverVerticalPosition": "Kedudukan menegak muka depan",
     "positionFromTop": "{{position}}% dari atas",
-    "closeCoverMenu": "Tutup menu kulit",
-    "changePageCover": "Kemas kini imej kulit halaman",
-    "repositionPageCover": "Ubah kedudukan imej kulit",
-    "removePageCover": "Buang kulit halaman",
-    "changeCoverDialog": "Tukar kulit",
-    "coverSource": "Sumber kulit",
-    "uploadFromDevice": "Muat naik imej kulit daripada peranti ini",
+    "closeCoverMenu": "Tutup menu muka depan",
+    "changePageCover": "Kemas kini imej muka depan halaman",
+    "repositionPageCover": "Ubah kedudukan imej muka depan",
+    "removePageCover": "Buang muka depan halaman",
+    "changeCoverDialog": "Tukar muka depan",
+    "coverSource": "Sumber muka depan",
+    "uploadFromDevice": "Muat naik imej muka depan daripada peranti ini",
     "uploadingFile": "Memuat naik {{fileName}}",
-    "coverImageLink": "Pautan imej kulit",
-    "downloadCoverImage": "Muat turun imej kulit"
+    "coverImageLink": "Pautan imej muka depan",
+    "downloadCoverImage": "Muat turun imej muka depan"
   },
   "credit": {
     "photoBy": "Foto oleh"
   },
   "gallery": {
-    "colors": "Warna & Kecerunan",
+    "colors": "Warna dan kecerunan",
     "landscapes": "Landskap Leafen",
     "textures": "Corak Leafen",
     "space": "Angkasa Leafen",
@@ -95,7 +95,7 @@
     "search": "Cari imej…",
     "select": "Pilih foto oleh {{author}}: {{description}}",
     "loading": "Memuatkan foto…",
-    "applying": "Menggunakan kulit…",
+    "applying": "Menggunakan muka depan…",
     "empty": "Tiada imej ditemui. Cuba carian lain.",
     "error": "Foto tidak dapat dimuatkan. Cuba lagi.",
     "rateLimited": "Carian imej telah mencapai had kadar. Cuba lagi nanti.",
@@ -104,6 +104,6 @@
     "previous": "Foto sebelumnya"
   },
   "picker": {
-    "title": "Kulit halaman"
+    "title": "Muka depan halaman"
   }
 }

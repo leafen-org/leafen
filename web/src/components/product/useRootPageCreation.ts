@@ -199,9 +199,10 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
 
   const loadAddDatabaseSources = useStarterDatabaseSources(session, selectedWorkspace?.id);
   useEffect(() => { closeAddPageWindow(); setCreatingPage(false); }, [session?.user.id, selectedWorkspace?.id]);
-  // A draft left with nothing in it is gone from the list at once, or in the trash's when it went there (draftPageLeaving.ts).
+  // A draft left with nothing in it is gone from the list at once, or in the trash when it went there
+  // (draftPageLeaving.ts), holding nothing, which the trash's list leaves out.
   useEffect(() => onDraftPageGone((gone, trashedAt) => setData((current) => ({ ...current, pages: trashedAt
-    ? current.pages.map((page) => page.id === gone ? { ...page, inTrash: true, trashedAt } : page)
+    ? current.pages.map((page) => page.id === gone ? { ...page, inTrash: true, trashedAt, holdsNothing: true } : page)
     : current.pages.filter(({ id }) => id !== gone) }))), [setData]);
 
   return {createRootPage,loadAddDatabaseSources};

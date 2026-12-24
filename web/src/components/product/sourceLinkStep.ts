@@ -79,7 +79,8 @@ function linkAsShown(graph: ContentGraph, link: readonly GraphOperation[]): Grap
     }
     if (operation.kind === "upsertBlock") {
       const shown = graph.blocks.find(({ id }) => id === operation.block.id);
-      return shown ? { kind: "upsertBlock", block: blockInPlace(shown) } : operation;
+      const { madeWith } = operation.block;
+      return shown ? { kind: "upsertBlock", block: { ...blockInPlace(shown), ...(madeWith ? { madeWith } : {}) } } : operation;
     }
     return operation;
   });

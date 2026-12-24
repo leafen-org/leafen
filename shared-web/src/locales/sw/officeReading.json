@@ -1,0 +1,12 @@
+{
+  "pickCell": "Chagua seli ili kuona thamani yake",
+  "sheetsLeft": "Sogeza laha kushoto",
+  "sheetsRight": "Sogeza laha kulia",
+  "unreadable": "Laha hii haiwezi kuonyeshwa hapa.",
+  "unreadableWhy": "Faili hii imeharibika au si kitabu cha kazi cha Excel.",
+  "noSlides": "Wasilisho hili halina slaidi za kuonyesha.",
+  "heldChanging": "Hati hii ilihifadhiwa kwa ajili ya kusambazwa, kwa hivyo haiwezi kuhaririwa.",
+  "heldCopying": "Hati hii ilihifadhiwa kwa ajili ya kusambazwa, kwa hivyo haiwezi kuhaririwa, wala maudhui yake kunakiliwa.",
+  "heldPrinting": "Hati hii ilihifadhiwa kwa ajili ya kusambazwa, kwa hivyo haiwezi kuhaririwa wala kuchapwa.",
+  "heldBoth": "Hati hii ilihifadhiwa kwa ajili ya kusambazwa, kwa hivyo haiwezi kuhaririwa wala kuchapwa, wala maudhui yake kunakiliwa."
+}

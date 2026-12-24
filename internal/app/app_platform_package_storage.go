@@ -40,7 +40,8 @@ func appPackageFileKey(sha string) string {
 
 // keepAppPackageFiles puts a package's files into the file storage, those
 // not kept already, from memory, from where they were spooled or from the
-// executable that holds them: written once, never copied on the way. Once
+// executable that holds them: written once, never copied on the way, and
+// handed to the disk a window at a time (stored_file_write_pace.go). Once
 // ctx ends it goes no further, and the file it was writing isn't kept: the
 // storage writes under ctx, as it keeps what it was given of a file whose
 // reading failed unless its own context ended, and a file cut short under
@@ -67,14 +68,14 @@ func keepAppPackageFiles(ctx context.Context, app core.App, files []appPackageFi
 			if err != nil {
 				return err
 			}
-			if err := fsys.UploadFile(spooled, key); err != nil {
+			if err := fsys.UploadFile(pacedStoredFile(app, spooled), key); err != nil {
 				return err
 			}
 			continue
 		}
 		if file.Source != nil {
 			held := &filesystem.File{Reader: appSourceFileReader{source: file.Source, name: file.SourceName}, OriginalName: path.Base(file.Path), Size: file.Size}
-			if err := fsys.UploadFile(held, key); err != nil {
+			if err := fsys.UploadFile(pacedStoredFile(app, held), key); err != nil {
 				return err
 			}
 			continue

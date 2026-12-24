@@ -15,23 +15,20 @@ import (
 // can be anyone on the server, so every change socket says {"apps":true}
 // (workspace_change_socket.go), and its screen's app lists, its "앱 비밀번호"
 // and an app place saying the person isn't among the app's people read
-// again (appsChangedEvents.ts). Agents listening for changes to their tools
-// are told too (mcpAppsChanged). (2026-12-09: an administrator gave a member
-// an app while the member's screen said to ask an administrator for it, and
-// the screen said so until it was opened again.)
+// again (appsChangedEvents.ts); so does every screen holding none, the start
+// screen among them, that hears of the apps on the socket every signed-in
+// screen holds (person_open_tell.go). Agents listening for changes to their
+// tools are told too (mcpAppsChanged). (2026-12-09: an administrator gave a
+// member an app while the member's screen said to ask an administrator for
+// it, and the screen said so until it was opened again. 2026-12-21: an app
+// installed or removed elsewhere stayed as it was on an open start screen,
+// which holds no change socket, until its window came back.)
 
 // appsChanged tells agents and open screens, after the change committed.
 func appsChanged() {
 	mcpAppsChanged()
-	workspacePageListWatches.Range(func(_, watch any) bool {
-		w := watch.(*workspacePageListWatch)
-		w.mu.Lock()
-		for waiter := range w.waiters {
-			waiter.apps = true
-		}
-		w.mu.Unlock()
-		return true
-	})
+	markWaiters(func(waiter *workspacePageListWaiter) { waiter.apps = true })
+	TellEveryScreen(appsScreensHear)
 }
 
 // appsChangedWithPeople tells as appsChanged does, once the change commits

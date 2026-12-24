@@ -1,28 +1,29 @@
 {
   "title": "Exportera",
-  "format": "Exportera format",
+  "format": "Exportformat",
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
-    "markdown_csv": "Markdown och CSV",
+    "markdown_csv": "Markdown & CSV",
     "leafen_archive": "Leafen-arkiv"
   },
   "includeContent": "Sidinnehåll",
   "content": {
-    "everything": "Allting",
-    "noFiles": "Exkludera filer och bilder"
+    "everything": "Allt",
+    "noFiles": "Utan filer och bilder"
   },
-  "includeSubpages": "Inkludera undersidor",
-  "includePrivatePages": "Inkludera privata sidor",
+  "includeSubpages": "Ta med undersidor",
+  "includePrivatePages": "Ta med privata sidor",
   "createFolders": "Skapa mappar för undersidor",
-  "includeComments": "Exportera kommentarer",
+  "includeComments": "Ta med kommentarer",
   "pageFormat": "Sidformat",
-  "scale": "Procentskala",
+  "scale": "Skalning (%)",
   "pdfNote": "Ett utskriftsfönster öppnas. Välj Spara som PDF för att spara sidan som en fil.",
-  "archiveNote": "En förlustfri kopia av den här sidan och dess undersidor, inklusive filer, som Leafen kan importera igen.",
+  "archiveNote": "En kopia av den här sidan och dess undersidor som Leafen kan importera igen, med deras databaser, kommentarer och filer.",
   "cancel": "Avbryt",
   "export": "Exportera",
-  "exporting": "Exporterar…",
+  "exportTogether": "Exportera tillsammans",
+  "exporting": "Exporterar …",
   "toldWhenEnded": "Vi skickar också nedladdningslänken till din inkorg.",
   "exported": "Exporten har laddats ner",
   "printing": "Utskriftsdialogen har öppnats",
@@ -31,12 +32,17 @@
     "changed": "Det gick inte att exportera: den här sidan eller en fil i den ändrades under exporten. Försök igen.",
     "storage": "Servern kunde inte läsa en fil i den här sidan, så den exporterades inte. Meddela serverns administratör.",
     "busy": "Servern var upptagen med annat arbete, så sidan exporterades inte. Försök igen om en stund.",
+    "tooLarge": "En sida här innehåller mer text än servern kan hantera på en gång, så den exporterades inte. Ge servern mer minne eller dela upp sidan och försök igen.",
     "permission": "Du har inte behörighet att exportera den här sidan eller en sida inuti den.",
     "save": "Filen skapades, men webbläsaren kunde inte spara den. Kontrollera det lediga utrymmet och försök igen.",
     "saveApp": "Filen skapades, men det gick inte att spara den på den här enheten. Kontrollera det lediga utrymmet och försök igen.",
     "reference": "Felreferens: {{reference}}"
   },
-  "linkOutside": "En länkad databas eller relation på den här sidan pekar på en databas utanför den, så sidan kan inte exporteras som ett Leafen-arkiv på egen hand. Använd Exportera arbetsytearkiv för att ta med den med sin källa.",
+  "linkOutside": "En länkad databas eller relation på den här sidan pekar på en databas utanför den, så sidan kan inte exporteras för sig som ett Leafen-arkiv. Arbetsytans ägare kan exportera den tillsammans med källan, med hela arbetsytan, i Inställningar → Allmänt → Exportera.",
+  "outside_one": "Den här sidan använder en databas som inte finns på den: {{names}}. Ett Leafen-arkiv måste innehålla även den, så sidan där databasen ligger följer med, med allt på den sidan.",
+  "outside_other": "Den här sidan använder databaser som inte finns på den: {{names}}. Ett Leafen-arkiv måste innehålla även dem, så sidorna där databaserna ligger följer med, med allt på de sidorna.",
+  "outsideMore_one": "{{count}} till",
+  "outsideMore_other": "{{count}} till",
   "turnedOff": "Exporter är inaktiverade av din organisation eller av den här sidans teamutrymme. Be en administratör för arbetsytan om du behöver en export.",
   "includeDatabases": "Databasvyer",
   "databaseView": {
@@ -46,9 +52,9 @@
   "paper": {
     "A4": "A4",
     "A3": "A3",
-    "Letter": "US Letter",
-    "Legal": "US Legal",
-    "Tabloid": "US Tabloid"
+    "Letter": "Letter",
+    "Legal": "Legal",
+    "Tabloid": "Tabloid"
   },
   "offline": "Du kan exportera när du är ansluten till servern igen."
 }

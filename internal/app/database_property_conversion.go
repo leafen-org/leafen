@@ -281,6 +281,14 @@ func (p *pocketBaseYgoPersistence) advanceDatabasePropertyConversion(ctx context
 		AfterApply: func(txApp core.App, _ pageAuthorization, doc *crdt.Doc) error {
 			return settleDatabasePropertyConversionTurn(txApp, turn)
 		},
+		// The turn's record of what it read changes nothing of the page's
+		// graph its rows don't, so its change names them: a page reading the
+		// database, its own or one with a view linked to it, reads those rows
+		// again, not its whole graph each turn (a view linked to 20,000 rows
+		// saw the end some 5–25 seconds late on a NAS-class server). A cell
+		// it converts to nothing is let go of beside its rows, and has it
+		// read whole.
+		StepsChangeGraph: func() bool { return len(turn.cleared) > 0 },
 	})
 	if errors.Is(err, errDatabasePropertyConversionSettled) {
 		// The property changed under the conversion; stop converting and keep

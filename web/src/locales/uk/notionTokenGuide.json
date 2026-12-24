@@ -2,32 +2,36 @@
   "region": "Отримання токена Notion",
   "steps": [
     {
-      "title": "Відкрийте сторінку токена в Leafen",
+      "title": "Відкрийте сторінку токена з Leafen",
       "caption": "У Leafen кнопка «Відкрити сторінку токена Notion» відкриває інструменти розробника Notion у новій вкладці."
     },
     {
       "title": "Створіть підключення",
-      "caption": "На app.notion.com/developers/connections (Developer connections в інструментах розробника Notion) натисніть «Нове підключення»."
+      "caption": "На app.notion.com/developers/connections («Developer connections» в інструментах розробника Notion) натисніть «New connection»."
     },
     {
-      "title": "Назвіть і створіть підключення",
-      "caption": "У полі «Назва підключення» введіть назву, наприклад Leafen, залиште «API-токен» і натисніть «Створити підключення»."
+      "title": "Назвіть і створіть",
+      "caption": "У полі «Connection name» вкажіть назву, наприклад Leafen, залиште «API token», а для «Token expiration» — значення «No expiration», і натисніть «Create connection»."
     },
     {
       "title": "Виберіть сторінки для перенесення",
-      "caption": "У розділі «Доступ до вмісту» підключення натисніть «Редагувати доступ», виберіть сторінки верхнього рівня для перенесення й натисніть «Зберегти»."
+      "caption": "У розділі «Content access» підключення натисніть «Edit access», розгорніть групи (ваші командні простори, приватні сторінки тощо), позначте сторінки верхнього рівня для перенесення й натисніть «Save»."
+    },
+    {
+      "title": "Виберіть, що йому дозволено читати",
+      "caption": "Нижче на вкладці «Configuration», у блоці «Capabilities», позначено «Read content» і «Read comments», а також вибрано «Read user information including email addresses»."
     },
     {
       "title": "Скопіюйте API-токен",
-      "caption": "У розділі «Конфігурація» перевірте, що позначено «Читання вмісту», і скопіюйте токен (ntn_…) поруч із «API-токен»."
+      "caption": "Угорі вкладки «Configuration» скопіюйте токен (ntn_…) за допомогою кнопки копіювання поруч із «API token»."
     },
     {
       "title": "Вставте токен у Leafen",
-      "caption": "Поверніться в Leafen, вставте токен у поле «Notion API-токен» і натисніть «Зберегти токен»."
+      "caption": "Поверніться в Leafen, вставте токен у поле «Токен Notion API» і натисніть «Зберегти токен»."
     },
     {
-      "title": "Виберіть, що переносити",
-      "caption": "Виберіть сторінки й бази даних для перенесення з-поміж того, до чого має доступ підключення. Пошук також знаходить сторінки глибшого рівня."
+      "title": "Виберіть, що перенести",
+      "caption": "Виберіть сторінки та бази даних для перенесення з тих, до яких має доступ підключення. Пошук також знаходить сторінки глибшого рівня."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Інструменти розробника",
-    "devConnections": "Підключення розробника",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "З чого почати",
+      "Get started",
       "Workers",
-      "Підключення розробника",
-      "Особисті токени доступу",
-      "Токени MCP"
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Нове",
-    "newConnection": "Нове підключення",
-    "columns": [
-      "Підключення",
-      "Можна встановити в",
-      "Тип автентифікації",
-      "Власник",
-      "Створено"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Мій робочий простір",
-    "modalTitle": "Нове підключення",
-    "modalLead": "Підключення дає змогу застосункам, агентам і робочим процесам входити в Notion. Воно може охоплювати один робочий простір або кілька.",
-    "nameLabel": "Назва підключення",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Метод автентифікації",
-    "apiToken": "API-токен",
-    "apiTokenDesc": "Фіксований API-токен для одного робочого простору, спільний для учасників, з власними налаштуваннями доступу. Його не можна розмістити в Маркетплейсі.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 для кожного користувача з доступом лише до того, що доступно користувачеві, який увійшов. Працює в різних робочих просторах і може бути розміщений у Marketplace.",
-    "terms": "Створюючи підключення, ви приймаєте Умови для розробників Notion.",
-    "createButton": "Створити підключення",
-    "connectionTabs": [
-      "Конфігурація",
-      "Доступ до вмісту",
-      "Доступ агентів",
-      "Вебхуки",
-      "Власники"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Сторінки й бази даних, які може використовувати це підключення",
-    "editAccess": "Доступ до редагування",
-    "contentSearch": "Пошук сторінок або командних просторів",
-    "pageAccessTitle": "Керування доступом до сторінок",
-    "pageAccessDesc": "Укажіть, до яких сторінок може мати доступ це підключення. Незв’язані сторінки можна додати через пошук.",
-    "pagePick": "Вибрати сторінки",
-    "pageSearch": "Пошук сторінок",
-    "privatePages": "Приватні",
-    "topPages": "Сторінки верхнього рівня",
-    "selectAll": "Вибрати все",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Командна вікі",
-      "Нотатки зустрічей"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Скасувати",
-    "save": "Зберегти",
-    "tokenSectionTitle": "Токен інтеграції",
-    "tokenSectionDesc": "Запити API до цього робочого простору автентифікуються за допомогою цього токена. Кожен, хто має цей токен, може діяти від імені цього підключення, тому зберігайте його в таємниці.",
-    "wsLabel": "Можна встановити в",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Можливості",
-    "capabilitiesDesc": "Що може робити це підключення, коли до нього звертаються з його API-токеном",
-    "contentCapabilities": "Можливості вмісту",
-    "readContent": "Читання вмісту",
-    "readContentDesc": "Перегляд наявних сторінок і записів бази даних"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Створення токена Notion і передавання його Leafen"
 }

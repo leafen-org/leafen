@@ -25,8 +25,7 @@ func answerPageMetadataRefused(event *core.RequestEvent, principalID, pageID str
 	case pageMetadataIdentityReused:
 		return apiError(event, http.StatusConflict, errorCodeMutationIdentityReused, "This ID was used for a different change.")
 	case pageMetadataReplacementLocked:
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportTargetNotFresh,
-			"Other changes can't be applied while the page content is being replaced.")
+		return answerPageHeld(event, pageID, pageBusyReplacing)
 	}
 	return apiError(event, http.StatusConflict, errorCodeCursorConflict, pageCursorConflictMessage)
 }

@@ -112,6 +112,9 @@ func setDatabaseRowPageArchive(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the archive change details.", databaseRowStateProblem))
 	}
 	response, err := updateDatabaseRowPageArchive(event.App, user.Id, rowID, input)
+	if answered, answer := answerItemWriteRefusal(event, user.Id, rowID, err, "database-row-archive"); answered {
+		return answer
+	}
 	var refused *graphRequestError
 	switch {
 	case errors.Is(err, errDatabaseRowPageNotFound):

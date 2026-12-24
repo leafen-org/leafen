@@ -19,7 +19,7 @@
     "hint": "貼上網路上任何圖片的網址。",
     "unavailable": "這似乎不是圖片連結。",
     "checking": "正在檢查圖片…",
-    "acknowledge": "好的"
+    "acknowledge": "確定"
   },
   "upload": {
     "error": "無法上傳此圖片",
@@ -28,7 +28,7 @@
     "invalid": "請選擇圖片檔案"
   },
   "reposition": {
-    "hint": "拖動圖片以調整位置"
+    "hint": "拖曳圖片以調整位置"
   },
   "progress": {
     "preparing": "準備中…",
@@ -44,13 +44,13 @@
     "coverVerticalPosition": "封面垂直位置",
     "positionFromTop": "距頂端 {{position}}%",
     "closeCoverMenu": "關閉封面選單",
-    "changePageCover": "更新頁面的封面圖片",
-    "repositionPageCover": "調整封面圖片的位置",
+    "changePageCover": "更新頁面封面圖片",
+    "repositionPageCover": "調整封面圖片位置",
     "removePageCover": "移除頁面封面",
     "changeCoverDialog": "變更封面",
     "coverSource": "封面來源",
     "uploadFromDevice": "從此裝置上傳封面圖片",
-    "uploadingFile": "正在上傳{{fileName}}",
+    "uploadingFile": "正在上傳 {{fileName}}",
     "coverImageLink": "封面圖片連結",
     "downloadCoverImage": "下載封面圖片"
   },
@@ -58,7 +58,7 @@
     "photoBy": "攝影："
   },
   "gallery": {
-    "colors": "顏色和漸變",
+    "colors": "色彩與漸層",
     "landscapes": "Leafen 風景",
     "textures": "Leafen 圖案",
     "space": "Leafen 太空",
@@ -66,18 +66,18 @@
     "color2": "黃色",
     "color3": "藍色",
     "color4": "米色",
-    "gradient1": "漸變 1",
-    "gradient2": "漸變 2",
-    "gradient3": "漸變 3",
-    "gradient4": "漸變 4",
-    "gradient5": "漸變 5",
-    "gradient6": "漸變 6",
-    "gradient7": "漸變 7",
-    "gradient8": "漸變 8",
-    "gradient9": "漸變 9",
-    "gradient10": "漸變 10",
-    "gradient11": "漸變 11",
-    "gradient12": "漸變 12",
+    "gradient1": "漸層 1",
+    "gradient2": "漸層 2",
+    "gradient3": "漸層 3",
+    "gradient4": "漸層 4",
+    "gradient5": "漸層 5",
+    "gradient6": "漸層 6",
+    "gradient7": "漸層 7",
+    "gradient8": "漸層 8",
+    "gradient9": "漸層 9",
+    "gradient10": "漸層 10",
+    "gradient11": "漸層 11",
+    "gradient12": "漸層 12",
     "landscapes1": "夜間山脊",
     "landscapes2": "溫暖傍晚",
     "landscapes3": "綠色山丘",
@@ -100,7 +100,7 @@
     "error": "無法載入照片。請重新嘗試。",
     "rateLimited": "圖片搜尋已達次數上限，請稍後重新嘗試。",
     "retry": "重新嘗試",
-    "more": "載入更多內容",
+    "more": "載入更多",
     "previous": "上一批照片"
   },
   "picker": {

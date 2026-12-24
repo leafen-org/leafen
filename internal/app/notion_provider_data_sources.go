@@ -40,7 +40,7 @@ func (client notionProviderClient) databaseForImport(
 ) (notionProviderObject, notionProviderOtherDataSource, []notionProviderOtherDataSource, error) {
 	database, refused := client.database(ctx, databaseID)
 	if refused == nil {
-		return database, notionProviderOtherDataSource{}, nil, client.readInlineDatabaseCover(ctx, &database)
+		return database, notionProviderOtherDataSource{}, nil, client.readDatabaseCover(ctx, &database)
 	}
 	return client.databaseOfSources(ctx, databaseID, refused)
 }
@@ -103,27 +103,29 @@ func (client notionProviderClient) databaseOfSources(
 	return database, first, listed.DataSources[1:], nil
 }
 
-// readInlineDatabaseCover gives an inline database the cover Notion's older
-// version leaves out: it reads null there, while the data source version's
-// database has it (seen 2026-10-01). A rate limit or cancellation retries the
-// turn; any other failure leaves the database without a cover.
-func (client notionProviderClient) readInlineDatabaseCover(ctx context.Context, database *notionProviderObject) error {
-	if database.Object != "database" || database.IsInline != nil && !*database.IsInline ||
-		len(database.Cover) > 0 && string(database.Cover) != "null" {
+// readDatabaseCover gives a database the cover its page shows. A database's
+// page and its data source each keep one: the data source version's database
+// gives the page's, while the older version's gives the data source's, which
+// a cover changed on the page leaves as it was — none, or the one before
+// (seen 2026-12-22 on a wiki and on a full-page database; an inline
+// database's reads null there, 2026-10-01). A rate limit or cancellation
+// retries the turn; any other failure leaves the cover the older one gave.
+func (client notionProviderClient) readDatabaseCover(ctx context.Context, database *notionProviderObject) error {
+	if database.Object != "database" {
 		return nil
 	}
-	newer := struct {
+	shown := struct {
 		Cover json.RawMessage `json:"cover"`
 	}{}
 	err := client.requestVersion(
-		ctx, notionProviderDataSourceAPIVersion, http.MethodGet, "/v1/databases/"+url.PathEscape(database.ID), nil, &newer,
+		ctx, notionProviderDataSourceAPIVersion, http.MethodGet, "/v1/databases/"+url.PathEscape(database.ID), nil, &shown,
 	)
 	rateLimited := &notionProviderRateLimitError{}
 	if errors.As(err, &rateLimited) || ctx.Err() != nil {
 		return errors.Join(err, ctx.Err())
 	}
-	if err == nil {
-		database.Cover = newer.Cover
+	if err == nil && len(shown.Cover) > 0 {
+		database.Cover = shown.Cover
 	}
 	return nil
 }

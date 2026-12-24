@@ -138,6 +138,7 @@
         { "goName": "notionImportIssueViewPropertyUnresolved", "tsName": "viewPropertyUnresolved", "value": "view_property_unresolved" },
         { "goName": "notionImportIssueViewStaleHiddenProperty", "tsName": "viewStaleHiddenProperty", "value": "stale_hidden_view_property_setting_ignored" },
         { "goName": "notionImportIssueViewRowOrderUnavailable", "tsName": "viewRowOrderUnavailable", "value": "view_row_order_unavailable" },
+        { "goName": "notionImportIssueViewSubitemsRelationUnknown", "tsName": "viewSubitemsRelationUnknown", "value": "view_subitems_relation_unknown" },
         { "goName": "notionImportIssueSVGCleaned", "tsName": "svgCleaned", "value": "svg_file_cleaned" },
         { "goName": "notionImportIssueTableRowBlocksOmitted", "tsName": "tableRowBlocksOmitted", "value": "table_row_blocks_omitted" }
       ]
@@ -389,7 +390,9 @@
         { "goName": "PropertyValueCount", "jsonName": "propertyValueCount", "goType": "int", "tsType": "number" },
         { "goName": "MentionCount", "jsonName": "mentionCount", "goType": "int", "tsType": "number" },
         { "goName": "SuggestedUserID", "jsonName": "suggestedUserId", "goType": "*string", "tsType": "string | null" },
-        { "goName": "SuggestedDisplayName", "jsonName": "suggestedDisplayName", "goType": "*string", "tsType": "string | null" }
+        { "goName": "SuggestedDisplayName", "jsonName": "suggestedDisplayName", "goType": "*string", "tsType": "string | null" },
+        { "goName": "PlacePageID", "jsonName": "placePageId", "goType": "string", "tsType": "string", "optional": true, "omitWhenZero": true },
+        { "goName": "PlaceTitle", "jsonName": "placeTitle", "goType": "string", "tsType": "string", "optional": true, "omitWhenZero": true }
       ]
     },
     {
@@ -684,7 +687,7 @@
       "goName": "notionMigrationFormatsLeftKind",
       "tsName": "NativeNotionMigrationFormatsLeftKind",
       "fields": [
-        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"page\" | \"rows\" | \"template\" | \"database\" | \"board\" | \"groups\" | \"group_calculation\" | \"wrap\" | \"calculations\" | \"form\" | \"view_template\" | \"row_order\"" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"page\" | \"rows\" | \"template\" | \"database\" | \"board\" | \"groups\" | \"group_calculation\" | \"wrap\" | \"calculations\" | \"form\" | \"view_template\" | \"row_order\" | \"number_display\"" },
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
       ]
     },
@@ -742,6 +745,7 @@
         { "goName": "Verify", "jsonName": "verify", "goType": "*notionMigrationVerify", "tsType": "NativeNotionMigrationVerify | null", "optional": true },
         { "goName": "Estimate", "jsonName": "estimate", "goType": "*notionMigrationEstimate", "tsType": "NativeNotionMigrationEstimate | null", "optional": true },
         { "goName": "Tally", "jsonName": "tally", "goType": "*notionMigrationRunTally", "tsType": "NativeNotionMigrationRunTally | null", "optional": true },
+        { "goName": "Corrected", "jsonName": "corrected", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "Moved", "jsonName": "moved", "goType": "*notionMigrationMovedCounts", "tsType": "NativeNotionMigrationMovedCounts | null", "optional": true }
       ]
     },
@@ -857,7 +861,8 @@
       "fields": [
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
         { "goName": "PlanRevision", "jsonName": "planRevision", "goType": "int", "tsType": "number" },
-        { "goName": "SecondCopy", "jsonName": "secondCopy", "goType": "bool", "tsType": "boolean", "optional": true, "omitWhenZero": true, "tsOptional": true }
+        { "goName": "SecondCopy", "jsonName": "secondCopy", "goType": "bool", "tsType": "boolean", "optional": true, "omitWhenZero": true, "tsOptional": true },
+        { "goName": "AddRoots", "jsonName": "addRoots", "goType": "[]notionImportRoot", "tsType": "NativeNotionImportRoot[]", "optional": true, "omitWhenZero": true, "tsOptional": true }
       ]
     },
     {
@@ -867,7 +872,8 @@
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"person\" | \"integration\"", "optional": true }
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"person\" | \"integration\"", "optional": true },
+        { "goName": "NoEmail", "jsonName": "noEmail", "goType": "string", "tsType": "\"connection\" | \"notion\"", "optional": true }
       ]
     },
     {

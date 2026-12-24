@@ -62,7 +62,10 @@ func recordPageAnalyticsMemberBatch(
 					return pageAnalyticsRecordResponse{}, pageAnalyticsRecordNotFound, pageBusyError(busy)
 				}
 			}
-			ok = err == nil
+			// A view of a page a held way back leaves to read is a change like any
+			// other (undo_hold_reading.go), and that may last days: it is left out,
+			// and the rest of the batch counts now.
+			ok = err == nil && !pageHoldLeavesReading(pageBusyForMember(app, principalID, pageID))
 			readable[pageID] = ok
 		}
 		if ok {

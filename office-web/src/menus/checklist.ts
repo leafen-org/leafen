@@ -1,14 +1,13 @@
-// A document's checklist, as the original's toolbar makes one: each line of
-// it starts with a box to tick; Enter at the end of an item starts the next
-// with its own box, and Enter in an empty one ends the list; a ticked item's
-// words are struck through — or, a checklist of the kind that isn't, left as
-// they are: its boxes say so by their tag. The boxes are Word's own check box controls
-// (w14:checkbox), which Word opens as boxes to tick too, ticked with "☑"
-// (U+2611) — a mark the editor's faces have, where Word's default "☒"
-// isn't. The engine ticks a box pressed itself; the page strikes its words
-// through after. Offsets are the engine's, counted in UTF-8 bytes. An item
-// in a table's cell is the engine's alone: Enter and a tick there do as
-// Word's.
+// A document's checklist: each line of it starts with a box to tick; Enter at
+// the end of an item starts the next with its own box, and Enter in an empty
+// one ends the list; a ticked item's words are struck through — or, a checklist
+// of the kind that isn't, left as they are: its boxes say so by their tag. The
+// boxes are Word's own check box controls (w14:checkbox), which Word opens as
+// boxes to tick too, ticked with "☑" (U+2611) — a mark the editor's faces have,
+// where Word's default "☒" isn't. The engine ticks a box pressed itself; the
+// page strikes its words through after. Offsets are the engine's, counted in
+// UTF-8 bytes. An item in a table's cell is the engine's alone: Enter and a
+// tick there do as Word's.
 //
 // The engine has an Enter as it comes and the page's part follows a few
 // frames later, while the person types on: what the page does to a paragraph
@@ -143,9 +142,8 @@ async function strikeAsTicked(control: Control & { docInspect?: () => Promise<un
 }
 
 /**
- * Keeps a document's checklists as the original does while it is edited:
- * the next item's box after Enter, an empty item's Enter ending the list,
- * and a ticked item struck through. Returns what stops it.
+ * Keeps a document's checklists while it is edited: the next item's box after Enter, an empty
+ * item's Enter ending the list, and a ticked item struck through. Returns what stops it.
  */
 export function keepChecklists(control: Control & { docInspect?: () => Promise<unknown> }, stage: () => HTMLElement | null): () => void {
   /** The Enters the engine has had and the page hasn't followed yet. */

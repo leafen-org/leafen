@@ -1,17 +1,19 @@
-// The messenger's address, as Slack's: /messenger/client/<team>/<conversation>
-// while a conversation is open (/messenger/client/<team>/to-dos on the
-// to-dos, …/dms, …/unified-files, …/search on a search's results; a page in
-// the conversation's place — the threads, the directory — at the workspace's
-// own), kept as the reader moves so the browser's back and forward go
-// through what they opened, and what an address alone doesn't say (Spot)
-// with it, which a reload comes back to; and a message's link,
-// /messenger/archives/<channel>/p<its time without the dot> (a reply with
-// ?thread_ts=…), opening its conversation at it, its thread too for a reply;
-// a channel's link (/messenger/archives/<channel>) the channel.
+// The messenger's address: /messenger/client/<team>/<conversation> while a
+// conversation is open (/messenger/client/<team>/to-dos on the to-dos, …/dms,
+// …/unified-files, …/search on a search's results; a page in the conversation's
+// place — the threads, the directory — at the workspace's own), kept as the
+// reader moves so the browser's back and forward go through what they opened,
+// and what an address alone doesn't say (Spot) with it, which a reload comes
+// back to; and a message's link, /messenger/archives/<channel>/p<its time
+// without the dot> (a reply with ?thread_ts=…), opening its conversation at it,
+// its thread too for a reply; a channel's link (/messenger/archives/<channel>)
+// the channel; a person's (/messenger/team/<person>, or after a conversation's
+// own address …/user_profile/<person>) their profile.
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 import { useEffect, useRef } from "react";
 
 import type { AdminPart } from "./admin/AdminPage";
+import { ORG_ANALYTICS } from "./admin/parts";
 import { keptPage, type PageState } from "./Pages";
 import { backAtList, keepAddress } from "./phone";
 
@@ -25,11 +27,14 @@ export type Address =
   | { kind: "dms"; at?: string; page?: PageState }
   | { kind: "search" }
   | { kind: "message"; channel: string; ts: string; thread?: string }
-  | { kind: "canvas"; id: string; section?: string }
-  | { kind: "list"; id: string; item?: string }
+  // Someone's profile, beside the conversation it names, if one.
+  | { kind: "profile"; user: string; channel?: string }
+  | { kind: "canvas"; id: string; section?: string; origin?: string }
+  | { kind: "list"; id: string; item?: string; view?: string; origin?: string }
   // The workflows or the apps, one of them open: a workflow (Wf…), "apps",
   // or an app (A…).
-  | { kind: "tools"; open?: string }
+  // log: what the workflow did, in place of its builder.
+  | { kind: "tools"; open?: string; log?: boolean }
   // Looking after a workspace: one of its pages, of the workspace its
   // address names (place).
   | { kind: "admin"; part: AdminPart; place?: string }
@@ -38,6 +43,8 @@ export type Address =
   | { kind: "connect" }
   // A workflow's link; one of another server's, by its origin there.
   | { kind: "shortcut"; link: string; origin?: string }
+  // A section of someone's sidebar, shared.
+  | { kind: "section"; id: string }
   | { kind: "none" };
 
 /** What the browser's history keeps of a step beside its address: the page
@@ -47,8 +54,8 @@ export type Spot = { page?: PageState; at?: string };
 export const spotNow = (): Spot => (window.history.state as Spot | null) ?? {};
 
 const PREFIX = "/messenger/";
-const ADMIN: AdminPart[] = ["workspaces", "members", "groups", "invites", "profiles", "rules", "about", "customize", "channels", "apps", "holds", "dlp", "barriers", "slack", "import", "export", "logs",
-  "analytics", "analyticsMembers", "analyticsChannels", "security", "accessLogs", "deleteWorkspace", "connections", "accountTypes"];
+const ADMIN: AdminPart[] = ["workspaces", "members", "groups", "invites", "profiles", "rules", "about", "thisWorkspace", "customize", "channels", "apps", "holds", "dlp", "barriers", "slack", "import", "export", "logs",
+  "analytics", "analyticsMembers", "analyticsChannels", "advisor", "security", "accessLogs", "deleteWorkspace", "transferOwnership", "connections", "accountTypes", ...ORG_ANALYTICS];
 
 /** An admin page's address. */
 export const adminPath = (team: string, part: AdminPart) => `${PREFIX}client/${encodeURIComponent(team)}/admin/${part}`;
@@ -65,16 +72,22 @@ export function readAddress(where: { pathname: string; search: string; hash?: st
     // The workflows, one in its builder: …/platform/workflow/Wf…; the apps,
     // one set up: …/platform/apps/A….
     if (parts[2] === "platform") return { kind: "tools", open: parts[3] === "workflow" ? parts[4] : parts[3] === "apps" ? (parts[4] ?? "apps") : undefined };
+    // A profile's: beside a conversation, or as links copied before were written.
+    if (parts[3] === "user_profile" && parts[4]) return { kind: "profile", user: decodeURIComponent(parts[4]), channel: decodeURIComponent(parts[2]) };
+    if ((parts[2] === "user" || parts[2] === "user_profile") && parts[3]) return { kind: "profile", user: decodeURIComponent(parts[3]) };
     if (parts[2] === "admin") return { kind: "admin", part: ADMIN.find((part) => part === parts[3]) ?? "members", place: decodeURIComponent(parts[1]) };
     return parts[2] === "to-dos" ? { kind: "todos" } : { kind: "conversation", id: decodeURIComponent(parts[2]) };
   }
   // A canvas's link: /messenger/docs/<team>/<canvas>, a section's after #.
   if (parts[0] === "docs" && parts[2]) return { kind: "canvas", id: decodeURIComponent(parts[2]), section: where.hash?.slice(1) || undefined };
-  // A list's link: /messenger/lists/<team>/<list>, an item's named in it.
-  if (parts[0] === "lists" && parts[2]) return { kind: "list", id: decodeURIComponent(parts[2]), item: new URLSearchParams(where.search).get("record_id") ?? undefined };
-  // An app's install, and Sign in with Slack's, ask the person on the same page.
+  // A list's link: /messenger/lists/<team>/<list>, an item's or a view's named in it.
+  if (parts[0] === "lists" && parts[2]) return { kind: "list", id: decodeURIComponent(parts[2]), item: new URLSearchParams(where.search).get("record_id") ?? undefined,
+    view: new URLSearchParams(where.search).get("view_id") ?? undefined };
+  // An app's install, and a sign-in to one (OpenID), ask the person on the same
+  // page.
   if (parts.join("/") === "oauth/v2/authorize" || parts.join("/") === "openid/connect/authorize") return { kind: "allow", search: where.search };
-  // A person-scopes-only app's (Slack's v2_user, as its MCP server's clients ask): its scope is the person's.
+  // A person-scopes-only app's (the Web API's v2_user, as an MCP server's clients ask): its scope is the
+  // person's.
   if (parts.join("/") === "oauth/v2_user/authorize") {
     const asked = new URLSearchParams(where.search);
     asked.set("user_scope", asked.get("scope") ?? "");
@@ -85,6 +98,10 @@ export function readAddress(where: { pathname: string; search: string; hash?: st
   if (parts[0] === "connect" && parts[1]) return { kind: "connect" };
   // A workflow's link: what starts it.
   if (parts[0] === "shortcuts" && parts[1]) return { kind: "shortcut", link: decodeURIComponent(parts[1]) };
+  // A person's own link: their profile.
+  if (parts[0] === "team" && parts[1]) return { kind: "profile", user: decodeURIComponent(parts[1]) };
+  // A shared section's link: adding it to the reader's own.
+  if (parts[0] === "channel-section" && parts[1]) return { kind: "section", id: decodeURIComponent(parts[1]) };
   // An app's own page, as the Slack CLI names it after a deploy: /messenger/apps/A….
   if (parts[0] === "apps" && parts[1] && !parts[2]) return { kind: "tools", open: decodeURIComponent(parts[1]) };
   // A huddle's link: its conversation, and the window before joining.
@@ -105,10 +122,10 @@ export function ownAddress(link: string): Address {
   try {
     const url = new URL(link);
     if (url.origin === window.location.origin || url.origin === linkOrigin()) return readAddress(url);
-    // A workflow's link of another server's — one connected with this one
-    // starts it here, for the reader, as Slack's in a shared channel.
+    // A link of another server's: one connected with this one starts its
+    // workflow here, for the reader, and shows its canvas or list here.
     const at = readAddress(url);
-    return at.kind === "shortcut" && url.protocol.startsWith("http") ? { ...at, origin: url.origin } : { kind: "none" };
+    return (at.kind === "shortcut" || at.kind === "canvas" || at.kind === "list") && url.protocol.startsWith("http") ? { ...at, origin: url.origin } : { kind: "none" };
   } catch {
     return { kind: "none" };
   }
@@ -133,6 +150,12 @@ export function useNoticeAddress(go: (address: Address) => void) {
   }, []);
 }
 
+/** The workspace the address is of (…/client/<team>/…), "" for none. */
+export function teamHere(): string {
+  const parts = window.location.pathname.startsWith(PREFIX) ? window.location.pathname.slice(PREFIX.length).split("/").filter(Boolean) : [];
+  return parts[0] === "client" && parts[1] ? decodeURIComponent(parts[1]) : "";
+}
+
 /** The workspace's own address: a page's in the conversation's place. */
 export const homePath = (team: string) => `${PREFIX}client/${encodeURIComponent(team)}`;
 
@@ -146,6 +169,9 @@ export function toolsPath(team: string, open = ""): string {
   const part = open === "" ? "" : open === "apps" ? "/apps" : `/${open.startsWith("A") ? "apps" : "workflow"}/${encodeURIComponent(open)}`;
   return `${PREFIX}client/${encodeURIComponent(team)}/platform${part}`;
 }
+
+/** A person's profile as a link, at the address links are copied with. */
+export const profileLink = (id: string) => `${linkOrigin()}${PREFIX}team/${encodeURIComponent(id)}`;
 
 /** A canvas's address, a section's with it. */
 export function canvasPath(team: string, id: string, section?: string): string {

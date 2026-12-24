@@ -1,6 +1,6 @@
 {
   "unknown": "不明なユーザー",
-  "notionUser": "Notion {{identifier}}のユーザー",
+  "notionUser": "Notionユーザー {{identifier}}",
   "you": "あなた",
   "youSuffix": "あなた",
   "roles": {
@@ -12,7 +12,7 @@
     "guest": "ゲスト"
   },
   "statuses": {
-    "deactivated": "無効"
+    "deactivated": "無効化済み"
   },
   "avatarIcons": {
     "cat": "猫",
@@ -28,7 +28,7 @@
     "feather": "羽根",
     "flower": "花",
     "tulip": "チューリップ",
-    "tree": "ツリー",
+    "tree": "木",
     "evergreen": "常緑樹",
     "cactus": "サボテン",
     "leaf": "葉",
@@ -41,7 +41,7 @@
     "carrot": "ニンジン",
     "egg": "卵",
     "orange": "オレンジ",
-    "cherry": "サクランボ",
+    "cherry": "さくらんぼ",
     "cookie": "クッキー",
     "pizza": "ピザ",
     "cake": "ケーキ",
@@ -76,7 +76,7 @@
     "campfire": "焚き火",
     "key": "鍵",
     "ghost": "幽霊",
-    "anchor": "アンカー",
+    "anchor": "いかり",
     "camera": "カメラ",
     "glasses": "メガネ",
     "book": "本",
@@ -88,7 +88,7 @@
     "shrimp": "エビ",
     "crown": "王冠",
     "trophy": "トロフィー",
-    "diamond": "ダイヤモンド",
+    "diamond": "ダイヤ",
     "gift": "ギフト",
     "robot": "ロボット"
   }

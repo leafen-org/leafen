@@ -30,9 +30,7 @@ words workspace, teamspace, member and guest are explained in
 ## The share menu
 
 **Share** in a page's top bar (Cmd+Shift+O, Ctrl+Shift+O) opens the share
-menu. Beside its **Share** and **Publish** tabs, **Learn about sharing** opens
-this chapter in a new tab; on a phone, the question mark at the start of the
-share sheet's head does the same. Its **Share** tab holds:
+menu. Its **Share** tab holds, under **People and agents**:
 
 - a field, "Email or group, separated by commas", and **Share**;
 - the people and groups the page is shared with, each with their level. The
@@ -40,8 +38,16 @@ share sheet's head does the same. Its **Share** tab holds:
   own private page, the workspace's owner on a teamspace page while they are
   in that teamspace (no such row otherwise) — once, even where the page is
   also shared with them;
+
+under **Who can open the link**:
+
 - **General access**: who else may open the page;
-- **Advanced** and **Copy link**.
+- **Copy link**;
+
+and at its foot **Advanced** and **Learn about sharing**, which opens this
+chapter in a new tab; on a phone, the question mark at the start of the share
+sheet's head does the same. The **Publish** tab beside it is
+[below](#publish-to-the-web).
 
 The button's icon and tip say how the page is shared: "Only you can access",
 "Shared with specific people", "Everyone in the workspace can access",
@@ -265,9 +271,56 @@ A database's **Advanced** also holds **Page-level access** — **Add new rule**
 gives everyone set in a person property, or the person who made each page,
 a level on those pages — and **Property access**, with the count of its rules
 beside **Advanced**; the **?** at the end of **Page-level access** opens this
-section in a new tab. An inline database keeps these in its own share menu:
+section in a new tab. A rule doesn't widen a level someone gave a person on
+a page by hand, by their account or by an email of theirs. An inline database
+keeps these in its own share menu:
 use **Open as full page** on it, then **Share**. The share menu of the page
 holding it lists none of them.
+
+What a rule gave someone closes to them when they leave the workspace or are
+removed from it. Pages shared with them by hand stay, as a guest's. A page a
+rule names them on from before doesn't open to them again when someone edits
+it: it opens once they are a member again, or when someone names them on it
+anew. Someone the organization changes to a guest keeps the pages rules name
+them on.
+
+An update of Leafen opens no page through these rules by itself. When it could
+name someone who is already here as who they are — where a database still
+names them by their invitation, or by the server or tool they came from — and
+a rule would open pages to them by it, the database stays as it is and the
+workspace's owner is asked: a band at the top of the app, and Settings →
+**People** → **Members** → **Imported people**, which says whom, in which
+database and how many pages. **Correct names** names them there and opens
+those pages; **Leave as is** keeps the database as it is, and can be changed
+to **Correct names** later in the same place. Taking the rule away ends the
+question.
+
+Up to version 0.10.2, leaving didn't close what a rule had given. The update
+closes those pages to whoever was removed or left, but nothing shared by hand
+and nothing they were named on after they left. The workspace's owner sees
+whom and how many pages in the same band and in Settings → **People** →
+**Members** → **Pages open to people who left**: **Open again** gives the same
+pages back as they were, except those deleted since or whose rule is gone.
+Someone changed to a guest, shared a page by hand after they left, or with no
+record of when or how they left, keeps the pages until the owner chooses
+**Close pages**, which leaves what was shared with them by hand, or **Leave as
+is**. The person isn't told. The organization's audit log keeps each of these.
+
+A row moved to another database, or out of any, leaves the rules of the one it
+was in and follows those of where it goes. Up to version 0.10.2 it also kept
+what the old rules had given. No update takes that away: the owner sees whom
+and how many pages in the same band and in Settings → **People** → **Members**
+→ **Pages still open after moving to another database**. **Close pages** leaves
+them to the rules of the database they are in now, never opening one wider than
+it was, and **Leave as is** makes them pages shared by hand. Until then they
+also close when a rule of the old database is changed or taken away.
+
+A database moved to another workspace of the same server takes its rules along,
+and they open its rows there at once to the people of that workspace they name.
+Where you had given someone less than a rule by hand, they keep that level; what
+was closed to someone as they left the old workspace stays closed to them there
+unless they are a member. Everything else shared in the old workspace ends with
+the move.
 
 That share menu also shares the inline database alone. Someone you invite
 there opens the database and its rows by its address, the database's name

@@ -4,6 +4,7 @@ import i18next from "i18next";
 import { api } from "../../api";
 import { durableJobUnreachable } from "../../lib/durableJobPolling";
 import { userErrorText } from "../../lib/settingsErrors";
+import { isJobCancelTooLate } from "../../lib/jobCancelLate";
 import { newId } from "../../lib/ids";
 import type {
   NativeNotionImportJob,
@@ -30,7 +31,7 @@ const livePollMs = 1000;
 // How often the screen sets its own scan going again, which goes on on the
 // server between (notion_migration_scan_on.go).
 const scanKickMs = 20_000;
-// How often the agent's way looks whether the agent has started its migration.
+// How often the connection's step looks whether an agent has started its migration.
 const watchMs = 5000;
 
 /** A read that follows the migration: its state, the finished scan's summary, the plan, the run's import. */
@@ -87,7 +88,8 @@ async function readNotionMigrationScan(session: Session, workspaceId: string, mi
   return { counts: migration.counts, pages: [], databases, issues, people: [] } satisfies NativeNotionMigrationSummary;
 }
 
-function notionMigrationGoing(migration: NativeNotionMigration) {
+/** Whether a move goes on: its scan, its plan being agreed, or its run. */
+export function notionMigrationGoing(migration: NativeNotionMigration) {
   return migration.status === "scanning"
     || (migration.status === "scanned" && (migration.runState === "running" || migration.runState === ""));
 }
@@ -114,8 +116,8 @@ export function useNotionMigrationDraft({ active, connectionId, follow = false, 
     set({ busy: false, lostReads: {}, error: userErrorText(error, i18next.t("importDialog:migration.draftFailed")) });
   }, [set]);
 
-  // Pick up a migration going on: as the screen opens, and on the agent's
-  // way as the agent starts one.
+  // Pick up a migration going on: as the screen opens, and at the
+  // connection's step as an agent starts one.
   const resumeRef = useRef(onResume);
   resumeRef.current = onResume;
   const [looks, setLooks] = useState(0);
@@ -313,7 +315,8 @@ export function useNotionMigrationDraft({ active, connectionId, follow = false, 
       const saved = await api.saveNotionMigrationPlan(session, workspaceId, current.id, state.plan.revision,
         { ...draft, destinationPageId });
       if (!saved.check?.ok) {
-        set({ busy: false, plan: saved, error: saved.check?.problems.map((problem) => problem.code).join(", ") ?? "" });
+        // The plan says what keeps it, and what to do, over where it goes (NotionMigrationPlanProblems).
+        set({ busy: false, plan: saved });
         return;
       }
       const running = await api.runNotionMigration(session, workspaceId, current.id, newId(), saved.revision);
@@ -349,7 +352,14 @@ export function useNotionMigrationDraft({ active, connectionId, follow = false, 
       set({ busy: false, job, migration: next });
       void api.notionMigrationPlan(session, workspaceId, current.id).then((plan) => set({ plan }), () => undefined);
     } catch (error) {
-      fail(error);
+      // Too late — its pages already show, or it ended: the run as it stands
+      // now says so, in the stop button's place why, how long and what then
+      // (jobCancelLate.ts), or that it is done.
+      const job = isJobCancelTooLate(error)
+        ? await api.notionImportJob(session, workspaceId, current.importJobId).catch(() => null) : null;
+      const next = job ? await api.notionMigration(session, workspaceId, current.id).catch(() => null) : null;
+      if (job && next) set({ busy: false, job, migration: next });
+      else fail(error);
     }
   }, [fail, session, set, state.migration, workspaceId]);
 

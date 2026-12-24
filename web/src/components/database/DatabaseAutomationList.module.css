@@ -289,7 +289,7 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 6px;
-  background: rgb(39, 131, 222);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;

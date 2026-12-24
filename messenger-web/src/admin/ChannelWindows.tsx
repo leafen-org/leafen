@@ -1,12 +1,13 @@
-// The windows of a channel's ⋯ on the admin pages' channel list, as Slack's
-// channel management has them: its members added, its channel managers
-// changed, its members taken out, who may post, its name changed. Each changes nothing
-// until its own button, and says there why the server refused.
+// The windows of a channel's ⋯ on the admin pages' channel list: its members
+// added, its channel managers changed, its members taken out, who may post, its
+// name changed. Each changes nothing until its own button, and says there why
+// the server refused.
 import { useEffect, useState, type ReactNode } from "react";
 
 import { callMethod, list } from "./adminCalls";
+import { AT, channelText, ChannelWordsOf } from "../channelMark";
 import { PostingWindow } from "../ChannelPermissions";
-import type { ChannelRules, Prefs } from "../channelRules";
+import type { ChannelRules } from "../channelRules";
 import { Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
@@ -14,13 +15,16 @@ import { PeoplePicker, type Choice } from "../PeoplePicker";
 import type { Words } from "../words";
 import "./channelWindows.css";
 
-export type ChannelOf = { id: string; name: string };
+export type ChannelOf = { id: string; name: string; is_private?: boolean };
 type Person = { id: string; name: string; email: string };
 type Account = { id: string; full_name?: string; username?: string; email?: string };
 
 /** A window over the admin page: its title (and what it is of), what it holds, Cancel and its own button;
- * ✕ beside its title but where Slack's has none (bare). */
-type WindowProps = { t: Words; title: string; of?: string; why: string; wide?: boolean; bare?: boolean; yes: string; ready: boolean; going: boolean; onClose: () => void; onYes: () => void };
+ * ✕ beside its title but where it has none (bare). */
+type WindowProps = { t: Words; title: string; of?: ReactNode; why: string; wide?: boolean; bare?: boolean; yes: string; ready: boolean; going: boolean; onClose: () => void; onYes: () => void };
+
+/** The channel a window is of, a private one with its lock. */
+const Named = ({ channel }: { channel: ChannelOf }) => <ChannelWordsOf id={channel.id} known={channel.is_private} said={`# ${AT}`} name={channel.name} />;
 
 function Window(props: WindowProps & { children: ReactNode }) {
   const { t } = props;
@@ -68,10 +72,11 @@ export function AddMembers(props: { t: Words; channel: ChannelOf; people: Choice
   const [picked, setPicked] = useState<string[]>([]);
   const change = useChange(t);
   const add = async () => (await change.run([["admin.conversations.invite", { channel_id: channel.id, user_ids: picked.join(",") }]])) && props.onDone();
+  const said = (word: "adminChAddTitle" | "adminChAddHelp") => channelText(t(word, { channel: `#${AT}` }), channel.name, channel.is_private);
   return (
-    <Window t={t} title={t("adminChAddTitle", { channel: `#${channel.name}` })} why={change.why} yes={t("add")} ready={picked.length > 0} going={change.going} onClose={props.onClose} onYes={() => void add()}>
+    <Window t={t} title={said("adminChAddTitle")} why={change.why} yes={t("add")} ready={picked.length > 0} going={change.going} onClose={props.onClose} onYes={() => void add()}>
       <PeoplePicker t={t} label={t("adminChAddFind")} placeholder={t("adminChAddFind")} autoFocus choices={props.people} picked={picked} onPick={setPicked} />
-      <p className="m-dim m-admin-window-help"># {t("adminChAddHelp", { channel: channel.name })}</p>
+      <p className="m-dim m-admin-window-help">{said("adminChAddHelp")}</p>
     </Window>
   );
 }
@@ -178,7 +183,7 @@ export function EditManagers(props: { t: Words; channel: ChannelOf; onClose: () 
       </span>
     );
   return (
-    <Window t={t} wide bare title={t("adminChManagersTitle", { channel: `#${channel.name}` })} why={members.why || change.why} yes={t("save")} ready={added.length + gone.length > 0}
+    <Window t={t} wide bare title={channelText(t("adminChManagersTitle", { channel: `#${AT}` }), channel.name, channel.is_private)} why={members.why || change.why} yes={t("save")} ready={added.length + gone.length > 0}
       going={change.going} onClose={props.onClose} onYes={() => void save()}>
       {adding && (
         <PeoplePicker t={t} label={t("managersPick")} placeholder={t("managersPick")} autoFocus choices={people.filter((one) => !now.includes(one.id))} picked={[]}
@@ -205,18 +210,18 @@ export function RemoveMembers(props: { t: Words; channel: ChannelOf; me: string;
   );
 }
 
-/** The channel's name, as Slack's rules for one: what is left of 80 said beside it. */
+/** The channel's name, by the rules for one: what is left of 80 said beside it. */
 export function RenameChannel(props: { t: Words; channel: ChannelOf; onClose: () => void; onDone: () => void }) {
   const { t, channel } = props;
   const [name, setName] = useState(channel.name);
   const change = useChange(t);
   const rename = async () => (await change.run([["admin.conversations.rename", { channel_id: channel.id, name: name.trim() }]])) && props.onDone();
   return (
-    <Window t={t} title={t("adminChRename")} of={`# ${channel.name}`} why={change.why} yes={t("adminChRename")} ready={Boolean(name.trim()) && name.trim() !== channel.name} going={change.going}
+    <Window t={t} title={t("adminChRename")} of={<Named channel={channel} />} why={change.why} yes={t("adminChRename")} ready={Boolean(name.trim()) && name.trim() !== channel.name} going={change.going}
       onClose={props.onClose} onYes={() => void rename()}>
       <label className="m-field-label" htmlFor="m-admin-rename">{t("holdName")}</label>
       <div className="m-admin-rename">
-        <span aria-hidden="true">#</span>
+        <span aria-hidden="true">{channel.is_private ? <I.Lock size={14} /> : "#"}</span>
         <input id="m-admin-rename" autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value.toLowerCase().replace(/[\s.]/g, "-"))} />
         <small className="m-dim">{80 - name.length}</small>
       </div>
@@ -232,9 +237,9 @@ export function EditPosting(props: { t: Words; channel: ChannelOf; people: Choic
   const [why, setWhy] = useState("");
   useEffect(() => {
     void callMethod("conversations.rules", { channel: channel.id }).then((answer) =>
-      answer.ok ? setRules({ prefs: answer.prefs as Prefs, mayPost: true, mayThread: true, mayTab: true, mayCall: {} }) : setWhy(whyWords(t, answer.error)),
+      answer.ok ? setRules({ prefs: answer.prefs, mayPost: true, mayThread: true, mayTab: true, mayCall: {}, mayAct: {} }) : setWhy(whyWords(t, answer.error)),
     );
   }, [channel.id]);
   if (rules) return <PostingWindow t={t} channel={channel.id} rules={rules} people={props.people} onClose={props.onClose} />;
-  return why ? <Window t={t} title={t("adminChPosting")} of={`# ${channel.name}`} why={why} yes={t("save")} ready={false} going={false} onClose={props.onClose} onYes={() => undefined}>{null}</Window> : null;
+  return why ? <Window t={t} title={t("adminChPosting")} of={<Named channel={channel} />} why={why} yes={t("save")} ready={false} going={false} onClose={props.onClose} onYes={() => undefined}>{null}</Window> : null;
 }

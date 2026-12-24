@@ -32,7 +32,7 @@ func noticeNamesItsItem(activityKey string) bool {
 
 // noticeItemsNow names each notice's item as it is called now, and puts a
 // person property's notice's line as it stands now.
-func noticeItemsNow(app core.App, notices []noticeNow) {
+func noticeItemsNow(app core.App, closer func() searchMentionCloser, notices []noticeNow) {
 	wanted := map[string][]int{}
 	ids := []any{}
 	for index, notice := range notices {
@@ -67,20 +67,21 @@ func noticeItemsNow(app core.App, notices []noticeNow) {
 		}
 		delete(wanted, row.ID)
 	}
-	databaseNoticesNow(app, notices, wanted)
+	databaseNoticesNow(app, closer, notices, wanted)
 	databasePersonLinesNow(app, notices)
 }
 
 // databaseNoticesNow names each notice about a database in a page — one
 // shared on its own tells of it at its own address (notifyDatabaseShareInvite)
 // — by the database as it is called now, never by the page holding it, which
-// may be closed to its reader.
-func databaseNoticesNow(app core.App, notices []noticeNow, wanted map[string][]int) {
+// may be closed to its reader, nor in the words it was sent with once one of
+// the other databases naming it is.
+func databaseNoticesNow(app core.App, closer func() searchMentionCloser, notices []noticeNow, wanted map[string][]int) {
 	ids := make([]string, 0, len(wanted))
 	for id := range wanted {
 		ids = append(ids, id)
 	}
-	names, err := databaseContainerNames(app, ids)
+	names, err := databaseContainerNamesFor(app, closer, ids)
 	// dropped read: words of a notice only; unread, the notices keep their kept words
 	if err != nil {
 		return
@@ -88,7 +89,7 @@ func databaseNoticesNow(app core.App, notices []noticeNow, wanted map[string][]i
 	for id, name := range names {
 		for _, index := range wanted[id] {
 			*notices[index].ItemID = id
-			if title := strings.TrimSpace(name.Title); title != "" {
+			if title := strings.TrimSpace(name.Title); title != "" || name.Hidden {
 				*notices[index].Title = title
 			}
 		}

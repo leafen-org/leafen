@@ -36,12 +36,12 @@
     "unsaved": {
       "title": "Något här är inte sparat",
       "detail": "Det går förlorat om du stänger fliken.",
-      "close": "Kasta och stäng"
+      "close": "Släng och stäng"
     },
     "ending": {
       "title": "Något här är inte sparat",
       "detail": "Det går förlorat om du avslutar appen.",
-      "close": "Kasta och avsluta"
+      "close": "Släng och avsluta"
     }
   }
 }

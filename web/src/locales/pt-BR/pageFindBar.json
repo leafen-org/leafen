@@ -3,11 +3,11 @@
     "label": "Buscar na página"
   },
   "input": {
-    "placeholder": "Encontre ou substitua…"
+    "placeholder": "Localizar/substituir…"
   },
   "actions": {
-    "previous": "Correspondência anterior",
-    "next": "Próxima correspondência",
+    "previous": "Ocorrência anterior",
+    "next": "Próxima ocorrência",
     "close": "Fechar busca"
   }
 }

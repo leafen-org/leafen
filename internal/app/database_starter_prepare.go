@@ -26,6 +26,13 @@ type preparedDatabaseStarter struct {
 	RowIcons []databaseStarterRowIcon
 }
 
+// databaseStarterFill is the empty data source a template fills: its first
+// source, the source's title property and its first view take these IDs, so
+// what already opens them still does. An ID it doesn't have is a new one.
+type databaseStarterFill struct {
+	DataSourceID, TitleID, ViewID string
+}
+
 // databaseStarterRowIcon is an example row's icon (the docs hub's star,
 // calendar and people, the task tracker's book and notepad).
 type databaseStarterRowIcon struct {
@@ -33,8 +40,10 @@ type databaseStarterRowIcon struct {
 }
 
 // prepareDatabaseStarter readies a starter for a page, its example dates
-// from now, on the clock of the person who starts it (shiftDatabaseStarterDates).
-func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, input databaseStarterApplyInput, labels map[string]string, now time.Time) (preparedDatabaseStarter, error) {
+// from now, on the clock of the person who starts it (shiftDatabaseStarterDates),
+// its first source filling the empty one given.
+func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, input databaseStarterApplyInput, labels map[string]string, now time.Time,
+	fill databaseStarterFill) (preparedDatabaseStarter, error) {
 	result := preparedDatabaseStarter{Bodies: map[string][]newRowPageBlock{}, Origin: template.Key}
 	selectedFeatures := map[string]bool{}
 	for _, key := range input.Features {
@@ -149,6 +158,7 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 			add(block.ID)
 		}
 	}
+	fillDatabaseStarterIDs(ids, template, fill)
 	pageLayout, err := prepareDatabaseStarterPageLayout(template.PageLayout, ids)
 	if err != nil {
 		return result, err
@@ -229,6 +239,24 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 		result.Templates = append(result.Templates, operation)
 	}
 	return result, nil
+}
+
+// fillDatabaseStarterIDs gives the template's first source, its title and
+// its first view the IDs of the empty source it fills.
+func fillDatabaseStarterIDs(ids map[string]string, template databaseStarterTemplate, fill databaseStarterFill) {
+	if fill.DataSourceID == "" {
+		return
+	}
+	first := template.Sources[0].ID
+	ids[first] = fill.DataSourceID
+	if fill.ViewID != "" && template.Views[0].DataSourceID == first {
+		ids[template.Views[0].ID] = fill.ViewID
+	}
+	for _, property := range template.Properties {
+		if fill.TitleID != "" && property.Type == graphValueTypeTitle && property.DataSourceID == first {
+			ids[property.ID] = fill.TitleID
+		}
+	}
 }
 
 // prepareDatabaseStarterTaskDatabase makes the empty task database

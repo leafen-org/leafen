@@ -1,13 +1,14 @@
-// The apps installed in the workspace or over the whole organization, as
-// Slack's organization's installed apps: each with where it is installed and
-// what it was granted. One installed over the organization is added to more
-// workspaces from its row (Slack's "Add to more workspaces": the workspaces,
-// then what it may do there, then a last yes) or taken out of one.
+// The apps installed in the workspace or over the whole organization: each with
+// where it is installed and what it was granted. One installed over the
+// organization is added to more workspaces from its row ("Add to more
+// workspaces": the workspaces, then what it may do there, then a last yes) or
+// taken out of one.
 import { useState } from "react";
 
-import { AppMark } from "../apps/AppPage";
+import type { AppAccess as Access } from "../appsWire.generated";
+import { AppMark } from "../apps/AppMark";
 import { ChosenPlaces, placesRead, useOrgPlaces } from "../apps/OrgInstall";
-import { PlacePicker } from "../ChannelDialog";
+import { PlacePicker } from "../PlacePicker";
 import { Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
@@ -19,6 +20,9 @@ import { useRead, type Read } from "../useRead";
 import type { Words } from "../words";
 import { callMethod, list, nextCursor, sayWhy } from "./adminCalls";
 import type { AdminShared } from "./AdminPage";
+import { AppAccess } from "./AppAccess";
+import "./appAccess.css";
+import "./tableTools.css";
 
 type Installed = {
   app: { id: string; name: string; image?: string };
@@ -28,13 +32,15 @@ type Installed = {
   date_installed: number;
   resolution?: string;
   org_deploy_enabled?: boolean;
-  // Added to each workspace made in the organization from now on (Slack's "Default for future workspaces").
+  // Added to each workspace made in the organization from now on ("Default for future workspaces").
   default_for_future_teams?: boolean;
   source?: "internal" | "distributed";
   manager_app?: { id: string; name: string };
+  // Who it is open to, of one the reader may change.
+  access?: Access;
 };
 
-export default function InstalledApps({ t }: AdminShared) {
+export default function InstalledApps({ t, language }: AdminShared) {
   const places = useOrgPlaces();
   const [org, setOrg] = useState(false);
   const [menu, setMenu] = useState("");
@@ -42,8 +48,10 @@ export default function InstalledApps({ t }: AdminShared) {
   const [taking, setTaking] = useState<Installed | null>(null);
   const [leaving, setLeaving] = useState<Installed | null>(null);
   const [enterprise, setEnterprise] = useState("");
+  // The app whose access is looked at, read again as it changes.
+  const [looking, setLooking] = useState("");
   const read = useRead<Installed>("apps-installed", async (cursor) => {
-    const answer = await callMethod("admin.apps.installed.list", cursor ? { cursor } : {});
+    const answer = await callMethod("admin.apps.installed.list", { every: "true", ...(cursor ? { cursor } : {}) });
     if (answer.ok) (setOrg(Boolean(answer.can_manage_org)), setEnterprise(String(answer.enterprise_id ?? "")));
     return answer.ok ? { items: list<Installed>(answer, "installed_apps") ?? [], next: nextCursor(answer) } : { why: answer.error };
   });
@@ -51,10 +59,13 @@ export default function InstalledApps({ t }: AdminShared) {
     if (event.type === "apps_changed") read.reload();
   });
   const named = (id: string) => places.items.find((one) => one.id === id)?.name ?? id;
-  // As Slack's: the workspace's name where it is in one, how many where more or none.
-  const where = (one: Installed) => (one.team_ids.length === 1 ? named(one.team_ids[0]!) : t("orgPlacesCount", { n: one.team_ids.length }));
+  // The workspace's name where it is in one, how many where more or none.
+  const where = (one: Installed) => (one.team_ids.length === 1 ? named(one.team_ids[0]!) : t("orgPlacesCount", { n: one.team_ids.length, count: one.team_ids.length }));
+  const looked = read.items.find((one) => one.access && one.app.id === looking);
+  const strange = new Set(read.items.filter((one) => one.access?.needs_look).map((one) => one.app.id)).size;
   return (
-    <div className="m-admin-table">
+    <div className="m-admin-table m-admin-rows">
+      {strange > 0 && <p role="status">{t("appAccessSome", { count: strange })}</p>}
       {/* Where each is installed is said by the workspaces' names: why not, where they weren't read. */}
       {places.why && <ReadEnd t={t} read={places} words={t("workspacesFailed")} />}
       {read.items.length > 0 && (
@@ -62,12 +73,12 @@ export default function InstalledApps({ t }: AdminShared) {
           <thead>
             <tr>
               <th>{t("orgAppName")}</th><th /><th>{t("orgInstalledOn")}</th><th>{t("orgManagerApp")}</th><th>{t("orgSource")}</th>
-              <th>{t("orgAccessLevel")}</th><th>{t("orgScopes")}</th><th>{t("orgResolution")}</th>
+              <th>{t("orgAccessLevel")}</th><th>{t("orgScopes")}</th><th>{t("appAccessHead")}</th><th>{t("orgResolution")}</th>
             </tr>
           </thead>
           <tbody>
             {read.items.map((one) => (
-              <tr key={one.app.id + (one.is_enterprise_install ? ":org" : "")}>
+              <tr key={`${one.app.id}:${one.is_enterprise_install ? "org" : one.team_ids.join()}`}>
                 <td><span className="m-admin-app"><AppMark app={one.app} size={28} /><strong>{one.app.name}</strong></span></td>
                 <td>
                   {one.is_enterprise_install && org && (
@@ -88,7 +99,12 @@ export default function InstalledApps({ t }: AdminShared) {
                 <td>{one.manager_app?.name ?? "—"}</td>
                 <td>{t(one.source === "distributed" ? "orgSourceDistributed" : "orgSourceInternal")}</td>
                 <td>{t(one.is_enterprise_install ? "orgInstalledOver" : "orgAccessWorkspace")}</td>
-                <td><ul className="m-app-scopes">{one.scopes.map((scope) => <li key={scope}><code>{scope}</code></li>)}</ul></td>
+                <td><Scopes t={t} scopes={one.scopes} /></td>
+                <td>
+                  {one.access
+                    ? <button type="button" className="m-link-button" onClick={() => setLooking(one.app.id)}>{t(one.access.needs_look ? "appAccessLook" : "appAccessOpen")}</button>
+                    : "—"}
+                </td>
                 <td>{t(one.resolution === "approved" ? "orgApproved" : one.resolution === "restricted" ? "orgRestricted" : "orgByWorkspace")}</td>
               </tr>
             ))}
@@ -97,6 +113,7 @@ export default function InstalledApps({ t }: AdminShared) {
       )}
       <ReadEnd t={t} read={read} words={t("appsFailed")} />
       {read.known && read.items.length === 0 && <p className="m-empty">{t("orgNoInstalled")}</p>}
+      {looked && <AppAccess t={t} language={language} app={looked.app} access={looked.access!} onClose={() => setLooking("")} onDone={read.reload} />}
       {adding && <AddMore t={t} one={adding} places={places} onClose={() => setAdding(null)} onDone={read.reload} />}
       {taking && <TakeOut t={t} one={taking} places={places} onClose={() => setTaking(null)} onDone={read.reload} />}
       {leaving && <Uninstall t={t} one={leaving} enterprise={enterprise} onClose={() => setLeaving(null)} onDone={read.reload} />}
@@ -104,8 +121,20 @@ export default function InstalledApps({ t }: AdminShared) {
   );
 }
 
-/** Adding one to more workspaces, as Slack's three steps: the workspaces,
- * what it may do there, and a last yes. */
+/** How many scopes one was granted, and which once it is pressed. */
+function Scopes({ t, scopes }: { t: Words; scopes: string[] }) {
+  const [open, setOpen] = useState(false);
+  if (scopes.length === 0) return <>—</>;
+  return (
+    <span className="m-menu-holder">
+      <button type="button" className="m-link-button" aria-expanded={open} onClick={() => setOpen(true)}>{t("orgScopesCount", { count: scopes.length })}</button>
+      {open && <Under plain label={t("orgScopes")} onClose={() => setOpen(false)}><ul className="m-app-scopes m-app-scopes-all">{scopes.map((scope) => <li key={scope}><code>{scope}</code></li>)}</ul></Under>}
+    </span>
+  );
+}
+
+/** Adding one to more workspaces, three steps: the workspaces, what it may do there, and a last
+ * yes. */
 function AddMore({ t, one, places, onClose, onDone }: { t: Words; one: Installed; places: Read<Place>; onClose: () => void; onDone: () => void }) {
   const [step, setStep] = useState(0);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -136,7 +165,7 @@ function AddMore({ t, one, places, onClose, onDone }: { t: Words; one: Installed
               <>
                 {left.length > 0 ? <PlacePicker t={t} places={left} place="" onPick={(id) => setChosen((now) => [...now, id])} /> : chosen.length === 0 && <p>{t("orgAddedEverywhere")}</p>}
                 <ChosenPlaces t={t} places={places.items} chosen={chosen} onChange={setChosen} />
-                {/* Each workspace made in the organization from now on gets it too, as Slack's. */}
+                {/* Each workspace made in the organization from now on gets it too. */}
                 <label className="m-org-ready"><input type="checkbox" checked={future} onChange={(event) => setFuture(event.target.checked)} /> {t("orgFutureDefault")}</label>
               </>
             ) : <ReadEnd t={t} read={places} words={t("workspacesFailed")} />}
@@ -161,8 +190,8 @@ function AddMore({ t, one, places, onClose, onDone }: { t: Words; one: Installed
   );
 }
 
-/** Taking one out of workspaces it is added to, as Slack's two steps: the
- * workspaces, then a last yes; it stays in the others. */
+/** Taking one out of workspaces it is added to, two steps: the workspaces, then a last yes; it
+ * stays in the others. */
 function TakeOut({ t, one, places, onClose, onDone }: { t: Words; one: Installed; places: Read<Place>; onClose: () => void; onDone: () => void }) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [step, setStep] = useState(0);
@@ -206,7 +235,7 @@ function TakeOut({ t, one, places, onClose, onDone }: { t: Words; one: Installed
 }
 
 /** Uninstalling one from the whole organization: every workspace it is in
- * loses it, after a last yes, as Slack's. */
+ * loses it, after a last yes. */
 function Uninstall({ t, one, enterprise, onClose, onDone }: { t: Words; one: Installed; enterprise: string; onClose: () => void; onDone: () => void }) {
   const [sure, setSure] = useState(false);
   const [going, setGoing] = useState(false);

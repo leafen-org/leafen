@@ -21,6 +21,8 @@ export const keptFirstNames = {
   startScreen: "leafen:start-screen:{user}",
   /** How tall the apps' blocks in pages were drawn (the pages' lib/appPlaceHeights.ts). */
   appPlaces: "leafen:app-places:{user}",
+  /** Which install of each page plugin was opened last, and in which organization (the pages' components/apps/appOpening.ts). */
+  appsOpened: "leafen:apps-opened:{user}",
 } as const;
 export type KeptFirst = keyof typeof keptFirstNames;
 

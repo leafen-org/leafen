@@ -136,7 +136,7 @@ func notifyTeamspaceJoinRequest(app core.App, teamspace storedTeamspace, request
 			ID: appNoticeID("teamspace-join-request", request.ID, revision, userID), EventID: appNoticeID("teamspace-join-request-event", request.ID, revision),
 			WorkspaceID: teamspace.WorkspaceID, UserID: userID, ActivityKey: teamspaceJoinRequestActivityPrefix + request.ID,
 			Kind: "system", PageID: teamspaceNoticePagePrefix + teamspace.ID, ActorID: request.UserID, Title: teamspace.Name,
-			Preview: request.Message, Target: teamspaceSettingsTarget(app, teamspace, "members"), OccurredAt: now, Personal: true,
+			Preview: request.Message, Target: teamspaceSettingsTarget(app, teamspace, "members"), OccurredAt: now, Personal: true, Anew: true,
 		})
 	}
 	for start := 0; start < len(projections); start += databaseRowNotificationBatch {

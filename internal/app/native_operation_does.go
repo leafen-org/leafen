@@ -44,7 +44,7 @@ var nativeOperationDoesNames = map[string]mcpWords{
 	// condition (2026-11-25: "질문 숨기기", to hide a question, said nothing
 	// does it once 질문 was read as a question; its name, responseCopy, says
 	// only its copy).
-	"POST /forms": {"양식 설정하기, 링크로 양식을 읽고 답 보내기", "Set up a form, or read one by its link and send its answers"},
+	"POST /forms": {"폼 설정하기, 링크로 폼을 읽고 답 보내기", "Set up a form, or read one by its link and send its answers"},
 	// Its usage lists each of the app's endpoints with its address and
 	// whether it is open to anyone (appEndpointInfoWire) (2026-11-24: "app
 	// address" and "앱 주소" put that switch's change first, no read found).

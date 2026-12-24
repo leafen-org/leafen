@@ -5,7 +5,7 @@
     "add": "இந்தக் காலவரிசையைக் காட்ட, தரவுத்தளத்தில் <add>தேதிப் பண்பைச் சேர்க்கவும்</add>."
   },
   "zoom": {
-    "ariaLabel": "காலவரிசை பெரிதாக்கம்",
+    "ariaLabel": "காலவரிசை ஜூம்",
     "hours": "மணிநேரம்",
     "day": "நாள்",
     "week": "வாரம்",
@@ -16,8 +16,8 @@
     "5_years": "5 ஆண்டுகள்"
   },
   "dependencies": {
-    "startFrom": "{{title}} இலிருந்து சார்பைத் தொடங்கு",
-    "makeDependOn": "{{title}}ஐ {{predecessor}}ஐச் சார்ந்ததாக்கு"
+    "startFrom": "{{title}}-இலிருந்து சார்பைத் தொடங்கு",
+    "makeDependOn": "{{title}}-ஐ {{predecessor}}-ஐச் சார்ந்ததாக்கு"
   },
   "toolbar": {
     "today": "இன்று",
@@ -32,12 +32,12 @@
     "nameHeader": "பெயர்"
   },
   "bar": {
-    "openAriaLabelWithDates": "{{title}}ஐத் திற, {{start}} முதல் {{end}} வரை",
+    "openAriaLabelWithDates": "{{title}}-ஐத் திற, {{start}} முதல் {{end}} வரை",
     "newTitle": "பெயரை உள்ளிடவும்"
   },
   "lanes": {
     "noItemsInRange": "இந்த வரம்பில் உருப்படிகள் இல்லை",
     "noDatedItems": "தேதியுள்ள உருப்படிகள் இன்னும் இல்லை",
-    "jumpTo": "{{date}}க்குச் செல்"
+    "jumpTo": "{{date}}-க்குச் செல்"
   }
 }

@@ -1,0 +1,114 @@
+/* The window of what one conversation's notifications have set apart from the
+   reader's own settings (NotifyApart.tsx): a row for each, its words at the
+   start and its switch at the end, a line between how one is told and what
+   counts there; what phones hear of folds out under theirs in a quiet box. */
+.m-modal.m-apart {
+  width: min(600px, calc(100% - 40px));
+  max-height: calc(100% - 40px);
+  padding: 20px 28px 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.m-apart h2 > small {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--m-text-dim);
+  font: 400 13px/18px var(--m-font);
+  overflow-wrap: anywhere;
+}
+.m-apart > .m-dialog-head {
+  padding-block-end: 12px;
+}
+.m-apart > hr {
+  margin: 12px 0;
+  border: 0;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-apart-row {
+  padding-block: 10px;
+}
+.m-apart-row > .m-big-switch {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  cursor: pointer;
+}
+.m-apart-row > .m-big-switch > span {
+  flex: 1;
+  min-width: 0;
+}
+.m-apart-row > .m-big-switch > input {
+  flex: none;
+}
+.m-apart-row strong,
+.m-apart-row small {
+  display: block;
+  font: 400 15px/22px var(--m-font);
+}
+.m-apart-row strong {
+  font-weight: 700;
+}
+.m-apart-row small {
+  color: var(--m-text-dim);
+}
+.m-apart-note {
+  margin: 6px 0 0;
+  color: var(--m-text-dim);
+  font: 400 13px/18px var(--m-font);
+}
+.m-apart-other {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 6px;
+}
+.m-apart-other > svg {
+  transition: rotate 0.15s;
+}
+.m-apart-other[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.m-apart-levels {
+  margin-block-start: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--m-hover);
+}
+.m-apart-levels > label {
+  display: flex;
+  gap: 10px;
+  margin-block-start: 8px;
+  font: 400 15px/22px var(--m-font);
+  cursor: pointer;
+}
+.m-apart-levels input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--m-send);
+}
+.m-apart-levels small {
+  display: block;
+  color: var(--m-text-dim);
+  font: inherit;
+}
+.m-apart-other:disabled {
+  color: var(--m-text-dim);
+  cursor: default;
+}
+/* Every new post is asked for, and no device told of any. */
+.m-apart-warning {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--m-warning) 18%, transparent);
+  font: 400 15px/22px var(--m-font);
+}
+.m-apart-warning > svg {
+  flex: none;
+  margin-block-start: 3px;
+  color: var(--m-warning);
+}

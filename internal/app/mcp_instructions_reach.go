@@ -53,7 +53,24 @@ func mcpReachLines(authority mcpAuthority) (whole, short string) {
 
 // mcpReachShortLine counts the connection's workspaces.
 func mcpReachShortLine(workspaces int) string {
+	if workspaces == 0 {
+		return "This connection's workspaces: none now, so no pages; the rest of Leafen works."
+	}
 	return fmt.Sprintf("This connection's workspaces: %d", workspaces) + mcpReachChoice(workspaces)
+}
+
+// mcpInNoWorkspace is why a call that needs a workspace can't be done for
+// someone in none, and what makes it possible: asked for a workspace_id, or
+// sent to a list that is empty, their agent had nothing to give or to tell
+// them (2026-12-23).
+const mcpInNoWorkspace = "your person is in no workspace now, so there are no pages for you to read or write. The messenger, the drive and their apps " +
+	"work as they are. Left to do: they create or join a workspace on Leafen's pages; this connection reaches it from then on, with no new key"
+
+// inNoWorkspace says whether the connection, which reaches all its person's
+// workspaces, reaches none because they are in none — not because what they
+// are in holds it out.
+func (authority mcpAuthority) inNoWorkspace() bool {
+	return authority.AllWorkspaces && len(authority.ScopedWorkspaces) == 0
 }
 
 // mcpReachChoice ends the line: with how to choose, where there are several.

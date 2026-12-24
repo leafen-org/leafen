@@ -13,8 +13,9 @@ import { Dialog } from "../dialogs/Dialog";
 import { initials } from "../format";
 import { t } from "../i18n";
 import { Icon } from "../icons";
-import { turnOff, unsentHere } from "../offline/offline";
+import { letGoLeaving, unsentLeaving } from "../offline/offline";
 import { useDrive } from "../state";
+import { goBack, placeNow } from "./keyboardPlace";
 
 export function AccountMenu({ session }: { session: Session }) {
   const { openDialog } = useDrive();
@@ -23,6 +24,7 @@ export function AccountMenu({ session }: { session: Session }) {
   const { name, email } = session.user;
   useEffect(() => {
     if (!open) return;
+    const place = placeNow();
     const away = (event: MouseEvent) => {
       if (event.target instanceof Node && !box.current?.contains(event.target)) setOpen(false);
     };
@@ -32,14 +34,15 @@ export function AccountMenu({ session }: { session: Session }) {
     return () => {
       window.removeEventListener("mousedown", away, true);
       window.removeEventListener("keydown", key);
+      window.setTimeout(() => goBack(place));
     };
   }, [open]);
   const logOut = async () => {
     setOpen(false);
     const left = uploadsLeft();
-    const unsent = await unsentHere().catch(() => 0);
+    const unsent = await unsentLeaving();
     if (left || unsent) openDialog(<SignOutAnyway left={left} unsent={unsent} />);
-    else void leave();
+    else leave();
   };
   const picture = initials(name || email);
   return (
@@ -77,9 +80,11 @@ export function AccountMenu({ session }: { session: Session }) {
   );
 }
 
-/** Signs out, nothing of the person's files left on this device; whoever signs in next comes back to `to`. */
-export async function leave(to = "/drive/"): Promise<void> {
-  await turnOff({ changes: true }).catch(() => undefined);
+/**
+ * Signs out: the server's one sign-out asks about what isn't sent yet and leaves nothing of the person's files on this
+ * device. Whoever signs in next comes back to `to`.
+ */
+export function leave(to = "/drive/"): void {
   openSignOut(to);
 }
 
@@ -94,7 +99,7 @@ function SignOutAnyway({ left, unsent }: { left: number; unsent: number }) {
           <button className="text-button" onClick={closeDialog}>
             {t("account.stay")}
           </button>
-          <button className="text-button primary" onClick={() => void leave()}>
+          <button className="text-button primary" onClick={() => void (unsent ? letGoLeaving() : Promise.resolve()).then(() => leave())}>
             {t("account.logOut")}
           </button>
         </>

@@ -13,11 +13,10 @@ import (
 
 // Someone only invited — a person of the workspace with no account yet
 // (store/invitees.go) — hears of a direct message or a mention by mail,
-// where the server mails, as Slack mails its invited members: a notice with
-// the invitation's link, at most one a day, a while after what called on
-// them, saying what waits; the server lets it go to the address only while
-// the invitation stands, and within its limits (app's
-// service_invitations_mail.go). They can't answer by mail. Without mail,
+// where the server mails: a notice with the invitation's link, at most one a
+// day, a while after what called on them, saying what waits; the server lets it
+// go to the address only while the invitation stands, and within its limits
+// (app's service_invitations_mail.go). They can't answer by mail. Without mail,
 // nothing is sent: what was said waits for them in the workspace.
 
 // inviteeItem begins the outbox ID of a notice to an invited address: its
@@ -94,7 +93,7 @@ func (service *Service) inviteeLetter(ctx context.Context, item delivery.Queued,
 	} else if err != nil {
 		return letter, err
 	}
-	waiting, _, err := data.ActivityPage(ctx, invite.Invitee, store.ActivityQuery{Kinds: []string{store.ActivityDM, store.ActivityMention}, UnreadOnly: true, Limit: 3})
+	waiting, _, err := data.ActivityPage(ctx, invite.Invitee, store.ActivityQuery{Kinds: []string{store.ActivityDM, store.ActivityMention}, UnreadOnly: true, Limit: 3}, now)
 	if err != nil {
 		return letter, err
 	}
@@ -127,7 +126,7 @@ func (service *Service) inviteeLetter(ctx context.Context, item delivery.Queued,
 		plain.WriteString(fmt.Sprintf(words["line"], workspace.Name) + "\r\n\r\n")
 		for _, one := range waiting {
 			if message, err := data.Message(ctx, one.Conversation, one.TS); err == nil && !message.Deleted {
-				plain.WriteString(people[one.Actor].Name() + "\r\n  " + service.line(ctx, data, workspace.Org, message.Text, reader{language: written}) + "\r\n")
+				plain.WriteString(people[one.Actor].Name() + "\r\n  " + service.said(ctx, data, workspace.Org, message, reader{language: written}) + "\r\n")
 			}
 		}
 		service.mu.RLock()

@@ -79,6 +79,8 @@ func mergeGraphBlockContent(base, next, current map[string]any) (map[string]any,
 			keys[key] = struct{}{}
 		}
 	}
+	// What a database held is the server's own to say (database_source_history.go).
+	delete(keys, databaseSourceHistoryField)
 	for key := range keys {
 		before, wanted, stored := graphViewMergeValue(base, key), graphViewMergeValue(next, key), graphViewMergeValue(current, key)
 		if graphViewValuesEqual(before, wanted) {

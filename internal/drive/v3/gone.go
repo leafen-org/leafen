@@ -7,9 +7,9 @@ import (
 
 // An item deleted forever, asked for by its address by someone who saw it —
 // its owner, or one it was open to — is told gone for good, so the page they
-// open says the file isn't there, as the original's does, where to anyone
-// else it stays an item they have no access to: whether an address ever
-// named something isn't told to those it never was open to.
+// open says the file isn't there, where to anyone else it stays an item they
+// have no access to: whether an address ever named something isn't told to
+// those it never was open to.
 
 // goneFor says whether the item id names was deleted forever and the person
 // saw it.

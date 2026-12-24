@@ -33,7 +33,8 @@ export function filterValueText(value: unknown, property: DbProperty, pageName?:
     if (property.type === "relation" && isCurrentPageFilterValue(item)) return thisPageName || labels.layoutTabThisPage;
     // A day named from today in its words ("1주 전").
     if (DATE_TYPES.has(property.type) && isRelativeFilterDay(item)) return relativeFilterDayText(item);
-    if (property.type === "relation" && typeof item === "string" && pageName) return pageName(item) || item;
+    // Nothing until it is read; never its ID.
+    if (property.type === "relation" && typeof item === "string" && pageName) return pageName(item);
     if (typeof item === "string") {
       const option = options.find(({ id, name }) => id === item || name === item);
       if (option) return option.name ?? item;

@@ -1,0 +1,12 @@
+{
+  "pickCell": "Select a cell to see its value",
+  "sheetsLeft": "Scroll sheets left",
+  "sheetsRight": "Scroll sheets right",
+  "unreadable": "This sheet can’t be shown here.",
+  "unreadableWhy": "The file is damaged or isn’t an Excel workbook.",
+  "noSlides": "This presentation has no slides to show.",
+  "heldChanging": "This document was saved for distribution, so it can’t be edited.",
+  "heldCopying": "This document was saved for distribution, so it can’t be edited or copied from.",
+  "heldPrinting": "This document was saved for distribution, so it can’t be edited or printed.",
+  "heldBoth": "This document was saved for distribution, so it can’t be edited, copied from or printed."
+}

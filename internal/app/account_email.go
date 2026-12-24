@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -152,6 +153,7 @@ func confirmAccountEmail(event *core.RequestEvent) error {
 	if err != nil {
 		return accountEmailAPIError(event, err)
 	}
+	refundAccountEmailCodes(event.App, user.Id)
 	// An address the account already had was told of when it was added.
 	if !proved {
 		noticeAccountSecurityChange(event, user.Id, securityChangeEmailAdded, strings.TrimSpace(input.Email))
@@ -267,7 +269,11 @@ func mutateAccountEmail(event *core.RequestEvent, primary bool) error {
 }
 
 func accountEmailAPIError(event *core.RequestEvent, err error) error {
+	var wait accountEmailCodesWait
 	switch {
+	case errors.As(err, &wait):
+		event.Response.Header().Set("Retry-After", strconv.Itoa(requestWindowRetryAfter(time.Duration(wait))))
+		return apiError(event, http.StatusTooManyRequests, errorCodeAccountEmailCodesLimited, wait.Error())
 	case errors.Is(err, errRegistrationAccountExists):
 		return apiError(event, http.StatusConflict, errorCodeAccountExists, "This email is already in use.")
 	// Each of the email settings' refusals says its own reason: settings

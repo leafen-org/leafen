@@ -95,10 +95,11 @@ export async function confirmPlaceMove(session: Session, page: MovingPage, title
   if (page.teamspaceId) return true;
   const reach = await pageReachNow(session, page.id);
   if (reach === "private") return true;
-  const name = teamspace || knownTeamspaceName(toTeamspaceId) || i18next.t("moveToDialog:intoTeamspaceFallback");
+  const name = teamspace || knownTeamspaceName(toTeamspaceId);
+  const said = name ? { teamspace: name } : { context: "unnamed" };
   return confirmAction({
-    message: i18next.t("moveToDialog:intoTeamspaceConfirm", { teamspace: name }),
-    detail: i18next.t("moveToDialog:intoTeamspaceConfirmDetail", { teamspace: name }),
+    message: i18next.t("moveToDialog:intoTeamspaceConfirm", said),
+    detail: i18next.t("moveToDialog:intoTeamspaceConfirmDetail", said),
     confirmLabel: i18next.t("moveToDialog:intoTeamspaceConfirmAction"),
     danger: "filled",
     // Wide enough for the teamspace's name to keep the question on one line.

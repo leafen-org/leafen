@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "I-click para magdagdag ng block sa ibaba, pindutin ang {{key}} at i-click para magdagdag ng isa sa itaas",
     "dragHint": "I-drag para ilipat, i-click para buksan ang menu",
-    "clickHint": "I-click para buksan ang menu",
-    "closeBlockActions": "Isara ang mga aksyon ng block"
+    "clickHint": "I-click para buksan ang menu"
   },
   "menu": {
     "ariaLabel": "Mga aksyon sa block",
@@ -31,7 +30,7 @@
     "listFormat": "Format ng listahan",
     "formatDefault": "Default",
     "bullet": {
-      "disc": "Disko",
+      "disc": "Tuldok",
       "circle": "Bilog",
       "square": "Parisukat"
     },
@@ -51,12 +50,11 @@
     "turnIntoInline": "Gawing inline na database",
     "turnIntoDatabase": "Gawing database",
     "searchActions": "Maghanap ng mga aksyon…",
-    "textColorNamed": "{{color}} na teksto",
     "textDirection": "Direksyon ng teksto",
     "suggestEdits": "Magmungkahi ng mga edit",
     "headerRow": "Header na row",
     "headerColumn": "Header na column",
-    "fitWidth": "I-fit sa lapad",
+    "fitWidth": "Ikasya sa lapad",
     "presentHere": "I-present mula rito",
     "beta": "Beta",
     "blockCount_one": "{{count}} block",
@@ -66,7 +64,7 @@
   },
   "turnMenu": {
     "columns": "Mga column",
-    "pageIn": "Lokasyon ng page"
+    "pageIn": "Page sa loob ng"
   },
   "turnPageIn": {
     "title": "Saan ilalagay ang page",
@@ -86,17 +84,17 @@
     "copyImage": "Kopyahin ang larawan",
     "caption": "Caption",
     "moreOptions": "Higit pang opsyon",
-    "copyingImage": "Kinokopya...",
+    "copyingImage": "Kinokopya…",
     "copiedImage": "Nakopya ang larawan sa clipboard",
     "couldNotCopyImage": "Hindi nakopya ang larawan sa clipboard",
     "crop": "I-crop ang larawan",
-    "fit": "Ihanay",
+    "fit": "I-align",
     "rename": "Palitan ang pangalan",
     "openWith": "Buksan gamit ang",
     "allDocuments": "Lahat ng dokumento"
   },
   "align": {
-    "choose": "Piliin ang pagkakahanay ng larawan",
+    "choose": "Piliin ang pag-align ng larawan",
     "left": "Kaliwa",
     "center": "Gitna",
     "right": "Kanan"
@@ -104,7 +102,7 @@
   "altText": {
     "title": "Alt na teksto",
     "badgeHint": "I-click upang tingnan at i-edit ang alt na teksto",
-    "windowHelp": "Inilalarawan ng alt na teksto ang larawan para sa mga taong bulag o mahina ang paningin, upang magamit din nila ang pahina.",
+    "windowHelp": "Inilalarawan ng alt na teksto ang larawan para sa mga taong bulag o mahina ang paningin, para magamit din nila ang page.",
     "windowPlaceholder": "Magdagdag ng alt na teksto",
     "add": "Magdagdag ng alt na teksto",
     "addShort": "ALT"
@@ -142,7 +140,7 @@
     "pink": "Rosas",
     "red": "Pula",
     "gray_background": "Abong background",
-    "brown_background": "Brown na background",
+    "brown_background": "Kayumangging background",
     "orange_background": "Kahel na background",
     "yellow_background": "Dilaw na background",
     "green_background": "Berdeng background",
@@ -181,11 +179,11 @@
     "rtl": "Kanan pakaliwa"
   },
   "crop": {
-    "ratio": "Ratio ng aspeto",
+    "ratio": "Aspect ratio",
     "free": "Malayang anyo",
     "circle": "Bilog",
     "square": "Parisukat",
-    "original": "Orihinal na larawang i-edit",
+    "original": "Orihinal na larawang ie-edit",
     "move": "Gamitin ang mga arrow key para ilipat ang napiling bahagi ng crop",
     "handles": {
       "nw": "Gamitin ang mga arrow key para ilipat ang hilagang-kanlurang crop handle",
@@ -205,7 +203,7 @@
     "title": "Database",
     "header": "Database · {{view}}",
     "editIcon": "I-edit ang icon",
-    "mergeCSV": "Pagsamahin sa CSV",
+    "mergeCSV": "I-merge sa CSV",
     "openAsPage": "Buksan bilang page",
     "openInNewTab": "Buksan sa bagong tab",
     "copyLink": "Kopyahin ang link",
@@ -213,11 +211,11 @@
     "moveToTrash": "Ilipat sa Basurahan",
     "archive": "I-archive",
     "openInSidePeek": "Buksan sa side peek",
-    "turnIntoSimpleTable": "Gawing simpleng talahanayan",
-    "simpleTableNeedsFullAccess": "Mga may full access lang ang makakapagpalit nito sa simpleng table.",
+    "turnIntoSimpleTable": "Gawing simpleng table",
+    "simpleTableNeedsFullAccess": "Mga may buong access lang ang makakapagpalit nito sa simpleng table.",
     "tableTitleColumn": "Pamagat",
-    "tableColumn": "Kolum {{count}}",
-    "tooLargeToTurn": "Masyadong malaki para i-convert nang sabay-sabay."
+    "tableColumn": "Column {{count}}",
+    "tooLargeToTurn": "Masyadong malaki para i-convert nang minsanan."
   },
   "tip": {
     "click": "I-click",
@@ -227,5 +225,17 @@
     "above": "para magdagdag sa itaas",
     "drag": "I-drag <note>para ilipat</note>",
     "menu": "I-click <note>o</note> <kbd>{{key}}</kbd> <note>para buksan ang menu</note>"
+  },
+  "textColors": {
+    "default": "Default na teksto",
+    "gray": "Abong teksto",
+    "brown": "Kayumangging teksto",
+    "orange": "Kahel na teksto",
+    "yellow": "Dilaw na teksto",
+    "green": "Berdeng teksto",
+    "blue": "Asul na teksto",
+    "purple": "Lilang teksto",
+    "pink": "Rosas na teksto",
+    "red": "Pulang teksto"
   }
 }

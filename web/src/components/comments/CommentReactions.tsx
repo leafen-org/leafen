@@ -16,6 +16,7 @@ import { useTipPress } from "@/lib/tipTiming";
 import { keysLedFocus } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { restHoverAround } from "@/lib/hoverRest";
+import { listed } from "@/lib/sentenceGap";
 
 // A reaction with one of the workspace's own emoji names it by its ID, as a
 // page icon does; the server keeps the same name.
@@ -196,7 +197,7 @@ function ReactionChip({ reaction, workspaceId, children }: {
   // A press takes the tip, as every tip goes as the mouse goes down (lib/tipTiming.ts).
   useTipPress(anchor !== null, () => setAnchor(null));
   const glyph = <ReactionGlyph emoji={reaction.emoji} workspaceId={workspaceId} />;
-  const names = reaction.userIds.map((id) => personName(id)).filter(Boolean).join(", ");
+  const people = reaction.userIds.map((id) => personName(id)).filter(Boolean), names = listed(people);
   return <>
     {children({
       onPointerEnter: (event) => { if (event.pointerType !== "touch") setAnchor(event.currentTarget.getBoundingClientRect()); },
@@ -208,7 +209,7 @@ function ReactionChip({ reaction, workspaceId, children }: {
       <span ref={tipRef} className={`${tipStyles.tip} ${styles.tip}`} style={popoverPlacementStyle(place)} role="tooltip" data-reaction-tip>
         <span className={styles.tipTile}>{glyph}</span>
         <span className={styles.tipLine}>
-          <Trans t={t} i18nKey="reactions.tip" values={{ names }} components={{ dim: <span className={styles.tipDim} />, emoji: glyph }} />
+          <Trans t={t} i18nKey="reactions.tip" count={people.length} values={{ names }} components={{ dim: <span className={styles.tipDim} />, emoji: glyph }} />
         </span>
       </span>,
       document.body,

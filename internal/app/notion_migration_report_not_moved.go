@@ -21,7 +21,15 @@ import (
 var notionMigrationReportGeneralCodes = map[string]bool{
 	notionMigrationAgendaFormatsNotRead: true, notionMigrationAgendaPersonNotMember: true,
 	notionMigrationAgendaSharingNotMoved: true, notionMigrationAgendaHistoryNotMoved: true,
-	notionMigrationAgendaAutomationsNotMoved: true,
+	notionMigrationAgendaAutomationsNotMoved: true, notionMigrationAgendaTemplateComments: true,
+}
+
+// notionMigrationPeopleErrorWords says why matching people didn't finish.
+func notionMigrationPeopleErrorWords(text map[string]string, code string) string {
+	if code == errorCodePermissionDenied {
+		return text["peopleDenied"]
+	}
+	return text["peopleFailed"]
 }
 
 // renderNotionMigrationReportNotMoved writes the section. What a tool said it
@@ -42,7 +50,7 @@ func renderNotionMigrationReportNotMoved(
 		line("- %s", comment)
 	}
 	if report.PeopleError != "" {
-		line("- "+text["people"], report.PeopleError)
+		line("- "+text["people"], notionMigrationPeopleErrorWords(text, report.PeopleError))
 	}
 	for _, people := range notionMigrationNotInvitedLines(language, details.NotInvited) {
 		line("- %s", people)
@@ -60,8 +68,10 @@ func renderNotionMigrationReportNotMoved(
 	codes, answered := map[string]int{}, notionMigrationPlanAnswered(plan)
 	for _, issue := range summary.Issues {
 		// A formula or rollup kept beside its target's moved: the structure's changes say it.
+		// How numbers show the looks left say, by property
+		// (notion_migration_formats_left_numbers.go).
 		if !details.Listed[issue.Code] && !answered(issue) && issue.Code != notionMigrationIssueCommentsUnreadable &&
-			issue.Code != notionMigrationAgendaComputedBeside {
+			issue.Code != notionMigrationAgendaComputedBeside && issue.Code != notionMigrationAgendaNumberDisplay {
 			codes[issue.Code]++
 		}
 	}
@@ -83,7 +93,7 @@ func renderNotionMigrationReportNotMoved(
 			if label, ok := text["issue:"+code]; ok {
 				line("- %s", notionMigrationIssueLine(label, codes[code]))
 			} else {
-				line("- %s: %d", code, codes[code])
+				line("- "+text["issue:other"], codes[code], notionMigrationReasonLabel(text, code))
 			}
 		}
 	}

@@ -391,7 +391,7 @@ func agentSignInRequestDevice(request agentSignInRequest, language string) strin
 // in their mail and push as their settings say — naming the agent and the
 // browser; it opens Settings › Account, where the device can be signed out.
 func notifyAgentSignInApproved(app core.App, request agentSignInRequest, ownerID, clientName string) {
-	workspaceID, err := personNoticeWorkspace(app, ownerID, "")
+	workspaceID, err := personNoticeInbox(app, ownerID, "")
 	// dropped read: a notice only; unread, the sign-in stands without it
 	if err != nil || workspaceID == "" {
 		return

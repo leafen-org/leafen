@@ -1,7 +1,7 @@
-// The rail's moon, Slack's focus mode: pressed, it goes on at once — the
-// theme grays, badges shrink to dots, notifications pause and the status
-// says so — with a card beside it for how long it lasts and the settings it
-// goes by; pressed again, it goes off.
+// The rail's moon, focus mode: pressed, it goes on at once — the theme grays,
+// badges shrink to dots, notifications pause and the status says so — with a
+// card beside it for how long it lasts and the settings it goes by; pressed
+// again, it goes off.
 import { useEffect, useState } from "react";
 
 import { act } from "./act";

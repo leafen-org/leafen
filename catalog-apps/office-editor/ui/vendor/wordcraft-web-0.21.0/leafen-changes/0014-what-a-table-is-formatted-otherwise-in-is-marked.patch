@@ -1,0 +1,481 @@
+diff --git a/crates/engine/src/cmd/fmt_revisions.rs b/crates/engine/src/cmd/fmt_revisions.rs
+index 8182e25..8f49689 100644
+--- a/crates/engine/src/cmd/fmt_revisions.rs
++++ b/crates/engine/src/cmd/fmt_revisions.rs
+@@ -431,13 +431,17 @@ pub fn resolve_containers(blocks: &mut Blocks, accept: bool, depth: usize) {
+             }
+             Block::Table(t) => {
+                 resolve_table(t, accept);
++                let mut resized = false;
+                 for r in &mut t.rows {
+                     resolve_row(r, accept);
+                     for c in &mut r.cells {
+-                        resolve_cell(c, accept);
++                        resized |= resolve_cell(c, accept);
+                         resolve_containers(&mut c.blocks, accept, depth + 1);
+                     }
+                 }
++                if resized {
++                    fit_grid(t);
++                }
+             }
+         }
+     }
+@@ -459,12 +463,50 @@ pub fn resolve_row(r: &mut Row, accept: bool) {
+ 
+ /// Accept or reject a cell's changes. Merges are the table's structure, not formatting: they stay.
+ /// A tracked merge or split of the cell is dropped either way, its cells left as they are (Word
+-/// for Windows).
+-pub fn resolve_cell(c: &mut Cell, accept: bool) {
++/// for Windows). Whether that gave the cell another width: its table's columns follow it ([`fit_grid`]).
++pub fn resolve_cell(c: &mut Cell, accept: bool) -> bool {
+     c.props.merge_change = None;
++    let width = c.props.width;
+     if let Some(ch) = c.props.fmt_change.take().filter(|_| !accept) {
+         c.props = CellProps { fmt_change: None, merge_change: None, span: c.props.span, vmerge: c.props.vmerge, ..ch.old };
+     }
++    c.props.width != width
++}
++
++/// Makes a table's columns as wide as its cells say, where every row's say the same: a rejected change of the cells'
++/// widths brings back the columns they had, which no file keeps the grid of. Else the grid stays.
++pub fn fit_grid(t: &mut Table) {
++    const SAME: f32 = 0.05;
++    let mut edges: Vec<Option<f32>> = vec![None; t.grid.len().saturating_add(1)];
++    let mut own: Vec<Option<f32>> = vec![None; t.grid.len()];
++    if let Some(first) = edges.first_mut() {
++        *first = Some(0.0);
++    }
++    for row in &t.rows {
++        if row.first_grid() != 0 || row.grid_after() != 0 {
++            return;
++        }
++        let (mut at, mut x) = (0usize, 0.0f32);
++        for cell in &row.cells {
++            let Some(w) = cell.props.width.filter(|w| w.is_finite() && *w > 0.0) else { return };
++            if cell.span() == 1
++                && let Some(column) = own.get_mut(at)
++            {
++                column.get_or_insert(w);
++            }
++            x += w;
++            at = at.saturating_add(cell.span());
++            let Some(edge) = edges.get_mut(at) else { return };
++            if (*edge.get_or_insert(x) - x).abs() > SAME {
++                return;
++            }
++        }
++    }
++    let between = edges.iter().zip(edges.iter().skip(1)).map(|(from, to)| Some((*to)? - (*from)?));
++    let Some(widths) = own.iter().zip(between).map(|(own, between)| own.or(between)).collect::<Option<Vec<f32>>>() else { return };
++    if widths.iter().all(|w| *w > 0.0) {
++        t.grid = widths;
++    }
+ }
+ 
+ /// Accept or reject a style definition change.
+@@ -511,13 +553,5 @@ pub fn row_diff(r: &RowProps) -> Vec<Value> {
+         .unwrap_or_default()
+ }
+ pub fn cell_diff(c: &CellProps) -> Vec<Value> {
+-    c.fmt_change
+-        .as_ref()
+-        .map(|ch| {
+-            diff(
+-                &CellProps { fmt_change: None, merge_change: None, ..ch.old.clone() },
+-                &CellProps { fmt_change: None, merge_change: None, ..c.clone() },
+-            )
+-        })
+-        .unwrap_or_default()
++    c.fmt_change.as_ref().map(|ch| diff(&strip_cell(&ch.old), &strip_cell(c))).unwrap_or_default()
+ }
+diff --git a/crates/engine/src/cmd/review/changes.rs b/crates/engine/src/cmd/review/changes.rs
+index 402f7f5..dbb9cb9 100644
+--- a/crates/engine/src/cmd/review/changes.rs
++++ b/crates/engine/src/cmd/review/changes.rs
+@@ -116,8 +116,8 @@ fn resolve_cell(s: &mut Session, story: StoryRef, path: &wordcraft_doc::Path, ac
+     fmt_revisions::resolve_table(t, accept);
+     if let Some(row) = t.rows.get_mut(r) {
+         fmt_revisions::resolve_row(row, accept);
+-        if let Some(cell) = row.cells.get_mut(c) {
+-            fmt_revisions::resolve_cell(cell, accept);
++        if row.cells.get_mut(c).is_some_and(|cell| fmt_revisions::resolve_cell(cell, accept)) {
++            fmt_revisions::fit_grid(t);
+         }
+     }
+     Ok(true)
+@@ -226,8 +226,11 @@ fn resolve_scope(s: &mut Session, story: StoryRef, path: &wordcraft_doc::Path, s
+         Scope::Cell => {
+             if let Some(cell) = t.rows.get_mut(r).and_then(|x| x.cells.get_mut(c)) {
+                 let merge = cell.props.merge_change.take();
+-                fmt_revisions::resolve_cell(cell, accept);
++                let resized = fmt_revisions::resolve_cell(cell, accept);
+                 cell.props.merge_change = merge;
++                if resized {
++                    fmt_revisions::fit_grid(t);
++                }
+             }
+         }
+         // Accepted or rejected alike, only the record goes: the cells stay as they are (Word).
+diff --git a/crates/engine/src/cmd/tools/compare.rs b/crates/engine/src/cmd/tools/compare.rs
+index 37eece1..519e4fd 100644
+--- a/crates/engine/src/cmd/tools/compare.rs
++++ b/crates/engine/src/cmd/tools/compare.rs
+@@ -6,6 +6,8 @@ use super::{
+ };
+ use wordcraft_doc::para::OBJ;
+ 
++mod tables;
++
+ /// Compare and Combine take the same settings.
+ pub(super) const COMPARE_PARAMS: &str = r#"{"path"?: string (revised document), "data"?: base64 (the revised document's bytes; `path` then only names it), "text"?: string (revised text), "original"?: string (original document; default: this one), "author"?: string (label changes with), "caseChanges"?: bool, "whiteSpace"?: bool, "formatting"?: bool (default true: differences count), "level"?: "word|character" (character: paragraphs over 2000 characters fall back to word; see characterFallback/notHonoured), "showIn"?: "original|revised|new" (revised/new: an untitled document), "moves"|"comments"|"tables"|"headersFooters"|"textBoxes"|"fields"?: bool (accepted; not honoured yet except tables, always compared), "footnotes"?: bool (default true: compare footnotes and endnotes)}"#;
+ 
+@@ -57,7 +59,8 @@ const MAX_CHAR_DIFF: usize = 2000;
+ /// [`MAX_CHAR_DIFF`] characters, it falls back to word-level diff for that paragraph, surfaces the
+ /// fallback count in `"characterFallback"`, and includes `"level"` in `"notHonoured"`. When a
+ /// same-text table has media changes but an incompatible layout or exceeds [`wordcraft_doc::table::MAX_TABLE_DEPTH`],
+-/// structural table replacement is deferred and `"tables"` is listed in `"notHonoured"`.
++/// structural table replacement is deferred and `"tables"` is listed in `"notHonoured"`; one laid out otherwise alone is
++/// deleted and put in whole, as one that says something else is.
+ pub(super) fn compare(s: &mut Session, v: &Value) -> CmdResult {
+     // A revised side given as plain text carries no real runs or properties; one opened from a
+     // path does. The diff takes the revised formatting only in the latter case.
+@@ -424,7 +427,11 @@ fn diff_blocks(doc: &mut Document, old: &[Arc<Block>], new: &[Arc<Block>], ctx:
+             Some(Op::Same) => {
+                 let (a, b) = (old.get(i), new.get(j));
+                 // The revised block, with its formatting and object changes tracked.
+-                if let (Some(Block::Para(pa)), Some(Block::Para(pb))) = (a.map(|x| &**x), b.map(|x| &**x)) {
++                if let (Some(x), Some(y)) = (a, b)
++                    && x == y
++                {
++                    out.push(x.clone());
++                } else if let (Some(Block::Para(pa)), Some(Block::Para(pb))) = (a.map(|x| &**x), b.map(|x| &**x)) {
+                     if !same_objects(&doc.parts, ctx.opts, pa, pb) {
+                         // Same text, but objects (text boxes, pictures…) differ: diffed, so the
+                         // original's objects aren't lost.
+@@ -1366,11 +1373,9 @@ fn table_pairs(old: &[Arc<Block>], new: &[Arc<Block>], ctx: &DiffCtx<'_>, depth:
+     pairs
+ }
+ 
+-/// Emit a matched (`Op::Same`) table pair into `out`. Layout-only or media-identical matches keep
+-/// the revised table as on `main`; tables with media differences are diffed cell by cell when
+-/// compatible and within [`wordcraft_doc::table::MAX_TABLE_DEPTH`], or otherwise preserve the
+-/// original table and its media and record a `"tables"` fallback in `notHonoured` without
+-/// emitting duplicate table shells.
++/// Emit a matched (`Op::Same`) table pair into `out`: diffed cell by cell where the two have the same rows and cells, so
++/// that what they are formatted otherwise in is tracked in its place. One laid out otherwise is deleted and put in whole;
++/// with other media too, the original table and its media stay and a `"tables"` fallback goes in `notHonoured`.
+ fn diff_matched_table(
+     doc: &mut Document,
+     (a, ta): (Option<&Arc<Block>>, &wordcraft_doc::table::Table),
+@@ -1379,26 +1384,28 @@ fn diff_matched_table(
+     depth: usize,
+     out: &mut Vec<Arc<Block>>,
+ ) {
+-    if ta == tb || table_media_keys(ta) == table_media_keys(tb) {
+-        if let Some(x) = b.or(a) {
+-            out.push(x.clone());
+-        }
++    let track_fmt = ctx.opts.formatting && !ctx.plain_revised;
++    let same_media = table_media_keys(ta) == table_media_keys(tb);
++    if same_media && !track_fmt {
++        out.extend(b.or(a).cloned());
+     } else if depth < wordcraft_doc::table::MAX_TABLE_DEPTH && same_table_cells(ta, tb, ctx) {
+         out.push(Arc::new(Block::Table(diff_table(doc, ta, tb, ctx, depth))));
++    } else if same_media {
++        out.extend(a.map(|x| Arc::new(mark_block(x, &|c| c.del = c.del.or(Some(ctx.del)), &|_| {}))));
++        out.extend(b.map(|x| Arc::new(mark_block(x, &|c| c.ins = Some(ctx.ins), &|c| c.del = None))));
++        ctx.changes = ctx.changes.saturating_add(2);
+     } else {
+-        if let Some(x) = a.or(b) {
+-            out.push(x.clone());
+-        }
++        out.extend(a.or(b).cloned());
+         *ctx.table_fallbacks = ctx.table_fallbacks.saturating_add(1);
+     }
+ }
+ 
+-/// Whether two tables have compatible grid widths, content controls, row counts, cell counts,
++/// Whether two tables have as many columns, the same content controls, row counts, cell counts,
+ /// spans and vertical merges so their properties and cells can be diffed 1-to-1 without losing
+-/// untrackable layout changes.
++/// untrackable layout changes. Columns of other widths are tracked by their cells ([`tables::widths_told`]).
+ fn same_table_cells(a: &wordcraft_doc::table::Table, b: &wordcraft_doc::table::Table, ctx: &DiffCtx<'_>) -> bool {
+     let track_fmt = ctx.opts.formatting && !ctx.plain_revised;
+-    (!track_fmt || a.grid == b.grid)
++    (!track_fmt || a.grid.len() == b.grid.len())
+         && a.controls == b.controls
+         && a.rows.len() == b.rows.len()
+         && a.rows.iter().zip(&b.rows).all(|(ra, rb)| {
+@@ -1476,6 +1483,8 @@ fn diff_table(
+     depth: usize,
+ ) -> wordcraft_doc::table::Table {
+     let mut t = b.clone();
++    let told = tables::widths_told(a, &mut t);
++    let a = told.as_ref().unwrap_or(a);
+     t.props = strip_table_props(&t.props);
+     t.props.fmt_change = record_prop_change(doc, ctx, strip_table_props(&a.props), &t.props);
+     for (ra, rb) in a.rows.iter().zip(&mut t.rows) {
+diff --git a/crates/engine/src/cmd/tools/compare/tables.rs b/crates/engine/src/cmd/tools/compare/tables.rs
+new file mode 100644
+index 0000000..a5d653d
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/compare/tables.rs
+@@ -0,0 +1,53 @@
++//! The columns of two tables of the same rows and cells, where they are not as wide in both.
++
++use wordcraft_doc::props::CellProps;
++use wordcraft_doc::table::Table;
++
++/// Two widths nearer than this (points) are one, rounded on its way through a file.
++const SAME_WIDTH: f32 = 0.1;
++
++fn near(a: f32, b: f32) -> bool {
++    (a - b).abs() < SAME_WIDTH
++}
++
++/// Puts how wide the columns of `b`, `a` revised, are in its cells, where a tracked change can hold it: no file keeps
++/// the grid a table had, but a cell's formatting before a change has its width. Answers `a` with its widths told so
++/// too, where its columns are other than `b`'s; where they are the same to the eye, or the cells take their widths from
++/// elsewhere, `b` is given `a`'s grid.
++pub(super) fn widths_told(a: &Table, b: &mut Table) -> Option<Table> {
++    for (ca, cb) in cells(a).zip(b.rows.iter_mut().flat_map(|r| r.cells.iter_mut().map(|c| &mut c.props))) {
++        if let (Some(was), Some(is)) = (ca.width, cb.width)
++            && near(was, is)
++        {
++            cb.width = Some(was);
++        }
++    }
++    let by_share = |t: &Table| cells(t).all(|c| c.width.is_none() && c.width_pct.is_some());
++    if a.grid.iter().zip(&b.grid).all(|(x, y)| near(*x, *y)) || (by_share(a) && by_share(b)) {
++        b.grid.clone_from(&a.grid);
++        return None;
++    }
++    let mut was = a.clone();
++    tell(&mut was);
++    tell(b);
++    Some(was)
++}
++
++fn cells(t: &Table) -> impl Iterator<Item = &CellProps> {
++    t.rows.iter().flat_map(|r| r.cells.iter().map(|c| &c.props))
++}
++
++/// Each cell that names no width takes the one its columns give it.
++fn tell(t: &mut Table) {
++    let grid = &t.grid;
++    for row in &mut t.rows {
++        let mut at = row.first_grid();
++        for cell in &mut row.cells {
++            let end = at.saturating_add(cell.span());
++            if cell.props.width.is_none() && cell.props.width_pct.is_none() {
++                cell.props.width = grid.get(at..end).map(|columns| columns.iter().sum());
++            }
++            at = end;
++        }
++    }
++}
+diff --git a/crates/engine/src/cmd/tools/tests.rs b/crates/engine/src/cmd/tools/tests.rs
+index efbdaa3..28fa298 100644
+--- a/crates/engine/src/cmd/tools/tests.rs
++++ b/crates/engine/src/cmd/tools/tests.rs
+@@ -1,6 +1,7 @@
+ use super::*;
+ 
+ mod compare_bytes;
++mod compare_formatting;
+ mod compare_stage0;
+ mod compare_tables;
+ 
+@@ -1277,7 +1278,7 @@ fn compare_detects_replaced_image_bytes_inside_unchanged_text_table() {
+ }
+ 
+ /// #6086: Same-text tables up to `MAX_TABLE_DEPTH` recurse cell by cell for replaced media;
+-/// layout-only matches keep a single table as on `main`, while incompatible layouts or nesting
++/// layout-only matches are deleted and put in whole, while incompatible layouts or nesting
+ /// beyond `MAX_TABLE_DEPTH` with replaced media defer structural table changes and report `"tables"`
+ /// in `notHonoured` without leaving duplicate table shells.
+ #[test]
+@@ -1371,7 +1372,7 @@ fn compare_table_image_replacement_handles_layout_fallbacks_and_max_depth() {
+     }
+ 
+     // Equal cell count but changed spans ([1, 2] vs [2, 1]):
+-    // - with identical image (layout-only match): keeps single table with 0 changes and no fallback flag;
++    // - with identical image (layout-only match): the table is deleted and put in whole, with no fallback flag;
+     // - with replaced image: defers structural replacement and reports `tables` in notHonoured.
+     let make_span_doc = |spans: [u32; 2], bytes: Vec<u8>| -> Document {
+         let mut d = Document::new();
+@@ -1406,9 +1407,8 @@ fn compare_table_image_replacement_handles_layout_fallbacks_and_max_depth() {
+     crate::io::save_path(&span_same_path, &make_span_doc([2, 1], base_png.clone())).unwrap();
+     let mut s_span_same = Session::new(make_span_doc([1, 2], base_png.clone()));
+     let r_span_same = s_span_same.run("review.compare", &json!({"path": span_same_path.to_string_lossy(), "showIn": "new"})).unwrap();
+-    assert_eq!(r_span_same["changes"], 0, "layout-only span match keeps old single-table behavior");
++    assert_eq!(r_span_same["changes"], 2, "a table laid out otherwise doesn't come in untold");
+     assert!(!r_span_same["notHonoured"].as_array().unwrap().iter().any(|v| v == "tables"));
+-    assert_single_table(&s_span_same.doc, 1, 2, "layout-only span match");
+ 
+     let span_diff_path = tmp.path("tbl-span-diff.docx");
+     crate::io::save_path(&span_diff_path, &make_span_doc([2, 1], rev_png.clone())).unwrap();
+@@ -1588,8 +1588,8 @@ fn compare_unchanged_text_table_tracks_table_row_cell_props_and_grid_widths() {
+     assert_eq!(r_no_fmt["changes"], 0);
+     assert_eq!(s_no_fmt.doc.body.iter().filter(|b| b.as_table().is_some()).count(), 1);
+ 
+-    // Image-free table with identical cell text and only a changed column width:
+-    // keeps the old single-table behavior without emitting two tables or empty shells.
++    // Image-free table with identical cell text and only a changed column width: the cell's change of
++    // width, in the one table, without two tables or empty shells.
+     let make_grid_doc = |width: f32| -> Document {
+         let mut d = Document::new();
+         let mut t = wordcraft_doc::table::Table::new(1, 1, width);
+@@ -1601,46 +1601,44 @@ fn compare_unchanged_text_table_tracks_table_row_cell_props_and_grid_widths() {
+     crate::io::save_path(&grid_path, &make_grid_doc(260.0)).unwrap();
+     let mut s_grid = Session::new(make_grid_doc(200.0));
+     let r_grid = s_grid.run("review.compare", &json!({"path": grid_path.to_string_lossy(), "showIn": "new"})).unwrap();
+-    assert_eq!(r_grid["changes"], 0, "image-free grid width match keeps old single-table behavior");
++    assert_eq!(r_grid["changes"], 1, "a column's width doesn't change untold");
+     assert!(!r_grid["notHonoured"].as_array().unwrap().iter().any(|v| v == "tables"));
+ 
+-    let assert_single_grid_table = |doc: &Document| {
++    let assert_single_grid_table = |doc: &Document, width: f32| {
+         let tables: Vec<&wordcraft_doc::table::Table> = doc.body.iter().filter_map(|b| b.as_table()).collect();
+         assert_eq!(tables.len(), 1, "must keep a single table with no duplicate empty shell");
+-        assert_eq!(tables[0].grid, vec![260.0]);
++        assert_eq!(tables[0].grid, vec![width]);
+         let p = tables[0].rows[0].cells[0].blocks[0].as_para().unwrap();
+         assert_eq!(p.plain_text(), "Cell");
+         assert!(p.runs.iter().all(|r| r.props.ins.is_none() && r.props.del.is_none()));
+     };
+-    assert_single_grid_table(&s_grid.doc);
++    assert_single_grid_table(&s_grid.doc, 260.0);
+ 
+-    for cmd in ["review.acceptAll", "review.rejectAll"] {
++    for (cmd, width) in [("review.acceptAll", 260.0), ("review.rejectAll", 200.0)] {
+         let mut s_res = Session::new(s_grid.doc.clone());
+         s_res.run(cmd, &json!({})).unwrap();
+-        assert_single_grid_table(&s_res.doc);
++        assert_single_grid_table(&s_res.doc, width);
+     }
+ 
+     let cmp_grid_path = tmp.path("cmp-grid.docx");
+     crate::io::save_path(&cmp_grid_path, &s_grid.doc).unwrap();
+     let reopened_grid = crate::io::open_path(&cmp_grid_path).unwrap();
+-    for cmd in ["review.acceptAll", "review.rejectAll"] {
++    for (cmd, width) in [("review.acceptAll", 260.0), ("review.rejectAll", 200.0)] {
+         let mut s_res = Session::new(reopened_grid.clone());
+         s_res.run(cmd, &json!({})).unwrap();
+-        assert_single_grid_table(&s_res.doc);
++        assert_single_grid_table(&s_res.doc, width);
+     }
+ 
+     // Replaced image + changed column grid width:
+-    // - with formatting enabled: incompatible grid width defers structural change and reports `tables`;
++    // - with formatting enabled: the width and the image are tracked in the single table;
+     // - with formatting disabled: tracks the replaced image in the single table.
+     let grid_img_path = tmp.path("rev-grid-img.docx");
+     crate::io::save_path(&grid_img_path, &make_styled_table_doc(rev_png.clone(), false, 260.0)).unwrap();
+     let mut s_grid_img = Session::new(make_styled_table_doc(base_png.clone(), false, 200.0));
+     let r_grid_img = s_grid_img.run("review.compare", &json!({"path": grid_img_path.to_string_lossy(), "showIn": "new"})).unwrap();
+-    assert_eq!(r_grid_img["changes"], 0);
+-    assert!(r_grid_img["notHonoured"].as_array().unwrap().iter().any(|v| v == "tables"));
++    assert_eq!(r_grid_img["changes"], 2);
++    assert!(!r_grid_img["notHonoured"].as_array().unwrap().iter().any(|v| v == "tables"));
+     assert_eq!(s_grid_img.doc.body.iter().filter(|b| b.as_table().is_some()).count(), 1);
+-    let t_grid_img = s_grid_img.doc.body[0].as_table().unwrap();
+-    assert_eq!(t_grid_img.grid, vec![200.0], "unsupported grid+media fallback preserves original table grid");
+     let assert_grid_base_img = |doc: &Document, label: &str| {
+         let p = doc.body[0].as_table().unwrap().rows[0].cells[0].blocks[0].as_para().unwrap();
+         let objs: Vec<(usize, &InlineObject)> = p.objects_with_offsets().collect();
+@@ -1648,10 +1646,10 @@ fn compare_unchanged_text_table_tracks_table_row_cell_props_and_grid_widths() {
+         let InlineObject::Image { media, .. } = objs[0].1 else { panic!("expected image") };
+         assert_eq!(doc.media.get(media).map(|b| &**b), Some(&base_png), "{label}");
+     };
+-    assert_grid_base_img(&s_grid_img.doc, "unsupported grid+media fallback preserves original image");
+     let mut s_grid_img_kept = Session::new(s_grid_img.doc.clone());
+     s_grid_img_kept.run("review.rejectAll", &json!({})).unwrap();
+-    assert_grid_base_img(&s_grid_img_kept.doc, "unsupported grid+media rejectAll keeps original image");
++    assert_grid_base_img(&s_grid_img_kept.doc, "rejectAll gives the original image back");
++    assert_eq!(s_grid_img_kept.doc.body[0].as_table().unwrap().grid, vec![200.0], "and the original width");
+ 
+     let mut s_grid_img_nf = Session::new(make_styled_table_doc(base_png.clone(), false, 200.0));
+     let r_grid_img_nf =
+diff --git a/crates/engine/src/cmd/tools/tests/compare_formatting.rs b/crates/engine/src/cmd/tools/tests/compare_formatting.rs
+new file mode 100644
+index 0000000..38c151d
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/tests/compare_formatting.rs
+@@ -0,0 +1,75 @@
++//! Compare of documents that say the same and are formatted otherwise: nothing of the revised one may come in untold.
++
++use super::*;
++use wordcraft_doc::Rgb;
++use wordcraft_doc::table::Table;
++
++/// "Before.", a table two columns wide that says "a" to "d", and "After.".
++fn with_table(format: &dyn Fn(&mut Table)) -> Document {
++    let mut doc = Document::from_text("Before.\nAfter.");
++    let mut table = Table::new(2, 2, 400.0);
++    for (cell, text) in table.rows.iter_mut().flat_map(|r| r.cells.iter_mut()).zip(["a", "b", "c", "d"]) {
++        cell.blocks = vec![para_block(Paragraph::with_text(text, CharProps::default()))];
++    }
++    format(&mut table);
++    doc.body.insert(1, Arc::new(Block::Table(table)));
++    doc
++}
++
++/// As a file holds it.
++pub(super) fn reopened(doc: &Document) -> Document {
++    crate::io::open_bytes("a.docx", &crate::io::save_bytes("a.docx", doc).unwrap()).unwrap()
++}
++
++/// Compares `original` with `revised` as files, saves and reopens what comes of it, and checks that rejecting all its
++/// changes gives the original back and accepting them the revised one. Answers the changes it lists.
++pub(super) fn told(original: &Document, revised: &Document, same: &dyn Fn(&Document, &Document) -> bool) -> Vec<Value> {
++    let (original, revised) = (reopened(original), reopened(revised));
++    let data = crate::cmd::insert::base64_encode(&crate::io::save_bytes("b.docx", &revised).unwrap());
++    let mut s = Session::new(original.clone());
++    s.run("review.compare", &json!({"path": "b.docx", "data": data, "author": "Reviewer"})).unwrap();
++    for doc in [s.doc.clone(), reopened(&s.doc)] {
++        for (resolve, want) in [("review.acceptAll", &revised), ("review.rejectAll", &original)] {
++            let mut s = Session::new(doc.clone());
++            s.run(resolve, &json!({})).unwrap();
++            assert!(same(&s.doc, want), "{resolve}: {:#?}\nis not\n{:#?}", s.doc.body, want.body);
++            assert!(s.run("review.changes", &json!({})).unwrap().as_array().unwrap().is_empty());
++        }
++    }
++    s.run("review.changes", &json!({})).unwrap().as_array().unwrap().clone()
++}
++
++/// The properties each change sets.
++pub(super) fn props(changes: &[Value]) -> Vec<Vec<String>> {
++    let names = |c: &Value| c["props"].as_array().into_iter().flatten().map(|p| p["prop"].as_str().unwrap_or("").to_string()).collect();
++    changes.iter().map(names).collect()
++}
++
++/// A cell's colour and lines, bold words in one, a column's width and the table's place are each a change of its own: the
++/// revised table was put in the original's place with nothing marked.
++#[test]
++fn what_a_table_is_formatted_otherwise_in_is_marked() {
++    let plain = with_table(&|_| {});
++    let same = |a: &Document, b: &Document| a.body == b.body;
++    let told = |format: &dyn Fn(&mut Table)| props(&told(&plain, &with_table(format), &same));
++    assert_eq!(told(&|_| {}), Vec::<Vec<String>>::new());
++    assert_eq!(told(&|t| t.rows[0].cells[1].props.shading = Some(Rgb(255, 255, 0))), [["shading"]]);
++    let line = wordcraft_doc::props::Borders::box_(wordcraft_doc::props::Border {
++        color: Some(Rgb(255, 0, 0)),
++        ..wordcraft_doc::props::Border::single(3.0)
++    });
++    assert_eq!(told(&|t| t.rows[1].cells[0].props.borders = Some(line)), [["borders"]]);
++    let bold = |t: &mut Table| {
++        t.rows[1].cells[1].blocks = vec![para_block(Paragraph::with_text("d", CharProps { bold: Some(true), ..CharProps::default() }))];
++    };
++    assert!(told(&bold).iter().flatten().any(|p| p == "bold"));
++    assert_eq!(told(&|t| t.props.align = Some(wordcraft_doc::props::Align::Center)), [["align"]]);
++    let wider = |t: &mut Table| {
++        t.grid = vec![100.0, 300.0];
++        for (cell, width) in t.rows.iter_mut().flat_map(|r| r.cells.iter_mut()).zip([100.0, 300.0, 100.0, 300.0]) {
++            cell.props.width = Some(width);
++        }
++    };
++    let widths = told(&wider);
++    assert_eq!(widths, [["width"], ["width"], ["width"], ["width"]]);
++}

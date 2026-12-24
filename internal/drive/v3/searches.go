@@ -6,10 +6,10 @@ import (
 	"unicode/utf8"
 )
 
-// What a person searched for lately, which the search box offers again as
-// the original's does: kept with the person, not in the browser, so it is
-// there on their other devices and leaves nothing behind where they log out.
-// How many it shows, keeps and how long one may be are the contract's bounds.
+// What a person searched for lately, which the search box offers again: kept
+// with the person, not in the browser, so it is there on their other devices
+// and leaves nothing behind where they log out. How many it shows, keeps and
+// how long one may be are the contract's bounds.
 
 func (api *API) searchesRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
 	handle(searchesListHTTPMethod+" "+searchesListPath, api.listSearches)
@@ -21,7 +21,7 @@ func (api *API) listSearches(response http.ResponseWriter, request *http.Request
 	texts, err := idsOf(request.Context(), api.store.DB(), `SELECT text FROM recent_searches WHERE user_id = ? ORDER BY time DESC LIMIT ?`,
 		person.UserID, searchesShown)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if texts == nil {
@@ -44,7 +44,7 @@ func (api *API) keepSearch(response http.ResponseWriter, request *http.Request, 
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -57,7 +57,7 @@ func (api *API) keepSearch(response http.ResponseWriter, request *http.Request, 
 		err = tx.Commit()
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.WriteHeader(http.StatusNoContent)
@@ -68,7 +68,7 @@ func (api *API) forgetSearches(response http.ResponseWriter, request *http.Reque
 	text := request.URL.Query().Get("text")
 	if _, err := api.store.DB().ExecContext(request.Context(), `DELETE FROM recent_searches WHERE user_id = ? AND (? = '' OR text = ?)`,
 		person.UserID, text, text); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.WriteHeader(http.StatusNoContent)

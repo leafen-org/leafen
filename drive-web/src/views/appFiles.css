@@ -1,0 +1,14 @@
+/* The apps' own files: their places in rows and tiles, and the band over one. */
+.app-mark { flex: none; border-radius: 22%; object-fit: cover; }
+.file-row.app-cols { grid-template-columns: minmax(0, 1fr) 48px; }
+.app-tile { display: flex; align-items: center; justify-content: center; }
+.app-band { display: flex; align-items: center; gap: 12px; margin: 8px 0; min-height: 40px; box-sizing: border-box; padding-block: 4px; background: var(--search); }
+.app-band > .text-button { flex: none; }
+.app-band .app-mark { border-radius: 4px; }
+.apps-too { padding: 12px 8px 24px; }
+.apps-too .text-button { display: inline-flex; align-items: center; gap: 8px; }
+/* As narrow as a phone's window, what it says has the line to itself. */
+@media (max-width: 600px) {
+  .app-band { flex-wrap: wrap; }
+  .app-band > .grow { flex-basis: calc(100% - 40px); }
+}

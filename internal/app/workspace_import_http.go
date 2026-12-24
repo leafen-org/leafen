@@ -108,6 +108,7 @@ func (r *durableJobRunner) cancelWorkspaceImport(event *core.RequestEvent) error
 	}
 	missing := false
 	unavailable := false
+	var late jobCancelLate
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		if authErr := authorizeWorkspaceImportJob(txApp, user.Id, workspaceID, jobID); authErr != nil {
 			return authErr
@@ -123,16 +124,13 @@ func (r *durableJobRunner) cancelWorkspaceImport(event *core.RequestEvent) error
 		if job.Status == durableJobStatusCanceled {
 			return nil
 		}
-		if job.Status != durableJobStatusQueued {
-			unavailable = true
-			return nil
-		}
 		payload, decodeErr := decodeWorkspaceImportPayload(job)
 		if decodeErr != nil {
 			return decodeErr
 		}
-		if payload.Phase == workspaceImportPhasePublishCleanup {
+		if job.Status != durableJobStatusQueued || payload.Phase == workspaceImportPhasePublishCleanup {
 			unavailable = true
+			late = workspaceImportLateCancel(payload, job.Status == durableJobStatusQueued, job.Status)
 			return nil
 		}
 		payload.CancelRequested = true
@@ -155,7 +153,7 @@ func (r *durableJobRunner) cancelWorkspaceImport(event *core.RequestEvent) error
 		return apiError(event, http.StatusNotFound, errorCodeJobNotFound, "Import not found.")
 	}
 	if unavailable {
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportStateInvalid, "An import that has started or finished publishing can't be canceled.")
+		return refuseJobCancel(event, errorCodeWorkspaceImportStateInvalid, late)
 	}
 	if err != nil {
 		if isPermissionDenied(err) {
@@ -237,6 +235,14 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 			}
 		}
 	}
+	leftOut, err := workspaceImportLeftOutSaidOf(r.app, job.Owner, workspaceID, payload.ArchiveLeftOut, status)
+	if err != nil {
+		return workspaceImportJob{}, err
+	}
+	missing, missingPages, err := workspaceImportMissingFilesSaid(r.app, job.Owner, workspaceID, payload.MissingFiles, status)
+	if err != nil {
+		return workspaceImportJob{}, err
+	}
 	return workspaceImportJob{
 		ID: job.ID, WorkspaceID: job.WorkspaceID, RequestID: job.RequestID, Format: payload.Format, Title: title,
 		Status: status, Phase: payload.Phase, ProcessedItems: job.Processed, TotalItems: job.Total,
@@ -248,10 +254,27 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 		DiagnosticReference: optionalWorkspaceImportString(job.DiagnosticReference),
 		Duplicate:           duplicate, Created: job.Created, Updated: job.Updated, FailedReason: failedReason,
 		Warning: strings.Join(slices.DeleteFunc([]string{workspaceImportPlaceWarning(payload),
-			workspaceImportUnreadWarning(payload.CSVUnread), workspaceImportDayOrderWarning(payload.CSVDayOrders)},
+			workspaceImportLeftOutWarning(leftOut), workspaceImportUnreadWarning(payload.CSVUnread), workspaceImportDayOrderWarning(payload.CSVDayOrders),
+			workspaceImportMissingFilesWarning(missing, missingPages)},
 			func(said string) bool { return said == "" }), " "),
-		UnreadCells: payload.CSVUnread, Resumable: resumable,
+		UnreadCells: payload.CSVUnread, LeftOut: leftOut, Resumable: resumable, MissingFiles: missing, MissingFilePages: missingPages,
+		Into: workspaceImportInto(payload),
 	}, nil
+}
+
+// workspaceImportInto is where an import put what it brought when that was
+// there before it: "page" for Markdown that took the place of a page's body
+// or was added to it, "database" for rows a CSV joined to a database; ""
+// for one that made its own page. What a cancel too late says to do with it
+// once it is done depends on it (job_cancel_refusal.go, jobCancelLate.ts).
+func workspaceImportInto(payload workspaceImportJobPayload) string {
+	switch {
+	case payload.MergeDataSourceID != "":
+		return "database"
+	case payload.ReplaceExistingPage || payload.AppendToExistingPage:
+		return "page"
+	}
+	return ""
 }
 
 // authorizeWorkspaceImportJob lets a person follow or cancel an import of

@@ -5,9 +5,9 @@
   "youSuffix": "Jy",
   "roles": {
     "owner": "eienaar",
-    "admin": "admin",
-    "security_admin": "sekuriteitsadmin",
-    "billing_admin": "faktureringsadmin",
+    "admin": "administrateur",
+    "security_admin": "sekuriteitsadministrateur",
+    "billing_admin": "faktureringsadministrateur",
     "member": "lid",
     "guest": "gas"
   },
@@ -34,7 +34,7 @@
     "leaf": "Blaar",
     "palm": "Palmboom",
     "plant": "Potplant",
-    "acorn": "Eikel",
+    "acorn": "Akker",
     "clover": "Klawer",
     "coffee": "Koffie",
     "icecream": "Roomys",

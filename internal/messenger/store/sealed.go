@@ -16,12 +16,12 @@ import (
 )
 
 // The messenger's secrets — what its apps sign and prove themselves with,
-// the tokens people gave apps of other services, a Slack bridge's tokens, the
+// the tokens people gave apps of other services, a bridge's tokens, the
 // addresses and invitations whose secret lets whoever has it in, and the
 // server's own keys — are kept sealed with the server's settings key, as the
 // documents' and the apps' own secrets are. The key lives in the data folder
-// beside the file, never in it: whoever reads the file alone, or a copy of
-// it, opens nothing with it, and a backup of the whole server brings both.
+// beside the file, never in it: whoever reads the file alone, or a copy of it,
+// opens nothing with it, and a backup of the whole server brings both.
 //
 // What is only compared is kept as a hash instead, and needs no key: tokens,
 // incoming webhooks, share links, a client secret as an app proves itself.

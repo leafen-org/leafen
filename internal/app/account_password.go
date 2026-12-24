@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -64,11 +65,12 @@ func setAccountPassword(event *core.RequestEvent) error {
 		if known {
 			return errAccountPasswordKnown
 		}
-		// With no passkey either, it is the account's first way in (passkey_add_check.go).
+		// With no passkey for this address either, it is the account's first way in here (passkey_add_check.go).
+		_, capability, _ := configuredPasskeyRP()
 		passkeys := 0
 		// dropped read: the narrower side; unread, the next passkey added asks for this password
-		first = txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_passkeys}} WHERE [[user_id]] = {:user}`).
-			Bind(dbx.Params{"user": user.Id}).Row(&passkeys) == nil && passkeys == 0
+		first = txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_passkeys}} WHERE [[user_id]] = {:user} AND [[rp_id]] = {:here}`).
+			Bind(dbx.Params{"user": user.Id, "here": capability.RPID}).Row(&passkeys) == nil && passkeys == 0
 		current, err := txApp.FindRecordById("users", user.Id)
 		if err != nil {
 			return err
@@ -316,10 +318,18 @@ func changeAccountPasswordWith(
 		if err != nil {
 			return err
 		}
-		if method != authSessionMethodDevice {
+		if method == authSessionMethodDevice {
+			// Where its organization asks for a password rather than a device,
+			// the password just given is what it signs in with.
+			if err := authorizeDeviceSignIn(txApp, current.Id); errors.Is(err, errDeviceSignInRestricted) {
+				method = samlAuthenticationMethodPassword
+			}
+		} else {
 			method = samlAuthenticationMethodPassword
 		}
-		if err := revokeAllBrowserSessions(txApp, current.Id); err != nil {
+		// The list keys this device gave other servers' pages go on with its new sign-in.
+		before := currentBrowserSessionID(event)
+		if _, err := endSignInsAnd(txApp, `[[owner_id]] = {:ownerId}`, dbx.Params{"ownerId": current.Id}, before, ""); err != nil {
 			return err
 		}
 		if err := clearMustChangePasswordInTransaction(txApp, current.Id); err != nil {
@@ -328,11 +338,17 @@ func changeAccountPasswordWith(
 		if keyed {
 			return nil
 		}
+		metadata := browserSessionMetadataFromEvent(event)
+		// The password in use, given just now, proves the person on a device's sign-in too.
+		metadata.ProvedAt = time.Now().UTC().UnixMilli()
 		response, err = issueAuthenticatedBrowserSessionInTransaction(
-			txApp, current, browserSessionMetadataFromEvent(event), false,
+			txApp, current, metadata, false,
 			method, "", secondFactor,
 		)
-		return err
+		if err != nil {
+			return err
+		}
+		return switcherKeysGoOnIn(txApp, current.Id, before, response.SessionID)
 	})
 	return response, err
 }

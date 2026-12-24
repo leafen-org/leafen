@@ -1,14 +1,15 @@
 package v3
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"sync"
 )
 
-// The roles a person can hold on an item, in Google Drive's names, ranked
-// by what each allows.
+// The roles a person can hold on an item, in the Drive API's names, ranked by
+// what each allows.
 var roleRank = map[string]int{"": 0, "reader": 1, "commenter": 2, "writer": 3, "fileOrganizer": 4, "organizer": 5, "owner": 6}
 
 // atLeast says whether role allows at least what wanted does.
@@ -23,9 +24,9 @@ func better(a, b string) string {
 	return a
 }
 
-// folderDepth is how deep folders go, as Google's: a folder a hundred
-// levels below the top of My Drive or a shared drive is the deepest one;
-// making or moving a folder deeper is refused (depth.go).
+// folderDepth is how deep folders go: a folder a hundred levels below the top
+// of My Drive or a shared drive is the deepest one; making or moving a folder
+// deeper is refused (depth.go).
 const folderDepth = 100
 
 // maxDepth bounds a walk up an item's folders: from an item in the deepest
@@ -41,7 +42,8 @@ const maxDepth = folderDepth + 2
 // drive's item, what the drive itself lets in (inDrive). Someone shut from its
 // owner (shutFrom) reaches nothing of theirs, nor does one a data protection
 // rule keeps from what the item holds (protectedFrom). Whoever asks with no
-// sign-in has anyone's alone, and reads at most (anonymous.go).
+// sign-in has anyone's alone, and reads at most (anonymous.go). An installed
+// app's own place, and the app's own account, go by placeRole before all of it.
 func (api *API) role(ctx context.Context, q querier, person member, item *file) (string, error) {
 	if person.anonymous() {
 		return api.anonymousRole(ctx, q, person, item)
@@ -50,6 +52,9 @@ func (api *API) role(ctx context.Context, q querier, person member, item *file) 
 }
 
 func (api *API) roleHeld(ctx context.Context, q querier, person member, item *file) (string, error) {
+	if placed, role, err := api.placeRole(ctx, q, person, item); err != nil || placed {
+		return role, err
+	}
 	if item.Owner.Valid && item.Owner.String == person.UserID {
 		return "owner", nil
 	}
@@ -76,6 +81,11 @@ func (api *API) roleHeld(ctx context.Context, q querier, person member, item *fi
 // from outside the organization, by its own setting or its unit's. The
 // administrator manages every other one.
 func (api *API) inDrive(ctx context.Context, q querier, person member, driveID string) (role string, shut bool, err error) {
+	if app, err := api.appOf(ctx, q, driveID); err != nil {
+		return "", true, err
+	} else if app != "" || person.run != nil {
+		return api.inPlace(ctx, q, person, driveID)
+	}
 	groups, err := api.groupsOf(ctx, q, person)
 	if err != nil {
 		return "", true, err
@@ -313,15 +323,60 @@ const rulesOfDrive = `COALESCE((SELECT (d.copy_requires_writer_permission <> 0) 
 	FROM drives d WHERE d.id = f.drive_id), 0) + COALESCE((SELECT SUM(DISTINCT r.does) FROM protection_findings g JOIN protection_rules r ON r.id = g.rule_id
 	WHERE g.file_id = f.id AND g.holds = 1 AND r.state = 'ACTIVE'), 0)`
 
-// manages says whether a role may move, trash and restore an item: its
-// owner, or in a shared drive a content manager or manager.
-func manages(item *file, role string) bool {
-	return role == "owner" || item.Drive.Valid && atLeast(role, "fileOrganizer")
+// manages says whether a person, by their role on an item, may move it within
+// its drive and put it in the trash: its owner, or in a shared drive a
+// content manager or manager of the folder it is in. One given that role on a
+// folder alone manages what the folder holds, and neither moves the folder
+// itself nor puts it in the trash. Restoring it is theirs too, and others'
+// (mayRestore); out of its shared drive only the drive's managers take
+// anything (takesOut).
+func (known *roles) manages(ctx context.Context, item *file, role string) (bool, error) {
+	switch {
+	case role == "owner", item.Drive.Valid && role == "organizer":
+		return true, nil
+	case !item.Drive.Valid || !item.Parent.Valid || !atLeast(role, "fileOrganizer"):
+		return false, nil
+	}
+	folder, err := known.on(ctx, item.Parent.String)
+	return err == nil && atLeast(folder.role, "fileOrganizer"), err
+}
+
+// takesOut says whether a role may move an item out of its drive: its
+// owner's, or a shared drive's managers'. What leaves a shared drive becomes
+// the mover's own or another drive's, out of its members' reach.
+func takesOut(item *file, role string) bool {
+	return role == "owner" || item.Drive.Valid && role == "organizer"
+}
+
+// bringsFolders says whether a role on a folder of a shared drive may move
+// another folder in from outside the drive: its managers' alone, as they alone
+// take one out again (takesOut), and with it all it holds. Whoever adds to the
+// drive moves files in, and makes folders there or uploads them.
+func bringsFolders(folder *file, role string) bool {
+	return folder.isFolder() && folder.Drive.Valid && role == "organizer"
+}
+
+// mayRestore says whether the person, by their role on an item, may take it
+// out of the trash — the one judgment every door that restores asks, and what
+// canUntrash says: who may put it there (manages), and in a shared drive who
+// adds files to the folder it is in. So a shared drive's contributors
+// restore, and those of one folder what was in it, though they neither trash,
+// move nor delete; one the item alone is shared with doesn't, an editor or a
+// content manager of it neither.
+func (known *roles) mayRestore(ctx context.Context, item *file, role string) (bool, error) {
+	if !item.Drive.Valid || role == "organizer" {
+		return known.manages(ctx, item, role)
+	}
+	if !item.Parent.Valid || !atLeast(role, "writer") {
+		return false, nil
+	}
+	folder, err := known.on(ctx, item.Parent.String)
+	return err == nil && atLeast(folder.role, "writer"), err
 }
 
 // find loads an item and the person's role on it, answering for them when
-// it isn't there or they may not see it — Google says not found for both —
-// or when their role is less than wanted.
+// it isn't there or they may not see it — not found for both, so an ID by
+// itself tells nothing — or when their role is less than wanted.
 func (api *API) find(ctx context.Context, q querier, person member, id, wanted string) (*file, string, error) {
 	item, err := loadFile(ctx, q, person, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -335,6 +390,12 @@ func (api *API) find(ctx context.Context, q querier, person member, id, wanted s
 		return nil, "", err
 	}
 	if role == "" {
+		if told, err := api.told(ctx, q, person, item); err != nil || told {
+			return item, "", cmp.Or(err, errAppManages)
+		}
+		if err := api.decidedByApp(ctx, q, person, item); err != nil {
+			return nil, "", err
+		}
 		return nil, "", errNotFound
 	}
 	if !atLeast(role, wanted) {

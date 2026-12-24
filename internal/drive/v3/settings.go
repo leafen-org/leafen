@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-// A person's drive settings are Leafen's resource beside Google's, for what
-// Google Drive's settings page keeps; contracts/drive-settings-wire.json
-// writes what settings.get answers and what settings.update takes.
+// A person's drive settings are a resource of Leafen's own, as the Drive API
+// has none; contracts/drive-settings-wire.json writes what settings.get answers
+// and what settings.update takes.
 
 // documentStylesMost is the most a person's document styles take, written.
 const documentStylesMost = 16 << 10
@@ -28,7 +28,7 @@ var settingChoices = map[string]map[string]bool{
 func (api *API) getSettings(response http.ResponseWriter, request *http.Request, person member) {
 	resource, err := api.readSettings(request, person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	fields := request.URL.Query().Get("fields")
@@ -104,7 +104,7 @@ func (api *API) updateSettings(response http.ResponseWriter, request *http.Reque
 	db := api.store.DB()
 	if _, err := db.ExecContext(ctx, `INSERT INTO user_settings (user_id, modified_time) VALUES (?, ?)
 		ON CONFLICT (user_id) DO NOTHING`, person.UserID, Now()); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for column, value := range map[string]*string{"start_page": wanted.StartPage, "appearance": wanted.Appearance,
@@ -118,7 +118,7 @@ func (api *API) updateSettings(response http.ResponseWriter, request *http.Reque
 		}
 		if _, err := db.ExecContext(ctx, `UPDATE user_settings SET `+column+` = ?, modified_time = ? WHERE user_id = ?`,
 			*value, Now(), person.UserID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -131,7 +131,7 @@ func (api *API) updateSettings(response http.ResponseWriter, request *http.Reque
 		}
 		if _, err := db.ExecContext(ctx, `UPDATE user_settings SET `+column+` = ?, modified_time = ? WHERE user_id = ?`,
 			boolInt(*value), Now(), person.UserID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -143,7 +143,7 @@ func (api *API) updateSettings(response http.ResponseWriter, request *http.Reque
 		}
 		if _, err := db.ExecContext(ctx, `UPDATE user_settings SET office_view = ?, modified_time = ? WHERE user_id = ?`,
 			kept, Now(), person.UserID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -158,13 +158,13 @@ func (api *API) updateSettings(response http.ResponseWriter, request *http.Reque
 		}
 		if _, err := db.ExecContext(ctx, `UPDATE user_settings SET document_styles = ?, modified_time = ? WHERE user_id = ?`,
 			kept, Now(), person.UserID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
 	if wanted.DefaultApps != nil {
 		if err := api.setDefaultApps(ctx, person.UserID, *wanted.DefaultApps); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}

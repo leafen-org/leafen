@@ -1,49 +1,63 @@
-// 환경설정 › 알림, as Slack's: messaging defaults — how one is notified
-// (banners on computers, on phones), what about (everything, or mentions and
-// direct messages), and also thread replies, VIPs while paused, new huddles,
-// and phones by settings of their own; what Activity shows; channel keywords;
+// 환경설정 › 알림: messaging defaults — how one is notified (banners on
+// computers, on phones), what about (everything, or mentions and direct
+// messages), and also thread replies, VIPs while paused, new huddles, and
+// phones by settings of their own; what Activity shows; channel keywords;
 // reminders' default time; when phones hear of what comes while one is away
 // from the desktop, the summary after two weeks away, and emails (the
-// account's, in Leafen's settings); sound and appearance — a message's words
-// in its notice, no sound for messages or huddles, and the huddles' sound.
+// account's, in Leafen's settings); sound and appearance — a message's words in
+// its notice, no sound for messages or huddles, and the huddles' sound. The
+// part's title and sound and appearance lead into the guide.
 import { useState, type ReactNode } from "react";
 
+import { inAppWindow } from "@leafen/shared-web/appWindow";
 import { openOwnPlace } from "@leafen/shared-web/ownPlaces";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useMessengerPush } from "./DesktopPushBand";
+import { GuideLink } from "./guide";
 import * as I from "./icons";
 import { clockShape, setMyPref, useMyPref } from "./myPrefs";
 import { PrefPick, PrefTick } from "./prefParts";
-import { HUDDLE_SOUNDS, playHuddleSound } from "./ringSounds";
+import { useNameRules } from "./quick";
+import { callSounds, playHuddleSound } from "./ringSounds";
 import { SelectField } from "./SelectField";
 import type { Word, Words } from "./words";
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
-// How long phones wait for one to be away, in Slack's order.
+// How long phones wait for one to be away, in their order.
 const WAITS = ["now", "", "1", "2", "5", "10", "15", "20", "30"];
 
-/** 데스크톱 알림: the reader's choice for every computer of theirs — turned
- * on, this browser's notices are asked for too, where they aren't yet. The
- * tick is the choice, so what this browser does is said under it where the
- * two differ: refused, failed, or the ask closed without an answer, as the
- * band says it (DesktopPushBand). */
-function DesktopTick({ t }: { t: Words }) {
-  const on = useMyPref("notify_desktop") !== "false";
+/** What goes with a choice of notices on computers (on): this browser's asked
+ * for, where they aren't yet (ask), as it is turned on; and what to say under
+ * it (note) where this browser does otherwise — refused, failed, or the ask
+ * closed without an answer, as the band says it (DesktopPushBand), or an
+ * address at which no browser takes any: plain http on the network. */
+export function useDesktopNotices(on: boolean) {
   const push = useMessengerPush();
   const [asked, setAsked] = useState(false);
   const note: Word | "" = push.state === "documents" ? "desktopNoticesByDocuments" : push.state === "denied" ? "desktopNoticesDenied"
+    : push.state === "unsupported" && !window.isSecureContext && !inAppWindow() ? "desktopNoticesNeedHttps"
     : push.state === "failed" ? "pushBandFailed" : asked && push.state === "off" ? "pushBandHowTo" : "";
+  return {
+    note: on ? note : "",
+    role: push.state === "failed" ? "alert" : asked ? "status" : undefined,
+    ask: () => void (push.state === "off" && (setAsked(true), push.turn(true))),
+  } as const;
+}
+
+/** 데스크톱 알림: the reader's choice for every computer of theirs. */
+function DesktopTick({ t }: { t: Words }) {
+  const on = useMyPref("notify_desktop") !== "false";
+  const notices = useDesktopNotices(on);
   return (
     <>
       <label className="m-preferences-choice">
         <input type="checkbox" checked={on} onChange={() => {
           void setMyPref("notify_desktop", on ? "false" : "");
-          if (!on && push.state === "off") (setAsked(true), push.turn(true));
+          if (!on) notices.ask();
         }} />
         <span>{t("notifyDesktopTick")}</span>
       </label>
-      {on && note && (
-        <p className="m-preferences-note m-preferences-under" role={push.state === "failed" ? "alert" : asked ? "status" : undefined}>{t(note)}</p>
-      )}
+      {notices.note && <p className="m-preferences-note m-preferences-under" role={notices.role}>{t(notices.note)}</p>}
     </>
   );
 }
@@ -54,16 +68,20 @@ export function NotifyPreferences({ t, language, keywords }: { t: Words; languag
   const clock = (value: string) => new Intl.DateTimeFormat(language, clockShape()).format(new Date(`2000-01-01T${value}`));
   const reminder = useMyPref("reminder_time") || "09:00";
   const sound = useMyPref("huddle_sound");
+  const { firstLists } = useNameRules();
   const levels = [
     { value: "", label: t("notifyEverything") },
     { value: "mentions", label: t("notifyMentionsDms"), about: "@you, @channel, @here" },
     // One who chose nothing before reads it as it is.
     ...(level === "nothing" ? [{ value: "nothing", label: t("notifyNothing") }] : []),
   ];
-  const waitWord = (one: string) => one === "now" ? t("phoneWaitNow") : one === "" ? t("phoneWaitAway") : one === "1" ? t("phoneWaitMinute") : t("phoneWaitMinutes", { count: Number(one) });
+  const waitWord = (one: string) => one === "now" ? t("phoneWaitNow") : one === "" ? t("phoneWaitAway") : t("phoneWaitMinutes", { count: Number(one) });
   return (
     <section className="m-pref-small">
-      <h3 className="m-pref-title">{t("notifyMessagingDefaults")}</h3>
+      <div className="m-pref-title-row">
+        <h3 className="m-pref-title">{t("notifyMessagingDefaults")}</h3>
+        <GuideLink to="notifications" marked help>{t("notifyGuide")}</GuideLink>
+      </div>
       <p className="m-pref-about">{t("notifyDefaultsHint")}</p>
       <h4>{t("notifyHow")}</h4>
       <p className="m-pref-about">{t("notifyHowHint")}</p>
@@ -104,7 +122,7 @@ export function NotifyPreferences({ t, language, keywords }: { t: Words; languag
       <hr className="m-preferences-line" />
       <h3 className="m-pref-title">{t("remindersTitle")}</h3>
       <p className="m-pref-label">{t("reminderTimeLabel")}</p>
-      {/* As Slack's: a time typed or picked, a clock before it. */}
+      {/* A time typed or picked, a clock before it. */}
       <div className="m-preferences-clock">
         <I.Clock size={16} />
         <SelectField search label={t("reminderTimeLabel")} value={reminder} options={HALF_HOURS.map((one) => ({ value: one, label: clock(one) }))}
@@ -120,13 +138,16 @@ export function NotifyPreferences({ t, language, keywords }: { t: Words; languag
         {t("emailNoticesButton")} <I.External size={12} />
       </button>
       <hr className="m-preferences-line" />
-      <h3 className="m-pref-title">{t("soundAppearance")}</h3>
+      <div className="m-pref-title-row">
+        <h3 className="m-pref-title">{t("soundAppearance")}</h3>
+        <GuideLink to="notifications" marked help><strong>{t("notifyHelp")}</strong></GuideLink>
+      </div>
       <PrefTick name="notify_preview" byDefault words={<>{t("notifyPreviewTick")} <span className="m-dim">{t("notifyPreviewHint")}</span></>} />
       <PrefTick name="mute_messages" byDefault={false} words={t("muteMessages")} />
       <PrefTick name="mute_huddles" byDefault={false} words={t("muteHuddles")} />
       <p className="m-pref-label">{t("huddleSoundLabel")}</p>
       <div className="m-preferences-pick m-pref-sound">
-        <SelectField label={t("huddleSoundLabel")} value={sound} options={HUDDLE_SOUNDS.map(([value, word]) => ({ value, label: t(word) }))}
+        <SelectField label={t("huddleSoundLabel")} value={sound} options={callSounds(firstLists).map(([value, word]) => ({ value, label: t(word) }))}
           onChange={(next) => {
             void setMyPref("huddle_sound", next);
             // Picked, it is heard once.
@@ -137,10 +158,9 @@ export function NotifyPreferences({ t, language, keywords }: { t: Words; languag
   );
 }
 
-/** "내 모바일 기기로 알림 전송:", the devices in bold as Slack has them. */
+/** "내 모바일 기기로 알림 전송:", the devices in bold. */
 function sendTo(t: Words) {
-  const [before, after = ""] = t("inactiveSendTo", { device: "\u0000" }).split("\u0000");
-  return <>{before}<strong>{t("inactiveDevices")}</strong>{after}</>;
+  return <>{sentencePlaces({ device: <strong>{t("inactiveDevices")}</strong> }, (at) => t("inactiveSendTo", at))}</>;
 }
 
 /** What Activity shows: "0" not, "" as it comes, shown. */

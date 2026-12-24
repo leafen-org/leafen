@@ -212,7 +212,12 @@ func checkTextAttrs(op string, attrs Attributes) Attributes {
 	}
 	out := make(Attributes, len(attrs))
 	for k, v := range attrs {
-		out[k] = checkTextValue(op, fmt.Sprintf("attribute %q", k), v)
+		value, err := textValue(v)
+		if err != nil {
+			// Named only once it is wrong, as checkAttrsUTF8 does.
+			checkTextValue(op, fmt.Sprintf("attribute %q", k), v)
+		}
+		out[k] = value
 	}
 	return out
 }

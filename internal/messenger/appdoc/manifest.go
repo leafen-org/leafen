@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -171,7 +172,7 @@ type Settings struct {
 		Bot  []string `json:"bot_events,omitempty"`
 		User []string `json:"user_events,omitempty"`
 		// Metadata are the messages' metadata it hears of, by the app that
-		// put it ("*" any) and its event_type.
+		// put it and its event_type ("*" any, of one of the two).
 		Metadata []MetadataSubscription `json:"metadata_subscriptions,omitempty"`
 	} `json:"event_subscriptions,omitzero"`
 	Interactivity struct {
@@ -199,10 +200,11 @@ type MetadataSubscription struct {
 	Type string `json:"event_type"`
 }
 
-// HearsMetadata says whether it hears of metadata of a type an app put.
+// HearsMetadata says whether it hears of metadata of a type an app put:
+// either may be named "*", any.
 func (manifest Manifest) HearsMetadata(app, kind string) bool {
 	for _, one := range manifest.Settings.Events.Metadata {
-		if (one.App == "*" || one.App == app) && one.Type == kind {
+		if (one.App == "*" || one.App == app) && (one.Type == "*" || one.Type == kind) {
 			return true
 		}
 	}
@@ -214,6 +216,11 @@ func (manifest Manifest) HearsMetadata(app, kind string) bool {
 type Problem struct {
 	Message string `json:"message"`
 	Pointer string `json:"pointer"`
+	// Code names the kind of what is wrong, for the few the Web API names.
+	Code string `json:"code,omitempty"`
+	// Line is where a manifest that can't be read stops, counted from 1; 0 for
+	// what its pointer finds.
+	Line int `json:"line,omitempty"`
 }
 
 // The most of a manifest's things, as Slack's.
@@ -234,20 +241,24 @@ var commandName = regexp.MustCompile(`^/[^\s/]{1,31}$`)
 // with it.
 func Read(text string) (Manifest, []Problem) {
 	manifest := Manifest{}
+	above := strings.Count(text[:len(text)-len(strings.TrimLeftFunc(text, unicode.IsSpace))], "\n")
 	text = strings.TrimSpace(text)
 	if !strings.HasPrefix(text, "{") {
 		converted, err := fromYAML(text)
 		if err != nil {
-			return manifest, []Problem{{Message: err.Error(), Pointer: "/"}}
+			return manifest, []Problem{{Message: err.Error(), Pointer: "/", Line: yamlLine(err, above)}}
 		}
 		text = converted
 	}
 	if err := json.Unmarshal([]byte(text), &manifest); err != nil {
-		pointer := "/"
-		if wrong, ok := err.(*json.UnmarshalTypeError); ok {
-			pointer += strings.ReplaceAll(wrong.Field, ".", "/")
+		problem := Problem{Message: "Must be a manifest: " + err.Error(), Pointer: "/"}
+		switch wrong := err.(type) {
+		case *json.UnmarshalTypeError:
+			problem.Pointer += strings.ReplaceAll(wrong.Field, ".", "/")
+		case *json.SyntaxError:
+			problem.Line = above + 1 + strings.Count(text[:min(int(wrong.Offset), len(text))], "\n")
 		}
-		return manifest, []Problem{{Message: "Must be a manifest: " + err.Error(), Pointer: pointer}}
+		return manifest, []Problem{problem}
 	}
 	// A bot is always shown online unless the manifest says it isn't, as
 	// Slack makes one of a manifest that doesn't say.
@@ -297,6 +308,10 @@ func (manifest Manifest) Check() []Problem {
 	if manifest.Features.Bot.Name == "" && len(manifest.OAuth.Scopes.Bot) > 0 {
 		wrong("/features/bot_user", "An app with bot scopes has a bot user")
 	}
+	// A bot asks for something its bot may do, as Slack refuses one without.
+	if (manifest.Features.Bot.Name != "" || manifest.Features.Bot.Always) && len(manifest.OAuth.Scopes.Bot) == 0 {
+		wrong("/features/bot_user", "Bot user requires bot scope")
+	}
 	if len(manifest.Features.Commands) > MostCommands {
 		wrong("/features/slash_commands", "At most %d", MostCommands)
 	}
@@ -332,8 +347,15 @@ func (manifest Manifest) Check() []Problem {
 	if len(manifest.OAuth.Redirects) > MostRedirects {
 		wrong("/oauth_config/redirect_urls", "At most %d", MostRedirects)
 	}
-	for at, redirect := range manifest.OAuth.Redirects {
-		address(fmt.Sprintf("/oauth_config/redirect_urls/%d", at), redirect)
+	// Those it can't send people back to are named together, as Slack's.
+	invalid := []string{}
+	for _, redirect := range manifest.OAuth.Redirects {
+		if !RedirectAllowed(redirect, manifest.OAuth.PKCE) {
+			invalid = append(invalid, redirect)
+		}
+	}
+	if len(invalid) > 0 {
+		wrong("/oauth_config/redirect_urls", "Invalid redirect URLs `%s`", strings.Join(invalid, ",")) // screen words: another service's (Slack's manifest error)
 	}
 	for kind, scopes := range map[string][]string{"bot": manifest.OAuth.Scopes.Bot, "user": manifest.OAuth.Scopes.User} {
 		if len(scopes) > MostScopes {
@@ -351,6 +373,7 @@ func (manifest Manifest) Check() []Problem {
 			wrong("/settings/event_subscriptions/"+kind, "At most %d", MostEvents)
 		}
 	}
+	manifest.checkEventScopes(wrong)
 	// Standardized sign-in needs both its events, as Slack won't save it without.
 	if connections := manifest.Features.UserConnections; connections != nil && connections.Enabled &&
 		(!slices.Contains(events.Bot, "user_connection") || !slices.Contains(events.Bot, "user_connection_status_requested")) {
@@ -383,7 +406,12 @@ func (manifest Manifest) Check() []Problem {
 	address("/settings/interactivity/message_menu_options_url", manifest.Settings.Interactivity.Options)
 	manifest.checkFunctions(wrong)
 	manifest.checkDatastores(wrong)
-	manifest.checkWorkflows(wrong)
+	manifest.checkWorkflows(wrong, func(pointer, format string, args ...any) {
+		// Said once for a workflow's steps of the same function.
+		if one := (Problem{Message: fmt.Sprintf(format, args...), Pointer: pointer, Code: MissingBuiltinScopes}); !slices.Contains(problems, one) {
+			problems = append(problems, one)
+		}
+	})
 	manifest.checkExternalAuth(wrong)
 	return problems
 }

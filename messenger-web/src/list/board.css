@@ -7,7 +7,7 @@
   min-height: 0;
   display: flex;
   gap: 12px;
-  padding: 12px 20px;
+  padding: 12px 36px;
   overflow-x: auto;
   border-top: 1px solid var(--m-line);
 }
@@ -66,13 +66,36 @@
   color: var(--m-text-dim);
 }
 
+/* What stands at a list's end, kept as it is under a pane opened from it. */
+.m-own-side {
+  display: contents;
+}
+.m-own-side[hidden] {
+  display: none;
+}
+/* On a phone it covers the list, which has no room beside it. */
+@media (max-width: 767px) {
+  .m-list-page:has(> .m-own-side) {
+    position: relative;
+  }
+  .m-list-page > .m-own-side > aside {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    box-sizing: border-box;
+    inline-size: auto;
+    width: auto;
+    border: 0;
+    background: var(--m-view);
+  }
+}
 /* An item's window. */
 .m-item-pane {
   flex: none;
   width: min(400px, 45%);
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--m-line);
+  border-inline-start: 1px solid var(--m-line);
 }
 .m-item-pane > .m-dialog-head {
   padding: 12px 16px;
@@ -175,21 +198,12 @@
 .m-field-dialog {
   width: 440px;
 }
-.m-field-kind .m-field-kinds {
-  inset-inline: 0;
-  max-height: 264px;
-  overflow-y: auto;
-}
-.m-field-kinds button,
 .m-view-layouts button {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
   border-radius: 6px;
-}
-.m-field-kinds button:hover {
-  background: var(--m-hover);
 }
 .m-field-name {
   display: flex;
@@ -198,33 +212,6 @@
   margin: 12px 0;
   color: var(--m-text-bright);
   font-weight: 700;
-}
-.m-field-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-}
-.m-view-tool .m-field-check {
-  padding: 6px 16px;
-}
-.m-field-choices {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-.m-field-choices > div {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-.m-field-choices input {
-  flex: 1;
-}
-.m-field-choices select {
-  border: 0;
 }
 .m-view-layouts {
   display: flex;
@@ -262,7 +249,7 @@
 .m-list-version td {
   padding: 6px 10px;
   border: 1px solid var(--m-line);
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
 }
 .m-list-versions nav {
@@ -276,7 +263,7 @@
   width: 100%;
   padding: 8px 10px;
   border-radius: 6px;
-  text-align: left;
+  text-align: start;
 }
 .m-list-versions nav button[aria-current="true"] {
   background: var(--m-hover);

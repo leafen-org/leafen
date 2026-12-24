@@ -25,7 +25,7 @@ func readPublicMutationOperation(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	authorization, err := authorizePublicMutationManager(event.App, user.Id, pageID)
-	if err != nil {
+	if authorization, err = sharingToRead(event.App, user.Id, pageID, pageAccessRoleFullAccess, authorization, err); err != nil {
 		return publicMutationRouteError(event, err, "operation-authorization")
 	}
 	operation, err := loadPublicMutationOperation(

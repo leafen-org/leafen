@@ -57,7 +57,7 @@ func nativeNestedAliasFieldIDKept(event *core.RequestEvent, seen map[string]stri
 // nativeNestedAliasFieldID is the own ID of an object a nested field of that
 // name names in another form, the value as written otherwise.
 func nativeNestedAliasFieldID(app core.App, name, value string) string {
-	if strings.TrimSpace(value) == "" || len(value) > maxGraphIdentifierLength+len(mcpDataSourceURLPrefix) {
+	if strings.TrimSpace(value) == "" || len(value) > maxGraphBlockIdentifierLength+len(mcpDataSourceURLPrefix) {
 		return value
 	}
 	if id := nativeAliasFieldID(app, name, value); id != value && nativeNestedIDThere(app, name, id) {
@@ -94,7 +94,7 @@ func nativeDataSourceNamedAsOne(app core.App, value string) string {
 // nativeNestedIDThere says whether an object of the kind a field of that
 // name resolves as has this own ID.
 func nativeNestedIDThere(app core.App, name, id string) bool {
-	if id == "" || len(id) > maxGraphIdentifierLength {
+	if id == "" || len(id) > maxGraphBlockIdentifierLength {
 		return false
 	}
 	query := ""

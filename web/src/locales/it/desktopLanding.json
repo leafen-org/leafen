@@ -1,7 +1,7 @@
 {
   "pages": "Pagine",
   "pagesKinds": "Strumenti come Notion · Confluence · Coda",
-  "messenger": "Messaggistica",
+  "messenger": "Messenger",
   "messengerKinds": "Strumenti come Slack · Microsoft Teams · Discord",
   "building": "In costruzione",
   "messengerBuilding": "Il messenger è in fase di realizzazione.",
@@ -9,28 +9,24 @@
   "driveKinds": "Strumenti come Google Drive · Dropbox · OneDrive",
   "office": "Office",
   "officeKinds": "Strumenti come Microsoft Office · Google Docs · Hancom Office",
-  "agentsConnected_one": "Collegati: {{count}}",
-  "agentsConnected_many": "Collegati: {{count}}",
-  "agentsConnected_other": "Collegati: {{count}}",
+  "agentsConnected_one": "Connessi: {{count}}",
+  "agentsConnected_many": "Connessi: {{count}}",
+  "agentsConnected_other": "Connessi: {{count}}",
   "officeDocument": "File Word",
-  "officeSpreadsheets": "File Excel",
-  "officePresentation": "File PowerPoint",
-  "officeHwp": "File Hangul",
   "opening": "Apertura nel browser…",
   "opened": "Aperto nel browser.",
-  "openedApart": "La finestra dell’app di questo computer tiene un solo account per server, quindi è stato aperto nel browser.",
+  "openedApart": "La finestra dell'app di questo computer tiene un solo account per server, quindi è stato aperto nel browser.",
   "openFailed": "Impossibile aprirlo nel browser. Premi di nuovo.",
   "switchService": "Cambia servizio",
   "startScreen": "Schermata iniziale",
   "openOnWeb": "Apri sul web",
   "sendingFirst": "Invio al server delle modifiche fatte in questa finestra. Si aprirà sul web dopo che tutto sarà stato inviato.",
   "sendingAway": "Il server non risponde, quindi alcune modifiche fatte in questa finestra non sono state inviate. Appena risponderà verranno inviate e poi si aprirà sul web.",
-  "sendingLeave": "Invio al server delle modifiche fatte in questa finestra. Al termine si torna ai servizi.",
   "sendingStop": "Interrompi",
   "openAppFailed": "Impossibile aprirla. Premi di nuovo.",
   "pagesWindow": {
     "atLaunchTitle": "Apri Pagine all'avvio di Leafen",
-    "atLaunchHelpHere": "All’avvio di Leafen, le pagine si aprono subito in una scheda invece della schermata per scegliere un servizio. La schermata compare in una nuova scheda."
+    "atLaunchHelpHere": "All'avvio di Leafen, le pagine si aprono subito in una scheda invece della schermata per scegliere un servizio. La schermata compare in una nuova scheda."
   },
   "serverTitle": "Server",
   "server": {
@@ -54,9 +50,9 @@
   "close": "Chiudi",
   "start": {
     "label": "App",
-    "search": "Trova un’app",
+    "search": "Trova un'app",
     "searchNone": "Nessuna app corrisponde a “{{words}}”",
-    "searchStore": "Cerca “{{words}}” nel mercato delle app",
+    "searchStore": "Cerca “{{words}}” nello store delle app",
     "manage": "Gestisci app",
     "updates_one": "{{count}} aggiornamento",
     "updates_many": "{{count}} aggiornamenti",
@@ -66,12 +62,24 @@
     "featuredInstall": "Installa",
     "featuredAbout": "Una volta installata, è nella schermata iniziale di tutti su questo server. Lo vedono solo gli amministratori.",
     "setAside": "Ignora",
+    "praise": {
+      "title": "Lascia una parola gentile",
+      "about": "Per noi conta molto",
+      "opens": "Apre una discussione su GitHub",
+      "account": "Scrivi con un account GitHub",
+      "label": "{{title}}. {{about}}, nuova scheda"
+    },
+    "star": {
+      "opens": "Apre {{address}}",
+      "account": "Metti una stella con un account GitHub",
+      "label": "Metti una stella a Leafen su GitHub, nuova scheda"
+    },
     "hiddenApps": "App nascoste",
     "unread_one": "{{count}} notifica non letta",
     "unread_many": "{{count}} notifiche non lette",
     "unread_other": "{{count}} notifiche non lette",
     "updateWaits": "È disponibile un aggiornamento",
-    "keys": "Spostalo con Alt, Maiusc e i tasti freccia. Apri il suo menu con Maiusc e F10.",
+    "keys": "Spostalo con Alt, Shift e i tasti freccia. Apri il suo menu con Shift e F10.",
     "movedTo": "{{name}}: {{place}} di {{count}}",
     "menu": "Menu di {{name}}",
     "serverMenu": "Menu del server",
@@ -80,7 +88,8 @@
     "openNewTab": "Apri in una nuova scheda",
     "openOnWeb": "Apri sul web",
     "mayDo": "Cosa può fare",
-    "about": "Dettagli e permessi dell'app",
+    "manageApp": "Gestisci app",
+    "about": "Dettagli e autorizzazioni dell'app",
     "update": "Aggiorna",
     "hide": "Nascondi dalla mia schermata",
     "show": "Mostra di nuovo",
@@ -90,18 +99,19 @@
     "goesFrom_many": "Scompare per tutte le {{count}} persone su questo server.",
     "goesFrom_other": "Scompare per tutte le {{count}} persone su questo server.",
     "goesFromAll": "Scompare per tutti su questo server.",
-    "goesFromUsers": "Scompare per tutti coloro che possono usarlo.",
+    "goesFromUsers": "Scompare per tutti coloro che possono usarla.",
     "off": {
       "title": {
         "messenger": "Vuoi disattivare il messenger?",
         "drive": "Vuoi disattivare il drive?",
-        "office": "Vuoi disattivare l'ufficio?"
+        "office": "Vuoi disattivare Office?"
       },
       "action": "Disattiva",
       "keptMessenger": "Le sue conversazioni non vengono eliminate e tornano quando lo riattivi.",
       "keptDrive": "I suoi file non vengono eliminati e tornano quando lo riattivi.",
       "keptOffice": "I suoi documenti restano nel drive, per essere modificati di nuovo quando lo riattivi.",
-      "office": "Anche l'ufficio viene disattivato.",
+      "office": "Anche Office viene disattivato.",
+      "apps": "Queste app non possono usare i propri file finché non lo riattivi: {{names}}",
       "restarts": "Il server si riavvia per qualche istante.",
       "manual": "Viene applicato al riavvio del server."
     },
@@ -118,7 +128,8 @@
         "secrets": "segreti e credenziali",
         "webhooks": "webhook",
         "schedules": "orari impostati",
-        "guests": "link per ospiti"
+        "guests": "link di invito",
+        "links": "connessioni con altre app"
       }
     }
   },
@@ -149,7 +160,26 @@
     "paused": "Arrestata",
     "restarting": "Riavvio del server in corso…",
     "removedData": "Dati delle app rimosse",
+    "takenData": "Dati esportati",
+    "leftManaged": "App con file ancora conservati",
+    "leftManagedNote": "I suoi dati sono stati eliminati, ma una regola di conservazione o un blocco a fini legali mantiene alcuni dei suoi file",
+    "leftManagedRestored": "Non è presente nel backup ripristinato, ma alcuni dei suoi file sono ancora nel drive",
     "deleteData": "Elimina dati",
-    "meta": "Gestisci in un unico posto le app di questo server: puoi aggiungerle, aggiornarle e rimuoverle, oltre ad attivare o disattivare il messenger, il drive e l'ufficio per tutti."
+    "meta": "Gestisci in un unico posto le app di questo server: puoi aggiungerle, aggiornarle e rimuoverle, oltre ad attivare o disattivare il messenger, il drive e Office per tutti.",
+    "check": "Verifica aggiornamenti",
+    "checking": "Verifica in corso…",
+    "lastChecked": "Ultimo controllo: {{time}}",
+    "neverChecked": "Nessun controllo di nuove versioni finora",
+    "autoUpdateOn": "Le app si aggiornano automaticamente",
+    "autoUpdateOff": "Aggiornamenti automatici delle app disattivati",
+    "checkOutwardOff": "Le connessioni esterne di questo server sono disattivate, quindi non viene verificata la presenza di nuove versioni. Attivale in Amministrazione server → Accesso dall'esterno.",
+    "checkFailed": "Impossibile verificare la presenza di nuove versioni. Riprova tra un momento.",
+    "newerLeft": "In attesa di aggiornamento: {{what}}",
+    "newerApps_one": "{{count}} app",
+    "newerApps_many": "{{count}} app",
+    "newerApps_other": "{{count}} app",
+    "newerPlugins_one": "{{count}} plugin di pagina",
+    "newerPlugins_many": "{{count}} plugin di pagina",
+    "newerPlugins_other": "{{count}} plugin di pagina"
   }
 }

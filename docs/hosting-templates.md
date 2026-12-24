@@ -77,7 +77,7 @@ password with a device code from Server admin › Users). Until the
 variable is changed, the links Leafen makes still name the old address; its
 screens and the administrators' inbox say so.
 
-Nothing else is required. The workspace menu's GitHub line, Leafen's one ask in the app, stays on by default; the server's
+Nothing else is required. The administrators' "Leave a kind word" card on the start screen, Leafen's one ask in the app, stays on by default; the server's
 administrator turns it off in Server admin → Updates, and a host may set `LEAFEN_SPONSOR_CREDIT=off` to keep it off.
 
 ## The first administrator on each platform

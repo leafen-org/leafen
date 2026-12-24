@@ -3,21 +3,21 @@
   "menu": {
     "app": {
       "about": "Leafen haqida",
-      "preferences": "Sozlamalar…",
+      "preferences": "Shaxsiy sozlamalar…",
       "restartToUpdate": "Yangilanishni qo‘llash uchun qayta ishga tushirish",
       "checkForUpdates": "Yangilanishlarni tekshirish…",
       "downloadingUpdate": "Yangilanish yuklab olinmoqda ({{percent}}%)",
       "services": "Xizmatlar",
-      "hide": "Leafenni yashirish",
+      "hide": "Leafen’ni yashirish",
       "hideOthers": "Boshqalarni yashirish",
       "showAll": "Hammasini ko‘rsatish",
       "quit": "Chiqish"
     },
     "file": {
       "title": "Fayl",
-      "newTab": "Yangi tab",
-      "reopenTab": "Yopilgan tabni qayta ochish",
-      "closeTab": "Tabni yopish",
+      "newTab": "Yangi varaq",
+      "reopenTab": "Yopilgan varaqni qayta ochish",
+      "closeTab": "Varaqni yopish",
       "closeWindow": "Oynani yopish",
       "switchService": "Xizmatni almashtirish",
       "openOnWeb": "Vebda ochish",
@@ -40,10 +40,10 @@
       "title": "Ko‘rinish",
       "reload": "Qayta yuklash",
       "forceReload": "Majburiy qayta yuklash",
-      "developerTools": "Ishlab chiquvchi vositalari",
+      "developerTools": "Dasturchi vositalari",
       "sidebar": "Yon panelni ko‘rsatish/yashirish",
       "zoomIn": "Kattalashtirish",
-      "zoomOut": "Kichiklashtirish",
+      "zoomOut": "Kichraytirish",
       "actualSize": "Haqiqiy o‘lcham",
       "fullScreen": "To‘liq ekranga o‘tish"
     },
@@ -56,8 +56,8 @@
       "title": "Oyna",
       "minimize": "Kichraytirish",
       "zoom": "Masshtablash",
-      "nextTab": "Keyingi tab",
-      "previousTab": "Oldingi tab",
+      "nextTab": "Keyingi varaq",
+      "previousTab": "Oldingi varaq",
       "bringAllToFront": "Hammasini oldinga chiqarish"
     },
     "help": {
@@ -65,7 +65,7 @@
       "troubleshooting": "Muammolarni hal qilish",
       "showLogsInFinder": "Jurnallarni Finder’da ko‘rsatish",
       "showLogsInExplorer": "Jurnallarni Explorer’da ko‘rsatish",
-      "showLogsInFiles": "Loglarni fayl menejerida ko‘rsatish",
+      "showLogsInFiles": "Jurnallarni fayl menejerida ko‘rsatish",
       "openConsole": "Konsolni ochish",
       "documentation": "Yordam va hujjatlarni ochish",
       "whatsNewMac": "Leafen’ning macOS uchun yangiliklarini ochish"
@@ -74,11 +74,11 @@
   "update": {
     "noConnection": "Yangilanish serveriga ulanib bo‘lmadi. Internet aloqasini tekshirib, birozdan so‘ng qayta urinib ko‘ring.",
     "checkFailed": "Yangi versiyani tekshirib bo‘lmadi. Yangilanish serveri bu ilova ishlata oladigan javob yubormadi. Birozdan so‘ng qayta urinib ko‘ring.",
-    "latest": "Leafenning bu nusxasi eng yangi versiyadir.",
-    "downloading": "Leafenning yangiroq versiyasi fonda yuklanmoqda. U tayyor bo‘lgach, ilova menyusida yangi versiyaga qayta ishga tushirish taklif qilinadi.",
-    "moveToApplications": "Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi. Uni Ilovalar jildiga ko‘chirib, qayta oching.",
-    "insideZip": "zip ichidan ochilgan Leafen o‘zini yangilay olmaydi. zipni ochib, Leafenni ochilgan papkadan ishga tushiring.",
-    "folderLocked": "Bu foydalanuvchi Leafen joylashgan jildni o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi versiyani yuklab oling va Ilovalar papkasidagi Leafenni u bilan almashtiring.",
+    "latest": "Leafen’ning bu nusxasi eng yangi versiyadir.",
+    "downloading": "Leafen’ning yangiroq versiyasi fonda yuklab olinmoqda. U tayyor bo‘lgach, ilova menyusida yangi versiyaga qayta ishga tushirish taklif qilinadi.",
+    "moveToApplications": "Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi. Uni Applications papkasiga ko‘chirib, qayta oching.",
+    "insideZip": "Zip ichidan ochilgan Leafen o‘zini yangilay olmaydi. Avval zipdagi fayllarni chiqarib oling, so‘ng Leafen’ni o‘sha papkadan oching.",
+    "folderLocked": "Bu foydalanuvchi Leafen joylashgan papkani o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi versiyani yuklab oling va Applications papkasidagi Leafen’ni u bilan almashtiring.",
     "folderLockedWindows": "Bu foydalanuvchi Leafen joylashgan papkani o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi zipni yuklab oling va uning papkasini Leafen papkasi o‘rniga qo‘ying.",
     "byHand": "Leafen’ning yangi versiyasi chiqdi. Uni yuklab olish sahifasidan olib, o‘rnating.",
     "openDownload": "Yuklab olish sahifasini ochish"
@@ -86,14 +86,14 @@
   "tray": {
     "serving": "Bu ish maydoni server rejimida ishlamoqda",
     "open": "Leafen’ni ochish",
-    "toggleCommandSearch": "Buyruq qidiruvini almashtirish",
+    "toggleCommandSearch": "Buyruq qidiruvini ochish/yopish",
     "changeCommandSearchKey": "Buyruq qidiruvi tezkor tugmasini o‘zgartirish",
-    "menuBarIcon": "Leafenni menyu panelida ko‘rsatish",
-    "quit": "Leafendan chiqish",
-    "launch": "Sozlamalarni ochish",
-    "openAtLogin": "Tizimga kirishda Leafenni ochish",
+    "menuBarIcon": "Leafen’ni menyu panelida ko‘rsatish",
+    "quit": "Leafen’dan chiqish",
+    "launch": "Ishga tushish sozlamalari",
+    "openAtLogin": "Tizimga kirishda Leafen’ni ochish",
     "quickSearch": "Tezkor qidiruvni yoqish",
-    "keepInBackground": "Fonda qoldirish",
+    "keepInBackground": "Fonda davom ettirish",
     "showImmediately": "Darhol ko‘rsatish"
   },
   "caption": {
@@ -105,10 +105,10 @@
   "text": {
     "menu": "Matn menyusi",
     "addToDictionary": "Lug‘atga qo‘shish",
-    "disableSpellCheck": "Imlo tekshiruvini o‘chirish",
+    "disableSpellCheck": "Imlo tekshiruvini o‘chirib qo‘yish",
     "enableSpellCheck": "Imlo tekshiruvini yoqish",
     "openLinkInBrowser": "Havolani brauzerda ochish",
-    "copyEmail": "Elektron pochta manzilini nusxalash",
+    "copyEmail": "Email manzilini nusxalash",
     "copyLink": "Havolani nusxalash",
     "copyImage": "Rasmni nusxalash",
     "copyImageAddress": "Rasm manzilini nusxalash",
@@ -132,8 +132,13 @@
     "useMicrophone": "{{site}}ga mikrofoningizdan foydalanishga ruxsat berasizmi?",
     "useCameraAndMicrophone": "{{site}}ga kamerangiz va mikrofoningizdan foydalanishga ruxsat berasizmi?",
     "shareScreen": "{{site}}ga ekraningizni ulashishga ruxsat berasizmi?",
+    "useLocation": "{{site}}ga joylashuvingizdan foydalanishga ruxsat berasizmi?",
     "allow": "Ruxsat berish",
-    "dontAllow": "Ruxsat bermaslik"
+    "dontAllow": "Ruxsat bermaslik",
+    "notOnWebYet": "Buni hozircha vebda ochib bo‘lmaydi",
+    "notOnWebYetWhy": "Server bu varaqda o‘zgartirganlaringizning hammasini olgach, sahifani ochish mumkin bo‘ladi. Birozdan so‘ng qayta urinib ko‘ring.",
+    "tryAgain": "Qayta urinish",
+    "cancel": "Bekor qilish"
   },
   "fatal": {
     "windowFailed": "Leafen o‘z oynasini ocha olmadi: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen joylashuvingizdan faqat biror joy uchun “Joriy joylashuv”ni tanlaganingizda foydalanadi.",
     "camera": "Leafen kameradan faqat serverning QR kodini skanerlashni tanlaganingizda foydalanadi.",
-    "microphone": "Leafen mikrofondan faqat foydalanayotgan ekraningiz so‘raganda foydalanadi — masalan, messenjerdagi klip yoki huddle, yoki ovoz yozadigan ilova.",
-    "computerCamera": "Leafen kameradan faqat foydalanayotgan ekraningiz so‘raganda foydalanadi — masalan, messenjerdagi video klip yoki huddle, yoki kameradan foydalanadigan ilova."
+    "microphone": "Leafen mikrofondan faqat foydalanayotgan ekraningiz so‘raganda foydalanadi, masalan, messenjerdagi klip yoki qo‘ng‘iroq yoxud ovoz yozadigan ilova.",
+    "computerCamera": "Leafen kameradan faqat foydalanayotgan ekraningiz so‘raganda foydalanadi, masalan, messenjerdagi videoklip yoki qo‘ng‘iroq yoxud kameradan foydalanadigan ilova."
   },
   "phonePush": {
     "newNotice": "Yangi bildirishnoma"

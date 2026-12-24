@@ -38,7 +38,7 @@ const mcpDeviceAskedWithAppKey = "This connection already works as your person: 
 func mcpDeviceAskAnswer(shown, name, tokenURL string, interval int) string {
 	return fmt.Sprintf("The code is %s, for “%s”, and allowing it is your person's: in their conversation with an agent already connected to "+
 		"this Leafen, by asking it to allow the Leafen connection %s — it asks them there — or, with no agent connected yet, "+
-		"by typing it into Leafen's settings, in the browser or the desktop app ("+mcpScreen("", "settings", "features", "agents", "agentsMore", "agentsOtherComputer")+"). "+
+		"by typing it into Leafen's settings, in the browser or the desktop app ("+mcpScreen("", "settings", "agents", "agentsMore", "agentsOtherComputer")+"). "+
 		"A guest here, with pages shared with them and no workspace as a member, types it in the same place or in the workspace menu's "+
 		mcpScreen("", "connectAgent")+", and you then work as that guest, on the pages shared with them. "+
 		"Don't send them to a page. "+

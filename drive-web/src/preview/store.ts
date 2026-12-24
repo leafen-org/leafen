@@ -1,12 +1,12 @@
 // The preview over the page: which item is shown, and the items the list
 // behind it showed, in their order, which its arrows go through. The page and
-// its address stay as they are under it, as the original's.
+// its address stay as they are under it.
 import { useEffect, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import { FOLDER, SHORTCUT, type DriveFile } from "../api";
 import { edited, fileEdits } from "../files/shown";
 
-/** `approval` is the approval of the item it was opened at (the details pane's card), "" for none. */
-type Open = { id: string; among: string[]; approval: string };
+/** `approval` is the approval of the item it was opened at (the details pane's card), "" for none; `stepped`, it was gone on to from the one beside it. */
+type Open = { id: string; among: string[]; approval: string; stepped?: boolean };
 
 let listed: string[] = [];
 /** The items the page has as it shows them, by ID: what a preview draws at once while it reads the item again. */
@@ -77,7 +77,7 @@ export function besides(by: 1 | -1): string | null {
 
 export function stepPreview(by: 1 | -1): void {
   const next = besides(by);
-  if (open && next) show({ ...open, id: next, approval: "" });
+  if (open && next) show({ ...open, id: next, approval: "", stepped: true });
 }
 
 export function closePreview(): void {
@@ -97,3 +97,6 @@ export function usePreviewed(): string | null {
 
 /** The approval the item previewed was opened at, "" for none. */
 export const previewedApproval = (): string => open?.approval ?? "";
+
+/** Whether the item previewed was gone on to from the one beside it, not opened itself. */
+export const previewStepped = (): boolean => open?.stepped === true;

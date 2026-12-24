@@ -1,8 +1,10 @@
 package app
 
 import (
-	"fmt"
+	"slices"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // What the plan's agenda says beside the scan's issues (settleAgenda): all
@@ -29,6 +31,13 @@ const (
 	notionMigrationAgendaSharingNotMoved     = "sharing_not_moved"
 	notionMigrationAgendaHistoryNotMoved     = "history_not_moved"
 	notionMigrationAgendaAutomationsNotMoved = "automations_not_moved"
+	// How a property's number shows, which a reading brings
+	// (notion_migration_formats_numbers.go): said once while none has come,
+	// for a plan that brings a number, a formula or a rollup.
+	notionMigrationAgendaNumberDisplay = "number_display_not_given"
+	// The comments left on database templates, which Leafen's templates have
+	// no place for: an item for each template, for a plan bringing comments.
+	notionMigrationAgendaTemplateComments = "template_comments_not_moved"
 )
 
 // notionMigrationScanAgenda is the scan's issues to settle under a plan: a
@@ -83,6 +92,7 @@ func (c *notionMigrationPlanChecker) notionMigrationLeftItems(plan notionMigrati
 		// Views' conditions on deleted properties (notion_migration_formats_deleted_filters.go).
 		items = append(items, c.notionMigrationDeletedFilterItems(reader)...)
 	}
+	items = append(items, c.notionMigrationNotGivenItems(plan, summary, found && reader.ReadAt > 0)...)
 	for _, code := range []string{
 		notionMigrationAgendaSharingNotMoved, notionMigrationAgendaHistoryNotMoved, notionMigrationAgendaAutomationsNotMoved,
 	} {
@@ -91,11 +101,42 @@ func (c *notionMigrationPlanChecker) notionMigrationLeftItems(plan notionMigrati
 	return items
 }
 
+// notionMigrationNotGivenItems are what the databases the plan brings hold
+// that Notion's API doesn't give: how their numbers show, until its looks
+// are read, and the comments on their templates.
+func (c *notionMigrationPlanChecker) notionMigrationNotGivenItems(plan notionMigrationPlan, summary notionMigrationSummary, read bool) []notionMigrationIssue {
+	items, numbers := []notionMigrationIssue{}, false
+	for _, database := range summary.Databases {
+		if included, known := c.included[notionMigrationSourceKey(database.ID)]; known && !included {
+			continue
+		}
+		properties := database.Properties
+		for _, source := range database.DataSources {
+			properties = append(slices.Clone(properties), source.Properties...)
+		}
+		numbers = numbers || slices.ContainsFunc(properties, func(property notionMigrationProperty) bool {
+			return property.Type == "number" || property.Type == "formula" || property.Type == "rollup"
+		})
+		if plan.Comments != "import" {
+			continue
+		}
+		for _, template := range database.Templates {
+			items = append(items, notionMigrationIssue{
+				Code: notionMigrationAgendaTemplateComments, SourceID: database.ID, SourceTitle: database.Title, Detail: template.Name,
+			})
+		}
+	}
+	if numbers && !read {
+		items = append(items, notionMigrationIssue{Code: notionMigrationAgendaNumberDisplay})
+	}
+	return items
+}
+
 // notionMigrationIssueLine is a report label with its count, or the label
 // alone for what is said once.
 func notionMigrationIssueLine(label string, count int) string {
 	if strings.Contains(label, "%") {
-		return fmt.Sprintf(label, count)
+		return countwords.Sprintf(label, count)
 	}
 	return label
 }
@@ -117,6 +158,14 @@ func init() {
 		notionMigrationAgendaHistoryNotMoved: {
 			"버전 기록은 옮기지 않습니다 — 옮긴 때의 내용만 옵니다",
 			"Version history doesn’t move — the content comes as it is at the move",
+		},
+		notionMigrationAgendaNumberDisplay: {
+			"숫자 속성의 막대·원형 표시와 소수점 자리, 수식·롤업의 숫자 형식은 Notion이 주지 않아 기본값으로 옵니다 — 리펜에서 그 속성의 설정으로 정할 수 있습니다",
+			"Numbers come at Leafen’s defaults, as Notion doesn’t give a property’s bar or ring and decimal places, nor a formula’s or rollup’s number format — set them in each property’s settings in Leafen",
+		},
+		notionMigrationAgendaTemplateComments: {
+			"데이터베이스 템플릿 %d개에 단 댓글은 옮기지 않습니다 — 리펜 템플릿에는 댓글을 두는 자리가 없으니, 필요한 댓글은 Notion에서 확인하세요",
+			"Comments on database templates don’t move (%d) — a Leafen template has no place for them, so check any you need in Notion",
 		},
 		notionMigrationAgendaAutomationsNotMoved: {
 			"자동화는 옮기지 못합니다 — Notion이 연결에 주지 않습니다",

@@ -1,8 +1,10 @@
-// One line of Slack's settings and permissions: its title and what it does,
-// `열기` opening what it is set to beneath, `저장` keeping a change of it and
-// closing it again; a line with nothing to open links on instead.
+// One line of the settings and permissions: its title and what it does, `열기`
+// opening what it is set to beneath, `저장` keeping a change of it and saying
+// so in its own place until it is changed again; a line with nothing to open
+// links on instead.
 import { useState, type ReactNode } from "react";
 
+import * as I from "../icons";
 import type { Words } from "../words";
 
 export function SettingRow<T>(o: {
@@ -19,13 +21,14 @@ export function SettingRow<T>(o: {
   const { t } = o;
   const [draft, setDraft] = useState<T | null>(null);
   const [busy, setBusy] = useState(false);
+  const [kept, setKept] = useState(false);
   const open = draft !== null;
+  const change = (next: T | null) => (setKept(false), setDraft(() => next));
   const keep = async () => {
     if (draft === null) return;
     setBusy(true);
-    const kept = await o.save(draft);
+    setKept(await o.save(draft));
     setBusy(false);
-    if (kept) setDraft(null);
   };
   return (
     <section className={`m-setting${open ? " m-setting-open" : ""}`}>
@@ -35,15 +38,15 @@ export function SettingRow<T>(o: {
           <p className="m-dim">{o.help}</p>
         </div>
         <button type="button" className="m-plain m-setting-toggle" aria-expanded={open} disabled={o.value === null}
-          onClick={() => setDraft(open ? null : o.value)}>
+          onClick={() => change(open ? null : o.value)}>
           {t(open ? "settingClose" : "settingOpen")}
         </button>
       </div>
       {open && (
         <form className="m-setting-body" onSubmit={(event) => (event.preventDefault(), void keep())}>
-          {o.children(draft, setDraft)}
-          <div>
-            <button type="submit" className="m-green" disabled={busy || o.ready?.(draft) === false}>{t("settingSave")}</button>
+          {o.children(draft, change)}
+          <div aria-live="polite">
+            <button type="submit" className="m-green" disabled={busy || o.ready?.(draft) === false}>{kept ? <><I.Check size={16} /> {t("settingSaved")}</> : t("settingSave")}</button>
           </div>
         </form>
       )}

@@ -1,6 +1,6 @@
 {
   "diagramLabel": "Mermaid дијаграм",
   "emptyPreview": "Преглед дијаграма",
-  "sourceDescription": "Извор дијаграма: {{source}}",
+  "sourceDescription": "Изворни код дијаграма: {{source}}",
   "syntaxError": "Грешка у синтакси Mermaid дијаграма:"
 }

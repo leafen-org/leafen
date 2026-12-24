@@ -3,7 +3,7 @@
     "today": "Danas",
     "yesterday": "Jučer",
     "tomorrow": "Sutra",
-    "nextWeekday": "Sljedeći {{weekday}}",
-    "lastWeekday": "Prošli {{weekday}}"
+    "nextWeekday": "Sljedeći tjedan, {{weekday}}",
+    "lastWeekday": "Prošli tjedan, {{weekday}}"
   }
 }

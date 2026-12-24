@@ -2,7 +2,7 @@
   "openComments": "Kommentare öffnen",
   "title": "Kommentare",
   "closeAria": "Kommentare schließen",
-  "originalGone": "Der Inhalt, auf den sich dieser Kommentar bezog, ist nicht mehr vorhanden.",
+  "originalGone": "Der Inhalt, auf den sich dieser Kommentar bezog, ist nicht mehr vorhanden",
   "subtitle": {
     "block": "Blockdiskussion",
     "page": "Seitendiskussion"
@@ -10,23 +10,23 @@
   "status": {
     "aria": "Kommentarstatus",
     "open": "Offen",
-    "resolved": "Geklärt"
+    "resolved": "Gelöst"
   },
   "anchor": {
     "commentingOn": "Kommentar zu",
     "commentingOnSelectedText": "Kommentar zum ausgewählten Text",
     "selectedBlock": "Ausgewählter Block",
-    "onSelectedText": "Auf ausgewähltem Text",
-    "onSelectedBlock": "Auf ausgewähltem Block",
-    "onABlock": "Auf einem Block"
+    "onSelectedText": "Zum ausgewählten Text",
+    "onSelectedBlock": "Zum ausgewählten Block",
+    "onABlock": "Zu einem Block"
   },
   "composer": {
     "addBlockComment": "Kommentar hinzufügen",
     "addPageComment": "Kommentar hinzufügen",
-    "blockPlaceholder": "Kommentar hinzufügen",
-    "pagePlaceholder": "Kommentar hinzufügen…",
+    "blockPlaceholder": "Kommentar hinzufügen …",
+    "pagePlaceholder": "Kommentar hinzufügen …",
     "submit": "Kommentieren",
-    "pageInlinePlaceholder": "Kommentar hinzufügen"
+    "pageInlinePlaceholder": "Kommentar hinzufügen …"
   },
   "mention": {
     "trigger": "Personen erwähnen",
@@ -36,13 +36,13 @@
     "threadsAria": "Kommentar-Threads",
     "empty": "Noch keine Kommentare",
     "noOpen": "Keine offenen Kommentare",
-    "noResolved": "Keine geklärten Kommentare."
+    "noResolved": "Keine gelösten Kommentare."
   },
   "card": {
     "commentAria": "Kommentar von {{author}}, {{time}}",
-    "commentAriaResolved": "Kommentar von {{author}}, {{time}}, geklärt",
+    "commentAriaResolved": "Kommentar von {{author}}, {{time}}, gelöst",
     "replyAria": "Antwort von {{author}}, {{time}}",
-    "customAuthor": "{{name}} (via {{connection}})",
+    "customAuthor": "{{name}} (über {{connection}})",
     "repliesAria_one": "{{count}} Antwort",
     "repliesAria_other": "{{count}} Antworten",
     "edited": "(bearbeitet)",
@@ -50,26 +50,27 @@
     "emptyReply": "(leere Antwort)",
     "unread": "Ungelesen",
     "reactedSelf": "<name>Du</name> hast reagiert",
-    "reacted": "hat reagiert",
+    "reactedBy_one": "<names/> hat reagiert",
+    "reactedBy_other": "<names/> haben reagiert",
     "newLine": "Neu",
-    "resolved": "Geklärt",
-    "resolvedTitle": "Geklärte Diskussion",
+    "resolved": "Gelöst",
+    "resolvedTitle": "Gelöste Diskussion",
     "resolvedNote": "Öffne sie erneut, um hier wieder zu antworten."
   },
   "actions": {
     "showInPage": "Auf Seite anzeigen",
     "open": "Öffnen",
     "reply": "Antworten",
-    "resolve": "Als geklärt markieren",
-    "reopen": "Erneut öffnen",
+    "resolve": "Als gelöst markieren",
+    "reopen": "Wieder öffnen",
     "accept": "Annehmen",
     "reject": "Ablehnen",
     "more": "Weitere Aktionen",
     "closeMenu": "Menü schließen"
   },
   "reply": {
-    "placeholder": "Antworten ...",
-    "addComment": "Kommentar hinzufügen",
+    "placeholder": "Antworten …",
+    "addComment": "Kommentar hinzufügen …",
     "send": "Kommentar senden",
     "discardConfirm": "Möchtest du deine Antwort verwerfen?",
     "discard": "Verwerfen"
@@ -82,7 +83,7 @@
     "discard": "Verwerfen"
   },
   "delete": {
-    "commentConfirm": "Diesen Kommentar löschen?"
+    "commentConfirm": "Kommentar löschen?"
   },
   "suggestion": {
     "insert": "Hinzufügen: „{{text}}“",
@@ -104,7 +105,7 @@
     "gone": "Dieser Kommentar oder diese Diskussion wurde in der Zwischenzeit an anderer Stelle gelöscht.",
     "replyKeptInPageField": "Diese Diskussion wurde in der Zwischenzeit an anderer Stelle gelöscht. Deine Antwort wurde daher in das Feld „Kommentar hinzufügen“ der Seite verschoben.",
     "resolvedMeanwhile": "Diese Diskussion wurde in der Zwischenzeit bereits an anderer Stelle gelöst.",
-    "reopenedMeanwhile": "Diese Diskussion wurde in der Zwischenzeit bereits an anderer Stelle erneut geöffnet.",
+    "reopenedMeanwhile": "Diese Diskussion wurde in der Zwischenzeit bereits an anderer Stelle wieder geöffnet.",
     "failed": "Die Diskussion konnte nicht geändert werden. Versuche es erneut.",
     "suggestFailed": "Der Vorschlag konnte nicht übermittelt werden. Versuche es erneut.",
     "loadFailed": "Die Kommentare konnten nicht geladen werden. Versuche es erneut."
@@ -113,9 +114,10 @@
     "add": "Reaktion hinzufügen",
     "chip": "{{emoji}}-Reaktion, {{count}}",
     "customEmoji": "Workspace-Emoji",
-    "resolve": "Als geklärt markieren",
+    "resolve": "Als gelöst markieren",
     "sheetTitle": "Reaktionen",
-    "tip": "{{names}} <dim>reagierte/n mit</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reagierte mit</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reagierten mit</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Als ungelesen markieren",
@@ -123,37 +125,37 @@
     "edit": "Bearbeiten",
     "copyLink": "Link kopieren",
     "muteReplies": "Antworten stummschalten",
-    "unmuteReplies": "Antworten wieder einschalten",
+    "unmuteReplies": "Stummschaltung aufheben",
     "delete": "Löschen"
   },
   "toast": {
-    "linkCopied": "Link wurde in die Zwischenablage kopiert",
+    "linkCopied": "Link kopiert",
     "linkCopyFailed": "Der Link konnte nicht kopiert werden",
-    "repliesMuted": "Antworten auf diese Diskussion stummgeschaltet",
-    "repliesUnmuted": "Stummschaltung für Antworten auf diese Diskussion deaktiviert"
+    "repliesMuted": "Antworten zu dieser Diskussion stummgeschaltet",
+    "repliesUnmuted": "Stummschaltung der Antworten zu dieser Diskussion aufgehoben"
   },
   "discussions": {
     "title": "Diskussionen",
     "all": "Alle Diskussionen",
-    "notifications": "Einstellungen für Seitenbenachrichtigungen",
+    "notifications": "Seitenbenachrichtigungen",
     "viewAll": "Alle anzeigen",
     "newSection": "Neu",
     "earlierSection": "Früher",
-    "replyPrefix": "Geantwortet:",
-    "caughtUp": "Du bist auf dem neuesten Stand",
+    "replied": "Geantwortet: {{words}}",
+    "caughtUp": "Nichts Neues zu lesen",
     "noOpen": "Es gibt keine offenen Diskussionen",
     "noMatch": "Keine Diskussionen entsprechen dem Filter",
-    "applyFilter": "Wende Filter an, um Diskussionen anzuzeigen",
-    "resolvedHere": "Es gibt als geklärt markierte Threads auf dieser Seite",
+    "applyFilter": "Wende Filter an, um Diskussionen zu sehen",
+    "resolvedHere": "Auf dieser Seite gibt es gelöste Diskussionen",
     "filter": "Filter",
-    "type": "Art",
+    "type": "Typ",
     "comments": "Kommentare",
     "suggestions": "Vorschläge",
     "status": "Status",
     "open": "Offen",
     "unread": "Ungelesen",
     "read": "Gelesen",
-    "resolved": "Geklärt",
+    "resolved": "Gelöst",
     "people": "Personen",
     "everyone": "Alle",
     "today": "Heute",
@@ -168,16 +170,16 @@
     "slideOn": "Weitere Dateien anzeigen",
     "uploadFailed": "{{name}} konnte nicht hochgeladen werden",
     "failed": "Hochladen fehlgeschlagen",
-    "limit_one": "Ein Kommentar kann bis zu {{count}} Datei enthalten.",
-    "limit_other": "Ein Kommentar kann bis zu {{count}} Dateien enthalten.",
+    "limit_one": "Ein Kommentar kann bis zu {{count}} Datei enthalten",
+    "limit_other": "Ein Kommentar kann bis zu {{count}} Dateien enthalten",
     "limitOk": "OK",
     "file": "Datei",
     "image": "Bild",
     "delete": "Löschen",
-    "viewOriginal": "Original anzeigen",
+    "viewOriginal": "Original ansehen",
     "downloadItem": "Herunterladen",
     "download": "{{name}} herunterladen",
-    "more": "Mehr für {{name}}",
+    "more": "Weitere Aktionen für {{name}}",
     "morePictures_one": "{{count}} weiteres Bild",
     "morePictures_other": "{{count}} weitere Bilder"
   },
@@ -185,7 +187,7 @@
     "label": "Diskussionen neben der Seite",
     "open": "Diskussion von {{author}} öffnen",
     "more": "Mehr anzeigen",
-    "unfold": "Erweitern",
+    "unfold": "Ausklappen",
     "moreReplies_one": "{{count}} Antwort anzeigen",
     "moreReplies_other": "{{count}} Antworten anzeigen"
   },
@@ -197,7 +199,7 @@
     "unfinished": "Kommentarentwurf fertigstellen?",
     "unfinishedDetail": "Ein neuer Kommentar ersetzt deinen laufenden Entwurf, der dabei gelöscht wird.",
     "back": "Zurück zum Entwurf",
-    "commentingEnded": "Du kannst diese Seite nicht mehr kommentieren.",
+    "commentingEnded": "Du kannst diese Seite nicht mehr kommentieren",
     "copyWords": "Geschriebenes kopieren"
   },
   "property": {

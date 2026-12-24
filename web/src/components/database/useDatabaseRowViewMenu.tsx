@@ -1,4 +1,4 @@
-import { Fragment, useContext, useEffect, useState, type ReactNode } from "react";
+import { isValidElement, useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArchiveIcon, BulletedListIcon, CardLayoutIcon, ClockIcon, CommentIcon, ComposeIcon, Copy, Download, EyeIcon, FullPagePeekIcon, LinkIcon, LockIcon, OpenInNew,
@@ -6,13 +6,13 @@ import {
 } from "@/icons/leafen";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import type { DatabaseRowPageOpenMode } from "@/lib/databaseRowPageService";
-import { NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMenu";
+import { NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import type { PageSuggestingControl } from "../RowMenu";
 import { BadgedLabel } from "../BadgedLabel";
 import { RowMenuBesideSubmenu, RowMenuSubmenuRow } from "../RowMenuSubmenus";
 import { useSubmenuHover } from "../PageMenu";
 import styles from "../RowMenu.module.css";
-import type { DatabaseRowMoveDrop, DatabaseRowMoveTarget, DatabaseRowPageLockControl } from "./DatabaseRowMenu";
+import type { DatabaseRowMoveTarget, DatabaseRowPageLockControl } from "./DatabaseRowMenu";
 import { DatabaseRowMoveSubmenu } from "./DatabaseRowMoveSubmenu";
 import { PropertyIcon } from "./PropertyIcon";
 import { SidePeekContext } from "./databaseRowOpeners";
@@ -20,6 +20,8 @@ import type { DatabaseRowMoveTargetSearch } from "./useDatabaseRowMoveTargets";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 import { ownWords } from "@/lib/textDirection";
+import type { MenuLine } from "@/lib/menuOrder";
+import { menuRowsInOrder } from "../menuRowsInOrder";
 
 /** A row's ways to open, from its menu's "다음에서 열기 ›". */
 export type DatabaseRowMenuOpenMode = DatabaseRowPageOpenMode | "new_tab";
@@ -46,18 +48,20 @@ export type DatabaseRowMenuLines = {
 };
 
 /**
- * A row's "⋯" in its view, board, gallery, list and calendar card menus: favorite,
- * icon, properties › | layout, property visibility (a board's and a gallery's) | open
- * in ›, comment | link, duplicate, move, archive, trash. A timeline bar's opens in a
+ * A row's "⋯" in its view, board, gallery, list and calendar card menus, in the
+ * menus' order (menuOrder's "row"): comment, link | favorite, open in › | layout,
+ * property visibility (a board's and a gallery's), icon, properties › |
+ * duplicate, move | archive, trash. A timeline bar's opens in a
  * new tab or the side peek at its own lines and has no comment. "알림 받기" and
  * "업데이트와 애널리틱스" are its row page's own "…". Rows the open page lends (lock, suggest
- * edits, import, export, history) follow the move. ⌘/ over one row or card opens
+ * edits, import, export, history) stand where a page's menu has them. ⌘/ over one row or card opens
  * the page item menu instead (`lines.pageItem`).
- * The rows go in the menu, the choices beside it outside it.
+ * The rows go in the menu, the choices beside it outside it; `items` takes the
+ * apps' lines, which stand among them. The groups here are its search's.
  */
 export function useDatabaseRowViewMenu({
   query, busy, readOnly, archived, favorite, lines, lock, suggesting, moveTargets, searchMoveTargets,
-  onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove, onPreviewMove, onOpenMove, onImport, onExport, onHistory,
+  onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove, onOpenMove, onImport, onExport, onHistory,
   onArchive, onTrash, onClose, moveTip,
 }: {
   query: string;
@@ -75,8 +79,7 @@ export function useDatabaseRowViewMenu({
   onCopyLink: () => Promise<void>;
   copyLinkLabel?: string;
   onDuplicate?: () => Promise<void>;
-  onMove?: (target: DatabaseRowMoveTarget, acceptDroppedPropertyIds: string[]) => Promise<void>;
-  onPreviewMove?: (target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
+  onMove?: (target: DatabaseRowMoveTarget) => Promise<void>;
   /** Opens the pages' move popover for "옮기기" instead of the list under it. */
   onOpenMove?: () => void;
   onImport?: () => void;
@@ -112,7 +115,7 @@ export function useDatabaseRowViewMenu({
   }, [onClose, onOpenMode]);
   const needle = query.trim().toLocaleLowerCase();
   const visible = (label: string) => !needle || label.toLocaleLowerCase().includes(needle);
-  const item = (key: string, label: string, icon: ReactNode, onClick: (() => void) | undefined, options: {
+  const item = (key: MenuLine, label: string, icon: ReactNode, onClick: (() => void) | undefined, options: {
     hint?: string; disabled?: boolean; data?: Record<string, string>; role?: "menuitem" | "menuitemcheckbox"; checked?: boolean;
     className?: string; badge?: string;
   } = {}) => (onClick && visible(label) ? (
@@ -152,7 +155,7 @@ export function useDatabaseRowViewMenu({
       { hint: menuKeyHint("⌘D"), disabled: readOnly }) : null,
     onMove && visible(t("rowMenu:actions.moveTo")) ? (
       <DatabaseRowMoveSubmenu key="move" busy={busy} disabled={readOnly || Boolean(moveTip)} tip={readOnly ? undefined : moveTip} hint={menuKeyHint("⌘⇧P")} moveTargets={moveTargets}
-        searchMoveTargets={searchMoveTargets} onMove={onMove} onPreviewMove={onPreviewMove} onOpen={onOpenMove} />
+        searchMoveTargets={searchMoveTargets} onMove={onMove} onOpen={onOpenMove} />
     ) : null,
     lock ? item("lock", t(lock.locked ? "rowMenu:actions.unlockPage" : "rowMenu:actions.lockPage"),
       lock.locked ? <UnlockIcon size="regular" aria-hidden="true" /> : <LockIcon size="regular" aria-hidden="true" />,
@@ -176,8 +179,7 @@ export function useDatabaseRowViewMenu({
   ];
 
   const groups: ReactNode[][] = pageItem ? [
-    // ⌘/ over the row or card alone: the page item menu — icon, favorite, name, properties | the opens |
-    // link, duplicate, move, archive, trash | comment, suggesting | presenting here.
+    // ⌘/ over the row or card alone: the page item menu, with its name, suggesting and presenting here.
     [icon, favoriteLine,
       // Its "이름 바꾸기", the pencil in a square of every page menu's.
       pageItem.onRename && !readOnly ? item("rename", t("rowMenu:actions.rename"), <ComposeIcon size="regular" aria-hidden="true" />,
@@ -205,14 +207,10 @@ export function useDatabaseRowViewMenu({
     ],
     pageActions(),
   ];
-  // A divider between groups that show anything, none while searching.
-  const shown = groups.map((group) => group.filter(Boolean)).filter((group) => group.length > 0);
-  const items = shown.map((group, index) => (
-    <Fragment key={index}>
-      {index > 0 && !needle ? <NativeMenuSeparator className={styles.divider} /> : null}
-      {group}
-    </Fragment>
-  ));
+  // The menus' order (menuOrder), a divider between its parts; a search lists what it finds as the groups
+  // hold it, with none. Apps' lines (`own`), named by their keys, stand among the rows, and after what is found.
+  const rows = groups.flat().filter((row): row is ReactElement => isValidElement(row));
+  const items = (own: ReactElement[]) => needle ? [...rows, ...own] : menuRowsInOrder("row", [...rows, ...own]);
   const choose = (run: () => void) => () => { setSubmenu(null); onClose(); run(); };
   const list = submenu?.kind === "properties" && editProperties ? (
     <RowMenuBesideSubmenu row={submenu.row} width={220} label={t("rowMenu:actions.editProperties")} onClose={() => setSubmenu(null)}>

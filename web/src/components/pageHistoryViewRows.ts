@@ -15,13 +15,27 @@ export function pageHistoryGraphProperties(database: PageHistoryDatabase): Graph
 }
 
 /**
+ * A version's rows in its view's own order (rowOrders), each taken away
+ * since the version before after the row it followed, as they come.
+ */
+function inViewOrder(database: PageHistoryDatabase, view: PageHistoryDatabaseView | undefined, marks: readonly PageHistoryRowMark[]) {
+  const order = database.rowOrders?.[view?.id ?? ""];
+  if (!order) return marks;
+  const place = new Map(order.map((id, index) => [id, index]));
+  let at = -1;
+  const placed = marks.map((mark, index) => ({ mark, index, at: at = mark.change === "removed" ? at : place.get(mark.row.id) ?? order.length }));
+  return placed.sort((left, right) => left.at - right.at || left.index - right.index).map(({ mark }) => mark);
+}
+
+/**
  * A version's rows as its view shows them: those its filters keep, in the
  * order its sorts give, as the view then kept them (the history's view
  * settings). A view with neither, or one the query can't read,
- * shows them in their order.
+ * shows them in its own order.
  */
 export function pageHistoryViewRows(database: PageHistoryDatabase, view: PageHistoryDatabaseView | undefined,
-  marks: readonly PageHistoryRowMark[]): readonly PageHistoryRowMark[] {
+  inOrder: readonly PageHistoryRowMark[]): readonly PageHistoryRowMark[] {
+  const marks = inViewOrder(database, view, inOrder);
   const config = view?.display;
   if (!view || !config || !(Array.isArray(config.sorts) && config.sorts.length || config.filters || config.filterGroup)) return marks;
   const properties = pageHistoryGraphProperties(database).map(galleryPresentationProperty);

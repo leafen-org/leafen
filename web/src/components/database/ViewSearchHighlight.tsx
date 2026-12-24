@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { letMarksPaint } from "@/lib/markedWords";
 import { foldViewSearchText, viewSearchTextRanges } from "@/lib/viewSearchText";
 import type { GraphViewType } from "@/contentGraph";
 
@@ -13,6 +14,7 @@ function publish() {
   const Highlight = (globalThis as unknown as { Highlight?: HighlightConstructor }).Highlight;
   if (!registry || !Highlight) return;
   const ranges = [...found.values()].flat();
+  letMarksPaint(NAME, ranges);
   if (ranges.length) registry.set(NAME, new Highlight(...ranges));
   else registry.delete(NAME);
 }

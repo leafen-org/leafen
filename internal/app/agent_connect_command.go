@@ -226,7 +226,7 @@ var (
 	// A key of no end lasts until it is disconnected there.
 	agentConnectAskLastsAlways = mcpWords{"만료 없이, 리펜의 %s에서 끊을 때까지 이어집니다.", "It has no expiry: it stays connected until you disconnect it in Leafen’s %s."}
 	// The settings list where a person sees and disconnects their agents.
-	agentConnectConnectedScreen = []string{"settings", "features", "agents", "agentsConnected"}
+	agentConnectConnectedScreen = []string{"settings", "agents", "agentsConnected"}
 )
 
 // agentConnectAsk is the question for the person, in their language: which

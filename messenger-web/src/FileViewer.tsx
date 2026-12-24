@@ -1,7 +1,7 @@
-// A file opened large, as Slack's (its frame, ViewerFrame.tsx): a picture —
-// turned, zoomed out and in with a slider between, put back as it was —, a
-// video that plays, or a document's pages (DocumentStage.tsx); and, between
-// them, the message's other files that open so.
+// A file opened large (its frame, ViewerFrame.tsx): a picture — turned, zoomed
+// out and in with a slider between, put back as it was —, a video that plays,
+// or a document's pages (DocumentStage.tsx); and, between them, the message's
+// other files that open so.
 import { useState, type ReactNode } from "react";
 
 import { VideoClip } from "./ClipPlayer";

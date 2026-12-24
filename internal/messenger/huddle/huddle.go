@@ -73,7 +73,7 @@ const (
 	// Grace is how long someone whose lines are cut stays in, for a line
 	// that comes back.
 	Grace = 15 * time.Second
-	// Most is how many people a huddle takes, as Slack's on its paid plans.
+	// Most is how many people a huddle takes.
 	Most      = 50
 	maxFrame  = 2 << 20
 	writeWait = 10 * time.Second

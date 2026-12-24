@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"net/http"
@@ -24,15 +25,64 @@ func (api *API) adminStorageRoutes(handle func(string, func(http.ResponseWriter,
 	handle(storageUsersHTTPMethod+" "+storageUsersPath, api.admin(api.listStorageUsers))
 }
 
-// getStorage answers what all files take, people's and the shared drives'.
-func (api *API) getStorage(response http.ResponseWriter, request *http.Request, _ member) {
+// getStorage answers what all files take, people's and the shared drives', and
+// beside them what each installed app's do.
+func (api *API) getStorage(response http.ResponseWriter, request *http.Request, person member) {
 	var mine, shared int64
-	if err := api.store.DB().QueryRowContext(request.Context(), `SELECT COALESCE(SUM(CASE WHEN drive_id = '' THEN bytes END), 0),
-		COALESCE(SUM(CASE WHEN drive_id <> '' THEN bytes END), 0) FROM usage`).Scan(&mine, &shared); err != nil {
-		writeBackendError(response)
+	ctx := request.Context()
+	if err := api.store.DB().QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN drive_id = '' THEN bytes END), 0),
+		COALESCE(SUM(CASE WHEN drive_id <> '' THEN bytes END), 0) FROM usage
+		WHERE drive_id NOT IN (SELECT id FROM drives WHERE app_id IS NOT NULL)`).Scan(&mine, &shared); err != nil {
+		writeBackendError(response, err)
 		return
 	}
-	writeJSON(response, http.StatusOK, written(storageUseWire{UsageBytes: mine + shared, UserBytes: mine, SharedDriveBytes: shared}))
+	apps, all, err := api.appsStorage(ctx, person.UserID)
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
+	writeJSON(response, http.StatusOK, written(storageUseWire{UsageBytes: mine + shared, UserBytes: mine, SharedDriveBytes: shared, AppBytes: all, Apps: apps}))
+}
+
+// appsStorage is what each app keeps in the drive, the most first, by its name
+// for a reader, and all of them together. An amount tells nothing of what is
+// in it, so an app someone else manages is there as any other (place_handed.go).
+func (api *API) appsStorage(ctx context.Context, reader string) (apps []storageAppWire, all int64, err error) {
+	uses, err := api.PlaceUses(ctx)
+	if err != nil || len(uses) == 0 {
+		return nil, 0, err
+	}
+	rows, err := api.store.DB().QueryContext(ctx, `SELECT app_id, name FROM drives WHERE app_id IS NOT NULL`)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	var handed map[string]string
+	if api.appPeople.Handed != nil {
+		// dropped read: the names only
+		handed, _ = api.appPeople.Handed(ctx, reader)
+	}
+	for rows.Next() {
+		var app storageAppWire
+		if err := rows.Scan(&app.AppID, &app.Name); err != nil {
+			return nil, 0, err
+		}
+		use := uses[app.AppID]
+		if app.Usage = use.Bytes + use.TrashBytes; app.Usage == 0 {
+			continue
+		}
+		about := AppAbout{}
+		if api.appPeople.About != nil {
+			about = api.appPeople.About(ctx, app.AppID, reader)
+		}
+		// One that is removed goes by what the server calls one passed on, or by the name its place has.
+		app.Name = cmp.Or(about.Name, handed[app.AppID], app.Name)
+		apps, all = append(apps, app), all+app.Usage
+	}
+	slices.SortFunc(apps, func(one, other storageAppWire) int {
+		return cmp.Or(cmp.Compare(other.Usage, one.Usage), strings.Compare(one.Name, other.Name))
+	})
+	return apps, all, rows.Err()
 }
 
 // most people a page of the list holds, and what it holds when none is asked.
@@ -80,7 +130,7 @@ func (api *API) listStorageUsers(response http.ResponseWriter, request *http.Req
 		err = api.fillStorageUsers(ctx, users)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer.Users = append([]storageUserWire{}, users...)

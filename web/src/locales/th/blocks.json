@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "ข้อความ",
-      "description": "แค่เริ่มเขียนด้วยข้อความธรรมดา",
-      "placeholder": "กด / เพื่อแทรกบล็อค"
+      "description": "เขียนย่อหน้าข้อความทั่วไป",
+      "placeholder": "กด / เพื่อแทรกบล็อก"
     },
     "child_page": {
       "label": "หน้า",
-      "description": "ฝังหน้าย่อยในหน้านี้"
+      "description": "สร้างหน้าใหม่ไว้ในหน้านี้"
     },
     "link_to_page": {
-      "label": "ลิงค์ไปยังหน้า",
-      "description": "ลิงค์ไปยังหน้าที่มีอยู่"
+      "label": "ลิงก์ไปยังหน้า",
+      "description": "ลิงก์ไปยังหน้าที่คุณมีอยู่แล้ว"
     },
     "heading_1": {
-      "label": "ส่วนหัว 1",
-      "description": "ส่วนหัวขนาดใหญ่ของเนื้อหา",
-      "placeholder": "ส่วนหัว 1"
+      "label": "หัวเรื่อง 1",
+      "description": "สำหรับส่วนหลักของหน้า",
+      "placeholder": "หัวเรื่อง 1"
     },
     "toggle_heading_1": {
-      "label": "เปิด/ปิดส่วนหัว 1",
-      "description": "ซ่อนเนื้อหาภายในส่วนหัวขนาดใหญ่",
-      "placeholder": "ส่วนหัว 1"
+      "label": "หัวเรื่องพับ 1",
+      "description": "หัวเรื่องระดับ 1 ที่พับเนื้อหาด้านล่างได้",
+      "placeholder": "หัวเรื่อง 1"
     },
     "heading_2": {
-      "label": "ส่วนหัว 2",
-      "description": "ส่วนหัวขนาดกลางของเนื้อหา",
-      "placeholder": "ส่วนหัว 2"
+      "label": "หัวเรื่อง 2",
+      "description": "สำหรับส่วนย่อยภายในส่วนหลัก",
+      "placeholder": "หัวเรื่อง 2"
     },
     "toggle_heading_2": {
-      "label": "เปิด/ปิดส่วนหัว 2",
-      "description": "ซ่อนเนื้อหาภายในหัวข้อขนาดกลาง",
-      "placeholder": "ส่วนหัว 2"
+      "label": "หัวเรื่องพับ 2",
+      "description": "หัวเรื่องระดับ 2 ที่พับเนื้อหาด้านล่างได้",
+      "placeholder": "หัวเรื่อง 2"
     },
     "heading_3": {
-      "label": "ส่วนหัว 3",
-      "description": "ส่วนหัวขนาดเล็กของเนื้อหา",
-      "placeholder": "ส่วนหัว 3"
+      "label": "หัวเรื่อง 3",
+      "description": "สำหรับหัวข้อย่อยภายในส่วน",
+      "placeholder": "หัวเรื่อง 3"
     },
     "toggle_heading_3": {
-      "label": "เปิด/ปิด ส่วนหัว 3",
-      "description": "ซ่อนเนื้อหาภายในส่วนหัวขนาดเล็ก",
-      "placeholder": "ส่วนหัว 3"
+      "label": "หัวเรื่องพับ 3",
+      "description": "หัวเรื่องระดับ 3 ที่พับเนื้อหาด้านล่างได้",
+      "placeholder": "หัวเรื่อง 3"
     },
     "heading_4": {
-      "label": "ส่วนหัว 4",
-      "description": "ส่วนหัวขนาดเล็กของเนื้อหา",
-      "placeholder": "ส่วนหัว 4"
+      "label": "หัวเรื่อง 4",
+      "description": "สำหรับประเด็นย่อยภายในหัวข้อ",
+      "placeholder": "หัวเรื่อง 4"
     },
     "toggle_heading_4": {
-      "label": "เปิด/ปิดส่วนหัว 4",
-      "description": "ซ่อนเนื้อหาภายในส่วนหัวขนาดเล็ก",
-      "placeholder": "ส่วนหัว 4"
+      "label": "หัวเรื่องพับ 4",
+      "description": "หัวเรื่องระดับ 4 ที่พับเนื้อหาด้านล่างได้",
+      "placeholder": "หัวเรื่อง 4"
     },
     "to_do": {
-      "label": "ลิสต์สิ่งที่ต้องทำ",
-      "description": "ติดตามงานด้วยลิสต์สิ่งที่ต้องทำ",
+      "label": "รายการสิ่งที่ต้องทำ",
+      "description": "รายการที่ติ๊กถูกได้",
       "placeholder": "สิ่งที่ต้องทำ"
     },
     "bulleted_list_item": {
-      "label": "ลิสต์ย่อย",
-      "description": "สร้างลิสต์ย่อยแบบง่าย",
+      "label": "รายการหัวข้อย่อย",
+      "description": "แสดงรายการโดยไม่เรียงลำดับ",
       "placeholder": "รายการ"
     },
     "numbered_list_item": {
-      "label": "ลิสต์ที่มีหมายเลขกำกับ",
-      "description": "สร้างลิสต์ที่มีหมายเลขกำกับ",
+      "label": "รายการลำดับเลข",
+      "description": "รายการที่กำหนดเลขลำดับให้เอง",
       "placeholder": "รายการ"
     },
     "toggle": {
-      "label": "เปิด/ปิดลิสต์",
-      "description": "เปิด/ปิดซ่อนและแสดงเนื้อหาภายใน",
-      "placeholder": "เปิด/ปิด"
+      "label": "รายการพับ",
+      "description": "พับรายละเอียดเก็บไว้จนกว่าจะต้องการ",
+      "placeholder": "รายการพับ"
     },
     "quote": {
-      "label": "คำพูด",
-      "description": "จัดเป็นคำพูด",
-      "placeholder": "คำพูดว่างเปล่า"
+      "label": "ข้อความอ้างอิง",
+      "description": "แยกคำพูดของผู้อื่นให้โดดเด่น",
+      "placeholder": "ข้อความอ้างอิงว่างเปล่า"
     },
     "callout": {
-      "label": "ข้อความไฮไลต์",
-      "description": "เน้นข้อความให้โดดเด่น",
-      "placeholder": "พิมพ์อะไรก็ได้…"
+      "label": "กล่องเน้นข้อความ",
+      "description": "ใส่โน้ตในกล่องสี",
+      "placeholder": "พิมพ์ข้อความ…"
     },
     "divider": {
-      "label": "เส้นแบ่งส่วน",
-      "description": "แบ่งบล็อคให้ดูง่าย"
+      "label": "เส้นแบ่ง",
+      "description": "วาดเส้นระหว่างบล็อก"
     },
     "code": {
       "label": "โค้ด",
-      "description": "จัดเป็น Snippet ของโค้ด"
+      "description": "แสดงโค้ดพร้อมไฮไลต์ไวยากรณ์"
     },
     "equation": {
-      "label": "สมการในบล็อค",
-      "description": "แสดงสมการคณิตศาสตร์เป็นบล็อคต่างหาก"
+      "label": "สมการแบบบล็อก",
+      "description": "พิมพ์สมการคณิตศาสตร์ในบรรทัดแยกของตัวเอง"
     },
     "table_of_contents": {
       "label": "สารบัญ",
-      "description": "แสดงโครงร่างของหน้า"
+      "description": "แสดงหัวเรื่องของหน้านี้เป็นรายการลิงก์"
     },
     "synced_block": {
-      "label": "บล็อคที่ซิงค์",
-      "description": "ซิงค์เนื้อหาทุกหน้า"
+      "label": "บล็อกที่ซิงค์",
+      "description": "แสดงเนื้อหาเดียวกันในหลายตำแหน่ง"
     },
     "button": {
       "label": "ปุ่ม",
-      "description": "เรียกใช้ระบบอัตโนมัติที่กำหนดเองได้ในคลิกเดียว"
+      "description": "ทำงานหลายขั้นตอนด้วยการกดครั้งเดียว"
     },
     "tab": {
       "label": "แท็บ",
-      "description": "จัดระเบียบเนื้อหาเป็นแท็บ",
+      "description": "แบ่งเนื้อหาออกเป็นแท็บ",
       "placeholder": "แท็บ"
     },
     "breadcrumb": {
       "label": "เบรดครัมบ์",
-      "description": "แสดงตำแหน่งหน้าปัจจุบัน"
+      "description": "แสดงว่าหน้านี้อยู่ใต้หน้าใดบ้าง"
     },
     "action_copy_link": {
-      "label": "คัดลอกลิงก์ไปยังบล็อค",
+      "label": "คัดลอกลิงก์ไปยังบล็อก",
       "description": ""
     },
     "action_duplicate": {
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "นำเสนอจากที่นี่",
+      "label": "นำเสนอจากตรงนี้",
       "description": ""
     },
     "action_delete": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "ตาราง",
-      "description": "เพิ่มเนื้อหาแบบตารางง่ายๆ ในหน้า"
+      "description": "แถวและคอลัมน์ของข้อความ โดยไม่ต้องใช้ฐานข้อมูล"
     },
     "column_list_2": {
       "label": "2 คอลัมน์",
-      "description": "สร้างบล็อค 2 คอลัมน์"
+      "description": "จัดวางบล็อกเป็น 2 คอลัมน์"
     },
     "column_list_3": {
       "label": "3 คอลัมน์",
-      "description": "สร้างบล็อค 3 คอลัมน์"
+      "description": "จัดวางบล็อกเป็น 3 คอลัมน์"
     },
     "column_list_4": {
       "label": "4 คอลัมน์",
-      "description": "สร้างบล็อค 4 คอลัมน์"
+      "description": "จัดวางบล็อกเป็น 4 คอลัมน์"
     },
     "column_list_5": {
       "label": "5 คอลัมน์",
-      "description": "สร้างบล็อค 5 คอลัมน์"
+      "description": "จัดวางบล็อกเป็น 5 คอลัมน์"
     },
     "code_mermaid": {
       "label": "โค้ด - Mermaid",
-      "description": "สร้างแผนภาพโดยการเขียนโค้ด"
+      "description": "วาดแผนภาพจากโค้ด Mermaid"
     },
     "image": {
-      "label": "ภาพ",
-      "description": "อัพโหลดหรือฝังลิงค์"
+      "label": "รูปภาพ",
+      "description": "เพิ่มรูปภาพจากอุปกรณ์หรือลิงก์"
     },
     "video": {
       "label": "วิดีโอ",
-      "description": "ฝังจาก YouTube, Vimeo..."
+      "description": "เล่นวิดีโอที่อัปโหลดไว้หรือลิงก์ YouTube"
     },
     "audio": {
       "label": "เสียง",
-      "description": "ฝังจาก SoundCloud, Spotify..."
+      "description": "เล่นไฟล์เสียงที่อัปโหลดหรือลิงก์ Spotify"
     },
     "bookmark": {
-      "label": "บุคมาร์คเว็บไซต์",
-      "description": "บันทึกลิงค์เป็นบุคมาร์คภาพ"
+      "label": "บุ๊กมาร์กเว็บ",
+      "description": "แสดงลิงก์เป็นการ์ดพร้อมตัวอย่าง"
     },
     "embed": {
       "label": "ฝัง",
-      "description": "สำหรับ PDF, Google Maps และอีกมากมาย"
+      "description": "แสดงเนื้อหาจากไซต์อื่นบนหน้า"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "อัพโหลดหรือลิงค์ไฟล์ HTML"
+      "description": "แสดงไฟล์ HTML ที่คุณอัปโหลดหรือลิงก์ไว้"
     },
     "embed_google_drive": {
-      "label": "Google ไดรฟ์",
-      "description": "ฝัง Google Doc, Google Sheet…"
+      "label": "Google Drive",
+      "description": "แสดงไฟล์จาก Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "ฝังแผนที่ Google"
+      "description": "แสดงสถานที่บน Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "ฝังไฟล์จาก Figma"
+      "description": "แสดงงานออกแบบ Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "ฝังบอร์ด Miro"
+      "description": "แสดงบอร์ด Miro บนหน้า"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "ฝังไวท์บอร์ดจาก Excalidraw"
+      "description": "แสดงภาพวาด Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "ฝังการบันทึก Loom"
+      "description": "เล่นวิดีโอ Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "ฝัง Typeform"
+      "description": "ให้ทุกคนกรอกแบบฟอร์ม Typeform ได้ที่นี่"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "ฝัง CodePen"
+      "description": "รัน CodePen บนหน้า"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "ฝัง repl"
+      "description": "แสดงโปรเจกต์ Replit"
     },
     "file": {
       "label": "ไฟล์",
       "insertLabel": "ไฟล์",
-      "description": "อัพโหลดหรือฝังลิงค์"
+      "description": "แนบไฟล์จากอุปกรณ์หรือลิงก์"
     },
     "child_database": {
-      "label": "ฐานข้อมูล - เต็มหน้า",
-      "description": "เพิ่มฐานข้อมูลใหม่เป็นหน้าย่อย"
+      "label": "ฐานข้อมูลเต็มหน้า",
+      "description": "สร้างฐานข้อมูลบนหน้าแยกต่างหาก"
     },
     "inline_database": {
-      "label": "ฐานข้อมูล - อินไลน์",
+      "label": "ฐานข้อมูลในหน้า",
       "description": "ใส่ฐานข้อมูลใหม่ไว้ในหน้านี้"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "มุมมองบอร์ด",
-      "description": "สร้างมุมมองฐานข้อมูลแบบบอร์ด Kanban"
+      "description": "ดูหน้าเป็นการ์ดที่ย้ายข้ามคอลัมน์ได้"
     },
     "inline_database_list": {
-      "label": "มุมมองลิสต์",
-      "description": "สร้างมุมมองฐานข้อมูลแบบลิสต์"
+      "label": "มุมมองรายการ",
+      "description": "ดูหน้าเป็นรายการธรรมดา"
     },
     "inline_database_timeline": {
       "label": "มุมมองไทม์ไลน์",
-      "description": "สร้างมุมมองฐานข้อมูลแบบไทม์ไลน์"
+      "description": "ดูหน้าเป็นแถบตั้งแต่วันเริ่มถึงวันสิ้นสุด"
     },
     "inline_database_calendar": {
       "label": "มุมมองปฏิทิน",
-      "description": "สร้างมุมมองฐานข้อมูลแบบปฏิทิน"
+      "description": "ดูหน้าตามวันในปฏิทิน"
     },
     "inline_database_gallery": {
       "label": "มุมมองแกลเลอรี",
-      "description": "สร้างมุมมองฐานข้อมูลแบบแกลเลอรี"
+      "description": "เรียกดูหน้าในรูปแบบการ์ดพร้อมรูปภาพ"
     },
     "inline_database_feed": {
       "label": "มุมมองฟีด",
-      "description": "สร้างมุมมองฐานข้อมูลแบบฟีด"
+      "description": "อ่านหน้าต่อเนื่องกัน"
     },
     "inline_database_dashboard": {
       "label": "มุมมองแดชบอร์ด",
-      "description": "สร้างมุมมองฐานข้อมูลแดชบอร์ด"
+      "description": "เก็บแผนภูมิและมุมมองหลายรายการไว้ในหน้าจอเดียว"
     },
     "inline_database_map": {
       "label": "มุมมองแผนที่",
-      "description": "สร้างมุมมองฐานข้อมูลแบบแผนที่"
+      "description": "ดูหน้าบนแผนที่ตามสถานที่"
     },
     "chart_bar": {
       "label": "แผนภูมิแท่งแนวตั้ง",
@@ -278,22 +278,22 @@
     },
     "chart_line": {
       "label": "แผนภูมิเส้น",
-      "description": "สร้างแผนภูมิเส้นจากฐานข้อมูล"
+      "description": "แสดงค่าจากฐานข้อมูลเป็นเส้น"
     },
     "chart_donut": {
       "label": "แผนภูมิโดนัท",
-      "description": "สร้างแผนภูมิโดนัทจากฐานข้อมูล"
+      "description": "แสดงการแบ่งยอดรวมในรูปวงแหวน"
     },
     "chart_number": {
       "label": "แผนภูมิตัวเลข",
-      "description": "สร้างแผนภูมิตัวเลขจากฐานข้อมูล"
+      "description": "แสดงจำนวน ยอดรวม หรือค่าเฉลี่ยเป็นตัวเลขเดียว"
     },
     "inline_database_form": {
       "label": "แบบฟอร์ม",
-      "description": "สร้างแบบฟอร์มตั้งแต่ต้น"
+      "description": "รวบรวมคำตอบไว้ในฐานข้อมูล"
     },
     "inline_database_linked": {
-      "label": "มุมมองที่ลิงค์ของแหล่งข้อมูล",
+      "label": "มุมมองที่ลิงก์กับแหล่งข้อมูล",
       "description": "แสดงแหล่งข้อมูลที่มีอยู่แล้วบนหน้านี้"
     },
     "color_default": {
@@ -378,51 +378,51 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "ฝัง PDF"
+      "description": "อ่าน PDF บนหน้าได้เลย"
     },
     "inline_person": {
       "label": "กล่าวถึงบุคคล",
-      "description": "สะกิดผู้ใช้ให้ได้รับการแจ้งเตือน"
+      "description": "กล่าวถึงบางคนเพื่อแจ้งเตือน"
     },
     "inline_page": {
       "label": "กล่าวถึงหน้าหรือแหล่งข้อมูล",
-      "description": "ใส่ลิงค์ไปยังหน้าหรือแหล่งข้อมูลลงในข้อความของคุณ"
+      "description": "ใส่ลิงก์ไปยังหน้าหรือแหล่งข้อมูลลงในข้อความของคุณ"
     },
     "inline_date": {
-      "label": "วันที่หรือข้อความเตือน",
-      "description": "แทรกวันที่หรือการเตือนในข้อความ"
+      "label": "วันที่หรือการเตือน",
+      "description": "เพิ่มวันที่ พร้อมการเตือนถ้าต้องการ"
     },
     "inline_emoji": {
       "label": "อีโมจิ",
       "description": "ค้นหาอีโมจิแล้วใส่ลงในข้อความของคุณ"
     },
     "inline_equation": {
-      "label": "สมการภายในบรรทัด",
-      "description": "แทรกสัญลักษณ์ทางคณิตศาสตร์ในข้อความ"
+      "label": "สมการในบรรทัด",
+      "description": "เรียงพิมพ์สมการคณิตศาสตร์ในประโยค"
     },
     "turn_into": {
       "label": "เปลี่ยนเป็น",
       "description": ""
     },
     "import_csv": {
-      "label": "ไฟล์ CSV",
-      "description": "นำข้อมูลจาก CSV เข้ามาที่ Leafen"
+      "label": "CSV",
+      "description": "นำข้อมูลจาก CSV เข้าสู่ Leafen"
     },
     "import_markdown": {
       "label": "ข้อความและ Markdown",
-      "description": "แปลงข้อความและไฟล์ Markdown เป็นหน้า Leafen"
+      "description": "แปลงไฟล์ข้อความและไฟล์ Markdown เป็นหน้า Leafen"
     },
     "import_word": {
       "label": "Word",
-      "description": "นำเอกสารจาก Microsoft Word เข้ามาที่ Leafen"
+      "description": "นำเอกสารจาก Microsoft Word เข้าสู่ Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "นำข้อมูลจากเครื่องมืออื่นเข้ามาที่ Leafen"
+      "description": "นำข้อมูลจากเครื่องมืออื่นเข้าสู่ Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "นำข้อมูลจาก PDF เข้ามาที่ Leafen"
+      "description": "นำข้อมูลจาก PDF เข้าสู่ Leafen"
     }
   }
 }

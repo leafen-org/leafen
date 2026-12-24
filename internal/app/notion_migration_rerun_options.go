@@ -138,11 +138,12 @@ func notionMigrationOptionsByID(options []any) map[string]map[string]any {
 	return byID
 }
 
-// notionMigrationOptionAs says whether two options have a field alike.
+// notionMigrationOptionAs says whether two options have a field alike, as it
+// reads (comparedText).
 func notionMigrationOptionAs(one, other map[string]any, field string) bool {
 	left, _ := one[field].(string)
 	right, _ := other[field].(string)
-	return strings.TrimSpace(left) == strings.TrimSpace(right)
+	return comparedText(strings.TrimSpace(left)) == comparedText(strings.TrimSpace(right))
 }
 
 // notionMigrationOptionHeld says whether options hold one of an ID.

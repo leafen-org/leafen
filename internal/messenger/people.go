@@ -39,6 +39,9 @@ type caller struct {
 	// for one to join (workspaces.go); workspace is the first, for its
 	// organization.
 	outside bool
+	// orgLogin is true for a Slack CLI logged in to the whole organization
+	// (hosted_org.go).
+	orgLogin bool
 }
 
 // people knows the callers it has met, so a call doesn't write to ask who
@@ -108,11 +111,11 @@ var errNoWorkspace = errors.New("messenger: no workspace")
 
 // caller is a call's caller. The first time a person of the server comes,
 // they get a user in the messenger's file. One in no workspace is in none
-// (errOutside) — as on Slack, an account alone puts nobody in a workspace:
-// an invitation does, or a workspace their address or its openness lets
-// them join —, but for the server's administrators, who join its first as a
-// member, with its general channels. Their account's name is kept as their
-// profile's real name each time it changes.
+// (errOutside) — an account alone puts nobody in a workspace: an invitation
+// does, or a workspace their address or its openness lets them join —, but for
+// the server's administrators, who join its first as a member, with its general
+// channels. Their account's name is kept as their profile's real name each time
+// it changes.
 func (p *people) caller(ctx context.Context, call *slackapi.Call) (caller, error) {
 	data := p.service.Data()
 	if data == nil {
@@ -185,7 +188,7 @@ func (p *people) caller(ctx context.Context, call *slackapi.Call) (caller, error
 			if err != nil {
 				return err
 			}
-			// Each channel they come into says so, as Slack's do.
+			// Each channel they come into says so.
 			return sayJoined(w, general, found.user.PK, now, joined, shown)
 		})
 		if err != nil {
@@ -266,15 +269,15 @@ func (p *people) member(ctx context.Context, call *slackapi.Call) (caller, error
 	}
 	found, err := p.caller(ctx, call)
 	if errors.Is(err, errNoWorkspace) || errors.Is(err, errOutside) {
-		return caller{}, slackapi.Refuse("team_not_found")
+		return caller{}, p.refuseInNone(ctx, call, err)
 	}
 	if err == nil && call.Token == nil && found.account.UserID != "" {
 		err = p.letIn(ctx, found)
 	}
-	// A person's call about one of their workspaces (team_id) is made in it,
-	// as a Grid's sign-in, the organization's, names the workspace a call is
-	// about: their role there, its rules, what it holds. One they aren't in
-	// is the method's to answer.
+	// A person's call about one of their workspaces (team_id) is made in it, as
+	// they sign in to the whole organization, not to one of its workspaces:
+	// their role there, its rules, what it holds. One they aren't in is the
+	// method's to answer.
 	if team := arg(call, "team_id"); err == nil && team != "" && team != found.workspace.ID {
 		if place, in := found.in(team); in {
 			found.workspace = place
@@ -294,12 +297,11 @@ func (p *people) letIn(ctx context.Context, me caller) error {
 }
 
 // secondFactorKept refuses a person of a workspace that asks a second
-// factor of everyone while their sign-ins went through none, as Slack keeps
-// out who hasn't set up two-factor authentication where it is required: they
-// set it up on their account and come back. Every workspace they are in
-// asks, not the one a call is made in alone: what they read is their
-// organization's, whichever of its workspaces the call names (team_id). A
-// token's app is no person signing in, and isn't asked.
+// factor of everyone while their sign-ins went through none: they set it up on
+// their account and come back. Every workspace they are in asks, not the one a
+// call is made in alone: what they read is their organization's, whichever of
+// its workspaces the call names (team_id). A token's app is no person signing
+// in, and isn't asked.
 func (p *people) secondFactorKept(ctx context.Context, me caller) error {
 	asked := false
 	for _, place := range me.places() {
@@ -344,49 +346,12 @@ func (p *people) hasSecondFactor(ctx context.Context, userID string) (bool, erro
 	return true, nil
 }
 
-// userObject is a person as users.list and users.info show them: an app's
-// bot by its username (handleOf), its display name its real name, as Slack's.
-func userObject(workspace store.Workspace, person store.Person) map[string]any {
-	name := person.Name()
-	if person.Kind == "bot" && person.App != "" {
-		name = handleOf(person)
-	}
-	zone, label, offset := zoneOf(person.Profile.TZ, time.Now())
-	object := map[string]any{
-		"id":                  person.ID,
-		"team_id":             workspace.ID,
-		"name":                name,
-		"real_name":           person.RealName,
-		"deleted":             person.Deactivated || person.Kind == "imported" && !person.Invited,
-		"is_bot":              person.Kind == "bot",
-		"is_workflow_bot":     person.Kind == "bot" && person.App == "" && !store.IsServiceBot(workspace.Org, person.ID),
-		"is_admin":            person.Role == "admin" || person.Role == "owner" || person.Role == "primary_owner",
-		"is_owner":            person.Role == "owner" || person.Role == "primary_owner",
-		"is_primary_owner":    person.Role == "primary_owner",
-		"is_restricted":       person.Role == "multi_channel_guest" || person.Role == "single_channel_guest",
-		"is_ultra_restricted": person.Role == "single_channel_guest",
-		"tz":                  zone,
-		"tz_label":            label,
-		"tz_offset":           offset,
-		"profile":             profileObject(workspace, person),
-	}
-	// Someone of another server's organization, met in a shared channel.
-	if person.Kind == "remote" {
-		object["is_external"] = true
-	}
-	// Someone invited by address who hasn't come yet, as Slack says one.
-	if person.Invited {
-		object["is_invited_user"] = true
-	}
-	return object
-}
-
 func (w *web) teamInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if refusal := (&slackapi.Error{}); errors.As(err, &refusal) && refusal.Code == "team_not_found" && w.checks.Administrator != nil {
 		// No workspace yet: whether the caller is the one who makes it
 		// (teamsCreate), for the screen that asks its name — named after
-		// their own email domain, if they have one, as Slack suggests.
+		// their own email domain, if they have one.
 		admin, asked := w.checks.Administrator(ctx, call.Person.UserID)
 		makes := asked == nil && admin
 		domain := ""
@@ -397,7 +362,7 @@ func (w *web) teamInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	} else if err != nil {
 		return nil, err
 	}
-	// Another of the caller's workspaces, by Slack's team argument.
+	// Another of the caller's workspaces, by the Web API's team argument.
 	place := me.workspace
 	if id := arg(call, "team"); id != "" && id != place.ID {
 		if place, _ = me.in(id); place.ID == "" {
@@ -454,14 +419,14 @@ func (w *web) usersInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 			person = again
 		}
 	}
-	object := userObject(me.workspace, person)
+	objects := []userWire{userRecord(me.workspace, person)}
 	if person.Kind == "remote" {
 		if teams, err := outsideTeams(ctx, me.data); err == nil {
-			ofTeam(object, teams[person.ID])
+			objects[0] = ofTeam(objects[0], teams[person.ID])
 		}
 	}
-	if err := w.putLocales(ctx, me, call, []store.Person{person}, []map[string]any{object}); err != nil {
+	if err := w.putLocales(ctx, me, call, []store.Person{person}, objects); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"user": object}, nil
+	return slackapi.Answer(userAnswer{User: objects[0]}), nil
 }

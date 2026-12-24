@@ -11,23 +11,24 @@ import (
 // pruneScheduledBackups keeps the newest `keep` whole snapshots of this
 // server's (scheduled_backup_writer.go), clears the parts runs left when
 // they stopped, and removes the contents no snapshot in the place names. It
-// answers how many of this server's snapshots stay.
-func pruneScheduledBackups(store scheduledBackupStore, root string, keep int, key *scheduledBackupKey, ownership scheduledBackupOwnership, now time.Time) (int, error) {
+// answers what stays, this server's snapshots and those whose writer can't
+// be read, which it leaves as another server's.
+func pruneScheduledBackups(store scheduledBackupStore, root, dataDir string, keep int, key *scheduledBackupKey, ownership scheduledBackupOwnership,
+	now time.Time) (scheduledBackupSnapshotsParted, error) {
 	snapshotsRoot := scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName)
 	all, err := wholeScheduledBackupSnapshots(store, root, now)
 	if err != nil {
-		return 0, err
+		return scheduledBackupSnapshotsParted{}, err
 	}
-	own, others := scheduledBackupSnapshotsOf(store, root, all, ownership, true)
+	kept := scheduledBackupSnapshotsOf(store, root, all, ownership, true)
 	removed := map[string]bool{}
-	for len(own) > keep {
-		if err := store.RemoveAll(scheduledBackupStoreJoin(snapshotsRoot, own[0])); err != nil {
-			return 0, err
+	for len(kept.own) > keep {
+		if err := store.RemoveAll(scheduledBackupStoreJoin(snapshotsRoot, kept.own[0])); err != nil {
+			return scheduledBackupSnapshotsParted{}, err
 		}
-		removed[own[0]] = true
-		own = own[1:]
+		removed[kept.own[0]] = true
+		kept.own = kept.own[1:]
 	}
-	kept := len(own)
 	whole := []string{}
 	for _, name := range all {
 		if !removed[name] {
@@ -37,41 +38,52 @@ func pruneScheduledBackups(store scheduledBackupStore, root string, keep int, ke
 	// Another server's run may be copying contents its snapshot doesn't
 	// name yet: while another server writes here, a content that no
 	// snapshot names goes only once it is a day old.
-	writing := others > 0 || scheduledBackupPartsInProgress(store, root)
+	writing := kept.others > 0 || kept.unread > 0 || scheduledBackupPartsInProgress(store, root)
 	if err := scheduledBackupContents.prune(func(remove func(name string, remove func() error) error) error {
-		return pruneScheduledBackupContents(store, root, whole, writing, key, now, remove)
+		return pruneScheduledBackupContents(store, root, dataDir, whole, writing, key, now, remove)
 	}); err != nil {
-		return 0, err
+		return scheduledBackupSnapshotsParted{}, err
 	}
 	return kept, nil
 }
 
 // pruneScheduledBackupContents removes the contents that neither a whole
 // snapshot nor the continuous replica names, each through remove, which
-// keeps one the replica is adding (scheduledBackupContents).
-func pruneScheduledBackupContents(store scheduledBackupStore, root string, whole []string, writing bool, key *scheduledBackupKey, now time.Time,
+// keeps one the replica is adding (scheduledBackupContents). The names are
+// gathered beside the data and read back in order as the contents are gone
+// through in order (scheduled_backup_contents_named.go).
+func pruneScheduledBackupContents(store scheduledBackupStore, root, dataDir string, whole []string, writing bool, key *scheduledBackupKey, now time.Time,
 	remove func(name string, remove func() error) error) error {
 	snapshotsRoot := scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName)
+	named := &backupContentNames{dataDir: dataDir}
+	defer named.drop()
 	// What the continuous replica names stays as well; a replica that
-	// can't be read keeps every content.
-	named, err := replicaFileNames(store, root, key)
-	if err != nil {
+	// can't be read keeps every content, and so does a list that isn't there
+	// beside one, or while the place is away.
+	listed := false
+	if err := replicaFileNames(store, root, key, dataDir, func(name string) error {
+		listed = true
+		return named.add(name)
+	}); err != nil || !listed && !replicaNone(store, root, whole) {
 		return nil
 	}
-	for _, name := range whole {
-		manifest, err := readScheduledBackupManifestIn(store, scheduledBackupStoreJoin(snapshotsRoot, name), key)
-		if err != nil {
+	// Of each list only the contents it names are kept, as they are read.
+	name := func(file scheduledBackupEntry) error {
+		if file.Blob != "" {
+			return named.add(file.Blob)
+		}
+		return named.add(file.SHA256)
+	}
+	for _, snapshot := range whole {
+		if _, err := visitScheduledBackupManifestIn(store, scheduledBackupStoreJoin(snapshotsRoot, snapshot), key, name); err != nil {
 			// A snapshot that can't be read, as one sealed under another
 			// password, keeps every content.
 			return nil
 		}
-		for _, file := range manifest.Files {
-			if file.Blob != "" {
-				named[file.Blob] = true
-			} else {
-				named[file.SHA256] = true
-			}
-		}
+	}
+	reading, err := named.read()
+	if err != nil {
+		return err
 	}
 	blobs := scheduledBackupStoreJoin(root, scheduledBackupBlobsName, "sha256")
 	prefixes, err := store.List(blobs)
@@ -81,6 +93,7 @@ func pruneScheduledBackupContents(store scheduledBackupStore, root string, whole
 	if err != nil {
 		return err
 	}
+	sort.Slice(prefixes, func(left, right int) bool { return prefixes[left].Name < prefixes[right].Name })
 	for _, prefix := range prefixes {
 		place := scheduledBackupStoreJoin(blobs, prefix.Name)
 		if !prefix.Dir {
@@ -94,6 +107,7 @@ func pruneScheduledBackupContents(store scheduledBackupStore, root string, whole
 		if err != nil {
 			return err
 		}
+		sort.Slice(contents, func(left, right int) bool { return contents[left].Name < contents[right].Name })
 		for _, content := range contents {
 			if content.Dir {
 				continue
@@ -104,8 +118,17 @@ func pruneScheduledBackupContents(store scheduledBackupStore, root string, whole
 				}
 				continue
 			}
-			if sha256Pattern.MatchString(content.Name) && !named[content.Name] &&
-				(!writing || (!content.Modified.IsZero() && now.Sub(content.Modified) > scheduledBackupAbandonedAge)) {
+			// A content is judged in the folder its name puts it in, in
+			// order; one elsewhere isn't Leafen's, and stays.
+			held, ok := backupContentNameOf(content.Name)
+			if !ok || content.Name[:2] != prefix.Name {
+				continue
+			}
+			kept, err := reading.named(held)
+			if err != nil {
+				return err
+			}
+			if !kept && (!writing || (!content.Modified.IsZero() && now.Sub(content.Modified) > scheduledBackupAbandonedAge)) {
 				if err := remove(content.Name, func() error {
 					return store.RemoveAll(scheduledBackupStoreJoin(place, content.Name))
 				}); err != nil {

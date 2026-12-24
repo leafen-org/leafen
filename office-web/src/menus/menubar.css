@@ -1,48 +1,53 @@
 /* The menu bar and the toolbar over an engine (MenuBar.tsx, ToolBar.tsx). */
-/* Cut at the window's width past the last menu it has room for, with an ellipsis, as the original's; the keys still reach the rest. */
-.menu-bar { height: 24px; margin-inline-start: -7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* As the original's: 8 either side of a menu's name (its 7 and a clear border of 1). */
+/* The menus the window has no room for are listed by the button after the last that fits (MenuBar.tsx): they stand after it unseen, cut away. */
+.menu-bar { height: 24px; margin-inline-start: -7px; overflow: hidden; white-space: nowrap; }
+.menu-bar > [data-menu="past"] { visibility: hidden; }
+.menu-bar > [data-more] { display: inline-grid; place-items: center; width: 28px; padding: 0; }
+.menu-bar > [data-more] > svg { rotate: 90deg; }
+/* 8 either side of a menu's name (its 7 and a clear border of 1). */
 .menu-bar > button { height: 24px; padding: 0 8px; border-radius: 4px; vertical-align: top; }
 .menu-bar > button:not(:disabled):hover, .menu-bar > button[aria-expanded="true"] { background: var(--hover); }
 .menu-bar > button:disabled { color: var(--muted); cursor: default; }
-.menu-lines { position: fixed; z-index: 30; min-width: 220px; max-height: calc(100vh - 16px); overflow-y: auto; }
+.menu-lines { position: fixed; z-index: 30; width: max-content; min-width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; }
 .menu-lines { padding: 8px 0; border-radius: 8px; background: var(--panel); box-shadow: 0 2px 8px var(--shade-30); }
-.menu-lines > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 32px; padding: 4px 16px 4px 12px; text-align: start; }
+.menu-lines > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 32px; padding-block: 4px; padding-inline: 12px 16px; text-align: start; }
 .menu-lines > button:hover, .menu-lines > button:focus-visible, .menu-lines > button[aria-expanded="true"] { background: var(--hover); outline: none; }
 .menu-lines > button:disabled { color: var(--muted); opacity: .55; background: none; cursor: default; }
 .menu-check { flex: none; display: grid; width: 16px; }
-/* A line's own mark, 18 square as the original's: a picture placeholder's shape. */
+/* A line's own mark, 18 square: a picture placeholder's shape. */
 .menu-check.marked { width: 18px; }
 .menu-label { flex: 1; white-space: nowrap; }
-/* The part of a line's words the original sets in bold: a chosen column's name. */
+/* The part of a line's words set in bold: a chosen column's name. */
 .menu-strong { font-weight: 700; }
-/* A line that says what it does under its name, as the original's modes: the name a little heavier, the words under it small and grey. */
+/* A line that says what it does under its name, as the modes do: the name a little heavier, the words under it small and grey. */
 .menu-label:has(.menu-note) { padding-block: 4px; font-weight: 500; }
 .menu-note { display: block; margin-block-start: 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
-/* A list's heading, as the original's "People chip" over its looks: small and grey, nothing to press. */
+/* A list's heading, as "People chip" over its looks: small and grey, nothing to press. */
 .menu-heading { padding: 6px 12px 2px; color: var(--muted); font-size: 12px; }
-/* The right button's menu (context/): pictures beside its lines, as wide as the original's; a sheet's tab's is narrow. */
-.menu-lines.pictured { width: 322px; }
-/* A list beside a line is as wide as its words and at least the original's 262 (its 260 and a border of 1); its zoom list is
-   as wide as its words alone (the line's `fitted`), as the original's. */
-.menu-lines.pictured.beside { width: auto; min-width: 262px; }
+/* A menu with pictures beside its lines, the bar's and the right button's: 322 wide, or as wide as its longest line — its words,
+   30 on its keys whole — in any language; a sheet's tab's is narrow. */
+.menu-lines.pictured { min-width: 322px; }
+.menu-lines.pictured .menu-keys { margin-inline-start: 18px; }
+/* A list beside a line is as wide as its words and at least 262 (its 260 and a border of 1); its zoom list is as wide as its
+   words alone (the line's `fitted`). */
+.menu-lines.pictured.beside { min-width: 262px; }
 .menu-lines.beside.fitted { min-width: 0; }
 .menu-lines.pictured .menu-check { place-items: center; width: 20px; color: var(--muted); }
 .context-menu > .menu-lines:not(.pictured) { min-width: 152px; }
-/* A slide's 7 over its first line and under its last, as the original's. */
+/* A slide's 7 over its first line and under its last. */
 .context-menu.pptx > .menu-lines.pictured { padding-block: 7px; }
 .menu-lines:focus { outline: none; }
-.menu-keys { margin-inline-start: 24px; color: var(--muted); white-space: nowrap; }
-/* A toolbar list's line ticked at its end (a mode's, as the original's list of modes). */
+/* An editor's keys, written out with their modifiers' names, read from the left in every language: "⌘Z", "⌘+Shift+V". */
+.menu-keys { margin-inline-start: 24px; color: var(--muted); white-space: nowrap; unicode-bidi: plaintext; }
+/* A toolbar list's line ticked at its end (a mode's). */
 .menu-end-check { flex: none; display: grid; margin-inline-start: 24px; }
 .menu-under { color: var(--muted); }
+[dir="rtl"] .menu-under { scale: -1 1; }
 .tool-bar { display: flex; align-items: flex-start; gap: 4px; position: relative; z-index: 3; margin: 0 16px 6px; padding: 4px 8px; border-radius: 28px; background: var(--tool-strip); }
 .tool-strip { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 2px; height: 32px; min-width: 0; overflow: hidden; }
-/* As the original's: More right after the tools, a document's after a rule 4 from each; drawn as the tools are while all fit. */
-.tool-bar > .tool-line { align-self: center; margin: 0; }
+/* More, right after the tools, while some of them don't fit. */
 .tool-bar > .tool.more { align-self: center; }
-.tool.more:disabled { opacity: 1; }
-/* The bar's end, as the original's: a document's mode, a rule, and the arrow folding the menus, 13 in from the bar's edge. */
+/* The bar's end: a document's mode, a rule, and the arrow folding the menus, 13 in from the bar's edge. */
 .tool-end { display: flex; flex: none; align-items: center; height: 32px; margin-inline: auto 5px; }
 .tool-end > .tool-line { margin-inline: 9px 4px; }
 /* The mode's button a pill 65 wide, its mark 13 in and the arrow after it. */
@@ -51,20 +56,20 @@
 /* Folded, the head and its menus go and the toolbar is at the top. */
 .office:has(.menus-fold[data-menus="hidden"]) > .office-head { display: none; }
 .tool-bar:has(.menus-fold[data-menus="hidden"]) { margin-top: 6px; }
-/* Opened by More, what doesn't fit stands in a row of its own under the bar, over the page, as the original's (its motion, motion.css). */
+/* Opened by More, what doesn't fit stands in a row of its own under the bar, over the page (its motion, motion.css). */
 .tool-more { position: absolute; top: 100%; z-index: 4; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 4px; border-radius: 4px;
   background: var(--panel); box-shadow: 0 2px 6px 2px var(--shade-15); }
 .tool.more[aria-expanded="true"] { background: var(--selected); }
 .tool { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 3px; border-radius: 4px; }
-/* As the original's, the menus' search is a little wider than the other buttons, before them. */
+/* The menus' search is a little wider than the other buttons, before them. */
 .tool[data-icon="search"] { min-width: 35px; margin-inline-end: 1px; }
 .tool:hover:not(:disabled), .tool-list:hover, .tool[aria-expanded="true"], .tool-list[aria-expanded="true"] { background: var(--hover); }
 .tool[aria-pressed="true"] { background: var(--accent-soft); }
 .tool:disabled { opacity: .4; cursor: default; }
-/* The arrow of what opens a list: the original's dark triangle, 8 across and 4 down, the same on every button and box of the bar. */
+/* The arrow of what opens a list: a dark triangle, 8 across and 4 down, the same on every button and box of the bar. */
 .tool-under, .tool-list > span:last-child { flex: none; width: 0; height: 0; border-style: solid; border-width: 4px 4px 0; border-color: currentColor transparent transparent; font-size: 0; }
-/* As the original's: a picker of colour, borders, spacing or functions is 32 wide with no arrow; a list of
-   alignments 39 with one; a split button its action and a 12-wide arrow beside it. */
+/* A picker of colour, borders, spacing or functions is 32 wide with no arrow; a list of alignments 39 with
+   one; a split button its action and a 12-wide arrow beside it. */
 .tool:is([data-icon="textColour"], [data-icon="highlight"], [data-icon="fill"], [data-icon="borders"], [data-icon="spacing"], [data-icon="sum"],
   [data-icon="image"], [data-icon="shape"], [data-icon="stroke"], [data-icon="weight"], [data-icon="dash"]) { min-width: 32px; }
 .tool.under:is([data-icon="textColour"], [data-icon="highlight"], [data-icon="fill"], [data-icon="borders"], [data-icon="spacing"], [data-icon="sum"],
@@ -73,7 +78,8 @@
 .tool.under[data-icon="number"] { min-width: 32px; }
 .tool.under[data-icon="chart"] > .tool-under { display: none; }
 .tool-split { display: inline-flex; flex: none; }
-.tool.tool-word { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0; font-size: 14px; white-space: nowrap; }
+/* A tool that is a word is as wide as the word, 4 in at each side, and no narrower than its place. */
+.tool.tool-word { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; font-size: 14px; white-space: nowrap; }
 .tool.tool-caret { min-width: 12px; width: 12px; padding: 0; }
 .tool-line { flex: none; width: 1px; height: 20px; margin: 0 2px; background: var(--line); }
 .tool-list { display: inline-flex; flex: none; align-items: center; justify-content: space-between; gap: 4px; height: 28px; padding: 0 6px; border-radius: 4px; text-align: start; }
@@ -90,7 +96,7 @@
 .colour-row { display: flex; gap: 3px; }
 .colour-row button { width: 19px; height: 19px; border: 1px solid var(--shade-15); border-radius: 10px; }
 .colour-row button:hover, .colour-row button:focus-visible { outline: 2px solid var(--accent); }
-/* The colour where the person is, checked as the original does: a mark in the light or dark of the colour under it. */
+/* The colour where the person is, checked: a mark in the light or dark of the colour under it. */
 .colour-row button.on { position: relative; }
 .colour-row button.on::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--paper); mix-blend-mode: difference; }
 .colour-none.last { margin-top: 8px; border: 1px solid var(--shade-15); border-radius: 18px; text-align: center; }
@@ -108,9 +114,10 @@
 /* A name stays on its line; the words beside it wrap instead. */
 .told dt { flex: none; }
 .told dd { margin: 0; }
-/* The shortcuts window (KeysWindow.tsx), as the original's: 600 by up to 580, its search a field of 48, each part's heading 16/500, each shortcut a row of 53 with its keys as caps of 20. */
+/* The shortcuts window (KeysWindow.tsx): 600 by up to 580, its search a field of 48, each part's heading 16/500, each shortcut a row of 53 with its keys as
+   caps of 20. */
 .keys-window.dialog { display: flex; flex-direction: column; gap: 0; width: min(600px, calc(100vw - 32px)); height: min(580px, calc(100vh - 64px)); padding: 0; border-radius: 28px; overflow: hidden; }
-.keys-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0 24px; }
+.keys-head { display: flex; align-items: center; justify-content: space-between; padding-block: 16px 0; padding-inline: 24px 16px; }
 .keys-head h2 { margin: 0; font-size: 24px; font-weight: 400; line-height: 32px; }
 .keys-search { display: flex; align-items: center; gap: 12px; height: 48px; margin: 16px 24px 8px; padding: 0 16px; border-radius: 24px; background: var(--panel); color: var(--muted); }
 .keys-window .keys-search input {
@@ -123,7 +130,8 @@
 .keys-one { display: inline-flex; align-items: center; gap: 4px; }
 .keys-or { margin-inline-end: 4px; color: var(--muted); font-size: 14px; }
 .keys-caps kbd {
-  min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border: 1px solid var(--text); border-radius: 4px; font: 14px/18px "Google Sans Mono", "Roboto Mono", ui-monospace, monospace; text-align: center;
+  min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border: 1px solid var(--text); border-radius: 4px;
+  font: 14px/18px "Google Sans Mono", "Roboto Mono", ui-monospace, monospace; text-align: center;
 }
 .keys-none { margin: 16px 0; font-size: 14px; }
 .keys-all {
@@ -131,21 +139,30 @@
   padding: 4px 12px; border-radius: 14px; color: var(--accent); font-size: 14px; text-decoration: none;
 }
 .keys-all:hover { background: var(--hover); }
-/* The rows an engine's ribbon leaves, folded, are cut away with its title bar (engine.ts foldRibbon): how high each has them. */
-.office-stage canvas.crop.menus.docx { --cut: 68px; }
-.office-stage canvas.crop.menus.xlsx { --cut: 88px; }
-.office-stage canvas.crop.menus.pptx { --cut: 68px; }
-/* The engines' status bars along their bottoms are cut away too, as the original has none: the zoom is the toolbar's, the
-   counts, views and the slide's notes are the menus', what was saved the head's. How high each draws its bar (the
-   spreadsheet's 26 drawn larger, engine.ts). */
-.office-stage canvas.crop.docx { --cut-end: 24px; }
-.office-stage canvas.crop.xlsx { --cut-end: 32.5px; }
-.office-stage canvas.crop.pptx { --cut-end: 28px; }
+/* How high each engine draws its title bar with its ribbon folded (engine.ts foldRibbon), and its status bar: cut away
+   under the page's bar, and covered around one of its windows while it is shown whole (engineCover.ts). */
+.office-stage {
+  --engine-top-docx: 68px; --engine-top-xlsx: 88px; --engine-top-pptx: 68px;
+  --engine-end-docx: 24px; --engine-end-xlsx: 32.5px; --engine-end-pptx: 28px;
+}
+/* The rows an engine's ribbon leaves, folded, are cut away with its title bar. */
+.office-stage canvas.crop.menus.docx { --cut: var(--engine-top-docx); }
+.office-stage canvas.crop.menus.xlsx { --cut: var(--engine-top-xlsx); }
+.office-stage canvas.crop.menus.pptx { --cut: var(--engine-top-pptx); }
+/* The engines' status bars along their bottoms are cut away too: the zoom is the toolbar's, the counts, views and the
+   slide's notes are the menus', what was saved the head's. How high each draws its bar (the spreadsheet's 26 drawn
+   larger, engine.ts). */
+.office-stage canvas.crop.docx { --cut-end: var(--engine-end-docx); }
+.office-stage canvas.crop.xlsx { --cut-end: var(--engine-end-xlsx); }
+.office-stage canvas.crop.pptx { --cut-end: var(--engine-end-pptx); }
+/* Over those bars around the engine's own window: the page's head colour, the window left in view. */
+.office-stage > .engine-cover { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.office-stage > .engine-cover > div { position: absolute; background: var(--bg); pointer-events: auto; }
 
 /* The menus' search (MenuSearch.tsx): a box under the menu bar, its finds under it. */
 .menu-search-over { position: fixed; inset: 0; z-index: 30; }
 .menu-search {
-  position: absolute; top: 72px; left: 50%; translate: -50% 0; width: min(560px, calc(100vw - 32px));
+  position: absolute; top: 72px; left: 50%; translate: -50% 0; width: min(560px, calc(100vw - 32px)); /* physical: centred on its own box in either direction */
   padding: 8px; border-radius: 8px; background: var(--panel); box-shadow: 0 4px 16px var(--shade-25);
 }
 .menu-search input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; box-sizing: border-box; }
@@ -154,21 +171,24 @@
 .menu-search li[aria-selected="true"] { background: var(--hover); }
 .menu-search-where, .menu-search-none { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-search-none { margin: 8px 10px 4px; }
-/* A file read and not edited (reading.tsx): print and the original's 'View only' pill. */
+/* A file read and not edited (reading.tsx): print and the 'View only' pill. */
 .tool-strip > .reading-pill { align-self: center; }
 .reading-pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; margin-inline-start: 8px; padding-block: 0; padding-inline: 13px 21px; border-radius: 14px;
   background: var(--accent-soft); color: var(--pill-ink); font: inherit; font-size: 14px; font-weight: 500; border: 0; }
 button.reading-pill { cursor: pointer; }
 button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* Its card, as the original's: under the pill, the words and the green button that asks for edit access (ReadingPill.tsx). */
+/* Its card: under the pill, the words and the green button that asks for edit access (ReadingPill.tsx). */
 .reading-card { position: fixed; z-index: 30; box-sizing: border-box; width: 246px; padding: 22px 24px 24px; border-radius: 8px;
   background: var(--panel); color: var(--text); box-shadow: 0 2px 6px 2px var(--shade-15); }
 .reading-card > p { margin: 0 0 26px; font-size: 14px; line-height: 20px; }
-.reading-ask { height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: var(--ask-edit); color: var(--on-color); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.reading-ask {
+  min-height: 24px; padding: 2px 8px; border: 0; border-radius: 4px; background: var(--ask-edit); color: var(--on-color);
+  font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+}
 .dialog .field.check-line { display: flex; align-items: center; gap: 16px; min-height: 44px; }
 .dialog .field.check-line > input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; }
 .dialog .field.check-line > span { flex: 1; color: var(--text); font-size: 14px; }
-/* Compare documents (CompareDocuments.tsx), as the original's window. */
+/* The window of Compare documents (CompareDocuments.tsx). */
 .dialog.compare-window { width: 312px; }
 .compare-window .compare-label { margin: 16px 0 8px; font-size: 14px; font-weight: 500; }
 .compare-pick { align-self: flex-start; justify-self: start; width: auto; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 40px;
@@ -178,11 +198,11 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .compare-pick:hover { background: var(--hover); }
 .compare-window .field { margin-top: 20px; }
 .compare-window .field.outlined { margin-top: 12px; }
-.compare-window .field.check-line { margin-top: 0; padding-left: 12px; }
+.compare-window .field.check-line { margin-top: 0; padding-inline-start: 12px; }
 .compare-window .dialog-buttons { align-items: center; }
-.compare-more { margin-right: auto; color: var(--accent); font-size: 14px; text-decoration: underline; }
+.compare-more { margin-inline-end: auto; color: var(--accent); font-size: 14px; text-decoration: underline; }
 .compare-failed { margin: 12px 0 0; color: var(--danger); font-size: 13px; }
-/* Citations (CitationsPanel.tsx), as the original's side sheet. */
+/* Citations (CitationsPanel.tsx), a side sheet. */
 .citations { gap: 10px; }
 .citations .comments-head h2 { flex: 1; }
 .citations select, .citations input:not([type=checkbox]) { height: 40px; padding: 0 10px; border: 1px solid var(--muted); border-radius: 4px; background: var(--bg);
@@ -190,11 +210,11 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .cite-add, .cite-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border: 0; border-radius: 20px; background: var(--selected);
   color: var(--accent); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
 .cite-more { justify-content: flex-start; padding: 0; background: none; }
-/* One who only reads the document: its style and Add citation source greyed, as the original's viewer. */
+/* One who only reads the document: its style and Add citation source greyed. */
 .citations .cite-style:disabled, .cite-add:disabled { opacity: 0.38; cursor: default; }
 .cite-none { display: grid; gap: 8px; margin-top: 30vh; text-align: center; }
 .cite-none p { margin: 0; color: var(--muted); font-size: 13px; }
-.cite-card { position: relative; display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 4px 0 14px; border-radius: 8px; background: var(--panel); }
+.cite-card { position: relative; display: flex; align-items: center; gap: 4px; min-height: 48px; padding-block: 0; padding-inline: 14px 4px; border-radius: 8px; background: var(--panel); }
 .cite-line { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .cite-cite { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
 .cite-card:not(:hover, :focus-within) :is(.cite-cite, .round) { visibility: hidden; }
@@ -209,21 +229,21 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .cite-names { display: grid; grid-template-columns: 1fr 0.7fr 1fr; gap: 6px; }
 .cite-empty { margin: 30vh 0 0; color: var(--muted); font-size: 13px; text-align: center; }
 .cite-foot { position: sticky; bottom: 0; display: flex; flex: none; align-items: center; justify-content: center; margin-top: auto; height: 40px; }
-/* Notification settings (NotificationSettings.tsx), as the original's window. */
+/* Notification settings (NotificationSettings.tsx), a window. */
 .dialog.notices { width: 380px; }
 .notices-head { display: flex; align-items: center; justify-content: space-between; }
 .notices-head h2 { margin: 0; }
 .notices fieldset { display: grid; gap: 4px; margin: 16px 0 0; padding: 0; border: 0; }
 .notices legend { margin-bottom: 8px; color: var(--muted); font-size: 12px; }
 .notices-line { display: flex; align-items: center; gap: 16px; min-height: 56px; cursor: pointer; }
-.notices-line > input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.notices-line > input { flex: none; width: 20px; height: 20px; margin: 0; }
 .notices-line > span { display: grid; gap: 2px; }
 .notices-line strong { font-size: 14px; font-weight: 400; }
 .notices-line small { color: var(--muted); font-size: 12px; }
 .notices-line:has(input:checked) strong { color: var(--accent); }
 .notices-divider { margin: 0; border: 0; border-block-start: 1px solid var(--line); }
 .notices .notices-divider + fieldset { margin-block-start: 0; }
-/* A spreadsheet's notification rules (EditRules.tsx), as the original's window: the rules or the one being made in a box. */
+/* A spreadsheet's notification rules (EditRules.tsx), a window: the rules or the one being made in a box. */
 .dialog.edit-rules { width: min(514px, calc(100% - 32px)); }
 .edit-rules-box { display: grid; gap: 12px; min-block-size: 200px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; }
 .edit-rules-box fieldset { gap: 6px; margin: 0; }
@@ -235,10 +255,10 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .edit-rules-foot > .pill:only-child { margin-inline-start: auto; }
 .dialog.fonts { width: min(877px, calc(100% - 32px)); max-height: calc(100% - 72px); grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .fonts-tools { display: grid; grid-template-columns: 182px 140px 140px 140px 1fr; align-items: end; gap: 8px; }
-.fonts-search { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 4px 0 12px; border: 1px solid var(--line); border-radius: 20px; }
+.fonts-search { display: flex; align-items: center; gap: 4px; height: 40px; padding-block: 0; padding-inline: 12px 4px; border: 1px solid var(--line); border-radius: 20px; }
 .fonts-search:focus-within { border-color: var(--accent); }
 .dialog .fonts-search input { min-width: 0; flex: 1; height: 36px; padding: 0; border: 0; outline: none; }
-/* The filters' names sit on their outline, as the original's. */
+/* The filters' names sit on their outline. */
 .fonts-filter { position: relative; display: grid; }
 .fonts-filter > span:first-child { position: absolute; inset-inline-start: 10px; top: -7px; z-index: 1; padding: 0 4px; background: var(--bg); color: var(--muted);
   font-size: 11px; line-height: 14px; }
@@ -250,7 +270,7 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .fonts-list { height: min(420px, 50vh); }
 .fonts-list label { display: flex; align-items: center; gap: 16px; height: 33px; padding: 0 16px; cursor: pointer; font-size: 15px; }
 .fonts-list label:hover { background: var(--hover); }
-.fonts-list input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.fonts-list input { width: 18px; height: 18px; margin: 0; }
 .fonts-none { padding: 16px; color: var(--muted); }
 .fonts-mine li { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding-inline-start: 12px; border-radius: 4px;
   background: var(--panel); font-size: 13px; }
@@ -260,7 +280,7 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
   .fonts-search { grid-column: 1 / -1; }
   .fonts-body { grid-template-columns: 1fr; }
 }
-/* ⌘F's box, as the original's: over the file's top right, under the toolbar. */
+/* ⌘F's box: over the file's top right, under the toolbar. */
 .find-box { position: fixed; top: 113px; inset-inline-end: 44px; z-index: 6; display: flex; align-items: center; gap: 0; width: 408px; height: 72px;
   padding: 0 16px; border-radius: 12px; background: var(--bg); box-shadow: 0 1px 3px var(--scrim), 0 4px 8px 3px var(--scrim); box-sizing: border-box; }
 .find-field { position: relative; display: flex; align-items: center; flex: none; width: 208px; height: 40px; margin-inline-end: 12px; padding: 0 12px;
@@ -269,7 +289,7 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .find-field input { min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--text); font: inherit; }
 .find-field small { flex: none; margin-inline-start: 8px; color: var(--muted); font-size: 14px; }
 .find-box .round.small { width: 40px; height: 40px; }
-/* A sheet's is smaller, its field saying what it is inside it, as the original's. */
+/* A sheet's is smaller, its field saying what it is inside it. */
 .find-box.sheet { top: 112px; width: 338px; height: 69px; }
 .find-box.sheet .find-field { width: 164px; }
 @media (max-width: 600px) { .find-box { inset-inline: 8px; width: auto; } .find-field { flex: 1; width: auto; } }
@@ -277,10 +297,10 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .office-stage > main.light td.found { position: relative; }
 .office-stage > main.light td.found::after { content: ""; position: absolute; inset: 0; background: var(--find-mark); pointer-events: none; }
 .office-stage > main.light td.found-now::after { background: var(--find-now); border: 2px solid var(--find-now-line); z-index: 1; }
-/* A document or a deck only read, its words found (readingTextFind.ts): tinted as the original's, the one shown darker. */
+/* A document or a deck only read, its words found (readingTextFind.ts): tinted, the one shown darker. */
 ::highlight(leafen-found) { background-color: var(--find-mark); }
 ::highlight(leafen-found-now) { background-color: var(--find-now); }
-/* Edit › Find and replace, as the original's window. */
+/* The window of Edit › Find and replace. */
 .scrim.clear { background: none; }
 .dialog.find-replace { width: min(396px, calc(100% - 32px)); gap: 12px; box-shadow: 0 1px 3px var(--scrim), 0 4px 8px 3px var(--scrim); }
 .dialog.find-replace.sheet { width: min(514px, calc(100% - 32px)); }
@@ -292,34 +312,42 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .find-rows input { width: min(280px, 100%); box-sizing: border-box; }
 .find-checks { display: grid; gap: 12px; padding-inline-start: 76px; }
 .dialog.find-replace .dialog-buttons { margin-top: 8px; }
+/* A document's and a presentation's: its fields 40 high, 17 and 24 below what is over them, their words 16 and 16 in; its boxes each on a
+   line of 44, 13 in, the name 21 after; and the four buttons over the window's whole width. */
+.dialog.find-replace:not(.sheet) { gap: 0; }
+.dialog.find-replace:not(.sheet) > .find-field { margin-block-start: 17px; padding: 0 16px; font-size: 16px; }
+.dialog.find-replace:not(.sheet) > .find-into { margin-block: 24px 16px; padding: 0 16px; border-color: var(--outline); background: transparent; font-size: 16px; }
+.dialog.find-replace:not(.sheet) > .check-line { gap: 21px; min-height: 44px; padding-inline-start: 13px; font-size: 14px; line-height: 20px; }
+.dialog.find-replace:not(.sheet) > .check-line > input { flex: none; width: 18px; height: 18px; margin: 0; }
+.dialog.find-replace:not(.sheet) > .dialog-buttons { justify-content: space-between; margin-block-start: 24px; }
 
-/* The equation toolbar's lists: their marks in a grid, as the original's. */
-/* The Align list as the original's: a row of four marks, the one where the person is pressed. */
+/* The equation toolbar's lists: their marks in a grid. */
+/* The Align list: a row of four marks, the one where the person is pressed. */
 .icon-row { display: flex; gap: 4px; padding: 4px 8px; }
 .menu-lines:has(> .icon-row:only-child), .menu-lines:has(> .list-tiles:only-child) { min-width: 0; }
 .icon-row button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 4px; color: var(--text); }
 .icon-row button:hover, .icon-row button:focus-visible { background: var(--hover); outline: none; }
 .icon-row button[aria-checked="true"] { background: var(--selected); }
-/* A list's looks as the original's gallery: tiles of five lines, three to a row. */
+/* The gallery of a list's looks: tiles of five lines, three to a row. */
 .list-tiles { display: grid; grid-template-columns: repeat(3, 73px); gap: 8px; padding: 8px 16px; }
 .list-tiles button { display: grid; align-content: center; gap: 6px; height: 83px; padding: 6px 8px; border: 1px solid var(--muted); border-radius: 0; color: var(--text); }
 .list-tiles button:hover, .list-tiles button:focus-visible { border-color: var(--accent); outline: none; background: var(--hover); }
 .tile-line { display: flex; align-items: center; gap: 4px; height: 9px; font-size: 9px; line-height: 9px; white-space: nowrap; }
-.tile-line.level-1 { padding-left: 12px; }
-.tile-line.level-2 { padding-left: 22px; }
+.tile-line.level-1 { padding-inline-start: 12px; }
+.tile-line.level-2 { padding-inline-start: 22px; }
 .tile-rule { flex: 1; height: 2px; background: var(--line); }
 .symbol-grid { display: grid; grid-template-columns: repeat(8, 32px); gap: 2px; padding: 4px 8px; }
 .symbol-grid button { height: 32px; border-radius: 4px; font-size: 16px; }
 .symbol-grid button:hover, .symbol-grid button:focus-visible { background: var(--hover); outline: none; }
 
-/* The link box (LinkBox.tsx), as the original's under what is linked: 324 wide, a field with Apply, rows of places, a way to all of the file's own. */
+/* The link box (LinkBox.tsx), under what is linked: 324 wide, a field with Apply, rows of places, a way to all of the file's own. */
 .link-over { position: fixed; inset: 0; z-index: 30; }
 .link-box { position: fixed; z-index: 31; display: flex; flex-direction: column; width: 324px; max-height: 360px; padding: 16px 0 0; border-radius: 8px;
   background: var(--panel); box-shadow: 0 2px 6px 2px var(--shade-15); }
 .link-field { display: flex; align-items: center; gap: 8px; padding: 0 16px 8px; }
 .link-field label { flex: 1; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; border: 2px solid var(--accent); border-radius: 4px; color: var(--muted); }
 .link-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
-.link-apply { padding: 0 12px; height: 36px; color: var(--accent); font-weight: 500; }
+.link-apply { padding: 0 12px; min-height: 36px; color: var(--accent); font-weight: 500; }
 .link-apply:disabled { color: var(--muted); }
 /* Why what was written in a box of the page's wasn't taken, under it. */
 .box-refused { margin: 0; padding: 4px 16px; color: var(--danger); font-size: 13px; }
@@ -331,7 +359,7 @@ button.reading-pill:focus-visible { outline: 2px solid var(--accent); outline-of
 .link-more:hover { background: var(--hover); }
 .link-head { display: flex; align-items: center; gap: 8px; padding: 0 8px 8px; font-size: 14px; font-weight: 500; }
 
-/* A sheet's note box (NoteBox.tsx), as the original's: 218 by 93 by the cell, its words 12px, resizable. */
+/* A sheet's note box (NoteBox.tsx): 218 by 93 by the cell, its words 12px, resizable. */
 .note-over { position: fixed; inset: 0; z-index: 30; }
 .note-box { position: fixed; z-index: 31; background: var(--panel); box-shadow: 0 2px 6px 2px var(--shade-15); }
 .note-box .box-refused { width: 0; min-width: 100%; box-sizing: border-box; padding: 4px 8px 8px; font-size: 12px; }

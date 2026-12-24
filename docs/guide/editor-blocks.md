@@ -58,15 +58,18 @@ Enter to choose (Esc closes it). The menu lists, in groups:
 | Group | Items |
 | --- | --- |
 | **Suggested** | **HTML**, marked **New**, for the workspace's members; and, once you have used four kinds or more, the ones you choose most. |
-| **Basic blocks** | **Text**, **Heading 1** to **Heading 4**, **Bulleted list**, **Numbered list**, **To-do list**, **Toggle list**, **Page**, **Callout**, **Quote**, **Table**, **Divider**, **Link to page** |
-| **Media** | **Image**, **Video**, **Audio**, **Code**, **File**, **Web bookmark** |
-| **Database** | **Table view**, **Board view**, **Gallery view**, **List view**, **Timeline view**, **Calendar view**, **Feed view**, **Dashboard view**, **Map view**, **Vertical bar chart**, **Horizontal bar chart**, **Line chart**, **Donut chart**, **Number chart**, **Form**, **Database - Inline**, **Database - Full page**, **Linked view of data source** |
-| **Advanced blocks** | **Table of contents**, **Block equation**, **Button**, **Breadcrumb**, **Synced block**, **Toggle heading 1** to **Toggle heading 4**, **2 columns** to **5 columns**, **Code - Mermaid**, **Tabs** |
-| **Inline** | **Mention a person**, **Mention a page**, **Date or reminder**, **Emoji**, **Inline equation** |
-| **Embeds** | **Embed**, **HTML**, **PDF**, and the services Leafen can draw: **Google Drive**, **Google Maps**, **Figma**, **Miro**, **Excalidraw**, **Loom**, **Typeform**, **CodePen**, **Replit** |
+| **Basic text** | **Text**, **Heading 1** to **Heading 4**, **Bulleted list**, **Numbered list**, **To-do list**, **Toggle list** |
+| **Tables and boxes** | **Table**, **Callout**, **Quote**, **Divider** |
+| **Pages and links** | **Page**, **Link to page**, **Web bookmark** |
+| **Pictures and files** | **Image**, **File**, **Video**, **Audio**, **PDF** |
+| **Code and math** | **Code**, **Code - Mermaid**, **Block equation**, **Inline equation** |
+| **Database** | what to make — **Inline database**, **Full-page database**, **Linked view of data source**, **Form** —, then the shape it starts in: **Table view**, **Board view**, **List view**, **Gallery view**, **Feed view**; **Calendar view**, **Timeline view**, **Map view**, **Dashboard view**; **Number chart**, **Vertical bar chart**, **Horizontal bar chart**, **Line chart**, **Donut chart** |
+| **Page layout** | **2 columns** to **5 columns**, **Tabs**, **Toggle heading 1** to **Toggle heading 4**, **Table of contents**, **Breadcrumb**, **Synced block**, **Button** |
+| **Inline** | **Mention a person**, **Mention a page**, **Date or reminder**, **Emoji** |
+| **Embeds** | **Embed**, **HTML**, and the services Leafen can draw: **Google Drive**, **Google Maps**, **Figma**, **Miro**, **Excalidraw**, **Loom**, **Typeform**, **CodePen**, **Replit** |
 | **Import** | **CSV**, **Text and Markdown**, **Word**, **ZIP**, **PDF** |
-| **Turn into** | The kinds the current block can become. |
-| **Actions** | **Copy link to block**, **Duplicate**, **Move to**, **Delete**, **Present from here** |
+| **Turn into** | The kinds the current block can become: text and headings, lists, a page or a synced block, callout and quote, code and equation, then toggle headings and columns. |
+| **Actions** | **Copy link to block**, **Present from here**, **Duplicate**, **Move to**, **Delete** |
 | **Text color** and **Background color** | The ten colors (below). |
 
 Installed apps add their own blocks and actions to the menu, marked **App**
@@ -123,21 +126,30 @@ inline code stays as typed.
 ## The block menu
 
 ⋮⋮ beside a block (or Cmd+/, Ctrl+/ with the block selected) opens its menu,
-with **Search actions…** at the top. It offers, as the block allows:
+with **Search actions…** at the top. Every block's menu goes in the same
+order, with what the block allows:
 
 - **Turn into** — another kind of block; text blocks also turn into **Page**
-  (a sub-page holding the block) or **Page in** (a page you choose);
+  (a sub-page holding the block) or **Page in** (a page you choose). A block
+  that isn't text of its own — a divider, a table, a synced block, a tab, a
+  button, a bookmark, an embed, a table of contents — doesn't turn, nor do
+  several blocks with one among them, by the menu or by the keys. An uploaded
+  picture, video or PDF turns only into its file, and that file back; a
+  database, only as its own menu says;
 - **Color** — text or background color;
-- **Copy link to block**, **Duplicate** (Cmd+D), **Move to** (to another
-  page), **Delete**;
-- **Comment** (Cmd+Shift+M) and **Suggest edits** — a line with no words
-  takes no comment of its own;
-- for a list, **List format** (**Disc**, **Circle**, **Square**, or
-  **Numbers**, **Letters**, **Roman numerals**); for a quote, **Quote size**;
-  for code, **Copy code**, **Wrap code**, **Language** and **Format code**;
-  for a table, **Header row**, **Header column** and **Fit to width**; for
-  media, **Caption**, **Alt text**, **Align**, **Replace**, **Download**;
-- **Present from here**, on any block but a line with nothing in it.
+- what is the block's own: for a list, **List format** (**Disc**, **Circle**,
+  **Square**, or **Numbers**, **Letters**, **Roman numerals**); for a quote,
+  **Quote size**; for code, **Wrap code**, **Language** and **Format code**;
+  for a table, **Fit to width**, **Header row** and **Header column**; for
+  media, **Replace**, **Caption**, **Alt text** and **Align**;
+- **Comment** (Cmd+Shift+M) — a line with no words takes no comment of its
+  own —, **Copy link to block**, **Copy code** or **Download**, **Suggest
+  edits**, and **Present from here**, on any block but a line with nothing in
+  it;
+- **Duplicate** (Cmd+D) and **Move to** (to another page);
+- **Delete**, always last. On a sub-page or a database it is **Move to
+  Trash**; typing "delete" in the search finds either, and Del does it while
+  the menu is open.
 
 Its foot names who edited the block last and when.
 
@@ -150,11 +162,12 @@ part of a database's title row to open its menu by your finger.
 
 ## Text formatting
 
-Select words to show the formatting toolbar: **Turn into**, **Bold**
-(Cmd+B), **Italicize** (Cmd+I), **Underline** (Cmd+U), **Strike-through**
-(Cmd+Shift+S or Cmd+Shift+X), **Mark as code** (Cmd+E), **Mark as equation**
-(Cmd+Shift+E), **Add link** (Cmd+K), **Text color**, **Comment**, **React to
-selected text** and **Suggest edits**. Cmd+Option+\\ clears formatting.
+Select words to show the formatting toolbar: **Turn into**, **Text color**,
+**Bold** (Cmd+B), **Italicize** (Cmd+I), **Underline** (Cmd+U),
+**Strike-through** (Cmd+Shift+S or Cmd+Shift+X), **Add link** (Cmd+K), **Mark
+as code** (Cmd+E), **Mark as equation** (Cmd+Shift+E), **Clear formatting**
+(Cmd+Option+\\), **Comment**, **React to
+selected text** and **Suggest edits**.
 
 The colors are **Default**, **Gray**, **Brown**, **Orange**, **Yellow**,
 **Green**, **Blue**, **Purple**, **Pink** and **Red**, each as text or as a
@@ -328,7 +341,7 @@ and a swipe goes to the next or the previous picture.
 ### Video (`video`)
 
 **/video** opens **Embed or upload a video**: upload one, or paste a link
-("Works with YouTube, Vimeo, and more").
+("Use a link from YouTube, Vimeo or another video site").
 A link or a file whose name ends as a video file's does — `.mp4`, `.mov`, `.webm`, `.mkv`,
 `.avi`, `.wmv`, `.flv`, `.mpg` and the like — goes in the block's player; a
 link to a picture, a sound or a PDF shows as that kind's block shows it, and a
@@ -391,17 +404,17 @@ more** under it, which opens this section in a new tab.
 
 ## Databases
 
-### Database - Inline (`inline_database`)
+### Inline database (`inline_database`)
 
-A database inside the page: **/Database - Inline**, or a view by name
+A database inside the page: **/Inline database**, or a view by name
 (**Table view**, **Board view** and the others in the menu's **Database**
 group). It opens with a start window to choose a new or an existing data
 source. Databases are described in the Databases chapters
 ([Databases](README.md#databases)).
 
-### Database - Full page (`child_database`)
+### Full-page database (`child_database`)
 
-A database that is a sub-page of its own: **/Database - Full page**.
+A database that is a sub-page of its own: **/Full-page database**.
 
 ## Advanced
 

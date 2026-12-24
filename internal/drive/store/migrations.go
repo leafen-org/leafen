@@ -38,9 +38,9 @@ var migrations = slices.Concat(migrationsFrom1, migrationsFrom13)
 
 var migrationsFrom1 = []migration{
 	{version: 1, sql: `
--- The organization the Google Workspace-like family (drive, office, later
--- mail) shares on a server. A server has one, made when the drive is first
--- turned on; the table keeps room for more.
+-- The organization the family of services (drive, office, later mail) shares on
+-- a server. A server has one, made when the drive is first turned on; the table
+-- keeps room for more.
 CREATE TABLE organizations (
 	id           TEXT PRIMARY KEY,
 	name         TEXT NOT NULL,
@@ -57,9 +57,8 @@ CREATE TABLE org_units (
 );
 CREATE INDEX org_units_parent ON org_units(organization_id, parent_id);
 
--- People of an organization. An account belongs to one organization, as a
--- Google account belongs to one customer; root_folder_id is the person's My
--- Drive.
+-- People of an organization. An account belongs to one organization;
+-- root_folder_id is the person's My Drive.
 CREATE TABLE members (
 	user_id         TEXT PRIMARY KEY,
 	organization_id TEXT NOT NULL REFERENCES organizations(id),
@@ -154,7 +153,7 @@ CREATE TABLE file_user_state (
 CREATE INDEX file_user_state_user ON file_user_state(user_id);
 
 -- Who may do what with a file, or with a whole shared drive (its members),
--- in Google Drive's roles. A person or group is named by the server's ID.
+-- in the Drive API's roles. A person or group is named by the server's ID.
 CREATE TABLE permissions (
 	id                   TEXT PRIMARY KEY,
 	file_id              TEXT REFERENCES files(id) ON DELETE CASCADE,
@@ -211,7 +210,7 @@ CREATE INDEX changes_drive ON changes(drive_id);
 ALTER TABLE members ADD COLUMN display_name TEXT NOT NULL DEFAULT '';
 ALTER TABLE members ADD COLUMN email_address TEXT NOT NULL DEFAULT '';
 
--- Each person's drive settings, as Google Drive's settings page keeps them.
+-- Each person's drive settings.
 CREATE TABLE user_settings (
 	user_id             TEXT PRIMARY KEY,
 	start_page          TEXT NOT NULL DEFAULT 'home' CHECK (start_page IN ('home', 'my-drive')),
@@ -426,9 +425,9 @@ CREATE INDEX content_chunks_hash ON content_chunks(hash);
 `},
 	{version: 11, sql: `
 -- The admin console's settings, by organizational unit: a unit holds only
--- the settings set on it, each a type as Google's policies name them
+-- the settings set on it, each a type as the Policy API names them
 -- ("drive_and_docs.external_sharing") with its value as JSON; every other
--- setting comes from the unit above it, the root's from Google's defaults.
+-- setting comes from the unit above it, the root's from the drive's defaults.
 CREATE TABLE org_unit_settings (
 	org_unit_id  TEXT NOT NULL REFERENCES org_units(id) ON DELETE CASCADE,
 	setting_type TEXT NOT NULL,
@@ -448,12 +447,11 @@ CREATE TABLE allowed_domains (
 ALTER TABLE org_units ADD COLUMN description TEXT NOT NULL DEFAULT '';
 `},
 	{version: 12, sql: `
--- Items deleted for good, kept 25 days for the administrator to bring back,
--- as Google's admin console restores a person's deleted data: the item as
--- it was, its permissions and its versions, whose content stays held. Each
--- copies its table's columns as they are now, the item's three of its own
--- last: a migration that adds a column to files, permissions or revisions
--- adds it here too.
+-- Items deleted for good, kept 25 days for the administrator to bring back: the
+-- item as it was, its permissions and its versions, whose content stays held.
+-- Each copies its table's columns as they are now, the item's three of its own
+-- last: a migration that adds a column to files, permissions or revisions adds
+-- it here too.
 CREATE TABLE purged_files AS SELECT * FROM files WHERE 0;
 ALTER TABLE purged_files ADD COLUMN purged_time TEXT NOT NULL DEFAULT '';
 ALTER TABLE purged_files ADD COLUMN purge_root TEXT NOT NULL DEFAULT '';
@@ -508,7 +506,7 @@ func (store *Store) migrate(ctx context.Context, shared *directory.Directory) er
 			return fmt.Errorf("drive: migration %d: %w", step.version, err)
 		}
 	}
-	return nil
+	return store.beginCategories(ctx, len(had) == 0)
 }
 
 // had are the migrations the database has had.

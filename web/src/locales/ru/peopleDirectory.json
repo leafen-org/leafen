@@ -2,7 +2,7 @@
   "unknown": "Неизвестный пользователь",
   "notionUser": "Пользователь Notion {{identifier}}",
   "you": "Вы",
-  "youSuffix": "Вы",
+  "youSuffix": "вы",
   "roles": {
     "owner": "владелец",
     "admin": "администратор",
@@ -29,7 +29,7 @@
     "flower": "Цветок",
     "tulip": "Тюльпан",
     "tree": "Дерево",
-    "evergreen": "Вечнозеленое дерево",
+    "evergreen": "Вечнозелёное дерево",
     "cactus": "Кактус",
     "leaf": "Лист",
     "palm": "Пальма",

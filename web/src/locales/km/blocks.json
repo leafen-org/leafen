@@ -2,126 +2,126 @@
   "defs": {
     "paragraph": {
       "label": "អត្ថបទ",
-      "description": "គ្រាន់តែចាប់ផ្តើមសរសេរជាអត្ថបទធម្មតា",
+      "description": "សរសេរកថាខណ្ឌអត្ថបទធម្មតា",
       "placeholder": "ចុច / ដើម្បីបញ្ចូលប្លុក"
     },
     "child_page": {
       "label": "ទំព័រ",
-      "description": "បង្កប់ទំព័ររងនៅក្នុងទំព័រនេះ"
+      "description": "បង្កើតទំព័រថ្មីមួយនៅក្នុងទំព័រនេះ"
     },
     "link_to_page": {
       "label": "តំណទៅទំព័រ",
-      "description": "ភ្ជាប់ទៅទំព័រដែលមានស្រាប់"
+      "description": "ភ្ជាប់ទៅទំព័រដែលអ្នកមានរួចហើយ"
     },
     "heading_1": {
       "label": "ចំណងជើង 1",
-      "description": "ចំណងជើងផ្នែកធំ",
+      "description": "សម្រាប់ផ្នែកធំៗនៃទំព័រ",
       "placeholder": "ចំណងជើង 1"
     },
     "toggle_heading_1": {
       "label": "ចំណងជើងបិទបើក 1",
-      "description": "លាក់ខ្លឹមសារនៅក្នុងចំណងជើងធំ",
+      "description": "ចំណងជើងកម្រិត 1 ដែលអាចបត់អ្វីៗនៅខាងក្រោមបាន",
       "placeholder": "ចំណងជើង 1"
     },
     "heading_2": {
       "label": "ចំណងជើង 2",
-      "description": "ចំណងជើងផ្នែកមធ្យម",
+      "description": "សម្រាប់ផ្នែកនៅក្នុងផ្នែកធំមួយ",
       "placeholder": "ចំណងជើង 2"
     },
     "toggle_heading_2": {
       "label": "ចំណងជើងបិទបើក 2",
-      "description": "លាក់ខ្លឹមសារនៅក្នុងចំណងជើងមធ្យម",
+      "description": "ចំណងជើងកម្រិត 2 ដែលអាចបត់អ្វីៗនៅខាងក្រោមបាន",
       "placeholder": "ចំណងជើង 2"
     },
     "heading_3": {
       "label": "ចំណងជើង 3",
-      "description": "ចំណងជើងផ្នែកតូច",
+      "description": "សម្រាប់ប្រធានបទនៅក្នុងផ្នែកមួយ",
       "placeholder": "ចំណងជើង 3"
     },
     "toggle_heading_3": {
       "label": "ចំណងជើងបិទបើក 3",
-      "description": "លាក់ខ្លឹមសារនៅក្នុងចំណងជើងតូច",
+      "description": "ចំណងជើងកម្រិត 3 ដែលអាចបត់អ្វីៗនៅខាងក្រោមបាន",
       "placeholder": "ចំណងជើង 3"
     },
     "heading_4": {
       "label": "ចំណងជើង 4",
-      "description": "ចំណងជើងផ្នែកតូចជាង",
+      "description": "សម្រាប់ចំណុចនៅក្នុងប្រធានបទមួយ",
       "placeholder": "ចំណងជើង 4"
     },
     "toggle_heading_4": {
       "label": "ចំណងជើងបិទបើក 4",
-      "description": "លាក់ខ្លឹមសារនៅក្នុងចំណងជើងតូចជាង",
+      "description": "ចំណងជើងកម្រិត 4 ដែលអាចបត់អ្វីៗនៅខាងក្រោមបាន",
       "placeholder": "ចំណងជើង 4"
     },
     "to_do": {
       "label": "បញ្ជីកិច្ចការ",
-      "description": "តាមដានការងារជាមួយបញ្ជីការងារត្រូវធ្វើ",
+      "description": "ធាតុដែលអ្នកអាចធីកបាន",
       "placeholder": "ត្រូវធ្វើ"
     },
     "bulleted_list_item": {
       "label": "បញ្ជីចំណុច",
-      "description": "បង្កើតបញ្ជីមានចំណុចធម្មតា",
+      "description": "ធាតុបញ្ជីដោយគ្មានលំដាប់ជាក់លាក់",
       "placeholder": "បញ្ជី"
     },
     "numbered_list_item": {
       "label": "បញ្ជីលេខ",
-      "description": "បង្កើតបញ្ជីដែលមានលេខ",
+      "description": "បញ្ជីដែលដាក់លេខដោយខ្លួនឯង",
       "placeholder": "បញ្ជី"
     },
     "toggle": {
       "label": "បញ្ជីបិទបើក",
-      "description": "ការបិទបើកអាចលាក់ និងបង្ហាញខ្លឹមសារនៅខាងក្នុង",
+      "description": "បត់ព័ត៌មានលម្អិតទុក រហូតដល់ត្រូវការ",
       "placeholder": "បិទបើក"
     },
     "quote": {
       "label": "សម្រង់",
-      "description": "ចាប់យកសម្រង់មួយ",
+      "description": "ញែកពាក្យសម្ដីរបស់នរណាម្នាក់ឲ្យដាច់ដោយឡែក",
       "placeholder": "សម្រង់ទទេ"
     },
     "callout": {
       "label": "ប្រអប់រំលេច",
-      "description": "ធ្វើឱ្យការសរសេរលេចធ្លោ",
-      "placeholder": "វាយបញ្ចូលអ្វីមួយ..."
+      "description": "ដាក់កំណត់ចំណាំក្នុងប្រអប់ពណ៌",
+      "placeholder": "វាយបញ្ចូលអ្វីមួយ…"
     },
     "divider": {
-      "label": "ខ្សែបំបែក",
-      "description": "បែងចែកប្លុកដោយមើលឃើញ"
+      "label": "បន្ទាត់បែងចែក",
+      "description": "គូសបន្ទាត់រវាងប្លុក"
     },
     "code": {
       "label": "កូដ",
-      "description": "ចាប់យកផ្នែកកូដមួយ"
+      "description": "បង្ហាញកូដជាមួយការបញ្ជាក់ពណ៌វាក្យសម្ព័ន្ធ"
     },
     "equation": {
-      "label": "សមីការប្លុក",
-      "description": "បង្ហាញសមីការគណិតវិទ្យាដាច់ដោយឡែក"
+      "label": "ប្លុកសមីការ",
+      "description": "ដាក់គណិតវិទ្យានៅលើបន្ទាត់ដោយឡែក"
     },
     "table_of_contents": {
       "label": "មាតិកា",
-      "description": "បង្ហាញគ្រោងនៃទំព័ររបស់អ្នក"
+      "description": "រាយចំណងជើងរបស់ទំព័រនេះជាតំណ"
     },
     "synced_block": {
       "label": "ប្លុកសមកាលកម្ម",
-      "description": "ធ្វើសមកាលកម្មខ្លឹមសាររវាងទំព័រ"
+      "description": "បង្ហាញខ្លឹមសារដូចគ្នានៅកន្លែងជាច្រើន"
     },
     "button": {
       "label": "ប៊ូតុង",
-      "description": "ដំណើរការស្វ័យប្រវត្តិកម្មផ្ទាល់ខ្លួនដោយចុចតែម្តង"
+      "description": "ដំណើរការជំហានជាច្រើនដោយចុចតែម្តង"
     },
     "tab": {
       "label": "ផ្ទាំង",
-      "description": "រៀបចំខ្លឹមសារជាផ្ទាំង",
+      "description": "បំបែកខ្លឹមសារជាផ្ទាំងនានា",
       "placeholder": "ផ្ទាំង"
     },
     "breadcrumb": {
       "label": "ផ្លូវរុករក",
-      "description": "បង្ហាញទីតាំងទំព័របច្ចុប្បន្ន"
+      "description": "បង្ហាញថាទំព័រនេះស្ថិតនៅក្រោមទំព័រណាខ្លះ"
     },
     "action_copy_link": {
       "label": "ចម្លងតំណទៅប្លុក",
       "description": ""
     },
     "action_duplicate": {
-      "label": "ចម្លង",
+      "label": "ចម្លងស្ទួន",
       "description": ""
     },
     "action_move_to": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "តារាង",
-      "description": "បន្ថែមខ្លឹមសារជាតារាងសាមញ្ញទៅក្នុងទំព័ររបស់អ្នក"
+      "description": "ជួរដេក និងជួរឈរនៃអត្ថបទ ដោយគ្មានមូលដ្ឋានទិន្នន័យ"
     },
     "column_list_2": {
       "label": "2 ជួរឈរ",
-      "description": "បង្កើតប្លុកជា 2 ជួរឈរ"
+      "description": "រៀបចំប្លុកជា 2 ជួរឈរ"
     },
     "column_list_3": {
       "label": "3 ជួរឈរ",
-      "description": "បង្កើតប្លុកជា 3 ជួរឈរ"
+      "description": "រៀបចំប្លុកជា 3 ជួរឈរ"
     },
     "column_list_4": {
       "label": "4 ជួរឈរ",
-      "description": "បង្កើតប្លុកជា 4 ជួរឈរ"
+      "description": "រៀបចំប្លុកជា 4 ជួរឈរ"
     },
     "column_list_5": {
       "label": "5 ជួរឈរ",
-      "description": "បង្កើតប្លុកជា 5 ជួរឈរ"
+      "description": "រៀបចំប្លុកជា 5 ជួរឈរ"
     },
     "code_mermaid": {
       "label": "កូដ - Mermaid",
-      "description": "បង្កើតដ្យាក្រាមដោយសរសេរកូដ"
+      "description": "គូរដ្យាក្រាមពីកូដ Mermaid"
     },
     "image": {
       "label": "រូបភាព",
-      "description": "ផ្ទុកឡើង ឬបង្កប់ដោយតំណ"
+      "description": "បន្ថែមរូបភាពពីឧបករណ៍របស់អ្នក ឬពីតំណ"
     },
     "video": {
       "label": "វីដេអូ",
-      "description": "បង្កប់ពី YouTube, Vimeo…"
+      "description": "លេងវីដេអូដែលបានផ្ទុកឡើង ឬតំណ YouTube"
     },
     "audio": {
-      "label": "អូឌីយ៉ូ",
-      "description": "បង្កប់ពី SoundCloud, Spotify…"
+      "label": "សំឡេង",
+      "description": "លេងឯកសារសំឡេងដែលបានផ្ទុកឡើង ឬតំណ Spotify"
     },
     "bookmark": {
       "label": "ចំណាំគេហទំព័រ",
-      "description": "រក្សាទុកតំណជាចំណាំដែលមើលឃើញ"
+      "description": "បង្ហាញតំណជាកាតជាមួយការមើលជាមុន"
     },
     "embed": {
       "label": "បង្កប់",
-      "description": "សម្រាប់ PDF, Google Maps និងច្រើនទៀត"
+      "description": "បង្ហាញខ្លឹមសាររបស់គេហទំព័រផ្សេងនៅលើទំព័រ"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "ផ្ទុកឡើង ឬភ្ជាប់ឯកសារ HTML"
+      "description": "បង្ហាញឯកសារ HTML ដែលអ្នកផ្ទុកឡើង ឬភ្ជាប់"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "បង្កប់ Google Doc, Google Sheet…"
+      "description": "បង្ហាញឯកសារពី Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "បង្កប់ផែនទី Google Maps"
+      "description": "បង្ហាញទីតាំងនៅលើ Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "បង្កប់ឯកសារ Figma"
+      "description": "បង្ហាញការរចនា Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "បង្កប់ក្តារ Miro"
+      "description": "បង្ហាញក្តារ Miro នៅលើទំព័រ"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "បង្កប់ក្តារស Excalidraw"
+      "description": "បង្ហាញគំនូរ Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "បង្កប់ការថត Loom"
+      "description": "ចាក់វីដេអូ Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "បង្កប់ Typeform"
+      "description": "ឱ្យមនុស្សបំពេញ Typeform នៅទីនេះ"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "បង្កប់ CodePen"
+      "description": "ដំណើរការ CodePen នៅលើទំព័រ"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "បង្កប់ Replit"
+      "description": "បង្ហាញគម្រោង Replit"
     },
     "file": {
       "label": "ឯកសារ",
       "insertLabel": "ឯកសារ",
-      "description": "ផ្ទុកឡើង ឬបង្កប់ដោយតំណ"
+      "description": "ភ្ជាប់ឯកសារពីឧបករណ៍របស់អ្នក ឬតំណ"
     },
     "child_database": {
-      "label": "មូលដ្ឋានទិន្នន័យ - ទំព័រពេញលេញ",
-      "description": "បន្ថែមមូលដ្ឋានទិន្នន័យថ្មីជាទំព័ររង"
+      "label": "មូលដ្ឋានទិន្នន័យពេញទំព័រ",
+      "description": "បង្កើតមូលដ្ឋានទិន្នន័យនៅលើទំព័រផ្ទាល់ខ្លួន"
     },
     "inline_database": {
-      "label": "មូលដ្ឋានទិន្នន័យ - ក្នុងទំព័រ",
+      "label": "មូលដ្ឋានទិន្នន័យក្នុងទំព័រ",
       "description": "ដាក់មូលដ្ឋានទិន្នន័យថ្មីនៅក្នុងទំព័រនេះផ្ទាល់"
     },
     "inline_database_table": {
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "ទិដ្ឋភាពក្តារ",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបក្តារកានបាន"
+      "description": "មើលទំព័រជាកាតដែលអ្នកផ្លាស់ទីរវាងជួរឈរ"
     },
     "inline_database_list": {
       "label": "ទិដ្ឋភាពបញ្ជី",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបបញ្ជី"
+      "description": "មើលទំព័រជាបញ្ជីធម្មតា"
     },
     "inline_database_timeline": {
       "label": "ទិដ្ឋភាពបន្ទាត់ពេលវេលា",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបបន្ទាត់ពេលវេលា"
+      "description": "មើលទំព័រជារបារពីកាលបរិច្ឆេទចាប់ផ្តើមដល់បញ្ចប់"
     },
     "inline_database_calendar": {
       "label": "ទិដ្ឋភាពប្រតិទិន",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបប្រតិទិន"
+      "description": "មើលទំព័រតាមកាលបរិច្ឆេទនៅលើប្រតិទិន"
     },
     "inline_database_gallery": {
       "label": "ទិដ្ឋភាពវិចិត្រសាល",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបវិចិត្រសាល"
+      "description": "រុករកទំព័រជាកាតដែលមានរូបភាព"
     },
     "inline_database_feed": {
-      "label": "ទិដ្ឋភាពព័ត៌មាន",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបព័ត៌មាន"
+      "label": "ទិដ្ឋភាពមតិព័ត៌មាន",
+      "description": "អានទំព័រមួយបន្ទាប់ពីមួយ"
     },
     "inline_database_dashboard": {
       "label": "ទិដ្ឋភាពផ្ទាំងគ្រប់គ្រង",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបផ្ទាំងគ្រប់គ្រង"
+      "description": "ដាក់គំនូសតាង និងទិដ្ឋភាពជាច្រើននៅលើអេក្រង់តែមួយ"
     },
     "inline_database_map": {
       "label": "ទិដ្ឋភាពផែនទី",
-      "description": "បង្កើតទិដ្ឋភាពមូលដ្ឋានទិន្នន័យបែបផែនទី"
+      "description": "មើលទំព័រនៅលើផែនទី តាមទីតាំង"
     },
     "chart_bar": {
       "label": "គំនូសតាងរបារបញ្ឈរ",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "គំនូសតាងបន្ទាត់",
-      "description": "បង្កើតគំនូសតាងបន្ទាត់ពីមូលដ្ឋានទិន្នន័យ"
+      "description": "បង្ហាញតម្លៃមូលដ្ឋានទិន្នន័យជាបន្ទាត់"
     },
     "chart_donut": {
       "label": "គំនូសតាងដូណាត់",
-      "description": "បង្កើតគំនូសតាងដូណាត់ពីមូលដ្ឋានទិន្នន័យ"
+      "description": "បង្ហាញពីរបៀបដែលផលបូកបែងចែក ជារង្វង់"
     },
     "chart_number": {
       "label": "គំនូសតាងលេខ",
-      "description": "បង្កើតគំនូសតាងលេខពីមូលដ្ឋានទិន្នន័យ"
+      "description": "បង្ហាញការរាប់ ផលបូក ឬមធ្យមភាគជាលេខតែមួយ"
     },
     "inline_database_form": {
       "label": "ទម្រង់",
-      "description": "បង្កើតទម្រង់ពីដំបូង"
+      "description": "ប្រមូលចម្លើយនៅក្នុងមូលដ្ឋានទិន្នន័យ"
     },
     "inline_database_linked": {
       "label": "ទិដ្ឋភាពភ្ជាប់នៃប្រភពទិន្នន័យ",
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "បង្កប់ PDF"
+      "description": "អាន PDF នៅលើទំព័រផ្ទាល់"
     },
     "inline_person": {
       "label": "លើកឡើងអំពីមនុស្សម្នាក់",
-      "description": "ផ្ញើការជូនដំណឹងទៅនរណាម្នាក់"
+      "description": "លើកឡើងនរណាម្នាក់ដើម្បីជូនដំណឹងពួកគេ"
     },
     "inline_page": {
       "label": "លើកឡើងអំពីទំព័រ ឬប្រភពទិន្នន័យ",
@@ -390,15 +390,15 @@
     },
     "inline_date": {
       "label": "កាលបរិច្ឆេទ ឬការរំលឹក",
-      "description": "បញ្ចូលកាលបរិច្ឆេទ ឬការរំលឹកក្នុងអត្ថបទ"
+      "description": "បន្ថែមកាលបរិច្ឆេទ ព្រមទាំងការរំលឹកប្រសិនបើអ្នកចង់"
     },
     "inline_emoji": {
       "label": "អេម៉ូជី",
-      "description": "រកអេមូជី ហើយដាក់វាក្នុងអត្ថបទរបស់អ្នក"
+      "description": "រកអេម៉ូជី ហើយដាក់វាក្នុងអត្ថបទរបស់អ្នក"
     },
     "inline_equation": {
       "label": "សមីការក្នុងបន្ទាត់",
-      "description": "បញ្ចូលនិមិត្តសញ្ញាគណិតវិទ្យាក្នុងអត្ថបទ"
+      "description": "រៀបចំគណិតវិទ្យាក្នុងប្រយោគ"
     },
     "turn_into": {
       "label": "បំប្លែងទៅជា",

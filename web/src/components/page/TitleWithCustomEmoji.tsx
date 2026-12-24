@@ -1,9 +1,10 @@
 import { Fragment, useMemo, type ReactNode } from "react";
 import { PlaceLine } from "@/components/PlaceLine";
+import { databaseDisplayTitle } from "@/components/editor/databaseTitles";
 import { InlineCustomEmoji } from "@/components/editor/InlineCustomEmoji";
 import { namesReadNow, plainTitlePieces, titleCustomEmojiPieces } from "@/lib/closedMentions";
 import type { Place } from "@/lib/pagePath";
-import { useMentionedPageNames, useNamedPage, usePageName, type HeldPageName } from "@/lib/pageNames";
+import { useMentionedPageNames, useNamedPage, useNamedSource, usePageName, type HeldPageName } from "@/lib/pageNames";
 import type { TextSpan } from "@/lib/types";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 
@@ -54,6 +55,22 @@ export function usePageDisplayTitle(page: NamedPage) {
   usePeopleDirectoryRevision(namesReadNow(named?.titleSpans));
   useMentionedPageNames(named?.titleSpans);
   return usePageName(named);
+}
+
+/**
+ * A data source's name as a place of words shows it, "새 데이터베이스" for
+ * none: read again as it is renamed or typed anywhere (useNamedSource), and as
+ * whom or what it mentions is, as a page's is (usePageDisplayTitle).
+ */
+export function DataSourceTitleText({ source, workspaceId }: {
+  source: { id: string; title: string; titleSpans?: unknown };
+  workspaceId?: string;
+}) {
+  const { title, titleSpans } = useNamedSource(source);
+  const named = { title, titleSpans: titleSpans as readonly TextSpan[] | undefined };
+  usePeopleDirectoryRevision(namesReadNow(named.titleSpans));
+  useMentionedPageNames(named.titleSpans);
+  return <TitleWithCustomEmoji text={databaseDisplayTitle(named)} named={named} workspaceId={workspaceId} />;
 }
 
 /** A page's name as every place shows it, its custom emoji drawn (TitleWithCustomEmoji). */

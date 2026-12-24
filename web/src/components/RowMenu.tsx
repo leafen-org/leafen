@@ -525,7 +525,7 @@ function PageRowMenu({
     const wikiRoot = Boolean(page.isWiki && page.wikiRootId === page.id);
     return {
       kind: databasePage ? "database" : wikiRoot ? "wiki" : "page", canEdit, canExport: copiesPageContents(guest, fullAccess), exportsOf: page, headOf: page.id, busy, lockedForMe, trashed,
-      style: page, onStyle: updatePageStyle,
+      undoOf: wikiRoot ? undefined : page.id, style: page, onStyle: updatePageStyle,
       favorite: onFavoriteChange ? { on: Boolean(favorite), onToggle: toggleFavorite } : undefined,
       onShare,
       onCopyLink: copyLink,
@@ -604,9 +604,9 @@ function PageRowMenu({
             <PageActionSearch className={styles.actionSearch} label={t("rowMenu:searchPageActions")} value={query} inputRef={searchRef}
               marker="page-menu-search" onChange={setQuery} />
           </NativeMenuHeader></NativeMenuSection>
-          {pageMenu.list(groups)}
-          {trashed ? null : <RowMenuApps session={session} pageId={page.id} query={query} onOpenPanel={onOpenAppPanel} onClose={close} />}
-          {query.trim() || trashed ? null : <RowMenuDeveloper page={page} session={session} busy={busy} onClose={close} />}
+          {pageMenu.list(groups, trashed ? [] : [
+            <RowMenuApps key="apps" session={session} pageId={page.id} query={query} onOpenPanel={onOpenAppPanel} onClose={close} />,
+            query.trim() ? null : <RowMenuDeveloper key="developer" page={page} session={session} busy={busy} onClose={close} />])}
           </NativeActionMenu>
           {/* A search lists rows alone, as the database page's menu. */}
           {(canEdit || trashed) && !query.trim() ? <RowMenuEditedFoot name={editorName(lastEditorId, session.user.id)}

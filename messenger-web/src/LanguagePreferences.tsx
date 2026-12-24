@@ -1,8 +1,8 @@
-// 환경설정 › 언어 및 지역, as Slack's: the language — Leafen's, the one every
-// service speaks for the person — the time zone (set by itself from this
-// device, or picked), the keyboard's layout the shortcuts' letters are read
-// by (keyboardLayout.ts), and spell checking in messages and canvases.
-// Slack's translation is left out: Leafen keeps no model of its own.
+// 환경설정 › 언어 및 지역: the language — Leafen's, the one every service
+// speaks for the person — the time zone (set by itself from this device, or
+// picked), the keyboard's layout the shortcuts' letters are read by
+// (keyboardLayout.ts), and spell checking in messages and canvases. Translation
+// is left out: Leafen keeps no model of its own.
 import { useRef, useState } from "react";
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { cacheLanguagePreference, currentLanguagePreference } from "@leafen/shared-web/languages";
@@ -15,7 +15,7 @@ import { OWN_LANGUAGE_NAMES } from "./ownLanguageNames";
 import { PrefPick } from "./prefParts";
 import { SelectField } from "./SelectField";
 import type { Words } from "./words";
-import { zoneChoices } from "./zoneList";
+import { useZoneChoices } from "./zoneList";
 
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -24,6 +24,7 @@ export function LanguagePreferences({ t, language }: { t: Words; language: strin
   const [chosen, setChosen] = useState(() => currentLanguagePreference(account));
   const [why, setWhy] = useState("");
   const zone = useMyPref("tz");
+  const zones = useZoneChoices(zone || here(), language);
   const auto = useMyPref("tz_auto") !== "false";
   const spelled = useMyPref("spellcheck") !== "false";
   // The one picked last: an earlier pick's answer coming after it changes nothing.
@@ -45,7 +46,7 @@ export function LanguagePreferences({ t, language }: { t: Words; language: strin
   return (
     <section>
       <h3>{t("prefLanguage")}</h3>
-      {/* One following the device reads as the language it speaks now, as Slack's list names only languages. */}
+      {/* One following the device reads as the language it speaks now, as the list names only languages. */}
       <div className="m-preferences-zone">
         <SelectField label={t("prefLanguage")} value={OWN_LANGUAGE_NAMES.some((one) => one.value === chosen) ? chosen : language}
           options={OWN_LANGUAGE_NAMES.map((one) => ({ value: one.value, label: one.label }))} onChange={(value) => void choose(value)} />
@@ -59,7 +60,7 @@ export function LanguagePreferences({ t, language }: { t: Words; language: strin
         <span>{t("prefTimeZoneAuto")}</span>
       </label>
       <div className="m-preferences-zone">
-        <SelectField label={t("prefTimeZone")} value={zone || here()} options={zoneChoices(zone || here(), language)} onChange={(value) => void setMyPref("tz", value)} search disabled={auto} />
+        <SelectField label={t("prefTimeZone")} value={zone || here()} options={zones} onChange={(value) => void setMyPref("tz", value)} search disabled={auto} />
       </div>
       <p className="m-preferences-note">{t("prefTimeZoneHint")}</p>
       <hr className="m-preferences-line" />

@@ -171,7 +171,17 @@ func applyPageMetadataTransactionWithLock(
 ) (pageMetadataResponse, pageMetadataMutationStatus, error) {
 	actorID := subject.actorID()
 	beginPageMetadataUpkeep(app, subject)
-	authorization, err := subject.authorizePage(app, pageID, permissionWorkspaceWrite)
+	// Whether the page may go there asks who may do what with it, its parents
+	// and its workspace several times over: each answer is kept until the
+	// page is written, and no longer (access_memo.go).
+	checks, together := withAccessMemo(app), childPagesMovedTogether(app)
+	if together != nil {
+		var err error
+		if checks, err = together.checksOf(app, actorID, pageID, input.ParentID); err != nil {
+			return pageMetadataResponse{}, pageMetadataApplied, err
+		}
+	}
+	authorization, err := subject.authorizePage(checks, pageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
 		return pageMetadataResponse{}, pageMetadataPageMissing, nil
 	}
@@ -247,13 +257,13 @@ func applyPageMetadataTransactionWithLock(
 	// The parent the request asks for; a restore that finds its parent gone
 	// puts the page at the top, a place its trash chose, not a move.
 	parentRequested, moveAsked := input.ParentID != page.GetString("parent_id"), pageMetadataMoves(page, actorID, input)
-	input, err = placePageMetadataInputAgainstTrash(app, actorID, page, input)
+	input, err = placePageMetadataInputAgainstTrash(checks, actorID, page, input)
 	if err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
 	// Where the page goes, unless the place refuses it
 	// (page_metadata_place.go says why).
-	destination, refusal, err := pageMetadataPlaceRefusal(app, subject, authorization, input, parentRequested, lock)
+	destination, refusal, err := pageMetadataPlaceRefusal(checks, subject, authorization, input, parentRequested, lock)
 	if err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
@@ -264,7 +274,7 @@ func applyPageMetadataTransactionWithLock(
 	placeChanges := destination != previousPlace
 	movementRequested := input.Position != nil || input.ParentID != oldParentID || placeChanges
 	// Moved, it keeps its mover's full access where it goes (page_mover_full_access.go).
-	moverHeld, err := moverHoldsFullAccess(app, actorID, pageID, placeChanges || parentRequested && input.ParentID != oldParentID)
+	moverHeld, err := moverHoldsFullAccess(checks, actorID, pageID, placeChanges || parentRequested && input.ParentID != oldParentID)
 	if err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
@@ -301,6 +311,11 @@ func applyPageMetadataTransactionWithLock(
 	page = committed.Page
 	if placeChanges || moverHeld {
 		if page, err = settleMovedPage(app, authorization, actorID, previousPlace, input.ParentID, destination, moverHeld, committed.EditedAt); err != nil {
+			return pageMetadataResponse{}, pageMetadataApplied, err
+		}
+	}
+	if together != nil {
+		if err := together.written(app, pageID); err != nil {
 			return pageMetadataResponse{}, pageMetadataApplied, err
 		}
 	}
@@ -362,6 +377,9 @@ func applyPageMetadataTransactionWithLock(
 		app, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID, childActor,
 		page, oldParentID, wasTrashed, input.Position, childActivity...,
 	); err != nil {
+		return pageMetadataResponse{}, pageMetadataApplied, err
+	}
+	if err := keepLineCommentsWithPage(app, page, oldParentID, wasTrashed); err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
 	// One back from the trash answers with the sidebar place its block

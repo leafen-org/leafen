@@ -7,15 +7,15 @@
     },
     {
       "title": "Onu çata yapışdırın",
-      "caption": "Onu kompüterinizdə işləyən AI agenti ilə çat pəncərəsinə yapışdırıb göndərin."
+      "caption": "Onu kompüterinizdə işləyən AI agent ilə çata yapışdırıb göndərin."
     },
     {
       "title": "İcazə verin",
-      "caption": "Agent icazə istədikdə ona icazə verin. Bəzi tətbiqlər orada “Bəli” göstərir."
+      "caption": "Agent icazə istəyəndə icazə verin. Bəzi tətbiqlərdə orada “Bəli” yazılır."
     },
     {
       "title": "Qoşuldu",
-      "caption": "Leafen agentinizin adı ilə “Qoşuldu” yazanda işiniz bitib."
+      "caption": "Leafen agentinizin adı ilə “Qoşuldu” yazanda hər şey hazırdır."
     }
   ],
   "mock": {
@@ -29,10 +29,10 @@
     "agentAsks": "Leafen-i əlavə edə bilərəm?",
     "allow": "İcazə ver",
     "allowed": "İcazə verildi",
-    "agentConnected": "Leafen-ə qoşuldu."
+    "agentConnected": "Leafen-ə qoşuldum."
   },
   "shows": "Mətni agentə yapışdırdıqda qoşulma belə olur",
-  "tried": "Claude tətbiqi (onun Code nişanı), Claude Code və Codex ilə yoxlanılıb.",
+  "tried": "Claude tətbiqi (onun Code tabı), Claude Code və Codex ilə yoxlanılıb.",
   "chatOnly": {
     "otherWays": "Yalnız çat edə bilən tətbiq özünü qoşa bilmir: onu <way>“{{ways}}”</way> bölməsindən qoşun.",
     "publicAddress": "Yalnız çat edə bilən tətbiq özünü qoşa bilmir: əvvəlcə ona <way>ictimai ünvan</way> lazımdır."

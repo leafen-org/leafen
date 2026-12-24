@@ -14,6 +14,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/golang-jwt/jwt/v5"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // Token exchange for an API token connection, as Notion's (its token
@@ -140,7 +142,7 @@ func exchangeInternalConnectionToken(event *core.RequestEvent, body map[string]a
 	now := time.Now().UTC()
 	if admitted, wait := exchanges.perAddress.admit(requestLimitAddress(event.RealIP()), now); !admitted {
 		return writeTokenExchangeFailure(event, &tokenExchangeFailure{status: http.StatusTooManyRequests, code: "rate_limited",
-			description: fmt.Sprintf("Too many client assertion attempts. Retry in %d seconds.", retryAfterSeconds(wait)), retryAfter: wait})
+			description: countwords.Sprintf("Too many client assertion attempts. Retry in %d seconds.", retryAfterSeconds(wait)), retryAfter: wait})
 	}
 	row, err := internalConnectionOfAssertion(event, body, now)
 	if err != nil {
@@ -151,7 +153,7 @@ func exchangeInternalConnectionToken(event *core.RequestEvent, body map[string]a
 	}
 	if admitted, wait := exchanges.perConnection.admit(row.ID, now); !admitted {
 		return writeTokenExchangeFailure(event, &tokenExchangeFailure{status: http.StatusTooManyRequests, code: "rate_limited",
-			description: fmt.Sprintf("Too many token exchange requests for this connection. Retry in %d seconds.", retryAfterSeconds(wait)),
+			description: countwords.Sprintf("Too many token exchange requests for this connection. Retry in %d seconds.", retryAfterSeconds(wait)),
 			retryAfter:  wait})
 	}
 	if _, running := exchanges.busy.LoadOrStore(row.ID, true); running {

@@ -1,26 +1,25 @@
-// A spreadsheet's Insert › Prebuilt tables, as Google Sheets' tables side
-// sheet has them: its categories, each with its tables, and each table's
-// columns as the original makes them — a column's kind (a dropdown with its
+// A spreadsheet's Insert › Prebuilt tables: their categories, each with its
+// tables, and each table's columns — a column's kind (a dropdown with its
 // options, a date, money), the options its first rows are filled with, and a
-// foot that sums. A workbook keeps an Excel table (a list object): the
-// heading in the category's colour, each dropdown a list validation with its
-// options' colours as fills, each kind of value its number format, the foot
-// a total row. A person's, a place's and a file's chip, which a workbook has
-// no way to keep, is a column of words; the original's tables made for its
-// AI (=AI formulas) are left out with its assistant.
+// foot that sums. A workbook keeps an Excel table (a list object): the heading
+// in the category's colour, each dropdown a list validation with its options'
+// colours as fills, each kind of value its number format, the foot a total row.
+// A person's, a place's and a file's chip, which a workbook has no way to keep,
+// is a column of words; no table is made for an AI's formulas, as Leafen runs
+// none.
 import { together, type Call } from "../engineCalls";
 import { t, type MessageKey } from "../i18n";
 import { sheetFormats } from "./sheetLocale";
 
 type Engine = (command: string, params?: object) => Promise<unknown>;
 
-/** A column's kind: a dropdown is its options, each with the fill the original's chip has (RRGGBB). */
+/** A column's kind: a dropdown is its options, each with the fill its chip has (RRGGBB). */
 type Kind = "text" | "person" | "place" | "file" | "date" | "dateTime" | "money" | "number" | "percent" | "rating" | [string, string][];
 type Column = [name: string, kind: Kind];
 export type Prebuilt = { name: string; icon: "tasks" | "calendar" | "person" | "people" | "money" | "trend"; columns: Column[]; sums?: string[] };
 export type Category = { label: MessageKey; heading: string; tables: Prebuilt[] };
 
-// The original's chips' fills, by how they look (check-colors: data — they are written into the file).
+// The chips' fills, by how they look (check-colors: data — they are written into the file).
 const blue = "BFE1F6", yellow = "FFE5A0", red = "FFCFC9", green = "D4EDBC", purple = "E6CFF2", lilac = "C6C9F5"; // check-colors: data
 const orange = "FFC8AA", grey = "E6E6E6", teal = "C6E7E3", navy = "A9B8D8", sand = "E8DCCB", pink = "F8C9E6"; // check-colors: data
 const status: [string, string][] = [["notStarted", blue], ["inProgress", yellow], ["blocked", red], ["done", green]];
@@ -106,7 +105,7 @@ export function say(word: string): string {
   return /^[a-z0-9]/u.test(word) ? t(`pb.${word}` as MessageKey) : word;
 }
 
-/** The number formats each kind of value is shown in, as the original's read in the workbook's locale (sheetLocale.ts): money its currency's. */
+/** The number formats each kind of value is shown in, read in the workbook's locale (sheetLocale.ts): money its currency's. */
 const formatsNow = (): Partial<Record<Exclude<Kind, unknown[]>, string>> => {
   const { date, tableDateTime, currency } = sheetFormats();
   return { date, dateTime: tableDateTime, money: currency, number: "#,##0", percent: "0%" };
@@ -121,7 +120,7 @@ const at = (cell: string) => {
   return { column: [...column].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1, row: Number(row) };
 };
 
-/** Puts the table in from the cell chosen, as the original's Insert does: fourteen rows to fill, thirteen above a foot that sums. */
+/** Puts the table in from the cell chosen: fourteen rows to fill, thirteen above a foot that sums. */
 export async function insertPrebuilt(run: Engine, table: Prebuilt, category: Category): Promise<void> {
   type Inspected = { activeCell?: string; activeSheet?: number; sheets?: { name: string; tables?: { name: string }[] }[] };
   const { activeCell = "A1", activeSheet = 0, sheets = [] } = ((await run("document.inspect").catch(() => null)) ?? {}) as Inspected;
@@ -138,7 +137,7 @@ export async function insertPrebuilt(run: Engine, table: Prebuilt, category: Cat
   for (let n = 2; taken.has(name); n += 1) name = `${named}_${n}`;
   await together({ execute: run }, [["range.setValues", { sheet, range: cell(0, 0), values, parse: false }], ["insert.table", { sheet, range, header: true, style: "TableStyleLight1", name }],
     ["selection.set", { range: cell(0, 0) }]]);
-  // What only looks as the original's is done where the engine takes it, the table itself being put in all the same, and in its sheet whatever sheet is shown by then.
+  // What is only its look is done where the engine takes it, the table itself being put in all the same, and in its sheet whatever sheet is shown by then.
   const calls: Call[] = [];
   const formats = formatsNow();
   const soft = (command: string, params: object) => void calls.push([command, { sheet, ...params }]);
@@ -146,7 +145,7 @@ export async function insertPrebuilt(run: Engine, table: Prebuilt, category: Cat
   soft("home.fontColor", { range: `${cell(0, 0)}:${cell(table.columns.length - 1, 0)}`, color: "#FFFFFF" }); // check-colors: data
   for (const [column, [header, kind]] of table.columns.entries()) {
     const body = `${cell(column, 1)}:${cell(column, rows)}`;
-    // Wide enough for its heading and the dropdown's mark beside it, as the original's columns are.
+    // Wide enough for its heading and the dropdown's mark beside it.
     soft("home.columnWidth", { cols: `${letters(start.column + column)}:${letters(start.column + column)}`, width: Math.max(120, say(header).length * 13 + 56) });
     if (Array.isArray(kind)) {
       soft("data.validation", { range: body, type: "list", formula1: kind.map(([word]) => say(word)).join(","), dropdown: true });
@@ -155,7 +154,7 @@ export async function insertPrebuilt(run: Engine, table: Prebuilt, category: Cat
   }
   if (table.sums) {
     soft("table.totalRow", { table: name, on: true });
-    // The original's foot sums those columns alone, with no word before them.
+    // The foot sums those columns alone, with no word before them.
     for (const [column] of table.columns) soft("table.totalFunction", { table: name, column: say(column), function: table.sums.includes(column) ? "sum" : "none" });
     if (!table.sums.includes(table.columns[0][0])) soft("range.setValues", { range: cell(0, rows + 1), values: [[""]], parse: false });
   }

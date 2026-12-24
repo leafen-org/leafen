@@ -6,7 +6,8 @@ import type { NativeGraphMutationOutbox } from "./nativePageMutationBrowser";
  * this tab heard it, and throws once the server refused it, whichever tab's
  * turn of the lane sent it: the lane tells of its answer, another tab's
  * refusal of it too (refusedElsewhere.ts). With no word of it, the lane
- * drained or its page no longer waiting says the server has it — another tab
+ * drained of what it kept by then, this change no longer counted as on its
+ * way, or its page no longer waiting says the server has it — another tab
  * sent it, or it went before this was asked. The lane's own word of a refusal
  * says why (useContentGraphWrites.ts), so what is thrown carries the server's
  * refusal as its cause, for its writer not to say the same again.
@@ -25,7 +26,7 @@ export function whenKeptChangeWent(outbox: Pick<NativeGraphMutationOutbox, "grap
     };
     stopLane = outbox.subscribeGraphLane((event) => {
       if (event.kind === "answered" && event.mutationId === mutationId) done(event.refused ? event : undefined);
-      else if (event.kind === "drained") done();
+      else if (event.kind === "drained" && !outbox.graphPagesWaiting.ownUnanswered(pageId).includes(mutationId)) done();
     });
     stopWaiting = outbox.graphPagesWaiting.subscribe(() => { if (!outbox.graphPagesWaiting.has(pageId)) done(); });
     if (!outbox.graphPagesWaiting.has(pageId)) done();

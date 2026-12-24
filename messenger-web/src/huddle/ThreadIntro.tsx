@@ -1,7 +1,7 @@
-// The window before the reader's first huddle begun in a thread, as Slack's:
-// the message as where the huddle starts, and who in the channel may join —
-// "허들 시작" begins it at once, with no window before joining. Shown once
-// on this device for each person; from then on the usual window comes.
+// The window before the reader's first huddle begun in a thread: the message as
+// where the huddle starts, and who in the channel may join — "허들 시작" begins
+// it at once, with no window before joining. Shown once on this device for each
+// person; from then on the usual window comes.
 import { Confirm } from "../Confirm";
 import * as I from "../icons";
 import { keep, kept } from "../kept";

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { isJobCancelTooLate, jobCancelLateText } from "@/lib/jobCancelLate";
 import type { Session } from "@/types";
 import {
   type WorkspaceExportFormat,
@@ -104,6 +105,8 @@ export function WorkspaceExportDialog({
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<"start" | "retry" | "cancel" | "download" | null>(null);
   const [error, setError] = useState("");
+  // What a cancel that came too late is told, for as long as the export it was pressed on stands ended as it was read then.
+  const [late, setLate] = useState<{ id: string; status: string; text: string } | null>(null);
   // The server doesn't answer for now: what it holds shows again once it does.
   const [reconnecting, setReconnecting] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
@@ -243,6 +246,7 @@ export function WorkspaceExportDialog({
     if (!job || action) return;
     setAction("retry");
     setError("");
+    setLate(null);
     downloadWhenDone.current = true;
     try {
       setJob((await workspaceExportService.retry(session, workspaceId, job.id)).job);
@@ -263,7 +267,12 @@ export function WorkspaceExportDialog({
       setJob((await workspaceExportService.cancel(session, workspaceId, job.id)).job);
     } catch (cause) {
       cancelledJob.current = "";
-      setError(workspaceExportFailureMessage(cause, "cancel"));
+      // Ended before the press: how it ended and what then (jobCancelLate.ts).
+      const ended = isJobCancelTooLate(cause) ? await workspaceExportService.exact(session, workspaceId, job.id).catch(() => null) : null;
+      if (ended) {
+        setJob(ended.job);
+        setLate({ id: ended.job.id, status: ended.job.status, text: jobCancelLateText(t, "export", { finishing: false, ended: ended.job.status }) });
+      } else setError(workspaceExportFailureMessage(cause, "cancel"));
     } finally {
       setAction(null);
     }
@@ -351,7 +360,8 @@ export function WorkspaceExportDialog({
               {t("sidebar:workspaceExportReconnecting")}
             </p>
           ) : null}
-          {error ? <p className={dialogStyles.error} role="alert">{error}</p> : null}
+          {error ? <p className={dialogStyles.error} role="alert">{error}</p>
+            : late && late.id === job?.id && late.status === job.status ? <p className={dialogStyles.note} role="status" data-job-cancel-late="ended">{late.text}</p> : null}
         </fieldset>
         {/* While the export runs, "닫기" stands where "내보내기" was pressed and "내보내기 취소" left of it: a second
             press, or a hand that shook, closes the window over an export that goes on, never cancels it; either

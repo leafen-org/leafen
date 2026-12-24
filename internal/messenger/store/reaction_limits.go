@@ -3,8 +3,8 @@ package store
 import "errors"
 
 // How many emoji one thing people react to — a message, a canvas's section —
-// takes, as Slack's: the most different ones on it, and the most one person
-// puts there. Without them whoever may react could write without end.
+// takes: the most different ones on it, and the most one person puts there.
+// Without them whoever may react could write without end.
 const (
 	MostEmoji     = 50
 	MostReactions = 23

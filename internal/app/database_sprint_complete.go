@@ -200,12 +200,12 @@ func completeDatabaseSprint(
 		window := []string{}
 		if err := app.DB().NewQuery(`
 			SELECT [[cell]].[[row_id]] FROM {{leafen_database_row_values}} AS [[cell]]
-			WHERE [[cell]].[[owner]] = {:owner} AND [[cell]].[[property_id]] = {:property}
+			WHERE ` + databasePropertyValuesSQL("[[cell]]", "{:property}") + `
 				AND [[cell]].[[row_id]] > {:after}
 				AND EXISTS (SELECT 1 FROM json_each([[cell]].[[value]]) AS [[item]] WHERE [[item]].[[value]] = {:sprint})
 			ORDER BY [[cell]].[[row_id]] LIMIT {:limit}
 		`).Bind(dbx.Params{
-			"owner": stored.Owner, "property": stored.TaskSprintPropertyID, "sprint": current.ID,
+			"property": stored.TaskSprintPropertyID, "sprint": current.ID,
 			"after": after, "limit": maxGraphMutationOperations,
 		}).Column(&window); err != nil {
 			return changes, err

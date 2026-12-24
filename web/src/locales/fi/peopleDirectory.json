@@ -2,17 +2,17 @@
   "unknown": "Tuntematon käyttäjä",
   "notionUser": "Notion-käyttäjä {{identifier}}",
   "you": "Sinä",
-  "youSuffix": "Sinä",
+  "youSuffix": "sinä",
   "roles": {
     "owner": "omistaja",
     "admin": "ylläpitäjä",
     "security_admin": "turvallisuusylläpitäjä",
-    "billing_admin": "Laskutuksen ylläpitäjä",
+    "billing_admin": "laskutusylläpitäjä",
     "member": "jäsen",
     "guest": "vieras"
   },
   "statuses": {
-    "deactivated": "Deaktivoitu"
+    "deactivated": "Poistettu käytöstä"
   },
   "avatarIcons": {
     "cat": "Kissa",
@@ -23,7 +23,7 @@
     "bird": "Lintu",
     "fish": "Kala",
     "butterfly": "Perhonen",
-    "bug": "Bugi",
+    "bug": "Ötökkä",
     "paw": "Tassunjälki",
     "feather": "Höyhen",
     "flower": "Kukka",
@@ -80,7 +80,7 @@
     "camera": "Kamera",
     "glasses": "Silmälasit",
     "book": "Kirja",
-    "pencil": "Lyijykynä",
+    "pencil": "Kynä",
     "lotus": "Lootus",
     "palette": "Paletti",
     "alien": "Avaruusolio",

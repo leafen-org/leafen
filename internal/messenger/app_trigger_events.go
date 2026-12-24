@@ -87,7 +87,11 @@ func (apps *apps) start(ctx context.Context, event realtime.Event) {
 			continue
 		}
 		bot := store.User{PK: one.installation.BotUser, ID: one.bot.ID}
-		happened := triggerData(ctx, data, one, event, channel)
+		heard, err := namedTo(ctx, data.WithinInstallation(one.installation), bot.PK, event)
+		if err != nil {
+			continue
+		}
+		happened := triggerData(ctx, data, one, heard, channel)
 		if happened["user_id"] == bot.ID || happened["creator_id"] == bot.ID || !apps.sees(ctx, one, bot, channel, event) {
 			continue
 		}
@@ -188,7 +192,7 @@ func (of eventTrigger) fits(channel string, happened map[string]any) bool {
 }
 
 // triggerData is what happened as a trigger tells its workflow of it
-// ({{data.…}}), under Slack's names.
+// ({{data.…}}), under the manifest's names.
 func triggerData(ctx context.Context, data *store.Store, one heardBy, event realtime.Event, channel string) map[string]any {
 	plain := map[string]any{}
 	if raw, err := json.Marshal(event); err != nil || json.Unmarshal(raw, &plain) != nil {
@@ -218,9 +222,7 @@ func triggerData(ctx context.Context, data *store.Store, one heardBy, event real
 	if person, ok := plain["user"].(map[string]any); ok {
 		// Someone new of the workspace comes whole, but for their address
 		// where the bot may not read addresses.
-		if profile, ok := person["profile"].(map[string]any); ok && !slices.Contains(one.installation.BotScopes, "users:read.email") {
-			delete(profile, "email")
-		}
+		person = personTold(person, one.installation.BotScopes)
 		put("user", person)
 		put("user_id", person["id"])
 	}

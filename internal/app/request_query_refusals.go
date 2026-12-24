@@ -35,9 +35,12 @@ func queryCursorReason(err error) string {
 }
 
 // databaseQueryCursorRefused answers a database query's cursor it can't go on
-// from: its turns hold to one state of the database's items.
+// from: one another query gave, or one whose query goes by another order now
+// (databaseQueryCursorState.goingOn), or whose pages were being worked out
+// when the database changed.
 const databaseQueryCursorRefused = "Check the database query: cursor isn't a nextCursor this query gave, " +
-	"or the database changed since: send the query without it."
+	"or the sorts, filters or order it reads by changed since. To go on, send the query again without cursor " +
+	"and read it from its first page, in place of the pages read so far."
 
 // queryPathProblem is why a read's path can't name what it reads.
 const queryPathProblem = "an ID in the path is empty or too long"

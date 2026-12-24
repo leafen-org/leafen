@@ -13,7 +13,7 @@
     {
       "goName": "captionWire",
       "tsName": "Caption",
-      "about": "A film's caption track, Leafen's resource beside Google's (Google Drive\nhas them, its API doesn't), kept beside the film. Read by a link, with no\nsign-in, a track says its words alone: its file, its format, who gave it\nand when are left out.",
+      "about": "A film's caption track, a resource of Leafen's own, as the Drive API has\nnone, kept beside the film. Read by a link, with no sign-in, a track says its\nwords alone: its file, its format, who gave it and when are left out.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#caption\"" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
@@ -21,7 +21,7 @@
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "FileName", "jsonName": "fileName", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "Format", "jsonName": "format", "goType": "*string", "tsType": "string", "optional": true },
-        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean", "about": "Whether viewers' players show it, as the original's \"Enabled\"." },
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean", "about": "Whether viewers' players show it." },
         { "goName": "Author", "jsonName": "author", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true },
         { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "*string", "tsType": "string", "optional": true }
@@ -30,10 +30,21 @@
     {
       "goName": "captionListWire",
       "tsName": "CaptionList",
-      "about": "A film's caption tracks, the first given first; by a link, those\nviewers see.",
+      "about": "A film's caption tracks, the first given first; by a link, those\nviewers see. The tracks the film was saved with are among them, and beside\nthem the chapters it was saved with.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#captionList\"" },
-        { "goName": "Captions", "jsonName": "captions", "goType": "[]captionWire", "tsType": "Caption[]" }
+        { "goName": "Captions", "jsonName": "captions", "goType": "[]captionWire", "tsType": "Caption[]" },
+        { "goName": "Chapters", "jsonName": "chapters", "goType": "[]chapterWire", "tsType": "Chapter[]" },
+        { "goName": "Reading", "jsonName": "reading", "goType": "bool", "tsType": "boolean", "optional": true, "about": "What the film was saved with is still being read: asked again in a\nmoment, it is all there." }
+      ]
+    },
+    {
+      "goName": "chapterWire",
+      "tsName": "Chapter",
+      "about": "A part of a film, from its time to the next one's.",
+      "fields": [
+        { "goName": "StartMillis", "jsonName": "startMillis", "goType": "int64", "tsType": "number" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
       ]
     },
     {

@@ -17,12 +17,10 @@ import (
 // Links to the drive in other services, in the words every service's links
 // share (internal/servicelinks): a file or folder put into a conversation is
 // a link, and the file stays here, once, opened by each person as the drive
-// lets them — as Google Drive's files are in Chat and Gmail, and in Slack by
-// its Google Drive app. Another service asks what links show a person
-// (LinkCards), who of some people can't open one (LinkReach), and has the one
-// who put it there give those people access within their own (LinkShare), by
-// the drive's own rules. Someone who can't open it asks its owner from the
-// drive's page, as anywhere.
+// lets them. Another service asks what links show a person (LinkCards), who of
+// some people can't open one (LinkReach), and has the one who put it there give
+// those people access within their own (LinkShare), by the drive's own rules.
+// Someone who can't open it asks its owner from the drive's page, as anywhere.
 
 // linkTarget is the item an address names: a file (/drive/file/d/ID/…, or an
 // editor's /office/KIND/d/ID/…) or a folder or shared drive
@@ -230,8 +228,7 @@ func (api *API) cardOf(ctx context.Context, person member, id string) (serviceli
 		card.Owner = resource.Owners[0].DisplayName
 	}
 	// One in the trash is asked about no more, as a page in the trash isn't;
-	// the drive's own sharing window still changes who has it, as the
-	// original's details pane does.
+	// the drive's own sharing window still changes who has it.
 	card.CanShare = resource.Capabilities.CanShare && !item.Trashed
 	return card, nil
 }
@@ -293,6 +290,8 @@ func linkRefusal(said *apiError) servicelinks.Refusal {
 	case "shareOutNotPermitted", "shareInNotPermitted", "publishOutNotPermitted", "teamDrivesSharingRestrictionNotAllowed",
 		"cannotShareTeamDriveWithNonGoogleAccounts", "dlpRestricted", "blocked":
 		reason = servicelinks.Policy
+	case "sharingLimitExceeded":
+		reason = servicelinks.Full
 	}
 	return servicelinks.Refusal{Reason: reason, Code: said.reason, Message: said.message}
 }
@@ -379,6 +378,7 @@ func (api *API) LinkShare(ctx context.Context, share servicelinks.Share) (servic
 	if err != nil {
 		return servicelinks.Shared{}, err
 	}
+	var giving []account.Account
 	for _, userID := range share.People {
 		if holder, acts := holders[userID]; acts {
 			card, err := api.cardOf(ctx, holder, id)
@@ -395,6 +395,13 @@ func (api *API) LinkShare(ctx context.Context, share servicelinks.Share) (servic
 			shared.Refused[userID] = servicelinks.Refusal{Reason: servicelinks.NoAccount, Code: "notFound", Message: "No account of this server has this ID."}
 			continue
 		}
+		giving = append(giving, one)
+	}
+	if err := api.linkHasRoom(ctx, db, id, giving); err != nil {
+		return servicelinks.Shared{}, err
+	}
+	for _, one := range giving {
+		userID := one.UserID
 		tx, err := db.BeginTx(ctx, nil)
 		if err != nil {
 			return servicelinks.Shared{}, err

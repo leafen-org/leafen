@@ -1,5 +1,5 @@
-/* The words counted while a document is written (LiveWordCount.tsx), as the original's card: 196 by 50, 16 from the foot of
-   the page and from the ruler down its side, its list over it. */
+/* The words counted while a document is written (LiveWordCount.tsx), a card: 196 by 50, 16 from the foot of the page and
+   from the ruler down its side, its list over it. */
 .live-count > button { position: fixed; inset-block-end: 16px; inset-inline-start: 34px; z-index: 5; box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between; inline-size: 196px; block-size: 50px; padding-inline: 14px 18px;
   border: 1px solid transparent; border-radius: 4px; background: var(--panel); color: var(--text);

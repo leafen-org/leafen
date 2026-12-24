@@ -20,14 +20,14 @@ import (
 // as a workflow of its own that runs as the app (app_workflows.go).
 
 func (w *web) registerAppTriggers(api *slackapi.API) {
-	api.Handle("workflows.triggers.create", changing(w.triggersCreate))
-	api.Handle("workflows.triggers.update", changing(w.triggersUpdate))
-	api.Handle("workflows.triggers.delete", changing(w.triggersDelete))
-	api.Handle("workflows.triggers.list", reading(w.triggersList))
-	api.Handle("workflows.triggers.permissions.list", reading(w.triggerReachList))
-	api.Handle("workflows.triggers.permissions.set", changing(w.triggerReachChange("set")))
-	api.Handle("workflows.triggers.permissions.add", changing(w.triggerReachChange("add")))
-	api.Handle("workflows.triggers.permissions.remove", changing(w.triggerReachChange("remove")))
+	api.Handle(workflowsTriggersCreateMethod, changing(w.triggersCreate))
+	api.Handle(workflowsTriggersUpdateMethod, changing(w.triggersUpdate))
+	api.Handle(workflowsTriggersDeleteMethod, changing(w.triggersDelete))
+	api.Handle(workflowsTriggersListMethod, reading(w.triggersList))
+	api.Handle(workflowsTriggersPermissionsListMethod, reading(w.triggerReachList))
+	api.Handle(workflowsTriggersPermissionsSetMethod, changing(w.triggerReachChange("set")))
+	api.Handle(workflowsTriggersPermissionsAddMethod, changing(w.triggerReachChange("add")))
+	api.Handle(workflowsTriggersPermissionsRemoveMethod, changing(w.triggerReachChange("remove")))
 }
 
 // installedIn is an app as it is installed for a workspace.
@@ -107,7 +107,7 @@ func (w *web) triggerGiven(ctx context.Context, me caller, one heardBy, call *sl
 	return trigger, nil
 }
 
-// badTrigger refuses a trigger under the name Slack has for what is wrong
+// badTrigger refuses a trigger under the name the Web API has for what is wrong
 // with it first, saying each thing and where it is.
 func badTrigger(problems []appdoc.Problem) error {
 	refusal := &slackapi.Error{Code: "invalid_trigger_config"}
@@ -182,11 +182,11 @@ func (w *web) triggersCreate(ctx context.Context, call *slackapi.Call) (slackapi
 		return nil, err
 	}
 	w.triggersChanged(ctx, me)
-	return slackapi.Result{"trigger": w.triggerObject(one, workflow)}, nil
+	return slackapi.Answer(workflowTriggerAnswer{Trigger: w.triggerObject(one, workflow)}), nil
 }
 
-// triggersUpdate changes a trigger whole, as Slack's: what isn't given again
-// is gone. What kind it is stays, as its link or address is given out.
+// triggersUpdate changes a trigger whole: what isn't given again is gone. What
+// kind it is stays, as its link or address is given out.
 func (w *web) triggersUpdate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, one, workflow, err := w.trigger(ctx, call)
 	if err != nil {
@@ -208,7 +208,7 @@ func (w *web) triggersUpdate(ctx context.Context, call *slackapi.Call) (slackapi
 		return nil, err
 	}
 	w.triggersChanged(ctx, me)
-	return slackapi.Result{"trigger": w.triggerObject(one, workflow)}, nil
+	return slackapi.Answer(workflowTriggerAnswer{Trigger: w.triggerObject(one, workflow)}), nil
 }
 
 func (w *web) triggersDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -246,14 +246,14 @@ func (w *web) triggersList(ctx context.Context, call *slackapi.Call) (slackapi.R
 	}
 	from, _ := strconv.Atoi(arg(call, "cursor"))
 	from = min(max(from, 0), len(kept))
-	triggers, next := []map[string]any{}, ""
+	triggers, next := []triggerWire{}, ""
 	for _, workflow := range kept[from:min(from+most, len(kept))] {
 		triggers = append(triggers, w.triggerObject(one, workflow))
 	}
 	if from+most < len(kept) {
 		next = strconv.Itoa(from + most)
 	}
-	return slackapi.Result{"triggers": triggers, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(workflowTriggersAnswer{Triggers: triggers, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
 // triggersChanged has the events' triggers read anew, and the workspace's
@@ -291,50 +291,46 @@ func (w *web) triggersAnew(ctx context.Context, data *store.Store, app store.App
 	})
 }
 
-// triggerObject is a trigger as Slack's methods answer it.
-func (w *web) triggerObject(one heardBy, workflow store.Workflow) map[string]any {
+// triggerObject is a trigger as the Web API answers it.
+func (w *web) triggerObject(one heardBy, workflow store.Workflow) triggerWire {
 	trigger := appdoc.Trigger{}
 	_ = json.Unmarshal([]byte(workflow.AppTrigger), &trigger)
 	brought := one.manifest.Workflows[workflow.AppWorkflow]
-	inputs, gives := map[string]any{}, map[string]any{}
+	inputs, gives := map[string]triggerInputWire{}, map[string]triggerValueWire{}
 	for name, input := range trigger.Inputs {
 		if input.Customizable {
-			inputs[name] = map[string]any{"customizable": true}
+			inputs[name] = triggerInputWire{Customizable: true}
 		} else {
-			inputs[name] = map[string]any{"value": input.Value}
+			value := input.Value
+			inputs[name] = triggerInputWire{Value: &value}
 		}
 	}
 	for name, kind := range triggerGives(trigger) {
-		gives["{{"+name+"}}"] = map[string]any{"type": kind, "name": name[strings.LastIndex(name, ".")+1:], "title": "", "description": "", "is_required": false}
+		gives["{{"+name+"}}"] = triggerValueWire{Type: kind, Name: name[strings.LastIndex(name, ".")+1:]}
 	}
 	icon := photoURL(one.bot.Profile)
-	object := map[string]any{"id": workflow.Link, "type": trigger.Type, "name": workflow.Title, "description": workflow.About, "inputs": inputs, "outputs": gives, "available_data": gives,
-		"date_created": workflow.CreatedAt, "date_updated": workflow.UpdatedAt,
-		"workflow": map[string]any{"id": functionID(one.app.ID, workflow.AppWorkflow), "workflow_id": workflow.ID, "callback_id": workflow.AppWorkflow, "title": brought.Title,
-			"description": brought.Description, "type": "workflow", "input_parameters": append([]appdoc.Parameter{}, brought.Inputs...), "output_parameters": []any{}, "app_id": one.app.ID,
-			"app":          map[string]any{"id": one.app.ID, "name": one.manifest.Display.Name, "icons": map[string]any{"image_32": icon, "image_48": icon, "image_64": icon, "image_72": icon}},
-			"date_created": one.app.CreatedAt, "date_updated": one.app.UpdatedAt, "date_deleted": 0}}
+	object := triggerWire{ID: workflow.Link, Type: trigger.Type, Name: workflow.Title, Description: workflow.About, Inputs: inputs, Outputs: gives, AvailableData: gives,
+		DateCreated: workflow.CreatedAt, DateUpdated: workflow.UpdatedAt,
+		Workflow: triggerWorkflowWire{ID: functionID(one.app.ID, workflow.AppWorkflow), WorkflowID: workflow.ID, CallbackID: workflow.AppWorkflow, Title: brought.Title,
+			Description: brought.Description, Type: "workflow", InputParameters: append([]appdoc.Parameter{}, brought.Inputs...), OutputParameters: []any{}, AppID: one.app.ID,
+			App:         triggerAppWire{ID: one.app.ID, Name: one.manifest.Display.Name, Icons: triggerAppIconsWire{Image32: icon, Image48: icon, Image64: icon, Image72: icon}},
+			DateCreated: one.app.CreatedAt, DateUpdated: one.app.UpdatedAt}}
 	switch trigger.Type {
 	case appdoc.TriggerLink:
-		object["shortcut_url"] = w.origin() + Prefix + "shortcuts/" + workflow.Link
-		if trigger.Shortcut != nil {
-			object["shortcut"] = trigger.Shortcut
-		}
+		object.ShortcutURL, object.Shortcut = w.origin()+Prefix+"shortcuts/"+workflow.Link, trigger.Shortcut
 	case appdoc.TriggerHook:
-		object["webhook_url"] = ""
+		address := ""
 		if path := w.hookPath(workflow); path != "" {
-			object["webhook_url"] = w.origin() + path
+			address = w.origin() + path
 		}
-		if trigger.Webhook != nil && trigger.Webhook.Filter != nil {
-			object["filter"] = trigger.Webhook.Filter
+		object.WebhookURL = &address
+		if trigger.Webhook != nil {
+			object.Filter = trigger.Webhook.Filter
 		}
 	case appdoc.TriggerSchedule:
-		object["schedule"] = trigger.Schedule
+		object.Schedule = trigger.Schedule
 	case appdoc.TriggerOnEvent:
-		object["event_type"], object["event"] = trigger.Event.Type, trigger.Event
-		if trigger.Event.Filter != nil {
-			object["filter"] = trigger.Event.Filter
-		}
+		object.EventType, object.Event, object.Filter = trigger.Event.Type, trigger.Event, trigger.Event.Filter
 	}
 	return object
 }

@@ -11,28 +11,28 @@
     "week": "અઠવાડિયું",
     "month": "મહિનો",
     "bi_week": "બે અઠવાડિયા",
-    "quarter": "ત્રિમાસિક",
+    "quarter": "ત્રિમાસ",
     "year": "વર્ષ",
     "5_years": "5 વર્ષ"
   },
   "dependencies": {
-    "startFrom": "{{title}} થી ડિપેન્ડન્સી શરૂ કરો",
-    "makeDependOn": "{{title}} ને {{predecessor}} પર નિર્ભર બનાવો"
+    "startFrom": "{{title}}થી નિર્ભરતા શરૂ કરો",
+    "makeDependOn": "{{title}}ને {{predecessor}} પર નિર્ભર બનાવો"
   },
   "toolbar": {
     "today": "આજે",
     "previousRange": "પાછલી શ્રેણી",
     "nextRange": "આગલી શ્રેણી",
     "showTable": "ટેબલ બતાવો",
-    "hideTable": "કોષ્ટક છુપાવો",
+    "hideTable": "ટેબલ છુપાવો",
     "createInCanvas": "નવું"
   },
   "table": {
-    "ariaLabel": "ટાઇમલાઇન કોષ્ટક",
+    "ariaLabel": "ટાઇમલાઇન ટેબલ",
     "nameHeader": "નામ"
   },
   "bar": {
-    "openAriaLabelWithDates": "{{title}} ખોલો, {{start}} થી {{end}} સુધી",
+    "openAriaLabelWithDates": "{{title}} ખોલો, {{start}}થી {{end}} સુધી",
     "newTitle": "નામ દાખલ કરો"
   },
   "lanes": {

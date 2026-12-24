@@ -18,7 +18,9 @@ import (
 // being deleted for good stays not found.
 
 func publicMutationRouteError(event *core.RequestEvent, err error, stage string) error {
-	if pageID, busy := routeRefusedPageHeld(event, err); busy != "" {
+	// Held by a way back, a page is told so to whoever may share it, or whom only that kept from it.
+	if pageID, busy := routeRefusedPageHeld(event, err); busy != "" && (!pageHoldLeavesReading(busy) || pageAccessHeld(err) != "" ||
+		heldBackFrom(event.App, event.Auth.Id, pageID, pageID, busy, pageAccessRoleFullAccess)) {
 		return answerPageHeld(event, pageID, busy)
 	}
 	// Someone who reads the page hears it takes full access (public_mutation_full_access_refusal.go).

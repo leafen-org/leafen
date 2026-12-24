@@ -48,11 +48,17 @@ func pausedRefusal(app *installed) (status int, code, message string) {
 	return http.StatusServiceUnavailable, "app_paused", "The server's administrator paused this app."
 }
 
-// pause pauses an installed app, or runs it again with why "", keeping it
+// pause is pauseBy the server itself.
+func (service *Service) pause(ctx context.Context, slug, why string, due func(app *installed) bool) (*installed, error) {
+	return service.pauseBy(ctx, slug, why, "", due)
+}
+
+// pauseBy pauses an installed app, or runs it again with why "", keeping it
 // through a restart. due says whether it still is to, by how the app stands
 // as it is done: another pause, or another version, may have come first
-// (errOtherwise).
-func (service *Service) pause(ctx context.Context, slug, why string, due func(app *installed) bool) (*installed, error) {
+// (errOtherwise). by is the administrator who did it, "" for the server itself.
+func (service *Service) pauseBy(ctx context.Context, slug, why, by string, due func(app *installed) bool) (*installed, error) {
+	was := ""
 	app, err := service.change(slug, func(now *installed) (*installed, error) {
 		if now == nil {
 			return nil, errAppGone
@@ -64,12 +70,16 @@ func (service *Service) pause(ctx context.Context, slug, why string, due func(ap
 			return nil, err
 		}
 		next := *now
-		next.paused = why
+		was, next.paused = now.paused, why
+		if why == "" {
+			next.turnedOn = time.Now()
+		}
 		return &next, nil
 	})
 	if err != nil {
 		return nil, err
 	}
+	service.notedState(ctx, by, was, app)
 	// It hears the changes in its places only while it runs (tables.go).
 	service.watchTables(slug)
 	// A stopped app's rooms close, guests and all, and its guests' sessions end (rooms.go).
@@ -86,7 +96,8 @@ func (service *Service) pause(ctx context.Context, slug, why string, due func(ap
 // adminPause pauses an installed app, or turns it on again:
 // {"app": "app:<slug>", "paused": true}.
 func (service *Service) adminPause(response http.ResponseWriter, request *http.Request) {
-	if _, ok := service.administratorThemself(response, request); !ok {
+	identity, ok := service.administratorThemself(response, request)
+	if !ok {
 		return
 	}
 	asked := struct {
@@ -106,7 +117,7 @@ func (service *Service) adminPause(response http.ResponseWriter, request *http.R
 	if asked.Paused {
 		why = pausedByAdministrator
 	}
-	_, err := service.pause(request.Context(), slug, why, func(app *installed) bool {
+	_, err := service.pauseBy(request.Context(), slug, why, identity.UserID, func(app *installed) bool {
 		if !asked.Paused {
 			revoked, unread = service.stillRevoked(request.Context(), app)
 		}
@@ -128,6 +139,7 @@ func (service *Service) adminPause(response http.ResponseWriter, request *http.R
 	}
 	if why == "" {
 		service.refusals.forget(slug)
+		service.settleAsks(context.WithoutCancel(request.Context()), identity.UserID)
 	}
 	answer(response, map[string]any{"ok": true, "paused": why})
 }
@@ -203,6 +215,6 @@ func (service *Service) counted(ctx context.Context, appID string, status int) {
 		return
 	}
 	// dropped write: the app is stopped all the same, and its line in the list of apps says why to the administrator
-	_ = service.checks.TellAdministrators(ctx, account.AppAdministratorNotice{Kind: account.AppStopped,
-		Key: appID + ":" + time.Now().UTC().Format(time.RFC3339), Names: stopped.manifest.Name, Target: adminPage(stopped.manifest.Slug)})
+	_ = service.checks.TellAdministrators(ctx, account.AppNotice{Kind: account.AppStopped,
+		Key: appID + ":" + appNow().UTC().Format(time.RFC3339), Names: stopped.manifest.Name, Target: adminPage(stopped.manifest.Slug)})
 }

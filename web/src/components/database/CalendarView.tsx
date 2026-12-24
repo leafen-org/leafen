@@ -32,7 +32,7 @@ import {
   type QueryBounds,
   type ViewFilterSeedValues,
 } from "./query";
-import { addDays, dateKey, formatDateForProperty, formatTimeDraft, rangeArrow, shiftDateValueToDay, shownDate, shownDateKey, shownEndDate } from "./dateUtils";
+import { addDays, dateKey, formatTimeDraft, rangeArrow, shiftDateValueToDay, shownDate, shownDateKey, shownEndDate } from "./dateUtils";
 import {
   galleryPresentationProperty,
   type GalleryPagePresentation,
@@ -51,8 +51,9 @@ import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneCalendarMonth } from "./PhoneCalendarMonth";
+import { phoneCalendarRows } from "./phoneCalendarRows";
 import { useStickyViewHeads } from "./useStickyViewHeads";
-import { DateViewMissing } from "./DateViewMissing";
+import { ViewPropertyMissing } from "./ViewPropertyMissing";
 import { useCalendarCells, useKeptCalendarAnchor } from "./useCalendarCells";
 import { CalendarWeek, fullDateLabel, shortDateLabel, type CalendarCardLook, type CalendarWeekActions } from "./CalendarWeek";
 import { arrowAlongRow } from "@/lib/readingDirection";
@@ -411,7 +412,7 @@ export function CalendarView({
   }
 
   if (!dateProp) {
-    return <DateViewMissing view="calendarView" onAdd={!readOnly && !structureLocked ? () => void runOperation(
+    return <ViewPropertyMissing view="calendarView" onAdd={!readOnly && !structureLocked ? () => void runOperation(
       "create-date-property",
       (context) => operations.createDatePropertyAndSelect(t("calendarView:property.dateDefaultName"), context),
     ) : undefined} />;
@@ -424,27 +425,9 @@ export function CalendarView({
 
   // A phone draws a small month of dots, its days opening their items
   // (PhoneCalendarMonth), a week under its month's name too; its toolbar has
-  // no "날짜 없음". A day's items go in the order they start, one without a time
-  // at its day's start, in the view's order where they start together; only
-  // a timed one shows its date: its time alone, "start-end" within the day,
-  // the whole range over days.
+  // no "날짜 없음".
   if (phone) {
-    const startOf = (row: Page) => { const start = shownDate(dateOf(row)); return start ? `${dateKey(start.date)} ${start.time || "00:00"}` : ""; };
-    const rowsOn = (day: Date) => {
-      const key = dateKey(day);
-      return presentation.rows.filter((row) => {
-        const start = dateAdapters.dateKey(row);
-        return Boolean(start) && start <= key && key <= (dateAdapters.endKey(row) || start);
-      }).sort((a, b) => startOf(a).localeCompare(startOf(b)));
-    };
-    const rowDate = (row: Page) => {
-      const value = dateOf(row), start = shownDate(value), end = shownEndDate(value), format = dateProp?.config?.timeFormat;
-      if (!start?.time) return null;
-      if (end && dateKey(end.date) !== dateKey(start.date)) return formatDateForProperty(value, dateProp as never);
-      if (format === "hidden") return null;
-      const clock = (time: string) => formatTimeDraft(time, format);
-      return end?.time ? `${clock(start.time)}-${clock(end.time)}` : clock(start.time);
-    };
+    const { rowsOn, rowDate } = phoneCalendarRows(presentation.rows, dateOf, dateProp);
     return (
       <div className={styles.calendar} data-layout={calendarLayout}>
         <PhoneCalendarMonth title={title} weekdays={weekdayKeys.map((day) => calendarWeekdayName(day, activeDateLocale()))} weeks={weeks}

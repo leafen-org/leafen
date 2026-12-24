@@ -16,13 +16,14 @@ import { announceAppsChanged, announceAppsMayHaveChanged } from "@/lib/appsChang
 import { readKeptAppsAgain } from "@/components/serviceChooser/installedServiceApps";
 import { afterOwnWrites } from "@/lib/ownWritesInFlight";
 import { followListToken, listToken, unfollowListToken } from "@/lib/workspaceListToken";
-import { serverWebSocketUrl } from "@/lib/serverOrigin";
+import { changeSocketOpener, changeSocketSaid, saysMissed } from "@/lib/changeSocketOpening";
 import { askServer } from "@/lib/serverAnswers";
 import { isLeavingWorkspace } from "@/lib/workspaceLeaving";
 import { readSidebarLayoutAgain } from "@/components/sidebar/useSidebarLayout";
+import { rested } from "../../../../shared-web/src/comingBack";
 import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
 import { announceGraphsChanged, graphsDrawnBeside, onGraphsDrawnBesideChange } from "@/lib/sidebarGraphFollow";
-import { SOCKET_LOGGED_OUT, signInProtocols } from "@/lib/roomParams";
+import { SOCKET_LOGGED_OUT } from "@/lib/roomParams";
 import { workspaceChangeDecisions, workspaceChangeReasons } from "@/workspaceMembershipWire.generated";
 
 // How often the app asks, while it is in view, whether the workspace changed.
@@ -39,24 +40,38 @@ function serverSettingsChanged(missed = false) {
 // What the open screens follow by the socket and otherwise read only as they
 // open: one change made while no socket listened — before the first opened,
 // while the screen was hidden, while one was closed — is said to each as one,
+// where the server can't say itself what was missed (lib/changeSocketOpening.ts),
 // and each reads again what it shows: an administrator's open settings and
 // the server's public ones, an open share window, the person's own language
 // and display preferences (lib/accountPreferencesEvents.ts), their MCP
 // connections and their apps, and whether the server takes changes (2026-12-12:
 // what changed between the screen's first reads and its first socket stayed
 // unseen until the screen was hidden and shown again — an app removed and
-// installed again, among them). The apps the start screen is drawn with first
-// stay meanwhile: forgotten as each page opened, they came late on every way
-// back to it.
-function announceChangesMissed(session: Session) {
+// installed again, among them).
+function announceChangesMissed() {
   serverSettingsChanged(true);
   announcePageSharingChanged();
   announceAccountPreferencesChanged();
   announceMcpConnectionsChanged();
   announceAppsMayHaveChanged();
-  void readKeptAppsAgain(session);
   announceServerStandingChanged();
 }
+// What the socket tells of in part alone is read again at every return, where
+// a screen shows it: the server's public settings, which hold more than its
+// settings (the services answering now, a company's sign-in), an open settings
+// section's lists (accounts that signed up, how a backup went), an open
+// People list, whose people's names it doesn't tell of, and an open list of MCP
+// connections, one made or ended.
+function readWhatIsNotTold(workspaceId: string) {
+  announceServerSettingsChanged(true, true);
+  announcePeopleChange(workspaceId);
+  announceMcpConnectionsChanged();
+  // The look at whether the server moved (ServerMovedNotice.tsx) asks for them as the tab comes back too: one read.
+  void refreshRuntimeConfig(200).catch(() => undefined);
+}
+// Told what changed at every return, a screen reads all it follows again now
+// and then all the same, as it returns.
+const WHOLE_READ_EVERY_MS = 15 * 60_000;
 // A closed socket is opened again after a pause twice as long each time, up
 // to half a minute, so a server going away isn't asked without end; one that
 // stayed open a while starts again from a second.
@@ -161,19 +176,38 @@ export function useWorkspaceChangeFollow(
     // What the socket would have said while none listened — since the list
     // shown was read (a 47,000-page list's first part, seconds before it is
     // shown), while the screen was hidden, or while a socket was closed — is
-    // asked once, the first socket's opening as any other's: what changed,
-    // People, the sidebar layout, the workspaces and what the open screens
-    // follow (announceChangesMissed); and, after a socket that listened, the
-    // pages the sidebar draws, read again — as the first opens they are being
-    // read anyway, and it is told which they are (tellDrawn).
+    // asked once, the first socket's opening as any other's: the check asks
+    // what changed of the page list, and the server, told how far the screen
+    // has heard, says what else did (toldBySocket), which alone is read
+    // again: 2026-12-22, every start read the server's settings, the
+    // account's state and preferences and the sidebar layout twice; and
+    // 2026-12-23, every return to the tab read about ten things again, though
+    // nothing had changed. What it doesn't tell of whole is read
+    // (readWhatIsNotTold). Where it can't say, all is read again — People, the
+    // sidebar layout, the workspaces, what the open screens follow
+    // (announceChangesMissed) and, after a socket that listened, the pages
+    // the sidebar draws, which as the first opens are being read anyway —,
+    // as any list the person comes back to is, not more than once in a while
+    // (comingBack.ts). The apps the start screen is drawn with first, kept from
+    // before this screen started, are read again with them and as the first
+    // opens: forgotten as each page opened, they came late on every way back to it.
     let listenedBefore = false;
-    const askMissed = () => {
-      void check();
+    let readWhole = performance.now();
+    const all = rested(() => {
+      readWhole = performance.now();
       announcePeopleChange(workspaceId);
       readSidebarLayoutAgain(session, workspaceId);
       readWorkspaces();
-      announceChangesMissed(session);
+      announceChangesMissed();
+      void readKeptAppsAgain(session);
       if (listenedBefore) announceGraphsChanged(graphsDrawnBeside());
+    });
+    const untold = rested(() => readWhatIsNotTold(workspaceId));
+    const askMissed = (toldBySocket = false) => {
+      void check();
+      if (!toldBySocket || all.owed() || performance.now() - readWhole > WHOLE_READ_EVERY_MS) all.ask();
+      else if (listenedBefore) untold.ask();
+      else void readKeptAppsAgain(session);
       listenedBefore = true;
     };
     // A workspace renamed or given another icon by its owner shows in the
@@ -183,6 +217,7 @@ export function useWorkspaceChangeFollow(
       void latest.current.follow?.readWorkspaces().catch(() => undefined);
     };
     // The socket is open, so the ten-second check needn't ask.
+    const openSocket = changeSocketOpener(session, workspaceId);
     let socket: WebSocket | null = null;
     let listening = false;
     // The socket is told which pages the sidebar draws, as it opens and as they change.
@@ -251,22 +286,21 @@ export function useWorkspaceChangeFollow(
     };
     const listen = () => {
       if (socket || stopped || loggedOut || document.visibilityState !== "visible" || Date.now() < retryAt || isLeavingWorkspace(workspaceId)) return;
-      // Its sign-in goes in a subprotocol, out of the address (lib/roomParams.ts).
-      const opened = new WebSocket(serverWebSocketUrl(`/api/leafen/v1/workspaces/${encodeURIComponent(workspaceId)}/change-socket`),
-        signInProtocols(session));
+      const opened = openSocket();
       socket = opened;
       let openedAt = 0;
       opened.onopen = () => {
         openedAt = Date.now();
         listening = true;
         tellDrawn();
-        // It says what changes from its first wait on (workspace_change_socket.go).
-        askMissed();
+        // It says what changes from its first wait on (workspace_change_socket.go), and what
+        // changed before too where the server agreed to (lib/changeSocketOpening.ts).
+        askMissed(saysMissed(opened));
       };
       opened.onmessage = (message) => {
-        let said: { changed?: boolean; notified?: boolean; layout?: number; people?: boolean; workspaces?: boolean; server?: boolean;
-          apps?: boolean; standing?: boolean; account?: boolean; connections?: boolean; sharing?: boolean; graphs?: unknown } = {};
-        try { said = JSON.parse(String(message.data)); } catch { return; }
+        const said = changeSocketSaid(message.data);
+        // The server couldn't tell what changed before the socket opened: all is read again.
+        if (said.missed) all.ask();
         if (Array.isArray(said.graphs)) announceGraphsChanged(said.graphs);
         if (said.notified) announceNoticeArrival(workspaceId);
         if (said.people) announcePeopleChange(workspaceId);
@@ -334,8 +368,8 @@ export function useWorkspaceChangeFollow(
       leftView = false;
       retryAt = 0;
       loggedOut = false;
-      // A socket still open asks now; one opening asks as it opens.
-      if (listening) askMissed();
+      // A socket still open, heard all along, asks now; one opening asks as it opens.
+      if (listening) askMissed(true);
       listen();
     };
     // A hidden tab asks when it is back in view (above).
@@ -347,6 +381,8 @@ export function useWorkspaceChangeFollow(
     return () => {
       stopped = true;
       close();
+      all.stop();
+      untold.stop();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onInView);
       window.removeEventListener("focus", onInView);

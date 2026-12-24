@@ -6,10 +6,8 @@ import (
 	"maps"
 	"net/url"
 	"slices"
-	"strings"
 	"time"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -29,86 +27,35 @@ import (
 // body must let it through (its routes' body limits).
 const UploadMost = maxFileSize + 64<<10
 
-// maxFileSize is the most a file may hold, as Slack's.
+// maxFileSize is the most a file may hold.
 const maxFileSize = 1 << 30
 
 // linkLife is how long a file's signed address opens it.
 const linkLife = 6 * time.Hour
 
 func (w *web) registerFiles(api *slackapi.API) {
-	api.Handle("files.getUploadURLExternal", changing(w.filesGetUploadURL))
-	api.Handle("files.completeUploadExternal", changing(w.filesCompleteUpload))
-	api.Handle("files.edit", changing(w.filesEdit))
-	api.Handle("files.share", changing(w.filesShare))
-	api.Handle("files.info", reading(w.filesInfo))
-	api.Handle("files.delete", changing(w.filesDelete))
-	api.Handle("files.list", reading(w.filesList))
+	api.Handle(filesGetUploadURLExternalMethod, changing(w.filesGetUploadURL))
+	api.Handle(filesCompleteUploadExternalMethod, changing(w.filesCompleteUpload))
+	api.Handle(filesEditMethod, changing(w.filesEdit))
+	api.Handle(filesShareMethod, changing(w.filesShare))
+	api.Handle(filesInfoMethod, reading(w.filesInfo))
+	api.Handle(filesDeleteMethod, changing(w.filesDelete))
+	api.Handle(filesListMethod, reading(w.filesList))
 	w.registerRestore(api)
-	api.Handle("files.addresses", reading(w.filesAddresses))
-	api.Handle("files.infos", reading(w.filesInfos))
-	api.Handle("conversations.links", reading(w.conversationsLinks))
+	api.Handle(filesAddressesMethod, reading(w.filesAddresses))
+	api.Handle(filesInfosMethod, reading(w.filesInfos))
+	api.Handle(filesBringMethod, changing(w.filesBring))
+	api.Handle(conversationsLinksMethod, reading(w.conversationsLinks))
+	api.Handle(conversationsLinkSharesMethod, reading(w.conversationsLinkShares))
 	w.registerRemoteFiles(api)
 }
 
-// fileObject writes a file as Slack's Web API does.
 // tellFileShared tells those who read a conversation a file was shared
 // there, as Slack's file_shared.
 func (w *web) tellFileShared(ctx context.Context, me caller, channel store.Channel, file, by string) {
-	w.tellChannel(ctx, me, channel, realtime.Event{"type": "file_shared", "channel_id": channel.ID, "file_id": file, "user_id": by,
-		"file": map[string]any{"id": file}, "event_ts": store.TS(w.now().UnixMicro())})
-}
-
-func (w *web) fileObject(ctx context.Context, file store.File, people map[int64]store.Person) map[string]any {
-	object := map[string]any{"id": file.ID, "created": file.CreatedAt, "timestamp": file.CreatedAt}
-	if file.Deleted {
-		object["mode"] = "tombstone"
-		return object
-	}
-	if file.Hidden {
-		return hiddenFile(object)
-	}
-	object["name"] = file.Name
-	object["title"] = file.Title
-	if file.Alt != "" {
-		object["alt_txt"] = file.Alt
-	}
-	object["mimetype"] = file.Mimetype
-	object["filetype"] = file.Filetype
-	object["pretty_type"] = strings.ToUpper(file.Filetype)
-	object["size"] = file.Size
-	object["mode"] = "hosted"
-	object["is_external"] = false
-	object["url_private"] = w.fileLink(ctx, file, false)
-	object["url_private_download"] = w.fileLink(ctx, file, true)
-	if strings.HasPrefix(file.Mimetype, "image/") {
-		object["thumb_360"] = object["url_private"]
-	}
-	w.clipObject(ctx, file, object)
-	w.remoteObject(ctx, file, object)
-	w.publicObject(ctx, file, object)
-	if stillOnSlack(file) {
-		// Its bytes are still to come from Slack (a bridged channel's, an
-		// import's): it has no address of its own until they come, and
-		// shows by its name meanwhile — what can't come stays a name.
-		delete(object, "url_private")
-		delete(object, "url_private_download")
-		delete(object, "thumb_360")
-	}
-	if file.Given() {
-		// A canvas is opened in its room and a list by its methods: neither
-		// has bytes to read.
-		object["mode"], object["pretty_type"] = "quip", "Canvas"
-		if file.Filetype == store.ListFiletype {
-			object["mode"], object["pretty_type"] = "list", "List"
-		}
-		delete(object, "url_private")
-		delete(object, "url_private_download")
-	}
-	object["editable"] = editableMode(file)
-	if person, ok := people[file.User]; ok {
-		object["user"] = person.ID
-	}
-	return object
+	said := w.fileSaid(fileSharedEvent, file)
+	said.ChannelID, said.UserID = channel.ID, by
+	w.tellChannel(ctx, me, channel, fileEvent(said))
 }
 
 // filesOn puts a message's files on its record.
@@ -134,7 +81,7 @@ func (w *web) messageWithFiles(ctx context.Context, message store.Stored, people
 // file is the file a call names (file), as its caller may read it: theirs,
 // or on a message in a conversation they may read.
 func (w *web) file(ctx context.Context, me caller, call *slackapi.Call) (store.File, error) {
-	return fileFor(ctx, me, me.user.PK, arg(call, "file"))
+	return w.fileOpened(ctx, me, arg(call, "file"))
 }
 
 // fileFor is a file as a person or a bot (reader) of the caller's
@@ -174,20 +121,20 @@ func (w *web) filesInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		return nil, err
 	}
 	if flag(call, "content") {
-		if err := w.fileText(ctx, me, call, file, object); err != nil {
+		if err := w.fileText(ctx, me, call, file, &object); err != nil {
 			return nil, err
 		}
 	}
 	if flag(call, "pages") {
-		w.filePages(ctx, me, file, object)
+		w.filePages(ctx, me, file, &object)
 	}
 	// Opened on a person's screen, it is among those they opened last.
 	if flag(call, "opened") {
 		w.noteOpened(ctx, me, file)
 	}
-	// Slack's answer has its comments — the older kind, which no file here
-	// has — and a cursor beside it.
-	return slackapi.Result{"file": object, "comments": []any{}, "response_metadata": map[string]any{"next_cursor": ""}}, nil
+	// The Web API's answer has its comments — the older kind, which no file
+	// here has — and a cursor beside it.
+	return slackapi.Answer(fileInfoAnswer{File: object, Comments: []any{}}), nil
 }
 
 // filesAddresses answers files' addresses anew, for a screen left open
@@ -205,39 +152,39 @@ func (w *web) filesAddresses(ctx context.Context, call *slackapi.Call) (slackapi
 	if len(wanted) == 0 || len(wanted) > 100 {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	addresses := map[string]any{}
+	addresses := map[string]fileAddressesWire{}
 	for _, id := range wanted {
-		file, err := fileFor(ctx, me, me.user.PK, id)
+		file, err := w.fileOpened(ctx, me, id)
 		if refusal := (&slackapi.Error{}); errors.As(err, &refusal) {
 			continue
 		} else if err != nil {
 			return nil, err
 		}
-		object := w.fileObject(ctx, file, nil)
-		address := map[string]any{}
-		for _, field := range []string{"url_private", "url_private_download", "thumb_video"} {
-			if object[field] != nil {
-				address[field] = object[field]
-			}
-		}
-		addresses[id] = address
+		object := w.fileRecord(ctx, file, nil)
+		addresses[id] = fileAddressesWire{URLPrivate: object.URLPrivate, URLPrivateDownload: object.URLPrivateDownload, ThumbVideo: object.ThumbVideo}
 	}
-	return slackapi.Result{"files": addresses}, nil
+	return slackapi.Answer(filesAddressesAnswer{Files: addresses}), nil
 }
 
 func (w *web) filesDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
+	me, file, err := w.ownFile(ctx, call)
 	if err != nil {
 		return nil, err
-	}
-	file, err := w.file(ctx, me, call)
-	if err != nil {
-		return nil, err
-	}
-	if file.User != me.user.PK {
-		return nil, slackapi.Refuse("cant_delete_file")
 	}
 	return slackapi.Result{}, w.deleteForNow(ctx, me, file)
+}
+
+// ownFile is the file a files.delete deletes: one of the caller's own.
+func (w *web) ownFile(ctx context.Context, call *slackapi.Call) (caller, store.File, error) {
+	me, err := w.people.member(ctx, call)
+	if err != nil {
+		return me, store.File{}, err
+	}
+	file, err := w.file(ctx, me, call)
+	if err == nil && file.User != me.user.PK {
+		err = slackapi.Refuse("cant_delete_file")
+	}
+	return me, file, err
 }
 
 // deleteFile deletes a file for everyone: whoever it reached hears it went.
@@ -269,10 +216,10 @@ func (w *web) removeFile(ctx context.Context, me caller, file store.File, forNow
 	if file.Filetype == store.CanvasFiletype && !w.canvases.server.FlushRoom(ctx, file.ID) {
 		return errors.New("messenger: a canvas's changes aren't kept yet")
 	}
-	// The apps of where it reached hear someone deleted it (Slack tells its
-	// workspace), read before what it reached is gone with it; let go of by
-	// the rules that keep files, no app hears of it, as Slack's.
-	gone := realtime.Event{"type": "file_deleted", "file_id": file.ID}
+	// The apps of where it reached hear someone deleted it (the Events API
+	// tells its workspace), read before what it reached is gone with it; let go
+	// of by the rules that keep files, no app hears of it.
+	gone := fileEvent(fileEventWire{Type: fileDeletedEvent, FileID: file.ID})
 	if me.user.PK != 0 {
 		w.placeFileEvent(ctx, me.data, file, me.workspace.ID, nil, gone)
 	}
@@ -280,6 +227,10 @@ func (w *web) removeFile(ctx context.Context, me caller, file store.File, forNow
 	servers := []string{}
 	if given {
 		servers, _ = me.data.TabServers(ctx, file.ID)
+	}
+	comments, err := me.data.CommentsWith(ctx, file.PK)
+	if err != nil {
+		return err
 	}
 	var shares []store.FileShare
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
@@ -297,7 +248,11 @@ func (w *web) removeFile(ctx context.Context, me caller, file store.File, forNow
 	if given {
 		w.canvases.close(file.ID)
 	}
-	// Everyone it reached hears it went, as Slack's file_deleted.
+	// Everyone it reached hears it went, as Slack's file_deleted, and whose it
+	// is, who may have it waiting in a message.
+	if owner, err := me.data.AccountsOf(ctx, []int64{file.User}); err == nil && owner[file.User] != "" {
+		accounts[owner[file.User]] = true
+	}
 	seen := map[int64]bool{}
 	for _, share := range shares {
 		if seen[share.Conversation] {
@@ -313,7 +268,7 @@ func (w *web) removeFile(ctx context.Context, me caller, file store.File, forNow
 	gone["event_ts"] = store.TS(w.now().UnixMicro())
 	w.live.SendWatching(file.ID, w.live.Watchers(file.ID), gone)
 	w.live.Send(slices.Collect(maps.Keys(accounts)), gone)
-	return w.emptiedGo(ctx, me, shares)
+	return errors.Join(w.fileLeftComments(ctx, me, comments), w.emptiedGo(ctx, me, shares))
 }
 
 // stillOnSlack says a file's bytes are on Slack still, not here: one of a

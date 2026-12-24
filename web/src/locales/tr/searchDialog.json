@@ -16,14 +16,14 @@
     "favorites": "Favoriler",
     "results": "Sonuçlar"
   },
-  "searchingDetail": "Aranıyor...",
-  "searchingPageContent": "Sayfa içeriği aranıyor...",
+  "searchingDetail": "Aranıyor…",
+  "searchingPageContent": "Sayfa içeriği aranıyor…",
   "indexBacklog": "Bazı son değişiklikler hâlâ dizinleniyor ve henüz görünmeyebilir.",
   "noPagesFound": "Sayfa bulunamadı",
   "contentState": {
     "label": "İçerik",
     "active": "Tüm sayfalar (arşivlenenler hariç)",
-    "archived": "Yalnızca arşivlenen sayfalar",
+    "archived": "Yalnızca arşivlenmiş sayfalar",
     "all": "Tüm sayfalar (arşivlenenler dahil)",
     "verified": "Yalnızca doğrulanmış sayfalar"
   },
@@ -32,7 +32,7 @@
     "titleOnly": "Yalnızca başlık",
     "createdBy": "Oluşturan",
     "teamspace": "Ekip alanı",
-    "in": "İçinde",
+    "in": "Konum",
     "date": "Tarih",
     "sort": "Sırala",
     "count": "{{label}} · {{count}}",
@@ -42,12 +42,12 @@
     "show": "Filtreleri göster",
     "hide": "Filtreleri gizle",
     "add": "Filtrele",
-    "inEmpty": "İçinde",
+    "inEmpty": "Konum",
     "searchTeamspaces": "Ekip alanı ara",
     "remove": "Kaldır",
     "clearChosen": "Temizle",
     "noPages": "Sonuç yok",
-    "unchoose": "{{name}} kaldır",
+    "unchoose": "{{name}} öğesini kaldır",
     "sheet": "Filtreler",
     "sortBy": "Sıralama ölçütü"
   },
@@ -82,16 +82,16 @@
     "days": "{{days}} gün önce"
   },
   "highlights": {
-    "label": "Öne çıkanlar",
-    "show": "Öne çıkanlar bölmesini göster",
-    "hide": "Öne çıkanlar bölmesini gizle",
+    "label": "Vurgulanan yerler",
+    "show": "Vurgu bölmesini göster",
+    "hide": "Vurgu bölmesini gizle",
     "copyLink": "Bağlantıyı kopyala",
     "copiedLink": "Bağlantı kopyalandı",
     "open": "Aç"
   },
   "footer": {
     "openInNewTab": "Yeni sekmede aç",
-    "commandSearch": "Komut Araması",
+    "commandSearch": "Komut araması",
     "commandSearchEdit": "Kısayolu düzenlemek için tıklayın",
     "commandSearchTipHeader": "Her yerde arama yapın",
     "commandSearchTip": "Leafen simge durumuna küçültülmüş olsa bile istediğiniz zaman arama yapın: {{shortcut}} tuşlarına basın veya menü çubuğundaki <icon></icon> simgesine tıklayın."
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "Sonuç yok",
-    "inTrash": "Aradığınız şey silinmiş sayfalarda olabilir.",
+    "inTrash": "Aradığınız şey silinmiş sayfalarda olabilir",
     "searchTrash": "Silinen sayfalarda ara"
   },
   "visits": {
@@ -120,7 +120,7 @@
     "audio": "Ses",
     "video": "Video",
     "bookmark": "Yer imi",
-    "embed": "Gömme",
+    "embed": "Gömülü içerik",
     "table": "Tablo",
     "database": "Veritabanı",
     "databasePage": "Veritabanı"

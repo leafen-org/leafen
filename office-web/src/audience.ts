@@ -1,8 +1,8 @@
-// A presentation's audience questions, as the original's Q&A, from the
-// drive (internal/drive/v3/audience.go): a session its presenter opens, the
-// questions its audience asks and votes on at its short address, and the
-// sessions that were. A page with no sign-in is told apart by a key it makes
-// once and keeps.
+// A presentation's audience questions, from the drive
+// (internal/drive/v3/audience.go): a session its presenter opens, the questions
+// its audience asks and votes on at its short address, and the sessions that
+// were. A page with no sign-in is told apart by a key it makes once and keeps.
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type {
   AudienceQuestion, AudienceQuestionAsked, AudienceSession, AudienceSessionChange, AudienceSessionList, AudienceSessionStart, AudienceVote,
@@ -18,7 +18,7 @@ const keyKept = "leafen:office:audience-key";
 function key(): string {
   let kept = window.localStorage.getItem(keyKept);
   if (!kept) {
-    kept = crypto.randomUUID().replace(/-/gu, "");
+    kept = randomUUID().replace(/-/gu, "");
     window.localStorage.setItem(keyKept, kept);
   }
   return kept;

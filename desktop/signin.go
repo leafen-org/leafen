@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -44,7 +45,15 @@ type signInWait struct {
 	result chan string
 	stop   func()
 	once   sync.Once
+	// opened says a browser was sent to the sign-in, and may come back.
+	opened atomic.Bool
 }
+
+// signInsGivenUp are the sign-ins given up in the app, by their ID, while the
+// browser one was opened in may still come back: whoever finishes one there
+// is told so (listenForSignIn), where nothing listening would leave them the
+// browser's own page that the address can't be reached.
+var signInsGivenUp sync.Map
 
 func newSignInReturn() *SignInReturn {
 	return &SignInReturn{waiting: map[string]*signInWait{}}
@@ -76,6 +85,9 @@ func (s *SignInReturn) Begin() (BegunSignIn, error) {
 	time.AfterFunc(signInWaitLimit, func() {
 		s.finish(id, "")
 		s.forget(id)
+		if _, givenUp := signInsGivenUp.LoadAndDelete(id); givenUp && stop != nil {
+			stop()
+		}
 	})
 	return BegunSignIn{ID: id, Address: address}, nil
 }
@@ -87,11 +99,12 @@ func (s *SignInReturn) Open(id, address string) error {
 		return errors.New("only a server's own login address opens")
 	}
 	s.mu.Lock()
-	_, waiting := s.waiting[id]
+	wait := s.waiting[id]
 	s.mu.Unlock()
-	if !waiting {
+	if wait == nil {
 		return errors.New("no such login")
 	}
+	wait.opened.Store(true)
 	return openSignIn(id, address, func(query string) { s.finish(id, query) })
 }
 
@@ -109,9 +122,25 @@ func (s *SignInReturn) Wait(id string) string {
 	return query
 }
 
-// Cancel ends a sign-in's wait without a return.
+// Cancel ends a sign-in's wait without a return: its person gave it up in the
+// app, or began it again. One a browser was sent to still answers there,
+// saying so, for as long as it would have waited.
 func (s *SignInReturn) Cancel(id string) {
-	s.finish(id, "")
+	s.mu.Lock()
+	wait := s.waiting[id]
+	s.mu.Unlock()
+	if wait == nil {
+		return
+	}
+	if !wait.opened.Load() {
+		s.finish(id, "")
+		return
+	}
+	wait.once.Do(func() {
+		signInsGivenUp.Store(id, struct{}{})
+		wait.result <- ""
+		close(wait.result)
+	})
 }
 
 func (s *SignInReturn) forget(id string) {

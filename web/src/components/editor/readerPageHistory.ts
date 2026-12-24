@@ -1,7 +1,7 @@
 import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScope, type NativeEditorHistoryScope } from "./nativeEditorUndoScopes";
 
 type Step = (forward: boolean) => Promise<boolean>;
-type Command = { key: string; step: Step; shown: boolean };
+type Command = { key: string; step: Step; shown: boolean; at?: number };
 
 // A history keeps this many steps, as a page's editor does.
 const MOST_STEPS = 200;
@@ -22,6 +22,7 @@ function createReaderPageHistory(): NativeEditorHistoryScope & { step(forward: b
   let pending: Promise<void> | null = null;
   const queued: boolean[] = [];
   const push = (into: Command[], command: Command) => {
+    command.at = performance.now();
     into.push(command);
     if (into.length > MOST_STEPS) into.shift();
   };
@@ -64,6 +65,7 @@ function createReaderPageHistory(): NativeEditorHistoryScope & { step(forward: b
     holds: (key) => undo.some((command) => command.key === key),
     back() { step(false); },
     undoable: () => undo.length > 0,
+    lastAt: (forward) => (forward ? redo : undo).at(-1)?.at,
     forget() { undo = []; redo = []; queued.length = 0; },
     begun: () => pending ?? Promise.resolve(),
     latestStep: () => undo.at(-1) ?? null,

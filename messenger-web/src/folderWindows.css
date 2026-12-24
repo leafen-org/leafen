@@ -1,0 +1,70 @@
+/* The windows that ask a link, a folder's or a tab's name (FolderWindows.tsx, TabNameWindow.tsx): 520
+   wide, their fields 36 high under their labels. */
+.m-modal.m-folder-window {
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 40px));
+  padding: 20px 28px 24px;
+}
+.m-folder-window > .m-dialog-head {
+  margin-bottom: 1px;
+}
+.m-folder-window .m-field-label {
+  display: block;
+  margin: 0 0 8px;
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-folder-window .m-profile-field input,
+.m-folder-window .m-name-field {
+  box-sizing: border-box;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.m-folder-window .m-profile-field input {
+  padding: 4px 12px;
+}
+.m-folder-window .m-link-name {
+  margin-top: 0;
+  padding-inline-start: 0;
+}
+.m-link-name > .m-menu-holder {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  margin-block: 7px;
+  padding-inline: 4px;
+  border-inline-end: 1px solid var(--m-line);
+}
+.m-link-name > input {
+  padding-inline-start: 0;
+}
+.m-folder-window .m-name-field:has(> .m-name-clear) {
+  padding-inline-end: 8px;
+}
+.m-folder-window .m-field-help {
+  margin-top: 4px;
+  line-height: 18px;
+}
+.m-folder-window .m-select > button {
+  height: 36px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.m-name-clear {
+  display: grid;
+  flex: none;
+  color: var(--m-icon);
+}
+.m-folder-window > .m-modal-buttons {
+  margin-top: 44px;
+}
+.m-folder-window > .m-dialog-head:has(+ .m-profile-field) {
+  margin-bottom: 8px;
+}
+.m-folder-window > :is(.m-profile-field, .m-link-named) + .m-modal-buttons {
+  margin-top: 34px;
+}
+.m-folder-window > .m-pref-alert + .m-modal-buttons {
+  margin-top: 32px;
+}

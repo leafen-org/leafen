@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Thêm trình kết nối tùy chỉnh",
-        "caption": "Trong Claude trên web hoặc trên máy tính, mở Tùy chỉnh → Trình kết nối, rồi + Thêm → Thêm trình kết nối tùy chỉnh."
+        "caption": "Trong Claude trên web hoặc trên máy tính, mở Customize → Connectors, rồi + Add → Add custom connector."
       },
       "address": {
         "title": "Tên và địa chỉ",
-        "caption": "Nhập tên, dán địa chỉ vào URL máy chủ MCP và nhấn Tiếp tục."
+        "caption": "Nhập tên, dán địa chỉ vào “MCP server URL” và nhấn “Continue”."
       },
       "auth": {
         "title": "Cách đăng nhập",
-        "caption": "Ở mục Xác thực, giữ nguyên Đăng nhập ngay; ở mục Ứng dụng khách OAuth, chọn Tự động đăng ký. Nhấn Thêm."
+        "caption": "Ở mục “Authentication”, giữ nguyên “Sign in now”; ở mục “OAuth client”, chọn “Register automatically”. Nhấn “Add”."
       },
       "connect": {
         "title": "Kết nối",
-        "caption": "Leafen đã có trong danh sách. Nhấn Kết nối bên cạnh."
+        "caption": "Leafen đã có trong danh sách. Nhấn “Connect” bên cạnh."
       },
       "done": {
         "title": "Đã kết nối",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Mới",
-      "search": "Tìm kiếm",
-      "projects": "Dự án",
-      "artifacts": "Nội dung được tạo",
-      "customize": "Tùy chỉnh",
-      "skills": "Kỹ năng",
-      "connectors": "Trình kết nối",
-      "plugins": "Plugin",
-      "yours": "Của bạn",
-      "discover": "Khám phá",
-      "add": "Thêm",
-      "addCustom": "Thêm trình kết nối tùy chỉnh",
-      "connector": "Trình kết nối",
-      "type": "Loại",
-      "status": "Trạng thái",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
       "web": "Web",
-      "connect": "Kết nối",
-      "intro": "Kết nối Claude với dữ liệu và công cụ của bạn.",
-      "name": "Tên",
-      "nameHint": "Hiển thị trong danh sách trình kết nối.",
-      "url": "URL máy chủ MCP",
-      "urlHint": "Địa chỉ HTTPS nơi máy chủ tiếp nhận các yêu cầu MCP, ví dụ https://mcp.example.com/mcp.",
-      "cancel": "Hủy",
-      "continue": "Tiếp tục",
-      "authentication": "Xác thực",
-      "signInNow": "Đăng nhập ngay",
-      "signInWhenNeeded": "Đăng nhập khi cần",
-      "noSignIn": "Không cần đăng nhập",
-      "oauthClient": "Ứng dụng khách OAuth",
-      "publishedIdentity": "Sử dụng danh tính đã công bố của Claude",
-      "recommended": "Được đề xuất",
-      "registerAutomatically": "Tự động đăng ký",
-      "ownClient": "Sử dụng ứng dụng khách OAuth của riêng bạn",
-      "connected": "Đã kết nối với {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -90,7 +90,7 @@
       },
       "address": {
         "title": "Tên và địa chỉ",
-        "caption": "Nhập tên, dán địa chỉ vào mục Kết nối, chọn OAuth, đánh dấu vào ô Tôi hiểu và muốn tiếp tục, rồi nhấn Tạo dưới dạng plugin."
+        "caption": "Nhập tên, dán địa chỉ vào mục Kết nối, chọn OAuth, đánh dấu vào ô Tôi đã hiểu và muốn tiếp tục, rồi nhấn Tạo dưới dạng plugin."
       },
       "done": {
         "title": "Sử dụng trong cuộc trò chuyện",
@@ -103,7 +103,7 @@
       "images": "Hình ảnh",
       "plugins": "Plugin",
       "settings": "Cài đặt",
-      "searchPlugins": "Tìm kiếm plugin",
+      "searchPlugins": "Tìm plugin",
       "addServer": "Thêm máy chủ MCP tùy chỉnh",
       "name": "Tên",
       "connection": "Kết nối",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "Cách thêm Leafen vào {{app}}",
-  "claudePort": "Trình kết nối của Claude không thể kết nối với địa chỉ này trên cổng {{port}}. Các bước thêm vào Claude hiển thị ở một địa chỉ trên cổng 443."
+  "claudePort": "Trình kết nối của Claude không thể kết nối với địa chỉ này vì địa chỉ dùng cổng {{port}}. Các bước thêm vào Claude sẽ hiển thị khi địa chỉ dùng cổng 443."
 }

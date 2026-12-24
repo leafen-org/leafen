@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Zavřít výběr ikon",
     "label": "Vybrat ikonu"
   },
   "tabs": {
@@ -20,7 +19,6 @@
     "gridLabel": "Emoji",
     "noResults": "Žádné ikony neodpovídají výrazu „{{query}}“. Zkuste jiné slovo nebo vymažte filtr.",
     "noMatches": "Žádné výsledky",
-    "clearFilter": "Vymazat vstup",
     "skinTone": "Vybrat odstín pleti",
     "tones": {
       "0": "Výchozí",
@@ -53,7 +51,7 @@
     "colorLabel": "Vybrat barvu ikony, výběr: {{color}}",
     "colorTip": "Vybrat barvu ikony",
     "colorGroupLabel": "Barva ikony",
-    "setColorLabel": "Nastavit barvu na {{color}}",
+    "setColorLabel": "Nastavit barvu: {{color}}",
     "sectionLabel": "Ikony",
     "recentLabel": "Nedávné",
     "gridLabel": "Ikony",
@@ -96,7 +94,7 @@
       "noImage": "Na tomto odkazu nebyl nalezen žádný obrázek.",
       "pasteAnother": "Zkuste jiný odkaz pomocí {{mod}}+V."
     },
-    "pasteHint": "nebo {{mod}}+V pro vložení obrázku nebo odkazu",
+    "pasteHint": "nebo pomocí {{mod}}+V vložte obrázek či odkaz",
     "pasteLinkHint": "Vložte odkaz na obrázek pomocí {{mod}}+V",
     "add": {
       "button": "Přidat emoji",
@@ -104,7 +102,7 @@
       "hint": "Přidané emoji může používat kdokoli v pracovním prostoru",
       "upload": "Nahrát obrázek",
       "name": "Název emoji",
-      "namePlaceholder": "uzijte-si-to",
+      "namePlaceholder": "vesely-maly-list",
       "cancel": "Zrušit",
       "save": "Uložit",
       "preview": "Náhled",

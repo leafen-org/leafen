@@ -81,7 +81,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: rgb(35, 131, 226);
+  color: var(--accent-blue);
   font: inherit;
   font-size: 14px;
 }

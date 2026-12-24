@@ -6,10 +6,10 @@
   "starter": {
     "getStarted": "Başlayın",
     "region": "Sayfa başlatıcı",
-    "actions": "Sayfa başlatıcı eylemleri",
+    "actions": "Sayfa başlatıcı işlemleri",
     "moreOptions": "Diğer başlatıcı seçenekleri",
     "more": "Daha fazla",
-    "creating": "Oluşturuluyor...",
+    "creating": "Oluşturuluyor…",
     "database": "Veritabanı",
     "import": "İçe aktar",
     "form": "Form",
@@ -26,8 +26,8 @@
       "respondent": "Yanıtlayan",
       "submittedAt": "Gönderim zamanı"
     },
-    "loading": "Yükleniyor...",
-    "retry": "Yeniden dene"
+    "loading": "Yükleniyor…",
+    "retry": "Tekrar dene"
   },
   "content": {
     "loadingPageBody": "Sayfa gövdesi yükleniyor",
@@ -83,7 +83,7 @@
       "close": "Kapat",
       "gallery": "Galeriyi aç",
       "photo": "Fotoğraf çek",
-      "video": "Video kaydet"
+      "video": "Video çek"
     }
   }
 }

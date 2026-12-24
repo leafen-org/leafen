@@ -14,7 +14,7 @@ import (
 	"leafen.org/leafen/internal/drive/signing"
 )
 
-// remindEvery and remindersMost are when reminders go out, as the original's.
+// remindEvery and remindersMost are when reminders go out.
 const (
 	remindEvery   = 72 * time.Hour
 	remindersMost = 3
@@ -132,7 +132,7 @@ func (api *API) requestSignature(response http.ResponseWriter, request *http.Req
 	if len(wanted.Fields) == 0 {
 		var kept signaturePlacesWire
 		if kept, err = savedPlaces(ctx, api.store.DB(), id); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		wanted.Signers, wanted.Fields = kept.Signers, kept.Fields

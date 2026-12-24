@@ -10,15 +10,15 @@
   "steps": {
     "copy": {
       "title": "Adresse kopieren",
-      "caption": "Drücke in Leafen auf „Adresse kopieren“. Das ist die Adresse, mit der sich {{app}} verbindet."
+      "caption": "Klicke in Leafen auf „Adresse kopieren“. Das ist die Adresse, mit der sich {{app}} verbindet."
     },
     "signIn": {
       "title": "Bei Leafen anmelden",
-      "caption": "Wenn Leafen dich zum Anmelden auffordert, gib den Code ein, der auf einem angemeldeten Gerät unter dem Workspace-Namen in der Seitenleiste → Gerät hinzufügen steht."
+      "caption": "Wenn Leafen dich zum Anmelden auffordert, gib den Code ein, den du auf einem angemeldeten Gerät über den Workspace-Namen in der Seitenleiste → Gerät hinzufügen bekommst."
     },
     "allow": {
       "title": "Verbindung erlauben",
-      "caption": "Wähle die Workspaces aus, die {{app}} verwenden darf, und drücke auf „Verbindung erlauben“."
+      "caption": "Wähle die Workspaces aus, die {{app}} verwenden darf, und klicke auf „Verbindung erlauben“."
     }
   },
   "claude": {
@@ -29,15 +29,15 @@
       },
       "address": {
         "title": "Name und Adresse",
-        "caption": "Gib einen Namen ein, füge die Adresse in MCP-Server-URL ein und drücke auf „Weiter“."
+        "caption": "Gib einen Namen ein, füge die Adresse in MCP-Server-URL ein und klicke auf „Weiter“."
       },
       "auth": {
-        "title": "Wie es sich anmeldet",
-        "caption": "Lass unter Authentifizierung „Jetzt anmelden“ unverändert und wähle unter OAuth-Client „Automatisch registrieren“ aus. Drücke dann auf „Hinzufügen“."
+        "title": "So erfolgt die Anmeldung",
+        "caption": "Lass unter Authentifizierung „Jetzt anmelden“ unverändert und wähle unter OAuth-Client „Automatisch registrieren“ aus. Klicke dann auf „Hinzufügen“."
       },
       "connect": {
         "title": "Verbinden",
-        "caption": "Leafen steht jetzt in der Liste. Drücke daneben auf „Verbinden“."
+        "caption": "Leafen steht jetzt in der Liste. Klicke daneben auf „Verbinden“."
       },
       "done": {
         "title": "Verbunden",
@@ -50,7 +50,7 @@
       "search": "Suchen",
       "projects": "Projekte",
       "artifacts": "Artefakte",
-      "customize": "Individuell anpassen",
+      "customize": "Anpassen",
       "skills": "Skills",
       "connectors": "Konnektoren",
       "plugins": "Plugins",
@@ -86,7 +86,7 @@
     "steps": {
       "open": {
         "title": "Individuellen MCP-Server hinzufügen",
-        "caption": "Öffne in ChatGPT im Web die Plugins, drücke + und wähle „Individuellen MCP-Server hinzufügen“. Die Option wird nur angezeigt, wenn dein Plan und dein Workspace dies zulassen."
+        "caption": "Öffne in ChatGPT im Web die Plugins, klicke auf + und wähle „Individuellen MCP-Server hinzufügen“. Die Option wird nur angezeigt, wenn dein Plan und dein Workspace dies zulassen."
       },
       "address": {
         "title": "Name und Adresse",

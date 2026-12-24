@@ -47,7 +47,7 @@
         "operation": "Lưu hồ sơ tài khoản",
         "deniedEffect": "Hồ sơ của bạn không được thay đổi.",
         "uncertainEffect": "Leafen không thể xác nhận liệu hồ sơ tài khoản đã được lưu hay chưa.",
-        "stateCheckAction": "Tải lại hồ sơ tài khoản và lịch sử kiểm toán trước khi thử lại."
+        "stateCheckAction": "Tải lại hồ sơ tài khoản và lịch sử kiểm tra trước khi thử lại."
       }
     },
     "accountSecurity": {
@@ -90,7 +90,7 @@
         "stateCheckAction": "Kiểm tra trạng thái bản sao lưu hiện tại trước khi hủy lại."
       },
       "create": {
-        "operation": "Tạo sao lưu máy chủ",
+        "operation": "Tạo bản sao lưu máy chủ",
         "deniedEffect": "Bản sao lưu mới chưa được xác nhận.",
         "uncertainEffect": "Leafen không thể xác nhận liệu yêu cầu sao lưu đã được chấp nhận hay chưa.",
         "stateCheckAction": "Hãy kiểm tra bản sao lưu hiện tại trước khi gửi yêu cầu khác."
@@ -102,9 +102,9 @@
         "stateCheckAction": "Hãy kiểm tra trạng thái sao lưu đã hoàn tất trước khi tải xuống lần nữa."
       },
       "retry": {
-        "operation": "Thử lại bản sao lưu máy chủ",
-        "deniedEffect": "Bản sao lưu bị lỗi chưa được khởi động lại.",
-        "uncertainEffect": "Leafen không thể xác nhận liệu bản sao lưu đã khởi động lại hay chưa.",
+        "operation": "Thử lại việc sao lưu máy chủ",
+        "deniedEffect": "Lần sao lưu thất bại chưa được chạy lại.",
+        "uncertainEffect": "Leafen không thể xác nhận liệu việc sao lưu đã chạy lại hay chưa.",
         "stateCheckAction": "Hãy kiểm tra trạng thái sao lưu hiện tại trước khi thử lại lần nữa."
       },
       "status": {
@@ -118,13 +118,13 @@
       "read": {
         "operation": "Tải báo cáo máy chủ",
         "deniedEffect": "Báo cáo chưa được tải; không có trạng thái báo cáo nào bị thay đổi.",
-        "uncertainEffect": "Leafen không thể xác nhận ảnh chụp nhanh báo cáo hiện tại.",
+        "uncertainEffect": "Leafen không thể xác nhận bản báo cáo hiện tại.",
         "stateCheckAction": "Hãy tải lại báo cáo hiện tại trước khi làm mới báo cáo."
       },
       "refresh": {
         "operation": "Làm mới báo cáo máy chủ",
-        "deniedEffect": "Ảnh chụp nhanh báo cáo mới chưa được xác nhận.",
-        "uncertainEffect": "Leafen không thể xác nhận liệu ảnh chụp nhanh báo cáo đã thay đổi hay chưa.",
+        "deniedEffect": "Bản báo cáo mới chưa được xác nhận.",
+        "uncertainEffect": "Leafen không thể xác nhận liệu bản báo cáo đã thay đổi hay chưa.",
         "stateCheckAction": "Hãy tải báo cáo hiện tại trước khi làm mới lần nữa."
       }
     },
@@ -204,14 +204,14 @@
         "stateCheckAction": "Đăng nhập lại bằng mã mới."
       },
       "emailVerification": {
-        "operation": "Xác minh địa chỉ email",
+        "operation": "Xác minh email",
         "deniedEffect": "Địa chỉ email chưa được xác minh và tài khoản chưa được đăng nhập.",
         "uncertainEffect": "Leafen không thể xác nhận liệu quá trình xác minh email đã hoàn tất hay chưa.",
         "stateCheckAction": "Hãy thử đăng nhập; nếu không được, hãy mở lại liên kết trong email."
       },
       "mfa": {
         "operation": "Hoàn tất xác minh 2 bước",
-        "deniedEffect": "Bạn chưa đăng nhập và thử thách MFA vẫn chưa hoàn tất.",
+        "deniedEffect": "Bạn chưa đăng nhập và bước xác minh MFA vẫn chưa hoàn tất.",
         "uncertainEffect": "Leafen không thể xác nhận liệu xác minh 2 bước đã hoàn tất hay chưa.",
         "stateCheckAction": "Bắt đầu đăng nhập lại từ đầu."
       },
@@ -223,7 +223,7 @@
       },
       "passwordResetRequest": {
         "operation": "Yêu cầu đặt lại mật khẩu",
-        "deniedEffect": "Không có tin nhắn đặt lại mật khẩu nào được chấp nhận để gửi đi.",
+        "deniedEffect": "Không có thư đặt lại mật khẩu nào được chấp nhận để gửi đi.",
         "uncertainEffect": "Leafen không thể xác nhận liệu yêu cầu đặt lại đã được chấp nhận hay chưa.",
         "stateCheckAction": "Hãy chờ email trước khi gửi yêu cầu khác."
       },
@@ -285,15 +285,15 @@
         "operation": "Lưu chính sách DLP",
         "deniedEffect": "Chính sách DLP mới chưa được lưu; chính sách trước đó vẫn có hiệu lực.",
         "uncertainEffect": "Leafen không thể xác nhận liệu chính sách DLP đã được lưu hay chưa.",
-        "stateCheckAction": "Tải lại chính sách DLP và lịch sử kiểm toán của tổ chức trước khi thử lại."
+        "stateCheckAction": "Tải lại chính sách DLP và lịch sử kiểm tra của tổ chức trước khi thử lại."
       }
     },
     "enterpriseSaml": {
       "domainVerification": {
-        "operation": "Xác minh miền SAML",
-        "deniedEffect": "Tên miền vẫn đang chờ xác minh; cấu hình SAML, lịch sử kiểm toán và các phiên đăng nhập không bị thay đổi.",
-        "uncertainEffect": "Leafen không thể xác nhận trạng thái xác minh miền SAML hiện tại.",
-        "stateCheckAction": "Tải lại trạng thái miền SAML trước khi thử lại."
+        "operation": "Xác minh tên miền SAML",
+        "deniedEffect": "Tên miền vẫn đang chờ xác minh; cấu hình SAML, nhật ký kiểm tra và các phiên đăng nhập không bị thay đổi.",
+        "uncertainEffect": "Leafen không thể xác nhận trạng thái xác minh tên miền SAML hiện tại.",
+        "stateCheckAction": "Tải lại trạng thái tên miền SAML trước khi thử lại."
       }
     },
     "file": {
@@ -441,19 +441,19 @@
     "publicContent": {
       "search": {
         "operation": "Tìm kiếm trang web công khai",
-        "deniedEffect": "Kết quả tìm kiếm không được tải và nội dung đã đăng không bị thay đổi.",
+        "deniedEffect": "Kết quả tìm kiếm không được tải và nội dung đã xuất bản không bị thay đổi.",
         "uncertainEffect": "Leafen không thể xác nhận kết quả tìm kiếm hiện tại.",
         "stateCheckAction": "Kiểm tra trạng thái trang web trước khi tìm kiếm lại."
       },
       "sharedPage": {
         "operation": "Tải trang được chia sẻ",
-        "deniedEffect": "Trang được chia sẻ không được tải và nội dung đã đăng không bị thay đổi.",
+        "deniedEffect": "Trang được chia sẻ không được tải và nội dung đã xuất bản không bị thay đổi.",
         "uncertainEffect": "Leafen không thể xác nhận trang được chia sẻ hiện tại.",
         "stateCheckAction": "Kiểm tra liên kết chia sẻ trước khi thử lại."
       },
       "site": {
         "operation": "Tải trang web công khai",
-        "deniedEffect": "Không tải được trang web công khai và nội dung đã đăng không bị thay đổi.",
+        "deniedEffect": "Không tải được trang web công khai và nội dung đã xuất bản không bị thay đổi.",
         "uncertainEffect": "Leafen không thể xác nhận trang web công khai hiện tại.",
         "stateCheckAction": "Hãy kiểm tra địa chỉ trang web trước khi thử lại."
       }
@@ -507,7 +507,7 @@
       },
       "pendingRead": {
         "operation": "Kiểm tra thay đổi đang chờ",
-        "deniedEffect": "Không tải được số lượng thay đổi đang chờ; các thay đổi trong hàng đợi chưa bị hủy.",
+        "deniedEffect": "Không tải được số lượng thay đổi đang chờ; các thay đổi trong hàng đợi chưa bị bỏ.",
         "uncertainEffect": "Leafen không thể xác nhận còn bao nhiêu thay đổi vẫn đang chờ.",
         "stateCheckAction": "Giữ tab này mở và kiểm tra lại trạng thái đồng bộ hóa."
       },
@@ -536,13 +536,13 @@
           "operation": "Thêm thành viên không gian làm việc",
           "deniedEffect": "Thành viên chưa được thêm và không có thay đổi nào.",
           "uncertainEffect": "Leafen không thể xác nhận liệu thành viên không gian làm việc đã được thêm hay chưa.",
-          "stateCheckAction": "Hãy tải lại danh sách thành viên, hoạt động và lịch sử kiểm toán trước khi thử lại."
+          "stateCheckAction": "Hãy tải lại danh sách thành viên, hoạt động và lịch sử kiểm tra trước khi thử lại."
         },
         "revoke": {
-          "operation": "Xóa thành viên không gian làm việc",
+          "operation": "Xóa thành viên khỏi không gian làm việc",
           "deniedEffect": "Thành viên chưa được xóa và không có thay đổi nào.",
           "uncertainEffect": "Leafen không thể xác nhận liệu thành viên không gian làm việc đã bị xóa hay chưa.",
-          "stateCheckAction": "Hãy tải lại danh sách thành viên, hoạt động và lịch sử kiểm toán trước khi thử lại."
+          "stateCheckAction": "Hãy tải lại danh sách thành viên, hoạt động và lịch sử kiểm tra trước khi thử lại."
         }
       },
       "settings": {
@@ -550,7 +550,7 @@
           "operation": "Lưu cài đặt không gian làm việc",
           "deniedEffect": "Thay đổi cài đặt chưa được lưu; cài đặt trước đó vẫn được áp dụng.",
           "uncertainEffect": "Leafen không thể xác nhận liệu cài đặt không gian làm việc đã được lưu hay chưa.",
-          "stateCheckAction": "Hãy tải lại cài đặt không gian làm việc, hoạt động và lịch sử kiểm toán trước khi thử lại."
+          "stateCheckAction": "Hãy tải lại cài đặt không gian làm việc, hoạt động và lịch sử kiểm tra trước khi thử lại."
         }
       }
     },
@@ -589,7 +589,7 @@
         "operation": "Bắt đầu xuất không gian làm việc",
         "deniedEffect": "Tác vụ xuất mới không được chấp nhận; không gian làm việc không thay đổi.",
         "uncertainEffect": "Leafen không thể xác nhận liệu tác vụ xuất đã được chấp nhận hay chưa.",
-        "stateCheckAction": "Làm mới trạng thái xuất mới nhất trước khi bắt đầu nhiệm vụ khác."
+        "stateCheckAction": "Làm mới trạng thái xuất mới nhất trước khi bắt đầu tác vụ khác."
       },
       "status": {
         "operation": "Tải trạng thái xuất không gian làm việc",
@@ -643,7 +643,7 @@
         "operation": "Tải cài đặt kết nối bên ngoài",
         "deniedEffect": "Chưa tải được cài đặt kết nối bên ngoài; không có thay đổi nào được thực hiện.",
         "uncertainEffect": "Leafen không thể xác nhận liệu kết nối bên ngoài có đang bật hay không.",
-        "stateCheckAction": "Hãy tải lại cài đặt trước khi thay đổi lại."
+        "stateCheckAction": "Hãy tải lại cài đặt trước khi thay đổi."
       },
       "save": {
         "operation": "Bật hoặc tắt kết nối bên ngoài",
@@ -672,7 +672,7 @@
     "currentPasswordNext": "Nếu bạn quên mật khẩu, hãy đăng xuất và đặt lại từ trang đăng nhập.",
     "code": "Mã không đúng hoặc đã được sử dụng.",
     "codeNext": "Nhập mã mà ứng dụng xác thực của bạn đang hiển thị.",
-    "twoStepUnreadable": "Máy chủ này không thể kiểm tra mã xác minh 2 bước ngay bây giờ: khóa cài đặt của máy chủ bị thiếu hoặc không phải khóa đã lưu các mã này.",
+    "twoStepUnreadable": "Máy chủ này không thể kiểm tra mã xác minh 2 bước ngay bây giờ: khóa cài đặt của máy chủ bị thiếu hoặc không phải khóa đã dùng khi lưu các mã này.",
     "twoStepUnreadableNext": "Đăng nhập bằng mã khôi phục, hoặc báo cho quản trị viên máy chủ — chạy leafen lost-settings-key trên máy chủ sẽ cho biết cần làm gì.",
     "recoveryCode": "Mã khôi phục không đúng hoặc đã được sử dụng.",
     "recoveryCodeNext": "Nhập mã khôi phục mà bạn chưa sử dụng.",
@@ -687,18 +687,20 @@
     "setupCode": "Mã thiết lập không chính xác.",
     "setupCodeNext": "Mở lại liên kết thiết lập mà máy chủ đã in ra, hoặc nhập mã đã dùng khi khởi động máy chủ.",
     "setupCodeMissing": "Nhập mã thiết lập.",
-    "setupCodeMissingNext": "Mở liên kết thiết lập mà máy chủ đã in ra thì ô này được điền sẵn; mã mà máy chủ được khởi động cùng cũng dùng được.",
+    "setupCodeMissingNext": "Mở liên kết thiết lập mà máy chủ đã in ra thì ô này được điền sẵn; mã đã đặt khi khởi động máy chủ cũng dùng được.",
     "sessionCapacity": "Tài khoản này đã đạt giới hạn thiết bị.",
-    "sessionCapacityNext": "Đăng xuất khỏi thiết bị bạn không còn dùng trong Cài đặt → Tài khoản → Thiết bị, rồi thử lại.",
+    "sessionCapacityNext": "Trên một thiết bị mà tài khoản này vẫn đang đăng nhập, hãy đăng xuất thiết bị bạn không còn dùng trong Cài đặt → Tài khoản → Thiết bị, rồi thử lại.",
     "signInEnded": "Yêu cầu đăng nhập này đã kết thúc: đã hết thời gian chờ hoặc mã đã bị nhập sai quá nhiều lần.",
     "signInEndedNext": "Đăng nhập lại bằng email và mật khẩu của bạn.",
+    "loginEnded": "Đăng nhập không hoàn tất: mất quá nhiều thời gian hoặc đã được dùng trước đó.",
+    "loginEndedNext": "Hãy đăng nhập lại từ đầu.",
     "emailNotVerified": "Email của tài khoản này chưa được xác nhận.",
     "emailNotVerifiedNext": "Mở liên kết trong email bạn nhận được khi đăng ký, rồi đăng nhập.",
     "registrationFailed": "Không thể tạo tài khoản.",
     "registrationFailedNext": "Vui lòng thử lại sau giây lát. Nếu vẫn tiếp diễn, hãy báo cho quản trị viên máy chủ này."
   },
   "labels": {
-    "reference": "Tài liệu tham chiếu"
+    "reference": "Tham chiếu"
   },
   "meanings": {
     "addressNotLeafen": "Địa chỉ này hiện không dẫn đến Leafen: một thứ khác đã trả lời thay vào đó.",
@@ -746,9 +748,9 @@
     "currentStateMustCheckedBeforeRetry": "Phải kiểm tra trạng thái hiện tại trước khi có thể coi việc thử lại là an toàn.",
     "currentStateMustCheckedBeforeRetrying": "Phải kiểm tra trạng thái hiện tại trước khi thử lại.",
     "dnsVerificationServiceTemporarilyUnavailable": "Dịch vụ xác minh DNS tạm thời không khả dụng.",
-    "doNotAssumeUnchangedRetrySafe": "Đừng cho rằng thử lại là an toàn cho đến khi lưu trữ trên máy chủ được khắc phục.",
+    "doNotAssumeUnchangedRetrySafe": "Đừng cho rằng thử lại là an toàn cho đến khi kho lưu trữ của máy chủ được khắc phục.",
     "doNotKeepRetryingIdentifierNew": "Đừng tiếp tục thử lại yêu cầu này; hãy tải lại trước, sau đó một lần thử mới sẽ an toàn.",
-    "doNotResumeFailedJobStart": "Không tiếp tục nhiệm vụ đã thất bại; thay vào đó, hãy bắt đầu một lần xuất mới.",
+    "doNotResumeFailedJobStart": "Không tiếp tục tác vụ đã thất bại; thay vào đó, hãy bắt đầu một lần xuất mới.",
     "doNotRetryBeforeLoadingLatest": "Không thử lại trước khi tải cài đặt máy chủ mới nhất.",
     "doNotRetryDirectRequestUnchanged": "Đừng thử lại bản tải lên này như hiện tại; hãy dùng phương thức tải lên có thể tiếp tục.",
     "doNotRetryDirectRequestUnchanged2": "Đừng thử lại bản tải lên này như hiện tại; hãy dùng phương thức tải lên tệp lưu trữ có thể tiếp tục.",
@@ -761,7 +763,7 @@
     "formStorageTemporarilyLockedByAnother": "Kho lưu trữ biểu mẫu tạm thời bị khóa bởi một thao tác máy chủ khác.",
     "leafenArchiveLargerThanOneDirect": "Tệp lưu trữ Leafen này quá lớn đối với một lần nhập trực tiếp.",
     "leafenDidNotReceiveServerResponse": "Leafen không nhận được phản hồi từ máy chủ.",
-    "leafenRebuildingOrganizationStorageUsageState": "Leafen đang khôi phục trạng thái mức sử dụng dung lượng lưu trữ của tổ chức.",
+    "leafenRebuildingOrganizationStorageUsageState": "Leafen đang tính lại mức sử dụng dung lượng lưu trữ của tổ chức.",
     "leafenServiceCouldNotCompleteOperation": "Dịch vụ Leafen không thể hoàn tất thao tác.",
     "isolatedRecordNotAppliedYourRequested": "Bản ghi chưa hoàn chỉnh đã được tách riêng, thay đổi của bạn không được lưu và nội dung trang không thay đổi.",
     "jobCannotRetriedStartReplacementExport": "Không thể thử lại tác vụ này; hãy bắt đầu một lần xuất thay thế.",
@@ -769,20 +771,23 @@
     "keepDiagnosticReferenceAndAskServer": "Hãy giữ lại mã tham chiếu chẩn đoán và yêu cầu quản trị viên máy chủ khắc phục kho lưu trữ của máy chủ.",
     "lastConfirmedSavedStateRestoredSo": "Trạng thái đã lưu được xác nhận gần nhất đã được khôi phục, nên có thể thử lại an toàn cùng thay đổi đó.",
     "loadCurrentReportAndUseNew": "Tải báo cáo hiện tại, sau đó làm mới lại.",
-    "loadCurrentReportBeforeRefreshingAgain": "Tải báo cáo hiện tại trước khi làm mới lại.",
+    "loadCurrentReportBeforeRefreshingAgain": "Hãy tải báo cáo hiện tại trước khi làm mới lần nữa.",
     "loadCurrentReportBeforeTryingAgain": "Tải báo cáo hiện tại trước khi thử lại.",
     "newerOrIncompatibleStatePreventedOperation": "Một trạng thái mới hơn hoặc không tương thích đã ngăn thao tác này.",
     "noNewArchivePublishedAndSource": "Không có tệp lưu trữ mới nào được tạo, và không gian làm việc nguồn cùng các tệp lưu trữ trước đó không thay đổi.",
     "noNewSignInSessionCreated": "Không có phiên đăng nhập mới nào được tạo và các phiên hiện có không bị thay đổi.",
     "notKnownWhetherRetryingSafeUntil": "Chưa thể biết việc thử lại có an toàn hay không cho đến khi kiểm tra trạng thái hiện tại.",
     "organizationStorageAuthorityInconsistent": "Bản ghi mức sử dụng dung lượng lưu trữ của tổ chức không nhất quán.",
-    "organizationDlpBlocksOperation": "Chính sách phòng chống mất dữ liệu của tổ chức bạn không cho phép thao tác này.",
+    "organizationDlpBlocksOperation": "Chính sách phòng chống mất dữ liệu của tổ chức bạn chặn thao tác này.",
     "takeOutTermOrAskAboutDlp": "Hãy xóa mọi thuật ngữ nhạy cảm rồi thử lại, hoặc hỏi quản trị viên tổ chức nếu bạn không chắc.",
     "organizationSettingsDoNotAllowOperation": "Cài đặt của tổ chức hoặc không gian nhóm của bạn không cho phép thao tác này.",
     "organizationStorageLimitWouldExceeded": "Giới hạn dung lượng lưu trữ của tổ chức sẽ bị vượt quá.",
     "serverDiskAlmostFull": "Ổ đĩa của máy chủ gần như đã đầy.",
     "askServerAdministratorToFreeSpace": "Hãy yêu cầu quản trị viên máy chủ giải phóng dung lượng; mọi thứ sẽ hoạt động lại khi có đủ chỗ.",
     "safeRetryOnceServerHasRoom": "Bạn có thể yên tâm thử lại thao tác tương tự khi máy chủ có đủ dung lượng.",
+    "serverStoppedInThisStep": "Máy chủ đã dừng ba lần giữa chừng ở bước này, nhiều khả năng do thiếu bộ nhớ.",
+    "askServerAdministratorForMoreMemory": "Hãy yêu cầu quản trị viên máy chủ cấp thêm bộ nhớ cho máy chủ; khi có thêm bộ nhớ, bước này sẽ hoàn tất.",
+    "safeRetryOnceServerHasMoreMemory": "Bạn có thể yên tâm thử lại thao tác này khi máy chủ có thêm bộ nhớ.",
     "serverDiskTooSmall": "Đĩa của máy chủ quá nhỏ để chứa nội dung này.",
     "askServerAdministratorForLargerDisk": "Hãy yêu cầu quản trị viên máy chủ cấp đĩa lớn hơn.",
     "freeServerDiskOrMoveDataFolder": "Hãy giải phóng dung lượng trên đĩa hoặc chuyển thư mục dữ liệu sang đĩa lớn hơn; khi có chỗ trống, hệ thống sẽ hoạt động trở lại.",
@@ -808,22 +813,22 @@
     "retryOnlyAfterAccountOrPermission": "Chỉ thử lại sau khi tài khoản hoặc quyền thay đổi.",
     "retryOnlyAfterOrganizationSettingChanges": "Chỉ thử lại sau khi cài đặt đó thay đổi.",
     "retrySameContentChangeAfterOther": "Thử lại thay đổi nội dung đó sau khi thao tác máy chủ khác hoàn tất.",
-    "retrySameContentChangeAfterServer": "Thử lại thay đổi nội dung đó sau khi dung lượng lưu trữ của máy chủ được khôi phục.",
+    "retrySameContentChangeAfterServer": "Thử lại thay đổi nội dung đó sau khi kho lưu trữ của máy chủ được khôi phục.",
     "retrySameContentChangeNow": "Thử lại thay đổi nội dung đó ngay bây giờ.",
     "changeTooLargeForOneChange": "Nội dung này quá lớn để thay đổi cùng một lúc. Mỗi thay đổi chứa tối đa 64 MB, bao gồm cả văn bản.",
     "pageKeepsWhatItHadBefore": "Trang vẫn giữ nguyên như trước.",
-    "makeTheChangeInParts": "Hãy thực hiện từng phần: trước tiên xóa từng phần các thành phần nội dung bên trong một thành phần đóng/mở hoặc mục lớn, sau đó dán văn bản dài theo từng phần.",
+    "makeTheChangeInParts": "Hãy thực hiện từng phần: trước tiên xóa dần các khối bên trong một mục thu gọn hoặc một phần có nhiều nội dung, và dán văn bản dài thành nhiều lần.",
     "sameSizeIsRefusedAgain": "Cùng kích thước đó sẽ bị từ chối lần nữa; sau khi tách nhỏ, có thể thử lại an toàn.",
-    "linkCannotBeKeptHere": "Thay đổi này liên kết một trang hoặc thành phần nội dung không thể liên kết tại đây.",
+    "linkCannotBeKeptHere": "Thay đổi này liên kết một trang hoặc khối không thể liên kết tại đây.",
     "chooseAnotherPageOrRefresh": "Chọn một trang khác hoặc làm mới trang rồi thử lại.",
     "sameLinkIsRefusedAgain": "Liên kết lại cùng một mục sẽ bị từ chối lần nữa.",
     "retrySameDomainVerificationAfterDns": "Thử lại xác minh tên miền đó sau khi dịch vụ xác minh DNS được khôi phục.",
     "retrySameFileOperationAfterOther": "Thử lại thao tác tệp đó sau khi thao tác máy chủ khác hoàn tất.",
-    "retrySameFileOperationAfterServer": "Thử lại thao tác tệp đó sau khi dung lượng lưu trữ của máy chủ được khôi phục.",
+    "retrySameFileOperationAfterServer": "Thử lại thao tác tệp đó sau khi kho lưu trữ của máy chủ được khôi phục.",
     "retrySameFormOperationAfterOther": "Thử lại thao tác biểu mẫu đó sau khi thao tác máy chủ khác hoàn tất.",
-    "retrySameFormOperationAfterServer": "Thử lại thao tác biểu mẫu đó sau khi dung lượng lưu trữ của máy chủ được khôi phục.",
+    "retrySameFormOperationAfterServer": "Thử lại thao tác biểu mẫu đó sau khi kho lưu trữ của máy chủ được khôi phục.",
     "retrySameOperationAfterOtherServer": "Thử lại thao tác đó sau khi thao tác máy chủ khác hoàn tất.",
-    "retrySameOperationAfterServerStorage": "Thử lại thao tác đó sau khi dung lượng lưu trữ của máy chủ được khôi phục.",
+    "retrySameOperationAfterServerStorage": "Thử lại thao tác đó sau khi kho lưu trữ của máy chủ được khôi phục.",
     "returnSignInWithExistingAccount": "Quay lại đăng nhập bằng tài khoản hiện có.",
     "reviewAndCorrectEnteredServerSettings": "Xem lại và sửa các cài đặt máy chủ đã nhập.",
     "reviewEnteredValuesAndCorrectHighlighted": "Xem lại các giá trị đã nhập và sửa những thông tin được tô sáng.",
@@ -831,23 +836,23 @@
     "safeRetryAfterServerResourceChecks": "Có thể thử lại an toàn sau khi việc kiểm tra tài nguyên máy chủ được khôi phục.",
     "safeRetryAfterTemporaryLockClears": "Bạn có thể thử lại một cách an toàn sau khi khóa tạm thời được gỡ bỏ.",
     "safeRetryRead": "Bạn có thể thử lại thao tác đọc này một cách an toàn.",
-    "safeRetrySameAuthenticationOperationAfter": "Bạn có thể thử lại cùng một thao tác xác thực một cách an toàn sau khi dung lượng lưu trữ được khôi phục.",
+    "safeRetrySameAuthenticationOperationAfter": "Bạn có thể thử lại cùng một thao tác xác thực một cách an toàn sau khi kho lưu trữ được khôi phục.",
     "safeRetrySameContentChangeAfter": "Bạn có thể thử lại cùng một thay đổi nội dung một cách an toàn sau khi khóa tạm thời được gỡ bỏ.",
-    "safeRetrySameContentChangeAfter2": "Bạn có thể thử lại cùng một thay đổi nội dung một cách an toàn sau khi dung lượng lưu trữ được khôi phục.",
-    "safeRetrySameDlpPolicySave": "Bạn có thể thử lại cùng một thao tác lưu chính sách DLP một cách an toàn sau khi dung lượng lưu trữ được khôi phục.",
+    "safeRetrySameContentChangeAfter2": "Bạn có thể thử lại cùng một thay đổi nội dung một cách an toàn sau khi kho lưu trữ được khôi phục.",
+    "safeRetrySameDlpPolicySave": "Bạn có thể thử lại cùng một thao tác lưu chính sách DLP một cách an toàn sau khi kho lưu trữ được khôi phục.",
     "safeRetrySameDlpPolicySave2": "Bạn có thể thử lại cùng một thao tác lưu chính sách DLP một cách an toàn sau khi khóa tạm thời được gỡ bỏ.",
     "safeRetrySameDomainVerificationAfter": "Bạn có thể thử lại cùng một thao tác xác minh tên miền một cách an toàn sau khi dịch vụ được khôi phục.",
-    "safeRetrySameFileOperationAfter": "Bạn có thể thử lại cùng một thao tác tệp một cách an toàn sau khi dung lượng lưu trữ trở lại khả dụng.",
-    "safeRetrySameFileOperationAfter2": "Bạn có thể thử lại cùng một thao tác tệp một cách an toàn sau khi dung lượng lưu trữ được khôi phục.",
+    "safeRetrySameFileOperationAfter": "Bạn có thể thử lại cùng một thao tác tệp một cách an toàn sau khi kho lưu trữ hoạt động trở lại.",
+    "safeRetrySameFileOperationAfter2": "Bạn có thể thử lại cùng một thao tác tệp một cách an toàn sau khi kho lưu trữ được khôi phục.",
     "safeRetrySameFileOperationAfter3": "Bạn có thể thử lại cùng một thao tác tệp một cách an toàn sau khi khóa tạm thời được gỡ bỏ.",
-    "safeRetrySameFormOperationAfter": "Bạn có thể thử lại cùng một thao tác biểu mẫu một cách an toàn sau khi dung lượng lưu trữ được khôi phục.",
+    "safeRetrySameFormOperationAfter": "Bạn có thể thử lại cùng một thao tác biểu mẫu một cách an toàn sau khi kho lưu trữ được khôi phục.",
     "safeRetrySameFormOperationAfter2": "Bạn có thể thử lại cùng một thao tác biểu mẫu một cách an toàn sau khi khóa tạm thời được gỡ bỏ.",
-    "safeRetrySameOperationAfterStorage": "Bạn có thể thử lại cùng một thao tác một cách an toàn sau khi dung lượng lưu trữ được khôi phục.",
+    "safeRetrySameOperationAfterStorage": "Bạn có thể thử lại cùng một thao tác một cách an toàn sau khi kho lưu trữ được khôi phục.",
     "safeRetrySameOperationAfterTemporary": "Bạn có thể thử lại cùng một thao tác một cách an toàn sau khi khóa tạm thời được gỡ bỏ.",
     "safeRetrySameSettingsAfterSecret": "Bạn có thể thử lại cùng một cài đặt một cách an toàn sau khi kho lưu trữ bí mật được khôi phục.",
     "safeRetrySameSettingsSaveAfter": "Bạn có thể thử lại cùng một thao tác lưu cài đặt một cách an toàn sau khi sửa các giá trị không hợp lệ.",
-    "safeRetryWithSameJobIdentifier": "Bạn có thể thử lại cùng một công việc một cách an toàn.",
-    "safeRetryWithSameJobIdentity": "Bạn có thể thử lại cùng một công việc một cách an toàn.",
+    "safeRetryWithSameJobIdentifier": "Bạn có thể thử lại cùng một tác vụ một cách an toàn.",
+    "safeRetryWithSameJobIdentity": "Bạn có thể thử lại cùng một tác vụ một cách an toàn.",
     "safeSignInInsteadCreatingAnother": "Bạn có thể yên tâm đăng nhập thay vì tạo tài khoản khác.",
     "safeStartNewProviderSignIn": "Bạn có thể yên tâm bắt đầu đăng nhập qua nhà cung cấp mới sau này.",
     "safeTryAgainAfterCorrectingDetails": "Bạn có thể thử lại một cách an toàn sau khi sửa thông tin.",
@@ -857,12 +862,12 @@
     "serverDataMovedElsewhere": "Dữ liệu của máy chủ này đã được chuyển sang máy chủ khác.",
     "doItOnNewServer": "Hãy thực hiện thao tác này trên máy chủ mới.",
     "serverDataMovedNoRetry": "Thử lại ở đây sẽ không lưu được.",
-    "serverIsStandby": "Máy chủ này là máy chủ dự phòng: nó đi theo máy chủ chính và không nhận thay đổi của riêng mình.",
+    "serverIsStandby": "Máy chủ này là máy chủ dự phòng: máy chủ này sao chép theo máy chủ chính và không nhận thay đổi nào của riêng mình.",
     "doItOnPrimary": "Hãy làm việc đó trên máy chủ chính.",
     "sameRequestIdentityCanRetriedSafely": "Có thể thử lại cùng một yêu cầu một cách an toàn sau khi chờ một lát.",
-    "saveSameDlpPolicyAgainAfter": "Hãy lưu lại cùng một chính sách DLP sau khi dung lượng lưu trữ của máy chủ được khôi phục.",
+    "saveSameDlpPolicyAgainAfter": "Hãy lưu lại cùng một chính sách DLP sau khi kho lưu trữ của máy chủ được khôi phục.",
     "saveSameDlpPolicyAgainAfter2": "Lưu lại cùng chính sách DLP sau khi thao tác máy chủ khác hoàn tất.",
-    "serverAccountStorageTemporarilyUnavailable": "Dung lượng lưu trữ tài khoản của máy chủ tạm thời không khả dụng.",
+    "serverAccountStorageTemporarilyUnavailable": "Kho lưu trữ tài khoản của máy chủ tạm thời không khả dụng.",
     "serverCannotCurrentlyConfirmResourceState": "Máy chủ hiện không thể xác nhận trạng thái tài nguyên của mình.",
     "serverCouldNotCompleteAdministratorSettings": "Máy chủ không thể hoàn tất việc lưu cài đặt quản trị viên.",
     "serverCouldNotCompleteAdministratorSetup": "Máy chủ không thể hoàn tất yêu cầu thiết lập quản trị viên.",
@@ -870,17 +875,17 @@
     "serverCouldNotLoadBackupState": "Máy chủ không thể tải trạng thái sao lưu đó.",
     "serverCouldNotProtectAdministratorSecret": "Máy chủ không thể bảo vệ các giá trị bí mật của quản trị viên.",
     "serverCouldNotReadAdministratorState": "Máy chủ không thể đọc trạng thái quản trị viên.",
-    "serverCouldNotReadOneExact": "Máy chủ không thể đọc ảnh chụp nhanh báo cáo nhất quán.",
+    "serverCouldNotReadOneExact": "Máy chủ không thể đọc một bản báo cáo nhất quán.",
     "serverDetectedAndIsolatedIncompleteContent": "Máy chủ đã phát hiện một bản ghi nội dung chưa hoàn chỉnh và tách riêng bản ghi đó.",
-    "serverFileStorageTemporarilyUnavailable": "Dung lượng lưu trữ tệp trên máy chủ tạm thời không khả dụng.",
-    "serverFormStorageTemporarilyUnavailable": "Dung lượng lưu trữ biểu mẫu trên máy chủ tạm thời không khả dụng.",
-    "serverPageContentStorageTemporarilyUnavailable": "Dung lượng lưu trữ nội dung trang trên máy chủ tạm thời không khả dụng.",
+    "serverFileStorageTemporarilyUnavailable": "Kho lưu trữ tệp trên máy chủ tạm thời không khả dụng.",
+    "serverFormStorageTemporarilyUnavailable": "Kho lưu trữ biểu mẫu trên máy chủ tạm thời không khả dụng.",
+    "serverPageContentStorageTemporarilyUnavailable": "Kho lưu trữ nội dung trang trên máy chủ tạm thời không khả dụng.",
     "serverSettingsChangedAfterScreenLoaded": "Cài đặt máy chủ đã thay đổi sau khi màn hình này được tải.",
-    "serverStorageTemporarilyUnavailable": "Dung lượng lưu trữ trên máy chủ tạm thời không khả dụng.",
-    "serverStorageTemporarilyUnavailableSoArchive": "Dung lượng lưu trữ trên máy chủ tạm thời không khả dụng nên không thể tạo kho lưu trữ.",
-    "serverStorageTemporarilyUnavailableSoDlp": "Dung lượng lưu trữ trên máy chủ tạm thời không khả dụng nên không thể lưu chính sách DLP.",
+    "serverStorageTemporarilyUnavailable": "Kho lưu trữ của máy chủ tạm thời không khả dụng.",
+    "serverStorageTemporarilyUnavailableSoArchive": "Kho lưu trữ của máy chủ tạm thời không khả dụng nên không thể tạo tệp lưu trữ.",
+    "serverStorageTemporarilyUnavailableSoDlp": "Kho lưu trữ của máy chủ tạm thời không khả dụng nên không thể lưu chính sách DLP.",
     "signInAttemptIdentifierAlreadyBelongs": "Lần đăng nhập này đã được sử dụng với thông tin khác.",
-    "signInOrAccountActionLink": "Liên kết đăng nhập hoặc hành động đối với tài khoản không còn hợp lệ.",
+    "signInOrAccountActionLink": "Liên kết đăng nhập hoặc liên kết thao tác tài khoản không còn hợp lệ.",
     "signInWithAuthorizedAccountOr": "Đăng nhập bằng tài khoản được cấp quyền hoặc yêu cầu quản trị viên cấp quyền truy cập.",
     "signInWithExistingAdministratorAccount": "Đăng nhập bằng tài khoản quản trị viên hiện có.",
     "signInWithServerAdministratorAccount": "Đăng nhập bằng tài khoản quản trị viên máy chủ hoặc yêu cầu quản trị viên khác cấp quyền truy cập.",
@@ -890,8 +895,8 @@
     "submittedInformationDidNotMeetOperation": "Thông tin đã gửi không đáp ứng yêu cầu của thao tác.",
     "tooManyRequestsLimited": "Đã có quá nhiều yêu cầu nên thao tác này bị giới hạn.",
     "tooManyRequestsMadeSoOperation": "Đã có quá nhiều yêu cầu nên thao tác này tạm thời bị giới hạn.",
-    "tooManyWrongProofs": "Xác nhận danh tính đã sai quá nhiều lần nên tạm dừng trong giây lát.",
-    "tryAgainAfterServerStorageRecovers": "Hãy thử lại sau khi dung lượng lưu trữ trên máy chủ được khôi phục.",
+    "tooManyWrongProofs": "Bạn đã xác nhận danh tính sai quá nhiều lần nên việc này tạm dừng một thời gian.",
+    "tryAgainAfterServerStorageRecovers": "Hãy thử lại sau khi kho lưu trữ của máy chủ được khôi phục.",
     "tryAgainInHours_other": "Vui lòng thử lại sau khoảng {{count}} giờ.",
     "tryAgainInMinutes_other": "Vui lòng thử lại sau khoảng {{count}} phút.",
     "tryAgainInSeconds_other": "Vui lòng thử lại sau khoảng {{count}} giây.",
@@ -900,7 +905,7 @@
     "useResumableUploadSoProgressCan": "Dùng tính năng tải lên có thể tiếp tục để tiến trình có thể tiếp tục từ trạng thái đã lưu.",
     "waitForCompletionThenRetryDownload": "Chờ đến khi hoàn tất rồi thử lại tải xuống.",
     "waitForOtherServerOperationFinish": "Chờ thao tác khác trên máy chủ hoàn tất rồi thử lại.",
-    "waitForStorageReconciliationAdvanceThen": "Chờ một lát để lưu trữ cập nhật kịp, rồi thử lại thao tác đó.",
+    "waitForStorageReconciliationAdvanceThen": "Chờ một lát để kho lưu trữ cập nhật kịp, rồi thử lại thao tác đó.",
     "waitMomentBeforeTryingAgain": "Chờ một lát rồi thử lại.",
     "workspaceChangedWhileExportRunning": "Không gian làm việc đã thay đổi trong khi quá trình xuất đang diễn ra.",
     "youNotSignedInAndNo": "Bạn chưa đăng nhập và không có dữ liệu tài khoản nào bị thay đổi.",
@@ -911,14 +916,14 @@
     "unlockDatabaseThenTryAgain": "Mở khóa cơ sở dữ liệu cho riêng bạn hoặc cho mọi người từ nút Đã khóa, sau đó thử lại.",
     "databaseEditorsCanUnlock": "Chỉ người có thể chỉnh sửa cơ sở dữ liệu mới mở khóa được.",
     "safeToRetryAfterDatabaseUnlocked": "Bạn có thể yên tâm thử lại sau khi cơ sở dữ liệu được mở khóa.",
-    "rowMoveNeedsFullAccess": "Để di chuyển mục này, bạn cần quyền truy cập đầy đủ đối với mục này và quyền chỉnh sửa đối với nơi đến.",
-    "askFullAccessHolderToMoveIt": "Nhờ người có quyền truy cập đầy đủ di chuyển nó, hoặc chọn một nơi bạn có thể chỉnh sửa.",
+    "rowMoveNeedsFullAccess": "Để di chuyển mục này, bạn cần toàn quyền truy cập mục này và quyền chỉnh sửa đối với nơi đến.",
+    "askFullAccessHolderToMoveIt": "Nhờ người có toàn quyền truy cập di chuyển mục này, hoặc chọn một nơi bạn có thể chỉnh sửa.",
     "rowMoveRefusedUntilAccess": "Việc di chuyển sẽ bị từ chối lần nữa cho đến khi bạn có quyền truy cập đó.",
     "otherWorkspaceCantMoveOrLink": "Không thể di chuyển hoặc liên kết nội dung giữa các không gian làm việc.",
     "makeItAnewInThatWorkspace": "Hãy tạo nội dung đó trong không gian làm việc đó rồi sao chép nội dung sang. Bạn có thể di chuyển hoặc sao chép toàn bộ trang sang đó từ Di chuyển đến bằng cách chọn không gian làm việc.",
     "otherWorkspaceRefusedAgain": "Nếu thử lại, yêu cầu vẫn bị từ chối vì cùng một lý do.",
     "destinationReadOnly": "Trang mà nó sẽ chuyển đến chỉ cho phép bạn xem hoặc bình luận nên không thể chỉnh sửa.",
-    "chooseEditablePlaceOrAskEdit": "Chọn một địa điểm bạn có thể chỉnh sửa hoặc yêu cầu quyền chỉnh sửa trang đó.",
+    "chooseEditablePlaceOrAskEdit": "Chọn một nơi bạn có thể chỉnh sửa hoặc yêu cầu quyền chỉnh sửa trang đó.",
     "destinationReadOnlyRefusedAgain": "Thử lại sẽ bị từ chối cho đến khi bạn có thể chỉnh sửa trang đó.",
     "signInEndedForThisBrowser": "Phiên đăng nhập của trình duyệt này đã hết hạn hoặc đã bị kết thúc.",
     "signInEndedForThisApp": "Phiên đăng nhập của ứng dụng này đã hết hạn hoặc đã bị kết thúc.",
@@ -945,7 +950,7 @@
     "importPageInTrash": "Trang đích để nhập đang ở trong Thùng rác nên chưa có gì được nhập.",
     "restorePageThenImportAgain": "Khôi phục trang từ Thùng rác rồi nhập lại.",
     "importPageDeletedForGood": "Trang đích để nhập đã bị xóa vĩnh viễn nên chưa có gì được nhập.",
-    "ownerBringsDeletedPageBack": "Trong vòng 30 ngày, chủ sở hữu không gian làm việc có thể khôi phục trang trong Bảo mật → Lưu giữ dữ liệu; sau đó khôi phục trang từ Thùng rác và nhập lại.",
+    "ownerBringsDeletedPageBack": "Trong vòng 30 ngày, chủ sở hữu không gian làm việc có thể khôi phục trang trong Bảo mật → Thời gian lưu giữ dữ liệu; sau đó khôi phục trang từ Thùng rác và nhập lại.",
     "importAgainOnceRestored": "Thử lại cũng không nhập được cho đến khi trang được khôi phục.",
     "pageInTrashCantChange": "Không thể thay đổi trang đang ở trong Thùng rác cho đến khi trang được khôi phục.",
     "restorePageThenTryAgain": "Khôi phục trang từ Thùng rác rồi thử lại.",
@@ -953,11 +958,14 @@
     "databaseItemInTrashCantChange": "Mục trong cơ sở dữ liệu ở Thùng rác không thể thay đổi cho đến khi được khôi phục.",
     "restoreDatabaseItemThenTryAgain": "Khôi phục mục từ Thùng rác rồi thử lại.",
     "lockChangedSince": "Trong lúc đó, trang đã được khóa hoặc mở khóa ở nơi khác nên thay đổi khóa được thực hiện tại đây không được áp dụng.",
-    "archiveChangedSince": "Trong lúc đó, trang đã được lưu trữ hoặc hủy lưu trữ ở nơi khác nên thay đổi được thực hiện tại đây không được áp dụng.",
+    "archiveChangedSince": "Trong lúc đó, trang đã được lưu trữ hoặc bỏ lưu trữ ở nơi khác nên thay đổi được thực hiện tại đây không được áp dụng.",
     "placeChangedSince": "Trong lúc đó, trang đã được di chuyển đến nơi khác nên thao tác di chuyển thực hiện tại đây không được áp dụng.",
     "trashChangedSince": "Trong lúc đó, trang đã được chuyển vào Thùng rác hoặc khôi phục ở nơi khác nên thay đổi được thực hiện tại đây không được áp dụng.",
     "viewChangedSince": "Trong lúc đó, chế độ xem này đã bị xóa hoặc cùng một cài đặt đã bị thay đổi ở nơi khác nên thay đổi được thực hiện tại đây không được áp dụng.",
     "databaseItemGoneSince": "Trong lúc đó, mục cơ sở dữ liệu này đã bị xóa vĩnh viễn ở nơi khác hoặc bạn không còn mở được nó, nên thay đổi được thực hiện tại đây không được áp dụng.",
+    "blockKindKept": "Khối đang được các bản sao đồng bộ hiển thị, hoặc khối có chứa tệp hay cơ sở dữ liệu, sẽ mất nội dung đó nếu chuyển thành loại khối khác, nên khối được giữ nguyên.",
+    "addBlockBelowInstead": "Nếu cần văn bản ở đó, hãy thêm một khối mới bên dưới.",
+    "sameTurnIsRefusedAgain": "Thử lại với chính khối này cũng không thay đổi được kết quả.",
     "changeAgainAsItStands": "Xem trạng thái hiện tại và thay đổi lại nếu bạn vẫn muốn.",
     "tryAgainAsItStands": "Bạn có thể thay đổi lại an toàn từ trạng thái hiện tại.",
     "tryAgainOnceDatabaseItemRestored": "Thử lại sẽ không có tác dụng cho đến khi mục được khôi phục.",
@@ -966,7 +974,7 @@
     "optionRefusedUntilRenamed": "Thử lại sau khi đổi tên.",
     "optionNameTaken": "Thuộc tính này đã có tùy chọn mang tên đó.",
     "useAnotherOptionName": "Hãy dùng tên khác hoặc chọn tùy chọn đã có sẵn.",
-    "optionsInUseLeftOut": "Thay đổi này bỏ qua các tùy chọn mà các trang đang sử dụng.",
+    "optionsInUseLeftOut": "Thay đổi này loại bỏ các tùy chọn mà các trang đang sử dụng.",
     "keepOptionsOrDeleteOneByOne": "Hãy giữ các tùy chọn đó hoặc xóa từng tùy chọn một trong menu của tùy chọn đó.",
     "optionsRefusedUntilKeptOrDeleted": "Nếu thử lại y nguyên, yêu cầu vẫn bị từ chối vì cùng một lý do.",
     "providerEmailUnverified": "Nhà cung cấp đăng nhập không cho biết địa chỉ email này đã được xác minh.",

@@ -22,6 +22,33 @@ type Share struct {
 	Channel string `json:"channel"`
 }
 
+// Apps are the names of the apps an export says were put in or taken out
+// (integration_logs.json), by their IDs; none for one without the list, or
+// with one that can't be read: it is only for names.
+func (export *Export) Apps() map[string]string {
+	apps := map[string]string{}
+	if export.files["integration_logs.json"] == nil {
+		return apps
+	}
+	logs, _ := readAll[struct {
+		App         any    `json:"app_id"`
+		AppName     string `json:"app_type"`
+		Service     any    `json:"service_id"`
+		ServiceName string `json:"service_type"`
+	}](export, "integration_logs.json")
+	for _, log := range logs {
+		for _, one := range []struct {
+			id   any
+			name string
+		}{{log.Service, log.ServiceName}, {log.App, log.AppName}} {
+			if id, _ := one.id.(string); id != "" && one.name != "" {
+				apps[id] = one.name
+			}
+		}
+	}
+	return apps
+}
+
 // Canvases are the canvases an export lists, none for one without the list.
 func (export *Export) Canvases() ([]Canvas, error) {
 	if export.files["canvases.json"] == nil {

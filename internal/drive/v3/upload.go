@@ -11,10 +11,10 @@ import (
 	"strings"
 )
 
-// upload answers files.create and files.update with content, by Google's
-// three ways (uploadType): media, the content alone; multipart, the
-// resource and the content in one request; resumable, a session the
-// content arrives in, in one request or many.
+// upload answers files.create and files.update with content, by the Drive API's
+// three ways (uploadType): media, the content alone; multipart, the resource
+// and the content in one request; resumable, a session the content arrives in,
+// in one request or many.
 func (api *API) upload(response http.ResponseWriter, request *http.Request, person member) {
 	values := request.URL.Query()
 	if values.Get("upload_id") != "" {
@@ -43,7 +43,7 @@ func mediaType(header string) string {
 }
 
 // uploadMedia takes the content alone, of its given length or, sent in
-// chunks as Google also takes it, of all the request holds.
+// chunks as the Drive API also takes it, of all the request holds.
 func (api *API) uploadMedia(response http.ResponseWriter, request *http.Request, person member) {
 	if err := api.roomBeforeUpload(request.Context(), person, request.PathValue("fileId"), nil, request.ContentLength); err != nil {
 		writeFailure(response, err)
@@ -135,7 +135,7 @@ func (api *API) finishUpload(response http.ResponseWriter, request *http.Request
 		writeFailure(response, err)
 		return
 	}
-	api.answerUpdated(response, request, person, written)
+	api.answerUpdated(response, request, person, written, wanted)
 }
 
 func (api *API) writeUpload(ctx context.Context, person member, id string, wanted metadata, body *content, addParents, removeParents string) (string, error) {
@@ -146,7 +146,7 @@ func (api *API) writeUpload(ctx context.Context, person member, id string, wante
 // an item that had content before, told it as it was (after, nil for nothing).
 func (api *API) writeUploadAfter(ctx context.Context, person member, id string, wanted metadata, body *content, addParents, removeParents string,
 	after func(ctx context.Context, tx *sql.Tx, person member, was *file) error) (string, error) {
-	if err := api.takeThumbnail(ctx, &wanted); err != nil {
+	if err := api.takeThumbnail(ctx, &wanted, id, body); err != nil {
 		return "", err
 	}
 	tx, err := api.store.DB().BeginTx(ctx, nil)
@@ -155,7 +155,23 @@ func (api *API) writeUploadAfter(ctx context.Context, person member, id string, 
 	}
 	defer tx.Rollback()
 	added := body.size
+	if wanted.words && body.guessed {
+		body.mimeType = "text/plain"
+	}
+	// What the content was called where it came from is its version's name,
+	// and no name for the file itself.
+	if wanted.OriginalFilename != nil && *wanted.OriginalFilename != "" {
+		if id == "" && wanted.Name == nil {
+			wanted.Name = new(nameOr("", body.mimeType))
+		}
+		body.originalName = *wanted.OriginalFilename
+	}
 	if id == "" {
+		if wanted.words && wanted.Name != nil {
+			if err := wordsMade(*wanted.Name, body.mimeType); err != nil {
+				return "", err
+			}
+		}
 		if body.originalName == "" && wanted.Name != nil {
 			body.originalName = *wanted.Name
 		}
@@ -172,6 +188,15 @@ func (api *API) writeUploadAfter(ctx context.Context, person member, id string, 
 		case err != nil:
 			return "", err
 		}
+		if wanted.words && atLeast(role, "writer") {
+			given := body.mimeType
+			if body.guessed {
+				given = ""
+			}
+			if err := api.wordsWritten(ctx, tx, item, given); err != nil {
+				return "", err
+			}
+		}
 		// New content whose type the request didn't give keeps the file's
 		// own: a Markdown file written again as bytes stays Markdown.
 		if body.guessed && item.MimeType != "" && item.MimeType != "application/octet-stream" {
@@ -182,6 +207,11 @@ func (api *API) writeUploadAfter(ctx context.Context, person member, id string, 
 		}
 		if item.Size.Valid {
 			added -= item.Size.Int64
+		}
+		// Content that says no name of its own came under the one the file has
+		// now, whatever the file is called later.
+		if body.originalName == "" {
+			body.originalName = item.Name
 		}
 		if err := api.applyUpdate(ctx, tx, person, item, role, wanted, addParents, removeParents, body); err != nil {
 			return "", err

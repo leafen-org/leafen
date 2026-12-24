@@ -16,6 +16,17 @@
           "limit": "Hoeveel"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webclips",
+      "title": "Titel",
+      "uRL": "URL",
+      "excerpt": "Fragment",
+      "byline": "Auteur",
+      "keywords": "Trefwoorden",
+      "note": "Notitie",
+      "sentFrom": "Verzonden vanaf",
+      "received": "Ontvangen"
     }
   },
   "document-viewer": {
@@ -31,12 +42,12 @@
   },
   "import-toolbox": {
     "name": "Importtoolbox",
-    "description": "Verplaatst spaces en notities uit andere tools naar Leafen via het plan en het rapport van de migratie: Confluence, Evernote, Logseq, SiYuan, Obsidian-vaults en Markdown-exports.",
+    "description": "Verplaatst ruimtes en notities uit andere tools naar Leafen via het plan en het rapport van de migratie: Confluence, Evernote, Logseq, SiYuan, Obsidian-kluizen en Markdown-exports.",
     "surfaces": {
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Een space uit je account of de HTML-export ervan"
+          "description": "Een ruimte uit je account of de HTML-export ervan"
         },
         "evernote": {
           "name": "Evernote",
@@ -44,7 +55,7 @@
         },
         "logseq": {
           "name": "Logseq",
-          "description": "Een graphmap, als ZIP"
+          "description": "De map van een graaf, als ZIP"
         },
         "siyuan": {
           "name": "SiYuan",
@@ -52,7 +63,7 @@
         },
         "markdown": {
           "name": "Markdown-tools",
-          "description": "Een Obsidian-vault, of de Markdown-export van Bear, Joplin, Craft of Roam"
+          "description": "Een Obsidian-kluis, of de Markdown-export van Bear, Joplin, Craft of Roam"
         }
       }
     },
@@ -99,13 +110,13 @@
     },
     "schedules": {
       "morning": {
-        "name": "Herinnering op weekdagen voor wachtende goedkeuringen"
+        "name": "Herinnering op werkdagen aan wachtende goedkeuringen"
       }
     },
     "actions": {
       "submit": {
         "name": "Goedkeuring aanvragen",
-        "description": "Stuurt een aanvraag naar de persoon die het goedkeurt.",
+        "description": "Stuurt een aanvraag naar de persoon die erover beslist.",
         "inputLabels": {
           "requestId": "Aanvraag",
           "title": "Titel",
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Goedkeuring aanvragen"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Goedkeuringsaanvragen",
+      "title": "Titel",
+      "status": "Status",
+      "draft": "Concept",
+      "waiting": "Wachtend",
+      "approved": "Goedgekeurd",
+      "rejected": "Afgewezen",
+      "requester": "Aanvrager",
+      "approver": "Goedkeurder",
+      "amount": "Bedrag",
+      "reason": "Reden",
+      "relatedPage": "Gerelateerde pagina",
+      "decisionNote": "Besluitnotitie",
+      "decided": "Datum besluit"
     }
   },
   "briefing": {
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "Briefing van vandaag",
-        "description": "De openstaande taken van de persoon op einddatum en hun ongelezen vermeldingen."
+        "description": "De openstaande taken van de persoon op vervaldatum en hun ongelezen vermeldingen."
       }
     }
   },
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "Gmail met een app-wachtwoord",
-        "help": "Je Gmail-adres en een app-wachtwoord dat je in je Google-account aanmaakt (Beveiliging → 2-staps verificatie → App-wachtwoorden, op myaccount.google.com/apppasswords) — niet je Google-wachtwoord.",
+        "help": "Je Gmail-adres en een app-wachtwoord dat je in je Google-account aanmaakt (Beveiliging → Verificatie in twee stappen → App-wachtwoorden, op myaccount.google.com/apppasswords) — niet je Google-wachtwoord.",
         "fields": {
           "address": {
             "name": "Gmail-adres"
@@ -227,7 +254,7 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "Nieuwe e-mailmelding"
+        "name": "Melding bij nieuwe mail"
       }
     },
     "actions": {
@@ -244,10 +271,10 @@
         "description": "De tekst van één bericht, uit de inbox of een andere map, gemarkeerd als gelezen."
       },
       "send": {
-        "name": "E-mail sturen",
+        "name": "E-mail verzenden",
         "description": "Verstuurt een bericht vanaf het mailaccount van de persoon.",
         "inputLabels": {
-          "to": "Naar",
+          "to": "Aan",
           "cc": "Cc",
           "subject": "Onderwerp",
           "body": "Bericht",
@@ -298,6 +325,36 @@
         "table-3": "Tafel 3",
         "table-4": "Tafel 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Quizvragen",
+      "question": "Vraag",
+      "choice1": "Keuze 1",
+      "choice2": "Keuze 2",
+      "choice3": "Keuze 3",
+      "choice4": "Keuze 4",
+      "answer": "Antwoord",
+      "theRightChoiceSNumber1": "Het nummer van de juiste keuze (1-4)",
+      "whatOpensWhenYouTypeOn": "Wat opent er als je '/' typt op een nieuwe regel?",
+      "search": "Zoeken",
+      "theBlockMenu": "Het blokmenu",
+      "settings": "Instellingen",
+      "trash": "Prullenbak",
+      "howManyDaysAreInA": "Hoeveel dagen heeft een week?",
+      "5Days": "5 dagen",
+      "6Days": "6 dagen",
+      "7Days": "7 dagen",
+      "8Days": "8 dagen",
+      "howManyColorsIsARainbow": "Hoeveel kleuren worden er meestal aan een regenboog toegeschreven?",
+      "seven": "Zeven",
+      "five": "Vijf",
+      "nine": "Negen",
+      "three": "Drie",
+      "quizResults": "Quizresultaten",
+      "table": "Tafel",
+      "ended": "Beëindigd",
+      "ranking": "Ranglijst",
+      "questions": "Vragen"
     }
   },
   "vault": {
@@ -327,7 +384,7 @@
         }
       },
       "signout": {
-        "name": "Op elk apparaat uitloggen"
+        "name": "Alle apparaten uitloggen"
       },
       "reset": {
         "name": "Mijn kluis wissen en opnieuw beginnen"
@@ -352,6 +409,61 @@
           "link": "Groep"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Kluisaccounts",
+      "vaultDevices": "Kluisapparaten",
+      "vaultFolders": "Kluismappen",
+      "vaultSharedVaults": "Gedeelde kluizen",
+      "vaultSharedVaultMembers": "Leden van gedeelde kluizen",
+      "vaultCollections": "Kluiscollecties",
+      "vaultItems": "Kluisitems",
+      "vaultSettings": "Kluisinstellingen",
+      "email": "E-mailadres",
+      "person": "Persoon",
+      "status": "Status",
+      "pending": "wachtend",
+      "active": "actief",
+      "closed": "gesloten",
+      "invited": "uitgenodigd",
+      "accepted": "geaccepteerd",
+      "confirmed": "bevestigd",
+      "revoked": "ingetrokken",
+      "name": "Naam",
+      "hint": "Hint",
+      "key": "Sleutel",
+      "publicKey": "Openbare sleutel",
+      "privateKey": "Privésleutel",
+      "stamp": "Stempel",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iteraties",
+      "memory": "Geheugen",
+      "parallelism": "Parallelisme",
+      "created": "Aangemaakt",
+      "revision": "Revisie",
+      "expires": "Verloopt",
+      "identifier": "ID",
+      "account": "Account",
+      "type": "Type",
+      "refresh": "Vernieuwing",
+      "seen": "Gezien",
+      "billingEmail": "Facturatie-e-mail",
+      "groups": "Groepen",
+      "organization": "Organisatie",
+      "role": "Rol",
+      "source": "Bron",
+      "accessAll": "Toegang tot alles",
+      "collections": "Collecties",
+      "externalId": "Externe ID",
+      "kind": "Soort",
+      "folder": "Map",
+      "favorite": "Favoriet",
+      "data": "Gegevens",
+      "deleted": "Verwijderd",
+      "places": "Plaatsen",
+      "value": "Waarde"
     }
   },
   "webdav": {
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Notitie lezen",
-        "description": "Een notitie zoals geschreven, met de front matter, links en tags.",
+        "description": "Een notitie zoals geschreven, met de frontmatter, links en tags.",
         "inputLabels": {
           "path": "Pad"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mijn bestanden",
+      "sharedFiles": "Gedeelde bestanden"
     }
   }
 }

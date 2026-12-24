@@ -1,7 +1,7 @@
-// The column of buttons down the right of a presentation, as the original's: each a picture in a pill with its word
-// under it, the column in the middle of what is under the file's name. The original's others make slides and pictures
-// with its assistant, search stock pictures, or record and turn a presentation into a video with other services of its
-// maker's, which Leafen hasn't: Upload is the one here, which puts a picture of the drive's on the slide.
+// The column of buttons down the right of a presentation: each a picture in a pill with its word under it, the column
+// in the middle of what is under the file's name. Leafen has no assistant, stock pictures or recording to put beside
+// it: Upload is the one here, which puts a picture of the drive's on the slide. A window too narrow for the column and
+// the slide both hasn't it (slide-rail.css).
 import { FolderIcon } from "@leafen/shared-web/icons";
 import { t } from "../i18n";
 import { imageFromDrive } from "./slides";

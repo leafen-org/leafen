@@ -1,20 +1,24 @@
-// What an app is let do and told of, as Slack's OAuth & Permissions, Event
-// Subscriptions and Incoming Webhooks pages: its tokens, the addresses it
-// sends people back to and its scopes (PKCE and revoking every token in
-// OauthMore.tsx); the events it hears, where, and whether what it missed is
-// tried again for a day; the addresses that post to channels.
-import { useState } from "react";
+// What an app is let do and told of, the OAuth & Permissions and Event
+// Subscriptions pages: its tokens, the addresses it sends people back to and
+// its scopes (PKCE and revoking every token in OauthMore.tsx, the addresses its
+// tokens may be used from in TokenRanges.tsx); the events it hears, where, and
+// whether what it missed is tried again for a day.
+import { useEffect, useState } from "react";
 
 import * as I from "../../icons";
-import { PeoplePicker } from "../../PeoplePicker";
+import { EVENT_SCOPES, withEventScopes } from "../eventScopes";
 import type { Manifest } from "../model";
 import { Tokens } from "./Install";
 import { DelayedEvents, Pkce, RevokeAll } from "./OauthMore";
-import { Part, Secret, Switch, useAppCall, useManifestSave, type PageProps } from "./parts";
+import { TokenRanges } from "./TokenRanges";
+import { Part, Switch, useAppCall, useManifestSave, type PageProps } from "./parts";
 
 /** A list of words kept in the manifest — scopes, events, addresses —, each
- * taken out by its own button, one more added by typing it. */
-function Words({ t, label, words, off, onChange, placeholder }: { t: PageProps["t"]; label: string; words: string[]; off: boolean; placeholder?: string; onChange: (words: string[]) => void }) {
+ * taken out by its own button, one more added by typing it; one that must
+ * stay (kept) can't be taken out. */
+function Words({ t, label, words, off, onChange, placeholder, kept }: {
+  t: PageProps["t"]; label: string; words: string[]; off: boolean; placeholder?: string; onChange: (words: string[]) => void; kept?: (word: string) => boolean;
+}) {
   const [typed, setTyped] = useState("");
   const add = () => {
     const word = typed.trim();
@@ -28,7 +32,7 @@ function Words({ t, label, words, off, onChange, placeholder }: { t: PageProps["
           {words.map((word) => (
             <li key={word}>
               <code>{word}</code>
-              <button type="button" className="m-icon-button" aria-label={t("orgPlaceTakeOut", { workspace: word })} disabled={off}
+              <button type="button" className="m-icon-button" aria-label={t("orgPlaceTakeOut", { workspace: word })} disabled={off || kept?.(word)}
                 onClick={() => onChange(words.filter((one) => one !== word))}><I.Trash size={14} /></button>
             </li>
           ))}
@@ -50,6 +54,9 @@ export function Permissions(props: PageProps) {
     manifest.oauth_config = change({ ...manifest.oauth_config });
   });
   const rotating = Boolean(app.manifest.settings?.token_rotation_enabled);
+  // A scope an event it hears needs stays.
+  const heard = app.manifest.settings?.event_subscriptions;
+  const needed = (events: string[] | undefined) => (scope: string) => (events ?? []).some((event) => EVENT_SCOPES[event] === scope);
   return (
     <div className="m-app-parts">
       <Part title={t("appRotation")} help={t("appRotationHelp")}>
@@ -64,29 +71,40 @@ export function Permissions(props: PageProps) {
       </Part>
       <Pkce {...props} />
       <Tokens {...props} />
-      <Part title={t("appRedirects")} help={t("appRedirectsHelp")}>
-        <Words t={t} label={t("appRedirectAdd")} words={oauth.redirect_urls ?? []} off={going} placeholder="https://"
-          onChange={(urls) => setOauth((now) => ({ ...now, redirect_urls: urls.length ? urls : undefined }))} />
-      </Part>
+      <Redirects t={t} saved={oauth.redirect_urls ?? []} going={going} onSave={(urls) => setOauth((now) => ({ ...now, redirect_urls: urls.length ? urls : undefined }))} />
       <Part title={t("appScopes")} help={t("appScopesHelp")}>
         <h3>{t("appBotScopes")}</h3>
         <p className="m-dim">{t("appBotScopesHelp")}</p>
-        <Words t={t} label={t("appScopeAdd")} words={oauth.scopes?.bot ?? []} off={going}
+        <Words t={t} label={t("appScopeAdd")} words={oauth.scopes?.bot ?? []} off={going} kept={needed(heard?.bot_events)}
           onChange={(scopes) => setOauth((now) => ({ ...now, scopes: { ...now.scopes, bot: scopes } }))} />
         <h3>{t("appUserScopes")}</h3>
         <p className="m-dim">{t("appUserScopesHelp")}</p>
-        <Words t={t} label={t("appScopeAdd")} words={oauth.scopes?.user ?? []} off={going}
+        <Words t={t} label={t("appScopeAdd")} words={oauth.scopes?.user ?? []} off={going} kept={needed(heard?.user_events)}
           onChange={(scopes) => setOauth((now) => ({ ...now, scopes: { ...now.scopes, user: scopes } }))} />
       </Part>
       <Connections {...props} />
+      <TokenRanges {...props} />
       <RevokeAll {...props} />
     </div>
   );
 }
 
-/** User Connections, as Slack's: people connect their accounts of the app's
- * own service from the messenger — which needs its presses (Interactivity or
- * Socket Mode) and the two events that ask and answer for it. */
+/** The addresses an app sends people back to, changed here and kept once saved. */
+function Redirects({ t, saved, going, onSave }: { t: PageProps["t"]; saved: string[]; going: boolean; onSave: (urls: string[]) => void }) {
+  const [urls, setUrls] = useState(saved);
+  const was = saved.join("\n"), changed = urls.join("\n") !== was;
+  useEffect(() => setUrls(saved), [was]);
+  return (
+    <Part title={t("appRedirects")} help={t("appRedirectsHelp")}>
+      <Words t={t} label={t("appRedirectAdd")} words={urls} off={going} placeholder="https://" onChange={setUrls} />
+      <div className="m-app-buttons"><button type="button" className="m-green" disabled={going || !changed} onClick={() => onSave(urls)}>{t("appRedirectsSave")}</button></div>
+    </Part>
+  );
+}
+
+/** User Connections: people connect their accounts of the app's own service from the messenger —
+ * which needs its presses (Interactivity or Socket Mode) and the two events that ask and answer for
+ * it. */
 function Connections(props: PageProps) {
   const { t, app } = props;
   const { save, going } = useManifestSave(props);
@@ -121,6 +139,13 @@ export function Events(props: PageProps) {
     else settings.event_subscriptions = { ...settings.event_subscriptions, ...change };
     manifest.settings = settings;
   });
+  // An event added brings the scope it needs — its bot's, or a person's.
+  const setEvents = (side: "bot" | "user", events: string[]) => void save((manifest) => {
+    const scopes = { ...manifest.oauth_config?.scopes };
+    scopes[side] = withEventScopes(scopes[side] ?? [], events);
+    manifest.oauth_config = { ...manifest.oauth_config, scopes };
+    manifest.settings = { ...manifest.settings, event_subscriptions: { ...manifest.settings?.event_subscriptions, [side === "bot" ? "bot_events" : "user_events"]: events } };
+  });
   return (
     <div className="m-app-parts">
       <Part title={t("appEvents")} help={t("appEventsHelp")}
@@ -140,10 +165,10 @@ export function Events(props: PageProps) {
         <>
           <DelayedEvents {...props} />
           <Part title={t("appBotEvents")} help={t("appBotEventsHelp")}>
-            <Words t={t} label={t("appEventAdd")} words={heard.bot_events ?? []} off={going} onChange={(events) => setHeard({ bot_events: events })} />
+            <Words t={t} label={t("appEventAdd")} words={heard.bot_events ?? []} off={going} onChange={(events) => setEvents("bot", events)} />
           </Part>
           <Part title={t("appUserEvents")} help={t("appUserEventsHelp")}>
-            <Words t={t} label={t("appEventAdd")} words={heard.user_events ?? []} off={going} onChange={(events) => setHeard({ user_events: events })} />
+            <Words t={t} label={t("appEventAdd")} words={heard.user_events ?? []} off={going} onChange={(events) => setEvents("user", events)} />
           </Part>
           <Part title={t("appUnfurlDomains")} help={t("appUnfurlDomainsHelp")}>
             <Words t={t} label={t("appUnfurlAdd")} words={app.manifest.features?.unfurl_domains ?? []} off={going} placeholder="example.com"
@@ -152,51 +177,6 @@ export function Events(props: PageProps) {
               })} />
           </Part>
         </>
-      )}
-    </div>
-  );
-}
-
-export function Hooks(props: PageProps) {
-  const { t, app } = props;
-  const { save, going } = useManifestSave(props);
-  const { run, going: changing } = useAppCall(props);
-  const bot = app.manifest.oauth_config?.scopes?.bot ?? [];
-  const on = bot.includes("incoming-webhook");
-  const at = app.installation;
-  const [made, setMade] = useState("");
-  return (
-    <div className="m-app-parts">
-      <Part title={t("appHooksActivate")} help={t("appHooksActivateHelp")}
-        aside={<Switch label={t("appHooksActivate")} on={on} off={going} onChange={(next) => void save((manifest) => {
-          const now = manifest.oauth_config?.scopes?.bot ?? [];
-          manifest.oauth_config = { ...manifest.oauth_config, scopes: { ...manifest.oauth_config?.scopes, bot: next ? [...now, "incoming-webhook"] : now.filter((scope) => scope !== "incoming-webhook") } };
-        })} />} />
-      {on && (
-        <Part title={t("appHooksHere")} help={t("appHooksHelp")}>
-          {!at ? <p className="m-dim">{t("appHooksInstallFirst")}</p> : (
-            <>
-              <p className="m-dim">{t("appHookSample")}</p>
-              <pre className="m-app-sample"><code>{`curl -X POST -H 'Content-type: application/json' --data '{"text":"Hello, World!"}' ${made || t("appHookYours")}`}</code></pre>
-              <table className="m-app-table">
-                <thead><tr><th>{t("appHookAddress")}</th><th>{t("appHookChannel")}</th><th>{t("appHookAddedBy")}</th><th /></tr></thead>
-                <tbody>
-                  {at.webhooks.map((hook) => (
-                    <tr key={hook.id}>
-                      <td className="m-dim">{t("appHookHidden")}</td><td># {hook.channel_name ?? hook.channel ?? ""}</td>
-                      <td>{props.people.find((one) => one.id === hook.created_by)?.name ?? ""}</td>
-                      <td><button type="button" className="m-plain m-small m-danger" disabled={changing} onClick={() => void run("apps.webhooks.delete", { webhook_id: hook.id })}>{t("delete")}</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {at.webhooks.length === 0 && <p className="m-dim">{t("appNoHooks")}</p>}
-              {made && <><Secret t={t} label={t("appHookAddress")} value={made} /><p className="m-app-once"><I.Info size={14} /> {t("appShownOnce")}</p></>}
-              <PeoplePicker t={t} label={t("appHookAdd")} placeholder={t("appHookAdd")} choices={props.channels} picked={[]} onPick={([channel]) => channel && void run("apps.webhooks.create",
-                { channel }).then((answer) => answer && setMade(`${window.location.origin}${String((answer.webhook as { url?: string })?.url ?? "")}`))} />
-            </>
-          )}
-        </Part>
       )}
     </div>
   );

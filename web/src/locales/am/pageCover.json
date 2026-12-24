@@ -4,7 +4,7 @@
     "reposition": "ቦታ ቀይር",
     "remove": "አስወግድ",
     "uploadFile": "ፋይል ስቀል",
-    "uploading": "በመስቀል ላይ...",
+    "uploading": "በመስቀል ላይ…",
     "submit": "አስገባ",
     "savePosition": "ቦታ አስቀምጥ"
   },
@@ -12,7 +12,7 @@
     "gallery": "ጋለሪ",
     "upload": "ስቀል",
     "link": "አገናኝ",
-    "unsplash": "አንስፕላሽ"
+    "unsplash": "Unsplash"
   },
   "link": {
     "placeholder": "የምስል አገናኝ ይለጥፉ…",
@@ -43,22 +43,22 @@
     "pageCover": "የገጽ ሽፋን",
     "coverVerticalPosition": "የሽፋን አቀባዊ ቦታ",
     "positionFromTop": "ከላይ {{position}}%",
-    "closeCoverMenu": "የሽፋን ምናሌን መዝጋት",
-    "changePageCover": "የገጽ ሽፋን ምስልን ማዘመን",
-    "repositionPageCover": "የሽፋን ምስል አቀማመጥን መቀየር",
-    "removePageCover": "የገጽ ሽፋንን ማስወገድ",
-    "changeCoverDialog": "ሽፋን መቀየር",
+    "closeCoverMenu": "የሽፋን ምናሌን ዝጋ",
+    "changePageCover": "የገጽ ሽፋን ምስል ቀይር",
+    "repositionPageCover": "የሽፋን ምስሉን ቦታ ቀይር",
+    "removePageCover": "የገጽ ሽፋን አስወግድ",
+    "changeCoverDialog": "ሽፋን ቀይር",
     "coverSource": "የሽፋን ምንጭ",
-    "uploadFromDevice": "ከዚህ መሣሪያ የሽፋን ምስል መስቀል",
+    "uploadFromDevice": "ከዚህ መሣሪያ የሽፋን ምስል ስቀል",
     "uploadingFile": "{{fileName}} በመስቀል ላይ",
     "coverImageLink": "የሽፋን ምስል አገናኝ",
-    "downloadCoverImage": "የሽፋን ምስልን ማውረድ"
+    "downloadCoverImage": "የሽፋን ምስሉን አውርድ"
   },
   "credit": {
-    "photoBy": "ፎቶ በ"
+    "photoBy": "ፎቶ፦"
   },
   "gallery": {
-    "colors": "ቀለም እና ግራዲየንት",
+    "colors": "ቀለሞችና ግራዲየንቶች",
     "landscapes": "Leafen መልክዓ ምድሮች",
     "textures": "Leafen ንድፎች",
     "space": "Leafen ጠፈር",
@@ -92,14 +92,14 @@
     "space4": "ሮዝ ምህዋር"
   },
   "unsplash": {
-    "search": "ምስል ይፈልጉ…",
-    "select": "የ{{author}} ፎቶ ይምረጡ፦ {{description}}",
+    "search": "ምስል ፈልግ…",
+    "select": "የ{{author}} ፎቶ ምረጥ፦ {{description}}",
     "loading": "ፎቶዎች በመጫን ላይ…",
     "applying": "ሽፋን በመተግበር ላይ…",
     "empty": "ምስሎች አልተገኙም። ሌላ ፍለጋ ይሞክሩ።",
     "error": "ፎቶዎችን መጫን አልተቻለም። እንደገና ይሞክሩ።",
     "rateLimited": "የምስል ፍለጋ ገደቡ ላይ ደርሷል። በኋላ እንደገና ይሞክሩ።",
-    "retry": "እንደገና ይሞክሩ",
+    "retry": "እንደገና ሞክር",
     "more": "ተጨማሪ ጫን",
     "previous": "ቀዳሚ ፎቶዎች"
   },

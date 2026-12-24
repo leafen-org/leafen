@@ -13,24 +13,31 @@ import (
 	"leafen.org/leafen/internal/messenger/appdoc"
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/ids"
+	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Incoming webhooks and installing by an address, as Slack's: a tool that
-// posts to a Slack webhook posts here by its address alone, and an app that
-// others install is installed through the same steps of OAuth.
+// Incoming webhooks and installing by an address: a tool that posts to a Slack
+// webhook posts here by its address alone, and an app that others install is
+// installed through the same steps of OAuth.
 
-// webhook makes an address that posts in a conversation as an app.
-func (w *web) webhook(ctx context.Context, me caller, installation store.Installation, channel store.Channel) (map[string]any, error) {
+// webhook makes an address that posts in a conversation as an app, a line there
+// saying who put it in (bot_add).
+func (w *web) webhook(ctx context.Context, me caller, installation store.Installation, channel store.Channel) (incomingWebhookWire, error) {
 	one := store.Webhook{Installation: installation.ID, Conversation: channel.PK, CreatedBy: me.user.PK, CreatedAt: w.now().Unix()}
 	var err error
 	if one.ID, err = ids.New(ids.Bot); err != nil {
-		return nil, err
+		return incomingWebhookWire{}, err
 	}
-	secret := newSecret("", 12)
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddWebhook(one, secret) }); err != nil {
-		return nil, err
+	app, err := me.data.AppByID(ctx, installation.App)
+	if err != nil {
+		return incomingWebhookWire{}, err
+	}
+	secret, settings := newSecret("", 12), Prefix+"client/"+me.workspace.ID+"/platform/apps/"+installation.App
+	if _, err := w.saySet(ctx, me, channel, func(writer *store.Writer) error { return writer.AddWebhook(one, secret) },
+		"bot_add", "added an integration to this channel: <"+w.origin()+settings+"|"+escapedText.Replace(app.Name)+">", map[string]string{"name": app.Name}); err != nil {
+		return incomingWebhookWire{}, err
 	}
 	// One over the whole organization posts by the workspace the channel is
 	// in, which may be another of the organization's than the caller's.
@@ -38,8 +45,8 @@ func (w *web) webhook(ctx context.Context, me caller, installation store.Install
 	if installation.Workspace == "" && len(channel.Workspaces) > 0 && !slices.Contains(channel.Workspaces, team) {
 		team = channel.Workspaces[0]
 	}
-	return map[string]any{"id": one.ID, "url": Prefix + "services/" + team + "/" + one.ID + "/" + secret, "channel": "#" + channel.Name, "channel_id": channel.ID,
-		"configuration_url": Prefix + "client/" + me.workspace.ID + "/platform/apps/" + installation.App}, nil
+	return incomingWebhookWire{ID: one.ID, URL: Prefix + "services/" + team + "/" + one.ID + "/" + secret, Channel: "#" + channel.Name, ChannelID: channel.ID,
+		ConfigurationURL: settings}, nil
 }
 
 func (w *web) appsWebhooksCreate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -59,7 +66,10 @@ func (w *web) appsWebhooksCreate(ctx context.Context, call *slackapi.Call) (slac
 		return nil, errors.Join(found(err, "channel_not_found"), slackapi.Refuse("channel_not_found"))
 	}
 	hook, err := w.webhook(ctx, me, installation, channel)
-	return slackapi.Result{"webhook": hook}, err
+	if err != nil {
+		return nil, err
+	}
+	return slackapi.Answer(webhookCreateAnswer{Webhook: hook}), nil
 }
 
 func (w *web) appsWebhooksDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -83,11 +93,11 @@ func (w *web) appsWebhooksDelete(ctx context.Context, call *slackapi.Call) (slac
 }
 
 // webhookPosts is what a message sent to an incoming webhook's address is
-// posted as: an integration's line (bot_message), as Slack's.
+// posted as: an integration's line (bot_message).
 const webhookPosts = "incoming-webhook"
 
 // serveWebhook posts what is sent to an incoming webhook's address, answering
-// in plain words as Slack does.
+// in plain words, as a tool that posts to one expects.
 func (w *web) serveWebhook(response http.ResponseWriter, request *http.Request) {
 	answer := func(status int, words string) {
 		response.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -113,7 +123,7 @@ func (w *web) serveWebhook(response http.ResponseWriter, request *http.Request) 
 	if err == nil {
 		args, err = webhookBody(response, request)
 	}
-	if err != nil {
+	if err != nil || !slices.ContainsFunc([]string{"text", "blocks", "attachments"}, func(name string) bool { return args[name] != nil }) {
 		answer(http.StatusBadRequest, "invalid_payload")
 		return
 	}
@@ -232,7 +242,7 @@ func (w *web) oauthAsks(ctx context.Context, me caller, call *slackapi.Call) (as
 	}) {
 		return asks, slackapi.Refuse("bad_redirect_uri")
 	}
-	return asks, pkceSendsBack(asks.manifest, asks.redirect, arg(call, "code_challenge"))
+	return asks, pkceSendsBack(asks.manifest, asks.redirect, arg(call, "code_challenge"), asks.given.bot)
 }
 
 // oauthAsk is what the screen that asks for a person's yes shows.
@@ -242,6 +252,10 @@ func (w *web) oauthAsk(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		return nil, err
 	}
 	asks, err := w.oauthAsks(ctx, me, call)
+	if refusal := (&slackapi.Error{}); errors.As(err, &refusal) && asks.app.Name != "" {
+		// The page that says a problem came up names the app.
+		return nil, &slackapi.Error{Code: refusal.Code, Detail: asks.app.Name}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +265,9 @@ func (w *web) oauthAsk(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		"team_id": me.workspace.ID, "asks_channel": slices.Contains(asks.given.bot, "incoming-webhook"), "bot_name": asks.manifest.Features.Bot.Name, "unfurl_domains": asks.manifest.Features.Unfurls}
 	// One that may be installed over the whole organization says so to its
 	// administrators, with the organization's name (app_oauth_org.go).
-	w.orgInstallInfo(ctx, me, asks.manifest, result)
+	if can, org := w.orgInstallInfo(ctx, me, asks.manifest); can != nil {
+		result["can_install_org"], result["org_name"] = *can, *org
+	}
 	return result, nil
 }
 
@@ -269,7 +285,7 @@ func (w *web) oauthAllow(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	case org:
 		teams, err = w.orgYes(ctx, call, me, asks.manifest)
 	default:
-		err = w.mayInstall(ctx, me, asks.app.ID, slices.Concat(asks.given.bot, asks.given.user))
+		err = w.mayInstall(ctx, me, asks.app.ID, asks.given.bot, asks.given.user)
 	}
 	if err != nil {
 		return nil, err
@@ -291,7 +307,7 @@ func (w *web) oauthAllow(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	granted := store.Grant{App: asks.app.ID, User: me.user.PK, Workspace: me.workspace.ID, BotScopes: asks.given.bot, UserScopes: asks.given.user, Redirect: arg(call, "redirect_uri"),
 		CreatedAt: w.now().Unix(), Org: org, Teams: teams}
 	granted.Nonce = arg(call, "nonce")
-	// PKCE, as Slack's: an S256 challenge its trade answers with the verifier.
+	// PKCE: an S256 challenge its trade answers with the verifier.
 	if challenge := arg(call, "code_challenge"); challenge != "" {
 		if method := arg(call, "code_challenge_method"); method != "" && method != "S256" {
 			return nil, slackapi.Refuse("invalid_code_challenge_method")
@@ -318,7 +334,7 @@ func (w *web) oauthAllow(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	return slackapi.Result{"redirect": back.String()}, nil
 }
 
-// grantLife is how long a code waits to be traded, as Slack's.
+// grantLife is how long a code waits to be traded.
 const grantLife = 10 * 60
 
 // oauthAccess is Slack's oauth.v2.access: an app trades a code for its
@@ -386,7 +402,7 @@ func (w *web) oauthAccess(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		if err != nil {
 			return nil, err
 		}
-		result["access_token"], result["token_type"], result["scope"], result["bot_user_id"] = token, "bot", strings.Join(granted.BotScopes, ","), people[installation.BotUser].ID
+		result["access_token"], result["token_type"], result["scope"], result["bot_user_id"] = token, "bot", strings.Join(installation.BotScopes, ","), people[installation.BotUser].ID
 		if refresh := tokens["bot_refresh"]; refresh != "" {
 			result["refresh_token"], result["expires_in"] = refresh, int(rotationLife.Seconds())
 		}
@@ -403,16 +419,22 @@ func (w *web) oauthAccess(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		if err != nil {
 			return nil, err
 		}
-		if result["incoming_webhook"], err = w.webhook(ctx, me, installation, channel); err != nil {
+		hook, err := w.webhook(ctx, me, installation, channel)
+		if err != nil {
 			return nil, err
 		}
+		// The app's own server posts to it, elsewhere: its addresses are whole.
+		if origin, unknown := w.api.Origin(call); unknown == nil {
+			hook.URL, hook.ConfigurationURL = origin+hook.URL, origin+hook.ConfigurationURL
+		}
+		result["incoming_webhook"] = hook
 	}
 	return result, nil
 }
 
-// authRevoke ends the token a call came with. With test set (1 or true) it
-// only tries it, as Slack's testing mode: the token stays and the answer
-// says it wasn't revoked.
+// authRevoke ends the token a call came with. With test set (1 or true) it only
+// tries it, the Web API's testing mode: the token stays and the answer says it
+// wasn't revoked.
 func (w *web) authRevoke(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, ok := call.As.(caller)
 	if !ok || call.Given == "" {
@@ -434,15 +456,23 @@ func (w *web) authRevoke(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	return slackapi.Result{"revoked": revoked}, err
 }
 
-// tellRevoked tells an app its tokens were revoked, as Slack's
-// tokens_revoked: the people whose user tokens went (users, or all of them
-// as it is uninstalled) and its bot's, by their user IDs.
+// tellRevoked tells an app its tokens were revoked (revokedEvent).
 func (w *web) tellRevoked(ctx context.Context, me caller, installation store.Installation, bot bool, users []string) {
+	if event := w.revokedEvent(ctx, me, installation, bot, users); event != nil {
+		w.tellApp(ctx, installation, event)
+	}
+}
+
+// revokedEvent is what an app hears of its tokens revoked, as Slack's
+// tokens_revoked: the people whose user tokens went (users, or all of them
+// as it is uninstalled) and its bot's, by their user IDs; nil when they can't
+// be read.
+func (w *web) revokedEvent(ctx context.Context, me caller, installation store.Installation, bot bool, users []string) realtime.Event {
 	oauth, bots := []string{}, []string{}
 	if users == nil {
 		people, err := me.data.TokenPeople(ctx, installation.ID)
 		if err != nil {
-			return
+			return nil
 		}
 		for _, person := range people {
 			oauth = append(oauth, person.ID)
@@ -453,16 +483,16 @@ func (w *web) tellRevoked(ctx context.Context, me caller, installation store.Ins
 	if bot && installation.BotUser != 0 {
 		people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{installation.BotUser})
 		if err != nil {
-			return
+			return nil
 		}
 		bots = append(bots, people[installation.BotUser].ID)
 	}
-	w.tellApp(ctx, installation, map[string]any{"type": "tokens_revoked", "tokens": map[string]any{"oauth": oauth, "bot": bots}})
+	return realtime.Event{"type": "tokens_revoked", "tokens": map[string]any{"oauth": oauth, "bot": bots}}
 }
 
 // hookLines are an installation's incoming webhooks as its settings list
-// them: the channel each posts in and who added it (Slack's Added By).
-func (w *web) hookLines(ctx context.Context, me caller, installation string) ([]map[string]any, error) {
+// them: the channel each posts in and who added it.
+func (w *web) hookLines(ctx context.Context, me caller, installation string) ([]appWebhookLineWire, error) {
 	webhooks, err := me.data.Webhooks(ctx, installation)
 	if err != nil {
 		return nil, err
@@ -475,14 +505,14 @@ func (w *web) hookLines(ctx context.Context, me caller, installation string) ([]
 	if err != nil {
 		return nil, err
 	}
-	hooks := []map[string]any{}
+	hooks := []appWebhookLineWire{}
 	for _, one := range webhooks {
-		hook := map[string]any{"id": one.ID, "created": one.CreatedAt}
+		hook := appWebhookLineWire{ID: one.ID, Created: one.CreatedAt}
 		if channel, err := me.data.ChannelByPK(ctx, me.user.PK, one.Conversation); err == nil {
-			hook["channel"], hook["channel_name"] = channel.ID, channel.Name
+			hook.Channel, hook.ChannelName = channel.ID, channel.Name
 		}
 		if person, ok := added[one.CreatedBy]; ok {
-			hook["created_by"] = person.ID
+			hook.CreatedBy = person.ID
 		}
 		hooks = append(hooks, hook)
 	}

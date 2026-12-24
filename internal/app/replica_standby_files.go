@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"os"
-	"path/filepath"
 	"sync/atomic"
 	"time"
 )
@@ -26,6 +24,8 @@ const standbyFilesSoon = 500 * time.Millisecond
 
 // standbyReceiving is a standby's receiving of files.
 type standbyReceiving struct {
+	// named is that the one under way looks for the files the databases name.
+	named bool
 	// ended gets how the one under way ended; nil with none.
 	ended chan error
 	// whole says that the last one brought all that the list held.
@@ -75,7 +75,7 @@ func (reader comingReader) Read(buffer []byte) (int, error) {
 
 // takesOver says whether a takeover may begin now.
 func (session *standbySession) takesOver() bool {
-	return session.receiving.ended == nil && session.receiving.whole
+	return session.receiving.ended == nil && session.receiving.whole && session.lacks == nil && session.databasesHere() && session.filesKnown()
 }
 
 // filesReceived hears how the receiving under way ended, waiting for it for as
@@ -87,8 +87,16 @@ func (session *standbySession) filesReceived(wait time.Duration) error {
 	select {
 	case err := <-session.receiving.ended:
 		// The next begins a while on: a takeover that waited for this one goes first.
+		named := session.receiving.named
 		session.receiving, session.lastFiles = standbyReceiving{whole: err == nil}, time.Now()
-		if errors.Is(err, errReplicaPlaceAnew) {
+		if errors.Is(err, errReplicaPlaceAnew) || errors.Is(err, errStandbyReadingAnew) {
+			return nil
+		}
+		// What the replica lacks keeps nothing else from being followed
+		// (replica_standby_lacks.go).
+		if lacks := lacksOnly(err); err == nil || lacks != nil {
+			session.namedLooked = session.namedLooked || named
+			session.noteFiles(lacks)
 			return nil
 		}
 		return err
@@ -104,7 +112,7 @@ func (session *standbySession) receiveFiles() error {
 		return nil
 	}
 	ended, coming := make(chan error, 1), &standbyComing{began: time.Now()}
-	session.receiving.ended, session.receiving.coming = ended, coming
+	session.receiving.ended, session.receiving.coming, session.receiving.named = ended, coming, session.askNamed.Load()
 	go func() { ended <- session.receiveFilesNow(coming) }()
 	return session.filesReceived(standbyFilesSoon)
 }
@@ -137,62 +145,72 @@ func (session *standbySession) stopReceiving() {
 	}
 }
 
-// syncFiles brings the followed files to the list of the replica in store. Each
-// is on the applied list once it is whole on the disk, and the list is kept
-// however the rest goes, so a file received isn't received again. What is still
-// to come is counted in coming.
+// syncFiles brings the followed files to the list of the replica in store. What
+// is still to come is counted in coming first. Once every file came, only the
+// paths the list's new pieces name are looked at (replica_files_followed.go).
 func (session *standbySession) syncFiles(store scheduledBackupStore, coming *standbyComing) (err error) {
-	held, err := readReplicaFileList(store, scheduledBackupRootName, session.key)
+	named := session.askNamed.Load()
+	if named && !session.namedLooked {
+		// Its list says nothing new; the databases do.
+		session.listed = replicaFilesFollowed{}
+	}
+	turn, err := session.listed.readOn(store, scheduledBackupRootName, session.key, session.runner.app.DataDir())
+	defer turn.drop()
 	if err != nil {
+		session.listed.done(turn, false)
 		return err
 	}
-	dropServiceFileEntries(held)
-	root := session.files()
-	changed := false
+	if turn.unchanged() {
+		return nil
+	}
+	wentBack := false
+	if turn.all {
+		// An older list lets go of none of what came after it.
+		older, err := session.placeOlder(session.ctx, store)
+		if err != nil || older != nil {
+			session.listed.done(turn, false)
+			if err == nil {
+				err = session.bringNamed(store, coming)
+			}
+			return err
+		}
+		session.named = standbyNamed{}
+		wentBack = session.listWentBack(turn.pieces)
+		turn.listed.gap = turn.listed.gap || wentBack
+	}
 	defer func() {
-		if changed {
-			err = errors.Join(err, session.saveApplied())
+		if err == nil || lacksOnly(err) != nil {
+			err = errors.Join(err, session.noteListed(turn.pieces))
 		}
+		session.listed.done(turn, err == nil)
 	}()
-	for path, entry := range held {
-		if session.applied[path] != entry.SHA256 {
+	if len(turn.pieces) == 0 {
+		// A place that went for a moment has no list, and lets no file go.
+		if pieces, err := replicaFilePiecesHere(store, scheduledBackupRootName, session.key); err != nil {
+			return err
+		} else if len(pieces) > 0 {
+			return errReplicaMissing
+		}
+	}
+	bringing := &standbyBringing{session: session, store: store, coming: coming, gap: turn.listed.gap, lacking: &replicaLacks{}}
+	if err := turn.changes(session.applied, func(change standbyFileChange) error {
+		if change.listed {
 			coming.files.Add(1)
-			coming.bytes.Add(entry.Bytes)
+			coming.bytes.Add(change.entry.Bytes)
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
-	for path, entry := range held {
-		if session.applied[path] == entry.SHA256 {
-			continue
-		}
-		content, err := session.key.reader(store, scheduledBackupBlobStorePath(scheduledBackupRootName, session.key.blobName(entry.SHA256)))
-		if err != nil {
+	if err := turn.changes(session.applied, bringing.add); err != nil {
+		return err
+	}
+	// A replica chosen over what is here ends where it ends.
+	session.listGap = bringing.gap && !(wentBack && session.fromReplica)
+	if bringing.gap || named {
+		if err := bringing.askRecords(session.ctx, turn.listed); err != nil {
 			return err
 		}
-		target := filepath.Join(root, filepath.FromSlash(path))
-		partial := target + ".partial"
-		_ = os.Remove(partial)
-		err = os.MkdirAll(filepath.Dir(target), 0o700)
-		if err == nil {
-			err = restoreScheduledBackupFile(comingReader{content, coming}, partial, entry)
-		}
-		content.Close()
-		if err == nil {
-			err = os.Rename(partial, target)
-		}
-		if err != nil {
-			_ = os.Remove(partial)
-			return err
-		}
-		session.applied[path] = entry.SHA256
-		coming.files.Add(-1)
-		changed = true
 	}
-	for path := range session.applied {
-		if _, ok := held[path]; !ok {
-			_ = os.Remove(filepath.Join(root, filepath.FromSlash(path)))
-			delete(session.applied, path)
-			changed = true
-		}
-	}
-	return nil
+	return errors.Join(bringing.bring(), bringing.lacked(session.ctx))
 }

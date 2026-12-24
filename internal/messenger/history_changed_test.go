@@ -11,7 +11,7 @@ import (
 
 // Messages a channel's retention lets go of are told as its history changed
 // at once (channel_history_changed); a group direct message closed is told
-// as mpim_close and, by Slack's older name for it, group_close.
+// as mpim_close and, by the Events API's older name for it, group_close.
 func TestHistoryChangedAndGroupClose(t *testing.T) {
 	routes, service := serverWith(t)
 	const admin, member, third = "admin00000000001", "member0000000002", "third00000000003"

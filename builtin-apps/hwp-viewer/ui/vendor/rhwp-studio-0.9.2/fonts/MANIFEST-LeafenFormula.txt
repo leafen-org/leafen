@@ -1,0 +1,19 @@
+Leafen Formula — a derived work of Latin Modern Math
+
+Files:
+  LeafenFormula.woff2
+
+Made from: Latin Modern Math 1.959, LatinModernMath-Regular.woff2 as rhwp's tag v0.9.2 carries it (assets/fonts,
+  https://github.com/edwardkim/rhwp), SHA-256 b11060f37967c090457580275129d0d7da1d5fbfc82b04e78c91aa31977f547c;
+  published by GUST, https://www.gust.org.pl/projects/e-foundry/lm-math
+Copyright 2012--2014 B. Jackowski, P. Strzelczyk and P. Pianowski (on behalf of TeX users groups).
+License: the GUST Font License (LICENSE-GUST.txt), which is the LaTeX Project Public License 1.3c or later
+  (https://www.latex-project.org/lppl.txt).
+
+Changed from it, by build-formula-font.py with fontTools 4.69.1:
+  - cut to the letters, signs and slanted letters formulas are written with, without its OpenType MATH, GSUB, GPOS and GDEF tables
+  - its glyphs also answer at the private code points Hancom's formula fonts have their letters, digits and signs at
+    (U+E000 to U+E0FE), three of them, an arrow's two heads and its shaft, moved or drawn to join there
+  - its name, as the license asks of a changed font
+
+It holds nothing of Hancom's fonts.

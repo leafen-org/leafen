@@ -32,7 +32,7 @@
     "agentConnected": "Conectado ao Leafen."
   },
   "shows": "Ao colar o texto em um agente, a conexão acontece assim",
-  "tried": "Testado com o app Claude (aba Code), Claude Code e Codex.",
+  "tried": "Testado com o app Claude (guia Code), Claude Code e Codex.",
   "chatOnly": {
     "otherWays": "Um app que só conversa não consegue se conectar sozinho: conecte-o em <way>“{{ways}}”</way>.",
     "publicAddress": "Um app que só conversa não consegue se conectar sozinho: primeiro ele precisa de um <way>endereço público</way>."

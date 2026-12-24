@@ -1,11 +1,13 @@
 // The windows over a conversation, opened from its header, the sidebar or a
 // page: a direct message's, a group direct message's (and its name) and a
 // channel's details, and making a channel. A sidebar row's menu opens a
-// conversation's details or a group's name over the one open, as Slack's,
-// without opening it.
+// conversation's details or a group's name over the one open, without opening
+// it.
+import { CodeChannelNewWindow } from "./CodeChannelNew";
 import { ConnectWindows } from "./ConnectWindows";
 import { useEffect, useState } from "react";
 
+import { act } from "./act";
 import { leaveConversation, starConversation } from "./channelDrawn";
 import { useAloneNote } from "./AloneNote";
 import { useOutsideNote } from "./OutsideNote";
@@ -18,6 +20,8 @@ import { Dialogs } from "./kit/Dialog";
 import type { Conversation, Person } from "./Frame";
 import { GroupDetails } from "./GroupDetails";
 import { GroupNameDialog } from "./GroupName";
+import { LeaveAsk } from "./LeaveAsk";
+import { NotifyApart } from "./NotifyApart";
 import { useLive } from "./liveBus";
 import type { RawChannel } from "./raw";
 import { peopleNames, type Place } from "./sidebar";
@@ -32,7 +36,7 @@ export function ConversationWindows(props: {
   language: string;
   workspace: string;
   // The workspaces the reader is in and the one a new channel is offered
-  // in first (Slack's Grid, for more than one).
+  // in first (for more than one).
   org?: string;
   places?: Place[];
   place?: string;
@@ -56,7 +60,8 @@ export function ConversationWindows(props: {
   onChanged: () => void;
   onLeft: () => void;
   onLeave: () => void;
-  onMade: (made: { id: string; name: string }, madeDefault: boolean) => void;
+  onMade: (made: { id: string; name: string; isPrivate: boolean }) => void;
+  onAdded: (madeDefault: boolean) => void;
 }) {
   const { t, language, me } = props;
   useAloneNote(t, props.current, me);
@@ -76,10 +81,11 @@ export function ConversationWindows(props: {
   const naming = other ? other.tab === null : props.namingGroup;
   const close = () => (other ? setOther(null) : props.onDetails(null));
   // Its star is that conversation's, not the open one's.
-  const head = other && props.head ? { ...props.head, onStar: (add: boolean) => void starConversation(other.conversation.id, add) } : props.head;
+  const head = other && props.head ? { ...props.head, onStar: (add: boolean) => void starConversation(other.conversation.id, add),
+    onJoin: (until?: number) => void act("conversations.join", { channel: other.conversation.id, ...(until ? { until: String(until) } : {}) }) } : props.head;
   // Whom a channel offers to add: the workspace's own people.
   const own = useOwnPeople(props.everyone);
-  // Slackbot's Invite people: the channel's members, adding at once. The
+  // The bot's Invite people: the channel's members, adding at once. The
   // channel's beginning's buttons: adding people, or its description, alone.
   const [adding, setAdding] = useState(false);
   const [only, setOnly] = useState<"adding" | "purpose" | "topic" | "name" | null>(null);
@@ -97,6 +103,9 @@ export function ConversationWindows(props: {
       <EntityPane t={t} names={props.names} />
       <Dialogs t={t} channels={props.channels} />
       <ConnectWindows t={t} />
+      <LeaveAsk t={t} />
+      <NotifyApart t={t} language={language} notify={props.head?.notify} />
+      <CodeChannelNewWindow t={t} language={language} me={me?.id ?? ""} names={props.names} workspace={props.workspace} places={props.places} />
       <SnippetWindows t={t} language={language} me={me?.id ?? ""} channels={props.channels} names={props.names} />
       {details && current?.kind === "group" && me && (
         <GroupDetails
@@ -108,6 +117,7 @@ export function ConversationWindows(props: {
           name={current.name}
           people={current.people}
           everyone={props.everyone.filter((one) => one.id !== me.id)}
+          names={props.names}
           groups={head?.lists.groups.map((one) => one.id) ?? []}
           buttons={<DetailsButtons t={t} current={current} head={head} />}
           onClose={close}
@@ -121,6 +131,8 @@ export function ConversationWindows(props: {
           id={current.id}
           person={current.person}
           everyone={props.everyone.filter((one) => one.id !== me?.id)}
+          names={props.names}
+          me={me?.id ?? ""}
           groups={head?.lists.groups.map((one) => one.id) ?? []}
           buttons={<DetailsButtons t={t} current={current} head={head} onHidden={() => (close(), props.onChanged())} />}
           tab={details === "tabs" ? "tabs" : "about"}
@@ -165,6 +177,7 @@ export function ConversationWindows(props: {
           me={me.id}
           onClose={() => props.onMaking(false)}
           onMade={props.onMade}
+          onAdded={props.onAdded}
         />
       )}
     </>

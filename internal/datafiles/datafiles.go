@@ -31,6 +31,8 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -81,11 +83,28 @@ type File struct {
 	// server's start neither copies it nor takes its step for one behind
 	// Newest. The service keeps the copy from before (KeepBefore).
 	Itself bool
+	// App, when set, is the app whose data the file is, which the service's
+	// name says by its address's word alone. It is read of the data folder, so
+	// that a command run beside a stopped server knows it too.
+	App func(ctx context.Context, dataDir string) (App, error)
 	// Stored, when set, names some of the files the service's records say it
 	// keeps in its area of the large-file folder, most at the most, by their
 	// keys: a copy of the data folder looks for them, so files that went with
 	// their disk aren't taken for deleted ones.
 	Stored func(ctx context.Context, db *sql.DB, most int) ([]string, error)
+	// Kept, when set, hands over every file Stored names some of, and Called
+	// is what people call the one a key is of, "" where nobody named it: a
+	// restore that lacks some of them says which, and finds those whose
+	// content the records tell though the backup's own list doesn't.
+	Kept   func(ctx context.Context, db *sql.DB, each func(KeptFile) error) error
+	Called func(ctx context.Context, db *sql.DB, key string) (string, error)
+	// Names, when set, names the other files of the set its records say there
+	// are, as the platform's its apps': a copy that lacks one can tell.
+	Names func(ctx context.Context, db *sql.DB) ([]string, error)
+	// Made, when set, tells this making of the file from another: what it
+	// answers is the same in every copy of it, however either went on, and new
+	// in one made afresh. Used is whether anyone's is in it.
+	Made func(ctx context.Context, db *sql.DB) (made string, used bool, err error)
 	// Sealed, when set, says whether the file holds a secret sealed with the
 	// server's settings key that nobody can have again without it: while it
 	// does, the server makes no new key in the place of a lost one. It is
@@ -101,22 +120,44 @@ type File struct {
 	// messenger share: it stays closed only while every one of them is off
 	// (Rest).
 	For []string
+	// Stays, when set, writes into the copy of the file at coming, which is
+	// about to take the file's place in a restore, what of the file at now a
+	// restore doesn't take back (Stay).
+	Stays func(ctx context.Context, now, coming string, staying Staying) error
+	// CopiedLast is a file others' records name what is in, as an app's name
+	// its files in the drive: a backup copies it after them, so that what they
+	// name in the copy is in its copy too.
+	CopiedLast bool
 	// Unavailable, when set, writes the answer a request gets while the
 	// service is under maintenance — any but a browser's page (Guard) — or
 	// one the server refuses before the service sees it (Refuse): a
 	// change while the server takes no changes of its own, one whose key or
 	// app's token is refused, one past the server's request limit, while it
 	// stops or while its memory is near its limit. It writes it in the shape
-	// the service's API answers its errors in, given the status and the
-	// sentence that says why: 503; 429 for too many requests now; 401 for a
+	// the service's API answers its errors in, given the status, the reason's
+	// code and the sentence that says why: 503; 429 for too many requests now; 401 for a
 	// key that has ended or never was, 403 for one that doesn't reach what it
-	// asks, such as a change by a key that only reads; 413 for an answer to
+	// asks, such as a change by a key that only reads, and for one passing on
+	// a yes nobody waits for (ApprovalRefused); 413 for an answer to
 	// an app's own call too long to hand over; 500 when the server failed.
 	// Retry-After, when there is one, is set before.
 	// Without it the answer is {"ok":false,"error":"under_maintenance",
 	// "message":…}, its error the reason's code.
-	Unavailable func(response http.ResponseWriter, status int, message string)
+	Unavailable func(response http.ResponseWriter, status int, code, message string)
 }
+
+// App is an installed app, or one removed whose data is kept, whose data a
+// file is: its ID, its names by language, and its version, "" for one removed.
+type App struct {
+	ID      string
+	Names   map[string]string
+	Version string
+}
+
+// ApprovalRefused is the reason's code of a call that passes its person's yes
+// on by the ID of a request that isn't waiting: nothing the caller lacks, only
+// to be asked again without it.
+const ApprovalRefused = "user_key_approval_refused"
 
 var (
 	registered   []File
@@ -194,11 +235,65 @@ func Found(dataDir string) {
 	}
 }
 
+// FindNamed registers the file of a service the others' records name (Names)
+// where the folder has none of it, as an app's whose data didn't come with the
+// platform's: it makes the file, empty, for its service to find (Discover).
+// Undo takes it away again.
+func FindNamed(ctx context.Context, dataDir, service string) (file File, undo func(), err error) {
+	path, named := filepath.Join(dataDir, service+".db"), false
+	for _, other := range Services() {
+		if other.Names == nil {
+			continue
+		}
+		if err := OpenAt(dataDir, other, func(db *sql.DB) error {
+			names, err := other.Names(ctx, db)
+			named = named || slices.Contains(names, filepath.Base(path))
+			return err
+		}); err != nil {
+			return File{}, nil, err
+		}
+	}
+	if !named {
+		return File{}, nil, nil
+	}
+	made, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return File{}, nil, err
+	}
+	if err := made.Close(); err != nil {
+		return File{}, nil, err
+	}
+	discoverersMu.Lock()
+	finds := slices.Clone(discoverers)
+	discoverersMu.Unlock()
+	for _, find := range finds {
+		find(dataDir)
+	}
+	file, _ = Lookup(service)
+	return file, func() { _ = os.Remove(path) }, nil
+}
+
 // Services are the services' files, in the order they were registered.
 func Services() []File {
 	registeredMu.Lock()
 	defer registeredMu.Unlock()
 	return slices.Clone(registered)
+}
+
+// ToCopy are the services' files in the order a backup copies them, one after
+// another: as they were registered, but for those copied last.
+func ToCopy() []File {
+	files := Services()
+	slices.SortStableFunc(files, func(a, b File) int {
+		switch {
+		case a.CopiedLast == b.CopiedLast:
+			return 0
+		case a.CopiedLast:
+			return 1
+		}
+		return -1
+	})
+	return files
 }
 
 // Lookup is a service's file, false for a service that registered none.

@@ -26,6 +26,7 @@ import { viewLinkErrorCodes } from "@/viewLinkWire.generated";
 import { ViewLinkFrameHost } from "./ViewLinkFrameHost";
 import styles from "./page/PageView.module.css";
 import frameStyles from "./ViewLinkView.module.css";
+import scrollers from "./VerticalScroller.module.css";
 import { plainTitleOf } from "@/lib/closedMentions";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
@@ -119,7 +120,7 @@ export function ViewLinkView() {
   if (state.status === "error") {
     const failure = publicContentFailurePresentation(state.failure, "publicContent.sharedPage");
     return (
-      <>
+      <div className={scrollers.windowToEdges}>
         <TopBar title={t("sharedPageView:title")} standalone />
         {/* The server not answering is no fault of the page: it opens once the connection is back. */}
         <div className={styles.missing} role={state.failure.kind === "offline" ? "status" : "alert"}>
@@ -129,7 +130,7 @@ export function ViewLinkView() {
             <button type="button" className={styles.restoreButton} onClick={reload}>{t("sharedPageView:tryAgain")}</button>
           </div>
         </div>
-      </>
+      </div>
     );
   }
   if (!page) return <SharedPageLoading />;
@@ -175,7 +176,7 @@ function ViewLinkSecretForm({ wrong, onOpen }: { wrong: boolean; onOpen(secret: 
     if (value.trim()) onOpen(value.trim());
   };
   return (
-    <>
+    <div className={scrollers.windowToEdges}>
       <TopBar title={t("sharedPageView:title")} standalone />
       <form className={styles.missing} onSubmit={submit} data-view-link-secret>
         <strong>{t("sharedPageView:viewSecretTitle")}</strong>
@@ -188,6 +189,6 @@ function ViewLinkSecretForm({ wrong, onOpen }: { wrong: boolean; onOpen(secret: 
           <button type="submit" className={styles.restoreButton} disabled={!value.trim()}>{t("sharedPageView:viewSecretOpen")}</button>
         </div>
       </form>
-    </>
+    </div>
   );
 }

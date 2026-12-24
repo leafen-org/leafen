@@ -114,7 +114,7 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 	requestHash := workspaceImportBatchRequestHash(workspaceID, input)
 	jobID, duplicate, reused, ended := "", false, false, false
 	err = event.App.RunInTransaction(func(txApp core.App) error {
-		if _, err := authorizeWorkspaceImportAdmission(txApp, user.Id, workspaceID, "", false, input.DataSourceID, ""); err != nil {
+		if _, err := authorizeWorkspaceImportAdmission(txApp, user.Id, workspaceID, "", input.DataSourceID, ""); err != nil {
 			return err
 		}
 		// A place held for a while takes the batch's files once that is done (workspace_import_held.go).

@@ -1,0 +1,12 @@
+{
+  "title": "Account koppelen",
+  "body": "Je account bij {service} koppelen aan de Leafen van {name}",
+  "app": "De app {app} gaat dit account gebruiken.",
+  "help": "Kies Koppelen alleen als je dit zelf hebt gestart. Is dit niet jouw naam, kies dan Annuleren.",
+  "connect": "Koppelen",
+  "cancel": "Annuleren",
+  "trialTitle": "Login testen",
+  "trialBody": "Aan {name} tonen wat {service} over jou doorgeeft",
+  "trialHelp": "Kies Tonen alleen als je deze login zelf test. Is dit niet jouw naam, kies dan Annuleren.",
+  "trialConnect": "Tonen"
+}

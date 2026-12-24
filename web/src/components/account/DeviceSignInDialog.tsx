@@ -4,6 +4,7 @@ import { api } from "@/api";
 import type { AuthSession } from "@/authWire.generated";
 import dialogs from "@/components/settings/DeveloperSettings.module.css";
 import { SettingsFormDialog } from "@/components/settings/SettingsFormDialog";
+import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
 import type { Session } from "@/types";
 import { AccountAddDevice } from "./AccountAddDevice";
 
@@ -19,6 +20,8 @@ export function DeviceSignInDialog({ session, onClose }: { session: Session; onC
   const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
   const done = useRef<HTMLButtonElement>(null);
   const sessions = useAccountSessions(session);
+  // What the product opens by itself meanwhile waits for it (windowsBesideProduct.ts).
+  useWindowBesideProduct(true);
   return (
     <SettingsFormDialog title={t("workspaceSettingsDialog:addDevice")} busy={false} wide initialFocus={done} onClose={onClose}>
       <div className={dialogs.dialogBody} data-device-sign-in-window>

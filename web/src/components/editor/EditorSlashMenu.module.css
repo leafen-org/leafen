@@ -69,11 +69,11 @@
   height: 1px;
   background: var(--menu-divider);
 }
-/* A page link's new pages go unnamed: "+"'s first, "[["'s under the pages,
+/* A group's further parts go unnamed. So do a page link's new pages: "+"'s first, "[["'s under the pages,
    9 under the last of them with the line 4 under it ("[[섞인", "[[w1315
    섞인"); the "@"
    menu names them "새 페이지". */
-.mentionSection + .mentionSection[data-unnamed] {
+.slashSection + .slashSection[data-unnamed], .mentionSection + .mentionSection[data-unnamed] {
   margin-top: 5px;
   padding-top: 4px;
 }

@@ -4,6 +4,7 @@
 // file isn't up as it opens again, to be chosen anew — never as if it had
 // not been there. Kept as the words in the boxes are (shared-web/writtenHere.ts).
 import { loadSession } from "@leafen/shared-web/authSessionStore";
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 import { changeWritten, readWritten } from "@leafen/shared-web/writtenHere";
 
 import { pageReader } from "./api";
@@ -13,7 +14,7 @@ import { pageReader } from "./api";
 type Begun = { place: string; name: string; page: string; anew: boolean };
 
 const NAME = "leafen-messenger-begun-uploads";
-const PAGE = crypto.randomUUID();
+const PAGE = randomUUID();
 // How long another tab has to say that it is there.
 const ANSWER_MS = 1_000;
 const whose = () => (loadSession() ? pageReader() : "");
@@ -38,7 +39,7 @@ function isThere(page: string): Promise<boolean> {
 
 /** Keeps the name of a file begun in a place's box; the ID it goes by until it ends. */
 export function uploadBegun(place: string, name: string, anew: boolean): string {
-  const id = crypto.randomUUID(), by = whose();
+  const id = randomUUID(), by = whose();
   if (by) void changeWritten<Begun>(NAME, by, (all) => void (all[id] = { place, name, page: PAGE, anew }));
   return id;
 }

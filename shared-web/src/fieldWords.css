@@ -1,0 +1,7 @@
+/* What is typed in a field under a screen read from the right: it reads its own way — an address from its scheme on, an English
+   name with its full stop at its end — lined up with the screen's start, its placeholder too. A field in a part kept from the
+   left (a sheet's formula bar) starts where that part does, and one that says its own way (dir) keeps it. */
+:where(:root[dir="rtl"] :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"]), textarea):not([dir], [dir="rtl"] [dir="ltr"] *)) {
+  unicode-bidi: plaintext;
+  text-align: right; /* physical: the screen's start, whichever way the words typed read */
+}

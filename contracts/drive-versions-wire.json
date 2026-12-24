@@ -8,16 +8,18 @@
   "methods": [
     { "goName": "versionsList", "tsName": "list", "name": "versions.list", "http": { "method": "GET", "path": "/drive/v3/versions" }, "answer": "VersionChangeList" },
     { "goName": "versionsDays", "tsName": "days", "name": "versions.days", "http": { "method": "GET", "path": "/drive/v3/versions/days" }, "answer": "VersionCounts" },
+    { "goName": "versionsReach", "tsName": "reach", "name": "versions.reach", "http": { "method": "GET", "path": "/drive/v3/versions/reach" }, "answer": "VersionReach" },
     { "goName": "versionsRestore", "tsName": "restore", "name": "versions.restore", "http": { "method": "POST", "path": "/drive/v3/versions/restore" }, "request": "VersionRestore", "answer": "VersionRestored" }
   ],
   "records": [
     {
       "goName": "versionChangeWire",
       "tsName": "VersionChange",
-      "about": "A change to the content of one of the person's files in My Drive, as the\noriginal's page that restores file versions lists it: when, the version it\nmade, to which file and by whom. Leafen's resource beside Google's, whose\nAPI has none for the page.",
+      "about": "A change the person may take back, to a file's content or its name — theirs\nto any file they may edit, or another's to a file of their My Drive —, as the\npage that restores file versions lists it: when, the version it made, to which\nfile and by whom. A resource of Leafen's own, as the Drive API has none for the\npage.",
       "fields": [
         { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" },
-        { "goName": "RevisionID", "jsonName": "revisionId", "goType": "string", "tsType": "string" },
+        { "goName": "RevisionID", "jsonName": "revisionId", "goType": "string", "tsType": "string", "about": "The version the change made; \"\" for a rename." },
+        { "goName": "RenamedFrom", "jsonName": "renamedFrom", "goType": "string", "tsType": "string", "optional": true, "about": "The name the file had before, where the change was a rename." },
         { "goName": "SaveKind", "jsonName": "saveKind", "goType": "string", "tsType": "\"\" | \"saved\" | \"autosaved\" | \"restored\"", "about": "How an editor made the version, as the revisions' saveKind; \"\" for one\nuploaded." },
         { "goName": "File", "jsonName": "file", "goType": "versionChangeFileWire", "tsType": "VersionChangeFile" },
         { "goName": "User", "jsonName": "user", "goType": "driveUserWire", "tsType": "DriveUser" }
@@ -26,7 +28,7 @@
     {
       "goName": "versionChangeFileWire",
       "tsName": "VersionChangeFile",
-      "about": "The file a change was to.",
+      "about": "The file a change was to, with the name it had just after the change.",
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
@@ -47,24 +49,36 @@
       "tsName": "VersionCounts",
       "about": "How many changes each span between the times asked of had, the newest\nfirst as they were given: the page's days, as the person's own calendar\ncuts them.",
       "fields": [
-        { "goName": "Counts", "jsonName": "counts", "goType": "[]int", "tsType": "number[]" }
+        { "goName": "Counts", "jsonName": "counts", "goType": "[]int", "tsType": "number[]" },
+        { "goName": "Restoring", "jsonName": "restoring", "goType": "string", "tsType": "string", "optional": true, "about": "When the restore of the person's that is under way began, an RFC 3339\ntime: until it ends, another is refused." }
       ]
     },
     {
       "goName": "versionRestoreWire",
       "tsName": "VersionRestore",
-      "about": "The time My Drive's files go back to, an RFC 3339 time within the last\n25 days.",
+      "about": "The time the files changed since go back to, those whose changes the person\nmay take back: an RFC 3339 time within the last 25 days.",
       "fields": [
         { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" }
       ]
     },
     {
+      "goName": "versionReachWire",
+      "tsName": "VersionReach",
+      "about": "What going back to a time would do: how many files would go back, and how\nmany locked ones would stay as they are.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "int", "tsType": "number" },
+        { "goName": "Locked", "jsonName": "locked", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
       "goName": "versionRestoredWire",
       "tsName": "VersionRestored",
-      "about": "How many files went back, how many locked ones stayed as they were, and\nthe time to go back to in turn to put back what each held.",
+      "about": "How many files went back, how many locked ones stayed as they were, how\nmany others the drive refused to change, such as one its owner has no storage\nleft for, and the time to go back to in turn to put back what each held.",
       "fields": [
         { "goName": "Restored", "jsonName": "restored", "goType": "int", "tsType": "number" },
         { "goName": "Locked", "jsonName": "locked", "goType": "int", "tsType": "number" },
+        { "goName": "Refused", "jsonName": "refused", "goType": "int", "tsType": "number" },
+        { "goName": "Full", "jsonName": "full", "goType": "int", "tsType": "number", "about": "Of those refused, how many had no storage left for another version." },
         { "goName": "UndoTime", "jsonName": "undoTime", "goType": "string", "tsType": "string" }
       ]
     }

@@ -177,7 +177,7 @@
   margin-inline-end: -2px;
   padding: 2px 4px;
   border-radius: 4px;
-  background: var(--border-subtle);
+  background: var(--search-key-bg);
   color: var(--icon-secondary);
   font: inherit;
   font-size: 11px;

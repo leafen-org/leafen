@@ -22,7 +22,8 @@ import { loadInlineDatabase } from "@/components/editor/InlineDatabaseBlock";
 import { requestDatabaseStartPanel } from "@/lib/databaseStartPanel";
 import { markFreshDatabase, markFreshForm } from "@/lib/freshDatabases";
 import { markDashboardMade } from "@/components/database/dashboardJustMade";
-import { databaseBlockMembers, databaseViewBlock, linkDataSourceOperations, linkSourceInPlaceOperations, linkViewInPlaceOperations, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
+import { databaseMadeWith } from "@/lib/databaseMadeWith";
+import { databaseBlockMembers, databaseViewBlock, linkSourceInPlaceOperations, linkViewInPlaceOperations } from "@/lib/nativeDataSourceManagement";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { showPageAhead } from "@/lib/pagesShownAhead";
 import { caretStandsInLine } from "@/lib/tiptapDomSelection";
@@ -33,7 +34,7 @@ import { newDatabaseNames, pageDatabaseStartHere, type FullPageDatabaseStart } f
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
 import { databaseStartTrashesPage, type PageDatabaseChoice } from "@/lib/databaseStarterCreation";
 import { databaseStartMade } from "@/lib/databaseStartKept";
-import { databaseStartFollowed } from "@/lib/databaseStartRefusal";
+import { databaseStartFollowed, databaseStartRefusalText } from "@/lib/databaseStartRefusal";
 import { overlayPendingGraphOperations } from "./pendingGraphOverlay";
 import { blankDatabaseInPlace } from "./databaseBlankInPlace";
 import { noteSourceLinkStep, withLinkedSourceFrame } from "./sourceLinkStep";
@@ -409,7 +410,7 @@ export function useAuthenticatedEditorActions({
 
   /**
    * The start panel's suggestion: the template's database takes the place of
-   * the new, still empty one (the server refuses one with rows or columns).
+   * the new, still empty one (the server refuses one that holds more than it was made with).
    * The panel closes at the press (a press answers
    * on the next frame — it stayed up while the server made it); the
    * template's content, which only the server makes, comes as the page is
@@ -423,9 +424,11 @@ export function useAuthenticatedEditorActions({
     starterWork.current = controller;
     const here = () => currentPage.current === pageId && signedIn.current.user.id === session.user.id;
     void graphWrites.commit(pageId, []);
-    const replace = { blockId, ...(dataSourceId ? { dataSourceId } : {}) };
+    const block = readGraph().blocks.find(({ id }) => id === blockId);
+    const madeWith = databaseMadeWith(dataSourceId ? [dataSourceId] : block ? databaseBlockMembers(block).own : []);
+    const replace = { blockId, ...(dataSourceId ? { dataSourceId } : {}), ...(madeWith.length ? { madeWith } : {}) };
     void databaseStartMade(session, pageId, { choice: { kind: "template", selection }, lineIds: [], replace }).then(async (done) => {
-      if (!done && here()) setMessage(i18next.t("syncStatusBadge:status.databaseStartFailed"), "error");
+      if (!done && here()) setMessage(databaseStartRefusalText(pageId), "error");
       if (here()) await graphWrites.reread(pageId);
     }).catch(() => undefined).finally(() => {
       if (starterWork.current === controller) starterWork.current = null;
@@ -441,25 +444,14 @@ export function useAuthenticatedEditorActions({
    * from its "새 보기", is linked alone, the block's other views staying
    * (linkViewInPlaceOperations).
    */
-  function linkSourceInPlace(blockId: string, source: DatabaseContainerSource, dataSourceId?: string, viewId?: string) {
+  function linkSourceInPlace(blockId: string, source: DatabaseContainerSource, viewId?: string) {
     const graph = readGraph();
     if (!selectedPage) return Promise.resolve(false);
     const pageId = selectedPage.id;
     const block = graph.blocks.find((candidate) => candidate.id === blockId);
     if (!block) return Promise.resolve(false);
-    let operations: GraphOperation[] | null = null;
-    if (dataSourceId) {
-      // A source just added: the chosen one is linked in its place.
-      const { own, linked } = databaseBlockMembers(block);
-      const linking = linkDataSourceOperations(withDatabaseBlockMembers(block, own.filter((id) => id !== dataSourceId), linked), graph, source);
-      operations = linking && [...linking, { kind: "deleteDataSource", dataSourceDeletion: { id: dataSourceId } }];
-    } else {
-      operations = (viewId ? linkViewInPlaceOperations(block, graph, viewId, source) : null)
-        ?? linkSourceInPlaceOperations(block, graph, source);
-    }
-    if (!operations) return Promise.resolve(false);
     // The panel closes at the press, the linked view in the block's place (linkShownHere), a step of ⌘Z once saved.
-    const linking = operations;
+    const linking = (viewId ? linkViewInPlaceOperations(block, graph, viewId, source) : null) ?? linkSourceInPlaceOperations(block, graph, source);
     void linkShownHere(pageId, linking, source, (current) => overlayPendingGraphOperations(current, linking)).then((taken) => {
       if (taken && currentPage.current === pageId) noteSourceLinkStep(pageId, source, graph, linking, { graph: readGraph, setGraph,
         commit: (writes) => graphWrites.commitStepping(pageId, writes), reread: () => graphWrites.reread(pageId) });

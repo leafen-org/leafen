@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Σύνδεση στο Leafen",
-      "caption": "Αν το Leafen σάς ζητήσει να συνδεθείτε, εισαγάγετε τον κωδικό από το όνομα του χώρου εργασίας στην πλαϊνή στήλη → Προσθήκη συσκευής, σε μια συνδεδεμένη συσκευή."
+      "caption": "Αν το Leafen σάς ζητήσει να συνδεθείτε, εισαγάγετε τον κωδικό από το όνομα του χώρου εργασίας στην πλαϊνή γραμμή → Προσθήκη συσκευής, σε μια συνδεδεμένη συσκευή."
     },
     "allow": {
       "title": "Αποδοχή σύνδεσης",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Προσθήκη προσαρμοσμένης σύνδεσης",
-        "caption": "Στο Claude για web ή υπολογιστή, ανοίξτε Προσαρμογή → Συνδέσεις και μετά + Προσθήκη → Προσθήκη προσαρμοσμένης σύνδεσης."
+        "caption": "Στο Claude, στον ιστό ή στον υπολογιστή, ανοίξτε «Customize» → «Connectors» και μετά «+ Add» → «Add custom connector»."
       },
       "address": {
         "title": "Όνομα και διεύθυνση",
-        "caption": "Πληκτρολογήστε ένα όνομα, επικολλήστε τη διεύθυνση στο URL διακομιστή MCP και πατήστε Συνέχεια."
+        "caption": "Πληκτρολογήστε ένα όνομα, επικολλήστε τη διεύθυνση στο «MCP server URL» και πατήστε «Continue»."
       },
       "auth": {
         "title": "Πώς συνδέεται",
-        "caption": "Στον Έλεγχο ταυτότητας αφήστε το «Σύνδεση τώρα»· στον Πελάτη OAuth επιλέξτε «Αυτόματη καταχώριση». Πατήστε Προσθήκη."
+        "caption": "Στο «Authentication» αφήστε το «Sign in now»· στο «OAuth client» επιλέξτε «Register automatically». Πατήστε «Add»."
       },
       "connect": {
         "title": "Σύνδεση",
-        "caption": "Το Leafen βρίσκεται πλέον στη λίστα. Πατήστε Σύνδεση δίπλα του."
+        "caption": "Το Leafen βρίσκεται πλέον στη λίστα. Πατήστε «Connect» δίπλα του."
       },
       "done": {
         "title": "Συνδεδεμένο",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Νέο",
-      "search": "Αναζήτηση",
-      "projects": "Έργα",
-      "artifacts": "Αντικείμενα",
-      "customize": "Προσαρμογή",
-      "skills": "Δεξιότητες",
-      "connectors": "Συνδέσεις",
-      "plugins": "Πρόσθετα",
-      "yours": "Δικά σας",
-      "discover": "Ανακάλυψη",
-      "add": "Προσθήκη",
-      "addCustom": "Προσθήκη προσαρμοσμένου συνδέσμου",
-      "connector": "Σύνδεση",
-      "type": "Τύπος",
-      "status": "Κατάσταση",
-      "web": "Ιστός",
-      "connect": "Σύνδεση",
-      "intro": "Συνδέστε το Claude με τα δεδομένα και τα εργαλεία σας.",
-      "name": "Όνομα",
-      "nameHint": "Εμφανίζεται στη λίστα συνδέσεων.",
-      "url": "URL διακομιστή MCP",
-      "urlHint": "Η διεύθυνση HTTPS στην οποία ο διακομιστής δέχεται αιτήματα MCP, για παράδειγμα https://mcp.example.com/mcp.",
-      "cancel": "Άκυρο",
-      "continue": "Συνέχεια",
-      "authentication": "Έλεγχος ταυτότητας",
-      "signInNow": "Συνδεθείτε τώρα",
-      "signInWhenNeeded": "Σύνδεση όταν χρειάζεται",
-      "noSignIn": "Χωρίς σύνδεση",
-      "oauthClient": "Πελάτης OAuth",
-      "publishedIdentity": "Χρήση της δημοσιευμένης ταυτότητας του Claude",
-      "recommended": "Προτείνεται",
-      "registerAutomatically": "Αυτόματη καταχώριση",
-      "ownClient": "Χρήση δικού σας πελάτη OAuth",
-      "connected": "Συνδέθηκε με {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -103,7 +103,7 @@
       "images": "Εικόνες",
       "plugins": "Πρόσθετα",
       "settings": "Ρυθμίσεις",
-      "searchPlugins": "Αναζήτηση προσθέτων",
+      "searchPlugins": "Αναζήτηση πρόσθετων",
       "addServer": "Προσθήκη προσαρμοσμένου διακομιστή MCP",
       "name": "Όνομα",
       "connection": "Σύνδεση",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "Προσθήκη του Leafen στο {{app}}",
-  "claudePort": "Η σύνδεση του Claude δεν μπορεί να φτάσει σε αυτή τη διεύθυνση στη θύρα {{port}}. Τα βήματα για την προσθήκη της στο Claude εμφανίζονται σε μια διεύθυνση στη θύρα 443."
+  "claudePort": "Η σύνδεση του Claude δεν μπορεί να φτάσει σε αυτή τη διεύθυνση στη θύρα {{port}}. Τα βήματα για την προσθήκη στο Claude εμφανίζονται όταν ανοίγετε το Leafen σε διεύθυνση στη θύρα 443."
 }

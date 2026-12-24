@@ -238,6 +238,9 @@ func copyNotionPageTemplateBody(
 		Bind(dbx.Params{"pageId": source.PageID}).Row(&roots); err != nil || roots == 0 {
 		return err
 	}
+	if err := awaitPagesText(ctx, app, source.PageID); err != nil {
+		return err
+	}
 	deadline := time.Now().Add(notionPageTemplateCopyWait)
 	requestID := "notion-template-copy:" + newDiagnosticReference()
 	var admission blockMoveAdmission

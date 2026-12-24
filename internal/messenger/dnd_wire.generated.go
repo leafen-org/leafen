@@ -4,7 +4,7 @@
 
 package messenger
 
-// The methods, by the names the original API gives them.
+// The methods, by the names the API gives them.
 const (
 	dndInfoMethod      = "dnd.info"
 	dndTeamInfoMethod  = "dnd.teamInfo"

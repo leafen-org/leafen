@@ -38,6 +38,7 @@
         {"goName": "LockStatus", "jsonName": "lockStatus", "goType": "labelLockStatusWire", "tsType": "LabelLockStatus"},
         {"goName": "SchemaCapabilities", "jsonName": "schemaCapabilities", "goType": "labelSchemaCapabilitiesWire", "tsType": "LabelSchemaCapabilities"},
         {"goName": "LearnMoreURI", "jsonName": "learnMoreUri", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "LeafenAppliedByMeTime", "jsonName": "leafenAppliedByMeTime", "goType": "string", "tsType": "string", "optional": true, "about": "Leafen's, in labels.list as the person: when they last put it on a file\nthemselves. Nobody else's doing shows in it."},
         {"goName": "Creator", "jsonName": "creator", "goType": "*labelUserInfoWire", "tsType": "LabelUserInfo", "optional": true, "about": "Who made it, with view=LABEL_VIEW_FULL, as are the fields after it."},
         {"goName": "CreateTime", "jsonName": "createTime", "goType": "string", "tsType": "string", "optional": true},
         {"goName": "RevisionCreator", "jsonName": "revisionCreator", "goType": "*labelUserInfoWire", "tsType": "LabelUserInfo", "optional": true},
@@ -596,11 +597,12 @@
     {
       "goName": "labelPermissionInputWire",
       "tsName": "LabelPermissionInput",
-      "about": "Who a label is given to, and how: one of audience, email and group.",
+      "about": "Who a label is given to, and how: one of audience, person, email and group.",
       "fields": [
         {"goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"READER\" | \"APPLIER\""},
         {"goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "string", "optional": true},
-        {"goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Person", "jsonName": "person", "goType": "string", "tsType": "string", "optional": true, "about": "people/{id}: an account of the organization's, as the console lists it, whether or not anyone has proven its address."},
+        {"goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string", "optional": true, "about": "An address the server has proven an account's."},
         {"goName": "Group", "jsonName": "group", "goType": "string", "tsType": "string", "optional": true}
       ]
     }

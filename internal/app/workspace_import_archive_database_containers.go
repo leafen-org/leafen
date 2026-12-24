@@ -32,7 +32,10 @@ func validateWorkspaceImportArchiveDatabaseContainers(db workspaceImportArchiveR
 		workspaceExportItemBlockTrash, workspaceExportItemRowBlockTrash).Scan(&inlineDatabases); err != nil {
 		return workspaceImportStorageError(err)
 	}
-	if containers != inlineDatabases {
+	// A database's block without its line is one its server didn't have among
+	// its databases (database_half_back.go): it comes in as the page has it,
+	// or in the nearest shape where its sources aren't there.
+	if containers > inlineDatabases {
 		return workspaceImportInputError()
 	}
 	var distinctContainers int
@@ -74,7 +77,7 @@ func validateWorkspaceImportArchiveDatabaseContainers(db workspaceImportArchiveR
 
 func validWorkspaceImportArchiveDatabaseContainerIdentity(value archiveDatabaseContainerValue) bool {
 	validID := func(id string) bool {
-		return id != "" && strings.TrimSpace(id) == id && len(id) <= maxGraphIdentifierLength
+		return id != "" && strings.TrimSpace(id) == id && len(id) <= maxGraphBlockIdentifierLength
 	}
 	if !validID(value.ID) || value.BlockID != value.ID || !validID(value.PageID) ||
 		value.Position == "" || (value.Kind != databaseContainerKindSource && value.Kind != databaseContainerKindLinked) ||
@@ -166,16 +169,9 @@ func validateWorkspaceImportArchiveDatabaseContainer(
 	}
 	// Every linked member must come from a source database in the archive.
 	for dataSourceID, sourceContainerID := range content.linkedSourceContainers() {
-		var sourceJSON string
-		// dropped read: a read of the archive's own file: one that fails is the archive's, refused as its input
-		if err := db.QueryRow(`
-			SELECT value_json FROM entities WHERE kind = ? AND source_id = ?
-		`, workspaceExportItemDatabaseContainer, sourceContainerID).Scan(&sourceJSON); err != nil {
-			return workspaceImportInputError()
-		}
-		source := archiveDatabaseContainerValue{}
-		if json.Unmarshal([]byte(sourceJSON), &source) != nil || source.Kind != databaseContainerKindSource ||
-			!slices.Contains(source.DataSourceIDs, dataSourceID) {
+		if holds, err := workspaceImportArchiveDatabaseHolds(db, sourceContainerID, dataSourceID); err != nil {
+			return err
+		} else if !holds {
 			return workspaceImportInputError()
 		}
 	}

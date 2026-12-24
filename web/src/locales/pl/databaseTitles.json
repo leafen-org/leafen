@@ -1,9 +1,8 @@
 {
   "inlineDatabasePlaceholder": "Nowa baza danych",
-  "sourcesAnd": " i ",
   "sourcesMore_one": "{{names}} i jeszcze {{count}}",
   "sourcesMore_few": "{{names}} i jeszcze {{count}}",
   "sourcesMore_many": "{{names}} i jeszcze {{count}}",
   "sourcesMore_other": "{{names}} i jeszcze {{count}}",
-  "dashboardTitle": "Nowy dashboard"
+  "dashboardTitle": "Nowy pulpit"
 }

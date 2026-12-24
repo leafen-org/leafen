@@ -1,4 +1,5 @@
 import { fileNameInLine } from "../../../../shared-web/src/fileNames";
+import { listed } from "@/lib/sentenceGap";
 import type { TFunction } from "i18next";
 import { BookReadError } from "@/lib/bookImport";
 import { FileImportTooLargeError, type FileImportConversion } from "@/lib/fileImportSources";
@@ -19,7 +20,7 @@ export function fileImportNotes(converted: FileImportConversion, t: TFunction): 
   if (converted.omitted) notes.push(t("importDialog:batch.pdfOmitted", { count: converted.omitted }));
   const names = converted.leftOut ?? [];
   if (names.length) {
-    const shown = names.slice(0, NAMES_SHOWN).map(fileNameInLine).join(", ");
+    const shown = listed(names.slice(0, NAMES_SHOWN).map(fileNameInLine));
     notes.push(t("importDialog:batch.filesLeftOut", {
       count: names.length,
       names: names.length > NAMES_SHOWN ? t("importDialog:batch.moreNames", { names: shown, count: names.length - NAMES_SHOWN }) : shown,

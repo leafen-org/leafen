@@ -17,13 +17,13 @@ import (
 // settings) stay as closed to it as to the guest (authorizeWorkspace takes
 // its members only). Each company runs its own Leafen, so work with outside
 // partners goes through guest accounts, and an agent of theirs blocked
-// outright blocked that work; Notion's MCP turns guests away instead. The
-// host organization's agent policy holds a guest's connection as it holds
-// a member's — its approved programs, the connection limit, its key policy
-// and the person asked before risky work — and its administrator may turn
-// guests' agents off (organizationUserKeyPolicy.GuestAgents, on unless
-// turned off): its workspaces then leave what a guest's agent reaches, and
-// the ways to connect one say why (agentConnectNothingToReach).
+// outright blocked that work. The host organization's agent policy holds a
+// guest's connection as it holds a member's — its approved programs, the
+// connection limit, its key policy and the person asked before risky work — and
+// its administrator may turn guests' agents off
+// (organizationUserKeyPolicy.GuestAgents, on unless turned off): its workspaces
+// then leave what a guest's agent reaches, and the ways to connect one say why
+// (agentConnectNothingToReach).
 
 // errAgentConnectGuest is a person who is only a guest here, in
 // organizations that have turned guests' agents off.

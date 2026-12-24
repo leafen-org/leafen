@@ -14,18 +14,18 @@ import (
 )
 
 // People of two servers who meet in a channel a third keeps and shares with
-// both — the organizations of a channel shared among several are connected
-// with each other, as Slack's are — reach each other's server through that
-// third only once: when one of them first opens direct messages or a group
-// with the other, or uses a workflow of the other's server, it asks the
-// host who that one is at home (people.home). The host, for people it has
-// in one of its channels with both, introduces each server to the other —
-// where it is, its key, and which of the people each knows through the
-// host are the other's own, by their IDs there (people.introduce) — and
-// from then on the two speak with each other directly, as connected servers
-// do: what passes between them, the host never carries or sees. However many
-// people each has there, all are told of, a page of them at a time; and
-// whether the one asking has met the other's is asked of them alone.
+// both — the organizations of a channel shared among several are connected with
+// each other — reach each other's server through that third only once: when one
+// of them first opens direct messages or a group with the other, or uses a
+// workflow of the other's server, it asks the host who that one is at home
+// (people.home). The host, for people it has in one of its channels with both,
+// introduces each server to the other — where it is, its key, and which of the
+// people each knows through the host are the other's own, by their IDs there
+// (people.introduce) — and from then on the two speak with each other directly,
+// as connected servers do: what passes between them, the host never carries or
+// sees. However many people each has there, all are told of, a page of them at
+// a time; and whether the one asking has met the other's is asked of them
+// alone.
 
 // introduction is a server as a channel's host introduces it to another
 // that shares the channel, with the people of its the other may have met

@@ -12,7 +12,8 @@ import { ImportSourceCard } from "./ImportBrowse";
 import { ImportHistory } from "./ImportHistory";
 import { ImportToolCards } from "./ImportToolCards";
 import { NotionMigrationWindow } from "./NotionMigrationWindow";
-import { useNotionImportController, type NotionImportArrival } from "./useNotionImportController";
+import { keptNotionTokenStep } from "./notionTokenStepKept";
+import { useNotionImportController, type NotionImportArrival, type NotionImportCame } from "./useNotionImportController";
 import { notionMigrationRunGoing, readNotionMoves, useImportRecords } from "./useImportRecords";
 import styles from "./ImportDialog.module.css";
 import tabStyles from "./ImportSourceTabs.module.css";
@@ -24,8 +25,15 @@ import tabStyles from "./ImportSourceTabs.module.css";
 export type ImportSource = "file" | "notion" | "leafen";
 
 /** The source shown, a CSV chosen alone, and the Notion import under way. */
-export function useImportSources({ active, initialSource = "file", initialArrival = "", session, workspaceId }: {
+export function useImportSources({ active, asked, initialSource = "file", initialArrival = "", session, workspaceId }: {
   active: boolean;
+  /**
+   * The ask the settings window opened by, the same object while it is the
+   * same ask: asked again for Notion's window — an agent's link pressed once
+   * more, `leafen setup notion` again — the window opens again, though the
+   * person closed it meanwhile.
+   */
+  asked?: object;
   initialSource?: ImportSource;
   /** How Notion's window was asked for, when it opens at once. */
   initialArrival?: NotionImportArrival;
@@ -46,20 +54,22 @@ export function useImportSources({ active, initialSource = "file", initialArriva
   const reader = useRef(session);
   reader.current = session;
   const userId = session.user.id;
+  const openNotion = useRef<(arrival: NotionImportArrival) => void>(() => undefined);
   useEffect(() => {
     if (initialSource !== "notion") return;
     const controller = new AbortController();
     readNotionMoves(reader.current, workspaceId, controller.signal)
       .then((list) => {
         if (list.items.some((item) => !item.source && notionMigrationRunGoing(item))) setSettingsTab("running");
-        else setSource("notion");
+        else openNotion.current(initialArrival);
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [initialSource, userId, workspaceId]);
-  // How Notion's window was come to, which says where it opens (NotionImportPanel).
-  const [arrival, setArrival] = useState<NotionImportArrival>(initialArrival);
-  useEffect(() => setArrival(initialArrival), [initialArrival]);
+  }, [asked, initialArrival, initialSource, userId, workspaceId]);
+  // How Notion's window was come to, which says where it opens
+  // (NotionImportPanel): it stays as it was come to while it is open, and a
+  // settings window asked for without a way changes nothing of it.
+  const [came, setCame] = useState<NotionImportCame>({ arrival: "", again: false });
   // A CSV chosen alone, or the CSV card, opens the CSV window in place of the sources.
   const [csvFile, setCSVFile] = useState<File | null>(null);
   const [csvWindow, setCSVWindow] = useState(false);
@@ -71,12 +81,20 @@ export function useImportSources({ active, initialSource = "file", initialArriva
     session,
     workspaceId,
   });
-  const selectSource = useCallback((next: ImportSource, nextArrival: NotionImportArrival = "") => {
+  const selectSource = useCallback((next: ImportSource, arrival: NotionImportArrival = "") => {
     setSource(next);
-    setArrival(nextArrival);
-    if (next === "notion" && !notionController.job) notionController.setStep("connect");
-  }, [notionController]);
-  return { source, setSource, selectSource, arrival, csvFile, setCSVFile, csvWindow, setCSVWindow, notionController, settingsTab, setSettingsTab };
+    if (next !== "notion") return;
+    // Closed at the token's step and opened again from its card, it is at that step still.
+    const kept = arrival ? "" : keptNotionTokenStep(userId, workspaceId);
+    setCame({ arrival: arrival || kept, again: kept !== "" });
+    if (!notionController.job) notionController.setStep("connect");
+  }, [notionController, userId, workspaceId]);
+  // An ask that finds the window open leaves its step and what is typed in it.
+  openNotion.current = (arrival) => {
+    if (source !== "notion") selectSource("notion", arrival);
+    else if (arrival) setCame({ arrival, again: false });
+  };
+  return { source, setSource, selectSource, came, csvFile, setCSVFile, csvWindow, setCSVWindow, notionController, settingsTab, setSettingsTab };
 }
 
 export type ImportSettingsTab = "browse" | "running" | "completed";
@@ -108,7 +126,7 @@ export function ImportSourcePanels({
   const { t } = useTranslation(["importDialog", "common"]);
   // A build without the app platform has no tools' apps to move content.
   const appPlatform = useAppPlatformAvailable();
-  const { arrival, source, selectSource, setCSVFile, setCSVWindow, notionController, settingsTab, setSettingsTab } = state;
+  const { came, source, selectSource, setCSVFile, setCSVWindow, notionController, settingsTab, setSettingsTab } = state;
   // A Leafen archive dropped on the general way in opens the archive import
   // with it; one this workspace was made for (lib/openWorkspace.ts) goes in at once.
   const [archive, setArchive] = useState<{ file: File; atOnce: boolean } | null>(null);
@@ -182,7 +200,7 @@ export function ImportSourcePanels({
         )}
       {/* Opened from a card or from a row going on or done, over the tab it was opened from. */}
       {source === "notion" ? (
-        <NotionMigrationWindow controller={notionController} arrival={arrival} session={session} workspaceId={workspaceId}
+        <NotionMigrationWindow controller={notionController} came={came} session={session} workspaceId={workspaceId}
           workspaceName={workspaceName} onClose={() => selectSource("file")} />
       ) : null}
     </div>

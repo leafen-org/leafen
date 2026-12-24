@@ -6,8 +6,8 @@
   },
   "toolbar": {
     "today": "Бүгін",
-    "previousWeek": "Өткен апта",
-    "previousMonth": "Өткен ай",
+    "previousWeek": "Алдыңғы апта",
+    "previousMonth": "Алдыңғы ай",
     "nextWeek": "Келесі апта",
     "nextMonth": "Келесі ай"
   },
@@ -18,7 +18,7 @@
     "newRowAriaLabel": "{{date}} күніне жаңа жол қосу"
   },
   "card": {
-    "openAriaLabelWithDate": "{{title}} ашу, {{date}} күніне жоспарланған"
+    "openAriaLabelWithDate": "{{title}} бетін ашу, {{date}} күніне жоспарланған"
   },
   "property": {
     "dateDefaultName": "Күні"

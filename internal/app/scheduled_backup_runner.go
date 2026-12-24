@@ -161,7 +161,7 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 		[[run_requested]] = 0 WHERE [[id]] = 'default'`).Bind(dbx.Params{"now": now.UnixMilli()}).Execute(); err != nil {
 		return 0, err
 	}
-	outcome, runErr := runner.writeSnapshot(withBackupProgress(ctx, progress), schedule, secret, now)
+	outcome, runErr := runner.writeSnapshotAgain(withBackupProgress(ctx, progress), schedule, secret, now, progress)
 	if ctx.Err() != nil {
 		// Stopped with the server: the next start tries again.
 		_, _ = runner.app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[running_since]] = 0,
@@ -203,6 +203,13 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 	run.Step, run.BytesSent = backupProgressStepDone, outcome.AddedBytes
 	// Said once, by the run that sealed them.
 	run.SnapshotsSealed = outcome.SealedEarlier
+	if outcome.WritersUnread > 0 {
+		// Left as they are, which the last run shows and says why.
+		run.SnapshotsUnread = outcome.WritersUnread
+		run.SnapshotsUnreadReason = backupFailureReason(outcome.WritersUnreadWhy, scheduledBackupSecrets(runner.app, schedule)...)
+		runner.app.Logger().Warn("scheduled backup: backups whose server couldn't be told stay as they are",
+			"snapshots", run.SnapshotsUnread, "reason", run.SnapshotsUnreadReason)
+	}
 	_, err = runner.app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[running_since]] = 0,
 		[[last_finished_at]] = {:finished}, [[last_success_at]] = {:finished}, [[last_error_code]] = '',
 		[[last_snapshot]] = {:snapshot}, [[last_snapshot_sha256]] = {:sha256}, [[last_added_bytes]] = {:added},

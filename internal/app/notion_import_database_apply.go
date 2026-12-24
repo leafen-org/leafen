@@ -74,6 +74,11 @@ func applyNotionGraphOperationsWith(
 	references notionGraphApplyReferences,
 ) error {
 	rowReferences := references.rows
+	// A database comes with the data sources it held and showed, and says so from then on (database_source_history.go).
+	operations, err := settleDatabaseSourceHistory(app, workspaceID, pageID, operations, true)
+	if err != nil {
+		return err
+	}
 	if _, err := validateGraphMutationWithAllReferenceCachesMode(
 		app, owner, workspaceID, pageID, operations, references.runtimeWritable,
 		references.sources, nil, references.properties, rowReferences, references.externalRows, false, false,

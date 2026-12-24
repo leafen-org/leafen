@@ -2,13 +2,13 @@
   "title": "Uusi työtila",
   "name": {
     "label": "Työtilan nimi",
-    "placeholder": "Acme Inc."
+    "placeholder": "Jokiranta Studio"
   },
   "startLabel": "Aloituskohta",
   "options": {
     "blank": {
       "title": "Tyhjä työtila",
-      "body": "Aloita vain aloitussivuilla."
+      "body": "Aloita vain aloitussivuilla"
     },
     "notion": {
       "title": "Tuo Notionista",
@@ -25,7 +25,7 @@
   },
   "create": "Luo työtila",
   "creating": "Luodaan…",
-  "restricted": "Organisaatiosi sallii vain omistajien ja ylläpitäjien luoda uusia työtiloja sähköpostisi domainilla. Pyydä ylläpitäjää kutsumaan sinut työtilaan.",
+  "restricted": "Organisaatiosi sallii vain omistajiensa ja ylläpitäjiensä luoda uusia työtiloja sähköpostisi verkkotunnuksella. Pyydä ylläpitäjää kutsumaan sinut työtilaan.",
   "join": {
     "title": "Työtilat, joihin voit liittyä",
     "members_one": "{{count}} jäsen",
@@ -34,6 +34,6 @@
     "joining": "Liitytään…",
     "disabled": "Tämän palvelimen käytäntö ei salli jäsenten lisäämistä työtiloihin.",
     "failed": "Työtilaan liittyminen epäonnistui. Yritä uudelleen.",
-    "loadFailed": "Liittymiskelpoisten työtilojen lataaminen epäonnistui"
+    "loadFailed": "Työtiloja, joihin voit liittyä, ei voitu ladata"
   }
 }

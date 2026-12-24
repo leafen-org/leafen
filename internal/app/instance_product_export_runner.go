@@ -70,10 +70,12 @@ func (r *durableJobRunner) applyInstanceProductExportChunk(ctx context.Context, 
 	if err == nil {
 		return nil
 	}
-	code := stableInstanceProductExportFailureCode(err)
+	// The database busy, its turn is tried again as any job's is, and says so
+	// in its own words once that has gone on too long (jobs_settle.go).
 	if isSQLiteBusyError(err) {
-		code = errorCodeInstanceProductExportDatabaseBusy
+		return newInstanceProductExportFailure(errorCodeInstanceProductExportDatabaseBusy, err)
 	}
+	code := stableInstanceProductExportFailureCode(err)
 	if code == "" {
 		code = errorCodeInstanceProductExportCreateFailed
 	}

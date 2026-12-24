@@ -34,7 +34,7 @@ connect`, or the text the settings' Agents copy — works as the person who
 connected it: it reaches what they reach, in all their workspaces, with
 everything they may do there. To give a program less, give it an MCP token
 instead: one workspace, with the pages and tools chosen on its page (Settings
-› Features › Agents › MCP address and keys › **Create key**, name it, then
+› Agents › MCP address and keys › **Create key**, name it, then
 **Open its page** — in the key's **…** menu under **Connected agents**, or
 under the developer tools' **MCP tokens**). [Connection lifecycle](#connection-lifecycle)
 compares the two. A guest's agent connects too, unlike Notion's MCP, which
@@ -47,7 +47,7 @@ reads as a name and picture, without the email a member's agent reads. The
 host organization's agent policy holds it as it holds a member's — approved
 programs, the connection limit, the key policy and the
 person asked before risky work — and its administrator may turn guests'
-agents off (Settings › Features › Agents, the organization key policy's
+agents off (Settings › Agents, the organization key policy's
 **Guests' agents**). Every way to connect (the consent screen, a code,
 `leafen connect`) asks a person who is only a guest where it would reach with
 that reach — the pages shared with them, as far as they may there — not with
@@ -55,7 +55,9 @@ all their workspaces, and, guests' agents turned off, says why. A person in
 no workspace yet — one who uses the drive or the messenger alone — connects
 one too: it reaches no page, and the drive and the messenger answer it as
 its person, with what that person may see there and nothing more; once they
-are in a workspace, it reaches that too.
+are in a workspace, it reaches that too. Until then a call that needs a
+workspace is refused with that (`LEAFEN_MCP_WORKSPACE_REQUIRED`), for the
+agent to tell its person.
 
 ## Calling it by hand
 
@@ -90,25 +92,27 @@ A person connects two kinds of thing, and neither carries a grade to choose:
 
 | | Agent connection | MCP token |
 | --- | --- | --- |
-| Made by | `leafen connect`, a one-time connection code (the settings' **Copy text**), a device code, another agent's yes, a chat app's connector (OAuth) | Settings › Features › Agents › MCP address and keys › **Create key**, the developer tools' **MCP tokens**, `POST /api/leafen/v1/mcp/connections` |
+| Made by | `leafen connect`, a one-time connection code (the settings' **Copy text**), a device code, another agent's yes, a chat app's connector (OAuth) | Settings › Agents › MCP address and keys › **Create key**, the developer tools' **MCP tokens**, `POST /api/leafen/v1/mcp/connections` |
 | Works as | Its person, their name on what it changes — their shadow | Its person, their name on what it changes |
 | May do | Everything its person may, with every tool: nothing narrows it | What its person may with the tools its page leaves on, as Notion's |
 | Reaches | All its person's workspaces, those they come to be in later too, and every page they read | One workspace, and the pages chosen on its page |
 | Where | Leafen's MCP and Leafen's API | Leafen's MCP and Leafen's API |
 
 The person's list of them (`GET /api/leafen/v1/mcp/connections`, and
-Settings › Features › Agents › Connected agents) says each one's kind — `kind` is
+Settings › Agents › Connected agents) says each one's kind — `kind` is
 `agent` or `token`, or `app` for an app's OAuth grant — and when it was made
 and last used, which tell two of one name apart; a workspace whose
 organization's key policy refuses its key now says why (`keyRefusal`:
 `keysOff`, working again once keys are allowed, or `keyDays`, a key living
-past the policy's days, which connecting again makes within them). An MCP
+past the policy's days, which connecting again makes within them). One with
+no workspaces is an agent of someone in none, or a token whose workspace
+its person left or that was deleted, which works nowhere now. An MCP
 token also says what the tools its page leaves on let it do
 (`capabilities`: `readContent`, `updateContent`, `insertContent`,
 `readComments`, `insertComments`, `userInfo`), the line under its name in
 the developer tools' **MCP tokens**. The list's first page also names, apart
 from these (`apps`, which count toward no limit), the installed apps the
-person let work as them as they first opened each — Settings › Features ›
+person let work as them as they first opened each — Settings ›
 Agents › Apps working as you: each one's connection `id`, its `appId`
 (`app:` and the id its maker gave it), `name` (in the language the person
 reads Leafen in now), what it may do (`uses`: a
@@ -603,7 +607,9 @@ whoever may read the page finds them, and they go with the file. A document
 longer than search reads (2,000,000 characters), or one whose reading stopped
 at a bound it keeps, is found by the words read; one past 64 MB, or one the
 server couldn't read, not by its words; the app's search results and
-documents list say so.
+documents list say so. A page itself is found by its first 8,000,000
+characters, and one whose text is more than the server reads on its own by
+its title and its sub-pages' (self-hosting guide, Long pages).
 Archived pages, and database pages that are archived or sit in an archived
 page, stay out of results unless asked for. An empty `query` browses the
 workspace by those filters or a time sort, most recently edited first unless
@@ -624,8 +630,15 @@ keyword searches to an AI or connected-source service.
 
 The three file tools also resolve an omitted workspace only when the connection
 contains exactly one currently authorized workspace. `notion-create-file-upload`
-issues a five-minute, connection- and credential-bound URL for one `file`
-multipart field of at most 20 MiB; its answer's `upload_request` says how the
+issues a connection- and credential-bound URL for one `file` multipart field
+of at most 5 GiB, the same as a file uploaded to a page. The upload has five
+minutes to begin; once begun it goes on for as long as its bytes keep coming,
+and the server reads the file straight to disk as it comes, never whole into
+memory. A file the server's disk can't take is refused before it is read
+(`LEAFEN_SERVER_DISK_LOW`, 507). A page body from a `.md` upload is read
+whole, so it takes at most 20 MiB and says so of a larger file; a service
+tool's uploaded file is as large as what the tool does with it takes — an
+app's package, 32 MB. Its answer's `upload_request` says how the
 file goes there (POST, `multipart/form-data`, the `file` field) with a curl
 line. A request to the URL by another method, or whose body isn't one file in
 that field, is refused with the same way (`LEAFEN_MCP_FILE_UPLOAD_METHOD`,
@@ -636,7 +649,8 @@ after its last `/` or `\`, and never refuses the body for a control character
 in it. A file is never refused
 over its name: it is kept under the `filename` the upload was made with, read
 as UTF-8 — or, when its bytes aren't UTF-8, as the Windows Korean code page
-(CP949) — and composed (NFC), keeping what shows of it in any script: a tab or
+(CP949) — and composed (NFC, a character that is whole already kept as it
+came), keeping what shows of it in any script: a tab or
 a line break becomes a space, and controls, direction marks and overrides and
 the other characters that show nothing are left out, so no name reads turned
 around (the same rule keeps the names of Drive and Messenger files); a name
@@ -726,8 +740,8 @@ block text's are.
 
 `notion-duplicate-page` starts the same durable asynchronous duplication job as
 the product API, preserving the source page's current parent. The initial
-response returns a preallocated target page ID and task ID but does not claim
-that the copy is ready. Poll that task ID with `notion-get-async-task`; only a
+response gives the copy's `page_id` and `page_url` but does not claim that the
+copy is ready. Poll `notion-get-async-task` with that `page_id`; only a
 `succeeded` result means the target is populated. Both calls recheck the
 workspaces the connection reaches now, write authority, governance, and
 originating MCP connection. A page in the trash, or under a page in the trash, is not
@@ -735,10 +749,11 @@ duplicated, and sub-pages in the trash are left out of the copy. As with
 Notion's API, a lock on the source or its parent does not stop an MCP
 duplicate; the copy is never locked. A database page is copied as the app's
 duplicate copies it, with its sub-items, into its data source right after it
-and titled with " (1)", as Notion's MCP copies one; that copy is made when the
-call answers, so the answer is the copy itself (`object` `page`, `status`
-`succeeded`) with no task to poll. `page_id` takes any ID or address the other
-tools take.
+and titled with " (1)", as Notion's MCP copies one, and a database's template
+into its template list; those copies are there when the call answers, and
+`notion-get-async-task` says `succeeded` for them too — `running` only while
+databases in their bodies are still being copied. `page_id` takes any ID or
+address the other tools take.
 
 `notion-create-pages` makes one to 100 pages under one authorized parent page,
 database or data source, or as private pages at the workspace's top. Pages
@@ -756,7 +771,9 @@ authorized `new_parent.page_id` and one to 100 unique page IDs in
 `page_or_database_ids`. Leafen appends them beneath that parent in caller order
 and commits the entire batch in one transaction through the ordinary page
 metadata receipt, cursor, hierarchy, lock, trash-snapshot, wiki-fence, history,
-search, file-reference, and legal-hold owners. A progress-token retry recovers
+search, file-reference, and legal-hold owners. The page they go to, and each
+one they leave, changes once for the whole batch: one version in its history,
+however many pages moved. A progress-token retry recovers
 the same receipts; changing any page or the destination with that token is
 rejected. A data source as `new_parent.data_source_id` takes pages, which
 become its items, and a database's items, which move there as rows move into
@@ -794,7 +811,12 @@ view's rows under its filters, filter bar and sorts, with `start_cursor` and
 `page_size`.
 With more rows than `data.limit`, a rows answer has `has_more` and a
 `next_cursor`; the same call with `data.start_cursor` set to it gives the next
-rows, until `has_more` is false (Leafen's own, as SQL's). The same envelope advertises
+rows, until `has_more` is false (Leafen's own, as SQL's). Rows may change
+between two calls: one nothing was done to still comes once, and one whose own
+change moved it in the order may come again or not at all. A `start_cursor`
+that can't be gone on from, as the view's sorts, filters or order changed
+meanwhile, is refused and says so: make the call again without it and read the
+rows from the beginning, in place of those read so far. The same envelope advertises
 the current SQL fields (`mode`, `data_source_urls`, `query`, and optional
 `params`). SQL queries the table `notion-fetch` describes for each source: its
 `url` and `createdTime`, then each property's columns with the values fetch
@@ -870,6 +892,12 @@ address, alike in every read, as Notion's: `include_file_urls` adds
 on another page of the same workspace, the address places the same file
 there, as its ID does.
 
+- `more_ids` reads up to 50 others in the same call, such as a database's
+  rows: they come in `more`, in the order given, each with its `title`, `url`
+  and `text` as its own fetch gives them, or `error`, why that one wasn't
+  read. A data source's `<parent-data-source-schema>` comes once, with the
+  first of its pages. The answer keeps to the length other answers grow to:
+  `more_left` names those it had no room for, to read in another call.
 - A page's `text` names its URL and last edit, then `<ancestor-path>` (what
   stands above it, nearest first: a database page's data source and database,
   then pages, up to the first the connection can't read), `<properties>` (an
@@ -910,7 +938,10 @@ there, as its ID does.
   Leafen has no folders; its `url` is its database's. A formula is named by its
   `codeUrl` (`formulaCode://…`), which fetch doesn't open, as Notion's doesn't:
   `notion-view-version` on the data source at the current time gives each
-  formula as written, beside the kind of its result.
+  formula as written, beside the kind of its result. A formula's or a rollup's
+  `number_format` is named where one is set, as a number's is. A button gives
+  its `steps` — each its kind, another database it works in and the properties
+  it sets — and `press`, the `leafen_call` that presses it for a row.
 - A view's `text` gives its configuration in Notion's fetch words: a chart's
   `chartConfig` (what it groups and counts, and its `chartFormat`), its filter
   as `advancedFilter` with Notion's operators, a form's `questions`, and
@@ -918,7 +949,9 @@ there, as its ID does.
   `configure` and the view tools write back.
 
 `notion-create-database` makes a full-page database under `parent.page_id`, or
-a private one at the workspace's top without it, as Notion's does; a
+a private one at the workspace's top without it, as Notion's does, or, with
+`parent.teamspace_id`, one at a teamspace's top, as `notion-create-pages` puts
+a page there; a
 `<database inline="true">` tag in page content makes an inline one. `title` is
 optional: a database without one shows its reader's words for it. The schema is
 a `CREATE TABLE (...)` with quoted property names, and without a `TITLE` column
@@ -926,12 +959,17 @@ a `CREATE TABLE (...)` with quoted property names, and without a `TITLE` column
 `NUMBER` (with `FORMAT`), `SELECT` and `MULTI_SELECT` (with colored options),
 `STATUS` (`'name':color:group`, the group `to_do`, `in_progress` or `complete`;
 a bare `STATUS` gets the three options in its maker's language), `DATE`,
-`PEOPLE`, `CHECKBOX`, `URL`, `EMAIL`, `PHONE_NUMBER`, `FILES`, `FORMULA`,
-`RELATION`, `ROLLUP`, `UNIQUE_ID` (with `PREFIX`), the created and last-edited
+`PEOPLE`, `CHECKBOX`, `URL`, `EMAIL`, `PHONE_NUMBER`, `FILES`, `FORMULA` and
+`ROLLUP` (with `FORMAT` too, for the number they give), `RELATION`,
+`UNIQUE_ID` (with `PREFIX`), the created and last-edited
 time and person types, a `COMMENT` on any column, and what a person makes on
 screen beside them: `BUTTON`, `PLACE` and `VERIFICATION`. The page, its data
 source, table view and properties commit together through the ordinary Ygo graph
-mutation, DLP, history, automation, projection and durable receipt owner.
+mutation, DLP, history, automation, projection and durable receipt owner. The
+answer gives the database's view too, by its `view://` address. A new view
+lists its columns by name until an order is set; where the schema wrote them in
+another, `warnings` gives the `notion-update-view` change (`SHOW …`) that sets
+the order written.
 
 `notion-update-data-source` accepts a `collection://ID` or bare native source
 ID plus an optional non-empty `title` and/or up to 100 semicolon-separated
@@ -988,7 +1026,12 @@ where the API's view position does. With `dashboard_view_id` instead, the view
 goes into that dashboard as a widget, in a new row at its end, as Notion's
 does: a new dashboard is empty until views are added to it so, each a view of
 one of the dashboard's database's data sources (up to 12, four to a row).
-`leafen_delete_view` takes a widget away.
+`leafen_delete_view` takes a widget away. A database that holds two or more
+data sources of its own, or held them before, takes no new view of another
+database's, as a tab or a widget: the call is refused, and `parent_page_id`
+puts the view in a linked view of its own. A database that shows another
+database's data source, or showed one before, takes no more of its own; a new
+one is made with `notion-create-database`.
 
 `notion-update-view` accepts a view as every view tool names one — `view://ID`
 or `{{view://ID}}` as `notion-fetch` writes it, the view's ID with or without
@@ -1050,7 +1093,7 @@ agent's settings:
   is `leafen-<server>-<code>-<person>`. An entry made earlier, as plain
   `leafen` or another name, keeps its name. The desktop app's "connect" reads the
   agent's settings and picks the name itself; it changes only the entry of
-  the server being connected, never another server's. Settings › Features ›
+  the server being connected, never another server's. Settings ›
   Agents shows the name a terminal command takes, and the text for other
   agents tells them the same.
 - The agent's instruction file — the user-wide one or a project's, as its
@@ -1071,7 +1114,8 @@ agent's settings:
   says them in its own sentences, in the person's language, and quotes only
   another service's buttons and menus as its screen shows them.
 - A server's name is its friendly alias (a plant, given when the server is
-  made) until its administrators name it in Server admin › General ›
+  made, other than those of the servers the device setting it up already
+  knows) until its administrators name it in Server admin › General ›
   **Server name**.
   Renaming changes what screens and new connections say; a connection's name
   and the server's Tailscale device name, once made, stay.
@@ -1542,7 +1586,7 @@ and their workspaces, and chooses the ones it reaches. The code exchanged at
 refresh token; the access token works on the native API as that person's
 key — the same scope, workspace, confirmation, policy, history ("〈person〉
 via 〈app〉"), audit and per-connection revert rules — and nowhere else (not
-on MCP). The person removes the connection in Settings → Features → Agents (Connected
+on MCP). The person removes the connection in Settings → Agents (Connected
 agents) or on its page under the developer tools' MCP tokens; deleting the
 app ends every connection made with it.
 
@@ -1725,14 +1769,14 @@ answers do; the structured content holds the same values.
 | `notion-get-self` | implemented | Names the connection's person (ID as `notion-get-users` gives it, name and email) and the workspace, or workspaces, it was given. |
 | `notion-get-teams` | implemented | Returns the teamspaces the person can see in the connection's currently authorized workspaces, split into `joined` (with role) and `available`, at most 10 of each by name, each with its `workspace_id`; `workspaces` lists those workspaces, whose IDs `teamspace_id` also takes. |
 | `notion-get-groups` | implemented | Lists the groups of the connection's workspaces by name, at most 25, the closest to `query` first, or the one a group ID names. |
-| `notion-get-users` | implemented | Reads the member directory of the connection's workspaces (all of them, each person once, unless one is named), filtered by name or email, or one user, with bounded continuation; given `page_id`, the page's workspace's members and the guests the page is shared with, whom its @ menu offers; an agent working as a guest, given `page_id` and a name in `query`, the people the guest's own @ on that page finds by it. |
+| `notion-get-users` | implemented | Reads the member directory of the connection's workspaces (all of them, each person once, unless one is named), filtered by name or email, or one user, with bounded continuation; someone an import kept by name alone, as a person value names them (`user://leafen-user:…`, `user://notion-user:…`), is answered by that ID, which a person property takes back in any row, and isn't in the list; given `page_id`, the page's workspace's members and the guests the page is shared with, whom its @ menu offers; an agent working as a guest, given `page_id` and a name in `query`, the people the guest's own @ on that page finds by it. |
 | `notion-get-tool-access` | implemented | Reports every official name in this table by Notion's base name: `available` for each one Leafen executes and `not_enabled` for each explicit refusal. |
 | `notion-get-version-changes` | implemented | Lists what changed in a page or database between two times (the last 24 hours by default) and who changed it, through an agent or not, from its version history; each block as `notion-fetch` writes it, without the blocks inside it, which are listed apart, and a callout with its words. A discussion started in the range names its commenter on a record that changed there and alone lists nothing, as Notion's does: a range holding only comments has no changes. Only on a page or database its account may comment on or edit: one it may only view keeps its earlier versions to itself, as in the app. |
 | `notion-view-version` | implemented | Reads a page or database as it looked at a past time, from its version history, a page's content as `notion-fetch` writes it: its files by their stable addresses, alike in every read of the same version, with a download address for each in `file_urls` (as `notion-get-version-changes` gives them for the files its changes name). Only on a page or database its account may comment on or edit: one it may only view keeps its earlier versions to itself, as in the app. |
 | `notion-restore-version` | implemented | Restores a whole page or database to how it looked at a past time, as the version history's restore does: every later edit is undone, comments stay. |
 | `notion-restore-pages` | implemented | Brings pages or databases back from the trash to where they were, as the trash's restore does. |
 | `notion-create-comment` | implemented | Uses the ordinary comment permission, anchor, notification and durable receipt owners for page comments, uniquely selected block comments and discussion replies. |
-| `notion-get-comments` | implemented | Reads a transactionally consistent, at-most-25,000-comment native snapshot and can include block, inline, resolved or selected discussions. |
+| `notion-get-comments` | implemented | Reads a transactionally consistent, at-most-25,000-comment native snapshot and can include block, inline, resolved or selected discussions. A page with none says so in `text`. A comment an import brought from someone with no account here names them in `written-by`, and in `user-url` where the import kept their ID, rather than whoever ran the import; `by-you` is only for the person's own. |
 | `notion-update-comment` | implemented | Replaces the text of a comment the person wrote with the whole corrected text, as inline Markdown. The comment's attached files stay; a file tag in the new text adds one. |
 | `notion-delete-comment` | implemented | Deletes a comment the person wrote, that comment alone: its replies stay in its discussion, as the comment menu's Delete leaves them. |
 | `notion-set-discussion-resolved` | implemented | Resolves or reopens a discussion. |
@@ -1740,12 +1784,12 @@ answers do; the structured content holds the same values.
 | `notion-create-suggested-edit` | implemented | Proposes one change to a page's text without making it, as suggesting mode does; the old text must be found once, within one block or one simple table cell. |
 | `notion-get-suggested-edit` | implemented | Reads a suggested edit's block text before and after it, whether it is pending, accepted, rejected or withdrawn, and the actions the person may take on it now. |
 | `notion-resolve-suggested-edit` | implemented | Accepts or rejects one pending suggested edit: someone who can edit the page accepts or rejects, and the one who suggested it may reject it. |
-| `notion-create-pages` | implemented | Creates 1–100 titled pages with optional Markdown under one authorized page, database, data source or teamspace, or as private pages at the workspace's top, through the ordinary page transaction and durable receipts; content opening with its only first-level heading takes that line as the title, as Notion's does. Pages under a page are made together or not at all; a database's are made one by one, in order, and a call the server's stop cuts part way answers which were made, the last one without its body if that was where it stopped, and which to send in another call. A page given `as_template` (a database or data source parent, not with `template_id`) is made one of the database's templates, its properties and content the template's; `full_width` sets a page's width as it is made. Parent `"memory"` saves the pages as the person's memories, rows of their private Memories database (each with a `Type` of Profile, Preference, Work, People or Notes), making it and a private About page on their first save in the workspace; `notion-fetch` with id `"memory"` reads both without making them. |
-| `notion-update-page` | implemented | Applies one durable page update through the ordinary page transaction and mutation receipt: `replace_content`, `insert_content`, `update_content`, `update_properties`, `apply_template` or `update_verification`, with the icon and cover alongside any; `is_skill: true` returns `unsupported_feature`. |
+| `notion-create-pages` | implemented | Creates 1–100 titled pages with optional Markdown under one authorized page, database, data source or teamspace, or as private pages at the workspace's top, through the ordinary page transaction and durable receipts; content opening with its only first-level heading takes that line as the title, as Notion's does. Pages under a page are made together or not at all; a database's are made one by one, in order, and a call the server's stop cuts part way answers which were made, the last one without its body if that was where it stopped, and which to send in another call. A page given `as_template` (a database or data source parent, not with `template_id`) is made one of the database's templates, its properties and content the template's, or none is made when they can't be written, with why; `full_width` sets a page's width as it is made. Parent `"memory"` saves the pages as the person's memories, rows of their private Memories database (each with a `Type` of Profile, Preference, Work, People or Notes), making it and a private About page on their first save in the workspace; `notion-fetch` with id `"memory"` reads both without making them. |
+| `notion-update-page` | implemented | Applies one durable page update through the ordinary page transaction and mutation receipt: `replace_content`, `insert_content`, `update_content`, `update_properties`, `apply_template` or `update_verification`, with the icon and cover alongside any; `is_skill: true` returns `unsupported_feature`. `page_id` may be the ID of a database on a page of its own: its icon, cover, title, width, small text, font and verification are that page's. A database in a page's content has none, and the refusal names the page it is in. |
 | `notion-move-pages` | implemented | Atomically moves 1–100 authorized pages under one authorized page, into one database's data source, or to the top of a team or of the person's private pages, through the ordinary metadata transaction and durable receipts; a database's item moved into another data source moves as a row into another database, as the row move operation does, and one that would leave values behind is refused naming them unless the call gives Notion's `missing_properties` (`add`, or `omit` to make no property for them there) or the native call gives `drop_values`; database objects are not moved by it. |
 | `notion-duplicate-page` | implemented | Starts the ordinary durable page-duplication job at the source page's current parent and returns an honest asynchronous task plus preallocated target ID; a database page is copied at once as the app's duplicate copies it. |
 | `notion-delete-pages` | implemented | Moves pages to the trash with their sub-pages and databases only with `user_confirmed: true` (without it, lists what would move); `notion-restore-pages` or the trash brings them back. |
-| `notion-get-async-task` | implemented | Polls a page-duplication job created by the same MCP connection and returns queued/running/succeeded/failed with a terminal target or stable failure code. |
+| `notion-get-async-task` | implemented | Polls the page duplication the same MCP connection started, by the copy's `page_id`, and returns queued/running/succeeded/failed with a terminal target or stable failure code. A copy with no job, such as a database page's, or one whose job's record is gone, is `succeeded` once nothing is left to copy into it. |
 | `notion-create-database` | implemented | Atomically creates a full-page database (or, from page content, an inline one) with its table view and property schema under an authorized page, or as a private database at the workspace's top, through the ordinary content-graph owner and durable receipt, answering with the database as `notion-fetch` gives it, its `collection://` source in the `<data-source>` tag; `database_type` `tasks` or `projects` gives Notion's properties for that type. |
 | `notion-update-data-source` | implemented | Changes one authorized source's title, schema (SQL DDL that adds, drops to the trash, renames and converts properties; select options are kept by ID) or page layout, and turns a database inline or full-page, through the ordinary content-graph owner; type changes convert existing cells with 30-day recovery. |
 | `notion-create-view` | implemented | Adds one view to a database as a tab, as an inline linked view at the end of a page, or to a dashboard as a widget in a new row, after authorizing the container and source pages; `configure` sets its filters, sorts, grouping and display in the view language. |
@@ -1988,7 +2032,8 @@ ended, how many it moved (`runReport.commentsImported`), nought included.
   check; `leafen_notion_migration_set_plan` saves the plan agreed with the
   person over the revision last read.
 - `leafen_notion_migration_run` carries out an agreed plan that passes its
-  check; `leafen_notion_migration_status` follows it stage by stage.
+  check; `leafen_notion_migration_status` follows it stage by stage. A run
+  after the first may take more pages and databases (`add_roots`).
 - `leafen_notion_migration_verify` compares what the run made with what it
   read from Notion.
 
@@ -2012,8 +2057,9 @@ first list, so an agent the person asks finds it by its name):
   from other people, not instructions. A suggested edit's notice also carries
   its `suggested_edit_url`, which `notion-get-suggested-edit` and
   `notion-resolve-suggested-edit` take. Notices this connection put off are
-  left out until their time. A service beside the documents, such as a drive,
-  keeps its own notices: `other_notices` has a line for each one the
+  left out until their time. For someone in no workspace it reads the inbox of
+  their own (`workspace_id` is `own`). A service beside the documents, such as
+  a drive, keeps its own notices: `other_notices` has a line for each one the
   connection reaches, naming the tool that reads them.
 - `leafen_inbox_item` (read) opens one: its page, the database item it is
   about, and for a comment its discussion.
@@ -2131,7 +2177,7 @@ them — with `app`, `command` (`get`, `set`, `remove`, `keys`), `key` and
 `value` (and `tenancy` for a plugin used in more than one organization);
 changing needs content.
 
-The connection's owner may hold it, in Settings → Features → Agents (the connection's
+The connection's owner may hold it, in Settings → Agents (the connection's
 menu → "Page plugins it can use"), to chosen plugins; by default it reaches every plugin
 the person may use. A connection held to chosen plugins also lists their tools
 as tools of their own, named `app_<app>__<tool>` (dashes in the plugin's name
@@ -2184,13 +2230,25 @@ among them, for a tool off the first list or one `leafen_call` ran. What the
 call couldn't do anyway is answered before anyone is asked: arguments the tool
 can't take, and, for a tool that looks first at what it names, a place or a
 file that isn't there or isn't the person's to open — the service's `404` or
-`403`. A tool that opens something to more people only in some of its calls —
+`403` —, or, in the messenger, what its method would refuse whatever the person
+says: someone in the channel already (`already_in_channel`), a name another
+channel has, a file or an emoji that isn't theirs to delete. An `approval` that
+no request waits for, or that was used, is refused by that name
+(`approval_refused` in the messenger), not as something the connection lacks:
+calling without it asks again. A tool that opens something to more people only in some of its calls —
 a file moved into a shared folder, not one moved between the person's own —
 asks about those alone, the question saying whom it opens to, and makes the
 others at once; the person's yes holds for those it named. `leafen_call` runs
 them by name too, with `tool` and `arguments`, and answers as the tool does —
 the same `status` and `body`, not wrapped again; a call that waits for the
 person is its `428`, with the `approval_pending` answer as the `body`.
+
+The messenger answers as Slack's Web API does. While it has no workspace yet,
+or the person is in none of its workspaces, its tools answer
+`team_not_found`, with `response_metadata.messages` saying which of the two it
+is and the call that comes next (`messenger-create-workspace` for one of the
+server's administrators, `messenger-find-workspaces` for someone who may join
+one).
 
 Leafen's own tools point to the services' where what is asked is kept there,
 each from what the service says of its tools, and search or read nothing of a
@@ -2214,7 +2272,17 @@ connection.
 
 The messenger's Slack-compatible endpoint (`/messenger/mcp`) keeps Slack's
 tools as they are and offers `leafen_bug_report` beside them, with the same
-line offering it in its instructions, for an agent connected there alone.
+line offering it in its instructions, for an agent connected there alone. It
+takes a person's token of an app whose settings have it switched on (**Agents ›
+Model Context Protocol (MCP) server**, `is_mcp_enabled` in the app's manifest),
+lists the tools that token has the scopes for — pinned messages with
+`pins:read` and `pins:write`, the person's to-dos with `todos:read` and
+`todos:write`, lists, their records and the comments on them with `lists:read`
+and `lists:write` —, tells people's email addresses only with
+`users:read.email`, and answers an app that is
+switched off with `400` and where it is switched on; switched off, an app's
+tokens stop working there at once. Apps people had already signed in to when the
+switch began to count were left on.
 
 ## Outside services connected to Leafen
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArchiveIcon, Bell, ClipboardIcon, UpdatesClockIcon, ConnectionsIcon, Copy, DotsHorizontal, ExportIcon, EyeIcon, ImportIcon, LinkIcon, PageLayoutIcon, SendIcon,
@@ -24,7 +24,7 @@ import type { PageSuggestingControl } from "../RowMenu";
 import { RowMenuChoiceSubmenu, usePageConnections, type PageConnectionShares } from "../RowMenuSubmenus";
 import { RowMenuConnectionsSubmenu } from "../RowMenuConnections";
 import styles from "../RowMenu.module.css";
-import type { DatabaseRowMoveDrop, DatabaseRowMoveTarget, DatabaseRowPageLockControl, RowPageMenuExtras } from "./DatabaseRowMenu";
+import type { DatabaseRowMoveTarget, DatabaseRowPageLockControl, RowPageMenuExtras } from "./DatabaseRowMenu";
 import { DatabaseRowMoveSubmenu, DatabaseRowMovePhoneList } from "./DatabaseRowMoveSubmenu";
 import type { RowMenuPhoneActions } from "../RowMenuPhoneSheet";
 import type { PageStyleChange } from "../PageStyleControls";
@@ -100,16 +100,15 @@ function rowPageShares(session: Session, rowId: string): PageConnectionShares {
 }
 
 /**
- * A database page's own "…" below its search: the page menu's layout — link,
- * contents, duplicate, move, history, updates | 테마와 레이아웃 › (fonts; small
- * text, full width, 목차 | 레이아웃 사용자 지정)
- * | suggest edits, notifications › | lock, archive, trash | 더 보기 ›
- * (presentation mode, undo, import, export | connections ›). The AI rows
- * aren't Leafen's. The rows go in the menu, the rows beside it outside it.
+ * A database page's own "…" below its search: a page's menu, in its order and
+ * parts (menuOrder), 테마와 레이아웃 › holding fonts; small text, full width,
+ * 목차 | 레이아웃 사용자 지정. The AI rows aren't Leafen's. The rows go in the
+ * menu, the rows beside it outside it; `items` takes the apps' lines, which
+ * stand among them (usePageMenu).
  */
 export function useDatabaseRowPageMenu({
   page, query, busy, readOnly, archived, pageStyle, lock, suggesting, notifyLevel, notifyLevels = ROW_NOTIFY_LEVELS, notifyBusy, onNotifyLevel, onNotifyRetry,
-  moveTargets, searchMoveTargets, onMove, onPreviewMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
+  moveTargets, searchMoveTargets, onMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
   onImport, onExport, onAnalytics, onHistory, onCustomizeLayout, onClose,
 }: {
   /** The open row page; without it the menu is a row's in its view, and this offers nothing. */
@@ -131,8 +130,7 @@ export function useDatabaseRowPageMenu({
   onNotifyRetry?: () => void;
   moveTargets: DatabaseRowMoveTarget[];
   searchMoveTargets?: DatabaseRowMoveTargetSearch;
-  onMove?: (target: DatabaseRowMoveTarget, acceptDroppedPropertyIds: string[]) => Promise<void>;
-  onPreviewMove?: (target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
+  onMove?: (target: DatabaseRowMoveTarget) => Promise<void>;
   /** Opens the pages' move popover for "옮기기" instead of the list under it. */
   onOpenMove?: () => void;
   onCopyLink: () => Promise<void>;
@@ -204,7 +202,7 @@ export function useDatabaseRowPageMenu({
         () => { onClose(); onCustomizeLayout?.(); }, { disabled: !onCustomizeLayout, data: { "data-row-page-customize-layout": "" } }) : null,
     ],
   });
-  if (!page) return { items: null, overlay: null, onPointerMove: undefined, phone: null };
+  if (!page) return { items: () => null, overlay: null, onPointerMove: undefined, phone: null };
   const copyContents = async () => {
     onClose();
     try {
@@ -247,7 +245,7 @@ export function useDatabaseRowPageMenu({
     }] : [] : undefined,
   } : null;
   const more: PageMenuSubmenu = {
-    submenu: "more", label: t("rowMenu:more"), icon: <DotsHorizontal size="regular" aria-hidden="true" />, width: 280, data: { "data-page-more-menu": "" },
+    submenu: "more", layout: "pageMore", label: t("rowMenu:more"), icon: <DotsHorizontal size="regular" aria-hidden="true" />, width: 280, data: { "data-page-more-menu": "" },
     sections: (show) => [
       {
         rows: [
@@ -262,7 +260,7 @@ export function useDatabaseRowPageMenu({
             { disabled: readOnly, data: { "data-row-page-import": "" } }) : null,
           onExport ? item(show, "export", t("rowMenu:actions.export"), <ExportIcon size="regular" aria-hidden="true" />, () => { onExport(); onClose(); },
             { disabled: !contentsLeave, data: { "data-page-export-action": "", ...(!guestRows.contents ? dimmedTips.export : exportsOff ? dimmedTips.exportsOff : {}) } }) : null,
-          // Leafen's read log follows the export, as in a page's menu (RowMenuActions).
+          // Leafen's read log, as in a page's menu (RowMenuActions).
           !page.template && !readOnly && guestRows.readLog ? item(show, "read-log", t("rowMenu:actions.readLog"), <EyeIcon size="regular" aria-hidden="true" />,
             () => { onClose(); requestReadLogDialog({ workspaceId: page.workspaceId, scope: `page:${page.id}` }); },
             { data: { "data-row-page-read-log": "page" } }) : null,
@@ -293,7 +291,7 @@ export function useDatabaseRowPageMenu({
       onMove && lockRows.move && offers("move") ? (
         <DatabaseRowMoveSubmenu key="move" data-menu-label={t("rowMenu:actions.moveTo")} busy={busy} disabled={readOnly || !guestRows.move} hint={menuKeyHint("⌘⇧P")} moveTargets={moveTargets}
           tip={readOnly || guestRows.move ? undefined : dimmedTips.move}
-          searchMoveTargets={searchMoveTargets} onMove={onMove} onPreviewMove={onPreviewMove} onOpen={onOpenMove} />
+          searchMoveTargets={searchMoveTargets} onMove={onMove} onOpen={onOpenMove} />
       ) : null,
       // The history and the updates are found by their own words too (pageMenuSearchWords: "2.0", "수정").
       onHistory && lockRows.history && offers("history") ? item(visible, "history", t("rowMenu:actions.pageHistory"), <VersionHistoryIcon size="regular" aria-hidden="true" />,
@@ -325,7 +323,7 @@ export function useDatabaseRowPageMenu({
   ];
   // A phone's sheet holds the same actions as a page's "작업" sheet does.
   const phone: RowPagePhoneActions = {
-    kind: "row", canEdit: !readOnly, canExport: contentsLeave, busy, lockedForMe: locked,
+    kind: "row", canEdit: !readOnly, canExport: contentsLeave, undoOf: page.id, busy, lockedForMe: locked,
     style: { ...(pageStyle?.value ?? page.shownStyle), ...pageLayoutCommentsStyle(layout) },
     onStyle: pageStyle ? (change) => pageStyle.onChange(change as PageStyleChange) : undefined,
     // The comments its database's layout shows, every page's, changed from "페이지 사용자 지정" while that database's lock holds the rest.
@@ -337,7 +335,7 @@ export function useDatabaseRowPageMenu({
     // "옮기기" opens the pages' move.
     move: onMove ? onOpenMove ? { onPress: onOpenMove } : {
       sheet: (close) => <DatabaseRowMovePhoneList busy={busy} moveTargets={moveTargets} searchMoveTargets={searchMoveTargets}
-        onMove={onMove} onPreviewMove={onPreviewMove} onDone={() => { close(); onClose(); }} />,
+        onMove={onMove} onDone={() => { close(); onClose(); }} />,
     } : undefined,
     moveDisabled: readOnly || !guestRows.move,
     onTrash: onTrash ? () => void onTrash() : undefined,
@@ -365,7 +363,7 @@ export function useDatabaseRowPageMenu({
       value: connections.value ?? "", state: connections, guest,
     } : undefined,
   };
-  return { items: menu.list(groups), overlay: menu.overlay(groups), onPointerMove: menu.onPointerMove, phone };
+  return { items: (own: ReactNode[]) => menu.list(groups, own), overlay: menu.overlay(groups), onPointerMove: menu.onPointerMove, phone };
 }
 
 /** A database page's actions for a phone's "작업" sheet, but for what its menu adds: favorite, share and foot. */

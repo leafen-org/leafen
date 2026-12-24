@@ -10,7 +10,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/reearth/ygo/crdt"
 )
 
 // A long page's search entry is made again from the blocks whose text
@@ -390,7 +389,7 @@ func buildSearchPageIncrement(app core.App, page *core.Record, dirty storedSearc
 	// Mentions are read as the index keeps them (workspace_search_date_words.go).
 	read := searchIndexTextReader(app, dirty.WorkspaceID)
 	if reordered {
-		if err := memo.reorder(app, page.Id, doc, blocks, read); err != nil {
+		if err := memo.reorder(app, page.Id, doc, done, blocks, read); err != nil {
 			return searchPageProjection{}, err
 		}
 	} else {
@@ -399,12 +398,18 @@ func buildSearchPageIncrement(app core.App, page *core.Record, dirty storedSearc
 			changed = append(changed, memo.at[id])
 		}
 		slices.Sort(changed)
-		for _, index := range slices.Compact(changed) {
-			memo.replace(index, searchBlockText(read(doc.GetText(ygoBlockTextRootPrefix+memo.parts[index].id))))
+		changed = slices.Compact(changed)
+		texts := make([]string, len(changed))
+		for at, index := range changed {
+			texts[at] = searchBlockText(read(doc.GetText(ygoBlockTextRootPrefix + memo.parts[index].id)))
+		}
+		done()
+		for at, index := range changed {
+			memo.replace(index, texts[at])
 		}
 	}
 	if memo.bodyRunes() > maxWorkspaceSearchBodyRunes {
-		return searchPageProjection{}, errors.New(errorCodeWorkspaceSearchDocumentTooLarge)
+		return searchPageProjection{}, errSearchMemoMiss
 	}
 	memo.steps++
 	memo.measure()
@@ -414,32 +419,6 @@ func buildSearchPageIncrement(app core.App, page *core.Record, dirty storedSearc
 	}
 	memo.project(&projection)
 	return projection, nil
-}
-
-// borrowYgoStreamDocument lends a page's stored document for reading: the
-// one kept in memory, else one read now, kept afterwards for the next
-// reading and the next save when no change came while it was read; done
-// gives it back.
-func borrowYgoStreamDocument(app core.App, stream ygoStreamTables, room string) (*crdt.Doc, bool, func(), error) {
-	cache := ygoDocumentCacheFor(stream)
-	mark, marked, err := loadYgoStreamMark(app, stream, room)
-	if err != nil {
-		return nil, false, nil, err
-	}
-	if marked {
-		if doc, bytes := cache.take(room, mark); doc != nil {
-			return doc, true, func() { cache.put(room, mark, doc, bytes) }, nil
-		}
-	}
-	doc, state, found, err := loadYgoStreamDoc(app, stream, room)
-	if err != nil || !found {
-		return doc, found, func() {}, err
-	}
-	after, markedAfter, err := loadYgoStreamMark(app, stream, room)
-	if err != nil || !marked || !markedAfter || after != mark { // dropped read: unread, the document isn't kept for reuse; it was read whole above
-		return doc, true, func() {}, nil
-	}
-	return doc, true, func() { cache.put(room, mark, doc, len(state)) }, nil
 }
 
 // searchPageMemos keeps the long pages made lately. When they don't all fit,

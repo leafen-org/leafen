@@ -1,7 +1,9 @@
 // What an editor's head says while its editor comes, the first time in a
 // browser, beside how the file is kept: the file is drawn to read the moment
 // it comes (firstLook.ts), and this small mark says why it can't be edited
-// yet — the editor is coming, once for this browser, so much of it so far —
+// yet — the editor is coming, once for this browser (or again, where what the
+// browser had of it is gone, or newer, where Leafen was updated since:
+// shared-web engineFiles.ts tells which), so much of it so far —
 // and that it can be as soon as the editor is here, which it then says for a
 // moment and goes. Keys pressed meanwhile are held (keptKeys.ts): the mark
 // says so beside itself instead of letting them go nowhere. Where nothing
@@ -9,30 +11,28 @@
 // didn't come, and offers to try again. An editor that comes at once (the
 // browser has it) says nothing at all.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { longComing, STALLED_MS, type Come } from "@leafen/shared-web/bytesComing";
+import { engineComing } from "@leafen/shared-web/engineFiles";
 import { megabytes, percentOf } from "./engine";
 import { t } from "./i18n";
 import type { Told } from "./keptKeys";
 import "./coming.css";
 
-/** Bytes come of how many there are; `there` is 0 where the line doesn't say. */
-type Come = { come: number; there: number };
-
-/**
- * What comes is shown once what is left would take a while yet at the pace
- * of the last half second: what a browser reads from its own copy, or a near
- * server sends, comes in a moment and is said nothing of. The Hangul studio,
- * which says no total, is shown once it has come a second.
- */
-const PACE_MS = 500;
-const LEFT_LONG_MS = 1_500;
-const UNTOLD_AFTER_MS = 1_000;
-/** How long nothing may come before the mark says the line stopped. */
-const STALLED_MS = 8_000;
 /** How long the mark says the file can be edited, and why a key did nothing. */
 const SAID_MS = 2_500;
 const WHY_MS = 4_500;
 
 const percent = ({ come, there }: Come) => percentOf(come, there);
+
+/** What is said of the editor coming, with how much there is and with none said (the Hangul studio), as it comes. */
+const engineWords = {
+  first: ["editor.engineCome", "editor.studioCome"],
+  again: ["editor.engineAgain", "editor.studioAgain"],
+  changed: ["editor.engineChanged", "editor.studioChanged"],
+} as const;
+
+/** What is said of the editor coming as it comes with how much there is: the first time here, again, or updated. */
+export const engineComeWords = () => engineWords[engineComing()][0];
 
 export type Coming = {
   /** The engine's bytes as they come; the Hangul editor's studio says no total (0). */
@@ -61,24 +61,15 @@ export function useComing(): Coming {
   const [done, setDone] = useState(false);
   const [why, setWhy] = useState<Told | null>(null);
   const coming = (engine !== null && engine.come < engine.there) || (fonts !== null && fonts.come < fonts.there);
-  // How much of each had come when it was last weighed, and which are shown.
-  const weighed = useRef(new Map<(now: Come | null) => void, { at: number; come: number; began: number }>());
-  const showing = useRef(new Set<(now: Come | null) => void>());
+  // Whether each is shown: once it would take a while yet. The Hangul studio says no total.
+  const long = useRef(new Map<(now: Come | null) => void, ReturnType<typeof longComing>>());
   const told = useCallback((set: (now: Come | null) => void, come: number, there: number) => {
-    const now = performance.now();
-    heard.current = now;
+    heard.current = performance.now();
     setStalled(false);
     if (come === 0 && there === 0) return set(null);
-    if (!showing.current.has(set)) {
-      const last = weighed.current.get(set) ?? { at: now, come, began: now };
-      if (!weighed.current.has(set)) weighed.current.set(set, last);
-      const took = now - last.at;
-      if (there ? took < PACE_MS : now - last.began < UNTOLD_AFTER_MS) return;
-      weighed.current.set(set, { ...last, at: now, come });
-      if (there && (come >= there || (there - come) * took < LEFT_LONG_MS * (come - last.come))) return;
-      showing.current.add(set);
-      said.current = true;
-    }
+    if (!long.current.has(set)) long.current.set(set, longComing());
+    if (!long.current.get(set)!(come, there)) return;
+    said.current = true;
     set({ come, there });
   }, []);
   // A line that stops says so: nothing came for a while of what isn't whole.
@@ -111,7 +102,7 @@ export function useComing(): Coming {
   const fontsHeard = useCallback((come: number, there: number) => told(setFonts, come, there), [told]);
   const shown = engine && (engine.there === 0 || engine.come < engine.there) ? engine : null;
   const words = broke ? t("editor.comeFailed") : stalled ? t("editor.comeStalled")
-    : shown ? t(shown.there ? "editor.engineCome" : "editor.studioCome", { come: megabytes(shown.come), there: megabytes(shown.there), percent: percent(shown) })
+    : shown ? t(engineWords[engineComing()][shown.there ? 0 : 1], { come: megabytes(shown.come), there: megabytes(shown.there), percent: percent(shown) })
     : fonts && fonts.come < fonts.there ? t("editor.fontsCome", { come: megabytes(fonts.come), there: megabytes(fonts.there), percent: percent(fonts) })
     : done ? t("editor.editable") : null;
   const stopped = stalled || broke;

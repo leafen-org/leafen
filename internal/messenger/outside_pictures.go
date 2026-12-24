@@ -9,9 +9,8 @@ import (
 // card, under the name an app posts by, in a canvas — is never asked of that
 // site by whoever looks at it, which would tell it their address and when
 // they read: the screens ask the server where each shows, as its pages do
-// (the server's outside-image/addresses), and it reads them for everyone, as
-// Slack's image proxy does. What apps and Slack's API are told of a message
-// keeps the address it was given.
+// (the server's outside-image/addresses), and it reads them for everyone. What
+// apps and the Web API are told of a message keeps the address it was given.
 
 // signedPictures is where a server shows a picture on another site, at an
 // address it signed for itself.

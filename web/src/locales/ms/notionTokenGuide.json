@@ -2,32 +2,36 @@
   "region": "Panduan token Notion",
   "steps": [
     {
-      "title": "Buka halaman token daripada Leafen",
+      "title": "Buka halaman token dari Leafen",
       "caption": "Dalam Leafen, “Buka halaman token Notion” membuka alat pembangun Notion dalam tab baharu."
     },
     {
-      "title": "Buat sambungan",
-      "caption": "Pada app.notion.com/developers/connections (“Developer connections” dalam alat pembangun Notion), anda klik “New connection”."
+      "title": "Cipta sambungan",
+      "caption": "Di app.notion.com/developers/connections (Developer connections dalam alat pembangun Notion), anda klik “New connection”."
     },
     {
-      "title": "Namakan dan buat",
-      "caption": "Anda namakannya dalam “Connection name”, contohnya Leafen, biarkan “API token” dan klik “Create connection”."
+      "title": "Namakan dan cipta",
+      "caption": "Anda beri nama dalam “Connection name”, contohnya Leafen, kekalkan “API token”, biarkan “Token expiration” pada “No expiration” dan klik “Create connection”."
     },
     {
       "title": "Pilih halaman untuk dipindahkan",
-      "caption": "Dalam “Content access” sambungan, klik “Edit access”, pilih halaman teratas untuk dipindahkan dan klik “Save”."
+      "caption": "Dalam “Content access” sambungan, anda klik “Edit access”, buka kumpulan (ruang pasukan anda, halaman peribadi dan sebagainya), tandakan halaman teratas untuk dipindahkan dan klik “Save”."
+    },
+    {
+      "title": "Pilih apa yang boleh dibacanya",
+      "caption": "Lebih ke bawah dalam “Configuration”, di bawah “Capabilities”, “Read content” dan “Read comments” ditandakan dan “Read user information including email addresses” dipilih."
     },
     {
       "title": "Salin token API",
-      "caption": "Dalam “Configuration”, pastikan “Read content” ditanda dan salin token (ntn_…) di sebelah “API token”."
+      "caption": "Di bahagian atas “Configuration”, anda salin token (ntn_…) dengan butang salin di sebelah “API token”."
     },
     {
-      "title": "Masukkan token ke Leafen",
-      "caption": "Kembali dalam Leafen, tampal token ke dalam medan “Token API Notion” dan klik “Simpan token”."
+      "title": "Masukkan token ke dalam Leafen",
+      "caption": "Kembali dalam Leafen, anda tampal token dalam medan “Token API Notion” dan klik “Simpan token”."
     },
     {
-      "title": "Pilih apa untuk dipindahkan",
-      "caption": "Anda pilih halaman dan pangkalan data untuk dipindahkan daripada apa yang dicapai oleh sambungan. Carian juga menemui halaman yang lebih dalam."
+      "title": "Pilih apa yang hendak dipindahkan",
+      "caption": "Anda pilih halaman dan pangkalan data untuk dipindahkan daripada apa yang dicapai oleh sambungan. Carian juga menjumpai halaman yang lebih dalam."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Alat pembangun",
-    "devConnections": "Sambungan pembangun",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Mula",
+      "Get started",
       "Workers",
-      "Sambungan pembangun",
-      "Token akses peribadi",
-      "Token MCP"
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Baharu",
-    "newConnection": "Sambungan baharu",
-    "columns": [
-      "Sambungan",
-      "Boleh dipasang di",
-      "Jenis pengesahan",
-      "Pemilik",
-      "Dicipta"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Ruang kerja saya",
-    "modalTitle": "Sambungan baharu",
-    "modalLead": "Sambungan membolehkan apl, ejen dan aliran kerja log masuk ke Notion. Ia boleh merangkumi satu ruang kerja atau beberapa.",
-    "nameLabel": "Nama sambungan",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Kaedah pengesahan",
-    "apiToken": "Token API",
-    "apiTokenDesc": "Token API tetap untuk satu ruang kerja, dikongsi oleh rakan usaha sama, dengan tetapan akses tersendiri. Ia tidak boleh diletakkan di Marketplace.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 bagi setiap pengguna, hanya mengakses perkara yang boleh diakses oleh pengguna yang telah log masuk. Ia berfungsi merentas ruang kerja dan boleh disenaraikan di Marketplace.",
-    "terms": "Mencipta sambungan bermakna anda menerima Terma Pembangun Notion.",
-    "createButton": "Cipta sambungan",
-    "connectionTabs": [
-      "Konfigurasi",
-      "Akses kandungan",
-      "Akses ejen",
-      "Webhook",
-      "Pemilik"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Halaman dan pangkalan data yang boleh digunakan oleh sambungan ini",
-    "editAccess": "Akses edit",
-    "contentSearch": "Cari halaman atau ruang pasukan",
-    "pageAccessTitle": "Urus akses halaman",
-    "pageAccessDesc": "Tetapkan halaman yang boleh dicapai oleh sambungan ini. Halaman yang tidak dipautkan boleh ditambah melalui carian.",
-    "pagePick": "Pilih halaman",
-    "pageSearch": "Cari halaman",
-    "privatePages": "Peribadi",
-    "topPages": "Halaman peringkat atas",
-    "selectAll": "Pilih semua",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Wiki pasukan",
-      "Nota mesyuarat"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Batal",
-    "save": "Simpan",
-    "tokenSectionTitle": "Token integrasi",
-    "tokenSectionDesc": "Permintaan API ke ruang kerja ini disahkan dengan token ini. Sesiapa yang memegangnya boleh bertindak sebagai sambungan ini, jadi rahsiakan token ini.",
-    "wsLabel": "Boleh dipasang di",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Keupayaan",
-    "capabilitiesDesc": "Apa yang boleh dilakukan sambungan ini apabila dipanggil dengan token API-nya",
-    "contentCapabilities": "Keupayaan kandungan",
-    "readContent": "Baca kandungan",
-    "readContentDesc": "Lihat halaman dan entri pangkalan data sedia ada."
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Membuat token Notion dan memberikannya kepada Leafen"
 }

@@ -1,7 +1,8 @@
-// An app's Interactivity & Shortcuts page, as Slack's: where its presses go
-// (none needed over Socket Mode), its shortcuts — made in Slack's window of
-// two steps, where the shortcut appears and then its name, description and
-// callback ID beside a preview — and where its select menus load options.
+// An app's Interactivity & Shortcuts page: where its presses go (none needed
+// over Socket Mode), its shortcuts — made in a window of two steps, where the
+// shortcut appears and then its name, description and callback ID beside a
+// preview on each platform (ShortcutPreview.tsx) — and where its select menus
+// load options.
 import { useState } from "react";
 
 import { Over } from "../../Confirm";
@@ -9,6 +10,7 @@ import * as I from "../../icons";
 import type { Words } from "../../words";
 import type { Manifest } from "../model";
 import { Part, Switch, useManifestSave, type PageProps } from "./parts";
+import { ShortcutPreview } from "./ShortcutPreview";
 
 type Shortcut = NonNullable<NonNullable<Manifest["features"]>["shortcuts"]>[number];
 
@@ -70,8 +72,8 @@ export function InteractivityPage(props: PageProps) {
   );
 }
 
-/** Slack's window for a new shortcut: first where it appears, then what it
- * is called and does beside how it will look. */
+/** The window for a new shortcut: first where it appears, then what it is called and does beside
+ * how it will look. */
 function NewShortcut(props: PageProps & { taken: string[]; onClose: () => void; onMake: (one: Shortcut) => void }) {
   const { t, app } = props;
   const [step, setStep] = useState<1 | 2>(1);
@@ -80,7 +82,6 @@ function NewShortcut(props: PageProps & { taken: string[]; onClose: () => void; 
   const [about, setAbout] = useState("");
   const [callback, setCallback] = useState("");
   const ready = name.trim() && about.trim() && callback.trim() && !props.taken.includes(callback.trim());
-  const shown = name.trim() || app.name;
   return (
     <Over onClose={props.onClose}>
       <form className="m-app-shortcut-window" role="dialog" aria-label={t("appShortcutCreate")} onClick={(event) => event.stopPropagation()}
@@ -115,7 +116,7 @@ function NewShortcut(props: PageProps & { taken: string[]; onClose: () => void; 
           <div className="m-app-shortcut-details">
             <div className="m-app-shortcut-preview">
               <h3>{t("appShortcutPreview")}</h3>
-              <Preview t={t} kind={type} app={app.name} name={shown} />
+              <ShortcutPreview t={t} kind={type} app={app.name} name={name.trim()} tabs />
             </div>
             <div className="m-app-shortcut-fields">
               <h3>{t("appShortcutDetails")}</h3>

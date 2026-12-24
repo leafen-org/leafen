@@ -5,13 +5,13 @@
       "about": "Over Leafen",
       "preferences": "Voorkeuren…",
       "restartToUpdate": "Opnieuw opstarten om update toe te passen",
-      "checkForUpdates": "Controleer op updates…",
+      "checkForUpdates": "Controleren op updates…",
       "downloadingUpdate": "Update wordt gedownload ({{percent}}%)",
       "services": "Voorzieningen",
-      "hide": "Verberg Leafen",
-      "hideOthers": "Verberg andere",
-      "showAll": "Toon alles",
-      "quit": "Stop"
+      "hide": "Leafen verbergen",
+      "hideOthers": "Andere verbergen",
+      "showAll": "Alles tonen",
+      "quit": "Afsluiten"
     },
     "file": {
       "title": "Bestand",
@@ -20,7 +20,7 @@
       "closeTab": "Tabblad sluiten",
       "closeWindow": "Venster sluiten",
       "switchService": "Van service wisselen",
-      "openOnWeb": "Openen op het web",
+      "openOnWeb": "Op het web openen",
       "print": "Afdrukken…"
     },
     "edit": {
@@ -30,11 +30,11 @@
       "cut": "Knippen",
       "copy": "Kopiëren",
       "paste": "Plakken",
-      "pasteAndMatchStyle": "Plak en pas stijl aan",
+      "pasteAndMatchStyle": "Plakken en stijl aanpassen",
       "selectAll": "Alles selecteren",
       "speech": "Spraak",
-      "startSpeaking": "Begin met spreken",
-      "stopSpeaking": "Stop met spreken"
+      "startSpeaking": "Spreken starten",
+      "stopSpeaking": "Spreken stoppen"
     },
     "view": {
       "title": "Weergave",
@@ -50,7 +50,7 @@
     "history": {
       "title": "Geschiedenis",
       "back": "Terug",
-      "forward": "Volgende"
+      "forward": "Vooruit"
     },
     "window": {
       "title": "Venster",
@@ -72,23 +72,23 @@
     }
   },
   "update": {
-    "noConnection": "Kon de updateserver niet bereiken. Controleer je internetverbinding en probeer het even later opnieuw.",
-    "checkFailed": "Kon niet controleren of er een nieuwe versie is. De updateserver heeft geen antwoord gestuurd dat deze app kan gebruiken. Probeer het iets later opnieuw.",
+    "noConnection": "Kan de updateserver niet bereiken. Controleer je internetverbinding en probeer het even later opnieuw.",
+    "checkFailed": "Kan niet controleren of er een nieuwe versie is. De updateserver heeft geen antwoord gestuurd dat deze app kan gebruiken. Probeer het iets later opnieuw.",
     "latest": "Deze versie van Leafen is de nieuwste.",
     "downloading": "Er wordt op de achtergrond een nieuwere versie van Leafen gedownload. Zodra deze klaar is, kun je via het app-menu opnieuw starten om deze te gebruiken.",
     "moveToApplications": "Leafen dat je opent vanuit de schijfkopie of vanaf de downloadlocatie kan zichzelf niet bijwerken. Verplaats het naar de map Programma's en open het opnieuw.",
     "insideZip": "Leafen dat vanuit de zip is geopend, kan zichzelf niet bijwerken. Pak de zip uit en open Leafen vanuit de uitgepakte map.",
     "folderLocked": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe versie en vervang Leafen in Programma's daarmee.",
     "folderLockedWindows": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe zip en zet die map in de plaats van die van Leafen.",
-    "byHand": "Er is een nieuwere versie van Leafen uit. Haal deze van de downloadpagina en installeer deze.",
+    "byHand": "Er is een nieuwere versie van Leafen beschikbaar. Haal die op via de downloadpagina en installeer die.",
     "openDownload": "Downloadpagina openen"
   },
   "tray": {
-    "serving": "Deze workspace actief",
+    "serving": "Deze workspace wordt aangeboden",
     "open": "Leafen openen",
-    "toggleCommandSearch": "Zoekopdrachten aan/uit",
-    "changeCommandSearchKey": "Snelkoppeling Zoekopdrachten wijzigen",
-    "menuBarIcon": "Toon Leafen in de menubalk",
+    "toggleCommandSearch": "Zoekvenster tonen/verbergen",
+    "changeCommandSearchKey": "Sneltoets van zoekvenster wijzigen",
+    "menuBarIcon": "Leafen in menubalk tonen",
     "quit": "Leafen afsluiten",
     "launch": "Voorkeuren openen",
     "openAtLogin": "Leafen openen bij inloggen",
@@ -104,16 +104,16 @@
   },
   "text": {
     "menu": "Tekstmenu",
-    "addToDictionary": "Toevoegen aan woordenboek",
-    "disableSpellCheck": "Spellingscontrole uitschakelen",
-    "enableSpellCheck": "Spellingscontrole inschakelen",
+    "addToDictionary": "Aan woordenboek toevoegen",
+    "disableSpellCheck": "Spellingcontrole uitschakelen",
+    "enableSpellCheck": "Spellingcontrole inschakelen",
     "openLinkInBrowser": "Link in browser openen",
-    "copyEmail": "Kopieer e-mailadres",
+    "copyEmail": "E-mailadres kopiëren",
     "copyLink": "Link kopiëren",
-    "copyImage": "Kopieer afbeelding",
-    "copyImageAddress": "Kopieer afbeeldingsadres",
+    "copyImage": "Afbeelding kopiëren",
+    "copyImageAddress": "Afbeeldingsadres kopiëren",
     "lookUp": "“{{text}}” opzoeken",
-    "searchWithGoogle": "Zoeken met Google"
+    "searchWithGoogle": "Met Google zoeken"
   },
   "panel": {
     "imageFiles": "Afbeeldingsbestanden",
@@ -132,8 +132,13 @@
     "useMicrophone": "{{site}} toestaan je microfoon te gebruiken?",
     "useCameraAndMicrophone": "{{site}} toestaan je camera en microfoon te gebruiken?",
     "shareScreen": "{{site}} toestaan je scherm te delen?",
+    "useLocation": "{{site}} toestaan je locatie te gebruiken?",
     "allow": "Toestaan",
-    "dontAllow": "Niet toestaan"
+    "dontAllow": "Niet toestaan",
+    "notOnWebYet": "Dit kan nog niet op het web worden geopend",
+    "notOnWebYetWhy": "Dit kan worden geopend zodra de server alles heeft wat je in dit tabblad hebt gewijzigd. Probeer het over een moment opnieuw.",
+    "tryAgain": "Opnieuw proberen",
+    "cancel": "Annuleren"
   },
   "fatal": {
     "windowFailed": "Leafen kon het venster niet openen: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen gebruikt je locatie alleen wanneer je “Huidige locatie” kiest voor een plaats.",
     "camera": "Leafen gebruikt de camera alleen wanneer je ervoor kiest om de QR-code van een server te scannen.",
-    "microphone": "Leafen gebruikt de microfoon alleen wanneer het scherm dat je gebruikt erom vraagt, zoals bij een clip of een huddle in de messenger, of bij een app die geluid opneemt.",
-    "computerCamera": "Leafen gebruikt de camera alleen wanneer het scherm dat je gebruikt erom vraagt, zoals bij een videoclip of een huddle in de messenger, of bij een app die de camera gebruikt."
+    "microphone": "Leafen gebruikt de microfoon alleen wanneer het scherm dat je gebruikt erom vraagt, zoals bij een clip of een oproep in de messenger, of bij een app die geluid opneemt.",
+    "computerCamera": "Leafen gebruikt de camera alleen wanneer het scherm dat je gebruikt erom vraagt, zoals bij een videoclip of een oproep in de messenger, of bij een app die de camera gebruikt."
   },
   "phonePush": {
     "newNotice": "Nieuwe melding"

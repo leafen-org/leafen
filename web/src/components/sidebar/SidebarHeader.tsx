@@ -24,7 +24,6 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet } from "@/components/shell/PhoneSheet";
-import { useGitHubLineShown, WorkspaceMenuGitHubLine } from "./WorkspaceMenuGitHubLine";
 import { WorkspaceIconGlyph, workspaceIconKind } from "@/components/page/PageIcon";
 import { useEnteredFromSwitcher } from "./switcherEntry";
 import { useWorkspaceMenuConnect } from "./WorkspaceMenuConnectRows";
@@ -34,6 +33,7 @@ import { ownWords } from "@/lib/textDirection";
 import { nameInitial } from "@/lib/nameInitial";
 import { useEdgeFadeAsSized } from "@/lib/edgeFade";
 import { accountNamed } from "@/lib/productSignOut";
+import { appReadsFromRight } from "@/lib/textDirection";
 
 /** The menu's account groups, one list that rolls where they are many: the rows above and under it stay. */
 function AccountsList({ children }: { children: ReactNode }) {
@@ -138,9 +138,12 @@ export function SidebarHeader({
       const rect = menu.getBoundingClientRect();
       // Opened upward from the switcher at the sidebar's foot, it keeps its foot as it grows.
       const above = (workspaceButtonRef.current?.getBoundingClientRect().top ?? 0) >= rect.bottom - 1;
+      // By its start: it is measured as it opens, still drawn a little smaller towards that corner.
+      const across: CSSProperties = appReadsFromRight() ? { left: "auto", right: document.documentElement.clientWidth - rect.right }
+        : { left: rect.left, right: "auto" };
       setMenuPlace(above
-        ? { position: "fixed", top: "auto", bottom: window.innerHeight - rect.bottom, left: rect.left, right: "auto" }
-        : { position: "fixed", top: rect.top, bottom: "auto", left: rect.left, right: "auto" });
+        ? { position: "fixed", top: "auto", bottom: window.innerHeight - rect.bottom, ...across }
+        : { position: "fixed", top: rect.top, bottom: "auto", ...across });
     };
     place();
     window.addEventListener("resize", place);
@@ -165,7 +168,6 @@ export function SidebarHeader({
   // The menu lists the apps with a page to open; one that only opens files
   // has nothing to show from here.
   const apps = useUsableApps(session, workspaceMenuOpen).filter((app) => app.fullPage);
-  const githubLine = useGitHubLineShown();
   // A restricted member is not told how many members there are, and opens the people they work with instead of
   // inviting.
   const restricted = workspace?.restricted === true;
@@ -177,7 +179,7 @@ export function SidebarHeader({
   const enteredFromSwitcher = useEnteredFromSwitcher(workspace?.id);
   // "새 기기 로그인" and "AI 에이전트 연결" one press from the menu (WorkspaceMenuConnectRows);
   // a guest's agent works on the pages shared with them, as they do.
-  const connect = useWorkspaceMenuConnect({ session, workspace });
+  const connect = useWorkspaceMenuConnect({ session, workspace, inNone: !workspace && workspacesShown && workspacesRead });
   // Signing out asks first where something is unsent or the account has no
   // way back without this window — asked in the sign-out itself, as every
   // other way an account here ends is (useProductSignOut.ts).
@@ -277,10 +279,9 @@ export function SidebarHeader({
         // shows at 390px. A
         // wider touch screen's sidebar is a desktop's, which has no settings
         // row, so its sheet starts its foot with the menu's "설정" and invite.
-        <PhoneSheet size={phone ? "screen" : "half"} title={t("accountsAndWorkspaces")} titleFit="spills" onClose={() => closeWorkspaceMenu(false)}
+        <PhoneSheet size={phone ? "screen" : "half"} title={t("accountsAndWorkspaces")} onClose={() => closeWorkspaceMenu(false)}
           action={{ label: t("common:actions.done"), onPress: () => closeWorkspaceMenu(false) }} data={{ "data-workspace-phone-sheet": "" }}>
           <NativeActionMenu aria-label={t("workspaceMenu")} className={styles.workspacePhoneMenu}>
-            {githubLine ? <WorkspaceMenuGitHubLine session={session} phone onOpen={() => closeWorkspaceMenu(false)} /> : null}
             <SidebarProfileGroups
               userId={session.user.id}
               active={profiles.active}
@@ -350,8 +351,6 @@ export function SidebarHeader({
             </div>
             <NativeActionMenu aria-label={t("workspaceMenu")} className={styles.workspaceMenuRows} sectionsIn={AccountsList} autoFocus={fromKeyboard ? "first" : true}>
             <NativeMenuSeparator className={styles.workspaceMenuDivider} />
-            {/* The GitHub line under the head. */}
-            {githubLine ? <WorkspaceMenuGitHubLine session={session} onOpen={() => closeWorkspaceMenu(false)} /> : null}
             <NativeActionMenuItem
               type="button"
               className={styles.workspaceMenuItem}

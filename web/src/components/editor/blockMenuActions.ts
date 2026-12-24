@@ -64,6 +64,7 @@ export function blockMenuActions({ adapter, block, selectedIds, close, notify, t
   // says it went to the trash with "복원하기" (removeBlocksAnnounced); a full-page
   // database's line asks first, as does a synced original with copies.
   // `first` moves the caret within the same step, before the blocks go.
+  // Answered, they go from the page as it is then, changed or not while it asked.
   async function deleteBlocks(first?: () => void) {
     const ids = selectedIds;
     close();
@@ -71,7 +72,7 @@ export function blockMenuActions({ adapter, block, selectedIds, close, notify, t
     const databases = removedDatabasePages(adapter.graph, ids, context?.pages ?? []);
     if (!await confirmBlockRemoval(adapter.graph, ids, { session: adapter.session, databases, pageId: adapter.pageId })) return false;
     const controller = editorContext?.controller;
-    removeBlocksAnnounced(adapter, ids, (step) => { if (controller) controller.run(() => { first?.(); step(); }); else step(); }, toast);
+    removeBlocksAnnounced(editorContext?.adapter ?? adapter, ids, (step) => { if (controller) controller.run(() => { first?.(); step(); }); else step(); }, toast);
     return true;
   }
 

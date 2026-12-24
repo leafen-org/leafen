@@ -358,7 +358,7 @@ func (r *durableJobRunner) stagePreparedWorkspaceArchiveImport(
 		return err
 	}
 	payload.Title = stage.Title
-	payload.ArchivePages = stage.Pages
+	payload.ArchivePages, payload.MissingFiles = stage.Pages, stage.MissingFiles
 	payload.Phase = workspaceImportPhaseStaged
 	payload.SourceVerified = true
 	payload.ArchiveFilesReady = stage.Source.FileCount == 0

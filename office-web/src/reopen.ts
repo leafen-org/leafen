@@ -2,10 +2,11 @@
 // of its versions was restored here, or another version was put in the drive
 // outside the editor — uploaded, or written by an agent — while it was open,
 // or someone else, or the person themself in another window, edits it now.
-// The page opened again says which, once, as the original's band does.
+// The page opened again says which, once.
 import { uploadFile } from "./api";
 import { copyName } from "./copyName";
 import type { MessageKey } from "./i18n";
+import { takenAlong } from "./keptBeside";
 import { editorAddress, type HomeKind } from "./kinds";
 import { signedInAs } from "./whose";
 import type { host } from "./wopi";
@@ -51,12 +52,14 @@ export function openedAgain(fileId: string): MessageKey | null {
 /**
  * Keeps what the person changed and the drive can't take over a newer
  * version: as a copy beside the file, or in their My Drive where they may
- * not add to its folder — in theirs alone (whose.ts). Answers the copy's ID.
+ * not add to its folder — in theirs alone (whose.ts) —, with what the drive
+ * keeps beside the file either way (keptBeside.ts). Answers the copy's ID.
  */
-export async function keepApart(file: ReturnType<typeof host>, bytes: Uint8Array, name: string, mimeType: string, user: string): Promise<string> {
+export async function keepApart(file: ReturnType<typeof host>, bytes: Uint8Array, name: string, mimeType: string, user: string, locale?: string): Promise<string> {
   const copy = copyName(name);
-  const beside = await file.saveCopy(bytes, copy).catch(() => null);
+  const beside = await file.saveCopy(bytes, copy, locale).catch(() => null);
   if (beside) return /\/files\/([^/?]+)/u.exec(beside.Url)?.[1] ?? "";
+  const along = await takenAlong(file.id, locale);
   if (!signedInAs(user)) throw new Error("another account is signed in here now");
-  return (await uploadFile(new File([bytes as BlobPart], copy, { type: mimeType }))).id;
+  return (await uploadFile(new File([bytes as BlobPart], copy, { type: mimeType }), undefined, along)).id;
 }

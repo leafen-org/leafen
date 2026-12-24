@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Această adresă se deschide doar pe acest computer: alte persoane și alte dispozitive nu o pot deschide.",
+  "loopbackServerOnly": "Această adresă se deschide doar pe computerul pe care rulează Leafen: alte persoane și alte dispozitive, inclusiv acesta, nu o pot deschide.",
+  "homeOnly": "Această adresă se deschide doar pe dispozitivele din aceeași rețea (același Wi-Fi de la birou sau de acasă): persoanele din afara ei nu o pot deschide.",
+  "unreached": "Linkurile sunt create cu {{address}}, care nu mai ajunge la acest server. Ele nu se vor deschide decât după ce un administrator schimbă adresa de pornire a serverului (LEAFEN_PUBLIC_URL).",
+  "notOpening": "Linkurile sunt create cu {{address}}, dar, când serverul a verificat, Leafen nu s-a deschis la acea adresă. Se vor deschide după ce un administrator corectează adresa.",
+  "quick": "Este o adresă temporară: se schimbă de fiecare dată când Leafen pornește din nou (după o actualizare sau o repornire a acestui computer ori a Docker) și când tunelul este oprit și pornit, iar atunci agenții, telefoanele și linkurile care o folosesc nu mai funcționează. Pentru o adresă care rămâne, folosește propriul domeniu, propriul tunel Cloudflare sau Tailscale în Administrare server → Acces din exterior.",
+  "quickAway": "Este o adresă temporară: se schimbă de fiecare dată când Leafen pornește din nou (după o actualizare sau după repornirea computerului pe care rulează Leafen ori a Docker) și când tunelul este oprit și repornit, iar atunci agenții, telefoanele și linkurile care o folosesc nu mai funcționează. Pentru o adresă care rămâne, folosește-ți propriul domeniu, propriul tunel Cloudflare sau Tailscale în Administrare server → Acces din exterior.",
+  "turnOn": "Activează accesul extern",
+  "fixAddress": "Schimbă adresa",
+  "keepAddress": "Setează o adresă permanentă"
+}

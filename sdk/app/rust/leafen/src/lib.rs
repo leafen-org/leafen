@@ -251,6 +251,7 @@ mod host {
         fn input_load_u8(offset: u64) -> u8;
         fn input_load_u64(offset: u64) -> u64;
         fn alloc(length: u64) -> u64;
+        fn free(offset: u64);
         fn store_u8(offset: u64, value: u8);
         fn store_u64(offset: u64, value: u64);
         fn load_u8(offset: u64) -> u8;
@@ -358,6 +359,9 @@ mod host {
         }
     }
 
+    /// Sends a host function a payload and reads its answer, then gives the
+    /// memory of both back: kept, a run of thousands of calls — a room's loop —
+    /// would slow with each and run out.
     pub fn host_call(function: Host, payload: &[u8]) -> Result<Vec<u8>, String> {
         let offset = store(payload);
         let answer = unsafe {
@@ -378,7 +382,12 @@ mod host {
                 Host::FilesJoin => leafen_files_join(offset),
             }
         };
-        Ok(load(answer))
+        let data = load(answer);
+        unsafe {
+            free(answer);
+            free(offset);
+        }
+        Ok(data)
     }
 }
 

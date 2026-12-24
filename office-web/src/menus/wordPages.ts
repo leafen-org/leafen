@@ -1,19 +1,18 @@
-// Insert › Page elements of a Word file, as Google Docs' (word.ts): the
-// table of contents in its three looks, a cross-reference and the refreshing
-// of them all, and the page numbers in their four places with the pages'
-// count.
+// Insert › Page elements of a Word file (word.ts): the table of contents in its
+// three looks, a cross-reference and the refreshing of them all, and the page
+// numbers in their four places with the pages' count.
 import { choices } from "./wordObjects";
 import { quietly, type Do, type Doing, type Line } from "./types";
 
 /**
- * A table of contents, as the original's three tiles: black entries with their page numbers at the right, the same
- * joined to them by dots, or blue links without numbers — each entry a link to its heading, and no title over them.
- * How its entries look is the document's TOC styles', as Word keeps it.
+ * A table of contents, three tiles: black entries with their page numbers at the right, the same joined to them by
+ * dots, or blue links without numbers — each entry a link to its heading, and no title over them. How its entries
+ * look is the document's TOC styles', as Word keeps it.
  */
 const contents = (numbers: boolean, dots: boolean): Do => async (doing) => {
   await doing.run("references.toc", { pageNumbers: numbers, rightAlign: numbers, tabLeader: dots ? "dot" : "none", hyperlinks: true, title: "" });
   for (const style of ["TOC1", "TOC2", "TOC3"]) {
-    await quietly(doing)("styles.modify", { style, chr: numbers ? { color: "auto", underline: "none" } : { color: "1155CC", underline: "single" } }).catch(() => undefined); // check-colors: data (the document's own colour, the original's links')
+    await quietly(doing)("styles.modify", { style, chr: numbers ? { color: "auto", underline: "none" } : { color: "1155CC", underline: "single" } }).catch(() => undefined); // check-colors: data (the document's own colour, a link's)
   }
 };
 export const contentsLine: Line = {
@@ -36,7 +35,7 @@ const crossReference: Do = (doing) => doing.ask({
   press: "ask.insert",
   then: (values) => doing.run("insert.crossReference", values),
 });
-/** As the original's: putting one in, and refreshing all of them — the document's fields, wherever they are. */
+/** Putting one in, and refreshing all of them — the document's fields, wherever they are. */
 export const crossReferenceLine: Line = {
   label: "insert.crossReference",
   sub: [{ label: "insert.crossReferenceIn", do: crossReference }, { label: "insert.crossReferencesRefresh", do: (doing) => doing.run("references.updateFields", { all: true }) }],
@@ -44,8 +43,8 @@ export const crossReferenceLine: Line = {
 
 type Section = { titlePage?: boolean };
 /**
- * A page number at the head or foot of the pages, at the right as the original puts it; from the second page on, the
- * first page's own header and footer left without it (Word's different first page), from the first, the same on all.
+ * A page number at the head or foot of the pages, at the right; from the second page on, the first page's own header
+ * and footer left without it (Word's different first page), from the first, the same on all.
  */
 const numbered = (head: boolean, second: boolean): Do => async (doing) => {
   const { titlePage } = ((await doing.run("layout.section", {})) ?? {}) as Section;
@@ -61,7 +60,7 @@ export const numberFormat: Do = (doing: Doing) => doing.ask({
   ],
   then: ({ format, start }) => doing.run("layout.pageNumberFormat", { format, ...(start ? { start: Number(start) } : {}) }),
 });
-/** Insert › Page elements › Page numbers, as the original's: four tiles, more options, and the count of the pages. */
+/** Insert › Page elements › Page numbers: four tiles, more options, and the count of the pages. */
 export const pageNumbers: Line[] = [
   { label: "insert.pageNumbers", drawn: { columns: 2, tiles: [
     { label: "number.headerAll", picture: "headerAll", do: numbered(true, false) },

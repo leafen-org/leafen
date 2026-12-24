@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
+	"errors"
 	"strings"
 	"unicode/utf8"
 
@@ -16,18 +17,20 @@ import (
 
 // edit is what a change puts in a message: its words, and its blocks, its
 // cards (as they are given: a message's own links' previews and what it
-// forwards stay with it) and its metadata, nil for those that stay.
+// forwards stay with it), its metadata and its files, nil for those that stay.
 type edit struct {
 	text                          string
 	blocks, attachments, metadata *string
+	files                         *fileChange
 }
 
 // editArg reads what a call changes a message to, as Slack's chat.update:
 // blocks given replace the message's, an empty list takes them away, and
 // words given without any take them away too, as those are what is shown
 // then; cards given replace the message's, an empty list takes them away,
-// and none given keeps them. Cards or blocks given alone leave its words. A
-// change of the whole message keeps nothing that isn't given.
+// and none given keeps them; its files too. Cards, blocks or files given alone
+// leave its words, and one with files may say nothing beside them. A change of
+// the whole message keeps nothing that isn't given.
 func editArg(call *slackapi.Call, message store.Stored, whole bool) (edit, error) {
 	if whole {
 		message = store.Stored{}
@@ -49,6 +52,14 @@ func editArg(call *slackapi.Call, message store.Stored, whole bool) (edit, error
 			return changed, err
 		}
 	}
+	wanted, filed, err := fileArg(call)
+	if err != nil {
+		return changed, err
+	}
+	filled := len(message.Files) > 0
+	if filed {
+		filled, changed.files = len(wanted) > 0, filesBetween(message.Files, wanted)
+	}
 	worded := strings.TrimSpace(changed.text) != ""
 	if given || worded || whole {
 		changed.blocks = &blocks
@@ -60,6 +71,9 @@ func editArg(call *slackapi.Call, message store.Stored, whole bool) (edit, error
 	case worded:
 	case blocks != "":
 		changed.text = wordsOf(blocks)
+	case given && filled:
+	case filed && !given && (filled || strings.TrimSpace(message.Text) != ""):
+		changed.text = message.Text
 	case !carded || cards == "" && strings.TrimSpace(message.Text) == "" && (given || message.Blocks == ""):
 		return changed, slackapi.Refuse("no_text")
 	default:
@@ -117,6 +131,14 @@ func (w *web) editElsewhere(ctx context.Context, me caller, host store.RemoteSer
 		return nil, w.refuseCaught(ctx, me, seen)
 	}
 	job := map[string]any{"ts": store.TS(message.TS), "text": changed.text}
+	if changed.files.changes() {
+		if err := w.refuseAcross(ctx, me, me.workspace.ID, "files"); err != nil && len(changed.files.come) > 0 {
+			return nil, err
+		}
+		if job["files"], job["files_gone"], err = w.carryChange(ctx, me, host, channel, changed.files); err != nil {
+			return nil, err
+		}
+	}
 	if changed.blocks != nil {
 		job["blocks"] = sentJSON(*changed.blocks)
 	} else {
@@ -144,6 +166,8 @@ func (w *web) takeChange(remove bool) federationOp {
 			Text        string            `json:"text"`
 			Blocks      json.RawMessage   `json:"blocks"`
 			Attachments *[]map[string]any `json:"attachments"`
+			Files       []fileGoing       `json:"files"`
+			FilesGone   []string          `json:"files_gone"`
 		}
 		me, channel, user, err := w.sharedFrom(ctx, data, key, body, &asked)
 		if err != nil {
@@ -169,12 +193,16 @@ func (w *web) takeChange(remove bool) federationOp {
 		}
 		// A workflow's message whose button was pressed there is drawn anew,
 		// as the rules on leaks let it.
-		if strings.HasPrefix(message.Bot, "Wf") && asked.Text == message.Text && asked.Attachments == nil {
+		files, err := takenChange(message.Files, asked.Files, asked.FilesGone)
+		if err != nil {
+			return nil, err
+		}
+		if strings.HasPrefix(message.Bot, "Wf") && asked.Text == message.Text && asked.Attachments == nil && !files.changes() {
 			if seen, err := w.looked(ctx, me, channel, saying{text: asked.Text, blocks: blocks}); err == nil && !seen.hidden {
 				return map[string]any{}, w.redrawn(ctx, me, channel, message.TS, blocks)
 			}
 		}
-		changed := edit{text: asked.Text, blocks: &blocks}
+		changed := edit{text: asked.Text, blocks: &blocks, files: files}
 		if asked.Attachments != nil {
 			// What a card says is forwarded, and its files, came with the
 			// message itself and stay with it (cardsWith).
@@ -184,7 +212,8 @@ func (w *web) takeChange(remove bool) federationOp {
 			cards := sharedCards(*asked.Attachments, func(string) bool { return false }, theirAuthor(ctx, data, me.remote))
 			changed.attachments = &cards
 		}
-		if strings.TrimSpace(asked.Text) == "" && blocks == "" && message.Attachments == "" && (changed.attachments == nil || *changed.attachments == "") {
+		if strings.TrimSpace(asked.Text) == "" && blocks == "" && message.Attachments == "" && (changed.attachments == nil || *changed.attachments == "") &&
+			len(message.Files)+len(files.come)-len(files.gone) == 0 {
 			return nil, slackapi.Refuse("no_text")
 		}
 		if tooLong(asked.Text) {
@@ -241,7 +270,7 @@ func (w *web) editMessage(ctx context.Context, me caller, channel store.Channel,
 	if err := w.threadsMarked(ctx, me, channel, marked); err != nil {
 		return nil, err
 	}
-	marked[0].goesOut()
+	marked[0].goesOut(me.app != "")
 	// The answer says its time once, beside it.
 	said := slackapi.Fields(marked[0])
 	delete(said, "ts")
@@ -257,12 +286,18 @@ func (w *web) putEdit(ctx context.Context, me caller, channel store.Channel, mes
 	if err != nil {
 		return messageWire{}, store.Stored{}, err
 	}
+	if err := w.mayTake(ctx, me, channel, changed.files); err != nil {
+		return messageWire{}, store.Stored{}, err
+	}
 	seen, err := w.looked(ctx, me, channel, changed.said())
 	if err != nil {
 		return messageWire{}, store.Stored{}, err
 	}
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
 		if _, err := writer.EditBlocks(channel.PK, message.TS, changed.text, changed.blocks, me.user.PK, w.now()); err != nil {
+			return err
+		}
+		if err := changed.files.put(ctx, writer, me, channel.PK, message.TS, w.now()); err != nil {
 			return err
 		}
 		// The cards as they are now: a link's preview may have come since
@@ -298,11 +333,18 @@ func (w *web) putEdit(ctx context.Context, me caller, channel store.Channel, mes
 		}
 		return seen.note(writer, message.TS)
 	})
+	if errors.Is(err, store.ErrFileKept) {
+		return messageWire{}, store.Stored{}, slackapi.Refuse("file_kept")
+	}
 	if err != nil {
 		return messageWire{}, store.Stored{}, err
 	}
 	w.tellCaught(ctx, me, seen)
-	return w.messageEdited(ctx, me, channel, message)
+	object, edited, err := w.messageEdited(ctx, me, channel, message)
+	if err == nil {
+		w.tellFiles(ctx, me, channel, changed.files)
+	}
+	return object, edited, err
 }
 
 // messageEdited tells whoever sees a message that it says something else
@@ -321,6 +363,7 @@ func (w *web) messageEdited(ctx context.Context, me caller, channel store.Channe
 		record.Edited = &messageEditedWire{User: editor.ID, TS: store.TS(edited.EditedTS)}
 	}
 	before := messageRecord(message, people, me.workspace.ID)
+	w.filesChanged(ctx, edited, message, &record, &before, people)
 	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
 		w.live.Send(accounts, messageChanged(channel, record, &before, store.TS(edited.EditedTS)))
 	}

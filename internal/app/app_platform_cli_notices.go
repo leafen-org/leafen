@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"leafen.org/leafen/internal/appbuild"
 )
 
 // What would stop an app's screen once it runs, said while checking its
@@ -46,6 +48,30 @@ func appFolderScreenNotices(folder string, manifest appManifest) []string {
 		notices = append(notices, appScreenNotices(filepath.ToSlash(relative), string(raw))...)
 		return nil
 	})
+	return notices
+}
+
+// appFolderGoingNotices says what the package's screens and workers ask that
+// Leafen will answer otherwise (internal/appbuild/going.go), beside what its
+// manifest names that will go (appDeprecations).
+func appFolderGoingNotices(folder string) []string {
+	notices := []string{}
+	for _, part := range []string{"ui", "workers", "site"} {
+		_ = filepath.WalkDir(filepath.Join(folder, part), func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || !entry.Type().IsRegular() {
+				return nil
+			}
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				return nil
+			}
+			relative, _ := filepath.Rel(folder, path)
+			if notice := appbuild.Going(filepath.ToSlash(relative), raw); notice != "" {
+				notices = append(notices, notice)
+			}
+			return nil
+		})
+	}
 	return notices
 }
 

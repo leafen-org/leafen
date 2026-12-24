@@ -6,9 +6,9 @@ import (
 	"strings"
 )
 
-// More of the preferences a person keeps, as the rows of Slack's preferences
-// window name them ("" as each comes by default), kept with the others
-// (prefRules) as the package starts.
+// More of the preferences a person keeps, as the rows of the preferences window
+// name them ("" as each comes by default), kept with the others (prefRules) as
+// the package starts.
 var rowPrefRules = map[string]func(string) bool{
 	// 가용성: "In a huddle" as one's status while in one ("" on).
 	prefHuddleStatus: trueOrFalse,
@@ -80,7 +80,7 @@ func init() {
 // prefHuddleStatus is whether one's status says one is in a huddle.
 const prefHuddleStatus = "auto_status_huddle"
 
-// huddleSounds are the sounds a huddle's ring may make, Slack's list.
+// huddleSounds are the sounds a huddle's ring may make.
 var huddleSounds = []string{"", "ding", "wow", "here", "hi", "knock", "hold", "haha", "hummus", "boop", "boop_plus"}
 
 // keyboardLayouts are the layouts the shortcuts' keys may be read by.

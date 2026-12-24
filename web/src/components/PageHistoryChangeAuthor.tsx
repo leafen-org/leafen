@@ -20,7 +20,7 @@ type ChangeAuthor = NonNullable<ReturnType<PageHistoryMarks["author"]>>;
  * (`onMouseOver`, `onMouseLeave`), the list's reaching it through the page.
  */
 export function usePageHistoryChangeAuthor(articleRef: RefObject<HTMLElement | null>, marks?: PageHistoryMarks) {
-  const [at, setAt] = useState<{ top: number; left: number; over: HTMLElement | null; author: ChangeAuthor } | null>(null);
+  const [at, setAt] = useState<{ top: number; left?: number; right?: number; over: HTMLElement | null; author: ChangeAuthor } | null>(null);
   const onMouseOver = (event: MouseEvent) => {
     const article = articleRef.current;
     const change = (event.target as Element | null)?.closest?.('[data-history-changed="true"], [data-history-row-change]');
@@ -31,20 +31,23 @@ export function usePageHistoryChangeAuthor(articleRef: RefObject<HTMLElement | n
     }
     // A value under a wiki's "⋯" stands in the list's own layer, outside the article: the chip goes there.
     const over = article.contains(change) ? null : change.closest<HTMLElement>('[role="dialog"]');
-    const frame = over ? { top: 0, left: 0 } : article.getBoundingClientRect();
+    const frame = over ? { top: 0, left: 0, right: window.innerWidth } : article.getBoundingClientRect();
     if (change.hasAttribute("data-history-returned")) {
       // The tint is the block's ::before (PageHistoryChangeMarks.module.css).
       const row = change.getBoundingClientRect(), tint = getComputedStyle(change, "::before");
-      setAt({ top: row.top - frame.top + parseFloat(tint.top) - 28, left: row.left - frame.left + parseFloat(tint.left), over, author });
+      const start = getComputedStyle(change).direction === "rtl" ? { right: frame.right - row.right + parseFloat(tint.right) }
+        : { left: row.left - frame.left + parseFloat(tint.left) };
+      setAt({ top: row.top - frame.top + parseFloat(tint.top) - 28, ...start, over, author });
       return;
     }
     const words = change.querySelector("[data-history-change]");
     const box = (words ?? change).getBoundingClientRect();
     const near = Boolean(words) || change.classList.contains(changeMarks.value);
-    setAt({ top: box.top - frame.top - (near ? 28 : 29), left: box.left - frame.left, over, author });
+    const start = getComputedStyle(words ?? change).direction === "rtl" ? { right: frame.right - box.right } : { left: box.left - frame.left };
+    setAt({ top: box.top - frame.top - (near ? 28 : 29), ...start, over, author });
   };
   const shown = at && marks ? (
-    <span className={styles.author} data-over={at.over ? "true" : undefined} style={{ top: at.top, left: at.left }} aria-hidden="true" data-history-change-author>
+    <span className={styles.author} data-over={at.over ? "true" : undefined} style={{ top: at.top, left: at.left, right: at.right }} aria-hidden="true" data-history-change-author>
       <PersonAvatar userId={at.author.userId} name={at.author.name} avatar={at.author.avatar} bot={at.author.bot} size={16} />
       <span className={styles.name} {...ownWords()}>{at.author.name}</span>
       <span className={styles.time}>· {at.author.time}</span>

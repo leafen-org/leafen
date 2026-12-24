@@ -1,6 +1,6 @@
 {
-  "title": "Uhamishaji",
-  "format": "Muundo wa uhamishaji",
+  "title": "Hamisha nje",
+  "format": "Muundo wa hamisho",
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
@@ -10,34 +10,40 @@
   "includeContent": "Maudhui ya ukurasa",
   "content": {
     "everything": "Kila kitu",
-    "noFiles": "Ondoa faili na picha"
+    "noFiles": "Usijumuishe faili na picha"
   },
   "includeSubpages": "Jumuisha kurasa ndogo",
-  "includePrivatePages": "Jumuisha kurasa binafsi",
+  "includePrivatePages": "Jumuisha kurasa za faragha",
   "createFolders": "Unda folda za kurasa ndogo",
-  "includeComments": "Hamisha maoni",
-  "pageFormat": "Umbizo la ukurasa",
+  "includeComments": "Hamisha maoni nje",
+  "pageFormat": "Muundo wa ukurasa",
   "scale": "Asilimia ya ukubwa",
-  "pdfNote": "Dirisha la kuchapisha litafunguka. Chagua Hifadhi kama PDF ili kuihifadhi kama faili.",
-  "archiveNote": "Nakala isiyopoteza ya ukurasa huu na kurasa zake ndogo, pamoja na faili, ambayo Leafen inaweza kuleta tena.",
+  "pdfNote": "Dirisha la kuchapa litafunguka. Chagua Hifadhi kama PDF ili kuihifadhi kama faili.",
+  "archiveNote": "Nakala ya ukurasa huu na kurasa zake ndogo ambayo Leafen inaweza kuiingiza tena, pamoja na hifadhidata, maoni na faili zake.",
   "cancel": "Ghairi",
-  "export": "Hamisha",
-  "exporting": "Inahamisha…",
+  "export": "Hamisha nje",
+  "exportTogether": "Hamisha nje pamoja",
+  "exporting": "Inahamisha nje…",
   "toldWhenEnded": "Tutatuma pia kiungo cha kupakua kwenye kikasha chako.",
   "exported": "Hamisho limepakuliwa",
-  "printing": "Dirisha la kuchapisha limefunguliwa",
-  "failed": "Imeshindwa kuhamisha ukurasa huu. Jaribu tena.",
+  "printing": "Dirisha la kuchapa limefunguliwa",
+  "failed": "Imeshindwa kuhamisha ukurasa huu nje. Jaribu tena.",
   "failure": {
-    "changed": "Ukurasa huu au faili iliyo ndani yake ilibadilika wakati ikihamishwa. Jaribu tena.",
-    "storage": "Seva haikuweza kusoma faili ya ukurasa huu, kwa hiyo ukurasa haukuhamishwa. Mjulishe msimamizi wa seva.",
-    "busy": "Seva ilikuwa na shughuli nyingine, kwa hiyo ukurasa haukuhamishwa. Jaribu tena baada ya muda mfupi.",
-    "permission": "Huna ruhusa ya kuhamisha ukurasa huu au ukurasa ulio ndani yake.",
+    "changed": "Ukurasa huu au faili iliyo ndani yake ulibadilika wakati ukihamishwa nje. Jaribu tena.",
+    "storage": "Seva haikuweza kusoma faili ya ukurasa huu, kwa hiyo ukurasa haukuhamishwa nje. Mjulishe msimamizi wa seva.",
+    "busy": "Seva ilikuwa na shughuli nyingine, kwa hiyo ukurasa haukuhamishwa nje. Jaribu tena baada ya muda mfupi.",
+    "tooLarge": "Ukurasa hapa una maandishi mengi kuliko seva hii inavyoweza kushughulikia kwa wakati mmoja, kwa hivyo haukuhamishwa nje. Ongeza kumbukumbu kwa seva, au gawanya ukurasa, kisha ujaribu tena.",
+    "permission": "Huna ruhusa ya kuhamisha nje ukurasa huu au ukurasa ulio ndani yake.",
     "save": "Faili iliundwa, lakini kivinjari hiki hakikuweza kuihifadhi. Angalia nafasi yake ya kuhifadhi na ujaribu tena.",
     "saveApp": "Faili imetengenezwa, lakini haikuweza kuhifadhiwa kwenye kifaa hiki. Angalia nafasi iliyobaki kwenye kifaa na ujaribu tena.",
-    "reference": "Marejeleo ya hitilafu: {{reference}}"
+    "reference": "Rejeleo la hitilafu: {{reference}}"
   },
-  "linkOutside": "Hifadhidata iliyounganishwa au uhusiano kwenye ukurasa huu unaelekeza kwenye hifadhidata iliyo nje yake, kwa hivyo ukurasa huu hauwezi kuhamishwa kama kumbukumbu ya Leafen peke yake. Tumia Hamisha kumbukumbu ya nafasi ya kazi ili kuichukua pamoja na chanzo chake.",
-  "turnedOff": "Uhamishaji umezimwa na shirika lako au nafasi ya timu ya ukurasa huu. Uliza msimamizi wa nafasi ya kazi ikiwa unahitaji moja.",
+  "linkOutside": "Hifadhidata iliyounganishwa au uhusiano kwenye ukurasa huu unaelekeza kwenye hifadhidata iliyo nje yake, kwa hivyo ukurasa huu hauwezi kuhamishwa nje kama kumbukumbu ya Leafen peke yake. Mmiliki wa nafasi ya kazi anaweza kuuhamisha nje pamoja na chanzo chake, kwa kuhamisha nje nafasi yote ya kazi, katika Mipangilio → Jumla → Hamisha nje.",
+  "outside_one": "Ukurasa huu unatumia hifadhidata ambayo haimo ndani yake: {{names}}. Kumbukumbu ya Leafen lazima iwe nayo pia, kwa hivyo ukurasa ulio na hifadhidata hiyo unajumuishwa, pamoja na kila kitu kilicho kwenye ukurasa huo.",
+  "outside_other": "Ukurasa huu unatumia hifadhidata ambazo hazimo ndani yake: {{names}}. Kumbukumbu ya Leafen lazima iwe nazo pia, kwa hivyo kurasa zilizo na hifadhidata hizo zinajumuishwa, pamoja na kila kitu kilicho kwenye kurasa hizo.",
+  "outsideMore_one": "{{count}} zaidi",
+  "outsideMore_other": "{{count}} zaidi",
+  "turnedOff": "Kuhamisha nje kumezimwa na shirika lako au nafasi ya timu ya ukurasa huu. Mwombe msimamizi wa nafasi ya kazi ukihitaji hamisho.",
   "includeDatabases": "Mionekano ya hifadhidata",
   "databaseView": {
     "current": "Mwonekano wa sasa",
@@ -50,5 +56,5 @@
     "Legal": "Legal",
     "Tabloid": "Tabloid"
   },
-  "offline": "Unaweza kuhamisha baada ya kuunganishwa tena na seva."
+  "offline": "Unaweza kuhamisha nje baada ya kuunganishwa tena na seva."
 }

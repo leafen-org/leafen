@@ -3,9 +3,9 @@
   "menu": {
     "app": {
       "about": "Om Leafen",
-      "preferences": "Indstillinger…",
+      "preferences": "Indstillinger …",
       "restartToUpdate": "Genstart for at anvende opdateringen",
-      "checkForUpdates": "Søg efter opdateringer…",
+      "checkForUpdates": "Søg efter opdateringer …",
       "downloadingUpdate": "Downloader opdatering ({{percent}} %)",
       "services": "Tjenester",
       "hide": "Skjul Leafen",
@@ -20,21 +20,21 @@
       "closeTab": "Luk fane",
       "closeWindow": "Luk vindue",
       "switchService": "Skift tjeneste",
-      "openOnWeb": "Åbn på web",
-      "print": "Udskriv…"
+      "openOnWeb": "Åbn på nettet",
+      "print": "Udskriv …"
     },
     "edit": {
       "title": "Rediger",
       "undo": "Fortryd",
-      "redo": "Annullér fortryd",
+      "redo": "Annuller fortryd",
       "cut": "Klip",
       "copy": "Kopiér",
       "paste": "Indsæt",
       "pasteAndMatchStyle": "Indsæt og tilpas typografi",
       "selectAll": "Vælg alle",
       "speech": "Tale",
-      "startSpeaking": "Start talen",
-      "stopSpeaking": "Stop talen"
+      "startSpeaking": "Start oplæsning",
+      "stopSpeaking": "Stop oplæsning"
     },
     "view": {
       "title": "Vis",
@@ -54,11 +54,11 @@
     },
     "window": {
       "title": "Vindue",
-      "minimize": "Minimer",
+      "minimize": "Minimér",
       "zoom": "Zoom",
       "nextTab": "Næste fane",
       "previousTab": "Forrige fane",
-      "bringAllToFront": "Bring alle til forsiden"
+      "bringAllToFront": "Placér alle forrest"
     },
     "help": {
       "title": "Hjælp",
@@ -80,40 +80,40 @@
     "insideZip": "Leafen, der er åbnet inde fra sin zip-fil, kan ikke opdatere sig selv. Udpak zip-filen, og åbn derefter Leafen fra den udpakkede mappe.",
     "folderLocked": "Denne bruger kan ikke ændre mappen, som Leafen ligger i, så appen kan ikke opdatere sig selv. Download den nye version, og erstat Leafen i Programmer med den.",
     "folderLockedWindows": "Denne bruger kan ikke ændre mappen, som Leafen ligger i, så appen kan ikke opdatere sig selv. Download den nye zip-fil, og sæt dens mappe i stedet for Leafens.",
-    "byHand": "Der er udkommet en nyere version af Leafen. Hent den fra downloadsiden, og installer den.",
+    "byHand": "Der er udkommet en nyere version af Leafen. Hent den fra downloadsiden, og installér den.",
     "openDownload": "Åbn downloadsiden"
   },
   "tray": {
-    "serving": "Serverer arbejdsområdet",
+    "serving": "Betjener dette arbejdsområde",
     "open": "Åbn Leafen",
-    "toggleCommandSearch": "Slå kommandosøgning til/fra",
-    "changeCommandSearchKey": "Skift genvej til Kommandosøgning",
+    "toggleCommandSearch": "Vis/skjul kommandosøgning",
+    "changeCommandSearchKey": "Skift genvej til kommandosøgning",
     "menuBarIcon": "Vis Leafen i menulinjen",
     "quit": "Afslut Leafen",
-    "launch": "Åbn præferencer",
+    "launch": "Startindstillinger",
     "openAtLogin": "Åbn Leafen ved login",
     "quickSearch": "Aktivér hurtig søgning",
     "keepInBackground": "Kør i baggrunden",
-    "showImmediately": "Vis øjeblikkeligt"
+    "showImmediately": "Vis med det samme"
   },
   "caption": {
-    "minimize": "Minimer",
-    "maximize": "Maksimer",
+    "minimize": "Minimér",
+    "maximize": "Maksimér",
     "restore": "Gendan",
     "close": "Luk"
   },
   "text": {
     "menu": "Tekstmenu",
-    "addToDictionary": "Tilføj til ordbog",
-    "disableSpellCheck": "Deaktiver stavekontrol",
+    "addToDictionary": "Føj til ordbog",
+    "disableSpellCheck": "Deaktivér stavekontrol",
     "enableSpellCheck": "Aktivér stavekontrol",
-    "openLinkInBrowser": "Åbn linket i browseren",
+    "openLinkInBrowser": "Åbn link i browseren",
     "copyEmail": "Kopiér e-mailadresse",
     "copyLink": "Kopiér link",
     "copyImage": "Kopiér billede",
     "copyImageAddress": "Kopiér billedadresse",
-    "lookUp": "Slå op: »{{text}}«",
-    "searchWithGoogle": "Søg med Google"
+    "lookUp": "Slå op: ”{{text}}”",
+    "searchWithGoogle": "Søg på Google"
   },
   "panel": {
     "imageFiles": "Billedfiler",
@@ -132,25 +132,30 @@
     "useMicrophone": "Vil du tillade, at {{site}} bruger din mikrofon?",
     "useCameraAndMicrophone": "Vil du tillade, at {{site}} bruger dit kamera og din mikrofon?",
     "shareScreen": "Vil du tillade, at {{site}} deler din skærm?",
+    "useLocation": "Vil du tillade, at {{site}} bruger din placering?",
     "allow": "Tillad",
-    "dontAllow": "Tillad ikke"
+    "dontAllow": "Tillad ikke",
+    "notOnWebYet": "Dette kan ikke åbnes på nettet endnu",
+    "notOnWebYetWhy": "Det kan åbnes, når serveren har alt, du har ændret i denne fane. Prøv igen om et øjeblik.",
+    "tryAgain": "Prøv igen",
+    "cancel": "Annuller"
   },
   "fatal": {
     "windowFailed": "Leafen kunne ikke åbne vinduet: {{error}}",
     "webviewMissing": "Leafen skal bruge Microsoft Edge WebView2 Runtime for at åbne vinduet. Vælg OK for at åbne siden, hvor den tilbydes, installér den, og åbn Leafen igen.",
     "sandboxTitle": "Leafen kan ikke åbne sit vindue her",
     "sandboxWhy": "Leafens vindue viser websider, f.eks. sider, du integrerer, og apps, som andre har lavet. Det holder dem i en sandkasse, adskilt fra dine filer. Denne computer lader ikke Leafen oprette den sandkasse, så Leafen blev ikke åbnet.",
-    "sandboxDeb": "Installer i stedet .deb-filen fra downloadsiden. Den opsætter sandkassen. Dine data i Leafen forbliver, som de er.",
+    "sandboxDeb": "Installér i stedet .deb-filen fra downloadsiden. Den opsætter sandkassen. Dine data i Leafen forbliver, som de er.",
     "sandboxGuide": "Installationsvejledningen siger, hvad du skal gøre på dette system.",
     "sandboxMissing": "Leafens vindue viser websider, f.eks. sider, du integrerer, og apps, som andre har lavet. Det holder dem i en sandkasse, adskilt fra dine filer. Sandkassen kræver {{programs}}, som denne computer ikke har, så Leafen blev ikke åbnet.",
-    "sandboxInstall": "Installer {{programs}} med dette systems pakkehåndtering, og åbn derefter Leafen igen.",
+    "sandboxInstall": "Installér {{programs}} med dette systems pakkehåndtering, og åbn derefter Leafen igen.",
     "openInstallGuide": "Åbn installationsvejledning"
   },
   "systemAsk": {
-    "location": "Leafen bruger kun din placering, når du vælger Nuværende placering for et sted.",
+    "location": "Leafen bruger kun din placering, når du vælger ”Aktuel placering” for et sted.",
     "camera": "Leafen bruger kun kameraet, når du vælger at scanne en servers QR-kode.",
-    "microphone": "Leafen bruger kun mikrofonen, når den skærm, du bruger, beder om det, f.eks. et klip eller en samling i messenger, eller en app, der optager lyd.",
-    "computerCamera": "Leafen bruger kun kameraet, når den skærm, du bruger, beder om det, f.eks. et videoklip eller en samling i messenger, eller en app, der bruger kameraet."
+    "microphone": "Leafen bruger kun mikrofonen, når den skærm, du bruger, beder om det, f.eks. et klip eller et opkald i messengeren eller en app, der optager lyd.",
+    "computerCamera": "Leafen bruger kun kameraet, når den skærm, du bruger, beder om det, f.eks. et videoklip eller et opkald i messengeren eller en app, der bruger kameraet."
   },
   "phonePush": {
     "newNotice": "Ny notifikation"

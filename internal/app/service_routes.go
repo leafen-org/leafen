@@ -12,9 +12,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/agenttools"
+	"leafen.org/leafen/internal/appupdate"
 	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/delivery"
 	"leafen.org/leafen/internal/handover"
+	"leafen.org/leafen/internal/meant"
 )
 
 // A service beside the documents — its own Go packages, which never import
@@ -80,6 +82,10 @@ type Service struct {
 	// Departure is what the service is asked just before an account is
 	// deleted and told as it goes (service_account_deletion.go).
 	Departure account.Departure
+	// WorkspaceOwners, when set, is how the server's owner makes someone else
+	// the primary owner of one of its workspaces, whose own can't
+	// (administrator_service_workspaces.go).
+	WorkspaceOwners account.WorkspaceOwners
 	// AccountChanged, when set, is told an account's name or address
 	// changed, once saved, whatever changed it: a service that keeps them
 	// beside its people takes them up there and tells those who see them
@@ -205,21 +211,29 @@ type Service struct {
 	Apps func(*http.Request) account.AppRule
 	// AppsSay, when set, is what letting an installed app read (may "read")
 	// or change too ("change") as a person in the service means beyond that,
-	// in language, as they read it before they let the app and after: the
-	// messenger's "it writes in your name, in channels with guests or a
-	// linked Slack too", say — what it does without asking them each time.
-	// "" says nothing more.
-	AppsSay func(language string, may account.AppMay) string
+	// as they read it before they let the app and after: the messenger's "it
+	// writes in your name, in channels with guests or a linked Slack too",
+	// say — what it does without asking them each time. No line says nothing
+	// more.
+	AppsSay func(may account.AppMay) meant.Line
 	// AppsInstalled, when set, are the apps the service installs as the app
 	// platform does, by their manifest id, at their versions: what the
 	// server's one list of apps marks installed on Browse
 	// (app_platform_catalog_service_apps.go).
 	AppsInstalled func(ctx context.Context) map[string]string
+	// UpdateApp, when set, brings an app the service installs to the version
+	// Leafen's own list has, where it may come by itself, and says what came
+	// of it (app_platform_self_update_pass.go).
+	UpdateApp func(ctx context.Context, listed appupdate.Listed) appupdate.Outcome
+	// UpdateWaits, set with UpdateApp, says why that version waits for the administrator, "" where it comes.
+	UpdateWaits func(ctx context.Context, listed appupdate.Listed) appupdate.Wait
 	// AppNames, when set, are the apps the service installs, by their
 	// manifest id, named in userID's language: the name a person's list of
 	// the apps working as them gives each, as they read Leafen now
 	// (mcp_connection_list_apps.go).
 	AppNames func(ctx context.Context, userID string) map[string]string
+	// LargestApps, when set, are its apps that take most of the disk, for the notice of one almost full (data_disk_floor.go).
+	LargestApps func(ctx context.Context, userID string, most int) []ServiceAppUse
 	// AppSlugs, when set, are its installed apps' slugs by manifest id: "Open app" on an app's own workspace goes to Prefix+slug+"/" (workspace_app_slug.go).
 	AppSlugs func(ctx context.Context) map[string]string
 	// PagesApps, when set, are the apps the service installs that show in
@@ -391,7 +405,7 @@ func registerServiceRoutes(event *core.ServeEvent) {
 	checks := accountChecks(event.App)
 	for _, service := range services {
 		// While its file couldn't be upgraded, it says it is under maintenance (datafiles.Upgrade).
-		routes := datafiles.Guard(service.Name, service.Routes(checks))
+		routes := datafiles.Guard(service.Name, service.Routes(serviceWindows(event.App, checks, service.Name)))
 		// The documents' requests to it inside the server reach the same (service_inner_routes.go).
 		keepServiceRoutes(event.App, service.Prefix, routes)
 		handler := serveService(service, routes)

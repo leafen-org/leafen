@@ -48,8 +48,8 @@
     "emptyComment": "(komen kosong)",
     "emptyReply": "(balasan kosong)",
     "unread": "Belum dibaca",
-    "reactedSelf": "<name>Anda</name> bertindak balas",
-    "reacted": "bertindak balas",
+    "reactedSelf": "<name>Anda</name> memberi reaksi",
+    "reactedBy_other": "<names/> memberi reaksi",
     "newLine": "Baharu",
     "resolved": "Selesai",
     "resolvedTitle": "Perbincangan selesai",
@@ -75,7 +75,7 @@
   },
   "edit": {
     "aria": "Edit komen",
-    "cancel": "Batal edit komen",
+    "cancel": "Batal mengedit komen",
     "save": "Kemas kini komen",
     "discardConfirm": "Buang perubahan pada komen ini?",
     "discard": "Buang"
@@ -93,7 +93,7 @@
     "bold": "Tebal: “{{text}}”",
     "italic": "Condong: “{{text}}”",
     "underline": "Garis bawah: “{{text}}”",
-    "strikethrough": "Garis coret: “{{text}}”",
+    "strikethrough": "Garis lorek: “{{text}}”",
     "code": "Kod: “{{text}}”",
     "format": "Format: “{{text}}”"
   },
@@ -105,7 +105,7 @@
     "resolvedMeanwhile": "Perbincangan ini telah pun diselesaikan di tempat lain dalam tempoh tersebut.",
     "reopenedMeanwhile": "Perbincangan ini telah pun dibuka semula di tempat lain dalam tempoh tersebut.",
     "failed": "Tidak dapat mengubah perbincangan. Cuba lagi.",
-    "suggestFailed": "Tidak dapat meninggalkan cadangan. Cuba lagi.",
+    "suggestFailed": "Tidak dapat menambah cadangan. Cuba lagi.",
     "loadFailed": "Tidak dapat memuatkan komen. Cuba lagi."
   },
   "reactions": {
@@ -114,11 +114,11 @@
     "customEmoji": "emoji ruang kerja",
     "resolve": "Selesaikan",
     "sheetTitle": "Reaksi",
-    "tip": "{{names}} <dim>memberi reaksi dengan</dim> <emoji/>"
+    "tip_other": "{{names}} <dim>memberi reaksi</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Tandakan sebagai belum dibaca",
-    "markRead": "Tandakan sebagai dibaca",
+    "markRead": "Tandakan sebagai sudah dibaca",
     "edit": "Edit",
     "copyLink": "Salin pautan",
     "muteReplies": "Bisukan balasan",
@@ -138,8 +138,8 @@
     "viewAll": "Lihat semua",
     "newSection": "Baharu",
     "earlierSection": "Terdahulu",
-    "replyPrefix": "Dibalas:",
-    "caughtUp": "Anda sudah melihat semuanya",
+    "replied": "Membalas: {{words}}",
+    "caughtUp": "Tiada apa-apa baharu untuk dibaca",
     "noOpen": "Tiada perbincangan terbuka",
     "noMatch": "Tiada perbincangan yang sepadan dengan penapis",
     "applyFilter": "Gunakan penapis untuk melihat perbincangan",

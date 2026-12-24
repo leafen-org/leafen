@@ -1,13 +1,9 @@
 package app
 
 import (
-	"archive/zip"
-	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -43,38 +39,20 @@ var workspaceMoveFileIDPattern = regexp.MustCompile(`^[a-z0-9]{15}$`)
 
 // workspaceMoveBundleFiles are the files a bundle carries.
 func workspaceMoveBundleFiles(bundlePath string) (map[string]bool, error) {
-	archive, err := zip.OpenReader(bundlePath)
-	if err != nil {
-		return nil, err
-	}
-	defer archive.Close()
 	files := map[string]bool{}
-	for _, entry := range archive.File {
-		if entry.Name != workspaceExportFilesIndexPath {
-			continue
-		}
-		reader, err := entry.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer reader.Close()
-		lines := bufio.NewReaderSize(reader, 1<<20)
-		for {
-			line, err := readWorkspaceMoveBundleLine(lines)
-			if err != nil && !errors.Is(err, io.EOF) {
-				return nil, err
+	_, err := eachWorkspaceMoveBundleLine(bundlePath, workspaceExportFilesIndexPath, func(lines *workspaceMoveHistoryReader) error {
+		id := ""
+		err := lines.object(func(key string) error {
+			if key == "id" {
+				return lines.text(&id)
 			}
-			if len(bytes.TrimSpace(line)) > 0 {
-				file := workspaceExportFileLine{}
-				if json.Unmarshal(line, &file) != nil {
-					return nil, errors.New("a line of the bundle's files doesn't read")
-				}
-				files[file.ID] = true
-			}
-			if err != nil {
-				return files, nil
-			}
-		}
+			return lines.skip(nil)
+		})
+		files[id] = true
+		return err
+	})
+	if err != nil {
+		return nil, errors.New("a line of the bundle's files doesn't read")
 	}
 	return files, nil
 }
@@ -95,10 +73,14 @@ func (out *workspaceMoveOut) sendHistoryFiles(ctx context.Context, code serverMo
 	if err != nil {
 		return sent, err
 	}
+	if err := holdEveryFileVersionsName(ctx, out.app); err != nil {
+		return sent, err
+	}
 	named := []string{}
 	if err := out.app.DB().NewQuery(`SELECT DISTINCT [[file_id]] FROM {{leafen_file_references}}
-		WHERE [[workspace_id]] = {:workspace} AND [[owner_kind]] = 'page_history' AND [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
-		ORDER BY [[file_id]]`).Bind(dbx.Params{"workspace": workspaceID, "pages": string(encoded)}).Column(&named); err != nil {
+		WHERE [[workspace_id]] = {:workspace} AND [[owner_kind]] IN ({:shown}, {:named}) AND [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
+		ORDER BY [[file_id]]`).Bind(dbx.Params{"workspace": workspaceID, "pages": string(encoded),
+		"shown": productFileReferenceOwnerPageHistory, "named": productFileReferenceOwnerPageHistoryNamed}).Column(&named); err != nil {
 		return sent, err
 	}
 	return out.sendFiles(ctx, code, origin, path, workspaceID, named, carried)
@@ -179,8 +161,7 @@ func (in *workspaceMoveIn) historyFile(event *core.RequestEvent) error {
 		return workspaceMoveRefused(event)
 	}
 	key := "workspace-move-" + slot.code.ID + "-file-" + firstNonEmpty(desk, "workspace") + "-" + id
-	sum, size, err := stageWorkspaceImportArchiveBytes(filepath.Join(event.App.DataDir(), workspaceImportDirectory), key,
-		io.LimitReader(event.Request.Body, workspaceMoveBundleBytes+1))
+	sum, size, err := stageWorkspaceImportArchiveBytes(filepath.Join(event.App.DataDir(), workspaceImportDirectory), key, workspaceMoveInBody(event))
 	if err != nil || size > workspaceMoveBundleBytes || size <= 0 || sum != strings.TrimSpace(event.Request.Header.Get("X-Leafen-File-Sha256")) {
 		if err == nil {
 			_ = removeWorkspaceImportSourceFile(event.App.DataDir(), key)

@@ -1,9 +1,9 @@
-// The keyboard shortcuts dialog (⌘/), as the original's: 600 across, its
-// title beside a close button, a round field that narrows the list as one
-// types (what matches bold), one list of the groups' lines with each line's
-// keys boxed one by one at its end, and at its foot the way to the guide's
-// part on the keyboard. The keys are those the drive answers (shell/keys.ts,
-// files/listKeys.ts); the preview lists its own in the same dialog.
+// The keyboard shortcuts dialog (⌘/): 600 across, its title beside a close
+// button, a round field that narrows the list as one types (what matches bold),
+// one list of the groups' lines with each line's keys boxed one by one at its
+// end, and at its foot the way to the guide's part on the keyboard. The keys
+// are those the drive answers (shell/keys.ts, files/listKeys.ts); the preview
+// lists its own in the same dialog.
 import { useState } from "react";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
@@ -52,7 +52,7 @@ export function ShortcutsDialog() {
 /** A modifier's name off a Mac, where it has no mark of its own. */
 const modifiers: Record<string, string> = { "⌘": "Ctrl", "^": "Ctrl", "⌥": "Alt", "⇧": "Shift" };
 
-/** One press's keys, each in a box of its own as the original's: its modifiers one by one, then the key. */
+/** One press's keys, each in a box of its own: its modifiers one by one, then the key. */
 function pressed(press: string): string[] {
   const keys: string[] = [];
   let rest = press;
@@ -99,7 +99,7 @@ export function KeysDialog({ groups: all, onClose }: { groups: KeyGroup[]; onClo
     .filter(([, rows]) => rows.length);
   const title = (
     <>
-      <span>{t("shortcuts.title")}</span>
+      <span data-dialog-name>{t("shortcuts.title")}</span>
       <button className="icon-button keys-close" aria-label={t("shortcuts.close")} onClick={closeDialog}>
         <Icon name="close" size={22} />
       </button>

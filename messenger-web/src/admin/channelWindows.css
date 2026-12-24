@@ -1,6 +1,6 @@
-/* The admin pages' channel list as Slack's: a channel's name opens it, each
-   field keeps to one line, the table scrolled sideways; and the windows of
-   a channel's ⋯. Colors only by the palette's names (palettes.css). */
+/* The admin pages' channel list: a channel's name opens it, each field keeps to one line, the table
+   scrolled sideways; and the windows of a channel's ⋯. Colors only by the palette's names
+   (palettes.css). */
 .m-admin-channel-name {
   display: inline-flex;
   align-items: center;
@@ -52,7 +52,7 @@
   color: var(--m-text-bright);
 }
 .m-admin-people-ticked {
-  padding: 2px 8px 2px 2px;
+  padding-block: 2px; padding-inline: 2px 8px;
   border-radius: 6px;
   background: var(--m-link-soft);
 }

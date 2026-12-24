@@ -324,7 +324,7 @@ func loadNotionMarkdownReferences(
 				}
 				reference.SourceID = database.DataSourceID
 				// One of several sources is named by its page alone (databaseNameFrom).
-				names, err := databaseContainerNames(app, []string{database.ContainerID})
+				names, err := databaseContainerNamesFor(app, closer, []string{database.ContainerID})
 				if err != nil {
 					return nil, err
 				}

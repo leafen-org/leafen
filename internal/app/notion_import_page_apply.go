@@ -41,7 +41,12 @@ func applyNotionPage(
 		if err := syncNotionImportPageMention(app, source, pageID); err != nil {
 			return false, err
 		}
-		return syncNotionMigrationPageTitle(app, job, payload, pageID, source, title)
+		opened, err := openNotionMigrationWikiHome(app, payload, source, pageID)
+		if err != nil {
+			return false, err
+		}
+		renamed, err := syncNotionMigrationPageTitle(app, job, payload, pageID, source, title)
+		return opened || renamed, err
 	}
 	if collection == nil {
 		return false, errors.New(errorCodeNotionImportCreateFailed)
@@ -110,9 +115,10 @@ func applyNotionPage(
 	}
 	page.Set("position", position)
 	// A database's own page is a full-page database: one imported on its own,
-	// or one Notion shows as a full page.
+	// or one Notion shows as a full page; a wiki's is an ordinary page holding
+	// its Home and its database (notion_import_wiki.go).
 	page.Set("kind", pageKindPage)
-	if strings.HasPrefix(source.SourceID, notionDatabaseRootPageSourceID("")) {
+	if strings.HasPrefix(source.SourceID, notionDatabaseRootPageSourceID("")) && !notionImportSourceIsWiki(source.Text) {
 		page.Set("kind", pageKindDatabase)
 	}
 	applyPageTrashState(page, false, "")

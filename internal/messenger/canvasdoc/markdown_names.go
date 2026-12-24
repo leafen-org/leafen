@@ -7,13 +7,15 @@ import (
 	"strings"
 
 	"github.com/yuin/goldmark/ast"
+
+	"leafen.org/leafen/internal/messenger/nameform"
 )
 
 // What Markdown names in a line or on its own — people, channels, emoji,
 // days, files, messages, pages and pictures —, as a canvas's own nodes.
 
 var (
-	mentionWords = regexp.MustCompile(`<@([UW][A-Z0-9]+)(?:\|[^>]*)?>|<#([CG][A-Z0-9]+)(?:\|[^>]*)?>|:([a-z0-9_+'-]+(?:::skin-tone-[2-6])?):`)
+	mentionWords = regexp.MustCompile(`<@([UW][A-Z0-9]+)(?:\|[^>]*)?>|<#([CG][A-Z0-9]+)(?:\|[^>]*)?>|:(` + nameform.Emoji + `(?:::skin-tone-[2-6])?):`)
 	dateWords    = regexp.MustCompile(`^slack_date:(\d{4}-\d{2}-\d{2})$`)
 	userWords    = regexp.MustCompile(`^@([UW][A-Z0-9]+)$`)
 	channelWords = regexp.MustCompile(`^#([CG][A-Z0-9]+)$`)
@@ -59,7 +61,7 @@ func isWord(b byte) bool {
 // picture reads ![words](address): a person, a channel, a day, a file or
 // canvas of this server, a message, a web page (no words) or a picture. What
 // may stand in a line is answered as inline, what stands on its own as card;
-// a person both ways (the line's kept when they aren't alone in it).
+// a file both ways: the line's is kept when it isn't alone in it.
 func (p *page) picture(part *ast.Image) (inline, card *Node) {
 	address := string(part.Destination)
 	label := ""
@@ -86,6 +88,9 @@ func (p *page) picture(part *ast.Image) (inline, card *Node) {
 	if found := variableWords.FindStringSubmatch(address); found != nil && label != "" {
 		return &Node{Type: Variable, Attrs: map[string]any{"name": label, "kind": found[1]}}, nil
 	}
+	if found := placeholderWords.FindStringSubmatch(address); found != nil {
+		return nil, &Node{Type: Placeholder, Attrs: map[string]any{"kind": found[1], "title": label}}
+	}
 	file := ""
 	if fileWords.MatchString(address) {
 		file = address
@@ -96,7 +101,7 @@ func (p *page) picture(part *ast.Image) (inline, card *Node) {
 		if label != "" {
 			return nil, &Node{Type: Image, Attrs: map[string]any{"file": file, "alt": label}}
 		}
-		return nil, &Node{Type: File, Attrs: map[string]any{"file": file}}
+		return &Node{Type: Given, Attrs: map[string]any{"file": file}}, &Node{Type: File, Attrs: map[string]any{"file": file}}
 	}
 	if p.places.Message != nil {
 		if channel, ts := p.places.Message(address); channel != "" {

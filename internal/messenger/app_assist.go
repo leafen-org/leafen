@@ -15,13 +15,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Apps one talks with, as Slack's AI apps: each conversation with one is a
-// thread of its own in its direct message, with a title and things to ask it
-// offered, and while it thinks its readers see what it is at
-// (assistant.threads.*).
+// Apps one talks with: each conversation with one is a thread of its own in its
+// direct message, with a title and things to ask it offered, and while it
+// thinks its readers see what it is at (assistant.threads.*).
 
 // assistStatus is what an app says it is at in a thread; it goes when the
-// app writes there, or after two minutes, as Slack's.
+// app writes there, or after two minutes.
 type assistStatus struct {
 	words   string
 	loading []string
@@ -31,11 +30,11 @@ type assistStatus struct {
 const statusLasts = 2 * time.Minute
 
 func (w *web) registerAssist(api *slackapi.API) {
-	api.Handle("assistant.threads.setStatus", changing(w.assistSetStatus))
-	api.Handle("assistant.threads.setTitle", changing(w.assistSetTitle))
-	api.Handle("assistant.threads.setSuggestedPrompts", changing(w.assistSetPrompts))
-	api.Handle("apps.threads.start", changing(w.assistStart))
-	api.Handle("apps.threads.list", reading(w.assistList))
+	api.Handle(assistantThreadsSetStatusMethod, changing(w.assistSetStatus))
+	api.Handle(assistantThreadsSetTitleMethod, changing(w.assistSetTitle))
+	api.Handle(assistantThreadsSetSuggestedPromptsMethod, changing(w.assistSetPrompts))
+	api.Handle(appsThreadsStartMethod, changing(w.assistStart))
+	api.Handle(appsThreadsListMethod, reading(w.assistList))
 	api.Handle("chat.startStream", changing(w.chatStartStream))
 	api.Handle("chat.appendStream", changing(w.chatAppendStream))
 	api.Handle("chat.stopStream", changing(w.chatStopStream))
@@ -93,8 +92,8 @@ func (w *web) assistSetStatus(ctx context.Context, call *slackapi.Call) (slackap
 
 func (w *web) sayStatus(ctx context.Context, me caller, channel store.Channel, thread int64, one assistStatus) {
 	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, realtime.Event{"type": "assistant_status", "channel": channel.ID, "thread_ts": store.TS(thread), "user": me.user.ID,
-			"status": one.words, "loading_messages": append([]string{}, one.loading...), "expires": one.until.Unix()})
+		w.live.Send(accounts, realtime.Event(slackapi.Fields(assistantStatusEventWire{Type: assistantStatusEvent, Channel: channel.ID, ThreadTS: store.TS(thread),
+			User: me.user.ID, Status: one.words, LoadingMessages: append([]string{}, one.loading...), Expires: one.until.Unix()})))
 	}
 }
 
@@ -257,7 +256,7 @@ func (w *web) assistStart(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	}
 	w.tellApp(ctx, one.installation, realtime.Event{"type": kind, "event_ts": store.TS(w.now().UnixMicro()),
 		"assistant_thread": map[string]any{"user_id": me.user.ID, "context": about, "channel_id": channel.ID, "thread_ts": store.TS(parent.TS)}})
-	return slackapi.Result{"channel": channel.ID, "thread_ts": store.TS(parent.TS), "message": object}, nil
+	return slackapi.Answer(assistantThreadStarted{Channel: channel.ID, ThreadTS: store.TS(parent.TS), Message: object}), nil
 }
 
 func withChannel(message map[string]any, channel store.Channel) realtime.Event {
@@ -296,7 +295,7 @@ func (w *web) assistList(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		last := started[most-1]
 		next = keysetOf(max(last.TS, last.LatestReply), strconv.FormatInt(last.TS, 10))
 	}
-	threads := []map[string]any{}
+	threads := []assistantThreadWire{}
 	for _, parent := range started {
 		_, about, is := assistedOf(parent)
 		if is && parent.ReplyCount == 0 {
@@ -319,7 +318,7 @@ func (w *web) assistList(ctx context.Context, call *slackapi.Call) (slackapi.Res
 				}
 			}
 		}
-		threads = append(threads, map[string]any{"thread_ts": store.TS(parent.TS), "title": title, "latest_reply": store.TS(max(parent.TS, parent.LatestReply)), "reply_count": parent.ReplyCount})
+		threads = append(threads, assistantThreadWire{ThreadTS: store.TS(parent.TS), Title: title, LatestReply: store.TS(max(parent.TS, parent.LatestReply)), ReplyCount: parent.ReplyCount})
 	}
-	return slackapi.Result{"channel": channel.ID, "threads": threads, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(assistantThreadsAnswer{Channel: channel.ID, Threads: threads, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }

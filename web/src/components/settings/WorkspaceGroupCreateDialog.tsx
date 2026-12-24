@@ -7,7 +7,7 @@ import type { MakeOnce } from "@/lib/uncertainWrites";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { GroupPeopleIcon, X } from "@/icons/leafen";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { PageIconPicker } from "@/components/page/PageIconPicker";
+import { AnchoredIconPicker, type IconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
 import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
@@ -17,6 +17,7 @@ import type { WorkspaceMemberDirectoryItem } from "@/workspaceMembershipWire.gen
 import groupStyles from "./WorkspaceGroupCreate.module.css";
 import { keptIconPicture, keptIconUploadTarget } from "@/components/teamspace/KeptIconGlyph";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { shownInSight } from "@/lib/shownInSight";
 import { ownWords } from "@/lib/textDirection";
 
 /**
@@ -48,13 +49,14 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
   const membersRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("");
-  const [iconPicking, setIconPicking] = useState(false);
+  // The picker lies over the window, which scrolls on a low screen, not in it.
+  const [iconAnchor, setIconAnchor] = useState<IconPickerAnchor | null>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useAttemptNotice<string>(name, picked);
   const { zIndex } = useOverlayLayer(true, {
-    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy && !iconPicking) onClose(); },
+    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy && !iconAnchor) onClose(); },
     initialFocus: membersRef,
   });
   const people = members.filter((member) => !member.app);
@@ -84,26 +86,29 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
         disabled={busy} onClick={() => { if (!busy) onClose(); }} />
       <section ref={dialogRef} className={`${groupStyles.dialog} ${groupStyles.createDialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || undefined} tabIndex={-1} data-group-create-dialog>
-        <GroupPeopleIcon size="large" aria-hidden="true" />
-        <h2 id={titleId}>{t("groupCreateTitle")}</h2>
-        <p className={groupStyles.dialogLead}>{t("groupCreateLead")}</p>
         <form className={groupStyles.dialogForm} onSubmit={submit}>
+          <div className={groupStyles.head}>
+            <GroupPeopleIcon size="large" aria-hidden="true" />
+            <h2 id={titleId}>{t("groupCreateTitle")}</h2>
+            <p className={groupStyles.dialogLead}>{t("groupCreateLead")}</p>
+          </div>
           <label htmlFor={nameId}>{t("groupCreateIconAndName")}</label>
           <span className={groupStyles.nameRow}>
             <span className={groupStyles.iconSlot}>
               <button type="button" className={groupStyles.nameIcon} aria-label={t("groupIconChange")} disabled={busy}
-                onClick={() => setIconPicking(true)} data-group-create-icon>
+                onClick={(event) => setIconAnchor(event.currentTarget.getBoundingClientRect())} data-group-create-icon>
                 {/* The box holds its two people at 24px, a picked emoji at 20. */}
                 <WorkspaceGroupIcon icon={icon} size={icon ? 20 : 24} />
               </button>
-              {iconPicking ? (
+              {iconAnchor ? (
                 <ErrorBoundary scope="group-icon-picker">
-                  <PageIconPicker placement="inline" offerRandom={false} current={icon} uploadTarget={keptIconUploadTarget(workspace.id, "group")}
-                    onPick={(emoji) => { setIconPicking(false); setIcon(emoji); }}
-                    onPickBuiltInIcon={(value) => { setIconPicking(false); setIcon(value); }}
-                    onPickImage={(value) => { const picture = keptIconPicture(value); if (!picture) return; setIconPicking(false); setIcon(picture); }}
-                    onRemove={() => { setIconPicking(false); setIcon(""); }}
-                    onClose={() => setIconPicking(false)} />
+                  <AnchoredIconPicker anchor={iconAnchor} gap={2} onClose={() => setIconAnchor(null)} picker={{
+                    offerRandom: false, current: icon, uploadTarget: keptIconUploadTarget(workspace.id, "group"),
+                    onPick: (emoji) => { setIconAnchor(null); setIcon(emoji); },
+                    onPickBuiltInIcon: (value) => { setIconAnchor(null); setIcon(value); },
+                    onPickImage: (value) => { const picture = keptIconPicture(value); if (!picture) return; setIconAnchor(null); setIcon(picture); },
+                    onRemove: () => { setIconAnchor(null); setIcon(""); },
+                  }} />
                 </ErrorBoundary>
               ) : null}
             </span>
@@ -138,7 +143,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
               }} />
           </div>
           {choices.length ? (
-            <ul className={groupStyles.choices} role="listbox" aria-label={t("groupCreateMembersLabel")}>
+            <ul ref={shownInSight} className={groupStyles.choices} role="listbox" aria-label={t("groupCreateMembersLabel")}>
               {choices.map((member) => (
                 <li key={member.userId} role="option" aria-selected="false">
                   <button type="button" onClick={() => {
@@ -156,10 +161,12 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
               ))}
             </ul>
           ) : normalized && membersReading ? <p className={groupStyles.reading} role="status">{t("loadingMembers")}</p> : null}
-          <button type="submit" className={groupStyles.create} disabled={!name.trim() || busy}>{t("groupCreate")}</button>
-          {/* Why it wasn't made — a name another group has among them — under the button, the window left open. */}
-          {error ? <p className={groupStyles.error} role="alert" {...writeUncertainMark(error)}>{error}</p> : null}
-          <button type="button" className={groupStyles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
+          <div className={groupStyles.foot}>
+            <button type="submit" className={groupStyles.create} disabled={!name.trim() || busy}>{t("groupCreate")}</button>
+            {/* Why it wasn't made — a name another group has among them — under the button, the window left open. */}
+            {error ? <p className={groupStyles.error} role="alert" {...writeUncertainMark(error)}>{error}</p> : null}
+            <button type="button" className={groupStyles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
+          </div>
         </form>
       </section>
     </div>

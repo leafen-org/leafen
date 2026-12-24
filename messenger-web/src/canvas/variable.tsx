@@ -1,6 +1,6 @@
-// A variable in a canvas's line, as Slack's: a blank by its name for what a
-// copy of the canvas is to say there — words, a person, a channel or a day —,
-// asked for by the form a workflow of the canvas shows (CanvasAutomations).
+// A variable in a canvas's line: a blank by its name for what a copy of the
+// canvas is to say there — words, a person, a channel or a day —, asked for by
+// the form a workflow of the canvas shows (CanvasAutomations).
 import { mergeAttributes, Node } from "@tiptap/core";
 import type { Node as DocNode } from "@tiptap/pm/model";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";

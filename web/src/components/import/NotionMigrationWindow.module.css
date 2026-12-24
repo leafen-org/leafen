@@ -53,7 +53,7 @@ section.window {
 .body [data-notion-continue],
 .body [data-notion-agent-handoff],
 .body [data-notion-migration-approve] {
-  background: var(--c-accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 
@@ -84,6 +84,10 @@ section.window {
 .problems strong {
   color: var(--danger);
   font-size: 13px;
+}
+
+.problems p {
+  margin: 0;
 }
 
 .problems ul {

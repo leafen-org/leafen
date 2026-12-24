@@ -19,6 +19,7 @@ import {
   ImageBroken,
   Laptop,
   ListNumbers,
+  Megaphone,
   Microphone,
   MicrophoneSlash,
   Minus,
@@ -42,6 +43,7 @@ import {
   TextItalic,
   TextStrikethrough,
   TextUnderline,
+  ThumbsDown,
   VideoCamera,
   VideoCameraSlash,
 } from "@phosphor-icons/react";
@@ -54,8 +56,12 @@ export const ChannelIcon: LeafenIcon = (props) => lineMark(Hash, "channel", prop
 export const DirectMessagesIcon: LeafenIcon = (props) => draw(Chats, "direct-messages", props);
 /** A thread of replies. */
 export const ThreadIcon: LeafenIcon = (props) => draw(ChatText, "thread", props);
+/** No help to the person: a thumb turned down. */
+export const NotHelpfulIcon: LeafenIcon = (props) => draw(ThumbsDown, "not-helpful", props);
 /** Comments on a document. */
 export const CommentIcon: LeafenIcon = (props) => draw(ChatCenteredText, "comment", props);
+/** A call to everyone in a place. */
+export const MegaphoneIcon: LeafenIcon = (props) => draw(Megaphone, "megaphone", props);
 export const SendIcon: LeafenIcon = (props) => draw(PaperPlaneRight, "send", props);
 /** A call by voice, headphones. */
 export const HuddleIcon: LeafenIcon = (props) => draw(Headphones, "huddle", props);

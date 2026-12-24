@@ -1,7 +1,7 @@
 {
   "title": "Analytika",
   "rangeSummary": "{{from}} – {{to}}",
-  "range": "Rozsah dat",
+  "range": "Období",
   "lastDays_one": "Poslední {{count}} den",
   "lastDays_few": "Poslední {{count}} dny",
   "lastDays_many": "Posledních {{count}} dne",
@@ -18,7 +18,7 @@
   "activeMembersChart_few": "Aktivní členové každý den; dnes {{count}} členové",
   "activeMembersChart_many": "Aktivní členové každý den; dnes {{count}} člena",
   "activeMembersChart_other": "Aktivní členové každý den; dnes {{count}} členů",
-  "activeMembersOverTime": "Vývoj aktivních členů",
+  "activeMembersOverTime": "Vývoj počtu aktivních členů",
   "engagement": "Zapojení uživatelů",
   "activeMembersCount_one": "{{count}} aktivní člen",
   "activeMembersCount_few": "{{count}} aktivní členové",

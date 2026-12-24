@@ -2,7 +2,7 @@
   "openComments": "Deschide comentariile",
   "title": "Comentarii",
   "closeAria": "Închide comentariile",
-  "originalGone": "Conținutul pe care a fost lăsat a dispărut",
+  "originalGone": "Conținutul la care era atașat comentariul nu mai există",
   "subtitle": {
     "block": "Discuție pe bloc",
     "page": "Discuție pe pagină"
@@ -51,7 +51,9 @@
     "emptyReply": "(răspuns gol)",
     "unread": "Necitit",
     "reactedSelf": "<name>Tu</name> ai reacționat",
-    "reacted": "a reacționat",
+    "reactedBy_one": "<names/> a reacționat",
+    "reactedBy_few": "Au reacționat: <names/>",
+    "reactedBy_other": "Au reacționat: <names/>",
     "newLine": "Nou",
     "resolved": "Rezolvat",
     "resolvedTitle": "Discuție rezolvată",
@@ -88,7 +90,7 @@
   "suggestion": {
     "insert": "Adaugă: „{{text}}”",
     "lineBreak": "Adaugă: linie nouă",
-    "block": "Adăugare: bloc",
+    "block": "Adaugă: bloc",
     "delete": "Șterge: „{{text}}”",
     "replaceOld": "Înlocuiește: „{{text}}”",
     "replaceNew": "cu: „{{text}}”",
@@ -116,7 +118,9 @@
     "customEmoji": "emoji din spațiul de lucru",
     "resolve": "Rezolvă",
     "sheetTitle": "Reacții",
-    "tip": "{{names}} <dim>a reacționat cu</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>a reacționat cu</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>au reacționat cu</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>au reacționat cu</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Marchează ca necitit",
@@ -124,14 +128,14 @@
     "edit": "Editează",
     "copyLink": "Copiază linkul",
     "muteReplies": "Oprește notificările pentru răspunsuri",
-    "unmuteReplies": "Activează notificările pentru răspunsuri",
+    "unmuteReplies": "Pornește notificările pentru răspunsuri",
     "delete": "Șterge"
   },
   "toast": {
     "linkCopied": "Link copiat în clipboard",
     "linkCopyFailed": "Nu s-a putut copia linkul",
     "repliesMuted": "Notificări oprite pentru răspunsurile la această discuție",
-    "repliesUnmuted": "Notificări activate pentru răspunsurile la această discuție"
+    "repliesUnmuted": "Notificări pornite pentru răspunsurile la această discuție"
   },
   "discussions": {
     "title": "Discuții",
@@ -140,8 +144,8 @@
     "viewAll": "Afișează tot",
     "newSection": "Nou",
     "earlierSection": "Anterior",
-    "replyPrefix": "Răspuns:",
-    "caughtUp": "Ești la zi cu tot",
+    "replied": "Răspuns: {{words}}",
+    "caughtUp": "Nimic nou de citit",
     "noOpen": "Nu există discuții deschise",
     "noMatch": "Nicio discuție nu corespunde filtrului",
     "applyFilter": "Aplică filtre pentru a vedea discuțiile",
@@ -186,21 +190,21 @@
   },
   "margin": {
     "label": "Discuții lângă pagină",
-    "open": "Deschide discuția {{author}}",
+    "open": "Deschide discuția începută de {{author}}",
     "more": "Vezi mai mult",
     "unfold": "Extinde",
-    "moreReplies_one": "Arată {{count}} răspuns",
-    "moreReplies_few": "Arată {{count}} răspunsuri",
-    "moreReplies_other": "Arată {{count}} de răspunsuri"
+    "moreReplies_one": "Afișează {{count}} răspuns",
+    "moreReplies_few": "Afișează {{count}} răspunsuri",
+    "moreReplies_other": "Afișează {{count}} de răspunsuri"
   },
   "thread": {
     "showReplies": "Afișează răspunsurile",
     "hideReplies": "Ascunde răspunsurile"
   },
   "draft": {
-    "unfinished": "Finalizezi schița comentariului?",
-    "unfinishedDetail": "Un comentariu nou înlocuiește schița pe care o scriai, iar aceasta este ștearsă.",
-    "back": "Înapoi la schiță",
+    "unfinished": "Finalizezi ciorna comentariului?",
+    "unfinishedDetail": "Un comentariu nou înlocuiește ciorna pe care o scriai, iar aceasta este ștearsă.",
+    "back": "Înapoi la ciornă",
     "commentingEnded": "Nu mai poți comenta pe această pagină",
     "copyWords": "Copiază ce ai scris"
   },

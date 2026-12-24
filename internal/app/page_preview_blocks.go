@@ -485,17 +485,14 @@ func pagePreviewNames(app core.App, readerID, pageID string, stored map[string]p
 		sources := []struct {
 			ID          string `db:"id"`
 			ContainerID string `db:"container_id"`
-			Name        string `db:"name"`
 			PageID      string `db:"page_id"`
 		}{}
 		if err := app.DB().NewQuery(`
-			SELECT [[container]].[[block_id]] AS [[id]], [[container]].[[id]] AS [[container_id]], COALESCE(MIN([[source]].[[title]]), '') AS [[name]],
-				COALESCE(MIN([[source]].[[page_id]]), '') AS [[page_id]]
+			SELECT [[container]].[[block_id]] AS [[id]], [[container]].[[id]] AS [[container_id]], COALESCE([[source]].[[page_id]], '') AS [[page_id]]
 			FROM {{leafen_database_containers}} [[container]]
-			JOIN {{leafen_database_container_sources}} [[member]] ON [[member]].[[container_id]] = [[container]].[[id]]
-			LEFT JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[member]].[[data_source_id]]
+			LEFT JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = ` + searchFirstSourceSQL("[[container]]") + `
 			WHERE [[container]].[[page_id]] = {:pageId} AND [[container]].[[block_id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			GROUP BY [[container]].[[block_id]]
+				AND EXISTS (SELECT 1 FROM {{leafen_database_container_sources}} [[member]] WHERE [[member]].[[container_id]] = [[container]].[[id]])
 		`).Bind(dbx.Params{"pageId": pageID, "ids": string(encoded)}).All(&sources); err != nil {
 			return nil, err
 		}
@@ -503,20 +500,20 @@ func pagePreviewNames(app core.App, readerID, pageID string, stored map[string]p
 		for _, source := range sources {
 			containers = append(containers, source.ContainerID)
 		}
-		read := databaseNamesAsRead(app, readerID, containers)
-		// One of several sources by its own name, once it has one (inline_database_own_name.go).
-		several, err := inlineDatabaseNamesOfSeveral(app, readerCloser(app, readerID), containers)
+		// By the name it keeps of its own, else its first source's, as the
+		// reader has it (databaseNameFrom).
+		closer := readerCloser(app, readerID)
+		read, err := databaseContainerNamesFor(app, closer, containers)
 		if err != nil {
 			return nil, err
 		}
 		for _, source := range sources {
-			if name, named := read[source.ContainerID]; named {
-				source.Name = name.Title
+			name := read[source.ContainerID]
+			title, spans := name.Title, name.Spans
+			if len(name.Sources) > 0 {
+				title, spans = name.Sources[0].Title, name.Sources[0].Spans
 			}
-			if own := several[source.ContainerID]; own.Title != "" {
-				source.Name = own.Title
-			}
-			names[source.ID] = pagePreviewName{name: source.Name, pageID: source.PageID}
+			names[source.ID] = pagePreviewName{name: databaseNameAsRead(closer, title, spans), pageID: source.PageID}
 		}
 	}
 	read := make(map[string]string, len(rows))

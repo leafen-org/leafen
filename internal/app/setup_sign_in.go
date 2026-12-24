@@ -42,7 +42,7 @@ func setupSignInCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		Use:   "sign-in <invite link or address>",
 		Short: "In the app: log in to a Leafen used already, with a one-time code from a device logged in there",
 		Long: "Logs the app in from its first screen, or past it adds another Leafen beside the ones it has (as the account menu's " +
-			"\"Add an account\" does). With --code, the one-time code the person got from a device logged in to that Leafen (the " +
+			"\"Add account\" does). With --code, the one-time code the person got from a device logged in to that Leafen (the " +
 			"workspace name in the sidebar › Add a device) or from its administrator (`leafen account device-code`), the app logs in " +
 			"with it and opens that Leafen; it says whom it logged in as, or why the code was refused. A device code's own link works as " +
 			"the address. On the first screen without a code, the app's window shows that Leafen's login for the person.",

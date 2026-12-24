@@ -5,13 +5,13 @@ import (
 	"errors"
 )
 
-// Who a channel lets in, by where it is: as Slack's Grid has it, a channel
-// is in some of its organization's workspaces, and only their people come
-// into it — whoever of the organization is in none of them can't see it, so
-// isn't added. One shared with the whole organization takes any of it, and
-// one placed nowhere (made before channels had places) anyone. Another
-// server's person, a bot and someone brought over are let in by those who
-// bring them (their server, their app, the import).
+// Who a channel lets in, by where it is: a channel is in some of its
+// organization's workspaces, and only their people come into it — whoever of
+// the organization is in none of them can't see it, so isn't added. One shared
+// with the whole organization takes any of it, and one placed nowhere (made
+// before channels had places) anyone. Another server's person, a bot and
+// someone brought over are let in by those who bring them (their server, their
+// app, the import).
 
 // ErrNotInPlaces is a person of the server let into a channel in none of
 // whose workspaces they are.

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // How long a migration's run takes, reckoned by Leafen from its scan and said
@@ -26,7 +28,7 @@ import (
 // and again for what those hold: the sample sees only the top, and a column
 // or a toggle holds blocks that hold more. Reading goes one request at a
 // time, each waiting for Notion's answer and for Leafen to keep what came, so
-// its pace is that wait, not Notion's three requests a second: 0.73 s a
+// its pace is that wait, not the connection's budget: 0.73 s a
 // request on a real move (2026-11-16, notion_migration_comment_asks.go), or
 // what the scan's own requests took on this server and connection when that
 // was longer (counts.scanMs), and half again at the longer end for Notion
@@ -39,9 +41,10 @@ import (
 // sample's top, Notion answering slower, and the rest of the run.
 
 const (
-	// Notion's rate for a connection, which the comments are asked at, and a
-	// slower one for the longer end (seen 2026-11-16: about 2.7 a second over
-	// an hour).
+	// The rate of a connection on Notion's smaller budget, and a slower one
+	// for the longer end (seen 2026-11-16: about 2.7 a second over an hour);
+	// the shorter end goes at the connection's own pace
+	// (notionConnectionAskPace).
 	notionMigrationRequestsPerSecond     = 3.0
 	notionMigrationSlowRequestsPerSecond = 2.5
 	// A request read one at a time, its answer awaited and kept (2026-11-16:
@@ -98,7 +101,10 @@ type notionMigrationEstimateParts struct {
 	// took, done (notion_migration_estimate_took.go).
 	again bool
 	asked int
-	took  *notionMigrationRunTook
+	// The requests a second the connection asks at, as far as this server
+	// knows its budget (notion_provider_budget.go); 0 for the smaller one's.
+	askPace float64
+	took    *notionMigrationRunTook
 }
 
 // notionMigrationEstimateOf reckons a run's time from its scan and what the
@@ -123,7 +129,7 @@ func notionMigrationEstimateOf(parts notionMigrationEstimateParts, language stri
 	readMany := scanned*1.2 + rows*(1.2+markdownPerRow+nestedPerRow*4)
 	blocksFew := float64(parts.counts.Blocks) + rows*blocksPerRow
 	blocksMany := float64(parts.counts.Blocks) + rows*blocksPerRow*1.5
-	fast, slow := notionMigrationRequestsPerSecond, notionMigrationSlowRequestsPerSecond
+	fast, slow := max(notionMigrationRequestsPerSecond, parts.askPace), notionMigrationSlowRequestsPerSecond
 	readFast := 1 / notionMigrationReadSeconds(parts.counts)
 	readSlow := readFast / notionMigrationSlowReadShare
 	if parts.bundle {
@@ -337,7 +343,7 @@ func notionMigrationEstimateSay(language string, estimate notionMigrationEstimat
 			}
 			parts = append(parts, why+" 걸립니다.")
 		}
-		parts = append(parts, "다 읽기 전에는 리펜에 아무것도 생기지 않고, 다 읽은 뒤 한꺼번에 만들어집니다. 그동안 다른 일을 하셔도 되고, 단계가 끝날 때마다 수신함으로 알려 드립니다.")
+		parts = append(parts, "다 읽기 전에는 리펜에 아무것도 생기지 않고, 다 읽은 뒤 한꺼번에 만들어집니다. 그동안 다른 일을 하셔도 되고, 단계가 끝날 때마다 받은편지함으로 알려 드립니다.")
 		return strings.Join(parts, " ")
 	}
 	parts := []string{fmt.Sprintf("The move takes %s%s.", about, whole)}
@@ -346,7 +352,7 @@ func notionMigrationEstimateSay(language string, estimate notionMigrationEstimat
 	} else {
 		why := "Notion gives a body block by block, one request at a time, so reading " + bodies + " takes " + readRange
 		if estimate.CommentBlocks > 0 {
-			why += fmt.Sprintf(", and asking them and about %d blocks for their comments %s", estimate.CommentBlocks, commentRange)
+			why += countwords.Sprintf(", and asking them and about %d blocks for their comments %s", estimate.CommentBlocks, commentRange)
 		}
 		parts = append(parts, why+".")
 	}
@@ -374,6 +380,7 @@ func notionMigrationPlanEstimate(ctx context.Context, app core.App, stored store
 	parts.discussions, parts.discussionBodies, parts.readDiscussions = notionMigrationReadDiscussions(
 		app, stored.ID, notionMigrationRunAgainOf(stored, nil).lastDone())
 	parts.again, parts.asked = notionMigrationEstimateAgain(app, stored)
+	parts.askPace = notionConnectionAskPace(app, stored.ConnectionID)
 	if parts.again {
 		if took, err := notionMigrationLastRunTook(stored); err == nil {
 			parts.took = took

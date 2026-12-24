@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CheckIcon } from "@/icons/leafen";
 import { BadgedLabel } from "@/components/BadgedLabel";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, PhoneSheetSwitch } from "@/components/shell/PhoneSheet";
-import { blockSubmenuChoices, blockSubmenuGlyph, type BlockSubmenu, type BlockSubmenuChoice, type BlockSubmenuSource } from "./BlockMenuSubmenu";
+import { blockSubmenuChoices, blockSubmenuGlyph, blockSubmenuGroups, type BlockSubmenu, type BlockSubmenuChoice, type BlockSubmenuSource } from "./BlockMenuSubmenu";
 import type { BlockTurnChoice } from "./blockTurnInto";
 import { storedEditorColor } from "./colorMemory";
 import editorStyles from "./editorStyles.generated.module.css";
@@ -121,16 +121,12 @@ export function BlockActionPhoneSheet({ typeLabel, groups, source, panel, footer
           "data-turn-type": item.turn?.key, "data-block-color-choice": item.color }} />
     );
   };
-  const listGroups: { label?: string; items: BlockSubmenuChoice[] }[] = [];
-  for (const item of list?.items ?? []) {
-    if (item.group || !listGroups.length) listGroups.push({ label: item.group, items: [] });
-    listGroups.at(-1)!.items.push(item);
-  }
+  const listGroups = blockSubmenuGroups(list?.items ?? []);
 
   return (
     <PhoneSheet title={title} sheetRef={sheetRef} onClose={onClose} onBack={back} data={{ "data-block-phone-actions": kind ?? (panel ? "panel" : "main") }}>
       {list ? listGroups.map((group, index) => (
-        <PhoneSheetGroup key={group.label ?? index} label={group.label} className={styles.choices}>{group.items.map(choiceRow)}</PhoneSheetGroup>
+        <PhoneSheetGroup key={index} label={group.label} className={styles.choices}>{group.items.map(choiceRow)}</PhoneSheetGroup>
       )) : panel ? <>
         {panel.children ? <PhoneSheetGroup className={styles.panel}>{panel.children}</PhoneSheetGroup> : null}
         {panel.rows.length ? <PhoneSheetGroup>{panel.rows.map(sheetRow)}</PhoneSheetGroup> : null}

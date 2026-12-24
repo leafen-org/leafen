@@ -1,0 +1,108 @@
+diff --git a/crates/ui-egui/src/panes/inspector.rs b/crates/ui-egui/src/panes/inspector.rs
+index 88cf77c..2a0cb38 100644
+--- a/crates/ui-egui/src/panes/inspector.rs
++++ b/crates/ui-egui/src/panes/inspector.rs
+@@ -86,16 +86,44 @@ fn level_row(ui: &mut Ui, caption: &str, value: &str, none: bool, tip: &str, not
+ 
+ /// Readable descriptions of the inspector's `direct` entries (`[{"prop", "value"}]`).
+ fn direct_list(v: &Value) -> Vec<String> {
+-    v.as_array().map(|a| a.iter().take(64).map(|d| describe(d["prop"].as_str().unwrap_or(""), &d["value"])).collect()).unwrap_or_default()
++    v.as_array().map(|a| describe_props(a)).unwrap_or_default()
+ }
+ 
+-/// Each `{"prop", "value"}` of a list (the Style Inspector's, or a formatting change's) as text.
++/// Each `{"prop", "value"}` of a list (the Style Inspector's, or a formatting change's) as text. What a command sets
++/// along with a property (Bold the complex scripts' bold too, an indent the one in characters) is told with it, once;
++/// a second font is told when it is another.
+ pub(crate) fn describe_props(list: &[Value]) -> Vec<String> {
+-    list.iter().take(64).map(|d| describe(d["prop"].as_str().unwrap_or(""), &d["value"])).collect()
++    let told = |d: &Value| {
++        let prop = d["prop"].as_str().unwrap_or("");
++        let main = goes_with(prop).and_then(|main| list.iter().find(|o| o["prop"] == main));
++        main.is_none_or(|main| matches!(prop, "fontCs" | "fontEa") && d["value"].is_string() && d["value"] != main["value"])
++    };
++    list.iter().take(64).filter(|d| told(d)).map(|d| describe(d["prop"].as_str().unwrap_or(""), &d["value"])).collect()
++}
++
++/// The property a person knows `prop` as: its own for complex scripts, East Asian text, characters or auto spacing.
++fn goes_with(prop: &str) -> Option<&'static str> {
++    Some(match prop {
++        "boldCs" => "bold",
++        "italicCs" => "italic",
++        "sizeCs" => "size",
++        "fontCs" | "fontEa" | "fontEaTheme" | "symFont" => "font",
++        "langBidi" | "langEa" => "lang",
++        "indentLeftChars" => "indentLeft",
++        "indentRightChars" => "indentRight",
++        "indentFirstChars" => "indentFirst",
++        "spaceBeforeAuto" => "spaceBefore",
++        "spaceAfterAuto" => "spaceAfter",
++        _ => return None,
++    })
+ }
+ 
+ /// "Bold", "Not Italic", "Font: Arial", "Size: 14 pt"…
+ fn describe(prop: &str, v: &Value) -> String {
++    // Counted in characters, or a slot of the theme's: named without its value.
++    let bare = matches!(prop, "indentLeftChars" | "indentRightChars" | "indentFirstChars" | "fontEaTheme");
++    let (prop, v) = (goes_with(prop).unwrap_or(prop), if bare { &Value::Null } else { v });
++    let words = camel_words(prop);
+     let label = match prop {
+         "font" => "Font",
+         "size" => "Size",
+@@ -145,7 +173,20 @@ fn describe(prop: &str, v: &Value) -> String {
+         "style" => "Style",
+         "numbering" => "Numbering",
+         "lang" => "Language",
+-        other => other,
++        "noProof" => "Do not check spelling or grammar",
++        "kern" => "Kerning",
++        "border" => "Border",
++        "textEffects" => "Text Effects",
++        "link" => "Hyperlink",
++        "rtl" => "Right-to-left",
++        "textDirection" => "Text Direction",
++        "frame" => "Frame",
++        "overflowPunct" => "Allow hanging punctuation",
++        "topLinePunct" => "Compress punctuation at the start of a line",
++        "autoSpaceDE" => "Add space between Asian and Latin text",
++        "autoSpaceDN" => "Add space between Asian text and numbers",
++        // Never the document model's own name for one: `snapToGrid` is "Snap to grid".
++        _ => &words,
+     };
+     let label = tl!(label);
+     let pt = |x: f64| crate::i18n::fmt(tl!("{n} pt"), &[("n", &trim_num(x))]);
+diff --git a/crates/ui-egui/src/panes/tests.rs b/crates/ui-egui/src/panes/tests.rs
+index 910655b..9f6f04b 100644
+--- a/crates/ui-egui/src/panes/tests.rs
++++ b/crates/ui-egui/src/panes/tests.rs
+@@ -727,3 +727,29 @@ fn right_clicking_a_style_in_styles_pane_opens_its_menu_without_applying_it() {
+     h.run_steps(3);
+     assert_eq!(style_at_caret(h.state()), "Heading1", "primary click applies the style");
+ }
++
++/// A tracked formatting change is told in words, once: Bold sets the complex scripts' bold too, whose own name in the
++/// document model isn't a person's.
++#[test]
++fn a_formatting_change_is_told_once_in_words() {
++    use serde_json::json;
++
++    let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default());
++    app.run("review.trackChanges", json!({"value": true})).unwrap();
++    app.run("select.text", json!({"text": "Hello"})).unwrap();
++    let mut told = |command: &str, params: serde_json::Value| {
++        app.run(command, params).unwrap();
++        let change = wordcraft_engine::cmd::review::format_changes(&app.session).into_iter().next().expect("a tracked change");
++        app.run("edit.undo", json!({})).unwrap();
++        super::describe_props(&change.2)
++    };
++    assert_eq!(told("format.bold", json!({"value": true})), ["Bold"]);
++    assert_eq!(told("format.size", json!({"size": 20})), ["Size: 20 pt"]);
++    assert_eq!(told("para.indents", json!({"left": 36})), ["Left indent: 36 pt"]);
++    let own = |prop: &str, value| super::describe_props(&[json!({"prop": prop, "value": value})]);
++    assert_eq!(own("boldCs", json!(false)), ["Not Bold"]);
++    assert_eq!(own("snapToGrid", json!(true)), ["Snap to grid"]);
++    let fonts =
++        [json!({"prop": "font", "value": "Arial"}), json!({"prop": "fontCs", "value": "Arial"}), json!({"prop": "fontEa", "value": "Batang"})];
++    assert_eq!(super::describe_props(&fonts), ["Font: Arial", "Font: Batang"]);
++}

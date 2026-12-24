@@ -10,7 +10,7 @@
   "status": {
     "aria": "Статус на коментарите",
     "open": "Отворени",
-    "resolved": "Разрешени"
+    "resolved": "Решени"
   },
   "anchor": {
     "commentingOn": "Коментиране на",
@@ -36,11 +36,11 @@
     "threadsAria": "Нишки с коментари",
     "empty": "Все още няма коментари",
     "noOpen": "Няма отворени коментари",
-    "noResolved": "Няма разрешени коментари."
+    "noResolved": "Няма решени коментари."
   },
   "card": {
     "commentAria": "Коментар от {{author}}, {{time}}",
-    "commentAriaResolved": "Коментар от {{author}}, {{time}}, разрешен",
+    "commentAriaResolved": "Коментар от {{author}}, {{time}}, решен",
     "replyAria": "Отговор от {{author}}, {{time}}",
     "customAuthor": "{{name}} (чрез {{connection}})",
     "repliesAria_one": "{{count}} отговор",
@@ -50,7 +50,8 @@
     "emptyReply": "(празен отговор)",
     "unread": "Непрочетено",
     "reactedSelf": "<name>Вие</name> реагирахте",
-    "reacted": "реагира",
+    "reactedBy_one": "<names/> реагира",
+    "reactedBy_other": "<names/> реагираха",
     "newLine": "Ново",
     "resolved": "Решено",
     "resolvedTitle": "Решена дискусия",
@@ -60,8 +61,8 @@
     "showInPage": "Показване в страницата",
     "open": "Отваряне",
     "reply": "Отговор",
-    "resolve": "Разрешаване",
-    "reopen": "Повторно отваряне",
+    "resolve": "Решаване",
+    "reopen": "Отваряне отново",
     "accept": "Приемане",
     "reject": "Отхвърляне",
     "more": "Още действия",
@@ -77,9 +78,9 @@
   "edit": {
     "aria": "Редактиране на коментар",
     "cancel": "Отказ от редактиране на коментар",
-    "save": "Обновяване на коментар",
-    "discardConfirm": "Да отхвърлите ли промените си в този коментар?",
-    "discard": "Отхвърлете"
+    "save": "Запазване на коментара",
+    "discardConfirm": "Да се отхвърлят ли промените ви в този коментар?",
+    "discard": "Отхвърляне"
   },
   "delete": {
     "commentConfirm": "Да се изтрие ли този коментар?"
@@ -112,10 +113,11 @@
   "reactions": {
     "add": "Добавяне на реакция",
     "chip": "{{emoji}} реакция, {{count}}",
-    "customEmoji": "емиджи на работното пространство",
-    "resolve": "Разрешаване",
+    "customEmoji": "емоджи на работното пространство",
+    "resolve": "Решаване",
     "sheetTitle": "Реакции",
-    "tip": "{{names}} <dim>реагира с</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>реагира с</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>реагираха с</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Маркиране като непрочетено",
@@ -123,7 +125,7 @@
     "edit": "Редактиране",
     "copyLink": "Копиране на връзката",
     "muteReplies": "Заглушаване на отговорите",
-    "unmuteReplies": "Включване на отговорите",
+    "unmuteReplies": "Известяване за отговорите",
     "delete": "Изтриване"
   },
   "toast": {
@@ -136,15 +138,15 @@
     "title": "Дискусии",
     "all": "Всички дискусии",
     "notifications": "Настройки за известия за страницата",
-    "viewAll": "Вижте всички",
+    "viewAll": "Преглед на всички",
     "newSection": "Нови",
     "earlierSection": "По-рано",
-    "replyPrefix": "Отговор:",
-    "caughtUp": "Всичко е прегледано",
+    "replied": "Отговор: {{words}}",
+    "caughtUp": "Няма нищо ново за четене",
     "noOpen": "Няма отворени дискусии",
     "noMatch": "Няма дискусии, отговарящи на филтъра",
     "applyFilter": "Приложете филтри, за да видите дискусии",
-    "resolvedHere": "На тази страница има разрешени дискусии",
+    "resolvedHere": "На тази страница има решени дискусии",
     "filter": "Филтър",
     "type": "Тип",
     "comments": "Коментари",
@@ -153,23 +155,23 @@
     "open": "Отворени",
     "unread": "Непрочетени",
     "read": "Прочетени",
-    "resolved": "Разрешени",
+    "resolved": "Решени",
     "people": "Хора",
     "everyone": "Всички",
     "today": "Днес",
     "yesterday": "Вчера",
-    "youMark": "(Вие)"
+    "youMark": "(вие)"
   },
   "attachments": {
     "attach": "Прикачване на файл",
     "uploading": "Качване на {{name}}…",
     "remove": "Премахване на файл",
-    "slideBack": "Покажи предишни файлове",
-    "slideOn": "Покажи още файлове",
+    "slideBack": "Показване на предишните файлове",
+    "slideOn": "Показване на още файлове",
     "uploadFailed": "Неуспешно качване на {{name}}",
     "failed": "Неуспешно качване",
-    "limit_one": "Коментарът може да има до {{count}} файл.",
-    "limit_other": "Коментарът може да има до {{count}} файла.",
+    "limit_one": "Коментарът може да има до {{count}} файл",
+    "limit_other": "Коментарът може да има до {{count}} файла",
     "limitOk": "OK",
     "file": "Файл",
     "image": "Изображение",
@@ -178,27 +180,27 @@
     "downloadItem": "Изтегляне",
     "download": "Изтегляне на {{name}}",
     "more": "Още за {{name}}",
-    "morePictures_one": "Още {{count}} картинка",
-    "morePictures_other": "Още {{count}} картинки"
+    "morePictures_one": "Още {{count}} изображение",
+    "morePictures_other": "Още {{count}} изображения"
   },
   "margin": {
     "label": "Дискусии встрани от страницата",
-    "open": "Отворете дискусията на {{author}}",
-    "more": "Вижте още",
+    "open": "Отваряне на дискусията на {{author}}",
+    "more": "Показване на още",
     "unfold": "Разгъване",
-    "moreReplies_one": "Покажете {{count}} отговор",
-    "moreReplies_other": "Покажете {{count}} отговора"
+    "moreReplies_one": "Показване на {{count}} отговор",
+    "moreReplies_other": "Показване на {{count}} отговора"
   },
   "thread": {
     "showReplies": "Показване на отговорите",
     "hideReplies": "Скриване на отговорите"
   },
   "draft": {
-    "unfinished": "Да завършите ли черновата на коментара си?",
+    "unfinished": "Ще довършите ли черновата на коментара си?",
     "unfinishedDetail": "Нов коментар заменя черновата, която пишехте, и тя се изтрива.",
     "back": "Обратно към черновата",
     "commentingEnded": "Вече не можете да коментирате тази страница",
-    "copyWords": "Копирайте написаното"
+    "copyWords": "Копиране на написаното"
   },
   "property": {
     "title": "Коментари за {{name}}"

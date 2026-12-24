@@ -1,9 +1,9 @@
 package store
 
-// A file anyone with its link may read, as Slack's external links
-// (files.sharedPublicURL): the link holds a secret the messenger makes from
-// the time it was shared, and the file keeps only the secret's hash, so the
-// link is found by it and revoking one (or sharing again) makes a new one.
+// A file anyone with its link may read (files.sharedPublicURL): the link holds
+// a secret the messenger makes from the time it was shared, and the file keeps
+// only the secret's hash, so the link is found by it and revoking one (or
+// sharing again) makes a new one.
 
 import (
 	"context"

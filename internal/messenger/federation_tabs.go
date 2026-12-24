@@ -12,14 +12,13 @@ import (
 )
 
 // A canvas or a list stays with the server of the organization that made it,
-// wherever it is shared, as Slack's canvases stay their organization's: one
-// of a copy's people may put one of the copy's at the top of the host's
-// channel. The copy gives it to its copy of the channel, so whoever is in
-// the channel may open it there, and tells the host, which keeps it as the
-// copy's file (its address "leafen-host:<server>/<file>", as a copy keeps
-// its host's): the tab and its title. Whoever opens it — on the host, or on
-// another server the channel is shared with, by way of the host — is
-// answered by the server that keeps it; what changes in it that server tells
+// wherever it is shared: one of a copy's people may put one of the copy's at
+// the top of the host's channel. The copy gives it to its copy of the channel,
+// so whoever is in the channel may open it there, and tells the host, which
+// keeps it as the copy's file (its address "leafen-host:<server>/<file>", as a
+// copy keeps its host's): the tab and its title. Whoever opens it — on the
+// host, or on another server the channel is shared with, by way of the host —
+// is answered by the server that keeps it; what changes in it that server tells
 // the host, and the host the other servers.
 
 // keptThere is a canvas or a list of the asking server's that a tab puts in
@@ -95,11 +94,11 @@ func (w *web) tabKeptHere(ctx context.Context, me caller, call *slackapi.Call, h
 // staying here.
 func (w *web) keepCopyAt(ctx context.Context, call *slackapi.Call, me caller, made canvasdoc.Canvas, channel *store.Channel) (store.File, error) {
 	if channel == nil {
-		return w.keepCanvas(ctx, me, made, nil, false)
+		return w.keepCanvas(ctx, me, made, nil, false, false)
 	}
 	host, elsewhere := w.hostElsewhere(ctx, me.data, *channel)
 	if !elsewhere {
-		return w.keepCanvas(ctx, me, made, channel, false)
+		return w.keepCanvas(ctx, me, made, channel, false, false)
 	}
 	// An app or a workflow of this server would change its copy alone.
 	if _, within := call.As.(caller); within {
@@ -107,7 +106,7 @@ func (w *web) keepCopyAt(ctx context.Context, call *slackapi.Call, me caller, ma
 	} else if host.ID == "" {
 		return store.File{}, slackapi.Refuse("remote_unreachable")
 	}
-	file, err := w.keepCanvas(ctx, me, made, nil, false)
+	file, err := w.keepCanvas(ctx, me, made, nil, false, false)
 	if err != nil {
 		return file, err
 	}
@@ -151,6 +150,11 @@ func (w *web) relayed(ctx context.Context, me caller, call *slackapi.Call, metho
 	known, err := me.data.RemoteServerByID(ctx, server)
 	if err != nil || !known.Connected() {
 		return nil, true, slackapi.Refuse("canvas_not_found")
+	}
+	if method == filesCommentsAddMethod {
+		if call, err = w.filesOnTheWay(ctx, me, known, call, map[string]any{"file": id}); err != nil {
+			return nil, true, err
+		}
 	}
 	answer, err := w.askKeeper(ctx, me, known, method, call, nil)
 	if err != nil {
@@ -218,6 +222,6 @@ func (w *web) tabsChanged(ctx context.Context, data *store.Store, id string) {
 		return
 	}
 	if accounts, err := data.MemberAccounts(ctx, pk); err == nil {
-		w.live.Send(accounts, realtime.Event{"type": "conversation_tabs_changed", "channel": id, "tabs": tabObjects(tabs, false)})
+		w.live.Send(accounts, tabsChangedEvent(id, tabs))
 	}
 }

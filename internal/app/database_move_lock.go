@@ -27,6 +27,12 @@ type databaseMover struct {
 	// made is the move as its person's device kept it (page_state_changes.go),
 	// or nothing for one made as it comes.
 	made pageStateChange
+	// position is where the row goes among the target's, as undoing a move
+	// puts it back where it stood; none is after the last.
+	position string
+	// undoes is the mutation of the move this one takes back, which made what
+	// goes with it (database_row_page_move_made.go).
+	undoes string
 }
 
 // databaseRowActionMade is a row's move, trash or restore as it was asked: kept on a device, or made as it comes.

@@ -50,16 +50,16 @@ func notifyGuestInviteRequest(app core.App, page *core.Record, request storedAcc
 			return err
 		}
 	}
-	title := page.GetString("title")
-	// One for a database alone is named by it, as its share window asked.
-	if request.ContainerID != "" {
-		names, err := databaseContainerNames(app, []string{request.ContainerID})
-		if err != nil {
-			return err
-		}
-		title = names[request.ContainerID].Title
-	}
 	return notifyRequestDeciders(app, request, guestRequestActivityPrefix+request.ID, func(owner string) (string, error) {
+		title := page.GetString("title")
+		// One for a database alone is named by it, as its share window asked.
+		if request.ContainerID != "" {
+			names, err := databaseContainerNamesFor(app, readerCloser(app, owner), []string{request.ContainerID})
+			if err != nil {
+				return "", err
+			}
+			title = names[request.ContainerID].Title
+		}
 		return guestRequestNoticeTitle(app, request, title, owner)
 	}, label)
 }

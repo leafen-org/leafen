@@ -2,6 +2,7 @@
 // soft ring while it waits — the sound the reader picked.
 import { useEffect } from "react";
 
+import { AT, ChannelWordsOf } from "../channelMark";
 import * as I from "../icons";
 import { prefNow } from "../myPrefs";
 import { ringIn } from "../ringSounds";
@@ -10,7 +11,7 @@ import type { Words } from "../words";
 
 const RINGS = 30_000;
 
-export function Ring(props: { t: Words; who: string; user: string; place: string; onClose: () => void; onJoin: () => void }) {
+export function Ring(props: { t: Words; who: string; user: string; channel: string; place: string; onClose: () => void; onJoin: () => void }) {
   const { t } = props;
   useEffect(() => {
     const over = setTimeout(props.onClose, RINGS);
@@ -30,7 +31,7 @@ export function Ring(props: { t: Words; who: string; user: string; place: string
       <Avatar name={props.who} size={40} id={props.user} />
       <div>
         <strong>{props.who}</strong>
-        <small>{props.place ? t("huddleCallsIn", { channel: props.place }) : t("huddleCallsYou")}</small>
+        <small>{props.place ? <ChannelWordsOf id={props.channel} said={t("huddleCallsIn", { channel: AT })} name={props.place} /> : t("huddleCallsYou")}</small>
       </div>
       <button type="button" className="m-plain m-small" onClick={props.onClose}>{t("huddleNotNow")}</button>
       <button type="button" className="m-green m-small" onClick={props.onJoin}><I.Headphones size={14} /> {t("huddleJoin")}</button>

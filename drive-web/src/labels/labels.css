@@ -9,14 +9,17 @@
 .label-badge.plain { border: 1px solid var(--line); background: var(--panel); color: var(--text); line-height: 18px; }
 .label-chips { display: inline-flex; align-items: center; flex: none; gap: 4px; min-width: 0; }
 .label-chip { display: inline-flex; border-radius: 4px; }
-.cell.name .label-chips { margin-inline-start: 4px; }
+.cell.name .label-chips { gap: 2px; margin-inline: 8px; }
 .label-bubble {
   position: fixed; z-index: 60; display: flex; gap: 4px; max-width: 420px; padding: 12px; border-radius: 12px; background: var(--panel);
   box-shadow: 0 2px 10px var(--shade-30); transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; flex-wrap: wrap;
 }
-.label-bubble::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: -6px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.label-bubble::after {
+  content: ""; position: absolute; inset-inline-start: calc(50% - 7px); bottom: -6px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg);
+  border-radius: 2px;
+}
 .tile { position: relative; }
-.tile-labels { position: absolute; left: 9px; bottom: 9px; z-index: 1; }
+.tile-labels { position: absolute; inset-inline-start: 9px; bottom: 9px; z-index: 1; }
 .tile-body { position: relative; }
 .details-name { flex: 1; display: grid; gap: 6px; min-width: 0; }
 /* The details' name keeps its labels with it over what the pane shows. */
@@ -33,9 +36,8 @@
 .label-dialog-mark { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .label-frame { position: relative; display: grid; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: 8px; }
 .label-frame-head { display: flex; align-items: center; gap: 12px; min-height: 36px; font-size: 16px; }
-/* Picking a label, as the original's window: a 22/28 title, the search box in a well of the words' ink at 6% over the panel, 84 high (radius 8) 14 under it,
-   the list hanging over the window from the box so the window keeps its height; its head 11/16 at 500 in the muted ink,
-   a disabled apply in the words' ink at 38%. */
+/* Picking a label: a 22/28 title, the search box in a well of the words' ink at 6% over the panel, 84 high (radius 8) 14 under it, the list hanging over the
+   window from the box so the window keeps its height; its head 11/16 at 500 in the muted ink, a disabled apply in the words' ink at 38%. */
 .dialog:has(.label-frame) > .dialog-title { margin-block: 11px -2px; font-size: 22px; line-height: 28px; }
 .dialog-body:has(> .label-frame.picking) { overflow: visible; }
 .label-frame.picking { display: block; height: 84px; padding: 18px 21px; border: 0; background: color-mix(in srgb, var(--text) 6%, var(--panel)); }
@@ -54,11 +56,14 @@
 .label-about { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .label-fields { display: grid; gap: 24px; padding: 8px 0; }
 
-.label-box { display: grid; gap: 4px; min-width: 0; }
-.label-box-edge { position: relative; display: flex; align-items: center; min-height: 42px; padding: 0 8px 0 14px; border: 1px solid var(--outline); border-radius: 4px; cursor: text; }
+.label-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.label-box-edge {
+  position: relative; display: flex; align-items: center; min-height: 42px; padding-block: 0; padding-inline: 14px 8px; border: 1px solid var(--outline);
+  border-radius: 4px; cursor: text;
+}
 .label-box-edge:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .label-box-name {
-  position: absolute; left: 10px; top: 50%; padding: 0 4px; color: var(--muted); font-size: 16px; line-height: 20px; pointer-events: none;
+  position: absolute; inset-inline-start: 10px; top: 50%; padding: 0 4px; color: var(--muted); font-size: 16px; line-height: 20px; pointer-events: none;
   transform: translateY(-50%); transition: top 0.12s, font-size 0.12s; max-width: calc(100% - 56px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .label-box.filled .label-box-name, .label-box-edge:focus-within .label-box-name { top: 0; font-size: 12px; line-height: 14px; background: var(--panel); }
@@ -75,19 +80,30 @@
 .label-pick { position: relative; min-width: 0; }
 .label-pick-line { position: relative; display: flex; align-items: center; flex: 1; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .label-pick-line > input { flex: 1 1 40px; width: auto; }
-.label-pick-one { position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; max-width: 100%; overflow: hidden; pointer-events: none; font-size: 16px; white-space: nowrap; }
+.label-pick-one {
+  position: absolute; inset-block: 0; inset-inline: 0 auto; display: flex; align-items: center; max-width: 100%; overflow: hidden; pointer-events: none; font-size: 16px;
+  white-space: nowrap;
+}
 .label-pick-chip {
-  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 8px; border: 1px solid var(--outline); border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding-block: 0; padding-inline: 8px 4px; border: 1px solid var(--outline); border-radius: 8px;
   font-size: 14px; max-width: 100%; white-space: nowrap;
 }
 .label-pick-chip > button { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; }
 .label-pick-chip > button:hover { background: var(--hover); }
+/* Someone picked: 32 high and round, their name at 14/500. */
+.label-pick-chip:has(> .avatar) { gap: 4px; height: 32px; padding-inline: 8px 5px; border-radius: 16px; font-weight: 500; }
 .label-pick-chip .avatar.tiny { width: 20px; height: 20px; font-size: 9px; }
+/* The box around them stands 50 high, room over and under each line of them; a search's, with its name in the box, stays as it is. */
+.label-box:not(.plain) .label-box-edge:has(.label-pick-chip > .avatar) { padding-block: 8px; }
+.label-box:not(.plain) .label-pick-chip:has(> .avatar) ~ input { height: 32px; }
 .label-pick-list {
   position: fixed; z-index: 70; padding: 8px 0; overflow-y: auto; border-radius: 4px; color: var(--text);
   background: var(--panel); box-shadow: 0 2px 10px var(--shade-28);
 }
 .label-pick-option { display: grid; gap: 4px; padding: 8px 16px; cursor: pointer; overflow-wrap: anywhere; }
+.label-pick-option.faced { grid-template-columns: 40px 1fr; column-gap: 16px; align-content: center; min-height: 60px; }
+.label-pick-option.faced > .avatar { grid-row: 1 / span 2; align-self: center; width: 40px; height: 40px; font-size: 16px; }
+.label-pick-option.faced > span:nth-child(2):last-child { grid-row: 1 / span 2; align-self: center; }
 .label-pick-option.on { background: var(--hover); }
 .label-pick-note { color: var(--muted); font-size: 12px; }
 
@@ -102,6 +118,8 @@
   display: grid; max-height: 280px; margin-top: 1px; padding: 12px 0 8px; overflow-y: auto; border-radius: 0 0 8px 8px; background: var(--panel);
   box-shadow: 0 3px 8px var(--shade-20);
 }
+.label-picker-list > [role="group"] { display: grid; }
+.label-picker-list > [role="group"] + [role="group"] { margin-block-start: 8px; }
 .label-picker-title { padding: 4px 16px 8px; font-size: 12px; }
 .label-picker-option { display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 4px 16px; cursor: pointer; }
 .label-picker-option.on { background: var(--hover); }
@@ -115,7 +133,7 @@
 .label-card.lacking { border: 1px solid var(--outline); }
 .label-card-review { padding: 12px; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 .label-card-how { padding: 4px 12px; background: var(--fill); font-size: 12px; line-height: 16px; font-weight: 500; }
-.label-card-head { display: flex; align-items: center; min-height: 56px; padding: 4px 4px 4px 10px; gap: 0; }
+.label-card-head { display: flex; align-items: center; min-height: 56px; padding-block: 4px; padding-inline: 10px 4px; gap: 0; }
 .label-card-head .label-title { flex: 1; padding-inline-start: 8px; }
 .label-card-body { display: grid; gap: 12px; padding: 4px 12px 16px; }
 .label-card-body > p { margin: 0; overflow-wrap: anywhere; }
@@ -123,12 +141,12 @@
 .label-card-body dl { display: grid; gap: 12px; margin: 0; }
 .label-card-body dt { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
 .label-card-body dd { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; overflow-wrap: anywhere; }
-.label-person { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 16px; }
+.label-person { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding-block: 4px; padding-inline: 4px 10px; border: 1px solid var(--line); border-radius: 16px; }
 .pill-button.danger { background: var(--danger); color: var(--on-color); border-color: transparent; }
 
 /* ---- the preview ---- */
 .label-about-card {
-  position: absolute; left: 0; top: 34px; z-index: 12; display: grid; gap: 8px; width: 320px; padding: 16px; border-radius: 12px;
+  position: absolute; inset-inline-start: 0; top: 34px; z-index: 12; display: grid; gap: 8px; width: 320px; padding: 16px; border-radius: 12px;
   background: var(--panel); color: var(--text); box-shadow: 0 4px 16px var(--shade-30); cursor: default; white-space: normal;
 }
 .label-about-card header { display: flex; align-items: center; gap: 8px; }
@@ -136,6 +154,22 @@
 .label-about-card strong { font-size: 18px; font-weight: 500; }
 .label-about-card p { margin: 0; }
 .label-about-card .text-button { justify-self: end; }
+/* Before the labels at the head of the details: 310 across, 20 in, its middle at theirs and a point 14 out of its end toward them; the badge's
+   name in its own colour, nearer the words'. */
+.label-about-card.before {
+  position: fixed; z-index: 35; inset-inline-start: auto; top: auto; gap: 0; box-sizing: border-box; width: min(310px, calc(100vw - 16px)); padding: 20px; border-radius: 24px;
+  background: var(--tile);
+}
+.label-about-card.before:not(.under)::after {
+  content: ""; position: absolute; inset-inline-end: -10px; top: calc(var(--points-at) - 10px); width: 20px; height: 20px; border-radius: 2px; background: inherit; transform: rotate(45deg);
+}
+.label-about-card.before header { min-height: 24px; font-size: 16px; line-height: 24px; }
+.label-about-card.before header > .icon-button { width: 36px; height: 36px; margin-block: -6px; margin-inline-end: -6px; }
+.label-about-card.before strong {
+  margin-block-start: 20px; color: color-mix(in srgb, var(--badge, var(--text)) 80%, var(--text)); font-size: 22px; line-height: 28px; font-weight: 400; overflow-wrap: anywhere;
+}
+.label-about-card.before p, .label-about-card.before .text-link { margin-block-start: 8px; line-height: 20px; }
+.label-about-card.before .label-about-all { justify-self: end; height: 40px; margin-block-start: 28px; padding: 0 24px; font-weight: 500; }
 .pv-name-row .label-chips { position: relative; margin-inline-start: 4px; }
 
 /* ---- a shared drive's suggested labels ---- */
@@ -148,3 +182,5 @@
 
 /* ---- the labels' part of the details ---- */
 .label-cards { display: grid; gap: 16px; }
+.label-none { display: grid; margin: 0; font-size: 12px; line-height: 16px; }
+.label-none > span { color: var(--muted); }

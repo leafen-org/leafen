@@ -1,0 +1,12 @@
+{
+  "title": "Conectar uma conta",
+  "body": "Conectar sua conta de {service} ao Leafen de {name}",
+  "app": "O app {app} usará esta conta.",
+  "help": "Selecione Conectar somente se foi você quem iniciou isto. Se o nome não for o seu, selecione Cancelar.",
+  "connect": "Conectar",
+  "cancel": "Cancelar",
+  "trialTitle": "Testar um login",
+  "trialBody": "Exibir para {name} o que {service} informa sobre você",
+  "trialHelp": "Selecione Exibir somente se é você quem está testando este login. Se o nome não for o seu, selecione Cancelar.",
+  "trialConnect": "Exibir"
+}

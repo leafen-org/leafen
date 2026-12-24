@@ -94,6 +94,8 @@ export function useAccountEmails(session: Session, onSession: (session: Session)
   return {
     state, pending, busy, error, refresh,
     clearError: () => setError(""),
+    /** The window that asked for codes closed: the same address asked for again asks the server, which knows whether they still count. */
+    dropPending: () => setPending(null),
     add: (email: string) => perform(() => api.addAccountEmail(active.current, {
       email, baseRevision: state!.revision,
     })),

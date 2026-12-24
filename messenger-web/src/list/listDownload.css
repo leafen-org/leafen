@@ -1,5 +1,5 @@
-/* A list's download window, as Slack's: 520 wide, its switches 54 by 30.
-   Colors only by the palette's names (palettes.css). */
+/* A list's download window: 520 wide, its switches 54 by 30. Colors only by the palette's names
+   (palettes.css). */
 .m-list-download {
   width: min(520px, 100% - 32px);
 }
@@ -26,19 +26,19 @@
   content: "";
   position: absolute;
   top: 3px;
-  left: 3px;
+  inset-inline-start: 3px;
   width: 22px;
   height: 22px;
   border-radius: 50%;
   background: var(--m-text-dim);
-  transition: left 0.15s;
+  transition: inset-inline-start 0.15s;
 }
 .m-list-download-switch > input:checked {
   border-color: var(--m-send);
   background: var(--m-send);
 }
 .m-list-download-switch > input:checked::before {
-  left: 27px;
+  inset-inline-start: 27px;
   background: var(--m-on-accent);
 }
 .m-list-download-note {

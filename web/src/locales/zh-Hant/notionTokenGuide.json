@@ -7,19 +7,23 @@
     },
     {
       "title": "建立連接",
-      "caption": "在 app.notion.com/developers/connections（Notion 開發人員工具中的「開發人員連接」）中，點擊「新連接」。"
+      "caption": "在 app.notion.com/developers/connections（Notion 開發人員工具中的「開發人員連接」）中，點擊「新增連接」。"
     },
     {
       "title": "命名並建立",
-      "caption": "在「連接名稱」中為它命名（例如 Leafen），保留「API 權杖」，然後點擊「建立連接」。"
+      "caption": "在「連接名稱」中為它命名（例如 Leafen），保留「API 權杖」，將「權杖到期時間」保留為「無到期日」，然後點擊「建立連接」。"
     },
     {
       "title": "選擇要移動的頁面",
-      "caption": "在連接的「內容存取權限」中，點擊「編輯存取權限」，選擇要移動的頂層頁面，然後點擊「儲存」。"
+      "caption": "在連接的「內容存取權限」中，點擊「編輯存取權限」，展開各個群組（你的團隊協作區、私人頁面等），勾選要移動的頂層頁面，然後點擊「儲存」。"
+    },
+    {
+      "title": "選擇它可以讀取的內容",
+      "caption": "在「設定」下方的「功能」中，勾選「讀取內容」和「讀取留言」，並選擇「讀取使用者資訊（包括電子郵件地址）」。"
     },
     {
       "title": "複製 API 權杖",
-      "caption": "在「設定」中，確認已勾選「讀取內容」，並複製「API 權杖」旁的權杖（ntn_…）。"
+      "caption": "在「設定」最上方，用「API 權杖」旁的複製按鈕複製權杖（ntn_…）。"
     },
     {
       "title": "在 Leafen 填入權杖",
@@ -44,42 +48,53 @@
       "個人存取權杖",
       "MCP 權杖"
     ],
-    "navNew": "新",
-    "newConnection": "新連接",
-    "columns": [
+    "workersBadge": "測試版",
+    "newConnection": "新增連接",
+    "oauthNote": "OAuth 連接只會列在建立它的工作空間中",
+    "oauthNoteMore": "找不到你的連接？請在側邊欄切換到它所在的工作空間。",
+    "listColumns": [
       "連接",
-      "可安裝於",
       "驗證類型",
       "擁有者",
       "建立時間"
     ],
     "workspaceName": "我的工作空間",
-    "modalTitle": "新連接",
+    "modalTitle": "新增連接",
     "modalLead": "連接可讓應用程式、代理程式和工作流程登入 Notion，範圍可涵蓋一個或多個工作空間。",
     "nameLabel": "連接名稱",
     "integrationName": "Leafen",
+    "devWorkspace": "開發工作空間",
+    "devWorkspaceNote": "連接會建立在此工作空間中，並一直留在這裡，之後無法變更。",
     "authMethod": "驗證方式",
     "apiToken": "API 權杖",
     "apiTokenDesc": "適用於單一工作空間的固定 API 權杖，由協作者共用，並具備專屬的存取設定。無法上架至 Marketplace。",
     "oauth": "OAuth",
     "oauthDesc": "以每位使用者為單位的 OAuth 2.0，僅能存取登入使用者可存取的內容。可跨工作空間使用，也可上架至 Marketplace。",
+    "tokenExpiry": "權杖到期時間",
+    "newBadge": "新功能",
+    "tokenExpiryDesc": "其 API 權杖的有效期限",
+    "noExpiration": "無到期日",
     "terms": "建立連接即表示你接受 Notion 的開發人員條款。",
     "createButton": "建立連接",
-    "connectionTabs": [
+    "pageTabs": [
       "設定",
       "內容存取權限",
       "代理程式存取權限",
-      "Webhook",
-      "擁有者"
+      "Webhook"
     ],
     "contentAccessDesc": "此連接可使用的頁面和資料庫",
-    "editAccess": "編輯權限",
+    "editAccess": "編輯存取權限",
     "contentSearch": "搜尋頁面或團隊協作區",
     "pageAccessTitle": "管理頁面存取權限",
     "pageAccessDesc": "設定此連接可存取的頁面。未連結的頁面可透過搜尋加入。",
     "pagePick": "選取頁面",
     "pageSearch": "搜尋頁面",
-    "privatePages": "私人頁面",
+    "pickerGroups": [
+      "系統",
+      "團隊協作區",
+      "共用",
+      "私人"
+    ],
     "topPages": "頂層頁面",
     "selectAll": "全選",
     "pageNames": [
@@ -88,15 +103,28 @@
     ],
     "cancel": "取消",
     "save": "儲存",
+    "displayInfo": "顯示資訊",
     "tokenSectionTitle": "整合權杖",
     "tokenSectionDesc": "對此工作空間發出的 API 要求會以此權杖驗證。任何人持有此權杖都能以此連接的身分操作，請務必保密。",
-    "wsLabel": "可以安裝",
+    "wsLabel": "可安裝於",
+    "clientId": "用戶端 ID",
+    "newTokenExpiry": "新權杖的到期時間",
+    "tokenRotation": "程式化權杖輪替",
     "tokenDots": "••••••••••••••••••••••••••••",
     "capabilitiesTitle": "功能",
     "capabilitiesDesc": "此連接在以其 API 權杖呼叫時可以執行的動作",
     "contentCapabilities": "內容功能",
     "readContent": "讀取內容",
-    "readContentDesc": "查看現有頁面和資料庫項目"
+    "updateContent": "更新內容",
+    "insertContent": "插入內容",
+    "commentCapabilities": "留言功能",
+    "readComments": "讀取留言",
+    "insertComments": "插入留言",
+    "userCapabilities": "使用者功能",
+    "noUserInfo": "無使用者資訊",
+    "userInfoNoEmail": "讀取使用者資訊（不含電子郵件地址）",
+    "userInfoEmail": "讀取使用者資訊（包括電子郵件地址）",
+    "agentCapabilities": "代理程式功能"
   },
   "shows": "在 Notion 建立權杖並交給 Leafen"
 }

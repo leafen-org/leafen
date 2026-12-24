@@ -1,6 +1,6 @@
 {
   "justNow": "Az imént",
-  "editedJustNow": "Nemrég szerkesztve",
+  "editedJustNow": "Az imént szerkesztve",
   "editedMinutesAgo": "{{minutes}} perce szerkesztve",
   "editedHoursAgo": "{{hours}} órája szerkesztve",
   "editedDaysAgo": "{{days}} napja szerkesztve",

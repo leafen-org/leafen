@@ -54,7 +54,7 @@
   "exportCsv": "Exportar como CSV",
   "membersTruncated": "A mostrar os primeiros 1 000 membros",
   "contentTruncated": "A mostrar as primeiras 200 páginas",
-  "viewHistoryHidden": "Este membro não regista o histórico de visualizações",
+  "viewHistoryHidden": "Este membro não regista o histórico de visualização",
   "notRecorded": "Visualizações não registadas",
   "never": "Sem atividade",
   "columns": {
@@ -68,7 +68,7 @@
     "uniqueViewers": "Visualizadores únicos",
     "lastEdited": "Última edição",
     "created": "Criado",
-    "searchQuery": "Consulta",
+    "searchQuery": "Termo de pesquisa",
     "searches": "Pesquisas",
     "uniqueSearches": "Pesquisas únicas",
     "clickThroughRate": "Taxa de cliques"

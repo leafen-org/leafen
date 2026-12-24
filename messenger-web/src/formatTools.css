@@ -1,0 +1,28 @@
+/* The formatting row in a narrow box: the tools it has no room for in a small row of their own
+   over it, 8 in, opened by the ⋯ at its end. */
+.m-composer-tools {
+  position: relative;
+}
+.m-composer-tools > * {
+  flex: none;
+}
+.m-menu.m-format-past {
+  position: absolute;
+  inset-block: auto calc(100% + 3px);
+  inset-inline: 8px auto;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 4px;
+  border-radius: 4px;
+  background: var(--m-view);
+}
+.m-menu.m-format-past .m-icon-button {
+  flex: none;
+  justify-content: center;
+  padding: 0;
+}
+/* Bright while something of its own is open, whether or not the box has the focus. */
+.m-composer .m-composer-tools:has(.m-menu) {
+  opacity: 1;
+}

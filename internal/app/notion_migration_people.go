@@ -121,7 +121,7 @@ func notionMigrationConfirmPersonOf(
 	entry := leafenMCPNotionMigrationConfirmPerson{
 		NotionUserID: person.ID, Name: person.Name, Email: person.Email, Type: notionMigrationPersonPerson, Action: chosen,
 		Choices:        []string{notionMigrationChoiceKeep, notionMigrationChoiceClear},
-		Recommendation: notionMigrationConfirmNoEmail,
+		Recommendation: notionMigrationConfirmNoEmail(person.NoEmail),
 	}
 	email := strings.ToLower(strings.TrimSpace(person.Email))
 	switch {

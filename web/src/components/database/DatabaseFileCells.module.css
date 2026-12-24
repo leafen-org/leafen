@@ -192,11 +192,11 @@
 .filesMenuDropSurface[data-file-drop-active="true"] {
   outline: 2px solid var(--accent-blue);
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--accent-blue) 16%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 16%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-blue) 88%, transparent);
 }
 .filesMenuDropSurface[data-file-drop-active="true"] .filesMenuAction:last-child {
-  background: color-mix(in srgb, var(--accent-blue) 18%, var(--bg-hover));
+  background: color-mix(in srgb, var(--accent-blue-ground) 18%, var(--bg-hover));
   color: var(--accent-blue);
 }
 .filesMenuRule {

@@ -119,7 +119,7 @@ func texts(list []string) []string {
 func (api *API) listApps(response http.ResponseWriter, request *http.Request, person member) {
 	all, err := api.appList(request.Context(), person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	values := request.URL.Query()
@@ -157,7 +157,7 @@ func (api *API) listApps(response http.ResponseWriter, request *http.Request, pe
 func (api *API) getApp(response http.ResponseWriter, request *http.Request, person member) {
 	all, err := api.appList(request.Context(), person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	id := request.PathValue("appId")

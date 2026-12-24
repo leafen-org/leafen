@@ -15,10 +15,11 @@ import { X } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { usePromiseKeptOnReadAgain } from "@/lib/readAgainPromise";
 import { serverUrl } from "@/lib/serverOrigin";
-import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
+import { writeUncertainMark } from "@/lib/settingsErrors";
 import { type MakeOnce, useSendAgainWhenAnswered } from "@/lib/uncertainWrites";
 import type { Session } from "@/types";
 import styles from "@/components/settings/DeveloperSettings.module.css";
+import { connectionErrorMessage } from "./connectionRefusal";
 import portal from "./DeveloperSelect.module.css";
 import { WorkspaceMark } from "./DeveloperToolsTables";
 import { LifetimeChoice, lifetimesWithin } from "./InternalConnectionLifetimeDialog";
@@ -50,8 +51,10 @@ export function DeveloperConnectionDialog({ session, makeInternal, onCreated, on
   const [name, setName] = useState("");
   const [redirects, setRedirects] = useState("");
   const [actsAs, setActsAs] = useState<AppRegistration["actsAs"]>("person");
-  const [method, setMethod] = useState<"token" | "oauth">("token");
   const pages = useProductPages();
+  // An API token connection is a workspace's: someone in none makes an app (OAuth), which is its person's.
+  const inNone = pages?.noWorkspace === true;
+  const [method, setMethod] = useState<"token" | "oauth">(inNone ? "oauth" : "token");
   const workspaceId = pages?.workspaceId ?? "";
   const workspace = pages?.workspaces?.find((candidate) => candidate.id === workspaceId);
   const heldDays = useHeldKeyDays(session, workspaceId || undefined);
@@ -99,7 +102,7 @@ export function DeveloperConnectionDialog({ session, makeInternal, onCreated, on
       // An app's registration that went unanswered is sent again, the same,
       // once the server answers (an internal connection is found in the list).
       if (method === "oauth") sendAgain(failure, () => send());
-      setError(settingsErrorMessage(failure, t("appFailed"), true));
+      setError(connectionErrorMessage(failure, t, true));
     } finally {
       setBusy(false);
     }
@@ -136,8 +139,9 @@ export function DeveloperConnectionDialog({ session, makeInternal, onCreated, on
             <span className={`${styles.fieldLabel} ${own.label}`}>{t("developerTools.authMethod")}</span>
             {(["token", "oauth"] as const).map((choice) => (
               <label key={choice} className={`${styles.methodChoice} ${own.method}`} data-checked={method === choice ? "true" : undefined} data-auth-method={choice}>
-                <input type="radio" name={`${titleId}-method`} checked={method === choice} onChange={() => setMethod(choice)} />
-                <span><strong>{t(`developerTools.authMethods.${choice}`)}</strong><small>{t(`developerTools.authMethods.${choice}Note`)}</small></span>
+                <input type="radio" name={`${titleId}-method`} checked={method === choice} disabled={inNone && choice === "token"}
+                  onChange={() => setMethod(choice)} />
+                <span><strong>{t(`developerTools.authMethods.${choice}`)}</strong><small>{t(inNone && choice === "token" ? "developerTools.authMethods.tokenNoWorkspace" : `developerTools.authMethods.${choice}Note`)}</small></span>
               </label>
             ))}
           </div>

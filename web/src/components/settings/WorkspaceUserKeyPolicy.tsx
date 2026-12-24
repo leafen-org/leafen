@@ -8,6 +8,7 @@ import type { Session } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { AppSelect } from "@/components/AppSelect";
 import { announceKeyDaysChanged } from "@/lib/heldKeyDays";
+import { announceMcpConnectionsChanged } from "@/lib/mcpTokens";
 import { SettingsSwitchRow } from "./SettingsSwitchRow";
 import { useKeyPolicyServices } from "./KeyRefusalNotice";
 import { joinSentences } from "@/lib/sentenceGap";
@@ -61,8 +62,10 @@ export function WorkspaceUserKeyPolicy({ session, organizationId }: { session: S
         { method: mcpConnectionListOperations.updateUserKeyPolicy.method, body: JSON.stringify(next) },
         session,
       ));
-      // The lifetimes the key line and forms above offer follow it at once.
+      // The lifetimes the key line and forms above offer and the agents listed there follow it at once,
+      // as does a developer screen's list of keys under the settings.
       announceKeyDaysChanged();
+      announceMcpConnectionsChanged();
     } catch (caught) {
       setPolicy(before);
       setError(userErrorText(caught, t("keyPolicySaveFailed")));

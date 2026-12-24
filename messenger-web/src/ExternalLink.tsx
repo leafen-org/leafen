@@ -1,16 +1,16 @@
-// A file's link for anyone, as Slack's: the file's ⋮ "외부 링크 생성..."
-// makes it at once and shows it in a window — "이 파일로 연결되는 공개
-// 링크", the link, 철회 and 완료 —, and once made the same item reads
-// "외부 링크 보기..." and shows it again. 철회, the uploader's alone, asks
-// first ("공개 파일 링크 철회") and takes it away; made again, it is a new
-// link. The server keeps who may (files.sharedPublicURL): one it refuses
-// says why.
+// A file's link for anyone: the file's ⋮ "외부 링크 생성..." makes it at once
+// and shows it in a window — "이 파일로 연결되는 공개 링크", the link, 철회 and
+// 완료 —, and once made the same item reads "외부 링크 보기..." and shows it
+// again. 철회, the uploader's alone, asks first ("공개 파일 링크 철회") and
+// takes it away; made again, it is a new link. The server keeps who may
+// (files.sharedPublicURL): one it refuses says why.
 import { useEffect, useState } from "react";
 
 import { act } from "./act";
 import { callMethod } from "./api";
 import { Confirm, Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
+import type { FileObject } from "./filesWire.generated";
 import * as I from "./icons";
 import type { Word, Words } from "./words";
 
@@ -22,7 +22,7 @@ const REFUSED: Record<string, Word> = {
 };
 
 /** A file's link for anyone as its object says it, "" for none. */
-export function publicLinkOf(raw: Record<string, unknown>): string {
+export function publicLinkOf(raw: Pick<FileObject, "public_url_shared" | "permalink_public">): string {
   return raw.public_url_shared === true && typeof raw.permalink_public === "string" ? raw.permalink_public : "";
 }
 
@@ -42,7 +42,7 @@ export function ExternalLink(props: {
     let alive = true;
     void callMethod("files.sharedPublicURL", { file: file.id }).then((answer) => {
       if (!alive) return;
-      const made = answer.ok ? publicLinkOf((answer.file ?? {}) as Record<string, unknown>) : "";
+      const made = answer.ok ? publicLinkOf(answer.file ?? {}) : "";
       if (!answer.ok || !made) return setWhy(answer.ok ? "network" : answer.error);
       setLink(made);
       props.onLink(made);

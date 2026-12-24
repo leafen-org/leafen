@@ -10,11 +10,11 @@
   "steps": {
     "copy": {
       "title": "Nakili anwani",
-      "caption": "Katika Leafen, bonyeza Nakili anwani. Hii ni anwani ambayo {{app}} inaunganisha nayo."
+      "caption": "Katika Leafen, bonyeza Nakili anwani. Hii ndiyo anwani ambayo {{app}} inaunganishwa nayo."
     },
     "signIn": {
       "title": "Ingia kwenye Leafen",
-      "caption": "Ikiwa Leafen itakuomba uingie, weka msimbo unaoonekana chini ya jina la nafasi ya kazi kwenye upau wa kando → Ongeza kifaa, kwenye kifaa kilichoingia."
+      "caption": "Ikiwa Leafen itakuomba uingie, weka msimbo unaoupata kwenye kifaa ambacho tayari umeingia: jina la nafasi ya kazi kwenye upau wa kando → Ongeza kifaa."
     },
     "allow": {
       "title": "Ruhusu muunganisho",
@@ -25,85 +25,85 @@
     "steps": {
       "open": {
         "title": "Ongeza kiunganishi maalum",
-        "caption": "Katika Claude kwenye wavuti au kompyuta, fungua Binafsisha → Viunganishi, kisha + Ongeza → Ongeza kiunganishi maalum."
+        "caption": "Katika Claude kwenye wavuti au kompyuta, fungua Customize → Connectors, kisha + Add → Add custom connector."
       },
       "address": {
         "title": "Jina na anwani",
-        "caption": "Andika jina, bandika anwani kwenye URL ya seva ya MCP, kisha bonyeza Endelea."
+        "caption": "Andika jina, bandika anwani kwenye MCP server URL, kisha bonyeza Continue."
       },
       "auth": {
         "title": "Jinsi inavyoingia",
-        "caption": "Chini ya Uthibitishaji, acha Ingia sasa; chini ya Mteja wa OAuth, chagua Sajili kiotomatiki. Bonyeza Ongeza."
+        "caption": "Chini ya Authentication, acha Sign in now; chini ya OAuth client, chagua Register automatically. Bonyeza Add."
       },
       "connect": {
         "title": "Unganisha",
-        "caption": "Leafen sasa iko kwenye orodha. Bonyeza Unganisha kando yake."
+        "caption": "Leafen sasa iko kwenye orodha. Bonyeza Connect kando yake."
       },
       "done": {
         "title": "Imeunganishwa",
-        "caption": "Claude sasa anaweza kutumia Leafen kwenye magumzo yako."
+        "caption": "Claude sasa inaweza kutumia Leafen kwenye magumzo yako."
       }
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Mpya",
-      "search": "Tafuta",
-      "projects": "Miradi",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
       "artifacts": "Artifacts",
-      "customize": "Binafsisha",
-      "skills": "Ujuzi",
-      "connectors": "Viunganishi",
-      "plugins": "Programu jalizi",
-      "yours": "Yako",
-      "discover": "Gundua",
-      "add": "Ongeza",
-      "addCustom": "Ongeza kiunganishi maalum",
-      "connector": "Kiunganishi",
-      "type": "Aina",
-      "status": "Hali",
-      "web": "Wavuti",
-      "connect": "Unganisha",
-      "intro": "Unganisha Claude na data na zana zako.",
-      "name": "Jina",
-      "nameHint": "Huonyeshwa katika orodha ya viunganishi.",
-      "url": "URL ya seva ya MCP",
-      "urlHint": "Anwani ya HTTPS ambapo seva hukubali maombi ya MCP, kwa mfano https://mcp.example.com/mcp.",
-      "cancel": "Ghairi",
-      "continue": "Endelea",
-      "authentication": "Uthibitishaji",
-      "signInNow": "Ingia sasa",
-      "signInWhenNeeded": "Ingia inapohitajika",
-      "noSignIn": "Hakuna kuingia",
-      "oauthClient": "Mteja wa OAuth",
-      "publishedIdentity": "Tumia utambulisho uliochapishwa wa Claude",
-      "recommended": "Inapendekezwa",
-      "registerAutomatically": "Sajili kiotomatiki",
-      "ownClient": "Tumia mteja wako wa OAuth",
-      "connected": "Imeunganishwa na {{name}}."
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Ongeza seva maalum ya MCP",
-        "caption": "Katika ChatGPT kwenye wavuti, fungua Programu jalizi, bonyeza + na uchague Ongeza seva maalum ya MCP. Inaonekana mpango wako na nafasi ya kazi vinapoiruhusu."
+        "caption": "Katika ChatGPT kwenye wavuti, fungua Programu-jalizi, bonyeza + na uchague Ongeza seva maalum ya MCP. Chaguo hili huonekana mpango wako na nafasi yako ya kazi vinapoliruhusu."
       },
       "address": {
         "title": "Jina na anwani",
-        "caption": "Andika jina, bandika anwani chini ya Muunganisho, chagua OAuth, tia tiki kwenye Naelewa na nataka kuendelea, kisha bonyeza Unda kama programu jalizi."
+        "caption": "Andika jina, bandika anwani chini ya Muunganisho, chagua OAuth, tia tiki kwenye Naelewa na nataka kuendelea, kisha bonyeza Unda kama programu-jalizi."
       },
       "done": {
         "title": "Itumie kwenye gumzo",
-        "caption": "Sakinisha programu jalizi, kisha andika @ kwenye gumzo jipya na uchague Leafen."
+        "caption": "Sakinisha programu-jalizi, kisha andika @ kwenye gumzo jipya na uchague Leafen."
       }
     },
     "mock": {
       "address": "chatgpt.com/plugins",
       "newChat": "Gumzo jipya",
       "images": "Picha",
-      "plugins": "Programu jalizi",
+      "plugins": "Programu-jalizi",
       "settings": "Mipangilio",
-      "searchPlugins": "Tafuta programu jalizi",
+      "searchPlugins": "Tafuta programu-jalizi",
       "addServer": "Ongeza seva maalum ya MCP",
       "name": "Jina",
       "connection": "Muunganisho",
@@ -111,9 +111,9 @@
       "authentication": "Uthibitishaji",
       "oauth": "OAuth",
       "understand": "Naelewa na nataka kuendelea",
-      "create": "Unda kama programu jalizi"
+      "create": "Unda kama programu-jalizi"
     }
   },
   "shows": "Kuongeza Leafen kwenye {{app}}",
-  "claudePort": "Kiunganishi cha Claude hakiwezi kuunganishwa na anwani hii kwenye port {{port}}. Hatua za kuiongeza kwenye Claude zinaonekana kwenye anwani iliyo kwenye port 443."
+  "claudePort": "Kiunganishi cha Claude hakiwezi kuunganishwa na anwani hii kwenye bandari {{port}}. Hatua za kuiongeza kwenye Claude huonekana kwenye anwani iliyo kwenye bandari 443."
 }

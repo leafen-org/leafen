@@ -1,20 +1,20 @@
 // A spreadsheet's Data › Column stats and Data › Data cleanup › Cleanup
-// suggestions, as the original's side sheets: a column's counts, its values
-// by how often they come and its sums; and what the sheet's cells may be
-// cleaned of — spaces around words, rows written twice —, each done by its
-// button. They read the cells from the engine (menus/sheetCells.ts) and write
-// nothing but what is asked: a button looks the sheet over again as it is
-// pressed, and does what it finds then, in the sheet it found it in.
+// suggestions, side sheets: a column's counts, its values by how often they
+// come and its sums; and what the sheet's cells may be cleaned of — spaces
+// around words, rows written twice —, each done by its button. They read the
+// cells from the engine (menus/sheetCells.ts) and write nothing but what is
+// asked: a button looks the sheet over again as it is pressed, and does what it
+// finds then, in the sheet it found it in.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon, CloseIcon } from "@leafen/shared-web/icons";
-import { t } from "./i18n";
+import { formatNumber, t } from "./i18n";
 import { cellsOf, columnOf, putTrimmed, spaced, TooLarge, type Cell, type Engine } from "./menus/sheetCells";
 import { saidOf } from "./refusals";
 import { letters } from "./menus/smartChips";
 import "./sheet-panels.css";
 
 const blank = (value: Cell | undefined) => value === null || value === undefined || value === "";
-const shown = (value: Cell) => (typeof value === "number" ? value.toLocaleString(undefined, { maximumFractionDigits: 8 }) : typeof value === "object" && value ? value.error : String(value));
+const shown = (value: Cell) => (typeof value === "number" ? formatNumber(value, { maximumFractionDigits: 8 }) : typeof value === "object" && value ? value.error : String(value));
 /** Values by what they show, numbers in them as numbers: "2" before "10". */
 const byName = new Intl.Collator(undefined, { numeric: true }).compare;
 /** What a panel says where the sheet couldn't be read: none of it is shown as if it held nothing. */
@@ -84,7 +84,7 @@ export function ColumnStats({ engine, column: first, seen, onClose }: { engine: 
   const head = rows[0];
   const name = blank(head) ? letters(column) : shown(head ?? null);
   const facts: [string, string][] = [
-    [t("stats.rows"), values.length.toLocaleString()], [t("stats.empty"), (values.length - filled.length).toLocaleString()], [t("stats.unique"), counts.length.toLocaleString()],
+    [t("stats.rows"), formatNumber(values.length)], [t("stats.empty"), formatNumber(values.length - filled.length)], [t("stats.unique"), formatNumber(counts.length)],
     ...(numbers.length ? ([[t("stats.sum"), shown(sum)], [t("stats.average"), shown(sum / numbers.length)], [t("stats.median"), shown(middle)],
       [t("stats.min"), shown(numbers[0])], [t("stats.max"), shown(numbers[numbers.length - 1])]] as [string, string][]) : []),
   ];
@@ -137,7 +137,7 @@ export function ColumnStats({ engine, column: first, seen, onClose }: { engine: 
 type Found = { sheet: string; spaces: { column: number; row: number; text: string }[]; twice: number[] };
 /**
  * What the sheet shown may be cleaned of: the cells whose words have spaces around them or runs of them, and the rows
- * that say what one above them says, by what they show and whatever its capitals, as the original's.
+ * that say what one above them says, by what they show and whatever its capitals.
  */
 async function lookOver(engine: Engine): Promise<Found | null> {
   const cells = await cellsOf(engine, "all");
@@ -211,11 +211,11 @@ export function CleanupPanel({ engine, seen, ran, onRefused, onStats, onClose }:
       {typeof found === "string" ? <p className="cleanup-none" role="alert">{found}</p>
         : read && !spaces.length && !twice.length && <p className="cleanup-none">{t("cleanup.none")}</p>}
       {spaces.length > 0 && (
-        <section className="stats-card cleanup-card"><strong>{t("cleanup.spaces", { n: spaces.length })}</strong>
+        <section className="stats-card cleanup-card"><strong>{t("cleanup.spaces", { n: spaces.length, count: spaces.length })}</strong>
           <button type="button" className="pill" disabled={busy} onClick={() => void apply("spaces")}>{t("data.trim")}</button></section>
       )}
       {twice.length > 0 && (
-        <section className="stats-card cleanup-card"><strong>{t("cleanup.twice", { n: twice.length })}</strong>
+        <section className="stats-card cleanup-card"><strong>{t("cleanup.twice", { n: twice.length, count: twice.length })}</strong>
           <button type="button" className="pill" disabled={busy} onClick={() => void apply("twice")}>{t("data.duplicates")}</button></section>
       )}
       <section className="stats-card cleanup-done">

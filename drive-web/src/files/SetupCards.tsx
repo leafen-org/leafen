@@ -1,8 +1,9 @@
-// The setup cards above Home and My Drive, as the original's: each with its
-// action and a way to close it, the group shown in full or in short, and
-// "remind me later" to put it away for now.
+// The setup cards above Home and My Drive: each with its action and a way to
+// close it, the group shown in full or in short, and "remind me later" to put
+// it away for now.
 import { useServiceAnswers } from "@leafen/shared-web/serverServices";
 import { useEffect, useState } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { t, type MessageKey } from "../i18n";
 import { Icon, KindIcon } from "../icons";
 import { Menu } from "../Menu";
@@ -43,7 +44,7 @@ function useSetupState(): SetupState {
   return state;
 }
 
-/** The help menu's first line, as the original's: how far the setup is, and hiding or showing its guide; null once every card is closed. */
+/** The help menu's first line: how far the setup is, and hiding or showing its guide; null once every card is closed. */
 export function useSetupLine(): { percent: number; hidden: boolean; toggle: () => void } | null {
   const { about } = useDrive();
   const state = useSetupState();
@@ -57,7 +58,7 @@ export function useSetupLine(): { percent: number; hidden: boolean; toggle: () =
 
 type Who = { drives: boolean; administrator: boolean; office?: boolean };
 const cardIds = ({ drives, administrator, office = true }: Who) => [...(administrator ? ["import"] : []), "share", ...(drives ? ["shared-drive"] : []), ...(office ? ["office"] : [])];
-/** How far the setup is, as the original counts it: a tenth before any card is done, the rest shared by the cards. */
+/** How far the setup is: a tenth before any card is done, the rest shared by the cards. */
 const percentOf = (left: number, who: Who) => {
   const all = cardIds(who).length;
   return Math.round(10 + (90 * (all - left)) / all);
@@ -111,7 +112,7 @@ export function SetupCards() {
             aria-expanded={menu?.id === card.id}
             onClick={(event) => {
               const box = event.currentTarget.getBoundingClientRect();
-              setMenu({ end: box.right, y: box.bottom, id: card.id });
+              setMenu({ end: endOf(box), y: box.bottom, id: card.id });
             }}
           >
             <Icon name="more" size={24} />

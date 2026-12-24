@@ -11,8 +11,10 @@ import (
 
 // Evaluation storage owns candidate selection and durable outcomes; action
 // execution calls it inside the existing room transaction.
+//
+// Both leave out the automations given (without), which wait on a held page.
 func loadDatabaseAutomationEvaluationCandidates(
-	app core.App, jobID string,
+	app core.App, jobID, without string,
 ) ([]databaseAutomationEvaluationCandidate, error) {
 	rows := []databaseAutomationEvaluationCandidate{}
 	err := app.DB().NewQuery(`
@@ -44,12 +46,13 @@ func loadDatabaseAutomationEvaluationCandidates(
 			ON [[outcome]].[[event_id]] = [[event]].[[id]]
 			AND [[outcome]].[[definition_id]] = [[definition]].[[id]]
 		WHERE [[event]].[[job_id]] = {:jobId} AND [[outcome]].[[id]] IS NULL
+			AND [[definition]].[[id]] NOT IN (SELECT [[value]] FROM json_each({:without}))
 		ORDER BY [[event]].[[id]], [[definition]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"jobId": jobID, "limit": databaseAutomationEvaluationChunk}).All(&rows)
+	`).Bind(dbx.Params{"jobId": jobID, "without": without, "limit": databaseAutomationEvaluationChunk}).All(&rows)
 	return rows, err
 }
 
-func hasDatabaseAutomationEvaluationCandidates(app core.App, jobID string) (bool, error) {
+func hasDatabaseAutomationEvaluationCandidates(app core.App, jobID, without string) (bool, error) {
 	var remaining int
 	err := app.DB().NewQuery(`
 		SELECT EXISTS (
@@ -71,9 +74,10 @@ func hasDatabaseAutomationEvaluationCandidates(app core.App, jobID string) (bool
 				ON [[outcome]].[[event_id]] = [[event]].[[id]]
 				AND [[outcome]].[[definition_id]] = [[definition]].[[id]]
 			WHERE [[event]].[[job_id]] = {:jobId} AND [[outcome]].[[id]] IS NULL
+				AND [[definition]].[[id]] NOT IN (SELECT [[value]] FROM json_each({:without}))
 			LIMIT 1
 		)
-	`).Bind(dbx.Params{"jobId": jobID}).Row(&remaining)
+	`).Bind(dbx.Params{"jobId": jobID, "without": without}).Row(&remaining)
 	return remaining == 1, err
 }
 
@@ -113,18 +117,16 @@ func pauseDatabaseAutomationDefinition(
 	err := app.DB().NewQuery(`
 		UPDATE {{leafen_database_automation_frontiers}}
 		SET [[frontier]] = [[frontier]] + 1, [[active_count]] = [[active_count]] + {:activeDelta}
-		WHERE [[owner]] = {:owner}
-			AND [[page_id]] = {:pageId} AND [[database_id]] = {:databaseId}
+		WHERE [[owner]] = {:owner} AND [[database_id]] = {:databaseId}
 			AND EXISTS (
 				SELECT 1 FROM {{leafen_database_automation_definitions}}
-				WHERE [[id]] = {:id} AND [[owner]] = {:owner} AND [[page_id]] = {:pageId}
+				WHERE [[id]] = {:id} AND [[owner]] = {:owner}
 					AND [[database_id]] = {:databaseId} AND [[revision]] = {:revision}
 					AND [[status]] = 'active'
 			)
 		RETURNING [[frontier]]
 	`).Bind(dbx.Params{
-		"id": candidate.DefinitionID, "owner": candidate.OwnerID,
-		"pageId": candidate.PageID, "databaseId": candidate.DatabaseID,
+		"id": candidate.DefinitionID, "owner": candidate.OwnerID, "databaseId": candidate.DatabaseID,
 		"revision": candidate.DefinitionRevision, "activeDelta": activeDelta,
 	}).Row(&frontier)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -138,12 +140,12 @@ func pauseDatabaseAutomationDefinition(
 		SET [[status]] = 'paused', [[revision]] = [[revision]] + 1,
 			[[updated_frontier]] = {:frontier}, [[next_run_at]] = 0,
 			[[paused_reason]] = {:reason}, [[paused_detail]] = {:detail}, [[updated]] = {:updated}
-		WHERE [[id]] = {:id} AND [[owner]] = {:owner} AND [[page_id]] = {:pageId}
+		WHERE [[id]] = {:id} AND [[owner]] = {:owner}
 			AND [[database_id]] = {:databaseId} AND [[revision]] = {:revision}
 			AND [[status]] = 'active'
 	`).Bind(dbx.Params{
 		"id": candidate.DefinitionID, "owner": candidate.OwnerID, "frontier": frontier,
-		"pageId": candidate.PageID, "revision": candidate.DefinitionRevision,
+		"revision":   candidate.DefinitionRevision,
 		"databaseId": candidate.DatabaseID, "reason": reason, "detail": detail, "updated": time.Now().UTC().UnixMilli(),
 	}).Execute()
 	if err != nil {

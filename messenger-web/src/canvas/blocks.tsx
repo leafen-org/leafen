@@ -1,10 +1,11 @@
 // The parts of a canvas drawn by a component: cards of files, people,
 // messages and pages, pictures, and what stands in a line — a person, a
-// channel, an emoji, a day. Who and what they name is read through
-// CanvasContext, so a name changed shows at once.
+// channel, an emoji (a day is dates.tsx's). Who and what they name is read
+// through CanvasContext, so a name changed shows at once.
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { createContext, useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
+import { AT, ChannelWordsOf } from "../channelMark";
 import { callMethod } from "../api";
 import { EmojiFace, EmojiWords } from "../EmojiFace";
 import { whyWords } from "../FailedLine";
@@ -13,25 +14,24 @@ import { broadcast } from "../liveBus";
 import { useCardFile } from "../cardFile";
 import { Picture } from "../OutsidePicture";
 import { kindOf, kindWords, markOf } from "../fileKinds";
+import { isSound, isVideo } from "../fileOpening";
+import { givenIn } from "../givenLinks";
+import { PresenceMark } from "../Presence";
+import { localTime } from "../ProfilePane";
+import { useMinute } from "../threadTime";
 import { Avatar } from "../ui";
+import { PeopleContext } from "../usePeople";
 import { unseenName, useUnseen } from "../UserMention";
-import type { Words } from "../words";
-
-export type CanvasNames = {
-  t: Words;
-  language: string;
-  names: Record<string, string>;
-  channelName: (id: string) => string | undefined;
-  openPerson: (id: string) => void;
-  openChannel: (id: string, ts?: string) => void;
-  openCanvas: (id: string) => void;
-};
-export const CanvasContext = createContext<CanvasNames | null>(null);
-const useNames = () => useContext(CanvasContext)!;
+import { askCanvas } from "./blockAsks";
+import { useNames } from "./canvasNames";
+import { CanvasBlock } from "./CanvasBlock";
+import { asChip, asUrl, boxCard } from "./insert";
+import { GoneCard } from "./GoneCard";
+import { ClipBlock, ListBlock, WorkflowBlock, type CardActs } from "./things";
 
 export function ImageBlock({ node, selected }: NodeViewProps) {
-  const { t } = useNames();
-  const file = useCardFile(node.attrs.file as string | null);
+  const { t, id } = useNames();
+  const file = useCardFile(node.attrs.file as string | null, id);
   const address = (node.attrs.src as string | null) ?? file?.url;
   return (
     <NodeViewWrapper className={`m-canvas-image${selected ? " m-chosen" : ""}`} data-drag-handle="">
@@ -44,37 +44,57 @@ export function ImageBlock({ node, selected }: NodeViewProps) {
   );
 }
 
-export function FileCard({ node, selected }: NodeViewProps) {
-  const { t, names, openCanvas } = useNames();
-  const file = useCardFile(node.attrs.file as string | null);
+export function FileCard({ node, selected, editor, getPos, deleteNode }: NodeViewProps) {
+  const { t, id, names, says, link = "" } = useNames();
+  const file = useCardFile(node.attrs.file as string | null, id);
   const who = file ? (names[file.user] ?? "") : "";
+  const chosen = selected ? " m-chosen" : "";
+  if (file === null && node.attrs.file)
+    return (
+      <NodeViewWrapper className={`m-canvas-gone${chosen}`} data-drag-handle="">
+        <GoneCard file={String(node.attrs.file)}><div className="m-canvas-card"><span className="m-file-mark">{markOf("")}</span><span className="m-attached-words"><strong>{t("fileGone")}</strong></span></div></GoneCard>
+      </NodeViewWrapper>
+    );
+  if (file?.list) return <NodeViewWrapper className={`m-canvas-list m-canvas-live${chosen}`}><ListBlock file={file} /></NodeViewWrapper>;
+  if (file && file.url && (isVideo(file) || isSound(file))) return <NodeViewWrapper className={`m-canvas-clip${chosen}`} data-drag-handle=""><ClipBlock file={file} /></NodeViewWrapper>;
+  if (file?.canvas) {
+    const place = getPos(), acts = actsOf(editor, place, node, Boolean(says), link.replace(/[^/]+$/, file.id), deleteNode);
+    return (
+      <NodeViewWrapper className={`m-canvas-thing${chosen}`} data-drag-handle="">
+        <CanvasBlock file={file} acts={{ ...acts, ...(acts.asUrl && place !== undefined && { asTitle: () => asChip(editor, place, file.id) }) }} />
+      </NodeViewWrapper>
+    );
+  }
   return (
     <NodeViewWrapper className={`m-canvas-card${selected ? " m-chosen" : ""}`} data-drag-handle="">
-      <span className="m-file-mark" data-kind={file && !file.canvas ? kindOf(file) : undefined}>{file?.canvas ? <I.Canvas size={18} /> : markOf(file?.name ?? "")}</span>
+      <span className="m-file-mark" data-kind={file ? kindOf(file) : undefined}>{markOf(file?.name ?? "")}</span>
       <span className="m-attached-words">
         <strong>{file ? <EmojiWords text={file.title || t("untitled")} /> : file === null ? t("fileGone") : "…"}</strong>
-        {file && <small>{[file.canvas ? t("canvas") : kindWords(t, file.name, file.mimetype), who].filter(Boolean).join(" · ")}</small>}
+        {file && <small>{[kindWords(t, file.name, file.mimetype), who].filter(Boolean).join(" · ")}</small>}
       </span>
-      {file?.canvas ? (
-        <button type="button" className="m-outline m-small" onClick={() => openCanvas(file.id)}>{t("openWord")}</button>
-      ) : (
-        file && <a className="m-icon-button" href={file.download} download={file.name} aria-label={t("download")} title={t("download")}><I.Download size={16} /></a>
-      )}
+      {file && <a className="m-icon-button" href={file.download} download={file.name} aria-label={t("download")} title={t("download")}><I.Download size={16} /></a>}
     </NodeViewWrapper>
   );
 }
 
+/** A person's profile standing in a canvas, a card of it: their photo, name and whether they are active, and their local time. */
 export function UserCard({ node, selected }: NodeViewProps) {
-  const { t, names, openPerson } = useNames();
+  const { t, language, names, openPerson } = useNames();
+  const { users } = useContext(PeopleContext);
   const id = String(node.attrs.user ?? "");
-  // One the reader doesn't see is named as Slack's private user (UserMention).
+  useMinute();
+  // One the reader doesn't see is named as a private user (UserMention).
   const unseen = useUnseen(id, names[id] ?? id);
   const name = unseen ? unseenName() : (names[id] ?? id);
+  const user = unseen ? undefined : users[id];
   return (
-    <NodeViewWrapper className={`m-canvas-card${selected ? " m-chosen" : ""}`} data-drag-handle="">
-      <Avatar name={name} size={36} id={unseen ? undefined : id} />
-      <span className="m-attached-words"><strong>{name}</strong></span>
-      {!unseen && <button type="button" className="m-outline m-small" onClick={() => openPerson(id)}>{t("viewProfile")}</button>}
+    <NodeViewWrapper className={`m-canvas-person${selected ? " m-chosen" : ""}`} data-drag-handle="">
+      <div>
+        <Avatar name={name} size={72} id={unseen ? undefined : id} />
+        {unseen ? <strong>{name}</strong> : <button type="button" onClick={() => openPerson(id)}>{name}</button>}
+        {user && <PresenceMark t={t} id={id} />}
+      </div>
+      {user && <p><I.Clock size={20} />{t("localTime", { time: localTime({ language }, user) })}</p>}
     </NodeViewWrapper>
   );
 }
@@ -109,13 +129,41 @@ export function MessageCard({ node, selected }: NodeViewProps) {
         {why ? <small>{whyWords(t, why)}</small> : message && <small>{message.text.slice(0, 200)}</small>}
       </span>
       {why && <button type="button" className="m-outline m-small" onClick={() => setAgain((now) => now + 1)}>{t("tryAgain")}</button>}
-      {!why && message && <button type="button" className="m-outline m-small" onClick={() => openChannel(channel, ts)}>{`# ${channelName(channel) ?? ""}`}</button>}
+      {!why && message && <button type="button" className="m-outline m-small" onClick={() => openChannel(channel, ts)}><ChannelWordsOf id={channel} said={`# ${AT}`} name={channelName(channel) ?? ""} /></button>}
     </NodeViewWrapper>
   );
 }
 
-export function BookmarkCard({ node, selected }: NodeViewProps) {
+/** What a card's ⋮ does with it, for whoever may comment (says) or write there. */
+function actsOf(editor: NodeViewProps["editor"], place: number | undefined, node: NodeViewProps["node"], says: boolean, url: string, remove: () => void): CardActs {
+  const anchor = String(node.attrs.id ?? "");
+  return {
+    ...(says && anchor && {
+      comment: (quote) => askCanvas(editor, { ask: "comment", anchor, quote }),
+      react: (quote, at) => askCanvas(editor, { ask: "react", anchor, quote, at }),
+    }),
+    ...(editor.isEditable && typeof place === "number" && {
+      boxed: editor.state.doc.resolve(place).parent.type.name === "callout",
+      asUrl: () => asUrl(editor, place, url),
+      callout: () => boxCard(editor, place),
+      remove,
+    }),
+  };
+}
+
+export function BookmarkCard({ node, selected, editor, getPos, deleteNode }: NodeViewProps) {
+  const { says } = useNames();
   const url = String(node.attrs.url ?? "");
+  // A workflow's own link is the workflow, to start from here.
+  const workflow = givenIn([url]).find((one) => one.kind === "workflow");
+  if (workflow) {
+    const acts = actsOf(editor, getPos(), node, Boolean(says), url, deleteNode);
+    return (
+      <NodeViewWrapper className={`m-canvas-thing${selected ? " m-chosen" : ""}`} data-drag-handle="">
+        <WorkflowBlock one={workflow} url={url} acts={acts} />
+      </NodeViewWrapper>
+    );
+  }
   const safe = /^https?:\/\//i.test(url);
   return (
     <NodeViewWrapper className={`m-canvas-card${selected ? " m-chosen" : ""}`} data-drag-handle="">
@@ -129,7 +177,7 @@ export function Mention({ node }: NodeViewProps) {
   const { names } = useNames();
   const id = String(node.attrs.user ?? "");
   // Pressed, the person's card at it, as a message's mention opens it; one
-  // the reader doesn't see is named as Slack's private user (UserMention).
+  // the reader doesn't see is named as a private user (UserMention).
   if (useUnseen(id, names[id] ?? id)) return <NodeViewWrapper as="span"><span className="m-mention">@{unseenName()}</span></NodeViewWrapper>;
   return (
     <NodeViewWrapper as="span">
@@ -142,29 +190,21 @@ export function ChannelMark({ node }: NodeViewProps) {
   const { t, channelName, openChannel } = useNames();
   const id = String(node.attrs.channel ?? "");
   const name = channelName(id);
-  // One the reader can't see is only said to be private, as Slack's.
+  // One the reader can't see is only said to be private.
   return (
     <NodeViewWrapper as="span">
-      {name ? <button type="button" className="m-mention" onClick={() => openChannel(id)}>#{name}</button> : <span className="m-mention m-mention-off">{t("privateChannelMark")}</span>}
+      {name ? <button type="button" className="m-mention" onClick={() => openChannel(id)}><ChannelWordsOf id={id} said={`#${AT}`} name={name} /></button> : <span className="m-mention m-mention-off"><I.Lock size={13} />{t("privateChannelMark")}</span>}
     </NodeViewWrapper>
   );
 }
 
 export function EmojiMark({ node }: NodeViewProps) {
   const name = String(node.attrs.name ?? "");
-  return <NodeViewWrapper as="span" className="m-canvas-emoji" title={`:${name}:`}><EmojiFace name={name} /></NodeViewWrapper>;
-}
-
-export function DateMark({ node, updateAttributes, editor }: NodeViewProps) {
-  const { language } = useNames();
-  const day = String(node.attrs.date ?? "");
-  const at = new Date(`${day}T00:00`);
+  // In code it is its name, and an emoji again out of it (canvas.css).
   return (
-    <NodeViewWrapper as="span" className="m-canvas-date">
-      <label>
-        {Number.isNaN(at.getTime()) ? day : new Intl.DateTimeFormat(language, { year: "numeric", month: "long", day: "numeric" }).format(at)}
-        {editor.isEditable && <input type="date" value={day} onChange={(event) => event.target.value && updateAttributes({ date: event.target.value })} />}
-      </label>
+    <NodeViewWrapper as="span" className="m-canvas-emoji" title={`:${name}:`}>
+      <span className="m-canvas-emoji-name">{`:${name}:`}</span>
+      <span className="m-canvas-emoji-face"><EmojiFace name={name} /></span>
     </NodeViewWrapper>
   );
 }

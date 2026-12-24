@@ -23,12 +23,12 @@
   "password": "Adgangskode",
   "unchanged": "Uændret",
   "clearPassword": "Glem adgangskoden",
-  "help": "Værter, der nås direkte, adskilles med kommaer: navne (.corp.example omfatter også dets underdomæner), adresser og intervaller som f.eks. 10.0.0.0/8. Denne computers egne adresser nås altid direkte. Adgangskoden gemmes krypteret og vises aldrig igen.",
+  "help": "Værter, der nås direkte, adskilles med kommaer: navne (.corp.example for alle underdomæner), adresser og intervaller som f.eks. 10.0.0.0/8. Denne computers egne adresser nås altid direkte. Adgangskoden gemmes krypteret og vises aldrig igen.",
   "invalid": "Indtast en http://- eller https://-adresse med port.",
   "save": "Gem proxy",
   "saved": "Proxyen er gemt og i brug",
   "loading": "Indlæser netværksproxyen …",
-  "managedByApp": "Denne server er computerappens egen: dens proxy angives i appens indstillinger, Denne enhed → Netværksproxy.",
+  "managedByApp": "Denne server er skrivebordsappens egen: dens proxy angives i appens indstillinger, Denne enhed → Netværksproxy.",
   "readFailed": "Kunne ikke læse netværksproxyen",
   "saveFailed": "Kunne ikke gemme netværksproxyen"
 }

@@ -9,6 +9,20 @@ import "ganigeorgiev.com/pocketbase/dbx"
 // and listed as read but not saved (2026-11-23, a synthetic Notion: the views
 // linked in rows made from a template, read whole, came back not saved).
 
+// apply makes a change on a page, naming what it may on others.
+func (matcher *notionMigrationFormatsMatcher) apply(pageID string, operations []graphOperation) error {
+	batch, err := loadStructuralMutationBatch(matcher.app, pageID, matcher.batches)
+	if err != nil {
+		return err
+	}
+	references, err := matcher.changeReferences(pageID, operations)
+	if err != nil {
+		return err
+	}
+	return applyNotionGraphOperationsWith(matcher.app, batch, matcher.payload.AuthorityOwnerID, matcher.job.WorkspaceID,
+		pageID, matcher.job.Owner, operations, references)
+}
+
 // changeReferences are what a change may name on other pages: for each view
 // it saves, the view's source on another page and the properties of it the
 // view names; for each relation property it saves, the data source the

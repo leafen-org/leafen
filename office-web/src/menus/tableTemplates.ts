@@ -1,18 +1,18 @@
-// A Word file's table templates, as Google Docs' (Insert › Table › Templates
-// and the building blocks' side sheet): a table under its title, a heading
-// row of its columns, and rows whose cells wait to be filled — a person's or
-// a file's chip, a date, a dropdown with its choices, as the smart chips put
-// them in (placeholderChips.ts, smartChips.ts). The original's place chips
-// are left out with the rest of its places, and its survey, whose votes a
-// Word file has no way to keep.
+// A Word file's table templates (Insert › Table › Templates and the building
+// blocks' side sheet): a table under its title, a heading row of its columns,
+// and rows whose cells wait to be filled — a person's or a file's chip, a date,
+// a dropdown with its choices, as the smart chips put them in
+// (placeholderChips.ts, smartChips.ts). None has a place's chip, as Leafen has
+// no places, nor votes, which a Word file has no way to keep.
 import { t, type MessageKey } from "../i18n";
 import { aside, type Call } from "../engineCalls";
 import { chipTags } from "./chipColumns";
+import { dateFormat } from "./dateFormat";
 import { quietly, type Do, type Doing } from "./types";
 
 type Column =
   | { name: MessageKey; kind: "text" | "person" | "file" | "date" }
-  /** A dropdown's choices, and the one each row shows, as the original fills them. */
+  /** A dropdown's choices, and the one each row shows. */
   | { name: MessageKey; kind: "dropdown"; choices: MessageKey[]; shown: number[] };
 export type Template = { label: MessageKey; title: MessageKey; rows: number; columns: Column[] };
 
@@ -59,7 +59,7 @@ export const templates = {
 } satisfies Record<string, Template>;
 export type TemplateName = keyof typeof templates;
 
-// The document's own colours, as the original puts them in: its grey heading rows and blue title.
+// The document's own colours: its grey heading rows and blue title.
 const grey = "F1F3F4"; // check-colors: data
 const blue = "4A86E8"; // check-colors: data
 const border = "DADCE0"; // check-colors: data
@@ -78,7 +78,7 @@ function chip(column: Column, row: number): Call[] {
     case "person": case "file":
       return [["developer.plainText", { tag: chipTags[column.kind] }], ["developer.properties", { placeholder: t(column.kind === "person" ? "insert.placeholderPerson" : "insert.placeholderFile") }]];
     case "date":
-      return [["developer.datePicker", { format: t("date.format") }], ["developer.properties", { placeholder: t("insert.placeholderDate") }]];
+      return [["developer.datePicker", { format: dateFormat() }], ["developer.properties", { placeholder: t("insert.placeholderDate") }]];
     case "dropdown":
       return [["developer.dropDown", { items: column.choices.map((choice) => t(choice)) }], ["developer.properties", { placeholder: t("chips.choose") }],
         ["developer.chooseItem", { index: column.shown[row] ?? 0 }]];

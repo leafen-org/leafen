@@ -3,7 +3,7 @@
     "today": "Dnes",
     "yesterday": "Včera",
     "tomorrow": "Zajtra",
-    "nextWeekday": "Budúci {{weekday}}",
-    "lastWeekday": "Minulý {{weekday}}"
+    "nextWeekday": "Budúci týždeň, {{weekday}}",
+    "lastWeekday": "Minulý týždeň, {{weekday}}"
   }
 }

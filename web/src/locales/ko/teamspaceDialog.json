@@ -12,7 +12,7 @@
     "title": "<icon></icon> {{name}} 팀에 대한 액세스 요청",
     "caption": "팀스페이스 소유자가 요청을 보고 승인하거나 거부합니다.",
     "send": "요청",
-    "message": "메시지(선택사항)"
+    "message": "메시지 (선택 사항)"
   },
   "governance": "팀스페이스 설정",
   "member": "멤버",
@@ -33,7 +33,7 @@
   },
   "access": {
     "open": "공개",
-    "closed": "참가 제한",
+    "closed": "초대 전용",
     "private": "비공개"
   },
   "notice": {
@@ -47,13 +47,13 @@
     "denied": "요청을 거부했습니다.",
     "policySaved": "팀스페이스 생성 정책을 업데이트했습니다.",
     "defaultSet": "기본 팀스페이스를 업데이트했습니다.",
-    "archived": "{{name}} 팀을 보관함",
-    "restored": "{{name}} 팀이 복구됨",
-    "left": "팀스페이스에서 나갔습니다.",
-    "joinedName": "{{name}} 팀에 참여했습니다.",
+    "archived": "{{name}}을(를) 보관했습니다",
+    "restored": "{{name}}을(를) 복원했습니다",
+    "left": "팀스페이스에서 나갔습니다",
+    "joinedName": "{{name}}에 참여했습니다",
     "leftName": "{{name}} 팀에서 나옴",
     "leftKeptByGroups": "{{groupNames}} 그룹을 통해 {{name}} 팀에 그대로 들어와 있습니다.",
-    "duplicated": "복제된 팀스페이스"
+    "duplicated": "팀스페이스를 복제했습니다"
   },
   "error": {
     "load": "팀스페이스 정보를 불러오지 못했습니다.",
@@ -91,10 +91,10 @@
     "pageRoleDefault": "기본",
     "pageRoleBelow": "팀스페이스 멤버 권한보다 낮게는 줄 수 없습니다. 이 권한을 주려면 먼저 팀스페이스 멤버 권한을 낮추세요.",
     "customRole": "개별",
-    "pageRoleQuestion": "{{name}}님의 페이지 권한을 바꾸시겠습니까?",
-    "removeQuestion": "{{name}} 님을 {{teamspace}}에서 삭제하시겠습니까?",
+    "pageRoleQuestion": "{{name}}님의 페이지 권한을 바꿀까요?",
+    "removeQuestion": "{{name}} 님을 {{teamspace}}에서 삭제할까요?",
     "removeQuestionDetail": "공유 설정 연결을 끊은 팀스페이스 페이지에는 이 변경이 적용되지 않습니다.",
-    "dropOwnConfirm": "이 팀스페이스의 소유자에서 빠지시겠어요? 그 뒤로는 팀스페이스 설정과 권한을 편집할 수 없습니다.",
+    "dropOwnConfirm": "이 팀스페이스의 소유자에서 빠질까요? 그 뒤로는 팀스페이스 설정과 권한을 편집할 수 없습니다.",
     "dropOwnConfirmLabel": "사용 권한 변경",
     "roleMenu": "{{name}}의 역할",
     "noMatch": "멤버 또는 그룹을 찾을 수 없음",
@@ -104,12 +104,12 @@
   },
   "inviteDialog": {
     "title": "초대할 팀스페이스:",
-    "placeholder": "사용자나 그룹을 검색하세요",
-    "choose": "사용자 선택",
+    "placeholder": "사람 또는 그룹 검색",
+    "choose": "사람 선택",
     "invite": "초대",
     "removeChip": "{{name}} 제거",
     "close": "닫기",
-    "noMatch": "일치하는 사용자가 없습니다",
+    "noMatch": "일치하는 멤버 없음",
     "added_one": "{{teamspace}}에 {{count}}명이 추가되었습니다.",
     "added_other": "{{teamspace}}에 {{count}}명이 추가되었습니다.",
     "skip": "건너뛰기",
@@ -129,7 +129,7 @@
   "privileged": {
     "title": "권한이 필요한 작업입니다.",
     "becomeOwner": "스스로 팀스페이스 소유자가 되는 것은 권한이 필요한 작업이라 워크스페이스 감사 로그에 남습니다.",
-    "join": "비공개나 참가 제한 팀스페이스에 이렇게 들어가는 것은 권한이 필요한 작업이라 워크스페이스 감사 로그에 남습니다.",
+    "join": "비공개나 초대 전용 팀스페이스에 이렇게 들어가는 것은 권한이 필요한 작업이라 워크스페이스 감사 로그에 남습니다.",
     "continue": "계속하기"
   },
   "settingsTabs": {
@@ -142,7 +142,7 @@
     "memberCount_other": "{{count}} 멤버",
     "joined": "참여 중",
     "rename": "이름 바꾸기",
-    "changeIcon": "아이콘 바꾸기",
+    "changeIcon": "아이콘 변경",
     "closedTip": "비공개 팀스페이스는 승인을 받아야 들어갈 수 있습니다.",
     "privateTip": "비공개 팀스페이스는 초대받은 사람만 보거나 들어갈 수 있습니다."
   },
@@ -154,8 +154,8 @@
     "default": "기본",
     "defaultDescription": "{{workspace}}의 모든 사람이 빠짐없이 멤버가 됨",
     "open": "공개",
-    "openDescription": "누구나 이 팀스페이스를 보고 참여할 수 있음",
-    "closed": "참가 제한",
+    "openDescription": "누구든지 이 팀스페이스를 보고 참여할 수 있습니다",
+    "closed": "초대 전용",
     "closedDescription": "누구나 볼 수 있지만 초대받은 사람만 참여할 수 있음",
     "private": "비공개",
     "privateDescription": "멤버 말고는 아무도 볼 수 없음",
@@ -165,7 +165,7 @@
   "securityChange": {
     "defaultTitle": "{{name}}을(를) 기본 팀스페이스로 바꿀까요?",
     "openTitle": "{{name}}을(를) 공개로 바꿀까요?",
-    "closedTitle": "{{name}}을(를) 참가 제한으로 바꿀까요?",
+    "closedTitle": "{{name}}을(를) 초대 전용으로 바꿀까요?",
     "privateTitle": "{{name}}을(를) 비공개로 바꿀까요?",
     "defaultDescription": "지금 있는 워크스페이스 멤버와 앞으로 들어올 멤버가 모두 이 팀스페이스에 들어옵니다.",
     "openDescription": "워크스페이스 멤버라면 누구나 이 팀스페이스와 안의 내용을 열 수 있습니다.",
@@ -174,30 +174,30 @@
     "noLongerDefault": "{{name}}은(는) 기본 팀스페이스에서도 빠져, 워크스페이스 멤버가 자동으로 들어오지 않게 됩니다.",
     "ownersOnlyCreateTitle": "팀스페이스는 워크스페이스 소유자만 만들 수 있게 할까요?",
     "everyoneCreateTitle": "워크스페이스 멤버 누구나 팀스페이스를 만들 수 있게 할까요?",
-    "confirm": "확인"
+    "confirm": "변경"
   },
-  "pageRoleRaise": "팀스페이스 멤버 권한을 높이면 그보다 낮게 따로 정해 둔 멤버 권한은 없어집니다. 계속하시겠습니까?",
+  "pageRoleRaise": "팀스페이스 멤버 권한을 높이면 그보다 낮게 따로 정해 둔 멤버 권한은 없어집니다. 계속할까요?",
   "roleRows": {
     "owner": "팀스페이스 소유자",
     "member": "팀스페이스 멤버",
-    "others": "그 외 {{workspace}}의 멤버",
+    "others": "{{workspace}}의 그 밖의 모든 사람",
     "privateNone": "권한 없음 • 초대받은 사람만 참여 가능"
   },
   "pageRoles": {
     "full_access": "전체 허용",
     "full_accessDescription": "편집, 제안, 댓글 달기와 공유를 할 수 있습니다.",
     "edit": "편집 허용",
-    "editDescription": "편집, 제안, 댓글 달기",
+    "editDescription": "편집, 제안, 댓글 가능",
     "comment": "댓글 허용",
-    "commentDescription": "제안과 댓글 달기",
+    "commentDescription": "제안과 댓글 가능",
     "view": "읽기 허용",
     "none": "사용 권한 없음"
   },
   "manageSection": {
     "title": "팀스페이스 관리",
     "leave": "팀스페이스 나가기",
-    "leaveDescription": "사이드바에서 팀스페이스 제거",
-    "leaveTip": "팀스페이스에서 나가려면 클릭하세요.",
+    "leaveDescription": "사이드바에서 팀스페이스를 제거합니다",
+    "leaveTip": "클릭하면 팀스페이스에서 나갑니다",
     "leaveDefault": "워크스페이스의 모든 사람이 속하는 팀스페이스라 나갈 수 없습니다.",
     "leaveOnlyOwner": "다른 사람을 소유자로 정해야 이 팀스페이스에서 나갈 수 있습니다.",
     "leaveGroup": "{{groupNames}} 그룹을 통해 들어와 있어 이 팀스페이스에서 나갈 수 없습니다.",
@@ -210,7 +210,7 @@
     "lastOwner": "다른 사람을 소유자로 정해야 이 팀스페이스에서 나갈 수 있습니다.",
     "groupMember": "{{groupNames}} 그룹으로 들어와 있어 이 팀스페이스에서 나갈 수 없습니다.",
     "ok": "확인",
-    "confirm": "{{name}}에서 나가시겠습니까?",
+    "confirm": "{{name}}에서 나갈까요?",
     "confirmLabel": "나가기",
     "detail": "이 팀스페이스가 사이드바와 라이브러리에서 빠지고, 그 페이지를 열지 못하게 될 수 있습니다.",
     "confirmTeamspace": "팀스페이스 나가기"
@@ -218,10 +218,10 @@
   "securityTab": {
     "title": "팀스페이스 보안",
     "invite": "팀스페이스 멤버를 초대하거나 제거할 수 있는 사람",
-    "sidebar": "팀스페이스 사이드바를 변경할 수 있는 사람",
-    "sidebarDescription": "사이드바 페이지 추가, 제거, 재정렬",
+    "sidebar": "팀스페이스 사이드바를 편집할 수 있는 사람",
+    "sidebarDescription": "사이드바 페이지 추가, 제거, 순서 변경",
     "ownersOnly": "팀스페이스 소유자만",
-    "everyMember": "모든 팀스페이스 멤버",
+    "everyMember": "팀스페이스 멤버 누구나",
     "inviteLink": "초대 링크",
     "inviteLinkDescription": "초대 링크는 멤버를 초대할 수 있는 사람에게만 보입니다.",
     "pageSecurity": "페이지 보안",
@@ -235,7 +235,7 @@
     "inviteLinkChangeFailed": "초대 링크를 바꾸지 못했습니다. 다시 시도하세요."
   },
   "archiveConfirm": {
-    "title": "이 팀스페이스를 보관하시겠습니까?",
+    "title": "이 팀스페이스를 보관할까요?",
     "body": "멤버 모두가 이 팀스페이스를 더 이상 열 수 없고, 사이드바에서도 사라집니다. 계속하려면 이름을 똑같이 입력하세요.",
     "nameLabel": "팀스페이스 이름",
     "mismatch": "'{{name}}'을(를) 그대로 입력해야 계속할 수 있습니다.",
@@ -260,7 +260,7 @@
       "memberDescription": "그룹 멤버가 팀스페이스에 들어올 수 있습니다.",
       "owner": "소유자",
       "ownerDescription": "그룹 멤버가 팀스페이스를 관리합니다.",
-      "submit": "팀스페이스 생성하기"
+      "submit": "팀스페이스 만들기"
     }
   }
 }

@@ -7,6 +7,7 @@ import type {
   NotionAdminCapability,
   OrganizationAdminToken,
 } from "@/lib/types";
+import { typedValues } from "../../../shared-web/src/typedValues";
 
 export const NOTION_ADMIN_CAPABILITIES: NotionAdminCapability[] = [
   "legal-hold:read",
@@ -143,9 +144,7 @@ export function notionAdminResourceIds(
   if (typeof value !== "string" || value.length > bounds.maxTotalCharacters) {
     throw new RangeError("Notion Admin API resource input bound exceeded.");
   }
-  const ids = Array.from(new Set(
-    value.split(/\r?\n|,/).map((item) => item.trim()).filter(Boolean),
-  ));
+  const ids = Array.from(new Set(typedValues(value)));
   if (ids.length > bounds.maxResourceIds) {
     throw new RangeError("Notion Admin API resource ID bound exceeded.");
   }

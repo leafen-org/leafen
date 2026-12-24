@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -10,8 +11,9 @@ import (
 // Matching an imported person to a member later is matching them before the
 // move: what a move or a Notion migration kept by the person's stand-in
 // becomes the member's, as it would have been had they been paired then. Not
-// only the mentions and person values the mapping rewrites page by page
-// (imported_people_mapping_apply.go), but the records that name who did
+// only the mentions, person values and settings the mapping rewrites page by
+// page (imported_people_mapping_apply.go) and what the pages' bodies don't
+// hold (nameWorkspacePeopleApart), but the records that name who did
 // something: their reactions, the pages, database pages and blocks they made,
 // those they last changed while that edit stands (the stand-in editor's rule,
 // notionImportedAuthorsOf, importedBlockAuthorsOf), the moved comments they
@@ -39,7 +41,10 @@ func mapImportedPeopleRecords(app core.App, workspaceID string, mappings map[str
 			pairs[source] = target
 		}
 	}
-	return mapImportedPeoplePairs(app, workspaceID, pairs)
+	if err := nameWorkspacePeopleApart(app, workspaceID, mappedPeopleNamedHere(mappings), nil); err != nil {
+		return err
+	}
+	return mapImportedPeoplePairs(app, workspaceID, pairs, false)
 }
 
 // importedPersonEditStandsSQL reports whether the page aliased still reads
@@ -54,10 +59,15 @@ const importedPersonEditStandsSQL = `([[authors]].[[edited_at]] = CAST(ROUND((ju
 // pairs' stand-ins, through what the workspace kept of them where that is
 // indexed. Done a pair at a time, the pairing's finish read the workspace's
 // pages, versions and reactions again for each person, all in its one write
-// (2026-12-02).
-func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]string) error {
+// (2026-12-02). As the server's own upkeep it heeds who waits: a page whose
+// database waits for its owner over them keeps its maker and last editor as
+// kept (people_rule_waits.go).
+func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]string, heedWaits bool) error {
 	if len(pairs) == 0 {
 		return nil
+	}
+	if err := carryClosingsToAccounts(app, workspaceID, pairs, time.Now().UTC().UnixMilli()); err != nil {
+		return err
 	}
 	encoded, err := json.Marshal(pairs)
 	if err != nil {
@@ -72,12 +82,29 @@ func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]s
 	comments := `SELECT [[id]] FROM {{leafen_comments}} WHERE [[workspace_id]] = {:workspaceId}`
 	inWorkspace := `EXISTS (SELECT 1 FROM {{leafen_blocks}} AS [[block]]
 		WHERE [[block]].[[id]] = {{leafen_notion_imported_block_authors}}.[[block_id]] AND [[block]].[[workspace_id]] = {:workspaceId})`
+	// Of an authors row, whether its page waits over whoever a column of it is
+	// paired with.
+	waits := func(page, column string) string {
+		if !heedWaits {
+			return "FALSE"
+		}
+		return makerWaitsSQL(page, target(column))
+	}
+	keptPage := func(column string) string {
+		return `EXISTS (SELECT 1 FROM {{leafen_pages}} AS [[kept]] WHERE [[kept]].[[id]] = {{leafen_notion_imported_authors}}.[[page_id]] AND ` + waits("[[kept]]", column) + `)`
+	}
+	createdMapped := `([[created_source]] IN ` + sources + ` AND NOT ` + keptPage("{{leafen_notion_imported_authors}}.[[created_source]]") + `)`
+	editedMapped := `([[edited_source]] IN ` + sources + ` AND NOT ` + keptPage("{{leafen_notion_imported_authors}}.[[edited_source]]") + `)`
 	pages := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT DISTINCT [[comment]].[[page_id]] FROM {{leafen_imported_comment_authors}} AS [[kept]]
 		JOIN {{leafen_comments}} AS [[comment]] ON [[comment]].[[id]] = [[kept]].[[comment_id]]
 		WHERE [[kept]].[[source_id]] IN ` + sources + ` AND [[comment]].[[workspace_id]] = {:workspaceId}
 	`).Bind(params).Column(&pages); err != nil {
+		return err
+	}
+	ruled, err := importedAuthorsRuledSources(app, params, sources)
+	if err != nil {
 		return err
 	}
 	for _, statement := range []string{
@@ -91,17 +118,18 @@ func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]s
 		`UPDATE {{leafen_pages}} SET [[created_by]] = (SELECT ` + target("[[authors]].[[created_source]]") + `
 				FROM {{leafen_notion_imported_authors}} AS [[authors]] WHERE [[authors]].[[page_id]] = {{leafen_pages}}.[[id]])
 			WHERE [[workspace]] = {:workspaceId} AND [[id]] IN (SELECT [[page_id]] FROM {{leafen_notion_imported_authors}}
-				WHERE [[workspace_id]] = {:workspaceId} AND [[created_source]] IN ` + sources + `)`,
+				WHERE [[workspace_id]] = {:workspaceId} AND ` + createdMapped + `)`,
 		`UPDATE {{leafen_pages}} SET [[last_edited_by]] = (SELECT ` + target("[[authors]].[[edited_source]]") + `
 				FROM {{leafen_notion_imported_authors}} AS [[authors]] WHERE [[authors]].[[page_id]] = {{leafen_pages}}.[[id]])
 			WHERE [[id]] IN (SELECT [[authors]].[[page_id]] FROM {{leafen_notion_imported_authors}} AS [[authors]]
 				JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[authors]].[[page_id]]
 				WHERE [[authors]].[[workspace_id]] = {:workspaceId} AND [[authors]].[[edited_source]] IN ` + sources + `
-					AND [[page]].[[workspace]] = {:workspaceId} AND ` + importedPersonEditStandsSQL + `)`,
+					AND [[page]].[[workspace]] = {:workspaceId} AND ` + importedPersonEditStandsSQL + `
+					AND NOT ` + waits("[[page]]", "[[authors]].[[edited_source]]") + `)`,
 		`UPDATE {{leafen_notion_imported_authors}} SET
-			[[created_source]] = CASE WHEN [[created_source]] IN ` + sources + ` THEN '' ELSE [[created_source]] END,
-			[[edited_source]] = CASE WHEN [[edited_source]] IN ` + sources + ` THEN '' ELSE [[edited_source]] END
-			WHERE [[workspace_id]] = {:workspaceId} AND ([[created_source]] IN ` + sources + ` OR [[edited_source]] IN ` + sources + `)`,
+			[[created_source]] = CASE WHEN ` + createdMapped + ` THEN '' ELSE [[created_source]] END,
+			[[edited_source]] = CASE WHEN ` + editedMapped + ` THEN '' ELSE [[edited_source]] END
+			WHERE [[workspace_id]] = {:workspaceId} AND (` + createdMapped + ` OR ` + editedMapped + `)`,
 		`DELETE FROM {{leafen_notion_imported_authors}}
 			WHERE [[workspace_id]] = {:workspaceId} AND [[created_source]] = '' AND [[edited_source]] = ''`,
 		`UPDATE {{leafen_blocks}} SET [[last_edited_by]] = (SELECT ` + target("[[authors]].[[edited_source]]") + `
@@ -134,6 +162,13 @@ func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]s
 			return err
 		}
 	}
+	// Rows they made or last changed are shared with them now where a rule of
+	// their database shares each with whoever did, not at its next change.
+	for _, sourceID := range ruled {
+		if err := reconcileDatabasePageRuleGrants(app, sourceID, ""); err != nil {
+			return err
+		}
+	}
 	// Open comment panels read the comments again.
 	for _, pageID := range pages {
 		if err := advanceCommentPageRevision(app, pageID); err != nil {
@@ -141,4 +176,19 @@ func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]s
 		}
 	}
 	return nil
+}
+
+// importedAuthorsRuledSources are the databases with page rules that hold a
+// page one of the stand-ins (sources, an SQL list) made or last changed.
+func importedAuthorsRuledSources(app core.App, params dbx.Params, sources string) ([]string, error) {
+	ruled := []string{}
+	err := app.DB().NewQuery(`
+		SELECT DISTINCT [[page]].[[data_source_id]] FROM {{leafen_notion_imported_authors}} AS [[authors]]
+		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[authors]].[[page_id]]
+		WHERE [[authors]].[[workspace_id]] = {:workspaceId}
+			AND ([[authors]].[[created_source]] IN ` + sources + ` OR [[authors]].[[edited_source]] IN ` + sources + `)
+			AND EXISTS (SELECT 1 FROM {{leafen_database_page_rules}} AS [[rule]] WHERE [[rule]].[[data_source_id]] = [[page]].[[data_source_id]])
+		ORDER BY 1
+	`).Bind(params).Column(&ruled)
+	return ruled, err
 }

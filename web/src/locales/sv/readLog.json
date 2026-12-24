@@ -9,7 +9,7 @@
   "readersCompliance": "Endast efterlevnadsadministratörer",
   "readersFrom": "Inställt på endast efterlevnadsadministratörer i {{name}}",
   "empty": "Inget registrerat ännu",
-  "more": "Läs in fler",
+  "more": "Visa fler",
   "notAllowed": "Endast personer med full åtkomst kan visa läsloggen.",
   "complianceOnly": "Endast efterlevnadsadministratörer kan visa den här läsloggen",
   "loadFailed": "Det gick inte att läsa in läsloggen",
@@ -32,7 +32,7 @@
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Delningslänk",
-    "export": "Exportera",
+    "export": "Export",
     "fileLink": "Fillänk",
     "app": "App"
   }

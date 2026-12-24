@@ -2,6 +2,7 @@ import { useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardE
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { carryInGrid } from "./gridCarry";
+import { APART, CELL, PART } from "./gridSlots";
 import { usePlacePress, type PlaceMenuAt } from "./usePlacePress";
 import css from "./StartScreen.module.css";
 
@@ -17,7 +18,9 @@ export type StartGridHandle = {
  * at a time (Alt+Shift and an arrow), then what stays after them all — the
  * hidden apps kept together, the app offered the administrator and the place
  * that adds an app; of those, the ones named `standing` open their menus as
- * the others do, and none of them moves or is carried. The arrow keys
+ * the others do, and none of them moves or is carried. What stands apart
+ * (gridSlots.ts APART) has cells of its own the places flow around, and the
+ * keys stop at each of its parts. The arrow keys
  * alone go from place to place where the keys' focus is on one, as a screen
  * reader may put it; the search holds the focus while the screen rests and
  * lights a place by the same keys (StartScreen.tsx, `steppedTo`, `move`).
@@ -74,7 +77,7 @@ export function StartGrid<T extends { id: string; name: string }>({ places, draw
   });
 
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
-    const cell = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-start-cell]") : null;
+    const cell = event.target instanceof Element ? event.target.closest<HTMLElement>(`${CELL}, ${PART}`) : null;
     if (!cell || !grid.current) return;
     const id = cell.dataset.startPlace;
     const place = menuOf(id);
@@ -83,11 +86,11 @@ export function StartGrid<T extends { id: string; name: string }>({ places, draw
       onMenu(place, cell, null);
       return;
     }
-    const next = steppedTo(grid.current, cell, event.key);
+    const next = steppedTo(grid.current, cell, event.key, !event.altKey);
     if (!next || event.ctrlKey || event.metaKey || event.altKey !== event.shiftKey) return;
     event.preventDefault();
     if (!event.altKey) {
-      next.querySelector<HTMLElement>("[data-start-press]")?.focus();
+      pressAt(next)?.focus();
       return;
     }
     if (place && places.includes(place)) moveBy(place.id, places.findIndex((each) => each.id === next.dataset.startPlace), true);
@@ -110,20 +113,63 @@ const NONE: readonly never[] = [];
 const pressOf = (grid: HTMLElement | null, id: string) =>
   grid?.querySelector<HTMLElement>(`[data-start-place="${CSS.escape(id)}"] [data-start-press]`) ?? null;
 
-/** The cell an arrow key goes to: the next one along the line, or the one above or under in the grid; the first and last by Home and End. */
-export function steppedTo(grid: HTMLElement, from: HTMLElement, key: string): HTMLElement | null {
-  const cells = [...grid.querySelectorAll<HTMLElement>(":scope > [data-start-cell]")];
-  const at = cells.indexOf(from);
+/** What a press on one of the keys' stops presses: the place in the cell, or the part of what stands apart itself. */
+export const pressAt = (stop: HTMLElement) =>
+  stop.matches(PART) ? stop : stop.querySelector<HTMLElement>("[data-start-press]");
+
+/** Where the keys stop and where it stands in the grid: a cell, or a part of what stands apart, in its cell's line. */
+type Stop = { element: HTMLElement; top: number; left: number; width: number };
+
+const directionOf = (grid: HTMLElement) => (getComputedStyle(grid).direction === "rtl" ? -1 : 1);
+
+/** The stops as they are read, line by line; those of what stands apart among them where `apart` takes it in. */
+function stopsIn(grid: HTMLElement, apart: boolean): Stop[] {
+  const along = directionOf(grid);
+  return [...grid.querySelectorAll<HTMLElement>(`:scope > :is(${apart ? `${CELL}, ${APART}` : CELL})`)]
+    .filter((cell) => cell.offsetWidth)
+    .flatMap((cell) => {
+      const at = { top: cell.offsetTop, left: cell.offsetLeft };
+      return !cell.matches(APART) ? [{ element: cell, ...at, width: cell.offsetWidth }]
+        // A part's own place is measured from its cell.
+        : [...cell.querySelectorAll<HTMLElement>(PART)].map((part) => ({ element: part, top: at.top, left: at.left + part.offsetLeft, width: part.offsetWidth }));
+    })
+    .sort((one, other) => one.top - other.top || (one.left - other.left) * along);
+}
+
+/** The keys' stops in the grid as they are read, what stands apart among them. */
+export function gridStops(grid: HTMLElement): HTMLElement[] {
+  return stopsIn(grid, true).map(({ element }) => element);
+}
+
+/**
+ * The stop an arrow key goes to: the next one along the line, or the one above or under in the grid; the first and last by
+ * Home and End. A place being moved goes among the places alone (`apart` false).
+ */
+export function steppedTo(grid: HTMLElement, from: HTMLElement, key: string, apart = true): HTMLElement | null {
+  const stops = stopsIn(grid, apart);
+  const at = stops.findIndex(({ element }) => element === from);
   if (at < 0) return null;
-  const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-  const along = getComputedStyle(grid).direction === "rtl" ? -1 : 1;
-  switch (key) {
-    case "ArrowRight": return cells[at + along] ?? null;
-    case "ArrowLeft": return cells[at - along] ?? null;
-    case "ArrowDown": return cells[at + columns] ?? null;
-    case "ArrowUp": return cells[at - columns] ?? null;
-    case "Home": return cells[0];
-    case "End": return cells.at(-1) ?? null;
-    default: return null;
-  }
+  const along = directionOf(grid);
+  const to = () => {
+    switch (key) {
+      case "ArrowRight": return stops[at + along];
+      case "ArrowLeft": return stops[at - along];
+      case "ArrowDown": return inLineBy(stops, stops[at], 1);
+      case "ArrowUp": return inLineBy(stops, stops[at], -1);
+      case "Home": return stops[0];
+      case "End": return stops.at(-1);
+      default: return null;
+    }
+  };
+  return to()?.element ?? null;
+}
+
+/** The stop over or under another in the line before or after its own; over it, where none is, the nearest to it there. */
+function inLineBy(stops: readonly Stop[], from: Stop, by: 1 | -1): Stop | null {
+  const lines = [...new Set(stops.map(({ top }) => top))];
+  const top = lines[lines.indexOf(from.top) + by];
+  const line = stops.filter((stop) => stop.top === top);
+  const away = (stop: Stop) => Math.abs(stop.left + stop.width / 2 - from.left - from.width / 2);
+  const level = line.filter((stop) => away(stop) < (stop.width + from.width) / 2);
+  return (level.length || by > 0 ? level : line).reduce<Stop | null>((near, stop) => (near && away(near) <= away(stop) ? near : stop), null);
 }

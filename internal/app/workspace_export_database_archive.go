@@ -35,10 +35,14 @@ const workspaceExportDatabaseArchiveContainerSQL = `(SELECT [[home]].[[container
 	ORDER BY [[home]].[[container_id]] LIMIT 1)`
 
 // workspaceExportDatabaseArchiveSourceSQL holds for a data source the
-// archived database owns: its own sources, not those it links.
+// archived database owns: its own sources, not those it links. The one asked
+// for is its own wherever it stands: one no block shows — its block is in
+// the trash, or was never made — is in no container, and the archive is of
+// it alone, the page it comes back as given its block there
+// (database_block_backfill.go).
 func workspaceExportDatabaseArchiveSourceSQL(sourceExpression string) string {
-	return sourceExpression + ` IN (SELECT [[own]].[[data_source_id]] FROM {{leafen_database_container_sources}} AS [[own]]
-		WHERE [[own]].[[container_id]] = ` + workspaceExportDatabaseArchiveContainerSQL + ` AND [[own]].[[source_container_id]] = '')`
+	return `(` + sourceExpression + ` = {:targetId} OR ` + sourceExpression + ` IN (SELECT [[own]].[[data_source_id]] FROM {{leafen_database_container_sources}} AS [[own]]
+		WHERE [[own]].[[container_id]] = ` + workspaceExportDatabaseArchiveContainerSQL + ` AND [[own]].[[source_container_id]] = ''))`
 }
 
 // workspaceExportBeyondRootSQL holds for a page the export takes whole: one
@@ -82,8 +86,12 @@ type workspaceExportDatabaseArchiveRoot struct {
 	// the archive holds no other page of that ID.
 	id            string
 	holdingPageID string
-	blockID       string
-	source        map[string]any
+	// blockID is the database's block there, "" where none shows it: the
+	// archive then makes one, on the page the database comes back as, of the
+	// views it has (shown).
+	blockID string
+	viewIDs []string
+	source  map[string]any
 }
 
 func loadWorkspaceExportDatabaseArchiveRoot(
@@ -107,6 +115,10 @@ func loadWorkspaceExportDatabaseArchiveRoot(
 		err = app.DB().NewQuery(`
 			SELECT [[block_id]] FROM {{leafen_database_containers}} WHERE [[id]] = ` + workspaceExportDatabaseArchiveContainerSQL,
 		).Bind(dbx.Params{"targetId": payload.Scope.TargetID}).Row(&root.blockID)
+		if errors.Is(err, sql.ErrNoRows) {
+			// No block shows it (workspaceExportDatabaseArchiveSourceSQL).
+			root.blockID, err = "", nil
+		}
 	}
 	if err == nil {
 		err = app.DB().NewQuery(`
@@ -152,6 +164,15 @@ func (root *workspaceExportDatabaseArchiveRoot) rewrite(item workspaceExportInve
 	}
 	value["pageId"] = root.id
 	switch item.Kind {
+	case workspaceExportItemDataSource:
+		// It comes back out of the trash, on a page of its own.
+		if id, _ := value["id"].(string); id == root.id {
+			delete(value, "deletedDatabase")
+		}
+	case workspaceExportItemView:
+		if id, _ := value["id"].(string); value["dataSourceId"] == root.id && value["containerId"] == nil {
+			root.viewIDs = append(root.viewIDs, id)
+		}
 	case workspaceExportItemBlock:
 		if id, _ := value["id"].(string); id == root.blockID {
 			value["parentId"] = nil
@@ -159,4 +180,29 @@ func (root *workspaceExportDatabaseArchiveRoot) rewrite(item workspaceExportInve
 	case workspaceExportItemDatabaseContainer:
 		value["parentBlockId"] = nil
 	}
+}
+
+// shown are the lines a database no block shows comes back with beside its
+// own: its block, as the page's whole body, and the container that names its
+// views — a table, where it has none. A database with a block brings its own.
+func (root *workspaceExportDatabaseArchiveRoot) shown(at int64) []workspaceExportInventoryItem {
+	if root == nil || root.blockID != "" {
+		return nil
+	}
+	items := []workspaceExportInventoryItem{}
+	if len(root.viewIDs) == 0 {
+		root.viewIDs = []string{derivedDatabaseEntityID("database-archive-view", root.id)}
+		items = append(items, workspaceExportInventoryItem{Kind: workspaceExportItemView, Value: map[string]any{
+			"id": root.viewIDs[0], "pageId": root.id, "dataSourceId": root.id, "containerId": nil,
+			"type": "table", "name": "", "position": "p0000000000", "config": map[string]any{},
+		}})
+	}
+	blockID, position := derivedDatabaseEntityID("database-archive-block", root.id), "p0000000000"
+	return append(items, workspaceExportInventoryItem{Kind: workspaceExportItemBlock, Value: map[string]any{
+		"id": blockID, "pageId": root.id, "parentId": nil, "position": position, "type": graphBlockTypeInlineDatabase,
+		"content": map[string]any{"dataSourceId": root.id, "viewId": root.viewIDs[0]}, "createdAt": at, "updatedAt": at,
+	}}, workspaceExportInventoryItem{Kind: workspaceExportItemDatabaseContainer, Value: map[string]any{
+		"id": blockID, "blockId": blockID, "pageId": root.id, "parentBlockId": nil, "sourceContainerId": nil, "kind": "source",
+		"position": position, "dataSourceIds": []string{root.id}, "viewIds": root.viewIDs, "createdAt": at, "updatedAt": at,
+	}})
 }

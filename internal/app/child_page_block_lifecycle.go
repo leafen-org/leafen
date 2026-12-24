@@ -271,6 +271,9 @@ func restoreChildPageBlock(app core.App, ownerID, workspaceID, parentPageID, pag
 	if err != nil {
 		return err
 	}
+	if err := returnChildPageBlockToWikiLink(app, ownerID, workspaceID, parentPageID, pageID, actorID); err != nil {
+		return err
+	}
 	if err := putChildPageBlock(app, ownerID, workspaceID, parentPageID, pageID, actorID, false,
 		func(doc *crdt.Doc, metadata map[string]structuralBlockMetadata) (childPageBlockSpot, error) {
 			if _, kept := metadata[place.ContainerID]; remembered && (place.ContainerID == "" || kept) {
@@ -318,6 +321,11 @@ func keepChildPageBlockWithPage(
 	activity ...workspaceActivityGraphContext,
 ) error {
 	trashed, parentID := page.GetBool("in_trash"), page.GetString("parent_id")
+	// Moved with others, its block follows with theirs (child_page_blocks_moved.go).
+	movedPage := movedChildPage{
+		ID: page.Id, OldParentID: oldParentID, ParentID: parentID,
+		OwnerID: ownerID, WorkspaceID: workspaceID, ActorID: actorID, Requested: requested,
+	}
 	switch {
 	case trashed && !wasTrashed:
 		return removeChildPageBlock(app, ownerID, workspaceID, page.Id, actorID, true, activity...)
@@ -343,6 +351,9 @@ func keepChildPageBlockWithPage(
 				return err
 			}
 		}
+		if together := childPagesMovedTogether(app); together != nil {
+			return together.follow(app, movedPage)
+		}
 		if err := removeChildPageBlock(app, ownerID, workspaceID, page.Id, actorID, false); err != nil {
 			return err
 		}
@@ -354,6 +365,9 @@ func keepChildPageBlockWithPage(
 		}
 		return putChildPageBlock(app, ownerID, workspaceID, parentID, page.Id, actorID, false, spot)
 	case requested != nil:
+		if together := childPagesMovedTogether(app); together != nil {
+			return together.follow(app, movedPage)
+		}
 		agrees, err := childPageBlockFollowsSidebar(app, ownerID, workspaceID, parentID, page.Id, *requested)
 		if err != nil || agrees {
 			return err

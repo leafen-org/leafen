@@ -1,7 +1,7 @@
 {
   "play": "Cheza",
   "pause": "Sitisha",
-  "prev": "Hatua iliyopita",
+  "prev": "Hatua iliyotangulia",
   "next": "Hatua inayofuata",
   "stepLabel": "Hatua {{n}} kati ya {{total}}",
   "example": "Mfano"

@@ -93,8 +93,10 @@ func rowPageDatabaseCopyNameOperations(
 		pageIDs: map[string]struct{}{}, blockIDs: map[string]struct{}{},
 		dataSourceIDs: map[string]struct{}{}, viewIDs: map[string]struct{}{},
 	}
+	stepNames := buttonStepNames{}
 	for _, id := range ids {
 		collectPageDuplicationReferences(metadata[id].Content, false, &references)
+		stepNames.collect(metadata[id].Content)
 	}
 	pages, err := pageDuplicationMentionTargetMappings(app, move.ID, referenceIDs(references.pageIDs))
 	if err != nil {
@@ -112,7 +114,11 @@ func rowPageDatabaseCopyNameOperations(
 	if err != nil {
 		return nil, err
 	}
-	if len(pages)+len(blocks)+len(dataSources)+len(views) == 0 {
+	steps, err := stepNames.copies(app, move.ID)
+	if err != nil {
+		return nil, err
+	}
+	if len(pages)+len(blocks)+len(dataSources)+len(views) == 0 && steps.none() {
 		return nil, nil
 	}
 	operations := []graphOperation{}
@@ -128,6 +134,7 @@ func rowPageDatabaseCopyNameOperations(
 			return nil, err
 		}
 		rewritePageDuplicationReferences(content, false, pages, blocks, dataSources, views)
+		steps.rewrite(content)
 		after, err := json.Marshal(content)
 		if err != nil {
 			return nil, err
@@ -139,6 +146,8 @@ func rowPageDatabaseCopyNameOperations(
 		if err != nil {
 			return nil, err
 		}
+		// A block of any kind may name it: a button's steps, a linked database.
+		block.Type = entry.Type
 		operations = append(operations, graphOperation{Kind: graphOperationKindUpsertBlock, Block: block})
 		if isLinked, _ := content["linkedDatabaseSource"].(bool); entry.Type == graphBlockTypeInlineDatabase && isLinked {
 			linked = append(linked, id)

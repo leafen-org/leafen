@@ -6,22 +6,20 @@ import (
 	"slices"
 	"strings"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
 // An invitation another organization's person sent someone here by name,
-// ignored, as Slack's directory has it: it goes from among theirs, and whoever
-// sent it hears nothing. They may block its sender too: no invitation of
-// theirs reaches them again (takeDirect) until they let them, in their
-// preferences — Slack's support does that there, here the list itself. The
-// methods are the messenger's own; Slack publishes none for it.
+// ignored: it goes from among theirs, and whoever sent it hears nothing. They
+// may block its sender too: no invitation of theirs reaches them again
+// (takeDirect) until they let them, in their preferences. The methods are the
+// messenger's own; the Web API has none for it.
 
 func (w *web) registerConnectIgnored(api *slackapi.API) {
-	api.Handle("conversations.ignoreSharedInvite", changing(w.ignoreSharedInvite))
-	api.Handle("users.blockedInviters.list", reading(w.blockedInviters))
-	api.Handle("users.blockedInviters.remove", changing(w.allowInviter))
+	api.Handle(conversationsIgnoreSharedInviteMethod, changing(w.ignoreSharedInvite))
+	api.Handle(usersBlockedInvitersListMethod, reading(w.blockedInviters))
+	api.Handle(usersBlockedInvitersRemoveMethod, changing(w.allowInviter))
 }
 
 // inviterOf is who sent an invitation from another server, as it said.
@@ -81,7 +79,7 @@ func (w *web) ignoreSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 		return nil, err
 	}
 	// The person's other windows read what waits again.
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "connect_invite_received", "invite_id": invite.ID})
+	w.live.Send([]string{me.account.UserID}, inviteReceivedEvent(invite.ID))
 	return slackapi.Result{}, nil
 }
 
@@ -99,11 +97,11 @@ func (w *web) blockedInviters(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	listed := []map[string]any{}
+	listed := []blockedInviterWire{}
 	for _, one := range blocked {
-		listed = append(listed, map[string]any{"id": blockedInviterID(one), "name": one.Name, "team_name": one.Team})
+		listed = append(listed, blockedInviterWire{ID: blockedInviterID(one), Name: one.Name, TeamName: one.Team})
 	}
-	return slackapi.Result{"blocked": listed}, nil
+	return slackapi.Answer(blockedInvitersAnswer{Blocked: listed}), nil
 }
 
 // allowInviter lets a blocked sender's invitations come to the caller again.

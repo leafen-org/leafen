@@ -8,12 +8,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Frontline access, as Slack's: an organization that manages it marks some
-// of its members frontline members, and its administrators pause and resume
-// their access to the whole organization, up to a thousand at a time. While
-// it is paused every call they make, their live line and what they have
-// open are refused (access_paused), and no notice reaches them; their login
-// stays, and what they wrote stays where it is.
+// Frontline access: an organization that manages it marks some of its members
+// frontline members, and its administrators pause and resume their access to
+// the whole organization, up to a thousand at a time. While it is paused every
+// call they make, their live line and what they have open are refused
+// (access_paused), and no notice reaches them; their login stays, and what they
+// wrote stays where it is.
 
 // mostFrontline is how many people one call pauses or resumes.
 const mostFrontline = 1000

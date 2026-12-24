@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Địa chỉ này chỉ mở được trên máy tính này: người khác và các thiết bị khác không thể mở được.",
+  "loopbackServerOnly": "Địa chỉ này chỉ mở được trên máy tính chạy Leafen: người khác và các thiết bị khác, kể cả thiết bị này, đều không thể mở được.",
+  "homeOnly": "Địa chỉ này chỉ mở được trên các thiết bị trong cùng một mạng (cùng Wi‑Fi của văn phòng hoặc nhà): những người ở ngoài mạng đó không thể mở được.",
+  "unreached": "Các liên kết được tạo bằng {{address}}, địa chỉ này không còn dẫn đến máy chủ này nữa: cho đến khi quản trị viên thay đổi địa chỉ đặt lúc khởi động máy chủ (LEAFEN_PUBLIC_URL), chúng sẽ không mở được.",
+  "notOpening": "Liên kết được tạo bằng {{address}}, nhưng khi máy chủ kiểm tra thì Leafen không mở được tại đó. Liên kết sẽ mở được sau khi quản trị viên sửa địa chỉ.",
+  "quick": "Đây là địa chỉ tạm thời: địa chỉ thay đổi mỗi khi Leafen khởi động lại (sau khi cập nhật, hoặc khi khởi động lại máy tính này hay Docker) và khi tắt rồi bật lại đường hầm, và khi đó các trợ lý, điện thoại và liên kết dùng địa chỉ này sẽ ngừng hoạt động. Để có địa chỉ cố định, hãy dùng tên miền riêng, đường hầm Cloudflare riêng hoặc Tailscale trong Quản trị máy chủ → Truy cập từ bên ngoài.",
+  "quickAway": "Đây là địa chỉ tạm thời: địa chỉ thay đổi mỗi khi Leafen khởi động lại (sau khi cập nhật, hoặc khi khởi động lại máy tính chạy Leafen hoặc Docker) và khi đường hầm bị tắt rồi bật lại, khi đó các trợ lý, điện thoại và liên kết dùng địa chỉ này sẽ ngừng hoạt động. Để có địa chỉ cố định, hãy dùng tên miền riêng, đường hầm Cloudflare riêng hoặc Tailscale trong Quản trị máy chủ → Truy cập từ bên ngoài.",
+  "turnOn": "Bật truy cập từ bên ngoài",
+  "fixAddress": "Thay đổi địa chỉ",
+  "keepAddress": "Đặt địa chỉ cố định"
+}

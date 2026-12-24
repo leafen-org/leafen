@@ -1,25 +1,26 @@
-// The people chip, as the original's: a field to search people; the person
-// themself, the organization's people and groups, each picking what that person
-// owns, or — from the ▸ beside them — what is shared with them, or either;
-// then what the whole organization opens, and what someone outside it does —
-// to a guest, outside it, what anyone with the link opens in their place, as
-// the original's chip of an account of no organization.
-// Those picked add up, and one picked again lets go.
+// The people chip: a field to search people; the person themself, the
+// organization's people and groups, each picking what that person owns, or —
+// from the ▸ beside them — what is shared with them, or either; then what the
+// whole organization opens, and what someone outside it does — to a guest,
+// outside it, what anyone with the link opens in their place, as an account of
+// no organization has it. Those picked add up, and one picked again lets go.
 import { useEffect, useState } from "react";
-import { api, type Group, type Person } from "../api";
+import { sidesOf } from "@leafen/shared-web/readingSides";
+import type { Group, Person } from "../api";
 import { initials } from "../format";
 import { t } from "../i18n";
 import { Icon, type IconName } from "../icons";
+import { findPeople, groupKey, useNames } from "../people";
 import { useOrganization } from "../share/GeneralAccess";
 import { useDrive } from "../state";
 import { ChipPanel, Chip } from "./FilterChips";
 import type { Sharer } from "./searchQuery";
 
-/** The names of those the chip showed, by what a search's words hold of them. */
-export const names = new Map<string, string>();
-
 /** What a search's words call a person by: their address, or their account where they have none to show. */
 export const idOf = (person: Person) => person.emailAddress || person.permissionId;
+
+/** What the words hold of the people and groups among those picked. */
+const heldOf = (picked: Sharer[]) => picked.flatMap(({ who }) => (typeof who === "object" ? [who.id] : []));
 
 const same = (one: Sharer["who"], other: Sharer["who"]) => (typeof one === "object" && typeof other === "object" ? one.id === other.id : one === other);
 
@@ -27,14 +28,15 @@ export function PeopleChip({ picked, notMine = false, onPick }: { picked: Sharer
   const { about } = useDrive();
   // The organization by its name, as the share window names it, "Your organization" until its administrators name it.
   const organization = useOrganization();
+  const called = useNames(heldOf(picked));
   const said = ({ who, as }: Sharer): string => {
     if (who === "organization") return organization;
     if (who === "outside") return t("people.outsideShared");
     if (who === "public") return t("people.anyoneWithLink");
     // Who made them, as the search box's suggestion picks them: by name, the person's own too.
-    if (as === "creator") return t("people.createdBy", { name: who === "me" ? about.user.displayName : (names.get(who.id) ?? who.id) });
+    if (as === "creator") return t("people.createdBy", { name: who === "me" ? about.user.displayName : called(who.id) });
     if (who === "me") return as === "owner" ? t("people.ownedByMe") : as === "shared" ? t("people.sharedWithMe") : t("people.meNamed", { name: about.user.displayName });
-    const name = names.get(who.id) ?? who.id;
+    const name = called(who.id);
     return as === "owner" ? t("people.ownedBy", { name }) : as === "shared" ? t("people.sharedWith", { name }) : name;
   };
   const all = [...picked.map(said), ...(notMine ? [t("advanced.notMe")] : [])];
@@ -54,23 +56,18 @@ function PeoplePanel({ at, keep, picked, onPick, onClose }: {
   const [text, setText] = useState("");
   const [{ people, groups }, setFound] = useState<{ people: Person[]; groups: Group[] }>({ people: [], groups: [] });
   // Whose ways there are to pick by are open, beside their line.
-  const [open, setOpen] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [open, setOpen] = useState<{ key: string; start: number; y: number } | null>(null);
   useEffect(() => {
     let live = true;
-    api.people(text.trim()).then(
-      (answer) => {
-        if (!live) return;
-        const groups = answer.groups ?? [];
-        for (const person of answer.people) names.set(idOf(person), person.displayName || person.emailAddress);
-        for (const group of groups) names.set(`group:${group.groupId}`, group.displayName);
-        setFound({ people: answer.people, groups });
-      },
+    findPeople(text.trim()).then(
+      (answer) => live && setFound(answer),
       () => live && setFound({ people: [], groups: [] }),
     );
     return () => {
       live = false;
     };
   }, [text]);
+  const called = useNames(heldOf(picked));
   const me = about.user;
   const wanted = text.trim().toLowerCase();
   const holds = (...said: string[]) => !wanted || said.some((one) => one.toLowerCase().includes(wanted));
@@ -84,10 +81,10 @@ function PeoplePanel({ at, keep, picked, onPick, onClose }: {
   const rows: Row[] = [
     ...(holds(me.displayName, me.emailAddress) ? [{ who: "me" as const, name: t("people.meNamed", { name: me.displayName }), address: me.emailAddress }] : []),
     ...people.filter((person) => person.permissionId !== me.permissionId).map((person) => ({ who: { id: idOf(person) }, name: person.displayName, address: person.emailAddress })),
-    ...groups.map((group) => ({ who: { id: `group:${group.groupId}` }, name: group.displayName, address: t("share.groupOf", { count: group.memberCount ?? 0 }), group: true })),
+    ...groups.map((group) => ({ who: { id: groupKey(group) }, name: group.displayName, address: t("share.groupOf", { count: group.memberCount ?? 0 }), group: true })),
   ];
   for (const { who } of picked) {
-    if (typeof who === "object" && !rows.some((row) => same(row.who, who))) rows.push({ who, name: names.get(who.id) ?? who.id, address: who.id.includes("@") ? who.id : "", group: who.id.startsWith("group:") });
+    if (typeof who === "object" && !rows.some((row) => same(row.who, who))) rows.push({ who, name: called(who.id), address: who.id.includes("@") ? who.id : "", group: who.id.startsWith("group:") });
   }
   const chosen = (who: Sharer["who"]) => picked.find((one) => same(one.who, who));
   rows.sort((one, other) => Number(Boolean(chosen(other.who))) - Number(Boolean(chosen(one.who))));
@@ -116,7 +113,9 @@ function PeoplePanel({ at, keep, picked, onPick, onClose }: {
           const key = who === "me" ? who : who.id;
           const beside = (row: Element | null) => {
             const box = row?.getBoundingClientRect();
-            if (box) setOpen({ key, x: box.right + 192 > window.innerWidth ? box.left - 192 : box.right, y: Math.min(box.top - 8, window.innerHeight - 146) });
+            if (!box) return;
+            const { start, end } = sidesOf(box);
+            setOpen({ key, start: end + 192 > window.innerWidth ? start - 192 : end, y: Math.min(box.top - 8, window.innerHeight - 146) });
           };
           return (
             <div key={key} className={`person-row${now ? " on" : ""}`} onMouseEnter={(event) => beside(event.currentTarget)} onMouseLeave={() => setOpen(null)}>
@@ -131,7 +130,7 @@ function PeoplePanel({ at, keep, picked, onPick, onClose }: {
                 <Icon name="right" size={18} />
               </button>
               {open?.key === key && (
-                <div className="menu person-roles" style={{ left: open.x, top: open.y }} role="menu" aria-label={t("people.roles", { name })}>
+                <div className="menu person-roles" style={{ insetInlineStart: open.start, top: open.y }} role="menu" aria-label={t("people.roles", { name })}>
                   {(group ? roles.slice(2) : roles).map(([as, label]) => (
                     <button key={label} type="button" className="menu-item" role="menuitemradio" aria-checked={Boolean(now) && now?.as === as} onClick={() => choose(who, as)}>
                       <span className="menu-icon" aria-hidden>{now && now.as === as && <Icon name="check" size={18} />}</span>

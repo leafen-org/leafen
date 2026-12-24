@@ -7,7 +7,7 @@ import { Confirm } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { broadcast } from "../liveBus";
-import { linkTarget } from "../mrkdwn";
+import { fileTarget, linkTarget } from "../mrkdwn";
 import { Under } from "../Under";
 import { upload } from "../useAttachments";
 import { Choose } from "./Choose";
@@ -66,7 +66,8 @@ function Button({ block, element }: { block: string; element: Element }) {
   const kit = useKit();
   const { before, window } = useAsk(element);
   const look = `m-block-button${LOOKS[element.style ?? ""] ?? ""}`;
-  const target = element.url ? linkTarget(element.url) : undefined;
+  // One of the server's own may lead to a path here, by whatever address it is open at.
+  const target = element.url ? fileTarget(element.url) : undefined;
   // A workflow's button opens its link, giving it what the app says.
   const starts = element.type === "workflow_button" ? element.workflow?.trigger : undefined;
   const press = () => (starts ? startWorkflow(starts) : kit.run(block, element));
@@ -203,6 +204,7 @@ function RichField({ block, element }: { block: string; element: Element }) {
       placeholder={plain(element.placeholder)}
       draft={draft as never}
       takeRef={take}
+      field
       onDraft={(_, blocks) => kit.hold(block, element, blocks ? (JSON.parse(blocks) as unknown[])[0] : null)}
     />
   );

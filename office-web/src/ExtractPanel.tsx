@@ -1,10 +1,9 @@
-// Data › Data extraction, as the original's side sheet: with people or file
-// chips picked, which of their facts to draw out and where to, and Extract;
-// with none, how chips come to be there; with chips of both kinds, each
-// kind's facts, each fact in a column of its own. A sheet's chip is a link
-// (menus/smartChips.ts), so its facts are the drive's: a person's name and
-// address, a file's name, owner, times and type. They go in as values, as an
-// Excel file keeps them.
+// Data › Data extraction, a side sheet: with people or file chips picked, which
+// of their facts to draw out and where to, and Extract; with none, how chips
+// come to be there; with chips of both kinds, each kind's facts, each fact in a
+// column of its own. A sheet's chip is a link (menus/smartChips.ts), so its
+// facts are the drive's: a person's name and address, a file's name, owner,
+// times and type. They go in as values, as an Excel file keeps them.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { CloseIcon } from "@leafen/shared-web/icons";
@@ -96,7 +95,7 @@ export function ExtractPanel({ engine, seen, ran, onClose }: {
   }, [engine]);
   useEffect(() => void read(), [read, seen]);
 
-  // The kinds of chips picked, in the order the original lists them, and each one's facts by "kind.field".
+  // The kinds of chips picked, in the order they are listed, and each one's facts by "kind.field".
   const kinds = (["person", "file"] as Kind[]).filter((one) => found?.some((chip) => chip.kind === one));
   const kind: Kind | null = kinds[0] ?? null;
   const offered = kinds.flatMap((one) => fields[one].map(([field, label]): [string, MessageKey, Kind] => [`${one}.${field}`, label, one]));
@@ -124,7 +123,7 @@ export function ExtractPanel({ engine, seen, ran, onClose }: {
     let written = false;
     for (let tries = 0; !written && tries < 3; tries++) written = await writeAreas(engine, sheet, areas).then(() => true, () => drawn().then(() => false));
     setBusy(false);
-    setSaid(!written ? t("extract.notWritten") : unread ? t("extract.unread").replace("{count}", String(unread)) : "");
+    setSaid(!written ? t("extract.notWritten") : unread ? t("extract.unread", { count: unread }) : "");
     ran();
   };
   return (

@@ -1,6 +1,6 @@
-/* The window that asks for what a menu's line needs (menus/AskWindow.tsx), as the original's: its corners 28, its title 24 on a line of
-   32, as wide as what it holds from 280 to 560, its field 40 high with a 2 edge while written in, its buttons round and 40 high — the
-   one that does it filled, and greyed while a field it needs is empty. */
+/* The window that asks for what a menu's line needs (menus/AskWindow.tsx): its corners 28, its title 24 on a line of 32, as wide as
+   what it holds from 280 to 560, its field 40 high with a 2 edge while written in, its buttons round and 40 high — the one that does it
+   filled, and greyed while a field it needs is empty. */
 .dialog.ask { width: max-content; min-width: min(280px, calc(100% - 32px)); max-width: min(560px, calc(100% - 32px)); box-sizing: border-box; border-radius: 28px; background: var(--home); }
 .dialog.ask h2 { font-size: 24px; line-height: 32px; }
 .dialog.ask .dialog-said { margin: 0; font-size: 14px; line-height: 20px; }
@@ -11,8 +11,7 @@
 .dialog.ask .dialog-buttons { margin-block-start: 8px; }
 .dialog.ask .dialog-buttons > .pill { height: 40px; padding: 0 24px; border-color: transparent; font-size: 14px; font-weight: 500; }
 .dialog.ask .dialog-buttons > .pill:not(.primary) { padding: 0 12px; color: var(--accent); }
-.dialog.ask .dialog-buttons > .pill.primary:disabled { background: color-mix(in srgb, var(--text) 12%, transparent); color: color-mix(in srgb, var(--text) 38%, transparent); cursor: default; }
-/* At work after its press, as the original's Import: its buttons greyed and a turning arc of 24 before them, till it is done. */
+/* At work after its press: its buttons greyed and a turning arc of 24 before them, till it is done. */
 .dialog.ask .dialog-buttons > .pill:not(.primary):disabled { color: color-mix(in srgb, var(--text) 38%, transparent); cursor: default; }
 .dialog.ask .ask-busy { align-self: center; inline-size: 24px; block-size: 24px; margin-inline-end: 12px; box-sizing: border-box; border: 3px solid var(--accent);
   border-block-start-color: transparent; border-inline-end-color: transparent; border-radius: 50%; animation: ask-busy-turn 1s linear infinite; }
@@ -21,8 +20,24 @@
    a ? after them; a link to read more under them all. */
 .dialog.ask .check-about { margin-block-start: 26px; }
 .dialog.ask .check-about > .check-line { display: flex; gap: 21px; min-height: 20px; padding-inline-start: 13px; }
-.dialog.ask .check-about > .check-line > input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.dialog.ask .check-about > .check-line > input { flex: none; width: 18px; height: 18px; margin: 0; }
 .dialog.ask .check-about > .check-line > span { color: var(--text); font-size: 14px; line-height: 20px; }
 .dialog.ask .check-about > p { display: flex; align-items: center; gap: 6px; margin: 1px 0 0; padding-inline-start: 56px; color: var(--muted); font-size: 12px; line-height: 20px; }
 .dialog.ask .check-about > p > a { display: flex; flex: none; border-radius: 50%; color: inherit; }
+/* What a field is for, under it in the muted words of a box's. */
+.dialog.ask .field > .field-about { margin-block-start: -4px; color: var(--muted); font-size: 12px; line-height: 16px; }
 .dialog.ask .ask-further { justify-self: start; margin-block-start: 3px; color: var(--accent); font-size: 14px; line-height: 20px; text-decoration: underline; }
+/* A heading over a part of its fields, as the Headers and footers window has Margins and Layout: 14 on a line of 20. */
+.dialog.ask .ask-heading { margin: 0; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 500; }
+/* A length written with figures after its point is a plain box, without the browser's arrows. */
+.dialog.ask input.decimal { appearance: textfield; }
+.dialog.ask input.decimal::-webkit-inner-spin-button, .dialog.ask input.decimal::-webkit-outer-spin-button { margin: 0; appearance: none; }
+/* What a window counts, as a table: 313 wide with it, each count on a line of 52 with a rule between two, the figure at its end; a box
+   right under them 16 in as they are, its name 22 after it in letters of 16, the buttons close under it. */
+.dialog.ask:has(> .told) { min-width: min(313px, calc(100% - 32px)); }
+.dialog.ask > .told { margin-block-start: 15px; }
+.dialog.ask > .told > div { box-sizing: border-box; align-items: center; min-height: 52px; padding: 0 16px; font-size: 14px; line-height: 20px; }
+.dialog.ask > .told > div + div { border-block-start: 1px solid var(--rule); }
+.dialog.ask > .told + .check-line { gap: 22px; margin-block-start: -12px; padding-inline-start: 16px; }
+.dialog.ask > .told + .check-line > span { font-size: 16px; }
+.dialog.ask > .told + .check-line + .dialog-buttons { margin-block-start: -10px; }

@@ -1,15 +1,15 @@
 // The office's screens, as the drive's, name colours by token only. A colour
 // is written once, in the palette blocks of src/styles-palette.css (between
-// "palette:start" and "palette:end"): the original's set, which the screens
-// are measured against, and Leafen's, which they ship with. Anywhere else a
-// hex colour, rgb()/hsl() or a named colour is refused, so changing Leafen's
-// set never touches a screen and measuring never loses the original's.
-// A line that carries data the API gives (not a colour a screen picks) says
-// so with "check-colors: data".
+// "palette:start" and "palette:end"): the office's first set, and Leafen's,
+// which the screens ship with. Anywhere else a hex colour, rgb()/hsl() or a
+// named colour is refused, so changing Leafen's set never touches a screen and
+// the first set stays whole. A line that carries data the API gives (not a
+// colour a screen picks) says so with "check-colors: data".
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("../src/", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../src/", import.meta.url));
 const hex = /#[0-9a-fA-F]{3,8}\b/;
 const functions = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
 const named = /(?<![\w-])(?:white|black|red|green|blue|gray|grey|yellow|orange|purple|pink|silver|navy|teal|maroon)(?![\w-])/;

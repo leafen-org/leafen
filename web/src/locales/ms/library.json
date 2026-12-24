@@ -11,7 +11,7 @@
   },
   "viewsLabel": "Paparan pustaka",
   "moreViews_other": "{{count}} lagi…",
-  "searchViews": "Cari paparan...",
+  "searchViews": "Cari paparan…",
   "columns": {
     "name": "Nama halaman",
     "creator": "Dicipta oleh",
@@ -28,20 +28,20 @@
   "table": "Halaman dalam {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Halaman kegemaran anda akan muncul di sini",
+      "title": "Belum ada kegemaran",
       "body": "Tambah halaman ke kegemaran untuk akses pantas dari mana-mana dalam ruang kerja anda"
     },
     "shared": {
-      "title": "Halaman dikongsi anda akan muncul di sini",
-      "body": "Halaman yang anda kongsi dengan orang lain dalam ruang kerja anda disenaraikan di sini."
+      "title": "Belum ada halaman dikongsi",
+      "body": "Halaman yang anda kongsi dengan orang lain dalam ruang kerja anda disenaraikan di sini"
     },
     "recents": {
-      "title": "Halaman yang baru dilawati akan muncul di sini",
-      "body": "Halaman yang dibuka disenaraikan di sini supaya mudah dibuka semula."
+      "title": "Belum ada halaman terkini",
+      "body": "Halaman yang dibuka disenaraikan di sini supaya mudah dibuka semula"
     },
     "private": {
-      "title": "Halaman peribadi anda akan muncul di sini",
-      "body": "Halaman peribadi dalam Leafen hanya milik anda sehingga anda mengongsikannya."
+      "title": "Belum ada halaman peribadi",
+      "body": "Halaman peribadi dalam Leafen hanya milik anda sehingga anda mengongsikannya"
     },
     "createPage": "Cipta halaman baharu"
   },
@@ -70,8 +70,8 @@
   "viewSettings": "Tetapan paparan",
   "closeSettings": "Tutup",
   "back": "Kembali",
-  "propertyVisibility": "Keterlihatan properti",
-  "searchProperties": "Cari properti…",
+  "propertyVisibility": "Keterlihatan sifat",
+  "searchProperties": "Cari sifat…",
   "shownInTable": "Dipaparkan dalam jadual",
   "hiddenInTable": "Disembunyikan dalam jadual",
   "hideAll": "Sembunyikan semua",
@@ -82,19 +82,18 @@
   "addPageInside": "Tambah halaman di dalam",
   "filter": "Penapis",
   "addFilter": "Tambah penapis",
-  "closeFilterMenu": "Tutup penapis",
   "group": "Kumpulan",
   "noGrouping": "Tiada",
   "includeArchived": "Sertakan halaman arkib",
-  "editProperty": "Edit properti",
+  "editProperty": "Edit sifat",
   "teamspaceColumns": {
     "name": "Nama",
     "description": "Penerangan",
     "security": "Akses",
     "members": "Ahli"
   },
-  "teamspaceHandle": "Seret untuk mengalihkan {{name}}",
-  "rowHandle": "Seret untuk mengalihkan, klik untuk membuka menu",
+  "teamspaceHandle": "Seret untuk memindahkan {{name}}",
+  "rowHandle": "Seret untuk memindahkan, klik untuk membuka menu",
   "manualSort": {
     "question": "Tukar kepada isihan manual?",
     "yes": "Ya, guna isihan manual.",
@@ -105,7 +104,7 @@
   "openTeamspace": "Tunjukkan halaman {{name}}",
   "addTeamspacePage": "Tambah baharu",
   "myTeamspaces": "Ruang pasukan saya",
-  "moreTeamspaces": "Lagi ruang pasukan",
+  "moreTeamspaces": "Ruang pasukan lain",
   "noJoinedTeamspaces": "Tiada ruang pasukan disertai",
   "noTeamspacesToJoin": "Tiada ruang pasukan untuk disertai",
   "moreTeamspaceSettings": "Sertai, lihat ahli atau duplikasi {{name}}",
@@ -114,20 +113,20 @@
   "hideSidebarSection": "Sembunyikan bahagian dalam bar sisi",
   "showSidebarSection": "Tunjukkan bahagian dalam bar sisi",
   "viewOptions": "Pilihan paparan {{name}}",
-  "moveView": "Alihkan paparan {{name}}",
+  "moveView": "Pindahkan paparan {{name}}",
   "selection": {
     "count_other": "{{count}} dipilih",
-    "clear_other": "Kosongkan {{count}} pilihan",
-    "more": "Lagi tindakan untuk pilihan",
+    "clear_other": "Nyahpilih {{count}} yang dipilih",
+    "more": "Tindakan lain untuk yang dipilih",
     "actions_other": "Tindakan untuk {{count}} dipilih",
-    "removeRecent": "Alih keluar daripada Terkini",
+    "removeRecent": "Buang daripada Terkini",
     "copyLinks": "Salin pautan ke semua",
-    "couldntRemoveRecent": "Tidak dapat mengalih keluar daripada Terkini",
+    "couldntRemoveRecent": "Tidak dapat membuang daripada Terkini",
     "select": "Pilih {{title}}",
     "selectAll": "Pilih semua",
-    "moveTeamspacesTop": "Alih ke atas ruang pasukan",
-    "moveFavoritesTop": "Alih ke atas Kegemaran",
-    "movePrivateTop": "Alih ke atas Peribadi",
+    "moveTeamspacesTop": "Pindahkan ke bahagian atas ruang pasukan",
+    "moveFavoritesTop": "Pindahkan ke bahagian atas Kegemaran",
+    "movePrivateTop": "Pindahkan ke bahagian atas Peribadi",
     "searchActions": "Cari tindakan"
   },
   "documentList": {
@@ -173,7 +172,7 @@
     "untitled": {
       "docx": "Dokumen tanpa tajuk",
       "xlsx": "Hamparan tanpa tajuk",
-      "pptx": "Persembahan tanpa tajuk",
+      "pptx": "Pembentangan tanpa tajuk",
       "hwpx": "Dokumen Hangul tanpa tajuk"
     }
   }

@@ -2,36 +2,35 @@
   "buttons": {
     "addBlockBelow": "Pastga blok qo‘shish uchun bosing, yuqoriga bitta blok qo‘shish uchun {{key}} bilan bosing",
     "dragHint": "Ko‘chirish uchun sudrang, menyuni ochish uchun bosing",
-    "clickHint": "Menyuni ochish uchun bosing",
-    "closeBlockActions": "Blok amallarini yopish"
+    "clickHint": "Menyuni ochish uchun bosing"
   },
   "menu": {
     "ariaLabel": "Blok amallari",
     "phoneTitle": "Amallar",
     "insertBelow": "Pastga qo‘shish",
-    "duplicate": "Nusxalash",
+    "duplicate": "Nusxa yaratish",
     "turnInto": "Aylantirish",
-    "turnIntoMention": "Eslatmaga aylantirish",
+    "turnIntoMention": "@ havolasiga aylantirish",
     "copyCode": "Kodni nusxalash",
-    "wrapCode": "Kodni o‘rash",
+    "wrapCode": "Kodni qatorlarga bo‘lish",
     "codeLanguage": "Til",
     "formatCode": "Kodni formatlash",
     "copyLinkToBlock": "Blok havolasini nusxalash",
-    "copiedBlockLink": "Blok havolasi vaqtinchalik xotiraga nusxalandi",
+    "copiedBlockLink": "Blok havolasi buferga nusxalandi",
     "copyAllLinks": "Barcha havolalarni nusxalash",
     "moveTo": "Ko‘chirish",
-    "comment": "Sharh qoldirish",
-    "unsyncSyncedBlock": "Sinxrondan chiqarish",
-    "unsyncAllSyncedBlocks": "Barchasini sinxrondan chiqarish",
+    "comment": "Izoh qoldirish",
+    "unsyncSyncedBlock": "Sinxronlashdan chiqarish",
+    "unsyncAllSyncedBlocks": "Barchasini sinxronlashdan chiqarish",
     "color": "Rang",
     "phoneColorTitle": "Blok rangi",
     "delete": "O‘chirish",
-    "duplicateWithContent": "Mazmuni bilan nusxalash",
-    "duplicateWithoutContent": "Mazmunsiz nusxalash",
+    "duplicateWithContent": "Kontenti bilan nusxa yaratish",
+    "duplicateWithoutContent": "Kontentsiz nusxa yaratish",
     "listFormat": "Ro‘yxat formati",
     "formatDefault": "Standart",
     "bullet": {
-      "disc": "Disk",
+      "disc": "Doira",
       "circle": "Aylana",
       "square": "Kvadrat"
     },
@@ -48,30 +47,29 @@
       "none": "Yo‘q"
     },
     "turnIntoPage": "Sahifaga aylantirish",
-    "turnIntoInline": "Ichki ma’lumotlar bazasiga aylantirish",
+    "turnIntoInline": "Sahifa ichidagi bazaga aylantirish",
     "turnIntoDatabase": "Bazaga aylantirish",
     "searchActions": "Amallarni qidirish…",
-    "textColorNamed": "{{color}} matn",
     "textDirection": "Matn yo‘nalishi",
-    "suggestEdits": "Tahrirlarni taklif qilish",
+    "suggestEdits": "Tahrir taklifi kiritish",
     "headerRow": "Sarlavha qatori",
     "headerColumn": "Sarlavha ustuni",
     "fitWidth": "Kenglikka moslash",
     "presentHere": "Shu yerdan taqdimot",
     "beta": "Beta",
-    "blockCount_one": "{{count}} blok",
-    "blockCount_other": "{{count}} blok",
+    "blockCount_one": "{{count}} ta blok",
+    "blockCount_other": "{{count}} ta blok",
     "blockCountView_one": "{{count}} blok · {{view}}",
     "blockCountView_other": "{{count}} blok · {{view}}"
   },
   "turnMenu": {
     "columns": "Ustunlar",
-    "pageIn": "Sahifa ichida"
+    "pageIn": "Tanlangan joydagi sahifa"
   },
   "turnPageIn": {
     "title": "Sahifani qayerga joylashtirish",
     "failed": "Bu sahifaga joylashtirib bo‘lmadi",
-    "unavailable": "Sahifalar boshqa jamoa maydoniga, wiki yoki ma’lumotlar bazasiga o‘ta olmaydi"
+    "unavailable": "Sahifalarni boshqa jamoa maydoniga, vikiga yoki ma’lumotlar bazasiga ko‘chirib bo‘lmaydi"
   },
   "media": {
     "download": "Yuklab olish",
@@ -84,15 +82,15 @@
     "altText": "Muqobil matn",
     "replace": "Almashtirish",
     "copyImage": "Rasmni nusxalash",
-    "caption": "Izoh",
-    "moreOptions": "Boshqa parametrlar",
-    "copyingImage": "Nusxalanmoqda...",
-    "copiedImage": "Rasm vaqtinchalik xotiraga nusxalandi",
-    "couldNotCopyImage": "Rasmni vaqtinchalik xotiraga nusxalab bo‘lmadi",
+    "caption": "Ostki yozuv",
+    "moreOptions": "Boshqa variantlar",
+    "copyingImage": "Nusxalanmoqda…",
+    "copiedImage": "Rasm buferga nusxalandi",
+    "couldNotCopyImage": "Rasmni buferga nusxalab bo‘lmadi",
     "crop": "Rasmni kesish",
     "fit": "Tekislash",
     "rename": "Nomini o‘zgartirish",
-    "openWith": "Dasturda ochish",
+    "openWith": "Ilovada ochish",
     "allDocuments": "Barcha hujjatlar"
   },
   "align": {
@@ -121,8 +119,8 @@
     "activity": "Faoliyat",
     "activityEditor": "Tahrirlagan",
     "activityCreator": "Yaratgan",
-    "timeToday": "Bugun {{time}} da",
-    "timeYesterday": "Kecha {{time}} da"
+    "timeToday": "Bugun {{time}}da",
+    "timeYesterday": "Kecha {{time}}da"
   },
   "colorMenu": {
     "recent": "Yaqinda ishlatilgan",
@@ -156,21 +154,21 @@
     "copiedToClipboard": "Buferga nusxalandi",
     "couldNotCopy": "Nusxalab bo‘lmadi",
     "couldNotCopyLink": "Havolani nusxalab bo‘lmadi",
-    "copiedLinks": "Havolalar vaqtinchalik xotiraga nusxalandi"
+    "copiedLinks": "Havolalar buferga nusxalandi"
   },
   "turnInline": {
-    "title": "Inline ga aylantirish",
+    "title": "Sahifa ichidagi bazaga aylantirish",
     "links": "Bu sahifaga olib boruvchi havolalar avvalgidek ma’lumotlar bazasiga olib boradi.",
     "shares_one": "Faqat shu sahifaga berilgan {{count}} ta ulashish eski sahifada qoladi va ma’lumotlar bazasiga qo‘llanilmaydi.",
     "shares_other": "Faqat shu sahifaga berilgan {{count}} ta ulashish eski sahifada qoladi va ma’lumotlar bazasiga qo‘llanilmaydi.",
-    "comments_one": "{{count}} ta sahifa sharhi eski sahifada qoladi.",
-    "comments_other": "{{count}} ta sahifa sharhi eski sahifada qoladi.",
-    "confirm": "Inline ga aylantirish"
+    "comments_one": "{{count}} ta sahifa izohi eski sahifada qoladi.",
+    "comments_other": "{{count}} ta sahifa izohi eski sahifada qoladi.",
+    "confirm": "Sahifa ichidagi bazaga aylantirish"
   },
   "pageInPicker": {
-    "label": "Sahifani joylashtirish",
-    "suggested": "Taklif etilgan",
-    "expand": "Kengaytirish",
+    "label": "Sahifa joyini tanlash",
+    "suggested": "Tavsiya etilgan",
+    "expand": "Yoyish",
     "collapse": "Yig‘ish",
     "empty": "Sahifalar topilmadi",
     "private": "{{name}}ning shaxsiy sahifalari"
@@ -186,16 +184,16 @@
     "circle": "Doira",
     "square": "Kvadrat",
     "original": "Tahrirlash uchun asl rasm",
-    "move": "Kesish sohasini strelka tugmalari bilan ko‘chiring",
+    "move": "Kesish sohasini yo‘nalish tugmalari bilan ko‘chiring",
     "handles": {
       "nw": "Yuqori chap kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning",
       "n": "Yuqori kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning",
       "ne": "Yuqori o‘ng kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning",
       "e": "O‘ng kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning",
-      "se": "Janubi-sharqiy kesish tutqichini strelka tugmalari bilan ko‘chiring.",
-      "s": "Janubiy kesish tutqichini strelka tugmalari bilan ko‘chiring.",
-      "sw": "Janubi-g‘arbiy kesish tutqichini strelka tugmalari bilan ko‘chiring.",
-      "w": "G‘arbiy kesish tutqichini strelka tugmalari bilan ko‘chiring."
+      "se": "Pastki o‘ng kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning",
+      "s": "Pastki kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning",
+      "sw": "Pastki chap kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning",
+      "w": "Chap kesish tutqichini ko‘chirish uchun yo‘nalish tugmalaridan foydalaning"
     }
   },
   "page": {
@@ -209,7 +207,7 @@
     "openAsPage": "Sahifa sifatida ochish",
     "openInNewTab": "Yangi varaqda ochish",
     "copyLink": "Havolani nusxalash",
-    "copiedLink": "Blok havolasi vaqtinchalik xotiraga nusxalandi",
+    "copiedLink": "Blok havolasi buferga nusxalandi",
     "moveToTrash": "Savatga ko‘chirish",
     "archive": "Arxivlash",
     "openInSidePeek": "Yon ko‘rinishda ochish",
@@ -217,15 +215,27 @@
     "simpleTableNeedsFullAccess": "Buni faqat to‘liq ruxsatga ega odamlar oddiy jadvalga aylantira oladi.",
     "tableTitleColumn": "Sarlavha",
     "tableColumn": "{{count}}-ustun",
-    "tooLargeToTurn": "Bir vaqtda aylantirish uchun juda katta."
+    "tooLargeToTurn": "Bir martada aylantirish uchun juda katta."
   },
   "tip": {
-    "click": "Bosib",
-    "below": "pastga qo‘shish uchun",
-    "optionClick": "{{key}} bilan bosib",
+    "click": "Bosish:",
+    "below": "pastga qo‘shish",
+    "optionClick": "{{key}} bilan bosish:",
     "optionKey": "Option",
-    "above": "yuqoriga qo‘shish uchun",
-    "drag": "Tortib <note>ko‘chirish</note>",
+    "above": "yuqoriga qo‘shish",
+    "drag": "<note>Ko‘chirish uchun</note> sudrang",
     "menu": "<note>Menyuni ochish uchun</note> bosing <note>yoki</note> <kbd>{{key}}</kbd>"
+  },
+  "textColors": {
+    "default": "Standart matn",
+    "gray": "Kulrang matn",
+    "brown": "Jigarrang matn",
+    "orange": "To‘q sariq matn",
+    "yellow": "Sariq matn",
+    "green": "Yashil matn",
+    "blue": "Ko‘k matn",
+    "purple": "Binafsha matn",
+    "pink": "Pushti matn",
+    "red": "Qizil matn"
   }
 }

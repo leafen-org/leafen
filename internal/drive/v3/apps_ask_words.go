@@ -1,78 +1,46 @@
 package v3
 
-import "leafen.org/leafen/internal/delivery"
+import (
+	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/meant"
+)
 
-// askWords are what a person is asked of their apps' requests, as the
-// drive's screens say the same things; {1} and on are what a line is said of.
-var askWords = map[string]map[string]string{
+// organizationWords are what an administrator is asked of their agent's
+// changes to the organization, which the agent puts to them in their
+// conversation. What an installed app asks its person on a screen of
+// Leafen's has its words in every language the screens speak (internal/meant).
+var organizationWords = map[string]map[string]string{
 	delivery.Korean: {
-		"opens": "더 많은 사람에게 열기", "movesOpen": "더 많은 사람이 보는 폴더로 이동", "movesTo": "이동할 폴더: ‘{1}’",
-		"comesToBe": "{1} — {2}로 볼 수 있게 됩니다",
-		"deletes":   "영구 삭제", "deletesInside": "폴더에 든 항목도 모두 삭제됩니다.",
-		"emptiesTrash": "휴지통 비우기", "emptiesTrashMore": "휴지통에 있는 항목이 모두 영구 삭제됩니다.",
-		"deletesVersion": "이전 버전 영구 삭제",
-		"publishes":      "웹에 게시", "publishedOutside": "링크가 있는 사람은 로그인하지 않고 읽을 수 있습니다.", "publishedInside": "조직의 사용자가 링크로 읽을 수 있습니다.",
-		"shares": "공유", "givesAway": "소유권 이전", "changesShare": "공유 권한 변경", "endsShare": "공유 중지",
-		"as": "{1} — {2}", "fromTo": "{1} — {2} → {3}", "person": "{1}", "outside": "조직 외부 사용자입니다.",
-		"told": "알림 이메일을 보냅니다.", "message": "메시지: {1}", "subject": "제목: {1}", "to": "받는사람: {1}",
-		"invites": "초대 링크 만들기", "asksAccess": "액세스 권한 요청", "asksAccessMore": "소유자에게 요청이 전달됩니다.", "refusesAccess": "액세스 요청 거부",
-		"approval": "승인 요청에 응답", "approval.approve": "승인", "approval.decline": "승인 거부", "approval.cancel": "승인 요청 취소",
-		"approval.comment": "승인 요청에 댓글 달기", "approval.reassign": "승인 검토자 변경",
-		"writes": "이메일 보내기", "asksToSign": "전자 서명 요청", "signer": "서명자: {1}", "cancelsSignature": "전자 서명 요청 취소",
-		"changesDrive": "공유 드라이브 설정 변경", "deletesDrive": "공유 드라이브 삭제", "deletesDriveMore": "멤버가 더 이상 열 수 없습니다.",
-		"drive.name": "새 이름: ‘{1}’", "drive.theme": "테마를 바꿉니다.", "drive.is": "{1}: {2}", "on": "사용", "off": "사용 안함",
-		"drive.domainOnly": "조직 외부 사용자 제한", "drive.membersOnly": "멤버가 아닌 사용자 제한", "drive.foldersManagers": "관리자만 폴더 공유",
-		"drive.readersDontCopy": "뷰어와 댓글 작성자의 다운로드·인쇄·복사 제한", "drive.writersDontCopy": "편집자의 다운로드·인쇄·복사 제한",
-		"givesTemplate": "조직 템플릿으로 제출", "changesTemplate": "조직 템플릿 변경", "endsTemplate": "조직 템플릿에서 삭제",
-		"rewinds": "내 드라이브 전체를 지난 시점으로 복원", "rewindsMore": "복원할 시점: {1}",
-		"takesOut": "드라이브 전체 내보내기", "takesOutMore": "내 드라이브의 모든 파일이 하나로 묶여 앱에 전달됩니다.",
-		"anyone": "링크가 있는 모든 사용자", "organization": "조직의 모든 사용자", "group": "그룹",
-		"role.reader": "뷰어", "role.commenter": "댓글 작성자", "role.writer": "편집자", "role.fileOrganizer": "콘텐츠 관리자", "role.organizer": "관리자", "role.owner": "소유자",
-		"fromTo2": "{1} → {2}", "sharesImport": "가져온 파일을 전처럼 공유", "sharesMigration": "이전한 파일을 전처럼 공유",
-		"org.changes": "조직 관리 설정 변경", "org.movesUser": "사용자를 다른 조직 단위로 이동", "org.deletesUnit": "조직 단위 삭제", "org.renames": "조직 이름 변경",
-		"org.sets": "드라이브 설정 변경", "org.resets": "드라이브 설정을 상위 단위의 값으로 되돌리기", "org.ordersGroups": "그룹 우선순위 변경",
-		"org.setsDomains": "허용된 도메인 변경", "org.savesDirectory": "맞춤 디렉토리 저장", "org.deletesDirectory": "맞춤 디렉토리 삭제",
+		"sharesImport": "가져온 파일을 전처럼 공유", "sharesMigration": "이전한 파일을 전처럼 공유", "org.changes": "조직 관리 설정 변경", "org.movesUser": "사용자를 다른 조직 단위로 이동",
+		"org.deletesUnit": "조직 단위 삭제", "org.renames": "조직 이름 변경", "org.sets": "드라이브 설정 변경", "org.resets": "드라이브 설정을 상위 단위의 값으로 되돌리기",
+		"org.ordersGroups": "그룹 우선순위 변경", "org.setsDomains": "허용된 도메인 변경", "org.savesDirectory": "맞춤 디렉토리 저장", "org.deletesDirectory": "맞춤 디렉토리 삭제",
 		"org.savesAudience": "공유 대상 그룹 저장", "org.deletesAudience": "공유 대상 그룹 삭제", "org.transfers": "한 사람의 파일 소유권을 모두 이전",
-		"org.movesDrive": "공유 드라이브를 다른 조직 단위로 이동", "org.savesEditor": "외부 편집기 설정 저장", "org.setsTemplate": "기본 템플릿 지정",
-		"org.syncsTemplate": "기본 템플릿 동기화", "org.deletesLabel": "라벨 삭제", "org.labelUsers": "라벨 사용 권한 변경",
-		"org.savesRule": "데이터 보호 규칙 저장", "org.deletesRule": "데이터 보호 규칙 삭제", "org.savesDetector": "감지기 저장", "org.deletesDetector": "감지기 삭제",
-		"org.turnsTrust": "신뢰 규칙 사용 여부 변경", "org.savesTrust": "신뢰 규칙 저장", "org.deletesTrust": "신뢰 규칙 삭제",
-		"org.savesRetention": "보관 규칙 저장", "org.deletesRetention": "보관 규칙 삭제", "org.turnsMatter": "법적 사안 상태 변경", "org.deletesMatter": "법적 사안 삭제",
-		"org.savesHold": "보존 조치 저장", "org.deletesHold": "보존 조치 삭제", "org.exports": "법적 사안의 파일 내보내기", "org.deletesExport": "내보낸 파일 삭제",
+		"org.movesDrive": "공유 드라이브를 다른 조직 단위로 이동", "org.savesEditor": "외부 편집기 설정 저장", "org.setsTemplate": "기본 템플릿 지정", "org.syncsTemplate": "기본 템플릿 동기화",
+		"org.deletesLabel": "라벨 삭제", "org.labelUsers": "라벨 사용 권한 변경", "org.savesRule": "데이터 보호 규칙 저장", "org.deletesRule": "데이터 보호 규칙 삭제",
+		"org.savesDetector": "감지기 저장", "org.deletesDetector": "감지기 삭제", "org.turnsTrust": "신뢰 규칙 사용 여부 변경", "org.savesTrust": "신뢰 규칙 저장",
+		"org.deletesTrust": "신뢰 규칙 삭제", "org.savesRetention": "보관 규칙 저장", "org.deletesRetention": "보관 규칙 삭제", "org.turnsMatter": "법적 사안 상태 변경",
+		"org.deletesMatter": "법적 사안 삭제", "org.savesHold": "보존 조치 저장", "org.deletesHold": "보존 조치 삭제", "org.exports": "법적 사안의 파일 내보내기",
+		"org.deletesExport": "내보낸 파일 삭제",
 	},
 	delivery.English: {
-		"opens": "Open to more people", "movesOpen": "Move to a folder more people see", "movesTo": "To the folder ‘{1}’",
-		"comesToBe": "{1} can then open it ({2})",
-		"deletes":   "Delete forever", "deletesInside": "Everything in the folder is deleted too.",
-		"emptiesTrash": "Empty trash", "emptiesTrashMore": "Everything in the trash is deleted forever.",
-		"deletesVersion": "Delete an earlier version forever",
-		"publishes":      "Publish to the web", "publishedOutside": "Anyone with the link can read it without logging in.", "publishedInside": "The organization’s people can read it with the link.",
-		"shares": "Share", "givesAway": "Transfer ownership", "changesShare": "Change who can do what", "endsShare": "Stop sharing",
-		"as": "{1} — {2}", "fromTo": "{1} — {2} → {3}", "person": "{1}", "outside": "They are outside the organization.",
-		"told": "They get an email about it.", "message": "Message: {1}", "subject": "Subject: {1}", "to": "To: {1}",
-		"invites": "Make an invitation link", "asksAccess": "Request access", "asksAccessMore": "The request goes to the owner.", "refusesAccess": "Deny a request for access",
-		"approval": "Answer an approval request", "approval.approve": "Approve", "approval.decline": "Reject", "approval.cancel": "Cancel an approval request",
-		"approval.comment": "Comment on an approval request", "approval.reassign": "Change the approvers",
-		"writes": "Send an email", "asksToSign": "Request signatures", "signer": "Signer: {1}", "cancelsSignature": "Cancel a request for signatures",
-		"changesDrive": "Change a shared drive’s settings", "deletesDrive": "Delete a shared drive", "deletesDriveMore": "Its members can no longer open it.",
-		"drive.name": "New name: ‘{1}’", "drive.theme": "Its theme changes.", "drive.is": "{1}: {2}", "on": "On", "off": "Off",
-		"drive.domainOnly": "Only people of the organization", "drive.membersOnly": "Only members", "drive.foldersManagers": "Only managers share folders",
-		"drive.readersDontCopy": "Viewers and commenters can’t download, print or copy", "drive.writersDontCopy": "Editors can’t download, print or copy",
-		"givesTemplate": "Submit an organization template", "changesTemplate": "Change an organization template", "endsTemplate": "Remove an organization template",
-		"rewinds": "Take all of My Drive back to an earlier time", "rewindsMore": "Back to {1}",
-		"takesOut": "Export the whole drive", "takesOutMore": "Every file of My Drive goes to the app in one archive.",
-		"anyone": "Anyone with the link", "organization": "Everyone in the organization", "group": "Group",
-		"role.reader": "Viewer", "role.commenter": "Commenter", "role.writer": "Editor", "role.fileOrganizer": "Content manager", "role.organizer": "Manager", "role.owner": "Owner",
-		"fromTo2": "{1} → {2}", "sharesImport": "Share imported files as they were", "sharesMigration": "Share migrated files as they were",
-		"org.changes": "Change the organization’s settings", "org.movesUser": "Move a person to another org unit", "org.deletesUnit": "Delete an org unit", "org.renames": "Rename the organization",
-		"org.sets": "Change a Drive setting", "org.resets": "Reset a Drive setting to the unit above", "org.ordersGroups": "Change the order of groups",
-		"org.setsDomains": "Change the allowlisted domains", "org.savesDirectory": "Save a custom directory", "org.deletesDirectory": "Delete a custom directory",
-		"org.savesAudience": "Save a target audience", "org.deletesAudience": "Delete a target audience", "org.transfers": "Transfer the ownership of all of a person’s files",
-		"org.movesDrive": "Move a shared drive to another org unit", "org.savesEditor": "Save an outside editor’s settings", "org.setsTemplate": "Make a default template",
-		"org.syncsTemplate": "Sync a default template", "org.deletesLabel": "Delete a label", "org.labelUsers": "Change who may use a label",
-		"org.savesRule": "Save a data protection rule", "org.deletesRule": "Delete a data protection rule", "org.savesDetector": "Save a detector", "org.deletesDetector": "Delete a detector",
-		"org.turnsTrust": "Turn the trust rules on or off", "org.savesTrust": "Save a trust rule", "org.deletesTrust": "Delete a trust rule",
-		"org.savesRetention": "Save a retention rule", "org.deletesRetention": "Delete a retention rule", "org.turnsMatter": "Change a legal matter’s state", "org.deletesMatter": "Delete a legal matter",
-		"org.savesHold": "Save a hold", "org.deletesHold": "Delete a hold", "org.exports": "Export a legal matter’s files", "org.deletesExport": "Delete an export",
+		"sharesImport": "Share imported files as they were", "sharesMigration": "Share migrated files as they were",
+		"org.changes": "Change the organization’s settings", "org.movesUser": "Move a person to another org unit", "org.deletesUnit": "Delete an org unit",
+		"org.renames": "Rename the organization", "org.sets": "Change a Drive setting", "org.resets": "Reset a Drive setting to the unit above",
+		"org.ordersGroups": "Change the order of groups", "org.setsDomains": "Change the allowlisted domains",
+		"org.savesDirectory": "Save a custom directory", "org.deletesDirectory": "Delete a custom directory", "org.savesAudience": "Save a target audience",
+		"org.deletesAudience": "Delete a target audience", "org.transfers": "Transfer the ownership of all of a person’s files",
+		"org.movesDrive": "Move a shared drive to another org unit", "org.savesEditor": "Save an outside editor’s settings",
+		"org.setsTemplate": "Make a default template", "org.syncsTemplate": "Sync a default template", "org.deletesLabel": "Delete a label",
+		"org.labelUsers": "Change who may use a label", "org.savesRule": "Save a data protection rule", "org.deletesRule": "Delete a data protection rule",
+		"org.savesDetector": "Save a detector", "org.deletesDetector": "Delete a detector", "org.turnsTrust": "Turn the trust rules on or off",
+		"org.savesTrust": "Save a trust rule", "org.deletesTrust": "Delete a trust rule", "org.savesRetention": "Save a retention rule",
+		"org.deletesRetention": "Delete a retention rule", "org.turnsMatter": "Change a legal matter’s state", "org.deletesMatter": "Delete a legal matter",
+		"org.savesHold": "Save a hold", "org.deletesHold": "Delete a hold", "org.exports": "Export a legal matter’s files",
+		"org.deletesExport": "Delete an export",
 	},
+}
+
+// organization is what such a change does, in the question's language.
+func (asking *asking) organization(word string) meant.Line {
+	return meant.Plain(organizationWords[asking.language][word])
 }

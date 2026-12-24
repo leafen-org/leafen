@@ -1,7 +1,7 @@
 // Daily Briefing's screens: the page (the briefing and the morning notice's
 // settings), the side panel beside any page and the block in a page. The
 // briefing and the settings are the app's worker's, run as the person.
-import { context, openPage, resize, run } from "./leafen.js";
+import { context, openPage, recall, remember, resize, run } from "./leafen.js";
 import { formatDay, fullDay } from "./dates.js";
 import { wordsIn } from "./words.js";
 
@@ -79,13 +79,20 @@ async function settingsCard() {
 }
 
 async function render() {
-  let briefing;
-  try {
-    briefing = await run("today");
-  } catch (error) {
+  const reading = run("today").then((briefing) => ({ briefing }), (error) => ({ error }));
+  // The day's briefing as it last was here, drawn at once; what is read takes its place.
+  const last = await recall("today");
+  if (last && calendarDay(last.date)?.toDateString() === new Date().toDateString()) draw(last);
+  const { briefing, error } = await reading;
+  if (error) {
     root.replaceChildren(h("p", { class: "status", role: "alert" }, `${w.failed} ${error.message}`));
     return;
   }
+  void remember("today", briefing);
+  draw(briefing, place === "index" ? await settingsCard() : null);
+}
+
+function draw(briefing, settings = null) {
   const { counts } = briefing;
   const missing = !briefing.allowed ? h("p", { class: "status", role: "status" }, w.notAllowed)
     : !briefing.workspaces ? h("p", { class: "status", role: "status" }, w.noWorkspace)
@@ -109,7 +116,7 @@ async function render() {
     list("overdue", w.overdue, briefing.overdue, due, limit, counts.overdue), list("today", w.today, briefing.today, due, limit, counts.today),
     list("soon", w.soon, briefing.soon, due, limit, counts.soon), list("mentions", w.mentions, mentionItems, mentionMeta, limit, briefing.unread),
     briefing.undated ? h("p", { class: "meta" }, w.undated(briefing.undated)) : null,
-    place === "index" ? await settingsCard() : null,
+    settings,
   ].filter(Boolean));
 }
 

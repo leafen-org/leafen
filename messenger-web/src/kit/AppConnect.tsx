@@ -1,11 +1,12 @@
-// An app's standardized sign-in, as Slack's: beside its tabs, Connect (or
-// Manage connection once connected) — shown once the app has said whether
-// the reader is connected; pressed, the app opens its connect window: its
-// service's mark and name, who is connected, and Connect or Disconnect.
+// An app's standardized sign-in: beside its tabs, Connect (or Manage connection
+// once connected) — shown once the app has said whether the reader is
+// connected; pressed, the app opens its connect window: its service's mark and
+// name, who is connected, and Connect or Disconnect.
 import { useEffect, useState } from "react";
 
 import { acted } from "../act";
 import { callMethod } from "../api";
+import type { AppConnectionChangedEvent, AppConnectionProvider as Provider, AppConnectWindowEvent } from "../appConnectionsWire.generated";
 import { Over } from "../Confirm";
 import * as I from "../icons";
 import { useLive } from "../liveBus";
@@ -14,22 +15,20 @@ import { Picture } from "../OutsidePicture";
 import type { Words } from "../words";
 import { SCREEN } from "./screen";
 
-type Provider = { value: string; name: string; is_connected: boolean; icon_url?: string; connected_identity?: string; connected_context?: string; auth_url?: string; disconnect_url?: string };
-
 export function AppConnect({ t, app }: { t: Words; app: string }) {
   const [status, setStatus] = useState("");
   const [window_, setWindow] = useState<Provider | null>(null);
   useEffect(() => {
     let alive = true;
-    void callMethod("apps.userConnection.status", { app_id: app }).then((answer) => alive && answer.ok && setStatus(String(answer.status ?? "")));
+    void callMethod("apps.userConnection.status", { app_id: app }).then((answer) => alive && answer.ok && setStatus(answer.status));
     return () => {
       alive = false;
     };
   }, [app]);
   useLive((event) => {
     if (event.app_id !== app) return;
-    if (event.type === "app_connection_changed" && event.status) setStatus(String(event.status));
-    if (event.type === "app_connect_window") setWindow(event.provider as Provider);
+    if (event.type === "app_connection_changed" && event.status) setStatus((event as unknown as AppConnectionChangedEvent).status);
+    if (event.type === "app_connect_window") setWindow((event as unknown as AppConnectWindowEvent).provider);
   });
   if (!status) return null;
   const press = (provider: Provider, connect: boolean) => {

@@ -53,7 +53,8 @@ type databasePropertyAccessTarget struct {
 }
 
 // authorizeDatabasePropertyAccessEditor finds the data source's property and
-// checks the person has full access to its database.
+// checks the person has full access to its database; one who opens it with
+// less hears what a property's access takes (databasePropertyAccessRefused).
 func authorizeDatabasePropertyAccessEditor(app core.App, actorID, dataSourceID, propertyID string) (databasePropertyAccessTarget, error) {
 	target := databasePropertyAccessTarget{}
 	err := app.DB().NewQuery(`
@@ -69,8 +70,8 @@ func authorizeDatabasePropertyAccessEditor(app core.App, actorID, dataSourceID, 
 	if err != nil {
 		return target, err
 	}
-	if _, err := authorizePageAccessRole(app, actorID, target.PageID, pageAccessRoleFullAccess); isPermissionDenied(err) {
-		return target, errDatabasePropertyAccessNotFound
+	if _, err := authorizePageHolding(app, actorID, target.PageID, pageAccessRoleFullAccess); isPermissionDenied(err) {
+		return target, databasePropertyAccessRefused(app, actorID, target.PageID)
 	} else if err != nil {
 		return target, err
 	}

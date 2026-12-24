@@ -6,7 +6,7 @@
   "keepingAlways": "Ogni visualizzazione qui viene registrata e conservata",
   "serverOff": "Gli amministratori di questo server hanno disattivato il registro di lettura; viene mostrato solo ciò che è stato registrato in precedenza.",
   "readers": "Chi può leggere questo registro",
-  "readersFullAccess": "Tutti con accesso completo",
+  "readersFullAccess": "Chi ha accesso completo",
   "readersCompliance": "Solo gli amministratori della conformità",
   "readersFrom": "Impostato per i soli amministratori della conformità in {{name}}",
   "empty": "Ancora nessuna registrazione",
@@ -23,7 +23,7 @@
     "watchOn": "ha attivato la registrazione",
     "watchOff": "ha disattivato la registrazione",
     "readersCompliance": "ha limitato questo registro agli amministratori della conformità",
-    "readersFullAccess": "ha consentito a tutti con accesso completo di visualizzare questo registro"
+    "readersFullAccess": "ha consentito a chiunque abbia accesso completo di visualizzare questo registro"
   },
   "via": {
     "appOpen": "Aperto nell'app",
@@ -33,7 +33,7 @@
     "mcp": "Agente",
     "mcpClient": "Agente · {{client}}",
     "share": "Link di condivisione",
-    "export": "Esporta",
+    "export": "Esportazione",
     "fileLink": "Link del file",
     "app": "App"
   }

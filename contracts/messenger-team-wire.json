@@ -3,10 +3,28 @@
   "name": "messenger-team",
   "methods": [
     { "goName": "teamInfo", "tsName": "info", "name": "team.info", "answer": "TeamInfoAnswer" },
-    { "goName": "adminTeamsSettingsSetIcon", "tsName": "setIcon", "name": "admin.teams.settings.setIcon", "answer": "TeamIconAnswer" }
+    { "goName": "adminTeamsSettingsSetIcon", "tsName": "setIcon", "name": "admin.teams.settings.setIcon", "answer": "TeamIconAnswer" },
+    { "goName": "teamPreferencesList", "tsName": "preferences", "name": "team.preferences.list", "answer": "TeamPreferencesAnswer" },
+    { "goName": "teamPrefsGet", "tsName": "prefs", "name": "team.prefs.get", "answer": "TeamPrefsAnswer" },
+    { "goName": "teamBillingInfo", "tsName": "billing", "name": "team.billing.info", "answer": "BillingInfoAnswer" },
+    { "goName": "teamBillableInfo", "tsName": "billableInfo", "name": "team.billableInfo", "answer": "BillableInfoAnswer" },
+    { "goName": "teamIntegrationLogs", "tsName": "integrationLogs", "name": "team.integrationLogs", "answer": "IntegrationLogsAnswer" },
+    { "goName": "teamAccessLogs", "tsName": "accessLogs", "name": "team.accessLogs", "answer": "AccessLogsAnswer" },
+    { "goName": "teamProfileGet", "tsName": "profile", "name": "team.profile.get", "answer": "TeamProfileAnswer" },
+    { "goName": "teamProfileSet", "tsName": "setProfile", "name": "team.profile.set", "answer": "TeamProfileSetAnswer" },
+    { "goName": "teamAutoRepliesList", "tsName": "autoReplies", "name": "team.autoReplies.list", "answer": "AutoRepliesAnswer" },
+    { "goName": "teamAutoRepliesSave", "tsName": "saveAutoReply", "name": "team.autoReplies.save", "answer": "AutoReplySavedAnswer" },
+    { "goName": "teamAutoRepliesRemove", "tsName": "removeAutoReply", "name": "team.autoReplies.remove" },
+    { "goName": "teamChannelPrefixesList", "tsName": "channelPrefixes", "name": "team.channelPrefixes.list", "answer": "ChannelPrefixesAnswer" },
+    { "goName": "teamChannelPrefixesAdd", "tsName": "addChannelPrefix", "name": "team.channelPrefixes.add", "answer": "ChannelPrefixAddedAnswer" },
+    { "goName": "teamChannelPrefixesRemove", "tsName": "removeChannelPrefix", "name": "team.channelPrefixes.remove" },
+    { "goName": "teamExternalTeamsList", "tsName": "externalTeams", "name": "team.externalTeams.list", "answer": "ExternalTeamsAnswer" },
+    { "goName": "teamExternalTeamsDisconnect", "tsName": "disconnectExternalTeam", "name": "team.externalTeams.disconnect" }
   ],
   "events": [
-    { "goName": "teamIconChange", "type": "team_icon_change", "record": "TeamIconChangeEvent" }
+    { "goName": "teamIconChange", "type": "team_icon_change", "record": "TeamIconChangeEvent" },
+    { "goName": "teamPrefChange", "type": "team_pref_change", "record": "TeamPrefChangeEvent" },
+    { "goName": "teamProfileChange", "type": "team_profile_change", "record": "TeamProfileChangeEvent" }
   ],
   "records": [
     {
@@ -28,7 +46,7 @@
     {
       "goName": "teamIconWire",
       "tsName": "TeamIcon",
-      "about": "A workspace's picture as Slack says one, one size here at every size's\nname; image_default where it has none. Its fields in the order their\nnames sort, as the answers write them.",
+      "about": "A workspace's picture as the Web API says one, one size here at every\nsize's name; image_default where it has none. Its fields in the order their\nnames sort, as the answers write them.",
       "fields": [
         { "goName": "Image102", "jsonName": "image_102", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Image132", "jsonName": "image_132", "goType": "string", "tsType": "string", "optional": true },
@@ -64,6 +82,328 @@
       "fields": [
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"team_icon_change\"" },
         { "goName": "Icon", "jsonName": "icon", "goType": "teamIconWire", "tsType": "TeamIcon" }
+      ]
+    },
+    {
+      "goName": "teamPreferencesAnswer",
+      "tsName": "TeamPreferencesAnswer",
+      "about": "The workspace's rules as Slack's team.preferences.list says them: for how\nmany minutes a message may be changed (-1 for ever), whether its writer\ndeletes it, whether full names show, who uploads files and who posts in\nthe general channel.",
+      "fields": [
+        { "goName": "AllowMessageDeletion", "jsonName": "allow_message_deletion", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DisableFileUploads", "jsonName": "disable_file_uploads", "goType": "string", "tsType": "string" },
+        { "goName": "DisplayRealNames", "jsonName": "display_real_names", "goType": "bool", "tsType": "boolean" },
+        { "goName": "MsgEditWindowMins", "jsonName": "msg_edit_window_mins", "goType": "int", "tsType": "number" },
+        { "goName": "WhoCanPostGeneral", "jsonName": "who_can_post_general", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "teamPrefsAnswer",
+      "tsName": "TeamPrefsAnswer",
+      "about": "What every member's screens follow of the workspace (team.prefs.get).",
+      "fields": [
+        { "goName": "Prefs", "jsonName": "prefs", "goType": "teamPrefsWire", "tsType": "TeamPrefs" }
+      ]
+    },
+    {
+      "goName": "teamPrefsWire",
+      "tsName": "TeamPrefs",
+      "about": "The workspace's settings every member's screens follow, by the Web API's\nnames where it has them: how names, email addresses and pronouns show, what the\nscreens offer, the theme drawn for those who chose none, the three quick\nreactions and the suggested statuses, and whether a file's link may be made for\nanyone. Its fields in the order their names sort, as the answer writes them;\neach one's change is told by team_pref_change.",
+      "fields": [
+        { "goName": "AllowDisplayPronouns", "jsonName": "allow_display_pronouns", "goType": "bool", "tsType": "boolean" },
+        { "goName": "AltTextReminder", "jsonName": "alt_text_reminder", "goType": "string", "tsType": "string", "about": "\"always\" asks everyone for a picture's words; \"user\" as each chose." },
+        { "goName": "CanvasHistoryEnabled", "jsonName": "canvas_history_enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanvasPrintingEnabled", "jsonName": "canvas_printing_enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanvasRestrictedSharing", "jsonName": "canvas_restricted_sharing", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CustomStatusPresets", "jsonName": "custom_status_presets", "goType": "[][4]string", "tsType": "[emoji: string, words: string, canonical: string, lasts: string][]", "about": "Each suggested status: its emoji, its words, the words of the built-in\none it is (\"\" for one of the workspace's), and how long it lasts." },
+        { "goName": "CustomUsernamePolicy", "jsonName": "custom_username_policy", "goType": "string", "tsType": "string" },
+        { "goName": "DisallowPublicFileURLs", "jsonName": "disallow_public_file_urls", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DisplayEmailAddresses", "jsonName": "display_email_addresses", "goType": "string", "tsType": "string", "about": "Who sees a member's email address: \"none\", \"members\" or \"everyone\"." },
+        { "goName": "DisplayRealNames", "jsonName": "display_real_names", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DisplayRealNamesInMentions", "jsonName": "display_real_names_in_mentions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ExternalGroupToPrivate", "jsonName": "external_group_to_private", "goType": "bool", "tsType": "boolean", "about": "Whether a group with people of other organizations may be made a private\nchannel." },
+        { "goName": "FirstLists", "jsonName": "first_lists", "goType": "string", "tsType": "string", "about": "Which lists it began with, for the names of its call sounds: \"own\", or\n\"\" for a workspace made before those." },
+        { "goName": "GuestsCreatePrivateChannels", "jsonName": "guests_create_private_channels", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ListRestrictedSharing", "jsonName": "list_restricted_sharing", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ListsEnabled", "jsonName": "lists_enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ProfileHidden", "jsonName": "profile_hidden", "goType": "[]string", "tsType": "string[]", "about": "The parts of profiles turned off: sections and standard fields." },
+        { "goName": "QuickReactions", "jsonName": "quick_reactions", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "StartChannel", "jsonName": "start_channel", "goType": "string", "tsType": "string", "about": "The channel a new member's screens open at first, \"\" for the general one." },
+        { "goName": "StarterChannels", "jsonName": "starter_channels", "goType": "map[string]string", "tsType": "Record<string, string> | null", "about": "The channels its sign-up made besides the general one, by what they are\nfor; null where it made none." },
+        { "goName": "StatsOnlyAdmins", "jsonName": "stats_only_admins", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Theme", "jsonName": "theme", "goType": "string", "tsType": "string" },
+        { "goName": "WorkflowExportEnabled", "jsonName": "workflow_export_enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "WorkflowsExportCsvEnabled", "jsonName": "workflows_export_csv_enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "WorkflowsOutside", "jsonName": "workflows_outside", "goType": "bool", "tsType": "boolean", "about": "Whether a workflow's builder may let other organizations run it." }
+      ]
+    },
+    {
+      "goName": "billingInfoAnswer",
+      "tsName": "BillingInfoAnswer",
+      "about": "The workspace's plan, as Slack's team.billing.info says it.",
+      "fields": [
+        { "goName": "Plan", "jsonName": "plan", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "billableInfoAnswer",
+      "tsName": "BillableInfoAnswer",
+      "about": "Whether each member, or the one asked of, is billed: those deactivated\nare not.",
+      "fields": [
+        { "goName": "BillableInfo", "jsonName": "billable_info", "goType": "map[string]billableWire", "tsType": "Record<string, Billable>" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "billableWire",
+      "tsName": "Billable",
+      "fields": [
+        { "goName": "BillingActive", "jsonName": "billing_active", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "integrationLogsAnswer",
+      "tsName": "IntegrationLogsAnswer",
+      "about": "The apps put into the organization and taken out of it, the latest\nfirst, a page at a time.",
+      "fields": [
+        { "goName": "Logs", "jsonName": "logs", "goType": "[]integrationLogWire", "tsType": "IntegrationLog[]" },
+        { "goName": "Paging", "jsonName": "paging", "goType": "searchPagingWire", "tsType": "SearchPaging" }
+      ]
+    },
+    {
+      "goName": "integrationLogWire",
+      "tsName": "IntegrationLog",
+      "about": "An app put in or taken out, as the Web API's integration logs say it: the\napp, who did it and when (Unix seconds, as words). Its fields in the order their\nnames sort, as the answer writes them.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "AppType", "jsonName": "app_type", "goType": "string", "tsType": "string" },
+        { "goName": "ChangeType", "jsonName": "change_type", "goType": "string", "tsType": "\"added\" | \"removed\"" },
+        { "goName": "Date", "jsonName": "date", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" },
+        { "goName": "UserName", "jsonName": "user_name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "accessLogsAnswer",
+      "tsName": "AccessLogsAnswer",
+      "about": "The workspace's people's sign-ins, one line for each device, the latest\nfirst, a page at a time.",
+      "fields": [
+        { "goName": "Logins", "jsonName": "logins", "goType": "[]accessLogWire", "tsType": "AccessLog[]" },
+        { "goName": "Paging", "jsonName": "paging", "goType": "accessLogsPagingWire", "tsType": "AccessLogsPaging" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "accessLogWire",
+      "tsName": "AccessLog",
+      "about": "A person's sign-ins from one device — a program at an address —, as\nSlack's team.accessLogs says them: the first and the last (Unix seconds)\nand how many. client and device are Leafen's own: what it was made with,\nand the device as the server's screens name it. Its fields in the order\ntheir names sort, as the answer writes them.",
+      "fields": [
+        { "goName": "Client", "jsonName": "client", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Country", "jsonName": "country", "goType": "string", "tsType": "string" },
+        { "goName": "DateFirst", "jsonName": "date_first", "goType": "int64", "tsType": "number" },
+        { "goName": "DateLast", "jsonName": "date_last", "goType": "int64", "tsType": "number" },
+        { "goName": "Device", "jsonName": "device", "goType": "string", "tsType": "string" },
+        { "goName": "IP", "jsonName": "ip", "goType": "string", "tsType": "string" },
+        { "goName": "ISP", "jsonName": "isp", "goType": "string", "tsType": "string" },
+        { "goName": "RealName", "jsonName": "real_name", "goType": "string", "tsType": "string" },
+        { "goName": "Region", "jsonName": "region", "goType": "string", "tsType": "string" },
+        { "goName": "UserAgent", "jsonName": "user_agent", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" },
+        { "goName": "Username", "jsonName": "username", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "accessLogsPagingWire",
+      "tsName": "AccessLogsPaging",
+      "about": "How many a page holds, and which it is. Its fields in name order, as a\nmap's.",
+      "fields": [
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Page", "jsonName": "page", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "teamProfileAnswer",
+      "tsName": "TeamProfileAnswer",
+      "about": "The fields of the workspace's own its people's profiles have, and the\nsections they show in.",
+      "fields": [
+        { "goName": "Profile", "jsonName": "profile", "goType": "teamProfileWire", "tsType": "TeamProfile" }
+      ]
+    },
+    {
+      "goName": "teamProfileSetAnswer",
+      "tsName": "TeamProfileSetAnswer",
+      "about": "The fields as they stand once changed; changed_by_others, where the call\nsaid what it had read, whether someone else had changed them meanwhile —\ntheir change kept.",
+      "fields": [
+        { "goName": "ChangedByOthers", "jsonName": "changed_by_others", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Profile", "jsonName": "profile", "goType": "teamProfileWire", "tsType": "TeamProfile" }
+      ]
+    },
+    {
+      "goName": "teamProfileWire",
+      "tsName": "TeamProfile",
+      "fields": [
+        { "goName": "Fields", "jsonName": "fields", "goType": "[]teamProfileFieldWire", "tsType": "TeamProfileField[]" },
+        { "goName": "Sections", "jsonName": "sections", "goType": "[]teamProfileSectionWire", "tsType": "TeamProfileSection[]" }
+      ]
+    },
+    {
+      "goName": "teamProfileFieldWire",
+      "tsName": "TeamProfileField",
+      "about": "A field of the workspace's own in its people's profiles, as Slack's\nteam.profile.get says one; source, scim_attribute, is_searchable and\nstandard are the messenger's own: who fills it, the directory's attribute,\nwhether search finds people by it, and which standard field it is. Its\nfields in the order their names sort, as the answer writes them.",
+      "fields": [
+        { "goName": "FieldName", "jsonName": "field_name", "goType": "string", "tsType": "string" },
+        { "goName": "Hint", "jsonName": "hint", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsHidden", "jsonName": "is_hidden", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsSearchable", "jsonName": "is_searchable", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string" },
+        { "goName": "Options", "jsonName": "options", "goType": "profileFieldOptionsWire", "tsType": "ProfileFieldOptions" },
+        { "goName": "Ordering", "jsonName": "ordering", "goType": "int", "tsType": "number" },
+        { "goName": "PossibleValues", "jsonName": "possible_values", "goType": "[]string", "tsType": "string[] | null", "about": "An options list's choices, null for any other kind." },
+        { "goName": "ScimAttribute", "jsonName": "scim_attribute", "goType": "string", "tsType": "string" },
+        { "goName": "SectionID", "jsonName": "section_id", "goType": "string", "tsType": "string" },
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string" },
+        { "goName": "Standard", "jsonName": "standard", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "profileFieldOptionsWire",
+      "tsName": "ProfileFieldOptions",
+      "fields": [
+        { "goName": "IsHidden", "jsonName": "is_hidden", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsProtected", "jsonName": "is_protected", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsScim", "jsonName": "is_scim", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "teamProfileSectionWire",
+      "tsName": "TeamProfileSection",
+      "about": "A section of a profile, as the Web API's profile has one, in the language\nof the workspace. Its fields in the order their names sort.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsHidden", "jsonName": "is_hidden", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string" },
+        { "goName": "Order", "jsonName": "order", "goType": "int", "tsType": "number" },
+        { "goName": "SectionType", "jsonName": "section_type", "goType": "string", "tsType": "\"header\" | \"contact\" | \"people\" | \"org\" | \"about\" | \"other\"" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "autoRepliesAnswer",
+      "tsName": "AutoRepliesAnswer",
+      "about": "The workspace's automated messages, the oldest first.",
+      "fields": [
+        { "goName": "AutoReplies", "jsonName": "auto_replies", "goType": "[]autoReplyWire", "tsType": "AutoReply[]" }
+      ]
+    },
+    {
+      "goName": "autoReplySavedAnswer",
+      "tsName": "AutoReplySavedAnswer",
+      "fields": [
+        { "goName": "AutoReply", "jsonName": "auto_reply", "goType": "autoReplyWire", "tsType": "AutoReply" }
+      ]
+    },
+    {
+      "goName": "autoReplyWire",
+      "tsName": "AutoReply",
+      "about": "An automated message: the words that call it and the answers the workspace\ngives, who changed it last and when (Unix seconds). The Web API has none; the\nmessenger's own. Its fields in the order their names sort, as the answer writes\nthem.",
+      "fields": [
+        { "goName": "EditedAt", "jsonName": "edited_at", "goType": "int64", "tsType": "number" },
+        { "goName": "EditedBy", "jsonName": "edited_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Keywords", "jsonName": "keywords", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Replies", "jsonName": "replies", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "channelPrefixesAnswer",
+      "tsName": "ChannelPrefixesAnswer",
+      "about": "The workspace's channel prefixes, the oldest first.",
+      "fields": [
+        { "goName": "Prefixes", "jsonName": "prefixes", "goType": "[]channelPrefixWire", "tsType": "ChannelPrefix[]" }
+      ]
+    },
+    {
+      "goName": "channelPrefixAddedAnswer",
+      "tsName": "ChannelPrefixAddedAnswer",
+      "fields": [
+        { "goName": "Prefix", "jsonName": "prefix", "goType": "channelPrefixWire", "tsType": "ChannelPrefix" }
+      ]
+    },
+    {
+      "goName": "channelPrefixWire",
+      "tsName": "ChannelPrefix",
+      "about": "A standard beginning of channel names, offered as a channel is named: who\nadded it, none for the first ones. The messenger's own. Its fields in the order\ntheir names sort.",
+      "fields": [
+        { "goName": "AddedBy", "jsonName": "added_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Prefix", "jsonName": "prefix", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "externalTeamsAnswer",
+      "tsName": "ExternalTeamsAnswer",
+      "about": "The organizations of other servers the workspace's are connected with,\nas Slack's team.externalTeams.list; stopped, Leafen's own, why none of\nthis server's connections goes anywhere now.",
+      "fields": [
+        { "goName": "Organizations", "jsonName": "organizations", "goType": "[]externalTeamWire", "tsType": "ExternalTeam[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" },
+        { "goName": "Stopped", "jsonName": "stopped", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "TotalCount", "jsonName": "total_count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "externalTeamWire",
+      "tsName": "ExternalTeam",
+      "about": "An organization of another server, as Slack's team.externalTeams.list\nsays one: the channels shared with it by kind, the workspaces it is\nconnected with, whether it is connected and since when (Unix seconds);\nstopped, Leafen's own, why a connection goes nowhere now. Its fields in\nthe order their names sort, as the answer writes them.",
+      "fields": [
+        { "goName": "ConnectedWorkspaces", "jsonName": "connected_workspaces", "goType": "[]connectedWorkspaceWire", "tsType": "ConnectedWorkspace[]" },
+        { "goName": "ConnectionStatus", "jsonName": "connection_status", "goType": "string", "tsType": "\"CONNECTED\" | \"DISCONNECTED\" | \"IN_REVIEW\"" },
+        { "goName": "ImChannelCount", "jsonName": "im_channel_count", "goType": "int", "tsType": "number" },
+        { "goName": "IsSponsored", "jsonName": "is_sponsored", "goType": "bool", "tsType": "boolean" },
+        { "goName": "LastActiveTimestamp", "jsonName": "last_active_timestamp", "goType": "int64", "tsType": "number" },
+        { "goName": "MpimChannelCount", "jsonName": "mpim_channel_count", "goType": "int", "tsType": "number" },
+        { "goName": "PrivateChannelCount", "jsonName": "private_channel_count", "goType": "int", "tsType": "number" },
+        { "goName": "PublicChannelCount", "jsonName": "public_channel_count", "goType": "int", "tsType": "number" },
+        { "goName": "SlackConnectPrefs", "jsonName": "slack_connect_prefs", "goType": "map[string]any", "tsType": "Record<string, unknown>" },
+        { "goName": "Stopped", "jsonName": "stopped", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "TeamDomain", "jsonName": "team_domain", "goType": "string", "tsType": "string" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "TeamName", "jsonName": "team_name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectedWorkspaceWire",
+      "tsName": "ConnectedWorkspace",
+      "fields": [
+        { "goName": "WorkspaceID", "jsonName": "workspace_id", "goType": "string", "tsType": "string" },
+        { "goName": "WorkspaceName", "jsonName": "workspace_name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "teamPrefChangeEventWire",
+      "tsName": "TeamPrefChangeEvent",
+      "about": "The live line's word to the workspace that one of what its screens\nfollow changed, as Slack's team_pref_change: by its name, with what it is\nnow where the screens take it as it is.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"team_pref_change\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Value", "jsonName": "value", "goType": "any", "tsType": "unknown", "optional": true }
+      ]
+    },
+    {
+      "goName": "teamProfileChangeEventWire",
+      "tsName": "TeamProfileChangeEvent",
+      "about": "The live line's word to the organization that its profiles' fields\nchanged, as Slack's team_profile_change: the screens read them again.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"team_profile_change\"" },
+        { "goName": "Profile", "jsonName": "profile", "goType": "teamProfileChangeWire", "tsType": "TeamProfileChange" }
+      ]
+    },
+    {
+      "goName": "teamProfileChangeWire",
+      "tsName": "TeamProfileChange",
+      "fields": [
+        { "goName": "Fields", "jsonName": "fields", "goType": "[]teamProfileFieldWire", "tsType": "TeamProfileField[]" }
       ]
     }
   ]

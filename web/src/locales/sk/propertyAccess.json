@@ -1,5 +1,5 @@
 {
-  "title": "Prístup k vlastnostiam",
+  "title": "Prístup k vlastnosti",
   "propertyFor": "Pre <property/>",
   "preview": "Náhľad",
   "showPreview": "Zobraziť náhľad",
@@ -10,11 +10,11 @@
   "defaultTitle": "Predvolený prístup",
   "defaultDescription": "Platí pre všetkých ľudí, agentov a pripojenia",
   "exceptionsTitle": "Výnimky",
-  "exceptionsDescription": "Pre určitých ľudí nastavte prístup odlišný od predvoleného.",
-  "fullAccessEveryone": "Všetci s úplným prístupom",
+  "exceptionsDescription": "Pre určitých ľudí nastavte prístup odlišný od predvoleného",
+  "fullAccessEveryone": "Všetci s plným prístupom",
   "fullAccess": "Plný prístup",
-  "fullAccessTip": "Táto vlastnosť sa riadi databázou: plný prístup tam znamená plný prístup tu.",
-  "fullAccessStays": "Úplný prístup k databáze ponecháva túto vlastnosť viditeľnú a upraviteľnú pre {{who}}. Ak ju pred nimi chcete skryť, znížte tento prístup v zdieľaní databázy.",
+  "fullAccessTip": "Táto vlastnosť sa riadi databázou: plný prístup tam znamená plný prístup tu",
+  "fullAccessStays": "Plný prístup k databáze ponecháva túto vlastnosť viditeľnú a upraviteľnú pre {{who}}. Ak ju pred nimi chcete skryť, znížte tento prístup v zdieľaní databázy.",
   "holderWorkspace": "Všetci členovia pracovného priestoru",
   "holderTeamspaceMembers": "Členovia tímového priestoru",
   "holderTeamspaceOwners": "Vlastníci tímového priestoru",
@@ -57,7 +57,7 @@
     "unnamedGroup": "Zdedené z prístupu skupiny"
   },
   "previewCondition": {
-    "mentioned": "Keď sa vyberie v {{property}}",
+    "mentioned": "Keď je osoba vybratá vo vlastnosti {{property}}",
     "pageCreator": "Keď daná osoba vytvorila stránku",
     "highestWins": "Keď sa na jednu stránku vzťahuje viacero z nich, platí najvyšší prístup."
   },
@@ -71,22 +71,26 @@
   },
   "level": {
     "inherit": "Zdediť z databázy",
-    "inheritDescription": "Každá osoba si zachová prístup, ktorý už k tejto databáze má.",
+    "inheritDescription": "Každá osoba si zachová prístup, ktorý už k tejto databáze má",
     "edit": "Môže upravovať vlastnosť a hodnoty",
-    "editDescription": "Upraviť hodnoty a nastavenia tejto vlastnosti",
+    "editDescription": "Upravovať hodnoty a nastavenia tejto vlastnosti",
     "edit_values": "Môže upravovať len hodnoty",
-    "edit_valuesDescription": "Upraviť hodnoty tejto vlastnosti",
+    "edit_valuesDescription": "Upravovať hodnoty tejto vlastnosti",
     "view": "Môže zobrazovať vlastnosť a hodnoty",
-    "viewDescription": "Zobraziť túto vlastnosť a jej hodnoty",
+    "viewDescription": "Zobrazovať túto vlastnosť a jej hodnoty",
     "view_property": "Môže zobrazovať len vlastnosť",
-    "view_propertyDescription": "Zobraziť túto vlastnosť, ale nie jej hodnoty",
+    "view_propertyDescription": "Zobrazovať túto vlastnosť, ale nie jej hodnoty",
     "none": "Bez prístupu",
     "noneDescription": "Nemôže zobrazovať vlastnosť ani jej hodnoty",
     "viewPersonProperty": "Môže zobrazovať len hodnoty",
-    "viewPersonPropertyDescription": "Zobraziť hodnoty tejto vlastnosti",
+    "viewPersonPropertyDescription": "Zobrazovať hodnoty tejto vlastnosti",
     "nonePersonProperty": "Bez prístupu",
     "nonePersonPropertyDescription": "Nemôže vidieť hodnoty tejto vlastnosti"
   },
-  "principalsLoadFailed": "Nepodarilo sa načítať skupiny a aplikácie.",
-  "previewFailed": "Nepodarilo sa načítať náhľad."
+  "principalsLoadFailed": "Nepodarilo sa načítať skupiny a aplikácie",
+  "previewFailed": "Nepodarilo sa načítať náhľad.",
+  "holdersNamedMore_one": "{{names}} a ešte {{count}}",
+  "holdersNamedMore_few": "{{names}} a ešte {{count}}",
+  "holdersNamedMore_many": "{{names}} a ešte {{count}}",
+  "holdersNamedMore_other": "{{names}} a ešte {{count}}"
 }

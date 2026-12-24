@@ -229,7 +229,8 @@ func (reader *databasePropertyAccessReader) accessRole(pageID string) (pageAcces
 	if isPermissionDenied(err) {
 		return pageAccessRoleNone, nil
 	}
-	return authorization.AccessRole, err
+	// Read under a held way back, what the property shows is as their role apart from it.
+	return authorization.apartFromHold().AccessRole, err
 }
 
 // level is what the property shows the reader in the row (nil row: in the

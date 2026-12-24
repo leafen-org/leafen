@@ -130,12 +130,19 @@ func formStep(one appdoc.WorkflowStep) (workflowdoc.Step, error) {
 // formSays puts on a form what the app says of it beside its questions: its
 // title and words, its button's, and what its fields begin with — a choice
 // as it is shown.
-func (state *runState) formSays(step workflowdoc.Step, form map[string]any) {
-	for _, name := range []string{"title", "description", "submit_label"} {
-		if raw, there := step.Inputs[name]; there {
-			form[name] = appdoc.Written(appdoc.Fill(raw, state.named))
+func (state *runState) formSays(step workflowdoc.Step, form *runFormWire) {
+	said := func(name string) *string {
+		raw, there := step.Inputs[name]
+		if !there {
+			return nil
 		}
+		words := appdoc.Written(appdoc.Fill(raw, state.named))
+		return &words
 	}
+	if title := said("title"); title != nil {
+		form.Title = *title
+	}
+	form.Description, form.SubmitLabel = said("description"), said("submit_label")
 	choices, begins := map[string]map[string]any{}, map[string]any{}
 	step.Input("choices", &choices)
 	given, _ := appdoc.Fill(step.Inputs["begins"], state.named).(map[string]any)
@@ -163,7 +170,7 @@ func (state *runState) formSays(step workflowdoc.Step, form map[string]any) {
 		}
 	}
 	if len(begins) > 0 {
-		form["answers"] = begins
+		form.Answers = begins
 	}
 }
 

@@ -1,29 +1,29 @@
 {
-  "title": "Evidencija čitanja",
+  "title": "Dnevnik čitanja",
   "keeping_one": "Svaki pregled ovdje se bilježi · čuva se {{count}} dan",
   "keeping_few": "Svaki pregled ovdje se bilježi · čuva se {{count}} dana",
   "keeping_other": "Svaki pregled ovdje se bilježi · čuva se {{count}} dana",
   "keepingAlways": "Svaki pregled ovdje se bilježi i čuva",
-  "serverOff": "Administratori ovog poslužitelja isključili su evidenciju čitanja; prikazuje se samo ono što je prethodno zabilježeno.",
-  "readers": "Tko čita ovu evidenciju",
+  "serverOff": "Administratori ovog poslužitelja isključili su dnevnik čitanja; prikazuje se samo ono što je prije toga zabilježeno.",
+  "readers": "Tko čita ovaj dnevnik",
   "readersFullAccess": "Svi s punim pristupom",
   "readersCompliance": "Samo administratori usklađenosti",
-  "readersFrom": "Postavljeno na samo administratore usklađenosti u {{name}}",
+  "readersFrom": "Postavljeno na stranici „{{name}}”: samo administratori usklađenosti",
   "empty": "Još nema zapisa",
   "more": "Učitaj više",
-  "notAllowed": "Samo osobe s punim pristupom mogu vidjeti ovu evidenciju čitanja.",
-  "complianceOnly": "Samo administratori usklađenosti mogu vidjeti ovu evidenciju čitanja",
-  "loadFailed": "Nije moguće učitati evidenciju čitanja",
+  "notAllowed": "Samo osobe s punim pristupom mogu vidjeti dnevnik čitanja ove stranice.",
+  "complianceOnly": "Samo administratori usklađenosti mogu vidjeti ovaj dnevnik čitanja",
+  "loadFailed": "Nije moguće učitati dnevnik čitanja",
   "shareLink": "Poveznica za dijeljenje",
   "someone": "Netko",
   "untitled": "Bez naslova",
   "wholeWorkspace": "Cijeli radni prostor",
   "kinds": {
-    "viewedLog": "pregledao/la je evidenciju čitanja",
-    "watchOn": "uključio/la je snimanje",
-    "watchOff": "isključio/la je snimanje",
-    "readersCompliance": "ograničio/la je evidenciju na administratore usklađenosti",
-    "readersFullAccess": "omogućio/la je svima s punim pristupom pregled ove evidencije"
+    "viewedLog": "pregledan dnevnik čitanja",
+    "watchOn": "uključeno bilježenje",
+    "watchOff": "isključeno bilježenje",
+    "readersCompliance": "dnevnik ograničen na administratore usklađenosti",
+    "readersFullAccess": "dnevnik otvoren svima s punim pristupom"
   },
   "via": {
     "appOpen": "Otvoreno u aplikaciji",
@@ -34,7 +34,7 @@
     "mcpClient": "Agent · {{client}}",
     "share": "Poveznica za dijeljenje",
     "export": "Izvoz",
-    "fileLink": "Poveznica datoteke",
+    "fileLink": "Poveznica na datoteku",
     "app": "Aplikacija"
   }
 }

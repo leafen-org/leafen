@@ -12,6 +12,7 @@ import { HighlightedText } from "@/components/search/SearchResults";
 import { SearchPagePreview, type PreviewLineBlock } from "@/components/search/SearchPagePreview";
 import type { Page } from "@/types";
 import styles from "@/components/search/SearchHighlightPanel.module.css";
+import { pageLineWords } from "@/lib/textDirection";
 
 // How long the keys rest on a page before its body is read, as the app's search preview waits.
 const READ_DELAY_MS = 120;
@@ -85,7 +86,7 @@ export function PublicSiteSearchPreview({ page, place, query, emojiTitles, works
           {/* Its place marks the words found in it. */}
           {place.length ? <PlaceWithCustomEmoji place={place} titles={emojiTitles} className={styles.highlightPath}
             drawText={(text) => <HighlightedText text={text} query={query} />} /> : null}
-          <div className={styles.highlightTitle}><PageTitleText page={page} /></div>
+          <div className={styles.highlightTitle} {...pageLineWords()}><PageTitleText page={page} /></div>
           {blocks ? <SearchPagePreview blocks={blocks} workspaceId={workspaceId} /> : null}
         </div>
       </div>

@@ -16,16 +16,26 @@ import (
 type metadata struct {
 	// carried is for what the drive brings from elsewhere itself (carry.go).
 	carried bool
+	// waits is for what someone sent an app, which waits in its place for the
+	// app to put it in a folder (place_keep.go).
+	waits bool
 	// unseen is for what is made without the person at it: brought by an
 	// import, or a paper every signer gets. What they make, upload or copy
 	// themselves is theirs as last opened then.
 	unseen bool
 	// copyOf is the file this one is made a copy of.
 	copyOf *file
+	// madeOf is a file this one is made of without being told as its copy:
+	// an editor's copy of its work saved beside it, a copy taken into the
+	// template gallery. It starts with that file's properties, as a copy does.
+	madeOf *file
 	// keepForever keeps the version written for good (keepRevisionForever),
 	// and quiet leaves a new item out of the access its maker gives new ones
 	// (ignoreDefaultVisibility).
 	keepForever, quiet bool
+	// words says the content is text a tool wrote, not a file's bytes
+	// (leafenWords): it goes only where text goes (words.go).
+	words bool
 
 	// fileChangeWire is what the client wrote (contracts/drive-files-wire.json).
 	fileChangeWire
@@ -34,14 +44,15 @@ type metadata struct {
 	// Description of it.
 	formatted sql.NullString
 
-	// thumbnail is where the picture of contentHints was put (takeThumbnail).
-	thumbnail string
+	// thumbnail is the picture of contentHints, put in (takeThumbnail).
+	thumbnail givenThumbnail
 }
 
 // ask takes in what a write asks beside the resource, in its address.
 func (wanted *metadata) ask(values url.Values) {
 	wanted.keepForever = values.Get("keepRevisionForever") == "true"
 	wanted.quiet = values.Get("ignoreDefaultVisibility") == "true"
+	wanted.words = values.Get("leafenWords") == "true"
 }
 
 // apiError is a refusal a write answers with.
@@ -105,16 +116,16 @@ func writeFailure(response http.ResponseWriter, err error) {
 		writeError(response, refusal.status, refusal.reason, refusal.message)
 		return
 	}
-	writeBackendError(response)
+	writeBackendError(response, err)
 }
 
 // usable is an ID a client may give an item: one generateIds could make.
 var usable = regexp.MustCompile(`^[A-Za-z0-9_-]{20,64}$`)
 
-// googleEditorType says whether a MIME type is one of Google's editors'
-// own formats, which the drive doesn't make: a file stays in the format it
-// came in (Word, Excel, PowerPoint, Hangul), opened and saved as itself,
-// never turned into a format only one company's editors read.
+// googleEditorType says whether a type is one of the Google Workspace MIME
+// types, its editors' own formats, which the drive doesn't make: a file stays
+// in the format it came in (Word, Excel, PowerPoint, Hangul), opened and saved
+// as itself, never turned into a format only one company's editors read.
 func googleEditorType(mimeType string) bool {
 	return strings.HasPrefix(mimeType, "application/vnd.google-apps.") && mimeType != FolderType && mimeType != ShortcutType
 }
@@ -129,7 +140,7 @@ func (api *API) parentFor(ctx context.Context, q querier, person member, parents
 	if len(parents) == 1 {
 		id = parents[0]
 	}
-	parent, _, err := api.find(ctx, q, person, id, "writer")
+	parent, _, err := api.find(ctx, q, person.whole(), id, "writer")
 	if err != nil {
 		return nil, findRefusal(err, id)
 	}
@@ -180,7 +191,7 @@ func logChange(ctx context.Context, q querier, id, left, taken string) error {
 // keepState writes what a person keeps about an item: column = value.
 func keepState(ctx context.Context, q querier, fileID, userID, column string, value any) error {
 	switch column {
-	case "starred", "removed", "viewed_by_me_time", "modified_by_me_time", "shared_with_me_time", "spam_time", "unsuggested":
+	case "starred", "removed", "viewed_by_me_time", "modified_by_me_time", "shared_with_me_time", "spam_time", "unsuggested", "folder_color_rgb":
 	default:
 		return errors.New("v3: no such state " + column)
 	}
@@ -231,8 +242,8 @@ var folderColors = []string{
 	"#9a9cff", "#b99aff", "#a47ae2", "#cd74e6", "#f691b2", "#cca6ac", "#cabdbf", "#8f8f8f",
 }
 
-// folderColor is the palette's color nearest to one given, as Google keeps
-// a color it doesn't have; false for what is no color.
+// folderColor is the palette's color nearest to one given, as the Drive API
+// keeps a color it doesn't have; false for what is no color.
 func folderColor(given string) (string, bool) {
 	if !colorPattern.MatchString(given) {
 		return "", false

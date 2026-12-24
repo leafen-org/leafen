@@ -1,4 +1,4 @@
-import { CodepenLogo, EnvelopeSimple, FacebookLogo, LinkedinLogo, SlackLogo, WhatsappLogo, XLogo } from "@phosphor-icons/react";
+import { CodepenLogo, EnvelopeSimple, FacebookLogo, LinkedinLogo, WhatsappLogo, XLogo } from "@phosphor-icons/react";
 import { IconSvg, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
 /**
@@ -27,8 +27,8 @@ export function ServiceIcon({
   return (
     <IconSvg {...props} viewBox="0 0 20 20" glyph={`service-${service}`}>
       <rect x="0.5" y="0.5" width="19" height="19" rx="2" strokeWidth="1" strokeOpacity="0.35" />
-      {service === "codepen" || service === "slack" ? (
-        <PhosphorIconSvg icon={service === "slack" ? SlackLogo : CodepenLogo} size="small" x="2" y="2" stroke="none" />
+      {service === "codepen" ? (
+        <PhosphorIconSvg icon={CodepenLogo} size="small" x="2" y="2" stroke="none" />
       ) : (
         <text x="10" y="10" textAnchor="middle" dominantBaseline="central"
           fill="currentColor" stroke="none" fontSize="12" fontWeight="600">

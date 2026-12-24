@@ -16,7 +16,7 @@ func messageObject(message store.Stored, people map[int64]store.Person, team str
 }
 
 // metadataFields are what a system message says beside its words, by its
-// field in the message object, as Slack's: who added someone, a channel's
+// field in the message object, as the Web API's: who added someone, a channel's
 // new topic, description or name.
 var metadataFields = []struct {
 	name  string
@@ -27,6 +27,8 @@ var metadataFields = []struct {
 	{"purpose", func(m *messageWire) **string { return &m.Purpose }},
 	{"name", func(m *messageWire) **string { return &m.Name }},
 	{"old_name", func(m *messageWire) **string { return &m.OldName }},
+	// The organization whose workspaces a channel was put in, which a screen of its own names in its reader's language.
+	{"org", func(m *messageWire) **string { return &m.Org }},
 	{"username", func(m *messageWire) **string { return &m.Username }},
 	{"streaming_state", func(m *messageWire) **string { return &m.StreamingState }},
 	{"via", func(m *messageWire) **string { return &m.Via }},
@@ -50,18 +52,18 @@ func messageRecord(message store.Stored, people map[int64]store.Person, team str
 		object.BotID = message.Bot
 		if bot, ok := people[message.User]; ok {
 			object.BotProfile = botProfileRecord(message.Bot, bot, team)
-			// An app's bot says which app it is, as Slack's messages do.
+			// An app's bot says which app it is.
 			object.AppID = bot.App
 		}
 	}
 	object.Subtype = message.Subtype
 	// A huddle begun in a thread stands there as a reply also sent to the
-	// conversation, as Slack's (huddles_thread.go).
+	// conversation (huddles_thread.go).
 	if threadHuddleLine(message) {
 		object.Subtype = "thread_broadcast"
 	}
 	if message.Deleted {
-		// A deleted thread's parent stays for its replies, as Slack's
+		// A deleted thread's parent stays for its replies, the Web API's
 		// tombstone: no words, no sender's reactions.
 		object.Subtype, object.Text, object.User = "tombstone", "This message was deleted.", ""
 	}
@@ -80,10 +82,15 @@ func messageRecord(message store.Stored, people map[int64]store.Person, team str
 					*one.field(&object) = &value
 				}
 			}
+			// The app that wrote it for its writer.
+			if app := metadata["via_app"]; app != "" && object.AppID == "" {
+				object.AppID = app
+			}
 			// The picture an app posts under, and what it tells other apps.
 			if emoji, image := metadata["icon_emoji"], metadata["icon_url"]; emoji != "" || image != "" {
 				object.Icons = &messageIconsWire{Emoji: emoji, Image48: image}
 			}
+			object.AgentViews = agentViewsSaid(metadata)
 			if room := metadata["room"]; room != "" {
 				object.Room = json.RawMessage(room)
 			}
@@ -100,7 +107,7 @@ func messageRecord(message store.Stored, people map[int64]store.Person, team str
 					object.BotProfile = botProfileRecord(object.BotID, bot, team)
 				}
 			}
-			// Slackbot's own line (a channel's reminder come), as Slack's.
+			// The bot's own line (a channel's reminder come).
 			if metadata["slackbot"] == "1" {
 				object.User, object.BotID = "USLACKBOT", "B01"
 			}
@@ -110,7 +117,7 @@ func messageRecord(message store.Stored, people map[int64]store.Person, team str
 		object.ThreadTS = store.TS(message.ThreadTS)
 	}
 	// A reply says whose its thread is; one also sent to the conversation
-	// doesn't, as Slack's.
+	// doesn't.
 	if parent, ok := people[message.ParentUser]; ok && message.ThreadTS != message.TS && !message.Broadcast {
 		object.ParentUserID = parent.ID
 	}
@@ -145,9 +152,10 @@ func messageRecord(message store.Stored, people map[int64]store.Person, team str
 	return object
 }
 
-// threadsMarked puts on the threads' parents among records what Slack's
-// say to their reader: that their replies are open (is_locked — never
-// turned off here) and whether the reader follows the thread (subscribed).
+// threadsMarked puts on the threads' parents among records what the Web API's
+// say to their reader: that their replies are open (is_locked — never turned
+// off here), whether the reader follows the thread (subscribed), and of one
+// they follow how far they read it and how many replies wait for them.
 func (w *web) threadsMarked(ctx context.Context, me caller, channel store.Channel, records []messageWire) error {
 	parents := map[int]int64{}
 	var threads []int64
@@ -164,15 +172,23 @@ func (w *web) threadsMarked(ctx context.Context, me caller, channel store.Channe
 	if err != nil {
 		return err
 	}
+	waiting, err := me.data.ThreadsWaiting(ctx, me.user.PK, channel.PK, threads)
+	if err != nil {
+		return err
+	}
 	for at, ts := range parents {
 		locked, subscribed := false, follows[ts]
 		records[at].IsLocked, records[at].Subscribed = &locked, &subscribed
+		if one := waiting[ts]; subscribed {
+			read := store.TS(one.Read)
+			records[at].LastRead, records[at].UnreadCount = &read, &one.Unread
+		}
 	}
 	return nil
 }
 
-// botProfile is who a workflow's or an app's message comes from, as Slack's
-// messages carry it (botProfileRecord) and events pass it on.
+// botProfile is who a workflow's or an app's message comes from, as the Web
+// API's messages carry it (botProfileRecord) and events pass it on.
 func botProfile(id string, bot store.Person, team string) map[string]any {
 	return slackapi.Fields(botProfileRecord(id, bot, team))
 }
@@ -184,7 +200,7 @@ func botProfileRecord(id string, bot store.Person, team string) *messageBotProfi
 		AppID: bot.App, UserID: bot.ID, TeamID: team, Icons: botIcons(bot)}
 }
 
-// botIcons are a bot's picture as Slack's bots carry it, in three sizes
+// botIcons are a bot's picture as the Web API's bots carry it, in three sizes
 // always: one without a picture of its own has any app's (appPicture).
 func botIcons(bot store.Person) *messageBotIconsWire {
 	url := photoURL(bot.Profile)

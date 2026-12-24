@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -163,6 +164,10 @@ func joinAsStandby(event *core.RequestEvent) error {
 	if errors.Is(probed, errReplicaPlaceSlow) {
 		return standbyPlaceSlowError(event)
 	}
+	if errors.Is(probed, errReplicaPrimarySilent) {
+		return apiError(event, http.StatusConflict, errorCodeStandbyPrimarySilent,
+			"The primary doesn't answer at the backup place, so there is nothing to follow. Start it and try again; if it's lost, set the same backup place on this server and restore its replica instead.")
+	}
 	if probed != nil {
 		return apiError(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't reach the backup place.")
 	}
@@ -269,12 +274,16 @@ func takeOverNow(event *core.RequestEvent) error {
 	if !ok || !stored.StandbyEnabled {
 		return apiError(event, http.StatusConflict, errorCodeScheduledBackupInputInvalid, "This server isn't a standby.")
 	}
+	input := administratorStandbyTakeoverInput{}
+	if err := event.BindBody(&input); err != nil || !slices.Contains([]string{"", takeoverFromHere, takeoverFromReplica}, input.From) {
+		return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupInputInvalid, "The takeover request is not valid.")
+	}
 	// A key's call asks its person once this server is a standby
 	// (user_key_acting_ask.go).
 	if asked, err := askBeforeActing(event); asked {
 		return err
 	}
-	if !runner.askTakeover() {
+	if !runner.askTakeover(input.WithoutMissing, input.From) {
 		// A takeover already asked for and not yet begun: this asks nothing more.
 		administratorRequestChangedNothing(event)
 	}
@@ -328,7 +337,8 @@ func projectStandby(app core.App, stored storedScheduledBackup) administratorSta
 			projected.PeerSilentSeconds = int(status.PrimaryStill.Seconds())
 			projected.Followed = int64(status.Followed)
 			projected.DirectCheck = status.DirectCheck
-			projected.TakeoverAsked = status.TakeoverAsked
+			projected.TakeoverAsked, projected.Lacks = status.TakeoverAsked, status.Lacks
+			projected.Older, projected.ComingDatabases = status.Older, status.ComingDatabases
 			projected.ComingFiles, projected.ComingBytes, projected.ComingSeconds = status.Coming.Files, status.Coming.Bytes, status.Coming.Seconds
 			waiting := status.PrimaryWaiting
 			projected.WaitingFiles, projected.WaitingBytes, projected.WaitingSeconds = waiting.Files, waiting.Bytes, waiting.Seconds

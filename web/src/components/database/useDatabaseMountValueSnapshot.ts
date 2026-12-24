@@ -4,9 +4,9 @@ import {
   databaseFilterGraphIdentity,
   type DatabaseFilterGraph,
   nativeDatabaseFilterSnapshot,
-  nativeDatabaseHydratedRelationTargetIds,
 } from "./databaseFilterSnapshot";
 import type { PropertyValueReadContext } from "./PropValue";
+import { hydratedTargetsOf } from "./relatedPagesAloneGraph";
 
 const boardSchemaReadOwner = Object.freeze({ request: () => false, retire: () => {} });
 
@@ -32,10 +32,7 @@ export function useDatabaseMountValueSnapshot(
     snapshotIdentity: propertyValueSnapshotIdentity,
     workspaceId,
   }), [filterGraph, propertyValueSnapshotIdentity, userId, workspaceId]);
-  const hydratedRelationTargetIds = useMemo(
-    () => nativeDatabaseHydratedRelationTargetIds(filterGraph),
-    [filterGraph],
-  );
+  const hydratedRelationTargetIds = useMemo(() => hydratedTargetsOf(filterGraph), [filterGraph]);
   const rowPreviewPropertyValueContext = useMemo<PropertyValueReadContext>(() => ({
     bounds: nativeBoardQueryBounds.formula,
     contextIdentity,

@@ -1,17 +1,19 @@
-import { useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { Fragment, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import type { GraphProperty } from "@/contentGraph";
 import { CheckIcon } from "@/icons/leafen";
 import type { PropertyType } from "@/lib/types";
 import { NativeMenuItem, useNativeMenu, useOpenedFromKeyboard } from "@/lib/nativeMenu";
 import { editablePropertyTypes, type PropertyTypeChoiceRow } from "./propertyTypes";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
+import { propertyTypesInParts } from "@/lib/menuChoiceParts";
+import { MenuPartTitle, type MenuPartName } from "../MenuPartTitle";
 import { PropertyTypeHeadedList, type TypeListNameKeys } from "./PropertyTypeHeadedList";
 import styles from "./databaseSheet";
 
 /**
  * The types a property can turn into, with the row page's names and icons:
- * the column menu's "유형 변경" and the property settings' "유형" list them, the
- * current type marked at its line's end. The column menu's lights its first
+ * the column menu's "유형 변경" and the property settings' "유형" list them in
+ * the parts every list of types has (propertyTypesInParts), the current type marked at its line's end. The column menu's lights its first
  * type as it opens, from the pointer or the keys, its first ↓ the second;
  * the property settings' lights none when pressed open, its first ↓ its
  * first row (`litOnOpen`).
@@ -49,11 +51,12 @@ function PropertyTypeChoiceMenu({ property, choices, label, onChoose, back, clas
   className?: string; focusOnOpen?: boolean; attributes?: Record<string, string>; litOnOpen?: boolean;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
-  type Row = { key: string; label: string; type?: PropertyType; disabled?: boolean; run(): void };
+  type Row = { key: string; label: string; type?: PropertyType; disabled?: boolean; run(): void; title?: MenuPartName };
   const rows: Row[] = [
     ...(back ? [{ key: "back", label: back.label, run: back.run }] : []),
-    ...(choices ?? editablePropertyTypes((property?.type ?? "rich_text") as PropertyType))
-      .map(({ type, label: name, disabled }) => ({ key: type, label: name, type, disabled, run: () => onChoose(type) })),
+    ...propertyTypesInParts(choices ?? editablePropertyTypes((property?.type ?? "rich_text") as PropertyType), ({ type }) => type)
+      .flatMap((part) => part.rows.map(({ type, label: name, disabled }, index) => (
+        { key: type, label: name, type, disabled, run: () => onChoose(type), title: index === 0 ? part.title : undefined }))),
   ];
   const firstType = rows.find((row) => row.type && !row.disabled)?.key;
   // Opened from the keys, its first type is lit either way.
@@ -65,8 +68,9 @@ function PropertyTypeChoiceMenu({ property, choices, label, onChoose, back, clas
   const lit = menu.state.selectionManager.focusedKey;
   return (
     <div {...menu.menuProps} ref={menuRef} className={className} {...attributes}>
-      {rows.map((row) => row.type ? (
-        <NativeMenuItem key={row.key} state={menu.state} itemKey={row.key} role="menuitemradio" aria-checked={property?.type === row.type}
+      {rows.map((row) => row.type ? <Fragment key={row.key}>
+        {row.title ? <MenuPartTitle name={row.title} line={row !== rows[back ? 1 : 0]} /> : null}
+        <NativeMenuItem state={menu.state} itemKey={row.key} role="menuitemradio" aria-checked={property?.type === row.type}
           disabled={row.disabled} className={styles.propertyHeaderTypeOption} data-property-type={row.type}
           data-active={lit === row.key ? "true" : undefined}>
           {({ labelProps }) => <>
@@ -74,7 +78,7 @@ function PropertyTypeChoiceMenu({ property, choices, label, onChoose, back, clas
             {property?.type === row.type ? <CheckIcon size="small" aria-hidden="true" className={styles.propertyHeaderTypeCheck} /> : null}
           </>}
         </NativeMenuItem>
-      ) : (
+      </Fragment> : (
         <NativeMenuItem key={row.key} state={menu.state} itemKey={row.key} className={back!.className}>
           {({ labelProps }) => <><span className={back!.iconClassName} aria-hidden="true">{back!.icon}</span><span {...labelProps}>{row.label}</span></>}
         </NativeMenuItem>

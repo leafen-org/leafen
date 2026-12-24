@@ -8,7 +8,7 @@ import { commentServiceFor, databaseRowCommentServiceFor, type NativeComment } f
 import { pageHref } from "@/lib/navigation";
 import type { Page, Session } from "@/types";
 import { ActivityTarget } from "./updates/ActivityTarget";
-import { authorLabel, commentAuthorFace, commentPropertyId, isReactionThread, quoteText, renderCommentRichText, richTextSpans } from "./comments/commentModel";
+import { authorLabel, commentAuthorFace, commentPropertyId, isReactionThread, renderCommentRichText, richTextSpans, threadQuote } from "./comments/commentModel";
 import { openComments } from "./comments/commentPanelEvents";
 import { discussionLastAt } from "./comments/discussionListModel";
 import { useShownBlockText } from "./comments/shownBlockText";
@@ -58,7 +58,7 @@ export function usePageUpdateDiscussions({ pageId, row, session, enabled }: {
  * block's own text when it was left on the whole block.
  */
 function DiscussionQuote({ root, href, onFollow }: { root: NativeComment; href: string; onFollow(event: MouseEvent<HTMLAnchorElement>): void }) {
-  const quote = quoteText(root.body, { words: true });
+  const quote = threadQuote(root, true);
   const blockText = useShownBlockText(root.blockId && !quote ? root.blockId : null);
   const text = quote || (root.blockId ? blockText : "");
   if (!text) return null;

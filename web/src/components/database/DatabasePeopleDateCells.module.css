@@ -444,7 +444,7 @@
    15%. */
 .dateGrid button:hover {
   background: rgb(35 131 226 / 15%);
-  box-shadow: inset 0 0 0 2px rgb(39, 131, 222);
+  box-shadow: inset 0 0 0 2px var(--accent-blue);
   outline: none;
 }
 .dateGrid button[aria-disabled="true"] {
@@ -506,12 +506,12 @@
   border-end-end-radius: 6px;
 }
 .dateGrid button[data-range][data-selected="true"] {
-  background: color-mix(in srgb, var(--accent-blue) 43%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 43%, transparent);
   color: var(--text-default);
 }
 .dateGrid button[data-selected="true"],
 .dateGrid button[data-range][data-range-active="true"][data-selected="true"] {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: #fff;
 }
 .dateGrid button[data-selected="true"]::after {

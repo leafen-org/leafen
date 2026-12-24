@@ -178,7 +178,7 @@ func dialogShaped(dialog map[string]any) bool {
 
 // shapeCard has an app's attachment hold what its card takes: words where
 // words stand — a number said as one is its digits —, fields where fields
-// do. What is of another kind is left out, as Slack leaves it.
+// do. What is of another kind is left out.
 func shapeCard(card map[string]any) {
 	words := func(of map[string]any, names ...string) {
 		for _, name := range names {

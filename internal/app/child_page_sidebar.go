@@ -63,25 +63,46 @@ func childPageSidebarSpot(
 		if err != nil {
 			return childPageBlockSpot{}, err
 		}
-		held := func(id string) bool { return isChildPageBlock(id, metadata[id]) }
-		previous, next := sidebarNeighbours(siblings, held, pageID, position)
-		if previous != "" {
-			return childPageBlockSpot{Container: metadata[previous].ParentID, After: &previous}, nil
-		}
-		if next != "" {
-			container := metadata[next].ParentID
-			order, err := structuralOrder(doc, container)
-			if err != nil {
-				return childPageBlockSpot{}, err
-			}
-			if index := structuralIndex(order, next); index > 0 {
-				after := order[index-1]
-				return childPageBlockSpot{Container: container, After: &after}, nil
-			}
-			return childPageBlockSpot{Container: container}, nil
-		}
-		return endOfChildPageContainer(doc, "")
+		return childPageSpotAmong(siblings, childPageBodyOf(doc, metadata), pageID, position)
 	}
+}
+
+// childPageBody is a body as a sub-page's place in it is found: its blocks,
+// and the order of those in each container.
+type childPageBody struct {
+	metadata map[string]structuralBlockMetadata
+	order    func(container string) ([]string, error)
+}
+
+func childPageBodyOf(doc *crdt.Doc, metadata map[string]structuralBlockMetadata) childPageBody {
+	return childPageBody{metadata: metadata, order: func(container string) ([]string, error) { return structuralOrder(doc, container) }}
+}
+
+// childPageSpotAmong is childPageSidebarSpot in a body as it stands, among
+// the parent's other sub-pages.
+func childPageSpotAmong(siblings []childPageSibling, body childPageBody, pageID string, position float64) (childPageBlockSpot, error) {
+	held := func(id string) bool { return isChildPageBlock(id, body.metadata[id]) }
+	previous, next := sidebarNeighbours(siblings, held, pageID, position)
+	if previous != "" {
+		return childPageBlockSpot{Container: body.metadata[previous].ParentID, After: &previous}, nil
+	}
+	container := ""
+	if next != "" {
+		container = body.metadata[next].ParentID
+	}
+	order, err := body.order(container)
+	if err != nil {
+		return childPageBlockSpot{}, err
+	}
+	index := len(order)
+	if next != "" {
+		index = structuralIndex(order, next)
+	}
+	if index > 0 {
+		after := order[index-1]
+		return childPageBlockSpot{Container: container, After: &after}, nil
+	}
+	return childPageBlockSpot{Container: container}, nil
 }
 
 // childPageBodyOrder lists the sub-pages of a body in reading order: those
@@ -94,6 +115,12 @@ func childPageSidebarSpot(
 func childPageBodyOrder(
 	doc *crdt.Doc, metadata map[string]structuralBlockMetadata, lines map[string][]string,
 ) ([]string, error) {
+	return childPageBodyOf(doc, metadata).pages(lines)
+}
+
+// pages is childPageBodyOrder of a body as it stands.
+func (body childPageBody) pages(lines map[string][]string) ([]string, error) {
+	metadata := body.metadata
 	result := []string{}
 	listed := map[string]bool{}
 	list := func(pages ...string) {
@@ -113,7 +140,7 @@ func childPageBodyOrder(
 			return nil
 		}
 		walked[parentID] = true
-		order, err := structuralOrder(doc, parentID)
+		order, err := body.order(parentID)
 		if err != nil {
 			return err
 		}
@@ -152,14 +179,20 @@ func childPageBlockFollowsSidebar(
 	if err != nil {
 		return false, err
 	}
+	return childPageFollowsAmong(siblings, childPageBodyOf(doc, metadata), pageID, position)
+}
+
+// childPageFollowsAmong is childPageBlockFollowsSidebar in a body as it
+// stands, among the parent's other sub-pages.
+func childPageFollowsAmong(siblings []childPageSibling, body childPageBody, pageID string, position float64) (bool, error) {
 	live := map[string]bool{}
 	for _, sibling := range siblings {
 		live[sibling.ID] = true
 	}
-	held := func(id string) bool { return live[id] && isChildPageBlock(id, metadata[id]) }
+	held := func(id string) bool { return live[id] && isChildPageBlock(id, body.metadata[id]) }
 	previous, next := sidebarNeighbours(siblings, held, pageID, position)
 	// Pages with blocks around it, as the sidebar's neighbours are.
-	order, err := childPageBodyOrder(doc, metadata, nil)
+	order, err := body.pages(nil)
 	if err != nil {
 		return false, err
 	}

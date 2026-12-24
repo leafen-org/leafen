@@ -7,8 +7,8 @@ import (
 )
 
 // stepDMInvites keeps invitations to direct messages a person here sends to
-// someone of another organization by email (Slack Connect DMs): its
-// conversation is made once it is accepted.
+// someone of another organization by email: its conversation is made once it is
+// accepted.
 const stepDMInvites = `
 CREATE TABLE dm_invites (
 	id TEXT PRIMARY KEY,

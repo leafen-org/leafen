@@ -14,6 +14,7 @@ export function ButtonsField(props: { buttons: Button[]; onChange: (buttons: But
   return (
     <fieldset className="m-wf-buttons">
       <legend>{t("wfButtons")}</legend>
+      {buttons.length === 0 && <p className="m-dim">{t("wfButtonsHelp")}</p>}
       {buttons.map((button, at) => (
         <div key={button.id}>
           <label className="m-wf-field">

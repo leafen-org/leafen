@@ -13,10 +13,10 @@ import (
 )
 
 // Default classification: the labels an organization has put on new files by
-// themselves, as Google's Data classification has them — a file gets those of
-// its owner's unit or groups, or of its shared drive's unit, as it is made
-// and as it changes hands, whatever the person may do with the label
-// themselves. What a file carries already stays as it is.
+// themselves — a file gets those of its owner's unit or groups, or of its
+// shared drive's unit, as it is made and as it changes hands, whatever the
+// person may do with the label themselves. What a file carries already stays as
+// it is.
 
 // defaultClassification is the setting: "labels", each a label's ID and,
 // after a question mark, the options its fields start with, as a query names
@@ -123,7 +123,7 @@ func (api *API) classify(ctx context.Context, q querier, driveID, owner, ids str
 }
 
 // byDefault are the labels the organization puts on new files anywhere: while
-// one is, it isn't changed, disabled or deleted, as in Google's label manager.
+// one is, it isn't changed, disabled or deleted.
 func (api *API) byDefault(ctx context.Context) (map[string]bool, error) {
 	used := map[string]bool{}
 	add := func(values directory.Values) {

@@ -4,10 +4,14 @@
 import type { Session } from "./authWire.generated";
 import { changeKeptSignIn, followKeptSignIn } from "./keptSignIns";
 import { serverScopedName } from "./serverOrigin";
+import { forgetServicesLeft } from "./keptByServices";
+import { followPassingOver, passedOver } from "./passedOver";
 import { publishSessionGenerationReset } from "./sessionGeneration";
 import { OTHER_SESSIONS_KEY, SESSION_KEY } from "./sessionsOfProfiles";
+import { sessionWriteDatabase } from "./sessionWriteDatabase";
 import { settleSignInsNotKept, standsIn, watchSignInsNotKept } from "./signInsNotKept";
 import { sameSessionSignIn, sameSignIn, sessionFromStored, tokenGeneration } from "./signInTokens";
+import { goesToArrivingSignIns } from "./signInsArriving";
 import { endSignInsLeftOpen } from "./signInsEnding";
 import { signInsFromDisk, signInsOffDisk, signInsToDisk, signInsUnread } from "./signInsOnDisk";
 
@@ -65,15 +69,22 @@ export function keepSessionsInMemory(options: { initial?: Session | null; profil
   void signInsOffDisk(sessionKey());
 }
 
+/** Every sign-in held on the active server now, the one in use first. */
+const held = () => [storedSession(), ...otherSessions()].flatMap((one) => one ?? []);
+
 let fromDisk: Promise<void> | null = null;
 /**
  * The sign-ins this page starts with, taken from the disk where its storage lost them (signInsOnDisk.ts): once a page,
  * before the first is read. A disk that keeps it waiting is waited for a moment; with `whole`, till it answers. Then
- * the sign-outs here whose end the server didn't hear go to it (signInsEnding.ts).
+ * the sign-outs here whose end the server didn't hear go to it (signInsEnding.ts), and what one left here goes (leavingAccounts.ts), whoever the disk has signed in known.
+ * Sign-ins still on their way from the server's earlier address come first: the page goes to where they come in, and is drawn once it is back (signInsArriving.ts).
  */
 export function signInsRead(whole = false): Promise<void> {
-  fromDisk ??= (memory ? Promise.resolve() : signInsFromDisk(sessionKey(), otherSessionsKey()))
-    .finally(() => void endSignInsLeftOpen(() => [loadSession(), ...otherSessions()].flatMap((one) => one ?? [])));
+  if (!memory && !fromDisk && goesToArrivingSignIns()) fromDisk = new Promise(() => undefined);
+  fromDisk ??= (memory ? Promise.resolve() : signInsFromDisk(sessionKey(), otherSessionsKey())).finally(() => {
+    void endSignInsLeftOpen(held);
+    void Promise.resolve(signInsUnread()).then(() => signInsUnread() ?? forgetServicesLeft(held().map(({ user }) => user.id)));
+  });
   return whole ? fromDisk.then(() => signInsUnread() ?? undefined) : fromDisk;
 }
 
@@ -112,7 +123,7 @@ function storeOthers(others: Session[]): void {
 // change is no switch: a window whose sign-in is only renewed leaves whose the server is, for the next start, as it was.
 // One standing in for its account's sign-in kept in `now` leaves that one there (signInsNotKept.ts).
 function keptValue(usedLast?: string, now?: string): string | null {
-  const active = loadSession();
+  const active = storedSession();
   const all = [...otherSessions(), ...(active ? [active] : [])].map((one) => (standsIn(one) && keptIn(now).find(({ user }) => user.id === one.user.id)) || one);
   const first = all.find(({ user }) => user.id === usedLast) ?? all.at(-1);
   if (!first) return null;
@@ -157,7 +168,7 @@ export function followAccountUsed(used: (userId: string) => void): () => void {
 // Another tab or window of the app changed what it keeps: this window takes the accounts kept beside its own, read in
 // turn with its own changes, and the menu shows them when they are others than it showed.
 function followKeptChanges(into: KeptFor): void {
-  watchSignInsNotKept({ profile: into.profile, held: () => [loadSession(), ...otherSessions()].flatMap((one) => one ?? []), known: () => into.known, signInsIn: keptIn });
+  watchSignInsNotKept({ profile: into.profile, held, known: () => into.known, signInsIn: keptIn });
   followKeptSignIn(into.profile, () => {
     const before = otherSessions().map((other) => other.user.id).join(" ");
     let used = "";
@@ -211,7 +222,8 @@ async function writeKept(apply: () => boolean, mustKeep = false): Promise<boolea
   return applied;
 }
 
-export function loadSession(): Session | null {
+/** The sign-in kept for the active server, whether this page goes by it or not. */
+function storedSession(): Session | null {
   try {
     return sessionFromStored(storedValue());
   } catch {
@@ -219,8 +231,14 @@ export function loadSession(): Session | null {
   }
 }
 
+/** The sign-in this page goes by: the one kept for the active server, but an ended one it goes on without (passedOver.ts). */
+export function loadSession(): Session | null {
+  const session = storedSession();
+  return session && passedOver(session) ? null : session;
+}
+
 function saveSessionValue(signedIn: Session | null): void {
-  const previous = loadSession();
+  const previous = storedSession();
   // An account signed out goes on in the one used before it, so the person stays signed in somewhere.
   const others = otherSessions();
   const session = signedIn ?? others.at(-1) ?? null;
@@ -232,30 +250,11 @@ function saveSessionValue(signedIn: Session | null): void {
   storeValue(session ? JSON.stringify(session) : null);
 }
 
-let writeDatabase: Promise<IDBDatabase> | null = null;
-
-// Even on HTTP origins without Web Locks, read/write transactions serialize
-// tabs. This empty store holds no credentials or second copy of the session.
-function sessionWriteDatabase(): Promise<IDBDatabase> {
-  writeDatabase ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = window.indexedDB.open("leafen:session-write-lock", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("write");
-    request.onerror = () => { writeDatabase = null; reject(request.error); };
-    request.onsuccess = () => {
-      const database = request.result;
-      database.onversionchange = () => { database.close(); writeDatabase = null; };
-      resolve(database);
-    };
-  });
-  return writeDatabase;
-}
-
 async function withSessionWrite(write: () => boolean): Promise<boolean> {
   const scope = sessionKey();
   const applied = () => sessionKey() === scope && write();
   if (memory) return writeKept(applied);
   // Answered once on the disk, which localStorage may not be for a minute; told what was held before (signInsOnDisk.ts).
-  const held = () => [loadSession(), ...otherSessions()].flatMap((one) => one ?? []);
   const toDisk = (before: Session[]) => signInsToDisk(scope, otherSessionsKey(), before);
   const apply = async (before = held()) => applied() && (await toDisk(before), true);
   // Holders run without pausing, so the lock comes quickly; one that doesn't within the wait (a tab frozen holding
@@ -269,6 +268,7 @@ async function withSessionWrite(write: () => boolean): Promise<boolean> {
       });
   }
   const database = await sessionWriteDatabase(), before = held();
+  if (!database) return apply();
   const done = await new Promise<boolean>((resolve, reject) => {
     const transaction = database.transaction("write", "readwrite");
     let result = false;
@@ -411,7 +411,6 @@ export function followStoredSession(
   heldSession: () => Session | null,
   onChange: (next: Session | null) => void,
 ): () => void {
-  if (memory) return () => undefined;
   const takeCurrent = () => {
     const session = heldSession();
     const next = loadSession();
@@ -426,6 +425,8 @@ export function followStoredSession(
     publishSessionGenerationReset();
     onChange(next);
   };
+  const stop = followPassingOver(takeCurrent);
+  if (memory) return stop;
   const onStorage = (event: StorageEvent) => {
     if (event.key === null || event.key === sessionKey()) takeCurrent();
   };
@@ -436,6 +437,7 @@ export function followStoredSession(
   window.addEventListener("pageshow", onShown);
   takeCurrent();
   return () => {
+    stop();
     window.removeEventListener("storage", onStorage);
     window.removeEventListener("pageshow", onShown);
   };

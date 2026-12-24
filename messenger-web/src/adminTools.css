@@ -1,0 +1,95 @@
+/* The rail's 관리자 and its window (AdminTools.tsx): a line 26 wide 16 under the tabs and 4 over
+   the gear; the window 360 wide and 12 round, over the screen beside the gear — its head 44 high,
+   24 in; its rows 24 in, 28 high, those opening more 32, an icon 16 in a room of 20 before the
+   words, 8 between; a part's name 13 high in the dim words; 16 under the last row. Its menus open
+   325 wide over its edge. */
+.m-rail-line {
+  flex: none;
+  width: 26px;
+  margin: 16px 0 4px;
+  border: 0;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-admin-tools {
+  position: fixed;
+  z-index: 30;
+  box-sizing: border-box;
+  width: 360px;
+  padding-block: 14px 16px;
+  border-radius: 12px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  box-shadow: 0 0 0 1px var(--m-line), 0 18px 48px 0 var(--m-shadow);
+}
+.m-admin-tools-head {
+  height: 44px;
+  padding-inline: 24px;
+  font: 900 15px/44px var(--m-font);
+}
+.m-menu.m-admin-tools-menu.m-admin-tools-menu {
+  position: static;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-block-start: 1px solid var(--m-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.m-admin-tools-menu > button:first-child {
+  margin-block-start: 8px;
+}
+.m-menu.m-admin-tools-menu > .m-submenu-holder > [role^="menuitem"] {
+  min-height: 32px;
+  line-height: 32px;
+}
+.m-menu.m-admin-tools-menu button {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.m-menu.m-admin-tools-menu button > svg:last-child {
+  margin-inline-start: auto;
+  color: var(--m-text-dim);
+}
+.m-admin-tools-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  color: var(--m-text-dim);
+}
+.m-admin-tools-count {
+  min-width: 25px;
+  box-sizing: border-box;
+  padding-inline: 8px;
+  border-radius: 9px;
+  background: var(--m-rail-badge);
+  color: var(--m-rail-badge-text);
+  font: 700 12px/18px var(--m-font);
+  text-align: center;
+}
+.m-admin-tools-menu > .m-menu-line {
+  margin: 8px 0;
+}
+.m-admin-tools-menu > .m-menu-group {
+  padding: 4px 24px;
+  font: 400 13px/16.25px var(--m-font);
+}
+.m-submenu-holder > .m-menu.m-admin-tools-sub {
+  width: 325px;
+}
+/* The workspace menu's 도구 및 설정 (ToolsSubmenu.tsx): the line saying the admin tools moved, in
+   the dim words under its row, as wide as the rows' words. */
+.m-tools-sub > .m-menu-group {
+  padding: 4px 24px;
+  font: 400 13px/16.25px var(--m-font);
+}
+.m-menu-about {
+  padding: 0 24px;
+  color: var(--m-text-dim);
+  font: 400 15px/18.75px var(--m-font);
+}
+.m-menu.m-tools-sub > .m-submenu-holder > button {
+  justify-content: space-between;
+}

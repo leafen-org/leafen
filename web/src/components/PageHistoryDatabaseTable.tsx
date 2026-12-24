@@ -1,25 +1,32 @@
 import { titleWithClosedMentions } from "@/lib/closedMentions";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import type { PageHistoryRowMark } from "@/lib/pageHistoryChanges";
 import type { PageHistoryDatabase, PageHistoryDatabaseRow } from "@/pageHistoryWire.generated";
+import { pageHref } from "@/lib/navigation";
 import type { Page } from "@/lib/types";
 import { cardShowsPageIcon } from "./database/CardTitleIcon";
 import { PropertyIcon } from "./database/PropertyIcon";
-import { tableColumnWidth } from "./database/tableViewModel";
+import { TableRowOpenButton } from "./database/TableRowOpenButton";
+import { tableColumnSettings } from "./database/tablePropertyMenuModel";
+import { projectVisibleProperties, tableColumnWidth } from "./database/tableViewModel";
 import { PageIconGlyph } from "./page/PageIcon";
 import { PageHistoryCellValue } from "./PageHistoryCellValue";
+import { pageHistoryGraphProperties } from "./pageHistoryViewRows";
+import { PageHistoryRowOpen } from "./PageHistoryRowOpen";
 import type { PageHistoryMarks } from "./usePageHistoryMarks";
 import styles from "./PageHistoryDatabaseTable.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A database's table in a version's preview: the properties the version kept, each head with its icon, at
- * the widths its first view gives them (a title 280, the others 200) and an
+ * A database's table in a version's preview: the properties the version kept
+ * that its view shows, in the order the view's own table has them (projectVisibleProperties), each head with its icon, at
+ * the widths the view gives them (a title 280, the others 200) and an
  * empty column on to the preview's edge; its first rows with the values they
  * had, each named with its page's icon and each value drawn as the table's
  * cell draws it (PageHistoryCellValue). Read only, with
- * what the version changed in its rows marked when given.
+ * what the version changed in its rows marked when given; a touch history's
+ * rows end their names in "열기" (PageHistoryRowOpen).
  */
 export function PageHistoryDatabaseTable({ database, marks, renamed, colorOf, workspaceId }: {
   database: PageHistoryDatabase;
@@ -32,11 +39,14 @@ export function PageHistoryDatabaseTable({ database, marks, renamed, colorOf, wo
   workspaceId?: string;
 }) {
   const { t } = useTranslation(["updatesPanel", "common"]);
-  const properties = database.properties ?? [];
-  if (properties.length === 0) return null;
-  const titleId = properties.find((property) => property.type === "title")?.id;
+  const kept = database.properties ?? [];
+  if (kept.length === 0) return null;
+  const view = database.views?.[0];
+  const properties = view ? projectVisibleProperties({ properties: pageHistoryGraphProperties(database), ...tableColumnSettings(view.display ?? {}) })
+    .flatMap(({ id }) => kept.find((property) => property.id === id) ?? []) : kept;
+  const titleId = kept.find((property) => property.type === "title")?.id;
   const rows = marks ?? (database.rows ?? []).map((row): PageHistoryRowMark => ({ row }));
-  const viewConfig = { propertyWidths: database.views?.[0]?.propertyWidths };
+  const viewConfig = { propertyWidths: view?.propertyWidths };
   const widths = properties.map((property) => tableColumnWidth(viewConfig, property.id, property.type));
   const style = {
     "--history-table-width": `${widths.reduce((sum, width) => sum + width, 0)}px`,
@@ -73,7 +83,7 @@ export function PageHistoryDatabaseTable({ database, marks, renamed, colorOf, wo
                   style={changed?.has(property.id) ? colorVar(colorOf?.({ row: row.id, property: property.id })) : undefined}>
                   {property.type === "title" ? <RowTitle row={row} titleId={property.id} workspaceId={workspaceId} untitled={t("common:labels.untitled")} />
                     : <PageHistoryCellValue property={property} cell={row.values[property.id]} chips
-                      version={{ id: row.id, title: String(row.values[titleId ?? ""]?.value ?? ""), values: row.values, properties }} />}
+                      version={{ id: row.id, title: String(row.values[titleId ?? ""]?.value ?? ""), values: row.values, properties: kept }} />}
                 </td>
               ))}
               <td aria-hidden="true" />
@@ -110,6 +120,8 @@ function RowTitle({ row, titleId, workspaceId, untitled }: {
   workspaceId?: string;
   untitled: string;
 }) {
+  const { t } = useTranslation("tableView");
+  const openRow = useContext(PageHistoryRowOpen);
   const text = titleWithClosedMentions(String(row.values[titleId]?.value ?? "")).trim();
   const page = {
     icon: row.icon ?? "", iconType: (row.iconType || "none") as Page["iconType"], workspaceId, hasContent: row.hasContent === true,
@@ -122,6 +134,7 @@ function RowTitle({ row, titleId, workspaceId, untitled }: {
         </span>
       ) : null}
       <span className={styles.titleText}>{text || untitled}</span>
+      {openRow ? <TableRowOpenButton rowId={row.id} labels={{ open: t("openRowLabel"), close: "" }} onOpen={() => openRow(pageHref(row.id))} /> : null}
     </span>
   );
 }

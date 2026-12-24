@@ -92,7 +92,8 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
   }, [authorizationRequest, beginConsentRead, session]);
 
   // The person's connections are full: approving would fail, so the screen
-  // says why and reads the count again when they come back from settings.
+  // says why and reads the count again when they come back from settings,
+  // at once each time: they left to make room, and wait to approve.
   const connectionsFull = Boolean(consent && consent.connectionLimit > 0
     && consent.activeConnections >= consent.connectionLimit);
   const connectionsLeft = consent ? consent.connectionLimit - consent.activeConnections : 0;

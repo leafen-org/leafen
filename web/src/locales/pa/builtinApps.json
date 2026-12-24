@@ -1,7 +1,7 @@
 {
   "web-clip": {
     "name": "ਵੈੱਬ ਕਲਿੱਪਾਂ",
-    "description": "ਤੁਹਾਡੇ ਕਲਿੱਪਰ — MarkSnip ਜਾਂ ਵੈੱਬਹੁੱਕ 'ਤੇ ਪੋਸਟ ਕਰਨ ਵਾਲਾ ਕੋਈ ਵੀ ਟੂਲ — ਵੱਲੋਂ ਭੇਜੇ ਵੈੱਬ ਪੰਨਿਆਂ ਨੂੰ ਤੁਹਾਡੇ ਆਪਣੇ ਵੈੱਬ ਕਲਿੱਪਾਂ ਡੇਟਾਬੇਸ ਵਿੱਚ ਪੰਨਿਆਂ ਵਜੋਂ ਰੱਖਦਾ ਹੈ।",
+    "description": "ਤੁਹਾਡੇ ਕਲਿੱਪਰ — MarkSnip ਜਾਂ ਵੈੱਬਹੁੱਕ 'ਤੇ ਪੋਸਟ ਕਰਨ ਵਾਲਾ ਕੋਈ ਵੀ ਟੂਲ — ਵੱਲੋਂ ਭੇਜੇ ਵੈੱਬ ਪੇਜਾਂ ਨੂੰ ਤੁਹਾਡੇ ਆਪਣੇ ਵੈੱਬ ਕਲਿੱਪਾਂ ਡੇਟਾਬੇਸ ਵਿੱਚ ਪੇਜਾਂ ਵਜੋਂ ਰੱਖਦਾ ਹੈ।",
     "endpoints": {
       "clip": {
         "name": "ਕਲਿੱਪਰਾਂ ਲਈ ਕਲਿੱਪ ਭੇਜਣ ਦਾ ਪਤਾ"
@@ -16,11 +16,22 @@
           "limit": "ਕਿੰਨੇ"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "ਵੈੱਬ ਕਲਿੱਪਾਂ",
+      "title": "ਸਿਰਲੇਖ",
+      "uRL": "URL",
+      "excerpt": "ਅੰਸ਼",
+      "byline": "ਲੇਖਕ",
+      "keywords": "ਕੀਵਰਡ",
+      "note": "ਨੋਟ",
+      "sentFrom": "ਭੇਜਣ ਵਾਲਾ",
+      "received": "ਪ੍ਰਾਪਤ"
     }
   },
   "document-viewer": {
     "name": "PDF ਦਸਤਾਵੇਜ਼",
-    "description": "ਪੰਨਿਆਂ 'ਤੇ PDF ਫ਼ਾਈਲਾਂ ਨੂੰ ਖੋਲ੍ਹ ਕੇ ਉਹਨਾਂ ਨੂੰ ਪੜ੍ਹਨ, ਉਹਨਾਂ ਦੇ ਫਾਰਮ ਭਰਨ ਅਤੇ ਲਿਖਤ, ਚਿੱਤਰ ਤੇ ਹਾਈਲਾਈਟਾਂ ਜੋੜਨ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਉਹਨਾਂ ਨੂੰ PDF ਵਜੋਂ ਵਾਪਸ ਸੰਭਾਲਦਾ ਹੈ।",
+    "description": "ਪੇਜਾਂ 'ਤੇ PDF ਫਾਈਲਾਂ ਨੂੰ ਖੋਲ੍ਹ ਕੇ ਉਹਨਾਂ ਨੂੰ ਪੜ੍ਹਨ, ਉਹਨਾਂ ਦੇ ਫਾਰਮ ਭਰਨ ਅਤੇ ਲਿਖਤ, ਚਿੱਤਰ ਤੇ ਹਾਈਲਾਈਟਾਂ ਜੋੜਨ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਉਹਨਾਂ ਨੂੰ PDF ਵਜੋਂ ਵਾਪਸ ਸੰਭਾਲਦਾ ਹੈ।",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -31,35 +42,35 @@
   },
   "import-toolbox": {
     "name": "ਆਯਾਤ ਟੂਲਬਾਕਸ",
-    "description": "ਮਾਈਗ੍ਰੇਸ਼ਨ ਦੀ ਯੋਜਨਾ ਅਤੇ ਰਿਪੋਰਟ ਰਾਹੀਂ ਹੋਰ ਟੂਲਾਂ ਦੇ ਸਪੇਸ ਅਤੇ ਨੋਟ Leafen ਵਿੱਚ ਭੇਜਦਾ ਹੈ: Confluence, Evernote, Logseq, SiYuan, Obsidian ਵੌਲਟ ਅਤੇ Markdown ਐਕਸਪੋਰਟ।",
+    "description": "ਮਾਈਗ੍ਰੇਸ਼ਨ ਦੀ ਯੋਜਨਾ ਅਤੇ ਰਿਪੋਰਟ ਰਾਹੀਂ ਹੋਰ ਟੂਲਾਂ ਦੇ ਸਪੇਸ ਅਤੇ ਨੋਟ Leafen ਵਿੱਚ ਭੇਜਦਾ ਹੈ: Confluence, Evernote, Logseq, SiYuan, Obsidian ਵਾਲਟ ਅਤੇ Markdown ਨਿਰਯਾਤ।",
     "surfaces": {
       "importSources": {
         "confluence": {
-          "name": "ਕਾਨਫਲੂਐਂਸ",
-          "description": "ਤੁਹਾਡੇ ਖਾਤੇ ਤੋਂ ਇੱਕ ਸਪੇਸ ਜਾਂ ਇਸ ਦਾ HTML ਐਕਸਪੋਰਟ"
+          "name": "Confluence",
+          "description": "ਤੁਹਾਡੇ ਖਾਤੇ ਤੋਂ ਇੱਕ ਸਪੇਸ ਜਾਂ ਇਸ ਦਾ HTML ਨਿਰਯਾਤ"
         },
         "evernote": {
-          "name": "ਐਵਰਨੋਟ",
-          "description": "ਉਨ੍ਹਾਂ ਦੇ ENEX ਐਕਸਪੋਰਟ ਤੋਂ ਨੋਟਬੁੱਕਾਂ"
+          "name": "Evernote",
+          "description": "ਉਨ੍ਹਾਂ ਦੇ ENEX ਨਿਰਯਾਤ ਤੋਂ ਨੋਟਬੁੱਕਾਂ"
         },
         "logseq": {
-          "name": "ਲੌਗਸੀਕ",
+          "name": "Logseq",
           "description": "ਇੱਕ ਗ੍ਰਾਫ ਫੋਲਡਰ, ZIP ਵਜੋਂ"
         },
         "siyuan": {
-          "name": "ਸੀਯੂਆਨ",
-          "description": "ਡੇਟਾ ਫੋਲਡਰ ਜਾਂ ਨੋਟਬੁੱਕ ਦਾ .sy.zip ਐਕਸਪੋਰਟ"
+          "name": "SiYuan",
+          "description": "ਡੇਟਾ ਫੋਲਡਰ ਜਾਂ ਨੋਟਬੁੱਕ ਦਾ .sy.zip ਨਿਰਯਾਤ"
         },
         "markdown": {
           "name": "Markdown ਟੂਲ",
-          "description": "Obsidian ਵੌਲਟ, ਜਾਂ Bear, Joplin, Craft ਜਾਂ Roam ਦਾ Markdown ਐਕਸਪੋਰਟ"
+          "description": "Obsidian ਵਾਲਟ, ਜਾਂ Bear, Joplin, Craft ਜਾਂ Roam ਦਾ Markdown ਨਿਰਯਾਤ"
         }
       }
     },
     "credentials": {
       "confluence": {
-        "name": "ਕਾਨਫਲੂਐਂਸ ਖਾਤਾ",
-        "help": "ਤੁਹਾਡੇ Atlassian ਖਾਤੇ ਦਾ ਈਮੇਲ ਅਤੇ id.atlassian.com › Security › API tokens 'ਤੇ ਬਣਾਇਆ ਗਿਆ API ਟੋਕਨ (Confluence ਪੜ੍ਹ ਸਕਣ ਵਾਲਾ ਸਕੋਪਡ ਟੋਕਨ ਵੀ ਚੱਲੇਗਾ) — ਤੁਹਾਡਾ ਪਾਸਵਰਡ ਨਹੀਂ।",
+        "name": "Confluence ਖਾਤਾ",
+        "help": "ਤੁਹਾਡੇ Atlassian ਖਾਤੇ ਦੀ ਈਮੇਲ ਅਤੇ id.atlassian.com › Security › API tokens 'ਤੇ ਬਣਾਇਆ ਗਿਆ API ਟੋਕਨ (Confluence ਪੜ੍ਹ ਸਕਣ ਵਾਲਾ ਸਕੋਪਡ ਟੋਕਨ ਵੀ ਚੱਲੇਗਾ) — ਤੁਹਾਡਾ ਪਾਸਵਰਡ ਨਹੀਂ।",
         "fields": {
           "email": {
             "name": "ਈਮੇਲ"
@@ -73,14 +84,14 @@
   },
   "hwp-viewer": {
     "name": "ਹਾਂਗੁਲ ਦਸਤਾਵੇਜ਼",
-    "description": "ਪੰਨਿਆਂ 'ਤੇ ਹਾਂਗੁਲ (HWP ਅਤੇ HWPX) ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹ ਕੇ ਉਹਨਾਂ ਨੂੰ Hancom Office ਤੋਂ ਬਿਨਾਂ ਪੜ੍ਹਨ ਅਤੇ ਸੰਪਾਦਿਤ ਕਰਨ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਆਪਣੇ ਫਾਰਮੈਟ ਵਿੱਚ ਸੰਭਾਲਦਾ ਹੈ।",
+    "description": "ਪੇਜਾਂ 'ਤੇ ਹਾਂਗੁਲ (HWP ਅਤੇ HWPX) ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹ ਕੇ ਉਹਨਾਂ ਨੂੰ Hancom Office ਤੋਂ ਬਿਨਾਂ ਪੜ੍ਹਨ ਅਤੇ ਸੋਧਣ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਆਪਣੇ ਫਾਰਮੈਟ ਵਿੱਚ ਸੰਭਾਲਦਾ ਹੈ।",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "ਹੰਗੁਲ ਦਸਤਾਵੇਜ਼",
+          "name": "ਹਾਂਗੁਲ ਦਸਤਾਵੇਜ਼",
           "newFiles": {
             "0": {
-              "name": "ਹੰਗੁਲ ਦਸਤਾਵੇਜ਼"
+              "name": "ਹਾਂਗੁਲ ਦਸਤਾਵੇਜ਼"
             }
           }
         }
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "ਮਨਜ਼ੂਰੀਆਂ",
-    "description": "ਮਨਜ਼ੂਰੀ ਮੰਗੋ, ਜੋ ਤੁਹਾਡੇ ਲਈ ਉਡੀਕ ਰਿਹਾ ਹੈ ਉਸ ‘ਤੇ ਫੈਸਲਾ ਕਰੋ ਅਤੇ ਦੇਖੋ ਕਿ ਹਰ ਬੇਨਤੀ ਕਿੱਥੇ ਖੜ੍ਹੀ ਹੈ।",
+    "description": "ਮਨਜ਼ੂਰੀ ਮੰਗੋ, ਜੋ ਤੁਹਾਡੀ ਉਡੀਕ ਵਿੱਚ ਹੈ ਉਸਦਾ ਫੈਸਲਾ ਕਰੋ ਅਤੇ ਦੇਖੋ ਕਿ ਹਰ ਬੇਨਤੀ ਕਿੱਥੇ ਤੱਕ ਪਹੁੰਚੀ ਹੈ।",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -99,20 +110,20 @@
     },
     "schedules": {
       "morning": {
-        "name": "ਹਫ਼ਤੇ ਦੇ ਦਿਨਾਂ ਵਿੱਚ ਉਡੀਕ ਰਹੀਆਂ ਮਨਜ਼ੂਰੀਆਂ ਦੀ ਯਾਦ"
+        "name": "ਕੰਮਕਾਜੀ ਦਿਨਾਂ ਵਿੱਚ ਉਡੀਕ ਵਾਲੀਆਂ ਮਨਜ਼ੂਰੀਆਂ ਦਾ ਰਿਮਾਈਂਡਰ"
       }
     },
     "actions": {
       "submit": {
         "name": "ਮਨਜ਼ੂਰੀ ਮੰਗੋ",
-        "description": "ਇਹ ਬੇਨਤੀ ਮਨਜ਼ੂਰ ਕਰਨ ਵਾਲੇ ਵਿਅਕਤੀ ਨੂੰ ਭੇਜਦਾ ਹੈ।",
+        "description": "ਬੇਨਤੀ ਨੂੰ ਮਨਜ਼ੂਰ ਕਰਨ ਵਾਲੇ ਵਿਅਕਤੀ ਕੋਲ ਭੇਜਦਾ ਹੈ।",
         "inputLabels": {
           "requestId": "ਬੇਨਤੀ",
           "title": "ਸਿਰਲੇਖ",
-          "approver": "ਮਨਜ਼ੂਰਕਰਤਾ",
+          "approver": "ਮਨਜ਼ੂਰ ਕਰਨ ਵਾਲਾ",
           "amount": "ਰਕਮ",
           "reason": "ਕਾਰਨ",
-          "pageId": "ਪੰਨਾ"
+          "pageId": "ਪੇਜ"
         }
       },
       "draft": {
@@ -133,18 +144,18 @@
         }
       },
       "reject": {
-        "name": "ਰੱਦ ਕਰੋ",
+        "name": "ਨਾਮਨਜ਼ੂਰ ਕਰੋ",
         "inputLabels": {
           "requestId": "ਬੇਨਤੀ",
           "note": "ਨੋਟ"
         }
       },
       "pending": {
-        "name": "ਮੇਰੀ ਮਨਜ਼ੂਰੀ ਦੀ ਉਡੀਕ",
-        "description": "ਤੁਹਾਡੇ ਫ਼ੈਸਲੇ ਦੀ ਉਡੀਕ ਕਰ ਰਹੀਆਂ ਬੇਨਤੀਆਂ, ਇੱਕ ਵਾਰ ਵਿੱਚ 50: ਅਗਲੇ ਹਿੱਸੇ ਲਈ nextCursor ਨੂੰ cursor ਵਜੋਂ ਦਿਓ।"
+        "name": "ਮੇਰੀ ਉਡੀਕ ਵਿੱਚ",
+        "description": "ਵਿਅਕਤੀ ਦੇ ਫ਼ੈਸਲੇ ਦੀ ਉਡੀਕ ਕਰ ਰਹੀਆਂ ਬੇਨਤੀਆਂ, ਇੱਕ ਵਾਰ ਵਿੱਚ 50: ਅਗਲੇ ਹਿੱਸੇ ਲਈ nextCursor ਨੂੰ cursor ਵਜੋਂ ਦਿਓ।"
       },
       "overview": {
-        "name": "ਝਲਕ"
+        "name": "ਸੰਖੇਪ"
       },
       "more": {
         "name": "ਹੋਰ"
@@ -152,18 +163,34 @@
     },
     "slashItems": {
       "summary": {
-        "name": "ਮਨਜ਼ੂਰੀਆਂ ਦੀ ਝਲਕ"
+        "name": "ਮਨਜ਼ੂਰੀਆਂ ਦਾ ਸੰਖੇਪ"
       }
     },
     "menuActions": {
       "draft": {
         "name": "ਮਨਜ਼ੂਰੀ ਮੰਗੋ"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "ਮਨਜ਼ੂਰੀ ਦੀਆਂ ਬੇਨਤੀਆਂ",
+      "title": "ਸਿਰਲੇਖ",
+      "status": "ਸਥਿਤੀ",
+      "draft": "ਡਰਾਫਟ",
+      "waiting": "ਉਡੀਕ ਵਿੱਚ",
+      "approved": "ਮਨਜ਼ੂਰ",
+      "rejected": "ਨਾਮਨਜ਼ੂਰ",
+      "requester": "ਬੇਨਤੀ ਕਰਨ ਵਾਲਾ",
+      "approver": "ਮਨਜ਼ੂਰ ਕਰਨ ਵਾਲਾ",
+      "amount": "ਰਕਮ",
+      "reason": "ਕਾਰਨ",
+      "relatedPage": "ਸੰਬੰਧਿਤ ਪੇਜ",
+      "decisionNote": "ਫ਼ੈਸਲੇ ਦਾ ਨੋਟ",
+      "decided": "ਫ਼ੈਸਲੇ ਦੀ ਤਾਰੀਖ"
     }
   },
   "briefing": {
     "name": "ਰੋਜ਼ਾਨਾ ਬ੍ਰੀਫਿੰਗ",
-    "description": "ਤੁਹਾਡੇ ਖੁੱਲ੍ਹੇ ਕੰਮ — ਮਿਆਦ ਪੁੱਗੇ, ਅੱਜ ਦੇ ਅਤੇ ਇਸ ਹਫ਼ਤੇ ਦੇ — ਅਤੇ ਨਾ ਪੜ੍ਹੇ ਜ਼ਿਕਰ, ਨਾਲ ਹੀ ਤੁਹਾਡੇ ਚੁਣੇ ਸਮੇਂ 'ਤੇ ਸਵੇਰ ਦੀ ਸੂਚਨਾ।",
+    "description": "ਤੁਹਾਡੇ ਬਾਕੀ ਕੰਮ — ਮਿਆਦ ਪੁੱਗੇ, ਅੱਜ ਦੇ ਅਤੇ ਇਸ ਹਫ਼ਤੇ ਦੇ — ਅਤੇ ਅਣਪੜ੍ਹੇ ਜ਼ਿਕਰ, ਨਾਲ ਹੀ ਤੁਹਾਡੇ ਚੁਣੇ ਸਮੇਂ 'ਤੇ ਸਵੇਰ ਦੀ ਸੂਚਨਾ।",
     "surfaces": {
       "blocks": {
         "today": {
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "ਅੱਜ ਦੀ ਬ੍ਰੀਫਿੰਗ",
-        "description": "ਤੁਹਾਡੇ ਖੁੱਲ੍ਹੇ ਕੰਮ ਮਿਆਦ ਅਨੁਸਾਰ ਅਤੇ ਤੁਹਾਡੇ ਨਾ ਪੜ੍ਹੇ ਜ਼ਿਕਰ।"
+        "description": "ਨਿਯਤ ਤਾਰੀਖ ਅਨੁਸਾਰ ਵਿਅਕਤੀ ਦੇ ਬਾਕੀ ਕੰਮ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਅਣਪੜ੍ਹੇ ਜ਼ਿਕਰ।"
       }
     }
   },
@@ -199,7 +226,7 @@
     "credentials": {
       "mail": {
         "name": "ਮੇਲ ਖਾਤਾ",
-        "help": "ਸੰਸਥਾ ਦੇ ਮੇਲ ਸਰਵਰ 'ਤੇ ਤੁਹਾਡਾ ਖਾਤਾ। ਵਰਤੋਂਕਾਰ ਨਾਮ ਆਮ ਤੌਰ 'ਤੇ ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਹੁੰਦਾ ਹੈ।",
+        "help": "ਸੰਗਠਨ ਦੇ ਮੇਲ ਸਰਵਰ 'ਤੇ ਤੁਹਾਡਾ ਖਾਤਾ। ਵਰਤੋਂਕਾਰ ਨਾਮ ਆਮ ਤੌਰ 'ਤੇ ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਹੁੰਦਾ ਹੈ।",
         "fields": {
           "address": {
             "name": "ਈਮੇਲ ਪਤਾ"
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "ਐਪ ਪਾਸਵਰਡ ਨਾਲ Gmail",
-        "help": "ਤੁਹਾਡਾ Gmail ਪਤਾ ਅਤੇ ਤੁਹਾਡੇ Google ਖਾਤੇ ਵਿੱਚ ਬਣਾਇਆ ਐਪ ਪਾਸਵਰਡ (ਸੁਰੱਖਿਆ → 2-ਪੜਾਅ ਪੁਸ਼ਟੀਕਰਨ → ਐਪ ਪਾਸਵਰਡ, myaccount.google.com/apppasswords 'ਤੇ) — ਤੁਹਾਡਾ Google ਪਾਸਵਰਡ ਨਹੀਂ।",
+        "help": "ਤੁਹਾਡਾ Gmail ਪਤਾ ਅਤੇ ਤੁਹਾਡੇ Google ਖਾਤੇ ਵਿੱਚ ਬਣਾਇਆ ਐਪ ਪਾਸਵਰਡ (ਸੁਰੱਖਿਆ → 2-ਪੜਾਵੀ ਪੁਸ਼ਟੀ → ਐਪ ਪਾਸਵਰਡ, myaccount.google.com/apppasswords 'ਤੇ) — ਤੁਹਾਡਾ Google ਪਾਸਵਰਡ ਨਹੀਂ।",
         "fields": {
           "address": {
             "name": "Gmail ਪਤਾ"
@@ -227,7 +254,7 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "ਨਵੀਂ ਮੇਲ ਸੂਚਨਾ"
+        "name": "ਨਵੀਂ ਮੇਲ ਦੀ ਸੂਚਨਾ"
       }
     },
     "actions": {
@@ -237,7 +264,7 @@
       },
       "folders": {
         "name": "ਫੋਲਡਰ",
-        "description": "ਵਿਅਕਤੀ ਦੇ ਮੇਲ ਫੋਲਡਰ — ਇਨਬਾਕਸ, ਭੇਜੀ ਮੇਲ, ਡਰਾਫਟ, ਸਪੈਮ, ਰੱਦੀ, ਉਨ੍ਹਾਂ ਦੇ ਆਪਣੇ ਫੋਲਡਰ ਅਤੇ Gmail ਲੇਬਲ — ਹਰ ਇੱਕ ਦਾ ਖ਼ਾਸ ਮਕਸਦ ਅਤੇ ਉਹ id ਜੋ inbox ਅਤੇ read folder ਵਜੋਂ ਲੈਂਦੇ ਹਨ; next ਵਾਲਾ ਜਵਾਬ ਸਿਰਫ਼ ਕੁਝ ਹਿੱਸਾ ਹੀ ਰੱਖਦਾ ਹੈ: ਬਾਕੀ ਲਈ next ਨੂੰ ਵਾਪਸ cursor ਵਜੋਂ ਦਿਓ।"
+        "description": "ਵਿਅਕਤੀ ਦੇ ਮੇਲ ਫੋਲਡਰ — ਇਨਬਾਕਸ, ਭੇਜੀ ਮੇਲ, ਡਰਾਫਟ, ਸਪੈਮ, ਰੱਦੀ, ਉਨ੍ਹਾਂ ਦੇ ਆਪਣੇ ਫੋਲਡਰ ਅਤੇ Gmail ਲੇਬਲ — ਹਰ ਇੱਕ ਦਾ ਖਾਸ ਮਕਸਦ ਅਤੇ ਉਹ id ਜੋ inbox ਅਤੇ read folder ਵਜੋਂ ਲੈਂਦੇ ਹਨ; next ਵਾਲਾ ਜਵਾਬ ਸਿਰਫ਼ ਕੁਝ ਹਿੱਸਾ ਹੀ ਰੱਖਦਾ ਹੈ: ਬਾਕੀ ਲਈ next ਨੂੰ ਵਾਪਸ cursor ਵਜੋਂ ਦਿਓ।"
       },
       "read": {
         "name": "ਸੁਨੇਹਾ ਪੜ੍ਹੋ",
@@ -248,7 +275,7 @@
         "description": "ਵਿਅਕਤੀ ਦੇ ਮੇਲ ਖਾਤੇ ਤੋਂ ਸੁਨੇਹਾ ਭੇਜਦਾ ਹੈ।",
         "inputLabels": {
           "to": "ਪ੍ਰਤੀ",
-          "cc": "ਸੀਸੀ",
+          "cc": "Cc",
           "subject": "ਵਿਸ਼ਾ",
           "body": "ਸੁਨੇਹਾ",
           "inReplyTo": "ਜਵਾਬ ਵਿੱਚ"
@@ -257,12 +284,12 @@
     }
   },
   "office-editor": {
-    "name": "ਆਫ਼ਿਸ ਐਡੀਟਰ",
-    "description": "ਸਫ਼ਿਆਂ 'ਤੇ Word, Excel ਅਤੇ PowerPoint (docx, xlsx, pptx) ਫ਼ਾਈਲਾਂ ਖੋਲ੍ਹ ਕੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ WordCraft, GridCraft ਅਤੇ DeckCraft ਨਾਲ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਆਪਣੇ ਫਾਰਮੈਟ ਵਿੱਚ ਸੰਭਾਲਦਾ ਹੈ।",
+    "name": "ਆਫਿਸ ਐਡੀਟਰ",
+    "description": "ਪੇਜਾਂ 'ਤੇ Word, Excel ਅਤੇ PowerPoint (docx, xlsx, pptx) ਫਾਈਲਾਂ ਖੋਲ੍ਹ ਕੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ WordCraft, GridCraft ਅਤੇ DeckCraft ਨਾਲ ਸੋਧਦਾ ਹੈ ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਆਪਣੇ ਫਾਰਮੈਟ ਵਿੱਚ ਸੰਭਾਲਦਾ ਹੈ।",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "ਆਫ਼ਿਸ ਐਡੀਟਰ",
+          "name": "ਆਫਿਸ ਐਡੀਟਰ",
           "newFiles": {
             "0": {
               "name": "Word ਦਸਤਾਵੇਜ਼"
@@ -270,7 +297,7 @@
           }
         },
         "xlsx": {
-          "name": "ਆਫ਼ਿਸ ਐਡੀਟਰ",
+          "name": "ਆਫਿਸ ਐਡੀਟਰ",
           "newFiles": {
             "0": {
               "name": "Excel ਸਪ੍ਰੈਡਸ਼ੀਟ"
@@ -278,7 +305,7 @@
           }
         },
         "pptx": {
-          "name": "ਆਫ਼ਿਸ ਐਡੀਟਰ",
+          "name": "ਆਫਿਸ ਐਡੀਟਰ",
           "newFiles": {
             "0": {
               "name": "PowerPoint ਪੇਸ਼ਕਾਰੀ"
@@ -298,14 +325,44 @@
         "table-3": "ਟੇਬਲ 3",
         "table-4": "ਟੇਬਲ 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "ਕੁਇਜ਼ ਦੇ ਸਵਾਲ",
+      "question": "ਸਵਾਲ",
+      "choice1": "ਵਿਕਲਪ 1",
+      "choice2": "ਵਿਕਲਪ 2",
+      "choice3": "ਵਿਕਲਪ 3",
+      "choice4": "ਵਿਕਲਪ 4",
+      "answer": "ਜਵਾਬ",
+      "theRightChoiceSNumber1": "ਸਹੀ ਵਿਕਲਪ ਦਾ ਨੰਬਰ (1-4)",
+      "whatOpensWhenYouTypeOn": "ਨਵੀਂ ਲਾਈਨ 'ਤੇ '/' ਟਾਈਪ ਕਰਨ 'ਤੇ ਕੀ ਖੁੱਲ੍ਹਦਾ ਹੈ?",
+      "search": "ਖੋਜ",
+      "theBlockMenu": "ਬਲਾਕ ਮੀਨੂ",
+      "settings": "ਸੈਟਿੰਗਾਂ",
+      "trash": "ਰੱਦੀ",
+      "howManyDaysAreInA": "ਇੱਕ ਹਫ਼ਤੇ ਵਿੱਚ ਕਿੰਨੇ ਦਿਨ ਹੁੰਦੇ ਹਨ?",
+      "5Days": "5 ਦਿਨ",
+      "6Days": "6 ਦਿਨ",
+      "7Days": "7 ਦਿਨ",
+      "8Days": "8 ਦਿਨ",
+      "howManyColorsIsARainbow": "ਸਤਰੰਗੀ ਪੀਂਘ ਦੇ ਆਮ ਤੌਰ 'ਤੇ ਕਿੰਨੇ ਰੰਗ ਮੰਨੇ ਜਾਂਦੇ ਹਨ?",
+      "seven": "ਸੱਤ",
+      "five": "ਪੰਜ",
+      "nine": "ਨੌਂ",
+      "three": "ਤਿੰਨ",
+      "quizResults": "ਕੁਇਜ਼ ਦੇ ਨਤੀਜੇ",
+      "table": "ਟੇਬਲ",
+      "ended": "ਸਮਾਪਤ",
+      "ranking": "ਰੈਂਕਿੰਗ",
+      "questions": "ਸਵਾਲ"
     }
   },
   "vault": {
     "name": "ਵਾਲਟ",
-    "description": "ਇੱਕ ਪਾਸਵਰਡ ਵਾਲਟ ਜਿਸਨੂੰ Bitwarden ਦੀਆਂ ਐਪਾਂ ਆਪਣੇ ਸਰਵਰ ਵਜੋਂ ਵਰਤਦੀਆਂ ਹਨ: ਤੁਹਾਡੇ ਡਿਵਾਈਸਾਂ 'ਤੇ ਐਨਕ੍ਰਿਪਟ ਹੁੰਦਾ ਹੈ, ਇਸ ਲਈ Leafen ਵੀ ਇਸਨੂੰ ਪੜ੍ਹ ਨਹੀਂ ਸਕਦਾ। ਸਾਂਝੇ ਵਾਲਟ (ਬੀਟਾ) ਤੁਹਾਡੀ ਸੰਸਥਾ ਦੇ ਸਮੂਹਾਂ ਦੀ ਪਾਲਣਾ ਕਰਦੇ ਹਨ।",
+    "description": "ਇੱਕ ਪਾਸਵਰਡ ਵਾਲਟ ਜਿਸਨੂੰ Bitwarden ਦੀਆਂ ਐਪਾਂ ਆਪਣੇ ਸਰਵਰ ਵਜੋਂ ਵਰਤਦੀਆਂ ਹਨ: ਤੁਹਾਡੇ ਡਿਵਾਈਸਾਂ 'ਤੇ ਐਨਕ੍ਰਿਪਟ ਹੁੰਦਾ ਹੈ, ਇਸ ਲਈ Leafen ਵੀ ਇਸਨੂੰ ਪੜ੍ਹ ਨਹੀਂ ਸਕਦਾ। ਸਾਂਝੇ ਵਾਲਟ (ਬੀਟਾ) ਤੁਹਾਡੇ ਸੰਗਠਨ ਦੇ ਗਰੁੱਪਾਂ ਮੁਤਾਬਕ ਚੱਲਦੇ ਹਨ।",
     "endpoints": {
       "bw": {
-        "name": "Bitwarden ਐਪਸ ਲਈ ਸਰਵਰ"
+        "name": "Bitwarden ਐਪਾਂ ਲਈ ਸਰਵਰ"
       }
     },
     "schedules": {
@@ -313,7 +370,7 @@
         "name": "ਹਰ ਰਾਤ ਬੰਦ ਅਤੇ ਨਾ-ਵਰਤੇ ਵਾਲਟਾਂ ਦੀ ਸਫ਼ਾਈ"
       },
       "follow": {
-        "name": "ਸਾਂਝੇ ਵਾਲਟ ਆਪਣੇ ਸਮੂਹਾਂ ਦੀ ਪਾਲਣਾ ਕਰਦੇ ਹਨ"
+        "name": "ਸਾਂਝੇ ਵਾਲਟ ਆਪਣੇ ਗਰੁੱਪਾਂ ਮੁਤਾਬਕ ਚੱਲਦੇ ਹਨ"
       }
     },
     "actions": {
@@ -327,7 +384,7 @@
         }
       },
       "signout": {
-        "name": "ਹਰ ਡਿਵਾਈਸ ਤੋਂ ਲੌਗ ਆਊਟ ਕਰੋ"
+        "name": "ਹਰ ਡਿਵਾਈਸ ਨੂੰ ਲੌਗ ਆਊਟ ਕਰੋ"
       },
       "reset": {
         "name": "ਮੇਰਾ ਵਾਲਟ ਮਿਟਾ ਕੇ ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਕਰੋ"
@@ -336,31 +393,86 @@
         "name": "ਮੇਰੇ ਸਾਂਝੇ ਵਾਲਟ"
       },
       "orgVaults": {
-        "name": "ਸੰਸਥਾ ਦੇ ਸਾਂਝੇ ਵਾਲਟ"
+        "name": "ਸੰਗਠਨ ਦੇ ਸਾਂਝੇ ਵਾਲਟ"
       },
       "link": {
-        "name": "ਸਮੂਹ ਨੂੰ ਸਾਂਝੇ ਵਾਲਟ ਨਾਲ ਲਿੰਕ ਕਰੋ",
+        "name": "ਗਰੁੱਪ ਨੂੰ ਸਾਂਝੇ ਵਾਲਟ ਨਾਲ ਲਿੰਕ ਕਰੋ",
         "inputLabels": {
           "vault": "ਸਾਂਝਾ ਵਾਲਟ",
-          "group": "ਸਮੂਹ"
+          "group": "ਗਰੁੱਪ"
         }
       },
       "unlink": {
-        "name": "ਸਮੂਹ ਨੂੰ ਸਾਂਝੇ ਵਾਲਟ ਤੋਂ ਲਿੰਕ ਹਟਾਓ",
+        "name": "ਸਾਂਝੇ ਵਾਲਟ ਤੋਂ ਗਰੁੱਪ ਅਣਲਿੰਕ ਕਰੋ",
         "inputLabels": {
           "vault": "ਸਾਂਝਾ ਵਾਲਟ",
           "link": "ਗਰੁੱਪ"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "ਵਾਲਟ ਖਾਤੇ",
+      "vaultDevices": "ਵਾਲਟ ਡਿਵਾਈਸ",
+      "vaultFolders": "ਵਾਲਟ ਫੋਲਡਰ",
+      "vaultSharedVaults": "ਵਾਲਟ ਸਾਂਝੇ ਵਾਲਟ",
+      "vaultSharedVaultMembers": "ਵਾਲਟ ਸਾਂਝੇ ਵਾਲਟ ਮੈਂਬਰ",
+      "vaultCollections": "ਵਾਲਟ ਕਲੈਕਸ਼ਨ",
+      "vaultItems": "ਵਾਲਟ ਆਈਟਮਾਂ",
+      "vaultSettings": "ਵਾਲਟ ਸੈਟਿੰਗਾਂ",
+      "email": "ਈਮੇਲ",
+      "person": "ਵਿਅਕਤੀ",
+      "status": "ਸਥਿਤੀ",
+      "pending": "ਉਡੀਕ ਵਿੱਚ",
+      "active": "ਸਰਗਰਮ",
+      "closed": "ਬੰਦ",
+      "invited": "ਸੱਦਾ ਦਿੱਤਾ",
+      "accepted": "ਸਵੀਕਾਰ ਕੀਤਾ",
+      "confirmed": "ਪੁਸ਼ਟੀ ਕੀਤੀ",
+      "revoked": "ਵਾਪਸ ਲਿਆ",
+      "name": "ਨਾਮ",
+      "hint": "ਸੰਕੇਤ",
+      "key": "ਕੁੰਜੀ",
+      "publicKey": "ਜਨਤਕ ਕੁੰਜੀ",
+      "privateKey": "ਨਿੱਜੀ ਕੁੰਜੀ",
+      "stamp": "ਮੋਹਰ",
+      "hash": "ਹੈਸ਼",
+      "salt": "ਸਾਲਟ",
+      "kdf": "Kdf",
+      "iterations": "ਇਟਰੇਸ਼ਨਾਂ",
+      "memory": "ਮੈਮੋਰੀ",
+      "parallelism": "ਸਮਾਂਤਰਤਾ",
+      "created": "ਬਣਾਇਆ",
+      "revision": "ਸੰਸ਼ੋਧਨ",
+      "expires": "ਮਿਆਦ ਖਤਮ",
+      "identifier": "ਪਛਾਣਕਰਤਾ",
+      "account": "ਖਾਤਾ",
+      "type": "ਕਿਸਮ",
+      "refresh": "ਰਿਫ੍ਰੈਸ਼",
+      "seen": "ਦੇਖਿਆ ਗਿਆ",
+      "billingEmail": "ਬਿਲਿੰਗ ਈਮੇਲ",
+      "groups": "ਗਰੁੱਪ",
+      "organization": "ਸੰਗਠਨ",
+      "role": "ਭੂਮਿਕਾ",
+      "source": "ਸਰੋਤ",
+      "accessAll": "ਸਾਰਿਆਂ ਤੱਕ ਪਹੁੰਚ",
+      "collections": "ਕਲੈਕਸ਼ਨ",
+      "externalId": "ਬਾਹਰੀ ID",
+      "kind": "ਕਿਸਮ",
+      "folder": "ਫੋਲਡਰ",
+      "favorite": "ਮਨਪਸੰਦ",
+      "data": "ਡੇਟਾ",
+      "deleted": "ਮਿਟਾਇਆ ਗਿਆ",
+      "places": "ਥਾਵਾਂ",
+      "value": "ਮੁੱਲ"
     }
   },
   "webdav": {
     "name": "WebDAV ਡਰਾਈਵ",
-    "description": "Finder, Windows Explorer ਅਤੇ Office ਵਿੱਚ WebDAV ਰਾਹੀਂ Leafen ਦੇ ਪੰਨਿਆਂ ਅਤੇ ਫ਼ਾਈਲਾਂ ਨੂੰ ਫੋਲਡਰਾਂ ਵਜੋਂ ਖੋਲ੍ਹਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਅਤੇ ਸਾਂਝੀਆਂ ਫ਼ਾਈਲਾਂ ਲਈ ਥਾਂ ਹੈ।",
+    "description": "Finder, Windows Explorer ਅਤੇ Office ਵਿੱਚ WebDAV ਰਾਹੀਂ Leafen ਦੇ ਪੇਜਾਂ ਅਤੇ ਫਾਈਲਾਂ ਨੂੰ ਫੋਲਡਰਾਂ ਵਜੋਂ ਖੋਲ੍ਹਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਅਤੇ ਸਾਂਝੀਆਂ ਫਾਈਲਾਂ ਲਈ ਥਾਂ ਹੈ।",
     "surfaces": {
       "importSources": {
         "obsidian": {
-          "name": "ਓਬਸੀਡੀਅਨ",
+          "name": "Obsidian",
           "description": "ਡਰਾਈਵ ਨਾਲ ਸਿੰਕ ਹੋਇਆ ਵਾਲਟ, ਜਾਂ ਵਾਲਟ ਦੀ ZIP"
         }
       }
@@ -372,7 +484,7 @@
     },
     "actions": {
       "vaults": {
-        "name": "ਓਬਸੀਡੀਅਨ ਵਾਲਟ",
+        "name": "Obsidian ਵਾਲਟ",
         "description": "ਵਿਅਕਤੀ ਦੇ Obsidian ਵਾਲਟ, ਡਰਾਈਵ ਦੇ ਫੋਲਡਰਾਂ ਵਿੱਚ ਸਿੰਕ ਕੀਤੇ ਹੋਏ।"
       },
       "notes": {
@@ -392,6 +504,10 @@
           "path": "ਪਾਥ"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "ਮੇਰੀਆਂ ਫਾਈਲਾਂ",
+      "sharedFiles": "ਸਾਂਝੀਆਂ ਫਾਈਲਾਂ"
     }
   }
 }

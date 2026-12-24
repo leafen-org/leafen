@@ -10,6 +10,9 @@
   border-bottom: 1px solid var(--m-line);
   flex: none;
 }
+.m-tabs[hidden] {
+  display: none;
+}
 /* A tab keeps its name on one line; those the row has no room for go under
    "더 보기" (ConversationTabs.tsx). */
 .m-tab-at,
@@ -23,8 +26,8 @@
   white-space: nowrap;
 }
 .m-tabs .m-menu.m-tabs-menu.m-tabs-past {
-  right: 0;
-  left: auto;
+  inset-inline-end: 0;
+  inset-inline-start: auto;
   max-height: 60vh;
   overflow-y: auto;
 }
@@ -34,7 +37,7 @@
   justify-content: flex-start;
   gap: 8px;
   width: 100%;
-  text-align: left;
+  text-align: start;
 }
 .m-tabs-past-gap {
   width: 14px;
@@ -49,17 +52,20 @@
   font: 700 13px/16.25px var(--m-font);
   color: var(--m-icon);
 }
+.m-tab-counted > span {
+  font-weight: 400;
+}
 .m-tab[aria-selected="true"],
 .m-tabs > [role="tab"][aria-selected="true"] {
   color: var(--m-text-bright);
   box-shadow: var(--m-accent-line) 0 -2px 0 0 inset;
 }
 .m-tabs .m-menu.m-tabs-menu {
-  right: auto;
-  left: 0;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
   min-width: 220px;
 }
-/* The row's + menu is Slack's 300 wide. */
+/* The row's + menu is 300 wide. */
 .m-tab-tail .m-menu.m-under {
   width: 300px;
 }
@@ -80,7 +86,7 @@
   font-size: 13px;
 }
 .m-broken-whole {
-  min-height: 100vh;
+  align-content: safe center;
   background: var(--m-view);
 }
 /* Said in the middle of a page over the whole client (the admin pages). */
@@ -101,7 +107,7 @@
   justify-content: center;
   gap: 8px;
 }
-/* A tab menu's canvas options, each on one line as the original's. */
+/* A tab menu's canvas options, each on one line. */
 .m-tabs-menu .m-submenu button {
   white-space: nowrap;
 }

@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { AdministratorApps } from "@/components/admin/AdministratorApps";
 import { PlatformAppAbout } from "@/components/admin/PlatformAppAbout";
-import { changePlatformApp, keepPlatformChange, type PlatformRemoved } from "@/components/admin/platformAppsApi";
+import { changePlatformApp, keepPlatformChange } from "@/components/admin/platformAppsApi";
+import { PlatformAppExportDialog, PlatformExportFirst, PlatformUntakenNote } from "@/components/admin/PlatformAppExportDialog";
+import { takeAskedExport, type PlatformRemoved } from "@/components/admin/platformExportApi";
 import { platformRefusalText } from "@/components/admin/platformRefusals";
 import { usePlatformAppInstall } from "@/components/admin/usePlatformAppInstall";
 import { installedLine } from "@/components/admin/appInstallWords";
@@ -14,7 +16,12 @@ import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { Session } from "@/types";
+import { AppUpdatesCheck } from "./AppUpdatesCheck";
+import { ManagedAppsLeft } from "./ManagedAppsLeft";
 import { ManagedAppsList } from "./ManagedAppsList";
+import { PlatformLaterQuestion } from "./PlatformLaterQuestion";
+import { ServiceWorkspaceOwners } from "./ServiceWorkspaceOwners";
+import { ServicesSettingMistakes } from "./ServicesSettingMistakes";
 import { useAppRemoval } from "./useAppRemoval";
 import { useManagedApps } from "./useManagedApps";
 import { useServiceSwitch } from "./useServiceSwitch";
@@ -38,7 +45,8 @@ export type ManageAppsPlace = {
 /**
  * "앱 관리": the server's apps in one place, for its administrator, as a
  * NAS's package center has them — what is installed and turned on, with its
- * one thing to do a line (ManagedAppsList), the market to look through
+ * one thing to do a line (ManagedAppsList), when the lists of apps were last
+ * read and a way to read them now (AppUpdatesCheck), the market to look through
  * ("둘러보기", AppMarket), and what has a newer version. An installed app's
  * line opens what it is and may do, where who may use it, its settings and
  * its calls are. Under the list come the page plugins and the server's rules
@@ -63,10 +71,13 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
   const tabsId = useId();
   const [tab, setTab] = useState<ManageAppsTab>(place.tab ?? "installed");
   const [about, setAbout] = useState(place.app ?? "");
-  const { managed, list, platform: overview, catalog, loading, failed, again, takeServices } = useManagedApps(session, true);
+  const { managed, list, platform: overview, catalog, catalogRead, sources, autoUpdateOff, loading, failed, again, takeServices, takeCatalogs } = useManagedApps(session, true);
+  const [plugins, setPlugins] = useState(0);
   const services = useServiceSwitch(session, takeServices);
   const removal = useAppRemoval(session);
   const [deleting, setDeleting] = useState(false);
+  const [owners, setOwners] = useState<{ id: string; name: string } | null>(null);
+  const [exporting, setExporting] = useState<{ id: string; name: string } | null>(null);
   const install = usePlatformAppInstall(session, {
     installed: (_slug, name, version, change) => toast?.notify(t(`serverConsole:${installedLine(change)}`, { name, version }), "success"),
   });
@@ -74,6 +85,14 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
     setTab(place.tab ?? "installed");
     setAbout(place.app ?? "");
   }, [place.app, place.tab]);
+
+  // From the notice that a bundle is made: its window, over the app or the list.
+  useEffect(() => {
+    if (!overview) return;
+    const asked = takeAskedExport();
+    const found = asked ? [...overview.apps, ...overview.removed].find((app) => app.id === asked && app.takesOut) ?? overview.taken?.find((app) => app.id === asked) : undefined;
+    if (found) setExporting({ id: found.id, name: found.name });
+  }, [overview, place]);
 
   const choose = (next: ManageAppsTab) => {
     setTab(next);
@@ -86,19 +105,36 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
     onPlace?.({ tab: "installed", ...(slug ? { app: slug } : {}) });
   };
   async function deleteData(app: PlatformRemoved) {
-    if (!await confirmAction({ message: t("serverConsole:apps.platform.emptyTitle", { name: app.name }), detail: t("serverConsole:apps.platform.emptyAsk"),
+    if (!await confirmAction({ message: t("serverConsole:apps.platform.emptyTitle", { name: app.name }),
+      detail: <>{t("serverConsole:apps.platform.emptyAsk")} <PlatformUntakenNote untaken={app.untaken} />{app.takesOut ? <PlatformExportFirst session={session} app={app} /> : null}</>,
       confirmLabel: t("manageApps.deleteData"), danger: true })) return;
     setDeleting(true);
     try {
-      await changePlatformApp(session, "empty", { app: app.id });
+      const left = await changePlatformApp(session, "empty", { app: app.id });
       keepPlatformChange(session, "empty", app.id);
       announceAppsChanged();
+      if (left.filesLater) toast?.notify(t("serverConsole:apps.platform.emptiedLater"), "default");
+      else if (left.filesKept) toast?.notify(t("serverConsole:apps.platform.emptiedKept", { count: left.filesKept }), "default");
     } catch (failure) {
       toast?.notify(platformRefusalText(failure, (key: string, values?: Record<string, unknown>) => t(`serverConsole:${key}`, values), t("serverConsole:apps.changeFailed")), "error");
     } finally {
       setDeleting(false);
     }
   }
+
+  /** To the switch of the apps' own updates, among the server's rules for apps under "설치됨", once they are drawn. */
+  const openPolicies = () => {
+    choose("installed");
+    let tries = 40;
+    const look = () => {
+      const row = document.querySelector<HTMLElement>("[data-manage-apps] [data-app-auto-update]");
+      if (row?.offsetParent) {
+        row.scrollIntoView({ block: "center" });
+        row.querySelector<HTMLElement>('[role="switch"]')?.focus({ preventScroll: true });
+      } else if (tries-- > 0) window.setTimeout(look, 50);
+    };
+    look();
+  };
 
   const tabs = platform ? TABS : TABS.slice(0, 1);
   const words = (each: ManageAppsTab) => (each === "updates" && managed.updates.length
@@ -118,12 +154,16 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
   const listed = (
     <>
       {failed ? <ReadFailed message={failed} onRetry={again} /> : null}
+      {tab === "installed" ? <ServicesSettingMistakes list={list} /> : null}
+      {tab === "installed" && overview ? <PlatformLaterQuestion session={session} overview={overview} /> : null}
       {loading && !list ? <p className={css.note} role="status">{t("serverConsole:apps.loading")}</p> : (
-        <ManagedAppsList managed={tab === "updates" ? { ...managed, services: [], apps: [], off: [], removed: [] } : managed} list={list}
-          groups={overview?.groups ?? []} busy={busy} onAbout={(app) => openAbout(app.slug)} onUpdate={install.fromCatalog}
+        <ManagedAppsList managed={tab === "updates" ? { ...managed, services: [], apps: [], off: [], removed: [], taken: [], left: [] } : managed} list={list}
+          groups={overview?.groups ?? []} inviteLinksBlocked={overview?.guestsBlocked === true} busy={busy} onAbout={(app) => openAbout(app.slug)} onUpdate={install.fromCatalog}
           onRemove={(app) => removal.ask(app, list?.accounts ?? null)} onTurnOff={(service) => { if (list) services.askOff(service, list); }}
-          onTurnOn={(service) => services.turnOn(service.id)} onDeleteData={(app) => void deleteData(app)} />
+          onTurnOn={(service) => services.turnOn(service.id)} onOwners={(service, name) => setOwners({ id: service.id, name })}
+          onExportData={setExporting} onDeleteData={(app) => void deleteData(app)} />
       )}
+      {tab === "installed" ? <ManagedAppsLeft session={session} left={managed.left} busy={busy} /> : null}
       {services.error ? <p className={css.said} data-error="" role="alert">{services.error}</p> : null}
       {services.restarting ? <p className={css.said} role="status" data-manage-restarting="">{t("manageApps.restarting")}</p>
         : list?.restart === "manual" && list.items.some((each) => each.next) ? (
@@ -143,6 +183,10 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
               tabIndex={tab === each ? 0 : -1} className={css.tab} onClick={() => choose(each)} data-manage-tab={each}>{words(each)}</button>
           ))}
         </div>
+      ) : null}
+      {platform && tab !== "browse" && !details ? (
+        <AppUpdatesCheck session={session} sources={sources} autoUpdateOff={autoUpdateOff} known={catalogRead} onPolicies={openPolicies}
+          onChecked={(browse) => { takeCatalogs(browse); setPlugins((turn) => turn + 1); }} />
       ) : null}
       <div id={`${tabsId}-panel`} role={tabs.length > 1 ? "tabpanel" : undefined} aria-labelledby={tabs.length > 1 ? `${tabsId}-${tab}` : undefined}>
         {tab === "browse" && platform ? (
@@ -164,7 +208,7 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
             {platform ? (
               <section className={css.plugins}>
                 <h3 className={css.heading}>{t("serverConsole:apps.pluginsHeading")}</h3>
-                <AdministratorApps session={session} market={place.plugins} appRow={place.app} appInstall={place.install} />
+                <AdministratorApps session={session} market={place.plugins} appRow={place.app} appInstall={place.install} turn={plugins} />
               </section>
             ) : null}
           </>
@@ -172,6 +216,13 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
       </div>
       {services.dialog}
       {removal.dialog}
+      {owners ? <ServiceWorkspaceOwners session={session} service={owners} onClose={() => setOwners(null)}
+        onHandedOn={(said) => toast?.notify(said, "success")} /> : null}
+      {exporting ? <PlatformAppExportDialog session={session} app={exporting} onClose={() => {
+        // One of an app whose data is gone leaves the list with its bundle.
+        if (managed.taken.some((app) => app.id === exporting.id)) announceAppsChanged();
+        setExporting(null);
+      }} /> : null}
       {install.dialog}
     </div>
   );

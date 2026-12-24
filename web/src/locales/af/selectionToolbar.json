@@ -5,19 +5,19 @@
   "turnInto": {
     "label": "Skakel om na",
     "currentText": "Normale teks",
-    "multipleTypes": "Verskeie tipes",
+    "multipleTypes": "Gemengde tipes",
     "options": {
       "text": "Teks",
       "heading1": "Opskrif 1",
       "heading2": "Opskrif 2",
       "heading3": "Opskrif 3",
       "heading4": "Opskrif 4",
-      "toDoList": "Te-doen-lys",
+      "toDoList": "Taaklys",
       "bulletedList": "Kolpuntlys",
       "numberedList": "Genommerde lys",
-      "toggleList": "Inklapbare lys",
+      "toggleList": "Invoubare lys",
       "quote": "Aanhaling",
-      "callout": "Uitgeligte blok",
+      "callout": "Uitligblok",
       "code": "Kode"
     }
   },
@@ -33,7 +33,7 @@
   "tips": {
     "color": "Tekskleur",
     "bold": "Vet",
-    "italic": "Kursief maak",
+    "italic": "Maak kursief",
     "underline": "Onderstreep",
     "link": "Voeg skakel by",
     "strikethrough": "Deurstreep",
@@ -53,7 +53,7 @@
     "mixed": "Gemeng",
     "text": {
       "heading": "Tekskleur",
-      "default": "Standaard",
+      "default": "Verstek",
       "gray": "Grys",
       "brown": "Bruin",
       "orange": "Oranje",
@@ -75,7 +75,7 @@
       "purple": "Pers agtergrond",
       "pink": "Pienk agtergrond",
       "red": "Rooi agtergrond",
-      "default": "Standaard agtergrond"
+      "default": "Verstekagtergrond"
     },
     "recent": "Onlangs"
   },
@@ -97,7 +97,7 @@
     "removeLink": "Verwyder skakel",
     "webPageLink": "Skakel na webblad"
   },
-  "clearFormatting": "Vee formatering uit",
+  "clearFormatting": "Verwyder formatering",
   "more": "Meer",
   "suggestEdits": "Stel wysigings voor"
 }

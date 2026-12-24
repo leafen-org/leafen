@@ -1,6 +1,6 @@
 {
   "title": "Ekspor",
-  "format": "Ekspor format",
+  "format": "Format ekspor",
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
@@ -9,8 +9,8 @@
   },
   "includeContent": "Konten halaman",
   "content": {
-    "everything": "Semuanya",
-    "noFiles": "Kecualikan file dan gambar"
+    "everything": "Semua",
+    "noFiles": "Tanpa file dan gambar"
   },
   "includeSubpages": "Sertakan subhalaman",
   "includePrivatePages": "Sertakan halaman privat",
@@ -19,11 +19,12 @@
   "pageFormat": "Format halaman",
   "scale": "Persentase skala",
   "pdfNote": "Jendela cetak akan terbuka. Pilih Simpan sebagai PDF untuk menyimpannya sebagai file.",
-  "archiveNote": "Salinan halaman ini dan subhalamannya tanpa kehilangan data, termasuk file, yang dapat diimpor kembali oleh Leafen.",
+  "archiveNote": "Salinan halaman ini dan subhalamannya yang dapat dimasukkan kembali oleh Leafen, beserta database, komentar, dan filenya.",
   "cancel": "Batalkan",
   "export": "Ekspor",
-  "exporting": "Mengekspor...",
-  "toldWhenEnded": "Kami juga akan mengirim tautan unduhan ke kotak masuk Anda.",
+  "exportTogether": "Ekspor sekaligus",
+  "exporting": "Mengekspor…",
+  "toldWhenEnded": "Tautan unduhan juga akan dikirim ke kotak masuk Anda.",
   "exported": "Ekspor diunduh",
   "printing": "Dialog cetak dibuka",
   "failed": "Tidak dapat mengekspor halaman ini. Coba lagi.",
@@ -31,12 +32,15 @@
     "changed": "Halaman ini atau file di dalamnya berubah saat sedang diekspor. Coba lagi.",
     "storage": "Server tidak dapat membaca file halaman ini, sehingga halaman tidak diekspor. Beri tahu administrator server Anda.",
     "busy": "Server sedang sibuk dengan pekerjaan lain, sehingga halaman tidak diekspor. Coba lagi sebentar lagi.",
+    "tooLarge": "Salah satu halaman di sini berisi lebih banyak teks daripada yang dapat ditangani server ini sekaligus, sehingga tidak diekspor. Tambah memori server, atau pecah halaman itu, lalu coba lagi.",
     "permission": "Anda tidak memiliki akses untuk mengekspor halaman ini atau halaman di dalamnya.",
     "save": "File sudah dibuat, tetapi browser ini tidak dapat menyimpannya. Periksa ruang penyimpanan yang tersedia dan coba lagi.",
     "saveApp": "File sudah dibuat, tetapi tidak dapat disimpan di perangkat ini. Periksa ruang kosongnya dan coba lagi.",
     "reference": "Referensi kesalahan: {{reference}}"
   },
-  "linkOutside": "Database tertaut atau relasi di halaman ini mengarah ke database di luarnya, sehingga halaman ini tidak dapat diekspor sebagai arsip Leafen sendiri. Gunakan Ekspor arsip ruang kerja untuk menyertakannya bersama sumbernya.",
+  "linkOutside": "Database tertaut atau relasi di halaman ini mengarah ke database di luarnya, sehingga halaman ini tidak dapat diekspor sendiri sebagai arsip Leafen. Pemilik ruang kerja dapat mengekspornya bersama sumbernya, dengan mengekspor seluruh ruang kerja di Pengaturan → Umum → Ekspor.",
+  "outside_other": "Halaman ini menggunakan database yang tidak ada di dalamnya: {{names}}. Arsip Leafen juga harus memuatnya, jadi halaman tempat database itu berada ikut disertakan, beserta semua isi halaman tersebut.",
+  "outsideMore_other": "{{count}} lainnya",
   "turnedOff": "Ekspor dinonaktifkan oleh organisasi Anda atau ruang tim halaman ini. Hubungi admin ruang kerja jika Anda memerlukannya.",
   "includeDatabases": "Tampilan database",
   "databaseView": {
@@ -46,7 +50,7 @@
   "paper": {
     "A4": "A4",
     "A3": "A3",
-    "Letter": "Surat",
+    "Letter": "Letter",
     "Legal": "Legal",
     "Tabloid": "Tabloid"
   },

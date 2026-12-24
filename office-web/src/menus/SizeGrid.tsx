@@ -1,5 +1,5 @@
-// The grid a table's size is picked in, as the original's: the squares up to
-// the one pointed at lit, its size written under them.
+// The grid a table's size is picked in: the squares up to the one pointed at
+// lit, its size written under them.
 import { useState } from "react";
 import { t } from "../i18n";
 

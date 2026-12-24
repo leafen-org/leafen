@@ -10,18 +10,18 @@
     "documents": "Documente"
   },
   "viewsLabel": "Vizualizări din bibliotecă",
-  "moreViews_one": "{{count}} în plus…",
-  "moreViews_few": "{{count}} în plus…",
-  "moreViews_other": "{{count}} în plus…",
+  "moreViews_one": "încă {{count}}…",
+  "moreViews_few": "încă {{count}}…",
+  "moreViews_other": "încă {{count}}…",
   "searchViews": "Caută o vizualizare…",
   "columns": {
     "name": "Nume pagină",
     "creator": "Creat de",
     "source": "Sursă",
-    "edited": "Ultima editare",
+    "edited": "Ultima modificare",
     "visited": "Ultima vizită",
     "created": "Creat",
-    "lastEditor": "Editat ultima dată de"
+    "lastEditor": "Ultima modificare de"
   },
   "sources": {
     "private": "Private",
@@ -30,19 +30,19 @@
   "table": "Pagini din {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Paginile tale favorite vor apărea aici",
+      "title": "Nu ai încă favorite",
       "body": "Adaugă o pagină la favorite pentru a o deschide rapid de oriunde din spațiul de lucru"
     },
     "shared": {
-      "title": "Paginile partajate vor apărea aici",
-      "body": "Aici apar paginile pe care le-ați partajat cu alții în spațiul de lucru."
+      "title": "Nu ai încă pagini partajate",
+      "body": "Aici apar paginile pe care le-ai partajat cu alții în spațiul de lucru"
     },
     "recents": {
-      "title": "Paginile vizitate recent vor apărea aici",
-      "body": "Paginile pe care le deschizi apar aici, ca să revii ușor la ele."
+      "title": "Nu ai încă pagini recente",
+      "body": "Paginile pe care le deschizi apar aici, ca să revii ușor la ele"
     },
     "private": {
-      "title": "Paginile tale private vor apărea aici",
+      "title": "Nu ai încă pagini private",
       "body": "O pagină privată în Leafen este doar a ta până când o partajezi"
     },
     "createPage": "Creează o pagină nouă"
@@ -51,7 +51,7 @@
   "editFilters": "Editează filtrele",
   "noResults": "Niciun rezultat",
   "noResultsTip": "Această vizualizare nu are ce afișa, iar accesul nu îți permite să adaugi elemente.",
-  "showMore": "Afișează mai mult",
+  "showMore": "Afișează mai multe",
   "loadFailed": "Nu s-au putut încărca autorii paginilor și datele vizitelor tale.",
   "columnMenu": "Coloana {{name}}",
   "sort": "Sortare",
@@ -84,7 +84,6 @@
   "addPageInside": "Adaugă pagină în interior",
   "filter": "Filtru",
   "addFilter": "Adaugă filtru",
-  "closeFilterMenu": "Închide filtrul",
   "group": "Grupare",
   "noGrouping": "Niciunul",
   "includeArchived": "Include paginile arhivate",
@@ -96,14 +95,14 @@
     "members": "Membri"
   },
   "teamspaceHandle": "Trage pentru a muta {{name}}",
-  "rowHandle": "Trage pentru a muta, dă clic pentru a deschide meniul",
+  "rowHandle": "Trage pentru a muta, fă clic pentru a deschide meniul",
   "manualSort": {
-    "question": "Schimbi la sortarea manuală?",
+    "question": "Treci la sortarea manuală?",
     "yes": "Da, folosește sortarea manuală.",
-    "no": "Nu, păstrează sortarea după ultima editare."
+    "no": "Nu, păstrează sortarea după ultima modificare."
   },
   "teamspaceSettings": "Setările și membrii pentru {{name}}",
-  "newTeamspace": "Spațiu nou de echipă",
+  "newTeamspace": "Spațiu de echipă nou",
   "openTeamspace": "Afișează paginile din {{name}}",
   "addTeamspacePage": "Adaugă",
   "myTeamspaces": "Spațiile mele de echipă",
@@ -120,21 +119,21 @@
   "selection": {
     "count_one": "{{count}} selectat",
     "count_few": "{{count}} selectate",
-    "count_other": "{{count}} de selectate",
+    "count_other": "{{count}} selectate",
     "clear_one": "Golește selecția de {{count}} element",
     "clear_few": "Golește selecția de {{count}} elemente",
     "clear_other": "Golește selecția de {{count}} de elemente",
     "more": "Mai multe acțiuni pentru selecție",
-    "actions_one": "Acțiuni pentru {{count}} selectat",
-    "actions_few": "Acțiuni pentru {{count}} selectate",
-    "actions_other": "Acțiuni pentru {{count}} de selectate",
+    "actions_one": "Acțiuni pentru {{count}} element selectat",
+    "actions_few": "Acțiuni pentru {{count}} elemente selectate",
+    "actions_other": "Acțiuni pentru {{count}} de elemente selectate",
     "removeRecent": "Elimină din Recente",
     "copyLinks": "Copiază linkurile către toate",
     "couldntRemoveRecent": "Nu s-a putut elimina din Recente",
     "select": "Selectează {{title}}",
     "selectAll": "Selectează tot",
     "moveTeamspacesTop": "Mută la începutul spațiilor de echipă",
-    "moveFavoritesTop": "Mută la începutul Favorite",
+    "moveFavoritesTop": "Mută la începutul secțiunii Favorite",
     "movePrivateTop": "Mută la începutul paginilor private",
     "searchActions": "Caută acțiuni"
   },
@@ -149,7 +148,7 @@
       "name": "Nume",
       "page": "Pagină",
       "creator": "Creat de",
-      "edited": "Ultima editare"
+      "edited": "Ultima modificare"
     },
     "kind": "Tip",
     "kinds": {
@@ -168,16 +167,16 @@
     "searchPlaceholder": "Caută după nume și conținut…",
     "empty": "Nu există fișiere de documente pe paginile pe care le poți vedea.",
     "noMatch": "Nu s-au găsit documente",
-    "loadFailed": "Nu s-au putut încărca documentele.",
+    "loadFailed": "Nu s-au putut încărca documentele",
     "loading": "Se încarcă documentele…",
     "open": "Deschide {{name}}",
     "newDocument": "Document nou",
     "where": "În",
     "homeTitle": "Documente",
     "choosePage": "Caută o pagină…",
-    "createFailed": "Nu s-a putut crea documentul.",
-    "pageConflict": "Nu se poate crea un document în acea pagină.",
-    "pageLocked": "Pagina aceea este blocată, așa că nu se poate începe un document în ea. Deblocheaz-o mai întâi din „Blocat” din partea de sus a paginii.",
+    "createFailed": "Nu s-a putut crea documentul",
+    "pageConflict": "Nu se poate crea un document în acea pagină",
+    "pageLocked": "Pagina aceea este blocată, așa că nu se poate începe un document în ea. Deblocheaz-o mai întâi din „Blocată” din partea de sus a paginii.",
     "untitled": {
       "docx": "Document fără titlu",
       "xlsx": "Foaie de calcul fără titlu",

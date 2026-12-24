@@ -23,7 +23,7 @@ import { automationPropertyOrder, defaultLineValue, type AutomationEditorSurface
 import { automationFormulaNames, automationFormulaPageProperties, automationRunHasPage, automationVariablesKey, type AutomationVariableList } from "./automationFormulaNames";
 import type { useAutomationTargetDatabases } from "./automationTargetDatabases";
 import { automationValueTypeWords, useAutomationResultProblem } from "./automationValueTypes";
-import { automationValueFormulaWords } from "./automationFormulaFault";
+import { automationValueFormulaWords, automationValueStepGone } from "./automationFormulaFault";
 import styles from "./AutomationAddPage.module.css";
 import editorStyles from "./automationActionEditor.module.css";
 import chipStyles from "./automationHeadChip.module.css";
@@ -142,7 +142,8 @@ export function AutomationAddPageFields({ action, number, surface, properties: o
     const words = AUTOMATION_WORDS_TYPES.has(property.type);
     const label = key === TITLE ? t("pageTitleForAction", { number }) : t("valueForAction", { number });
     // What its formula's editor names first, else a type its property can't take, under the value.
-    const problem = automationValueFormulaWords(t, value, reads, names) ?? automationValueTypeWords(t, value, property, reads);
+    const problem = automationValueFormulaWords(t, value, reads, names) ?? automationValueTypeWords(t, value, property, reads)
+        ?? (automationValueStepGone(value, property, names) ? t("actionProblems.relationStep") : null);
     return (
       <AutomationPageLine key={key} property={property} name={name} left={left} problem={problem} data={data}
         onPick={(next) => replace(key, next)} onRemove={() => remove(key)}>
@@ -222,13 +223,13 @@ export function AutomationAddPageTemplate({ action, number, templates, onChange 
   if (!templates?.length) return null;
   const standing = templates.find((template) => template.isDefault);
   const chosen = action.templateId ? templates.find((template) => template.id === action.templateId) : standing;
-  // "[신규 작업] (으)로", "as [New task]": the word on its side of the chip; a
+  // "[새 작업] (으)로", "as [New task]": the word on its side of the chip; a
   // language whose words name no place for it says them after the chip.
   const words = t("automationTemplateTo", { template: CHIP });
   const [before, after] = words.includes(CHIP) ? words.split(CHIP).map((part) => part.trim()) : ["", words];
   return <>
     {before ? <span className={editorStyles.actionTitleText} data-head-word>{before}</span> : null}
-    <button ref={button} type="button" className={`${editorStyles.targetButton} ${chipStyles.chip}`} aria-label={`${t("automationTemplatePick")} ${number}`} aria-haspopup="dialog" aria-expanded={open}
+    <button ref={button} type="button" className={`${editorStyles.targetButton} ${chipStyles.chip}`} aria-label={t("automationTemplatePickFor", { number })} aria-haspopup="dialog" aria-expanded={open}
       data-automation-add-page-template onClick={() => setOpen((current) => !current)}>
       <span>{chosen ? chosen.name || t("untitled") : t("automationTemplateEmpty")}</span><ChevronDown size="tiny" aria-hidden="true" />
     </button>

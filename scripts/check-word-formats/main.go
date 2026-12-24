@@ -1,7 +1,8 @@
 // Command check-word-formats fails when a person could read a format verb
 // left in the server's words: every table of words in two languages
 // (mcpWords) one of whose words holds a verb (%s, %d, %v …) is read with .in
-// only as the format of a fmt call — Sprintf, Errorf, Printf, Fprintf — right
+// only as the format of a fmt call — Sprintf, Errorf, Printf, Fprintf, or
+// countwords.Sprintf, which formats as fmt's does — right
 // where it is read (2026-11-23: an agent's request to connect asked the
 // person "until you disconnect it in Leafen's %s", its words read without
 // fmt). A table is named by the variable it is kept in; words handed on in
@@ -139,7 +140,8 @@ func tableName(expression ast.Expr) string {
 }
 
 // formatOf says whether a read is the format argument of the fmt call
-// around it.
+// around it, or of countwords.Sprintf, which is fmt's with a count's noun
+// said right.
 func formatOf(stack []ast.Node, read *ast.CallExpr) bool {
 	if len(stack) < 2 {
 		return false
@@ -152,7 +154,7 @@ func formatOf(stack []ast.Node, read *ast.CallExpr) bool {
 	if !ok {
 		return false
 	}
-	if pkg, ok := function.X.(*ast.Ident); !ok || pkg.Name != "fmt" {
+	if pkg, ok := function.X.(*ast.Ident); !ok || pkg.Name != "fmt" && !(pkg.Name == "countwords" && function.Sel.Name == "Sprintf") {
 		return false
 	}
 	position, known := formats[function.Sel.Name]

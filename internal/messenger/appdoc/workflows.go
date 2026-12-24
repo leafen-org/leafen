@@ -3,6 +3,7 @@ package appdoc
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -72,11 +73,14 @@ var SlackFunctions = map[string][]string{
 
 var stepID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
 
-func (manifest Manifest) checkWorkflows(wrong func(pointer, format string, args ...any)) {
+// checkWorkflows says what is wrong with an app's workflows (wrong), and which
+// bot scopes the built-in functions in them lack (lacks).
+func (manifest Manifest) checkWorkflows(wrong, lacks func(pointer, format string, args ...any)) {
 	if len(manifest.Workflows) > MostWorkflows {
 		wrong("/workflows", "At most %d", MostWorkflows)
 	}
-	for callback, workflow := range manifest.Workflows {
+	for _, callback := range slices.Sorted(maps.Keys(manifest.Workflows)) {
+		workflow := manifest.Workflows[callback]
 		place := "/workflows/" + callback
 		if callback == "" || len(callback) > 100 || strings.ContainsAny(callback, "/ ") {
 			wrong(place, "Must be named by a word of at most 100 characters")
@@ -98,6 +102,11 @@ func (manifest Manifest) checkWorkflows(wrong func(pointer, format string, args 
 				continue
 			}
 			manifest.checkStep(step, there, wrong)
+			if name, builtin := strings.CutPrefix(step.Function, SlackFunction); builtin {
+				if missing := manifest.missingBuiltinScopes(name); missing != "" {
+					lacks(place+"/steps/"+step.Function, "Slack Function `%s` requires scopes that are not present in bot_scopes: [%s]. To use this function, add these bot scopes to your manifest.", name, missing)
+				}
+			}
 			for _, name := range namesIn(step.Inputs) {
 				if from, ok := strings.CutPrefix(name, "steps."); ok {
 					if of, _, _ := strings.Cut(from, "."); !slices.Contains(seen, of) {

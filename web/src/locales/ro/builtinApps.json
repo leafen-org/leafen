@@ -1,21 +1,32 @@
 {
   "web-clip": {
-    "name": "Clipuri web",
-    "description": "Păstrează paginile web pe care le trimite clipperul tău — MarkSnip sau orice instrument care trimite la un webhook — ca pagini în propria bază de date Clipuri web.",
+    "name": "Decupaje web",
+    "description": "Păstrează paginile web pe care le trimite clipperul tău — MarkSnip sau orice instrument care trimite la un webhook — ca pagini în propria ta bază de date Decupaje web.",
     "endpoints": {
       "clip": {
-        "name": "Unde trimit clipperii clipuri"
+        "name": "Unde trimit clipperele decupajele"
       }
     },
     "actions": {
       "find": {
-        "name": "Caută clipuri web",
-        "description": "Clipurile persoanei, cele mai noi primele, după cuvintele din titlu, adresă sau rezumat.",
+        "name": "Caută decupaje web",
+        "description": "Decupajele persoanei, cele mai noi primele, după cuvintele din titlu, adresă sau rezumat.",
         "inputLabels": {
           "query": "Cuvinte",
           "limit": "Număr"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Decupaje web",
+      "title": "Titlu",
+      "uRL": "URL",
+      "excerpt": "Extras",
+      "byline": "Autor",
+      "keywords": "Cuvinte-cheie",
+      "note": "Notă",
+      "sentFrom": "Trimis din",
+      "received": "Primit"
     }
   },
   "document-viewer": {
@@ -31,12 +42,12 @@
   },
   "import-toolbox": {
     "name": "Trusă de import",
-    "description": "Mută spații și notițe din alte instrumente în Leafen prin planul și raportul migrării: Confluence, Evernote, Logseq, SiYuan, vaulturi Obsidian și exporturi Markdown.",
+    "description": "Mută spații și note din alte instrumente în Leafen prin planul și raportul migrării: Confluence, Evernote, Logseq, SiYuan, seifuri Obsidian și exporturi Markdown.",
     "surfaces": {
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Un spațiu din contul tău sau exportul HTML al acestuia."
+          "description": "Un spațiu din contul tău sau exportul HTML al acestuia"
         },
         "evernote": {
           "name": "Evernote",
@@ -44,15 +55,15 @@
         },
         "logseq": {
           "name": "Logseq",
-          "description": "Un folder de graf, ca fișier ZIP"
+          "description": "Folderul unui graf, ca ZIP"
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "Folderul de date sau exportul .sy.zip al unui caiet"
+          "description": "Folderul data sau exportul .sy.zip al unui caiet"
         },
         "markdown": {
           "name": "Instrumente Markdown",
-          "description": "Un vault Obsidian sau exportul Markdown din Bear, Joplin, Craft sau Roam"
+          "description": "Un seif Obsidian sau exportul Markdown din Bear, Joplin, Craft sau Roam"
         }
       }
     },
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Aprobări",
-    "description": "Cere aprobări, decide asupra celor care așteaptă răspunsul tău și vezi în ce stadiu se află fiecare solicitare.",
+    "description": "Cere aprobări, decide asupra celor care așteaptă răspunsul tău și vezi în ce stadiu se află fiecare cerere.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -104,10 +115,10 @@
     },
     "actions": {
       "submit": {
-        "name": "Cere aprobare",
-        "description": "Trimite o solicitare persoanei care o aprobă.",
+        "name": "Solicită aprobare",
+        "description": "Trimite o cerere persoanei care o aprobă.",
         "inputLabels": {
-          "requestId": "Solicitare",
+          "requestId": "Cerere",
           "title": "Titlu",
           "approver": "Aprobator",
           "amount": "Sumă",
@@ -116,11 +127,11 @@
         }
       },
       "draft": {
-        "name": "Începe o solicitare de aici"
+        "name": "Începe o cerere de aici"
       },
       "discard": {
         "name": "Șterge ciorna",
-        "description": "Șterge una dintre ciornele netrimise ale utilizatorului.",
+        "description": "Șterge una dintre ciornele netrimise ale persoanei.",
         "inputLabels": {
           "requestId": "Cerere"
         }
@@ -152,13 +163,29 @@
     },
     "slashItems": {
       "summary": {
-        "name": "Sumarul aprobărilor"
+        "name": "Aprobări pe scurt"
       }
     },
     "menuActions": {
       "draft": {
-        "name": "Cere aprobare"
+        "name": "Solicită aprobare"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Cereri de aprobare",
+      "title": "Titlu",
+      "status": "Stare",
+      "draft": "Ciornă",
+      "waiting": "În așteptare",
+      "approved": "Aprobat",
+      "rejected": "Respins",
+      "requester": "Solicitant",
+      "approver": "Aprobator",
+      "amount": "Sumă",
+      "reason": "Motiv",
+      "relatedPage": "Pagină asociată",
+      "decisionNote": "Notă de decizie",
+      "decided": "Data deciziei"
     }
   },
   "briefing": {
@@ -185,7 +212,7 @@
   },
   "mail": {
     "name": "E-mail",
-    "description": "Cutia ta poștală de pe serverul de e-mail al organizației sau din Gmail: căsuța de recepție și celelalte foldere ale tale, fiecare mesaj și mesajele pe care le trimiți după ce le aprobi — cu o notificare când vine poștă nouă.",
+    "description": "Cutia ta poștală de pe serverul de e-mail al organizației sau din Gmail: Inboxul și celelalte foldere ale tale, fiecare mesaj și mesajele pe care le trimiți după ce le aprobi — cu o notificare când sosește un e-mail nou.",
     "settings": {
       "imap": {
         "name": "Server de e-mail pentru mesaje primite (IMAP)",
@@ -205,7 +232,7 @@
             "name": "Adresă de e-mail"
           },
           "user": {
-            "name": "Nume utilizator"
+            "name": "Nume de utilizator"
           },
           "password": {
             "name": "Parolă"
@@ -227,21 +254,21 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "Notificare e-mail nou"
+        "name": "Notificare la e-mail nou"
       }
     },
     "actions": {
       "inbox": {
-        "name": "Primite",
-        "description": "Cele mai recente mesaje din căsuța de recepție a persoanei sau din alt folder al acesteia."
+        "name": "Inbox",
+        "description": "Cele mai recente mesaje din Inboxul persoanei sau din alt folder al ei."
       },
       "folders": {
         "name": "Foldere",
-        "description": "Folderele de e-mail ale persoanei — căsuța de recepție, mesajele trimise, ciornele, spam, coșul de gunoi, folderele proprii și etichetele Gmail — fiecare cu utilitatea lui aparte și cu id-ul pe care inbox și read îl primesc ca folder; un răspuns cu next conține doar o parte: trimite next înapoi ca cursor pentru restul."
+        "description": "Folderele de e-mail ale persoanei — Inboxul, mesajele trimise, ciornele, spam, coșul de gunoi, folderele proprii și etichetele Gmail — fiecare cu utilitatea lui aparte și cu id-ul pe care inbox și read îl primesc ca folder; un răspuns cu next conține doar o parte: trimite next înapoi ca cursor pentru restul."
       },
       "read": {
         "name": "Citește un mesaj",
-        "description": "Textul unui mesaj din căsuța de recepție sau din alt folder, marcat ca citit."
+        "description": "Textul unui mesaj din Inbox sau din alt folder, marcat ca citit."
       },
       "send": {
         "name": "Trimite e-mail",
@@ -298,6 +325,36 @@
         "table-3": "Masa 3",
         "table-4": "Masa 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Întrebări de quiz",
+      "question": "Întrebare",
+      "choice1": "Varianta 1",
+      "choice2": "Varianta 2",
+      "choice3": "Varianta 3",
+      "choice4": "Varianta 4",
+      "answer": "Răspuns",
+      "theRightChoiceSNumber1": "Numărul variantei corecte (1-4)",
+      "whatOpensWhenYouTypeOn": "Ce se deschide când tastezi „/” pe un rând nou?",
+      "search": "Căutare",
+      "theBlockMenu": "Meniul de blocuri",
+      "settings": "Setări",
+      "trash": "Coș",
+      "howManyDaysAreInA": "Câte zile are o săptămână?",
+      "5Days": "5 zile",
+      "6Days": "6 zile",
+      "7Days": "7 zile",
+      "8Days": "8 zile",
+      "howManyColorsIsARainbow": "Câte culori se spune de obicei că are curcubeul?",
+      "seven": "Șapte",
+      "five": "Cinci",
+      "nine": "Nouă",
+      "three": "Trei",
+      "quizResults": "Rezultatele quizului",
+      "table": "Masă",
+      "ended": "Terminat",
+      "ranking": "Clasament",
+      "questions": "Întrebări"
     }
   },
   "vault": {
@@ -352,16 +409,71 @@
           "link": "Grup"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Conturi Vault",
+      "vaultDevices": "Dispozitive Vault",
+      "vaultFolders": "Foldere Vault",
+      "vaultSharedVaults": "Seifuri partajate Vault",
+      "vaultSharedVaultMembers": "Membri ai seifurilor partajate Vault",
+      "vaultCollections": "Colecții Vault",
+      "vaultItems": "Elemente Vault",
+      "vaultSettings": "Setări Vault",
+      "email": "E-mail",
+      "person": "Persoană",
+      "status": "Stare",
+      "pending": "în așteptare",
+      "active": "activ",
+      "closed": "închis",
+      "invited": "invitat",
+      "accepted": "acceptat",
+      "confirmed": "confirmat",
+      "revoked": "revocat",
+      "name": "Nume",
+      "hint": "Indiciu",
+      "key": "Cheie",
+      "publicKey": "Cheie publică",
+      "privateKey": "Cheie privată",
+      "stamp": "Cod de securitate",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterări",
+      "memory": "Memorie",
+      "parallelism": "Paralelism",
+      "created": "Creat",
+      "revision": "Revizie",
+      "expires": "Expiră",
+      "identifier": "Identificator",
+      "account": "Cont",
+      "type": "Tip",
+      "refresh": "Reîmprospătare",
+      "seen": "Văzut",
+      "billingEmail": "E-mail de facturare",
+      "groups": "Grupuri",
+      "organization": "Organizație",
+      "role": "Rol",
+      "source": "Sursă",
+      "accessAll": "Acces la toate",
+      "collections": "Colecții",
+      "externalId": "ID extern",
+      "kind": "Tip",
+      "folder": "Folder",
+      "favorite": "Favorit",
+      "data": "Date",
+      "deleted": "Șters",
+      "places": "Locuri",
+      "value": "Valoare"
     }
   },
   "webdav": {
     "name": "Drive WebDAV",
-    "description": "Deschide paginile și fișierele Leafen ca dosare în Finder, Windows Explorer și Office prin WebDAV, cu un loc pentru fișierele tale și cele partajate.",
+    "description": "Deschide paginile și fișierele Leafen ca foldere în Finder, Windows Explorer și Office prin WebDAV, cu un loc pentru fișierele tale și cele partajate.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Un seif sincronizat cu drive-ul sau ZIP-ul unui seif"
+          "description": "Un seif sincronizat cu Drive sau ZIP-ul unui seif"
         }
       }
     },
@@ -373,7 +485,7 @@
     "actions": {
       "vaults": {
         "name": "Seifuri Obsidian",
-        "description": "Seifurile Obsidian ale persoanei, sincronizate în dosarele drive-ului."
+        "description": "Seifurile Obsidian ale persoanei, sincronizate în folderele din Drive."
       },
       "notes": {
         "name": "Caută note",
@@ -392,6 +504,10 @@
           "path": "Cale"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Fișierele mele",
+      "sharedFiles": "Fișiere partajate"
     }
   }
 }

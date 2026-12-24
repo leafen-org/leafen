@@ -74,7 +74,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { useCollapsedGroups } from "./useCollapsedGroups";
-import { DateViewMissing } from "./DateViewMissing";
+import { ViewPropertyMissing } from "./ViewPropertyMissing";
 import { inlineSign } from "@/lib/readingDirection";
 import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./cardSelection";
 import { useTimelineNewBarChoice } from "./useTimelineNewBarChoice";
@@ -640,7 +640,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     / (timelineColumnStart(anchor, focusColumn + 1, columnStep).getTime() - focusColumnStart)) * range.dayWidth;
   const { column: nowColumn, offset: nowOffset, label: nowLabel } = useTimelineNow(anchor, range, activeDateLocale());
   if (!startProperty) {
-    return <DateViewMissing view="timelineView" onAdd={viewWritable ? () => void runOperation(
+    return <ViewPropertyMissing view="timelineView" onAdd={viewWritable ? () => void runOperation(
       "create-date-property",
       (context) => operations.createDatePropertyAndSelect(t("calendarView:property.dateDefaultName"), context),
     ) : undefined} />;

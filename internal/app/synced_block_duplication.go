@@ -139,12 +139,6 @@ func pageDuplicationDatabasePageCopies(app core.App, jobID string, pageIDs []str
 	return copies, nil
 }
 
-// rowPageBodyCopyBlockID is the ID a copy of a database page's body gives
-// one of its blocks (duplicateDatabaseRowPageBodyRewritten).
-func rowPageBodyCopyBlockID(targetRowID, sourceBlockID string) string {
-	return targetRowID + ":" + sourceBlockID
-}
-
 // syncedOriginalsOnCopiedRows finds, among the originals ids names, those on
 // database pages copies names a copy of (source to copy), and names their
 // copies on the copy.
@@ -182,7 +176,7 @@ func syncedOriginalsOnCopiedRows(
 	for _, block := range blocks {
 		if target, copied := targets[block.PageID]; copied && target != "" {
 			found[block.ID] = copiedSyncedBlock{
-				SourceID: block.ID, TargetID: rowPageBodyCopyBlockID(target, block.ID), TargetPageID: target,
+				SourceID: block.ID, TargetID: rowPageBodyCopyID(target, block.ID), TargetPageID: target,
 			}
 		}
 	}

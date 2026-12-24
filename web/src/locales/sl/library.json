@@ -31,19 +31,19 @@
   "table": "Strani v pogledu {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Vaše priljubljene strani bodo prikazane tukaj",
-      "body": "Dodajte stran med priljubljene za hiter dostop kjer koli v delovnem prostoru."
+      "title": "Še ni priljubljenih",
+      "body": "Dodajte stran med priljubljene za hiter dostop kjer koli v delovnem prostoru"
     },
     "shared": {
-      "title": "Vaše deljene strani bodo prikazane tukaj",
+      "title": "Še ni strani v skupni rabi",
       "body": "Tukaj so strani, ki ste jih v delovnem prostoru delili z drugimi"
     },
     "recents": {
-      "title": "Vaše nedavno obiskane strani bodo prikazane tukaj",
+      "title": "Še ni nedavnih strani",
       "body": "Tukaj so strani, ki jih odprete, da se zlahka vrnete k njim"
     },
     "private": {
-      "title": "Vaše zasebne strani bodo prikazane tukaj",
+      "title": "Še ni zasebnih strani",
       "body": "Zasebna stran v Leafenu je samo vaša, dokler je ne delite"
     },
     "createPage": "Ustvari novo stran"
@@ -58,8 +58,8 @@
   "sort": "Razvrsti",
   "wrapContent": "Prelomi vsebino",
   "sortText": {
-    "ascending": "Razvrsti A → Z",
-    "descending": "Razvrsti Z → A"
+    "ascending": "Razvrsti A → Ž",
+    "descending": "Razvrsti Ž → A"
   },
   "sortTime": {
     "ascending": "Razvrsti staro → novo",
@@ -67,14 +67,14 @@
   },
   "hide": "Skrij",
   "search": "Iskanje",
-  "searchPlaceholder": "Vnesite za iskanje …",
+  "searchPlaceholder": "Vnesite iskani izraz …",
   "closeSearch": "Zapri iskanje",
   "settings": "Nastavitve",
   "viewSettings": "Nastavitve pogleda",
   "closeSettings": "Zapri",
   "back": "Nazaj",
   "propertyVisibility": "Vidnost lastnosti",
-  "searchProperties": "Poišči lastnost …",
+  "searchProperties": "Iskanje lastnosti …",
   "shownInTable": "Prikazano v tabeli",
   "hiddenInTable": "Skrito v tabeli",
   "hideAll": "Skrij vse",
@@ -85,7 +85,6 @@
   "addPageInside": "Dodaj podstran",
   "filter": "Filter",
   "addFilter": "Dodaj filter",
-  "closeFilterMenu": "Zapri filter",
   "group": "Združevanje",
   "noGrouping": "Brez",
   "includeArchived": "Vključi arhivirane strani",
@@ -96,22 +95,22 @@
     "security": "Dostop",
     "members": "Člani"
   },
-  "teamspaceHandle": "Povleci za premik {{name}}",
-  "rowHandle": "Povleci za premik, klikni za meni",
+  "teamspaceHandle": "Povlecite za premik: {{name}}",
+  "rowHandle": "Povlecite za premik, kliknite za meni",
   "manualSort": {
-    "question": "Preklopim na ročno razvrščanje?",
+    "question": "Želite preklopiti na ročno razvrščanje?",
     "yes": "Da, uporabi ročno razvrščanje.",
     "no": "Ne, obdrži razvrščanje po zadnjem urejanju."
   },
-  "teamspaceSettings": "Nastavitve in člani {{name}}",
+  "teamspaceSettings": "Nastavitve in člani ekipnega prostora {{name}}",
   "newTeamspace": "Nov ekipni prostor",
-  "openTeamspace": "Prikaži strani {{name}}",
+  "openTeamspace": "Prikaži strani ekipnega prostora {{name}}",
   "addTeamspacePage": "Dodaj novo",
   "myTeamspaces": "Moji ekipni prostori",
   "moreTeamspaces": "Več ekipnih prostorov",
-  "noJoinedTeamspaces": "Ni pridruženih ekipnih prostorov",
+  "noJoinedTeamspaces": "Niste v nobenem ekipnem prostoru",
   "noTeamspacesToJoin": "Ni ekipnih prostorov za pridružitev",
-  "moreTeamspaceSettings": "Pridružitev, ogled članov ali podvajanje {{name}}",
+  "moreTeamspaceSettings": "Pridružitev, ogled članov ali podvajanje: {{name}}",
   "moreClosedTeamspaceSettings": "Zaprosi za pridružitev, prikaži člane ali podvoji {{name}}",
   "editView": "Uredi pogled",
   "hideSidebarSection": "Skrij razdelek v stranski vrstici",
@@ -139,14 +138,14 @@
     "selectAll": "Izberi vse",
     "moveTeamspacesTop": "Premakni na vrh ekipnih prostorov",
     "moveFavoritesTop": "Premakni na vrh priljubljenih",
-    "movePrivateTop": "Premakni na vrh zasebnega",
+    "movePrivateTop": "Premakni na vrh razdelka Zasebno",
     "searchActions": "Iskanje dejanj"
   },
   "documentList": {
     "partial": {
       "length": "Iskati je mogoče le začetek – preostanek presega dolžino, ki jo iskanje zajema",
       "size": "Vsebine ni mogoče iskati – datoteka je večja od 64 MB",
-      "unread": "Vsebine ni mogoče iskati — datoteke ni bilo mogoče prebrati"
+      "unread": "Po vsebini ni mogoče iskati – datoteke ni bilo mogoče prebrati"
     },
     "table": "Dokumenti",
     "columns": {
@@ -169,19 +168,19 @@
       "recent": "Nazadnje urejeno",
       "name": "Ime"
     },
-    "searchPlaceholder": "Iskanje po imenih in vsebini…",
+    "searchPlaceholder": "Iskanje po imenih in vsebini …",
     "empty": "Na straneh, ki jih vidite, ni dokumentnih datotek.",
-    "noMatch": "Ni najdenih dokumentov.",
-    "loadFailed": "Dokumentov ni bilo mogoče naložiti.",
+    "noMatch": "Ni najdenih dokumentov",
+    "loadFailed": "Dokumentov ni bilo mogoče naložiti",
     "loading": "Nalaganje dokumentov …",
     "open": "Odpri {{name}}",
     "newDocument": "Nov dokument",
     "where": "V",
     "homeTitle": "Dokumenti",
-    "choosePage": "Poišči stran …",
-    "createFailed": "Dokumenta ni bilo mogoče začeti.",
-    "pageConflict": "Na tej strani ni mogoče začeti dokumenta.",
-    "pageLocked": "Ta stran je zaklenjena, zato v njej ni mogoče začeti dokumenta. Najprej jo odklenite v razdelku »Zaklenjeno« na vrhu strani.",
+    "choosePage": "Iskanje strani …",
+    "createFailed": "Dokumenta ni bilo mogoče začeti",
+    "pageConflict": "Na tej strani ni mogoče začeti dokumenta",
+    "pageLocked": "Ta stran je zaklenjena, zato v njej ni mogoče začeti dokumenta. Najprej jo odklenite z oznako »Zaklenjeno« na vrhu strani.",
     "untitled": {
       "docx": "Neimenovan dokument",
       "xlsx": "Neimenovana preglednica",

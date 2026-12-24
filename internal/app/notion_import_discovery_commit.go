@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -65,10 +66,11 @@ func (r *durableJobRunner) commitNotionDiscoveryTakingOver(
 				UPDATE {{leafen_notion_import_sources}}
 				SET [[source_id]] = {:newSourceId}, [[kind]] = {:kind}, [[parent_source_id]] = {:parentSourceId},
 					[[parent_kind]] = {:parentKind}, [[position]] = {:position}, [[title]] = {:title}, [[text]] = {:text},
-					[[discovery_status]] = 'complete'
+					[[discovery_status]] = {:discoveryStatus}
 				WHERE [[job_id]] = {:jobId} AND [[source_id]] = {:sourceId}
 			`).Bind(dbx.Params{
-				"jobId": job.ID, "sourceId": takeover.sourceID, "newSourceId": takeover.source.SourceID,
+				"discoveryStatus": cmp.Or(takeover.source.DiscoveryStatus, "complete"),
+				"jobId":           job.ID, "sourceId": takeover.sourceID, "newSourceId": takeover.source.SourceID,
 				"kind": takeover.source.Kind, "parentSourceId": takeover.source.ParentSourceID,
 				"parentKind": takeover.source.ParentKind, "position": takeover.source.Position,
 				"title": takeover.source.Title, "text": takeover.source.Text,
@@ -115,6 +117,12 @@ func (r *durableJobRunner) commitNotionDiscoveryTakingOver(
 func storeNotionDiscoverySources(app core.App, jobID string, sources []stagedNotionSource, now time.Time) (int64, error) {
 	if len(sources) == 0 {
 		return 0, nil
+	}
+	// A page or database the job holds elsewhere keeps this place too
+	// (notion_import_listed_places.go).
+	sources, err := placeNotionImportListings(app, jobID, sources)
+	if err != nil {
+		return 0, err
 	}
 	encodedSources, err := json.Marshal(sources)
 	if err != nil {

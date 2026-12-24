@@ -1,6 +1,7 @@
 // Searching by label: the chip over what a search found, with the labels to
 // choose from and what their fields say, and the advanced search's row.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import type { LabelAsk } from "./asks";
@@ -11,11 +12,8 @@ import "./labelSearch.css";
 
 const askedOf = (asks: LabelAsk[], label: Label) => asks.find((ask) => ask.label === label.id);
 
-/**
- * The Labels chip, where the organization has labels. asked: what it picked itself; behind: what the advanced search
- * asked, which it doesn't pick but whose fields its panel opens on, as the original's.
- */
-export function LabelFilter({ asked, behind = [], onChange }: { asked: LabelAsk[]; behind?: LabelAsk[]; onChange: (asked: LabelAsk[]) => void }) {
+/** The Labels chip, where the organization has labels; asked: what it picked itself — what the advanced search asked it neither picks nor shows. */
+export function LabelFilter({ asked, onChange }: { asked: LabelAsk[]; onChange: (asked: LabelAsk[]) => void }) {
   const labels = useLabels();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -32,37 +30,41 @@ export function LabelFilter({ asked, behind = [], onChange }: { asked: LabelAsk[
       <button className={`chip${named.length ? " on" : ""}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
         {named.length ? [named[0].properties.title, named.length > 1 && `+${named.length - 1}`].filter(Boolean).join(" ") : t("labels.title")} <Icon name="drop" size={18} />
       </button>
-      {open && <FilterPanel labels={labels} asked={asked} behind={behind} onClose={() => setOpen(false)} onApply={(next) => (setOpen(false), onChange(next))} />}
+      {open && <FilterPanel labels={labels} asked={asked} onClose={() => setOpen(false)} onApply={(next) => (setOpen(false), onChange(next))} />}
     </span>
   );
 }
 
-function FilterPanel({ labels, asked, behind, onClose, onApply }: {
-  labels: Label[]; asked: LabelAsk[]; behind: LabelAsk[]; onClose: () => void; onApply: (asked: LabelAsk[]) => void;
+function FilterPanel({ labels, asked, onClose, onApply }: {
+  labels: Label[]; asked: LabelAsk[]; onClose: () => void; onApply: (asked: LabelAsk[]) => void;
 }) {
   const [asks, setAsks] = useState(asked);
   const [text, setText] = useState("");
-  const [at, setAt] = useState(asked[0]?.label ?? behind[0]?.label ?? "");
+  const [at, setAt] = useState(asked[0]?.label ?? "");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   const wanted = text.trim().toLowerCase();
   const shown = labels.filter((label) => label.properties.title.toLowerCase().includes(wanted));
-  // The label whose fields the right side asks of: the one last picked, or the one the search asks already.
-  const current = shown.find((label) => label.id === at && (askedOf(asks, label) || askedOf(behind, label)));
+  // The label whose fields the panel's far side asks of, there once one is picked: the one last picked.
+  const current = shown.find((label) => label.id === at && askedOf(asks, label));
   const turn = (label: Label) => {
     const on = askedOf(asks, label);
     setAsks(on ? asks.filter((ask) => ask !== on) : [...asks, { label: label.id, fields: [] }]);
     setAt(on ? "" : label.id);
+    // The keyboard goes on to what its fields say.
+    if (!on) window.requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>(".label-panel-fields select")?.focus());
   };
   const wide = Boolean(current);
   const changed = JSON.stringify(asks) !== JSON.stringify(asked);
-  // Under the chip, as far to the right as the window lets all of it show.
+  // Under the chip from its start; with no room on from there, ending where the chip does.
   const panel = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{ left: number; top: number } | undefined>();
+  const [place, setPlace] = useState<{ insetInlineStart: number; top: number } | undefined>();
   useLayoutEffect(() => {
     const follow = () => {
       const chip = panel.current?.parentElement?.getBoundingClientRect();
-      if (chip && panel.current) setPlace({ left: Math.max(8, Math.min(chip.left, window.innerWidth - panel.current.offsetWidth - 16)), top: chip.bottom });
+      if (!chip || !panel.current) return;
+      const { start, end } = sidesOf(chip), width = panel.current.offsetWidth;
+      setPlace({ insetInlineStart: Math.max(8, Math.min(start + width <= window.innerWidth - 16 ? start : end - width, window.innerWidth - 8 - width)), top: chip.bottom });
     };
     follow();
     window.addEventListener("scroll", follow, true);
@@ -105,11 +107,7 @@ function FilterPanel({ labels, asked, behind, onClose, onApply }: {
             key={current.id}
             label={current}
             asks={askedOf(asks, current)?.fields ?? []}
-            picking
-            // Asking of a field picks its label.
-            onChange={(fields) =>
-              setAsks(askedOf(asks, current) ? asks.map((ask) => (ask.label === current.id ? { ...ask, fields } : ask)) : [...asks, { label: current.id, fields }])
-            }
+            onChange={(fields) => setAsks(asks.map((ask) => (ask.label === current.id ? { ...ask, fields } : ask)))}
           />
         </div>
       )}
@@ -134,6 +132,14 @@ export function LabelSearch({ asked, onChange }: { asked: LabelAsk[]; onChange: 
   const labels = useLabels() ?? [];
   const [adding, setAdding] = useState(false);
   const left = labels.filter((label) => !askedOf(asked, label));
+  const more = useRef<HTMLButtonElement>(null);
+  // A label picked, or let go, the keyboard waits on the way to another: with none asked, the box to search one in.
+  const count = useRef(asked.length);
+  useLayoutEffect(() => {
+    if (asked.length === count.current) return;
+    count.current = asked.length;
+    (more.current?.disabled ? more.current.parentElement?.querySelector<HTMLElement>(".label-picker input") : more.current)?.focus({ preventScroll: true });
+  }, [asked.length]);
   return (
     <div className="label-search">
       {asked.map((ask) => {
@@ -148,23 +154,16 @@ export function LabelSearch({ asked, onChange }: { asked: LabelAsk[]; onChange: 
                 <Icon name="close" size={18} />
               </button>
             </span>
-            {label.fields.length > 0 && <LabelConditions label={label} asks={ask.fields} onChange={(fields) => onChange(asked.map((each) => (each === ask ? { ...ask, fields } : each)))} />}
+            {label.fields.length > 0 && <LabelConditions inLine label={label} asks={ask.fields} onChange={(fields) => onChange(asked.map((each) => (each === ask ? { ...ask, fields } : each)))} />}
           </div>
         );
       })}
-      {adding ? (
-        <LabelPicker labels={left} title="labels.title" onPick={(label) => (setAdding(false), onChange([...asked, { label: label.id, fields: [] }]))} onLeave={() => setAdding(false)} />
-      ) : asked.length ? (
-        left.length > 0 && (
-          <button type="button" className="text-button label-search-add" onClick={() => setAdding(true)}>
-            {t("labels.addLabel")}
-          </button>
-        )
-      ) : (
-        <button type="button" className="text-field label-search-box" onClick={() => setAdding(true)}>
-          <Icon name="search" size={24} /> {t("labels.search")}
-        </button>
+      {(adding || !asked.length) && (
+        <LabelPicker labels={left} title="labels.all" stands="field" start={adding} onPick={(label) => (setAdding(false), onChange([...asked, { label: label.id, fields: [] }]))} />
       )}
+      <button ref={more} type="button" className="text-button label-search-add" disabled={adding || !asked.length} onClick={() => setAdding(true)}>
+        {t("labels.addLabel")}
+      </button>
     </div>
   );
 }

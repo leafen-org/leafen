@@ -154,8 +154,9 @@ func (runner *wikiVerificationRunner) runTurn(
 	for id, result := range deliverWikiVerificationEmails(ctx, runner.app, sending, runner.provider) {
 		results[id] = result
 	}
+	// What became of a mail is written though the server is stopping.
 	delivery, deliveryErr := settleWikiVerificationEmailDeliveries(
-		ctx, runner.app, deliveries, results, now,
+		context.WithoutCancel(ctx), runner.app, deliveries, results, now,
 	)
 	expiry.Emails += delivery.Emails
 	expiry.Retried += delivery.Retried

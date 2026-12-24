@@ -37,9 +37,11 @@ type dataEpochChangeResponse struct {
 }
 
 // dataEpochCauseOf is why a start renews the epoch: the restore it applied,
-// as its note says, or one the command line made.
-func dataEpochCauseOf(dataDir string, applied bool, waiting *pendingRestore) string {
+// as its note says, or one the command line made, as the note it left (made).
+func dataEpochCauseOf(dataDir string, applied bool, waiting *pendingRestore, made restoreEpochMarker) string {
 	switch {
+	case !applied && made.TakesOver:
+		return dataEpochCauseTakeover
 	case !applied || waiting == nil:
 		return dataEpochCauseRestore
 	case waiting.Kind == restoreKindUndo:

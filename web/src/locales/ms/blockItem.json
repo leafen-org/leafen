@@ -1,7 +1,7 @@
 {
   "addView": "Tambah paparan baharu",
   "cantCopyBlockHere": "Blok tidak boleh disalin di sini",
-  "cantMoveBlockHere": "Blok tidak boleh dialihkan ke sini",
+  "cantMoveBlockHere": "Blok tidak boleh dipindahkan ke sini",
   "copyViewLink": "Salin pautan ke paparan",
   "deletedBlock": "1 blok dipadamkan",
   "deletedBlocks_other": "{{count}} blok dipadam",
@@ -37,12 +37,11 @@
     "slashQuery": "Taip untuk mencari…"
   },
   "common": {
-    "addCaption": "Tambah kapsyen",
     "captionPlaceholder": "Tulis kapsyen…",
     "change": "Tukar",
     "close": "Tutup",
     "download": "Muat turun",
-    "embed": "Benamkan",
+    "embed": "Benaman",
     "open": "Buka",
     "openNewTab": "Buka dalam tab baharu",
     "replace": "Ganti",
@@ -91,10 +90,10 @@
     "addAfter": "Tambah lajur selepas lajur {{number}}",
     "delete": "Padam lajur",
     "deleteNumbered": "Padam lajur {{number}}",
-    "moveLeft": "Alih lajur ke kiri",
-    "moveLeftNumbered": "Alih lajur {{number}} ke kiri",
-    "moveRight": "Alih lajur ke kanan",
-    "moveRightNumbered": "Alih lajur {{number}} ke kanan",
+    "moveLeft": "Pindahkan lajur ke kiri",
+    "moveLeftNumbered": "Pindahkan lajur {{number}} ke kiri",
+    "moveRight": "Pindahkan lajur ke kanan",
+    "moveRightNumbered": "Pindahkan lajur {{number}} ke kanan",
     "numbered": "Lajur {{number}}",
     "resize": "Ubah saiz lajur",
     "empty": "Lajur kosong"
@@ -121,9 +120,9 @@
     "delete": "Padam",
     "searchActions": "Cari tindakan…",
     "color": "Warna",
-    "addColumnTip": "**Klik** untuk menambah lajur baharu\n**Seret** untuk menambah atau mengalih keluar lajur",
-    "addRowTip": "**Klik** untuk menambah baris baharu\n**Seret** untuk menambah atau mengalih keluar baris",
-    "resizeTip": "**Seret** untuk menambah atau mengalih keluar baris/lajur"
+    "addColumnTip": "**Klik** untuk menambah lajur baharu\n**Seret** untuk menambah atau membuang lajur",
+    "addRowTip": "**Klik** untuk menambah baris baharu\n**Seret** untuk menambah atau membuang baris",
+    "resizeTip": "**Seret** untuk menambah atau membuang baris/lajur"
   },
   "image": {
     "caption": "Kapsyen imej",
@@ -145,25 +144,25 @@
       "fullScreen": "Buka blok dalam skrin penuh",
       "download": "Muat turun fail",
       "menu": "Buka menu tindakan blok",
-      "crop": "Potong imej"
+      "crop": "Pangkas imej"
     },
     "tips": {
       "comment": "Komen",
-      "align": "Jajaran",
+      "align": "Penjajaran",
       "caption": "Kapsyen",
-      "crop": "Potong",
+      "crop": "Pangkas",
       "fullScreen": "Kembangkan",
       "download": "Muat turun",
-      "original": "Lihat asal",
+      "original": "Lihat fail asal",
       "menu": "Lagi"
     },
-    "cropFailed": "Imej tidak dapat dipotong. Imej semasa dikekalkan.",
+    "cropFailed": "Imej tidak dapat dipangkas. Imej semasa dikekalkan.",
     "loadFailed": "Imej gagal dimuatkan.",
     "notFound": "Fail imej tiada.",
     "failedAt": "{{host}} (Ralat {{status}})",
     "serverCouldNotRead": "Pelayan ini tidak dapat membaca imej ini.",
     "serverKeepsIn": "Sambungan luar pelayan ini dimatikan, jadi ia tidak membaca imej ini.",
-    "openOriginal": "Buka asal",
+    "openOriginal": "Buka imej asal",
     "back": "Kembali",
     "next": "Seterusnya",
     "share": "Kongsi",
@@ -200,7 +199,7 @@
     "serviceTitle": "Benaman {{service}}",
     "unknownLink": "URL tidak dikenali",
     "unknownLinkOptions": "Cuba pilihan ini",
-    "copyLink": "Salin pautan ke asal",
+    "copyLink": "Salin pautan asal",
     "changeLink": "Tukar URL",
     "remove": "Buang",
     "interact": "Berinteraksi",
@@ -220,12 +219,21 @@
     "previewNamed": "Pratonton {{fileName}}",
     "previewDownload": "Muat turun",
     "previewDownloadDocument": "Muat turun fail",
-    "previewFailed": "Dokumen ini tidak boleh dipratonton di sini. Muat turunnya untuk membukanya.",
+    "sealedTitle": "Fail ini dilindungi kata laluan",
+    "sealedBody": "Masukkan kata laluan untuk melihat fail.",
+    "sealedWrong": "Kata laluan itu tidak betul. Cuba lagi.",
+    "sealedPassword": "Kata laluan",
+    "sealedOpen": "Buka",
+    "sealedUnknown": "Fail ini dilindungi dengan cara yang tidak boleh dibuka di sini. Muat turun fail ini dan buka dalam aplikasi lain.",
+    "previewOpening": "Membuka dokumen…",
+    "previewComing": "{{come}} daripada {{there}} · {{percent}}%",
+    "previewStalled": "Fail berhenti dimuatkan. Tutup tetingkap ini dan buka fail itu semula.",
+    "previewFailed": "Dokumen ini tidak boleh dipratonton di sini. Muat turun dokumen ini untuk membukanya.",
     "previewUnavailable": "Tidak dapat memuatkan pratonton",
     "previewUnavailableReason": "Fail ini tidak dimuatkan kerana ralat.",
     "previewDownloadFile": "Muat turun fail",
     "previewAddToPage": "Tambah ke halaman",
-    "previewAddToPageSearch": "Tambah ke halaman...",
+    "previewAddToPageSearch": "Tambah ke halaman…",
     "previewAdded": "Ditambahkan ke halaman",
     "previewAddFailed": "Tidak dapat menambahkannya ke halaman itu",
     "previewAddNoAccess": "Tidak dapat menambahkannya: anda tidak boleh mengedit halaman itu",
@@ -233,7 +241,6 @@
     "previewCurrentPage": "Halaman semasa",
     "previewNoPages": "Tiada hasil",
     "previewNewPrivatePage": "Halaman peribadi baharu",
-    "previewFit": "Sesuaikan dengan halaman",
     "previewResetZoom": "Set semula zum",
     "previewExit": "Keluar",
     "previewZoom": "Zum",
@@ -245,17 +252,17 @@
     "previewSheetsRight": "Tatal helaian ke kanan",
     "previewSheetUnreadable": "Helaian ini tidak boleh ditunjukkan di sini.",
     "previewSheetUnreadableWhy": "Fail ini rosak atau bukan buku kerja Excel.",
-    "previewNoSlides": "Persembahan ini tiada slaid untuk ditunjukkan.",
+    "previewNoSlides": "Pembentangan ini tiada slaid untuk ditunjukkan.",
     "replaceNamed": "Ganti {{fileName}}",
     "loadFailed": "Fail gagal dimuatkan.",
     "downloadBlocked": "Organisasi anda menyekat muat turun fail",
     "downloadUnavailable": "Muat turun tidak tersedia",
     "saveCopyToDrive": "Simpan salinan ke Drive",
-    "savingCopyToDrive": "Menyimpan salinan “{{name}}” ke My Drive…",
-    "savedCopyToDrive": "Salinan disimpan ke My Drive",
+    "savingCopyToDrive": "Menyimpan salinan “{{name}}” ke Drive saya…",
+    "savedCopyToDrive": "Salinan disimpan ke Drive saya",
     "openInDrive": "Buka dalam Drive",
     "copyToDriveFailed": "Tidak dapat menyimpan salinan ke Drive.",
-    "copyToDriveNoRoom": "Ruang pemacu anda tidak mencukupi, jadi salinan tidak disimpan."
+    "copyToDriveNoRoom": "Drive anda kehabisan ruang, jadi salinan tidak disimpan."
   },
   "childPage": {
     "iconFailed": "Tidak dapat menukar ikon halaman",
@@ -298,7 +305,7 @@
     "empty": "Tiada halaman induk"
   },
   "synced": {
-    "addContent": "Tambah blok di sini, tampal di tempat lain untuk kekal segerak.",
+    "addContent": "Tambah blok di sini, kemudian tampal blok ini di tempat lain supaya ia kekal segerak.",
     "readFailed": "Tidak dapat memuatkan blok asal",
     "block": "Blok disegerakkan",
     "copied": "Disalin. Tampal ke dalam halaman untuk menambah salinan disegerakkan.",
@@ -312,15 +319,15 @@
     "places": "Halaman blok disegerakkan ini",
     "placesMore": "Tunjukkan lagi",
     "placesHead": "Disegerakkan ke:",
-    "removeAllConfirm": "Blok segerak ini mempunyai lebih 10 salinan, jadi menyahsegerakkan semuanya memadam setiap salinan, dan itu tidak boleh dibatalkan.",
+    "removeAllConfirm": "Blok disegerakkan ini mempunyai lebih daripada 10 salinan, jadi menyahsegerakkan semuanya akan memadam setiap salinan, dan itu tidak boleh dibuat asal.",
     "unavailable": "Blok asal tidak tersedia.",
     "noAccess": "Tiada akses",
     "noAccessBody": "Hanya orang yang boleh membuka halaman asal boleh melihat kandungannya.",
     "accessRequested": "Akses diminta",
     "accessRequestLater": "Cuba lagi nanti",
-    "unsyncAllKept_other": "{{count}} salinan dibiarkan seperti sedia ada: anda tidak boleh menukar halaman atau kandungannya.",
+    "unsyncAllKept_other": "{{count}} salinan dibiarkan seperti sedia ada: anda tidak boleh mengubah halaman atau kandungannya.",
     "removeAllConfirmAction": "Nyahsegerak semua",
-    "editingOriginal": "Mengedit asal",
+    "editingOriginal": "Mengedit blok asal",
     "copyBlock": "Salin blok disegerakkan",
     "openPlaces": "Buka pautan balik",
     "pageInTrash": "Halaman asal berada dalam tong sampah.",
@@ -334,11 +341,11 @@
     "unsyncAllDetail_other": "Blok ini dan salinannya di {{count}} halaman lain tidak lagi berubah bersama.",
     "unsyncAllManyTitle": "Nyahsegerak dan padam salinan?",
     "unsyncAllManyAction": "Nyahsegerak dan padam salinan",
-    "removeOriginalTitle": "Padam asal?",
-    "removeOriginalDetail_other": "Salinan blok ini ada di {{count}} halaman lain. Selepas asal dipadam, ia tidak lagi berubah bersamanya.",
+    "removeOriginalTitle": "Padam blok asal?",
+    "removeOriginalDetail_other": "Salinan blok ini ada di {{count}} halaman lain. Selepas blok asal dipadam, salinan itu tidak lagi berubah bersamanya.",
     "removeOriginalAction": "Padam dan nyahsegerak salinan",
     "removeOriginalManyTitle": "Padam semua salinan?",
-    "removeOriginalManyDetail": "Blok disegerakkan ini mempunyai lebih daripada 10 salinan, jadi memadam blok asal turut memadam semua salinan dan tidak boleh dibatalkan.",
+    "removeOriginalManyDetail": "Blok disegerakkan ini mempunyai lebih daripada 10 salinan, jadi memadam blok asal turut memadam semua salinan dan tidak boleh dibuat asal.",
     "removeOriginalManyAction": "Padam semua salinan"
   },
   "button": {
@@ -362,19 +369,20 @@
     "refused": "Butang ini mempunyai tindakan yang tidak dapat dijalankan. Semak tetapannya.",
     "targetMissing": "Pangkalan data atau halaman yang dituju oleh tindakan butang ini tiada di sini. Pilihnya semula dalam tetapan butang.",
     "icon": "Ikon butang",
-    "undoFailed": "Blok yang dimasukkan telah berubah. Pembatalan tidak dapat mengalih keluarkannya."
+    "undoFailed": "Blok yang disisipkan telah berubah. Buat asal tidak dapat membuangnya."
   },
   "database": {
     "fullPagePlacement": "halaman penuh",
     "inlinePlacement": "sebaris",
     "label": "Pangkalan data",
     "unavailable": "Pangkalan data tidak tersedia",
+    "heldBack": "Pangkalan data ini sedang dipindahkan ke tempat lain apabila pemindahannya tersekat, jadi sebahagian daripadanya tiada di sini sekarang. Tiada apa-apa yang hilang: ia akan dipaparkan dengan lengkap di sini sebaik sahaja ia kembali.",
     "noAccess": "Tiada akses",
     "noAccessBody": "Hanya orang yang boleh membuka pangkalan data yang ditunjukkan oleh paparan ini dapat melihat kandungannya.",
     "duplicating": "Menduplikasi…",
     "duplicateFailed": "Tidak dapat menduplikasi blok",
     "turnFailed": "Tidak dapat menukar pangkalan data",
-    "copying": "Memuatkan..."
+    "copying": "Memuatkan…"
   },
   "mention": {
     "changeDueDate": "Tukar tarikh akhir",
@@ -384,7 +392,7 @@
     "mentionOnly": "Sebut sahaja",
     "closeMenu": "Tutup menu sebutan",
     "closePageLinkMenu": "Tutup menu pautan halaman",
-    "label": "Sebut",
+    "label": "Sebutan",
     "noPages": "Tiada halaman",
     "noResults": "Tiada hasil",
     "noResultsFor": "Tiada hasil untuk “{{query}}”",
@@ -405,7 +413,7 @@
     "subPageNamed": "Subhalaman “{{title}}” baharu",
     "addPageNamed": "Halaman “{{title}}” baharu dalam…",
     "addPageTitle": "Tempat untuk menambah halaman baharu",
-    "addPagePlaceholder": "Cari halaman untuk ditambah dalam…",
+    "addPagePlaceholder": "Cari halaman destinasi…",
     "addPageFailed": "Tidak dapat menambah halaman",
     "pageCreatedWithoutMention": "Halaman telah dicipta, tetapi teks asal berubah sebelum sebutannya dapat dimasukkan. Cari halaman baharu dalam bar sisi.",
     "invite": "Jemput",
@@ -416,7 +424,7 @@
     "dateHint": "Sebut tarikh…",
     "todayAt": "Hari ini {{time}}",
     "addSubPage": "Tambah subhalaman baharu",
-    "addPage": "Tambah halaman baharu di…",
+    "addPage": "Tambah halaman baharu dalam…",
     "inviteAsk": "Jemput ke halaman?",
     "inviteAskDetail": "Tanpa jemputan ke halaman, mereka tidak akan mendapat pemberitahuan.",
     "inviteIgnore": "Abaikan",
@@ -424,16 +432,20 @@
     "inviteSentDetail": "Mereka telah menerima pemberitahuan dan kini boleh mengedit halaman ini.",
     "inviteFailed": "Tidak dapat menjemput mereka.",
     "inviteUndoFailed": "Tidak dapat membatalkan jemputan.",
-    "reachInvite": "Boleh diundang ke halaman ini",
+    "reachInvite": "Boleh dijemput ke halaman ini",
     "reachSilent": "Tidak akan dimaklumkan",
-    "fromNow": "{{distance}} dari sekarang",
-    "ago": "{{distance}} lalu",
-    "distanceMinutes_other": "{{count}} minit",
-    "distanceHours_other": "{{count}} jam",
-    "distanceDays_other": "{{count}} hari",
-    "distanceWeeks_other": "{{count}} minggu",
-    "distanceMonths_other": "{{count}} bulan",
-    "distanceYears_other": "{{count}} tahun"
+    "fromMinutes_other": "{{count}} minit dari sekarang",
+    "fromHours_other": "{{count}} jam dari sekarang",
+    "fromDays_other": "{{count}} hari dari sekarang",
+    "fromWeeks_other": "{{count}} minggu dari sekarang",
+    "fromMonths_other": "{{count}} bulan dari sekarang",
+    "fromYears_other": "{{count}} tahun dari sekarang",
+    "agoMinutes_other": "{{count}} minit lalu",
+    "agoHours_other": "{{count}} jam lalu",
+    "agoDays_other": "{{count}} hari lalu",
+    "agoWeeks_other": "{{count}} minggu lalu",
+    "agoMonths_other": "{{count}} bulan lalu",
+    "agoYears_other": "{{count}} tahun lalu"
   },
   "databaseSource": {
     "choose": "Pilih sumber pangkalan data",
@@ -454,7 +466,7 @@
     "due": "Tarikh akhir: {{date}}"
   },
   "callout": {
-    "changeIcon": "Tukar ikon callout"
+    "changeIcon": "Tukar ikon sorotan"
   },
   "code": {
     "caption": "Kapsyen kod",
@@ -468,11 +480,11 @@
     "downloadDiagram": "Muat turun rajah sebagai JPEG",
     "diagramPreview": "Pratonton rajah",
     "language": "Buka menu lungsur bahasa",
-    "plainText": "Teks Biasa",
+    "plainText": "Teks biasa",
     "notionFormula": "Formula Notion",
     "smalltalk": "Smalltalk",
     "toggleWrap": "Balut kod",
-    "wrap": "Bungkus kod",
+    "wrap": "Balut kod",
     "searchLanguage": "Cari bahasa…",
     "noLanguage": "Tiada hasil",
     "blockMenu": "Buka menu tindakan blok",
@@ -498,7 +510,7 @@
   "pastedBlocks": {
     "options": "Pilihan blok ditampal",
     "paste": "Tampal",
-    "pasteAndSync": "Tampal dan segerak",
+    "pasteAndSync": "Tampal dan segerakkan",
     "pageLink": "Pautan ke halaman",
     "syncFailed": "Tidak dapat menyegerakkan dengan halaman asal",
     "syncUnreachable": "Tidak dapat membaca halaman asal semasa di luar talian. Cuba lagi selepas anda disambungkan."
@@ -559,13 +571,15 @@
     "titleInput": "Tajuk templat",
     "failed": "Tidak dapat menambah templat. Cuba lagi.",
     "added": "Templat ditambah",
-    "adding": "Menambahkan…"
+    "adding": "Menambah…"
   },
   "pdf": {
     "loading": "Memuatkan PDF…",
     "notFound": "Fail PDF tidak ditemui",
     "publicUnavailable": "PDF ini tidak boleh dipratonton daripada pautan awam.",
     "previewFailed": "Tidak dapat memuatkan pratonton PDF",
+    "locked": "PDF ini dilindungi kata laluan.",
+    "unlock": "Masukkan kata laluan",
     "previewNamed": "Pratonton PDF: {{fileName}}",
     "previewUnavailable": "Pratonton PDF tidak tersedia",
     "linkPreviewFailed": "PDF yang dipautkan ini tidak boleh dipratonton di sini",
@@ -575,7 +589,7 @@
     "label": "Pratonton pautan",
     "more": "Lagi",
     "copyLink": "Salin pautan",
-    "turnIntoPreview": "Tukar ke pratonton"
+    "turnIntoPreview": "Tukar kepada pratonton"
   },
   "htmlEmbed": {
     "title": "Muat naik HTML",
@@ -596,9 +610,9 @@
     "mark": "Pemalam halaman",
     "platformMark": "Aplikasi",
     "markNamed": "Pemalam halaman · {{app}}",
-    "platformMarkNamed": "Apl · {{app}}",
+    "platformMarkNamed": "Aplikasi · {{app}}",
     "markHint": "Dipaparkan oleh pemalam ini dalam bingkainya sendiri; ia hanya melihat apa yang boleh dibaca oleh pemalam daripada halaman ini.",
-    "platformMarkHint": "Dipaparkan oleh apl ini dalam bingkainya sendiri; ia hanya melihat apa yang apl ini dibenarkan baca daripada halaman ini.",
+    "platformMarkHint": "Dipaparkan oleh aplikasi ini dalam bingkainya sendiri; ia hanya melihat apa yang boleh dibaca oleh aplikasi daripada halaman ini.",
     "more": "Lagi",
     "loading": "Membuka blok…",
     "signedOut": "Blok ini tidak dipaparkan pada halaman yang diterbitkan.",
@@ -616,13 +630,13 @@
       "upload": "Muat naik fail",
       "placeholder": "Tampal pautan imej…",
       "submit": "Benamkan imej",
-      "hint": "Berfungsi dengan mana-mana imej dari web"
+      "hint": "Gunakan pautan ke gambar di web"
     },
     "video": {
       "row": "Benamkan atau muat naik video",
       "placeholder": "Tampal pautan video…",
       "submit": "Benamkan video",
-      "hint": "Berfungsi dengan YouTube, Vimeo dan banyak lagi"
+      "hint": "Gunakan pautan daripada YouTube, Vimeo atau laman video lain"
     },
     "audio": {
       "row": "Tambah fail audio",
@@ -638,12 +652,12 @@
     "pdf": {
       "row": "Benamkan PDF",
       "submit": "Benamkan PDF",
-      "hint": "Benamkan fail PDF"
+      "hint": "Gunakan pautan ke PDF"
     },
     "bookmark": {
-      "row": "Tambah penanda halaman web",
-      "placeholder": "Tampal di https://…",
-      "submit": "Cipta penanda halaman",
+      "row": "Tambah penanda buku web",
+      "placeholder": "Tampal https://…",
+      "submit": "Cipta penanda buku",
       "hint": "Tukar pautan menjadi penanda buku dengan pratonton."
     },
     "embed": {
@@ -653,17 +667,17 @@
     "service": {
       "submit": "Pautan",
       "embedLink": "Benamkan pautan",
-      "embedMap": "Benamkan Peta",
+      "embedMap": "Benamkan peta",
       "embedNamed": "Benamkan {{service}}"
     },
     "serviceHint": {
-      "google_maps": "Berfungsi dengan tempat di Google Maps",
+      "google_maps": "Gunakan pautan ke tempat di Google Maps",
       "miro": "Gunakan pautan ke papan Miro yang dikongsi secara awam",
-      "excalidraw": "Berfungsi dengan papan putih Excalidraw",
-      "loom": "Berfungsi dengan mana-mana pautan Loom yang boleh dikongsi",
-      "typeform": "Berfungsi dengan mana-mana pautan Typeform awam",
-      "codepen": "Berfungsi dengan mana-mana pautan CodePen awam…",
-      "replit": "Berfungsi dengan Replit"
+      "excalidraw": "Gunakan pautan ke lukisan Excalidraw",
+      "loom": "Gunakan pautan kongsi daripada Loom",
+      "typeform": "Gunakan pautan ke Typeform awam",
+      "codepen": "Gunakan pautan ke CodePen awam",
+      "replit": "Gunakan pautan ke projek Replit"
     }
   }
 }

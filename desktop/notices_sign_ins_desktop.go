@@ -25,7 +25,10 @@ type noticeSignInsFile struct {
 	// Quiet are the accounts turned off here, as profile + " " + account ID.
 	Quiet      []string          `json:"quiet,omitempty"`
 	Identities map[string]string `json:"identities,omitempty"`
-	Seed       string            `json:"seed"`
+	// Addresses are where a server is reached that isn't, or wasn't always, at
+	// its profile's own address (server_addresses_desktop.go).
+	Addresses map[string]serverAddresses `json:"addresses,omitempty"`
+	Seed      string                     `json:"seed"`
 }
 
 type noticeSignIns struct {

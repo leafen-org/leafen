@@ -4,7 +4,7 @@
   "deletedPages": "Törölt oldalak",
   "noSearchMatches": "Nincs találat",
   "noSearchMatchesHint": "Ellenőrizd az elgépeléseket.",
-  "clearSearch": "Bemenet törlése",
+  "clearSearch": "Beírt szöveg törlése",
   "actions": {
     "restore": "Visszaállítás",
     "deleteForever": "Végleges törlés"
@@ -15,27 +15,29 @@
     "deletePageForever": "{{title}} végleges törlése"
   },
   "confirm": {
-    "legalHoldError": "Egy aktív jogi zárolás védi ezt az oldalt, ezért nem törölhető. A zárolás feloldása után törölhető.",
+    "legalHoldError": "Egy aktív jogi visszatartás védi ezt az oldalt, ezért nem törölhető. A visszatartás feloldása után törölhető.",
     "legalHoldErrorDatabase": "Aktív jogi visszatartás védi ezt az adatbázist, ezért nem törölhető. A visszatartás feloldása után törölhető.",
-    "deletePage": "Véglegesen törli ezt az oldalt?",
+    "deletePage": "Véglegesen törlöd ezt az oldalt?",
     "restoreToPrivate": "Visszaállítod ezt az oldalt?",
-    "restoreToPrivateDetail": "A szülőoldala törölve lett, ezért az oldal a személyes oldalai közé kerül, és a korábbi jogosultságai megszűnnek."
+    "restoreToPrivateDetail": "A szülőoldalát törölték, ezért az oldal a privát oldalaid közé kerül, és a korábbi jogosultságai megszűnnek."
   },
   "toast": {
     "deletedForever": "Véglegesen törölve",
     "couldntDelete": "Nem sikerült törölni az oldalt",
     "couldntRestore": "Nem sikerült visszaállítani az oldalt",
     "deletingAlready": "Ez az oldal már végleges törlés alatt áll. Ha befejeződik, eltűnik a kukából.",
-    "restoredMeanwhile": "Ezt a lapot közben máshol visszaállították, ezért nem töröltük véglegesen.",
+    "restoredMeanwhile": "Ezt az oldalt közben máshol visszaállították, ezért nem töröltük véglegesen.",
     "databaseGoneMeanwhile": "Ezt az adatbázist közben máshol véglegesen törölték, vagy már nincs hozzáférésed hozzá.",
-    "databaseRestoredMeanwhile": "Ezt az adatbázist közben máshol visszaállították, ezért nem töröltük véglegesen."
+    "databaseRestoredMeanwhile": "Ezt az adatbázist közben máshol visszaállították, ezért nem töröltük véglegesen.",
+    "tabsLeftOut_one": "{{count}} lap, amely egy másik adatbázist mutatott, nem állt vissza. Azt az adatbázist törölték, vagy nincs hozzá hozzáférésed.",
+    "tabsLeftOut_other": "{{count}} lap, amely más adatbázisokat mutatott, nem állt vissza. Azokat az adatbázisokat törölték, vagy nincs hozzájuk hozzáférésed."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} {{when}} a Lomtárba tette ezt az oldalt.",
+    "movedToTrash": "{{actor}} {{when}} a kukába tette ezt az oldalt.",
     "deletedIn_one": "{{count}} nap múlva véglegesen törlődik.",
     "deletedIn_other": "{{count}} nap múlva véglegesen törlődik.",
     "when": {
-      "justNow": "épp most",
+      "justNow": "az imént",
       "minutes_one": "{{count}} perccel ezelőtt",
       "minutes_other": "{{count}} perccel ezelőtt",
       "hours_one": "{{count}} órával ezelőtt",
@@ -57,8 +59,8 @@
     "searchPeople": "Személyek keresése",
     "searchPages": "Oldalak keresése"
   },
-  "retention": "A Lomtárban lévő oldalak 30 nap után automatikusan törlődnek.",
-  "retentionHeld": "— kivéve azokat az oldalakat, amelyeket aktív jogi zárolás véd; ezek a zárolás feloldásáig megmaradnak.",
+  "retention": "A kukában lévő oldalak 30 nap után automatikusan törlődnek",
+  "retentionWithHeld": "A kukában lévő oldalak 30 nap után automatikusan törlődnek – az aktív jogi visszatartással védett oldalak viszont a visszatartás feloldásáig megmaradnak.",
   "phone": {
     "nothingToShow": "Nincs megjeleníthető találat",
     "searchClear": "Keresés törlése",
@@ -68,6 +70,6 @@
     "meMark": "(te)",
     "removeChoice": "{{name}} eltávolítása"
   },
-  "deleteForeverNotAllowed": "Az oldal végleges törléséhez olyan jogosultság szükséges, amellyel nem rendelkezik.",
-  "restoreNotAllowed": "Az oldal visszaállításához szerkesztési jogosultság kell. Kérd meg valakit, aki szerkesztheti, hogy állítsa vissza."
+  "deleteForeverNotAllowed": "Az oldal végleges törléséhez olyan jogosultság szükséges, amellyel nem rendelkezel.",
+  "restoreNotAllowed": "Az oldal visszaállításához szerkesztési hozzáférés kell. Kérd meg valakit, aki szerkesztheti, hogy állítsa vissza."
 }

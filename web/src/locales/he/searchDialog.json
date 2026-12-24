@@ -2,7 +2,7 @@
   "partial": "החיפוש בחלק מהמסמכים כאן הוא חלקי בלבד",
   "searchPlaceholder": "חיפוש ב-{{workspace}}…",
   "scope": {
-    "label": "מכל סביבות העבודה",
+    "label": "כל סביבות העבודה",
     "tip": "חיפוש בכל סביבות העבודה שאתם חברים בהן",
     "narrowed": "מסנן מגביל את החיפוש הזה לסביבת העבודה הזו",
     "placeholder": "חיפוש בכל סביבות העבודה…"
@@ -16,23 +16,23 @@
     "favorites": "מועדפים",
     "results": "תוצאות"
   },
-  "searchingDetail": "מחפש...",
-  "searchingPageContent": "מחפש בתוכן הדפים...",
+  "searchingDetail": "מחפש…",
+  "searchingPageContent": "מחפש בתוכן הדפים…",
   "indexBacklog": "חלק מהשינויים האחרונים עוברים אינדוקס כעת וייתכן שעדיין לא יופיעו.",
   "noPagesFound": "לא נמצאו דפים",
   "contentState": {
     "label": "תוכן",
-    "active": "כל הדפים (למעט דפים שהועברו לארכיון)",
-    "archived": "דפים שהועברו לארכיון בלבד",
-    "all": "כל הדפים (כולל דפים שהועברו לארכיון)",
-    "verified": "דפים מאומתים בלבד"
+    "active": "כל הדפים (לא בארכיון)",
+    "archived": "רק דפים בארכיון",
+    "all": "כל הדפים (כולל ארכיון)",
+    "verified": "רק דפים מאומתים"
   },
   "filters": {
     "label": "מסנני חיפוש",
     "titleOnly": "כותרת בלבד",
     "createdBy": "נוצר על ידי",
     "teamspace": "מרחב צוות",
-    "in": "בדפים",
+    "in": "בתוך",
     "date": "תאריך",
     "sort": "מיון",
     "count": "{{label}} · {{count}}",
@@ -41,8 +41,8 @@
     "searchPages": "חיפוש דפים",
     "show": "הצגת מסננים",
     "hide": "הסתרת מסננים",
-    "add": "סינון",
-    "inEmpty": "בדפים",
+    "add": "הוספת מסנן",
+    "inEmpty": "בתוך",
     "searchTeamspaces": "חיפוש מרחבי צוות",
     "remove": "הסרה",
     "clearChosen": "ניקוי",
@@ -58,31 +58,31 @@
     "reset": "איפוס",
     "fields": {
       "created": "נוצר",
-      "edited": "נערך לאחרונה"
+      "edited": "עריכה אחרונה"
     }
   },
   "sort": {
-    "best": "ההתאמות הטובות ביותר",
-    "edited_desc": "נערך לאחרונה: החדשים ביותר קודם",
-    "edited_asc": "נערך לאחרונה: הישנים ביותר קודם",
-    "created_desc": "נוצר: החדשים ביותר קודם",
-    "created_asc": "נוצר: הישנים ביותר קודם"
+    "best": "מיטב ההתאמות",
+    "edited_desc": "עריכה אחרונה: מהחדש לישן",
+    "edited_asc": "עריכה אחרונה: מהישן לחדש",
+    "created_desc": "נוצר: מהחדש לישן",
+    "created_asc": "נוצר: מהישן לחדש"
   },
-  "databaseBadge": "מאגר ידע",
+  "databaseBadge": "מאגר נתונים",
   "templateBadge": "תבנית",
   "currentPage": "הדף הנוכחי",
   "resultsHead": "תוצאות חיפוש",
   "resultsCount": "תוצאות חיפוש ({{count}})",
   "resultsCountMore": "תוצאות חיפוש ({{count}}+)",
-  "editedAt": "עריכה אחרונה: {{time}}",
+  "editedAt": "נערך {{time}}",
   "editedTime": {
-    "now": "ממש עכשיו",
-    "minutes": "לפני דקה ({{minutes}})",
-    "hours": "לפני שעה ({{hours}})",
-    "days": "לפני {{days}} ימים"
+    "now": "הרגע",
+    "minutes": "לפני {{minutes}} דק'",
+    "hours": "לפני {{hours}} שעות",
+    "days": "לפני {{days}} י'"
   },
   "highlights": {
-    "label": "נקודות עיקריות",
+    "label": "הדגשות",
     "show": "הצגת חלונית ההדגשות",
     "hide": "הסתרת חלונית ההדגשות",
     "copyLink": "העתקת הקישור",
@@ -91,9 +91,9 @@
   },
   "footer": {
     "openInNewTab": "פתיחה בכרטיסייה חדשה",
-    "commandSearch": "חיפוש פקודה",
-    "commandSearchEdit": "לחצו כדי לערוך את קיצור הדרך",
-    "commandSearchTipHeader": "חיפוש בכל מקום",
+    "commandSearch": "חיפוש פקודות",
+    "commandSearchEdit": "לחצו לעריכת קיצור המקלדת",
+    "commandSearchTipHeader": "חיפוש מכל מקום",
     "commandSearchTip": "אפשר לחפש בכל עת, גם כש-Leafen ממוזער: יש ללחוץ על {{shortcut}} או על <icon></icon> בשורת התפריטים."
   },
   "settings": {
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "אין תוצאות",
-    "inTrash": "ייתכן שדפים שנמחקו מכילים את מה שאתם מחפשים.",
+    "inTrash": "ייתכן שדפים שנמחקו מכילים את מה שאתם מחפשים",
     "searchTrash": "חיפוש בדפים שנמחקו"
   },
   "visits": {
@@ -110,7 +110,7 @@
     "yesterday": "אתמול",
     "week": "7 הימים האחרונים",
     "month": "30 הימים האחרונים",
-    "older": "ישן יותר"
+    "older": "ישנים יותר"
   },
   "preview": {
     "equation": "משוואה",
@@ -118,12 +118,12 @@
     "pdf": "PDF",
     "file": "קובץ",
     "audio": "אודיו",
-    "video": "וידאו",
-    "bookmark": "סימניה",
+    "video": "סרטון",
+    "bookmark": "סימנייה",
     "embed": "הטמעה",
     "table": "טבלה",
-    "database": "מאגר ידע",
-    "databasePage": "מאגר ידע"
+    "database": "מאגר נתונים",
+    "databasePage": "מאגר נתונים"
   },
   "moreFiles_one": "ועוד {{count}}",
   "moreFiles_two": "ועוד {{count}}",

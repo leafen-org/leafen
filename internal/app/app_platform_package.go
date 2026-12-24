@@ -291,8 +291,9 @@ func spoolAppPackageEntry(entry *zip.File, remaining int64, spool string, index 
 	if err != nil {
 		return appPackageFile{}, err
 	}
+	// Handed to the disk a window at a time (stored_file_write_pace.go).
 	digest := sha256.New()
-	written, copyErr := io.Copy(io.MultiWriter(out, digest), io.LimitReader(reader, limit+1))
+	written, copyErr := io.Copy(&pacedSpoolWriter{file: out, hasher: digest}, io.LimitReader(reader, limit+1))
 	if closeErr := out.Close(); copyErr == nil {
 		copyErr = closeErr
 	}

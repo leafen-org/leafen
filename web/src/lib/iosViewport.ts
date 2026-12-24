@@ -1,3 +1,7 @@
+import { appleTouchDevice, holdAppleScale } from "../../../shared-web/src/appleTouch";
+
+export { appleTouchDevice };
+
 /**
  * The viewport's keys that depend on the browser, added as the app starts to
  * the plain width and scale index.html gives every browser.
@@ -13,26 +17,13 @@
  * (on an iPhone and on the Mac); on a phone there
  * phoneWindowHold.ts keeps the window still instead.
  *
- * iOS zooms the page in when a field whose text is under 16px takes focus —
- * the chat's box, a search, a cell — and leaves it zoomed after, the page cut
- * off on the right. Leafen holds the scale at one (maximum-scale=1) on iOS
- * alone, where the zoom happens: iPhone Safari still lets a person pinch the
- * page larger, and Android keeps its pinch as it was.
+ * On an iPhone and an iPad the scale is held at one (shared-web appleTouch.ts).
  */
 export function settleViewportKeys() {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   if (!meta) return;
-  const keys = [...(appleTouchDevice() ? ["maximum-scale=1"] : []), ...(knowsInteractiveWidget() ? ["interactive-widget=resizes-content"] : [])];
-  const missing = keys.filter((key) => !meta.content.includes(key.slice(0, key.indexOf("="))));
-  if (missing.length) meta.content = [meta.content, ...missing].join(", ");
-}
-
-/** Whether the page runs on an iPhone or iPad, in Safari or an app's window. */
-export function appleTouchDevice() {
-  if (typeof navigator === "undefined") return false;
-  const agent = navigator.userAgent;
-  // An iPad's Safari says it is a Mac; its touch tells it apart.
-  return /iPhone|iPad|iPod/u.test(agent) || (/Macintosh/u.test(agent) && navigator.maxTouchPoints > 1);
+  holdAppleScale();
+  if (knowsInteractiveWidget() && !meta.content.includes("interactive-widget")) meta.content += ", interactive-widget=resizes-content";
 }
 
 /**

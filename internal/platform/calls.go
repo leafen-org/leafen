@@ -30,6 +30,7 @@ const maxCallBody = 1 << 20
 type callRequest struct {
 	// As "app" asks as the app's own account in its place in Organization
 	// (tables.go); with Person, as the run's person there, their own tables too.
+	// With a path of the drive's it asks for the app's own files (app_files.go).
 	As           string            `json:"as"`
 	Organization string            `json:"organization"`
 	Person       bool              `json:"person"`
@@ -55,8 +56,22 @@ func (asked callRequest) content() ([]byte, string) {
 	return nil, ""
 }
 
+// header is one of the request's headers, whatever case it is written in.
+func (asked callRequest) header(name string) string {
+	for given, value := range asked.Header {
+		if strings.EqualFold(given, name) {
+			return value
+		}
+	}
+	return ""
+}
+
+// calledAsks answers what needs its person's yes in a run another app called:
+// no one is asked in the middle of another app's work.
+var calledAsks = refusedCall(http.StatusForbidden, "asks_person", "This needs the person's yes, which an action another app called doesn't ask for: they do it in this app.")
+
 // callReplyHeaders are the headers of an answer a worker is told.
-var callReplyHeaders = []string{"Content-Range", "Etag", "Location", "Retry-After"}
+var callReplyHeaders = []string{"Content-Range", "Etag", "Location", "Range", "Retry-After"}
 
 // callReply is an answer as a worker reads it: JSON in body, words in text,
 // anything else in blob, its bytes in base64 as leafen_sql gives them.
@@ -131,11 +146,12 @@ func (service *Service) callWithin(ctx context.Context, made account.AppCall) (a
 
 // caller is the host function leafen_call for one run of an installed app's
 // worker, made for the request a person ran the action with (none for a
-// schedule's run). A request its
-// person is asked about first waits for them (asks.go): the worker is told so
-// with status 202 and the name it waits by.
-func (service *Service) caller(ctx context.Context, app *installed, person account.Identity, made *http.Request, asks *asksOfRun,
-	reads bool) appengine.HostFunc {
+// schedule's run). A request its person is asked about first waits for them
+// (asks.go): the worker is told so with status 202 and the name it waits by —
+// but in a run another app called, which asks no one. A path of another app's
+// runs one of its actions (app_calls.go).
+func (service *Service) caller(ctx context.Context, run performance, person account.Identity, reads bool) appengine.HostFunc {
+	app, made, asks := run.app, run.made, run.asks
 	by := actor(app, service.language(ctx, person.UserID))
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		asked := callRequest{}
@@ -151,12 +167,14 @@ func (service *Service) caller(ctx context.Context, app *installed, person accou
 		if len(body) > maxCallBody {
 			return nil, fmt.Errorf("the body is larger than %d KB", maxCallBody>>10)
 		}
-		if service.checks.Apps.Call == nil {
-			return nil, errors.New("this server calls no service for apps")
-		}
 		method := strings.ToUpper(asked.Method)
 		if method == "" {
 			method = http.MethodGet
+		}
+		if strings.HasPrefix(address.Path, Prefix) && asked.As == "" && !asked.Person {
+			came := service.callAction(ctx, run, method, address.Path, asked.header("Idempotency-Key"), body)
+			service.recordAction(context.WithoutCancel(ctx), run, person, method, address.Path, came.Status)
+			return callReply(came)
 		}
 		header := http.Header{}
 		for name, value := range asked.Header {
@@ -165,7 +183,16 @@ func (service *Service) caller(ctx context.Context, app *installed, person accou
 		if contentType != "" && header.Get("Content-Type") == "" {
 			header.Set("Content-Type", contentType)
 		}
+		if asked.As == "app" && asksDrive(address.Path) {
+			return service.callDrive(ctx, run, person, reads, asked, method, address, header, body)
+		}
+		if service.checks.Apps.Call == nil {
+			return nil, errors.New("this server calls no service for apps")
+		}
 		call := account.AppCall{App: by, Person: person, For: made, Method: method, Target: asked.Path, Header: header, Body: body}
+		if run.heldAsGuests() {
+			return callReply(refusedCall(http.StatusForbidden, reasonGuests, "What someone with no account sets going reaches none of the server's services."))
+		}
 		if asked.As == "app" {
 			if reads && method != http.MethodGet && method != http.MethodHead {
 				return nil, errors.New("the manifest says this action only reads (reads): as the app it only reads too")
@@ -182,6 +209,9 @@ func (service *Service) caller(ctx context.Context, app *installed, person accou
 				return nil, err
 			}
 			if came.Asks != nil && request.Person != "" {
+				if run.called != nil {
+					return callReply(calledAsks)
+				}
 				return service.waitFor(ctx, call, asked.Organization, *came.Asks, asks)
 			}
 			return callReply(came)
@@ -195,6 +225,9 @@ func (service *Service) caller(ctx context.Context, app *installed, person accou
 			return nil, err
 		}
 		if came.Asks != nil {
+			if run.called != nil {
+				return callReply(calledAsks)
+			}
 			return service.waitFor(ctx, call, "", *came.Asks, asks)
 		}
 		return callReply(came)

@@ -1,6 +1,6 @@
-// Asking people to approve a file, as the original's window: whom, with what
-// words and by when, and whether it is locked meanwhile. Where one of them
-// can't open the file, who asks says how they will (ApprovalAccess.tsx).
+// Asking people to approve a file: whom, with what words and by when, and
+// whether it is locked meanwhile. Where one of them can't open the file, who
+// asks says how they will (ApprovalAccess.tsx).
 import { useState } from "react";
 import { api, ApiError, type DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
@@ -10,7 +10,7 @@ import { Check, MessageField } from "../share/parts";
 import { keyOf, PeopleField, type Chip } from "../share/PeopleField";
 import { useDrive } from "../state";
 import { ApprovalAccess } from "./ApprovalAccess";
-import { DueButton } from "./approvalParts";
+import { DueButton, Feedback } from "./approvalParts";
 import "../share/share.css";
 import "./approvals.css";
 
@@ -45,6 +45,7 @@ export function ApprovalRequest({ file, onSent }: { file: DriveFile; onSent: () 
       title={<span className="approval-title"><Icon name="initials" size={24} /> {t("approval.title")}</span>} wide="approval"
       actions={
         <>
+          <Feedback />
           <button className="text-button" onClick={closeDialog}>
             {t("dialog.cancel")}
           </button>

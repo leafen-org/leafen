@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "그룹 속성 없음",
+    "description": "보드 보기에는 페이지를 묶을 속성이 있어야 합니다.",
+    "add": "데이터베이스에 <add>그룹 속성을 추가</add>하면 보드 보기에 페이지가 묶여 나타납니다."
+  },
   "deleteGroup": "그룹 삭제",
   "deletedGroup": "{{groupName}} 그룹을 삭제했습니다",
   "groupActions": "{{groupName}} 그룹 작업",
@@ -8,9 +13,7 @@
   "renameGroup": "그룹 이름 바꾸기",
   "groupOptions": "{{groupName}} 그룹 옵션",
   "groupSheetTitle": "작업",
-  "groupThisBoard": "보드 그룹화",
-  "groupThisBoardDesc": "선택, 상태, 사람 또는 다중 선택 속성을 추가하거나 선택해 열을 만드세요.",
-  "newGroup": "신규 그룹",
+  "newGroup": "새 그룹",
   "moreGroups": "그룹 더 불러오기",
   "none": "없음",
   "noValue": "{{groupName}} 없음",
@@ -22,16 +25,16 @@
   "undo": "실행 취소",
   "lockedCardStays": "{{title}} 페이지는 잠겨 있어 그룹을 옮기지 않았습니다.",
   "readOnlyCardStays": "{{title}} 페이지는 읽기만 할 수 있어 그룹을 옮기지 않았습니다.",
-  "draftTitle": "이름을 입력하세요",
+  "draftTitle": "이름 입력…",
   "draftSlot": "{{name}} 추가",
   "editGroup": "그룹 편집하기",
   "hideAggregate": "집계 숨기기",
   "showAggregate": "집계 표시",
   "hideGroup": "그룹 숨기기",
-  "trashGroupRows": "휴지통으로 이동",
-  "editGroups": "그룹 편집하기",
-  "editFilters": "필터 편집하기",
-  "clearSearch": "검색 초기화",
+  "trashGroupRows": "휴지통으로 옮기기",
+  "editGroups": "그룹 편집",
+  "editFilters": "필터 편집",
+  "clearSearch": "검색 지우기",
   "nothingToAdd": "결과 없음",
   "nothingToAddTip": "이 보기는 비어 있고, 새 항목을 추가할 권한도 없습니다."
 }

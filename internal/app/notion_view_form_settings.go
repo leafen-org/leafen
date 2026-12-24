@@ -101,12 +101,8 @@ func withNotionAPIFormStart(viewType string, config json.RawMessage) (json.RawMe
 }
 
 // nextNotionViewFormAudience reads the audience a form's settings ask for,
-// from the link it has.
-func nextNotionViewFormAudience(link storedFormLink, found bool, settings notionViewFormSettingsInput) string {
-	current := formAudienceNone
-	if found {
-		current = link.Audience
-	}
+// from who may answer it now (formAudienceNow).
+func nextNotionViewFormAudience(current string, settings notionViewFormSettingsInput) string {
 	open := current != formAudienceNone
 	if settings.closed != nil {
 		open = !*settings.closed
@@ -208,6 +204,7 @@ func saveNotionViewFormAudience(
 			ID: core.GenerateDefaultRandomId(), Owner: workspace.OwnerID, WorkspaceID: workspace.WorkspaceID,
 			PageID: location.PageID, DataSourceID: location.DataSourceID, ViewID: location.ID,
 			CreatedBy: principalID, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano),
+			SubmitterAccess: formSubmitterAccessSaid(formViewSettings(location.Config)),
 		}
 	}
 	if access != nil {
@@ -233,7 +230,7 @@ func notionViewFormConfiguration(app core.App, location notionViewLocation, conf
 	if err != nil {
 		return err
 	}
-	configuration["is_form_closed"] = !found || !link.Enabled
+	configuration["is_form_closed"] = formAudienceNow(link, found, location.Config) == formAudienceNone
 	config := struct {
 		Form struct {
 			Anonymous bool `json:"anonymous"`
@@ -241,7 +238,7 @@ func notionViewFormConfiguration(app core.App, location notionViewLocation, conf
 	}{}
 	_ = json.Unmarshal([]byte(location.Config), &config)
 	configuration["anonymous_submissions"] = config.Form.Anonymous
-	configuration["submission_permissions"] = formSubmitterAccessNone
+	configuration["submission_permissions"] = formSubmitterAccessSaid(formViewSettings(location.Config))
 	if found {
 		configuration["submission_permissions"] = formSubmitterAccessOrNone(link.SubmitterAccess)
 	}

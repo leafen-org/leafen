@@ -4,6 +4,11 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --bar: rgba(37, 37, 37, .94); } }
 html, body { margin: 0; height: 100%; background: var(--back); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 body { display: flex; flex-direction: column; }
+/* What the page has it say while the file comes (preview.js), in the middle, after a second; gone as something of the file is seen, or the box its password is asked by. */
+.waiting { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; margin: 0; padding: 16px; color: var(--muted); font-size: 14px; line-height: 20px;
+  text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; animation: waiting-in 140ms ease 1s both; }
+@keyframes waiting-in { from { opacity: 0; } }
+.light:not([hidden], :empty, [style*="visibility: hidden"]) ~ .waiting, .waiting:has(~ .lightShut) { display: none; }
 /* A Word or PowerPoint file in a page's embed (preview.js embed): the view runs 2px past the frame's inside, under
    its line, so its bar shows 13px of 15; each page or slide is drawn 2px narrower than its white, which runs on
    2px past its end and 8px under it — 657 white, 655 drawn in a 702px frame — 8px above the first, 16px before,

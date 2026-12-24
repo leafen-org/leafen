@@ -1,0 +1,12 @@
+{
+  "pickCell": "Pumili ng cell para makita ang value nito",
+  "sheetsLeft": "I-scroll pakaliwa ang mga sheet",
+  "sheetsRight": "I-scroll pakanan ang mga sheet",
+  "unreadable": "Hindi maipakita ang sheet na ito rito.",
+  "unreadableWhy": "Sirang file ito o hindi ito isang Excel workbook.",
+  "noSlides": "Walang maipapakitang slide ang presentasyong ito.",
+  "heldChanging": "Na-save ang dokumentong ito para sa pamamahagi, kaya hindi ito maie-edit.",
+  "heldCopying": "Na-save ang dokumentong ito para sa pamamahagi, kaya hindi ito maie-edit at walang makokopya mula rito.",
+  "heldPrinting": "Na-save ang dokumentong ito para sa pamamahagi, kaya hindi ito maie-edit o mai-print.",
+  "heldBoth": "Na-save ang dokumentong ito para sa pamamahagi, kaya hindi ito maie-edit o mai-print, at walang makokopya mula rito."
+}

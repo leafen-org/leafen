@@ -677,6 +677,7 @@ type room struct {
 	mu        sync.Mutex
 	doc       *crdt.Doc
 	awareness *awareness.Awareness
+	holders   awarenessHolders // who speaks for each awareness client (awareness_holders.go; Leafen fork)
 	peers     map[*peer]struct{}
 	whole     wholeAnswer // the whole document's answer while a peer holds it (outbound.go; Leafen fork)
 
@@ -876,20 +877,46 @@ type ConnectionConfig struct {
 	// broadcasts the peer's awareness — who is in the room and where they
 	// look — while its document writes stay dropped.
 	ReadOnlyPresence bool
+	// ReadOnlySilent (Leafen fork), with ReadOnly, drops the peer's Stateless
+	// and BroadcastStateless messages too: it is said to, and says nothing.
+	ReadOnlySilent bool
+	// OwnAwareness (Leafen fork) keeps the peer to the awareness clients it
+	// introduced itself: an entry for a client another connection brought, or
+	// one that takes away a client not its own, is refused, where the room
+	// otherwise takes any peer's word for any client. A client another
+	// connection of the same WriteQueueKey brought is its own too: a screen
+	// whose connection broke comes back with it, often before the last
+	// connection is known gone (awareness_holders.go).
+	OwnAwareness bool
 	// AwarenessState (Leafen fork), when set, is given each awareness state
 	// this peer sends and answers the state the room applies and broadcasts in
 	// its place: nil drops that client's state as removed. A peer that may
 	// show its presence only in part — a reader on a page, whom the others
 	// count but don't name — is sent on this way. Only an entry newer than the
 	// room's clock for its client is given; others, which a y-websocket client
-	// sends on of what it heard, are left out (rewriteAwarenessStates).
+	// sends on of what it heard, are left out (rewriteAwarenessStates). An
+	// answer that is empty but not nil leaves the entry out, the client's state
+	// as it was.
 	AwarenessState func(state []byte) []byte
+	// AwarenessView (Leafen fork), when set, is how this peer is shown the
+	// room's awareness, where the room's other peers are sent the states as
+	// they are (awareness_view.go).
+	AwarenessView *AwarenessView
 	// WriteGate, when set (Leafen fork), is asked before each inbound document
 	// write of a writable peer — sync step-2, update and sync reply. False drops
 	// that write unapplied and unbroadcast, as for a read-only peer; awareness
 	// is not gated. It runs on the peer's read loop and must be safe to call
 	// concurrently with other peers' gates.
 	WriteGate func() bool
+	// WriteGateDeletes (Leafen fork), with WriteGate, lets a write that adds
+	// nothing and only deletes through a closed gate: a room that takes no more
+	// can still be made smaller.
+	WriteGateDeletes bool
+	// WriteGateTag (Leafen fork), with WriteGate, is the tag (ServerFrameTagMin
+	// or above) of the frame, its payload empty, that tells the peer a write of
+	// its was dropped that the room didn't hold: once, as the first is, before
+	// anything sent after that write is answered. 0 tells it nothing.
+	WriteGateTag uint64
 	// PersistenceMetadata is immutable, server-trusted application metadata
 	// carried only with effective document updates authored by this connection.
 	// It is never read from a client frame. A batch-aware persistence adapter can
@@ -921,6 +948,11 @@ type ConnectionConfig struct {
 	// send in its place (outbound.go). It runs on the peer's writer, once a
 	// frame, so it sees only what was already sent before it.
 	OutboundUpdate func(doc *crdt.Doc, update []byte) []byte
+	// Ended (Leafen fork), when set, is told once, as the connection's read
+	// loop ends, whether the peer closed it: true after a close frame of the
+	// peer's, false for one that dropped, was cut or was disconnected by the
+	// server. It runs before the peer leaves the room.
+	Ended func(closed bool)
 }
 
 // Server is a net/http-compatible WebSocket handler.
@@ -1441,6 +1473,14 @@ type Server struct {
 	// MaxPendingItems caps each document's parked items and, separately, parked
 	// delete ranges (crdt.WithMaxPendingItems).
 	MaxPendingItems int
+
+	// MaxPartsBytes, when > 0, lets a peer send one message in several frames
+	// (parts.go), up to this many bytes together, where MaxMessageBytes bounds
+	// each frame. (Leafen fork.)
+	MaxPartsBytes int64
+
+	// partsHeld is what the peers' unfinished messages hold together (parts.go).
+	partsHeld atomic.Int64
 
 	// TextRoots names the root types a room's document creates as text from
 	// the start, so the updates it hands to persistence carry their text
@@ -2521,8 +2561,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		byteLimiter:         s.newPeerByteLimiter(),
 		readOnly:            connectionConfig.ReadOnly,
 		readOnlyPresence:    connectionConfig.ReadOnlyPresence,
+		readOnlySilent:      connectionConfig.ReadOnlySilent,
+		ownAwareness:        connectionConfig.OwnAwareness,
+		ownerKey:            connectionConfig.WriteQueueKey,
 		awarenessState:      connectionConfig.AwarenessState,
+		awarenessView:       connectionConfig.AwarenessView,
 		writeGate:           connectionConfig.WriteGate,
+		writeGateDeletes:    connectionConfig.WriteGateDeletes,
+		writeGateTag:        connectionConfig.WriteGateTag,
 		persistenceMetadata: connectionConfig.PersistenceMetadata,
 		identity:            connectionConfig.Identity,
 		outboundUpdate:      connectionConfig.OutboundUpdate,
@@ -2643,10 +2689,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err := ws.SetReadDeadline(time.Now().Add(s.handshakeTimeout())); err != nil {
 		return
 	}
-	firstMessage := true
+	firstMessage, closed := true, false
+	defer p.dropParts() // Leafen fork (parts.go)
+	if ended := connectionConfig.Ended; ended != nil {
+		defer func() { ended(closed) }()
+	}
 	for {
 		_, data, err := ws.ReadMessage()
 		if err != nil {
+			// gorilla answers a connection that ended with no close frame as
+			// CloseAbnormalClosure, which no peer may send.
+			frame := (*gws.CloseError)(nil)
+			closed = errors.As(err, &frame) && frame.Code != gws.CloseAbnormalClosure
 			break
 		}
 		if p.inputClosed.Load() {

@@ -6,7 +6,7 @@
     "analytics": "അനലിറ്റിക്സ്"
   },
   "updates": {
-    "description": "ഈ പേജിന്റെ വിശദമായ എഡിറ്റുകളും പ്രവർത്തനങ്ങളും വേർഷൻ ഹിസ്റ്ററിയിൽ അവലോകനം ചെയ്യുക.",
+    "description": "ഈ പേജിന്റെ വിശദമായ എഡിറ്റുകളും പ്രവർത്തനങ്ങളും പതിപ്പ് ചരിത്രത്തിൽ അവലോകനം ചെയ്യുക.",
     "now": "ഇപ്പോൾ",
     "minutesAgo": "{{minutes}} മിനിറ്റ് മുമ്പ്",
     "hoursAgo": "{{hours}} മണിക്കൂർ മുമ്പ്",
@@ -17,13 +17,13 @@
     "editedByOne": "<who>{{name}}</who> <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
     "editedByIntegration": "<who>{{name}}</who> <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
     "editedByTwo": "<first>{{first}}</first>, <who>{{second}}</who> എന്നിവർ <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
-    "editedByMany_one": "<first>{{first}}</first> ഉം മറ്റ് {{count}} പേരും ചേർന്ന് <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
-    "editedByMany_other": "<first>{{first}}</first> ഉം മറ്റ് {{count}} പേരും ചേർന്ന് <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
+    "editedByMany_one": "<first>{{first}}</first>-ഉം മറ്റ് {{count}} ആളും ചേർന്ന് <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
+    "editedByMany_other": "<first>{{first}}</first>-ഉം മറ്റ് {{count}} പേരും ചേർന്ന് <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
     "editedThroughBySelf": "നിങ്ങൾ {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
     "editedThroughByOne": "<who>{{name}}</who> {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
-    "editedThroughByTwo": "<first>{{first}}</first>ഉം <who>{{second}}</who>ഉം {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
-    "editedThroughByMany_one": "<first>{{first}}</first> ഉം മറ്റ് {{count}} പേരും {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
-    "editedThroughByMany_other": "<first>{{first}}</first> ഉം മറ്റ് {{count}} പേരും {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
+    "editedThroughByTwo": "<first>{{first}}</first>-ഉം <who>{{second}}</who>-ഉം {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
+    "editedThroughByMany_one": "<first>{{first}}</first>-ഉം മറ്റ് {{count}} ആളും {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
+    "editedThroughByMany_other": "<first>{{first}}</first>-ഉം മറ്റ് {{count}} പേരും {{connection}} വഴി <page>{{page}}</page> എഡിറ്റ് ചെയ്തു",
     "lockedBySelf": "നിങ്ങൾ <page>{{page}}</page> ലോക്ക് ചെയ്തു",
     "lockedByOne": "<who>{{name}}</who> <page>{{page}}</page> ലോക്ക് ചെയ്തു",
     "lockedByIntegration": "<who>{{name}}</who> <page>{{page}}</page> ലോക്ക് ചെയ്തു",
@@ -50,29 +50,14 @@
     "empty": "ഈ പേജിൽ ഇതുവരെ മാറ്റമൊന്നുമില്ല.",
     "viewVersion": "പതിപ്പ് കാണുക",
     "commented": "<page>{{page}}</page> എന്നതിൽ കമന്റ് ചെയ്തു",
-    "reply": "മറുപടി",
-    "database": {
-      "self": "നിങ്ങൾ",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> <item>{{title}}</item> എന്ന പേജ് {{verb}}",
-      "view": "<actor>{{name}}</actor> <db>{{database}}</db> എന്നതിലെ <icon></icon> <item>{{title}}</item> വ്യൂ {{verb}}",
-      "property": "<actor>{{name}}</actor> <db>{{database}}</db> എന്നതിലെ <icon></icon> <item>{{title}}</item> പ്രോപ്പർട്ടി {{verb}}",
-      "dataSource": "<actor>{{name}}</actor> <db>{{database}}</db> കളക്ഷൻ {{verb}}",
-      "verbs": {
-        "create": "സൃഷ്ടിച്ചു",
-        "edit": "തിരുത്തി",
-        "delete": "ഇല്ലാതാക്കി",
-        "restore": "പുനഃസ്ഥാപിച്ചു",
-        "move": "നീക്കി"
-      }
-    }
+    "reply": "മറുപടി"
   },
   "period": "കാലയളവ്",
   "ranges": {
     "7": "കഴിഞ്ഞ 7 ദിവസം",
     "28": "കഴിഞ്ഞ 28 ദിവസം",
     "90": "കഴിഞ്ഞ 90 ദിവസം",
-    "365": "എല്ലാ സമയവും"
+    "365": "എല്ലാ കാലവും"
   },
   "loading": "അനലിറ്റിക്സ് ലോഡ് ചെയ്യുന്നു…",
   "empty": {
@@ -82,8 +67,8 @@
   "noRecentViewers": "ഈ കാലയളവിൽ തിരിച്ചറിഞ്ഞ കാഴ്ചക്കാരില്ല.",
   "viewersHidden": "നിങ്ങളുടെ ഓർഗനൈസേഷൻ ആരാണ് കണ്ടതെന്ന് കാണിക്കുന്നില്ല; കാഴ്ചകൾ മാത്രം എണ്ണുന്നു.",
   "memberFallback": "വർക്ക്സ്പേസ് അംഗം",
-  "anonymousSummary_one": "{{count}} അജ്ഞാത അദ്വിതീയ സന്ദർശനം കാഴ്ചക്കാരന്റെ ഐഡന്റിറ്റി ഇല്ലാതെ ഉൾപ്പെടുത്തിയിരിക്കുന്നു.",
-  "anonymousSummary_other": "{{count}} അജ്ഞാത അദ്വിതീയ സന്ദർശനങ്ങൾ കാഴ്ചക്കാരുടെ ഐഡന്റിറ്റികൾ ഇല്ലാതെ ഉൾപ്പെടുത്തിയിരിക്കുന്നു.",
+  "anonymousSummary_one": "കണ്ടയാൾ ആരെന്ന വിവരമില്ലാതെ {{count}} അജ്ഞാത അദ്വിതീയ സന്ദർശനം ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.",
+  "anonymousSummary_other": "കണ്ടവർ ആരെന്ന വിവരമില്ലാതെ {{count}} അജ്ഞാത അദ്വിതീയ സന്ദർശനങ്ങൾ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.",
   "pageIdentifiedHistory": "നിങ്ങളുടെ കാഴ്ച ചരിത്രം കാണിക്കുക",
   "pageIdentifiedHistoryDescription": "ഈ പേജ് എഡിറ്റ് ചെയ്യാൻ കഴിയുന്നവർക്ക് നിങ്ങൾ ഇത് എപ്പോൾ കണ്ടുവെന്ന് കാണാം.",
   "views": "കാഴ്ചകൾ",
@@ -98,10 +83,10 @@
     "unique_other": "അദ്വിതീയ കാഴ്ചകൾ {{count}}"
   },
   "viewers": "കാഴ്ചക്കാർ",
-  "organizationShowsEveryone": "നിങ്ങളുടെ ഓർഗനൈസേഷൻ കണ്ട എല്ലാവരെയും കാണിക്കുന്നു",
+  "organizationShowsEveryone": "പേജ് കണ്ട എല്ലാവരെയും നിങ്ങളുടെ ഓർഗനൈസേഷൻ കാണിക്കുന്നു",
   "allow": "അനുവദിക്കുക",
   "deny": "അനുവദിക്കരുത്",
   "editors": "എഡിറ്റർമാർ",
-  "createdBy": "സൃഷ്ടിച്ചത്",
-  "recentEditors": "അടുത്തിടെ എഡിറ്റ് ചെയ്തത്"
+  "createdBy": "സൃഷ്ടിച്ചയാൾ",
+  "recentEditors": "അടുത്തിടെ എഡിറ്റ് ചെയ്തവർ"
 }

@@ -3,7 +3,6 @@ package messenger
 import (
 	"context"
 	"errors"
-	"maps"
 	"net/http"
 	"slices"
 	"sync"
@@ -14,14 +13,14 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// What files and canvases say is looked over by the rules as messages are,
-// as Slack's rules do: a file's words once it is shared on a message, a
-// canvas's as it is given to others and then what changes in it. Pictures,
-// video, sound, files' names, lists, files kept elsewhere and canvases in
-// channels shared with other organizations aren't. Reading a file takes a
-// while, so each is looked over beside the requests, one at a time, from
-// what the write that shared it wrote down (store/dlp_files.go). One a rule
-// hides nobody opens until an administrator shows it again.
+// What files and canvases say is looked over by the rules as messages are: a
+// file's words once it is shared on a message, a canvas's as it is given to
+// others and then what changes in it. Pictures, video, sound, files' names,
+// lists, files kept elsewhere and canvases in channels shared with other
+// organizations aren't. Reading a file takes a while, so each is looked over
+// beside the requests, one at a time, from what the write that shared it wrote
+// down (store/dlp_files.go). One a rule hides nobody opens until an
+// administrator shows it again.
 
 // lookTries is how often reading a file is tried, and lookAgain how long
 // after the first failure the next one is, doubling.
@@ -131,8 +130,8 @@ func (w *web) lookOver(ctx context.Context, data *store.Store, one store.Look) e
 			return w.canvasCaught(ctx, data, file, canvas.EditedBy, "", canvas.Words)
 		})
 	}
-	channel, err := data.ChannelByPK(ctx, 0, one.Conversation)
-	if err != nil {
+	channel, err := lookedIn(ctx, data, file, one)
+	if err != nil || channel.Kind == "" {
 		return goneNow(err)
 	}
 	rules, err := w.dlp.of(ctx, data, file.Org)
@@ -150,8 +149,31 @@ func (w *web) lookOver(ctx context.Context, data *store.Store, one store.Look) e
 	})
 	return w.catchFile(ctx, data, file, func() ([]store.DLPAlert, error) {
 		return w.foundInFile(ctx, rules, sayingFile{key: file.StoredKey, name: file.Name, mimetype: file.Mimetype, size: file.Size},
-			store.DLPAlert{Conversation: one.Conversation, TS: one.TS, File: file.PK, User: one.User})
+			store.DLPAlert{Conversation: channel.PK, TS: one.TS, File: file.PK, User: one.User})
 	})
+}
+
+// lookedIn is the conversation a file waiting to be looked over is in: its
+// message's, or — of one in a comment — that of the canvas or the list
+// commented on (canvasPlace), of no kind for one its owner alone opens.
+func lookedIn(ctx context.Context, data *store.Store, file store.File, one store.Look) (store.Channel, error) {
+	if one.Conversation != 0 {
+		return data.ChannelByPK(ctx, 0, one.Conversation)
+	}
+	comments, err := data.CommentsWith(ctx, file.PK)
+	if err != nil {
+		return store.Channel{}, err
+	}
+	for _, comment := range comments {
+		on, err := data.FileByPK(ctx, comment.File)
+		if err != nil {
+			return store.Channel{}, err
+		}
+		if place, _, err := canvasPlace(ctx, data, on); err != nil || place.Kind != "" {
+			return place, err
+		}
+	}
+	return store.Channel{}, nil
 }
 
 // goneNow is no error for what went while it waited.
@@ -231,6 +253,11 @@ func (w *web) fileShownAnew(ctx context.Context, data *store.Store, file store.F
 	if file.Given() {
 		w.canvases.recheck(file.ID)
 		return
+	}
+	if comments, err := data.CommentsWith(ctx, file.PK); err != nil {
+		guard.Failed("hidden file told", err)
+	} else {
+		guard.Failed("hidden file told", w.fileLeftComments(ctx, caller{data: data, workspace: store.Workspace{Org: file.Org}}, comments))
 	}
 	shares, err := data.FileShares(ctx, file.PK)
 	if err != nil {
@@ -446,12 +473,6 @@ func (w *web) lookLink(ctx context.Context, file store.File) string {
 // looksAtHidden says whether a request reads a hidden file by such an
 // address.
 func looksAtHidden(request *http.Request) bool { return request.URL.Query().Get("look") != "" }
-
-// hiddenFile is a hidden file as everyone is shown it.
-func hiddenFile(object map[string]any) map[string]any {
-	maps.Copy(object, map[string]any{"mode": "tombstone", "hidden_by": "dlp"})
-	return object
-}
 
 // noteCaught keeps the alerts of what was said where another server keeps
 // the conversation, by its time there (0 where it isn't known).

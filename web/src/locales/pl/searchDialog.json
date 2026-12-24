@@ -1,6 +1,6 @@
 {
   "partial": "Niektóre dokumenty są przeszukiwane tylko częściowo",
-  "searchPlaceholder": "Szukaj w {{workspace}}…",
+  "searchPlaceholder": "Szukaj w witrynie „{{workspace}}”…",
   "scope": {
     "label": "Wszystkie przestrzenie robocze",
     "tip": "Szukaj we wszystkich przestrzeniach roboczych, do których należysz",
@@ -17,7 +17,7 @@
     "results": "Wyniki"
   },
   "searchingDetail": "Wyszukiwanie…",
-  "searchingPageContent": "Wyszukiwanie zawartości strony…",
+  "searchingPageContent": "Wyszukiwanie treści stron…",
   "indexBacklog": "Niektóre ostatnie zmiany są wciąż indeksowane i mogą jeszcze nie być widoczne.",
   "noPagesFound": "Nie znaleziono stron",
   "contentState": {
@@ -43,11 +43,11 @@
     "hide": "Ukryj filtry",
     "add": "Filtruj",
     "inEmpty": "W",
-    "searchTeamspaces": "Szukaj przestrzeni",
+    "searchTeamspaces": "Szukaj przestrzeni zespołów",
     "remove": "Usuń",
     "clearChosen": "Wyczyść",
     "noPages": "Brak wyników",
-    "unchoose": "Usuń {{name}}",
+    "unchoose": "Usuń: {{name}}",
     "sheet": "Filtry",
     "sortBy": "Sortuj według"
   },
@@ -91,9 +91,9 @@
   },
   "footer": {
     "openInNewTab": "Otwórz w nowej karcie",
-    "commandSearch": "Szukaj poleceń",
+    "commandSearch": "Szybkie wyszukiwanie",
     "commandSearchEdit": "Kliknij, aby edytować skrót",
-    "commandSearchTipHeader": "Szukaj wszędzie",
+    "commandSearchTipHeader": "Szukaj z dowolnego miejsca",
     "commandSearchTip": "Szukaj w dowolnym momencie, nawet gdy Leafen jest zminimalizowany: naciśnij {{shortcut}} lub kliknij <icon></icon> na pasku menu."
   },
   "settings": {

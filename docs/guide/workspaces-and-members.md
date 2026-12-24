@@ -39,7 +39,7 @@ To make one, choose **New workspace** in the same menu:
 1. Type a **Workspace name** (up to 65 characters). Left empty, it is named
    after you, as your first one was.
 2. Under **Start from**, choose:
-   - **Blank workspace** — the starter pages only (the **Getting Started**
+   - **Blank workspace** — the starter pages only (the **Getting started**
      page, shared with everyone in the workspace, who can edit it, so people
      you add later open it too).
    - **Import from Notion** — the workspace is made, then a Notion workspace
@@ -83,9 +83,16 @@ each can open.
 
 The role menu on a member's row changes their role, and **Remove from
 workspace** removes them; **Learn about each role**, at the menu's foot,
-opens this section in a new tab. Someone removed loses the workspace's pages; pages
-shared with them directly stay shared, as a guest, and their own private
-pages stay on the server, where a server administrator can still reach them.
+opens this section in a new tab. Someone removed loses the workspace's pages,
+and the ones a database's [page-level rules](sharing-and-permissions.md#database-rules)
+opened to them; pages shared with them directly stay shared, as a guest, and
+their own private pages stay on the server, where a server administrator can
+still reach them. Where pages name them, they read **Unknown user**, as someone
+who deleted their account does; someone whose invitation was taken back before
+they joined keeps reading by the address they were invited by, whatever account
+that address opens later. Someone who was only a guest, with no page shared with
+them any more, reads by the name, picture and email they had then, whatever they
+change in their account since.
 They leave every teamspace and group of the workspace too; a teamspace they
 alone owned passes to the workspace's owner. Leaving the workspace yourself
 does the same. An open tab of theirs closes within seconds.
@@ -203,13 +210,17 @@ a note then says what was done.
 
 | Control | Choices | Default |
 | --- | --- | --- |
-| Who can invite guests to pages | All members · Any member, pending admin approval | All members |
-| Who may bring new members into the workspace | Any member, pending admin approval · Workspace owners | Any member, pending admin approval |
-| Who can add restricted members to Teamspaces | All members · Workspace and Teamspace owners · Workspace owners | Workspace owners |
+| Who can invite guests to pages | All members · Any member with admin approval · Workspace owners | All members |
+| Who may bring new members into the workspace | Any member with admin approval · Workspace owners | Any member with admin approval |
+| Who can add restricted members to teamspaces | All members · Workspace and teamspace owners · Workspace owners | Workspace owners |
 | Who can add restricted members to pages | All members · Any member with admin approval · Workspace owners | All members |
 | Who may ask to join as a member | Anyone · Anyone who isn’t an existing guest · Existing guests only · No one | Anyone |
-| Take page access requests from non-members who have the link | On or off | On |
+| Allow non-members to request access to pages | On or off | On |
 | Guests waiting to become members can make private pages | On or off | On |
+| Restricted members can make private pages | On or off | On |
+
+The same rows are in Settings › **Security** › **Members & guests**, which
+**Open Security settings** over the guests in Settings › **People** opens.
 
 A member's request to add someone, or to bring a guest or a restricted
 member onto a page, also reaches every owner in the inbox, where its row has
@@ -271,7 +282,7 @@ teamspace** and **Archive teamspace**.
   (edits its settings and has full access to its pages) or **Teamspace
   member**. A teamspace keeps at least one owner.
 - **Security** — **Who can invite or remove teamspace members**, **Who can
-  edit teamspace sidebar**, its **Invite link**, and **Page Security**:
+  edit teamspace sidebar**, its **Invite link**, and **Page security**:
   **Disable publishing sites, forms, and public links**, **Disable guests**
   and **Disable page exports**. In an open teamspace any member may invite.
   **Learn about teamspace security**, at the tab's foot, opens this section.
@@ -279,7 +290,11 @@ teamspace** and **Archive teamspace**.
 Settings › **Teamspaces** also sets **Default teamspaces** (which ones every
 member, now and later, joins) and **Limit teamspace creation to workspace
 owners**. A default teamspace cannot be left, and a private one cannot be a
-default. An archived teamspace leaves every member's sidebar; its owners
+default. Archiving asks for the teamspace's name, typed as a keyboard types
+it: case doesn't matter, and plain dashes, quotes and spaces stand for the
+long dashes, curly quotes and fixed spaces a name may hold; deleting a
+workspace and resetting the server take a typed name the same way. An
+archived teamspace leaves every member's sidebar; its owners
 find it in Settings › **Teamspaces** by choosing **Archived** in the filter
 that reads **Active**, and restore it there. Restoring needs a default
 teamspace that isn't archived: with none, an open teamspace comes back as the
@@ -290,7 +305,7 @@ default, and any other waits until another is chosen in **Default teamspaces**
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
-| Workspace name | Up to 65 characters | Default: `<your name>’s Space`. |
+| Workspace name | Up to 65 characters | Default: `<your name>’s workspace`. |
 | Workspace owner | At least 1 per workspace | Made from a member's role menu; the last one stays. |
 | Pending invitations | 1,000 by email and 100 by name per workspace | |
 | Invitation emails | 100 an hour from a workspace owner into their workspace (people invited or added, and those a move from Notion invites); 20 an hour from one person for pages shared and other invitations; 3 a day to one address | The rest wait their turn: Settings › **People** says when each goes, and **Copy link** hands it over sooner. |

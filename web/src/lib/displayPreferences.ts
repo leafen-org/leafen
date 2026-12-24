@@ -33,8 +33,8 @@ export type AccountDisplayPreferences = {
   timeZone: string;
   /** The block menu offers text direction whatever the language (textDirection.ts). */
   alwaysShowTextDirection: boolean;
-  /** The person opened Leafen's GitHub page from the workspace menu's line, which then shows no more (WorkspaceMenuGitHubLine.tsx). */
-  githubSupportOpened: boolean;
+  /** The person pressed either half of the start screen's praise card, which is a small pill for them since (PraiseCard.tsx). */
+  praiseCardPressed: boolean;
   /** The search window searches every workspace the person reaches, not the one open alone (searchScope.ts). */
   searchAllWorkspaces: boolean;
   /** The landing pages whose bar the person closed, one a workspace (LandingPageBanner.tsx). */
@@ -49,7 +49,7 @@ const PATH = "/account/display-preferences";
 const DATE_MENTION_FORMATS = new Set(["full", "short", "month_day_year", "day_month_year", "year_month_day", "relative"]);
 const DEFAULTS: AccountDisplayPreferences = Object.freeze({
   weekStartsOnMonday: false, enterAddsNewLine: false, developerMode: false, dateMentionFormat: "relative",
-  numberFormat: "default", timeZoneAuto: true, timeZone: "", alwaysShowTextDirection: false, githubSupportOpened: false,
+  numberFormat: "default", timeZoneAuto: true, timeZone: "", alwaysShowTextDirection: false, praiseCardPressed: false,
   searchAllWorkspaces: true, landingBandsClosed: [], englishAppsShown: false,
 });
 
@@ -75,7 +75,7 @@ function normalize(value: unknown): AccountDisplayPreferences {
     timeZoneAuto: record.timeZoneAuto !== false,
     timeZone: typeof record.timeZone === "string" ? record.timeZone : "",
     alwaysShowTextDirection: record.alwaysShowTextDirection === true,
-    githubSupportOpened: record.githubSupportOpened === true,
+    praiseCardPressed: record.praiseCardPressed === true,
     searchAllWorkspaces: record.searchAllWorkspaces !== false,
     landingBandsClosed: (Array.isArray(record.landingBandsClosed) ? record.landingBandsClosed as Partial<ClosedLandingBand>[] : [])
       .flatMap((band) => typeof band?.workspaceId === "string" && typeof band.pageId === "string" ? [{ workspaceId: band.workspaceId, pageId: band.pageId }] : []),
@@ -84,12 +84,14 @@ function normalize(value: unknown): AccountDisplayPreferences {
 }
 
 // The server's answer: one of an earlier release says nothing of the bars
-// closed, nor of the apps in English, which this device keeps then
-// (closeLandingBand, saveEnglishAppsShown).
+// closed, nor of the apps in English, nor of the praise card pressed, which
+// this device keeps then (closeLandingBand, saveEnglishAppsShown,
+// markPraiseCardPressed).
 function answered(userId: string, saved: Partial<AccountDisplayPreferences> | null): AccountDisplayPreferences {
   const kept = owner === userId ? current : cached(userId);
   return normalize({ ...saved, ...(saved?.landingBandsClosed ? {} : { landingBandsClosed: kept.landingBandsClosed }),
-    ...(saved && "englishAppsShown" in saved ? {} : { englishAppsShown: kept.englishAppsShown }) });
+    ...(saved && "englishAppsShown" in saved ? {} : { englishAppsShown: kept.englishAppsShown }),
+    ...(saved && "praiseCardPressed" in saved ? {} : { praiseCardPressed: kept.praiseCardPressed }) });
 }
 
 function cached(userId: string): AccountDisplayPreferences {
@@ -107,7 +109,7 @@ function replace(userId: string, next: AccountDisplayPreferences, notify: boolea
     || next.timeZoneAuto !== current.timeZoneAuto
     || next.timeZone !== current.timeZone
     || next.alwaysShowTextDirection !== current.alwaysShowTextDirection
-    || next.githubSupportOpened !== current.githubSupportOpened
+    || next.praiseCardPressed !== current.praiseCardPressed
     || next.searchAllWorkspaces !== current.searchAllWorkspaces
     || next.englishAppsShown !== current.englishAppsShown
     || JSON.stringify(next.landingBandsClosed) !== JSON.stringify(current.landingBandsClosed);
@@ -219,17 +221,19 @@ export async function saveDisplayPreferences(
 }
 
 /**
- * The workspace menu's GitHub line pressed: it goes from this window at once,
- * and the server keeps it, so the person's other windows and devices show it
- * no more once they read their preferences (as they start). A save the
- * server refused brings it back here.
+ * Either half of the start screen's praise card pressed: it is the small pill
+ * in this window at once, and the server keeps it, so it is in the person's
+ * other windows and devices once they read their preferences (as they start).
+ * A save the server refused brings the card back here; one of an earlier
+ * release, which keeps no such press, leaves the pill on this device alone.
  */
-export function markGitHubSupportOpened(session: Session) {
+export function markPraiseCardPressed(session: Session) {
   const before = owner === session.user.id ? current : cached(session.user.id);
-  if (before.githubSupportOpened) return;
-  publish(session.user.id, { ...before, githubSupportOpened: true });
-  void saveDisplayPreferences(session, { githubSupportOpened: true }).catch(() => {
-    if (owner === session.user.id && current.githubSupportOpened) publish(session.user.id, { ...current, githubSupportOpened: false });
+  if (before.praiseCardPressed) return;
+  publish(session.user.id, { ...before, praiseCardPressed: true });
+  void saveDisplayPreferences(session, { praiseCardPressed: true }).catch((error: unknown) => {
+    if (serverReadsNoField(error, "praiseCardPressed")) return;
+    if (owner === session.user.id && current.praiseCardPressed) publish(session.user.id, { ...current, praiseCardPressed: false });
   });
 }
 

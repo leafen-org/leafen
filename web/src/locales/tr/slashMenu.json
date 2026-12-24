@@ -9,7 +9,7 @@
     "Database": "Veritabanı",
     "Advanced": "Gelişmiş bloklar",
     "Inline": "Satır içi",
-    "Embed": "Yerleştirmeler",
+    "Embed": "Gömülü içerikler",
     "Import": "İçe aktar",
     "TurnInto": "Dönüştür",
     "Actions": "İşlemler",
@@ -30,8 +30,8 @@
   "appMark": "Uygulama · {{app}}",
   "pluginMark": "Sayfa eklentisi · {{app}}",
   "appBlockDescription": "{{app}} uygulamasının kendi çerçevesinde gösterdiği blok.",
-  "pluginBlockDescription": "{{app}} uygulamasının kendi çerçevesinde gösterdiği blok.",
-  "appActionDescription": "{{app}} uygulamasına ait bir işlemi burada çalıştırır.",
-  "pluginActionDescription": "{{app}} uygulamasına ait bir işlemi burada çalıştırır.",
+  "pluginBlockDescription": "{{app}} eklentisinin kendi çerçevesinde gösterdiği bir blok.",
+  "appActionDescription": "{{app}} uygulamasına ait bir eylemi burada çalıştırır.",
+  "pluginActionDescription": "{{app}} eklentisinin bir eylemini burada çalıştırır.",
   "betaMark": "Beta"
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,9 +25,26 @@ const callsWindow = 100
 // record keeps a call in the record of calls, with the app and the person
 // as they were called then. A status of 0 is a call whose answer never came.
 func (service *Service) record(ctx context.Context, app account.App, person account.Identity, method, path string, status int) {
-	if _, err := service.db.ExecContext(ctx, `INSERT INTO calls (app, app_name, user_id, user_name, method, path, status, at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, app.ID, app.Name, person.UserID, person.Name, method, path, status,
-		time.Now().UTC().Format(time.RFC3339)); err == nil && service.recorded.clears(app.ID) {
+	service.recordBy(ctx, app, account.App{}, person, method, path, status)
+}
+
+// recordAction keeps a call of another app's action in the records of both:
+// the caller's as any call of its, and the called app's with who called.
+func (service *Service) recordAction(ctx context.Context, run performance, person account.Identity, method, path string, status int) {
+	language := service.language(ctx, person.UserID)
+	by := actor(run.app, language)
+	service.record(ctx, by, person, method, path, status)
+	service.counted(ctx, by.ID, status)
+	slug, _, _ := strings.Cut(strings.TrimPrefix(path, Prefix), "/")
+	if callee, held := service.app(slug); held && callee.manifest.ID != run.app.manifest.ID {
+		service.recordBy(ctx, actor(callee, language), by, person, method, path, status)
+	}
+}
+
+func (service *Service) recordBy(ctx context.Context, app, by account.App, person account.Identity, method, path string, status int) {
+	if _, err := service.db.ExecContext(ctx, `INSERT INTO calls (app, app_name, by_app, by_name, user_id, user_name, method, path, status, at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, app.ID, app.Name, by.ID, by.Name, person.UserID, person.Name, method, path, status,
+		appNow().UTC().Format(time.RFC3339)); err == nil && service.recorded.clears(app.ID) {
 		_, _ = service.db.ExecContext(ctx, `DELETE FROM calls WHERE app = ? AND id <=
 			(SELECT id FROM calls WHERE app = ? ORDER BY id DESC LIMIT 1 OFFSET ?)`, app.ID, app.ID, callsKept)
 	}
@@ -54,9 +72,12 @@ func (counts *recordedCalls) clears(app string) bool {
 
 // call is one kept call, for the administrator.
 type call struct {
-	ID       int64  `json:"id"`
-	App      string `json:"app"`
-	AppName  string `json:"appName"`
+	ID      int64  `json:"id"`
+	App     string `json:"app"`
+	AppName string `json:"appName"`
+	// By and ByName are the app that called this one, "" for a call this one made.
+	By       string `json:"by,omitempty"`
+	ByName   string `json:"byName,omitempty"`
 	UserID   string `json:"userId"`
 	UserName string `json:"userName"`
 	Method   string `json:"method"`
@@ -76,7 +97,7 @@ func (service *Service) calls(ctx context.Context, app string, before int64) (ke
 	if before > 0 {
 		where, args = where+" AND id < ?", append(args, before)
 	}
-	rows, err := service.db.QueryContext(ctx, `SELECT id, app, app_name, user_id, user_name, method, path, status, at FROM calls
+	rows, err := service.db.QueryContext(ctx, `SELECT id, app, app_name, by_app, by_name, user_id, user_name, method, path, status, at FROM calls
 		WHERE TRUE`+where+` ORDER BY id DESC LIMIT ?`, append(args, callsWindow+1)...)
 	if err != nil {
 		return nil, false, err
@@ -85,7 +106,7 @@ func (service *Service) calls(ctx context.Context, app string, before int64) (ke
 	kept = []call{}
 	for rows.Next() {
 		each := call{}
-		if err := rows.Scan(&each.ID, &each.App, &each.AppName, &each.UserID, &each.UserName, &each.Method, &each.Path, &each.Status, &each.At); err != nil {
+		if err := rows.Scan(&each.ID, &each.App, &each.AppName, &each.By, &each.ByName, &each.UserID, &each.UserName, &each.Method, &each.Path, &each.Status, &each.At); err != nil {
 			return nil, false, err
 		}
 		kept = append(kept, each)
@@ -98,7 +119,8 @@ func (service *Service) calls(ctx context.Context, app string, before int64) (ke
 // — the answer's next, absent once the first call kept was read —, and keeps
 // is how many the record keeps of each app.
 func (service *Service) adminCalls(response http.ResponseWriter, request *http.Request) {
-	if _, ok := service.administrator(response, request); !ok {
+	identity, ok := service.administrator(response, request)
+	if !ok {
 		return
 	}
 	query, ctx := request.URL.Query(), request.Context()
@@ -126,7 +148,7 @@ func (service *Service) adminCalls(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusInternalServerError, "calls_unread", "The record of calls couldn't be read.")
 		return
 	}
-	body := map[string]any{"calls": kept, "keeps": callsKept}
+	body := map[string]any{"calls": service.callsShown(ctx, identity.UserID, kept), "keeps": callsKept}
 	if more {
 		body["next"] = kept[len(kept)-1].ID
 	}

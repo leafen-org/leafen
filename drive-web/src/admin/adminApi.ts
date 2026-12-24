@@ -1,6 +1,6 @@
-// The admin console's API calls: the organization's units and people as
-// Google's Directory API, its settings as Google's policies, its shared
-// drives, moving files between people and bringing deleted ones back.
+// The admin console's API calls: the organization's units and people as the
+// Directory API has them, its settings as the Policy API's, its shared drives,
+// moving files between people and bringing deleted ones back.
 import { fetchConsole } from "./consoleOpen";
 import { answer } from "../refusals";
 import type { DefaultTemplate, DefaultTemplateList, DefaultTemplateSource } from "../defaultTemplatesWire.generated";
@@ -37,7 +37,7 @@ export type CustomDirectory = CustomDirectoryWire;
 /** People and groups a file is shared with all at once; `everyone` is the whole organization's, which there always is. */
 export type TargetAudience = Omit<TargetAudienceWire, "members">;
 export type AudienceMember = AudienceMemberWire;
-/** One act of an administrator's, as Google's admin log events name it, with what it names. */
+/** One act of an administrator's, as the Reports API names it, with what it names. */
 export type AdminAct = LogEvent;
 /** An event of the administrators' log: who did it, themselves (USER), by a key of theirs (KEY) or through an app (its ID). */
 export type AdminActivity = LogActivity;

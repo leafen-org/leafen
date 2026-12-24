@@ -17,12 +17,12 @@
     "editedByOne": "<who>{{name}}</who> редактира <page>{{page}}</page>",
     "editedByIntegration": "<who>{{name}}</who> редактира <page>{{page}}</page>",
     "editedByTwo": "<first>{{first}}</first> и <who>{{second}}</who> редактираха <page>{{page}}</page>",
-    "editedByMany_one": "<first>{{first}}</first> и още {{count}} редактира <page>{{page}}</page>",
+    "editedByMany_one": "<first>{{first}}</first> и още {{count}} редактираха <page>{{page}}</page>",
     "editedByMany_other": "<first>{{first}}</first> и още {{count}} редактираха <page>{{page}}</page>",
     "editedThroughBySelf": "Редактирахте <page>{{page}}</page> чрез {{connection}}",
     "editedThroughByOne": "<who>{{name}}</who> редактира <page>{{page}}</page> чрез {{connection}}",
     "editedThroughByTwo": "<first>{{first}}</first> и <who>{{second}}</who> редактираха <page>{{page}}</page> чрез {{connection}}",
-    "editedThroughByMany_one": "<first>{{first}}</first> и още {{count}} редактира <page>{{page}}</page> чрез {{connection}}",
+    "editedThroughByMany_one": "<first>{{first}}</first> и още {{count}} редактираха <page>{{page}}</page> чрез {{connection}}",
     "editedThroughByMany_other": "<first>{{first}}</first> и още {{count}} редактираха <page>{{page}}</page> чрез {{connection}}",
     "lockedBySelf": "Заключихте <page>{{page}}</page>",
     "lockedByOne": "<who>{{name}}</who> заключи <page>{{page}}</page>",
@@ -50,29 +50,14 @@
     "empty": "Все още нищо не се е променило на тази страница.",
     "viewVersion": "Преглед на версия",
     "commented": "Коментира <page>{{page}}</page>",
-    "reply": "Отговор",
-    "database": {
-      "self": "Вие",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} страницата <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} изгледа <icon></icon> <item>{{title}}</item> в <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} свойството <icon></icon> <item>{{title}}</item> в <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} колекцията <db>{{database}}</db>",
-      "verbs": {
-        "create": "създаде",
-        "edit": "редактира",
-        "delete": "изтри",
-        "restore": "възстанови",
-        "move": "премести"
-      }
-    }
+    "reply": "Отговор"
   },
   "period": "Период",
   "ranges": {
     "7": "Последните 7 дни",
     "28": "Последните 28 дни",
     "90": "Последните 90 дни",
-    "365": "За всички времена"
+    "365": "За целия период"
   },
   "loading": "Зареждане на анализи…",
   "empty": {
@@ -89,18 +74,18 @@
   "views": "Прегледи",
   "viewsTotal": "(общо {{total}})",
   "chart": {
-    "label_one": "Преглеждания по дни, общо {{count}}",
-    "label_other": "Преглеждания по дни, общо {{count}}",
+    "label_one": "Прегледи по дни, общо {{count}}",
+    "label_other": "Прегледи по дни, общо {{count}}",
     "on": "На {{date}}",
-    "total_one": "Общо преглеждания {{count}}",
-    "total_other": "Общо преглеждания {{count}}",
-    "unique_one": "Уникални преглеждания {{count}}",
-    "unique_other": "Уникални преглеждания {{count}}"
+    "total_one": "Общо прегледи: {{count}}",
+    "total_other": "Общо прегледи: {{count}}",
+    "unique_one": "Уникални прегледи: {{count}}",
+    "unique_other": "Уникални прегледи: {{count}}"
   },
   "viewers": "Посетители",
   "organizationShowsEveryone": "Организацията ви показва всички, които са прегледали",
   "allow": "Разрешаване",
-  "deny": "Не разрешавайте",
+  "deny": "Забраняване",
   "editors": "Редактори",
   "createdBy": "Създадено от",
   "recentEditors": "Наскоро редактирано от"

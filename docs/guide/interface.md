@@ -133,6 +133,9 @@ recently.
 - Type to find pages by their title and their text. Each result names who
   made it and when it was last edited; the pane on the right previews the
   chosen one, with **Copy link** and **Open**.
+- Paste a page's link to find that page alone — a database item's or a
+  block's too. A link to a page you can't open, or one in the trash, finds
+  nothing.
 - A Korean word also finds its other forms: the pages holding it as written
   come first, then those holding its morphemes — the word without its
   particles and endings, a verb by its stem, a compound by its parts ("꿀벌"
@@ -188,29 +191,31 @@ Notifications and their settings are in
 ## Settings
 
 The workspace menu › **Settings** opens the settings window. A field at its
-top searches every setting. Its list is in groups:
+top searches every setting. Its list is in groups, from what is yours alone
+to the whole server:
 
 | Group | Sections |
 | --- | --- |
-| **Account** | Your name (**Account**), **Preferences**, **Notifications**, **This device** |
-| **Workspace** | **General**, **Requests**, **People**, **Sidebar**, **Analytics**, **Import**, **Usage** |
-| **Features** | **Connections**, **Agents**, **Verified pages**, **Public pages**, **Emoji**, **Developer** |
-| **Admin** | **Teamspaces**, **Security**, **Identity**, **Enterprise controls**, **Organization** |
-| **Server** | **Server admin**, which opens the server admin page |
+| **You** | Your name (**Account**), **Preferences**, **Sidebar**, **Notifications**, **This device** |
+| **People and teams** | **People**, **Requests**, **Teamspaces** |
+| **Workspace** | **General**, **Emoji**, **Public pages**, **Verified pages**, **Usage**, **Analytics** |
+| **Connect with the outside** | **Agents**, **Connections**, **Import**, **Developer** |
+| **Security and server** | **Security**, **Identity**, **Enterprise controls**, **Organization**, **Server admin**, which opens the server admin page |
 
-You see only the sections your role covers: a guest sees the **Account**
-group, **General** and **Import**, and **Agents** under **Features**, only the
+You see only the sections your role covers: a guest sees those that are
+their own, **General**, **Agents** and **Import**, only the
 workspace's owner sees **Sidebar**, **Usage** and **Teamspaces**, a restricted
 member has no **Connections** or **Developer**, and only the server's
-administrators see **Server**. Leaving a
+administrators see **Server admin**. Leaving a
 section with unsaved changes asks first.
 
 The server admin page (`/server`) lists the server's own sections at its
-side: **General**, **Users**, **Managed accounts**, **Workspaces**, **Apps**, **Audit log**,
-**Email delivery**, **Sign-up and login**, **Access from outside**, **Map**,
-**Updates**, **Backups**, **Standby server**, **Restore and move**. The
-settings search finds their rows too and opens the page at the one found.
-**Back to Leafen** at its top goes back to where you came from.
+side: **General**, **Apps**, **Users**, **SSO connections**, **Managed
+accounts**, **Audit log**, **Email delivery**, **Sign-up and login**,
+**Access from outside**, **Map**, **Updates**, **Backups**, **Standby
+server**, **Restore and move**. The settings search finds their rows too and
+opens the page at the one found. **Back to Leafen** at its top goes back to
+where you came from.
 
 The line under the title of **People**, **Analytics**, **Import**,
 **Connections**, **Agents** and **Teamspaces** ends with **Learn more**,

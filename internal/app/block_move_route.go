@@ -73,8 +73,8 @@ func startBlockMove(event *core.RequestEvent) error {
 		len([]rune(input.RequestID)) > maxBlockMoveRequestIDRunes ||
 		len(sourcePageID) > maxWorkspacePermissionIdentifierLength ||
 		len(input.DestinationPageID) > maxWorkspacePermissionIdentifierLength ||
-		len(blockID) > maxGraphIdentifierLength ||
-		len(input.PlaceAfter) > maxGraphIdentifierLength || len(input.PlaceParent) > maxGraphIdentifierLength {
+		len(blockID) > maxGraphBlockIdentifierLength ||
+		len(input.PlaceAfter) > maxGraphBlockIdentifierLength || len(input.PlaceParent) > maxGraphBlockIdentifierLength {
 		return blockMoveError(event, blockMoveRefused("%s", blockMoveRequestProblem(sourcePageID, blockID, input)), "validate")
 	}
 	// Sent again after its answer never came, a move the server took answers as taken (block_move_taken_before.go).
@@ -171,6 +171,10 @@ func blockMoveError(event *core.RequestEvent, err error, stage string) error {
 		event, err, persistentWriteBlockMove, stage,
 	); ok {
 		return storageError
+	}
+	// A held page a refusal names is named, with what holds it, as a content change's is (writeGraphError).
+	if held, answer := answerNamedPageHeld(event, err); held {
+		return answer
 	}
 	status, code, message, refused := blockMoveRefusal(err)
 	// Blocks refused by the database they go into as its rows say why, as a page moved into it does (block_move_rows.go).

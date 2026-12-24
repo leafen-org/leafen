@@ -3,7 +3,6 @@ package app
 import (
 	"database/sql"
 	"encoding/json"
-	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -70,25 +69,10 @@ func (r *durableJobRunner) applyWorkspaceArchiveCustomEmojis(
 	chunk workspaceImportStagedChunk,
 	nextOffset int64,
 ) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, err := loadStoredJob(txApp, job.ID, job.Owner)
-		if err != nil || current.Status != durableJobStatusQueued || current.Cursor != job.Cursor {
-			return err
-		}
-		currentPayload, err := decodeWorkspaceImportPayload(current)
-		if err != nil || currentPayload.ChunkIndex != payload.ChunkIndex || currentPayload.ItemOffset != 0 {
-			if err != nil {
-				return err
-			}
-			return workspaceImportStateErrorAt("archive-custom-emoji-frontier")
-		}
-		authorization, err := authorizeWorkspace(
-			txApp, current.Owner, current.WorkspaceID, permissionWorkspaceWrite,
-		)
-		if err != nil {
-			return err
-		}
-		emojis, fileIDs, err := validateWorkspaceImportCustomEmojiChunk(chunk)
+	return r.applyWorkspaceArchiveItems(job, payload, chunk, nextOffset, func(
+		txApp core.App, current storedJob, authorization workspaceAuthorization, items []workspaceImportStagedItem,
+	) error {
+		emojis, fileIDs, err := validateWorkspaceImportCustomEmojiChunk(items)
 		if err != nil {
 			return err
 		}
@@ -119,26 +103,18 @@ func (r *durableJobRunner) applyWorkspaceArchiveCustomEmojis(
 				return workspaceImportFailureAt(err, "archive-custom-emoji-file-lifecycle")
 			}
 		}
-		currentPayload.SourceVerified = true
-		currentPayload.ItemOffset = 0
-		currentPayload.ChunkIndex++
-		currentPayload.ReadyToPublish = chunk.Last
-		currentPayload.Phase = workspaceImportPhaseApply
-		return r.updateWorkspaceImportPayload(
-			txApp, current, currentPayload, strconv.FormatInt(nextOffset, 10),
-			current.Processed+len(chunk.Items), true,
-		)
+		return nil
 	})
 }
 
 func validateWorkspaceImportCustomEmojiChunk(
-	chunk workspaceImportStagedChunk,
+	items []workspaceImportStagedItem,
 ) ([]workspaceImportStagedCustomEmoji, []string, error) {
-	emojis := make([]workspaceImportStagedCustomEmoji, len(chunk.Items))
-	fileIDs := make([]string, 0, len(chunk.Items))
+	emojis := make([]workspaceImportStagedCustomEmoji, len(items))
+	fileIDs := make([]string, 0, len(items))
 	seenIDs := map[string]struct{}{}
 	seenNames := map[string]struct{}{}
-	for index, item := range chunk.Items {
+	for index, item := range items {
 		if item.CustomEmoji == nil || item.Page != nil || item.Comment != nil ||
 			item.Template != nil || item.BlockTrash != nil || item.Operation != nil {
 			return nil, nil, workspaceImportStateErrorAt("archive-custom-emoji-item")

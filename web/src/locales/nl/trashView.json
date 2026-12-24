@@ -1,41 +1,43 @@
 {
   "trash": "Prullenbak",
-  "searchTrash": "Pagina's zoeken in de prullenbak",
+  "searchTrash": "Pagina's in de prullenbak zoeken",
   "deletedPages": "Verwijderde pagina's",
-  "noSearchMatches": "Geen overeenkomsten",
+  "noSearchMatches": "Geen resultaten",
   "noSearchMatchesHint": "Controleer op typfouten.",
   "clearSearch": "Invoer wissen",
   "actions": {
     "restore": "Herstellen",
-    "deleteForever": "Permanent verwijderen"
+    "deleteForever": "Definitief verwijderen"
   },
   "aria": {
     "openFromTrash": "{{title}} openen uit de prullenbak",
     "restorePage": "{{title}} herstellen",
-    "deletePageForever": "{{title}} permanent verwijderen"
+    "deletePageForever": "{{title}} definitief verwijderen"
   },
   "confirm": {
-    "legalHoldError": "Een actieve wettelijke bewaarplicht beschermt deze pagina, dus kan deze niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de pagina worden verwijderd.",
-    "legalHoldErrorDatabase": "Een actieve wettelijke bewaarplicht beschermt deze database, dus kan deze niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de database wel worden verwijderd.",
-    "deletePage": "Deze pagina voorgoed verwijderen?",
+    "legalHoldError": "Een actieve bewaarplicht beschermt deze pagina, dus deze kan niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de pagina worden verwijderd.",
+    "legalHoldErrorDatabase": "Een actieve bewaarplicht beschermt deze database, dus deze kan niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de database worden verwijderd.",
+    "deletePage": "Deze pagina definitief verwijderen?",
     "restoreToPrivate": "Deze pagina herstellen?",
     "restoreToPrivateDetail": "De bovenliggende pagina is verwijderd, dus deze pagina gaat naar je privépagina's en de oude machtigingen vervallen."
   },
   "toast": {
-    "deletedForever": "Permanent verwijderd",
+    "deletedForever": "Definitief verwijderd",
     "couldntDelete": "Kan de pagina niet verwijderen",
     "couldntRestore": "Kan de pagina niet herstellen",
-    "deletingAlready": "Deze pagina wordt al permanent verwijderd. Zodra dat klaar is, verdwijnt de pagina uit de prullenbak.",
-    "restoredMeanwhile": "Deze pagina is in de tussentijd ergens anders hersteld en daarom niet voor altijd verwijderd.",
-    "databaseGoneMeanwhile": "Deze database is in de tussentijd ergens anders definitief verwijderd of voor je gesloten.",
-    "databaseRestoredMeanwhile": "Deze database is in de tussentijd ergens anders hersteld en daarom niet voor altijd verwijderd."
+    "deletingAlready": "Deze pagina wordt al definitief verwijderd. Zodra dat klaar is, verdwijnt de pagina uit de prullenbak.",
+    "restoredMeanwhile": "Deze pagina is in de tussentijd ergens anders hersteld en daarom niet definitief verwijderd.",
+    "databaseGoneMeanwhile": "Deze database is in de tussentijd ergens anders definitief verwijderd of voor jou afgesloten.",
+    "databaseRestoredMeanwhile": "Deze database is in de tussentijd ergens anders hersteld en daarom niet definitief verwijderd.",
+    "tabsLeftOut_one": "{{count}} tabblad dat een andere database toonde, is niet teruggekomen. Die database is verwijderd of je hebt er geen toegang toe.",
+    "tabsLeftOut_other": "{{count}} tabbladen die andere databases toonden, zijn niet teruggekomen. Die databases zijn verwijderd of je hebt er geen toegang toe."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} heeft deze pagina {{when}} in de prullenbak gezet.",
     "deletedIn_one": "De pagina wordt over {{count}} dag definitief verwijderd.",
     "deletedIn_other": "De pagina wordt over {{count}} dagen definitief verwijderd.",
     "when": {
-      "justNow": "Zojuist",
+      "justNow": "zojuist",
       "minutes_one": "{{count}} minuut geleden",
       "minutes_other": "{{count}} minuten geleden",
       "hours_one": "{{count}} uur geleden",
@@ -43,9 +45,9 @@
       "days_one": "{{count}} dag geleden",
       "days_other": "{{count}} dagen geleden"
     },
-    "keptByHold": "Een actieve wettelijke bewaarplicht beschermt het, dus wordt het niet permanent verwijderd.",
-    "restore": "Herstel pagina",
-    "deleteForever": "Permanent verwijderen"
+    "keptByHold": "Een actieve bewaarplicht beschermt de pagina, dus die wordt niet definitief verwijderd.",
+    "restore": "Pagina herstellen",
+    "deleteForever": "Definitief verwijderen"
   },
   "close": "Prullenbak sluiten",
   "filters": {
@@ -54,20 +56,20 @@
     "in": "In",
     "teamspace": "Teamspace",
     "me": "Ik",
-    "searchPeople": "Zoek mensen",
-    "searchPages": "Pagina’s doorzoeken"
+    "searchPeople": "Personen zoeken",
+    "searchPages": "Pagina's zoeken"
   },
   "retention": "Pagina's worden na 30 dagen in de prullenbak automatisch verwijderd",
-  "retentionHeld": "— maar niet pagina's die onder een actieve wettelijke bewaarplicht vallen; die blijven tot de bewaarplicht wordt opgeheven.",
+  "retentionWithHeld": "Pagina's worden na 30 dagen in de prullenbak automatisch verwijderd — behalve pagina's die onder een actieve bewaarplicht vallen: die blijven tot de bewaarplicht wordt opgeheven.",
   "phone": {
     "nothingToShow": "Geen resultaten om te tonen",
     "searchClear": "Zoekopdracht wissen",
     "noResults": "Geen resultaten",
-    "searchPages": "Zoek pagina's",
+    "searchPages": "Pagina's zoeken",
     "searchTeamspaces": "Teamspaces zoeken",
     "meMark": "(jij)",
     "removeChoice": "{{name}} verwijderen"
   },
   "deleteForeverNotAllowed": "Om deze pagina definitief te verwijderen, heb je een machtiging nodig die je niet hebt.",
-  "restoreNotAllowed": "Om deze pagina te herstellen is bewerkingstoegang nodig. Vraag iemand die de pagina kan bewerken om deze te herstellen."
+  "restoreNotAllowed": "Om deze pagina te herstellen is bewerktoegang nodig. Vraag iemand die de pagina kan bewerken om deze te herstellen."
 }

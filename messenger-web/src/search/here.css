@@ -1,0 +1,38 @@
+/* A search of the open conversation, beside it: how many, all of them, their order; then the cards. */
+.m-search-here-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-search-here-bar {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 12px 16px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-search-here-bar > .m-search-count,
+.m-search-here-bar > .m-search-sort {
+  margin: 0;
+}
+.m-search-here-bar > .m-search-sort {
+  margin-inline-start: auto;
+}
+.m-search-here-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overflow-y: auto;
+}
+.m-search-here-list .m-search-card {
+  padding: 12px;
+}
+/* The search box's line chosen whole: its pieces with the words. */
+.m-quick-field[data-chosen] > :is(.m-search-token, .m-quick-word) {
+  outline: 2px solid var(--m-link);
+  outline-offset: 1px;
+  border-radius: 4px;
+}

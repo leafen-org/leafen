@@ -5,7 +5,7 @@
     "pdf": "PDF",
     "html": "HTML",
     "markdown_csv": "Markdown a CSV",
-    "leafen_archive": "Archiv Leafen"
+    "leafen_archive": "Archiv Leafenu"
   },
   "includeContent": "Obsah stránky",
   "content": {
@@ -19,11 +19,12 @@
   "pageFormat": "Formát stránky",
   "scale": "Měřítko (%)",
   "pdfNote": "Otevře se tiskové okno. Chcete-li stránku uložit jako soubor, zvolte Uložit jako PDF.",
-  "archiveNote": "Bezztrátová kopie této stránky a jejích podstránek včetně souborů, kterou lze znovu importovat do aplikace Leafen.",
+  "archiveNote": "Kopie této stránky a jejích podstránek včetně databází, komentářů a souborů, kterou lze znovu importovat do Leafenu.",
   "cancel": "Zrušit",
   "export": "Exportovat",
+  "exportTogether": "Exportovat společně",
   "exporting": "Exportuje se…",
-  "toldWhenEnded": "Odkaz ke stažení vám také pošleme do schránky.",
+  "toldWhenEnded": "Odkaz ke stažení najdete také v Doručených.",
   "exported": "Export byl stažen",
   "printing": "Tiskové okno otevřeno",
   "failed": "Tuto stránku se nepodařilo exportovat. Zkuste to znovu.",
@@ -31,12 +32,21 @@
     "changed": "Tato stránka nebo soubor v ní se během exportu změnily. Zkuste to znovu.",
     "storage": "Server nedokázal přečíst soubor této stránky, proto se stránka neexportovala. Informujte správce serveru.",
     "busy": "Server byl zaneprázdněn jinou prací, proto se stránka neexportovala. Zkuste to za chvíli znovu.",
+    "tooLarge": "Stránka zde obsahuje více textu, než tento server zvládne najednou, a proto nebyla exportována. Přidejte serveru více paměti, nebo stránku rozdělte, a zkuste to znovu.",
     "permission": "Nemáte přístup k exportu této stránky ani stránky, která je v ní.",
     "save": "Soubor se vytvořil, ale tento prohlížeč ho nedokázal uložit. Zkontrolujte volné místo a zkuste to znovu.",
     "saveApp": "Soubor byl vytvořen, ale nepodařilo se ho uložit v tomto zařízení. Zkontrolujte volné místo a zkuste to znovu.",
-    "reference": "Reference chyby: {{reference}}"
+    "reference": "Kód chyby: {{reference}}"
   },
-  "linkOutside": "Propojená databáze nebo relace na této stránce odkazuje na databázi mimo tuto stránku, takže tuto stránku nelze exportovat samostatně jako archiv Leafenu. Chcete-li ji přenést i se zdrojem, použijte Export archivu pracovního prostoru.",
+  "linkOutside": "Propojená databáze nebo vztah na této stránce odkazuje na databázi mimo ni, takže tuto stránku nelze samostatně exportovat jako archiv Leafenu. Vlastník pracovního prostoru ji může exportovat i s jejím zdrojem, spolu s celým pracovním prostorem, v Nastavení → Obecné → Export.",
+  "outside_one": "Tato stránka používá databázi, která na ní není: {{names}}. Archiv Leafenu ji musí obsahovat také, proto se přidá i stránka, na které je, se vším, co na ní je.",
+  "outside_few": "Tato stránka používá databáze, které na ní nejsou: {{names}}. Archiv Leafenu je musí obsahovat také, proto se přidají i stránky, na kterých jsou, se vším, co na nich je.",
+  "outside_many": "Tato stránka používá databáze, které na ní nejsou: {{names}}. Archiv Leafenu je musí obsahovat také, proto se přidají i stránky, na kterých jsou, se vším, co na nich je.",
+  "outside_other": "Tato stránka používá databáze, které na ní nejsou: {{names}}. Archiv Leafenu je musí obsahovat také, proto se přidají i stránky, na kterých jsou, se vším, co na nich je.",
+  "outsideMore_one": "{{count}} další",
+  "outsideMore_few": "{{count}} další",
+  "outsideMore_many": "{{count}} další",
+  "outsideMore_other": "{{count}} dalších",
   "turnedOff": "Exporty vypnula vaše organizace nebo týmový prostor této stránky. Pokud nějaký potřebujete, požádejte správce pracovního prostoru.",
   "includeDatabases": "Zobrazení databáze",
   "databaseView": {

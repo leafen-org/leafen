@@ -11,7 +11,8 @@ import (
 
 // The trash's databases also hold a source database that went to the trash
 // of deleted blocks (database_container_trash.go) — through a data source's
-// "휴지통으로 이동", the API, or an undone wiki — rather than by its block
+// "휴지통으로 이동", the API, or an undone wiki, listed only while something is
+// in it (wiki_database_undone_trash.go) — rather than by its block
 // leaving its page. They list beside the deleted databases, restore through
 // the data source's own restore — where the database was, or at its page's
 // end when that place is gone — and are deleted forever, once the 30 days a

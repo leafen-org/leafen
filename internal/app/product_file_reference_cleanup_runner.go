@@ -32,6 +32,12 @@ func (runner *productFileReferenceCleanupRunner) runSlice(ctx context.Context, s
 		return result, errors.New(errorCodeFileReferenceCleanupFailed)
 	}
 	now := scheduledAt.UTC().UnixMilli()
+	// No file goes before the versions kept before are read for those they
+	// name (page_history_named_files_kept_before.go).
+	if waiting, err := holdFilesOfVersionsKeptBefore(ctx, runner.app); err != nil || waiting {
+		result.HasMore = waiting
+		return result, err
+	}
 	pageBackfill, err := backfillProductFilePageReferences(
 		ctx, runner.app, fileReferenceCleanupTurnLimit,
 	)
@@ -58,9 +64,22 @@ func (runner *productFileReferenceCleanupRunner) runSlice(ctx context.Context, s
 	if err != nil {
 		return result, err
 	}
+	// Whatever scheduled a cleanup and whenever, a file a record still names
+	// stays: looked for right before the files go, once for all of the turn's.
+	named, err := productFileCleanupsNamed(ctx, runner.app, rows)
+	if err != nil {
+		return result, err
+	}
 	for _, cleanup := range rows {
 		if err := ctx.Err(); err != nil {
 			return result, err
+		}
+		if _, kept := named[cleanup.FileID]; kept {
+			if err := cancelProductFileReferenceCleanup(ctx, runner.app, cleanup.FileID); err != nil {
+				return result, err
+			}
+			result.Processed++
+			continue
 		}
 		outcome, processErr := runner.processCleanup(ctx, cleanup, scheduledAt)
 		result.addWorkspaceOutcome(cleanup.WorkspaceID, outcome)
@@ -210,7 +229,7 @@ func claimProductFileReferenceCleanup(ctx context.Context, app core.App, fileID 
 		if row.CleanupDueAt > now {
 			return nil
 		}
-		referenced, err := findActiveProductFileReference(txApp, fileID)
+		referenced, err := findHeldProductFile(txApp, fileID, true)
 		if err != nil {
 			return err
 		}

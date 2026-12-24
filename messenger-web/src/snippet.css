@@ -1,12 +1,12 @@
-/* A snippet made from the box ("코드조각 생성"): Slack's 704 window, its
-   title and kind side by side, its words 190 high, wrap and Esc's words
-   under them, the message's box, and where it is shared beside Create. */
+/* A snippet made from the box ("코드조각 생성"): a 704 window, its title and kind side by side, its
+   words 190 high, wrap and Esc's words under them, the message's box, and where it is shared beside
+   Create. */
 .m-modal.m-snippet-new {
   width: min(648px, calc(100% - 96px));
 }
 .m-snippet-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 221px;
+  grid-template-columns: minmax(0, 1fr) 240px;
   gap: 8px;
   margin-block-end: 12px;
 }
@@ -63,7 +63,7 @@
   align-self: center;
   font-size: 15px;
 }
-/* Who else is in the thread, under its line, as Slack's. */
+/* Who else is in the thread, under its line. */
 .m-snippet-thread > small {
   color: var(--m-text-dim);
   font-size: 13px;
@@ -72,7 +72,7 @@
   height: 36px;
 }
 .m-snippet-foot > .m-green {
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px 1px;
   border-radius: 8px;
   font: 700 15px var(--m-font);

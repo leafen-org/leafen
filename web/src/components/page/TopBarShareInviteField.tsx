@@ -19,6 +19,7 @@ import { nameInitial } from "@/lib/nameInitial";
 import { WorkspaceGroupIcon } from "@/components/settings/WorkspaceGroupIcon";
 import { dimmedRowTip } from "@/lib/dimmedRowTips";
 import { ownWords } from "@/lib/textDirection";
+import { pasteAsValues } from "../../../../shared-web/src/typedValues";
 
 export type ShareAlreadyShared = { key: string; label: string; email: string; roleLabel: string; isYou: boolean; userId?: string; guest?: boolean; restricted?: boolean };
 
@@ -58,7 +59,9 @@ export function InviteChip({ chip, disabled, onRemove }: { chip: SelectedPrincip
 export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites,
   alreadyShared, alreadySharedRole, inviting, disabled, visible, focusRequest, role, roles, onRole, onSubmit, onOpen, peopleSearch, message, onMessage,
   lockedReason, onGuestLink }: {
-  inputRef: RefObject<HTMLInputElement | null>; dialogRef: RefObject<HTMLDivElement | null>; query: string; onQuery(next: string): void;
+  inputRef: RefObject<HTMLInputElement | null>; dialogRef: RefObject<HTMLDivElement | null>; query: string;
+  /** What the field holds now, and whether an input method is still composing it. */
+  onQuery(next: string, composing: boolean): void;
   chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
   candidates: PublicMutationPrincipalOption[]; onToggle(option: PublicMutationPrincipalOption): void;
   addressRows: boolean; invalidInvites: string[];
@@ -88,12 +91,13 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
   // Someone chosen with the pointer leaves the field without its ring until a
   // key goes to it; chosen with Enter it keeps it.
   const pointerPick = useRef(false), [quiet, setQuiet] = useState(false);
+  const composing = useRef(false);
   const chosen = new Set(chips.map(keyOf));
   const open = inviting && !disabled && candidates.length > 0;
   // The message box shows for any chip. The invite step asks no "페이지에 액세스하면 알림 받기" for
   // any chip — a member, a restricted member, a guest or an address, alone or together.
   const askMessage = inviting && !addressRows && (chips.length > 0 || Boolean(message.trim()));
-  const picker = useNativeAutocomplete({ items: candidates, query, onQuery,
+  const picker = useNativeAutocomplete({ items: candidates, query, onQuery: next => onQuery(next, composing.current),
     inputRef, listRef, popoverRef: dialogRef, label: t("topBar:invitePeople"), open, commitTab: false,
     // The people suggested or found are lit by the arrows alone, ↓ the first
     // and ↑ the last, past either end the field's own step with none lit;
@@ -123,6 +127,9 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
           <span className={access.chips}>{chips.map(chip => <InviteChip key={keyOf(chip)} chip={chip} disabled={disabled}
             onRemove={() => onRemoveChip(chip)} />)}</span>
           <input {...picker.inputProps} ref={inputRef} placeholder={chips.length ? "" : t("topBar:invitePlaceholder")} disabled={disabled}
+            onChange={event => { composing.current = imeComposing(event.nativeEvent as InputEvent); picker.inputProps.onChange?.(event); }}
+            onCompositionEnd={event => { composing.current = false; onQuery(event.currentTarget.value, false); }}
+            onPaste={pasteAsValues}
             // A click, not the focus it opens with, turns to the suggestions.
             onClick={event => { picker.inputProps.onClick?.(event); if (!inviting) onOpen(); }}
             onKeyDown={event => {

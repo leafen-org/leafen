@@ -346,5 +346,6 @@ export function discardTypedDrafts(userId: string) {
 
 /** The outbox whose discarding (signing out, the server's data restored) forgets what was kept typed too. */
 export function withTypedDraftsDiscarded<Outbox extends { discardAll(): Promise<void> }>(userId: string, outbox: Outbox): Outbox {
-  return { ...outbox, discardAll: () => discardTypedDrafts(userId).catch(() => undefined).then(() => outbox.discardAll()) };
+  // Neither store waits for the other: one that doesn't answer keeps the other's no longer.
+  return { ...outbox, discardAll: () => Promise.all([discardTypedDrafts(userId).catch(() => undefined), outbox.discardAll()]).then(() => undefined) };
 }

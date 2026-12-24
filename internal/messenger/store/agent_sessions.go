@@ -6,11 +6,11 @@ import (
 	"errors"
 )
 
-// stepAgentSessions keeps agents' sessions, as Slack's (agents.sessions.*):
-// a thread one or more agents work in, or a whole code channel (thread 0),
-// its title and who began it, and each agent's status there; and the code
-// channels themselves — the agent whose channel it is, the session it was
-// made for, where it came from, and what its header and composer show.
+// stepAgentSessions keeps agents' sessions (agents.sessions.*): a thread one or
+// more agents work in, or a whole code channel (thread 0), its title and who
+// began it, and each agent's status there; and the code channels themselves —
+// the agent whose channel it is, the session it was made for, where it came
+// from, and what its header and composer show.
 const stepAgentSessions = `
 CREATE TABLE agent_sessions (
 	conversation INTEGER NOT NULL REFERENCES conversations(pk) ON DELETE CASCADE,

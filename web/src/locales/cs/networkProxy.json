@@ -23,12 +23,12 @@
   "password": "Heslo",
   "unchanged": "Beze změny",
   "clearPassword": "Zapomenout heslo",
-  "help": "Hosts, které se připojují přímo, se oddělují čárkami: názvy (.corp.example i s jeho subdoménami), adresy a rozsahy jako 10.0.0.0/8. Vlastní adresy tohoto počítače se vždy připojují přímo. Heslo se ukládá zašifrované a už se nikdy nezobrazí.",
+  "help": "Počítače, ke kterým se přistupuje přímo, se oddělují čárkami: názvy (.corp.example pro jeho subdomény), adresy a rozsahy jako 10.0.0.0/8. K vlastním adresám tohoto počítače se vždy přistupuje přímo. Heslo se ukládá zašifrované a už se nikdy nezobrazí.",
   "invalid": "Zadejte adresu http:// nebo https:// včetně portu.",
   "save": "Uložit proxy",
-  "saved": "Proxy je uložena a používá se.",
+  "saved": "Proxy je uložena a používá se",
   "loading": "Načítá se síťová proxy…",
   "managedByApp": "Tento server je vlastní server desktopové aplikace. Jeho proxy se nastavuje v nastavení aplikace: Toto zařízení → Síťová proxy.",
-  "readFailed": "Síťovou proxy se nepodařilo načíst.",
-  "saveFailed": "Síťovou proxy se nepodařilo uložit."
+  "readFailed": "Síťovou proxy se nepodařilo načíst",
+  "saveFailed": "Síťovou proxy se nepodařilo uložit"
 }

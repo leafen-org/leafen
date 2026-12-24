@@ -1,0 +1,8 @@
+/* What a choice opens is read whole, over as many lines as it takes; the
+   list keeps a person's other lines to one (.memberText span), so this says
+   so more strongly. */
+.words.words {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

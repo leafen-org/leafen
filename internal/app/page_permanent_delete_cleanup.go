@@ -302,6 +302,8 @@ func cleanPagePermanentDeleteItem(
 		if err := app.Delete(page); err != nil {
 			return err
 		}
+		// What its versions held waits for its cleanup now.
+		notifyProductFileReferenceCleanupAfterCommit(app)
 	}
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_page_permanent_delete_items}}

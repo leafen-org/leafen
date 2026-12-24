@@ -9,8 +9,8 @@ import (
 )
 
 // A conversation a person starred sits in their sidebar's starred section
-// (sidebar_sections of kind stars, made as it is first needed), as Slack's
-// "Starred" (즐겨찾기): stars.add and stars.remove given a channel alone.
+// (sidebar_sections of kind stars, made as it is first needed): stars.add and
+// stars.remove given a channel alone.
 
 // starredSection is a person's starred section in an organization, made when
 // create asks and there is none; "" when there is none and none was asked for.
@@ -41,7 +41,7 @@ func (w *Writer) StarConversation(user int64, org string, conversation int64, at
 	if err != nil {
 		return err
 	}
-	// Starred moves it, as Slack's: out of a section of the person's own.
+	// Starred moves it: out of a section of the person's own.
 	if _, err := w.exec(`DELETE FROM sidebar_items WHERE conversation = ? AND section IN
 		(SELECT id FROM sidebar_sections WHERE user = ? AND org = ? AND kind = 'custom')`, conversation, user, org); err != nil {
 		return err
@@ -79,6 +79,38 @@ func (w *Writer) UnstarConversation(user int64, org string, conversation int64) 
 		return ErrNotFound
 	}
 	return nil
+}
+
+// Starred is a conversation that was in a person's starred section: its ID
+// and kind.
+type Starred struct{ ID, Kind string }
+
+// DeleteStarredSection removes a person's starred section, every
+// conversation in it unstarred; those it held.
+func (w *Writer) DeleteStarredSection(user int64, id string) ([]Starred, error) {
+	rows, err := w.tx.QueryContext(w.ctx, `SELECT c.id, c.kind FROM sidebar_items AS si JOIN conversations AS c ON c.pk = si.conversation
+		WHERE si.section = ? AND si.section IN (SELECT id FROM sidebar_sections WHERE user = ? AND kind = 'stars') ORDER BY si.position`, id, user)
+	if err != nil {
+		return nil, err
+	}
+	held := []Starred{}
+	for rows.Next() {
+		var one Starred
+		if err := rows.Scan(&one.ID, &one.Kind); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		held = append(held, one)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if _, err := w.exec(`DELETE FROM sidebar_items WHERE section IN (SELECT id FROM sidebar_sections WHERE id = ? AND user = ? AND kind = 'stars')`, id, user); err != nil {
+		return nil, err
+	}
+	_, err = w.exec(`DELETE FROM sidebar_sections WHERE id = ? AND user = ? AND kind = 'stars'`, id, user)
+	return held, err
 }
 
 // starredColumn says whether the viewer (the query's ?1) starred c.

@@ -1,11 +1,11 @@
 // The drive's places of Leafen's own — an editor, a file's page, a signing
 // page, an installed app — open as every service's do (shared-web
-// ownPlaces.ts): in a browser a new tab, as the original does; in the Leafen
-// app's window the window itself, and the way back returns to the drive. What
-// the drive adds: its own pages are its routes, shown without leaving the
-// page; and while the page holds something leaving it would lose
-// (holding.ts), the app's window stays and the place opens in the browser, as
-// a new window does, so nothing is cut off and nothing is asked.
+// ownPlaces.ts): in a browser a new tab; in the Leafen app's window the window
+// itself, and the way back returns to the drive. What the drive adds: its own
+// pages are its routes, shown without leaving the page; and while the page
+// holds something leaving it would lose (holding.ts), the app's window stays
+// and the place opens in the browser, as a new window does, so nothing is cut
+// off and nothing is asked.
 import { windowGoesItself } from "@leafen/shared-web/appWindow";
 import { leaveForOwnPlace, openOwnPlace, openOwnPlaceLater } from "@leafen/shared-web/ownPlaces";
 import { go } from "../router";

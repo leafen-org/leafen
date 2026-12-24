@@ -172,14 +172,26 @@ func (runner *ygoCompactionRunner) runTurnWait(ctx context.Context) (time.Durati
 	if !found {
 		return runner.nextWait(ctx)
 	}
-	stream := ygoCollaborationStream
+	stream, item := ygoCollaborationStream, runnerItemMerge
 	if ready.Kind == "structural" {
-		stream = ygoStructuralStream
+		stream, item = ygoStructuralStream, runnerItemMergeStructure
 	}
 	// People's edits first (write_lane.go).
 	yieldToPeople(ctx)
 	remaining := false
 	err = guardedError(runner.app, "collaboration compaction", func() (err error) {
+		// A merge that ended the server again and again is held, its page
+		// opening as it is, unmerged (runner_item_window_marks.go): it rests as
+		// after a defect.
+		stored, err := ygoDocumentStoredBytes(runner.app, stream, ready.Room)
+		if err != nil {
+			return err
+		}
+		ended, err := beginRunnerItem(runner.app, item, ready.Room, stored)
+		if err != nil {
+			return err
+		}
+		defer ended()
 		remaining, err = runner.persistence.compactRoomTurn(ctx, stream, ready.Room)
 		return err
 	})

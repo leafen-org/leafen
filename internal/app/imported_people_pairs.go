@@ -11,7 +11,8 @@ import (
 )
 
 // What an imported person is in a workspace, once someone mapped them on the
-// imported people screen or through its API (imported_people_mapping.go):
+// imported people screen or through its API (imported_people_mapping.go), or
+// a migration's plan invited them (imported_people_invited.go):
 // kept by the ID their values hold, so a Notion migration's run again maps
 // the people it brings by it too — a row Notion added or changed since names
 // the member they were mapped to, not the Notion person again (2026-12-01:
@@ -72,22 +73,32 @@ func validateNativeImportedPeoplePairsSchema(app core.App) error {
 
 // rememberImportedPeoplePairs keeps what a mapping made each imported person.
 func rememberImportedPeoplePairs(app core.App, workspaceID string, mappings map[string]string) error {
+	return keepImportedPeoplePairs(app, workspaceID, mappings, time.Now().UTC().UnixMilli())
+}
+
+// keepImportedPeoplePairs keeps the pairs, over any made by before (in
+// milliseconds). Whom one names by an invitation and is here already is
+// turned once more, for what they made (endPeopleValueInvitee).
+func keepImportedPeoplePairs(app core.App, workspaceID string, mappings map[string]string, before int64) error {
 	now := time.Now().UTC().UnixMilli()
-	for sourceID, targetID := range mappings {
-		sourceID, targetID = strings.TrimSpace(sourceID), strings.TrimSpace(targetID)
-		if !validImportedPeopleSourceID(sourceID) || targetID == "" || targetID == importedPeopleCleared {
-			continue
+	return app.RunInTransaction(func(txApp core.App) error {
+		for sourceID, targetID := range mappings {
+			sourceID, targetID = strings.TrimSpace(sourceID), strings.TrimSpace(targetID)
+			if !validImportedPeopleSourceID(sourceID) || targetID == "" || targetID == importedPeopleCleared {
+				continue
+			}
+			if _, err := txApp.DB().NewQuery(`
+				INSERT INTO {{leafen_imported_people_pairs}} ([[workspace_id]],[[source_id]],[[target_id]],[[mapped_at]])
+				VALUES ({:workspaceId},{:sourceId},{:targetId},{:now})
+				ON CONFLICT ([[workspace_id]],[[source_id]]) DO UPDATE SET
+					[[target_id]]=excluded.[[target_id]],[[mapped_at]]=excluded.[[mapped_at]]
+				WHERE [[mapped_at]]<={:before}
+			`).Bind(dbx.Params{"workspaceId": workspaceID, "sourceId": sourceID, "targetId": targetID, "now": now, "before": before}).Execute(); err != nil {
+				return err
+			}
 		}
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_imported_people_pairs}} ([[workspace_id]],[[source_id]],[[target_id]],[[mapped_at]])
-			VALUES ({:workspaceId},{:sourceId},{:targetId},{:now})
-			ON CONFLICT ([[workspace_id]],[[source_id]]) DO UPDATE SET
-				[[target_id]]=excluded.[[target_id]],[[mapped_at]]=excluded.[[mapped_at]]
-		`).Bind(dbx.Params{"workspaceId": workspaceID, "sourceId": sourceID, "targetId": targetID, "now": now}).Execute(); err != nil {
-			return err
-		}
-	}
-	return nil
+		return turnInviteesNamedAgain(txApp, workspaceID, importedPeopleInviteesNamed(mappings)...)
+	})
 }
 
 // forgetImportedPeoplePairs lets a migration plan's new word on these Notion
@@ -144,16 +155,22 @@ func rememberedNotionPeoplePairs(app core.App, workspaceID string, before int64)
 	for _, row := range rows {
 		targets = append(targets, row.TargetID)
 	}
-	eligible, err := eligibleImportedPeopleTargets(app, workspaceID, targets)
-	if err != nil {
-		return nil, err
-	}
 	invitees, err := loadPeopleValueInvitees(app, workspaceID, targets)
 	if err != nil {
 		return nil, err
 	}
+	for _, invitee := range invitees {
+		if invitee.AccountID != "" {
+			targets = append(targets, invitee.AccountID)
+		}
+	}
+	eligible, err := eligibleImportedPeopleTargets(app, workspaceID, targets)
+	if err != nil {
+		return nil, err
+	}
 	for _, row := range rows {
-		if _, invited := invitees[row.TargetID]; eligible[row.TargetID] || invited {
+		invitee, invited := invitees[row.TargetID]
+		if eligible[row.TargetID] || invited && (invitee.AccountID == "" || eligible[invitee.AccountID]) {
 			if person, kept := notionMigrationKeptPersonID(row.SourceID); kept {
 				pairs[person] = row.TargetID
 			}

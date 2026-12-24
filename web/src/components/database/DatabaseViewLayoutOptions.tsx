@@ -42,10 +42,10 @@ const CALENDAR_LAYOUTS = ["month", "week"] as const;
  * page, whose title is the database's, nor in a page layout's tab, whose tabs name it, nor for a
  * dashboard, whose layout screen is its tiles alone, the switch in its settings' list — then in
  * each layout's order: page icons; a table's column lines and wrapping; a board's wrapping,
- * grouping and column colors; a gallery's wrapping; a timeline's dates, table, its properties and
- * first rows; a calendar's title wrapping, date, month or week and weekends; a feed's wrapping and
- * author; a map's place property and height; where pages open and the first cards; then a board's
- * or gallery's card preview, size, media fit (with a preview) and layout's tiles.
+ * grouping and column colors; a gallery's wrapping; a board's or gallery's card preview, size,
+ * media fit (with a preview) and layout's tiles; a timeline's dates, table and its properties; a
+ * calendar's title wrapping, date, month or week and weekends; a feed's wrapping and author; a
+ * map's place property and height; then how many rows it first shows and where pages open.
  */
 export function DatabaseViewLayoutOptions(props: LayoutOptionsProps) {
   const { view, onUpdateView } = props;
@@ -62,11 +62,17 @@ export function DatabaseViewLayoutOptions(props: LayoutOptionsProps) {
           })} />
       </label>}
       <ViewTypeLayoutOptions {...props} />
+      {/* How many rows it first shows and where their pages open, last; a dashboard's are each widget's own. */}
+      {view.type !== "dashboard" && (props.initialLoad || props.openPagesIn) ? <>
+        <div className={layoutStyles.layoutDivider} role="separator" />
+        {props.initialLoad}
+        {props.openPagesIn}
+      </> : null}
     </>
   );
 }
 
-function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openPagesIn, initialLoad, onCreateProperty }: LayoutOptionsProps) {
+function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, onCreateProperty }: LayoutOptionsProps) {
   const labels = databaseViewLabels();
   const layoutTab = usePageLayoutTabMode() !== null;
   const openScreen = useOpenSettingsScreen();
@@ -106,15 +112,13 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
     const propertyIds = properties.map((property) => property.id);
     return (
       <>
+        {toggle("showPageIcons", labels.showPageIcons, tableShowsPageIcons(view.config),
+          (checked) => onUpdateView({ ...view, config: tableConfigAfterPageIcons(view.config, checked) }))}
         {/* Turned back on, the lines stay a setting of the view, as the API then gives them. */}
         {toggle("showVerticalLines", labels.showVerticalLines, view.config.showVerticalLines !== false,
           (checked) => update({ showVerticalLines: checked }))}
-        {toggle("showPageIcons", labels.showPageIcons, tableShowsPageIcons(view.config),
-          (checked) => onUpdateView({ ...view, config: tableConfigAfterPageIcons(view.config, checked) }))}
         {toggle("wrapAllColumns", labels.wrapAllContent, tableWrapsAllColumns(view.config),
           (checked) => onUpdateView({ ...view, config: tableConfigAfterWrapAll(view.config, checked, propertyIds) }))}
-        {openPagesIn}
-        {initialLoad}
       </>
     );
   }
@@ -143,8 +147,6 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
         {/* "열 배경색": each column tinted by its option's color (on); groups of what cards hold have no color. */}
         {view.type === "board" && !isBoardValueGroupProperty(properties.find((property) => property.id === groupId)) && toggle("columnColors", labels.columnColors, view.config.boardColumnColors !== false,
           (checked) => update({ boardColumnColors: checked ? undefined : false }))}
-        {openPagesIn}
-        {initialLoad}
         <div className={layoutStyles.layoutDivider} role="separator" />
         <CardPreviewChoice label={labels.cardPreview} value={preview} properties={properties} disabled={disabled}
           // A files property made here, from this view, stays out of the table it left behind as another layout.
@@ -173,7 +175,7 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
   }
   // A list's "Directly edit page name": a press on a name edits it instead of opening the page.
   if (view.type === "list") return <>{pageIcons}{toggle("directEditPageName", labels.directEditPageName, view.config.directEditPageName === true,
-    (checked) => update({ directEditPageName: checked || undefined }))}{openPagesIn}{initialLoad}</>;
+    (checked) => update({ directEditPageName: checked || undefined }))}</>;
   if (view.type === "calendar") {
     const calendarBy = typeof view.config.calendarBy === "string" ? view.config.calendarBy : firstViewDateSource(dateProperties)?.id ?? "";
     const calendarLayout = view.config.calendarLayout === "week" ? "week" : "month";
@@ -189,9 +191,6 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
           (value) => update({ calendarLayout: value === "month" ? undefined : value }))}
         {toggle("showWeekends", labels.showWeekends, view.config.showWeekends !== false,
           (checked) => update({ showWeekends: checked ? undefined : false }))}
-        {openPagesIn}
-        {/* Only while the view stays grouped from another layout; it draws every row whatever it says (offersInitialLoad). */}
-        {initialLoad}
       </>
     );
   }
@@ -202,8 +201,6 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
         {toggle("wrap", labels.wrapProperties, view.config.wrap === true, (checked) => update({ wrap: checked || undefined }))}
         {toggle("showAuthor", labels.showAuthor, view.config.feedShowAuthor !== false,
           (checked) => update({ feedShowAuthor: checked ? undefined : false }))}
-        {openPagesIn}
-        {initialLoad}
       </>
     );
   }
@@ -236,8 +233,6 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
             </span>
           </button>
         )}
-        {openPagesIn}
-        {initialLoad}
       </>
     );
   }
@@ -249,12 +244,8 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
         {places.length > 0 && propertyChoice("mapBy", labels.mapBy,
           typeof view.config.mapBy === "string" && places.some((property) => property.id === view.config.mapBy) ? view.config.mapBy : places[0].id,
           places, (value) => update({ mapBy: value }))}
-        {openPagesIn}
-        {initialLoad}
       </>
     );
   }
-  // A chart's "처음 불러오기" is all its layout keeps beside the data source title.
-  // A dashboard's layout screen is its tiles alone, its pages opening as each widget's do.
-  return view.type === "chart" ? <>{initialLoad}</> : view.type === "dashboard" ? null : <>{openPagesIn}</>;
+  return null;
 }

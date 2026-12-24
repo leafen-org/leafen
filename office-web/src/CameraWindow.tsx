@@ -1,7 +1,8 @@
-// Insert › Image › Camera, as the original's window: the computer's camera
-// shown as it sees, and a press takes the picture it shows for the file. With
-// no camera to show — none there, one another app holds, or one the browser
-// wasn't let use — it says so, in the original's words.
+// The window of Insert › Image › Camera: the computer's camera shown as it
+// sees, and a press takes the picture it shows for the file. With no camera to
+// show — none there, one another app holds, or one the browser wasn't let use —
+// it says so; at a plain http address on the network, where a browser gives a
+// page none, it says that.
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { t } from "./i18n";
@@ -50,7 +51,7 @@ export function CameraWindow({ onTaken, onClose }: { onTaken: (picture: Picture)
           {seeing === "none" && (
             <p className="camera-none" role="status">
               <strong>{t("camera.none")}</strong>
-              <span>{t("camera.noneWhat")}</span>
+              <span>{t(window.isSecureContext ? "camera.noneWhat" : "camera.needsHttps")}</span>
             </p>
           )}
         </div>

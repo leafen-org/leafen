@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/account"
 )
 
 // checkAskedActionNames names, as the server starts (checkRouteClasses),
@@ -20,16 +21,25 @@ import (
 // there, so an asked route is named before it is merged; a release build
 // starts, its question showing the path as before. So too a route the
 // token's switch asks about that the switch's list (mcp_asked_kinds.go)
-// doesn't say, and a kind in it no route is.
+// doesn't say, and a kind in it no route is; and a route an installed app
+// may ask its person for whose action has no meaning the screens know
+// (person_app_ask_lines.go): their window would show a Japanese reader the
+// server's English.
 func checkAskedActionNames(app core.App, routes []nativeRoute) error {
-	unnamed, unsaid := []string{}, []string{}
+	unnamed, unsaid, unmeant := []string{}, []string{}, []string{}
 	kindsAsked := map[string]bool{}
 	for _, route := range routes {
 		rule, named := userKeyRuleOfRoute(route.Method, route.Path)
-		if !named || !rule.confirm {
+		if !named {
 			continue
 		}
 		operation := route.Method + " " + rule.path
+		if personAppAsksFor(rule) && !mcpActionCalled(operation, nil, accountLanguageEn).Known() {
+			unmeant = append(unmeant, operation)
+		}
+		if !rule.confirm {
+			continue
+		}
 		if !rule.everyTime {
 			if kind := mcpAskedKind(operation); kind != "" {
 				kindsAsked[kind] = true
@@ -69,6 +79,7 @@ func checkAskedActionNames(app core.App, routes []nativeRoute) error {
 		{unnamed, "routes a key asks its person about have no words to ask in: name each in mcp_action_approval_names.go"},
 		{unsaid, "routes the token's switch asks about aren't in its list: give each its kind in mcp_asked_kinds.go"},
 		{unused, "kinds in the token's switch's list no route is: take each out of mcp_asked_kinds.go"},
+		{unmeant, "routes an installed app may ask its person for have no line the screens know: give each one in person_app_ask_lines.go"},
 	} {
 		if len(list.found) > 0 {
 			slices.Sort(list.found)
@@ -97,4 +108,12 @@ func mcpActionNamed(operation string, body []byte) bool {
 		}
 	}
 	return true
+}
+
+// personAppAsksFor says whether an installed app may make requests of a rule
+// that its person is asked about, on a screen of Leafen's: what is left of
+// what asks once the key's own checks refused the rest (user_key_auth.go).
+func personAppAsksFor(rule userKeyRule) bool {
+	return (rule.confirm || rule.asksWhereItOpens || rule.apps == userKeyAppsAsk) && !rule.own && !personAppClosed(rule, rule.path) &&
+		rule.scope > userKeyScopeClosed && rule.scope <= personAppScope(account.AppChanges)
 }

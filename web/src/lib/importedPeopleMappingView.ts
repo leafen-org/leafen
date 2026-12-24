@@ -1,7 +1,10 @@
+import { i18next } from "@/i18n";
 import {
   productErrorMessage,
   type ProductErrorContext,
 } from "@/lib/productErrorPresentation";
+import { notionUserPlaceholder } from "./notionUserPlaceholder";
+import type { LeftPersonPages, LeftPersonPagesAction, PeopleRuleOpening, PeopleRuleWaits } from "./peopleRuleWaits";
 
 /** The part of Settings › People that holds the imported people, as an address names it
  * (`/settings?section=people&part=imported-people`, the Notion migration report's link). */
@@ -15,6 +18,17 @@ export interface ImportedPersonEntry {
   mentionCount: number;
   suggestedUserId: string | null;
   suggestedDisplayName: string | null;
+  /** For someone no name or email is kept for: a page or row that names them, by its title. */
+  placePageId?: string;
+  placeTitle?: string;
+}
+
+/**
+ * What an imported person is called in the list: their name or email, or the
+ * short code pages and boards show them by, never the ID kept for them.
+ */
+export function importedPersonLabel(person: Pick<ImportedPersonEntry, "sourceId" | "displayName" | "email">) {
+  return person.displayName || person.email || notionUserPlaceholder(person.sourceId) || i18next.t("peopleDirectory:unknown");
 }
 
 export interface ImportedPeopleMember {
@@ -47,6 +61,13 @@ export interface ImportedPeopleMappingService {
     workspaceId: string,
     mappings: Record<string, string>,
   ): Promise<ImportedPeopleApplySummary>;
+  /** What waits for the workspace's owner before naming someone opens pages. */
+  listWaits(workspaceId: string): Promise<PeopleRuleWaits>;
+  chooseWait(workspaceId: string, wait: PeopleRuleOpening, open: boolean): Promise<PeopleRuleWaits>;
+  /** Opens again or closes the pages page rules opened to someone who left, or leaves them so. */
+  chooseLeft(workspaceId: string, person: LeftPersonPages, action: LeftPersonPagesAction): Promise<PeopleRuleWaits>;
+  /** What matching these people would open to whom they are matched with. */
+  openingsOf(workspaceId: string, mappings: Record<string, string>): Promise<PeopleRuleOpening[]>;
 }
 
 export interface ImportedPeopleMappingBounds {
@@ -106,6 +127,7 @@ export function admitImportedPeopleResult(
     reserveString(person.email, bounds, budget);
     reserveString(person.suggestedUserId, bounds, budget);
     reserveString(person.suggestedDisplayName, bounds, budget);
+    reserveString(person.placeTitle ?? null, bounds, budget);
     assertCount(person.propertyValueCount);
     assertCount(person.mentionCount);
   }

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -75,14 +74,26 @@ func (linker *notionImportLinker) viewConverter(dataSourceID, dataSourceKey, pag
 		return nil, err
 	}
 	converter.sourceProperties = make(map[string]bool, 2*len(staged))
+	names := make(map[string]string, len(staged))
 	for _, property := range staged {
 		_, notionID, _ := strings.Cut(property.SourceID, ":property:")
 		notionID, _, _ = strings.Cut(notionID, "#")
+		names[notionImportPropertyKey(notionID)] = property.Title
 		converter.sourceProperties[notionImportPropertyKey(notionID)] = true
 		converter.sourceProperties[notionImportPropertyKey(property.Title)] = true
 	}
 	if err := linker.gatheredViewProperties(converter, dataSourceKey); err != nil {
 		return nil, err
+	}
+	if err := linker.knowSubitems(converter, dataSourceKey, dataSourceID, names); err != nil { // notion_import_subitems.go
+		return nil, err
+	}
+	if converter.subitems != nil {
+		converter.subitemsArranged = notionImportSubitemsArranged(linker.app, dataSourceID, linker.subitemsNamedBefore(*converter.subitems),
+			func() bool { return converter.subitemsPlaced })
+		if converter.subitemsFormer = linker.subitemBefore(*converter.subitems); converter.subitemsUnread != nil && converter.subitemsUnread.subitems != nil {
+			converter.subitemsFormer = linker.subitemUnread(*converter.subitemsUnread.subitems) // notion_migration_formats_subitems.go
+		}
 	}
 	linker.converters[dataSourceID] = converter
 	return converter, nil
@@ -99,9 +110,10 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 	if _, merged := linker.run.mergeTarget(source.ParentSourceID); merged {
 		return nil
 	}
-	// A view made before, by a migration's earlier run, stays as it is,
-	// unless Notion changed it since: then it takes Notion's settings again,
-	// as a row takes its values (what changed in Notion comes again).
+	// A view made before, by a migration's earlier run, stays as it is but
+	// for what that run brought short (notion_import_corrections.go), unless
+	// Notion changed it since: then it takes Notion's settings again, as a row
+	// takes its values (what changed in Notion comes again).
 	existing, err := linker.lookup(source.SourceID, "view")
 	if err != nil {
 		return err
@@ -111,9 +123,21 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 		if err := linker.fitLinkedOwnPage(plan); err != nil {
 			return err
 		}
-		if changed, err := linker.viewChangedSince(source); err != nil || !changed {
+		if changed, err := linker.viewChangedSince(source); err != nil {
 			return err
+		} else if !changed {
+			// Unless it is a dashboard a run before widgets came left empty.
+			if bare, err := linker.dashboardLeftBare(source, plan, existing); err != nil {
+				return err
+			} else if !bare {
+				return linker.correctView(source, plan, existing)
+			}
 		}
+	}
+	// A linked database's dashboard stands on the source of a widget that came
+	// (notion_import_dashboards.go).
+	if err := linker.dashboardSource(source, &plan); err != nil {
+		return err
 	}
 	dataSourceKey := source.ParentSourceID
 	if plan.DataSourceKey != "" {
@@ -135,11 +159,16 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 		if linked.dataSourceID == "" {
 			return linker.dropLinkedBlock(plan, linked, source.Sequence)
 		}
-		// A linked database holds what its source can show on a page of its own.
-		if plan.Type == graphViewTypeForm || plan.Type == graphViewTypeDashboard {
-			plan.Type = graphViewTypeTable
-			reasons.add(notionImportIssueViewSettingOmitted)
+	} else if notionImportViewLinksSource(source, plan) {
+		// A database's own tab or widget over another database's source.
+		if linked, err = linker.ownDatabasePlace(source, plan); err != nil || linked == nil {
+			return err
 		}
+	}
+	// A form lives in the database that holds its source.
+	if linked != nil && plan.Type == graphViewTypeForm {
+		plan.Type = graphViewTypeTable
+		reasons.add(notionImportIssueViewSettingOmitted)
 	}
 	if dataSourceID == "" {
 		return nil
@@ -157,6 +186,9 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 		if err := linker.keepRowOrder(existing, base); err != nil {
 			return err
 		}
+	}
+	if err := linker.knowViewSubitems(converter, source.SourceID); err != nil { // notion_import_subitem_order.go
+		return err
 	}
 	if plan.DashboardViewID != "" {
 		dashboardSource := notionImportViewSourceID(source.ParentSourceID, plan.DashboardViewID)
@@ -214,7 +246,7 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 		}
 		if block, first := linked.blockOperation(view.ID, sourceTitle); first {
 			operations = append([]graphOperation{block}, operations...)
-		} else if block, members, err := linked.memberOperation(linker.app, linker.payload.AuthorityOwnerID, linker.job.WorkspaceID); err != nil {
+		} else if block, members, err := linked.memberOperation(linker.app, linker.payload.AuthorityOwnerID, linker.job.WorkspaceID, view.ID); err != nil {
 			return err
 		} else if block != nil {
 			// A view of another source makes it one of the block's members.
@@ -258,7 +290,11 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 			return err
 		}
 	}
-	if err := keepNotionImportViewDropped(linker.app, linker.payload.MigrationID, linker.job.WorkspaceID, linker.job.ID, source.SourceID, dataSourceKey, view.ID, reasons); err != nil {
+	if err := keepNotionImportViewDropped(linker.app, linker.payload.MigrationID, linker.job.WorkspaceID, source.SourceID, view.ID, reasons); err != nil {
+		return err
+	} else if err := linker.subitemsOn(converter, dataSourceID); err != nil { // notion_import_subitems.go
+		return err
+	} else if err := linker.keepViewSubitems(converter, source.SourceID, view.ID, view.Type, notionImportViewSettings(view.Config)); err != nil {
 		return err
 	}
 	if existing != "" {
@@ -296,7 +332,7 @@ func (linker *notionImportLinker) viewChangedSince(source storedNotionSource) (b
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
-	return err == nil && known != "" && known != source.Text, err
+	return err == nil && known != "" && comparedText(known) != comparedText(source.Text), err
 }
 
 // keptView reads where a view an earlier run made stands; one a person
@@ -402,79 +438,6 @@ func (linker *notionImportLinker) viewOperations(
 		Type: graphBlockTypeInlineDatabase, Content: notionImportJSON(content),
 	}})
 	return removeOwnDefault(), nil
-}
-
-// dashboardLayout lays a dashboard's widgets out in Notion's rows, within
-// Leafen's four widgets a row and twelve in all. A row keeps its height and
-// each widget its share of the row.
-func (linker *notionImportLinker) dashboardLayout(
-	source storedNotionSource, plan notionImportViewPlan, config json.RawMessage, reasons notionImportViewReasons,
-) (json.RawMessage, error) {
-	settings := struct {
-		Rows []struct {
-			Height  float64 `json:"height"`
-			Widgets []struct {
-				ViewID string  `json:"view_id"`
-				Width  float64 `json:"width"`
-			} `json:"widgets"`
-		} `json:"rows"`
-	}{}
-	if len(plan.Configuration) == 0 || json.Unmarshal(plan.Configuration, &settings) != nil {
-		return config, nil
-	}
-	layout := dashboardViewConfig{}
-	heights, widths := []float64{}, [][]float64{}
-	sizedRows, sizedWidgets, placed := false, false, 0
-	for _, row := range settings.Rows {
-		ids, shares, total := []string{}, []float64{}, 0.0
-		for _, widget := range row.Widgets {
-			widgetSource := notionImportViewSourceID(source.ParentSourceID, widget.ViewID)
-			staged, err := linker.stagedView(widgetSource)
-			if err != nil {
-				return nil, err
-			}
-			if staged == nil || !notionImportSameID(staged.DashboardViewID, plan.ID) ||
-				len(ids) == maxDashboardWidgetsPerRow || placed == maxDashboardWidgets {
-				reasons.add(notionImportIssueViewSettingOmitted)
-				continue
-			}
-			widgetID, err := linker.viewID(widgetSource)
-			if err != nil {
-				return nil, err
-			}
-			ids = append(ids, widgetID)
-			shares = append(shares, widget.Width)
-			total += math.Max(widget.Width, 0)
-			placed++
-		}
-		if len(ids) == 0 {
-			continue
-		}
-		layout.DashboardRows = append(layout.DashboardRows, ids)
-		height := 0.0
-		if row.Height > 0 {
-			height, sizedRows = math.Round(math.Min(math.Max(row.Height, minDashboardRowHeight), maxDashboardRowHeight)), true
-		}
-		heights = append(heights, height)
-		rowWidths := make([]float64, 0, len(shares))
-		for _, width := range shares {
-			share := 1.0
-			if width > 0 && total > 0 {
-				share = math.Round(width*float64(len(shares))/total*1000) / 1000
-				share = math.Min(math.Max(share, minDashboardWidgetWidth), maxDashboardWidgetWidth)
-			}
-			sizedWidgets = sizedWidgets || share != 1
-			rowWidths = append(rowWidths, share)
-		}
-		widths = append(widths, rowWidths)
-	}
-	if sizedRows {
-		layout.DashboardRowHeights = heights
-	}
-	if sizedWidgets {
-		layout.DashboardWidgetWidths = widths
-	}
-	return dashboardConfigWithLayout(string(config), layout)
 }
 
 // recordNotionImportViewIssue reports what a view lost, under its database.

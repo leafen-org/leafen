@@ -1,3 +1,4 @@
+import { arrangeMenu, type MenuLine } from "@/lib/menuOrder";
 import { type ReactNode, useContext, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,10 @@ export function useDashboardSourceLinks() {
   };
 }
 
+/** Each action's line among the menus' (menuOrder). */
+const LINE_OF: Record<Action, MenuLine> = { source: "full", sidebar: "to-sidebar", edit: "edit", duplicate: "duplicate", left: "move-left", right: "move-right",
+  rows: "move-row", remove: "delete" };
+
 /**
  * A widget's options under its name: "데이터 소스 보기" first, opening its
  * source's database — a linked one's own, else this database alone at
@@ -59,7 +64,9 @@ export function DashboardWidgetMenu({ widget, anchor, moves, viewing, onEdit, on
   const labels = databaseViewLabels();
   const { t } = useTranslation("databaseView");
   const router = useRouter();
-  const sourceHref = useDashboardSourceLinks()(widget);
+  const sourceHref = useDashboardSourceLinks()(widget), surface = useContext(DatabaseDataSourcesContext);
+  // A widget of another database's source, in a database that takes no more of them, has no copy there.
+  const takesCopy = !surface || surface.takesLinked || surface.own.some(({ id }) => id === widget.dataSourceId);
   const menuRef = useRef<HTMLDivElement>(null), rowsRef = useRef<HTMLButtonElement>(null);
   const [rowsOpen, setRowsOpen] = useState(false);
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAround(anchor, size, viewport, { gap: 0 }),
@@ -69,14 +76,14 @@ export function DashboardWidgetMenu({ widget, anchor, moves, viewing, onEdit, on
   const leftStep = readsRightToLeft() ? 1 : -1;
   const along = (step: -1 | 1) => moves.find((move) => move.kind === "along" && move.step === step);
   const rowMoves = moves.filter((move) => move.kind !== "along");
-  const groups: Action[][] = [
-    sourceHref ? ["source"] : [],
-    viewing || !onEdit ? [] : ["edit"],
-    viewing ? [] : [...(along(leftStep as -1 | 1) ? ["left" as const] : []), ...(along(-leftStep as -1 | 1) ? ["right" as const] : []),
-      ...(rowMoves.length ? ["rows" as const] : [])],
-    onAddToSidebar ? ["sidebar"] : [],
-    viewing ? [] : ["duplicate", "remove"],
-  ].filter((group) => group.length > 0) as Action[][];
+  const groups = arrangeMenu("row", [
+    ...(sourceHref ? ["source" as const] : []),
+    ...(viewing || !onEdit ? [] : ["edit" as const]),
+    ...(viewing ? [] : [...(along(leftStep as -1 | 1) ? ["left" as const] : []), ...(along(-leftStep as -1 | 1) ? ["right" as const] : []),
+      ...(rowMoves.length ? ["rows" as const] : [])]),
+    ...(onAddToSidebar ? ["sidebar" as const] : []),
+    ...(viewing ? [] : [...(takesCopy ? ["duplicate" as const] : []), "remove" as const]),
+  ], (action) => LINE_OF[action]).map((part) => part.rows);
   const actions = groups.flat();
   const text: Record<Action, string> = { source: labels.viewDataSource, edit: labels.editView, left: t("moveDashboardWidgetLeft"),
     right: t("moveDashboardWidgetRight"), rows: labels.moveDashboardWidgetToRow, sidebar: labels.addViewToSidebar,

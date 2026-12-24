@@ -26,7 +26,8 @@ const heldMessage = `EXISTS (SELECT 1 FROM legal_holds AS h WHERE h.released_at 
 	AND (h.starts_at IS NULL OR m.ts >= h.starts_at * 1000000) AND (h.ends_at IS NULL OR m.ts < h.ends_at * 1000000)
 	AND (EXISTS (SELECT 1 FROM legal_hold_conversations AS k WHERE k.hold = h.id AND k.conversation = m.conversation)
 		OR EXISTS (SELECT 1 FROM legal_hold_custodians AS k WHERE k.hold = h.id AND (k.user = m.user
-			OR EXISTS (SELECT 1 FROM conversation_members AS cm WHERE cm.conversation = m.conversation AND cm.user = k.user)))))`
+			OR EXISTS (SELECT 1 FROM conversation_members AS cm WHERE cm.conversation = m.conversation AND cm.user = k.user)
+			OR EXISTS (SELECT 1 FROM conversation_members_aside AS ca WHERE ca.conversation = m.conversation AND ca.user = k.user)))))`
 
 // KeepHold makes a hold or changes one.
 func (w *Writer) KeepHold(one Hold) error {
@@ -176,6 +177,7 @@ func (w *Writer) Erase(conversation int64, at time.Time) error {
 		`UPDATE conversations SET erased_at = ?2, archived_at = ifnull(archived_at, ?2), kind = 'private', name = 'deleted-' || lower(id), topic = '', purpose = '' WHERE pk = ?1 AND ?2 = ?2`,
 		`DELETE FROM conversation_workspaces WHERE conversation = ?1 AND ?2 = ?2`,
 		`DELETE FROM conversation_members WHERE conversation = ?1 AND ?2 = ?2`,
+		`DELETE FROM conversation_members_aside WHERE conversation = ?1 AND ?2 = ?2`,
 	} {
 		if _, err := w.exec(change, conversation, at.Unix()); err != nil {
 			return err

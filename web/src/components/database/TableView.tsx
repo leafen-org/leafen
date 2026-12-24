@@ -2,7 +2,7 @@
 
 import { viewKeepsOwnRowOrder, viewRowOrderPlacing, type CopiesPlace } from "./viewRowOrder";
 import { useChosenRowList, useChosenRows, useTableRowChoice } from "./useTableRowChoice";
-import { chosenAsLines, groupLine, lineGroup, lineRowId, linesBetween, rowsPerLine, viewLinesOf } from "./viewGroupLines";
+import { chosenAsLines, groupLine, lineGroup, lineRowId, linesBetween, viewLinesOf } from "./viewGroupLines";
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 import { useCreatedTableRowFocus } from "./useCreatedTableRowFocus";
 import { madeRowLeftOut, tableRowAfterSearch, useNewPageExtra } from "./tableNewRowExtra";
@@ -403,7 +403,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
               operations.rowMadeBeside?.({ ...snapshot.view, config: { ...snapshot.view.config, rowOrder } }));
             if (parentId) setExpandedRows(current => new Set(current).add(parentId));
             const group = groupProperty ? tableGrouper(groupProperty, { config: snapshot.view.config, currentUserId: snapshot.currentUserId }) : null;
-            const value = groupProperty ? tableGroupValueReader(groupProperty, snapshot.properties, [row], snapshot.propertyValueContext?.pagesById) : null;
+            const value = groupProperty ? tableGroupValueReader(groupProperty, snapshot.properties, [row], snapshot.propertyValueContext?.pagesById, snapshot.propertyValueContext?.propsByDatabaseId) : null;
             const key = group?.(value?.(row) ?? null).key ?? "__no_group__";
             setCollapsedGroups(current => { if (!current.has(key)) return current; const next = new Set(current); next.delete(key); return next; });
             // It opens with its title ready for typing.
@@ -475,7 +475,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   }
   const {
     copySelected, copyCells, deleteSelected, duplicateSelected, duplicateRowsSelectingCopies, setSelectedValue,
-    openSelectedMenuByKey, paste,
+    selectedRowsMenu, openSelectedMenuByKey, paste,
   } = useTableSelectionActions({
     snapshot, operations, readOnly, rootRef, pageNames, properties, allRows, projection, groupProperty, selectedRows, selectedList,
     chooseRows, focusLifecycle, mutate, updateViewConfig,
@@ -612,9 +612,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       onRowMenu={(trigger, point) => {
         if (selectedRows.size === 1) { operations.openRowContextMenuFromElement(selectedList[0].id, trigger, duplicateSelected); return true; }
         if (!operations.openRowsContextMenuAt) return false;
-        operations.openRowsContextMenuAt({ rowIds: selectedList.map((row) => row.id),
-          titles: rowsPerLine(selectedList, selectedRows).map((row) => tableRowPage(row, snapshot.properties, snapshot.workspaceId).title),
-          onDuplicate: duplicateSelected, onTrash: deleteSelected, onValue: setSelectedValue }, point, trigger);
+        operations.openRowsContextMenuAt(selectedRowsMenu(), point, trigger);
         return true;
       }}
       properties={barProperties.length > 0 && <TableSelectionProperties environment={snapshot.propertyCellEnvironment}

@@ -7,7 +7,7 @@
 // build that composes an edition of its own — the phone apps', from what
 // each app carries — takes them from here.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -165,15 +165,19 @@ export function npmPackages(root, listed = new Map()) {
 // (LiveKit's forks of two pion modules), or Leafen's copy in the repository.
 // A linked package that keeps a license of its own between it and its module's
 // root — code a module carries from another project, as go-keyring 0.2.7 took
-// shellescape in — has that text after the module's.
+// shellescape in — has that text after the module's. go names folders as PWD
+// does, so it is given the folder's path with every link followed, as this
+// module's own is: from a shell in a linked folder the path of a copy climbed
+// out of the repository.
 export function goModules(builds) {
   const modules = new Map()
   const packages = new Map()
-  for (const [cwd, pattern, goos, goarch, tags, overlay] of builds) {
+  for (const [folder, pattern, goos, goarch, tags, overlay] of builds) {
+    const cwd = realpathSync(folder)
     const listed = execFileSync('go', ['list', '-deps', ...(tags ? ['-tags', tags] : []), ...(overlay ? ['-overlay', overlay] : []), '-f',
       '{{.Dir}}\t{{with .Module}}{{.Path}}\t{{.Version}}\t{{.Dir}}\t{{with .Replace}}{{.Path}}\t{{.Dir}}\t{{.Version}}{{end}}{{end}}', pattern], {
       cwd, encoding: 'utf8', maxBuffer: 64 << 20,
-      env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: '1', GOFLAGS: '-mod=readonly' },
+      env: { ...process.env, PWD: cwd, GOOS: goos, GOARCH: goarch, CGO_ENABLED: '1', GOFLAGS: '-mod=readonly' },
     })
     for (const line of listed.split('\n')) {
       const [packageDirectory, path, version, directory, replacement, replacedDirectory, replacedVersion] = line.split('\t')
@@ -238,8 +242,9 @@ export function aboutLines({ documentsScreens = true, ygo = true, deviceCountrie
       'contentDOM attachment helper; DOMPurify is used under its Apache-2.0 option.',
     ] : ['with.']),
     ...(ygo ? [
-      'The Go module github.com/reearth/ygo is Leafen\'s modified copy; its changes',
-      'are listed in third_party/ygo/LEAFEN_UPSTREAM.md of Leafen\'s source.',
+      'The Go modules github.com/reearth/ygo and github.com/benbjohnson/litestream are',
+      'Leafen\'s modified copies; the changes are listed in the LEAFEN_UPSTREAM.md of',
+      'third_party/ygo and third_party/litestream of Leafen\'s source.',
     ] : []),
     ...(deviceCountries ? [
       'A device\'s country comes from DB-IP\'s IP to Country Lite (https://db-ip.com),',

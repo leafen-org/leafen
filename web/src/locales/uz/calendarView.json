@@ -18,7 +18,7 @@
     "newRowAriaLabel": "{{date}}ga yangi qator"
   },
   "card": {
-    "openAriaLabelWithDate": "{{date}}ga rejalashtirilgan {{title}} ochish"
+    "openAriaLabelWithDate": "{{date}} sanasiga rejalashtirilgan “{{title}}” sahifasini ochish"
   },
   "property": {
     "dateDefaultName": "Sana"

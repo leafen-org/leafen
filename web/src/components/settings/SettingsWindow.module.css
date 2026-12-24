@@ -62,7 +62,7 @@
   padding-block: 0;
   padding-inline: 6px;
   border-radius: 6px;
-  /* bacSecTra with 1px of borPriTra inside, in either theme. */
+  /* A faint ground with a 1px line inside its edge, in either theme. */
   background: var(--name-field-bg);
   box-shadow: inset 0 0 0 1px var(--button-outline);
   color: var(--text-tertiary);

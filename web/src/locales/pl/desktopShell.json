@@ -24,7 +24,7 @@
       "print": "Drukuj…"
     },
     "edit": {
-      "title": "Edytuj",
+      "title": "Edycja",
       "undo": "Cofnij",
       "redo": "Ponów",
       "cut": "Wytnij",
@@ -84,13 +84,13 @@
     "openDownload": "Otwórz stronę pobierania"
   },
   "tray": {
-    "serving": "Udostępnianie obszaru roboczego",
+    "serving": "Udostępnianie przestrzeni roboczej",
     "open": "Otwórz Leafen",
-    "toggleCommandSearch": "Przełącz wyszukiwanie poleceń",
-    "changeCommandSearchKey": "Zmień skrót wyszukiwania poleceń",
+    "toggleCommandSearch": "Przełącz szybkie wyszukiwanie",
+    "changeCommandSearchKey": "Zmień skrót szybkiego wyszukiwania",
     "menuBarIcon": "Pokaż Leafen w pasku menu",
     "quit": "Zakończ Leafen",
-    "launch": "Otwórz preferencje",
+    "launch": "Preferencje uruchamiania",
     "openAtLogin": "Otwieraj Leafen przy logowaniu",
     "quickSearch": "Włącz szybkie wyszukiwanie",
     "keepInBackground": "Pozostaw w tle",
@@ -103,7 +103,7 @@
     "close": "Zamknij"
   },
   "text": {
-    "menu": "Menu tekstowe",
+    "menu": "Menu tekstu",
     "addToDictionary": "Dodaj do słownika",
     "disableSpellCheck": "Wyłącz sprawdzanie pisowni",
     "enableSpellCheck": "Włącz sprawdzanie pisowni",
@@ -132,8 +132,13 @@
     "useMicrophone": "Czy zezwolić witrynie {{site}} na korzystanie z mikrofonu?",
     "useCameraAndMicrophone": "Czy zezwolić witrynie {{site}} na korzystanie z kamery i mikrofonu?",
     "shareScreen": "Czy zezwolić witrynie {{site}} na udostępnianie ekranu?",
+    "useLocation": "Czy zezwolić witrynie {{site}} na korzystanie z Twojej lokalizacji?",
     "allow": "Zezwól",
-    "dontAllow": "Nie zezwalaj"
+    "dontAllow": "Nie zezwalaj",
+    "notOnWebYet": "Nie można jeszcze otworzyć tego w wersji internetowej",
+    "notOnWebYetWhy": "Będzie można to otworzyć, gdy na serwerze znajdzie się wszystko, co zmieniono w tej karcie. Spróbuj ponownie za chwilę.",
+    "tryAgain": "Spróbuj ponownie",
+    "cancel": "Anuluj"
   },
   "fatal": {
     "windowFailed": "Nie udało się otworzyć okna Leafen: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen używa Twojej lokalizacji tylko wtedy, gdy wybierzesz „Bieżąca lokalizacja” dla miejsca.",
     "camera": "Leafen używa aparatu tylko wtedy, gdy wybierzesz skanowanie kodu QR serwera.",
-    "microphone": "Leafen używa mikrofonu tylko wtedy, gdy poprosi o niego ekran, z którego korzystasz, na przykład klip lub huddle w komunikatorze albo aplikacja nagrywająca dźwięk.",
-    "computerCamera": "Leafen używa kamery tylko wtedy, gdy poprosi o nią ekran, z którego korzystasz, na przykład klip wideo lub huddle w komunikatorze albo aplikacja korzystająca z kamery."
+    "microphone": "Leafen używa mikrofonu tylko wtedy, gdy poprosi o niego ekran, z którego korzystasz, na przykład klip lub połączenie w Komunikatorze albo aplikacja nagrywająca dźwięk.",
+    "computerCamera": "Leafen używa kamery tylko wtedy, gdy poprosi o nią ekran, z którego korzystasz, na przykład klip wideo lub połączenie w Komunikatorze albo aplikacja korzystająca z kamery."
   },
   "phonePush": {
     "newNotice": "Nowe powiadomienie"

@@ -1,10 +1,15 @@
 // Draws the Word, Excel, PowerPoint or PDF file the Leafen page that frames this
-// one posts, to read: { type: "leafen:document-preview", ext, data, language, words, theme, name, present, embed, fonts }.
+// one posts, to read: { type: "leafen:document-preview", ext, data, language, words, theme, name, present, embed, fonts, width }.
 // A Word file's or a deck's text is drawn in the Office Editor's faces where the page names where its package's
 // files are (fonts), as the office's reading draws it (light-fonts.js).
+// A document's pages and a deck's slides stand as wide as the frame, or, given width, that wide in its middle where
+// the frame is wider (the drive's and the messenger's windows, whose documents stand so).
 // Its own words (a sheet's) are the ones the page sends, in the person's
 // language from Leafen's translations; a PDF's pdf.js words are pdf.js's own for that language.
-// It answers "ready" once it listens, then "shown" or "failed"; "escape" when Escape is pressed in it.
+// One a password keeps shut is asked for it here, in the page's words (sealed), and drawn by it.
+// It answers "ready" once it listens, then "shown", "failed" or "shut" (a way of keeping it shut that isn't known here); "escape" when Escape is pressed in it.
+// While the file comes the page may have it say so ({ type: "leafen:document-preview:waiting", words, amount, theme }), here, where
+// it goes in the frame something of the file is seen in (style.css .waiting): this thread is busy for a while after.
 // A PDF's zoom is the page's to show (its window's head): the page asks for a step
 // ({ type: "leafen:document-preview:zoom", step: "in" | "out" | "reset" }) and this one
 // says where the zoom stands ({ type: "leafen:document-preview:zoom", fitting, canZoomIn, canZoomOut }).
@@ -16,19 +21,38 @@
 // A PowerPoint file posted with present is drawn a slide at a time (showPresentation); one posted with
 // embed stands in a page's document embed, its pages or slides laid out for the embed (style.css).
 import { lightWords, showLight } from "./light.js";
+import { askPassword, openShut } from "./light-shut.js";
 import { showTable } from "./table.js";
 
 const light = document.getElementById("light");
 const sheets = document.getElementById("sheets");
 const answer = (state) => parent.postMessage({ type: "leafen:document-preview:" + state }, "*");
 let shown = false;
+const wears = (theme) => theme === "dark" || theme === "light" ? (document.documentElement.dataset.theme = theme) : undefined;
+
+addEventListener("message", ({ source, data }) => {
+  if (source !== parent || data?.type !== "leafen:document-preview:waiting") return;
+  wears(data.theme);
+  let waiting = document.querySelector(".waiting");
+  if (!waiting) {
+    waiting = Object.assign(document.createElement("p"), { className: "waiting" });
+    // The words are read out once, not each time more has come.
+    waiting.append(document.createElement("span"), document.createElement("span"));
+    waiting.firstChild.setAttribute("role", "status");
+    sheets.after(waiting);
+  }
+  const say = (part, words) => part.textContent !== words && (part.textContent = words);
+  say(waiting.firstChild, String(data.words ?? ""));
+  say(waiting.lastChild, String(data.amount ?? ""));
+});
 
 addEventListener("message", async (event) => {
   const message = event.data;
   if (event.source !== parent || shown || !message || message.type !== "leafen:document-preview") return;
   if (!["docx", "xlsx", "csv", "sheet", "pptx", "pdf"].includes(message.ext) || !(message.data instanceof ArrayBuffer)) return answer("failed");
   shown = true;
-  if (message.theme === "dark" || message.theme === "light") document.documentElement.dataset.theme = message.theme;
+  wears(message.theme);
+  if ((message.ext === "docx" || message.ext === "pptx") && message.width > 0) light.style.paddingInline = `max(16px, calc((100% - ${Number(message.width)}px) / 2))`;
   const language = String(message.language || "en");
   document.documentElement.lang = language;
   document.documentElement.classList.toggle("embed", message.embed === true);
@@ -37,8 +61,10 @@ addEventListener("message", async (event) => {
   const sent = Object.entries(message.words && typeof message.words === "object" ? message.words : {})
     .filter(([, word]) => typeof word === "string" && word !== "");
   const say = { ...lightWords.en, ...(korean ? lightWords.ko : {}), ...Object.fromEntries(sent) };
+  const shut = { root: document.body, say: { title: say.sealedTitle, body: say.sealedBody, wrong: say.sealedWrong, password: say.sealedPassword, open: say.sealedOpen } };
   try {
-    if (message.ext === "pdf") await showPDF(message.data, light, language);
+    if (["docx", "xlsx", "pptx"].includes(message.ext)) message.data = (await openShut(message.ext, new Uint8Array(message.data), shut)).bytes;
+    if (message.ext === "pdf") await showPDF(message.data, light, language, shut);
     else if (message.ext === "sheet") {
       light.hidden = false;
       const pick = await showTable(message.data, light, (names) => parent.postMessage({ type: "leafen:document-preview:sheets", names }, "*"));
@@ -60,9 +86,9 @@ addEventListener("message", async (event) => {
       });
     }
     answer("shown");
-  } catch {
+  } catch (error) {
     light.hidden = true;
-    answer("failed");
+    answer(error?.why ? "shut" : "failed");
   }
 });
 // A PDF point drawn at 100% is one CSS pixel; pdf.js's scale 1 draws it at
@@ -77,7 +103,7 @@ const ZOOM_STEP = 25, ZOOM_MIN = 25, ZOOM_MAX = 200;
 // screen reader, a note's mark — are in the person's language as in the PDF
 // app, from its translations (./pdfjs-words/, which index.html names):
 // 2026-11-14, a Korean screen read "Page 1".
-async function showPDF(data, root, language) {
+async function showPDF(data, root, language, shut) {
   const base = new URL("./pdfjs/", import.meta.url).href;
   document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${base}web/pdf_viewer.css` }));
   const pdfjs = await import(`${base}pdf.min.mjs`);
@@ -87,10 +113,12 @@ async function showPDF(data, root, language) {
   globalThis.pdfjsLib = pdfjs;
   const { EventBus, GenericL10n, PDFLinkService, PDFViewer } = await import(`${base}web/pdf_viewer.mjs`);
   const { pdfjsLanguage } = await import(new URL("./pdfjs-words/l10n/language.js", import.meta.url).href);
-  const pdf = await pdfjs.getDocument({
+  const task = pdfjs.getDocument({
     data: new Uint8Array(data), isEvalSupported: false, cMapUrl: `${base}cmaps/`, cMapPacked: true,
     wasmUrl: `${base}wasm/`, iccUrl: `${base}iccs/`,
-  }).promise;
+  });
+  task.onPassword = (give, why) => void askPassword(shut, why === pdfjs.PasswordResponses.INCORRECT_PASSWORD).then(give);
+  const pdf = await task.promise;
   const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
   const container = Object.assign(document.createElement("div"), { className: "pdfScroll" });
   const pages = Object.assign(document.createElement("div"), { className: "pdfViewer" });

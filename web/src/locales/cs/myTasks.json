@@ -8,11 +8,11 @@
   "taskSources": "Zdroje úkolů",
   "newPersonalTaskDatabase": "Nová soukromá databáze úkolů",
   "missingTasks": "Nevidíte své úkoly?",
-  "missingTasksHelp": "Jako zdroj mohou sloužit jen databáze úkolů. V Nastavení zobrazení databáze zvolte Nastavení zdroje dat › Převést na › „Převést na databázi úkolů“ a přiřaďte úkol sobě.",
+  "missingTasksHelp": "Jako zdroj mohou sloužit jen databáze úkolů. V Nastavení zobrazení databáze zvolte Struktura a zdroj › Převést na › „Převést na databázi úkolů“ a přiřaďte úkol sobě.",
   "dueDate": "Termín",
   "status": "Stav",
   "group": {
-    "todo": "K udělání",
+    "todo": "K provedení",
     "inProgress": "Probíhá",
     "complete": "Dokončeno",
     "none": "Žádný"
@@ -23,7 +23,7 @@
   "loading": "Načítání úkolů…",
   "failed": "Úkoly se nepodařilo načíst.",
   "tryAgain": "Zkusit znovu",
-  "viewsFailed": "Uložené pohledy se nepodařilo načíst. Toto je výchozí pohled.",
+  "viewsFailed": "Uložená zobrazení se nepodařilo načíst. Toto je výchozí zobrazení.",
   "couldntSave": "Nepodařilo se uložit.",
   "orderFull": "Toto zobrazení už nemůže pojmout další ručně umístěné úkoly, proto toto umístění nebylo uloženo.",
   "couldntCreate": "Nepodařilo se vytvořit úkol",
@@ -41,7 +41,7 @@
   "removeSource": "Odebrat {{name}}",
   "noTaskDatabases": "Žádné databáze úkolů",
   "done": "Hotovo",
-  "namePersonalDatabase": "Pojmenovat soukromou databázi úkolů",
+  "namePersonalDatabase": "Pojmenujte svou soukromou databázi úkolů",
   "personalDatabasePlaceholder": "Seznam úkolů – {{name}}",
   "createDatabase": "Vytvořit databázi",
   "cancel": "Zrušit",
@@ -49,6 +49,6 @@
   "databaseCreatedDetail": "Vytvořeno: {{name}}",
   "openDatabase": "Otevřít databázi",
   "taskName": "Název úkolu",
-  "assignee": "Přiřazeno",
+  "assignee": "Řešitel",
   "source": "Zdroj"
 }

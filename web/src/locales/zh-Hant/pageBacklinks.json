@@ -9,10 +9,10 @@
   },
   "fallback": {
     "linkedPageBlock": "頁面連結區塊",
-    "linkedToPage": "連結到此頁面",
+    "linkedToPage": "已連結至此頁面",
     "mentioned": "提及此頁面"
   },
   "popover": {
-    "title": "連結到此頁面"
+    "title": "已連結至此頁面"
   }
 }

@@ -1,9 +1,8 @@
 {
   "buttons": {
     "addBlockBelow": "Kliknutím pridáte blok pod, {{key}} + kliknutím blok nad",
-    "dragHint": "Potiahnutím presunúť, kliknutím otvoriť ponuku",
-    "clickHint": "Kliknutím otvoríte ponuku",
-    "closeBlockActions": "Zavrieť akcie bloku"
+    "dragHint": "Potiahnutím presuniete, kliknutím otvoríte ponuku",
+    "clickHint": "Kliknutím otvoríte ponuku"
   },
   "menu": {
     "ariaLabel": "Akcie bloku",
@@ -13,7 +12,7 @@
     "turnInto": "Zmeniť na",
     "turnIntoMention": "Zmeniť na zmienku",
     "copyCode": "Kopírovať kód",
-    "wrapCode": "Zalomiť kód",
+    "wrapCode": "Zalamovať kód",
     "codeLanguage": "Jazyk",
     "formatCode": "Formátovať kód",
     "copyLinkToBlock": "Kopírovať odkaz na blok",
@@ -40,7 +39,7 @@
       "letters": "Písmená",
       "roman": "Rímske číslice"
     },
-    "quoteSize": "Veľkosť citácie",
+    "quoteSize": "Veľkosť citátu",
     "quoteLarge": "Veľké",
     "clickEffect": "Efekt kliknutia",
     "clickEffects": {
@@ -51,11 +50,10 @@
     "turnIntoInline": "Zmeniť na vloženú databázu",
     "turnIntoDatabase": "Zmeniť na databázu",
     "searchActions": "Hľadať akcie…",
-    "textColorNamed": "Text: {{color}}",
     "textDirection": "Smer textu",
     "suggestEdits": "Navrhnúť úpravy",
-    "headerRow": "Hlavička riadka",
-    "headerColumn": "Hlavička stĺpca",
+    "headerRow": "Riadok hlavičky",
+    "headerColumn": "Stĺpec hlavičky",
     "fitWidth": "Prispôsobiť šírke",
     "presentHere": "Prezentovať odtiaľto",
     "beta": "Beta",
@@ -70,12 +68,12 @@
   },
   "turnMenu": {
     "columns": "Stĺpce",
-    "pageIn": "Stránka v"
+    "pageIn": "Stránka inde"
   },
   "turnPageIn": {
     "title": "Kam umiestniť stránku",
-    "failed": "Nepodarilo sa vložiť na tú stránku",
-    "unavailable": "Stránky nemožno presunúť do iného tímového priestoru, na wiki ani do databázy"
+    "failed": "Na túto stránku sa to nepodarilo vložiť",
+    "unavailable": "Stránky nemožno presunúť do iného tímového priestoru, do wiki ani do databázy"
   },
   "media": {
     "download": "Stiahnuť",
@@ -83,7 +81,7 @@
     "openLink": "Otvoriť odkaz",
     "copySourceLink": "Kopírovať odkaz na originál",
     "fullScreen": "Celá obrazovka",
-    "addImageLink": "Pridať odkaz na obrázok",
+    "addImageLink": "Pridať odkaz k obrázku",
     "editImageLink": "Upraviť odkaz obrázka",
     "altText": "Alternatívny text",
     "replace": "Nahradiť",
@@ -109,14 +107,14 @@
     "title": "Alternatívny text",
     "badgeHint": "Kliknutím zobrazíte a upravíte alternatívny text",
     "windowHelp": "Alternatívny text opisuje obrázok pre ľudí, ktorí sú nevidiaci alebo majú slabý zrak, aby aj oni mohli stránku používať.",
-    "windowPlaceholder": "Pridať alternatívny text",
+    "windowPlaceholder": "Pridajte alternatívny text",
     "add": "Pridať alternatívny text",
     "addShort": "ALT"
   },
   "footer": {
     "editedBy": "Posledná úprava: {{name}}",
     "lastEdited": "Naposledy upravené",
-    "via": "s {{name}}",
+    "via": "cez {{name}}",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_one": "{{count}} slovo",
     "words_few": "{{count}} slová",
@@ -127,7 +125,7 @@
     "characters_many": "{{count}} znaku",
     "characters_other": "{{count}} znakov",
     "activity": "Aktivita",
-    "activityEditor": "Upravené",
+    "activityEditor": "Upravil",
     "activityCreator": "Vytvoril",
     "timeToday": "Dnes o {{time}}",
     "timeYesterday": "Včera o {{time}}"
@@ -234,10 +232,22 @@
   "tip": {
     "click": "Kliknutím",
     "below": "pridáte nižšie",
-    "optionClick": "{{key}}-kliknutím",
+    "optionClick": "{{key}} + kliknutím",
     "optionKey": "Option",
     "above": "pridáte vyššie",
     "drag": "Potiahnutím <note>presuniete</note>",
     "menu": "Kliknutím <note>alebo</note> <kbd>{{key}}</kbd> <note>otvoríte ponuku</note>"
+  },
+  "textColors": {
+    "default": "Predvolený text",
+    "gray": "Sivý text",
+    "brown": "Hnedý text",
+    "orange": "Oranžový text",
+    "yellow": "Žltý text",
+    "green": "Zelený text",
+    "blue": "Modrý text",
+    "purple": "Fialový text",
+    "pink": "Ružový text",
+    "red": "Červený text"
   }
 }

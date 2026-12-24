@@ -13,10 +13,10 @@ import (
 	"time"
 )
 
-// A workspace's analytics as Slack's: a day's writing, reading and
-// reactions count on the people and the channel of the next day's pages,
-// and admin.analytics.getFile hands the day out as gzip JSON lines; members
-// don't read them, and a day not over isn't there.
+// A workspace's analytics: a day's writing, reading and reactions count on the
+// people and the channel of the next day's pages, and admin.analytics.getFile
+// hands the day out as gzip JSON lines; members don't read them, and a day not
+// over isn't there.
 func TestAnalytics(t *testing.T) {
 	routes, service, ids := listServer(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -64,8 +64,9 @@ func TestAnalytics(t *testing.T) {
 	for _, raw := range channels {
 		if row := raw.(map[string]any); row["channel_id"] == plans {
 			found = true
-			// Both read it: the one who wrote there too.
-			if row["messages_posted"] != float64(2) || row["members_who_posted"] != float64(1) || row["members_who_viewed"] != float64(2) || row["members_who_reacted"] != float64(1) {
+			// Both read it: the one who wrote there too. The lines the messenger
+			// writes itself, who joined, are messages beside the people's.
+			if row["messages_posted_by_members"] != float64(2) || row["messages_posted"].(float64) <= 2 || row["members_who_posted"] != float64(1) || row["members_who_viewed"] != float64(2) || row["members_who_reacted"] != float64(1) {
 				t.Fatalf("the channel's use: %v", row)
 			}
 		}
@@ -74,7 +75,7 @@ func TestAnalytics(t *testing.T) {
 		t.Fatalf("the channel isn't on the page: %v", channels)
 	}
 
-	// The day as Slack's file: gzip, one JSON object a line.
+	// The day as the Web API's file: gzip, one JSON object a line.
 	form := url.Values{"type": {"member"}, "date": {today}}
 	request := httptest.NewRequest(http.MethodPost, "/messenger/api/admin.analytics.getFile", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")

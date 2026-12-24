@@ -61,6 +61,9 @@ function atRest(readsHold: boolean) {
   return !leaving.defaultPrevented;
 }
 
+/** Whether the tab could be loaded again now with nothing taken from the person, for a page that goes on to the server's new address by itself. */
+export const tabAtRest = (): boolean => atRest(true);
+
 // Why each reload at rest was asked for (2026-11-14: three a minute apart
 // left only their times, and their cause had to be found in the server's log).
 type RestReload = { at: number; why: string[] };

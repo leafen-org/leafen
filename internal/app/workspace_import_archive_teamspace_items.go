@@ -19,8 +19,8 @@ import (
 // none, and one staged after counts the same.
 
 // workspaceImportArchiveTeamspaceItem is an archived Teamspace's item.
-func workspaceImportArchiveTeamspaceItem(sourceID, encoded string) (workspaceImportStagedItem, error) {
-	teamspace, err := workspaceImportArchiveTeamspaceValue(encoded, sourceID)
+func workspaceImportArchiveTeamspaceItem(db *sql.DB, sourceID, encoded string) (workspaceImportStagedItem, error) {
+	teamspace, err := workspaceImportArchiveTeamspaceValue(db, encoded, sourceID)
 	if err != nil {
 		return workspaceImportStagedItem{}, err
 	}
@@ -41,7 +41,7 @@ func appendWorkspaceImportArchiveTeamspaces(w *workspaceImportArchiveChunkWriter
 		if rows.Scan(&sourceID, &encoded) != nil {
 			return workspaceImportInputError()
 		}
-		item, err := workspaceImportArchiveTeamspaceItem(sourceID, encoded)
+		item, err := workspaceImportArchiveTeamspaceItem(db, sourceID, encoded)
 		if err != nil {
 			return err
 		}
@@ -63,10 +63,16 @@ func (r *durableJobRunner) applyWorkspaceArchiveTeamspaces(
 	chunk workspaceImportStagedChunk,
 	nextOffset int64,
 ) error {
+	left := []workspaceImportLeftOut{}
 	for _, item := range chunk.Items {
 		made, err := r.makeWorkspaceArchiveTeamspace(job, *item.Teamspace)
 		if err != nil {
 			return err
+		}
+		if made == "" {
+			left = append(left, workspaceImportLeftOut{
+				ID: item.Teamspace.ID, What: workspaceExportItemTeamspace, Why: "It couldn't be made here; its pages came in as private pages",
+			})
 		}
 		if item.Teamspace.Archived && made != "" {
 			if err := r.archiveWorkspaceArchiveTeamspace(job, item.Teamspace.ID, made); err != nil {
@@ -89,6 +95,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveTeamspaces(
 		if _, err := authorizeWorkspace(txApp, current.Owner, current.WorkspaceID, permissionWorkspaceWrite); err != nil {
 			return err
 		}
+		currentPayload.ArchiveLeftOut.add(left...)
 		currentPayload.SourceVerified = true
 		currentPayload.ItemOffset = 0
 		currentPayload.ChunkIndex++

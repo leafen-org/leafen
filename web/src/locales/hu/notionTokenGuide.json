@@ -1,33 +1,37 @@
 {
-  "region": "Notion token útmutató",
+  "region": "A Notion-token beszerzésének lépései",
   "steps": [
     {
-      "title": "A tokenoldal megnyitása a Leafenből",
-      "caption": "A Leafenben a „Notion tokenoldal megnyitása” gombra kattintva a Notion fejlesztői eszközei új lapon nyílnak meg."
+      "title": "Nyisd meg a tokenoldalt a Leafenből",
+      "caption": "A Leafenben a „Notion tokenoldal megnyitása” gomb új lapon nyitja meg a Notion fejlesztői eszközeit."
     },
     {
-      "title": "Kapcsolat létrehozása",
-      "caption": "Az app.notion.com/developers/connections oldalon (a Notion fejlesztői eszközeiben: „Fejlesztői kapcsolatok”) kattintson az „Új kapcsolat” gombra."
+      "title": "Hozz létre egy kapcsolatot",
+      "caption": "Az app.notion.com/developers/connections oldalon (a Notion fejlesztői eszközeiben a „Developer connections” részben) a „New connection” gombra kattintasz."
     },
     {
-      "title": "Elnevezés és létrehozás",
-      "caption": "A „Kapcsolat neve” mezőben adja meg a nevét, például Leafen, hagyja meg az „API token” lehetőséget, majd kattintson a „Kapcsolat létrehozása” gombra."
+      "title": "Adj nevet neki, és hozd létre",
+      "caption": "A „Connection name” mezőben nevet adsz neki, például Leafen; az „API token” lehetőséget meghagyod, a „Token expiration” beállítást „No expiration” értéken hagyod, majd a „Create connection” gombra kattintasz."
     },
     {
-      "title": "Az áthelyezendő oldalak kiválasztása",
-      "caption": "A kapcsolat „Tartalomhozzáférés” szakaszában kattintson a „Hozzáférés szerkesztése” gombra, válassza ki az áthelyezendő legfelső oldalakat, majd kattintson a „Mentés” gombra."
+      "title": "Válaszd ki az átmozgatandó oldalakat",
+      "caption": "A kapcsolat „Content access” szakaszában az „Edit access” gombra kattintasz, kinyitod a csoportokat (a csapattereidet, a privát oldalaidat és hasonlókat), bejelölöd az átmozgatandó legfelső szintű oldalakat, majd a „Save” gombra kattintasz."
     },
     {
-      "title": "Az API-token másolása",
-      "caption": "A „Konfiguráció” szakaszban ellenőrizze, hogy a „Tartalom olvasása” be van jelölve, és másolja ki az „API token” melletti tokent (ntn_…)."
+      "title": "Válaszd ki, mit olvashat",
+      "caption": "Lejjebb, a „Configuration” szakaszban a „Capabilities” alatt a „Read content” és a „Read comments” be van jelölve, a „Read user information including email addresses” pedig ki van választva."
     },
     {
-      "title": "A token behelyezése a Leafenbe",
-      "caption": "A Leafenben illessze be a tokent a „Notion API-token” mezőbe, majd kattintson a „Token mentése” gombra."
+      "title": "Másold ki az API-tokent",
+      "caption": "A „Configuration” tetején a tokent (ntn_…) az „API token” melletti másolás gombbal másolod ki."
     },
     {
-      "title": "Az áthelyezendő elemek kiválasztása",
-      "caption": "Válassza ki az áthelyezni kívánt oldalakat és adatbázisokat a kapcsolat által elérhető elemek közül. A kereséssel mélyebben fekvő oldalak is megtalálhatók."
+      "title": "Illeszd be a tokent a Leafenbe",
+      "caption": "A Leafenbe visszatérve a tokent a „Notion API-token” mezőbe illeszted, majd a „Token mentése” gombra kattintasz."
+    },
+    {
+      "title": "Válaszd ki, mit szeretnél átmozgatni",
+      "caption": "A kapcsolat által elért oldalak és adatbázisok közül választod ki az átmozgatni kívántakat. A keresés a mélyebben fekvő oldalakat is megtalálja."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Fejlesztői eszközök",
-    "devConnections": "Fejlesztői kapcsolatok",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Első lépések",
+      "Get started",
       "Workers",
-      "Fejlesztői kapcsolatok",
-      "Személyes hozzáférési tokenek",
-      "MCP tokenek"
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Új",
-    "newConnection": "Új kapcsolat",
-    "columns": [
-      "Kapcsolat",
-      "Telepítési hely",
-      "Hitelesítés típusa",
-      "Tulajdonos",
-      "Létrehozva"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Saját munkaterület",
-    "modalTitle": "Új kapcsolat",
-    "modalLead": "Egy kapcsolat lehetővé teszi, hogy alkalmazások, ügynökök és munkafolyamatok bejelentkezzenek a Notionba. Egy vagy több munkaterületet fedhet le.",
-    "nameLabel": "Kapcsolat neve",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Hitelesítési módszer",
-    "apiToken": "API-token",
-    "apiTokenDesc": "Egy munkaterülethez tartozó, a munkatársak által közösen használt, saját hozzáférési beállításokkal rendelkező rögzített API-token. Nem kerülhet fel a Marketplace-re.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "Felhasználónkénti OAuth 2.0, amely csak ahhoz fér hozzá, amihez a bejelentkezett felhasználó is. Munkaterületek között működik, és felkerülhet a Marketplace-re.",
-    "terms": "A kapcsolat létrehozásával elfogadja a Notion fejlesztői feltételeit.",
-    "createButton": "Kapcsolat létrehozása",
-    "connectionTabs": [
-      "Konfiguráció",
-      "Tartalomhozzáférés",
-      "Ügynökhozzáférés",
-      "Webhookok",
-      "Tulajdonosok"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Azok az oldalak és adatbázisok, amelyeket ez a kapcsolat használhat",
-    "editAccess": "Szerkesztési hozzáférés",
-    "contentSearch": "Oldalak vagy csapatterek keresése",
-    "pageAccessTitle": "Oldalhozzáférés kezelése",
-    "pageAccessDesc": "Állítsd be, mely oldalakat érhet el ez a kapcsolat. A nem kapcsolt oldalak kereséssel adhatók hozzá.",
-    "pagePick": "Oldalak kiválasztása",
-    "pageSearch": "Oldalak keresése",
-    "privatePages": "Privát",
-    "topPages": "Legfelső szintű oldalak",
-    "selectAll": "Összes kiválasztása",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Csapatwiki",
-      "Megbeszélésjegyzetek"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Mégse",
-    "save": "Mentés",
-    "tokenSectionTitle": "Integrációs token",
-    "tokenSectionDesc": "A munkaterületre küldött API-kérések ezzel a tokennel hitelesítik magukat. Aki birtokolja, e kapcsolat nevében cselekedhet, ezért tartsa titokban.",
-    "wsLabel": "Telepíthető ide:",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Képességek",
-    "capabilitiesDesc": "Mit tehet ez a kapcsolat, ha az API-tokenjével hívják",
-    "contentCapabilities": "Tartalmi képességek",
-    "readContent": "Tartalom olvasása",
-    "readContentDesc": "Meglévő oldalak és adatbázis-bejegyzések megtekintése"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Notion-token létrehozása és átadása a Leafennek"
 }

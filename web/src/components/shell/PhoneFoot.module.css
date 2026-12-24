@@ -29,12 +29,6 @@
   scroll-padding-block-end: calc(60px + env(safe-area-inset-bottom, 0px) + var(--offline-notice-room, 0px));
 }
 
-/* A card along the window's foot (shared-web earlyAccess.css, whose own room
-   under it is 16) stands 8 over the buttons, not under them. */
-:global(:root:is([data-phone-page-foot], [data-phone-inbox-foot])) {
-  --leafen-early-access-offset: 44px;
-}
-
 /* Shut with the page under a modal window (modalFocus.ts marks the body), it
    stands with the page under the window and its shade: a window drawn lower
    than its own place — a first run's full-window step, a peek over the

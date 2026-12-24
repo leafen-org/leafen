@@ -1,6 +1,6 @@
 {
   "trash": "Savat",
-  "searchTrash": "Chiqindi qutisidan sahifalarni qidirish",
+  "searchTrash": "Savatdagi sahifalarni qidirish",
   "deletedPages": "O‘chirilgan sahifalar",
   "noSearchMatches": "Mos natijalar yo‘q",
   "noSearchMatchesHint": "Imlo xatolarini tekshiring.",
@@ -10,9 +10,9 @@
     "deleteForever": "Butunlay o‘chirish"
   },
   "aria": {
-    "openFromTrash": "{{title}}ni chiqindi qutisidan ochish",
-    "restorePage": "{{title}}ni tiklash",
-    "deletePageForever": "{{title}}ni butunlay o‘chirish"
+    "openFromTrash": "“{{title}}” sahifasini Savatdan ochish",
+    "restorePage": "“{{title}}” sahifasini tiklash",
+    "deletePageForever": "“{{title}}” sahifasini butunlay o‘chirish"
   },
   "confirm": {
     "legalHoldError": "Faol huquqiy saqlash bu sahifani himoya qiladi, shuning uchun uni o‘chirib bo‘lmaydi. Saqlash bekor qilingach, uni o‘chirish mumkin bo‘ladi.",
@@ -25,13 +25,15 @@
     "deletedForever": "Butunlay o‘chirildi",
     "couldntDelete": "Sahifani o‘chirib bo‘lmadi",
     "couldntRestore": "Sahifani tiklab bo‘lmadi",
-    "deletingAlready": "Bu sahifa allaqachon butunlay o‘chirilmoqda. Tugagach, chiqindi qutisidan yo‘qoladi.",
+    "deletingAlready": "Bu sahifa allaqachon butunlay o‘chirilmoqda. Tugagach, Savatdan yo‘qoladi.",
     "restoredMeanwhile": "Bu sahifa shu orada boshqa joyda tiklandi, shuning uchun butunlay o‘chirilmadi.",
     "databaseGoneMeanwhile": "Bu ma’lumotlar bazasi shu orada boshqa joyda butunlay o‘chirildi yoki siz uchun yopildi.",
-    "databaseRestoredMeanwhile": "Bu ma’lumotlar bazasi shu orada boshqa joyda tiklandi, shuning uchun butunlay o‘chirilmadi."
+    "databaseRestoredMeanwhile": "Bu ma’lumotlar bazasi shu orada boshqa joyda tiklandi, shuning uchun butunlay o‘chirilmadi.",
+    "tabsLeftOut_one": "Boshqa ma’lumotlar bazasini ko‘rsatgan {{count}} ta varaq tiklanmadi. O‘sha ma’lumotlar bazasi o‘chirilgan yoki sizda unga kirish huquqi yo‘q.",
+    "tabsLeftOut_other": "Boshqa ma’lumotlar bazalarini ko‘rsatgan {{count}} ta varaq tiklanmadi. O‘sha ma’lumotlar bazalari o‘chirilgan yoki sizda ularga kirish huquqi yo‘q."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} bu sahifani {{when}} Savatga tashladi.",
+    "movedToTrash": "{{actor}} bu sahifani {{when}} savatga ko‘chirdi.",
     "deletedIn_one": "Yana {{count}} kundan keyin butunlay o‘chiriladi.",
     "deletedIn_other": "Yana {{count}} kundan keyin butunlay o‘chiriladi.",
     "when": {
@@ -58,7 +60,7 @@
     "searchPages": "Sahifalarni qidirish"
   },
   "retention": "Savatdagi sahifalar 30 kundan keyin avtomatik o‘chiriladi",
-  "retentionHeld": "— ammo amaldagi huquqiy saqlash himoya qiladigan sahifalar bundan mustasno; ular saqlash bekor qilinmaguncha qoladi.",
+  "retentionWithHeld": "Savatdagi sahifalar 30 kundan keyin avtomatik o‘chiriladi — amaldagi huquqiy saqlash himoyasidagi sahifalar bundan mustasno: ular bu saqlash bekor qilinguncha qoladi.",
   "phone": {
     "nothingToShow": "Ko‘rsatiladigan natijalar yo‘q",
     "searchClear": "Qidiruvni tozalash",

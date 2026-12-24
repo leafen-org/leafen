@@ -8,8 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A write gives a place a file — a block, a files value, an icon, a cover, a
-// custom emoji, a site's picture — and from then on whoever reads the place
+// A write gives a place a file — a block, a button's step, a files value, an
+// icon, a cover, a form's picture, a custom emoji, a site's picture — and from then on whoever reads the place
 // reads the file (product_file_read_authorization.go). So a person, and an
 // agent or an app working as them, gives only a file they may read already,
 // or one the place holds, as a comment's attachments are
@@ -100,12 +100,14 @@ func mayGiveFile(app core.App, giver fileGiver, fileID string) (bool, error) {
 // back, whoever turns it back); else what the page itself shows, its
 // databases' and templates' with it, never its database pages'. A template's
 // uploaded icon is referenced on its template page, not on the database's
-// page, so the templates' records are asked too.
+// page, so the templates' records are asked too. What its versions only name
+// it doesn't show.
 func placeHoldsFile(app core.App, giver fileGiver, fileID string) (bool, error) {
 	params := dbx.Params{"file": fileID, "workspace": giver.WorkspaceID, "page": giver.PageID, "row": giver.RowID,
 		"address":  productFilePresentationWithID(productFilePresentationPrefix, fileID),
 		"rowValue": productFileReferenceOwnerRow, "rowIcon": productFileReferenceOwnerDatabaseRowPageIcon,
-		"template": productFileReferenceOwnerTemplate, "comment": productFileReferenceOwnerComment}
+		"template": productFileReferenceOwnerTemplate, "comment": productFileReferenceOwnerComment,
+		"named": productFileReferenceOwnerPageHistoryNamed}
 	// Found by the file, which few places hold (+: a database's page holds the
 	// files of thousands of its pages).
 	condition := `+[[page_id]] = {:page} AND [[owner_kind]] NOT IN ({:rowValue}, {:rowIcon}, {:comment})`
@@ -120,7 +122,7 @@ func placeHoldsFile(app core.App, giver fileGiver, fileID string) (bool, error) 
 	}
 	held := 0
 	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_file_references}}
-			WHERE [[file_id]] = {:file} AND +[[workspace_id]] = {:workspace} AND ` + condition + `)
+			WHERE [[file_id]] = {:file} AND +[[workspace_id]] = {:workspace} AND [[owner_kind]] != {:named} AND (` + condition + `))
 		OR EXISTS (SELECT 1 FROM {{leafen_database_templates}}
 			WHERE [[page_id]] = {:page} AND [[icon]] IN ({:file}, {:address}))` + kept).
 		Bind(params).Row(&held)
@@ -136,10 +138,22 @@ func checkGraphFileGives(app core.App, principalID, workspaceID, pageID string, 
 		switch {
 		case operation.Kind == graphOperationKindUpsertBlock && operation.Block != nil:
 			pageFiles = append(pageFiles, graphBlockNamedFileIDs(operation.Block)...)
+			if operation.Block.Type == graphBlockTypeButton {
+				files, err := buttonGivenFileIDs(app, workspaceID, operation.Block)
+				if err != nil {
+					return err
+				}
+				pageFiles = append(pageFiles, files...)
+			}
 		case operation.Kind == graphOperationKindUpsertDataSource && operation.DataSource != nil:
 			source := operation.DataSource
-			if source.Icon != nil && source.IconType != nil && *source.IconType == graphDataSourceIconImage {
-				if fileID, managed := productFilePresentationID(*source.Icon); managed {
+			if source.Icon != nil || source.IconType != nil {
+				stored, err := storedDataSourceLook(app, source.ID)
+				if err != nil {
+					return err
+				}
+				icon := givenImageIcon("dataSource.icon", source.Icon, source.IconType, stored.Icon, stored.IconType)
+				if fileID, managed := productFilePresentationID(icon.Value); managed && icon.File {
 					pageFiles = append(pageFiles, fileID)
 				}
 			}
@@ -148,6 +162,18 @@ func checkGraphFileGives(app core.App, principalID, workspaceID, pageID string, 
 					pageFiles = append(pageFiles, fileID)
 				}
 			}
+		case operation.Kind == graphOperationKindUpsertView && operation.View != nil:
+			files, err := settingsGivenFileIDs(app, "leafen_database_views", workspaceID, operation.View.ID, operation.View.Config)
+			if err != nil {
+				return err
+			}
+			pageFiles = append(pageFiles, files...)
+		case operation.Kind == graphOperationKindUpsertProperty && operation.Property != nil:
+			files, err := settingsGivenFileIDs(app, "leafen_database_properties", workspaceID, operation.Property.ID, operation.Property.Config)
+			if err != nil {
+				return err
+			}
+			pageFiles = append(pageFiles, files...)
 		case operation.Kind == graphOperationKindUpsertRow && operation.Row != nil:
 			row := page
 			row.RowID = operation.Row.ID

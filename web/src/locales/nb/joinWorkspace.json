@@ -6,7 +6,7 @@
   "joinFailed": "Kunne ikke bli med. Prøv på nytt om et øyeblikk.",
   "requestFailed": "Kunne ikke sende forespørselen. Prøv på nytt om et øyeblikk.",
   "title": "Bli med i {{name}}",
-  "teamspaceTitle": "Bli med i {{name}}-teamområdet",
+  "teamspaceTitle": "Bli med i teamområdet {{name}}",
   "teamspaceBody": "Bli med for å se sidene i sidestolpen",
   "teamspaceJoin": "Bli med i teamområdet",
   "teamspaceAlreadyMember": "Du er allerede medlem av dette teamområdet",
@@ -21,6 +21,6 @@
   "join": "Bli med",
   "pending": "Du har bedt om å bli med. Du får tilgang når en eier av arbeidsområdet godkjenner.",
   "alreadyMember": "Du er allerede medlem av dette arbeidsområdet.",
-  "open": "Åpne arbeidsområde",
+  "open": "Åpne arbeidsområdet",
   "serverAdminSeesAll": "Administratorene på denne serveren administrerer kontoer og hvordan folk logger inn, og sikkerhetskopierer hele serveren."
 }

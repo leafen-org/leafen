@@ -4,11 +4,13 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"leafen.org/leafen/internal/account"
 )
 
 // leafenReleaseVersion is this build's release version. Release builds set it
 // with -ldflags "-X leafen.org/leafen/internal/app.leafenReleaseVersion=<version>".
-var leafenReleaseVersion = "0.10.2-dev"
+var leafenReleaseVersion = "0.10.3-dev"
 
 var releaseVersionPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$`)
 
@@ -30,6 +32,31 @@ func parseReleaseVersion(value string) (releaseVersion, bool) {
 		version.prerelease = strings.Split(match[4], ".")
 	}
 	return version, true
+}
+
+// leafenNeeded is an oldest version of Leafen something needs where this
+// server is older than it, "" where it isn't or none reads. A prerelease of
+// Leafen counts as its release, so a development build runs what its release
+// will.
+func leafenNeeded(oldest string) string {
+	needed, neededOK := parseReleaseVersion(oldest)
+	running, runningOK := parseReleaseVersion(leafenReleaseVersion)
+	if !neededOK || !runningOK {
+		return ""
+	}
+	needed.prerelease, running.prerelease = nil, nil
+	if compareReleaseVersions(running, needed) < 0 {
+		return oldest
+	}
+	return ""
+}
+
+// needsLeafen is leafenNeeded as the refusal a service answers (account.Checks.NeedsLeafen).
+func needsLeafen(oldest string) *account.NeedsLeafen {
+	if needs := leafenNeeded(oldest); needs != "" {
+		return &account.NeedsLeafen{Needs: needs, Running: leafenReleaseVersion}
+	}
+	return nil
 }
 
 // compareReleaseVersions orders versions as semantic versioning does: a

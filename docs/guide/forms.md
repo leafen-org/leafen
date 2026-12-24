@@ -22,7 +22,7 @@ are in [Views](views.md) and the database's properties in
 
 - In a database, press **+** after the last view tab and choose **Form**.
   The new view is named **Form builder**.
-- On a page, type `/` and choose **Form** ("Create a form from scratch"):
+- On a page, type `/` and choose **Form** ("Collect answers in a database"):
   an inline database that starts with a form view.
 
 A new form on a database that has properties asks "Make form questions
@@ -120,6 +120,11 @@ in the trash says "The form is no longer open, or it was deleted." — signed in
 or not; its database restored from the trash, it opens again as it was. So
 does a link no form has — one cut short or mistyped: copy the whole link with
 **Copy form link**.
+
+While a form's database is being moved to another page, or can't take changes
+for another such reason, the form says "This form can't take responses right
+now." and opens again automatically. A response being written stays as it is, to
+submit a moment later.
 
 **Preview** shows the form as a respondent sees it, and it is the form itself:
 **Submit** there sends a real answer, a new row of the database like any

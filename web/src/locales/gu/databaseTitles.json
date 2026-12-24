@@ -1,7 +1,6 @@
 {
   "inlineDatabasePlaceholder": "નવો ડેટાબેઝ",
-  "sourcesAnd": " અને ",
   "sourcesMore_one": "{{names}} અને {{count}} વધુ",
   "sourcesMore_other": "{{names}} અને {{count}} વધુ",
-  "dashboardTitle": "નવો ડેશબોર્ડ"
+  "dashboardTitle": "નવું ડેશબોર્ડ"
 }

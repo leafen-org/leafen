@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Usergroup is a user group (@design-team), as Slack's: people called on by
-// one handle, and the channels its people come into.
+// Usergroup is a user group (@design-team): people called on by one handle, and
+// the channels its people come into.
 type Usergroup struct {
 	ID, Org, Handle, Name, Description string
 	CreatedBy                          string

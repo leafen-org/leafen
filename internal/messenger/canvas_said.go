@@ -9,16 +9,16 @@ import (
 
 	"leafen.org/leafen/internal/messenger/canvasdoc"
 	"leafen.org/leafen/internal/messenger/guard"
+	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Canvas update lines, as Slack's: a canvas that is a tab of a channel or a
-// direct message says in it who updated it once its editing has stopped
-// for a while — when it gained a heading or a paragraph, an item of a list,
-// or a checklist item done. Edits within a few hours join the last line
-// while nothing else was said there since. A tab may say nothing of its
-// canvas, a workspace may turn them off (admin › settings), and a channel
-// whose posting is kept to some hears none.
+// Canvas update lines: a canvas that is a tab of a channel or a direct message
+// says in it who updated it once its editing has stopped for a while — when it
+// gained a heading or a paragraph, an item of a list, or a checklist item done.
+// Edits within a few hours join the last line while nothing else was said there
+// since. A tab may say nothing of its canvas, a workspace may turn them off
+// (admin › settings), and a channel whose posting is kept to some hears none.
 
 var (
 	// canvasUpdateWait is how long after the last edit a line is said.
@@ -27,8 +27,8 @@ var (
 	canvasUpdateJoins = 4 * time.Hour
 )
 
-// canvasUpdateSubtype is the line's subtype (the messenger's name: Slack's
-// documents name none).
+// canvasUpdateSubtype is the line's subtype (the messenger's name: the Web API
+// has none).
 const canvasUpdateSubtype = "canvas_update"
 
 // canvasEdit is a canvas's editing not yet said: who edited it, and the
@@ -206,8 +206,9 @@ func (rooms *canvasRooms) sayUpdateIn(ctx context.Context, data *store.Store, fi
 	}) != nil {
 		return
 	}
-	w.sendMessage(ctx, me, channel, map[string]any{"type": "message", "subtype": canvasUpdateSubtype, "user": me.user.ID, "text": "", "ts": store.TS(ts),
-		"canvas": file.ID, "canvas_title": file.Title, "editors": strings.Join(ids, ",")})
+	title, editing := file.Title, strings.Join(ids, ",")
+	w.sendMessage(ctx, me, channel, slackapi.Fields(messageWire{Type: "message", Subtype: canvasUpdateSubtype, User: me.user.ID, Text: "", TS: store.TS(ts),
+		Canvas: &file.ID, CanvasTitle: &title, Editors: &editing}))
 }
 
 // tellChanged tells a conversation's people a message changed, as it now is.
@@ -224,5 +225,7 @@ func (w *web) tellChanged(ctx context.Context, me caller, channel store.Channel,
 	if err != nil {
 		return
 	}
-	w.live.Send(accounts, messageChanged(channel, messageRecord(message, people, me.workspace.ID), nil, store.TS(w.now().UnixMicro())))
+	record := messageRecord(message, people, me.workspace.ID)
+	w.filesOn(ctx, message, &record, people)
+	w.live.Send(accounts, messageChanged(channel, record, nil, store.TS(w.now().UnixMicro())))
 }

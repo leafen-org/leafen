@@ -1,0 +1,240 @@
+diff --git a/crates/doc-binary/src/fmt.rs b/crates/doc-binary/src/fmt.rs
+index 8c5a0db..8aee56c 100644
+--- a/crates/doc-binary/src/fmt.rs
++++ b/crates/doc-binary/src/fmt.rs
+@@ -156,7 +156,14 @@ fn brc(op: &[u8]) -> Option<Border> {
+     if op.first() != Some(&8) {
+         return None;
+     }
+-    let b = op.get(1..9)?;
++    brc_of(op.get(1..9)?)
++}
++
++/// One border from the eight bytes of a `Brc` ([MS-DOC] §2.9.16).
++pub(crate) fn brc_of(b: &[u8]) -> Option<Border> {
++    if b.len() < 8 {
++        return None;
++    }
+     if b.iter().all(|x| *x == 0xFF) {
+         return Some(Border::default());
+     }
+diff --git a/crates/doc-binary/src/table.rs b/crates/doc-binary/src/table.rs
+index 086cb96..cbc1700 100644
+--- a/crates/doc-binary/src/table.rs
++++ b/crates/doc-binary/src/table.rs
+@@ -5,7 +5,7 @@ use std::sync::Arc;
+ 
+ use craft_wordmodel::Rgb;
+ use craft_wordmodel::para::Paragraph;
+-use craft_wordmodel::props::{Align, Borders, CellProps, HeightRule, PropChange, RowProps, TableProps, VAlign, VMerge};
++use craft_wordmodel::props::{Align, Border, BorderStyle, Borders, CellProps, HeightRule, PropChange, RowProps, TableProps, VAlign, VMerge};
+ use craft_wordmodel::table::{Cell, Row, Table};
+ use craft_wordmodel::{Block, Blocks, para_block};
+ 
+@@ -26,6 +26,9 @@ const T_DXA_LEFT: u16 = 0x9601;
+ const T_DXA_GAP_HALF: u16 = 0x9602;
+ const T_TABLE_HEADER: u16 = 0x3404;
+ const T_TABLE_BORDERS_80: u16 = 0xD605;
++/// `sprmTSetBrc80` / `sprmTSetBrc`: the lines on some sides of a range of cells.
++const T_SET_BRC_80: u16 = 0xD620;
++const T_SET_BRC: u16 = 0xD62F;
+ const T_ROW_HEIGHT: u16 = 0x9407;
+ const T_DEF_TABLE: u16 = 0xD608;
+ const T_DEF_TABLE_SHD_80: u16 = 0xD609;
+@@ -80,6 +83,10 @@ pub(crate) struct RowInfo {
+     widths: Vec<(u8, f32)>,
+     width_pcts: Vec<(u8, f32)>,
+     valign: Vec<(u8, VAlign)>,
++    /// The lines each cell has of its own, which is how LibreOffice writes all of a table's.
++    cell_borders: Vec<(u8, Borders)>,
++    /// The vertical merges its `sprmTDefTable` has, for the cells no sprm of their own says one of.
++    cell_merges: Vec<(u8, VMerge)>,
+     fmt_rev: Option<u32>,
+     old: Option<Box<RowInfo>>,
+ }
+@@ -122,6 +129,24 @@ impl RowInfo {
+     }
+ }
+ 
++/// Gives cell `c` the line `line` on `sides` (1 top, 2 left, 4 bottom, 8 right). One of no kind says nothing: the cell has
++/// the table's there.
++fn draw(cells: &mut Vec<(u8, Borders)>, c: u8, sides: u8, line: Border) {
++    if line.style == BorderStyle::None || sides & 0xF == 0 {
++        return;
++    }
++    if !cells.iter().any(|(k, _)| *k == c) {
++        cells.push((c, Borders::default()));
++    }
++    if let Some((_, b)) = cells.iter_mut().find(|(k, _)| *k == c) {
++        for (side, slot) in [(1, &mut b.top), (2, &mut b.left), (4, &mut b.bottom), (8, &mut b.right)] {
++            if sides & side != 0 {
++                *slot = Some(line);
++            }
++        }
++    }
++}
++
+ /// Set cell `c`'s override to `v`, replacing an earlier one: one slot per cell, however often
+ /// a PAPX repeats the sprm, so a shared PAPX can't pile up copies on every paragraph mark.
+ fn set<T>(slots: &mut Vec<(u8, T)>, c: u8, v: T) {
+@@ -162,7 +187,10 @@ pub(crate) fn decode_with_revs(papx: &[u8], revs: Option<&Revisions>) -> RowInfo
+             P_IN_TABLE => r.in_table = prl.operand.first().copied().unwrap_or(0) != 0,
+             P_TTP => r.ttp = prl.operand.first().copied().unwrap_or(0) != 0,
+             P_ITAP => r.depth = i32_of(&prl).unwrap_or(0).max(0) as u32,
+-            T_DEF_TABLE => r.edges = def_table_edges(prl.operand),
++            T_DEF_TABLE => {
++                r.edges = def_table_edges(prl.operand);
++                def_table_cells(prl.operand, &mut r);
++            }
+             T_TABLE_HEADER => r.header = prl.operand.first().copied().unwrap_or(0) != 0,
+             T_CANT_SPLIT | T_CANT_SPLIT_90 => r.cant_split = prl.operand.first().copied().unwrap_or(0) != 0,
+             T_ROW_HEIGHT => {
+@@ -263,6 +291,16 @@ pub(crate) fn decode_with_revs(papx: &[u8], revs: Option<&Revisions>) -> RowInfo
+                     }
+                 }
+             }
++            T_SET_BRC | T_SET_BRC_80 => {
++                // Operand: cb, itcFirst, itcLim, the sides (1 top, 2 left, 4 bottom, 8 right), then the line.
++                if let [_, a, b, sides, line @ ..] = prl.operand
++                    && let Some(line) = if prl.op == T_SET_BRC { fmt::brc_of(line) } else { fmt::brc80(line) }
++                {
++                    for c in *a..(*b).min(MAX_COLS as u8) {
++                        draw(&mut r.cell_borders, c, *sides, line);
++                    }
++                }
++            }
+             T_VERT_ALIGN => {
+                 if let [_, a, b, va, ..] = prl.operand {
+                     let v = match va {
+@@ -328,7 +366,7 @@ pub(crate) fn assemble(paras: Vec<ParaOut>) -> Blocks {
+         cells.push(Cell { props: CellProps { span: 1, ..Default::default() }, blocks, controls: Default::default() });
+     }
+     fn apply_cell_props(props: &mut CellProps, i: u8, info: &RowInfo) {
+-        if let Some((_, m)) = info.vmerge.iter().find(|(k, _)| *k == i) {
++        if let Some((_, m)) = info.vmerge.iter().chain(&info.cell_merges).find(|(k, _)| *k == i) {
+             props.vmerge = *m;
+         }
+         if let Some((_, w)) = info.widths.iter().rfind(|(k, _)| *k == i) {
+@@ -343,6 +381,9 @@ pub(crate) fn assemble(paras: Vec<ParaOut>) -> Blocks {
+         if let Some((_, v)) = info.valign.iter().rfind(|(k, _)| *k == i) {
+             props.valign = Some(*v);
+         }
++        if let Some((_, b)) = info.cell_borders.iter().find(|(k, _)| *k == i) {
++            props.borders = Some(*b);
++        }
+     }
+     fn row_props_of(info: &RowInfo) -> RowProps {
+         RowProps { height: info.height, height_rule: info.height_rule, header: info.header, cant_split: info.cant_split, ..Default::default() }
+@@ -410,6 +451,12 @@ pub(crate) fn assemble(paras: Vec<ParaOut>) -> Blocks {
+                 let removed: Vec<Cell> = cells.drain(a + 1..b).collect();
+                 if let Some(first) = cells.get_mut(a) {
+                     first.props.span = ((b - a) as u32).min(63);
++                    // It ends where the last of them did.
++                    if let Some(last) = removed.last().map(|c| c.props.borders.and_then(|b| b.right))
++                        && (last.is_some() || first.props.borders.is_some())
++                    {
++                        first.props.borders.get_or_insert_default().right = last;
++                    }
+                     for c in removed {
+                         first.blocks.extend(c.blocks.into_iter().filter(|x| x.as_para().is_none_or(|p| !p.is_empty())));
+                     }
+@@ -568,6 +615,32 @@ fn def_table_edges(operand: &[u8]) -> Vec<f32> {
+     edges
+ }
+ 
++/// What a `sprmTDefTable` operand says of each cell in the `TC80`s that follow the edges, 20 bytes a cell: its flags (whether
++/// it goes on from the cell above, bit 5, or begins such a merge, bit 6; where its text stands, bits 7 and 8) and its width,
++/// then four `Brc80`s: top, left, bottom, right. LibreOffice says some of it nowhere else. A sprm of a cell's own goes
++/// before it.
++fn def_table_cells(operand: &[u8], r: &mut RowInfo) {
++    let itc = operand.get(2).copied().unwrap_or(0) as usize;
++    let cells = operand.get(3 + (itc + 1) * 2..).unwrap_or(&[]);
++    (r.cell_borders, r.cell_merges) = (Vec::new(), Vec::new());
++    for (c, tc) in cells.as_chunks::<20>().0.iter().take(itc.min(MAX_COLS)).enumerate() {
++        let (c, flags) = (c as u8, u16::from_le_bytes([tc[0], tc[1]]));
++        if flags & 0x20 != 0 {
++            r.cell_merges.push((c, if flags & 0x40 != 0 { VMerge::Restart } else { VMerge::Continue }));
++        }
++        if let Some(v) = [None, Some(VAlign::Center), Some(VAlign::Bottom), None][usize::from(flags >> 7 & 3)]
++            && !r.valign.iter().any(|(k, _)| *k == c)
++        {
++            r.valign.push((c, v));
++        }
++        for (i, line) in tc[4..].as_chunks::<4>().0.iter().enumerate() {
++            if let Some(line) = fmt::brc80(line) {
++                draw(&mut r.cell_borders, c, 1 << i, line);
++            }
++        }
++    }
++}
++
+ /// Table borders from `sprmTTableBorders80`: cb (0x18) then six Brc80s in the order top,
+ /// left, bottom, right, inside-horizontal, inside-vertical, read as paragraph borders are.
+ fn table_borders(operand: &[u8]) -> Option<Borders> {
+diff --git a/crates/doc-binary/src/tests.rs b/crates/doc-binary/src/tests.rs
+index 6278e47..346efa0 100644
+--- a/crates/doc-binary/src/tests.rs
++++ b/crates/doc-binary/src/tests.rs
+@@ -2632,6 +2632,62 @@ fn second_table_gets_its_own_grid() {
+     assert_eq!(tables[1].props.indent, None, "indent reset");
+ }
+ 
++/// LibreOffice writes a table's lines as each cell's own, in its `TC80` and with `sprmTSetBrc`, and which cells go on from
++/// the one above and where their text stands in the `TC80` alone.
++#[test]
++fn a_cells_own_lines_merges_and_alignment_are_read() {
++    use craft_wordmodel::props::{BorderStyle, VAlign, VMerge};
++    let text = "a\u{7}b\u{7}\u{7}c\u{7}d\u{7}\u{7}tail\r";
++    let in_tbl = grpprl(&[(0x2416, &[0x01]), (0x6649, &[1, 0, 0, 0])]);
++    // Two cells: flags, then lines of half a point on every side of the first and none of the second.
++    let row = |flags: [u16; 2], more: Vec<u8>| {
++        let mut body = vec![2u8];
++        [0i16, 2880, 5760].iter().for_each(|e| body.extend_from_slice(&e.to_le_bytes()));
++        for (flags, line) in flags.into_iter().zip([[4u8, 1, 1, 0], [0; 4]]) {
++            body.extend_from_slice(&flags.to_le_bytes());
++            body.extend_from_slice(&[0, 0]);
++            (0..4).for_each(|_| body.extend_from_slice(&line));
++        }
++        let mut def = 0xD608u16.to_le_bytes().to_vec();
++        def.extend_from_slice(&((body.len() + 1) as u16).to_le_bytes());
++        [grpprl(&[(0x2416, &[0x01]), (0x2417, &[0x01]), (0x6649, &[1, 0, 0, 0])]), def, body, more].concat()
++    };
++    // The top and bottom of the second cell: red, three points wide.
++    let red = sprm_cb(0xD62F, &[1, 2, 5, 0xFF, 0, 0, 0, 24, 1, 0, 0]);
++    let spec = StructSpec {
++        text,
++        header_stories: vec![],
++        sections: vec![(text.chars().count() as u32, Vec::new())],
++        chpx_runs: vec![(0, Vec::new())],
++        papx_entries: vec![
++            (0, 0, in_tbl.clone()),
++            (4, 0, row([0x60, 0x80], red)),
++            (5, 0, in_tbl),
++            (9, 0, row([0x20, 0x100], Vec::new())),
++            (10, 0, Vec::new()),
++        ],
++        plf_lst: Vec::new(),
++        plf_lfo: Vec::new(),
++        note_stories: vec![],
++        endnote_stories: vec![],
++        extra_pairs: Vec::new(),
++        data_stream: Vec::new(),
++    };
++    let doc = read(&struct_doc(&spec)).expect("opens");
++    let t = doc.body.iter().find_map(|b| b.as_table()).expect("table");
++    let cell = |r: usize, c: usize| t.rows[r].cells[c].props.clone();
++    let thin = cell(0, 0).borders.expect("the first cell's own lines");
++    for line in [thin.top, thin.left, thin.bottom, thin.right] {
++        assert_eq!(line.map(|l| (l.style, l.width)), Some((BorderStyle::Single, 0.5)));
++    }
++    let red = cell(0, 1).borders.expect("the second's, set by a sprm");
++    assert_eq!(red.top.map(|l| (l.width, l.color)), Some((3.0, Some(craft_wordmodel::Rgb(0xFF, 0, 0)))));
++    assert!(red.bottom == red.top && red.left.is_none() && red.right.is_none());
++    assert_eq!(cell(1, 1).borders, None, "a line of no kind says nothing");
++    assert_eq!([cell(0, 0).vmerge, cell(1, 0).vmerge], [VMerge::Restart, VMerge::Continue]);
++    assert_eq!([cell(0, 0).valign, cell(0, 1).valign, cell(1, 1).valign], [None, Some(VAlign::Center), Some(VAlign::Bottom)]);
++}
++
+ #[test]
+ fn repeated_cell_sprms_keep_one_override_per_cell() {
+     // A PAPX repeating cell-range sprms (shared by every paragraph mark that names it) keeps one

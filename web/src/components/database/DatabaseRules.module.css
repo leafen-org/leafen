@@ -224,7 +224,7 @@
   color: #fff;
 }
 .checkboxFilterBox[data-checked="true"] {
-  background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
+  background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
   box-shadow: none;
 }
 .checkboxFilterOption > svg {

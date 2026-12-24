@@ -1,4 +1,5 @@
 import type { ProfileWorkspace } from "./profileRegistry";
+import { listed } from "@/lib/sentenceGap";
 
 // How many of a server account's workspaces are named beside it before saying how many more.
 const NAMED_WORKSPACES = 3;
@@ -10,6 +11,6 @@ const NAMED_WORKSPACES = 3;
  * the first few names, and how many more there are.
  */
 export function namedWorkspaces(workspaces: readonly ProfileWorkspace[]): { names: string; more: number } {
-  const names = workspaces.slice(0, NAMED_WORKSPACES).map((item) => item.name).filter(Boolean).join(", ");
+  const names = listed(workspaces.slice(0, NAMED_WORKSPACES).map((item) => item.name).filter(Boolean));
   return { names, more: names ? Math.max(0, workspaces.length - NAMED_WORKSPACES) : 0 };
 }

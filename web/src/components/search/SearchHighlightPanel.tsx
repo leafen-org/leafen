@@ -26,7 +26,7 @@ import { CoverCredit } from "@/components/page/CoverCredit";
 import { SearchSkeletonCard } from "./SearchSkeleton";
 import { mergeSearchForms, type SearchForms } from "./searchForms";
 import styles from "./SearchHighlightPanel.module.css";
-import { ownWords } from "@/lib/textDirection";
+import { ownWords, pageLineWords } from "@/lib/textDirection";
 
 const NO_PAGES: readonly Page[] = [];
 
@@ -185,7 +185,7 @@ export function SearchHighlightPanel({ hit, loading = false, onOpen, pagesById, 
             as does an untitled full-page database, its line "새 데이터베이스" or its sources' names,
             and a row of one of an untitled database's sources, its line "A, B, C / ⛁ C". */}
           {untitledHead ? <div className={styles.highlightTitle} data-untitled="">{t("common:labels.untitled")}</div>
-            : <div className={styles.highlightTitle}><PageTitleText page={hit.page} /></div>}
+            : <div className={styles.highlightTitle} {...pageLineWords()}><PageTitleText page={hit.page} /></div>}
           {/* Lines found in a document's words show under their own file: the page's own lines first, then the
               file the result's line came from, with that line, then the page's other files (searchHighlightGroups). */}
           {searchHighlightGroups(lines, shownRead?.files ?? [], inFile ? hit.file : undefined, searchPreviewLine(hit.preview, query))

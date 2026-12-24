@@ -275,6 +275,14 @@ func cleanupAdministratorAccountData(app core.App, job storedJob, payload admini
 				return err
 			}
 		}
+		// Nor do the workspaces that kept who they were as a former guest.
+		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_people_guests}} SET [[name]] = '', [[avatar]] = '', [[email]] = '' WHERE [[user_id]] = {:userId}`).
+			Bind(dbx.Params{"userId": user.Id}).Execute(); err != nil {
+			return err
+		}
+		if err := keepClosedAccountSwitcherKeys(txApp, user.Id, time.Now().UTC().UnixMilli()); err != nil {
+			return err
+		}
 		user.SetEmail(deletedAccountEmail(payload.TargetUserID))
 		unknown.set(user)
 		// No name is kept; readers see their own fallback for a person

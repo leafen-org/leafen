@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
-import { AnchoredIconPicker, PICKER_WIDTH, usePageIconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
-import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
+import { AnchoredIconPicker, leftByHandle, usePageIconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
 import { takeIconCompanions } from "./blockIconCompanions";
 import { calloutGlyphSize, calloutPictureIcon, storedBlockIcon } from "./blockIconModel";
 import { blockItemText } from "./blockItemLabels";
@@ -94,17 +93,16 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
   );
 }
 
-// Under the block's handle, 25px left of its column and 22px under its top:
+// Under the block's handle, 25px before its column and 22px under its top:
 // the picker's middle there and its top 16px under the handle's middle,
 // shortened rather than raised where the room ends.
 function underHandle(wrap: HTMLElement | null) {
   const group = wrap?.closest<HTMLElement>("[data-block-id]");
   if (!group) return null;
-  const width = () => Math.min(PICKER_WIDTH, window.innerWidth - 2 * POPOVER_MARGIN);
   return {
     get top() { return group.getBoundingClientRect().top; },
     get bottom() { return group.getBoundingClientRect().top + 34; },
-    get left() { return group.getBoundingClientRect().left - 25 - width() / 2; },
+    get left() { return leftByHandle(group, 25); },
     contextElement: group,
   };
 }

@@ -1,17 +1,19 @@
-// An item's history at the list's right, as Slack's "내역 보기": each change
-// made to its fields, the newest first — who made it, how long ago — and the
-// fields as that change set them.
+// An item's history at the list's right, "내역 보기": each change made to its
+// fields, the newest first — who made it, how long ago — and the fields as that
+// change set them.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { ReadFailed } from "../FailedLine";
 import * as I from "../icons";
 import { ReadEnd } from "../ReadEnd";
 import { callMethod } from "../api";
+import type { ListItemChange } from "../listsWire.generated";
 import { Avatar } from "../ui";
 import { useRead } from "../useRead";
 import { fromNow } from "../useTodos";
 import { CellView, useList } from "./Cell";
 import { primaryOf, worded, type Column, type Item } from "./model";
 
-type Change = { user: string; date: number; cells: Record<string, unknown> };
+type Change = ListItemChange;
 
 export function ItemHistory(props: { item: Item; columns: Column[]; onClose: () => void }) {
   const list = useList();
@@ -44,7 +46,7 @@ export function ItemHistory(props: { item: Item; columns: Column[]; onClose: () 
               <li key={`${change.date}-${at}`}>
                 <p>
                   <Avatar name={who} size={20} id={change.user} />
-                  <span><strong>{who}</strong> {t("itemEdited")}</span>
+                  <span>{sentencePlaces({ who: <strong>{who}</strong> }, (at) => t("itemEditedBy", at))}</span>
                   <small>{fromNow(list.language, change.date)}</small>
                 </p>
                 <div className="m-item-change">

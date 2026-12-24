@@ -41,6 +41,9 @@ type pageHistoryDatabaseRestore struct {
 	rowsBack []string
 	rowsAway []databaseRowPageAuthority
 	rows     []graphOperation
+	// authorize lets a wiki change that holds the page make it
+	// (wiki_database_back.go); nil for the person's own restore.
+	authorize func(core.App) (pageAuthorization, error)
 }
 
 func (plan pageHistoryDatabaseRestore) hasEffects() bool {
@@ -48,9 +51,11 @@ func (plan pageHistoryDatabaseRestore) hasEffects() bool {
 }
 
 // restorePageHistoryDatabaseContents restores them and names the sources it
-// left as they are now (pageHistoryKeptSourceNames).
+// left as they are now (pageHistoryKeptSourceNames). The database of a wiki
+// the restore took back is as the version had it already, its pages' places
+// the page's own (backed).
 func (p *pocketBaseYgoPersistence) restorePageHistoryDatabaseContents(
-	ctx context.Context, actorID, pageID, versionID string, input pageHistoryRestoreRequest,
+	ctx context.Context, actorID, pageID, versionID string, input pageHistoryRestoreRequest, backed map[string]struct{},
 ) ([]string, error) {
 	version, err := loadPageHistoryVersion(p.app, pageID, versionID)
 	if err != nil {
@@ -64,9 +69,17 @@ func (p *pocketBaseYgoPersistence) restorePageHistoryDatabaseContents(
 	if err != nil {
 		return nil, err
 	}
+	if input.DatabaseID != "" {
+		if err := p.linkPageHistoryMovedSources(ctx, actorID, pageID, input.RequestID, input.DatabaseID, owner, state); err != nil {
+			return nil, err
+		}
+	}
 	scopes, err := pageHistoryDatabaseScopes(p.app, pageID, state, input.DatabaseID)
 	if err != nil {
 		return nil, err
+	}
+	for sourceID := range backed {
+		delete(scopes, sourceID)
 	}
 	sourceIDs := make([]string, 0, len(scopes))
 	for sourceID := range scopes {
@@ -74,9 +87,10 @@ func (p *pocketBaseYgoPersistence) restorePageHistoryDatabaseContents(
 	}
 	sort.Strings(sourceIDs)
 	var failed error
+	then := &pageHistoryThen{PageID: pageID, Cursor: version.VersionCursor, At: version.CreatedAt}
 	for _, sourceID := range sourceIDs {
 		plan, err := planPageHistoryDatabaseRestore(
-			p.app, actorID, owner, pageID, sourceID, state.Databases[sourceID], version.CreatedAt, input, scopes[sourceID],
+			p.app, actorID, owner, pageID, sourceID, state.Databases[sourceID], then, input, scopes[sourceID],
 		)
 		if err == nil {
 			err = p.applyPageHistoryDatabaseRestore(ctx, actorID, pageID, input.RequestID, plan)
@@ -102,7 +116,7 @@ func (p *pocketBaseYgoPersistence) applyPageHistoryDatabaseRestore(
 		if len(rows) == 0 {
 			return nil
 		}
-		effects, operations = pageHistoryDatabaseRestore{sourceID: plan.sourceID}, nil
+		effects, operations = pageHistoryDatabaseRestore{sourceID: plan.sourceID, authorize: plan.authorize}, nil
 	}
 }
 
@@ -137,12 +151,17 @@ func (p *pocketBaseYgoPersistence) applyPageHistoryDatabaseRestoreChange(
 	_, err = p.applyContentGraphMutationContext(ctx, actorID, pageID,
 		graphMutationInput{MutationID: "page-history-restore-databases:" + requestHash[:40]},
 		contentGraphMutationHooks{
-			HistoryRows: historyRows, StoredFiles: true,
+			// The views come back as the version had them, a moved source's as
+			// linked tabs of the database it left (refuseLinkedViewsGained):
+			// a database of several sources of its own takes no such view
+			// newly. It writes no blocks, which is all else StoredBlocks says.
+			HistoryRows: historyRows, StoredFiles: true, StoredBlocks: true,
+			Authorize: effects.authorize,
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 				return requestHash, nil
 			},
 			// What comes back from the trash does before its changes.
-			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
+			Prepare: func(txApp core.App, authorization pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				now := time.Now().UTC()
 				for _, propertyID := range effects.propertiesBack {
 					target, err := loadDatabasePropertyTrashTarget(txApp, pageID, propertyID)
@@ -159,7 +178,8 @@ func (p *pocketBaseYgoPersistence) applyPageHistoryDatabaseRestoreChange(
 						return contentGraphMutationPreparation{}, err
 					}
 				}
-				return contentGraphMutationPreparation{Operations: operations}, nil
+				return contentGraphMutationPreparation{Operations: operations},
+					leavePageHistoryGoneInChanges(txApp, authorization.Workspace.WorkspaceID, operations)
 			},
 			// What the version didn't have goes once the views no longer use it.
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
@@ -205,7 +225,7 @@ func pageHistoryRowIDs(rows []databaseRowPageAuthority) []string {
 // planPageHistoryDatabaseRestore lists what differs from the version in one
 // database the page holds now.
 func planPageHistoryDatabaseRestore(
-	app core.App, actorID, owner, pageID, sourceID string, kept pageHistoryDatabaseState, at int64,
+	app core.App, actorID, owner, pageID, sourceID string, kept pageHistoryDatabaseState, then *pageHistoryThen,
 	input pageHistoryRestoreRequest, scope pageHistoryDatabaseScope,
 ) (pageHistoryDatabaseRestore, error) {
 	if scope.LinkedBy != "" {
@@ -278,7 +298,7 @@ func planPageHistoryDatabaseRestore(
 	}
 	// A version that doesn't know its properties leaves them and the values.
 	if len(kept.Properties) == 0 {
-		return plan, planPageHistoryRowRestore(app, &plan, actorID, owner, pageID, nil, at)
+		return plan, planPageHistoryRowRestore(app, &plan, actorID, owner, pageID, nil, then)
 	}
 	restoredTypes, err := planPageHistoryPropertyRestore(app, &plan, pageID, kept, input.KeepDatabaseProperties)
 	if err != nil {
@@ -289,7 +309,7 @@ func planPageHistoryDatabaseRestore(
 			delete(restoredTypes, propertyID)
 		}
 	}
-	return plan, planPageHistoryRowRestore(app, &plan, actorID, owner, pageID, restoredTypes, at)
+	return plan, planPageHistoryRowRestore(app, &plan, actorID, owner, pageID, restoredTypes, then)
 }
 
 func planPageHistoryDataSourceRestore(app core.App, plan *pageHistoryDatabaseRestore, kept pageHistoryDatabaseState) error {

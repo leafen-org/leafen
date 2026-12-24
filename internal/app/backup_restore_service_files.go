@@ -59,14 +59,6 @@ func (take *serviceFilesTake) name() string {
 	return filepath.Base(take.staged)
 }
 
-// settled makes what was put together last, before the switch.
-func (take *serviceFilesTake) settled() error {
-	if take == nil {
-		return nil
-	}
-	return syncRestoredTree(take.staged, syncPath)
-}
-
 // drop takes away what was put together and isn't switched in.
 func (take *serviceFilesTake) drop() {
 	if take != nil {
@@ -75,20 +67,28 @@ func (take *serviceFilesTake) drop() {
 }
 
 // fromArchive stages the area as a backup file holds it, its entries
-// checked already (readBackupArchive), until ctx ends.
+// checked already (readBackupArchive), until ctx ends. The disk has it all
+// once it is done, as after fromSnapshot, before anything is switched.
 func (take *serviceFilesTake) fromArchive(ctx context.Context, archivePath string) error {
 	if take == nil {
 		return nil
 	}
-	reader, err := zip.OpenReader(archivePath)
-	if err != nil {
+	progress, files, bytes := backupProgressFrom(ctx), 0, int64(0)
+	if err := eachBackupZipFile(archivePath, func(entry *zip.File) error {
+		if _, ok := take.within(filepath.ToSlash(entry.Name)); ok && !entry.FileInfo().IsDir() {
+			files, bytes = files+1, bytes+int64(entry.UncompressedSize64)
+		}
+		return nil
+	}); err != nil {
 		return err
 	}
-	defer reader.Close()
-	for _, entry := range reader.File {
+	progress.step(backupProgressStepFiles, bytes, files)
+	put := &restoredFiles{folder: take.staged}
+	defer put.close()
+	if err := eachBackupZipFile(archivePath, func(entry *zip.File) error {
 		relative, ok := take.within(filepath.ToSlash(entry.Name))
 		if !ok || entry.FileInfo().IsDir() {
-			continue
+			return nil
 		}
 		if err := validateBackupArchiveEntry(entry); err != nil {
 			return err
@@ -97,16 +97,23 @@ func (take *serviceFilesTake) fromArchive(ctx context.Context, archivePath strin
 		if err != nil {
 			return err
 		}
-		err = take.write(relative, func(output io.Writer) error {
-			_, err := io.Copy(output, contextReader{ctx: ctx, source: source})
-			return err
+		err = put.put(relative, int64(entry.UncompressedSize64), func(path string) error {
+			output, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+			if err != nil {
+				return err
+			}
+			_, err = io.Copy(output, progress.reader(pacedRestoredFile(contextReader{ctx: ctx, source: source}, path)))
+			return errors.Join(err, output.Close())
 		})
 		source.Close()
-		if err != nil {
-			return err
+		if err == nil {
+			progress.done(0, 1)
 		}
+		return err
+	}); err != nil {
+		return err
 	}
-	return nil
+	return put.finish()
 }
 
 // fromSnapshot stages the area as a snapshot holds it, each file checked
@@ -115,24 +122,41 @@ func (take *serviceFilesTake) fromSnapshot(source scheduledBackupSnapshotSource)
 	if take == nil {
 		return nil
 	}
-	key := source.key
-	for _, file := range source.manifest.Files {
+	// Gone through once to count what there is, and once to put it back.
+	files, bytes := 0, int64(0)
+	if err := source.eachFile(func(file scheduledBackupEntry) error {
+		if _, ok := take.within(file.Path); ok {
+			files, bytes = files+1, bytes+file.Bytes
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	source.progress.step(backupProgressStepFiles, bytes, files)
+	key, put := source.key, &restoredFiles{folder: take.staged}
+	defer put.close()
+	err := source.eachFile(func(file scheduledBackupEntry) error {
 		relative, ok := take.within(file.Path)
 		if !ok {
-			continue
+			return nil
 		}
 		content, err := key.reader(source.store, scheduledBackupBlobStorePath(source.root, key.blobName(file.SHA256)))
 		if err != nil {
 			return errors.Join(errors.New("the snapshot's content for "+file.Path+" is missing"), err)
 		}
-		path := filepath.Join(take.staged, filepath.FromSlash(relative))
-		err = errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), restoreScheduledBackupFile(content, path, file))
+		err = put.put(relative, file.Bytes, func(path string) error {
+			return restoreScheduledBackupFile(source.progress.reader(content), path, file)
+		})
 		content.Close()
-		if err != nil {
-			return err
+		if err == nil {
+			source.progress.done(0, 1)
 		}
+		return err
+	})
+	if err != nil {
+		return err
 	}
-	return nil
+	return put.finish()
 }
 
 // within is a backup's path within the area, false for one outside it.
@@ -142,20 +166,4 @@ func (take *serviceFilesTake) within(path string) (string, bool) {
 		return "", false
 	}
 	return relative, true
-}
-
-// write stages one file of the area.
-func (take *serviceFilesTake) write(relative string, copy func(io.Writer) error) error {
-	path := filepath.Join(take.staged, filepath.FromSlash(relative))
-	if !pathWithin(take.staged, path) {
-		return errors.New("backup contains an invalid path")
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	output, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return err
-	}
-	return errors.Join(copy(output), output.Sync(), output.Close())
 }

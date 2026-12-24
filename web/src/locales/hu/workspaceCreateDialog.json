@@ -2,13 +2,13 @@
   "title": "Új munkaterület",
   "name": {
     "label": "Munkaterület neve",
-    "placeholder": "Acme Kft."
+    "placeholder": "Dunaparti Stúdió"
   },
   "startLabel": "Kiindulás",
   "options": {
     "blank": {
       "title": "Üres munkaterület",
-      "body": "Csak a kezdő oldalakkal kezdjen."
+      "body": "Kezdj csak a kezdő oldalakkal"
     },
     "notion": {
       "title": "Importálás a Notionból",
@@ -27,13 +27,13 @@
   "creating": "Létrehozás…",
   "restricted": "A szervezeted csak a tulajdonosainak és rendszergazdáinak engedélyezi, hogy új munkaterületeket hozzanak létre az e-mail-címed domainjével. Kérj meg egy rendszergazdát, hogy hívjon meg egy munkaterületre.",
   "join": {
-    "title": "Csatlakozható munkaterületek",
+    "title": "Munkaterületek, amelyekhez csatlakozhatsz",
     "members_one": "{{count}} tag",
     "members_other": "{{count}} tag",
     "join": "Csatlakozás",
     "joining": "Csatlakozás…",
-    "disabled": "A szerver házirendje miatt nem lehet tagokat hozzáadni a munkaterületekhez.",
+    "disabled": "A szerver szabályzata miatt nem lehet tagokat hozzáadni a munkaterületekhez.",
     "failed": "Nem sikerült csatlakozni a munkaterülethez. Próbáld újra.",
-    "loadFailed": "Nem sikerült betölteni a csatlakozható munkaterületeket."
+    "loadFailed": "Nem sikerült betölteni azokat a munkaterületeket, amelyekhez csatlakozhatsz"
   }
 }

@@ -18,23 +18,43 @@ import (
 // put together in one order. Its cursor is the last line given: when it was
 // and the key that tells lines of one moment apart.
 
-// appActivityKind is a kind of line of an app's activity: its event, of what,
-// whether it can say a failure, and how the time its rows keep makes when it
-// was (the time × scale + offset, in microseconds).
+// appActivityKind is a kind of line of an app's activity: its name, which
+// its key and, where kept as said, its rows go by; its event, of what, where
+// it is read from, whether it can say a failure, and how the time its rows
+// keep makes when it was (the time × scale + offset, in microseconds).
 type appActivityKind struct {
-	event, component string
-	failing          bool
-	scale, offset    int64
+	name, event, component string
+	from                   activitySource
+	failing                bool
+	scale, offset          int64
 }
 
+// activitySource is where a kind of line of an app's activity is read from:
+// lines kept as said, the steps apps were asked to do, or the runs of the
+// workflows they bring.
+type activitySource int
+
+const (
+	keptLines activitySource = iota
+	functionRuns
+	workflowRuns
+)
+
 var appActivityKinds = []appActivityKind{
-	{"function_execution_started", "functions", false, 1_000_000, inSecond["function_execution_started"]},
-	{"function_execution_result", "functions", true, 1_000_000, inSecond["function_execution_result"]},
-	{"trigger_executed", "workflows", false, 1_000_000, inSecond["trigger_executed"]},
-	{"workflow_execution_started", "workflows", false, 1_000_000, inSecond["workflow_execution_started"]},
-	{"workflow_execution_result", "workflows", true, 1_000_000, inSecond["workflow_execution_result"]},
-	{"function_execution_output", "functions", false, 1, 0},
-	{"function_deployment", "functions", false, 1, 0},
+	{"function_execution_started", "function_execution_started", "functions", functionRuns, false, 1, 0},
+	{"function_execution_result", "function_execution_result", "functions", functionRuns, true, 1, 0},
+	{"workflow_function_started", "function_execution_started", "functions", workflowRuns, false, 1_000_000, inSecond["workflow_function_started"]},
+	{"workflow_function_result", "function_execution_result", "functions", workflowRuns, true, 1_000_000, inSecond["workflow_function_result"]},
+	{"trigger_executed", "trigger_executed", "workflows", workflowRuns, false, 1_000_000, inSecond["trigger_executed"]},
+	{"workflow_execution_started", "workflow_execution_started", "workflows", workflowRuns, false, 1_000_000, inSecond["workflow_execution_started"]},
+	{"workflow_execution_result", "workflow_execution_result", "workflows", workflowRuns, true, 1_000_000, inSecond["workflow_execution_result"]},
+	{"function_execution_output", "function_execution_output", "functions", keptLines, false, 1, 0},
+	{"function_deployment", "function_deployment", "functions", keptLines, false, 1, 0},
+	{"workflow_step_started", "workflow_step_started", "workflows", keptLines, false, 1, 0},
+	{"workflow_step_execution_result", "workflow_step_execution_result", "workflows", keptLines, true, 1, 0},
+	{"slack_function_started", "function_execution_started", "functions", keptLines, false, 1, 0},
+	{"slack_function_result", "function_execution_result", "functions", keptLines, true, 1, 0},
+	{"datastore_request_result", "datastore_request_result", "datastore", keptLines, false, 1, 0},
 }
 
 // activityLine is a line of an app's activity with what orders it.
@@ -54,6 +74,10 @@ type activityAsked struct {
 	past                *activityLine
 	event, source, kind string
 	component, trace    string
+	// functions, flows and workflows are, by app, what the component asked
+	// is: a function (its callback), a workflow as a function, or a workflow
+	// (its name in the manifest).
+	functions, flows, workflows map[string]string
 }
 
 // activityPage is a page of the apps' activity as asked, and the cursor
@@ -124,12 +148,12 @@ func (asked activityAsked) pageOf(kind appActivityKind) (store.ActivityPage, boo
 	for id := range asked.apps {
 		page.Apps = append(page.Apps, id)
 	}
-	switch kind.event {
-	case "function_deployment":
+	switch {
+	case kind.name == "function_deployment":
 		if asked.component != "" && asked.component != "Fn00" || asked.trace != "" && asked.trace != "Tr00" {
 			return page, false
 		}
-	case "function_execution_output":
+	case kind.from == keptLines:
 		page.Run = asked.trace
 	default:
 		if asked.trace != "" {
@@ -140,11 +164,11 @@ func (asked activityAsked) pageOf(kind appActivityKind) (store.ActivityPage, boo
 			page.Run = run
 		}
 		if asked.component != "" {
-			page.Of = map[string]string{}
-			for id := range asked.apps {
-				if named, ok := strings.CutPrefix(asked.component, functionID(id, "")); ok && named != "" {
-					page.Of[id] = named
-				}
+			switch page.Of = asked.functions; {
+			case kind.component == "workflows":
+				page.Of = asked.workflows
+			case kind.from == workflowRuns:
+				page.Of = asked.flows
 			}
 			if len(page.Of) == 0 {
 				return page, false
@@ -169,7 +193,7 @@ func (asked activityAsked) pageOf(kind appActivityKind) (store.ActivityPage, boo
 // past is where a kind's rows go on from, past a line: those of a time
 // whose lines come after it, all of them, none or those past an ID.
 func (kind appActivityKind) past(line activityLine, ascending bool) *store.ActivityPast {
-	event, id, _ := strings.Cut(line.key, ":")
+	name, id, _ := strings.Cut(line.key, ":")
 	at := floorDiv(line.created-kind.offset, kind.scale)
 	exact := at*kind.scale+kind.offset == line.created
 	switch {
@@ -177,9 +201,9 @@ func (kind appActivityKind) past(line activityLine, ascending bool) *store.Activ
 		return &store.ActivityPast{Time: at}
 	case !exact:
 		return &store.ActivityPast{Time: at + 1}
-	case kind.event == event:
+	case kind.name == name:
 		return &store.ActivityPast{Time: at, ID: &id}
-	case (kind.event > event) == ascending:
+	case (kind.name > name) == ascending:
 		// All of that time come after it.
 		if ascending {
 			return &store.ActivityPast{Time: at - 1}
@@ -205,10 +229,10 @@ func activityOf(ctx context.Context, me caller, kind appActivityKind, page store
 	apps := asked.apps
 	lines := []activityLine{}
 	add := func(id string, one map[string]any) {
-		lines = append(lines, activityLine{created: one["created"].(int64), key: kind.event + ":" + id, line: one})
+		lines = append(lines, activityLine{created: one["created"].(int64), key: kind.name + ":" + id, line: one})
 	}
-	switch kind.event {
-	case "function_execution_started", "function_execution_result":
+	switch kind.from {
+	case functionRuns:
 		runs, err := me.data.FunctionRunPage(ctx, page, kind.failing)
 		if err != nil {
 			return nil, err
@@ -231,38 +255,39 @@ func activityOf(ctx context.Context, me caller, kind appActivityKind, page store
 				add(run.ID, said[0])
 			}
 		}
-	case "trigger_executed", "workflow_execution_started", "workflow_execution_result":
+	case workflowRuns:
 		runs, of, err := me.data.AppRunPage(ctx, page, kind.failing)
 		if err != nil {
 			return nil, err
 		}
-		actors, err := runActors(ctx, me, runs)
+		actor, err := runActors(ctx, me, runs)
 		if err != nil {
 			return nil, err
 		}
 		for _, run := range runs {
 			said := workflowActivities(apps[run.App], store.Run{ID: run.ID, Workflow: run.Workflow, Status: run.Status, Error: run.Error,
-				StartedAt: run.StartedAt, UpdatedAt: run.UpdatedAt}, of[run.Workflow], actors[run.StartedBy], admin)
-			for _, one := range said {
-				if one["event_type"] == kind.event {
-					add(run.ID, one)
-				}
+				StartedAt: run.StartedAt, UpdatedAt: run.UpdatedAt}, of[run.Workflow], actor(run), admin)
+			if one, ok := said[kind.name]; ok {
+				add(run.ID, one)
 			}
 		}
 	default:
 		function := ""
-		if kind.event == "function_execution_output" {
+		if kind.name != "function_deployment" {
 			function = asked.component
 		}
-		kept, err := me.data.ActivityLinePage(ctx, page, kind.event, function)
+		kept, err := me.data.ActivityLinePage(ctx, page, kind.name, function)
 		if err != nil {
 			return nil, err
 		}
 		for _, one := range kept {
-			if kind.event == "function_deployment" {
+			switch kind.name {
+			case "function_deployment":
 				add(fmt.Sprintf("%020d", one.ID), deploymentActivity(one.App, one.Deployment(), admin))
-			} else {
+			case "function_execution_output":
 				add(fmt.Sprintf("%020d", one.ID), outputActivity(one.App, one.Output(), admin))
+			default:
+				add(fmt.Sprintf("%020d", one.ID), keptActivity(one.App, kind, one.Step(), admin))
 			}
 		}
 	}

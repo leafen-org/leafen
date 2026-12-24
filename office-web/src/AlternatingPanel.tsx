@@ -1,10 +1,9 @@
-// Format › Alternating colours, as the original's side sheet: the range it
-// colours (the data around the cell where the panel opens), a header and a
-// footer row, the original's twelve default styles and one's own, and
-// Remove alternating colours. Opening it over a range without them gives the
-// range the first style at once, as the original does. The colours are the
-// spreadsheet's conditional formats — a rule for the header row, one for the
-// footer row and two for the rows between, every other one — so they stay
+// Format › Alternating colours, a side sheet: the range it colours (the data
+// around the cell where the panel opens), a header and a footer row, twelve
+// default styles and one's own, and Remove alternating colours. Opening it over
+// a range without them gives the range the first style at once. The colours are
+// the spreadsheet's conditional formats — a rule for the header row, one for
+// the footer row and two for the rows between, every other one — so they stay
 // as rows are added or sorted, and a workbook keeps them as Excel does.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon, PlusIcon, TrashIcon } from "@leafen/shared-web/icons";
@@ -19,7 +18,7 @@ import { Said, saidOf } from "./refusals";
 export type Banding = { header: string; first: string; second: string; footer: string };
 type Rule = { priority: number; ranges: string[]; rule: { Expression?: { formula: string; style?: { fill?: { fg?: { Rgb?: number } } } } } };
 
-/** The original's default styles, colour for colour. */
+/** The default styles. */
 export const bandings: Banding[] = [
   ["BDBDBD", "F3F3F3", "DEDEDE"], ["4DD0E1", "E0F7FA", "A2E8F1"], ["63D297", "E7F9EF", "AFE9CA"], ["F7CB4D", "FEF8E3", "FCE8B2"],
   ["F46524", "FFE6DD", "FFCCBC"], ["5B95F9", "E8F0FE", "ACC9FE"], ["26A69A", "DDF2F0", "8CD3CD"], ["78909C", "EBEFF1", "BBC8CE"],
@@ -66,7 +65,7 @@ export function AlternatingPanel({ control, onClose }: { control: Control; onClo
   const rules = useCallback(async () => ((await control.execute("home.manageRules")) as { rules: Rule[] }).rules, [control]);
   /** The range coloured now: one drawn smaller or moved leaves nothing of this panel's where it was. */
   const painted = useRef("");
-  /** The sheet the range is of. Another one shown, the panel goes to it and what is chosen there, as the original's; answers whether it did. */
+  /** The sheet the range is of. Another one shown, the panel goes to it and what is chosen there; answers whether it did. */
   const sheet = useRef<string | null>(null);
   const follow = useCallback(async () => {
     const { sheets, activeSheet, selection } = (await control.execute("document.inspect")) as { sheets: { name: string }[]; activeSheet: number; selection: string };

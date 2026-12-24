@@ -180,7 +180,7 @@ export function RowPagePropertyList({
   useRowPropertyTabMove(listRef, (id) => renderedProperties.find(({ property }) => property.id === id)?.presentationProperty.type);
   const hiddenToggle = (part: string, count: number, open = expanded.has(part)) => (
     <div className={rowPageStyles.rowProperty} key={`hidden-properties:${part}`} data-row-properties-more-line>
-      <dd className={`${rowPageStyles.rowPropertyValue} ${sheet.rowHiddenPropertiesLine}`}>
+      <dd className={`${rowPageStyles.rowPropertyValue} ${sheet.rowHiddenPropertiesLine}`} data-head-room="end">
         <button type="button" className={sheet.rowHiddenProperties}
           data-row-properties-toggle aria-expanded={open}
           onClick={() => setExpanded((current) => {
@@ -238,7 +238,7 @@ export function RowPagePropertyList({
   const placeIn = (part: string | undefined, id: string) => { made.current = id; if (part !== undefined && layout?.place) placeNewPropertyInSection(layout.place, id, part || null); };
   const addRow = (part?: string) => onAddProperty && !only ? (
     <div className={rowPageStyles.rowProperty} key={`add-property:${part ?? ""}`} data-row-add-property-line>
-      <dd className={`${rowPageStyles.rowPropertyValue} ${nameStyles.addRow}`} data-row-add-property-row>
+      <dd className={`${rowPageStyles.rowPropertyValue} ${nameStyles.addRow}`} data-row-add-property-row data-head-room="end">
         <RowPageAddProperty onAdd={(type, name, icon) => { const id = onAddProperty(type, name, icon); if (id) placeIn(part, id); return Boolean(id); }}
           onRelationMade={(id) => { placeIn(part, id); setRedoneAt((at) => at + 1); }} relation={propertyEditing?.relationCreation
           ? { databaseId: propertyEditing.dataSource.id, creation: propertyEditing.relationCreation,
@@ -251,7 +251,7 @@ export function RowPagePropertyList({
 
   return (<>
     {visitor && !layout ? <div className={layoutStyles.groupLabel} data-row-properties-heading>{t("properties")}</div> : null}
-    <dl ref={listRef} className={rowPageStyles.rowProperties} aria-label={t("properties")}
+    <dl ref={listRef} className={rowPageStyles.rowProperties} aria-label={t("properties")} data-head-room="start"
       data-property-icons={layout && !layout.icons ? "false" : undefined} data-visitor-properties={visitor ? "true" : undefined}
       // Three lines or more shown, the hidden ones it shows not counted, start a phone's or a panel's list 8 lower (DatabaseRowPage.module.css).
       data-many-lines={displayedProperties.length >= 3 || undefined}>
@@ -263,7 +263,7 @@ export function RowPagePropertyList({
         const drafting = discussions.drafting(property.id);
         // A layout's section heads its properties and folds them away (RowPagePropertySections.module.css).
         const head = section && section.id !== listedProperties[at - 1]?.section?.id ? (
-          <div className={sectionStyles.head} key={`section:${section.id}`} data-row-property-section-head
+          <div className={sectionStyles.head} key={`section:${section.id}`} data-row-property-section-head data-head-room="end"
             data-many-lines={!collapsed.has(section.id) && renderedProperties.filter((entry) => entry.section?.id === section.id).length >= 3 || undefined}>
             <button type="button" aria-expanded={!collapsed.has(section.id)} data-row-property-section={section.id}
               onClick={() => setCollapsed((current) => {
@@ -284,10 +284,10 @@ export function RowPagePropertyList({
         <div className={rowPageStyles.rowProperty} data-row-property-id={property.id} key={property.id}
           data-property-comments={openThreads > 0 || drafting ? "true" : undefined} {...(movable ? reorder.row(property.id) : {})}
           onFocus={markValueEditing} onBlur={markValueEditing}>
-          <RowPagePropertyName property={property} open={menu?.propertyId === property.id && menu.opened !== "rollupForm"} propertiesBySource={propertyCellEnvironment?.snapshot.propertiesByDataSourceId}
-            handle={movable ? reorder.handle(property.id, true, {
-              above: renderedProperties[index - 1]?.property.id, below: renderedProperties[index + 1]?.property.id,
-            }) : undefined} grip={movable ? reorder.grip(property.id).ref : undefined}
+          <RowPagePropertyName property={property} open={menu?.propertyId === property.id && menu.opened !== "rollupForm"}
+            propertiesBySource={propertyCellEnvironment?.snapshot.propertiesByDataSourceId ?? propertyValueContext.propsByDatabaseId}
+            handle={movable ? reorder.handle(property.id, true, { above: renderedProperties[index - 1]?.property.id, below: renderedProperties[index + 1]?.property.id }) : undefined}
+            grip={movable ? reorder.grip(property.id).ref : undefined}
             onOpenMenu={propertyEditing || commentable(property.id)
               ? (rect) => setMenu({ propertyId: property.id, anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } })
               : undefined} />

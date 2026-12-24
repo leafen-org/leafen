@@ -22,9 +22,9 @@
   "noPagesFound": "Nenhuma página encontrada",
   "contentState": {
     "label": "Conteúdo",
-    "active": "Todas as páginas (exceto arquivadas)",
+    "active": "Páginas (exceto arquivadas)",
     "archived": "Apenas páginas arquivadas",
-    "all": "Todas as páginas (incluindo arquivadas)",
+    "all": "Páginas (incluindo arquivadas)",
     "verified": "Apenas páginas verificadas"
   },
   "filters": {
@@ -74,12 +74,12 @@
   "resultsHead": "Resultados da pesquisa",
   "resultsCount": "Resultados da pesquisa ({{count}})",
   "resultsCountMore": "Resultados da pesquisa ({{count}}+)",
-  "editedAt": "Editado {{time}}",
+  "editedAt": "Editada {{time}}",
   "editedTime": {
     "now": "agora mesmo",
     "minutes": "há {{minutes}} min",
     "hours": "há {{hours}} h",
-    "days": "há {{days}} dias"
+    "days": "há {{days}} d"
   },
   "highlights": {
     "label": "Destaques",
@@ -91,7 +91,7 @@
   },
   "footer": {
     "openInNewTab": "Abrir num novo separador",
-    "commandSearch": "Pesquisa de comandos",
+    "commandSearch": "Pesquisa rápida",
     "commandSearchEdit": "Clique para editar o atalho",
     "commandSearchTipHeader": "Pesquise em qualquer lugar",
     "commandSearchTip": "Pesquise a qualquer momento, mesmo com o Leafen minimizado: prima {{shortcut}} ou clique em <icon></icon> na barra de menus."
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "Sem resultados",
-    "inTrash": "As páginas eliminadas podem ter o que procura.",
+    "inTrash": "As páginas eliminadas podem ter o que procura",
     "searchTrash": "Pesquisar páginas eliminadas"
   },
   "visits": {
@@ -120,7 +120,7 @@
     "audio": "Áudio",
     "video": "Vídeo",
     "bookmark": "Marcador",
-    "embed": "Incorporar",
+    "embed": "Incorporação",
     "table": "Tabela",
     "database": "Base de dados",
     "databasePage": "Base de dados"

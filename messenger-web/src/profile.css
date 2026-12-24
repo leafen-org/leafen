@@ -1,4 +1,5 @@
-/* Profiles: photos, the sender's name as a button, the profile pane, the card a name shows and the edit windows */
+/* Profiles: photos, the sender's name as a button, the profile pane and the edit windows; what they
+   say of an account and the card a name shows are in person.css. */
 .m-avatar-photo {
   display: block;
   object-fit: cover;
@@ -16,7 +17,7 @@
 .m-profile.m-thread {
   overflow-y: auto;
 }
-/* The pane's head as Slack's: 15px words, the reader's text colour. */
+/* The pane's head: 15px words, the reader's text colour. */
 .m-profile .m-shortcuts-title {
   font: 900 15px/22.5px var(--m-font);
 }
@@ -39,7 +40,7 @@
 .m-profile-upload {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   height: 28px;
   padding: 0 12px 1px;
   border: 1px solid var(--m-composer-border);
@@ -88,6 +89,11 @@
   margin: 0;
   color: var(--m-text);
   font: 900 22px/27.5px var(--m-font);
+}
+.m-profile-vip-mark {
+  display: inline-flex;
+  margin-inline-start: 8px;
+  vertical-align: -2px;
 }
 .m-profile :is(.m-profile-name, .m-profile-section-head) .m-link-button {
   color: var(--m-action-link);
@@ -142,32 +148,29 @@
 }
 .m-profile-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 20px;
   padding: 0 2px;
 }
+/* Alike in width while the words of each fit; a longer one takes what it needs, and past that they go on under it. */
 .m-profile-buttons > .m-profile-as-holder {
   display: flex;
   flex: 1;
-  min-width: 0;
+  min-width: max-content;
 }
 .m-profile-as-holder > .m-outline {
   flex: 1;
-  min-width: 0;
-}
-.m-profile-as-words {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: max-content;
 }
 .m-profile-view-as {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
+  inset-inline-end: 0;
 }
 .m-profile-preview .m-profile-view-as {
-  right: auto;
-  left: 0;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
 }
 .m-profile-view-as button {
   display: flex;
@@ -189,10 +192,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
-  padding: 0 12px 1px;
+  height: fit-content;
+  min-height: 28px;
+  padding: 2px 12px 3px;
   border-radius: 4px;
-  font: 700 13px var(--m-font);
+  font: 700 13px / 1.3 var(--m-font);
 }
 .m-profile-as {
   background: var(--m-link);
@@ -204,6 +208,19 @@
   justify-content: center;
   gap: 6px;
   flex: 1;
+  min-width: max-content;
+  /* Close at its sides, so that the four of them stand on one line. */
+  padding-inline: 6px;
+}
+/* A call's button has its ⌄ at its end; the VIP one is as wide as its words. */
+.m-profile-buttons .m-profile-as-holder > .m-outline > svg:last-child {
+  flex: none;
+  margin-inline-start: 8px;
+}
+.m-profile-buttons .m-outline.m-profile-vip {
+  flex: none;
+  gap: 4px;
+  padding-inline: 12px;
 }
 .m-profile-buttons .m-outline.m-profile-dots {
   flex: none;
@@ -214,7 +231,7 @@
 .m-profile-more {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
+  inset-inline-end: 0;
   min-width: 260px;
 }
 .m-profile-more.m-profile-more-up {
@@ -253,54 +270,8 @@
 .m-profile-contact a {
   color: var(--m-link);
 }
-.m-profile-card {
-  position: fixed;
-  z-index: 20;
-  width: 300px;
-  padding: 0 0 16px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-raised);
-  box-shadow: 0 4px 12px var(--m-shadow);
-}
-/* Pressed open (a mention), it stands over what catches the press that closes it. */
-.m-menu-catch + .m-profile-card {
-  z-index: 30;
-}
-.m-profile-card-role {
-  padding: 12px 16px 0;
-  color: var(--m-text-bright);
-  font-weight: 700;
-  font-size: 13px;
-}
-.m-profile-card-who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 16px 16px 12px;
-  border-bottom: 1px solid var(--m-line);
-  color: inherit;
-  text-align: left;
-}
-.m-profile-card-who span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.m-profile-card-who strong {
-  color: var(--m-text-bright);
-  font-size: 15px;
-}
-.m-profile-card-who small {
-  color: var(--m-text-dim);
-}
-.m-profile-card .m-profile-line,
-.m-profile-card .m-profile-buttons {
-  padding: 0 16px;
-}
-/* "내 프로필 편집", as Slack's: 700 wide, its fields at 28 from the edges —
-   the names beside the photo, the rest the window's width. */
+/* "내 프로필 편집": 700 wide, its fields at 28 from the edges — the names beside the photo, the
+   rest the window's width. */
 .m-modal.m-profile-edit.m-wide {
   display: flex;
   flex-direction: column;
@@ -310,24 +281,30 @@
   box-sizing: border-box;
 }
 .m-profile-edit.m-wide > .m-dialog-head {
-  padding: 14px 20px 14px 28px;
+  padding: 21px 28px 21.5px;
 }
-.m-profile-edit h2 {
-  color: var(--m-text);
-  font: 900 18px/22.5px var(--m-font);
-}
+/* The scrollbar's room is part of the 28 at its end, kept whether it shows or not. */
 .m-profile-edit-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 28px;
+  scrollbar-gutter: stable;
+  padding-inline: 28px 16px;
+}
+/* Under a finger the scrollbar takes no room. */
+@media (pointer: coarse) {
+  .m-profile-edit-body {
+    padding-inline-end: 28px;
+  }
 }
 .m-profile-edit.m-wide > .m-field-error {
   margin: 8px 28px 0;
 }
+/* A line parts it from the fields that go on under it. */
 .m-profile-edit.m-wide > .m-modal-buttons {
   margin: 0;
-  padding: 24px 28px;
+  border-top: 1px solid var(--m-line);
+  padding: 23px 28px 24px;
 }
 .m-profile-edit .m-modal-buttons > button {
   min-width: 80px;
@@ -344,8 +321,11 @@
 .m-profile-edit-photo {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   width: 192px;
+}
+/* 8 between each, the label's own under it. */
+.m-profile-edit-photo > :not(.m-field-label) + * {
+  margin-top: 8px;
 }
 .m-profile-edit-photo .m-avatar {
   border-radius: 8px;
@@ -427,7 +407,10 @@
   color: var(--m-field-hint);
   font: 400 13px/18px var(--m-font);
 }
-/* A full name left empty, as Slack says it: the field red, the words under it. */
+/* A full name emptied: the field red, the words under it. */
+.m-profile-field.m-wrong {
+  margin-bottom: 16px;
+}
 .m-profile-field.m-wrong input {
   border-color: var(--m-danger);
 }
@@ -437,5 +420,5 @@
   gap: 4px;
   margin-top: 4px;
   color: var(--m-danger);
-  font: 400 13px/18px var(--m-font);
+  font: 400 13px/19.5px var(--m-font);
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"leafen.org/leafen/internal/datafiles"
@@ -17,8 +18,13 @@ const (
 	backupRawTemporaryPattern       = backupRawTemporaryPrefix + "*.tmp"
 	backupVersionedTemporaryPrefix  = ".leafen-backup-versioned-"
 	backupVersionedTemporaryPattern = backupVersionedTemporaryPrefix + "*.tmp"
-	backupStagingEntryLimit         = 2
+	backupListTemporaryPrefix       = ".leafen-backup-list-"
+	backupListTemporaryPattern      = backupListTemporaryPrefix + "*.tmp"
 )
+
+// backupListEarlierPattern is a zip's list as it was named before it had a name
+// of its own here.
+var backupListEarlierPattern = regexp.MustCompile(`^zip-list-[0-9]+$`)
 
 type backupDestinationLease struct {
 	lockFile    *os.File
@@ -80,6 +86,11 @@ func openBackupLockFile(path string) (*os.File, error) {
 	return file, nil
 }
 
+// prepareStaging clears what a backup that was cut off left in the folder a
+// backup is written in. What it knows for a backup's own it knows by name, and
+// anything else there refuses the backup, however little: a file a backup makes
+// there under a name isOwnedBackupStagingName doesn't know refuses every one
+// after it (2026-12-24: the zip's list, left by a backup that was cut off).
 func (lease *backupDestinationLease) prepareStaging() error {
 	info, err := os.Lstat(lease.stagingRoot)
 	if errors.Is(err, os.ErrNotExist) {
@@ -95,10 +106,11 @@ func (lease *backupDestinationLease) prepareStaging() error {
 	if err != nil {
 		return err
 	}
-	if len(entries) > backupStagingEntryLimit {
-		return fmt.Errorf("backup staging contains %d entries; expected at most %d", len(entries), backupStagingEntryLimit)
-	}
 	for _, entry := range entries {
+		// What the computer keeps there for itself is no one's, and stays.
+		if diskOwnEntry(entry.Name()) {
+			continue
+		}
 		if !isOwnedBackupStagingName(entry.Name()) {
 			return fmt.Errorf("backup staging contains an unowned entry: %s", entry.Name())
 		}
@@ -117,11 +129,15 @@ func (lease *backupDestinationLease) prepareStaging() error {
 }
 
 func isOwnedBackupStagingName(name string) bool {
+	if backupListEarlierPattern.MatchString(name) {
+		return true
+	}
 	if !strings.HasSuffix(name, ".tmp") {
 		return false
 	}
 	return strings.HasPrefix(name, backupRawTemporaryPrefix) ||
-		strings.HasPrefix(name, backupVersionedTemporaryPrefix)
+		strings.HasPrefix(name, backupVersionedTemporaryPrefix) ||
+		strings.HasPrefix(name, backupListTemporaryPrefix)
 }
 
 func (lease *backupDestinationLease) Close() error {

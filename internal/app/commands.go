@@ -68,9 +68,13 @@ func registerCommands(pb *pocketbase.PocketBase) {
 	// reset-password command's "couldn't be mailed" line never showed).
 	for _, command := range leafen {
 		command.SetErr(os.Stderr)
+		// One that works on the data beside a running server is told of by its file's time (workspace_change_heard.go).
+		if !isDataFree(command) {
+			notesDataWritten(command, pb.DataDir)
+		}
 	}
 	describeRootCommand(pb.RootCmd)
-	pb.RootCmd.AddCommand(pocketbasecmd.NewServeCommand(pb, false))
+	pb.RootCmd.AddCommand(takesTryApps(pocketbasecmd.NewServeCommand(pb, false)))
 	pb.RootCmd.AddCommand(leafen...)
 }
 
@@ -284,6 +288,9 @@ func Execute(pb *pocketbase.PocketBase) error {
 	serveCommandLine = command.Name() == "serve"
 	if serveCommandLine {
 		if err := serveAddressesFree(command, rest); err != nil {
+			return err
+		}
+		if err := readTryApps(command, rest); err != nil {
 			return err
 		}
 		holdFailedUpdate = true

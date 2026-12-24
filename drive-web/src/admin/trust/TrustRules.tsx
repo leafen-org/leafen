@@ -1,7 +1,8 @@
-// The console's trust rules, as the original's: who shares files with whom,
-// in place of the settings for sharing outside the organization while they
-// are on. The two standard ones are only turned on and off.
+// The console's trust rules: who shares files with whom, in place of the
+// settings for sharing outside the organization while they are on. The two
+// standard ones are only turned on and off.
 import { useCallback, useEffect, useState } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { Dialog } from "../../dialogs/Dialog";
 import { formatWhen } from "../../format";
 import { t, type MessageKey } from "../../i18n";
@@ -14,6 +15,7 @@ import { placesSaid } from "../protection/placesSaid";
 import { bareId, failed, unitName, unitTree, type AdminData, type Notify, type ScreenProps } from "../useAdmin";
 import { trustApi, type ConditionType, type Trust, type TrustCondition, type TrustRule } from "./trustApi";
 import "../protection/protection.css";
+import { labelled, listed } from "../../i18n/joined";
 
 const actions = { ALLOW: "trust.allow", WARN: "trust.warn", BLOCK: "trust.block" } as const satisfies Record<TrustRule["action"], MessageKey>;
 const types = {
@@ -25,7 +27,7 @@ const outside = (type: ConditionType) => type === "ANYONE_WITH_ACCOUNT" || type 
 const madeNames = () => ({ shareOutside: t("trust.made.shareOutside"), shareListed: t("trust.made.shareListed"), receiveOutside: t("trust.made.receiveOutside"), receiveListed: t("trust.made.receiveListed") });
 
 const nameOf = (rule: TrustRule) => (rule.standard ? t(rule.standard === "INSIDE" ? "trust.standardInside" : "trust.standardAccounts") : rule.displayName);
-const triggers = (rule: TrustRule) => [rule.sharingFiles && t("trust.sharing"), rule.receivingFiles && t("trust.receiving")].filter(Boolean).join(", ");
+const triggers = (rule: TrustRule) => listed([rule.sharingFiles && t("trust.sharing"), rule.receivingFiles && t("trust.receiving")].filter((each) => each !== false));
 const fresh: TrustRule = {
   id: "", displayName: "", description: "", state: "ACTIVE", scope: { everyone: true, orgUnitIds: [], groupIds: [], exceptOrgUnitIds: [], exceptGroupIds: [] }, sharingFiles: true, receivingFiles: false,
   conditions: [{ type: "ORGANIZATION" }], action: "ALLOW",
@@ -46,7 +48,7 @@ export function TrustRules({ data, notify }: ScreenProps) {
   const about = (condition: TrustCondition) => {
     const unit = data.units.find((each) => bareId(each) === condition.value);
     const value = { ORG_UNIT: unit ? unitName(data, unit) : t("dlp.unitGone"), GROUP: data.groups.find((group) => group.id === condition.value)?.name ?? t("dlp.groupGone"), DOMAIN: condition.value }[condition.type as string];
-    return value ? `${t(types[condition.type])}: ${value}` : t(types[condition.type]);
+    return value ? labelled(t(types[condition.type]), value) : t(types[condition.type]);
   };
   return (
     <>
@@ -63,17 +65,17 @@ export function TrustRules({ data, notify }: ScreenProps) {
           {trust?.enabled && (
             <div className="ac-wide">
               <table className="ac-table">
-                <thead><tr><th>{t("admin.users.name")}</th><th>{t("dlp.scope")}</th><th>{t("trust.triggers")}</th><th>{t("trust.conditions")}</th><th>{t("dlp.actionFor")}</th><th>{t("dlp.state")}</th><th>{t("dlp.changed")}</th><th /></tr></thead>
+                <thead><tr><th>{t("admin.thingName")}</th><th>{t("dlp.scope")}</th><th>{t("trust.triggers")}</th><th>{t("trust.conditions")}</th><th>{t("dlp.actionFor")}</th><th>{t("dlp.state")}</th><th>{t("dlp.changed")}</th><th /></tr></thead>
                 <tbody>
                   {trust.rules.map((rule) => (
                     <tr key={rule.id} className={rule.state === "INACTIVE" ? "muted" : ""}>
                       <td>{rule.standard ? nameOf(rule) : <button className="ac-link" onClick={() => setEditing(rule)}>{rule.displayName}</button>}</td>
-                      <td>{scope(rule)}</td><td>{triggers(rule)}</td><td>{rule.conditions.map(about).join(", ")}</td><td>{t(actions[rule.action])}</td>
+                      <td>{scope(rule)}</td><td>{triggers(rule)}</td><td>{listed(rule.conditions.map(about))}</td><td>{t(actions[rule.action])}</td>
                       <td>{t(rule.state === "ACTIVE" ? "dlp.active" : "dlp.inactive")}</td><td>{rule.updateTime && formatWhen(rule.updateTime)}</td>
                       <td className="ac-row-acts">
                         <button className="icon-button small" aria-haspopup="menu" aria-label={t("admin.moreFor", { name: nameOf(rule) })} onClick={(event) => {
                           const at = event.currentTarget.getBoundingClientRect();
-                          setMenu({ rule, end: at.right, y: at.bottom });
+                          setMenu({ rule, end: endOf(at), y: at.bottom });
                         }}><Icon name="more" size={18} /></button>
                       </td>
                     </tr>
@@ -127,7 +129,7 @@ function RuleDialog({ data, rule: given, close, done, notify }: { data: AdminDat
       </>
     }>
       <div className="ac-form trust-form">
-        <label>{t("admin.users.name")}<input autoFocus value={rule.displayName} maxLength={200} onChange={(event) => set({ displayName: event.target.value })} /></label>
+        <label>{t("admin.thingName")}<input autoFocus value={rule.displayName} maxLength={200} onChange={(event) => set({ displayName: event.target.value })} /></label>
         <label>{t("admin.unit.description")}<input value={rule.description} maxLength={1000} onChange={(event) => set({ description: event.target.value })} /></label>
         <fieldset className="ac-field">
           <legend>{t("dlp.scope")}</legend>

@@ -16,11 +16,22 @@
           "limit": "Berapa banyak"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Klip Web",
+      "title": "Tajuk",
+      "uRL": "URL",
+      "excerpt": "Petikan",
+      "byline": "Baris penulis",
+      "keywords": "Kata kunci",
+      "note": "Nota",
+      "sentFrom": "Dihantar daripada",
+      "received": "Diterima"
     }
   },
   "document-viewer": {
     "name": "Dokumen PDF",
-    "description": "Membuka fail PDF yang dilampirkan pada halaman untuk dibaca, mengisi borangnya dan menambah teks, lukisan serta sorotan, lalu menyimpannya semula sebagai PDF.",
+    "description": "Membuka fail PDF yang dilampirkan pada halaman untuk dibaca, mengisi borangnya dan menambah teks, lukisan serta serlahan, lalu menyimpannya semula sebagai PDF.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -36,7 +47,7 @@
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Ruang daripada akaun anda atau eksport HTMLnya"
+          "description": "Ruang daripada akaun anda atau eksport HTML-nya"
         },
         "evernote": {
           "name": "Evernote",
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Kelulusan",
-    "description": "Mohon kelulusan, putuskan perkara yang menunggu anda dan lihat status setiap permintaan.",
+    "description": "Minta kelulusan, putuskan perkara yang menunggu anda dan lihat status setiap permintaan.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -104,7 +115,7 @@
     },
     "actions": {
       "submit": {
-        "name": "Mohon kelulusan",
+        "name": "Minta kelulusan",
         "description": "Menghantar permintaan kepada orang yang meluluskannya.",
         "inputLabels": {
           "requestId": "Permintaan",
@@ -120,9 +131,9 @@
       },
       "discard": {
         "name": "Padam draf",
-        "description": "Padamkan salah satu draf sendiri yang belum dihantar.",
+        "description": "Memadam salah satu draf milik orang itu yang belum dihantar.",
         "inputLabels": {
-          "requestId": "Permohonan"
+          "requestId": "Permintaan"
         }
       },
       "approve": {
@@ -152,13 +163,29 @@
     },
     "slashItems": {
       "summary": {
-        "name": "Ringkasan kelulusan"
+        "name": "Kelulusan sepintas lalu"
       }
     },
     "menuActions": {
       "draft": {
         "name": "Minta kelulusan"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Permintaan kelulusan",
+      "title": "Tajuk",
+      "status": "Status",
+      "draft": "Draf",
+      "waiting": "Menunggu",
+      "approved": "Diluluskan",
+      "rejected": "Ditolak",
+      "requester": "Pemohon",
+      "approver": "Pelulus",
+      "amount": "Jumlah",
+      "reason": "Sebab",
+      "relatedPage": "Halaman berkaitan",
+      "decisionNote": "Nota keputusan",
+      "decided": "Diputuskan"
     }
   },
   "briefing": {
@@ -220,7 +247,7 @@
             "name": "Alamat Gmail"
           },
           "password": {
-            "name": "Kata laluan apl"
+            "name": "Kata laluan aplikasi"
           }
         }
       }
@@ -244,7 +271,7 @@
         "description": "Teks satu mesej, daripada peti masuk atau folder lain, ditanda sebagai dibaca."
       },
       "send": {
-        "name": "Hantar mel",
+        "name": "Hantar e-mel",
         "description": "Menghantar mesej daripada akaun mel pengguna.",
         "inputLabels": {
           "to": "Kepada",
@@ -281,7 +308,7 @@
           "name": "Editor Office",
           "newFiles": {
             "0": {
-              "name": "Persembahan PowerPoint"
+              "name": "Pembentangan PowerPoint"
             }
           }
         }
@@ -298,14 +325,44 @@
         "table-3": "Meja 3",
         "table-4": "Meja 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Soalan kuiz",
+      "question": "Soalan",
+      "choice1": "Pilihan 1",
+      "choice2": "Pilihan 2",
+      "choice3": "Pilihan 3",
+      "choice4": "Pilihan 4",
+      "answer": "Jawapan",
+      "theRightChoiceSNumber1": "Nombor pilihan yang betul (1-4)",
+      "whatOpensWhenYouTypeOn": "Apakah yang dibuka apabila anda menaip '/' pada baris baharu?",
+      "search": "Carian",
+      "theBlockMenu": "Menu blok",
+      "settings": "Tetapan",
+      "trash": "Tong sampah",
+      "howManyDaysAreInA": "Berapa hari dalam seminggu?",
+      "5Days": "5 hari",
+      "6Days": "6 hari",
+      "7Days": "7 hari",
+      "8Days": "8 hari",
+      "howManyColorsIsARainbow": "Berapa warna yang biasanya dikatakan ada pada pelangi?",
+      "seven": "Tujuh",
+      "five": "Lima",
+      "nine": "Sembilan",
+      "three": "Tiga",
+      "quizResults": "Hasil kuiz",
+      "table": "Meja",
+      "ended": "Tamat",
+      "ranking": "Kedudukan",
+      "questions": "Soalan"
     }
   },
   "vault": {
     "name": "Peti besi",
-    "description": "Peti kata laluan yang digunakan oleh apl Bitwarden sebagai pelayan: disulitkan pada peranti anda, jadi Leafen sendiri tidak dapat membacanya. Peti besi kongsi (beta) mengikut kumpulan organisasi anda.",
+    "description": "Peti besi kata laluan yang digunakan oleh aplikasi Bitwarden sebagai pelayan: disulitkan pada peranti anda, jadi Leafen sendiri tidak dapat membacanya. Peti besi kongsi (beta) mengikut kumpulan organisasi anda.",
     "endpoints": {
       "bw": {
-        "name": "Pelayan untuk apl Bitwarden"
+        "name": "Pelayan untuk aplikasi Bitwarden"
       }
     },
     "schedules": {
@@ -348,32 +405,87 @@
       "unlink": {
         "name": "Nyahpaut kumpulan daripada peti besi kongsi",
         "inputLabels": {
-          "vault": "Vault dikongsi",
+          "vault": "Peti besi kongsi",
           "link": "Kumpulan"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Akaun peti besi",
+      "vaultDevices": "Peranti peti besi",
+      "vaultFolders": "Folder peti besi",
+      "vaultSharedVaults": "Peti besi kongsi",
+      "vaultSharedVaultMembers": "Ahli peti besi kongsi",
+      "vaultCollections": "Koleksi peti besi",
+      "vaultItems": "Item peti besi",
+      "vaultSettings": "Tetapan peti besi",
+      "email": "E-mel",
+      "person": "Orang",
+      "status": "Status",
+      "pending": "menunggu",
+      "active": "aktif",
+      "closed": "ditutup",
+      "invited": "dijemput",
+      "accepted": "diterima",
+      "confirmed": "disahkan",
+      "revoked": "ditarik balik",
+      "name": "Nama",
+      "hint": "Petunjuk",
+      "key": "Kunci",
+      "publicKey": "Kunci awam",
+      "privateKey": "Kunci peribadi",
+      "stamp": "Cap",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Lelaran",
+      "memory": "Memori",
+      "parallelism": "Keselarian",
+      "created": "Dicipta",
+      "revision": "Revisi",
+      "expires": "Luput",
+      "identifier": "Pengecam",
+      "account": "Akaun",
+      "type": "Jenis",
+      "refresh": "Pembaharuan",
+      "seen": "Dilihat",
+      "billingEmail": "E-mel bil",
+      "groups": "Kumpulan",
+      "organization": "Organisasi",
+      "role": "Peranan",
+      "source": "Sumber",
+      "accessAll": "Akses semua",
+      "collections": "Koleksi",
+      "externalId": "ID luaran",
+      "kind": "Jenis",
+      "folder": "Folder",
+      "favorite": "Kegemaran",
+      "data": "Data",
+      "deleted": "Dipadam",
+      "places": "Tempat",
+      "value": "Nilai"
     }
   },
   "webdav": {
-    "name": "Pemacu WebDAV",
+    "name": "Drive WebDAV",
     "description": "Membuka halaman dan fail Leafen sebagai folder dalam Finder, Windows Explorer dan Office melalui WebDAV, dengan tempat untuk fail anda sendiri dan fail dikongsi.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Vault yang disegerakkan ke pemacu, atau fail ZIP vault"
+          "description": "Vault yang disegerakkan ke Drive, atau fail ZIP vault"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "Pemacu WebDAV"
+        "name": "Drive WebDAV"
       }
     },
     "actions": {
       "vaults": {
         "name": "Vault Obsidian",
-        "description": "Vault Obsidian seseorang yang disegerakkan ke dalam folder pemacu."
+        "description": "Vault Obsidian seseorang yang disegerakkan ke dalam folder Drive."
       },
       "notes": {
         "name": "Cari nota",
@@ -392,6 +504,10 @@
           "path": "Laluan"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Fail saya",
+      "sharedFiles": "Fail dikongsi"
     }
   }
 }

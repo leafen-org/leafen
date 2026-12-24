@@ -5,13 +5,13 @@
         "operation": "Pakia anwani za barua pepe za akaunti",
         "deniedEffect": "Anwani za barua pepe hazikupakiwa; anwani zilizohifadhiwa hazikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha anwani za barua pepe za sasa.",
-        "stateCheckAction": "Unganisha tena na usasishe orodha ya barua pepe kabla ya kufanya mabadiliko."
+        "stateCheckAction": "Unganisha tena na uonyeshe upya orodha ya barua pepe kabla ya kufanya mabadiliko."
       },
       "update": {
         "operation": "Dhibiti anwani za barua pepe za akaunti",
         "deniedEffect": "Ombi la barua pepe halikukubaliwa; anwani zilizohifadhiwa hazikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama ombi la barua pepe lilikamilika.",
-        "stateCheckAction": "Sasisha orodha ya barua pepe na uangalie ujumbe wa uthibitishaji kabla ya kujaribu tena."
+        "stateCheckAction": "Onyesha upya orodha ya barua pepe na uangalie ujumbe wa uthibitishaji kabla ya kujaribu tena."
       }
     },
     "accountLanguage": {
@@ -39,7 +39,7 @@
     "accountProfile": {
       "read": {
         "operation": "Pakia wasifu wa akaunti",
-        "deniedEffect": "Hatukuweza kupakia jina lako na picha yako, na wasifu wako uliohifadhiwa haukubadilishwa.",
+        "deniedEffect": "Jina lako na picha yako havikuweza kupakiwa, na wasifu wako uliohifadhiwa haukubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha jina lako la sasa na picha yako ya sasa.",
         "stateCheckAction": "Funga kisha ufungue mipangilio tena ili kupakia wasifu wako kabla ya kuubadilisha."
       },
@@ -52,21 +52,21 @@
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "Badilisha uthibitishaji wa hatua mbili",
-        "deniedEffect": "Mabadiliko ya uthibitishaji wa hatua mbili yaliyoombwa hayakukubaliwa; mpangilio wa awali unaendelea kutumika.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uthibitishaji wa hatua mbili.",
-        "stateCheckAction": "Pakia upya usalama wa akaunti kabla ya kujaribu mabadiliko mengine ya uthibitishaji wa hatua mbili."
+        "operation": "Badilisha uthibitishaji wa hatua 2",
+        "deniedEffect": "Mabadiliko ya uthibitishaji wa hatua 2 yaliyoombwa hayakukubaliwa; mpangilio wa awali unaendelea kutumika.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uthibitishaji wa hatua 2.",
+        "stateCheckAction": "Pakia upya usalama wa akaunti kabla ya kujaribu mabadiliko mengine ya uthibitishaji wa hatua 2."
       },
       "password": {
         "operation": "Badilisha nenosiri la akaunti",
         "deniedEffect": "Nenosiri halikubadilishwa, na vipindi vya sasa bado ni halali.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha ikiwa nenosiri lilibadilishwa na vipindi vingine vilimalizwa.",
-        "stateCheckAction": "Pakia upya usalama wa akaunti na uingie tena ikiwa kikao cha sasa hakifanyi kazi tena."
+        "stateCheckAction": "Pakia upya usalama wa akaunti na uingie tena ikiwa kipindi cha sasa hakifanyi kazi tena."
       },
       "read": {
         "operation": "Pakia usalama wa akaunti",
-        "deniedEffect": "Hatukuweza kupakia mipangilio ya usalama na vipindi; hali ya akaunti iliyohifadhiwa haikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uthibitishaji wa hatua mbili na ya kipindi.",
+        "deniedEffect": "Mipangilio ya usalama na vipindi havikupakiwa; hali ya akaunti iliyohifadhiwa haikubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uthibitishaji wa hatua 2 na ya vipindi.",
         "stateCheckAction": "Pakia upya usalama wa akaunti kabla ya kufanya mabadiliko."
       },
       "recovery": {
@@ -150,16 +150,16 @@
     },
     "administratorRequestLog": {
       "read": {
-        "operation": "Pakia mipangilio ya kumbukumbu ya maombi",
-        "deniedEffect": "Mipangilio ya kumbukumbu ya maombi haikupakiwa; hakuna mpangilio uliobadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha mipangilio ya sasa ya kumbukumbu ya maombi.",
-        "stateCheckAction": "Pakia upya mipangilio ya kumbukumbu ya maombi kabla ya kuibadilisha."
+        "operation": "Pakia mipangilio ya logi ya maombi",
+        "deniedEffect": "Mipangilio ya logi ya maombi haikupakiwa; hakuna mpangilio uliobadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha mipangilio ya sasa ya logi ya maombi.",
+        "stateCheckAction": "Pakia upya mipangilio ya logi ya maombi kabla ya kuibadilisha."
       },
       "save": {
-        "operation": "Hifadhi mipangilio ya kumbukumbu ya maombi",
-        "deniedEffect": "Mipangilio ya kumbukumbu ya maombi haikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha ikiwa mipangilio ya kumbukumbu ya maombi ilihifadhiwa.",
-        "stateCheckAction": "Pakia upya mipangilio ya kumbukumbu ya maombi ili kuona mipangilio inayotumika kabla ya kuhifadhi tena."
+        "operation": "Hifadhi mipangilio ya logi ya maombi",
+        "deniedEffect": "Mipangilio ya logi ya maombi haikubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha ikiwa mipangilio ya logi ya maombi ilihifadhiwa.",
+        "stateCheckAction": "Pakia upya mipangilio ya logi ya maombi ili kuona mipangilio inayotumika kabla ya kuhifadhi tena."
       }
     },
     "administratorNetworkProxy": {
@@ -193,26 +193,26 @@
     "auth": {
       "bootstrap": {
         "operation": "Angalia hali ya kuingia",
-        "deniedEffect": "Hakuna kikao cha kuingia kilichoanzishwa, na data ya akaunti haikubadilishwa.",
+        "deniedEffect": "Hakuna kipindi cha kuingia kilichoanzishwa, na data ya akaunti haikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya kuingia.",
         "stateCheckAction": "Pakia upya ukurasa, kisha uingie tena."
       },
       "deviceCode": {
         "operation": "Ingia kwenye kifaa hiki",
-        "deniedEffect": "Hukuwa umeingia, na data ya akaunti haikubadilishwa.",
+        "deniedEffect": "Hukuingia kwenye akaunti, na data ya akaunti haikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama kifaa hiki kilikuwa kimeingia.",
         "stateCheckAction": "Ingia tena kwa msimbo mpya."
       },
       "emailVerification": {
         "operation": "Thibitisha anwani ya barua pepe",
-        "deniedEffect": "Anwani ya barua pepe haikuthibitishwa, na hukuwa umeingia kwenye akaunti.",
+        "deniedEffect": "Anwani ya barua pepe haikuthibitishwa, na hukuingia kwenye akaunti.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama uthibitishaji wa barua pepe ulikamilika.",
         "stateCheckAction": "Jaribu kuingia; ikiwa hilo halifanyi kazi, fungua tena kiungo kilicho kwenye barua pepe."
       },
       "mfa": {
-        "operation": "Kamilisha uthibitishaji wa hatua mbili",
-        "deniedEffect": "Hukuwa umeingia, na changamoto ya MFA bado haijakamilika.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha kama uthibitishaji wa hatua mbili ulikamilika.",
+        "operation": "Kamilisha uthibitishaji wa hatua 2",
+        "deniedEffect": "Hukuingia kwenye akaunti, na hatua ya MFA bado haijakamilika.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha kama uthibitishaji wa hatua 2 ulikamilika.",
         "stateCheckAction": "Anza kuingia tena."
       },
       "passwordResetConfirm": {
@@ -229,7 +229,7 @@
       },
       "providerExchange": {
         "operation": "Ingia kwa akaunti ya nje",
-        "deniedEffect": "Hukuwa umeingia, na data ya akaunti haikubadilishwa.",
+        "deniedEffect": "Hukuingia kwenye akaunti, na data ya akaunti haikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha matokeo ya kuingia kwa akaunti ya nje.",
         "stateCheckAction": "Ingia tena kwa njia ile ile."
       },
@@ -241,9 +241,9 @@
       },
       "signIn": {
         "operation": "Ingia",
-        "deniedEffect": "Hukuwa umeingia, na data ya akaunti haikubadilishwa.",
+        "deniedEffect": "Hukuingia kwenye akaunti, na data ya akaunti haikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama kuingia kumekamilika.",
-        "stateCheckAction": "Sasisha ukurasa kisha uingie tena."
+        "stateCheckAction": "Onyesha upya ukurasa kisha uingie tena."
       },
       "signUp": {
         "operation": "Unda akaunti",
@@ -291,7 +291,7 @@
     "enterpriseSaml": {
       "domainVerification": {
         "operation": "Thibitisha kikoa cha SAML",
-        "deniedEffect": "Kikoa bado kinasubiri; hakuna kilichobadilishwa katika usanidi wa SAML, historia ya ukaguzi, au vikao vya kuingia.",
+        "deniedEffect": "Kikoa bado kinasubiri; hakuna kilichobadilishwa katika usanidi wa SAML, historia ya ukaguzi, au vipindi vya kuingia.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uthibitishaji wa kikoa cha SAML.",
         "stateCheckAction": "Pakia upya hali ya kikoa cha SAML kabla ya kujaribu tena."
       }
@@ -312,22 +312,22 @@
     },
     "importedPeople": {
       "apply": {
-        "operation": "Tumia miunganisho ya watu",
-        "deniedEffect": "Miunganisho mipya haikukubaliwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha ni miunganisho ipi iliyotumika.",
-        "stateCheckAction": "Pakia upya matokeo ya miunganisho kabla ya kuyatumia tena."
+        "operation": "Tekeleza uoanishaji wa watu",
+        "deniedEffect": "Uoanishaji mpya haukukubaliwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha ni uoanishaji upi uliotekelezwa.",
+        "stateCheckAction": "Pakia upya matokeo ya uoanishaji kabla ya kuutekeleza tena."
       },
       "refresh": {
-        "operation": "Onyesha upya miunganisho ya watu",
-        "deniedEffect": "Miunganisho ya hivi punde haikupakiwa; miunganisho iliyohifadhiwa haikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya miunganisho.",
-        "stateCheckAction": "Pakia upya paneli ya miunganisho kabla ya kuendelea."
+        "operation": "Onyesha upya uoanishaji wa watu",
+        "deniedEffect": "Uoanishaji wa hivi punde haukupakiwa; uoanishaji uliohifadhiwa haukubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uoanishaji.",
+        "stateCheckAction": "Pakia upya paneli ya uoanishaji kabla ya kuendelea."
       },
       "scan": {
-        "operation": "Changanua watu walioingizwa",
-        "deniedEffect": "Watu walioingizwa hawakuorodheshwa, na miunganisho iliyopo haikubadilishwa.",
+        "operation": "Tafuta watu walioingizwa",
+        "deniedEffect": "Watu walioingizwa hawakuorodheshwa, na uoanishaji uliopo haukubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha orodha ya sasa ya watu walioingizwa.",
-        "stateCheckAction": "Pakia upya paneli ya miunganisho kabla ya kufanya mabadiliko."
+        "stateCheckAction": "Pakia upya paneli ya uoanishaji kabla ya kufanya mabadiliko."
       }
     },
     "interactiveAutomation": {
@@ -423,7 +423,7 @@
         "operation": "Hamisha mabadiliko ya nje ya mtandao",
         "deniedEffect": "Mabadiliko ya awali ya nje ya mtandao yanabaki mahali yalipohifadhiwa na hayakutumwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha ni mabadiliko gani ya awali ya nje ya mtandao yalihamishwa.",
-        "stateCheckAction": "Acha kichupo hiki wazi na pakia upya kabla ya kuhariri tena."
+        "stateCheckAction": "Weka kichupo hiki wazi na upakie upya kabla ya kuhariri tena."
       },
       "refresh": {
         "operation": "Pakia upya mabadiliko yaliyorejeshwa",
@@ -440,7 +440,7 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Tafuta tovuti ya umma",
+        "operation": "Tafuta ndani ya tovuti ya umma",
         "deniedEffect": "Matokeo ya utafutaji hayakupakiwa, na maudhui yaliyochapishwa hayakubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha matokeo ya utafutaji ya sasa.",
         "stateCheckAction": "Angalia hali ya tovuti kabla ya kutafuta tena."
@@ -492,9 +492,9 @@
     },
     "runtimeConfig": {
       "read": {
-        "operation": "Pakia usanidi wa runtime",
-        "deniedEffect": "Usanidi wa runtime haukupakiwa; mipangilio ya seva iliyohifadhiwa haikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha usanidi wa sasa wa runtime, kwa hivyo thamani salama mbadala zinaendelea kutumika.",
+        "operation": "Pakia usanidi wa uendeshaji",
+        "deniedEffect": "Usanidi wa uendeshaji haukupakiwa; mipangilio ya seva iliyohifadhiwa haikubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha usanidi wa sasa wa uendeshaji, kwa hivyo thamani salama mbadala zinatumika.",
         "stateCheckAction": "Pakia upya ukurasa ili kusoma usanidi wa sasa wa seva."
       }
     },
@@ -556,46 +556,46 @@
     },
     "workspaceExport": {
       "cancel": {
-        "operation": "Ghairi uhamishaji wa nafasi ya kazi",
-        "deniedEffect": "Uhamishaji haukughairiwa na unaweza kuwa bado unaendelea.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha kama uhamishaji ulighairiwa.",
-        "stateCheckAction": "Onyesha upya hali ya uhamishaji kabla ya kughairi tena."
+        "operation": "Ghairi hamisho la nafasi ya kazi",
+        "deniedEffect": "Hamisho halikughairiwa na huenda bado linaendelea.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha kama hamisho lilighairiwa.",
+        "stateCheckAction": "Onyesha upya hali ya hamisho kabla ya kughairi tena."
       },
       "download": {
-        "operation": "Pakua uhamishaji wa nafasi ya kazi",
-        "deniedEffect": "Kumbukumbu haikupakuliwa; uhamishaji wa seva haukubadilishwa.",
+        "operation": "Pakua hamisho la nafasi ya kazi",
+        "deniedEffect": "Kumbukumbu haikupakuliwa; hamisho lililo kwenye seva halikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama upakuaji wa kumbukumbu ulikamilika.",
         "stateCheckAction": "Angalia orodha ya upakuaji kabla ya kupakua tena."
       },
       "job": {
-        "operation": "Hamisha nafasi ya kazi",
+        "operation": "Hamisha nje nafasi ya kazi",
         "deniedEffect": "Kumbukumbu haikuundwa; nafasi ya kazi chanzo haikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kumbukumbu inayoweza kutumika kwa kazi hii.",
-        "stateCheckAction": "Anzisha uhamishaji mbadala kutoka nafasi ya kazi ya sasa."
+        "stateCheckAction": "Anzisha hamisho jipya badala yake kutoka kwenye nafasi ya kazi ya sasa."
       },
       "poll": {
-        "operation": "Subiri uhamishaji wa nafasi ya kazi",
-        "deniedEffect": "Hali ya hivi punde ya uhamishaji haikupakiwa; kazi ya uhamishaji haikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uhamishaji.",
-        "stateCheckAction": "Onyesha upya hali ya uhamishaji kabla ya kuchukua hatua nyingine."
+        "operation": "Subiri hamisho la nafasi ya kazi",
+        "deniedEffect": "Hali ya hivi punde ya hamisho haikupakiwa; kazi ya hamisho haikubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya hamisho.",
+        "stateCheckAction": "Onyesha upya hali ya hamisho kabla ya kuchukua hatua nyingine."
       },
       "retry": {
-        "operation": "Jaribu tena uhamishaji wa nafasi ya kazi",
-        "deniedEffect": "Kujaribu tena hakukubaliwa; kazi iliyopo ya uhamishaji haikubadilishwa.",
+        "operation": "Jaribu tena hamisho la nafasi ya kazi",
+        "deniedEffect": "Kujaribu tena hakukukubaliwa; kazi iliyopo ya hamisho haikubadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama ombi la kujaribu tena lilikubaliwa.",
-        "stateCheckAction": "Onyesha upya hali ya uhamishaji kabla ya kujaribu tena."
+        "stateCheckAction": "Onyesha upya hali ya hamisho kabla ya kujaribu tena."
       },
       "start": {
-        "operation": "Anza uhamishaji wa nafasi ya kazi",
-        "deniedEffect": "Kazi mpya ya uhamishaji haikukubaliwa; nafasi ya kazi haikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha kama kazi ya uhamishaji ilikubaliwa.",
-        "stateCheckAction": "Onyesha upya hali ya uhamishaji ya hivi punde kabla ya kuanza kazi nyingine."
+        "operation": "Anzisha hamisho la nafasi ya kazi",
+        "deniedEffect": "Kazi mpya ya hamisho haikukubaliwa; nafasi ya kazi haikubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha kama kazi ya hamisho ilikubaliwa.",
+        "stateCheckAction": "Onyesha upya hali ya hivi punde ya hamisho kabla ya kuanza kazi nyingine."
       },
       "status": {
-        "operation": "Pakia hali ya uhamishaji wa nafasi ya kazi",
-        "deniedEffect": "Hali ya uhamishaji ya hivi punde haikupakiwa; kazi ya uhamishaji haikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya uhamishaji.",
-        "stateCheckAction": "Pakia tena kidirisha cha uhamishaji kabla ya kuchukua hatua nyingine."
+        "operation": "Pakia hali ya hamisho la nafasi ya kazi",
+        "deniedEffect": "Hali ya hivi punde ya hamisho haikupakiwa; kazi ya hamisho haikubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha hali ya sasa ya hamisho.",
+        "stateCheckAction": "Pakia upya kidirisha cha hamisho kabla ya kuchukua hatua nyingine."
       }
     },
     "workspaceImport": {
@@ -609,7 +609,7 @@
         "operation": "Ingiza faili",
         "deniedEffect": "Ukurasa haukuundwa; maudhui yaliyoingizwa kwa sehemu yaliondolewa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha ukurasa unaoweza kutumika kwa uingizaji huu.",
-        "stateCheckAction": "Hifadhi rejea ya uchunguzi na uanze uingizaji mpya kutoka kwa faili chanzo."
+        "stateCheckAction": "Hifadhi rejeleo la uchunguzi na uanze uingizaji mpya kutoka kwa faili chanzo."
       },
       "start": {
         "operation": "Anza uingizaji",
@@ -626,16 +626,16 @@
     },
     "accountPasskeys": {
       "read": {
-        "operation": "Pakia funguo za akaunti",
-        "deniedEffect": "Orodha ya funguo za akaunti haikupakiwa; funguo zilizohifadhiwa hazikubadilishwa.",
-        "uncertainEffect": "Leafen haikuweza kuthibitisha orodha ya sasa ya funguo za akaunti.",
-        "stateCheckAction": "Unganisha tena na uonyeshe upya orodha ya funguo za akaunti kabla ya kufanya mabadiliko."
+        "operation": "Pakia passkey za akaunti",
+        "deniedEffect": "Orodha ya passkey haikupakiwa; passkey zilizohifadhiwa hazikubadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha orodha ya sasa ya passkey.",
+        "stateCheckAction": "Unganisha tena na uonyeshe upya orodha ya passkey kabla ya kufanya mabadiliko."
       },
       "update": {
         "operation": "Dhibiti passkey za akaunti",
         "deniedEffect": "Seva haikubadilisha passkey zilizohifadhiwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama mabadiliko ya passkey yalikamilika.",
-        "stateCheckAction": "Sasisha orodha ya passkey kabla ya kujaribu tena. Angalia kidhibiti cha funguo cha kifaa chako ikiwa ufunguo mpya uliundwa lakini haukuhifadhiwa hapa."
+        "stateCheckAction": "Onyesha upya orodha ya passkey kabla ya kujaribu tena. Angalia kidhibiti cha funguo cha kifaa chako ikiwa ufunguo mpya uliundwa lakini haukuhifadhiwa hapa."
       }
     },
     "administratorOutwardConnections": {
@@ -654,13 +654,13 @@
     },
     "administratorCommercialLicense": {
       "read": {
-        "operation": "Kupakia leseni ya kibiashara",
+        "operation": "Pakia leseni ya kibiashara",
         "deniedEffect": "Leseni ya kibiashara haikupakiwa; hakuna kilichobadilishwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha ni faili gani ya leseni iliyo kwenye seva hii.",
         "stateCheckAction": "Pakia leseni upya kabla ya kuibadilisha."
       },
       "save": {
-        "operation": "Kuongeza, kubadilisha, kuondoa au kukagua faili ya leseni",
+        "operation": "Ongeza, badilisha, ondoa au kagua faili ya leseni",
         "deniedEffect": "Faili ya leseni ilibaki kama ilivyokuwa.",
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama mabadiliko yalihifadhiwa.",
         "stateCheckAction": "Pakia leseni upya ili kuona faili inayotumika kabla ya kujaribu tena."
@@ -669,29 +669,31 @@
   },
   "correctable": {
     "currentPassword": "Nenosiri la sasa si sahihi.",
-    "currentPasswordNext": "Ikiwa umeisahau nenosiri, toka kisha uliweke upya kwenye ukurasa wa kuingia.",
+    "currentPasswordNext": "Ikiwa umelisahau, toka kisha uliweke upya kwenye ukurasa wa kuingia.",
     "code": "Msimbo si sahihi au umetumika tayari.",
-    "codeNext": "Ingiza msimbo ambao programu yako ya uthibitishaji inaonyesha sasa.",
-    "twoStepUnreadable": "Seva hii haiwezi kukagua misimbo ya hatua mbili sasa: ufunguo wake wa mipangilio haupo au si ule uliotumiwa kuhifadhi misimbo.",
+    "codeNext": "Weka msimbo ambao programu yako ya uthibitishaji inaonyesha sasa.",
+    "twoStepUnreadable": "Seva hii haiwezi kukagua misimbo ya hatua 2 sasa: ufunguo wake wa mipangilio haupo au si ule uliotumiwa kuhifadhi misimbo.",
     "twoStepUnreadableNext": "Ingia kwa msimbo wa urejeshaji, au mwambie msimamizi wa seva — leafen lost-settings-key kwenye seva inaeleza nini cha kufanya.",
     "recoveryCode": "Msimbo wa urejeshaji si sahihi au umetumika tayari.",
-    "recoveryCodeNext": "Ingiza msimbo wa urejeshaji ambao hujautumia.",
+    "recoveryCodeNext": "Weka msimbo wa urejeshaji ambao hujautumia.",
     "accountDeactivated": "Akaunti hii imezimwa na msimamizi wa seva.",
     "accountDeactivatedNext": "Mwombe msimamizi aiwashe tena.",
     "organizationSSO": "Shirika hili huruhusu kuingia kupitia mfumo wa kuingia kwa akaunti moja (SSO) pekee.",
     "organizationSSONext": "Badala yake, ingia kwa akaunti yako ya kampuni.",
-    "organizationPasswordTwoStep": "Shirika lako linahitaji uingie kwa nenosiri na uthibitishaji wa hatua mbili, si kwa msimbo wa kifaa.",
+    "organizationPasswordTwoStep": "Shirika lako linahitaji uingie kwa nenosiri na uthibitishaji wa hatua 2, si kwa msimbo wa kifaa.",
     "organizationPasswordTwoStepNext": "Ingia kwa barua pepe na nenosiri lako; ikiwa huna nenosiri, mwombe msimamizi nenosiri la mara moja.",
     "deviceCode": "Msimbo si sahihi, umetumika tayari, umeisha muda, au dirisha lililouonyesha limefungwa.",
-    "deviceCodeNext": "Pata msimbo mpya na uingize tena.",
+    "deviceCodeNext": "Pata msimbo mpya, kisha uuweke tena.",
     "setupCode": "Msimbo wa usanidi si sahihi.",
-    "setupCodeNext": "Fungua tena kiungo cha usanidi ambacho seva ilichapisha, au andika msimbo ambao seva ilianza nao.",
+    "setupCodeNext": "Fungua tena kiungo cha usanidi kilichoonyeshwa na seva, au andika msimbo ambao seva ilianzishwa nao.",
     "setupCodeMissing": "Weka msimbo wa usanidi.",
-    "setupCodeMissingNext": "Kufungua kiungo cha usanidi kilichochapishwa na seva hukijaza; msimbo ambao seva ilianzishwa nao pia unafaa.",
+    "setupCodeMissingNext": "Kufungua kiungo cha usanidi kilichoonyeshwa na seva huujaza; msimbo ambao seva ilianzishwa nao pia unafaa.",
     "sessionCapacity": "Akaunti hii imefikia kikomo cha vifaa.",
-    "sessionCapacityNext": "Toka kwenye kifaa usichokitumia tena katika Mipangilio → Akaunti → Vifaa, kisha ujaribu tena.",
+    "sessionCapacityNext": "Kwenye kifaa ambamo akaunti hii bado imeingia, toka kwenye kifaa kimoja usichokitumia tena kupitia Mipangilio → Akaunti → Vifaa, kisha ujaribu tena.",
     "signInEnded": "Ombi hili la kuingia limeisha: muda wake umepita au msimbo uliingizwa vibaya mara nyingi.",
     "signInEndedNext": "Ingia tena kwa barua pepe na nenosiri lako.",
+    "loginEnded": "Kuingia hakukukamilika: kulichukua muda mrefu sana, au tayari kulikuwa kumetumika.",
+    "loginEndedNext": "Ingia tena kutoka mwanzo.",
     "emailNotVerified": "Barua pepe ya akaunti hii haijathibitishwa bado.",
     "emailNotVerifiedNext": "Fungua kiungo kilichomo kwenye barua pepe uliyopokea ulipojisajili, kisha uingie.",
     "registrationFailed": "Akaunti haikuweza kuundwa.",
@@ -706,29 +708,29 @@
     "askLeafenAddressNow": "Angalia anwani, au, ikiwa anwani ya Leafen imebadilika, weka mpya kwenye ukanda wa juu ili kuendelea hapo.",
     "safeRetryAtLeafenAddress": "Hakuna kilichofikia Leafen, kwa hiyo ni salama kuifanya tena kwenye anwani ya Leafen.",
     "samlAccountCreationOff": "Shirika hili halitengenezi akaunti mpya wakati wa kuingia kwa kampuni.",
-    "samlAccountCreationOffNext": "Omba msimamizi wa shirika lako akualike.",
+    "samlAccountCreationOffNext": "Mwombe msimamizi wa shirika lako akualike.",
     "samlRetryAfterInvite": "Ingia tena baada ya kualikwa.",
     "samlIdentityDenied": "Barua pepe hii haiwezi kutumia kuingia kwa kampuni ya shirika hili.",
-    "samlIdentityDeniedNext": "Omba msimamizi wa shirika lako akague kikoa cha barua pepe na uanachama wako.",
+    "samlIdentityDeniedNext": "Mwombe msimamizi wa shirika lako akague kikoa cha barua pepe na uanachama wako.",
     "samlRetryAfterAdministrator": "Ingia tena baada ya msimamizi kukagua.",
     "samlResponseInvalid": "Imeshindwa kuthibitisha jibu la kuingia kwa kampuni.",
     "samlResponseInvalidNext": "Anza kuingia tena. Ikiwa itaendelea kutokea, mwombe msimamizi wa shirika lako akague mipangilio ya SAML.",
     "samlConfigurationInvalid": "Mipangilio ya kuingia ya kampuni ya shirika hili ina thamani ambayo haiwezi kutumika.",
-    "samlSettingsCheckNext": "Omba msimamizi wa shirika lako aangalie mipangilio ya kuingia ya kampuni.",
+    "samlSettingsCheckNext": "Mwombe msimamizi wa shirika lako aangalie mipangilio ya kuingia ya kampuni.",
     "accountAlreadyExistsForEmailAddress": "Akaunti tayari ipo kwa anwani hii ya barua pepe.",
     "accountEmailCouldNotAdmittedFor": "Barua pepe ya akaunti haikuweza kutumwa.",
     "administratorSettingsDoNotMeetServer": "Mipangilio ya msimamizi haikidhi mahitaji ya seva.",
     "administratorSettingsNotAvailableCurrentAccount": "Mipangilio ya msimamizi haipatikani kwa akaunti ya sasa.",
     "anotherAdministratorAlreadyCompletedServerSetup": "Msimamizi mwingine tayari amekamilisha usanidi wa seva.",
     "anotherServerOperationTemporarilyLockedAccount": "Operesheni nyingine ya seva ilifunga kwa muda hifadhi ya akaunti.",
-    "anotherServerOperationTemporarilyLockedDatabase": "Operesheni nyingine ya seva ilifunga hifadhidata kwa muda, kwa hivyo uhamishaji haukuweza kuendelea.",
+    "anotherServerOperationTemporarilyLockedDatabase": "Operesheni nyingine ya seva ilifunga hifadhidata kwa muda, kwa hivyo hamisho halikuweza kuendelea.",
     "anotherServerOperationTemporarilyLockedDlp": "Operesheni nyingine ya seva ilifunga kwa muda hifadhi ya sera za DLP.",
     "anotherServerOperationTemporarilyLockedFile": "Operesheni nyingine ya seva ilifunga kwa muda hifadhi ya faili.",
     "anotherServerOperationTemporarilyLockedPage": "Operesheni nyingine ya seva ilifunga kwa muda hifadhi ya maudhui ya ukurasa.",
     "anotherServerOperationTemporarilyLockedProduct": "Operesheni nyingine ya seva ilifunga kwa muda hifadhi ya bidhaa.",
-    "askOrganizationAdministratorToAllow": "Omba msimamizi wa shirika au mmiliki wa nafasi ya timu aruhusu hilo.",
-    "askServerAdministratorCheckEmailDelivery": "Omba msimamizi wa seva akague uwasilishaji wa barua pepe, kisha ujaribu tena.",
-    "backupArtifactNotCompleteYet": "Faili la nakala rudufu bado halijakamilika.",
+    "askOrganizationAdministratorToAllow": "Mwombe msimamizi wa shirika au mmiliki wa nafasi ya timu aruhusu hilo.",
+    "askServerAdministratorCheckEmailDelivery": "Mwombe msimamizi wa seva akague uwasilishaji wa barua pepe, kisha ujaribu tena.",
+    "backupArtifactNotCompleteYet": "Faili ya nakala rudufu bado haijakamilika.",
     "backupStateNoLongerPermitsControl": "Hali ya sasa ya nakala rudufu hairuhusu tena kitendo hicho.",
     "causeCouldNotDetermined": "Sababu haikuweza kubainishwa.",
     "changeSaveReceiptAndSynchronizationState": "Mabadiliko hayakuhifadhiwa, na maudhui ya ukurasa hayakubadilika.",
@@ -737,93 +739,96 @@
     "checkCurrentListBeforeTryingDifferent": "Kagua orodha ya sasa kabla ya kujaribu kipengee tofauti.",
     "checkCurrentServerSettingsBeforeTrying": "Kagua mipangilio ya sasa ya seva kabla ya kujaribu tena.",
     "checkCurrentServerSetupStateBefore": "Kagua hali ya sasa ya usanidi wa seva kabla ya kujaribu tena.",
-    "checkCurrentStateAndUseNew": "Kagua hali ya sasa, na anza nakala rudufu mpya ikiwa tu unahitaji.",
+    "checkCurrentStateAndUseNew": "Kagua hali ya sasa, na uanze nakala rudufu mpya ikiwa tu unaihitaji.",
     "checkEmailAndPassword": "Angalia barua pepe na nenosiri.",
-    "checkServerSecretStorageThenSave": "Angalia hifadhi ya siri ya seva, kisha uhifadhi mipangilio hiyo hiyo tena.",
-    "checkServerStateThenLoadSettings": "Angalia hali ya seva, kisha pakia mipangilio tena.",
-    "createNewBackupAndInspectServer": "Tengeneza nakala rudufu mpya na kagua hifadhi ya seva ikiwa hitilafu itajirudia.",
+    "checkServerSecretStorageThenSave": "Angalia hifadhi ya siri za seva, kisha uhifadhi mipangilio hiyo hiyo tena.",
+    "checkServerStateThenLoadSettings": "Angalia hali ya seva, kisha upakie mipangilio tena.",
+    "createNewBackupAndInspectServer": "Tengeneza nakala rudufu mpya na ukague hifadhi ya seva ikiwa hitilafu itajirudia.",
     "currentAccountNotAuthorizedForOperation": "Akaunti ya sasa haijaidhinishwa kwa operesheni hii.",
     "currentStateMustCheckedBeforeRetry": "Hali ya sasa lazima ikaguliwe kabla ya kuchukulia kuwa kujaribu tena ni salama.",
     "currentStateMustCheckedBeforeRetrying": "Lazima hali ya sasa ikaguliwe kabla ya kujaribu tena.",
     "dnsVerificationServiceTemporarilyUnavailable": "Huduma ya uthibitishaji wa DNS haipatikani kwa muda.",
     "doNotAssumeUnchangedRetrySafe": "Usidhani kuwa kujaribu tena ni salama hadi hifadhi ya seva irekebishwe.",
     "doNotKeepRetryingIdentifierNew": "Usiendelee kujaribu ombi hili tena; pakia upya kwanza, kisha jaribio jipya ni salama.",
-    "doNotResumeFailedJobStart": "Usiendelee kazi iliyoshindwa; badala yake anza uhamishaji mpya.",
+    "doNotResumeFailedJobStart": "Usiendelee na kazi iliyoshindwa; badala yake anza kuhamisha nje upya.",
     "doNotRetryBeforeLoadingLatest": "Usijaribu tena kabla ya kupakia mipangilio ya hivi punde ya seva.",
-    "doNotRetryDirectRequestUnchanged": "Usijaribu upakiaji huu kama ulivyo; tumia upakiaji unaoweza kuendelea.",
-    "doNotRetryDirectRequestUnchanged2": "Usijaribu upakiaji huu kama ulivyo; tumia upakiaji wa kumbukumbu unaoweza kuendelea.",
+    "doNotRetryDirectRequestUnchanged": "Usijaribu tena upakiaji huu kama ulivyo; tumia upakiaji unaoweza kuendelea.",
+    "doNotRetryDirectRequestUnchanged2": "Usijaribu tena upakiaji huu kama ulivyo; tumia upakiaji wa kumbukumbu unaoweza kuendelea.",
     "doNotRetrySetupRequestSign": "Usijaribu tena ombi hili la usanidi; ingia kwa akaunti ya msimamizi iliyopo.",
-    "doNotReuseInvalidArtifactCreate": "Usitumie tena faili batili la nakala rudufu; tengeneza nakala rudufu mpya.",
+    "doNotReuseInvalidArtifactCreate": "Usitumie tena faili batili ya nakala rudufu; tengeneza nakala rudufu mpya.",
     "doNotReuseLinkNewAction": "Usitumie tena kiungo hiki; kitendo kipya ni salama.",
     "emailOrPasswordDidNotMatch": "Barua pepe au nenosiri si sahihi.",
     "externalSignInProviderCouldNot": "Mtoa huduma wa kuingia wa nje hakuweza kukamilisha ombi.",
-    "fileLargerThanOneDirectUpload": "Faili hili ni kubwa mno kwa upakiaji mmoja wa moja kwa moja.",
+    "fileLargerThanOneDirectUpload": "Faili hii ni kubwa mno kupakiwa moja kwa moja kwa mkupuo mmoja.",
     "formStorageTemporarilyLockedByAnother": "Hifadhi ya fomu ilifungwa kwa muda na operesheni nyingine ya seva.",
-    "leafenArchiveLargerThanOneDirect": "Kumbukumbu hii ya Leafen ni kubwa mno kwa uingizaji mmoja wa moja kwa moja.",
+    "leafenArchiveLargerThanOneDirect": "Kumbukumbu hii ya Leafen ni kubwa mno kuingizwa moja kwa moja kwa mkupuo mmoja.",
     "leafenDidNotReceiveServerResponse": "Leafen haikupokea jibu la seva.",
     "leafenRebuildingOrganizationStorageUsageState": "Leafen inajenga upya hali ya matumizi ya hifadhi ya shirika.",
     "leafenServiceCouldNotCompleteOperation": "Huduma ya Leafen haikuweza kukamilisha operesheni.",
     "isolatedRecordNotAppliedYourRequested": "Rekodi isiyokamilika iliwekwa kando, mabadiliko yako hayakuhifadhiwa, na maudhui ya ukurasa hayajabadilika.",
-    "jobCannotRetriedStartReplacementExport": "Kazi hii haiwezi kujaribiwa tena; anza uhamishaji mbadala.",
+    "jobCannotRetriedStartReplacementExport": "Kazi hii haiwezi kujaribiwa tena; anza kuhamisha nje upya.",
     "jobSArchiveNotPublishedAnd": "Kumbukumbu ya kazi hii haikuundwa, na nafasi ya kazi chanzo haikubadilishwa.",
     "keepDiagnosticReferenceAndAskServer": "Hifadhi rejeleo la utambuzi na umwombe msimamizi wa seva arekebishe hifadhi ya seva.",
-    "lastConfirmedSavedStateRestoredSo": "Hali ya mwisho iliyothibitishwa ya hifadhi ilirejeshwa, kwa hivyo ni salama kujaribu tena mabadiliko yale yale.",
-    "loadCurrentReportAndUseNew": "Pakia ripoti ya sasa, kisha sasisha tena.",
-    "loadCurrentReportBeforeRefreshingAgain": "Pakia ripoti ya sasa kabla ya kusasisha tena.",
+    "lastConfirmedSavedStateRestoredSo": "Hali ya mwisho iliyohifadhiwa na kuthibitishwa ilirejeshwa, kwa hivyo ni salama kujaribu tena mabadiliko yale yale.",
+    "loadCurrentReportAndUseNew": "Pakia ripoti ya sasa, kisha uionyeshe upya tena.",
+    "loadCurrentReportBeforeRefreshingAgain": "Pakia ripoti ya sasa kabla ya kuionyesha upya tena.",
     "loadCurrentReportBeforeTryingAgain": "Pakia ripoti ya sasa kabla ya kujaribu tena.",
     "newerOrIncompatibleStatePreventedOperation": "Hali mpya zaidi au isiyooana ilizuia operesheni hii.",
-    "noNewArchivePublishedAndSource": "Hakuna kumbukumbu mpya iliyoundwa, na nafasi ya kazi chanzi pamoja na kumbukumbu za awali hazikubadilika.",
-    "noNewSignInSessionCreated": "Hakuna kikao kipya cha kuingia kilichoundwa na vikao vilivyopo havijabadilishwa.",
+    "noNewArchivePublishedAndSource": "Hakuna kumbukumbu mpya iliyoundwa, na nafasi ya kazi chanzo pamoja na kumbukumbu za awali hazikubadilika.",
+    "noNewSignInSessionCreated": "Hakuna kipindi kipya cha kuingia kilichoundwa na vipindi vilivyopo havijabadilishwa.",
     "notKnownWhetherRetryingSafeUntil": "Haijulikani ikiwa kujaribu tena ni salama hadi hali ya sasa itakapokaguliwa.",
-    "organizationStorageAuthorityInconsistent": "Rekodi ya matumizi ya hifadhi ya shirika haiendani.",
+    "organizationStorageAuthorityInconsistent": "Rekodi ya matumizi ya hifadhi ya shirika ina taarifa zisizolingana.",
     "organizationDlpBlocksOperation": "Sera ya shirika lako ya kuzuia upotevu wa data inazuia hili.",
     "takeOutTermOrAskAboutDlp": "Ondoa neno lolote nyeti na ujaribu tena, au muulize msimamizi wa shirika ikiwa huna uhakika.",
     "organizationSettingsDoNotAllowOperation": "Mipangilio ya shirika lako au ya nafasi ya timu hairuhusu hili.",
     "organizationStorageLimitWouldExceeded": "Kikomo cha hifadhi cha shirika kitazidiwa.",
     "serverDiskAlmostFull": "Diski ya seva imekaribia kujaa.",
-    "askServerAdministratorToFreeSpace": "Omba msimamizi wa seva afungue nafasi; itafanya kazi tena mara nafasi itakapokuwepo.",
+    "askServerAdministratorToFreeSpace": "Mwombe msimamizi wa seva aongeze nafasi iliyo wazi; itafanya kazi tena nafasi ikipatikana.",
     "safeRetryOnceServerHasRoom": "Ni salama kujaribu jambo hilo hilo tena mara seva itakapokuwa na nafasi.",
+    "serverStoppedInThisStep": "Seva ilisimama mara tatu katikati ya hatua hii, na uwezekano mkubwa ni kwamba imeishiwa kumbukumbu.",
+    "askServerAdministratorForMoreMemory": "Mwombe msimamizi wa seva aiongeze kumbukumbu; kazi hiyo itapita mara seva ikiwa na kumbukumbu zaidi.",
+    "safeRetryOnceServerHasMoreMemory": "Ni salama kujaribu kitu kile kile tena mara seva ikiwa na kumbukumbu zaidi.",
     "serverDiskTooSmall": "Diski ya seva ni ndogo mno kwa kuhifadhi hili.",
     "askServerAdministratorForLargerDisk": "Mwombe msimamizi wa seva diski kubwa zaidi.",
     "freeServerDiskOrMoveDataFolder": "Achilia nafasi kwenye diski yake, au hamisha folda ya data kwenye diski kubwa zaidi; itafanya kazi tena pindi nafasi itakapokuwepo.",
     "moveDataFolderToLargerDisk": "Hamisha folda ya data kwenye diski kubwa zaidi.",
-    "railwayVolumeAlmostFull": "Volumu ya Railway ya seva imekaribia kujaa.",
-    "railwayVolumeTooSmall": "Volumu ya Railway ya seva ni ndogo mno kuhifadhi hili.",
+    "railwayVolumeAlmostFull": "Volume ya Railway ya seva imekaribia kujaa.",
+    "railwayVolumeTooSmall": "Volume ya Railway ya seva ni ndogo mno kuhifadhi hili.",
     "growRailwayVolume": "Katika mradi wa Railway, fungua volume iliyounganishwa na huduma na uchague Live Resize. Volume hukua katika mipango ya Hobby na Pro; volume ya mpango wa Trial au Free hubaki 0.5 GB.",
     "storedFilesDiskAway": "Diski ambayo seva hii huhifadhi faili haijaunganishwa.",
-    "askServerAdministratorToConnectDisk": "Muulize msimamizi wa seva aiunganishe; itafanya kazi tena mara tu itakapounganishwa.",
+    "askServerAdministratorToConnectDisk": "Mwombe msimamizi wa seva aiunganishe; itafanya kazi tena mara tu itakapounganishwa.",
     "connectStoredFilesDisk": "Unganisha tena diski (hifadhi katika folda ya data ya seva); itafanya kazi tena mara tu itakapounganishwa.",
     "readDoesNotChangeSavedData": "Usomaji huu haubadilishi data iliyohifadhiwa, kwa hivyo ni salama kujaribu tena.",
     "reloadCurrentBackupBeforeChoosingAnother": "Pakia upya nakala rudufu ya sasa kabla ya kuchagua kitendo kingine.",
     "reloadCurrentBackupStateBeforeContinuing": "Pakia upya hali ya nakala rudufu ya sasa kabla ya kuendelea.",
     "reloadCurrentStateBeforeDecidingWhether": "Pakia upya hali ya sasa kabla ya kuamua ikiwa utajaribu tena.",
-    "reloadSignInPageAndStart": "Sasisha ukurasa wa kuingia kisha uingie tena.",
+    "reloadSignInPageAndStart": "Onyesha upya ukurasa wa kuingia kisha uingie tena.",
     "removeUnneededFilesOrAskOrganization": "Ondoa faili zisizohitajika au mwombe msimamizi wa malipo wa shirika aongeze kikomo.",
     "reportChangedAfterScreenLoaded": "Ripoti ilibadilika baada ya skrini hii kupakiwa.",
     "requestIdentifierBelongsDifferentOperation": "Ombi hili tayari lilitumika kwa kitendo kingine.",
-    "requestIdentifierBelongsDifferentReportRefresh": "Ombi hili tayari lilitumika kwa usasishaji mwingine wa ripoti.",
+    "requestIdentifierBelongsDifferentReportRefresh": "Ombi hili tayari lilitumika katika uonyeshaji upya tofauti wa ripoti.",
     "requestedItemNoLongerExistsOr": "Kipengee kilichoombwa hakipo tena au hakionekani kwa akaunti hii.",
-    "retryExportAfterOtherServerOperation": "Jaribu tena uhamishaji huu baada ya operesheni nyingine ya seva kukamilika.",
-    "retryExportJobAfterServerStorage": "Jaribu tena kazi hii ya uhamishaji baada ya hifadhi ya seva kupona.",
+    "retryExportAfterOtherServerOperation": "Jaribu tena kuhamisha nje baada ya operesheni nyingine ya seva kukamilika.",
+    "retryExportJobAfterServerStorage": "Jaribu tena kazi hii ya kuhamisha nje baada ya hifadhi ya seva kupatikana tena.",
     "retryOnlyAfterAccountOrPermission": "Jaribu tena tu baada ya akaunti au ruhusa kubadilika.",
     "retryOnlyAfterOrganizationSettingChanges": "Jaribu tena tu baada ya mpangilio huo kubadilika.",
     "retrySameContentChangeAfterOther": "Jaribu tena mabadiliko yale yale ya maudhui baada ya operesheni nyingine ya seva kukamilika.",
-    "retrySameContentChangeAfterServer": "Jaribu tena mabadiliko yale yale ya maudhui baada ya hifadhi ya seva kupona.",
+    "retrySameContentChangeAfterServer": "Jaribu tena mabadiliko yale yale ya maudhui baada ya hifadhi ya seva kupatikana tena.",
     "retrySameContentChangeNow": "Jaribu tena mabadiliko yale yale ya maudhui sasa.",
     "changeTooLargeForOneChange": "Hii ni kubwa mno kubadilishwa mara moja. Badiliko moja hubeba hadi 64 MB, pamoja na maandishi.",
     "pageKeepsWhatItHadBefore": "Ukurasa uko kama ulivyokuwa awali.",
-    "makeTheChangeInParts": "Fanya hivyo kwa sehemu: futa kwa sehemu bloku zilizo ndani ya kigeuza kikubwa au sehemu kwanza, na bandika maandishi marefu kwa sehemu.",
+    "makeTheChangeInParts": "Fanya kidogo kidogo: kwanza futa kwa mafungu bloku zilizo ndani ya kikunjo au sehemu kubwa, na ubandike maandishi marefu kwa mafungu.",
     "sameSizeIsRefusedAgain": "Ukubwa huo huo unakataliwa tena; baada ya kugawanywa, ni salama kujaribu tena.",
     "linkCannotBeKeptHere": "Mabadiliko haya yanaunganisha ukurasa au bloku ambayo haiwezi kuunganishwa hapa.",
-    "chooseAnotherPageOrRefresh": "Chagua ukurasa mwingine, au sasisha ukurasa na ujaribu tena.",
-    "sameLinkIsRefusedAgain": "Kuunganisha kipengee kilekile tena kunakataliwa tena.",
-    "retrySameDomainVerificationAfterDns": "Jaribu tena uthibitishaji huo huo wa kikoa baada ya huduma ya uthibitishaji wa DNS kupona.",
+    "chooseAnotherPageOrRefresh": "Chagua ukurasa mwingine, au onyesha upya ukurasa na ujaribu tena.",
+    "sameLinkIsRefusedAgain": "Kuunganisha kipengee kilekile kutakataliwa tena.",
+    "retrySameDomainVerificationAfterDns": "Jaribu tena uthibitishaji huo huo wa kikoa baada ya huduma ya uthibitishaji wa DNS kupatikana tena.",
     "retrySameFileOperationAfterOther": "Jaribu tena operesheni hiyo hiyo ya faili baada ya operesheni nyingine ya seva kukamilika.",
-    "retrySameFileOperationAfterServer": "Jaribu tena operesheni hiyo hiyo ya faili baada ya hifadhi ya seva kupona.",
+    "retrySameFileOperationAfterServer": "Jaribu tena operesheni hiyo hiyo ya faili baada ya hifadhi ya seva kupatikana tena.",
     "retrySameFormOperationAfterOther": "Jaribu tena operesheni hiyo hiyo ya fomu baada ya operesheni nyingine ya seva kukamilika.",
-    "retrySameFormOperationAfterServer": "Jaribu tena operesheni hiyo hiyo ya fomu baada ya hifadhi ya seva kupona.",
+    "retrySameFormOperationAfterServer": "Jaribu tena operesheni hiyo hiyo ya fomu baada ya hifadhi ya seva kupatikana tena.",
     "retrySameOperationAfterOtherServer": "Jaribu tena operesheni hiyo hiyo baada ya operesheni nyingine ya seva kukamilika.",
-    "retrySameOperationAfterServerStorage": "Jaribu tena operesheni hiyo hiyo baada ya hifadhi ya seva kupona.",
+    "retrySameOperationAfterServerStorage": "Jaribu tena operesheni hiyo hiyo baada ya hifadhi ya seva kupatikana tena.",
     "returnSignInWithExistingAccount": "Rudi kuingia kwa akaunti iliyopo.",
     "reviewAndCorrectEnteredServerSettings": "Kagua na urekebishe mipangilio ya seva uliyoingiza.",
     "reviewEnteredValuesAndCorrectHighlighted": "Kagua thamani ulizoingiza na urekebishe taarifa zilizoangaziwa.",
@@ -831,25 +836,25 @@
     "safeRetryAfterServerResourceChecks": "Ni salama kujaribu tena baada ya ukaguzi wa rasilimali za seva kurejea.",
     "safeRetryAfterTemporaryLockClears": "Ni salama kujaribu tena baada ya kufuli la muda kuondolewa.",
     "safeRetryRead": "Ni salama kujaribu tena operesheni hii ya kusoma.",
-    "safeRetrySameAuthenticationOperationAfter": "Ni salama kujaribu tena operesheni hiyo hiyo ya uthibitishaji baada ya hifadhi kupona.",
+    "safeRetrySameAuthenticationOperationAfter": "Ni salama kujaribu tena operesheni hiyo hiyo ya uthibitishaji baada ya hifadhi kupatikana tena.",
     "safeRetrySameContentChangeAfter": "Ni salama kujaribu tena mabadiliko hayo hayo ya maudhui baada ya kufuli la muda kuondolewa.",
-    "safeRetrySameContentChangeAfter2": "Ni salama kujaribu tena mabadiliko hayo hayo ya maudhui baada ya hifadhi kupona.",
-    "safeRetrySameDlpPolicySave": "Ni salama kujaribu tena kuhifadhi sera hiyo hiyo ya DLP baada ya hifadhi kupona.",
+    "safeRetrySameContentChangeAfter2": "Ni salama kujaribu tena mabadiliko hayo hayo ya maudhui baada ya hifadhi kupatikana tena.",
+    "safeRetrySameDlpPolicySave": "Ni salama kujaribu tena kuhifadhi sera hiyo hiyo ya DLP baada ya hifadhi kupatikana tena.",
     "safeRetrySameDlpPolicySave2": "Ni salama kujaribu tena kuhifadhi sera hiyo hiyo ya DLP baada ya kufuli la muda kuondolewa.",
-    "safeRetrySameDomainVerificationAfter": "Ni salama kujaribu tena uthibitishaji huo huo wa kikoa baada ya huduma kupona.",
+    "safeRetrySameDomainVerificationAfter": "Ni salama kujaribu tena uthibitishaji huo huo wa kikoa baada ya huduma kupatikana tena.",
     "safeRetrySameFileOperationAfter": "Ni salama kujaribu tena operesheni hiyo hiyo ya faili baada ya hifadhi kupatikana.",
-    "safeRetrySameFileOperationAfter2": "Ni salama kujaribu tena operesheni hiyo hiyo ya faili baada ya hifadhi kupona.",
+    "safeRetrySameFileOperationAfter2": "Ni salama kujaribu tena operesheni hiyo hiyo ya faili baada ya hifadhi kupatikana tena.",
     "safeRetrySameFileOperationAfter3": "Ni salama kujaribu tena operesheni hiyo hiyo ya faili baada ya kufuli la muda kuondolewa.",
-    "safeRetrySameFormOperationAfter": "Ni salama kujaribu tena operesheni hiyo hiyo ya fomu baada ya hifadhi kupona.",
+    "safeRetrySameFormOperationAfter": "Ni salama kujaribu tena operesheni hiyo hiyo ya fomu baada ya hifadhi kupatikana tena.",
     "safeRetrySameFormOperationAfter2": "Ni salama kujaribu tena operesheni hiyo hiyo ya fomu baada ya kufuli la muda kuondolewa.",
     "safeRetrySameOperationAfterStorage": "Ni salama kujaribu tena operesheni hiyo hiyo baada ya hifadhi kupatikana tena.",
     "safeRetrySameOperationAfterTemporary": "Ni salama kujaribu tena operesheni hiyo hiyo baada ya kufuli la muda kuondolewa.",
-    "safeRetrySameSettingsAfterSecret": "Ni salama kujaribu tena mipangilio hiyo hiyo baada ya hifadhi ya siri kupatikana tena.",
+    "safeRetrySameSettingsAfterSecret": "Ni salama kujaribu tena mipangilio hiyo hiyo baada ya hifadhi ya siri za seva kupatikana tena.",
     "safeRetrySameSettingsSaveAfter": "Ni salama kujaribu tena kuhifadhi mipangilio hiyo hiyo baada ya kusahihisha thamani zisizo sahihi.",
     "safeRetryWithSameJobIdentifier": "Ni salama kujaribu tena kazi hiyo hiyo.",
     "safeRetryWithSameJobIdentity": "Ni salama kujaribu tena kazi hiyo hiyo.",
     "safeSignInInsteadCreatingAnother": "Ni salama kuingia badala ya kuunda akaunti nyingine.",
-    "safeStartNewProviderSignIn": "Ni salama kuanza kuingia kwa mtoa huduma mpya baadaye.",
+    "safeStartNewProviderSignIn": "Ni salama kuanza upya kuingia kupitia mtoa huduma baadaye.",
     "safeTryAgainAfterCorrectingDetails": "Ni salama kujaribu tena baada ya kusahihisha maelezo.",
     "safeTryAgainAfterCorrectingInput": "Ni salama kujaribu tena baada ya kusahihisha ingizo.",
     "safeTryAgainAfterWait": "Ni salama kujaribu tena baada ya kusubiri.",
@@ -870,7 +875,7 @@
     "serverCouldNotLoadBackupState": "Seva haikuweza kupakia hali hiyo ya nakala rudufu.",
     "serverCouldNotProtectAdministratorSecret": "Seva haikuweza kulinda thamani za siri za msimamizi.",
     "serverCouldNotReadAdministratorState": "Seva haikuweza kusoma hali ya msimamizi.",
-    "serverCouldNotReadOneExact": "Seva haikuweza kusoma nakala ya papo hapo ya ripoti inayolingana.",
+    "serverCouldNotReadOneExact": "Seva haikuweza kusoma nakala ya ripoti yenye taarifa zinazolingana.",
     "serverDetectedAndIsolatedIncompleteContent": "Seva iligundua rekodi ya maudhui isiyokamilika na kuitenga kando.",
     "serverFileStorageTemporarilyUnavailable": "Hifadhi ya faili kwenye seva haipatikani kwa muda.",
     "serverFormStorageTemporarilyUnavailable": "Hifadhi ya fomu ya seva haipatikani kwa muda.",
@@ -881,17 +886,17 @@
     "serverStorageTemporarilyUnavailableSoDlp": "Hifadhi ya seva haipatikani kwa muda, kwa hivyo sera ya DLP haikuweza kuhifadhiwa.",
     "signInAttemptIdentifierAlreadyBelongs": "Jaribio hili la kuingia limeshatumika na maelezo tofauti.",
     "signInOrAccountActionLink": "Kiungo cha kuingia au cha hatua za akaunti hakiwezi kutumika tena.",
-    "signInWithAuthorizedAccountOr": "Ingia kwa akaunti iliyoidhinishwa au omba msimamizi akupe ufikiaji.",
+    "signInWithAuthorizedAccountOr": "Ingia kwa akaunti iliyoidhinishwa au mwombe msimamizi akupe ufikiaji.",
     "signInWithExistingAdministratorAccount": "Ingia kwa akaunti ya msimamizi iliyopo.",
-    "signInWithServerAdministratorAccount": "Ingia kwa akaunti ya msimamizi wa seva au omba msimamizi mwingine akupe ufikiaji.",
+    "signInWithServerAdministratorAccount": "Ingia kwa akaunti ya msimamizi wa seva au mwombe msimamizi mwingine akupe ufikiaji.",
     "startAccountActionAgainGetNew": "Anzisha tena hatua ya akaunti ili upate kiungo kipya.",
-    "startReplacementExportFromLatestWorkspace": "Anzisha uhamishaji mbadala kutoka kwa nafasi ya kazi ya hivi punde.",
+    "startReplacementExportFromLatestWorkspace": "Anza kuhamisha nje upya kutoka hali ya sasa ya nafasi ya kazi.",
     "storedBackupDidNotMatchVerified": "Nakala rudufu iliyohifadhiwa haikulingana na faili iliyothibitishwa.",
     "submittedInformationDidNotMeetOperation": "Taarifa iliyowasilishwa haikukidhi masharti ya operesheni.",
-    "tooManyRequestsLimited": "Maombi mengi mno yamefanywa, kwa hivyo operesheni hii imezuiwa.",
+    "tooManyRequestsLimited": "Maombi mengi mno yamefanywa, kwa hivyo operesheni hii imewekewa kikomo.",
     "tooManyRequestsMadeSoOperation": "Kulikuwa na maombi mengi sana, kwa hivyo operesheni hii imewekewa kikomo kwa muda.",
     "tooManyWrongProofs": "Kuthibitisha kuwa ni wewe kumeshindikana mara nyingi mno, kwa hiyo kumesitishwa kwa muda.",
-    "tryAgainAfterServerStorageRecovers": "Jaribu tena baada ya hifadhi ya seva kupona.",
+    "tryAgainAfterServerStorageRecovers": "Jaribu tena baada ya hifadhi ya seva kupatikana tena.",
     "tryAgainInHours_one": "Jaribu tena baada ya saa moja hivi.",
     "tryAgainInHours_other": "Jaribu tena baada ya saa {{count}} hivi.",
     "tryAgainInMinutes_one": "Jaribu tena baada ya dakika moja hivi.",
@@ -899,35 +904,35 @@
     "tryAgainInSeconds_one": "Jaribu tena baada ya sekunde {{count}} hivi.",
     "tryAgainInSeconds_other": "Jaribu tena baada ya sekunde {{count}} hivi.",
     "useAnotherSignInMethodOr": "Tumia njia nyingine ya kuingia au jaribu mtoa huduma huyu baadaye.",
-    "useResumableArchiveUploadSoProgress": "Tumia upakiaji wa kumbukumbu unaoweza kuendelea ili maendeleo yaendelee kutoka hali iliyohifadhiwa.",
-    "useResumableUploadSoProgressCan": "Tumia upakiaji unaoweza kuendelea ili maendeleo yaendelee kutoka hali iliyohifadhiwa.",
+    "useResumableArchiveUploadSoProgress": "Tumia upakiaji wa kumbukumbu unaoweza kuendelea ili uendelee kutoka hali iliyohifadhiwa.",
+    "useResumableUploadSoProgressCan": "Tumia upakiaji unaoweza kuendelea ili uendelee kutoka hali iliyohifadhiwa.",
     "waitForCompletionThenRetryDownload": "Subiri hadi kukamilika, kisha ujaribu tena kupakua.",
     "waitForOtherServerOperationFinish": "Subiri operesheni nyingine ya seva ikamilike, kisha ujaribu tena.",
-    "waitForStorageReconciliationAdvanceThen": "Subiri kidogo ili hifadhi ifikie kiwango, kisha ujaribu tena operesheni hiyo hiyo.",
+    "waitForStorageReconciliationAdvanceThen": "Subiri kidogo ili hifadhi isasishwe, kisha ujaribu tena operesheni hiyo hiyo.",
     "waitMomentBeforeTryingAgain": "Subiri kidogo kabla ya kujaribu tena.",
-    "workspaceChangedWhileExportRunning": "Nafasi ya kazi ilibadilika wakati uhamishaji ulikuwa unaendelea.",
-    "youNotSignedInAndNo": "Hukuwa umeingia, na data ya akaunti haikubadilishwa.",
-    "pageIsLocked": "Ukurasa umefungwa, kwa hivyo mabadiliko hayawezi kufanywa.",
-    "unlockPageThenTryAgain": "Ondoa kufuli la ukurasa kwa ajili yako au kwa kila mtu kutoka kwenye menyu ya ukurasa, kisha ujaribu tena.",
+    "workspaceChangedWhileExportRunning": "Nafasi ya kazi ilibadilika wakati wa kuhamisha nje.",
+    "youNotSignedInAndNo": "Hukuingia kwenye akaunti, na data ya akaunti haikubadilishwa.",
+    "pageIsLocked": "Ukurasa umefungwa kwa kufuli, kwa hivyo mabadiliko hayawezi kufanywa.",
+    "unlockPageThenTryAgain": "Fungua kufuli la ukurasa kwa ajili yako au kwa kila mtu kutoka kwenye menyu ya ukurasa, kisha ujaribu tena.",
     "safeToRetryAfterUnlocking": "Ni salama kujaribu tena baada ya kufungua kufuli la ukurasa.",
-    "databaseIsLocked": "Hifadhidata imefungwa, kwa hivyo haiwezekani kubadilisha sifa na mionekano yake.",
-    "unlockDatabaseThenTryAgain": "Fungua hifadhidata kwa ajili yako au kwa kila mtu kupitia kitufe chake cha “Imefungwa”, kisha ujaribu tena.",
-    "databaseEditorsCanUnlock": "Mtu anayeweza kuhariri hifadhidata pekee ndiye anayeweza kuifungua.",
-    "safeToRetryAfterDatabaseUnlocked": "Ni salama kujaribu tena baada ya hifadhidata kufunguliwa.",
+    "databaseIsLocked": "Hifadhidata imefungwa kwa kufuli, kwa hivyo haiwezekani kubadilisha sifa na mionekano yake.",
+    "unlockDatabaseThenTryAgain": "Fungua kufuli la hifadhidata kwa ajili yako au kwa kila mtu kupitia kitufe chake cha “Imefungwa”, kisha ujaribu tena.",
+    "databaseEditorsCanUnlock": "Mtu anayeweza kuhariri hifadhidata pekee ndiye anayeweza kufungua kufuli lake.",
+    "safeToRetryAfterDatabaseUnlocked": "Ni salama kujaribu tena baada ya kufuli la hifadhidata kufunguliwa.",
     "rowMoveNeedsFullAccess": "Kuihamisha kunahitaji ufikiaji kamili juu yake na ufikiaji wa kuhariri mahali inapohamia.",
-    "askFullAccessHolderToMoveIt": "Mwombe mtu mwenye ufikiaji kamili ahamishe, au chagua mahali unapoweza kuhariri.",
+    "askFullAccessHolderToMoveIt": "Mwombe mtu mwenye ufikiaji kamili aihamishe, au chagua mahali unapoweza kuhariri.",
     "rowMoveRefusedUntilAccess": "Kuhamisha kutakataliwa tena hadi uwe na ufikiaji huo.",
-    "otherWorkspaceCantMoveOrLink": "Vitu havivezi kuhamishwa au kuunganishwa kati ya nafasi za kazi.",
-    "makeItAnewInThatWorkspace": "Unde kipya katika nafasi hiyo ya kazi na unakili maudhui yake. Ukurasa mzima huhamishwa au kunakiliwa huko kutoka Hamisha kwenda, kwa kuchagua nafasi ya kazi.",
+    "otherWorkspaceCantMoveOrLink": "Vitu haviwezi kuhamishwa au kuunganishwa kati ya nafasi za kazi.",
+    "makeItAnewInThatWorkspace": "Kiunde katika nafasi hiyo ya kazi na unakili maudhui yake. Ukurasa mzima huhamishwa au kunakiliwa huko kupitia “Hamisha hadi”, kwa kuchagua nafasi ya kazi.",
     "otherWorkspaceRefusedAgain": "Kujaribu tena kunakataliwa kwa sababu hiyo hiyo.",
     "destinationReadOnly": "Ukurasa unaolengwa unakuruhusu kutazama au kutoa maoni pekee, kwa hivyo hauwezi kuhaririwa.",
     "chooseEditablePlaceOrAskEdit": "Chagua mahali unapoweza kuhariri, au omba ruhusa ya kuhariri ukurasa huo.",
     "destinationReadOnlyRefusedAgain": "Kujaribu tena kutakataliwa hadi uweze kuhariri ukurasa huo.",
-    "signInEndedForThisBrowser": "Kuingia kwa kivinjari hiki kumeisha muda au kumemalizika.",
-    "signInEndedForThisApp": "Kuingia kwa programu hii kumeisha muda au kumemalizika.",
+    "signInEndedForThisBrowser": "Kipindi cha kuingia cha kivinjari hiki kimeisha muda au kimekatishwa.",
+    "signInEndedForThisApp": "Kipindi cha kuingia cha programu hii kimeisha muda au kimekatishwa.",
     "signInAgainToContinue": "Ingia tena ili uendelee.",
     "retryAfterSigningInAgain": "Jaribu tena baada ya kuingia tena.",
-    "serverRestoredSinceDeviceCopies": "Data ya seva hii imebadilika, na nakala za kifaa hiki ni za kabla.",
+    "serverRestoredSinceDeviceCopies": "Data ya seva hii imebadilika, na nakala za kifaa hiki ni za kabla ya hapo.",
     "changeKeptOnThisDeviceOnly": "Mabadiliko hayakuhifadhiwa kwenye seva; yako kwenye kifaa hiki pekee.",
     "takeServerContentAnew": "Chagua “Pakia upya kutoka kwa seva” ili kupata maudhui ya sasa ya seva.",
     "retryAfterTakingContentAnew": "Jaribu tena baada ya kupakia upya kutoka kwa seva.",
@@ -936,12 +941,12 @@
     "retryAfterChangingWhatUsesProperty": "Rejesha kwanza sifa iliyofutwa ili uweze kuibadilisha.",
     "workspaceAlreadyHasContentForArchive": "Nafasi hii ya kazi tayari ina maudhui, kwa hivyo kumbukumbu ya Leafen haiwezi kuingizwa ndani yake.",
     "makeNewWorkspaceToImportArchive": "Unda nafasi mpya ya kazi na uingize kumbukumbu hii huko.",
-    "retryInNewWorkspace": "Unaweza kuingiza tena katika nafasi mpya ya kazi.",
+    "retryInNewWorkspace": "Unaweza kuiingiza tena katika nafasi mpya ya kazi.",
     "workspaceMoveLargerThanServerTakes": "Seva mpya ilikataa hatua ya mwisho ya uhamishaji kwa kuwa ni kubwa kuliko inavyoweza kupokea: nafasi ya kazi ina watu wengi wa kuoanisha kuliko uhamishaji mmoja unaoweza kubeba.",
     "askNewServerAboutMoveSize": "Nafasi ya kazi inabaki hapa kama ilivyokuwa. Muulize anayeendesha seva mpya ni kiasi gani ombi moja linaweza kubeba huko.",
     "sameMoveStopsAgain": "Kuhamisha nafasi ya kazi hiyo hiyo tena kutakwama katika hatua hiyo hiyo.",
     "importFileDoesNotFitFormat": "Faili hii haiendani na muundo unaosomwa na Leafen, kwa hivyo hakuna kilichoingizwa.",
-    "exportFileAgainToImport": "Toa faili tena kutoka mahali ilipotengenezwa, kisha uingize faili hiyo.",
+    "exportFileAgainToImport": "Hamisha faili nje tena kutoka mahali ilipotengenezwa, kisha uingize faili hiyo.",
     "sameFileRefusedAgain": "Kuingiza faili hiyo hiyo tena hakutafanya kazi.",
     "pageBusyWithAnotherChange": "Ukurasa huu una mabadiliko mengine yanayoendelea, kwa hivyo hauwezi kuhaririwa kwa muda.",
     "tryAgainOnceThatChangeIsDone": "Jaribu tena baada ya mabadiliko hayo kukamilika.",
@@ -955,12 +960,15 @@
     "tryAgainOnceRestored": "Kujaribu tena hakutafanya kazi hadi ukurasa urejeshwe.",
     "databaseItemInTrashCantChange": "Kipengee cha hifadhidata kilichopo kwenye Tupio hakiwezi kubadilishwa hadi kirejeshwe.",
     "restoreDatabaseItemThenTryAgain": "Rejesha kipengee kutoka Tupio, kisha ujaribu tena.",
-    "lockChangedSince": "Mahali pengine wakati huo, hali ya kufuli ya ukurasa ilibadilika, kwa hiyo mabadiliko ya kufuli yaliyofanywa hapa hayakutekelezwa.",
-    "archiveChangedSince": "Mahali pengine wakati huo, hali ya kumbukumbu ya ukurasa ilibadilika, kwa hiyo mabadiliko ya kumbukumbu yaliyofanywa hapa hayakutekelezwa.",
-    "placeChangedSince": "Mahali pengine wakati huo, ukurasa ulihamishwa, kwa hiyo uhamishaji uliofanywa hapa haukutekelezwa.",
-    "trashChangedSince": "Mahali pengine wakati huo, ukurasa ulihamishwa kwenye Takataka au ukarejeshwa, kwa hiyo mabadiliko ya uhamishaji au urejeshaji yaliyofanywa hapa hayakutekelezwa.",
-    "viewChangedSince": "Mahali pengine wakati huo, mtazamo huu ulifutwa au mpangilio huo huo ulibadilishwa, kwa hiyo mabadiliko yaliyofanywa hapa hayakutekelezwa.",
-    "databaseItemGoneSince": "Mahali pengine wakati huo, kipengee hiki cha hifadhidata kilifutwa kabisa au hukuweza tena kukifikia, kwa hiyo mabadiliko yaliyofanywa hapa hayakutekelezwa.",
+    "lockChangedSince": "Ukurasa ulifungwa kwa kufuli au kufunguliwa mahali pengine kwa wakati huo, kwa hiyo mabadiliko ya kufuli yaliyofanywa hapa hayakutekelezwa.",
+    "archiveChangedSince": "Ukurasa uliwekwa kwenye kumbukumbu au kutolewa humo mahali pengine kwa wakati huo, kwa hiyo mabadiliko yaliyofanywa hapa hayakutekelezwa.",
+    "placeChangedSince": "Ukurasa ulihamishwa kwingine kwa wakati huo, kwa hiyo uhamishaji uliofanywa hapa haukutekelezwa.",
+    "trashChangedSince": "Ukurasa ulihamishwa kwenye Tupio au kurejeshwa mahali pengine kwa wakati huo, kwa hiyo mabadiliko yaliyofanywa hapa hayakutekelezwa.",
+    "viewChangedSince": "Mwonekano huu ulifutwa au mpangilio huo huo ulibadilishwa mahali pengine kwa wakati huo, kwa hiyo mabadiliko yaliyofanywa hapa hayakutekelezwa.",
+    "databaseItemGoneSince": "Kipengee hiki cha hifadhidata kilifutwa kabisa mahali pengine, au ulipoteza ufikiaji wake, kwa wakati huo, kwa hiyo mabadiliko yaliyofanywa hapa hayakutekelezwa.",
+    "blockKindKept": "Bloku inayoonyeshwa na nakala zilizosawazishwa, au yenye faili au hifadhidata ndani yake, ingepoteza maudhui hayo ikigeuzwa kuwa aina nyingine ya bloku, kwa hivyo iliachwa kama ilivyo.",
+    "addBlockBelowInstead": "Ikiwa unahitaji maandishi hapo, ongeza bloku mpya chini yake.",
+    "sameTurnIsRefusedAgain": "Kujaribu bloku ile ile tena hakutaibadilisha.",
     "changeAgainAsItStands": "Angalia hali yake sasa, na uibadilishe tena ikiwa bado unataka.",
     "tryAgainAsItStands": "Ni salama kuibadilisha tena kuanzia hali yake ya sasa.",
     "tryAgainOnceDatabaseItemRestored": "Kujaribu tena hakutasaidia hadi kipengee kirejeshwe.",
@@ -973,6 +981,6 @@
     "keepOptionsOrDeleteOneByOne": "Acha chaguo hizo, au zifute moja baada ya nyingine kutoka kwenye menyu ya kila chaguo.",
     "optionsRefusedUntilKeptOrDeleted": "Kujaribu tena kama ilivyo kunakataliwa kwa sababu hiyo hiyo.",
     "providerEmailUnverified": "Mtoa huduma wa kuingia hasemi kwamba anwani hii ya barua pepe imethibitishwa.",
-    "providerEmailUnverifiedNext": "Omba msimamizi wako amwambie mtoa huduma aitume kama iliyothibitishwa, au akuongeze kupitia saraka ya kampuni."
+    "providerEmailUnverifiedNext": "Mwombe msimamizi wako amwambie mtoa huduma aitume kama iliyothibitishwa, au akuongeze kupitia saraka ya kampuni."
   }
 }

@@ -10,7 +10,7 @@
   "editIcon": "Simgeyi düzenle",
   "editLayout": "Düzeni düzenle",
   "editTitle": "Başlığı düzenle",
-  "emptyTogglePrompt": "Bu açılır liste boş. Tıklayın ya da blokları içine sürükleyin.",
+  "emptyTogglePrompt": "Bu katlanır liste boş. Tıklayın ya da blokları içine sürükleyin.",
   "groupDate": "Tarih",
   "groupLinkToPage": "Sayfaya bağlantı",
   "groupNewPage": "Yeni sayfa",
@@ -38,12 +38,11 @@
     "slashQuery": "Aramak için yazın…"
   },
   "common": {
-    "addCaption": "Altyazı ekle",
-    "captionPlaceholder": "Altyazı yazın…",
+    "captionPlaceholder": "Açıklama yazın…",
     "change": "Değiştir",
     "close": "Kapat",
     "download": "İndir",
-    "embed": "Gömme",
+    "embed": "Gömülü içerik",
     "open": "Aç",
     "openNewTab": "Yeni sekmede aç",
     "replace": "Değiştir",
@@ -53,7 +52,7 @@
     "untitled": "Başlıksız",
     "uploading": "Yükleniyor…",
     "ok": "Tamam",
-    "clearInput": "Girişi temizle"
+    "clearInput": "Girdiyi temizle"
   },
   "comments": {
     "add": "Yorum ekle",
@@ -68,8 +67,8 @@
     "reactionThread": "Metne {{emoji}} tepkisi, {{people}} kişi"
   },
   "toggle": {
-    "close": "Açılır listeyi kapat",
-    "open": "Açılır listeyi aç"
+    "close": "Katlanır listeyi kapat",
+    "open": "Katlanır listeyi aç"
   },
   "tabs": {
     "add": "Sekme ekle",
@@ -121,7 +120,7 @@
     "insertRight": "Sağa ekle",
     "duplicate": "Çoğalt",
     "mergeCells": "Hücreleri birleştir",
-    "unmergeCells": "Birleştirmeyi kaldır",
+    "unmergeCells": "Hücreleri ayır",
     "clearContents": "İçeriği temizle",
     "delete": "Sil",
     "searchActions": "İşlem ara…",
@@ -131,7 +130,7 @@
     "resizeTip": "Satır/sütun eklemek veya kaldırmak için **sürükleyin**"
   },
   "image": {
-    "caption": "Görsel altyazısı",
+    "caption": "Görsel açıklaması",
     "closePreview": "Görsel önizlemeyi kapat",
     "closeKey": "esc",
     "editLink": "Bağlantıyı düzenle",
@@ -146,7 +145,7 @@
       "align_left": "Sola hizalama",
       "align_center": "Ortaya hizalama",
       "align_right": "Sağa hizalama",
-      "caption": "Altyazı ekle",
+      "caption": "Açıklama ekle",
       "fullScreen": "Bloğu tam ekranda aç",
       "download": "Dosyayı indir",
       "menu": "Blok işlemleri menüsünü aç",
@@ -155,7 +154,7 @@
     "tips": {
       "comment": "Yorum yap",
       "align": "Hizalama",
-      "caption": "Altyazı",
+      "caption": "Açıklama",
       "crop": "Kırp",
       "fullScreen": "Genişlet",
       "download": "İndir",
@@ -176,32 +175,32 @@
     "place_other": "{{position}} / {{count}}"
   },
   "media": {
-    "audioCaption": "Ses altyazısı",
+    "audioCaption": "Ses açıklaması",
     "audioPlaybackFailed": "Bu ses oynatılamadı. Değiştirin veya orijinal dosyayı açın.",
     "audioFormatUnplayable": "Bu cihaz {{extension}} biçimindeki sesi oynatamıyor. Dosyayı değiştirin ya da orijinalini açın.",
     "audioFormatUnplayableNoOriginal": "Bu cihaz {{extension}} biçimindeki sesi oynatamıyor. Dosyayı değiştirin.",
     "embeddedVideo": "Gömülü video",
     "openAudio": "Ses bağlantısını yeni sekmede aç",
     "openVideo": "Video bağlantısını yeni sekmede aç",
-    "videoCaption": "Video altyazısı",
+    "videoCaption": "Video açıklaması",
     "viewOriginal": "Orijinal medya kaynağını görüntüle",
     "play": "Oynat",
-    "videoFormatUnplayable": "Bu cihaz videonun formatını ({{extension}}) desteklemiyor.",
+    "videoFormatUnplayable": "Bu cihaz videonun biçimini ({{extension}}) desteklemiyor.",
     "videoLoadFailed": "Video yüklenemedi.",
     "unknownFormat": "bilinmeyen"
   },
   "bookmark": {
-    "invalidLink": "Lütfen geçerli bir bağlantı girin",
+    "invalidLink": "Geçerli bir bağlantı girin",
     "label": "Yer imi",
     "openNamed": "{{title}} yer imini yeni sekmede aç"
   },
   "embed": {
-    "caption": "Yerleştirme altyazısı",
+    "caption": "Gömülü içerik açıklaması",
     "invalidLink": "Geçerli bir bağlantı girin.",
     "madeBookmark": "Bu bağlantı gömülemedi, bu yüzden önizlemeye dönüştürüldü.",
     "publicUnavailable": "Bu gömülü içerik herkese açık bir bağlantıdan görüntülenemez.",
     "fileNotFound": "Gömülü dosya bulunamadı.",
-    "loading": "Gömme yükleniyor…",
+    "loading": "Gömülü içerik yükleniyor…",
     "loadFailed": "Gömülü içerik yüklenemedi.",
     "serviceTitle": "{{service}} gömülü içeriği",
     "unknownLink": "Tanınmayan URL",
@@ -218,20 +217,29 @@
     }
   },
   "file": {
-    "caption": "Dosya altyazısı",
-    "downloadNamed": "{{fileName}} indir",
+    "caption": "Dosya açıklaması",
+    "downloadNamed": "{{fileName}} dosyasını indir",
     "label": "Dosya",
     "openNamed": "{{fileName}} dosyasını yeni sekmede aç",
     "openNamedInApp": "{{fileName}} dosyasını {{app}} içinde aç",
-    "previewNamed": "{{fileName}} önizle",
+    "previewNamed": "{{fileName}} dosyasını önizle",
     "previewDownload": "İndir",
     "previewDownloadDocument": "Dosyayı indir",
+    "sealedTitle": "Bu dosya şifreyle korunuyor",
+    "sealedBody": "Dosyayı görüntülemek için şifreyi girin.",
+    "sealedWrong": "Bu şifre doğru değil. Tekrar deneyin.",
+    "sealedPassword": "Şifre",
+    "sealedOpen": "Aç",
+    "sealedUnknown": "Bu dosya, burada açılmasına izin vermeyen bir yöntemle korunuyor. Dosyayı indirip başka bir uygulamada açın.",
+    "previewOpening": "Belge açılıyor…",
+    "previewComing": "{{come}} / {{there}} · %{{percent}}",
+    "previewStalled": "Dosyanın indirilmesi yarıda kaldı. Bu pencereyi kapatıp dosyayı yeniden açın.",
     "previewFailed": "Bu belgenin önizlemesi burada gösterilemiyor. Açmak için indirin.",
     "previewUnavailable": "Önizleme yüklenemedi",
     "previewUnavailableReason": "Bu dosya bir hata nedeniyle yüklenemedi.",
     "previewDownloadFile": "Dosyayı indir",
     "previewAddToPage": "Sayfaya ekle",
-    "previewAddToPageSearch": "Sayfaya ekle...",
+    "previewAddToPageSearch": "Sayfaya ekle…",
     "previewAdded": "Sayfaya eklendi",
     "previewAddFailed": "Bu sayfaya eklenemedi",
     "previewAddNoAccess": "Eklenemedi: bu sayfayı düzenleme izniniz yok",
@@ -239,7 +247,6 @@
     "previewCurrentPage": "Geçerli sayfa",
     "previewNoPages": "Sonuç yok",
     "previewNewPrivatePage": "Yeni özel sayfa",
-    "previewFit": "Sayfaya sığdır",
     "previewResetZoom": "Yakınlaştırmayı sıfırla",
     "previewExit": "Çık",
     "previewZoom": "Yakınlaştırma",
@@ -257,11 +264,11 @@
     "downloadBlocked": "Kuruluşunuz dosya indirmeyi engelliyor",
     "downloadUnavailable": "İndirilemiyor",
     "saveCopyToDrive": "Drive'a kopya kaydet",
-    "savingCopyToDrive": "“{{name}}” öğesinin bir kopyası Drive'ım'a kaydediliyor…",
-    "savedCopyToDrive": "Drive'ım'a bir kopya kaydedildi",
+    "savingCopyToDrive": "“{{name}}” dosyasının bir kopyası Drive'ım bölümüne kaydediliyor…",
+    "savedCopyToDrive": "Drive'ım bölümüne bir kopya kaydedildi",
     "openInDrive": "Drive'da aç",
     "copyToDriveFailed": "Drive'a kopya kaydedilemedi.",
-    "copyToDriveNoRoom": "Sürücünüzde yeterli boş alan olmadığı için kopya kaydedilmedi."
+    "copyToDriveNoRoom": "Drive'ınızda yeterli boş alan olmadığı için kopya kaydedilmedi."
   },
   "childPage": {
     "iconFailed": "Sayfanın simgesi değiştirilemedi",
@@ -280,7 +287,7 @@
     "mentionDeletedBy": "Silen:",
     "noPages": "Sonuç yok",
     "search": "Sayfa ara",
-    "searchPlaceholder": "Bir sayfa ara…",
+    "searchPlaceholder": "Sayfa ara…",
     "selectTitle": "Sayfa seç",
     "unavailable": "Bağlı sayfa kullanılamıyor",
     "comment": "Yorum"
@@ -313,13 +320,13 @@
     "empty": "Boş senkronize blok",
     "original": "Orijinal",
     "thisPage": "Bu sayfa",
-    "otherPages_one": "{{count}} başka sayfaya senkronize",
-    "otherPages_other": "{{count}} başka sayfaya senkronize",
-    "otherPagesAtLeast_one": "{{count}}+ başka sayfaya senkronize",
-    "otherPagesAtLeast_other": "{{count}}+ başka sayfaya senkronize",
+    "otherPages_one": "{{count}} başka sayfayla senkronize",
+    "otherPages_other": "{{count}} başka sayfayla senkronize",
+    "otherPagesAtLeast_one": "{{count}}+ başka sayfayla senkronize",
+    "otherPagesAtLeast_other": "{{count}}+ başka sayfayla senkronize",
     "places": "Senkronize bloğun bulunduğu sayfalar",
     "placesMore": "Daha fazla göster",
-    "placesHead": "Şunlara senkronize:",
+    "placesHead": "Şunlarla senkronize:",
     "removeAllConfirm": "Bu senkronize bloğun 10'dan fazla kopyası olduğundan, hepsinin senkronizasyonu kaldırılırsa tüm kopyalar silinir ve bu işlem geri alınamaz.",
     "unavailable": "Orijinal blok kullanılamıyor.",
     "noAccess": "Erişim yok",
@@ -332,7 +339,7 @@
     "editingOriginal": "Orijinal düzenleniyor",
     "copyBlock": "Senkronize bloğu kopyala",
     "openPlaces": "Geri bağlantıları aç",
-    "pageInTrash": "Özgün sayfa çöp kutusunda.",
+    "pageInTrash": "Orijinal sayfa çöp kutusunda.",
     "openPage": "Sayfayı aç",
     "originalPageDeleted": "Orijinal bloğun sayfası silindi.",
     "viewDeletedPage": "Silinen sayfayı görüntüle",
@@ -385,12 +392,13 @@
     "inlinePlacement": "satır içi",
     "label": "Veritabanı",
     "unavailable": "Veritabanı kullanılamıyor",
+    "heldBack": "Bu veritabanı başka bir yere taşınırken taşıma takıldı, bu yüzden şu anda bir bölümü burada değil. Hiçbir şey kaybolmadı: geri geldiğinde burada yeniden bütün olarak görünür.",
     "noAccess": "Erişim yok",
     "noAccessBody": "Bu görünümün gösterdiği veritabanını açabilen kişiler içeriğini görebilir.",
-    "duplicating": "Çoğaltılıyor...",
+    "duplicating": "Çoğaltılıyor…",
     "duplicateFailed": "Bloklar çoğaltılamadı",
     "turnFailed": "Veritabanı dönüştürülemedi",
-    "copying": "Yükleniyor..."
+    "copying": "Yükleniyor…"
   },
   "mention": {
     "changeDueDate": "Son tarihi değiştir",
@@ -400,15 +408,15 @@
     "mentionOnly": "Yalnızca bahset",
     "closeMenu": "Bahset menüsünü kapat",
     "closePageLinkMenu": "Sayfa bağlantısı menüsünü kapat",
-    "label": "Bahset",
+    "label": "Bahsetme",
     "noPages": "Sayfa yok",
     "noResults": "Sonuç yok",
     "noResultsFor": "“{{query}}” için sonuç yok",
     "morePages_one": "{{count}} sonuç daha",
     "morePages_other": "{{count}} sonuç daha",
-    "remind-today": "Bugün {{time}} saatinde beni hatırlat",
-    "remind-tomorrow": "Yarın {{time}} saatinde beni hatırlat",
-    "remind-next-week": "Önümüzdeki pazartesi {{time}} saatinde beni hatırlat",
+    "remind-today": "Bugün {{time}} saatinde bana hatırlat",
+    "remind-tomorrow": "Yarın {{time}} saatinde bana hatırlat",
+    "remind-next-week": "Önümüzdeki pazartesi {{time}} saatinde bana hatırlat",
     "nextTuesdayAfternoon": "Gelecek salı 15:00",
     "nextTuesdayAfternoonComment": "Gelecek salı 15:00",
     "template": {
@@ -420,21 +428,21 @@
       "whenDuplicated": "Çoğaltıldığında"
     },
     "subPageNamed": "Yeni “{{title}}” alt sayfası",
-    "addPageNamed": "Yeni “{{title}}” sayfası…",
+    "addPageNamed": "Şuraya yeni “{{title}}” sayfası…",
     "addPageTitle": "Yeni sayfanın ekleneceği yer",
     "addPagePlaceholder": "Sayfanın ekleneceği yeri ara…",
     "addPageFailed": "Sayfa eklenemedi",
     "pageCreatedWithoutMention": "Sayfa oluşturuldu ancak bahsetme eklenemeden önce orijinal metin değişti. Yeni sayfayı kenar çubuğunda bulabilirsiniz.",
     "invite": "Davet et",
-    "inviteNamed": "“{{name}}” davet et…",
-    "getReminder": "Beni hatırlat",
+    "inviteNamed": "“{{name}}” kişisini davet et…",
+    "getReminder": "Bana hatırlat",
     "tomorrowAt": "Yarın {{time}}",
-    "commentHint": "Kişiden, sayfadan veya tarihten bahset…",
-    "dateHint": "Tarihten bahset…",
+    "commentHint": "Bir kişiden, sayfadan veya tarihten bahsedin…",
+    "dateHint": "Bir tarihten bahsedin…",
     "todayAt": "Bugün {{time}}",
     "addSubPage": "Yeni alt sayfa ekle",
-    "addPage": "Yeni sayfa ekle…",
-    "inviteAsk": "Sayfaya davet et?",
+    "addPage": "Şuraya yeni sayfa ekle…",
+    "inviteAsk": "Sayfaya davet edilsin mi?",
     "inviteAskDetail": "Sayfaya davet edilmediği sürece bildirim almaz.",
     "inviteIgnore": "Yoksay",
     "inviteSent": "Davet gönderildi",
@@ -442,21 +450,31 @@
     "inviteFailed": "Davet edilemedi.",
     "inviteUndoFailed": "Davet geri alınamadı.",
     "reachInvite": "Bu sayfaya davet edilebilir",
-    "reachSilent": "Bildirim alamaz",
-    "fromNow": "{{distance}} sonra",
-    "ago": "{{distance}} önce",
-    "distanceMinutes_one": "{{count}} dakika",
-    "distanceMinutes_other": "{{count}} dakika",
-    "distanceHours_one": "{{count}} saat",
-    "distanceHours_other": "{{count}} saat",
-    "distanceDays_one": "{{count}} gün",
-    "distanceDays_other": "{{count}} gün",
-    "distanceWeeks_one": "{{count}} hafta",
-    "distanceWeeks_other": "{{count}} hafta",
-    "distanceMonths_one": "{{count}} ay",
-    "distanceMonths_other": "{{count}} ay",
-    "distanceYears_one": "{{count}} yıl",
-    "distanceYears_other": "{{count}} yıl"
+    "reachSilent": "Bildirim almaz",
+    "fromMinutes_one": "{{count}} dakika sonra",
+    "fromMinutes_other": "{{count}} dakika sonra",
+    "fromHours_one": "{{count}} saat sonra",
+    "fromHours_other": "{{count}} saat sonra",
+    "fromDays_one": "{{count}} gün sonra",
+    "fromDays_other": "{{count}} gün sonra",
+    "fromWeeks_one": "{{count}} hafta sonra",
+    "fromWeeks_other": "{{count}} hafta sonra",
+    "fromMonths_one": "{{count}} ay sonra",
+    "fromMonths_other": "{{count}} ay sonra",
+    "fromYears_one": "{{count}} yıl sonra",
+    "fromYears_other": "{{count}} yıl sonra",
+    "agoMinutes_one": "{{count}} dakika önce",
+    "agoMinutes_other": "{{count}} dakika önce",
+    "agoHours_one": "{{count}} saat önce",
+    "agoHours_other": "{{count}} saat önce",
+    "agoDays_one": "{{count}} gün önce",
+    "agoDays_other": "{{count}} gün önce",
+    "agoWeeks_one": "{{count}} hafta önce",
+    "agoWeeks_other": "{{count}} hafta önce",
+    "agoMonths_one": "{{count}} ay önce",
+    "agoMonths_other": "{{count}} ay önce",
+    "agoYears_one": "{{count}} yıl önce",
+    "agoYears_other": "{{count}} yıl önce"
   },
   "databaseSource": {
     "choose": "Veritabanı kaynağını seç",
@@ -477,10 +495,10 @@
     "due": "Son tarih: {{date}}"
   },
   "callout": {
-    "changeIcon": "Çağrı simgesini değiştir"
+    "changeIcon": "Bilgi kutusu simgesini değiştir"
   },
   "code": {
-    "caption": "Kod altyazısı",
+    "caption": "Kod açıklaması",
     "copy": "Kodu panoya kopyala",
     "copied": "Kod panoya kopyalandı",
     "previewFormat": "Dil önizleme biçimi açılır menüsünü aç",
@@ -491,7 +509,7 @@
     "downloadDiagram": "Diyagramı JPEG olarak indir",
     "diagramPreview": "Diyagram önizlemesi",
     "language": "Dil açılır menüsünü aç",
-    "plainText": "Düz Metin",
+    "plainText": "Düz metin",
     "notionFormula": "Notion Formülü",
     "smalltalk": "Smalltalk",
     "toggleWrap": "Kodu kaydır",
@@ -511,7 +529,7 @@
     }
   },
   "pastedLink": {
-    "createImage": "Görseli göm",
+    "createImage": "Görsel göm",
     "miroBoard": "Miro panosu",
     "namedEmbed": "{{name}} olarak göm",
     "options": "Yapıştırılan bağlantı seçenekleri",
@@ -589,6 +607,8 @@
     "notFound": "PDF dosyası bulunamadı",
     "publicUnavailable": "Bu PDF herkese açık bir bağlantıdan önizlenemez.",
     "previewFailed": "PDF önizlemesi yüklenemedi",
+    "locked": "Bu PDF şifreyle korunuyor.",
+    "unlock": "Şifreyi gir",
     "previewNamed": "PDF önizlemesi: {{fileName}}",
     "previewUnavailable": "PDF önizlemesi kullanılamıyor",
     "linkPreviewFailed": "Bu bağlantılı PDF burada önizlenemez",
@@ -624,7 +644,7 @@
     "platformMarkHint": "Bu uygulama tarafından kendi çerçevesinde gösterilir; bu sayfadan yalnızca uygulamanın okuyabildiklerini görür.",
     "more": "Daha fazla",
     "loading": "Blok açılıyor…",
-    "signedOut": "Bu blok yayımlanmış bir sayfada gösterilmez.",
+    "signedOut": "Bu blok yayınlanmış bir sayfada gösterilmez.",
     "openInLeafen": "Leafen'de aç"
   },
   "blockEmpty": {
@@ -638,30 +658,30 @@
       "row": "Görsel ekle",
       "upload": "Dosya yükle",
       "placeholder": "Görsel bağlantısını yapıştırın…",
-      "submit": "Görsel yerleştir",
-      "hint": "Web'deki her görselle çalışır"
+      "submit": "Görsel göm",
+      "hint": "Web'deki bir resmin bağlantısını kullanın"
     },
     "video": {
-      "row": "Video yerleştir veya yükle",
+      "row": "Video göm veya yükle",
       "placeholder": "Video bağlantısını yapıştırın…",
-      "submit": "Video yerleştir",
-      "hint": "YouTube, Vimeo ve daha fazlasıyla çalışır"
+      "submit": "Video göm",
+      "hint": "YouTube, Vimeo veya başka bir video sitesinden bağlantı kullanın"
     },
     "audio": {
       "row": "Ses dosyası ekle",
-      "submit": "Ses yerleştir",
+      "submit": "Ses göm",
       "hint": "MP3, WAV ve OGG dosyalarını destekler"
     },
     "file": {
-      "row": "Dosya yükle veya yerleştir",
+      "row": "Dosya yükle veya göm",
       "placeholder": "Dosya bağlantısını yapıştırın…",
-      "submit": "Bağlantı yerleştir",
+      "submit": "Bağlantıyı göm",
       "hint": "PDF, Google Drive, Google Maps, CodePen bağlantılarını ve daha fazlasını destekler"
     },
     "pdf": {
-      "row": "PDF yerleştir",
-      "submit": "PDF yerleştir",
-      "hint": "PDF dosyası yerleştir"
+      "row": "PDF göm",
+      "submit": "PDF göm",
+      "hint": "Bir PDF'in bağlantısını kullanın"
     },
     "bookmark": {
       "row": "Web yer imi ekle",
@@ -670,23 +690,23 @@
       "hint": "Bir bağlantıyı önizlemeli yer imine dönüştürün."
     },
     "embed": {
-      "row": "Google Docs, Google Maps, Spotify, PDF gibi bir yerleştirme ekle…",
-      "submit": "Bağlantı yerleştir"
+      "row": "Google Docs, Google Maps, Spotify, PDF gibi kaynaklardan gömülü içerik ekle…",
+      "submit": "Bağlantıyı göm"
     },
     "service": {
       "submit": "Bağlantı",
-      "embedLink": "Bağlantı yerleştir",
-      "embedMap": "Harita yerleştir",
-      "embedNamed": "{{service}} yerleştir"
+      "embedLink": "Bağlantıyı göm",
+      "embedMap": "Haritayı göm",
+      "embedNamed": "{{service}} içeriği göm"
     },
     "serviceHint": {
-      "google_maps": "Google Maps'teki yerlerle çalışır",
+      "google_maps": "Google Maps'teki bir yerin bağlantısını kullanın",
       "miro": "Herkese açık paylaşılan bir Miro panosunun bağlantısını kullanın",
-      "excalidraw": "Excalidraw beyaz tahtalarıyla çalışır",
-      "loom": "Herhangi bir Loom paylaşım bağlantısıyla çalışır",
-      "typeform": "Herkese açık herhangi bir Typeform bağlantısıyla çalışır",
-      "codepen": "Herkese açık herhangi bir CodePen bağlantısıyla çalışır…",
-      "replit": "Replit ile çalışır"
+      "excalidraw": "Bir Excalidraw çiziminin bağlantısını kullanın",
+      "loom": "Loom'dan bir paylaşım bağlantısı kullanın",
+      "typeform": "Herkese açık bir Typeform'un bağlantısını kullanın",
+      "codepen": "Herkese açık bir CodePen'in bağlantısını kullanın",
+      "replit": "Bir Replit projesinin bağlantısını kullanın"
     }
   }
 }

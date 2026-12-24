@@ -1,0 +1,80 @@
+diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
+index fcc877d..c01b310 100644
+--- a/crates/ui-egui/src/canvas.rs
++++ b/crates/ui-egui/src/canvas.rs
+@@ -58,7 +58,7 @@ pub(crate) use cursor::caret_color_on;
+ #[cfg(test)]
+ pub(crate) use cursor::caret_contrast;
+ pub use cursor::{caret_screen, pos_from_screen};
+-use geometry::MARKUP_WIDTH;
++use geometry::{COMMENTS_ROOM, MARKUP_WIDTH};
+ pub use geometry::{markup_width, sync_fit_zoom};
+ use input::UnitDrag;
+ pub(crate) use input::{hold_document_selection, release_document_selection};
+@@ -747,17 +747,16 @@ fn top_kept(shown: &ShownPages) -> Option<GoTo> {
+     Some(if at.y <= 0.0 { GoTo::Top { page: page.page, fraction: 0.0 } } else { GoTo::Point { page: page.page, at, view: (0.5, 0.0) } })
+ }
+ 
+-/// The column the layout keeps beside each page for its markup, page points, in a view `room` wide. A page alone in its
+-/// row with that room beside it (One Page per Row) stands in the middle together with it, whether or not anything is
+-/// there: as wide zoomed out as at 100 %, and so wide that no second page has room beside it.
+-fn beside_page(app: &WordApp, state: &PageViewState, layout: &DocLayout, room: f32) -> f64 {
++/// The column the layout keeps beside each page for its markup, page points. A page alone in its row with that room
++/// beside it (One Page per Row) stands in the middle together with it, whether or not anything is there: as wide on the
++/// screen zoomed out as at 100 %, and wider only for the cards of a page zoomed in.
++fn beside_page(app: &WordApp, state: &PageViewState) -> f64 {
+     let v = &app.session.view;
+-    if !(state.fit == Fit::None && v.single_column && v.comments_beside) {
+-        return f64::from(markup_width(app));
++    if state.fit == Fit::None && v.single_column && v.comments_beside {
++        (f64::from(COMMENTS_ROOM / PX_PER_PT) / state.zoom).max(f64::from(MARKUP_WIDTH))
++    } else {
++        f64::from(markup_width(app))
+     }
+-    let widest = layout.pages.iter().map(|p| f64::from(p.w)).fold(0.0, f64::max);
+-    let half_the_view = f64::from(room) / (2.0 * state.zoom * f64::from(PX_PER_PT));
+-    (f64::from(MARKUP_WIDTH) / state.zoom.min(1.0)).max(half_the_view - widest)
+ }
+ 
+ /// Every page of the pass's layout on screen: the layout's content rects moved by where a placed page shows.
+@@ -916,8 +915,10 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
+         && app.session.view.mode == wordcraft_layout::ViewMode::Print
+         && crate::chrome::Screen::of(&app.session.view) == crate::chrome::Screen::Normal;
+     let options = LayoutOptions {
+-        markup: beside_page(app, &state, layout, full.width()),
++        markup: beside_page(app, &state),
+         min_columns: if app.session.view.multi_page { 2 } else { 1 },
++        // A page alone in its row, however wide a view leaves room for a second.
++        max_columns: usize::from(app.session.view.single_column),
+         ..LayoutOptions::WORD
+     };
+     let paper = DataColor::new(paper_color(app));
+diff --git a/crates/ui-egui/src/canvas/geometry.rs b/crates/ui-egui/src/canvas/geometry.rs
+index c3ab146..907a765 100644
+--- a/crates/ui-egui/src/canvas/geometry.rs
++++ b/crates/ui-egui/src/canvas/geometry.rs
+@@ -6,6 +6,10 @@ pub(super) const FLOAT_WIDTH: f32 = 216.0;
+ /// Width of the column beside each page for comment and revision balloons (points).
+ pub(super) const MARKUP_WIDTH: f32 = 216.0;
+ 
++/// How wide a page alone in its row keeps the room beside it for its comments (screen points), at any zoom its cards
++/// fit it: they and what is left clear around them.
++pub(super) const COMMENTS_ROOM: f32 = 323.0;
++
+ /// Comments show as a floating card rather than in a margin column (#1055): the option is on,
+ /// balloons are shown at all, and no other markup needs the column.
+ pub(super) fn floating_comments(app: &WordApp) -> bool {
+diff --git a/crates/ui-egui/src/canvas/tests/zoom.rs b/crates/ui-egui/src/canvas/tests/zoom.rs
+index d230934..aa47266 100644
+--- a/crates/ui-egui/src/canvas/tests/zoom.rs
++++ b/crates/ui-egui/src/canvas/tests/zoom.rs
+@@ -113,7 +113,8 @@ fn one_page_to_a_row_at_every_zoom_with_room_for_its_comments() {
+         let card = h.state().canvas.balloon_rects.iter().find(|(i, _)| *i == id).map(|(_, r)| *r).expect("the comment has a card");
+         let (before, after) = around(&h);
+         assert!(card.min.x >= page.max.x && card.max.x <= view.max.x, "{percent} %: {card:?} beside {page:?} in {view:?}");
+-        assert!(before < after, "{percent} %: {before} before the page, {after} after it");
++        // The page and its column in the middle together, however much room a wide view has beside them.
++        assert!((after - before - COMMENTS_ROOM).abs() < 1.0, "{percent} %: {before} before the page, {after} after it");
+         assert_eq!(h.state().canvas.view.offset.1, 0.0, "{percent} %");
+     }
+ }

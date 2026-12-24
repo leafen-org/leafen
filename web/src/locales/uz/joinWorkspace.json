@@ -1,16 +1,16 @@
 {
   "loading": "Taklif tekshirilmoqda…",
   "invalidTitle": "Bu taklif havolasini ochib bo‘lmaydi",
-  "invalidBody": "Havola o‘chirilgan yoki yangisiga almashtirilgan. Yangi havola uchun ish maydoni egasidan so‘rang.",
+  "invalidBody": "Havola o‘chirib qo‘yilgan yoki yangisiga almashtirilgan. Ish maydoni egasidan yangi havola so‘rang.",
   "failed": "Taklifni tekshirib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.",
   "joinFailed": "Qo‘shilib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.",
   "requestFailed": "So‘rovni yuborib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.",
   "title": "{{name}}ga qo‘shilish",
   "teamspaceTitle": "{{name}} jamoa maydoniga qo‘shilish",
-  "teamspaceBody": "Qo‘shilsangiz, uning sahifalari yon panelingizda ko‘rinadi.",
+  "teamspaceBody": "Qo‘shilsangiz, uning sahifalari yon panelingizda ko‘rinadi",
   "teamspaceJoin": "Jamoa maydoniga qo‘shilish",
-  "teamspaceAlreadyMember": "Siz allaqachon bu jamoa maydonining a’zosisiz.",
-  "teamspaceJoined": "Siz jamoa maydoniga qo‘shildingiz.",
+  "teamspaceAlreadyMember": "Siz allaqachon bu jamoa maydonining a’zosisiz",
+  "teamspaceJoined": "Siz jamoa maydoniga qo‘shildingiz",
   "notMemberTitle": "Siz bu ish maydonining a’zosi emassiz.",
   "notMemberBody": "So‘rovingiz tasdiqlangach, ish maydoni sizga ochiladi.",
   "backToContent": "Kontentimga qaytish",
@@ -22,5 +22,5 @@
   "pending": "Siz qo‘shilishni so‘radingiz. Ish maydoni egasi tasdiqlagach, kira olasiz.",
   "alreadyMember": "Siz allaqachon bu ish maydonining a’zosisiz.",
   "open": "Ish maydonini ochish",
-  "serverAdminSeesAll": "Bu serverning administratorlari hisoblarni va foydalanuvchilarning kirishini boshqaradi hamda butun serverning zaxira nusxasini oladi."
+  "serverAdminSeesAll": "Bu server administratorlari hisoblar va odamlarning tizimga kirishini boshqaradi hamda butun serverdan zaxira nusxa oladi."
 }

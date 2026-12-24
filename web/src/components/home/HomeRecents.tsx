@@ -28,6 +28,7 @@ import { usePageNames } from "@/lib/pageNames";
 import { inlineSign } from "@/lib/readingDirection";
 import { usePathsAboveShown } from "@/lib/usePagePathsAbove";
 import { pagesByIdOf } from "@/lib/pageIndex";
+import { ownWords } from "@/lib/textDirection";
 
 /** As many pages as each of Home's lists shows. */
 const HOME_LIST_LENGTH = 8;
@@ -100,7 +101,7 @@ export function HomeRecentVisits({ session, workspaceId, onCreatePage, canCreate
               <a key={page.id} className={styles.card} href={href} data-home-page={page.id}>
                 <span className={styles.cardBand} aria-hidden="true" />
                 <span className={styles.cardIcon} aria-hidden="true"><PageIconGlyph page={page} size={28} emojiBox={28} /></span>
-                <span className={styles.cardTitle}>{pageNames.title(page) ? <PageTitleText page={page} /> : t("untitled")}</span>
+                <span className={styles.cardTitle} {...ownWords()}>{pageNames.title(page) ? <PageTitleText page={page} /> : t("untitled")}</span>
                 <span className={styles.cardFoot}>
                   <PersonAvatar userId={editor} name={editorName(editor, session.user.id)} size={16} />
                   <span>{relativeAgoLabel(page.updatedAt)}</span>
@@ -221,7 +222,7 @@ export function HomeRecentEdits({ session, workspaceId }: { session: Session; wo
                 <a className={styles.homeRow} href={pageHref(edit.pageId)} data-home-page={edit.pageId}>
                   <span className={styles.myTaskIcon} aria-hidden="true">
                     <PageIconGlyph page={listedPageIcon(page, edit)} size={18} emojiBox={20} /></span>
-                  <span className={styles.myTaskTitle}>{pageNames.listed(page, titleWithClosedMentions(edit.title, edit.titleSpans) || edit.untitledName, undefined,
+                  <span className={styles.myTaskTitle} {...ownWords()}>{pageNames.listed(page, titleWithClosedMentions(edit.title, edit.titleSpans) || edit.untitledName, undefined,
                     listedPageNameKind(edit))}</span>
                   {page ? <PlaceLine place={pagePlace(page, pagesById)} className={styles.homeRowNote} /> : null}
                 </a>

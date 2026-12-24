@@ -17,9 +17,9 @@ import (
 func (w *web) registerBots(api *slackapi.API) {
 	api.Who = w.who
 	api.Handle("bots.info", reading(w.botsInfo))
-	api.Handle("users.conversations", reading(w.usersConversations))
-	api.Handle("users.lookupByEmail", reading(w.usersLookupByEmail))
-	api.Handle("users.identity", reading(w.usersIdentity))
+	api.Handle(usersConversationsMethod, reading(w.usersConversations))
+	api.Handle(usersLookupByEmailMethod, reading(w.usersLookupByEmail))
+	api.Handle(usersIdentityMethod, reading(w.usersIdentity))
 	api.Handle(reactionsGetMethod, reading(w.reactionsGet))
 	api.Handle(reactionsListMethod, reading(w.reactionsList))
 	api.Handle(conversationsCloseMethod, changing(w.conversationsClose))
@@ -42,6 +42,15 @@ func (w *web) who(ctx context.Context, call *slackapi.Call) (slackapi.Result, er
 		return nil, err
 	}
 	who := slackapi.Result{"team": me.workspace.Name, "team_id": me.workspace.ID, "user_id": me.user.ID}
+	if call.Token != nil && call.Token.Config {
+		// The Slack CLI keeps the organization beside each app of a project, by
+		// which a login to the whole organization goes on with an app put in one
+		// workspace.
+		who["enterprise_id"], who["is_enterprise_install"] = me.workspace.Org, me.orgLogin
+		if me.orgLogin {
+			who["team"], who["team_id"] = w.orgNamed(ctx, me), me.workspace.Org
+		}
+	}
 	if me.app != "" {
 		who["app_id"], who["enterprise_id"], who["is_enterprise_install"] = me.app, me.workspace.Org, me.installation.ID != "" && me.installation.Workspace == ""
 		people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{me.user.PK})
@@ -56,9 +65,8 @@ func (w *web) who(ctx context.Context, call *slackapi.Call) (slackapi.Result, er
 	return who, nil
 }
 
-// handleOf is the short name Slack's answers call a person or a bot by: an
-// app's bot by the username its display name makes (appdoc.Username), as
-// Slack's App Home shows it ("Default Name").
+// handleOf is the short name the Web API's answers call a person or a bot by:
+// an app's bot by the username its display name makes (appdoc.Username).
 func handleOf(person store.Person) string {
 	if person.Kind == "bot" && person.App != "" {
 		return appdoc.Username(person.Name())
@@ -73,7 +81,7 @@ func (w *web) botsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	}
 	id := arg(call, "bot")
 	// With no bot named, an app's bot is told of itself, and anyone else of
-	// none, as Slack's: the call goes well and says no bot.
+	// none: the call goes well and says no bot.
 	if id == "" {
 		if id = me.bot; id == "" {
 			return slackapi.Result{}, nil
@@ -130,7 +138,7 @@ func foundByEmail(found slackapi.Result, err error) (slackapi.Result, error) {
 }
 
 // usersIdentity is who signed in to an app that asks for nothing more
-// (Sign in with Slack's older way).
+// (the Web API's older sign-in).
 func (w *web) usersIdentity(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -140,11 +148,12 @@ func (w *web) usersIdentity(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	user := map[string]any{"id": me.user.ID, "name": people[me.user.PK].Name()}
+	person := people[me.user.PK]
+	user := identityUserWire{ID: me.user.ID, Name: person.Name()}
 	if call.Token == nil || call.Token.Scopes["identity.email"] {
-		user["email"] = people[me.user.PK].Profile.Email
+		user.Email = &person.Profile.Email
 	}
-	return slackapi.Result{"user": user, "team": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}}, nil
+	return slackapi.Answer(usersIdentityAnswer{User: user, Team: identityTeamWire{ID: me.workspace.ID, Name: me.workspace.Name}}), nil
 }
 
 func (w *web) reactionsGet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -221,13 +230,13 @@ func (w *web) reactionsList(ctx context.Context, call *slackapi.Call) (slackapi.
 }
 
 // readable says whether a caller reads a conversation: one they are in, or
-// a public one — which a bot reads only once it is in it, as Slack's bots.
+// a public one — which a bot reads only once it is in it.
 func readable(me caller, channel store.Channel) bool {
 	return channel.IsMember || channel.Kind == "public" && me.bot == ""
 }
 
-// conversationsClose puts a direct message away from its caller's list, as
-// closing one on Slack does.
+// conversationsClose puts a direct message, or an agent's code channel, away
+// from its caller's list.
 func (w *web) conversationsClose(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -237,7 +246,7 @@ func (w *web) conversationsClose(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
-	if channel.Kind != "im" && channel.Kind != "mpim" {
+	if channel.Kind != "im" && channel.Kind != "mpim" && !(channel.Agent && channel.IsMember) {
 		return nil, slackapi.Refuse("method_not_supported_for_channel_type")
 	}
 	if me.bot != "" {
@@ -246,8 +255,8 @@ func (w *web) conversationsClose(ctx context.Context, call *slackapi.Call) (slac
 	return slackapi.Result{}, w.putAway(ctx, me, channel, true)
 }
 
-// putAway takes a direct message from its caller's list, or has it there
-// again, on all their screens.
+// putAway takes a direct message or a code channel from its caller's list, or
+// has it there again, on all their screens.
 func (w *web) putAway(ctx context.Context, me caller, channel store.Channel, away bool) error {
 	if channel.Closed == away {
 		return nil
@@ -255,25 +264,32 @@ func (w *web) putAway(ctx context.Context, me caller, channel store.Channel, awa
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.CloseDM(channel.PK, me.user.PK, !away) }); err != nil {
 		return err
 	}
-	w.sayOpen(me, channel.Kind, channel.ID, !away)
+	kind := channel.Kind
+	if channel.Agent {
+		kind = "code_channel"
+	}
+	w.sayOpen(me, kind, channel.ID, !away)
 	return nil
 }
 
 // sayOpen tells all the caller's screens a direct message is on their list
-// now (open), or off it, as Slack's im_open and im_close.
+// now (open), or off it, as Slack's im_open and im_close — and the apps that
+// hear of it, by the caller's own token alone (selfKey). A code channel's is
+// the messenger's own word (code_channel_open), which no app hears.
 func (w *web) sayOpen(me caller, kind, id string, open bool) {
 	said := kind + "_close"
 	if open {
 		said = kind + "_open"
 	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": said, "channel": id, "user": me.user.ID})
-	// A group direct message also goes by Slack's older name for it, a group.
+	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": said, "channel": id, "user": me.user.ID, selfKey: me.user.ID})
+	// A group direct message also goes by the Web API's older name for it, a
+	// group.
 	if kind == "mpim" {
-		w.live.Send([]string{me.account.UserID}, realtime.Event{"type": strings.Replace(said, "mpim_", "group_", 1), "channel": id, "user": me.user.ID})
+		w.live.Send([]string{me.account.UserID}, realtime.Event{"type": strings.Replace(said, "mpim_", "group_", 1), "channel": id, "user": me.user.ID, selfKey: me.user.ID})
 	}
 }
 
-// bookmarkObject is a channel's bookmark as Slack's methods answer it.
+// bookmarkObject is a channel's bookmark as the Web API answers it.
 func bookmarkObject(one store.Bookmark, channel store.Channel) bookmarkWire {
 	return bookmarkWire{ID: one.ID, ChannelID: channel.ID, Title: one.Title, Link: one.Link, Emoji: one.Emoji, Type: one.Type, EntityID: entityOf(one), ParentID: one.Parent,
 		DateCreated: one.CreatedAt, DateUpdated: one.UpdatedAt, Rank: one.Position, LastUpdatedByUserID: one.UpdatedBy}
@@ -319,7 +335,7 @@ func (w *web) bookmarksList(ctx context.Context, call *slackapi.Call) (slackapi.
 	return slackapi.Answer(bookmarksListAnswer{Bookmarks: objects}), err
 }
 
-// mostBookmarks is how many a channel has, as Slack's.
+// mostBookmarks is how many a channel has at most.
 const mostBookmarks = 100
 
 func (w *web) bookmarksAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {

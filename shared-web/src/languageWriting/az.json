@@ -1,0 +1,415 @@
+{
+ "notice": "How a language writes dates, times, lists and numbers comes from the Unicode CLDR 48, Copyright © 2004-2026 Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt).",
+ "names": [
+  [
+   "7",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6"
+  ],
+  [
+   "yanvar",
+   "fevral",
+   "mart",
+   "aprel",
+   "may",
+   "iyun",
+   "iyul",
+   "avqust",
+   "sentyabr",
+   "oktyabr",
+   "noyabr",
+   "dekabr"
+  ],
+  [
+   "yan",
+   "fev",
+   "mar",
+   "apr",
+   "may",
+   "iyn",
+   "iyl",
+   "avq",
+   "sen",
+   "okt",
+   "noy",
+   "dek"
+  ],
+  [
+   "bazar",
+   "bazar ertəsi",
+   "çərşənbə axşamı",
+   "çərşənbə",
+   "cümə axşamı",
+   "cümə",
+   "şənbə"
+  ],
+  [
+   "B.",
+   "B.E.",
+   "Ç.A.",
+   "Ç.",
+   "C.A.",
+   "C.",
+   "Ş."
+  ],
+  [
+   "B.",
+   "B.e.",
+   "Ç.a.",
+   "Ç.",
+   "C.a.",
+   "C.",
+   "Ş."
+  ],
+  [
+   "AM",
+   "PM"
+  ]
+ ],
+ "dates": {
+  "a---": "{E0}",
+  "--a-": "{M}",
+  "---n": "{d}",
+  "---2": "{dd}",
+  "--l-": "{L1}",
+  "--ln": "{d} {L1}",
+  "--l2": "{dd} {L1}",
+  "--s-": "{L2}",
+  "--sn": "{d} {L2}",
+  "--s2": "{dd} {L2}",
+  "--n-": "{M}",
+  "--nn": "{dd}.{MM}",
+  "--n2": "{dd}.{MM}",
+  "--2-": "{MM}",
+  "--2n": "{dd}.{MM}",
+  "--22": "{dd}.{MM}",
+  "-n--": "{y}",
+  "-n-n": "{y} (Gün: {d})",
+  "-n-2": "{y} (Gün: {dd})",
+  "-nl-": "{L1} {y}",
+  "-nln": "{d} {L1} {y}",
+  "-nl2": "{dd} {L1} {y}",
+  "-ns-": "{L2} {y}",
+  "-nsn": "{d} {L2} {y}",
+  "-ns2": "{dd} {L2} {y}",
+  "-nn-": "{MM}.{y}",
+  "-nnn": "{dd}.{MM}.{y}",
+  "-nn2": "{dd}.{MM}.{y}",
+  "-n2-": "{MM}.{y}",
+  "-n2n": "{dd}.{MM}.{y}",
+  "-n22": "{dd}.{MM}.{y}",
+  "-2n-": "{MM}.{yy}",
+  "-2nn": "{dd}.{MM}.{yy}",
+  "-2n2": "{dd}.{M}.{yy}",
+  "-22-": "{MM}.{yy}",
+  "-22n": "{d}.{MM}.{yy}",
+  "-222": "{dd}.{MM}.{yy}",
+  "l---": "{E3}",
+  "l--n": "{d} {E3}",
+  "l--2": "{dd} {E3}",
+  "l-l-": "{L1} {E3}",
+  "l-ln": "{d} {L1}, {E3}",
+  "l-l2": "{dd} {L1}, {E3}",
+  "l-s-": "{L2} {E3}",
+  "l-sn": "{d} {L2}, {E3}",
+  "l-s2": "{dd} {L2}, {E3}",
+  "l-n-": "{M} {E3}",
+  "l-nn": "{dd}.{MM}, {E3}",
+  "l-n2": "{dd}.{MM}, {E3}",
+  "l-2-": "{MM} {E3}",
+  "l-2n": "{dd}.{MM}, {E3}",
+  "l-22": "{dd}.{MM}, {E3}",
+  "ln--": "{y} {E3}",
+  "ln-n": "{y} {d} {E3}",
+  "ln-2": "{y} {dd} {E3}",
+  "lnl-": "{L1} {y} {E3}",
+  "lnln": "{d} {L1} {y}, {E3}",
+  "lnl2": "{dd} {L1} {y}, {E3}",
+  "lns-": "{L2} {y} {E3}",
+  "lnsn": "{d} {L2} {y}, {E3}",
+  "lns2": "{dd} {L2} {y}, {E3}",
+  "lnn-": "{MM}.{y} {E3}",
+  "lnnn": "{dd}.{MM}.{y}, {E3}",
+  "lnn2": "{dd}.{MM}.{y}, {E3}",
+  "ln2-": "{MM}.{y} {E3}",
+  "ln2n": "{dd}.{MM}.{y}, {E3}",
+  "ln22": "{dd}.{MM}.{y}, {E3}",
+  "l2n-": "{MM}.{yy} {E3}",
+  "l2nn": "{dd}.{MM}.{yy}, {E3}",
+  "l2n2": "{dd}.{MM}.{yy}, {E3}",
+  "l22-": "{MM}.{yy} {E3}",
+  "l22n": "{dd}.{MM}.{yy}, {E3}",
+  "l222": "{dd}.{MM}.{yy}, {E3}",
+  "s---": "{E4}",
+  "s--n": "{d} {E5}",
+  "s--2": "{dd} {E5}",
+  "s-l-": "{E4} (Ay: {L1})",
+  "s-ln": "{d} {L1}, {E5}",
+  "s-l2": "{dd} {L1}, {E5}",
+  "s-s-": "{L2} {E4}",
+  "s-sn": "{d} {L2}, {E5}",
+  "s-s2": "{dd} {L2}, {E5}",
+  "s-n-": "{M} {E4}",
+  "s-nn": "{dd}.{MM}, {E5}",
+  "s-n2": "{dd}.{MM}, {E5}",
+  "s-2-": "{E4} (Ay: {MM})",
+  "s-2n": "{dd}.{MM}, {E5}",
+  "s-22": "{dd}.{MM}, {E5}",
+  "sn--": "{y} {E4}",
+  "sn-n": "{y} {d} {E5}",
+  "sn-2": "{y} {dd} {E5}",
+  "snl-": "{L1} {y} {E4}",
+  "snln": "{d} {L1} {y}, {E5}",
+  "snl2": "{dd} {L1} {y}, {E5}",
+  "sns-": "{L2} {y} {E4}",
+  "snsn": "{d} {L2} {y}, {E5}",
+  "sns2": "{dd} {L2} {y}, {E5}",
+  "snn-": "{MM}.{y} {E4}",
+  "snnn": "{dd}.{MM}.{y}, {E5}",
+  "snn2": "{dd}.{MM}.{y}, {E5}",
+  "sn2-": "{MM}.{y} {E4}",
+  "sn2n": "{dd}.{MM}.{y}, {E5}",
+  "sn22": "{dd}.{MM}.{y}, {E5}",
+  "s2n-": "{MM}.{yy} {E4}",
+  "s2nn": "{dd}.{MM}.{yy}, {E5}",
+  "s2n2": "{dd}.{MM}.{yy}, {E5}",
+  "s22-": "{MM}.{yy} {E4}",
+  "s22n": "{dd}.{MM}.{yy}, {E5}",
+  "s222": "{dd}.{MM}.{yy}, {E5}"
+ },
+ "styles": {
+  "full": "{d} {L1} {y}, {E3}",
+  "long": "{d} {L1} {y}",
+  "medium": "{d} {L2} {y}",
+  "short": "{dd}.{MM}.{yy}"
+ },
+ "times": {
+  "h12 n--": "{h} {a6}",
+  "h12 2--": "{hh} {a6}",
+  "h12 n2-": "{h}:{mm} {a6}",
+  "h12 22-": "{hh}:{mm} {a6}",
+  "h12 n22": "{h}:{mm}:{ss} {a6}",
+  "h12 222": "{hh}:{mm}:{ss} {a6}",
+  "h23 n--": "{hh}",
+  "h23 2--": "{hh}",
+  "h23 n2-": "{h}:{mm}",
+  "h23 22-": "{hh}:{mm}",
+  "h23 n22": "{h}:{mm}:{ss}",
+  "h23 222": "{hh}:{mm}:{ss}"
+ },
+ "timeStyles": {
+  "short": "{hh}:{mm}",
+  "medium": "{hh}:{mm}:{ss}"
+ },
+ "cycle": "h23",
+ "glue": {
+  "full": "/",
+  "long": "/",
+  "medium": ", ",
+  "short": ", ",
+  "-l": "/",
+  "ll": "/",
+  "sl": "/",
+  "-s": ", ",
+  "ls": ", ",
+  "ss": ", ",
+  "-n": ", ",
+  "ln": ", ",
+  "sn": ", "
+ },
+ "ranges": {
+  "-nln d": "{d} – {d'} {L1} {y}",
+  "-nln M": "{d} {L1} – {d'} {L1'} {y}",
+  "-nln y": "{d} {L1} {y} – {d'} {L1'} {y'}",
+  "--ln d": "{d}–{d'} {L1}",
+  "--ln M": "{d} {L1} – {d'} {L1'}",
+  "--ln y": "{d} {L1} {y} – {d'} {L1'} {y'}",
+  "-nsn d": "{d} – {d'} {L2} {y}",
+  "-nsn M": "{d} {L2} – {d'} {L2'} {y}",
+  "-nsn y": "{d} {L2} {y} – {d'} {L2'} {y'}",
+  "--sn d": "{d}–{d'} {L2}",
+  "--sn M": "{d} {L2} – {d'} {L2'}",
+  "--sn y": "{d} {L2} {y} – {d'} {L2'} {y'}"
+ },
+ "relative": {
+  "second": {
+   "past": {
+    "one": "{n} saniyə öncə",
+    "other": "{n} saniyə öncə"
+   },
+   "future": {
+    "one": "{n} saniyə ərzində",
+    "other": "{n} saniyə ərzində"
+   },
+   "named": {
+    "0": "indi"
+   }
+  },
+  "minute": {
+   "past": {
+    "one": "{n} dəqiqə öncə",
+    "other": "{n} dəqiqə öncə"
+   },
+   "future": {
+    "one": "{n} dəqiqə ərzində",
+    "other": "{n} dəqiqə ərzində"
+   },
+   "named": {
+    "0": "bu dəqiqə"
+   }
+  },
+  "hour": {
+   "past": {
+    "one": "{n} saat öncə",
+    "other": "{n} saat öncə"
+   },
+   "future": {
+    "one": "{n} saat ərzində",
+    "other": "{n} saat ərzində"
+   },
+   "named": {
+    "0": "bu saat"
+   }
+  },
+  "day": {
+   "past": {
+    "one": "{n} gün öncə",
+    "other": "{n} gün öncə"
+   },
+   "future": {
+    "one": "{n} gün ərzində",
+    "other": "{n} gün ərzində"
+   },
+   "named": {
+    "0": "bu gün",
+    "1": "sabah",
+    "-1": "dünən"
+   }
+  },
+  "week": {
+   "past": {
+    "one": "{n} həftə öncə",
+    "other": "{n} həftə öncə"
+   },
+   "future": {
+    "one": "{n} həftə ərzində",
+    "other": "{n} həftə ərzində"
+   },
+   "named": {
+    "0": "bu həftə",
+    "1": "gələn həftə",
+    "-1": "keçən həftə"
+   }
+  },
+  "month": {
+   "past": {
+    "one": "{n} ay öncə",
+    "other": "{n} ay öncə"
+   },
+   "future": {
+    "one": "{n} ay ərzində",
+    "other": "{n} ay ərzində"
+   },
+   "named": {
+    "0": "bu ay",
+    "1": "gələn ay",
+    "-1": "keçən ay"
+   }
+  },
+  "quarter": {
+   "past": {
+    "one": "{n} rüb öncə",
+    "other": "{n} rüb öncə"
+   },
+   "future": {
+    "one": "{n} rüb ərzində",
+    "other": "{n} rüb ərzində"
+   },
+   "named": {
+    "0": "bu rüb",
+    "1": "gələn rüb",
+    "-1": "keçən rüb"
+   }
+  },
+  "year": {
+   "past": {
+    "one": "{n} il öncə",
+    "other": "{n} il öncə"
+   },
+   "future": {
+    "one": "{n} il ərzində",
+    "other": "{n} il ərzində"
+   },
+   "named": {
+    "0": "bu il",
+    "1": "gələn il",
+    "-1": "keçən il"
+   }
+  }
+ },
+ "lists": {
+  "conjunction long": [
+   " və ",
+   ", ",
+   ", ",
+   " və "
+  ],
+  "conjunction short": [
+   " və ",
+   ", ",
+   ", ",
+   " və "
+  ],
+  "conjunction narrow": [
+   ", ",
+   ", ",
+   ", ",
+   ", "
+  ],
+  "disjunction long": [
+   " yaxud ",
+   ", ",
+   ", ",
+   ", yaxud "
+  ],
+  "disjunction short": [
+   ", yaxud ",
+   ", ",
+   ", ",
+   ", yaxud "
+  ],
+  "disjunction narrow": [
+   ", yaxud ",
+   ", ",
+   ", ",
+   ", yaxud "
+  ],
+  "unit long": [
+   ", ",
+   ", ",
+   ", ",
+   ", "
+  ],
+  "unit short": [
+   ", ",
+   ", ",
+   ", ",
+   ", "
+  ],
+  "unit narrow": [
+   ", ",
+   ", ",
+   ", ",
+   ", "
+  ]
+ },
+ "numbers": {
+  "group": ".",
+  "decimal": ",",
+  "lakhs": false
+ }
+}

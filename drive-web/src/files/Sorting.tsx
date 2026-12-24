@@ -1,13 +1,16 @@
-// How a list is ordered, as the original's: the heads of its name and its
-// date, each turning the order around or taking it, and the button at the
-// end of the head with every way there is.
+// How a list is ordered: the heads of its name and its date, each turning the
+// order around or taking it, and the button at the end of the head with every
+// way there is.
 import { useRef, useState } from "react";
+import { endOf, startOf } from "@leafen/shared-web/readingSides";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { PageMenu, type MenuItem } from "../Menu";
+import { sortsInOrder } from "../menuOrder";
 import { useListCommands } from "../shell/keys";
 import { SortArrow } from "./SortArrow";
 import { sortKeys, type Sort, type SortKey, type Source } from "./listing";
+import { labelled } from "../i18n/joined";
 
 const keyName: Record<SortKey, MessageKey> = {
   name: "sort.name", modifiedTime: "sort.modified", modifiedByMeTime: "sort.modifiedByMe", viewedByMeTime: "sort.opened",
@@ -23,7 +26,7 @@ export function SortButton({ source, sort, onSort, named = false }: { source: So
   const button = useRef<HTMLButtonElement>(null);
   const open = () => {
     const box = button.current?.getBoundingClientRect();
-    if (box) setMenu({ x: named ? box.left : undefined, end: box.right, y: box.bottom + 4 });
+    if (box) setMenu({ x: named ? startOf(box) : undefined, end: endOf(box), y: box.bottom + 4 });
   };
   useListCommands((command) => command === "sort" && open());
   const keys = sortKeys(source);
@@ -31,9 +34,10 @@ export function SortButton({ source, sort, onSort, named = false }: { source: So
   const dates = sort.key !== "name";
   const items: MenuItem[] = [
     { label: t("sort.by"), heading: true },
-    ...keys.map((key) => ({ label: t(keyName[key]), checked: sort.key === key, onSelect: () => onSort({ ...sort, key, descending: sort.key === key ? sort.descending : key !== "name" }) })),
+    ...sortsInOrder(keys).map((key) => ({ label: t(keyName[key]), checked: sort.key === key, onSelect: () => onSort({ ...sort, key, descending: sort.key === key ? sort.descending : key !== "name" }) })),
   ];
-  if (source.kind !== "search") {
+  // How well items match goes one way alone.
+  if (sort.key !== "relevance") {
     items.push(
       "separator",
       { label: t("sort.direction"), heading: true },
@@ -41,7 +45,7 @@ export function SortButton({ source, sort, onSort, named = false }: { source: So
       { label: t(dates ? "sort.ascendingDate" : "sort.descending"), checked: sort.descending !== dates, onSelect: () => onSort({ ...sort, descending: !dates }) },
     );
   }
-  // The trash's menu has no choice of where folders go, as the original's.
+  // The trash's menu has no choice of where folders go.
   if (source.kind !== "search" && source.kind !== "trash") {
     items.push(
       "separator",
@@ -53,7 +57,7 @@ export function SortButton({ source, sort, onSort, named = false }: { source: So
   return (
     <>
       {named ? (
-        <button ref={button} className="sort-now" aria-haspopup="menu" aria-label={`${t("sort.options")}: ${t(keyName[sort.key])}`} data-tip={t("sort.options")} onClick={open}>
+        <button ref={button} className="sort-now" aria-haspopup="menu" aria-label={labelled(t("sort.options"), t(keyName[sort.key]))} data-tip={t("sort.options")} onClick={open}>
           {t(keyName[sort.key])}
           {sort.key !== "relevance" && <SortArrow descending={sort.descending} />}
         </button>

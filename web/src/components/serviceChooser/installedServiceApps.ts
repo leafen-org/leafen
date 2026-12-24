@@ -5,6 +5,7 @@ import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { keepStartScreen, keptStartScreen, type KeptApp } from "@/lib/startScreenKept";
 import { onWindowReturn } from "@/lib/windowReturn";
 import type { Session } from "@/types";
+import { letGoOfAppsBut } from "../../../../shared-web/src/appFilesKept";
 
 /**
  * An app the platform installed, as the service chooser shows it: a card that
@@ -25,6 +26,8 @@ export async function readInstalledServiceApps(session: Session): Promise<Servic
   if (response.status >= 500 || response.status === 429) return null;
   if (!response.ok) return { platform: true, apps: [] };
   const { cards = [] } = (await response.json()) as { cards?: InstalledServiceApp[] };
+  // An app removed, or no longer this person's to open, leaves nothing in the browser: none of its files, nor what its screen kept for them.
+  void letGoOfAppsBut(cards.map(({ slug }) => slug), session.user.id);
   return {
     platform: true,
     apps: cards.filter((card) => typeof card.name === "string" && /^\/a\/[a-z0-9-]{2,40}\/$/u.test(card.path)

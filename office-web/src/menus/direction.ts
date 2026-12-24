@@ -1,7 +1,7 @@
-// The original's right-to-left controls: the homes' Settings show them always
-// ("Always show right-to-left controls"), and then a document's Format menu
-// opens with its paragraph's two directions, the engine's, as the original's
-// does. Kept in this browser, as the homes' other settings are (Home.tsx).
+// The right-to-left controls: the homes' Settings show them always ("Always
+// show right-to-left controls"), and then a document's Format menu opens with
+// its paragraph's two directions, the engine's. Kept in this browser, as the
+// homes' other settings are (Home.tsx).
 import { runs, type Line, type Menu } from "./types";
 
 const kept = "leafen:office:rtl";

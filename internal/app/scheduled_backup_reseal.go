@@ -1,9 +1,7 @@
 package app
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -38,13 +36,13 @@ func sealEarlierScheduledBackups(ctx context.Context, app core.App, store schedu
 	}
 	// Only this server's: another server's stay as it wrote them, readable
 	// by it (scheduled_backup_writer.go).
-	names, _ := scheduledBackupSnapshotsOf(store, root, all, ownership, false)
+	names := scheduledBackupSnapshotsOf(store, root, all, ownership, false).own
 	sealed := 0
 	for _, name := range names[max(len(names)-keep, 0):] {
 		if ctx.Err() != nil {
 			break
 		}
-		done, err := sealScheduledBackupSnapshot(store, root, scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName, name), key)
+		done, err := sealScheduledBackupSnapshot(app.DataDir(), store, root, scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName, name), key)
 		if err != nil {
 			app.Logger().Warn("scheduled backup: an earlier unencrypted backup is encrypted with the next backup",
 				"snapshot", name, "error", err)
@@ -60,13 +58,20 @@ func sealEarlierScheduledBackups(ctx context.Context, app core.App, store schedu
 // sealScheduledBackupSnapshot seals one snapshot in place if it is unsealed:
 // the contents it names first, then its database, then its list, and only
 // then are its unsealed list and database removed — a stop midway leaves it
-// readable as before, and the next backup finishes it.
-func sealScheduledBackupSnapshot(store scheduledBackupStore, root, snapshot string, key *scheduledBackupKey) (bool, error) {
+// readable as before, and the next backup finishes it. The files its list
+// names are kept beside the data meanwhile, so the list is read at once,
+// however long sealing the contents takes, and never held whole.
+func sealScheduledBackupSnapshot(dataDir string, store scheduledBackupStore, root, snapshot string, key *scheduledBackupKey) (bool, error) {
 	plainList := scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName)
 	plainDatabase := scheduledBackupStoreJoin(snapshot, scheduledBackupDatabaseName)
 	sealedList := scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupManifestName))
 	sealedDatabase := scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupDatabaseName))
-	raw, err := scheduledBackupStoreReadAll(store, plainList)
+	files := scheduledBackupFilesFound{dataDir: dataDir}
+	defer files.drop()
+	manifest, _, err := readScheduledBackupManifestAt(store, plainList, nil, func(file scheduledBackupEntry) error {
+		file.Blob = key.blobName(file.SHA256)
+		return files.add(file)
+	})
 	if errors.Is(err, fs.ErrNotExist) {
 		// One stopped after its list was sealed: only its unsealed
 		// database and services' files are left to go.
@@ -79,17 +84,13 @@ func sealScheduledBackupSnapshot(store scheduledBackupStore, root, snapshot stri
 	if err != nil {
 		return false, err
 	}
-	manifest, err := decodeScheduledBackupManifest(raw, nil)
-	if err != nil {
-		return false, err
-	}
-	for at, file := range manifest.Files {
-		if !scheduledBackupBlobExists(store, root, file.SHA256, file.Bytes, key) {
-			if err := sealScheduledBackupContent(store, root, file, key); err != nil {
-				return false, err
-			}
+	if err := files.each(func(file scheduledBackupEntry) error {
+		if scheduledBackupBlobExists(store, root, file.SHA256, file.Bytes, key) {
+			return nil
 		}
-		manifest.Files[at].Blob = key.blobName(file.SHA256)
+		return sealScheduledBackupContent(store, root, file, key)
+	}); err != nil {
+		return false, err
 	}
 	if err := sealScheduledBackupFile(store, plainDatabase, sealedDatabase, key); err != nil {
 		return false, err
@@ -101,15 +102,14 @@ func sealScheduledBackupSnapshot(store scheduledBackupStore, root, snapshot stri
 			return false, err
 		}
 	}
-	list, err := json.MarshalIndent(manifest, "", " ")
-	if err != nil {
+	// Over what an earlier try left there, as each of its files.
+	if err := store.RemoveAll(sealedList); err != nil {
 		return false, err
 	}
-	written := new(bytes.Buffer)
-	if err := key.seal(written, bytes.NewReader(list)); err != nil {
-		return false, err
+	if _, err := writeScheduledBackupManifestAt(store, sealedList, key, manifest, files.each); err != nil {
+		return false, errors.Join(err, store.RemoveAll(sealedList))
 	}
-	if err := errors.Join(store.Replace(sealedList, written.Bytes()), store.Sync(snapshot)); err != nil {
+	if err := store.Sync(snapshot); err != nil {
 		return false, err
 	}
 	if err := store.RemoveAll(plainList); err != nil {

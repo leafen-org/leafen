@@ -136,13 +136,16 @@ func notifyDatabaseAccessRequest(app core.App, page *core.Record, request stored
 		}
 	}
 	sort.Strings(approvers)
-	names, err := databaseContainerNames(app, []string{request.ContainerID})
-	if err != nil || len(approvers) == 0 {
-		return err
+	if len(approvers) == 0 {
+		return nil
 	}
 	now := time.Now().UTC().UnixMilli()
 	projections := make([]productNotificationProjection, 0, len(approvers))
 	for _, userID := range approvers {
+		names, err := databaseContainerNamesFor(app, readerCloser(app, userID), []string{request.ContainerID})
+		if err != nil {
+			return err
+		}
 		projections = append(projections, productNotificationProjection{
 			ID: stableNotificationID("access-request", request.ID, userID), EventID: stableNotificationID("access-request-event", request.ID),
 			WorkspaceID: request.WorkspaceID, UserID: userID, ActivityKey: "access-request:" + request.ID,
@@ -155,6 +158,11 @@ func notifyDatabaseAccessRequest(app core.App, page *core.Record, request stored
 		if _, err := upsertProductNotifications(context.Background(), app, projections[start:min(start+databaseRowNotificationBatch, len(projections))], now); err != nil {
 			return err
 		}
+	}
+	// The other services tell every approver the same.
+	names, err := databaseContainerNamesFor(app, namedForEveryone, []string{request.ContainerID})
+	if err != nil {
+		return err
 	}
 	tellAccessRequest(request, pageLinkKindDatabase, names[request.ContainerID].Title, pagePathPrefix+request.ContainerID, approvers)
 	return nil
@@ -200,11 +208,11 @@ func grantAccessRequestOrDatabase(ctx context.Context, app core.App, deciderID s
 }
 
 // accessRequestDatabaseNamed names a database's request where its reader is
-// told what it asks for: the database's name, and its address in place of
-// its page's.
-func accessRequestDatabaseNamed(app core.App, request storedAccessRequest, response *accessRequestResponse) error {
+// told what it asks for: the database's name as they have it, and its
+// address in place of its page's.
+func accessRequestDatabaseNamed(app core.App, viewerID string, request storedAccessRequest, response *accessRequestResponse) error {
 	response.PageID = request.ContainerID
-	names, err := databaseContainerNames(app, []string{request.ContainerID})
+	names, err := databaseContainerNamesFor(app, readerCloser(app, viewerID), []string{request.ContainerID})
 	if err == nil {
 		response.PageTitle = names[request.ContainerID].Title
 	}

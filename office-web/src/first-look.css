@@ -16,7 +16,7 @@
    measured: a document's page 32 under the stage's top, in the middle of what is right of the ruler down its side
    (18); a sheet's letters' bar 24 high and its numbers' column 34 wide, under a formula bar as high as the light
    view's; a deck's first slide beside the slides down the side (236 wide), over the notes (75 high), as large as fits
-   30 in from each side of the room between them — its zoom in steps of 1/80, a widescreen slide's width (960 at
+   30 in from each side of the room between them — alone, where its slides start folded away (menus/besidePage.ts) — its zoom in steps of 1/80, a widescreen slide's width (960 at
    100%) by 12 — and in the middle of that room. */
 .office-stage > .light.docx[data-fit="down"] { padding-block-start: 32px; padding-inline-start: 34px; }
 /* Where the window is too narrow for the page and the outline beside it, the page stands clear of the outline to come, as the
@@ -26,11 +26,13 @@
 .office-stage > .light.xlsx[data-fit="down"] .grid col:first-child { width: 34px !important; }
 .office-stage:has(> .light.pptx[data-fit="down"]:not([hidden])) { container-type: size; }
 .office-stage > .light.pptx[data-fit="down"] {
-  --room-w: calc(100cqw - 236px);
+  --strip: 236px;
+  --room-w: calc(100cqw - var(--strip));
   --room-h: calc(100cqh - 75px);
   --wide: round(nearest, min(var(--room-w) - 60px, (var(--room-h) - 60px) * 16 / 9), 12px);
-  padding: calc((var(--room-h) - var(--wide) * 9 / 16) / 2) calc((var(--room-w) - var(--wide)) / 2) 0 calc(236px + (var(--room-w) - var(--wide)) / 2);
+  padding-block: calc((var(--room-h) - var(--wide) * 9 / 16) / 2) 0; padding-inline: calc(var(--strip) + (var(--room-w) - var(--wide)) / 2) calc((var(--room-w) - var(--wide)) / 2);
 }
+.office-stage > .light.pptx[data-fit="down"][data-alone] { --strip: 0px; }
 
 /* A Hangul file's pages, where its studio will show them (hangulPlace.ts): right of the ruler down its side (20) and
    under the one along its top (20), a gap under it and between them, in the middle, side by side where there is room. */
@@ -47,3 +49,13 @@
   position: absolute; inset-block-start: 40%; inset-inline-start: 40%; z-index: -1; width: 1px; height: 1px;
   padding: 0; border: 0; outline: 0; resize: none; opacity: 0; pointer-events: none;
 }
+
+/* A file its password keeps shut: what it is asked by stands where its pages would, together in the middle. */
+.office-message.sealed { align-content: center; }
+.sealed h2 { margin: 0; color: var(--text); font-size: 22px; font-weight: 400; }
+.sealed p { margin: 0; }
+.sealed input {
+  box-sizing: border-box; width: min(320px, 100%); height: 40px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit;
+}
+.sealed input:focus { padding: 0 11px; border: 2px solid var(--accent); outline: none; }

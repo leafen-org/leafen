@@ -1,6 +1,7 @@
 // The templates a new file starts from, made by scripts/templates/make.mjs:
-// each kind's, in the words of the language the screens speak where there
-// are files in it, else in English.
+// each kind's, named in the language the screens speak, its file in Korean or
+// in English.
+import { t, type MessageKey } from "./i18n";
 import listed from "./templates/index.json";
 import type { HomeKind } from "./kinds";
 
@@ -14,7 +15,8 @@ const endings: Record<HomeKind, string> = { document: "docx", spreadsheets: "xls
 export function templatesOf(kind: HomeKind, language: string): Template[] {
   const spoken = language.toLowerCase().startsWith("ko") ? "ko" : "en";
   const at = (id: string, ending: string) => files[`./templates/${spoken}/${kind}/${id}.${ending}`];
-  return listed[kind].map(({ id, category, name }) => ({ id, category: category as Category, name: name[spoken], file: at(id, endings[kind]), picture: at(id, "webp") }));
+  const name = (id: string) => t(`template.${kind}.${id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase())}` as MessageKey);
+  return listed[kind].map(({ id, category }) => ({ id, category: category as Category, name: name(id), file: at(id, endings[kind]), picture: at(id, "webp") }));
 }
 
 const usedKey = (kind: HomeKind) => `leafen:office:templates:${kind}`;

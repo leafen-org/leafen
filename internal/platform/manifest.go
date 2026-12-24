@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +14,6 @@ import (
 	"sort"
 	"strings"
 
-	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appkv"
 )
 
@@ -35,9 +33,9 @@ const signatureMessage = "leafen-service-app-v1\n"
 const (
 	maxPackageBytes   = 32 << 20
 	maxPackageFiles   = 500
-	maxMigrations     = 100
+	maxMigrations     = 1000
 	maxMigrationBytes = 64 << 10
-	maxActions        = 50
+	maxActions        = 200
 )
 
 var (
@@ -53,11 +51,14 @@ var (
 // is, its screen, its worker and the actions the worker answers, and the
 // steps that make and change its own SQLite file.
 type Manifest struct {
-	Schema  int               `json:"schema"`
-	ID      string            `json:"id"`
-	Slug    string            `json:"slug"`
-	Version string            `json:"version"`
-	Name    map[string]string `json:"name"`
+	Schema  int    `json:"schema"`
+	ID      string `json:"id"`
+	Slug    string `json:"slug"`
+	Version string `json:"version"`
+	// MinLeafen is the oldest Leafen this version installs on, "" for any:
+	// what a later Leafen added, an earlier one doesn't know (needs_leafen.go).
+	MinLeafen string            `json:"minLeafen,omitempty"`
+	Name      map[string]string `json:"name"`
 	// Description says in a line what the app is for, by language, where
 	// it is listed with others: the drive's apps (drive.go).
 	Description map[string]string `json:"description,omitempty"`
@@ -76,9 +77,12 @@ type Manifest struct {
 	// it doesn't name there is the person's own, on the app's screen.
 	Agent *agentPart `json:"agent,omitempty"`
 	// Uses are the server's services the app uses as the person at it, each
-	// to read or to change too ({"pages": "read", "drive": "change"}): they
-	// let it the first time they open the app (uses.go).
-	Uses account.AppAccess `json:"uses,omitempty"`
+	// to read or to change too ({"pages": "read", "drive": "change"}), and
+	// other apps' actions (app_uses.go): they let it the first time they open
+	// the app (uses.go).
+	Uses usesPart `json:"uses,omitzero"`
+	// ForApps are those of its actions it opens to other apps (app_uses.go).
+	ForApps []openedAction `json:"forApps,omitempty"`
 	// Why, Devices, License and Changes are what the app says for the
 	// people who choose it (about.go): why it uses each service and how,
 	// the devices it is made for, its source's license, and what this
@@ -89,6 +93,18 @@ type Manifest struct {
 	Changes map[string]string            `json:"changes,omitempty"`
 	// Notices says the app sends notices to the people who use it (notices.go).
 	Notices bool `json:"notices,omitempty"`
+	// Files gives the app a place of its own in the drive, for the files its
+	// people and it keep there (app_files.go).
+	Files *filesPart `json:"files,omitempty"`
+	// Units is unitsRead for an app that reads the drive's departments and who is in them (units.go).
+	Units string `json:"units,omitempty"`
+	// Plugins says the app runs code others wrote for it, shut in on the server (run_code.go).
+	Plugins bool `json:"plugins,omitempty"`
+	// Jobs are the actions it runs later, by itself (later.go).
+	Jobs []jobPart `json:"jobs,omitempty"`
+	// Optional are the parts above and below that the app goes without where
+	// this Leafen doesn't know them or the administrator doesn't open them (doors.go).
+	Optional []string `json:"optional,omitempty"`
 	// Schedules are what the app does at set times (schedules.go).
 	Schedules []schedule `json:"schedules,omitempty"`
 	// Pages are what the app shows in Leafen's pages (pages.go).
@@ -105,6 +121,9 @@ type Manifest struct {
 	// a page plugin's worker declares it: a run waiting on an outside
 	// address may need more.
 	TimeoutSeconds int `json:"timeoutSeconds,omitzero"`
+	// MemoryMB bounds what a run of the worker holds in memory, 1–256 (64 if
+	// not given), as a page plugin's worker declares it (memory.go).
+	MemoryMB int `json:"memoryMb,omitzero"`
 	// Webhooks are the outside services' calls it takes (hooks.go).
 	Webhooks []hookPart `json:"webhooks,omitempty"`
 	// Endpoints are where programs outside Leafen reach it (endpoints.go).
@@ -120,7 +139,8 @@ type Manifest struct {
 	Realtime *realtimePart `json:"realtime,omitempty"`
 	Guests   *guestsPart   `json:"guests,omitempty"`
 	// Device are the browser's features its screen asks for: camera,
-	// microphone, geolocation, fullscreen, clipboard-write (rooms.go).
+	// microphone, geolocation, fullscreen, clipboard-write, screen-wake-lock,
+	// compute (rooms.go).
 	Device  []string `json:"device,omitempty"`
 	Storage struct {
 		// Migrations are SQL run once each, in order, on the app's own file;
@@ -144,6 +164,8 @@ type Package struct {
 	Files    map[string][]byte
 	Digest   string
 	SignedBy string
+	// Without are the optional parts of its manifest this Leafen reads it without, each with why (manifest_read.go).
+	Without map[string]string
 }
 
 // NameIn is the app's name in a language, else in English, else any.
@@ -182,11 +204,17 @@ func readPackageSigned(data []byte, signLater bool) (Package, error) {
 	if err != nil {
 		return Package{}, err
 	}
-	manifest, err := readManifest(files)
+	manifest, without, err := readManifest(files)
 	if err != nil {
 		return Package{}, err
 	}
-	pack := Package{Manifest: manifest, Files: files, Digest: digest(files)}
+	// Whoever builds it has the Leafen it is written for: a part that doesn't read there is written wrong.
+	for name, why := range without {
+		if signLater {
+			return Package{}, fmt.Errorf("%s, which optional names, doesn't read: %s", name, why)
+		}
+	}
+	pack := Package{Manifest: manifest, Files: files, Digest: digest(files), Without: without}
 	named := ""
 	if manifest.Developer != nil {
 		named = manifest.Developer.KeyFingerprint
@@ -231,8 +259,8 @@ func unpack(data []byte) (map[string][]byte, []byte, error) {
 			return nil, nil, fmt.Errorf("the package names a file outside it: %q", name)
 		}
 		if name != ManifestName && name != SignatureName && !strings.HasPrefix(name, "ui/") && !strings.HasPrefix(name, "workers/") &&
-			!strings.HasPrefix(name, sitePrefix) && !strings.HasPrefix(name, tablesPrefix) {
-			return nil, nil, fmt.Errorf("the package holds %q: files go under ui/, workers/, tables/ or site/", name)
+			!strings.HasPrefix(name, sitePrefix) && !strings.HasPrefix(name, tablesPrefix) && !strings.HasPrefix(name, runPrefix) {
+			return nil, nil, fmt.Errorf("the package holds %q: files go under ui/, workers/, tables/, site/ or run/", name)
 		}
 		if _, twice := files[name]; twice {
 			return nil, nil, fmt.Errorf("the package holds %q twice", name)
@@ -262,21 +290,6 @@ func unpack(data []byte) (map[string][]byte, []byte, error) {
 	return files, signature, nil
 }
 
-// readManifest reads and checks a package's manifest.
-func readManifest(files map[string][]byte) (Manifest, error) {
-	raw, ok := files[ManifestName]
-	if !ok {
-		return Manifest{}, fmt.Errorf("the package has no %s", ManifestName)
-	}
-	manifest := Manifest{}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&manifest); err != nil {
-		return Manifest{}, fmt.Errorf("%s doesn't read: %v", ManifestName, err)
-	}
-	return manifest, manifest.check(files)
-}
-
 // check holds a manifest to the platform's rules, against its package's files.
 func (manifest Manifest) check(files map[string][]byte) error {
 	switch {
@@ -288,6 +301,8 @@ func (manifest Manifest) check(files map[string][]byte) error {
 		return errors.New("slug must be 2–40 lowercase letters, digits or dashes, starting and ending with a letter or digit")
 	case !versionPattern.MatchString(manifest.Version):
 		return errors.New("version must be a semantic version, such as 1.2.0")
+	case manifest.MinLeafen != "" && !versionPattern.MatchString(manifest.MinLeafen):
+		return errors.New("minLeafen must be the oldest version of Leafen it installs on, such as 0.10.3")
 	}
 	if developer := manifest.Developer; developer != nil {
 		if strings.TrimSpace(developer.Name) == "" || len([]rune(developer.Name)) > 60 ||
@@ -328,7 +343,10 @@ func (manifest Manifest) check(files map[string][]byte) error {
 	if err := manifest.checkAgent(); err != nil {
 		return err
 	}
-	if err := checkUses(manifest.Uses); err != nil {
+	if err := checkUses(manifest.Uses.Services); err != nil {
+		return err
+	}
+	if err := manifest.checkApps(); err != nil {
 		return err
 	}
 	if err := manifest.checkAbout(); err != nil {
@@ -370,8 +388,14 @@ func (manifest Manifest) check(files map[string][]byte) error {
 	if err := manifest.checkDevice(); err != nil {
 		return err
 	}
+	if err := manifest.checkOpened(files); err != nil {
+		return err
+	}
 	if manifest.TimeoutSeconds < 0 || manifest.TimeoutSeconds > 60 {
 		return errors.New("timeoutSeconds must be 1–60")
+	}
+	if manifest.MemoryMB < 0 || manifest.MemoryMB > maxRunMB {
+		return fmt.Errorf("memoryMb must be 1–%d", maxRunMB)
 	}
 	if len(manifest.Storage.Migrations) > maxMigrations {
 		return fmt.Errorf("storage.migrations may hold at most %d steps", maxMigrations)

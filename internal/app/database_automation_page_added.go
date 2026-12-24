@@ -105,7 +105,8 @@ func databaseAutomationEditFoldedIntoAdding(
 	added, known := state.rowsAdded[candidate.RowID]
 	if !known {
 		var created []int64
-		err := app.DB().NewQuery(`SELECT [[created]] FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).
+		// When it was made, not its place among the rows made (database_row_made_order.go).
+		err := app.DB().NewQuery(`SELECT [[created]] FROM {{leafen_database_row_pages}} WHERE [[row_id]] = {:id}`).
 			Bind(dbx.Params{"id": candidate.RowID}).Column(&created)
 		if err != nil {
 			return false, err

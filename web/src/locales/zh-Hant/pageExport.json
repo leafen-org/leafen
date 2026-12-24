@@ -4,39 +4,43 @@
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
-    "markdown_csv": "Markdown & CSV",
+    "markdown_csv": "Markdown 與 CSV",
     "leafen_archive": "Leafen 封存檔"
   },
   "includeContent": "頁面內容",
   "content": {
-    "everything": "全部",
-    "noFiles": "排除檔案和圖片"
+    "everything": "全部內容",
+    "noFiles": "排除檔案與圖片"
   },
-  "includeSubpages": "含子頁面",
+  "includeSubpages": "包含子頁面",
   "includePrivatePages": "包含私人頁面",
   "createFolders": "為子頁面建立資料夾",
-  "includeComments": "匯出評論",
+  "includeComments": "匯出留言",
   "pageFormat": "頁面格式",
-  "scale": "縮放比例",
-  "pdfNote": "列印視窗會打開。選擇「另存為 PDF」即可儲存為檔案。",
-  "archiveNote": "此頁面及其子頁面的無損副本，包含檔案，可再次匯入 Leafen。",
+  "scale": "縮放百分比",
+  "pdfNote": "會開啟列印視窗。選擇「另存為 PDF」即可儲存為檔案。",
+  "archiveNote": "此頁面及其子頁面的副本，包含其中的資料庫、留言和檔案，可再次匯入 Leafen。",
   "cancel": "取消",
   "export": "匯出",
+  "exportTogether": "一併匯出",
   "exporting": "匯出中…",
   "toldWhenEnded": "下載連結也會傳送到你的收件匣。",
   "exported": "匯出檔已下載",
-  "printing": "已打開列印對話方塊",
+  "printing": "已開啟列印對話方塊",
   "failed": "無法匯出此頁面。請重新嘗試。",
   "failure": {
     "changed": "匯出時，此頁面或其中的檔案發生變更。請重新嘗試。",
     "storage": "伺服器無法讀取此頁面的檔案，因此未匯出。請通知伺服器管理員。",
     "busy": "伺服器忙於其他工作，因此未匯出此頁面。請稍後重新嘗試。",
+    "tooLarge": "此處有頁面的文字量超出此伺服器一次可處理的範圍，因此未匯出。請增加伺服器的記憶體或將頁面拆分，然後重新嘗試。",
     "permission": "你沒有權限匯出此頁面或其中包含的頁面。",
     "save": "檔案已建立，但此瀏覽器無法儲存。請檢查可用空間並重新嘗試。",
     "saveApp": "檔案已建立，但無法儲存在本裝置。請檢查本裝置的可用空間並重新嘗試。",
-    "reference": "錯誤參考：{{reference}}"
+    "reference": "錯誤參考編號：{{reference}}"
   },
-  "linkOutside": "此頁面上的連結資料庫或關聯關係指向頁面外的資料庫，因此無法單獨將此頁面匯出為 Leafen 封存檔。請使用「匯出工作空間封存檔」一併匯出其來源。",
+  "linkOutside": "此頁面上的連結資料庫或關聯指向頁面外的資料庫，因此無法單獨將此頁面匯出為 Leafen 封存檔。工作空間擁有者可以在「設定」→「一般」→「匯出」中匯出整個工作空間，一併匯出其來源。",
+  "outside_other": "此頁面使用了不在其中的資料庫：{{names}}。Leafen 封存檔也必須包含這些資料庫，因此會一併匯出它們所在的頁面，以及這些頁面上的所有內容。",
+  "outsideMore_other": "還有 {{count}} 個",
   "turnedOff": "你的組織或此頁面所屬的團隊協作區已關閉匯出功能。如需匯出，請洽詢工作空間管理員。",
   "includeDatabases": "資料庫瀏覽模式",
   "databaseView": {
@@ -44,11 +48,11 @@
     "default": "預設瀏覽模式"
   },
   "paper": {
-    "A4": "A4",
-    "A3": "A3",
-    "Letter": "美式信紙（Letter）",
-    "Legal": "法定紙（Legal）",
-    "Tabloid": "小報用紙（Tabloid）"
+    "A4": "A4 紙張",
+    "A3": "A3 紙張",
+    "Letter": "信紙",
+    "Legal": "法律用紙",
+    "Tabloid": "小報尺寸"
   },
   "offline": "重新連線至伺服器後即可匯出。"
 }

@@ -9,8 +9,8 @@
       "downloadingUpdate": "Baixando atualização ({{percent}}%)",
       "services": "Serviços",
       "hide": "Ocultar Leafen",
-      "hideOthers": "Ocultar Outros",
-      "showAll": "Mostrar Tudo",
+      "hideOthers": "Ocultar outros",
+      "showAll": "Exibir tudo",
       "quit": "Sair"
     },
     "file": {
@@ -20,7 +20,7 @@
       "closeTab": "Fechar guia",
       "closeWindow": "Fechar janela",
       "switchService": "Mudar de serviço",
-      "openOnWeb": "Abrir na Web",
+      "openOnWeb": "Abrir na web",
       "print": "Imprimir…"
     },
     "edit": {
@@ -30,14 +30,14 @@
       "cut": "Recortar",
       "copy": "Copiar",
       "paste": "Colar",
-      "pasteAndMatchStyle": "Colar e Ajustar Estilo",
-      "selectAll": "Selecionar Tudo",
+      "pasteAndMatchStyle": "Colar e ajustar estilo",
+      "selectAll": "Selecionar tudo",
       "speech": "Fala",
-      "startSpeaking": "Iniciar Fala",
-      "stopSpeaking": "Parar Fala"
+      "startSpeaking": "Iniciar fala",
+      "stopSpeaking": "Parar fala"
     },
     "view": {
-      "title": "Visualizar",
+      "title": "Exibir",
       "reload": "Recarregar",
       "forceReload": "Forçar recarga",
       "developerTools": "Alternar ferramentas do desenvolvedor",
@@ -63,8 +63,8 @@
     "help": {
       "title": "Ajuda",
       "troubleshooting": "Solução de problemas",
-      "showLogsInFinder": "Mostrar registros no Finder",
-      "showLogsInExplorer": "Mostrar registros no Explorer",
+      "showLogsInFinder": "Exibir logs no Finder",
+      "showLogsInExplorer": "Exibir logs no Explorer",
       "showLogsInFiles": "Exibir logs no gerenciador de arquivos",
       "openConsole": "Abrir console",
       "documentation": "Abrir ajuda e documentação",
@@ -75,22 +75,22 @@
     "noConnection": "Não foi possível acessar o servidor de atualização. Verifique a conexão com a internet e tente novamente mais tarde.",
     "checkFailed": "Não foi possível verificar se há uma nova versão. O servidor de atualização não enviou uma resposta que este app possa usar. Tente novamente daqui a pouco.",
     "latest": "Esta cópia do Leafen é a versão mais recente.",
-    "downloading": "Uma versão mais recente do Leafen está sendo baixada em segundo plano. Quando ela estiver pronta, o menu do aplicativo oferece a opção de reiniciar com ela.",
+    "downloading": "Uma versão mais recente do Leafen está sendo baixada em segundo plano. Quando ela estiver pronta, o menu do app oferece a opção de reiniciar com ela.",
     "moveToApplications": "O Leafen aberto a partir da imagem de disco ou do local em que foi baixado não consegue se atualizar sozinho. Mova-o para a pasta Aplicativos e abra-o novamente.",
     "insideZip": "O Leafen aberto de dentro do zip não consegue se atualizar. Extraia o zip e abra o Leafen da pasta extraída.",
     "folderLocked": "Este usuário não pode alterar a pasta em que o Leafen está, então o app não consegue se atualizar sozinho. Baixe a nova versão e substitua com ela o Leafen em Aplicativos.",
-    "folderLockedWindows": "Este usuário não pode alterar a pasta em que o Leafen está, então o aplicativo não consegue se atualizar. Baixe o novo zip e coloque a pasta dele no lugar da pasta do Leafen.",
+    "folderLockedWindows": "Este usuário não pode alterar a pasta em que o Leafen está, então o app não consegue se atualizar. Baixe o novo zip e coloque a pasta dele no lugar da pasta do Leafen.",
     "byHand": "Há uma versão mais recente do Leafen. Baixe na página de download e instale.",
     "openDownload": "Abrir página de download"
   },
   "tray": {
-    "serving": "Servindo espaço de trabalho",
+    "serving": "Servindo este espaço de trabalho",
     "open": "Abrir o Leafen",
-    "toggleCommandSearch": "Alternar Pesquisa por Atalho",
-    "changeCommandSearchKey": "Alterar atalho da Pesquisa por Atalho",
-    "menuBarIcon": "Mostrar o Leafen na barra de menu",
+    "toggleCommandSearch": "Alternar busca de comandos",
+    "changeCommandSearchKey": "Alterar atalho da busca de comandos",
+    "menuBarIcon": "Exibir o Leafen na barra de menus",
     "quit": "Sair do Leafen",
-    "launch": "Abrir preferências",
+    "launch": "Preferências de inicialização",
     "openAtLogin": "Abrir o Leafen ao fazer login",
     "quickSearch": "Ativar busca rápida",
     "keepInBackground": "Manter em segundo plano",
@@ -105,15 +105,15 @@
   "text": {
     "menu": "Menu de texto",
     "addToDictionary": "Adicionar ao dicionário",
-    "disableSpellCheck": "Desabilitar verificação ortográfica",
-    "enableSpellCheck": "Habilitar verificação ortográfica",
+    "disableSpellCheck": "Desativar verificação ortográfica",
+    "enableSpellCheck": "Ativar verificação ortográfica",
     "openLinkInBrowser": "Abrir link no navegador",
     "copyEmail": "Copiar endereço de e-mail",
     "copyLink": "Copiar link",
     "copyImage": "Copiar imagem",
     "copyImageAddress": "Copiar endereço da imagem",
     "lookUp": "Consultar “{{text}}”",
-    "searchWithGoogle": "Pesquisar com o Google"
+    "searchWithGoogle": "Pesquisar no Google"
   },
   "panel": {
     "imageFiles": "Arquivos de imagem",
@@ -132,25 +132,30 @@
     "useMicrophone": "Permitir que {{site}} use seu microfone?",
     "useCameraAndMicrophone": "Permitir que {{site}} use sua câmera e seu microfone?",
     "shareScreen": "Permitir que {{site}} compartilhe sua tela?",
+    "useLocation": "Permitir que {{site}} use sua localização?",
     "allow": "Permitir",
-    "dontAllow": "Não permitir"
+    "dontAllow": "Não permitir",
+    "notOnWebYet": "Esta página ainda não pode ser aberta na web",
+    "notOnWebYetWhy": "Ela poderá ser aberta assim que o servidor tiver tudo o que você alterou nesta guia. Tente novamente em instantes.",
+    "tryAgain": "Tentar novamente",
+    "cancel": "Cancelar"
   },
   "fatal": {
     "windowFailed": "Não foi possível abrir a janela do Leafen: {{error}}",
     "webviewMissing": "O Leafen precisa do Microsoft Edge WebView2 Runtime para abrir a janela. Escolha OK para abrir a página que o oferece, instale-o e abra o Leafen novamente.",
     "sandboxTitle": "O Leafen não consegue abrir a janela aqui",
-    "sandboxWhy": "A janela do Leafen mostra páginas da web, como sites que você incorpora e aplicativos que outras pessoas criaram. Ela mantém tudo em um sandbox, longe dos seus arquivos. Este computador não permite que o Leafen crie esse sandbox, por isso o Leafen não abriu.",
+    "sandboxWhy": "A janela do Leafen mostra páginas da web, como sites que você incorpora e apps que outras pessoas criaram. Ela mantém tudo em um sandbox, longe dos seus arquivos. Este computador não permite que o Leafen crie esse sandbox, por isso o Leafen não abriu.",
     "sandboxDeb": "Em vez disso, instale o .deb da página de download. Ele configura o sandbox. Seus dados do Leafen permanecem como estão.",
     "sandboxGuide": "O guia de instalação diz o que fazer neste sistema.",
-    "sandboxMissing": "A janela do Leafen mostra páginas da web, como sites que você incorpora e aplicativos que outras pessoas criaram. Ela mantém tudo em um sandbox, longe dos seus arquivos. O sandbox precisa de {{programs}}, que este computador não tem, por isso o Leafen não abriu.",
+    "sandboxMissing": "A janela do Leafen mostra páginas da web, como sites que você incorpora e apps que outras pessoas criaram. Ela mantém tudo em um sandbox, longe dos seus arquivos. O sandbox precisa de {{programs}}, que este computador não tem, por isso o Leafen não abriu.",
     "sandboxInstall": "Instale {{programs}} com o gerenciador de pacotes deste sistema e abra o Leafen novamente.",
     "openInstallGuide": "Abrir guia de instalação"
   },
   "systemAsk": {
-    "location": "O Leafen usa sua localização apenas quando você escolhe Localização atual para um lugar.",
+    "location": "O Leafen usa sua localização apenas quando você escolhe Localização atual para um local.",
     "camera": "O Leafen usa a câmera apenas quando você escolhe escanear o código QR de um servidor.",
-    "microphone": "O Leafen só usa o microfone quando a tela que você está usando pede, como um clipe ou uma reunião rápida no mensageiro, ou um app que grava som.",
-    "computerCamera": "O Leafen só usa a câmera quando a tela que você está usando pede, como um clipe de vídeo ou uma reunião rápida no mensageiro, ou um app que usa a câmera."
+    "microphone": "O Leafen só usa o microfone quando a tela que você está usando pede, como um clipe ou uma chamada no mensageiro, ou um app que grava som.",
+    "computerCamera": "O Leafen só usa a câmera quando a tela que você está usando pede, como um clipe de vídeo ou uma chamada no mensageiro, ou um app que usa a câmera."
   },
   "phonePush": {
     "newNotice": "Nova notificação"

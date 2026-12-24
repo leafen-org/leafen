@@ -21,14 +21,14 @@ import (
 // back as text with its bytes mangled). Bytes come back up to
 // mcpAttachmentInlineMaximumBytes, as many as notion-download-attachment
 // gives a file's words inline; a larger answer keeps only that many while
-// it is made, and says its size and how to download it, as Notion's MCP
-// gives a file as an address rather than its bytes — an agent's leafen_call
-// keeps it whole besides and gives a download address of its own
-// (native_operation_answer_downloads.go). An agent's leafen_call holds its
-// words and JSON to the same size: a larger one comes as its size, a note
-// and that download address, not whole into the conversation (2026-11-22: a
-// 587 KB CSV came back as 586,836 characters of text while a 300 KB file of
-// bytes came as an address). An app's call reads its words and JSON whole.
+// it is made, and says its size and how to download it, an address rather than
+// the bytes — an agent's leafen_call keeps it whole besides and gives a
+// download address of its own (native_operation_answer_downloads.go). An
+// agent's leafen_call holds its words and JSON to the same size: a larger one
+// comes as its size, a note and that download address, not whole into the
+// conversation (2026-11-22: a 587 KB CSV came back as 586,836 characters of
+// text while a 300 KB file of bytes came as an address). An app's call reads
+// its words and JSON whole.
 
 // nativeOperationRecorder records an operation's answer as httptest's
 // recorder does, keeping of an answer that comes back no larger than

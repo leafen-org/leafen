@@ -7,7 +7,7 @@
     "narrowed": "Penapis mengehadkan carian ini kepada ruang kerja ini",
     "placeholder": "Cari dalam semua ruang kerja…"
   },
-  "quickFind": "Cari Leafen",
+  "quickFind": "Cari dalam Leafen",
   "closeSearch": "Tutup carian",
   "phoneCancel": "Batal",
   "sections": {
@@ -16,15 +16,15 @@
     "favorites": "Kegemaran",
     "results": "Hasil"
   },
-  "searchingDetail": "Mencari...",
-  "searchingPageContent": "Mencari kandungan halaman...",
+  "searchingDetail": "Mencari…",
+  "searchingPageContent": "Mencari kandungan halaman…",
   "indexBacklog": "Sesetengah perubahan terkini masih diindeks dan mungkin belum dipaparkan.",
   "noPagesFound": "Tiada halaman ditemui",
   "contentState": {
     "label": "Kandungan",
-    "active": "Semua halaman (tidak termasuk diarkibkan)",
+    "active": "Semua halaman (tanpa arkib)",
     "archived": "Halaman diarkibkan sahaja",
-    "all": "Semua halaman (termasuk diarkibkan)",
+    "all": "Semua halaman (termasuk arkib)",
     "verified": "Halaman disahkan sahaja"
   },
   "filters": {
@@ -82,9 +82,9 @@
     "days": "{{days}} hari lalu"
   },
   "highlights": {
-    "label": "Sorotan",
-    "show": "Tunjukkan panel sorotan",
-    "hide": "Sembunyikan panel sorotan",
+    "label": "Serlahan",
+    "show": "Tunjukkan panel serlahan",
+    "hide": "Sembunyikan panel serlahan",
     "copyLink": "Salin pautan",
     "copiedLink": "Pautan disalin",
     "open": "Buka"
@@ -92,8 +92,8 @@
   "footer": {
     "openInNewTab": "Buka dalam tab baharu",
     "commandSearch": "Carian Perintah",
-    "commandSearchEdit": "Klik untuk edit pintasan",
-    "commandSearchTipHeader": "Guna carian di mana-mana",
+    "commandSearchEdit": "Klik untuk mengedit pintasan",
+    "commandSearchTipHeader": "Gunakan carian di mana-mana",
     "commandSearchTip": "Anda boleh mencari bila-bila masa, walaupun Leafen diminimumkan: tekan {{shortcut}} atau klik <icon></icon> pada bar menu."
   },
   "settings": {
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "Tiada hasil",
-    "inTrash": "Halaman yang dipadam mungkin mengandungi apa yang anda cari.",
+    "inTrash": "Halaman yang dipadam mungkin mengandungi apa yang anda cari",
     "searchTrash": "Cari halaman dipadam"
   },
   "visits": {
@@ -120,7 +120,7 @@
     "audio": "Audio",
     "video": "Video",
     "bookmark": "Penanda buku",
-    "embed": "Benam",
+    "embed": "Benaman",
     "table": "Jadual",
     "database": "Pangkalan data",
     "databasePage": "Pangkalan data"

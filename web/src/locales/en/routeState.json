@@ -39,5 +39,7 @@
   "guestMFARetry": "Try again",
   "pageNotFoundTitle": "This page couldn’t be found",
   "pageNotFoundBody": "Check the link. The page may have been moved or deleted, or you may not have access.",
-  "pageNotFoundBack": "Back to my content"
+  "pageNotFoundBack": "Back to my content",
+  "pageDeletedTitle": "This page was deleted",
+  "pageDeletedBody": "It was permanently deleted somewhere else and can no longer be opened."
 }

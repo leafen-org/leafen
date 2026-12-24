@@ -9,12 +9,12 @@ import (
 
 // Whose people a workspace lists: its own — and, for its screens, those of
 // other servers met in its shared channels, each of their own organization,
-// as Slack's user object names someone of another organization by their
+// as the Web API's user object names someone of another organization by their
 // team — never counted, added or suggested as one of the workspace's.
 
 // everyoneOf are the people of the caller's workspaces, each once (as of
-// the first they share), as Slack's Grid lists an organization's — or of the
-// one team_id names, one of theirs (team_access_not_granted otherwise).
+// the first they share), for all of the organization's — or of the one team_id
+// names, one of theirs (team_access_not_granted otherwise).
 func (w *web) everyoneOf(ctx context.Context, me caller, team string) ([]store.Person, error) {
 	places := me.places()
 	if team != "" && me.app == "" && me.bot == "" {
@@ -73,28 +73,15 @@ func outsideTeams(ctx context.Context, data *store.Store) (map[string]string, er
 }
 
 // outsider is someone of another server's organization, met in a shared
-// channel. As Slack's, users.list leaves them out — users.info reads them
-// ("cross-team user ID not found in users.list") —; this server's own
-// screens ask for them too (include_external), to name them wherever they
-// wrote.
+// channel. As in the Web API, users.list leaves them out — users.info reads
+// them —; this server's own screens ask for them too (include_external), to
+// name them wherever they wrote.
 func outsider(person store.Person) bool {
 	return person.Kind == "remote"
 }
 
-// ofTeam is a person as users.list and users.info show them, of their
-// organization where it is another's ("" for this one's).
-func ofTeam(object map[string]any, team string) map[string]any {
-	if team != "" {
-		object["team_id"] = team
-		if profile, ok := object["profile"].(map[string]any); ok {
-			profile["team"] = team
-		}
-	}
-	return object
-}
-
 // writersTeams has each message of someone of another server's
-// organization say their team, as Slack's messages say their writer's.
+// organization say their team, as the Web API's messages say their writer's.
 func writersTeams(ctx context.Context, data *store.Store, people map[int64]store.Person, messages []messageWire) error {
 	var outside map[string]string
 	for at := range messages {

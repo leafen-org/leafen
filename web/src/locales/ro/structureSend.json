@@ -10,7 +10,7 @@
   "send": "Trimite",
   "sent": "Trimis către {{name}}",
   "sendFailed": "Nu s-a putut trimite. Încearcă din nou.",
-  "cantSee": "Nu se poate deschide",
+  "cantSee": "Nu are acces",
   "willShare": "Trimiterea partajează elementul cu {{name}}",
-  "cantShare": "{{name}} nu poate deschide acest lucru, iar numai o persoană cu acces complet îl poate partaja. Roagă pe cineva cu acces complet să îl partajeze."
+  "cantShare": "{{name}} nu poate deschide acest element, iar numai o persoană cu acces complet îl poate partaja. Roagă pe cineva cu acces complet să îl partajeze."
 }

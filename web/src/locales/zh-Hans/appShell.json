@@ -6,7 +6,7 @@
     "trash": "垃圾箱",
     "settings": "设置",
     "apps": "页面插件",
-    "people": "人员",
+    "people": "成员",
     "noAccess": "你无权访问的页面",
     "notFound": "未找到的页面"
   },
@@ -15,7 +15,7 @@
     "user": "用户",
     "workspace": "工作空间",
     "page": "页面",
-    "copy": "拷贝 ID ({{id}})",
+    "copy": "拷贝 ID（{{id}}）",
     "hide": "隐藏开发者栏"
   },
   "closeSidebar": "关闭侧边栏"

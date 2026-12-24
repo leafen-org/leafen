@@ -9,7 +9,7 @@ import styles from "./editorStyles.generated.module.css";
 export type BlockMenuCode = { onCopy(): void; wrap: boolean; onToggleWrap(): void; language: BlockListFormat; onFormat?: () => void };
 
 /** One of them: its id, its name and English one, what it does, and how it is drawn where that isn't its name alone. */
-export type CodeMenuRow = { id: string; title: string; en: string; run(): void; hint?: string;
+export type CodeMenuRow = { id: "copy-code" | "code-wrap" | "code-format"; title: string; en: string; run(): void; hint?: string;
   attributes?: HTMLAttributes<HTMLButtonElement> & Record<string, unknown>; content?: (labelProps: HTMLAttributes<HTMLElement>) => ReactNode };
 
 type Row = { before?: ReactNode };
@@ -29,7 +29,7 @@ export function codeMenuRows(code: BlockMenuCode, t: (key: string) => string): C
       attributes: { role: "menuitemcheckbox", "aria-checked": code.wrap, "data-code-wrap": true },
       content: (labelProps) => <><span aria-hidden="true">{ACTION_ICONS["code-wrap"]}</span>
         <span {...labelProps}>{wrap}</span><SwitchMark on={code.wrap} className={styles.menuSwitch} /></> },
-    ...code.onFormat ? [{ id: "code-format", title: t("blockHandle:menu.formatCode"), en: "format code", run: code.onFormat,
+    ...code.onFormat ? [{ id: "code-format" as const, title: t("blockHandle:menu.formatCode"), en: "format code", run: code.onFormat,
       attributes: { "data-code-format": true } }] : [],
   ];
 }
@@ -42,7 +42,7 @@ export function codeMenuRows(code: BlockMenuCode, t: (key: string) => string): C
  * as the list's row does.
  */
 export function codeLanguageFound<A extends Row>(query: string, language: BlockListFormat | undefined, t: (key: string) => string,
-  add: (id: string, label: string, run: () => void) => A, head: (label: string) => ReactNode) {
+  add: (id: `language:${string}`, label: string, run: () => void) => A, head: (label: string) => ReactNode) {
   const name = t("blockHandle:menu.codeLanguage");
   const found = blockMenuFound(query, language?.formats ?? [], ([, label]) => blockMenuActionSearchNames(label, label), [name, "Language"]);
   return { best: found.best, list: () => {

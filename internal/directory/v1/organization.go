@@ -9,7 +9,7 @@ import (
 	"leafen.org/leafen/internal/directory"
 )
 
-// The organization (Google's customers) and its organizational units
+// The organization (the Directory API's customers) and its organizational units
 // (orgunits).
 
 // organization is the organization a request's key names (its path's
@@ -28,7 +28,7 @@ func (api *API) organization(response http.ResponseWriter, request *http.Request
 	return organization, true
 }
 
-// customerResource is the organization as Google's customer, named as the
+// customerResource is the organization as the API's customer, named as the
 // person asking reads the server's name (directory.OrganizationName).
 func (api *API) customerResource(response http.ResponseWriter, request *http.Request, organization directory.Organization) {
 	person, _ := account.FromRequest(request)
@@ -238,8 +238,8 @@ func (api *API) patchUnit(response http.ResponseWriter, request *http.Request) {
 	api.answerUnit(response, request, unit.ID)
 }
 
-// deleteUnit removes an empty unit, as Google refuses one that still holds
-// people, units or shared drives.
+// deleteUnit removes an empty unit: one that still holds people, units or
+// shared drives is refused.
 func (api *API) deleteUnit(response http.ResponseWriter, request *http.Request) {
 	_, unit, ok := api.unitOf(response, request)
 	if !ok {

@@ -19,7 +19,7 @@
     {
       "goName": "bookmarkWire",
       "tsName": "Bookmark",
-      "about": "A link or a file at a conversation's top, as Slack's bookmark object\n(bookmarks.add and the rest), in the folder it is in (parent_id). Its\nfields in name order, as a map's.",
+      "about": "A link or a file at a conversation's top, as the Web API's bookmark object\n(bookmarks.add and the rest), in the folder it is in (parent_id). Its fields in\nname order, as a map's.",
       "fields": [
         { "goName": "AppID", "jsonName": "app_id", "goType": "*string", "tsType": "string | null", "about": "null: no app made it." },
         { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
@@ -27,7 +27,7 @@
         { "goName": "DateUpdated", "jsonName": "date_updated", "goType": "int64", "tsType": "number" },
         { "goName": "Emoji", "jsonName": "emoji", "goType": "string", "tsType": "string" },
         { "goName": "EntityID", "jsonName": "entity_id", "goType": "*string", "tsType": "string | null", "about": "The file it is, by its ID; null for a link." },
-        { "goName": "File", "jsonName": "file", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true, "about": "A file's, as a folder lists it (bookmarks.folders.list): the file itself, as files.info answers it." },
+        { "goName": "File", "jsonName": "file", "goType": "map[string]any", "tsType": "FileObject", "optional": true, "about": "A file's, as a folder lists it (bookmarks.folders.list): the file itself, as files.info answers it." },
         { "goName": "IconURL", "jsonName": "icon_url", "goType": "*string", "tsType": "string | null" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "LastUpdatedByTeamID", "jsonName": "last_updated_by_team_id", "goType": "string", "tsType": "string" },

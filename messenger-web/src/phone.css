@@ -1,5 +1,5 @@
-/* A phone: one thing at a time, as Slack's app — a tab's list over the tabs
-   along the bottom, or what was opened from it, whole. */
+/* A phone: one thing at a time — a tab's list over the tabs along the bottom, or what was opened
+   from it, whole. */
 @media (max-width: 767px) {
   html,
   body {
@@ -47,7 +47,7 @@
   }
   .m-search-end {
     top: 10px;
-    right: 10px;
+    inset-inline-end: 10px;
   }
 
   /* The tabs along the bottom. */
@@ -99,7 +99,7 @@
   .m-rail-end {
     position: absolute;
     top: calc(env(safe-area-inset-top) + 59px);
-    right: 12px;
+    inset-inline-end: 12px;
     z-index: 3;
     margin: 0;
     padding: 0;
@@ -123,7 +123,7 @@
   /* What can be made new, within the thumb's reach. */
   .m-rail-end > :first-child {
     position: fixed;
-    right: 16px;
+    inset-inline-end: 16px;
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .m-rail-end > :first-child .m-rail-round {
@@ -148,15 +148,16 @@
   }
   .m-rail .m-menu-holder:not(.m-workspace-holder) > .m-under {
     top: auto !important;
-    right: 8px;
+    inset-inline-end: 8px;
     bottom: calc(64px + env(safe-area-inset-bottom));
-    left: auto !important;
+    inset-inline-start: auto !important;
   }
-  .m-menu [role="menuitem"] {
+  .m-menu [role="menuitem"],
+  .m-menu .m-submenu-holder > button[role="menuitem"] {
     min-height: 40px;
   }
   .m-sidebar-head {
-    padding-right: 56px;
+    padding-inline-end: 56px;
   }
 
   /* One column: the list, or what was opened — in the row that takes the
@@ -168,6 +169,11 @@
     grid-template-columns: minmax(0, 1fr) !important;
     margin: 0;
     border-radius: 0;
+    overflow: hidden;
+  }
+  /* Square, with no corners to cut (panelCorners.css). */
+  .m-panel::after {
+    content: none;
   }
   .m-client:not([data-inside]) .m-view,
   .m-client[data-inside] .m-sidebar,
@@ -182,7 +188,7 @@
   .m-section {
     height: 36px;
   }
-  .m-section-tools {
+  .m-section > .m-section-tools.m-menu-holder {
     display: flex;
   }
 
@@ -210,7 +216,7 @@
     min-height: 36px;
   }
   .m-header-topic,
-  .m-header > .m-menu-holder,
+  .m-header > .m-menu-holder:not(:has(> .m-code-box)),
   .m-header .m-members,
   .m-tools:has(.m-menu) > .m-tool-more {
     display: none;
@@ -246,9 +252,17 @@
   .m-messages {
     overflow-x: hidden;
   }
+  /* The messenger's own lines begin where the messages do. */
+  .m-client:not([data-simple]) :is(.m-messages, .m-thread-body) {
+    --row-side: 12px;
+  }
   .m-message img,
   .m-message video {
     max-width: 100%;
+  }
+  /* A picture takes the width there is. */
+  .m-files-media {
+    --picture-wide: min(100cqi, 417px);
   }
   /* A pane over the whole screen: over the list, its tabs and the early
      access card (8), under the windows opened from it (10–12) and every
@@ -272,18 +286,17 @@
   /* Messages: what can be done with one rises from the bottom as a finger
      stays on it. */
   .m-message {
-    padding-right: 12px;
-    padding-left: 12px;
+    padding-inline-end: 12px;
+    padding-inline-start: 12px;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
   }
-  .m-message:hover .m-tools,
-  .m-message:focus-visible .m-tools,
-  .m-message:has(:focus-visible) .m-tools {
+  :is(.m-message, .m-line-row):is(:hover, :focus-visible) .m-tools,
+  :is(.m-message, .m-line-row):has(:focus-visible) .m-tools {
     display: none;
   }
-  .m-message .m-tools:has(.m-menu) {
+  :is(.m-message, .m-line-row) .m-tools:has(.m-menu) {
     position: fixed;
     inset: auto 0 0;
     z-index: 40;
@@ -295,14 +308,14 @@
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;
   }
-  .m-message .m-tools:has(.m-menu)::before {
+  :is(.m-message, .m-line-row) .m-tools:has(.m-menu)::before {
     position: fixed;
     inset: 0;
     z-index: -1;
     background: var(--m-backdrop);
     content: "";
   }
-  .m-message .m-tools:has(.m-menu)::after {
+  :is(.m-message, .m-line-row) .m-tools:has(.m-menu)::after {
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -315,7 +328,7 @@
     z-index: -1;
   }
   /* The emoji, or a window of theirs: that alone. */
-  .m-message .m-tools:has(> .m-emoji-picker, > .m-modal-back) {
+  :is(.m-message, .m-line-row) .m-tools:has(> .m-emoji-picker, > .m-modal-back) {
     position: fixed;
     inset: auto 0 0;
     z-index: 40;
@@ -381,7 +394,7 @@
   kbd:not(.m-preferences-note kbd),
   .m-newline-hint,
   .m-quick-foot,
-  .m-suggest-foot,
+  .m-suggest-enter,
   .m-status-hint,
   .m-unreads-esc {
     display: none;

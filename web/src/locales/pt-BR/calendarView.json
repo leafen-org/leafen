@@ -25,8 +25,8 @@
     "dateDefaultName": "Data"
   },
   "phone": {
-    "previousDay": "Navegar para o dia anterior",
-    "nextDay": "Navegar para o próximo dia",
+    "previousDay": "Ir para o dia anterior",
+    "nextDay": "Ir para o próximo dia",
     "newItem": "Novo item"
   }
 }

@@ -201,7 +201,7 @@ export function PropertySelectPicker({
   const canCreate = !structureLocked && !status && newName.length > 0 && !exact;
   const choices = [
     ...filtered.map(option => ({ id: option.id, label: option.name, choose: () => choose(option.id) })),
-    ...(canCreate ? [{ id: "__create", label: `${t("propertyCell:createOption")} ${newName}`, choose: () => createOption(newName) }] : []),
+    ...(canCreate ? [{ id: "__create", label: t("propertyCell:createOptionNamed", { name: newName }), choose: () => createOption(newName) }] : []),
     ...(editProperty ? [{ id: "__edit_property", label: t("propertyCell:editProperty"), choose: editProperty }] : []),
   ];
   // It opens with no row marked; what's typed marks the first; the arrows
@@ -253,12 +253,13 @@ export function PropertySelectPicker({
           }}>
           {filtered.map((o, index) => {
             const statusGroup = statusGroupForOption(prop.config, o);
+            const groupKey = statusGroup && statusGroupLabelKey(statusGroups, statusGroup);
             const row = optionReorder.row(o.id, () => true, !optionsFixed);
             return (
             <Fragment key={o.id}>
               {statusGroup && firstVisibleStatusOptionIds.has(o.id) && (
                 <div className={styles.statusGroupLabel} role="presentation">
-                  {statusGroupLabelKey(statusGroup.name) ? t(`propertyCell:${statusGroupLabelKey(statusGroup.name)}`) : statusGroup.name}
+                  {groupKey ? t(`propertyCell:${groupKey}`) : statusGroup.name}
                 </div>
               )}
             <div

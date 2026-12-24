@@ -20,8 +20,9 @@ import (
 // ordinary workspace (revokeAppWorkspacesAfterLeaving). Several people
 // leaving together (an app's people when it goes to the trash) go in the
 // same few statements as one: a teamspace they owned with no one else passes
-// once, and the statements don't grow with them.
-func clearWorkspacePlacesAfterLeaving(txApp core.App, workspaceID string, userIDs ...string) error {
+// once, and the statements don't grow with them. What the workspace's page
+// rules gave them goes too, by the way they left (workspace_left_members.go).
+func clearWorkspacePlacesAfterLeaving(txApp core.App, workspaceID, way string, userIDs ...string) error {
 	if len(userIDs) == 0 {
 		return nil
 	}
@@ -58,6 +59,9 @@ func clearWorkspacePlacesAfterLeaving(txApp core.App, workspaceID string, userID
 		if _, err := txApp.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
 			return err
 		}
+	}
+	if err := noteWorkspaceLeaving(txApp, workspaceID, way, userIDs); err != nil {
+		return err
 	}
 	return revokeAppWorkspacesAfterLeaving(txApp, workspaceID, userIDs...)
 }

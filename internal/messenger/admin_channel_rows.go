@@ -6,8 +6,8 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// adminChannels are channels as the admin methods list them, each with what
-// Slack's channel management counts of it.
+// adminChannels are channels as the admin methods list them, each with what the
+// channel management counts of it.
 func adminChannels(ctx context.Context, me caller, channels []store.Channel) ([]map[string]any, error) {
 	keys := make([]int64, 0, len(channels))
 	for _, channel := range channels {
@@ -26,8 +26,9 @@ func adminChannels(ctx context.Context, me caller, channels []store.Channel) ([]
 
 // adminChannel is a channel as these methods list it.
 func adminChannel(channel store.Channel, counts store.ChannelCounts) map[string]any {
-	// Beyond Slack's own fields, what its channel management shows of each:
-	// those from other servers and their servers, managers, canvases, lists.
+	// Beyond the Web API's own fields, what the channel management shows of
+	// each: those from other servers and their servers, managers, canvases,
+	// lists.
 	servers := append([]string{}, counts.Servers...)
 	return map[string]any{"external_user_count": counts.Outside, "external_server_names": servers, "channel_manager_count": counts.Managers,
 		"canvas_count": counts.Canvases, "list_count": counts.Lists,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 
 	"leafen.org/leafen/internal/messenger/listdoc"
@@ -19,6 +20,23 @@ func (cell cell) word(name string) string {
 	var word string
 	_ = json.Unmarshal(cell[name], &word)
 	return word
+}
+
+// stands says whether an item's cell holds what a call says it did (was, null
+// for an empty one); of a call that says nothing of it, always.
+func (cell cell) stands(item store.ListItem) bool {
+	was, said := cell["was"]
+	if !said {
+		return true
+	}
+	var then, now any
+	if json.Unmarshal(was, &then) != nil {
+		return false
+	}
+	if held := item.Cells[cell.word("column_id")]; len(held) > 0 && json.Unmarshal(held, &now) != nil {
+		return false
+	}
+	return reflect.DeepEqual(then, now)
 }
 
 // setCell puts what a call gives in a cell of an item, checked against its
@@ -70,11 +88,28 @@ func (w *web) setCell(ctx context.Context, open openList, item *store.ListItem, 
 			_, err = open.me.data.PersonByID(ctx, open.me.workspace, named)
 			err = found(err, "user_not_found")
 		case "channel":
-			_, err = open.me.data.ConversationByID(ctx, open.me.user.PK, open.me.workspace, named)
+			if _, err = open.me.data.ConversationByID(ctx, open.me.user.PK, open.me.workspace, named); errors.Is(err, store.ErrNotFound) {
+				// One that stood in the cell is put back by whoever edits the list, as
+				// an undo does, whether or not they may see it.
+				if stood, failed := open.me.data.StoodInCell(ctx, item.PK, id, named); failed != nil {
+					err = failed
+				} else if stood {
+					err = nil
+				}
+			}
 			err = found(err, "channel_not_found")
 		case "attachment", "canvas":
 			var file store.File
-			if file, err = fileFor(ctx, open.me, open.me.user.PK, named); err == nil && column.Holds() == "canvas" && file.Filetype != store.CanvasFiletype {
+			if file, err = fileFor(ctx, open.me, open.me.user.PK, named); err != nil && file.PK != 0 && !file.Deleted && file.Org == open.file.Org {
+				// One that stood in the list is put back by whoever edits it, as an
+				// undo does (store/files_stood.go).
+				if stood, failed := open.me.data.StoodIn(ctx, open.file.PK, file.PK); failed != nil {
+					err = failed
+				} else if stood {
+					err = nil
+				}
+			}
+			if err == nil && column.Holds() == "canvas" && file.Filetype != store.CanvasFiletype {
 				err = slackapi.Refuse("file_not_found")
 			}
 		}
@@ -124,7 +159,7 @@ func (w *web) holdPeopleAndFiles(writer *store.Writer, list store.List, item sto
 	if err := writer.Assign(item.PK, people); err != nil {
 		return err
 	}
-	return writer.HoldInItem(item.PK, files)
+	return writer.HoldInItem(list.File, item.PK, files)
 }
 
 // done says whether an item's task is marked complete.

@@ -39,7 +39,7 @@
   height: 24px;
   border: 0;
   border-radius: 50%;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--icon-secondary);
 }
 
@@ -342,7 +342,7 @@
   padding-inline: 6px 4px;
   border: 0;
   border-radius: 4px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-default);
   font: inherit;
   font-size: 14px;
@@ -439,7 +439,7 @@
 .save {
   padding: 0 8px;
   border: 0;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 

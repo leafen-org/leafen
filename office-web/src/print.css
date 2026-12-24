@@ -1,5 +1,6 @@
 /* What of the office's screens is printed as it is shown — a version of a file (VersionHistory.tsx), and a file read
-   where no editor's engine runs to print it from (readingPrint.tsx) —: its pages alone, one after another. */
+   where no editor's engine runs to print it from (readingPrint.tsx) —: its pages alone, one after another. A Hangul
+   file's pages print as what draws them says (read.ts onItsPaper), in the drive's preview too. */
 @media screen { .print-slides { display: none; } }
 @media print {
   html, body { background: var(--paper) !important; }
@@ -10,9 +11,11 @@
     min-height: 0;
     overflow: visible;
   }
-  .office:has(.office-stage > :is(.light, .hwp-pages):not([hidden])) :is(.office-head, .office-banner, .tool-bar, .sheets, .comments, .toast),
+  .office:has(.office-stage > :is(.light, .hwp-pages):not([hidden])) :is(.office-head, .office-banner, .approval-band, .tool-bar, .sheets, .comments, .toast),
   .office:has(.versions-page) > :not(.versions-page),
-  .versions-page :is(.versions-top, .versions-tools, .versions-list, .office-banner, .versions-wait, .sheets) { display: none; }
+  .versions-page :is(.versions-top, .versions-tools, .versions-list, .office-banner, .waiting-over, .sheets) { display: none; }
+  /* One of the drive's panes beside the file, whose frame lies over the whole page (DrivePane.tsx). */
+  .drive-pane { display: none !important; }
   .office-stage > :is(.light, .hwp-pages):not([hidden]) { zoom: 1 !important; overflow: visible; padding: 0; }
   .versions-page,
   .versions-page :is(.versions-view, .versions-reading, .versions-stage, .versions-stage > main) {
@@ -34,11 +37,8 @@
   html:has(> body > .print-slides) { page: slide; }
   body:has(> .print-slides) > :not(.print-slides) { display: none !important; }
   .print-slides > svg { display: block; width: 100%; height: auto; }
-  /* A little under the sheet: one as tall, its height rounded up, would leave a blank sheet after it. */
-  .hwp-page { width: 100% !important; height: calc(100vh - 1px); min-height: 0; margin: 0; overflow: hidden; }
   .light :is(section.docx + section.docx, .fit + .fit),
-  .print-slides > svg + svg,
-  .hwp-page + .hwp-page { break-before: page; }
+  .print-slides > svg + svg { break-before: page; }
   /* A sheet is its cells, down to the last row with something in it. */
   .office-stage > .light.xlsx { display: block; }
   .office-stage > .light.xlsx :is(.formula, .grid th, .grid col:first-child, .grid tbody tr:not(:has(td > *), :has(~ tr td > *))) { display: none; }

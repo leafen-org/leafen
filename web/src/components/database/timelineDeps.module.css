@@ -36,7 +36,7 @@
    arrowhead are red. */
 .depDrawing[data-back="true"] .depPath,
 .depDrawing[data-back="true"] .depArrowHead {
-  stroke: var(--danger-fill);
+  stroke: var(--danger-outline-text);
 }
 
 /* The links' arrowhead, defined once for every line; this layer draws nothing itself. */

@@ -56,7 +56,7 @@ func (sprints *databaseRelativeSprints) ids(dataSourceID, which string) []string
 		SELECT [[values]].[[row_id]] AS [[id]], json_extract([[values]].[[value]], '$') AS [[status]]
 		FROM {{leafen_database_sprints}} AS [[sprints]]
 		JOIN {{leafen_database_row_values}} AS [[values]]
-			ON [[values]].[[property_id]] = [[sprints]].[[sprint_status_property_id]]
+			ON `+databasePropertyValuesSQL("[[values]]", "[[sprints]].[[sprint_status_property_id]]")+`
 		JOIN {{leafen_database_rows}} AS [[rows]]
 			ON [[rows]].[[id]] = [[values]].[[row_id]] AND [[rows]].[[data_source_id]] = [[sprints]].[[sprints_data_source_id]]
 		WHERE [[sprints]].[[sprints_data_source_id]] = {:dataSourceId}

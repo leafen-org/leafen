@@ -128,6 +128,7 @@ func TestRouteClasses(t *testing.T) {
 // publishes for other programs. A route is added here only on purpose, as a
 // route open to anyone is a choice.
 var forAnyoneByDesign = []string{
+	"GET /auth/address-handoff/arrive",
 	"POST /auth/administrator-code",
 	"POST /auth/agent-sign-in",
 	"POST /auth/agent-sign-in/cancel",
@@ -136,6 +137,7 @@ var forAnyoneByDesign = []string{
 	"GET /auth/providers/{provider}/callback",
 	"POST /auth/providers/{provider}/callback",
 	"GET /auth/providers/{provider}/start",
+	"GET /auth/reauth/start",
 	"POST /auth/saml/acs",
 	"GET /auth/saml/{providerId}/start",
 	"POST /auth/signup-invitation",

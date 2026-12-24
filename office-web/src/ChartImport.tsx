@@ -1,6 +1,6 @@
-// Insert › Chart › From spreadsheet's second window, as the original's Import
-// chart: the spreadsheet chosen, its charts to choose one of, whether the one
-// put in stays linked to the spreadsheet, and Back to choose another.
+// Insert › Chart › From spreadsheet's second window: the spreadsheet chosen,
+// its charts to choose one of, whether the one put in stays linked to the
+// spreadsheet, and Back to choose another.
 import { useEffect, useState } from "react";
 import { ChartPicture } from "./ChartPicture";
 import { t } from "./i18n";
@@ -52,7 +52,7 @@ export function ChartImport({ name, bytes, onBack, onClose, onImport }: {
   );
 }
 
-/** A spreadsheet's mark beside its name, as the original's. */
+/** A spreadsheet's mark beside its name. */
 const SheetMark = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
     <rect className="chart-import-sheet" x="2" y="2" width="16" height="16" rx="2" />

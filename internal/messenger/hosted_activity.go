@@ -11,7 +11,8 @@ import (
 // as the app and its code are let go of, by whom in which workspace.
 
 // noteDeployment keeps a deploy in the app's activity: the bundle's size in
-// whole kilobytes of a thousand bytes, as Slack counts it, none for Delete.
+// whole kilobytes of a thousand bytes, as the Web API counts it, none for
+// Delete.
 func (w *web) noteDeployment(writer *store.Writer, me caller, app, action string, size int) error {
 	return writer.AddDeployment(app, store.Deployment{Action: action, Team: me.workspace.ID, User: me.user.ID, SizeKB: int64(size / 1000),
 		At: w.now().UnixMicro()})

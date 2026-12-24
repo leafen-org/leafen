@@ -1,25 +1,23 @@
-// Slack's older windows its apps still open (dialog.open): a title, up to
-// ten fields — a line, a paragraph or a choice (its options, or the
-// workspace's people, channels or conversations) — each with its label,
-// hint and "optional", and Cancel · its submit label; the app's errors stay
-// under their fields with the window open.
+// The older windows apps still open (dialog.open): a title, up to ten fields —
+// a line, a paragraph or a choice (its options, or the workspace's people,
+// channels or conversations) — each with its label, hint and "optional", and
+// Cancel · its submit label; the app's errors stay under their fields with the
+// window open.
 import { useContext, useState } from "react";
 
+import { AT, channelTextOf } from "../channelMark";
 import { acted } from "../act";
 import { Over } from "../Confirm";
 import * as I from "../icons";
+import type { DialogOpenEvent, DialogSubmitAnswer } from "../interactionsWire.generated";
 import { useLive } from "../liveBus";
 import { ScreenBoundary } from "../ScreenBoundary";
 import { PeopleContext } from "../usePeople";
 import type { Words } from "../words";
 
-type Option = { label: string; value: string };
-type Element = {
-  type: "text" | "textarea" | "select"; label: string; name: string; optional?: boolean; placeholder?: string; value?: string; hint?: string;
-  subtype?: "email" | "number" | "tel" | "url"; max_length?: number; min_length?: number; options?: Option[]; option_groups?: { label: string; options: Option[] }[];
-  data_source?: "static" | "users" | "channels" | "conversations" | "external";
-};
-type Opened = { dialog_id: string; dialog: { title: string; submit_label?: string; elements: Element[] } };
+type Opened = Pick<DialogOpenEvent, "dialog_id" | "dialog">;
+type Element = Opened["dialog"]["elements"][number];
+type Option = NonNullable<Element["options"]>[number];
 
 export function Dialogs({ t, channels }: { t: Words; channels: { id: string; name: string }[] }) {
   const [open, setOpen] = useState<Opened | null>(null);
@@ -48,28 +46,33 @@ function DialogWindow({ t, opened, channels, onClose }: { t: Words; opened: Open
     setGoing(true);
     const answer = await acted("apps.dialogs.submit", { dialog_id: opened.dialog_id, submission: JSON.stringify(values) });
     setGoing(false);
-    const said = (answer.errors as { name: string; error: string }[] | undefined) ?? [];
+    const said = (answer.errors as DialogSubmitAnswer["errors"]) ?? [];
     if (said.length) setErrors(Object.fromEntries(said.map((one) => [one.name, one.error])));
     else if (answer.ok) onClose();
   };
   const choices = (one: Element): Option[] => {
     if (one.data_source === "users") return Object.values(users).filter((user) => !user.deleted && !user.is_bot).map((user) => ({ label: user.real_name || user.name || user.id, value: user.id }));
-    if (one.data_source === "channels" || one.data_source === "conversations") return channels.map((channel) => ({ label: `#${channel.name}`, value: channel.id }));
+    if (one.data_source === "channels" || one.data_source === "conversations") return channels.map((channel) => ({ label: channelTextOf(channel.id, `#${AT}`, channel.name), value: channel.id }));
     return [...(one.options ?? []), ...(one.option_groups ?? []).flatMap((group) => group.options)];
   };
+  // The keys start in its first field.
+  const first = dialog.elements[0]?.name;
   const field = (one: Element) => {
     const change = (value: string) => setValues((now) => ({ ...now, [one.name]: value }));
-    if (one.type === "textarea") return <textarea value={values[one.name]} placeholder={one.placeholder} maxLength={one.max_length ?? 3000} onChange={(event) => change(event.target.value)} />;
+    if (one.type === "textarea") return (
+      <textarea autoFocus={one.name === first} value={values[one.name]} placeholder={one.placeholder} maxLength={one.max_length ?? 3000}
+        onChange={(event) => change(event.target.value)} />
+    );
     if (one.type === "select") {
       return (
-        <select value={values[one.name]} onChange={(event) => change(event.target.value)}>
+        <select autoFocus={one.name === first} value={values[one.name]} onChange={(event) => change(event.target.value)}>
           <option value="">{one.placeholder ?? t("dialogChoose")}</option>
           {choices(one).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       );
     }
     const kind = one.subtype ?? "text";
-    return <input type={kind} value={values[one.name]} placeholder={one.placeholder} maxLength={one.max_length ?? 150} onChange={(event) => change(event.target.value)} />;
+    return <input autoFocus={one.name === first} type={kind} value={values[one.name]} placeholder={one.placeholder} maxLength={one.max_length ?? 150} onChange={(event) => change(event.target.value)} />;
   };
   return (
     <Over onClose={cancel}>

@@ -1,7 +1,6 @@
-// What a screen reader hears of a list row's cells, as the original's names
-// them: whose it is, when it was last changed and by whom, how large it is
-// and what it takes of the storage — not the bare value — and the menu
-// button by its keys.
+// What a screen reader hears of a list row's cells: whose it is, when it was
+// last changed and by whom, how large it is and what it takes of the storage —
+// not the bare value — and the menu button by its keys.
 import { SHORTCUT, type DriveFile } from "../api";
 import { formatSize, formatWhen, ownerName } from "../format";
 import { t } from "../i18n";
@@ -12,7 +11,7 @@ import type { Column } from "./columns";
 /** The keys that open an item's menu, as its button's tip and its name say. */
 export const moreTip = () => tipWith(t("row.more"), mac ? "^A" : "⇧F10");
 
-/** A cell's name where the original gives it one; none where its value says enough. */
+/** A cell's name where it helps; none where its value says enough. */
 export function cellSaid(column: Column, file: DriveFile): string | undefined {
   if (file.mimeType === SHORTCUT) return undefined;
   switch (column) {

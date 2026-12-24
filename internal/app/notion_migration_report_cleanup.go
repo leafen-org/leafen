@@ -11,6 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"golang.org/x/text/unicode/norm"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The migration report ends with what the person may want to tidy in what
@@ -29,7 +31,7 @@ const (
 
 var notionMigrationCleanupText = map[string]map[string]string{
 	accountLanguageKo: {
-		"title":     "정리 제안 (선택)",
+		"title":     "정리 제안 (선택 사항)",
 		"lead":      "옮긴 내용에서 손볼 만한 것입니다. 리펜은 아무것도 바꾸지 않았으니, 필요한 것만 선택하세요.",
 		"same":      "%s: 제목이 같은 행 — %s",
 		"options":   "%s · %s: 띄어쓰기나 대소문자만 다른 옵션 — %s",
@@ -109,13 +111,13 @@ func notionMigrationCleanupLines(
 		}
 		joined := strings.Join(shown, text["separator"])
 		if rest := len(names) - len(shown); rest > 0 {
-			joined += text["separator"] + fmt.Sprintf(text["more"], rest)
+			joined += text["separator"] + countwords.Sprintf(text["more"], rest)
 		}
 		return joined
 	}
 	grouping, lines := newNotionMigrationReportGrouping(), map[string]string{}
 	add := func(kind, line, place, found string) {
-		grouping.add(kind, fmt.Sprintf(text["item"], place, found), 1)
+		grouping.add(kind, countwords.Sprintf(text["item"], place, found), 1)
 		lines[kind] = line
 	}
 	for _, planned := range plan.Databases {
@@ -142,26 +144,26 @@ func notionMigrationCleanupLines(
 		}
 		if len(found.same) > 0 {
 			shown := list(notionMigrationReportWordsEach(found.sameShown(text["times"])))
-			add("same", fmt.Sprintf(text["same"], name, shown), name, shown)
+			add("same", countwords.Sprintf(text["same"], name, shown), name, shown)
 		}
 		for _, options := range found.options {
 			alike, property := strings.Join(notionMigrationReportWordsEach(options.names), " / "), notionMigrationReportWords(options.property)
-			add("options", fmt.Sprintf(text["options"], name, property, alike), name+" · "+property, alike)
+			add("options", countwords.Sprintf(text["options"], name, property, alike), name+" · "+property, alike)
 		}
 		if empty := list(notionMigrationReportWordsEach(found.empty)); len(found.empty) > 0 {
-			add("empty", fmt.Sprintf(text["empty"], name, empty), name, empty)
+			add("empty", countwords.Sprintf(text["empty"], name, empty), name, empty)
 		}
 		if tests := list(notionMigrationReportWordsEach(found.tests)); len(found.tests) > 0 {
-			add("test", fmt.Sprintf(text["test"], name, tests), name, tests)
+			add("test", countwords.Sprintf(text["test"], name, tests), name, tests)
 		}
 		if found.lastChanged > 0 {
 			// The day on the person's clock, as the report's other times.
 			day := time.UnixMilli(found.lastChanged).In(now.Location()).Format("2006-01-02")
-			add("stale", fmt.Sprintf(text["stale"], name, day), name, day)
+			add("stale", countwords.Sprintf(text["stale"], name, day), name, day)
 		}
 	}
 	return grouping.list([]string{"same", "options", "empty", "test", "stale"}, func(group *notionMigrationReportGroup) {
-		group.Say = fmt.Sprintf(text[group.Key+"Group"], group.Count)
+		group.Say = countwords.Sprintf(text[group.Key+"Group"], group.Count)
 		if group.Total == 1 {
 			group.One = lines[group.Key]
 		}
@@ -218,7 +220,7 @@ func (found notionMigrationCleanupFound) sameShown(times string) []string {
 func notionMigrationShownRowsSQL(columns, dataSource string) string {
 	return `SELECT ` + columns + ` FROM {{leafen_database_rows}} [[report_row]]
 		JOIN {{leafen_pages}} [[report_page]] ON [[report_page]].[[id]] = [[report_row]].[[id]]
-		WHERE [[report_row]].[[data_source_id]] = ` + dataSource + ` AND [[report_page]].[[in_trash]] = FALSE
+		WHERE ` + databaseSourceRowsSQL("[[report_row]]", dataSource) + ` AND [[report_page]].[[in_trash]] = FALSE
 			AND [[report_page]].[[database_template]] = FALSE AND [[report_page]].[[deletion_job_id]] = ''
 			AND [[report_page]].[[notion_import_staging]] = FALSE AND ` + databaseRowNotTrashedSQL("[[report_row]].[[id]]")
 }

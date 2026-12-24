@@ -1,9 +1,9 @@
 {
-  "region": "Yadda ake liƙa rubutun a cikin wakilin ku",
+  "region": "Yadda ake manna rubutun a cikin wakilinku",
   "steps": [
     {
       "title": "Kwafi rubutun",
-      "caption": "“Kwafi rubutu” yana kwafin abin da za ku gaya wa wakilinku. Ba ku bukatar karanta shi."
+      "caption": "“Kwafi rubutu” yana kwafin abin da za ku gaya wa wakilinku. Ba ku buƙatar karanta shi."
     },
     {
       "title": "Manna shi cikin hira",
@@ -11,7 +11,7 @@
     },
     {
       "title": "Ku yarda",
-      "caption": "Lokacin da wakilin ya tambaye ku ko zai iya, ku yarda. Wasu manhajoji suna cewa “Ee” a wurin."
+      "caption": "Lokacin da wakilin ya tambaye ku ko zai iya, ku yarda. Wasu manhajoji suna cewa “Eh” a wurin."
     },
     {
       "title": "An haɗa",
@@ -24,17 +24,17 @@
     "agentGreeting": "Me zan iya taimaka muku da shi?",
     "writeHint": "Rubuta saƙo",
     "paste": "Manna",
-    "pasted": "Ku haɗa kanku da Leafen na.",
+    "pasted": "Ku haɗa kanku da Leafen ɗina.",
     "agentBegins": "Zan haɗa da Leafen.",
     "agentAsks": "Ko zan iya ƙara Leafen?",
     "allow": "Yarda",
     "allowed": "An yarda",
     "agentConnected": "An haɗa da Leafen."
   },
-  "shows": "Liƙa rubutun a cikin wakili yana haɗa shi kamar haka",
-  "tried": "An gwada da manhajar Claude (shafinta na Code), Claude Code da Codex.",
+  "shows": "Manna rubutun a cikin wakili yana haɗa shi kamar haka",
+  "tried": "An gwada da manhajar Claude (tab ɗinta na Code), Claude Code da Codex.",
   "chatOnly": {
     "otherWays": "Manhajar da ke yin hira kawai ba za ta iya haɗa kanta ba: ku haɗa ta a ƙarƙashin <way>“{{ways}}”</way>.",
-    "publicAddress": "Manhajar da ke yin hira kawai ba za ta iya haɗa kanta ba: tana bukatar <way>adireshin jama'a</way> da farko."
+    "publicAddress": "Manhajar da ke yin hira kawai ba za ta iya haɗa kanta ba: tana buƙatar <way>adireshin jama'a</way> da farko."
   }
 }

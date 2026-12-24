@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Besedilo",
-      "description": "Preprosto začnite pisati z navadnim besedilom",
+      "description": "Napiši običajen odstavek besedila",
       "placeholder": "Pritisnite / za vstavljanje blokov"
     },
     "child_page": {
       "label": "Stran",
-      "description": "Vdelajte podstran v to stran"
+      "description": "Začni novo stran znotraj te strani"
     },
     "link_to_page": {
       "label": "Povezava na stran",
-      "description": "Ustvarite povezavo do obstoječe strani"
+      "description": "Dodaj povezavo do obstoječe strani"
     },
     "heading_1": {
       "label": "Naslov 1",
-      "description": "Velik naslov razdelka",
+      "description": "Za glavne dele strani",
       "placeholder": "Naslov 1"
     },
     "toggle_heading_1": {
-      "label": "Preklopni naslov 1",
-      "description": "Skrijte vsebino znotraj velikega naslova",
+      "label": "Zložljivi naslov 1",
+      "description": "Naslov prve ravni, ki zloži vsebino pod sabo",
       "placeholder": "Naslov 1"
     },
     "heading_2": {
       "label": "Naslov 2",
-      "description": "Srednje velik naslov razdelka",
+      "description": "Za razdelke znotraj dela",
       "placeholder": "Naslov 2"
     },
     "toggle_heading_2": {
-      "label": "Preklopni naslov 2",
-      "description": "Skrijte vsebino znotraj srednje velikega naslova",
+      "label": "Zložljivi naslov 2",
+      "description": "Naslov druge ravni, ki zloži vsebino pod sabo",
       "placeholder": "Naslov 2"
     },
     "heading_3": {
       "label": "Naslov 3",
-      "description": "Majhen naslov razdelka",
+      "description": "Za teme znotraj razdelka",
       "placeholder": "Naslov 3"
     },
     "toggle_heading_3": {
-      "label": "Preklopni naslov 3",
-      "description": "Skrijte vsebino znotraj majhnega naslova",
+      "label": "Zložljivi naslov 3",
+      "description": "Naslov tretje ravni, ki zloži vsebino pod sabo",
       "placeholder": "Naslov 3"
     },
     "heading_4": {
       "label": "Naslov 4",
-      "description": "Manjši naslov razdelka",
+      "description": "Za točke znotraj teme",
       "placeholder": "Naslov 4"
     },
     "toggle_heading_4": {
-      "label": "Preklopni naslov 4",
-      "description": "Skrijte vsebino znotraj manjšega naslova",
+      "label": "Zložljivi naslov 4",
+      "description": "Naslov četrte ravni, ki zloži vsebino pod sabo",
       "placeholder": "Naslov 4"
     },
     "to_do": {
       "label": "Seznam opravil",
-      "description": "Spremljajte opravila s seznamom opravil",
+      "description": "Elementi, ki jih je mogoče odkljukati",
       "placeholder": "Opravilo"
     },
     "bulleted_list_item": {
       "label": "Seznam z alinejami",
-      "description": "Ustvarite preprost seznam z alinejami",
+      "description": "Elementi seznama v poljubnem vrstnem redu",
       "placeholder": "Seznam"
     },
     "numbered_list_item": {
       "label": "Oštevilčen seznam",
-      "description": "Ustvarite oštevilčen seznam",
+      "description": "Seznam, ki se sam oštevilči",
       "placeholder": "Seznam"
     },
     "toggle": {
-      "label": "Preklopni seznam",
-      "description": "Preklopi lahko skrijejo in prikažejo vsebino",
-      "placeholder": "Preklop"
+      "label": "Zložljivi seznam",
+      "description": "Skrij podrobnosti, dokler niso potrebne",
+      "placeholder": "Zložljivi blok"
     },
     "quote": {
       "label": "Citat",
-      "description": "Zabeležite citat",
+      "description": "Posebej izpostavi besede nekoga",
       "placeholder": "Prazen citat"
     },
     "callout": {
       "label": "Poudarek",
-      "description": "Poudarite besedilo",
+      "description": "Opombo postavi v obarvan okvir",
       "placeholder": "Vnesite nekaj …"
     },
     "divider": {
       "label": "Ločnica",
-      "description": "Vizualno ločite bloke"
+      "description": "Nariši črto med bloki"
     },
     "code": {
       "label": "Koda",
-      "description": "Zajemite delček kode"
+      "description": "Prikaži kodo s poudarjanjem skladnje"
     },
     "equation": {
       "label": "Blokovna enačba",
-      "description": "Prikažite samostojno matematično enačbo"
+      "description": "Izpiši matematični izraz v samostojni vrstici"
     },
     "table_of_contents": {
       "label": "Kazalo vsebine",
-      "description": "Prikažite oris svoje strani"
+      "description": "Izpiši naslove te strani kot povezave"
     },
     "synced_block": {
       "label": "Sinhronizirani blok",
-      "description": "Sinhronizirajte vsebino med stranmi"
+      "description": "Prikaži isto vsebino na več mestih"
     },
     "button": {
       "label": "Gumb",
-      "description": "Zaženite prilagojene avtomatizacije z enim klikom"
+      "description": "Z enim klikom izvedi več korakov"
     },
     "tab": {
       "label": "Zavihki",
-      "description": "Organizirajte vsebino v zavihkih",
+      "description": "Razdeli vsebino na zavihke",
       "placeholder": "Zavihki"
     },
     "breadcrumb": {
       "label": "Drobtinice",
-      "description": "Prikažite lokacijo trenutne strani"
+      "description": "Prikaži, katerim stranem je ta podrejena"
     },
     "action_copy_link": {
       "label": "Kopiraj povezavo do bloka",
@@ -137,164 +137,164 @@
     },
     "simple_table": {
       "label": "Tabela",
-      "description": "Dodajte preprosto tabelarično vsebino na stran"
+      "description": "Vrstice in stolpci besedila, brez zbirke podatkov"
     },
     "column_list_2": {
       "label": "2 stolpca",
-      "description": "Ustvarite 2 stolpca blokov"
+      "description": "Razporedi bloke v 2 stolpca"
     },
     "column_list_3": {
       "label": "3 stolpci",
-      "description": "Ustvarite 3 stolpce blokov"
+      "description": "Razporedi bloke v 3 stolpce"
     },
     "column_list_4": {
       "label": "4 stolpci",
-      "description": "Ustvarite 4 stolpce blokov"
+      "description": "Razporedi bloke v 4 stolpce"
     },
     "column_list_5": {
       "label": "5 stolpcev",
-      "description": "Ustvarite 5 stolpcev blokov"
+      "description": "Razporedi bloke v 5 stolpcev"
     },
     "code_mermaid": {
       "label": "Koda – Mermaid",
-      "description": "Ustvarite diagram s pisanjem kode"
+      "description": "Nariši diagram iz kode Mermaid"
     },
     "image": {
       "label": "Slika",
-      "description": "Naložite ali vdelajte s povezavo"
+      "description": "Dodaj sliko iz naprave ali s povezave"
     },
     "video": {
       "label": "Video",
-      "description": "Vdelajte iz YouTuba, Vimea…"
+      "description": "Predvajaj naložen video ali povezavo YouTube"
     },
     "audio": {
       "label": "Zvok",
-      "description": "Vdelajte iz SoundClouda, Spotifyja…"
+      "description": "Predvajaj naloženo zvočno datoteko ali povezavo Spotify"
     },
     "bookmark": {
       "label": "Spletni zaznamek",
-      "description": "Shranite povezavo kot vizualni zaznamek"
+      "description": "Prikaži povezavo kot kartico s predogledom"
     },
     "embed": {
       "label": "Vdelava",
-      "description": "Za PDF-je, Google Maps in drugo"
+      "description": "Prikaži vsebino drugega spletnega mesta na strani"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Naložite ali povežite datoteko HTML"
+      "description": "Prikaži naloženo datoteko HTML ali datoteko s povezave"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Vdelajte Google Dokument, Google Preglednico…"
+      "description": "Prikaži datoteko iz Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Vdelajte Google Zemljevid"
+      "description": "Prikaži lokacijo na Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Vdelajte datoteko Figma"
+      "description": "Prikaži dizajn iz Figme"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Vdelajte ploščo Miro"
+      "description": "Prikaži tablo Miro na strani"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Vdelajte belo tablo Excalidraw"
+      "description": "Prikaži risbo Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Vdelajte posnetek Loom"
+      "description": "Predvajaj video Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Vdelajte Typeform"
+      "description": "Dovoli ljudem, da tukaj izpolnijo Typeform"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Vdelajte CodePen"
+      "description": "Zaženi CodePen na strani"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Vdelajte Repl"
+      "description": "Prikaži projekt Replit"
     },
     "file": {
       "label": "Datoteka",
       "insertLabel": "Datoteka",
-      "description": "Naložite ali vdelajte s povezavo"
+      "description": "Priloži datoteko iz naprave ali s povezave"
     },
     "child_database": {
-      "label": "Zbirka – cela stran",
-      "description": "Dodajte novo zbirko kot podstran"
+      "label": "Celostranska zbirka",
+      "description": "Ustvari zbirko podatkov na lastni strani"
     },
     "inline_database": {
-      "label": "Zbirka – vgrajena",
-      "description": "Vstavite novo zbirko podatkov neposredno v to stran"
+      "label": "Vgrajena zbirka",
+      "description": "Vstavi novo zbirko podatkov neposredno v to stran"
     },
     "inline_database_table": {
       "label": "Pogled tabele",
-      "description": "Tabelarični pogled novega vira podatkov ali vira, ki ga že imate"
+      "description": "Pogled tabele za nov ali obstoječ vir podatkov"
     },
     "inline_database_board": {
-      "label": "Pogled plošče",
-      "description": "Ustvarite kanban pogled zbirke"
+      "label": "Pogled Kanban",
+      "description": "Prikaži strani kot kartice, ki se premikajo med stolpci"
     },
     "inline_database_list": {
       "label": "Pogled seznama",
-      "description": "Ustvarite pogled seznama zbirke"
+      "description": "Prikaži strani kot preprost seznam"
     },
     "inline_database_timeline": {
       "label": "Pogled časovnice",
-      "description": "Ustvarite pogled časovnice zbirke"
+      "description": "Prikaži strani kot trakove od začetnega do končnega datuma"
     },
     "inline_database_calendar": {
       "label": "Pogled koledarja",
-      "description": "Ustvarite pogled koledarja zbirke"
+      "description": "Prikaži strani po datumu na koledarju"
     },
     "inline_database_gallery": {
       "label": "Pogled galerije",
-      "description": "Ustvarite pogled galerije zbirke"
+      "description": "Brskaj po straneh kot po karticah s slikami"
     },
     "inline_database_feed": {
-      "label": "Pogled vira",
-      "description": "Ustvarite pogled vira zbirke"
+      "label": "Pogled objav",
+      "description": "Beri strani eno za drugo"
     },
     "inline_database_dashboard": {
       "label": "Pogled nadzorne plošče",
-      "description": "Ustvarite pogled nadzorne plošče zbirke"
+      "description": "Zberi več grafikonov in pogledov na en zaslon"
     },
     "inline_database_map": {
       "label": "Pogled zemljevida",
-      "description": "Ustvarite pogled zemljevida zbirke"
+      "description": "Prikaži strani na zemljevidu glede na kraj"
     },
     "chart_bar": {
-      "label": "Navpični stolpčni diagram",
-      "description": "Prikažite vrednosti zbirke podatkov kot navpične stolpce"
+      "label": "Navpični stolpčni grafikon",
+      "description": "Prikaži vrednosti zbirke podatkov kot navpične stolpce"
     },
     "chart_horizontal_bar": {
-      "label": "Vodoravni stolpčni diagram",
-      "description": "Prikažite vrednosti zbirke podatkov kot vodoravne stolpce"
+      "label": "Vodoravni stolpčni grafikon",
+      "description": "Prikaži vrednosti zbirke podatkov kot vodoravne stolpce"
     },
     "chart_line": {
-      "label": "Črtni diagram",
-      "description": "Ustvari črtni grafikon iz zbirke podatkov"
+      "label": "Črtni grafikon",
+      "description": "Prikaži vrednosti zbirke podatkov kot črto"
     },
     "chart_donut": {
       "label": "Kolobarni grafikon",
-      "description": "Ustvari kolobarni grafikon iz zbirke podatkov"
+      "description": "Prikaži razdelitev vsote kot obroč"
     },
     "chart_number": {
       "label": "Številčni grafikon",
-      "description": "Ustvari številčni grafikon iz zbirke podatkov"
+      "description": "Prikaži število, vsoto ali povprečje kot eno število"
     },
     "inline_database_form": {
       "label": "Obrazec",
-      "description": "Ustvarite obrazec od začetka"
+      "description": "Zbiraj odgovore v zbirki podatkov"
     },
     "inline_database_linked": {
-      "label": "Povezani pogled podatkovnega vira",
-      "description": "Prikažite vir podatkov, ki ga že imate, na tej strani"
+      "label": "Povezani pogled vira podatkov",
+      "description": "Prikaži obstoječ vir podatkov na tej strani"
     },
     "color_default": {
       "label": "Privzeto besedilo",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Vdelajte PDF"
+      "description": "Preberi PDF kar na strani"
     },
     "inline_person": {
       "label": "Omeni osebo",
-      "description": "Omenite nekoga, da prejme obvestilo"
+      "description": "Omeni osebo in jo obvesti"
     },
     "inline_page": {
       "label": "Omeni stran ali vir podatkov",
-      "description": "V besedilo vstavite povezavo do strani ali vira podatkov"
+      "description": "V besedilo vstavi povezavo do strani ali vira podatkov"
     },
     "inline_date": {
       "label": "Datum ali opomnik",
-      "description": "Vstavite datum ali opomnik v besedilo"
+      "description": "Dodaj datum, po želji z opomnikom"
     },
     "inline_emoji": {
       "label": "Emoji",
-      "description": "Poiščite čustveni simbol in ga vstavite v besedilo"
+      "description": "Poišči emoji in ga vstavi v besedilo"
     },
     "inline_equation": {
       "label": "Enačba v vrstici",
-      "description": "Vstavite matematične simbole v besedilo"
+      "description": "Vstavi matematični izraz znotraj stavka"
     },
     "turn_into": {
       "label": "Pretvori v",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Uvozite podatke iz datotek CSV v Leafen"
+      "description": "Uvozi podatke iz datotek CSV v Leafen"
     },
     "import_markdown": {
       "label": "Besedilo in Markdown",
-      "description": "Pretvorite besedilne datoteke in datoteke Markdown v strani Leafen"
+      "description": "Pretvori besedilne datoteke in datoteke Markdown v strani Leafen"
     },
     "import_word": {
       "label": "Word",
-      "description": "Uvozite dokumente iz programa Microsoft Word v Leafen"
+      "description": "Uvozi dokumente iz programa Microsoft Word v Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Uvozite podatke iz drugih orodij v Leafen"
+      "description": "Uvozi podatke iz drugih orodij v Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Uvozite podatke iz datotek PDF v Leafen"
+      "description": "Uvozi podatke iz datotek PDF v Leafen"
     }
   }
 }

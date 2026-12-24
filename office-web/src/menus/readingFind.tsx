@@ -1,10 +1,10 @@
-// Finding in a workbook only read, as the original's viewer finds: the light
-// view draws a sheet only as far as it was scrolled, so what is found is asked
-// of the sheet itself (its sheetRead, light-sheet.js), which knows all its
-// cells. ⌘F's box paints the cells found where they are drawn and the one shown
-// darker, brought into view; closing it leaves that one chosen. Edit › Find and
-// replace finds the next cell after the one chosen, in the sheet shown or all
-// of them, with nothing to replace.
+// Finding in a workbook only read: the light view draws a sheet only as far as
+// it was scrolled, so what is found is asked of the sheet itself (its
+// sheetRead, light-sheet.js), which knows all its cells. ⌘F's box paints the
+// cells found where they are drawn and the one shown darker, brought into view;
+// closing it leaves that one chosen. Edit › Find and replace finds the next
+// cell after the one chosen, in the sheet shown or all of them, with nothing to
+// replace.
 import { useState } from "react";
 import { CaretDownIcon, CloseIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "../i18n";
@@ -34,7 +34,7 @@ function paint(): void {
 /** Paints the cells found as the sheet draws more of itself, as it is scrolled. */
 const drawn = () => paint();
 
-/** ⌘F's search in the sheet shown: every cell whose words hold `text`, from the first, as the original's viewer counts them. */
+/** ⌘F's search in the sheet shown: every cell whose words hold `text`, from the first. */
 export function findInRead(text: string): Promise<Found> {
   const read = sheetRead();
   const cells = read && text ? read.find(text) : [];
@@ -55,7 +55,7 @@ export function findInRead(text: string): Promise<Found> {
   });
 }
 
-/** The box is closed: the cell shown is the one chosen, as the original's, and nothing stays painted. */
+/** The box is closed: the cell shown is the one chosen, and nothing stays painted. */
 export function stopFinding(): void {
   const shown = marks && marks.now >= 0 ? marks.read.cell(marks.cells[marks.now].r, marks.cells[marks.now].c) : null;
   reading()?.querySelector(".grid")?.removeEventListener("scroll", drawn);
@@ -93,7 +93,7 @@ function next(what: string, all: boolean, matchCase: boolean, wholeCell: boolean
 
 const scopes: ["workbook" | "sheet", MessageKey][] = [["workbook", "findReplace.allSheets"], ["sheet", "findReplace.thisSheet"]];
 
-/** Edit › Find and replace of a workbook only read, as the original's viewer has it: finding, and what replaces greyed. */
+/** Edit › Find and replace of a workbook only read: finding, and what replaces greyed. */
 export function ReadingFindReplace({ onClose }: { onClose: () => void }) {
   const [what, setWhat] = useState("");
   const [within, setWithin] = useState<"workbook" | "sheet">("workbook");

@@ -1,16 +1,16 @@
-// The workspace's access logs, as Slack's page: its people's sign-ins to
-// the server, one line for each device — a program at an address —, under
-// the day it first signed in there, the latest first, a hundred to a page
-// with Previous and Next. They are the server's records (team.accessLogs
-// reads them by its rule); a country is all Leafen knows of an address.
+// The workspace's access logs: its people's sign-ins to the server, one line
+// for each device — a program at an address —, under the day it first signed in
+// there, the latest first, a hundred to a page with Previous and Next. They are
+// the server's records (team.accessLogs reads them by its rule); a country is
+// all Leafen knows of an address.
+import { joinSentences } from "@leafen/shared-web/sentenceGap";
 import { useEffect, useState } from "react";
 
 import { callMethod, list, nextCursor } from "./adminCalls";
 import { whyWords } from "../FailedLine";
+import type { AccessLog as Login } from "../teamWire.generated";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
-
-type Login = { user_id: string; real_name: string; date_first: number; date_last: number; count: number; ip: string; country: string; client: string; device: string };
 
 const CLIENT: Record<string, Word> = { browser: "accessBrowser", android: "accessAndroid", ios: "accessIOS", app: "accessAppPassword" };
 const PAGE = "100";
@@ -29,7 +29,7 @@ export default function AccessLogs({ t, language }: AdminShared) {
       if (!alive) return;
       if (!answer.ok) return setWhy(whyWords(t, answer.error));
       setWhy("");
-      setLogins(list<Login>(answer, "logins") ?? []);
+      setLogins(list(answer, "logins") ?? []);
       setNext(nextCursor(answer));
     });
     return () => {
@@ -65,8 +65,8 @@ export default function AccessLogs({ t, language }: AdminShared) {
                 <strong>{one.real_name || one.user_id}</strong>
                 <span>{t("accessUsed", { time: time.format(new Date(one.date_first * 1000)), what: what(one) })}</span>
                 <span className="m-dim">
-                  {one.ip ? t("accessWhere", { ip: one.ip, country: one.country || t("accessNoCountry") }) : t("accessNoIP")}
-                  {one.count > 1 && " " + t("accessMore", { count: String(one.count - 1), when: when.format(new Date(one.date_last * 1000)) })}
+                  {joinSentences([one.ip ? t("accessWhere", { ip: one.ip, country: one.country || t("accessNoCountry") }) : t("accessNoIP"),
+                    one.count > 1 && t("accessMore", { count: one.count - 1, when: when.format(new Date(one.date_last * 1000)) })])}
                 </span>
               </div>
             ))}

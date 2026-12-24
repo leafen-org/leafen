@@ -12,7 +12,7 @@
     {
       "goName": "operationWire",
       "tsName": "Operation",
-      "about": "files.download's answer, as Google's Operation: done when it is given, as\nthe drive keeps files as they are. Its name holds what it is of — the\nfile, the version, the type and when it ends —, and asking for it again\n(operations.get) looks again whether the asker may take the content.",
+      "about": "files.download's answer, as the Drive API's Operation: done when it is\ngiven, as the drive keeps files as they are. Its name holds what it is of — the\nfile, the version, the type and when it ends —, and asking for it again\n(operations.get) looks again whether the asker may take the content.",
       "fields": [
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "Done", "jsonName": "done", "goType": "bool", "tsType": "boolean" },
@@ -41,7 +41,7 @@
     {
       "goName": "archiveRequestWire",
       "tsName": "ArchiveRequest",
-      "about": "The items to download as one zip, Leafen's beside Google's.",
+      "about": "The items to download as one zip, a resource of Leafen's own.",
       "fields": [
         { "goName": "FileIDs", "jsonName": "fileIds", "goType": "[]string", "tsType": "string[]" }
       ]
@@ -60,7 +60,7 @@
     {
       "goName": "contentLinkWire",
       "tsName": "ContentLink",
-      "about": "A file's content address — of a version, where one is named —, Leafen's\nbeside Google's, which a browser saves straight to the person's disk.",
+      "about": "A file's content address — of a version, where one is named —, Leafen's\nown, which a browser saves straight to the person's disk.",
       "fields": [
         { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
         { "goName": "ExpiresTime", "jsonName": "expiresTime", "goType": "string", "tsType": "string" }

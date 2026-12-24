@@ -61,7 +61,7 @@ func (api *API) leaveInAudience(response http.ResponseWriter, request *http.Requ
 	case errors.As(err, &refused):
 		writeError(response, refused.status, refused.reason, refused.message)
 	case err != nil:
-		writeBackendError(response)
+		writeBackendError(response, err)
 	default:
 		api.answerAudience(response, request, person, session)
 	}

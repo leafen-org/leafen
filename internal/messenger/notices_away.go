@@ -12,12 +12,10 @@ import (
 )
 
 // A person away from the messenger two weeks or more is told on their
-// phones what they missed, once, as Slack's 환경설정 › 알림 "내가 2주 이상
-// 활성 상태가 아닌 경우, 내가 놓친 활동을 요약한 모바일 알림을 보내줍니다":
-// those who let it (inactive_summary, on by default), whose phones hear of
-// notices, who read nothing in the messenger for two weeks and have
-// something waiting unread. Told, they aren't told again until they have
-// read something since.
+// phones what they missed, once: those who let it (inactive_summary, on by
+// default), whose phones hear of notices, who read nothing in the messenger for
+// two weeks and have something waiting unread. Told, they aren't told again
+// until they have read something since.
 
 const (
 	// awayFor is how long one reads nothing before one is told.
@@ -31,10 +29,11 @@ const (
 	prefAwayTold = "away_summary_told"
 )
 
-// awayWords are the summary's words in the languages the server writes.
-var awayWords = map[string][2]string{
-	"en": {"What you missed", "%d unread notifications are waiting in the messenger"},
-	"ko": {"놓친 활동", "메신저에 읽지 않은 알림이 %d개 있습니다"},
+// awayWords are the summary's words in the languages the server writes: its
+// title, and what waits where it is one and where it is more.
+var awayWords = map[string][3]string{
+	"en": {"What you missed", "%d unread notification is waiting in the messenger", "%d unread notifications are waiting in the messenger"},
+	"ko": {"놓친 활동", "메신저에 읽지 않은 알림이 %d개 있습니다", "메신저에 읽지 않은 알림이 %d개 있습니다"},
 }
 
 // tellAway looks for the people away, now and every awayLooks, for as long
@@ -113,7 +112,10 @@ func (service *Service) awayPush(ctx context.Context, item delivery.Queued, now 
 	if data == nil || len(parts) != 3 || err != nil {
 		return delivery.Push{}, false, nil
 	}
-	waiting, err := data.UnreadActivity(ctx, user)
+	if away, err := data.TurnedAway(ctx, user); err != nil || away {
+		return delivery.Push{}, false, err
+	}
+	waiting, err := data.UnreadCalls(ctx, user)
 	if err != nil || waiting == 0 {
 		return delivery.Push{}, false, err
 	}
@@ -135,5 +137,9 @@ func (service *Service) awayPush(ctx context.Context, item delivery.Queued, now 
 	if !ok {
 		words = awayWords["en"]
 	}
-	return delivery.Push{Title: words[0], Body: fmt.Sprintf(words[1], waiting), URL: Prefix, Tag: "messenger-away", Only: delivery.Phones}, true, nil
+	body := words[2]
+	if waiting == 1 {
+		body = words[1]
+	}
+	return delivery.Push{Title: words[0], Body: fmt.Sprintf(body, waiting), URL: Prefix, Tag: "messenger-away", Only: delivery.Phones}, true, nil
 }

@@ -1,4 +1,4 @@
-// Format's lines for what is picked in a Word file — a table, a picture, a shape — as Google Docs' (word.ts).
+// Format's lines for what is picked in a Word file — a table, a picture, a shape (word.ts).
 import { aside, together, type Call } from "../engineCalls";
 import { columnTypeLine } from "./smartChips";
 import { quietly, runs, type Do, type Doing, type Line } from "./types";
@@ -6,7 +6,7 @@ import { t, type MessageKey } from "../i18n";
 
 /** A list's choices, each a value and its words. */
 export const choices = (pairs: [string, MessageKey][]) => pairs.map(([value, label]) => ({ value, label: t(label) }));
-/** Format › Borders and lines of a picture or a shape: its outline's colour, weight and dashes, as the original's. */
+/** Format › Borders and lines of a picture or a shape: its outline's colour, weight and dashes. */
 export const borderLines: Line[] = [
   { label: "tool.stroke", sub: [{ label: "tool.stroke", colour: { none: "colour.transparent", noneLast: true, pick: (colour) => (doing) => doing.run("shape.outline", { color: colour ?? null }) } }] },
   { label: "tool.weight", sub: [1, 2, 3, 4, 8, 12, 16, 24].map((width): Line => ({ label: "tool.weight", text: `${width}pt`, do: (doing) => doing.run("shape.outline", { width }) })) },
@@ -68,7 +68,7 @@ async function cellsDown(doing: Doing, at: { focus: Spot; table: number[] }, fro
     if (end >= 0 || !read.length) return row - from + Math.max(0, end);
   }
 }
-/** Insert header row, as the original's: a row put in above the first, kept as the table's heading on each page. */
+/** Insert header row: a row put in above the first, kept as the table's heading on each page. */
 const headerRow: Do = async (doing) => {
   const at = await caretTable(doing);
   if (at) await together({ execute: doing.run }, [inCell(at.focus, [...at.table, 0, 0]), ["table.insertRowAbove"], ["table.properties", { headerRow: true }]]);
@@ -114,7 +114,7 @@ export const propertiesLine: Line = {
     then: ({ align, widthPct }) => doing.run("table.properties", { align, ...(widthPct ? { widthPct: Number(widthPct) } : {}) }),
   }),
 };
-/** Format › Table, as the original's, in its order. */
+/** Format › Table, in its order. */
 export const tableLines: Line[] = [
   { label: "table.headerRow", do: headerRow },
   "line",

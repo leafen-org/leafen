@@ -1,8 +1,8 @@
-// An app's Agents and Work Object Previews pages, as Slack's: whether it is
-// an agent people talk with — what it says of itself and the prompts it
-// offers, fixed or set by its code — and whether the people who authorize it
-// reach the messenger's MCP server with its tokens; and the kinds of things
-// of its own system its links preview.
+// An app's Agents and Work Object Previews pages: whether it is an agent people
+// talk with — what it says of itself and the prompts it offers, fixed or set by
+// its code — and whether the people who authorize it reach the messenger's MCP
+// server with its tokens; and the kinds of things of its own system its links
+// preview.
 import { useState } from "react";
 
 import * as I from "../../icons";
@@ -13,13 +13,13 @@ import { Part, Switch, useManifestSave, type PageProps } from "./parts";
 type Prompt = { title: string; message: string };
 type Agent = { agent_description?: string; suggested_prompts?: Prompt[] };
 
-/** How many fixed prompts an agent offers at most, each with a place of its own on the page, as Slack's. */
+/** How many fixed prompts an agent offers at most, each with a place of its own on the page. */
 const PROMPTS = 4;
 /** How long what an agent says of itself may be. */
 const ABOUT_MOST = 300;
 const fourOf = (given?: Prompt[]): Prompt[] => Array.from({ length: PROMPTS }, (_, at) => given?.[at] ?? { title: "", message: "" });
 
-/** The person's scopes Slack's switch asks for its MCP server, and those of them one may leave out. */
+/** The person's scopes the switch asks for the MCP server, and those of them one may leave out. */
 const MCP_SCOPES = ["canvases:read", "canvases:write", "channels:history", "channels:read", "channels:write", "chat:write", "emoji:read", "files:read",
   "files:write", "groups:history", "groups:read", "groups:write", "im:history", "im:read", "im:write", "lists:read", "lists:write", "mpim:history",
   "mpim:read", "mpim:write", "pins:read", "pins:write", "reactions:read", "reactions:write", "search:read.files", "search:read.im", "search:read.mpim",
@@ -43,16 +43,16 @@ export function Agents(props: PageProps) {
   const offered = () => (fixed ? prompts.filter((one) => one.title.trim() && one.message.trim()) : []);
   const left = ABOUT_MOST - [...about].length;
   const mcp = Boolean(app.manifest.settings?.is_mcp_enabled);
-  // An agent as Slack saves one: its view, its bot always online and the
-  // scope it answers with; what it says of itself only once it says it.
+  // An agent as it is saved: its view, its bot always online and the scope it
+  // answers with; what it says of itself only once it says it.
   const asAgent = (manifest: Manifest, view: Agent) => {
     manifest.features = { ...manifest.features, agent_view: view, bot_user: { ...manifest.features?.bot_user, always_online: true } };
     manifest.oauth_config = { ...manifest.oauth_config, scopes: { ...manifest.oauth_config?.scopes, bot: joined(manifest.oauth_config?.scopes?.bot, ["assistant:write"]) } };
   };
-  // Saved the moment it is switched, as Slack's, and switched back if that is
-  // refused: on, it is an agent before it says what it is — or with what it
-  // said and offered before it was switched off; off, it is none any more and
-  // keeps no agent's scope.
+  // Saved the moment it is switched, and switched back if that is refused: on,
+  // it is an agent before it says what it is — or with what it said and offered
+  // before it was switched off; off, it is none any more and keeps no agent's
+  // scope.
   const turn = (next: boolean) => {
     setOn(next);
     if (next === (agent !== null)) return;
@@ -79,15 +79,15 @@ export function Agents(props: PageProps) {
         </ul>
         {on && (
           <>
-            {/* How much more it may say shows over the box's corner while it is typed in, as Slack's; past
-                its most, the box and the count turn red, a line below says so and it can't be saved. */}
+            {/* How much more it may say shows over the box's corner while it is typed in; past its most,
+                the box and the count turn red, a line below says so and it can't be saved. */}
             <label className="m-app-field m-app-agent"><span>{t("appAgentAbout")}</span>
               <span className="m-app-counted">
                 <textarea rows={4} value={about} aria-invalid={left < 0 || undefined} placeholder={t("appAgentAboutHint")} onChange={(event) => setAbout(event.target.value)} />
                 <span className="m-app-count" aria-hidden="true">{left}</span>
-                <span className="m-said-aloud" role="status">{t("appAgentAboutLeft", { n: left })}</span>
+                <span className="m-said-aloud" role="status">{t("appAgentAboutLeft", { n: left, count: left })}</span>
               </span>
-              {left < 0 && <span className="m-app-over" role="alert"><I.Warning size={16} /> {t("appAgentAboutTooLong", { n: ABOUT_MOST })}</span>}
+              {left < 0 && <span className="m-app-over" role="alert"><I.Warning size={16} /> {t("appAgentAboutTooLong", { n: ABOUT_MOST, count: ABOUT_MOST })}</span>}
             </label>
             <h3>{t("appAgentPrompts")}</h3>
             <p className="m-dim">{t("appAgentPromptsHelp")}</p>
@@ -95,7 +95,7 @@ export function Agents(props: PageProps) {
             <p className="m-dim m-app-indent">{t("appAgentDynamicHelp")}</p>
             <label className="m-org-where"><input type="radio" name="prompts" checked={fixed} onChange={() => setFixed(true)} /> {t("appAgentFixed")}</label>
             <p className="m-dim m-app-indent">{t("appAgentFixedHelp")}</p>
-            {/* Fixed, its four prompts at once, each a title and what it sends, as Slack's. */}
+            {/* Fixed, its four prompts at once, each a title and what it sends. */}
             {fixed && prompts.map((one, at) => (
               <div key={at} className="m-app-field m-app-agent">
                 <label className="m-app-field"><span>{t("appAgentPromptN", { n: at + 1 })}</span>

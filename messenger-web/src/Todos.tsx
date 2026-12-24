@@ -1,25 +1,31 @@
-// To-dos, as Slack's tab: the list in the sidebar's place — the reader's
-// to-dos (a message they set a reminder on, or words of their own) in
-// progress and done, filtered by status and reminder, sorted by due or
-// creation time, tidied in bulk — each row's tools (done, its reminder,
-// cleared, its menu); the picked one opens on the right (TodoDetail).
+// The to-dos tab: the list in the sidebar's place — the reader's to-dos (a
+// message they set a reminder on, or words of their own) in progress and done,
+// filtered by status and reminder, sorted by due or creation time, tidied in
+// bulk — each row's tools (done, its reminder, cleared, its menu); the picked
+// one opens on the right (TodoDetail).
 import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 
 import { openNewTab } from "@leafen/shared-web/ownPlaces";
+import { sidesOf } from "@leafen/shared-web/readingSides";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
+import { AT, ChannelWordsOf } from "./channelMark";
 import { Confirm } from "./Confirm";
 import { CustomTime } from "./CustomTime";
 import { useCovered } from "./hidePeople";
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
+import { MenuParts } from "./MenuParts";
 import { Faces, lineText, useNamesInLines } from "./mrkdwn";
 import { reminderChoices } from "./schedule";
 import { openInSplit, useSplitOffered } from "./splitView";
 import { Catch } from "./Under";
 import type { Todo } from "./useTodos";
 import { fromNow } from "./useTodos";
+import type { Shown } from "./useRail";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
 import { Submenu, SubmenuRow } from "./Submenu";
+import { noted } from "./namesSaid";
 
 export type TodoSort = "due" | "oldest" | "newest";
 type Filter = { open: boolean; done: boolean; overdue: boolean; upcoming: boolean; none: boolean };
@@ -60,7 +66,7 @@ function Sub({ label, icon, children }: { label: string; icon?: ReactNode; child
   const [open, setOpen] = useState(false);
   return (
     <SubmenuRow open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} row={<><span className="m-menu-label">{icon}{label}</span><I.CaretRight size={14} /></>}>
-      <Submenu className="m-submenu-right">{children}</Submenu>
+      <Submenu>{children}</Submenu>
     </SubmenuRow>
   );
 }
@@ -93,16 +99,16 @@ export function TodoList(props: {
   const openRowMenu = (event: MouseEvent<HTMLButtonElement>, todo: Todo, kind: "more" | "snooze") => {
     if (rowMenu?.id === todo.id && rowMenu.kind === kind) return setRowMenu(null);
     const button = event.currentTarget.getBoundingClientRect();
-    const right = window.innerWidth - button.right;
+    const insetInlineEnd = window.innerWidth - sidesOf(button).end;
     const place: CSSProperties =
-      window.innerHeight - button.bottom > 320 ? { position: "fixed", top: button.bottom + 4, right } : { position: "fixed", bottom: window.innerHeight - button.top + 4, right, top: "auto" };
+      window.innerHeight - button.bottom > 320 ? { position: "fixed", top: button.bottom + 4, insetInlineEnd } : { position: "fixed", bottom: window.innerHeight - button.top + 4, insetInlineEnd, top: "auto" };
     setRowMenu({ id: todo.id, kind, place });
   };
   const [custom, setCustom] = useState<Todo | null>(null);
-  // A message of one the reader hid can't be found from here, as Slack's: its
-  // row says so alone, and pressed, asks to clear it.
+  // A message of one the reader hid can't be found from here, nor one deleted
+  // since: its row says so alone, and pressed, asks to clear it.
   const covered = useCovered(props.me);
-  const [lost, setLost] = useState<Todo | null>(null);
+  const [lost, setLost] = useState<{ todo: Todo; gone: boolean } | null>(null);
   const [doneOpen, setDoneOpen] = useState(true);
   const [openOpen, setOpenOpen] = useState(true);
   useNamesInLines();
@@ -116,9 +122,14 @@ export function TodoList(props: {
   const all = chosen === 5;
   const me = `${props.names[props.me] ?? ""}`;
   const toggle = (key: keyof Filter) => setFilter({ ...filter, [key]: !filter[key] });
-  // What a clean-up would find nothing for is greyed, as Slack's.
+  // What a clean-up would find nothing for is greyed.
   const overdueBy = (days: number) => props.todos.some((todo) => !todo.done && todo.due !== undefined && todo.due * 1000 < now - days * 86400000);
   const has = { open: props.todos.some((todo) => !todo.done), done: props.todos.some((todo) => todo.done) };
+  const line = (icon: ReactNode, words: string, run: () => void, danger = false) => (
+    <button type="button" role="menuitem" className={danger ? "m-danger" : undefined} onClick={() => { setRowMenu(null); run(); }}>
+      <span className="m-menu-label">{icon}{words}</span>
+    </button>
+  );
   const later = (todo: Todo) => (
     <>
       <div className="m-menu-group">{t("snooze")}</div>
@@ -139,17 +150,19 @@ export function TodoList(props: {
     </>
   );
   const row = (todo: Todo) => {
-    if (todo.channel && covered(todo.writer)) return (
-      <div key={todo.id} role="listitem" className={`m-todo m-todo-lost${props.picked === todo.id ? " m-todo-picked" : ""}`} data-leads onClick={() => setLost(todo)}>
-        <span className="m-todo-lost-mark" aria-hidden="true"><I.Help size={18} /></span>
-        <span className="m-todo-words m-dim">{t("todoMessageLost")}</span>
+    const hidden = Boolean(todo.channel && covered(todo.writer)), gone = Boolean(todo.channel && todo.gone);
+    if (hidden || gone) return (
+      <div key={todo.id} role="listitem" className={`m-todo m-todo-lost${props.picked === todo.id ? " m-todo-picked" : ""}`} data-leads onClick={() => setLost({ todo, gone: !hidden })}>
+        <span className="m-todo-lost-mark" aria-hidden="true">{hidden ? <I.Help size={18} /> : <I.Trash size={18} />}</span>
+        <span className="m-todo-words m-dim">{t(hidden ? "todoMessageLost" : "todoMessageDeleted")}</span>
       </div>
     );
     const overdue = Boolean(todo.due && todo.due * 1000 < now);
     const words = (todo.channel ? lineText(todo.text || todo.title, props.names) : todo.title).split("\n").filter((line) => line.trim()).join("\n");
-    const [before, after] = t("ofPerson", { channel: `#${todo.channel ? props.placeName(todo.channel) : ""}`, name: "\u0000" }).split("\u0000");
     const day = new Intl.DateTimeFormat(language, { month: "long", day: "numeric" }).format(new Date(todo.created * 1000));
     const menuOpen = rowMenu?.id === todo.id;
+    // Of a canvas or a list, whole or a day or an item in it.
+    const ofCanvas = todo.file?.kind === "canvas", Mark = ofCanvas ? I.Canvas : I.ListTable, given = todo.file && todo.file.kind !== "file";
     return (
       <div
         key={todo.id}
@@ -158,27 +171,30 @@ export function TodoList(props: {
         data-leads
         onClick={() => props.onPick(todo)}
       >
-        {todo.record ? <span className="m-todo-list-mark" aria-hidden="true"><I.ListTable size={20} /></span> : <Avatar name={me} size={36} />}
+        {given ? <span className={ofCanvas ? "m-todo-list-mark m-todo-canvas-mark" : "m-todo-list-mark"} aria-hidden="true"><Mark size={20} /></span> : <Avatar name={me} size={36} />}
         <div className="m-todo-text">
           {todo.file ? (
             <button
               type="button"
               className="m-todo-words m-todo-file"
-              disabled={todo.file.kind === "file"}
-              onClick={(event) => (event.stopPropagation(), broadcast({ type: `open_${todo.file!.kind}`, file: todo.file!.id, ...(todo.record ? { item: todo.record } : {}) }))}
+              disabled={!given}
+              onClick={(event) => (event.stopPropagation(), props.onPick(todo))}
             >
-              {todo.record ? null : todo.file.kind === "list" ? <I.ListTable size={16} /> : todo.file.kind === "canvas" ? <I.Canvas size={16} /> : <I.Files size={16} />}
+              {!given && <I.Files size={16} />}
               <Faces text={words} />
             </button>
           ) : <span className="m-todo-words"><Faces text={words} /></span>}
           <span className="m-todo-facts">
             {todo.record ? (
-              <span className="m-todo-item-of"><I.ListTable size={12} /> {t("itemInList", { list: todo.listTitle || t("untitledList") })}</span>
+              <span className="m-todo-item-of"><Mark size={12} /> {ofCanvas ? t("sectionInCanvas", { canvas: todo.listTitle || t("untitled") }) : t("itemInList", { list: todo.listTitle || t("untitledList") })}</span>
             ) : todo.channel ? (
-              <span>{before}<strong>{me} ({t("you")})</strong>{after}</span>
+              <span>{sentencePlaces({
+                channel: <ChannelWordsOf id={todo.channel} said={`#${AT}`} name={props.placeName(todo.channel)} size={12} />, name: <strong>{noted(me, t("you"))}</strong>,
+              }, (at) => t("ofPerson", at))}</span>
             ) : (
               <strong>{t("meMark", { name: me })}</strong>
             )}
+            {given && !todo.record && <span className="m-todo-item-of"><Mark size={12} /> {t(ofCanvas ? "canvas" : "listWord")}</span>}
             {!todo.done && todo.due ? (
               <>
                 <span className="m-todo-bar" aria-hidden="true" />
@@ -216,47 +232,17 @@ export function TodoList(props: {
           )}
           {menuOpen && rowMenu?.kind === "more" && (
             <div className="m-menu m-row-tools-menu" role="menu" style={rowMenu.place}>
-              <button type="button" role="menuitem" onClick={() => { setRowMenu(null); props.onComplete(todo, !todo.done); }}>
-                <span className="m-menu-label"><I.Check size={16} />{todo.done ? t("markNotDone") : t("markDone")}</span>
-              </button>
-              {!todo.done && (
-                <Sub label={t("editReminder")} icon={<I.Clock size={16} />}>
-                  {later(todo)}
-                </Sub>
-              )}
-              {todo.channel && (
-                <button type="button" role="menuitem" onClick={() => { setRowMenu(null); props.onSave(todo); }}>
-                  <span className="m-menu-label"><I.Bookmark size={16} />{t("moveToSavedOne")}</span>
-                </button>
-              )}
-              {todo.channel && <div className="m-menu-line" role="separator" />}
-              {todo.channel && (
-                <button type="button" role="menuitem" onClick={() => { setRowMenu(null); props.onHome(todo); }}>
-                  <span className="m-menu-label"><I.Home size={16} />{t("openInHome")}</span>
-                </button>
-              )}
-              {todo.channel && todo.ts && offered && (
-                <button type="button" role="menuitem" onClick={() => { setRowMenu(null); openInSplit({ kind: "conversation", id: todo.channel!, at: todo.ts }); }}>
-                  <span className="m-menu-label"><I.SidePane size={16} />{t("openInSplit")}</span>
-                </button>
-              )}
-              {todo.channel && todo.ts && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setRowMenu(null);
-                    // Its message's own link, in a window of its own, as Slack's.
-                    openNewTab(`/messenger/archives/${encodeURIComponent(todo.channel ?? "")}/p${(todo.ts ?? "").replace(".", "")}`);
-                  }}
-                >
-                  <span className="m-menu-label"><I.ArrowRight size={16} />{t("openInNewWindow")}</span>
-                </button>
-              )}
-              <div className="m-menu-line" role="separator" />
-              <button type="button" role="menuitem" className="m-danger" onClick={() => { setRowMenu(null); props.onRemove(todo); }}>
-                <span className="m-menu-label"><I.Eraser size={16} />{t("clearTodo")}</span>
-              </button>
+              <MenuParts t={t} menu="activity" rows={{
+                mark: line(<I.Check size={16} />, t(todo.done ? "markNotDone" : "markDone"), () => props.onComplete(todo, !todo.done)),
+                home: todo.channel && line(<I.Home size={16} />, t("openInHome"), () => props.onHome(todo)),
+                split: todo.channel && todo.ts && offered && line(<I.SidePane size={16} />, t("openInSplit"), () => openInSplit({ kind: "conversation", id: todo.channel!, at: todo.ts })),
+                // Its message's own link, in a window of its own.
+                "new-tab": todo.channel && todo.ts && line(<I.ArrowRight size={16} />, t("openInNewWindow"),
+                  () => openNewTab(`/messenger/archives/${encodeURIComponent(todo.channel ?? "")}/p${(todo.ts ?? "").replace(".", "")}`)),
+                save: todo.channel && line(<I.Bookmark size={16} />, t("moveToSavedOne"), () => props.onSave(todo)),
+                remind: !todo.done && <Sub label={t("editReminder")} icon={<I.Clock size={16} />}>{later(todo)}</Sub>,
+                clear: line(<I.Eraser size={16} />, t("clearTodo"), () => props.onRemove(todo), true),
+              }} />
             </div>
           )}
         </div>
@@ -377,12 +363,13 @@ export function TodoList(props: {
         )}
       </div>
       {lost && (
-        <Confirm t={t} title={t("todoLostTitle")} help={t("todoLostHelp")} yes={t("remove")} danger onClose={() => setLost(null)}
-          onYes={() => (props.onRemove(lost), setLost(null))} />
+        <Confirm t={t} title={t(lost.gone ? "todoGoneTitle" : "todoLostTitle")} help={t(lost.gone ? "todoGoneHelp" : "todoLostHelp")} yes={t("remove")} danger
+          onClose={() => setLost(null)} onYes={() => (props.onRemove(lost.todo), setLost(null))} />
       )}
       {custom && (
         <CustomTime
           t={t}
+          language={language}
           title={t("editReminder")}
           onClose={() => setCustom(null)}
           onPick={(due) => {
@@ -395,13 +382,27 @@ export function TodoList(props: {
   );
 }
 
-/** What a reminder set says for a while at the window's corner, with the
- * way to the to-dos, as Slack's; or a to-do's change said alone. */
-export function Toast({ t, text, done, failed, onView }: { t: Words; text: string; done?: boolean; failed?: boolean; onView?: () => void }) {
+/** What a reminder set says for a while at the window's corner, with the way to the to-dos; or a
+ * to-do's change said alone. */
+export function Toast({ t, shown, onView, onClose }: { t: Words; shown: Shown; onView?: () => void; onClose: () => void }) {
+  const { text, done, failed, erased, undo, again, gone, saved } = shown;
+  // Taking it back closes the notice.
+  const onUndo = undo && (() => (onClose(), undo()));
+  // One that can be undone says its words and the way back alone.
+  const mark = onUndo ? null
+    : saved ? <I.Bookmark size={18} />
+    : failed ? <I.Info size={16} />
+    : gone ? <I.Trash size={18} />
+    : erased ? <I.Eraser size={16} />
+    : onView && !done ? <I.Clock size={16} />
+    : <I.Check size={16} />;
   return (
-    <div className="m-toast" role={failed ? "alert" : "status"}>
-      {failed ? <I.Info size={16} /> : onView && !done ? <I.Clock size={16} /> : <I.Check size={16} />}
-      <span>{text}{onView ? " · " : ""}</span>
+    <div className={gone ? "m-toast m-toast-gone" : "m-toast"} role={failed ? "alert" : "status"}>
+      {mark}
+      {/* The way back goes on from the words, on their last line. */}
+      <span>{text}{onView || saved ? " · " : ""}{onUndo && <> <button type="button" onClick={onUndo}>{t("undo")}</button></>}
+        {again && <> <button type="button" onClick={() => (onClose(), again())}>{t("tryAgain")}</button></>}</span>
+      {saved && <button type="button" onClick={() => (onClose(), broadcast({ type: "open_saved" }))}>{t("viewSaved")}</button>}
       {onView && <button type="button" onClick={onView}>{t("viewTodos")}</button>}
     </div>
   );

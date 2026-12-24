@@ -138,6 +138,13 @@
           "optional": true
         },
         {
+          "goName": "PublicAddressCheck",
+          "jsonName": "publicAddressCheck",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
           "goName": "TailscaleAddress",
           "jsonName": "tailscaleAddress",
           "goType": "string",
@@ -161,6 +168,13 @@
         {
           "goName": "CompanySignIn",
           "jsonName": "companySignIn",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "TriesApps",
+          "jsonName": "triesApps",
           "goType": "bool",
           "tsType": "boolean",
           "optional": true

@@ -109,7 +109,7 @@
     "emptyFolder": "No mail in this folder.",
     "pick": "Choose a message to read.",
     "tooLong": "This message is past the {{limit}} KB this plugin sends at once. Shorten it or send it in parts.",
-    "nearlyLong": "This message is {{kb}} KB, near the {{limit}} KB this app sends at once.",
+    "nearlyLong": "This message is {{kb}} KB, near the {{limit}} KB this plugin sends at once.",
     "loading": "Loading…",
     "sent": "Sent.",
     "notKept": "No copy could be kept in your Sent folder.",
@@ -124,7 +124,7 @@
     "attachment": "Has attachments",
     "off": "You can connect once an administrator turns on “Let people give this plugin their credentials” in the plugin’s settings.",
     "connectTitle": "Company mail",
-    "connectLead": "Type your account on the organization’s mail server into Leafen’s window: Leafen stores it encrypted and uses it only to read and send your mail. This app never sees it.",
+    "connectLead": "Type your account on the organization’s mail server into Leafen’s window: Leafen stores it encrypted and uses it only to read and send your mail. This plugin never sees it.",
     "connect": "Connect mail account",
     "errors": {
       "settings": "An administrator hasn’t set the mail server’s address yet.",
@@ -387,7 +387,24 @@
     "savedAsHwpx": "This HWP couldn’t be written back whole, so it was saved as HWPX.",
     "noEditor": "The editor couldn’t start here, so the document is shown to read.",
     "touch": "Shown to read first on a touch screen.",
-    "edit": "Open in the editor"
+    "edit": "Open in the editor",
+    "print": "Print",
+    "held": {
+      "changing": "This document was saved for distribution, so it can’t be edited.",
+      "copying": "This document was saved for distribution, so it can’t be edited or copied from.",
+      "printing": "This document was saved for distribution, so it can’t be edited or printed.",
+      "both": "This document was saved for distribution, so it can’t be edited, copied from or printed."
+    },
+    "sealed": {
+      "title": "This file is password protected",
+      "body": "Enter the password to open the file.",
+      "wrong": "That password isn’t right. Try again.",
+      "password": "Password",
+      "open": "Open",
+      "unknown": "Hangul files protected this way can’t be opened here yet. Remove the password in Hancom Office, save the file and attach it again.",
+      "distribution": "This .hwpx file was saved for distribution, so it can’t be opened here. Download it and open it in Hancom Office.",
+      "short": "This file opened to read: it can’t be saved with its password again, which is shorter than five characters."
+    }
   },
   "import-toolbox": {
     "title": "Import Toolbox",
@@ -611,17 +628,17 @@
     "ranking": "Ranking",
     "points_one": "{{count}} point",
     "points_other": "{{count}} points",
-    "invite": "Guest link",
-    "inviteFail": "An administrator turns on guests for this plugin first.",
+    "invite": "Invite link",
+    "inviteFail": "An administrator allows invite links for this plugin first.",
     "noQuestions": "No questions yet: add some with four choices and the right number to “Quiz questions”.",
     "lost": "Disconnected. Sit down again.",
-    "guest": "Guest",
+    "guest": "No account",
     "block": "Remove",
-    "blockSure": "Remove this guest and keep them from coming back by this link?",
+    "blockSure": "Remove them and keep them from coming back by this link?",
     "blockYes": "Remove",
     "blockNo": "Cancel",
     "blockReason": "Removed from a quiz table",
-    "full": "This table is full (200 people, up to 100 of them guests). Sit at another table, or again when a seat frees up.",
+    "full": "This table is full (200 people, up to 100 of them without an account). Sit at another table, or again when a seat frees up.",
     "nearlyFull_one": "The table is nearly full: {{count}} of 200",
     "nearlyFull_other": "The table is nearly full: {{count}} of 200"
   },
@@ -657,7 +674,13 @@
     "keepCopyHint": "The original stays as it is; your changes go in a new file right below it.",
     "keepOriginal": "Save over the original",
     "keepOriginalHint": "That formatting is lost. The file as it is now stays in the version history.",
-    "keepCancel": "Don’t save"
+    "keepCancel": "Don’t save",
+    "sealedTitle": "This file is password protected",
+    "sealedBody": "Enter the password to open the file.",
+    "sealedWrong": "That password isn’t right. Try again.",
+    "sealedPassword": "Password",
+    "sealedOpen": "Open",
+    "sealedUnknown": "Files protected this way can’t be opened here yet. Remove the password in Word, Excel or PowerPoint, save the file and attach it again."
   },
   "outsideAddress": {
     "administrator": "Turn on Tailscale (free public address) under Server admin → Access from outside: Leafen gets an https address, and this one changes to it.",

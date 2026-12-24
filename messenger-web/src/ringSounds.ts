@@ -1,13 +1,22 @@
-// The sounds a huddle rings with, as the names in Slack's 환경설정 › 알림 ›
-// 알림 사운드(허들) list them: each the messenger's own few notes, played by
-// the browser (no sound file of anyone's), Boop Plus as one comes.
+// The sounds a call rings with: each the messenger's own few notes, played by
+// the browser (no sound file of anyone's), "" as one comes. What is kept is a
+// sound's value, so a choice rings the same whatever its name.
 import type { Word } from "./words";
 
-/** The sounds, by their preference's value and their name's word. */
-export const HUDDLE_SOUNDS: [string, Word][] = [
+/** The sounds, by their preference's value and their name's word: named by how they sound. */
+const SOUNDS: [string, Word][] = [
+  ["", "ringTwoNotes"], ["boop", "ringSoftNote"], ["ding", "ringBell"], ["hold", "ringDoorbell"], ["wow", "ringRising"],
+  ["hi", "ringFalling"], ["here", "ringThreeSteps"], ["hummus", "ringShortTune"], ["haha", "ringFlutter"], ["knock", "ringTwoTaps"],
+];
+
+/** The names a workspace made before those goes on with. */
+const EARLIER: [string, Word][] = [
   ["ding", "soundDing"], ["wow", "soundWow"], ["here", "soundHere"], ["hi", "soundHi"], ["knock", "soundKnock"],
   ["hold", "soundHold"], ["haha", "soundHaha"], ["hummus", "soundHummus"], ["boop", "soundBoop"], ["", "soundBoopPlus"],
 ];
+
+/** The sounds as a workspace names them, by the lists it began with (NameRules.firstLists). */
+export const callSounds = (firstLists: string) => (firstLists ? SOUNDS : EARLIER);
 
 // Each sound's notes: when (seconds after it starts), how high (Hz), how
 // long, and the wave's shape.

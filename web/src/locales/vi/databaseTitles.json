@@ -1,6 +1,5 @@
 {
-  "inlineDatabasePlaceholder": "Cơ sở dữ liệu mới",
-  "sourcesAnd": " và ",
+  "inlineDatabasePlaceholder": "CSDL mới",
   "sourcesMore_other": "{{names}} và {{count}} nguồn khác",
-  "dashboardTitle": "Bảng điều khiển mới"
+  "dashboardTitle": "Bảng tổng quan mới"
 }

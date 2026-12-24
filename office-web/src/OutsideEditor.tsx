@@ -16,7 +16,7 @@ import { CommentsPanel } from "./CommentsPanel";
 import { t, type MessageKey } from "./i18n";
 import { editorAddress, homeOf, kindInfo, outsideAddress } from "./kinds";
 import { talk, type Talk } from "./outsideTalk";
-import { watchRelease, type Holder } from "./presence";
+import { watchHolder, type Holder } from "./presence";
 import { SaveAs } from "./SaveAs";
 import type { SaveState } from "./saves";
 import { SignedOut } from "./SignedOut";
@@ -108,8 +108,9 @@ export function OutsideEditor({ editorId, fileId, session, language }: { editorI
   }, [editorId, fileId, called]);
   useEffect(() => {
     if (!holder) return;
-    return watchRelease(fileId, () => setFree(true), setHolder);
-  }, [fileId, holder !== null]);
+    // Held by those who edit in this same editor, it is free to join them in.
+    return watchHolder(fileId, (now) => (setFree(!now || now.outsideEditor?.id === editorId), now && setHolder(now)));
+  }, [editorId, fileId, holder !== null]);
   useEffect(() => {
     if (!opened) return;
     let moving = false;
@@ -183,7 +184,9 @@ export function OutsideEditor({ editorId, fileId, session, language }: { editorI
       known();
     };
   }, [state, shut]);
-  const leaving = useCallback((): Leaving | null => line.current && { settle: line.current.settle, finish: line.current.settle, letGo: async () => undefined }, []);
+  // The outside editor keeps what it hasn't saved itself: none of it is here.
+  const leaving = useCallback((): Leaving | null =>
+    line.current && { settle: line.current.settle, finish: line.current.settle, letGo: async () => undefined, unsaved: async () => null }, []);
   const kind = facts ? homeOf(facts.mimeType) : null;
   const ending = /\.([a-z0-9]{1,5})$/iu.exec(name)?.[1] ?? "";
   const own = kind ? editorAddress(kind, fileId) : `/drive/file/d/${encodeURIComponent(fileId)}/view`;
@@ -201,7 +204,7 @@ export function OutsideEditor({ editorId, fileId, session, language }: { editorI
       <div className={`office-body${commenting ? " with-comments" : ""}`}>
         <div className="office-stage">
           {failed ? <main className="office-message"><p>{failed}</p>{facts && openOwn}</main> : (
-            <iframe ref={frame} name="outside-editor" className="outside-frame" title={name} allow="clipboard-read *; clipboard-write *; fullscreen *" />
+            <iframe ref={frame} name="outside-editor" className="outside-frame" data-work-frame="" title={name} allow="clipboard-read *; clipboard-write *; fullscreen *" />
           )}
           {opened && (
             <form ref={form} action={opened.actionUrl} method="post" target="outside-editor" hidden>

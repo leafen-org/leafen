@@ -12,6 +12,7 @@ import styles from "./SettingsItemRows.module.css";
 import { openServiceSignInWindow, signInServiceIn } from "./mcpServiceSignIn";
 import { RowNotice } from "./SettingsRowNotice";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 // The person's own outside services in the settings' "연결": each connected
 // once to Leafen by its remote MCP address — for every agent connected to Leafen to use.
@@ -177,7 +178,7 @@ export function MCPServiceRows({ session, services, onChanged, onReconnect, onMa
           <div className={styles.row} data-mcp-service={service.id} data-status={service.status}>
             <span className={styles.icon} aria-hidden="true">{nameInitial(serviceName(service))}</span>
             <span className={styles.text}>
-              <strong>{serviceName(service)}</strong>
+              <strong {...ownWords()}>{serviceName(service)}</strong>
               <span>{[t("mcpService.kind"), shortAddress(service.url), status(service)].join(" · ")}</span>
               {service.earlierCallback ? (
                 <span className={styles.returnMoved} data-mcp-service-return={service.callbackAdded ? "added" : "earlier"}>

@@ -2,7 +2,7 @@
   "title": "Ruang kerja baharu",
   "name": {
     "label": "Nama ruang kerja",
-    "placeholder": "Syarikat Sdn. Bhd."
+    "placeholder": "Studio Tepi Sungai"
   },
   "startLabel": "Mula daripada",
   "options": {
@@ -19,7 +19,7 @@
       "body": "Buat ruang kerja, kemudian import ruang kerja daripada pelayan Leafen lain atau fail."
     },
     "move": {
-      "title": "Pindah daripada pelayan lain",
+      "title": "Pindahkan dari pelayan lain",
       "body": "Buat ruang kerja kosong dan dapatkan kod pemindahan."
     }
   },

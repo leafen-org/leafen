@@ -22,7 +22,7 @@ import { TableGroupAddRow } from "./TableGroupAddRow";
 import { useFocusedTableRow } from "./useFocusedTableRow";
 import { TableGroupHeadCell, type TableGroupHeadWays } from "./TableGroupHeadCell";
 import { TableLoadMoreRow } from "./TableLoadMoreRow";
-import { TablePropertyHeader, rollupWarnedHeadsKey } from "./TablePropertyHeader";
+import { TablePropertyHeader, warnedHeadsKey } from "./TablePropertyHeader";
 import { TableFreezeEdge } from "./TableFreezeEdge";
 import { tableRowPage } from "./tableGridRowCells";
 import { growingCutWrites, useWrappedTextCut } from "./useWrappedTextCut";
@@ -413,7 +413,7 @@ export function TableGrid(props: TableGridProps) {
     items: entries,
     reveal: (entry) => {
       const index = placesById(entries, (line) => line.key).get(entry.key);
-      if (index !== undefined) windowedRows.reveal(index);
+      if (index !== undefined) windowedRows.reveal(index, "center");
     },
     parts: (entry) => {
       if (entry.kind !== "row") return [];
@@ -447,11 +447,9 @@ export function TableGrid(props: TableGridProps) {
     );
   }
 
-  // The columns' head: the table's, or a group's, whose box selects that
-  // group's shown rows. A head showing what it showed is the element it was,
-  // which React leaves as it is, its presses going by the table as now drawn
-  // (headWays): each group's head of 40 columns was drawn again for each
-  // press in the table.
+  // The columns' head: the table's, or a group's, whose box selects that group's shown rows. A head
+  // showing what it showed is the element it was, which React leaves as it is, its presses going by the
+  // table as now drawn (headWays): each group's head of 40 columns was drawn again for each press in the table.
   headWays.current = { openProperty: onOpenProperty, resize: onResizeProperty, add: props.onAddProperty, more: props.onOpenProperties,
     choose(entryKey) {
       const rowIds = headRowIds.current.get(entryKey ?? "") ?? [];
@@ -462,10 +460,11 @@ export function TableGrid(props: TableGridProps) {
       props.onSelectAll?.([...next]);
     } };
   const headsShown = new Map<string, { shape: string; element: ReactElement }>();
+  const headProperties = propertyCellEnvironment?.snapshot.propertiesByDataSourceId ?? propertyValueContext?.propsByDatabaseId;
   // What every head shows alike, read as the heads are drawn (stickyKey comes below).
   const headShape = () => [readOnly, headReadOnly, headAddable, columns, frozen, stickyKey, keyOf(properties), keyOf(t), Boolean(props.onSelectAll),
     Boolean(props.onAddProperty), props.addPropertyOmits?.join(",") ?? "", newPropertySourceKey(props.addPropertyIdSource),
-    Boolean(props.onOpenProperties), props.onlyTitle ?? "", columnReorder.dragging ?? "", rollupWarnedHeadsKey(properties, propertyCellEnvironment?.snapshot.propertiesByDataSourceId)].join("\n");
+    Boolean(props.onOpenProperties), props.onlyTitle ?? "", columnReorder.dragging ?? "", warnedHeadsKey(properties, headProperties)].join("\n");
   function headRow(rowIds: readonly string[], entry?: { key: string; index: number; stack: string }) {
     const all = rowIds.length > 0 && rowIds.every((id) => selectedRows.has(id));
     const some = selectedRows.size > 0 && rowIds.some((id) => selectedRows.has(id));
@@ -489,7 +488,7 @@ export function TableGrid(props: TableGridProps) {
         {withNewColumnCell(properties.map((property, index) => (
           <TablePropertyHeader key={property.id} property={property} width={widths[index]} readOnly={headReadOnly}
             stickyLeft={stickyLeft(index)} frozenEdge={index === frozen - 1}
-            reorder={columnReorder} onOpenMenu={liveHeadWays.openProperty} onResize={liveHeadWays.resize} propertiesBySource={propertyCellEnvironment?.snapshot.propertiesByDataSourceId} />
+            reorder={columnReorder} onOpenMenu={liveHeadWays.openProperty} onResize={liveHeadWays.resize} propertiesBySource={headProperties} />
         )), newColumnAt, () => <div key="new-column" aria-hidden="true" data-table-new-column
           style={newColumnLeft ? { ...stickyPad, position: "sticky", insetInlineStart: newColumnLeft, zIndex: 3, background: "var(--table-surface, var(--bg-app))" } : undefined} />)}
         {headAddable && props.onAddProperty && <TableAddProperty onAdd={liveHeadWays.add} omit={props.addPropertyOmits} idSource={props.addPropertyIdSource}

@@ -35,6 +35,9 @@ type pageCreationAdmissionInput struct {
 	AnchorBlockID string
 	// Imported is a page coming with its text: what it mentions notifies nobody.
 	Imported bool
+	// Unseen makes the page out of everyone's sight, one of many made in
+	// steps, until they are all shown at once (page_creation_unseen.go).
+	Unseen bool
 	// AwaitsRow is the database an import's page is held at the top of
 	// private pages for until it is its row (workspace_import_row_place.go),
 	// which one kept from making private pages has made too — a guest who may
@@ -91,6 +94,10 @@ func createPageIn(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	}
 	if status == pageCreationParentConflict {
+		// Under a page a held way back leaves to read, why and what frees it (undo_hold_refusals.go).
+		if pageID, busy := heldBackAt(event.App, user.Id, admissionInput.ParentID); busy != "" {
+			return answerPageHeld(event, pageID, busy)
+		}
 		return apiErrorFrom(event, http.StatusConflict, errorCodePageCreateParentConflict, "A page can't be created here.",
 			pageCreationPlaceRefused(event.App, user.Id, admissionInput))
 	}
@@ -150,7 +157,7 @@ func validPageCreationAdmissionInput(input pageCreationAdmissionInput) bool {
 		len(input.TeamspaceID) <= maxWorkspacePermissionIdentifierLength &&
 		len(input.ParentID) <= maxWorkspacePermissionIdentifierLength &&
 		(input.PreparedPageID == "" || validPageRecordID(input.PreparedPageID)) &&
-		len(input.AnchorBlockID) <= maxWorkspacePermissionIdentifierLength &&
+		len(input.AnchorBlockID) <= maxGraphBlockIdentifierLength &&
 		(input.AnchorBlockID == "" || input.ParentID != "" && input.BodyPlacement == nil) &&
 		len([]rune(input.Title)) <= maxGraphTitleRunes &&
 		validPageBodyPlacement(input.BodyPlacement)

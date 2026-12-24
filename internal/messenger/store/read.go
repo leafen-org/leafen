@@ -32,8 +32,8 @@ type Stored struct {
 	ParentUser int64
 	Deleted    bool
 	Metadata   string
-	// Attachments are its Slack attachments as JSON — a forwarded message's
-	// original — "" for none.
+	// Attachments are its attachments as JSON — a forwarded message's original
+	// — "" for none.
 	Attachments string
 	// Reactions are its reactions, each emoji's people in the order they
 	// reacted, when the read gathers them.
@@ -209,7 +209,7 @@ const pageBytes = 4 << 20
 
 // collectPage is a page of messages, at most limit of them and no more than
 // pageBytes — but always one, however large —, and whether the rows held
-// more: such a page is short of its limit with more after it, as Slack's
+// more: such a page is short of its limit with more after it, as the Web API's
 // may be.
 func collectPage(rows *sql.Rows, limit int) ([]Stored, bool, error) {
 	defer rows.Close()

@@ -19,10 +19,13 @@ import (
 // another screen, within a moment.
 
 // Screens reach people's open screens: who has one that hears of the drive's
-// changes, and telling them.
+// changes, and telling them; and, as changes go on, saying so to the screens
+// that open in the next minutes (Changed), which read before them and heard
+// of none: they look too.
 type Screens struct {
 	Hearing func() []string
 	Tell    func(userIDs []string)
+	Changed func()
 }
 
 // screenTeller looks the screens over, once at a time.
@@ -90,6 +93,11 @@ func (api *API) tellScreens() {
 		return
 	}
 	newest := next - 1
+	// Said before the people hearing are read: a screen that hears of the
+	// drive after hears of these as it opens.
+	if newest > teller.lookedTo && api.screens.Changed != nil {
+		api.screens.Changed()
+	}
 	people := api.screens.Hearing()
 	if teller.seen == nil {
 		teller.seen = map[string]int64{}
@@ -139,6 +147,8 @@ func (api *API) tellScreens() {
 		if err != nil || !acts {
 			continue
 		}
+		// Their open screens show apps' files too, where they ask for them.
+		person.apps = &appDoor{}
 		looked := map[string]bool{}
 		for _, one := range changes {
 			key := one.kind + " " + one.of + " " + one.left + " " + one.taken

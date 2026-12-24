@@ -177,14 +177,14 @@ func NotifyReturnChange(app core.App, people []string, client, address, title, t
 	key := "sign-in-return:" + appNoticeID("sign-in-return", address, client)
 	projections := []productNotificationProjection{}
 	for _, person := range people {
-		workspaceID, err := personNoticeWorkspace(app, person, "")
+		workspaceID, err := personNoticeInbox(app, person, "")
 		// dropped read: a notice only; unread, that person's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID("sign-in-return", address, client, person), EventID: appNoticeID("sign-in-return-event", address, client),
-			WorkspaceID: workspaceID, UserID: person, ActivityKey: key, Kind: "system",
+			WorkspaceID: workspaceID, UserID: person, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
 			PageID: agentNoticePagePrefix + "sign-in-return", Title: title,
 			Target: target, OccurredAt: now,
 		})
@@ -258,7 +258,7 @@ func setAuthProviderReturnAdded(event *core.RequestEvent) error {
 		}
 		_, err = txApp.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
 			"id": core.GenerateDefaultRandomId(), "actor_id": administrator.Id, "revision": revision,
-			"field": field, "from_value": from, "to_value": to, "created_at": time.Now().UnixMilli(),
+			"field": field, "from_value": from, "to_value": to, "details": serverAuditThrough(txApp), "created_at": time.Now().UnixMilli(),
 		}).Execute()
 		return err
 	})

@@ -1,7 +1,7 @@
 {
   "addPin": "Bật chế độ thêm ghim",
   "cancelAddPin": "Hủy chế độ thêm ghim",
-  "roleDescription": "Bản đồ",
+  "roleDescription": "bản đồ",
   "zoomIn": "Phóng to",
   "zoomOut": "Thu nhỏ",
   "pinLimit_other": "Đang hiển thị {{shown}} địa điểm đầu tiên trong {{count}} địa điểm",

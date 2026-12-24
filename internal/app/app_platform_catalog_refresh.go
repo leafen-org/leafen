@@ -22,6 +22,10 @@ func refreshAppCatalog(app core.App, catalog storedAppCatalog, now time.Time) er
 	if catalog.Source != "url" {
 		return nil
 	}
+	return appCatalogReads.once(catalog.ID, func() error { return readAppCatalogAgain(app, catalog, now) })
+}
+
+func readAppCatalogAgain(app core.App, catalog storedAppCatalog, now time.Time) error {
 	stopping := appPlatformBackgroundOf(app).ctx
 	ctx, cancel := context.WithTimeout(stopping, 90*time.Second)
 	defer cancel()

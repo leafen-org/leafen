@@ -1,7 +1,7 @@
 {
   "web-clip": {
     "name": "Veb kliplar",
-    "description": "Kliperingiz yuborgan veb-sahifalarni — MarkSnip yoki webhook’ga yuboradigan har qanday vosita — o‘zingizning Veb kliplar bazangizda sahifa sifatida saqlaydi.",
+    "description": "Kliperingiz — MarkSnip yoki webhookka yuboradigan har qanday vosita — jo‘natgan veb-sahifalarni o‘zingizning “Veb kliplar” bazangizda sahifa sifatida saqlaydi.",
     "endpoints": {
       "clip": {
         "name": "Kliperlar klip yuboradigan manzil"
@@ -16,11 +16,22 @@
           "limit": "Nechta"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Veb kliplar",
+      "title": "Sarlavha",
+      "uRL": "URL",
+      "excerpt": "Ko‘chirma",
+      "byline": "Muallif",
+      "keywords": "Kalit so‘zlar",
+      "note": "Qayd",
+      "sentFrom": "Yuborgan dastur",
+      "received": "Qabul qilingan"
     }
   },
   "document-viewer": {
     "name": "PDF hujjatlar",
-    "description": "Sahifalardagi PDF fayllarni ochib o‘qish, shakllarini to‘ldirish, matn, chizmalar va belgilashlar qo‘shish hamda ularni PDF sifatida qayta saqlash imkonini beradi.",
+    "description": "Sahifalardagi PDF fayllarni ochib o‘qish, formalarini to‘ldirish, matn, chizmalar va belgilashlar qo‘shish hamda ularni PDF sifatida qayta saqlash imkonini beradi.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -31,12 +42,12 @@
   },
   "import-toolbox": {
     "name": "Import vositalari",
-    "description": "Boshqa vositalardagi bo‘shliqlar va eslatmalarni ko‘chirish rejasi hamda hisoboti orqali Leafen’ga o‘tkazadi: Confluence, Evernote, Logseq, SiYuan, Obsidian omborlari va Markdown eksporti.",
+    "description": "Boshqa vositalardagi maydonlar va qaydlarni ko‘chirish rejasi va hisoboti bilan Leafen’ga o‘tkazadi: Confluence, Evernote, Logseq, SiYuan, Obsidian omborlari va Markdown eksporti.",
     "surfaces": {
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Hisobingizdagi bo‘shliq yoki uning HTML eksporti"
+          "description": "Hisobingizdagi maydon yoki uning HTML eksporti"
         },
         "evernote": {
           "name": "Evernote",
@@ -59,28 +70,28 @@
     "credentials": {
       "confluence": {
         "name": "Confluence hisobi",
-        "help": "Atlassian hisobingizning elektron pochta manzili va id.atlassian.com › Xavfsizlik › API tokenlar bo‘limida yaratgan API tokeningiz (Confluence’ni o‘qiy oladigan cheklangan token ham bo‘ladi) — parolingiz emas.",
+        "help": "Atlassian hisobingizning email manzili va id.atlassian.com › Security › API tokens bo‘limida yaratgan API tokeningiz (Confluence’ni o‘qiy oladigan cheklangan token ham bo‘ladi) — parolingiz emas.",
         "fields": {
           "email": {
             "name": "Email"
           },
           "token": {
-            "name": "API token"
+            "name": "API tokeni"
           }
         }
       }
     }
   },
   "hwp-viewer": {
-    "name": "Hangul hujjatlar",
+    "name": "Hangul hujjatlari",
     "description": "Sahifalardagi Hangul (HWP va HWPX) hujjatlarini Hancom Office’siz ochib o‘qish va tahrirlash, ularni o‘z formatida saqlash imkonini beradi.",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "Hangul hujjatlar",
+          "name": "Hangul hujjatlari",
           "newFiles": {
             "0": {
-              "name": "Hangul hujjat"
+              "name": "Hangul hujjati"
             }
           }
         }
@@ -157,13 +168,29 @@
     },
     "menuActions": {
       "draft": {
-        "name": "Tasdiqlashni so‘rash"
+        "name": "Tasdiqlash so‘rash"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Tasdiqlash so‘rovlari",
+      "title": "Sarlavha",
+      "status": "Holat",
+      "draft": "Qoralama",
+      "waiting": "Kutilmoqda",
+      "approved": "Tasdiqlangan",
+      "rejected": "Rad etilgan",
+      "requester": "So‘rovchi",
+      "approver": "Tasdiqlovchi",
+      "amount": "Summa",
+      "reason": "Sabab",
+      "relatedPage": "Tegishli sahifa",
+      "decisionNote": "Qaror izohi",
+      "decided": "Qaror sanasi"
     }
   },
   "briefing": {
     "name": "Kunlik brifing",
-    "description": "Muddati o‘tgan, bugun va shu haftada bajarilishi kerak bo‘lgan ochiq vazifalaringiz, o‘qilmagan mentionlaringiz — tanlagan soatingizda ertalabki bildirishnoma bilan.",
+    "description": "Muddati o‘tgan, bugun va shu haftada bajarilishi kerak bo‘lgan ochiq vazifalaringiz hamda o‘qilmagan tilga olishlar — siz tanlagan soatdagi ertalabki bildirishnoma bilan.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "Bugungi brifing",
-        "description": "Ochiq vazifalaringiz muddati bo‘yicha va o‘qilmagan mentionlaringiz."
+        "description": "Foydalanuvchining muddat bo‘yicha tartiblangan ochiq vazifalari va o‘qilmagan tilga olishlari."
       }
     }
   },
@@ -199,10 +226,10 @@
     "credentials": {
       "mail": {
         "name": "Pochta hisobi",
-        "help": "Tashkilot pochta serveridagi hisobingiz. Foydalanuvchi nomi odatda elektron pochta manzilingizga to‘g‘ri keladi.",
+        "help": "Tashkilot pochta serveridagi hisobingiz. Foydalanuvchi nomi ko‘pincha email manzilingizning o‘zi bo‘ladi.",
         "fields": {
           "address": {
-            "name": "Pochta manzili"
+            "name": "Email manzili"
           },
           "user": {
             "name": "Foydalanuvchi nomi"
@@ -232,7 +259,7 @@
     },
     "actions": {
       "inbox": {
-        "name": "Kiruvchi xatlar",
+        "name": "Kiruvchilar",
         "description": "Shaxsning kiruvchi xatlaridagi yoki boshqa papkasidagi eng yangi xabarlar."
       },
       "folders": {
@@ -248,7 +275,7 @@
         "description": "Foydalanuvchining pochta hisobidan xat yuboradi.",
         "inputLabels": {
           "to": "Kimga",
-          "cc": "Nusxa",
+          "cc": "Cc",
           "subject": "Mavzu",
           "body": "Xabar",
           "inReplyTo": "Javob sifatida"
@@ -257,12 +284,12 @@
     }
   },
   "office-editor": {
-    "name": "Ofis tahrirlovchisi",
+    "name": "Ofis muharriri",
     "description": "Sahifalardagi Word, Excel va PowerPoint (docx, xlsx, pptx) fayllarini brauzerda WordCraft, GridCraft va DeckCraft yordamida tahrirlash uchun ochadi va ularni o‘z formatida saqlaydi.",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "Ofis tahrirlovchisi",
+          "name": "Ofis muharriri",
           "newFiles": {
             "0": {
               "name": "Word hujjati"
@@ -270,7 +297,7 @@
           }
         },
         "xlsx": {
-          "name": "Ofis tahrirlovchisi",
+          "name": "Ofis muharriri",
           "newFiles": {
             "0": {
               "name": "Excel jadvali"
@@ -278,7 +305,7 @@
           }
         },
         "pptx": {
-          "name": "Ofis tahrirlovchisi",
+          "name": "Ofis muharriri",
           "newFiles": {
             "0": {
               "name": "PowerPoint taqdimoti"
@@ -298,11 +325,41 @@
         "table-3": "3-stol",
         "table-4": "4-stol"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Viktorina savollari",
+      "question": "Savol",
+      "choice1": "1-variant",
+      "choice2": "2-variant",
+      "choice3": "3-variant",
+      "choice4": "4-variant",
+      "answer": "Javob",
+      "theRightChoiceSNumber1": "To‘g‘ri variant raqami (1-4)",
+      "whatOpensWhenYouTypeOn": "Yangi qatorda “/” yozganda nima ochiladi?",
+      "search": "Qidiruv",
+      "theBlockMenu": "Bloklar menyusi",
+      "settings": "Sozlamalar",
+      "trash": "Savat",
+      "howManyDaysAreInA": "Bir haftada necha kun bor?",
+      "5Days": "5 kun",
+      "6Days": "6 kun",
+      "7Days": "7 kun",
+      "8Days": "8 kun",
+      "howManyColorsIsARainbow": "Kamalak odatda nechta rangdan iborat deb aytiladi?",
+      "seven": "Yetti",
+      "five": "Besh",
+      "nine": "To‘qqiz",
+      "three": "Uch",
+      "quizResults": "Viktorina natijalari",
+      "table": "Stol",
+      "ended": "Tugagan",
+      "ranking": "Reyting",
+      "questions": "Savollar"
     }
   },
   "vault": {
     "name": "Seyf",
-    "description": "Bitwarden ilovalari server sifatida ishlatadigan parollar seyfi: qurilmalaringizda shifrlanadi, shuning uchun hatto Leafen ham uni o‘qiy olmaydi. Umumiy seyflar (beta) tashkilotingiz guruhlariga amal qiladi.",
+    "description": "Bitwarden ilovalari server sifatida ishlatadigan parollar seyfi: qurilmalaringizda shifrlanadi, shuning uchun hatto Leafen ham uni o‘qiy olmaydi. Umumiy seyflar (beta) tashkilotingiz guruhlariga moslanadi.",
     "endpoints": {
       "bw": {
         "name": "Bitwarden ilovalari uchun server"
@@ -313,7 +370,7 @@
         "name": "Yopilgan va ishlatilmayotgan seyflarni har kecha tartibga solish"
       },
       "follow": {
-        "name": "Umumiy seyflar o‘z guruhlariga amal qiladi"
+        "name": "Umumiy seyflar o‘z guruhlariga moslanadi"
       }
     },
     "actions": {
@@ -323,7 +380,7 @@
       "prepare": {
         "name": "Seyfimni tayyorlash",
         "inputLabels": {
-          "email": "Bitwarden uchun pochta"
+          "email": "Bitwarden uchun email"
         }
       },
       "signout": {
@@ -336,22 +393,77 @@
         "name": "Umumiy seyflarim"
       },
       "orgVaults": {
-        "name": "Tashkilotning umumiy omborlari"
+        "name": "Tashkilotning umumiy seyflari"
       },
       "link": {
-        "name": "Guruhni umumiy omborga ulash",
+        "name": "Guruhni umumiy seyfga ulash",
         "inputLabels": {
-          "vault": "Umumiy ombor",
+          "vault": "Umumiy seyf",
           "group": "Guruh"
         }
       },
       "unlink": {
-        "name": "Guruhni umumiy ombordan uzish",
+        "name": "Guruhni umumiy seyfdan uzish",
         "inputLabels": {
-          "vault": "Umumiy ombor",
+          "vault": "Umumiy seyf",
           "link": "Guruh"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Seyf hisoblari",
+      "vaultDevices": "Seyf qurilmalari",
+      "vaultFolders": "Seyf papkalari",
+      "vaultSharedVaults": "Umumiy seyflar",
+      "vaultSharedVaultMembers": "Umumiy seyf a’zolari",
+      "vaultCollections": "Seyf to‘plamlari",
+      "vaultItems": "Seyf elementlari",
+      "vaultSettings": "Seyf sozlamalari",
+      "email": "Email",
+      "person": "Shaxs",
+      "status": "Holat",
+      "pending": "kutilmoqda",
+      "active": "faol",
+      "closed": "yopilgan",
+      "invited": "taklif qilingan",
+      "accepted": "qabul qilingan",
+      "confirmed": "tasdiqlangan",
+      "revoked": "bekor qilingan",
+      "name": "Nom",
+      "hint": "Ishora",
+      "key": "Kalit",
+      "publicKey": "Ochiq kalit",
+      "privateKey": "Maxfiy kalit",
+      "stamp": "Shtamp",
+      "hash": "Xesh",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iteratsiyalar",
+      "memory": "Xotira",
+      "parallelism": "Parallellik",
+      "created": "Yaratilgan",
+      "revision": "Reviziya",
+      "expires": "Tugaydi",
+      "identifier": "Identifikator",
+      "account": "Hisob",
+      "type": "Turi",
+      "refresh": "Yangilash tokeni",
+      "seen": "Ko‘rilgan",
+      "billingEmail": "To‘lov emaili",
+      "groups": "Guruhlar",
+      "organization": "Tashkilot",
+      "role": "Rol",
+      "source": "Manba",
+      "accessAll": "Barchasiga ruxsat",
+      "collections": "To‘plamlar",
+      "externalId": "Tashqi ID",
+      "kind": "Turi",
+      "folder": "Papka",
+      "favorite": "Sevimli",
+      "data": "Ma’lumotlar",
+      "deleted": "O‘chirilgan",
+      "places": "Joylar",
+      "value": "Qiymat"
     }
   },
   "webdav": {
@@ -361,23 +473,23 @@
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Drayvga sinxronlangan ombor yoki omborning ZIP fayli"
+          "description": "Diskka sinxronlangan ombor yoki omborning ZIP fayli"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "WebDAV drayvi"
+        "name": "WebDAV diski"
       }
     },
     "actions": {
       "vaults": {
         "name": "Obsidian omborlari",
-        "description": "Foydalanuvchining drayv papkalariga sinxronlangan Obsidian omborlari."
+        "description": "Foydalanuvchining disk papkalariga sinxronlangan Obsidian omborlari."
       },
       "notes": {
-        "name": "Notlarni topish",
-        "description": "Ombordagi notlarni nomlari yoki matnidagi so‘zlar bo‘yicha topadi.",
+        "name": "Qaydlarni topish",
+        "description": "Ombordagi qaydlarni nomi yoki matnidagi so‘zlar bo‘yicha topadi.",
         "inputLabels": {
           "vault": "Ombor",
           "query": "Nomdagi so‘zlar",
@@ -386,12 +498,16 @@
         }
       },
       "note": {
-        "name": "Notni o‘qish",
-        "description": "Not yozilganidek, bosh qismi, havolalari va teglari bilan.",
+        "name": "Qaydni o‘qish",
+        "description": "Qayd yozilganidek, bosh qismi, havolalari va teglari bilan.",
         "inputLabels": {
           "path": "Yo‘l"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mening fayllarim",
+      "sharedFiles": "Ulashilgan fayllar"
     }
   }
 }

@@ -120,7 +120,7 @@ func updateDatabaseRowPagePresentationFromPage(
 			return err
 		}
 		giver := fileGiver{PrincipalID: principalID, WorkspaceID: authority.WorkspaceID, PageID: authority.ContainerPageID, RowID: rowID}
-		if err := checkGivenLookFiles(txApp, giver, givenImageIcon("icon", input.Icon, input.IconType, authority.Icon),
+		if err := checkGivenLookFiles(txApp, giver, givenImageIcon("icon", input.Icon, input.IconType, authority.Icon, authority.IconType),
 			givenCover("cover", input.Cover, authority.Cover)); err != nil {
 			return err
 		}

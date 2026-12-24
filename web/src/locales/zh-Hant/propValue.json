@@ -6,8 +6,8 @@
     "checked": "已勾選",
     "unchecked": "未勾選"
   },
-  "openRelation": "打開 {{title}}",
-  "openOrDownloadFile": "打開或下載 {{name}}",
+  "openRelation": "開啟 {{title}}",
+  "openOrDownloadFile": "開啟或下載 {{name}}",
   "noAccess": "沒有存取權限",
   "formulaError": "錯誤"
 }

@@ -128,7 +128,7 @@
   min-width: 62px;
   padding: 0 10px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 13px;
   font-weight: 500;
@@ -155,7 +155,7 @@
   border-start-end-radius: 6px;
   border-end-end-radius: 6px;
   border-end-start-radius: 0;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 .newTemplateButton:hover,

@@ -1,0 +1,171 @@
+/* The start screen's praise card (PraiseCard.tsx), in the grid's own cells:
+   the last of its first line, where the places flow around it. */
+.place {
+  --praise-ground: rgba(255, 255, 255, 0.62);
+  --praise-ground-hover: #fff;
+  --praise-edge: rgba(31, 36, 32, 0.14);
+  --praise-ink: #2a2f29;
+  --praise-star: #dba11c;
+  grid-row: 1;
+  grid-column: -2 / -1;
+  align-items: center;
+  justify-items: center;
+  box-sizing: border-box;
+  /* Its middle is on the icons' beside it. */
+  min-height: calc(2 * var(--start-above) + var(--start-icon));
+}
+
+:global([data-theme="dark"]) .place {
+  --praise-ground: rgba(255, 255, 255, 0.1);
+  --praise-ground-hover: rgba(255, 255, 255, 0.18);
+  --praise-edge: rgba(255, 255, 255, 0.17);
+  --praise-ink: #e8ebe8;
+  --praise-star: #e3b341;
+}
+
+/* The small pill: GitHub's mark and a star, a thin line between them. */
+.card {
+  --praise-corner: 15px;
+  box-sizing: border-box;
+  display: flex;
+  max-width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--praise-edge);
+  border-radius: var(--praise-corner);
+  background: var(--praise-ground);
+  color: var(--praise-ink);
+}
+
+/* Each half has the card's own corners on its side, within the card's edge,
+   so its ground and its ring follow them. */
+.half {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.word {
+  flex: 0 1 auto;
+  gap: 11px;
+  min-width: 0;
+  padding-inline: 11px 9px;
+  border-start-start-radius: calc(var(--praise-corner) - 1px);
+  border-end-start-radius: calc(var(--praise-corner) - 1px);
+}
+
+.give {
+  flex: none;
+  padding-inline: 9px 11px;
+  border-inline-start: 1px solid var(--praise-edge);
+  border-start-end-radius: calc(var(--praise-corner) - 1px);
+  border-end-end-radius: calc(var(--praise-corner) - 1px);
+}
+
+@media (hover: hover) {
+  .half:hover {
+    background: var(--praise-ground-hover);
+  }
+}
+
+.half:active {
+  background: var(--praise-ground-hover);
+  filter: brightness(0.9);
+}
+
+/* The ring is over the other half too. */
+.half:focus-visible,
+.half[data-lit] {
+  z-index: 1;
+  outline: none;
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+/* A place carried over it is not a pointer on it. */
+:global([data-carrying]) .card {
+  pointer-events: none;
+}
+
+.mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: currentcolor;
+}
+
+.star {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: var(--praise-star);
+  stroke: var(--praise-star);
+}
+
+.words {
+  display: none;
+}
+
+/* Not pressed yet, in a window whose first line holds the places a server
+   starts with and three cells more, it is the whole card. */
+@container (min-width: 856px) {
+  .place:not([data-small]) {
+    grid-column: -4 / -1;
+    justify-items: end;
+    padding-inline: 4px;
+  }
+
+  .place:not([data-small]) .card {
+    --praise-corner: 11px;
+  }
+
+  .place:not([data-small]) .word {
+    padding-block: 9px;
+    padding-inline: 12px 13px;
+  }
+
+  .place:not([data-small]) .give {
+    padding-inline: 13px;
+  }
+
+  .place:not([data-small]) .mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .place:not([data-small]) .star {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* Words longer than its three cells go on to a second line. */
+  .place:not([data-small]) .words {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.title {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 17px;
+}
+
+.about {
+  color: var(--start-quiet);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+
+/* A phone's screen has the places alone. It is a cell of the grid too, whose own display this one is over. */
+@container (max-width: 519px) {
+  .place[data-start-apart] {
+    display: none;
+  }
+}

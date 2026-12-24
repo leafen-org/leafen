@@ -1,7 +1,7 @@
 // A list over the whole width — the activity's, a search's results — and
-// what one of it leads to beside it, as Slack's: nothing beside it until one
-// is pressed; then its conversation, its thread or someone's profile in the
-// right half, the list staying, until its ✕ (⌘., Esc) closes that half.
+// what one of it leads to beside it: nothing beside it until one is pressed;
+// then its conversation, its thread or someone's profile in the right half, the
+// list staying, until its ✕ (⌘., Esc) closes that half.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { keep, useKept } from "./kept";

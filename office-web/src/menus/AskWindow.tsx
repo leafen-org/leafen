@@ -5,8 +5,11 @@ import "../ask-window.css";
 import { HelpIcon } from "@leafen/shared-web/icons";
 import { useDraft } from "../drafts";
 import { drawn } from "../engineCalls";
-import { t } from "../i18n";
-import type { Ask } from "./types";
+import { t, type MessageKey } from "../i18n";
+import type { Ask, Field } from "./types";
+
+/** What is said under a field: a line, or more of them one after another. */
+const saidAbout = (about: MessageKey | MessageKey[]) => [about].flat().map((line) => t(line)).join(" ");
 
 export function AskWindow({ ask, onClose, onFailed }: {
   ask: Ask;
@@ -19,7 +22,7 @@ export function AskWindow({ ask, onClose, onFailed }: {
   const missing = ask.fields.some(({ name, optional, kind }) => kind !== "check" && !optional && !values[name]?.trim());
   // A comment's words, written and not added yet.
   useDraft(ask.fields.some(({ name, kind, value = "" }) => kind === "lines" && values[name].trim() !== value.trim()));
-  // The caret before the words the first field has, as the original's, or all of them chosen where they only stand in for a name.
+  // The caret before the words the first field has, or all of them chosen where they only stand in for a name.
   const form = useRef<HTMLFormElement>(null);
   useLayoutEffect(() => {
     const first = form.current?.querySelector<HTMLInputElement>(".field:first-of-type > input[type=text]");
@@ -47,6 +50,44 @@ export function AskWindow({ ask, onClose, onFailed }: {
     void drawn().then(() => ask.then(given)).then(onClose, (error: unknown) => (onClose(), onFailed(error)));
   };
   const close = () => !busy && onClose();
+  /** A field of the window, as its kind draws it. */
+  const fieldOf = ({ name, label, text, kind = "text", choices = [], least, most, longest, placeholder, about, help, decimals }: Field, n: number) => {
+    const common = { name, autoFocus: n === 0, value: values[name], "aria-describedby": about && `ask-${name}-about`,
+      onChange: (event: { target: { value: string } }) => setValues({ ...values, [name]: event.target.value }) };
+    if (kind === "check") {
+      const line = (
+        <label key={name} className="field check-line">
+          <input type="checkbox" name={name} autoFocus={n === 0} checked={values[name] === "true"} aria-describedby={about && `ask-${name}-about`}
+            onChange={(event) => setValues({ ...values, [name]: String(event.target.checked) })} />
+          <span>{text ?? t(label)}</span>
+        </label>
+      );
+      if (!about) return line;
+      return (
+        <div key={name} className="check-about">
+          {line}
+          <p>
+            <span id={`ask-${name}-about`}>{saidAbout(about)}</span>
+            {help && <a href={help.href} target="_blank" rel="noreferrer noopener" aria-label={t(help.label)} title={t(help.label)}><HelpIcon size={18} /></a>}
+          </p>
+        </div>
+      );
+    }
+    return (
+      <label key={name} className="field">
+        <span>{text ?? t(label)}</span>
+        {kind === "choice" ? (
+          <select {...common}>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select>
+        ) : kind === "lines" ? (
+          <textarea {...common} rows={4} />
+        ) : (
+          <input {...common} type={kind === "number" ? "number" : "text"} className={decimals ? "decimal" : undefined} min={least} max={most} step={decimals ? "any" : undefined}
+            maxLength={longest} placeholder={placeholder} />
+        )}
+        {about && <small className="field-about" id={`ask-${name}-about`}>{saidAbout(about)}</small>}
+      </label>
+    );
+  };
   return (
     <div className="scrim">
       <form ref={form} className="dialog ask" role="dialog" aria-modal="true" aria-labelledby="ask-title"
@@ -63,39 +104,9 @@ export function AskWindow({ ask, onClose, onFailed }: {
             ))}
           </dl>
         )}
-        {ask.fields.map(({ name, label, text, kind = "text", choices = [], least, most, longest, placeholder, about, help }, n) => {
-          const common = { name, autoFocus: n === 0, value: values[name], onChange: (event: { target: { value: string } }) => setValues({ ...values, [name]: event.target.value }) };
-          if (kind === "check") {
-            const line = (
-              <label key={name} className="field check-line">
-                <input type="checkbox" name={name} autoFocus={n === 0} checked={values[name] === "true"} aria-describedby={about && `ask-${name}-about`}
-                  onChange={(event) => setValues({ ...values, [name]: String(event.target.checked) })} />
-                <span>{text ?? t(label)}</span>
-              </label>
-            );
-            if (!about) return line;
-            return (
-              <div key={name} className="check-about">
-                {line}
-                <p>
-                  <span id={`ask-${name}-about`}>{t(about)}</span>
-                  {help && <a href={help.href} target="_blank" rel="noreferrer noopener" aria-label={t(help.label)} title={t(help.label)}><HelpIcon size={18} /></a>}
-                </p>
-              </div>
-            );
-          }
-          return (
-            <label key={name} className="field">
-              <span>{text ?? t(label)}</span>
-              {kind === "choice" ? (
-                <select {...common}>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select>
-              ) : kind === "lines" ? (
-                <textarea {...common} rows={4} />
-              ) : (
-                <input {...common} type={kind === "number" ? "number" : "text"} min={least} max={most} maxLength={longest} placeholder={placeholder} />
-              )}
-            </label>
-          );
+        {ask.fields.map((field, n) => {
+          const heading = field.heading && <h3 key={`${field.name}-heading`} className="ask-heading">{t(field.heading)}</h3>;
+          return heading ? [heading, fieldOf(field, n)] : fieldOf(field, n);
         })}
         {ask.further && <a className="ask-further" href={ask.further.href} target="_blank" rel="noreferrer noopener">{t(ask.further.label)}</a>}
         <div className="dialog-buttons">

@@ -46,7 +46,7 @@
   min-height: 40px;
   padding-block: 6px;
   padding-inline: 16px 8px;
-  background: color-mix(in srgb, var(--accent-blue) 12%, var(--bg-app));
+  background: color-mix(in srgb, var(--accent-blue-ground) 12%, var(--bg-app));
   color: var(--text-default);
   font-size: 14px;
   line-height: 1.4;
@@ -67,7 +67,7 @@
 
 .suggestionAction:hover,
 .suggestionAction:focus-visible {
-  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 8%, transparent);
 }
 
 .dismiss {

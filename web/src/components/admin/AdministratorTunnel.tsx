@@ -21,6 +21,7 @@ import { serverComputerContext } from "@/lib/serverComputer";
 import { ReadFailed } from "../ReadFailed";
 import { QuickAddressNote } from "../remoteAccess/QuickAddressNote";
 import { AddressCertificateChoice, AddressCertificateState, addressCertificateOf, type AddressCertificate, type AddressCertificateStatus } from "./AdministratorTunnelCertificate";
+import { listed } from "@/lib/sentenceGap";
 
 type TunnelMode = "off" | "tailscale" | "address" | "quick" | "token";
 
@@ -75,6 +76,8 @@ type TunnelStatus = AddressCertificateStatus & {
     lastSeen?: number; seen?: ("agents" | "apps" | "links" | "signIn" | "programs" | "keys")[];
     /** The earlier Tailscale device asks to be signed in again: the address doesn't forward now. */
     signedOut?: boolean;
+    /** The server has no lasting address to send it on to now: off, or on a quick tunnel. */
+    held?: boolean;
   }[];
 };
 
@@ -345,7 +348,7 @@ export function AdministratorTunnel({ session }: { session: Session }) {
         && (status.stage === "certificate" || status.failureKind === "certificate")) ? (
         <p className={status.addressCheck.problem ? styles.errorText : styles.organizationMeta} data-tunnel-address-check={status.addressCheck.problem || "ok"}>
           {status.addressCheck.problem ? t(`remoteChoice.check.${status.addressCheck.problem}`, { context: serverComputerContext() })
-            : t("remoteChoice.check.ok", { names: (status.addressCheck.names ?? []).join(", "),
+            : t("remoteChoice.check.ok", { names: listed(status.addressCheck.names ?? []),
               date: status.addressCheck.notAfter ? displayDateTime(status.addressCheck.notAfter) : "" })}
         </p>
       ) : null}
@@ -417,23 +420,24 @@ export function AdministratorTunnel({ session }: { session: Session }) {
       ) : null}
       {/* Off, the server keeps no earlier address open — its kept certificate's
           port, Tailscale's old device — until it is turned on again;
-          one behind the administrator's own proxy goes on while that sends it. */}
+          one behind the administrator's own proxy goes on while that sends it and
+          the server has an address of the start settings' to send it on to. */}
       {/* An earlier Tailscale address whose device asks to be signed in again doesn't
           forward until it is, which is said with the way back (2026-11-11: it said it
           forwarded). One its device was signed out of here isn't listed at all. */}
       {(status?.forwards ?? []).map((forward) => {
-        const paused = status?.mode === "off" && forward.kind !== "proxy";
-        const signedOut = !paused && forward.kind === "tailscale" && forward.signedOut === true;
+        const paused = status?.mode === "off" && (forward.kind !== "proxy" || forward.held === true), held = !paused && forward.held === true;
+        const signedOut = !paused && !held && forward.kind === "tailscale" && forward.signedOut === true;
         return (
           <p key={forward.from} className={styles.organizationMeta} data-tunnel-forwarding={forward.kind}
             data-tunnel-forwarding-paused={paused || undefined} data-tunnel-forwarding-signed-out={signedOut || undefined}>
-            {paused ? t("tunnel.forwardingPaused", { from: forward.from, date: displayDateTime(forward.until) })
+            {paused || held ? t(paused ? "tunnel.forwardingPaused" : "tunnel.forwardingHeld", { from: forward.from, date: displayDateTime(forward.until) })
               : signedOut ? t("tunnel.forwardingSignedOut", { from: forward.from })
                 : t("tunnel.forwarding", { from: forward.from, to: forward.to, date: displayDateTime(forward.until) })}
-            {forward.kind === "proxy" ? ` ${t("tunnel.forwardingProxy")}` : ""}
-            {paused || signedOut ? "" : ` ${t("tunnel.forwardingExtends")}`}
+            {forward.kind === "proxy" && !paused && !held ? ` ${t("tunnel.forwardingProxy")}` : ""}
+            {paused || held || signedOut ? "" : ` ${t("tunnel.forwardingExtends")}`}
             {forward.lastSeen && forward.seen?.length ? ` ${t("tunnel.forwardingInUse", {
-              uses: forward.seen.map((use) => t(forwardingUses[use])).join(", "), date: displayDateTime(forward.lastSeen),
+              uses: listed(forward.seen.map((use) => t(forwardingUses[use]))), date: displayDateTime(forward.lastSeen),
             })}` : ""}
           </p>
         );

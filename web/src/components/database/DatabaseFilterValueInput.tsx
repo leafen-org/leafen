@@ -163,9 +163,9 @@ function PersonFilterValue({ value, onChange, label, snapshot }: {
 function RelationFilterValue({ prop, value, onChange, snapshot, makes = true }: {
   prop: DbProperty; value: unknown; onChange: (value: unknown) => void; snapshot: DatabaseFilterSnapshot; makes?: boolean;
 }) {
-  const { leads, picks } = useFilterPages(prop, snapshot, value);
+  const { leads, picks, others, empty } = useFilterPages(prop, snapshot, value);
   const maker = useFilterPageMaker(makes ? relationFilterTarget(prop) : undefined);
-  return <FilterPicksRuleValue label={prop.name} leads={leads} picks={picks} value={value} pages maker={maker} onChange={onChange} />;
+  return <FilterPicksRuleValue label={prop.name} leads={leads} picks={picks} others={others} empty={empty} value={value} pages maker={maker} onChange={onChange} />;
 }
 
 export { pageIconSource };

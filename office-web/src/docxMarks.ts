@@ -1,21 +1,21 @@
-// A Word file's suggestions (its tracked changes) and comments as the
-// original's viewer shows them beside the pages (ReadingMargin.tsx), read
-// from the file itself: who made each and when, which the light view's
-// drawing of them (an <ins>, a <del>) doesn't say, and each one's colour.
-// The original gives each person who suggested a colour of their own, in
-// turn — those who took words out first, then those who put words in, each
-// in the document's order — from its collaborators' colours. A comment is
-// found in the drawing by its words and what stands before them.
+// A Word file's suggestions (its tracked changes) and comments as they are
+// shown beside the pages (ReadingMargin.tsx), read from the file itself: who
+// made each and when, which the light view's drawing of them (an <ins>, a
+// <del>) doesn't say, and each one's colour. Each person who suggested has a
+// colour of their own, in turn — those who took words out first, then those who
+// put words in, each in the document's order. A comment is found in the drawing
+// by its words and what stands before them.
 import { entriesOf, partOf } from "./zip";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
-/** The original's colours for the people who suggest, in the order it gives them (palette-editor.css). */
+/** The colours for the people who suggest, in the order they are given (palette-editor.css). */
 export const personColours = Array.from({ length: 8 }, (_, index) => `var(--suggester-${index + 1})`);
 
-export type Change = { kind: "ins" | "del"; author: string; date: string; text: string };
+/** `row` the table row, counted among those put in or taken out whole, that the words go with. */
+export type Change = { kind: "ins" | "del"; author: string; date: string; text: string; row?: number };
 export type FileComment = { id: string; author: string; date: string; text: string; on: string; before: string; at: number };
-/** `suggestions` how many the original counts: changes right after one another by one person are one (a word replaced). */
+/** `suggestions` how many there are: changes right after one another by one person are one (a word replaced), and so is a table's row put in or taken out, with its words. */
 export type Marks = { changes: Change[]; comments: FileComment[]; colours: Map<string, string>; suggestions: number };
 
 const none: Marks = { changes: [], comments: [], colours: new Map(), suggestions: 0 };
@@ -34,6 +34,13 @@ const attr = (at: Element, name: string) => at.getAttributeNS(W, name) ?? at.get
 const wordsOf = (at: Element) => [...at.getElementsByTagNameNS(W, "*")].filter((part) => part.localName === "t" || part.localName === "delText")
   .map((part) => part.textContent ?? "").join("");
 
+/** What a table's row is put in or taken out by, where it is: `w:ins` or `w:del` among its properties. */
+const rowMark = (row: Element | null | undefined) => {
+  const props = [...(row?.children ?? [])].find((one) => one.localName === "trPr");
+  const [put, taken] = ["ins", "del"].map((kind) => [...(props?.children ?? [])].find((one) => one.localName === kind));
+  return taken ?? put;
+};
+
 /** The file's suggestions in the document's order, its comments with the words they are on, and each suggester's colour. */
 export async function readMarks(bytes: Uint8Array): Promise<Marks> {
   const [body, notes] = await Promise.all([xmlOf(bytes, "word/document.xml"), xmlOf(bytes, "word/comments.xml")]);
@@ -47,18 +54,27 @@ export async function readMarks(bytes: Uint8Array): Promise<Marks> {
   // The body walked in order: its words, each change with what it holds, each comment from its start to its end.
   let read = "";
   let suggestions = 0;
+  let row: { at: Element; mark: Element } | undefined;
+  let rows = 0;
   const open = new Map<string, number>();
   for (const at of body.getElementsByTagNameNS(W, "*")) {
     const name = at.localName;
     if (name === "t" || name === "delText") read += at.textContent ?? "";
-    else if ((name === "ins" || name === "del") && !at.parentElement?.closest("ins, del")) {
+    else if (name === "tr" && !row?.at.contains(at)) {
+      const mark = rowMark(at);
+      // Rows of one person's right under one another are one.
+      const goesOn = mark && row?.at === at.previousElementSibling && mark.localName === row?.mark.localName && attr(row.mark, "author") === attr(mark, "author");
+      if (mark && !goesOn) [suggestions, rows] = [suggestions + 1, rows + 1];
+      row = mark && { at, mark };
+    } else if ((name === "ins" || name === "del") && !at.parentElement?.closest("ins, del")) {
       const text = wordsOf(at);
       if (!text) continue;
       let ahead = at.previousElementSibling;
       while (ahead && unseen.has(ahead.localName)) ahead = ahead.previousElementSibling;
       const goesOn = ahead && (ahead.localName === "ins" || ahead.localName === "del") && wordsOf(ahead) && attr(ahead, "author") === attr(at, "author");
-      if (!goesOn) suggestions += 1;
-      changes.push({ kind: name, author: attr(at, "author"), date: attr(at, "date"), text });
+      const withRow = row?.at.contains(at) && row.mark.localName === name && attr(row.mark, "author") === attr(at, "author");
+      if (!goesOn && !withRow) suggestions += 1;
+      changes.push({ kind: name, author: attr(at, "author"), date: attr(at, "date"), text, ...(withRow ? { row: rows } : {}) });
     } else if (name === "commentRangeStart") open.set(attr(at, "id"), read.length);
     else if (name === "commentRangeEnd") {
       const id = attr(at, "id");
@@ -75,7 +91,7 @@ export async function readMarks(bytes: Uint8Array): Promise<Marks> {
       if (change.kind === kind && !colours.has(change.author)) colours.set(change.author, personColours[colours.size % personColours.length]);
     }
   }
-  // As the original lists them: in the order of where they are, one not found in the body last.
+  // Listed in the order of where they are, one not found in the body last.
   const placed = [...comments.values()].filter((comment) => comment.text).sort((one, other) => one.at - other.at);
   return { changes, comments: placed, colours, suggestions };
 }
@@ -87,13 +103,15 @@ function before(node: Node): Node | null {
   return at;
 }
 
-/** The suggestions drawn, in the document's order, as the original counts them: changes right after one another are one (a word replaced), and one that goes on on the next page is the one it goes on from. */
+/** The suggestions drawn, in the document's order: changes right after one another are one (a word replaced), and so are those of a table's row put in or taken
+   out; one that goes on on the next page is the one it goes on from. */
 export function changeGroups(root: HTMLElement): HTMLElement[][] {
   const found: HTMLElement[][] = [];
   for (const change of root.querySelectorAll<HTMLElement>("section.docx > article :is(ins, del):not([data-continued])")) {
     if (change.parentElement?.closest("ins, del")) continue;
     const last = found.at(-1);
-    if (last && before(change) === last.at(-1) && change.dataset.author === last[0].dataset.author) last.push(change);
+    const goesOn = last && ((change.dataset.row && change.dataset.row === last[0].dataset.row) || (before(change) === last.at(-1) && change.dataset.author === last[0].dataset.author));
+    if (last && goesOn) last.push(change);
     else found.push([change]);
   }
   return found;
@@ -120,7 +138,7 @@ export function markChanges(root: HTMLElement, { changes, colours }: Marks): voi
     last = drawn;
     if (at >= changes.length) continue;
     next = at + 1;
-    Object.assign(drawn.dataset, { author: changes[at].author, change: String(at) });
+    Object.assign(drawn.dataset, { author: changes[at].author, change: String(at), ...(changes[at].row ? { row: String(changes[at].row) } : {}) });
     drawn.style.setProperty("--person", colours.get(changes[at].author) ?? personColours[0]);
   }
 }

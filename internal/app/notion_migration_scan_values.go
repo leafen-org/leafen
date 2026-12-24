@@ -11,10 +11,11 @@ import (
 // property as a plan reads it — with a formula's expression and what a
 // rollup reads — the properties in a database's order, and a value's text.
 
-// notionMigrationPropertyOf is a property as the scan lists it.
-func notionMigrationPropertyOf(key string, property notionProviderProperty) notionMigrationProperty {
+// notionMigrationPropertyOf is a property as the scan lists it, by the name it
+// takes (notionImportPropertyNames).
+func notionMigrationPropertyOf(name string, property notionProviderProperty) notionMigrationProperty {
 	entry := notionMigrationProperty{
-		ID: property.ID, Name: notionImportPropertyName(key, property), Type: property.Type,
+		ID: property.ID, Name: name, Type: property.Type,
 		LeafenType: notionGraphValueType(property.Type),
 	}
 	settings := map[string]json.RawMessage{}

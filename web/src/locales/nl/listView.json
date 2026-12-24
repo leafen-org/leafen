@@ -1,5 +1,5 @@
 {
-  "addDate": "Voeg {{name}} toe",
+  "addDate": "{{name}} toevoegen",
   "markComplete": "{{title}} als voltooid markeren",
   "markIncomplete": "{{title}} als onvoltooid markeren",
   "newPageIn": "Nieuwe pagina in {{dbTitle}}",

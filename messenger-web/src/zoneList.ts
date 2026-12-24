@@ -1,147 +1,183 @@
-// The time zones a profile offers, as Slack lists them: west to east, each
-// by its offset from UTC in standard time and the places it is named for,
-// in English and Korean (Slack's own words); the tz database's name for it
-// is what is kept.
-export const ZONES: [zone: string, offset: string, en: string, ko: string][] = [
-  ["Pacific/Midway", "-11:00", "Midway Island, American Samoa", "미드웨이 제도, 미국령 사모아"],
-  ["America/Adak", "-10:00", "Aleutian Islands", "알류샨 열도"],
-  ["Pacific/Honolulu", "-10:00", "Hawaii", "하와이"],
-  ["Pacific/Marquesas", "-09:30", "Marquesas Islands", "마르키즈 제도"],
-  ["America/Anchorage", "-09:00", "Alaska", "알래스카"],
-  ["America/Tijuana", "-08:00", "Baja California", "바하 캘리포니아"],
-  ["America/Los_Angeles", "-08:00", "Pacific Time (US and Canada)", "태평양 표준시(미국 및 캐나다)"],
-  ["America/Phoenix", "-07:00", "Arizona, Vancouver, Yukon", "애리조나, 밴쿠버"],
-  ["America/Mazatlan", "-07:00", "La Paz, Mazatlan", "라파스, 마사틀란"],
-  ["America/Denver", "-07:00", "Mountain Time (US and Canada), Navajo Nation", "산지 표준시(미국 및 캐나다), 나바호 국가"],
-  ["America/Guatemala", "-06:00", "Central America", "중앙 아메리카"],
-  ["America/Chicago", "-06:00", "Central Time (US and Canada)", "중부 표준시(미국 및 캐나다)"],
-  ["America/Chihuahua", "-06:00", "Chihuahua", "치와와"],
-  ["Pacific/Easter", "-06:00", "Easter Island", "이스터 섬"],
-  ["America/Mexico_City", "-06:00", "Guadalajara, Mexico City, Monterrey", "과달라하라, 멕시코시티, 몬테레이"],
-  ["America/Regina", "-06:00", "Saskatchewan, Alberta", "서스캐처원"],
-  ["America/Bogota", "-05:00", "Bogota, Lima, Quito, Winnipeg", "보고타, 리마, 키토"],
-  ["America/Cancun", "-05:00", "Chetumal", "체투말"],
-  ["America/New_York", "-05:00", "Eastern Time (US and Canada)", "동부 표준시(미국 및 캐나다)"],
-  ["America/Port-au-Prince", "-05:00", "Haiti", "아이티"],
-  ["America/Havana", "-05:00", "Havana", "아바나"],
-  ["America/Indiana/Indianapolis", "-05:00", "Indiana (East)", "인디애나(동부)"],
-  ["America/Asuncion", "-04:00", "Asuncion", "아순시온"],
-  ["America/Halifax", "-04:00", "Atlantic Time (Canada)", "대서양 표준시(캐나다)"],
-  ["America/Caracas", "-04:00", "Caracas", "카라카스"],
-  ["America/Cuiaba", "-04:00", "Cuiaba", "쿠이아바"],
-  ["America/La_Paz", "-04:00", "Georgetown, La Paz, Manaus, San Juan", "조지타운, 라파스, 마노스, 산후안"],
-  ["America/Santiago", "-04:00", "Santiago", "산티아고"],
-  ["America/Grand_Turk", "-04:00", "Turks and Caicos", "터크스 케이커스"],
-  ["America/St_Johns", "-03:30", "Newfoundland", "뉴펀들랜드"],
-  ["America/Araguaina", "-03:00", "Araguaina", "아라구아이나"],
-  ["America/Sao_Paulo", "-03:00", "Brasilia", "브라질리아"],
-  ["America/Cayenne", "-03:00", "Cayenne, Fortaleza", "카옌, 포르탈레자"],
-  ["America/Argentina/Buenos_Aires", "-03:00", "City of Buenos Aires", "부에노스아이레스"],
-  ["America/Nuuk", "-03:00", "Greenland", "그린란드"],
-  ["America/Montevideo", "-03:00", "Montevideo", "몬테비데오"],
-  ["America/Miquelon", "-03:00", "Saint Pierre and Miquelon", "생피에르 미클롱"],
-  ["America/Bahia", "-03:00", "Salvador", "살바도르"],
-  ["America/Noronha", "-02:00", "Fernando de Noronha", "페르난도데노로냐"],
-  ["Atlantic/Azores", "-01:00", "Azores", "아조레스"],
-  ["Atlantic/Cape_Verde", "-01:00", "Cabo Verde Islands", "카보베르데 제도"],
-  ["Africa/Casablanca", "", "Casablanca", "카사블랑카"],
-  ["Europe/London", "", "Dublin, Edinburgh, Lisbon, London", "더블린, 에든버러, 리스본, 런던"],
-  ["Atlantic/Reykjavik", "", "Monrovia, Reykjavik", "몬로비아, 레이캬비크"],
-  ["Europe/Berlin", "+01:00", "Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna", "암스테르담, 베를린, 베른, 로마, 스톡홀름, 빈"],
-  ["Europe/Budapest", "+01:00", "Belgrade, Bratislava, Budapest, Ljubljana, Prague", "베오그라드, 브라티슬라바, 부다페스트, 류블랴나, 프라하"],
-  ["Europe/Paris", "+01:00", "Brussels, Copenhagen, Madrid, Paris", "브뤼셀, 코펜하겐, 마드리드, 파리"],
-  ["Europe/Warsaw", "+01:00", "Sarajevo, Skopje, Warsaw, Zagreb", "사라예보, 스코페, 바르샤바, 자그레브"],
-  ["Africa/Lagos", "+01:00", "West Central Africa", "서중앙 아프리카"],
-  ["Africa/Windhoek", "+01:00", "Windhoek", "빈트후크"],
-  ["Europe/Bucharest", "+02:00", "Athens, Bucharest", "아테네, 부쿠레슈티"],
-  ["Asia/Beirut", "+02:00", "Beirut", "베이루트"],
-  ["Africa/Cairo", "+02:00", "Cairo", "카이로"],
-  ["Asia/Damascus", "+02:00", "Damascus", "다마스쿠스"],
-  ["Asia/Hebron", "+02:00", "Gaza, Hebron", "가자, 헤브론"],
-  ["Africa/Johannesburg", "+02:00", "Harare, Pretoria", "하라레, 프리토리아"],
-  ["Europe/Helsinki", "+02:00", "Helsinki, Kyiv, Riga, Sofia, Tallinn, Vilnius", "헬싱키, 키예프, 리가, 소피아, 탈린, 빌뉴스"],
-  ["Asia/Jerusalem", "+02:00", "Jerusalem", "예루살렘"],
-  ["Europe/Kaliningrad", "+02:00", "Kaliningrad", "칼리닌그라드"],
-  ["Africa/Tripoli", "+02:00", "Tripoli", "트리폴리"],
-  ["Asia/Amman", "+03:00", "Amman", "암만"],
-  ["Asia/Baghdad", "+03:00", "Baghdad", "바그다드"],
-  ["Europe/Istanbul", "+03:00", "Istanbul", "이스탄불"],
-  ["Asia/Riyadh", "+03:00", "Kuwait, Riyadh", "쿠웨이트, 리야드"],
-  ["Europe/Minsk", "+03:00", "Minsk", "민스크"],
-  ["Europe/Moscow", "+03:00", "Moscow, St. Petersburg", "모스크바, 상트페테르부르크"],
-  ["Africa/Nairobi", "+03:00", "Nairobi", "나이로비"],
-  ["Asia/Tehran", "+03:30", "Tehran", "테헤란"],
-  ["Asia/Dubai", "+04:00", "Abu Dhabi, Muscat", "아부다비, 무스카트"],
-  ["Europe/Astrakhan", "+04:00", "Astrakhan, Ulyanovsk, Volgograd", "아스트라한, 울랴노브스크, 볼고그라드"],
-  ["Asia/Baku", "+04:00", "Baku", "바쿠"],
-  ["Europe/Samara", "+04:00", "Izhevsk, Samara", "이제프스크, 사마라"],
-  ["Indian/Mauritius", "+04:00", "Port Louis", "포트루이스"],
-  ["Asia/Tbilisi", "+04:00", "Tbilisi", "트빌리시"],
-  ["Asia/Yerevan", "+04:00", "Yerevan", "예레반"],
-  ["Asia/Kabul", "+04:30", "Kabul", "카불"],
-  ["Asia/Tashkent", "+05:00", "Tashkent, Ashgabat", "타슈켄트, 아슈가바트"],
-  ["Asia/Yekaterinburg", "+05:00", "Ekaterinburg", "예카테린부르크"],
-  ["Asia/Karachi", "+05:00", "Islamabad, Karachi", "이슬라마바드, 카라치"],
-  ["Asia/Almaty", "+05:00", "Astana", "아스타나"],
-  ["Asia/Kolkata", "+05:30", "Chennai, Kolkata, Mumbai, New Delhi", "첸나이, 콜카타, 뭄바이, 뉴델리"],
-  ["Asia/Colombo", "+05:30", "Sri Jayawardenepura", "스리자야와르데네푸라코테"],
-  ["Asia/Kathmandu", "+05:45", "Kathmandu", "카트만두"],
-  ["Asia/Dhaka", "+06:00", "Dhaka", "다카"],
-  ["Asia/Yangon", "+06:30", "Yangon (Rangoon)", "양곤(랑군)"],
-  ["Asia/Novosibirsk", "+07:00", "Novosibirsk", "노보시비르스크"],
-  ["Asia/Bangkok", "+07:00", "Bangkok, Hanoi, Jakarta", "방콕, 하노이, 자카르타"],
-  ["Asia/Barnaul", "+07:00", "Barnaul, Gorno-Altaysk", "바르나울, 고르노알타이스크"],
-  ["Asia/Hovd", "+07:00", "Hovd", "호브드"],
-  ["Asia/Krasnoyarsk", "+07:00", "Krasnoyarsk", "크라스노야르스크"],
-  ["Asia/Tomsk", "+07:00", "Tomsk", "톰스크"],
-  ["Asia/Shanghai", "+08:00", "Beijing, Chongqing, Hong Kong SAR, Urumqi", "베이징, 충칭, 홍콩 특별 행정구, 우루무치"],
-  ["Asia/Irkutsk", "+08:00", "Irkutsk", "이르쿠츠크"],
-  ["Asia/Singapore", "+08:00", "Kuala Lumpur, Singapore", "쿠알라룸푸르, 싱가포르"],
-  ["Australia/Perth", "+08:00", "Perth", "퍼스"],
-  ["Asia/Taipei", "+08:00", "Taipei", "타이베이"],
-  ["Asia/Ulaanbaatar", "+08:00", "Ulaanbaatar", "울란바토르"],
-  ["Asia/Pyongyang", "+08:30", "Pyongyang", "평양"],
-  ["Australia/Eucla", "+08:45", "Eucla", "유클라"],
-  ["Asia/Chita", "+09:00", "Chita", "치타"],
-  ["Asia/Tokyo", "+09:00", "Osaka, Sapporo, Tokyo", "오사카, 삿포로, 도쿄"],
-  ["Asia/Seoul", "+09:00", "Seoul", "서울"],
-  ["Asia/Yakutsk", "+09:00", "Yakutsk", "야쿠츠크"],
-  ["Australia/Adelaide", "+09:30", "Adelaide", "애들레이드"],
-  ["Australia/Darwin", "+09:30", "Darwin", "다윈"],
-  ["Australia/Brisbane", "+10:00", "Brisbane", "브리즈번"],
-  ["Australia/Sydney", "+10:00", "Canberra, Melbourne, Sydney", "캔버라, 멜버른, 시드니"],
-  ["Pacific/Port_Moresby", "+10:00", "Guam, Port Moresby", "괌, 포트모르즈비"],
-  ["Australia/Hobart", "+10:00", "Hobart", "호바트"],
-  ["Asia/Vladivostok", "+10:00", "Vladivostok", "블라디보스토크"],
-  ["Australia/Lord_Howe", "+10:30", "Lord Howe Island", "로드하우 섬"],
-  ["Pacific/Bougainville", "+11:00", "Bougainville Island", "부건빌 섬"],
-  ["Asia/Srednekolymsk", "+11:00", "Chokurdakh", "초쿠르다크"],
-  ["Asia/Magadan", "+11:00", "Magadan", "마가단"],
-  ["Pacific/Norfolk", "+11:00", "Norfolk Island", "노퍽 섬"],
-  ["Asia/Sakhalin", "+11:00", "Sakhalin", "사할린"],
-  ["Pacific/Guadalcanal", "+11:00", "Solomon Islands, New Caledonia", "솔로몬 제도, 뉴칼레도니아"],
-  ["Asia/Kamchatka", "+12:00", "Anadyr, Petropavlovsk-Kamchatsky", "아나디리, 페트로파블로프스크-캄차스키"],
-  ["Pacific/Auckland", "+12:00", "Auckland, Wellington", "오클랜드, 웰링턴"],
-  ["Pacific/Fiji", "+12:00", "Fiji Islands", "피지 제도"],
-  ["Pacific/Chatham", "+12:45", "Chatham Islands", "채텀 섬"],
-  ["Pacific/Tongatapu", "+13:00", "Nuku'alofa", "누쿠알로파"],
-  ["Pacific/Apia", "+13:00", "Samoa", "사모아"],
-  ["Pacific/Kiritimati", "+14:00", "Kiritimati Island", "키리티마티 섬"],
+// The time zones a profile offers: west to east, each by its offset from UTC in
+// standard time and the places it is named for, in the reader's language
+// (shared-web zoneNames.ts), a zone people know by a name of its own by that
+// too ("Pacific Time (Los Angeles)"); the tz database's name for the first
+// place is what is kept.
+import { useEffect, useMemo, useState } from "react";
+import { listed } from "@leafen/shared-web/sentenceGap";
+import { loadZoneCities, zonePlace, type ZoneCities } from "@leafen/shared-web/zoneNames";
+
+/** Each zone, its offset and the places that keep its clock, itself first; "*" before one with a name of its own. */
+const ZONES: [offset: string, places: string][] = [
+  ["-11:00", "Pacific/Midway Pacific/Pago_Pago"],
+  ["-10:00", "America/Adak"],
+  ["-10:00", "Pacific/Honolulu"],
+  ["-09:30", "Pacific/Marquesas"],
+  ["-09:00", "*America/Anchorage"],
+  ["-08:00", "America/Tijuana"],
+  ["-08:00", "*America/Los_Angeles"],
+  ["-07:00", "America/Phoenix America/Vancouver America/Whitehorse"],
+  ["-07:00", "America/Mazatlan"],
+  ["-07:00", "*America/Denver"],
+  ["-06:00", "America/Guatemala America/Costa_Rica America/El_Salvador America/Managua America/Tegucigalpa"],
+  ["-06:00", "*America/Chicago"],
+  ["-06:00", "America/Chihuahua"],
+  ["-06:00", "Pacific/Easter"],
+  ["-06:00", "America/Mexico_City America/Monterrey"],
+  ["-06:00", "America/Regina America/Edmonton"],
+  ["-05:00", "America/Bogota America/Lima America/Guayaquil America/Winnipeg"],
+  ["-05:00", "America/Cancun"],
+  ["-05:00", "*America/New_York"],
+  ["-05:00", "America/Port-au-Prince"],
+  ["-05:00", "America/Havana"],
+  ["-05:00", "America/Indiana/Indianapolis"],
+  ["-04:00", "America/Asuncion"],
+  ["-04:00", "*America/Halifax"],
+  ["-04:00", "America/Caracas"],
+  ["-04:00", "America/Cuiaba"],
+  ["-04:00", "America/La_Paz America/Guyana America/Manaus America/Puerto_Rico"],
+  ["-04:00", "America/Santiago"],
+  ["-04:00", "America/Grand_Turk"],
+  ["-03:30", "America/St_Johns"],
+  ["-03:00", "America/Araguaina"],
+  ["-03:00", "America/Sao_Paulo"],
+  ["-03:00", "America/Cayenne America/Fortaleza"],
+  ["-03:00", "America/Argentina/Buenos_Aires"],
+  ["-03:00", "America/Nuuk"],
+  ["-03:00", "America/Montevideo"],
+  ["-03:00", "America/Miquelon"],
+  ["-03:00", "America/Bahia"],
+  ["-02:00", "America/Noronha"],
+  ["-01:00", "Atlantic/Azores"],
+  ["-01:00", "Atlantic/Cape_Verde"],
+  ["", "Africa/Casablanca"],
+  ["", "Europe/London Europe/Dublin Europe/Lisbon"],
+  ["", "Atlantic/Reykjavik Africa/Monrovia"],
+  ["+01:00", "Europe/Berlin Europe/Amsterdam Europe/Rome Europe/Stockholm Europe/Vienna Europe/Zurich"],
+  ["+01:00", "Europe/Budapest Europe/Belgrade Europe/Bratislava Europe/Ljubljana Europe/Prague"],
+  ["+01:00", "Europe/Paris Europe/Brussels Europe/Copenhagen Europe/Madrid"],
+  ["+01:00", "Europe/Warsaw Europe/Sarajevo Europe/Skopje Europe/Zagreb"],
+  ["+01:00", "Africa/Lagos Africa/Kinshasa"],
+  ["+01:00", "Africa/Windhoek"],
+  ["+02:00", "Europe/Bucharest Europe/Athens"],
+  ["+02:00", "Asia/Beirut"],
+  ["+02:00", "Africa/Cairo"],
+  ["+02:00", "Asia/Damascus"],
+  ["+02:00", "Asia/Hebron Asia/Gaza"],
+  ["+02:00", "Africa/Johannesburg Africa/Harare"],
+  ["+02:00", "Europe/Helsinki Europe/Kyiv Europe/Riga Europe/Sofia Europe/Tallinn Europe/Vilnius"],
+  ["+02:00", "Asia/Jerusalem"],
+  ["+02:00", "Europe/Kaliningrad"],
+  ["+02:00", "Africa/Tripoli"],
+  ["+03:00", "Asia/Amman"],
+  ["+03:00", "Asia/Baghdad"],
+  ["+03:00", "Europe/Istanbul"],
+  ["+03:00", "Asia/Riyadh Asia/Kuwait"],
+  ["+03:00", "Europe/Minsk"],
+  ["+03:00", "Europe/Moscow"],
+  ["+03:00", "Africa/Nairobi"],
+  ["+03:30", "Asia/Tehran"],
+  ["+04:00", "Asia/Dubai Asia/Muscat"],
+  ["+04:00", "Europe/Astrakhan Europe/Ulyanovsk Europe/Volgograd"],
+  ["+04:00", "Asia/Baku"],
+  ["+04:00", "Europe/Samara"],
+  ["+04:00", "Indian/Mauritius"],
+  ["+04:00", "Asia/Tbilisi"],
+  ["+04:00", "Asia/Yerevan"],
+  ["+04:30", "Asia/Kabul"],
+  ["+05:00", "Asia/Tashkent Asia/Ashgabat"],
+  ["+05:00", "Asia/Yekaterinburg"],
+  ["+05:00", "Asia/Karachi"],
+  ["+05:00", "Asia/Almaty"],
+  ["+05:30", "Asia/Kolkata"],
+  ["+05:30", "Asia/Colombo"],
+  ["+05:45", "Asia/Kathmandu"],
+  ["+06:00", "Asia/Dhaka"],
+  ["+06:30", "Asia/Yangon"],
+  ["+07:00", "Asia/Novosibirsk"],
+  ["+07:00", "Asia/Bangkok Asia/Ho_Chi_Minh Asia/Jakarta"],
+  ["+07:00", "Asia/Barnaul"],
+  ["+07:00", "Asia/Hovd"],
+  ["+07:00", "Asia/Krasnoyarsk"],
+  ["+07:00", "Asia/Tomsk"],
+  ["+08:00", "Asia/Shanghai Asia/Hong_Kong Asia/Urumqi"],
+  ["+08:00", "Asia/Irkutsk"],
+  ["+08:00", "Asia/Singapore Asia/Kuala_Lumpur"],
+  ["+08:00", "Australia/Perth"],
+  ["+08:00", "Asia/Taipei"],
+  ["+08:00", "Asia/Ulaanbaatar"],
+  ["+08:30", "Asia/Pyongyang"],
+  ["+08:45", "Australia/Eucla"],
+  ["+09:00", "Asia/Chita"],
+  ["+09:00", "Asia/Tokyo"],
+  ["+09:00", "Asia/Seoul"],
+  ["+09:00", "Asia/Yakutsk"],
+  ["+09:30", "Australia/Adelaide"],
+  ["+09:30", "Australia/Darwin"],
+  ["+10:00", "Australia/Brisbane"],
+  ["+10:00", "Australia/Sydney Australia/Melbourne"],
+  ["+10:00", "Pacific/Port_Moresby Pacific/Guam"],
+  ["+10:00", "Australia/Hobart"],
+  ["+10:00", "Asia/Vladivostok"],
+  ["+10:30", "Australia/Lord_Howe"],
+  ["+11:00", "Pacific/Bougainville"],
+  ["+11:00", "Asia/Srednekolymsk"],
+  ["+11:00", "Asia/Magadan"],
+  ["+11:00", "Pacific/Norfolk"],
+  ["+11:00", "Asia/Sakhalin"],
+  ["+11:00", "Pacific/Guadalcanal Pacific/Noumea"],
+  ["+12:00", "Asia/Kamchatka Asia/Anadyr"],
+  ["+12:00", "Pacific/Auckland"],
+  ["+12:00", "Pacific/Fiji"],
+  ["+12:45", "Pacific/Chatham"],
+  ["+13:00", "Pacific/Tongatapu"],
+  ["+13:00", "Pacific/Apia"],
+  ["+14:00", "Pacific/Kiritimati"],
 ];
+
+/** What people call a zone by itself ("Pacific Time", "태평양 시간"), in a language the browser has it in; "" where it has none but the offset. */
+function ownName(zone: string, language: string): string {
+  if (!Intl.DateTimeFormat.supportedLocalesOf(language).length) return "";
+  const name = new Intl.DateTimeFormat(language, { timeZone: zone, timeZoneName: "longGeneric" }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? "";
+  return /\d/u.test(name) ? "" : name;
+}
+
+const none: ZoneCities = {};
+/** The places in the reader's language, once they have come: till then by the names the zones' IDs give. */
+export function useZoneCities(language: string): ZoneCities {
+  const [held, setHeld] = useState<{ language: string; cities: ZoneCities }>({ language: "", cities: {} });
+  useEffect(() => {
+    let live = true;
+    void loadZoneCities(language).then((cities) => live && setHeld({ language, cities }));
+    return () => void (live = false);
+  }, [language]);
+  return held.language === language ? held.cities : none;
+}
+
+const zoneOf = (places: string) => places.replace("*", "").split(" ")[0]!;
 
 /** The zones a person may pick, in the reader's language; their own first
  * when the list doesn't have it (one a device elsewhere set), named by its
  * place at its offset now. */
-export function zoneChoices(current: string, language: string): { value: string; label: string }[] {
-  const korean = language.startsWith("ko");
-  const listed = ZONES.map(([zone, offset, en, ko]) => ({ value: zone, label: `(UTC${offset}) ${korean ? ko : en}` }));
-  if (!current || ZONES.some(([zone]) => zone === current)) return listed;
+export function useZoneChoices(current: string, language: string): { value: string; label: string }[] {
+  const cities = useZoneCities(language);
+  return useMemo(() => zoneChoices(current, language, cities), [current, language, cities]);
+}
+
+function zoneChoices(current: string, language: string, cities: ZoneCities): { value: string; label: string }[] {
+  const choices = ZONES.map(([offset, places]) => {
+    const zone = zoneOf(places);
+    const named = listed(places.replace("*", "").split(" ").map((each) => zonePlace(each, cities)), language);
+    const own = places.startsWith("*") ? ownName(zone, language) : "";
+    return { value: zone, label: `(UTC${offset}) ${own ? `${own} (${named})` : named}` };
+  });
+  if (!current || choices.some(({ value }) => value === current)) return choices;
   let offset = "";
   try {
     const named = new Intl.DateTimeFormat("en-US", { timeZone: current, timeZoneName: "longOffset" }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? "GMT";
     offset = named === "GMT" ? "" : named.slice(3);
   } catch {
-    return listed;
+    return choices;
   }
-  return [{ value: current, label: `(UTC${offset}) ${(current.split("/").pop() ?? current).replace(/_/g, " ")}` }, ...listed];
+  return [{ value: current, label: `(UTC${offset}) ${zonePlace(current, cities)}` }, ...choices];
 }

@@ -16,12 +16,12 @@ const SocketsPerPerson = 100
 var ErrTooMany = errors.New("you hold as many room connections as you may: try again once one closes")
 
 // heldLocked counts a socket against whose it is, the hub held; false,
-// counting nothing, while they hold as many as they may.
-func (hub *Hub) heldLocked(key string) bool {
+// counting nothing, while they hold as many as they may (socketsMost).
+func (hub *Hub) heldLocked(key string, most int) bool {
 	if key == "" {
 		return true
 	}
-	if hub.held[key] >= SocketsPerPerson {
+	if hub.held[key] >= most {
 		return false
 	}
 	hub.held[key]++

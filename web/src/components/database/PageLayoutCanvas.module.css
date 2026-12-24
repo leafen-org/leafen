@@ -68,7 +68,7 @@
   cursor: pointer;
 }
 .tabs:hover .tabAdd, .tabAdd:focus-visible { opacity: 1; }
-.tabAdd:hover, .tabAdd:focus-visible { background: color-mix(in srgb, var(--accent-blue) 18%, var(--c-bg-blue)); outline: none; }
+.tabAdd:hover, .tabAdd:focus-visible { background: color-mix(in srgb, var(--accent-blue-ground) 18%, var(--c-bg-blue)); outline: none; }
 
 /* A data tab's view: no frame, the tabs' band its title row
    (PageLayoutCanvas) with its filter and sort at the band's end 8 in,

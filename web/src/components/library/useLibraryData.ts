@@ -31,15 +31,21 @@ export function announcePageVisitsChanged() {
  * list then means there are none), `loading` before its first answer,
  * `offline` while it doesn't answer and none were read this visit, `failed`
  * when it refused and none were read. `readAt` is when the list shown was
- * asked for (0 before any). `databases` are the databases held in pages'
- * bodies they opened alone, read apart from the pages, which the search
- * window and the lists of recent pages read (searchVisits.ts, withDatabaseVisits).
+ * asked for (0 before any), and `answerAt` when the server was asked for the
+ * answer it gave: then, or a moment before, where another part's read served
+ * it (workspaceMembershipApi.ts readPageVisits). `databases` are the databases
+ * held in pages' bodies they opened alone, read apart from the pages, which
+ * the search window and the lists of recent pages read (searchVisits.ts, withDatabaseVisits).
  */
-export type PageVisitsRead = { state: "loading" | "ready" | "offline" | "failed"; list: PageVisit[]; databases?: DatabaseVisit[]; readAt: number };
+export type PageVisitsRead = {
+  state: "loading" | "ready" | "offline" | "failed"; list: PageVisit[]; databases?: DatabaseVisit[]; readAt: number; answerAt: number;
+};
+type VisitsLastRead = Pick<PageVisitsRead, "list" | "databases" | "readAt" | "answerAt">;
 
 // The visits last read by each reader in each workspace this visit, shown
 // while the server doesn't answer, as Home's "최근 편집" (HomeRecents.tsx).
-const visitsLastRead = new Map<string, { list: PageVisit[]; databases?: DatabaseVisit[]; readAt: number }>();
+const visitsLastRead = new Map<string, VisitsLastRead>();
+const NOT_READ = { list: [], readAt: 0, answerAt: 0 };
 
 /**
  * The reader's latest visits in the workspace, newest first, read again
@@ -52,7 +58,7 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
   const key = `${session?.user.id ?? ""}\u0000${workspaceId}`;
   const [visits, setVisits] = useState<PageVisitsRead & { of: string }>(() => {
     const kept = visitsLastRead.get(key);
-    return { of: key, state: kept ? "ready" : "loading", list: kept?.list ?? [], databases: kept?.databases, readAt: kept?.readAt ?? 0 };
+    return { of: key, state: kept ? "ready" : "loading", ...(kept ?? NOT_READ) };
   });
   const [changes, setChanges] = useState(0);
   // Its reads again while the server doesn't answer are tries in a row, each pause longer (serverReach.ts).
@@ -67,11 +73,12 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
     const controller = new AbortController();
     let stopRetry: (() => void) | undefined;
     const readAt = Date.now();
-    api.readPageVisits(session, workspaceId, controller.signal)
+    let answerAt = readAt;
+    api.readPageVisits(session, workspaceId, controller.signal, (at) => { answerAt = at; })
       .then((read) => {
         const databases = read.databases ?? [];
-        visitsLastRead.set(key, { list: read.visits, databases, readAt });
-        setVisits({ of: key, state: "ready", list: read.visits, databases, readAt });
+        visitsLastRead.set(key, { list: read.visits, databases, readAt, answerAt });
+        setVisits({ of: key, state: "ready", list: read.visits, databases, readAt, answerAt });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -81,7 +88,7 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
         const kept = visitsLastRead.get(key);
         setVisits((current) => current.of === key && current.state === "ready" ? current
           : kept ? { of: key, state: "ready", ...kept }
-            : { of: key, state: unreachable ? "offline" : "failed", list: [], readAt: 0 });
+            : { of: key, state: unreachable ? "offline" : "failed", ...NOT_READ });
         if (unreachable) stopRetry = retryWhenServerMayAnswer(() => setChanges((count) => count + 1), tries);
       });
     return () => {
@@ -91,7 +98,7 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
   }, [changes, key, refreshKey, session, tries, workspaceId]);
   if (visits.of === key) return visits;
   const kept = visitsLastRead.get(key);
-  return { state: kept ? "ready" : "loading", list: kept?.list ?? [], databases: kept?.databases, readAt: kept?.readAt ?? 0 };
+  return { state: kept ? "ready" : "loading", ...(kept ?? NOT_READ) };
 }
 
 /** A visit the lists of recent pages list: a page's, or a database's a page's body holds that the reader opened alone. */
@@ -140,8 +147,8 @@ export function usePageVisitsReadNow(session: Session | null, workspaceId: strin
   const read = usePageVisitsRead(session, workspaceId, refreshKey);
   const here = useSyncExternalStore(subscribeVisitsHere, visitsHereNow, visitsHereNow);
   const userId = session?.user.id;
-  const list = useMemo(() => userId ? withVisitsHere(read.list, read.readAt, userId, workspaceId, here) : read.list,
-    [here, read.list, read.readAt, userId, workspaceId]);
+  const list = useMemo(() => userId ? withVisitsHere(read.list, read.answerAt, userId, workspaceId, here) : read.list,
+    [here, read.list, read.answerAt, userId, workspaceId]);
   return list === read.list ? read : { ...read, list };
 }
 

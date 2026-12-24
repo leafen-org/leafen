@@ -44,8 +44,10 @@ const maxTabSaid = 80 << 10
 // marks it writes on its root element — its state (shared-web/src/tabState.ts)
 // and its answer to whether its tab may rest (tabRest.ts) —, as it comes and
 // each time one changes, and that the person pressed in it, not in a frame of
-// it, at most once a second; and carry the window's mark, by which a service's
-// screens know the window has tabs (shared-web/src/appWindow.ts). `post` is
+// it, at most once a second; and the login it has its person go through again
+// in the computer's browser (window_tab_logins.go); and carry the window's
+// marks, by which a service's screens know the window has tabs and takes such
+// a login there (shared-web/src/appWindow.ts). `post` is
 // how the system's script hands the app a text. It runs at each document's
 // start in the tab's top frame alone, in a world of the app's own where the
 // system has them, so the page's script can't reach `post`; where it has none
@@ -102,9 +104,12 @@ func tabWatchScript(post string) string {
     const root = document.documentElement;
     if (!root) return;
     if (root.getAttribute("data-leafen-app-window") !== "tabs") root.setAttribute("data-leafen-app-window", "tabs");
+    if (!root.hasAttribute("data-leafen-app-window-logins")) root.setAttribute("data-leafen-app-window-logins", "");
     say("state", root.getAttribute("data-leafen-tab") ?? "");
     const rest = root.getAttribute("data-leafen-tab-rest");
     if (rest) say("rest", rest);
+    const login = root.getAttribute("data-leafen-tab-login");
+    if (login) say("login", login);
     say("name", document.title);
     const icon = iconOf();
     if (icon) say("icon", icon.href);
@@ -187,7 +192,7 @@ const pageCanvas = `() => {
 
 // tabHeard takes a text tabWatchScript handed over from a tab's top frame.
 func tabHeard(id, text string) {
-	if len(text) > maxTabSaid {
+	if len(text) > maxTabSaid && (len(text) > maxCarried || !tabs.isUnseen(id)) {
 		return
 	}
 	said := struct{ Say, Value string }{}
@@ -200,6 +205,9 @@ func tabHeard(id, text string) {
 		return
 	case "press":
 		tabs.pressed(id)
+		return
+	case "login":
+		tabLogins.asked(id, said.Value)
 		return
 	case "name", "icon":
 		// A page just begun has no name yet, and one passed through has another's: the tab keeps the one it has.
@@ -313,6 +321,10 @@ func tabWent(id, address string) {
 	tabs.mu.Lock()
 	tab := tabs.open[id]
 	place := ""
+	if tab != nil {
+		tab.at = address
+		tab.arrivesNow()
+	}
 	if tab != nil && !tab.unseen {
 		place = tabPlaceShown(tab, address)
 		tab.away = tab.away && !tab.holds(address)
@@ -446,6 +458,7 @@ func (t *windowTabs) lost(id string, why TabSays) {
 // forget lets go of a tab whose web view goes. The tab shown stays the one
 // shown: it may be opened anew meanwhile.
 func (t *windowTabs) forget(id string) {
+	tabLogins.ends(id, "")
 	t.mu.Lock()
 	delete(t.open, id)
 	t.mu.Unlock()

@@ -11,13 +11,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The photo people of other organizations are shown, as Slack's "외부
-// 사람들에게 표시되는 프로필 사진": another than one's own people see, put on
-// and taken off by the photo's methods with outside=true; without one, they
-// are shown the photo itself. A server a conversation is shared with is told
-// which it is with the profile (takeProfile), fetches it from the address
-// photos are served at, as no one can guess it, and keeps a copy of its own,
-// drawn anew from the picture it holds.
+// The photo people of other organizations are shown: another than one's own
+// people see, put on and taken off by the photo's methods with outside=true;
+// without one, they are shown the photo itself. A server a conversation is
+// shared with is told which it is with the profile (takeProfile), fetches it
+// from the address photos are served at, as no one can guess it, and keeps a
+// copy of its own, drawn anew from the picture it holds.
 
 func (w *web) setPhoto(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
@@ -64,7 +63,7 @@ func (w *web) changeOutsidePhoto(ctx context.Context, me caller, key string) (sl
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"profile": map[string]any{"outside_image_512": photoURL(store.Profile{PhotoKey: person.Profile.OutsidePhotoKey})}}, nil
+	return slackapi.Answer(userOutsidePhotoAnswer{Profile: userOutsidePhotoWire{OutsideImage512: profileObject(me.workspace, person).OutsideImage512}}), nil
 }
 
 // photoShownOutside names the photo of a profile other organizations are

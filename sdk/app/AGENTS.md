@@ -83,9 +83,12 @@ plugins already made keep running.
   `personAccess` (`read`, `content`, `structure`, `admin`). Some paths are closed
   to apps (publishing, view links, webhooks, automations, administration).
   `GET /workspaces/{id}/page-children?parent=` walks a workspace as a tree, a
-  window at a time: `?cursor=` the `nextCursor` while one comes; `my-tasks?limit=`
-  and `notifications?limit=` read the same way. To count, ask instead of reading
-  to the end: `my-tasks?counts=due&today=` (`dueCounts`, with `due=` for each
+  window at a time: `?cursor=` the `nextCursor` while one comes; `my-tasks?scope=all&limit=`
+  (the person's own tasks in every task database; `scope=sources&assignee=me` for
+  those My tasks shows them) and `notifications?limit=` read the same way. Always name
+  the `scope`: left out, a plugin still gets every one, but only until the next minor
+  release after 0.10.3 and for at least 90 days, then those My tasks shows. To count, ask
+  instead of reading to the end: `my-tasks?scope=all&counts=due&today=` (`dueCounts`, with `due=` for each
   kind's window, earliest due first) and `notifications?state=unread&kind=mention`
   (`total`); `GET /my-tasks?…` and `GET /notifications?…` answer the same across
   all the person's workspaces in one call.

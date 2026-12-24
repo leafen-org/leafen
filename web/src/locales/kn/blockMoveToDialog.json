@@ -5,13 +5,13 @@
     "placeholder": "ಪುಟವನ್ನು ಸರಿಸುವ ಸ್ಥಳ…"
   },
   "dialog": {
-    "closeLabel": "ಸರಿಸುವ ಸಂವಾದವನ್ನು ಮುಚ್ಚಿ"
+    "closeLabel": "ಸರಿಸುವ ವಿಂಡೋ ಮುಚ್ಚಿ"
   },
   "results": {
     "empty": "ಫಲಿತಾಂಶಗಳಿಲ್ಲ",
-    "suggested": "ಸೂಚಿಸಲಾದ",
+    "suggested": "ಸೂಚಿಸಿದವು",
     "pages": "ಪುಟಗಳು",
-    "teamspaces": "ಟೀಮ್ಸ್ಪೇಸ್ಗಳು",
+    "teamspaces": "ಟೀಮ್‌ಸ್ಪೇಸ್‌ಗಳು",
     "cannotEdit": "ಈ ಪುಟವನ್ನು ಸಂಪಾದಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ"
   },
   "toast": {

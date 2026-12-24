@@ -1,13 +1,13 @@
 {
-  "partial": "Itt néhány dokumentum csak részben kereshető.",
-  "searchPlaceholder": "Keresés: {{workspace}}…",
+  "partial": "Itt néhány dokumentum csak részben kereshető",
+  "searchPlaceholder": "Keresés itt: {{workspace}}…",
   "scope": {
     "label": "Minden munkaterület",
     "tip": "Keresés minden munkaterületen, amelynek tagja vagy",
     "narrowed": "Egy szűrő miatt a keresés csak erre a munkaterületre korlátozódik",
     "placeholder": "Keresés minden munkaterületen…"
   },
-  "quickFind": "Leafen keresése",
+  "quickFind": "Keresés a Leafenben",
   "closeSearch": "Keresés bezárása",
   "phoneCancel": "Mégse",
   "sections": {
@@ -71,12 +71,12 @@
   "databaseBadge": "Adatbázis",
   "templateBadge": "Sablon",
   "currentPage": "Jelenlegi oldal",
-  "resultsHead": "Keresési eredmények",
+  "resultsHead": "Keresési találatok",
   "resultsCount": "Keresési találatok ({{count}})",
   "resultsCountMore": "Keresési találatok (több mint {{count}})",
   "editedAt": "Szerkesztve: {{time}}",
   "editedTime": {
-    "now": "épp most",
+    "now": "az imént",
     "minutes": "{{minutes}} perce",
     "hours": "{{hours}} órája",
     "days": "{{days}} napja"
@@ -85,15 +85,15 @@
     "label": "Kiemelések",
     "show": "Kiemelés panel megjelenítése",
     "hide": "Kiemelés panel elrejtése",
-    "copyLink": "Hivatkozás másolása",
-    "copiedLink": "Hivatkozás másolva",
+    "copyLink": "Link másolása",
+    "copiedLink": "Link másolva",
     "open": "Megnyitás"
   },
   "footer": {
     "openInNewTab": "Megnyitás új lapon",
     "commandSearch": "Parancskeresés",
-    "commandSearchEdit": "Kattints a gyorsbillentyű szerkesztéséhez",
-    "commandSearchTipHeader": "Keress bárhol",
+    "commandSearchEdit": "Kattints a billentyűparancs szerkesztéséhez",
+    "commandSearchTipHeader": "Keress bárhonnan",
     "commandSearchTip": "Bármikor kereshetsz, akkor is, ha a Leafen minimalizálva van: nyomd meg a {{shortcut}} billentyűt, vagy kattints a menüsor <icon></icon> ikonjára."
   },
   "settings": {
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "Nincs találat",
-    "inTrash": "Lehet, hogy a törölt oldalak között van, amit keresel.",
+    "inTrash": "Lehet, hogy a törölt oldalak között van, amit keresel",
     "searchTrash": "Keresés a törölt oldalak között"
   },
   "visits": {

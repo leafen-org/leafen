@@ -1,6 +1,6 @@
-/* The analytics pages, as Slack's: the data's day under the title, cards of
-   one number, charts of days, the shares of where messages go, and the
-   tables with their band, sorting headers and columns window. */
+/* The analytics pages: the data's day under the title, cards of one number, charts of days, the
+   shares of where messages go, and the tables with their band, sorting headers and columns
+   window. */
 .m-analytics h2 {
   margin: 28px 0 6px;
   color: var(--m-text-bright);
@@ -15,16 +15,58 @@
 }
 .m-analytics-tools {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
-.m-analytics-period {
+.m-analytics-tools > .m-select {
+  flex: none;
+  min-width: 140px;
+}
+/* A card's name that opens what the number counts. */
+.m-analytics-about {
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--m-composer-border);
-  border-radius: 6px;
-  font-weight: 700;
+  align-self: start;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.m-analytics-cards p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+/* Numbers in groups: a bar each, its number over it and its name under. */
+.m-analytics-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 24px;
+  height: 200px;
+  max-width: 720px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.m-analytics-bars > li {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  min-height: 0;
+  font-size: 13px;
+  text-align: center;
+}
+.m-analytics-bars i {
+  align-self: end;
+  min-height: 1px;
+  border-radius: 4px 4px 0 0;
+  background: var(--m-link);
 }
 .m-analytics-cards {
   display: grid;
@@ -69,7 +111,7 @@
   display: inline-block;
   width: 10px;
   height: 10px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -136,7 +178,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-analytics-band-right > input:not([type]),
 .m-analytics-columns-bar > input {
@@ -160,17 +202,23 @@
   font: inherit;
   cursor: pointer;
 }
+/* A line stays one line: a wide table scrolls to its side. */
+.m-analytics-table :is(th, td) {
+  white-space: nowrap;
+}
 .m-analytics-table th:first-child,
 .m-analytics-table td:first-child {
-  border-right: 1px solid var(--m-line);
+  border-inline-end: 1px solid var(--m-line);
   font-weight: 700;
 }
 .m-analytics-table td.m-analytics-number,
 .m-analytics-table th.m-analytics-number {
-  text-align: right;
+  text-align: end;
 }
+/* "열 편집": 520 wide and 554 high, its columns scrolling. */
 .m-analytics-columns {
-  width: min(470px, calc(100% - 40px));
+  width: min(520px, calc(100% - 40px));
+  box-sizing: border-box;
 }
 .m-analytics-columns-bar {
   display: flex;
@@ -179,11 +227,11 @@
   margin-bottom: 12px;
 }
 .m-analytics-columns-bar > input {
-  margin-left: auto;
-  width: 180px;
+  margin-inline-start: auto;
+  width: 200px;
 }
 .m-analytics-columns-list {
-  max-height: 340px;
+  max-height: 320px;
   overflow-y: auto;
 }
 .m-analytics-columns-list fieldset {
@@ -233,7 +281,6 @@
 /* The page in the messenger's place while a second factor is asked for. */
 .m-factor-wall {
   display: grid;
-  min-height: 100vh;
   place-items: center;
   background: var(--m-view);
   color: var(--m-text);
@@ -300,7 +347,7 @@
     grid-column: 1 / -1;
   }
 }
-/* The active members chart's span, as Slack's chart select: 136 by 28, 13px words. */
+/* The active members chart's span, a select: 136 by 28, 13px words. */
 .m-analytics-span {
   width: 136px;
   margin-block: 8px;
@@ -309,7 +356,7 @@
   height: 28px;
   font-size: 13px;
 }
-/* The tables' period, as Slack's select: 36 high. */
+/* The tables' period, a select: 36 high. */
 .m-analytics-band-right > .m-select {
   flex: none;
   min-width: 140px;

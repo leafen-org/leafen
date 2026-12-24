@@ -1,23 +1,13 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { authErrorCodes } from "@/authWire.generated";
 import { userErrorText } from "@/lib/settingsErrors";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { api } from "../../api";
 import type { Session } from "../../types";
 import { SettingField } from "./AdministratorSettingRows";
+import { SMTP_FAILURE_TEXT } from "./smtpFailureText";
 import styles from "./AdministratorSettingsPage.module.css";
 import { errorField } from "@/lib/errorField";
-
-// What a failed test says, by the step the server says failed.
-const SMTP_FAILURE_TEXT: Record<string, string> = {
-  [authErrorCodes.emailServerUnreachable]: "emailProviderTestUnreachable",
-  [authErrorCodes.emailServerTimeout]: "emailProviderTestTimeout",
-  [authErrorCodes.emailEncryptionFailed]: "emailProviderTestEncryption",
-  [authErrorCodes.emailSignInRefused]: "emailProviderTestSignIn",
-  [authErrorCodes.emailSenderRefused]: "emailProviderTestSender",
-  [authErrorCodes.emailRecipientRefused]: "emailProviderTestRecipientRefused",
-};
 
 /**
  * Sends a test message through the saved SMTP settings, to the address
@@ -26,7 +16,7 @@ const SMTP_FAILURE_TEXT: Record<string, string> = {
  * couldn't be tested, in the description's gray). The result holds only
  * while the settings it tested and the address it went to stay as they were.
  */
-export function AdministratorSMTPTest({ session, saved, about }: { session: Session; saved: boolean; about: string }) {
+export function AdministratorSMTPTest({ session, saved, about, onAccepted }: { session: Session; saved: boolean; about: string; onAccepted(): void }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [recipient, setRecipient] = useState("");
   const [sending, setSending] = useState(false);
@@ -38,6 +28,7 @@ export function AdministratorSMTPTest({ session, saved, about }: { session: Sess
     setResult(null);
     try {
       const sent = await api.sendAdministratorSMTPTest(session, { recipient: recipient.trim() });
+      if (sent.outcome === "accepted") onAccepted();
       setResult({
         tone: "neutral",
         message: sent.outcome === "accepted" ? t("emailProviderTestSucceeded") : t("emailProviderTestIncomplete"),

@@ -12,21 +12,17 @@
   "agentsConnected_one": "{{count}} gekoppeld",
   "agentsConnected_other": "{{count}} gekoppeld",
   "officeDocument": "Word-bestanden",
-  "officeSpreadsheets": "Excel-bestanden",
-  "officePresentation": "PowerPoint-bestanden",
-  "officeHwp": "Hangul-bestanden",
   "opening": "Openen in je browser…",
   "opened": "Geopend in je browser.",
   "openedApart": "Het appvenster van deze computer houdt één account per server aan, dus dit is in je browser geopend.",
   "openFailed": "Kan het niet openen in je browser. Druk nog eens.",
   "switchService": "Service wisselen",
   "startScreen": "Startscherm",
-  "openOnWeb": "Openen op het web",
+  "openOnWeb": "Op het web openen",
   "sendingFirst": "Wat je in dit venster hebt gewijzigd, wordt naar de server gestuurd. Zodra alles is verzonden, wordt het op het web geopend.",
   "sendingAway": "De server reageert niet, dus sommige wijzigingen in dit venster zijn nog niet verzonden. Zodra de server weer reageert, worden ze verzonden en wordt dit op het web geopend.",
-  "sendingLeave": "Wat je in dit venster hebt gewijzigd, wordt naar de server gestuurd. Zodra alles is verzonden, ga je terug naar de services.",
   "sendingStop": "Stoppen",
-  "openAppFailed": "Kon het niet openen. Probeer het opnieuw.",
+  "openAppFailed": "Kan het niet openen. Probeer het opnieuw.",
   "pagesWindow": {
     "atLaunchTitle": "Pagina's openen wanneer Leafen opstart",
     "atLaunchHelpHere": "Als Leafen start, gaan de pagina's meteen open in een tabblad in plaats van het scherm om een service te kiezen. In een nieuw tabblad zie je dat scherm."
@@ -63,6 +59,18 @@
     "featuredInstall": "Installeren",
     "featuredAbout": "Zodra de app is geïnstalleerd, staat hij op het startscherm van iedereen op deze server. Alleen beheerders zien dit.",
     "setAside": "Wegzetten",
+    "praise": {
+      "title": "Laat iets aardigs achter",
+      "about": "Dat betekent veel voor ons",
+      "opens": "Opent een GitHub-discussie",
+      "account": "Schrijf met een GitHub-account",
+      "label": "{{title}}. {{about}}, nieuw tabblad"
+    },
+    "star": {
+      "opens": "Opent {{address}}",
+      "account": "Ster geven met een GitHub-account",
+      "label": "Leafen een ster geven op GitHub, nieuw tabblad"
+    },
     "hiddenApps": "Verborgen apps",
     "unread_one": "{{count}} ongelezen melding",
     "unread_other": "{{count}} ongelezen meldingen",
@@ -70,15 +78,16 @@
     "keys": "Verplaats het met Alt, Shift en de pijltjestoetsen. Open het menu met Shift en F10.",
     "movedTo": "{{name}}: {{place}} van {{count}}",
     "menu": "Menu {{name}}",
-    "serverMenu": "Menu Server",
-    "saveFailed": "Kon het startscherm niet opslaan. Probeer het opnieuw.",
+    "serverMenu": "Servermenu",
+    "saveFailed": "Kan het startscherm niet opslaan. Probeer het opnieuw.",
     "open": "Openen",
-    "openNewTab": "Openen in nieuw tabblad",
-    "openOnWeb": "Openen op het web",
-    "mayDo": "Wat het mag doen",
+    "openNewTab": "In nieuw tabblad openen",
+    "openOnWeb": "Op het web openen",
+    "mayDo": "Wat de app mag doen",
+    "manageApp": "App beheren",
     "about": "App-details en machtigingen",
     "update": "Bijwerken",
-    "hide": "Van mijn scherm verbergen",
+    "hide": "Op mijn scherm verbergen",
     "show": "Weer tonen",
     "turnOff": "Uitschakelen op deze server…",
     "removeApp": "Van deze server verwijderen…",
@@ -90,13 +99,14 @@
       "title": {
         "messenger": "De messenger uitschakelen?",
         "drive": "De drive uitschakelen?",
-        "office": "Het kantoor uitschakelen?"
+        "office": "Office uitschakelen?"
       },
       "action": "Uitschakelen",
       "keptMessenger": "De gesprekken worden niet verwijderd en komen terug als je het weer inschakelt.",
       "keptDrive": "De bestanden worden niet verwijderd en komen terug als je het weer inschakelt.",
       "keptOffice": "De documenten blijven in de drive staan en kun je weer bewerken wanneer je het inschakelt.",
-      "office": "Het kantoor wordt hiermee uitgeschakeld.",
+      "office": "Office wordt hiermee ook uitgeschakeld.",
+      "apps": "Deze apps kunnen hun bestanden niet gebruiken totdat de drive weer aanstaat: {{names}}",
       "restarts": "De server wordt even opnieuw gestart.",
       "manual": "Dit wordt toegepast wanneer de server opnieuw wordt gestart."
     },
@@ -108,12 +118,13 @@
       "withDataNote": "(kan niet ongedaan worden gemaakt)",
       "dataStays": "De gegevens blijven staan en komen terug als je dezelfde app opnieuw installeert.",
       "goes": {
-        "allowed": "wat mensen het mogen laten doen",
+        "allowed": "de toestemmingen die mensen gaven",
         "logins": "externe logins",
         "secrets": "geheimen en inloggegevens",
         "webhooks": "webhooks",
         "schedules": "geplande tijden",
-        "guests": "gastlinks"
+        "guests": "uitnodigingslinks",
+        "links": "koppelingen met andere apps"
       }
     }
   },
@@ -136,7 +147,7 @@
     "remove": "Verwijderen",
     "update": "Bijwerken",
     "bySettings": "Uitgeschakeld door de serverinstellingen",
-    "needsDrive": "Beschikbaar zodra de drive aan staat",
+    "needsDrive": "Beschikbaar zodra de drive aanstaat",
     "keptMessenger": "de gesprekken blijven bewaard",
     "keptDrive": "de bestanden blijven bewaard",
     "keptOffice": "de documenten blijven bewaard in de drive",
@@ -144,7 +155,24 @@
     "paused": "Gestopt",
     "restarting": "De server wordt opnieuw gestart…",
     "removedData": "Gegevens van verwijderde apps",
+    "takenData": "Geëxporteerde gegevens",
+    "leftManaged": "Apps met nog bewaarde bestanden",
+    "leftManagedNote": "De gegevens ervan zijn verwijderd, maar een bewaarregel of bewaarplicht houdt een deel van de bestanden vast",
+    "leftManagedRestored": "De herstelde back-up bevat de app niet, en een deel van de bestanden ervan staat nog in de drive",
     "deleteData": "Gegevens verwijderen",
-    "meta": "Beheer de apps op deze server op één plek: voeg ze toe, werk ze bij en verwijder ze, en schakel de messenger, de drive en het kantoor voor iedereen in of uit."
+    "meta": "Beheer de apps op deze server op één plek: voeg ze toe, werk ze bij en verwijder ze, en schakel de messenger, de drive en Office voor iedereen in of uit.",
+    "check": "Controleren op updates",
+    "checking": "Controleren…",
+    "lastChecked": "Laatst gecontroleerd: {{time}}",
+    "neverChecked": "Nog niet gecontroleerd op nieuwere versies",
+    "autoUpdateOn": "Apps worden automatisch bijgewerkt",
+    "autoUpdateOff": "Automatische updates van apps staan uit",
+    "checkOutwardOff": "De externe verbindingen van deze server staan uit, dus controleert hij niet op nieuwe versies. Zet ze aan in Serverbeheer, onder Toegang van buitenaf.",
+    "checkFailed": "Kan niet controleren op nieuwe versies. Probeer het zo opnieuw.",
+    "newerLeft": "Nog bij te werken: {{what}}",
+    "newerApps_one": "{{count}} app",
+    "newerApps_other": "{{count}} apps",
+    "newerPlugins_one": "{{count}} paginaplug-in",
+    "newerPlugins_other": "{{count}} paginaplug-ins"
   }
 }

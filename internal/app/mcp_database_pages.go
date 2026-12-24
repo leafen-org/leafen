@@ -360,7 +360,7 @@ func createMCPDatabasePages(
 	identity := mcpNotionIdentity(authority, location.WorkspaceID)
 	parent, err := authorizeNotionDataSourceItemParent(app, identity, location.ID)
 	if err != nil {
-		return notionMCPCreatePagesOutput{}, mcpDatabasePageError(err)
+		return notionMCPCreatePagesOutput{}, mcpCantAddItem(app, authority, location.PageID, err)
 	}
 	presentations := make([]notionPagePresentationRequest, len(definitions))
 	templates := make([]notionPageTemplateRequest, len(definitions))
@@ -455,7 +455,7 @@ func (sent mcpSentReferences) pageError(err error) error {
 	case errors.As(err, &typeError):
 		return fmt.Errorf("%w: Leafen doesn't write %s properties", errMCPToolInvalid, typeError.Type)
 	case errors.As(err, &missingUser):
-		return mcpInvalid("The person value user://%s names no one: give a user or group of this workspace.", sent.as(missingUser.id))
+		return mcpInvalid("The person value user://%s names no one here: give someone's ID as notion-get-users or a value of this workspace gives it.", sent.as(missingUser.id))
 	case errors.Is(err, errDatabaseRowPageNotFound):
 		return errMCPPageMissing
 	case isPermissionDenied(err):

@@ -159,7 +159,7 @@ func markDatabaseUniqueIDRowsSearchDirty(app core.App, workspaceID, propertyID s
 	if err := app.DB().NewQuery(`
 		SELECT [[cell]].[[row_id]] FROM {{leafen_database_row_values}} AS [[cell]]
 		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[cell]].[[row_id]] AND [[page]].[[notion_import_staging]] = 0
-		WHERE [[cell]].[[property_id]] = {:propertyId}
+		WHERE ` + databasePropertyValuesSQL("[[cell]]", "{:propertyId}") + `
 	`).Bind(dbx.Params{"propertyId": propertyID}).Column(&rows); err != nil {
 		return err
 	}

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Builds the app SDK (sdk/app, Apache-2.0) from its TypeScript into
-// sdk/app/dist — the module an app's screen loads and its types — and keeps
-// a copy of the Go worker helper there for `leafen app init`, or, with
-// --check, fails when the committed build differs.
+// sdk/app/dist — the module an app's screen loads and its types, which the
+// example has a copy of — and keeps a copy of the Go worker helper there for
+// `leafen app init`, or, with --check, fails when the committed build differs.
 //
 //	node scripts/generate-app-sdk.mjs [--check]
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs'
@@ -29,6 +29,8 @@ const helper = Object.fromEntries([
   ...readdirSync(join(sdk, 'go/leafen')).filter((name) => name.endsWith('.go')).sort().map((name) => [`leafen/${name}`, readFileSync(join(sdk, 'go/leafen', name), 'utf8')]),
   ['leafen/LICENSE', readFileSync(join(sdk, 'LICENSE'), 'utf8')],
 ])
+// The example's own copy of the module, as a new app has one.
+built.set(join(sdk, 'examples/hello/ui/leafen-app-sdk.js'), built.get(join(sdk, 'dist/index.js')))
 built.set(join(sdk, 'dist/go-helper.json'), `${JSON.stringify(helper, null, 1)}\n`)
 let stale = false
 for (const [name, text] of built) {

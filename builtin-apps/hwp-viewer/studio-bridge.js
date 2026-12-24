@@ -129,6 +129,27 @@
     event.stopImmediatePropagation();
     void write(event.data).catch(() => false).then((done) => window.parent.postMessage({ leafenStudio: "written", done }, "*"));
   }, true);
+  // A file a password keeps shut: the page asked for it already, and gives it before the file
+  // ({ leafenStudio: "password", password }, null for a file with none), for the window the studio
+  // asks in, which would wait under the page's pages. Asked again, it is closed, and the opening
+  // fails, for the page to say so. A page that tells nothing leaves the window to the person.
+  let password;
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || event.data?.leafenStudio !== "password") return;
+    event.stopImmediatePropagation();
+    password = event.data.password;
+  }, true);
+  const answer = () => {
+    const box = password === undefined ? null : document.getElementById("hwp-password-input");
+    const open = box?.closest(".modal-overlay");
+    if (!open) return;
+    if (typeof password === "string") box.value = password;
+    open.querySelector(password === null ? ".dialog-close" : ".dialog-btn-primary")?.click();
+    password = null;
+  };
+  const answers = () => new MutationObserver(answer).observe(document.body, { childList: true });
+  if (document.body) answers();
+  else document.addEventListener("DOMContentLoaded", answers, { once: true });
   const tell = (edit, escape = false) => {
     try { window.parent.postMessage({ leafenStudio: "input", edit, escape }, "*"); } catch { /* the app looks again before long */ }
   };
@@ -231,7 +252,11 @@
     Object.defineProperty(printed, "fonts", { value: { ready: Promise.resolve() } });
     const view = {
       requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
-      print: () => hand({ leafenStudio: "print", title: document.title, pages: pagesOf(printed) }),
+      print: () => {
+        const title = document.title;
+        const pages = pagesOf(printed).map(async (page) => ({ ...page, svg: await window.leafenFormulas.carried(page.svg) }));
+        void Promise.all(pages).then((all) => hand({ leafenStudio: "print", title, pages: all }));
+      },
       close: () => undefined,
     };
     return { frame: null, window: view, document: printed, dispose: () => undefined, close: () => undefined };

@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Log masuk ke Leafen",
-      "caption": "Jika Leafen meminta anda log masuk, masukkan kod yang tertera pada nama ruang kerja di bar sisi → Tambah peranti, pada peranti yang telah log masuk."
+      "caption": "Jika Leafen meminta anda log masuk, masukkan kod daripada nama ruang kerja di bar sisi → Tambah peranti pada peranti yang telah log masuk."
     },
     "allow": {
       "title": "Benarkan sambungan",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Tambah penyambung tersuai",
-        "caption": "Dalam Claude di web atau desktop, buka Sesuaikan → Penyambung, kemudian + Tambah → Tambah penyambung tersuai."
+        "caption": "Dalam Claude di web atau desktop, buka Customize → Connectors, kemudian + Add → Add custom connector."
       },
       "address": {
         "title": "Nama dan alamat",
-        "caption": "Taip nama, tampal alamat ke dalam URL pelayan MCP dan tekan Teruskan."
+        "caption": "Taip nama, tampal alamat ke dalam MCP server URL dan tekan Continue."
       },
       "auth": {
         "title": "Cara ia log masuk",
-        "caption": "Di bawah Pengesahan, biarkan Log masuk sekarang; di bawah klien OAuth, pilih Daftar secara automatik. Tekan Tambah."
+        "caption": "Di bawah Authentication, biarkan Sign in now; di bawah OAuth client, pilih Register automatically. Tekan Add."
       },
       "connect": {
-        "title": "Sambung",
-        "caption": "Leafen kini ada dalam senarai. Tekan Sambung di sebelahnya."
+        "title": "Sambungkan",
+        "caption": "Leafen kini ada dalam senarai. Tekan Connect di sebelahnya."
       },
       "done": {
         "title": "Disambungkan",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Baharu",
-      "search": "Cari",
-      "projects": "Projek",
-      "artifacts": "Artifak",
-      "customize": "Sesuaikan",
-      "skills": "Kemahiran",
-      "connectors": "Penyambung",
-      "plugins": "Pemalam",
-      "yours": "Milik anda",
-      "discover": "Temui",
-      "add": "Tambah",
-      "addCustom": "Tambah penyambung tersuai",
-      "connector": "Penyambung",
-      "type": "Jenis",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
       "status": "Status",
       "web": "Web",
-      "connect": "Sambung",
-      "intro": "Sambungkan Claude dengan data dan alat anda.",
-      "name": "Nama",
-      "nameHint": "Dipaparkan dalam senarai penyambung.",
-      "url": "URL pelayan MCP",
-      "urlHint": "Alamat HTTPS di mana pelayan menerima permintaan MCP, contohnya https://mcp.example.com/mcp.",
-      "cancel": "Batal",
-      "continue": "Teruskan",
-      "authentication": "Pengesahan",
-      "signInNow": "Log masuk sekarang",
-      "signInWhenNeeded": "Log masuk apabila perlu",
-      "noSignIn": "Tanpa log masuk",
-      "oauthClient": "Klien OAuth",
-      "publishedIdentity": "Gunakan identiti yang diterbitkan oleh Claude",
-      "recommended": "Disyorkan",
-      "registerAutomatically": "Daftar secara automatik",
-      "ownClient": "Gunakan klien OAuth anda sendiri",
-      "connected": "Disambungkan ke {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {

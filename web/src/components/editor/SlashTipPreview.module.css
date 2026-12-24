@@ -83,8 +83,8 @@
 }
 
 .checked {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
 }
 
 .page {
@@ -308,7 +308,7 @@
   width: 44px;
   height: 12px;
   border-radius: 4px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
 }
 
 .math {

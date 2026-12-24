@@ -80,10 +80,10 @@ func messageLinks(text, blocks string) []string {
 	return found
 }
 
-// unfurlLater reads a message's link previews after it is posted or edited,
-// as Slack's come a moment later: the message goes first, the previews then
-// join it as Slack's unfurl attachments and its people hear it changed. An
-// edit that took a link out takes its preview away at once.
+// unfurlLater reads a message's link previews after it is posted or edited: the
+// message goes first, the previews then join it as the Web API's unfurl
+// attachments and its people hear it changed. An edit that took a link out
+// takes its preview away at once.
 func (w *web) unfurlLater(me caller, channel store.Channel, ts int64, text, blocks string, edited bool) {
 	read, reader := w.service.linkPreviews(), me.linksReader()
 	links := messageLinks(text, blocks)
@@ -144,11 +144,9 @@ func (w *web) unfurl(ctx context.Context, me caller, channel store.Channel, ts i
 			continue
 		}
 		preview, err := read(ctx, link)
-		// A page that says nothing of itself has no preview, as on Slack —
-		// and one with neither a picture nor an icon (a title the server
-		// always gives, a first paragraph standing in for a description):
-		// Slack shows none for https://example.com, one for Wikipedia (its
-		// rule is not shown; this is the line between the two). One that
+		// A page that says nothing of itself has no preview — and neither has
+		// one with neither a picture nor an icon (a title the server always
+		// gives, a first paragraph standing in for a description). One that
 		// couldn't be read now leaves the preview the message has.
 		if err != nil || (preview.Title == "" && preview.Description == "") || (preview.ImageURL == "" && preview.IconURL == "") {
 			continue
@@ -229,7 +227,7 @@ func unfurlsOf(attachments string) map[string]map[string]any {
 	return had
 }
 
-// unfurlAttachment is a link's preview as Slack's unfurl attachment.
+// unfurlAttachment is a link's preview as the Web API's unfurl attachment.
 func unfurlAttachment(link string, preview LinkPreview) map[string]any {
 	site := preview.SiteName
 	if parsed, err := url.Parse(link); site == "" && err == nil {
@@ -289,13 +287,14 @@ func (w *web) announceChanged(ctx context.Context, me caller, channel store.Chan
 	if err != nil {
 		return
 	}
-	was := messageRecord(before, people, me.workspace.ID)
-	w.live.Send(accounts, messageChanged(channel, messageRecord(after, people, me.workspace.ID), &was, store.TS(w.now().UnixMicro())))
+	now, was := messageRecord(after, people, me.workspace.ID), messageRecord(before, people, me.workspace.ID)
+	w.filesChanged(ctx, after, before, &now, &was, people)
+	w.live.Send(accounts, messageChanged(channel, now, &was, store.TS(w.now().UnixMicro())))
 }
 
-// chatDeleteAttachment removes a link's preview from a message, as Slack's
-// "미리보기 제거" (its client's name, attachment its number — a guess): its
-// writer alone may, and an edit does not bring it back.
+// chatDeleteAttachment removes a link's preview from a message (the messenger's
+// own; attachment is its number): its writer alone may, and an edit does not
+// bring it back.
 func (w *web) chatDeleteAttachment(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -308,9 +307,12 @@ func (w *web) chatDeleteAttachment(ctx context.Context, call *slackapi.Call) (sl
 	if message.User != me.user.PK {
 		return nil, slackapi.Refuse("cant_update_message")
 	}
-	// Its website's previews blocked too, by an administrator (Slack's "Also
-	// block previews from this website in the future"), or this link's alone
-	// (block=link).
+	// The card of a message it links to, named by the link (chat_infos.go).
+	if link := arg(call, "link"); link != "" {
+		return slackapi.Result{}, w.takeCardAway(ctx, me, channel, message, link)
+	}
+	// Its website's previews blocked too, by an administrator, or this link's
+	// alone (block=link).
 	alone := arg(call, "block") == "link"
 	block := alone || flag(call, "block")
 	if block {

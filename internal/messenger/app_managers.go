@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 
 	"leafen.org/leafen/internal/messenger/appdoc"
 	"leafen.org/leafen/internal/messenger/realtime"
@@ -12,14 +13,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Manager apps, as Slack's ("Add to Slack" managed apps): an app holding
-// app_configurations:write takes up another app of its organization whose
-// owner its person's token is (apps.connectManager), then changes, exports
-// and deletes it with its own tokens (apps.manifest.update/export/delete),
-// hearing managed_app_deleted when it goes; it lets one go
-// (apps.disconnectManager), and only the first app that managed one may take
-// it up again. An app that manages others, or one Slack keeps from being
-// managed, isn't taken up.
+// Manager apps, as the Web API has them: an app holding
+// app_configurations:write takes up another app of its organization whose owner
+// its person's token is (apps.connectManager), then changes, exports and
+// deletes it with its own tokens (apps.manifest.update/export/delete), hearing
+// managed_app_deleted when it goes; it lets one go (apps.disconnectManager),
+// and only the first app that managed one may take it up again. An app that
+// manages others, or one kept from being managed, isn't taken up.
 
 var managerScopes = []string{"app_configurations:read", "app_configurations:write", "managed_apps:install"}
 
@@ -72,11 +72,11 @@ func (w *web) connectManager(ctx context.Context, call *slackapi.Call) (slackapi
 		return nil, err
 	}
 	// Owned by the token's person; one they don't own is none of theirs.
-	owners, err := me.data.Collaborators(ctx, app.ID)
+	all, err := me.data.Standings(ctx, app.ID, me.user.PK)
 	if err != nil {
 		return nil, err
 	}
-	if !slices.Contains(owners, me.user.PK) {
+	if !tends(all) || !all[0].LooksAfter {
 		return nil, slackapi.Refuse("app_not_found")
 	}
 	manifest := appdoc.Manifest{}
@@ -209,7 +209,7 @@ func (w *web) managedInstall(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	result := slackapi.Result{"app_id": app.ID, "team_id": me.workspace.ID, "api_access_tokens": map[string]any{}}
+	answer := managedInstallAnswer{AppID: app.ID, TeamID: me.workspace.ID}
 	for _, place := range teams {
 		there := me
 		there.workspace = place
@@ -220,7 +220,7 @@ func (w *web) managedInstall(ctx context.Context, call *slackapi.Call) (slackapi
 		// Again for no more than it has there asks nobody; anything else is
 		// an installation as any other, by the token's person.
 		if again := err == nil && within(bots, installed.BotScopes) && within(users, installed.UserScopes); !again {
-			if err := w.mayInstallThere(ctx, there, app.ID, slices.Concat(bots, users)); err != nil {
+			if err := w.mayInstallThere(ctx, there, app.ID, bots, users); err != nil {
 				return nil, err
 			}
 		}
@@ -228,14 +228,7 @@ func (w *web) managedInstall(ctx context.Context, call *slackapi.Call) (slackapi
 		if err != nil {
 			return nil, err
 		}
-		given := map[string]any{}
-		if tokens["bot"] != "" {
-			given["bot_access_token"] = tokens["bot"]
-		}
-		if tokens["user"] != "" {
-			given["user_access_token"] = tokens["user"]
-		}
-		result["api_access_tokens"] = given
+		answer.APIAccessTokens = managedAccessTokensWire{BotAccessToken: tokens["bot"], UserAccessToken: tokens["user"]}
 	}
 	if app.Socket {
 		token := newSecret("xapp-1-"+app.ID+"-", 32)
@@ -244,53 +237,76 @@ func (w *web) managedInstall(ctx context.Context, call *slackapi.Call) (slackapi
 		}); err != nil {
 			return nil, err
 		}
-		result["app_level_token"] = token
+		answer.AppLevelToken = token
 	}
-	return result, nil
+	return slackapi.Answer(answer), nil
 }
 
 // mayInstallThere refuses installing an app in a workspace by a manager's
 // token: its person must be there and no guest, and the workspace must let
 // them install it, as by their own hands (mayInstall); its bot goes by the
 // workspace's rule for its members.
-func (w *web) mayInstallThere(ctx context.Context, there caller, app string, scopes []string) error {
+func (w *web) mayInstallThere(ctx context.Context, there caller, app string, bot, user []string) error {
 	person, err := there.data.PersonByID(ctx, there.workspace, there.user.ID)
 	if err != nil || !person.Here() || isGuest(person.Role) {
 		return errors.Join(found(err, "restricted_action"), slackapi.Refuse("restricted_action"))
 	}
-	return w.mayInstall(ctx, there, app, scopes)
+	return w.mayInstall(ctx, there, app, bot, user)
 }
 
-// managedRevoke takes an app its manager manages out of the workspaces it
-// names; one it isn't in is passed over, as Slack's.
+// managedRevoke takes an app its manager manages, installed over the whole
+// organization, out of the workspaces it names — one it isn't added to passed
+// over — and, asked so, no longer adds it to those made from now on
+// (exclude_future_workspaces). It stays installed over the organization, in none
+// of them if need be; one installed in a workspace by itself isn't taken out so.
+// The manager's token must be of the whole organization itself: that it manages
+// the app is what lets it, whoever its person is.
 func (w *web) managedRevoke(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, app, _, err := w.managedApp(ctx, call)
+	me, app, manifest, err := w.managedApp(ctx, call)
 	if err != nil {
-		return nil, err
+		return nil, errorsAs(err, "no_permission", "app_not_owned_by_manager_app")
+	}
+	if me.installation.Workspace != "" {
+		return nil, slackapi.Refuse("not_allowed_token_type")
 	}
 	var named []string
-	if given, err := structured(call, "team_ids", &named); err != nil || !given || len(named) == 0 {
+	switch given, err := structured(call, "team_ids", &named); {
+	case err != nil, given && len(named) == 0, len(named) > 100:
 		return nil, slackapi.Refuse("invalid_arguments")
+	case !given:
+		return nil, &slackapi.Error{Code: "missing_argument", Detail: "team_ids"}
 	}
-	teams, err := managedTeams(ctx, me, call)
+	all, _, err := orgPlaces(ctx, me)
 	if err != nil {
 		return nil, err
 	}
-	for _, place := range teams {
-		installation, err := me.data.InstallationIn(ctx, app.ID, place)
-		if err != nil {
-			continue
+	teams := []store.Workspace{}
+	for _, id := range named {
+		if !strings.HasPrefix(id, "T") {
+			return nil, slackapi.Refuse("invalid_arguments")
 		}
-		there := me
-		there.workspace = place
-		if person, err := me.data.PersonByID(ctx, place, me.user.ID); err != nil || !person.Here() || isGuest(person.Role) {
-			return nil, errors.Join(found(err, "restricted_action"), slackapi.Refuse("restricted_action"))
+		at := slices.IndexFunc(all, func(place store.Workspace) bool { return place.ID == id })
+		if at < 0 {
+			return nil, slackapi.Refuse("team_not_found")
 		}
-		if err := w.uninstall(ctx, there, installation, uninstalledByDeveloper); err != nil {
+		teams = append(teams, all[at])
+	}
+	installation, err := me.data.OrgInstallation(ctx, app.ID, me.workspace.Org)
+	if errors.Is(err, store.ErrNotFound) {
+		if !manifest.Settings.OrgDeploy {
+			return nil, slackapi.Refuse("app_not_org_aware")
+		}
+		return nil, slackapi.Refuse("app_not_org_installed")
+	} else if err != nil {
+		return nil, err
+	}
+	if flag(call, "exclude_future_workspaces") {
+		if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetForNewTeams(installation.ID, false) }); err != nil {
 			return nil, err
 		}
+		w.apps.forget()
 	}
-	return slackapi.Result{}, nil
+	return slackapi.Result{}, w.changeTeams(ctx, me, installation, teams, false)
 }
 
 // managedPermissions sets who may use an app its manager manages: once,

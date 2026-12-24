@@ -108,7 +108,8 @@ func (api *API) answer(ctx context.Context, tx *sql.Tx, person member, item *fil
 }
 
 // finish ends an approval: approved, the item is locked on the version
-// approved; otherwise a lock the approval put on goes.
+// approved. A lock its asker put on first stays however it ends: it is theirs
+// to lift.
 func (api *API) finish(ctx context.Context, tx querier, item *file, a *approvalRow, status string) error {
 	now := Now()
 	if _, err := tx.ExecContext(ctx, `UPDATE approvals SET status = ?, complete_time = ?, modify_time = ?,
@@ -119,15 +120,8 @@ func (api *API) finish(ctx context.Context, tx querier, item *file, a *approvalR
 	if err := tell(ctx, tx, notice{user: a.initiator, kind: "approvalResult", file: item.ID, role: status, ref: a.id}); err != nil {
 		return err
 	}
-	switch {
-	case status == "APPROVED" && a.behavior == "RESET_APPROVAL":
+	if status == "APPROVED" && a.behavior == "RESET_APPROVAL" {
 		return setRestrictions(ctx, tx, item.ID, true, restriction{ReadOnly: true, Reason: "approval", User: a.initiator, Time: now})
-	case status != "APPROVED" && a.lockFile:
-		for _, r := range item.restrictions() {
-			if r.Reason == "approval" {
-				return setRestrictions(ctx, tx, item.ID, false, restriction{})
-			}
-		}
 	}
 	return nil
 }
@@ -136,11 +130,23 @@ func (api *API) reassign(ctx context.Context, tx *sql.Tx, person member, item *f
 	reviewer bool, wanted approvalStartWire, message string) error {
 	writer := atLeast(role, "writer")
 	asked, kind := []string{}, "ADD"
+	// Who can't comment on the item is asked of as when it was requested:
+	// all of them refused at once, or sent as it is (leafenWithoutAccess).
+	shut := []string{}
+	pick := func(email string) (string, error) {
+		id, err := api.reviewerFor(ctx, tx, person, item, email)
+		var refusal *apiError
+		if errors.As(err, &refusal) && refusal.reason == reviewerShut {
+			shut = append(shut, email)
+			return id, nil
+		}
+		return id, err
+	}
 	for _, add := range wanted.AddReviewers {
 		if !writer {
 			return forbidden("insufficientFilePermissions", "Only editors can add reviewers.")
 		}
-		id, err := api.reviewerFor(ctx, tx, person, item, add.AddedReviewerEmail)
+		id, err := pick(add.AddedReviewerEmail)
 		if err != nil {
 			return err
 		}
@@ -150,7 +156,7 @@ func (api *API) reassign(ctx context.Context, tx *sql.Tx, person member, item *f
 		asked = append(asked, id)
 	}
 	for _, swap := range wanted.ReplaceReviewers {
-		added, err := api.reviewerFor(ctx, tx, person, item, swap.AddedReviewerEmail)
+		added, err := pick(swap.AddedReviewerEmail)
 		if err != nil {
 			return err
 		}
@@ -182,6 +188,9 @@ func (api *API) reassign(ctx context.Context, tx *sql.Tx, person member, item *f
 			return err
 		}
 		asked, kind = append(asked, added), "REASSIGN"
+	}
+	if len(shut) > 0 && !wanted.WithoutAccess {
+		return about(shutOut(strings.Join(shut, ", ")), shut...)
 	}
 	// Asked now, they are told as those asked at first were.
 	for _, reviewer := range asked {

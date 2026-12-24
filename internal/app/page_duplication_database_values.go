@@ -210,6 +210,9 @@ func loadPageDuplicationDatabaseViews(
 			if configs[index], err = pageDuplicationViewConfigWithout(app, job.ID, configs[index]); err != nil {
 				return nil, state.CopyCursor, false, err
 			}
+			if configs[index], err = broughtFormViewConfig(rows[index].Type, configs[index]); err != nil {
+				return nil, state.CopyCursor, false, err
+			}
 		}
 	}
 	configs, err = remapPageDuplicationDatabaseJSON(app, job.ID, configs)

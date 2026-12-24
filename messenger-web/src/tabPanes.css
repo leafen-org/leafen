@@ -1,0 +1,75 @@
+/* What stands in a conversation's tabs of its own — its pins, its files and links, a folder — is 968
+   wide at most, in the middle of a wide screen; the whole of it scrolls, wherever the pointer is. */
+.m-files-pane:not(.m-file-tab),
+.m-messages.m-pins {
+  padding-inline: max(16px, calc((100% - 968px) / 2));
+}
+.m-files-pane > .m-file-find > .m-files-find {
+  gap: 17px;
+  padding-inline: 12px;
+}
+:is(.m-files-pane, .m-all-files) > .m-file-find > .m-files-find:focus-within {
+  border-color: transparent;
+  box-shadow: var(--focus-ring);
+}
+.m-files-pane > .m-files-list > .m-files-line,
+.m-files-pane > .m-files-list .m-files-open {
+  gap: 12px;
+}
+.m-files-pane > .m-files-list .m-file-mark {
+  width: 36px;
+  height: 36px;
+}
+.m-files-pane > .m-files-list > .m-files-line {
+  box-sizing: border-box;
+  min-height: 62px;
+}
+.m-files-pane > .m-files-list .m-attached-words strong {
+  font-size: 15px;
+  line-height: 22.5px;
+}
+.m-pins .m-message + .m-message {
+  margin-top: 9px;
+}
+/* A pinned one's tools stand in its card, midway. */
+.m-pins .m-message > .m-tools {
+  inset-block: 0;
+  inset-inline-end: 10px;
+  height: max-content;
+  margin-block: auto;
+}
+/* The kind shown is filled. */
+.m-files-pane > .m-files-bar > .m-activity-chip {
+  height: 28px;
+  padding-inline: 11px;
+  border-radius: 4px;
+}
+.m-files-pane > .m-files-bar > .m-activity-chip[aria-pressed="true"] {
+  border-color: var(--m-link);
+  background: var(--m-link);
+  color: var(--m-view);
+}
+/* A menu that adds a tab says what each is for. */
+.m-menu.m-under.m-tab-adds {
+  width: 360px;
+  max-width: calc(100vw - 16px);
+}
+.m-tab-adds button > svg {
+  flex: none;
+}
+.m-tab-adds button:has(> .m-tab-add-about) {
+  height: auto;
+  padding-block: 3px;
+}
+.m-tab-add-about {
+  display: grid;
+  text-align: start;
+}
+.m-tab-add-about > small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 18px;
+}
+.m-tab-adds button:is(:hover, :focus-visible) > .m-tab-add-about > small {
+  color: inherit;
+}

@@ -1,0 +1,49 @@
+/* A PDF a password keeps shut (PdfLocked.tsx), in the middle of its block's box. */
+.locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.mark {
+  width: 48px;
+  height: 48px;
+  margin-block-end: 14px;
+  color: var(--text-tertiary);
+}
+.line {
+  margin: 0;
+}
+.unlock {
+  padding: 0;
+  border: 0;
+  border-block-end: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 18px;
+  cursor: pointer;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  margin-block-start: 8px;
+}
+.field {
+  box-sizing: border-box;
+  width: 200px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  background: var(--bg-app);
+  color: var(--text-default);
+  font: inherit;
+}

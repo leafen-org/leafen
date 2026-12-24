@@ -1,6 +1,5 @@
-/* "이름 기록", as Slack's: the button that records, the strip a name is
-   recorded in, the card that plays it in the edit window, and the speaker
-   beside the name on the profile. */
+/* "이름 기록": the button that records, the strip a name is recorded in, the card that plays it in
+   the edit window, and the speaker beside the name on the profile. */
 .m-outline.m-name-record {
   display: inline-flex;
   align-items: center;

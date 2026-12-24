@@ -55,8 +55,8 @@ func ownsLocks(item *file, role string) bool {
 }
 
 // restrict sets or lifts an item's lock: an editor locks it, and lifts a
-// lock unless only the owner may (ownsLocks); an approval's lock is lifted
-// only with the approval.
+// lock unless only the owner may (ownsLocks) — the one an approval puts on as
+// it is approved too.
 func restrict(ctx context.Context, q querier, person member, item *file, role string, wanted []contentRestrictionChangeWire) error {
 	if awaits, err := awaitsSignatures(ctx, q, item.ID); err != nil {
 		return err

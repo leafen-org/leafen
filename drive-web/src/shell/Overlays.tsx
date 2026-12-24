@@ -5,12 +5,13 @@ import { useDrive } from "../state";
 
 export function Toasts() {
   const { toasts, dismiss, runToast } = useDrive();
-  // While a share window stays open, its notices come at its foot, as the original's: on its middle, their foot 4 past its lower edge.
-  // A shared drive's settings tell theirs at the page's foot, as the original does.
+  // While a share window stays open, its notices come at its foot: on its middle, their foot 4 past its lower edge. A shared drive's
+  // settings tell theirs at the page's foot.
   const open = toasts.length ? document.querySelector(".share-window:not(:has(.drive-settings))")?.getBoundingClientRect() : undefined;
   const at = open ? { left: open.left + open.width / 2, top: open.bottom + 4 } : null;
+  // Read out over what is being read, so the words read are not cut off.
   return (
-    <div className={`toasts${at ? " at-window" : ""}`} style={at ?? undefined} role="status" aria-live="polite">
+    <div className={`toasts${at ? " at-window" : ""}`} style={at ?? undefined} role="status" aria-live="assertive">
       {toasts.map((toast) => (
         <div key={toast.id} className="toast">
           <span className="grow">{toast.text}</span>

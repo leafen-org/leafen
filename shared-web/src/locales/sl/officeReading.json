@@ -1,0 +1,12 @@
+{
+  "pickCell": "Izberite celico, da vidite njeno vrednost",
+  "sheetsLeft": "Pomakni liste v levo",
+  "sheetsRight": "Pomakni liste v desno",
+  "unreadable": "Tega lista tukaj ni mogoče prikazati.",
+  "unreadableWhy": "Datoteka je poškodovana ali ni delovni zvezek Excel.",
+  "noSlides": "Ta predstavitev nima diapozitivov za prikaz.",
+  "heldChanging": "Ta dokument je bil shranjen za distribucijo, zato ga ni mogoče urejati.",
+  "heldCopying": "Ta dokument je bil shranjen za distribucijo, zato ga ni mogoče urejati in iz njega ni mogoče kopirati.",
+  "heldPrinting": "Ta dokument je bil shranjen za distribucijo, zato ga ni mogoče urejati ali natisniti.",
+  "heldBoth": "Ta dokument je bil shranjen za distribucijo, zato ga ni mogoče urejati ali natisniti in iz njega ni mogoče kopirati."
+}

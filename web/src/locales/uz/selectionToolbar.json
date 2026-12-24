@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "Aylantirish",
     "currentText": "Oddiy matn",
-    "multipleTypes": "Bir nechta tur",
+    "multipleTypes": "Aralash turlar",
     "options": {
       "text": "Matn",
       "heading1": "Sarlavha 1",
@@ -15,9 +15,9 @@
       "toDoList": "Vazifalar ro‘yxati",
       "bulletedList": "Belgili ro‘yxat",
       "numberedList": "Raqamlangan ro‘yxat",
-      "toggleList": "Yig‘iladigan ro‘yxat",
+      "toggleList": "Ochiladigan ro‘yxat",
       "quote": "Iqtibos",
-      "callout": "Eslatma",
+      "callout": "Diqqat bloki",
       "code": "Kod"
     }
   },
@@ -25,7 +25,7 @@
     "bold": "Qalin",
     "italic": "Kursiv",
     "underline": "Tagiga chizish",
-    "strikethrough": "Chizib tashlash",
+    "strikethrough": "Ustidan chizish",
     "code": "Kod",
     "link": "Havola",
     "equation": "Tenglama"
@@ -40,7 +40,7 @@
     "code": "Kod deb belgilash",
     "equation": "Tenglama deb belgilash",
     "reaction": "Tanlangan matnga reaksiya bildirish",
-    "suggest": "Tahrirlarni taklif qilish"
+    "suggest": "Tahrir taklifi kiritish"
   },
   "comment": {
     "label": "Izoh"
@@ -82,14 +82,14 @@
   "linkEditor": {
     "ariaLabel": "Havolani tahrirlash",
     "placeholder": "Havolani qo‘ying yoki sahifalarni qidiring",
-    "urlAriaLabel": "Havola URL",
+    "urlAriaLabel": "Havola URL manzili",
     "open": "Havolani ochish",
     "copy": "Havolani nusxalash",
     "copied": "Nusxalandi",
     "copiedLink": "Havola buferga nusxalandi",
     "remove": "Olib tashlash",
     "recentPages": "So‘nggi sahifalar",
-    "fullAddress": "Havolash uchun to‘liq URL kiriting",
+    "fullAddress": "Havola qo‘shish uchun to‘liq URL kiriting",
     "edit": "Tahrirlash",
     "pageOrUrl": "Sahifa yoki URL",
     "editPlaceholder": "Havolani tahrirlang yoki sahifalarni qidiring",
@@ -99,5 +99,5 @@
   },
   "clearFormatting": "Formatlashni tozalash",
   "more": "Ko‘proq",
-  "suggestEdits": "Tahrirlarni taklif qilish"
+  "suggestEdits": "Tahrir taklifi kiritish"
 }

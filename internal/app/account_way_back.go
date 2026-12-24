@@ -11,12 +11,13 @@ import (
 )
 
 // accountWayBack is whether a person signing out of the browser they ask
-// from can sign in again without it: a password with an email to sign in
-// by, a reset link the server mails to their email, a passkey, a sign-in
-// provider their server offers and their email answers, another device still
-// signed in, or, as the server's administrator, a code made on the server's
-// own computer. Signing out without any asks first, saying what is lost and
-// how to come back (the app's sign-out question); with one, it goes at once.
+// from can sign in again without it: a password with an email to sign in by,
+// a reset link the server mails to their email, a passkey, a sign-in provider
+// their server offers or their company's single sign-on, where their email
+// answers it, another device still signed in, or, as the server's
+// administrator, a code made on the server's own computer. Signing out
+// without any asks first, saying what is lost and how to come back (the app's
+// sign-out question); with one, it goes at once.
 func accountWayBack(app core.App, user *core.Record, currentSessionID string, passwordSet bool) (bool, error) {
 	email := strings.TrimSpace(user.Email())
 	if email != "" && passwordSet {
@@ -36,8 +37,14 @@ func accountWayBack(app core.App, user *core.Record, currentSessionID string, pa
 		if mail || google {
 			return true, nil
 		}
-		// A connection's login takes whoever its provider vouches for, or the
-		// people of its domains.
+		// A connection's SAML login takes the people of its domains, and its
+		// OIDC one them or whoever its provider vouches for.
+		company := 0
+		if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_saml_providers}} [[login]] WHERE [[login]].[[enabled]] = 1
+			AND {:domain} IN (` + ssoConnectionDomainsSQL("[[login]].[[connection_id]]") + `))`).
+			Bind(dbx.Params{"domain": emailDomain(email)}).Row(&company); err != nil || company == 1 {
+			return err == nil, err
+		}
 		connections, err := oidcProvidersSigningIn(app)
 		if err != nil {
 			return false, err

@@ -1,6 +1,5 @@
 // The word over My Drive to someone whose files nearly fill the storage their
-// organization gives them, or fill it, as the original's: with where to make
-// room.
+// organization gives them, or fill it: with where to make room.
 import { formatSize } from "../format";
 import { t } from "../i18n";
 import { go } from "../router";

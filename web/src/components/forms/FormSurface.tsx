@@ -30,6 +30,7 @@ import { FormPlaceField } from "./FormPlaceField";
 import { FormFileField, type FormFileAnswer } from "./FormFileField";
 import { FormDateField } from "./FormDateField";
 import { useFormContentLanguage } from "./formContentLanguage";
+import { useShownFormCover } from "./shownFormCover";
 import { ownWords } from "@/lib/textDirection";
 
 type FormProperty = DbProperty | FormPublicProperty;
@@ -49,7 +50,7 @@ export function formCoverPage(form: Pick<FormViewConfig, "cover" | "coverPositio
  * a page's cover is, the form's column under it.
  */
 export function FormCover({ form }: { form: FormViewConfig }) {
-  if (!form.cover) return null;
+  if (!useShownFormCover(form.cover)) return null;
   return (
     <div className={styles.cover} data-form-cover>
       <PageCover page={formCoverPage(form, "", "")} readOnly onChange={() => false} />

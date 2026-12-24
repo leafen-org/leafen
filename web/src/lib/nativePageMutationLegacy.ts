@@ -1,3 +1,4 @@
+import { changesLetGo, changesWent } from "../../../shared-web/src/changesLetGo";
 import {
   NATIVE_OFFLINE_MUTATION_ORDER_INDEX,
   NATIVE_OFFLINE_MUTATION_STORE,
@@ -221,4 +222,5 @@ export async function countLegacyPageMutations(): Promise<number> {
 /** Removes those changes, as at sign-out. */
 export async function clearLegacyPageMutations(): Promise<void> {
   await withLegacyMutationStore("readwrite", (store) => { store.clear(); });
+  for (const { user } of changesLetGo("older")) changesWent("older", user);
 }

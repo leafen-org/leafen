@@ -2,10 +2,10 @@
   "title": "블록 이동 위치",
   "search": {
     "label": "이동할 위치 검색",
-    "placeholder": "페이지 옮길 곳 선택"
+    "placeholder": "페이지 옮기기…"
   },
   "dialog": {
-    "closeLabel": "이동 대화상자 닫기"
+    "closeLabel": "이동 대화 상자 닫기"
   },
   "results": {
     "empty": "결과 없음",

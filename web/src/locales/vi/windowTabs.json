@@ -35,12 +35,12 @@
     "unsaved": {
       "title": "Có nội dung chưa được lưu",
       "detail": "Nội dung sẽ bị mất nếu bạn đóng tab.",
-      "close": "Hủy và đóng"
+      "close": "Bỏ thay đổi và đóng"
     },
     "ending": {
       "title": "Có nội dung chưa được lưu",
       "detail": "Nội dung sẽ bị mất nếu bạn thoát ứng dụng.",
-      "close": "Hủy và thoát"
+      "close": "Bỏ thay đổi và thoát"
     }
   }
 }

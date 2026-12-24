@@ -1,0 +1,349 @@
+/* "모든 파일": what is under its head in the middle, 968px at most; the files a box of lines, each
+   64px — its mark, its name over what is said of it, its tools at the end — with a line between. */
+.m-all-files > :is(.m-file-find, .m-files-bar, .m-files-box, .m-empty) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 968px;
+  margin-inline: auto;
+}
+.m-all-files > .m-file-find {
+  margin-block: 0 12px;
+}
+.m-all-files > .m-file-find > .m-files-find {
+  block-size: 40px;
+}
+.m-files-box {
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-files-box > .m-files-line {
+  box-sizing: border-box;
+  gap: 12px;
+  block-size: 64px;
+  padding: 12px;
+  border-radius: 0;
+}
+.m-files-box > .m-files-line:first-child {
+  border-start-start-radius: 11px;
+  border-start-end-radius: 11px;
+}
+.m-files-box > .m-files-line:last-child {
+  border-end-start-radius: 11px;
+  border-end-end-radius: 11px;
+}
+.m-files-box > .m-files-line + .m-files-line {
+  block-size: 65px;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-files-box .m-files-open {
+  gap: 12px;
+  text-align: start;
+}
+.m-files-box .m-file-mark {
+  inline-size: 36px;
+  block-size: 36px;
+}
+.m-files-box .m-attached-words strong {
+  font-size: 15px;
+  line-height: 22.5px;
+}
+/* A template's name, then "템플릿" after it. */
+.m-files-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.m-files-title > strong {
+  min-width: 0;
+}
+.m-template-badge {
+  flex: none;
+  margin-inline-start: 8px;
+  padding-inline: 4px;
+  border-radius: 4px;
+  background: var(--m-template-badge);
+  color: var(--m-template-badge-text);
+  font: 700 12px/22.5px var(--m-font);
+}
+.m-files-box .m-attached-words small {
+  font-size: 13px;
+  line-height: 16.25px;
+}
+.m-files-box .m-file-line-tools {
+  gap: 4px;
+}
+.m-files-face {
+  display: grid;
+  margin-inline-end: 4px;
+}
+/* The kinds shown and the order stand at the end, their menus under them. */
+.m-files-bar .m-activity-filter {
+  inset-inline: auto 0;
+}
+/* The "+" at the head of the tab's list: each line its mark, a word and what it is for. */
+.m-files-add {
+  inline-size: 296px;
+}
+.m-dms-head > h1 + .m-menu-holder {
+  margin-inline-start: auto;
+}
+.m-files-add button[role="menuitem"] {
+  block-size: auto;
+  min-block-size: 46px;
+  gap: 12px;
+}
+.m-files-add button[role="menuitem"] > span {
+  display: grid;
+  text-align: start;
+}
+.m-files-add strong {
+  font-weight: 400;
+}
+.m-files-add small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+/* 필터링 기준: 520 wide, each field 36 high under its label, the guide's link at the start of its
+   foot and its buttons at the end; the button that opens it a square until filters are in use. */
+.m-files-filter {
+  gap: 4px;
+  min-inline-size: 40px;
+  justify-content: center;
+}
+.m-files-filter-window {
+  box-sizing: border-box;
+  inline-size: 520px;
+}
+.m-files-filter-window .m-field-label {
+  margin: 12px 0 8px;
+  font-weight: 700;
+}
+.m-files-filter-window .m-dialog-head + .m-field-label {
+  margin-block-start: 0;
+}
+.m-files-filter-window .m-menu-holder {
+  display: block;
+}
+.m-files-filter-window .m-menu-holder > .m-pick-field {
+  inline-size: 100%;
+  justify-content: space-between;
+  block-size: 36px;
+  padding-inline: 12px;
+  background: var(--m-view);
+  font-size: 15px;
+}
+.m-files-filter-window .m-picker-box {
+  min-block-size: 36px;
+  padding-block: 2px;
+  padding-inline: 12px;
+}
+.m-files-filter-window .m-files-filter-foot {
+  align-items: center;
+  margin-block-start: 36px;
+}
+/* The list's ⚙ menu and its bulk management (FilesBulk.tsx): a box before each file, and at the
+   list's foot how many are ticked with its ✕ over full-width buttons, one under another. */
+.m-files-gear {
+  inline-size: 240px;
+}
+.m-files-nav .m-files-recent > .m-file-tick {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline: 10px 0;
+  padding: 0;
+  border-radius: 3px;
+}
+.m-files-recent > .m-file-tick + [data-leads] {
+  padding-inline-start: 8px;
+}
+/* The bar stands at the list's foot however few files are above it. */
+.m-files-bulk {
+  margin-block-start: auto;
+}
+.m-files-bulk > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 28px;
+}
+.m-files-bulk > .m-outline,
+.m-files-bulk > .m-menu-holder,
+.m-files-bulk > .m-menu-holder > .m-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 36px;
+}
+.m-files-bulk > .m-menu-holder {
+  display: block;
+  position: relative;
+}
+.m-files-bulk > * + * {
+  margin-block-start: 12px;
+}
+.m-files-bulk .m-menu.m-bulk-move {
+  inset-block: auto calc(100% + 4px);
+  inset-inline: 0 auto;
+  min-inline-size: 280px;
+}
+/* "▾ 템플릿 [신규]" over the canvases and the lists (FileTemplatesRow.tsx): its head 23 high with
+   "모두 보기" at its end, then three cards side by side 12 apart, each 205 high with rounded
+   corners — a face of the template over the theme's color, its name and what it is for under it. */
+.m-all-files > .m-file-templates {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 968px;
+  margin-inline: auto;
+}
+.m-file-templates-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 23px;
+  margin-block-end: 20px;
+}
+.m-file-templates-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-text-bright);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-file-templates-fold[aria-expanded="false"] > svg:first-child {
+  transform: rotate(calc(-90deg * var(--inline-sign, 1)));
+}
+/* "신규" as the messenger's other new marks, in either mode. */
+.m-file-templates-new {
+  padding-inline: 6px;
+  border-radius: 4px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+  font: 400 12px/20px var(--m-font);
+}
+.m-file-templates-head > .m-link-button {
+  font-size: 15px;
+}
+.m-file-templates-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-block-end: 24px;
+}
+.m-file-template {
+  display: grid;
+  grid-template-rows: 128px auto auto;
+  align-content: start;
+  min-block-size: 205px;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-view);
+  text-align: start;
+}
+.m-file-template:hover {
+  border-color: var(--m-divider);
+}
+.m-file-template-face {
+  display: block;
+  overflow: hidden;
+  padding: 16px 16px 0;
+  background: var(--m-search);
+  pointer-events: none;
+}
+/* A template's name and what it is for are read whole: where a language needs more lines, the cards of that row are higher. */
+.m-file-template > strong {
+  margin: 12px 16px 2px;
+  color: var(--m-text-bright);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-file-template > small {
+  margin-inline: 16px;
+  padding-block-end: 6px;
+  color: var(--m-text-dim);
+  font: 400 13px/16px var(--m-font);
+}
+.m-template-sheet,
+.m-template-canvas {
+  display: block;
+  block-size: 100%;
+  overflow: hidden;
+  border-start-start-radius: 8px;
+  border-start-end-radius: 8px;
+  background: var(--m-view);
+}
+.m-template-sheet-row {
+  display: grid;
+  grid-template-columns: 20px 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  block-size: 32px;
+  padding-inline: 10px;
+  border-block-end: 1px solid var(--m-line);
+  color: var(--m-text-dim);
+  font: 400 12px var(--m-font);
+}
+.m-template-sheet-row:not(.m-template-sheet-head) > span {
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--m-line);
+}
+/* A canvas's card draws what the template holds small: its sheet 20px in, every line 13px — the
+   headings bold — a run of them 12px apart, and no title (the card's name says it). */
+.m-file-template-face:has(> .m-template-canvas) {
+  padding: 20px 20px 0;
+}
+.m-template-canvas {
+  padding: 13px 12px 0;
+}
+.m-template-canvas .m-canvas-read {
+  padding-block-start: 0;
+}
+.m-template-canvas h1[data-title] {
+  display: none;
+}
+.m-template-canvas .m-canvas-words,
+.m-template-canvas .m-canvas-words :is(h1, h2, h3) {
+  font: 400 13px / 19.5px var(--m-font);
+}
+.m-template-canvas .m-canvas-words :is(h1, h2, h3) {
+  margin-block-end: 0;
+  font-weight: 700;
+}
+.m-template-canvas .m-canvas-words > * + * {
+  margin-block-start: 12px;
+}
+.m-template-canvas .m-canvas-words > h1[data-title] + * {
+  margin-block-start: 0;
+}
+/* A card too narrow for that (three on a phone's width) draws it smaller. */
+.m-file-template:has(.m-template-canvas) {
+  container-type: inline-size;
+}
+@container (max-width: 200px) {
+  .m-file-template-face:has(> .m-template-canvas) {
+    padding: 8px 8px 0;
+  }
+  .m-template-canvas {
+    zoom: 0.6;
+  }
+}
+/* Too narrow for the pills, the kinds, the order and the filters on a line
+   (a phone's width), those at the end go under the pills; none of them
+   breaks its words. */
+.m-all-files > .m-files-bar {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.m-all-files > .m-files-bar :is(button, .m-activity-filterholder) {
+  flex: none;
+  white-space: nowrap;
+}
+.m-all-files .m-page-head .m-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

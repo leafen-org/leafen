@@ -431,15 +431,7 @@ func loadNotionMentionUser(
 ) (storedNotionDirectoryUser, bool, error) {
 	userID = personMentionUserID(userID)
 	rows := []storedNotionDirectoryUser{}
-	err := app.DB().NewQuery(`
-		SELECT [[user]].[[id]], [[user]].[[name]],
-			[[user]].[[profile_avatar]] AS [[avatar]], [[user]].[[email]],
-			[[user]].[[verified]] AS [[email_verified]]
-		FROM {{users}} [[user]]
-		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = {:workspaceId}
-		WHERE [[user]].[[id]] = {:userId} AND ` + notionPersonInWorkspaceSQL + `
-		LIMIT 2
-	`).Bind(map[string]any{"workspaceId": workspaceID, "userId": userID}).All(&rows)
+	err := app.DB().NewQuery(notionPersonSQL + ` AND [[user]].[[id]] = {:userId} LIMIT 2`).Bind(map[string]any{"workspaceId": workspaceID, "userId": userID}).All(&rows)
 	if err != nil || len(rows) != 1 {
 		return storedNotionDirectoryUser{}, false, err
 	}

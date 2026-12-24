@@ -159,6 +159,9 @@ func computeDatabaseRowValuesWithSeed(
 	// writing nothing of its files after 8 minutes, some 40 seconds read
 	// through (2026-11-11).
 	row = context.rowAsRead(row)
+	if context.Together != nil && len(seed) == 0 {
+		return context.Together.compute(row, dependencyValues, context)
+	}
 	rows := map[string]storedDatabaseQueryRow{row.ID: row}
 	computed := map[string]map[string]databaseComputedValue{}
 	if len(seed) > 0 {
@@ -252,6 +255,7 @@ func (resolver *databaseComputedResolver) evaluate(
 			resolver.unstored[key] = result
 		}
 	case graphValueTypeRollup:
+		resolver.leaves = nil // one with no value keeps none, nor another's
 		value, err = resolver.evaluateDatabaseRollup(row, config)
 		if resolver.cyclic[key] {
 			value = ""

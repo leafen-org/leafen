@@ -14,7 +14,7 @@
     {
       "goName": "customDirectoryWire",
       "tsName": "CustomDirectory",
-      "about": "Leafen's beside Google's, whose API has none: a directory a unit's people find\nothers by, those in the company groups it names. Its fields are in the order\nthe answer writes them, by name.",
+      "about": "Leafen's own, as the Directory API has none: a directory a unit's people find\nothers by, those in the company groups it names. Its fields are in the order the\nanswer writes them, by name.",
       "fields": [
         { "goName": "GroupIDs", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },

@@ -48,7 +48,7 @@ func run() int {
 	// print to run next names the program as the server's commands do. Both
 	// read the line without the program's own flags (commandline.Words).
 	words := commandline.Words(args)
-	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord}
+	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord, VersionChange: app.VersionChange, StartServer: app.StartTryServer}
 	if code, ran := platformmount.RunCommand(program, words, os.Stdout, os.Stderr); ran {
 		return code
 	}

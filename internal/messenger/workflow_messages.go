@@ -151,7 +151,7 @@ func (turn *turn) direct(ctx context.Context, id string) (store.Channel, error) 
 }
 
 // whisper shows a message to some people alone, in a channel they are in:
-// kept nowhere, as Slack's.
+// kept nowhere.
 func (turn *turn) whisper(ctx context.Context, step workflowdoc.Step) error {
 	blocks, text, err := turn.words(ctx, step)
 	if err != nil {
@@ -239,8 +239,8 @@ func (turn *turn) words(ctx context.Context, step workflowdoc.Step) (blocks []an
 }
 
 // shape is how the values a message names are written: people's names and
-// addresses as the workflow's publisher sees them, times in their language
-// and zone, as Slack's.
+// addresses as the workflow's publisher sees them, times in their language and
+// zone.
 func (turn *turn) shape(ctx context.Context) workflowdoc.Shape {
 	zone, err := turn.web.zoneOfCaller(ctx, turn.me)
 	if err != nil {
@@ -255,10 +255,9 @@ func (turn *turn) shape(ctx context.Context) workflowdoc.Shape {
 	}}
 }
 
-// slackWords are a message's plain words in Slack's text format, as a box
-// writes them: what its text says escaped (&amp; &lt; &gt;), so words that
-// look like a mention — a person's ID written out in its own shape — never
-// call anyone.
+// slackWords are a message's plain words in mrkdwn, as a box writes them: what
+// its text says escaped (&amp; &lt; &gt;), so words that look like a mention —
+// a person's ID written out in its own shape — never call anyone.
 func slackWords(blocks []any) string {
 	var escaped func(node any) any
 	escaped = func(node any) any {

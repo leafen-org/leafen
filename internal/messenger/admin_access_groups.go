@@ -20,9 +20,9 @@ func (w *web) registerAccessGroups(api *slackapi.API) {
 	api.Handle("admin.conversations.restrictAccess.addGroup", changing(w.accessGroupAdd))
 	api.Handle("admin.conversations.restrictAccess.listGroups", reading(w.accessGroupsList))
 	api.Handle("admin.conversations.restrictAccess.removeGroup", changing(w.accessGroupRemove))
-	// A channel's properties are Slack AI's alone (whether it reads the
-	// channel), and Leafen has no Slack AI: they are refused as Slack refuses
-	// a feature that is off.
+	// A channel's properties are only for an assistant that reads the channel,
+	// which Leafen has none of: they are refused as the Web API refuses a
+	// feature that is off.
 	for _, name := range []string{"admin.conversations.bulkSetProperties", "admin.conversations.bulkSetExcludeFromSlackAi"} {
 		api.Handle(name, changing(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 			if _, err := w.adminOf(ctx, call); err != nil {
@@ -34,7 +34,7 @@ func (w *web) registerAccessGroups(api *slackapi.API) {
 }
 
 // restrictedRefusal is the store's word that someone may not be let into a
-// channel kept to groups, as Slack says it.
+// channel kept to groups, as the Web API says it.
 func restrictedRefusal(err error) error {
 	if errors.Is(err, store.ErrRestricted) {
 		return slackapi.Refuse("restricted_action")
@@ -133,7 +133,7 @@ func (w *web) accessGroupRemove(ctx context.Context, call *slackapi.Call) (slack
 }
 
 // leaveOutside takes out of a channel its people in none of its groups but
-// one — the one let go — as Slack's: each leaves as one taken out does.
+// one — the one let go: each leaves as one taken out does.
 func (w *web) leaveOutside(ctx context.Context, me caller, channel store.Channel, but string) error {
 	outside, err := me.data.MembersOutsideGroups(ctx, channel.PK, but)
 	if err != nil {

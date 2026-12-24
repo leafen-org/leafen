@@ -1,5 +1,5 @@
-// What an app put in a message: its blocks, and its attachments — Slack's
-// older cards, with their words, fields, picture and color.
+// What an app put in a message: its blocks, and its attachments — older cards,
+// with their words, fields, picture and color.
 import { KitContext, useKit } from "./context";
 import { Blocks } from "./Blocks";
 import { blocksOf, type Block } from "./model";
@@ -32,8 +32,8 @@ export type Card = {
  * its code channels' cards (CodeChannelCard.tsx), nor its links' previews — but a link an app unfurled into blocks, which it
  * draws as any attachment of its (unfurledInto). */
 export function cardsOf(attachments: unknown): Card[] | undefined {
-  const own = (Array.isArray(attachments) ? attachments : []).filter((one) => one && typeof one === "object" && !one.is_share && !one.is_msg_unfurl && !one.is_contact && !one.agent_channel_unfurl
-    && (!one.from_url || unfurledInto(one)));
+  const own = (Array.isArray(attachments) ? attachments : []).filter((one) => one && typeof one === "object" && !one.is_share && !one.is_msg_unfurl
+    && !one.is_contact && !one.shared_section && !one.agent_channel_unfurl && (!one.from_url || unfurledInto(one)));
   return own.length ? (own as Card[]) : undefined;
 }
 
@@ -64,7 +64,7 @@ function CardView({ card, language }: { card: Card; language: string }) {
   return (
     <div className="m-kit-attached">
       {card.pretext && <div className="m-kit-words">{words(card.pretext)}</div>}
-      <div className="m-kit-card" style={{ borderLeftColor: colorOf(card.color) }}>
+      <div className="m-kit-card" style={{ borderInlineStartColor: colorOf(card.color) }}>
         {card.blocks ? (
           <Blocks blocks={card.blocks} />
         ) : (
@@ -91,5 +91,5 @@ function CardView({ card, language }: { card: Card; language: string }) {
   );
 }
 
-/** Whether an attachment is a link an app unfurled into its own blocks (chat.unfurl), as Slack draws them: no page's preview, the app's card. */
+/** Whether an attachment is a link an app unfurled into its own blocks (chat.unfurl): no page's preview, the app's card. */
 export const unfurledInto = (one: Record<string, unknown>) => one.is_app_unfurl === true && !one.entity && Array.isArray(one.blocks) && one.blocks.length > 0;

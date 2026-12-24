@@ -1,22 +1,27 @@
-// Adding people to a channel, as Slack's dialog: whom to add as chips in its
-// field, the workspace's people not in it suggested below — as one types, those
-// who match in a list over the window, or that nobody does. Where people of
-// other organizations may come, a band at its foot says so. In an organization
-// of several workspaces (Slack's Grid) a line says only its people can be
-// added; right after a channel is made it carries Slack's "Skip for now".
+// The dialog adding people to a channel: whom to add as chips in its field, the
+// workspace's people not in it suggested below — as one types, those who match
+// in a list over the window, or that nobody does; a public channel may take
+// everyone of the workspace at once instead. Where people of other
+// organizations may come, a band at its foot says so. In an organization of
+// several workspaces a line says only its people can be added; right after a
+// channel is made it carries a way to skip it for now.
 import { copyText } from "@leafen/shared-web/copyText";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { callMethod, type SlackAnswer } from "./api";
+import { AT, ChannelWords, useChannelLocked } from "./channelMark";
 import type { ConversationNamed } from "./conversationsWire.generated";
 import { readEvery } from "./every";
 import { broadcast } from "./liveBus";
 import { Over } from "./Confirm";
 import { ShareWhy } from "./ShareWhy";
+import { useChipPick } from "./chipPick";
 import * as I from "./icons";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
 import { calledBy } from "./peopleNames";
+import type { UserObject } from "./usersWire.generated";
 import { FIRST_CHOICES, OutsideSteps, type OutsideChoices, type OutsideStep } from "./OutsideSteps";
 
 // How many are suggested at a time; the rest are found by name.
@@ -28,11 +33,11 @@ export function AddPeople(props: {
   people: { id: string; name: string }[];
   members: string[];
   // The workspaces whose people alone can be added, by name and by ID — the
-  // channel's own, in an organization of several (Slack's Grid).
+  // channel's own, in an organization of several.
   org?: string;
   teams?: string[];
   // Its title instead of "Add people to #…", and a way on without adding.
-  title?: string;
+  title?: ReactNode;
   // Adding them some other way than inviting them in (a direct message's
   // people make a group direct message with them).
   add?: (ids: string[]) => Promise<SlackAnswer>;
@@ -40,27 +45,32 @@ export function AddPeople(props: {
   placeholder?: string;
   more?: { words: string; run: () => void };
   onSkip?: () => void;
+  // Everyone of the workspace at once instead of those named: how many they are, whether that is what is
+  // chosen as it opens, and adding them, answered why it couldn't be done.
+  everyone?: { count: number; chosen?: boolean; add: () => Promise<string> };
   onClose: () => void;
   onAdded: () => void;
   // A private channel warns first that those added read all of it, and
-  // offers a new channel instead (Slack's "새 채널 생성").
+  // offers a new channel instead ("새 채널 생성").
   isPrivate?: boolean;
-  // People of other organizations may be invited by their email (Slack
-  // Connect between Leafen servers): each gets an invitation link, after
-  // the windows that ask of them (OutsideSteps).
+  // People of other organizations may be invited by their email (channels
+  // shared between Leafen servers): each gets an invitation link, after the
+  // windows that ask of them (OutsideSteps).
   outside?: boolean;
   // The workspace's name, and whoever invites, as those windows say them.
   workspace?: string;
   inviter?: string;
 }) {
   const { t } = props;
+  // A private channel is named with a lock (channelMark.tsx).
+  const locked = useChannelLocked(props.channel.id, Boolean(props.isPrivate));
   // The people of the channel's workspaces, once read; null for anyone.
   const [placed, setPlaced] = useState<Set<string> | null>(null);
   const teams = props.teams?.join(",") ?? "";
   useEffect(() => {
     if (!teams) return;
     let alive = true;
-    void Promise.all(teams.split(",").map((team) => readEvery<{ id: string }>("users.list", "members", { team_id: team }))).then((answers) => {
+    void Promise.all(teams.split(",").map((team) => readEvery<UserObject>("users.list", "members", { team_id: team }))).then((answers) => {
       if (!alive) return;
       const ids = new Set<string>();
       for (const answer of answers) if (answer.ok) for (const one of answer.items) ids.add(one.id);
@@ -74,6 +84,9 @@ export function AddPeople(props: {
   const [fresh, setFresh] = useState(false);
   const [chosen, setChosen] = useState<{ id: string; name: string }[]>([]);
   const [query, setQuery] = useState("");
+  // Who matches is listed as one types, until Esc puts the list away.
+  const [shut, setShut] = useState(false);
+  const [all, setAll] = useState(Boolean(props.everyone?.chosen));
   const [why, setWhy] = useState("");
   // What came of each invitation to another organization: its link, that it
   // waits for an administrator, or why there is none.
@@ -89,8 +102,6 @@ export function AddPeople(props: {
   const wanted = query.trim().toLowerCase();
   // An email no one here has is someone of another organization's.
   const outsider = props.outside && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wanted) && !chosen.some((one) => one.id === `email:${wanted}`) ? wanted : "";
-  // "{email} 초대", the address plain and the rest strong.
-  const inviteWords = t("connectOutsideRow", { email: "\u0000" }).split("\u0000");
   const suggested = props.people.filter(
     (person) => !props.members.includes(person.id) && !chosen.some((one) => one.id === person.id) && calledBy(person, wanted) && (!placed || placed.has(person.id)),
   ).slice(0, MOST_SUGGESTED);
@@ -98,13 +109,17 @@ export function AddPeople(props: {
     setChosen((now) => [...now, person]);
     setQuery("");
   };
-  // Enter takes who matches first, Backspace on no words the last chip back.
-  const onKey = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return;
+  const chips = useChipPick(chosen.length, (at) => setChosen((now) => now.filter((_, other) => other !== at)));
+  // Enter takes who matches first; the chips by their keys.
+  const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (chips.keys(event) || event.nativeEvent.isComposing) return;
     if (event.key === "Enter" && wanted && (suggested[0] || outsider)) {
       event.preventDefault();
       take(suggested[0] ?? { id: `email:${outsider}`, name: outsider });
-    } else if (event.key === "Backspace" && !query && chosen.length > 0) setChosen(chosen.slice(0, -1));
+    } else if (event.key === "Escape" && wanted && !shut) {
+      event.preventDefault();
+      setShut(true);
+    }
   };
   // The new channel opens once it has come.
   const done = (channel = into) => {
@@ -114,7 +129,14 @@ export function AddPeople(props: {
   // Those by email are asked of first; nothing is sent before the last
   // window's button.
   async function add() {
-    if (chosen.length === 0 || going) return;
+    if (going) return;
+    if (all && props.everyone) {
+      setGoing(true);
+      const refused = await props.everyone.add();
+      setGoing(false);
+      return setWhy(refused);
+    }
+    if (chosen.length === 0) return;
     if (step === 0 && chosen.some((person) => person.id.startsWith("email:"))) return setStep(1);
     setGoing(true);
     setWhy("");
@@ -164,7 +186,7 @@ export function AddPeople(props: {
   async function inviteIn(emails: string[], channel: string): Promise<string> {
     const answer = await callMethod("users.invites.send", { emails: emails.join(","), message: choices.message.trim(), type: "member", channel_ids: channel });
     if (!answer.ok) return answer.error;
-    const sent = answer.invites as { email: string; ok: boolean; error?: string; link?: string; mailed?: boolean }[];
+    const sent = answer.invites;
     const refused = sent.find((one) => !one.ok);
     if (refused) return refused.error ?? "";
     if (sent.some((one) => one.link)) broadcast({ type: "invite_links", links: sent.filter((one) => one.link) });
@@ -235,18 +257,30 @@ export function AddPeople(props: {
       <div className="m-modal m-edit-dialog m-add-people" role="dialog" aria-label={t("addPeople")} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           <div>
-            <h2>{props.title ?? t("addPeopleTitle", { channel: `#${props.channel.name}` })}</h2>
-            <p className="m-dialog-sub-small"># {props.channel.name}</p>
+            <h2>{props.title ?? <ChannelWords said={t("addPeopleTitle", { channel: `#${AT}` })} name={props.channel.name} locked={locked} size={18} />}</h2>
+            <p className="m-dialog-sub-small"><ChannelWords said={`# ${AT}`} name={props.channel.name} locked={locked} /></p>
           </div>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
             <I.Close size={18} />
           </button>
         </div>
         {props.org && <p className="m-add-only">{t("onlyAddFrom", { org: props.org })}</p>}
-        <div className="m-add-field">
+        {props.everyone && (
+          <div className="m-add-who" role="radiogroup" aria-label={t("addPeople")}>
+            <label className="m-choice">
+              <input type="radio" name="add-who" checked={all} onChange={() => setAll(true)} />
+              <span>{sentencePlaces({ workspace: <b>{props.workspace}</b> }, (at) => t("addEveryone", { count: props.everyone!.count, ...at }))}</span>
+            </label>
+            <label className="m-choice">
+              <input type="radio" name="add-who" checked={!all} onChange={() => setAll(false)} />
+              <span>{t("addSpecific")}</span>
+            </label>
+          </div>
+        )}
+        {!all && <div className="m-add-field">
           <div className="m-name-field m-chip-field">
-            {chosen.map((one) => (
-              <span key={one.id} className="m-chip">
+            {chosen.map((one, index) => (
+              <span key={one.id} className="m-chip" {...chips.chip(index)}>
                 {one.id.startsWith("email:") ? <I.Send size={14} /> : <Avatar name={one.name} size={20} id={one.id} />}
                 {one.name}
                 <button type="button" aria-label={t("close")} onClick={() => setChosen((now) => now.filter((other) => other.id !== one.id))}>
@@ -254,30 +288,33 @@ export function AddPeople(props: {
                 </button>
               </span>
             ))}
-            <input autoFocus value={query} placeholder={chosen.length === 0 ? (props.placeholder ?? t("addPeopleExample")) : ""} onChange={(event) => setQuery(event.target.value)} onKeyDown={onKey} />
+            <input key={props.everyone ? "either" : "these"} autoFocus={!props.everyone} value={query} aria-label={t("addSpecific")} placeholder={chosen.length === 0 ? (props.placeholder ?? t("addPeopleExample")) : ""}
+              onChange={(event) => (setQuery(event.target.value), setShut(false))} {...chips.words} onKeyDown={onKey} />
           </div>
-          {wanted && (
+          {wanted && !shut && (
             <div className="m-add-found" role="listbox" aria-label={t("suggestions")} onMouseDown={(event) => event.preventDefault()}>
               {suggested.map((person, at) => (
                 <button key={person.id} type="button" role="option" aria-selected={at === 0} onClick={() => take(person)}>
                   <Avatar name={person.name} size={20} id={person.id} />
                   <strong>{person.name}</strong>
+                  {at === 0 && <kbd>Enter</kbd>}
                 </button>
               ))}
               {outsider && (
                 <button type="button" role="option" aria-selected={suggested.length === 0} onClick={() => take({ id: `email:${outsider}`, name: outsider })}>
                   <I.Send size={16} />
-                  <span><strong>{inviteWords[0]}</strong>{outsider}<strong>{inviteWords[1]}</strong></span>
+                  {/* "{email} 초대", the address plain and the rest strong. */}
+                  <span>{sentencePlaces({ email: outsider }, (at) => t("connectOutsideRow", at), (words) => <strong>{words}</strong>)}</span>
                   <kbd>Enter</kbd>
                 </button>
               )}
               {suggested.length === 0 && !outsider && <p>{t(props.outside ? "addPeopleNoMatch" : "searchNoOffer")}</p>}
             </div>
           )}
-        </div>
-        {!wanted && suggested.length > 0 && <p className="m-field-label">{t("suggestions")}</p>}
+        </div>}
+        {!all && !wanted && suggested.length > 0 && <p className="m-field-label">{t("suggestions")}</p>}
         {/* Their list scrolls in itself: the field and the buttons stay in sight. */}
-        {!wanted && suggested.length > 0 && <div className="m-suggestions">{suggested.map((person) => (
+        {!all && !wanted && suggested.length > 0 && <div className="m-suggestions">{suggested.map((person) => (
           <div key={person.id} className="m-suggested">
             <Avatar name={person.name} size={20} id={person.id} />
             <strong>{person.name}</strong>
@@ -286,14 +323,14 @@ export function AddPeople(props: {
             </button>
           </div>
         ))}</div>}
-        {!wanted && chosen.some((one) => one.id.startsWith("email:")) && <p className="m-add-hint">{t("addPeopleByName")}</p>}
+        {!all && !wanted && chosen.some((one) => one.id.startsWith("email:")) && <p className="m-add-hint">{t("addPeopleByName")}</p>}
         {props.more && <button type="button" className="m-link-button m-add-more" onClick={props.more.run}>{props.more.words}</button>}
         {why && <ShareWhy t={t} why={why} />}
         <div className="m-modal-buttons">
-          {props.onSkip && chosen.length === 0 ? (
+          {props.onSkip && !all && chosen.length === 0 ? (
             <button type="button" className="m-plain" onClick={props.onSkip}>{t("skip")}</button>
           ) : (
-            <button type="button" className="m-green" disabled={chosen.length === 0 || going} onClick={() => void add()}>{t("add")}</button>
+            <button type="button" className="m-green" disabled={(!all && chosen.length === 0) || going} onClick={() => void add()}>{t("add")}</button>
           )}
         </div>
         {props.outside && (

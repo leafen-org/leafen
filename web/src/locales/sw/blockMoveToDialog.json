@@ -1,8 +1,8 @@
 {
-  "title": "Hamisha bloku kwenda",
+  "title": "Hamisha bloku hadi",
   "search": {
     "label": "Tafuta mahali pa kuhamishia",
-    "placeholder": "Hamisha ukurasa kwenda…"
+    "placeholder": "Hamisha ukurasa hadi…"
   },
   "dialog": {
     "closeLabel": "Funga kidirisha cha kuhamisha"
@@ -12,10 +12,10 @@
     "suggested": "Zilizopendekezwa",
     "pages": "Kurasa",
     "teamspaces": "Nafasi za timu",
-    "cannotEdit": "Hauwezi kuhariri ukurasa huu"
+    "cannotEdit": "Huwezi kuhariri ukurasa huu"
   },
   "toast": {
-    "locked": "Ukurasa umefungwa",
+    "locked": "Ukurasa umefungwa kwa kufuli",
     "moveFailed": "Imeshindwa kuhamisha bloku"
   }
 }

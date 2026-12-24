@@ -1,10 +1,10 @@
 {
-  "phoneLinkedView": "Verlinkte Ansicht",
+  "phoneLinkedView": "Verknüpfte Ansicht",
   "blockCommands": "Blockbefehle",
   "closeBlockCommands": "Blockbefehle schließen",
   "closeMenu": "Menü schließen",
   "groups": {
-    "Basic": "Basis-Blöcke",
+    "Basic": "Basisblöcke",
     "Media": "Medien",
     "Database": "Datenbank",
     "Advanced": "Erweiterte Blöcke",
@@ -16,7 +16,7 @@
     "TextColor": "Textfarbe",
     "BackgroundColor": "Hintergrundfarbe",
     "Apps": "Apps",
-    "Plugins": "Apps"
+    "Plugins": "Seiten-Plugins"
   },
   "itemStatus": "{{label}}, {{position}} von {{total}}. Drücke die Eingabetaste, um einzufügen.",
   "listStatus_one": "{{count}} Blockbefehl verfügbar",
@@ -24,13 +24,13 @@
   "noBlocks": "Keine Blöcke gefunden",
   "noBlocksFor": "Keine Blöcke für „{{query}}“ gefunden",
   "inlineEmoji": "Emoji",
-  "filteredResults": "Gefilterte Ergebnisse",
-  "suggested": "Empfohlen",
+  "filteredResults": "Filterergebnisse",
+  "suggested": "Vorschläge",
   "newMark": "Neu",
   "appMark": "App · {{app}}",
   "pluginMark": "Seiten-Plugin · {{app}}",
   "appBlockDescription": "Ein Block, den die App {{app}} in ihrem eigenen Frame anzeigt.",
-  "pluginBlockDescription": "Ein Block, den die App {{app}} in ihrem eigenen Frame anzeigt.",
+  "pluginBlockDescription": "Ein Block, den das Plugin {{app}} in einem eigenen Frame anzeigt.",
   "appActionDescription": "Führt hier eine Aktion von {{app}} aus.",
   "pluginActionDescription": "Führt hier eine Aktion von {{app}} aus.",
   "betaMark": "Beta"

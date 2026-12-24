@@ -33,7 +33,7 @@ type themePicture struct {
 	color string
 }
 
-// The picture's size, as small as Google lets an image's band be, and how
+// The picture's size, the smallest the Drive API takes for a band, and how
 // large an image is read for one.
 const (
 	pictureWidth   = 1280
@@ -159,12 +159,12 @@ func (api *API) servePicture(response http.ResponseWriter, request *http.Request
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	if err := servedfiles.ServeByAddress(response, request, servedfiles.File{Name: "theme.jpg", Type: kind}, false, bytes.NewReader(picture)); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 	}
 }
 

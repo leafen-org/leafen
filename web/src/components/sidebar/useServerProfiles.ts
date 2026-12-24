@@ -19,6 +19,7 @@ import {
   subscribeDeviceAccounts,
   type DeviceAccount,
 } from "@/lib/deviceAccounts";
+import { ownAccountOn } from "@/lib/otherServerAccounts";
 import type { ServerAccount } from "@/lib/serverAccounts";
 import { serverDisplayName, useServerNaming } from "@/lib/serverName";
 import { serverIdentity, serverOrigin } from "@/lib/serverOrigin";
@@ -58,6 +59,8 @@ export type SwitcherProfile = {
   listed: boolean;
   /** The server profile an account's group is on, where its ID names the account. */
   serverId?: string;
+  /** The account it shows, as its server knows it, where that is known here. */
+  accountId?: string;
 };
 
 function hostOf(id: string): string {
@@ -83,6 +86,7 @@ function switcherProfile(profile: ServerProfile, packaged: boolean): SwitcherPro
     unread: profile.unread,
     listState: profile.listState,
     listed: local || (packaged ? Boolean(profile.email || profile.name) : Boolean(profile.listKey)),
+    accountId: ownAccountOn(profile)?.userId,
   };
 }
 
@@ -99,8 +103,9 @@ function accountProfile(id: string, account: ServerAccount, server: ServerProfil
     workspaces: account.workspaces,
     apps: account.apps,
     unread: account.unread,
-    listState: "",
-    listed: true,
+    listState: account.listEnded ? "unknown" : "",
+    listed: !account.listEnded,
+    accountId: account.userId,
     ...(other && server ? { serverId: server.id } : {}),
   };
 }

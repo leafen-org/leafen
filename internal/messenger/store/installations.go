@@ -11,9 +11,9 @@ import (
 // organization, with its bot and what it was granted.
 type Installation struct {
 	ID, App, Org, Workspace string
-	// Teams are the workspaces one over the whole organization is added to,
-	// as Slack's organization-wide app is installed once and reaches only
-	// the workspaces its administrators add it to (app_teams.go).
+	// Teams are the workspaces one over the whole organization is added to:
+	// installed once, it reaches only the workspaces its administrators add it
+	// to (app_teams.go).
 	Teams []string
 	// BotUser and Bot are its bot as a user (U…) and as a bot (B…); 0 and ""
 	// for an app without one.
@@ -24,7 +24,7 @@ type Installation struct {
 	InstalledBy int64
 	InstalledAt int64
 	// ForNewTeams adds one over the whole organization to each workspace
-	// made in it later, as Slack's "Default for future workspaces".
+	// made in it later.
 	ForNewTeams bool
 }
 
@@ -128,10 +128,9 @@ func (w *Writer) Install(one Installation, name string) error {
 }
 
 // Rescope gives an installation of a workspace the scopes its app was granted
-// over the whole organization, as Slack passes an organization's install's
-// scopes down to the installations in its workspaces: its bot's standing
-// tokens, and what refreshes them, keep working with those scopes; the tokens
-// people gave it keep theirs.
+// over the whole organization, passed down to the installations in its
+// workspaces: its bot's standing tokens, and what refreshes them, keep working
+// with those scopes; the tokens people gave it keep theirs.
 func (w *Writer) Rescope(installation string, bot, user []string) error {
 	granted := strings.Join(bot, ",")
 	for _, change := range []struct {

@@ -23,15 +23,15 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Leafen servers sharing channels with each other (Slack Connect between
-// two Leafen servers): each has an Ed25519 key pair made the first time,
-// its public half told at /messenger/.well-known/leafen-messenger; every
-// request one sends another is signed over its method, path, time, a nonce,
-// its body's digest, the server it is for and the address it comes from, and
-// a signature is taken once: the digest goes in a header, so the signature is
-// checked before any of the body is read. Answers are signed too
-// (federation_answers.go). A server is known by its key: an address that
-// changes (a quick tunnel restarted) changes nothing else.
+// Leafen servers sharing channels with each other (shared channels between two
+// organizations): each has an Ed25519 key pair made the first time, its public
+// half told at /messenger/.well-known/leafen-messenger; every request one sends
+// another is signed over its method, path, time, a nonce, its body's digest,
+// the server it is for and the address it comes from, and a signature is taken
+// once: the digest goes in a header, so the signature is checked before any of
+// the body is read. Answers are signed too (federation_answers.go). A server is
+// known by its key: an address that changes (a quick tunnel restarted) changes
+// nothing else.
 
 const (
 	federationPath = "federation/"

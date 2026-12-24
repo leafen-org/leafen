@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -54,14 +55,22 @@ func (watch *workspacePageListWatch) takeWatchedGraphsWord(app core.App, waiter 
 		pages[id] = struct{}{}
 	}
 	watch.mu.Lock()
+	defer watch.mu.Unlock()
 	waiter.watched = pages
-	watch.mu.Unlock()
+	// Those that changed while the screen held no socket, once it says which it draws.
+	if since := waiter.graphsSince; !since.IsZero() {
+		waiter.graphsSince = time.Time{}
+		for _, page := range graphsChangedSince(pages, since) {
+			waiter.changedGraph(page)
+		}
+	}
 }
 
 // noteWatchedGraphChange marks, on every server watch, the waits of the
 // screens drawing a page's content in their sidebars, once a change to its
 // graph is committed; the next look ends them.
 func noteWatchedGraphChange(pageID string) {
+	keepGraphChanged(pageID)
 	workspacePageListWatches.Range(func(_, watch any) bool {
 		w := watch.(*workspacePageListWatch)
 		w.mu.Lock()
@@ -69,14 +78,19 @@ func noteWatchedGraphChange(pageID string) {
 			if _, watched := waiter.watched[pageID]; !watched {
 				continue
 			}
-			if waiter.graphs == nil {
-				waiter.graphs = map[string]struct{}{}
-			}
-			waiter.graphs[pageID] = struct{}{}
+			waiter.changedGraph(pageID)
 		}
 		w.mu.Unlock()
 		return true
 	})
+}
+
+// changedGraph marks a page's graph changed for a waiter; the next look ends its wait.
+func (waiter *workspacePageListWaiter) changedGraph(pageID string) {
+	if waiter.graphs == nil {
+		waiter.graphs = map[string]struct{}{}
+	}
+	waiter.graphs[pageID] = struct{}{}
 }
 
 // changedGraphs are the pages a waiter heard changed, in order, which it

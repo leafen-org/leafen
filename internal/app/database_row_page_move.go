@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -20,10 +21,11 @@ import (
 // target database under its name or, where the target gives the name
 // another type, the name with a number after it. A relation the target
 // can't hold waits for the row's return to
-// the database it left (database_row_page_move_kept.go); what still can't
-// come the mover sees before it is dropped. The row leaves its parent item,
-// its sub-items go with it under their own, its dependency edges end, and the
-// relations naming it keep it, hidden while it is away
+// the database it left (database_row_page_move_kept.go), and so does what
+// else can't come, named before it is left behind. The row leaves its parent
+// item, its sub-items go with it under their own, its dependency edges end —
+// both made again as it returns — and the relations naming it keep it, hidden
+// while it is away
 // (database_row_page_move_plan.go). A unique ID belongs to its database and
 // is not carried.
 
@@ -57,19 +59,28 @@ type databaseRowPageMoveValues struct {
 	// Added are the source properties the target takes on for the moved
 	// values, under IDs of their own.
 	Added []graphProperty
+	// AddedFrom names the source property each of them was made of, and made
+	// what the move makes in the target (database_row_page_move_made.go).
+	AddedFrom map[string]string
+	made      databaseRowPageMoveMade
 	// Sources are each row's stored cells, which leave the source with it.
 	Sources map[string][]string
 	// Kept are each row's cells the move keeps for its return to the source
 	// (database_row_page_move_kept.go).
-	Kept    map[string][]storedGraphRowValue
-	place   map[string]struct{}
-	TitleID string
+	Kept map[string][]storedGraphRowValue
+	// The place relations of the source and the target, once read.
+	place, targetPlace map[string]databaseRowPlaceRelation
+	TitleID            string
 }
 
 type databaseRowPageMoveOptions struct {
 	options []map[string]any
 	byName  map[string]string
 	added   bool
+	made    []databaseRowPageMoveMadeOption
+	// back are the options of a property whose values an undone move took
+	// from this one, by their IDs there: each goes back to the one it was.
+	back map[string]string
 	// held: the database's lock keeps the move from adding options.
 	held bool
 }
@@ -91,10 +102,13 @@ func newDatabaseRowPageMoveOptions(configJSON string) *databaseRowPageMoveOption
 	return result
 }
 
-// option returns the ID of the option with this name, adding it when the
-// property may, however many options it has; an empty ID means the target
-// cannot hold the value.
-func (options *databaseRowPageMoveOptions) option(name, color string, add bool) string {
+// option returns the ID of the option with this name, adding it for the
+// source's option from when the property may, however many options it has; an
+// empty ID means the target cannot hold the value.
+func (options *databaseRowPageMoveOptions) option(from, name, color string, add bool) string {
+	if id := options.back[from]; id != "" {
+		return id
+	}
 	if id := options.byName[name]; id != "" || !add || options.held {
 		return id
 	}
@@ -106,6 +120,7 @@ func (options *databaseRowPageMoveOptions) option(name, color string, add bool) 
 	}
 	id := core.GenerateDefaultRandomId()
 	options.options = append(options.options, map[string]any{"id": id, "name": name, "color": color})
+	options.made = append(options.made, databaseRowPageMoveMadeOption{ID: id, From: from, Name: name, Color: color})
 	options.byName[name] = id
 	options.added = true
 	return id
@@ -174,7 +189,7 @@ func planDatabaseRowPageMoveValues(
 ) (databaseRowPageMoveValues, error) {
 	result := databaseRowPageMoveValues{
 		Values: map[string]map[string]graphRowValue{}, Options: map[string][]map[string]any{},
-		Sources: map[string][]string{},
+		Sources: map[string][]string{}, AddedFrom: map[string]string{}, made: databaseRowPageMoveMade{DataSourceID: targetDataSourceID},
 	}
 	// The target takes added rows (database_added_rows.go): People's are its
 	// people. One it is in, or one that takes none, is refused as such
@@ -233,7 +248,11 @@ func planDatabaseRowPageMoveValues(
 	}
 	targetOptions := map[string]*databaseRowPageMoveOptions{}
 	dropped := map[string]struct{}{}
-	chosen := databaseRowPageMoveTargets(sourceProperties, targetProperties, sourceTitle.ID, targetTitle.ID)
+	undone, _, err := authority.moveUndone(app)
+	if err != nil {
+		return result, err
+	}
+	chosen := databaseRowPageMoveTargets(sourceProperties, targetProperties, sourceTitle.ID, targetTitle.ID, undone)
 	for _, rowID := range rowIDs {
 		values := map[string]graphRowValue{}
 		cells := cellsByRow[rowID]
@@ -260,7 +279,8 @@ func planDatabaseRowPageMoveValues(
 					return result, err
 				}
 				if added != nil {
-					result.Added = append(result.Added, *added)
+					result.Added, result.AddedFrom[added.ID] = append(result.Added, *added), source.ID
+					result.made.Properties = append(result.made.Properties, databaseRowPageMoveMadeProperty{ID: added.ID, From: source.ID})
 					target = databaseRowPageProperty{
 						ID: added.ID, Type: added.Type, Name: added.Name, Config: string(added.Config), Position: added.Position,
 					}
@@ -268,7 +288,12 @@ func planDatabaseRowPageMoveValues(
 					chosen[source.ID] = target
 				}
 			}
-			if !found && (result.keepsMovedRelation(app, authority.DataSourceID, rowID, source, cell) ||
+			if along, err := result.goesWithTree(app, authority.DataSourceID, source, rowID == authority.RowID); err != nil {
+				return result, err
+			} else if along {
+				continue
+			}
+			if !found && (result.keepsMovedRelation(rowID, source, authority.DataSourceID, cell) ||
 				result.keepsForLock(held, false, rowID, source, cell)) {
 				continue
 			}
@@ -277,7 +302,7 @@ func planDatabaseRowPageMoveValues(
 				options := targetOptions[target.ID]
 				if options == nil {
 					options = newDatabaseRowPageMoveOptions(target.Config)
-					options.held, targetOptions[target.ID] = held, options
+					options.held, options.back, targetOptions[target.ID] = held, undone.optionsBack(source.ID, options), options
 				}
 				var carried json.RawMessage
 				carried, complete, err = databaseRowPageMoveValue(
@@ -300,18 +325,24 @@ func planDatabaseRowPageMoveValues(
 					values[target.ID] = value
 				}
 			}
-			if _, carried := values[target.ID]; found && !carried && (result.keepsMovedRelation(app, authority.DataSourceID, rowID, source, cell) ||
+			if _, carried := values[target.ID]; found && !carried && (result.keepsMovedRelation(rowID, source, authority.DataSourceID, cell) ||
 				result.keepsForLock(held, true, rowID, source, cell)) {
 				continue
 			}
-			if _, named := dropped[source.ID]; !complete && !named {
+			if complete {
+				continue
+			}
+			// What only the database it leaves can hold waits there too, though the
+			// move leaves it behind: undone, the move gives it back.
+			result.keepForReturn(rowID, cell)
+			if _, named := dropped[source.ID]; !named {
 				dropped[source.ID] = struct{}{}
 				result.Dropped = append(result.Dropped, databaseRowPageMoveDroppedProperty{
-					PropertyID: source.ID, Name: source.Name, Type: source.Type,
+					PropertyID: source.ID, Name: source.Name, Type: source.Type, ComesBack: true,
 				})
 			}
 		}
-		if err := result.takeBack(app, rowID, targetDataSourceID, targetPageID, values); err != nil {
+		if err := result.takeBack(app, rowID, authority.RowID, targetDataSourceID, targetPageID, rowIDs, values); err != nil {
 			return result, err
 		}
 		if len(values) == 0 {
@@ -324,64 +355,12 @@ func planDatabaseRowPageMoveValues(
 		if options.added {
 			result.Options[id] = options.options
 		}
+		for _, option := range options.made {
+			option.PropertyID = id
+			result.made.Options = append(result.made.Options, option)
+		}
 	}
 	return result, nil
-}
-
-// databaseRowPageMoveTreeRow is a moved row: the row itself and every
-// sub-item under it, which move with it.
-type databaseRowPageMoveTreeRow struct {
-	ID       string `db:"id"`
-	ParentID string `db:"subitem_parent_id"`
-	Depth    int    `db:"depth"`
-}
-
-// databaseRowPageMoveTree lists the row and its sub-items, parents first.
-// A move is still one change, so a tree past half a change's operations is
-// refused as a conflict.
-func databaseRowPageMoveTree(app core.App, authority databaseRowPageAuthority) ([]databaseRowPageMoveTreeRow, error) {
-	tree, err := databaseRowTreeRead(app, authority, false)
-	if err != nil {
-		return nil, err
-	}
-	rows := make([]databaseRowPageMoveTreeRow, len(tree))
-	for index, row := range tree {
-		rows[index] = databaseRowPageMoveTreeRow{ID: row.ID, ParentID: row.ParentID, Depth: row.Depth}
-	}
-	return rows, nil
-}
-
-func databaseRowPageMoveTreeIDs(tree []databaseRowPageMoveTreeRow) []string {
-	ids := make([]string, len(tree))
-	for index, row := range tree {
-		ids[index] = row.ID
-	}
-	return ids
-}
-
-// databaseRowPageMoveTreeOperations writes the moved rows in the target,
-// after its last row (tail), as a page moved into a database goes:
-// the row leaves its parent item and each sub-item keeps its own.
-func databaseRowPageMoveTreeOperations(
-	tree []databaseRowPageMoveTreeRow, values databaseRowPageMoveValues, targetDataSourceID, tail string,
-) ([]graphOperation, error) {
-	operations := make([]graphOperation, 0, len(tree))
-	position := tail
-	for index, row := range tree {
-		var parentID *string
-		if index > 0 {
-			parentID = optionalDatabaseRowParent(row.ParentID)
-		}
-		var err error
-		if position, err = databasePositionAfter(position); err != nil {
-			return nil, err
-		}
-		operations = append(operations, graphOperation{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
-			ID: row.ID, DataSourceID: targetDataSourceID, SubitemParentID: parentID,
-			Position: position, Values: values.Values[row.ID],
-		}})
-	}
-	return operations, nil
 }
 
 // databaseRowPageMoveValue returns the target cell for one source cell and
@@ -414,13 +393,18 @@ func databaseRowPageMoveValue(
 				sourceOptions[id] = option
 			}
 		}
+		// An option the property no longer has shows nothing: nothing of it is lost.
+		ids = slices.DeleteFunc(ids, func(id string) bool { return sourceOptions[id] == nil })
+		if len(ids) == 0 {
+			return nil, true, nil
+		}
 		moved := []string{}
 		for _, id := range ids {
 			option := sourceOptions[id]
 			name, _ := option["name"].(string)
 			color, _ := option["color"].(string)
 			if targetID := options.option(
-				strings.TrimSpace(name), color, source.Type != graphValueTypeStatus,
+				id, strings.TrimSpace(name), color, source.Type != graphValueTypeStatus,
 			); targetID != "" {
 				moved = append(moved, targetID)
 			}

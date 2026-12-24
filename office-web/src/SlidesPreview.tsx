@@ -1,9 +1,9 @@
-// A presentation's File › Print preview, as the original's: a bar over the
-// file in place of its toolbar — Close preview, the layout (a slide a page,
-// with or without its notes, or handouts of one to nine slides a page), the
-// handouts' orientation, Hide background, Include skipped slides, Download as
-// PDF and Print — and the pages as they will print, drawn from the engine's
-// own print of the deck, with the page shown and the zoom at their foot.
+// A presentation's File › Print preview: a bar over the file in place of its
+// toolbar — Close preview, the layout (a slide a page, with or without its
+// notes, or handouts of one to nine slides a page), the handouts' orientation,
+// Hide background, Include skipped slides, Download as PDF and Print — and the
+// pages as they will print, drawn from the engine's own print of the deck, with
+// the page shown and the zoom at their foot.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, DownloadIcon, PrintIcon, SearchIcon, ZoomInIcon, ZoomOutIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";
@@ -25,7 +25,7 @@ export function SlidesPreview({ make, give, onClose }: {
   onClose: () => void;
 }) {
   const [layout, setLayout] = useState("slides");
-  // The handouts landscape at first, as the original's.
+  // The handouts landscape at first.
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("landscape");
   const [hidden, setHidden] = useState(true);
   const [made, setMade] = useState<{ bytes: Uint8Array; pdf: Drawable } | null>(null);
@@ -68,14 +68,14 @@ export function SlidesPreview({ make, give, onClose }: {
       <div className="slides-preview-bar">
         <button type="button" className="pill text" onClick={onClose}><ArrowLeftIcon size={20} />{t("preview.close")}</button>
         <select aria-label={t("preview.layout")} value={layout} onChange={(event) => setLayout(event.target.value)}>
-          {layouts.map(([key, label, { perPage }]) => <option key={key} value={key}>{t(label, { n: perPage ?? 1 })}</option>)}
+          {layouts.map(([key, label, { perPage }]) => <option key={key} value={key}>{t(label, { n: perPage ?? 1, count: perPage ?? 1 })}</option>)}
         </select>
         <select aria-label={t("preview.orientation")} value={orientation} disabled={chosen.layout === "slides"}
           onChange={(event) => setOrientation(event.target.value as "portrait" | "landscape")}>
           <option value="portrait">{t("preview.portrait")}</option>
           <option value="landscape">{t("preview.landscape")}</option>
         </select>
-        {/* The engine prints a slide with its background; leaving it out is the original's alone yet. */}
+        {/* The engine prints a slide with its background; leaving it out can't be done yet. */}
         <button type="button" className="pill text" aria-pressed={false} disabled>{t("preview.hideBackground")}</button>
         <button type="button" className="pill text" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{t("preview.skipped")}</button>
         <span className="slides-preview-gap" />

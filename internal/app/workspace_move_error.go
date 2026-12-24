@@ -7,7 +7,26 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
+
+// errWorkspaceMoveOlder is a new server older than this one.
+var errWorkspaceMoveOlder = errors.New("the new server is older than this one; update it first")
+
+// workspaceMoveCheckRefused says why the new server, asked before a move,
+// can't take the workspace: its code isn't open, it is older than this
+// server, or it didn't answer.
+func workspaceMoveCheckRefused(event *core.RequestEvent, err error) error {
+	switch {
+	case errors.Is(err, errWorkspaceMoveCodeRefused):
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveCodeInvalid, "That move code isn't open any more; make a new one there.")
+	case errors.Is(err, errWorkspaceMoveOlder):
+		return apiError(event, http.StatusConflict, errorCodeWorkspaceMoveVersionOlder, "The new server is older than this one; update it first, then use the same code again or make a new one there.")
+	}
+	return apiErrorWithCause(event, http.StatusBadGateway, errorCodeWorkspaceMoveFailed,
+		"The server the code is from didn't answer; check its address is reachable from here.", "workspace_move", "check", errorCodeWorkspaceMoveFailed, err)
+}
 
 // workspaceMoveError is a move step's refusal, with what the other server said.
 func workspaceMoveError(response *http.Response) error {

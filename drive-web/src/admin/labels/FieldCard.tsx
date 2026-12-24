@@ -2,9 +2,10 @@
 // asks for — its type while it isn't published, how a day is shown, its
 // options, and whether it is asked to be filled in.
 import { useState, type MouseEvent, type ReactNode } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { Dialog } from "../../dialogs/Dialog";
 import { ConfirmDialog } from "../../dialogs/ConfirmDialog";
-import { t, type MessageKey } from "../../i18n";
+import { sentences, t, type MessageKey } from "../../i18n";
 import { Icon, type IconName } from "../../icons";
 import { kindOf, mostOf, type Field } from "../../labels/labelsApi";
 import { Menu, type MenuItem } from "../../Menu";
@@ -58,7 +59,7 @@ export function RowTools({ name, first, last, move, items, children }: { name: s
   const [menu, setMenu] = useState<{ end: number; y: number } | null>(null);
   const open = (event: MouseEvent) => {
     const at = event.currentTarget.getBoundingClientRect();
-    setMenu({ end: at.right, y: at.bottom + 2 });
+    setMenu({ end: endOf(at), y: at.bottom + 2 });
   };
   return (
     <span className="label-row-tools">
@@ -100,7 +101,7 @@ export function FieldCard({ draft, field, at, count, open, setOpen }: { draft: D
           },
         ]
       : published
-        ? [drop, { label: t("admin.labels.enable"), onSelect: () => void draft.send([{ enableField: { id } }]) }]
+        ? [{ label: t("admin.labels.enable"), onSelect: () => void draft.send([{ enableField: { id } }]) }, drop]
         : [drop];
   const retype = (next: FieldType) => void draft.send([{ updateFieldType: { id, ...typeOptions(next) } }]);
   const choices = field.selectionOptions?.choices ?? [];
@@ -227,8 +228,8 @@ function PasteOptions({ room, onAdd }: { room: number; onAdd: (names: string[]) 
       <textarea className="text-field" rows={6} autoFocus aria-label={t("admin.labels.content")} placeholder={t("admin.labels.content")} value={text} onChange={(event) => setText(event.target.value)} />
       {names.length > 0 && (
         <p className="dialog-text" aria-live="polite">
-          {[t("admin.labels.pasteCount", { count: names.length }), left > 0 && t("admin.labels.pasteNoRoom", { count: left }),
-            long > 0 && t("admin.labels.pasteLong", { count: long })].filter(Boolean).join(" ")}
+          {sentences([t("admin.labels.pasteCount", { count: names.length }), left > 0 && t("admin.labels.pasteNoRoom", { count: left }),
+            long > 0 && t("admin.labels.pasteLong", { count: long })])}
         </p>
       )}
     </Dialog>

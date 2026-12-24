@@ -1,7 +1,7 @@
 // Package listdoc is what a list holds, apart from where it is kept: its
-// columns and what a cell of each may hold (Slack's column types), its
-// views — what they show and in what order — and the list written out as
-// CSV and read from it.
+// columns and what a cell of each may hold (the Web API's column types), its
+// views — what they show and in what order — and the list written out as CSV
+// and read from it.
 package listdoc
 
 import (
@@ -13,9 +13,10 @@ import (
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/messenger/ids"
+	"leafen.org/leafen/internal/messenger/nameform"
 )
 
-// The most a list holds, as Slack's.
+// The most a list holds.
 const (
 	MostRows    = 5000
 	MostColumns = 30
@@ -27,7 +28,8 @@ const (
 	MostTitle   = 255
 )
 
-// Bad is something a list can't hold: Slack's word for why, and what it was.
+// Bad is something a list can't hold: the Web API's word for why, and what it
+// was.
 type Bad struct{ Code, Detail string }
 
 func (bad *Bad) Error() string { return bad.Code + ": " + bad.Detail }
@@ -88,7 +90,7 @@ var holds = map[string]string{
 var (
 	colors      = []string{"indigo", "blue", "cyan", "pink", "yellow", "green", "gray", "red", "purple", "orange", "brown"}
 	dateFormats = []string{"default", "DD/MM/YYYY", "MM/DD/YYYY", "YYYY/MM/DD", "MMMM DD, YYYY", "DD MMMM YYYY"}
-	emojiName   = regexp.MustCompile(`^:[a-z0-9_+'-]+:$`)
+	emojiName   = regexp.MustCompile(`^:` + nameform.Emoji + `:$`)
 )
 
 // Holds is the name the column's cells' value goes by, "" for one the list

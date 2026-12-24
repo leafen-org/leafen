@@ -32,7 +32,7 @@ func openAsTab(profile, user, address string) bool {
 	if !windowHasTabs || window == nil {
 		return false
 	}
-	tabs.ask(TabOpen{Address: address, From: "app", Profile: profile, User: user})
+	tabs.ask(TabOpen{Address: addressNow(profile, address), From: "app", Profile: profile, User: user})
 	showWindowForLink(window)
 	return true
 }
@@ -141,6 +141,6 @@ func openShownOnWeb() {
 		return
 	}
 	if id, _ := tabs.shownOwn(); id != "" {
-		tabs.openOnWeb(window, id)
+		go tabs.openOnWeb(window, TabPlace{ID: id})
 	}
 }

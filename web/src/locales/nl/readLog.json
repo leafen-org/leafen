@@ -6,12 +6,12 @@
   "serverOff": "De beheerders van deze server hebben het leeslogboek uitgeschakeld; alleen wat eerder is geregistreerd, wordt getoond.",
   "readers": "Wie leest dit logboek",
   "readersFullAccess": "Iedereen met volledige toegang",
-  "readersCompliance": "Alleen nalevingsbeheerders",
-  "readersFrom": "Ingesteld op alleen nalevingsbeheerders door {{name}}",
+  "readersCompliance": "Alleen compliancebeheerders",
+  "readersFrom": "Op {{name}} ingesteld op alleen compliancebeheerders",
   "empty": "Nog niets geregistreerd",
   "more": "Meer laden",
   "notAllowed": "Alleen personen met volledige toegang kunnen het leeslogboek bekijken.",
-  "complianceOnly": "Alleen nalevingsbeheerders kunnen dit leeslogboek bekijken",
+  "complianceOnly": "Alleen compliancebeheerders kunnen dit leeslogboek bekijken",
   "loadFailed": "Kan het leeslogboek niet laden",
   "shareLink": "Een deellink",
   "someone": "Iemand",
@@ -21,7 +21,7 @@
     "viewedLog": "bekeek het leeslogboek",
     "watchOn": "zette de registratie aan",
     "watchOff": "zette de registratie uit",
-    "readersCompliance": "beperkte dit logboek tot nalevingsbeheerders",
+    "readersCompliance": "beperkte dit logboek tot compliancebeheerders",
     "readersFullAccess": "liet iedereen met volledige toegang dit logboek bekijken"
   },
   "via": {
@@ -32,7 +32,7 @@
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Deellink",
-    "export": "Exporteren",
+    "export": "Export",
     "fileLink": "Bestandslink",
     "app": "App"
   }

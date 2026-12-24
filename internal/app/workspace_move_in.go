@@ -1,14 +1,15 @@
 package app
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"io"
 	"net/http"
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -29,7 +30,9 @@ import (
 // Leafen copies: an agent that guides the move never carries the content.
 
 const (
-	workspaceMoveCodePrefix  = "leafen-workspace-move-1:"
+	workspaceMoveCodePrefix = "leafen-workspace-move-1:"
+	// workspaceMoveCodeKept names a workspace's waiting code as kept.
+	workspaceMoveCodeKept    = "workspace-"
 	workspaceMoveInStoreKey  = "leafenWorkspaceMoveIn"
 	workspaceMoveBundleBytes = 64 << 30
 	// workspaceMoveAccountsWindow is how many accounts /accounts gives at a
@@ -70,23 +73,14 @@ type workspaceMoveInSlot struct {
 	// made is what the move made here beside the workspace's pages: that a
 	// failed one was let go (workspace_move_undo.go).
 	made workspaceMoveMade
-}
-
-// workspaceMoveInStatus is what the receiving side shows its owner and tells
-// the old server.
-type workspaceMoveInStatus struct {
-	State     string `json:"state"`
-	Code      string `json:"code,omitempty"`
-	ExpiresAt string `json:"expiresAt,omitempty"`
-	JobID     string `json:"jobId,omitempty"`
-	JobStatus string `json:"jobStatus,omitempty"`
-	ErrorCode string `json:"errorCode,omitempty"`
-	Pages     int    `json:"pages"`
-	Files     int    `json:"files"`
-	Comments  int    `json:"comments"`
-	// Moved is, once a moved workspace is in, who to invite and what to turn
-	// public again (workspace_move_access.go).
-	Moved *workspaceMovedSummary `json:"moved,omitempty"`
+	// Whether the old server still waits for it, and has heard it is in
+	// (workspace_move_awaited.go).
+	askedAt, heldSince atomic.Int64
+	toldDone           atomic.Bool
+	// from is where the old server is, and what it has said it knows
+	// (workspace_move_in_heard.go).
+	from        string
+	heard, kept atomic.Bool
 }
 
 func workspaceMoveInOf(app core.App, jobs *durableJobRunner) *workspaceMoveIn {
@@ -112,9 +106,11 @@ func registerWorkspaceMoveRoutes(event *core.ServeEvent, jobs *durableJobRunner)
 	out := workspaceMoveOutOf(event.App, jobs)
 	serverBackgroundOf(event.App).run("workspace moves under way", out.resume)
 	serverBackgroundOf(event.App).run("moved workspaces' follow-up", out.follow)
+	serverBackgroundOf(event.App).run("moved workspaces' people", func(ctx context.Context) { nameMovedWorkspacesPeople(ctx, event.App, jobs.ygo) })
 	event.Router.GET(apiRoot+"/workspaces/{workspaceId}/move-out", out.read)
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out/check", out.check).Bind(requestBodyLimit(64 << 10))
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out", out.start).Bind(requestBodyLimit(4 << 20))
+	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out/where", out.where).Bind(requestBodyLimit(4 << 10))
 }
 
 // current is a workspace's open move, closing one that ran out unused.
@@ -139,6 +135,7 @@ func (in *workspaceMoveIn) drop(slot *workspaceMoveInSlot) {
 		}
 	}
 	_ = forgetWorkspaceMoveInSlot(in.app, slot.workspaceID)
+	forgetMoveCode(in.app, workspaceMoveCodeKept+slot.workspaceID)
 	delete(in.slots, slot.workspaceID)
 }
 
@@ -158,37 +155,6 @@ func (in *workspaceMoveIn) owned(event *core.RequestEvent) (workspaceAuthorizati
 		return workspaceAuthorization{}, false
 	}
 	return authorization, true
-}
-
-func (in *workspaceMoveIn) project(app core.App, readerID, workspaceID string, slot *workspaceMoveInSlot) workspaceMoveInStatus {
-	if slot == nil {
-		// Whether the workspace is empty, which alone takes a workspace moved here.
-		status := workspaceMoveInStatus{State: "none"}
-		status.Pages, status.Files, status.Comments = workspaceMoveContentsShown(app, workspaceID)
-		if status.Pages > 0 {
-			status.Moved = readWorkspaceMovedSummary(app, readerID, workspaceID)
-		}
-		return status
-	}
-	status := workspaceMoveInStatus{State: slot.state, ExpiresAt: time.UnixMilli(slot.code.Expires).UTC().Format(time.RFC3339), JobID: slot.jobID}
-	if slot.state == workspaceMoveInWaiting {
-		status.Code = slot.encoded
-	}
-	if slot.jobID != "" {
-		// dropped read: a status's words only; unread, the job's state isn't added this time
-		if job, err := loadStoredJob(app, slot.jobID, slot.ownerID); err == nil {
-			status.JobStatus, status.ErrorCode = job.Status, job.ErrorCode
-			// A move that failed leaves nothing it made.
-			if workspaceMoveJobFailed(job.Status) {
-				serverBackgroundOf(app).behind("failed workspace move", func() { in.undoFailed(app, slot) })
-			}
-		}
-	}
-	status.Pages, status.Files, status.Comments = workspaceMoveContentsShown(app, slot.workspaceID)
-	if status.JobStatus == durableJobStatusCompleted {
-		status.Moved = readWorkspaceMovedSummary(app, readerID, slot.workspaceID)
-	}
-	return status
 }
 
 func (in *workspaceMoveIn) read(event *core.RequestEvent) error {
@@ -242,20 +208,11 @@ func (in *workspaceMoveIn) open(event *core.RequestEvent) error {
 	slot := &workspaceMoveInSlot{code: code, encoded: encodeMoveCode(workspaceMoveCodePrefix, code), secretSHA256: workspaceMoveSecretSHA256(code.Secret),
 		workspaceID: authorization.WorkspaceID, ownerID: authorization.PrincipalID, state: workspaceMoveInWaiting}
 	in.slots[authorization.WorkspaceID] = slot
+	// Its hour holds through a start of this server (move_code_kept.go).
+	if err := keepMoveCode(event.App, workspaceMoveCodeKept+slot.workspaceID, slot.encoded, slot.ownerID); err != nil {
+		event.App.Logger().Warn("workspace move: the code couldn't be kept through a start", "workspaceId", slot.workspaceID, "error", err)
+	}
 	return event.JSON(http.StatusOK, in.project(event.App, authorization.PrincipalID, authorization.WorkspaceID, slot))
-}
-
-func (in *workspaceMoveIn) close(event *core.RequestEvent) error {
-	authorization, ok := in.owned(event)
-	if !ok {
-		return nil
-	}
-	in.mu.Lock()
-	defer in.mu.Unlock()
-	if slot := in.current(authorization.WorkspaceID); slot != nil {
-		in.drop(slot)
-	}
-	return event.JSON(http.StatusOK, in.project(event.App, authorization.PrincipalID, authorization.WorkspaceID, nil))
 }
 
 // held is the move a request names when it carries the code's secret.
@@ -328,8 +285,7 @@ func (in *workspaceMoveIn) bundle(event *core.RequestEvent) error {
 	if slot == nil {
 		return workspaceMoveRefused(event)
 	}
-	upload, err := stageWorkspaceImportArchiveUpload(event.App.DataDir(), "workspace-move-"+slot.code.ID,
-		io.LimitReader(event.Request.Body, workspaceMoveBundleBytes+1))
+	upload, err := stageWorkspaceImportArchiveUpload(event.App.DataDir(), "workspace-move-"+slot.code.ID, workspaceMoveInBody(event))
 	in.mu.Lock()
 	defer in.mu.Unlock()
 	if err != nil || upload.Bytes > workspaceMoveBundleBytes {
@@ -354,7 +310,7 @@ func (in *workspaceMoveIn) history(event *core.RequestEvent) error {
 	in.mu.Unlock()
 	directory := filepath.Join(event.App.DataDir(), workspaceImportDirectory)
 	key := "workspace-move-" + slot.code.ID + ".history.ndjson"
-	sum, size, err := stageWorkspaceImportArchiveBytes(directory, key, io.LimitReader(event.Request.Body, workspaceMoveBundleBytes+1))
+	sum, size, err := stageWorkspaceImportArchiveBytes(directory, key, workspaceMoveInBody(event))
 	if err != nil || size > workspaceMoveBundleBytes {
 		if err == nil {
 			_ = removeWorkspaceImportSourceFile(event.App.DataDir(), key)
@@ -383,6 +339,9 @@ type workspaceMoveFinishInput struct {
 	// Access is who could open what there (workspace_move_access.go): the
 	// file it sent apart, or, from an older server, the lists or none.
 	Access *workspaceMoveAccess `json:"access,omitempty"`
+	// From is where the old server is, which then says when it has heard
+	// the workspace is here (workspace_move_in_heard.go).
+	From string `json:"from,omitempty"`
 }
 
 // finish starts the bundle import with the people paired, and has the
@@ -400,6 +359,8 @@ func (in *workspaceMoveIn) finish(event *core.RequestEvent) error {
 		return workspaceMoveRefused(event)
 	}
 	slot.state = workspaceMoveInImporting
+	slot.asked(nil)
+	slot.from = serverMoveOrigin(input.From)
 	upload := *slot.upload
 	var history *workspaceMoveHistorySource
 	if input.History != "" {
@@ -415,12 +376,14 @@ func (in *workspaceMoveIn) finish(event *core.RequestEvent) error {
 		in.mu.Unlock()
 		return apiErrorWithCause(event, status, errorCodeWorkspaceMoveFailed, message, "workspace_move", "finish", errorCodeWorkspaceMoveFailed, err)
 	}
+	// Who it invited goes by an ID of this workspace's (workspace_move_invitees.go).
+	nameWorkspaceMoveInvitees(slot.workspaceID, input.People)
 	accounts := map[string]bool{}
 	for index, person := range input.People {
 		// A bot an older server sends goes in unmatched.
 		if person.PairOf != "" {
 			input.People[index].TargetID = ""
-		} else if person.TargetID != "" {
+		} else if person.TargetID != "" && !person.Invitee {
 			accounts[person.TargetID] = true
 		}
 	}
@@ -467,22 +430,13 @@ func (in *workspaceMoveIn) finish(event *core.RequestEvent) error {
 	in.mu.Lock()
 	slot.jobID = jobID
 	in.mu.Unlock()
-	// It answers how bringing it in goes after this server starts again.
+	// It answers how bringing it in goes after this server starts again, the
+	// code handed over no longer waiting.
 	if err := keepWorkspaceMoveInSlot(event.App, slot); err != nil {
 		event.App.Logger().Warn("workspace move: couldn't keep the move coming in", "workspaceId", slot.workspaceID, "error", err)
 	}
+	forgetMoveCode(event.App, workspaceMoveCodeKept+slot.workspaceID)
 	return event.JSON(http.StatusAccepted, in.project(event.App, slot.ownerID, slot.workspaceID, slot))
-}
-
-// status tells the old server how bringing the workspace in goes.
-func (in *workspaceMoveIn) status(event *core.RequestEvent) error {
-	in.mu.Lock()
-	slot := in.held(event)
-	in.mu.Unlock()
-	if slot == nil {
-		return workspaceMoveRefused(event)
-	}
-	return event.JSON(http.StatusOK, in.project(event.App, slot.ownerID, slot.workspaceID, slot))
 }
 
 // errWorkspaceMoveCodeRefused is the other server saying the code opens nothing there now.

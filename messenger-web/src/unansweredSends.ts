@@ -9,6 +9,8 @@
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { changeWritten, readWritten } from "@leafen/shared-web/writtenHere";
 
+import type { Forwarding } from "./waitingFiles";
+
 /** A file a message goes with, up on the server already: what its upload is completed with, and what tells it here. A
  * clip says what it is too. */
 export type SentFile = {
@@ -20,6 +22,8 @@ export type SentFile = {
   alt_txt?: string;
   media?: { subtype: string; duration_ms: number; audio_wave_samples: number[] };
   thumb?: string;
+  // Not a file but a message it forwards.
+  forward?: Forwarding;
 };
 
 /** A message on its way: where it goes, its words and files, and when it was

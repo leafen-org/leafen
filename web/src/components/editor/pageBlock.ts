@@ -15,3 +15,11 @@ export function pageTitleContent(text: string, omit?: string) {
 export function isPageBlock(block: GraphBlock | undefined): boolean {
   return block?.type === "child_page" && block.content?.childPageId === block.id;
 }
+
+/** The page a sub-page block shows, by its own ID or, in older content, its page ID. */
+export function childPageBlockPageId(block: GraphBlock) {
+  for (const value of [block.content.childPageId, block.content.pageId]) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}

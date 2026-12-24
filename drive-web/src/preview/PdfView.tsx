@@ -1,16 +1,17 @@
 // A PDF's pages one under another, each drawn as it comes near, its words
 // over it to pick and find, its links to follow.
+import { keepPicksToWords } from "@leafen/shared-web/pickedWords";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { pictureOfPreview } from "../files/pictures";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import { PAGE_WIDTH } from "./kinds";
-import { drawPage, openPdf, pdfJs, type PdfDocument, type PdfPage } from "./pdf";
+import { drawPage, openPdf, pdfJs, type OpenedPdf, type PdfDocument, type PdfPage } from "./pdf";
 import { onlySeen, openSeen } from "./seen";
-import { pickWords } from "./selecting";
 import { bandOf } from "./sheetBands";
 import { failureOf, type ViewerProps } from "./viewer";
+import { PasswordAsked } from "./PasswordAsked";
 import { Waiting } from "./Waiting";
 
 const NEAR = "1200px 0px";
@@ -30,7 +31,7 @@ export function PdfView({ file, zoom, onDrawn, onFailed, onDocument }: ViewerPro
     (async () => {
       const url = onlySeen(file) ? null : await api.contentLink(file.id);
       if (!live) return;
-      const opened = url === null ? await openSeen(file) : await openPdf({ url: new URL(url, window.location.origin).href }, (wrong) =>
+      const opened: OpenedPdf = url === null ? await openSeen(file) : await openPdf({ url: new URL(url, window.location.origin).href }, (wrong) =>
         new Promise<string>((give) => live && setPassword({ wrong, give: (text) => (setPassword(null), give(text)) })));
       if (!live) return opened.close();
       close = opened.close;
@@ -41,7 +42,8 @@ export function PdfView({ file, zoom, onDrawn, onFailed, onDocument }: ViewerPro
       setSheet(Math.max(0, opened.document.sheets?.findIndex((one) => one.active) ?? 0));
       setPdf(opened.document);
       tell.current.onDocument(opened.document);
-      pictureOfPreview(file, { pdf: opened.document });
+      // The drive's lists show its picture to all who may see the file, the password or not.
+      if (!opened.shut) pictureOfPreview(file, { pdf: opened.document });
     })().catch((error: unknown) => live && tell.current.onFailed(failureOf(error)));
     return () => {
       live = false;
@@ -64,10 +66,10 @@ export function PdfView({ file, zoom, onDrawn, onFailed, onDocument }: ViewerPro
   // What the drawn pages leave out is said above them: a workbook's sheets past those drawn, a sheet's rows and columns,
   // a document's pages.
   const sheetsCut = shownSheet && pdf.cut?.sheets
-    ? t("preview.sheetsCut", { total: pdf.cut.sheets.toLocaleString(), count: sheets.length.toLocaleString() }) : "";
+    ? t("preview.sheetsHeld", { count: pdf.cut.sheets, shown: sheets.length }) : "";
   const cut = shownSheet?.cut
-    ? t("preview.sheetCut", { rows: shownSheet.cut.rows.toLocaleString(), columns: shownSheet.cut.columns.toLocaleString() })
-    : !shownSheet && pdf.cut?.pages ? t("preview.pagesCut", { total: pdf.cut.pages.toLocaleString(), count: sizes.length.toLocaleString() }) : "";
+    ? t("preview.sheetHolds", { rows: t("preview.rows", { count: shownSheet.cut.rows }), columns: t("preview.columns", { count: shownSheet.cut.columns }) })
+    : !shownSheet && pdf.cut?.pages ? t("preview.pagesHeld", { count: pdf.cut.pages, shown: sizes.length }) : "";
   const pages = (
     <>
       {sheetsCut && <p className="pv-cut pv-pages-cut">{sheetsCut}</p>}
@@ -114,20 +116,6 @@ export function PdfView({ file, zoom, onDrawn, onFailed, onDocument }: ViewerPro
   );
 }
 
-function PasswordAsked({ wrong, onGive }: { wrong: boolean; onGive: (text: string) => void }) {
-  const [text, setText] = useState("");
-  return (
-    <form className="pv-card" onSubmit={(event) => (event.preventDefault(), text && onGive(text))}>
-      <h2>{t("preview.passwordTitle")}</h2>
-      <p>{t(wrong ? "preview.passwordWrong" : "preview.passwordBody")}</p>
-      <input className="text-field" type="password" autoComplete="off" autoFocus aria-label={t("preview.password")} placeholder={t("preview.password")} value={text} onChange={(event) => setText(event.target.value)} />
-      <button className="pill-button primary" disabled={!text}>
-        {t("dialog.ok")}
-      </button>
-    </form>
-  );
-}
-
 function Page({ pdf, index, width, height, numbers, onCanvas, onSize }: {
   pdf: PdfDocument; index: number; width: number; height: number; /** How wide a sheet's rows' numbers are on it, which keep their place. */ numbers?: number;
   /** Told of its picture once drawn. */ onCanvas?: (canvas: HTMLCanvasElement) => void; onSize: (size: { width: number; height: number }) => void;
@@ -149,7 +137,6 @@ function Page({ pdf, index, width, height, numbers, onCanvas, onSize }: {
     if (!near || !holder) return;
     let live = true;
     let drawn: PdfPage | null = null;
-    let letGo: (() => void) | null = null;
     void (async () => {
       const page = await pdf.getPage(index + 1);
       if (!live) return;
@@ -169,7 +156,7 @@ function Page({ pdf, index, width, height, numbers, onCanvas, onSize }: {
       const { TextLayer } = await pdfJs();
       await new TextLayer({ textContentSource: page.streamTextContent(), container: words, viewport }).render();
       if (!live) return;
-      letGo = pickWords(words);
+      keepPicksToWords(words);
       holder.dataset.drawn = "1";
       holder.dispatchEvent(new CustomEvent("drawn"));
       for (const note of await page.getAnnotations()) {
@@ -195,7 +182,6 @@ function Page({ pdf, index, width, height, numbers, onCanvas, onSize }: {
     })().catch(() => undefined);
     return () => {
       live = false;
-      letGo?.();
       delete holder.dataset.drawn;
       holder.replaceChildren();
       drawn?.cleanup();
@@ -214,7 +200,7 @@ async function goTo(pdf: PdfDocument, named: unknown, from: HTMLElement): Promis
 
 /**
  * The pages small, beside them: the one read marked, a press goes to it; the button over them that shows them or puts them
- * away; and at the foot the one that puts that pane away whole or shows it, as the original's: each says what it will do.
+ * away; and at the foot the one that puts that pane away whole or shows it: each says what it will do.
  */
 export function PdfThumbs({ shown, onShow, pane, onPane, ...pages }: {
   pdf: PdfDocument; at: number; onGo: (page: number) => void; shown: boolean; onShow: (shown: boolean) => void; pane: boolean; onPane: (shown: boolean) => void;

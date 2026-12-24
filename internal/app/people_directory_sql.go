@@ -8,7 +8,7 @@ package app
 // and so does its database's rows (bringPeopleDatabase).
 func peopleDirectorySQL(shown string) string {
 	return workspaceGuestSharesSQL + `
-		SELECT [[person]].[[user_id]], [[person]].[[display_name]], [[person]].[[avatar]], [[user]].[[email]],
+		SELECT [[person]].[[user_id]], [[person]].[[display_name]], [[person]].[[avatar]], COALESCE([[person]].[[kept_email]], [[user]].[[email]]) AS [[email]],
 			COALESCE([[profile]].[[about]], '') AS [[about]],
 			CASE WHEN [[person]].[[suspended]] != 0 THEN 'deactivated'
 				WHEN [[person]].[[guest]] = 1 THEN 'guest'
@@ -18,10 +18,10 @@ func peopleDirectorySQL(shown string) string {
 		FROM (
 			-- Each side names its columns, so a column the members' list gains
 			-- (2026-11-05: when each came) can't leave the two sides apart.
-			SELECT [[member]].[[user_id]], [[member]].[[display_name]], [[member]].[[avatar]], [[member]].[[suspended]], 0 AS [[guest]]
+			SELECT [[member]].[[user_id]], [[member]].[[display_name]], [[member]].[[avatar]], [[member]].[[suspended]], 0 AS [[guest]], NULL AS [[kept_email]]
 			FROM (` + workspacePeopleSQL() + shown + `) [[member]]
 			UNION ALL
-			SELECT [[user]].[[id]], [[user]].[[name]], [[user]].[[profile_avatar]], ` + organizationSuspendedSQL("[[user]].[[id]]") + `, 1
+			SELECT [[user]].[[id]], [[user]].[[name]], [[user]].[[profile_avatar]], ` + organizationSuspendedSQL("[[user]].[[id]]") + `, 1, NULL
 			FROM {{users}} [[user]]
 			WHERE [[user]].[[id]] IN (SELECT [[account_id]] FROM [[guest_share]] WHERE [[account_id]] IS NOT NULL)` + shown + `
 			UNION ALL` + peopleFormerPeopleSQL(shown) + `

@@ -1,20 +1,24 @@
-// The messenger's words, the same as Slack's in each language (the messenger
-// reads as Slack does, translations included), one bundle a language:
+// The messenger's words, one bundle a language:
 // locales/<language>/messenger.json, the messenger's own — its screens never
-// load another service's words, so an app carrying only the messenger
-// carries only these. English is the source every other language follows;
-// a language without its bundle reads English. A language is fetched as it is
-// spoken (readWords), one at a time: the bundles are most of the words an app
-// in many languages has, and a person reads one.
+// load another service's words, so an app carrying only the messenger carries
+// only these. English is the source every other language follows; a language
+// without its bundle reads English. A language is fetched as it is spoken
+// (readWords), one at a time: the bundles are most of the words an app in many
+// languages has, and a person reads one.
 import { loadSession } from "@leafen/shared-web/authSessionStore";
-import { currentLanguagePreference, resolvedLanguageForPreference } from "@leafen/shared-web/languages";
+import { heldApart, lineWords, numberText, valueText, type AskedWith, type LineOf } from "@leafen/shared-web/countedWords";
+import { readWriting } from "@leafen/shared-web/languageWriting";
+import { currentLanguagePreference, documentDirectionForLanguage, resolvedLanguageForPreference } from "@leafen/shared-web/languages";
+import { toldTogether } from "@leafen/shared-web/sentenceGap";
 
 import en from "./locales/en/messenger.json";
 
-export type Word = keyof typeof en;
+/** The messenger's words as its screens ask for them: one that counts has a
+ * form a key (countedWords.ts), and is asked for by its line, with `count`. */
+export type Word = LineOf<keyof typeof en>;
 /** Whether a word is one of the messenger's. */
 export const isWord = (word: string): word is Word => Object.hasOwn(en, word);
-type Catalog = { [K in Word]: string };
+type Catalog = Record<string, string>;
 
 const bundles = import.meta.glob<Partial<Catalog>>(["./locales/*/messenger.json", "!./locales/en/messenger.json"], { import: "default" });
 const readers: Record<string, () => Promise<Partial<Catalog>>> = {};
@@ -34,13 +38,16 @@ export function messengerLanguageOf(language: string): string {
 }
 
 /** Fetches a language's words, so words() speaks it; whether it does. One
- * that doesn't come is asked for once more, and English is spoken meanwhile. */
+ * that doesn't come is asked for once more, and English is spoken meanwhile.
+ * The browser writes its days and numbers by then too (languageWriting.ts). */
 export async function readWords(language: string): Promise<boolean> {
+  const writing = readWriting(language);
   for (let tries = 0; !catalogs[language] && tries < 2; tries++) {
     if (tries) await new Promise((later) => setTimeout(later, 800));
     const read = await readers[language]?.().catch(() => null);
     if (read) catalogs[language] = read;
   }
+  await writing;
   return Boolean(catalogs[language]);
 }
 
@@ -52,13 +59,34 @@ export function messengerLanguage(userId = loadSession()?.user.id ?? ""): string
 }
 
 /** A word in the messenger's language, its {names} filled in; a word its
- * bundle lacks reads in English. */
+ * bundle lacks reads in English. In a language read from the right, a name put
+ * into a line reads its own way there, its "#" or "@" with it, and so does a
+ * line in English among its own (heldApart). */
 export function words(language = messengerLanguage()) {
   const catalog = catalogs[language] ?? en;
-  return (word: Word, fill: Record<string, string | number> = {}) =>
-    (catalog[word] ?? en[word]).replace(/\{(\w+)\}(가(?= ))?/g, (whole, name: string, after = "") =>
-      name in fill ? `${fill[name]}${after && closed(String(fill[name])) ? "이" : after}` : whole);
+  const spoken = catalogs[language] ? language : "en";
+  const fromRight = documentDirectionForLanguage(spoken) === "rtl";
+  return <Line extends Word>(word: Line, ...[fill = {}]: AskedWith<keyof typeof en, Line>) => {
+    const line = lineWords(catalog, en, spoken, word, fill.count).replace(/([#@]?)\{(\w+)\}(가(?= ))?/g, (whole, sign: string, name: string, after = "") => {
+      const value = valueText(fill, name, spoken);
+      if (value === undefined) return whole;
+      return `${fromRight ? heldApart(`${sign}${value}`) : `${sign}${value}`}${after && closed(value) ? "이" : after}`;
+    });
+    // Words of several lines are a page's or a message's, not a line of the screen's.
+    return fromRight && !line.includes("\n") && lineWords(catalog, {}, spoken, word, fill.count) === word ? `\u2068${line}\u2069` : line;
+  };
 }
+
+/** A name as a line of the messenger's holds it, among others or beside a note (namesSaid.ts). */
+export const inLine = (name: string): string => (documentDirectionForLanguage(messengerLanguage()) === "rtl" ? heldApart(name) : name);
+
+export { asName } from "@leafen/shared-web/countedWords";
+
+/** What is told one after another, as one line in the messenger's language, those left out aside. */
+export const sentences = (t: Words, parts: readonly (string | false | null | undefined)[]): string => toldTogether(parts, (line) => t("sentenceEnd", { line }));
+
+/** A number as the messenger's words write it. */
+export const formatNumber = (value: number, options?: Intl.NumberFormatOptions): string => numberText(value, messengerLanguage(), options);
 
 // Whether a word ends in a Hangul syllable closed by a consonant, after which
 // Korean says 이 for 가.

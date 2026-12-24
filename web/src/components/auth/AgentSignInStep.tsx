@@ -12,6 +12,7 @@ import { AgentSignInNumber } from "./AgentSignInNumber";
 import { isSessionCapacity } from "./authGateRounds";
 import { errorField } from "@/lib/errorField";
 import { unitsLeft } from "@/lib/serverClock";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 
 // "number": approved, waiting for the number the agent got; "ended": a wrong number the fifth time;
 // "refused": the account's organization keeps agents from approving its logins.
@@ -193,14 +194,12 @@ export function AgentSignInStep({ busy, onSession, back }: {
     return () => clearTimeout(done);
   }, [copied]);
 
-  const sentence = start ? t("authGate:agentSignInSentence", { code: start.code }) : "";
+  const sentence = start ? t("authGate:agentSignInSentence", { code: start.code, copied: true }) : "";
   // What is left on the server's clock: the five-minute code reads 5, never 6 (lib/serverClock.ts).
   const minutes = start ? Math.max(1, unitsLeft(start.expiresAt, 60_000, now)) : 0;
   const over = phase === "declined" || phase === "refused" || phase === "expired" || phase === "ended" || phase === "failed";
   const numberMinutes = numberUntil ? Math.max(1, unitsLeft(numberUntil, 60_000, now)) : minutes;
   const shown = start && !over ? start.code : "";
-  // The sentence as it is sent, its code drawn whole: a marker stands for it.
-  const [before, after = ""] = t("authGate:agentSignInSentence", { code: "\u0001" }).split("\u0001");
   // The code to send, while it is the step's: not once its number goes in, nor at the account's limit after it.
   const sentenceBox = phase === "number" || phase === "capacity" ? null : (
     <>
@@ -210,7 +209,8 @@ export function AgentSignInStep({ busy, onSession, back }: {
         <p>{t(thisWindowKey("authGate:agentSignInBody", "authGate:agentSignInBodyApp"))}</p>
       </div>
       <div className={agent.sentence} data-agent-sign-in-code={shown || "none"}>
-        <p className={agent.words}>{before}<span className={agent.code}>{shown || "···-···-···"}</span>{after}</p>
+        {/* The sentence as it is sent, its code drawn whole. */}
+        <p className={agent.words}>{sentencePlaces({ code: <span className={agent.code}>{shown || "···-···-···"}</span> }, (at) => t("authGate:agentSignInSentence", at))}</p>
         {/* Drawn with its code, it takes the focus then: Enter copies. */}
         {shown ? (
           <button className={`${styles.secondary} ${styles.withIcon} ${agent.copy}`} type="button" disabled={busy} autoFocus

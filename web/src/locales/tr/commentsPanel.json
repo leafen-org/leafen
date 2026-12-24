@@ -13,7 +13,7 @@
     "resolved": "Çözüldü"
   },
   "anchor": {
-    "commentingOn": "Yorum yapılıyor",
+    "commentingOn": "Şuna yorum yapılıyor",
     "commentingOnSelectedText": "Seçili metne yorum yapılıyor",
     "selectedBlock": "Seçili blok",
     "onSelectedText": "Seçili metne yorum",
@@ -50,7 +50,8 @@
     "emptyReply": "(boş yanıt)",
     "unread": "Okunmamış",
     "reactedSelf": "<name>Siz</name> tepki verdiniz",
-    "reacted": "tepki verdi",
+    "reactedBy_one": "Tepki veren: <names/>",
+    "reactedBy_other": "Tepki verenler: <names/>",
     "newLine": "Yeni",
     "resolved": "Çözüldü",
     "resolvedTitle": "Çözülen tartışma",
@@ -71,15 +72,15 @@
     "placeholder": "Yanıtla…",
     "addComment": "Yorum ekle…",
     "send": "Yorum gönder",
-    "discardConfirm": "Yazdığınız yanıttan vazgeçmek istiyor musunuz?",
-    "discard": "Vazgeç"
+    "discardConfirm": "Yazdığınız yanıt atılsın mı?",
+    "discard": "At"
   },
   "edit": {
     "aria": "Yorumu düzenle",
     "cancel": "Yorum düzenlemeyi iptal et",
     "save": "Yorumu güncelle",
-    "discardConfirm": "Bu yorumdaki değişikliklerden vazgeçilsin mi?",
-    "discard": "Vazgeç"
+    "discardConfirm": "Bu yorumdaki değişiklikler atılsın mı?",
+    "discard": "At"
   },
   "delete": {
     "commentConfirm": "Bu yorum silinsin mi?"
@@ -115,7 +116,8 @@
     "customEmoji": "çalışma alanı emojisi",
     "resolve": "Çöz",
     "sheetTitle": "Tepkiler",
-    "tip": "{{names}} <dim>şununla tepki verdi:</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>şu tepkiyi verdi:</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>şu tepkiyi verdi:</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Okunmadı olarak işaretle",
@@ -139,8 +141,8 @@
     "viewAll": "Tümünü gör",
     "newSection": "Yeni",
     "earlierSection": "Daha önce",
-    "replyPrefix": "Yanıt:",
-    "caughtUp": "Her şeyi gördünüz",
+    "replied": "Yanıt: {{words}}",
+    "caughtUp": "Okunacak yeni bir şey yok",
     "noOpen": "Açık tartışma yok",
     "noMatch": "Filtreyle eşleşen tartışma yok",
     "applyFilter": "Tartışmaları görmek için filtreleri uygulayın",
@@ -152,13 +154,13 @@
     "status": "Durum",
     "open": "Açık",
     "unread": "Okunmamış",
-    "read": "Okundu",
+    "read": "Okunmuş",
     "resolved": "Çözüldü",
     "people": "Kişiler",
     "everyone": "Herkes",
     "today": "Bugün",
     "yesterday": "Dün",
-    "youMark": "(Siz)"
+    "youMark": "(siz)"
   },
   "attachments": {
     "attach": "Dosya ekle",
@@ -168,15 +170,15 @@
     "slideOn": "Daha fazla dosya göster",
     "uploadFailed": "{{name}} yüklenemedi",
     "failed": "Yüklenemedi",
-    "limit_one": "Bir yorumda en fazla {{count}} dosya bulunabilir.",
-    "limit_other": "Bir yorumda en fazla {{count}} dosya bulunabilir.",
+    "limit_one": "Bir yorumda en fazla {{count}} dosya bulunabilir",
+    "limit_other": "Bir yorumda en fazla {{count}} dosya bulunabilir",
     "limitOk": "Tamam",
     "file": "Dosya",
-    "image": "Resim",
+    "image": "Görsel",
     "delete": "Sil",
     "viewOriginal": "Orijinali görüntüle",
     "downloadItem": "İndir",
-    "download": "{{name}} indir",
+    "download": "{{name}} dosyasını indir",
     "more": "{{name}} için daha fazla",
     "morePictures_one": "{{count}} resim daha",
     "morePictures_other": "{{count}} resim daha"

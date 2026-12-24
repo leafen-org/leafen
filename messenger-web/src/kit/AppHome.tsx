@@ -1,10 +1,12 @@
 // An app's own place: its home as it drew it for its reader, its messages,
-// and what it is (its Home, Messages and About tabs, as Slack's).
-import { useContext, useEffect, useState, type ReactNode } from "react";
+// and what it is (its Home, Messages and About tabs).
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { callMethod } from "../api";
+import type { AppObject } from "../appsWire.generated";
 import { whyWords } from "../FailedLine";
-import { useLive } from "../liveBus";
+import * as I from "../icons";
+import { broadcast, useLive } from "../liveBus";
 import type { Words } from "../words";
 import { AppConnect } from "./AppConnect";
 import { Blocks } from "./Blocks";
@@ -14,31 +16,51 @@ import { PeopleContext } from "../usePeople";
 import { KitPlaceContext, SCREEN } from "./screen";
 import { useKitState } from "./useKitState";
 
-export type AppInfo = { id: string; name: string; description?: string; long_description?: string; home?: boolean; messages?: boolean; messages_read_only?: boolean; assistant?: boolean;
-  // Standardized sign-in to its own service (AppConnect.tsx).
-  user_connections?: boolean;
-  // An agent's Messages tab (AgentIntro.tsx).
-  agent?: { description: string; suggested_prompts: { title: string; message: string }[]; actions: { name: string; description?: string }[]; tasks: boolean } };
+// What it is, its standardized sign-in (AppConnect.tsx) and an agent's
+// Messages tab (AgentIntro.tsx).
+export type AppInfo = AppObject;
 export type AppPlace = "home" | "messages" | "history" | "about";
+
+// The tab asked for from outside its conversation (its card's About), taken as it opens.
+let wanted: { app: string; tab: AppPlace } | null = null;
+/** Opens an app at a tab: its conversation, opened with this, shows it. */
+export function wantAppTab(app: string, tab: AppPlace) {
+  wanted = { app, tab };
+  broadcast({ type: "app_tab" });
+}
 
 /** The app a conversation with a bot is with, and which of its tabs is open:
  * the app named on its bot's profile, or the installed app whose bot it is
- * (a guest knows no bot outside their conversations). */
-export function useAppPlace(bot: string) {
+ * (a guest knows no bot outside their conversations). It opens at its
+ * messages where some wait to be read, else at its home. */
+export function useAppPlace(bot: string, waiting = false) {
   const users = useContext(PeopleContext).users;
   const offers = useContext(KitPlaceContext)?.offers;
   const app = (bot && (users[bot]?.profile?.api_app_id || offers?.apps.find((one) => one.bot_user === bot)?.id)) || "";
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [tab, setTab] = useState<AppPlace>("messages");
+  // Whether something waited as it opened: read, it stays where it is.
+  const waits = useRef(waiting);
+  const take = (id: string) => {
+    if (wanted?.app !== id) return "";
+    const { tab } = wanted;
+    wanted = null;
+    return tab;
+  };
+  useLive((event) => {
+    const asked = event.type === "app_tab" && info ? take(info.id) : "";
+    if (asked) setTab(asked);
+  });
   useEffect(() => {
+    waits.current = waiting;
     setInfo(null);
     if (!app) return;
     let alive = true;
     void callMethod("apps.info", { app_id: app }).then((answer) => {
       if (!alive || !answer.ok) return;
-      const found = answer.app as AppInfo;
+      const found: AppInfo = answer.app;
       setInfo(found);
-      setTab(found.home && !found.assistant ? "home" : "messages");
+      setTab(take(found.id) || (found.home && !found.assistant && !waits.current ? "home" : "messages"));
     });
     return () => {
       alive = false;
@@ -48,11 +70,12 @@ export function useAppPlace(bot: string) {
 }
 
 export function AppTabs({ t, info, tab, onTab }: { t: Words; info: AppInfo; tab: AppPlace; onTab: (tab: AppPlace) => void }) {
-  const tabs: [AppPlace, string][] = [...(info.home ? [["home", t("appHome")] as [AppPlace, string]] : []),
-    ["messages", t(info.assistant ? "talkNow" : "appMessages")], ...(info.assistant ? [["history", t("talkHistory")] as [AppPlace, string]] : []), ["about", t("appAbout")]];
+  type Tab = [AppPlace, string, typeof I.Home];
+  const tabs: Tab[] = [...(info.home ? [["home", t("appHome"), I.Home] as Tab] : []),
+    ["messages", t(info.assistant ? "talkNow" : "appMessages"), I.Bubbles], ...(info.assistant ? [["history", t("talkHistory"), I.History] as Tab] : []), ["about", t("appAbout"), I.Info]];
   return (
     <div className="m-kit-tabs" role="tablist" aria-label={info.name} data-view-head="">
-      {tabs.map(([id, words]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)}>{words}</button>)}
+      {tabs.map(([id, words, Mark]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)}><Mark size={16} />{words}</button>)}
       {info.user_connections && <span className="m-kit-tabs-end"><AppConnect t={t} app={info.id} /></span>}
     </div>
   );

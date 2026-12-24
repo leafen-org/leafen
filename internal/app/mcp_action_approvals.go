@@ -11,6 +11,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/meant"
 )
 
 // Before an action the key rules confirm (user_key_routes.go) — something
@@ -88,7 +89,7 @@ func mcpActionFamily(operation string) string {
 	case strings.Contains(path, "permanent") || ends("/purge", "/trash/empty", "/file-cleanup", "/files/{fileId}/delete") ||
 		strings.Contains(path, "/deleted-") && ends("/delete") || method == http.MethodDelete && path == "/workspaces/{workspaceId}":
 		return "delete"
-	case strings.HasPrefix(path, "/admin/") || ends("/move-out"):
+	case strings.HasPrefix(path, "/admin/") || ends("/move-out", "/move-out/where"):
 		return "account"
 	case strings.Contains(path, "/members") || strings.Contains(path, "/guests/") || strings.Contains(path, "/invitations/") ||
 		ends("/owner-transfer"):
@@ -158,13 +159,9 @@ func mcpActionAsk(app core.App, current func(path string) map[string]any, person
 	if words.Final {
 		do = mcpActionAskDoFinal
 	}
-	lines := []string{do.in(language) + mcpActionLine(words)}
+	lines := []string{do.in(language) + mcpActionLine(words).In(language)}
 	for _, change := range words.Changes {
-		if change.Before != "" {
-			lines = append(lines, change.Field+": "+change.Before+" → "+change.After)
-		} else {
-			lines = append(lines, change.Field+": "+change.After)
-		}
+		lines = append(lines, change.line().In(language))
 	}
 	if words.Unchanged > 0 {
 		lines = append(lines, fmt.Sprintf(mcpActionAskUnchanged.in(language), words.Unchanged))
@@ -182,9 +179,9 @@ func requireMCPActionApproval(event *core.RequestEvent, key userKeyAuthority, ru
 }
 
 // requireMCPActionApprovalSaying is requireMCPActionApproval whose question
-// also says what more the action does (more, in the person's language).
+// also says what more the action does (more).
 func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthority, rule userKeyRule, inputHash string, body []byte,
-	more func(language string) []string) (bool, error) {
+	more []meant.Line) (bool, error) {
 	app := event.App
 	authority := mcpActionAuthority(event, key)
 	operation := event.Request.Method + " " + rule.path
@@ -220,16 +217,18 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 	}
 	// What a move opens (more) is sharing, whatever the route moving it is.
 	kind := mcpAskedKind(operation)
-	if more != nil {
+	if len(more) > 0 {
 		kind = "sharing"
 	}
 	// An installed app's person is asked by the platform (person_app_asks.go).
 	if key.personApp() {
-		return askPersonApp(event, personAppPageQuestion(app, current, authority.owner(), operation, kind, preview, more))
+		language := personAppLanguage(app, authority.owner())
+		described := describeMCPAction(app, current, authority.owner(), operation, preview, language)
+		return askPersonApp(event, personAppPageQuestion(described, operation, kind, body, more, language))
 	}
 	ask := mcpActionAsk(app, current, authority.owner(), operation, kind, preview, authority.Agent)
-	if more != nil {
-		ask.Question = strings.Join(append([]string{ask.Question}, more(ask.Language)...), "\n")
+	if len(more) > 0 {
+		ask.Question = strings.Join(append([]string{ask.Question}, sentences(more, ask.Language)...), "\n")
 	}
 	if rule.everyTime {
 		ask.Effect, ask.ForHour = mcpActionAskEffectEveryTime.in(ask.Language), ""

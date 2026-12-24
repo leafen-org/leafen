@@ -1,13 +1,14 @@
-// A profile's layout as Slack's profile configuration has it: its sections
-// in their order, a field's section by its ID, the organization's standard
-// fields by the names the screens give them, and the words a field's kind
-// goes by — what the profile pane and the admin page both read.
+// A profile's layout as the profile configuration has it: its sections in their
+// order, a field's section by its ID, the organization's standard fields by the
+// names the screens give them, and the words a field's kind goes by — what the
+// profile pane and the admin page both read.
+import type { TeamProfileField } from "./teamWire.generated";
 import type { Word, Words } from "./words";
 
-export type Field = {
-  id: string; label: string; hint: string; type: string; possible_values: string[] | null; is_hidden: boolean;
-  section_id?: string; source?: string; scim_attribute?: string; standard?: string; is_searchable?: boolean;
-};
+/** A field as the screens hold it: what every one has, and what the
+ * server gives one it keeps (a new one has none of it yet). */
+export type Field = Pick<TeamProfileField, "id" | "label" | "hint" | "type" | "possible_values" | "is_hidden">
+  & Partial<Pick<TeamProfileField, "section_id" | "source" | "scim_attribute" | "standard" | "is_searchable">>;
 export type Section = "header" | "contact" | "people" | "org" | "about" | "other";
 
 export const SECTIONS: [Section, Word][] = [

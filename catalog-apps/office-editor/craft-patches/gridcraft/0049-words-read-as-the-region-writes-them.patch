@@ -1,0 +1,629 @@
+diff --git a/crates/core/src/parse.rs b/crates/core/src/parse.rs
+index ca3dfe7..e7b8009 100644
+--- a/crates/core/src/parse.rs
++++ b/crates/core/src/parse.rs
+@@ -97,7 +97,7 @@ fn parse_numeric(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, Option<&'
+         if inner.strip_prefix('$').map_or(inner.as_str(), str::trim_start).starts_with(['-', '+', '(']) {
+             return None;
+         }
+-        let parsed = parse_plain(&inner, r).or_else(|| parse_fraction(&inner, r).map(|n| (n, Some("# ?/?"))));
++        let parsed = parse_plain(&inner, r).or_else(|| typed_fraction(&inner, r).map(|n| (n, Some("# ?/?"))));
+         return parsed.map(|(n, f)| (-n, f));
+     }
+     parse_unparenthesised(t, sys, r)
+@@ -111,7 +111,7 @@ fn parse_unparenthesised(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, O
+     if let Some(parsed) = parse_plain(t, r) {
+         return Some(parsed);
+     }
+-    if let Some(res) = parse_fraction(t, r) {
++    if let Some(res) = typed_fraction(t, r) {
+         return Some((res, Some("# ?/?")));
+     }
+     if let Some(res) = parse_datetime(t, sys, r) {
+@@ -153,8 +153,47 @@ fn groups_ok(groups: &[&str], grouping: Grouping) -> bool {
+     }
+ }
+ 
++/// A mixed fraction, where one is read: a workbook with a region of its own keeps `1 1/2` as text.
++fn typed_fraction(t: &str, r: Reading) -> Option<f64> {
++    if r.own() { None } else { parse_fraction(t, r) }
++}
++
++/// The currencies' signs a workbook with a region of its own reads an amount with beside the region's:
++/// the euro's anywhere, on either side of the number, and the dollar's before it where the region's own
++/// dollar has more to its sign or comes after the number (`$5` in Canadian French).
++fn other_signs(r: Reading) -> &'static [&'static str] {
++    match r.currency {
++        _ if !r.own() => &[],
++        "R$" | "HK$" => &["$", "€"],
++        "$" if !r.currency_first() => &["$", "€"],
++        _ => &["€"],
++    }
++}
++
++/// `s` without the sign of another currency before or after it, and the formats that show it there.
++fn without_other_currency(s: &str, r: Reading) -> Option<(&str, [&'static str; 2])> {
++    other_signs(r).iter().find_map(|sign| {
++        let first = [format!("\"{sign}\"#,##0.00"), format!("\"{sign}\"#,##0")];
++        let last = [format!("#,##0.00 \"{sign}\""), format!("#,##0 \"{sign}\"")];
++        let (rest, [exact, whole]) = match (s.strip_prefix(sign), s.trim_end().strip_suffix(sign)) {
++            (Some(rest), _) => (rest.trim_start(), first),
++            (None, Some(rest)) => (rest.trim_end(), last),
++            (None, None) => return None,
++        };
++        Some((rest, [interned(exact), interned(whole)]))
++    })
++}
++
+ /// Signs, currency, group separators, percent, exponent.
+ fn parse_plain(t: &str, r: Reading) -> Option<(f64, Option<&'static str>)> {
++    // The marks Arabic, Persian and Urdu write numbers with, beside those their regions show.
++    if r.own() && r.decimal == '.' && t.contains(['\u{66b}', '\u{66c}']) && matches!(r.tag, "ar-EG" | "fa-IR" | "ur-PK") {
++        return parse_plain(&t.replace('\u{66b}', ".").replace('\u{66c}', ","), r);
++    }
++    // A plain space parts no thousands in a workbook with a region of its own, where `1 234` is text; the
++    // space cells show there (NBSP) does.
++    let is_group = |c: char| r.is_group(c) && !(r.own() && c == ' ');
++    let mut other = None;
+     let mut s = t;
+     let mut neg = false;
+     let mut currency = false;
+@@ -178,6 +217,14 @@ fn parse_plain(t: &str, r: Reading) -> Option<(f64, Option<&'static str>)> {
+         currency = true;
+         s = rest.trim_end();
+     }
++    if !currency && let Some((rest, formats)) = without_other_currency(s, r) {
++        (currency, other) = (true, Some(formats));
++        s = rest;
++        if !neg && let Some(rest) = s.strip_prefix('-') {
++            neg = true;
++            s = rest;
++        }
++    }
+     if let Some(rest) = s.strip_suffix('%') {
+         percent = true;
+         s = rest.trim_end();
+@@ -187,15 +234,16 @@ fn parse_plain(t: &str, r: Reading) -> Option<(f64, Option<&'static str>)> {
+         return None;
+     }
+     // Where the decimal is not a point, a point is only valid as a group separator.
+-    if r.decimal != '.' && s.contains('.') && !r.is_group('.') {
++    if r.decimal != '.' && s.contains('.') && !is_group('.') {
+         return None;
+     }
+-    let has_sep = s.chars().any(|c| r.is_group(c));
++    let has_sep = s.chars().any(is_group);
+     let digits: String = if has_sep {
+         // Group separators must split the integer part into valid groups.
+         let (int, frac) = s.split_once(r.decimal).map_or((s, None), |(a, b)| (a, Some(b)));
+-        let groups: Vec<&str> = int.split(|c| r.is_group(c)).collect();
+-        if !groups_ok(&groups, r.grouping) {
++        let groups: Vec<&str> = int.split(is_group).collect();
++        // `1,5E3` is no number with thousands apart.
++        if !groups_ok(&groups, r.grouping) || r.own() && !int.chars().all(|c| c.is_ascii_digit() || is_group(c)) {
+             return None;
+         }
+         let mut d = groups.concat();
+@@ -229,7 +277,8 @@ fn parse_plain(t: &str, r: Reading) -> Option<(f64, Option<&'static str>)> {
+     }
+     let decimals = digits.contains('.');
+     let fmt = if currency {
+-        Some(if decimals { r.currency_format } else { r.currency_format_int })
++        let [exact, whole] = other.unwrap_or([r.currency_format, r.currency_format_int]);
++        Some(if decimals { exact } else { whole })
+     } else if percent {
+         Some(if decimals { "0.00%" } else { "0%" })
+     } else if sci {
+@@ -295,7 +344,8 @@ fn split_ampm(lower: &str, r: Reading) -> (String, Option<bool>) {
+     let words: [(&str, bool); 4] = [(&region_am, false), (&region_pm, true), ("am", false), ("pm", true)];
+     for (w, pm) in words {
+         // Only a non-ASCII word (`午後`) may come first.
+-        let after = if !r.before && !w.is_ascii() && r.date_order == DateOrder::Ymd { None } else { lower.strip_suffix(w) };
++        let first = !r.before && !w.is_ascii() && matches!(r.tag.split('-').next(), Some("ko" | "ja" | "zh"));
++        let after = if first { None } else { lower.strip_suffix(w) };
+         let stripped = after.or_else(|| if w.is_ascii() { None } else { lower.strip_prefix(w) });
+         if let Some(b) = stripped {
+             return (b.trim().to_string(), Some(pm));
+@@ -310,11 +360,31 @@ fn split_ampm(lower: &str, r: Reading) -> (String, Option<bool>) {
+     (lower.to_string(), None)
+ }
+ 
++/// Whether a full stop sets the hour, the minutes and the seconds of a time apart in the region
++/// (`15.30`), which reads it so with a colon too.
++fn dotted_times(r: Reading) -> bool {
++    r.own() && (r.time_sep == '.' || matches!(r.tag, "it-IT" | "sv-SE"))
++}
++
++/// A time with full stops in it, its minutes and seconds in two digits each: `15.30`, `9.05.30`.
++/// With the format that shows it as typed.
++fn parse_dotted_time(t: &str, r: Reading) -> Option<(f64, &'static str)> {
++    let parts: Vec<&str> = t.split('.').collect();
++    let (hour, rest) = parts.split_first()?;
++    if !dotted_times(r) || !matches!(rest.len(), 1 | 2) || !matches!(hour.len(), 1 | 2) || rest.iter().any(|p| p.len() != 2) {
++        return None;
++    }
++    let (time, ..) = parse_time(&parts.join(":"), r)?;
++    let hours = if hour.starts_with('0') && hour.len() == 2 { "hh" } else { "h" };
++    (time < 1.0).then(|| (time, interned(format!("{hours}.mm{}", if rest.len() == 2 { ".ss" } else { "" }))))
++}
++
+ /// Time part: `h:mm`, `h:mm:ss`, `h:mm:ss.000`, `h AM`, with optional AM/PM.
+ fn parse_time(t: &str, r: Reading) -> Option<(f64, bool, bool)> {
+     let lower = t.trim().to_lowercase();
+     let (body, ampm) = split_ampm(&lower, r);
+-    let body = if r.time_sep == ':' { body } else { body.replace(r.time_sep, ":") };
++    // `3.00 ip.`; without a word for the half of the day a date is looked for first ([`parse_dotted_time`]).
++    let body = if r.time_sep != ':' && ampm.is_some() { body.replace(r.time_sep, ":") } else { body };
+     let parts: Vec<&str> = body.split(':').collect();
+     if parts.len() == 1 && ampm.is_none() {
+         return None;
+@@ -356,7 +426,12 @@ fn full_year(y: i64, digits: usize) -> i64 {
+ /// Words that join the parts of a long date in some regions (`25 de septiembre de 2026`).
+ fn is_connector(w: &str, r: Reading) -> bool {
+     let w = w.to_lowercase();
+-    (matches!(r.tag, "es-ES" | "pt-BR" | "pt-PT") && matches!(w.as_str(), "de" | "del")) || (r.tag == "ru-RU" && matches!(w.as_str(), "г" | "г."))
++    match r.tag.split('-').next() {
++        Some("es" | "pt" | "ca") => matches!(w.as_str(), "de" | "del"),
++        Some("ru" | "be" | "bg" | "mk") => matches!(w.as_str(), "г" | "г."),
++        Some("uk") => matches!(w.as_str(), "р" | "р."),
++        _ => false,
++    }
+ }
+ 
+ /// Read regional numeric or named-month dates into a workbook-system serial and canonical format.
+@@ -369,7 +444,8 @@ fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str
+         }
+         s.parse::<i64>().ok()
+     };
+-    let month_name = |s: &str| r.month_from_name(s);
++    // French names begin as the English ones do (`jan`, `fév`), which are no names there.
++    let month_name = |s: &str| r.month_named(s, !(r.own() && r.tag.starts_with("fr-")));
+     if let Some(date) = parse_marked_date(t, sys, r) {
+         return Some(date);
+     }
+@@ -389,7 +465,7 @@ fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str
+         {
+             // A year-first region typing its own short date keeps the system short date; any other is shown
+             // as it was typed (2020-1-2, 2020/1/2), as Google Sheets shows it.
+-            let own = r.date_order == DateOrder::Ymd && t.contains(r.date_sep) && r.date_sep != '-';
++            let own = r.date_order == DateOrder::Ymd && t.contains(r.date_sep) && r.date_sep != '-' && !r.short_date.contains('"');
+             let fmt = if own { Some("m/d/yyyy") } else { as_typed(t, [(a, "yyyy"), (b, "m"), (c, "d")]).filter(|_| !r.before) };
+             return valid_ymd(sys, y, m, d).map(|s| (s, fmt.unwrap_or("yyyy-mm-dd")));
+         }
+@@ -398,7 +474,7 @@ fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str
+             // 1 February 2020 in Korean) and shows it as typed; one that is no such day stays text.
+             // (By the rules of before, any that does is text: the year is read from its first number.)
+             if !r.before && r.date_order == DateOrder::Ymd && c.len() == 4 && a.len() <= 2 && b.len() <= 2 {
+-                let sep = year_last_separator(t)?;
++                let sep = year_last_separator(t, r.decimal != '.')?;
+                 let code = format!("{}{sep}{}{sep}yyyy", digits(&[a, b], "d"), digits(&[a, b], "m"));
+                 return valid_ymd(sys, z, y, x).map(|s| (s, interned(code)));
+             }
+@@ -426,7 +502,9 @@ fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str
+     // A day and month typed with a closing dot where a full stop parts a date (`1.5.` in de-DE and fr-FR).
+     let closed = !r.before && (r.date_sep == '.' || r.decimal != '.') && parts.len() == 3 && parts.last().is_some_and(|p| p.trim().is_empty());
+     let parts = if closed { parts.get(..2).unwrap_or(&[]).to_vec() } else { parts };
+-    if parts.len() == 2 {
++    // Where a full stop parts the hour from its minutes, or nothing (`1.5` in Dutch), it is no day and month.
++    let no_day = r.own() && !closed && parts.len() == 2 && t.contains('.') && matches!(r.tag, "it-IT" | "sv-SE" | "da-DK" | "nl-NL");
++    if parts.len() == 2 && !no_day {
+         let (a, b) = (parts.first()?.trim(), parts.get(1)?.trim());
+         // A date without a year is in the current year (what Excel does). A name is accepted
+         // with a day or a year.
+@@ -445,12 +523,16 @@ fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str
+                 let code = format!("{first}{}{second}{}", literal_separator(t), if closed { "." } else { "" });
+                 return valid_ymd(sys, current_year(), m, d).map(|s| (s, if r.before { "d-mmm" } else { interned(code) }));
+             }
+-            // month/yyyy (and yyyy/month in year-first regions).
++            // month/yyyy (and yyyy/month in year-first regions, and in a workbook with a region of its own,
++            // which shows either as it was typed).
++            let sep = literal_separator(t);
+             if b.len() == 4 && (1..=12).contains(&x) {
+-                return valid_ymd(sys, y, x, 1).map(|s| (s, "mmm-yy"));
++                let code = if r.own() { interned(format!("{}{sep}yyyy", digits(&[a], "m"))) } else { "mmm-yy" };
++                return valid_ymd(sys, y, x, 1).map(|s| (s, code));
+             }
+-            if a.len() == 4 && r.date_order == DateOrder::Ymd && (1..=12).contains(&y) {
+-                return valid_ymd(sys, x, y, 1).map(|s| (s, "mmm-yy"));
++            if a.len() == 4 && (r.date_order == DateOrder::Ymd || r.own() && sep != ".") && (1..=12).contains(&y) {
++                let code = if r.own() { interned(format!("yyyy{sep}{}", digits(&[b], "m"))) } else { "mmm-yy" };
++                return valid_ymd(sys, x, y, 1).map(|s| (s, code));
+             }
+         }
+         if let (Some(d), Some(m)) = (num(a), month_name(b)) {
+@@ -461,7 +543,7 @@ fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str
+         }
+     }
+     // "Mar 4, 2026" / "March 4 2026" / "4 March 2026" / "25 de septiembre de 2026" / "25. září 2026"
+-    let day_dot = r.date_sep == '.';
++    let day_dot = r.date_sep == '.' || r.own();
+     let words: Vec<&str> = t.split([' ', ',']).filter(|w| !w.is_empty() && !is_connector(w, r)).collect();
+     if let [w0, w1, w2] = words.as_slice() {
+         let num_w = |w: &str| if day_dot { num(w.trim_end_matches('.')) } else { num(w) };
+@@ -474,6 +556,14 @@ fn parse_date(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, &'static str
+             return valid_ymd(sys, y, m as i64, d).map(|s| (s, "d-mmm-yy"));
+         }
+     }
++    // "Jan 2020", the first of the month.
++    if let ([word, year], true) = (words.as_slice(), r.own())
++        && year.len() == 4
++        && let (Some(m), Some(y)) = (month_name(word), num(year))
++    {
++        let full = [Some(r.months), r.months_genitive].into_iter().flatten().flatten().any(|name| name.to_lowercase() == word.to_lowercase());
++        return valid_ymd(sys, y, m as i64, 1).map(|s| (s, if full { "mmmm yyyy" } else { "mmm yyyy" }));
++    }
+     None
+ }
+ 
+@@ -523,13 +613,15 @@ fn literal_separator(t: &str) -> &'static str {
+ 
+ /// What sets the numbers of a date ending in its year apart in a year-first region, as a format
+ /// code writes it: a slash, a hyphen, or a full stop and a space (`1. 2. 2020`), the same both
+-/// times. Any other (`1.2.2020`, `1/2-2020`) is not a date there.
+-fn year_last_separator(t: &str) -> Option<&'static str> {
++/// times, or a full stop alone where it is no decimal point (`dots`: `1.2.2020` in Polish). Any other
++/// (`1/2-2020`) is not a date there.
++fn year_last_separator(t: &str, dots: bool) -> Option<&'static str> {
+     let mut between = t.split(|c: char| c.is_ascii_digit()).filter(|s| !s.is_empty());
+     match (between.next(), between.next(), between.next()) {
+         (Some("/"), Some("/"), None) => Some("\\/"),
+         (Some("-"), Some("-"), None) => Some("-"),
+         (Some(". "), Some(". "), None) => Some(". "),
++        (Some("."), Some("."), None) if dots => Some("."),
+         _ => None,
+     }
+ }
+@@ -614,6 +706,9 @@ fn parse_datetime(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, Option<&
+     if let Some((d, f)) = parse_date(t, sys, r) {
+         return Some((d, Some(f)));
+     }
++    if let Some((time, f)) = parse_dotted_time(t, r) {
++        return Some((time, Some(f)));
++    }
+     // date + time: split at the last space(s) before a time-looking tail. Only splits where the
+     // tail could be a time are tried: a long tail can't parse, so this stays linear in the text
+     // instead of reparsing every prefix for every space (one long text field quadratic).
+@@ -621,10 +716,11 @@ fn parse_datetime(t: &str, sys: DateSystem, r: Reading) -> Option<(f64, Option<&
+         let Some(b) = t.get(i + 1..) else { continue };
+         let bytes = b.as_bytes();
+         let time_start = bytes.first().is_some_and(u8::is_ascii_digit) || r.am_pm.iter().any(|word| !word.is_ascii() && b.starts_with(word));
+-        if b.len() > 36 || !time_start || !b.contains(r.time_sep) {
++        if b.len() > 36 || !time_start || !b.contains(':') && !b.contains(r.time_sep) && !dotted_times(r) {
+             continue;
+         }
+-        if let (Some((d, _)), Some((tf, _, _))) = (t.get(..i).and_then(|a| parse_date(a, sys, r)), parse_time(b, r)) {
++        let time = || parse_time(b, r).map(|(tf, ..)| tf).or_else(|| parse_dotted_time(b, r).map(|(tf, _)| tf));
++        if let (Some((d, _)), Some(tf)) = (t.get(..i).and_then(|a| parse_date(a, sys, r)), time()) {
+             return Some((d + tf, Some("m/d/yyyy h:mm")));
+         }
+     }
+@@ -922,6 +1018,10 @@ mod tests {
+     #[test]
+     /// Apply regional grouping to the whole-number part of mixed fractions.
+     fn mixed_fractions_read_their_whole_part_in_the_region() {
++        // Where the workbook has no region of its own; one that has keeps them as text.
++        let pin = |region: &str, s: &str| {
++            parse_input_in(s, DateSystem::D1900, Reading { region: crate::region::find(region).unwrap(), before: true, canonical: false })
++        };
+         assert_eq!(pin("de-DE", "1.000 1/2").value, Value::Number(1000.5));
+         assert_eq!(pin("de-DE", "1,5 1/2").value, Value::Number(2.0));
+         assert_eq!(pin("de-DE", "-2 1/4").value, Value::Number(-2.25));
+@@ -934,7 +1034,10 @@ mod tests {
+     /// Accept interchangeable Unicode spacing characters in space-grouping regions.
+     fn group_separators_that_are_spaces() {
+         assert_eq!(pin("ru-RU", "1\u{a0}234,5").value, Value::Number(1234.5));
+-        assert_eq!(pin("ru-RU", "1 234,5").value, Value::Number(1234.5));
++        // A plain space only in a workbook without a region of its own.
++        let was = Reading { region: crate::region::find("ru-RU").unwrap(), before: true, canonical: false };
++        assert_eq!(parse_input_in("1 234,5", DateSystem::D1900, was).value, Value::Number(1234.5));
++        assert_eq!(pin("ru-RU", "1 234,5").value, Value::text("1 234,5"));
+         assert_eq!(pin("fr-FR", "1\u{202f}234").value, Value::Number(1234.0));
+         assert_eq!(pin("cs-CZ", "12\u{a0}345,67").format, Some("#,##0.00"));
+         assert_eq!(pin("ru-RU", "hello world").value, Value::text("hello world"));
+@@ -977,7 +1080,8 @@ mod tests {
+         assert_eq!((b.value, b.format), (Value::Number(1234.5), Some("#,##0.00 \"€\"")));
+         assert_eq!(pin("de-DE", "3 €").format, Some("#,##0 \"€\""));
+         assert_eq!(pin("de-DE", "-3 €").value, Value::Number(-3.0));
+-        assert_eq!(pin("pt-BR", "$3").value, Value::text("$3"));
++        assert_eq!(pin("pt-BR", "$3").format, Some("\"$\"#,##0"));
++        assert_eq!(pin("zh-TW", "$3").value, Value::text("$3"));
+         assert_eq!(pin("en-GB", "£1,200.50").value, Value::Number(1200.5));
+         assert_eq!(pin("cs-CZ", "99\u{a0}Kč").value, Value::Number(99.0));
+         assert_eq!(pin("ja-JP", "¥1,000").value, Value::Number(1000.0));
+@@ -1096,7 +1200,7 @@ mod tests {
+         assert_eq!(d("ko-KR", "3:00 오후"), Value::text("3:00 오후"));
+         // By the rules of before, none of these, and a day or an hour takes the region's own format.
+         let old =
+-            |region: &str, s: &str| parse_input_in(s, DateSystem::D1900, Reading { region: crate::region::find(region).unwrap(), before: true });
++            |region: &str, s: &str| parse_input_in(s, DateSystem::D1900, Reading { region: crate::region::find(region).unwrap(), before: true, canonical: false });
+         let before = |region: &str, s: &str| old(region, s).value;
+         for (region, typed, code) in [
+             ("en-US", "1.2.2020", "m/d/yyyy"),
+@@ -1114,7 +1218,7 @@ mod tests {
+         assert_eq!(before("en-GB", "1.2.2020"), Value::Number(43862.0));
+         assert_eq!(before("ko-KR", "2020.01.02"), Value::Number(43832.0));
+         assert_eq!(before("ko-KR", "3:00 오후"), Value::Number(0.625));
+-        assert_eq!(pin("en-GB", "9/2026").format, Some("mmm-yy"));
++        assert_eq!((before("en-GB", "9/2026"), pin("en-GB", "9/2026").format), (Value::Number(46266.0), Some("m\\/yyyy")));
+         assert_eq!(pin("en-GB", "9/2026").value, Value::Number(46266.0));
+         assert_eq!(pin("ja-JP", "2026/9").value, Value::Number(46266.0));
+     }
+@@ -1231,4 +1335,68 @@ mod tests {
+             assert_eq!(number_stored_as_text(text), None, "{text}");
+         }
+     }
++
++    /// The same words in regions a workbook may have, each as people there write numbers and days: the
++    /// value, or `None` for text.
++    #[test]
++    fn words_of_a_workbook_in_the_added_regions() {
++        let read = |tag: &str, s: &str| match parse_input_in(s, DateSystem::D1900, crate::region::find(tag).unwrap()).value {
++            Value::Number(n) => Some((n * 1e6).round() / 1e6),
++            _ => None,
++        };
++        let year = |m, d| serial_from_ymd(DateSystem::D1900, current_year(), m, d);
++        for tag in ["pl-PL", "sv-SE", "tr-TR", "vi-VN", "uk-UA", "id-ID", "da-DK", "es-AR", "fr-CA", "hu-HU"] {
++            assert_eq!((read(tag, "1,5"), read(tag, "12,5%"), read(tag, "1,5E3")), (Some(1.5), Some(0.125), Some(1500.0)), "{tag}");
++            assert_eq!((read(tag, "1.5E3"), read(tag, "31/12/2020")), (None, Some(44196.0)), "{tag}");
++        }
++        for tag in ["es-MX", "th-TH", "he-IL", "hi-IN", "en-CA", "mn-MN", "zh-HK", "fil-PH", "ar-EG"] {
++            assert_eq!((read(tag, "1.5"), read(tag, "1,234.5"), read(tag, "1,5")), (Some(1.5), Some(1234.5), None), "{tag}");
++            assert_eq!((read(tag, "1,5E3"), read(tag, "1.2.2020")), (None, None), "{tag}");
++        }
++        // The first of February, or the second of January: by the order a day is written in.
++        for tag in ["es-MX", "tr-TR", "vi-VN", "uk-UA", "da-DK", "en-AU", "or-IN"] {
++            assert_eq!((read(tag, "1/2"), read(tag, "1/2/2020"), read(tag, "1/2/20")), (year(2, 1), Some(43862.0), Some(43862.0)), "{tag}");
++        }
++        for tag in ["pl-PL", "sv-SE", "lt-LT", "hu-HU", "en-CA", "fr-CA", "mn-MN", "zh-HK", "ar-EG", "ko-KR"] {
++            assert_eq!((read(tag, "1/2"), read(tag, "1/2/2020"), read(tag, "1/2/20")), (year(1, 2), Some(43862.0), Some(36942.0)), "{tag}");
++        }
++        for tag in ["pl-PL", "tr-TR", "hu-HU", "de-DE", "da-DK", "sv-SE", "it-IT", "nl-NL"] {
++            assert_eq!((read(tag, "31.12.2020"), read(tag, "1.2.2020")), (Some(44196.0), Some(43862.0)), "{tag}");
++        }
++        assert_eq!((read("pl-PL", "1.5"), read("tr-TR", "1.5")), (year(1, 5), year(5, 1)));
++        // A full stop between two numbers: a time of day in these, and no day of the year.
++        for tag in ["it-IT", "sv-SE", "da-DK"] {
++            assert_eq!((read(tag, "15.30"), read(tag, "15.30.15"), read(tag, "15:30")), (Some(0.645833), Some(0.646007), Some(0.645833)), "{tag}");
++            assert_eq!((read(tag, "1.5"), read(tag, "1/2/2020 15.30")), (None, Some(43862.645833)), "{tag}");
++        }
++        assert_eq!((read("nl-NL", "1.5"), read("da-DK", "1.234"), read("sv-SE", "1.234")), (None, Some(1234.0), None));
++        for tag in ["en-US", "ko-KR", "de-DE", "pl-PL", "fr-FR", "ar-EG"] {
++            assert_eq!((read(tag, "1 1/2"), read(tag, "(1 1/2)"), read(tag, "1 234")), (None, None, None), "{tag}");
++            assert_eq!((read(tag, "€5"), read(tag, "5 €"), read(tag, "-€5"), read(tag, "(€5)")), (Some(5.0), Some(5.0), Some(-5.0), Some(-5.0)), "{tag}");
++            assert_eq!((read(tag, "2020/1"), read(tag, "1/2020"), read(tag, "2020-1")), (Some(43831.0), Some(43831.0), Some(43831.0)), "{tag}");
++        }
++        assert_eq!((read("en-US", "Jan 2020"), read("de-DE", "Jan 2020"), read("sv-SE", "2 Jan 2020")), (Some(43831.0), Some(43831.0), Some(43832.0)));
++        assert_eq!((read("fr-FR", "Jan 2020"), read("fr-FR", "Jan 2, 2020"), read("fr-FR", "2 janvier 2020")), (None, None, Some(43832.0)));
++        assert_eq!((read("ar-EG", "1\u{66b}5"), read("ar-EG", "1\u{66c}234\u{66b}5"), read("en-US", "1\u{66b}5")), (Some(1.5), Some(1234.5), None));
++        assert_eq!((read("pl-PL", "1\u{a0}234,5"), read("pl-PL", "2 lutego 2020"), read("pt-BR", "$5")), (Some(1234.5), Some(43863.0), Some(5.0)));
++        assert_eq!((read("fr-CA", "$5"), read("fr-CA", "5 $"), read("fr-CA", "$1,5")), (Some(5.0), Some(5.0), Some(1.5)));
++        assert_eq!((read("lt-LT", "2 vas. 2020"), read("bg-BG", "2 фев 2020")), (Some(43863.0), Some(43863.0)));
++        // Shown as typed.
++        let shown = |tag: &str, s: &str| parse_input_in(s, DateSystem::D1900, crate::region::find(tag).unwrap()).format;
++        assert_eq!((shown("en-US", "2020/1"), shown("ko-KR", "€1,234.5")), (Some("yyyy\\/m"), Some("\"€\"#,##0.00")));
++        assert_eq!((shown("it-IT", "15.30"), shown("sv-SE", "09.30"), shown("pl-PL", "01.02.2020")), (Some("h.mm"), Some("hh.mm"), Some("dd.mm.yyyy")));
++    }
++
++    /// A workbook without a region of its own, and a command's own text, read as they did.
++    #[test]
++    fn words_elsewhere_are_read_as_before() {
++        for (tag, before) in [("en-US", true), ("fr-FR", true), ("it-IT", true), ("de-DE", true)] {
++            let region = crate::region::find(tag).unwrap();
++            let read = |s: &str| parse_input_in(s, DateSystem::D1900, Reading { region, before, canonical: false }).value;
++            assert_eq!((read("1 1/2"), read("€5") == Value::Number(5.0), read("Jan 2020")), (Value::Number(1.5), false, Value::text("Jan 2020")), "{tag}");
++        }
++        assert_eq!((p("1 1/2").value, p("€5").value, p("2020/1").value), (Value::Number(1.5), Value::text("€5"), Value::text("2020/1")));
++        let french = Reading { region: crate::region::find("fr-FR").unwrap(), before: true, canonical: false };
++        assert_eq!(parse_input_in("1 234,5", DateSystem::D1900, french).value, Value::Number(1234.5));
++    }
+ }
+diff --git a/crates/core/src/words.rs b/crates/core/src/words.rs
+index 8fcef47..48b4afe 100644
+--- a/crates/core/src/words.rs
++++ b/crates/core/src/words.rs
+@@ -28,18 +28,27 @@ pub struct Reading {
+     /// date ending in its year as text (`1/2/2020`), and one with a decimal point reads dates with
+     /// full stops (`1.2.2020`); a day takes the short date's format, not the one it was typed in.
+     pub before: bool,
++    /// A command's or a file's own text, which en-US writes the way it always has, not what a person
++    /// typed in a workbook whose region en-US is.
++    pub canonical: bool,
+ }
+ 
+ impl Reading {
+     /// en-US by the rules of now: what files, imports and commands write.
+     pub const fn usual() -> Reading {
+-        Reading { region: &EN_US, before: false }
++        Reading { region: &EN_US, before: false, canonical: true }
++    }
++
++    /// Whether these are the words of a workbook with a region of its own.
++    pub const fn own(&self) -> bool {
++        !self.before && !self.canonical
+     }
+ }
+ 
+ impl From<&'static Region> for Reading {
++    /// The reading of a workbook that has the region for its own.
+     fn from(region: &'static Region) -> Reading {
+-        Reading { region, before: false }
++        Reading { region: region.of_workbook(), before: false, canonical: false }
+     }
+ }
+ 
+@@ -51,7 +60,7 @@ impl Deref for Reading {
+ }
+ 
+ /// What words are read in where nothing says otherwise.
+-const ELSEWHERE: Reading = Reading { region: &EN_US, before: true };
++const ELSEWHERE: Reading = Reading { region: &EN_US, before: true, canonical: false };
+ 
+ thread_local! {
+     static READING: Cell<Reading> = const { Cell::new(ELSEWHERE) };
+@@ -80,15 +89,34 @@ impl Drop for Within {
+     }
+ }
+ 
+-/// A number as `&` writes it out ([`number_to_text`]), in the region words are written in now.
++/// A number as `&` writes it out ([`number_to_text`]), in the region words are written in now. A
++/// workbook with a region of its own has every number from 1E-10 to below 1E+21 without an exponent.
+ pub fn number(n: f64) -> String {
+-    let text = number_to_text(n);
+-    match reading().decimal {
++    let reading = reading();
++    let long = reading.own() && n.is_finite() && (1e-10..1e21).contains(&n.abs());
++    let text = if long { written_out(n) } else { number_to_text(n) };
++    match reading.decimal {
+         '.' => text,
+         decimal => text.replacen('.', decimal.encode_utf8(&mut [0; 4]), 1),
+     }
+ }
+ 
++/// A number's fifteen significant digits and the noughts around them: `100000000000000000000`.
++fn written_out(n: f64) -> String {
++    let rounded = format!("{n:.14e}");
++    let (digits, power) = rounded.split_once('e').unwrap_or((&rounded, "0"));
++    let power: i32 = power.parse().unwrap_or(0);
++    let digits: String = digits.chars().filter(char::is_ascii_digit).collect();
++    let sign = if n < 0.0 { "-" } else { "" };
++    let whole = usize::try_from(power + 1).unwrap_or(0);
++    if whole >= digits.len() {
++        return format!("{sign}{digits:0<whole$}");
++    }
++    let (int, fraction) = if whole > 0 { digits.split_at(whole) } else { ("0", digits.as_str()) };
++    let noughts = "0".repeat(usize::try_from(-power - 1).unwrap_or(0));
++    crate::value::trim_decimal(&format!("{sign}{int}.{noughts}{fraction}"))
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -109,4 +137,27 @@ mod tests {
+         }
+         assert_eq!((parse_number_text("1,5"), number(1.5)), (None, "1.5".into()));
+     }
++
++    #[test]
++    fn long_numbers_are_written_out_in_a_workbook_of_a_region() {
++        assert_eq!((number(1e20), number(1e-10)), ("1E+20".into(), "1E-10".into()));
++        let _german = within(find("de-DE").unwrap().into());
++        for (n, text) in [
++            (1e20, "100000000000000000000"),
++            (-1.5e20, "-150000000000000000000"),
++            (123_456_789_012_345_678.0, "123456789012346000"),
++            (1.5e15, "1500000000000000"),
++            (1e-10, "0,0000000001"),
++            (1.23456e-10, "0,000000000123456"),
++            (0.1 + 0.2, "0,3"),
++            (1234.5, "1234,5"),
++            (100.0, "100"),
++            (1e21, "1E+21"),
++            (1e-11, "1E-11"),
++            (0.0, "0"),
++        ] {
++            assert_eq!(number(n), text);
++            assert!(parse_number_text(&number(n)).is_some_and(|back| (back - n).abs() <= n.abs() * 1e-14), "{text}");
++        }
++    }
+ }
+diff --git a/crates/engine/src/cmd.rs b/crates/engine/src/cmd.rs
+index 379d407..7851b64 100644
+--- a/crates/engine/src/cmd.rs
++++ b/crates/engine/src/cmd.rs
+@@ -274,6 +274,12 @@ pub(crate) fn typed_region(p: &Json, cmd: &str) -> Result<&'static gridcraft_cor
+         Some(_) => Err(bad(cmd, "`region` must be a tag such as \"pt-BR\"")),
+     }
+ }
++/// The region cells are written out in as they show, the `region` in `p`: the workbook's own, where it is
++/// that one, else as [`typed_region`].
++pub(crate) fn shown_region(p: &Json, cmd: &str, wb: &Workbook) -> Result<&'static gridcraft_core::Region> {
++    let region = typed_region(p, cmd)?;
++    Ok(wb.own_region.filter(|own| own.tag == region.tag).unwrap_or(region))
++}
+ /// What the text in `p` is read in, as the workbook reads what a person typed ([`Workbook::reading`])
+ /// where a `region` says that one did; a command's own text otherwise, which is canonical.
+ pub(crate) fn typed_reading(p: &Json, cmd: &str, wb: &Workbook) -> Result<gridcraft_core::Reading> {
+diff --git a/crates/engine/src/cmd/edit/clipboard.rs b/crates/engine/src/cmd/edit/clipboard.rs
+index ddf6c7e..877e6e3 100644
+--- a/crates/engine/src/cmd/edit/clipboard.rs
++++ b/crates/engine/src/cmd/edit/clipboard.rs
+@@ -10,7 +10,7 @@ use super::{
+ fn copy_impl(s: &mut Session, p: &Json, cut: bool) -> Result<Json> {
+     let multiple = || EngineError::Other("This action won't work on multiple selections.".into());
+     // The text is the cells as they show in the region the person reads it in (en-US without one).
+-    let region = crate::cmd::typed_region(p, if cut { "edit.cut" } else { "edit.copy" })?;
++    let region = crate::cmd::shown_region(p, if cut { "edit.cut" } else { "edit.copy" }, &s.doc()?.wb)?;
+     let sheet = target_sheet(s, p)?;
+     let ranges = target_ranges(s, p)?;
+     if ranges.len() > 1 && cut {
+@@ -60,7 +60,7 @@ fn copy_impl(s: &mut Session, p: &Json, cut: bool) -> Result<Json> {
+     // scripts get it only when they ask for it.
+     // So does the record of what the words alone don't say, whose mark the HTML has.
+     let asks = |key: &str| p.get(key).and_then(Json::as_bool) == Some(true);
+-    let mark = asks("record").then(|| copied::mark(gridcraft_core::Reading { region, before: wb.own_region.is_none() }));
++    let mark = asks("record").then(|| copied::mark(gridcraft_core::Reading { region, before: wb.own_region.is_none(), canonical: false }));
+     let html = if asks("html") { crate::io::range_html(&wb, sheet, range, &text, mark.as_deref()) } else { None };
+     let record = mark.and_then(|mark| copied::record(&wb, sheet, range, &text, &mark, html.is_some()));
+     let clip = Clipboard { wb, sheet, range, cut, doc_uid: d.uid, text: text.clone(), areas, selected, trust: d.trust };
+diff --git a/crates/engine/src/cmd/edit/copied.rs b/crates/engine/src/cmd/edit/copied.rs
+index a730de5..868e9ce 100644
+--- a/crates/engine/src/cmd/edit/copied.rs
++++ b/crates/engine/src/cmd/edit/copied.rs
+@@ -58,7 +58,7 @@ pub fn mark_in(html: &str) -> Option<&str> {
+ fn written_in(mark: &str) -> Option<Reading> {
+     let mut parts = mark.split(' ').skip(1);
+     let region = gridcraft_core::region::find(parts.next()?)?;
+-    Some(Reading { region, before: parts.next() == Some("before") })
++    Some(if parts.next() == Some("before") { Reading { region, before: true, canonical: false } } else { region.into() })
+ }
+ 
+ /// A copy's words, known again: their length and FNV-1a hash, line ends as any program leaves them.
+diff --git a/crates/engine/src/cmd/file.rs b/crates/engine/src/cmd/file.rs
+index b0f2e28..2cf7c78 100644
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -55,7 +55,7 @@ fn new_workbook(s: &mut Session, p: &Json) -> Result<Json> {
+ /// The region a tag in `p` names, and the name it is kept by.
+ pub(super) fn own_region(p: &Json, cmd: &str) -> Result<(&'static gridcraft_core::Region, std::sync::Arc<str>)> {
+     let tag = str_param(p, "region").ok_or_else(|| bad(cmd, "`region` must be a tag such as \"pt-BR\""))?;
+-    let region = crate::find_region(tag)?;
++    let region = crate::find_region(tag)?.of_workbook();
+     Ok((region, str_param(p, "locale").unwrap_or(region.tag).into()))
+ }
+ 
+@@ -253,7 +253,7 @@ fn save_bytes(s: &mut Session, p: &Json) -> Result<Json> {
+     // The file name goes into a PivotChart's link to its PivotTable.
+     let bytes = match p.get("region").and(crate::io::FileKind::from_path(&name)) {
+         Some(kind @ (crate::io::FileKind::Csv | crate::io::FileKind::Tsv)) => {
+-            crate::io::separated_bytes(&d.wb, kind, crate::cmd::typed_region(p, "file.saveBytes")?)?
++            crate::io::separated_bytes(&d.wb, kind, crate::cmd::shown_region(p, "file.saveBytes", &d.wb)?)?
+         }
+         _ => crate::io::save_bytes(&d.wb, &name)?,
+     };
+diff --git a/crates/functions/src/date.rs b/crates/functions/src/date.rs
+index fad0b9c..87ac37a 100644
+--- a/crates/functions/src/date.rs
++++ b/crates/functions/src/date.rs
+@@ -250,7 +250,8 @@ fn parsed_text(a: &[Arg], sys: DateSystem) -> R<(f64, &'static str)> {
+ fn datevalue(a: &[Arg], c: &mut dyn Ctx) -> R<Value> {
+     let (n, f) = parsed_text(a, c.date_system())?;
+     if !f.contains(['d', 'y']) {
+-        return Err(CellError::Value);
++        // A time alone has no day: nought in a workbook with a region of its own.
++        return if gridcraft_core::words::reading().own() { num_val(0.0) } else { Err(CellError::Value) };
+     }
+     num_val(n.floor())
+ }
+diff --git a/crates/model/src/workbook.rs b/crates/model/src/workbook.rs
+index 8f0a63e..c28c5c2 100644
+--- a/crates/model/src/workbook.rs
++++ b/crates/model/src/workbook.rs
+@@ -472,7 +472,7 @@ impl Workbook {
+         match (self.own_region, typed) {
+             (Some(own), Some(_)) => own.into(),
+             (Some(_), None) => gridcraft_core::Reading::usual(),
+-            (None, typed) => gridcraft_core::Reading { region: typed.unwrap_or_else(gridcraft_core::region::default_region), before: true },
++            (None, typed) => gridcraft_core::Reading { region: typed.unwrap_or_else(gridcraft_core::region::default_region), before: true, canonical: false },
+         }
+     }
+     /// What this workbook's formulas, and the criteria its cells hold, read and write words in: its

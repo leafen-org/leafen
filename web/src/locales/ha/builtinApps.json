@@ -1,26 +1,37 @@
 {
   "web-clip": {
-    "name": "Yankan Wef",
-    "description": "Yana ajiye shafukan yanar gizo da mai yanka ya aika — MarkSnip ko duk wata kayan aiki da ke aikawa zuwa webhook — a matsayin shafuka a cikin rumbun adana bayanan 'Yankan Wef' naka.",
+    "name": "Tsakuren yanar gizo",
+    "description": "Yana ajiye shafukan yanar gizon da manhajar tsakurenku ke aikawa — MarkSnip ko duk wani kayan aiki da ke aikawa zuwa webhook — a matsayin shafuka a rumbun bayananku na “Tsakuren yanar gizo”.",
     "endpoints": {
       "clip": {
-        "name": "Inda masu yanka ke aika yanke"
+        "name": "Inda manhajojin tsakure ke aika tsakure"
       }
     },
     "actions": {
       "find": {
-        "name": "Nemo yankan wef",
-        "description": "Yankan mutumin, sabbi da farko, ta kalmomi a cikin take, adireshi ko taƙaitawa.",
+        "name": "Nemo tsakuren yanar gizo",
+        "description": "Tsakuren mutumin, sababbi da farko, ta kalmomin da ke cikin take, adireshi ko taƙaitawa.",
         "inputLabels": {
           "query": "Kalmomi",
           "limit": "Nawa"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Tsakuren yanar gizo",
+      "title": "Take",
+      "uRL": "URL",
+      "excerpt": "Gajeren rubutu",
+      "byline": "Marubuci",
+      "keywords": "Kalmomin maɓalli",
+      "note": "Bayanin kula",
+      "sentFrom": "An aika daga",
+      "received": "An samu"
     }
   },
   "document-viewer": {
     "name": "Takardun PDF",
-    "description": "Yana buɗe fayilolin PDF a kan shafuka don karanta su, cika fom ɗinsu da ƙara rubutu, zane da haske, sannan ya sake adana su a matsayin PDF.",
+    "description": "Yana buɗe fayilolin PDF a kan shafuka don karanta su, cika fom ɗinsu da ƙara rubutu, zane da haske, sannan ya sake ajiye su a matsayin PDF.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -30,8 +41,8 @@
     }
   },
   "import-toolbox": {
-    "name": "Akwatin Shigo da Bayanai",
-    "description": "Yana motsa sarari da bayanai daga wasu kayan aiki zuwa Leafen ta hanyar shirin ƙaura da rahotonsa: Confluence, Evernote, Logseq, SiYuan, vault ɗin Obsidian da fitar da Markdown.",
+    "name": "Kayan aikin shigowa",
+    "description": "Yana matsar da sarari da bayanan kula daga wasu kayan aiki zuwa Leafen ta hanyar shirin ƙaura da rahotonsa: Confluence, Evernote, Logseq, SiYuan, ma'ajiyoyin Obsidian da fitarwar Markdown.",
     "surfaces": {
       "importSources": {
         "confluence": {
@@ -44,22 +55,22 @@
         },
         "logseq": {
           "name": "Logseq",
-          "description": "Fayil ɗin graph a matsayin ZIP"
+          "description": "Babban fayil ɗin graph a matsayin ZIP"
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "Fayil ɗin data ko fitarwar .sy.zip ta littafin rubutu"
+          "description": "Babban fayil ɗin data ko fitarwar .sy.zip ta littafin rubutu"
         },
         "markdown": {
           "name": "Kayan aikin Markdown",
-          "description": "Vault ɗin Obsidian, ko fitar da Markdown daga Bear, Joplin, Craft ko Roam"
+          "description": "Ma'ajiyar Obsidian, ko fitarwar Markdown daga Bear, Joplin, Craft ko Roam"
         }
       }
     },
     "credentials": {
       "confluence": {
         "name": "Asusun Confluence",
-        "help": "Imel ɗin asusun Atlassian da token ɗin API da aka ƙirƙira a id.atlassian.com › Tsaro › API tokens (token mai iyaka da zai iya karanta Confluence kuma yana aiki) — ba kalmar sirri ba.",
+        "help": "Imel ɗin asusun Atlassian da token ɗin API da aka ƙirƙira a id.atlassian.com › Security › API tokens (token mai iyaka da zai iya karanta Confluence kuma yana aiki) — ba kalmar sirri ba.",
         "fields": {
           "email": {
             "name": "Imel"
@@ -73,7 +84,7 @@
   },
   "hwp-viewer": {
     "name": "Takardun Hangul",
-    "description": "Yana buɗe takardun Hangul (HWP da HWPX) a kan shafuka don karantawa da gyara su ba tare da Hancom Office ba, yana adana su cikin tsarin nasu.",
+    "description": "Yana buɗe takardun Hangul (HWP da HWPX) a kan shafuka don karantawa da gyara su ba tare da Hancom Office ba, yana ajiye su cikin tsarin nasu.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -88,28 +99,28 @@
     }
   },
   "approvals": {
-    "name": "Yardarwa",
-    "description": "Nemi yardarwa, yanke shawara kan abin da ke jiranka, kuma ka ga matsayin kowace buƙata.",
+    "name": "Amincewa",
+    "description": "Ku nemi amincewa, ku yanke shawara kan abin da ke jiranku, kuma ku ga matsayin kowace buƙata.",
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "Yardarwa a taƙaice"
+          "name": "Amincewa a taƙaice"
         }
       }
     },
     "schedules": {
       "morning": {
-        "name": "Tunatarwar ranakun mako kan yardarwar da ke jira"
+        "name": "Tunatarwa ta Litinin zuwa Juma'a kan amincewar da ke jira"
       }
     },
     "actions": {
       "submit": {
-        "name": "Nemi yardarwa",
-        "description": "Yana aika buƙata ga wanda zai yarda da ita.",
+        "name": "Nemi amincewa",
+        "description": "Yana aika buƙata ga wanda zai amince da ita.",
         "inputLabels": {
           "requestId": "Buƙata",
           "title": "Take",
-          "approver": "Mai yardarwa",
+          "approver": "Mai amincewa",
           "amount": "Adadi",
           "reason": "Dalili",
           "pageId": "Shafi"
@@ -119,8 +130,8 @@
         "name": "Fara buƙata daga nan"
       },
       "discard": {
-        "name": "Share daftari",
-        "description": "Yana share ɗaya daga cikin daftarin mutum da ba a aika ba.",
+        "name": "Goge daftari",
+        "description": "Yana goge ɗaya daga cikin daftarin mutum da ba a aika ba.",
         "inputLabels": {
           "requestId": "Buƙata"
         }
@@ -144,7 +155,7 @@
         "description": "Buƙatun da ke jiran mutum ya yanke shawara, 50 a lokaci: a ba da nextCursor a matsayin cursor don na gaba."
       },
       "overview": {
-        "name": "Gabaɗaya"
+        "name": "Bayani gaba ɗaya"
       },
       "more": {
         "name": "Ƙari"
@@ -152,17 +163,33 @@
     },
     "slashItems": {
       "summary": {
-        "name": "Amincewa a kallo ɗaya"
+        "name": "Amincewa a taƙaice"
       }
     },
     "menuActions": {
       "draft": {
         "name": "Nemi amincewa"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Buƙatun amincewa",
+      "title": "Take",
+      "status": "Matsayi",
+      "draft": "Daftari",
+      "waiting": "Ana jira",
+      "approved": "An amince",
+      "rejected": "An ƙi",
+      "requester": "Mai nema",
+      "approver": "Mai amincewa",
+      "amount": "Adadin kuɗi",
+      "reason": "Dalili",
+      "relatedPage": "Shafi mai dangantaka",
+      "decisionNote": "Bayanin kula na yanke shawara",
+      "decided": "An yanke shawara"
     }
   },
   "briefing": {
-    "name": "Bayanin rana",
+    "name": "Bayanin yau",
     "description": "Ayyukanku da ba a kammala ba da suka wuce wa'adi, waɗanda za a yi yau da kuma cikin wannan mako, da ambaton da ba a karanta ba — tare da sanarwar safiya a lokacin da kuka zaɓa.",
     "surfaces": {
       "blocks": {
@@ -173,7 +200,7 @@
     },
     "schedules": {
       "hourly": {
-        "name": "Bayanin rana a lokacin da kuka zaɓa"
+        "name": "Bayanin yau a lokacin da kuka zaɓa"
       }
     },
     "actions": {
@@ -185,7 +212,7 @@
   },
   "mail": {
     "name": "Imel",
-    "description": "Akwatin wasikun ku a uwar garken wasiku na ƙungiyarku ko a Gmail: akwatin saƙo mai shigowa da sauran manyan fayilolinku, kowane saƙo, da wasikun da kuke aikawa bayan kun amince da su — tare da sanarwa idan sabon wasiku ya zo.",
+    "description": "Akwatin imel ɗinku a sabar imel ta ƙungiyarku ko a Gmail: akwatin saƙo da sauran manyan fayilolinku, kowane saƙo, da imel ɗin da kuke aikawa bayan kun amince da shi — tare da sanarwa idan sabon imel ya zo.",
     "settings": {
       "imap": {
         "name": "Sabar imel mai shigowa (IMAP)",
@@ -213,14 +240,14 @@
         }
       },
       "gmail": {
-        "name": "Gmail da kalmar sirrin manhaja",
-        "help": "Adireshin Gmail ɗinku da kalmar sirrin manhaja da kuka ƙirƙira a asusun Google ɗinku (Tsaro → Tabbatarwa ta matakai biyu → Kalmomin sirrin manhaja, a myaccount.google.com/apppasswords) — ba kalmar sirrin Google ɗinku ba.",
+        "name": "Gmail da kalmar sirri ta manhaja",
+        "help": "Adireshin Gmail ɗinku da kalmar sirri ta manhaja da kuka ƙirƙira a asusun Google ɗinku (Tsaro → Tabbatarwa ta matakai biyu → Kalmomin sirri na manhaja, a myaccount.google.com/apppasswords) — ba kalmar sirrin Google ɗinku ba.",
         "fields": {
           "address": {
             "name": "Adireshin Gmail"
           },
           "password": {
-            "name": "Kalmar sirrin manhaja"
+            "name": "Kalmar sirri ta manhaja"
           }
         }
       }
@@ -232,24 +259,24 @@
     },
     "actions": {
       "inbox": {
-        "name": "Akwatin shigowa",
+        "name": "Akwatin saƙo",
         "description": "Sabbin saƙonni a akwatin saƙon mutumin, ko a wani babban fayil ɗinsa."
       },
       "folders": {
         "name": "Manyan fayiloli",
-        "description": "Manyan fayilolin wasikun mutumin — akwatin saƙo mai shigowa, wasikun da aka aika, daftari, saƙon banza, shara, manyan fayilolinsa, da lakabin Gmail — kowanne da amfaninsa na musamman da id ɗin da inbox da read suke karɓa a matsayin folder; amsa da ke ɗauke da next tana ɗauke da kaɗan ne kawai: a mayar da next a matsayin cursor don sauran."
+        "description": "Manyan fayilolin imel na mutumin — akwatin saƙo, imel ɗin da aka aika, daftarai, saƙon banza, kwandon shara, manyan fayilolinsa da lakabin Gmail — kowanne da amfaninsa na musamman da id ɗin da inbox da read suke karɓa a matsayin folder; amsar da ke ɗauke da next tana ɗauke da wasu ne kawai: a mayar da next a matsayin cursor don sauran."
       },
       "read": {
         "name": "Karanta saƙo",
-        "description": "Rubutun saƙo ɗaya daga akwatin saƙo mai shigowa ko wani babban fayil, wanda aka yi masa alama a matsayin an karanta."
+        "description": "Rubutun saƙo ɗaya daga akwatin saƙo ko wani babban fayil, wanda aka yi masa alama a matsayin an karanta."
       },
       "send": {
         "name": "Aika imel",
         "description": "Yana aika saƙo daga asusun imel ɗin mutum.",
         "inputLabels": {
-          "to": "Zuwa ga",
+          "to": "Zuwa",
           "cc": "Cc",
-          "subject": "Batun",
+          "subject": "Maudu'i",
           "body": "Saƙo",
           "inReplyTo": "Amsa ga"
         }
@@ -257,12 +284,12 @@
     }
   },
   "office-editor": {
-    "name": "Editan Ofis",
+    "name": "Editan Office",
     "description": "Yana buɗe fayilolin Word, Excel da PowerPoint (docx, xlsx, pptx) a kan shafuka don gyara su a cikin burauza da WordCraft, GridCraft da DeckCraft, yana ajiye su cikin tsarinsu na asali.",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "Editan Ofis",
+          "name": "Editan Office",
           "newFiles": {
             "0": {
               "name": "Takardar Word"
@@ -270,15 +297,15 @@
           }
         },
         "xlsx": {
-          "name": "Editan Ofis",
+          "name": "Editan Office",
           "newFiles": {
             "0": {
-              "name": "Lissafin Excel"
+              "name": "Takardar lissafi ta Excel"
             }
           }
         },
         "pptx": {
-          "name": "Editan Ofis",
+          "name": "Editan Office",
           "newFiles": {
             "0": {
               "name": "Gabatarwar PowerPoint"
@@ -289,20 +316,50 @@
     }
   },
   "team-quiz": {
-    "name": "Tambayoyin Ƙungiya",
-    "description": "Wasan tambayoyi a teburi ɗaya don ƙungiyar da baƙonta, daga tambayoyin da ƙungiyar ta ƙara.",
+    "name": "Kacici-kacici na Ƙungiya",
+    "description": "Kacici-kacici a tebur don ƙungiyar da baƙinta, da tambayoyin da ƙungiyar ta ƙara.",
     "guests": {
       "names": {
-        "table-1": "Teburi 1",
-        "table-2": "Teburi 2",
-        "table-3": "Teburi 3",
-        "table-4": "Teburi 4"
+        "table-1": "Tebur 1",
+        "table-2": "Tebur 2",
+        "table-3": "Tebur 3",
+        "table-4": "Tebur 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Tambayoyin gasa",
+      "question": "Tambaya",
+      "choice1": "Zaɓi 1",
+      "choice2": "Zaɓi 2",
+      "choice3": "Zaɓi 3",
+      "choice4": "Zaɓi 4",
+      "answer": "Amsa",
+      "theRightChoiceSNumber1": "Lambar zaɓin daidai (1-4)",
+      "whatOpensWhenYouTypeOn": "Me ke buɗewa idan kun rubuta '/' a sabon layi?",
+      "search": "Bincike",
+      "theBlockMenu": "Menu na tubalai",
+      "settings": "Saituna",
+      "trash": "Kwandon shara",
+      "howManyDaysAreInA": "Kwanaki nawa ne a cikin mako ɗaya?",
+      "5Days": "Kwanaki 5",
+      "6Days": "Kwanaki 6",
+      "7Days": "Kwanaki 7",
+      "8Days": "Kwanaki 8",
+      "howManyColorsIsARainbow": "Launuka nawa ne ake cewa bakan gizo yana da su?",
+      "seven": "Bakwai",
+      "five": "Biyar",
+      "nine": "Tara",
+      "three": "Uku",
+      "quizResults": "Sakamakon gasa",
+      "table": "Tebur",
+      "ended": "Ya ƙare",
+      "ranking": "Matsayi",
+      "questions": "Tambayoyi"
     }
   },
   "vault": {
-    "name": "Ajiya",
-    "description": "Ajiyar kalmar sirri da manhajojin Bitwarden suke amfani da ita a matsayin sabar su: an rufa masa asiri a kan na'urorin ku, don haka ko Leafen ba zai iya karanta shi ba. Ajiyoyin da aka raba (beta) suna bin ƙungiyoyin da ke cikin ƙungiyar ku.",
+    "name": "Ma'ajiya",
+    "description": "Ma'ajiyar kalmomin sirri da manhajojin Bitwarden ke amfani da ita a matsayin sabarsu: ana ɓoye ta a na'urorinku, don haka ko Leafen ba zai iya karanta ta ba. Ma'ajiyoyin da aka raba (beta) suna bin rukunonin ƙungiyarku.",
     "endpoints": {
       "bw": {
         "name": "Sabar don manhajojin Bitwarden"
@@ -310,88 +367,147 @@
     },
     "schedules": {
       "tidy": {
-        "name": "Tsaftacewar kowace dare na ajiyoyin da aka rufe da waɗanda ba a yi amfani da su ba"
+        "name": "Tsaftacewar dare ta ma'ajiyoyin da aka rufe da waɗanda ba a amfani da su"
       },
       "follow": {
-        "name": "Ajiyoyin da aka raba suna bin ƙungiyoyinsu"
+        "name": "Ma'ajiyoyin da aka raba suna bin rukunoninsu"
       }
     },
     "actions": {
       "status": {
-        "name": "Ajiyata"
+        "name": "Ma'ajiyata"
       },
       "prepare": {
-        "name": "Shirya ajiyata",
+        "name": "Shirya ma'ajiyata",
         "inputLabels": {
           "email": "Imel don Bitwarden"
         }
       },
       "signout": {
-        "name": "Fita daga duk na'urori"
+        "name": "Fitar da duk na'urori"
       },
       "reset": {
-        "name": "Share ajiyata kuma sake farawa"
+        "name": "Goge ma'ajiyata a sake farawa"
       },
       "shared": {
-        "name": "Ajiyoyina da aka raba"
+        "name": "Ma'ajiyoyina da aka raba"
       },
       "orgVaults": {
-        "name": "Ajiyoyin da aka raba na ƙungiyar"
+        "name": "Ma'ajiyoyin ƙungiyar da aka raba"
       },
       "link": {
-        "name": "Haɗa ƙungiya da ajiyar da aka raba",
+        "name": "Haɗa rukuni da ma'ajiyar da aka raba",
         "inputLabels": {
-          "vault": "Ajiyar da aka raba",
-          "group": "Ƙungiya"
+          "vault": "Ma'ajiyar da aka raba",
+          "group": "Rukuni"
         }
       },
       "unlink": {
-        "name": "Cire haɗin ƙungiya daga ajiyar da aka raba",
+        "name": "Cire haɗin rukuni daga ma'ajiyar da aka raba",
         "inputLabels": {
-          "vault": "Rumbun rabawa",
-          "link": "Ƙungiya"
+          "vault": "Ma'ajiyar da aka raba",
+          "link": "Rukuni"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Asusun Vault",
+      "vaultDevices": "Na'urorin Vault",
+      "vaultFolders": "Manyan fayilolin Vault",
+      "vaultSharedVaults": "Ma'ajiyoyin Vault da aka raba",
+      "vaultSharedVaultMembers": "Mambobin ma'ajiyoyin da aka raba na Vault",
+      "vaultCollections": "Tarin Vault",
+      "vaultItems": "Abubuwan Vault",
+      "vaultSettings": "Saitunan Vault",
+      "email": "Imel",
+      "person": "Mutum",
+      "status": "Matsayi",
+      "pending": "Ana jira",
+      "active": "Yana aiki",
+      "closed": "An rufe",
+      "invited": "An gayyata",
+      "accepted": "An karɓa",
+      "confirmed": "An tabbatar",
+      "revoked": "An soke",
+      "name": "Suna",
+      "hint": "Ishara",
+      "key": "Maɓalli",
+      "publicKey": "Maɓallin jama'a",
+      "privateKey": "Maɓallin sirri",
+      "stamp": "Tambari",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Maimaitawa",
+      "memory": "Ƙwaƙwalwa",
+      "parallelism": "Aiki a lokaci guda",
+      "created": "An ƙirƙira",
+      "revision": "Canji na ƙarshe",
+      "expires": "Ƙarewa",
+      "identifier": "Alamar ganewa",
+      "account": "Asusu",
+      "type": "Nau'i",
+      "refresh": "Sabuntawa",
+      "seen": "An gani",
+      "billingEmail": "Imel na biyan kuɗi",
+      "groups": "Rukunoni",
+      "organization": "Ƙungiya",
+      "role": "Muƙami",
+      "source": "Tushe",
+      "accessAll": "Damar shiga duka",
+      "collections": "Tarin abubuwa",
+      "externalId": "ID na waje",
+      "kind": "Nau'i",
+      "folder": "Babban fayil",
+      "favorite": "Abin da aka fi so",
+      "data": "Bayanai",
+      "deleted": "An goge",
+      "places": "Wurare",
+      "value": "Ƙima"
     }
   },
   "webdav": {
     "name": "Drive ɗin WebDAV",
-    "description": "Yana buɗe shafuka da fayilolin Leafen a matsayin manyan fayiloli a cikin Finder, Windows Explorer da Office ta WebDAV, tare da wuri don fayilolinka da na rabawa.",
+    "description": "Yana buɗe shafuka da fayilolin Leafen a matsayin manyan fayiloli a cikin Finder, Windows Explorer da Office ta WebDAV, tare da wuri don fayilolinku da waɗanda aka raba.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Rumbun da aka daidaita zuwa faifai, ko ZIP na rumbu"
+          "description": "Ma'ajiyar da aka daidaita zuwa Drive, ko ZIP na ma'ajiya"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "Faifan WebDAV"
+        "name": "Drive ɗin WebDAV"
       }
     },
     "actions": {
       "vaults": {
-        "name": "Rumbunan Obsidian",
-        "description": "Rumbunan Obsidian na mutum da aka daidaita cikin manyan fayilolin faifai."
+        "name": "Ma'ajiyoyin Obsidian",
+        "description": "Ma'ajiyoyin Obsidian na mutumin da aka daidaita cikin manyan fayilolin Drive."
       },
       "notes": {
-        "name": "Nemo rubutu",
-        "description": "Rubutu a cikin rumbu ta kalmomi a cikin sunayensu, ko cikin rubutunsu.",
+        "name": "Nemo bayanan kula",
+        "description": "Bayanan kula a cikin ma'ajiya, ta kalmomin da ke cikin sunayensu ko cikin rubutunsu.",
         "inputLabels": {
-          "vault": "Rumbu",
+          "vault": "Ma'ajiya",
           "query": "Kalmomi a cikin suna",
           "text": "Kalmomi a cikin rubutu",
           "limit": "Nawa"
         }
       },
       "note": {
-        "name": "Karanta rubutu",
-        "description": "Rubutu kamar yadda aka rubuta shi, tare da bayanan farko, hanyoyin haɗi da alamomi.",
+        "name": "Karanta bayanin kula",
+        "description": "Bayanin kula kamar yadda aka rubuta shi, tare da bayaninsa na farko, hanyoyin haɗi da alamomi.",
         "inputLabels": {
           "path": "Hanya"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Fayilolina",
+      "sharedFiles": "Fayilolin da aka raba"
     }
   }
 }

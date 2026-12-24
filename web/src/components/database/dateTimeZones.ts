@@ -7,6 +7,8 @@ import { timeZoneNamePart, timeZoneOffset, timeZonePlace, timeZoneSearchRank, un
 import { TIME_ZONES } from "@/lib/timeZoneList";
 
 export type { ZoneCities } from "@/lib/timeZones";
+// The zones' cities in each of Leafen's languages, each loaded on its own.
+export { loadZoneCities } from "../../../../shared-web/src/zoneNames";
 
 // The time zones a date's editor offers: the reader's own zone, the zones
 // they chose lately, then the zones one for each place, each by its
@@ -35,23 +37,6 @@ export function offsetShortName(offset: string) {
   const match = /([+-])(\d{2}):?(\d{2})$/u.exec(offset);
   if (!match || (match[2] === "00" && match[3] === "00")) return "UTC";
   return `GMT${match[1]}${Number(match[2])}${match[3] === "00" ? "" : `:${match[3]}`}`;
-}
-
-// The zones' cities in each of Leafen's languages, from the Unicode CLDR
-// (scripts/generate-zone-city-names.mjs), each loaded on its own.
-const zoneCityTables = import.meta.glob<{ cities: Record<string, string> }>(
-  ["./zoneCities/*.json", "!./zoneCities/manifest.json"], { import: "default" },
-);
-
-/** The zones' cities in a language, as "Asia/Seoul": "서울"; none for a language without a table. */
-export async function loadZoneCities(language: string): Promise<ZoneCities> {
-  const load = zoneCityTables[`./zoneCities/${language}.json`];
-  if (!load) return {};
-  try {
-    return (await load()).cities;
-  } catch {
-    return {};
-  }
 }
 
 /**

@@ -1,32 +1,50 @@
-/* The uploads panel, in the original's measures. */
+/* The uploads panel. */
 .uploads { width: 360px; max-width: calc(100vw - 48px); background: var(--panel); border-radius: 16px 16px 0 0; box-shadow: 0 4px 16px var(--shade-25); overflow: hidden; }
-/* Its head as the original's: 54 high, its count 16/24 500, 18px in. */
-.uploads-head { display: flex; align-items: center; gap: 4px; min-height: 54px; padding: 7px 8px 7px 18px; background: var(--bg); font-size: 16px; line-height: 24px; font-weight: 500; }
-.uploads-list { max-height: 260px; overflow-y: auto; }
-.upload-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px 0 20px; }
+/* Folded to its head, 20 narrower. */
+.uploads:has(> .uploads-head:only-child) { width: 340px; }
+/* Its head: 54 high, its count 16/24 500, 18px in, its buttons 40 across side by side, 5 from its end, their marks in a heavier line. */
+.uploads-head {
+  display: flex; align-items: center; min-height: 54px; padding-block: 7px; padding-inline: 18px 5px; background: var(--bg); font-size: 16px; line-height: 24px;
+  font-weight: 500;
+}
+.uploads-head > .icon-button { flex: none; color: var(--text); }
+.uploads-head .icon { stroke: currentColor; stroke-width: 7px; stroke-linejoin: round; }
+.uploads-list { max-height: 240px; overflow-y: auto; }
+/* A line: 51 high, its kind's mark 16 across and 19 in, its name at 53, what is said of it 8 before its button, which is 40 across and
+   5 from the end. One pointed at is tinted. */
+.upload-row { display: flex; align-items: center; gap: 8px; min-height: 51px; padding-block: 0 1px; padding-inline: 19px 5px; line-height: 20px; }
+.upload-row > .kind-icon { margin-inline-end: 10px; }
+.upload-row:hover { background: var(--hover); }
+.upload-row > .icon-button { flex: none; color: var(--text); }
 /* Why one failed stands under its name, whole: a press reaches no tooltip. */
 .upload-said { display: grid; min-width: 0; }
 .upload-row:has(.upload-why) { padding-block: 8px; }
 .upload-why { color: var(--muted); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
-.upload-row > .error-text { flex: none; }
-.uploads-strip { display: flex; align-items: center; min-height: 32px; padding: 0 12px 0 20px; background: var(--accent-soft); font-size: 12px; }
-.uploads-strip .text-button { padding: 4px 8px; font-size: 12px; }
+.upload-row > .error-text { flex: none; margin-inline-end: 12px; }
+.uploads-strip { display: flex; align-items: center; gap: 13px; min-height: 30px; padding-inline: 19px 25px; background: var(--search); color: var(--muted); line-height: 30px; }
+.uploads-strip .text-button { padding: 0; border-radius: 4px; font-weight: 400; }
 .upload-row .file-name { min-width: 0; }
-.upload-row.running .file-name, .upload-row.running .kind-icon { opacity: 0.6; }
-.upload-count { flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.upload-ring { position: relative; color: transparent; }
+.upload-row.running .file-name { color: var(--muted); }
+.upload-row.running .kind-icon { opacity: 0.4; }
+.upload-count { flex: none; color: var(--muted); white-space: nowrap; }
+.upload-row > .upload-ring { position: relative; color: transparent; }
 .upload-ring::before {
-  content: ""; position: absolute; inset: 5px; border-radius: 50%; background: conic-gradient(var(--accent) var(--sent), var(--line) 0);
-  mask: radial-gradient(circle at center, transparent 7px, var(--text) 8px);
+  content: ""; position: absolute; inset: 10px; border-radius: 50%; background: conic-gradient(var(--accent) var(--sent), var(--line) 0);
+  mask: radial-gradient(circle at center, transparent 7px, var(--text) 7.5px);
 }
 .upload-apart { opacity: 0; }
 .upload-row:hover .upload-apart, .upload-apart:focus-visible { opacity: 1; }
 @media (hover: none), (pointer: coarse) { .upload-apart { opacity: 1; } }
-.upload-row:hover .upload-ring, .upload-ring:focus-visible { color: var(--text); }
-/* A zip being made has no measure yet: a quarter of the ring turns, as the original's. */
+.upload-row:hover > .upload-ring, .upload-row > .upload-ring:focus-visible { color: var(--text); }
+/* A zip being made has no measure yet: a quarter of the ring turns. */
 .download-ring { --sent: 25%; }
 .download-ring::before { animation: download-turn 1s linear infinite; }
 @keyframes download-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .download-ring::before { animation: none; } }
-/* A zip made ready is marked done where its ring turned, as the original's. */
-.download-done { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--ok); }
+/* A zip made ready is marked done where its ring turned. */
+.download-done { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; color: var(--done); }
+/* Done, the mark; the line pointed at, or its button with the keyboard, shows where the button leads in its place. */
+.upload-row > .upload-done { color: var(--done); }
+.upload-done > .icon:last-child, .upload-row:hover .upload-done > .icon:first-child, .upload-done:focus-visible > .icon:first-child { display: none; }
+.upload-row:hover > .upload-done, .upload-row > .upload-done:focus-visible { color: var(--text); }
+.upload-row:hover .upload-done > .icon:last-child, .upload-done:focus-visible > .icon:last-child { display: block; }

@@ -46,7 +46,7 @@
   height: 32px;
   padding-block: 0;
   padding-inline: 6px 4px;
-  background: color-mix(in srgb, var(--accent-blue) 7%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 7%, transparent);
   font-size: 14px;
   line-height: 21px;
 }
@@ -61,7 +61,7 @@
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 14%, transparent);
 }
 
 .frame .moduleBody {
@@ -178,7 +178,7 @@
   height: 28px;
   padding-block: 0;
   padding-inline: 10px 6px;
-  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 8%, transparent);
   color: var(--accent-blue);
   font-size: 12px;
   font-weight: 500;
@@ -231,7 +231,7 @@
 }
 
 .moduleHead button:hover {
-  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 12%, transparent);
 }
 
 .moduleBody {
@@ -374,7 +374,7 @@
 
 .adder button:hover,
 .adder button:focus-visible {
-  background: color-mix(in srgb, var(--accent-blue) 18%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 18%, transparent);
   outline: none;
 }
 

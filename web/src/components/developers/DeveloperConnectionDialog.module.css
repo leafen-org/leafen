@@ -40,7 +40,7 @@
   gap: 20px;
 }
 .body.body > :last-child {
-  margin-top: -4px;
+  --foot-rise: -4px;
 }
 .body.body > label,
 .body.body > div[role="radiogroup"],

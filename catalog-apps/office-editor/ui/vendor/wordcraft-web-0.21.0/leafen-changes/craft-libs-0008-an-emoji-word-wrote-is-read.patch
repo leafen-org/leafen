@@ -1,0 +1,38 @@
+diff --git a/crates/docx/src/read/story.rs b/crates/docx/src/read/story.rs
+index 8d97db6..6c2656d 100644
+--- a/crates/docx/src/read/story.rs
++++ b/crates/docx/src/read/story.rs
+@@ -165,8 +165,9 @@ fn clean_text(s: &str) -> String {
+ 
+ fn children_of_choice(ac: &El) -> Option<&El> {
+     // Prefer a Choice whose requirements we understand; else the Fallback; else any Choice.
+-    // `m`: Office Math (a producer may guard an equation with a picture fallback, #1273).
+-    const KNOWN: &[&str] = &["wps", "wpg", "wpc", "wpi", "w14", "w15", "wp14", "a14", "w16se", "w16cid", "w16", "w16cex", "w16sdtdh", "v", "m"];
++    // `m`: Office Math (a producer may guard an equation with a picture fallback, #1273). Not `w16se`: an emoji
++    // (`w16se:symEx`) isn't read, and its Fallback has the character itself.
++    const KNOWN: &[&str] = &["wps", "wpg", "wpc", "wpi", "w14", "w15", "wp14", "a14", "w16cid", "w16", "w16cex", "w16sdtdh", "v", "m"];
+     let ok = |c: &El| c.attr("Requires").unwrap_or("").split_whitespace().all(|r| KNOWN.contains(&r));
+     ac.children("mc:Choice").find(|c| ok(c)).or_else(|| ac.child("mc:Fallback")).or_else(|| ac.child("mc:Choice"))
+ }
+diff --git a/crates/docx/tests/it/fixtures.rs b/crates/docx/tests/it/fixtures.rs
+index 2759d3b..5cd7cd4 100644
+--- a/crates/docx/tests/it/fixtures.rs
++++ b/crates/docx/tests/it/fixtures.rs
+@@ -1292,6 +1292,17 @@ fn table_contextual_spacing_compatibility_flag_is_read() {
+     }
+ }
+ 
++/// An emoji as Word writes one, a symbol of an emoji font (`w16se:symEx`) with the character itself for whoever doesn't
++/// know that: the character is read. It was dropped.
++#[test]
++fn an_emoji_word_wrote_is_read() {
++    let body = r#"<w:p><w:r><w:t xml:space="preserve">a </w:t></w:r><w:r>
++        <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
++        <mc:Choice Requires="w16se" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex"><w16se:symEx w16se:font="Segoe UI Emoji" w16se:char="1F60A"/></mc:Choice>
++        <mc:Fallback><w:t>😊</w:t></mc:Fallback></mc:AlternateContent></w:r><w:r><w:t xml:space="preserve"> b</w:t></w:r></w:p>"#;
++    assert_eq!(read_body(body).body[0].as_para().unwrap().plain_text(), "a 😊 b");
++}
++
+ /// A document says that its lines are as tall as the fonts its runs name by a document variable: read, kept, and written
+ /// once, whatever other variables and settings it has.
+ #[test]

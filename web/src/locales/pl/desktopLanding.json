@@ -14,9 +14,6 @@
   "agentsConnected_many": "Połączono: {{count}}",
   "agentsConnected_other": "Połączono: {{count}}",
   "officeDocument": "Pliki Word",
-  "officeSpreadsheets": "Pliki Excel",
-  "officePresentation": "Pliki PowerPoint",
-  "officeHwp": "Pliki Hangul",
   "opening": "Otwieranie w przeglądarce…",
   "opened": "Otwarto w przeglądarce.",
   "openedApart": "Okno aplikacji na tym komputerze obsługuje tylko jedno konto na serwer, więc otworzono to w przeglądarce.",
@@ -26,11 +23,10 @@
   "openOnWeb": "Otwórz w wersji internetowej",
   "sendingFirst": "Wysyłanie na serwer zmian z tego okna. Gdy wszystko zostanie wysłane, otworzy się w wersji internetowej.",
   "sendingAway": "Serwer nie odpowiada, więc część zmian wprowadzonych w tym oknie nie została jeszcze wysłana. Gdy odpowie, zostaną wysłane, a następnie otworzy się to w wersji internetowej.",
-  "sendingLeave": "Wysyłanie na serwer zmian wprowadzonych w tym oknie. Po wysłaniu wszystkiego nastąpi powrót do usług.",
   "sendingStop": "Zatrzymaj",
   "openAppFailed": "Nie udało się otworzyć. Naciśnij ponownie.",
   "pagesWindow": {
-    "atLaunchTitle": "Otwieranie Pages przy starcie Leafen",
+    "atLaunchTitle": "Otwieraj strony przy starcie Leafen",
     "atLaunchHelpHere": "Gdy Leafen się uruchamia, strony otwierają się od razu w karcie zamiast ekranu wyboru usługi. Ekran ten pokazuje się w nowej karcie."
   },
   "serverTitle": "Serwer",
@@ -58,7 +54,7 @@
     "label": "Aplikacje",
     "search": "Znajdź aplikację",
     "searchNone": "Brak aplikacji pasujących do „{{words}}”",
-    "searchStore": "Szukaj w sklepie aplikacji „{{words}}”",
+    "searchStore": "Szukaj „{{words}}” w sklepie z aplikacjami",
     "manage": "Zarządzaj aplikacjami",
     "updates_one": "{{count}} aktualizacja",
     "updates_few": "{{count}} aktualizacje",
@@ -69,6 +65,18 @@
     "featuredInstall": "Zainstaluj",
     "featuredAbout": "Po zainstalowaniu pojawi się na ekranie startowym wszystkich osób na tym serwerze. Widzą to tylko administratorzy.",
     "setAside": "Odrzuć",
+    "praise": {
+      "title": "Zostaw dobre słowo",
+      "about": "To dla nas wiele znaczy",
+      "opens": "Otwiera dyskusję na GitHubie",
+      "account": "Pisanie wymaga konta GitHub",
+      "label": "{{title}}. {{about}}, nowa karta"
+    },
+    "star": {
+      "opens": "Otwiera {{address}}",
+      "account": "Gwiazdkę dasz ze swojego konta GitHub",
+      "label": "Daj Leafen gwiazdkę na GitHubie, nowa karta"
+    },
     "hiddenApps": "Ukryte aplikacje",
     "unread_one": "{{count}} nieprzeczytane powiadomienie",
     "unread_few": "{{count}} nieprzeczytane powiadomienia",
@@ -82,8 +90,9 @@
     "saveFailed": "Nie udało się zapisać ekranu startowego. Spróbuj ponownie.",
     "open": "Otwórz",
     "openNewTab": "Otwórz w nowej karcie",
-    "openOnWeb": "Otwórz w internecie",
+    "openOnWeb": "Otwórz w wersji internetowej",
     "mayDo": "Co może robić",
+    "manageApp": "Zarządzaj aplikacją",
     "about": "Szczegóły i uprawnienia aplikacji",
     "update": "Aktualizuj",
     "hide": "Ukryj na moim ekranie",
@@ -98,15 +107,16 @@
     "goesFromUsers": "Zniknie dla wszystkich, którzy mogą z niej korzystać.",
     "off": {
       "title": {
-        "messenger": "Wyłączyć komunikator?",
-        "drive": "Wyłączyć dysk?",
-        "office": "Wyłączyć pakiet biurowy?"
+        "messenger": "Wyłączyć Komunikator?",
+        "drive": "Wyłączyć Dysk?",
+        "office": "Wyłączyć Office?"
       },
       "action": "Wyłącz",
       "keptMessenger": "Rozmowy nie zostaną usunięte i wrócą, gdy włączysz go ponownie.",
       "keptDrive": "Pliki nie zostaną usunięte i wrócą, gdy włączysz go ponownie.",
-      "keptOffice": "Dokumenty pozostaną na dysku i będzie można je ponownie edytować po ponownym włączeniu pakietu biurowego.",
-      "office": "Pakiet biurowy zostanie wyłączony razem z nim.",
+      "keptOffice": "Dokumenty pozostaną na Dysku i będzie można je znowu edytować po ponownym włączeniu Office.",
+      "office": "Office wyłącza się razem z nim.",
+      "apps": "Te aplikacje nie będą mogły korzystać ze swoich plików, dopóki go znów nie włączysz: {{names}}",
       "restarts": "Serwer zostanie na chwilę ponownie uruchomiony.",
       "manual": "Zostanie zastosowane po ponownym uruchomieniu serwera."
     },
@@ -123,7 +133,8 @@
         "secrets": "sekrety i poświadczenia",
         "webhooks": "webhooki",
         "schedules": "zaplanowane godziny",
-        "guests": "linki dla gości"
+        "guests": "linki zaproszenia",
+        "links": "połączenia z innymi aplikacjami"
       }
     }
   },
@@ -144,17 +155,38 @@
     "turnOn": "Włącz",
     "turnOff": "Wyłącz",
     "remove": "Usuń",
-    "update": "Zaktualizuj",
+    "update": "Aktualizuj",
     "bySettings": "Wyłączona przez ustawienia serwera",
-    "needsDrive": "Dostępna po włączeniu dysku",
+    "needsDrive": "Dostępna po włączeniu Dysku",
     "keptMessenger": "rozmowy pozostają",
     "keptDrive": "pliki pozostają",
-    "keptOffice": "dokumenty pozostają na dysku",
+    "keptOffice": "dokumenty pozostają na Dysku",
     "upToDate": "Wszystkie aplikacje są aktualne",
     "paused": "Zatrzymana",
     "restarting": "Serwer uruchamia się ponownie…",
     "removedData": "Dane usuniętych aplikacji",
+    "takenData": "Wyeksportowane dane",
+    "leftManaged": "Aplikacje z zachowanymi plikami",
+    "leftManagedNote": "Jej dane usunięto, a reguła przechowywania lub blokada prawna zachowuje część jej plików",
+    "leftManagedRestored": "Nie ma jej w przywróconej kopii zapasowej, a część jej plików nadal jest na Dysku",
     "deleteData": "Usuń dane",
-    "meta": "Zarządzaj aplikacjami na tym serwerze w jednym miejscu: dodawaj je, aktualizuj i usuwaj oraz włączaj lub wyłączaj komunikator, dysk i pakiet biurowy dla wszystkich."
+    "meta": "Zarządzaj aplikacjami na tym serwerze w jednym miejscu: dodawaj je, aktualizuj i usuwaj oraz włączaj lub wyłączaj Komunikator, Dysk i Office dla wszystkich.",
+    "check": "Sprawdź aktualizacje",
+    "checking": "Sprawdzanie…",
+    "lastChecked": "Ostatnie sprawdzenie: {{time}}",
+    "neverChecked": "Nie sprawdzano jeszcze, czy są nowsze wersje",
+    "autoUpdateOn": "Aplikacje aktualizują się automatycznie",
+    "autoUpdateOff": "Automatyczne aktualizacje aplikacji są wyłączone",
+    "checkOutwardOff": "Połączenia zewnętrzne tego serwera są wyłączone, więc nie sprawdza on nowych wersji. Włącz je w sekcji Administracja serwera → Dostęp z zewnątrz.",
+    "checkFailed": "Nie udało się sprawdzić, czy są nowe wersje. Spróbuj ponownie za chwilę.",
+    "newerLeft": "Do zaktualizowania: {{what}}",
+    "newerApps_one": "{{count}} aplikacja",
+    "newerApps_few": "{{count}} aplikacje",
+    "newerApps_many": "{{count}} aplikacji",
+    "newerApps_other": "{{count}} aplikacji",
+    "newerPlugins_one": "{{count}} wtyczka strony",
+    "newerPlugins_few": "{{count}} wtyczki stron",
+    "newerPlugins_many": "{{count}} wtyczek stron",
+    "newerPlugins_other": "{{count}} wtyczki stron"
   }
 }

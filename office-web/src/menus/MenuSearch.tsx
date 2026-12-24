@@ -1,6 +1,6 @@
-// The menus' search, as the original's Help › Search the menus (Alt+/): a box
-// under the menu bar that finds the menu bar's lines and the engine's own
-// commands as it is typed in (searchIndex.ts), and does the one chosen.
+// The menus' search, Help › Search the menus (Alt+/): a box under the menu bar
+// that finds the menu bar's lines and the engine's own commands as it is typed
+// in (searchIndex.ts), and does the one chosen.
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import type { Kind } from "../engine";
 import { entered } from "../entered";

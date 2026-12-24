@@ -137,14 +137,15 @@ export function holdFile(fileId: string, opened: Opened, first: File, lock: stri
   let ticker = window.setInterval(tick, tickEvery);
   // The page left: nothing renewed, the lock let go of — the person may not come back to it.
   let away: Promise<void> | null = null;
-  const letGoHere = () => file.unlock(lock).then((gone) => void (gone.ok && lockGone(fileId, lock)), () => undefined);
+  const letGoHere = (leaving = false) => file.unlock(lock, leaving).then((gone) => void (gone.ok && lockGone(fileId, lock)), () => undefined);
   const left = () => {
     if (stopped || away) return;
     window.clearInterval(renewer);
     window.clearInterval(ticker);
-    away = letGoHere();
+    away = letGoHere(true);
   };
-  // Shown again as it was left: held again, under the name it had, once the lock let go of is gone.
+  // Shown again as it was left: opened again, as a page of another name (wopi.ts), and held again, under the lock's
+  // name it had, once the lock let go of is gone.
   const back = async (event: PageTransitionEvent) => {
     if (!event.persisted || stopped || !away) return;
     await away;
@@ -153,9 +154,11 @@ export function holdFile(fileId: string, opened: Opened, first: File, lock: stri
     lastTick = Date.now();
     renewer = window.setInterval(() => void renew(), renewEvery);
     ticker = window.setInterval(tick, tickEvery);
+    await readmit();
     if (await retake()) lockKept(fileId, lock);
   };
-  window.addEventListener("pagehide", left);
+  // Heard before the page's own letting go of the locks it asked for (wopi.ts), which leaves this one to its holder.
+  window.addEventListener("pagehide", left, true);
   window.addEventListener("pageshow", back);
   const returned = () => {
     if (document.visibilityState !== "visible") return;
@@ -209,7 +212,7 @@ export function holdFile(fileId: string, opened: Opened, first: File, lock: stri
       window.clearTimeout(tokenTimer);
       document.removeEventListener("visibilitychange", returned);
       window.removeEventListener("storage", heard);
-      window.removeEventListener("pagehide", left);
+      window.removeEventListener("pagehide", left, true);
       window.removeEventListener("pageshow", back);
       // Let go of already as the page was left: nothing more to.
       if (release && !away) await letGoHere();

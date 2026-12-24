@@ -23,6 +23,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { mouseBringsTips, useTipPress } from "@/lib/tipTiming";
 import dockColumn from "./dockedPanelColumn.module.css";
 import styles from "./DatabaseAutomationList.module.css";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 // A moment over a card before its name and sentence show beside it.
 const TIP_DELAY_MS = 500;
@@ -115,7 +116,7 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
   const dockTop = useDockedPanelTop(dockRef, true, panelRef);
   useLayoutEffect(() => { searchRef.current?.focus({ preventScroll: true }); }, []);
   const needle = query.trim().toLocaleLowerCase();
-  const shown = automations.filter((automation) => nameOf(automation).toLocaleLowerCase().includes(needle));
+  const shown = automations.filter((automation) => asName(nameOf(automation)).toLocaleLowerCase().includes(needle));
   const hideTip = () => { window.clearTimeout(tipTimer.current); setTip(null); };
   // A press takes a card's tip and its wait, as every tip goes as the mouse goes down (lib/tipTiming.ts).
   useTipPress(true, hideTip);

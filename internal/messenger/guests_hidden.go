@@ -15,29 +15,29 @@ import (
 )
 
 // What a guest is given of the people they don't see (guests_people.go) and
-// of the conversations they don't read — a public channel they aren't in
-// among them, as Slack's guests have only the channels they were let into:
-// nothing. Every Web API answer to a guest (guarded) and every event on a
-// guest's live line (shownLive) passes through here, the one place that
-// takes those out — so a method or an event that names people or
-// conversations, added and forgotten, names none a guest doesn't see.
-// Taken out are such an ID in a list (a group's people or channels, a
-// file's conversations) or as an object's key, an object that is one of
-// them or is in such a conversation (an item of a list), and a field that
-// names one (created_by, creator), left empty. What someone wrote or filled
-// in — a message's words, blocks and attachments, a list's cells, a field's
-// value — keeps its mentions as written, as Slack's messages do; the
-// screens draw one the reader doesn't see as Slack's private user or
-// channel. An event whose user or conversation is one of them a guest
-// doesn't hear, as a person's own events go only to those who see them
-// (sendPersonToOrg) — but for what is their own (selfKey), their leaving a
-// channel among it. A reading method asked of a person (its user argument)
-// answers a guest as if nobody they don't see were there (unseenAsked).
+// of the conversations they don't read — a public channel they aren't in among
+// them, as guests have only the channels they were let into: nothing. Every Web
+// API answer to a guest (guarded) and every event on a guest's live line
+// (shownLive) passes through here, the one place that takes those out — so a
+// method or an event that names people or conversations, added and forgotten,
+// names none a guest doesn't see. Taken out are such an ID in a list (a group's
+// people or channels, a file's conversations) or as an object's key, an object
+// that is one of them or is in such a conversation (an item of a list), and a
+// field that names one (created_by, creator), left empty. What someone wrote or
+// filled in — a message's words, blocks and attachments, a list's cells, a
+// field's value — keeps its mentions as written; the screens draw one the
+// reader doesn't see as a private user or channel (a channel's name in them
+// goes by named_channels.go, for guests as for anyone). An event whose user or
+// conversation is one of them a guest doesn't hear, as a person's own events go
+// only to those who see them (sendPersonToOrg) — but for what is their own
+// (selfKey), their leaving a channel among it. A reading method asked of a
+// person (its user argument) answers a guest as if nobody they don't see were
+// there (unseenAsked).
 
 // idShape is a user's or a conversation's ID as JSON writes it: U or W for
 // a user, C, G or D for a conversation, and upper-case letters and digits,
-// as many as an ID brought from Slack has at least. Which of them name
-// something is the store's to say (store.Unseen).
+// as many as an imported ID has at least. Which of them name something is the
+// store's to say (store.Unseen).
 var idShape = regexp.MustCompile(`"([UWCGD][0-9A-Z]{8,})"`)
 
 // written are the fields that hold what someone wrote or filled in — a list
@@ -96,8 +96,8 @@ func (w *web) hiddenFromGuest(ctx context.Context, call *slackapi.Call, result s
 }
 
 // unseenWords are the errors a reading method answers a guest who asks it
-// of someone they don't see, where that isn't Slack's "Value passed for
-// user was invalid" (user_not_found): users.info's own word for it.
+// of someone they don't see, where that isn't the Web API's user_not_found:
+// users.info's own word for it.
 var unseenWords = map[string]string{"users.info": "user_not_visible"}
 
 // unseenAsked refuses a guest's call of a reading method that asks of
@@ -123,9 +123,10 @@ func (w *web) unseenAsked(ctx context.Context, method string, call *slackapi.Cal
 	return slackapi.Refuse("user_not_found")
 }
 
-// shownLive is what the guests among those an event is for hear in its
-// place, by account (realtime.Hub.Shown). Where who is a guest can't be
-// told, nobody hears it.
+// shownLive is what some of those an event is for hear in its place, by
+// account (realtime.Hub.Shown): its guests, and whoever doesn't read a channel
+// it names (namedLive). Where who they are can't be told, nobody hears
+// it.
 func (w *web) shownLive(accounts []string, event realtime.Event) map[string]realtime.Event {
 	data := w.service.Data()
 	if data == nil {
@@ -151,6 +152,9 @@ func (w *web) shownLive(accounts []string, event realtime.Event) map[string]real
 		} else if other {
 			own[account] = theirs
 		}
+	}
+	if err := namedLive(ctx, data, accounts, event, own); err != nil {
+		return none(accounts)
 	}
 	return own
 }

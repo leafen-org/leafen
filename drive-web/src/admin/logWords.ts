@@ -1,13 +1,16 @@
 // What the administrators' log says of each act, in the words the console's
 // own screens have for what it names.
+import { fromTo } from "@leafen/shared-web/fromTo";
+import { formatFull } from "../format";
 import { t, type MessageKey } from "../i18n";
 import type { AdminAct } from "./adminApi";
 import { audienceNamed } from "./AudienceList";
 import { defaultLabelsSaid } from "./labels/DefaultLabels";
 import { everySection, fieldsWithin, type Field, type Group } from "./schema";
 import { organizationOf, shownBytes, type AdminData } from "./useAdmin";
+import { labelled, listed } from "../i18n/joined";
 
-/** The acts the log keeps, by the names Google gives them. */
+/** The acts the log keeps, by the Reports API's names. */
 export const events = {
   CREATE_APPLICATION_SETTING: "admin.log.settingCreated", CHANGE_APPLICATION_SETTING: "admin.log.settingChanged", DELETE_APPLICATION_SETTING: "admin.log.settingDeleted",
   REORDER_GROUP_BASED_POLICIES_EVENT: "admin.log.groupsReordered", TOGGLE_SERVICE_ENABLED: "admin.log.serviceToggled",
@@ -60,8 +63,8 @@ function valueNamed(data: AdminData, value: string, field?: Field): string {
   if (field?.kind === "limit") return value === "true" || value === "false" ? t(value === "true" ? "admin.on" : "admin.off") : shownBytes(Number(value));
   if (field?.kind === "template") return data.defaultTemplates.find((each) => each.id === value)?.name ?? (value || t("admin.defaultTemplate.none"));
   if (field?.kind === "custom") return data.custom.find((each) => each.id === value)?.name ?? value;
-  if (field?.kind === "audiences") return value.split(", ").filter(Boolean).map((id) => audienceNamed(data, id)).join(", ");
-  if (field?.kind === "labels") return defaultLabelsSaid(value.split(", ").filter(Boolean)).map((label) => `${label.name} (${label.value})`).join(", ") || t("admin.classification.none");
+  if (field?.kind === "audiences") return listed(value.split(", ").filter(Boolean).map((id) => audienceNamed(data, id)));
+  if (field?.kind === "labels") return listed(defaultLabelsSaid(value.split(", ").filter(Boolean)).map((label) => labelled(label.name, label.value))) || t("admin.classification.none");
   if (field?.kind === "unit") return data.units.find((unit) => unit.orgUnitId === `id:${value}`)?.orgUnitPath ?? value;
   return value;
 }
@@ -73,10 +76,10 @@ function labelTold(act: AdminAct): string {
   const said: string[] = [];
   if (act.name === "CHANGE_LABEL_PERMISSION") {
     const roles: Record<string, MessageKey> = { READER: "admin.labels.may.READER", APPLIER: "admin.labels.may.APPLIER", NONE: "admin.log.labelRoleTaken" };
-    said.push(`${of("USER_EMAIL") || of("GROUP_NAME") || t("admin.log.everyone")} → ${value in roles ? t(roles[value]) : value}`);
+    said.push(fromTo(of("USER_EMAIL") || of("GROUP_NAME") || t("admin.log.everyone"), value in roles ? t(roles[value]) : value));
   } else if (of("LABEL_SETTING") === "COPY_MODE") said.push(t(`admin.labels.copy.${value as "ALWAYS_COPY"}`));
-  else if (of("LABEL_SETTING") === "IN_DRIVE") said.push(`${t("admin.nav.driveDocs")}: ${t(value === "true" ? "admin.on" : "admin.off")}`);
-  else if (value) said.push(`${t("admin.labels.rank")} → ${value}`);
+  else if (of("LABEL_SETTING") === "IN_DRIVE") said.push(labelled(t("admin.nav.driveDocs"), t(value === "true" ? "admin.on" : "admin.off")));
+  else if (value) said.push(fromTo(t("admin.labels.rank"), value));
   return [of("LABEL_NAME"), ...said].filter(Boolean).join(" · ");
 }
 
@@ -92,19 +95,23 @@ export function told(data: AdminData, act: AdminAct): string {
   const said: string[] = [];
   if (act.name === "TOGGLE_SERVICE_ENABLED") {
     const value = of("NEW_VALUE");
-    said.push(`${t("admin.nav.driveDocs")}: ${value === "INHERITED" ? t("admin.unset") : t(value === "true" ? "admin.on" : "admin.off")}`);
+    said.push(labelled(t("admin.nav.driveDocs"), value === "INHERITED" ? t("admin.unset") : t(value === "true" ? "admin.on" : "admin.off")));
   } else if (act.name === "CHANGE_DIRECTORY_VISIBILITY") said.push(t(of("NEW_VALUE") === "true" ? "admin.groups.shown" : "admin.groups.hidden"));
   else if (of("SETTING_NAME")) {
     const { title, field } = settingNamed(data, of("SETTING_NAME"));
-    const before = act.parameters.some((each) => each.name === "OLD_VALUE") && act.name === "CHANGE_APPLICATION_SETTING" ? `${valueNamed(data, of("OLD_VALUE"), field)} → ` : "";
-    said.push(of("NEW_VALUE") || before ? `${title}: ${before}${valueNamed(data, of("NEW_VALUE"), field)}` : title);
+    const changed = act.parameters.some((each) => each.name === "OLD_VALUE") && act.name === "CHANGE_APPLICATION_SETTING";
+    const now = of("NEW_VALUE") || changed ? valueNamed(data, of("NEW_VALUE"), field) : "";
+    said.push(changed ? labelled(title, fromTo(valueNamed(data, of("OLD_VALUE"), field), now)) : now ? labelled(title, now) : title);
     if (of("GROUP_PRIORITIES")) said.push(of("GROUP_PRIORITIES"));
-  } else if (of("BEGIN_DATE_TIME")) said.push(`${new Date(of("BEGIN_DATE_TIME")).toLocaleString()} – ${new Date(of("END_DATE_TIME")).toLocaleString()}`);
+  } else if (of("BEGIN_DATE_TIME")) said.push(`${formatFull(of("BEGIN_DATE_TIME"))} – ${formatFull(of("END_DATE_TIME"))}`);
   else if (of("RULE_NAME") && of("NEW_VALUE")) said.push(t(of("NEW_VALUE") === "ACTIVE" ? "dlp.active" : "dlp.inactive"));
-  else if (of("RULE_SCOPE")) said.push(`${t(retentionScopes[of("RULE_SCOPE") as keyof typeof retentionScopes])}${of("NEW_VALUE") ? `: ${of("NEW_VALUE") === "0" ? t("vault.forever") : t("vault.forDays", { days: of("NEW_VALUE") })}` : ""}`);
+  else if (of("RULE_SCOPE")) {
+    const scope = t(retentionScopes[of("RULE_SCOPE") as keyof typeof retentionScopes]), days = of("NEW_VALUE");
+    said.push(days ? labelled(scope, days === "0" ? t("vault.forever") : t("vault.forDays", { days: Number(days), count: Number(days) })) : scope);
+  }
   else if (act.name === "CHANGE_RETENTION_SETTING") said.push(t(of("NEW_VALUE") === "true" ? "vault.collaboratorsOn" : "vault.collaboratorsOff"));
   else if (act.name === "SEARCH_MATTER") said.push(of("NEW_VALUE"));
-  else if (of("NEW_VALUE")) said.push([moved && of("ORG_UNIT_NAME"), "→", of("NEW_VALUE")].filter(Boolean).join(" "));
+  else if (of("NEW_VALUE")) said.push(fromTo(moved && of("ORG_UNIT_NAME"), of("NEW_VALUE")));
   return [target, ...said].filter(Boolean).join(" · ");
 }
 

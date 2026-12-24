@@ -1,7 +1,8 @@
-// Making and changing a data protection rule, a step at a time as the
-// original's: what it is called, what it does and who is told, where it holds
-// and what it looks for, and a look at all of it before it is kept.
+// Making and changing a data protection rule, a step at a time: what it is
+// called, what it does and who is told, where it holds and what it looks for,
+// and a look at all of it before it is kept.
 import { useEffect, useRef, useState } from "react";
+import { typedValues } from "@leafen/shared-web/typedValues";
 import { t, type MessageKey } from "../../i18n";
 import { Icon } from "../../icons";
 import { adminApi, type AdminUser } from "../adminApi";
@@ -14,6 +15,7 @@ import { labelAdminApi } from "../labels/labelAdminApi";
 import { protectionApi, type ActionType, type Expression, type LabelSet, type Rule, type Severity, type Sharing } from "./protectionApi";
 import { actionName, actions, conditionSaid, isWhole, labelSaid, listsOf, optionsOf, severities, type Known } from "./protectionWords";
 import { freshRule, ruleTemplates } from "./templates";
+import { labelled, listed } from "../../i18n/joined";
 
 const steps: MessageKey[] = ["dlp.step.name", "dlp.step.action", "dlp.step.scope", "dlp.step.review"];
 const offered: ActionType[] = ["blockAccess", "warnUser", "restrictCopyPrintDownload", "applyLabels", "auditOnly"];
@@ -86,7 +88,7 @@ export function RuleEditor({ data, notify, open, id }: ScreenProps & { id: strin
           <div className="dlp-body" ref={body}>
             {step === 0 && (
               <div className="ac-form">
-                <label>{t("admin.users.name")}<input autoFocus value={rule.displayName} maxLength={100} onChange={(event) => set({ displayName: event.target.value })} /></label>
+                <label>{t("admin.thingName")}<input autoFocus value={rule.displayName} maxLength={100} onChange={(event) => set({ displayName: event.target.value })} /></label>
                 <label>{t("admin.unit.description")}<textarea rows={3} value={rule.description} maxLength={1000} onChange={(event) => set({ description: event.target.value })} /></label>
                 <p className="ac-note"><Icon name="info" size={18} />{t("dlp.about")}</p>
               </div>
@@ -160,7 +162,7 @@ function ActionStep({ data, rule, set, notify, known }: Part & Pick<ScreenProps,
             <div className="ac-choice-under">
               <Places data={data} label={t("dlp.sharingWhom")} units={sharing.orgUnitIds} groups={sharing.groupIds} change={(orgUnitIds, groupIds) => setSharing({ ...sharing, orgUnitIds, groupIds })} />
               <label className="dlp-domains">{t("dlp.domains")}
-                <textarea rows={2} defaultValue={sharing.domains.join("\n")} placeholder="partner.example" onChange={(event) => setSharing({ ...sharing, domains: event.target.value.split(/[\s,]+/).filter(Boolean) })} />
+                <textarea rows={2} defaultValue={sharing.domains.join("\n")} placeholder="partner.example" onChange={(event) => setSharing({ ...sharing, domains: typedValues(event.target.value, "spaces") })} />
               </label>
             </div>
           )}
@@ -261,10 +263,10 @@ function Review({ data, rule, set, known }: Part & { known: Known }) {
   const { scope, action, alerts } = rule;
   const except = placesSaid(data, scope.exceptOrgUnitIds, scope.exceptGroupIds);
   const facts: [MessageKey, string][] = [
-    ["admin.users.name", rule.displayName], ["admin.unit.description", rule.description], ["dlp.app", t("dlp.appFiles")],
+    ["admin.thingName", rule.displayName], ["admin.unit.description", rule.description], ["dlp.app", t("dlp.appFiles")],
     ["dlp.actionFor", `${actionName(rule)}${action.scope ? ` — ${t(action.scope === "ALL_COLLABORATORS" ? "dlp.noCopyAll" : "dlp.noCopyViewers")}` : ""}`],
-    ["dlp.sharing", action.sharing ? `${t(action.sharing.mode === "ALLOW" ? "dlp.sharingAllow" : "dlp.sharingDeny")} ${placesSaid(data, action.sharing.orgUnitIds, action.sharing.groupIds, action.sharing.domains)}` : ""],
-    ["dlp.labelsFor", (action.labels ?? []).map((each) => labelSaid(known.labels, each.labelId, each.fieldId, each.choiceId)).join(", ")],
+    ["dlp.sharing", action.sharing ? labelled(t(action.sharing.mode === "ALLOW" ? "dlp.sharingAllow" : "dlp.sharingDeny"), placesSaid(data, action.sharing.orgUnitIds, action.sharing.groupIds, action.sharing.domains)) : ""],
+    ["dlp.labelsFor", listed((action.labels ?? []).map((each) => labelSaid(known.labels, each.labelId, each.fieldId, each.choiceId)))],
     ["dlp.severityName", t(severities[rule.severity])], ["dlp.alertCenter", alerts.alertCenter ? t("admin.on") : t("admin.off")],
     ["dlp.scope", `${scope.everyone ? t("dlp.scopeAll", { name: unitName(data, data.root) }) : placesSaid(data, scope.orgUnitIds, scope.groupIds)}${except && ` · ${t("dlp.except", { who: except })}`}`],
     ["dlp.conditions", rule.conditionTree.of?.length ? conditionSaid(rule.conditionTree, known) : t("dlp.noCondition")],

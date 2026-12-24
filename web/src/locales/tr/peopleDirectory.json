@@ -9,7 +9,7 @@
     "security_admin": "Güvenlik yöneticisi",
     "billing_admin": "Faturalama yöneticisi",
     "member": "Üye",
-    "guest": "Misafir"
+    "guest": "Konuk"
   },
   "statuses": {
     "deactivated": "Devre dışı"
@@ -24,7 +24,7 @@
     "fish": "Balık",
     "butterfly": "Kelebek",
     "bug": "Böcek",
-    "paw": "Pençe izi",
+    "paw": "Pati izi",
     "feather": "Tüy",
     "flower": "Çiçek",
     "tulip": "Lale",

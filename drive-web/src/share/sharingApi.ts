@@ -1,5 +1,5 @@
-// What sharing asks of the drive beside Google's own permissions and access
-// proposals: letters about an item, requests for others, an invitation's
+// What sharing asks of the drive beside the Drive API's own permissions and
+// access proposals: letters about an item, requests for others, an invitation's
 // link, the marks and limits on one item, and a person's spam and blocks.
 import type { AccessProposalRecipient, CreateAccessProposalRequest } from "../accessProposalsWire.generated";
 import { call, query, type DriveFile } from "../api";

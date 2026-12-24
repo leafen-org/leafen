@@ -4,10 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
 	"leafen.org/leafen/internal/messenger/blockkit"
 	"leafen.org/leafen/internal/messenger/richtext"
@@ -20,20 +18,21 @@ import (
 // search AI apps read by, and an app's way out.
 
 func (w *web) registerOlder(api *slackapi.API) {
-	api.Handle("reminders.add", changing(w.remindersAdd))
-	api.Handle("reminders.list", reading(w.remindersList))
-	api.Handle("reminders.info", reading(w.remindersInfo))
-	api.Handle("reminders.complete", changing(w.remindersOf(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	api.Handle(remindersAddMethod, changing(w.remindersAdd))
+	api.Handle(remindersListMethod, reading(w.remindersList))
+	api.Handle(remindersInfoMethod, reading(w.remindersInfo))
+	api.Handle(remindersCompleteMethod, changing(w.remindersOf(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		return w.todosUpdate(ctx, with(call, map[string]any{"todo_id": arg(call, "todo_id"), "status": "completed"}))
 	})))
-	api.Handle("reminders.delete", changing(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-		// A channel's reminder goes by its own ID; a person's is a to-do.
+	api.Handle(remindersDeleteMethod, changing(func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+		// A channel's reminder and one that comes again and again go by
+		// their own ID; a person's that comes once is a to-do.
 		if id := arg(call, "reminder"); strings.HasPrefix(id, "Rm") {
 			me, err := w.people.member(ctx, call)
 			if err != nil {
 				return nil, err
 			}
-			return w.channelReminderDelete(ctx, me, id)
+			return w.reminderDelete(ctx, me, id)
 		}
 		return w.remindersOf(w.todosRemove)(ctx, call)
 	}))
@@ -41,15 +40,16 @@ func (w *web) registerOlder(api *slackapi.API) {
 	api.Handle("assistant.search.info", reading(func(context.Context, *slackapi.Call) (slackapi.Result, error) {
 		return slackapi.Result{"is_ai_search_enabled": false}, nil
 	}))
-	api.Handle("apps.uninstall", changing(w.appsUninstall))
+	api.Handle(appsUninstallMethod, changing(w.appsUninstall))
 	api.Handle("blocks.validate", reading(w.blocksValidate))
 	api.Handle("auth.teams.list", reading(w.authTeams))
-	// The messenger's own, for its screens: a person's workspaces (Slack's
-	// method is an app's alone).
-	api.Handle("client.teams", reading(w.authTeams))
+	// The messenger's own, for its screens: a person's workspaces (the Web
+	// API's method is an app's alone).
+	api.Handle(clientTeamsMethod, reading(w.authTeams))
 	api.Handle("migration.exchange", reading(w.migrationExchange))
-	// Retired by Slack (sunset 2025-11-12): answered as Slack answers it now,
-	// files.getUploadURLExternal and files.completeUploadExternal its way.
+	// Retired in the Web API (sunset 2025-11-12): answered as it is answered
+	// there now, files.getUploadURLExternal and files.completeUploadExternal in
+	// its place.
 	api.Handle("files.upload", changing(func(context.Context, *slackapi.Call) (slackapi.Result, error) {
 		return nil, slackapi.Refuse("method_deprecated")
 	}))
@@ -62,44 +62,9 @@ func with(call *slackapi.Call, args map[string]any) *slackapi.Call {
 	return &other
 }
 
-// later finds a time said in words, as reminders.add takes: "in 5 minutes",
-// "tomorrow".
-var later = regexp.MustCompile(`^(?:in )?(\d+|an?) (minute|hour|day|week)s?$`)
-
-// timeSaid reads when a reminder is for: Unix seconds, seconds from now (up
-// to a day), or words.
-func timeSaid(said string, now time.Time) (time.Time, bool) {
-	said = strings.ToLower(strings.TrimSpace(said))
-	if number, err := strconv.ParseInt(said, 10, 64); err == nil && number > 0 {
-		if number <= 86400 {
-			return now.Add(time.Duration(number) * time.Second), true
-		}
-		return time.Unix(number, 0), true
-	}
-	if said == "tomorrow" {
-		day := now.AddDate(0, 0, 1)
-		return time.Date(day.Year(), day.Month(), day.Day(), 9, 0, 0, 0, now.Location()), true
-	}
-	match := later.FindStringSubmatch(said)
-	if match == nil {
-		return time.Time{}, false
-	}
-	count, err := strconv.Atoi(match[1])
-	if err != nil {
-		count = 1
-	}
-	return now.Add(time.Duration(count) * map[string]time.Duration{"minute": time.Minute, "hour": time.Hour, "day": 24 * time.Hour, "week": 7 * 24 * time.Hour}[match[2]]), true
-}
-
-func reminderObject(me caller, todo map[string]any) map[string]any {
-	object := map[string]any{"id": todo["id"], "creator": me.user.ID, "user": me.user.ID, "text": todo["title"], "recurring": false, "time": 0, "complete_ts": 0}
-	if due := todo["date_due"]; due != nil {
-		object["time"] = due
-	}
-	if done := todo["date_completed"]; done != nil {
-		object["complete_ts"] = done
-	}
-	return object
+// reminderObject is a person's reminder, a to-do of theirs with a due time.
+func reminderObject(me caller, todo todoWire) reminderWire {
+	return reminderWire{ID: todo.ID, Creator: me.user.ID, User: me.user.ID, Text: todo.Title, Time: todo.DateDue, CompleteTS: todo.DateCompleted}
 }
 
 func (w *web) remindersAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -107,7 +72,7 @@ func (w *web) remindersAdd(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	// One keeps reminders for oneself, as Slack now has it.
+	// One keeps reminders for oneself, as the Web API now has it.
 	if user := arg(call, "user"); user != "" && user != me.user.ID {
 		return nil, slackapi.Refuse("cannot_add_others")
 	}
@@ -115,26 +80,21 @@ func (w *web) remindersAdd(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	at, ok := timeSaid(arg(call, "time"), w.now().In(zone))
-	if ok && strings.ToLower(strings.TrimSpace(arg(call, "time"))) == "tomorrow" {
-		// A day alone is at the time the person set for reminders.
-		if prefs, err := me.data.Prefs(ctx, me.user.PK); err == nil {
-			if minutes, set := clockMinutes(prefs["reminder_time"]); set {
-				at = time.Date(at.Year(), at.Month(), at.Day(), minutes/60, minutes%60, 0, 0, at.Location())
-			}
-		}
-	}
-	if !ok {
-		return nil, slackapi.Refuse("cannot_parse")
+	at, repeat, err := w.timeGiven(ctx, me, call, zone)
+	if err != nil {
+		return nil, err
 	}
 	if arg(call, "channel") != "" {
-		return w.channelReminderAdd(ctx, call, me, zone, at)
+		return w.channelReminderAdd(ctx, call, me, at, repeat)
+	}
+	if repeat != nil {
+		return w.repeatingAdd(ctx, call, me, at, repeat)
 	}
 	added, err := w.todosCreate(ctx, with(call, map[string]any{"title": arg(call, "text"), "date_due": strconv.FormatInt(at.Unix(), 10)}))
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"reminder": reminderObject(me, added["todo"].(map[string]any))}, nil
+	return slackapi.Answer(reminderAnswer{Reminder: reminderObject(me, added["todo"].(todoWire))}), nil
 }
 
 func (w *web) remindersList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -149,13 +109,20 @@ func (w *web) remindersList(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	reminders := []map[string]any{}
+	repeating, err := me.data.Reminders(ctx, me.user.PK)
+	if err != nil {
+		return nil, err
+	}
+	reminders := []reminderWire{}
 	for _, todo := range todos {
 		if todo.DueAt != 0 {
 			reminders = append(reminders, reminderObject(me, todoObject(todo, "", w.now())))
 		}
 	}
-	return slackapi.Result{"reminders": reminders}, nil
+	for _, one := range repeating {
+		reminders = append(reminders, repeatingObject(one, me.user.ID))
+	}
+	return slackapi.Answer(remindersListAnswer{Reminders: reminders}), nil
 }
 
 func (w *web) remindersInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -163,13 +130,16 @@ func (w *web) remindersInfo(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
+	if one, err := me.data.ReminderOf(ctx, me.user.PK, arg(call, "reminder")); err == nil {
+		return slackapi.Answer(reminderAnswer{Reminder: repeatingObject(one, me.user.ID)}), nil
+	}
 	todo, err := me.data.TodoOf(ctx, me.user.PK, arg(call, "reminder"))
 	if errors.Is(err, store.ErrNotFound) || err == nil && todo.DueAt == 0 {
 		return nil, slackapi.Refuse("not_found")
 	} else if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"reminder": reminderObject(me, todoObject(todo, "", w.now()))}, nil
+	return slackapi.Answer(reminderAnswer{Reminder: reminderObject(me, todoObject(todo, "", w.now()))}), nil
 }
 
 // remindersOf is a to-do's method under its reminder's name.
@@ -197,13 +167,13 @@ func (w *web) appsUninstall(ctx context.Context, call *slackapi.Call) (slackapi.
 	if arg(call, "client_id") != app.ClientID || !app.ProvedBy(arg(call, "client_secret")) {
 		return nil, slackapi.Refuse("bad_client_secret")
 	}
-	return slackapi.Result{}, w.uninstall(ctx, me, me.installation, uninstalledByDeveloper)
+	return slackapi.Result{}, w.uninstall(ctx, me, uninstalledByDeveloper, nil, me.installation)
 }
 
 // blocksValidate says what is wrong with blocks, a message's or a view's,
-// without sending them, as Slack's: nothing more than ok when they are
-// right, else invalid_blocks (invalid_message, invalid_view) with each
-// thing wrong at its place.
+// without sending them: nothing more than ok when they are right, else
+// invalid_blocks (invalid_message, invalid_view) with each thing wrong at its
+// place.
 func (w *web) blocksValidate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	if _, err := w.people.member(ctx, call); err != nil {
 		return nil, err
@@ -259,10 +229,13 @@ func (w *web) authTeams(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
+	// A configuration token of one workspace is of that alone.
+	if call.Token != nil && call.Token.Config && !me.orgLogin {
+		return nil, slackapi.Refuse("not_allowed_token_type")
+	}
 	var workspaces []store.Workspace
 	if me.app != "" && me.installation.Workspace == "" {
-		// An organization's installation's are those it is added to, as
-		// Slack's approved workspaces.
+		// An organization's installation's are those it is added to.
 		all, err := me.data.Workspaces(ctx)
 		if err != nil {
 			return nil, err
@@ -273,24 +246,24 @@ func (w *web) authTeams(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 			}
 		}
 	} else {
-		// A person's are all the workspaces they are in, as Slack's
-		// screens of an organization list them.
+		// A person's are all the workspaces they are in.
 		workspaces = me.places()
 	}
-	teams := []map[string]any{}
+	teams := []clientTeamWire{}
 	for _, workspace := range workspaces {
-		team := map[string]any{"id": workspace.ID, "name": workspace.Name, "domain": workspace.Domain}
+		team := clientTeamWire{ID: workspace.ID, Name: workspace.Name, Domain: workspace.Domain}
 		if flag(call, "include_icon") {
-			team["icon"] = teamIcon(workspace)
+			icon := teamIcon(workspace)
+			team.Icon = &icon
 		}
 		teams = append(teams, team)
 	}
-	return slackapi.Result{"teams": teams, "response_metadata": map[string]any{"next_cursor": ""}}, nil
+	return slackapi.Answer(clientTeamsAnswer{Teams: teams}), nil
 }
 
-// migrationExchange is migration.exchange, as Slack's for workspaces that
-// moved into an organization: a person's ID here is the organization's from
-// the start, so each maps to itself; IDs of no one come back as invalid.
+// migrationExchange is migration.exchange, for workspaces that moved into an
+// organization: a person's ID here is the organization's from the start, so
+// each maps to itself; IDs of no one come back as invalid.
 func (w *web) migrationExchange(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {

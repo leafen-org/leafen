@@ -16,12 +16,12 @@
     },
     {
       "title": "Deschide de oriunde",
-      "caption": "Telefonul tău, colegii cu care lucrezi și aplicații AI precum Claude deschid Leafen la acea adresă."
+      "caption": "Telefonul tău, colegii cu care lucrezi și aplicațiile AI deschid Leafen la acea adresă."
     }
   ],
   "networkScene": {
     "title": "Doar în această rețea, deocamdată",
-    "caption": "Acum, telefoanele și calculatoarele din aceeași rețea pot deschide Leafen. Din afara rețelei, nu pot intra."
+    "caption": "Acum, telefoanele și computerele din aceeași rețea pot deschide Leafen. Din afara rețelei, nu pot intra."
   },
   "mock": {
     "pageTitle": "Primii pași",

@@ -15,9 +15,8 @@ import (
 // functionResponses is Slack's functions.workflows.steps.responses.export: a
 // form step's answers, written as the workflow's answers download writes
 // them, handed to whoever looks after the workflow in their own direct
-// messages by the messenger itself, as Slack's Slackbot hands them — where
-// the workspace lets answers be downloaded (workflows_export_csv_not_enabled
-// otherwise).
+// messages by the messenger itself — where the workspace lets answers be
+// downloaded (workflows_export_csv_not_enabled otherwise).
 func (w *web) functionResponses(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {

@@ -6,6 +6,7 @@ import { appPlaceName, AppUnavailableNotice, turnedOffInPages, usePagesAppAvaila
 import { readUsableAppsNow, usableAppFor } from "@/components/apps/useUsableApps";
 import { pagesBlockDrawer, usePagesApps } from "@/components/apps/platformPageApps";
 import { PlatformSeatFrame } from "@/components/apps/PlatformSeatFrame";
+import { useAppDataOfWorkspaces } from "@/components/apps/useAppDataOfWorkspaces";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { GraphBlock } from "@/contentGraph";
 import { i18next } from "@/i18n";
@@ -41,6 +42,7 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
   const session = adapter.session;
   const organizationId = useProductPages()?.organizationId;
   const pages = usePagesApps(session, organizationId, Boolean(session));
+  useAppDataOfWorkspaces(session, pages, adapter.workspaceId);
   const { loaded } = pages;
   const drawer = pagesBlockDrawer(pages, appId, blockKey, organizationId);
   const platform = drawer && "platform" in drawer ? drawer : null;

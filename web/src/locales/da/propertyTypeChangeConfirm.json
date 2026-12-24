@@ -1,10 +1,10 @@
 {
   "unsupportedTitle": "Denne type kan ikke ændres sikkert",
-  "unsupportedMessage": "Leafen kan ikke sikkert konvertere denne egenskab til {{typeLabel}} uden en værdimigrering på serversiden. Opret i stedet en {{typeLabel}}-egenskab, og flyt værdierne fra \"{{propName}}\".",
+  "unsupportedMessage": "Leafen kan ikke sikkert konvertere denne egenskab til {{typeLabel}} uden en værdimigrering på serversiden. Opret i stedet en {{typeLabel}}-egenskab, og flyt værdierne fra ”{{propName}}”.",
   "linksGo": "Hver række mister de sider, der er linket i denne egenskab.",
   "linksComeBack": "Skift den tilbage til en relation til den samme database inden for 30 dage, og linkene vender tilbage.",
   "twoWayEnds": "Den relaterede database stopper også med at synkronisere denne relation begge veje",
-  "twoWayContinue": "Fortsæt",
+  "twoWayContinue": "Skift type",
   "changedToast": "Egenskabstype ændret",
   "undo": "Fortryd",
   "restoredToast": "Egenskabstype gendannet",

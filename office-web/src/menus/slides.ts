@@ -1,16 +1,19 @@
-// PowerPoint files' menu bar and toolbar: Google Slides' lines, run by DeckCraft's commands.
+// PowerPoint files' menu bar and toolbar: lines run by DeckCraft's commands.
 import { t, type MessageKey } from "../i18n";
-import { editLines, fileMenu, fontLines, helpMenuOf, zoomLines, findKeys, dashboardLine, voiceLine } from "./common";
+import { editLines, fileMenu, fontLines, helpMenuOf, zoomLines, findKeys, dashboardLine, voiceLine, accessChecks } from "./common";
 import { languageLines } from "./languages";
 import { chartFromSheet, linkedObjectsLine } from "./sheetChartLines";
 import { copySelected, printPreview, slideJpeg, slidesText } from "./slideFiles";
 import { stopZooming, zooming, zoomToolButton } from "./zoomTool";
+import { twoPresses } from "./keys";
 import { newLayout } from "./slideFiles";
 import { accessibilityLine } from "./accessibilitySettings";
 import { deckModeLine } from "./deckModeLines";
 import type { Built } from "./here";
 import { arrowheadSizes, arrowLine, characterSpacing, paragraphSpace, preferences, shapeGalleries, slideListOptions, slideMoves, spelling, textColours } from "./slidesMore";
 import { named, runs, under, type Do, type Doing, type Here, type Line, type Menu, type Picture, type Tool } from "./types";
+import { slidesBesideLine } from "./besidePage";
+import { newAnimation } from "./slideMotion";
 import { keptLine } from "./viewKept";
 
 const is = (what: keyof Here) => (here: Here) => Boolean(here[what]);
@@ -26,7 +29,7 @@ export const imageFromDrive: Do = (doing) => doing.drivePicture?.(put(doing));
 const imageFromCamera: Do = (doing) => doing.cameraPicture?.(put(doing));
 const imageFromUrl: Do = (doing) => doing.urlPicture?.(put(doing));
 const link: Do = (doing) => doing.link();
-/** Insert › Image, as the original's: upload, the drive, the camera and an address in one group. */
+/** Insert › Image: upload, the drive, the camera and an address in one group. */
 const imageWays: Line[] = [{ label: "insert.imageUpload", do: image }, { label: "insert.imageDrive", do: imageFromDrive },
   { label: "insert.imageCamera", do: imageFromCamera }, { label: "insert.imageUrl", do: imageFromUrl }];
 export const comment: Do = (doing) =>
@@ -39,34 +42,30 @@ const middle = (width: number, height: number) => [480 - width / 2, 270 - height
 const shape = (label: MessageKey, preset: string, width = 160, height = 100): Line => runs(label, "shape.insert", { preset, rect: middle(width, height) });
 const lines: Line[] = [
   shape("shape.line", "line", 200, 0), arrowLine, shape("shape.elbow", "bentConnector3", 200, 100), shape("shape.curve", "curvedConnector3", 200, 100),
-  // Drawn on the slide with the pointer, as the original's (SlideDrawing.tsx).
+  // Drawn on the slide with the pointer (SlideDrawing.tsx).
   { label: "shape.freeCurve", do: (doing) => doing.draw?.("curve") }, { label: "shape.polyline", do: (doing) => doing.draw?.("polyline") },
   { label: "shape.scribble", do: (doing) => doing.draw?.("scribble") },
 ];
-/** PowerPoint's own layouts, which a presentation keeps by their English names, in the screen's words; others by their own. */
-const layoutWords: Record<string, MessageKey> = {
-  "Title Slide": "layout.titleSlide", "Title and Content": "layout.titleAndContent", "Section Header": "layout.sectionHeader",
-  "Two Content": "layout.twoContent", Comparison: "layout.comparison", "Title Only": "layout.titleOnly", Blank: "layout.blank",
-  "Content with Caption": "layout.contentWithCaption", "Picture with Caption": "layout.pictureWithCaption",
-  "Title and Vertical Text": "layout.titleAndVerticalText", "Vertical Title and Text": "layout.verticalTitleAndText",
+/** The presentation's own layouts, by the names the file has for them, as the theme builder shows and renames them. */
+const pictured = (here: Here, label: MessageKey, command: string, on?: (name: string) => boolean): Line[] => [{ label, drawn: { columns: 3,
+  tiles: (here.layouts ?? []).map((name) => ({ label, layout: name, do: (doing: Doing) => doing.run(command, { layout: name }), on: () => Boolean(on?.(name)) })) } }];
+export const layouts = (here: Here): Line[] => pictured(here, "slides.layout", "slide.layout", (name) => name === here.view.layout);
+const added = (here: Here): Line[] => pictured(here, "slides.newLayout", "slide.new");
+/** Slide › Transition and its likes: the Motion side sheet (MotionPanel.tsx), at the slide's transition, or at what is animated on it. */
+export const transitionLine: Line = { label: "slides.transition", do: (doing) => doing.chips?.panel("transition") };
+const motion: Do = (doing) => doing.chips?.panel("motion");
+/** Slide › Change theme: the themes in a side sheet (SlideThemes.tsx). */
+export const themeLine: Line = { label: "slides.theme", do: (doing) => doing.chips?.panel("themes") };
+/** Insert › Animation, and an object's Animate: what is chosen is given one, which the side sheet has open. */
+const animate: Do = (doing) => {
+  const added = doing.run("animation.add", newAnimation);
+  doing.chips?.panel("animation");
+  return added;
 };
-const layoutLine = (name: string, command: string): Line =>
-  Object.hasOwn(layoutWords, name) ? runs(layoutWords[name], command, { layout: name }) : named(name, command, { layout: name });
-/** The presentation's own layouts. */
-export const layouts = (here: Here): Line[] => (here.layouts ?? []).map((name) => layoutLine(name, "slide.layout"));
-const added = (here: Here): Line[] => (here.layouts ?? []).map((name) => layoutLine(name, "slide.new"));
-export const transitions: Line[] = ([
-  ["transition.none", "none"], ["transition.fade", "fade"], ["transition.push", "push"], ["transition.wipe", "wipe"], ["transition.split", "split"],
-  ["transition.reveal", "reveal"], ["transition.cover", "cover"], ["transition.uncover", "uncover"], ["transition.flash", "flash"], ["transition.morph", "morph"],
-] as [MessageKey, string][]).map(([label, kind]) => runs(label, "transition.set", { kind }));
-export const themes: Line[] = [
-  ...["DeckCraft", "Harbor", "Ember", "Meadow", "Nocturne", "Paper"].map((name) => named(name, "design.theme", { name })),
-  "line",
-  runs("slides.importTheme", "app.browseThemeDialog"),
-];
+export const animateLine: Line = { label: "context.animate", do: animate };
 /**
- * Insert › Placeholder, as the original's: a layout's title, its subtitle, its body text, or a picture's frame in one of
- * three shapes, each beside its outline — while a layout is edited.
+ * Insert › Placeholder: a layout's title, its subtitle, its body text, or a picture's frame in one of three shapes, each
+ * beside its outline — while a layout is edited.
  */
 const pictureFrame = (label: MessageKey, mark: "rectangle" | "roundedRectangle" | "ellipse", preset?: string): Line => ({
   label,
@@ -87,7 +86,7 @@ const placeholders: Line[] = [
   "line",
   under("placeholder.picture", pictureFrames),
 ];
-// The original's order: bars, columns, lines, pie; then a spreadsheet's chart.
+// In this order: bars, columns, lines, pie; then a spreadsheet's chart.
 const charts: Line[] = [...(["bar", "column", "line", "pie"] as const).map((type) => runs(`chart.${type}`, "insert.chart", { type })), "line", chartFromSheet];
 const aligns: Line[] = [
   runs("format.left", "format.alignLeft", undefined, { on: (here) => here.align === "left" }),
@@ -109,8 +108,8 @@ const spacings: Line[] = [
 const bullets: Line[] = ["•", "○", "■", "◆", "➢", "✓"].map((char) => named(char, "format.bullets", { on: true, char }));
 const numbers: Line[] = [["1. 2. 3.", "arabicPeriod"], ["1) 2) 3)", "arabicParenR"], ["A. B. C.", "alphaUcPeriod"], ["a. b. c.", "alphaLcPeriod"], ["I. II. III.", "romanUcPeriod"], ["i. ii. iii.", "romanLcPeriod"]]
   .map(([text, scheme]) => named(text, "format.numbering", { on: true, scheme }));
-// As the original's: its weights named in px, kept in the file as as many points; its dashes, its border's lines and
-// its corners and ends, each a line of its own.
+// A line's weights named in px, kept in the file as as many points; its dashes, its border's lines and its corners
+// and ends, each a line of its own.
 const weights: Line[] = [1, 2, 3, 4, 8, 12, 16, 24].map((width) => named(`${width}px`, "shape.line", { width }));
 const dashes: Line[] = (["solid", "dot", "dash", "dashDot", "lgDash", "lgDashDot"] as const).map((dash) => runs(`dash.${dash}`, "shape.line", { dash }));
 const compounds: Line[] = (["single", "double", "triple", "thinThick", "thickThin"] as const).map((compound) => runs(`compound.${compound}`, "shape.line", { compound }));
@@ -126,15 +125,18 @@ export const orders: Line[] = [
   runs("arrange.front", "arrange.bringToFront"), runs("arrange.forward", "arrange.bringForward"), runs("arrange.backward", "arrange.sendBackward"), runs("arrange.back", "arrange.sendToBack"),
 ];
 export const centres: Line[] = [runs("arrange.across", "arrange.align", { edge: "center", to: "slide" }), runs("arrange.down", "arrange.align", { edge: "middle", to: "slide" })];
+/** View › Guides, each line but Clear on its two presses. */
 export const guides: Line[] = [
-  runs("view.guides", "view.guides", undefined, { on: (here) => Boolean(here.view.guides) }),
+  runs("view.guides", "view.guides", undefined, { on: (here) => Boolean(here.view.guides), keys: twoPresses("E", "G"), own: true }),
   "line",
-  // A guide added is shown, as the original's.
-  { label: "view.verticalGuide", do: (doing) => doing.run("guide.add", { vertical: true }).then(() => doing.run("view.guides", { on: true })) },
-  { label: "view.horizontalGuide", do: (doing) => doing.run("guide.add", { vertical: false }).then(() => doing.run("view.guides", { on: true })) },
+  // A guide added is shown.
+  { label: "view.verticalGuide", keys: twoPresses("E", "V"), own: true,
+    do: (doing) => doing.run("guide.add", { vertical: true }).then(() => doing.run("view.guides", { on: true })) },
+  { label: "view.horizontalGuide", keys: twoPresses("E", "H"), own: true,
+    do: (doing) => doing.run("guide.add", { vertical: false }).then(() => doing.run("view.guides", { on: true })) },
   "line",
-  // As the original's: each guide's place by number, in its own window (GuidesWindow.tsx).
-  { label: "guides.edit", do: (doing) => doing.chips?.window?.("guides") },
+  // Each guide's place by number, in its own window (GuidesWindow.tsx).
+  { label: "guides.edit", keys: twoPresses("E", "W"), own: true, do: (doing) => doing.chips?.window?.("guides") },
   "line",
   { label: "view.clearGuides", do: async (doing) => {
     const guides = ((await doing.run("guide.list")) as unknown[] | undefined) ?? [];
@@ -181,14 +183,16 @@ export const imageLines: Line[] = [
   },
 ];
 const zoomSizes = zoomLines("view.zoom", "percent", [50, 75, 90, 100, 125, 150, 200]);
-/** As the original's: the toolbar's list Fit and the sizes; View's the same with zooming in and out after. */
+/** The toolbar's list Fit and the sizes; View's the same with zooming in and out after. */
 const zooms: Line[] = [runs("view.fit", "view.fit"), "line", ...zoomSizes];
-const zoomMenu: Line[] = [runs("view.fit", "view.fit"), ...zoomSizes, "line",
+/** View's: Fit and 100% on its keys too, which the page answers over the browser's own zoom. */
+const zoomMenu: Line[] = [runs("view.fit", "view.fit", undefined, { keys: "Mod+Alt+[", own: true }),
+  ...zoomSizes.map((line) => (line !== "line" && line.text === "100%" ? { ...line, keys: "Mod+0", own: true as const } : line)), "line",
   runs("view.zoomIn", "view.zoomIn", undefined, { keys: "Mod+=" }), runs("view.zoomOut", "view.zoomOut", undefined, { keys: "Mod+-" })];
 
 /**
  * Insert's New slide, Ctrl+M as well: in the theme builder a new layout, and with the theme itself chosen there a new
- * theme, which the original greys.
+ * theme, greyed.
  */
 const newSlide: Line = {
   label: "slides.new", keys: "Ctrl+M", own: true,
@@ -211,13 +215,13 @@ export const slideMenus: Menu[] = [
       { label: "format.pdf", do: ({ asPdf }) => asPdf("keep") },
       { label: "format.txt", do: slidesText },
       { label: "format.jpg", do: slideJpeg },
+      // The engine's Export window — every slide a picture, a moving one, notes and handouts — is found by the menus' search.
       { label: "format.png", do: ({ keep }) => keep("file.render", { scale: 2 }, "png") },
-      "line",
-      runs("format.others", "app.exportDialog"),
     ],
+    ruled: true,
     setup: opens("menu.pageSetup", "slideSize"),
     preview: { label: "preview.title", do: printPreview },
-    // As the original's: every text of the presentation in the language chosen.
+    // Every text of the presentation in the language chosen.
     language: under("file.language", languageLines("format.languageAll", "lang")),
   }),
   {
@@ -229,11 +233,11 @@ export const slideMenus: Menu[] = [
     lines: [
       deckModeLine("editing"),
       "line",
-      // As the original's: the slideshow, motion and the sorter on its keys, guides and snapping each a list.
+      // The slideshow, motion and the sorter on its keys, guides and snapping each a list.
       { label: "editor.present", do: ({ page }) => page.present(), keys: "Mod+Enter", own: true },
-      // The theme builder greys the motion, the speaker notes and the slides' list, as the original's.
-      pane("slides.motion", "animation", { keys: "Mod+Alt+Shift+B", own: true, off: building }),
-      // Pressed again while it is open, the theme builder closes, as the original's.
+      // The theme builder greys the motion, the speaker notes and the slides' list.
+      { label: "slides.motion", do: motion, keys: "Mod+Alt+Shift+B", own: true, off: building },
+      // Pressed again while it is open, the theme builder closes.
       { label: "slides.master", do: (doing) => doing.run(doing.here?.().view.master ? "view.closeMaster" : "view.slideMaster") },
       under("menu.comments", [pane("menu.showComments", "comments", { keys: "Mod+Alt+Shift+A", own: true }), { label: "menu.driveComments", do: ({ page }) => page.comment() }]),
       "line",
@@ -249,9 +253,9 @@ export const slideMenus: Menu[] = [
       "line",
       // The person's, kept (viewKept.ts).
       keptLine("pptx", "notes", runs("view.notes", "view.notes", undefined, { on: (here) => Boolean(here.view.notes), off: building })),
-      keptLine("pptx", "thumbnails", runs("slides.showFilmstrip", "view.thumbnails", undefined, { on: (here) => here.view.thumbsHidden !== true, off: building })),
+      slidesBesideLine(runs("slides.showFilmstrip", "view.thumbnails", undefined, { on: (here) => here.view.thumbsHidden !== true, off: building })),
       "line",
-      under("view.zoom", zoomMenu),
+      under("view.zoomMenu", zoomMenu),
       { label: "view.fullScreen", do: ({ page }) => page.fullScreen() },
     ],
   },
@@ -265,15 +269,15 @@ export const slideMenus: Menu[] = [
       under("insert.chart", charts),
       under("insert.line", lines),
       runs("insert.wordArt", "insert.wordArt"),
-      runs("insert.diagram", "insert.smartArt"),
       "line",
-      { label: "insert.templates", do: ({ page }) => page.templates?.(), off: (_, page) => !page.templates },
+      // The organization's default template, where it has one (DefaultTemplate.tsx); none, no line.
+      { label: "insert.templates", do: ({ page }) => page.templates?.(), hidden: (page) => !page.templates },
       "line",
       runs("insert.video", "app.insertVideoDialog"),
       runs("insert.audio", "app.insertAudioDialog"),
       "line",
       opens("insert.symbol", "symbol", { off: none }),
-      pane("insert.animation", "animation", { off: none }),
+      { label: "insert.animation", do: animate, off: none },
       "line",
       { label: "insert.link", do: link, keys: "Mod+K", off: none },
       { label: "insert.comment", do: comment, keys: "Mod+Alt+M", own: true },
@@ -291,7 +295,7 @@ export const slideMenus: Menu[] = [
         runs("format.bold", "format.bold", undefined, { keys: "Mod+B", on: is("bold") }),
         runs("format.italic", "format.italic", undefined, { keys: "Mod+I", on: is("italic") }),
         runs("format.underline", "format.underline", undefined, { keys: "Mod+U", on: is("underline") }),
-        runs("format.strike", "format.strikethrough", undefined, { on: is("strike") }),
+        runs("format.strike", "format.strikethrough", undefined, { keys: "Mod+Shift+X", on: is("strike") }),
         runs("format.superscript", "format.superscript", undefined, { on: is("superscript") }),
         runs("format.subscript", "format.subscript", undefined, { on: is("subscript") }),
         "line",
@@ -318,7 +322,7 @@ export const slideMenus: Menu[] = [
     ],
   },
   {
-    // Greyed while the theme builder is open, as the original's.
+    // Greyed while the theme builder is open.
     label: "menu.slide",
     off: building,
     lines: [
@@ -328,10 +332,10 @@ export const slideMenus: Menu[] = [
       "line",
       pane("slides.background", "background"),
       under("slides.layout", layouts),
-      under("slides.transition", [...transitions, "line", runs("transition.all", "transition.applyAll")]),
+      transitionLine,
       "line",
       runs("slides.editTheme", "view.slideMaster"),
-      under("slides.theme", themes),
+      themeLine,
     ],
   },
   {
@@ -345,24 +349,26 @@ export const slideMenus: Menu[] = [
       under("format.rotate", turns, { off: none }),
       under("format.image", imageLines, { off: none }),
       "line",
-      runs("arrange.group", "arrange.group", undefined, { off: none }),
-      runs("arrange.ungroup", "arrange.ungroup", undefined, { off: none }),
+      runs("arrange.group", "arrange.group", undefined, { off: none, keys: "Mod+Alt+G" }),
+      runs("arrange.ungroup", "arrange.ungroup", undefined, { off: none, keys: "Mod+Alt+Shift+G" }),
     ],
   },
-  { label: "menu.tools", lines: [spelling, linkedObjectsLine, runs("tools.dictionary", "review.thesaurusPane", undefined, { keys: "Shift+F7", own: true }),
+  // Dictionary on its keys and the engine's Shift+F7 as well.
+  { label: "menu.tools", lines: [spelling, linkedObjectsLine, runs("tools.dictionary", "review.thesaurusPane", undefined, { keys: "Mod+Shift+Y", alsoKeys: "Shift+F7", own: true }),
     { label: "qa.history", do: (doing) => doing.chips?.panel("questions") }, "line",
-    voiceLine("tools.voiceNotes"), { label: "tools.notifications", do: ({ page }) => page.notifications() }, preferences, "line", accessibilityLine("pptx"), runs("tools.accessibility", "app.dialog", { id: "accessibility" }), "line", dashboardLine] },
+    voiceLine("tools.voiceNotes"), { label: "tools.notifications", do: ({ page }) => page.notifications() }, preferences, accessibilityLine("pptx"),
+    accessChecks, "line", dashboardLine] },
   helpMenuOf("help.presentations"),
 ];
 
-// As the original's toolbar: its front is the same whatever is picked; then, with nothing picked, the
-// comment and the slide's Background, Layout, Theme and Transition in words, and with a shape or text
-// picked, what formats them. (Its Create slide asks Gemini, which Leafen leaves to outside agents.)
-// While the theme builder is open, a new layout stands for a new slide, placeholders for the text box, and
-// of the words only Background.
+// The toolbar: its front is the same whatever is picked; then, with nothing picked, the comment and
+// the slide's Background, Layout, Theme and Transition in words, and with a shape or text picked,
+// what formats them. (No tool makes a slide by AI: Leafen leaves that to outside agents.) While the
+// theme builder is open, a new layout stands for a new slide, placeholders for the text box, and of
+// the words only Background.
 const straight = shape("shape.line", "line", 200, 0);
-const newSlideTool: Tool = { icon: "add", label: "slides.new", do: (doing) => doing.run("slide.new"), listLabel: "slides.newLayout", lines: added };
-// Its list of layouts greyed; with the theme itself chosen, a new theme, greyed, as the original's.
+const newSlideTool: Tool = { icon: "add", label: "slides.new", keys: "Ctrl+M", do: (doing) => doing.run("slide.new"), listLabel: "slides.newLayout", lines: added };
+// Its list of layouts greyed; with the theme itself chosen, a new theme, greyed.
 const newLayoutTool: Tool = {
   icon: "add", label: "builder.newLayout", keys: "Ctrl+M", do: (doing) => newLayout(doing), listLabel: "slides.newLayout", lines: [], listOff: () => true,
 };
@@ -373,17 +379,17 @@ const editing: Tool[] = [
   { icon: "redo", label: "menu.redo", keys: "Mod+Y", do: (doing) => doing.run("edit.redo") },
   { icon: "print", label: "menu.print", keys: "Mod+P", do: ({ asPdf }) => asPdf("print") },
   { icon: "paint", label: "tool.paint", do: (doing) => doing.run("format.painter"), off: none },
-  // As the original's: a tool, the slide zoomed in where it is pressed while it is on (zoomTool.ts).
+  // A tool, the slide zoomed in where it is pressed while it is on (zoomTool.ts).
   zoomToolButton,
-  // Fitted to the window, the original says so in words, whatever the zoom it comes to.
-  { shown: (here) => (here.view.fit ? t("view.fit") : typeof here.view.zoom === "number" ? `${Math.round(here.view.zoom * 100)}%` : ""), label: "view.zoom", width: 79, lines: zooms },
+  // Fitted to the window, it says so in words, whatever the zoom it comes to.
+  { shown: (here) => (here.view.fit ? t("view.fit") : typeof here.view.zoom === "number" ? `${Math.round(here.view.zoom * 100)}%` : ""), label: "view.zoom", width: 79, fits: true, fitted: true, lines: zooms },
   "line",
   // The page is picking but while the zoom tool is on, which picking turns off.
   { icon: "select", label: "tool.select", keys: "Esc", do: () => stopZooming(), on: () => !zooming() },
 ];
 const textBoxTool: Tool = { icon: "textBox", label: "insert.textBox", do: (doing) => doing.run("insert.textBox", { rect: middle(300, 50) }) };
-// The theme builder's, each a list as the original's: a text box or a title, subtitle or body placeholder; a picture,
-// or a picture's placeholder of one of three shapes.
+// The theme builder's, each a list: a text box or a title, subtitle or body placeholder; a picture, or a picture's
+// placeholder of one of three shapes.
 const placeholderTools: Tool[] = [
   { icon: "textBox", label: "builder.textPlaceholder", lines: [runs("insert.textBox", "insert.textBox", { rect: middle(300, 50) }), "line", ...placeholders.slice(0, 3)] },
   { icon: "image", label: "builder.imagePlaceholder", lines: [under("insert.image", imageWays, { mark: "image" }), under("placeholder.picture", pictureFrames)] },
@@ -405,9 +411,9 @@ const unpicked: Tool[] = [
   "line",
   { word: "slides.layoutWord", label: "slides.layout", width: 60, lines: layouts },
   "line",
-  { word: "slides.themeWord", label: "slides.theme", width: 46, lines: themes },
+  { word: "slides.themeWord", label: "slides.theme", width: 46, do: (doing) => doing.chips?.panel("themes") },
   "line",
-  { word: "slides.transitionWord", label: "slides.transitionChange", width: 46, lines: [...transitions, "line", runs("transition.all", "transition.applyAll")] },
+  { word: "slides.transitionWord", label: "slides.transitionChange", width: 46, do: (doing) => doing.chips?.panel("transition") },
 ];
 const picked: Tool[] = [
   { icon: "fill", label: "tool.fill", lines: [{ label: "tool.fill", colour: {
@@ -419,7 +425,8 @@ const picked: Tool[] = [
   "line",
   { shown: (here) => here.font ?? "", label: "tool.font", width: 97, lines: fontLines((name) => named(name, "format.font", { family: name, eastAsia: name }, { on: (here) => here.font === name })) },
   "line",
-  { number: (here) => here.size, label: "tool.size", set: (size) => (doing) => doing.run("format.size", { size }), less: (doing) => doing.run("format.shrink"), more: (doing) => doing.run("format.grow") },
+  { number: (here) => here.size, label: "tool.size", set: (size) => (doing) => doing.run("format.size", { size }), less: (doing) => doing.run("format.shrink"), more: (doing) => doing.run("format.grow"),
+    lessKeys: "Mod+Shift+,", moreKeys: "Mod+Shift+." },
   "line",
   { icon: "bold", label: "format.bold", keys: "Mod+B", do: (doing) => doing.run("format.bold"), on: is("bold") },
   { icon: "italic", label: "format.italic", keys: "Mod+I", do: (doing) => doing.run("format.italic"), on: is("italic") },

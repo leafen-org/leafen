@@ -9,6 +9,7 @@ import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "../shell/PhoneSheet";
 import builderStyles from "./DatabasePageLayoutBuilder.module.css";
 import styles from "./PageLayoutSectionRow.module.css";
+import { inlineStartX } from "@/lib/readingDirection";
 
 // The menu's and the name box's width: the row's less its 2px each side.
 const BOX_WIDTH = 268;
@@ -58,7 +59,7 @@ export function PageLayoutSectionRow({ name, label, renaming, phone, handle, tar
   // The row's box, the press its name fills standing in it.
   const rowBox = () => press.current?.parentElement?.getBoundingClientRect() ?? null;
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const under = () => { const rect = rowBox(); return rect ? { x: rect.left, y: rect.bottom } : null; };
+  const under = () => { const rect = rowBox(); return rect ? { x: inlineStartX(rect), y: rect.bottom } : null; };
   const rename = () => { setMenu(null); onRenameOpen(press.current); };
   const remove = () => { setMenu(null); onRemove(); };
   const move = (step: () => void) => () => { setMenu(null); step(); };

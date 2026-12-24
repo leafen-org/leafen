@@ -54,7 +54,8 @@ func holder(provider outbound.Provider, personID string) string {
 
 // startOAuth makes a one-time state for who connects and answers the
 // provider's login address: POST /a/<slug>/_/oauth/<key> for a person's own
-// login, the administrator's for one the app owns.
+// login, the administrator's for one the app owns. The tab opened for it, where
+// the body names one ({"tab"}), goes there (pressed_tabs.go).
 func (service *Service) startOAuth(response http.ResponseWriter, request *http.Request) {
 	app, identity, ok := service.allower(response, request)
 	if !ok {
@@ -64,6 +65,10 @@ func (service *Service) startOAuth(response http.ResponseWriter, request *http.R
 	provider, declared := app.manifest.provider(request.PathValue("key"))
 	if !declared {
 		refuse(response, http.StatusNotFound, "oauth_not_found", "The app has no such outside login.")
+		return
+	}
+	if service.outsideClosed(ctx) {
+		refuse(response, http.StatusForbidden, errOutsideClosed.Reason, errOutsideClosed.Message)
 		return
 	}
 	if provider.ForApp() {
@@ -104,7 +109,11 @@ func (service *Service) startOAuth(response http.ResponseWriter, request *http.R
 		return
 	}
 	service.returns.Mark(response.Header(), request, redirect, state)
-	answer(response, map[string]any{"authorizeUrl": address})
+	opened := struct {
+		Tab string `json:"tab"`
+	}{}
+	_ = readJSON(request, &opened) // Most name none, with no body.
+	answer(response, map[string]any{"authorizeUrl": address, "sent": service.tabs.sends(app.manifest.Slug, opened.Tab, address)})
 }
 
 // origin is the server's address as the person reaches it, which the provider sends them back to.
@@ -138,53 +147,55 @@ func (service *Service) oauthCallback(response http.ResponseWriter, request *htt
 		_, err = service.db.ExecContext(ctx, `DELETE FROM oauth_states WHERE state_hash = ?`, hash)
 	}
 	if canceled && err == nil {
-		response.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		said := "Nothing was connected. You can close this tab."
-		if signinreturn.LanguageOf(request) == "ko" {
-			said = "연결하지 않았습니다. 이 탭을 닫아도 됩니다."
-		}
-		_, _ = response.Write([]byte(said + "\n"))
+		signinreturn.Tell(response, request, signinreturn.Told{Title: signinreturn.CanceledTitle, Body: signinreturn.CanceledBody, Icon: returnIcon})
 		return
 	}
-	fail := func(why string) {
-		http.Error(response, "The login didn’t finish: "+why+". Go back to the app and start it again.", http.StatusBadRequest)
+	// code is what went wrong as whoever keeps the app reads it, "" for what the line says whole.
+	fail := func(why signinreturn.EndedLine, code string) {
+		signinreturn.Tell(response, request, signinreturn.Told{Title: signinreturn.UnfinishedTitle, Body: why, Code: code, Icon: returnIcon, Status: http.StatusBadRequest})
 	}
 	if err != nil {
-		fail("it expired or was used")
+		fail(signinreturn.ExpiredBody, "")
 		return
 	}
 	at, _ := time.Parse(time.RFC3339, expires)
 	if time.Now().After(at) || query.Get("code") == "" {
-		fail("it expired or the provider refused it")
+		fail(signinreturn.RefusedBody, "")
 		return
 	}
 	app := service.appByID(appID)
 	if app == nil {
-		fail("the app isn’t installed any more")
+		fail(signinreturn.AppGoneBody, "")
 		return
 	}
 	provider, declared := app.manifest.provider(key)
 	verifier, openErr := service.checks.Unseal(sealed)
 	if !declared || openErr != nil {
-		fail("the app no longer has this login")
+		fail(signinreturn.LoginGoneBody, "")
 		return
 	}
 	tokens, err := service.tokenRequest(ctx, app, provider, url.Values{"grant_type": {"authorization_code"}, "code": {query.Get("code")},
 		"redirect_uri": {redirect}, "code_verifier": {verifier}})
 	if err == nil {
-		err = service.keepTokens(ctx, app, provider, holder(provider, userID), tokens, true)
+		was := service.connected(ctx, app, provider, userID)
+		if err = service.keepTokens(ctx, app, provider, holder(provider, userID), tokens, true); err == nil {
+			service.notedLogin(ctx, userID, app, provider, was, true)
+		}
 	}
 	if err != nil {
-		fail(err.Error())
+		fail(signinreturn.BrokenBody, err.Error())
 		return
 	}
 	http.Redirect(response, request, Prefix+app.manifest.Slug+"/?connected="+url.QueryEscape(key), http.StatusSeeOther)
 }
 
+// returnIcon is the picture over the pages an outside login comes back to.
+const returnIcon = "/favicon.ico"
+
 // loginQuestion is what someone is asked who came back in another browser
 // than the login was started in; ok is false with nothing left to ask.
 func (service *Service) loginQuestion(ctx context.Context, request *http.Request, appID, key, userID, expires string) (signinreturn.Question, bool) {
-	question := signinreturn.Question{Language: signinreturn.LanguageOf(request), Icon: "/favicon.ico"}
+	question := signinreturn.Question{Language: signinreturn.LanguageOf(request), Icon: returnIcon}
 	app := service.appByID(appID)
 	at, _ := time.Parse(time.RFC3339, expires)
 	if app == nil || time.Now().After(at) || service.checks.Accounts == nil {
@@ -203,6 +214,9 @@ func (service *Service) loginQuestion(ctx context.Context, request *http.Request
 
 // tokenRequest asks the provider's token address with the app's client.
 func (service *Service) tokenRequest(ctx context.Context, app *installed, provider outbound.Provider, form url.Values) (outbound.Tokens, error) {
+	if service.outsideClosed(ctx) {
+		return outbound.Tokens{}, errOutsideClosed
+	}
 	secrets, err := service.secretValues(ctx, app.manifest.ID)
 	if err != nil {
 		return outbound.Tokens{}, err
@@ -251,6 +265,9 @@ func (service *Service) keepTokens(ctx context.Context, app *installed, provider
 func (service *Service) signIn(app *installed, person account.Identity) func(context.Context, string) (string, error) {
 	return func(ctx context.Context, key string) (string, error) {
 		provider, declared := app.manifest.provider(key)
+		if no := app.keptShut("network.oauth"); no != nil {
+			return "", no
+		}
 		if !declared {
 			return "", fmt.Errorf("%w: the app has no login %s", errRelayDenied, key)
 		}
@@ -340,11 +357,13 @@ func (service *Service) disconnectOAuth(response http.ResponseWriter, request *h
 			return
 		}
 	}
+	was := service.connected(request.Context(), app, provider, identity.UserID)
 	if _, err := service.db.ExecContext(request.Context(), `DELETE FROM oauth_tokens WHERE app_id = ? AND provider = ? AND holder = ?`,
 		app.manifest.ID, provider.Key, holder(provider, identity.UserID)); err != nil {
 		refuse(response, http.StatusInternalServerError, "oauth_failed", "It wasn't disconnected.")
 		return
 	}
+	service.notedLogin(request.Context(), identity.UserID, app, provider, was, false)
 	answer(response, map[string]any{"ok": true})
 }
 

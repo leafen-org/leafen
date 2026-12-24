@@ -3,14 +3,13 @@
   position: relative;
   display: grid;
 }
-/* The own picture's menu, as Slack's: 300 wide with its edge, lines of 28
-   from 24 in, the status box 20 in. */
+/* The own picture's menu: 300 wide with its edge, lines of 28 from 24 in, the status box 20 in. */
 .m-menu.m-profile-menu {
   position: absolute;
   top: auto;
-  right: auto;
+  inset-inline-end: auto;
   bottom: 0;
-  left: 48px;
+  inset-inline-start: 48px;
   width: 300px;
   padding: 12px 0;
   box-sizing: border-box;
@@ -35,7 +34,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 20px 12px 24px;
+  padding-block: 8px 12px; padding-inline: 24px 20px;
 }
 .m-profile-head span {
   display: grid;
@@ -60,4 +59,10 @@
   margin: 4px 16px;
   color: var(--m-text-dim);
   font-size: 12px;
+}
+/* "View only" says what one may do over its asks, in a line or two, as a huddle's
+   device menu does why there is none to pick. */
+.m-view-only .m-menu-note,
+.m-huddle-closed {
+  max-inline-size: 260px;
 }

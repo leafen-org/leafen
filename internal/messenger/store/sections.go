@@ -9,16 +9,16 @@ import (
 	"time"
 )
 
-// A person's sidebar sections, as Slack's: their own sections (custom),
-// each with a name, an emoji, its conversations and how it sorts and
-// filters them, beside the starred one and the built-in channels and direct
-// messages, which keep only how they sort, filter and fold. A conversation
-// sits in at most one of the person's own sections and the starred one;
-// one in none shows in its built-in section.
+// A person's sidebar sections: their own sections (custom), each with a name,
+// an emoji, its conversations and how it sorts and filters them, beside the
+// starred one and the built-in channels and direct messages, which keep only
+// how they sort, filter and fold. A conversation sits in at most one of the
+// person's own sections and the starred one; one in none shows in its built-in
+// section.
 
 // stepSectionSettings gives each section how it sorts its conversations
 // (alphabetical, by recent activity, by priority) and which it shows (the
-// active ones, unread, with mentions, all) — Slack's "필터"·"정렬".
+// active ones, unread, with mentions, all).
 const stepSectionSettings = `
 ALTER TABLE sidebar_sections ADD COLUMN sort TEXT NOT NULL DEFAULT 'alphabetical' CHECK (sort IN ('alphabetical', 'recent', 'priority'));
 ALTER TABLE sidebar_sections ADD COLUMN filter TEXT NOT NULL DEFAULT 'active' CHECK (filter IN ('active', 'unread', 'mentions', 'all'));
@@ -83,14 +83,15 @@ func sectionID() (string, error) {
 	return "L" + hex.EncodeToString(random), nil
 }
 
-// CreateSection makes a section of a person's own, after their others.
+// CreateSection makes a section of a person's own, before their others: what
+// they made last is where they look first.
 func (w *Writer) CreateSection(user int64, org, name, emoji, sort string, at time.Time) (string, error) {
 	id, err := sectionID()
 	if err != nil {
 		return "", err
 	}
 	_, err = w.exec(`INSERT INTO sidebar_sections (id, user, org, kind, name, emoji, sort, position, created_at)
-		VALUES (?, ?, ?, 'custom', ?, ?, ?, (SELECT ifnull(max(position), 0) + 1 FROM sidebar_sections WHERE user = ? AND org = ? AND kind = 'custom'), ?)`,
+		VALUES (?, ?, ?, 'custom', ?, ?, ?, (SELECT ifnull(min(position), 1) - 1 FROM sidebar_sections WHERE user = ? AND org = ? AND kind = 'custom'), ?)`,
 		id, user, org, name, emoji, sort, user, org, seconds(at))
 	return id, err
 }

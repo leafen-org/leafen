@@ -14,9 +14,11 @@ import { announceScheduledBackupSaved } from "./BackupFailureNotice";
 import { replicationFailureText } from "./scheduledBackupFailure";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingRow, SettingSwitch } from "./AdministratorSettingRows";
+import { ReplicaLacks, replicaServiceNamer } from "./ReplicaLacks";
 import { formatFileSize } from "../database/files";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
+import { joinSentences, listed } from "@/lib/sentenceGap";
 
 // While a pair runs, its state is read again this often.
 const STATUS_MS = 5000;
@@ -94,15 +96,21 @@ export function StandbySetting({ session, schedule, onSchedule }: {
   // follows, as every settings action that cannot be undone in one step
   // does; focus goes back to "지금 전환". Files the primary hasn't sent yet
   // are said there too: taken over now, they come afterwards. Those on their
-  // way to this server come before it takes over.
-  async function takeOver() {
-    const waiting = waitingWords(standby, t), coming = comingWords(standby, t);
+  // way to this server come before it takes over. What the replica lacks
+  // doesn't come at all, and this server takes over without it only so told.
+  // On a replica older than the copy here, the administrator chose which one.
+  async function takeOver(from?: "here" | "replica") {
+    const waiting = waitingWords(standby, t), coming = comingWords(standby, t), lacks = standby.lacks;
+    const chosen = from === "here" ? t("standby.takeOverHereDetail", { time: formatMoment(standby.older?.hereAt ?? "") })
+      : from === "replica" ? t("standby.takeOverReplicaDetail") : "";
     if (!await confirmAction({ message: t("standby.takeOverQuestion"),
-      detail: waiting || coming ? <>{t("standby.takeOverWarning")}
+      detail: waiting || coming || lacks || chosen ? <>{t("standby.takeOverWarning")}
+        {chosen ? <><br /><br /><span data-standby-from={from}>{chosen}</span></> : null}
+        {lacks ? <ReplicaLacks lacks={lacks} standby /> : null}
         {coming ? <><br /><br /><span data-standby-coming>{coming}</span></> : null}
         {waiting ? <><br /><br /><span data-standby-waiting>{waiting}</span></> : null}</> : t("standby.takeOverWarning"),
-      confirmLabel: t("standby.takeOverConfirm"), danger: true })) return;
-    await run(() => api.takeOverNow(session));
+      confirmLabel: t(lacks ? "standby.takeOverWithout" : "standby.takeOverConfirm"), danger: true })) return;
+    await run(() => api.takeOverNow(session, { ...(lacks ? { withoutMissing: true } : {}), ...(from ? { from } : {}) }));
   }
 
   async function addStandby() {
@@ -145,7 +153,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
   if (standby.role === "standby") {
     // Asked to, or its primary gone, it takes over once the files on their way are here.
     const takesOver = !standby.takingOver && (standby.takeoverAsked === true
-      || (standby.autoTakeover && standby.peerSilentSeconds >= TAKE_OVER_SECONDS && (standby.comingFiles ?? 0) > 0));
+      || (standby.autoTakeover && standby.peerSilentSeconds >= TAKE_OVER_SECONDS && ((standby.comingFiles ?? 0) > 0 || comingDatabasesWords(standby, t) !== "")));
     return (
       <div className={styles.emailProviderBlock} data-standby="standby" tabIndex={-1}>
         <p className={styles.emailProviderMeta}>{standby.peerOrigin ? t("standby.following", { address: standby.peerOrigin }) : t("standby.followingPlace")}</p>
@@ -155,6 +163,9 @@ export function StandbySetting({ session, schedule, onSchedule }: {
             <strong>{standby.takingOver ? t("standby.takingOver")
               // A place with no primary's replica it can open says so, as joining does.
               : standby.errorCode === administratorErrorCodes.replicaUnavailable ? t("standby.replicaUnavailable")
+              : standby.errorCode === administratorErrorCodes.replicaOlder ? t("standby.replicaOlder")
+              : standby.errorCode === administratorErrorCodes.standbyNoRoom ? t("standby.noRoom")
+              : standby.errorCode === administratorErrorCodes.replicaIncomplete ? t(onlyOwn(standby) ? "standby.ownKept" : "standby.replicaIncomplete")
               // A primary's data this version doesn't open isn't taken over (the server says so as it refuses).
               : standby.errorCode === administratorErrorCodes.dataBeforeSchemaBaseline ? t("standby.earlierLeafen")
               : standby.errorCode ? replicationFailureText(standby.errorCode, schedule.target, t)
@@ -165,6 +176,15 @@ export function StandbySetting({ session, schedule, onSchedule }: {
             <span>{t("standby.followedLabel")}</span>
             <strong>{standby.followedAt ? t("standby.followedAt", { time: formatMoment(standby.followedAt) }) : t("standby.starting")}</strong>
           </div>
+          {standby.older ? (["here", "replica"] as const).map((from) => {
+            const at = from === "here" ? standby.older?.hereAt : standby.older?.replicaAt;
+            return (
+              <div key={from} className={dataStyles.summaryRow} data-standby-older={from}>
+                <span>{t(from === "here" ? "standby.olderHere" : "standby.olderReplica")}</span>
+                <strong>{t("standby.olderUntil", { time: formatMoment(at ?? "") })}</strong>
+              </div>
+            );
+          }) : null}
           {directRow(standby.directCheck, t)}
           {standby.peerVersion ? (
             <div className={dataStyles.summaryRow}>
@@ -173,14 +193,19 @@ export function StandbySetting({ session, schedule, onSchedule }: {
             </div>
           ) : null}
         </div>
-        {takesOver ? <p className={styles.settingNote} role="status" data-standby-take-over-waits>{comingWords(standby, t) || t("standby.takeOverSoon")}</p> : null}
+        {standby.lacks ? <ReplicaLacks lacks={standby.lacks} standby /> : null}
+        {takesOver ? <p className={styles.settingNote} role="status" data-standby-take-over-waits>{comingWords(standby, t) || t("standby.takeOverSoon")}</p>
+          : comingDatabasesWords(standby, t) ? <p className={styles.settingNote} role="status" data-standby-coming-databases>{comingDatabasesWords(standby, t)}</p> : null}
         <SettingSwitch title={t("standby.auto")} on={standby.autoTakeover} disabled={busy || standby.takingOver}
           onChange={(on) => void run(() => api.setStandbyAutoTakeover(session, on))} control={{ "data-standby-auto": "" }} />
         <div className={dataStyles.actions}>
-          <button type="button" className={styles.secondaryButton} disabled={busy || standby.takingOver || standby.takeoverAsked}
-            onClick={() => void takeOver()} data-standby-takeover>
-            {t("standby.takeOver")}
-          </button>
+          {(standby.older ? ["here", "replica"] as const : [undefined]).map((from) => (
+            <button key={from ?? "now"} type="button" className={styles.secondaryButton}
+              disabled={busy || standby.takingOver || (standby.takeoverAsked && !from)}
+              onClick={() => void takeOver(from)} data-standby-takeover={from ?? ""}>
+              {t(from === "here" ? "standby.takeOverHere" : from === "replica" ? "standby.takeOverReplica" : "standby.takeOver")}
+            </button>
+          ))}
           <button type="button" className={styles.secondaryButton} disabled={busy || standby.takingOver}
             onClick={() => void run(() => api.leaveStandby(session))} data-standby-leave>
             {t("standby.leave")}
@@ -285,17 +310,33 @@ function waitingWords(standby: Schedule["standby"], t: Translate) {
   if (count === 0) return "";
   const words = t("standby.takeOverWaiting", { count, size: formatFileSize(standby.waitingBytes ?? 0) });
   const seconds = standby.waitingSeconds ?? 0;
-  return seconds > 0 && standby.peerSilentSeconds <= SILENT_SHOWN_SECONDS ? `${words} ${t("standby.takeOverWait", { count: Math.ceil(seconds / 60) })}` : words;
+  return seconds > 0 && standby.peerSilentSeconds <= SILENT_SHOWN_SECONDS ? joinSentences([words, t("standby.takeOverWait", { count: Math.ceil(seconds / 60) })]) : words;
+}
+
+// onlyOwn is whether nothing of the replica is lacking, but what this server
+// held never came to its primary.
+function onlyOwn(standby: Schedule["standby"]) {
+  const lacks = standby.lacks;
+  return Boolean(lacks?.databases?.length && lacks.files === 0 && lacks.databases.every((database) => database.own));
+}
+
+// comingDatabasesWords is what is not here whole yet of the primary's
+// databases, "" once all are or where the replica doesn't have them to give.
+function comingDatabasesWords(standby: Schedule["standby"], t: Translate) {
+  if (!standby.comingDatabases?.length || standby.lacks) return "";
+  return t("standby.comingDatabases", { services: listed(standby.comingDatabases.map(replicaServiceNamer(t))) });
 }
 
 // comingWords is what of the replica's files is on its way to this server, all
 // of which comes before it takes over, and about how long that takes.
 function comingWords(standby: Schedule["standby"], t: Translate) {
+  const databases = comingDatabasesWords(standby, t);
+  if (databases) return databases;
   const count = standby.comingFiles ?? 0;
   if (count === 0) return "";
   const words = t("standby.comingFirst", { count, size: formatFileSize(standby.comingBytes ?? 0) });
   const seconds = standby.comingSeconds ?? 0;
-  return seconds > 0 ? `${words} ${t("standby.comingTime", { count: Math.ceil(seconds / 60) })}` : words;
+  return seconds > 0 ? joinSentences([words, t("standby.comingTime", { count: Math.ceil(seconds / 60) })]) : words;
 }
 
 // directRow says whether the pair reached each other directly the last time
@@ -331,6 +372,7 @@ function standbyMessage(error: unknown, t: Translate) {
     if (error.code === administratorErrorCodes.standbyNotFresh) return t("standby.notFresh");
     if (error.code === administratorErrorCodes.standbyVersionOlder) return t("standby.versionOlder");
     if (error.code === administratorErrorCodes.standbyPlaceSlow) return t("standby.placeSlow");
+    if (error.code === administratorErrorCodes.standbyPrimarySilent) return t("standby.primarySilent");
     if (error.code === administratorErrorCodes.replicaUnavailable) return t("standby.replicaUnavailable");
     if (error.code === administratorErrorCodes.scheduledBackupFolderUnavailable) return t("replication.unreachable");
     if (error.code === administratorErrorCodes.standbyUntold) return t("standby.dismissUntold");

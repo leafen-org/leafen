@@ -15,6 +15,8 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useWorkspaceEmailDigests } from "@/lib/workspaceEmailDigests";
 import { GuideSettingsRow, GuideWordsLink } from "@/components/GuideHelp";
+import { ListNotice } from "@/components/settings/SettingsRowNotice";
+import { errorStatus } from "@/lib/errorReport";
 
 /**
  * Settings → Notifications: desktop push in this browser (a phone's app
@@ -35,13 +37,19 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
   const { phone: phoneScreen, touch } = useSidebarLayout(true);
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A failed read of the choices, said in the emails' place with a way to read again; a change that failed is `error`.
+  const [readFailed, setReadFailed] = useState("");
+  const [readTurn, setReadTurn] = useState(0);
   // Push alone waits for its answer: the browser asks for permission and subscribes.
   const [pushBusy, setPushBusy] = useState(false);
   // What it waits on meanwhile: the switch says the server isn't answering only for the server (lib/switchTurns.ts).
   const [pushWait, setPushWait] = useState<PushWait | null>(null);
   const pending = useShownChanges<NotificationSettingsChange & { slack: boolean }>();
-  const [push, setPush] = useState<DesktopPushState | null>(null);
+  // "unread" is a read the browser or the app didn't answer, which isn't off: said in the row's place, with a way to read again.
+  const [push, setPush] = useState<DesktopPushState | "unread" | null>(null);
   const [slack, setSlack] = useState<SlackNotificationState | null>(null);
+  // A read of it that failed, said in the row's place as the emails' is.
+  const [slackReadFailed, setSlackReadFailed] = useState("");
   // Only the server's administrator can give it a public address: they hear
   // where, everyone else what is so (2026-11-07: members read an environment
   // variable's name).
@@ -49,13 +57,17 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
 
   useEffect(() => {
     const controller = new AbortController();
+    setSlackReadFailed("");
     void api.readSlackNotificationState(session, controller.signal).then((state) => {
       if (!controller.signal.aborted) setSlack(state);
-    }).catch(() => {
-      if (!controller.signal.aborted) setSlack({ available: false, enabled: false });
+    }).catch((caught) => {
+      if (controller.signal.aborted) return;
+      // A server without these notifications has no app for them; one that didn't answer, or couldn't read it, doesn't say so.
+      if (errorStatus(caught) === 404) setSlack({ available: false, enabled: false });
+      else setSlackReadFailed(productErrorMessage(caught, "accountNotifications.read"));
     });
     return () => controller.abort();
-  }, [session.sessionId, session.token, session.user.id]);
+  }, [readTurn, session.sessionId, session.token, session.user.id]);
 
   const slackOn = pending.shown.slack ?? slack?.enabled === true;
 
@@ -72,10 +84,10 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
     void readDesktopPushState(session).then((state) => {
       if (current) setPush(state);
     }).catch(() => {
-      if (current) setPush("off");
+      if (current) setPush("unread");
     });
     return () => { current = false; };
-  }, [session.sessionId, session.token, session.user.id]);
+  }, [readTurn, session.sessionId, session.token, session.user.id]);
 
   const phone = phoneNoticesHere();
   const app = phone || desktopNoticesHere();
@@ -86,7 +98,7 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
     : push === "denied" ? t(app ? "notificationsAppDenied" : "notificationsPushDenied")
     : t(keys.description);
 
-  const pushLocked = pushBusy || !push || push === "unsupported" || push === "denied";
+  const pushLocked = pushBusy || !push || push === "unread" || push === "unsupported" || push === "denied";
   async function changePush() {
     if (pushLocked) return;
     setPushBusy(true);
@@ -103,14 +115,14 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
 
   useEffect(() => {
     const controller = new AbortController();
-    setError(null);
+    setReadFailed("");
     void api.readNotificationSettings(session, controller.signal).then((next) => {
       if (!controller.signal.aborted) setSettings(next);
     }).catch((caught) => {
-      if (!controller.signal.aborted) setError(productErrorMessage(caught, "accountNotifications.read"));
+      if (!controller.signal.aborted) setReadFailed(productErrorMessage(caught, "accountNotifications.read"));
     });
     return () => controller.abort();
-  }, [session.sessionId, session.token, session.user.id, t]);
+  }, [readTurn, session.sessionId, session.token, session.user.id, t]);
 
   function change(next: NotificationSettingsChange) {
     setError(null);
@@ -167,7 +179,9 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
   const slackSection = (
     <section className={styles.section} role="region" aria-label={t("notificationsConnectedAppsGroup")}>
       <div className={styles.sectionTitle}>{t("notificationsConnectedAppsGroup")}</div>
-      <div className={styles.securityRow} data-notification-setting="slack" data-slack-state={slack ? (slackOn ? "on" : slack.available ? "off" : "unavailable") : undefined}>
+      {slackReadFailed && !slack ? (
+        <ListNotice role="alert" onRetry={() => setReadTurn((turn) => turn + 1)} data-notification-slack-unread>{slackReadFailed}</ListNotice>
+      ) : <div className={styles.securityRow} data-notification-setting="slack" data-slack-state={slack ? (slackOn ? "on" : slack.available ? "off" : "unavailable") : undefined}>
         <div className={styles.securityInstruction}>
           <strong>{t("notificationsSlack")}</strong>
           <span>{slack && !slack.available ? t("notificationsSlackUnavailable") : t("notificationsSlackDesc")}</span>
@@ -183,12 +197,15 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
         >
           <SwitchMark on={slackOn} />
         </button>
-      </div>
+      </div>}
     </section>
   );
   const emailSection = (
     <section className={styles.section} role="region" aria-label={t("notificationsEmailGroup")}>
       <div className={styles.sectionTitle}>{t("notificationsEmailGroup")}</div>
+      {readFailed && !settings ? (
+        <ListNotice role="alert" onRetry={() => setReadTurn((turn) => turn + 1)} data-notifications-read-failed>{readFailed}</ListNotice>
+      ) : null}
       {settings && !settings.emailAvailable ? (
         <div className={styles.notice} data-tone="neutral">{t("notificationsEmailUnavailable")}</div>
       ) : null}
@@ -229,24 +246,28 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
       {error ? <div className={styles.notice} role="alert">{error}</div> : null}
       <section className={styles.section} role="region" aria-label={t(touch ? "notificationsPushGroup" : "notificationsDesktopGroup")}>
         <div className={styles.sectionTitle}>{t(touch ? "notificationsPushGroup" : "notificationsDesktopGroup")}</div>
-        <div className={styles.securityRow} data-notification-setting="desktopPush" data-push-state={push ?? undefined}>
-          <div className={styles.securityInstruction}>
-            <strong>{pushTitle}</strong>
-            <span>{pushDescription}</span>
+        {push === "unread" ? (
+          <ListNotice role="alert" onRetry={() => setReadTurn((turn) => turn + 1)} data-notification-push-unread>{t("notificationsPushUnread")}</ListNotice>
+        ) : (
+          <div className={styles.securityRow} data-notification-setting="desktopPush" data-push-state={push ?? undefined}>
+            <div className={styles.securityInstruction}>
+              <strong>{pushTitle}</strong>
+              <span>{pushDescription}</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={push === "on"}
+              aria-label={pushTitle}
+              disabled={pushLocked}
+              // A refusal or a browser without push holds it off, waiting on nothing.
+              data-lock={pushBusy ? (pushWait === "server" ? undefined : pushWait ?? undefined) : pushLocked ? "held" : undefined}
+              onClick={() => void changePush()}
+            >
+              <SwitchMark on={push === "on"} />
+            </button>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={push === "on"}
-            aria-label={pushTitle}
-            disabled={pushLocked}
-            // A refusal or a browser without push holds it off, waiting on nothing.
-            data-lock={pushBusy ? (pushWait === "server" ? undefined : pushWait ?? undefined) : pushLocked ? "held" : undefined}
-            onClick={() => void changePush()}
-          >
-            <SwitchMark on={push === "on"} />
-          </button>
-        </div>
+        )}
       </section>
       {phoneScreen ? null : slackSection}
       {emailSection}

@@ -140,8 +140,7 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
       from: change.fromRole ? sharePermissionLabel(change.fromRole, t) : t("topBar:noAccess"),
     })).concat(unlink.teamspaceChanges.map(change => ({
       name: change.group === "everyone" ? t("topBar:everyoneInWorkspace", { name: stateRef.current?.workspaceName ?? "" })
-        : t("topBar:teamspaceGroup", { name: stateRef.current?.teamspace?.name ?? "",
-          group: t(change.group === "owner" ? "topBar:teamspaceOwners" : "topBar:teamspaceMembersGroup") }),
+        : t(change.group === "owner" ? "topBar:teamspaceGroupOwners" : "topBar:teamspaceGroupMembers", { name: stateRef.current?.teamspace?.name ?? "" }),
       from: sharePermissionLabel(change.fromRole, t), to: sharePermissionLabel(change.toRole, t),
     })));
     // Every change is read; the box names the first of them and counts the

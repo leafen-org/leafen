@@ -1,12 +1,11 @@
 // The admin console is open for an hour from when its person signed in or
-// proved it is them, as the original's (the server keeps it:
-// internal/drive/v3/console_session.go); an account with no way to prove it
-// but being signed in is never asked. A request of the console refused for
-// it asks them, in one window however many were refused at once, and goes
-// again once the console is open. What can't be undone in there asks them
-// each time, the server's name typed by an account with no other way
-// (console_final.go): its refusal names the action, and the request goes
-// again with the proof for it.
+// proved it is them, (the server keeps it:
+// internal/drive/v3/console_session.go); an account with no way to prove it but
+// being signed in is never asked. A request of the console refused for it asks
+// them, in one window however many were refused at once, and goes again once
+// the console is open. What can't be undone in there asks them each time, the
+// server's name typed by an account with no other way (console_final.go): its
+// refusal names the action, and the request goes again with the proof for it.
 import { REAUTH_HEADER, REAUTH_REQUIRED } from "@leafen/shared-web/reauth";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { consoleRoutes } from "../consoleWire.generated";

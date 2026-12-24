@@ -4,8 +4,8 @@
   },
   "turnInto": {
     "label": "Canza zuwa",
-    "currentText": "Rubutu na al'ada",
-    "multipleTypes": "Iri da yawa",
+    "currentText": "Rubutu na kullum",
+    "multipleTypes": "Nau'o'i gauraye",
     "options": {
       "text": "Rubutu",
       "heading1": "Kan magana 1",
@@ -15,10 +15,10 @@
       "toDoList": "Jerin ayyuka",
       "bulletedList": "Jerin ɗigo",
       "numberedList": "Jerin lambobi",
-      "toggleList": "Jerin mai buɗewa",
-      "quote": "Ambato",
-      "callout": "Sanarwa",
-      "code": "Lamba"
+      "toggleList": "Jerin buɗe-rufe",
+      "quote": "Nakalto",
+      "callout": "Akwatin bayani",
+      "code": "Kod"
     }
   },
   "marks": {
@@ -26,7 +26,7 @@
     "italic": "Mai karkata",
     "underline": "Layi a ƙasa",
     "strikethrough": "Layi a tsakiya",
-    "code": "Lamba",
+    "code": "Kod",
     "link": "Hanyar haɗi",
     "equation": "Lissafi"
   },
@@ -37,8 +37,8 @@
     "underline": "Layi a ƙasa",
     "link": "Ƙara hanyar haɗi",
     "strikethrough": "Layi a tsakiya",
-    "code": "Sanya alamar code",
-    "equation": "Sanya alamar ma'auni",
+    "code": "Sa alamar kod",
+    "equation": "Sa alamar lissafi",
     "reaction": "Yi martani ga rubutun da aka zaɓa",
     "suggest": "Ba da shawarar gyare-gyare"
   },
@@ -81,23 +81,23 @@
   },
   "linkEditor": {
     "ariaLabel": "Gyara hanyar haɗi",
-    "placeholder": "Manna hanyar haɗi ko bincika shafuka",
+    "placeholder": "Manna hanyar haɗi ko nemo shafuka",
     "urlAriaLabel": "URL na hanyar haɗi",
     "open": "Buɗe hanyar haɗi",
     "copy": "Kwafi hanyar haɗi",
     "copied": "An kwafa",
-    "copiedLink": "An kwafi hanyar haɗi zuwa allon kwafi",
+    "copiedLink": "An kwafa hanyar haɗi zuwa allon kwafi",
     "remove": "Cire",
     "recentPages": "Shafukan kwanan nan",
     "fullAddress": "Rubuta cikakken URL don haɗawa",
     "edit": "Gyara",
     "pageOrUrl": "Shafi ko URL",
-    "editPlaceholder": "Gyara hanyar haɗi ko bincika shafuka",
+    "editPlaceholder": "Gyara hanyar haɗi ko nemo shafuka",
     "title": "Taken hanyar haɗi",
     "removeLink": "Cire hanyar haɗi",
     "webPageLink": "Hanyar haɗi zuwa shafin yanar gizo"
   },
-  "clearFormatting": "Share tsarawa",
+  "clearFormatting": "Cire tsarin rubutu",
   "more": "Ƙari",
   "suggestEdits": "Ba da shawarar gyare-gyare"
 }

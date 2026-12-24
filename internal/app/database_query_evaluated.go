@@ -38,9 +38,6 @@ const (
 	// databaseQueryEvaluationsBytes is how much the kept evaluations hold,
 	// each a quarter at most.
 	databaseQueryEvaluationsBytes = 128 << 20
-	// databaseQueryCursorSortKeyBytes is the longest sort key a cursor carries;
-	// past it the cursor names its row alone.
-	databaseQueryCursorSortKeyBytes = 1024
 )
 
 type databaseQueryPlace struct {
@@ -49,14 +46,36 @@ type databaseQueryPlace struct {
 }
 
 // databaseQueryEvaluation is a query's rows in its order. A kept one holds
-// their IDs alone: a cursor finds its row among them, and an evaluation made
-// afresh, with its sort keys, places a row gone since.
+// their IDs and their sort keys' marks: a cursor finds its row among them
+// where the row has the key it had, and an evaluation made afresh, with its
+// sort keys, finds where one given another key since, or gone, stood.
 type databaseQueryEvaluation struct {
 	key   string
 	ids   []string
 	keys  []string
+	marks []uint64
 	at    map[string]int
 	bytes int
+}
+
+// after is how many of the rows come up to the place a cursor keeps: its
+// row's sort key, or the key's mark where it was too long to carry. False
+// when the evaluation has no keys to find the place by, or when the row of a
+// key too long has another now.
+func (evaluation *databaseQueryEvaluation) after(rowID, sortKey, mark string) (int, bool) {
+	if sortKey != "" {
+		mark = databaseQueryKeyMark(databaseQueryKeyHash(sortKey))
+	}
+	if index, found := evaluation.at[rowID]; found && databaseQueryKeyMark(evaluation.marks[index]) == mark {
+		return index + 1, true
+	}
+	if evaluation.keys == nil || sortKey == "" {
+		return 0, false
+	}
+	return sort.Search(len(evaluation.ids), func(index int) bool {
+		key := evaluation.keys[index]
+		return key > sortKey || (key == sortKey && evaluation.ids[index] > rowID)
+	}), true
 }
 
 var databaseQueryEvaluationSlots = make(chan struct{}, databaseQueryEvaluationsAtOnce)
@@ -124,7 +143,10 @@ func answerDatabaseQueryEvaluated(
 	if input.ReferenceTime != nil {
 		at = *input.ReferenceTime
 	}
-	key := strings.Join([]string{job.PrincipalID, job.PageID, scope.queryHash, strconv.Itoa(revision), at}, "\x00")
+	given := databaseQueryPageCursor(scope, job, queryContext, plan, databaseQueryEvaluatedPhase, 0)
+	key := strings.Join([]string{
+		job.PrincipalID, job.PageID, scope.queryHash, strconv.Itoa(revision), at, given.Terms, given.Order,
+	}, "\x00")
 	evaluate := func() (*databaseQueryEvaluation, bool, error) {
 		evaluation, complete, err := evaluateDatabaseQueryWhole(app, job, input, queryContext, plan, prefilter)
 		if err != nil || !complete {
@@ -143,23 +165,19 @@ func answerDatabaseQueryEvaluated(
 	}
 	start := 0
 	if cursor.Phase == databaseQueryEvaluatedPhase {
-		index, found := evaluation.at[cursor.RowID]
-		if !found && evaluation.keys == nil {
+		sortKey, err := unpackDatabaseQuerySortKey(cursor.SortKey)
+		if err != nil {
+			return databaseQueryTurn{}, false, err
+		}
+		placed := false
+		if start, placed = evaluation.after(cursor.RowID, sortKey, cursor.KeyMark); !placed && evaluation.keys == nil {
 			var complete bool
 			if evaluation, complete, err = evaluate(); err != nil || !complete {
 				return databaseQueryTurn{}, false, err
 			}
-			index, found = evaluation.at[cursor.RowID]
+			start, placed = evaluation.after(cursor.RowID, sortKey, cursor.KeyMark)
 		}
-		switch {
-		case found:
-			start = index + 1
-		case cursor.SortKey != "":
-			start = sort.Search(len(evaluation.ids), func(index int) bool {
-				key := evaluation.keys[index]
-				return key > cursor.SortKey || (key == cursor.SortKey && evaluation.ids[index] > cursor.RowID)
-			})
-		default:
+		if !placed {
 			return databaseQueryTurn{}, false, errors.New(errorCodeDatabaseQueryCursorInvalid)
 		}
 	}
@@ -175,7 +193,7 @@ func answerDatabaseQueryEvaluated(
 		return turn, true, nil
 	}
 	end := min(total, start+input.Limit)
-	rows, err := loadDatabaseQueryPlacedRows(app, job, input, queryContext, plan, evaluation.ids[start:end])
+	rows, sortKeys, err := loadDatabaseQueryPlacedRows(app, job, input, queryContext, plan, evaluation.ids[start:end])
 	if err != nil {
 		return databaseQueryTurn{}, false, err
 	}
@@ -183,7 +201,7 @@ func answerDatabaseQueryEvaluated(
 	held := 0
 	for index := range rows {
 		if index > 0 && held >= databaseQueryResultPageBytes {
-			rows, end = rows[:index], start+index
+			rows, end = rows[:index], evaluation.at[rows[index].ID]
 			break
 		}
 		held += databaseQueryRowBytes(rows[index])
@@ -191,12 +209,13 @@ func answerDatabaseQueryEvaluated(
 	response.Rows = rows
 	response.HasMore = end < total
 	if response.HasMore {
-		next := databaseQueryCursorState{
-			Version: 1, Kind: "databaseQuery", PrincipalID: job.PrincipalID, PageID: job.PageID,
-			QueryHash: scope.queryHash, Phase: databaseQueryEvaluatedPhase, Progress: end, RowID: evaluation.ids[end-1],
-		}
-		if evaluation.keys != nil && len(evaluation.keys[end-1]) <= databaseQueryCursorSortKeyBytes {
-			next.SortKey = evaluation.keys[end-1]
+		next, last, mark := given, evaluation.ids[end-1], evaluation.marks[end-1]
+		next.Progress, next.RowID = end, last
+		packed, carried := packDatabaseQuerySortKey(sortKeys[last])
+		if carried && databaseQueryKeyHash(sortKeys[last]) == mark {
+			next.SortKey = packed
+		} else {
+			next.KeyMark = databaseQueryKeyMark(mark)
 		}
 		encoded, err := encodeDatabaseQueryCursor(next)
 		if err != nil {
@@ -234,10 +253,7 @@ func evaluateDatabaseQueryWhole(
 	// comes with the page.
 	if err := app.DB().NewQuery(`
 		SELECT [[row]].[[id]], [[row]].[[position]], [[row]].[[subitem_parent_id]],
-			COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]],
-			COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
-			` + databaseRowKeptCreatedBySQL + ` AS [[created_by]],
-			` + databaseRowKeptLastEditedBySQL + ` AS [[last_edited_by]]` + from + matching + `
+			` + databaseQueryRowRecordSQL + from + matching + `
 		LIMIT {:limit}`).Bind(params).All(&rows); err != nil {
 		return nil, false, err
 	}
@@ -274,12 +290,14 @@ func evaluateDatabaseQueryWhole(
 		return a.SortKey < b.SortKey || (a.SortKey == b.SortKey && a.ID < b.ID)
 	})
 	evaluation := &databaseQueryEvaluation{
-		ids: make([]string, len(places)), keys: make([]string, len(places)), at: make(map[string]int, len(places)),
+		ids: make([]string, len(places)), keys: make([]string, len(places)), marks: make([]uint64, len(places)),
+		at: make(map[string]int, len(places)),
 	}
 	for index, place := range places {
 		evaluation.ids[index], evaluation.keys[index] = place.ID, place.SortKey
+		evaluation.marks[index] = databaseQueryKeyHash(place.SortKey)
 		evaluation.at[place.ID] = index
-		evaluation.bytes += len(place.ID) + 80
+		evaluation.bytes += len(place.ID) + 88
 	}
 	return evaluation, true, nil
 }
@@ -317,7 +335,8 @@ func loadDatabaseQueryRowValues(app core.App, owner, pageID string, rowIDs []str
 }
 
 // loadDatabaseQueryPlacedRows reads a page of placed rows as the query gives
-// them; a row gone from what the person may see is left out.
+// them, and their sort keys; a row gone from what the person may see is left
+// out.
 func loadDatabaseQueryPlacedRows(
 	app core.App,
 	job storedDatabaseQueryJob,
@@ -325,13 +344,13 @@ func loadDatabaseQueryPlacedRows(
 	queryContext databaseQueryContext,
 	plan databaseQueryPlan,
 	ids []string,
-) ([]databaseQueryRow, error) {
+) ([]databaseQueryRow, map[string]string, error) {
 	if len(ids) == 0 {
-		return []databaseQueryRow{}, nil
+		return []databaseQueryRow{}, nil, nil
 	}
 	encoded, err := json.Marshal(ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	from, params := databaseQuerySourceScope(job, input)
 	params["placed"] = string(encoded)
@@ -341,7 +360,7 @@ func loadDatabaseQueryPlacedRows(
 	found := []storedDatabaseQueryRow{}
 	if err := app.DB().NewQuery(databaseQuerySourceHeadersSQL + from + `
 		AND [[row]].[[id]] = [[placed]].[[value]]`).Bind(params).All(&found); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	byID := make(map[string]storedDatabaseQueryRow, len(found))
 	for _, row := range found {
@@ -355,24 +374,25 @@ func loadDatabaseQueryPlacedRows(
 		}
 	}
 	if err := hydrateDatabaseQueryRows(app, job.ContentOwnerID, job.PageID, ordered); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	rows := make([]databaseQueryRow, 0, len(ordered))
+	rows, sortKeys := make([]databaseQueryRow, 0, len(ordered)), make(map[string]string, len(ordered))
 	for _, row := range ordered {
 		evaluated, _, err := evaluateDatabaseQueryRow(row, nil, nil, queryContext, plan, job.PrincipalID, job.PageID)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if evaluated.Row.ID == "" {
 			// A row the conditions no longer keep is read as the page has it.
 			evaluated.Row = databaseQueryRow{
 				ID: row.ID, Position: row.Position, SubitemParentID: databaseQueryOptionalID(row.SubitemParentID),
 				SubitemChildCount: row.SubitemChildCount, Values: row.Values, Computed: row.Computed,
-				CreatedAt: databaseQueryRowTime(row.Created), CreatedBy: row.CreatedBy,
+				CreatedAt: databaseQueryRowTime(row.RowCreated), CreatedBy: row.CreatedBy,
 				UpdatedAt: databaseQueryRowTime(row.Updated), LastEditedBy: row.LastEditedBy,
 			}
 		}
 		rows = append(rows, evaluated.Row)
+		sortKeys[row.ID] = evaluated.SortKey
 	}
-	return rows, nil
+	return rows, sortKeys, nil
 }

@@ -51,7 +51,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-default);
   font-size: 16px;
   line-height: 1;

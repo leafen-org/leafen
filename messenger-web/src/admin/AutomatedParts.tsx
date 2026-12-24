@@ -1,17 +1,17 @@
-// The customize page's automated messages and channel prefixes, as Slack's:
-// the keywords people say and the workspace's answers, found, added,
-// changed and taken away; the prefixes channel names take, with who added
-// each (the messenger's own first three), added and taken away.
+// The customize page's automated messages and channel prefixes: the keywords
+// people say and the workspace's answers, found, added, changed and taken away;
+// the prefixes channel names take, with who added each (the messenger's own
+// first three), added and taken away.
 import { useEffect, useState } from "react";
 
 import { callMethod, list } from "./adminCalls";
 import { type Prefix } from "../channelPrefixes";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
+import type { AutoReply } from "../teamWire.generated";
 import { WorkspaceIcon } from "../ui";
 import type { AdminShared } from "./AdminPage";
-
-type AutoReply = { id: string; keywords: string[]; replies: string[]; edited_by?: string };
+import { listed } from "../namesSaid";
 
 const MOST_PREFIX = 10;
 const MOST_DESCRIPTION = 80;
@@ -102,14 +102,14 @@ export function AutomatedParts({ t, workspace, names, say, only }: AdminShared &
   const [why, setWhy] = useState("");
   const read = () => {
     void callMethod("team.autoReplies.list").then((answer) => {
-      const found = list<AutoReply>(answer, "auto_replies");
+      const found = list(answer, "auto_replies");
       if (found) setReplies(found);
-      else setWhy(whyWords(t, String(answer.error)));
+      else setWhy(whyWords(t, String((answer as { error?: string }).error)));
     });
     void callMethod("team.channelPrefixes.list").then((answer) => {
-      const found = list<Prefix>(answer, "prefixes");
+      const found = list(answer, "prefixes");
       if (found) setPrefixes(found);
-      else setWhy(whyWords(t, String(answer.error)));
+      else setWhy(whyWords(t, String((answer as { error?: string }).error)));
     });
   };
   useEffect(read, []);
@@ -142,7 +142,7 @@ export function AutomatedParts({ t, workspace, names, say, only }: AdminShared &
             <tbody>
               {shown.map((one) => (
                 <tr key={one.id}>
-                  <td>{one.keywords.join(", ")}</td>
+                  <td>{listed(one.keywords)}</td>
                   <td><span className="m-auto-said"><span className="m-auto-icon"><WorkspaceIcon workspace={workspace} /></span> {one.replies.join(" / ")}</span></td>
                   <td>{one.edited_by ? names[one.edited_by] ?? one.edited_by : ""}</td>
                   <td className="m-auto-tools">

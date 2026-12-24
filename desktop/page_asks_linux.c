@@ -5,6 +5,7 @@
 
 extern int leafenPageAsks(int asks, char *address);
 extern char *leafenPageAskWord(char *key, char *address);
+extern void leafenAskLocation(void *request, char *address);
 extern gboolean handlePermissionRequest(WebKitWebView *view, WebKitPermissionRequest *request, uintptr_t window);
 
 // What a page in the app's windows may use is asked here alone, for every web
@@ -13,7 +14,8 @@ extern gboolean handlePermissionRequest(WebKitWebView *view, WebKitPermissionReq
 // refuses what no one answers, and Wails, which would answer the camera and
 // the microphone, says yes to them unasked. The camera, the microphone and
 // the screen go by the person's answer to a question over the window that
-// names the page's site, as a browser's; the clipboard is read by the
+// names the page's site, as a browser's, and so does the location a server's
+// page asks for (page_asks_location.go); the clipboard is read by the
 // person's own Paste beside the press that asked for it, as WebKit's on a
 // Mac — the paste keys and the right press's Paste read it with no such ask.
 
@@ -139,6 +141,17 @@ static void leafenAskPaste(WebKitWebView *view, WebKitPermissionRequest *request
 	gtk_widget_grab_focus(paste);
 }
 
+// ---- The location ----
+
+// leafenLocationSaid gives what the person said of the location to the
+// request held for it.
+void leafenLocationSaid(void *held, bool yes) {
+	WebKitPermissionRequest *request = held;
+	if (yes) webkit_permission_request_allow(request);
+	else webkit_permission_request_deny(request);
+	g_object_unref(request);
+}
+
 // ---- Every ask ----
 
 static gboolean leafenPermits(WebKitWebView *view, WebKitPermissionRequest *request, gpointer unused) {
@@ -152,7 +165,8 @@ static gboolean leafenPermits(WebKitWebView *view, WebKitPermissionRequest *requ
 		webkit_permission_request_allow(request);
 		break;
 	case LeafenAskPerson:
-		leafenAskCapture(view, request);
+		if (asks == LeafenAskLocation) leafenAskLocation(g_object_ref(request), (char *)(webkit_web_view_get_uri(view) ?: ""));
+		else leafenAskCapture(view, request);
 		break;
 	case LeafenAskPaste:
 		leafenAskPaste(view, request);

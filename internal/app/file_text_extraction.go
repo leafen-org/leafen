@@ -12,7 +12,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"leafen.org/leafen/internal/filenames"
 	"leafen.org/leafen/internal/filetext"
 )
 
@@ -339,83 +338,4 @@ func settleFileTextReadingMark(app core.App) {
 	}
 	// A file that is gone needs no mark.
 	_ = os.Remove(mark)
-}
-
-// searchFileText is a file block's line and a document's words for a search
-// body: the file block's name, as the page shows it, and its words, and
-// whether they are only its beginning or none of it for its size.
-type searchFileText struct {
-	Name    string
-	Text    string
-	Partial bool
-}
-
-// searchFileTexts are a page's file blocks by block, for its search body: a
-// file block's name as it shows (filenames.Kept: one kept before that rule
-// is found and shown without what would turn it around), which its page is
-// found by (a file block named
-// "….txt" found by its name, a PDF's, an embed's or an image's file name
-// not), and the words of the document a file, PDF or embed block holds
-// (workspaceDocumentHolders).
-// A file whose words weren't read is still found by its name (2026-11-12:
-// "docx" found nothing, though the page held plan.docx).
-func searchFileTexts(app core.App, pageID string) (map[string]searchFileText, error) {
-	rows := []struct {
-		BlockID string `db:"block_id"`
-		Name    string `db:"name"`
-		Text    string `db:"text"`
-		Partial string `db:"partial"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[block]].[[id]] AS [[block_id]],
-			CASE WHEN [[block]].[[type]] = 'file' AND json_valid([[block]].[[content]])
-				THEN COALESCE(json_extract([[block]].[[content]], '$.name'), '') ELSE '' END AS [[name]],
-			COALESCE([[text]].[[text]], '') AS [[text]], COALESCE([[text]].[[partial]], '') AS [[partial]]
-		FROM {{leafen_blocks}} [[block]]
-		LEFT JOIN {{leafen_file_text_extracts}} [[text]] ON [[text]].[[file_id]] = json_extract([[block]].[[content]], '$.fileId')
-			AND ([[text]].[[status]] = 'done' OR [[text]].[[partial]] != '')
-		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ` + workspaceDocumentHoldersSQL + `
-	`).Bind(dbx.Params{"pageId": pageID}).All(&rows); err != nil {
-		return nil, err
-	}
-	texts := make(map[string]searchFileText, len(rows))
-	for _, row := range rows {
-		name := filenames.Kept(row.Name)
-		if name == "" && row.Text == "" && row.Partial == "" {
-			continue
-		}
-		texts[row.BlockID] = searchFileText{Name: name, Text: row.Text, Partial: row.Partial != ""}
-	}
-	return texts, nil
-}
-
-// searchPropertyFileTexts are the words of the files a database page's
-// properties hold, in the properties' order and each value's, leaving out
-// properties the database's access rules keep from search.
-func searchPropertyFileTexts(app core.App, rowID string, hidden func(propertyID string) bool) ([]searchFileText, error) {
-	rows := []struct {
-		PropertyID string `db:"property_id"`
-		Text       string `db:"text"`
-		Partial    string `db:"partial"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[value]].[[property_id]], [[text]].[[text]], [[text]].[[partial]]
-		FROM {{leafen_database_row_values}} [[value]]
-		JOIN {{leafen_database_properties}} [[property]] ON [[property]].[[id]] = [[value]].[[property_id]]
-		JOIN json_each(CASE WHEN json_valid([[value]].[[value]]) THEN [[value]].[[value]] ELSE '[]' END) AS [[attachment]]
-		JOIN {{leafen_file_text_extracts}} [[text]] ON [[text]].[[file_id]] = json_extract([[attachment]].[[value]], '$.fileId')
-		WHERE [[value]].[[row_id]] = {:rowId} AND [[value]].[[type]] = 'files'
-			AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
-			AND ([[text]].[[status]] = 'done' OR [[text]].[[partial]] != '')
-		ORDER BY [[property]].[[position]], [[property]].[[id]], [[attachment]].[[key]]
-	`).Bind(dbx.Params{"rowId": rowID}).All(&rows); err != nil {
-		return nil, err
-	}
-	texts := make([]searchFileText, 0, len(rows))
-	for _, row := range rows {
-		if !hidden(row.PropertyID) {
-			texts = append(texts, searchFileText{Text: row.Text, Partial: row.Partial != ""})
-		}
-	}
-	return texts, nil
 }

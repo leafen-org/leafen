@@ -83,6 +83,8 @@ func pageRecordResponseWithWiki(app core.App, record *core.Record) (pageResponse
 			return pageResponse{}, err
 		}
 		response.MovedDatabase = signpost
+		// Holding nothing, the trash's list leaves it out (page_trash_holds_nothing.go).
+		response.HoldsNothing = readTrashedPageHoldsNothing(app, record.Id)
 	}
 	template, err := isButtonTemplatePage(app, record.Id)
 	if err != nil {

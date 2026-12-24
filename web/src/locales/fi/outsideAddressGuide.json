@@ -16,18 +16,18 @@
     },
     {
       "title": "Avaa mistä tahansa",
-      "caption": "Puhelimesi, työkaverisi ja tekoälysovellukset kuten Claude avaavat Leafenin tuosta osoitteesta."
+      "caption": "Puhelimesi, työkaverisi ja tekoälysovellukset avaavat Leafenin tuosta osoitteesta."
     }
   ],
   "networkScene": {
     "title": "Toistaiseksi vain tämä verkko",
-    "caption": "Juuri nyt saman verkon puhelimet ja tietokoneet avaavat Leafenin. Verkon ulkopuolelta niillä ei pääse sisään."
+    "caption": "Juuri nyt Leafenin voi avata saman verkon puhelimilla ja tietokoneilla. Verkon ulkopuolelta siihen ei pääse."
   },
   "mock": {
     "pageTitle": "Aloittaminen",
-    "unreachable": "Sivustoa ei voi tavoittaa",
+    "unreachable": "Sivustoon ei saada yhteyttä",
     "chatApp": "Tekoälysovellus",
     "chatAsk": "Etsi viime viikon kokousmuistiinpanot Leafenistä",
-    "chatAnswer": "Löysin ne Leafenin sivulta ”Kokousmuistiinpanot”."
+    "chatAnswer": "Löysin ne Leafenin sivulta ”Kokousmuistiinpanot”"
   }
 }

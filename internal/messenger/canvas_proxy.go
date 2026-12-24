@@ -36,7 +36,7 @@ type canvasPass struct {
 // server's: its own address and a ticket for the host's room. The room is
 // looked for at the address the host is known by, whatever address its
 // answer says.
-func (rooms *canvasRooms) passThrough(me caller, host store.RemoteServer, answer map[string]any) (map[string]any, error) {
+func (rooms *canvasRooms) passThrough(me caller, host store.RemoteServer, answer map[string]any) (slackapi.Result, error) {
 	room, ticket := mcpArg(answer, "room"), mcpArg(answer, "ticket")
 	if !store.RemoteIDOK(room) || ticket == "" {
 		return nil, slackapi.Refuse("remote_unreachable")
@@ -56,7 +56,7 @@ func (rooms *canvasRooms) passThrough(me caller, host store.RemoteServer, answer
 	}
 	rooms.passes[value] = canvasPass{me: me, host: host.ID, room: room, upstream: upstream, expires: now.Add(canvasTicketLife)}
 	rooms.mu.Unlock()
-	return map[string]any{"url": socketOrigin(rooms.web.origin()) + Prefix + "canvases", "room": room, "ticket": value, "access": answer["access"]}, nil
+	return slackapi.Answer(canvasConnectAnswer{URL: socketOrigin(rooms.web.origin()) + Prefix + "canvases", Room: room, Ticket: value, Access: mcpArg(answer, "access")}), nil
 }
 
 // takePass uses up a ticket for a host's room.

@@ -11,9 +11,36 @@
  */
 export const APP_WINDOW_MARK = "data-leafen-app-window";
 
+/**
+ * On the pages of a window whose app takes a login gone through again to the
+ * computer's browser and brings it back (desktop/window_tab_logins.go). An
+ * app from before does not, and its pages carry no such mark.
+ */
+const APP_WINDOW_LOGINS_MARK = "data-leafen-app-window-logins";
+
+/** Whether the window's app goes through such a login for this page. */
+export function windowTakesLogins(): boolean {
+  return inAppWindow() && document.documentElement.hasAttribute(APP_WINDOW_LOGINS_MARK);
+}
+
 /** Whether the page is drawn in the Leafen app's window (APP_WINDOW_MARK). */
 export function inAppWindow(): boolean {
   return typeof document !== "undefined" && document.documentElement.hasAttribute(APP_WINDOW_MARK);
+}
+
+/**
+ * Whether a page of this very server's around this one is drawn there: the
+ * mark is the outermost page's alone.
+ */
+export function framedInAppWindow(): boolean {
+  try {
+    for (let page: Window = window; page.parent !== page; page = page.parent) {
+      if (page.parent.document.documentElement.hasAttribute(APP_WINDOW_MARK)) return true;
+    }
+  } catch {
+    // Another origin's page around this one.
+  }
+  return false;
 }
 
 /**

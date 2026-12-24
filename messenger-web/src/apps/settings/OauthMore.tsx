@@ -1,7 +1,7 @@
 // The parts of an app's OAuth & Permissions and Event Subscriptions pages
-// that ask before what can't be undone, as Slack's: opting in to PKCE for
-// good, revoking every OAuth token the app was given, and whether the events
-// it missed are tried again for a day.
+// that ask before what can't be undone: opting in to PKCE for good, revoking
+// every OAuth token the app was given, and whether the events it missed are
+// tried again for a day.
 import { useState } from "react";
 
 import { Confirm } from "../../Confirm";

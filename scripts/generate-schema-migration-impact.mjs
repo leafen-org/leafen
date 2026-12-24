@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runDirectly } from './run-directly.mjs'
 
 export const nativeSchemaMigrationPolicyConsumers = Object.freeze([
   'instance-product-export',
@@ -113,7 +114,7 @@ export function generateNativeSchemaMigrationImpact({ write = false } = {}) {
   return { changed: false, currentVersion: entries.at(-1).version }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === modulePath) {
+if (runDirectly(import.meta.url)) {
   const write = process.argv.includes('--write')
   if (!write && !process.argv.includes('--check')) {
     throw new Error('use --check or --write')

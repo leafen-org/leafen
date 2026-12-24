@@ -56,10 +56,10 @@ often in another country. Then, as most rules ask:
 
 An agent's connection works with its person's rights and no more: what they
 may not open, it may not either. Connected the usual way (`leafen connect`, or
-the text Settings → Features → Agents copies), an agent reaches what its person
+the text Settings → Agents copies), an agent reaches what its person
 reaches, in all their workspaces. To give an agent less, give it an MCP token
 instead: one workspace, with the pages and tools chosen on its page (Settings →
-Features → Agents → MCP address and keys → **Create key**, then **Open its
+Agents → MCP address and keys → **Create key**, then **Open its
 page** in the key's **…** menu under **Connected agents**, or under the
 developer tools' **MCP tokens**). The person sees each
 connection and ends it. What also holds it in:
@@ -70,11 +70,10 @@ connection and ends it. What also holds it in:
   opens itself, such as to its mail server — and **Block public web
   sharing**, **Block external sharing**, **Block file downloads**, **Block
   exports**.
-- Settings → Security → Members & guests: **Allow members to invite guests
-  to pages**, **Allow members to request adding other members**, **Allow
-  anyone to request to become a workspace member** and **Allow guests to
-  request to become members** (members may ask and anyone may request until
-  you turn those off); Settings → Security → General → View links: **Allow
+- Settings → Security → Members & guests: **Who can invite guests to pages**,
+  **Who may bring new members into the workspace** and **Who may ask to join
+  as a member** (any member may invite and anyone may ask until you choose
+  others); Settings → Security → General → View links: **Allow
   view links without a secret** off, so a view link also needs a secret sent apart.
 
 A client sees only what is shared with them (below). Leafen doesn't hold a

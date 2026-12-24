@@ -1,9 +1,10 @@
-// How the editors hand a file to the person, and what they name it, as the
-// original's File › Download: a file goes in another format under its whole
-// name with the format's ending after it ("budget.xlsx.ods", "plan.docx.pdf"),
-// a sheet's values with the sheet's name between ("budget.xlsx - Sheet1.csv"),
-// and in its own format as it is named; the values end with their last row, no
-// line break after it.
+// How the editors hand a file to the person, and what they name it: a file goes
+// in another format under its whole name with the format's ending after it
+// ("budget.xlsx.ods", "plan.docx.pdf"), a sheet's values with the sheet's name
+// between ("budget.xlsx - Sheet1.csv"), and in its own format as it is named;
+// the values end with their last row, no line break after it.
+import { wordsRead } from "./menus/wordsRead";
+
 /** Downloads what an editor handed over as a file of the person's. */
 export function download(made: Uint8Array | Blob, name: string): void {
   const address = URL.createObjectURL(made instanceof Blob ? made : new Blob([made as BlobPart]));
@@ -39,11 +40,13 @@ async function sheetShown(execute: Execute): Promise<string> {
 }
 
 /**
- * A file an engine's command makes, named as the original's download of it would be: a sheet's values under the
- * sheet's name too, ended with their last row. Null where the engine made nothing.
+ * A file an engine's command makes, named as a download of it is: a sheet's values under the sheet's name too,
+ * ended with their last row, and written as File › Import reads them here (wordsRead.ts). Null where the engine made
+ * nothing.
  */
 export async function madeToDownload(execute: Execute, name: string, command: string, params: object, ending: string): Promise<[string, Uint8Array] | null> {
-  const made = (await execute(command, params)) as { base64?: string; data?: string; png?: string } | undefined;
+  const written = isValues(ending) ? { ...params, ...(await wordsRead({ execute })) } : params;
+  const made = (await execute(command, written)) as { base64?: string; data?: string; png?: string } | undefined;
   const coded = made?.base64 ?? made?.data ?? made?.png;
   if (!coded) return null;
   const bytes = Uint8Array.from(atob(coded), (letter) => letter.charCodeAt(0));

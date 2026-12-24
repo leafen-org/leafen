@@ -75,9 +75,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* An agent's description and its fixed prompts, as Slack's Agents page lays
-   them out: boxes the width of the part, the description's count of what it
-   may still say over its corner while it is typed in. */
+/* An agent's description and its fixed prompts, on the Agents page: boxes the width of the part,
+   the description's count of what it may still say over its corner while it is typed in. */
 .m-app-agent textarea,
 .m-app-agent input {
   box-sizing: border-box;
@@ -172,8 +171,8 @@
 .m-app-token-facts dd {
   margin: 0;
 }
-/* Slack's window for a new shortcut, over the whole screen: where it
-   appears, then its details beside a preview. */
+/* The window for a new shortcut, over the whole screen: where it appears, then its details beside a
+   preview. */
 .m-app-shortcut-window {
   box-sizing: border-box;
   width: 100%;
@@ -286,4 +285,105 @@
   padding-block-end: 6px;
   border-block-end: 1px solid var(--m-line);
   color: var(--m-text-dim);
+}
+/* Restrict API Token Usage: its list under a line, each range with the
+   addresses it covers, written in a field with Cancel and Add beside it. */
+.m-app-ranges-head {
+  margin: 8px 0 0;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--m-line);
+  font-size: 15px;
+}
+.m-app-ranges-none {
+  margin: 16px 0;
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-app-ranges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-app-ranges li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 0;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-app-ranges li > span {
+  flex: 1;
+}
+.m-app-ranges small {
+  display: block;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+.m-app-range-edit {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: flex-start;
+}
+.m-app-range-field {
+  flex: 1;
+}
+.m-app-range-field input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+}
+.m-app-range-field input[aria-invalid="true"] {
+  border-color: var(--m-warning);
+}
+.m-app-range-wrong {
+  display: block;
+  margin-block-start: 4px;
+  color: var(--m-warning);
+  font-size: 13px;
+}
+.m-app-ranges-buttons {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.m-app-range-failed {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 -20px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--m-danger-ground);
+  color: var(--m-text);
+  font-size: 13px;
+}
+/* What the manifest editor says as it is written: errors over it, warnings in yellow under it. */
+.m-app-lint-fix {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--m-danger-ground);
+  font-weight: 700;
+}
+.m-app-lint-warnings {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+  color: var(--m-warning);
+  font-size: 13px;
+  list-style: none;
+}
+.m-app-lint-warnings li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }

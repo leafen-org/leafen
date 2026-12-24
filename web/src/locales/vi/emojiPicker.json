@@ -1,11 +1,10 @@
 {
   "dialog": {
-    "backdropLabel": "Đóng bộ chọn biểu tượng",
     "label": "Chọn biểu tượng"
   },
   "tabs": {
     "groupLabel": "Loại biểu tượng",
-    "emoji": "Biểu tượng cảm xúc",
+    "emoji": "Emoji",
     "icons": "Biểu tượng",
     "image": "Tải lên"
   },
@@ -14,13 +13,12 @@
     "ariaLabel": "Xóa biểu tượng"
   },
   "emoji": {
-    "searchPlaceholder": "Bộ lọc",
-    "searchLabel": "Tìm kiếm biểu tượng",
+    "searchPlaceholder": "Lọc",
+    "searchLabel": "Tìm biểu tượng",
     "randomLabel": "Ngẫu nhiên",
-    "gridLabel": "Biểu tượng cảm xúc",
+    "gridLabel": "Emoji",
     "noResults": "Không có biểu tượng nào khớp với “{{query}}”. Hãy thử từ khác hoặc xóa bộ lọc.",
     "noMatches": "Không có kết quả",
-    "clearFilter": "Xóa nội dung",
     "skinTone": "Chọn tông màu da",
     "tones": {
       "0": "Mặc định",
@@ -32,28 +30,28 @@
     },
     "groups": {
       "recent": "Gần đây",
-      "callout": "Ghi chú nổi bật",
+      "callout": "Khung chú thích",
       "people": "Người",
       "nature": "Động vật & thiên nhiên",
-      "food": "Thực phẩm & đồ uống",
+      "food": "Ăn uống",
       "activity": "Hoạt động",
       "travel": "Du lịch & địa điểm",
       "objects": "Đồ vật",
-      "symbols": "Biểu tượng",
+      "symbols": "Ký hiệu",
       "flags": "Cờ",
       "custom": "Tùy chỉnh"
     },
-    "groupsLabel": "Nhóm biểu tượng cảm xúc",
-    "loading": "Đang tải biểu tượng cảm xúc…",
-    "loadFailed": "Không tải được biểu tượng cảm xúc"
+    "groupsLabel": "Nhóm emoji",
+    "loading": "Đang tải emoji…",
+    "loadFailed": "Không thể tải emoji"
   },
   "icons": {
-    "searchLabel": "Tìm kiếm biểu tượng",
+    "searchLabel": "Tìm biểu tượng",
     "randomLabel": "Ngẫu nhiên",
-    "colorLabel": "Chọn màu biểu tượng, {{color}} đã được chọn",
+    "colorLabel": "Chọn màu biểu tượng, đã chọn {{color}}",
     "colorTip": "Chọn màu biểu tượng",
     "colorGroupLabel": "Màu biểu tượng",
-    "setColorLabel": "Đặt màu là {{color}}",
+    "setColorLabel": "Đặt màu thành {{color}}",
     "sectionLabel": "Biểu tượng",
     "recentLabel": "Gần đây",
     "gridLabel": "Biểu tượng",
@@ -64,19 +62,19 @@
       "yellow": "Vàng",
       "orange": "Cam",
       "green": "Xanh lá",
-      "blue": "Xanh lam",
+      "blue": "Xanh dương",
       "purple": "Tím",
       "pink": "Hồng",
       "red": "Đỏ"
     },
-    "chooseEachTime": "Luôn hỏi",
+    "chooseEachTime": "Hỏi mỗi lần",
     "noColor": "không màu",
     "colorChoicesLabel": "Màu của biểu tượng {{name}}",
     "groupsLabel": "Nhóm biểu tượng",
     "groups": {
       "people": "Người",
       "nature": "Động vật & thiên nhiên",
-      "food": "Thực phẩm & đồ uống",
+      "food": "Ăn uống",
       "activity": "Hoạt động",
       "travel": "Du lịch & địa điểm",
       "objects": "Đồ vật",
@@ -86,8 +84,8 @@
   },
   "custom": {
     "uploadFailed": "Không thể tải hình ảnh đó lên",
-    "added": "{{name}} đã được thêm vào không gian làm việc của bạn",
-    "addToLibrary": "Thêm vào thư viện biểu tượng cảm xúc của không gian làm việc",
+    "added": "Đã thêm {{name}} vào không gian làm việc của bạn",
+    "addToLibrary": "Thêm vào thư viện emoji của không gian làm việc",
     "back": "Quay lại",
     "link": {
       "or": "hoặc",
@@ -99,12 +97,12 @@
     "pasteHint": "hoặc nhấn {{mod}}+V để dán hình ảnh hoặc liên kết",
     "pasteLinkHint": "Dán liên kết hình ảnh bằng {{mod}}+V",
     "add": {
-      "button": "Thêm biểu tượng cảm xúc",
-      "title": "Thêm biểu tượng cảm xúc tùy chỉnh",
-      "hint": "Mọi người trong không gian làm việc đều có thể sử dụng biểu tượng cảm xúc bạn thêm.",
-      "upload": "Tải hình ảnh lên",
-      "name": "Tên biểu tượng cảm xúc",
-      "namePlaceholder": "chuc-vui-ve",
+      "button": "Thêm emoji",
+      "title": "Thêm emoji tùy chỉnh",
+      "hint": "Mọi người trong không gian làm việc đều có thể dùng emoji bạn thêm",
+      "upload": "Tải lên hình ảnh",
+      "name": "Tên emoji",
+      "namePlaceholder": "la-nho-vui",
       "cancel": "Hủy",
       "save": "Lưu",
       "preview": "Xem trước",
@@ -112,10 +110,10 @@
       "replace": "Thay thế"
     },
     "edit": {
-      "title": "Chỉnh sửa biểu tượng cảm xúc tùy chỉnh"
+      "title": "Sửa emoji tùy chỉnh"
     },
     "deleted": "(đã xóa)",
-    "edited": "{{name}} đã được chỉnh sửa"
+    "edited": "Đã chỉnh sửa {{name}}"
   },
   "pageIconCard": {
     "title": "Biểu tượng trang"

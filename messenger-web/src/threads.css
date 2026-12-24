@@ -1,7 +1,6 @@
-/* Slack's Threads view (스레드): the threads the reader follows, each under
-   its conversation's name and who writes in it, in a card holding its first
-   message, its latest replies — the unread ones under the "new" line — and
-   a box to reply in. */
+/* The Threads view (스레드): the threads the reader follows, each under its conversation's name and
+   who writes in it, in a card holding its first message, its latest replies — the unread ones under
+   the "new" line — and a box to reply in. */
 .m-threads {
   display: flex;
   flex: 1;
@@ -62,6 +61,24 @@
 .m-threads-card .m-new-line > span {
   inset-inline-end: 0;
   padding-inline: 4px 19px;
+}
+/* Where the unread threads end: a line over the whole width, its words in the middle of it. */
+.m-threads-read {
+  position: relative;
+  height: 0;
+  margin-block: 32px 20px;
+  border-block-start: 1px solid var(--m-row-line);
+  text-align: center;
+}
+.m-threads-read > span {
+  position: relative;
+  top: -16px;
+  display: inline-block;
+  padding-block: 4px;
+  padding-inline: 12px;
+  background: var(--m-view);
+  color: var(--m-icon);
+  font: 700 15px/22px var(--m-font);
 }
 .m-threads-rest {
   margin-block: 4px;

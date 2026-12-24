@@ -155,7 +155,7 @@
 }
 
 .wizardStep[data-active="true"] .wizardStepBadge {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: #fff;
 }
 
@@ -183,15 +183,6 @@
   color: var(--text-tertiary);
   font-size: 12px;
   line-height: 1.4;
-}
-
-.notionForm {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  background: var(--bg-secondary);
 }
 
 /* The token step's head: what to do, and "Notion 토큰 만들기" at its right,

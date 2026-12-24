@@ -1,0 +1,16 @@
+/* Whether a conversation's people are to have a canvas or a list put there (ShareWithAsk.tsx): 520 wide. */
+.m-modal.m-share-ask,
+.m-share-ask > .m-dialog-head {
+  margin-block-end: 0;
+  padding-block-end: 20px;
+}
+.m-share-ask > p {
+  margin: 0 0 41px;
+}
+.m-share-ask > .m-modal-buttons {
+  margin-block-start: 0;
+}
+.m-share-ask > .m-modal-buttons > .m-select {
+  width: 148px;
+  margin-inline-end: auto;
+}

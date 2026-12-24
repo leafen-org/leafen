@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -16,26 +17,23 @@ import (
 // digits and hyphens, not starting or ending with a hyphen, at most 21.
 var domainRule = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,19}[a-z0-9])?$`)
 
-// teamsCreate is Slack's admin.teams.create: a server administrator makes a
-// workspace. The server's first makes its organization too, and its maker
-// is the primary owner of both. Like a new Slack workspace it starts with a
-// general channel every member is in and a social channel; the screens name
-// them in the maker's language (general_name, social_name — the
-// messenger's own arguments), else all-<domain> and social. Made from the
-// screen that asks a new workspace's name, as Slack's sign-up makes one,
-// there is a third, the channel its maker starts in (new_name, Slack's
-// "new-channel"): new members come into it and start there too, and its
-// maker is shown the list of what is left to set up (users.prefs
-// "onboarding"). Slack's two welcome questions before it aren't asked:
-// Leafen keeps no answers it would not use. Asked to (signup_by_domain),
-// anyone of the server whose address is at its maker's own domain may join
-// by themselves. Made from admin › Workspaces, as a Grid's organization
-// makes one, it has the two channels and what it says of itself
-// (team_description) and how the organization's people find it
-// (team_discoverability).
+// teamsCreate is the Web API's admin.teams.create: a server administrator makes
+// a workspace. The server's first makes its organization too, and its maker is
+// the primary owner of both. It starts with a general channel every member is
+// in and a social channel; the screens name them in the maker's language
+// (general_name, social_name — the messenger's own arguments), else
+// all-<domain> and social. Made from the screen that asks a new workspace's
+// name, there is a third, the channel its maker starts in (new_name): new
+// members come into it and start there too, and its maker is shown the list of
+// what is left to set up (users.prefs "onboarding"). Nothing else is asked
+// first: Leafen keeps no answers it would not use. Asked to (signup_by_domain),
+// anyone of the server whose address is at its maker's own domain may join by
+// themselves. Made from admin › Workspaces, as an organization makes one, it
+// has the two channels and what it says of itself (team_description) and how
+// the organization's people find it (team_discoverability).
 func (w *web) teamsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.caller(ctx, call)
-	if err != nil && err != errNoWorkspace {
+	if err != nil && !errors.Is(err, errNoWorkspace) && !errors.Is(err, errOutside) {
 		return nil, err
 	}
 	if w.checks.Administrator == nil {
@@ -72,7 +70,7 @@ func (w *web) teamsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if word := arg(call, "team_discoverability"); word != "" {
 		value, ok := discoverabilities[word]
 		if !ok {
-			return nil, slackapi.Refuse("invalid_discoverability")
+			return nil, slackapi.Refuse("discoverability_setting_invalid")
 		}
 		discoverability = value
 	}
@@ -143,9 +141,8 @@ func (w *web) teamsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Re
 			if err != nil {
 				return err
 			}
-			// New members come into the social channel too, as Slack's do,
-			// and the one its maker starts in, until the workspace's
-			// settings say otherwise.
+			// New members come into the social channel too, and the one its
+			// maker starts in, until the workspace's settings say otherwise.
 			if i > 0 {
 				if err := writer.MakeDefault(made.PK); err != nil {
 					return err
@@ -192,13 +189,13 @@ func (w *web) teamsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	return slackapi.Result{"team": workspace}, nil
 }
 
-// teamBilling is Slack's team.billing.info: the plan a workspace is on.
-// Leafen has no plans to pay for and gives every workspace what Slack's
-// Enterprise plan has (the messenger is built as Slack's Grid), so that is
+// teamBilling is the Web API's team.billing.info: the plan a workspace is on.
+// Leafen has no plans to pay for and gives every workspace all the messenger
+// has, an organization's several workspaces among it, so the enterprise plan is
 // the plan it says.
 func (w *web) teamBilling(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	if _, err := w.people.member(ctx, call); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"plan": "enterprise"}, nil
+	return slackapi.Answer(billingInfoAnswer{Plan: "enterprise"}), nil
 }

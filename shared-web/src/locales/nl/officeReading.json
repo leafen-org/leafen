@@ -1,0 +1,12 @@
+{
+  "pickCell": "Selecteer een cel om de waarde te zien",
+  "sheetsLeft": "Bladen naar links scrollen",
+  "sheetsRight": "Bladen naar rechts scrollen",
+  "unreadable": "Dit blad kan hier niet worden weergegeven.",
+  "unreadableWhy": "Het bestand is beschadigd of is geen Excel-werkmap.",
+  "noSlides": "Deze presentatie bevat geen dia's om weer te geven.",
+  "heldChanging": "Dit document is opgeslagen voor distributie, dus het kan niet worden bewerkt.",
+  "heldCopying": "Dit document is opgeslagen voor distributie, dus het kan niet worden bewerkt en er kan niets uit worden gekopieerd.",
+  "heldPrinting": "Dit document is opgeslagen voor distributie, dus het kan niet worden bewerkt of afgedrukt.",
+  "heldBoth": "Dit document is opgeslagen voor distributie, dus het kan niet worden bewerkt of afgedrukt en er kan niets uit worden gekopieerd."
+}

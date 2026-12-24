@@ -13,9 +13,9 @@ import (
 // and the documents' start screen call it — the name its administrator gave
 // it, else the friendly alias the server was made with, as a person reading
 // language reads it ("" for no one in particular) — a server holding one
-// organization, as a Slack Grid is one company. Renaming the server renames
-// it: the two are one name, kept by the server. A messenger run without the
-// server's checks calls it by the name it was made with.
+// organization, one company. Renaming the server renames it: the two are one
+// name, kept by the server. A messenger run without the server's checks calls
+// it by the name it was made with.
 func (w *web) orgName(ctx context.Context, data *store.Store, org, language string) (string, error) {
 	if w.checks.ServerName != nil {
 		name, _, err := w.checks.ServerName(ctx, language)

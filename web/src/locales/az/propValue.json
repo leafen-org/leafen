@@ -6,7 +6,7 @@
     "checked": "İşarələnib",
     "unchecked": "İşarələnməyib"
   },
-  "openRelation": "{{title}} aç",
+  "openRelation": "Aç: {{title}}",
   "openOrDownloadFile": "{{name}} faylını aç və ya endir",
   "noAccess": "Giriş yoxdur",
   "formulaError": "Xəta"

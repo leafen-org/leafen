@@ -13,7 +13,7 @@ import { ImportPlaceButton } from "./ImportPlaceButton";
 import { useImportTeamspaces } from "./useImportTeamspaces";
 import styles from "./ImportKindWindow.module.css";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
-import { sentenceGap } from "@/lib/sentenceGap";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 import { ownWords } from "@/lib/textDirection";
 
 /** The most files the window takes at once. */
@@ -109,8 +109,9 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
           <div ref={dropRef} className={styles.drop} data-over={over ? "true" : undefined} data-import-kind-drop>
             <CloudUploadIcon size="large" aria-hidden="true" />
             <strong>{kind.key === "text" ? t("importDialog:kindWindow.dropTitleText") : t("importDialog:kindWindow.title", { name })}</strong>
-            <span>{t("importDialog:kindWindow.drop", { name })}{sentenceGap(t("importDialog:kindWindow.drop", { name }))}
-              <button type="button" className={styles.choose} onClick={() => input.current?.click()}>{t(single ? "importDialog:kindWindow.chooseOne" : "importDialog:kindWindow.choose")}</button></span>
+            <span>{sentencePlaces({
+              choose: <button type="button" className={styles.choose} onClick={() => input.current?.click()}>{t(single ? "importDialog:kindWindow.chooseOne" : "importDialog:kindWindow.choose")}</button>,
+            }, (at) => t("importDialog:kindWindow.dropOrChoose", { name, ...at }))}</span>
             <div className={styles.limits}>
               <small>{t("importDialog:kindWindow.maxSize", { size: mebibytes })}</small>
               {single ? null : <small>{t("importDialog:kindWindow.maxFiles", { count: IMPORT_KIND_WINDOW_MAX_FILES })}</small>}

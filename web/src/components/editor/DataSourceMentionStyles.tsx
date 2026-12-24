@@ -63,7 +63,7 @@ export function DataSourceMentionStyles({ mentioned, session, workspaceId = "", 
         shown.current = { ids: taken, pages };
         const still = mentionedNow(SHOWN_DATA_SOURCES, shownDataSourceIdOf);
         names.current = keptFurther(names.current, new Map(previews.flatMap((preview, index) => preview
-          ? [[ids[index], dataSourceDisplayTitle(preview.title, preview.sources)] as const] : [])), taken, still);
+          ? [[ids[index], dataSourceDisplayTitle(preview, preview.sources)] as const] : [])), taken, still);
         // By the sources' addresses, as their mentions keep them.
         setDataSourceMentionNames(new Map([...names.current].map(([id, name]) => [dataSourceMentionAddress(id), name] as const)));
         const now = new Map(previews.flatMap((preview, index) => preview ? [[ids[index], {

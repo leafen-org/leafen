@@ -20,6 +20,7 @@ const (
 	MostBranches  = 15
 	MostQuestions = 25
 	MostChannels  = 20
+	MostEmojis    = 20
 	MostRepeats   = 100
 	MostVariables = 20
 	MostButtons   = 5
@@ -76,6 +77,8 @@ type Trigger struct {
 	// watched for.
 	Channels []string `json:"channels,omitempty"`
 	Emoji    string   `json:"emoji,omitempty"`
+	// Emojis are the others that start it, beside Emoji.
+	Emojis []string `json:"emojis,omitempty"`
 	// Once starts it at a message's first such reaction alone.
 	Once bool `json:"once,omitempty"`
 	// A message holds every word of one of the groups.
@@ -85,6 +88,17 @@ type Trigger struct {
 	On     string `json:"on,omitempty"`
 	Column string `json:"column,omitempty"`
 	Equals string `json:"equals,omitempty"`
+}
+
+// Reacted are the emojis whose reactions start it, by their names.
+func (trigger Trigger) Reacted() []string {
+	names := []string{}
+	for _, one := range append([]string{trigger.Emoji}, trigger.Emojis...) {
+		if name := strings.Trim(one, ":"); name != "" && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // Variable is a value a web request brings.
@@ -144,7 +158,7 @@ type Button struct {
 // What a step takes. need names what it can't do without.
 type spec struct{ takes, need []string }
 
-// Steps are the steps there are, by type, as Slack's: what each takes.
+// Steps are the steps there are, by type: what each takes.
 var specs = map[string]spec{
 	"send_channel":    {[]string{"channel", "message", "buttons", "once"}, []string{"channel", "message"}},
 	"send_user":       {[]string{"users", "message", "buttons", "once"}, []string{"users", "message"}},
@@ -237,6 +251,45 @@ func walk(steps, before []Step, look func(Step, []Step)) {
 	}
 }
 
+// Changes is how many things a definition has otherwise than it had: what starts it, and each step
+// added, taken out or told something else; one for the same steps in another order.
+func (definition Definition) Changes(had Definition) int {
+	said := func(of Definition) map[string]string {
+		found := map[string]string{"": written(of.Trigger)}
+		of.Walk(func(step Step, _ []Step) {
+			alone := step
+			alone.Steps, alone.Branches = nil, slices.Clone(step.Branches)
+			for at := range alone.Branches {
+				alone.Branches[at].Steps = nil
+			}
+			found[step.ID] = written(alone)
+		})
+		return found
+	}
+	now, was := said(definition), said(had)
+	count := 0
+	for id, one := range now {
+		if before, there := was[id]; !there || before != one {
+			count++
+		}
+	}
+	for id := range was {
+		if _, there := now[id]; !there {
+			count++
+		}
+	}
+	if count == 0 && written(definition) != written(had) {
+		return 1
+	}
+	return count
+}
+
+// written is a value as it is kept.
+func written(value any) string {
+	text, _ := json.Marshal(value)
+	return string(text)
+}
+
 // Block are the steps of one of a workflow's blocks: the workflow's own
 // (""), a branch's or a repeat's, by its ID.
 func (definition Definition) Block(id string) []Step {
@@ -307,6 +360,9 @@ func (trigger Trigger) check() error {
 	case Reaction:
 		if trigger.Emoji == "" || len(trigger.Channels) == 0 {
 			return bad("", "invalid_trigger", "an emoji and a channel")
+		}
+		if len(trigger.Emojis) >= MostEmojis {
+			return bad("", "invalid_trigger", "at most %d emojis", MostEmojis)
 		}
 	case Keyword:
 		if len(trigger.Channels) == 0 || len(trigger.Groups) == 0 || slices.ContainsFunc(trigger.Groups, func(group []string) bool { return len(group) == 0 }) {
@@ -427,8 +483,8 @@ func empty(raw json.RawMessage) bool {
 	return text == "" || text == "null" || text == `""` || text == "[]" || text == "{}"
 }
 
-// questionTypes are the kinds of a form's questions, as Slack's, with what
-// kind of value each answers.
+// questionTypes are the kinds of a form's questions, with what kind of value
+// each answers.
 var questionTypes = map[string]string{
 	"short": Text, "long": Text, "rich_text": Rich, "select": Text, "multi_select": Texts, "checkboxes": Texts, "radio": Text,
 	"files": Files, "user": User, "users": Users, "channel": Channel, "channels": Channels, "date": Text, "datetime": Time, "number": Number,

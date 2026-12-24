@@ -9,7 +9,7 @@
     "min": "អប្បបរមា",
     "max": "អតិបរមា",
     "range": "ចន្លោះ",
-    "unique": "រាប់តម្លៃតែមួយគត់",
+    "unique": "រាប់តម្លៃមិនស្ទួន",
     "empty": "រាប់តម្លៃទទេ",
     "not_empty": "រាប់តម្លៃមិនទទេ",
     "percent_empty": "ភាគរយទទេ",
@@ -20,7 +20,8 @@
     "percent_unchecked": "ភាគរយមិនបានធីក",
     "earliest_date": "កាលបរិច្ឆេទដំបូង",
     "latest_date": "កាលបរិច្ឆេទចុងក្រោយ",
-    "date_range": "ជួរកាលបរិច្ឆេទ"
+    "date_range": "ចន្លោះកាលបរិច្ឆេទ",
+    "value": "តម្លៃ"
   },
   "chartAria": "គំនូសតាង {{name}}",
   "chartType": "ប្រភេទគំនូសតាង",
@@ -36,7 +37,7 @@
   "missingProperty": "លក្ខណសម្បត្តិដែលបានរក្សាទុក",
   "monthLabel": "ខែ {{month}} ឆ្នាំ {{year}}",
   "noData": "គ្មានទិន្នន័យ",
-  "noDataInRange": "គ្មានទិន្នន័យដោយសារជួរអ័ក្ស",
+  "noDataInRange": "គ្មានទិន្នន័យដោយសារចន្លោះអ័ក្ស",
   "noGroupProperty": "មិនទាន់មានអ្វីសម្រាប់បង្ហាញជាគំនូសតាងទេ",
   "noGroupPropertyDesc": "បន្ថែមលក្ខណសម្បត្តិ ជម្រើស ស្ថានភាព មនុស្ស ប្រអប់ធីក កាលបរិច្ឆេទ លេខ ឬអត្ថបទ ដើម្បីដាក់គំនូសតាងនេះជាក្រុម។",
   "total": "សរុប",
@@ -46,18 +47,19 @@
     "median": "មេដ្យាន {{property}}",
     "min": "អប្បបរមា {{property}}",
     "max": "អតិបរមា {{property}}",
-    "unique": "{{property}} តែមួយគត់"
+    "unique": "{{property}} មិនស្ទួន"
   },
   "unsupportedAggregateDesc": "មិនអាចគណនា {{aggregate}} ពី {{property}} បានទេ។ សូមជ្រើសរើសលក្ខណសម្បត្តិ ឬការគណនាដែលត្រូវគ្នា។",
   "unsupportedAggregateTitle": "ការគណនាគំនូសតាងនេះមិនអាចប្រើបានទេ",
   "untitledProperty": "គ្មានចំណងជើង",
   "xAxis": "អ័ក្ស X",
   "yAxis": "អ័ក្ស Y",
+  "scale": "មាត្រដ្ឋាន",
   "showAs": "អ្វីដែលត្រូវបង្ហាញ",
   "sortBy": "តម្រៀបតាម",
   "omitZero": "មិនបញ្ចូលតម្លៃសូន្យ",
   "cumulative": "បូកបន្ត",
-  "groupBy": "ដាក់ជាក្រុមតាម",
+  "groupBy": "ដាក់ក្រុមតាម",
   "range": "ចន្លោះ",
   "rangeAuto": "ស្វ័យប្រវត្តិ",
   "rangeCustom": "ផ្ទាល់ខ្លួន",
@@ -89,13 +91,13 @@
   "lineLimit": "គំនូសតាងមួយមានបន្ទាត់យោងបានរហូតដល់ 10។",
   "dashes": {
     "dash": "បន្ទាត់ដាច់ៗ",
-    "solid": "បន្ទាត់រឹង"
+    "solid": "បន្ទាត់ជាប់"
   },
   "style": "រចនាប័ទ្ម",
   "color": "ពណ៌",
   "moreStyle": "ជម្រើសរចនាប័ទ្មបន្ថែម",
   "textColors": {
-    "orange": "ពណ៌ទឹកក្រូច"
+    "orange": "ទឹកក្រូច"
   },
   "themes": {
     "auto": "ស្វ័យប្រវត្តិ",
@@ -138,7 +140,7 @@
     "both": "ទាំងពីរ"
   },
   "colorByValue": "ពណ៌តាមតម្លៃ",
-  "legendOption": "ពន្យល់",
+  "legendOption": "កំណត់សម្គាល់",
   "legendPositions": {
     "off": "បិទ",
     "bottom": "ខាងក្រោម",
@@ -151,7 +153,7 @@
     "name": "ឈ្មោះ",
     "name_and_value": "ឈ្មោះ និងតម្លៃ (%)"
   },
-  "caption": "ពិពណ៌នា",
+  "caption": "ពាក្យពណ៌នា",
   "smoothLine": "បន្ទាត់រលោង",
   "lineFill": "ផ្ទៃជម្រាលពណ៌",
   "showValue": "បង្ហាញតម្លៃ",
@@ -162,10 +164,10 @@
   "chartTitle": "ចំណងជើងគំនូសតាង",
   "calculate": "គណនា",
   "format": "ទម្រង់",
-  "numberFormat": "ទម្រង់លេខ",
-  "numberFormatFilter": "ចម្រាញ់ទម្រង់លេខ...",
+  "numberFormat": "ទ្រង់ទ្រាយលេខ",
+  "numberFormatFilter": "ត្រងទ្រង់ទ្រាយលេខ…",
   "decimals": "ខ្ទង់ទសភាគ",
-  "inherit": "ទទួលមរតក",
+  "inherit": "តាមលក្ខណសម្បត្តិ",
   "defaultSetting": "លំនាំដើម",
   "searchProperties": "ស្វែងរកលក្ខណសម្បត្តិ",
   "custom": "ផ្ទាល់ខ្លួន",
@@ -187,8 +189,8 @@
     "notEqual": "មិនស្មើ"
   },
   "manual": "ដោយដៃ",
-  "ascending": "{{name}} ឡើង",
-  "descending": "{{name}} ចុះ",
+  "ascending": "{{name}} លំដាប់ឡើង",
+  "descending": "{{name}} លំដាប់ចុះ",
   "valueAscending": "{{name}} ទាប → ខ្ពស់",
   "valueDescending": "{{name}} ខ្ពស់ → ទាប",
   "dateAscending": "ចាស់ → ថ្មី",
@@ -214,7 +216,6 @@
   "copyPng": "ចម្លងជា PNG",
   "downloadPng": "ទាញយក PNG",
   "downloadSvg": "ទាញយក SVG",
-  "pictureCopied": "បានចម្លងគំនូសតាង",
   "pictureFailed": "មិនអាចរក្សាទុកគំនូសតាងបានទេ",
   "pictureFileName": "គំនូសតាង",
   "editChart": "កែសម្រួលគំនូសតាង",
@@ -222,7 +223,7 @@
   "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} នៃ {{property}}",
   "dateBy": {
-    "relative": "ទាក់ទង",
+    "relative": "ធៀបនឹងថ្ងៃនេះ",
     "day": "ថ្ងៃ",
     "week": "សប្តាហ៍",
     "month": "ខែ",
@@ -231,6 +232,6 @@
   "propertyByDate": "{{property}} ({{unit}})",
   "clickToView": "ចុចដើម្បីមើលទិន្នន័យ។",
   "propertyValue": "{{property}} ({{aggregate}})",
-  "distinct": "ដាច់ដោយឡែក",
-  "uniqueValues": "តម្លៃតែមួយគត់"
+  "distinct": "តែមួយគត់",
+  "uniqueValues": "តម្លៃមិនស្ទួន"
 }

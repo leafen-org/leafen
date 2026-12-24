@@ -6,7 +6,7 @@ import type { PropertyValueReadContext } from "./PropValue";
 import { pageHref } from "@/lib/navigation";
 import { usePageNames } from "@/lib/pageNames";
 import type { DbProperty, Page } from "@/lib/types";
-import { unreadableRelationIds, valueAsIds } from "./rollup";
+import { relatedStillNamed, unreadableRelationIds, unseenRelationPlace, valueAsIds } from "./rollup";
 import { abortWhileRunning, capturePropertyCellRequest, type PropertyCellEnvironment, type PropertyCellPresentation } from "./propertyCellTypes";
 import { useRelatedPageOpener } from "./relatedPageOpen";
 import { PropertyRelationCellView, type PropertyRelationCellViewProps } from "./PropertyRelationCellView";
@@ -69,10 +69,10 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
     .map((id) => snapshot.pagesById[id])
     .filter((page): page is Page => Boolean(page && !page.inTrash));
   const loadedSelectedIds = new Set(selectedPages.map((page) => page.id));
-  const unresolvedSelectedIds = selectedIds.filter((id) => !loadedSelectedIds.has(id));
+  const unresolvedSelectedIds = relatedStillNamed(selectedIds, snapshot.pagesById).filter((id) => !loadedSelectedIds.has(id));
   const pendingSelectedCount = unresolvedSelectedIds.filter((id) => !snapshot.hydratedRelationTargetIds.has(id)).length;
   const missingSelectedCount = unresolvedSelectedIds.length - pendingSelectedCount;
-  const unreadableSelectedCount = unreadableRelationIds(selectedIds, snapshot.pagesById, snapshot.hydratedRelationTargetIds).length;
+  const unseenPlace = unseenRelationPlace(selectedIds, unreadableRelationIds(selectedIds, snapshot.pagesById, snapshot.hydratedRelationTargetIds), selectedPages);
   // An archived row keeps its relations but is not offered as a new one until the picker's filter says.
   const [scope, setScope] = useState<RelationPickerScope>("active");
   const targetProperties = (targetDbId ? snapshot.propertiesByDataSourceId?.[targetDbId] : undefined) ?? [];
@@ -96,7 +96,8 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
   const offered = useMemo(() => {
     if (!open) return null;
     const verifications = verificationKey ? verificationKey.split("\n") : [];
-    return (page: Page) => page.parentType === "database" && page.parentId === targetDbId && !page.inTrash && relationPickerOffers(scope, page, verifications)
+    // None of a database closed to the reader, though some of its pages name themselves to them (lib/relatedPagesAlone.ts).
+    return (page: Page) => page.parentType === "database" && page.parentId === targetDbId && !page.inTrash && !page.namedAlone && relationPickerOffers(scope, page, verifications)
       && !(pairedWithSelf && page.id === row.id);
   }, [open, pairedWithSelf, row.id, scope, targetDbId, verificationKey]);
   // Many put in order in slices, none listed meanwhile (useRelationPagesInOrder).
@@ -305,7 +306,7 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
       selectedSet={selectedSet}
       pendingSelectedCount={pendingSelectedCount}
       missingSelectedCount={missingSelectedCount}
-      unreadableSelectedCount={unreadableSelectedCount}
+      unseenPlace={unseenPlace}
       filtered={filtered}
       chosen={chosen}
       others={others}

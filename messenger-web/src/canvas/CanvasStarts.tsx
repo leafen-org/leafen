@@ -1,13 +1,12 @@
-// What an empty canvas offers under its first line, as Slack's dashed cards
-// do while nothing is written below the title: "템플릿 찾아보기", whose
-// template, once picked in Slack's gallery (TemplateGallery.tsx), fills this
-// canvas — its title, cover and content.
-// (Slack's "AI로 작성" beside it has no place: the messenger has no AI of
-// its own.)
+// What an empty canvas offers under its first line, dashed cards while nothing
+// is written below the title: "템플릿 찾아보기", whose template, once picked in
+// the gallery (TemplateGallery.tsx), fills this canvas — its title, cover and
+// content; ours, its title and content. (No card writes it by AI: the messenger
+// has none of its own.)
 import { useState } from "react";
 
-import { act } from "../act";
 import { CanvasTemplates } from "../TemplateGallery";
+import { canvasFromTemplate } from "./builtInTemplates";
 import * as I from "../icons";
 import type { Words } from "../words";
 import "./canvasStart.css";
@@ -22,7 +21,7 @@ export function CanvasStarts(props: { t: Words; id: string; names: Record<string
         <span className="m-canvas-start-mark"><I.Copy size={17} /></span>
         <span className="m-canvas-start-words">
           <strong>{t("browseTemplates")}</strong>
-          <small>{t("browseTemplatesFrom")}</small>
+          <small>{t("browseTemplatesFrom", { name: t("systemName") })}</small>
         </span>
       </button>
       {picking && (
@@ -34,7 +33,7 @@ export function CanvasStarts(props: { t: Words; id: string; names: Record<string
           onPick={(template) => {
             setPicking(false);
             props.onFill();
-            void act("canvases.copy", { canvas_id: template, into: props.id });
+            void canvasFromTemplate(t, template, { into: props.id });
           }}
         />
       )}

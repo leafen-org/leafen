@@ -4,10 +4,10 @@
   "unavailable": "Ei saatavilla",
   "checkbox": {
     "checked": "Valittu",
-    "unchecked": "Ei valittu"
+    "unchecked": "Valitsematon"
   },
   "openRelation": "Avaa {{title}}",
   "openOrDownloadFile": "Avaa tai lataa {{name}}",
-  "noAccess": "Ei käyttöoikeuksia",
+  "noAccess": "Ei käyttöoikeutta",
   "formulaError": "Virhe"
 }

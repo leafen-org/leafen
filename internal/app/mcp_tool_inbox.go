@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -168,11 +169,7 @@ func loadMCPInboxNotice(ctx context.Context, app core.App, authority mcpAuthorit
 	if err != nil {
 		return notice, failedBecause(errMCPToolFailed, err)
 	}
-	reached := false
-	for _, workspaceID := range authority.WorkspaceIDs {
-		reached = reached || workspaceID == notice.WorkspaceID
-	}
-	if !reached {
+	if !slices.Contains(mcpInboxesOf(app, authority), notice.WorkspaceID) {
 		return notice, errors.New("no such notice in the person's inbox")
 	}
 	// One the person no longer sees isn't theirs to read (shownNotificationSubjects).
@@ -189,7 +186,7 @@ func loadMCPInboxNotice(ctx context.Context, app core.App, authority mcpAuthorit
 	// Its line as it stands now (notification_lines_now.go), as the agent
 	// reads it (notification_reader_mentions.go).
 	read := []mcpInboxNotice{notice}
-	mcpInboxNoticesNow(app, read)
+	mcpInboxNoticesNow(app, authority, read)
 	mcpInboxNoticesAsRead(app, authority, read)
 	mcpInboxNoticesResolved(app, read)
 	notice = read[0]

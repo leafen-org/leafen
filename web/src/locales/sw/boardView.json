@@ -1,15 +1,18 @@
 {
+  "empty": {
+    "title": "Hakuna sifa ya kikundi",
+    "description": "Ubao hupanga kurasa kwa vikundi, kwa hiyo unahitaji sifa ya kuzipanga kwa vikundi.",
+    "add": "<add>Ongeza sifa ya kikundi</add> kwenye hifadhidata na ubao utaweza kupanga kurasa zake."
+  },
   "deleteGroup": "Futa kikundi",
   "deletedGroup": "Kikundi {{groupName}} kimefutwa",
   "groupActions": "Vitendo vya kikundi {{groupName}}",
   "addToGroup": "Ongeza ukurasa kwenye {{groupName}}",
   "groupColor": "Rangi ya kikundi",
   "groupName": "Jina la kikundi",
-  "renameGroup": "Badilisha jina la kundi",
-  "groupOptions": "Machaguo ya kikundi {{groupName}}",
+  "renameGroup": "Badilisha jina la kikundi",
+  "groupOptions": "Chaguo za kikundi {{groupName}}",
   "groupSheetTitle": "Vitendo",
-  "groupThisBoard": "Panga ubao huu",
-  "groupThisBoardDesc": "Ongeza au chagua sifa ya Chaguo, Hali, Mtu au Chaguo nyingi ili kuunda safu.",
   "newGroup": "Kikundi kipya",
   "moreGroups": "Pakia vikundi zaidi",
   "none": "Hakuna",
@@ -20,7 +23,7 @@
   "restoreGroupFailed": "Imeshindwa kurejesha kikundi",
   "restoredGroup": "Kikundi kimerejeshwa",
   "undo": "Tendua",
-  "lockedCardStays": "{{title}} imefungwa, kwa hivyo inabaki kwenye kikundi chake.",
+  "lockedCardStays": "{{title}} imefungwa kwa kufuli, kwa hivyo inabaki kwenye kikundi chake.",
   "readOnlyCardStays": "Unaweza tu kuona {{title}}, kwa hivyo inabaki kwenye kikundi chake.",
   "draftTitle": "Andika jina…",
   "draftSlot": "Ongeza {{name}}",
@@ -31,7 +34,7 @@
   "trashGroupRows": "Hamisha kwenye Tupio",
   "editGroups": "Hariri vikundi",
   "editFilters": "Hariri vichujio",
-  "clearSearch": "Futa utafutaji",
+  "clearSearch": "Ondoa utafutaji",
   "nothingToAdd": "Hakuna matokeo",
   "nothingToAddTip": "Mwonekano huu ni mtupu, na huwezi kuongeza vipengee vipya."
 }

@@ -69,7 +69,8 @@ func authorizeDatabaseRowOrTemplatePage(
 	app core.App, principalID, pageID string, requirement permissionRequirement,
 ) (databaseRowPageAuthority, error) {
 	authority, err := authorizeDatabaseRowPage(app, principalID, pageID, requirement)
-	if errors.Is(err, errDatabaseRowPageNotFound) {
+	// A row held for a while is a row, and its refusal keeps saying so.
+	if errors.Is(err, errDatabaseRowPageNotFound) && pageAccessHeld(err) == "" {
 		authority, err = authorizeDatabaseTemplatePage(app, principalID, pageID, pageAccessRoleForWorkspaceRequirement(requirement))
 	}
 	if err == nil && requirement != permissionWorkspaceRead {

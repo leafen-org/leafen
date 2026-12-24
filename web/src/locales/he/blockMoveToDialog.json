@@ -2,14 +2,14 @@
   "title": "העברת הבלוק אל",
   "search": {
     "label": "חיפוש יעדים להעברה",
-    "placeholder": "העברת הדף אל…"
+    "placeholder": "העברת דף אל…"
   },
   "dialog": {
     "closeLabel": "סגירת תיבת הדו-שיח של ההעברה"
   },
   "results": {
     "empty": "אין תוצאות",
-    "suggested": "הצעות",
+    "suggested": "מוצעים",
     "pages": "דפים",
     "teamspaces": "מרחבי צוות",
     "cannotEdit": "לא ניתן לערוך את הדף הזה"

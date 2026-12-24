@@ -147,11 +147,18 @@ func collectNotionDataSourceRows(
 	if err != nil {
 		return nil, false, err
 	}
-	rows, cursor := []string{}, ""
+	rows, cursor, begun := []string{}, "", 1
 	for turns := 0; turns < maxNotionViewQueryRows; turns++ {
 		turn, err := advanceDatabaseQueryTurnAs(
 			context.Background(), app, principalID, sourcePageID, canonical, cursor, queryHash, mentions,
 		)
+		// Nothing was answered yet: what it goes by changed on the way, and
+		// it is read from its beginning.
+		if isDatabaseQueryCursorInvalid(err) && cursor != "" && begun <= databaseQueryJobRestarts {
+			rows, cursor = []string{}, ""
+			begun++
+			continue
+		}
 		if err != nil {
 			return nil, false, err
 		}

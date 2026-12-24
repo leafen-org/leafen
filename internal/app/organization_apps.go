@@ -165,6 +165,10 @@ func setOrganizationAppGrantRoute(event *core.RequestEvent) error {
 			return err
 		}
 	}
+	before, err := organizationAppRow(event.App, authorization.OrganizationID, install)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	// The people let back in join the app's teamspaces again.
 	giveTurnsBack(event.Request)
 	if err := setAppGrants(event.App, install.ID, grants, actorID); err != nil {
@@ -178,10 +182,12 @@ func setOrganizationAppGrantRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	metadata := organizationAppAccessChange(before, row)
+	// Its name in each language the app gives, which the log shows in the screen's language; "name" for the CSV and older lines.
+	metadata["name"], metadata["names"] = appDisplayName(manifest), manifest.Name
 	if err := insertOrganizationAuditEvent(event.App, organizationAuditEvent{
 		OrganizationID: authorization.OrganizationID, ActorID: actorID, Action: organizationAppAccessAuditAction,
-		// Its name in each language the app gives, which the log shows in the screen's language; "name" for the CSV and older lines.
-		TargetType: "app", TargetID: install.ID, Metadata: map[string]any{"name": appDisplayName(manifest), "names": manifest.Name, "on": row.On},
+		TargetType: "app", TargetID: install.ID, Metadata: metadata,
 	}); err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -229,10 +235,6 @@ func setOrganizationAppSettingsRoute(event *core.RequestEvent) error {
 	}
 	return event.JSON(http.StatusOK, answer)
 }
-
-// organizationAppAccessAuditAction is the organization's audit line for a
-// change of who may use an app there.
-const organizationAppAccessAuditAction = "organization.app_access.update"
 
 func listOrganizationAppPeopleRoute(event *core.RequestEvent) error {
 	_, authorization, ok := organizationAppsRequest(event)

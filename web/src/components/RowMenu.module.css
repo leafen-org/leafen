@@ -127,7 +127,7 @@
 .item:focus {
   outline: none;
 }
-/* A line's mark is icoPri, a little softer than its name. */
+/* A line's mark is a little softer than its name. */
 .item svg {
   color: var(--icon-primary);
   flex: 0 0 auto;
@@ -171,19 +171,6 @@
   background: var(--bg-hover);
   color: var(--text-default);
   outline: none;
-}
-.moveConfirmText {
-  margin: 4px 8px 2px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.4;
-}
-.moveConfirmList {
-  margin: 0 8px 4px;
-  padding-inline-start: 16px;
-  color: var(--text-default);
-  font-size: 12px;
-  line-height: 1.5;
 }
 .divider {
   flex: none;

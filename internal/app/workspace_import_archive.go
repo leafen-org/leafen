@@ -200,7 +200,7 @@ func (r *durableJobRunner) startWorkspaceArchiveImportWithPeople(
 	jobPayload := workspaceImportJobPayload{
 		SchemaVersion: 1, Format: workspaceImportFormatNativeArchiveV2,
 		Title: "Leafen archive", Phase: workspaceImportPhaseArchivePrepare,
-		ArchivePrepareUpload: prepareUpload, People: people, KeepIDs: keepIDs, History: history, MoveAccess: access,
+		ArchivePrepareUpload: prepareUpload, People: people, PeopleNamed: len(people) > 0, KeepIDs: keepIDs, History: history, MoveAccess: access,
 	}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		currentAuthorization, authErr := authorizeWorkspace(txApp, ownerID, workspaceID, permissionWorkspaceWrite)

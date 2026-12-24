@@ -44,11 +44,16 @@ export function useNamedPlaces(o: {
     const place = placeOf(id);
     return place?.kind === "channel" ? place.name : place?.kind === "dm" ? place.person.name : place?.kind === "group" ? place.name || peopleNames(place.people) : id;
   };
+  // A group's name its people gave it and their names, as a search's results name it.
+  const groupOf = (id: string) => {
+    const group = o.groups.find((one) => one.id === id);
+    return group && { name: group.name, people: group.people.map((one) => names[one.id] ?? one.name) };
+  };
   const everyone = useMemo(() => Object.entries(names).filter(([id]) => !gone.has(id)).map(([id, name]) => ({ id, name })), [names, gone]);
   // Whose messages a search may keep to: the reader first, apps last.
   const writers = useMemo(() => inNameOrder(names, language)
     .filter(([id]) => gone.get(id) !== "left")
     .map(([id, name]) => ({ id, name, me: id === me?.id, bot: gone.get(id) === "bot" }))
     .sort((a, b) => Number(b.me) - Number(a.me) || Number(a.bot) - Number(b.bot)), [names, gone, me?.id, language]);
-  return { shownCurrent, placeOf, placeName, everyone, writers };
+  return { shownCurrent, placeOf, placeName, groupOf, everyone, writers };
 }

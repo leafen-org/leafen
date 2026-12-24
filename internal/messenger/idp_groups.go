@@ -12,16 +12,16 @@ import (
 )
 
 // The company's groups — the lists of people its directory sends over SCIM
-// or its administrators keep — as Slack's Grid has its identity provider's
-// (IdP groups): an organization's administrators connect one to workspaces,
-// whose people come into them, and to channels, where they start; a
-// workspace's administrators may let it be called on as any user group is
-// (@sales). Who is in it, and what it is called, the server alone says
-// (idp_groups_follow.go keeps up with it), and it grants nothing by itself:
-// what a person may do is by the workspaces and channels they are in.
+// or its administrators keep — the Web API's IdP groups: an organization's
+// administrators connect one to workspaces, whose people come into them, and to
+// channels, where they start; a workspace's administrators may let it be called
+// on as any user group is (@sales). Who is in it, and what it is called, the
+// server alone says (idp_groups_follow.go keeps up with it), and it grants
+// nothing by itself: what a person may do is by the workspaces and channels
+// they are in.
 
-// mostMentioned is how many people a company group one may call on has at
-// most, as Slack's: a larger one is a list to connect, not to call on.
+// mostMentioned is how many people a company group one may call on has at most:
+// a larger one is a list to connect, not to call on.
 const mostMentioned = 5000
 
 // companyGroup is a company group as the server says it.
@@ -43,8 +43,7 @@ func (w *web) looksAfterOrg(ctx context.Context, me caller) (bool, error) {
 // whose page lists every group already, and the organization sees them all.
 // Connecting a group to a workspace is what brings its people into the
 // organization, and one nobody of it is in yet could never be connected
-// otherwise. Slack has no such group: everyone its identity provider sends
-// is in the organization at once.
+// otherwise.
 func (w *web) seenCompanyGroups(ctx context.Context, me caller) ([]companyGroup, error) {
 	if w.checks.CompanyGroupsAmong == nil {
 		return nil, nil

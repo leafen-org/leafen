@@ -16,8 +16,8 @@
     "5_years": "5 lat"
   },
   "dependencies": {
-    "startFrom": "Rozpocznij zależność od {{title}}",
-    "makeDependOn": "Ustaw zależność {{title}} od {{predecessor}}"
+    "startFrom": "Rozpocznij zależność od elementu „{{title}}”",
+    "makeDependOn": "Uzależnij „{{title}}” od „{{predecessor}}”"
   },
   "toolbar": {
     "today": "Dzisiaj",
@@ -32,12 +32,12 @@
     "nameHeader": "Nazwa"
   },
   "bar": {
-    "openAriaLabelWithDates": "Otwórz {{title}}, {{start}}–{{end}}",
+    "openAriaLabelWithDates": "Otwórz stronę „{{title}}”, {{start}}–{{end}}",
     "newTitle": "Wpisz nazwę"
   },
   "lanes": {
     "noItemsInRange": "Brak elementów w tym zakresie",
-    "noDatedItems": "Brak jeszcze elementów z datą",
+    "noDatedItems": "Nie ma jeszcze elementów z datą",
     "jumpTo": "Przejdź do {{date}}"
   }
 }

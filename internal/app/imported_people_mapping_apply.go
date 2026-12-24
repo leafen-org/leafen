@@ -6,6 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
+	"time"
 	"unicode/utf16"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -124,6 +127,8 @@ func applyImportedPeopleMappingPage(
 	formats := []importedPeopleMentionFormat{}
 	changedBlocks := 0
 	documents := map[string]*notionYgoDocument{}
+	people := mappedPeopleNamedHere(mappings)
+	stamps := []namedPeopleStamp{}
 	var collaborationDocument *notionYgoDocument
 	requestDigest := sha256.Sum256([]byte(job.RequestHash + "\x00" + item.PageID))
 	requestHash := hex.EncodeToString(requestDigest[:])
@@ -150,7 +155,10 @@ func applyImportedPeopleMappingPage(
 			if applied != 0 {
 				return errImportedPeopleItemAlreadyApplied
 			}
-			return validateImportedPeopleTargets(txApp, authorization.Workspace, mappings)
+			if err := validateImportedPeopleTargets(txApp, authorization.Workspace, mappings); err != nil {
+				return err
+			}
+			return carryClosingsToAccounts(txApp, job.WorkspaceID, mappings, time.Now().UTC().UnixMilli())
 		},
 		ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 			return requestHash, nil
@@ -169,16 +177,16 @@ func applyImportedPeopleMappingPage(
 			if err != nil {
 				return contentGraphMutationPreparation{}, err
 			}
-			blockOperations, contentBlockIDs, err := importedPeopleBlockOperations(txApp, item.PageID, mappings)
+			blockOperations, contentBlockIDs, err := namedPeopleBlockOperations(txApp, item.PageID, people, nil, nil)
 			if err != nil {
 				return contentGraphMutationPreparation{}, err
 			}
 			operations = append(operations, blockOperations...)
-			viewOperations, err := importedPeopleViewOperations(txApp, item.PageID, mappings)
+			settingOperations, err := namedPeopleSettingOperations(txApp, item.PageID, people, nil)
 			if err != nil {
 				return contentGraphMutationPreparation{}, err
 			}
-			operations = append(operations, viewOperations...)
+			operations = append(operations, settingOperations...)
 			changed := map[string]struct{}{}
 			for _, format := range formats {
 				changed[format.BlockID] = struct{}{}
@@ -187,6 +195,9 @@ func applyImportedPeopleMappingPage(
 				changed[blockID] = struct{}{}
 			}
 			changedBlocks = len(changed)
+			if stamps, err = namedPeopleStamps(txApp, operations, slices.Collect(maps.Keys(changed))); err != nil {
+				return contentGraphMutationPreparation{}, err
+			}
 			return contentGraphMutationPreparation{Operations: operations, Deferred: len(operations) == 0 && len(formats) == 0}, nil
 		},
 		AfterApply: func(txApp core.App, authorization pageAuthorization, _ *crdt.Doc) error {
@@ -196,6 +207,12 @@ func applyImportedPeopleMappingPage(
 				}
 			})
 			if err := saveNotionYgoDocuments(txApp, leafenSystemAuthorID, documents); err != nil {
+				return err
+			}
+			if err := restoreNamedPeopleStamps(txApp, stamps); err != nil {
+				return err
+			}
+			if err := carryNamedPersonMentions(txApp, item.PageID, people); err != nil {
 				return err
 			}
 			return markImportedPeopleMappingItem(txApp, job.ID, item.PageID, 1, changedBlocks)
@@ -283,92 +300,6 @@ func importedPeopleRowOperations(app core.App, pageID string, mappings map[strin
 		operations = append(operations, graphOperation{Kind: graphOperationKindUpsertRow, Row: byRow[rowID]})
 	}
 	return operations, nil
-}
-
-// importedPeopleViewOperations points the imported people the database views
-// on a page filter on at the mapped members, so a view keeps finding the
-// rows whose values were mapped.
-func importedPeopleViewOperations(app core.App, pageID string, mappings map[string]string) ([]graphOperation, error) {
-	views := []struct {
-		ID           string `db:"id"`
-		DataSourceID string `db:"data_source_id"`
-		ContainerID  string `db:"container_id"`
-		Type         string `db:"type"`
-		Name         string `db:"name"`
-		Position     string `db:"position"`
-		Config       string `db:"config"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[data_source_id]],[[container_id]],[[type]],[[name]],[[position]],[[config]]
-		FROM {{leafen_database_views}}
-		WHERE [[page_id]]={:pageId} AND ` + importedPeopleMarkedSQL("[[config]]") + ` ORDER BY [[id]]
-	`).Bind(dbx.Params{"pageId": pageID}).All(&views); err != nil {
-		return nil, err
-	}
-	operations := []graphOperation{}
-	for _, view := range views {
-		var config any
-		if json.Unmarshal([]byte(view.Config), &config) != nil {
-			return nil, errImportedPeopleMappingFailed
-		}
-		replaced, changed := replaceImportedPeopleSources(config, mappings)
-		if !changed {
-			continue
-		}
-		encoded, err := json.Marshal(replaced)
-		if err != nil {
-			return nil, err
-		}
-		operations = append(operations, graphOperation{Kind: graphOperationKindUpsertView, View: &graphDatabaseView{
-			ID: view.ID, DataSourceID: view.DataSourceID, ContainerID: view.ContainerID, Type: view.Type,
-			Name: view.Name, Position: view.Position, Config: encoded,
-		}})
-	}
-	return operations, nil
-}
-
-// importedPeopleBlockOperations points the imported person mentions in each
-// block's caption or table cells on a page at the mapped members.
-func importedPeopleBlockOperations(app core.App, pageID string, mappings map[string]string) ([]graphOperation, []string, error) {
-	blocks := []storedNotionBlock{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[parent_id]],[[position]],[[type]],[[content]] FROM {{leafen_blocks}}
-		WHERE [[page_id]]={:pageId} AND ` + importedPeopleMarkedSQL("[[content]]") + ` ORDER BY [[id]]
-	`).Bind(dbx.Params{"pageId": pageID}).All(&blocks); err != nil {
-		return nil, nil, err
-	}
-	operations := []graphOperation{}
-	blockIDs := []string{}
-	for _, block := range blocks {
-		var content any
-		if json.Unmarshal([]byte(block.Content), &content) != nil {
-			return nil, nil, errImportedPeopleMappingFailed
-		}
-		changed := false
-		visitImportedPeopleContentMentions(content, false, func(span map[string]any, sourceID string) {
-			if targetID, mapped := mappings[sourceID]; mapped && targetID != importedPeopleCleared {
-				span["userId"] = targetID
-				changed = true
-			}
-		})
-		if !changed {
-			continue
-		}
-		encoded, err := json.Marshal(content)
-		if err != nil {
-			return nil, nil, err
-		}
-		var parentID *string
-		if block.ParentID != "" {
-			parent := block.ParentID
-			parentID = &parent
-		}
-		operations = append(operations, graphOperation{Kind: graphOperationKindUpsertBlock, Block: &graphBlock{
-			ID: block.ID, ParentID: parentID, Position: block.Position, Type: block.Type, Content: encoded,
-		}})
-		blockIDs = append(blockIDs, block.ID)
-	}
-	return operations, blockIDs, nil
 }
 
 func importedPeopleMentionFormats(app core.App, doc *crdt.Doc, pageID string, mappings map[string]string) ([]importedPeopleMentionFormat, int, error) {
@@ -465,15 +396,16 @@ func skipUnreachableImportedPeopleMappingPage(
 }
 
 // importedPeoplePageNeedsMapping reports whether the mapping would change a
-// page: a cell, block, view or mention on it names a mapped imported person.
+// page: a cell, block, setting or mention on it names a mapped imported person.
 func importedPeoplePageNeedsMapping(app core.App, pageID string, mappings map[string]string) (bool, error) {
+	people := mappedPeopleNamedHere(mappings)
 	if operations, err := importedPeopleRowOperations(app, pageID, mappings); err != nil || len(operations) > 0 {
 		return len(operations) > 0, err
 	}
-	if operations, _, err := importedPeopleBlockOperations(app, pageID, mappings); err != nil || len(operations) > 0 {
+	if operations, _, err := namedPeopleBlockOperations(app, pageID, people, nil, nil); err != nil || len(operations) > 0 {
 		return len(operations) > 0, err
 	}
-	if operations, err := importedPeopleViewOperations(app, pageID, mappings); err != nil || len(operations) > 0 {
+	if operations, err := namedPeopleSettingOperations(app, pageID, people, nil); err != nil || len(operations) > 0 {
 		return len(operations) > 0, err
 	}
 	document, err := loadNotionYgoDocument(app, pageID, map[string]*notionYgoDocument{})

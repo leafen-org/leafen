@@ -5,7 +5,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -56,10 +58,7 @@ func (*Tabs) MayClose(ctx context.Context, id string) (string, error) {
 
 // mayClose does so.
 func (t *windowTabs) mayClose(window *application.WebviewWindow, id string) string {
-	// Asked just now whether it may rest, it answers that first.
-	for until := time.Now().Add(tabRestWait); t.isAsked(id) && time.Now().Before(until); {
-		time.Sleep(50 * time.Millisecond)
-	}
+	t.waitAsked(id)
 	_, may, answered := t.askTabWithin(window, id, func(ask string) string {
 		return `window.dispatchEvent(new CustomEvent("leafen:tab-closes", { detail: ` + ask + ` }))`
 	}, tabClosesWait, tabClosesMost)
@@ -130,36 +129,65 @@ func (*Tabs) Rest(ctx context.Context, id string) (TabRested, error) {
 	return TabRested{Rested: true, Answer: answer}, nil
 }
 
-// OpenOnWeb opens the place a tab shows in this computer's browser, signed in
-// as its account, once its page holds nothing unsent; says whether it did.
-func (*Tabs) OpenOnWeb(ctx context.Context, id string) (bool, error) {
+// OpenOnWeb opens the place of a tab in this computer's browser, signed in as
+// its account: the place the row has of it, for one whose page isn't there.
+func (*Tabs) OpenOnWeb(ctx context.Context, place TabPlace) error {
 	window, err := tabsWindow(ctx)
 	if err != nil {
-		return false, err
+		return err
 	}
-	return tabs.openOnWeb(window, id), nil
+	go tabs.openOnWeb(window, place)
+	return nil
 }
 
-// openOnWeb does so.
-func (t *windowTabs) openOnWeb(window *application.WebviewWindow, id string) bool {
-	if _, may := t.askToRest(window, id); !may {
-		return false
+// openOnWeb does so once the server has all that was changed in the tab,
+// which the browser can't read here; where it hasn't, the person is told, and
+// may have it tried again.
+func (t *windowTabs) openOnWeb(window *application.WebviewWindow, place TabPlace) {
+	for !t.isSent(window, place.ID) {
+		words := currentWords()
+		if !askOverWindow(window, TabAsk{Title: words.say("page.notOnWebYet"), Detail: words.say("page.notOnWebYetWhy"),
+			Yes: words.say("page.tryAgain"), No: words.say("page.cancel")}) {
+			return
+		}
 	}
 	t.mu.Lock()
-	tab := t.open[id]
-	var place TabPlace
-	if tab != nil {
+	if tab := t.open[place.ID]; tab != nil {
 		place = tab.place
 		if tab.says.Address != nil {
 			place.Address = *tab.says.Address
 		}
 	}
 	t.mu.Unlock()
+	openVisitPlaceOnWeb(place.Profile, place.User, place.Address)
+}
+
+// isSent says whether the server has all that was changed in a tab, as its
+// page answers. A tab whose page isn't there holds nothing, and of a server's
+// page that doesn't answer — an installed app's, of an earlier server — none
+// is known; the app's own pages always answer.
+func (t *windowTabs) isSent(window *application.WebviewWindow, id string) bool {
+	t.waitAsked(id)
+	t.mu.Lock()
+	tab := t.open[id]
 	if tab == nil {
-		return false
+		t.mu.Unlock()
+		return true
 	}
-	go openVisitPlaceOnWeb(place.Profile, place.User, place.Address)
-	return true
+	own, first := tab.place.Own, tabRestWait
+	if at, err := url.Parse(tab.place.Address); err == nil && !own && strings.HasPrefix(at.Path, "/a/") {
+		first = tabClosesWait
+	}
+	t.mu.Unlock()
+	said, may, answered := t.askTabWithin(window, id, asksToRest, first, tabRestWait)
+	if !answered {
+		return !own
+	}
+	answer := struct {
+		Sent bool `json:"sent"`
+	}{}
+	_ = json.Unmarshal([]byte(said), &answer)
+	return may || answer.Sent
 }
 
 func (t *windowTabs) isShown(id string) bool {
@@ -171,9 +199,12 @@ func (t *windowTabs) isShown(id string) bool {
 // askToRest asks a tab's page whether it holds nothing unsent, and gives its
 // answer as it wrote it; false where it does, or didn't answer.
 func (t *windowTabs) askToRest(window *application.WebviewWindow, id string) (string, bool) {
-	return t.askTab(window, id, func(ask string) string {
-		return `window.dispatchEvent(new CustomEvent("leafen:tab-rests", { detail: ` + ask + ` }))`
-	})
+	return t.askTab(window, id, asksToRest)
+}
+
+// asksToRest is the script that asks a page so.
+func asksToRest(ask string) string {
+	return `window.dispatchEvent(new CustomEvent("leafen:tab-rests", { detail: ` + ask + ` }))`
 }
 
 // askTab asks a tab's page by a script, made with the ask's number, and gives
@@ -224,6 +255,14 @@ func (t *windowTabs) askTabWithin(window *application.WebviewWindow, id string, 
 		case <-late:
 			return "", false, false
 		}
+	}
+}
+
+// waitAsked waits for a tab's page to have answered what it was asked just
+// now, which it does first.
+func (t *windowTabs) waitAsked(id string) {
+	for until := time.Now().Add(tabRestWait); t.isAsked(id) && time.Now().Before(until); {
+		time.Sleep(50 * time.Millisecond)
 	}
 }
 

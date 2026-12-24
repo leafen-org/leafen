@@ -39,6 +39,14 @@ export function piecesOf(formula) {
 
 const columnOf = (letters) => [...letters.toUpperCase()].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
 
+const WORDED = new Set(["VALUE", "DATEVALUE", "TIMEVALUE", "NUMBERVALUE", "TEXT", "FIXED", "DOLLAR"]);
+// Words that are all a number or a day, with a mark in it that regions write otherwise: "1.5", ">1,5", "1/2/2020".
+const MARKED = /^\s*(?:[<>]=?|<>|=)?\s*[-+(]*\p{Sc}?\s*\d[\d\s]*(?:[.,:/-][\d\s]*)+(?:%|\p{Sc}|[AP]M)?\)?\s*$/iu;
+
+/** Whether a formula reads or writes a number or a day in words, which a workbook's own region has its way of. */
+export const readsWords = (formula) => piecesOf(formula).some(({ kind, text }) =>
+  kind === "word" ? WORDED.has(text.toUpperCase()) : kind === "text" && MARKED.test(text.slice(1, -1)));
+
 /** The cells a piece names, from its first to its last, rows and columns counted from 0. */
 export function placeOf({ kind, text }) {
   const bare = text.replace(/\$/gu, "");

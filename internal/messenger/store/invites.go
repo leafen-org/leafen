@@ -22,9 +22,8 @@ const stepInviteLinkUses = `
 ALTER TABLE invites ADD COLUMN uses INTEGER NOT NULL DEFAULT 0;
 `
 
-// stepInviteLinkOwners gives each person who invites a link of their own,
-// as Slack's links are, each saying whether its maker hears of who comes
-// in by it.
+// stepInviteLinkOwners gives each person who invites a link of their own, each
+// saying whether its maker hears of who comes in by it.
 const stepInviteLinkOwners = `
 ALTER TABLE invites ADD COLUMN notify INTEGER NOT NULL DEFAULT 1;
 DROP INDEX invites_link;
@@ -32,9 +31,9 @@ CREATE UNIQUE INDEX invites_link ON invites(workspace, invited_by) WHERE email =
 `
 
 // stepInviteGuestTime keeps until when a guest an invitation or a request
-// for one lets in stays a guest, as Slack's invite window sets it, the lines
-// that told the administrators of a request, and the person an invitation to
-// an address stands for until they come (invitees.go).
+// for one lets in stays a guest, as the invite window sets it, the lines that
+// told the administrators of a request, and the person an invitation to an
+// address stands for until they come (invitees.go).
 const stepInviteGuestTime = `
 ALTER TABLE invites ADD COLUMN guest_until INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE invite_requests ADD COLUMN guest_until INTEGER NOT NULL DEFAULT 0;
@@ -43,7 +42,7 @@ ALTER TABLE invites ADD COLUMN invitee INTEGER REFERENCES users(pk);
 CREATE INDEX invites_invitee ON invites(invitee) WHERE invitee IS NOT NULL;
 `
 
-// MostLinkUses is how many may come in by one link, as Slack's says.
+// MostLinkUses is how many may come in by one link.
 const MostLinkUses = 400
 
 // Invite is an invitation to a workspace: to an address, or — with no Email
@@ -66,8 +65,8 @@ type Invite struct {
 	Notify bool
 	// GuestUntil is when a guest it lets in stops being one (0 for good).
 	GuestUntil int64
-	// Invitee is the person an invitation to an address stands for until
-	// they come, as Slack's invited members (invitees.go); 0 for none.
+	// Invitee is the person an invitation to an address stands for until they
+	// come (invitees.go); 0 for none.
 	Invitee int64
 }
 
@@ -193,6 +192,27 @@ func (w *Writer) KeepInvite(invite Invite) error {
 			invitee = excluded.invitee`,
 		invite.ID, invite.Workspace, invite.Email, invite.Role, string(channels), invite.Message, invite.InvitedBy, invite.CreatedAt, invite.ExpiresAt,
 		invite.Notify, invite.GuestUntil, invitee)
+	return err
+}
+
+// InviteAs has the invitation someone invited stands for let them in as what
+// they were made since: a guest until a time (0 for good) of these channels
+// alone, or no guest (channels nil: the invitation's stay).
+func (w *Writer) InviteAs(invitee int64, role string, until int64, channels []int64) error {
+	kept := "member"
+	if role == "multi_channel_guest" || role == "single_channel_guest" {
+		kept = role
+	}
+	var into any
+	if channels != nil {
+		list, err := json.Marshal(channels)
+		if err != nil {
+			return err
+		}
+		into = string(list)
+	}
+	_, err := w.exec(`UPDATE invites SET role = ?, guest_until = ?, channels = ifnull(?, channels) WHERE invitee = ? AND accepted_at IS NULL AND revoked_at IS NULL`,
+		kept, until, into, invitee)
 	return err
 }
 

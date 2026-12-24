@@ -24,9 +24,13 @@ const (
 	// socketTicketLife is how long an address apps.connections.open gives
 	// waits to be used.
 	socketTicketLife = time.Minute
-	// mostSockets is how many connections an app has at once, as Slack's.
-	mostSockets   = 10
-	socketPing    = 30 * time.Second
+	// mostSockets is how many connections an app has at once.
+	mostSockets = 10
+	// socketPing is how often a connection is pinged: an app's own library
+	// takes one it hasn't heard from in thirty seconds for a broken one.
+	// socketQuiet is how long one that answers nothing is kept.
+	socketPing    = 10 * time.Second
+	socketQuiet   = 90 * time.Second
 	socketReads   = 1 << 20
 	socketWriting = 10 * time.Second
 )
@@ -71,7 +75,7 @@ func (w *web) appsConnectionsOpen(api *slackapi.API) func(context.Context, *slac
 		}
 		w.apps.tickets[ticket] = socketTicket{app: as.app, expires: now.Add(socketTicketLife)}
 		w.apps.mu.Unlock()
-		return slackapi.Result{"url": socketOrigin(origin) + Prefix + "socket?ticket=" + ticket + "&app_id=" + as.app}, nil
+		return slackapi.Answer(connectionsOpenAnswer{URL: socketOrigin(origin) + Prefix + "socket?ticket=" + ticket + "&app_id=" + as.app}), nil
 	}
 }
 
@@ -132,14 +136,14 @@ func (apps *apps) ServeHTTP(response http.ResponseWriter, request *http.Request)
 		}
 	})
 	conn.SetReadLimit(socketReads)
-	_ = conn.SetReadDeadline(time.Now().Add(3 * socketPing))
-	conn.SetPongHandler(func(string) error { return conn.SetReadDeadline(time.Now().Add(3 * socketPing)) })
+	_ = conn.SetReadDeadline(time.Now().Add(socketQuiet))
+	conn.SetPongHandler(func(string) error { return conn.SetReadDeadline(time.Now().Add(socketQuiet)) })
 	for {
 		_, data, err := conn.ReadMessage()
 		if err != nil {
 			return
 		}
-		_ = conn.SetReadDeadline(time.Now().Add(3 * socketPing))
+		_ = conn.SetReadDeadline(time.Now().Add(socketQuiet))
 		var answer struct {
 			Envelope string          `json:"envelope_id"`
 			Payload  json.RawMessage `json:"payload"`
@@ -192,7 +196,7 @@ func (apps *apps) ask(ctx context.Context, app string, envelope map[string]any) 
 	if len(open) == 0 {
 		return nil, errNoSocket
 	}
-	// Spread over the connections, as Slack spreads them.
+	// Spread over the connections, so none of them hears it all.
 	socket := open[int(apps.web.now().UnixNano())%len(open)]
 	id := newSecret("", 16)
 	envelope["envelope_id"] = id
@@ -221,14 +225,15 @@ func (apps *apps) ask(ctx context.Context, app string, envelope map[string]any) 
 	return nil, errNotAnswer
 }
 
-// dropSockets ends an app's connections: it is gone, or told at its address
-// from now on.
-func (apps *apps) dropSockets(app string) {
+// dropSockets ends an app's connections, saying why: it is gone or told at its
+// address from now on (link_disabled), or is to open them anew
+// (refresh_requested).
+func (apps *apps) dropSockets(app, why string) {
 	apps.mu.Lock()
 	open := slices.Clone(apps.sockets[app])
 	apps.mu.Unlock()
 	for _, socket := range open {
-		_ = socket.write(map[string]any{"type": "disconnect", "reason": "link_disabled"})
+		_ = socket.write(map[string]any{"type": "disconnect", "reason": why})
 		socket.end()
 	}
 }

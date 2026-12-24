@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "클릭하면 아래에, {{key}} + 클릭하면 위에 블록을 추가합니다.",
     "dragHint": "끌어서 옮기고, 클릭하면 메뉴가 열립니다",
-    "clickHint": "클릭하여 메뉴를 여세요",
-    "closeBlockActions": "블록 작업 닫기"
+    "clickHint": "클릭하여 메뉴를 여세요"
   },
   "menu": {
     "ariaLabel": "블록 작업",
@@ -12,32 +11,32 @@
     "duplicate": "복제",
     "turnInto": "전환",
     "turnIntoMention": "멘션으로 전환",
-    "copyCode": "코드 복사하기",
+    "copyCode": "코드 복사",
     "wrapCode": "코드 줄바꿈",
     "codeLanguage": "언어",
-    "formatCode": "코드 포맷팅",
+    "formatCode": "코드 정리",
     "copyLinkToBlock": "블록 링크 복사",
-    "copiedBlockLink": "클립보드에 블록 링크 복사 완료",
+    "copiedBlockLink": "블록 링크 복사됨",
     "copyAllLinks": "모든 링크 복사",
     "moveTo": "옮기기",
     "comment": "댓글",
     "unsyncSyncedBlock": "동기화 해제",
-    "unsyncAllSyncedBlocks": "동기화 모두 해제",
-    "color": "색",
+    "unsyncAllSyncedBlocks": "모두 동기화 해제",
+    "color": "색상",
     "phoneColorTitle": "블록 색상",
     "delete": "삭제",
     "duplicateWithContent": "콘텐츠 포함 복제",
-    "duplicateWithoutContent": "콘텐츠 제외 복제",
+    "duplicateWithoutContent": "내용 없이 복제",
     "listFormat": "목록 형식",
     "formatDefault": "기본",
     "bullet": {
-      "disc": "속이 찬 원",
-      "circle": "속이 빈 원",
-      "square": "정사각형"
+      "disc": "원",
+      "circle": "빈 원",
+      "square": "사각형"
     },
     "numbered": {
       "numbers": "숫자",
-      "letters": "글자",
+      "letters": "알파벳",
       "roman": "로마 숫자"
     },
     "quoteSize": "인용 크기",
@@ -50,21 +49,20 @@
     "turnIntoPage": "페이지로 전환",
     "turnIntoInline": "인라인 데이터베이스로 전환",
     "turnIntoDatabase": "데이터베이스로 전환",
-    "searchActions": "작업을 검색하세요",
-    "textColorNamed": "{{color}} 텍스트",
+    "searchActions": "작업 검색…",
     "textDirection": "텍스트 방향",
-    "suggestEdits": "편집 내용 제안",
-    "headerRow": "제목 행",
-    "headerColumn": "제목 열",
-    "fitWidth": "너비에 맞추기",
-    "presentHere": "여기에서 발표",
+    "suggestEdits": "편집 제안",
+    "headerRow": "헤더 행",
+    "headerColumn": "헤더 열",
+    "fitWidth": "너비 맞춤",
+    "presentHere": "여기서부터 발표",
     "beta": "베타",
     "blockCount_other": "블록 {{count}}개",
     "blockCountView_other": "블록 {{count}}개 · {{view}}"
   },
   "turnMenu": {
     "columns": "열",
-    "pageIn": "페이지 위치:"
+    "pageIn": "다른 페이지 안에 넣기"
   },
   "turnPageIn": {
     "title": "페이지를 둘 곳",
@@ -77,18 +75,18 @@
     "openLink": "링크 열기",
     "copySourceLink": "원본 링크 복사",
     "fullScreen": "전체 화면",
-    "addImageLink": "이미지에 링크 추가하기",
+    "addImageLink": "이미지에 링크 추가",
     "editImageLink": "이미지 링크 편집",
     "altText": "대체 텍스트",
-    "replace": "바꾸기",
+    "replace": "교체",
     "copyImage": "이미지 복사",
     "caption": "캡션",
     "moreOptions": "추가 옵션",
-    "copyingImage": "복사 중...",
+    "copyingImage": "복사 중…",
     "copiedImage": "클립보드에 이미지 복사 완료",
     "couldNotCopyImage": "이미지를 클립보드에 복사하지 못했습니다.",
     "crop": "이미지 자르기",
-    "fit": "맞춤",
+    "fit": "정렬",
     "rename": "이름 바꾸기",
     "openWith": "이 앱으로 열기",
     "allDocuments": "모든 문서 보기"
@@ -96,7 +94,7 @@
   "align": {
     "choose": "이미지 정렬 선택",
     "left": "왼쪽",
-    "center": "중앙",
+    "center": "가운데",
     "right": "오른쪽"
   },
   "altText": {
@@ -109,14 +107,14 @@
   },
   "footer": {
     "editedBy": "{{name}} 최종 편집",
-    "lastEdited": "최종 편집 일시",
+    "lastEdited": "마지막 편집",
     "via": "{{name}}와(과)",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_other": "{{count}}개의 단어",
     "characters_other": "{{count}}자",
     "activity": "활동",
-    "activityEditor": "편집자:",
-    "activityCreator": "생성자",
+    "activityEditor": "편집한 사람",
+    "activityCreator": "만든 사람",
     "timeToday": "오늘 {{time}}",
     "timeYesterday": "어제 {{time}}"
   },
@@ -130,13 +128,13 @@
     "default": "기본",
     "gray": "회색",
     "brown": "갈색",
-    "orange": "주황색",
-    "yellow": "노란색",
-    "green": "초록색",
-    "blue": "파란색",
-    "purple": "보라색",
-    "pink": "분홍색",
-    "red": "빨간색",
+    "orange": "주황",
+    "yellow": "노랑",
+    "green": "초록",
+    "blue": "파랑",
+    "purple": "보라",
+    "pink": "분홍",
+    "red": "빨강",
     "gray_background": "회색 배경",
     "brown_background": "갈색 배경",
     "orange_background": "주황색 배경",
@@ -152,7 +150,7 @@
     "copiedToClipboard": "클립보드에 복사됨",
     "couldNotCopy": "복사하지 못했습니다",
     "couldNotCopyLink": "링크를 복사하지 못했습니다",
-    "copiedLinks": "링크 복사 완료"
+    "copiedLinks": "링크 복사됨"
   },
   "turnInline": {
     "title": "인라인으로 전환",
@@ -162,11 +160,11 @@
     "confirm": "인라인으로 전환"
   },
   "pageInPicker": {
-    "label": "페이지 위치:",
+    "label": "다른 페이지 안에 넣기",
     "suggested": "추천",
     "expand": "펼치기",
     "collapse": "접기",
-    "empty": "찾은 페이지 없음",
+    "empty": "페이지 없음",
     "private": "{{name}} 개인 페이지"
   },
   "direction": {
@@ -175,7 +173,7 @@
     "rtl": "오른쪽에서 왼쪽"
   },
   "crop": {
-    "ratio": "화면 비율",
+    "ratio": "가로세로 비율",
     "free": "자유형",
     "circle": "Circle",
     "square": "Square",
@@ -203,14 +201,14 @@
     "openAsPage": "페이지로 열기",
     "openInNewTab": "새 탭에서 열기",
     "copyLink": "링크 복사",
-    "copiedLink": "클립보드에 블록 링크 복사 완료",
-    "moveToTrash": "휴지통으로 이동",
+    "copiedLink": "블록 링크 복사됨",
+    "moveToTrash": "휴지통으로 옮기기",
     "archive": "보관",
-    "openInSidePeek": "사이드 보기에서 열기",
+    "openInSidePeek": "측면 미리 보기로 열기",
     "turnIntoSimpleTable": "간단한 표로 전환",
     "simpleTableNeedsFullAccess": "전체 허용 권한이 있는 사람만 간단한 표로 바꿀 수 있습니다.",
     "tableTitleColumn": "제목",
-    "tableColumn": "{{count}}열",
+    "tableColumn": "열 {{count}}",
     "tooLargeToTurn": "한 번에 바꾸기에는 너무 큽니다."
   },
   "tip": {
@@ -221,5 +219,17 @@
     "above": "위에 추가",
     "drag": "드래그해서 <note>옮기기</note>",
     "menu": "클릭하거나<kbd>{{key}}</kbd>로 메뉴 열기"
+  },
+  "textColors": {
+    "default": "기본 텍스트",
+    "gray": "회색 텍스트",
+    "brown": "갈색 텍스트",
+    "orange": "주황색 텍스트",
+    "yellow": "노란색 텍스트",
+    "green": "초록색 텍스트",
+    "blue": "파란색 텍스트",
+    "purple": "보라색 텍스트",
+    "pink": "분홍색 텍스트",
+    "red": "빨간색 텍스트"
   }
 }

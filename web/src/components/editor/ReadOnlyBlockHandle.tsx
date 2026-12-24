@@ -13,7 +13,7 @@ import { BlockActionMenu } from "./BlockActionMenu";
 import { BlockMenuFooter } from "./BlockMenuFooter";
 import { blockMenuCountedTexts, blockMenuOwnTextReads } from "./blockHandleModel";
 import { blockAnchor } from "@/lib/blockAddress";
-import { childPageBlockPageId } from "./useBlockPageMenu";
+import { childPageBlockPageId } from "./pageBlock";
 import { useHandlesDrawn } from "./drawnHandles";
 import { useHoldsPlaced } from "./boxHoldsPlaced";
 import { useEditorBlockCommand, type EditorBlockCommand, type EditorBlockMenuAnchor } from "./editorCommands";
@@ -27,6 +27,7 @@ import { useSuggestingMode } from "./suggestingMode";
 import { useBlockImageMenu } from "./useBlockImageMenu";
 import { useBlockFileMenu } from "./useBlockFileMenu";
 import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
+import { linkedPageIdOf, useBlockPageMenu, useLinkedPageOpens } from "./useBlockPageMenu";
 import { holdsHoverStill } from "@/lib/pointerHover";
 
 /**
@@ -45,7 +46,10 @@ import { holdsHoverStill } from "@/lib/pointerHover";
  * the block away. Who last edited the block shows at its foot only for
  * someone who may edit the page (suggesting, or under its lock), and its
  * search only while they suggest: a commenter's and a viewer's menu has
- * neither. The menu a picture's or a PDF's own "⋯" opens has its search for
+ * neither. Under a page's lock, whose rows change nothing of the page stay: a
+ * link to a page opens it, and a sub-page's menu is its page's — a favorite,
+ * the opens and its link, with no comment (useBlockPageMenu). The menu a
+ * picture's or a PDF's own "⋯" opens has its search for
  * anyone, a viewer too, its field taking the next key; the "⋮⋮" one's
  * hasn't.
  */
@@ -88,7 +92,7 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<EditorBlockMenuAnchor>();
   const button = useRef<HTMLButtonElement>(null);
-  const suggesting = useSuggestingMode(), controller = useContext(NativeTiptapReactContext)?.controller;
+  const suggesting = useSuggestingMode(), editorContext = useContext(NativeTiptapReactContext), controller = editorContext?.controller;
   const removable = suggesting.active && controller && suggestedRemovalBlocks([block]).length > 0;
   const addable = suggesting.active && controller && suggestedNextBlock(block.type, true) !== null;
   // A line with no words of its own takes none (wordlessBlock).
@@ -119,7 +123,10 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
   const fileMenu = useBlockFileMenu(adapter, block, () => setOpen(false), notify, () => button.current);
   // An inline database's own menu for someone who may unlock the page, its foot under it (useBlockDatabaseMenu).
   const databaseMenu = useBlockDatabaseMenu(adapter, block, () => setOpen(false), notify, open);
-  const database = adapter.database.lockableUnderPageLock === true ? databaseMenu : undefined;
+  const pageMenu = useBlockPageMenu(adapter, block, () => setOpen(false), notify, open);
+  const linkedPage = useLinkedPageOpens(adapter, linkedPageIdOf(block), () => setOpen(false), () => editorContext?.setSelection(new Set()));
+  const underLock = adapter.database.lockableUnderPageLock === true;
+  const database = underLock ? databaseMenu ?? (pageMenu ? { ...pageMenu, structureLocked: true } : undefined) : undefined;
   const openMenu = (at?: EditorBlockMenuAnchor) => {
     onSelect?.();
     setAnchor(at);
@@ -168,7 +175,7 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
           footer={editor ? <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[block.id]}
             texts={blockMenuCountedTexts(adapter.graph, [block.id], (item) => blockMenuOwnTextReads(adapter, item,
               (page) => adapter.moveContext?.pages.find((entry) => entry.id === childPageBlockPageId(page))))} textsOf={adapter.graph} /> : undefined}
-          image={imageMenu.image} file={fileMenu.file} database={database}
+          image={imageMenu.image} file={fileMenu.file} database={database} openPage={underLock ? linkedPage : undefined}
           onClose={() => setOpen(false)}
           onCopyLink={() => void copyBlockLink()}
           onSuggestRemoval={removable ? () => { setOpen(false); controller?.suggestRemoval([block.id]); } : undefined}

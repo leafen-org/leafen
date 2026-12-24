@@ -162,11 +162,11 @@ function colorRules(value: unknown): ChartColorRule[] {
 
 /**
  * Whether a chart offers "누적": only while its own sort goes the X axis's
- * ascending way and it counts or sums — by bars, sideways bars or line, on
- * any X axis.
+ * ascending way and it counts, sums or draws each row's value — by bars,
+ * sideways bars or line, on any X axis.
  */
 export function chartCumulativeOffered(sort: ChartSort, aggregate: string) {
-  return sort === "x_ascending" && (aggregate === "count" || aggregate === "sum");
+  return sort === "x_ascending" && (aggregate === "count" || aggregate === "sum" || aggregate === "value");
 }
 
 /** "누적" adds each value to those before it, in the order drawn, where it is on and offered. */
@@ -337,6 +337,8 @@ export function chartTypeChangePatch(
 ): Record<string, unknown> {
   if (next === current) return {};
   const patch: Record<string, unknown> = next === "donut" || next === "number" ? { chartStackBy: undefined } : {};
+  // A number chart counts its rows, not each row's value, as the views API reads it back.
+  if (next === "number" && config.chartAggregate === "value") Object.assign(patch, { chartAggregate: undefined, chartAggregateBy: undefined });
   if (current === "number") {
     // Its "0 값 생략" says it for the new axis too where it is on (notionChartAxisHidesEmptyGroups).
     const own = config.chartHideEmptyGroups === true;

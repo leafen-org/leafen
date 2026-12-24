@@ -13,28 +13,28 @@ import (
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// Workflows, as Slack's builder makes them: made and published by whoever
-// manages them, started by what their trigger says, run by the engine.
-// Slack publishes only the methods of a channel's featured workflows
-// (workflows.featured.*); the others' names and shapes are ours, a
-// channel's bookmarked ones' shaped as those (workflow_featured.go).
+// Workflows: made and published by whoever manages them, started by what their
+// trigger says, run by the engine. The Web API has only the methods of a
+// channel's featured workflows (workflows.featured.*); the others' names and
+// shapes are ours, a channel's bookmarked ones' shaped as those
+// (workflow_featured.go).
 func (w *web) registerWorkflows(api *slackapi.API) {
-	api.Handle("workflows.list", reading(w.workflowsList))
-	api.Handle("workflows.info", reading(w.workflowsInfo))
-	api.Handle("workflows.create", changing(w.workflowsCreate))
-	api.Handle("workflows.update", changing(w.workflowsUpdate))
-	api.Handle("workflows.setPhoto", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.workflowsPhoto})
-	api.Handle("workflows.publish", changing(w.workflowsPublish))
-	api.Handle("workflows.unpublish", changing(w.workflowsUnpublish))
-	api.Handle("workflows.duplicate", changing(w.workflowsDuplicate))
-	api.Handle("workflows.delete", changing(w.workflowsDelete))
-	api.Handle("workflows.runs.list", reading(w.workflowsRuns))
-	api.Handle("workflows.runs.waiting", reading(w.workflowsWaiting))
-	api.Handle("workflows.runs.cancel", changing(w.workflowsCancel))
-	api.Handle("workflows.responses", reading(w.workflowsResponses))
-	api.Handle("workflows.triggers.trip", changing(w.workflowsTrip))
-	api.Handle("workflows.steps.submit", changing(w.workflowsSubmit))
-	api.Handle("workflows.steps.press", changing(w.workflowsPress))
+	api.Handle(workflowsListMethod, reading(w.workflowsList))
+	api.Handle(workflowsInfoMethod, reading(w.workflowsInfo))
+	api.Handle(workflowsCreateMethod, changing(w.workflowsCreate))
+	api.Handle(workflowsUpdateMethod, changing(w.workflowsUpdate))
+	api.Handle(workflowsSetPhotoMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.workflowsPhoto})
+	api.Handle(workflowsPublishMethod, changing(w.workflowsPublish))
+	api.Handle(workflowsUnpublishMethod, changing(w.workflowsUnpublish))
+	api.Handle(workflowsDuplicateMethod, changing(w.workflowsDuplicate))
+	api.Handle(workflowsDeleteMethod, changing(w.workflowsDelete))
+	api.Handle(workflowsRunsListMethod, reading(w.workflowsRuns))
+	api.Handle(workflowsRunsWaitingMethod, reading(w.workflowsWaiting))
+	api.Handle(workflowsRunsCancelMethod, changing(w.workflowsCancel))
+	api.Handle(workflowsResponsesMethod, reading(w.workflowsResponses))
+	api.Handle(workflowsTriggersTripMethod, changing(w.workflowsTrip))
+	api.Handle(workflowsStepsSubmitMethod, changing(w.workflowsSubmit))
+	api.Handle(workflowsStepsPressMethod, changing(w.workflowsPress))
 	w.registerChannelWorkflows(api)
 }
 
@@ -71,35 +71,6 @@ func (w *web) workflowByID(ctx context.Context, me caller, id string) (store.Wor
 	return workflow, role, err
 }
 
-// workflowObject is a workflow as a list shows it.
-func workflowObject(workflow store.Workflow, role string, people map[int64]store.Person) map[string]any {
-	definition := workflowdoc.Definition{}
-	source := workflow.Published
-	if source == "" {
-		source = workflow.Draft
-	}
-	_ = json.Unmarshal([]byte(source), &definition)
-	object := map[string]any{"id": workflow.ID, "title": workflow.Title, "description": workflow.About,
-		"trigger": definition.Trigger.Type, "is_published": workflow.Published != "", "can_manage": role == "manager",
-		"created": workflow.CreatedAt, "updated": workflow.UpdatedAt}
-	if person, ok := people[workflow.CreatedBy]; ok {
-		object["created_by"] = person.ID
-	}
-	if bot, ok := people[workflow.Bot]; ok {
-		object["bot"], object["image"] = bot.ID, photoURL(bot.Profile)
-	}
-	if workflow.App != "" {
-		object["app_id"] = workflow.App
-	}
-	if workflow.Published != "" {
-		object["published"] = workflow.PublishedAt
-		if definition.Trigger.Type == workflowdoc.Link {
-			object["link"] = Prefix + "shortcuts/" + workflow.Link
-		}
-	}
-	return object
-}
-
 func (w *web) workflowsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -117,15 +88,33 @@ func (w *web) workflowsList(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
+	objects := []workflowWire{}
 	for _, workflow := range workflows {
 		role, err := me.data.WorkflowRole(ctx, workflow, me.user.PK)
 		if err != nil {
 			return nil, err
 		}
-		objects = append(objects, workflowObject(workflow, role, people))
+		object := workflowObject(workflow, role, people)
+		object.Reacts = w.reactsHere(ctx, me, workflow)
+		objects = append(objects, object)
 	}
-	return slackapi.Result{"workflows": objects}, nil
+	return slackapi.Answer(workflowsListAnswer{Workflows: objects}), nil
+}
+
+// reactsHere is what starts a published workflow by a reaction, where the
+// caller reads: a reaction there says it starts it. nil for any other start.
+func (w *web) reactsHere(ctx context.Context, me caller, workflow store.Workflow) *workflowReactsWire {
+	definition := workflowdoc.Definition{}
+	if workflow.Published == "" || json.Unmarshal([]byte(workflow.Published), &definition) != nil || definition.Trigger.Type != workflowdoc.Reaction {
+		return nil
+	}
+	reacts := workflowReactsWire{Emojis: definition.Trigger.Reacted(), Channels: []string{}, Once: definition.Trigger.Once}
+	for _, id := range definition.Trigger.Channels {
+		if channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, id); err == nil && (channel.IsMember || channel.Kind == "public") {
+			reacts.Channels = append(reacts.Channels, id)
+		}
+	}
+	return &reacts
 }
 
 // workflowsInfo is a workflow as its card shows it and, for who manages it,
@@ -161,41 +150,9 @@ func (w *web) workflowsInfo(ctx context.Context, call *slackapi.Call) (slackapi.
 	}
 	object := workflowObject(workflow, role, people)
 	if role == "manager" {
-		named := func(users []int64) []string {
-			list := []string{}
-			for _, user := range users {
-				if person, ok := people[user]; ok {
-					list = append(list, person.ID)
-				}
-			}
-			return list
-		}
-		object["definition"] = json.RawMessage(workflow.Draft)
-		object["is_changed"] = workflow.Published != "" && workflow.Published != workflow.Draft
-		object["trigger_fixed"] = startFixed(workflow)
-		object["managers"], object["chosen"] = named(managers), named(chosen)
-		object["usable"], object["copyable"] = workflow.Usable, workflow.Copyable
-		object["outside"], _ = me.data.WorkflowOutside(ctx, workflow.ID)
-		definition := workflowdoc.Definition{}
-		_ = json.Unmarshal([]byte(workflow.Draft), &definition)
-		if definition.Trigger.Type == workflowdoc.Webhook {
-			// One no key opens is said so, to be made anew.
-			object["webhook"] = w.hookPath(workflow)
-			object["webhook_unread"] = object["webhook"] == ""
-		}
-		object["problem"] = problem(cmp.Or(definition.Check(), w.checkAppSteps(ctx, me, definition)))
+		w.built(ctx, me, &object, workflow, people, managers, chosen)
 	}
-	return slackapi.Result{"workflow": object}, nil
-}
-
-// problem is what keeps a workflow from being published, as its builder
-// shows it at the step it is in; nil for nothing.
-func problem(err error) any {
-	bad := &workflowdoc.Bad{}
-	if errors.As(err, &bad) {
-		return map[string]any{"step": bad.Step, "code": bad.Code, "detail": bad.Detail}
-	}
-	return nil
+	return slackapi.Answer(workflowInfoAnswer{Workflow: object}), nil
 }
 
 // definitionArg reads a call's definition of a workflow: only its shape is
@@ -239,7 +196,7 @@ func (w *web) workflowsCreate(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"workflow_id": workflow.ID}, nil
+	return slackapi.Answer(workflowMadeAnswer{WorkflowID: workflow.ID}), nil
 }
 
 func (w *web) newWorkflow(ctx context.Context, me caller, workflow store.Workflow) (store.Workflow, error) {
@@ -359,7 +316,7 @@ func (w *web) workflowsUpdate(ctx context.Context, call *slackapi.Call) (slackap
 	}
 	definition := workflowdoc.Definition{}
 	_ = json.Unmarshal([]byte(workflow.Draft), &definition)
-	return slackapi.Result{"problem": problem(cmp.Or(definition.Check(), w.checkAppSteps(ctx, me, definition)))}, nil
+	return slackapi.Answer(workflowCheckedAnswer{Changes: changesOf(workflow), Problem: problem(cmp.Or(definition.Check(), w.checkAppSteps(ctx, me, definition)))}), nil
 }
 
 // workflowsPhoto gives a workflow its picture.
@@ -414,15 +371,22 @@ func (w *web) workflowsPublish(ctx context.Context, call *slackapi.Call) (slacka
 		return nil, err
 	}
 	w.announceWorkflows(ctx, me)
+	// Published for the first time, its messages with its publisher stand among their apps; it is published without them too.
+	if workflow.PublishedAt == 0 {
+		if people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{workflow.Bot}); err == nil {
+			_, _ = w.directBetween(ctx, caller{data: me.data, user: store.User{PK: workflow.Bot, ID: people[workflow.Bot].ID}, workspace: me.workspace}, me.user.PK)
+		}
+	}
 	// Its trigger's ID, which puts it in a channel's lists (workflows.featured.add, workflows.bookmarks.add) whatever starts it.
-	result := slackapi.Result{"trigger_id": workflow.Link}
+	published := workflowPublishedAnswer{TriggerID: workflow.Link}
 	switch definition.Trigger.Type {
 	case workflowdoc.Link:
-		result["link"] = Prefix + "shortcuts/" + workflow.Link
+		published.Link = Prefix + "shortcuts/" + workflow.Link
 	case workflowdoc.Webhook:
-		result["webhook"] = w.hookPath(workflow)
+		hook := w.hookPath(workflow)
+		published.Webhook = &hook
 	}
-	return result, nil
+	return slackapi.Answer(published), nil
 }
 
 // watches are what starts a workflow as it happens, as its publisher may
@@ -457,7 +421,7 @@ func (w *web) watches(ctx context.Context, me caller, trigger workflowdoc.Trigge
 // announceWorkflows tells a workspace that the workflows one may start
 // changed.
 func (w *web) announceWorkflows(ctx context.Context, me caller) {
-	w.sendToWorkspace(ctx, me, realtime.Event{"type": "workflows_changed"})
+	w.sendToWorkspace(ctx, me, realtime.Event(slackapi.Fields(workflowsChangedEventWire{Type: workflowsChangedEvent})))
 }
 
 func (w *web) workflowsUnpublish(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {

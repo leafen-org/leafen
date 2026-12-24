@@ -1,17 +1,17 @@
 {
-  "title": "Opdateringer og analyser",
+  "title": "Opdateringer og analyse",
   "close": "Luk opdateringer og analyser",
   "tabs": {
     "updates": "Opdateringer",
-    "analytics": "Analytics"
+    "analytics": "Analyse"
   },
   "updates": {
     "description": "Se denne sides detaljerede ændringer og aktivitet i versionshistorikken.",
     "now": "Nu",
-    "minutesAgo": "for {{minutes}} minutter siden",
-    "hoursAgo": "for {{hours}} timer siden",
-    "daysAgo": "for {{days}} dage siden",
-    "me": "Dig",
+    "minutesAgo": "{{minutes}} min. siden",
+    "hoursAgo": "{{hours}} t. siden",
+    "daysAgo": "{{days}} d. siden",
+    "me": "Du",
     "someone": "Nogen",
     "editedBySelf": "Du redigerede <page>{{page}}</page>",
     "editedByOne": "<who>{{name}}</who> redigerede <page>{{page}}</page>",
@@ -22,8 +22,8 @@
     "editedThroughBySelf": "Du redigerede <page>{{page}}</page> via {{connection}}",
     "editedThroughByOne": "<who>{{name}}</who> redigerede <page>{{page}}</page> via {{connection}}",
     "editedThroughByTwo": "<first>{{first}}</first> og <who>{{second}}</who> redigerede <page>{{page}}</page> via {{connection}}",
-    "editedThroughByMany_one": "<first>{{first}}</first> og {{count}} anden redigerede <page>{{page}}</page> gennem {{connection}}",
-    "editedThroughByMany_other": "<first>{{first}}</first> og {{count}} andre redigerede <page>{{page}}</page> gennem {{connection}}",
+    "editedThroughByMany_one": "<first>{{first}}</first> og {{count}} anden redigerede <page>{{page}}</page> via {{connection}}",
+    "editedThroughByMany_other": "<first>{{first}}</first> og {{count}} andre redigerede <page>{{page}}</page> via {{connection}}",
     "lockedBySelf": "Du låste <page>{{page}}</page>",
     "lockedByOne": "<who>{{name}}</who> låste <page>{{page}}</page>",
     "lockedByIntegration": "<who>{{name}}</who> låste <page>{{page}}</page>",
@@ -50,38 +50,23 @@
     "empty": "Der er ikke ændret noget på denne side endnu.",
     "viewVersion": "Se version",
     "commented": "Har kommenteret på <page>{{page}}</page>",
-    "reply": "Svar",
-    "database": {
-      "self": "Dig",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} siden <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} visningen <icon></icon> <item>{{title}}</item> i <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} egenskaben <icon></icon> <item>{{title}}</item> i <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} samlingen <db>{{database}}</db>",
-      "verbs": {
-        "create": "oprettede",
-        "edit": "redigerede",
-        "delete": "slettede",
-        "restore": "gendannede",
-        "move": "flyttede"
-      }
-    }
+    "reply": "Svar"
   },
   "period": "Periode",
   "ranges": {
-    "7": "De seneste 7 dage",
-    "28": "De seneste 28 dage",
-    "90": "De seneste 90 dage",
-    "365": "Hele tiden"
+    "7": "Seneste 7 dage",
+    "28": "Seneste 28 dage",
+    "90": "Seneste 90 dage",
+    "365": "Hele perioden"
   },
   "loading": "Indlæser analysedata …",
   "empty": {
-    "heading": "Ingen analysedata for side endnu",
+    "heading": "Ingen sideanalyser endnu",
     "description": "Det kan tage lidt tid, før visninger dukker op her."
   },
   "noRecentViewers": "Ingen identificerede seere i denne periode.",
   "viewersHidden": "Din organisation viser ikke, hvem der har set siden; der tælles kun visninger.",
-  "memberFallback": "Medlem af arbejdsområde",
+  "memberFallback": "Arbejdsområdemedlem",
   "anonymousSummary_one": "{{count}} anonymt unikt besøg indgår uden oplysning om, hvem der har set siden.",
   "anonymousSummary_other": "{{count}} anonyme unikke besøg indgår uden oplysning om, hvem der har set siden.",
   "pageIdentifiedHistory": "Vis din visningshistorik",
@@ -97,11 +82,11 @@
     "unique_one": "{{count}} unik visning",
     "unique_other": "{{count}} unikke visninger"
   },
-  "viewers": "Personer, der har set indholdet",
+  "viewers": "Besøgende",
   "organizationShowsEveryone": "Din organisation viser alle, der har set siden",
   "allow": "Tillad",
   "deny": "Tillad ikke",
   "editors": "Redaktører",
   "createdBy": "Oprettet af",
-  "recentEditors": "For nylig redigeret af"
+  "recentEditors": "Senest redigeret af"
 }

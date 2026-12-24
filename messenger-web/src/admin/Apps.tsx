@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { sayWhy } from "./adminCalls";
 import { callMethod, list, nextCursor } from "./adminCalls";
-import { AppMark } from "../apps/AppPage";
+import { AppMark } from "../apps/AppMark";
 import { useLive } from "../liveBus";
 import { ReadEnd } from "../ReadEnd";
 import { useRead } from "../useRead";
@@ -32,7 +32,7 @@ const TABS: [Tab, Word, string, Word][] = [
 
 export default function Apps(props: AdminShared & { onApps: () => void }) {
   const { t } = props;
-  const [tab, setTab] = useState<Tab>("requests");
+  const [tab, setTab] = useState<Tab>(TABS.find(([id]) => id === props.tab)?.[0] ?? "requests");
   return (
     <>
       <AdminHead title={t("adminAppsTitle")} help={t("adminAppsHelp")}>

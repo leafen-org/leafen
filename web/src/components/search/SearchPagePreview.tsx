@@ -13,6 +13,7 @@ import { inlineEquation, richTextSummary } from "@/lib/richTextSummary";
 import type { TextSpan } from "@/lib/types";
 import { type PagePreviewBlock, workspaceSearchBounds } from "@/workspaceSearchWire.generated";
 import styles from "./SearchPagePreview.module.css";
+import { pageLineWords } from "@/lib/textDirection";
 
 // Without its code a line of code stays plain.
 const CodeHighlight = lazyScreen(() => import("@/components/editor/CodeHighlight").then(({ CodeHighlight: View }) => ({ default: View })),
@@ -72,7 +73,7 @@ function PreviewBlock({ block, number, workspaceId, card }: { block: PreviewLine
     ? { ...span, text: closedMentionLabel() } : span), LINE_CHARACTERS);
   const text = spans?.length ? <PreviewText spans={spans} card={card} /> : block.text;
   const line = (className: string, body: ReactNode = text) => (
-    <div className={className} data-preview-block={block.type} style={indent}>{body}</div>
+    <div className={className} data-preview-block={block.type} style={indent} {...pageLineWords()}>{body}</div>
   );
   if (LEFT_OUT.has(block.type)) return null;
   const bar = BARS[block.type];

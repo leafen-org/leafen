@@ -6,9 +6,9 @@
 .m-menu.m-focus-card {
   position: absolute;
   top: auto;
-  right: auto;
+  inset-inline-end: auto;
   bottom: -40px;
-  left: 48px;
+  inset-inline-start: 48px;
   z-index: 41;
   width: 288px;
   padding: 12px 16px 20px;
@@ -60,12 +60,12 @@
 }
 :root[data-focus="on"] .m-rail-badge {
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
 }
 :root[data-focus="on"] .m-row.m-unread {
   font-weight: 400;
 }
-/* As Slack's: the day across the window, the time on a line of its own under its label. */
+/* The day across the window, the time on a line of its own under its label. */
 .m-pause-until {
   display: grid;
   gap: 8px;
@@ -85,14 +85,14 @@
   gap: 8px;
   margin: 16px 0;
 }
-/* Slack's buttons: 40 high, a mark and the words 13px bold in the text's
-   color, the one chosen ringed in the picker's blue on its own ground. */
+/* The buttons: 40 high, a mark and the words 13px bold in the text's color, the one chosen ringed
+   in the picker's blue on its own ground. */
 .m-color-modes button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 40px;
+  min-height: 40px;
   border: 1px solid var(--m-theme-line);
   border-radius: 8px;
   background: var(--m-view);
@@ -109,13 +109,13 @@
   border: 0;
   border-top: 1px solid var(--m-line);
 }
-/* The themes, as Slack's 모양 shows its own: cards of a swatch — the theme's
-   ground, a circle in a faint ring — and its name, the one picked ringed. */
+/* The themes, in 모양: cards of a swatch — the theme's ground, a circle in a faint ring — and its
+   name, the one picked ringed. */
 .m-theme-head {
   margin-top: 32px;
 }
-/* Slack's groups: a heading 13/19.5 bold, its cards 12 under it, the next
-   heading 8 under the last row. */
+/* The groups: a heading 13/19.5 bold, its cards 12 under it, the next heading 8 under the last
+   row. */
 .m-themes-all {
   margin-block-end: 16px;
 }

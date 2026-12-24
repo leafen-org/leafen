@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 )
 
@@ -19,7 +20,7 @@ var stepReleasedKeys = releasedKeysSQL(releasedPlaces)
 // keep the keys of bytes of its area in: Holds asks each, so the clean-up
 // never lets go of bytes one of them points to. A place added later takes a
 // step of its own making its triggers (releasedKeysSQL's) and joins these.
-var heldPlaces = append(append([][2]string{}, releasedPlaces...), outsidePhotoPlace...)
+var heldPlaces = slices.Concat(releasedPlaces, outsidePhotoPlace, workspaceExportPlace)
 
 // releasedPlaces are the places step 86 made the triggers of, as it made
 // them: never changed, as a step once made isn't.

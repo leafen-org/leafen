@@ -18,6 +18,8 @@ export interface ProductPages {
   mentionPages: Page[];
   /** The reader's workspaces, which a page may be copied to. */
   workspaces?: Workspace[];
+  /** The list was read and holds none: the reader is in no workspace. */
+  noWorkspace?: boolean;
   /** The pages others shared with the reader, which aren't their private pages. */
   sharedPageIds?: readonly string[];
   /** Shared pages everyone in the workspace can open, which the Shared section doesn't list. */

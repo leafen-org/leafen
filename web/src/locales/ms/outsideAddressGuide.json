@@ -16,7 +16,7 @@
     },
     {
       "title": "Buka dari mana-mana",
-      "caption": "Telefon anda, rakan sekerja dan aplikasi AI seperti Claude membuka Leafen pada alamat itu."
+      "caption": "Telefon anda, rakan sekerja dan aplikasi AI membuka Leafen pada alamat itu."
     }
   ],
   "networkScene": {
@@ -24,9 +24,9 @@
     "caption": "Buat masa ini, telefon dan komputer pada rangkaian yang sama boleh membuka Leafen. Di luar rangkaian itu, mereka tidak dapat masuk."
   },
   "mock": {
-    "pageTitle": "Mula",
+    "pageTitle": "Permulaan",
     "unreachable": "Laman web ini tidak boleh dicapai",
-    "chatApp": "Apl AI",
+    "chatApp": "Aplikasi AI",
     "chatAsk": "Cari nota mesyuarat minggu lepas dalam Leafen",
     "chatAnswer": "Saya menjumpainya dalam “Nota mesyuarat” Leafen"
   }

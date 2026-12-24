@@ -1,10 +1,10 @@
 {
   "couldntCopyLink": "ಲಿಂಕ್ ನಕಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
-  "skipToMain": "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ತೆರಳಿ",
+  "skipToMain": "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ",
   "navigationComplete": "{{destination}} ಗೆ ತೆರಳಲಾಗಿದೆ",
   "route": {
     "trash": "ಟ್ರ್ಯಾಶ್",
-    "settings": "ಸೆಟ್ಟಿಂಗ್ಗಳು",
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
     "apps": "ಪುಟ ಪ್ಲಗಿನ್‌ಗಳು",
     "people": "ಜನರು",
     "noAccess": "ನಿಮಗೆ ಪ್ರವೇಶವಿಲ್ಲದ ಪುಟ",
@@ -13,10 +13,10 @@
   "developerBar": {
     "label": "ಡೆವಲಪರ್ ಬಾರ್",
     "user": "ಬಳಕೆದಾರ",
-    "workspace": "ವರ್ಕ್ಸ್ಪೇಸ್",
+    "workspace": "ವರ್ಕ್‌ಸ್ಪೇಸ್",
     "page": "ಪುಟ",
     "copy": "ID ನಕಲಿಸಿ ({{id}})",
     "hide": "ಡೆವಲಪರ್ ಬಾರ್ ಮರೆಮಾಡಿ"
   },
-  "closeSidebar": "ಸೈಡ್ಬಾರ್ ಮುಚ್ಚಿ"
+  "closeSidebar": "ಸೈಡ್‌ಬಾರ್ ಮುಚ್ಚಿ"
 }

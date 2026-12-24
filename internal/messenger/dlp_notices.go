@@ -10,15 +10,15 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// What data loss prevention tells the person whose words a rule found, as
-// Slack's: a rule that warns shows them its warning at once, there and to
-// them alone — never of a canvas, which Slack's warnings don't reach —, and
-// whoever's flagged message or file an administrator deletes is told.
+// What data loss prevention tells the person whose words a rule found: a rule
+// that warns shows them its warning at once, there and to them alone — never of
+// a canvas —, and whoever's flagged message or file an administrator deletes is
+// told.
 
 // maxNotice is how long a rule's warning may be.
 const maxNotice = 1000
 
-// alertLife is how long an alert is looked over, as Slack's expire.
+// alertLife is how long an alert is looked over before it expires.
 const alertLife = 90 * 24 * time.Hour
 
 // alertsSince is when the alerts looked over now were made, at the earliest.

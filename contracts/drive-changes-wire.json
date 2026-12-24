@@ -32,7 +32,7 @@
       "goName": "changeWire",
       "tsName": "Change",
       "typeParameters": ["F", "D"],
-      "about": "A change to an item or a shared drive the person may see, as Google\nDrive's Change, told once a page, with the item or the drive as it is now;\none they may no longer see is removed. F is the file with the fields asked\nof it, D the shared drive.",
+      "about": "A change to an item or a shared drive the person may see, as the Drive\nAPI's Change, told once a page, with the item or the drive as it is now; one\nthey may no longer see is removed. F is the file with the fields asked of it, D\nthe shared drive.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#change\"" },
         { "goName": "ChangeType", "jsonName": "changeType", "goType": "string", "tsType": "\"file\" | \"drive\"" },

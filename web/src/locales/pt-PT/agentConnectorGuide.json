@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Iniciar sessão no Leafen",
-      "caption": "Se o Leafen lhe pedir para iniciar sessão, introduza o código que aparece no nome do espaço de trabalho, na barra lateral → Adicionar um dispositivo, num dispositivo com sessão iniciada."
+      "caption": "Se o Leafen lhe pedir para iniciar sessão, introduza o código que obtém num dispositivo com sessão iniciada: na barra lateral, nome do espaço de trabalho → Adicionar um dispositivo."
     },
     "allow": {
       "title": "Permitir a ligação",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Adicionar um conector personalizado",
-        "caption": "No Claude, na Web ou no computador, abra Personalizar → Conectores e, em seguida, + Adicionar → Adicionar conector personalizado."
+        "caption": "No Claude, na Web ou no computador, abra «Customize» → «Connectors» e, em seguida, «+ Add» → «Add custom connector»."
       },
       "address": {
         "title": "Nome e endereço",
-        "caption": "Escreva um nome, cole o endereço em URL do servidor MCP e clique em Continuar."
+        "caption": "Escreva um nome, cole o endereço em «MCP server URL» e clique em «Continue»."
       },
       "auth": {
         "title": "Como inicia sessão",
-        "caption": "Em Autenticação, mantenha Iniciar sessão agora; em Cliente OAuth, escolha Registar automaticamente. Clique em Adicionar."
+        "caption": "Em «Authentication», mantenha «Sign in now»; em «OAuth client», escolha «Register automatically». Clique em «Add»."
       },
       "connect": {
         "title": "Ligar",
-        "caption": "O Leafen já está na lista. Clique em Ligar, ao lado."
+        "caption": "O Leafen já está na lista. Clique em «Connect», ao lado."
       },
       "done": {
         "title": "Ligado",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Novo",
-      "search": "Pesquisar",
-      "projects": "Projetos",
-      "artifacts": "Artefactos",
-      "customize": "Personalizar",
-      "skills": "Competências",
-      "connectors": "Conectores",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
       "plugins": "Plugins",
-      "yours": "Seus",
-      "discover": "Descobrir",
-      "add": "Adicionar",
-      "addCustom": "Adicionar conector personalizado",
-      "connector": "Conector",
-      "type": "Tipo",
-      "status": "Estado",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
       "web": "Web",
-      "connect": "Ligar",
-      "intro": "Ligue o Claude aos seus dados e ferramentas.",
-      "name": "Nome",
-      "nameHint": "Aparece na lista de conectores.",
-      "url": "URL do servidor MCP",
-      "urlHint": "O endereço HTTPS onde o servidor aceita pedidos MCP, por exemplo https://mcp.example.com/mcp.",
-      "cancel": "Cancelar",
-      "continue": "Continuar",
-      "authentication": "Autenticação",
-      "signInNow": "Iniciar sessão agora",
-      "signInWhenNeeded": "Iniciar sessão quando necessário",
-      "noSignIn": "Sem início de sessão",
-      "oauthClient": "Cliente OAuth",
-      "publishedIdentity": "Utilizar a identidade publicada do Claude",
-      "recommended": "Recomendado",
-      "registerAutomatically": "Registar automaticamente",
-      "ownClient": "Utilizar o seu próprio cliente OAuth",
-      "connected": "Ligado a {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -90,11 +90,11 @@
       },
       "address": {
         "title": "Nome e endereço",
-        "caption": "Escreva um nome, cole o endereço em Ligação, escolha OAuth, assinale «Compreendo e quero continuar» e, em seguida, clique em Criar como plug-in."
+        "caption": "Escreva um nome, cole o endereço em Ligação, escolha OAuth, assinale «Compreendo e quero continuar» e, em seguida, clique em Criar como plugin."
       },
       "done": {
         "title": "Utilizá-lo numa conversa",
-        "caption": "Instale o plug-in, escreva @ numa nova conversa e escolha o Leafen."
+        "caption": "Instale o plugin, escreva @ numa nova conversa e escolha o Leafen."
       }
     },
     "mock": {
@@ -103,7 +103,7 @@
       "images": "Imagens",
       "plugins": "Plugins",
       "settings": "Definições",
-      "searchPlugins": "Pesquisar plug-ins",
+      "searchPlugins": "Pesquisar plugins",
       "addServer": "Adicionar servidor MCP personalizado",
       "name": "Nome",
       "connection": "Ligação",
@@ -111,7 +111,7 @@
       "authentication": "Autenticação",
       "oauth": "OAuth",
       "understand": "Compreendo e quero continuar",
-      "create": "Criar como plug-in"
+      "create": "Criar como plugin"
     }
   },
   "shows": "Adicionar o Leafen ao {{app}}",

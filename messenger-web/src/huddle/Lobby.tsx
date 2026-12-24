@@ -1,17 +1,21 @@
-// Before joining a huddle, as Slack's: the reader as the others will see
-// them, their microphone and camera on or off and which of them, then in.
+// Before joining a huddle: the reader as the others will see them, their
+// microphone and camera on or off and which of them, then in.
 import { useEffect, useRef, useState } from "react";
 
+import { PlaceTitle } from "./PlaceTitle";
 import { Over } from "../Confirm";
+import { devicesClosed } from "../devicesHere";
 import * as I from "../icons";
 import { Avatar } from "../ui";
 import type { Words } from "../words";
-import { picks, takeCamera, takeMic, type Room } from "./call";
+import { picks, type Room } from "./picks";
+import { takeCamera, takeMic } from "./taking";
 import { Devices } from "./Devices";
 import { canShow } from "./pictures";
 import { huddleStartWords, type HuddlePlace } from "./place";
 import { canHear } from "./sounds";
 import { prefNow } from "../myPrefs";
+import { namesTogether } from "../namesSaid";
 
 /** Why a device can't be had, as its refusal says. */
 export function whyDevice(error: unknown): "refused" | "none" | "failed" {
@@ -37,8 +41,7 @@ export function Lobby(props: {
   const [camera, setCamera] = useState<MediaStream | null>(null);
   const [going, setGoing] = useState(false);
   const picture = useRef<HTMLVideoElement>(null);
-  // An address without a certificate gives a page no microphone at all.
-  const closed = !window.isSecureContext || !navigator.mediaDevices;
+  const closed = devicesClosed();
   const called = typeof RTCPeerConnection !== "undefined";
   const able = called || canHear();
   useEffect(() => {
@@ -83,8 +86,8 @@ export function Lobby(props: {
   return (
     <Over onClose={props.onClose}>
       <div className="m-modal m-lobby" role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
-        <h2>{title}</h2>
-        {here.length > 0 && <p className="m-dim">{t("huddleAlready", { names: here.join(", ") })}</p>}
+        <h2><PlaceTitle place={props.place} words={(place) => huddleStartWords(t, place, Boolean(room))} /></h2>
+        {here.length > 0 && <p className="m-dim">{t("huddleAlready", { count: here.length, names: namesTogether(here) })}</p>}
         {closed ? <p className="m-lobby-why" role="alert">{t("huddleNeedsHttps")}</p> : !able ? <p className="m-lobby-why" role="alert">{t("huddleOldBrowser")}</p> : null}
         {!closed && mic && <p className="m-lobby-why" role="alert">{t(mic === "refused" ? "huddleMicRefused" : mic === "none" ? "huddleMicNone" : "huddleMicFailed")}</p>}
         {why && <p className="m-lobby-why m-lobby-mild" role="alert">{t(why === "refused" ? "huddleCameraRefused" : "huddleCameraNone")}</p>}

@@ -4,14 +4,14 @@
       "read": {
         "operation": "Lataa käyttäjätilin sähköpostiosoitteet",
         "deniedEffect": "Sähköpostiosoitteita ei ladattu; tallennettuja osoitteita ei muutettu.",
-        "uncertainEffect": "Nykyisiä sähköpostiosoitteita ei voitu vahvistaa.",
+        "uncertainEffect": "Leafen ei voinut varmistaa nykyisiä sähköpostiosoitteita.",
         "stateCheckAction": "Yhdistä uudelleen ja päivitä sähköpostiluettelo ennen muutoksen tekemistä."
       },
       "update": {
         "operation": "Hallitse käyttäjätilin sähköpostiosoitteita",
         "deniedEffect": "Sähköpostipyyntöä ei hyväksytty; tallennettuja osoitteita ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, suoritettiinko sähköpostipyyntö loppuun.",
-        "stateCheckAction": "Päivitä sähköpostilista ja tarkista vahvistusviesti ennen kuin yrität uudelleen."
+        "stateCheckAction": "Päivitä sähköpostiluettelo ja katso, onko vahvistusviesti saapunut, ennen kuin yrität uudelleen."
       }
     },
     "accountLanguage": {
@@ -19,7 +19,7 @@
         "operation": "Tallenna käyttäjätilin kieli",
         "deniedEffect": "Kieltäsi ei tallennettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko kielesi.",
-        "stateCheckAction": "Paina “Jatka” uudelleen."
+        "stateCheckAction": "Paina ”Jatka” uudelleen."
       }
     },
     "accountNotifications": {
@@ -33,7 +33,7 @@
         "operation": "Muuta ilmoitusasetuksia",
         "deniedEffect": "Ilmoitusasetuksiasi ei muutettu, ja aiemmat asetuksesi säilytetään.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, muuttuivatko ilmoitusasetuksesi.",
-        "stateCheckAction": "Sulje ja avaa asetukset uudelleen ja tarkista ilmoitusasetuksesi ennen kuin muutat niitä uudelleen."
+        "stateCheckAction": "Sulje ja avaa asetukset uudelleen ja tarkista ilmoitusasetuksesi, ennen kuin muutat niitä uudelleen."
       }
     },
     "accountProfile": {
@@ -47,39 +47,39 @@
         "operation": "Tallenna käyttäjätilin profiili",
         "deniedEffect": "Profiiliasi ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko käyttäjätilin profiili.",
-        "stateCheckAction": "Lataa käyttäjätilin profiili ja tarkastushistoria uudelleen ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa käyttäjätilin profiili ja valvontahistoria uudelleen, ennen kuin yrität uudelleen."
       }
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "Muuta 2-vaiheista vahvistusta",
-        "deniedEffect": "Pyydettyä 2-vaiheisen vahvistuksen muutosta ei hyväksytty; aiempi asetus on edelleen voimassa.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa 2-vaiheisen vahvistuksen nykyistä tilaa.",
-        "stateCheckAction": "Lataa käyttäjätilin turvallisuusasetukset uudelleen ennen kuin yrität toista 2-vaiheisen vahvistuksen muutosta."
+        "operation": "Muuta kaksivaiheista vahvistusta",
+        "deniedEffect": "Pyydettyä kaksivaiheisen vahvistuksen muutosta ei hyväksytty; aiempi asetus on edelleen voimassa.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa kaksivaiheisen vahvistuksen nykyistä tilaa.",
+        "stateCheckAction": "Lataa käyttäjätilin turvallisuusasetukset uudelleen, ennen kuin yrität muuttaa kaksivaiheista vahvistusta uudelleen."
       },
       "password": {
         "operation": "Vaihda käyttäjätilin salasana",
         "deniedEffect": "Salasanaa ei vaihdettu, ja nykyiset istunnot pysyvät voimassa.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, vaihdettiinko salasana ja päätettiinkö muut istunnot.",
-        "stateCheckAction": "Lataa käyttäjätilin suojaus uudelleen ja kirjaudu sisään uudelleen, jos nykyinen istunto ei enää toimi."
+        "stateCheckAction": "Lataa käyttäjätilin turvallisuusasetukset uudelleen ja kirjaudu sisään uudelleen, jos nykyinen istunto ei enää toimi."
       },
       "read": {
         "operation": "Lataa käyttäjätilin turvallisuusasetukset",
-        "deniedEffect": "Turva-asetuksia ja istuntoja ei ladattu; tallennettua käyttäjätilin tilaa ei muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa 2-vaiheisen vahvistuksen ja istuntojen nykyistä tilaa.",
+        "deniedEffect": "Turvallisuusasetuksia ja istuntoja ei ladattu; tallennettua käyttäjätilin tilaa ei muutettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa kaksivaiheisen vahvistuksen ja istuntojen nykyistä tilaa.",
         "stateCheckAction": "Lataa käyttäjätilin turvallisuusasetukset uudelleen ennen muutoksen tekemistä."
       },
       "recovery": {
         "operation": "Korvaa palautuskoodit",
         "deniedEffect": "Uusia palautuskoodeja ei hyväksytty; aiemmat käyttämättömät koodit toimivat edelleen.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, mitkä palautuskoodit ovat voimassa.",
-        "stateCheckAction": "Lataa käyttäjätilin turvallisuusasetukset uudelleen ennen kuin päätät, korvaatko koodit uudelleen."
+        "stateCheckAction": "Lataa käyttäjätilin turvallisuusasetukset uudelleen, ennen kuin päätät, korvaatko koodit uudelleen."
       },
       "sessionRevoke": {
-        "operation": "Peruuta käyttäjätilin istunto",
-        "deniedEffect": "Valitun istunnon peruutusta ei vahvistettu; muita istuntoja ei muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, peruutettiinko valittu istunto.",
-        "stateCheckAction": "Lataa istuntoluettelo uudelleen ennen kuin päätät, yritätkö uudelleen."
+        "operation": "Päätä käyttäjätilin istunto",
+        "deniedEffect": "Valitun istunnon päättämistä ei vahvistettu; muita istuntoja ei muutettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, päätettiinkö valittu istunto.",
+        "stateCheckAction": "Lataa istuntoluettelo uudelleen, ennen kuin päätät, yritätkö uudelleen."
       }
     },
     "administratorBackup": {
@@ -87,31 +87,31 @@
         "operation": "Peruuta palvelimen varmuuskopio",
         "deniedEffect": "Varmuuskopion peruutusta ei vahvistettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, peruutettiinko varmuuskopio.",
-        "stateCheckAction": "Tarkista varmuuskopion nykyinen tila ennen kuin peruutat uudelleen."
+        "stateCheckAction": "Tarkista varmuuskopion nykyinen tila, ennen kuin peruutat uudelleen."
       },
       "create": {
         "operation": "Luo palvelimen varmuuskopio",
         "deniedEffect": "Uuden varmuuskopion luontia ei vahvistettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, hyväksyttiinkö varmuuskopiopyyntö.",
-        "stateCheckAction": "Tarkista nykyinen varmuuskopio ennen kuin lähetät uuden pyynnön."
+        "stateCheckAction": "Tarkista nykyinen varmuuskopio, ennen kuin lähetät uuden pyynnön."
       },
       "download": {
         "operation": "Lataa palvelimen varmuuskopio",
         "deniedEffect": "Vahvistettua varmuuskopiotiedostoa ei ladattu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa varmuuskopiotiedostoa tai suoratoistaa sitä.",
-        "stateCheckAction": "Tarkista valmiin varmuuskopion tila ennen kuin lataat uudelleen."
+        "uncertainEffect": "Leafen ei voinut vahvistaa tai siirtää varmuuskopiotiedostoa.",
+        "stateCheckAction": "Tarkista valmiin varmuuskopion tila, ennen kuin lataat uudelleen."
       },
       "retry": {
         "operation": "Yritä palvelimen varmuuskopiota uudelleen",
         "deniedEffect": "Epäonnistunutta varmuuskopiota ei käynnistetty uudelleen.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, käynnistettiinkö varmuuskopio uudelleen.",
-        "stateCheckAction": "Tarkista varmuuskopion nykyinen tila ennen kuin yrität uudelleen."
+        "stateCheckAction": "Tarkista varmuuskopion nykyinen tila, ennen kuin yrität uudelleen."
       },
       "status": {
         "operation": "Lataa palvelimen varmuuskopion tila",
         "deniedEffect": "Varmuuskopion tilaa ei ladattu; tallennettu tila pysyi ennallaan.",
         "uncertainEffect": "Leafen ei voinut vahvistaa varmuuskopion nykyistä tilaa.",
-        "stateCheckAction": "Lataa varmuuskopion tila uudelleen ennen kuin teet muita toimia."
+        "stateCheckAction": "Lataa varmuuskopion tila uudelleen, ennen kuin teet muita toimia."
       }
     },
     "administratorReport": {
@@ -125,7 +125,7 @@
         "operation": "Päivitä palvelinraportti",
         "deniedEffect": "Uutta raportin tilannekuvaa ei vahvistettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, muuttuiko raportin tilannekuva.",
-        "stateCheckAction": "Lataa nykyinen raportti ennen kuin päivität uudelleen."
+        "stateCheckAction": "Lataa nykyinen raportti, ennen kuin päivität uudelleen."
       }
     },
     "administratorScheduledBackup": {
@@ -138,14 +138,14 @@
       "restore": {
         "operation": "Palauta palvelin varmuuskopiosta",
         "deniedEffect": "Palvelimen tietoja ei muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, oliko palautus määritetty.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, määritettiinkö palautus.",
         "stateCheckAction": "Lataa varmuuskopiointiasetukset uudelleen ja tarkista, odottaako palautus, ennen kuin yrität uudelleen."
       },
       "save": {
         "operation": "Tallenna varmuuskopioinnin aikataulu",
         "deniedEffect": "Varmuuskopioinnin aikataulua ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko varmuuskopioinnin aikataulu.",
-        "stateCheckAction": "Lataa varmuuskopioinnin aikataulu uudelleen ja tarkista voimassa olevat asetukset ennen kuin tallennat uudelleen."
+        "stateCheckAction": "Lataa varmuuskopioinnin aikataulu uudelleen ja tarkista voimassa olevat asetukset, ennen kuin tallennat uudelleen."
       }
     },
     "administratorRequestLog": {
@@ -159,7 +159,7 @@
         "operation": "Tallenna pyyntölokin asetukset",
         "deniedEffect": "Pyyntölokin asetuksia ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko pyyntölokin asetukset.",
-        "stateCheckAction": "Lataa pyyntölokin asetukset uudelleen ja tarkista voimassa olevat asetukset ennen kuin tallennat uudelleen."
+        "stateCheckAction": "Lataa pyyntölokin asetukset uudelleen ja tarkista voimassa olevat asetukset, ennen kuin tallennat uudelleen."
       }
     },
     "administratorNetworkProxy": {
@@ -173,7 +173,7 @@
         "operation": "Tallenna verkon välityspalvelin",
         "deniedEffect": "Verkon välityspalvelinta ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko verkon välityspalvelin.",
-        "stateCheckAction": "Lataa verkon välityspalvelin uudelleen ja tarkista nykyinen ennen kuin tallennat uudelleen."
+        "stateCheckAction": "Lataa verkon välityspalvelin uudelleen ja tarkista nykyinen, ennen kuin tallennat uudelleen."
       }
     },
     "administratorSettings": {
@@ -187,7 +187,7 @@
         "operation": "Tallenna palvelinasetukset",
         "deniedEffect": "Uusia asetuksia ei otettu käyttöön; aiemmin tallennetut asetukset ovat edelleen voimassa.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko uudet asetukset.",
-        "stateCheckAction": "Lataa asetukset uudelleen ja vertaa nykyisiä arvoja ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa asetukset uudelleen ja vertaa nykyisiä arvoja, ennen kuin yrität uudelleen."
       }
     },
     "auth": {
@@ -198,25 +198,25 @@
         "stateCheckAction": "Lataa sivu uudelleen ja kirjaudu sitten sisään uudelleen."
       },
       "deviceCode": {
-        "operation": "Kirjaudu tälle laitteelle",
+        "operation": "Kirjaudu sisään tällä laitteella",
         "deniedEffect": "Et kirjautunut sisään, eikä käyttäjätilin tietoja muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, kirjauduttiinko tälle laitteelle.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, onnistuiko kirjautuminen tällä laitteella.",
         "stateCheckAction": "Kirjaudu sisään uudelleen uudella koodilla."
       },
       "emailVerification": {
-        "operation": "Vahvista sähköpostiosoite",
+        "operation": "Sähköpostin vahvistus",
         "deniedEffect": "Sähköpostiosoitetta ei vahvistettu, eikä käyttäjätilille kirjauduttu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, suoritettiinko sähköpostiosoitteen vahvistus loppuun.",
         "stateCheckAction": "Yritä kirjautua sisään; jos se ei toimi, avaa sähköpostin linkki uudelleen."
       },
       "mfa": {
-        "operation": "Suorita 2-vaiheinen vahvistus",
-        "deniedEffect": "Et kirjautunut sisään, ja MFA-haaste on edelleen suorittamatta.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, suoritettiinko 2-vaiheinen vahvistus loppuun.",
+        "operation": "Suorita kaksivaiheinen vahvistus",
+        "deniedEffect": "Et kirjautunut sisään, ja kaksivaiheinen vahvistus on yhä kesken.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, suoritettiinko kaksivaiheinen vahvistus loppuun.",
         "stateCheckAction": "Aloita kirjautuminen uudelleen."
       },
       "passwordResetConfirm": {
-        "operation": "Vaihda salasanaa",
+        "operation": "Salasanan vaihto",
         "deniedEffect": "Salasanaa ei vaihdettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, vaihdettiinko salasana.",
         "stateCheckAction": "Yritä kirjautua sisään uudella salasanalla; jos se ei toimi, hanki uusi nollauslinkki."
@@ -225,7 +225,7 @@
         "operation": "Pyydä salasanan nollausta",
         "deniedEffect": "Yhtään salasanan nollausviestiä ei hyväksytty toimitettavaksi.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, hyväksyttiinkö nollauspyyntö.",
-        "stateCheckAction": "Odota sähköpostia ennen kuin teet uuden pyynnön."
+        "stateCheckAction": "Odota sähköpostia, ennen kuin teet uuden pyynnön."
       },
       "providerExchange": {
         "operation": "Kirjaudu sisään ulkoisella käyttäjätilillä",
@@ -237,7 +237,7 @@
         "operation": "Määritä Leafen-palvelin",
         "deniedEffect": "Ylläpitäjän käyttäjätiliä ei luotu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, saatiinko palvelimen määrittäminen valmiiksi.",
-        "stateCheckAction": "Lataa sivu uudelleen ja tarkista määrityksen tila ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa sivu uudelleen ja tarkista määrityksen tila, ennen kuin yrität uudelleen."
       },
       "signIn": {
         "operation": "Kirjaudu sisään",
@@ -252,10 +252,10 @@
         "stateCheckAction": "Yritä kirjautua sisään; jos se ei onnistu, rekisteröidy uudelleen."
       },
       "passkey": {
-        "operation": "Kirjaudu sisään tunnusluvulla",
+        "operation": "Kirjaudu sisään pääsyavaimella",
         "deniedEffect": "Kirjautumista ei hyväksytty.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, suoritettiinko kirjautuminen loppuun.",
-        "stateCheckAction": "Kirjaudu uudelleen sisään tunnusluvullasi."
+        "stateCheckAction": "Kirjaudu uudelleen sisään pääsyavaimellasi."
       }
     },
     "contentGraph": {
@@ -269,7 +269,7 @@
         "operation": "Tallenna sivun sisältö",
         "deniedEffect": "Muutosta ei hyväksytty. Palvelimen uusin sisältö on edelleen voimassa.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko sisältö.",
-        "stateCheckAction": "Lataa uusin sisältö uudelleen ja vertaa sitä ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa uusin sisältö uudelleen ja vertaa sitä, ennen kuin yrität uudelleen."
       }
     },
     "databaseAutomation": {
@@ -277,7 +277,7 @@
         "operation": "Tallenna tietokanta-automaatio",
         "deniedEffect": "Automaatiota ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko tietokanta-automaation muutos.",
-        "stateCheckAction": "Lataa automaatio uudelleen ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa automaatio uudelleen, ennen kuin yrität uudelleen."
       }
     },
     "enterpriseDlp": {
@@ -285,49 +285,49 @@
         "operation": "Tallenna DLP-käytäntö",
         "deniedEffect": "Uutta DLP-käytäntöä ei tallennettu; edellinen käytäntö on edelleen voimassa.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko DLP-käytäntö.",
-        "stateCheckAction": "Lataa DLP-käytäntö ja organisaation auditointihistoria uudelleen ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa DLP-käytäntö ja organisaation valvontahistoria uudelleen, ennen kuin yrität uudelleen."
       }
     },
     "enterpriseSaml": {
       "domainVerification": {
-        "operation": "Vahvista SAML-domain",
+        "operation": "Vahvista SAML-verkkotunnus",
         "deniedEffect": "Verkkotunnus odottaa edelleen vahvistusta; SAML-määritystä, valvontahistoriaa ja kirjautumisistuntoja ei muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa SAML-domainin vahvistuksen nykyistä tilaa.",
-        "stateCheckAction": "Lataa SAML-domainin tila uudelleen ennen kuin yrität uudelleen."
+        "uncertainEffect": "Leafen ei voinut vahvistaa SAML-verkkotunnuksen vahvistuksen nykyistä tilaa.",
+        "stateCheckAction": "Lataa SAML-verkkotunnuksen tila uudelleen, ennen kuin yrität uudelleen."
       }
     },
     "file": {
       "delete": {
-        "operation": "Poista tiedosto",
+        "operation": "Tiedoston poisto",
         "deniedEffect": "Tiedostoa ei poistettu eikä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, poistettiinko tiedosto.",
-        "stateCheckAction": "Lataa tiedosto ja sen viittaukset uudelleen ennen kuin päätät, yritätkö uudelleen."
+        "stateCheckAction": "Lataa tiedosto ja sen viittaukset uudelleen, ennen kuin päätät, yritätkö uudelleen."
       },
       "upload": {
-        "operation": "Lähetä tiedosto",
+        "operation": "Tiedoston lähetys",
         "deniedEffect": "Uutta tiedostoa ei tallennettu; olemassa olevia tiedostoja ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko tiedosto.",
-        "stateCheckAction": "Lataa tiedostoluettelo uudelleen ennen kuin päätät, yritätkö uudelleen."
+        "stateCheckAction": "Lataa tiedostoluettelo uudelleen, ennen kuin päätät, yritätkö uudelleen."
       }
     },
     "importedPeople": {
       "apply": {
-        "operation": "Käytä henkilökohdistuksia",
-        "deniedEffect": "Uusia kohdistuksia ei hyväksytty.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, mitkä kohdistukset otettiin käyttöön.",
-        "stateCheckAction": "Lataa kohdistustulokset uudelleen ennen kuin käytät niitä uudelleen."
+        "operation": "Ota henkilöiden yhdistämiset käyttöön",
+        "deniedEffect": "Uusia yhdistämisiä ei hyväksytty.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, mitkä yhdistämiset otettiin käyttöön.",
+        "stateCheckAction": "Lataa yhdistämisten tulokset uudelleen, ennen kuin otat ne uudelleen käyttöön."
       },
       "refresh": {
-        "operation": "Päivitä henkilökohdistukset",
-        "deniedEffect": "Uusimpia kohdistuksia ei ladattu; tallennettuja kohdistuksia ei muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa kohdistusten nykyistä tilaa.",
-        "stateCheckAction": "Lataa kohdistuspaneeli uudelleen ennen kuin jatkat."
+        "operation": "Päivitä henkilöiden yhdistämiset",
+        "deniedEffect": "Uusimpia yhdistämisiä ei ladattu; tallennettuja yhdistämisiä ei muutettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa yhdistämisten nykyistä tilaa.",
+        "stateCheckAction": "Lataa yhdistämispaneeli uudelleen, ennen kuin jatkat."
       },
       "scan": {
-        "operation": "Skannaa tuodut henkilöt",
-        "deniedEffect": "Tuotuja henkilöitä ei lueteltu, eikä olemassa olevia kohdistuksia muutettu.",
+        "operation": "Etsi tuodut henkilöt",
+        "deniedEffect": "Tuotuja henkilöitä ei lueteltu, eikä olemassa olevia yhdistämisiä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa nykyistä tuotujen henkilöiden luetteloa.",
-        "stateCheckAction": "Lataa kohdistuspaneeli uudelleen ennen muutosten tekemistä."
+        "stateCheckAction": "Lataa yhdistämispaneeli uudelleen ennen muutosten tekemistä."
       }
     },
     "interactiveAutomation": {
@@ -340,28 +340,28 @@
     },
     "notionAdmin": {
       "clipboard": {
-        "operation": "Kopioi organisaation API-valtuus",
-        "deniedEffect": "Valtuutta ei vahvistettu leikepöydällä; itse valtuus ei muuttunut.",
+        "operation": "Kopioi organisaation API-tunnus",
+        "deniedEffect": "Ei voitu vahvistaa, että tunnus on leikepöydällä; itse tunnus ei muuttunut.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, suoritettiinko leikepöydälle kirjoittaminen loppuun.",
-        "stateCheckAction": "Tarkista leikepöytä ennen kuin kopioit valtuuden uudelleen."
+        "stateCheckAction": "Tarkista leikepöytä, ennen kuin kopioit tunnuksen uudelleen."
       },
       "create": {
-        "operation": "Luo organisaation API-valtuus",
-        "deniedEffect": "Uuden valtuuden luontia ei vahvistettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, luotiinko valtuus.",
-        "stateCheckAction": "Lataa valtuusluettelo uudelleen ennen kuin luot uuden valtuuden."
+        "operation": "Luo organisaation API-tunnus",
+        "deniedEffect": "Uuden tunnuksen luontia ei vahvistettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, luotiinko tunnus.",
+        "stateCheckAction": "Lataa tunnusluettelo uudelleen, ennen kuin luot uuden tunnuksen."
       },
       "list": {
-        "operation": "Lataa organisaation API-valtuudet",
-        "deniedEffect": "Valtuuksia ei ladattu, eikä olemassa olevia valtuuksia muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa nykyistä valtuusluetteloa.",
-        "stateCheckAction": "Lataa valtuusluettelo uudelleen ennen muutosten tekemistä."
+        "operation": "Lataa organisaation API-tunnukset",
+        "deniedEffect": "Tunnuksia ei ladattu, eikä olemassa olevia tunnuksia muutettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa nykyistä tunnusluetteloa.",
+        "stateCheckAction": "Lataa tunnusluettelo uudelleen ennen muutosten tekemistä."
       },
       "revoke": {
-        "operation": "Peruuta organisaation API-valtuus",
-        "deniedEffect": "Valtuuden peruutusta ei vahvistettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, peruutettiinko valtuus.",
-        "stateCheckAction": "Lataa valtuusluettelo uudelleen ennen uutta peruutusyritystä."
+        "operation": "Mitätöi organisaation API-tunnus",
+        "deniedEffect": "Tunnuksen mitätöintiä ei vahvistettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, mitätöitiinkö tunnus.",
+        "stateCheckAction": "Lataa tunnusluettelo uudelleen ennen uutta mitätöintiyritystä."
       }
     },
     "page": {
@@ -369,10 +369,10 @@
         "operation": "Lataa työtilan sivut",
         "deniedEffect": "Sivuja ei ladattu, eikä tallennettuja työtilan tietoja muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa nykyisiä työtilan sivuja.",
-        "stateCheckAction": "Lataa työtila uudelleen ennen kuin muokkaat."
+        "stateCheckAction": "Lataa työtila uudelleen, ennen kuin muokkaat."
       },
       "create": {
-        "operation": "Luo sivu",
+        "operation": "Sivun luonti",
         "deniedEffect": "Uutta sivua ei luotu, eikä olemassa olevia sivuja muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, luotiinko sivu.",
         "stateCheckAction": "Lataa sivuluettelo uudelleen ja tarkista, onko uusi sivu luettelossa, ennen kuin yrität uudelleen."
@@ -397,7 +397,7 @@
         "operation": "Tallenna analytiikkakäytäntö",
         "deniedEffect": "Uutta analytiikkakäytäntöä ei hyväksytty.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko käytäntö.",
-        "stateCheckAction": "Lataa käytäntö uudelleen ja vertaa sitä ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa käytäntö uudelleen ja vertaa sitä, ennen kuin yrität uudelleen."
       },
       "preferencesRead": {
         "operation": "Lataa analytiikka-asetukset",
@@ -409,33 +409,33 @@
         "operation": "Tallenna analytiikka-asetukset",
         "deniedEffect": "Uusia asetuksia ei hyväksytty.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko asetukset.",
-        "stateCheckAction": "Lataa asetukset uudelleen ja vertaa niitä ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa asetukset uudelleen ja vertaa niitä, ennen kuin yrität uudelleen."
       }
     },
     "pageMutation": {
       "admission": {
         "operation": "Tallenna offline-muutos turvallisesti",
         "deniedEffect": "Muutosta ei tallennettu tälle laitteelle.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko muutos tälle laitteelle vai palvelimelle.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko muutos tälle laitteelle tai palvelimelle.",
         "stateCheckAction": "Kopioi muokattu sisältö, lataa sitten sivu uudelleen ja vertaa tallennettua tilaa."
       },
       "legacy": {
         "operation": "Siirrä offline-muutokset",
         "deniedEffect": "Vanhemmat offline-muutokset pysyvät tallennuspaikassaan, eikä niitä lähetetty.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, mitkä vanhemmat offline-muutokset siirrettiin.",
-        "stateCheckAction": "Pidä tämä välilehti auki ja lataa uudelleen ennen kuin muokkaat taas."
+        "stateCheckAction": "Pidä tämä välilehti auki ja lataa uudelleen, ennen kuin muokkaat taas."
       },
       "refresh": {
         "operation": "Lataa palautetut muutokset uudelleen",
         "deniedEffect": "Palautettuja muutoksia ei näytetty, eikä tallennettuja tietoja korvattu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa nykyistä sivua palautuksen jälkeen.",
-        "stateCheckAction": "Lataa sivu uudelleen ennen kuin muokkaat uudelleen."
+        "stateCheckAction": "Lataa sivu uudelleen, ennen kuin muokkaat uudelleen."
       },
       "replay": {
         "operation": "Lähetä offline-muutokset",
         "deniedEffect": "Jonossa oleva muutos jää odottamaan, eikä palvelin vahvistanut sitä.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, mitkä jonossa olevat muutokset saavuttivat palvelimen.",
-        "stateCheckAction": "Pidä tämä välilehti avoinna, yhdistä uudelleen ja lataa sivu ennen kuin muokkaat uudelleen."
+        "stateCheckAction": "Pidä tämä välilehti avoinna, yhdistä uudelleen ja lataa sivu, ennen kuin muokkaat uudelleen."
       }
     },
     "publicContent": {
@@ -443,25 +443,25 @@
         "operation": "Hae julkista sivustoa",
         "deniedEffect": "Hakutuloksia ei ladattu, eikä julkaistua sisältöä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa nykyisiä hakutuloksia.",
-        "stateCheckAction": "Tarkista sivuston tila ennen kuin haet uudelleen."
+        "stateCheckAction": "Tarkista sivuston tila, ennen kuin haet uudelleen."
       },
       "sharedPage": {
         "operation": "Lataa jaettu sivu",
         "deniedEffect": "Jaettua sivua ei ladattu, eikä julkaistua sisältöä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa nykyistä jaettua sivua.",
-        "stateCheckAction": "Tarkista jakolinkki ennen kuin yrität uudelleen."
+        "stateCheckAction": "Tarkista jakolinkki, ennen kuin yrität uudelleen."
       },
       "site": {
         "operation": "Lataa julkinen sivusto",
         "deniedEffect": "Julkista sivustoa ei ladattu, eikä julkaistua sisältöä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa nykyistä julkista sivustoa.",
-        "stateCheckAction": "Tarkista sivuston osoite ennen kuin yrität uudelleen."
+        "stateCheckAction": "Tarkista sivuston osoite, ennen kuin yrität uudelleen."
       }
     },
     "publicForm": {
       "authRestore": {
         "operation": "Palauta lomakkeen kirjautuminen",
-        "deniedEffect": "Jäsenen lomaketta ei avattu, eikä vastausta lähetetty.",
+        "deniedEffect": "Jäsenille tarkoitettua lomaketta ei avattu, eikä vastausta lähetetty.",
         "uncertainEffect": "Leafen ei voinut vahvistaa tämän lomakkeen nykyistä kirjautumistilaa.",
         "stateCheckAction": "Lataa lomake uudelleen ja kirjaudu uudelleen sisään."
       },
@@ -469,19 +469,19 @@
         "operation": "Tallenna lomakkeen asetukset",
         "deniedEffect": "Lomakkeen asetusten tallennusta ei vahvistettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa lomakkeen nykyistä määritystä.",
-        "stateCheckAction": "Lataa lomakkeen asetukset uudelleen ennen kuin tallennat uudelleen."
+        "stateCheckAction": "Lataa lomakkeen asetukset uudelleen, ennen kuin tallennat uudelleen."
       },
       "definitionRead": {
-        "operation": "Lataa lomake",
+        "operation": "Lomakkeen lataus",
         "deniedEffect": "Lomaketta ei ladattu, eikä vastausta lähetetty.",
         "uncertainEffect": "Leafen ei voinut vahvistaa lomakkeen nykyistä määritelmää.",
-        "stateCheckAction": "Lataa lomake uudelleen ennen kuin annat vastauksen."
+        "stateCheckAction": "Lataa lomake uudelleen, ennen kuin annat vastauksen."
       },
       "optionsRead": {
-        "operation": "Lataa lomakkeen valinnat",
-        "deniedEffect": "Pyydettyjä valintoja ei ladattu, eikä vastausluonnosta lähetetty.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa nykyisiä valintoja.",
-        "stateCheckAction": "Lataa valinnat uudelleen ennen lomakkeen lähettämistä."
+        "operation": "Lataa lomakkeen vaihtoehdot",
+        "deniedEffect": "Pyydettyjä vaihtoehtoja ei ladattu, eikä vastausluonnosta lähetetty.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa nykyisiä vaihtoehtoja.",
+        "stateCheckAction": "Lataa vaihtoehdot uudelleen ennen lomakkeen lähettämistä."
       },
       "responseSubmit": {
         "operation": "Lähetä lomakevastaus",
@@ -520,29 +520,29 @@
     },
     "workspace": {
       "create": {
-        "operation": "Luo työtila",
+        "operation": "Työtilan luonti",
         "deniedEffect": "Uutta työtilaa ei luotu, eikä olemassa olevia tietoja muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, luotiinko työtila.",
         "stateCheckAction": "Lataa työtilaluettelo uudelleen ja tarkista, onko uusi työtila siinä, ennen kuin yrität uudelleen."
       },
       "delete": {
-        "operation": "Poista työtila pysyvästi.",
+        "operation": "Työtilan pysyvä poisto",
         "deniedEffect": "Poistoa ei hyväksytty; työtilaa ja olemassa olevia tietoja ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, poistettiinko työtila.",
-        "stateCheckAction": "Lataa työtilaluettelo uudelleen ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa työtilaluettelo uudelleen, ennen kuin yrität uudelleen."
       },
       "member": {
         "add": {
           "operation": "Lisää työtilan jäsen",
           "deniedEffect": "Jäsentä ei lisätty, eikä mitään muutettu.",
           "uncertainEffect": "Leafen ei voinut vahvistaa, lisättiinkö työtilan jäsen.",
-          "stateCheckAction": "Lataa jäsenet, toiminta ja valvontahistoria uudelleen ennen kuin yrität uudelleen."
+          "stateCheckAction": "Lataa jäsenet, toiminta ja valvontahistoria uudelleen, ennen kuin yrität uudelleen."
         },
         "revoke": {
           "operation": "Poista työtilan jäsen",
           "deniedEffect": "Jäsentä ei poistettu, eikä mitään muutettu.",
           "uncertainEffect": "Leafen ei voinut vahvistaa, poistettiinko työtilan jäsen.",
-          "stateCheckAction": "Lataa jäsenet, toiminta ja valvontahistoria uudelleen ennen kuin yrität uudelleen."
+          "stateCheckAction": "Lataa jäsenet, toiminta ja valvontahistoria uudelleen, ennen kuin yrität uudelleen."
         }
       },
       "settings": {
@@ -550,7 +550,7 @@
           "operation": "Tallenna työtilan asetukset",
           "deniedEffect": "Asetusmuutosta ei tallennettu, ja aiemmat asetukset ovat edelleen voimassa.",
           "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko työtilan asetukset.",
-          "stateCheckAction": "Lataa työtilan asetukset, toiminta ja valvontahistoria uudelleen ennen kuin yrität uudelleen."
+          "stateCheckAction": "Lataa työtilan asetukset, toiminta ja valvontahistoria uudelleen, ennen kuin yrität uudelleen."
         }
       }
     },
@@ -559,13 +559,13 @@
         "operation": "Peruuta työtilan vienti",
         "deniedEffect": "Vientiä ei peruttu, ja se voi olla edelleen käynnissä.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, peruttiinko työtilan vienti.",
-        "stateCheckAction": "Päivitä viennin tila ennen kuin peruutat uudelleen."
+        "stateCheckAction": "Päivitä viennin tila, ennen kuin peruutat uudelleen."
       },
       "download": {
         "operation": "Lataa työtilan vienti",
         "deniedEffect": "Arkistoa ei ladattu, eikä palvelimen vientiä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, saatiinko arkiston lataus valmiiksi.",
-        "stateCheckAction": "Tarkista latausluettelo ennen kuin lataat uudelleen."
+        "stateCheckAction": "Tarkista latausluettelo, ennen kuin lataat uudelleen."
       },
       "job": {
         "operation": "Vie työtila",
@@ -577,13 +577,13 @@
         "operation": "Odota työtilan vientiä",
         "deniedEffect": "Uusinta viennin tilaa ei ladattu, eikä vientityötä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa viennin nykyistä tilaa.",
-        "stateCheckAction": "Päivitä viennin tila ennen kuin teet toisen toiminnon."
+        "stateCheckAction": "Päivitä viennin tila, ennen kuin teet toisen toiminnon."
       },
       "retry": {
         "operation": "Yritä työtilan vientiä uudelleen",
         "deniedEffect": "Uudelleenyritystä ei hyväksytty, eikä olemassa olevaa vientityötä muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, hyväksyttiinkö uudelleenyritys.",
-        "stateCheckAction": "Päivitä viennin tila ennen kuin yrität uudelleen."
+        "stateCheckAction": "Päivitä viennin tila, ennen kuin yrität uudelleen."
       },
       "start": {
         "operation": "Aloita työtilan vienti",
@@ -593,8 +593,8 @@
       },
       "status": {
         "operation": "Lataa työtilan vientitila",
-        "deniedEffect": "Uusinta vientitilaa ei ladattu, eikä vientityötä muutettu.",
-        "uncertainEffect": "Leafen ei voinut vahvistaa nykyistä vientitilaa.",
+        "deniedEffect": "Uusinta viennin tilaa ei ladattu, eikä vientityötä muutettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa viennin nykyistä tilaa.",
         "stateCheckAction": "Lataa vientivalintaikkuna uudelleen ennen seuraavaa toimintoa."
       }
     },
@@ -603,7 +603,7 @@
         "operation": "Peruuta tuonti",
         "deniedEffect": "Tuontia ei peruttu, ja se voi olla yhä käynnissä.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, peruttiinko tuonti.",
-        "stateCheckAction": "Päivitä tuonnin tila ennen kuin peruutat uudelleen."
+        "stateCheckAction": "Päivitä tuonnin tila, ennen kuin peruutat uudelleen."
       },
       "job": {
         "operation": "Tuo tiedosto",
@@ -612,7 +612,7 @@
         "stateCheckAction": "Säilytä diagnostiikkaviite ja aloita uusi tuonti lähdetiedostosta."
       },
       "start": {
-        "operation": "Aloita tuonti",
+        "operation": "Tuonnin aloitus",
         "deniedEffect": "Uutta tuontia ei otettu vastaan, eikä sivua luotu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, otettiinko tuonti vastaan.",
         "stateCheckAction": "Yritä samaa tiedostoa uudelleen muuttamatta sitä, jotta Leafen voi yhdistää uudelleen samaan pyyntöön."
@@ -635,7 +635,7 @@
         "operation": "Hallitse käyttäjätilin pääsyavaimia",
         "deniedEffect": "Palvelin ei muuttanut tallennettuja pääsyavaimia.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, valmistuiko pääsyavaimen muutos.",
-        "stateCheckAction": "Päivitä pääsyavainten luettelo ennen kuin yrität uudelleen. Jos uusi avain luotiin mutta sitä ei tallennettu tänne, tarkista laitteesi avaintenhallinta."
+        "stateCheckAction": "Päivitä pääsyavainten luettelo, ennen kuin yrität uudelleen. Jos uusi avain luotiin mutta sitä ei tallennettu tänne, tarkista laitteesi avaintenhallinta."
       }
     },
     "administratorOutwardConnections": {
@@ -657,13 +657,13 @@
         "operation": "Kaupallisen lisenssin lataaminen",
         "deniedEffect": "Kaupallista lisenssiä ei ladattu; mitään ei muutettu.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, mikä lisenssitiedosto tällä palvelimella on.",
-        "stateCheckAction": "Lataa lisenssi uudelleen ennen kuin muutat sitä."
+        "stateCheckAction": "Lataa lisenssi uudelleen, ennen kuin muutat sitä."
       },
       "save": {
         "operation": "Lisenssitiedoston lisääminen, korvaaminen, poistaminen tai tarkistaminen",
         "deniedEffect": "Lisenssitiedosto pysyi ennallaan.",
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko muutos.",
-        "stateCheckAction": "Lataa lisenssi uudelleen nähdäksesi käytössä olevan tiedoston ennen kuin yrität uudelleen."
+        "stateCheckAction": "Lataa lisenssi uudelleen nähdäksesi käytössä olevan tiedoston, ennen kuin yrität uudelleen."
       }
     }
   },
@@ -672,7 +672,7 @@
     "currentPasswordNext": "Jos unohdit salasanan, kirjaudu ulos ja nollaa se kirjautumissivulta.",
     "code": "Koodi on väärä tai se on jo käytetty.",
     "codeNext": "Syötä koodi, jonka todennussovellus näyttää nyt.",
-    "twoStepUnreadable": "Tämä palvelin ei voi tarkistaa kaksivaiheisia koodeja juuri nyt: sen asetusavain puuttuu tai se ei ole sama, jolla ne tallennettiin.",
+    "twoStepUnreadable": "Tämä palvelin ei voi juuri nyt tarkistaa kaksivaiheisen vahvistuksen koodeja: sen asetusavain puuttuu tai se ei ole sama, jolla ne tallennettiin.",
     "twoStepUnreadableNext": "Kirjaudu sisään palautuskoodilla tai ilmoita palvelimen ylläpitäjälle – palvelimella komento leafen lost-settings-key kertoo, mitä pitää tehdä.",
     "recoveryCode": "Palautuskoodi on väärä tai se on jo käytetty.",
     "recoveryCodeNext": "Syötä palautuskoodi, jota et ole vielä käyttänyt.",
@@ -680,7 +680,7 @@
     "accountDeactivatedNext": "Pyydä ylläpitäjää ottamaan se uudelleen käyttöön.",
     "organizationSSO": "Tämä organisaatio sallii kirjautumisen vain kertakirjautumisella (SSO).",
     "organizationSSONext": "Kirjaudu sen sijaan sisään yrityksesi käyttäjätilillä.",
-    "organizationPasswordTwoStep": "Organisaatiosi vaatii kirjautumisen salasanalla ja 2-vaiheisella vahvistuksella, ei laitekoodilla.",
+    "organizationPasswordTwoStep": "Organisaatiosi vaatii kirjautumisen salasanalla ja kaksivaiheisella vahvistuksella, ei laitekoodilla.",
     "organizationPasswordTwoStepNext": "Kirjaudu sisään sähköpostiosoitteellasi ja salasanallasi; jos sinulla ei ole salasanaa, pyydä ylläpitäjältä kertakäyttöinen salasana.",
     "deviceCode": "Koodi on väärä, jo käytetty tai vanhentunut, tai sen näyttänyt ikkuna suljettiin.",
     "deviceCodeNext": "Hanki uusi koodi ja syötä se uudelleen.",
@@ -689,9 +689,11 @@
     "setupCodeMissing": "Syötä määrityskoodi.",
     "setupCodeMissingNext": "Palvelimen tulostaman määrityslinkin avaaminen täyttää sen; myös koodi, jolla palvelin käynnistettiin, toimii.",
     "sessionCapacity": "Tämä käyttäjätili on saavuttanut laiterajansa.",
-    "sessionCapacityNext": "Kirjaudu ulos laitteesta, jota et enää käytä, kohdassa Asetukset → Käyttäjätili → Laitteet ja yritä sitten uudelleen.",
+    "sessionCapacityNext": "Avaa laitteella, jolla tämä käyttäjätili on yhä kirjautuneena, Asetukset → Käyttäjätili → Laitteet, kirjaa ulos laite, jota et enää käytä, ja yritä sitten uudelleen.",
     "signInEnded": "Tämä kirjautumispyyntö on päättynyt: se aikakatkaistiin tai koodi annettiin väärin liian monta kertaa.",
     "signInEndedNext": "Kirjaudu uudelleen sisään sähköpostiosoitteellasi ja salasanallasi.",
+    "loginEnded": "Kirjautuminen ei valmistunut: se kesti liian kauan tai se oli jo käytetty.",
+    "loginEndedNext": "Kirjaudu uudelleen alusta.",
     "emailNotVerified": "Tämän käyttäjätilin sähköpostiosoitetta ei ole vielä vahvistettu.",
     "emailNotVerifiedNext": "Avaa linkki rekisteröityessäsi saamastasi sähköpostiviestistä ja kirjaudu sitten sisään.",
     "registrationFailed": "Käyttäjätiliä ei voitu luoda.",
@@ -709,12 +711,12 @@
     "samlAccountCreationOffNext": "Pyydä organisaatiosi ylläpitäjää kutsumaan sinut.",
     "samlRetryAfterInvite": "Kirjaudu uudelleen sisään, kun sinut on kutsuttu.",
     "samlIdentityDenied": "Tällä sähköpostiosoitteella ei voi käyttää tämän organisaation yrityskirjautumista.",
-    "samlIdentityDeniedNext": "Pyydä organisaatiosi ylläpitäjää tarkistamaan sähköpostidomain ja jäsenyytesi.",
+    "samlIdentityDeniedNext": "Pyydä organisaatiosi ylläpitäjää tarkistamaan sähköpostin verkkotunnus ja jäsenyytesi.",
     "samlRetryAfterAdministrator": "Kirjaudu uudelleen sisään, kun ylläpitäjä on tarkistanut asian.",
     "samlResponseInvalid": "Yrityksen kirjautumisvastauksen vahvistaminen epäonnistui.",
     "samlResponseInvalidNext": "Aloita kirjautuminen uudelleen. Jos ongelma jatkuu, pyydä organisaatiosi ylläpitäjää tarkistamaan SAML-asetukset.",
     "samlConfigurationInvalid": "Tämän organisaation yrityskirjautumisen asetuksissa on arvo, jota ei voi käyttää.",
-    "samlSettingsCheckNext": "Pyydä organisaatiosi järjestelmänvalvojaa tarkistamaan yrityskirjautumisen asetukset.",
+    "samlSettingsCheckNext": "Pyydä organisaatiosi ylläpitäjää tarkistamaan yrityskirjautumisen asetukset.",
     "accountAlreadyExistsForEmailAddress": "Tälle sähköpostiosoitteelle on jo olemassa käyttäjätili.",
     "accountEmailCouldNotAdmittedFor": "Käyttäjätilin sähköpostia ei voitu lähettää.",
     "administratorSettingsDoNotMeetServer": "Ylläpitäjän asetukset eivät täytä palvelimen vaatimuksia.",
@@ -732,24 +734,24 @@
     "backupStateNoLongerPermitsControl": "Varmuuskopion nykyinen tila ei enää salli kyseistä toimintoa.",
     "causeCouldNotDetermined": "Syytä ei voitu määrittää.",
     "changeSaveReceiptAndSynchronizationState": "Muutosta ei tallennettu, eikä sivun sisältö muuttunut.",
-    "checkCurrentBackupBeforeRetrying": "Tarkista nykyinen varmuuskopio ennen kuin yrität uudelleen.",
-    "checkCurrentJobStateBeforeDeciding": "Tarkista työn nykyinen tila ennen kuin päätät, yritätkö uudelleen.",
-    "checkCurrentListBeforeTryingDifferent": "Tarkista nykyinen luettelo ennen kuin yrität toista kohdetta.",
-    "checkCurrentServerSettingsBeforeTrying": "Tarkista palvelimen nykyiset asetukset ennen kuin yrität uudelleen.",
-    "checkCurrentServerSetupStateBefore": "Tarkista palvelimen määrityksen nykyinen tila ennen kuin yrität uudelleen.",
-    "checkCurrentStateAndUseNew": "Tarkista nykyinen tila ja aloita uusi varmuuskopio vain, jos tarvitset sellaisen.",
+    "checkCurrentBackupBeforeRetrying": "Tarkista nykyinen varmuuskopio, ennen kuin yrität uudelleen.",
+    "checkCurrentJobStateBeforeDeciding": "Tarkista työn nykyinen tila, ennen kuin päätät, yritätkö uudelleen.",
+    "checkCurrentListBeforeTryingDifferent": "Tarkista nykyinen luettelo, ennen kuin yrität toista kohdetta.",
+    "checkCurrentServerSettingsBeforeTrying": "Tarkista palvelimen nykyiset asetukset, ennen kuin yrität uudelleen.",
+    "checkCurrentServerSetupStateBefore": "Tarkista palvelimen määrityksen nykyinen tila, ennen kuin yrität uudelleen.",
+    "checkCurrentStateAndUseNew": "Tarkista nykyinen tila ja aloita uusi varmuuskopiointi vain, jos tarvitset sellaisen.",
     "checkEmailAndPassword": "Tarkista sähköposti ja salasana.",
     "checkServerSecretStorageThenSave": "Tarkista palvelimen salaisten tietojen tallennustila ja tallenna sitten samat asetukset uudelleen.",
     "checkServerStateThenLoadSettings": "Tarkista palvelimen tila ja lataa sitten asetukset uudelleen.",
     "createNewBackupAndInspectServer": "Luo uusi varmuuskopio ja tarkista palvelimen tallennustila, jos virhe toistuu.",
     "currentAccountNotAuthorizedForOperation": "Nykyisellä käyttäjätilillä ei ole oikeuksia tähän toimintoon.",
-    "currentStateMustCheckedBeforeRetry": "Nykyinen tila on tarkistettava ennen kuin uudelleenyritystä voidaan pitää turvallisena.",
+    "currentStateMustCheckedBeforeRetry": "Nykyinen tila on tarkistettava, ennen kuin uudelleenyritystä voidaan pitää turvallisena.",
     "currentStateMustCheckedBeforeRetrying": "Nykyinen tila on tarkistettava ennen uudelleen yrittämistä.",
     "dnsVerificationServiceTemporarilyUnavailable": "DNS-vahvistuspalvelu on tilapäisesti poissa käytöstä.",
-    "doNotAssumeUnchangedRetrySafe": "Älä oleta uudelleen yrittämisen olevan turvallista ennen kuin palvelimen tallennustila on korjattu.",
+    "doNotAssumeUnchangedRetrySafe": "Älä oleta uudelleen yrittämisen olevan turvallista, ennen kuin palvelimen tallennustila on korjattu.",
     "doNotKeepRetryingIdentifierNew": "Älä jatka tämän pyynnön uudelleen yrittämistä; lataa ensin uudelleen, minkä jälkeen uusi yritys on turvallinen.",
     "doNotResumeFailedJobStart": "Älä jatka epäonnistunutta työtä; aloita sen sijaan uusi vienti.",
-    "doNotRetryBeforeLoadingLatest": "Älä yritä uudelleen ennen kuin olet ladannut uusimmat palvelinasetukset.",
+    "doNotRetryBeforeLoadingLatest": "Älä yritä uudelleen, ennen kuin olet ladannut uusimmat palvelinasetukset.",
     "doNotRetryDirectRequestUnchanged": "Älä yritä tätä lähetystä uudelleen sellaisenaan; käytä jatkettavaa lähetystä.",
     "doNotRetryDirectRequestUnchanged2": "Älä yritä tätä lähetystä uudelleen sellaisenaan; käytä jatkettavaa arkistolähetystä.",
     "doNotRetrySetupRequestSign": "Älä yritä tätä määrityspyyntöä uudelleen; kirjaudu sisään olemassa olevalla ylläpitäjän käyttäjätilillä.",
@@ -761,7 +763,7 @@
     "formStorageTemporarilyLockedByAnother": "Lomakkeen tallennustila lukittiin tilapäisesti toisen palvelinoperaation vuoksi.",
     "leafenArchiveLargerThanOneDirect": "Tämä Leafen-arkisto on liian suuri yhteen suoraan tuontiin.",
     "leafenDidNotReceiveServerResponse": "Leafen ei saanut palvelimelta vastausta.",
-    "leafenRebuildingOrganizationStorageUsageState": "Leafen rakentaa uudelleen organisaation tallennustilan käytön tilaa.",
+    "leafenRebuildingOrganizationStorageUsageState": "Leafen laskee organisaation tallennustilan käyttöä uudelleen.",
     "leafenServiceCouldNotCompleteOperation": "Leafen-palvelu ei voinut suorittaa toimintoa loppuun.",
     "isolatedRecordNotAppliedYourRequested": "Keskeneräinen tietue jätettiin sivuun, muutostasi ei tallennettu ja sivun sisältö on ennallaan.",
     "jobCannotRetriedStartReplacementExport": "Tätä työtä ei voi yrittää uudelleen; aloita korvaava vienti.",
@@ -769,55 +771,58 @@
     "keepDiagnosticReferenceAndAskServer": "Säilytä diagnostiikkaviite ja pyydä palvelimen ylläpitäjää korjaamaan palvelimen tallennustila.",
     "lastConfirmedSavedStateRestoredSo": "Viimeksi vahvistettu tallennettu tila palautettiin, joten sama muutos on turvallista yrittää uudelleen.",
     "loadCurrentReportAndUseNew": "Lataa nykyinen raportti ja päivitä sen jälkeen uudelleen.",
-    "loadCurrentReportBeforeRefreshingAgain": "Lataa nykyinen raportti ennen kuin päivität uudelleen.",
-    "loadCurrentReportBeforeTryingAgain": "Lataa nykyinen raportti ennen kuin yrität uudelleen.",
+    "loadCurrentReportBeforeRefreshingAgain": "Lataa nykyinen raportti, ennen kuin päivität uudelleen.",
+    "loadCurrentReportBeforeTryingAgain": "Lataa nykyinen raportti, ennen kuin yrität uudelleen.",
     "newerOrIncompatibleStatePreventedOperation": "Uudempi tai yhteensopimaton tila esti tämän toiminnon.",
     "noNewArchivePublishedAndSource": "Uutta arkistoa ei luotu, eikä lähdetyötila tai aiemmat arkistot muuttuneet.",
     "noNewSignInSessionCreated": "Uutta kirjautumisistuntoa ei luotu eikä olemassa olevia istuntoja muutettu.",
     "notKnownWhetherRetryingSafeUntil": "Ei tiedetä, onko uudelleen yrittäminen turvallista, ennen kuin nykytila on tarkistettu.",
     "organizationStorageAuthorityInconsistent": "Organisaation tallennustilan käytön tietue on ristiriitainen.",
-    "organizationDlpBlocksOperation": "Organisaatiosi tietojen katoamisen estokäytäntö estää tämän.",
+    "organizationDlpBlocksOperation": "Organisaatiosi tietojen menetyksen estokäytäntö estää tämän.",
     "takeOutTermOrAskAboutDlp": "Poista mahdollinen arkaluonteinen termi ja yritä uudelleen tai kysy organisaation ylläpitäjältä, jos et ole varma.",
     "organizationSettingsDoNotAllowOperation": "Organisaatiosi tai tiimitilasi asetukset eivät salli tätä.",
     "organizationStorageLimitWouldExceeded": "Organisaation tallennustilan raja ylittyisi.",
     "serverDiskAlmostFull": "Palvelimen levy on lähes täynnä.",
     "askServerAdministratorToFreeSpace": "Pyydä palvelimen ylläpitäjää vapauttamaan levytilaa; se toimii taas, kun tilaa on.",
     "safeRetryOnceServerHasRoom": "Sama asia voidaan yrittää turvallisesti uudelleen, kun palvelimella on tilaa.",
-    "serverDiskTooSmall": "Palvelimen levy on liian pieni tallentamaan tämän.",
+    "serverStoppedInThisStep": "Palvelin pysähtyi kolme kertaa kesken tämän vaiheen, todennäköisesti muistin loppumisen vuoksi.",
+    "askServerAdministratorForMoreMemory": "Pyydä palvelimen ylläpitäjää antamaan sille lisää muistia. Vaihe onnistuu, kun palvelimella on enemmän muistia.",
+    "safeRetryOnceServerHasMoreMemory": "Voit turvallisesti yrittää samaa uudelleen, kun palvelimella on enemmän muistia.",
+    "serverDiskTooSmall": "Palvelimen levy on liian pieni, jotta tämä mahtuisi sille.",
     "askServerAdministratorForLargerDisk": "Pyydä palvelimen ylläpitäjältä suurempaa levyä.",
     "freeServerDiskOrMoveDataFolder": "Vapauta tilaa sen levyltä tai siirrä datakansio suuremmalle levylle; se toimii taas, kun tilaa on.",
     "moveDataFolderToLargerDisk": "Siirrä datakansio suuremmalle levylle.",
     "railwayVolumeAlmostFull": "Palvelimen Railway-taltio on lähes täynnä.",
-    "railwayVolumeTooSmall": "Palvelimen Railway-taltio on liian pieni tallentamaan tämän.",
-    "growRailwayVolume": "Avaa Railway-projektissa palveluun liitetty volyymi ja valitse Live Resize. Volyymit kasvavat Hobby- ja Pro-sopimuksissa; Trial- tai Free-sopimuksen volyymi pysyy 0,5 Gt:ssa.",
+    "railwayVolumeTooSmall": "Palvelimen Railway-taltio on liian pieni, jotta tämä mahtuisi sille.",
+    "growRailwayVolume": "Avaa Railway-projektissa palveluun liitetty taltio ja valitse Live Resize. Taltiota voi suurentaa Hobby- ja Pro-tilauksissa; Trial- tai Free-tilauksen taltio pysyy 0,5 Gt:n kokoisena.",
     "storedFilesDiskAway": "Levy, jolla tämä palvelin säilyttää tiedostoja, ei ole yhdistetty.",
     "askServerAdministratorToConnectDisk": "Pyydä palvelimen ylläpitäjää yhdistämään levy uudelleen. Se toimii taas, kun levy on jälleen yhdistetty.",
-    "connectStoredFilesDisk": "Yhdistä levy uudelleen (palvelimen datakansion storage). Se toimii taas, kun levy on jälleen yhdistetty.",
-    "readDoesNotChangeSavedData": "Tämä luku ei muuta tallennettuja tietoja, joten uudelleen yrittäminen on turvallista.",
-    "reloadCurrentBackupBeforeChoosingAnother": "Lataa nykyinen varmuuskopio uudelleen ennen kuin valitset toisen toiminnon.",
+    "connectStoredFilesDisk": "Yhdistä levy uudelleen (palvelimen datakansion alikansio storage). Se toimii taas, kun levy on jälleen yhdistetty.",
+    "readDoesNotChangeSavedData": "Tämä lukutoiminto ei muuta tallennettuja tietoja, joten uudelleen yrittäminen on turvallista.",
+    "reloadCurrentBackupBeforeChoosingAnother": "Lataa nykyinen varmuuskopio uudelleen, ennen kuin valitset toisen toiminnon.",
     "reloadCurrentBackupStateBeforeContinuing": "Lataa nykyinen varmuuskopion tila uudelleen ennen jatkamista.",
-    "reloadCurrentStateBeforeDecidingWhether": "Lataa nykytila uudelleen ennen kuin päätät, yritätkö uudelleen.",
+    "reloadCurrentStateBeforeDecidingWhether": "Lataa nykytila uudelleen, ennen kuin päätät, yritätkö uudelleen.",
     "reloadSignInPageAndStart": "Päivitä kirjautumissivu ja kirjaudu uudelleen sisään.",
-    "removeUnneededFilesOrAskOrganization": "Poista tarpeettomat tiedostot tai pyydä organisaation laskutuksen ylläpitäjää nostamaan rajaa.",
+    "removeUnneededFilesOrAskOrganization": "Poista tarpeettomat tiedostot tai pyydä organisaation laskutusylläpitäjää nostamaan rajaa.",
     "reportChangedAfterScreenLoaded": "Raportti muuttui tämän näytön lataamisen jälkeen.",
-    "requestIdentifierBelongsDifferentOperation": "Tämä pyyntö on jo käytetty toiseen toimintoon.",
-    "requestIdentifierBelongsDifferentReportRefresh": "Tämä pyyntö on jo käytetty toisen raportin päivitykseen.",
+    "requestIdentifierBelongsDifferentOperation": "Tätä pyyntöä on jo käytetty toiseen toimintoon.",
+    "requestIdentifierBelongsDifferentReportRefresh": "Tätä pyyntöä on jo käytetty toiseen raportin päivitykseen.",
     "requestedItemNoLongerExistsOr": "Pyydettyä kohdetta ei ole enää olemassa, tai se ei ole näkyvissä tälle käyttäjätilille.",
-    "retryExportAfterOtherServerOperation": "Yritä tätä vientiä uudelleen, kun toinen palvelintoiminto on päättynyt.",
-    "retryExportJobAfterServerStorage": "Yritä tätä vientitehtävää uudelleen, kun palvelimen tallennustila on palautunut.",
+    "retryExportAfterOtherServerOperation": "Yritä tätä vientiä uudelleen, kun toinen palvelinoperaatio on päättynyt.",
+    "retryExportJobAfterServerStorage": "Yritä tätä vientityötä uudelleen, kun palvelimen tallennustila on palautunut.",
     "retryOnlyAfterAccountOrPermission": "Yritä uudelleen vasta, kun käyttäjätili tai käyttöoikeus on muuttunut.",
     "retryOnlyAfterOrganizationSettingChanges": "Yritä uudelleen vasta, kun kyseinen asetus on muuttunut.",
-    "retrySameContentChangeAfterOther": "Yritä samaa sisältömuutosta uudelleen, kun toinen palvelintoiminto on päättynyt.",
+    "retrySameContentChangeAfterOther": "Yritä samaa sisältömuutosta uudelleen, kun toinen palvelinoperaatio on päättynyt.",
     "retrySameContentChangeAfterServer": "Yritä samaa sisältömuutosta uudelleen, kun palvelimen tallennustila on palautunut.",
     "retrySameContentChangeNow": "Yritä samaa sisältömuutosta uudelleen nyt.",
     "changeTooLargeForOneChange": "Tämä on liian suuri muutettavaksi kerralla. Yhteen muutokseen mahtuu enintään 64 Mt, teksti mukaan lukien.",
     "pageKeepsWhatItHadBefore": "Sivu on ennallaan.",
-    "makeTheChangeInParts": "Tee muutos osissa: poista ensin suuren avattavan lohkon tai osion sisällä olevat lohkot osissa ja liitä pitkä teksti osissa.",
+    "makeTheChangeInParts": "Tee muutos osissa: poista ensin suuren supistettavan lohkon tai osion sisällä olevat lohkot osissa ja liitä pitkä teksti osissa.",
     "sameSizeIsRefusedAgain": "Sama koko hylätään jälleen; kun se on jaettu, uudelleen yrittäminen on turvallista.",
     "linkCannotBeKeptHere": "Tämä muutos linkittää sivun tai lohkon, jota ei voi linkittää tähän.",
     "chooseAnotherPageOrRefresh": "Valitse toinen sivu tai päivitä sivu ja yritä uudelleen.",
     "sameLinkIsRefusedAgain": "Saman kohteen linkittäminen uudelleen hylätään jälleen.",
-    "retrySameDomainVerificationAfterDns": "Yritä samaa domainin vahvistusta uudelleen, kun DNS-vahvistuspalvelu on palautunut.",
+    "retrySameDomainVerificationAfterDns": "Yritä samaa verkkotunnuksen vahvistusta uudelleen, kun DNS-vahvistuspalvelu on palautunut.",
     "retrySameFileOperationAfterOther": "Yritä samaa tiedostotoimintoa uudelleen, kun toinen palvelinoperaatio on päättynyt.",
     "retrySameFileOperationAfterServer": "Yritä samaa tiedostotoimintoa uudelleen, kun palvelimen tallennustila on palautunut.",
     "retrySameFormOperationAfterOther": "Yritä samaa lomaketoimintoa uudelleen, kun toinen palvelinoperaatio on päättynyt.",
@@ -836,7 +841,7 @@
     "safeRetrySameContentChangeAfter2": "Saman sisältömuutoksen voi yrittää uudelleen turvallisesti, kun tallennustila on palautunut.",
     "safeRetrySameDlpPolicySave": "Saman DLP-käytännön tallennuksen voi yrittää uudelleen turvallisesti, kun tallennustila on palautunut.",
     "safeRetrySameDlpPolicySave2": "Saman DLP-käytännön tallennuksen voi yrittää uudelleen turvallisesti, kun väliaikainen lukitus on poistunut.",
-    "safeRetrySameDomainVerificationAfter": "Saman domainin vahvistuksen voi yrittää uudelleen turvallisesti, kun palvelu on palautunut.",
+    "safeRetrySameDomainVerificationAfter": "Saman verkkotunnuksen vahvistuksen voi yrittää uudelleen turvallisesti, kun palvelu on palautunut.",
     "safeRetrySameFileOperationAfter": "Saman tiedostotoiminnon voi yrittää uudelleen turvallisesti, kun tallennustila on jälleen käytettävissä.",
     "safeRetrySameFileOperationAfter2": "Saman tiedostotoiminnon voi yrittää uudelleen turvallisesti, kun tallennustila on palautunut.",
     "safeRetrySameFileOperationAfter3": "Saman tiedostotoiminnon voi yrittää uudelleen turvallisesti, kun väliaikainen lukitus on poistunut.",
@@ -849,7 +854,7 @@
     "safeRetryWithSameJobIdentifier": "Samaa työtä voi yrittää uudelleen turvallisesti.",
     "safeRetryWithSameJobIdentity": "Samaa työtä voi yrittää uudelleen turvallisesti.",
     "safeSignInInsteadCreatingAnother": "On turvallista kirjautua sisään sen sijaan, että loisit uuden käyttäjätilin.",
-    "safeStartNewProviderSignIn": "Voit huoletta aloittaa uuden palveluntarjoajan kirjautumisen myöhemmin.",
+    "safeStartNewProviderSignIn": "Voit turvallisesti aloittaa kirjautumisen palveluntarjoajan kautta uudelleen myöhemmin.",
     "safeTryAgainAfterCorrectingDetails": "Voit yrittää uudelleen turvallisesti, kun olet korjannut tiedot.",
     "safeTryAgainAfterCorrectingInput": "Voit yrittää uudelleen turvallisesti, kun olet korjannut syötteen.",
     "safeTryAgainAfterWait": "Voit yrittää uudelleen turvallisesti odotuksen jälkeen.",
@@ -857,13 +862,13 @@
     "serverDataMovedElsewhere": "Tämän palvelimen tiedot siirrettiin toiselle palvelimelle.",
     "doItOnNewServer": "Tee se uudella palvelimella.",
     "serverDataMovedNoRetry": "Täällä uudelleen yrittäminen ei tallenna sitä.",
-    "serverIsStandby": "Tämä palvelin on varapalvelin: se seuraa ensisijaista palvelinta eikä ota vastaan omia muutoksia.",
-    "doItOnPrimary": "Tee se ensisijaisella palvelimella.",
+    "serverIsStandby": "Tämä palvelin on varapalvelin: se seuraa pääpalvelinta eikä ota vastaan omia muutoksia.",
+    "doItOnPrimary": "Tee se pääpalvelimella.",
     "sameRequestIdentityCanRetriedSafely": "Saman pyynnön voi yrittää uudelleen turvallisesti lyhyen odotuksen jälkeen.",
     "saveSameDlpPolicyAgainAfter": "Tallenna sama DLP-käytäntö uudelleen, kun palvelimen tallennustila palautuu.",
     "saveSameDlpPolicyAgainAfter2": "Tallenna sama DLP-käytäntö uudelleen, kun toinen palvelinoperaatio on päättynyt.",
     "serverAccountStorageTemporarilyUnavailable": "Palvelimen käyttäjätilien tallennustila ei ole tilapäisesti käytettävissä.",
-    "serverCannotCurrentlyConfirmResourceState": "Palvelin ei voi tällä hetkellä vahvistaa resurssinsa tilaa.",
+    "serverCannotCurrentlyConfirmResourceState": "Palvelin ei voi tällä hetkellä vahvistaa resurssiensa tilaa.",
     "serverCouldNotCompleteAdministratorSettings": "Palvelin ei voinut viimeistellä ylläpitäjän asetusten tallennusta.",
     "serverCouldNotCompleteAdministratorSetup": "Palvelin ei voinut viimeistellä ylläpitäjän määrityspyyntöä.",
     "serverCouldNotCompleteBackupLifecycle": "Palvelin ei saanut varmuuskopiota valmiiksi.",
@@ -904,7 +909,7 @@
     "waitForCompletionThenRetryDownload": "Odota valmistumista ja yritä sitten latausta uudelleen.",
     "waitForOtherServerOperationFinish": "Odota, että toinen palvelimen toiminto päättyy, ja yritä sitten uudelleen.",
     "waitForStorageReconciliationAdvanceThen": "Odota hetki, että tallennustila ehtii ajan tasalle, ja yritä sitten samaa toimintoa uudelleen.",
-    "waitMomentBeforeTryingAgain": "Odota hetki ennen kuin yrität uudelleen.",
+    "waitMomentBeforeTryingAgain": "Odota hetki, ennen kuin yrität uudelleen.",
     "workspaceChangedWhileExportRunning": "Työtila muuttui viennin ollessa käynnissä.",
     "youNotSignedInAndNo": "Et ollut kirjautuneena, eikä käyttäjätilin tietoja muutettu.",
     "pageIsLocked": "Sivu on lukittu, joten muutoksia ei voi tehdä.",
@@ -948,19 +953,22 @@
     "importPageInTrash": "Sivu, johon tämä tuodaan, on roskakorissa, joten mitään ei tuotu.",
     "restorePageThenImportAgain": "Palauta sivu roskakorista ja tuo sitten uudelleen.",
     "importPageDeletedForGood": "Sivu, johon tämä tuodaan, poistettiin pysyvästi, joten mitään ei tuotu.",
-    "ownerBringsDeletedPageBack": "30 päivän kuluessa työtilan omistaja voi palauttaa sen kohdasta Turvallisuus → Tietojen säilytys; palauta sen jälkeen sivu roskakorista ja tuo uudelleen.",
+    "ownerBringsDeletedPageBack": "30 päivän kuluessa työtilan omistaja voi palauttaa sen kohdasta Suojaus → Tietojen säilytys; palauta sen jälkeen sivu roskakorista ja tuo uudelleen.",
     "importAgainOnceRestored": "Uudelleen yrittäminen ei tuo sitä, ennen kuin sivu on palautettu.",
     "pageInTrashCantChange": "Roskakorissa olevaa sivua ei voi muuttaa, ennen kuin se palautetaan.",
     "restorePageThenTryAgain": "Palauta sivu roskakorista ja yritä uudelleen.",
     "tryAgainOnceRestored": "Uudelleen yrittäminen ei onnistu, ennen kuin sivu on palautettu.",
     "databaseItemInTrashCantChange": "Roskakorissa olevaa tietokannan kohdetta ei voi muuttaa, ennen kuin se palautetaan.",
     "restoreDatabaseItemThenTryAgain": "Palauta kohde roskakorista ja yritä uudelleen.",
-    "lockChangedSince": "Sivu lukittiin tai avattiin lukituksesta muualla sillä välin, joten täällä tehty muutos ei tullut voimaan.",
-    "archiveChangedSince": "Sivu arkistoitiin tai poistettiin arkistosta muualla sillä välin, joten täällä tehty muutos ei tullut voimaan.",
+    "lockChangedSince": "Sivu lukittiin tai sen lukitus avattiin muualla sillä välin, joten täällä tehty muutos ei tullut voimaan.",
+    "archiveChangedSince": "Sivu arkistoitiin tai palautettiin arkistosta muualla sillä välin, joten täällä tehty muutos ei tullut voimaan.",
     "placeChangedSince": "Sivu siirrettiin muualle sillä välin, joten täällä tehty siirto ei tullut voimaan.",
     "trashChangedSince": "Sivu siirrettiin roskakoriin tai palautettiin sieltä muualla sillä välin, joten täällä tehty muutos ei tullut voimaan.",
     "viewChangedSince": "Tämä näkymä poistettiin tai samaa asetusta muutettiin muualla sillä välin, joten täällä tehty muutos ei tullut voimaan.",
     "databaseItemGoneSince": "Tämä tietokannan kohde poistettiin sillä välin pysyvästi muualla tai suljettiin sinulta, joten täällä tehty muutos ei tullut voimaan.",
+    "blockKindKept": "Lohko, joka näkyy synkronoiduissa kopioissa tai jossa on tiedosto tai tietokanta, menettäisi tämän sisällön toisentyyppisenä lohkona, joten se jätettiin ennalleen.",
+    "addBlockBelowInstead": "Jos tarvitset siihen tekstiä, lisää sen alle uusi lohko.",
+    "sameTurnIsRefusedAgain": "Lohko ei muutu, vaikka yrittäisit uudelleen.",
     "changeAgainAsItStands": "Tarkista nykyinen tilanne ja tee muutos uudelleen, jos haluat yhä.",
     "tryAgainAsItStands": "Muutoksen tekeminen uudelleen nykyisestä tilanteesta on turvallista.",
     "tryAgainOnceDatabaseItemRestored": "Uudelleen yrittäminen ei onnistu, ennen kuin kohde on palautettu.",
@@ -972,7 +980,7 @@
     "optionsInUseLeftOut": "Tämä muutos jättää pois vaihtoehtoja, joita sivut käyttävät.",
     "keepOptionsOrDeleteOneByOne": "Säilytä ne vaihtoehdot tai poista ne yksi kerrallaan kunkin vaihtoehdon valikosta.",
     "optionsRefusedUntilKeptOrDeleted": "Uusi yritys sellaisenaan hylätään samasta syystä.",
-    "providerEmailUnverified": "Kirjautumisen tarjoaja ei ilmoita tätä sähköpostiosoitetta vahvistetuksi.",
-    "providerEmailUnverifiedNext": "Pyydä ylläpitäjää saamaan tarjoaja lähettämään se vahvistettuna tai lisäämään sinut yrityshakemiston kautta."
+    "providerEmailUnverified": "Kirjautumispalvelun tarjoaja ei ilmoita tätä sähköpostiosoitetta vahvistetuksi.",
+    "providerEmailUnverifiedNext": "Pyydä ylläpitäjää huolehtimaan siitä, että tarjoaja lähettää sen vahvistettuna, tai lisäämään sinut yrityksen hakemiston kautta."
   }
 }

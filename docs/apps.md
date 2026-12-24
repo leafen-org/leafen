@@ -1,7 +1,7 @@
 # Page plugins
 
-**New apps are built on Leafen's app platform**: [Building apps for the app
-platform](platform-apps.md). Page plugins already made keep running — nothing
+**New apps are built on Leafen's app platform**:
+[Building an app for Leafen's app platform](platform-apps.md). Page plugins already made keep running — nothing
 here changes for them — and a small tool that keeps its data in an
 organization's pages and databases can still be a page plugin
 (`leafen app init --page-plugin`).
@@ -139,7 +139,7 @@ runs them and lists every problem.
 | `personAccess` | What the person's token may do through the plugin: `openedFile`, `read`, `content`, `structure` or `admin`, each within what the person may do themselves. `admin` is `structure` and, used by a workspace's owner, that workspace's settings and members; the server's and an organization's administration, and the person's own sign-in, keys and connections, are never a plugin's. `openedFile`, the narrowest, is for file openers: the token a screen gets when a person opens a file with it reads that file, uploads, and saves to that block or to a copy it keeps beside it — nothing else of the person's, the display name its context gives an editing screen aside — and the plugin's own storage; anywhere else the plugin has no token. An injected script in such a screen stops at the document it opened |
 | `data` | The data structure's setup files: each entry is `key`, `file` (its setup file under `data/`) and, if needed, `locked`, `hidden` or `perPerson` (see [Data](#data)) |
 | `network` | Outside addresses (see [Reaching outside](#reaching-outside)) |
-| `device` | Browser features for the frame: `camera`, `microphone`, `geolocation`, `clipboard-write`, `fullscreen` |
+| `device` | What the screen may ask for: `geolocation` ([Where the person is](#where-the-person-is)), `clipboard-write`, `fullscreen`. `camera` and `microphone` are still read, and do nothing: browsers give neither to a plugin's screen |
 | `realtime`, `kv`, `guests` | Live rooms, the temporary store, public guests |
 | `workers`, `schedules`, `webhooks`, `events`, `actions` | Server-side logic and what runs it |
 | `endpoints` | Standard protocol servers for programs outside Leafen (see [Reaching outside](#reaching-outside)) |
@@ -220,6 +220,18 @@ a classic worker (the frame's own address isn't its origin, and module workers
 don't start there). Build it as a single-page app — the channel belongs to one
 document.
 
+The pictures, sounds, films and fonts the screen read are kept in the person's
+browser and handed to it at its next opening, nothing sent again: what a script
+gives an `<img>`, an `<audio>`, a `<video>` or a `FontFace`, what the page's
+HTML names in their `src`, and what a style sheet in its `<head>` names. So is
+what the screen reads itself from its own files with `fetch` or
+`XMLHttpRequest`, such as an engine's WebAssembly or its data, but not in a
+worker it starts. The addresses still read as the plugin gave them. Scripts and
+styles, fetched or not, come from the server at each opening, compressed
+([more](platform-apps.md#pictures-sounds-and-fonts), the same for both kinds of
+app). A new version starts anew, and a plugin removed, stopped or taken back
+leaves none of its files.
+
 A person can open the screen in its full window: Leafen leaves out its
 sidebar and page header and keeps only its own bar (the plugin's name, "Page plugin" and
 the way back). Opened from its home-screen icon, the plugin starts there. The
@@ -291,6 +303,18 @@ approved addresses ([Reaching outside](#reaching-outside)).
 Leafen draws the plugin's header, confirmations and notices outside the frame. An
 plugin never asks for a person's Leafen password.
 
+### Where the person is
+
+With `geolocation` in `device` the screen asks where its person is as on any web
+page, by `navigator.geolocation` and `navigator.permissions`. Leafen asks the person
+the first time, for your plugin alone and by its name, whatever they let Leafen or
+another plugin know before, and remembers what they said: after a no it asks
+nothing more, and the screen hears error 1 at once. They change it whenever they
+like on the *Page plugins* screen. A `watchPosition` going on then ends with error 1,
+as it does when the plugin is stopped, and rests while the page is out of sight.
+Ask as the person presses something that needs it, and let them go on without it. A
+guest's screen, and one that says nothing of `geolocation`, hears error 1.
+
 ### Words in each language
 
 Leafen speaks 58 languages, and so can a plugin's screen, in the form an app
@@ -321,7 +345,14 @@ panel docks at the page's right, where discussions dock.
 In both, the screen connects as usual and `context` adds `place` (`"page"`,
 `"block"` or `"sidePanel"`) and `pageId`; a block also has `blockId`, `block`
 (its key), `props` and `editable`. Read the page with `api` within what the plugin
-may read. A block's calls:
+may read.
+
+Both stand beside what the person writes, so their code moves the focus only
+once the person pressed in the screen: a `focus()` before that does nothing, and
+a `<dialog>` it opens, a field it selects or a form it checks goes without the
+focus. Focus a field at their press, never as the screen opens or draws anew.
+
+A block's calls:
 
 | Call | What it does |
 |---|---|
@@ -513,6 +544,13 @@ An action names a worker function and how it runs:
   that asked, it then runs without asking until the hour ends. An
   administrator who oversees an organization makes every action there ask
   first, with no hour on the plugin's screen.
+  The windows Leafen opens for a plugin's screen — this one, a credential's,
+  an outside link's — come one at a time, their buttons waiting a moment as
+  each shows. While one stands the screen has neither the keyboard nor the
+  whole screen: wait for the answer before you focus anything, as a screen that
+  goes on taking the focus is stopped, and the person opens it again. Turned
+  down three times running within a minute, a plugin's next asks are declined
+  with no window until the person presses something in its screen again.
 - `pressApproves: true`, beside `requiresApproval`, is for an action the
   plugin's screen runs only from a control that names it and shows its input —
   an approver's "Approve", a form's "Send": the person's press there is their
@@ -622,7 +660,7 @@ What a function receives depends on what ran it:
 | Incoming webhook | `{hook, delivery, contentType, body (base64), receivedAt, tenancy}` (`tenancy` for a call to an organization's address) |
 | Schedule | `{schedule, at, tenancy, person}` (`person` for `perPerson` schedules) |
 | Data change | `{event, change: {type, entityId, entityType, pageId, actor, workspaceId, data}, tenancy, receivedAt}` |
-| Room message | `{room, tenancy, message, from}` — `from` is who sent it as Leafen knows them: `{person, name}` (the person's display name, empty when they have none — never an address) or `{guest}` (never what the message says); the output goes to the whole room |
+| Room message | `{room, tenancy, message, from}` — `from` is who sent it as Leafen knows them: `{person, name}` (the person's display name, empty when they have none — never an address) or `{guest}` (never what the message says); the output goes to the whole room, guests as well, who read a name you put in it |
 
 Host functions (module `extism:host/user`, one memory offset in and out, JSON):
 
@@ -651,7 +689,9 @@ Each run has 64 MB of memory, 10 seconds, 200 host calls and 1 MB of output
 256) or `timeoutSeconds` (up to 60) for itself. An action past its time
 answers `LEAFEN_APP_ACTION_TIMED_OUT` (HTTP 504), so its screen can say so.
 Its clock is the server's and its random numbers are fresh for each run.
-On a server or a desktop each worker is a process of its own.
+On a server or a desktop each worker is a process of its own. On Windows, a
+run that computes for more than two and a half seconds of any ten comes after
+everything else on the computer until it ends.
 A worker marked `"longRunning": true` names a function in `run` that Leafen
 keeps running in each organization the plugin has a workspace in — for a
 connection with no webhooks, such as IMAP IDLE or MQTT. Each run is a worker
@@ -753,9 +793,9 @@ a column, an option, a comment, a value a step writes:
   "steps": [ … ] }
 ```
 
-What an organization shares is made in its owner's language and a person's
-own data in theirs, Korean or English as Leafen's own texts are; a language
-without names takes the English ones, else the steps as written. Every
+What an organization shares is made in the language its owner reads Leafen in
+and a person's own data in theirs, whichever of its languages that is; a
+language without names takes the English ones, else the steps as written. Every
 string value and `properties` key that is a written name, and in a schema
 the quoted column names, the quoted texts that are a written name and the
 columns a formula's `prop("…")` names, take that language's name; no two
@@ -776,8 +816,8 @@ Pages the plugin manages are marked so. The plugin's workspace and the teamspace
 people edit take its `name` in the language of the organization's owner; the
 view-only teamspace adds "· view only", and the root pages are named by what
 they hold — "Shared data", "Data the plugin keeps" and, in a person's own pages,
-"〈name〉 · my data" in that person's language — in Korean or English as
-Leafen's own texts are, the name falling back to the English one. People join
+"〈name〉 · my data" in that person's language, the name falling back to the
+English one. People join
 a plugin's workspace by being allowed to use the plugin, so it offers no invitation. Entries marked `perPerson` (a setup file's
 entries are all per-person or none) are made for each person the first time
 the plugin is reached for them in an organization — their first opening of it,
@@ -852,7 +892,12 @@ many rows the query keeps. So does a query in the table's order that reaches
 a row whose formulas or rollups read many related rows, going on after the
 last row it gave. With `countOnly: true` it gives just `total` — and when
 every condition is one of those above (no search, no nested groups) it counts
-5,000 rows a call without reading them.
+5,000 rows a call without reading them. While rows change between two pages,
+one nothing was done to still comes once; one whose own change moved it in the
+order may come again or not at all. When the sorts or filters of the view you
+read, or the order it reads in, changed meanwhile, the cursor may be refused
+(`400`, `LEAFEN_DATABASE_QUERY_CURSOR_INVALID`): send the query again without
+`cursor` and read it from its first page, in place of the pages read so far.
 One row is `GET /database-rows/{rowId}/page`; `POST
 /database-rows/{rowId}/page/values` (`{mutationId, values: {property: {type,
 value}}}`, a property by its ID or its name, `type` and `mutationId` optional)
@@ -901,18 +946,26 @@ comes) — never a group's people otherwise.
 that organization, for their screen or a run for them (an action run as the
 person, a per-person schedule), with the plugin's own marked `app` and other plugins'
 marked `otherApp` — so a plugin can read a person's `/workspaces/{id}/my-tasks` or
-inbox in each, each a window at a time to the last: `my-tasks?limit=` (up to
-500) gives the person's tasks by database and each database's own order (with
-`scope=sources`, the tasks of My tasks' sources, none until the person picks
-them, then everyone's; with `assignee=me` too, only the person's own there), and
-`notifications?state=unread&limit=` (up to 200) the unread newest first; call
-again with `?cursor=` the `nextCursor` while one comes. Without `limit`,
-`my-tasks` is the list My tasks shows: its first 500 tasks, sorted, `truncated`
-past them. To count them, ask rather than read to the end:
+inbox in each, each a window at a time to the last: `my-tasks?scope=all&limit=`
+(up to 500) gives the person's own tasks in every task database they can read,
+by database and each database's own order, `inSources` true on those in a task
+database they picked as one of My tasks' sources (`scope=sources&assignee=me`
+gives those alone, the tasks My tasks shows the person, none until they pick a
+source; `scope=sources`, everyone's tasks there, which My tasks' views filter),
+and `notifications?state=unread&limit=` (up to 200) the unread newest first; call
+again with `?cursor=` the `nextCursor` while one comes. **Name the `scope`.**
+Left out, `my-tasks` gives a plugin what `scope=all` does, as it did before Leafen
+0.10.3, only until the next minor release and for at least 90 days
+([Versions](#versions-and-compatibility)); then it gives what
+`scope=sources&assignee=me` does, as it already does an agent or a program with a
+key. `leafen app validate` and `build` warn of a file that reads `my-tasks` and
+names none. Without `limit`, `my-tasks` is one list: its first 500 tasks, sorted,
+`truncated` past them. To count them, ask rather than read to the end:
 `notifications?state=unread&kind=mention` answers how many unread mentions
 there are in `total` (`kind` is one of the items' kinds; `unreadCount` stays
-the whole inbox's), and `my-tasks?counts=due&today=<YYYY-MM-DD>&soonUntil=<YYYY-MM-DD>`
-the open tasks by when they are due on the person's own day, in `dueCounts`
+the whole inbox's), and
+`my-tasks?scope=all&counts=due&today=<YYYY-MM-DD>&soonUntil=<YYYY-MM-DD>` the
+open tasks by when they are due on the person's own day, in `dueCounts`
 (`overdue`, `today`, `soon` up to `soonUntil`, `later`, `undated`), each read
 seeing what the person sees; `due=overdue,today,soon` gives each of those its
 own window of up to `limit`, earliest due first (then by title), each task
@@ -930,7 +983,7 @@ under a page, or at the workspace's top without `parent`, that the person sees,
 as their sidebar lists them — not archived pages, a button's template pages, or
 pages hanging on a table row's cells, a caption, or a line or title that no
 longer mentions them (`{pages: [{id, title, icon, iconType, kind, created,
-updated, hasChildren}], more, nextCursor}`, a window at a time in the
+updated, hasChildren, position, teamspaceId}], more, nextCursor}`, a window at a time in the
 sidebar's order, `limit` up to 1000: call again with `?cursor=` the
 `nextCursor` while one comes, never take the first window for all — one may
 hold fewer pages than the limit, or none, while more follow; `hasChildren`
@@ -1155,7 +1208,8 @@ running for them; the plugin's own account has none.
   last leaves; it reads the room's messages to the server with
   `leafen_room_next` (also its clock) and sends to everyone with
   `leafen_room_send`, keeping its game in its own memory (an hour at most,
-  started again while the room stays occupied — keep what must survive in the
+  started again while the room stays occupied, five seconds later where it
+  failed or came back within five — keep what must survive in the
   store). The server runs up to 32 loops at once, fewer on one planned for
   less than 8 GiB of memory (two on 512 MiB); past that a room's messages to
   the server go unanswered. Trust `from`/`senders` to know who sent a message,
@@ -1164,7 +1218,7 @@ running for them; the plugin's own account has none.
   among the plugin's permissions. Without it Leafen removes peer connections from
   the plugin's pages and takes away frames the page makes itself (`srcdoc`,
   blank, `data:` or `blob:`); a plugin that declares it signals through its
-  rooms' messages and asks for the camera or microphone with `device`.
+  rooms' messages. No screen has the camera or the microphone.
 - **Temporary store** — `kv.maxBytes` (up to 64 MB) and `kv.maxTtlSeconds` (up to
   7 days) per organization, in memory: strings, hashes, lists and sorted sets.
   Its commands are `GET`, `SET`, `INCR`, `DEL`, `EXISTS`, `EXPIRE`, `TTL`,
@@ -1287,7 +1341,16 @@ for a plugin chosen for the connection.
   `example` — a sample, made to show how an app is built, marked "Sample" beside its name), `featured` ids, `retired` ids — entries
   the catalog still carries for the servers that installed them, which keep
   them and take their updates, but offers no other server — and `revoked`
-  versions (`id`, `packageHash`, `reason`). Leafen reads it every six hours — every
+  versions (`id`, `packageHash`, `reason`). An entry whose version needs a newer
+  Leafen than the one before it did (`minLeafen`) names that one in `older` — two
+  at most, the newest first, none of them revoked —, each with what the entry
+  said of its version alone: `version`, `minLeafen`, `package`, `languages`,
+  `network`, `risk`, `devices`, `screenshots`, `license`, `changes`, and for an
+  app on the app platform its `keyFingerprint`, `digest`, `uses`, `reaches`,
+  `agent` and `schedules`. A server is offered the newest version that installs
+  on it, to install or to update to, and names the newest with the Leafen it
+  needs (`newer` in `GET /admin/apps/catalogs`); a Leafen before 0.10.3 reads
+  past `older` and is offered the newest alone. Leafen reads a catalog every six hours — every
   hour while it can't, the app market naming it with when it was last read and
   a way to read it again —, fetches
   exactly the file and version an entry names — to disk, going on with a range
@@ -1305,11 +1368,15 @@ for a plugin chosen for the connection.
 - **Making a catalog** — `leafen app publish <signed package> --package-url …`
   writes the plugin's entry, `apps/<id>/app.json`, with the package's address and
   hashes, into a catalog's folder and copies the package beside it as its
-  release file, which stays a file of its own however large. `leafen app
+  release file, which stays a file of its own however large. Where the folder has
+  an entry for the plugin already, the version it had goes into the new entry's
+  `older` if the new one needs a newer Leafen than it did, so keep the folder
+  from one release to the next, and go on serving the packages its entries
+  name. `leafen app
   catalog <folder> --key <list key>` makes `catalog.json` and
   `catalog.json.sig` from a folder's entries (with its `featured.json`,
-  `retired.json` and `revoked.json`), reads them back as a server would and
-  prints the list key.
+  `retired.json` and `revoked.json`), leaves out the older versions those revoke,
+  reads them back as a server would and prints the list key.
   Serve each package at its entry's address and the two index files side by
   side; administrators add the catalog by the address of its `catalog.json`
   and its list key. `--screenshots <folder>` takes the plugin's screenshots,
@@ -1382,7 +1449,16 @@ for a plugin chosen for the connection.
 - The manifest's format is `schema: 1`. A change that breaks it comes with a new
   schema number.
 - `minLeafen` is checked at install: a server older than it refuses the plugin and
-  its review says why. A prerelease of Leafen counts as its release.
+  its review says why. From a catalog it is offered the newest version it can run,
+  where the catalog names one ([above](#distribution)). A prerelease of Leafen counts as its release.
+- A server installs a new version of a plugin from Leafen's official list, or
+  one Leafen carries, by itself, a few hours after the list has it, when no run
+  of the plugin is under way — unless its administrator turned **Update apps
+  automatically** off in Server admin → **Apps** (`autoUpdateOff` in
+  `PUT /admin/apps/settings`). One whose approval would differ from the version
+  installed in anything, or that changes a setup file of its `data`, waits for
+  the administrator's **Update**, as does every version from another catalog,
+  GitHub or a file. One that doesn't install leaves the version before as it was.
 - The SDK follows semantic versioning (now 0.1.0); its screen module and the
   channel it speaks change together.
 - Before a manifest field, channel call, host function or SDK interface is

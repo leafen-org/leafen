@@ -397,7 +397,9 @@ func restoreMCPPageVersion(ctx context.Context, app core.App, input notionMCPRes
 	}
 	inline := target.Database != nil && target.Database.Inline
 	// An untitled one as fetch calls it, which its person reads in the question (mcp_untitled_names.go).
-	title := mcpNamedOrCalled(page.GetString("title"), func() string { return mcpUntitledPageName(app, authority.PrincipalID, page) })
+	title := mcpNamedOrCalled(page.GetString("title"), func() string {
+		return mcpUntitledPageName(app, mcpReaderCloser(app, authority), authority.PrincipalID, page)
+	})
 	address, kind := mcpPageAddress(app, authority, pageID), "page"
 	if inline {
 		if held, err := readMCPVersionDatabase(app, authority, target, versions.At.VersionCursor); err != nil {
@@ -426,6 +428,24 @@ func restoreMCPPageVersion(ctx context.Context, app core.App, input notionMCPRes
 		case input.IncludeInlineDatabases:
 			what = "The databases inside the page are restored too."
 		}
+		if !inline {
+			words, err := mcpPageRestoreWords(ctx, app, authority.PrincipalID, pageID, *versions.At)
+			if err != nil {
+				return nil, notionMCPRestoreVersionOutput{}, failedBecause(errMCPToolFailed, err)
+			}
+			what += words
+		}
+		if database || input.IncludeInlineDatabases {
+			only := ""
+			if inline {
+				only = target.Database.ContainerID
+			}
+			words, err := mcpRowsGoingWords(ctx, app, authority.PrincipalID, pageID, only, *versions.At)
+			if err != nil {
+				return nil, notionMCPRestoreVersionOutput{}, failedBecause(errMCPToolFailed, err)
+			}
+			what += words
+		}
 		return nil, notionMCPRestoreVersionOutput{}, mcpConfirmationNeeded("Not restored yet: with user_confirmed: true, %q (%s) goes back to how it was at %s, and every edit after that time is undone, other people's too. %s Comments stay, those added after that time too; one on words the restore undoes is no longer marked in the text. "+mcpConfirmFirst,
 			title, address, mcpTimestamp(versions.At.CreatedAt, authority.clock()), what)
 	}
@@ -449,6 +469,7 @@ func restoreMCPPageVersion(ctx context.Context, app core.App, input notionMCPRes
 	}
 	return nil, notionMCPRestoreVersionOutput{
 		Status: "restored", StartedAt: mcpTimestamp(startedAt.UnixMilli(), authority.clock()),
-		Message: fmt.Sprintf("The %s is back as it was at that time; restoring the %s to its started_at time undoes this. Left to do: that to the person.", kind, kind),
+		Message: fmt.Sprintf("The %s is back as it was at that time.%s Restoring the %s to its started_at time undoes this. Left to do: that to the person.",
+			kind, mcpPageRestoredWords(result), kind),
 	}, nil
 }

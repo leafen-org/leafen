@@ -1,8 +1,8 @@
-// The Slideshow list's Presentation display options, as the original's
-// window: the presenter view or not, from the first slide or the one shown,
-// full screen or not, and on which screen — this one, the only one a page
-// may show on. The original's ask to reach more displays is the browser's
-// window management, which a slideshow drawn in the page has no use for.
+// The window of the Slideshow list's Presentation display options: the
+// presenter view or not, from the first slide or the one shown, full screen or
+// not, and on which screen — this one, the only one a page may show on. It
+// doesn't ask to reach more displays: that is the browser's window management,
+// which a slideshow drawn in the page has no use for.
 import { useState } from "react";
 import { t, type MessageKey } from "./i18n";
 import type { Started } from "./SlideshowButton";

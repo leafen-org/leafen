@@ -5,12 +5,12 @@
   "search": "Pesquisar pessoas",
   "property": "Propriedade a atribuir",
   "none": "Nenhuma pessoa encontrada",
-  "loadFailed": "Não foi possível carregar as pessoas para enviar.",
+  "loadFailed": "Não foi possível carregar as pessoas a quem enviar",
   "message": "Mensagem",
   "send": "Enviar",
   "sent": "Enviado para {{name}}",
   "sendFailed": "Não foi possível enviá-lo. Tente novamente.",
-  "cantSee": "Não é possível abrir",
+  "cantSee": "Não consegue abrir",
   "willShare": "Ao enviar, o conteúdo é partilhado com {{name}}",
   "cantShare": "{{name}} não consegue abrir isto e só alguém com acesso total o pode partilhar. Peça a alguém com acesso total que o partilhe."
 }

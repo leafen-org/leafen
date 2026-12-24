@@ -16,7 +16,7 @@ func (w *web) listsUpdate(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	// Nothing to change is missing_arguments, as Slack's.
+	// Nothing to change is missing_arguments.
 	if !slices.ContainsFunc([]string{"name", "description_blocks", "todo_mode", "template"}, func(name string) bool { return call.Args[name] != nil }) {
 		return nil, slackapi.Refuse("missing_arguments")
 	}

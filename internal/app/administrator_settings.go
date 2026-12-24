@@ -71,6 +71,9 @@ func projectAdministratorSettings(app core.App, settings storedAdministratorSett
 	// dropped read: policies the data keeps that this server, without the
 	// organization module, doesn't enforce; none read shows none.
 	unenforced, _ := unenforcedOrganizationPolicies(app)
+	// dropped read: a mail's failure told beside the mail settings; one unread
+	// tells none this time.
+	mailFailure, _ := lastAuthMailFailure(app, time.Now())
 	googleReturn := authProviderRedirectURI(origin, authProviderGoogle)
 	googleRegistered, googleAdded := projectAuthProviderReturn(app, authProviderGoogle, settings.GoogleClientID, googleReturn)
 	return administratorSettingsResponse{
@@ -90,6 +93,7 @@ func projectAdministratorSettings(app core.App, settings storedAdministratorSett
 			SenderAddress:            settings.SenderAddress,
 			RequireEmailVerification: settings.RequireEmailVerification,
 		},
+		MailFailure: mailFailure,
 		Providers: administratorProviders{
 			Google: administratorGoogleSettings{
 				Enabled: settings.GoogleEnabled, ClientID: settings.GoogleClientID,

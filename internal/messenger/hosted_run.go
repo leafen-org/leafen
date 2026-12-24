@@ -16,21 +16,20 @@ import (
 
 // Running what an app deployed to run on the server (function_runtime
 // "slack"): each function a file of its bundle, run once for each event, in
-// an instance of its own, by the runner Slack's own would be
-// (serverrun/slack.js). A step of a workflow has its function run in place
-// of an app being told of it, and what someone does with what the function
-// drew has its handler run in place of an app being asked; what the code
-// asks of the messenger goes through the one way out it is given
-// (hosted_fetch.go), and what it writes on its console is kept in the app's
-// activity.
+// an instance of its own, by a runner that gives it what its SDK expects
+// (serverrun/slack.js). A step of a workflow has its function run in place of
+// an app being told of it, and what someone does with what the function drew
+// has its handler run in place of an app being asked; what the code asks of the
+// messenger goes through the one way out it is given (hosted_fetch.go), and
+// what it writes on its console is kept in the app's activity.
 
 //go:embed serverrun/slack.js
 var slackRunner []byte
 
 const (
-	// functionLimit is how long a function may run for a step, as Slack's
-	// deployed functions, and pressLimit for what a person did, as long as
-	// Slack waits for an interactivity handler.
+	// functionLimit is how long a function may run for a step, and pressLimit
+	// for what a person did, as long as the Web API waits for an interactivity
+	// handler.
 	functionLimit = 60 * time.Second
 	pressLimit    = 10 * time.Second
 	// runnerModule and functionModule are what the two modules are named,
@@ -96,7 +95,7 @@ func (w *web) hostedRun(ctx context.Context, one heardBy, callback string, body 
 	} else if err != nil {
 		console.line("error", hostedWhy(err, limit))
 	}
-	// Each run says what it wrote, nothing included, as Slack's.
+	// Each run says what it wrote, nothing included.
 	said := store.AppOutput{Trace: trace, Component: functionID(app, callback), Log: console.text(), At: w.now().UnixMicro()}
 	_ = data.Write(context.WithoutCancel(ctx), func(writer *store.Writer) error { return writer.AddAppOutput(app, said) })
 	return output, err
@@ -210,7 +209,7 @@ func (w *web) hostedInteract(ctx context.Context, one heardBy, payload map[strin
 		return nil, err
 	}
 	token, _ := payload["bot_access_token"].(string)
-	// What it writes is said of the run of the step it drew, as Slack's.
+	// What it writes is said of the run of the step it drew.
 	trace := newSecret("Tr", 8)
 	if data := w.service.Data(); data != nil && step != "" {
 		if doing, err := data.FunctionRunByID(ctx, step); err == nil {

@@ -1,0 +1,37 @@
+/* A file's preview in a narrow window. */
+@media (max-width: 900px) {
+  .pv-thumbs { display: none; }
+  .pv-ground { --start: 0px !important; }
+  .preview .pv-step { top: auto; bottom: 16px; }
+  .pv-head { gap: 4px; padding: 0 8px; }
+  .pv-split > button:first-child { max-width: 120px; overflow: hidden; }
+  .pv-tools { margin: 0 8px; overflow-x: auto; scrollbar-width: none; }
+}
+/* The details take the page's place, whole, where the file would have less than 350 beside them; the fields to sign are put from a pane
+   over its end. */
+@media (max-width: 700px) {
+  .pv-side { position: absolute; inset-block: 0; inset-inline: auto 0; margin: 0; }
+  .pv-side:has(> .details) { inset-inline: 0; width: auto; }
+  .pv-side > .details { margin: 0; }
+  .preview:not(.signing) .pv-side:has(> .details) { inset-block-start: -48px; }
+  .preview.with-details .pv-tools { margin-inline-end: 8px; }
+}
+@media (max-width: 600px) {
+  .pv-menus { overflow-x: auto; scrollbar-width: none; }
+  .pv-menu { flex: none; white-space: nowrap; }
+  .pv-title { flex: 1; min-width: 0; }
+  /* The file's name keeps the room: moving it is in its File menu too. */
+  .icon-button.pv-move { display: none; }
+  .pv-name { padding: 0 4px; font-size: 16px; }
+}
+/* What opens it and who sees it are round pictures 40 wide, in a window narrower than 710. */
+@media (max-width: 709px) {
+  .pv-split > button:first-child { justify-content: center; width: 38px; padding: 0; }
+  .pv-split > .pv-split-more, .pv-split-icon, .pv-split-label { display: none; }
+  .pv-split-sign { display: inline-flex; }
+}
+/* Finding in it takes the window's width, its field what the buttons leave. */
+@media (max-width: 500px) {
+  .pv-find { inset-inline: 8px; }
+  .pv-find-field { flex: 1; width: auto; min-width: 0; }
+}

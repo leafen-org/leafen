@@ -1,11 +1,12 @@
-// The palette a colour is picked in, laid out as the original's: a row of
-// greys, one of plain colours, and each of those lighter and darker under it.
+// The palette a colour is picked in: a row of greys, one of plain colours, and
+// each of those lighter and darker under it.
 import { useRef, useState } from "react";
 import { t, type MessageKey } from "../i18n";
 import { fileTheme } from "./fileTheme";
 import type { Gradient } from "./types";
+import { labelled } from "../joined";
 
-/** The original's palette, colour for colour: a row of greys, one of plain colours, three lighter and three darker. */
+/** The palette: a row of greys, one of plain colours, three lighter and three darker. */
 const rows = [
   "000000 434343 666666 999999 B7B7B7 CCCCCC D9D9D9 EFEFEF F3F3F3 FFFFFF".split(" "),
   "980000 FF0000 FF9900 FFFF00 00FF00 00FFFF 4A86E8 0000FF 9900FF FF00FF".split(" "),
@@ -18,9 +19,9 @@ const rows = [
 ];
 
 /**
- * The original's gradients under its Gradient tab, light to dark, each drawn
- * along (linear, top to foot) and from the middle (radial): greys, light
- * colours and dark ones, seven of each, with the name of its colour.
+ * The gradients under the Gradient tab, light to dark, each drawn along (linear, top to foot) and
+ * from the middle (radial): greys, light colours and dark ones, seven of each, with the name of its
+ * colour.
  */
 const gradients: [string, string, number][] = [
   ["4D4D4D", "000000", 0], ["696969", "1D1D1D", 21], ["8C8C8C", "404040", 22], ["BFBFBF", "737373", 23], ["DDDDDD", "919191", 24], ["F2F2F2", "A6A6A6", 5], ["FFFFFF", "B3B3B3", 9],
@@ -28,7 +29,7 @@ const gradients: [string, string, number][] = [
   ["DB0000", "540303", 61], ["F48108", "703D08", 62], ["FFC102", "795C04", 63], ["51AB2A", "203E13", 64], ["3176EE", "113D8A", 66], ["1076D2", "093053", 67], ["4D29AA", "1E123D", 68],
 ];
 
-/** A theme colour's gradient as the original draws one: lighter at the top, darker at the foot. */
+/** A theme colour's gradient as it is drawn: lighter at the top, darker at the foot. */
 function shadesOf(colour: string): [string, string] {
   const [r, g, b] = [0, 2, 4].map((at) => parseInt(colour.slice(at, at + 2), 16) / 255);
   const [most, least] = [Math.max(r, g, b), Math.min(r, g, b)];
@@ -50,33 +51,21 @@ function hex(hue: number, saturation: number, light: number): string {
   return `${part(0)}${part(8)}${part(4)}`.toUpperCase();
 }
 
-/** Each colour's name, as the original says it, by the screen's language. */
-const named: Record<string, string[]> = {
-  ko: [
-    "검은색", "진한 회색 4", "진한 회색 3", "진한 회색 2", "진한 회색 1", "회색", "연한 회색 1", "연한 회색 2", "연한 회색 3", "흰색",
-    "붉은 딸기색", "빨간색", "주황색", "노란색", "녹색", "녹청색", "밝은 파란색", "파란색", "보라색", "자홍색",
-    "연한 붉은 딸기색 3", "연한 빨간색 3", "연한 주황색 3", "연한 노란색 3", "연한 녹색 3", "연한 녹청색 3", "연한 밝은 파란색 3", "하늘색 3", "연한 보라색 3", "연한 자홍색 3",
-    "연한 붉은 딸기색 2", "연한 빨간색 2", "연한 주황색 2", "연한 노란색 2", "연한 녹색 2", "연한 녹청색 2", "연한 밝은 파란색 2", "하늘색 2", "연한 보라색 2", "연한 자홍색 2",
-    "연한 붉은 딸기색 1", "연한 빨간색 1", "연한 주황색 1", "연한 노란색 1", "연한 녹색 1", "연한 녹청색 1", "연한 밝은 파란색 1", "하늘색 1", "연한 보라색 1", "연한 자홍색 1",
-    "진한 붉은 딸기색 1", "진한 빨간색 1", "진한 주황색 1", "진한 노란색 1", "진한 녹색 1", "진한 녹청색 1", "진한 밝은 파란색 1", "진한 파란색 1", "진한 보라색 1", "진한 자홍색 1",
-    "진한 붉은 딸기색 2", "진한 빨간색 2", "진한 주황색 2", "진한 노란색 2", "진한 녹색 2", "진한 녹청색 2", "진한 밝은 파란색 2", "진한 파란색 2", "진한 보라색 2", "진한 자홍색 2",
-    "진한 붉은 딸기색 3", "진한 빨간색 3", "진한 주황색 3", "진한 노란색 3", "진한 녹색 3", "진한 녹청색 3", "진한 밝은 파란색 3", "진한 파란색 3", "진한 보라색 3", "진한 자홍색 3",
-  ],
-  en: [
-    "black", "dark gray 4", "dark gray 3", "dark gray 2", "dark gray 1", "gray", "light gray 1", "light gray 2", "light gray 3", "white",
-    "red berry", "red", "orange", "yellow", "green", "cyan", "cornflower blue", "blue", "purple", "magenta",
-    "light red berry 3", "light red 3", "light orange 3", "light yellow 3", "light green 3", "light cyan 3", "light cornflower blue 3", "light blue 3", "light purple 3", "light magenta 3",
-    "light red berry 2", "light red 2", "light orange 2", "light yellow 2", "light green 2", "light cyan 2", "light cornflower blue 2", "light blue 2", "light purple 2", "light magenta 2",
-    "light red berry 1", "light red 1", "light orange 1", "light yellow 1", "light green 1", "light cyan 1", "light cornflower blue 1", "light blue 1", "light purple 1", "light magenta 1",
-    "dark red berry 1", "dark red 1", "dark orange 1", "dark yellow 1", "dark green 1", "dark cyan 1", "dark cornflower blue 1", "dark blue 1", "dark purple 1", "dark magenta 1",
-    "dark red berry 2", "dark red 2", "dark orange 2", "dark yellow 2", "dark green 2", "dark cyan 2", "dark cornflower blue 2", "dark blue 2", "dark purple 2", "dark magenta 2",
-    "dark red berry 3", "dark red 3", "dark orange 3", "dark yellow 3", "dark green 3", "dark cyan 3", "dark cornflower blue 3", "dark blue 3", "dark purple 3", "dark magenta 3",
-  ],
-};
-const nameOf = (at: number) => (named[document.documentElement.lang.slice(0, 2)] ?? named.en)[at];
+/** Each colour's name, in the order of the palette: a word of the screens' for each, whole, as no language counts shades by putting its words together as another does. */
+const names = `
+  black darkGray4 darkGray3 darkGray2 darkGray1 gray lightGray1 lightGray2 lightGray3 white
+  redBerry red orange yellow green cyan cornflowerBlue blue purple magenta
+  lightRedBerry3 lightRed3 lightOrange3 lightYellow3 lightGreen3 lightCyan3 lightCornflowerBlue3 lightBlue3 lightPurple3 lightMagenta3
+  lightRedBerry2 lightRed2 lightOrange2 lightYellow2 lightGreen2 lightCyan2 lightCornflowerBlue2 lightBlue2 lightPurple2 lightMagenta2
+  lightRedBerry1 lightRed1 lightOrange1 lightYellow1 lightGreen1 lightCyan1 lightCornflowerBlue1 lightBlue1 lightPurple1 lightMagenta1
+  darkRedBerry1 darkRed1 darkOrange1 darkYellow1 darkGreen1 darkCyan1 darkCornflowerBlue1 darkBlue1 darkPurple1 darkMagenta1
+  darkRedBerry2 darkRed2 darkOrange2 darkYellow2 darkGreen2 darkCyan2 darkCornflowerBlue2 darkBlue2 darkPurple2 darkMagenta2
+  darkRedBerry3 darkRed3 darkOrange3 darkYellow3 darkGreen3 darkCyan3 darkCornflowerBlue3 darkBlue3 darkPurple3 darkMagenta3
+`.trim().split(/\s+/u);
+const nameOf = (at: number) => t(`colour.name.${names[at]}` as MessageKey);
 
 const keptOwn = "leafen:office:customColours";
-/** The colours the person made their own, newest first, as the original's Custom row keeps them. */
+/** The colours the person made their own, newest first, in the Custom row. */
 function ownColours(): string[] {
   try {
     const kept = JSON.parse(window.localStorage.getItem(keptOwn) ?? "[]") as unknown;
@@ -95,7 +84,7 @@ export function Colours({ none, noneLast, current, theme, gradient, onPick }: {
   const themed = theme ? fileTheme() : null;
   // A sheet shows its dark and light text and six accents; a slide its two darks, two lights and six accents.
   const themeColours = themed ? (theme === "sheets" ? [themed.colours[0], themed.colours[1], ...themed.colours.slice(4)] : themed.colours) : [];
-  // The current colour is checked in the palette's own colours, not again in the theme's, as the original does.
+  // The current colour is checked in the palette's own colours, not again in the theme's.
   const swatch = (colour: string, name: string, key: string = colour, marked = true) => (
     <button key={key} type="button" className={marked && colour === current ? "on" : undefined} style={{ background: `#${colour}` }} aria-label={name} title={name}
       aria-pressed={marked && colour === current} onClick={() => onPick(colour)} />
@@ -120,11 +109,11 @@ export function Colours({ none, noneLast, current, theme, gradient, onPick }: {
     </div>
   );
   if (gradient && tab === "gradient") {
-    // Seven of a kind in a row, drawn along and then from the middle, as the original lays them.
+    // Seven of a kind in a row, drawn along and then from the middle.
     const both = (shades: [string, string, string][]) => (["linear", "radial"] as const).map((kind) => (
       <div key={kind} className="colour-row">
         {shades.map(([light, dark, name], at) => {
-          const label = `${name} ${t(kind === "linear" ? "colour.linear" : "colour.radial")}`;
+          const label = t(kind === "linear" ? "colour.linearNamed" : "colour.radialNamed", { name });
           const background = kind === "linear" ? `linear-gradient(#${light}, #${dark})` : `radial-gradient(circle, #${light}, #${dark})`;
           return (
             <button key={at} type="button" style={{ background }} aria-label={label} title={label}
@@ -164,7 +153,7 @@ export function Colours({ none, noneLast, current, theme, gradient, onPick }: {
         <span>{t("colour.own")}</span>
         <div className="colour-row">
           {own.map((colour) => (
-            swatch(colour, `${t("colour.own")}: #${colour}`)
+            swatch(colour, labelled(t("colour.own"), `#${colour}`))
           ))}
           <button type="button" className="colour-add" aria-label={t("colour.add")} title={t("colour.add")} onClick={() => picker.current?.click()}>+</button>
           {dropper && (

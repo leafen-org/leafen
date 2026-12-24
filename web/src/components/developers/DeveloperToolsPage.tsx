@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { TopBar } from "@/components/page/TopBar";
 import { styles as topBarStyles } from "@/components/page/topBarStyles";
 import { useProductPages } from "@/components/product/productPagesContext";
+import { NeedsWorkspace } from "@/components/settings/NeedsWorkspace";
 import { DeveloperIcon, ConnectionsIcon, McpTokenIcon, PersonKeyIcon, Plus } from "@/icons/leafen";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { DEVELOPER_TOOLS_TABS, developerToolsHref, pushRoute, replaceRoute, useSearchParams, type DeveloperToolsTab } from "@/lib/router";
@@ -90,7 +91,8 @@ export default function DeveloperToolsPage({ tab, connectionId }: { tab: Develop
             </button>
           ))}
         </nav>
-        {!session || !workspace ? null : tab === "start" ? (
+        {/* Someone in no workspace has what needs none; the rest says why, and the way to one (NeedsWorkspace). */}
+        {!session || (!workspace && !pages?.noWorkspace) ? null : tab === "start" ? (
           <section className={styles.start} role="tabpanel">
             <p className={styles.intro}>{t("developerTools.intro")}</p>
             <ConnectionsArt />
@@ -102,11 +104,12 @@ export default function DeveloperToolsPage({ tab, connectionId }: { tab: Develop
             </button>
           </section>
         ) : tab === "connections" ? (
-          <DeveloperConnectionsTab session={session} workspace={workspace} creating={creating} onCreatingChange={setCreating} />
+          <DeveloperConnectionsTab session={session} workspace={workspace ?? null} creating={creating} onCreatingChange={setCreating} />
         ) : tab === "tokens" ? (
-          <DeveloperTokensTab session={session} workspace={workspace} />
+          workspace ? <DeveloperTokensTab session={session} workspace={workspace} />
+            : <section role="tabpanel" className={styles.needsWorkspace} data-developer-tokens><NeedsWorkspace session={session} what="accessToken" /></section>
         ) : (
-          <DeveloperMcpTokensTab session={session} workspace={workspace} />
+          <DeveloperMcpTokensTab session={session} workspace={workspace ?? null} />
         )}
       </main>
     </>

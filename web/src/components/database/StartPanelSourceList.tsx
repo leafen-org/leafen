@@ -22,7 +22,7 @@ import { pagesByIdOf } from "@/lib/pageIndex";
  * "추천" or without it — a new database's and a dashboard widget's, which
  * suggest none.
  */
-export function SourceList({ searchRef, busy, failed, load, own, ownCounted = false, suggest = [], onBack, onClose, onChoose }: {
+export function SourceList({ searchRef, busy, failed, load, own, ownCounted = false, suggest = [], note, onBack, onClose, onChoose }: {
   searchRef: React.RefObject<HTMLInputElement | null>; busy: boolean; failed: boolean; own: string;
   /**
    * Whether the database's own empty source, not offered, counts first among
@@ -31,6 +31,8 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
   ownCounted?: boolean;
   /** The sources a linked view shows, first under "추천". */
   suggest?: readonly string[];
+  /** Where a source chosen goes, said under the head, where that isn't the database itself (besideWords). */
+  note?: string;
   /** "←" back to the panel's first screen, where it was reached from there. */
   onBack?(): void;
   load: EditorDatabaseStartActions["loadDatabaseSources"]; onClose(): void; onChoose(source: DatabaseContainerSource): void;
@@ -72,6 +74,7 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
       {onBack ? <button type="button" className={styles.back} aria-label={t("common:actions.back")} onClick={onBack}><ChevronLeft size="small" /></button> : null}
       <strong>{t("linkExistingDataSource")}</strong>
       <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}><X size="tiny" /></button></header>
+    {note ? <p className={styles.beside} data-source-beside="linked">{note}</p> : null}
     {/* ↑ ↓ move the lit row and Enter presses it, the keys staying in the search. */}
     <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkSearch")} aria-label={t("startPanel.linkSearch")}
       disabled={busy} onChange={(event) => { search(event.target.value); lightFound.current = event.target.value; }} onKeyDown={rows.onKeyDown} />
@@ -82,7 +85,7 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
         {items.map((source) => <DataSourceListRow key={`${source.id}:${source.dataSourceId}`} className={styles.source}
           disabled={busy} data-start-source={source.dataSourceId} data-key={sourceRowKey(source)}
           data-active={rows.lit === sourceRowKey(source) ? "true" : undefined} onClick={() => onChoose(source)}
-          source={source} name={dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)} place={foundDatabaseSourcePlace(source, pagesById)} />)}
+          source={source} name={dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1)} place={foundDatabaseSourcePlace(source, pagesById)} />)}
         {existing && !loading && !others.length ? <p className={styles.none}>{t("noSearchResults")}</p> : null}
       </Fragment>)}
     {hidden > 0 ? <button type="button" className={`${styles.item} ${styles.more}`} disabled={busy}

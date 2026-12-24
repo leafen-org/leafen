@@ -9,7 +9,7 @@
   "readers": "Kdo bere ta dnevnik",
   "readersFullAccess": "Vsi s polnim dostopom",
   "readersCompliance": "Samo skrbniki za skladnost",
-  "readersFrom": "Nastavljeno samo na skrbnike za skladnost v {{name}}",
+  "readersFrom": "Omejeno na skrbnike za skladnost, nastavljeno tukaj: {{name}}",
   "empty": "Ni še nobenega zapisa",
   "more": "Naloži več",
   "notAllowed": "Dnevnik branja lahko vidijo samo osebe s polnim dostopom.",
@@ -20,11 +20,11 @@
   "untitled": "Brez naslova",
   "wholeWorkspace": "Celoten delovni prostor",
   "kinds": {
-    "viewedLog": "prebral dnevnik branja",
-    "watchOn": "vklopil beleženje",
-    "watchOff": "izklopil beleženje",
-    "readersCompliance": "omejil ta dnevnik na skrbnike za skladnost",
-    "readersFullAccess": "omogočil ogled tega dnevnika vsem s polnim dostopom"
+    "viewedLog": "prebral/-a dnevnik branja",
+    "watchOn": "vklopil/-a beleženje",
+    "watchOff": "izklopil/-a beleženje",
+    "readersCompliance": "omejil/-a ta dnevnik na skrbnike za skladnost",
+    "readersFullAccess": "omogočil/-a ogled tega dnevnika vsem s polnim dostopom"
   },
   "via": {
     "appOpen": "Odprto v aplikaciji",

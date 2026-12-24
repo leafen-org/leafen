@@ -1,0 +1,13 @@
+{
+  "stays": "A Leafen címe megváltozott. Ebben a böngészőben még vannak itt el nem küldött módosítások, ezért a régi címen marad, amíg el nem küldi őket.",
+  "opens": "{{part}} megnyitása",
+  "pages": "Oldalak",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Tovább nélkülük",
+  "left": "Ebben a böngészőben még vannak el nem küldött módosítások a Leafen régi címén: {{address}}. Az elküldésükhöz nyisd meg ott.",
+  "openEarlier": "A régi cím megnyitása",
+  "leftInApp": "Egy részét annak, amit a Leafen régi címén ({{address}}) írtál, még nem sikerült ide áthelyezni. Az alkalmazás a következő indításakor újra megpróbálja.",
+  "dismiss": "Bezárás"
+}

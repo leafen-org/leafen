@@ -1,6 +1,6 @@
 // What a person does with a workspace, from the workspaces' page and from the
 // window it is seen in over any other: naming it anew, hiding it, deleting it
-// once asked; and putting files in one from their menu, as the original's.
+// once asked; and putting files in one from their menu.
 import { useEffect, useRef, useState } from "react";
 import { api, type DriveFile, type Workspace, type WorkspaceChange } from "../api";
 import { Dialog, PromptDialog } from "../dialogs/Dialog";

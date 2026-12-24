@@ -51,6 +51,39 @@ func (stored storedPasswordBackoff) left(now time.Time) time.Duration {
 	return time.UnixMilli(stored.WaitUntil).Sub(now)
 }
 
+// quiet is a count whose last wrong password is a quarter hour past, with no
+// wait left: the next one starts it over.
+func (stored storedPasswordBackoff) quiet(now time.Time) bool {
+	at := now.UnixMilli()
+	return stored.LastFailure > 0 && at-stored.LastFailure > passwordBackoffWindow.Milliseconds() && at >= stored.WaitUntil
+}
+
+// failed is the count after another wrong password or code, which starts or
+// lengthens its wait.
+func (stored storedPasswordBackoff) failed(now time.Time) storedPasswordBackoff {
+	at := now.UnixMilli()
+	// A quiet quarter hour past any wait starts over.
+	if stored.quiet(now) {
+		stored = storedPasswordBackoff{}
+	}
+	if stored.Level > 0 {
+		// Waited before: each wrong password after it doubles the wait.
+		stored.Level++
+		stored.WaitUntil = at + passwordBackoffFor(stored.Level).Milliseconds()
+	} else {
+		if stored.WindowStart == 0 || at-stored.WindowStart > passwordBackoffWindow.Milliseconds() {
+			stored.Failures, stored.WindowStart = 0, at
+		}
+		stored.Failures++
+		if stored.Failures >= passwordBackoffThreshold {
+			stored.Level, stored.Failures = 1, 0
+			stored.WaitUntil = at + passwordBackoffFor(1).Milliseconds()
+		}
+	}
+	stored.LastFailure = at
+	return stored
+}
+
 // passwordBackoffFor is the wait the backoff's level gives.
 func passwordBackoffFor(level int) time.Duration {
 	wait := passwordBackoffFirst
@@ -68,26 +101,7 @@ func notePasswordFailure(app core.App, userID string, now time.Time) error {
 		if err != nil {
 			return err
 		}
-		at := now.UnixMilli()
-		// A quiet quarter hour past any wait starts over.
-		if stored.LastFailure > 0 && at-stored.LastFailure > passwordBackoffWindow.Milliseconds() && at >= stored.WaitUntil {
-			stored = storedPasswordBackoff{}
-		}
-		if stored.Level > 0 {
-			// Waited before: each wrong password after it doubles the wait.
-			stored.Level++
-			stored.WaitUntil = at + passwordBackoffFor(stored.Level).Milliseconds()
-		} else {
-			if stored.WindowStart == 0 || at-stored.WindowStart > passwordBackoffWindow.Milliseconds() {
-				stored.Failures, stored.WindowStart = 0, at
-			}
-			stored.Failures++
-			if stored.Failures >= passwordBackoffThreshold {
-				stored.Level, stored.Failures = 1, 0
-				stored.WaitUntil = at + passwordBackoffFor(1).Milliseconds()
-			}
-		}
-		stored.LastFailure = at
+		stored = stored.failed(now)
 		_, err = txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_password_backoff}}
 				([[user_id]], [[failures]], [[window_start]], [[level]], [[wait_until]], [[last_failure]])

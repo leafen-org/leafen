@@ -1,5 +1,5 @@
-// Default classification, as the original's page of it: whom for on the left,
-// and the labels their new files get (DefaultLabels.tsx).
+// Default classification: whom for on the left, and the labels their new files
+// get (DefaultLabels.tsx).
 import { t } from "../../i18n";
 import { classification } from "../schema";
 import { SettingsSection } from "../SettingsSection";

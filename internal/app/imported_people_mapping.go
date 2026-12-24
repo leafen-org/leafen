@@ -21,6 +21,7 @@ func registerImportedPeopleMappingRoutes(event *core.ServeEvent, ygo *pocketBase
 		apiRoot+"/workspaces/{workspaceId}/imported-people/apply",
 		importedPeopleMappingApplyHandler(ygo),
 	).Bind(requestBodyLimit(importedPeopleMappingMaxBodyBytes))
+	registerPeopleRuleWaitRoutes(event)
 }
 
 func importedPeopleMappingScanHandler(event *core.RequestEvent) error {

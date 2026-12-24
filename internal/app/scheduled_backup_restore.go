@@ -27,8 +27,9 @@ func restoreScheduledBackupSnapshot(ctx context.Context, pb *pocketbase.PocketBa
 		return restoreReceipt{}, err
 	}
 	source.store = storeReadUntil{scheduledBackupStore: source.store, ctx: ctx}
+	source.progress = backupProgressFrom(ctx)
 	var bytes int64
-	dataRoot, err := restoreDataRoot(ctx, pb, filepath.Base(snapshot), func(extractedRoot string) error {
+	dataRoot, err := restoreDataRoot(ctx, pb, &restoreEpochMarker{Backup: filepath.Base(snapshot), Made: source.manifest.CreatedAt}, func(extractedRoot string) error {
 		var err error
 		if bytes, err = source.assemble(extractedRoot); err != nil {
 			return restoreStoppedSaid(err, restoreDamagedMessage)
@@ -45,7 +46,11 @@ func restoreScheduledBackupSnapshot(ctx context.Context, pb *pocketbase.PocketBa
 
 // scheduledBackupSnapshotSource is a snapshot opened to restore: the store
 // it is in, its place there and the backup root's its contents and keys sit
-// in, the key a sealed one opens with, and its checked list.
+// in, the key a sealed one opens with, and its checked list. Of the files the
+// list names only how many there are and how much they hold is kept: half a
+// million files make a hundred megabytes of them, which a small server
+// doesn't hold, so they are read from the list again as they are put back
+// (eachFile).
 type scheduledBackupSnapshotSource struct {
 	store          scheduledBackupStore
 	snapshot       string
@@ -53,6 +58,8 @@ type scheduledBackupSnapshotSource struct {
 	key            *scheduledBackupKey
 	manifest       scheduledBackupManifest
 	manifestSHA256 string
+	files          int
+	filesBytes     int64
 	// What a restore asked for in the app shows of its progress, if any.
 	progress *backupProgress
 	// The server a restore in Settings brings it back to, as its
@@ -83,10 +90,15 @@ var errScheduledBackupSealed = errors.New("the backup is encrypted: give its rec
 
 // openScheduledBackupSnapshotWith reads a snapshot's list: the plain one, or
 // the sealed one with whichever key the secret opens it was made under. A
-// place with neither is no snapshot, and asks for no secret.
+// place with neither is no snapshot, and asks for no secret. The files it
+// names are counted as they are read (scheduled_backup_manifest_read.go).
 func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot, expectedSHA256 string, secret scheduledBackupSecret) (scheduledBackupSnapshotSource, error) {
 	source := scheduledBackupSnapshotSource{store: store, snapshot: snapshot, root: root}
-	raw, err := scheduledBackupStoreReadAll(store, scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName))
+	counted := func(entry scheduledBackupEntry) error {
+		source.files, source.filesBytes = source.files+1, source.filesBytes+entry.Bytes
+		return nil
+	}
+	manifest, digest, err := readScheduledBackupManifestAt(store, scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName), nil, counted)
 	if errors.Is(err, fs.ErrNotExist) {
 		if _, sealedErr := store.Stat(scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName+".sealed")); errors.Is(sealedErr, fs.ErrNotExist) {
 			return source, errScheduledBackupNotSnapshot
@@ -102,21 +114,25 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 			return source, scheduledBackupNotOpened(store, root, secret)
 		}
 		// Each key names the list its own way: the one whose list is there
-		// and opens sealed the snapshot.
+		// and opens sealed the snapshot. One under another key stops at its
+		// head, before any of its files.
 		var damaged error
 		for _, key := range keys {
-			raw, err = scheduledBackupStoreReadAll(store, scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupManifestName)))
+			source.files, source.filesBytes = 0, 0
+			manifest, digest, err = readScheduledBackupManifestAt(store, scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupManifestName)), key, counted)
+			var unread scheduledBackupListUnread
 			if errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
-			if err != nil {
-				return source, err
+			if errors.As(err, &unread) {
+				return source, unread.error
 			}
-			if _, decodeErr := decodeScheduledBackupManifest(raw, key); decodeErr == nil {
+			if err == nil {
 				source.key = key
 				break
-			} else if errors.Is(decodeErr, errSealedFileDamaged) {
-				damaged = fmt.Errorf("%w: %w", errBackupListDamaged, decodeErr)
+			}
+			if errors.Is(err, errSealedFileDamaged) {
+				damaged = fmt.Errorf("%w: %w", errBackupListDamaged, err)
 			}
 		}
 		if source.key == nil && damaged != nil {
@@ -129,33 +145,32 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 	if errors.Is(err, fs.ErrNotExist) {
 		return source, errScheduledBackupNotSnapshot
 	}
+	var unread scheduledBackupListUnread
+	if errors.As(err, &unread) {
+		err = unread.error
+	}
 	if err != nil {
 		return source, err
 	}
-	digest := sha256.Sum256(raw)
-	source.manifestSHA256 = hex.EncodeToString(digest[:])
+	source.manifestSHA256 = digest
 	if expectedSHA256 != "" && expectedSHA256 != source.manifestSHA256 {
 		return source, errors.New("snapshot SHA-256 receipt does not match")
 	}
-	if source.manifest, err = decodeScheduledBackupManifest(raw, source.key); err != nil {
-		return source, err
-	}
+	source.manifest = manifest
 	return source, nil
 }
 
 // assemble writes the snapshot's data folder into target: the database and
 // each service's file unpacked, and every file from the contents, each
-// checked as it is written.
+// checked as it is written. The disk has the stored files once it is done;
+// for the rest it is waited for before the data goes in its place.
 func (source scheduledBackupSnapshotSource) assemble(target string) (int64, error) {
 	key, manifest, progress := source.key, source.manifest, source.progress
-	total := manifest.Database.Bytes
-	for _, file := range manifest.Files {
-		total += file.Bytes
-	}
+	total := manifest.Database.Bytes + source.filesBytes
 	for _, service := range manifest.Services {
 		total += service.Bytes
 	}
-	progress.step(backupProgressStepDatabase, total, len(manifest.Files)+len(manifest.Services)+1)
+	progress.step(backupProgressStepDatabase, total, source.files+len(manifest.Services)+1)
 	packed, err := key.reader(source.store, scheduledBackupStoreJoin(source.snapshot, key.fileName(scheduledBackupDatabaseName)))
 	if err != nil {
 		return 0, err
@@ -178,37 +193,85 @@ func (source scheduledBackupSnapshotSource) assemble(target string) (int64, erro
 		bytes += service.Bytes
 	}
 	progress.step(backupProgressStepFiles, 0, 0)
-	for _, file := range manifest.Files {
+	stored := restoredStoredFiles(target)
+	defer stored.close()
+	err = source.eachFile(func(file scheduledBackupEntry) error {
 		// What its list doesn't name as a service's file is none of the
 		// set's (scheduled_backup_snapshot_services.go).
 		if serviceDataFileEntry(strings.SplitN(file.Path, "/", 2)[0]) {
 			progress.done(0, 1)
-			continue
+			return nil
 		}
 		content, err := key.reader(source.store, scheduledBackupBlobStorePath(source.root, key.blobName(file.SHA256)))
 		if err != nil {
-			return 0, backupContentUnopened("the snapshot's content for "+file.Path, err)
+			return backupContentUnopened("the snapshot's content for "+file.Path, err)
 		}
-		path := filepath.Join(target, filepath.FromSlash(file.Path))
-		err = errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), restoreScheduledBackupFile(progress.reader(content), path, file))
+		err = stored.putInDataFolder(target, file.Path, file.Bytes, func(path string) error {
+			return restoreScheduledBackupFile(progress.reader(content), path, file)
+		})
 		content.Close()
 		if err != nil {
-			return 0, err
+			return err
 		}
 		progress.done(0, 1)
 		bytes += file.Bytes
+		return nil
+	})
+	if err == nil {
+		err = stored.finish()
+	}
+	if err != nil {
+		return 0, err
 	}
 	return bytes, nil
 }
 
+// errBackupListChanged is a snapshot's list that, read again to put its files
+// back, isn't the one it was opened by.
+var errBackupListChanged = fmt.Errorf("%w: it changed at its place while the backup was put back", errBackupListDamaged)
+
+// eachFile hands over each file the snapshot's list names, read again from
+// its place a file at a time. It is the list opened, by its SHA-256 as kept
+// and its count, or the files handed over were none of the snapshot's: what
+// was put back from them goes with the restore that fails.
+func (source scheduledBackupSnapshotSource) eachFile(file func(scheduledBackupEntry) error) error {
+	handed := 0
+	// What stopped a file is its own, not the list's.
+	var stopped error
+	_, digest, err := readScheduledBackupManifestAt(source.store, scheduledBackupStoreJoin(source.snapshot, source.key.fileName(scheduledBackupManifestName)),
+		source.key, func(entry scheduledBackupEntry) error {
+			handed++
+			stopped = file(entry)
+			return stopped
+		})
+	if stopped != nil {
+		return stopped
+	}
+	var unread scheduledBackupListUnread
+	if errors.As(err, &unread) {
+		return unread.error
+	}
+	if err != nil {
+		return err
+	}
+	if digest != source.manifestSHA256 || handed != source.files {
+		return errBackupListChanged
+	}
+	return nil
+}
+
+// restoreScheduledBackupFile writes a file of a backup being put together,
+// checked against its SHA-256. It doesn't wait for the disk, which its caller
+// does before anything goes by the file: restoredFiles, for many together,
+// syncRestoredTree or syncPath.
 func restoreScheduledBackupFile(source io.Reader, target string, entry scheduledBackupEntry) error {
 	output, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
 	hash := sha256.New()
-	written, copyErr := io.Copy(io.MultiWriter(output, hash), source)
-	if err := errors.Join(copyErr, output.Sync(), output.Close()); err != nil {
+	written, copyErr := io.Copy(io.MultiWriter(output, hash), pacedRestoredFile(source, target))
+	if err := errors.Join(copyErr, output.Close()); err != nil {
 		return err
 	}
 	if written != entry.Bytes || hex.EncodeToString(hash.Sum(nil)) != entry.SHA256 {

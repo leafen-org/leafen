@@ -1,12 +1,12 @@
 /* A file's activity dashboard: its tabs down a tinted panel at the start, the
-   tab's own at the end, closed by the cross at its top — as the original's. */
+   tab's own at the end, closed by the cross at its top. */
 .dialog.dashboard {
-  display: grid; grid-template-columns: 240px minmax(0, 1fr); width: min(879px, calc(100vw - 32px));
-  height: min(610px, calc(100vh - 48px)); padding: 0; overflow: hidden; border-radius: 28px;
+  display: grid; grid-template-columns: 256px minmax(0, 1fr); width: min(879px, calc(100vw - 32px));
+  height: min(610px, calc(100vh - 48px)); gap: 0; padding: 0; overflow: hidden; border-radius: 28px;
 }
-/* As the original's: the title 32 under the window's top in the muted ink, its tabs 56 high one under another from 92,
-   their words 500 in the muted ink, the chosen one's 700 in the picked ink. */
-.dashboard-side { padding: 32px 12px 24px; background: var(--surface-tint, var(--fill)); }
+/* The title 32 under the window's top in the muted ink, its tabs 56 high one under another from 92, their words 500 in
+   the muted ink, the chosen one's 700 in the picked ink. */
+.dashboard-side { padding: 32px 12px 24px; border-radius: 28px; background: var(--search); }
 .dashboard-side h2 { margin: 0 0 32px; padding-inline: 12px; color: var(--muted); font-size: 22px; font-weight: 400; line-height: 28px; }
 .dashboard-tabs { display: grid; align-content: start; }
 .dashboard-tabs button {
@@ -14,19 +14,20 @@
   color: var(--muted); font-weight: 500;
 }
 .dashboard-tabs button:hover { background: var(--hover); }
-.dashboard-tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--picked-ink); font-weight: 700; }
+.dashboard-tabs button[aria-selected="true"] { background: var(--chip-on); color: var(--picked-ink); font-weight: 700; }
 .dashboard-body { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 56px 24px 20px; overflow: auto; }
-.dashboard-close { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; }
-/* Its history being read, the original's spinner: 32px, in the middle of the tab's place across, its middle 221px under the window's top,
-   a short arc going round a faint ring. */
+.dashboard-close { position: absolute; inset-block-start: 9px; inset-inline-end: 12px; }
+/* Its history being read, a spinner: 32px, in the middle of the tab's place across, its middle 221px under the window's top, a short arc
+   going round a faint ring. */
 .dashboard-body > .dialog-wait {
   width: 32px; height: 32px; margin: 149px auto auto; border-color: color-mix(in srgb, var(--accent) 22%, transparent); border-block-start-color: var(--accent);
 }
-.dashboard-alone { display: grid; place-content: center; justify-items: center; flex: 1; gap: 8px; text-align: center; }
-.dashboard-alone h3 { margin: 0; font-size: 20px; font-weight: 400; }
-.dashboard-alone p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-.dashboard-alone .pill-button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--accent-soft); }
-/* Whom the viewers are of, as the original's: its words 78 under the window's top, 500 chosen or not. */
+/* A file no one else has: its title 24 and the words under it 14, both in the muted ink, and Share, 16 between them, in the middle of the window. */
+.dashboard-alone { display: grid; place-content: center; justify-items: center; flex: 1; gap: 16px; margin-block-start: -29px; text-align: center; }
+.dashboard-alone h3 { margin: 0; color: var(--muted); font-size: 24px; font-weight: 400; line-height: 32px; }
+.dashboard-alone p { margin: 0; color: var(--muted); font-size: 14px; line-height: 24px; }
+.dashboard-alone .pill-button { gap: 8px; height: 40px; padding-block: 0; padding-inline: 16px 24px; border: 0; background: var(--chip-on); color: var(--picked-ink); font-weight: 500; }
+/* Whom the viewers are of: its words 78 under the window's top, 500 chosen or not. */
 .dashboard-whom { display: flex; justify-content: space-around; margin-top: 12px; border-bottom: 1px solid var(--line); }
 .dashboard-whom button { padding: 10px 16px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 500; }
 .dashboard-whom button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); }
@@ -37,7 +38,7 @@
 .dashboard-people th:last-child, .dashboard-people td:last-child { width: 40px; text-align: center; }
 .dashboard-people td:first-child { display: flex; align-items: center; gap: 12px; color: var(--muted); font-weight: 500; }
 .dashboard-foot { margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 20px; }
-/* The viewers' sum, its mark beside it telling of the week's start, as the original's: 14 in the muted ink, a 40 button. */
+/* The viewers' sum, its mark beside it telling of the week's start: 14 in the muted ink, a 40 button. */
 .dashboard-sum { display: flex; align-items: center; gap: 6px; min-height: 40px; margin: -9px 0 0; color: var(--muted); font-size: 14px; font-weight: 400; }
 .dashboard-info { width: 40px; height: 40px; color: var(--text); }
 /* The thin line: 32 high, 24 under the sum, its handles a dashed line with a ring where the line crosses it. */

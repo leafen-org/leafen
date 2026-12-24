@@ -7,14 +7,14 @@
   },
   "private": "Privaat",
   "more": {
-    "loading": "Laai terugskakels…"
+    "loading": "Laai tans terugskakels…"
   },
   "fallback": {
-    "linkedPageBlock": "Gekoppelde bladsyblok",
-    "linkedToPage": "Gekoppel aan hierdie bladsy",
-    "mentioned": "Het hierdie bladsy genoem"
+    "linkedPageBlock": "Bladsyskakelblok",
+    "linkedToPage": "Skakel na hierdie bladsy",
+    "mentioned": "Het hierdie bladsy vermeld"
   },
   "popover": {
-    "title": "Gekoppel aan hierdie bladsy"
+    "title": "Skakels na hierdie bladsy"
   }
 }

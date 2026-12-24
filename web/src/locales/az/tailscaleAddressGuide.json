@@ -1,5 +1,5 @@
 {
-  "region": "Tailscale ümumi ünvanı bələdçisi",
+  "region": "Tailscale ictimai ünvanı bələdçisi",
   "scenes": [
     {
       "title": "Leafen Tailscale-i açır",
@@ -14,16 +14,16 @@
       "caption": "Google, Microsoft, GitHub və ya Apple kimi hesabla daxil olursunuz. Hesab yoxdursa, burada yaradılır."
     },
     {
-      "title": "Ümumi ünvana icazə verin",
-      "caption": "Sonra Leafen ümumi ünvana icazə verən addımı göstərir; brauzerdə onun səhifəsini açmaq üçün “Tailscale-i aç” düyməsini basırsınız. Telefonda isə yeni QR kodu skan edirsiniz."
+      "title": "İctimai ünvana icazə verin",
+      "caption": "Sonra Leafen ictimai ünvana icazə verən addımı göstərir; brauzerdə onun səhifəsini açmaq üçün “Tailscale-i aç” düyməsini basırsınız. Telefonda isə yeni QR kodu skan edirsiniz."
     },
     {
-      "title": "HTTPS və Funnel-i yandırın",
-      "caption": "HTTPS sertifikatları və Funnel yandırıldıqda mavi düyməyə toxunursunuz. Ünvanın adı ümumi sertifikat qeydlərinə düşür."
+      "title": "HTTPS və Funnel-i aktivləşdirin",
+      "caption": "HTTPS sertifikatları və Funnel aktivləşdirildikdə mavi düyməyə toxunursunuz. Ünvanın adı ictimai sertifikat jurnallarına düşür."
     },
     {
-      "title": "Ümumi ünvanınız",
-      "caption": "Bir neçə saniyə sonra Leafen ümumi ünvanı göstərir; telefondan və internetdəki agentlər bu ünvana daxil olur."
+      "title": "İctimai ünvanınız",
+      "caption": "Bir neçə saniyə sonra Leafen ictimai ünvanı göstərir; telefonlar və internetdəki agentlər bu ünvandan qoşulur."
     }
   ],
   "shows": "Telefonunuzda və Tailscale-də növbəti addımlar"

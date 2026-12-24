@@ -26,6 +26,9 @@ func deleteDatabaseSourceProjection(
 	if err := deleteProductFileDataSourceCoverReference(app, workspaceID, pageID, sourceID); err != nil {
 		return err
 	}
+	if err := letGoOfDataSourceRecordFiles(app, workspaceID, pageID, sourceID); err != nil {
+		return err
+	}
 	// One statement per query: the driver binds each statement of a
 	// multi-statement query from the first parameter on.
 	params := dbx.Params{"owner": owner, "pageId": pageID, "id": sourceID}
@@ -101,6 +104,9 @@ func deleteDatabasePropertyProjection(
 		return err
 	}
 	if err := forgetDatabaseTemplatePropertyValues(app, pageID, id); err != nil {
+		return err
+	}
+	if err := letGoOfRecordFiles(app, workspaceID, pageID, productFileReferenceOwnerDatabaseProperty, id); err != nil {
 		return err
 	}
 	if err := deleteDatabaseEntityProjection(app, "leafen_database_properties", owner, pageID, id); err != nil {

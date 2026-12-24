@@ -1,10 +1,11 @@
-// How a screen reader says a message one has gone to by the keys, as Slack's:
-// its parts one after another — who sent it, its words, a picture's, when,
-// how many reactions, replies, links and files it has, and how it stands —
-// in the order the reader chose, those they turned off left out (환경설정 ›
-// 접근성 › 스크린 리더 › "메시지 세부 정보 표시", ReadingPreferences.tsx).
+// How a screen reader says a message one has gone to by the keys: its parts one
+// after another — who sent it, its words, a picture's, when, how many
+// reactions, replies, links and files it has, and how it stands — in the order
+// the reader chose, those they turned off left out (환경설정 › 접근성 › 스크린
+// 리더 › "메시지 세부 정보 표시", ReadingPreferences.tsx).
 import { useContext, useState, type FocusEvent, type HTMLAttributes } from "react";
 
+import { joinSentences } from "@leafen/shared-web/sentenceGap";
 import { KitPlaceContext } from "./kit/screen";
 import { when, type ShownMessage } from "./Message";
 import { plainLines } from "./mrkdwn";
@@ -52,12 +53,15 @@ export type ReadOf = {
 const said: Record<ReadPart, (message: ShownMessage, of: ReadOf) => string> = {
   sender: (_, { who }) => `${who}:`,
   text: (message, { t, names }) => (message.subtype === "tombstone" ? t("deleted") : plainLines(message.text, names)),
-  alt: (message, { t }) => (message.files ?? []).filter((file) => file.mimetype.startsWith("image/")).map((file) => t("readAltIs", { words: file.alt || t("readAltNone") })).join(" "),
+  alt: (message, { t }) => {
+    const pictures = (message.files ?? []).filter((file) => file.mimetype.startsWith("image/"));
+    return joinSentences(pictures.map((file) => t("readAltIs", { words: file.alt || t("readAltNone") })));
+  },
   time: (message, { language }) => `${new Intl.DateTimeFormat(language, clockShape()).format(when(message.ts))}.`,
-  reactions: (message, { t }) => counted(t, "readOneReaction", "readReactions", (message.reactions ?? []).reduce((sum, one) => sum + one.count, 0)),
-  replies: (message, { t }) => counted(t, "readOneReply", "readReplies", message.replyCount ?? 0),
-  links: (message, { t }) => counted(t, "readOneLink", "readLinks", linksIn(message.text, message.blocks).length),
-  files: (message, { t }) => counted(t, "readOneFile", "readFiles", (message.files?.length ?? 0) + (message.shared ? 1 : 0)),
+  reactions: (message, { t }) => counted(t, "readReactions", (message.reactions ?? []).reduce((sum, one) => sum + one.count, 0)),
+  replies: (message, { t }) => counted(t, "readReplies", message.replyCount ?? 0),
+  links: (message, { t }) => counted(t, "readLinks", linksIn(message.text, message.blocks).length),
+  files: (message, { t }) => counted(t, "readFiles", (message.files?.length ?? 0) + (message.shared?.length ?? 0)),
   draft: (_, { t, draft }) => (draft ? t("readDraft") : ""),
   pinned: (message, { t, me, names }) => (!message.pinnedBy ? "" : message.pinnedBy === me ? t("readPinnedByMe") : t("readPinnedBy", { name: names[message.pinnedBy] ?? "" })),
   edited: (message, { t }) => (message.edited ? t("readEdited") : ""),
@@ -68,13 +72,13 @@ const said: Record<ReadPart, (message: ShownMessage, of: ReadOf) => string> = {
   agent: (_, { t, agent }) => (agent ? t("readAgent") : ""),
 };
 
-function counted(t: Words, one: "readOneReaction" | "readOneReply" | "readOneLink" | "readOneFile", many: "readReactions" | "readReplies" | "readLinks" | "readFiles", count: number): string {
-  return count === 0 ? "" : count === 1 ? t(one) : t(many, { count });
+function counted(t: Words, line: "readReactions" | "readReplies" | "readLinks" | "readFiles", count: number): string {
+  return count === 0 ? "" : t(line, { count });
 }
 
 /** The message as it is said, in the order kept. */
 export const sayMessage = (message: ShownMessage, of: ReadOf, kept: string): string =>
-  partsOf(kept).filter((one) => one.said).map(({ part }) => said[part](message, of)).filter(Boolean).join(" ");
+  joinSentences(partsOf(kept).filter((one) => one.said).map(({ part }) => said[part](message, of)));
 
 /** What a message is called while the keys are on it, undefined while they
  * are not — worked out for that one alone —, and what hears them come and go. */

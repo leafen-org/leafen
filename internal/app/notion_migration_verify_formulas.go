@@ -182,12 +182,8 @@ func (v *notionMigrationVerifier) formulas() error {
 			}
 			if !computedRow {
 				computedRow = true
-				unsupported := false
-				if values, unsupported, err = computed.values(v.app, row); err != nil {
+				if values, err = computed.values(v.app, row); err != nil {
 					return err
-				}
-				if unsupported {
-					break
 				}
 			}
 			leafen, comparable, err := computed.shown(column.ID, values[column.ID])

@@ -48,7 +48,7 @@
 /* The page's path is pressed to be typed over:
    the row takes a blue frame and "저장" stands where the copy button was —
    the input ring every bordered field takes, its edge #2383e2 and 1px more
-   outside (inpBluFocRin), not the button blue. */
+   outside, not the button blue. */
 .address[data-editing="true"] {
   border-color: var(--focus);
   box-shadow: var(--name-field-ring-focus-out);
@@ -229,7 +229,7 @@
 .unpublish:hover:not(:disabled) { background: var(--bg-hover); }
 
 .view {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   text-decoration: none;
 }

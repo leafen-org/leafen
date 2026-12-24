@@ -1,0 +1,47 @@
+diff --git a/crates/core/src/parse.rs b/crates/core/src/parse.rs
+index bd754ed..a03d9a9 100644
+--- a/crates/core/src/parse.rs
++++ b/crates/core/src/parse.rs
+@@ -513,8 +513,10 @@ fn parse_datetime(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, Option<&
+             _ if tf >= 1.0 => "[h]:mm:ss",
+             (false, false) => "h:mm",
+             (true, false) => "h:mm:ss",
+-            (false, true) => "h:mm AM/PM",
+-            (true, true) => "h:mm:ss AM/PM",
++            // With AM/PM typed, the region's own time, as Google Sheets shows it: 오후 3:59 in
++            // Korean, 15:59 in British English (Excel keeps 3:59 PM).
++            (false, true) => r.short_time,
++            (true, true) => r.long_time,
+         };
+         return Some((tf, Some(f)));
+     }
+@@ -971,7 +973,12 @@ mod tests {
+         assert_eq!(d("de-DE", "25.09.2026 15:30"), Value::Number(46290.0 + 15.5 / 24.0));
+         assert_eq!(d("ja-JP", "2026/9/25 午後3:30"), Value::Number(46290.0 + 15.5 / 24.0));
+         assert_eq!(pin("de-DE", "25.09.2026 15:30").format, Some("m/d/yyyy h:mm"));
+-        assert_eq!(pin("ja-JP", "午後3:30").format, Some("h:mm AM/PM"));
++        assert_eq!(pin("ja-JP", "午後3:30").format, Some("h:mm"));
++        assert_eq!(pin("ko-KR", "3:59 PM").format, Some("AM/PM h:mm"));
++        assert_eq!(pin("ko-KR", "3:59:30 PM").format, Some("AM/PM h:mm:ss"));
++        assert_eq!(pin("zh-TW", "3:59 PM").format, Some("AM/PM h:mm"));
++        assert_eq!(pin("en-GB", "3:59 PM").format, Some("hh:mm"));
++        assert_eq!(pin("en-US", "3:59 PM").format, Some("h:mm AM/PM"));
+     }
+ 
+     #[test]
+diff --git a/crates/core/src/region.rs b/crates/core/src/region.rs
+index 3063260..960bd79 100644
+--- a/crates/core/src/region.rs
++++ b/crates/core/src/region.rs
+@@ -613,8 +613,9 @@ static ZH_TW: Region = Region {
+     time_sep: ':',
+     short_date: "yyyy/m/d",
+     long_date: "yyyy\"年\"m\"月\"d\"日\"",
+-    short_time: "AM/PM hh:mm",
+-    long_time: "AM/PM hh:mm:ss",
++    // The hour unpadded after the AM/PM word, as Google Sheets and CLDR write it (下午 3:59).
++    short_time: "AM/PM h:mm",
++    long_time: "AM/PM h:mm:ss",
+     datetime: "yyyy/m/d hh:mm",
+     months: ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"],
+     months_abbr: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],

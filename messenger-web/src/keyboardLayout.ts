@@ -1,10 +1,9 @@
-// The keyboard layouts the shortcuts' letters may be read by, as Slack's
-// 환경설정 › 언어 및 지역 › 키보드 레이아웃 lists them (English (US) as one
-// comes). On a layout whose letters stand elsewhere than a US keyboard's —
-// German's, French's — a letter's shortcut is the key that writes the
-// letter; on any other it is the key where the letter stands on a US
-// keyboard, so a keyboard writing other letters (Korean, Japanese…) runs it
-// from the same key.
+// The keyboard layouts the shortcuts' letters may be read by, as 환경설정 ›
+// 언어 및 지역 › 키보드 레이아웃 lists them (English (US) as one comes). On a
+// layout whose letters stand elsewhere than a US keyboard's — German's,
+// French's — a letter's shortcut is the key that writes the letter; on any
+// other it is the key where the letter stands on a US keyboard, so a keyboard
+// writing other letters (Korean, Japanese…) runs it from the same key.
 import { prefNow } from "./myPrefs";
 
 export const KEYBOARD_LAYOUTS: [string, string][] = [
@@ -30,7 +29,7 @@ export function letterKey(event: { code: string; key: string }): string {
 }
 
 // The key that opens and closes the shortcuts pane with ⌘ where "/" is not a
-// key of its own, as Slack's: German's ö, French's comma.
+// key of its own: German's ö, French's comma.
 const PANE: Record<string, string> = { de: "ö", fr: "," };
 
 /** That key as the reader's layout names it. */

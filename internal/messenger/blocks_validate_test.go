@@ -2,7 +2,7 @@ package messenger
 
 import "testing"
 
-// blocks.validate answers as the test Slack does: ok alone for right blocks,
+// blocks.validate answers as the Web API's does: ok alone for right blocks,
 // invalid_blocks with each thing wrong at its place, and invalid_arguments
 // unless exactly one of blocks, message or view is given.
 func TestBlocksValidate(t *testing.T) {

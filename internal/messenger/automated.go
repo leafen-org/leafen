@@ -10,27 +10,28 @@ import (
 	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
+	"leafen.org/leafen/internal/typedvalues"
 )
 
-// A workspace's automated messages and channel prefixes, as Slack's
-// customize pages: words someone says in a channel and the answer the
-// workspace gives at once in its own name — its name and icon, said to be
-// set by its administrators —, and the standard beginnings of channel
-// names, offered as a channel is named. Everyone reads them; who changes
-// them is the workspace's rule (auto_replies — everyone, as Slack's, or
-// administrators). Slack's Web API has neither; these are the messenger's own.
+// A workspace's automated messages and channel prefixes, the customize pages':
+// words someone says in a channel and the answer the workspace gives at once in
+// its own name — its name and icon, said to be set by its administrators —, and
+// the standard beginnings of channel names, offered as a channel is named.
+// Everyone reads them; who changes them is the workspace's rule (auto_replies —
+// everyone, as it comes, or administrators). The Web API has neither; these are
+// the messenger's own.
 
 func (w *web) registerAutomated(api *slackapi.API) {
-	api.Handle("team.autoReplies.list", reading(w.autoRepliesList))
-	api.Handle("team.autoReplies.save", changing(w.autoRepliesSave))
-	api.Handle("team.autoReplies.remove", changing(w.autoRepliesRemove))
-	api.Handle("team.channelPrefixes.list", changing(w.prefixesList))
-	api.Handle("team.channelPrefixes.add", changing(w.prefixesAdd))
-	api.Handle("team.channelPrefixes.remove", changing(w.prefixesRemove))
+	api.Handle(teamAutoRepliesListMethod, reading(w.autoRepliesList))
+	api.Handle(teamAutoRepliesSaveMethod, changing(w.autoRepliesSave))
+	api.Handle(teamAutoRepliesRemoveMethod, changing(w.autoRepliesRemove))
+	api.Handle(teamChannelPrefixesListMethod, changing(w.prefixesList))
+	api.Handle(teamChannelPrefixesAddMethod, changing(w.prefixesAdd))
+	api.Handle(teamChannelPrefixesRemoveMethod, changing(w.prefixesRemove))
 }
 
-// The longest keyword list and answers an automated message keeps, a
-// prefix and its description (Slack's: 10 and 80 letters).
+// The longest keyword list and answers an automated message keeps, a prefix and
+// its description (10 and 80 letters).
 const (
 	mostAutoWords   = 4000
 	mostPrefix      = 10
@@ -51,12 +52,8 @@ func (w *web) customizes(ctx context.Context, call *slackapi.Call) (caller, erro
 	return me, w.allowed(ctx, me, isAdmin(person.Role), func(set rules) string { return set.AutoReplies })
 }
 
-func autoReplyObject(one store.AutoReply, people map[int64]store.Person) map[string]any {
-	object := map[string]any{"id": one.ID, "keywords": one.Keywords, "replies": one.Replies, "edited_at": one.EditedAt}
-	if person, ok := people[one.EditedBy]; ok {
-		object["edited_by"] = person.ID
-	}
-	return object
+func autoReplyObject(one store.AutoReply, people map[int64]store.Person) autoReplyWire {
+	return autoReplyWire{ID: one.ID, Keywords: one.Keywords, Replies: one.Replies, EditedAt: one.EditedAt, EditedBy: people[one.EditedBy].ID}
 }
 
 func (w *web) autoRepliesList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -76,18 +73,17 @@ func (w *web) autoRepliesList(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
+	objects := []autoReplyWire{}
 	for _, one := range found {
 		objects = append(objects, autoReplyObject(one, people))
 	}
-	return slackapi.Result{"auto_replies": objects}, nil
+	return slackapi.Answer(autoRepliesAnswer{AutoReplies: objects}), nil
 }
 
-// lines are the words of an argument split at commas (keywords) or line
-// breaks (answers), each kept once, none empty.
-func lines(words, by string) []string {
+// eachOnce are an argument's keywords or answers, each kept once, none empty.
+func eachOnce(words []string) []string {
 	found := []string{}
-	for _, one := range strings.Split(words, by) {
+	for _, one := range words {
 		if one = strings.TrimSpace(one); one != "" && !containsFold(found, one) {
 			found = append(found, one)
 		}
@@ -110,7 +106,7 @@ func (w *web) autoRepliesSave(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	keywords, replies := lines(arg(call, "keywords"), ","), lines(arg(call, "replies"), "\n")
+	keywords, replies := eachOnce(typedvalues.Split(arg(call, "keywords"))), eachOnce(strings.Split(arg(call, "replies"), "\n"))
 	if len(keywords) == 0 || len(replies) == 0 || len(arg(call, "keywords")) > mostAutoWords || len(arg(call, "replies")) > mostAutoWords {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
@@ -135,7 +131,7 @@ func (w *web) autoRepliesSave(ctx context.Context, call *slackapi.Call) (slackap
 		return nil, err
 	}
 	w.autos.drop(me.workspace.ID)
-	return slackapi.Result{"auto_reply": autoReplyObject(one, map[int64]store.Person{me.user.PK: {ID: me.user.ID}})}, nil
+	return slackapi.Answer(autoReplySavedAnswer{AutoReply: autoReplyObject(one, map[int64]store.Person{me.user.PK: {ID: me.user.ID}})}), nil
 }
 
 func (w *web) autoRepliesRemove(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -151,9 +147,16 @@ func (w *web) autoRepliesRemove(ctx context.Context, call *slackapi.Call) (slack
 	return slackapi.Result{}, err
 }
 
-// firstPrefixes are the prefixes a workspace starts with, as Slack's, in
-// the language of whoever first opens them.
+// firstPrefixes are the prefixes a new workspace starts with, in the
+// language of whoever first opens them.
 var firstPrefixes = map[string][][2]string{
+	"ko": {{"업무", "프로젝트나 맡은 일을 함께 진행"}, {"부서", "부서나 팀의 소식과 일"}, {"질문", "궁금한 것을 묻고 답하기"}},
+	"en": {{"work", "Projects and other work done together"}, {"dept", "News and work of a department or team"}, {"ask", "Questions and answers on a topic"}},
+}
+
+// earlierPrefixes are those of a workspace made before (store.FirstLists),
+// put in when it first opens them, whenever that is.
+var earlierPrefixes = map[string][][2]string{
 	"ko": {{"도움말", "주제에 대한 문의, 지원 및 리소스"}, {"팀", "부서 또는 팀의 업데이트 및 작업"}, {"프로젝트", "프로젝트에서 협력하고 이에 관해 논의함"}},
 	"en": {{"help", "Questions, support and resources for a topic"}, {"team", "Updates and work for a department or team"}, {"proj", "Collaborating on and discussing a project"}},
 }
@@ -171,9 +174,17 @@ func (w *web) prefixesList(ctx context.Context, call *slackapi.Call) (slackapi.R
 			language = "ko"
 		}
 	}
+	began, err := me.data.WorkspaceSetting(ctx, me.workspace.ID, store.FirstLists)
+	if err != nil {
+		return nil, err
+	}
+	first := firstPrefixes
+	if began == "" {
+		first = earlierPrefixes
+	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
 		_, err := writer.SeedOnce(me.workspace.ID, "prefixes_seeded", func() error {
-			for at, one := range firstPrefixes[language] {
+			for at, one := range first[language] {
 				if err := writer.AddChannelPrefix(me.workspace.ID, store.ChannelPrefix{Prefix: one[0], Description: one[1], AddedAt: int64(at)}); err != nil {
 					return err
 				}
@@ -196,15 +207,11 @@ func (w *web) prefixesList(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
+	objects := []channelPrefixWire{}
 	for _, one := range found {
-		object := map[string]any{"prefix": one.Prefix, "description": one.Description}
-		if person, ok := people[one.AddedBy]; ok {
-			object["added_by"] = person.ID
-		}
-		objects = append(objects, object)
+		objects = append(objects, channelPrefixWire{Prefix: one.Prefix, Description: one.Description, AddedBy: people[one.AddedBy].ID})
 	}
-	return slackapi.Result{"prefixes": objects}, nil
+	return slackapi.Answer(channelPrefixesAnswer{Prefixes: objects}), nil
 }
 
 func (w *web) prefixesAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -222,7 +229,7 @@ func (w *web) prefixesAdd(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err == store.ErrTaken {
 		return nil, slackapi.Refuse("already_exists")
 	}
-	return slackapi.Result{"prefix": map[string]any{"prefix": prefix, "description": description, "added_by": me.user.ID}}, err
+	return slackapi.Answer(channelPrefixAddedAnswer{Prefix: channelPrefixWire{Prefix: prefix, Description: description, AddedBy: me.user.ID}}), err
 }
 
 func (w *web) prefixesRemove(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -261,6 +268,9 @@ func (w *web) answerAutomatically(ctx context.Context, me caller, channel store.
 	}
 	index, err := w.autos.of(ctx, me.data, place.ID)
 	if err != nil {
+		return
+	}
+	if rules, err := me.data.RulesOfChannel(ctx, channel.PK); err != nil || rules.Automated != nil && !rules.Automated.Enabled {
 		return
 	}
 	one, said := index.first(posted.Text)

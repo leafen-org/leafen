@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,9 +17,10 @@ import (
 )
 
 // mayWait refuses what couldn't be said were its time now, as it is
-// scheduled: by the same rules that look it over when its time comes.
-func (w *web) mayWait(ctx context.Context, me caller, channel store.Channel, said saying) error {
-	_, err := w.maySay(ctx, me, channel, &said)
+// scheduled, and leaves in it as words the calls that couldn't be made: by the
+// same rules that look it over when its time comes.
+func (w *web) mayWait(ctx context.Context, me caller, channel store.Channel, said *saying) error {
+	_, err := w.maySay(ctx, me, channel, said)
 	return err
 }
 
@@ -115,6 +117,13 @@ func (way *underway) end(id string, went bool, now time.Time) (givenUp bool) {
 	return now.Sub(since) >= triedFor
 }
 
+// leave lets one go that isn't on its way any more, whatever came of it.
+func (way *underway) leave(id string) {
+	way.mu.Lock()
+	defer way.mu.Unlock()
+	delete(way.going, id)
+}
+
 // againIn is how long a scheduled message that couldn't go — its channel's
 // host out of reach — waits to be tried again, and triedFor how long it is
 // tried before its words go back to its person as a draft where it was to
@@ -196,30 +205,119 @@ func (w *web) sendScheduled(ctx context.Context, data *store.Store, channel stor
 	if !here {
 		return gone()
 	}
-	said := saying{text: item.Text, blocks: item.Blocks, attachments: item.Attachments, thread: item.ThreadTS, broadcast: item.Broadcast}
+	_, err = w.sayScheduled(ctx, me, channel, item, elsewhere)
+	var refusal *slackapi.Error
+	switch {
+	case err == nil || errors.Is(err, errNotWaiting):
+		return true
+	case asRefusal(err, &refusal) && (refusal.Code == "message_deleted" || refusal.Code == "no_text"):
+		// Said before, its answer lost, and deleted there since; or nothing is
+		// left of it to say.
+		return gone()
+	case asRefusal(err, &refusal) && refusal.Code != "remote_unreachable":
+		return w.backToDraft(ctx, data, item, refusal.Code)
+	}
+	return false
+}
+
+// sayScheduled says a scheduled message as whoever scheduled it, with the files
+// it still goes with, and lets it wait no more. One whose files were all
+// deleted since, or are no longer its writer's to read, and that says nothing
+// beside them has nothing to say (no_text).
+func (w *web) sayScheduled(ctx context.Context, me caller, channel store.Channel, item store.Scheduled, elsewhere bool) (store.Stored, error) {
+	files, text, blocks, err := w.scheduledGoes(ctx, me, item)
+	if err != nil {
+		return store.Stored{}, err
+	}
+	if len(files) == 0 && strings.TrimSpace(text) == "" && item.Attachments == "" {
+		return store.Stored{}, slackapi.Refuse("no_text")
+	}
+	said := saying{text: text, blocks: blocks, attachments: item.Attachments, thread: item.ThreadTS, broadcast: item.Broadcast, files: files}
+	if len(files) > 0 {
+		said.marks = store.MarkFile
+		if err := w.mayCarry(ctx, me, channel); err != nil {
+			return store.Stored{}, err
+		}
+	}
 	if elsewhere {
 		said.client, said.once = scheduledClient(item.ID), true
 	}
-	_, _, err = w.say(ctx, me, channel, said, func(writer *store.Writer, ts int64) error {
+	posted, _, err := w.say(ctx, me, channel, said, func(writer *store.Writer, ts int64) error {
 		if waiting, err := writer.Waiting(item.ID); err != nil || !waiting {
 			return errors.Join(err, errNotWaiting)
+		}
+		for _, file := range files {
+			if err := writer.ShareFile(file.PK, channel.PK, ts, me.user.PK, w.now()); err != nil {
+				return err
+			}
+		}
+		if err := noteForwards(writer, item.Forwards, me, w); err != nil {
+			return err
 		}
 		if err := writer.ReadOwn(item.Conversation, item.User, ownThread(item.ThreadTS, item.Broadcast), ts); err != nil {
 			return err
 		}
 		return writer.Sent(item.ID, ts)
 	})
-	var refusal *slackapi.Error
-	switch {
-	case err == nil || errors.Is(err, errNotWaiting):
-		return true
-	case asRefusal(err, &refusal) && refusal.Code == "message_deleted":
-		// Said before, its answer lost, and deleted there since.
-		return gone()
-	case asRefusal(err, &refusal) && refusal.Code != "remote_unreachable":
-		return w.backToDraft(ctx, data, item, refusal.Code)
+	if err != nil {
+		return store.Stored{}, err
 	}
-	return false
+	w.followSaid(ctx, me, channel, posted, false)
+	for _, file := range files {
+		w.tellFileShared(ctx, me, channel, file.ID, me.user.ID)
+	}
+	return posted, nil
+}
+
+// sendScheduledNow is the messenger's own chat.sendScheduledMessage: one of the
+// caller's scheduled messages said at once, whole as it waits, its files and
+// what it forwards with it. Refused, it waits on for its time.
+func (w *web) sendScheduledNow(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	me, err := w.people.member(ctx, call)
+	if err != nil {
+		return nil, err
+	}
+	channel, err := w.conversation(ctx, me, call)
+	if err != nil {
+		return nil, err
+	}
+	if !channel.IsMember {
+		return nil, slackapi.Refuse("not_in_channel")
+	}
+	if channel.Archived {
+		return nil, slackapi.Refuse("is_archived")
+	}
+	item, err := w.stillScheduled(ctx, me, channel, arg(call, "scheduled_message_id"))
+	if err != nil {
+		return nil, err
+	}
+	// One whose time has come is on its way already.
+	if !w.sending.begin(item.ID, w.now()) {
+		return nil, slackapi.Refuse("already_sent")
+	}
+	defer w.sending.leave(item.ID)
+	_, elsewhere := w.hostElsewhere(ctx, me.data, channel)
+	if _, err := w.sayScheduled(ctx, me, channel, item, elsewhere); errors.Is(err, errNotWaiting) {
+		return nil, slackapi.Refuse("already_sent")
+	} else if err != nil {
+		return nil, err
+	}
+	return slackapi.Result{}, nil
+}
+
+// stillScheduled is one of the caller's messages waiting to go to a
+// conversation, by its ID.
+func (w *web) stillScheduled(ctx context.Context, me caller, channel store.Channel, id string) (store.Scheduled, error) {
+	waiting, err := me.data.ScheduledBy(ctx, me.user.PK, channel.PK)
+	if err != nil {
+		return store.Scheduled{}, err
+	}
+	for _, item := range waiting {
+		if item.ID == id {
+			return item, nil
+		}
+	}
+	return store.Scheduled{}, slackapi.Refuse("invalid_scheduled_message_id")
 }
 
 // scheduledClient is the ID a scheduled message goes to another server
@@ -246,7 +344,7 @@ func (w *web) asScheduled(ctx context.Context, data *store.Store, channel store.
 			return caller{}, false, err
 		}
 		if person := people[user]; person.Here() && !person.Deactivated {
-			me := caller{data: data, user: store.User{PK: person.PK, ID: person.ID}, workspace: workspace}
+			me := caller{data: data, user: store.User{PK: person.PK, ID: person.ID}, workspace: workspace, workspaces: workspaces}
 			me.account.UserID, me.account.Name, me.account.Email = person.AccountID, person.RealName, person.Profile.Email
 			return me, true, nil
 		}
@@ -256,8 +354,8 @@ func (w *web) asScheduled(ctx context.Context, data *store.Store, channel store.
 
 // backToDraft gives a scheduled message that can't be said — its thread is
 // gone, a rule keeps it — back to its person as a draft where it was to go,
-// with whatever they left there, so its words aren't lost and it isn't
-// tried again.
+// with whatever they left there, so its words, its files and what it forwards
+// aren't lost and it isn't tried again.
 func (w *web) backToDraft(ctx context.Context, data *store.Store, item store.Scheduled, why string) bool {
 	id, err := draftID()
 	if err != nil {
@@ -267,12 +365,25 @@ func (w *web) backToDraft(ctx context.Context, data *store.Store, item store.Sch
 	if why == "thread_not_found" {
 		thread = 0
 	}
+	files := ""
+	if len(item.Files) > 0 {
+		waiting := make([]waitingFile, len(item.Files))
+		for at, file := range item.Files {
+			waiting[at] = w.waitingOf(ctx, item.User, file, false)
+		}
+		if files, err = keptWaiting(waiting); err != nil {
+			return false
+		}
+	}
 	if err := data.Write(ctx, func(writer *store.Writer) error {
 		waiting, err := writer.Waiting(item.ID)
 		if err != nil || !waiting {
 			return err
 		}
-		if id, err = writer.JoinDraft(id, item.User, item.Conversation, thread, item.Text, item.Blocks, w.now()); err != nil {
+		if id, err = writer.JoinDraft(id, item.User, item.Conversation, thread, item.Text, item.Blocks, files, w.now()); err != nil {
+			return err
+		}
+		if err := writer.DraftForwards(id, item.Forwards, true); err != nil {
 			return err
 		}
 		return writer.Sent(item.ID, 0)

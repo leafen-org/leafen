@@ -1,6 +1,5 @@
-/* Clips, as Slack's: a sound's card and a video in a message, the same in
-   the box before they go, the window a video is recorded in and the card a
-   sound is recorded with. */
+/* Clips: a sound's card and a video in a message, the same in the box before they go, the window a
+   video is recorded in and the card a sound is recorded with. */
 .m-wave {
   display: flex;
   flex: 1;
@@ -30,8 +29,8 @@
   width: 4px;
   height: 14px;
   margin: 0 2px;
-  border-right: 3px solid currentColor;
-  border-left: 3px solid currentColor;
+  border-inline-end: 3px solid currentColor;
+  border-inline-start: 3px solid currentColor;
 }
 .m-audio-clip,
 .m-staged-sound {
@@ -79,10 +78,24 @@
 .m-clip-speed:hover {
   background: var(--m-hover-strong);
 }
+.m-clip-captions {
+  color: inherit;
+  opacity: 0.6;
+}
+.m-clip-captions > span {
+  display: block;
+  padding: 0 2px;
+  border: 1.5px solid currentcolor;
+  border-radius: 3px;
+  font: 700 10px/12px var(--m-font);
+}
 .m-menu-holder > .m-menu.m-clip-speeds {
   top: auto;
   bottom: calc(100% + 4px);
   min-width: 150px;
+}
+.m-clip-speeds > button {
+  justify-content: flex-start;
 }
 .m-attached-play {
   position: absolute;
@@ -98,7 +111,7 @@
 }
 .m-video-clip {
   position: relative;
-  width: min(417px, 100%);
+  width: min(var(--picture-wide, 417px), 100%);
   overflow: hidden;
   border-radius: 8px;
   background: var(--m-raised);
@@ -120,7 +133,7 @@
 .m-clip-start {
   position: absolute;
   bottom: 12px;
-  left: 12px;
+  inset-inline-start: 12px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -135,7 +148,7 @@
 .m-clip-corner {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   display: none;
   gap: 4px;
 }
@@ -152,9 +165,9 @@
 }
 .m-clip-line {
   position: absolute;
-  right: 8px;
+  inset-inline-end: 8px;
   bottom: 8px;
-  left: 8px;
+  inset-inline-start: 8px;
   display: none;
   padding: 10px 12px 6px;
   border-radius: 6px;
@@ -167,7 +180,7 @@
   gap: 4px;
 }
 /* A video file's ▶ and length stay under the pointer until it plays, its
-   line of controls once it has begun, as Slack's. */
+   line of controls once it has begun. */
 .m-video-file:not(.m-begun):hover .m-clip-start {
   display: flex;
 }
@@ -213,7 +226,7 @@
   height: 28px;
 }
 .m-clip-line .m-menu-holder {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-video-clip:has(.m-menu) {
   overflow: visible;
@@ -254,7 +267,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-clip-view {
   display: flex;
@@ -299,7 +312,7 @@
 .m-clip-buttons {
   position: absolute;
   bottom: 8px;
-  left: 8px;
+  inset-inline-start: 8px;
   display: flex;
   gap: 8px;
 }
@@ -324,9 +337,9 @@
 }
 .m-menu-holder > .m-menu.m-clip-devices {
   top: auto;
-  right: auto;
+  inset-inline-end: auto;
   bottom: calc(100% + 4px);
-  left: 0;
+  inset-inline-start: 0;
   width: 280px;
   padding: 12px 16px;
 }
@@ -348,7 +361,7 @@
   position: relative;
   display: grid;
   gap: 2px;
-  padding: 12px 40px 12px 16px;
+  padding-block: 12px; padding-inline: 16px 40px;
   border-radius: 8px;
   background: var(--m-overdue-bg);
   color: var(--m-text-bright);
@@ -356,7 +369,7 @@
 .m-clip-warning .m-icon-button {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
 }
 .m-clip-bar {
   flex: none;
@@ -400,7 +413,7 @@
   background: var(--m-hover);
 }
 .m-clip-foot :is(.m-red, .m-green) {
-  height: 36px;
+  min-height: 36px;
   min-width: 80px;
   padding: 0 16px;
   border-radius: 8px;
@@ -458,7 +471,7 @@
 .m-sound-card {
   position: absolute;
   bottom: calc(100% + 8px);
-  left: 50%;
+  inset-inline-start: 50%;
   z-index: 9;
   display: flex;
   align-items: center;
@@ -466,7 +479,7 @@
   width: 210px;
   height: 60px;
   padding: 0 14px;
-  transform: translateX(-38%);
+  transform: translateX(calc(-38% * var(--inline-sign, 1)));
   border: 1px solid var(--m-line);
   border-radius: 6px;
   background: var(--m-view);
@@ -478,7 +491,7 @@
 .m-sound-cancel {
   position: absolute;
   top: -10px;
-  right: -10px;
+  inset-inline-end: -10px;
   display: grid;
   place-items: center;
   width: 20px;

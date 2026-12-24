@@ -17,6 +17,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/netproxy"
+	"leafen.org/leafen/internal/outbound"
 )
 
 // The server's own connections outside its network — the update notice, the
@@ -213,7 +214,7 @@ func saveOutwardConnections(event *core.RequestEvent) error {
 			}
 			_, err := tx.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
 				"id": core.GenerateDefaultRandomId(), "actor_id": actor, "revision": revision + 1, "field": "outward_connections",
-				"from_value": strconv.FormatBool(current), "to_value": strconv.FormatBool(input.Enabled), "created_at": at,
+				"from_value": strconv.FormatBool(current), "to_value": strconv.FormatBool(input.Enabled), "details": serverAuditThrough(tx), "created_at": at,
 			}).Execute()
 			return err
 		})
@@ -225,11 +226,23 @@ func saveOutwardConnections(event *core.RequestEvent) error {
 		administratorRequestChangedNothing(event)
 	}
 	outwardConnectionsTurnedOff.Store(!input.Enabled)
+	if !input.Enabled {
+		cutOutwardConnections(event.Request.Context())
+	}
 	if input.Enabled && !current {
 		// Back on, the lists are asked for again at once.
 		notifyReleaseManifestRunner(event.App)
 	}
 	return event.JSON(http.StatusOK, projectOutwardConnections(input.Enabled))
+}
+
+// cutOutwardConnections ends what installed apps have open to where the server
+// goes no more, their sockets and their calls on the way: what is in its
+// network goes on.
+func cutOutwardConnections(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	outbound.Cut(func(open outbound.Underway) bool { return outwardDestinationRefused(ctx, open.Host) != nil })
 }
 
 // ensureNativeOutwardConnectionsSchema adds the administrator's line, on as

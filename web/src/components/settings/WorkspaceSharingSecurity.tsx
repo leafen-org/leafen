@@ -1,6 +1,6 @@
 import { SwitchMark } from "@/components/Switch";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
 
 import type {
@@ -12,10 +12,14 @@ import { useAppPlatformAvailable } from "@/lib/appPlatformAvailability";
 import type { OrganizationSharingSecurityPolicy } from "@/organizationWire.generated";
 import { organizationModule } from "@/lib/organizationModule";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
+import { sentenceGap } from "@/lib/sentenceGap";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import analyticsStyles from "./WorkspaceAnalytics.module.css";
 import tabStyles from "./WorkspaceSharingSecurity.module.css";
 import { AppSelect } from "@/components/AppSelect";
+import {
+  GUEST_INVITERS, guestInvitersOf, MEMBER_ADDERS, MEMBERSHIP_ASKERS, RESTRICTED_PAGE_ADDERS, RESTRICTED_TEAMSPACE_ADDERS,
+} from "./inviteChoices";
 
 // 보안's tabs: 일반 — public sharing, copies to other
 // workspaces and exports, each a "비활성화" switch (Leafen's view links and
@@ -29,6 +33,10 @@ const SECURITY_TAB_LABELS: Record<SecurityTab, string> = {
 };
 /** The tab 보안 shows again when it opens, as last left. */
 let lastSecurityTab: SecurityTab = "general";
+/** Has 보안 open next at 멤버 및 게스트, for a screen that leads to who invites whom. */
+export function openSecurityAtMembers() {
+  lastSecurityTab = "members";
+}
 
 type SharingPolicyKey = keyof Pick<OrganizationSharingSecurityPolicy,
   | "publicWebSharing"
@@ -72,6 +80,7 @@ export function WorkspaceSharingSecurity({
   ownerControls,
   deletedPages,
   membersOnly = false,
+  onOpenRequests,
 }: {
   canManageSecurity: boolean;
   isCurrent: (context: EnterpriseOperationContext) => boolean;
@@ -89,9 +98,11 @@ export function WorkspaceSharingSecurity({
   deletedPages?: ReactNode;
   /**
    * Only who invites whom, without the tabs, as 요청's "제어" shows it: the
-   * same settings as switches.
+   * same rows.
    */
   membersOnly?: boolean;
+  /** Opens 요청's list of what waits, which the rows about asking lead to. */
+  onOpenRequests?: () => void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [current, setCurrent] = useState(policy);
@@ -187,27 +198,45 @@ export function WorkspaceSharingSecurity({
   </>);
   const sharingBlocks = Boolean(organizationModule()?.sharingBlocks);
   const restrictable = organizationModule()?.restrictMember !== undefined;
-  // Who may ask to become a member, as two switches: those with no page shared from the workspace, and its guests.
-  const membershipFrom = (others: boolean, guests: boolean): InvitePolicy["membershipRequests"] =>
-    others && guests ? "all" : others ? "non_guests" : guests ? "guests" : "none";
-  const othersAsk = current.membershipRequests === "all" || current.membershipRequests === "non_guests";
-  const guestsAsk = current.membershipRequests === "all" || current.membershipRequests === "guests";
-  // Who invites whom: switches in its order and words, the guests' and restricted
-  // members' private pages where the organization module offers those people. Its "업그레이드" rows have no
-  // Leafen plan (WorkspaceRequestsSection).
+  // A row with a list of who may: its name and what it does on the left, the one chosen on the right.
+  const pickRow = <Value extends string>(marker: string, title: string, description: ReactNode, value: Value,
+    choices: Readonly<Record<Value, string>>, pick: (next: Value) => void, menuWidth?: number) => (<>
+    <div className={styles.securityRow} data-security-row={marker}>
+      <div className={styles.securityInstruction}><strong>{title}</strong><span>{description}</span></div>
+      <AppSelect look="setting" menuWidth={menuWidth} aria-label={title} value={value} disabled={disabled}
+        onChange={(event) => { pressedRow.current = marker; pick(event.target.value as Value); }}>
+        {Object.entries<string>(choices).map(([choice, words]) => <option key={choice} value={choice}>{t(words)}</option>)}
+      </AppSelect>
+    </div>
+    {rowError(marker)}
+  </>);
+  // What a row lets people ask for waits in 요청, which the end of its words opens.
+  const withRequests = (words: string) => <>
+    {words}{onOpenRequests ? <>{sentenceGap(words)}<Trans t={t} i18nKey="requestControlSeeRequests" components={{
+      requests: <button type="button" className={tabStyles.requestsLink} onClick={onOpenRequests} data-request-controls-open-requests />,
+    }} /></> : null}
+  </>;
+  // Who invites whom: who may invite guests, add members and restricted members and ask to
+  // become a member, each a list, then what people may ask for or make as switches. The restricted
+  // members' rows and the waiting guests' show where the organization module offers those people. Its "업그레이드"
+  // rows have no Leafen plan (WorkspaceRequestsSection).
   const requestControls = <div data-members-guests data-request-controls>
-    {switchRow("page-access-requests", t("requestControlPageAccess"), t("requestControlPageAccessDescription"), current.pageAccessRequests,
+    {pickRow("guest-invites", t("whoInvitesGuestsLabel"), t("whoInvitesGuestsDescription"),
+      guestInvitersOf(current.guestInvites, current.guestInviteRequests), GUEST_INVITERS,
+      (next) => void updateSharingSecurityPolicy(next === "members" ? { guestInvites: "members" }
+        : { guestInvites: "owners", guestInviteRequests: next === "approval" }), 300)}
+    {pickRow("member-adds", t("whoAddsMembersLabel"), t("whoAddsMembersDescription"), current.memberAdds, MEMBER_ADDERS,
+      (memberAdds) => void updateSharingSecurityPolicy({ memberAdds }), 300)}
+    {restrictable ? <>
+      {pickRow("restricted-teamspace-adds", t("restrictedTeamspaceAddsLabel"), t("restrictedAddsDescription"), current.restrictedTeamspaceAdds,
+        RESTRICTED_TEAMSPACE_ADDERS, (restrictedTeamspaceAdds) => void updateSharingSecurityPolicy({ restrictedTeamspaceAdds }), 300)}
+      {pickRow("restricted-page-adds", t("restrictedPageAddsLabel"), t("restrictedAddsDescription"), current.restrictedPageAdds,
+        RESTRICTED_PAGE_ADDERS, (restrictedPageAdds) => void updateSharingSecurityPolicy({ restrictedPageAdds }), 300)}
+    </> : null}
+    {pickRow("membership-requests", t("whoAsksMembershipLabel"), withRequests(t("whoAsksMembershipDescription")), current.membershipRequests,
+      MEMBERSHIP_ASKERS, (membershipRequests) => void updateSharingSecurityPolicy({ membershipRequests }))}
+    {switchRow("page-access-requests", t("requestControlPageAccess"), withRequests(t("requestControlPageAccessDescription")), current.pageAccessRequests,
       () => void updateSharingSecurityPolicy({ pageAccessRequests: !current.pageAccessRequests }))}
-    {switchRow("guest-invites", t("requestControlGuestInvites"), t("requestControlGuestInvitesDescription"), current.guestInvites === "members",
-      () => void updateSharingSecurityPolicy({ guestInvites: current.guestInvites === "members" ? "owners" : "members" }))}
-    {switchRow("guest-invite-requests", t("requestControlGuestInviteRequests"), t("requestControlGuestInviteRequestsDescription"),
-      current.guestInviteRequests, () => void updateSharingSecurityPolicy({ guestInviteRequests: !current.guestInviteRequests }))}
-    {switchRow("member-adds", t("requestControlMemberAdds"), t("requestControlMemberAddsDescription"), current.memberAdds === "approval",
-      () => void updateSharingSecurityPolicy({ memberAdds: current.memberAdds === "approval" ? "owners" : "approval" }))}
-    {switchRow("membership-requests-others", t("requestControlMembershipOthers"), t("requestControlMembershipOthersDescription"), othersAsk,
-      () => void updateSharingSecurityPolicy({ membershipRequests: membershipFrom(!othersAsk, guestsAsk) }))}
-    {switchRow("membership-requests-guests", t("requestControlMembershipGuests"), t("requestControlMembershipGuestsDescription"), guestsAsk,
-      () => void updateSharingSecurityPolicy({ membershipRequests: membershipFrom(othersAsk, !guestsAsk) }))}
     {restrictable ? <>
       {switchRow("pending-guest-private-pages", t("pendingGuestPrivatePagesLabel"), t("pendingGuestPrivatePagesDescription"),
         current.pendingGuestPrivatePages, () => void updateSharingSecurityPolicy({ pendingGuestPrivatePages: !current.pendingGuestPrivatePages }))}
@@ -271,28 +300,8 @@ export function WorkspaceSharingSecurity({
           ) : null}
         </> : tab === "members" ? (<>
           {requestControls}
-          {/* The restricted member rows after it, where the organization module offers the role. */}
+          {/* Leafen's own rows after it: whether anyone outside comes in at all, and how members sign in. */}
           {membersOnly ? null : <div data-members-guests data-security-members>
-            {restrictable ? <>
-              <div className={styles.securityRow}>
-                <div className={styles.securityInstruction}><strong>{t("restrictedTeamspaceAddsLabel")}</strong><span>{t("restrictedAddsDescription")}</span></div>
-                <AppSelect look="setting" menuWidth={300} aria-label={t("restrictedTeamspaceAddsLabel")} value={current.restrictedTeamspaceAdds} data-restricted-teamspace-adds disabled={disabled}
-                  onChange={(event) => void updateSharingSecurityPolicy({ restrictedTeamspaceAdds: event.target.value as InvitePolicy["restrictedTeamspaceAdds"] })}>
-                  <option value="members">{t("restrictedAddsMembers")}</option>
-                  <option value="teamspace_owners">{t("restrictedAddsTeamspaceOwners")}</option>
-                  <option value="owners">{t("memberAddsOwners")}</option>
-                </AppSelect>
-              </div>
-              <div className={styles.securityRow}>
-                <div className={styles.securityInstruction}><strong>{t("restrictedPageAddsLabel")}</strong><span>{t("restrictedAddsDescription")}</span></div>
-                <AppSelect look="setting" menuWidth={300} aria-label={t("restrictedPageAddsLabel")} value={current.restrictedPageAdds} data-restricted-page-adds disabled={disabled}
-                  onChange={(event) => void updateSharingSecurityPolicy({ restrictedPageAdds: event.target.value as InvitePolicy["restrictedPageAdds"] })}>
-                  <option value="members">{t("restrictedAddsMembers")}</option>
-                  <option value="approval">{t("restrictedAddsApproval")}</option>
-                  <option value="owners">{t("memberAddsOwners")}</option>
-                </AppSelect>
-              </div>
-            </> : null}
             {sharingBlocks ? <>
               {switchRow("guests", t("guestAccessRow"), t("guestAccessRowDescription"), current.guestAccess,
                 () => void updateSharingSecurityPolicy({ guestAccess: !current.guestAccess }))}

@@ -4,7 +4,6 @@ import type { GraphView } from "@/contentGraph";
 import { DotsHorizontal, Plus, ResetIcon, SaveForEveryoneIcon, Settings, SortIcon } from "@/icons/leafen";
 import type { DbProperty, FilterGroup, ViewFilter } from "@/lib/types";
 import { activeDateLocale } from "@/lib/i18n";
-import { usePageNames } from "@/lib/pageNames";
 import { filterAwaitsValue } from "@/shared/database/queryFilterPolicy";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, PhoneSheetWideMore, phoneSheetStyles as sheetStyles, usePhoneSheetHead } from "../shell/PhoneSheet";
 import { DatabasePropertyPicker, type SheetRowMark } from "./DatabasePropertyPicker";
@@ -17,10 +16,11 @@ import { PropertyIcon } from "./PropertyIcon";
 import { quickFilterSummary } from "./DatabaseQuickFilterBar";
 import { QuickFilterSheet } from "./DatabaseQuickFilterSheet";
 import { viewSorts } from "./DatabaseSortSettings";
-import { defaultOperator, defaultValue } from "./databaseFilterPolicy";
+import { defaultOperator, defaultValue, filterPropertyForComparison } from "./databaseFilterPolicy";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { sameViewQuery, viewQuery, type PersonalQuery } from "./databasePersonalQuery";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { useFilterPageNames } from "./filterPickLists";
 import { viewWithQuickFilterInAdvanced } from "./databaseToolbarModel";
 import styles from "./DatabasePhoneFilterList.module.css";
 import { ownWords } from "@/lib/textDirection";
@@ -84,7 +84,6 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
   dashboard?: boolean;
   onUpdateView(view: GraphView): void;
 }) {
-  const pageNames = usePageNames();
   const labels = databaseViewLabels();
   const { t } = useTranslation("databaseView");
   const quick = quickFiltersOf(view);
@@ -123,6 +122,10 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start?.request]);
 
+  const pageName = useFilterPageNames(quick.filter(isSingleFilter).map((filter) => {
+    const property = properties.find(({ id }) => id === filter.propertyId);
+    return { property: property && filterPropertyForComparison(property, properties), value: filter.value };
+  }), snapshot);
   if (advancedOpen) return <>{advanced.sheetEditor(() => setAdvancedOpen(false))}</>;
 
   const saved = ownQuery?.saved;
@@ -134,7 +137,6 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
   // One sort names its property, more say how many ("2").
   const sortValue = sorts.length === 1 ? properties.find(({ id }) => id === sorts[0]!.propertyId)?.name
     : sorts.length > 1 ? String(sorts.length) : undefined;
-  const pageName = (id: string) => { const page = snapshot.pagesById[id]; return page ? pageNames.title(page) : ""; };
   // Those it filters first, the rest by name — the name property among them,
   // not first as on a desktop.
   const filtered = quick.filter(isSingleFilter).map(({ propertyId }) => propertyId);

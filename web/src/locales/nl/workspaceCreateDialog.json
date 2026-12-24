@@ -1,18 +1,18 @@
 {
   "title": "Nieuwe workspace",
   "name": {
-    "label": "Naam workspace",
-    "placeholder": "Acme Inc."
+    "label": "Workspacenaam",
+    "placeholder": "Studio Rivier"
   },
   "startLabel": "Beginnen met",
   "options": {
     "blank": {
       "title": "Lege workspace",
-      "body": "Begin met alleen de startpagina's"
+      "body": "Begin met alleen de introductiepagina's"
     },
     "notion": {
       "title": "Importeren uit Notion",
-      "body": "Maak de workspace en importeer daarna een Notion-workspace erin."
+      "body": "Maak de workspace en importeer er daarna een Notion-workspace in."
     },
     "leafen": {
       "title": "Importeren uit een andere Leafen",
@@ -31,9 +31,9 @@
     "members_one": "{{count}} lid",
     "members_other": "{{count}} leden",
     "join": "Lid worden",
-    "joining": "Lid worden...",
+    "joining": "Lid worden…",
     "disabled": "Het beleid van deze server staat niet toe dat er leden aan workspaces worden toegevoegd.",
-    "failed": "Kon geen lid worden van de workspace. Probeer het opnieuw.",
-    "loadFailed": "Kon de workspaces waar je lid van kunt worden niet laden"
+    "failed": "Kan geen lid worden van de workspace. Probeer het opnieuw.",
+    "loadFailed": "Kan de workspaces waar je lid van kunt worden niet laden"
   }
 }

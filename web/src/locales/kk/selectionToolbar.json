@@ -4,8 +4,8 @@
   },
   "turnInto": {
     "label": "Түрлендіру",
-    "currentText": "Қалыпты мәтін",
-    "multipleTypes": "Бірнеше түр",
+    "currentText": "Қарапайым мәтін",
+    "multipleTypes": "Аралас түрлер",
     "options": {
       "text": "Мәтін",
       "heading1": "Тақырып 1",
@@ -23,7 +23,7 @@
   },
   "marks": {
     "bold": "Қалың",
-    "italic": "Курсив",
+    "italic": "Көлбеу",
     "underline": "Астын сызу",
     "strikethrough": "Сызып тастау",
     "code": "Код",
@@ -33,7 +33,7 @@
   "tips": {
     "color": "Мәтін түсі",
     "bold": "Қалыңдату",
-    "italic": "Курсивтеу",
+    "italic": "Көлбеу ету",
     "underline": "Астын сызу",
     "link": "Сілтеме қосу",
     "strikethrough": "Сызып тастау",
@@ -81,21 +81,21 @@
   },
   "linkEditor": {
     "ariaLabel": "Сілтемені өңдеу",
-    "placeholder": "Сілтемені қою немесе беттерді іздеу",
+    "placeholder": "Сілтеме қойыңыз немесе бет іздеңіз",
     "urlAriaLabel": "Сілтеме URL",
     "open": "Сілтемені ашу",
     "copy": "Сілтемені көшіру",
     "copied": "Көшірілді",
     "copiedLink": "Сілтеме алмасу буферіне көшірілді",
-    "remove": "Жою",
+    "remove": "Алып тастау",
     "recentPages": "Соңғы беттер",
-    "fullAddress": "Сілтеу үшін толық URL енгізіңіз",
+    "fullAddress": "Сілтеме жасау үшін толық URL енгізіңіз",
     "edit": "Өңдеу",
     "pageOrUrl": "Бет немесе URL",
-    "editPlaceholder": "Сілтемені өңдеу немесе беттерді іздеу",
-    "title": "Сілтеме тақырыбы",
-    "removeLink": "Сілтемені жою",
-    "webPageLink": "Веб-бетке сілтеу"
+    "editPlaceholder": "Сілтемені өңдеңіз немесе бет іздеңіз",
+    "title": "Сілтеме атауы",
+    "removeLink": "Сілтемені алып тастау",
+    "webPageLink": "Веб-бетке сілтеме жасау"
   },
   "clearFormatting": "Пішімдеуді тазалау",
   "more": "Қосымша",

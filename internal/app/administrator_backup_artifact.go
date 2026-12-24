@@ -7,9 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -50,7 +53,7 @@ func (r *durableJobRunner) createAdministratorBackupArtifact(
 			_ = deleteAdministratorBackupFile(r.app, artifact.Filename)
 		}
 	}()
-	err = r.app.RunInTransaction(func(txApp core.App) error {
+	err = keepWhatWasBuilt(ctx, r.app, func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && current.Status != durableJobStatusQueued) {
 			return nil
@@ -137,9 +140,11 @@ func buildAdministratorBackupArtifact(
 	if err != nil {
 		return storedAdministratorBackupArtifact{}, err
 	}
-	// How much it packs in all can't be told: it compresses.
+	// How much it packs in all can't be told: it compresses. What the file
+	// takes counts, not what goes into it as the command line's does.
 	progress.restart(backupProgressStepArchive, 0, 0)
-	entries, packErr := packBackupArchive(ctx, app, progress.writer(rawFile))
+	made := time.Now()
+	entries, packErr := packBackupArchive(withBackupProgress(ctx, nil), app, progress.writer(rawFile))
 	rawInfo, statErr := rawFile.Stat()
 	if err := errors.Join(packErr, statErr, rawFile.Close()); err != nil {
 		return storedAdministratorBackupArtifact{}, err
@@ -151,7 +156,7 @@ func buildAdministratorBackupArtifact(
 		return storedAdministratorBackupArtifact{}, err
 	}
 	progress.restart(backupProgressStepWrite, rawInfo.Size(), 0)
-	writeErr := writeVersionedBackupArchive(rawPath, entries, contextWriter{ctx: ctx, target: progress.writer(versioned)})
+	writeErr := writeVersionedBackupArchive(rawPath, entries, made, contextWriter{ctx: ctx, target: progress.writer(versioned)})
 	closeErr := errors.Join(versioned.Sync(), versioned.Close())
 	if err := errors.Join(writeErr, closeErr); err != nil {
 		return storedAdministratorBackupArtifact{}, err
@@ -344,6 +349,38 @@ func (r *durableJobRunner) downloadAdministratorBackup(event *core.RequestEvent)
 	event.Response.WriteHeader(http.StatusOK)
 	_, err = io.Copy(event.Response, file)
 	return err
+}
+
+// administratorBackupUnfinished names a backup file on its way into the backups
+// folder, as the folder's writer calls it until it is whole.
+var administratorBackupUnfinished = regexp.MustCompile(`^leafen_administrator_backup_administrator-backup-[0-9A-Za-z]+\.zip\.[0-9a-f]+\.tmp$`)
+
+// dropUnfinishedAdministratorBackups clears the backup files a server stopped
+// while it put them in the backups folder: each holds all of the server's data,
+// in no list, and the days a backup is kept never ended for it. Only the server
+// that holds the data folder makes one, which this start is; while another
+// process reads the folder for a backup it leaves them for the next, as it does
+// that one's spool (dropServerSpools). Its job, taken up again, makes it anew.
+func dropUnfinishedAdministratorBackups(dataDir string) {
+	folder := filepath.Join(dataDir, core.LocalBackupsDirName)
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return
+	}
+	entries = slices.DeleteFunc(entries, func(entry fs.DirEntry) bool {
+		return !entry.Type().IsRegular() || !administratorBackupUnfinished.MatchString(entry.Name())
+	})
+	if len(entries) == 0 {
+		return
+	}
+	release, alone, err := tryStoredFilesClearLease(dataDir)
+	if err != nil || !alone {
+		return
+	}
+	defer release()
+	for _, entry := range entries {
+		_ = os.Remove(filepath.Join(folder, entry.Name()))
+	}
 }
 
 func validAdministratorBackupFilename(jobID, filename string) bool {

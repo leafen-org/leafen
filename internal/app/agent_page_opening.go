@@ -2,13 +2,13 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/meant"
 )
 
 // A page an agent moves under another page takes on that page's sharing: put
@@ -42,25 +42,36 @@ type pageOpening struct {
 func (opening pageOpening) opens() bool { return opening.WebOpened || len(opening.Outside) > 0 }
 
 var (
-	pageOpeningWebWords     = mcpWords{"옮기면 웹에 공개됩니다: ‘%s’의 웹 링크가 있는 누구나 이 페이지를 볼 수 있습니다.", "Moved there, it is on the web: anyone with the web link of “%s” can open it."}
-	pageOpeningOutsideWords = mcpWords{"옮기면 워크스페이스 밖의 %s이(가) 이 페이지를 볼 수 있게 됩니다.", "Moved there, people outside the workspace can open it: %s."}
-	pageOpeningFamily       = mcpWords{"공유·공개 넓히기", "Widen sharing or publishing"}
+	pageOpeningFamily = mcpWords{"공유·공개 넓히기", "Widen sharing or publishing"}
 )
 
 // lines says the opening as the person reads it.
-func (opening pageOpening) lines(language string) []string {
-	lines := []string{}
+func (opening pageOpening) lines() []meant.Line {
+	lines := []meant.Line{}
 	if opening.WebOpened {
-		lines = append(lines, fmt.Sprintf(pageOpeningWebWords.in(language), cmp0(opening.Web, mcpWordsUntitled.in(language))))
+		page := meant.Said(meant.PagesUntitled)
+		if strings.TrimSpace(opening.Web) != "" {
+			page = meant.Name(opening.Web)
+		}
+		lines = append(lines, meant.PagesMovedOntoWeb(page))
 	}
 	if len(opening.Outside) > 0 {
-		names := opening.Outside
-		if len(names) > 5 {
-			names = append(slices.Clone(names[:5]), fmt.Sprintf(mcpWordsMore.in(language), len(opening.Outside)-5))
+		people := meant.Names(opening.Outside[:min(len(opening.Outside), 5)])
+		if more := len(opening.Outside) - 5; more > 0 {
+			people = meant.Said(meant.AndMore(more, people))
 		}
-		lines = append(lines, fmt.Sprintf(pageOpeningOutsideWords.in(language), strings.Join(names, ", ")))
+		lines = append(lines, meant.PagesMovedToOutsiders(people))
 	}
 	return lines
+}
+
+// sentences are lines as an agent reads them, in language.
+func sentences(lines []meant.Line, language string) []string {
+	said := make([]string, 0, len(lines))
+	for _, line := range lines {
+		said = append(said, line.In(language))
+	}
+	return said
 }
 
 func cmp0(value, fallback string) string {

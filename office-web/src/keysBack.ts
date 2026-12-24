@@ -1,15 +1,15 @@
-// Where the keys are while something is over the page, and after it goes, as the original has them. A
-// window has them while it is up — whatever asks for them behind it, an engine starting under the
-// editors' introduction, say — and Tab goes round in it. Once what had them goes — a window, a menu, the
-// version history, one of the drive's windows, the name written at the head, the cover over an editor
-// while its file opens — the next key is an editor's document's again, wherever the press that opened it
-// was; on a home it is the button's that opened it. One place for every one the office has or gets: each
-// only takes the keys as it comes (autoFocus), and one that gives them back itself is left to.
+// Where the keys are while something is over the page, and after it goes. A window has them while it is
+// up — whatever asks for them behind it, an engine starting under the editors' introduction, say — and
+// Tab goes round in it. Once what had them goes — a window, a menu, the version history, one of the
+// drive's windows, the name written at the head, the cover over an editor while its file opens — the
+// next key is an editor's document's again, wherever the press that opened it was, but where a pane
+// beside it still asks something; on a home it is the button's that opened it. One place for every one the office has or gets: each only takes the keys as
+// it comes (autoFocus), and one that gives them back itself is left to.
 
 /** The windows: nothing behind one is used. A still copy playing its way out (motion.ts) is none, nor a drive's frame while the page is dimmed for its dialog to come (DriveDialog.tsx). */
 const windows = ".scrim:not(.leaving), .versions-page, .drive-wait, .drive-frame:not([hidden]):not([data-waiting])";
 /** What else comes over the page and goes. */
-const small = ".menu, .menu-lines, .account-card, .status-card, .outside-said";
+const small = ".menu, .menu-lines, .emoji-window, .split-box, .account-card, .status-card, .outside-said";
 /** The cover over an editor while its file opens, under which the document may be hidden yet, as the spreadsheet's is when it was drawn first. */
 const cover = ".office-opening";
 const takesKeys = "input:not(:disabled), button:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]";
@@ -40,7 +40,7 @@ function documentIn(stage: HTMLElement): HTMLElement | null {
 
 /**
  * Puts an editor aside while what it has is read another way over it — a presentation in Commenting or Viewing
- * (deckModes.tsx), a document's suggestions previewed (changesPreview.ts) — or takes it back: neither its canvas nor the
+ * (editorModes.tsx), a document in Viewing, its suggestions previewed (changesPreview.ts) — or takes it back: neither its canvas nor the
  * box beside it the engine types through (which has the keys while a slide's or a cell's words are edited) takes a press
  * or a key meanwhile, so the keys given back as a menu or a window goes go to neither, and the engine can't take them itself.
  */
@@ -62,6 +62,9 @@ function giveWindow(window: HTMLElement, tab: "on" | "back" | null): void {
   give(tab ? all.at(tab === "on" ? 0 : -1) : there(inWindow.get(window)) ?? all[0]);
 }
 
+/** One of the drive's panes beside the document that has a window of its own open — a request for approval being written —, which a window over the page goes back to. */
+const paneAsking = () => [...document.querySelectorAll<HTMLIFrameElement>("iframe.drive-pane")].find((pane) => pane.contentDocument?.querySelector("[aria-modal=true]"));
+
 /** Puts the keys where they go once something came over the page or went (`went`), or what had them did. */
 function settle(went: boolean): void {
   const on = document.activeElement;
@@ -73,7 +76,9 @@ function settle(went: boolean): void {
   }
   if (!free || !(went || (now && !there(now)))) return;
   now = null;
-  if (document.querySelector(".office-stage")) keysToDocument();
+  const asking = paneAsking();
+  if (asking) give(asking);
+  else if (document.querySelector(".office-stage")) keysToDocument();
   else give(there(last));
 }
 
@@ -94,7 +99,7 @@ export function watchKeys(root: HTMLElement = document.body): () => void {
     else last = at;
   };
   // A frame of the drive's says nothing here of having the keys, so one that goes is known by its going.
-  const goes = (node: Node) => node instanceof HTMLElement && node.matches(`.scrim, .versions-page, .drive-wait, .drive-frame, ${small}, ${cover}`) && !node.classList.contains("leaving");
+  const goes = (node: Node) => node instanceof HTMLElement && node.matches(`.scrim, .versions-page, .drive-wait, .drive-frame, .drive-pane, ${small}, ${cover}`) && !node.classList.contains("leaving");
   let timer = 0;
   let went = false;
   // After what opened or closed it has done its own with the keys.

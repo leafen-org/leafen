@@ -36,9 +36,9 @@ import (
 // The same reading decides whose related rows a query reads: a Public API
 // connection or an agent reads a related database's rows only on a page its
 // grant or token reaches and its person reads, and a relation to any other
-// page as empty, as its row page shows them, so its filters, sorts,
-// formulas and rollups never pick or order rows by what it can't read
-// (database_query_related_sources.go).
+// page by the pages there that open for it alone, as its row page shows
+// them, so its filters, sorts, formulas and rollups never pick or order rows
+// by what it can't read (database_query_related_sources.go).
 
 // databaseQueryMentions is whose reading a query reads its cells' mentions
 // and its related rows by: by default its person's own, as their screen
@@ -55,6 +55,11 @@ type databaseQueryMentions struct {
 	// reaches is whether the reading reaches a related page its person may
 	// read; nil, every one.
 	reaches func(app core.App, page pageAuthorization) bool
+	// opener judges a row of a related database reaches leaves out, which may
+	// open for the reading by itself, and given are the pages its grant or
+	// token names, rows among them (database_query_open_alone.go).
+	opener func(app core.App, workspaceID string) relationRowOpener
+	given  []string
 	// screen reads an unnamed mention by its marks, as a person's screen
 	// does; otherwise "Untitled".
 	screen bool
@@ -100,10 +105,10 @@ var screenQueryMentions = databaseQueryMentions{key: "screen", screen: true}
 // reads them, and the related pages its grant reaches
 // (notionOAuthIdentityAllowsPage).
 func notionIdentityQueryMentions(identity notionOAuthBearerIdentity) databaseQueryMentions {
-	reached := []string{}
+	reached, given := []string{}, []string{}
 	if identity.PageScoped {
 		for id, kind := range identity.ResourceIDs {
-			reached = append(reached, kind+":"+id)
+			reached, given = append(reached, kind+":"+id), append(given, id)
 		}
 	}
 	return databaseQueryMentions{
@@ -119,6 +124,13 @@ func notionIdentityQueryMentions(identity notionOAuthBearerIdentity) databaseQue
 		reaches: func(app core.App, page pageAuthorization) bool {
 			return notionOAuthIdentityAllowsPage(app, identity, page)
 		},
+		opener: func(app core.App, _ string) relationRowOpener {
+			return memoRelationRowOpener(func(rowID string) (bool, error) {
+				_, open, err := notionRelationRowOpen(app, identity, nil, rowID)
+				return open, err
+			})
+		},
+		given:  given,
 		newest: true,
 	}
 }
@@ -135,6 +147,10 @@ func mcpQueryMentions(authority mcpAuthority) databaseQueryMentions {
 		reaches: func(app core.App, page pageAuthorization) bool {
 			return mcpAuthorityReachesPage(app, authority, page.Page)
 		},
+		opener: func(app core.App, workspaceID string) relationRowOpener {
+			return mcpRelationRowOpener(app, authority, workspaceID)
+		},
+		given: authority.PageIDs,
 		trash: true, agentTrash: true,
 	}
 }
@@ -276,17 +292,22 @@ func databaseQueryWindowCells(rows []storedDatabaseQueryRow, related map[string]
 // or text cell, a person mention reads by the person's name now and a page or
 // database mention they can't open has the words
 // they read it by, in the cell's value and its spans, and a relation to a
-// source their reading doesn't read is empty (ClosedRelations), and one
+// source their reading doesn't read names only the pages of it that open for
+// them alone (closedRelationAsRead), and one
 // names no row now in another database (relationCellsAsRead). The row
 // given is left as it is.
 func (context databaseQueryContext) rowAsRead(row storedDatabaseQueryRow) storedDatabaseQueryRow {
 	values := context.relationCellsAsRead(row.Values)
 	for propertyID := range context.ClosedRelations {
-		if _, held := row.Values[propertyID]; held {
+		if held, found := row.Values[propertyID]; found {
 			if values == nil {
 				values = maps.Clone(row.Values)
 			}
-			delete(values, propertyID)
+			if read, named := context.closedRelationAsRead(held); named {
+				values[propertyID] = read
+			} else {
+				delete(values, propertyID)
+			}
 		}
 	}
 	// A person mention reads by the person's name now (mentionsNow).

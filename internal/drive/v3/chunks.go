@@ -331,17 +331,33 @@ func (api *API) openContent(ctx context.Context, ref string) (io.ReadSeekCloser,
 		return nil, err
 	}
 	defer rows.Close()
-	joined := &pieces{ctx: ctx, area: api.files}
+	var list []piece
 	for rows.Next() {
 		var p piece
 		if err := rows.Scan(&p.key, &p.size); err != nil {
 			return nil, err
 		}
-		joined.list = append(joined.list, p)
-		joined.starts = append(joined.starts, joined.size)
-		joined.size += p.size
+		list = append(list, p)
 	}
-	return joined, rows.Err()
+	return api.joined(ctx, list), rows.Err()
+}
+
+// openPut opens a content put in, before or after its version is written.
+func (api *API) openPut(ctx context.Context, body *content) (io.ReadSeekCloser, error) {
+	if body.key != "" {
+		return api.openContent(ctx, body.key)
+	}
+	return api.joined(ctx, body.pieces), nil
+}
+
+// joined reads pieces as the one content they are.
+func (api *API) joined(ctx context.Context, list []piece) *pieces {
+	whole := &pieces{ctx: ctx, area: api.files, list: list}
+	for _, p := range list {
+		whole.starts = append(whole.starts, whole.size)
+		whole.size += p.size
+	}
+	return whole
 }
 
 // pieces reads a content's pieces in order as one stream, opening each as

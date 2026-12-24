@@ -98,7 +98,7 @@ func requestAddressHoldersOf(request *http.Request) requestHolders {
 // requestLimitHiddenShare times the endpoint's limit.
 func requestPublicCaller(request *http.Request) account.Caller {
 	holders := requestAddressHoldersOf(request)
-	return account.Caller{Own: holders.own, Place: holders.shared, PlaceTimes: requestLimitHiddenShare}
+	return account.Caller{Own: holders.own, Place: holders.shared, PlaceTimes: requestLimitHiddenShare, Hidden: requestAddressHidden(request)}
 }
 
 // requestHolderLimiter counts one kind of request by its holders: limit in

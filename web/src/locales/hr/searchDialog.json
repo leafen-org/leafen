@@ -1,11 +1,11 @@
 {
   "partial": "Neki se dokumenti ovdje pretražuju samo djelomično",
-  "searchPlaceholder": "Pretraži u {{workspace}}…",
+  "searchPlaceholder": "Pretraži „{{workspace}}”…",
   "scope": {
     "label": "Svi radni prostori",
-    "tip": "Pretražite sve radne prostore kojima pripadate",
+    "tip": "Pretraži sve radne prostore kojima pripadate",
     "narrowed": "Filtar ograničava ovu pretragu na ovaj radni prostor",
-    "placeholder": "Pretražite sve radne prostore…"
+    "placeholder": "Pretraži sve radne prostore…"
   },
   "quickFind": "Pretraži Leafen",
   "closeSearch": "Zatvori pretragu",
@@ -17,7 +17,7 @@
     "results": "Rezultati"
   },
   "searchingDetail": "Pretraživanje…",
-  "searchingPageContent": "Pretraživanje sadržaja stranice…",
+  "searchingPageContent": "Pretraga sadržaja stranice…",
   "indexBacklog": "Neke nedavne promjene još se indeksiraju i možda se još ne prikazuju.",
   "noPagesFound": "Nema pronađenih stranica",
   "contentState": {
@@ -25,16 +25,16 @@
     "active": "Sve stranice (osim arhiviranih)",
     "archived": "Samo arhivirane stranice",
     "all": "Sve stranice (uključujući arhivirane)",
-    "verified": "Samo verificirane stranice"
+    "verified": "Samo potvrđene stranice"
   },
   "filters": {
-    "label": "Filtri pretraživanja",
+    "label": "Filtri pretrage",
     "titleOnly": "Samo naslov",
-    "createdBy": "Stvorio/la",
+    "createdBy": "Autor",
     "teamspace": "Timski prostor",
     "in": "U",
     "date": "Datum",
-    "sort": "Sortiraj",
+    "sort": "Sortiranje",
     "count": "{{label}} · {{count}}",
     "me": "Ja",
     "searchPeople": "Pretraži osobe",
@@ -55,7 +55,7 @@
     "today": "Danas",
     "week": "Posljednjih 7 dana",
     "month": "Posljednjih 30 dana",
-    "reset": "Resetiraj",
+    "reset": "Poništi",
     "fields": {
       "created": "Stvoreno",
       "edited": "Posljednja izmjena"
@@ -70,10 +70,10 @@
   },
   "databaseBadge": "Baza podataka",
   "templateBadge": "Predložak",
-  "currentPage": "Trenutna stranica",
+  "currentPage": "Trenutačna stranica",
   "resultsHead": "Rezultati pretrage",
-  "resultsCount": "Rezultati pretraživanja ({{count}})",
-  "resultsCountMore": "Rezultati pretraživanja ({{count}}+)",
+  "resultsCount": "Rezultati pretrage ({{count}})",
+  "resultsCountMore": "Rezultati pretrage ({{count}}+)",
   "editedAt": "Uređeno {{time}}",
   "editedTime": {
     "now": "upravo sad",
@@ -83,26 +83,26 @@
   },
   "highlights": {
     "label": "Istaknuto",
-    "show": "Prikaži okno s isticanjima",
-    "hide": "Sakrij okno s isticanjima",
+    "show": "Prikaži panel s isticanjima",
+    "hide": "Sakrij panel s isticanjima",
     "copyLink": "Kopiraj poveznicu",
     "copiedLink": "Poveznica kopirana",
     "open": "Otvori"
   },
   "footer": {
     "openInNewTab": "Otvori u novoj kartici",
-    "commandSearch": "Brzo pretraživanje",
+    "commandSearch": "Brza pretraga",
     "commandSearchEdit": "Kliknite za uređivanje prečaca",
     "commandSearchTipHeader": "Pretražujte bilo gdje",
     "commandSearchTip": "Pretražujte u bilo kojem trenutku, čak i kad je Leafen minimiziran: pritisnite {{shortcut}} ili kliknite <icon></icon> u traci izbornika."
   },
   "settings": {
-    "label": "Postavke pretraživanja",
+    "label": "Postavke pretrage",
     "keepFilters": "Zadrži filtre između sesija"
   },
   "noResults": {
     "title": "Nema rezultata",
-    "inTrash": "Izbrisane stranice možda sadrže ono što tražite.",
+    "inTrash": "Izbrisane stranice možda sadrže ono što tražite",
     "searchTrash": "Pretraži izbrisane stranice"
   },
   "visits": {
@@ -119,7 +119,7 @@
     "file": "Datoteka",
     "audio": "Audio",
     "video": "Video",
-    "bookmark": "Oznaka",
+    "bookmark": "Knjižna oznaka",
     "embed": "Ugradnja",
     "table": "Tablica",
     "database": "Baza podataka",

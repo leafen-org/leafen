@@ -2,13 +2,14 @@ package messenger
 
 import (
 	"context"
+	"slices"
 
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
 // Whom what happens in a conversation is told on the live line: its people,
-// the workspaces it is in, or the whole organization.
+// whoever reads it, its workspace or the whole organization.
 
 // sendMessage puts a message on the live line of a conversation's people.
 func (w *web) sendMessage(ctx context.Context, me caller, channel store.Channel, message map[string]any) {
@@ -44,16 +45,40 @@ func (w *web) tellReplied(ctx context.Context, me caller, channel store.Channel,
 	if !ok {
 		return
 	}
-	parent, err := me.data.Message(ctx, channel.PK, at)
-	if err != nil {
-		return
-	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{parent.User})
-	if err != nil {
+	parent := threadNow(ctx, me, channel, at)
+	if parent == nil {
 		return
 	}
 	w.apps.hear(realtime.Event{"type": "message", "subtype": "message_replied", "hidden": true, "channel": channel.ID, "channel_type": channelType(channel.Kind),
-		"ts": ts, "event_ts": ts, "message": messageObject(parent, people, me.workspace.ID)})
+		"ts": ts, "event_ts": ts, "message": parent})
+}
+
+// threadNow is a thread's first message as anyone reads it now, with how many
+// replies it has and whose they are; nil where it can't be read.
+func threadNow(ctx context.Context, me caller, channel store.Channel, thread int64) map[string]any {
+	parent, err := me.data.Message(ctx, channel.PK, thread)
+	if err != nil {
+		return nil
+	}
+	people, err := me.data.PeopleByPK(ctx, me.workspace, append([]int64{parent.User}, parent.ReplyUsers...))
+	if err != nil {
+		return nil
+	}
+	return messageObject(parent, people, me.workspace.ID)
+}
+
+// tellDeleted tells whoever sees a conversation that a message there was
+// deleted, and, of a reply, how its thread stands without it.
+func (w *web) tellDeleted(ctx context.Context, me caller, channel store.Channel, ts int64) {
+	accounts, err := me.data.MemberAccounts(ctx, channel.PK)
+	if err != nil {
+		return
+	}
+	var thread map[string]any
+	if gone, err := me.data.Message(ctx, channel.PK, ts); err == nil && gone.ThreadTS != 0 && gone.ThreadTS != gone.TS {
+		thread = threadNow(ctx, me, channel, gone.ThreadTS)
+	}
+	w.live.Send(accounts, messageDeleted(channel, ts, thread, store.TS(w.now().UnixMicro())))
 }
 
 // sendToWorkspace puts an event on the live line of a workspace's members:
@@ -69,23 +94,25 @@ func (w *web) sendToWorkspace(ctx context.Context, me caller, event realtime.Eve
 	w.live.Send(accounts, event)
 }
 
-// sendToPlaces puts a channel's event on the live line of the people of the
-// workspaces it is placed in — the whole organization's for one it shares.
-func (w *web) sendToPlaces(ctx context.Context, me caller, channel store.Channel, event realtime.Event) {
-	var accounts []string
-	var err error
-	switch {
-	case channel.OrgWide:
-		accounts, err = me.data.OrgAccounts(ctx, me.workspace.Org)
-	case len(channel.Workspaces) > 0:
-		accounts, err = me.data.PlacesAccounts(ctx, channel.Workspaces)
-	default:
-		accounts, err = me.data.WorkspaceAccounts(ctx, me.workspace.ID)
-	}
+// tellChannel puts what happened to a conversation — made, renamed, moved,
+// put away — on the live line of whoever reads it now (store.Readers), and of
+// those who did before it changed (before, their accounts), who see it go:
+// nobody who can't open a channel learns by it that there is one, or its name.
+func (w *web) tellChannel(ctx context.Context, me caller, channel store.Channel, event realtime.Event, before ...string) {
+	accounts, err := me.data.Readers(ctx, channel.PK)
 	if err != nil {
 		return
 	}
-	w.live.Send(accounts, event)
+	w.live.Send(slices.Compact(slices.Sorted(slices.Values(append(accounts, before...)))), event)
+}
+
+// tellMoved tells whoever reads a channel now, or did before it was placed in
+// other workspaces (before), that it is of a workspace now: they read it
+// again, in their list or gone from it.
+func (w *web) tellMoved(ctx context.Context, me caller, channel store.Channel, team string, before []string) {
+	w.tellChannel(ctx, me, channel, realtime.Event{"type": "channel_created", "channel": map[string]any{
+		"id": channel.ID, "name": channel.Name, "created": channel.CreatedAt, "creator": channel.Creator, "context_team_id": team,
+	}}, before...)
 }
 
 // sendToOrg puts an event of the organization's people's or groups' on the

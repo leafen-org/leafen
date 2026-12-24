@@ -166,10 +166,12 @@ func authorizeDatabaseRowPageAuthority(
 	// own shares.
 	page, err := authorizeDatabaseRowPageRecord(app, principalID, authority, pageAccessRoleForWorkspaceRequirement(requirement))
 	if isPermissionDenied(err) {
-		if requirement != permissionWorkspaceRead {
+		// Held, it says so, though a held way back leaves it to read (undo_hold_reading.go).
+		if requirement != permissionWorkspaceRead && pageAccessHeld(err) == "" {
+			// Whoever reads it alone hears that, held for a moment or not.
 			// dropped read: words of the refusal only; unread, the general refusal is told
 			if _, readErr := authorizeDatabaseRowPageRecord(app, principalID, authority,
-				pageAccessRoleForWorkspaceRequirement(permissionWorkspaceRead)); readErr == nil {
+				pageAccessRoleForWorkspaceRequirement(permissionWorkspaceRead)); readErr == nil || pageAccessHeld(readErr) != "" {
 				return databaseRowPageAuthority{}, errDatabaseRowPageReadOnly
 			}
 		}

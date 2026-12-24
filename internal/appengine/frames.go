@@ -39,9 +39,10 @@ const (
 var errFrameTooLarge = errors.New("more than the engine carries at once")
 
 // message is one frame between the parent and the child: the parent's call,
-// the child's host call and the parent's answer to it, and the child's
-// result. It goes as two lengths, then the message as JSON and the module's
-// bytes as they are.
+// the child's word that its function begins ("begun"), what the module prints
+// ("printed"), its host call and the parent's answer to it, and its result. It
+// goes as two lengths, then the message as JSON and the module's bytes as they
+// are.
 type message struct {
 	Op     string `json:"op"`
 	ID     int64  `json:"id,omitempty"`
@@ -49,18 +50,21 @@ type message struct {
 	// Module names the module by its digest; Wasm is sent with the first
 	// call that names it to a child, and again when the child says it has
 	// none (Missing).
-	Module      string   `json:"module,omitempty"`
-	Wasm        []byte   `json:"-"`
-	Hosts       []string `json:"hosts,omitempty"`
-	Function    string   `json:"function,omitempty"`
-	Input       []byte   `json:"input,omitempty"`
-	TimeoutMs   int64    `json:"timeoutMs,omitzero"`
-	MemoryPages uint32   `json:"memoryPages,omitzero"`
-	MaxOutput   int      `json:"maxOutput,omitzero"`
-	Name        string   `json:"name,omitempty"`
-	Payload     []byte   `json:"payload,omitempty"`
-	Result      []byte   `json:"result,omitempty"`
-	Error       string   `json:"error,omitempty"`
+	Module string   `json:"module,omitempty"`
+	Wasm   []byte   `json:"-"`
+	Hosts  []string `json:"hosts,omitempty"`
+	// Unknown has the child give the module the platform's functions it
+	// imports beside Hosts (imports.go).
+	Unknown     bool   `json:"unknown,omitzero"`
+	Function    string `json:"function,omitempty"`
+	Input       []byte `json:"input,omitempty"`
+	TimeoutMs   int64  `json:"timeoutMs,omitzero"`
+	MemoryPages uint32 `json:"memoryPages,omitzero"`
+	MaxOutput   int    `json:"maxOutput,omitzero"`
+	Name        string `json:"name,omitempty"`
+	Payload     []byte `json:"payload,omitempty"`
+	Result      []byte `json:"result,omitempty"`
+	Error       string `json:"error,omitempty"`
 	// End: the host's refusal ends the run (its host calls ran out); any
 	// other refusal is the module's to handle.
 	End     bool `json:"end,omitempty"`
@@ -69,8 +73,22 @@ type message struct {
 	Refusal bool `json:"refusal,omitzero"`
 	// PastLimit: the call's time ended it.
 	PastLimit bool `json:"pastLimit,omitzero"`
+	// Last says the child went below the server's priority during the call
+	// (pace.go): the parent lets it go, as the next call wouldn't deserve it.
+	Last bool `json:"last,omitzero"`
 	// Long marks a long call, which may run up to MaxLongCall.
 	Long bool `json:"long,omitzero"`
+	// Load has the child take the module in and run nothing (spare.go).
+	Load bool `json:"load,omitzero"`
+	// AheadMs is how far ahead of the wall's the clock the module reads is
+	// (Config.Ahead), with a call and each answer to it.
+	AheadMs int64 `json:"aheadMs,omitzero"`
+	// Prints says the call's caller hears what the module prints, which
+	// comes as it does ("printed", printed.go).
+	Prints bool `json:"prints,omitzero"`
+	// Checked has the module look at its time as it goes round a loop
+	// (overran.go).
+	Checked bool `json:"checked,omitzero"`
 	// Resident names the instance the child keeps for the next call with
 	// the same name, rather than one made for each call.
 	Resident string `json:"resident,omitempty"`
@@ -81,10 +99,11 @@ type message struct {
 
 // moduleKey names a call's compiled module in a child: a module is compiled
 // with its memory bound and the host functions its call names, so the same
-// module given other ones is another compiled module. The parent names it
-// alike to know whether the child has it.
+// module given other ones is another compiled module, and one that looks at its
+// time in its loops another still. The parent names it alike to know whether
+// the child has it.
 func moduleKey(frame message) string {
-	return fmt.Sprintf("%s/%d\x00%s", frame.Module, frame.MemoryPages, strings.Join(frame.Hosts, ","))
+	return fmt.Sprintf("%s/%d/%t/%t\x00%s", frame.Module, frame.MemoryPages, frame.Checked, frame.Unknown, strings.Join(frame.Hosts, ","))
 }
 
 func writeFrame(writer io.Writer, frame message) error {

@@ -11,6 +11,7 @@ import {
 } from "@/lib/internalConnections";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
+import { connectionErrorMessage } from "./connectionRefusal";
 import { InternalConnectionWebhookCard } from "./InternalConnectionWebhookCard";
 import { InternalConnectionWebhookDialog } from "./InternalConnectionWebhookDialog";
 import { InternalConnectionWebhookFailures } from "./InternalConnectionWebhookFailures";
@@ -63,7 +64,7 @@ export function InternalConnectionWebhooks({ session, workspaceId, connection }:
       await deleteInternalConnectionWebhook(session, workspaceId, connection.id, webhook.id);
       reload();
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("appFailed")));
+      setError(connectionErrorMessage(failure, t));
     }
   }
   if (!data) return error ? <p className={styles.error} role="alert">{error}</p> : null;

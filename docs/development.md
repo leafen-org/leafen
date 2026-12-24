@@ -203,7 +203,10 @@ editors' packages are for a person and their files
 save through answers, with WOPI's own names
 (`contracts/office-wopi-wire.json`, in `internal/drive/wopi`). A
 record whose Go is another package's own type, which writes itself in that
-shape (a data protection rule's condition, the expression package's),
+shape (a data protection rule's condition, the expression package's; a
+messenger list's columns, views, items and cells, `internal/messenger/listdoc`'s;
+a workflow form's questions, `workflowdoc`'s; an app trigger's schedule,
+event and filter, `appdoc`'s),
 names it in `goType`, and only its TypeScript is written; a number Google's
 APIs write as a string (an int64) is `asString`.
 
@@ -389,7 +392,13 @@ the browser's clipboard themselves rather than the shared one way
 (`shared-web/src/copyText.ts` for a text, `copyParts.ts` for a picture, rich
 text or a text still being made — it also works over plain http, where the
 browser's clipboard is missing); the documents' editor keeps its own way for
-what it copies of a page (`web/src/lib/clipboard.ts`).
+what it copies of a page (`web/src/lib/clipboard.ts`). It fails too when any
+of them calls `crypto.randomUUID` or `crypto.subtle` itself: a browser has
+neither on a page opened over plain http on the network, so IDs and hashes
+come from `shared-web/src/browserCrypto.ts`, which does without. Every
+`<service>-web` folder with a `package.json` is held to all of this, one added
+later too, as every app's `npm run check` (the documents' `npm run build`)
+runs it.
 
 A service's screens are built with the service's own packages, never the
 documents': `npm --prefix messenger-web ci` and then
@@ -541,7 +550,7 @@ updates. Linux gets a `.deb` and an AppImage
 ([Linux packages](#linux-packages)), which the update list doesn't name. The
 package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
-development build (version `0.10.2-dev`) instead, which starts without the
+development build (version `0.10.3-dev`) instead, which starts without the
 production keys, to try the steps.
 
 `--check` makes no package and needs no web build: it runs the same steps
@@ -749,14 +758,14 @@ To check a release image, with cosign 3 (from 0.2.1; earlier images aren't
 signed), on the GitHub Container Registry, which holds the signature:
 
 ```sh
-cosign verify ghcr.io/leafen-org/leafen:0.10.2 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.10.2 --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/leafen-org/leafen:0.10.3 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.10.3 --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 An image pulled from Docker Hub is checked there by its digest:
-`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.10.2` shows it,
+`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.10.3` shows it,
 and `cosign verify ghcr.io/leafen-org/leafen@<that digest>` with the same two
 options checks it. `--certificate-github-workflow-sha <commit>` also checks
-the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.10.2
+the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.10.3
 --format '{{json .Provenance}}'` shows the provenance, and `--format '{{json
 .SBOM}}'` the SBOM.
 
@@ -802,5 +811,5 @@ registry of your own and run it from there:
 ```sh
 docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
 scripts/publish-image.sh --development --image 127.0.0.1:5000/leafen
-LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.10.2-dev docker compose up -d
+LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.10.3-dev docker compose up -d
 ```

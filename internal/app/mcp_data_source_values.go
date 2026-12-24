@@ -58,6 +58,7 @@ type mcpDatabaseRowFacts struct {
 // them (mcp_page_computed_values.go); empty values are left out, and so are
 // those the principal may not see under the properties' access rules.
 func mcpDatabasePageFetchProperties(app core.App, authority mcpAuthority, row databaseRowPageAuthority) (map[string]any, error) {
+	app = withAccessMemo(app) // one page's read: its related rows are judged from what is read of them at once
 	stored, err := loadStoredNotionDatabaseRowPageProperties(app, row)
 	if err != nil {
 		return nil, err

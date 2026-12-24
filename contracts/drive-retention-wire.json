@@ -15,7 +15,7 @@
     {
       "goName": "retentionRuleWire",
       "tsName": "RetentionRule",
-      "about": "A retention rule, as Google Vault's for Drive: for the whole organization\n(DEFAULT, one), a unit, every shared drive or some, maybe only files a label\ncondition meets; how many days their files are kept, none for without end,\nfrom when, and whether they are deleted for good after.",
+      "about": "A retention rule: for the whole organization (DEFAULT, one), a unit, every\nshared drive or some, maybe only files a label condition meets; how many days\ntheir files are kept, none for without end, from when, and whether they are\ndeleted for good after.",
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Scope", "jsonName": "scope", "goType": "string", "tsType": "\"DEFAULT\" | \"ORG_UNIT\" | \"ALL_SHARED_DRIVES\" | \"SHARED_DRIVES\"" },

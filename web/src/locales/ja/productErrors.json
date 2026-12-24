@@ -11,7 +11,7 @@
         "operation": "アカウントのメールアドレスを管理",
         "deniedEffect": "メールのリクエストは受け付けられませんでした。保存済みのアドレスは変更されていません。",
         "uncertainEffect": "Leafenはメールのリクエストが完了したかどうかを確認できませんでした。",
-        "stateCheckAction": "もう一度お試しになる前に、メール一覧を更新して認証メールを確認してください。"
+        "stateCheckAction": "もう一度お試しになる前に、メール一覧を更新して確認メールが届いていないか確かめてください。"
       }
     },
     "accountLanguage": {
@@ -52,13 +52,13 @@
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "二段階認証を変更",
-        "deniedEffect": "要求された二段階認証の変更は受け付けられませんでした。以前の設定が引き続き有効です。",
-        "uncertainEffect": "Leafenは現在の二段階認証の状態を確認できませんでした。",
-        "stateCheckAction": "別の二段階認証の変更を試す前に、アカウントのセキュリティを再読み込みしてください。"
+        "operation": "2段階認証を変更",
+        "deniedEffect": "要求された2段階認証の変更は受け付けられませんでした。以前の設定が引き続き有効です。",
+        "uncertainEffect": "Leafenは現在の2段階認証の状態を確認できませんでした。",
+        "stateCheckAction": "別の2段階認証の変更を試す前に、アカウントのセキュリティを再読み込みしてください。"
       },
       "password": {
-        "operation": "アカウントのパスワード変更",
+        "operation": "アカウントのパスワードを変更",
         "deniedEffect": "パスワードは変更されていません。現在のセッションは引き続き有効です。",
         "uncertainEffect": "Leafenはパスワードが変更されたかどうか、また他のセッションが終了したかどうかを確認できませんでした。",
         "stateCheckAction": "アカウントのセキュリティを再読み込みし、現在のセッションが機能しない場合はもう一度ログインしてください。"
@@ -66,14 +66,14 @@
       "read": {
         "operation": "アカウントのセキュリティを読み込む",
         "deniedEffect": "セキュリティ設定とセッションを読み込めませんでした。保存されたアカウントの状態は変更されていません。",
-        "uncertainEffect": "Leafenは現在の二段階認証とセッションの状態を確認できませんでした。",
+        "uncertainEffect": "Leafenは現在の2段階認証とセッションの状態を確認できませんでした。",
         "stateCheckAction": "変更する前に、アカウントのセキュリティを再読み込みしてください。"
       },
       "recovery": {
-        "operation": "リカバリーコードを置き換える",
+        "operation": "リカバリーコードを置き換え",
         "deniedEffect": "新しいリカバリーコードは受け付けられませんでした。以前の未使用のコードは引き続き使用できます。",
         "uncertainEffect": "Leafenはどのリカバリーコードが有効かを確認できませんでした。",
-        "stateCheckAction": "コードを再度置換するかどうかを決める前に、アカウントのセキュリティを再読み込みしてください。"
+        "stateCheckAction": "コードをもう一度置き換えるかどうかを決める前に、アカウントのセキュリティを再読み込みしてください。"
       },
       "sessionRevoke": {
         "operation": "アカウントのセッションを取り消す",
@@ -192,7 +192,7 @@
     },
     "auth": {
       "bootstrap": {
-        "operation": "ログイン状態を確認する",
+        "operation": "ログイン状態を確認",
         "deniedEffect": "ログインセッションは作成されておらず、アカウントデータも変更されていません。",
         "uncertainEffect": "現在のログイン状態を確認できませんでした。",
         "stateCheckAction": "ページを再読み込みしてから、もう一度ログインしてください。"
@@ -204,15 +204,15 @@
         "stateCheckAction": "新しいコードでもう一度ログインしてください。"
       },
       "emailVerification": {
-        "operation": "メールアドレスを検証する",
-        "deniedEffect": "メールアドレスは検証されておらず、アカウントにもログインしていません。",
-        "uncertainEffect": "Leafenでは、メールアドレスの検証が完了したかどうかを確認できませんでした。",
+        "operation": "メールアドレスを確認",
+        "deniedEffect": "メールアドレスは確認されておらず、アカウントへのログインも行われていません。",
+        "uncertainEffect": "Leafenでは、メールアドレスの確認が完了したかどうかを把握できませんでした。",
         "stateCheckAction": "ログインしてみてください。うまくいかない場合は、メールのリンクをもう一度開いてください。"
       },
       "mfa": {
-        "operation": "二段階認証を完了",
+        "operation": "2段階認証を完了",
         "deniedEffect": "ログインは行われず、MFAの認証も完了していません。",
-        "uncertainEffect": "Leafenでは、二段階認証が完了したかどうかを確認できませんでした。",
+        "uncertainEffect": "Leafenでは、2段階認証が完了したかどうかを確認できませんでした。",
         "stateCheckAction": "最初からもう一度ログインしてください。"
       },
       "passwordResetConfirm": {
@@ -223,7 +223,7 @@
       },
       "passwordResetRequest": {
         "operation": "パスワードのリセットをリクエスト",
-        "deniedEffect": "パスワードリセットのメッセージは送信受付されませんでした。",
+        "deniedEffect": "パスワードリセットのメールの送信は受け付けられませんでした。",
         "uncertainEffect": "Leafenでは、リセットのリクエストが受け付けられたかどうかを確認できませんでした。",
         "stateCheckAction": "メールが届くのを待ってから、もう一度リクエストしてください。"
       },
@@ -234,7 +234,7 @@
         "stateCheckAction": "同じ方法でもう一度ログインしてください。"
       },
       "serverSetup": {
-        "operation": "Leafenサーバーを設定する",
+        "operation": "Leafenサーバーを設定",
         "deniedEffect": "管理者アカウントは作成されていません。",
         "uncertainEffect": "Leafenでは、サーバーのセットアップが完了したかどうかを確認できませんでした。",
         "stateCheckAction": "ページを再読み込みしてセットアップの状態を確認してから、もう一度お試しください。"
@@ -253,7 +253,7 @@
       },
       "passkey": {
         "operation": "パスキーでログイン",
-        "deniedEffect": "ログインが承認されませんでした。",
+        "deniedEffect": "ログインは受け付けられませんでした。",
         "uncertainEffect": "Leafenは、ログインが完了したかどうかを確認できませんでした。",
         "stateCheckAction": "パスキーでもう一度ログインしてください。"
       }
@@ -290,9 +290,9 @@
     },
     "enterpriseSaml": {
       "domainVerification": {
-        "operation": "SAMLドメインを検証",
+        "operation": "SAMLドメインを確認",
         "deniedEffect": "ドメインは保留中のままです。SAML構成、監査履歴、ログインセッションは変更されていません。",
-        "uncertainEffect": "Leafenは現在のSAMLドメイン検証の状態を確認できませんでした。",
+        "uncertainEffect": "Leafenは現在のSAMLドメインの確認の状態を把握できませんでした。",
         "stateCheckAction": "再試行する前に、SAMLドメインの状態を再読み込みしてください。"
       }
     },
@@ -372,7 +372,7 @@
         "stateCheckAction": "編集する前に、ワークスペースを再読み込みしてください。"
       },
       "create": {
-        "operation": "ページを作成",
+        "operation": "ページの作成",
         "deniedEffect": "新しいページは作成されず、既存のページは変更されませんでした。",
         "uncertainEffect": "Leafenは、ページが作成されたかどうかを確認できませんでした。",
         "stateCheckAction": "ページリストを再読み込みして新しいページがあるか確認してから、もう一度お試しください。"
@@ -472,7 +472,7 @@
         "stateCheckAction": "再度保存する前に、フォームの設定を再読み込みしてください。"
       },
       "definitionRead": {
-        "operation": "フォームを読み込む",
+        "operation": "フォームの読み込み",
         "deniedEffect": "フォームを読み込めませんでした。回答は送信されていません。",
         "uncertainEffect": "Leafenは現在のフォーム定義を確認できませんでした。",
         "stateCheckAction": "回答を入力する前に、フォームを再読み込みしてください。"
@@ -520,13 +520,13 @@
     },
     "workspace": {
       "create": {
-        "operation": "ワークスペースを作成する",
+        "operation": "ワークスペースを作成",
         "deniedEffect": "新しいワークスペースは作成されず、既存のデータも変更されていません。",
         "uncertainEffect": "Leafenは、ワークスペースが作成されたかどうかを確認できませんでした。",
         "stateCheckAction": "ワークスペース一覧を再読み込みし、新しいワークスペースがあるか確認してから、もう一度お試しください。"
       },
       "delete": {
-        "operation": "ワークスペースを完全に削除する",
+        "operation": "ワークスペースを完全に削除",
         "deniedEffect": "削除は受け付けられませんでした。ワークスペースと既存のデータは変更されていません。",
         "uncertainEffect": "Leafenは、ワークスペースが削除されたかどうかを確認できませんでした。",
         "stateCheckAction": "もう一度試す前に、ワークスペース一覧を再読み込みしてください。"
@@ -609,7 +609,7 @@
         "operation": "ファイルをインポート",
         "deniedEffect": "ページは作成されず、部分的にインポートされたコンテンツは削除されました。",
         "uncertainEffect": "Leafenはこのインポートで使用できるページを確認できませんでした。",
-        "stateCheckAction": "診断用のリファレンスを保管し、元のファイルから新しいインポートを開始してください。"
+        "stateCheckAction": "診断用の参照情報を控えてから、元のファイルで新しくインポートを開始してください。"
       },
       "start": {
         "operation": "インポートを開始",
@@ -632,7 +632,7 @@
         "stateCheckAction": "変更する前に、再接続してパスキーリストを更新してください。"
       },
       "update": {
-        "operation": "アカウントのパスキーを管理する",
+        "operation": "アカウントのパスキーを管理",
         "deniedEffect": "サーバー側で保存済みのパスキーは変更されていません。",
         "uncertainEffect": "Leafenはパスキーの変更が完了したかどうかを確認できませんでした。",
         "stateCheckAction": "パスキーリストを更新してから、もう一度お試しください。新しいキーを作成したのにここに保存されていない場合は、デバイスのキー管理ツールを確認してください。"
@@ -654,8 +654,8 @@
     },
     "administratorCommercialLicense": {
       "read": {
-        "operation": "コマーシャルライセンスを読み込む",
-        "deniedEffect": "コマーシャルライセンスを読み込めませんでした。変更は行われていません。",
+        "operation": "商用ライセンスを読み込む",
+        "deniedEffect": "商用ライセンスを読み込めませんでした。変更は行われていません。",
         "uncertainEffect": "Leafenは、このサーバーが保持しているライセンスファイルを確認できませんでした。",
         "stateCheckAction": "ライセンスを変更する前に再読み込みしてください。"
       },
@@ -671,7 +671,7 @@
     "currentPassword": "現在のパスワードが正しくありません。",
     "currentPasswordNext": "忘れた場合は、ログアウトしてログイン画面からリセットしてください。",
     "code": "コードが正しくないか、すでに使用されています。",
-    "codeNext": "認証システムに現在表示されているコードを入力してください。",
+    "codeNext": "認証アプリに現在表示されているコードを入力してください。",
     "twoStepUnreadable": "このサーバーは現在、2段階認証コードを確認できません。サーバーの設定キーがないか、コードを保存したときのキーと一致しないためです。",
     "twoStepUnreadableNext": "リカバリーコードでログインするか、サーバー管理者に伝えてください。サーバーで leafen lost-settings-key を実行すると、対処方法が表示されます。",
     "recoveryCode": "リカバリーコードが正しくないか、すでに使用されています。",
@@ -680,7 +680,7 @@
     "accountDeactivatedNext": "再度有効にしてもらうよう、管理者に依頼してください。",
     "organizationSSO": "この組織では、シングルサインオン（SSO）によるログインのみが許可されています。",
     "organizationSSONext": "代わりに会社のアカウントでログインしてください。",
-    "organizationPasswordTwoStep": "組織では、デバイスコードではなく、パスワードと二段階認証によるログインが必要です。",
+    "organizationPasswordTwoStep": "組織では、デバイスコードではなく、パスワードと2段階認証によるログインが必要です。",
     "organizationPasswordTwoStepNext": "メールアドレスとパスワードでログインしてください。パスワードがない場合は、管理者にワンタイムパスワードを依頼してください。",
     "deviceCode": "コードが間違っているか、すでに使用されているか、期限切れか、コードを表示していたウィンドウが閉じられています。",
     "deviceCodeNext": "新しいコードを取得し、もう一度入力してください。",
@@ -689,21 +689,23 @@
     "setupCodeMissing": "セットアップコードを入力してください。",
     "setupCodeMissingNext": "サーバーが出力したセットアップリンクを開くと自動で入力されます。サーバーの起動時に指定したコードでもかまいません。",
     "sessionCapacity": "このアカウントはデバイス数の上限に達しています。",
-    "sessionCapacityNext": "使用していないデバイスを設定 → アカウント → デバイスからログアウトして、もう一度お試しください。",
+    "sessionCapacityNext": "このアカウントでまだログインしているデバイスで、設定 → アカウント → デバイスから使用していないデバイスをログアウトして、もう一度お試しください。",
     "signInEnded": "このログインリクエストは終了しました。タイムアウトしたか、コードを何度も間違えたためです。",
     "signInEndedNext": "メールアドレスとパスワードでもう一度ログインしてください。",
+    "loginEnded": "ログインが完了しませんでした。時間がかかりすぎたか、すでに使用されています。",
+    "loginEndedNext": "最初からもう一度ログインしてください。",
     "emailNotVerified": "このアカウントのメールアドレスはまだ確認されていません。",
     "emailNotVerifiedNext": "サインアップ時に受け取ったメールのリンクを開いてから、ログインしてください。",
     "registrationFailed": "アカウントを作成できませんでした。",
     "registrationFailedNext": "しばらくしてから、もう一度お試しください。それでも失敗する場合は、このサーバーの管理者に伝えてください。"
   },
   "labels": {
-    "reference": "リファレンス"
+    "reference": "参照番号"
   },
   "meanings": {
     "addressNotLeafen": "このアドレスでは現在Leafenに接続できません。代わりに別のものが応答しています。",
-    "temporaryAddressAskNew": "Leafenが起動するたびに変わる一時的なアドレスです。管理者から渡された新しいアドレスを上部のバーに入力すると、そのアドレスで続行できます。",
-    "askLeafenAddressNow": "アドレスを確認してください。Leafenのアドレスが変わった場合は、新しいアドレスを上部のバーに入力すると、そのアドレスで続行できます。",
+    "temporaryAddressAskNew": "Leafenが起動するたびに変わる一時的なアドレスです。管理者から渡された新しいアドレスを画面上部のバナーに入力すると、そのアドレスで続行できます。",
+    "askLeafenAddressNow": "アドレスを確認してください。Leafenのアドレスが変わった場合は、新しいアドレスを画面上部のバナーに入力すると、そのアドレスで続行できます。",
     "safeRetryAtLeafenAddress": "Leafenには何も届いていないため、Leafenのアドレスでもう一度実行しても問題ありません。",
     "samlAccountCreationOff": "この組織では、会社のログインで新しいアカウントは作成されません。",
     "samlAccountCreationOffNext": "組織の管理者に招待を依頼してください。",
@@ -712,7 +714,7 @@
     "samlIdentityDeniedNext": "組織の管理者に、メールドメインとあなたのメンバーシップを確認するよう依頼してください。",
     "samlRetryAfterAdministrator": "管理者が確認したら、もう一度ログインしてください。",
     "samlResponseInvalid": "会社のログイン応答を確認できませんでした。",
-    "samlResponseInvalidNext": "もう一度ログインをやり直してください。解決しない場合は、組織の管理者にSAML設定の確認を依頼してください。",
+    "samlResponseInvalidNext": "最初からもう一度ログインしてください。解決しない場合は、組織の管理者にSAML設定の確認を依頼してください。",
     "samlConfigurationInvalid": "この組織の会社ログイン設定に、使用できない値が含まれています。",
     "samlSettingsCheckNext": "組織の管理者に、会社のログイン設定を確認するよう依頼してください。",
     "accountAlreadyExistsForEmailAddress": "このメールアドレスのアカウントはすでに存在します。",
@@ -745,14 +747,14 @@
     "currentAccountNotAuthorizedForOperation": "現在のアカウントには、この操作を行う権限がありません。",
     "currentStateMustCheckedBeforeRetry": "再試行しても安全だと判断するには、事前に現在の状態を確認する必要があります。",
     "currentStateMustCheckedBeforeRetrying": "再試行する前に、現在の状態を確認する必要があります。",
-    "dnsVerificationServiceTemporarilyUnavailable": "DNS認証サービスは一時的にご利用いただけません。",
+    "dnsVerificationServiceTemporarilyUnavailable": "DNSの確認サービスは一時的にご利用いただけません。",
     "doNotAssumeUnchangedRetrySafe": "サーバーストレージが修復されるまで、再試行しても安全だとは判断しないでください。",
     "doNotKeepRetryingIdentifierNew": "このリクエストの再試行を繰り返さず、まず再読み込みしてください。その後なら新しい試行は安全です。",
     "doNotResumeFailedJobStart": "失敗したジョブを再開せず、代わりに新しいエクスポートを開始してください。",
     "doNotRetryBeforeLoadingLatest": "最新のサーバー設定を読み込む前に再試行しないでください。",
     "doNotRetryDirectRequestUnchanged": "このアップロードをそのまま再試行せず、再開可能なアップロードを使用してください。",
     "doNotRetryDirectRequestUnchanged2": "このアップロードをそのまま再試行せず、再開可能なアーカイブアップロードを使用してください。",
-    "doNotRetrySetupRequestSign": "この設定リクエストを再試行せず、既存の管理者アカウントでログインしてください。",
+    "doNotRetrySetupRequestSign": "このセットアップのリクエストは再試行せず、既存の管理者アカウントでログインしてください。",
     "doNotReuseInvalidArtifactCreate": "無効なバックアップファイルを再利用しないでください。新しいバックアップを作成してください。",
     "doNotReuseLinkNewAction": "このリンクを再利用しないでください。新しいアクションを実行しても安全です。",
     "emailOrPasswordDidNotMatch": "メールアドレスまたはパスワードが一致しません。",
@@ -766,7 +768,7 @@
     "isolatedRecordNotAppliedYourRequested": "未完了のレコードは除外され、変更は保存されず、ページの内容は変更されていません。",
     "jobCannotRetriedStartReplacementExport": "このジョブは再試行できません。代わりに新しいエクスポートを開始してください。",
     "jobSArchiveNotPublishedAnd": "このジョブのアーカイブは作成されず、元のワークスペースも変更されていません。",
-    "keepDiagnosticReferenceAndAskServer": "診断用のリファレンスを控えておき、サーバー管理者にサーバーストレージの修復を依頼してください。",
+    "keepDiagnosticReferenceAndAskServer": "診断用の参照情報を控えておき、サーバー管理者にサーバーストレージの修復を依頼してください。",
     "lastConfirmedSavedStateRestoredSo": "最後に確認された保存状態が復元されたため、同じ変更を安全に再試行できます。",
     "loadCurrentReportAndUseNew": "現在のレポートを読み込んでから、もう一度更新してください。",
     "loadCurrentReportBeforeRefreshingAgain": "もう一度更新する前に、現在のレポートを読み込んでください。",
@@ -777,12 +779,15 @@
     "notKnownWhetherRetryingSafeUntil": "現在の状態を確認するまで、再試行しても安全かどうかはわかりません。",
     "organizationStorageAuthorityInconsistent": "組織のストレージ使用量の記録に不整合があります。",
     "organizationDlpBlocksOperation": "組織のデータ損失防止ポリシーにより、この操作はブロックされています。",
-    "takeOutTermOrAskAboutDlp": "機密性の高い用語があれば削除してからもう一度お試しください。わからない場合は、組織の管理者に確認してください。",
+    "takeOutTermOrAskAboutDlp": "機密用語があれば削除してからもう一度お試しください。わからない場合は、組織の管理者に確認してください。",
     "organizationSettingsDoNotAllowOperation": "組織またはチームスペースの設定では、この操作は許可されていません。",
     "organizationStorageLimitWouldExceeded": "組織のストレージ上限を超えることになります。",
     "serverDiskAlmostFull": "サーバーのディスクがほぼいっぱいです。",
     "askServerAdministratorToFreeSpace": "サーバー管理者に空き容量を確保するよう依頼してください。空きができれば再び動作します。",
     "safeRetryOnceServerHasRoom": "サーバーに空きができたら、同じ操作をもう一度試しても問題ありません。",
+    "serverStoppedInThisStep": "サーバーがこの処理の途中で3回停止しました。メモリ不足が原因と思われます。",
+    "askServerAdministratorForMoreMemory": "サーバーの管理者に、メモリを増やすよう依頼してください。メモリが増えれば、この処理は完了します。",
+    "safeRetryOnceServerHasMoreMemory": "サーバーのメモリを増やした後であれば、同じ操作をもう一度行っても問題ありません。",
     "serverDiskTooSmall": "サーバーのディスクが小さすぎて、これを保存できません。",
     "askServerAdministratorForLargerDisk": "サーバー管理者に、より大きなディスクを用意するよう依頼してください。",
     "freeServerDiskOrMoveDataFolder": "サーバーのディスクの空き容量を確保するか、データフォルダーをより大きなディスクに移動してください。空き容量ができると、再び動作します。",
@@ -802,7 +807,7 @@
     "reportChangedAfterScreenLoaded": "この画面を読み込んだ後にレポートが変更されました。",
     "requestIdentifierBelongsDifferentOperation": "このリクエストはすでに別の操作に使用されています。",
     "requestIdentifierBelongsDifferentReportRefresh": "このリクエストはすでに別のレポート更新に使用されています。",
-    "requestedItemNoLongerExistsOr": "リクエストした項目は存在しないか、このアカウントには表示されません。",
+    "requestedItemNoLongerExistsOr": "リクエストしたアイテムは存在しないか、このアカウントには表示されません。",
     "retryExportAfterOtherServerOperation": "他のサーバー操作が完了してから、このエクスポートを再試行してください。",
     "retryExportJobAfterServerStorage": "サーバーストレージが復旧してから、このエクスポートジョブを再試行してください。",
     "retryOnlyAfterAccountOrPermission": "アカウントまたは権限が変更された後にのみ再試行してください。",
@@ -816,8 +821,8 @@
     "sameSizeIsRefusedAgain": "同じサイズでは再び拒否されます。分割した後なら、安全に再試行できます。",
     "linkCannotBeKeptHere": "この変更でリンクするページまたはブロックは、ここではリンクできません。",
     "chooseAnotherPageOrRefresh": "別のページを選択するか、ページを再読み込みして、もう一度お試しください。",
-    "sameLinkIsRefusedAgain": "同じ項目を再度リンクしても、また拒否されます。",
-    "retrySameDomainVerificationAfterDns": "DNS検証サービスが復旧してから、同じドメイン検証を再試行してください。",
+    "sameLinkIsRefusedAgain": "同じアイテムを再度リンクしても、また拒否されます。",
+    "retrySameDomainVerificationAfterDns": "DNSの確認サービスが復旧してから、同じドメインの確認を再試行してください。",
     "retrySameFileOperationAfterOther": "他のサーバー操作が完了してから、同じファイル操作を再試行してください。",
     "retrySameFileOperationAfterServer": "サーバーストレージが復旧してから、同じファイル操作を再試行してください。",
     "retrySameFormOperationAfterOther": "他のサーバー操作が完了してから、同じフォーム操作を再試行してください。",
@@ -836,7 +841,7 @@
     "safeRetrySameContentChangeAfter2": "ストレージが復旧した後で、同じコンテンツ変更を安全に再試行できます。",
     "safeRetrySameDlpPolicySave": "ストレージが復旧した後で、同じDLPポリシーの保存を安全に再試行できます。",
     "safeRetrySameDlpPolicySave2": "一時的なロックが解除された後で、同じDLPポリシーの保存を安全に再試行できます。",
-    "safeRetrySameDomainVerificationAfter": "サービスが復旧した後で、同じドメイン検証を安全に再試行できます。",
+    "safeRetrySameDomainVerificationAfter": "サービスが復旧した後で、同じドメインの確認を安全に再試行できます。",
     "safeRetrySameFileOperationAfter": "ストレージが利用可能になった後で、同じファイル操作を安全に再試行できます。",
     "safeRetrySameFileOperationAfter2": "ストレージが復旧した後で、同じファイル操作を安全に再試行できます。",
     "safeRetrySameFileOperationAfter3": "一時的なロックが解除された後で、同じファイル操作を安全に再試行できます。",
@@ -848,12 +853,12 @@
     "safeRetrySameSettingsSaveAfter": "無効な値を修正した後で、同じ設定の保存を安全に再試行できます。",
     "safeRetryWithSameJobIdentifier": "同じジョブを安全に再試行できます。",
     "safeRetryWithSameJobIdentity": "同じジョブを安全に再試行できます。",
-    "safeSignInInsteadCreatingAnother": "別のアカウントを作成しなくても、安全にログインできます。",
+    "safeSignInInsteadCreatingAnother": "別のアカウントを作成せずに、ログインして問題ありません。",
     "safeStartNewProviderSignIn": "後で新しいプロバイダーのログインを開始しても問題ありません。",
     "safeTryAgainAfterCorrectingDetails": "詳細を修正した後で、安全に再試行できます。",
     "safeTryAgainAfterCorrectingInput": "入力を修正した後で、安全に再試行できます。",
     "safeTryAgainAfterWait": "しばらく待ってから、安全に再試行できます。",
-    "serverTakesNoChangesNow": "このサーバーはバックアップ先に接続できないため、現在変更を受け付けていません。",
+    "serverTakesNoChangesNow": "このサーバーはバックアップ場所に接続できないため、現在変更を受け付けていません。",
     "serverDataMovedElsewhere": "このサーバーのデータは別のサーバーに移動しました。",
     "doItOnNewServer": "新しいサーバーで実行してください。",
     "serverDataMovedNoRetry": "ここでやり直しても保存されません。",
@@ -880,7 +885,7 @@
     "serverStorageTemporarilyUnavailableSoArchive": "サーバーストレージを一時的に利用できなかったため、アーカイブを作成できませんでした。",
     "serverStorageTemporarilyUnavailableSoDlp": "サーバーストレージを一時的に利用できなかったため、DLPポリシーを保存できませんでした。",
     "signInAttemptIdentifierAlreadyBelongs": "このログイン試行は、すでに別の情報で使用されています。",
-    "signInOrAccountActionLink": "ログインまたはアカウントのアクションのリンクは無効になりました。",
+    "signInOrAccountActionLink": "ログインまたはアカウント操作のリンクは無効になりました。",
     "signInWithAuthorizedAccountOr": "権限のあるアカウントでログインするか、管理者にアクセスを依頼してください。",
     "signInWithExistingAdministratorAccount": "既存の管理者アカウントでログインしてください。",
     "signInWithServerAdministratorAccount": "サーバー管理者アカウントでログインするか、別の管理者にアクセスを依頼してください。",
@@ -891,7 +896,7 @@
     "tooManyRequestsLimited": "リクエストが多すぎるため、この操作は制限されています。",
     "tooManyRequestsMadeSoOperation": "リクエストが多すぎるため、この操作は一時的に制限されています。",
     "tooManyWrongProofs": "本人確認に何度も失敗したため、しばらくの間、一時停止されています。",
-    "tryAgainAfterServerStorageRecovers": "サーバーのストレージが復旧してから、やり直してください。",
+    "tryAgainAfterServerStorageRecovers": "サーバーのストレージが復旧してから、もう一度お試しください。",
     "tryAgainInHours_other": "約{{count}}時間後にもう一度お試しください。",
     "tryAgainInMinutes_other": "約{{count}}分後にもう一度お試しください。",
     "tryAgainInSeconds_other": "約{{count}}秒後にもう一度お試しください。",
@@ -903,38 +908,38 @@
     "waitForStorageReconciliationAdvanceThen": "ストレージが最新の状態になるまでしばらく待ってから、同じ操作を再試行してください。",
     "waitMomentBeforeTryingAgain": "しばらくしてから、もう一度お試しください。",
     "workspaceChangedWhileExportRunning": "エクスポートの実行中にワークスペースが変更されました。",
-    "youNotSignedInAndNo": "ログインしていないため、アカウントデータは変更されていません。",
+    "youNotSignedInAndNo": "ログインは行われず、アカウントデータも変更されていません。",
     "pageIsLocked": "ページがロックされているため、変更できません。",
     "unlockPageThenTryAgain": "ページメニューから自分だけ、または全員のロックを解除してから、もう一度お試しください。",
     "safeToRetryAfterUnlocking": "ページのロックを解除した後なら、安全に再試行できます。",
     "databaseIsLocked": "データベースがロックされているため、プロパティとビューを変更できません。",
-    "unlockDatabaseThenTryAgain": "データベースの「ロック」ボタンから自分のみ、または全員のロックを解除してから、やり直してください。",
+    "unlockDatabaseThenTryAgain": "データベースの「ロック」ボタンから自分のみ、または全員のロックを解除してから、もう一度お試しください。",
     "databaseEditorsCanUnlock": "データベースを編集できる人のみがロックを解除できます。",
     "safeToRetryAfterDatabaseUnlocked": "データベースのロックが解除された後であれば、安全にやり直せます。",
-    "rowMoveNeedsFullAccess": "移動するには、この項目へのフルアクセス権限と、移動先への編集権限が必要です。",
+    "rowMoveNeedsFullAccess": "移動するには、このアイテムへのフルアクセス権限と、移動先への編集権限が必要です。",
     "askFullAccessHolderToMoveIt": "フルアクセス権限を持つ人に移動を依頼するか、編集できる場所を選択してください。",
     "rowMoveRefusedUntilAccess": "その権限が付与されるまで、再度移動しても拒否されます。",
     "otherWorkspaceCantMoveOrLink": "ワークスペース間でアイテムを移動したりリンクしたりすることはできません。",
-    "makeItAnewInThatWorkspace": "そのワークスペースで新しく作成し、コンテンツをコピーしてください。ページ全体は「別ページへ移動」でワークスペースを選択すると、そこへ移動またはコピーできます。",
+    "makeItAnewInThatWorkspace": "そのワークスペースで新しく作成し、コンテンツをコピーしてください。ページ全体は「移動」でワークスペースを選択すると、そこへ移動またはコピーできます。",
     "otherWorkspaceRefusedAgain": "もう一度試しても、同じ理由で拒否されます。",
-    "destinationReadOnly": "移動先のページでは表示またはコメントのみ可能なため、編集できません。",
+    "destinationReadOnly": "移動先のページは閲覧またはコメントしかできないため、編集できません。",
     "chooseEditablePlaceOrAskEdit": "編集できる場所を選択するか、そのページの編集権限をリクエストしてください。",
-    "destinationReadOnlyRefusedAgain": "そのページを編集できるようになるまで、やり直しても拒否されます。",
+    "destinationReadOnlyRefusedAgain": "そのページを編集できるようになるまで、もう一度試しても拒否されます。",
     "signInEndedForThisBrowser": "このブラウザのログインは期限切れになったか、終了しました。",
     "signInEndedForThisApp": "このアプリのログインは期限切れになったか、終了しました。",
     "signInAgainToContinue": "続行するには、もう一度ログインしてください。",
-    "retryAfterSigningInAgain": "もう一度ログインしてからやり直してください。",
+    "retryAfterSigningInAgain": "もう一度ログインしてから、もう一度お試しください。",
     "serverRestoredSinceDeviceCopies": "このサーバーのデータが変更されたため、このデバイスのコピーは変更前のものです。",
     "changeKeptOnThisDeviceOnly": "変更はサーバーに保存されていません。このデバイスにのみあります。",
     "takeServerContentAnew": "「サーバーから再読み込み」を選択して、サーバーの現在の内容を取得してください。",
     "retryAfterTakingContentAnew": "サーバーから再読み込みしてから、もう一度お試しください。",
-    "propertyUsedByViewOrDependency": "このプロパティは現在変更できません。タイトルプロパティであるか、削除されたプロパティに含まれています。",
+    "propertyUsedByViewOrDependency": "このプロパティは現在変更できません。タイトルプロパティであるか、「削除済みプロパティ」に含まれています。",
     "changeWhatUsesPropertyFirst": "ページを再読み込みして、現在のプロパティを確認してください。",
     "retryAfterChangingWhatUsesProperty": "削除されたプロパティを変更するには、先に復元してください。",
     "workspaceAlreadyHasContentForArchive": "このワークスペースにはすでにコンテンツがあるため、Leafenのアーカイブはインポートできません。",
     "makeNewWorkspaceToImportArchive": "新しいワークスペースを作成し、そこでこのアーカイブをインポートしてください。",
     "retryInNewWorkspace": "新しいワークスペースで再度インポートできます。",
-    "workspaceMoveLargerThanServerTakes": "新しいサーバーは、移動の最終ステップを受け入れられる量を超えているとして拒否しました。このワークスペースには、1回の移動で扱える数を超えるユーザーがペアリング対象として存在します。",
+    "workspaceMoveLargerThanServerTakes": "新しいサーバーは、受け入れられる量を超えているとして、移動の最後のステップを拒否しました。このワークスペースには、1回の移動で対応付けられる数を超えるユーザーがいます。",
     "askNewServerAboutMoveSize": "ワークスペースはそのままここに残ります。新しいサーバーの管理者に、そちらで1件のリクエストにどれだけ含められるかを確認してください。",
     "sameMoveStopsAgain": "同じワークスペースをもう一度移動しても、同じステップで止まります。",
     "importFileDoesNotFitFormat": "ファイルがLeafenの読み取れる形式に合っていないため、何もインポートされませんでした。",
@@ -942,25 +947,28 @@
     "sameFileRefusedAgain": "同じファイルを再度インポートしても、うまくいきません。",
     "pageBusyWithAnotherChange": "このページは別の変更を処理中のため、しばらく編集できません。",
     "tryAgainOnceThatChangeIsDone": "その変更が完了してから、もう一度お試しください。",
-    "importPageInTrash": "インポート先のページがごみ箱にあるため、何もインポートされませんでした。",
-    "restorePageThenImportAgain": "ページをごみ箱から復元してから、もう一度インポートしてください。",
+    "importPageInTrash": "インポート先のページがゴミ箱にあるため、何もインポートされませんでした。",
+    "restorePageThenImportAgain": "ページをゴミ箱から復元してから、もう一度インポートしてください。",
     "importPageDeletedForGood": "インポート先のページが完全に削除されているため、何もインポートされませんでした。",
-    "ownerBringsDeletedPageBack": "30日以内であれば、ワークスペースのオーナーが「セキュリティ」→「データ保持」で復元できます。その後、ごみ箱から復元して、もう一度インポートしてください。",
+    "ownerBringsDeletedPageBack": "30日以内であれば、ワークスペースのオーナーが「セキュリティ」→「データ保持」で復元できます。その後、ゴミ箱から復元して、もう一度インポートしてください。",
     "importAgainOnceRestored": "ページを復元するまで、やり直してもインポートされません。",
-    "pageInTrashCantChange": "ごみ箱にあるページは、復元するまで変更できません。",
-    "restorePageThenTryAgain": "ページをごみ箱から復元してから、もう一度お試しください。",
+    "pageInTrashCantChange": "ゴミ箱にあるページは、復元するまで変更できません。",
+    "restorePageThenTryAgain": "ページをゴミ箱から復元してから、もう一度お試しください。",
     "tryAgainOnceRestored": "ページを復元するまで、やり直しても成功しません。",
-    "databaseItemInTrashCantChange": "ごみ箱にあるデータベースの項目は、復元するまで変更できません。",
-    "restoreDatabaseItemThenTryAgain": "項目をごみ箱から復元してから、やり直してください。",
+    "databaseItemInTrashCantChange": "ゴミ箱にあるデータベースのアイテムは、復元するまで変更できません。",
+    "restoreDatabaseItemThenTryAgain": "アイテムをゴミ箱から復元してから、もう一度お試しください。",
     "lockChangedSince": "その間に別の場所でページがロックまたはロック解除されたため、ここで行ったロックの変更は適用されませんでした。",
     "archiveChangedSince": "その間に別の場所でページがアーカイブされたりアーカイブから復元されたりしたため、ここで行った変更は適用されませんでした。",
     "placeChangedSince": "その間に別の場所でページが移動されたため、ここで行った移動は適用されませんでした。",
     "trashChangedSince": "その間に別の場所でページがゴミ箱に移動されたり復元されたりしたため、ここで行った変更は適用されませんでした。",
     "viewChangedSince": "このビューが削除されたり、同じ設定がその間に別の場所で変更されたりしたため、ここで行った変更は適用されませんでした。",
-    "databaseItemGoneSince": "このデータベースの項目は、その間に別の場所で完全に削除されたか、あなたからアクセスできなくなったため、ここで行った変更は適用されませんでした。",
+    "databaseItemGoneSince": "このデータベースのアイテムは、その間に別の場所で完全に削除されたか、あなたからアクセスできなくなったため、ここで行った変更は適用されませんでした。",
+    "blockKindKept": "同期されたコピーに表示されているブロックや、中にファイルやデータベースがあるブロックは、別の種類のブロックに変換するとその内容が失われるため、変換せずそのままにしました。",
+    "addBlockBelowInstead": "そこにテキストが必要な場合は、その下に新しいブロックを追加してください。",
+    "sameTurnIsRefusedAgain": "同じブロックでもう一度試しても、変換はできません。",
     "changeAgainAsItStands": "現在の状態を確認して、それでも変更したい場合はもう一度変更してください。",
     "tryAgainAsItStands": "現在の状態からもう一度変更しても安全です。",
-    "tryAgainOnceDatabaseItemRestored": "項目を復元するまで、やり直しても成功しません。",
+    "tryAgainOnceDatabaseItemRestored": "アイテムを復元するまで、もう一度試しても成功しません。",
     "optionNameHasComma": "オプション名にカンマ（,）は使用できません。",
     "takeCommaOutOrSplitOption": "カンマを削除するか、2つのオプションに分けてください。",
     "optionRefusedUntilRenamed": "名前を変更してから、もう一度お試しください。",

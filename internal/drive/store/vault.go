@@ -1,9 +1,8 @@
 package store
 
-// vault is what keeps files from going for good, as Google Vault does for
-// Drive, and what is found and exported for a legal matter: the matters, the
-// holds each places on people's files, the retention rules, and the
-// searches and exports.
+// vault is what keeps files from going for good, and what is found and exported
+// for a legal matter: the matters, the holds each places on people's files, the
+// retention rules, and the searches and exports.
 //
 // What is deleted for good is kept 25 days whole (purged_files); where a hold
 // or a rule keeps it, it stays there past them, and vault_kept says until when

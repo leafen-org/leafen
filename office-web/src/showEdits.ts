@@ -3,10 +3,12 @@
 // colour, words taken out struck through where they were, and a workbook's
 // changed cells filled, each telling what it held, between them the rows
 // nothing changed in folded into a line that counts them. The light view draws
-// slides and cells as they come near, so those are marked as they are drawn.
+// slides and cells as they come near, so those are marked as they are drawn;
+// a Hangul file's pages are drawn again with the marks (hangulEdits.ts).
 import { cellValues } from "./cellValues";
 import { editsOf, type Edit } from "./edits";
 import { t } from "./i18n";
+import { inHangul } from "./hangulEdits";
 import { readInLight } from "./read";
 import "./show-edits.css";
 import { entriesOf, partOf } from "./zip";
@@ -18,20 +20,22 @@ export type Shown = {
   go: (at: number) => void;
   /** A workbook's: draws the rows nothing changed in, or folds them. */
   rows?: (all: boolean) => Promise<void>;
+  /** A Hangul file's: draws every page with its marks, to print them. */
+  drawAll?: () => void;
 };
 
-type Version = { bytes: Uint8Array; into: HTMLElement; sheets: HTMLElement };
+export type Version = { bytes: Uint8Array; into: HTMLElement; sheets: HTMLElement };
 
 /**
- * Marks what changed; null where the kind of file isn't compared (a Hangul file's drawing has no text to mark). A file's
- * first version has none before it: a workbook's counts each sheet's cells as put in at once, and marks none.
+ * Marks what changed. A file's first version has none before it: a workbook's counts each sheet's cells as put in at once,
+ * and marks none; another's is null.
  */
 export async function showEdits(kind: string, base: string, name: string, language: string, now: Version, before: Uint8Array | null): Promise<Shown | null> {
   if (kind === "xlsx") return inWorkbook(now, before);
   if (!before) return null;
   if (kind === "docx") return inDocument(base, name, language, now, before);
   if (kind === "pptx") return inSlides(now, before);
-  return null;
+  return inHangul(base, now, before);
 }
 
 /** Wraps a paragraph's words that came in marks, and puts those that went where they were. */
@@ -234,8 +238,8 @@ type SheetRead = {
 export type Block = { top: number; left: number; bottom: number; right: number };
 
 /**
- * The cells changed as the original counts them, a block each: those side by side in a row, and with them the same
- * columns of the rows right under it; by their first rows and columns.
+ * The cells changed, counted a block each: those side by side in a row, and with them the same columns of the rows
+ * right under it; by their first rows and columns.
  */
 export function blocksOf(cells: Iterable<string>): Block[] {
   const rows = new Map<number, number[]>();
@@ -294,7 +298,7 @@ async function inWorkbook(now: Version, before: Uint8Array | null): Promise<Show
     const of = new Map<string, string>();
     for (const [at, value] of cells) if ((held.get(at) ?? "") !== value) of.set(at, held.get(at) ?? "");
     for (const [at, value] of held) if (!cells.has(at)) of.set(at, value);
-    // What changed in a row hidden in the version is neither shown nor counted, as the original leaves it.
+    // What changed in a row hidden in the version is neither shown nor counted.
     const unseen = hidden.get(name);
     if (unseen?.size) for (const at of of.keys()) if (unseen.has(Number(at.split(",")[0]))) of.delete(at);
     if (!of.size) continue;

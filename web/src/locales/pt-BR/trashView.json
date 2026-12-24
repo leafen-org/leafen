@@ -1,10 +1,10 @@
 {
   "trash": "Lixeira",
-  "searchTrash": "Pesquisar em páginas na lixeira",
+  "searchTrash": "Buscar páginas na lixeira",
   "deletedPages": "Páginas excluídas",
-  "noSearchMatches": "Nenhuma correspondência",
+  "noSearchMatches": "Nenhum resultado",
   "noSearchMatchesHint": "Confira se há erros de digitação.",
-  "clearSearch": "Limpar entrada",
+  "clearSearch": "Limpar campo",
   "actions": {
     "restore": "Restaurar",
     "deleteForever": "Excluir permanentemente"
@@ -17,9 +17,9 @@
   "confirm": {
     "legalHoldError": "Uma retenção legal ativa protege esta página, então ela não pode ser excluída. Ela poderá ser excluída quando a retenção for liberada.",
     "legalHoldErrorDatabase": "Uma retenção legal ativa protege esta base de dados, por isso ela não pode ser excluída. Ela poderá ser excluída quando a retenção for liberada.",
-    "deletePage": "Excluir esta página para sempre?",
+    "deletePage": "Excluir esta página permanentemente?",
     "restoreToPrivate": "Restaurar esta página?",
-    "restoreToPrivateDetail": "A página pai foi excluída, então esta página vai para suas páginas particulares e as permissões antigas são descartadas."
+    "restoreToPrivateDetail": "A página pai foi excluída, então esta página vai para suas páginas privadas e as permissões antigas são descartadas."
   },
   "toast": {
     "deletedForever": "Excluída permanentemente",
@@ -27,8 +27,11 @@
     "couldntRestore": "Não foi possível restaurar a página",
     "deletingAlready": "Esta página já está sendo excluída permanentemente. Ela sairá da lixeira quando terminar.",
     "restoredMeanwhile": "Enquanto isso, esta página foi restaurada em outro lugar, então não foi excluída permanentemente.",
-    "databaseGoneMeanwhile": "Enquanto isso, esta base de dados foi excluída em definitivo em outro lugar, ou o acesso a ela foi fechado para você.",
-    "databaseRestoredMeanwhile": "Enquanto isso, esta base de dados foi restaurada em outro lugar, então não foi excluída permanentemente."
+    "databaseGoneMeanwhile": "Enquanto isso, esta base de dados foi excluída permanentemente em outro lugar, ou o acesso a ela foi fechado para você.",
+    "databaseRestoredMeanwhile": "Enquanto isso, esta base de dados foi restaurada em outro lugar, então não foi excluída permanentemente.",
+    "tabsLeftOut_one": "{{count}} guia que mostrava outra base de dados não foi restaurada. Essa base de dados foi excluída, ou você não tem acesso a ela.",
+    "tabsLeftOut_many": "{{count}} guias que mostravam outras bases de dados não foram restauradas. Essas bases de dados foram excluídas, ou você não tem acesso a elas.",
+    "tabsLeftOut_other": "{{count}} guias que mostravam outras bases de dados não foram restauradas. Essas bases de dados foram excluídas, ou você não tem acesso a elas."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} colocou esta página na lixeira {{when}}.",
@@ -36,16 +39,16 @@
     "deletedIn_many": "Ela será excluída permanentemente em {{count}} dias.",
     "deletedIn_other": "Ela será excluída permanentemente em {{count}} dias.",
     "when": {
-      "justNow": "Agora há pouco",
-      "minutes_one": "{{count}} minuto atrás",
-      "minutes_many": "{{count}} minutos atrás",
-      "minutes_other": "{{count}} minutos atrás",
-      "hours_one": "{{count}} hora atrás",
-      "hours_many": "{{count}} horas atrás",
-      "hours_other": "{{count}} horas atrás",
-      "days_one": "{{count}} dia atrás",
-      "days_many": "{{count}} dias atrás",
-      "days_other": "{{count}} dias atrás"
+      "justNow": "agora",
+      "minutes_one": "há {{count}} minuto",
+      "minutes_many": "há {{count}} minutos",
+      "minutes_other": "há {{count}} minutos",
+      "hours_one": "há {{count}} hora",
+      "hours_many": "há {{count}} horas",
+      "hours_other": "há {{count}} horas",
+      "days_one": "há {{count}} dia",
+      "days_many": "há {{count}} dias",
+      "days_other": "há {{count}} dias"
     },
     "keptByHold": "Uma retenção legal ativa a protege, então ela não será excluída permanentemente.",
     "restore": "Restaurar página",
@@ -58,20 +61,20 @@
     "in": "Em",
     "teamspace": "Espaço de equipe",
     "me": "Eu",
-    "searchPeople": "Pesquisar pessoas",
-    "searchPages": "Pesquisar páginas"
+    "searchPeople": "Buscar pessoas",
+    "searchPages": "Buscar páginas"
   },
   "retention": "As páginas são excluídas automaticamente após 30 dias na lixeira",
-  "retentionHeld": "— mas não as páginas protegidas por uma retenção legal ativa, que permanecem até que ela seja liberada.",
+  "retentionWithHeld": "As páginas são excluídas automaticamente após 30 dias na lixeira, exceto as protegidas por uma retenção legal ativa, que ficam até ela ser liberada.",
   "phone": {
     "nothingToShow": "Nenhum resultado para mostrar",
     "searchClear": "Limpar busca",
     "noResults": "Nenhum resultado",
     "searchPages": "Buscar páginas",
-    "searchTeamspaces": "Pesquisar espaços de equipe",
+    "searchTeamspaces": "Buscar espaços de equipe",
     "meMark": "(você)",
     "removeChoice": "Remover {{name}}"
   },
   "deleteForeverNotAllowed": "Excluir esta página permanentemente exige uma permissão que você não tem.",
-  "restoreNotAllowed": "Restaurar esta página exige acesso de edição. Peça a alguém que possa editá-la para restaurá-la."
+  "restoreNotAllowed": "Restaurar esta página exige acesso de edição. Peça a quem pode editá-la que a restaure."
 }

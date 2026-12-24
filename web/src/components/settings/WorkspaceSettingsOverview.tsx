@@ -147,7 +147,7 @@ export function WorkspaceSettingsOverview({
 
         <div className={general.stacked}>
           <label htmlFor={urlId}>{t("workspaceUrlField")}</label>
-          <div className={general.box} data-field-box data-invalid={overview.domainError ? "true" : undefined} data-busy={overview.domainBusy ? "true" : undefined}>
+          <div className={general.box} data-field-box dir="ltr" data-invalid={overview.domainError ? "true" : undefined} data-busy={overview.domainBusy ? "true" : undefined}>
             <span title={workspaceUrlPrefixValue}>{workspaceUrlPrefixValue}</span>
             <input
               id={urlId}

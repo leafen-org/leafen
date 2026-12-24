@@ -219,7 +219,7 @@ func saveRequestLogPolicy(event *core.RequestEvent) error {
 			}
 			if _, err := tx.DB().Insert("leafen_server_settings_audit_events", dbx.Params{
 				"id": core.GenerateDefaultRandomId(), "actor_id": actor, "revision": revision, "field": change[0],
-				"from_value": change[1], "to_value": change[2], "created_at": at,
+				"from_value": change[1], "to_value": change[2], "details": serverAuditThrough(tx), "created_at": at,
 			}).Execute(); err != nil {
 				return err
 			}

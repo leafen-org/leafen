@@ -1,6 +1,6 @@
 /* The new-version card (newBuildCard.ts): in the corner the early-access card
    stands in, with its look as a service gives it (earlyAccess.css: surface,
-   ink, line, layer and offset), standing over that card while it shows — its
+   ink, line, layer, offset and end), standing over that card while it shows — its
    room (--leafen-early-access-room) holds the card's height and the gap
    under it, a phone's bottom edge beside. */
 
@@ -8,7 +8,7 @@
   position: fixed;
   z-index: var(--leafen-early-access-layer, 36);
   inset-block-end: calc(16px + var(--leafen-early-access-offset, 0px) + var(--leafen-early-access-room, env(safe-area-inset-bottom, 0px)));
-  inset-inline-end: 16px;
+  inset-inline-end: calc(16px + var(--leafen-early-access-end, 0px));
   box-sizing: border-box;
   display: flex;
   align-items: center;

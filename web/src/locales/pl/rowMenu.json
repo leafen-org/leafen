@@ -11,10 +11,8 @@
     "style": "Styl"
   },
   "aria": {
-    "closeDatabaseRowActions": "Zamknij działania wiersza bazy danych",
-    "closePageActions": "Zamknij działania strony",
-    "databaseRowActionsFor": "Działania wiersza bazy danych: {{title}}",
-    "pageActionsFor": "Działania strony: {{title}}",
+    "databaseRowActionsFor": "Akcje wiersza bazy danych: {{title}}",
+    "pageActionsFor": "Akcje strony: {{title}}",
     "pageFont": "Czcionka strony"
   },
   "actions": {
@@ -47,7 +45,6 @@
     "duplicateWithoutContent": "Duplikuj bez zawartości",
     "duplicateToPrivate": "Duplikuj do prywatnych",
     "unlockForMe": "Odblokuj dla mnie",
-    "lockForMeAgain": "Zablokuj ponownie dla mnie",
     "suggestEdits": "Zaproponuj zmiany",
     "stopSuggesting": "Zatrzymaj",
     "connections": "Połączenia",
@@ -65,7 +62,7 @@
   "dimmed": {
     "copyContents": "Gość bez pełnego dostępu nie może kopiować zawartości tej strony.",
     "export": "Gość bez pełnego dostępu nie może wyeksportować tej strony.",
-    "copyContentsOff": "Eksport jest wyłączony przez twoją organizację lub przestrzeń zespołu tej strony, więc nie można również skopiować jej zawartości.",
+    "copyContentsOff": "Eksport jest wyłączony przez Twoją organizację lub przestrzeń zespołu tej strony, więc nie można również skopiować jej zawartości.",
     "exportsOff": "Eksportowanie jest wyłączone przez Twoją organizację lub przestrzeń zespołu tej strony.",
     "move": "Przeniesienie tej strony wymaga pełnego dostępu do niej.",
     "moveAbove": "Przeniesienie tej strony wymaga dostępu do edycji strony powyżej.",
@@ -92,7 +89,7 @@
     "wordCount_few": "{{count}} słowa",
     "wordCount_many": "{{count}} słów",
     "wordCount_other": "{{count}} słowa",
-    "cannotEdit": "Ta strona jest ograniczona, więc nie możesz jej edytować."
+    "cannotEdit": "Dostęp do tej strony jest ograniczony, więc nie możesz jej edytować."
   },
   "toast": {
     "subscribedAllComments": "Subskrybujesz wszystkie komentarze",
@@ -109,7 +106,7 @@
     "couldntRestorePage": "Nie udało się przywrócić strony",
     "couldntMoveToTrash": "Nie udało się przenieść do kosza",
     "couldntLeavePage": "Nie udało się opuścić strony",
-    "archivedPage": "Strona zarchiwizowana",
+    "archivedPage": "Zarchiwizowano stronę",
     "couldntArchivePage": "Nie udało się zarchiwizować strony",
     "couldntUnarchivePage": "Nie udało się przywrócić strony z archiwum",
     "couldntUpdateNotifications": "Nie udało się zaktualizować powiadomień",
@@ -141,15 +138,13 @@
     "allUpdatesHint": "Wszystkie komentarze i zmiany właściwości",
     "importantUpdates": "Ważne aktualizacje",
     "shortImportant": "Ważne",
-    "importantUpdatesHint": "Wszystkie komentarze oraz zmiany statusu, osoby przypisanej lub terminu",
+    "importantUpdatesHint": "Wszystkie komentarze oraz zmiany statusu, osoby odpowiedzialnej lub terminu",
     "loadFailed": "Nie udało się wczytać"
   },
   "moveConfirm": {
-    "title": "Potwierdzenie przeniesienia",
-    "body": "Nie można przenieść tych wartości do {{title}}, więc zostaną usunięte:",
-    "confirm": "Przenieś mimo to",
-    "cancel": "Anuluj",
-    "checkFailed": "Nie udało się sprawdzić przeniesienia"
+    "body": "Nie można przenieść tych wartości do „{{title}}”, więc zostaną usunięte:",
+    "staysGone": "Cofnięcie przeniesienia nie przywróci tych wartości: {{names}}.",
+    "confirm": "Przenieś mimo to"
   },
   "moveSearch": "Szukaj stron i baz danych",
   "moveTopLevel": "Główny poziom przestrzeni roboczej",
@@ -171,7 +166,7 @@
     "fullAccessOnly": "Tylko osoby z pełnym dostępem mogą tutaj łączyć aplikacje.",
     "fromParent": "Połączono przez stronę nadrzędną",
     "active": "Aktywne połączenia",
-    "creator": "Utworzone przez {{name}}",
+    "creator": "Twórca: {{name}}",
     "add": "Dodaj połączenia",
     "addNew": "Dodaj nowe połączenia",
     "back": "Wstecz",
@@ -179,13 +174,13 @@
     "source": "Połączono przez",
     "capabilities": "Możliwości",
     "disconnect": "Odłącz",
-    "removeTitle": "Usuń {{name}}",
-    "removeDetail": "{{name}} zostanie odłączone od tej strony. Kontynuować?",
-    "removeConfirm": "Potwierdź",
+    "removeTitle": "Usuń połączenie „{{name}}”",
+    "removeDetail": "Połączenie „{{name}}” zostanie odłączone od tej strony.",
+    "removeConfirm": "Odłącz",
     "added": "{{name}} ma teraz dostęp do tej strony i jej podstron.",
-    "unlinkInheritedTitle": "Odłączyć {{name}} i przestać dziedziczyć udostępnianie strony nadrzędnej?",
+    "unlinkInheritedTitle": "Odłączyć połączenie „{{name}}” i przestać dziedziczyć udostępnianie strony nadrzędnej?",
     "unlinkInheritedDetail": "Ta strona przestanie dziedziczyć ustawienia udostępniania strony nadrzędnej i zachowa własne. Administrator może później przywrócić ustawienia strony nadrzędnej.",
-    "unlinkInheritedConfirm": "Odłącz i odepnij",
+    "unlinkInheritedConfirm": "Odłącz i przestań dziedziczyć",
     "capability": {
       "read_content": {
         "yes": "Może czytać treści",
@@ -196,7 +191,7 @@
         "no": "Nie może wstawiać treści"
       },
       "update_content": {
-        "yes": "Może aktualizować treść",
+        "yes": "Może aktualizować treści",
         "no": "Nie może aktualizować treści"
       },
       "insert_comments": {
@@ -220,10 +215,10 @@
     "detailSources_many": "{{count}} źródeł danych trafi do kosza wraz ze wszystkimi stronami, które zawierają",
     "detailSources_other": "{{count}} źródła danych trafi do kosza wraz ze wszystkimi stronami, które zawiera",
     "restore": "Przywróć",
-    "sprintsTitle": "Usunąć {{name}}?",
-    "sprintsDetail": "Sprinty {{name}} są połączone. Pozostawienie ich może powodować problemy po rozdzieleniu.",
-    "sprintsAlone": "Usuń tylko {{name}}",
-    "sprintsBoth": "Usuń też sprinty {{name}}"
+    "sprintsTitle": "Usunąć bazę „{{name}}”?",
+    "sprintsDetail": "Sprinty bazy „{{name}}” są z nią połączone. Pozostawienie ich może powodować problemy po rozdzieleniu.",
+    "sprintsAlone": "Usuń tylko bazę „{{name}}”",
+    "sprintsBoth": "Usuń też sprinty bazy „{{name}}”"
   },
   "trashRows": {
     "titleOne": "Przenieść ten element do kosza?",

@@ -2,7 +2,6 @@ package app
 
 import (
 	"errors"
-	"io"
 	"net/http"
 	"path/filepath"
 
@@ -22,7 +21,7 @@ func (in *workspaceMoveIn) access(event *core.RequestEvent) error {
 	in.mu.Unlock()
 	directory := filepath.Join(event.App.DataDir(), workspaceImportDirectory)
 	key := "workspace-move-" + slot.code.ID + ".access.ndjson"
-	sum, size, err := stageWorkspaceImportArchiveBytes(directory, key, io.LimitReader(event.Request.Body, workspaceMoveBundleBytes+1))
+	sum, size, err := stageWorkspaceImportArchiveBytes(directory, key, workspaceMoveInBody(event))
 	if err != nil || size > workspaceMoveBundleBytes {
 		if err == nil {
 			_ = removeWorkspaceImportSourceFile(event.App.DataDir(), key)

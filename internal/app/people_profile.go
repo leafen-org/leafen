@@ -154,10 +154,11 @@ func loadPersonCard(app core.App, authorization workspaceAuthorization, personID
 		`).Bind(params).One(&person)
 		guest = err == nil
 	}
-	deactivated := err == nil && person.Suspended
+	deactivated, former, keptEmail := err == nil && person.Suspended, false, ""
 	if errors.Is(err, sql.ErrNoRows) {
-		person, err = loadFormerPerson(app, authorization.WorkspaceID, personID)
-		deactivated = err == nil
+		person, keptEmail, err = loadFormerPerson(app, authorization.WorkspaceID, personID)
+		former = err == nil
+		deactivated = former
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return personCard{}, errPersonProfileNotFound
@@ -165,7 +166,7 @@ func loadPersonCard(app core.App, authorization workspaceAuthorization, personID
 	if err != nil {
 		return personCard{}, err
 	}
-	user, err := app.FindRecordById("users", personID)
+	email, zone, err := personCardAccount(app, personID, former, keptEmail)
 	if err != nil {
 		return personCard{}, err
 	}
@@ -183,9 +184,9 @@ func loadPersonCard(app core.App, authorization workspaceAuthorization, personID
 	}
 	return personCard{
 		UserID: personID, DisplayName: person.DisplayName, Avatar: person.Avatar,
-		Email: peopleEmailShown(authorization.Restricted, authorization.PrincipalID, personID, user.Email()),
+		Email: peopleEmailShown(authorization.Restricted, authorization.PrincipalID, personID, email),
 		Self:  personID == authorization.PrincipalID, Membership: membership,
-		TimeZone: loadAccountTimeZone(app, personID), Teamspaces: teamspaces, Groups: groups, GroupCount: groupCount,
+		TimeZone: zone, Teamspaces: teamspaces, Groups: groups, GroupCount: groupCount,
 	}, nil
 }
 

@@ -76,16 +76,16 @@
         "stateCheckAction": "Last inn kontosikkerhet på nytt før du bestemmer om kodene skal erstattes igjen."
       },
       "sessionRevoke": {
-        "operation": "Trekk tilbake kontoøkt",
-        "deniedEffect": "Den valgte økten ble ikke bekreftet tilbakekalt; andre økter ble ikke endret.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte om den valgte økten ble tilbakekalt.",
+        "operation": "Avslutt kontoøkt",
+        "deniedEffect": "Det ble ikke bekreftet at den valgte økten ble avsluttet; andre økter ble ikke endret.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte om den valgte økten ble avsluttet.",
         "stateCheckAction": "Last inn øktlisten på nytt før du bestemmer om du vil prøve på nytt."
       }
     },
     "administratorBackup": {
       "cancel": {
         "operation": "Avbryt serversikkerhetskopi",
-        "deniedEffect": "Sikkerhetskopien ble ikke bekreftet avbrutt.",
+        "deniedEffect": "Det ble ikke bekreftet at sikkerhetskopieringen ble avbrutt.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om sikkerhetskopien ble avbrutt.",
         "stateCheckAction": "Sjekk gjeldende tilstand for sikkerhetskopien før du avbryter igjen."
       },
@@ -192,28 +192,28 @@
     },
     "auth": {
       "bootstrap": {
-        "operation": "Sjekk påloggingsstatus",
-        "deniedEffect": "Det ble ikke opprettet noen påloggingsøkt, og kontodataene ble ikke endret.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte gjeldende påloggingstilstand.",
+        "operation": "Sjekk innloggingsstatus",
+        "deniedEffect": "Det ble ikke opprettet noen innloggingsøkt, og kontodataene ble ikke endret.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte den gjeldende innloggingsstatusen.",
         "stateCheckAction": "Last inn siden på nytt, og logg inn igjen."
       },
       "deviceCode": {
-        "operation": "Logg inn denne enheten",
+        "operation": "Logg inn på denne enheten",
         "deniedEffect": "Du ble ikke logget inn, og ingen kontodata ble endret.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om denne enheten ble logget inn.",
         "stateCheckAction": "Logg inn på nytt med en ny kode."
       },
       "emailVerification": {
-        "operation": "Verifiser e-postadresse",
+        "operation": "Bekreft e-postadresse",
         "deniedEffect": "E-postadressen ble ikke bekreftet, og det ble ikke logget inn på kontoen.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte om e-postverifiseringen ble fullført.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte om e-postadressen ble bekreftet.",
         "stateCheckAction": "Prøv å logge inn. Hvis det ikke fungerer, åpner du lenken i e-posten på nytt."
       },
       "mfa": {
         "operation": "Fullfør totrinnsbekreftelse",
-        "deniedEffect": "Du ble ikke logget inn, og MFA-utfordringen er fortsatt ikke fullført.",
+        "deniedEffect": "Du ble ikke logget inn, og totrinnsbekreftelsen er fortsatt ikke fullført.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om totrinnsbekreftelsen ble fullført.",
-        "stateCheckAction": "Start påloggingen på nytt."
+        "stateCheckAction": "Start innloggingen på nytt."
       },
       "passwordResetConfirm": {
         "operation": "Endre passord",
@@ -230,7 +230,7 @@
       "providerExchange": {
         "operation": "Logg inn med en ekstern konto",
         "deniedEffect": "Du ble ikke logget inn, og ingen kontodata ble endret.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte resultatet av den eksterne påloggingen.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte resultatet av den eksterne innloggingen.",
         "stateCheckAction": "Logg inn på samme måte igjen."
       },
       "serverSetup": {
@@ -242,7 +242,7 @@
       "signIn": {
         "operation": "Logg inn",
         "deniedEffect": "Du ble ikke logget inn, og ingen kontodata ble endret.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte om påloggingen ble fullført.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte om innloggingen ble fullført.",
         "stateCheckAction": "Oppdater siden og logg inn på nytt."
       },
       "signUp": {
@@ -285,14 +285,14 @@
         "operation": "Lagre DLP-retningslinje",
         "deniedEffect": "Den nye DLP-retningslinjen ble ikke lagret; den forrige retningslinjen er fortsatt gjeldende.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om DLP-retningslinjen ble lagret.",
-        "stateCheckAction": "Last inn DLP-retningslinjen og organisasjonens revisjonshistorikk på nytt før du prøver igjen."
+        "stateCheckAction": "Last inn DLP-retningslinjen og organisasjonens revisjonslogg på nytt før du prøver igjen."
       }
     },
     "enterpriseSaml": {
       "domainVerification": {
-        "operation": "Verifiser SAML-domene",
-        "deniedEffect": "Domenet forblir ventende; SAML-konfigurasjonen, revisjonshistorikken og innloggingsøktene ble ikke endret.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte gjeldende tilstand for SAML-domeneverifiseringen.",
+        "operation": "Bekreft SAML-domene",
+        "deniedEffect": "Domenet venter fortsatt på bekreftelse; SAML-konfigurasjonen, revisjonsloggen og innloggingsøktene ble ikke endret.",
+        "uncertainEffect": "Leafen kunne ikke fastslå om SAML-domenet er bekreftet.",
         "stateCheckAction": "Last inn tilstanden til SAML-domenet på nytt før du prøver igjen."
       }
     },
@@ -335,18 +335,18 @@
         "operation": "Utfør knappeautomatisering",
         "deniedEffect": "Knappens handlinger ble ikke kjørt, og sideinnholdet ble ikke endret.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om knappeautomatiseringen ble utført.",
-        "stateCheckAction": "Last inn det berørte innholdet og utførelsestilstanden på nytt før du prøver igjen."
+        "stateCheckAction": "Last inn det berørte innholdet på nytt og sjekk kjørestatusen før du prøver igjen."
       }
     },
     "notionAdmin": {
       "clipboard": {
         "operation": "Kopier organisasjonens API-token",
-        "deniedEffect": "Tokenet ble ikke bekreftet i utklippstavlen; selve tokenet ble ikke endret.",
+        "deniedEffect": "Det ble ikke bekreftet at tokenet ligger på utklippstavlen; selve tokenet ble ikke endret.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om skrivingen til utklippstavlen ble fullført.",
         "stateCheckAction": "Sjekk utklippstavlen før du kopierer tokenet på nytt."
       },
       "create": {
-        "operation": "Opprett organisasjonens API-token",
+        "operation": "Opprett API-token for organisasjonen",
         "deniedEffect": "Et nytt token ble ikke bekreftet.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om tokenet ble opprettet.",
         "stateCheckAction": "Last inn tokenlisten på nytt før du oppretter et nytt token."
@@ -358,10 +358,10 @@
         "stateCheckAction": "Last inn tokenlisten på nytt før du gjør endringer."
       },
       "revoke": {
-        "operation": "Opphev organisasjonens API-token",
-        "deniedEffect": "Opphevingen av tokenet ble ikke bekreftet.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte om tokenet ble opphevet.",
-        "stateCheckAction": "Last inn tokenlisten på nytt før du forsøker en ny oppheving."
+        "operation": "Tilbakekall organisasjonens API-token",
+        "deniedEffect": "Tilbakekallingen av tokenet ble ikke bekreftet.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte om tokenet ble tilbakekalt.",
+        "stateCheckAction": "Last inn tokenlisten på nytt før du prøver å tilbakekalle igjen."
       }
     },
     "page": {
@@ -395,7 +395,7 @@
       },
       "policyUpdate": {
         "operation": "Lagre analyseretningslinjer",
-        "deniedEffect": "Den nye analyseretningslinjen ble ikke godtatt.",
+        "deniedEffect": "De nye analyseretningslinjene ble ikke godtatt.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om analyseretningslinjene ble lagret.",
         "stateCheckAction": "Last inn analyseretningslinjene på nytt og sammenlign dem før du prøver igjen."
       },
@@ -433,7 +433,7 @@
       },
       "replay": {
         "operation": "Send frakoblede endringer",
-        "deniedEffect": "Endringen som er satt i kø, er fortsatt ventende og ble ikke bekreftet av serveren.",
+        "deniedEffect": "Endringen i køen venter fortsatt og ble ikke bekreftet av serveren.",
         "uncertainEffect": "Leafen kunne ikke bekrefte hvilke endringer i køen som nådde serveren.",
         "stateCheckAction": "Hold denne fanen åpen, koble til på nytt og last inn på nytt før du redigerer igjen."
       }
@@ -460,9 +460,9 @@
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Gjenopprett skjemapålogging",
+        "operation": "Gjenopprett skjemainnlogging",
         "deniedEffect": "Medlemsskjemaet ble ikke åpnet, og ingen svar ble sendt inn.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte gjeldende innloggingstilstand for dette skjemaet.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte den gjeldende innloggingsstatusen for dette skjemaet.",
         "stateCheckAction": "Last inn skjemaet på nytt og logg inn på nytt."
       },
       "configurationWrite": {
@@ -508,7 +508,7 @@
       "pendingRead": {
         "operation": "Sjekk ventende endringer",
         "deniedEffect": "Antallet ventende endringer ble ikke lastet inn; endringene i køen ble ikke forkastet.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte hvor mange endringer som fortsatt er ventende.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte hvor mange endringer som fortsatt venter.",
         "stateCheckAction": "Hold denne fanen åpen og sjekk synkroniseringsstatusen på nytt."
       },
       "retry": {
@@ -593,7 +593,7 @@
       },
       "status": {
         "operation": "Last inn eksportstatus for arbeidsområdet",
-        "deniedEffect": "Den siste eksportstatusen ble ikke lastet inn, og eksportjobben ble ikke endret.",
+        "deniedEffect": "Den nyeste eksportstatusen ble ikke lastet inn, og eksportjobben ble ikke endret.",
         "uncertainEffect": "Leafen kunne ikke bekrefte gjeldende eksportstatus.",
         "stateCheckAction": "Last inn eksportdialogen på nytt før du utfører en annen handling."
       }
@@ -601,15 +601,15 @@
     "workspaceImport": {
       "cancel": {
         "operation": "Avbryt import",
-        "deniedEffect": "Importen ble ikke kansellert og kjører kanskje fortsatt.",
-        "uncertainEffect": "Leafen kunne ikke bekrefte om importen ble kansellert.",
+        "deniedEffect": "Importen ble ikke avbrutt og kjører kanskje fortsatt.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte om importen ble avbrutt.",
         "stateCheckAction": "Oppdater importstatusen før du avbryter på nytt."
       },
       "job": {
         "operation": "Importer en fil",
         "deniedEffect": "Ingen side ble opprettet, og delvis importert innhold ble fjernet.",
         "uncertainEffect": "Leafen kunne ikke bekrefte at det finnes en brukbar side for denne importen.",
-        "stateCheckAction": "Behold den diagnostiske referansen og start en ny import fra kildefilen."
+        "stateCheckAction": "Ta vare på diagnosereferansen og start en ny import fra kildefilen."
       },
       "start": {
         "operation": "Start import",
@@ -626,13 +626,13 @@
     },
     "accountPasskeys": {
       "read": {
-        "operation": "Last inn kontotilgangsnøkler",
+        "operation": "Last inn tilgangsnøklene til kontoen",
         "deniedEffect": "Listen over tilgangsnøkler ble ikke lastet inn, og lagrede nøkler ble ikke endret.",
         "uncertainEffect": "Leafen kunne ikke bekrefte den nåværende listen over tilgangsnøkler.",
         "stateCheckAction": "Koble til på nytt og oppdater listen over tilgangsnøkler før du gjør en endring."
       },
       "update": {
-        "operation": "Administrer kontotilgangsnøkler",
+        "operation": "Administrer tilgangsnøklene til kontoen",
         "deniedEffect": "Serveren endret ikke de lagrede tilgangsnøklene.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om endringen av tilgangsnøkkelen ble fullført.",
         "stateCheckAction": "Oppdater listen over tilgangsnøkler før du prøver på nytt. Sjekk enhetens nøkkelbehandler hvis en ny nøkkel ble opprettet, men ikke lagret her."
@@ -654,13 +654,13 @@
     },
     "administratorCommercialLicense": {
       "read": {
-        "operation": "Laste inn den kommersielle lisensen",
+        "operation": "Last inn den kommersielle lisensen",
         "deniedEffect": "Den kommersielle lisensen ble ikke lastet inn. Ingen endringer ble gjort.",
         "uncertainEffect": "Leafen kunne ikke bekrefte hvilken lisensfil denne serveren har.",
         "stateCheckAction": "Last inn lisensen på nytt før du endrer den."
       },
       "save": {
-        "operation": "Legge til, erstatte, fjerne eller sjekke lisensfilen",
+        "operation": "Legg til, erstatt, fjern eller sjekk lisensfilen",
         "deniedEffect": "Lisensfilen forble uendret.",
         "uncertainEffect": "Leafen kunne ikke bekrefte om endringen ble lagret.",
         "stateCheckAction": "Last inn lisensen på nytt for å se hvilken lisensfil som gjelder før du prøver på nytt."
@@ -672,30 +672,32 @@
     "currentPasswordNext": "Hvis du har glemt det, logg ut og tilbakestill det fra innloggingssiden.",
     "code": "Koden er feil eller allerede brukt.",
     "codeNext": "Skriv inn koden autentiseringsappen din viser nå.",
-    "twoStepUnreadable": "Denne serveren kan ikke kontrollere 2-trinnskoder nå: innstillingsnøkkelen mangler eller er ikke den de ble lagret med.",
+    "twoStepUnreadable": "Denne serveren kan ikke kontrollere koder for totrinnsbekreftelse nå: innstillingsnøkkelen mangler eller er ikke den de ble lagret med.",
     "twoStepUnreadableNext": "Logg inn med en gjenopprettingskode, eller si fra til serverens administrator – leafen lost-settings-key på serveren sier hva du skal gjøre.",
     "recoveryCode": "Gjenopprettingskoden er feil eller allerede brukt.",
     "recoveryCodeNext": "Skriv inn en gjenopprettingskode du ikke har brukt.",
     "accountDeactivated": "Denne kontoen er deaktivert av serverens administrator.",
     "accountDeactivatedNext": "Be administratoren om å aktivere den igjen.",
-    "organizationSSO": "Denne organisasjonen tillater bare innlogging via single sign-on (SSO).",
+    "organizationSSO": "Denne organisasjonen tillater bare enkeltpålogging (SSO).",
     "organizationSSONext": "Logg inn med bedriftskontoen din i stedet.",
     "organizationPasswordTwoStep": "Organisasjonen din krever innlogging med passord og totrinnsbekreftelse, ikke en enhetskode.",
     "organizationPasswordTwoStepNext": "Logg inn med e-post og passord; hvis du ikke har det, be en administrator om et engangspassord.",
     "deviceCode": "Koden er feil, er allerede brukt, har utløpt, eller vinduet som viste den, ble lukket.",
     "deviceCodeNext": "Hent en ny kode og skriv den inn på nytt.",
     "setupCode": "Oppsettkoden er feil.",
-    "setupCodeNext": "Åpne oppsettlenken som serveren skrev ut på nytt, eller skriv inn koden den ble startet med.",
+    "setupCodeNext": "Åpne oppsettlenken serveren skrev ut, en gang til, eller skriv inn koden den ble startet med.",
     "setupCodeMissing": "Skriv inn oppsettkoden.",
     "setupCodeMissingNext": "Åpner du oppsettlenken serveren skrev ut, blir den fylt inn; koden serveren ble startet med, fungerer også.",
     "sessionCapacity": "Denne kontoen har nådd grensen for antall enheter.",
-    "sessionCapacityNext": "Logg ut av en enhet du ikke lenger bruker i Innstillinger → Konto → Enheter, og prøv på nytt.",
+    "sessionCapacityNext": "På en enhet der denne kontoen fortsatt er logget inn, logger du ut en enhet du ikke lenger bruker, under Innstillinger → Konto → Enheter. Prøv deretter på nytt.",
     "signInEnded": "Denne innloggingsforespørselen er avsluttet: den ble tidsavbrutt, eller koden var feil for mange ganger.",
     "signInEndedNext": "Logg inn på nytt med e-postadressen og passordet ditt.",
+    "loginEnded": "Innloggingen ble ikke fullført: den tok for lang tid, eller den var allerede brukt.",
+    "loginEndedNext": "Logg inn på nytt fra starten.",
     "emailNotVerified": "E-postadressen til denne kontoen er ikke bekreftet ennå.",
     "emailNotVerifiedNext": "Åpne lenken i e-posten du fikk da du registrerte deg, og logg deretter inn.",
     "registrationFailed": "Kontoen kunne ikke opprettes.",
-    "registrationFailedNext": "Prøv på nytt om et øyeblikk. Hvis det fortsetter å mislykkes, si fra til denne serverens administrator."
+    "registrationFailedNext": "Prøv på nytt om et øyeblikk. Hvis det fortsatt ikke går, sier du fra til administratoren for denne serveren."
   },
   "labels": {
     "reference": "Referanse"
@@ -710,8 +712,8 @@
     "samlRetryAfterInvite": "Logg inn på nytt når du har blitt invitert.",
     "samlIdentityDenied": "Denne e-postadressen kan ikke bruke denne organisasjonens bedriftsinnlogging.",
     "samlIdentityDeniedNext": "Be organisasjonens administrator om å sjekke e-postdomenet og medlemskapet ditt.",
-    "samlRetryAfterAdministrator": "Logg inn på nytt etter at administratoren har kontrollert.",
-    "samlResponseInvalid": "Kunne ikke verifisere svaret fra bedriftsinnloggingen.",
+    "samlRetryAfterAdministrator": "Logg inn på nytt når administratoren har sett på det.",
+    "samlResponseInvalid": "Kunne ikke bekrefte svaret fra bedriftsinnloggingen.",
     "samlResponseInvalidNext": "Start innloggingen på nytt. Hvis det fortsetter, be administratoren i organisasjonen din om å kontrollere SAML-innstillingene.",
     "samlConfigurationInvalid": "Innstillingene for bedriftsinnlogging i denne organisasjonen inneholder en verdi som ikke kan brukes.",
     "samlSettingsCheckNext": "Be administratoren for organisasjonen din om å kontrollere innstillingene for bedriftsinnlogging.",
@@ -722,7 +724,7 @@
     "anotherAdministratorAlreadyCompletedServerSetup": "En annen administrator har allerede fullført serveroppsettet.",
     "anotherServerOperationTemporarilyLockedAccount": "En annen serveroperasjon har midlertidig låst kontolagringen.",
     "anotherServerOperationTemporarilyLockedDatabase": "En annen serveroperasjon har midlertidig låst databasen, så eksporten kunne ikke fortsette.",
-    "anotherServerOperationTemporarilyLockedDlp": "En annen serveroperasjon har midlertidig låst lagringen for DLP-policyer.",
+    "anotherServerOperationTemporarilyLockedDlp": "En annen serveroperasjon har midlertidig låst lagringen av DLP-retningslinjer.",
     "anotherServerOperationTemporarilyLockedFile": "En annen serveroperasjon har midlertidig låst fillagringen.",
     "anotherServerOperationTemporarilyLockedPage": "En annen serveroperasjon har midlertidig låst lagringen av sideinnhold.",
     "anotherServerOperationTemporarilyLockedProduct": "En annen serveroperasjon har midlertidig låst produktlagringen.",
@@ -738,7 +740,7 @@
     "checkCurrentServerSettingsBeforeTrying": "Sjekk gjeldende serverinnstillinger før du prøver på nytt.",
     "checkCurrentServerSetupStateBefore": "Sjekk gjeldende tilstand for serveroppsettet før du prøver på nytt.",
     "checkCurrentStateAndUseNew": "Sjekk gjeldende tilstand, og start en ny sikkerhetskopi bare hvis du trenger det.",
-    "checkEmailAndPassword": "Sjekk e-posten og passordet.",
+    "checkEmailAndPassword": "Sjekk e-postadressen og passordet.",
     "checkServerSecretStorageThenSave": "Sjekk serverens hemmelighetslagring, og lagre deretter de samme innstillingene på nytt.",
     "checkServerStateThenLoadSettings": "Kontroller serverstatusen, og last inn innstillingene på nytt.",
     "createNewBackupAndInspectServer": "Opprett en ny sikkerhetskopi og inspiser serverlagringen hvis feilen gjentas.",
@@ -763,10 +765,10 @@
     "leafenDidNotReceiveServerResponse": "Leafen mottok ikke noe svar fra serveren.",
     "leafenRebuildingOrganizationStorageUsageState": "Leafen gjenoppbygger tilstanden for organisasjonens lagringsbruk.",
     "leafenServiceCouldNotCompleteOperation": "Leafen-tjenesten kunne ikke fullføre operasjonen.",
-    "isolatedRecordNotAppliedYourRequested": "Den ufullstendige posten ble lagt til side, endringen din ble ikke lagret, og sideinnholdet er uendret.",
+    "isolatedRecordNotAppliedYourRequested": "Den ufullstendige oppføringen ble lagt til side, endringen din ble ikke lagret, og sideinnholdet er uendret.",
     "jobCannotRetriedStartReplacementExport": "Denne jobben kan ikke prøves på nytt; start en erstatningseksport.",
     "jobSArchiveNotPublishedAnd": "Arkivet for denne jobben ble ikke opprettet, og kildearbeidsområdet ble ikke endret.",
-    "keepDiagnosticReferenceAndAskServer": "Ta vare på den diagnostiske referansen og be serveradministratoren om å reparere serverlagringen.",
+    "keepDiagnosticReferenceAndAskServer": "Ta vare på diagnosereferansen og be serveradministratoren om å reparere serverlagringen.",
     "lastConfirmedSavedStateRestoredSo": "Den sist bekreftede lagrede tilstanden ble gjenopprettet, så det er trygt å prøve den samme endringen på nytt.",
     "loadCurrentReportAndUseNew": "Last inn den gjeldende rapporten, og oppdater deretter på nytt.",
     "loadCurrentReportBeforeRefreshingAgain": "Last inn gjeldende rapport før du oppdaterer på nytt.",
@@ -783,6 +785,9 @@
     "serverDiskAlmostFull": "Serverens disk er nesten full.",
     "askServerAdministratorToFreeSpace": "Be serverens administrator om å frigjøre plass; det fungerer igjen når det er ledig plass.",
     "safeRetryOnceServerHasRoom": "Det er trygt å prøve det samme på nytt når serveren har plass.",
+    "serverStoppedInThisStep": "Serveren stoppet tre ganger midt i dette trinnet, sannsynligvis fordi den hadde for lite minne.",
+    "askServerAdministratorForMoreMemory": "Be serverens administrator om å gi den mer minne; trinnet går gjennom når serveren har mer.",
+    "safeRetryOnceServerHasMoreMemory": "Det er trygt å prøve det samme på nytt når serveren har mer minne.",
     "serverDiskTooSmall": "Serverens disk er for liten til å romme dette.",
     "askServerAdministratorForLargerDisk": "Be serverens administrator om en større disk.",
     "freeServerDiskOrMoveDataFolder": "Frigjør plass på disken, eller flytt datamappen til en større disk; det fungerer igjen når det er plass.",
@@ -799,7 +804,7 @@
     "reloadCurrentStateBeforeDecidingWhether": "Last inn gjeldende tilstand på nytt før du avgjør om du skal prøve på nytt.",
     "reloadSignInPageAndStart": "Oppdater innloggingssiden og logg inn på nytt.",
     "removeUnneededFilesOrAskOrganization": "Fjern unødvendige filer, eller be en faktureringsadministrator i organisasjonen om å øke grensen.",
-    "reportChangedAfterScreenLoaded": "Rapporten ble endret etter at denne skjermen ble lastet inn.",
+    "reportChangedAfterScreenLoaded": "Rapporten ble endret etter at dette skjermbildet ble lastet inn.",
     "requestIdentifierBelongsDifferentOperation": "Denne forespørselen er allerede brukt til en annen handling.",
     "requestIdentifierBelongsDifferentReportRefresh": "Denne forespørselen er allerede brukt til en annen rapportoppdatering.",
     "requestedItemNoLongerExistsOr": "Det forespurte elementet finnes ikke lenger eller er ikke synlig for denne kontoen.",
@@ -812,12 +817,12 @@
     "retrySameContentChangeNow": "Prøv den samme innholdsendringen på nytt nå.",
     "changeTooLargeForOneChange": "Dette er for stort til å endre på én gang. Én endring kan være opptil 64 MB, inkludert tekst.",
     "pageKeepsWhatItHadBefore": "Siden er som den var før.",
-    "makeTheChangeInParts": "Gjør det i deler: Slett først blokkene inne i en stor veksleblokk eller seksjon i deler, og lim inn lang tekst i deler.",
+    "makeTheChangeInParts": "Gjør det i deler: Slett først blokkene inne i en stor foldbar blokk eller seksjon i deler, og lim inn lang tekst i deler.",
     "sameSizeIsRefusedAgain": "Samme størrelse avvises igjen. Når den er delt opp, er det trygt å prøve på nytt.",
     "linkCannotBeKeptHere": "Denne endringen lenker til en side eller blokk som ikke kan lenkes her.",
     "chooseAnotherPageOrRefresh": "Velg en annen side, eller oppdater siden og prøv på nytt.",
-    "sameLinkIsRefusedAgain": "Å lenke til samme element på nytt avvises igjen.",
-    "retrySameDomainVerificationAfterDns": "Prøv verifisering av samme domene på nytt etter at DNS-verifiseringstjenesten er gjenopprettet.",
+    "sameLinkIsRefusedAgain": "Lenker du til det samme elementet igjen, avvises det på nytt.",
+    "retrySameDomainVerificationAfterDns": "Prøv å bekrefte det samme domenet på nytt når DNS-bekreftelsestjenesten virker igjen.",
     "retrySameFileOperationAfterOther": "Prøv samme filoperasjon på nytt etter at den andre serveroperasjonen er fullført.",
     "retrySameFileOperationAfterServer": "Prøv samme filoperasjon på nytt etter at serverlagringen er gjenopprettet.",
     "retrySameFormOperationAfterOther": "Prøv samme skjemoperasjon på nytt etter at den andre serveroperasjonen er fullført.",
@@ -834,9 +839,9 @@
     "safeRetrySameAuthenticationOperationAfter": "Det er trygt å prøve samme autentiseringsoperasjon på nytt etter at lagringen er gjenopprettet.",
     "safeRetrySameContentChangeAfter": "Det er trygt å prøve samme innholdsendring på nytt etter at den midlertidige låsen er opphevet.",
     "safeRetrySameContentChangeAfter2": "Det er trygt å prøve samme innholdsendring på nytt etter at lagringen er gjenopprettet.",
-    "safeRetrySameDlpPolicySave": "Det er trygt å prøve å lagre den samme DLP-policyen på nytt etter at lagringen er gjenopprettet.",
-    "safeRetrySameDlpPolicySave2": "Det er trygt å prøve å lagre den samme DLP-policyen på nytt etter at den midlertidige låsen er opphevet.",
-    "safeRetrySameDomainVerificationAfter": "Det er trygt å prøve verifisering av samme domene på nytt etter at tjenesten er gjenopprettet.",
+    "safeRetrySameDlpPolicySave": "Det er trygt å prøve å lagre den samme DLP-retningslinjen på nytt etter at lagringen er gjenopprettet.",
+    "safeRetrySameDlpPolicySave2": "Det er trygt å prøve å lagre den samme DLP-retningslinjen på nytt etter at den midlertidige låsen er opphevet.",
+    "safeRetrySameDomainVerificationAfter": "Det er trygt å prøve å bekrefte det samme domenet på nytt når tjenesten virker igjen.",
     "safeRetrySameFileOperationAfter": "Det er trygt å prøve samme filoperasjon på nytt etter at lagringen blir tilgjengelig.",
     "safeRetrySameFileOperationAfter2": "Det er trygt å prøve samme filoperasjon på nytt etter at lagringen er gjenopprettet.",
     "safeRetrySameFileOperationAfter3": "Det er trygt å prøve samme filoperasjon på nytt etter at den midlertidige låsen er opphevet.",
@@ -849,19 +854,19 @@
     "safeRetryWithSameJobIdentifier": "Det er trygt å prøve den samme jobben på nytt.",
     "safeRetryWithSameJobIdentity": "Det er trygt å prøve den samme jobben på nytt.",
     "safeSignInInsteadCreatingAnother": "Det er trygt å logge inn i stedet for å opprette en ny konto.",
-    "safeStartNewProviderSignIn": "Det er trygt å starte en ny pålogging hos leverandøren senere.",
+    "safeStartNewProviderSignIn": "Det er trygt å starte en ny innlogging hos leverandøren senere.",
     "safeTryAgainAfterCorrectingDetails": "Det er trygt å prøve på nytt etter at du har rettet detaljene.",
     "safeTryAgainAfterCorrectingInput": "Det er trygt å prøve på nytt etter at du har rettet inndataene.",
     "safeTryAgainAfterWait": "Det er trygt å prøve på nytt etter at du har ventet.",
-    "serverTakesNoChangesNow": "Denne serveren får ikke kontakt med sikkerhetskopiplasseringen og tar derfor ikke imot endringer akkurat nå.",
+    "serverTakesNoChangesNow": "Denne serveren får ikke kontakt med sikkerhetskopistedet og tar derfor ikke imot endringer akkurat nå.",
     "serverDataMovedElsewhere": "Dataene på denne serveren er flyttet til en annen server.",
     "doItOnNewServer": "Gjør det på den nye serveren.",
     "serverDataMovedNoRetry": "Det blir ikke lagret selv om du prøver på nytt her.",
-    "serverIsStandby": "Denne serveren er en standby-server: den følger primærserveren og tar ikke imot egne endringer.",
+    "serverIsStandby": "Denne serveren er en reserveserver: den følger primærserveren og tar ikke imot egne endringer.",
     "doItOnPrimary": "Gjør det på primærserveren.",
     "sameRequestIdentityCanRetriedSafely": "Den samme forespørselen kan trygt prøves på nytt etter en kort ventetid.",
-    "saveSameDlpPolicyAgainAfter": "Lagre den samme DLP-policyen på nytt når serverlagringen er gjenopprettet.",
-    "saveSameDlpPolicyAgainAfter2": "Lagre den samme DLP-policyen på nytt etter at den andre serveroperasjonen er fullført.",
+    "saveSameDlpPolicyAgainAfter": "Lagre den samme DLP-retningslinjen på nytt når serverlagringen er gjenopprettet.",
+    "saveSameDlpPolicyAgainAfter2": "Lagre den samme DLP-retningslinjen på nytt etter at den andre serveroperasjonen er fullført.",
     "serverAccountStorageTemporarilyUnavailable": "Serverens kontolagring er midlertidig utilgjengelig.",
     "serverCannotCurrentlyConfirmResourceState": "Serveren kan for øyeblikket ikke bekrefte ressurstilstanden sin.",
     "serverCouldNotCompleteAdministratorSettings": "Serveren kunne ikke fullføre lagringen av administratorinnstillingene.",
@@ -871,26 +876,26 @@
     "serverCouldNotProtectAdministratorSecret": "Serveren kunne ikke beskytte de hemmelige administratorverdiene.",
     "serverCouldNotReadAdministratorState": "Serveren kunne ikke lese administratortilstanden.",
     "serverCouldNotReadOneExact": "Serveren kunne ikke lese et konsistent øyeblikksbilde av rapporten.",
-    "serverDetectedAndIsolatedIncompleteContent": "Serveren fant en ufullstendig innholdspost og satte den til side.",
+    "serverDetectedAndIsolatedIncompleteContent": "Serveren fant en ufullstendig innholdsoppføring og la den til side.",
     "serverFileStorageTemporarilyUnavailable": "Serverens fillagring er midlertidig utilgjengelig.",
     "serverFormStorageTemporarilyUnavailable": "Serverens skjemalagring er midlertidig utilgjengelig.",
     "serverPageContentStorageTemporarilyUnavailable": "Serverens lagring av sideinnhold er midlertidig utilgjengelig.",
-    "serverSettingsChangedAfterScreenLoaded": "Serverinnstillingene ble endret etter at denne skjermen ble lastet inn.",
+    "serverSettingsChangedAfterScreenLoaded": "Serverinnstillingene ble endret etter at dette skjermbildet ble lastet inn.",
     "serverStorageTemporarilyUnavailable": "Serverlagringen er midlertidig utilgjengelig.",
     "serverStorageTemporarilyUnavailableSoArchive": "Serverlagringen var midlertidig utilgjengelig, så arkivet kunne ikke opprettes.",
-    "serverStorageTemporarilyUnavailableSoDlp": "Serverlagringen er midlertidig utilgjengelig, så DLP-policyen kunne ikke lagres.",
-    "signInAttemptIdentifierAlreadyBelongs": "Dette påloggingsforsøket er allerede brukt med andre opplysninger.",
-    "signInOrAccountActionLink": "Lenken for pålogging eller kontohandling er ikke lenger gyldig.",
+    "serverStorageTemporarilyUnavailableSoDlp": "Serverlagringen er midlertidig utilgjengelig, så DLP-retningslinjen kunne ikke lagres.",
+    "signInAttemptIdentifierAlreadyBelongs": "Dette innloggingsforsøket er allerede brukt med andre opplysninger.",
+    "signInOrAccountActionLink": "Lenken for innlogging eller kontohandling er ikke lenger gyldig.",
     "signInWithAuthorizedAccountOr": "Logg inn med en autorisert konto, eller be en administrator om tilgang.",
     "signInWithExistingAdministratorAccount": "Logg inn med den eksisterende administratorkontoen.",
     "signInWithServerAdministratorAccount": "Logg inn med en serveradministratorkonto, eller be en annen administrator om tilgang.",
     "startAccountActionAgainGetNew": "Start kontohandlingen på nytt for å få en ny lenke.",
-    "startReplacementExportFromLatestWorkspace": "Start en erstatningseksport fra det nyeste arbeidsområdet.",
+    "startReplacementExportFromLatestWorkspace": "Start en ny eksport fra arbeidsområdet slik det er nå.",
     "storedBackupDidNotMatchVerified": "Den lagrede sikkerhetskopien samsvarte ikke med den verifiserte filen.",
     "submittedInformationDidNotMeetOperation": "Informasjonen som ble sendt inn, oppfylte ikke kravene til operasjonen.",
     "tooManyRequestsLimited": "Det ble gjort for mange forespørsler, så denne handlingen er begrenset.",
     "tooManyRequestsMadeSoOperation": "Det ble sendt for mange forespørsler, så denne operasjonen er midlertidig begrenset.",
-    "tooManyWrongProofs": "Bekreftelsen av at det er deg gikk galt for mange ganger, så den er satt på pause en stund.",
+    "tooManyWrongProofs": "Bekreftelsen av at det er deg, mislyktes for mange ganger og er derfor satt på pause en stund.",
     "tryAgainAfterServerStorageRecovers": "Prøv på nytt etter at serverlagringen er gjenopprettet.",
     "tryAgainInHours_one": "Prøv på nytt om omtrent en time.",
     "tryAgainInHours_other": "Prøv på nytt om omtrent {{count}} timer.",
@@ -898,7 +903,7 @@
     "tryAgainInMinutes_other": "Prøv på nytt om omtrent {{count}} minutter.",
     "tryAgainInSeconds_one": "Prøv på nytt om omtrent {{count}} sekund.",
     "tryAgainInSeconds_other": "Prøv på nytt om omtrent {{count}} sekunder.",
-    "useAnotherSignInMethodOr": "Bruk en annen påloggingsmetode, eller prøv denne leverandøren senere.",
+    "useAnotherSignInMethodOr": "Bruk en annen innloggingsmetode, eller prøv denne leverandøren senere.",
     "useResumableArchiveUploadSoProgress": "Bruk gjenopptakbar arkivopplasting slik at fremdriften kan fortsette fra lagret tilstand.",
     "useResumableUploadSoProgressCan": "Bruk gjenopptakbar opplasting slik at fremdriften kan fortsette fra lagret tilstand.",
     "waitForCompletionThenRetryDownload": "Vent til den er fullført, og prøv deretter nedlastingen på nytt.",
@@ -906,73 +911,76 @@
     "waitForStorageReconciliationAdvanceThen": "Vent et øyeblikk til lagringen er oppdatert, og prøv deretter den samme operasjonen på nytt.",
     "waitMomentBeforeTryingAgain": "Vent et øyeblikk før du prøver på nytt.",
     "workspaceChangedWhileExportRunning": "Arbeidsområdet ble endret mens eksporten pågikk.",
-    "youNotSignedInAndNo": "Du var ikke logget inn, og ingen kontodata ble endret.",
+    "youNotSignedInAndNo": "Du ble ikke logget inn, og ingen kontodata ble endret.",
     "pageIsLocked": "Siden er låst, så det kan ikke gjøres endringer.",
-    "unlockPageThenTryAgain": "Lås opp siden for deg selv eller for alle fra sidemenyen, og prøv deretter på nytt.",
+    "unlockPageThenTryAgain": "Lås opp siden for deg selv eller for alle fra menyen for siden, og prøv deretter på nytt.",
     "safeToRetryAfterUnlocking": "Det er trygt å prøve på nytt etter at siden er låst opp.",
     "databaseIsLocked": "Databasen er låst, så egenskapene og visningene kan ikke endres.",
     "unlockDatabaseThenTryAgain": "Lås opp databasen for deg selv eller for alle fra «Låst»-knappen, og prøv deretter på nytt.",
     "databaseEditorsCanUnlock": "Bare noen som kan redigere databasen, kan låse den opp.",
     "safeToRetryAfterDatabaseUnlocked": "Det er trygt å prøve på nytt etter at databasen er låst opp.",
     "rowMoveNeedsFullAccess": "Flytting krever full tilgang til elementet og redigeringstilgang til målstedet.",
-    "askFullAccessHolderToMoveIt": "Be noen med full tilgang om å flytte det, eller velg et sted du kan redigere.",
-    "rowMoveRefusedUntilAccess": "Flytting av det avvises igjen til du har den tilgangen.",
+    "askFullAccessHolderToMoveIt": "Be noen med full tilgang om å flytte den, eller velg et sted du kan redigere.",
+    "rowMoveRefusedUntilAccess": "Flyttingen avvises igjen til du har den tilgangen.",
     "otherWorkspaceCantMoveOrLink": "Innhold kan ikke flyttes eller kobles mellom arbeidsområder.",
-    "makeItAnewInThatWorkspace": "Opprett det i det arbeidsområdet og kopier innholdet dit. En hel side flyttes eller kopieres dit fra Flytt til ved å velge arbeidsområdet.",
-    "otherWorkspaceRefusedAgain": "Å prøve på nytt avvises av samme årsak.",
+    "makeItAnewInThatWorkspace": "Opprett det i det arbeidsområdet, og kopier innholdet dit. En hel side flyttes eller kopieres dit fra «Flytt til», der du velger arbeidsområdet.",
+    "otherWorkspaceRefusedAgain": "Et nytt forsøk avvises av samme årsak.",
     "destinationReadOnly": "Siden den skal flyttes til, gir deg bare tilgang til å se eller kommentere, så den kan ikke redigeres.",
     "chooseEditablePlaceOrAskEdit": "Velg et sted du kan redigere, eller be om redigeringstilgang til den siden.",
-    "destinationReadOnlyRefusedAgain": "Å prøve på nytt avvises frem til du kan redigere den siden.",
-    "signInEndedForThisBrowser": "Denne nettleserens pålogging er utløpt eller avsluttet.",
-    "signInEndedForThisApp": "Denne appens pålogging er utløpt eller avsluttet.",
+    "destinationReadOnlyRefusedAgain": "Nye forsøk avvises til du kan redigere den siden.",
+    "signInEndedForThisBrowser": "Innloggingen i denne nettleseren er utløpt eller avsluttet.",
+    "signInEndedForThisApp": "Innloggingen i denne appen er utløpt eller avsluttet.",
     "signInAgainToContinue": "Logg inn på nytt for å fortsette.",
     "retryAfterSigningInAgain": "Prøv på nytt etter at du har logget inn igjen.",
-    "serverRestoredSinceDeviceCopies": "Dataene på denne serveren er endret, og kopiene på denne enheten er fra før.",
+    "serverRestoredSinceDeviceCopies": "Dataene på denne serveren er endret, og kopiene på denne enheten er fra før endringen.",
     "changeKeptOnThisDeviceOnly": "Endringen ble ikke lagret på serveren; den finnes bare på denne enheten.",
     "takeServerContentAnew": "Velg «Last inn på nytt fra server» for å hente serverens gjeldende innhold.",
-    "retryAfterTakingContentAnew": "Prøv igjen etter at du har lastet inn på nytt fra serveren.",
+    "retryAfterTakingContentAnew": "Prøv på nytt etter at du har lastet inn på nytt fra serveren.",
     "propertyUsedByViewOrDependency": "Denne egenskapen kan ikke endres nå: den er tittelegenskapen, eller den ligger i Slettede egenskaper.",
     "changeWhatUsesPropertyFirst": "Last inn siden på nytt for å se egenskapen slik den er nå.",
     "retryAfterChangingWhatUsesProperty": "Gjenopprett en slettet egenskap først for å endre den.",
     "workspaceAlreadyHasContentForArchive": "Dette arbeidsområdet har allerede innhold, så et Leafen-arkiv kan ikke legges inn i det.",
     "makeNewWorkspaceToImportArchive": "Opprett et nytt arbeidsområde og importer dette arkivet der.",
     "retryInNewWorkspace": "Du kan importere det igjen i et nytt arbeidsområde.",
-    "workspaceMoveLargerThanServerTakes": "Den nye serveren avviste det siste trinnet i flyttingen som større enn den tar imot: arbeidsområdet har flere personer å koble sammen enn én flytting tar med.",
+    "workspaceMoveLargerThanServerTakes": "Den nye serveren avviste det siste trinnet i flyttingen fordi det var større enn den tar imot: arbeidsområdet har flere personer å koble sammen enn én flytting kan ta med.",
     "askNewServerAboutMoveSize": "Arbeidsområdet blir her som det var. Spør den som driver den nye serveren om hvor mye en forespørsel kan inneholde der.",
     "sameMoveStopsAgain": "Flytter du det samme arbeidsområdet på nytt, stopper det på samme trinn.",
     "importFileDoesNotFitFormat": "Filen samsvarer ikke med formatet Leafen leser, så ingenting ble importert.",
     "exportFileAgainToImport": "Eksporter filen på nytt fra stedet den ble laget, og importer den deretter.",
     "sameFileRefusedAgain": "Det fungerer ikke å importere samme fil igjen.",
-    "pageBusyWithAnotherChange": "Denne siden er opptatt med en annen endring, så den kan ikke redigeres på et øyeblikk.",
+    "pageBusyWithAnotherChange": "Denne siden er opptatt med en annen endring, så den kan ikke redigeres akkurat nå.",
     "tryAgainOnceThatChangeIsDone": "Prøv på nytt når den endringen er ferdig.",
     "importPageInTrash": "Siden dette skal inn i, ligger i papirkurven, så ingenting ble importert.",
     "restorePageThenImportAgain": "Gjenopprett siden fra papirkurven, og importer på nytt.",
     "importPageDeletedForGood": "Siden dette skal inn i, ble slettet for godt, så ingenting ble importert.",
-    "ownerBringsDeletedPageBack": "Innen 30 dager kan eieren av arbeidsområdet gjenopprette den under Sikkerhet → Datalagring; gjenopprett den deretter fra papirkurven og importer på nytt.",
+    "ownerBringsDeletedPageBack": "Innen 30 dager kan eieren av arbeidsområdet gjenopprette den under Sikkerhet → Dataoppbevaring; gjenopprett den deretter fra papirkurven og importer på nytt.",
     "importAgainOnceRestored": "Det importeres ikke selv om du prøver på nytt, før siden er gjenopprettet.",
     "pageInTrashCantChange": "En side i papirkurven kan ikke endres før den er gjenopprettet.",
     "restorePageThenTryAgain": "Gjenopprett siden fra papirkurven, og prøv på nytt.",
     "tryAgainOnceRestored": "Det nytter ikke å prøve på nytt før siden er gjenopprettet.",
     "databaseItemInTrashCantChange": "Et databaseelement i papirkurven kan ikke endres før det er gjenopprettet.",
     "restoreDatabaseItemThenTryAgain": "Gjenopprett elementet fra papirkurven, og prøv på nytt.",
-    "lockChangedSince": "Siden ble låst eller låst opp et annet sted i mellomtiden, så låseendringen som ble gjort her, ble ikke brukt.",
-    "archiveChangedSince": "Siden ble arkivert eller fjernet fra arkivet et annet sted i mellomtiden, så endringen som ble gjort her, ble ikke brukt.",
-    "placeChangedSince": "Siden ble flyttet et annet sted i mellomtiden, så flyttingen som ble gjort her, ble ikke brukt.",
-    "trashChangedSince": "Siden ble flyttet til papirkurven eller gjenopprettet et annet sted i mellomtiden, så endringen som ble gjort her, ble ikke brukt.",
-    "viewChangedSince": "Denne visningen ble slettet, eller den samme innstillingen ble endret et annet sted i mellomtiden, så endringen som ble gjort her, ble ikke brukt.",
-    "databaseItemGoneSince": "Dette databaseelementet ble slettet for alltid et annet sted, eller stengt for deg, i mellomtiden, så endringen som ble gjort her, ble ikke brukt.",
+    "lockChangedSince": "Siden ble låst eller låst opp et annet sted i mellomtiden, så låseendringen som ble gjort her, ble ikke gjennomført.",
+    "archiveChangedSince": "Siden ble arkivert eller avarkivert et annet sted i mellomtiden, så endringen som ble gjort her, ble ikke gjennomført.",
+    "placeChangedSince": "Siden ble flyttet et annet sted i mellomtiden, så flyttingen som ble gjort her, ble ikke gjennomført.",
+    "trashChangedSince": "Siden ble flyttet til papirkurven eller gjenopprettet et annet sted i mellomtiden, så endringen som ble gjort her, ble ikke gjennomført.",
+    "viewChangedSince": "Denne visningen ble slettet, eller den samme innstillingen ble endret et annet sted i mellomtiden, så endringen som ble gjort her, ble ikke gjennomført.",
+    "databaseItemGoneSince": "Dette databaseelementet ble slettet for godt et annet sted eller stengt for deg i mellomtiden, så endringen som ble gjort her, ble ikke gjennomført.",
+    "blockKindKept": "En blokk som vises i synkroniserte kopier, eller som har en fil eller en database i seg, ville mistet dette innholdet som en annen type blokk. Derfor ble den stående som den var.",
+    "addBlockBelowInstead": "Hvis du trenger tekst der, legger du til en ny blokk under den.",
+    "sameTurnIsRefusedAgain": "Det endrer ikke blokken om du prøver på nytt.",
     "changeAgainAsItStands": "Kontroller hvordan det er nå, og endre det på nytt hvis du fortsatt ønsker det.",
     "tryAgainAsItStands": "Det er trygt å endre det på nytt ut fra slik det er nå.",
     "tryAgainOnceDatabaseItemRestored": "Det nytter ikke å prøve på nytt før elementet er gjenopprettet.",
-    "optionNameHasComma": "Et alternativs navn kan ikke inneholde komma (,).",
+    "optionNameHasComma": "Navnet på et alternativ kan ikke inneholde komma (,).",
     "takeCommaOutOrSplitOption": "Fjern kommaet, eller del det opp i to alternativer.",
     "optionRefusedUntilRenamed": "Prøv på nytt når navnet er endret.",
     "optionNameTaken": "Denne egenskapen har allerede et alternativ med det navnet.",
     "useAnotherOptionName": "Bruk et annet navn, eller velg alternativet som allerede finnes.",
     "optionsInUseLeftOut": "Denne endringen utelater alternativer som sider bruker.",
-    "keepOptionsOrDeleteOneByOne": "Behold disse alternativene, eller slett dem ett om gangen fra hvert alternativs meny.",
-    "optionsRefusedUntilKeptOrDeleted": "Å prøve på nytt uten endringer avvises av samme årsak.",
-    "providerEmailUnverified": "Påloggingsleverandøren oppgir ikke at denne e-postadressen er verifisert.",
-    "providerEmailUnverifiedNext": "Be administratoren din om å få leverandøren til å sende den som verifisert, eller å legge deg til via bedriftskatalogen."
+    "keepOptionsOrDeleteOneByOne": "Behold disse alternativene, eller slett dem ett om gangen fra menyen til hvert alternativ.",
+    "optionsRefusedUntilKeptOrDeleted": "Et nytt forsøk uten endringer avvises av samme årsak.",
+    "providerEmailUnverified": "Innloggingsleverandøren oppgir ikke at denne e-postadressen er bekreftet.",
+    "providerEmailUnverifiedNext": "Be administratoren din om å få leverandøren til å sende den som bekreftet, eller om å legge deg til via bedriftskatalogen."
   }
 }

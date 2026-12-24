@@ -5,7 +5,7 @@ import type { GraphBlockType } from "@/contentGraph";
 import { menuKeyHint, shortcutMenuHint } from "@/lib/menuKeyHint";
 import type { KeyboardShortcutId } from "@/lib/keyboardShortcuts";
 import type { TextDirection } from "@/lib/textDirection";
-import { BulletedListIcon, CheckIcon, ConfettiBurstIcon, TableHeaderColumnIcon, TableHeaderRowIcon, XCircleOutlineIcon } from "@/icons/leafen";
+import { BulletedListIcon, CheckIcon, ConfettiBurstIcon, XCircleOutlineIcon } from "@/icons/leafen";
 import { ACTION_ICONS } from "./blockActionMenuIcons";
 import { BLOCK_DEFS } from "./blockDefinitions";
 import { blockDefLabel } from "./blockDefinitionLabels";
@@ -26,7 +26,9 @@ import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 import { addFileMenuRows, fileCopyRow } from "./blockActionMenuFileRows";
 import { addImageMenuRows, type BlockMenuImage, type BlockMenuImageFields } from "./blockActionMenuImageRows";
 import type { BlockClickEffect } from "./blockOwnMenuRows";
+import { blockMenuInOrder, type BlockMenuFoundRow, type BlockMenuRowName } from "./blockMenuOrder";
 import { codeLanguageFound, codeMenuRows } from "./blockActionMenuCodeRows";
+import { foundListChoices, ownFoundRows, tableHeaderRows } from "./blockActionMenuFoundRows";
 
 export type BlockMenuPanel = "main" | "turnInline";
 
@@ -37,7 +39,7 @@ export type BlockPageInAnchor = { row: DOMRect; menu: DOMRect;
   returnFocusRef: RefObject<HTMLButtonElement | null>; onLeaveList(): void };
 
 /** A row of the block menu. */
-export type BlockMenuAction = { id: string; label: string; run(): void; before?: ReactNode; content?: (labelProps: HTMLAttributes<HTMLElement>) => ReactNode;
+export type BlockMenuAction = { id: BlockMenuRowName; label: string; run(): void; before?: ReactNode; content?: (labelProps: HTMLAttributes<HTMLElement>) => ReactNode;
   hint?: string; submenu?: BlockSubmenu; attributes?: HTMLAttributes<HTMLButtonElement> & Record<string, unknown>;
   /** The keys beside it, which run it while the menu is open. */
   shortcut?: KeyboardShortcutId };
@@ -149,10 +151,11 @@ export const blockTypeLabel = (type: GraphBlockType) => { const def = BLOCK_DEFS
 export const blockMenuKeys = shortcutMenuHint;
 
 /**
- * The block menu's rows for the blocks in hand, in order: a locked
- * page's short menu; what its search finds; an image's, a file's, an inline
- * database's or a simple table's own menu; any other block's rows; or the
- * question before a full-page database turns inline.
+ * The block menu's rows for the blocks in hand: a locked page's short menu;
+ * what its search finds; an image's, a file's, an inline database's or a
+ * simple table's own menu; any other block's rows; or the question before a
+ * full-page database turns inline. Each menu's rows are listed in one order,
+ * whatever order they are made in here (blockMenuInOrder).
  */
 export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockActionMenuState): BlockMenuAction[] {
   const { activeType, captionVisible, direction, image, emptyImage, file, database, listFormat, readOnly, onColor, onComment, onSuggest, onPresent,
@@ -160,78 +163,80 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     toggleCaption, turnInto, onTurnDatabase, onTurnTableDatabase, code, onEditIcon, clickEffect, bookmark, openPage, table, onSuggestRemoval, several } = props;
   const { t, panel, setPanel, query, many, shape, turnChoices, fileMore, kindHead, sheet, touch, leftovers, turnDatabase } = menu;
   const keysFor = blockMenuKeys;
-  // The delete row: "삭제" with its key; a page's or a database's own menu, and several chosen led by a sub-page,
-  // "휴지통으로 이동" with none, which its search finds by "trash", not "delete".
+  // The delete row, with its key: "삭제"; in a page's or a database's own menu, and with several chosen led by a sub-page,
+  // "휴지통으로 옮기기". Its search finds either by the usual words for deleting (menuDeleteWords.ts).
   const trashing = Boolean(database) || many && several?.deleteToTrash === true;
-  const deleteTitle = t(trashing ? "blockHandle:database.moveToTrash" : "blockHandle:menu.delete"), deleteHint = trashing ? undefined : keysFor("deleteBlock");
+  const deleteTitle = t(trashing ? "blockHandle:database.moveToTrash" : "blockHandle:menu.delete"), deleteHint = keysFor("deleteBlock");
   const deleteEnglish = trashing ? "move to trash" : "delete";
   const colorName = (color: string) => t(`blockHandle:colors.${color}`, { defaultValue: t("blockHandle:colors.default") });
-  const colorTitle = (group: "text" | "background", color: string) => group === "text" ? t("blockHandle:menu.textColorNamed", { color: colorName(color) })
+  const colorTitle = (group: "text" | "background", color: string) => group === "text" ? t(`blockHandle:textColors.${color}`, { defaultValue: t("blockHandle:textColors.default") })
     : color === "default_background" ? t("blockHandle:colorMenu.defaultBackground") : colorName(color);
   const actions: BlockMenuAction[] = [];
-  const add = (id: string, label: string, run: () => void, attributes?: BlockMenuAction["attributes"], hint?: string) => {
+  // The kind of block over a menu's rows, which are then put in order; a search's and a question's have none.
+  let head: ReactNode = null;
+  const add = (id: BlockMenuRowName, label: string, run: () => void, attributes?: BlockMenuAction["attributes"], hint?: string) => {
     const action: BlockMenuAction = { id, label, run, attributes, hint }; actions.push(action); return action;
   };
-  const divider = <div className={styles.menuDivider} role="separator" />;
   // ⌘/ search's groups are apart by a line, their names closer set (EditorActionsAndMarks).
   const searchLabel = (value: string) => <div className={`${styles.menuLabel} ${styles.blockMenuSearchLabel}`}>{value}</div>;
   const searchDivider = <div className={`${styles.menuDivider} ${styles.blockMenuSearchDivider}`} role="separator" />;
   const back = (title: string) => add("back", title, () => setPanel("main"), { className: `${styles.menuItem} ${styles.submenuBack}` });
   const child = (id: BlockSubmenu, title: string) => { const action = add(id, title, () => {}); action.submenu = id; return action; };
   const keyed = (action: BlockMenuAction, id: KeyboardShortcutId) => { action.shortcut = id; action.hint = keysFor(id); return action; };
-  // "여기에서 발표 [베타] ⌘⌥P" on its own after the comments.
+  // "여기에서 발표 [베타] ⌘⌥P".
   const presentHere = () => {
     if (!onPresent || many) return;
     const title = t("blockHandle:menu.presentHere");
     const action = add("present", title, onPresent, { "data-block-present": true }, keysFor("presentPage"));
-    action.before = divider;
     action.content = labelProps => <><span aria-hidden="true">{ACTION_ICONS.present}</span>
       <span {...labelProps} className={styles.menuBadged}><span>{title}</span><span className={styles.menuBadge}>{t("blockHandle:menu.beta")}</span></span></>;
   };
-  // A reader's picture or file of any kind leads its menu with its editor's rows that change nothing — a picture's
+  // A link to a page opens it in a new tab, whole in a side peek, or beside.
+  const openPageRows = () => {
+    if (!openPage || many) return;
+    add("open-tab", t("blockHandle:database.openInNewTab"), openPage.onNewTab, undefined, keysFor("openInNewTab"));
+    if (openPage.onFullPage) add("open-full", t("databaseView:openAsFullPage"), openPage.onFullPage);
+    add("open-side", t("blockHandle:database.openInSidePeek"), openPage.onSidePeek, undefined, menuKeyHint("⌥Click"));
+  };
+  // A reader's picture or file of any kind has its editor's rows that change nothing — a picture's
   // copy, the download (any picture's; of a link, a PDF block's only), an upload's copy to Drive, a full screen where it has one, the original —
-  // and a link's own link, a linked picture's too, goes before the block's (ReadOnlyBlockHandle, a version's preview;
+  // and a link's own link, a linked picture's too, beside the block's (ReadOnlyBlockHandle, a version's preview;
   // a guest's alike for a PDF, picture, video, audio, uploaded and linked file, an uploaded PDF or text file's, a
   // linked PDF's and a page's embed).
   const media = readOnly && !many ? image ?? file : undefined;
   const source = !many ? (image ?? file)?.onCopySource : undefined;
-  const sourceRow = readOnly && source ? { id: "copy-source", title: t("blockHandle:media.copySourceLink"), en: "copy source link", run: source, hint: undefined } : null;
-  const mediaRows = media ? [
+  const sourceRow: BlockMenuFoundRow | null = readOnly && source ? { id: "copy-source", title: t("blockHandle:media.copySourceLink"), en: "copy source link", run: source, hint: undefined } : null;
+  const mediaRows = media ? ([
     image && media === image ? { id: "copy-image", title: t("blockHandle:media.copyImage"), en: "copy image", run: image.onCopyImage, hint: undefined } : null,
     image || !source || activeType === "pdf" ? { id: "download", title: t("blockHandle:media.download"), en: "download", run: media.onDownload, hint: undefined } : null,
     fileCopyRow(file, t),
     media.onFullScreen ? { id: "full-screen", title: t("blockHandle:media.fullScreen"), en: "full screen", run: media.onFullScreen, hint: keysFor("fullScreen") } : null,
     { id: "view-original", title: t("blockHandle:media.viewOriginal"), en: "view original", run: media.onViewOriginal, hint: undefined },
-  ].filter((action) => action !== null) : [];
+  ] satisfies (BlockMenuFoundRow | null)[]).filter((action) => action !== null) : [];
   if (readOnly && query.trim()) {
     // Its search finds its own rows, best match first, without heads or lines
     // ("제" finds 편집 내용 제안, then 삭제).
-    const found = blockMenuFound(query, [
+    const found = blockMenuFound<BlockMenuFoundRow>(query, ([
       ...mediaRows, sourceRow,
       onCopyLink && !many ? { id: "copy-link", title: t("blockHandle:menu.copyLinkToBlock"), en: "Copy link to block", run: onCopyLink, hint: keysFor("copyBlockLink") } : null,
       onSuggestRemoval ? { id: "delete", title: t("blockHandle:menu.delete"), en: "delete", run: onSuggestRemoval, hint: keysFor("deleteBlock") } : null,
       onComment && !many && shape.comment ? { id: "comment", title: t("blockHandle:menu.comment"), en: "comment", run: onComment, hint: keysFor("addComment") } : null,
       onSuggest && shape.suggest ? { id: "suggest", title: t("blockHandle:menu.suggestEdits"), en: "suggest edits", run: onSuggest, hint: keysFor("suggestEdits") } : null,
       onPresent && !many ? { id: "present", title: t("blockHandle:menu.presentHere"), en: "present from here", run: onPresent, hint: keysFor("presentPage") } : null,
-    ].filter((action) => action !== null), (action) => blockMenuActionSearchNames(action.title, action.en));
+    ] satisfies (BlockMenuFoundRow | null)[]).filter((action) => action !== null), (action) => blockMenuActionSearchNames(action.title, action.en));
     for (const action of found.items) add(action.id, action.title, action.run, undefined, action.hint);
   } else if (readOnly && !database) {
+    openPageRows();
     for (const row of mediaRows) add(row.id, row.title, row.run, undefined, row.hint);
-    const links = actions.length;
     if (sourceRow) add(sourceRow.id, sourceRow.title, sourceRow.run);
     if (onCopyLink && !many) add("copy-link", t("blockHandle:menu.copyLinkToBlock"),
       onCopyLink, { "data-copy-block-link": true }, keysFor("copyBlockLink"));
-    if (actions[links] && links > 0) actions[links].before = divider;
     if (onSuggestRemoval) add("delete", t("blockHandle:menu.delete"), onSuggestRemoval,
       { className: `${styles.menuItem} ${styles.menuItemDanger}`, "data-suggest-removal": true }, keysFor("deleteBlock"));
-    // Comment and "편집 내용 제안" are a group of their own, as in the full menu
-    // (while suggesting or for whoever may comment).
-    const talk = actions.length;
     if (onComment && !many && shape.comment) add("comment", t("blockHandle:menu.comment"), onComment, { "data-block-comment": true }, keysFor("addComment"));
     if (onSuggest && shape.suggest) add("suggest", t("blockHandle:menu.suggestEdits"), onSuggest, { "data-block-suggest": true }, keysFor("suggestEdits"));
-    if (actions[talk] && talk > 0) actions[talk].before = divider;
     presentHere();
-    if (actions[0]) actions[0].before = kindHead;
+    head = kindHead;
   } else if (panel === "main" && query.trim()) {
     // Each group lists after those with a better match (blockMenuFound).
     const groups: { best: number; list(): void }[] = [];
@@ -280,7 +285,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
         <span {...labelProps}>{title}</span>{own ? <CheckIcon className={styles.colorCheck} size="small" aria-hidden="true" /> : null}</>;
     } } });
     const editIconRow = many ? several?.onEditIcon : onEditIcon;
-    const foundActions = [
+    const foundActions: (BlockMenuFoundRow | null)[] = [
       // "아이콘 편집" where the menu has it (a button's: "icon" finds it alone).
       editIconRow ? { id: "edit-icon", title: t("blockHandle:database.editIcon"), en: "edit icon", run: editIconRow } : null,
       // A database's turn into a page (or inline) is found as its menu shows it first (2026-11-07: it was left out).
@@ -295,11 +300,12 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
         (image ?? file)?.onFullScreen ? { id: "full-screen", title: t("blockHandle:media.fullScreen"), en: "full screen", run: (image ?? file)!.onFullScreen!,
           hint: keysFor("fullScreen") } : null,
         file?.onRename ? { id: "rename", title: t("blockHandle:media.rename"), en: "rename", run: file.onRename } : null,
-      ] : []),
+      ] satisfies (BlockMenuFoundRow | null)[] : []),
       // Whatever block has them: a bookmark's or a code block's were left out of the search.
       captionVisible !== undefined && !many ? { id: "caption", title: t("blockHandle:media.caption"), en: "caption", run: toggleCaption,
         shortcut: "toggleCaption" as const } : null,
       ...code && !many ? codeMenuRows(code, t) : [],
+      ...many ? [] : ownFoundRows(props, t, keysFor, sheet || touch),
       bookmark?.onTurnMention && !many ? { id: "turn-mention", title: t("blockHandle:menu.turnIntoMention"), en: "turn into mention", run: bookmark.onTurnMention } : null,
       bookmark && !many ? { id: "copy-source", title: t("blockHandle:media.copySourceLink"), en: "copy source link", run: bookmark.onCopySource } : null,
       ...(database && !many ? database.rows.filter(row => !row.disabled).map(row => ({ id: row.id, title: row.label, en: row.en, run: row.run })) : []),
@@ -311,19 +317,20 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       ...(database?.structureLocked ? [] : [
         { id: "duplicate", title: t("blockHandle:menu.duplicate"), en: "duplicate", run: onDuplicate, hint: keysFor("duplicateBlock") },
         // Dimmed, it isn't found, as a database's dimmed rows aren't.
-        ...(props.moveTip ? [] : [{ id: "move", title: t("blockHandle:menu.moveTo"), en: "move to", run: onMove, hint: keysFor("moveBlock") }]),
-        { id: "delete", title: deleteTitle, en: deleteEnglish, run: onDelete, hint: deleteHint }]),
+        ...(props.moveTip ? [] : [{ id: "move" as const, title: t("blockHandle:menu.moveTo"), en: "move to", run: onMove, hint: keysFor("moveBlock") }]),
+        { id: "delete", title: deleteTitle, en: deleteEnglish, run: onDelete, hint: deleteHint }] satisfies BlockMenuFoundRow[]),
       onComment && !many && !database && shape.comment ? { id: "comment", title: t("blockHandle:menu.comment"), en: "comment", run: onComment, hint: keysFor("addComment") } : null,
       onSuggest && !database && shape.suggest ? { id: "suggest", title: t("blockHandle:menu.suggestEdits"), en: "suggest edits", run: onSuggest, hint: keysFor("suggestEdits") } : null,
       onPresent && !many ? { id: "present", title: t("blockHandle:menu.presentHere"), en: "present from here", run: onPresent, hint: keysFor("presentPage") } : null,
     ];
     const found = blockMenuFound(query, foundActions.filter(action => action !== null), action => blockMenuActionSearchNames(action.title, action.en));
     // A code block's languages under "언어", then the actions (codeLanguageFound).
+    if (!many) groups.push(...foundListChoices(query, props, t, add, searchLabel));
     groups.push(codeLanguageFound(query, code && !many ? code.language : undefined, t, add, searchLabel), { best: found.best, list: () => {
       for (const action of found.items) {
-        const listed = add(action.id, action.title, action.run, "attributes" in action ? action.attributes : undefined, "hint" in action ? action.hint : undefined);
-        if ("content" in action) listed.content = action.content;
-        if ("shortcut" in action && action.shortcut) keyed(listed, action.shortcut);
+        const listed = add(action.id, action.title, action.run, action.attributes, action.hint);
+        if (action.content) listed.content = action.content;
+        if (action.shortcut) keyed(listed, action.shortcut);
       } } });
     // "이 앱으로 열기"'s apps, where the menu has it: each by its name and its app's, as a menu's app lines are found,
     // and every one by the row's own name, after those found by their own (blockMenuFound); after the menu's own rows
@@ -344,18 +351,18 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       if (actions.length > start && listed++ > 0) actions[start].before = <>{searchDivider}{actions[start].before}</>;
     }
   } else if (panel === "main" && image && !many) {
-    addImageMenuRows({ add, child, keyed, keysFor, presentHere, t, divider, head: <div className={styles.menuLabel} data-block-menu-type>{blockTypeLabel("image")}</div> },
+    head = <div className={styles.menuLabel} data-block-menu-type>{blockTypeLabel("image")}</div>;
+    addImageMenuRows({ add, child, keyed, keysFor, presentHere, t },
       { image, turns: turnChoices.length, captionVisible, toggleCaption, onCopyLink, onDuplicate, onMove, onDelete, onComment, onSuggest,
-        insertBelow: sheet || touch ? onInsertBelow : undefined, sheet }, actions);
+        insertBelow: sheet || touch ? onInsertBelow : undefined, sheet });
   } else if (panel === "main" && file && !many) {
-    addFileMenuRows({ add, child, keyed, keysFor, presentHere, t, divider,
-      head: <div className={styles.menuLabel} data-block-menu-type>{file.label ?? blockTypeLabel(activeType as GraphBlockType)}</div> },
+    head = <div className={styles.menuLabel} data-block-menu-type>{file.label ?? blockTypeLabel(activeType as GraphBlockType)}</div>;
+    addFileMenuRows({ add, child, keyed, keysFor, presentHere, t },
     { file, activeType: activeType as GraphBlockType, fileMore, turns: turnChoices.length, captionVisible, toggleCaption,
-      insertBelow: sheet || touch ? onInsertBelow : undefined, sheet, onCopyLink, onDuplicate, onMove, onDelete, onComment, onSuggest }, actions);
+      insertBelow: sheet || touch ? onInsertBelow : undefined, sheet, onCopyLink, onDuplicate, onMove, onDelete, onComment, onSuggest });
   } else if (panel === "main" && database && !many) {
-    // An inline database's own menu: into a page,
-    // its icon, lock and "추가 옵션"; opening it alone; its link, duplicate,
-    // move and "휴지통으로 이동". No turn, color, comment or suggest.
+    // An inline database's own menu: into a page, its icon, opening it alone,
+    // its lock and "추가 옵션". No turn, color, comment or suggest.
     if (onTurnDatabase && !database.structureLocked) add("turn-database", t(onTurnDatabase.into === "page" ? "blockHandle:menu.turnIntoPage" : "blockHandle:menu.turnIntoInline"),
       () => void turnDatabase(), { "data-turn-database": onTurnDatabase.into });
     // A sub-page's menu turns and colors first; a locked page's neither.
@@ -374,10 +381,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       }
     }
     if (database.rows.some(row => row.place === "more")) child("more", t("blockHandle:media.moreOptions"));
-    const opens = actions.length;
     for (const row of database.rows) if (row.place === "open") add(row.id, row.label, row.run, row.attributes, rowHint(row));
-    if (actions[opens]) actions[opens].before = divider;
-    const links = actions.length;
     if (database.onCopyLink ?? onCopyLink) add("copy-link", t("blockHandle:database.copyLink"), (database.onCopyLink ?? onCopyLink)!,
       { "data-copy-block-link": true }, database.onCopyLink ? undefined : keysFor("copyBlockLink"));
     // On a locked page its trash alone, its own (heldByPage).
@@ -389,40 +393,26 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       add("move", t("blockHandle:menu.moveTo"), onMove, undefined, keysFor("moveBlock"));
       for (const row of database.rows) if (row.place === "trash") add(row.id, row.label, row.run, row.attributes);
     }
-    if (!database.structureLocked && trash) add("delete", deleteTitle, trash, { className: `${styles.menuItem} ${styles.menuItemDanger}` });
-    if (links > 0) actions[links].before = divider;
-    // A sub-page's too, after "휴지통으로 이동".
+    if (!database.structureLocked && trash) add("delete", deleteTitle, trash, { className: `${styles.menuItem} ${styles.menuItemDanger}` }, heldByPage ? undefined : deleteHint);
     presentHere();
-    actions[0].before = <div className={styles.menuLabel} data-block-menu-type>{database.header}</div>;
+    head = <div className={styles.menuLabel} data-block-menu-type>{database.header}</div>;
   } else if (panel === "main" && table && !many) {
-    // A simple table's own menu: into a database,
-    // fit to width, its header row and column switched; link, duplicate, move,
-    // delete; comment and suggest. No turn or color.
+    // A simple table's own menu: into a database, fit to width, its header row
+    // and column switched. No turn or color.
     if (onTurnTableDatabase) add("table-database", t("blockHandle:menu.turnIntoDatabase"), onTurnTableDatabase, { "data-turn-table-database": true });
     add("fit-width", t("blockHandle:menu.fitWidth"), table.onFitWidth, { "data-table-fit-width": true });
-    for (const [id, on, toggle, icon] of [["header-row", table.headerRow, table.onToggleHeaderRow, <TableHeaderRowIcon size="regular" />],
-      ["header-column", table.headerColumn, table.onToggleHeaderColumn, <TableHeaderColumnIcon size="regular" />]] as const) {
-      const text = t(id === "header-row" ? "blockHandle:menu.headerRow" : "blockHandle:menu.headerColumn");
-      add(id, text, toggle, { role: "menuitemcheckbox", "aria-checked": on, "data-table-header": id }).content = (labelProps) => <>
-        <span aria-hidden="true">{icon}</span><span {...labelProps}>{text}</span>
-        <SwitchMark on={on} className={styles.menuSwitch} /></>;
-    }
-    const start = actions.length;
+    for (const row of tableHeaderRows(table, t)) add(row.id, row.title, row.run, row.attributes).content = row.content;
     if (onCopyLink) add("copy-link", t("blockHandle:menu.copyLinkToBlock"),
       onCopyLink, { "data-copy-block-link": true }, keysFor("copyBlockLink"));
     add("duplicate", t("blockHandle:menu.duplicate"), onDuplicate, undefined, keysFor("duplicateBlock"));
     add("move", t("blockHandle:menu.moveTo"), onMove, undefined, keysFor("moveBlock"));
     add("delete", t("blockHandle:menu.delete"), onDelete, { className: `${styles.menuItem} ${styles.menuItemDanger}` }, keysFor("deleteBlock"));
-    actions[start].before = divider;
-    const notes = actions.length;
     if (onComment) add("comment", t("blockHandle:menu.comment"), onComment, { "data-block-comment": true }, keysFor("addComment"));
     if (onSuggest) add("suggest", t("blockHandle:menu.suggestEdits"), onSuggest, { "data-block-suggest": true }, keysFor("suggestEdits"));
-    if (actions[notes]) actions[notes].before = divider;
     presentHere();
-    actions[0].before = <div className={styles.menuLabel} data-block-menu-type>{blockTypeLabel("table")}</div>;
+    head = <div className={styles.menuLabel} data-block-menu-type>{blockTypeLabel("table")}</div>;
   } else if (panel === "main") {
-    // The rows a block's type keeps (blockMenuShape.ts); a list's format
-    // follows its color, and a synced block's unsync leads.
+    // The rows a block's type keeps (blockMenuShape.ts).
     if (emptyImage && !many) keyed(add("imageLink", t("blockHandle:media.addImageLink"), emptyImage.onEditLink), "imageLink");
     if (onTurnTableDatabase && !many) add("table-database", t("blockHandle:menu.turnIntoDatabase"), onTurnTableDatabase, { "data-turn-table-database": true });
     if (shape.turn) child("turn", t("blockHandle:menu.turnInto"));
@@ -447,12 +437,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     if (clickEffect) insertBelow?.();
     if (many && several?.language) child("language", t("blockHandle:menu.codeLanguage"));
     if (direction) child("direction", t("blockHandle:menu.textDirection"));
-    if (openPage && !many) {
-      add("open-tab", t("blockHandle:database.openInNewTab"), openPage.onNewTab, undefined, keysFor("openInNewTab"));
-      if (openPage.onFullPage) add("open-full", t("databaseView:openAsFullPage"), openPage.onFullPage);
-      add("open-side", t("blockHandle:database.openInSidePeek"), openPage.onSidePeek, undefined,
-        menuKeyHint("⌥Click"));
-    }
+    openPageRows();
     if (captionVisible !== undefined && !many && !emptyImage) keyed(add("caption", t("blockHandle:media.caption"), toggleCaption,
       { "data-block-caption": captionVisible ? "on" : "off" }), "toggleCaption");
     if (code && !many) {
@@ -467,8 +452,6 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     }
     if (syncedBlock === "copy" && onUnsyncAll && !many) keyed(add("unsync-all", t("blockHandle:menu.unsyncAllSyncedBlocks"), onUnsyncAll), "unsyncAllSynced");
     if (syncedBlock === "unsync" && onSyncedBlock && !many) keyed(add("synced", t("blockHandle:menu.unsyncSyncedBlock"), onSyncedBlock), "unsyncAllSynced");
-    const start = actions.length;
-    // The link rows together, its source's first, as a file's.
     if (bookmark && !many) add("copy-source", t("blockHandle:media.copySourceLink"), bookmark.onCopySource);
     if (onCopyLink && !many) add("copy-link", t("blockHandle:menu.copyLinkToBlock"),
       onCopyLink, { "data-copy-block-link": true }, keysFor("copyBlockLink"));
@@ -479,21 +462,17 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     if (onDuplicateWithoutContent && !many) add("duplicate-empty", t("blockHandle:menu.duplicateWithoutContent"), onDuplicateWithoutContent, { "data-duplicate-without-content": true });
     add("move", t("blockHandle:menu.moveTo"), onMove, undefined, keysFor("moveBlock"));
     add("delete", deleteTitle, onDelete, { className: `${styles.menuItem} ${styles.menuItemDanger}` }, deleteHint);
-    // Comment and suggest are a group of their own.
-    const talk = actions.length;
     if (onComment && !many && shape.comment) add("comment", t("blockHandle:menu.comment"), onComment, { "data-block-comment": true }, keysFor("addComment"));
     if (onSuggest && shape.suggest) add("suggest", t("blockHandle:menu.suggestEdits"), onSuggest, { "data-block-suggest": true }, keysFor("suggestEdits"));
-    if (actions[talk]) actions[talk].before = divider;
     presentHere();
     if (onTurnDatabase && !many) add("turn-database", t(onTurnDatabase.into === "page" ? "blockHandle:menu.turnIntoPage" : "blockHandle:menu.turnIntoInline"),
       () => void turnDatabase(), { "data-turn-database": onTurnDatabase.into });
-    if (start > 0) actions[start].before = divider;
-    actions[0].before = <>{kindHead}{start > 0 ? null : actions[0].before}</>;
+    head = kindHead;
   } else if (panel === "turnInline" && leftovers && onTurnDatabase) {
     back(t("blockHandle:turnInline.title"));
     add("confirm-inline", t("blockHandle:turnInline.confirm"), onTurnDatabase.run, { "data-turn-inline-confirm-action": true });
   }
   // "옮기기", whichever block's menu holds it, says beside it why it is dimmed (useBlockMoveTip; BlockActionMenu dims it).
   if (props.moveTip) for (const action of actions) if (action.id === "move") action.attributes = { ...action.attributes, ...props.moveTip };
-  return actions;
+  return head ? blockMenuInOrder(actions, head) : actions;
 }

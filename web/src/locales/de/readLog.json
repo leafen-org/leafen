@@ -1,18 +1,18 @@
 {
   "title": "Leseprotokoll",
-  "keeping_one": "Jede Ansicht hier wird aufgezeichnet · {{count}} Tag lang aufbewahrt",
-  "keeping_other": "Jede Ansicht hier wird aufgezeichnet · {{count}} Tage lang aufbewahrt",
-  "keepingAlways": "Jede Ansicht hier wird aufgezeichnet und aufbewahrt",
+  "keeping_one": "Jeder Aufruf hier wird aufgezeichnet · {{count}} Tag lang aufbewahrt",
+  "keeping_other": "Jeder Aufruf hier wird aufgezeichnet · {{count}} Tage lang aufbewahrt",
+  "keepingAlways": "Jeder Aufruf hier wird aufgezeichnet und aufbewahrt",
   "serverOff": "Die Admins dieses Servers haben das Leseprotokoll deaktiviert; es werden nur die zuvor aufgezeichneten Einträge angezeigt.",
   "readers": "Wer das Leseprotokoll liest",
-  "readersFullAccess": "Jeder mit Vollzugriff",
+  "readersFullAccess": "Alle mit Vollzugriff",
   "readersCompliance": "Nur Compliance-Admins",
   "readersFrom": "Für {{name}} auf Compliance-Admins beschränkt",
   "empty": "Noch nichts aufgezeichnet",
   "more": "Mehr laden",
   "notAllowed": "Nur Personen mit Vollzugriff können das Leseprotokoll einsehen.",
   "complianceOnly": "Nur Compliance-Admins können dieses Leseprotokoll einsehen",
-  "loadFailed": "Das Leseprotokoll konnte nicht geladen werden.",
+  "loadFailed": "Das Leseprotokoll konnte nicht geladen werden",
   "shareLink": "Ein Freigabelink",
   "someone": "Jemand",
   "untitled": "Unbenannt",
@@ -22,7 +22,7 @@
     "watchOn": "hat Aufzeichnung aktiviert",
     "watchOff": "hat Aufzeichnung deaktiviert",
     "readersCompliance": "hat dieses Protokoll auf Compliance-Admins beschränkt",
-    "readersFullAccess": "hat dieses Protokoll für alle mit Vollzugriff freigegeben"
+    "readersFullAccess": "hat allen mit Vollzugriff erlaubt, dieses Protokoll anzusehen"
   },
   "via": {
     "appOpen": "In der App geöffnet",
@@ -32,7 +32,7 @@
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Freigabelink",
-    "export": "Exportieren",
+    "export": "Export",
     "fileLink": "Dateilink",
     "app": "App"
   }

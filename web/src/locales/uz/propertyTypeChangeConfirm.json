@@ -1,10 +1,10 @@
 {
   "unsupportedTitle": "Bu turni xavfsiz o‘zgartirib bo‘lmaydi",
-  "unsupportedMessage": "Leafen bu xususiyatni serverda qiymatlar migratsiyasisiz {{typeLabel}} turiga xavfsiz o‘zgartira olmaydi. Buning o‘rniga {{typeLabel}} xususiyatini yarating va qiymatlarni \"{{propName}}\" dan ko‘chiring.",
-  "linksGo": "Har bir qator bu xususiyatda bog‘langan sahifalarni yo‘qotadi.",
+  "unsupportedMessage": "Leafen qiymatlarni serverda o‘tkazmasdan bu xususiyatni {{typeLabel}} turiga xavfsiz o‘zgartira olmaydi. Buning o‘rniga {{typeLabel}} xususiyatini yarating va qiymatlarni “{{propName}}” xususiyatidan ko‘chiring.",
+  "linksGo": "Har bir qator bu xususiyatda bog‘langan sahifalarni yo‘qotadi",
   "linksComeBack": "30 kun ichida uni o‘sha ma’lumotlar bazasiga bog‘lanish turiga qaytarsangiz, bog‘lanishlar qaytadi.",
   "twoWayEnds": "Bog‘langan baza ham bu bog‘lanishni ikki tomonga sinxronlamaydi",
-  "twoWayContinue": "Davom etish",
+  "twoWayContinue": "Turini o‘zgartirish",
   "changedToast": "Xususiyat turi o‘zgartirildi",
   "undo": "Bekor qilish",
   "restoredToast": "Xususiyat turi qaytarildi",

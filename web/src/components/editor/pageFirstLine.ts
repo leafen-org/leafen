@@ -13,11 +13,12 @@ import { nativeEditorScope, nativeEditorScopeKey } from "./nativeEditorUndoScope
  * twice). Left as it was made, it stands for the empty line the page holds
  * before anything is written and is no step: ⌘Z or the page menu's "실행
  * 취소" takes back what came before it, a title just typed, and leaves it
- * (unwrittenFirstLine.ts). None when the page has lines or can't be written,
- * nor on a page just made that nothing has changed yet (untouchedNewPage).
+ * (unwrittenFirstLine.ts). A page just made, its title not written yet, makes
+ * it too: one who starts with the body presses under the title at once. None
+ * when the page has lines or can't be written.
  */
 export function pageFirstLine(adapter: NativeEditorGraphAdapter): GraphBlock | null {
-  if (editorBlockChildren(adapter.graph, null).length || untouchedNewPage(adapter)) return null;
+  if (editorBlockChildren(adapter.graph, null).length) return null;
   const made = adapter.insertAfter(null, "paragraph");
   if (made) nativeEditorScope(nativeEditorScopeKey(adapter))?.firstLine(made.id);
   return made;
@@ -52,16 +53,4 @@ export function pressOffEmptyBody(surface: HTMLElement | null | undefined, x: nu
   if (!surface || surface.querySelector("[data-native-editor-content]")?.firstElementChild) return false;
   const box = surface.getBoundingClientRect();
   return x < box.left || x > box.right || y < box.top || y > box.bottom;
-}
-
-/**
- * A page just made whose title was never written, nor anything else of it
- * changed (its first revision, no title): a press under its title makes no
- * line, and what is typed then goes nowhere (a page made from the sidebar,
- * pressed at once just under its title, a letter typed). One whose title
- * was written — emptied again or not — makes it.
- */
-function untouchedNewPage(adapter: NativeEditorGraphAdapter) {
-  const page = adapter.moveContext?.pages.find((candidate) => candidate.id === adapter.pageId);
-  return Boolean(page && page.kind !== "database" && page.revision === 0 && !page.title);
 }

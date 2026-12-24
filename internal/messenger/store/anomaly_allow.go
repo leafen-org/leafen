@@ -7,8 +7,8 @@ import (
 )
 
 // AnomalyAllow is an organization's list of the addresses and networks
-// (Slack's audit anomaly allow list) its anomaly events leave out, as JSON
-// ({"trusted_cidr": […], "trusted_asns": […]}), "" for none set.
+// (the Web API's audit anomaly allow list) its anomaly events leave out, as
+// JSON ({"trusted_cidr": […], "trusted_asns": […]}), "" for none set.
 func (store *Store) AnomalyAllow(ctx context.Context, org string) (string, error) {
 	var said string
 	err := store.db.QueryRowContext(ctx, `SELECT ifnull(json_extract(settings, '$.anomaly_allow'), '') FROM organizations WHERE id = ?`, org).Scan(&said)

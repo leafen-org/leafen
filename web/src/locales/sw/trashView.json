@@ -4,7 +4,7 @@
   "deletedPages": "Kurasa zilizofutwa",
   "noSearchMatches": "Hakuna matokeo",
   "noSearchMatchesHint": "Kagua tahajia.",
-  "clearSearch": "Futa maandishi",
+  "clearSearch": "Ondoa maandishi",
   "actions": {
     "restore": "Rejesha",
     "deleteForever": "Futa kabisa"
@@ -17,33 +17,35 @@
   "confirm": {
     "legalHoldError": "Zuio la kisheria linaloendelea linalinda ukurasa huu, kwa hivyo hauwezi kufutwa. Utaweza kufutwa zuio hilo likiondolewa.",
     "legalHoldErrorDatabase": "Zuio la kisheria linaloendelea linalinda hifadhidata hii, kwa hivyo haiwezi kufutwa. Itaweza kufutwa zuio hilo likiondolewa.",
-    "deletePage": "Futa ukurasa huu milele?",
+    "deletePage": "Futa ukurasa huu kabisa?",
     "restoreToPrivate": "Rejesha ukurasa huu?",
-    "restoreToPrivateDetail": "Mzazi wake ulifutwa, kwa hivyo ukurasa huu unaenda kwenye kurasa zako za kibinafsi na ruhusa zake za zamani zitaondolewa."
+    "restoreToPrivateDetail": "Ukurasa wake mzazi ulifutwa, kwa hivyo ukurasa huu utaenda kwenye kurasa zako za faragha na ruhusa zake za zamani zitaondolewa."
   },
   "toast": {
     "deletedForever": "Imefutwa kabisa",
     "couldntDelete": "Imeshindwa kufuta ukurasa",
     "couldntRestore": "Imeshindwa kurejesha ukurasa",
-    "deletingAlready": "Ukurasa huu tayari unafutwa kabisa. Utaondoka kwenye Jalada la taka ukishakamilika.",
+    "deletingAlready": "Ukurasa huu tayari unafutwa kabisa. Utaondoka kwenye Tupio kazi hiyo ikikamilika.",
     "restoredMeanwhile": "Wakati huo ukurasa huu ulirejeshwa mahali pengine, kwa hivyo haukufutwa kabisa.",
     "databaseGoneMeanwhile": "Wakati huo hifadhidata hii ilifutwa kabisa mahali pengine, au ikafungwa kwako.",
-    "databaseRestoredMeanwhile": "Wakati huo hifadhidata hii ilirejeshwa mahali pengine, kwa hivyo haikufutwa kabisa."
+    "databaseRestoredMeanwhile": "Wakati huo hifadhidata hii ilirejeshwa mahali pengine, kwa hivyo haikufutwa kabisa.",
+    "tabsLeftOut_one": "Kichupo {{count}} kilichoonyesha hifadhidata nyingine hakikurudi. Hifadhidata hiyo imefutwa, au huna ruhusa ya kuifikia.",
+    "tabsLeftOut_other": "Vichupo {{count}} vilivyoonyesha hifadhidata nyingine havikurudi. Hifadhidata hizo zimefutwa, au huna ruhusa ya kuzifikia."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} aliweka ukurasa huu kwenye Takataka {{when}}.",
+    "movedToTrash": "{{actor}} aliweka ukurasa huu kwenye Tupio {{when}}.",
     "deletedIn_one": "Itafutwa kabisa baada ya siku {{count}} zaidi.",
     "deletedIn_other": "Itafutwa kabisa baada ya siku {{count}} zaidi.",
     "when": {
       "justNow": "sasa hivi",
-      "minutes_one": "Dakika {{count}} iliyopita",
-      "minutes_other": "Dakika {{count}} zilizopita",
-      "hours_one": "Saa {{count}} iliyopita",
-      "hours_other": "Saa {{count}} zilizopita",
-      "days_one": "Siku {{count}} iliyopita",
-      "days_other": "Siku {{count}} zilizopita"
+      "minutes_one": "dakika {{count}} iliyopita",
+      "minutes_other": "dakika {{count}} zilizopita",
+      "hours_one": "saa {{count}} iliyopita",
+      "hours_other": "saa {{count}} zilizopita",
+      "days_one": "siku {{count}} iliyopita",
+      "days_other": "siku {{count}} zilizopita"
     },
-    "keptByHold": "Zuio la kisheria linaloendelea linalinda, kwa hivyo hautafutwa kabisa.",
+    "keptByHold": "Zuio la kisheria linaloendelea linaulinda, kwa hivyo hautafutwa kabisa.",
     "restore": "Rejesha ukurasa",
     "deleteForever": "Futa kabisa"
   },
@@ -58,10 +60,10 @@
     "searchPages": "Tafuta kurasa"
   },
   "retention": "Kurasa hufutwa kiotomatiki baada ya siku 30 kwenye Tupio",
-  "retentionHeld": "— lakini si kurasa zinazolindwa na zuio la kisheria linalotumika, ambazo hubaki hadi litakapoondolewa.",
+  "retentionWithHeld": "Kurasa hufutwa kiotomatiki baada ya siku 30 kwenye Tupio — isipokuwa kurasa zinazolindwa na zuio la kisheria linaloendelea, ambazo hubaki hadi zuio hilo liondolewe.",
   "phone": {
     "nothingToShow": "Hakuna matokeo ya kuonyesha",
-    "searchClear": "Futa utafutaji",
+    "searchClear": "Ondoa utafutaji",
     "noResults": "Hakuna matokeo",
     "searchPages": "Tafuta kurasa",
     "searchTeamspaces": "Tafuta nafasi za timu",

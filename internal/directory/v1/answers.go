@@ -72,7 +72,8 @@ func writeJSON(response http.ResponseWriter, status int, value any) {
 }
 
 // readJSON reads a request's JSON body into value, answering the request
-// when it can't; an empty body is an empty object, as Google takes one.
+// when it can't; an empty body is an empty object, as the Directory API takes
+// one.
 func readJSON(response http.ResponseWriter, request *http.Request, value any) bool {
 	err := json.NewDecoder(io.LimitReader(request.Body, 1<<20)).Decode(value)
 	if err != nil && !errors.Is(err, io.EOF) {

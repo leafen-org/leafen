@@ -39,18 +39,19 @@
     "noResolved": "Δεν υπάρχουν επιλυμένα σχόλια."
   },
   "card": {
-    "commentAria": "Σχόλιο από {{author}}, {{time}}",
-    "commentAriaResolved": "Σχόλιο από {{author}}, {{time}}, επιλυμένο",
-    "replyAria": "Απάντηση από {{author}}, {{time}}",
+    "commentAria": "Σχόλιο από: {{author}}, {{time}}",
+    "commentAriaResolved": "Σχόλιο από: {{author}}, {{time}}, επιλυμένο",
+    "replyAria": "Απάντηση από: {{author}}, {{time}}",
     "customAuthor": "{{name}} (μέσω {{connection}})",
     "repliesAria_one": "{{count}} απάντηση",
     "repliesAria_other": "{{count}} απαντήσεις",
-    "edited": "(επεξεργασμένο)",
+    "edited": "(τροποποιήθηκε)",
     "emptyComment": "(κενό σχόλιο)",
     "emptyReply": "(κενή απάντηση)",
     "unread": "Μη αναγνωσμένο",
     "reactedSelf": "<name>Εσείς</name> αντιδράσατε",
-    "reacted": "αντέδρασε",
+    "reactedBy_one": "Αντέδρασε: <names/>",
+    "reactedBy_other": "Αντέδρασαν: <names/>",
     "newLine": "Νέο",
     "resolved": "Επιλύθηκε",
     "resolvedTitle": "Επιλυμένη συζήτηση",
@@ -115,32 +116,33 @@
     "customEmoji": "emoji χώρου εργασίας",
     "resolve": "Επίλυση",
     "sheetTitle": "Αντιδράσεις",
-    "tip": "{{names}} <dim>αντέδρασε με</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>αντέδρασε με</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>αντέδρασαν με</dim> <emoji/>"
   },
   "menu": {
-    "markUnread": "Σήμανση ως μη αναγνωσμένο",
-    "markRead": "Σήμανση ως αναγνωσμένο",
+    "markUnread": "Σήμανση ως μη αναγνωσμένου",
+    "markRead": "Σήμανση ως αναγνωσμένου",
     "edit": "Επεξεργασία",
     "copyLink": "Αντιγραφή συνδέσμου",
     "muteReplies": "Σίγαση απαντήσεων",
-    "unmuteReplies": "Άρση σίγασης απαντήσεων",
+    "unmuteReplies": "Κατάργηση σίγασης απαντήσεων",
     "delete": "Διαγραφή"
   },
   "toast": {
     "linkCopied": "Ο σύνδεσμος αντιγράφηκε στο πρόχειρο",
     "linkCopyFailed": "Δεν ήταν δυνατή η αντιγραφή του συνδέσμου",
     "repliesMuted": "Οι απαντήσεις σε αυτή τη συζήτηση τέθηκαν σε σίγαση",
-    "repliesUnmuted": "Άρση σίγασης για τις απαντήσεις σε αυτή τη συζήτηση"
+    "repliesUnmuted": "Καταργήθηκε η σίγαση των απαντήσεων σε αυτή τη συζήτηση"
   },
   "discussions": {
     "title": "Συζητήσεις",
     "all": "Όλες οι συζητήσεις",
     "notifications": "Ρυθμίσεις ειδοποιήσεων σελίδας",
     "viewAll": "Προβολή όλων",
-    "newSection": "Νέα",
+    "newSection": "Νέες",
     "earlierSection": "Προηγούμενες",
-    "replyPrefix": "Απάντηση:",
-    "caughtUp": "Δεν έχετε εκκρεμότητες",
+    "replied": "Απάντηση: {{words}}",
+    "caughtUp": "Δεν υπάρχει τίποτα νέο για διάβασμα",
     "noOpen": "Δεν υπάρχουν ανοιχτές συζητήσεις",
     "noMatch": "Καμία συζήτηση δεν αντιστοιχεί στο φίλτρο",
     "applyFilter": "Εφαρμόστε φίλτρα για να δείτε τις συζητήσεις",
@@ -151,8 +153,8 @@
     "suggestions": "Προτάσεις",
     "status": "Κατάσταση",
     "open": "Ανοιχτές",
-    "unread": "Αδιάβαστες",
-    "read": "Διαβασμένες",
+    "unread": "Μη αναγνωσμένες",
+    "read": "Αναγνωσμένες",
     "resolved": "Επιλυμένες",
     "people": "Άτομα",
     "everyone": "Όλοι",
@@ -186,8 +188,8 @@
     "open": "Άνοιγμα συζήτησης: {{author}}",
     "more": "Περισσότερα",
     "unfold": "Ανάπτυξη",
-    "moreReplies_one": "Προβολή {{count}} απάντησης",
-    "moreReplies_other": "Προβολή {{count}} απαντήσεων"
+    "moreReplies_one": "Εμφάνιση {{count}} απάντησης",
+    "moreReplies_other": "Εμφάνιση {{count}} απαντήσεων"
   },
   "thread": {
     "showReplies": "Εμφάνιση απαντήσεων",

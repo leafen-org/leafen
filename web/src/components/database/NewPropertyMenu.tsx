@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { PropertyType } from "@/lib/types";
 import { PropertyIcon } from "./PropertyIcon";
 import { propertyNameButtonClass, PropertyTypeIcon } from "./PropertyTypeIcon";
+import { propertyTypesInParts } from "@/lib/menuChoiceParts";
+import { MenuPartTitle, type MenuPartName } from "../MenuPartTitle";
 import { ROW_PAGE_MENU_EDGE } from "./RowPagePropertyMenu";
 import { propertyTypeFound, propertyTypeLabel, propertyTypeNamed } from "./propertyTypes";
 import { useNewPropertyTypeRule } from "./newPropertyTypeRule";
@@ -87,7 +89,10 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
   const idDimmed = rule.idDimmed;
   // The types' English names (propertyTypeFound), asked for as a search is typed: it is drawn again as they come.
   useEnglishAlsoRead(Boolean(typeQuery?.trim()));
-  const shown = offered.filter((type) => !typeQuery || propertyTypeFound(type, typeQuery));
+  // In their parts (propertyTypesInParts); those a search finds in one list, as it finds them.
+  const parts: { title?: MenuPartName; rows: readonly PropertyType[] }[] = typeQuery ? [{ rows: offered.filter((type) => propertyTypeFound(type, typeQuery)) }]
+    : propertyTypesInParts(offered, (type) => type);
+  const shown = parts.flatMap((part) => part.rows);
   // Nothing is marked as it opens; the keys move the mark (typeListKeys).
   const keys = useTypeListKeys({ keys: shown, searchOpen: typeQuery !== null, searchWords: Boolean(typeQuery?.trim()),
     listRef: typesRef, menuRef: menu, onChoose: (type) => create(type as PropertyType) });
@@ -108,7 +113,7 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
   // Words typed in the search mark the first type they find.
   function search(value: string) {
     setTypeQuery(value);
-    keys.setMarked(offered.find((type) => !value || propertyTypeFound(type, value)) ?? null);
+    keys.setMarked((value ? offered.find((type) => propertyTypeFound(type, value)) : propertyTypesInParts(offered, (type) => type)[0]?.rows[0]) ?? null);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>, field: "name" | "search") {
@@ -131,7 +136,7 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
     if (!typeKeys || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key.length !== 1 && !imeComposing(event)) return;
     if (event.key === " " && event.target instanceof HTMLButtonElement) return;
-    flushSync(() => { setTypeQuery((current) => current ?? ""); keys.setMarked(offered[0] ?? null); });
+    flushSync(() => { setTypeQuery((current) => current ?? ""); keys.setMarked(shown[0] ?? null); });
     typeSearchRef.current?.focus({ preventScroll: true });
   }
 
@@ -167,7 +172,9 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
             onChange={(event) => search(event.target.value)} onKeyDown={(event) => onKeyDown(event, "search")} data-layout-type-search />
         )}
         <div ref={typesRef} className={styles.typeRows} onPointerMove={keys.onPointerMove}>
-          {shown.map((type) => (
+          {parts.map((part) => <Fragment key={part.title ?? ""}>
+          {part.title ? <MenuPartTitle name={part.title} line={part !== parts[0]} /> : null}
+          {part.rows.map((type) => (
             <button key={type} type="button" className={styles.typeRow} data-active={type === keys.marked || undefined}
               aria-disabled={(idDimmed && type === "unique_id") || undefined}
               onClick={() => create(type)} data-key={type} data-layout-add-type={type}>
@@ -175,6 +182,7 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
               <PropertyTypeInfo type={type} dimmed={type === "unique_id" && idDimmed} tip={typeTip} />
             </button>
           ))}
+          </Fragment>)}
         </div>
       </div>
       {typeTip.tip}

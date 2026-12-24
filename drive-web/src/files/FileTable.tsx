@@ -1,30 +1,34 @@
-// The items of a list: rows with the original's columns, or tiles in a
-// grid; selecting with a click, ⌘/Ctrl and Shift, opening with a double
-// click, and, where there is room, each row's buttons when pointed at.
+// The items of a list: rows with their columns, or tiles in a grid; selecting
+// with a click, ⌘/Ctrl and Shift, opening with a double click, and, where there
+// is room, each row's buttons when pointed at.
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
-import { SHORTCUT, type DriveFile, type DriveUser, type SharedDrive } from "../api";
-import { DriveFace } from "../drives/DriveFace";
-import { formatSize, formatWhen, initials, kindName, ownerName, shownKind } from "../format";
+import { joinSentences } from "@leafen/shared-web/sentenceGap";
+import { startOf } from "@leafen/shared-web/readingSides";
+import { SHORTCUT, type DriveFile, type SharedDrive } from "../api";
+import { kindName, shownKind } from "../format";
 import { t } from "../i18n";
 import { Icon, KindIcon, rowMarkSize } from "../icons";
 import { setListed } from "../preview/store";
-import { tipWith } from "../shell/Tips";
+import { keyed } from "../shell/Tips";
 import { useDrive } from "../state";
 import type { RowAction } from "./actions";
 import { isNamedOnly, NamedOnly } from "./NamedOnly";
 import { gridOf, useFit, type Column } from "./columns";
+import { cell, placeOf, type PlaceUse, type Told } from "./cells";
 import { cellSaid, moreTip } from "./cellSaid";
 import { OnDevice } from "../offline/OfflineStatus";
-import { recency } from "./dateGroups";
 import { usePagesMade } from "./officePages";
 import { useDrawnRows } from "./drawnRows";
 import { useDoubleClick } from "./doubleClick";
 import { BrokenShortcut, brokenOf, likeFolder } from "./shortcuts";
 import { SortArrow } from "./SortArrow";
 import { HoverCard } from "./HoverCard";
+import { usePathFlyout } from "./PathFlyout";
+import { goToPlace } from "./wayTo";
 import { Thumbnail } from "./Thumbnail";
+import { appPlaceOf } from "./appPlaces";
 import "./files.css";
-import { FileLabels } from "../labels/chips";
+import { FileLabels, useLabelled } from "../labels/chips";
 import { saidLabels } from "../labels/labelsApi";
 
 export type TableProps = {
@@ -41,12 +45,12 @@ export type TableProps = {
   location?: (file: DriveFile) => string;
   /** The owner shown, where it is not a person's: a shared drive's items show the drive, or "" for none (a dash). */
   owner?: (file: DriveFile) => string | undefined;
-  /** The drive whose picture goes before that owner, as the original's trash of a shared drive shows it. */
+  /** The drive whose picture goes before that owner: a shared drive's trash shows it. */
   ownerFace?: (file: DriveFile) => SharedDrive | undefined;
-  /** Who changed each last, after its date: a shared drive's list, which has no owners, as the original's. */
-  whoModified?: boolean;
-  /** Items in a shared drive marked after their names, as the original's search and Home mark them. */
-  markDrives?: boolean;
+  /** Dates stand alone in a wide list too, as in a search: in the others who changed an item last follows its date there. */
+  datesAlone?: boolean;
+  /** Items in a shared drive marked after their names, in every list but a folder's own; "alone" where that they are shared goes without saying. */
+  markDrives?: boolean | "alone";
   /** Items dropped on a folder of the list: their IDs. */
   onDropOnto?: (folder: DriveFile, ids: string[]) => void;
   /** The computer's files and folders dropped on a folder of the list. */
@@ -57,9 +61,9 @@ export type TableProps = {
   hoverCards?: boolean;
   /** No quick buttons on a row: the trash's and the spam's items have none. */
   quiet?: boolean;
-  /** Rows with no buttons and no column for them, as the original's storage list. */
+  /** Rows with no buttons and no column for them: the storage list's. */
   bare?: boolean;
-  /** The date group each item falls in, for a list cut into groups as the original's Recent, Shared with me and Trash. */
+  /** The date group each item falls in, for a list cut into groups, as Recent, Shared with me and Trash. */
   group?: (file: DriveFile) => string;
   /** The item the keyboard is on, which arrows with ⌘ move apart from the pick. */
   cursor?: string | null;
@@ -78,55 +82,6 @@ export type TableProps = {
 
 /** The drag type the drive's own items travel as. */
 export const DRAG_TYPE = "application/x-leafen-drive-items";
-
-/** What an item is in, as its location's icon says: My Drive or a shared drive itself, nothing the person sees, or a folder. */
-type Place = "drive" | "sharedDrive" | "people" | "folder";
-const placeOf = (file: DriveFile, rootId: string): Place => {
-  const parent = file.parents?.[0];
-  return parent === rootId ? "drive" : !parent ? "people" : parent === file.driveId ? "sharedDrive" : "folder";
-};
-
-type Told = { owner?: string; face?: SharedDrive; who?: boolean; reason?: string; location?: string; place?: Place };
-
-function cell(column: Column, file: DriveFile, told: Told): ReactNode {
-  // A shortcut has no owner, date or size to show of its own — in the trash not even when it went in, as the original's.
-  if (file.mimeType === SHORTCUT && (column === "owner" || column === "modified" || column === "size" || column === "trashed")) return "";
-  switch (column) {
-    case "owner":
-      if (told.owner === "") return t("size.none");
-      if (told.owner === undefined) return <PersonCell person={file.owners?.[0]} name={ownerName(file)} />;
-      return <>{told.face ? <DriveFace drive={told.face} size={24} round /> : <Icon name="sharedDrive" size={18} />} <span className="file-name">{told.owner}</span></>;
-    case "modified":
-      if (told.who && file.lastModifyingUser) return <span>{formatWhen(file.modifiedTime)} <span>{nameOf(file.lastModifyingUser)}</span></span>;
-      return <span data-tip={file.lastModifyingUser ? `${formatWhen(file.modifiedTime)} ${nameOf(file.lastModifyingUser)}` : undefined}>{formatWhen(file.modifiedTime)}</span>;
-    case "changed":
-      return file.modifiedByMeTime ? formatWhen(file.modifiedByMeTime) : t("size.none");
-    case "size":
-      if (file.size === undefined) return t("size.none");
-      return <span data-tip={t("tip.size", { size: formatSize(file.size), used: formatSize(file.quotaBytesUsed ?? file.size) })}>{formatSize(file.size)}</span>;
-    case "sharedBy":
-      return <PersonCell person={file.sharingUser ?? file.owners?.[0]} name={nameOf(file.sharingUser ?? file.owners?.[0])} />;
-    case "sharedDate":
-      return formatWhen(file.sharedWithMeTime);
-    case "opened":
-      return file.viewedByMeTime ? formatWhen(file.viewedByMeTime) : t("size.none");
-    case "reason":
-      return told.reason ?? "";
-    case "location":
-    case "origin":
-      return told.location ? <>{told.place === "folder" || !told.place ? <KindIcon kind="folder" size={18} /> : <Icon name={told.place} size={18} />} <span className="file-name">{told.location}</span></> : "";
-    case "trashed":
-      return formatWhen(file.trashedTime);
-    case "used":
-      return formatSize(file.quotaBytesUsed ?? file.size ?? "0");
-    case "activity":
-      return "";
-    case "recency": {
-      const when = recency(file);
-      return when ? formatWhen(when) : t("size.none");
-    }
-  }
-}
 
 const columnTitle: Record<Column, Parameters<typeof t>[0]> = {
   owner: "column.owner",
@@ -167,21 +122,7 @@ function headTip(sorted: TableProps["sorted"], column: Column | "name"): string 
 }
 
 /** An item as its name's tip says it: its name and kind, "plan.docx Word 파일 바로가기". */
-const nameTip = (file: DriveFile) => [file.name, kindName(shownKind(file)), file.mimeType === SHORTCUT && t("kind.shortcut")].filter(Boolean).join(" ");
-
-
-/** A person by their round picture and their name, as the lists show one. */
-export function PersonCell({ person, name }: { person?: DriveUser; name: string }) {
-  if (!person) return null;
-  return (
-    <>
-      <span className="avatar" aria-hidden>{initials(person.displayName || person.emailAddress)}</span>
-      <span className="file-name" data-tip={name}>{name}</span>
-    </>
-  );
-}
-
-const nameOf = (person?: DriveUser) => (person?.me ? t("owner.me") : person?.displayName || person?.emailAddress || "");
+const nameTip = (file: DriveFile) => joinSentences([file.name, kindName(shownKind(file)), file.mimeType === SHORTCUT && t("kind.shortcut")]);
 
 /** The middle of an item's icon, where its card is put beside. */
 const middleOf = (icon: HTMLElement) => {
@@ -196,13 +137,13 @@ export function FileTable(props: TableProps) {
   const [card, setCard] = useState<{ file: DriveFile; x: number; y: number; keyed?: boolean } | null>(null);
   const timer = useRef<number>(0);
   const box = useRef<HTMLDivElement>(null);
-  const fit = useFit(box, props.columns, props.main, layout, props.keep);
+  const fit = useFit(box, props.columns, props.main, layout, props.keep, useLabelled(files));
   const { columns } = fit;
   // The preview's arrows go through what the list shows.
   useEffect(() => setListed(files), [files]);
   usePagesMade(files);
-  // ⌥→ shows the card of the item the keyboard is on, beside its icon, with the keyboard in it
-  // as the original's, until Esc or a click outside it; the keyboard goes back to the item.
+  // ⌥→ shows the card of the item the keyboard is on, beside its icon, with the keyboard in
+  // it, until Esc or a click outside it; the keyboard goes back to the item.
   const cardId = props.card;
   useEffect(() => {
     const file = cardId ? files.find((item) => item.id === cardId) : undefined;
@@ -226,9 +167,10 @@ export function FileTable(props: TableProps) {
   // What an item does when it's used, the same for every one however often the list is drawn: only the items that changed are drawn again.
   const now = useRef(props);
   now.current = props;
+  const { point: placePoint, leave: placeLeave, flyout } = usePathFlyout(about.rootFolderId);
   const use = useMemo<Use>(() => ({
     select: (file, event) => now.current.onSelect(file, event),
-    // A folder seen by its name alone doesn't open, as the original's: its row says how to get in.
+    // A folder seen by its name alone doesn't open: its row says how to get in.
     open: (file) => void (isNamedOnly(file) || now.current.onOpen(file)),
     menu: (file, x, y) => now.current.onMenu(file, x, y),
     context: (file, event) => {
@@ -239,9 +181,8 @@ export function FileTable(props: TableProps) {
     more: (file) => (event) => {
       event.stopPropagation();
       if (!now.current.selected.has(file.id)) now.current.onSelect(file, event);
-      // Hung from the button's foot at its left, as the original's: to the right where the window has room, else ending there.
-      const box = event.currentTarget.getBoundingClientRect();
-      now.current.onMenu(file, box.left, box.bottom);
+      // Hung from the button's foot at its start: on from it where the window has room, else ending there.
+      ((box) => now.current.onMenu(file, startOf(box), box.bottom))(event.currentTarget.getBoundingClientRect());
     },
     act: (action, file) => now.current.onAction(action, file),
     dragStart: (file, event) => {
@@ -289,7 +230,9 @@ export function FileTable(props: TableProps) {
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCard(null), 300);
     },
-  }), []);
+    placePoint, placeLeave,
+    placeGo: (file) => goToPlace(file, about.rootFolderId),
+  }), [placePoint, placeLeave, about.rootFolderId]);
   // The keyboard comes into the list at one item: the one it was on, a picked one, or the first.
   const stop = files.some((file) => file.id === cursor) ? cursor : (files.find((file) => selected.has(file.id)) ?? files[0])?.id;
   const twice = useDoubleClick(() => now.current.files, (file) => use.open(file));
@@ -362,13 +305,14 @@ export function FileTable(props: TableProps) {
               <div role="gridcell">{props.group(file)}</div>
             </div>
           )}
-          <Row file={file} use={use} {...state(file)} columns={columns.join(" ")} quiet={props.quiet} bare={props.bare} inDrive={props.markDrives && Boolean(file.driveId)}
-            owner={columns.includes("owner") ? props.owner?.(file) : undefined} face={columns.includes("owner") ? props.ownerFace?.(file) : undefined} who={props.whoModified}
+          <Row file={file} use={use} {...state(file)} columns={columns.join(" ")} quiet={props.quiet} bare={props.bare} inDrive={file.driveId && !appPlaceOf(file) ? props.markDrives : false}
+            owner={columns.includes("owner") ? props.owner?.(file) : undefined} face={columns.includes("owner") ? props.ownerFace?.(file) : undefined} more={fit.wide && !props.datesAlone}
             reason={columns.includes("reason") ? props.reason?.(file) : undefined}
             location={columns.includes("location") || columns.includes("origin") ? props.location?.(file) : undefined} place={placeOf(file, about.rootFolderId)} />
         </Fragment>
       ))}
       {hoverCard}
+      {flyout}
     </div>
   );
 }
@@ -389,7 +333,7 @@ type Use = {
   drop: (file: DriveFile, event: DragEvent) => void;
   point: (file: DriveFile, event: MouseEvent) => void;
   leave: () => void;
-};
+} & PlaceUse;
 
 type ItemState = { selected: boolean; cursor: boolean; over: boolean; stop: boolean };
 
@@ -406,15 +350,16 @@ const draggable = (file: DriveFile, use: Use) => ({
 });
 
 /** An item as it is read out: its name and its kind, and what its marks say. */
-const saidOf = (file: DriveFile, inDrive = false) =>
+const saidOf = (file: DriveFile, inDrive: TableProps["markDrives"] = false) =>
   [
     file.name,
     kindName(shownKind(file)),
     file.mimeType === SHORTCUT && t("type.shortcuts"),
+    brokenOf(file) && t("row.unavailable"),
     saidLabels(file),
-    inDrive && t("row.inSharedDrive"),
-    file.shared && t("row.shared"),
     file.starred && t("nav.starred"),
+    inDrive && t("row.inSharedDrive"),
+    file.shared && inDrive !== "alone" && t("row.shared"),
     file.contentRestrictions?.some((restriction) => restriction.readOnly) && t("keep.lockedMark"),
   ]
     .filter(Boolean)
@@ -456,14 +401,16 @@ const Tile = memo(function Tile({ file, short, use, ...state }: { file: DriveFil
   );
 });
 
-type RowProps = { file: DriveFile; use: Use; columns: string; quiet?: boolean; bare?: boolean; inDrive?: boolean } & Told & ItemState;
+type RowProps = { file: DriveFile; use: Use; columns: string; quiet?: boolean; bare?: boolean; inDrive?: TableProps["markDrives"] } & Told & ItemState;
 
-const Row = memo(function Row({ file, use, columns, quiet, bare, inDrive, owner, face, who, reason, location, place, ...state }: RowProps) {
+const Row = memo(function Row({ file, use, columns, quiet, bare, inDrive, owner, face, more, reason, location, place, ...state }: RowProps) {
   const button = (action: RowAction) => (event: MouseEvent) => (event.stopPropagation(), use.act(action, file));
   const broken = whyBroken(file, use);
   // None in a window too narrow for any: no words make no column, not one without a name.
   const shown = columns.split(" ").filter(Boolean) as Column[];
   const named = isNamedOnly(file);
+  // Of an app's file only what reads it stands at its row's end.
+  const apps = appPlaceOf(file) !== undefined;
   return (
     <div
       role="row"
@@ -475,14 +422,14 @@ const Row = memo(function Row({ file, use, columns, quiet, bare, inDrive, owner,
     >
       <div className="cell name" role="gridcell" aria-label={saidOf(file, inDrive)}>
         <span className="icon-hover" onMouseEnter={(event) => use.point(file, event)} onMouseLeave={use.leave}>
-          <KindIcon kind={shownKind(file)} size={rowMarkSize(shownKind(file))} color={file.folderColorRgb} shared={file.shared}
+          <KindIcon kind={shownKind(file)} size={rowMarkSize(shownKind(file))} color={file.folderColorRgb} shared={file.shared && inDrive !== "alone"}
             limited={file.inheritedPermissionsDisabled} shortcut={file.mimeType.endsWith(".shortcut")} />
         </span>
         <span className="file-name" dir="auto" data-tip={nameTip(file)}>{file.name}</span>
         {file.labelInfo && <FileLabels file={file} />}
+        {file.starred && <Icon name="star" size={16} filled label={t("nav.starred")} />}
         {inDrive && <span className="row-mark" data-tip={t("row.sharedDriveMark")}><Icon name="sharedDrive" size={16} label={t("row.sharedDriveMark")} /></span>}
-        {file.shared && !isFolder(file) && <span className="row-mark" data-tip={t("row.shared")}><Icon name="people" size={16} label={t("row.shared")} /></span>}
-        {file.starred && <Icon name="star" size={14} filled label={t("nav.starred")} />}
+        {file.shared && inDrive !== "alone" && !isFolder(file) && <span className="row-mark" data-tip={t("row.shared")}><Icon name="people" size={16} label={t("row.shared")} /></span>}
         {file.contentRestrictions?.some((restriction) => restriction.readOnly) && <Icon name="lock" size={14} label={t("keep.lockedMark")} />}
         <OnDevice file={file} />
       </div>
@@ -493,27 +440,26 @@ const Row = memo(function Row({ file, use, columns, quiet, bare, inDrive, owner,
       ) : (
         shown.map((column) => (
           <div key={column} className={`cell col-${column}`} role="gridcell" aria-label={cellSaid(column, file)}>
-            {cell(column, file, { owner, face, who, reason, location, place })}
+            {cell(column, file, { owner, face, more, reason, location, place }, use)}
           </div>
         ))
       )}
       {!bare && <div className="cell actions" role="gridcell">
         <span className="hover-actions" hidden={quiet || broken !== null || named}>
-          <button className="icon-button small" tabIndex={-1} aria-label={t("row.share")} data-tip={tipWith(t("row.share"), "⌥⌘A")} data-tip-place="above" onClick={button("share")}>
+          {!apps && <button className="icon-button small" tabIndex={-1} {...keyed(t("row.share"), "⌥⌘A")} data-tip-place="above" onClick={button("share")}>
             <Icon name="share" size={18} />
-          </button>
+          </button>}
           {file.capabilities?.canDownload !== false && (
             <button className="icon-button small" tabIndex={-1} aria-label={t("row.download")} data-tip-place="above" onClick={button("download")}>
               <Icon name="download" size={18} />
             </button>
           )}
-          <button className="icon-button small" tabIndex={-1} aria-label={t("row.rename")} data-tip={tipWith(t("row.rename"), "⌥⌘E")} data-tip-place="above" disabled={file.capabilities?.canRename === false} onClick={button("rename")}>
+          {!apps && <><button className="icon-button small" tabIndex={-1} {...keyed(t("row.rename"), "⌥⌘E")} data-tip-place="above" disabled={file.capabilities?.canRename === false} onClick={button("rename")}>
             <Icon name="edit" size={18} />
           </button>
-          <button className="icon-button small" tabIndex={-1} aria-label={file.starred ? t("row.unstar") : t("row.star")}
-            data-tip={tipWith(file.starred ? t("row.unstar") : t("row.star"), "⌥⌘S")} data-tip-place="above" onClick={button("star")}>
+          <button className="icon-button small" tabIndex={-1} {...keyed(t(file.starred ? "row.unstar" : "row.star"), "⌥⌘S")} data-tip-place="above" onClick={button("star")}>
             <Icon name="star" size={18} filled={file.starred} />
-          </button>
+          </button></>}
         </span>
         <button className="icon-button small" tabIndex={state.stop ? 0 : -1} aria-label={moreTip()} data-tip={moreTip()} data-tip-place="above" aria-haspopup="menu" onClick={use.more(file)}>
           <Icon name="more" size={18} />

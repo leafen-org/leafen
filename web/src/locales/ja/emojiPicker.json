@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "アイコンピッカーを閉じる",
     "label": "アイコンを選択"
   },
   "tabs": {
@@ -14,13 +13,12 @@
     "ariaLabel": "アイコンを削除"
   },
   "emoji": {
-    "searchPlaceholder": "フィルター",
+    "searchPlaceholder": "絵文字を検索",
     "searchLabel": "アイコンを検索",
     "randomLabel": "ランダム",
     "gridLabel": "絵文字",
     "noResults": "「{{query}}」に一致するアイコンはありません。別の単語で検索するか、フィルターをクリアしてください。",
-    "noMatches": "検索結果なし",
-    "clearFilter": "入力をクリアする",
+    "noMatches": "該当なし",
     "skinTone": "肌の色を選択",
     "tones": {
       "0": "デフォルト",
@@ -31,16 +29,16 @@
       "5": "暗い肌の色"
     },
     "groups": {
-      "recent": "最近使った絵文字",
+      "recent": "最近",
       "callout": "コールアウト",
-      "people": "人々",
+      "people": "人物",
       "nature": "動物と自然",
       "food": "食べ物と飲み物",
-      "activity": "活動",
+      "activity": "アクティビティ",
       "travel": "旅行と場所",
-      "objects": "物",
+      "objects": "オブジェクト",
       "symbols": "記号",
-      "flags": "旗",
+      "flags": "国旗",
       "custom": "カスタム"
     },
     "groupsLabel": "絵文字のグループ",
@@ -50,18 +48,18 @@
   "icons": {
     "searchLabel": "アイコンを検索",
     "randomLabel": "ランダム",
-    "colorLabel": "アイコンの色を選択、{{color}}が選択されています",
+    "colorLabel": "アイコンの色を選択、{{color}}を選択中",
     "colorTip": "アイコンの色を選択",
     "colorGroupLabel": "アイコンの色",
-    "setColorLabel": "{{color}}として色を設定",
+    "setColorLabel": "色を{{color}}に設定",
     "sectionLabel": "アイコン",
     "recentLabel": "最近",
     "gridLabel": "アイコン",
     "colors": {
       "gray": "デフォルト",
       "lightgray": "ライトグレー",
-      "brown": "ブラウン",
-      "yellow": "黄",
+      "brown": "茶色",
+      "yellow": "黄色",
       "orange": "オレンジ",
       "green": "緑",
       "blue": "青",
@@ -69,29 +67,29 @@
       "pink": "ピンク",
       "red": "赤"
     },
-    "chooseEachTime": "毎回選択",
-    "noColor": "未選択",
+    "chooseEachTime": "毎回確認",
+    "noColor": "色なし",
     "colorChoicesLabel": "{{name}}アイコンの色",
     "groupsLabel": "アイコンのグループ",
     "groups": {
-      "people": "人々",
+      "people": "人物",
       "nature": "動物と自然",
       "food": "食べ物と飲み物",
-      "activity": "活動",
+      "activity": "アクティビティ",
       "travel": "旅行と場所",
-      "objects": "物",
+      "objects": "オブジェクト",
       "shapes": "矢印と図形",
       "symbols": "記号とコントロール"
     }
   },
   "custom": {
     "uploadFailed": "画像をアップロードできませんでした",
-    "added": "{{name}}がワークスペースに追加されました",
-    "addToLibrary": "ワークスペースの絵文字ライブラリに追加する",
+    "added": "{{name}}をワークスペースに追加しました",
+    "addToLibrary": "ワークスペースの絵文字ライブラリに追加",
     "back": "戻る",
     "link": {
       "or": "または",
-      "placeholder": "画像リンクを貼り付ける...",
+      "placeholder": "画像のリンクを貼り付け…",
       "next": "次へ",
       "noImage": "このリンクには画像が見つかりませんでした。",
       "pasteAnother": "{{mod}}+Vで別のリンクを貼り付けてみてください。"
@@ -101,21 +99,21 @@
     "add": {
       "button": "絵文字を追加",
       "title": "カスタム絵文字を追加",
-      "hint": "追加した絵文字は、ワークスペースの全員が使用できます。",
-      "upload": "画像アップロード",
+      "hint": "追加した絵文字は、ワークスペースの全員が使用できます",
+      "upload": "画像をアップロード",
       "name": "絵文字の名前",
-      "namePlaceholder": "お好きな名前を付けてください",
+      "namePlaceholder": "名前を入力",
       "cancel": "キャンセル",
-      "save": "保存する",
+      "save": "保存",
       "preview": "プレビュー",
       "unreadable": "この画像を読み取れません。",
-      "replace": "置換"
+      "replace": "置き換え"
     },
     "edit": {
       "title": "カスタム絵文字を編集"
     },
     "deleted": "（削除済み）",
-    "edited": "{{name}}が編集されました"
+    "edited": "{{name}}を編集しました"
   },
   "pageIconCard": {
     "title": "ページアイコン"

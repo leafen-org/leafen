@@ -1,7 +1,7 @@
 // Package realtime is the messenger's live line to the people and bots
-// connected to it, the same as Slack's real-time messaging: one websocket
-// per connection, opened with a short-lived ticket that rtm.connect hands
-// out, which carries Slack-shaped events ("hello", "message",
+// connected to it, the same as the Slack-compatible real-time messaging: one
+// websocket per connection, opened with a short-lived ticket that rtm.connect
+// hands out, which carries Slack-shaped events ("hello", "message",
 // "reaction_added", "user_typing", …) as JSON objects with a "type".
 //
 // A browser cannot put its sign-in on a websocket's opening request, so the
@@ -16,6 +16,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"sync"
 	"time"
 
@@ -175,17 +176,7 @@ func (hub *Hub) Send(accountIDs []string, event Event) {
 	hub.mu.Lock()
 	defer hub.mu.Unlock()
 	hub.keepLately(accountIDs, event, own)
-	var to []*connection
-	for _, id := range accountIDs {
-		if theirs, ok := own[id]; ok {
-			hub.sendOwn(id, theirs, "")
-			continue
-		}
-		for conn := range hub.connections[id] {
-			to = append(to, conn)
-		}
-	}
-	sendTo(to, event)
+	hub.sendEach(accountIDs, event, own, func(*connection) bool { return true })
 }
 
 // shown is what those of some accounts who hear another of an event hear
@@ -197,25 +188,49 @@ func (hub *Hub) shown(accountIDs []string, event Event) map[string]Event {
 	return hub.Shown(accountIDs, event)
 }
 
-// sendOwn queues one person's own of an event — nothing for nil — on their
-// connections, those that watch a file alone when one is named; the hub
-// held.
-func (hub *Hub) sendOwn(accountID string, event Event, file string) {
-	if event == nil {
-		return
-	}
-	var to []*connection
-	for conn := range hub.connections[accountID] {
-		if _, watches := conn.watches[file]; file == "" || watches {
-			to = append(to, conn)
+// sendEach queues an event on those of some people's connections that take it,
+// and in its place, for those who hear another of it (own), that one — nothing
+// for nil —, each written once however many hear it; the hub held.
+func (hub *Hub) sendEach(accountIDs []string, event Event, own map[string]Event, takes func(*connection) bool) {
+	to, others := []*connection{}, map[uintptr]*heardApart{}
+	for _, id := range accountIDs {
+		theirs, apart := own[id]
+		if apart && theirs == nil {
+			continue
+		}
+		for conn := range hub.connections[id] {
+			if !takes(conn) {
+				continue
+			}
+			if !apart {
+				to = append(to, conn)
+				continue
+			}
+			same := reflect.ValueOf(theirs).Pointer()
+			if others[same] == nil {
+				others[same] = &heardApart{event: theirs}
+			}
+			others[same].to = append(others[same].to, conn)
 		}
 	}
 	sendTo(to, event)
+	for _, one := range others {
+		sendTo(one.to, one.event)
+	}
+}
+
+// heardApart is what some connections hear in an event's place.
+type heardApart struct {
+	event Event
+	to    []*connection
 }
 
 // sendTo queues an event for some connections, the hub held, so every one
 // of them hears events in the same order — without the server's own keys.
 func sendTo(to []*connection, event Event) {
+	if len(to) == 0 {
+		return
+	}
 	data, err := json.Marshal(told(event))
 	if err != nil {
 		return

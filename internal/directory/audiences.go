@@ -36,7 +36,7 @@ func (audience TargetAudience) Domain(organization string) string {
 	return audience.ID + audienceDomain
 }
 
-// The limits of a target audience, as Google's.
+// The limits of a target audience.
 const (
 	longestAudienceName        = 40
 	longestAudienceDescription = 150

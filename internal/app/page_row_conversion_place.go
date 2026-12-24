@@ -38,5 +38,8 @@ func placeDatabasePageLeft(app core.App, request databaseRowToPageRequest, autho
 			return err
 		}
 	}
+	if err := bringLineComments(app, request.ParentID, authority.RowID); err != nil {
+		return err
+	}
 	return keepMoverFullAccess(app, request.PrincipalID, authority.WorkspaceID, authority.RowID, !request.FromTrashedSource, time.Now().UnixMilli())
 }

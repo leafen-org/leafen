@@ -5,19 +5,18 @@ import (
 	"strconv"
 	"time"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Focus mode, as Slack's moon button: until a time (or until it is turned
-// off) notifications are paused and every window of the person's goes quiet
-// (the focus_until pref), and their status says so when they let it
-// (auto_status_focus) and have none of their own. users.setFocus starts it
-// or changes how long it lasts, users.endFocus ends it.
+// Focus mode, the moon button: until a time (or until it is turned off)
+// notifications are paused and every window of the person's goes quiet (the
+// focus_until pref), and their status says so when they let it
+// (auto_status_focus) and have none of their own. users.setFocus starts it or
+// changes how long it lasts, users.endFocus ends it.
 func (w *web) registerFocus(api *slackapi.API) {
-	api.Handle("users.setFocus", changing(w.setFocus))
-	api.Handle("users.endFocus", changing(w.endFocus))
+	api.Handle(usersSetFocusMethod, changing(w.setFocus))
+	api.Handle(usersEndFocusMethod, changing(w.endFocus))
 }
 
 // The statuses the messenger puts on by itself, by the names each person
@@ -78,7 +77,7 @@ func (w *web) setFocus(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	}); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"focus_until": until}, nil
+	return slackapi.Answer(focusAnswer{FocusUntil: until}), nil
 }
 
 func (w *web) endFocus(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -124,7 +123,7 @@ func (w *web) keepFocus(ctx context.Context, me caller, until int64, status bool
 	}); err != nil {
 		return err
 	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "pref_change", "name": prefFocusUntil, "value": kept})
+	w.live.Send([]string{me.account.UserID}, prefChanged(prefFocusUntil, kept))
 	announce := w.announceUser
 	if status {
 		announce = w.announceStatus
@@ -134,6 +133,12 @@ func (w *web) keepFocus(ctx context.Context, me caller, until int64, status bool
 	}
 	_, err := w.announceDND(ctx, me)
 	return err
+}
+
+// hoursOf is where a person stands by their working hours alone, now: a
+// snooze, or notifications taken again outside them, changes nothing of it.
+func (w *web) hoursOf(prefs map[string]string) dndState {
+	return dndAt(scheduleFrom(prefs), w.now(), time.Time{}, time.Time{})
 }
 
 // offHoursLook is the longest a person who asked for the off-hours status
@@ -158,12 +163,12 @@ func (w *web) offHoursDue(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-		state := w.dndOf(prefs)
+		hours := w.hoursOf(prefs)
 		next := w.now().Add(offHoursLook)
-		if state.ScheduledPauseNow && !state.ScheduledPauseUntil.IsZero() && state.ScheduledPauseUntil.Before(next) {
-			next = state.ScheduledPauseUntil
-		} else if !state.ScheduledPauseNow && !state.NextStart.IsZero() && state.NextStart.Before(next) {
-			next = state.NextStart
+		if hours.ScheduledPauseNow && !hours.ScheduledPauseUntil.IsZero() && hours.ScheduledPauseUntil.Before(next) {
+			next = hours.ScheduledPauseUntil
+		} else if !hours.ScheduledPauseNow && !hours.NextStart.IsZero() && hours.NextStart.Before(next) {
+			next = hours.NextStart
 		}
 		_ = data.Write(ctx, func(writer *store.Writer) error { return writer.OffHoursNext(one.User, next.Unix()) })
 		w.offHoursOf(ctx, data, one, prefs)
@@ -173,7 +178,7 @@ func (w *web) offHoursDue(ctx context.Context) {
 // offHoursChanged looks at once at the off-hours status of one whose hours,
 // or whose asking for it, changed, in each organization of theirs: their
 // hours beginning again, or their no longer asking, takes off the one the
-// messenger put on — as Slack's does — and their hours ending puts it on.
+// messenger put on, and their hours ending puts it on.
 func (w *web) offHoursChanged(ctx context.Context, me caller) {
 	prefs, err := me.data.Prefs(ctx, me.user.PK)
 	if err != nil {
@@ -206,19 +211,18 @@ func (w *web) offHoursOf(ctx context.Context, data *store.Store, one store.Statu
 		return
 	}
 	asked := prefs[prefOffHours] == "true"
-	state := w.dndOf(prefs)
-	text, canonical, emoji, _ := statusNow(person.Profile, w.now())
-	off := asked && state.ScheduledPauseNow && !state.ScheduledPauseUntil.IsZero()
 	// Outside their hours by the hours alone: notifications taken again
-	// there leave it outside them.
-	outside := dndAt(scheduleFrom(prefs), w.now(), time.Time{}, time.Time{}).ScheduledPauseNow
+	// there, or a snooze, leave them outside them all the same.
+	hours := w.hoursOf(prefs)
+	outside := hours.ScheduledPauseNow
+	text, canonical, emoji, _ := statusNow(person.Profile, w.now())
 	switch {
 	case canonical == offHoursStatus && emoji == offHoursEmoji && (!asked || !outside):
 		none, never := "", int64(0)
 		w.changeStatus(ctx, data, one.User, one.Org, store.ProfileEdit{StatusText: &none, StatusEmoji: &none, StatusCanonical: &none,
 			StatusExpires: &never}, false, "")
-	case off && text == "" && emoji == "":
-		words, name, picture, ends := offHoursStatus, offHoursStatus, offHoursEmoji, state.ScheduledPauseUntil.Unix()
+	case asked && outside && !hours.ScheduledPauseUntil.IsZero() && text == "" && emoji == "":
+		words, name, picture, ends := offHoursStatus, offHoursStatus, offHoursEmoji, hours.ScheduledPauseUntil.Unix()
 		w.changeStatus(ctx, data, one.User, one.Org, store.ProfileEdit{StatusText: &words, StatusEmoji: &picture, StatusCanonical: &name,
 			StatusExpires: &ends}, false, "")
 	}

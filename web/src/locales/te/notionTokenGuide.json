@@ -2,32 +2,36 @@
   "region": "Notion టోకెన్ మార్గదర్శిని",
   "steps": [
     {
-      "title": "Leafen నుండి టోకెన్ పేజీని తెరవండి",
-      "caption": "Leafenలో “Notion టోకెన్ పేజీని తెరవండి” నొక్కితే Notion డెవలపర్ సాధనాలు కొత్త ట్యాబ్‌లో తెరుచుకుంటాయి."
+      "title": "Leafen నుంచి టోకెన్ పేజీని తెరవండి",
+      "caption": "Leafenలో, “Notion టోకెన్ పేజీని తెరవండి” అనేది కొత్త ట్యాబ్‌లో Notion డెవలపర్ సాధనాలను తెరుస్తుంది."
     },
     {
       "title": "కనెక్షన్ సృష్టించండి",
-      "caption": "app.notion.com/developers/connections (Notion డెవలపర్ సాధనాల్లోని “Developer connections”)లో “New connection” నొక్కండి."
+      "caption": "Notion డెవలపర్ సాధనాల్లోని “Developer connections” పేజీలో (app.notion.com/developers/connections), మీరు “New connection”పై క్లిక్ చేయండి."
     },
     {
       "title": "పేరు పెట్టి సృష్టించండి",
-      "caption": "“Connection name”లో Leafen లాంటి పేరు పెట్టి, “API token” అలాగే ఉంచి, “Create connection” నొక్కండి."
+      "caption": "“Connection name”లో దానికి పేరు పెట్టండి — ఉదాహరణకు Leafen —, “API token”ను అలాగే ఉంచి, “Token expiration”ను “No expiration” వద్ద ఉంచి, “Create connection”పై క్లిక్ చేయండి."
     },
     {
       "title": "తరలించాల్సిన పేజీలను ఎంచుకోండి",
-      "caption": "కనెక్షన్‌లోని “Content access”లో “Edit access” నొక్కి, తరలించాల్సిన పై స్థాయి పేజీలను ఎంచుకుని, “Save” నొక్కండి."
+      "caption": "కనెక్షన్ యొక్క “Content access”లో, మీరు “Edit access”పై క్లిక్ చేసి, గ్రూప్‌లను (మీ టీమ్‌స్పేస్‌లు, ప్రైవేట్ పేజీలు మొదలైనవి) తెరిచి, తరలించాల్సిన పైస్థాయి పేజీలను టిక్ చేసి, “Save”పై క్లిక్ చేయండి."
+    },
+    {
+      "title": "అది ఏమి చదవవచ్చో ఎంచుకోండి",
+      "caption": "“Configuration”లో మరింత కిందికి, “Capabilities” కింద “Read content” మరియు “Read comments” టిక్ చేయబడి ఉంటాయి, అలాగే “Read user information including email addresses” ఎంచుకోబడి ఉంటుంది."
     },
     {
       "title": "API టోకెన్‌ను కాపీ చేయండి",
-      "caption": "“Configuration”లో “Read content” టిక్ చేయబడిందో లేదో చూసి, “API token” పక్కన ఉన్న టోకెన్ (ntn_…) కాపీ చేయండి."
+      "caption": "“Configuration” పైభాగంలో, “API token” పక్కన ఉన్న కాపీ బటన్‌తో టోకెన్‌ను (ntn_…) కాపీ చేయండి."
     },
     {
-      "title": "Leafenలోకి టోకెన్‌ను ఉంచండి",
-      "caption": "Leafenకి తిరిగి వచ్చి, టోకెన్‌ను “Notion API టోకెన్” ఫీల్డ్‌లో పేస్ట్ చేసి, “టోకెన్ సేవ్ చేయండి” నొక్కండి."
+      "title": "Leafenలో టోకెన్‌ను ఉంచండి",
+      "caption": "తిరిగి Leafenలో, టోకెన్‌ను “Notion API టోకెన్” ఫీల్డ్‌లో పేస్ట్ చేసి, “టోకెన్ సేవ్ చేయండి”పై క్లిక్ చేయండి."
     },
     {
-      "title": "తరలించాల్సినవి ఎంచుకోండి",
-      "caption": "కనెక్షన్ చేరే పేజీలు, డేటాబేస్‌ల నుండి తరలించాల్సినవి ఎంచుకోండి. వెతకడం ద్వారా లోతైన పేజీలు కూడా దొరుకుతాయి."
+      "title": "ఏమి తరలించాలో ఎంచుకోండి",
+      "caption": "కనెక్షన్ యాక్సెస్ చేసే వాటిలో నుంచి తరలించాల్సిన పేజీలు మరియు డేటాబేస్‌లను మీరు ఎంచుకుంటారు. శోధన లోతుగా ఉన్న పేజీలను కూడా కనుగొంటుంది."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "డెవలపర్ సాధనాలు",
-    "devConnections": "డెవలపర్ కనెక్షన్లు",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "ప్రారంభించండి",
-      "వర్కర్స్",
-      "డెవలపర్ కనెక్షన్లు",
-      "వ్యక్తిగత యాక్సెస్ టోకెన్లు",
-      "MCP టోకెన్లు"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "కొత్త",
-    "newConnection": "కొత్త కనెక్షన్",
-    "columns": [
-      "కనెక్షన్",
-      "ఇన్స్టాల్ చేయగల వర్క్స్పేస్",
-      "ప్రామాణీకరణ రకం",
-      "యజమాని",
-      "సృష్టించబడింది"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "నా వర్క్స్పేస్",
-    "modalTitle": "కొత్త కనెక్షన్",
-    "modalLead": "కనెక్షన్ ద్వారా యాప్‌లు, ఏజెంట్‌లు, వర్క్‌ఫ్లోలు Notionకు లాగిన్ అవ్వగలవు. ఇది ఒక వర్క్‌స్పేస్ లేదా పలు వర్క్‌స్పేస్‌లను కవర్ చేయగలదు.",
-    "nameLabel": "కనెక్షన్ పేరు",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "ప్రామాణీకరణ పద్ధతి",
-    "apiToken": "API టోకెన్",
-    "apiTokenDesc": "ఒక వర్క్స్పేస్ కోసం సహకారులు పంచుకునే, స్వంత యాక్సెస్ సెట్టింగ్లు ఉన్న స్థిర API టోకెన్. దీన్ని Marketplaceలో ఉంచలేరు.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "వాడుకరి ఒక్కొక్కరికి OAuth 2.0, లాగిన్ అయిన వాడుకరి చేయగలిగిన వాటికే చేరుతుంది. ఇది వర్క్‌స్పేస్‌లలో పనిచేస్తుంది మరియు Marketplaceలో ఉంచవచ్చు.",
-    "terms": "కనెక్షన్ సృష్టించడం అంటే Notion డెవలపర్ నిబంధనలను అంగీకరించడం.",
-    "createButton": "కనెక్షన్ సృష్టించండి",
-    "connectionTabs": [
-      "కాన్ఫిగరేషన్",
-      "కంటెంట్ యాక్సెస్",
-      "ఏజెంట్ యాక్సెస్",
-      "వెబ్హుక్స్",
-      "యజమానులు"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "ఈ కనెక్షన్ ఉపయోగించగల పేజీలు మరియు డేటాబేస్లు",
-    "editAccess": "యాక్సెస్ సవరించండి",
-    "contentSearch": "పేజీలు లేదా టీమ్స్పేస్లను వెతకండి",
-    "pageAccessTitle": "పేజీ యాక్సెస్ నిర్వహణ",
-    "pageAccessDesc": "ఈ కనెక్షన్ ఏ పేజీలను చేరగలదో సెట్ చేయండి. లింక్ చేయని పేజీలను సెర్చ్ ద్వారా జోడించవచ్చు.",
-    "pagePick": "పేజీలను ఎంచుకోండి",
-    "pageSearch": "పేజీలను వెతకండి",
-    "privatePages": "ప్రైవేట్",
-    "topPages": "టాప్ లెవల్ పేజీలు",
-    "selectAll": "అన్నీ ఎంచుకోండి",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "టీమ్ వికీ",
-      "మీటింగ్ నోట్స్"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "రద్దు చేయండి",
-    "save": "సేవ్ చేయండి",
-    "tokenSectionTitle": "ఇంటిగ్రేషన్ టోకెన్",
-    "tokenSectionDesc": "ఈ వర్క్స్పేస్కు వెళ్లే API అభ్యర్థనలు ఈ టోకెన్తో ప్రామాణీకరించబడతాయి. దీన్ని కలిగి ఉన్న ఎవరైనా ఈ కనెక్షన్గా పనిచేయగలరు, కాబట్టి దీన్ని రహస్యంగా ఉంచండి.",
-    "wsLabel": "ఇన్స్టాల్ చేయగల వర్క్స్పేస్",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "సామర్థ్యాలు",
-    "capabilitiesDesc": "దీని API టోకెన్తో పిలిచినప్పుడు ఈ కనెక్షన్ చేయగలిగే పనులు",
-    "contentCapabilities": "కంటెంట్ సామర్థ్యాలు",
-    "readContent": "కంటెంట్ చదవడం",
-    "readContentDesc": "ఇప్పటికే ఉన్న పేజీలు మరియు డేటాబేస్ ఎంట్రీలను చూడవచ్చు"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Notion టోకెన్‌ను తయారు చేసి Leafenకు ఇవ్వడం"
 }

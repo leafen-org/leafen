@@ -1,7 +1,7 @@
 # Page plugins: the design
 
 New apps are built on Leafen's app platform
-([Building apps for the app platform](platform-apps.md)); page plugins already
+([Building an app for Leafen's app platform](platform-apps.md)); page plugins already
 made keep running, and a small tool that keeps its data in pages and databases
 can still be one. This file keeps its name because Leafen's code cites the
 page plugins' design by it.

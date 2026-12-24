@@ -77,6 +77,50 @@ func storeRoomTypingBeforeGraphWrite(
 	storeRoomTypingBeforeWrite(ctx, app, pages...)
 }
 
+// storeWorkspaceRoomsTyping stores the typing all of a workspace's open rooms
+// hold, before what makes something of many of its pages' words as they are
+// stored begins — a page's duplicate, with the pages under it, an export: left
+// to the rooms, it lacked what was typed in the seconds before it was asked for
+// (2026-12-24). What is typed once it goes on is after it.
+func storeWorkspaceRoomsTyping(ctx context.Context, app core.App, workspaceID string) {
+	authorization, ok := app.Store().Get(ygoRoomAuthorizationStoreKey).(*ygoRoomAuthorization)
+	if !ok || authorization.server == nil || !storesRoomTypingAhead(ctx, app) {
+		return
+	}
+	storeRoomTypingBeforeWrite(ctx, app, authorization.openRoomsOf(workspaceID)...)
+}
+
+// typingStoredKey marks the context of a change planned on text read just now
+// with its rooms' typing stored: stored again as the change reads the text for
+// itself, a letter typed in between would be a page changed since.
+type typingStoredKey struct{}
+
+// storeTypingBeforePageRead stores, ahead of a change planned on a page's
+// Markdown, the typing the page's open room holds, and those of the pages its
+// synced copies show, whose text the Markdown gives as well: an agent and the
+// public API read what was typed last (readPageText), and write by it. The
+// context it gives has the change's own read of the page not store it again.
+func storeTypingBeforePageRead(ctx context.Context, app core.App, pageID string) context.Context {
+	if !storesRoomTypingAhead(ctx, app) {
+		return ctx
+	}
+	if stored, _ := ctx.Value(typingStoredKey{}).(string); stored == pageID {
+		return ctx
+	}
+	pages := []string{}
+	// dropped read: stores typing ahead only; unread, those rooms store theirs as before
+	if err := app.DB().NewQuery(`
+		SELECT DISTINCT [[original]].[[page_id]] FROM {{leafen_blocks}} AS [[copy]]
+		CROSS JOIN {{leafen_blocks}} AS [[original]] ON [[original]].[[id]] =
+			CASE WHEN json_valid([[copy]].[[content]]) THEN json_extract([[copy]].[[content]], '$.syncedBlockId') END
+		WHERE [[copy]].[[page_id]] = {:pageId} AND [[copy]].[[type]] = {:type}
+	`).Bind(dbx.Params{"pageId": pageID, "type": graphBlockTypeSyncedBlock}).Column(&pages); err != nil {
+		pages = nil
+	}
+	storeRoomTypingBeforeWrite(ctx, app, append(pages, pageID)...)
+	return context.WithValue(ctx, typingStoredKey{}, pageID)
+}
+
 // openDatabasePagesOf names the pages of page's databases whose rooms are
 // open, but those named already.
 func openDatabasePagesOf(app core.App, pageID string, named []string) []string {

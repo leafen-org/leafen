@@ -1,0 +1,89 @@
+/* The security advisor's cards (Advisor.tsx): a mark, its title, what is so now — with why and its
+   buttons under it while it is open — and at the end putting it away and opening it. On a phone's
+   width the title stands over what is so. */
+.m-advice-group {
+  max-width: 1104px;
+  margin-block-start: 24px;
+}
+.m-advice-group > h2 {
+  margin: 0 0 12px;
+  color: var(--m-text);
+  font: 700 15px/1.4 var(--m-font);
+}
+.m-advice {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 252px) minmax(0, 1fr) 34px 34px;
+  align-items: start;
+  column-gap: 12px;
+  margin-block-end: 16px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-advice-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--m-hover-faint);
+  color: var(--m-danger-words);
+}
+.m-advice[data-good] > .m-advice-mark {
+  color: var(--m-kit-good);
+}
+.m-advice[data-away] > .m-advice-mark {
+  color: var(--m-text-dim);
+}
+.m-advice > h3 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 700 15px/24px var(--m-font);
+}
+.m-advice-said {
+  max-width: 560px;
+  line-height: 24px;
+}
+.m-advice-said > strong {
+  color: var(--m-text-bright);
+}
+.m-advice-said > p {
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+.m-advice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+.m-advice-buttons :is(.m-outline, .m-green) {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font: 700 13px/1 var(--m-font);
+}
+.m-advice-buttons a {
+  text-decoration: none;
+}
+.m-advice > .m-advice-open {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+@media (max-width: 767px) {
+  .m-advice {
+    grid-template-columns: 24px minmax(0, 1fr) 34px 34px;
+  }
+  .m-advice-said {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+}

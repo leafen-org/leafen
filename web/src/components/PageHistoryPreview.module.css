@@ -30,6 +30,23 @@
   font-size: 32px;
 }
 
+/* On a touch screen its name stands where the page's does, the table under
+   it running on to the screen's sides (PageHistoryDatabasePage.module.css):
+   on a phone 32px in. */
+[data-page-history-touch-preview] .historyPreviewDocument[data-history-full-page-database="true"] {
+  --history-page-table-side: calc(var(--history-canvas-side) + 8px);
+  padding-block-start: 4px;
+  padding-inline: calc(var(--history-page-table-side) - var(--history-canvas-side));
+}
+
+:global([data-phone="true"]) [data-page-history-touch-preview] .historyPreviewDocument[data-history-full-page-database="true"] {
+  --history-page-table-side: 32px;
+}
+
+[data-page-history-touch-preview] .historyPreviewDocument[data-history-full-page-database="true"] > h1 {
+  padding-inline: 0;
+}
+
 /* A database a restore keeps says it shows as it is now: a round grey box
    across the column under its name, its 12px words 12px in. */
 .historyPreviewDatabaseNow {
@@ -55,17 +72,6 @@
    PageHistoryDialog). */
 [data-page-history-preview][data-history-unshown="true"] .historyPreviewDocument {
   opacity: 0.3;
-}
-
-.historyPreviewIcon {
-  display: flex;
-  align-items: center;
-  width: 78px;
-  height: 78px;
-  margin-block: 0 12px;
-  margin-inline: 8px 0;
-  font-size: 78px;
-  line-height: 1;
 }
 
 /* The version's title as a page's: 40px, 700, 1.2. */
@@ -327,8 +333,8 @@
 }
 
 .historyPreviewCheckbox[data-checked="true"] {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
 }
 
 .historyPreviewQuote {

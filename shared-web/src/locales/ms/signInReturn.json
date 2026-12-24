@@ -1,0 +1,12 @@
+{
+  "title": "Sambungkan akaun",
+  "body": "Sambungkan akaun {service} anda ke Leafen milik {name}",
+  "app": "Aplikasi {app} akan menggunakan akaun ini.",
+  "help": "Pilih Sambungkan hanya jika anda sendiri yang memulakannya. Jika nama itu bukan nama anda, pilih Batal.",
+  "connect": "Sambungkan",
+  "cancel": "Batal",
+  "trialTitle": "Uji log masuk",
+  "trialBody": "Tunjukkan kepada {name} apa yang dinyatakan oleh {service} tentang anda",
+  "trialHelp": "Pilih Tunjukkan hanya jika anda sendiri sedang menguji log masuk ini. Jika nama itu bukan nama anda, pilih Batal.",
+  "trialConnect": "Tunjukkan"
+}

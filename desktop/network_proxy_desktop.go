@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"leafen.org/leafen/internal/netproxy"
+	"leafen.org/leafen/internal/typedvalues"
 )
 
 // NetworkProxy is the proxy this computer's Leafen goes out by — the app and
@@ -129,7 +130,7 @@ func (proxy *NetworkProxy) Set(input NetworkProxyInput) (NetworkProxyState, erro
 			strings.ContainsAny(input.NoProxy+input.Username, "\r\n") {
 			return NetworkProxyState{}, errNetworkProxy
 		}
-		next = networkProxyFile{Mode: "manual", URL: parsed.String(), NoProxy: strings.TrimSpace(input.NoProxy), Username: strings.TrimSpace(input.Username)}
+		next = networkProxyFile{Mode: "manual", URL: parsed.String(), NoProxy: strings.TrimSpace(typedvalues.PlainCommas(input.NoProxy)), Username: strings.TrimSpace(input.Username)}
 	}
 	store := platformSecretStore()
 	switch {

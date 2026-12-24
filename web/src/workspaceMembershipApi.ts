@@ -1,6 +1,8 @@
 import { request } from "./apiTransport";
+import { endSharedReads } from "./lib/sameTaskReads";
 import type { Session } from "./types";
 import {
+  workspaceChangeDecisions,
   workspaceMembershipOperations,
   workspaceMemberRoles,
   type WorkspaceChangeProbeResponse,
@@ -59,6 +61,10 @@ export type WorkspacePermissionGroupDetail = WorkspacePermissionGroup & {
   teamspaces?: { id: string; name: string; icon: string }[];
 };
 
+// How long an answer of the reader's visits serves the other parts of a start
+// that ask for them, as an answer of the account's state does (accountApi.ts).
+const PAGE_VISITS_SERVE_MS = 2000;
+
 export function createWorkspaceMembershipApi() {
   const sidebarLayoutPath = (workspaceId: string) =>
     workspaceMembershipOperations.readSidebarLayout.path.replace("{workspaceId}", encodeURIComponent(workspaceId));
@@ -83,11 +89,18 @@ export function createWorkspaceMembershipApi() {
       { method: workspaceMembershipOperations.recordPageVisit.method },
       session,
     ),
-    /** The reader's latest page visits in a workspace, newest first. */
-    readPageVisits: (session: Session, workspaceId: string, signal?: AbortSignal) => request<PageVisits>(
+    /**
+     * The reader's latest page visits in a workspace, newest first. The parts
+     * of a start that read them — the start page chosen at the pages'
+     * entrance, the sidebar's recent pages, Home's — open a moment apart, and
+     * share the one read, out and for a moment after (lib/sameTaskReads.ts),
+     * till a visit is sent; `askedAt` learns when the answer was asked for.
+     */
+    readPageVisits: (session: Session, workspaceId: string, signal?: AbortSignal, askedAt?: (at: number) => void) => request<PageVisits>(
       workspaceMembershipOperations.readPageVisits.path.replace("{workspaceId}", encodeURIComponent(workspaceId)),
       { method: workspaceMembershipOperations.readPageVisits.method, signal },
       session,
+      { shareWhileOut: true, answerServesMs: PAGE_VISITS_SERVE_MS, askedAt },
     ),
     /** The pages the reader edited last, for the home's "최근 편집". */
     readRecentEdits: (session: Session, workspaceId: string, signal?: AbortSignal) => request<RecentEdits>(
@@ -133,6 +146,8 @@ export function createWorkspaceMembershipApi() {
     /**
      * With `wait`, a member's check is held until another person changes the page list, up to 25 seconds;
      * with `pagesChangedSince`, it answers with the pages changed since when they say what changed.
+     * Sent with its token in its body, it only asks: what the screens share of reads out goes on, till it
+     * finds a change or fails, which they read again for (lib/sameTaskReads.ts).
      */
     probeWorkspaceChange: (
       session: Session,
@@ -150,7 +165,14 @@ export function createWorkspaceMembershipApi() {
         signal,
       },
       session,
-    ),
+      { asksOnly: true },
+    ).then((result) => {
+      if (result.decision === workspaceChangeDecisions.bootstrapRequired) endSharedReads();
+      return result;
+    }, (cause: unknown) => {
+      endSharedReads();
+      throw cause;
+    }),
     createWorkspace: (session: Session, input: WorkspaceCreateInput, signal?: AbortSignal) =>
       request<WorkspaceCreateResponse>(
         "/workspaces",

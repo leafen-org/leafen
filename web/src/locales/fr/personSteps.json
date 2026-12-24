@@ -12,7 +12,7 @@
   "codeLoading": "Création du code de récupération…",
   "codeKept": "J’ai enregistré ce code ailleurs que sur ce serveur",
   "show": "Afficher",
-  "showNote": "Il ne s’affiche que pour vous, cette fois-ci. Votre agent ne le voit jamais.",
+  "showNote": "Il ne s’affiche que pour vous, une seule fois. Votre agent ne le voit jamais.",
   "ended": "Cette demande est terminée. Demandez à votre agent de la préparer à nouveau.",
   "skip": "Ne pas le créer",
   "fields": {
@@ -28,7 +28,7 @@
     "proxyPassword": "Mot de passe du proxy",
     "appSecret": "Valeur secrète",
     "standbyCode": "Code du serveur de secours",
-    "secret": "Secret",
+    "secret": "Clé secrète",
     "tunnelToken": "Jeton du tunnel",
     "backupOpener": "Code de récupération ou mot de passe",
     "accountPassword": "Mot de passe du compte",

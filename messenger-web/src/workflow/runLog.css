@@ -1,0 +1,248 @@
+/* What a workflow did, a page of it: its runs in a table the page wide, one's own story beside
+   it. */
+.m-wf-log {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 0;
+}
+.m-wf-log-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 66px;
+  padding-inline: 16px;
+}
+.m-wf-log-head > button:first-child {
+  color: var(--m-link);
+}
+.m-wf-log-head h1 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 18px/27px var(--m-font);
+}
+.m-wf-log-head > span {
+  margin-inline: 10px auto;
+}
+.m-wf-log-whole {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  padding: 0 16px;
+}
+.m-wf-log-runs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.m-wf-log-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  block-size: 44px;
+  padding-inline: 12px 24px;
+  border: 1px solid var(--m-line);
+  font-size: 13px;
+}
+.m-wf-log-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-wf-log-bar button:is(:hover, [aria-expanded="true"], [data-on]) {
+  color: var(--m-text-bright);
+}
+.m-wf-log-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+.m-wf-log table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.m-wf-log :is(th, td) {
+  padding: 0 12px;
+  border-block-end: 1px solid var(--m-line);
+  text-align: start;
+  white-space: nowrap;
+}
+.m-wf-log th {
+  block-size: 36px;
+  color: var(--m-text-bright);
+  font-size: 13px;
+}
+.m-wf-log td {
+  position: relative;
+  max-inline-size: 260px;
+  block-size: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-wf-log :is(th, td):first-child {
+  inline-size: 216px;
+  border-inline-end: 1px solid var(--m-line);
+}
+.m-wf-log td:last-child {
+  min-inline-size: 104px;
+}
+.m-wf-log tbody tr {
+  cursor: pointer;
+}
+.m-wf-log tbody tr:hover {
+  background: var(--m-hover-faint);
+}
+.m-wf-log tbody tr[aria-selected="true"] {
+  background: var(--m-link-soft);
+}
+.m-wf-stands,
+.m-wf-log-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-wf-stands[data-status="completed"] > svg {
+  color: var(--m-send);
+}
+.m-wf-stands[data-status="failed"] > svg {
+  color: var(--m-danger);
+}
+.m-wf-log-more {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 12px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.m-wf-log tr:is(:hover, :focus-within) .m-wf-log-more {
+  display: inline-flex;
+}
+.m-wf-log-run {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 317px;
+  overflow-y: auto;
+  border: 1px solid var(--m-line);
+}
+.m-wf-log-run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 42px;
+  padding-inline: 20px 12px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-wf-log-run dl {
+  margin: 36px 32px 12px;
+}
+.m-wf-log-run dl > div {
+  margin-block-end: 4px;
+  overflow-wrap: anywhere;
+}
+.m-wf-log-run :is(dt, dd) {
+  display: inline;
+  margin: 0;
+}
+.m-wf-log-run dt {
+  font-weight: 700;
+}
+.m-wf-log-run > button {
+  margin-inline: 32px;
+}
+/* What it did, one under another, a line from each to the next. */
+.m-wf-log-run ol {
+  margin: 24px 20px;
+  padding: 0;
+  list-style: none;
+}
+.m-wf-log-run li {
+  position: relative;
+  padding-block: 0 22px; padding-inline: 26px 0;
+}
+.m-wf-log-run li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-start: -4px;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--m-icon);
+}
+.m-wf-log-run li[data-done]::before {
+  background: var(--m-send);
+}
+.m-wf-log-run li[data-status="failed"]::before {
+  background: var(--m-danger);
+}
+.m-wf-log-run li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block: 16px -7px;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--m-line);
+}
+.m-wf-log-run small {
+  display: block;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-menu-holder > .m-menu.m-wf-log-filter {
+  box-sizing: border-box;
+  inline-size: 304px;
+  padding: 0 24px 24px;
+}
+.m-wf-log-filter-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 -24px 12px;
+  padding: 16px 24px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-wf-log .m-wf-log-filter-head > button {
+  flex: none;
+  inline-size: auto;
+  padding: 0;
+}
+.m-wf-log-filter > :is(label, fieldset) {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-wf-log-filter > fieldset {
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.m-wf-log-filter input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 36px;
+  padding-inline: 6px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+}
+@media (max-width: 767px) {
+  .m-wf-log-whole {
+    flex-direction: column;
+  }
+  .m-wf-log-run {
+    inline-size: auto;
+  }
+}

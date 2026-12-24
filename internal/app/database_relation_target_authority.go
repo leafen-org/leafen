@@ -199,6 +199,13 @@ func authorizeRelationTargetReferences(
 			})
 		}
 	}
+	for _, target := range targets {
+		if _, admitted := sources[target.ID]; !admitted {
+			if err := relationTargetHeld(app, principalID, target.PageID, nil); err != nil {
+				return nil, 0, err
+			}
+		}
+	}
 	// The rows named, wherever they are, and those named nowhere, gone for
 	// good. Another page's rows the actor reads come in as references; this
 	// page's are the mutation's own.
@@ -245,7 +252,7 @@ func authorizeRelationTargetReferences(
 	// one of this page's that it holds stays the mutation's own.
 	for id, reference := range unreadable {
 		if _, admitted := rows[id]; !admitted {
-			return nil, 0, relationTargetUnreadable(app, principalID, current, id)
+			return nil, 0, relationTargetHeld(app, principalID, reference.PageID, relationTargetUnreadable(app, principalID, current, id))
 		}
 		if reference.PageID == pageID {
 			delete(rows, id)
@@ -270,6 +277,18 @@ func relationTargetUnreadable(app core.App, principalID string, current pageAuth
 		subject: "a relation value made here", from: current.Workspace.WorkspaceID, place: "the page " + rowID, to: workspaceID,
 		link: true, whole: rowDatabasePage(app, rowID),
 	})
+}
+
+// relationTargetHeld refuses a relation to a database or an item on the page
+// pageID as held, while an operation holds that page from the person; else
+// with refusal.
+func relationTargetHeld(app core.App, principalID, pageID string, refusal error) error {
+	if principalID != "" {
+		if busy := pageHeldForMember(app, principalID, pageID); busy != "" {
+			return refusalOnPage(pageBusyError(busy), pageID)
+		}
+	}
+	return refusal
 }
 
 // relationTargetRowsHidden are the named rows the actor's views leave out:

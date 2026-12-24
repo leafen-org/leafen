@@ -2,10 +2,6 @@ import { SwitchMark } from "@/components/Switch";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
-import type { AccountLanguagePreference } from "@/authWire.generated";
-import { currentLanguagePreference, setLanguagePreference } from "@/i18n";
-import { languageChoices } from "@/i18n/languages";
-import { createAccountLanguageService } from "@/lib/accountLanguageService";
 import { saveDisplayPreferences, useDisplayPreferences, type AccountDisplayPreferences } from "@/lib/displayPreferences";
 import { useContrast, type ContrastPref } from "@/lib/contrast";
 import { readStartPage, saveStartPage, START_PAGES, type StartPage } from "@/lib/startPage";
@@ -17,9 +13,9 @@ import { useTimeZoneChoices } from "@/lib/useTimeZoneChoices";
 import type { Session } from "@/types";
 import { styles } from "./accountSettingsStyles";
 import { AppSelect } from "@/components/AppSelect";
-import { confirmAction } from "@/components/ConfirmActionDialog";
 import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
 import { useShownChanges } from "@/lib/shownChanges";
+import { AccountLanguageRow } from "./AccountLanguageRow";
 import { FirstRunSkipped } from "./FirstRunSkipped";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
@@ -63,16 +59,11 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
   /** A touch screen's password and passkey rows, over the theme (AccountSecurityShare.tsx); nothing elsewhere. */
   signIn?: ReactNode;
 }) {
-  const { t, i18n } = useTranslation(["workspaceSettingsDialog", "blockItem"]);
+  const { t } = useTranslation(["workspaceSettingsDialog", "blockItem"]);
   const { phone: phoneScreen, touch } = useSidebarLayout(true);
   const phoneApp = isPhoneApp();
   const [themePref, setThemePref] = useTheme();
   const [contrastPref, setContrastPref] = useContrast();
-  const [language, setLanguage] = useState(() => currentLanguagePreference(session.user.id));
-  // The language changed elsewhere — by an agent, in another tab — moves the
-  // page to it (useAccountLanguageFollow), and the field follows it, not
-  // only the words around it (2026-12-02: it said the old one till reopened).
-  useEffect(() => { setLanguage(currentLanguagePreference(session.user.id)); }, [i18n.resolvedLanguage, session.user.id]);
   const [error, setError] = useState("");
   // Which part of the page the failure is told in: by the control, not at its end.
   const [failedIn, setFailedIn] = useState<"input" | "languageTime" | "viewHistory" | "search">("languageTime");
@@ -81,10 +72,9 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
   const [viewHistory, setViewHistory] = useState<boolean | null>(null);
   // Where the organization shows everyone or no one, it decides, not the person.
   const [viewDisplay, setViewDisplay] = useState<"person" | "shown" | "hidden">("person");
-  const pending = useShownChanges<AccountDisplayPreferences & { language: string; viewHistory: boolean }>();
+  const pending = useShownChanges<AccountDisplayPreferences & { viewHistory: boolean }>();
   const saved = useDisplayPreferences();
   const display = { ...saved, ...pending.shown };
-  const shownLanguage = pending.shown.language ?? language;
   const shownViewHistory = pending.shown.viewHistory ?? viewHistory;
   // While automatic the zone shown is the device's.
   const shownTimeZone = display.timeZoneAuto ? deviceTimeZone() : display.timeZone || deviceTimeZone();
@@ -96,7 +86,6 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
     <option key={zone} value={zone} data-description={offset} data-trigger-label={label}
       data-group={index === 0 ? t("timeZoneCurrent") : t("timeZoneChoose")}>{place}</option>
   )), [zoneChoices, t]);
-  const languages = useMemo(() => languageChoices(i18n.language), [i18n.language]);
   const [startPage, setStartPage] = useState<StartPage>(() => readStartPage(session.user.id, workspaceId ?? ""));
   useEffect(() => {
     setStartPage(readStartPage(session.user.id, workspaceId ?? ""));
@@ -139,26 +128,6 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
     void pending.change({ numberFormat }, () => saveDisplayPreferences(session, { numberFormat }), "display")
       // Numbers everywhere show it, so the app starts again with it.
       .then(() => window.location.reload(), refused("languageTime"));
-  }
-
-  async function changeLanguage(next: string) {
-    const name = next === "system" ? t("languageSystem") : languages.find((option) => option.value === next)?.label ?? next;
-    // Asks first: the whole app starts again in it. Its
-    // Korean writes "…로" after a language's name; the system
-    // option, Leafen's own, has a line of its own ("시스템 설정으로").
-    const confirmed = await confirmAction({
-      message: t("languageChangeConfirm", { language: name, context: next === "system" ? "system" : undefined }),
-      confirmLabel: t("languageChangeAction"),
-      cancelLabel: t("common:actions.cancel"),
-      danger: true,
-    });
-    if (!confirmed) return;
-    setError("");
-    void pending.change({ language: next }, async () => {
-      await createAccountLanguageService(session).save(next as AccountLanguagePreference);
-      setLanguage(next);
-      setLanguagePreference(next, session.user.id);
-    }, "language").catch(refused("languageTime"));
   }
 
   // A phone lays the start page under the theme and the privacy last, under its own
@@ -303,29 +272,7 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
       </section>}
       <section className={styles.section} role="region" aria-label={t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}>
         <div className={styles.sectionTitle}>{t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}</div>
-        {phoneApp ? null : <div className={styles.securityRow}>
-          <div className={styles.securityInstruction}>
-            <strong>{t("languageField")}</strong>
-            <span>{t("languageDescription")}</span>
-          </div>
-          {/* The language list: 240px from the select's left edge, a
-              scrollbar that takes room inside it (MenuSelect's settings
-              list), past the settings window's right one where it runs out
-              (1440 window: 1163.5–1403.5 beside a window ending at 1368),
-              right on the button's edge (2026-11-14: 178..684 under
-              150..178). */}
-          <AppSelect look="setting" menuWidth={240} menuAlign="start" menuGap={0} unmarked
-            aria-label={t("languageField")}
-            value={shownLanguage}
-            data-waiting-note={pending.note("language")}
-            onChange={(event) => void changeLanguage(event.target.value)}
-          >
-            {languages.map((option) => (
-              <option key={option.value} value={option.value} data-description={option.name}>{option.label}</option>
-            ))}
-            <option value="system">{t("languageSystem")}</option>
-          </AppSelect>
-        </div>}
+        <AccountLanguageRow session={session} onRefused={(why) => { setFailedIn("languageTime"); setError(why); }} />
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("numberFormatField")}</strong>

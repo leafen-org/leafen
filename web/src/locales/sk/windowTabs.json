@@ -11,7 +11,7 @@
   "openOnWeb": "Otvoriť na webe",
   "close": "Zavrieť",
   "closeOthers": "Zavrieť ostatné karty",
-  "reopen": "Znova otvoriť kartu",
+  "reopen": "Znova otvoriť zavretú kartu",
   "closeName": "Zavrieť {{name}}",
   "menuOf": "Ponuka karty {{name}}",
   "pinnedName": "{{name}}, pripnutá",

@@ -462,7 +462,7 @@ func cleanPageDuplicationFile(
 		if !workspaceFileRecordBelongsTo(record, expected.WorkspaceID) {
 			return errPageDuplicationConflict
 		}
-		referenced, err := findActiveProductFileReference(app, record.Id)
+		referenced, err := findHeldProductFile(app, record.Id, true)
 		if err != nil || referenced {
 			return errors.Join(errPageDuplicationConflict, err)
 		}
@@ -487,7 +487,7 @@ func cleanPageDuplicationFile(
 		if err != nil {
 			return err
 		}
-		referenced, err := findActiveProductFileReference(txApp, task.TargetFileID)
+		referenced, err := findHeldProductFile(txApp, task.TargetFileID, true)
 		if err != nil || referenced {
 			return errors.Join(errPageDuplicationConflict, err)
 		}

@@ -155,13 +155,32 @@ export function fileAttachmentAddress(file: FileAttachment) {
   return /^https?:\/\//iu.test(file.url.trim()) ? blockWebAddress(file.url) : "";
 }
 
+/**
+ * Whether a file shows as a picture: by its type, or by its address's or
+ * name's extension; a linked file also when it is a photo of the service
+ * page covers come from, whose addresses name no extension
+ * ("https://images.unsplash.com/photo-…?w=800"). Another linked address
+ * without one stays a link, as the cell can't tell what it holds.
+ */
 export function isImageAttachment(file: FileAttachment) {
   return (
     file.type?.startsWith("image/") ||
     file.url.startsWith("data:image/") ||
     IMAGE_EXT.test(file.name) ||
-    IMAGE_EXT.test(file.url)
+    IMAGE_EXT.test(file.url) ||
+    (file.source === "external" && isPhotoServiceAddress(file.url))
   );
+}
+
+const PHOTO_SERVICE_HOSTS = new Set(["images.unsplash.com"]);
+
+function isPhotoServiceAddress(url: string) {
+  try {
+    const parsed = new URL(url.trim());
+    return /^https?:$/u.test(parsed.protocol) && PHOTO_SERVICE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 export function isPreviewableImageAttachment(file: FileAttachment) {

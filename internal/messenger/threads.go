@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/messenger/nameform"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -19,7 +20,8 @@ import (
 func (w *web) registerMore(api *slackapi.API) {
 	api.Handle(conversationsRepliesMethod, reading(w.conversationsReplies))
 	api.Handle(reactionsAddMethod, changing(w.reactionsAdd))
-	api.Handle("chat.deleteAttachment", changing(w.chatDeleteAttachment))
+	api.Handle(chatDeleteAttachmentMethod, changing(w.chatDeleteAttachment))
+	api.Handle(chatInfosMethod, reading(w.chatInfos))
 	api.Handle(reactionsRemoveMethod, changing(w.reactionsRemove))
 	api.Handle(chatUpdateMethod, changing(w.chatUpdate))
 	api.Handle(chatDeleteMethod, changing(w.chatDelete))
@@ -88,8 +90,8 @@ func (w *web) conversationsReplies(ctx context.Context, call *slackapi.Call) (sl
 	}
 	var page []store.Stored
 	more := false
-	// The parent first, whatever the times asked, as Slack's; its replies
-	// after it, those between oldest and latest.
+	// The parent first, whatever the times asked; its replies after it, those
+	// between oldest and latest.
 	if after == 0 {
 		page = []store.Stored{parent}
 	}
@@ -121,7 +123,7 @@ func (w *web) conversationsReplies(ctx context.Context, call *slackapi.Call) (sl
 // emojiRule is what a reaction's name may be: an emoji's short name without
 // its colons, with a skin tone after it or not.
 // (100 letters at most before the skin tone, counted apart — bounded_rules.go.)
-var emojiRule = boundedRule{rule: regexp.MustCompile(`^[\p{Ll}\p{Lo}\p{N}_+'-]+(::skin-tone-[2-6])?$`), most: 100, counted: beforeSkinTone}
+var emojiRule = boundedRule{rule: regexp.MustCompile(`^` + nameform.Emoji + `(::skin-tone-[2-6])?$`), most: 100, counted: beforeSkinTone}
 
 func (w *web) react(ctx context.Context, call *slackapi.Call, add bool) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
@@ -283,8 +285,8 @@ func (w *web) editable(ctx context.Context, me caller, message store.Stored) err
 
 // deletable refuses whoever may not delete a message: its writer may, where
 // the workspace has them, and its administrators any in a channel they are
-// in — an app's bot's among them —, as Slack's account types have it; a
-// workflow's as the workspace says. A guest deletes none (guests.go).
+// in — an app's bot's among them —, by the account types; a workflow's as the
+// workspace says. A guest deletes none (guests.go).
 func (w *web) deletable(ctx context.Context, me caller, channel store.Channel, message store.Stored) error {
 	own := message.User == me.user.PK && message.Bot == me.bot
 	if me.app != "" {
@@ -319,18 +321,15 @@ func (w *web) deleteMessage(ctx context.Context, me caller, channel store.Channe
 	}); err != nil {
 		return err
 	}
-	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, messageDeleted(channel, message.TS, store.TS(now.UnixMicro())))
-	}
+	w.tellDeleted(ctx, me, channel, message.TS)
 	if message.Metadata != "" {
 		if people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{message.User}); err == nil {
 			w.tellMetadata(ctx, me, channel, nil, messageObject(message, people, me.workspace.ID))
 		}
 	}
-	// Its files are no longer shared there, as Slack's file_unshared.
+	// Its files are no longer shared there.
 	for _, file := range message.Files {
-		w.tellChannel(ctx, me, channel, realtime.Event{"type": "file_unshared", "file_id": file.ID, "file": map[string]any{"id": file.ID},
-			channelKey: channel.ID, "event_ts": store.TS(now.UnixMicro())})
+		w.tellFileUnshared(ctx, me, channel, file.ID)
 	}
 	return nil
 }

@@ -81,8 +81,11 @@ export function GalleryWindow({ sections, size, layout, contentPreview, renderCa
     listRef, count: entries.length, threshold: 0, pinned,
     // Each card's line, its group's where the gallery is grouped (GalleryView's lineOf), a folded group's none.
     lines: () => sections.flatMap((section) => section.collapsed ? [] : section.rows.map((row) => grouped ? groupLine(section.key, row.id) : row.id)),
-    // A head 48px under the group before; a line of cards with their preview and a line of values, 16px under the one before.
-    estimateSize: (index) => entries[index]?.kind === "head" ? 68 : 236,
+    // A head 48px under the group before; a line of cards with their preview and a line of values, 16px under the one before; and one of the "+ 새 페이지" alone, at its least.
+    estimateSize: (index) => {
+      const entry = entries[index];
+      return entry?.kind === "head" ? 68 : entry && entry.line * columns >= sections[entry.section].rows.length ? 45 : 236;
+    },
     getItemKey: (index) => entries[index]?.key ?? index,
   });
   const cards = useMemo(() => sections.flatMap((section) => section.collapsed ? [] : section.rows), [sections]);
@@ -90,7 +93,7 @@ export function GalleryWindow({ sections, size, layout, contentPreview, renderCa
     listRef, items: cards,
     reveal: (row) => {
       const index = entryOf(row.id);
-      if (index >= 0) windowed.reveal(index);
+      if (index >= 0) windowed.reveal(index, "center");
     },
     parts: (row) => [{
       text: findText(row),

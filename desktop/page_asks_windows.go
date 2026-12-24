@@ -5,14 +5,16 @@ package main
 import "golang.org/x/sys/windows"
 
 // What a page in the app's windows on Windows asks to use is answered here,
-// for every web view the app has — a window's own (new_window_windows.go), a
-// tab's and each frame in a tab's page (window_tabs_windows_hears.go) —, by
+// for every web view the app has — a window's own (new_window_windows.go) and
+// a tab's (window_tabs_windows_hears.go) — and each frame in its pages, by
 // the app's rule (page_asks.go) and the address WebView2 gives with the ask.
 // WebView2 asks the person itself where the app leaves it the answer, as
 // Edge does, over the window and naming the page's site: the camera and the
 // microphone; and the clipboard, which the app's own page reads only on the
 // person's press of its own Paste (shared-web/src/copyParts.ts readPaste),
-// as the paste keys do, while another site asks first.
+// as the paste keys do, while another site asks first. The location is asked
+// for by the app, as on a Mac and Linux (page_asks_location.go): WebView2
+// would keep a no for good, with no place in the app to take it back.
 //
 // Wails answers a window's own web view too, before the app hears it, with
 // nothing given (window.go windowsAsksLeftToApp), so an ask the app hasn't
@@ -22,7 +24,10 @@ import "golang.org/x/sys/windows"
 const (
 	permissionArgsGetURI        = 3
 	permissionArgsGetKind       = 4
+	permissionArgsGetPressed    = 5
 	permissionArgsPutState      = 7
+	permissionArgsGetDeferral   = 8
+	deferralComplete            = 3
 	permissionArgsPutHandled    = 10 // ICoreWebView2PermissionRequestedEventArgs2
 	frameAddPermissionRequested = 24 // ICoreWebView2Frame3
 )
@@ -38,6 +43,13 @@ const (
 	// page do (window.go): the messenger's sounds and players.
 	webViewAsksDownloads = 7
 	webViewAsksAutoplay  = 9
+	// What else a page may ask for, each of which WebView2 asks the person.
+	webViewAsksNotices = 4
+	webViewAsksSensors = 5
+	webViewAsksFiles   = 8
+	webViewAsksFonts   = 10
+	webViewAsksMIDI    = 11
+	webViewAsksWindows = 12
 )
 
 // WebView2's answers (COREWEBVIEW2_PERMISSION_STATE).
@@ -94,10 +106,25 @@ func askAnswered(kind int32, address string) int32 {
 	return webViewRefuses
 }
 
-// hearPageAsks has the app answer what a web view's pages ask to use.
+// hearPageAsks has the app answer what a web view's pages ask to use, and
+// what each frame in them does. A frame there already as the app begins to
+// hear is not heard: none is, in the page a window starts on.
 func hearPageAsks(webView *comObject) {
+	letGoOfGiven(webView)
+	declined := map[string]bool{}
 	hearEvent(webView, coreWebView2AddPermissionRequested, &iidPermissionRequestedHandler, func(args *comObject) {
-		answerPageAsk(args, false)
+		answerPageAsk(args, webView, declined)
+	})
+	fuller := webView.comAs(&iidWebView4)
+	if fuller == nil {
+		return
+	}
+	defer fuller.release()
+	hearEvent(fuller, coreWebView2AddFrameCreated, &iidFrameCreatedHandler, func(args *comObject) {
+		if frame := args.comPart(frameCreatedArgsGetFrame); frame != nil {
+			hearFrameAsks(frame)
+			frame.release()
+		}
 	})
 }
 
@@ -112,7 +139,7 @@ func hearFrameAsks(frame *comObject) {
 	}
 	defer fuller.release()
 	hearEvent(fuller, frameAddPermissionRequested, &iidFramePermissionRequestedHandler, func(args *comObject) {
-		answerPageAsk(args, true)
+		answerPageAsk(args, nil, nil)
 		if handled := args.comAs(&iidPermissionArgs2); handled != nil {
 			handled.call(permissionArgsPutHandled, 1)
 			handled.release()
@@ -120,12 +147,64 @@ func hearFrameAsks(frame *comObject) {
 	})
 }
 
-// answerPageAsk gives WebView2 the app's answer to an ask, a frame's or its
-// page's: a frame's as at no address of the app's own.
-func answerPageAsk(args *comObject, inFrame bool) {
-	address, _ := argsAddress(args, permissionArgsGetURI)
-	if inFrame {
-		address = ""
+// answerPageAsk gives WebView2 the app's answer to an ask: the page's a web
+// view is on, or a frame's, for which webView is nil, as at no address of the
+// app's own or its servers'. WebView2 names the site that asks alone; where
+// that is the page's, the page's address says which page of it. declined are
+// the sites the person said no to in the web view (askLocationAt).
+func answerPageAsk(args, webView *comObject, declined map[string]bool) {
+	inFrame, address := webView == nil, ""
+	if !inFrame {
+		address, _ = argsAddress(args, permissionArgsGetURI)
+		if page, ok := argsAddress(webView, coreWebView2GetSource); ok && siteOf(page) != "" && siteOf(page) == siteOf(address) {
+			address = page
+		}
 	}
-	args.call(permissionArgsPutState, uintptr(askAnswered(args.comNumber(permissionArgsGetKind), address)))
+	kind := args.comNumber(permissionArgsGetKind)
+	answer := askAnswered(kind, address)
+	if answeredByApp(kind, address) || inFrame && answer != webViewAsksPerson {
+		keepNoAnswer(args)
+	}
+	if kind == webViewAsksLocation && answer == webViewAsksPerson {
+		askLocationAt(args, address, declined)
+		return
+	}
+	args.call(permissionArgsPutState, uintptr(answer))
+}
+
+// askLocationAt has the person asked whether the page at an address may have
+// the location, WebView2 waiting for what they say. Told no, the web view's
+// page isn't asked about again till the person presses what asks for it: one
+// that asks by itself, over and over, has them asked once.
+func askLocationAt(args *comObject, address string, declined map[string]bool) {
+	site := siteOf(address)
+	if declined[site] && args.comNumber(permissionArgsGetPressed) == 0 {
+		args.call(permissionArgsPutState, webViewRefuses)
+		return
+	}
+	// Held by another of its interfaces, the ask is there still as they answer.
+	held := args.comAs(&iidPermissionArgs2)
+	if held == nil {
+		args.call(permissionArgsPutState, webViewRefuses)
+		return
+	}
+	waits := args.comPart(permissionArgsGetDeferral)
+	if waits == nil {
+		held.release()
+		args.call(permissionArgsPutState, webViewRefuses)
+		return
+	}
+	askForLocation(address, func(yes bool) {
+		onMain(func() {
+			declined[site] = !yes
+			answer := webViewRefuses
+			if yes {
+				answer = webViewGives
+			}
+			held.call(permissionArgsPutState, uintptr(answer))
+			waits.call(deferralComplete)
+			waits.release()
+			held.release()
+		})
+	})
 }

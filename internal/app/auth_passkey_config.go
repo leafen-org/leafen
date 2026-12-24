@@ -25,7 +25,11 @@ var (
 // A revoked/shortened native session still consumes its WebAuthn challenge.
 // Cleanup must retain that receipt through the ticket lifetime; other sessions
 // retain their ordinary expiry. The expression index and cleanup share this.
-var passkeySessionCleanupTimeSQL = fmt.Sprintf("CASE WHEN [[request_id]] GLOB 'passkey-login:*' THEN max([[expires_at]], [[created_at]] + %d) ELSE [[expires_at]] END", passkeyCeremonyTTLSeconds*1000)
+var passkeySessionCleanupTimeSQL = fmt.Sprintf(
+	"CASE WHEN [[request_id]] GLOB '"+passkeyLoginRequests+"*' "+
+		"THEN max([[expires_at]], [[created_at]] + %d) ELSE [[expires_at]] END",
+	passkeyCeremonyTTLSeconds*1000,
+)
 
 // Why passkeys are unavailable, as the capability says it: the server has
 // no address of its own, only a quick tunnel's that changes when it restarts

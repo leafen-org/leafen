@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/reearth/ygo/crdt"
 )
 
 // A database item is found by search as a page is: its title,
@@ -139,25 +139,27 @@ func buildSearchRowProjection(app core.App, dirty storedSearchDirty, closed sear
 		// (workspace_search_passage.go).
 		parts = append(parts, searchBlockText(text))
 	}
-	partial := false
-	if parts, err = appendSearchRowPageBody(app, dirty.WorkspaceID, dirty.PageID, names, closed, parts, &partial); err != nil {
-		return searchPageProjection{}, false, err
-	}
-	// The documents its file properties hold follow, as their words reach
-	// whoever may read the page.
-	propertyFiles, err := searchPropertyFileTexts(app, dirty.PageID, func(propertyID string) bool {
-		return rules[source.DataSourceID][propertyID] != nil
-	})
-	if err != nil {
-		return searchPageProjection{}, false, err
+	// A row held for ending the server again and again is found by its values
+	// alone (workspace_search_item_window.go).
+	partial, propertyFiles := dirty.held, []searchFileText{}
+	if !dirty.held {
+		if parts, err = appendSearchRowPageBody(app, dirty.WorkspaceID, dirty.PageID, names, closed, parts, &partial); err != nil {
+			return searchPageProjection{}, false, err
+		}
+		// The documents its file properties hold follow, as their words reach
+		// whoever may read the page.
+		if propertyFiles, err = searchPropertyFileTexts(app, dirty.PageID, func(propertyID string) bool {
+			return rules[source.DataSourceID][propertyID] != nil
+		}); err != nil {
+			return searchPageProjection{}, false, err
+		}
 	}
 	for _, file := range propertyFiles {
-		parts = appendSearchFileText(parts, file, &partial)
+		if parts, err = appendSearchFileWords(app, parts, file, &partial); err != nil {
+			return searchPageProjection{}, false, err
+		}
 	}
-	body := strings.Join(parts, "\n")
-	if utf8.RuneCountInString(body) > maxWorkspaceSearchBodyRunes {
-		return searchPageProjection{}, false, errors.New(errorCodeWorkspaceSearchDocumentTooLarge)
-	}
+	body := strings.Join(fitSearchBody(parts, &partial), "\n")
 	return searchPageProjection{
 		PageID: dirty.PageID, WorkspaceID: dirty.WorkspaceID, OwnerID: source.OwnerID,
 		Title: title, TitleFolded: foldSearchText(titleWords), Body: body, BodyFolded: foldSearchText(body),
@@ -170,12 +172,11 @@ func buildSearchRowProjection(app core.App, dirty storedSearchDirty, closed sear
 // a held database's name (searchPageChildLines), and a document's words where
 // its file block stands, in the line order a page's search text keeps
 // (searchBlocksInLineOrder), by its blocks' places, as a page's body is
-// (Notion's MCP search finds a row by its sub-page
-// "plinzokr 하위 둘" alone, and by a database "quordelv 행 안 디비" in its
-// body, with those lines, and shows "**trembixq** 본문 앞 --- **trembixq** 하위
-// 셋 --- **trembixq** 본문 뒤" for a sub-page between two paragraphs). Its
-// text lives in the page's document. A reader some pages are closed to
-// (closed) doesn't see a sub-page closed to them on the page, nor its line.
+// (so a search finds a row by its sub-page alone, or by a database in its body,
+// with those lines, and shows a sub-page between two paragraphs' words where it
+// stands). Its text lives in the page's document. A reader some pages are
+// closed to (closed) doesn't see a sub-page closed to them on the page, nor its
+// line.
 func appendSearchRowPageBody(
 	app core.App, workspaceID, pageID string, names map[string]string, closed searchMentionCloser, parts []string, partial *bool,
 ) ([]string, error) {
@@ -187,28 +188,50 @@ func appendSearchRowPageBody(
 	if err != nil {
 		return nil, err
 	}
-	textDocument, err := loadRowPageTextDocument(app, pageID)
-	if err != nil {
+	// A body whose text is more than the server reads on its own isn't read:
+	// the item is found by the rest, marked partial, as a page is
+	// (ygo_document_reach.go).
+	var textDocument *crdt.Doc
+	if beyond, err := ygoDocumentBeyondReach(app, ygoCollaborationStream, pageID); err != nil {
+		return nil, err
+	} else if beyond {
+		*partial = true
+	} else if textDocument, err = loadRowPageTextDocument(app, pageID); err != nil {
 		return nil, err
 	}
 	fileTexts, err := searchFileTexts(app, pageID)
 	if err != nil {
 		return nil, err
 	}
+	// The blocks past what an entry holds aren't read (fitSearchBody).
+	counted := searchBodyRead{}
+	for _, part := range parts {
+		counted.full(part)
+	}
 	for _, blockID := range blocks {
+		if counted.runes > maxWorkspaceSearchBodyRunes {
+			*partial = true
+			break
+		}
+		had := len(parts)
 		if line, named := lines[blockID]; named {
 			if !searchMentionClosed(closed, "page", line.PageID, "") {
 				parts = append(parts, line.Title)
 			}
 		} else if text, file := fileTexts[blockID]; file {
-			parts = appendSearchFileText(parts, text, partial)
-		} else if wordless[blockID] {
+			if parts, err = appendSearchFileWords(app, parts, text, partial); err != nil {
+				return nil, err
+			}
+		} else if textDocument == nil || wordless[blockID] {
 			// A divider's text is none of its words (graphBlockWordless).
 			continue
 		} else if spans, text := rowPageBlockTextAsItStands(textDocument, blockID, false); text != "" {
 			if words, _ := searchSpansText(app, workspaceID, spans, names, nil); words != "" {
 				parts = append(parts, searchBlockText(words))
 			}
+		}
+		for _, part := range parts[had:] {
+			counted.full(part)
 		}
 	}
 	return parts, nil

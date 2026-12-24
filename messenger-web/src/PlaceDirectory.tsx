@@ -1,9 +1,8 @@
-// The organization's workspace directory, as Slack's Grid opens it from
-// "Join or leave workspaces": a page of its own with the workspaces a person
-// is in, to launch, and those they may find, to join or ask to join; a
-// search by a workspace's name or a coworker's; a card opened for a
-// workspace's facts. Slack opens it in a tab of its own; here it lies over
-// the client, closed back to it.
+// The organization's workspace directory, opened from "Join or leave
+// workspaces": a page of its own with the workspaces a person is in, to launch,
+// and those they may find, to join or ask to join; a search by a workspace's
+// name or a coworker's; a card opened for a workspace's facts. It lies over the
+// client, closed back to it.
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./api";
@@ -11,6 +10,7 @@ import { whyWords } from "./FailedLine";
 import * as I from "./icons";
 import { initials } from "./ui";
 import type { Words } from "./words";
+import { listed } from "./namesSaid";
 
 type Found = {
   id: string;
@@ -101,7 +101,7 @@ export function PlaceDirectory({ t, org, onClose, onOpen, onJoined }: {
       <button type="button" className="m-found-open" aria-label={t("viewWorkspaceInfo")} onClick={() => setShown(one)} />
       <div className="m-found-head">
         <span className="m-found-icon"><Icon one={one} /></span>
-        <span><strong>{one.name}</strong><small>{t("activeMembers", { count: String(one.member_count) })}</small></span>
+        <span><strong>{one.name}</strong><small>{t("activeMembers", { count: one.member_count })}</small></span>
       </div>
       <p>{one.description}</p>
       <span className="m-found-way">{way(one)}</span>
@@ -179,7 +179,7 @@ export function PlaceDirectory({ t, org, onClose, onOpen, onJoined }: {
               {(shown.admins?.length ?? 0) > 0 && (
                 <>
                   <dt>{t("workspaceAdmins")}</dt>
-                  <dd>{shown.admins!.join(", ")}</dd>
+                  <dd>{listed(shown.admins!)}</dd>
                 </>
               )}
             </dl>

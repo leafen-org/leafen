@@ -216,7 +216,7 @@ function shown(block: Block, key: number): ReactNode {
     case "list": {
       const items = block.items.map((item, index) => (
         <li key={index} className={item.checked === undefined ? undefined : "task"}>
-          {item.checked !== undefined && <input type="checkbox" checked={item.checked} readOnly disabled />}
+          {item.checked !== undefined && <input type="checkbox" className="light-parts" checked={item.checked} readOnly disabled />}
           {item.blocks.map((inner, at) => (at === 0 && inner.kind === "paragraph" ? <Fragment key={at}>{inline(inner.text)}</Fragment> : shown(inner, at)))}
         </li>
       ));

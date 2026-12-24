@@ -20,6 +20,7 @@ import (
 // for what is no item of the person's, and what is needed to write it.
 type incoming struct {
 	path           string
+	named          string // the path as its source spells it, "" where that is path
 	folder         bool
 	size           int64
 	modified, sign string
@@ -238,6 +239,7 @@ func (path importDeleted) Error() string { return importReason("deletedHere") }
 // write writes an item as the place has it now, and says what that did:
 // imported, updated or unchanged for a file, "" for a folder.
 func (run *importRun) write(ctx context.Context, q querier, one *incoming) (string, error) {
+	run.spell(one)
 	// Someone may have changed or deleted it since the turn began, another of
 	// the import's archives or an agent's second sender brought it, or the
 	// archive holds its path twice.
@@ -321,6 +323,31 @@ func (run *importRun) heldFolder(ctx context.Context, q querier, at string) (imp
 	return held, true, nil
 }
 
+// spell keeps the names an item and the folders above it have at the source,
+// where they are spelled otherwise than the path they are known by.
+func (run *importRun) spell(one *incoming) {
+	names, at := strings.Split(one.named, "/"), strings.Split(one.path, "/")
+	if one.named == "" || one.named == one.path || len(names) != len(at) {
+		return
+	}
+	for last := range at {
+		if names[last] != at[last] {
+			if run.names == nil {
+				run.names = map[string]string{}
+			}
+			run.names[strings.Join(at[:last+1], "/")] = names[last]
+		}
+	}
+}
+
+// nameOf is the name of what a path is to, as its source spells it.
+func (run *importRun) nameOf(at string) string {
+	if name, spelled := run.names[at]; spelled {
+		return name
+	}
+	return path.Base(at)
+}
+
 // folder is the folder a path names in the import's own, made with those
 // above it where no import has yet; one, when the source has the folder
 // itself, gives its time.
@@ -342,7 +369,7 @@ func (run *importRun) folder(ctx context.Context, q querier, at string, one *inc
 	if err != nil {
 		return "", err
 	}
-	name, kind := path.Base(at), FolderType
+	name, kind := run.nameOf(at), FolderType
 	id, err := run.api.insertFile(ctx, q, run.person, metadata{fileChangeWire: fileChangeWire{Name: &name, MimeType: &kind, Parents: []string{above}}, unseen: true}, nil)
 	if err != nil {
 		return "", err
@@ -383,7 +410,7 @@ func (run *importRun) make(ctx context.Context, q querier, one *incoming) error 
 	if err != nil {
 		return err
 	}
-	name := path.Base(one.path)
+	name := run.nameOf(one.path)
 	wanted := metadata{fileChangeWire: fileChangeWire{Name: &name, Parents: []string{parent}}, unseen: true}
 	if one.modified != "" {
 		wanted.ModifiedTime = &one.modified

@@ -5,6 +5,7 @@ import { afterNextPaint, inSlices, yieldToPress } from "@/lib/afterPress";
 import { lookupEntries, lookupSize } from "@/lib/keptLookup";
 import { pageOpenPlacesHere } from "@/lib/pageOpensHere";
 import { sortedInSlices } from "@/lib/sortedInSlices";
+import { foldSearchText } from "@/lib/textMatch";
 import type { Page } from "@/lib/types";
 
 const NOT_OPENED: ReadonlyMap<string, number> = new Map();
@@ -43,6 +44,11 @@ export function useRelationRowsInOrder(rows: readonly Page[] | undefined, worksp
  */
 export function relationSession(pages: ProductPages | null) {
   return pages?.session;
+}
+
+/** The workspace open, as its relation lists read it from the product pages (relationSession). */
+export function relationWorkspace(pages: ProductPages | null) {
+  return pages?.workspaceId;
 }
 
 /**
@@ -126,11 +132,11 @@ export function relationFirstPage(pages: readonly Page[], visited: ReadonlyMap<s
   return first;
 }
 
-// Folded for a search: lower case, accents dropped ("uber" finds "über"),
-// a Korean syllable kept whole.
-function searchFolded(text: string) {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC").toLowerCase();
-}
+// Folded for a search as search across the workspace folds it
+// (foldSearchText): lower case, accents dropped ("uber" finds "über"),
+// full-width letters as their letters ("line" finds "ＬＩＮＥ"), a Korean
+// syllable kept whole.
+const searchFolded = foldSearchText;
 
 // A name's words are its runs of letters and its runs of digits: "Bob-cat",
 // "x_under", "file.txt" and "(paren)" break where those end, "CamelCase" is

@@ -13,9 +13,9 @@
   "notAllowed": "Bare personer med full tilgang kan se leseloggen.",
   "complianceOnly": "Kun samsvarsadministratorer kan se denne leseloggen",
   "loadFailed": "Kunne ikke laste inn leseloggen",
-  "shareLink": "En delt lenke",
+  "shareLink": "En delingslenke",
   "someone": "Noen",
-  "untitled": "Uten tittel",
+  "untitled": "Uten navn",
   "wholeWorkspace": "Hele arbeidsområdet",
   "kinds": {
     "viewedLog": "leste leseloggen",
@@ -31,8 +31,8 @@
     "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
-    "share": "Delt lenke",
-    "export": "Eksporter",
+    "share": "Delingslenke",
+    "export": "Eksport",
     "fileLink": "Fillenke",
     "app": "App"
   }

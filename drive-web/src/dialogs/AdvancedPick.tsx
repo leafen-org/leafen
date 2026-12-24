@@ -1,9 +1,11 @@
-// A field of the advanced search that opens its choices under it, as the
-// original's list boxes: as wide as the field, the one picked marked by its
-// row, the field's triangle turned up while they are open.
+// A field of the advanced search that opens its choices under it, a list box:
+// as wide as the field, the one picked marked by its row, the field's triangle
+// turned up while they are open.
 import { useId, useState, type ReactElement } from "react";
+import { startOf } from "@leafen/shared-web/readingSides";
 import { Icon } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
+import { labelled } from "../i18n/joined";
 
 export type Choice = { value: string; label: string; icon?: ReactElement; onSelect?: () => void };
 
@@ -30,18 +32,18 @@ export function AdvancedPick({ label, value, choices, onChange, shown, shownIcon
         className={`text-field advanced-pick advanced-menu${at ? " open" : ""}`}
         aria-haspopup="menu"
         aria-expanded={at !== null}
-        aria-label={`${label}: ${picked?.label ?? shown ?? ""}`}
+        aria-label={labelled(label, picked?.label ?? shown ?? "")}
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          setAt(at ? null : { x: box.left, y: box.bottom, width: box.width });
+          setAt(at ? null : { x: startOf(box), y: box.bottom, width: box.width });
         }}
       >
         {picked ? picked.icon : shownIcon}
         <span className="grow file-name">{picked?.label ?? shown}</span>
-        {/* The original's triangle: 10 by 5, as the 24 one draws it. */}
+        {/* The triangle: 10 by 5, as a 24 one draws it. */}
         <Icon name="drop" size={24} />
       </button>
-      {/* The list as wide as its field, as the original's: 256 where the field is, the field's width where a phone stretches it. */}
+      {/* The list as wide as its field: 256 where the field is, the field's width where a phone stretches it. */}
       {at && (
         <span className="advanced-list-width" style={{ ["--pick-width" as string]: `${at.width}px` }}>
           <Menu className="advanced-list" label={label} items={items} x={at.x} y={at.y} keep={`[data-pick="${id}"]`} onClose={() => setAt(null)} />

@@ -25,6 +25,7 @@
   background: var(--modal-shade);
 }
 .dialog {
+  composes: inShade from "../VerticalScroller.module.css";
   position: relative;
   display: flex;
   width: min(406px, 100%);
@@ -124,7 +125,7 @@
 .allow {
   margin-top: 14px;
   border: 0;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 .allow:hover,

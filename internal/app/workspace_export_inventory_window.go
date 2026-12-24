@@ -1,7 +1,9 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -10,22 +12,25 @@ import (
 
 type workspaceExportInventoryStage struct {
 	prefix string
+	// bodies marks a stage of what people wrote, whose items an export
+	// counts to the last (workspace_export_whole.go).
+	bodies bool
 	load   func(core.App, workspaceAuthorization, workspaceExportPageFilter, string, int) ([]storedWorkspaceExportInventoryItem, error)
 }
 
 var workspaceExportInventoryStages = []workspaceExportInventoryStage{
-	{prefix: "01", load: loadWorkspaceExportPageWindow},
-	{prefix: "02", load: loadWorkspaceExportBlockWindow},
+	{prefix: "01", bodies: true, load: loadWorkspaceExportPageWindow},
+	{prefix: "02", bodies: true, load: loadWorkspaceExportBlockWindow},
 	{prefix: "03", load: loadWorkspaceExportDataSourceWindow},
 	{prefix: "04", load: loadWorkspaceExportViewWindow},
 	{prefix: "05", load: loadWorkspaceExportPropertyWindow},
-	{prefix: "06", load: loadWorkspaceExportRowWindow},
+	{prefix: "06", bodies: true, load: loadWorkspaceExportRowWindow},
 	{prefix: "07", load: loadWorkspaceExportYgoWindow},
 	{prefix: "08", load: loadWorkspaceExportTemplateWindow},
 	{prefix: "09", load: loadWorkspaceExportDatabaseContainerWindow},
 	{prefix: "10", load: loadWorkspaceExportBlockTrashWindow},
 	{prefix: "11", load: loadWorkspaceExportCustomEmojiWindow},
-	{prefix: "12", load: loadWorkspaceExportRowPageBlockWindow},
+	{prefix: "12", bodies: true, load: loadWorkspaceExportRowPageBlockWindow},
 	{prefix: "13", load: loadWorkspaceExportRowBlockTrashWindow},
 	{prefix: "14", load: loadWorkspaceExportCommentWindow},
 	{prefix: "15", load: loadWorkspaceExportTeamspaceWindow},
@@ -76,33 +81,34 @@ func loadWorkspaceExportInventoryWindow(
 	return rows, true, nil
 }
 
+// workspaceExportStageCursor reads the values of the item a window goes on
+// after from its key (sort_key): its stage's prefix and, where an item's place
+// in its stage takes more than one value, a JSON array of them, so that each
+// comes back as it was whatever it holds. A block's ID may hold a ':' of its
+// own — a copied database page's blocks are named "row:block" — as may its
+// place ("import:00000049") and a time.
 func workspaceExportStageCursor(cursor, prefix string, fields int) ([]string, error) {
 	values := make([]string, fields)
 	if cursor == "" {
 		return values, nil
 	}
-	header := prefix + ":"
-	if !strings.HasPrefix(cursor, header) {
+	rest, found := strings.CutPrefix(cursor, prefix+":")
+	if !found {
 		return nil, errors.New(errorCodeWorkspaceExportArtifactInvalid)
 	}
-	rest := strings.TrimPrefix(cursor, header)
-	switch fields {
-	case 1:
+	if fields == 1 {
 		values[0] = rest
-	case 2:
-		last := strings.LastIndex(rest, ":")
-		if last < 1 || last == len(rest)-1 {
-			return nil, errors.New(errorCodeWorkspaceExportArtifactInvalid)
-		}
-		values[0], values[1] = rest[:last], rest[last+1:]
-	case 3:
-		first, last := strings.Index(rest, ":"), strings.LastIndex(rest, ":")
-		if first < 1 || last <= first || last == len(rest)-1 {
-			return nil, errors.New(errorCodeWorkspaceExportArtifactInvalid)
-		}
-		values[0], values[1], values[2] = rest[:first], rest[first+1:last], rest[last+1:]
-	default:
+		return values, nil
+	}
+	kept := []any{}
+	decoder := json.NewDecoder(strings.NewReader(rest))
+	// A time kept as a number comes back as it was written.
+	decoder.UseNumber()
+	if err := decoder.Decode(&kept); err != nil || len(kept) != fields {
 		return nil, errors.New(errorCodeWorkspaceExportArtifactInvalid)
+	}
+	for index, value := range kept {
+		values[index] = fmt.Sprint(value)
 	}
 	return values, nil
 }
@@ -114,6 +120,9 @@ func queryWorkspaceExportStage(
 	limit int,
 ) ([]storedWorkspaceExportInventoryItem, error) {
 	params["limit"] = limit
+	if limit == workspaceExportWholeStage {
+		query = workspaceExportStageCountSQL(query)
+	}
 	rows := []storedWorkspaceExportInventoryItem{}
 	err := app.DB().NewQuery(query).Bind(params).All(&rows)
 	return rows, err
@@ -138,7 +147,7 @@ func loadWorkspaceExportPageWindow(
 	params := exportStageParams(authorization, filter)
 	params["afterCreated"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
-		SELECT 'page' AS [[kind]], '01:' || [[created]] || ':' || [[id]] AS [[sort_key]],
+		SELECT 'page' AS [[kind]], '01:' || json_array([[created]], [[id]]) AS [[sort_key]],
 			[[id]] AS [[page_id]], json_patch(json_patch(json_patch(json_patch(json_object(
 				'id', [[id]], 'workspaceId', [[workspace]], 'teamspaceId', [[teamspace_id]],
 				'title', [[title]], 'content', [[content]],
@@ -182,7 +191,7 @@ func loadWorkspaceExportBlockWindow(
 	app core.App, authorization workspaceAuthorization, filter workspaceExportPageFilter, cursor string, limit int,
 ) ([]storedWorkspaceExportInventoryItem, error) {
 	return loadWorkspaceExportGraphWindow(app, authorization, filter, cursor, limit, "02", `
-		SELECT 'block' AS [[kind]], '02:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'block' AS [[kind]], '02:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportBlockItemSQL+` AS [[payload]]
 		FROM {{leafen_blocks}} AS [[items]] JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
 			AND [[pages]].[[data_source_id]] = ''
@@ -199,7 +208,7 @@ func loadWorkspaceExportDataSourceWindow(
 	params := exportStageParams(authorization, filter)
 	params["afterPage"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
-		SELECT 'dataSource' AS [[kind]], '03:' || [[items]].[[page_id]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'dataSource' AS [[kind]], '03:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportDataSourceItemSQL+` AS [[payload]]
 		FROM {{leafen_data_sources}} AS [[items]] JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
 		WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId}
@@ -213,7 +222,7 @@ func loadWorkspaceExportViewWindow(
 	app core.App, authorization workspaceAuthorization, filter workspaceExportPageFilter, cursor string, limit int,
 ) ([]storedWorkspaceExportInventoryItem, error) {
 	return loadWorkspaceExportGraphWindow(app, authorization, filter, cursor, limit, "04", `
-		SELECT 'view' AS [[kind]], '04:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'view' AS [[kind]], '04:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportViewItemSQL+` AS [[payload]]
 		FROM {{leafen_database_views}} AS [[items]] JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
 	`)
@@ -224,7 +233,7 @@ func loadWorkspaceExportPropertyWindow(
 ) ([]storedWorkspaceExportInventoryItem, error) {
 	// A database page shared on its own shows its database's properties.
 	return loadWorkspaceExportGraphWindowAlso(app, authorization, filter, cursor, limit, "05", `
-		SELECT 'property' AS [[kind]], '05:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'property' AS [[kind]], '05:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], json_object('id', [[items]].[[id]], 'pageId', [[items]].[[page_id]],
 				'dataSourceId', [[items]].[[data_source_id]], 'type', [[items]].[[type]], 'name', [[items]].[[name]],
 				'position', [[items]].[[position]], 'config', json([[items]].[[config]]),
@@ -238,7 +247,7 @@ func loadWorkspaceExportRowWindow(
 	app core.App, authorization workspaceAuthorization, filter workspaceExportPageFilter, cursor string, limit int,
 ) ([]storedWorkspaceExportInventoryItem, error) {
 	return loadWorkspaceExportGraphWindowAlso(app, authorization, filter, cursor, limit, "06", `
-		SELECT 'row' AS [[kind]], '06:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'row' AS [[kind]], '06:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportRowItemSQL+` AS [[payload]]
 		FROM {{leafen_database_rows}} AS [[items]]
 		JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
@@ -283,7 +292,7 @@ func loadWorkspaceExportCommentWindow(
 	params["afterCreated"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'comment' AS [[kind]],
-			'14:' || [[items]].[[created_at]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'14:' || json_array([[items]].[[created_at]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportCommentPayloadSQL+` AS [[payload]]
 		FROM {{leafen_comments}} AS [[items]]
 		JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
@@ -359,7 +368,7 @@ func loadWorkspaceExportTemplateWindow(
 	params["afterPage"], params["afterPosition"], params["afterId"] = after[0], after[1], after[2]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'template' AS [[kind]],
-			'08:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'08:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportTemplateItemSQL+` AS [[payload]]
 		FROM {{leafen_database_templates}} AS [[items]]
 		JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
@@ -418,7 +427,7 @@ func loadWorkspaceExportDatabaseContainerWindow(
 	params["afterPage"], params["afterPosition"], params["afterId"] = after[0], after[1], after[2]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'databaseContainer' AS [[kind]],
-			'09:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'09:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportDatabaseContainerItemSQL+` AS [[payload]]
 		FROM {{leafen_database_containers}} AS [[items]]
 		JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]

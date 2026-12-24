@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/reearth/ygo/crdt"
 )
 
 // notionMarkdownKeptFiles are the download addresses a reader's reads gave
@@ -37,6 +38,9 @@ func (kept *notionMarkdownKeptFiles) address(blockID, fileID, name string, seal 
 // whether it names things by their Leafen IDs, as the MCP tools do, and which
 // pages it may open.
 type notionMarkdownReader struct {
+	// Stored reads the text as it is stored, for a change planned on it; any
+	// other read gives what was typed last as well (readPageText).
+	Stored      bool
 	Origin      string
 	InternalIDs bool
 	// PrincipalID is the person reading, whose download addresses name the
@@ -84,4 +88,12 @@ type notionMarkdownReader struct {
 	// agent's answers call it (mcp_untitled_names.go), as an MCP tool's
 	// reader does; any other leaves its words empty.
 	NamesUntitled bool
+}
+
+// pageText is a page's text as the reader reads it, and whether it has any.
+func (reader notionMarkdownReader) pageText(app core.App, pageID string) (*crdt.Doc, bool, error) {
+	if reader.Stored {
+		return loadYgoDoc(app, pageID)
+	}
+	return readPageText(app, pageID)
 }

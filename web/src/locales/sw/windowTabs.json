@@ -1,13 +1,13 @@
 {
   "tabs": "Vichupo",
-  "home": "Nyumbani",
+  "home": "Mwanzo",
   "newTab": "Kichupo kipya",
   "allTabs": "Vichupo vyote",
   "find": "Tafuta kichupo",
   "noneFound": "Hakuna kichupo kinacholingana",
   "pin": "Bandika",
   "unpin": "Bandua",
-  "duplicate": "Nakili",
+  "duplicate": "Rudufisha",
   "openOnWeb": "Fungua kwenye wavuti",
   "close": "Funga",
   "closeOthers": "Funga vingine vyote",
@@ -19,29 +19,29 @@
   "unread_one": "{{count}} isiyosomwa",
   "unread_other": "{{count}} zisizosomwa",
   "offline": "Nje ya mtandao · Ulichoandika kiko kwenye kompyuta hii",
-  "failed": "Imeshindikana kuunganisha kwenye seva",
+  "failed": "Imeshindwa kuunganisha kwenye seva",
   "again": "Jaribu tena",
   "asks": {
     "keep": "Acha kiwe wazi",
     "call": {
       "title": "Uko kwenye simu",
       "detail": "Ukifunga kichupo, simu itaisha.",
-      "close": "Maliza na funga"
+      "close": "Maliza na ufunge"
     },
     "upload": {
       "title": "Faili bado zinapakiwa",
       "detail": "Zilizobaki hazitapakiwa.",
-      "close": "Simamisha na funga"
+      "close": "Simamisha na ufunge"
     },
     "unsaved": {
       "title": "Kuna kitu hapa hakijahifadhiwa",
       "detail": "Kitapotea ukifunga kichupo.",
-      "close": "Tupa na funga"
+      "close": "Tupa na ufunge"
     },
     "ending": {
       "title": "Kuna kitu hapa hakijahifadhiwa",
-      "detail": "Kitapotea ukiacha programu.",
-      "close": "Tupa na toka"
+      "detail": "Kitapotea ukifunga programu kabisa.",
+      "close": "Tupa na ufunge kabisa"
     }
   }
 }

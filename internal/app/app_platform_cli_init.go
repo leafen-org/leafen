@@ -96,12 +96,12 @@ func appInitCommand() *cobra.Command {
 }
 
 func appInitFiles(id, slug, name, developer string, worker bool) (map[string][]byte, error) {
-	manifest := appManifest{Schema: 1, ID: id, Slug: slug, Version: "0.1.0", Name: map[string]string{"en": name},
-		Description: map[string]string{"en": "What " + name + " does."}, Developer: appManifestDeveloper{Name: developer}, Category: "work",
+	manifest := appManifest{Schema: 1, ID: id, Slug: slug, Version: "0.1.0", Name: map[string]string{"en": name, "ko": name},
+		Description: map[string]string{"en": "What " + name + " does.", "ko": name + "에서 하는 일."}, Developer: appManifestDeveloper{Name: developer}, Category: "work",
 		Surfaces: appManifestSurfaces{FullPage: &appManifestEntry{Entry: "ui/index.html"}}, PersonAccess: "read"}
 	if worker {
 		manifest.Workers = []appManifestWorker{{Name: "main", Module: "workers/main.wasm", Functions: []string{"hello"}}}
-		manifest.Actions = []appManifestAction{{Key: "hello", Name: map[string]string{"en": "Say hello"},
+		manifest.Actions = []appManifestAction{{Key: "hello", Name: map[string]string{"en": "Say hello", "ko": "인사하기"},
 			Input: json.RawMessage(`{"type":"object","properties":{"name":{"type":"string","maxLength":60}}}`),
 			RunAs: "app", Worker: "main", Function: "hello", Risk: "low"}}
 	}
@@ -137,7 +137,7 @@ func appInitFiles(id, slug, name, developer string, worker bool) (map[string][]b
 	helper := map[string]string{}
 	raw, err := fs.ReadFile(appsdk.Files, "dist/go-helper.json")
 	if err != nil || json.Unmarshal(raw, &helper) != nil || len(helper) == 0 {
-		return nil, errors.New("this build lacks the SDK's Go helper")
+		return nil, errors.New("this build has no Go helper from the SDK")
 	}
 	for path, text := range helper {
 		files["worker/"+path] = []byte(text)

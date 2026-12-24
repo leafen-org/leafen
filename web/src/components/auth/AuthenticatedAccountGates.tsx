@@ -6,7 +6,7 @@ import { firstRunSetupState, hearFirstRun, readFirstRunStepsAhead, type FirstRun
 import { followAcrossTabs, hearTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
-import { authBounds, type AccountLanguagePreference, type AccountLanguageState } from "@/authWire.generated";
+import { authBounds, authErrorCodes, type AccountLanguagePreference, type AccountLanguageState } from "@/authWire.generated";
 import {
   applyAccountLanguage,
   hasCachedLanguagePreference,
@@ -19,6 +19,8 @@ import { useAccountLanguageFollow } from "@/lib/accountLanguageFollow";
 import { agentSignedInJustNow } from "@/lib/agentCodeSignIn";
 import { settleAccountLanguage } from "@/lib/accountLanguageSettled";
 import { useAccountDisplayPreferenceSync } from "@/lib/displayPreferences";
+import { errorField } from "@/lib/errorField";
+import { heldParens } from "@/lib/heldParens";
 import { accountPasswordService } from "@/lib/accountPasswordService";
 import { clearSessionIfCurrent, loadSession } from "@/lib/authSessionStore";
 import { onSignInHeldResponse } from "@/lib/signedOutResponse";
@@ -35,12 +37,15 @@ import { productErrorMessage } from "@/lib/productErrorPresentation";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { prepareInitialWorkspace } from "@/lib/initialWorkspaceSetup";
 import { newId } from "@/lib/ids";
+import { changeGoesElsewhere } from "@/lib/changesElsewhere";
 import { openSettled, type SettledLanguage } from "@/lib/firstAdministratorStart";
 import { ProductLoadingScreen } from "@/components/loading/ProductLoadingScreen";
 import type { Session } from "@/types";
 import styles from "../AuthGate.module.css";
+import { FirstPasswordConfirm } from "./FirstPasswordConfirm";
 import { LanguageStep, LeafenBrand } from "./LanguageStep";
 import { TwoStepEnrolmentStep } from "./TwoStepEnrolmentStep";
+import { stepSignOutAgreed } from "./stepSignOutAsked";
 import { tellStepTaken, useStepTakenElsewhere } from "./stepTakenElsewhere";
 import { passwordAcceptable } from "@/lib/passwordRule";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
@@ -134,6 +139,7 @@ export function AuthenticatedAccountGates({
   const [currentPasswordHanded, setCurrentPasswordHanded] = useState(() => currentPassword !== "");
   // Nobody knows the password yet: the person chooses one, typing none first.
   const [choosing, setChoosing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [nextPassword, setNextPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   // The device's language, or the one chosen on the first screen before signing in here.
@@ -247,7 +253,7 @@ export function AuthenticatedAccountGates({
   // for only while an agent goes through
   // the first run by commands, as the server says (lib/firstRunSteps.ts
   // `follow`, read ahead as the account opens), and again as the person comes
-  // back to the window (2026-11-13: the step read the language every two
+  // back to the window, at once each time, as they come from that terminal (2026-11-13: the step read the language every two
   // seconds for anyone, about 25 reads a minute, with no agent at all). Then
   // one of the person's tabs in sight asks for all of them, and a tab behind
   // asks nothing (followAcrossTabs). The tab that read it finishes the step;
@@ -312,6 +318,10 @@ export function AuthenticatedAccountGates({
     const generation = ++operationGeneration.current;
     setBusy(true);
     setError("");
+    if (!await stepSignOutAgreed(session)) {
+      if (generation === operationGeneration.current) setBusy(false);
+      return;
+    }
     try {
       await revokeCurrentServerSession(api, session);
     } catch {
@@ -320,6 +330,16 @@ export function AuthenticatedAccountGates({
     if (generation !== operationGeneration.current) return;
     await clearSessionIfCurrent(session);
     onSession(loadSession());
+  }
+
+  function passwordTaken(nextSession: Session) {
+    setConfirming(false);
+    forgetSignInPassword();
+    tellStepTaken(session.user.id);
+    onSession(nextSession);
+    if (twoStepRequired) setGate("twoStep");
+    else if (languageRequired) languageTurn(nextSession);
+    else setGate("clear");
   }
 
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
@@ -338,19 +358,15 @@ export function AuthenticatedAccountGates({
     setBusy(true);
     setError("");
     try {
-      const passwords = { currentPassword: choosing ? "" : currentPassword, newPassword: nextPassword, newPasswordConfirm: confirmPassword };
+      const passwords = { newPassword: nextPassword, newPasswordConfirm: confirmPassword };
       const nextSession = choosing
         ? await accountPasswordService.choose(session, passwords)
-        : await accountPasswordService.change(session, passwords);
-      if (generation !== operationGeneration.current) return;
-      forgetSignInPassword();
-      tellStepTaken(session.user.id);
-      onSession(nextSession);
-      if (twoStepRequired) setGate("twoStep");
-      else if (languageRequired) languageTurn(nextSession);
-      else setGate("clear");
+        : await accountPasswordService.change(session, { currentPassword, ...passwords });
+      if (generation === operationGeneration.current) passwordTaken(nextSession);
     } catch (caught) {
       if (generation !== operationGeneration.current) return;
+      // The account has a passkey already: it is asked for first, over the step.
+      if (choosing && errorField(caught, "code") === authErrorCodes.passwordSetConfirm) return setConfirming(true);
       // A wrong current password reads as that, not as a failed sign-in.
       setRejectedField(choosing ? "next" : "current");
       setError(productErrorMessage(caught, "accountSecurity.password"));
@@ -386,7 +402,11 @@ export function AuthenticatedAccountGates({
         { languagePreference: selectedLanguage, languageOnboardingCompleted: true, settled } satisfies LanguageWord);
       goOn(selectedLanguage, settled);
     } catch (caught) {
-      if (generation === operationGeneration.current) {
+      if (generation === operationGeneration.current && changeGoesElsewhere(caught)) {
+        // A standby takes no change of its own, and is opened as its primary is
+        // lost: the language is this browser's alone, and the way on is open.
+        goOn(selectedLanguage, { page: null, restricted: false, joinable: false });
+      } else if (generation === operationGeneration.current) {
         // Said as the step's own work, saving the account's language — the
         // person is signed in, so never as a sign-in that failed (it told
         // them to log in again).
@@ -449,9 +469,9 @@ export function AuthenticatedAccountGates({
           <form className={styles.form} onSubmit={(event) => void submitPassword(event)} data-testid="must-change-password">
             <div className={styles.notice}>
               <strong>{t(choosing ? "authGate:choosePasswordTitle" : "authGate:mustChangeTitle")}</strong>
-              <p>{t(choosing ? twoStepRequired ? "authGate:choosePasswordAskedBody" : "authGate:choosePasswordBody"
+              <p>{heldParens(t(choosing ? twoStepRequired ? "authGate:choosePasswordAskedBody" : "authGate:choosePasswordBody"
                 : currentPasswordHanded ? "authGate:mustChangeBodyHanded" : "authGate:mustChangeBody",
-                { email: session.user.email })}</p>
+                { email: session.user.email }))}</p>
             </div>
             {currentPasswordHanded || choosing ? null : <>
               <label className={styles.label} htmlFor="must-change-current">{t("authGate:temporaryPassword")}</label>
@@ -472,6 +492,7 @@ export function AuthenticatedAccountGates({
             </button>
           </form>
         </section>
+        {confirming ? <FirstPasswordConfirm session={session} password={nextPassword} onBack={() => setConfirming(false)} onChosen={() => passwordTaken(session)} /> : null}
       </main>
     );
   }

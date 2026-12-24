@@ -6,13 +6,13 @@ import (
 	"testing"
 )
 
-// One organization's people see it as one, as Slack's Grid does: a person
-// in two workspaces lists the channels of both, each saying the workspace it
-// is of; a name is a workspace's, so each may have its own #plans; a channel
-// is made where the caller says and only where they are; team_id keeps a
-// list to one workspace; and an administrator puts a channel in a second
-// workspace — refused while a channel there has its name — after which its
-// people find it, and the channel says so.
+// One organization's people see it as one: a person in two workspaces lists the
+// channels of both, each saying the workspace it is of; a name is a
+// workspace's, so each may have its own #plans; a channel is made where the
+// caller says and only where they are; team_id keeps a list to one workspace;
+// and an administrator puts a channel in a second workspace — refused while a
+// channel there has its name — after which its people find it, and the channel
+// says so.
 func TestSeveralWorkspaces(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -143,7 +143,7 @@ func TestSeveralWorkspacesAdministered(t *testing.T) {
 		t.Fatalf("the organization's workspaces and how each is found: %v", found)
 	}
 	ok(t, call(t, routes, admin, "admin.teams.settings.setDiscoverability", map[string]string{"team_id": second, "discoverability": "unlisted"}), "setDiscoverability")
-	if got := call(t, routes, admin, "admin.teams.settings.setDiscoverability", map[string]string{"team_id": second, "discoverability": "maybe"}); got["error"] != "invalid_discoverability" {
+	if got := call(t, routes, admin, "admin.teams.settings.setDiscoverability", map[string]string{"team_id": second, "discoverability": "maybe"}); got["error"] != "discoverability_setting_invalid" {
 		t.Fatalf("a way of being found Slack has none of: %v", got)
 	}
 

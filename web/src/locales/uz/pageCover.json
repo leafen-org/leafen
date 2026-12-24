@@ -15,8 +15,8 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Rasm havolasini joylashtiring…",
-    "hint": "Internetdagi istalgan rasmning manzilini joylashtiring.",
+    "placeholder": "Rasm havolasini qo‘ying…",
+    "hint": "Internetdagi istalgan rasmning manzilini qo‘ying.",
     "unavailable": "Bu rasm havolasiga o‘xshamaydi.",
     "checking": "Rasm tekshirilmoqda…",
     "acknowledge": "OK"
@@ -28,7 +28,7 @@
     "invalid": "Rasm faylini tanlang"
   },
   "reposition": {
-    "hint": "Joyini o‘zgartirish uchun rasmni torting"
+    "hint": "Joyini o‘zgartirish uchun rasmni sudrang"
   },
   "progress": {
     "preparing": "Tayyorlanmoqda…",
@@ -58,7 +58,7 @@
     "photoBy": "Foto muallifi:"
   },
   "gallery": {
-    "colors": "Rang va gradient",
+    "colors": "Ranglar va gradientlar",
     "landscapes": "Leafen manzaralari",
     "textures": "Leafen naqshlari",
     "space": "Leafen koinoti",

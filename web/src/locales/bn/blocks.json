@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "টেক্সট",
-      "description": "সাধারণ টেক্সট দিয়ে লেখা শুরু করুন",
-      "placeholder": "ব্লক সন্নিবেশ করতে / চাপুন"
+      "description": "সাধারণ টেক্সটের একটি অনুচ্ছেদ লিখুন",
+      "placeholder": "ব্লক ঢোকাতে / চাপুন"
     },
     "child_page": {
       "label": "পৃষ্ঠা",
-      "description": "এই পৃষ্ঠার ভিতরে একটি উপপৃষ্ঠা এমবেড করুন"
+      "description": "এই পৃষ্ঠার ভেতরে একটি নতুন পৃষ্ঠা শুরু করুন"
     },
     "link_to_page": {
       "label": "পৃষ্ঠায় লিঙ্ক",
-      "description": "বিদ্যমান পৃষ্ঠায় লিংক করুন"
+      "description": "আগে থেকে থাকা একটি পৃষ্ঠার লিঙ্ক দিন"
     },
     "heading_1": {
       "label": "শিরোনাম 1",
-      "description": "বড় সেকশন শিরোনাম",
+      "description": "পৃষ্ঠার প্রধান অংশগুলোর জন্য",
       "placeholder": "শিরোনাম 1"
     },
     "toggle_heading_1": {
       "label": "টগল শিরোনাম 1",
-      "description": "বড় শিরোনামের ভিতরে কনটেন্ট লুকান",
+      "description": "লেভেল 1 শিরোনাম, যা এর নিচের বিষয়বস্তু ভাঁজ করে",
       "placeholder": "শিরোনাম 1"
     },
     "heading_2": {
       "label": "শিরোনাম 2",
-      "description": "মাঝারি সেকশন শিরোনাম",
+      "description": "একটি অংশের ভেতরের সেকশনগুলোর জন্য",
       "placeholder": "শিরোনাম 2"
     },
     "toggle_heading_2": {
       "label": "টগল শিরোনাম 2",
-      "description": "মাঝারি শিরোনামের ভিতরে কনটেন্ট লুকান",
+      "description": "লেভেল 2 শিরোনাম, যা এর নিচের বিষয়বস্তু ভাঁজ করে",
       "placeholder": "শিরোনাম 2"
     },
     "heading_3": {
       "label": "শিরোনাম 3",
-      "description": "ছোট সেকশন শিরোনাম",
+      "description": "একটি সেকশনের ভেতরের বিষয়গুলোর জন্য",
       "placeholder": "শিরোনাম 3"
     },
     "toggle_heading_3": {
       "label": "টগল শিরোনাম 3",
-      "description": "ছোট শিরোনামের ভিতরে কনটেন্ট লুকান",
+      "description": "লেভেল 3 শিরোনাম, যা এর নিচের বিষয়বস্তু ভাঁজ করে",
       "placeholder": "শিরোনাম 3"
     },
     "heading_4": {
       "label": "শিরোনাম 4",
-      "description": "আরও ছোট সেকশন শিরোনাম",
+      "description": "একটি বিষয়ের ভেতরের পয়েন্টগুলোর জন্য",
       "placeholder": "শিরোনাম 4"
     },
     "toggle_heading_4": {
       "label": "টগল শিরোনাম 4",
-      "description": "আরও ছোট শিরোনামের ভিতরে কন্টেন্ট লুকান",
+      "description": "লেভেল 4 শিরোনাম, যা এর নিচের বিষয়বস্তু ভাঁজ করে",
       "placeholder": "শিরোনাম 4"
     },
     "to_do": {
       "label": "করণীয় তালিকা",
-      "description": "করণীয় তালিকা দিয়ে কাজ ট্র্যাক করুন",
+      "description": "চেক করে সম্পন্ন করা যায় এমন আইটেম",
       "placeholder": "করণীয়"
     },
     "bulleted_list_item": {
       "label": "বুলেটযুক্ত তালিকা",
-      "description": "সহজ বুলেটযুক্ত তালিকা তৈরি করুন",
+      "description": "কোনো নির্দিষ্ট ক্রম ছাড়া তালিকার আইটেম",
       "placeholder": "তালিকা"
     },
     "numbered_list_item": {
       "label": "সংখ্যাযুক্ত তালিকা",
-      "description": "নম্বরসহ তালিকা তৈরি করুন",
+      "description": "নিজে থেকেই ক্রমিক সংখ্যা বসানো তালিকা",
       "placeholder": "তালিকা"
     },
     "toggle": {
       "label": "টগল তালিকা",
-      "description": "টগল দিয়ে ভিতরের কন্টেন্ট লুকানো ও দেখানো যায়",
+      "description": "যতক্ষণ না প্রয়োজন হয়, বিস্তারিত অংশ ভাঁজ করে রাখুন",
       "placeholder": "টগল"
     },
     "quote": {
       "label": "উদ্ধৃতি",
-      "description": "উদ্ধৃতি লিখুন",
+      "description": "কারও কথা আলাদা করে তুলে ধরুন",
       "placeholder": "খালি উদ্ধৃতি"
     },
     "callout": {
       "label": "কলআউট",
-      "description": "লেখাকে ফুটিয়ে তুলুন",
+      "description": "একটি রঙিন বাক্সে নোট রাখুন",
       "placeholder": "কিছু লিখুন…"
     },
     "divider": {
       "label": "বিভাজক",
-      "description": "ব্লক দৃশ্যত ভাগ করুন"
+      "description": "ব্লকের মাঝখানে একটি রেখা আঁকুন"
     },
     "code": {
       "label": "কোড",
-      "description": "কোড স্নিপেট লিখুন"
+      "description": "সিনট্যাক্স হাইলাইটিংসহ কোড দেখান"
     },
     "equation": {
       "label": "ব্লক সমীকরণ",
-      "description": "স্বতন্ত্র গণিত সমীকরণ প্রদর্শন করুন"
+      "description": "আলাদা একটি লাইনে গাণিতিক সমীকরণ লিখুন"
     },
     "table_of_contents": {
       "label": "সূচিপত্র",
-      "description": "আপনার পৃষ্ঠার রূপরেখা দেখান"
+      "description": "এই পৃষ্ঠার শিরোনামগুলো লিঙ্ক হিসেবে তালিকা করুন"
     },
     "synced_block": {
       "label": "সিঙ্ক করা ব্লক",
-      "description": "পৃষ্ঠাজুড়ে কন্টেন্ট সিঙ্ক করুন"
+      "description": "একই কনটেন্ট একাধিক জায়গায় দেখান"
     },
     "button": {
       "label": "বোতাম",
-      "description": "এক ক্লিকে কাস্টম অটোমেশন চালান"
+      "description": "এক ক্লিকেই কয়েকটি ধাপ চালান"
     },
     "tab": {
       "label": "ট্যাব",
-      "description": "ট্যাবে কন্টেন্ট সাজান",
+      "description": "কনটেন্টকে ট্যাবে ভাগ করুন",
       "placeholder": "ট্যাব"
     },
     "breadcrumb": {
       "label": "ব্রেডক্রাম্ব",
-      "description": "বর্তমান পৃষ্ঠার অবস্থান দেখান"
+      "description": "এই পৃষ্ঠাটি কোন পৃষ্ঠাগুলোর অধীনে আছে তা দেখান"
     },
     "action_copy_link": {
       "label": "ব্লকের লিঙ্ক কপি করুন",
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "টেবিল",
-      "description": "আপনার পৃষ্ঠায় সাধারণ টেবিল আকারের কন্টেন্ট যোগ করুন"
+      "description": "ডেটাবেস ছাড়া টেক্সটের সারি ও কলাম"
     },
     "column_list_2": {
       "label": "2টি কলাম",
-      "description": "ব্লক দিয়ে 2টি কলাম তৈরি করুন"
+      "description": "ব্লকগুলো 2টি কলামে সাজান"
     },
     "column_list_3": {
       "label": "3টি কলাম",
-      "description": "ব্লক দিয়ে 3টি কলাম তৈরি করুন"
+      "description": "ব্লকগুলো 3টি কলামে সাজান"
     },
     "column_list_4": {
       "label": "4টি কলাম",
-      "description": "ব্লক দিয়ে 4টি কলাম তৈরি করুন"
+      "description": "ব্লকগুলো 4টি কলামে সাজান"
     },
     "column_list_5": {
       "label": "5টি কলাম",
-      "description": "ব্লক দিয়ে 5টি কলাম তৈরি করুন"
+      "description": "ব্লকগুলো 5টি কলামে সাজান"
     },
     "code_mermaid": {
       "label": "কোড - Mermaid",
-      "description": "কোড লিখে একটি ডায়াগ্রাম তৈরি করুন"
+      "description": "Mermaid কোড থেকে একটি ডায়াগ্রাম আঁকুন"
     },
     "image": {
       "label": "ছবি",
-      "description": "আপলোড করুন বা লিঙ্ক দিয়ে এমবেড করুন"
+      "description": "আপনার ডিভাইস বা একটি লিঙ্ক থেকে ছবি যোগ করুন"
     },
     "video": {
       "label": "ভিডিও",
-      "description": "YouTube, Vimeo থেকে এমবেড করুন…"
+      "description": "আপলোড করা ভিডিও বা YouTube লিঙ্ক চালান"
     },
     "audio": {
       "label": "অডিও",
-      "description": "SoundCloud, Spotify থেকে এমবেড করুন…"
+      "description": "আপলোড করা সাউন্ড ফাইল বা Spotify লিঙ্ক চালান"
     },
     "bookmark": {
       "label": "ওয়েব বুকমার্ক",
-      "description": "লিঙ্কটিকে একটি ভিজ্যুয়াল বুকমার্ক হিসেবে সংরক্ষণ করুন"
+      "description": "লিঙ্কটি প্রিভিউসহ কার্ড হিসেবে দেখান"
     },
     "embed": {
       "label": "এমবেড",
-      "description": "PDF, Google Maps এবং আরও অনেক কিছুর জন্য"
+      "description": "পৃষ্ঠায় অন্য একটি সাইটের কনটেন্ট দেখান"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "একটি HTML ফাইল আপলোড করুন বা লিঙ্ক করুন"
+      "description": "আপনার আপলোড করা বা লিঙ্ক করা HTML ফাইল দেখান"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc, Google Sheet ইত্যাদি এমবেড করুন…"
+      "description": "Google Drive থেকে একটি ফাইল দেখান"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "একটি Google Map এমবেড করুন"
+      "description": "Google Maps-এ একটি স্থান দেখান"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "একটি Figma ফাইল এমবেড করুন"
+      "description": "একটি Figma ডিজাইন দেখান"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "একটি Miro বোর্ড এমবেড করুন"
+      "description": "পৃষ্ঠায় একটি Miro বোর্ড দেখান"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "একটি Excalidraw হোয়াইটবোর্ড এমবেড করুন"
+      "description": "একটি Excalidraw অঙ্কন দেখান"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "একটি Loom রেকর্ডিং এমবেড করুন"
+      "description": "একটি Loom ভিডিও চালান"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform এমবেড করুন"
+      "description": "এখানে একটি Typeform পূরণ করতে দিন"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen এমবেড করুন"
+      "description": "পৃষ্ঠায় একটি CodePen চালান"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl এমবেড করুন"
+      "description": "একটি Replit প্রকল্প দেখান"
     },
     "file": {
       "label": "ফাইল",
       "insertLabel": "ফাইল",
-      "description": "আপলোড করুন বা লিঙ্ক দিয়ে এমবেড করুন"
+      "description": "আপনার ডিভাইস বা কোনো লিঙ্ক থেকে একটি ফাইল সংযুক্ত করুন"
     },
     "child_database": {
-      "label": "ডেটাবেস – সম্পূর্ণ পৃষ্ঠা",
-      "description": "নতুন ডেটাবেস উপপৃষ্ঠা হিসেবে যোগ করুন"
+      "label": "পূর্ণ-পৃষ্ঠার ডেটাবেস",
+      "description": "একটি আলাদা পৃষ্ঠায় ডেটাবেস শুরু করুন"
     },
     "inline_database": {
-      "label": "ডেটাবেস – ইনলাইন",
-      "description": "এই পেজের ভেতরেই নতুন ডেটাবেস রাখুন"
+      "label": "ইনলাইন ডেটাবেস",
+      "description": "এই পৃষ্ঠার ভেতরেই নতুন ডেটাবেস রাখুন"
     },
     "inline_database_table": {
       "label": "টেবিল ভিউ",
@@ -238,35 +238,35 @@
     },
     "inline_database_board": {
       "label": "বোর্ড ভিউ",
-      "description": "কানবান বোর্ড ডেটাবেস ভিউ তৈরি করুন"
+      "description": "পৃষ্ঠাগুলোকে এমন কার্ড হিসেবে দেখুন, যা এক কলাম থেকে অন্য কলামে সরানো যায়"
     },
     "inline_database_list": {
       "label": "তালিকা ভিউ",
-      "description": "লিস্ট ডেটাবেস ভিউ তৈরি করুন"
+      "description": "পৃষ্ঠাগুলোকে সাধারণ তালিকা হিসেবে দেখুন"
     },
     "inline_database_timeline": {
       "label": "টাইমলাইন ভিউ",
-      "description": "টাইমলাইন ডেটাবেস ভিউ তৈরি করুন"
+      "description": "পৃষ্ঠাগুলোকে শুরু থেকে শেষ তারিখ পর্যন্ত বার হিসেবে দেখুন"
     },
     "inline_database_calendar": {
       "label": "ক্যালেন্ডার ভিউ",
-      "description": "ক্যালেন্ডার ডেটাবেস ভিউ তৈরি করুন"
+      "description": "ক্যালেন্ডারে তারিখ অনুযায়ী পৃষ্ঠাগুলো দেখুন"
     },
     "inline_database_gallery": {
       "label": "গ্যালারি ভিউ",
-      "description": "গ্যালারি ডেটাবেস ভিউ তৈরি করুন"
+      "description": "ছবিসহ কার্ড হিসেবে পৃষ্ঠাগুলো ব্রাউজ করুন"
     },
     "inline_database_feed": {
       "label": "ফিড ভিউ",
-      "description": "ফিড ডেটাবেস ভিউ তৈরি করুন"
+      "description": "পৃষ্ঠাগুলো একের পর এক পড়ুন"
     },
     "inline_database_dashboard": {
       "label": "ড্যাশবোর্ড ভিউ",
-      "description": "ড্যাশবোর্ড ডেটাবেস ভিউ তৈরি করুন"
+      "description": "এক স্ক্রিনে কয়েকটি চার্ট ও ভিউ রাখুন"
     },
     "inline_database_map": {
       "label": "ম্যাপ ভিউ",
-      "description": "ম্যাপ ডেটাবেস ভিউ তৈরি করুন"
+      "description": "ম্যাপে স্থান অনুযায়ী পৃষ্ঠাগুলো দেখুন"
     },
     "chart_bar": {
       "label": "উল্লম্ব বার চার্ট",
@@ -278,23 +278,23 @@
     },
     "chart_line": {
       "label": "লাইন চার্ট",
-      "description": "ডেটাবেস থেকে একটি লাইন চার্ট তৈরি করুন"
+      "description": "ডেটাবেসের মানগুলো রেখা হিসেবে দেখান"
     },
     "chart_donut": {
       "label": "ডোনাট চার্ট",
-      "description": "ডেটাবেস থেকে একটি ডোনাট চার্ট তৈরি করুন"
+      "description": "মোট কীভাবে ভাগ হয় তা রিং হিসেবে দেখান"
     },
     "chart_number": {
       "label": "সংখ্যা চার্ট",
-      "description": "ডেটাবেস থেকে একটি সংখ্যা চার্ট তৈরি করুন"
+      "description": "গণনা, মোট বা গড় একটি সংখ্যা হিসেবে দেখান"
     },
     "inline_database_form": {
       "label": "ফর্ম",
-      "description": "শুরু থেকে একটি ফর্ম তৈরি করুন"
+      "description": "ডেটাবেসে উত্তর সংগ্রহ করুন"
     },
     "inline_database_linked": {
-      "label": "ডেটা সোর্সের লিংক করা ভিউ",
-      "description": "আপনার কাছে থাকা ডেটা সোর্স এই পেজে দেখান"
+      "label": "ডেটা সোর্সের লিঙ্ক করা ভিউ",
+      "description": "আপনার কাছে থাকা ডেটা সোর্স এই পৃষ্ঠায় দেখান"
     },
     "color_default": {
       "label": "ডিফল্ট টেক্সট",
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "একটি PDF এম্বেড করুন"
+      "description": "পৃষ্ঠাতেই একটি PDF পড়ুন"
     },
     "inline_person": {
       "label": "কাউকে মেনশন করুন",
-      "description": "কাউকে মেনশন করুন যাতে তিনি একটি বিজ্ঞপ্তি পান"
+      "description": "কাউকে মেনশন করে জানান"
     },
     "inline_page": {
       "label": "পৃষ্ঠা বা ডেটা সোর্স মেনশন করুন",
-      "description": "আপনার লেখায় একটি পেজ বা ডেটা সোর্সের লিঙ্ক যোগ করুন"
+      "description": "আপনার লেখায় একটি পৃষ্ঠা বা ডেটা সোর্সের লিঙ্ক যোগ করুন"
     },
     "inline_date": {
       "label": "তারিখ বা রিমাইন্ডার",
-      "description": "টেক্সটে একটি তারিখ বা রিমাইন্ডার ঢোকান"
+      "description": "একটি তারিখ যোগ করুন, চাইলে রিমাইন্ডারসহ"
     },
     "inline_emoji": {
       "label": "ইমোজি",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "ইনলাইন সমীকরণ",
-      "description": "টেক্সটে গাণিতিক চিহ্ন সন্নিবেশ করুন"
+      "description": "বাক্যের ভেতরে গাণিতিক সমীকরণ লিখুন"
     },
     "turn_into": {
       "label": "রূপান্তর করুন",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "CSV থেকে ডেটা Leafen-এ আমদানি করুন"
+      "description": "CSV থেকে ডেটা Leafen-এ ইমপোর্ট করুন"
     },
     "import_markdown": {
       "label": "টেক্সট ও Markdown",
-      "description": "টেক্সট ও Markdown ফাইলকে Leafen পেজে পরিণত করুন"
+      "description": "টেক্সট ও Markdown ফাইলকে Leafen পৃষ্ঠায় পরিণত করুন"
     },
     "import_word": {
-      "label": "ওয়ার্ড",
-      "description": "মাইক্রোসফট ওয়ার্ড থেকে নথি Leafen-এ আমদানি করুন"
+      "label": "Word",
+      "description": "Microsoft Word থেকে ডকুমেন্ট Leafen-এ ইমপোর্ট করুন"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "অন্যান্য টুল থেকে ডেটা Leafen-এ আমদানি করুন"
+      "description": "অন্যান্য টুল থেকে ডেটা Leafen-এ ইমপোর্ট করুন"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "PDF থেকে ডেটা Leafen-এ আমদানি করুন"
+      "description": "PDF থেকে ডেটা Leafen-এ ইমপোর্ট করুন"
     }
   }
 }

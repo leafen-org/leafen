@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import type { AdministratorServiceList } from "@/administratorWire.generated";
-import type { AppCatalogEntry } from "@/appPlatformWire.generated";
+import type { AppCatalogBrowse, AppCatalogEntry, AppCatalogSource } from "@/appPlatformWire.generated";
 import { listAppCatalogs } from "@/components/admin/administratorAppsApi";
 import { readServerPlatformApps, SERVER_PLATFORM_APPS, type PlatformOverview } from "@/components/admin/platformAppsApi";
 import { holdAppsList, keepAppsList, keptAppsList, onAppsChanged } from "@/lib/appsChangedEvents";
@@ -12,7 +12,19 @@ import { onWindowReturn } from "@/lib/windowReturn";
 import type { Session } from "@/types";
 import { managedApps } from "./managedAppsModel";
 
-type Read = { list: AdministratorServiceList | null; platform: PlatformOverview | null; catalog: AppCatalogEntry[]; catalogRead: boolean };
+type Read = {
+  list: AdministratorServiceList | null;
+  platform: PlatformOverview | null;
+  catalog: AppCatalogEntry[];
+  catalogRead: boolean;
+  /** The trusted catalogs, each with when it was read, and whether apps update themselves. */
+  sources: AppCatalogSource[];
+  autoUpdateOff: boolean;
+};
+
+const ofCatalogs = (browse: AppCatalogBrowse): Pick<Read, "catalog" | "catalogRead" | "sources" | "autoUpdateOff"> => ({
+  catalog: browse.apps.filter((app) => app.kind === "service-app"), catalogRead: true, sources: browse.catalogs, autoUpdateOff: browse.autoUpdateOff === true,
+});
 
 /** Runs once the page has nothing else to do, or two seconds on; answers how to call it off. */
 function whenIdle(run: () => void): () => void {
@@ -45,7 +57,7 @@ export function useManagedApps(session: Session, on: boolean, later = false) {
   const { t } = useTranslation("serverConsole");
   const key = session.user.id;
   const [read, setRead] = useState<Read>(() => {
-    const kept = lastRead.get(key) ?? { list: null, platform: null, catalog: [], catalogRead: false };
+    const kept = lastRead.get(key) ?? { list: null, platform: null, catalog: [], catalogRead: false, sources: [], autoUpdateOff: false };
     const platform = keptAppsList<PlatformOverview | null>(session, SERVER_PLATFORM_APPS);
     return platform === undefined ? kept : { ...kept, platform };
   });
@@ -69,7 +81,7 @@ export function useManagedApps(session: Session, on: boolean, later = false) {
     take({
       ...(list.status === "fulfilled" ? { list: list.value } : {}),
       ...(platform.status === "fulfilled" ? { platform: platform.value } : {}),
-      ...(catalog.status === "fulfilled" ? { catalog: catalog.value.apps, catalogRead: true } : {}),
+      ...(catalog.status === "fulfilled" ? ofCatalogs(catalog.value) : {}),
     });
     setLoading(false);
     // The catalogs' list says only which app has a newer version: without it the rest stands.
@@ -103,5 +115,6 @@ export function useManagedApps(session: Session, on: boolean, later = false) {
   }, [again, later, on]);
 
   const managed = useMemo(() => managedApps(read.list, read.platform, read.catalog), [read]);
-  return { ...read, managed, loading, failed, again: () => void again(), takeServices: (list: AdministratorServiceList) => take({ list }) };
+  return { ...read, managed, loading, failed, again: () => void again(), takeServices: (list: AdministratorServiceList) => take({ list }),
+    takeCatalogs: (browse: AppCatalogBrowse) => take(ofCatalogs(browse)) };
 }

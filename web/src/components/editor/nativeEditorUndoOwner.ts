@@ -7,24 +7,12 @@ import {
 } from "./editorHistoryModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { blocksById } from "./blockOccurrences";
-import { forgetOldestSteps, typedOn, type NativeInputCapture } from "./undoSteps";
+import { forgetOldestSteps, putStep as put, typedOn, type NativeInputCapture, type TextStackItem, type UndoStep as Action } from "./undoSteps";
 import { unwrittenFirstLine } from "./unwrittenFirstLine";
 import { chosenNow, noteChoiceStepped } from "@/lib/steppedChoiceShift";
 import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScope, nativeEditorScopeKey, recordInNativeEditorScope, type CommandHanded,
   type NativeEditorHistoryScope } from "./nativeEditorUndoScopes";
 
-type TextStackItem = ReturnType<typeof blockTextUndoManager>["undoStack"][number];
-type Action<Selection> = {
-  graph: boolean;
-  texts: TextStackItem[];
-  before?: Selection;
-  after?: Selection;
-  metadataStep?(forward: boolean): void;
-  commandId?: object | string;
-  commandStep?(forward: boolean): Promise<boolean>;
-  /** Its command's step shows what it does as it is taken: it lands at once (recordShownNativeEditorCommand). */
-  shown?: boolean;
-};
 type Snapshot<Selection> = {
   history: ReturnType<typeof createEditorHistory>;
   undo: Action<Selection>[];
@@ -137,7 +125,8 @@ export function createNativeEditorUndoOwner<Selection>(
       joining = null;
       action.metadataStep = prior ? (forward) => { prior(forward); step(forward); } : step;
     }
-    if (undo.at(-1) !== action) { firstLine.followed(action); undo.push(action); }
+    if (undo.at(-1) === action) action.at = performance.now();
+    else { firstLine.followed(action); put(undo, action); }
     forgetOldestSteps(undo);
     redo.length = 0;
     pressed.length = 0; letWaitingGo();
@@ -255,8 +244,8 @@ export function createNativeEditorUndoOwner<Selection>(
     activate(); textUndo.stopCapturing(); inputCapture = null;
     remember({ ...history, present: getAdapter().graph });
     const action: Action<Selection> = { graph: false, texts: [], commandId: key, commandStep, before: selectionNow?.(), shown };
-    if (handed === "undone") redo.push(action);
-    else if (handed === "done") { undo.push(action); forgetOldestSteps(undo); }
+    if (handed === "undone") put(redo, action);
+    else if (handed === "done") { put(undo, action); forgetOldestSteps(undo); }
     else push(action);
     return true;
   }
@@ -276,7 +265,7 @@ export function createNativeEditorUndoOwner<Selection>(
   function drop(key: string, taken = false) {
     for (const stack of taken ? [undo] : [undo, redo]) {
       const index = stack.findIndex((action) => action.commandId === key), [action] = index < 0 ? [] : stack.splice(index, 1);
-      if (taken && action && index === stack.length && action !== commandPending) redo.push(action);
+      if (taken && action && index === stack.length && action !== commandPending) put(redo, action);
     }
   }
 
@@ -337,7 +326,7 @@ export function createNativeEditorUndoOwner<Selection>(
       inputCapture = null;
       textUndo.stopCapturing();
       const into = forward ? undo : redo;
-      source.pop(); into.push(action);
+      source.pop(); put(into, action);
       void action.commandStep(forward).catch(() => false).then((saved) => {
         if (!saved && into.at(-1) === action) { into.pop(); source.push(action); }
       });
@@ -358,7 +347,7 @@ export function createNativeEditorUndoOwner<Selection>(
         source.splice(index, 1);
         // A new user action while this response was pending owns the new end
         // of the history; an old Undo must not resurrect its discarded Redo.
-        if (latest) (forward ? undo : redo).push(action);
+        if (latest) put(forward ? undo : redo, action);
         applied(forward ? action.after : action.before);
         return true;
       }).then(settled, () => settled(false));
@@ -411,7 +400,7 @@ export function createNativeEditorUndoOwner<Selection>(
       }
       action.metadataStep?.(forward);
       source.pop();
-      (forward ? undo : redo).push(action);
+      put(forward ? undo : redo, action);
       applied(forward ? action.after : action.before);
       return true;
     } finally { stepping = false; textUndo.stopCapturing(); }
@@ -447,7 +436,8 @@ export function createNativeEditorUndoOwner<Selection>(
   }
   const outside: NativeEditorHistoryScope = { command, drop, latest, join, refuse, adopt: adoptCommandBlocks,
     keepOut: (ids) => { for (const id of ids) keptOut.add(id); }, forget, firstLine: (id) => firstLine.made(id),
-    holds: (key) => undo.some((action) => action.commandId === key), back: () => { (replay ?? step)(false); }, undoable: () => undo.length > (firstLine.holds() ? 1 : 0),
+    holds: (key) => undo.some((action) => action.commandId === key), back: () => { (replay ?? step)(false); }, undoable: (forward) => forward ? redo.length > 0 : undo.length > (firstLine.holds() ? 1 : 0),
+    lastAt: (forward) => (forward ? redo.at(-1) : undo.at(firstLine.holds() ? -2 : -1))?.at,
     joinNext: (step, within, takes) => withNext(step, within, takes), latestStep: () => undo.at(-1) ?? null,
     follow: (action, change) => follow(action as Action<Selection>, change),
     begun: () => pressed.length ? new Promise<void>((go) => { waiting.push(go); }) : Promise.resolve() };

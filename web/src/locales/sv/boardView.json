@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "Ingen gruppegenskap",
+    "description": "En tavla ordnar sidor i grupper, så den behöver en egenskap att gruppera dem efter.",
+    "add": "<add>Lägg till en gruppegenskap</add> i databasen så kan tavlan ordna sina sidor."
+  },
   "deleteGroup": "Radera grupp",
   "deletedGroup": "Gruppen {{groupName}} har raderats",
   "groupActions": "Åtgärder för gruppen {{groupName}}",
@@ -8,12 +13,10 @@
   "renameGroup": "Byt namn på grupp",
   "groupOptions": "Gruppalternativ för {{groupName}}",
   "groupSheetTitle": "Åtgärder",
-  "groupThisBoard": "Gruppera den här tavlan",
-  "groupThisBoardDesc": "Lägg till eller välj en egenskap av typen Välj, Status, Person eller Flerväljare för att skapa kolumner.",
   "newGroup": "Ny grupp",
-  "moreGroups": "Läs in fler grupper",
+  "moreGroups": "Visa fler grupper",
   "none": "Ingen",
-  "noValue": "Inga {{groupName}}",
+  "noValue": "Utan {{groupName}}",
   "openRow": "Öppna {{title}}",
   "groupMoved": "{{groupName}} har flyttats till position {{position}}",
   "cardMovedToGroup": "{{title}} har flyttats till {{groupName}}",

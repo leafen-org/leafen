@@ -2,8 +2,6 @@ package app
 
 import (
 	"cmp"
-	"database/sql"
-	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -131,8 +129,9 @@ func readDatabasePageRules(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	authorization, err := authorizePublicMutationManager(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("pageId")))
-	if err != nil {
+	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
+	authorization, err := authorizePublicMutationManager(event.App, user.Id, pageID)
+	if authorization, err = sharingToRead(event.App, user.Id, pageID, pageAccessRoleFullAccess, authorization, err); err != nil {
 		return publicMutationRouteError(event, err, "page-rules-authorization")
 	}
 	response, err := loadDatabasePageRules(event.App, authorization.Workspace.WorkspaceID, authorization.Page.Id)
@@ -187,6 +186,9 @@ func changeDatabasePageRule(event *core.RequestEvent) error {
 			return err
 		}
 		if err := reconcileDatabasePageRuleGrants(txApp, sourceID, ""); err != nil {
+			return err
+		}
+		if err := notePeopleRuleWaitsMayEnd(txApp, workspaceID); err != nil {
 			return err
 		}
 		notePageSharingChangedAfterCommit(txApp, workspaceID)
@@ -318,14 +320,25 @@ func auditDatabasePageRuleChange(
 
 // deleteDatabasePageRule takes a rule away with what it gave.
 func deleteDatabasePageRule(app core.App, ruleID string) error {
-	if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_page_permissions}} WHERE ` + partialIndexKey(`[[rule_id]]`, `={:id}`)).
+	workspaceID := ""
+	if err := app.DB().NewQuery(`SELECT COALESCE(MAX([[workspace_id]]), '') FROM {{leafen_database_page_rules}} WHERE [[id]]={:id}`).
+		Bind(dbx.Params{"id": ruleID}).Row(&workspaceID); err != nil {
+		return err
+	}
+	shares := []string{}
+	if err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_page_permissions}} WHERE ` + partialIndexKey(`[[rule_id]]`, `={:id}`)).
+		Bind(dbx.Params{"id": ruleID}).Column(&shares); err != nil {
+		return err
+	}
+	if err := takePageRuleShares(app, shares); err != nil {
+		return err
+	}
+	if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_page_rules}} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"id": ruleID}).Execute(); err != nil {
 		return err
 	}
-	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_page_rules}} WHERE [[id]]={:id}`).
-		Bind(dbx.Params{"id": ruleID}).Execute()
 	forgetDatabasePageRulesOfSources(app)
-	return err
+	return notePeopleRuleWaitsMayEnd(app, workspaceID)
 }
 
 // retireDatabasePageRulesOfProperty takes away the rules of a property that
@@ -341,138 +354,6 @@ func retireDatabasePageRulesOfProperty(app core.App, propertyID, propertyType st
 	}
 	for _, id := range ids {
 		if err := deleteDatabasePageRule(app, id); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// reconcileDatabasePageRuleGrantsOfPage keeps a row page's rule shares in
-// step, for a page whose own shares changed.
-func reconcileDatabasePageRuleGrantsOfPage(app core.App, pageID string) error {
-	var sourceID string
-	err := app.DB().NewQuery(`SELECT [[data_source_id]] FROM {{leafen_pages}} WHERE [[id]]={:id}`).
-		Bind(dbx.Params{"id": pageID}).Row(&sourceID)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && sourceID == "" {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	return reconcileDatabasePageRuleGrants(app, sourceID, pageID)
-}
-
-type databasePageRuleGrant struct {
-	PageID      string `db:"page_id"`
-	PrincipalID string `db:"principal_id"`
-}
-
-// reconcileDatabasePageRuleGrants makes the rule shares of a data source's
-// rows — or of one row — what its rules give now: each person named gets
-// the widest role the rules give, unless a share given by hand is theirs.
-func reconcileDatabasePageRuleGrants(app core.App, dataSourceID, rowID string) error {
-	if dataSourceID == "" {
-		return nil
-	}
-	rules, err := loadDatabasePageRulesOfSource(app, dataSourceID)
-	if err != nil || len(rules) == 0 {
-		// A rule taken away took its shares with it.
-		return err
-	}
-	type grant struct{ role, ruleID, createdBy string }
-	desired := map[databasePageRuleGrant]grant{}
-	workspaceID := ""
-	if err := app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_data_sources}} WHERE [[id]]={:sourceId}`).
-		Bind(dbx.Params{"sourceId": dataSourceID}).Row(&workspaceID); errors.Is(err, sql.ErrNoRows) {
-		return nil
-	} else if err != nil {
-		return err
-	}
-	for _, rule := range rules {
-		propertyType := "created_by"
-		if rule.PropertyID != databasePageRuleCreator {
-			if err := app.DB().NewQuery(`SELECT [[type]] FROM {{leafen_database_properties}} WHERE [[id]]={:id} AND [[data_source_id]]={:sourceId}`).
-				Bind(dbx.Params{"id": rule.PropertyID, "sourceId": dataSourceID}).Row(&propertyType); errors.Is(err, sql.ErrNoRows) {
-				continue
-			} else if err != nil {
-				return err
-			}
-		}
-		named := []databasePageRuleGrant{}
-		params := dbx.Params{"owner": rule.Owner, "pageId": rule.PageID, "sourceId": dataSourceID, "rowId": rowID, "propertyId": rule.PropertyID}
-		rows := `[[row]].[[owner]]={:owner} AND [[row]].[[page_id]]={:pageId} AND [[row]].[[data_source_id]]={:sourceId}
-			AND ({:rowId}='' OR [[row]].[[id]]={:rowId})`
-		query := `
-			SELECT [[row]].[[id]] AS [[page_id]],[[person]].[[value]] AS [[principal_id]]
-			FROM {{leafen_database_rows}} [[row]]
-			JOIN {{leafen_database_row_values}} [[cell]] ON [[cell]].[[row_id]]=[[row]].[[id]] AND [[cell]].[[property_id]]={:propertyId}
-				AND json_valid([[cell]].[[value]]) AND json_type([[cell]].[[value]])='array'
-			JOIN json_each([[cell]].[[value]]) [[person]]
-			WHERE ` + rows + ` AND [[person]].[[type]]='text'`
-		if propertyType == "created_by" || propertyType == "last_edited_by" {
-			query = `
-				SELECT [[row]].[[id]] AS [[page_id]],[[page]].[[` + propertyType + `]] AS [[principal_id]]
-				FROM {{leafen_database_rows}} [[row]] JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[row]].[[id]]
-				WHERE ` + rows + ` AND [[page]].[[` + propertyType + `]]!=''`
-		} else if propertyType != "person" {
-			continue
-		}
-		if err := app.DB().NewQuery(query).Bind(params).All(&named); err != nil {
-			return err
-		}
-		for _, key := range named {
-			if _, taken := desired[key]; !taken {
-				desired[key] = grant{role: rule.Role, ruleID: rule.ID, createdBy: rule.CreatedBy}
-			}
-		}
-	}
-	existing := []struct {
-		ID          string `db:"id"`
-		PageID      string `db:"page_id"`
-		PrincipalID string `db:"principal_id"`
-		Role        string `db:"role"`
-		RuleID      string `db:"rule_id"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[permission]].[[id]],[[permission]].[[page_id]],[[permission]].[[principal_id]],[[permission]].[[role]],[[permission]].[[rule_id]]
-		FROM {{leafen_page_permissions}} [[permission]]
-		JOIN {{leafen_database_page_rules}} [[rule]] ON [[rule]].[[id]]=[[permission]].[[rule_id]]
-		WHERE [[permission]].[[rule_id]]!='' AND [[rule]].[[data_source_id]]={:sourceId}
-			AND ({:rowId}='' OR [[permission]].[[page_id]]={:rowId})
-	`).Bind(dbx.Params{"sourceId": dataSourceID, "rowId": rowID}).All(&existing); err != nil {
-		return err
-	}
-	now := time.Now().UTC().UnixMilli()
-	for _, share := range existing {
-		key := databasePageRuleGrant{PageID: share.PageID, PrincipalID: share.PrincipalID}
-		want, kept := desired[key]
-		delete(desired, key)
-		var err error
-		switch {
-		case !kept:
-			_, err = app.DB().NewQuery(`DELETE FROM {{leafen_page_permissions}} WHERE [[id]]={:id}`).
-				Bind(dbx.Params{"id": share.ID}).Execute()
-		case want.role != share.Role || want.ruleID != share.RuleID:
-			_, err = app.DB().NewQuery(`
-				UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[rule_id]]={:ruleId},[[updated_at]]={:now} WHERE [[id]]={:id}
-			`).Bind(dbx.Params{"role": want.role, "ruleId": want.ruleID, "now": now, "id": share.ID}).Execute()
-		}
-		if err != nil {
-			return err
-		}
-	}
-	for key, want := range desired {
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_page_permissions}}
-				([[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],
-				 [[created_by]],[[created_at]],[[updated_at]],[[rule_id]])
-			SELECT {:id},{:workspaceId},{:pageId},'user',{:principalId},{:role},{:createdBy},{:now},{:now},{:ruleId}
-			WHERE EXISTS (SELECT 1 FROM {{users}} WHERE [[id]]={:principalId}) AND ` + databasePageRuleReachesSQL + `
-			ON CONFLICT ([[page_id]],[[principal_type]],[[principal_id]]) DO NOTHING
-		`).Bind(dbx.Params{
-			"id": securityRandomID(), "workspaceId": workspaceID, "pageId": key.PageID, "principalId": key.PrincipalID,
-			"role": want.role, "createdBy": want.createdBy, "now": now, "ruleId": want.ruleID,
-		}).Execute(); err != nil {
 			return err
 		}
 	}

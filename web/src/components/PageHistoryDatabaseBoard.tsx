@@ -17,6 +17,7 @@ import { GroupPageGlyph } from "./database/GroupPageGlyph";
 import { statusGroupTitle } from "./database/StatusGroupLabel";
 import { tableHiddenGroupKeys } from "./database/tableGroupSettingsModel";
 import { boardGroupPropertyId } from "./database/viewLayoutDefaults";
+import { ViewPropertyMissing } from "./database/ViewPropertyMissing";
 import { CardBody, marked, shownProperties, type KindProps } from "./PageHistoryDatabaseKindParts";
 import { pageHistoryGraphProperties } from "./pageHistoryViewRows";
 import styles from "./PageHistoryDatabaseKinds.module.css";
@@ -27,7 +28,7 @@ import { ownWords } from "@/lib/textDirection";
  * (BoardView, boardGroupPropertyId): one its settings name, else its
  * default; none where the board couldn't group by it.
  */
-export function pageHistoryBoardGroup(database: PageHistoryDatabase, view: PageHistoryDatabaseView) {
+function pageHistoryBoardGroup(database: PageHistoryDatabase, view: PageHistoryDatabaseView) {
   const properties = pageHistoryGraphProperties(database);
   const id = boardGroupPropertyId(view.display, properties);
   const index = properties.findIndex((property) => property.id === id);
@@ -44,12 +45,12 @@ export function pageHistoryBoardGroup(database: PageHistoryDatabase, view: PageH
  * by what cards hold (a related page, a date's week, a text) each named so,
  * in the order and with the empty ones its settings say, the one for no
  * value where the board puts it; read only, with no counts, "⋯ +" or "+ 새
- * 페이지".
+ * 페이지". One with no property to group by says so (ViewPropertyMissing).
  */
 export function PageHistoryDatabaseBoard({ database, view, rows, colorOf, workspaceId }: KindProps): ReactNode {
   const { t } = useTranslation("boardView");
   const group = pageHistoryBoardGroup(database, view);
-  if (!group) return null;
+  if (!group) return <ViewPropertyMissing view="boardView" />;
   const properties = database.properties ?? [];
   const shown = shownProperties(properties, view);
   const config = (view.display ?? {}) as Record<string, unknown>;
@@ -79,7 +80,7 @@ export function PageHistoryDatabaseBoard({ database, view, rows, colorOf, worksp
         return (
           <section key={column.key} className={sheet.boardCol} data-group-color={column.color}>
             <header className={sheet.boardColHead}>
-              <span className={styles.boardHead}>
+              <span className={styles.boardHead} data-no-value={option || column.checked !== undefined ? undefined : "true"}>
                 {option && people ? <span className={sheet.boardValueGroup}>
                   <PersonAvatar className={sheet.personAvatar} userId={option.key} name={option.label} size={20} />
                   <span className={sheet.boardColName} {...ownWords()}>{option.label}</span>

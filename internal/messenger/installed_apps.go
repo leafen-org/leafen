@@ -5,22 +5,24 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What an app installed on the server may do in the messenger as a person
 // who let it: what is their own and they can take back is open — writing
-// included, where guests or a joined Slack read it too, as Slack's apps
-// write once installed (the person is told so when they let it in); what
-// can't be taken back, changes where others are or what they may, invites
-// people from outside or goes on by itself in their name asks them each
-// time, in words of the messenger's (AppQuestion); keys, administration,
-// the live line and whatever has the server go out to an address are never
-// an app's — nor what looks after apps and their triggers, reads the drive's
-// spreadsheets for a workflow's step, or hands someone's contact to whoever
-// reads a conversation, nor the messenger's own methods Slack gives apps no
-// counterpart of: following a list item, its history and a channel's
-// bookmarked workflows. A method in neither list is closed, so one forgotten
-// opens nothing.
+// included, where guests or a joined Slack read it too, as apps write once
+// installed (the person is told so when they let it in); what can't be taken
+// back, changes where others are or what they may, invites people from outside
+// or goes on by itself in their name asks them each time, in words of the
+// messenger's (AppQuestion); keys, administration, the live line and whatever
+// has the server go out to an address are never an app's — nor what looks after
+// apps and their triggers, reads the drive's spreadsheets for a workflow's
+// step, or hands someone's contact to whoever reads a conversation, nor the
+// messenger's own methods the Web API gives apps no counterpart of: following a
+// list item, its history, a channel's bookmarked workflows, adding people to
+// a direct message with its history, bringing files to another server's canvas,
+// comments said later and sections shared with others. A method in neither
+// list is closed, so one forgotten opens nothing.
 
 var appsMay = map[string]bool{}
 
@@ -29,7 +31,7 @@ activity.feed activity.mark api.test apps.list apps.threads.list assistant.searc
 bookmarks.add bookmarks.edit bookmarks.list bookmarks.remove bots.info calls.info migration.exchange
 canvases.copy canvases.create canvases.edit canvases.getContent canvases.info canvases.sections.lookup canvases.setTemplate
 canvases.versions.get canvases.versions.list canvases.versions.restore
-chat.deleteAttachment chat.deleteScheduledMessage chat.getPermalink chat.notifyAnyway chat.scheduledMessages.list chat.sentMessages.list client.counts client.dms
+chat.deleteAttachment chat.deleteScheduledMessage chat.getPermalink chat.infos chat.notifyAnyway chat.scheduledMessages.list chat.sentMessages.list client.counts client.dms
 conversations.canvases.create conversations.close conversations.create conversations.history conversations.info conversations.join conversations.leave
 conversations.links conversations.list conversations.mark conversations.markAll conversations.members conversations.open conversations.replies conversations.retention.info conversations.rules
 conversations.tabs.add conversations.tabs.list conversations.tabs.remove conversations.tabs.rename conversations.tabs.reorder conversations.tabs.setHidden
@@ -59,9 +61,9 @@ usergroups.create usergroups.disable usergroups.enable usergroups.update usergro
 users.invites.extend users.invites.link users.invites.resend users.invites.revoke users.invites.revokeAll users.invites.send workflows.delete workflows.publish workflows.unpublish`
 
 // writtenOutside say something where guests or a joined Slack may read it:
-// open to an installed app and an agent's key alike, as Slack's apps write
-// once let in — their person said yes to it once, as they let them in, and
-// asking at every message would leave them no use.
+// open to an installed app and an agent's key alike, as apps write once let in
+// — their person said yes to it once, as they let them in, and asking at every
+// message would leave them no use.
 const writtenOutside = `
 chat.meMessage chat.postEphemeral chat.postMessage chat.scheduleMessage chat.shareMessage chat.update
 conversations.setPurpose conversations.setTopic files.completeUploadExternal files.share`
@@ -80,14 +82,11 @@ func init() {
 // it before they let the app and after: it posts in their name without
 // asking each time, in channels where guests or a linked Slack read too.
 // Reading says nothing more.
-func AppsSay(language string, may account.AppMay) string {
+func AppsSay(may account.AppMay) meant.Line {
 	if may != account.AppChanges {
-		return ""
+		return meant.Line{}
 	}
-	if strings.HasPrefix(language, "ko") {
-		return "이 앱은 당신 이름으로 글을 씁니다. 게스트나 이은 Slack이 있는 채널도 포함됩니다"
-	}
-	return "This app writes in your name, in channels with guests or a linked Slack too"
+	return meant.MessengerWritesInYourName
 }
 
 // AppRule says what an installed app may do with a request on the

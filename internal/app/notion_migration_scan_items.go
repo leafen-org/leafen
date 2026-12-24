@@ -295,7 +295,7 @@ func (store notionMigrationScanStore) summary(counts notionMigrationCounts) (not
 			return notionMigrationSummary{}, err
 		}
 	}
-	return summary, nil
+	return summary, store.sayNoEmail(summary.People)
 }
 
 // readNotionMigrationScanItems reads a window of one kind of a migration's
@@ -362,7 +362,7 @@ func readNotionMigrationScanItems(app core.App, stored storedNotionMigration, ki
 			return notionMigrationScanItems{}, err
 		}
 	}
-	return output, nil
+	return output, store.sayNoEmail(output.People)
 }
 
 // title is a scanned database's or page's title, by its Notion id.

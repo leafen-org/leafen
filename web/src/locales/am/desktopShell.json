@@ -4,11 +4,11 @@
     "app": {
       "about": "ስለ Leafen",
       "preferences": "ምርጫዎች…",
-      "restartToUpdate": "ማሻሻያውን ለመተግበር እንደገና አስጀምር",
-      "checkForUpdates": "ማሻሻያዎችን ፈትሽ…",
-      "downloadingUpdate": "ማሻሻያ በማውረድ ላይ ({{percent}}%)",
+      "restartToUpdate": "ዝማኔውን ለመተግበር እንደገና አስጀምር",
+      "checkForUpdates": "ዝማኔዎችን ፈትሽ…",
+      "downloadingUpdate": "ዝማኔ በማውረድ ላይ ({{percent}}%)",
       "services": "አገልግሎቶች",
-      "hide": "Leafen ደብቅ",
+      "hide": "Leafenን ደብቅ",
       "hideOthers": "ሌሎችን ደብቅ",
       "showAll": "ሁሉንም አሳይ",
       "quit": "ውጣ"
@@ -20,17 +20,17 @@
       "closeTab": "ትር ዝጋ",
       "closeWindow": "መስኮት ዝጋ",
       "switchService": "አገልግሎት ቀይር",
-      "openOnWeb": "በድር ክፈት",
+      "openOnWeb": "በድር ላይ ክፈት",
       "print": "አትም…"
     },
     "edit": {
       "title": "አርትዕ",
       "undo": "ቀልብስ",
-      "redo": "እንደገና አድርግ",
+      "redo": "ድገም",
       "cut": "ቁረጥ",
       "copy": "ቅዳ",
       "paste": "ለጥፍ",
-      "pasteAndMatchStyle": "ለጥፍ እና ቅጥን አዛምድ",
+      "pasteAndMatchStyle": "ለጥፍና ቅጥ አዛምድ",
       "selectAll": "ሁሉንም ምረጥ",
       "speech": "ንግግር",
       "startSpeaking": "መናገር ጀምር",
@@ -40,12 +40,12 @@
       "title": "እይታ",
       "reload": "እንደገና ጫን",
       "forceReload": "በኃይል እንደገና ጫን",
-      "developerTools": "የገንቢ መሣሪያዎችን ቀያይር",
+      "developerTools": "የገንቢ መሣሪያዎችን አሳይ/ደብቅ",
       "sidebar": "የጎን አሞሌ አሳይ/ደብቅ",
       "zoomIn": "አጉላ",
       "zoomOut": "አሳንስ",
       "actualSize": "ትክክለኛ መጠን",
-      "fullScreen": "ወደ ሙሉ ማያ ገጽ ቀያይር"
+      "fullScreen": "ሙሉ ማያ ገጽ አብራ/አጥፋ"
     },
     "history": {
       "title": "ታሪክ",
@@ -63,9 +63,9 @@
     "help": {
       "title": "እገዛ",
       "troubleshooting": "ችግር መፍታት",
-      "showLogsInFinder": "በFinder ውስጥ ምዝገባዎችን አሳይ",
-      "showLogsInExplorer": "በExplorer ውስጥ ምዝገባዎችን አሳይ",
-      "showLogsInFiles": "ሎጎችን በፋይል አስተዳዳሪ ውስጥ ያሳዩ",
+      "showLogsInFinder": "መዝገቦችን በFinder ውስጥ አሳይ",
+      "showLogsInExplorer": "መዝገቦችን በExplorer ውስጥ አሳይ",
+      "showLogsInFiles": "መዝገቦችን በፋይል አስተዳዳሪ ውስጥ አሳይ",
       "openConsole": "ኮንሶል ክፈት",
       "documentation": "እገዛ እና ሰነዶችን ክፈት",
       "whatsNewMac": "በLeafen ውስጥ ለmacOS አዲስ የተጨመረውን ክፈት"
@@ -73,40 +73,40 @@
   },
   "update": {
     "noConnection": "የዝማኔ አገልጋይ ላይ መድረስ አልተቻለም። የኢንተርኔት ግንኙነቱን ያረጋግጡ፣ ከዚያ ትንሽ ቆይተው እንደገና ይሞክሩ።",
-    "checkFailed": "አዲስ ቅጂ መኖሩን ማረጋገጥ አልተቻለም። የማዘመኛ አገልጋይ ይህ መተግበሪያ ሊጠቀምበት የሚችል መልስ አልላከም። ትንሽ ቆይተው እንደገና ይሞክሩ።",
+    "checkFailed": "አዲስ ስሪት መኖሩን ማረጋገጥ አልተቻለም። የማዘመኛ አገልጋይ ይህ መተግበሪያ ሊጠቀምበት የሚችል መልስ አልላከም። ትንሽ ቆይተው እንደገና ይሞክሩ።",
     "latest": "ይህ የLeafen ቅጂ አዲሱ ስሪት ነው።",
-    "downloading": "አዲስ የLeafen ስሪት ከበስተጀርባ እየወረደ ነው። ሲዘጋጅ የመተግበሪያው ምናሌ ወደ እሱ እንደገና ለመጀመር ያቀርባል።",
-    "moveToApplications": "ከዲስክ ምስሉ ወይም ከወረደበት ቦታ የተከፈተው Leafen ራሱን ማዘመን አይችልም። ወደ አፕሊኬሽኖች አቃፊ አንቀሳቅሰው እንደገና ይክፈቱት።",
-    "insideZip": "ከ zip ውስጥ የተከፈተው Leafen ራሱን ማዘመን አይችልም። zip ያውጡ፣ ከዚያ ከተወጣው አቃፊ ውስጥ Leafen ይክፈቱ።",
-    "folderLocked": "ይህ ተጠቃሚ Leafen የሚገኝበትን አቃፊ መቀየር ስለማይችል መተግበሪያው ራሱን ማዘመን አይችልም። አዲሱን ስሪት አውርደው በመተግበሪያዎች አቃፊ ውስጥ ያለውን Leafen በአዲሱ ስሪት ይተኩ።",
+    "downloading": "አዲስ የLeafen ስሪት ከበስተጀርባ እየወረደ ነው። ሲዘጋጅ እንደገና አስጀምሮ ወደ እሱ የመሸጋገር አማራጭ በመተግበሪያው ምናሌ ውስጥ ይመጣል።",
+    "moveToApplications": "ከዲስክ ምስሉ ወይም ከወረደበት ቦታ የተከፈተው Leafen ራሱን ማዘመን አይችልም። ወደ Applications አቃፊ አንቀሳቅሰው እንደገና ይክፈቱት።",
+    "insideZip": "ከzip ውስጥ የተከፈተው Leafen ራሱን ማዘመን አይችልም። zip ፋይሉን ያውጡ፣ ከዚያ ከወጣው አቃፊ ውስጥ Leafenን ይክፈቱ።",
+    "folderLocked": "ይህ ተጠቃሚ Leafen የሚገኝበትን አቃፊ መቀየር ስለማይችል መተግበሪያው ራሱን ማዘመን አይችልም። አዲሱን ስሪት አውርደው በApplications አቃፊ ውስጥ ያለውን Leafen በአዲሱ ስሪት ይተኩ።",
     "folderLockedWindows": "ይህ ተጠቃሚ Leafen ያለበትን አቃፊ መቀየር ስለማይችል መተግበሪያው ራሱን ማዘመን አይችልም። አዲሱን zip ያውርዱ እና አቃፊውን በLeafen አቃፊ ምትክ ያስቀምጡ።",
     "byHand": "አዲስ የLeafen ስሪት ወጥቷል። ከማውረድ ገጹ ያግኙትና ይጫኑት።",
-    "openDownload": "የማውረድ ገጹን ይክፈቱ"
+    "openDownload": "የማውረጃ ገጹን ክፈት"
   },
   "tray": {
     "serving": "ይህ የስራ ቦታ በአገልጋይነት እየሰራ ነው",
-    "open": "Leafen ክፈት",
-    "toggleCommandSearch": "የትዕዛዝ ፍለጋን ቀያይር",
+    "open": "Leafenን ክፈት",
+    "toggleCommandSearch": "የትዕዛዝ ፍለጋን አሳይ/ደብቅ",
     "changeCommandSearchKey": "የትዕዛዝ ፍለጋ አቋራጭን ቀይር",
-    "menuBarIcon": "Leafen በምናሌ አሞሌ ላይ አሳይ",
-    "quit": "ከሊፈን ውጣ",
-    "launch": "ምርጫዎችን ክፈት",
-    "openAtLogin": "በመግቢያ ጊዜ Leafen ክፈት",
+    "menuBarIcon": "Leafenን በምናሌ አሞሌ ላይ አሳይ",
+    "quit": "ከLeafen ውጣ",
+    "launch": "የማስጀመሪያ ምርጫዎች",
+    "openAtLogin": "በመግቢያ ጊዜ Leafenን ክፈት",
     "quickSearch": "ፈጣን ፍለጋን አንቃ",
-    "keepInBackground": "በበስተጀርባ አቆይ",
+    "keepInBackground": "ከበስተጀርባ አቆይ",
     "showImmediately": "ወዲያውኑ አሳይ"
   },
   "caption": {
     "minimize": "አሳንስ",
     "maximize": "አስፋ",
-    "restore": "መመለስ",
+    "restore": "ወደነበረበት መልስ",
     "close": "ዝጋ"
   },
   "text": {
     "menu": "የጽሑፍ ምናሌ",
     "addToDictionary": "ወደ መዝገበ ቃላት አክል",
-    "disableSpellCheck": "የአጻጻፍ ማረምን አሰናክል",
-    "enableSpellCheck": "የአጻጻፍ ማረምን አንቃ",
+    "disableSpellCheck": "የፊደል አራሚን አሰናክል",
+    "enableSpellCheck": "የፊደል አራሚን አንቃ",
     "openLinkInBrowser": "አገናኙን በአሳሽ ክፈት",
     "copyEmail": "የኢሜይል አድራሻ ቅዳ",
     "copyLink": "አገናኝ ቅዳ",
@@ -126,31 +126,36 @@
   },
   "page": {
     "leaveAsk": "ከዚህ ገጽ መውጣት እንደሚፈልጉ እርግጠኛ ነዎት?",
-    "leave": "ከገጹ ይውጡ",
-    "stay": "በገጹ ይቆዩ",
+    "leave": "ከገጹ ውጣ",
+    "stay": "በገጹ ቆይ",
     "useCamera": "{{site}} ካሜራዎን እንዲጠቀም ይፍቀዱለት?",
     "useMicrophone": "{{site}} ማይክሮፎንዎን እንዲጠቀም ይፍቀዱለት?",
     "useCameraAndMicrophone": "{{site}} ካሜራዎንና ማይክሮፎንዎን እንዲጠቀም ይፍቀዱለት?",
     "shareScreen": "{{site}} ማያ ገጽዎን እንዲያጋራ ይፍቀዱለት?",
+    "useLocation": "{{site}} ያሉበትን ቦታ እንዲጠቀም ይፍቀዱለት?",
     "allow": "ፍቀድ",
-    "dontAllow": "አትፍቀድ"
+    "dontAllow": "አትፍቀድ",
+    "notOnWebYet": "ይህ እስካሁን በድር ሊከፈት አይችልም",
+    "notOnWebYetWhy": "በዚህ ትር የቀየሩት ሁሉ አገልጋዩ ላይ ከደረሰ በኋላ ይከፈታል። ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ።",
+    "tryAgain": "እንደገና ሞክር",
+    "cancel": "ይቅር"
   },
   "fatal": {
     "windowFailed": "Leafen መስኮቱን ሊከፍት አልቻለም፦ {{error}}",
     "webviewMissing": "Leafen መስኮቱን ለመክፈት Microsoft Edge WebView2 Runtime ያስፈልገዋል። የሚያቀርበውን ገጽ ለመክፈት እሺ ይምረጡ፣ ይጫኑት እና Leafenን እንደገና ይክፈቱ።",
     "sandboxTitle": "Leafen በዚህ ኮምፒውተር ላይ መስኮቱን መክፈት አይችልም",
-    "sandboxWhy": "የLeafen መስኮት እርስዎ የሚያስገቧቸው ጣቢያዎችና ሌሎች ሰዎች የሠሩት መተግበሪያዎች ያሉ የድር ገጾችን ያሳያል። እነሱን ከፋይሎችዎ ርቆ በሳንድቦክስ ውስጥ ያቆያቸዋል። ይህ ኮምፒውተር ለLeafen ያንን ሳንድቦክስ እንዲሠራ አይፈቅድም፣ ስለዚህ Leafen አልተከፈተም።",
+    "sandboxWhy": "የLeafen መስኮት እርስዎ የሚያካትቷቸውን ጣቢያዎችና ሌሎች ሰዎች የሰሯቸውን መተግበሪያዎች የመሳሰሉ የድር ገጾችን ያሳያል። እነሱን ከፋይሎችዎ ለይቶ በሳንድቦክስ ውስጥ ያቆያቸዋል። ይህ ኮምፒውተር ለLeafen ያንን ሳንድቦክስ እንዲሰራ አይፈቅድም፣ ስለዚህ Leafen አልተከፈተም።",
     "sandboxDeb": "በምትኩ ከማውረድ ገጹ .deb ይጫኑ። እሱ ሳንድቦክሱን ያዘጋጃል። የLeafen ውሂብዎ እንዳለ ይቆያል።",
     "sandboxGuide": "የመጫኛ መመሪያው በዚህ ስርዓት ላይ ምን ማድረግ እንዳለብዎ ይነግራል።",
-    "sandboxMissing": "የLeafen መስኮት እርስዎ የሚያስገቧቸው ጣቢያዎችና ሌሎች ሰዎች የሠሩት መተግበሪያዎች ያሉ የድር ገጾችን ያሳያል። እነሱን ከፋይሎችዎ ርቆ በሳንድቦክስ ውስጥ ያቆያቸዋል። ሳንድቦክሱ {{programs}} ይፈልጋል፤ ይህ ኮምፒውተር እነዚህን ስለሌለው Leafen አልተከፈተም።",
+    "sandboxMissing": "የLeafen መስኮት እርስዎ የሚያካትቷቸውን ጣቢያዎችና ሌሎች ሰዎች የሰሯቸውን መተግበሪያዎች የመሳሰሉ የድር ገጾችን ያሳያል። እነሱን ከፋይሎችዎ ለይቶ በሳንድቦክስ ውስጥ ያቆያቸዋል። ሳንድቦክሱ {{programs}} ይፈልጋል፤ ይህ በዚህ ኮምፒውተር ላይ ስለሌለ Leafen አልተከፈተም።",
     "sandboxInstall": "{{programs}}ን በዚህ ስርዓት የጥቅል አስተዳዳሪ ይጫኑ፣ ከዚያም Leafenን እንደገና ይክፈቱ።",
-    "openInstallGuide": "የመጫኛ መመሪያውን ይክፈቱ"
+    "openInstallGuide": "የመጫኛ መመሪያውን ክፈት"
   },
   "systemAsk": {
-    "location": "Leafen የእርስዎን አካባቢ የሚጠቀመው ለአንድ ቦታ “የአሁኑ አካባቢ”ን ሲመርጡ ብቻ ነው።",
+    "location": "Leafen የእርስዎን አካባቢ የሚጠቀመው ለአንድ ቦታ “የአሁኑ ቦታ”ን ሲመርጡ ብቻ ነው።",
     "camera": "Leafen ካሜራውን የሚጠቀመው የአገልጋይን QR ኮድ ለመቃኘት ሲመርጡ ብቻ ነው።",
-    "microphone": "Leafen ማይክሮፎኑን የሚጠቀመው እየተጠቀሙበት ያለው ስክሪን ሲጠይቀው ብቻ ነው — ለምሳሌ በመልእክተኛው ውስጥ ክሊፕ ወይም ሀድል፣ ወይም ድምጽ የሚቀርጽ አፕ።",
-    "computerCamera": "Leafen ካሜራውን የሚጠቀመው እየተጠቀሙበት ያለው ስክሪን ሲጠይቀው ብቻ ነው — ለምሳሌ በመልእክተኛው ውስጥ የቪዲዮ ክሊፕ ወይም ሀድል፣ ወይም ካሜራውን የሚጠቀም አፕ።"
+    "microphone": "Leafen ማይክሮፎኑን የሚጠቀመው እየተጠቀሙበት ያለው ማያ ገጽ ሲጠይቀው ብቻ ነው፣ ለምሳሌ በሜሴንጀር ውስጥ ቅንጥብ ወይም ጥሪ፣ ወይም ድምጽ የሚቀርጽ መተግበሪያ።",
+    "computerCamera": "Leafen ካሜራውን የሚጠቀመው እየተጠቀሙበት ያለው ማያ ገጽ ሲጠይቀው ብቻ ነው፣ ለምሳሌ በሜሴንጀር ውስጥ የቪዲዮ ቅንጥብ ወይም ጥሪ፣ ወይም ካሜራውን የሚጠቀም መተግበሪያ።"
   },
   "phonePush": {
     "newNotice": "አዲስ ማሳወቂያ"

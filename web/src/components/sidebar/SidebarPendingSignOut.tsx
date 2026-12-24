@@ -37,15 +37,14 @@ export function SidebarPendingSignOut({
   const wayBack = pending.wayBack;
   const wayBackBody = wayBack === "none" ? t(thisWindowKey("sidebar:logOutNoEmailBody", "sidebar:logOutNoEmailBodyApp"))
     : wayBack === "unread" ? t(thisWindowKey("sidebar:logOutWayBackUnreadBody", "sidebar:logOutWayBackUnreadBodyApp")) : "";
-  const wayBackLine = wayBackBody ? ` ${wayBackBody}` : "";
   const dialog = (
     <ConfirmCard above danger={!nothingWaiting}
       message={nothingWaiting ? t("sidebar:logOutNoEmailTitle")
         : readFailed ? t("sidebar:pendingSignOutReadFailedTitle") : t("sidebar:pendingSignOutTitle")}
       detail={nothingWaiting ? wayBackBody || account
         : pending.count === null
-          ? `${t("sidebar:pendingSignOutReadFailedDescription", { account })}${wayBackLine}`
-          : `${joinSentences([t("sidebar:pendingSignOutCount", { count: pending.count, account }), t("sidebar:pendingSignOutDescription")])}${wayBackLine}`}
+          ? joinSentences([t("sidebar:pendingSignOutReadFailedDescription", { account }), wayBackBody])
+          : joinSentences([t("sidebar:pendingSignOutCount", { count: pending.count, account }), t("sidebar:pendingSignOutDescription"), wayBackBody])}
       confirmLabel={nothingWaiting ? t("sidebar:logOut") : t("sidebar:pendingSignOutConfirm")} cancelLabel={t("common:actions.cancel")}
       markers={{ dialog: { "data-sidebar-pending-sign-out": "" } }}
       onAnswer={(answer) => {

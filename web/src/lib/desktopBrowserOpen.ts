@@ -77,18 +77,12 @@ export async function openInBrowserAt(path: string): Promise<void> {
 }
 
 /**
- * Whether the pages open on the web as the app starts, in place of its
- * window's start screen (desktop/pages_at_launch.go).
+ * Whether the pages open in a tab of the app's window as it starts, in place
+ * of its start screen (desktop/pages_at_launch.go).
  */
 export async function pagesAtLaunch(): Promise<boolean> {
   const { Call } = await import("@wailsio/runtime");
   return await Call.ByName("main.LocalBrowser.PagesAtLaunch") === true;
-}
-
-/** Whether this start of the app asks its start screen to open the pages on the web, once (desktop/pages_at_launch.go). */
-export async function takePagesAtLaunch(): Promise<boolean> {
-  const { Call } = await import("@wailsio/runtime");
-  return await Call.ByName("main.LocalBrowser.TakePagesAtLaunch") === true;
 }
 
 /** Keeps the person's choice of the pages as the app starts, and says it as kept. */

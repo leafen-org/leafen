@@ -35,10 +35,11 @@ func registerDatabaseMyTaskActionRoutes(event *core.ServeEvent, ygo *pocketBaseY
 
 // myTaskSource is one of the person's sources, with its task roles: one they
 // picked, or, until they pick (readMyTaskSourceIDs nil), any task database for
-// their own tasks, as an app or agent reads them without ?scope=sources — the
-// page shows none until then. whose is whose tasks it gives: everyone's once
-// the person picked their sources (the page reads them with ?scope=sources
-// and filters by its views), their own until then.
+// their own tasks, as an app or agent reads them with ?scope=all — the page
+// shows none until then. Once they picked, a task ?scope=all reads outside
+// them says so (inSources false). whose is whose tasks it gives: everyone's
+// once the person picked their sources (the page reads them with
+// ?scope=sources and filters by its views), their own until then.
 type myTaskSource struct {
 	database storedMyTaskDatabase
 	roles    databaseTaskRoles

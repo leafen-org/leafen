@@ -14,40 +14,40 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Files an app keeps elsewhere (files.remote.*), as Slack's: the app tells
-// of one by its ID there, its title and its address, shares it in channels
-// as a message of its own, and the reader goes to it there. Its picture is
-// the one the app sends; the server fetches nothing.
+// Files an app keeps elsewhere (files.remote.*): the app tells of one by its ID
+// there, its title and its address, shares it in channels as a message of its
+// own, and the reader goes to it there. Its picture is the one the app sends;
+// the server fetches nothing.
 
-// mostPreview is the most a remote file's picture holds, as Slack's.
+// mostPreview is the most a remote file's picture holds.
 const mostPreview = 1 << 20
 
 func (w *web) registerRemoteFiles(api *slackapi.API) {
 	telling := changing(w.remoteTold)
 	telling.MaxBody = mostPreview + 64<<10
-	api.Handle("files.remote.add", telling)
-	api.Handle("files.remote.update", telling)
-	api.Handle("files.remote.info", reading(w.remoteInfo))
-	api.Handle("files.remote.list", reading(w.remoteList))
-	api.Handle("files.remote.remove", changing(w.remoteGone))
-	api.Handle("files.remote.share", changing(w.remoteShared))
+	api.Handle(filesRemoteAddMethod, telling)
+	api.Handle(filesRemoteUpdateMethod, telling)
+	api.Handle(filesRemoteInfoMethod, reading(w.remoteInfo))
+	api.Handle(filesRemoteListMethod, reading(w.remoteList))
+	api.Handle(filesRemoteRemoveMethod, changing(w.remoteGone))
+	api.Handle(filesRemoteShareMethod, changing(w.remoteShared))
 }
 
 // remoteObject says of a file kept elsewhere where that is.
-func (w *web) remoteObject(ctx context.Context, file store.File, object map[string]any) {
+func (w *web) remoteObject(ctx context.Context, file store.File, object *fileWire) {
 	if file.App == "" {
 		return
 	}
-	object["mode"], object["is_external"], object["external_type"] = "external", true, "app"
-	object["external_id"], object["external_url"], object["url_private"], object["app_id"] = file.External, file.URL, file.URL, file.App
-	object["file_access"], object["has_rich_preview"] = "visible", false
-	delete(object, "url_private_download")
-	delete(object, "thumb_360")
+	outside, previewed := true, false
+	object.Mode, object.IsExternal, object.ExternalType, object.AppID = "external", &outside, "app", file.App
+	object.ExternalID, object.ExternalURL, object.URLPrivate = &file.External, &file.URL, &file.URL
+	object.FileAccess, object.HasRichPreview = "visible", &previewed
+	object.URLPrivateDownload, object.Thumb360 = nil, nil
 	if file.ThumbKey != "" {
 		until := w.now().Add(linkLife).Truncate(time.Hour).Add(time.Hour).Unix()
 		if sig, err := w.sign(ctx, "thumb:"+file.ID, until); err == nil {
-			object["has_rich_preview"] = true
-			object["thumb_360"] = fmt.Sprintf("%sfiles/%s/thumb.jpg?thumb=1&exp=%d&sig=%s", Prefix, file.ID, until, sig)
+			picture := fmt.Sprintf("%sfiles/%s/thumb.jpg?thumb=1&exp=%d&sig=%s", Prefix, file.ID, until, sig)
+			previewed, object.Thumb360 = true, &picture
 		}
 	}
 }
@@ -62,7 +62,7 @@ func (w *web) remoteTeller(ctx context.Context, call *slackapi.Call) (caller, er
 }
 
 // remoteReader is the app a call that reads or shares its files comes from:
-// its bot, or a person by its token, as Slack's take either.
+// its bot, or a person by its token.
 func (w *web) remoteReader(ctx context.Context, call *slackapi.Call) (caller, error) {
 	me, err := w.people.member(ctx, call)
 	if err == nil && me.app == "" {
@@ -96,7 +96,7 @@ func (w *web) remoteTold(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		return nil, err
 	}
 	file := store.File{App: me.app, External: arg(call, "external_id"), User: me.user.PK, Org: me.workspace.Org}
-	if call.Method == "files.remote.update" {
+	if call.Method == filesRemoteUpdateMethod {
 		if file, err = w.remoteFile(ctx, me, call); err != nil {
 			return nil, err
 		}
@@ -160,7 +160,7 @@ func (w *web) remoteResult(ctx context.Context, me caller, file store.File) (sla
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"file": w.fileObject(ctx, file, people)}, nil
+	return slackapi.Answer(fileAnswer{File: w.fileRecord(ctx, file, people)}), nil
 }
 
 func (w *web) remoteInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -209,11 +209,11 @@ func (w *web) remoteList(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if len(files) > limit {
 		files, next = files[:limit], strconv.Itoa(max(0, after)+limit)
 	}
-	objects := []map[string]any{}
+	objects := []fileWire{}
 	for _, file := range files {
-		objects = append(objects, w.fileObject(ctx, file, map[int64]store.Person{me.user.PK: {PK: me.user.PK, ID: me.user.ID}}))
+		objects = append(objects, w.fileRecord(ctx, file, map[int64]store.Person{me.user.PK: {PK: me.user.PK, ID: me.user.ID}}))
 	}
-	return slackapi.Result{"files": objects, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(filesRemoteAnswer{Files: objects, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
 // remoteGone is an app taking back what it told of a file, from every

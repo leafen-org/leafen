@@ -1,0 +1,44 @@
+diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
+index ed58298..5e2fa52 100644
+--- a/crates/xlsx/src/read.rs
++++ b/crates/xlsx/src/read.rs
+@@ -221,9 +221,8 @@ fn read_workbook_styles(cx: &mut Ctx<'_>, wb: &mut Workbook, wb_rels: &[Rel]) ->
+             cx.palette = palette;
+             wb.cell_styles = named;
+         }
+-    } else {
+-        cx.warn("no styles part");
+     }
++    // A workbook without the part has no formats of its own: nothing of it is lost, so there is nothing to tell.
+     Ok(())
+ }
+ 
+diff --git a/crates/xlsx/src/tests/controls_tests.rs b/crates/xlsx/src/tests/controls_tests.rs
+index ee56c94..3a3286b 100644
+--- a/crates/xlsx/src/tests/controls_tests.rs
++++ b/crates/xlsx/src/tests/controls_tests.rs
+@@ -195,8 +195,8 @@ fn a_single_quoted_shape_id_is_dropped_from_the_kept_controls_too() {
+         "",
+     );
+     let (wb, report) = read_xlsx(&bytes).unwrap();
+-    // The minimal package has no styles part; nothing about the control is reported.
+-    assert!(report.warnings.iter().all(|w| w == "no styles part"), "{:?}", report.warnings);
++    // Nothing about the control is reported.
++    assert!(report.warnings.is_empty(), "{:?}", report.warnings);
+     let sh = wb.sheet(0).unwrap();
+     assert_eq!(sh.controls.len(), 1);
+     assert_eq!((sh.controls[0].kind, sh.controls[0].value, sh.controls[0].name.as_str()), (ControlKind::Slider, 40, "Scroll 1"));
+diff --git a/crates/xlsx/src/tests/fixtures.rs b/crates/xlsx/src/tests/fixtures.rs
+index 703878f..752045c 100644
+--- a/crates/xlsx/src/tests/fixtures.rs
++++ b/crates/xlsx/src/tests/fixtures.rs
+@@ -43,7 +43,8 @@ fn shared_formulas_and_value_types() {
+     // Rows/cells without r continue from the previous position.
+     assert_eq!(s.value(at("A7")), Value::Number(9.0));
+     assert_eq!(s.value(at("B7")), Value::Number(10.0));
+-    assert!(rep.warnings.iter().any(|w| w.contains("styles")));
++    // The package has no styles part, which it may lack: nothing of it is lost.
++    assert!(!rep.warnings.iter().any(|w| w.contains("styles")), "{:?}", rep.warnings);
+ }
+ 
+ #[test]

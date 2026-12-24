@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-// Blocking people and reporting what they share, as Google's: for what comes
-// from someone outside the organization, or to a guest from anyone — people
-// of one organization settle it among themselves, or with its administrator,
-// so neither is offered between them (apart).
+// Blocking people and reporting what they share: for what comes from someone
+// outside the organization, or to a guest from anyone — people of one
+// organization settle it among themselves, or with its administrator, so
+// neither is offered between them (apart).
 //
 // Reported, an item goes in the reporter's spam: it shows there alone, no
 // more in any list, search or folder of theirs, until they say it isn't, and
@@ -23,7 +23,7 @@ import (
 // spamKept is how long an item stays in someone's spam.
 const spamKept = 30 * 24 * time.Hour
 
-// reportReasons are what an item is reported for, as Google's window asks.
+// reportReasons are what an item is reported for.
 var reportReasons = map[string]bool{"spam": true, "intimate": true, "offensive": true, "harmful": true, "illegal": true}
 
 // reportable is an item the person may report: someone's of theirs they see,
@@ -96,7 +96,7 @@ func (api *API) listBlocked(response http.ResponseWriter, request *http.Request,
 	rows, err := api.store.DB().QueryContext(request.Context(), `SELECT b.blocked_id, COALESCE(m.display_name, ''), COALESCE(m.email_address, '')
 		FROM blocked_people b LEFT JOIN members m ON m.user_id = b.blocked_id WHERE b.user_id = ? ORDER BY b.blocked_time DESC`, person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -104,7 +104,7 @@ func (api *API) listBlocked(response http.ResponseWriter, request *http.Request,
 	for rows.Next() {
 		var id, name, email string
 		if err := rows.Scan(&id, &name, &email); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list = append(list, user(id, name, email, person))
@@ -140,7 +140,7 @@ func (api *API) blockPerson(response http.ResponseWriter, request *http.Request,
 func (api *API) unblockPerson(response http.ResponseWriter, request *http.Request, person member) {
 	if _, err := api.store.DB().ExecContext(request.Context(), `DELETE FROM blocked_people WHERE user_id = ? AND blocked_id = ?`,
 		person.UserID, request.PathValue("personId")); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.WriteHeader(http.StatusNoContent)
@@ -196,19 +196,26 @@ func (api *API) purgeSpam(ctx context.Context, now time.Time) error {
 }
 
 // fromOutside marks, in an item's resource, one whose owner the person may
-// block and that they may report.
-func (api *API) fromOutside(ctx context.Context, person member, item *file, resource *fileWire) error {
-	apart, err := api.apart(ctx, person.UserID, item.Owner.String)
-	resource.LeafenFromOutside = apart
+// block and that they may report, and one whose owner, someone else, is
+// outside the organization.
+func (api *API) fromOutside(ctx context.Context, person member, item *file, resource *fileWire) (err error) {
+	if resource.LeafenFromOutside, err = api.apart(ctx, person.UserID, item.Owner.String); err != nil || item.Owner.String == person.UserID {
+		return err
+	}
+	resource.LeafenOwnerOutside, err = api.isOutside(ctx, item.Owner.String)
 	return err
 }
 
 // namedOnly says whether a person sees an item's name and no more: a folder
-// whose access is limited, in a folder they see, as Google shows it there
-// greyed, with the way to ask for access.
+// whose access is limited, in a folder they see, shown there greyed, with the
+// way to ask for access.
 func (api *API) namedOnly(ctx context.Context, held *roles, item *file) (bool, error) {
 	if !item.isFolder() || !item.InheritedOff || !item.Parent.Valid || item.Trashed {
 		return false, nil
+	}
+	// An app's folder shows its name to those it is given to alone.
+	if placed, _, err := held.api.placeRole(ctx, held.q, held.person, item); err != nil || placed {
+		return false, err
 	}
 	above, err := held.on(ctx, item.Parent.String)
 	return above.role != "", err

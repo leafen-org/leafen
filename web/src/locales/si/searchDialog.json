@@ -2,12 +2,12 @@
   "partial": "මෙහි ඇති සමහර ලේඛන කොටස් වශයෙන් පමණක් සොයනු ලැබේ",
   "searchPlaceholder": "{{workspace}} තුළ සොයන්න…",
   "scope": {
-    "label": "සියලු වැඩ අවකාශ",
-    "tip": "ඔබ අයත් සෑම වැඩ අවකාශයකම සොයන්න",
-    "narrowed": "පෙරහනක් නිසා මෙම සෙවීම මෙම වැඩ අවකාශයට සීමා වේ",
-    "placeholder": "සියලු වැඩ අවකාශවල සොයන්න…"
+    "label": "සියලු වැඩබිම්",
+    "tip": "ඔබ අයත් සෑම වැඩබිමකම සොයන්න",
+    "narrowed": "පෙරහනක් නිසා මෙම සෙවීම මෙම වැඩබිමට සීමා වේ",
+    "placeholder": "සියලු වැඩබිම්වල සොයන්න…"
   },
-  "quickFind": "Leafen සොයන්න",
+  "quickFind": "Leafen තුළ සොයන්න",
   "closeSearch": "සෙවීම වසන්න",
   "phoneCancel": "අවලංගු කරන්න",
   "sections": {
@@ -17,7 +17,7 @@
     "results": "ප්‍රතිඵල"
   },
   "searchingDetail": "සොයමින්…",
-  "searchingPageContent": "පිටු අන්තර්ගතය සොයමින්…",
+  "searchingPageContent": "පිටුවේ අන්තර්ගතය සොයමින්…",
   "indexBacklog": "සමහර මෑත වෙනස්කම් තවමත් දර්ශකගත වෙමින් පවතින අතර ඒවා තවම නොපෙනිය හැක.",
   "noPagesFound": "පිටු හමු නොවීය",
   "contentState": {
@@ -34,7 +34,7 @@
     "teamspace": "කණ්ඩායම් අවකාශය",
     "in": "තුළ",
     "date": "දිනය",
-    "sort": "පිළිවෙළ කරන්න",
+    "sort": "වර්ග කරන්න",
     "count": "{{label}} · {{count}}",
     "me": "මම",
     "searchPeople": "පුද්ගලයින් සොයන්න",
@@ -45,11 +45,11 @@
     "inEmpty": "තුළ",
     "searchTeamspaces": "කණ්ඩායම් අවකාශ සොයන්න",
     "remove": "ඉවත් කරන්න",
-    "clearChosen": "හිස් කරන්න",
+    "clearChosen": "ඉවත් කරන්න",
     "noPages": "ප්‍රතිඵල නැත",
     "unchoose": "{{name}} ඉවත් කරන්න",
     "sheet": "පෙරහන්",
-    "sortBy": "පෙළගස්වන්න"
+    "sortBy": "වර්ග කිරීම"
   },
   "date": {
     "today": "අද",
@@ -57,7 +57,7 @@
     "month": "පසුගිය දින 30",
     "reset": "යළි සකසන්න",
     "fields": {
-      "created": "සාදන ලද",
+      "created": "නිර්මාණය කළ දිනය",
       "edited": "අවසන් සංස්කරණය"
     }
   },
@@ -65,8 +65,8 @@
     "best": "හොඳම ගැළපීම්",
     "edited_desc": "අවසන් සංස්කරණය: නවතම මුලින්",
     "edited_asc": "අවසන් සංස්කරණය: පැරණිතම මුලින්",
-    "created_desc": "සාදන ලද: නවතම මුලින්",
-    "created_asc": "සාදන ලද: පැරණිතම මුලින්"
+    "created_desc": "නිර්මාණය: නවතම මුලින්",
+    "created_asc": "නිර්මාණය: පැරණිතම මුලින්"
   },
   "databaseBadge": "දත්ත සමුදාය",
   "templateBadge": "ටෙම්ප්ලේටය",
@@ -74,9 +74,9 @@
   "resultsHead": "සෙවුම් ප්‍රතිඵල",
   "resultsCount": "සෙවුම් ප්‍රතිඵල ({{count}})",
   "resultsCountMore": "සෙවුම් ප්‍රතිඵල ({{count}}+)",
-  "editedAt": "{{time}} සංස්කරණය කරන ලදි",
+  "editedAt": "{{time}} සංස්කරණය කරන ලදී",
   "editedTime": {
-    "now": "දැන්ම",
+    "now": "මේ දැන්",
     "minutes": "මිනිත්තු {{minutes}}කට පෙර",
     "hours": "පැය {{hours}}කට පෙර",
     "days": "දින {{days}}කට පෙර"
@@ -94,7 +94,7 @@
     "commandSearch": "විධාන සෙවුම",
     "commandSearchEdit": "කෙටිමඟ සංස්කරණය කිරීමට ක්ලික් කරන්න",
     "commandSearchTipHeader": "ඕනෑම තැනක සොයන්න",
-    "commandSearchTip": "Leafen කුඩා කර තිබුණත් ඕනෑම වේලාවක සොයන්න: {{shortcut}} ඔබන්න හෝ මෙනු තීරුවේ <icon></icon> ක්ලික් කරන්න."
+    "commandSearchTip": "Leafen අවම කර තිබුණත් ඕනෑම වේලාවක සොයන්න: {{shortcut}} ඔබන්න හෝ මෙනු තීරුවේ <icon></icon> ක්ලික් කරන්න."
   },
   "settings": {
     "label": "සෙවුම් සැකසීම්",
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "ප්‍රතිඵල නැත",
-    "inTrash": "ඔබ සොයන දේ මකා දැමූ පිටුවල තිබිය හැක.",
+    "inTrash": "ඔබ සොයන දේ මකා දැමූ පිටුවල තිබිය හැක",
     "searchTrash": "මකා දැමූ පිටු සොයන්න"
   },
   "visits": {

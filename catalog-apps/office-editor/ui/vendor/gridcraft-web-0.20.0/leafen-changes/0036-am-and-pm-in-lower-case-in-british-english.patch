@@ -1,0 +1,27 @@
+diff --git a/crates/core/src/region.rs b/crates/core/src/region.rs
+index 7790d22..bc1365a 100644
+--- a/crates/core/src/region.rs
++++ b/crates/core/src/region.rs
+@@ -152,7 +152,8 @@ static EN_GB: Region = Region {
+     months_genitive: None,
+     weekdays: EN_DAYS,
+     weekdays_abbr: EN_DAYS_ABBR,
+-    am_pm: AM_PM,
++    // Lower case, as Google Sheets writes it in British and Australian English (3:50 pm).
++    am_pm: ["am", "pm"],
+     currency: "£",
+     currency_format: "\"£\"#,##0.00",
+     currency_format_int: "\"£\"#,##0",
+diff --git a/crates/numfmt/src/tests.rs b/crates/numfmt/src/tests.rs
+index 5183f8e..b6e67ba 100644
+--- a/crates/numfmt/src/tests.rs
++++ b/crates/numfmt/src/tests.rs
+@@ -981,6 +981,8 @@ fn month_and_day_names_and_am_pm_in_the_region() {
+     assert_eq!(fin("en-US", "h:mm AM/PM", 46290.75), "6:00 PM");
+     assert_eq!(fin("ja-JP", "h:mm AM/PM", 46290.75), "6:00 午後");
+     assert_eq!(fin("ko-KR", "h:mm AM/PM", 46290.25), "6:00 오전");
++    // British English writes them in lower case, as Google Sheets shows them there.
++    assert_eq!(fin("en-GB", "h:mm AM/PM", 46290.75), "6:00 pm");
+     assert_eq!(fin("es-ES", "h:mm AM/PM", 46290.75), "6:00 p. m.");
+     // A/P keeps the letters of the code.
+     assert_eq!(fin("ja-JP", "h:mm A/P", 46290.75), "6:00 P");

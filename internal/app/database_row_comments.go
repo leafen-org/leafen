@@ -33,7 +33,7 @@ func registerDatabaseRowCommentRoutes(event *core.ServeEvent, ygo *pocketBaseYgo
 func databaseRowCommentMutationTarget(
 	event *core.RequestEvent, actorID, rowID string,
 ) (target nativeCommentTarget, authorize func(core.App) (commentAuthorization, error), ok bool, err error) {
-	if _, _, err := authorizeDatabaseRowCommentTarget(event.App, actorID, rowID, permissionWorkspaceRead); err != nil {
+	if err := unreadableCommentRow(event.App, actorID, rowID); err != nil {
 		return nativeCommentTarget{}, nil, false, databaseRowCommentAPIError(event, err, persistentReadComment)
 	}
 	authorize = func(app core.App) (commentAuthorization, error) {
@@ -143,12 +143,18 @@ func createDatabaseRowComment(event *core.RequestEvent, ygo *pocketBaseYgoPersis
 		authorization, _, err := authorizeDatabaseRowCommentTarget(app, user.Id, rowID, permissionWorkspaceWrite)
 		return authorization, err
 	}
-	if _, _, err := authorizeDatabaseRowCommentTarget(event.App, user.Id, rowID, permissionWorkspaceRead); err != nil {
+	if err := unreadableCommentRow(event.App, user.Id, rowID); err != nil {
 		return databaseRowCommentAPIError(event, err, persistentReadComment)
 	}
 	current, err := authorize(event.App)
 	if err != nil {
 		return databaseRowCommentAPIError(event, err, persistentWriteComment)
+	}
+	if subPageID, err := newCommentSubPage(event.App, user.Id, rowID, input); err != nil {
+		return databaseRowCommentAPIError(event, err, persistentWriteComment)
+	} else if subPageID != "" {
+		input.BlockID = ""
+		return answerNewPageComment(event, ygo, user.Id, subPageID, input)
 	}
 	response, err := createConnectedComment(event.Request.Context(), event.App, user.Id, current.Target, input, authorize)
 	if err != nil {

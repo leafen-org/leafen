@@ -6,15 +6,15 @@
   "keepingAlways": "Todas as visualizações aqui são registadas e guardadas",
   "serverOff": "Os administradores deste servidor desativaram o registo de leituras; só aparece o que foi registado antes.",
   "readers": "Quem pode ver este registo",
-  "readersFullAccess": "Todos com acesso total",
+  "readersFullAccess": "Todas as pessoas com acesso total",
   "readersCompliance": "Apenas administradores de conformidade",
-  "readersFrom": "Definido para apenas administradores de conformidade em {{name}}",
+  "readersFrom": "Definido em {{name}}: apenas administradores de conformidade",
   "empty": "Ainda não há registos",
   "more": "Carregar mais",
   "notAllowed": "Só as pessoas com acesso total podem ver o registo de leituras.",
   "complianceOnly": "Apenas os administradores de conformidade podem ver este registo de leituras",
   "loadFailed": "Não foi possível carregar o registo de leituras",
-  "shareLink": "Ligação de partilha",
+  "shareLink": "Um link de partilha",
   "someone": "Alguém",
   "untitled": "Sem título",
   "wholeWorkspace": "Todo o espaço de trabalho",
@@ -23,7 +23,7 @@
     "watchOn": "ativou o registo",
     "watchOff": "desativou o registo",
     "readersCompliance": "restringiu este registo aos administradores de conformidade",
-    "readersFullAccess": "permitiu que todos com acesso total vissem este registo"
+    "readersFullAccess": "permitiu que todas as pessoas com acesso total vissem este registo"
   },
   "via": {
     "appOpen": "Aberto na aplicação",
@@ -32,9 +32,9 @@
     "apiClient": "API · {{client}}",
     "mcp": "Agente",
     "mcpClient": "Agente · {{client}}",
-    "share": "Ligação de partilha",
+    "share": "Link de partilha",
     "export": "Exportação",
-    "fileLink": "Ligação do ficheiro",
+    "fileLink": "Link de ficheiro",
     "app": "Aplicação"
   }
 }

@@ -252,7 +252,9 @@ func restoreDatabasePropertyConversion(event *core.RequestEvent, ygo *pocketBase
 	conversion, err := undoableDatabasePropertyConversion(event.App, pageID, propertyID, strings.TrimSpace(input.ConversionID))
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return apiError(event, http.StatusNotFound, errorCodeDatabasePropertyConversionNotFound, "There's no conversion to undo.")
+		return answerDatabaseChangeRefused(event, func() error {
+			return apiError(event, http.StatusNotFound, errorCodeDatabasePropertyConversionNotFound, "There's no conversion to undo.")
+		})
 	case err != nil:
 		return apiErrorWithCause(event, http.StatusServiceUnavailable, errorCodeDatabasePropertyConversionInvalid,
 			"Couldn't read the property type conversion record.", "database_property_conversion", "restore", errorCodeDatabasePropertyConversionInvalid, err)

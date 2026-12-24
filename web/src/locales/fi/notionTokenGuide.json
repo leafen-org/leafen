@@ -1,29 +1,33 @@
 {
-  "region": "Notion-valtuuden opastus",
+  "region": "Notion-tunnuksen opastus",
   "steps": [
     {
-      "title": "Avaa valtuussivu Leafenistä",
-      "caption": "Kun napsautat Leafenissä ”Avaa Notion-valtuussivu”, Notionin kehittäjätyökalut avautuvat uuteen välilehteen."
+      "title": "Avaa tunnussivu Leafenistä",
+      "caption": "Leafenin ”Avaa Notionin tunnussivu” avaa Notionin kehittäjätyökalut uuteen välilehteen."
     },
     {
       "title": "Luo yhteys",
-      "caption": "Siirry osoitteeseen app.notion.com/developers/connections (Notionin kehittäjätyökalujen ”Kehittäjäyhteydet”) ja napsauta ”Uusi yhteys”."
+      "caption": "Napsauta osoitteessa app.notion.com/developers/connections (Notionin kehittäjätyökalujen Kehittäjäyhteydet) ”Uusi yhteys”."
     },
     {
       "title": "Anna nimi ja luo se",
-      "caption": "Kirjoita nimi kenttään ”Yhteyden nimi” (esim. Leafen), jätä ”API-valtuus” ennalleen ja napsauta ”Luo yhteys”."
+      "caption": "Kirjoita kenttään ”Yhteyden nimi” nimi, esimerkiksi Leafen, säilytä valinta ”API-tunnus”, jätä ”Tunnuksen vanheneminen” arvoon ”Ei vanhene” ja napsauta ”Luo yhteys”."
     },
     {
       "title": "Valitse siirrettävät sivut",
-      "caption": "Avaa yhteyden ”Sisällön käyttöoikeus”, napsauta ”Muokkaa käyttöoikeutta”, valitse siirrettävät ylätason sivut ja napsauta ”Tallenna”."
+      "caption": "Napsauta yhteyden kohdassa ”Sisällön käyttöoikeus” ”Muokkaa käyttöoikeutta”, avaa ryhmät (tiimitilasi, yksityiset sivusi ja niin edelleen), rastita siirrettävät ylätason sivut ja napsauta ”Tallenna”."
     },
     {
-      "title": "Kopioi API-valtuus",
-      "caption": "Tarkista kohdassa ”Määritykset”, että ”Lue sisältö” on valittuna, ja kopioi valtuus (ntn_…) kohdan ”API-valtuus” vierestä."
+      "title": "Valitse, mitä se saa lukea",
+      "caption": "Alempana kohdassa ”Määritykset” → ”Oikeudet” on rastitettu ”Lue sisältöä” ja ”Lue kommentteja” sekä valittu ”Lue käyttäjätiedot, mukaan lukien sähköpostiosoitteet”."
     },
     {
-      "title": "Syötä valtuus Leafeniin",
-      "caption": "Palaa Leafeniin, liitä valtuus kenttään ”Notion API -valtuus” ja napsauta ”Tallenna valtuus”."
+      "title": "Kopioi API-tunnus",
+      "caption": "Kopioi kohdan ”Määritykset” yläosasta tunnus (ntn_…) kohdan ”API-tunnus” vieressä olevalla kopiointipainikkeella."
+    },
+    {
+      "title": "Lisää tunnus Leafeniin",
+      "caption": "Palaa Leafeniin, liitä tunnus kenttään ”Notionin API-tunnus” ja napsauta ”Tallenna tunnus”."
     },
     {
       "title": "Valitse siirrettävät kohteet",
@@ -41,45 +45,56 @@
       "Aloita",
       "Workerit",
       "Kehittäjäyhteydet",
-      "Henkilökohtaiset käyttövaltuudet",
-      "MCP-valtuudet"
+      "Henkilökohtaiset käyttöoikeustunnukset",
+      "MCP-tunnukset"
     ],
-    "navNew": "Uusi",
+    "workersBadge": "Beta",
     "newConnection": "Uusi yhteys",
-    "columns": [
+    "oauthNote": "OAuth-yhteydet näkyvät luettelossa vain siinä työtilassa, jossa ne on luotu",
+    "oauthNoteMore": "Eikö yhteyttä näy? Siirry sivuvalikosta sen työtilaan.",
+    "listColumns": [
       "Yhteys",
-      "Asennettavissa",
-      "Todennustyyppi",
+      "Todennustapa",
       "Omistaja",
       "Luotu"
     ],
     "workspaceName": "Oma työtila",
     "modalTitle": "Uusi yhteys",
-    "modalLead": "Yhteyden avulla sovellukset, palvelijat ja työnkulut voivat kirjautua Notioniin. Se voi kattaa yhden työtilan tai useita.",
+    "modalLead": "Yhteyden avulla sovellukset, agentit ja työnkulut voivat kirjautua Notioniin. Se voi kattaa yhden työtilan tai useita.",
     "nameLabel": "Yhteyden nimi",
     "integrationName": "Leafen",
-    "authMethod": "Todennustapa",
-    "apiToken": "API-valtuus",
-    "apiTokenDesc": "Kiinteä API-valtuus yhtä työtilaa varten, jonka työtoverit jakavat ja jolla on omat käyttöoikeusasetukset. Sitä ei voi julkaista Marketplacessa.",
+    "devWorkspace": "Kehitystyötila",
+    "devWorkspaceNote": "Yhteys luodaan tähän työtilaan ja pysyy siinä pysyvästi.",
+    "authMethod": "Todennusmenetelmä",
+    "apiToken": "API-tunnus",
+    "apiTokenDesc": "Kiinteä API-tunnus yhtä työtilaa varten, jonka työtoverit jakavat ja jolla on omat käyttöoikeusasetukset. Sitä ei voi julkaista Marketplacessa.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 käyttäjäkohtaisesti, ja se ulottuu vain siihen, mihin kirjautunut käyttäjä voi. Se toimii työtilojen välillä ja voidaan julkaista Marketplacessa.",
+    "oauthDesc": "Käyttäjäkohtainen OAuth 2.0: yhteys pääsee vain sinne, minne kirjautunut käyttäjäkin. Se toimii työtilojen välillä ja voidaan julkaista Marketplacessa.",
+    "tokenExpiry": "Tunnuksen vanheneminen",
+    "newBadge": "Uusi",
+    "tokenExpiryDesc": "Kuinka kauan sen API-tunnukset ovat voimassa",
+    "noExpiration": "Ei vanhene",
     "terms": "Yhteyden luominen tarkoittaa Notionin kehittäjäehtojen hyväksymistä.",
     "createButton": "Luo yhteys",
-    "connectionTabs": [
+    "pageTabs": [
       "Määritykset",
       "Sisällön käyttöoikeus",
-      "Palvelijoiden käyttöoikeus",
-      "Webhookit",
-      "Omistajat"
+      "Agenttien käyttöoikeus",
+      "Webhookit"
     ],
     "contentAccessDesc": "Sivut ja tietokannat, joita tämä yhteys voi käyttää",
-    "editAccess": "Muokkausoikeus",
+    "editAccess": "Muokkaa käyttöoikeutta",
     "contentSearch": "Hae sivuja tai tiimitiloja",
-    "pageAccessTitle": "Hallitse sivun käyttöoikeutta",
+    "pageAccessTitle": "Sivujen käyttöoikeudet",
     "pageAccessDesc": "Määritä, mihin sivuihin tämä yhteys voi päästä. Linkittämättömät sivut voi lisätä haun kautta.",
     "pagePick": "Valitse sivut",
     "pageSearch": "Hae sivuja",
-    "privatePages": "Yksityinen",
+    "pickerGroups": [
+      "Järjestelmä",
+      "Tiimitilat",
+      "Jaetut",
+      "Yksityiset"
+    ],
     "topPages": "Ylätason sivut",
     "selectAll": "Valitse kaikki",
     "pageNames": [
@@ -88,15 +103,28 @@
     ],
     "cancel": "Peruuta",
     "save": "Tallenna",
-    "tokenSectionTitle": "Integraatiovaltuus",
-    "tokenSectionDesc": "Tähän työtilaan kohdistuvat API-pyynnöt todentuvat tällä valtuudella. Kuka tahansa sen haltija voi toimia tämän yhteyden nimissä, joten pidä se salaisena.",
-    "wsLabel": "Asennettavissa seuraavaan työtilaan:",
+    "displayInfo": "Näyttötiedot",
+    "tokenSectionTitle": "Integraatiotunnus",
+    "tokenSectionDesc": "Tähän työtilaan kohdistuvat API-pyynnöt todentuvat tällä tunnuksella. Kuka tahansa sen haltija voi toimia tämän yhteyden nimissä, joten pidä se salaisena.",
+    "wsLabel": "Asennettavissa",
+    "clientId": "Asiakastunnus",
+    "newTokenExpiry": "Uuden tunnuksen vanheneminen",
+    "tokenRotation": "Tunnusten ohjelmallinen vaihto",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Ominaisuudet",
-    "capabilitiesDesc": "Mitä tämä yhteys voi tehdä, kun sitä kutsutaan sen API-valtuudella",
-    "contentCapabilities": "Sisältöominaisuudet",
+    "capabilitiesTitle": "Oikeudet",
+    "capabilitiesDesc": "Mitä tämä yhteys voi tehdä, kun sitä kutsutaan sen API-tunnuksella",
+    "contentCapabilities": "Sisältöoikeudet",
     "readContent": "Lue sisältöä",
-    "readContentDesc": "Tarkastele olemassa olevia sivuja ja tietokantamerkintöjä"
+    "updateContent": "Päivitä sisältöä",
+    "insertContent": "Lisää sisältöä",
+    "commentCapabilities": "Kommenttioikeudet",
+    "readComments": "Lue kommentteja",
+    "insertComments": "Lisää kommentteja",
+    "userCapabilities": "Käyttäjätietojen oikeudet",
+    "noUserInfo": "Ei käyttäjätietoja",
+    "userInfoNoEmail": "Lue käyttäjätiedot ilman sähköpostiosoitteita",
+    "userInfoEmail": "Lue käyttäjätiedot, mukaan lukien sähköpostiosoitteet",
+    "agentCapabilities": "Agenttioikeudet"
   },
-  "shows": "Tehdään Notion-valtuus ja annetaan se Leafenille"
+  "shows": "Tehdään Notion-tunnus ja annetaan se Leafenille"
 }

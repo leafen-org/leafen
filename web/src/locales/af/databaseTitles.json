@@ -1,7 +1,6 @@
 {
   "inlineDatabasePlaceholder": "Nuwe databasis",
-  "sourcesAnd": " en ",
-  "sourcesMore_one": "{{names}} en {{count}} meer",
-  "sourcesMore_other": "{{names}} en {{count}} meer",
+  "sourcesMore_one": "{{names}} en nog {{count}}",
+  "sourcesMore_other": "{{names}} en nog {{count}}",
   "dashboardTitle": "Nuwe paneelbord"
 }

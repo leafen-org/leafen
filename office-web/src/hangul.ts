@@ -17,6 +17,11 @@ export type Studio = {
   loadFile: (buffer: ArrayBuffer, name: string) => Promise<unknown>;
   exportHwpx: () => Promise<Uint8Array>;
   exportHwp: () => Promise<Uint8Array>;
+  /** What the file is kept shut by, and the file written shut by a password as it is at that change. */
+  getSaveProtectionState: () => Promise<{ documentEpoch: number; changeSeq: number }>;
+  exportPasswordProtectedDocument: (request: {
+    schemaVersion: 1; format: "hwp" | "hwpx"; password: string; expectedDocumentEpoch: number; expectedChangeSeq: number;
+  }) => Promise<{ bytes: Uint8Array }>;
   exportHwpVerify: () => Promise<{ recovered?: boolean; pageCountBefore?: number; pageCountAfter?: number }>;
   getDocumentState: () => Promise<{ changeSeq?: number }>;
   notifySaved: (name?: string) => Promise<unknown>;
@@ -93,6 +98,8 @@ async function startStudio(base: string, host: HTMLElement, language: string, co
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
   frame.className = "studio";
+  // Leafen's own editor, which the keys go to as it says (keysBack.ts).
+  frame.dataset.ownFrame = "";
   frame.allow = "clipboard-read; clipboard-write";
   host.append(frame);
   await openStudioFrame(frame, address);
@@ -138,14 +145,32 @@ export const isHwpx = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0
 
 /**
  * What a save writes: an HWPX file as HWPX; an HWP as HWP only when rhwp
- * reads its own writing back whole, else as HWPX, which `asHwpx` says.
+ * reads its own writing back whole, else as HWPX, which `asHwpx` says. One
+ * opened by a password is shut by it again.
  */
-export async function savedBytes(studio: Studio, hwpx: boolean): Promise<{ bytes: Uint8Array; asHwpx: boolean }> {
-  if (hwpx) return { bytes: await studio.exportHwpx(), asHwpx: false };
+export async function savedBytes(studio: Studio, hwpx: boolean, password?: string): Promise<{ bytes: Uint8Array; asHwpx: boolean }> {
+  const as = (format: "hwp" | "hwpx") => (password !== undefined ? shutAgain(studio, format, password) : format === "hwpx" ? studio.exportHwpx() : studio.exportHwp());
+  if (hwpx) return { bytes: await as("hwpx"), asHwpx: false };
   const verify = await studio.exportHwpVerify().catch(() => null);
-  if (verify?.recovered && verify.pageCountBefore === verify.pageCountAfter) return { bytes: await studio.exportHwp(), asHwpx: false };
-  return { bytes: await studio.exportHwpx(), asHwpx: true };
+  if (verify?.recovered && verify.pageCountBefore === verify.pageCountAfter) return { bytes: await as("hwp"), asHwpx: false };
+  return { bytes: await as("hwpx"), asHwpx: true };
 }
+
+/** The file shut by its password: at the change it is at, asked again where another was made meanwhile. */
+async function shutAgain(studio: Studio, format: "hwp" | "hwpx", password: string): Promise<Uint8Array> {
+  for (let tries = 0; ; tries += 1) {
+    const { documentEpoch, changeSeq } = await studio.getSaveProtectionState();
+    try {
+      return (await studio.exportPasswordProtectedDocument({ schemaVersion: 1, format, password, expectedDocumentEpoch: documentEpoch, expectedChangeSeq: changeSeq })).bytes;
+    } catch (error) {
+      if (tries >= 9 || (error as { code?: string } | null)?.code !== "STALE_SAVE_REVISION") throw error;
+    }
+  }
+}
+
+/** Tells the studio the password of the file it is given next, which its own window, under the pages, would wait for. */
+export const tellPassword = (studio: Studio, password: string | null): void =>
+  studio.element.contentWindow?.postMessage({ leafenStudio: "password", password }, "*");
 
 // Reading a file's pages is the one reading module's (read.ts).
 export { readPages } from "./read";

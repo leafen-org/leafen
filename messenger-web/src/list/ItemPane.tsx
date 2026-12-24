@@ -1,11 +1,12 @@
-// An item in a window of its own at the list's right, as Slack's: its name,
-// its task done or not, "코멘트 추가" (its thread, ItemTalk), every field of
-// it, its subtasks, and the items before and after it.
+// An item in a window of its own at the list's right: its name, its task done
+// or not, "코멘트 추가" (its thread, ItemTalk), every field of it, its
+// subtasks, and the items before and after it.
 import { useState } from "react";
 
 import type { useComments } from "../Comments";
 import * as I from "../icons";
 import { CellEditor, CellView, editable, pressed, useList } from "./Cell";
+import { FieldDialog } from "./FieldDialog";
 import { ItemTalk } from "./ItemTalk";
 import { takeTalk } from "./talkAsk";
 import { ItemMenu } from "./ItemMenu";
@@ -14,6 +15,8 @@ import type { ListEdits } from "./useListData";
 
 export function ItemPane(props: {
   item: Item;
+  // Opened to have its name written, as one just made is.
+  naming?: boolean;
   parent?: Item;
   columns: Column[];
   tasks: boolean;
@@ -23,7 +26,8 @@ export function ItemPane(props: {
   count: number;
   onStep: (by: number) => void;
   open: (item: Item) => void;
-  onAddField?: () => void;
+  // A field more, made in a small window at "필드 추가".
+  onAddField?: (column: Partial<Column>) => Promise<boolean>;
   // The list's comments, those of this item among them.
   file: string;
   owner: boolean;
@@ -35,7 +39,8 @@ export function ItemPane(props: {
   const { item, columns, edits } = props;
   const [menu, setMenu] = useState<"" | "head" | "talk">("");
   const [talking, setTalking] = useState(() => takeTalk(props.item.id));
-  const [editing, setEditing] = useState("");
+  const [editing, setEditing] = useState(() => (props.naming ? primaryOf(props.columns).id : ""));
+  const [adding, setAdding] = useState(false);
   const name = primaryOf(columns);
   const completed = props.tasks ? columns.find((column) => column.type === "todo_completed") : undefined;
   const done = completed && item.cells[completed.id] !== undefined;
@@ -112,7 +117,12 @@ export function ItemPane(props: {
             </div>
           ))}
         </dl>
-        {props.onAddField && <button type="button" className="m-plain m-item-more" onClick={props.onAddField}><I.Plus size={14} /> {t("addField")}</button>}
+        {props.onAddField && (
+          <span className="m-menu-holder m-item-more-holder">
+            <button type="button" className="m-plain m-item-more" aria-expanded={adding} onClick={() => setAdding(!adding)}><I.Plus size={14} /> {t("addField")}</button>
+            {adding && <FieldDialog t={t} onClose={() => setAdding(false)} onSave={props.onAddField} />}
+          </span>
+        )}
         {!item.parent_record_id && (
           <>
             <h4>{t("subtasks")}</h4>

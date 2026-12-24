@@ -52,6 +52,12 @@ type tabStore struct {
 	Ended  bool   `json:"ended,omitempty"`
 	Forget bool   `json:"forget,omitempty"`
 	Origin string `json:"origin,omitempty"`
+	// Earlier is the address the server left, while what the store keeps there hasn't come along, and EarlierTries how
+	// often that was tried (window_tab_carries.go).
+	Earlier      string `json:"earlier,omitempty"`
+	EarlierTries int    `json:"earlierTries,omitempty"`
+	// EarlierLeft says that some of it couldn't come the last time, as the new address's pages were told.
+	EarlierLeft bool `json:"earlierLeft,omitempty"`
 }
 
 type tabStoresKept struct {
@@ -213,9 +219,14 @@ func (*Tabs) Unsent(ctx context.Context, profile, user string) (int, error) {
 		return 0, err
 	}
 	open := tabs.unsavedInTabs(window, profile, user)
+	// What the store keeps at an address the server left is counted with the rest once it is there; till then it can't be told.
+	tabStores.carries(window, profile, user, carryWait, true)
 	one, there := tabStores.of(profile, user)
 	if !there {
 		return open, nil
+	}
+	if one.Earlier != "" {
+		return -1, nil
 	}
 	origin := menuBarOrigin(profile)
 	if origin == "" || !serverAnswersAt(ctx, origin) {
@@ -231,6 +242,7 @@ func (*Tabs) Unsent(ctx context.Context, profile, user string) (int, error) {
 // forget does so: a store of the account's own goes whole; in the window's,
 // only what is the account's.
 func (book *tabStoreBook) forget(window *application.WebviewWindow, one tabStore) {
+	one.Origin = addressNow(one.Profile, one.Origin)
 	now := menuBarOrigin(one.Profile)
 	// The app's own server answers elsewhere since: nothing opens what was kept at that address (EndSignIn).
 	moved := one.Profile == localProfile && now != "" && now != one.Origin

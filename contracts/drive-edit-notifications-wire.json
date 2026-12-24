@@ -10,7 +10,7 @@
     {
       "goName": "editNotificationsWire",
       "tsName": "EditNotifications",
-      "about": "Whether the person is told when a file's content changes, Leafen's, as the original editors'\nnotification settings ask under Edits: right away (changes, once an hour at most), once a day\n(daily, a spreadsheet's notification rule) or never.",
+      "about": "Whether the person is told when a file's content changes, a setting of Leafen's own: right\naway (changes, once an hour at most), once a day (daily, a spreadsheet's notification rule) or\nnever.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#editNotifications\"" },
         { "goName": "Level", "jsonName": "level", "goType": "string", "tsType": "\"changes\" | \"daily\" | \"none\"" }

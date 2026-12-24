@@ -124,7 +124,7 @@ export function AppPropertyCell({ row, prop, editable, onSet, fallback }: {
   // A platform app's place hears it as its frame says it (PlatformSeatFrame): the type by its own name.
   const seatContext = (place: "propertyCell" | "propertyEditor") => {
     const { type, ...rest } = context(place);
-    return { place, propertyType: type, ...rest };
+    return { place, propertyType: type, workspaceId: row.workspaceId, ...rest };
   };
   // The value the editor sets, written once it holds to the property's type; else why not.
   const write = (raw: unknown): string | null => {

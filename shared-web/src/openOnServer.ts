@@ -14,46 +14,89 @@
 // (hearServer): the socket says which services the page hears of as it opens,
 // and the server says only that, never what — the screen reads what by the
 // service's own API. One opened again, or the page shown again, is told so too,
-// for what changed while it wasn't open. Its address, what it says and what
-// it is told, and the services a page may hear of, are its contract's
-// (contracts/open-screen-wire.json).
+// for what changed while it wasn't open. The page's first opens a moment
+// after its screens read what they show, or before they hear of anything: it
+// offers to be told what they missed meanwhile, and a server that agrees says,
+// as they first say what they hear of, how long ago the first of them came, the
+// services that changed for them since — or that it can't tell, and they read
+// all again — rather than have them read again what they read a moment before
+// (2026-12-22: the start screen read its places twice as it came). Its address,
+// what it says and what it is told, and the services a page may hear of, are
+// its contract's (contracts/open-screen-wire.json).
 import { loadSession } from "./authSessionStore";
-import type { openScreenSocket, OpenScreenChanged, OpenScreenHearing, OpenScreenHears } from "./openScreenWire.generated";
+import type { openScreenSocket, OpenScreenChanged, OpenScreenHearing, OpenScreenHears, OpenScreenMissed } from "./openScreenWire.generated";
 import { PACKAGED_ORIGINS } from "./packagedOrigins";
 import { serverPath, serverWebSocketUrl } from "./serverOrigin";
 import { SOCKET_LOGGED_OUT, socketProtocols } from "./socketSignIn";
 
 const SOCKET_PATH = "/api/leafen/v1/account/open-socket" satisfies `/api/leafen/v1${typeof openScreenSocket.path}`;
+const MISSED_PROTOCOL = "leafen.missed";
 const RETRY_FIRST_MS = 1_000;
 const RETRY_MOST_MS = 30_000;
 
+/**
+ * Why a screen is told: the server said something of the person's changed
+ * ("changed"); the socket opened again, or the server couldn't say what
+ * changed before, and something may have ("opened"); or the page's first
+ * socket opened, by a server that doesn't say what changed before it, as the
+ * screen had just read what it shows ("came").
+ */
+export type ServerHeard = "changed" | "opened" | "came";
+
 let holding: (() => void) | null = null;
 let live: WebSocket | null = null;
-const hearing = new Map<OpenScreenHears, Set<() => void>>();
+// Whether a socket of this page opened before, and one open now still owes the
+// server how long ago its screens came, as they first say what they hear of.
+let openedBefore = false;
+let owesUnheard = false;
+const hearing = new Map<OpenScreenHears, Set<(why: ServerHeard) => void>>();
+// When the page's screens began to hear, the first of those hearing now.
+let hearingSince = 0;
 
 /** Says to an open socket which services' changes the page hears of. */
 function sayHearing(): void {
-  if (live?.readyState === WebSocket.OPEN) live.send(JSON.stringify({ hears: [...hearing.keys()] } satisfies OpenScreenHearing));
+  if (live?.readyState !== WebSocket.OPEN) return;
+  const saying: OpenScreenHearing = { hears: [...hearing.keys()] };
+  if (owesUnheard && hearing.size) (saying.unheard = Math.max(0, Math.round(performance.now() - hearingSince)), owesUnheard = false);
+  live.send(JSON.stringify(saying));
 }
 
-function told(service?: OpenScreenHears): void {
-  for (const [name, listeners] of hearing) if (!service || name === service) for (const listener of listeners) listener();
+function told(why: ServerHeard, service?: OpenScreenHears): void {
+  for (const [name, listeners] of hearing) if (!service || name === service) for (const listener of listeners) listener(why);
 }
 
 /**
  * Has `listener` told whenever something of the person's in a service may have
- * changed elsewhere — and as the socket opens again — while the page holds the
- * server open (holdOpenOnServer). Answers how to stop.
+ * changed elsewhere — and as the socket opens again, for what may have
+ * changed while it wasn't open — while the page holds the server open
+ * (holdOpenOnServer), and why (ServerHeard). Answers how to stop.
  */
-export function hearServer(service: OpenScreenHears, listener: () => void): () => void {
+export function hearServer(service: OpenScreenHears, listener: (why: ServerHeard) => void): () => void {
   const listeners = hearing.get(service) ?? new Set();
   const first = !hearing.has(service);
+  if (hearing.size === 0) hearingSince = performance.now();
   hearing.set(service, listeners.add(listener));
   if (first) sayHearing();
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0 && hearing.get(service) === listeners) (hearing.delete(service), sayHearing());
   };
+}
+
+const endedListeners = new Set<() => void>();
+
+/**
+ * Has `listener` told once the server closed the page's socket as the sign-in
+ * it opened with ended — logged out from another device, its password
+ * changed, its account closed —, or opened it to say so of one that ended
+ * while the page was hidden. A screen that asks the server nothing while it
+ * stays open hears of it here alone (2026-12-22: the start screen said it was
+ * connected until something on it was pressed), and asks then whether its own
+ * sign-in is over, as a newer one may be held by now. Answers how to stop.
+ */
+export function hearSignInEnded(listener: () => void): () => void {
+  endedListeners.add(listener);
+  return () => void endedListeners.delete(listener);
 }
 
 // A socket that never opened doesn't say why; a plain request of its address does.
@@ -77,18 +120,26 @@ export function holdOpenOnServer(): () => void {
     window.clearTimeout(timer);
     const token = loadSession()?.token;
     if (stopped || socket || !token || document.visibilityState !== "visible") return;
-    const opened = new WebSocket(serverWebSocketUrl(SOCKET_PATH), socketProtocols(() => loadSession()?.token ?? token));
+    const protocols = socketProtocols(() => loadSession()?.token ?? token);
+    // The page's first offers to hear what its screens missed (above); one opened again doesn't.
+    const opened = new WebSocket(serverWebSocketUrl(SOCKET_PATH), openedBefore ? protocols : [MISSED_PROTOCOL, ...protocols]);
     socket = opened;
     let openedAt = 0;
     opened.onopen = () => {
       openedAt = Date.now();
       live = opened;
-      if (hearing.size) (sayHearing(), told());
+      const first = !openedBefore;
+      openedBefore = true;
+      owesUnheard = opened.protocol === MISSED_PROTOCOL;
+      if (owesUnheard) sayHearing();
+      else if (hearing.size) (sayHearing(), told(first ? "came" : "opened"));
     };
     opened.onmessage = (message) => {
       try {
-        const said = JSON.parse(String(message.data)) as Partial<OpenScreenChanged>;
-        if (said.type === "changed" && said.service) told(said.service);
+        const said = JSON.parse(String(message.data)) as Partial<OpenScreenChanged> | Partial<OpenScreenMissed>;
+        if (said.type === "changed" && "service" in said && said.service) told("changed", said.service);
+        // The server can't tell what changed before its screens heard: they read all again.
+        else if (said.type === "missed") told("opened");
       } catch {
         // Not a message of the server's; nothing to do.
       }
@@ -97,8 +148,12 @@ export function holdOpenOnServer(): () => void {
       if (live === opened) live = null;
       if (socket !== opened) return;
       socket = null;
+      if (stopped) return;
       // Its sign-in ended: not opened again until the page is shown anew.
-      if (stopped || event.code === SOCKET_LOGGED_OUT) return;
+      if (event.code === SOCKET_LOGGED_OUT) {
+        for (const listener of [...endedListeners]) listener();
+        return;
+      }
       // One that stayed open a while starts again from a second.
       const pause = openedAt && Date.now() - openedAt > RETRY_MOST_MS ? RETRY_FIRST_MS : wait;
       wait = Math.min(pause * 2, RETRY_MOST_MS);

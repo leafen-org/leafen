@@ -211,12 +211,17 @@ func restoreDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersi
 }
 
 func databaseDataSourceNotFound(event *core.RequestEvent) error {
-	return apiError(event, http.StatusNotFound, errorCodeDatabaseDataSourceNotFound, "Data source not found.")
+	return answerDatabaseChangeRefused(event, func() error {
+		return apiError(event, http.StatusNotFound, errorCodeDatabaseDataSourceNotFound, "Data source not found.")
+	})
 }
 
 func databaseDataSourceError(event *core.RequestEvent, err error, stage string) error {
 	graphError := &graphRequestError{}
 	switch {
+	case errors.As(err, &graphError) && notionDatabaseSourcesWays[graphError.code] != "":
+		// The database it was to go to takes none of its own any more (database_source_history.go).
+		return apiError(event, http.StatusBadRequest, graphError.code, graphError.told())
 	case errors.As(err, &graphError) && graphError.status == http.StatusBadRequest:
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, graphError.message)
 	case errors.Is(err, errDatabaseRowPageNotFound) || errors.As(err, &graphError) && graphError.status == http.StatusNotFound:

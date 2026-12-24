@@ -384,9 +384,9 @@ func (keeper *setupKeeper) facts(app core.App, state setupState) setupFacts {
 		facts.StartOffered = agentStartOffered(app, workspaces)
 	}
 	// Notion's connections and moves alone: another tool's bundle moves
-	// through a connection of its own (notion_bundle_sources.go), which is
-	// not Notion's (bundle_source_words.go).
-	// dropped read: a command's status only; unread, it counts none.
+	// through a connection of its own (notion_bundle_sources.go), which is none
+	// of them (bundle_source_words.go). dropped read: a command's status only;
+	// unread, it counts none.
 	_, _ = queryRow(app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_notion_import_connections}} AS [[connection]]
 		WHERE [[connection]].[[owner]] = {:owner} AND [[connection]].[[active]] = 1 AND NOT EXISTS (SELECT 1
 			FROM {{leafen_bundle_import_sources}} AS [[bundle]] WHERE [[bundle]].[[connection_id]] = [[connection]].[[id]])`).

@@ -1,8 +1,8 @@
 {
-  "title": "Notificaciones y estadísticas",
-  "close": "Cerrar notificaciones y estadísticas",
+  "title": "Actualizaciones y estadísticas",
+  "close": "Cerrar actualizaciones y estadísticas",
   "tabs": {
-    "updates": "Notificaciones",
+    "updates": "Actualizaciones",
     "analytics": "Estadísticas"
   },
   "updates": {
@@ -10,7 +10,7 @@
     "now": "Ahora",
     "minutesAgo": "Hace {{minutes}} min",
     "hoursAgo": "Hace {{hours}} h",
-    "daysAgo": "Hace {{days}} días",
+    "daysAgo": "Hace {{days}} d",
     "me": "Tú",
     "someone": "Alguien",
     "editedBySelf": "Editaste <page>{{page}}</page>",
@@ -47,41 +47,26 @@
     "untrashedThroughBySelf": "Restauraste <page>{{page}}</page> a través de {{connection}}",
     "untrashedThroughByOne": "<who>{{name}}</who> restauró <page>{{page}}</page> a través de {{connection}}",
     "titleLabel": "Título",
-    "loading": "Cargando notificaciones…",
-    "loadError": "No se pudieron cargar las notificaciones de esta página",
+    "loading": "Cargando actualizaciones…",
+    "loadError": "No se pudieron cargar las actualizaciones de esta página",
     "empty": "Aún no ha cambiado nada en esta página.",
     "viewVersion": "Ver versión",
     "commented": "Se comentó en <page>{{page}}</page>",
-    "reply": "Responder",
-    "database": {
-      "self": "Tú",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} la página <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} la vista <icon></icon> <item>{{title}}</item> en <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} la propiedad <icon></icon> <item>{{title}}</item> en <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} la colección <db>{{database}}</db>",
-      "verbs": {
-        "create": "creó",
-        "edit": "editó",
-        "delete": "eliminó",
-        "restore": "restauró",
-        "move": "movió"
-      }
-    }
+    "reply": "Responder"
   },
   "period": "Período",
   "ranges": {
     "7": "Últimos 7 días",
     "28": "Últimos 28 días",
     "90": "Últimos 90 días",
-    "365": "Todo el tiempo"
+    "365": "Desde el principio"
   },
   "loading": "Cargando estadísticas…",
   "empty": {
-    "heading": "Todavía no hay estadísticas de la página",
-    "description": "Las vistas pueden tardar un poco en aparecer aquí."
+    "heading": "Aún no hay estadísticas de la página",
+    "description": "Las visitas pueden tardar un poco en aparecer aquí."
   },
-  "noRecentViewers": "No hay visitantes identificados en este periodo.",
+  "noRecentViewers": "No hay visitantes identificados en este período.",
   "viewersHidden": "Tu organización no muestra quién vio la página; solo se cuentan las visitas.",
   "memberFallback": "Miembro del espacio de trabajo",
   "anonymousSummary_one": "Se incluye {{count}} visita única anónima sin identidad de visitante.",
@@ -92,9 +77,9 @@
   "views": "Visitas",
   "viewsTotal": "({{total}} en total)",
   "chart": {
-    "label_one": "Vistas por día, {{count}} en total",
-    "label_many": "Vistas por día, {{count}} en total",
-    "label_other": "Vistas por día, {{count}} en total",
+    "label_one": "Visitas por día, {{count}} en total",
+    "label_many": "Visitas por día, {{count}} en total",
+    "label_other": "Visitas por día, {{count}} en total",
     "on": "El {{date}}",
     "total_one": "{{count}} visita en total",
     "total_many": "{{count}} visitas en total",
@@ -108,6 +93,6 @@
   "allow": "Permitir",
   "deny": "No permitir",
   "editors": "Editores",
-  "createdBy": "Creada por",
-  "recentEditors": "Editada recientemente por"
+  "createdBy": "Creado por",
+  "recentEditors": "Editado hace poco por"
 }

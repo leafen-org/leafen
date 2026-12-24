@@ -233,7 +233,7 @@
   width: 11px;
   height: 11px;
   border-radius: 3px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
 }
 
 .checkbox::after {
@@ -273,7 +273,7 @@
 }
 
 .allow {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 600;
 }

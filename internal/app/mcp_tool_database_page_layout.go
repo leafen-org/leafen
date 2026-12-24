@@ -87,6 +87,9 @@ func mcpDatabasePageLayout(
 	output, revision := leafenMCPDatabasePageLayoutOutput{}, 0
 	err = app.RunInTransaction(func(txApp core.App) error {
 		if _, err := authorizeDatabasePageLayout(txApp, authority.PrincipalID, location.PageID, location.ID, role); err != nil {
+			if errors.Is(refused, errMCPCantChange) {
+				return mcpCantChange(txApp, authority, location.PageID, err)
+			}
 			return mcpRefusedUnlessStorage(refused, err)
 		}
 		// A database in the trash changes once restored (database_page_layout_write.go).

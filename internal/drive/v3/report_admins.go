@@ -8,16 +8,15 @@ import (
 	"unicode/utf8"
 )
 
-// A report of a file goes to the server's administrators, its one reviewer,
-// where the original's goes to Google: whoever opened the file — by its link
-// with no sign-in too — picks what it is reported for and may write why, and
-// the administrators read it in their console's reports, each with the file,
-// the reason, the words, when it came and who sent it (no one, without a
-// sign-in). Those reported from the spam of someone outside the organization
-// (spam.go) come there too. One sent with no sign-in passes the server's
-// limits for visitors as every request of theirs does (anonymous.go
-// openRoutes), and what it may keep is bounded here besides: its words, how
-// many reports of one file, and how many in all.
+// A report of a file goes to the server's administrators, its one reviewer:
+// whoever opened the file — by its link with no sign-in too — picks what it is
+// reported for and may write why, and the administrators read it in their
+// console's reports, each with the file, the reason, the words, when it came
+// and who sent it (no one, without a sign-in). Those reported from the spam of
+// someone outside the organization (spam.go) come there too. One sent with no
+// sign-in passes the server's limits for visitors as every request of theirs
+// does (anonymous.go openRoutes), and what it may keep is bounded here besides:
+// its words, how many reports of one file, and how many in all.
 const (
 	// reportWordsMost is the most a report's words may be, in letters.
 	reportWordsMost = 1000
@@ -121,7 +120,7 @@ func (api *API) listReports(response http.ResponseWriter, request *http.Request,
 		WHERE reported_time < ? OR (reported_time = ? AND id < ?) ORDER BY reported_time DESC, id DESC LIMIT ?`,
 		beforeTime, beforeTime, beforeID, reportsPage+1)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	type report struct {
@@ -132,14 +131,14 @@ func (api *API) listReports(response http.ResponseWriter, request *http.Request,
 		var one report
 		if err := rows.Scan(&one.ID, &one.Time, &one.File, &one.Title, &one.Owner, &one.Reporter, &one.Reason, &one.Words); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		found = append(found, one)
 	}
 	rows.Close()
-	if rows.Err() != nil {
-		writeBackendError(response)
+	if err := rows.Err(); err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	answer := abuseReportListWire{Reports: []abuseReportWire{}}
@@ -166,7 +165,7 @@ func (api *API) listReports(response http.ResponseWriter, request *http.Request,
 func (api *API) deleteReport(response http.ResponseWriter, request *http.Request, _ member) {
 	gone, err := api.store.DB().ExecContext(request.Context(), `DELETE FROM spam_reports WHERE id = ?`, request.PathValue("id"))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if count, _ := gone.RowsAffected(); count == 0 {

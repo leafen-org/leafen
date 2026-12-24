@@ -3,6 +3,7 @@
 import { newId } from "../../lib/ids";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isJobCancelTooLate, jobCancelLateText } from "@/lib/jobCancelLate";
 import { api } from "../../api";
 import { administratorErrorCodes, type AdministratorBackupCurrentResult, type AdministratorBackupJob } from "../../administratorWire.generated";
 import { waitForDurableJob } from "../../lib/durableJobPolling";
@@ -198,8 +199,14 @@ function BackupFileSection({ session }: { session: Session }) {
   async function cancelBackup() {
     if (!job?.canCancel || action) return;
     await runAction("cancel", "administratorBackup.cancel", async (signal) => {
-      const result = await api.cancelAdministratorBackup(session, job.id, signal);
-      return { job: result.job, notice: t("backup.canceled") };
+      const result = await api.cancelAdministratorBackup(session, job.id, signal).catch((cause: unknown) => {
+        if (!isJobCancelTooLate(cause)) throw cause;
+        return null;
+      });
+      if (result) return { job: result.job, notice: t("backup.canceled") };
+      // Ended before the press: how it ended and what then (jobCancelLate.ts).
+      const ended = (await api.administratorBackup(session, job.id, signal)).job;
+      return { job: ended, notice: jobCancelLateText(t, "backup", { finishing: false, ended: ended.status }) };
     });
   }
 

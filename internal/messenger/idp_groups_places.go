@@ -14,12 +14,11 @@ import (
 )
 
 // Putting a company group's people in the workspaces and channels it is
-// connected to, and taking them out, as Slack's Grid does. Connected to a
-// workspace, the group's people come into it, and whoever was in it already
-// stays as they were. Where the workspace is required, whoever comes into
-// the group later comes into it too, and whoever leaves the group leaves it
-// — a workspace not required keeps them. A channel is one the group's people
-// start in, and may leave for good.
+// connected to, and taking them out. Connected to a workspace, the group's
+// people come into it, and whoever was in it already stays as they were. Where
+// the workspace is required, whoever comes into the group later comes into it
+// too, and whoever leaves the group leaves it — a workspace not required keeps
+// them. A channel is one the group's people start in, and may leave for good.
 
 // fill puts a company group's people in a workspace it is connected to;
 // me is the messenger there.
@@ -55,7 +54,7 @@ func (groups *companyGroups) fill(ctx context.Context, me caller, group store.Co
 		}
 	}
 	if many {
-		w.sendToWorkspace(ctx, me, realtime.Event{"type": "workspace_changed"})
+		w.sendToWorkspace(ctx, me, workspaceChanged(workspaceChangedEventWire{}))
 	}
 	return nil
 }
@@ -87,9 +86,9 @@ func (w *web) putGroupIn(ctx context.Context, me caller, group store.CompanyUser
 		}
 		invites[one.UserID] = invite
 	}
-	came, joined := []store.User{}, map[int64]map[int64]int64{}
+	came, joined, claimed := []store.User{}, map[int64]map[int64]int64{}, []store.Claimed{}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		came = came[:0]
+		came, claimed = came[:0], claimed[:0]
 		clear(joined)
 		placed := make([]string, 0, len(people))
 		for _, one := range people {
@@ -117,7 +116,7 @@ func (w *web) putGroupIn(ctx context.Context, me caller, group store.CompanyUser
 				return err
 			}
 			if invite, invited := invites[one.UserID]; invited {
-				if into, err = takeInvitation(writer, place, user, invite, into, now); err != nil {
+				if into, claimed, err = takeInvitation(writer, place, user, invite, into, claimed, now); err != nil {
 					return err
 				}
 			}
@@ -137,6 +136,7 @@ func (w *web) putGroupIn(ctx context.Context, me caller, group store.CompanyUser
 	}); err != nil {
 		return err
 	}
+	w.inviteesInCanvases(ctx, claimed)
 	for _, one := range people {
 		w.people.forget(one.UserID)
 	}
@@ -151,12 +151,17 @@ func (w *web) putGroupIn(ctx context.Context, me caller, group store.CompanyUser
 	for _, user := range came {
 		if many {
 			// The apps installed there hear of each all the same.
-			w.live.Send(nil, realtime.Event{"type": "team_join", "user": userObject(place, seen[user.PK]), placesKey: []string{place.ID}})
+			event := userEvent(userEventWire{Type: teamJoinEvent, User: userRecord(place, seen[user.PK])})
+			event[placesKey] = []string{place.ID}
+			w.live.Send(nil, event)
 		} else {
 			w.people.tellCame(ctx, me.data, user, place)
 			w.people.announceJoins(ctx, me.data, user, place, joined[user.PK])
 		}
-		w.live.Send([]string{seen[user.PK].AccountID}, realtime.Event{"type": "workspace_changed"})
+		w.live.Send([]string{seen[user.PK].AccountID}, workspaceChanged(workspaceChangedEventWire{}))
+	}
+	if !many {
+		w.people.tellInviteesCame(ctx, me.data, claimed, place)
 	}
 	if len(invites) > 0 {
 		w.invitesChanged(ctx, me)
@@ -165,8 +170,10 @@ func (w *web) putGroupIn(ctx context.Context, me caller, group store.CompanyUser
 }
 
 // takeInvitation gives a newcomer what an invitation to their address holds:
-// its channels, and what was said to the invited.
-func takeInvitation(writer *store.Writer, place store.Workspace, user store.User, invite store.Invite, into []int64, now time.Time) ([]int64, error) {
+// its channels, and what was said to the invited (with the canvases that
+// called on them, to rewrite once kept).
+func takeInvitation(writer *store.Writer, place store.Workspace, user store.User, invite store.Invite, into []int64, claimed []store.Claimed,
+	now time.Time) ([]int64, []store.Claimed, error) {
 	for _, channel := range invite.Channels {
 		if slices.Contains(into, channel) {
 			continue
@@ -174,16 +181,18 @@ func takeInvitation(writer *store.Writer, place store.Workspace, user store.User
 		if err := writer.Join(channel, user.PK, now); errors.Is(err, store.ErrNotInPlaces) || errors.Is(err, store.ErrRestricted) {
 			continue
 		} else if err != nil {
-			return into, err
+			return into, claimed, err
 		}
 		into = append(into, channel)
 	}
 	if invite.Invitee != 0 && invite.Invitee != user.PK {
-		if err := writer.ClaimInvitee(invite.Invitee, user.PK, place); err != nil {
-			return into, err
+		one, err := writer.ClaimInvitee(invite.Invitee, user.PK, place)
+		if err != nil {
+			return into, claimed, err
 		}
+		claimed = append(claimed, one)
 	}
-	return into, writer.TakeInvite(invite.ID, user.PK, now)
+	return into, claimed, writer.TakeInvite(invite.ID, user.PK, now)
 }
 
 // peopleLeft takes accounts that left a company group's list out of the
@@ -246,7 +255,7 @@ func (w *web) takeFromPlace(writer *store.Writer, me caller, group store.Company
 	if err := writer.LeaveWorkspace(workspace, user.PK, w.now()); err != nil {
 		return err
 	}
-	if err := writer.EndTokensNowhere(user.PK, w.now()); err != nil {
+	if err := writer.EndTokensOut(user.PK, w.now()); err != nil {
 		return err
 	}
 	return w.audit(writer, me, "user_removed_from_team", map[string]any{"type": "user", "user": map[string]any{"id": user.ID}},
@@ -259,7 +268,7 @@ func (w *web) takeFromPlace(writer *store.Writer, me caller, group store.Company
 func (w *web) tellOut(ctx context.Context, me caller, account string, user store.User, many bool) {
 	w.people.forget(account)
 	w.canvases.recheckPerson(user.PK)
-	w.live.Send([]string{account}, realtime.Event{"type": "workspace_changed"})
+	w.live.Send([]string{account}, workspaceChanged(workspaceChangedEventWire{}))
 	// dropped read: whether they are still in one; unread, their line asks
 	// again by itself.
 	if rest, err := me.data.MemberOf(ctx, user.PK); err == nil && len(rest) == 0 {
@@ -306,7 +315,7 @@ func (groups *companyGroups) empty(ctx context.Context, me caller, group store.C
 		groups.rest(ctx, started)
 	}
 	if many {
-		w.sendToWorkspace(ctx, me, realtime.Event{"type": "workspace_changed"})
+		w.sendToWorkspace(ctx, me, workspaceChanged(workspaceChangedEventWire{}))
 	}
 	if err := w.leftPlaces(ctx, me, place); err != nil {
 		return err

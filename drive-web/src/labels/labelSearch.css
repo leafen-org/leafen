@@ -1,53 +1,78 @@
 /* Searching by label: the chip's panel and the advanced search's row. */
 .label-filter { position: relative; display: inline-flex; }
-/* As the original's: hung from the chip's foot, the labels 320 across and 400 high with their buttons at their foot,
-   and beside them, once a label is asked, what its fields ask. */
+/* Hung from the chip's foot, the labels 320 across and 400 high, and beside them, once a label is picked, what its
+   fields ask, 385; their buttons along the foot of all of it. */
 .label-panel {
   position: fixed; z-index: 20; display: grid; grid-template-columns: 320px; grid-template-rows: minmax(0, 1fr) auto; height: 400px;
   width: max-content; max-width: calc(100vw - 32px); border-radius: 8px; background: var(--panel); box-shadow: 0 2px 10px var(--shade-28);
 }
-.label-panel.wide { grid-template-columns: 320px 384px; }
+.label-panel.wide { grid-template-columns: 320px 385px; }
 .label-panel-labels { min-height: 0; overflow-y: auto; }
-.label-panel-fields { grid-column: 2; grid-row: 1 / 3; min-height: 0; overflow-y: auto; border-inline-start: 1px solid var(--line); box-sizing: border-box; }
+.label-panel-fields { grid-column: 2; grid-row: 1; min-height: 0; overflow-y: auto; border-inline-start: 1px solid var(--outline); box-sizing: border-box; }
 .label-panel-find { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 4px 4px 0 0; }
 .label-panel-find input::placeholder { color: var(--muted); }
 .label-panel-find:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
 .label-panel-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: 16px; }
 .label-panel-row { display: flex; align-items: center; min-height: 40px; padding-block: 0; padding-inline: 13px 8px; }
-.label-panel-row:hover, .label-panel-row.current { background: var(--hover); }
+.label-panel-row:hover { background: var(--hover); }
+.label-panel-row.current { background: var(--accent-soft); }
 .label-panel-row > label { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; min-height: 40px; overflow-wrap: anywhere; }
-.label-panel-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.label-panel-row input { width: 18px; height: 18px; margin: 0; }
 .label-panel-count { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 4px; font-size: 12px; }
-.label-panel-foot { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-top: 1px solid var(--outline); }
+.label-panel-foot { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-top: 1px solid var(--outline); }
 .label-panel-foot > .text-button { justify-content: center; min-width: 64px; height: 40px; padding: 0 12px; border-radius: 20px; }
 .label-panel-foot > .text-button:disabled { color: color-mix(in srgb, var(--text) 38%, transparent); opacity: 1; }
-.label-conditions { display: grid; justify-items: start; gap: 12px; padding: 14px 8px; }
-.label-condition { display: grid; grid-template-columns: 112px 200px 32px; align-items: center; gap: 8px 12px; }
-.label-condition > select { width: 100%; height: 42px; padding: 0 10px; border: 1px solid var(--outline); border-radius: 4px; background: transparent; color: inherit; font: inherit; }
+.label-conditions { display: grid; justify-items: start; }
+.label-panel-fields > .label-conditions > .text-button { height: 40px; margin: 4px 0; padding: 0 16px; border-radius: 20px; }
+/* Each a line's room from the next, its field and how it is compared 112 and 200 across, its value under them. */
+.label-condition {
+  display: grid; box-sizing: border-box; grid-template-columns: 112px 200px 32px; align-items: center; gap: 8px 12px; width: 100%; padding: 16px 8px;
+  border-block-end: 1px solid var(--outline);
+}
+.label-condition > select { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 16px; }
 .label-condition > select:first-child:nth-last-child(1), .label-condition > select:first-child:nth-last-child(2) { grid-column: 1 / 3; }
 .label-condition > .icon-button { grid-column: 3; grid-row: 1; }
 .label-condition > .label-pick, .label-condition > .label-box { grid-column: 1 / 3; grid-row: 2; }
 .label-conditions > .text-button { display: inline-flex; align-items: center; gap: 8px; }
 .label-search { display: grid; gap: 12px; min-width: 0; }
 .label-search-head { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; font-size: 13px; }
-.label-search .label-conditions { padding: 0 0 0 18px; border-inline-start: 2px solid var(--outline); }
-.dialog-search:has(.label-conditions) { width: min(1100px, calc(100vw - 32px)); }
-.label-search .label-condition { grid-template-columns: minmax(0, 260px) minmax(0, 200px) minmax(0, 275px) 32px; }
-.label-search .label-conditions { justify-items: stretch; }
+.label-search .label-conditions { gap: 12px; padding-inline-start: 16px; border-inline-start: 2px solid var(--outline); justify-items: stretch; }
+.label-search .label-conditions:focus-within { border-color: var(--accent); }
+/* The window keeps its width while labels alone are asked for, and widens once a field is: 260 for it, 200 for how it is
+   compared and 200 for the value, then its two buttons. */
+.dialog-search:has(.label-condition.asked) { width: min(1024px, calc(100vw - 272px)); }
+.label-search .label-condition { grid-template-columns: minmax(0, 260px) minmax(0, 200px) minmax(0, 200px) 40px 40px; gap: 16px; padding: 0; border: 0; }
+.label-search .label-condition:not(.asked) { grid-template-columns: minmax(0, 260px) 40px; }
 .label-search .label-condition > .label-pick, .label-search .label-condition > .label-box { grid-column: 3; grid-row: 1; }
-.label-search .label-condition > .icon-button { grid-column: 4; }
-.label-search .label-condition > select:first-child:nth-last-child(1), .label-search .label-condition > select:first-child:nth-last-child(2) { grid-column: 1; }
+.label-search .label-condition > select.label-condition-field { grid-column: 1; grid-row: 1; }
+.label-search .label-condition > .icon-button { grid-column: 4; width: 40px; height: 40px; }
+.label-search .label-condition > .icon-button ~ .icon-button { grid-column: 5; }
+.label-search .label-condition:not(.asked) > .icon-button { grid-column: 2; }
 .label-search-add, .label-conditions > .text-button { justify-self: start; }
-/* The search for a label as the original's: 256 by 38, its magnifier 24 across 16 in, the words 10 after it. */
-.label-search > .text-field.label-search-box { display: flex; align-items: center; gap: 10px; width: 256px; height: 38px; padding: 0 12px; color: var(--muted); text-align: start; }
-.label-search > .text-field.label-search-box > svg { flex: none; margin-inline-start: 4px; }
-.label-search .label-picker { width: 320px; }
+.label-search-head:not(:last-child) { margin-block-end: 16px; }
+.label-search > div:has(.label-conditions) + .label-search-add.label-search-add { margin-block-start: 10px; }
+.label-search > .label-search-add { height: 40px; margin-block-start: -4px; padding: 0 12px; border-radius: 20px; font-weight: 500; }
+/* The box a label is searched in, 256 by 38: its magnifier 24 across, 16 in; its name on its edge while it has the keyboard. */
+.label-search .label-picker { width: 256px; max-width: 100%; }
+.label-picker.field > .label-picker-box { position: relative; box-sizing: border-box; height: 38px; gap: 10px; border: 1px solid var(--outline); background: none; box-shadow: none; }
+.label-picker.field > .label-picker-box:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.label-picker-name {
+  position: absolute; inset-inline-start: 46px; top: 50%; padding: 0 4px; color: var(--muted); font-size: 16px; line-height: 20px; pointer-events: none; transform: translateY(-50%);
+  transition: top 0.12s, font-size 0.12s;
+}
+.label-picker-box:is(.filled, :focus-within) > .label-picker-name { top: 0; background: var(--bg); font-size: 12px; line-height: 14px; }
+.label-picker-box:focus-within > .label-picker-name { color: var(--accent); }
+.label-picker-list.over .label-picker-title { color: var(--muted); font-size: 11px; font-weight: 500; line-height: 16px; }
+.label-picker-list.over { position: fixed; z-index: 70; margin: 0; border-radius: 8px; color: var(--text); box-shadow: 0 2px 10px var(--shade-28); }
 @media (max-width: 900px) {
-  .label-panel { width: min(384px, calc(100vw - 32px)); height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .label-panel, .label-panel.wide { width: min(384px, calc(100vw - 32px)); height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .label-panel-labels, .label-panel-fields { height: auto; max-height: 240px; }
-  .label-panel-fields { grid-column: 1; grid-row: 2; border-inline-start: 0; border-top: 1px solid var(--line); }
+  .label-panel-fields { grid-column: 1; grid-row: 2; border-inline-start: 0; border-top: 1px solid var(--outline); }
   .label-panel-foot { grid-row: 3; }
-  .label-search .label-condition { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; }
-  .label-search .label-condition > .icon-button { grid-column: 3; }
+  .label-condition { grid-template-columns: minmax(0, 112fr) minmax(0, 200fr) 32px; }
+  .label-search .label-condition.asked { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 40px; gap: 8px; }
+  .label-search .label-condition.asked > .icon-button { grid-column: 3; }
+  .label-search .label-condition.asked > .icon-button ~ .icon-button { grid-column: 4; }
   .label-search .label-condition > .label-pick, .label-search .label-condition > .label-box { grid-column: 1 / 3; grid-row: 2; }
 }
+@media (max-width: 1000px) { .dialog-search:has(.label-condition.asked) { width: min(1024px, calc(100vw - 32px)); } }

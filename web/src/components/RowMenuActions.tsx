@@ -29,10 +29,12 @@ const NOTIFY_LEVELS = ["all_comments", "replies_and_mentions"] as const;
 const INLINE_COMMENTS = ["default", "minimal"] as const;
 
 /**
- * A page's "…" menu below its search field: link, contents, duplicate, move, history, updates | 테마와
- * 레이아웃 › | suggest edits, notifications › | lock, archive, trash | 더 보기 ›
- * (presentation mode, undo, import, export, Leafen's read log, wiki |
- * connections › | offline).
+ * A page's "…" menu below its search field. What it shows is ordered and
+ * parted by menuOrder: link, contents, suggest edits | 테마와 레이아웃 ›,
+ * duplicate, move | notifications ›, history, updates, lock | 더 보기 ›
+ * (presentation mode, export, import | undo, wiki | Leafen's read log,
+ * offline | connections ›) | archive, trash. The groups here are its
+ * search's, which lists equal matches in their order (usePageMenu).
  * There is no "AI로 사용 ›": Leafen keeps no skills and runs no
  * agent of its own; nor "번역"
  * (no AI in the editor). A wiki's own menu leaves out copying contents,
@@ -208,11 +210,10 @@ export function useRowMenuGroups({
     value: connectionsValue ?? "", disabled: busy, data: { "data-page-connections-action": "" }, panel: panels.connections,
   } : null;
   const more: PageMenuSubmenu = {
-    submenu: "more", label: t("rowMenu:more"), icon: <DotsHorizontal size="regular" aria-hidden="true" />, width: 280, data: { "data-page-more-menu": "" },
+    submenu: "more", layout: "pageMore", label: t("rowMenu:more"), icon: <DotsHorizontal size="regular" aria-hidden="true" />, width: 280, data: { "data-page-more-menu": "" },
     sections: (show) => [
       {
         rows: [
-          // "프레젠테이션 모드 [베타]" leads.
           plainPage ? item(show, "present", t("rowMenu:actions.presentationMode"), <PresentIcon size="regular" aria-hidden="true" />, onPresent,
             { hint: shortcutCompactLabel("presentPage"), badge: t("rowMenu:actions.beta"), data: { "data-page-present-action": "" } }) : null,
           // "실행 취소" while the page holds a step to take back (pageHoldsUndo); a wiki row only with full access (wiki_guest.go).
@@ -222,8 +223,7 @@ export function useRowMenuGroups({
             { data: { "data-page-import-action": "" } }) : null,
           item(show, "export", t("rowMenu:actions.export"), <ExportIcon size="regular" aria-hidden="true" />, onExport,
             { disabled: !contentsLeave, data: exportData }),
-          // Leafen's read log follows the export, so a page's menu needs no scrolling in a
-          // 723px window. It takes full access (read_log_routes.go), which a guest has only where given it; a member may
+          // Leafen's read log takes full access (read_log_routes.go), which a guest has only where given it; a member may
           // also be a compliance administrator.
           offers("read-log") && guestRows.readLog ? item(show, "read-log", t("rowMenu:actions.readLog"), <EyeLineIcon size="regular" aria-hidden="true" />, onReadLog,
             { data: { "data-page-read-log-action": "" } }) : null,

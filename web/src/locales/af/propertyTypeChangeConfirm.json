@@ -1,12 +1,12 @@
 {
   "unsupportedTitle": "Hierdie tipe kan nie veilig verander word nie",
   "unsupportedMessage": "Leafen kan nie hierdie eienskap veilig na {{typeLabel}} omskakel sonder 'n bedienerbeheerde waardemigrasie nie. Skep eerder 'n {{typeLabel}}-eienskap en skuif die waardes van “{{propName}}”.",
-  "linksGo": "Elke ry verloor die bladsye wat in hierdie eienskap gekoppel is.",
-  "linksComeBack": "Verander dit binne 30 dae terug na 'n verhouding met dieselfde databasis, en die skakels kom terug.",
-  "twoWayEnds": "Die verwante databasis hou ook op om beide kante te sinchroniseer",
-  "twoWayContinue": "Gaan voort",
+  "linksGo": "Elke ry verloor die bladsye wat in hierdie eienskap gekoppel is",
+  "linksComeBack": "Verander dit binne 30 dae terug na ’n relasie met dieselfde databasis, en die skakels kom terug.",
+  "twoWayEnds": "Die verwante databasis hou ook op om hierdie relasie in albei rigtings te sinkroniseer",
+  "twoWayContinue": "Verander tipe",
   "changedToast": "Eienskapstipe verander",
-  "undo": "Ongedaan maak",
+  "undo": "Maak ongedaan",
   "restoredToast": "Eienskapstipe herstel",
   "restoreFailedToast": "Kon nie die eienskapstipe herstel nie"
 }

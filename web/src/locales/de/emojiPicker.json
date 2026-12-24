@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Icon-Auswahl schließen",
     "label": "Icon auswählen"
   },
   "tabs": {
@@ -19,8 +18,7 @@
     "randomLabel": "Zufällig",
     "gridLabel": "Emoji",
     "noResults": "Keine Icons passen zu „{{query}}“. Versuche ein anderes Wort oder setze den Filter zurück.",
-    "noMatches": "Keine Ergebnisse",
-    "clearFilter": "Eingabe löschen",
+    "noMatches": "Keine Treffer",
     "skinTone": "Hautfarbe auswählen",
     "tones": {
       "0": "Standard",
@@ -31,17 +29,17 @@
       "5": "Dunkle Hautfarbe"
     },
     "groups": {
-      "recent": "Letzte",
-      "callout": "Hervorgehoben",
+      "recent": "Zuletzt verwendet",
+      "callout": "Hinweisbox",
       "people": "Personen",
-      "nature": "Tiere und Natur",
-      "food": "Essen und Trinken",
+      "nature": "Tiere & Natur",
+      "food": "Essen & Trinken",
       "activity": "Aktivitäten",
-      "travel": "Reisen und Orte",
+      "travel": "Reisen & Orte",
       "objects": "Objekte",
       "symbols": "Symbole",
-      "flags": "Fahnen",
-      "custom": "Individuell"
+      "flags": "Flaggen",
+      "custom": "Benutzerdefiniert"
     },
     "groupsLabel": "Emoji-Gruppen",
     "loading": "Emoji werden geladen …",
@@ -50,12 +48,12 @@
   "icons": {
     "searchLabel": "Icons suchen",
     "randomLabel": "Zufällig",
-    "colorLabel": "Icon-Farbe auswählen, {{color}} ausgewählt",
-    "colorTip": "Farbe des Icons auswählen",
+    "colorLabel": "Icon-Farbe wählen, {{color}} ausgewählt",
+    "colorTip": "Icon-Farbe wählen",
     "colorGroupLabel": "Icon-Farbe",
-    "setColorLabel": "{{color}} auswählen",
+    "setColorLabel": "Farbe auf {{color}} setzen",
     "sectionLabel": "Icons",
-    "recentLabel": "Letzte",
+    "recentLabel": "Zuletzt verwendet",
     "gridLabel": "Icons",
     "colors": {
       "gray": "Standard",
@@ -69,18 +67,18 @@
       "pink": "Rosa",
       "red": "Rot"
     },
-    "chooseEachTime": "Jedes Mal fragen",
-    "noColor": "keine Farbe",
-    "colorChoicesLabel": "Farben des {{name}}-Icons",
+    "chooseEachTime": "Immer fragen",
+    "noColor": "ohne Farbe",
+    "colorChoicesLabel": "Farben des Icons {{name}}",
     "groupsLabel": "Icon-Gruppen",
     "groups": {
       "people": "Personen",
-      "nature": "Tiere und Natur",
-      "food": "Essen und Trinken",
+      "nature": "Tiere & Natur",
+      "food": "Essen & Trinken",
       "activity": "Aktivitäten",
-      "travel": "Reisen und Orte",
+      "travel": "Reisen & Orte",
       "objects": "Objekte",
-      "shapes": "Pfeile und Formen",
+      "shapes": "Pfeile & Formen",
       "symbols": "Symbole & Steuerelemente"
     }
   },
@@ -91,20 +89,20 @@
     "back": "Zurück",
     "link": {
       "or": "oder",
-      "placeholder": "Bild-Link einfügen …",
+      "placeholder": "Bildlink einfügen …",
       "next": "Weiter",
-      "noImage": "An diesem Link wurde kein Bild gefunden.",
+      "noImage": "Unter diesem Link wurde kein Bild gefunden.",
       "pasteAnother": "Versuche es mit einem anderen Link über {{mod}}+V."
     },
     "pasteHint": "oder drücke {{mod}}+V, um ein Bild oder einen Link einzufügen",
     "pasteLinkHint": "Füge einen Bild-Link mit {{mod}}+V ein",
     "add": {
       "button": "Emoji hinzufügen",
-      "title": "Individuelles Emoji hinzufügen",
+      "title": "Benutzerdefiniertes Emoji hinzufügen",
       "hint": "Alle im Workspace können das Emoji verwenden, das du hinzufügst",
       "upload": "Bild hochladen",
       "name": "Emoji-Name",
-      "namePlaceholder": "tob-dich-aus",
+      "namePlaceholder": "froehliches-blatt",
       "cancel": "Abbrechen",
       "save": "Speichern",
       "preview": "Vorschau",
@@ -112,7 +110,7 @@
       "replace": "Ersetzen"
     },
     "edit": {
-      "title": "Individuelles Emoji bearbeiten"
+      "title": "Benutzerdefiniertes Emoji bearbeiten"
     },
     "deleted": "(gelöscht)",
     "edited": "{{name}} wurde bearbeitet"

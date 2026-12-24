@@ -14,7 +14,7 @@ import (
 const (
 	// mostPeopleAPage is the most a page holds — a greater limit is taken as
 	// that — and the most a call that names no limit is answered: of more
-	// than that it is told to name one, as Slack's (limit_required).
+	// than that it is told to name one, as in the Web API (limit_required).
 	mostPeopleAPage = 1000
 	// briefPeopleAPage is how many an agent is answered where it says none.
 	briefPeopleAPage = 100
@@ -72,6 +72,10 @@ func (w *web) usersList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 			limit = briefPeopleAPage
 		}
 		return briefPeople(ctx, me, place, ask, limit, func(person store.Person) bool {
+			// One not told addresses finds nobody by theirs either.
+			if !toldAddresses(call) {
+				person.Profile.Email = ""
+			}
 			return saysOf(person, arg(call, "query"), searchedWords(fields[person.PK])...)
 		})
 	}
@@ -86,9 +90,9 @@ func (w *web) usersList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	members := make([]map[string]any, 0, len(page))
+	members := make([]userWire, 0, len(page))
 	for _, person := range page {
-		object := userObject(me.workspace, person)
+		object := userRecord(me.workspace, person)
 		// A member's profile says what it is found by, too.
 		if person.Role != "" {
 			object = withSearched(object, fields[person.PK])
@@ -98,7 +102,7 @@ func (w *web) usersList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err := w.putLocales(ctx, me, call, page, members); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"members": members, "cache_ts": w.now().Unix(), "response_metadata": peopleCursor(next)}, nil
+	return slackapi.Answer(usersListAnswer{Members: members, CacheTS: w.now().Unix(), ResponseMetadata: peopleCursor(next)}), nil
 }
 
 // briefPeople is a page of people as an agent reads them, of those it asks
@@ -132,9 +136,9 @@ func briefPeople(ctx context.Context, me caller, place store.Workspace, ask stor
 
 // peopleCursor names where the page after the one that ended with a person
 // starts, nothing for the last (0).
-func peopleCursor(last int64) map[string]any {
+func peopleCursor(last int64) conversationsCursorWire {
 	if last == 0 {
-		return map[string]any{"next_cursor": ""}
+		return conversationsCursorWire{}
 	}
-	return map[string]any{"next_cursor": afterPerson + strconv.FormatInt(last, 10)}
+	return conversationsCursorWire{NextCursor: afterPerson + strconv.FormatInt(last, 10)}
 }

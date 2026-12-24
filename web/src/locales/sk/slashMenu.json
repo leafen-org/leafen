@@ -9,14 +9,14 @@
     "Database": "Databáza",
     "Advanced": "Pokročilé bloky",
     "Inline": "V riadku",
-    "Embed": "Vložené",
+    "Embed": "Vložený obsah",
     "Import": "Import",
     "TurnInto": "Zmeniť na",
     "Actions": "Akcie",
     "TextColor": "Farba textu",
     "BackgroundColor": "Farba pozadia",
     "Apps": "Aplikácie",
-    "Plugins": "Doplnky stránky"
+    "Plugins": "Pluginy stránok"
   },
   "itemStatus": "{{label}}, {{position}} z {{total}}. Stlačte Enter na vloženie.",
   "listStatus_one": "{{count}} dostupný blokový príkaz",
@@ -30,10 +30,10 @@
   "suggested": "Navrhované",
   "newMark": "Nové",
   "appMark": "Aplikácia · {{app}}",
-  "pluginMark": "Doplnok stránky · {{app}}",
+  "pluginMark": "Plugin stránky · {{app}}",
   "appBlockDescription": "Blok, ktorý aplikácia {{app}} zobrazuje vo vlastnom rámci.",
-  "pluginBlockDescription": "Blok, ktorý aplikácia {{app}} zobrazuje vo vlastnom rámci.",
+  "pluginBlockDescription": "Blok, ktorý plugin {{app}} zobrazuje vo vlastnom rámci.",
   "appActionDescription": "Spustí tu akciu aplikácie {{app}}.",
-  "pluginActionDescription": "Spustí tu akciu aplikácie {{app}}.",
+  "pluginActionDescription": "Spustí tu akciu pluginu {{app}}.",
   "betaMark": "Beta"
 }

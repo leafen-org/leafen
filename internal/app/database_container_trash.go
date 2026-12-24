@@ -93,7 +93,7 @@ func markRecoverableDatabaseContainerTrash(
 				) = json({:members})
 		`
 		// A linked one goes whatever its source's state: in the trash, or gone
-		// for good, it leaves the link as it was (database_trashed_source_links.go).
+		// for good, it leaves the link as it was (database_kept_links.go).
 		if err := app.DB().NewQuery(exactQuery).Bind(dbx.Params{
 			"containerId": block.ID, "owner": ownerID,
 			"workspaceId": workspaceID,

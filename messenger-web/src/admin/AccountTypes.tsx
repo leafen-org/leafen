@@ -1,11 +1,11 @@
-// Roles and permissions › Account types, as Slack's table: what each kind of
-// account may do, a row a permission in its name's order, a column a kind
-// (single-channel guest to primary owner) and a ✓ where it may, found by its
-// name or a word of it. A row an administrator changes has ⋯ › Edit
-// permissions: its kinds' boxes (the primary owner's always on), saved as
-// the workspace's rule or setting it is (admin.rules.set, admin.settings.set)
-// or as the permission alone (admin.accountTypes.set) — the server's table
-// (admin.accountTypes.list) says which.
+// Roles and permissions › Account types, a table: what each kind of account may
+// do, a row a permission in its name's order, a column a kind (single-channel
+// guest to primary owner) and a ✓ where it may, found by its name or a word of
+// it. A row an administrator changes has ⋯ › Edit permissions: its kinds' boxes
+// (the primary owner's always on), saved as the workspace's rule or setting it
+// is (admin.rules.set, admin.settings.set) or as the permission alone
+// (admin.accountTypes.set) — the server's table (admin.accountTypes.list) says
+// which.
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./adminCalls";
@@ -24,7 +24,7 @@ const KIND_WORDS: Record<string, Word> = {
   admin: "atAdmin", owner: "atOwner", primary_owner: "atPrimaryOwner",
 };
 
-/** A permission's name, as Slack's table says it ("at_" and its key). */
+/** A permission's name, as the table says it ("at_" and its key). */
 const rowWord = (t: Words, key: string) => t(`at_${key}` as Word);
 
 export default function AccountTypes({ t, language, say }: AdminShared) {

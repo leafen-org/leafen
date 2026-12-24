@@ -43,7 +43,7 @@
     "noExpiry": "Brak",
     "lastVerified": "Ostatnia weryfikacja: {{name}}",
     "addOwner": "Dodaj właściciela",
-    "removeOwner": "Usuń {{name}}",
+    "removeOwner": "Usuń: {{name}}",
     "remove": "Usuń weryfikację",
     "failed": "Nie udało się zaktualizować weryfikacji. Spróbuj ponownie.",
     "peopleLoadFailed": "Nie udało się wczytać osób",

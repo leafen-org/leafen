@@ -1,12 +1,12 @@
 {
   "couldntCopyLink": "لنک کاپی نہیں ہو سکا",
   "skipToMain": "مرکزی مواد پر جائیں",
-  "navigationComplete": "{{destination}} پر منتقل ہو گیا",
+  "navigationComplete": "{{destination}} پر پہنچ گئے",
   "route": {
     "trash": "ردی کی ٹوکری",
     "settings": "ترتیبات",
     "apps": "صفحہ پلگ انز",
-    "people": "افراد",
+    "people": "لوگ",
     "noAccess": "ایک صفحہ جس تک آپ کی رسائی نہیں",
     "notFound": "صفحہ نہیں ملا"
   },

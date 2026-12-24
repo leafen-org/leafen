@@ -1,8 +1,7 @@
-// The organization's default template beside a presentation, as the
-// original's templates panel: its slides and pictures to put in, and its
-// colours, fonts and layouts for the whole presentation. Opens by itself
-// beside a presentation just made, and from Insert later. The slides are
-// drawn by the light view, as any file read is.
+// The organization's default template beside a presentation: its slides and
+// pictures to put in, and its colours, fonts and layouts for the whole
+// presentation. Opens by itself beside a presentation just made, and from
+// Insert later. The slides are drawn by the light view, as any file read is.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";

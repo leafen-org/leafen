@@ -1,4 +1,4 @@
-// Adding a link, as Slack's dialog: its words and where it goes.
+// The dialog adding a link: its words and where it goes.
 import { useState } from "react";
 
 import * as I from "./icons";

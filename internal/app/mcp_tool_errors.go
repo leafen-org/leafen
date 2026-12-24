@@ -70,7 +70,7 @@ func mcpRefusalInJSON(status int, value any) error {
 func mcpGraphReason(sentinel, err error) error {
 	var requestError *graphRequestError
 	if errors.As(err, &requestError) && strings.TrimSpace(requestError.message) != "" {
-		return fmt.Errorf("%w: %s", sentinel, refusalMessage(requestError.message, requestError.reason))
+		return fmt.Errorf("%w: %s", sentinel, refusalMessage(requestError.message, databaseSourcesWay(requestError, mcpDatabaseSourcesWays)))
 	}
 	return sentinel
 }
@@ -169,8 +169,9 @@ func mcpStoppedFailure(app core.App, text string) string {
 }
 
 // mcpToolReasons gives a bare refusal its kind's general reason, and logs a
-// failure for whoever runs the server.
-func mcpToolReasons(app core.App) mcp.Middleware {
+// failure for whoever runs the server. readOnly are the server's tools that
+// change nothing.
+func mcpToolReasons(app core.App, readOnly func() map[string]bool) mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 			result, err := next(ctx, method, request)
@@ -202,6 +203,7 @@ func mcpToolReasons(app core.App) mcp.Middleware {
 				text.Text = mcpBusyFailure(done.GetError(), text.Text)
 				text.Text = mcpHeldPageFailure(done.GetError(), text.Text)
 				text.Text = mcpRefusedFailure(done.GetError(), text.Text)
+				text.Text = mcpHeldNamed(ctx, app, call, readOnly, text.Text)
 			}
 			// A refusal met at a workspace its client isn't approved in says so (mcp_client_unapproved.go).
 			text.Text = mcpClientUnapprovedReason(ctx, text.Text)
@@ -263,6 +265,7 @@ var (
 	errMCPChangedMeanwhile  = mcpDenied("it moved or changed while this call ran: fetch it again and retry")
 	errMCPOutsideConnection = mcpDenied("it is outside the workspaces this connection was given")
 	errMCPCantChange        = mcpDenied("this account can't change it, or the page it is on")
+	errMCPCantMovePage      = mcpDenied("this account can't move that page, or it is gone")
 	errMCPCantRead          = mcpDenied("this account can't open it, or the page it is on")
 	errMCPGoneOrUnreached   = mcpFoundNone(errorCodePageNotFound, "it is gone, or isn't one this connection reaches")
 )
@@ -277,10 +280,16 @@ func mcpDLPError(err error) error {
 	return fmt.Errorf("%w: %s", errDLPPolicyBlocked, sentence)
 }
 
+// mcpSaysItsCode is whether an error is a tool's already, under the code its
+// agent reads it by.
+func mcpSaysItsCode(err error) bool {
+	return errors.Is(err, errMCPToolInvalid) || errors.Is(err, errMCPScopeDenied) || errors.Is(err, errMCPToolFailed) ||
+		errors.Is(err, errMCPConfirmationRequired) || errors.Is(err, errMCPPageMissing) || errors.Is(err, errMCPPageBusy)
+}
+
 // mcpReasoned passes on a refusal that says why; anything else, a failure.
 func mcpReasoned(err error) error {
-	if errors.Is(err, errMCPToolInvalid) || errors.Is(err, errMCPScopeDenied) || errors.Is(err, errMCPToolFailed) ||
-		errors.Is(err, errMCPConfirmationRequired) || errors.Is(err, errMCPPageMissing) || errors.Is(err, errMCPPageBusy) {
+	if mcpSaysItsCode(err) {
 		return err
 	}
 	if isDLPPolicyDecisionError(err) {

@@ -32,6 +32,11 @@ func holdPageDuplicationItem(app core.App, job storedPageDuplicationJob, item st
 	if gone {
 		return skipPageDuplicationItem(app, job, item)
 	}
+	// Text still coming in to it, or to an item of its database, it is held
+	// and copied once all of it is there.
+	if err := refuseWhileTextComesInUnder(app, job.sourceWorkspace(), item.SourcePageID); err != nil {
+		return err
+	}
 	now := time.Now().UTC().UnixMilli()
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_page_duplication_jobs}}

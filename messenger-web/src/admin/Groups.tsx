@@ -1,8 +1,8 @@
-// The company's groups, as a Grid's organization pages list its identity
-// provider's (People › Groups): each with how many of the organization's
-// people are in it, whether it may be mentioned and by what handle, and how
-// many workspaces and channels it is connected to; one opened shows its
-// people, workspaces and channels (GroupDetail.tsx).
+// The company's groups, its identity provider's among them, listed for the
+// whole organization (People › Groups): each with how many of the
+// organization's people are in it, whether it may be mentioned and by what
+// handle, and how many workspaces and channels it is connected to; one opened
+// shows its people, workspaces and channels (GroupDetail.tsx).
 import { useState } from "react";
 
 import { callMethod, list, nextCursor } from "./adminCalls";
@@ -76,7 +76,7 @@ export default function Groups(props: AdminShared) {
               <tr key={one.id}>
                 <td><button type="button" className="m-ig-name" onClick={() => setOpen(one.id)}>{one.name}</button></td>
                 <td className="m-ws-count">{one.user_count}</td>
-                <td>{one.is_visible ? `@${one.handle}` : <span className="m-dim">{t("igNotMentioned")}</span>}</td>
+                <td>{one.is_visible ? <bdi>@{one.handle}</bdi> : <span className="m-dim">{t("igNotMentioned")}</span>}</td>
                 <td className="m-ws-count">{one.teams.length}</td>
                 <td className="m-ws-count">{one.channel_count}</td>
               </tr>

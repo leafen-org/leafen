@@ -86,3 +86,32 @@
 /* A new app's "who can use it": each organization's line as Server › Apps
    draws it (AppGrantRow), in the review's words' size. */
 
+/* An app's invite links allowed as it is installed: the box beside its name, what it means under it. */
+.guestLinks {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 4px;
+  color: var(--text-default);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.guestLinks input {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.guestLinks > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guestLinks strong {
+  font-weight: 500;
+}
+
+.guestLinks span > span {
+  color: var(--text-secondary);
+}

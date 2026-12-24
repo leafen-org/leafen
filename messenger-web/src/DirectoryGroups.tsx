@@ -1,6 +1,6 @@
-// The directory's user groups, as Slack's: found by name or handle, the
-// disabled shown when asked, in order of name either way; a row opens the
-// group beside the directory.
+// The directory's user groups: found by name or handle, the disabled shown when
+// asked, in order of name either way; a row opens the group beside the
+// directory.
 import { useMemo, useState } from "react";
 
 import { broadcast } from "./liveBus";
@@ -41,7 +41,7 @@ export function DirectoryGroups(props: { t: Words; language: string; query: stri
           {shown.map((group) => (
             <button key={group.id} type="button" role="listitem" className="m-group-item" onClick={() => broadcast({ type: "open_usergroup", usergroup: group.id })}>
               <span>
-                <strong>{group.name}</strong> <span className="m-dim">@{group.handle}</span>
+                <strong>{group.name}</strong> <bdi className="m-dim">@{group.handle}</bdi>
               </span>
               <small>
                 {t("memberCount", { count: group.users?.length ?? 0 })}

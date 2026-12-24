@@ -10,7 +10,7 @@
   "status": {
     "aria": "סטטוס התגובה",
     "open": "פתוחה",
-    "resolved": "טופלה"
+    "resolved": "נפתר"
   },
   "anchor": {
     "commentingOn": "תגובה על",
@@ -23,10 +23,10 @@
   "composer": {
     "addBlockComment": "הוספת תגובה",
     "addPageComment": "הוספת תגובה",
-    "blockPlaceholder": "הוספת תגובה",
-    "pagePlaceholder": "הוספת תגובה…",
-    "submit": "תגובה",
-    "pageInlinePlaceholder": "הוספת תגובה"
+    "blockPlaceholder": "הוסיפו תגובה…",
+    "pagePlaceholder": "הוסיפו תגובה…",
+    "submit": "שליחת תגובה",
+    "pageInlinePlaceholder": "הוסיפו תגובה…"
   },
   "mention": {
     "trigger": "אזכור אנשים",
@@ -36,32 +36,34 @@
     "threadsAria": "שרשורי תגובות",
     "empty": "אין עדיין תגובות",
     "noOpen": "אין תגובות פתוחות",
-    "noResolved": "אין תגובות שטופלו."
+    "noResolved": "אין תגובות שנפתרו."
   },
   "card": {
     "commentAria": "תגובה של {{author}}, {{time}}",
     "commentAriaResolved": "תגובה של {{author}}, {{time}}, נפתרה",
     "replyAria": "תשובה של {{author}}, {{time}}",
     "customAuthor": "{{name}} (דרך {{connection}})",
-    "repliesAria_one": "תשובה {{count}}",
+    "repliesAria_one": "{{count}} תשובה",
     "repliesAria_two": "{{count}} תשובות",
     "repliesAria_other": "{{count}} תשובות",
-    "edited": "(נערכה)",
+    "edited": "(נערך)",
     "emptyComment": "(תגובה ריקה)",
     "emptyReply": "(תשובה ריקה)",
-    "unread": "לא נקראו",
+    "unread": "לא נקרא",
     "reactedSelf": "<name>אתם</name> הגבתם",
-    "reacted": "הגיב/ה",
+    "reactedBy_one": "תגובת אמוג'י: <names/>",
+    "reactedBy_two": "תגובות אמוג'י: <names/>",
+    "reactedBy_other": "תגובות אמוג'י: <names/>",
     "newLine": "חדש",
-    "resolved": "טופלה",
+    "resolved": "נפתר",
     "resolvedTitle": "דיון שנפתר",
     "resolvedNote": "אפשר לפתוח מחדש כדי להשיב כאן שוב."
   },
   "actions": {
     "showInPage": "הצגה בדף",
     "open": "פתיחה",
-    "reply": "מענה",
-    "resolve": "לפתור",
+    "reply": "תשובה",
+    "resolve": "סימון כנפתר",
     "reopen": "פתיחה מחדש",
     "accept": "אישור",
     "reject": "דחייה",
@@ -69,102 +71,104 @@
     "closeMenu": "סגירת התפריט"
   },
   "reply": {
-    "placeholder": "מענה...",
-    "addComment": "הוספת תגובה",
+    "placeholder": "כתיבת תשובה…",
+    "addComment": "הוסיפו תגובה…",
     "send": "שליחת תגובה",
-    "discardConfirm": "לבטל את המענה שכתבתם?",
-    "discard": "ביטול השינויים"
+    "discardConfirm": "למחוק את התשובה שהתחלתם לכתוב?",
+    "discard": "מחיקת הטיוטה"
   },
   "edit": {
-    "aria": "עריכת התגובה",
+    "aria": "עריכת תגובה",
     "cancel": "ביטול עריכת התגובה",
-    "save": "עדכון התגובה",
+    "save": "עדכון תגובה",
     "discardConfirm": "לבטל את השינויים בתגובה הזו?",
-    "discard": "כן, לבטל"
+    "discard": "ביטול השינויים"
   },
   "delete": {
     "commentConfirm": "למחוק את התגובה הזו?"
   },
   "suggestion": {
-    "insert": "הוספה: “{{text}}”",
+    "insert": "הוספה: \"{{text}}\"",
     "lineBreak": "הוספה: מעבר שורה",
     "block": "הוספה: בלוק",
-    "delete": "מחיקה: “{{text}}”",
+    "delete": "מחיקה: \"{{text}}\"",
     "replaceOld": "החלפה: \"{{text}}\"",
-    "replaceNew": "עם: \"{{text}}\"",
-    "bold": "מודגש: “{{text}}”",
-    "italic": "נטוי: “{{text}}”",
-    "underline": "קו תחתון: “{{text}}”",
-    "strikethrough": "קו חוצה: “{{text}}”",
-    "code": "קוד: “{{text}}”",
-    "format": "פורמט: “{{text}}”"
+    "replaceNew": "בטקסט: \"{{text}}\"",
+    "bold": "מודגש: \"{{text}}\"",
+    "italic": "נטוי: \"{{text}}\"",
+    "underline": "קו תחתון: \"{{text}}\"",
+    "strikethrough": "קו חוצה: \"{{text}}\"",
+    "code": "קוד: \"{{text}}\"",
+    "format": "עיצוב: \"{{text}}\""
   },
   "errors": {
     "notAllowed": "אין הרשאה לבצע את השינוי הזה בדיון.",
     "changed": "הדיון השתנה בינתיים. יש לנסות שוב.",
     "gone": "התגובה או הדיון הזה נמחקו בינתיים במקום אחר.",
-    "replyKeptInPageField": "הדיון הזה נמחק בינתיים במקום אחר, ולכן המענה שכתבתם הועבר לשדה 'הוספת תגובה' של הדף.",
-    "resolvedMeanwhile": "הדיון הזה כבר הוגדר כ'נפתר' במקום אחר בינתיים.",
+    "replyKeptInPageField": "הדיון הזה נמחק בינתיים במקום אחר, ולכן התשובה שכתבתם הועברה לשדה \"הוספת תגובה\" של הדף.",
+    "resolvedMeanwhile": "הדיון הזה כבר סומן כנפתר במקום אחר בינתיים.",
     "reopenedMeanwhile": "הדיון הזה כבר נפתח מחדש במקום אחר בינתיים.",
     "failed": "לא ניתן היה לשנות את הדיון. יש לנסות שוב.",
     "suggestFailed": "לא ניתן היה להוסיף את ההצעה. יש לנסות שוב.",
     "loadFailed": "לא ניתן היה לטעון את התגובות. יש לנסות שוב."
   },
   "reactions": {
-    "add": "הוספת אמוג'י",
+    "add": "הוספת תגובת אמוג'י",
     "chip": "תגובת {{emoji}}, {{count}}",
     "customEmoji": "אמוג'י של סביבת העבודה",
-    "resolve": "לפתור",
+    "resolve": "סימון כנפתר",
     "sheetTitle": "תגובות אמוג'י",
-    "tip": "{{names}} <dim>הגיבו עם</dim> <emoji/>"
+    "tip_one": "<emoji/> <dim>מאת</dim> {{names}}",
+    "tip_two": "<emoji/> <dim>מאת</dim> {{names}}",
+    "tip_other": "<emoji/> <dim>מאת</dim> {{names}}"
   },
   "menu": {
-    "markUnread": "סימון כ'לא נקרא'",
-    "markRead": "סימון כ'נקרא'",
+    "markUnread": "סימון כלא נקרא",
+    "markRead": "סימון כנקרא",
     "edit": "עריכה",
     "copyLink": "העתקת הקישור",
-    "muteReplies": "השתקת תשובות",
-    "unmuteReplies": "ביטול השתקת תשובות",
+    "muteReplies": "השתקת התשובות",
+    "unmuteReplies": "ביטול השתקת התשובות",
     "delete": "מחיקה"
   },
   "toast": {
     "linkCopied": "הקישור הועתק ללוח",
     "linkCopyFailed": "לא ניתן היה להעתיק את הקישור",
-    "repliesMuted": "התשובות לדיון הזה הושתקו",
-    "repliesUnmuted": "בוטלה השתקת התשובות לדיון הזה"
+    "repliesMuted": "התשובות בדיון הזה הושתקו",
+    "repliesUnmuted": "השתקת התשובות בדיון הזה בוטלה"
   },
   "discussions": {
     "title": "דיונים",
     "all": "כל הדיונים",
-    "notifications": "הגדרות להתראות לגבי הדף",
+    "notifications": "הגדרות התראות לדף",
     "viewAll": "הצגת הכול",
     "newSection": "חדש",
-    "earlierSection": "מוקדם יותר",
-    "replyPrefix": "השיב/ה:",
-    "caughtUp": "אתם מעודכנים",
+    "earlierSection": "קודמים",
+    "replied": "תשובה: {{words}}",
+    "caughtUp": "אין חדש לקרוא",
     "noOpen": "אין דיונים פתוחים",
     "noMatch": "אין דיונים התואמים למסנן",
-    "applyFilter": "יש להחיל מסננים כדי לראות דיונים",
-    "resolvedHere": "יש בדף הזה שרשורים שנפתרו",
+    "applyFilter": "החילו מסננים כדי לראות דיונים",
+    "resolvedHere": "יש דיונים שנפתרו בדף הזה",
     "filter": "סינון",
     "type": "סוג",
     "comments": "תגובות",
     "suggestions": "הצעות",
     "status": "סטטוס",
-    "open": "פתיחה",
+    "open": "פתוח",
     "unread": "לא נקראו",
     "read": "נקראו",
-    "resolved": "נפתרו",
+    "resolved": "נפתר",
     "people": "אנשים",
     "everyone": "כולם",
     "today": "היום",
     "yesterday": "אתמול",
-    "youMark": "(את/ה)"
+    "youMark": "(אתם)"
   },
   "attachments": {
     "attach": "צירוף קובץ",
-    "uploading": "בתהליך העלאה של {{name}}...",
-    "remove": "הסרת הקובץ",
+    "uploading": "בתהליך העלאה של {{name}}…",
+    "remove": "הסרת קובץ",
     "slideBack": "הצגת קבצים קודמים",
     "slideOn": "הצגת קבצים נוספים",
     "uploadFailed": "לא ניתן היה להעלות את {{name}}",
@@ -176,10 +180,10 @@
     "file": "קובץ",
     "image": "תמונה",
     "delete": "מחיקה",
-    "viewOriginal": "הצג מקור",
+    "viewOriginal": "הצגת המקור",
     "downloadItem": "הורדה",
-    "download": "הורדת הקובץ {{name}}",
-    "more": "עוד עבור {{name}}",
+    "download": "הורדת {{name}}",
+    "more": "פעולות נוספות עבור {{name}}",
     "morePictures_one": "עוד {{count}} תמונה",
     "morePictures_two": "עוד {{count}} תמונות",
     "morePictures_other": "עוד {{count}} תמונות"
@@ -187,7 +191,7 @@
   "margin": {
     "label": "דיונים לצד הדף",
     "open": "פתיחת הדיון של {{author}}",
-    "more": "להציג עוד",
+    "more": "הצגת עוד",
     "unfold": "הרחבה",
     "moreReplies_one": "הצגת {{count}} תשובה",
     "moreReplies_two": "הצגת {{count}} תשובות",
@@ -195,11 +199,11 @@
   },
   "thread": {
     "showReplies": "הצגת תשובות",
-    "hideReplies": "הסתר תשובות"
+    "hideReplies": "הסתרת תשובות"
   },
   "draft": {
     "unfinished": "לסיים את טיוטת התגובה?",
-    "unfinishedDetail": "תגובה חדשה מחליפה את הטיוטה שכתבתם, והיא נמחקת.",
+    "unfinishedDetail": "תגובה חדשה מחליפה את הטיוטה שכתבתם, והטיוטה נמחקת.",
     "back": "חזרה לטיוטה",
     "commentingEnded": "כבר לא ניתן להוסיף תגובות בדף הזה",
     "copyWords": "העתקת מה שכתבתם"

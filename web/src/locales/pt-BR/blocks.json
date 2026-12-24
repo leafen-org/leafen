@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "Texto",
-      "description": "Comece a escrever com texto sem formatação",
+      "description": "Escrever um parágrafo comum de texto",
       "placeholder": "Pressione / para inserir blocos"
     },
     "child_page": {
       "label": "Página",
-      "description": "Incorpore uma subpágina dentro desta página"
+      "description": "Iniciar uma nova página dentro desta"
     },
     "link_to_page": {
-      "label": "Link para a página",
-      "description": "Crie um link para uma página existente"
+      "label": "Link para página",
+      "description": "Vincular a uma página que você já tem"
     },
     "heading_1": {
       "label": "Título 1",
-      "description": "Título de seção grande",
+      "description": "Para as partes principais de uma página",
       "placeholder": "Título 1"
     },
     "toggle_heading_1": {
-      "label": "Título alternante 1",
-      "description": "Oculte o conteúdo dentro de um título grande",
+      "label": "Título 1 recolhível",
+      "description": "Um título de nível 1 que recolhe o que está abaixo dele",
       "placeholder": "Título 1"
     },
     "heading_2": {
       "label": "Título 2",
-      "description": "Título de seção médio",
+      "description": "Para seções dentro de uma parte",
       "placeholder": "Título 2"
     },
     "toggle_heading_2": {
-      "label": "Título alternante 2",
-      "description": "Oculte o conteúdo dentro de um título médio",
+      "label": "Título 2 recolhível",
+      "description": "Um título de nível 2 que recolhe o que está abaixo dele",
       "placeholder": "Título 2"
     },
     "heading_3": {
       "label": "Título 3",
-      "description": "Título de seção pequeno",
+      "description": "Para tópicos dentro de uma seção",
       "placeholder": "Título 3"
     },
     "toggle_heading_3": {
-      "label": "Título alternante 3",
-      "description": "Oculte o conteúdo dentro de um título pequeno",
+      "label": "Título 3 recolhível",
+      "description": "Um título de nível 3 que recolhe o que está abaixo dele",
       "placeholder": "Título 3"
     },
     "heading_4": {
       "label": "Título 4",
-      "description": "Título de seção menor",
+      "description": "Para pontos dentro de um tópico",
       "placeholder": "Título 4"
     },
     "toggle_heading_4": {
-      "label": "Título alternante 4",
-      "description": "Oculte o conteúdo dentro de um título menor",
+      "label": "Título 4 recolhível",
+      "description": "Um título de nível 4 que recolhe o que está abaixo dele",
       "placeholder": "Título 4"
     },
     "to_do": {
       "label": "Lista de tarefas",
-      "description": "Acompanhe tarefas com uma lista de tarefas",
-      "placeholder": "Tarefa pendente"
+      "description": "Itens que você pode marcar",
+      "placeholder": "A fazer"
     },
     "bulleted_list_item": {
       "label": "Lista com marcadores",
-      "description": "Criar uma lista com marcadores simples",
+      "description": "Listar itens sem uma ordem específica",
       "placeholder": "Lista"
     },
     "numbered_list_item": {
       "label": "Lista numerada",
-      "description": "Crie uma lista com numeração",
+      "description": "Uma lista que se numera sozinha",
       "placeholder": "Lista"
     },
     "toggle": {
-      "label": "Lista de alternantes",
-      "description": "Alternantes podem ocultar e mostrar conteúdo internamente",
-      "placeholder": "Alternante"
+      "label": "Lista recolhível",
+      "description": "Recolher detalhes até que sejam necessários",
+      "placeholder": "Lista recolhível"
     },
     "quote": {
       "label": "Citação",
-      "description": "Capture uma citação",
+      "description": "Destacar as palavras de alguém",
       "placeholder": "Citação vazia"
     },
     "callout": {
-      "label": "Frase de destaque",
-      "description": "Faça a escrita se destacar",
+      "label": "Destaque",
+      "description": "Colocar uma anotação em uma caixa colorida",
       "placeholder": "Digite algo…"
     },
     "divider": {
       "label": "Divisor",
-      "description": "Divida blocos visualmente"
+      "description": "Desenhar uma linha entre blocos"
     },
     "code": {
       "label": "Código",
-      "description": "Capture um fragmento de código"
+      "description": "Exibir código com realce de sintaxe"
     },
     "equation": {
       "label": "Equação em bloco",
-      "description": "Exibir uma equação matemática independente"
+      "description": "Compor fórmulas matemáticas em uma linha própria"
     },
     "table_of_contents": {
       "label": "Índice",
-      "description": "Mostre um esboço da sua página"
+      "description": "Listar os títulos desta página como links"
     },
     "synced_block": {
       "label": "Bloco sincronizado",
-      "description": "Sincronize o conteúdo de diferentes páginas"
+      "description": "Exibir o mesmo conteúdo em vários lugares"
     },
     "button": {
       "label": "Botão",
-      "description": "Execute automações personalizadas com um clique"
+      "description": "Executar várias etapas com um clique"
     },
     "tab": {
       "label": "Guias",
-      "description": "Organize seu conteúdo em guias",
+      "description": "Dividir o conteúdo em guias",
       "placeholder": "Guias"
     },
     "breadcrumb": {
       "label": "Trilha",
-      "description": "Mostrar a localização atual da página"
+      "description": "Exibir as páginas acima desta"
     },
     "action_copy_link": {
-      "label": "Link para o bloco",
+      "label": "Copiar link do bloco",
       "description": ""
     },
     "action_duplicate": {
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "Apresentar a partir daqui",
+      "label": "Apresentar daqui",
       "description": ""
     },
     "action_delete": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tabela",
-      "description": "Adicione uma tabela simples à sua página"
+      "description": "Linhas e colunas de texto, sem base de dados"
     },
     "column_list_2": {
       "label": "2 colunas",
-      "description": "Crie 2 colunas de blocos"
+      "description": "Organizar blocos em 2 colunas"
     },
     "column_list_3": {
       "label": "3 colunas",
-      "description": "Crie 3 colunas de blocos"
+      "description": "Organizar blocos em 3 colunas"
     },
     "column_list_4": {
       "label": "4 colunas",
-      "description": "Crie 4 colunas de blocos"
+      "description": "Organizar blocos em 4 colunas"
     },
     "column_list_5": {
       "label": "5 colunas",
-      "description": "Crie 5 colunas de blocos"
+      "description": "Organizar blocos em 5 colunas"
     },
     "code_mermaid": {
       "label": "Código - Mermaid",
-      "description": "Crie um diagrama por meio de código"
+      "description": "Desenhar um diagrama a partir de código Mermaid"
     },
     "image": {
       "label": "Imagem",
-      "description": "Fazer upload ou incorporar com um link"
+      "description": "Adicionar uma imagem do seu dispositivo ou de um link"
     },
     "video": {
       "label": "Vídeo",
-      "description": "Incorporar do YouTube, Vimeo..."
+      "description": "Reproduzir um vídeo enviado ou um link do YouTube"
     },
     "audio": {
       "label": "Áudio",
-      "description": "Incorporar do SoundCloud, Spotify..."
+      "description": "Reproduzir um arquivo de áudio enviado ou um link do Spotify"
     },
     "bookmark": {
-      "label": "Marcador da web",
-      "description": "Salvar um link como um marcador visual"
+      "label": "Marcador web",
+      "description": "Exibir um link como um cartão com uma prévia"
     },
     "embed": {
-      "label": "Incorporar",
-      "description": "Para PDFs, Google Maps e muito mais"
+      "label": "Incorporação",
+      "description": "Exibir o conteúdo de outro site na página"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Faça upload ou crie um link para um arquivo HTML"
+      "description": "Exibir um arquivo HTML enviado ou vinculado por você"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Incorporar um arquivo do Documentos Google, do Planilhas Google..."
+      "description": "Exibir um arquivo do Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Incorporar um mapa do Google Maps"
+      "description": "Exibir um local no Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Incorpore um arquivo do Figma"
+      "description": "Exibir um design do Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Incorpore um quadro do Miro"
+      "description": "Exibir um quadro do Miro na página"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Incorpore um quadro branco do Excalidraw"
+      "description": "Exibir um desenho do Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Incorpore uma gravação do Loom"
+      "description": "Reproduzir um vídeo do Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Incorpore um Typeform"
+      "description": "Permitir que as pessoas preencham um Typeform aqui"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Incorporar um CodePen"
+      "description": "Executar um CodePen na página"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Incorpore um repl"
+      "description": "Exibir um projeto do Replit"
     },
     "file": {
       "label": "Arquivo",
       "insertLabel": "Arquivo",
-      "description": "Fazer upload ou incorporar com um link"
+      "description": "Anexar um arquivo do seu dispositivo ou um link"
     },
     "child_database": {
-      "label": "Base de dados - Página inteira",
-      "description": "Adicione uma nova base de dados como subpágina"
+      "label": "Base de dados de página inteira",
+      "description": "Iniciar uma base de dados em uma página própria"
     },
     "inline_database": {
-      "label": "Base de dados - in-line",
+      "label": "Base de dados em linha",
       "description": "Coloque uma nova base de dados dentro desta página"
     },
     "inline_database_table": {
@@ -237,39 +237,39 @@
       "description": "Uma visualização em tabela de uma nova fonte de dados ou de uma que você já tem"
     },
     "inline_database_board": {
-      "label": "Visualização em quadro",
-      "description": "Crie uma visualização de base de dados de quadro Kanban"
+      "label": "Visualização de quadro",
+      "description": "Ver páginas como cartões que você move entre colunas"
     },
     "inline_database_list": {
-      "label": "Visualização em lista",
-      "description": "Crie uma visualização de base de dados de lista"
+      "label": "Visualização de lista",
+      "description": "Ver páginas como uma lista simples"
     },
     "inline_database_timeline": {
-      "label": "Visualização em cronograma",
-      "description": "Crie uma visualização de base de dados de cronograma"
+      "label": "Visualização de cronograma",
+      "description": "Ver páginas como barras da data de início à data de término"
     },
     "inline_database_calendar": {
-      "label": "Visualização em calendário",
-      "description": "Crie uma visualização de base de dados de calendário"
+      "label": "Visualização de calendário",
+      "description": "Ver páginas por data em um calendário"
     },
     "inline_database_gallery": {
-      "label": "Visualização em galeria",
-      "description": "Crie uma visualização de base de dados como galeria"
+      "label": "Visualização de galeria",
+      "description": "Navegar pelas páginas em cartões com imagens"
     },
     "inline_database_feed": {
       "label": "Visualização de feed",
-      "description": "Crie uma visualização de base de dados de feed"
+      "description": "Ler páginas uma após a outra"
     },
     "inline_database_dashboard": {
-      "label": "Visualização do painel",
-      "description": "Crie uma visualização de bases de dados do painel de controle"
+      "label": "Visualização em painel",
+      "description": "Reunir vários gráficos e visualizações em uma só tela"
     },
     "inline_database_map": {
-      "label": "Visualização do mapa",
-      "description": "Crie uma visualização de base de dados de mapa"
+      "label": "Visualização de mapa",
+      "description": "Ver páginas em um mapa, por local"
     },
     "chart_bar": {
-      "label": "Gráfico de barras verticais",
+      "label": "Gráfico de colunas",
       "description": "Mostre valores da base de dados como barras verticais"
     },
     "chart_horizontal_bar": {
@@ -277,23 +277,23 @@
       "description": "Mostre valores da base de dados como barras horizontais"
     },
     "chart_line": {
-      "label": "Gráfico de linhas",
-      "description": "Crie um gráfico de linhas a partir de uma base de dados"
+      "label": "Gráfico de linha",
+      "description": "Exibir valores da base de dados como uma linha"
     },
     "chart_donut": {
       "label": "Gráfico de rosca",
-      "description": "Crie um gráfico de rosca a partir de uma base de dados"
+      "description": "Exibir a divisão de um total em formato de anel"
     },
     "chart_number": {
-      "label": "Gráfico de números",
-      "description": "Crie um gráfico de números a partir de uma base de dados."
+      "label": "Gráfico numérico",
+      "description": "Exibir uma contagem, um total ou uma média como um único número"
     },
     "inline_database_form": {
       "label": "Formulário",
-      "description": "Criar um formulário do zero"
+      "description": "Coletar respostas em uma base de dados"
     },
     "inline_database_linked": {
-      "label": "Visualização vinculada da fonte de dados",
+      "label": "Visualização vinculada à fonte de dados",
       "description": "Mostre uma fonte de dados que você já tem nesta página"
     },
     "color_default": {
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Incorporar um PDF"
+      "description": "Ler um PDF direto na página"
     },
     "inline_person": {
-      "label": "Mencionar pessoa",
-      "description": "Mencione alguém para que o usuário receba uma notificação"
+      "label": "Menção a uma pessoa",
+      "description": "Mencionar alguém para notificar essa pessoa"
     },
     "inline_page": {
-      "label": "Mencionar uma página ou fonte de dados",
+      "label": "Menção a uma página ou fonte de dados",
       "description": "Insira um link para uma página ou fonte de dados no seu texto"
     },
     "inline_date": {
       "label": "Data ou lembrete",
-      "description": "Insira uma data ou um lembrete no texto"
+      "description": "Adicionar uma data, com um lembrete se quiser"
     },
     "inline_emoji": {
       "label": "Emoji",
       "description": "Encontre um emoji e insira-o no seu texto"
     },
     "inline_equation": {
-      "label": "Equação in-line",
-      "description": "Insira símbolos matemáticos no texto"
+      "label": "Equação em linha",
+      "description": "Compor fórmulas matemáticas dentro de uma frase"
     },
     "turn_into": {
       "label": "Transformar em",
@@ -406,7 +406,7 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Traga dados em CSV para o Leafen"
+      "description": "Trazer dados de CSV para o Leafen"
     },
     "import_markdown": {
       "label": "Texto e Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "Traga documentos do Microsoft Word para o Leafen"
+      "description": "Trazer documentos do Microsoft Word para o Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Traga dados de outras ferramentas para o Leafen"
+      "description": "Trazer dados de outras ferramentas para o Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Traga dados de PDFs para o Leafen"
+      "description": "Trazer dados de PDF para o Leafen"
     }
   }
 }

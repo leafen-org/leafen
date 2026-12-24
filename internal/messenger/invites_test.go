@@ -86,8 +86,8 @@ func TestInviteLink(t *testing.T) {
 	if !waits(id(first)) {
 		t.Fatal("a link lets only one in")
 	}
-	// Each who invites has a link of their own, as Slack's: a member's made
-	// anew leaves the admin's working.
+	// Each who invites has a link of their own: a member's made anew leaves the
+	// admin's working.
 	if own := ok(t, call(t, routes, newcomer, "users.invites.link", map[string]string{"renew": "true"}), "a member's link")["link"].(string); own == first || !waits(id(first)) {
 		t.Fatalf("a member's own link: %s, the admin's %s", own, first)
 	}

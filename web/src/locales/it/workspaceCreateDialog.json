@@ -2,7 +2,7 @@
   "title": "Nuovo spazio di lavoro",
   "name": {
     "label": "Nome dello spazio di lavoro",
-    "placeholder": "Acme Inc."
+    "placeholder": "Studio Riverside"
   },
   "startLabel": "Inizia da",
   "options": {
@@ -24,17 +24,17 @@
     }
   },
   "create": "Crea spazio di lavoro",
-  "creating": "Creazione in corso…",
+  "creating": "Creazione…",
   "restricted": "La tua organizzazione consente solo ai proprietari e agli amministratori di creare nuovi spazi di lavoro con il dominio della tua email. Chiedi a un amministratore di invitarti a uno spazio di lavoro.",
   "join": {
-    "title": "Spazi di lavoro a cui puoi partecipare",
+    "title": "Spazi di lavoro a cui puoi unirti",
     "members_one": "{{count}} membro",
     "members_many": "{{count}} membri",
     "members_other": "{{count}} membri",
-    "join": "Partecipa",
-    "joining": "Partecipazione…",
-    "disabled": "La policy di questo server non consente di aggiungere membri agli spazi di lavoro.",
+    "join": "Unisciti",
+    "joining": "Adesione in corso…",
+    "disabled": "I criteri di questo server non consentono di aggiungere membri agli spazi di lavoro.",
     "failed": "Impossibile unirsi allo spazio di lavoro. Riprova.",
-    "loadFailed": "Impossibile caricare gli spazi di lavoro a cui puoi partecipare"
+    "loadFailed": "Impossibile caricare gli spazi di lavoro a cui puoi unirti"
   }
 }

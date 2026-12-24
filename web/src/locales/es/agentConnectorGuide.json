@@ -24,8 +24,8 @@
   "claude": {
     "steps": {
       "open": {
-        "title": "Agregar una conexión personalizada",
-        "caption": "En Claude, en la web o en el escritorio, abre Personalizar → Conexiones y luego + Agregar → Agregar conexión personalizada."
+        "title": "Agregar un conector personalizado",
+        "caption": "En Claude, en la web o en el escritorio, abre Personalizar → Conectores y luego + Agregar → Agregar conector personalizado."
       },
       "address": {
         "title": "Nombre y dirección",
@@ -52,20 +52,20 @@
       "artifacts": "Artefactos",
       "customize": "Personalizar",
       "skills": "Habilidades",
-      "connectors": "Conexiones",
-      "plugins": "Complementos",
+      "connectors": "Conectores",
+      "plugins": "Plugins",
       "yours": "Tuyos",
       "discover": "Descubrir",
       "add": "Agregar",
-      "addCustom": "Agregar conexión personalizada",
-      "connector": "Conexión",
+      "addCustom": "Agregar conector personalizado",
+      "connector": "Conector",
       "type": "Tipo",
       "status": "Estado",
       "web": "Web",
       "connect": "Conectar",
       "intro": "Conecta Claude con tus datos y tus herramientas.",
       "name": "Nombre",
-      "nameHint": "Se muestra en la lista de conexiones.",
+      "nameHint": "Se muestra en la lista de conectores.",
       "url": "URL del servidor MCP",
       "urlHint": "La dirección HTTPS en la que el servidor acepta solicitudes MCP, por ejemplo, https://mcp.example.com/mcp.",
       "cancel": "Cancelar",
@@ -86,24 +86,24 @@
     "steps": {
       "open": {
         "title": "Agregar un servidor MCP personalizado",
-        "caption": "En ChatGPT en la web, abre Complementos, presiona + y elige Agregar servidor MCP personalizado. Aparece cuando tu plan y tu espacio de trabajo lo permiten."
+        "caption": "En ChatGPT en la web, abre Plugins, presiona + y elige Agregar servidor MCP personalizado. Aparece cuando tu plan y tu espacio de trabajo lo permiten."
       },
       "address": {
         "title": "Nombre y dirección",
-        "caption": "Escribe un nombre, pega la dirección en Conexión, elige OAuth, marca “Lo entiendo y quiero continuar” y presiona Crear como complemento."
+        "caption": "Escribe un nombre, pega la dirección en Conexión, elige OAuth, marca “Lo entiendo y quiero continuar” y presiona Crear como plugin."
       },
       "done": {
         "title": "Úsalo en un chat",
-        "caption": "Instala el complemento, luego escribe @ en un chat nuevo y elige Leafen."
+        "caption": "Instala el plugin, luego escribe @ en un chat nuevo y elige Leafen."
       }
     },
     "mock": {
       "address": "chatgpt.com/plugins",
       "newChat": "Nuevo chat",
       "images": "Imágenes",
-      "plugins": "Complementos",
+      "plugins": "Plugins",
       "settings": "Configuración",
-      "searchPlugins": "Buscar complementos",
+      "searchPlugins": "Buscar plugins",
       "addServer": "Agregar servidor MCP personalizado",
       "name": "Nombre",
       "connection": "Conexión",
@@ -111,9 +111,9 @@
       "authentication": "Autenticación",
       "oauth": "OAuth",
       "understand": "Lo entiendo y quiero continuar",
-      "create": "Crear como complemento"
+      "create": "Crear como plugin"
     }
   },
-  "shows": "Agregando Leafen a {{app}}",
+  "shows": "Así se agrega Leafen a {{app}}",
   "claudePort": "El conector de Claude no puede conectarse a esta dirección en el puerto {{port}}. Los pasos para agregarlo a Claude se muestran en una dirección con el puerto 443."
 }

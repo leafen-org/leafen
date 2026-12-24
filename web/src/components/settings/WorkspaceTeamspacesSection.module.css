@@ -13,7 +13,7 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;
@@ -183,7 +183,7 @@
   height: 35px;
   padding: 0 12px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;
@@ -192,7 +192,7 @@
 .defaultUpdate:disabled { cursor: default; opacity: 0.4; }
 .defaultUpdateTip { display: inline-flex; flex: none; }
 .cell { min-width: 0; }
-.sorted { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.sorted { display: inline-flex; align-items: center; gap: 4px; }
 .ownerName { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ownerName > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mobileLabel { display: none; }

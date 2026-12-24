@@ -1,18 +1,17 @@
-// A document's outline in its editor, as the original's sidebar beside the
-// page (OutlinePane.tsx, as a document read has it): the file's headings as
-// the word processor resolves them — each paragraph's outline level, by its
-// style or its own —, the document's Title among them as the original lists
-// it, each going to its heading: the caret put at its start and the heading
-// brought near the top of the view, as the original scrolls to it. The
-// engine tells no paragraph's place on the screen, so the heading marked is
-// the one the caret is under, where the original's is the one scrolled to.
-// A heading taken out of the outline keeps its style and its words: the file
-// says of its paragraph alone that it has no outline level (w:outlineLvl 9),
-// which Word reads the same, and the right button's menu puts it back.
-// Folded or not as the person keeps it, from file to file and as a document
-// read keeps it (viewKept.ts). Where the window is narrow, the engine's canvas
-// gives it room: the page moves right of it, open or folded to its round
-// button, as the original's — the button then stands in a column of the
+// A document's outline in its editor, a sidebar beside the page
+// (OutlinePane.tsx, as a document read has it): the file's headings as the word
+// processor resolves them — each paragraph's outline level, by its style or its
+// own —, the document's Title among them, each going to its heading: the caret
+// put at its start and the heading brought near the top of the view. The engine
+// tells no paragraph's place on the screen, so the heading marked is the one
+// the caret is under, not the one scrolled to. A heading taken out of the
+// outline keeps its style and its words: the file says of its paragraph alone
+// that it has no outline level (w:outlineLvl 9), which Word reads the same, and
+// the right button's menu puts it back. Folded or not as the person keeps it,
+// from file to file and as a document read keeps it (besidePage.ts). Where the
+// window is narrow, or the comments beside the page take its room, the engine's
+// canvas gives it room: the page stops right of it as the comments come, open
+// or folded to its round button — the button then stands in a column of the
 // engine's ground over the engine's ruler moved under it, as the open outline
 // stands over it.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -21,10 +20,11 @@ import type { Kind } from "../engine";
 import { aside, together } from "../engineCalls";
 import { keysToDocument } from "../keysBack";
 import { foldedWidth, OutlinePane, type OutlineHeading } from "../OutlinePane";
-import { canvasClear, engineRuler, sideOf, startCanvas } from "../pagePlace";
+import { engineRuler, sideOf, startCanvas } from "../pagePlace";
 import type { Control } from "./context/place";
+import { useBesidePage } from "./besidePage";
+import { keepPageClear } from "./pageClear";
 import type { Here } from "./types";
-import { keepView, keptView, viewFromAccount } from "./viewKept";
 
 type Listed = OutlineHeading & { block: number };
 type Block = { index: number; type: string; style?: string; text?: string; props?: { outlineLevel?: number } };
@@ -85,16 +85,11 @@ export function useEditorOutline({ control, kind, here, again }: {
   again: () => void;
 }): { node: ReactNode; outline: { shown: boolean; toggle: () => void } | undefined } {
   const on = kind === "docx" && control !== null;
-  const [shown, setShown] = useState(() => keptView("docx").outline ?? true);
+  const [shown, toggle] = useBesidePage("docx", on);
   const [headings, setHeadings] = useState<Listed[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
   const [stage, setStage] = useState<HTMLElement | null>(null);
   useEffect(() => setStage(on ? document.querySelector<HTMLElement>(".office-stage") : null), [on]);
-  // As the person keeps it with their account, from another computer too.
-  useEffect(() => {
-    if (on) void viewFromAccount().then(() => setShown(keptView("docx").outline ?? true));
-  }, [on]);
-  const toggle = useCallback(() => setShown((was) => (keepView("docx", "outline", !was), !was)), []);
   // The headings, read as the file opens and again a while after each key or press, while the sidebar is shown: what is
   // typed in the document's words and a press in them change no paragraph but the one the caret is in, which is read
   // alone, while the paragraphs' levels are as they were; a key with a modifier, a press on a menu or a button, and a
@@ -173,28 +168,7 @@ export function useEditorOutline({ control, kind, here, again }: {
   // The page clears the sidebar: the canvas starts as far right as the page needs to be at least `apart` from it.
   useLayoutEffect(() => {
     const canvas = on ? stage?.querySelector<HTMLCanvasElement>("canvas") : null;
-    if (!canvas || !control) return;
-    let live = true;
-    const place = async () => {
-      const ui = (await control.uiInspect().catch(() => null)) as { pages?: number[][] } | null;
-      const page = ui?.pages?.[0];
-      if (!live || !page) return;
-      // Worked out from the stage's width, as the engine draws a canvas made narrower only a frame later; not while the
-      // engine shows itself whole — its File screen, one of its windows (engineWhole.ts).
-      const room = canvas.parentElement?.clientWidth ?? 0;
-      startCanvas(canvas, canvas.classList.contains("crop") ? canvasClear(room, page[2], side, sideOf(shown)) : 0);
-    };
-    const soon = () => void place();
-    const resized = new ResizeObserver(soon);
-    resized.observe(stage!);
-    const cut = new MutationObserver(soon);
-    cut.observe(canvas, { attributeFilter: ["class"] });
-    soon();
-    return () => {
-      live = false;
-      resized.disconnect();
-      cut.disconnect();
-    };
+    return canvas && control ? keepPageClear(control, canvas, { ruler: side, side: sideOf(shown) }) : undefined;
   }, [on, shown, stage, control, here.view.zoom, side]);
   // Where it stands stays from one zoom or width to the next till it is worked out again, and goes with the editor.
   useLayoutEffect(() => {
@@ -203,7 +177,7 @@ export function useEditorOutline({ control, kind, here, again }: {
   }, [on, stage, control]);
   const outline = useMemo(() => (on ? { shown, toggle } : undefined), [on, shown, toggle]);
   const style = { "--outline-x": `${side}px`, "--outline-y": `${side}px` } as CSSProperties;
-  // A press on the folded button's column leaves the keys with the document, as one beside the page in the original does.
+  // A press on the folded button's column leaves the keys with the document, as one beside the page does.
   const node = on && stage
     ? createPortal(<>
       {!shown && <div className="doc-outline-column" style={{ ...style, inlineSize: foldedWidth }} aria-hidden="true" onMouseDown={(event) => event.preventDefault()} />}

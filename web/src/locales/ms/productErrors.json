@@ -52,10 +52,10 @@
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "Tukar pengesahan dua langkah",
-        "deniedEffect": "Perubahan pengesahan dua langkah yang diminta tidak diterima; tetapan sebelumnya kekal berkuat kuasa.",
-        "uncertainEffect": "Leafen tidak dapat mengesahkan keadaan pengesahan dua langkah semasa.",
-        "stateCheckAction": "Muat semula keselamatan akaun sebelum mencuba perubahan pengesahan dua langkah yang lain."
+        "operation": "Tukar pengesahan 2 langkah",
+        "deniedEffect": "Perubahan pengesahan 2 langkah yang diminta tidak diterima; tetapan sebelumnya kekal berkuat kuasa.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan keadaan pengesahan 2 langkah semasa.",
+        "stateCheckAction": "Muat semula keselamatan akaun sebelum mencuba perubahan pengesahan 2 langkah yang lain."
       },
       "password": {
         "operation": "Tukar kata laluan akaun",
@@ -66,7 +66,7 @@
       "read": {
         "operation": "Muatkan keselamatan akaun",
         "deniedEffect": "Tetapan keselamatan dan sesi tidak dimuatkan; keadaan akaun yang disimpan tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengesahkan keadaan pengesahan dua langkah dan sesi semasa.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan keadaan pengesahan 2 langkah dan sesi semasa.",
         "stateCheckAction": "Muat semula keselamatan akaun sebelum membuat perubahan."
       },
       "recovery": {
@@ -76,9 +76,9 @@
         "stateCheckAction": "Muat semula keselamatan akaun sebelum memutuskan sama ada untuk menggantikan kod itu lagi."
       },
       "sessionRevoke": {
-        "operation": "Batalkan sesi akaun",
-        "deniedEffect": "Sesi yang dipilih tidak disahkan dibatalkan; sesi lain tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada sesi yang dipilih telah dibatalkan.",
+        "operation": "Tamatkan sesi akaun",
+        "deniedEffect": "Penamatan sesi yang dipilih tidak disahkan; sesi lain tidak diubah.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada sesi yang dipilih telah ditamatkan.",
         "stateCheckAction": "Muat semula senarai sesi sebelum memutuskan sama ada hendak mencuba semula."
       }
     },
@@ -105,7 +105,7 @@
         "operation": "Cuba semula sandaran pelayan",
         "deniedEffect": "Sandaran yang gagal tidak dimulakan semula.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada sandaran dimulakan semula.",
-        "stateCheckAction": "Semak keadaan sandaran semasa sebelum cuba semula sekali lagi."
+        "stateCheckAction": "Semak keadaan sandaran semasa sebelum mencuba semula sekali lagi."
       },
       "status": {
         "operation": "Muatkan status sandaran pelayan",
@@ -122,10 +122,10 @@
         "stateCheckAction": "Muat semula laporan semasa sebelum menyegarkannya."
       },
       "refresh": {
-        "operation": "Segarkan laporan pelayan",
+        "operation": "Muat semula laporan pelayan",
         "deniedEffect": "Syot kilat laporan baharu tidak disahkan.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada syot kilat laporan berubah.",
-        "stateCheckAction": "Muatkan laporan semasa sebelum menyegarkan semula."
+        "stateCheckAction": "Muatkan laporan semasa sebelum memuat semula sekali lagi."
       }
     },
     "administratorScheduledBackup": {
@@ -252,15 +252,15 @@
         "stateCheckAction": "Cuba log masuk; jika tidak berjaya, daftar semula."
       },
       "passkey": {
-        "operation": "Log masuk dengan passkey",
+        "operation": "Log masuk dengan kunci laluan",
         "deniedEffect": "Log masuk tidak diterima.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada log masuk itu telah selesai.",
-        "stateCheckAction": "Log masuk semula dengan passkey anda."
+        "stateCheckAction": "Log masuk semula dengan kunci laluan anda."
       }
     },
     "contentGraph": {
       "read": {
-        "operation": "Muat kandungan halaman",
+        "operation": "Muatkan kandungan halaman",
         "deniedEffect": "Kandungan halaman tidak dimuatkan, dan kandungan yang disimpan tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan kandungan halaman semasa.",
         "stateCheckAction": "Muat semula halaman sebelum mengedit."
@@ -358,15 +358,15 @@
         "stateCheckAction": "Muat semula senarai token sebelum membuat perubahan."
       },
       "revoke": {
-        "operation": "Batalkan token API organisasi",
-        "deniedEffect": "Pembatalan token tidak disahkan.",
-        "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada token telah dibatalkan.",
-        "stateCheckAction": "Muat semula senarai token sebelum cuba membatalkan lagi."
+        "operation": "Tarik balik token API organisasi",
+        "deniedEffect": "Penarikan balik token tidak disahkan.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada token telah ditarik balik.",
+        "stateCheckAction": "Muat semula senarai token sebelum cuba menarik balik token lagi."
       }
     },
     "page": {
       "bootstrap": {
-        "operation": "Muat halaman ruang kerja",
+        "operation": "Muatkan halaman ruang kerja",
         "deniedEffect": "Halaman tidak dimuatkan dan data ruang kerja yang disimpan tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan halaman ruang kerja semasa.",
         "stateCheckAction": "Muat semula ruang kerja sebelum mengedit."
@@ -388,7 +388,7 @@
     },
     "pageAnalytics": {
       "analyticsRead": {
-        "operation": "Muat analitik halaman",
+        "operation": "Muatkan analitik halaman",
         "deniedEffect": "Analitik tidak dimuatkan dan data halaman tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat memastikan analitik semasa.",
         "stateCheckAction": "Muat semula analitik sebelum membuat kesimpulan."
@@ -400,7 +400,7 @@
         "stateCheckAction": "Muat semula dasar dan bandingkannya sebelum mencuba lagi."
       },
       "preferencesRead": {
-        "operation": "Muat keutamaan analitik",
+        "operation": "Muatkan keutamaan analitik",
         "deniedEffect": "Keutamaan analitik tidak dimuatkan dan tetapan yang disimpan tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat memastikan keutamaan analitik semasa.",
         "stateCheckAction": "Muat semula keutamaan sebelum mengeditnya."
@@ -426,7 +426,7 @@
         "stateCheckAction": "Biarkan tab ini terbuka dan muat semula sebelum mengedit lagi."
       },
       "refresh": {
-        "operation": "Muat semula perubahan dipulihkan",
+        "operation": "Muat semula perubahan yang dipulihkan",
         "deniedEffect": "Perubahan yang dipulihkan tidak ditunjukkan dan data yang disimpan tidak diganti.",
         "uncertainEffect": "Leafen tidak dapat memastikan halaman semasa selepas pemulihan.",
         "stateCheckAction": "Muat semula halaman sebelum membuat suntingan lain."
@@ -446,13 +446,13 @@
         "stateCheckAction": "Semak keadaan laman sebelum mencari lagi."
       },
       "sharedPage": {
-        "operation": "Muat halaman dikongsi",
+        "operation": "Muatkan halaman dikongsi",
         "deniedEffect": "Halaman dikongsi tidak dimuatkan dan kandungan yang diterbitkan tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan halaman dikongsi semasa.",
         "stateCheckAction": "Semak pautan kongsi sebelum mencuba lagi."
       },
       "site": {
-        "operation": "Muat laman awam",
+        "operation": "Muatkan laman awam",
         "deniedEffect": "Laman awam tidak dimuatkan dan kandungan yang diterbitkan tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan laman awam semasa.",
         "stateCheckAction": "Semak alamat laman sebelum mencuba lagi."
@@ -472,13 +472,13 @@
         "stateCheckAction": "Muat semula tetapan borang sebelum menyimpan lagi."
       },
       "definitionRead": {
-        "operation": "Muat borang",
+        "operation": "Muatkan borang",
         "deniedEffect": "Borang tidak dimuatkan dan tiada respons dihantar.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan definisi borang semasa.",
         "stateCheckAction": "Muat semula borang sebelum memasukkan respons."
       },
       "optionsRead": {
-        "operation": "Muat pilihan borang",
+        "operation": "Muatkan pilihan borang",
         "deniedEffect": "Pilihan yang diminta tidak dimuatkan dan draf respons tidak dihantar.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan pilihan semasa.",
         "stateCheckAction": "Muat semula pilihan sebelum menghantar borang."
@@ -492,9 +492,9 @@
     },
     "runtimeConfig": {
       "read": {
-        "operation": "Muat konfigurasi runtime",
+        "operation": "Muatkan konfigurasi runtime",
         "deniedEffect": "Konfigurasi runtime tidak dimuatkan; tetapan pelayan yang disimpan tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengesahkan konfigurasi runtime semasa, jadi nilai sandaran yang selamat sedang aktif.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan konfigurasi runtime semasa, jadi nilai ganti yang selamat sedang aktif.",
         "stateCheckAction": "Muat semula halaman untuk membaca konfigurasi pelayan semasa."
       }
     },
@@ -503,7 +503,7 @@
         "operation": "Segerakkan perubahan tertunda",
         "deniedEffect": "Perubahan tertunda masih dalam baris gilir dan tidak disahkan oleh pelayan.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan perubahan tertunda yang mana telah sampai ke pelayan.",
-        "stateCheckAction": "Biarkan tab ini terbuka, sambung semula dan semak keadaan tersimpan sebelum cuba semula."
+        "stateCheckAction": "Biarkan tab ini terbuka, sambung semula dan semak keadaan tersimpan sebelum mencuba semula."
       },
       "pendingRead": {
         "operation": "Semak perubahan tertunda",
@@ -515,7 +515,7 @@
         "operation": "Cuba semula penyegerakan",
         "deniedEffect": "Penyegerakan tidak disahkan; perubahan tertunda masih dalam baris gilir.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan hasil penyegerakan terkini.",
-        "stateCheckAction": "Semak keadaan tersimpan dan sambungan sebelum cuba semula lagi."
+        "stateCheckAction": "Semak keadaan tersimpan dan sambungan sebelum mencuba semula sekali lagi."
       }
     },
     "workspace": {
@@ -523,13 +523,13 @@
         "operation": "Cipta ruang kerja",
         "deniedEffect": "Ruang kerja baharu tidak dicipta, dan data sedia ada tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada ruang kerja telah dicipta.",
-        "stateCheckAction": "Muat semula senarai ruang kerja dan semak kewujudan ruang kerja baharu sebelum cuba lagi."
+        "stateCheckAction": "Muat semula senarai ruang kerja dan semak kewujudan ruang kerja baharu sebelum mencuba lagi."
       },
       "delete": {
         "operation": "Padam ruang kerja secara kekal",
         "deniedEffect": "Pemadaman tidak diterima; ruang kerja dan data sedia ada tidak diubah.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada ruang kerja telah dipadam.",
-        "stateCheckAction": "Muat semula senarai ruang kerja sebelum cuba lagi."
+        "stateCheckAction": "Muat semula senarai ruang kerja sebelum mencuba lagi."
       },
       "member": {
         "add": {
@@ -539,9 +539,9 @@
           "stateCheckAction": "Muat semula ahli, aktiviti dan sejarah audit sebelum mencuba lagi."
         },
         "revoke": {
-          "operation": "Buang ahli ruang kerja",
-          "deniedEffect": "Ahli tidak dibuang dan tiada sebarang perubahan dibuat.",
-          "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada ahli ruang kerja telah dibuang.",
+          "operation": "Keluarkan ahli ruang kerja",
+          "deniedEffect": "Ahli tidak dikeluarkan dan tiada sebarang perubahan dibuat.",
+          "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada ahli ruang kerja telah dikeluarkan.",
           "stateCheckAction": "Muat semula ahli, aktiviti dan sejarah audit sebelum mencuba lagi."
         }
       },
@@ -556,7 +556,7 @@
     },
     "workspaceExport": {
       "cancel": {
-        "operation": "Batal eksport ruang kerja",
+        "operation": "Batalkan eksport ruang kerja",
         "deniedEffect": "Eksport tidak dibatalkan dan mungkin masih berjalan.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada eksport telah dibatalkan.",
         "stateCheckAction": "Muat semula status eksport sebelum membatalkan sekali lagi."
@@ -582,7 +582,7 @@
       "retry": {
         "operation": "Cuba semula eksport ruang kerja",
         "deniedEffect": "Percubaan semula tidak diterima; tugas eksport sedia ada tidak diubah.",
-        "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada cubaan semula diterima.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada percubaan semula diterima.",
         "stateCheckAction": "Muat semula status eksport sebelum mencuba lagi."
       },
       "start": {
@@ -600,7 +600,7 @@
     },
     "workspaceImport": {
       "cancel": {
-        "operation": "Batal import",
+        "operation": "Batalkan import",
         "deniedEffect": "Import tidak dibatalkan dan mungkin masih berjalan.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada import dibatalkan.",
         "stateCheckAction": "Muat semula status import sebelum membatalkan lagi."
@@ -660,7 +660,7 @@
         "stateCheckAction": "Muat semula lesen sebelum mengubahnya."
       },
       "save": {
-        "operation": "Tambah, ganti, alih keluar atau semak fail lesen",
+        "operation": "Tambah, ganti, buang atau semak fail lesen",
         "deniedEffect": "Fail lesen kekal seperti sedia ada.",
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada perubahan telah disimpan.",
         "stateCheckAction": "Muat semula lesen untuk melihat fail yang sedang berkuat kuasa sebelum mencuba lagi."
@@ -676,8 +676,8 @@
     "twoStepUnreadableNext": "Log masuk dengan kod pemulihan, atau beritahu pentadbir pelayan — leafen lost-settings-key pada pelayan menerangkan apa yang perlu dibuat.",
     "recoveryCode": "Kod pemulihan tidak betul atau telah digunakan.",
     "recoveryCodeNext": "Masukkan kod pemulihan yang belum anda gunakan.",
-    "accountDeactivated": "Akaun ini telah dilumpuhkan oleh pentadbir pelayan.",
-    "accountDeactivatedNext": "Minta pentadbir mengaktifkannya semula.",
+    "accountDeactivated": "Akaun ini telah dinyahdayakan oleh pentadbir pelayan.",
+    "accountDeactivatedNext": "Minta pentadbir mendayakannya semula.",
     "organizationSSO": "Organisasi ini hanya membenarkan log masuk melalui single sign-on (SSO).",
     "organizationSSONext": "Log masuk dengan akaun syarikat anda sebagai ganti.",
     "organizationPasswordTwoStep": "Organisasi anda memerlukan log masuk dengan kata laluan dan pengesahan 2 langkah, bukan kod peranti.",
@@ -689,9 +689,11 @@
     "setupCodeMissing": "Masukkan kod persediaan.",
     "setupCodeMissingNext": "Membuka pautan persediaan yang dicetak oleh pelayan akan mengisinya; kod yang digunakan semasa pelayan dimulakan juga berfungsi.",
     "sessionCapacity": "Akaun ini telah mencapai had peranti.",
-    "sessionCapacityNext": "Log keluar daripada peranti yang tidak lagi anda gunakan dalam Tetapan → Akaun → Peranti, kemudian cuba lagi.",
+    "sessionCapacityNext": "Pada peranti yang masih log masuk ke akaun ini, log keluar peranti yang tidak lagi anda gunakan dalam Tetapan → Akaun → Peranti, kemudian cuba lagi.",
     "signInEnded": "Permintaan log masuk ini telah tamat: ia tamat masa atau kod salah terlalu banyak kali.",
     "signInEndedNext": "Log masuk semula dengan e-mel dan kata laluan anda.",
+    "loginEnded": "Log masuk tidak selesai: ia mengambil masa terlalu lama, atau sudah digunakan.",
+    "loginEndedNext": "Log masuk semula dari awal.",
     "emailNotVerified": "E-mel akaun ini belum disahkan.",
     "emailNotVerifiedNext": "Buka pautan dalam e-mel yang anda terima semasa mendaftar, kemudian log masuk.",
     "registrationFailed": "Akaun tidak dapat dicipta.",
@@ -783,6 +785,9 @@
     "serverDiskAlmostFull": "Cakera pelayan hampir penuh.",
     "askServerAdministratorToFreeSpace": "Minta pentadbir pelayan mengosongkan ruang; ia berfungsi semula apabila ada ruang.",
     "safeRetryOnceServerHasRoom": "Selamat untuk mencuba perkara yang sama sekali lagi apabila pelayan mempunyai ruang.",
+    "serverStoppedInThisStep": "Pelayan terhenti tiga kali di tengah jalan langkah ini, kemungkinan besar kerana kekurangan memori.",
+    "askServerAdministratorForMoreMemory": "Minta pentadbir pelayan memberinya lebih banyak memori; ia akan berjaya setelah pelayan mempunyai lebih banyak memori.",
+    "safeRetryOnceServerHasMoreMemory": "Selamat untuk mencuba perkara yang sama sekali lagi setelah pelayan mempunyai lebih banyak memori.",
     "serverDiskTooSmall": "Cakera pelayan terlalu kecil untuk menyimpan ini.",
     "askServerAdministratorForLargerDisk": "Minta pentadbir pelayan menyediakan cakera yang lebih besar.",
     "freeServerDiskOrMoveDataFolder": "Kosongkan ruang pada cakeranya, atau pindahkan folder data ke cakera yang lebih besar; ia berfungsi semula setelah ada ruang.",
@@ -804,19 +809,19 @@
     "requestIdentifierBelongsDifferentReportRefresh": "Permintaan ini sudah digunakan untuk muat semula laporan yang berbeza.",
     "requestedItemNoLongerExistsOr": "Item yang diminta tidak lagi wujud atau tidak kelihatan kepada akaun ini.",
     "retryExportAfterOtherServerOperation": "Cuba lagi eksport ini selepas operasi pelayan lain selesai.",
-    "retryExportJobAfterServerStorage": "Cuba lagi tugas eksport ini selepas storan pelayan pulih.",
-    "retryOnlyAfterAccountOrPermission": "Cuba lagi hanya selepas akaun atau kebenaran berubah.",
-    "retryOnlyAfterOrganizationSettingChanges": "Cuba lagi hanya selepas tetapan itu berubah.",
-    "retrySameContentChangeAfterOther": "Cuba lagi perubahan kandungan yang sama selepas operasi pelayan lain selesai.",
-    "retrySameContentChangeAfterServer": "Cuba lagi perubahan kandungan yang sama selepas storan pelayan pulih.",
-    "retrySameContentChangeNow": "Cuba lagi perubahan kandungan yang sama sekarang.",
+    "retryExportJobAfterServerStorage": "Cuba semula tugas eksport ini selepas storan pelayan pulih.",
+    "retryOnlyAfterAccountOrPermission": "Cuba semula hanya selepas akaun atau kebenaran berubah.",
+    "retryOnlyAfterOrganizationSettingChanges": "Cuba semula hanya selepas tetapan itu berubah.",
+    "retrySameContentChangeAfterOther": "Cuba semula perubahan kandungan yang sama selepas operasi pelayan lain selesai.",
+    "retrySameContentChangeAfterServer": "Cuba semula perubahan kandungan yang sama selepas storan pelayan pulih.",
+    "retrySameContentChangeNow": "Cuba semula perubahan kandungan yang sama sekarang.",
     "changeTooLargeForOneChange": "Ini terlalu besar untuk diubah sekali gus. Satu perubahan memuatkan sehingga 64 MB, termasuk teks.",
     "pageKeepsWhatItHadBefore": "Halaman ini kekal seperti sebelum ini.",
-    "makeTheChangeInParts": "Lakukan secara berperingkat: padam blok di dalam toggle atau seksyen besar sedikit-sedikit dahulu, kemudian tampal teks panjang sedikit-sedikit.",
-    "sameSizeIsRefusedAgain": "Saiz yang sama ditolak sekali lagi; selepas dipecahkan, selamat untuk mencuba lagi.",
+    "makeTheChangeInParts": "Lakukannya secara berperingkat: padam dahulu blok di dalam togol atau bahagian yang besar sedikit demi sedikit, dan tampal teks panjang sedikit demi sedikit.",
+    "sameSizeIsRefusedAgain": "Saiz yang sama akan ditolak lagi; selepas dipecahkan, selamat untuk mencuba semula.",
     "linkCannotBeKeptHere": "Perubahan ini memautkan halaman atau blok yang tidak boleh dipautkan di sini.",
     "chooseAnotherPageOrRefresh": "Pilih halaman lain, atau muat semula halaman dan cuba lagi.",
-    "sameLinkIsRefusedAgain": "Pemautan semula item yang sama ditolak sekali lagi.",
+    "sameLinkIsRefusedAgain": "Memautkan item yang sama sekali lagi akan ditolak juga.",
     "retrySameDomainVerificationAfterDns": "Cuba semula pengesahan domain yang sama selepas perkhidmatan pengesahan DNS pulih.",
     "retrySameFileOperationAfterOther": "Cuba semula operasi fail yang sama selepas operasi pelayan lain selesai.",
     "retrySameFileOperationAfterServer": "Cuba semula operasi fail yang sama selepas storan pelayan pulih.",
@@ -827,9 +832,9 @@
     "returnSignInWithExistingAccount": "Log masuk semula dengan akaun sedia ada.",
     "reviewAndCorrectEnteredServerSettings": "Semak dan betulkan tetapan pelayan yang dimasukkan.",
     "reviewEnteredValuesAndCorrectHighlighted": "Semak nilai yang dimasukkan dan betulkan maklumat yang diserlahkan.",
-    "safeRetryAfterEmailDeliveryRestored": "Selamat untuk mencuba lagi selepas penghantaran e-mel dipulihkan.",
-    "safeRetryAfterServerResourceChecks": "Selamat untuk mencuba lagi selepas pemeriksaan sumber pelayan pulih.",
-    "safeRetryAfterTemporaryLockClears": "Selamat untuk mencuba lagi selepas kunci sementara dibuka.",
+    "safeRetryAfterEmailDeliveryRestored": "Selamat untuk mencuba semula selepas penghantaran e-mel dipulihkan.",
+    "safeRetryAfterServerResourceChecks": "Selamat untuk mencuba semula selepas pemeriksaan sumber pelayan pulih.",
+    "safeRetryAfterTemporaryLockClears": "Selamat untuk mencuba semula selepas kunci sementara dibuka.",
     "safeRetryRead": "Selamat untuk mencuba semula operasi baca ini.",
     "safeRetrySameAuthenticationOperationAfter": "Selamat untuk mencuba semula operasi pengesahan yang sama selepas storan pulih.",
     "safeRetrySameContentChangeAfter": "Selamat untuk mencuba semula perubahan kandungan yang sama selepas kunci sementara dibuka.",
@@ -901,21 +906,21 @@
     "waitForCompletionThenRetryDownload": "Tunggu sehingga selesai, kemudian cuba muat turun semula.",
     "waitForOtherServerOperationFinish": "Tunggu operasi pelayan lain selesai, kemudian cuba lagi.",
     "waitForStorageReconciliationAdvanceThen": "Tunggu sebentar supaya storan dapat menyusul, kemudian cuba semula operasi yang sama.",
-    "waitMomentBeforeTryingAgain": "Tunggu sebentar sebelum cuba lagi.",
+    "waitMomentBeforeTryingAgain": "Tunggu sebentar sebelum mencuba lagi.",
     "workspaceChangedWhileExportRunning": "Ruang kerja berubah semasa eksport dijalankan.",
     "youNotSignedInAndNo": "Anda tidak log masuk, dan tiada data akaun diubah.",
     "pageIsLocked": "Halaman dikunci, jadi perubahan tidak dapat dibuat.",
     "unlockPageThenTryAgain": "Buka kunci halaman untuk diri anda atau semua orang daripada menu halaman, kemudian cuba lagi.",
-    "safeToRetryAfterUnlocking": "Selamat untuk cuba lagi selepas membuka kunci halaman.",
-    "databaseIsLocked": "Pangkalan data dikunci, jadi properti dan paparan tidak boleh diubah.",
+    "safeToRetryAfterUnlocking": "Selamat untuk mencuba lagi selepas membuka kunci halaman.",
+    "databaseIsLocked": "Pangkalan data dikunci, jadi sifat dan paparan tidak boleh diubah.",
     "unlockDatabaseThenTryAgain": "Buka kunci pangkalan data untuk diri anda atau untuk semua orang melalui butang Dikunci, kemudian cuba lagi.",
     "databaseEditorsCanUnlock": "Hanya orang yang boleh mengedit pangkalan data boleh membuka kuncinya.",
     "safeToRetryAfterDatabaseUnlocked": "Selamat untuk mencuba lagi selepas pangkalan data dibuka kunci.",
-    "rowMoveNeedsFullAccess": "Memindahkannya memerlukan akses penuh kepadanya dan akses sunting ke tempat tujuannya.",
-    "askFullAccessHolderToMoveIt": "Minta seseorang yang mempunyai akses penuh untuk memindahkannya, atau pilih tempat yang boleh anda sunting.",
+    "rowMoveNeedsFullAccess": "Memindahkannya memerlukan akses penuh kepadanya dan akses edit ke tempat tujuannya.",
+    "askFullAccessHolderToMoveIt": "Minta seseorang yang mempunyai akses penuh untuk memindahkannya, atau pilih tempat yang boleh anda edit.",
     "rowMoveRefusedUntilAccess": "Memindahkannya akan ditolak lagi sehingga anda mempunyai akses itu.",
-    "otherWorkspaceCantMoveOrLink": "Item tidak boleh dialihkan atau dipautkan antara ruang kerja.",
-    "makeItAnewInThatWorkspace": "Cipta semula dalam ruang kerja itu dan salin kandungannya ke sana. Halaman penuh boleh dialihkan atau disalin ke sana dari Pindahkan ke dengan memilih ruang kerja.",
+    "otherWorkspaceCantMoveOrLink": "Item tidak boleh dipindahkan atau dipautkan antara ruang kerja.",
+    "makeItAnewInThatWorkspace": "Cipta semula dalam ruang kerja itu dan salin kandungannya ke sana. Seluruh halaman boleh dipindahkan atau disalin ke sana melalui Pindahkan ke dengan memilih ruang kerja itu.",
     "otherWorkspaceRefusedAgain": "Cubaan semula ditolak atas sebab yang sama.",
     "destinationReadOnly": "Halaman yang dituju hanya membenarkan anda melihat atau memberi komen, jadi ia tidak boleh diedit.",
     "chooseEditablePlaceOrAskEdit": "Pilih tempat yang boleh anda edit, atau minta akses edit untuk halaman itu.",
@@ -924,13 +929,13 @@
     "signInEndedForThisApp": "Log masuk aplikasi ini telah tamat tempoh atau ditamatkan.",
     "signInAgainToContinue": "Log masuk semula untuk meneruskan.",
     "retryAfterSigningInAgain": "Cuba lagi selepas log masuk semula.",
-    "serverRestoredSinceDeviceCopies": "Data pelayan ini telah berubah, dan salinan pada peranti ini adalah dari sebelum perubahan.",
+    "serverRestoredSinceDeviceCopies": "Data pelayan ini telah berubah, dan salinan pada peranti ini dibuat sebelum perubahan itu.",
     "changeKeptOnThisDeviceOnly": "Perubahan tidak disimpan pada pelayan; ia hanya ada pada peranti ini.",
     "takeServerContentAnew": "Pilih “Muat semula daripada pelayan” untuk mendapatkan kandungan semasa pelayan.",
     "retryAfterTakingContentAnew": "Cuba lagi selepas memuat semula daripada pelayan.",
-    "propertyUsedByViewOrDependency": "Properti ini tidak boleh diubah sekarang: ia adalah tajuk, atau ia berada dalam Properti dipadam.",
-    "changeWhatUsesPropertyFirst": "Muat semula halaman untuk melihat properti itu seperti sekarang.",
-    "retryAfterChangingWhatUsesProperty": "Pulihkan properti yang dipadam dahulu sebelum mengubahnya.",
+    "propertyUsedByViewOrDependency": "Sifat ini tidak boleh diubah sekarang: ia merupakan tajuk, atau berada dalam Sifat dipadam.",
+    "changeWhatUsesPropertyFirst": "Muat semula halaman untuk melihat sifat itu seperti sekarang.",
+    "retryAfterChangingWhatUsesProperty": "Pulihkan sifat yang dipadam dahulu sebelum mengubahnya.",
     "workspaceAlreadyHasContentForArchive": "Ruang kerja ini sudah mempunyai kandungan, jadi arkib Leafen tidak boleh dimasukkan ke dalamnya.",
     "makeNewWorkspaceToImportArchive": "Cipta ruang kerja baharu dan import arkib ini di sana.",
     "retryInNewWorkspace": "Anda boleh mengimportnya semula dalam ruang kerja baharu.",
@@ -944,7 +949,7 @@
     "tryAgainOnceThatChangeIsDone": "Cuba lagi setelah perubahan itu selesai.",
     "importPageInTrash": "Halaman destinasi import ini berada dalam Tong Sampah, jadi tiada apa-apa diimport.",
     "restorePageThenImportAgain": "Pulihkan halaman daripada Tong Sampah, kemudian import semula.",
-    "importPageDeletedForGood": "Halaman yang dituju ini telah dipadamkan selamanya, jadi tiada apa-apa diimport.",
+    "importPageDeletedForGood": "Halaman destinasi import ini telah dipadam secara kekal, jadi tiada apa-apa diimport.",
     "ownerBringsDeletedPageBack": "Dalam tempoh 30 hari, pemilik ruang kerja boleh memulihkannya di bawah Keselamatan → Pengekalan data; kemudian pulihkannya daripada Tong Sampah dan import semula.",
     "importAgainOnceRestored": "Mencuba lagi tidak akan mengimportnya sehingga halaman itu dipulihkan.",
     "pageInTrashCantChange": "Halaman dalam Tong Sampah tidak boleh diubah sehingga dipulihkan.",
@@ -958,6 +963,9 @@
     "trashChangedSince": "Sementara itu, di tempat lain halaman telah dipindahkan ke Tong Sampah atau dipulihkan, jadi perubahan yang dibuat di sini tidak diterapkan.",
     "viewChangedSince": "Sementara itu, di tempat lain paparan ini telah dipadamkan atau tetapan yang sama telah diubah, jadi perubahan yang dibuat di sini tidak diterapkan.",
     "databaseItemGoneSince": "Sementara itu, di tempat lain item pangkalan data ini telah dipadamkan sepenuhnya, atau ditutup untuk anda, jadi perubahan yang dibuat di sini tidak diterapkan.",
+    "blockKindKept": "Blok yang ditunjukkan oleh salinan disegerakkan, atau yang mengandungi fail atau pangkalan data, akan kehilangan kandungan itu jika ditukar kepada jenis blok lain, jadi ia dibiarkan seperti sedia ada.",
+    "addBlockBelowInstead": "Jika anda memerlukan teks di situ, tambah blok baharu di bawahnya.",
+    "sameTurnIsRefusedAgain": "Mencuba blok yang sama sekali lagi tidak akan mengubahnya.",
     "changeAgainAsItStands": "Semak keadaannya sekarang, dan ubahnya semula jika anda masih mahu.",
     "tryAgainAsItStands": "Selamat untuk mengubahnya semula daripada keadaan sekarang.",
     "tryAgainOnceDatabaseItemRestored": "Mencuba lagi tidak akan berkesan sehingga item dipulihkan.",
@@ -969,7 +977,7 @@
     "optionsInUseLeftOut": "Perubahan ini mengecualikan pilihan yang digunakan oleh halaman.",
     "keepOptionsOrDeleteOneByOne": "Kekalkan pilihan itu, atau padamkannya satu demi satu daripada menu setiap pilihan.",
     "optionsRefusedUntilKeptOrDeleted": "Cuba lagi tanpa perubahan akan ditolak atas sebab yang sama.",
-    "providerEmailUnverified": "Pembekal log masuk tidak menyatakan bahawa alamat e-mel ini telah disahkan.",
-    "providerEmailUnverifiedNext": "Minta pentadbir anda supaya pembekal menghantarnya sebagai disahkan, atau menambah anda melalui direktori syarikat."
+    "providerEmailUnverified": "Penyedia log masuk tidak menyatakan bahawa alamat e-mel ini telah disahkan.",
+    "providerEmailUnverifiedNext": "Minta pentadbir anda supaya penyedia menghantarnya sebagai disahkan, atau menambah anda melalui direktori syarikat."
   }
 }

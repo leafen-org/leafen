@@ -1,0 +1,4 @@
+.unseen {
+  flex: none;
+  color: var(--icon-secondary);
+}

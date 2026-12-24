@@ -1,8 +1,8 @@
 {
   "couldntCreateDatabase": "Imeshindwa kuunda hifadhidata",
-  "pasteRefused": "Maudhui ya ubao wa kunakili ni makubwa mno, yamepachikwa kwa kina kupita kiasi, au hayatumiki. Hakuna kilichobandikwa. Nakili sehemu ndogo zaidi na ujaribu tena.",
+  "pasteRefused": "Maudhui ya ubao wa kunakili ni makubwa mno, yana viwango vingi mno vya ndani, au hayatumiki. Hakuna kilichobandikwa. Nakili sehemu ndogo zaidi na ujaribu tena.",
   "pasteTooLarge": "Hakuna kilichobandikwa: ubandikaji mmoja unachukua hadi mistari {{lines}}. Bandika kwa vipande, au ingiza kama faili.",
-  "pasteLimits": "Angalia mipaka",
+  "pasteLimits": "Tazama vikomo",
   "starter": {
     "getStarted": "Anza",
     "region": "Kianzio cha ukurasa",
@@ -23,7 +23,7 @@
       "responses": "Majibu",
       "question": "Swali {{count}}",
       "option": "Chaguo {{count}}",
-      "respondent": "Mjibu",
+      "respondent": "Anayejibu",
       "submittedAt": "Muda wa uwasilishaji"
     },
     "loading": "Inapakia…",
@@ -46,15 +46,15 @@
     "purple": "Zambarau",
     "pink": "Waridi",
     "red": "Nyekundu",
-    "gray_background": "Mandhari ya kijivu",
-    "brown_background": "Mandhari ya kahawia",
-    "orange_background": "Mandhari ya chungwa",
-    "yellow_background": "Mandhari ya njano",
-    "green_background": "Mandhari ya kijani",
-    "blue_background": "Mandhari ya bluu",
-    "purple_background": "Mandhari ya zambarau",
-    "pink_background": "Mandhari ya waridi",
-    "red_background": "Mandhari ya nyekundu"
+    "gray_background": "Mandharinyuma ya kijivu",
+    "brown_background": "Mandharinyuma ya kahawia",
+    "orange_background": "Mandharinyuma ya chungwa",
+    "yellow_background": "Mandharinyuma ya njano",
+    "green_background": "Mandharinyuma ya kijani",
+    "blue_background": "Mandharinyuma ya bluu",
+    "purple_background": "Mandharinyuma ya zambarau",
+    "pink_background": "Mandharinyuma ya waridi",
+    "red_background": "Mandharinyuma nyekundu"
   },
   "phoneToolbar": {
     "ariaLabel": "Hariri bloku",
@@ -70,7 +70,7 @@
     "moveUp": "Sogeza juu",
     "moveDown": "Sogeza chini",
     "undo": "Tendua",
-    "redo": "Tendua tena",
+    "redo": "Rudia",
     "color": "Rangi",
     "textColor": "Rangi ya maandishi",
     "more": "Zaidi",
@@ -79,9 +79,9 @@
     "keyboard": "Ficha kibodi",
     "closePanel": "Funga",
     "media": {
-      "title": "Ingiza media",
+      "title": "Ingiza midia",
       "close": "Funga",
-      "gallery": "Fungua galeri",
+      "gallery": "Fungua matunzio",
       "photo": "Piga picha",
       "video": "Rekodi video"
     }

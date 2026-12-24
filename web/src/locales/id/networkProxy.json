@@ -21,14 +21,14 @@
   "noProxy": "Dijangkau langsung",
   "username": "Nama pengguna (opsional)",
   "password": "Kata sandi",
-  "unchanged": "Tidak diubah",
+  "unchanged": "Tidak berubah",
   "clearPassword": "Lupakan kata sandi",
   "help": "Host yang dijangkau langsung dipisahkan dengan koma: nama (.corp.example untuk subdomainnya), alamat, dan rentang seperti 10.0.0.0/8. Alamat komputer ini sendiri selalu dijangkau langsung. Kata sandi disimpan terenkripsi dan tidak akan ditampilkan lagi.",
   "invalid": "Masukkan alamat http:// atau https:// beserta portnya.",
   "save": "Simpan proxy",
   "saved": "Proxy tersimpan dan sedang digunakan",
   "loading": "Memuat proxy jaringan…",
-  "managedByApp": "Server ini milik aplikasi desktop itu sendiri: proksinya diatur di pengaturan aplikasi, yaitu Perangkat ini → Proksi jaringan.",
+  "managedByApp": "Server ini milik aplikasi desktop: proxy-nya diatur di pengaturan aplikasi itu, Perangkat ini → Proxy jaringan.",
   "readFailed": "Tidak dapat membaca proxy jaringan",
   "saveFailed": "Tidak dapat menyimpan proxy jaringan"
 }

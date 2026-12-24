@@ -15,8 +15,9 @@ import styles from "./AdministratorSettingsPage.module.css";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { SettingRow } from "./AdministratorSettingRows";
 import { BackupSnapshotList } from "./BackupSnapshotList";
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import { listed } from "@/lib/sentenceGap";
+import { readServerPlatformApps } from "./platformAppsApi";
+import { APP_SERVICE, serviceDataName } from "./serviceDataName";
 
 // While the server starts again for a service's restore, it is asked this often whether it is back.
 const BACK_POLL_MS = 1500;
@@ -46,9 +47,6 @@ export function useServiceRestoreBack(session: Session, waiting: boolean, onBack
   }, [session, waiting]);
 }
 
-// An installed app keeps its data in a file of its own, as the service "platform-app-<its address's word>".
-const APP_SERVICE = "platform-app-";
-
 /**
  * A service as the page names it: in the screens' own words where they have
  * one, an installed app by the name it gives — read only where an app keeps
@@ -67,10 +65,7 @@ export function useServiceDataName(session: Session, services: readonly DataServ
     return () => controller.abort();
   }, [apps, session]);
   return (service: string) => {
-    const named: Translate = t;
-    if (!service.startsWith(APP_SERVICE)) return named(`serviceData.names.${service}`, { defaultValue: service });
-    const app = service.slice(APP_SERVICE.length);
-    return appNames.get(`app:${app}`) || t("serviceData.names.app", { app });
+    return (service.startsWith(APP_SERVICE) && appNames.get(`app:${service.slice(APP_SERVICE.length)}`)) || serviceDataName(service, t);
   };
 }
 
@@ -118,6 +113,21 @@ export function ServiceDataRestore({ services, snapshots, locked, serviceName, n
       ) : null}
     </section>
   );
+}
+
+/** Which installed apps keep files in the drive, said as its data is about to go back to an earlier time: theirs go back with it. */
+export function AppsGoingBack({ session, service }: { session: Session; service: string }) {
+  const { t } = useTranslation("serverConsole");
+  const [apps, setApps] = useState<readonly string[]>([]);
+  useEffect(() => {
+    if (service !== "drive") return undefined;
+    let here = true;
+    readServerPlatformApps(session).then((overview) => {
+      if (here) setApps((overview?.apps ?? []).filter((app) => app.storage?.filesKept).map((app) => app.name));
+    }, () => undefined);
+    return () => { here = false; };
+  }, [session, service]);
+  return apps.length ? <p className={dialogStyles.message} data-restore-apps="">{t("restore.appsGoBack", { names: listed(apps) })}</p> : null;
 }
 
 // Whether its file opened at this start, and why not, or was found damaged after; then its last restore alone, and

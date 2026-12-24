@@ -1,4 +1,4 @@
-/* A spreadsheet's Column stats and Cleanup suggestions side sheets (SheetPanels.tsx), as the original's: a column picker, cards with tabs, a list of facts. */
+/* A spreadsheet's Column stats and Cleanup suggestions side sheets (SheetPanels.tsx): a column picker, cards with tabs, a list of facts. */
 .sheet-panel .comments-head h2 { flex: 1; font-size: 16px; font-weight: 500; }
 .stats-column { display: flex; align-items: center; gap: 4px; padding-block: 6px; padding-inline: 16px 6px; border-radius: 8px; background: var(--home-strip); }
 .stats-column strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
@@ -20,7 +20,7 @@
 .stats-facts dd { margin: 0; text-align: end; }
 .stats-note { margin: 0; color: var(--muted); font-size: 12px; }
 .cleanup-none { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
-/* The sheet has been changed since it was looked over: the original's green strip, with Refresh. */
+/* The sheet has been changed since it was looked over: a green strip, with Refresh. */
 .cleanup-old { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; background: var(--good-soft); color: var(--text); font-size: 12px; }
 .cleanup-old span { flex: 1; }
 .cleanup-old button { color: var(--good-ink); font-size: 13px; font-weight: 500; }
@@ -41,7 +41,7 @@
 .theme-colour-pick [role="option"] { display: flex; align-items: center; gap: 12px; padding-block: 6px; padding-inline: 12px; color: var(--text); text-align: start; }
 .theme-colour-pick [role="option"]:hover { background: var(--home-strip); }
 .theme-colours .theme-colour-swatch { border-radius: 50%; }
-/* The picker's card and its outlined boxes, their names on their lines, as the original's; the Basic palette opened and closed by its name. */
+/* The picker's card and its outlined boxes, their names on their lines; the Basic palette opened and closed by its name. */
 .theme-colour-card { gap: 16px; border: 0; border-radius: 12px; background: var(--home-strip); }
 .theme-colour-field { position: relative; display: grid; }
 .theme-colour-field > span { position: absolute; inset-block-start: -7px; inset-inline-start: 10px; padding-inline: 4px; background: var(--home-strip); color: var(--muted); font-size: 12px;

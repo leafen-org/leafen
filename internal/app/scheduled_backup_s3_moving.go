@@ -12,8 +12,9 @@ import (
 // bucket's server whose disk hangs, or the proxy before it — was waited for
 // without end, and the backup asked for after it never began. Those requests
 // go under the watch a WebDAV server's do (scheduled_backup_webdav_moving.go),
-// told from any other the shared client sends by how S3 signs them; the rest
-// go as they did.
+// told from any other the shared client sends by how S3 signs them, and their
+// answers are read no further than an answer goes (scheduled_backup_s3_answers.go);
+// the rest go as they did.
 
 // s3UploadLetGoStill is how long the request that lets go of an upload given
 // up may stand still. The client sends it after the upload it was for, under
@@ -37,13 +38,14 @@ func (s3RequestsMoving) RoundTrip(request *http.Request) (*http.Response, error)
 		return http.DefaultTransport.RoundTrip(request)
 	}
 	if request.Method != http.MethodDelete || !request.URL.Query().Has("uploadId") {
-		return watchBackupRequest(request.Context(), webdavBackupStill).do(http.DefaultTransport.RoundTrip, request)
+		response, err := watchBackupRequest(request.Context(), webdavBackupStill).do(http.DefaultTransport.RoundTrip, request)
+		return s3AnswerRead(request, response), err
 	}
 	response, err := watchBackupRequest(request.Context(), min(webdavBackupStill, s3UploadLetGoStill)).do(http.DefaultTransport.RoundTrip, request)
 	if placeSilent(err) {
 		err = errS3UploadNotLetGo
 	}
-	return response, err
+	return s3AnswerRead(request, response), err
 }
 
 // CloseIdleConnections is the shared client's, which asks its transport.

@@ -1,12 +1,15 @@
 // What was made and changed without the server, and sending it once the
-// server answers again: a new file is put in its folder; one changed is sent
-// by the office's own page, which knows whether someone saved another
-// version meanwhile and keeps both then, in a copy. One at a time, by one
+// server answers again: a new file is put in its folder, once (shared-web
+// offlineMade.ts); one changed is sent by the office's own page, which knows
+// whether someone saved another version meanwhile and keeps both then, in a
+// copy. One at a time, by one
 // tab; what can't go now stays for the next time. It goes as who made it
 // (asPerson.ts): once someone else signs in, the rest waits here for them.
 // Files are kept and read at the worker's addresses (public/sw.js).
-import { madeHere, readList } from "@leafen/shared-web/offlineKept";
-import { api, ApiError, upload, type DriveFile } from "../api";
+import { forgetChangesLetGo } from "@leafen/shared-web/keptByServices";
+import { madeHere } from "@leafen/shared-web/offlineKept";
+import { sendMade } from "@leafen/shared-web/offlineMade";
+import { api, upload, type DriveFile } from "../api";
 import { personNow } from "../asPerson";
 import { askOffice } from "../files/officeOutOfSight";
 import { readDriveAnswer, saidOf } from "../refusals";
@@ -16,26 +19,21 @@ const FILES = "/drive/offline/v1/files";
 /** How long the office has to send one file. */
 const SEND_WAIT = 3 * 60_000;
 
-export type Change = { fileId: string; over: string; savedTime: string; facts: DriveFile };
-/** What became of one sent: in the drive, in a copy beside another version, or not yet. */
-export type Sent = { change: Change; how: "saved" | "copied" | "failed"; why?: string };
+export type Change = { fileId: string; over: string; savedTime: string; facts: DriveFile; blank?: boolean };
+/**
+ * What became of one sent: in the drive; in My Drive, as the folder it was made for takes nothing of the person's any
+ * more; in a copy beside another version; gone, a blank file nothing was written in; or not yet.
+ */
+export type Sent = { change: Change; how: "saved" | "rooted" | "copied" | "gone" | "failed"; why?: string };
 
 /** What the worker answered, or null without one: an address it has is the server's page then. */
 const fromWorker = (response: Response): Response | null => (response.headers.has("X-Leafen-Device") ? response : null);
 
 export async function changesHere(): Promise<Change[]> {
+  // What was let go of isn't sent: where that can't be told yet, nothing is.
+  await forgetChangesLetGo();
   const answer = fromWorker(await fetch(CHANGES));
   return answer ? (readDriveAnswer(await answer.text()) as { changes: Change[] }).changes : [];
-}
-
-/** Keeps a new file here until the drive has it; its facts with the name this device knows it by. */
-export async function makeHere(file: File, parent: string): Promise<DriveFile> {
-  // The worker keeps it as the list's owner's.
-  if ((await readList())?.owner !== personNow()) throw new Error("what is kept on this device is someone else's");
-  const facts = { name: file.name, mimeType: file.type, parents: [parent] };
-  const answer = fromWorker(await fetch(FILES, { method: "POST", body: file, headers: { "X-Leafen-Facts": encodeURIComponent(JSON.stringify(facts)) } }));
-  if (!answer?.ok) throw new Error("the file couldn't be kept on this device");
-  return readDriveAnswer(await answer.text()) as DriveFile;
 }
 
 /** An editor has the file open while it holds this: it sends what it saves itself (office-web/src/offline.ts). */
@@ -48,16 +46,18 @@ async function sendNew(person: string, change: Change): Promise<Sent> {
 async function putNew(person: string, change: Change): Promise<Sent> {
   const held = fromWorker(await fetch(`${FILES}/${encodeURIComponent(change.fileId)}`));
   if (!held?.ok) return { change, how: "failed" };
-  const file = new File([await held.blob()], change.facts.name, { type: change.facts.mimeType });
-  const put = (parent: string) => upload(person, file, parent, () => undefined, new AbortController().signal);
-  const folder = change.facts.parents?.[0] ?? "root";
-  // Its folder may have gone, or been closed to them, meanwhile: then it is in My Drive. Only the drive says so: not reached, it waits for its folder.
-  const shut = (error: unknown) => folder !== "root" && error instanceof ApiError && (error.status === 404 || error.status === 403);
-  const made = await put(folder).catch((error: unknown) => (shut(error) ? put("root") : Promise.reject(error)));
+  const letGo = () => fetch(`${CHANGES}/${encodeURIComponent(change.fileId)}`, { method: "DELETE", headers: { "X-Leafen-Owner": person, "X-Leafen-Saved": change.savedTime } });
+  // Nothing was written in it, and no editor has it open: it goes, as one made in the drive does (office-web untouchedNew.ts).
+  if (held.headers.has("X-Leafen-Blank")) return await letGo(), { change, how: "gone" };
+  const bytes = new Uint8Array(await held.arrayBuffer());
+  const file = new File([bytes], change.facts.name, { type: change.facts.mimeType });
+  const arrived = await sendMade({ person, local: change.fileId, bytes, facts: change.facts },
+    (parent, id) => upload(person, file, parent, () => undefined, new AbortController().signal, file.name, { id, appProperties: change.facts.appProperties }));
   // Where it is still open, its page goes on with the file it became.
-  new BroadcastChannel("leafen-drive-offline").postMessage({ local: change.fileId, id: made.id });
-  await fetch(`${CHANGES}/${encodeURIComponent(change.fileId)}`, { method: "DELETE", headers: { "X-Leafen-Owner": person, "X-Leafen-Saved": change.savedTime } });
-  return { change, how: "saved" };
+  new BroadcastChannel("leafen-drive-offline").postMessage({ local: change.fileId, ...arrived });
+  await letGo();
+  if (arrived.over !== undefined) return { ...await sendChanged({ ...change, fileId: arrived.id }), change };
+  return { change, how: arrived.rooted ? "rooted" : "saved" };
 }
 
 async function sendChanged(change: Change): Promise<Sent> {

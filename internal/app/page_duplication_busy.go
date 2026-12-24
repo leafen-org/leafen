@@ -1,8 +1,10 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -84,3 +86,29 @@ func pageDuplicationCopyUnfinishedUnder(app core.App, page *core.Record) (bool, 
 	}).Row(&busy)
 	return busy != 0, err
 }
+
+// awaitPageCopied has a request that adds to a database wait while a copy
+// reads the page it stands on, which holds it from changes until its windows
+// are done (page_duplication_hold.go): a moment for most pages. One still
+// held after pageCopiedRequestWait is refused as it is by any road.
+func awaitPageCopied(ctx context.Context, app core.App, pageID string) error {
+	deadline := time.Now().Add(pageCopiedRequestWait)
+	for {
+		held, err := pageDuplicationHeldFenceActive(app, pageID)
+		if err != nil || !held || !time.Now().Before(deadline) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(pageCopiedLook):
+		}
+	}
+}
+
+const (
+	// pageCopiedRequestWait is how long such a request waits, as one that
+	// copies a page being copied does (notionPageTemplateCopyWait).
+	pageCopiedRequestWait = notionPageTemplateCopyWait
+	pageCopiedLook        = 50 * time.Millisecond
+)

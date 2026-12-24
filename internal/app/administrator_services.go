@@ -18,6 +18,10 @@ func registerAdministratorServiceRoutes(event *core.ServeEvent) {
 	// Turning a service on or off (administrator_service_switches.go).
 	event.Router.PUT(apiRoot+"/admin/services/{service}", switchAdministratorService)
 	event.Router.POST(apiRoot+"/admin/services/restart", restartForServiceSwitches)
+	// The seat of primary owner of a service's workspaces (administrator_service_workspaces.go).
+	event.Router.GET(administratorServiceWorkspacesPath, listAdministratorServiceWorkspaces)
+	event.Router.GET(administratorServiceWorkspacesPath+"/{serviceWorkspaceId}/heirs", listAdministratorServiceHeirs)
+	event.Router.PUT(administratorServiceWorkspacesPath+"/{serviceWorkspaceId}/owner", handOnAdministratorServiceWorkspace)
 }
 
 // listAdministratorServices answers the server's services with their counts,
@@ -77,12 +81,20 @@ func administratorServiceLines(event *core.RequestEvent, pages administratorServ
 	if err != nil {
 		return administratorServiceList{}, err
 	}
-	set, _, _ := servicesFromEnvironment()
-	list := administratorServiceList{Items: []administratorService{pages}, SetByEnvironment: set, Restart: restoreRestartMode(event.App)}
+	setting := servicesFromEnvironment()
+	list := administratorServiceList{Items: []administratorService{pages}, SetByEnvironment: setting.set, SettingMistakes: setting.mistakes,
+		Restart: restoreRestartMode(event.App)}
+	if len(setting.mistakes) > 0 {
+		list.SettingNames = servicesSettingNames()
+	}
 	reader, _ := authenticatedUser(event)
 	readerID := ""
 	if reader != nil {
 		readerID = reader.Id
+	}
+	owner, err := serverOwner(event.App)
+	if err != nil {
+		return list, err
 	}
 	listed := map[string]bool{}
 	for _, service := range mountedServices {
@@ -104,6 +116,7 @@ func administratorServiceLines(event *core.RequestEvent, pages administratorServ
 			if line.ID == service.Name {
 				item.Name = serviceNameFor(ctx, event.App, service.Name, readerID)
 				item = serviceSwitchLine(service, item, wanted)
+				item.WorkspaceOwners = service.WorkspaceOwners.HandOn != nil && readerID != "" && readerID == owner
 				listed[service.Name] = true
 			}
 			list.Items = append(list.Items, item)

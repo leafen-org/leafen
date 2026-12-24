@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.webdav",
   "slug": "webdav",
-  "version": "1.1.46",
+  "version": "1.1.47",
   "name": { "en": "WebDAV drive", "ko": "WebDAV 드라이브" },
   "description": {
     "en": "Opens Leafen's pages and files as folders in Finder, Windows Explorer and Office over WebDAV, with a place for your own and shared files.",

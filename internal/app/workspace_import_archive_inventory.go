@@ -56,11 +56,12 @@ func inventoryWorkspaceImportArchiveEntities(
 					return workspaceImportStorageError(err)
 				}
 			}
-			if err := inventoryWorkspaceImportArchiveFileReferences(tx, "", entity.Value); err != nil {
+			if whole, err := takeWorkspaceImportArchiveFiles(tx, entity.Kind, entity.Value); err != nil {
 				return workspaceImportAt(err, place)
-			}
-			if err := storeWorkspaceImportArchiveEntity(tx, idSalt, sequence, descriptor.FormatVersion, entity); err != nil {
-				return workspaceImportAt(err, place)
+			} else if whole {
+				if err := storeWorkspaceImportArchiveEntity(tx, idSalt, sequence, descriptor.FormatVersion, entity); err != nil {
+					return workspaceImportAt(err, place)
+				}
 			}
 			counts[entity.Kind]++
 			sequence++
@@ -209,7 +210,7 @@ func storeWorkspaceImportArchiveEntity(
 	if entity.Kind == workspaceExportItemPage {
 		// A page keeps its parent so that a database page's sub-pages are
 		// found.
-		if rawParent, ok := entity.Value["parentId"].(string); ok && len(rawParent) <= maxGraphIdentifierLength {
+		if rawParent, ok := entity.Value["parentId"].(string); ok && len(rawParent) <= maxGraphBlockIdentifierLength {
 			parentID = rawParent
 		}
 	}
@@ -218,7 +219,7 @@ func storeWorkspaceImportArchiveEntity(
 		// comes back in order.
 		rawParent, parentOK := entity.Value["parentId"].(string)
 		rawPosition, positionOK := entity.Value["position"].(string)
-		if !parentOK || !positionOK || len(rawParent) > maxGraphIdentifierLength || len(rawPosition) > maxGraphPositionLength {
+		if !parentOK || !positionOK || len(rawParent) > maxGraphBlockIdentifierLength || len(rawPosition) > maxGraphPositionLength {
 			return workspaceImportInputError()
 		}
 		parentID, position = rawParent, rawPosition
@@ -227,7 +228,7 @@ func storeWorkspaceImportArchiveEntity(
 		if rawParent := entity.Value["parentId"]; rawParent != nil {
 			var ok bool
 			parentID, ok = rawParent.(string)
-			if !ok || strings.TrimSpace(parentID) != parentID || len(parentID) > maxGraphIdentifierLength {
+			if !ok || strings.TrimSpace(parentID) != parentID || len(parentID) > maxGraphBlockIdentifierLength {
 				return workspaceImportInputError()
 			}
 		}
@@ -273,8 +274,8 @@ func workspaceImportArchiveEntityIdentity(kind string, value map[string]any) (st
 	} else if kind == workspaceExportItemCustomEmoji || kind == workspaceExportItemTeamspace {
 		pageID = sourceID
 	}
-	if strings.TrimSpace(sourceID) != sourceID || sourceID == "" || len(sourceID) > maxGraphIdentifierLength ||
-		strings.TrimSpace(pageID) != pageID || pageID == "" || len(pageID) > maxGraphIdentifierLength {
+	if strings.TrimSpace(sourceID) != sourceID || sourceID == "" || len(sourceID) > maxGraphBlockIdentifierLength ||
+		strings.TrimSpace(pageID) != pageID || pageID == "" || len(pageID) > maxGraphBlockIdentifierLength {
 		return "", "", workspaceImportInputError()
 	}
 	return sourceID, pageID, nil

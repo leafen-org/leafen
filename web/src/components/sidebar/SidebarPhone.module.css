@@ -25,7 +25,8 @@
   white-space: nowrap;
 }
 .sidebar[data-phone="true"] .workspaceMenu { top: calc(100% + 4px); bottom: auto; max-width: calc(var(--phone-drawer-width, 87vw) - 20px); }
-.sidebar[data-phone="true"] .scroll { padding: 10px 0 20px; --tree-level-indent: 18px; --tree-leading-extra: 31px; }
+/* A card over the bottom bar (cornerCardPlace.css) leaves its room under the last row. */
+.sidebar[data-phone="true"] .scroll { padding: 10px 0 calc(20px + var(--leafen-early-access-room, 0px)); --tree-level-indent: 18px; --tree-leading-extra: 31px; }
 .sidebar[data-phone="true"] .section { margin: 0 0 12px; }
 /* Rows: section heads 13px/600,
    page rows 48px with 16px/400 names (a teamspace's pages 42px), and "+"
@@ -98,9 +99,9 @@
 .phoneTabBar > button svg { width: 24px; height: 24px; color: var(--icon-secondary); }
 .phoneTabBar > button:hover, .phoneTabBar > button:focus-visible, .phoneTabBar > button[aria-pressed="true"] { background: var(--bg-hover); outline: none; }
 .phoneTabBar .phoneTabCount { position: absolute; top: 3px; inset-inline-start: calc(50% + 4px); }
-.phoneTabBar > .phoneTabNew { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-blue); color: #fff; }
+.phoneTabBar > .phoneTabNew { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-blue-ground); color: #fff; }
 .phoneTabBar > .phoneTabNew svg { color: #fff; }
-.phoneTabBar > .phoneTabNew:hover, .phoneTabBar > .phoneTabNew:focus-visible { background: var(--accent-blue); filter: brightness(0.95); }
+.phoneTabBar > .phoneTabNew:hover, .phoneTabBar > .phoneTabNew:focus-visible { background: var(--accent-blue-ground); filter: brightness(0.95); }
 /* The phone drawer's rows under the tree: 40px each, 1px apart; a 26px icon 9px in or a 22px one 11px in, the
    name 42px in. */
 .phoneNavigation { display: flex; flex-direction: column; gap: 1px; margin-top: 8px; }

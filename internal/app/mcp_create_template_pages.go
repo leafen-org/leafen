@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -170,7 +172,7 @@ func createMCPTemplatePage(
 		FullWidth: definition.FullWidth, PageOnly: true,
 	})
 	if err != nil {
-		return notionMCPCreatedPage{}, nil, mcpCreatedTemplatePartly(templateID, err)
+		return notionMCPCreatedPage{}, nil, mcpTemplateNotMade(app, location, templateID, err)
 	}
 	warnings := written.Warnings
 	if strings.TrimSpace(definition.Content) != "" {
@@ -179,7 +181,7 @@ func createMCPTemplatePage(
 			PreserveInternalLinks: definition.PreserveInternalLinks != nil && *definition.PreserveInternalLinks,
 		})
 		if err != nil {
-			return notionMCPCreatedPage{}, warnings, mcpCreatedTemplatePartly(templateID, err)
+			return notionMCPCreatedPage{}, nil, mcpTemplateNotMade(app, location, templateID, err)
 		}
 		warnings = append(warnings, body.Warnings...)
 	}
@@ -189,9 +191,40 @@ func createMCPTemplatePage(
 	}, warnings, nil
 }
 
-// mcpCreatedTemplatePartly says a template was made but what the call gave
-// it couldn't all be written, and how to finish it.
-func mcpCreatedTemplatePartly(templateID string, err error) error {
-	return mcpInvalid("the template %s was made, but not all the call gave it was written (%s): finish it with notion-update-page on that ID",
-		templateID, strings.TrimSpace(err.Error()))
+// mcpTemplateNotMade takes back a template the call made and couldn't write
+// what it gave — a value or a line that doesn't read, a body its person can't
+// write — and says so before why, so a call sent again changed makes one
+// template. Left behind unnamed and empty, the next call's stood beside it in
+// the database's template menu (2026-12-22). One that can't be taken back,
+// under a legal hold, is named with how to finish it.
+func mcpTemplateNotMade(app core.App, location mcpDataSourceLocation, templateID string, cause error) error {
+	if err := takeBackMCPTemplate(app, location, templateID); err != nil {
+		app.Logger().Warn("leafen mcp template left part made", diagnosticCauseAttributes(err)...)
+		return mcpInvalid("the template %s was made, but not all the call gave it was written (%s): finish it with notion-update-page on that ID, "+
+			"or move it to the trash with notion-delete-pages", templateID, strings.TrimSpace(cause.Error()))
+	}
+	for sentinel, code := range map[error]string{errMCPToolInvalid: errorCodeMCPToolInvalid, errMCPScopeDenied: errorCodeMCPScopeDenied} {
+		if said, found := strings.CutPrefix(cause.Error(), code+": "); found && errors.Is(cause, sentinel) {
+			return fmt.Errorf("%w: no template was made: %s", sentinel, said)
+		}
+	}
+	return cause
+}
+
+// takeBackMCPTemplate removes the template a call has just made, with what it
+// wrote in it.
+func takeBackMCPTemplate(app core.App, location mcpDataSourceLocation, templateID string) error {
+	return app.RunInTransaction(func(txApp core.App) error {
+		organizationID, err := loadLegalHoldWorkspaceOrganization(txApp, location.WorkspaceID)
+		if err != nil {
+			return err
+		}
+		if err := assertNoActiveLegalHoldForPermanentDelete(txApp, organizationID, legalHoldDeletionTarget{
+			WorkspaceID: location.WorkspaceID, PageIDs: []string{templateID},
+		}); err != nil {
+			return err
+		}
+		announceDatabaseSettingsAfterCommit(txApp, location.PageID, location.ID, []string{templateID})
+		return deleteDatabaseTemplatesForGood(txApp, []string{templateID})
+	})
 }

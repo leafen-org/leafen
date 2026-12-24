@@ -1,13 +1,13 @@
 {
   "couldntCreateDatabase": "Databázi se nepodařilo vytvořit",
   "pasteRefused": "Obsah schránky je příliš velký, příliš hluboce vnořený nebo nepodporovaný. Nic nebylo vloženo. Zkopírujte menší část a zkuste to znovu.",
-  "pasteTooLarge": "Nic se nevložilo: jedno vložení pojme nejvýše {{lines}} řádků. Vložte ho po částech nebo importujte jako soubor.",
+  "pasteTooLarge": "Nic se nevložilo: jedno vložení pojme nejvýše {{lines}} řádků. Vložte obsah po částech, nebo ho importujte jako soubor.",
   "pasteLimits": "Zobrazit limity",
   "starter": {
     "getStarted": "Začít",
-    "region": "Spuštění stránky",
-    "actions": "Akce spuštění stránky",
-    "moreOptions": "Další možnosti spuštění",
+    "region": "Úvodní nabídka stránky",
+    "actions": "Akce úvodní nabídky stránky",
+    "moreOptions": "Další úvodní možnosti",
     "more": "Více",
     "creating": "Vytváření…",
     "database": "Databáze",
@@ -31,8 +31,8 @@
   },
   "content": {
     "loadingPageBody": "Načítání obsahu stránky",
-    "pageBodyUnavailable": "Tuto stránku nelze otevřít. Otevře se, až bude připojení obnoveno.",
-    "pageBodyAddressGone": "Stránku se nepodařilo otevřít: tato adresa už nevede do aplikace Leafen. Novou adresu zadejte do horního pruhu a stránku tam otevřete.",
+    "pageBodyUnavailable": "Tuto stránku se nepodařilo otevřít. Otevře se, jakmile se obnoví připojení.",
+    "pageBodyAddressGone": "Stránku se nepodařilo otevřít: tato adresa už nevede do Leafenu. Novou adresu zadejte do horního pruhu a stránku tam otevřete.",
     "pageBody": "Obsah stránky"
   },
   "colors": {
@@ -83,7 +83,7 @@
       "close": "Zavřít",
       "gallery": "Otevřít galerii",
       "photo": "Vyfotit",
-      "video": "Nahrát video"
+      "video": "Natočit video"
     }
   }
 }

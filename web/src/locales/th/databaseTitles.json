@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "ฐานข้อมูลใหม่",
-  "sourcesAnd": "และ",
   "sourcesMore_other": "{{names}} และอีก {{count}} รายการ",
   "dashboardTitle": "แดชบอร์ดใหม่"
 }

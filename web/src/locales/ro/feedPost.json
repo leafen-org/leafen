@@ -3,7 +3,7 @@
   "loading": "Se încarcă…",
   "bodyFailed": "Nu s-a putut încărca această postare",
   "readMore": "Deschide pentru a citi mai mult",
-  "showMore": "Arată mai mult",
+  "showMore": "Afișează mai mult",
   "commentsFor": "Comentarii la {{title}}",
   "unknownAuthor": "Cineva",
   "commentsFailed": "Nu s-au putut încărca comentariile",
@@ -19,6 +19,6 @@
   "replyCount_other": "{{count}} de răspunsuri",
   "replyCountMore_one": "{{count}}+ răspunsuri",
   "replyCountMore_few": "{{count}}+ răspunsuri",
-  "replyCountMore_other": "{{count}}+ răspunsuri",
+  "replyCountMore_other": "{{count}}+ de răspunsuri",
   "discussion": "Discuție"
 }

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { AltTextIcon, ArrowUpRightIcon, CropIcon, ImageAlignIcon, LinkPlusIcon, ZoomInIcon } from "@/icons/leafen";
 import type { FileMenuRowsMenu } from "./blockActionMenuFileRows";
 import type { BlockTurnChoice } from "./blockTurnInto";
@@ -67,22 +66,18 @@ function linkedFitInMenu(image: BlockMenuImage, sheet: boolean | undefined) {
 }
 
 /**
- * An image's own menu: replace, copy the
- * image, download, caption, its link and "추가 옵션" ›; then the block's
- * links, copy, move and delete; then comment and suggest. Its alignment is
+ * An image's own rows — replace, copy the image, download, caption, its link
+ * and "추가 옵션" › — with those every block has. Its alignment is
  * on the image's own tools, and its "맞춤" where it offers one
  * (imageAlignPlaces, linkedFitInMenu). A phone's sheet, an uploaded or a
- * linked image's:
- * "전환 ›" (an uploaded one's), "아래에 삽입", "바꾸기", "다운로드", "캡션",
- * a linked one's link, "추가 옵션 ›" — no "이미지 복사".
+ * linked image's, has no "이미지 복사".
  */
-export function addImageMenuRows<A extends { before?: ReactNode }>(menu: FileMenuRowsMenu<A>, block: ImageMenuRowsBlock, actions: readonly A[]) {
-  const { add, child, keyed, keysFor, t, divider } = menu;
+export function addImageMenuRows<A>(menu: FileMenuRowsMenu<A>, block: ImageMenuRowsBlock) {
+  const { add, child, keyed, keysFor, t } = menu;
   const { image } = block;
   if (block.turns) child("turn", t("blockHandle:menu.turnInto"));
   if (block.insertBelow) add("insert-below", t("blockHandle:menu.insertBelow"), block.insertBelow);
   add("replace", t("blockHandle:media.replace"), image.onReplace, { "data-image-action": "replace" });
-  actions[0].before = menu.head;
   if (!block.sheet) add("copy-image", t("blockHandle:media.copyImage"), image.onCopyImage, { "data-image-action": "copy-image" });
   add("download", t("blockHandle:media.download"), image.onDownload, { "data-image-action": "download" });
   if (block.captionVisible !== undefined) keyed(add("caption", t("blockHandle:media.caption"), block.toggleCaption, { "data-image-action": "caption" }), "toggleCaption");
@@ -90,18 +85,14 @@ export function addImageMenuRows<A extends { before?: ReactNode }>(menu: FileMen
   if (linkedFitInMenu(image, block.sheet)) child("align", t("blockHandle:media.fit"));
   else if (!image.managed) keyed(add("imageLink", image.link ? t("blockHandle:media.editImageLink") : t("blockHandle:media.addImageLink"), image.onEditLink), "imageLink");
   child("more", t("blockHandle:media.moreOptions"));
-  const blockRows = actions.length;
   if (image.onCopySource) add("copy-source", t("blockHandle:media.copySourceLink"), image.onCopySource, { "data-image-action": "copy-source" });
   if (block.onCopyLink) add("copy-link", t("blockHandle:menu.copyLinkToBlock"),
     block.onCopyLink, { "data-copy-block-link": true }, keysFor("copyBlockLink"));
   add("duplicate", t("blockHandle:menu.duplicate"), block.onDuplicate, undefined, keysFor("duplicateBlock"));
   add("move", t("blockHandle:menu.moveTo"), block.onMove, undefined, keysFor("moveBlock"));
   add("delete", t("blockHandle:menu.delete"), block.onDelete, { className: `${styles.menuItem} ${styles.menuItemDanger}` }, keysFor("deleteBlock"));
-  actions[blockRows].before = divider;
-  const talkRows = actions.length;
   if (block.onComment) add("comment", t("blockHandle:menu.comment"), block.onComment, { "data-block-comment": true }, keysFor("addComment"));
   if (block.onSuggest) add("suggest", t("blockHandle:menu.suggestEdits"), block.onSuggest, { "data-block-suggest": true }, keysFor("suggestEdits"));
-  if (actions[talkRows]) actions[talkRows].before = divider;
   menu.presentHere();
 }
 

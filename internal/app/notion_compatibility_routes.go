@@ -253,7 +253,11 @@ func notionCompatibilityErrorAt(
 		return writeNotionError(event, status, code, message, data, "response", code, cause, position)
 	}
 	// So is a page an operation holds for a while (notion_held_page.go).
-	if isSQLiteBusyError(cause) || notionHeldAnswer(event, status, code, cause) {
+	if words := notionHeldBack(event, status, cause); words != "" {
+		// For long, it says why and what frees it (undo_hold_refusals.go); its
+		// content being replaced, that too (page_replacing_refusal.go).
+		status, code, message, data = http.StatusConflict, "conflict_error", words, nil
+	} else if isSQLiteBusyError(cause) || notionHeldAnswer(event, status, code, cause) {
 		status, code, message, data = http.StatusConflict, "conflict_error", notionConflictWhileSaving, nil
 	} else if status >= http.StatusInternalServerError {
 		// And one the database's storage failed, by whether it passes (notion_storage_answer.go).

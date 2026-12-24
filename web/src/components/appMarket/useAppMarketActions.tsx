@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AppInstallFlow } from "@/components/admin/AppInstallFlow";
 import { installedLine } from "@/components/admin/appInstallWords";
-import { isPlatformPackage } from "@/components/admin/platformAppsApi";
+import { isPlatformPackage } from "@/components/admin/platformPackageFile";
 import { usePlatformAppInstall } from "@/components/admin/usePlatformAppInstall";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import { useOptionalProductToast } from "@/lib/productToast";

@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Chiudi selettore di icone",
     "label": "Seleziona un'icona"
   },
   "tabs": {
@@ -20,10 +19,9 @@
     "gridLabel": "Emoji",
     "noResults": "Nessuna icona corrisponde a “{{query}}”. Prova con un'altra parola o rimuovi il filtro.",
     "noMatches": "Nessun risultato",
-    "clearFilter": "Cancella input",
     "skinTone": "Seleziona tonalità della pelle",
     "tones": {
-      "0": "Predefinito",
+      "0": "Default",
       "1": "Pelle chiara",
       "2": "Pelle medio-chiara",
       "3": "Pelle media",
@@ -31,8 +29,8 @@
       "5": "Pelle scura"
     },
     "groups": {
-      "recent": "Recente",
-      "callout": "In evidenza",
+      "recent": "Recenti",
+      "callout": "Callout",
       "people": "Persone",
       "nature": "Animali e natura",
       "food": "Cibo e bevande",
@@ -50,10 +48,10 @@
   "icons": {
     "searchLabel": "Cerca icone",
     "randomLabel": "Casuale",
-    "colorLabel": "Seleziona il colore dell'icona, {{color}} selezionato",
-    "colorTip": "Seleziona il colore dell'icona",
+    "colorLabel": "Scegli colore icona, {{color}} selezionato",
+    "colorTip": "Scegli colore icona",
     "colorGroupLabel": "Colore dell'icona",
-    "setColorLabel": "Imposta il colore su {{color}}",
+    "setColorLabel": "Imposta colore su {{color}}",
     "sectionLabel": "Icone",
     "recentLabel": "Recenti",
     "gridLabel": "Icone",
@@ -86,12 +84,12 @@
   },
   "custom": {
     "uploadFailed": "Impossibile caricare l'immagine",
-    "added": "{{name}} è stato aggiunto al tuo spazio di lavoro",
-    "addToLibrary": "Aggiungi alla raccolta di emoji dello spazio di lavoro",
+    "added": "{{name}} è stata aggiunta al tuo spazio di lavoro",
+    "addToLibrary": "Aggiungi alla libreria emoji dello spazio di lavoro",
     "back": "Indietro",
     "link": {
       "or": "o",
-      "placeholder": "Incolla il link di un'immagine...",
+      "placeholder": "Incolla il link di un'immagine…",
       "next": "Avanti",
       "noImage": "Nessuna immagine trovata a questo link.",
       "pasteAnother": "Prova un altro link con {{mod}}+V."
@@ -101,10 +99,10 @@
     "add": {
       "button": "Aggiungi emoji",
       "title": "Aggiungi emoji personalizzata",
-      "hint": "Chiunque nello spazio di lavoro può usare l'emoji che aggiungi.",
+      "hint": "Chiunque nello spazio di lavoro può usare l'emoji che aggiungi",
       "upload": "Carica un'immagine",
-      "name": "Nome dell'emoji",
-      "namePlaceholder": "divertiti",
+      "name": "Nome emoji",
+      "namePlaceholder": "foglia-felice",
       "cancel": "Annulla",
       "save": "Salva",
       "preview": "Anteprima",
@@ -115,7 +113,7 @@
       "title": "Modifica emoji personalizzata"
     },
     "deleted": "(eliminata)",
-    "edited": "{{name}} è stato modificato"
+    "edited": "{{name}} è stata modificata"
   },
   "pageIconCard": {
     "title": "Icona della pagina"

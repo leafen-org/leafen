@@ -1,5 +1,5 @@
 {
-  "partial": "Bahagi lamang ng ilang dokumento rito ang hinahanap",
+  "partial": "Bahagi lang ng ilang dokumento rito ang hinahanapan",
   "searchPlaceholder": "Maghanap sa {{workspace}}…",
   "scope": {
     "label": "Lahat ng workspace",
@@ -16,16 +16,16 @@
     "favorites": "Mga paborito",
     "results": "Mga resulta"
   },
-  "searchingDetail": "Naghahanap...",
-  "searchingPageContent": "Naghahanap sa nilalaman ng pahina...",
+  "searchingDetail": "Naghahanap…",
+  "searchingPageContent": "Naghahanap sa nilalaman…",
   "indexBacklog": "Ilan sa mga kamakailang pagbabago ay ini-index pa at maaaring hindi pa lumitaw.",
   "noPagesFound": "Walang natagpuang page",
   "contentState": {
     "label": "Nilalaman",
     "active": "Lahat ng page (hindi naka-archive)",
-    "archived": "Naka-archive na page lang",
+    "archived": "Mga naka-archive na page lang",
     "all": "Lahat ng page (kasama ang naka-archive)",
-    "verified": "Beripikadong page lang"
+    "verified": "Mga na-verify na page lang"
   },
   "filters": {
     "label": "Mga filter ng paghahanap",
@@ -57,16 +57,16 @@
     "month": "Huling 30 araw",
     "reset": "I-reset",
     "fields": {
-      "created": "Nilikha",
-      "edited": "Huling binago"
+      "created": "Ginawa",
+      "edited": "Huling na-edit"
     }
   },
   "sort": {
     "best": "Pinakamahusay na tugma",
-    "edited_desc": "Huling binago: Pinakabago muna",
-    "edited_asc": "Huling binago: Pinakaluma muna",
-    "created_desc": "Nilikha: Pinakabago muna",
-    "created_asc": "Nilikha: Pinakaluma muna"
+    "edited_desc": "Huling na-edit: Pinakabago muna",
+    "edited_asc": "Huling na-edit: Pinakaluma muna",
+    "created_desc": "Ginawa: Pinakabago muna",
+    "created_asc": "Ginawa: Pinakaluma muna"
   },
   "databaseBadge": "Database",
   "templateBadge": "Template",
@@ -74,12 +74,12 @@
   "resultsHead": "Mga resulta ng paghahanap",
   "resultsCount": "Mga resulta ng paghahanap ({{count}})",
   "resultsCountMore": "Mga resulta ng paghahanap ({{count}}+)",
-  "editedAt": "Binago {{time}}",
+  "editedAt": "Na-edit {{time}}",
   "editedTime": {
     "now": "ngayon lang",
-    "minutes": "{{minutes}}m nakalipas",
-    "hours": "{{hours}}h nakalipas",
-    "days": "{{days}}d nakalipas"
+    "minutes": "{{minutes}} min ang nakalipas",
+    "hours": "{{hours}} oras ang nakalipas",
+    "days": "{{days}} araw ang nakalipas"
   },
   "highlights": {
     "label": "Mga highlight",
@@ -91,7 +91,7 @@
   },
   "footer": {
     "openInNewTab": "Buksan sa bagong tab",
-    "commandSearch": "Paghahanap ng command",
+    "commandSearch": "Command Search",
     "commandSearchEdit": "I-click para i-edit ang shortcut",
     "commandSearchTipHeader": "Maghanap kahit saan",
     "commandSearchTip": "Maghanap anumang oras, kahit naka-minimize ang Leafen: pindutin ang {{shortcut}} o i-click ang <icon></icon> sa menu bar."
@@ -102,7 +102,7 @@
   },
   "noResults": {
     "title": "Walang resulta",
-    "inTrash": "Maaaring nasa mga na-delete na page ang hinahanap mo.",
+    "inTrash": "Maaaring nasa mga na-delete na page ang hinahanap mo",
     "searchTrash": "Maghanap sa mga na-delete na page"
   },
   "visits": {
@@ -113,8 +113,8 @@
     "older": "Mas luma"
   },
   "preview": {
-    "equation": "Ekwasyon",
-    "inlineEquation": "Ekwasyon",
+    "equation": "Equation",
+    "inlineEquation": "Equation",
     "pdf": "PDF",
     "file": "File",
     "audio": "Audio",

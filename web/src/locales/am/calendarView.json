@@ -11,21 +11,21 @@
     "nextWeek": "ቀጣዩ ሳምንት",
     "nextMonth": "ቀጣዩ ወር"
   },
-  "gridAriaLabel": "{{title}} የቀን መቁጠሪያ",
+  "gridAriaLabel": "የ{{title}} ቀን መቁጠሪያ",
   "cell": {
     "ariaLabel_one": "{{date}}፣ {{count}} ንጥል",
     "ariaLabel_other": "{{date}}፣ {{count}} ንጥሎች",
     "newRowAriaLabel": "በ{{date}} ላይ አዲስ ረድፍ"
   },
   "card": {
-    "openAriaLabelWithDate": "{{title}} ክፈት፣ ለ{{date}} የተያዘ"
+    "openAriaLabelWithDate": "{{title}}ን ክፈት፣ ለ{{date}} የተያዘ"
   },
   "property": {
     "dateDefaultName": "ቀን"
   },
   "phone": {
-    "previousDay": "ወደ ቀዳሚው ቀን ይሂዱ",
-    "nextDay": "ወደ ቀጣዩ ቀን ይሂዱ",
+    "previousDay": "ወደ ቀዳሚው ቀን ሂድ",
+    "nextDay": "ወደ ቀጣዩ ቀን ሂድ",
     "newItem": "አዲስ ንጥል"
   }
 }

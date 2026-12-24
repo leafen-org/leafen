@@ -5,17 +5,17 @@
   "route": {
     "trash": "Tupio",
     "settings": "Mipangilio",
-    "apps": "Programu-ongezo za kurasa",
+    "apps": "Programu-jalizi za kurasa",
     "people": "Watu",
     "noAccess": "Ukurasa ambao huna ufikiaji nao",
-    "notFound": "Ukurasa haujapatikana"
+    "notFound": "Ukurasa ambao haukupatikana"
   },
   "developerBar": {
     "label": "Upau wa msanidi",
     "user": "Mtumiaji",
     "workspace": "Nafasi ya kazi",
     "page": "Ukurasa",
-    "copy": "Nakili kitambulisho ({{id}})",
+    "copy": "Nakili ID ({{id}})",
     "hide": "Ficha upau wa msanidi"
   },
   "closeSidebar": "Funga upau wa kando"

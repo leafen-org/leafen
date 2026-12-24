@@ -33,7 +33,7 @@ export function RenameDialog({ file, onClose, onDone }: { file: OfficeFile; onCl
   );
 }
 
-/** Asks before a file goes to the trash, as the original's home does: the window itself takes the keys, neither of its buttons. */
+/** Asks before a file goes to the trash: the window itself takes the keys, neither of its buttons. */
 export function TrashDialog({ file, onClose, onDone }: { file: OfficeFile; onClose: () => void; onDone: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), []);

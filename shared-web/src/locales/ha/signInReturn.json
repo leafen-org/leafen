@@ -1,0 +1,12 @@
+{
+  "title": "Haɗa asusu",
+  "body": "Haɗa asusunku na {service} da Leafen na {name}",
+  "app": "Manhajar {app} za ta yi amfani da wannan asusun.",
+  "help": "Ku zaɓi Haɗa ne kawai idan ku da kanku kuka fara wannan. Idan sunan ba naku ba ne, ku zaɓi Soke.",
+  "connect": "Haɗa",
+  "cancel": "Soke",
+  "trialTitle": "Gwada shiga",
+  "trialBody": "Nuna wa {name} abin da {service} ke faɗi game da ku",
+  "trialHelp": "Ku zaɓi Nuna ne kawai idan ku da kanku kuke gwada wannan shigar. Idan sunan ba naku ba ne, ku zaɓi Soke.",
+  "trialConnect": "Nuna"
+}

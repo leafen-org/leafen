@@ -29,6 +29,10 @@ var (
 		"GET /pages/{pageId}/verification reads it now (/pages/{pageId}/databases/{blockId}/verification for a database)")
 )
 
+// wikiWorkspaceBusyReason says another wiki change of the workspace is under
+// way, one at a time.
+const wikiWorkspaceBusyReason = "another wiki change in this workspace is still running; try again when it finishes"
+
 // errWikiPageBusy is a page a wiki change on it or a page above it holds
 // until the change finishes.
 var errWikiPageBusy = wikiStateRefused("a wiki change on this page or a page above it is still running; try again when it finishes")

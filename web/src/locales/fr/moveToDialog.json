@@ -1,16 +1,16 @@
 {
   "title": "Déplacer vers",
   "private": {
-    "label": "Pages privées",
-    "path": "Vous seul·e pouvez voir ces pages"
+    "label": "Privé",
+    "path": "Vous êtes la seule personne à voir ces pages"
   },
   "teamspace": {
     "path": "Espace d’équipe"
   },
   "search": {
     "label": "Rechercher une destination",
-    "placeholder": "Déplacer la page vers…",
-    "addToPlaceholder": "Rechercher la page où ajouter ce contenu…"
+    "placeholder": "Déplacer vers…",
+    "addToPlaceholder": "Rechercher une page où l’ajouter…"
   },
   "dialog": {
     "closeLabel": "Fermer la fenêtre de déplacement"
@@ -18,7 +18,7 @@
   "results": {
     "empty": "Aucun résultat",
     "loadMore": "Charger plus",
-    "suggested": "Suggérées",
+    "suggested": "Suggestions",
     "pages": "Pages",
     "teamspaces": "Espaces d’équipe"
   },
@@ -27,40 +27,46 @@
   },
   "toast": {
     "lockedParent": "La page se trouve dans un parent verrouillé",
-    "locked": "Cette page est verrouillée",
+    "locked": "Page verrouillée",
     "moved": "Page déplacée",
     "moveFailed": "Impossible de déplacer la page",
     "moveClosedPages": "Certaines pages sous cette page vous sont fermées, elle ne peut donc pas être déplacée",
-    "copied": "{{title}} dupliqué dans {{workspace}}",
+    "copied": "{{title}} dupliqué vers {{workspace}}",
+    "copiedCount_one": "{{count}} page dupliquée vers {{workspace}}",
+    "copiedCount_many": "{{count}} pages dupliquées vers {{workspace}}",
+    "copiedCount_other": "{{count}} pages dupliquées vers {{workspace}}",
     "copyFailed": "Impossible de dupliquer la page",
-    "copyBlockedByOrganization": "Les paramètres de sécurité de cet espace de travail empêchent ses pages d’être déplacées ou dupliquées vers d’autres espaces de travail.",
+    "copyBlockedByOrganization": "Les paramètres de sécurité de cet espace de travail empêchent ses pages d’être déplacées ou dupliquées vers d’autres espaces de travail",
     "movedCountTo_one": "{{count}} page déplacée vers {{place}}",
     "movedCountTo_many": "{{count}} pages déplacées vers {{place}}",
     "movedCountTo_other": "{{count}} pages déplacées vers {{place}}",
-    "movedTo": "{{title}} déplacée(s) vers {{place}}",
-    "movedOne": "{{title}} déplacé·e",
+    "movedTo": "{{title}} déplacé vers {{place}}",
+    "movedOne": "{{title}} déplacé",
     "movedCount_one": "{{count}} page déplacée",
     "movedCount_many": "{{count}} pages déplacées",
     "movedCount_other": "{{count}} pages déplacées",
-    "go": "Consulter",
+    "go": "Voir",
     "undo": "Annuler"
   },
   "privateConfirm": "Rendre cette page privée ?",
   "privateConfirmDetail": "Personne d’autre que vous ne pourra ouvrir cette page.",
   "intoTeamspaceConfirm": "Déplacer cette page dans {{teamspace}} ?",
+  "intoTeamspaceConfirm_unnamed": "Déplacer cette page dans cet espace d’équipe ?",
   "intoTeamspaceConfirmDetail": "Son partage propre laisse place aux accès des membres de {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "Son partage propre laisse place aux accès des membres de l’espace d’équipe.",
   "intoTeamspaceConfirmAction": "Déplacer",
-  "intoTeamspaceFallback": "cet espace d’équipe",
   "tree": {
-    "expand": "Agrandir",
-    "collapse": "Réduire",
-    "empty": "Aucune page à l’intérieur"
+    "expand": "Déplier",
+    "collapse": "Replier",
+    "empty": "Aucune page"
   },
   "copy": {
     "notice": "Les pages ne peuvent pas être déplacées entre espaces de travail, mais vous pouvez les dupliquer.",
     "searchPlaceholder": "Dupliquer la page…",
-    "title": "La page sera dupliquée, et non déplacée",
+    "title": "La page sera dupliquée, pas déplacée",
     "stays": "L’original reste ici, intact ; une copie est créée dans l’espace de travail que vous avez choisi.",
+    "titleMany": "Les pages seront dupliquées, pas déplacées",
+    "staysMany": "Les originaux restent ici, intacts ; des copies sont créées dans l’espace de travail que vous avez choisi.",
     "mayDiffer": "La copie peut ne pas tout reprendre : les liens, les relations, les autorisations, l’historique des versions et d’autres éléments peuvent être rompus.",
     "confirmAction": "Dupliquer",
     "progress": "Duplication de la page",
@@ -70,12 +76,13 @@
     "notice": "Vous pouvez la déplacer ou la dupliquer vers un autre espace de travail. Le déplacement met fin aux partages de cet espace de travail et aux relations avec les bases de données qui restent ici.",
     "preparing": "Vérification du déplacement…",
     "chooseTitle": "Dupliquer ou déplacer la page vers {{workspace}}",
-    "closedPages_one": "{{count}} page sous cette page vous est fermée, elle ne peut donc pas être déplacée. La duplication ne reprend que les pages que vous pouvez ouvrir.",
-    "closedPages_many": "{{count}} pages sous cette page vous sont fermées, elle ne peut donc pas être déplacée. La duplication ne reprend que les pages que vous pouvez ouvrir.",
-    "closedPages_other": "{{count}} pages sous cette page vous sont fermées, elle ne peut donc pas être déplacée. La duplication ne reprend que les pages que vous pouvez ouvrir.",
+    "closedPages_one": "{{count}} page sous cette page vous est fermée : la page ne peut donc pas être déplacée. La duplication ne reprend que les pages que vous pouvez ouvrir.",
+    "closedPages_many": "{{count}} pages sous cette page vous sont fermées : la page ne peut donc pas être déplacée. La duplication ne reprend que les pages que vous pouvez ouvrir.",
+    "closedPages_other": "{{count}} pages sous cette page vous sont fermées : la page ne peut donc pas être déplacée. La duplication ne reprend que les pages que vous pouvez ouvrir.",
     "duplicateNote": "Dupliquer laisse l’original ici intact et crée une copie à une nouvelle adresse dans l’espace de travail choisi. La copie peut ne pas tout reprendre : les liens, les relations, les autorisations, l’historique des versions et d’autres éléments peuvent être rompus.",
-    "moveNote": "Déplacer emporte la page avec ses sous-pages et ses bases de données, en conservant leurs adresses, ainsi que ses commentaires, son historique des versions et ses favoris, et ne laisse rien ici. Le déplacement rompt ce qui en dépend.",
-    "nothingCut": "Aucune relation ni aucun partage n’est coupé.",
+    "moveNote": "Déplacer emporte la page avec ses sous-pages et ses bases de données, en conservant leurs adresses, ainsi que ses commentaires, son historique des versions et ses favoris, et ne laisse rien ici.",
+    "cutsFollow": "Voici ce que le déplacement fait perdre.",
+    "nothingCut": "Aucune relation ni aucun partage ne sera perdu.",
     "cutRelations_one": "{{count}} relation vers une base de données qui reste ici ({{valuesText}}) est coupée et déplacée vers les propriétés supprimées.",
     "cutRelations_many": "{{count}} relations vers des bases de données qui restent ici ({{valuesText}}) sont coupées et déplacées vers les propriétés supprimées.",
     "cutRelations_other": "{{count}} relations vers des bases de données qui restent ici ({{valuesText}}) sont coupées et déplacées vers les propriétés supprimées.",
@@ -103,9 +110,9 @@
     "acrossSynced_one": "{{count}} bloc synchronisé dont l’original et la copie se retrouvent dans des espaces de travail différents ne montre son contenu qu’aux personnes qui peuvent ouvrir les deux.",
     "acrossSynced_many": "{{count}} blocs synchronisés dont l’original et la copie se retrouvent dans des espaces de travail différents ne montrent leur contenu qu’aux personnes qui peuvent ouvrir les deux.",
     "acrossSynced_other": "{{count}} blocs synchronisés dont l’original et la copie se retrouvent dans des espaces de travail différents ne montrent leur contenu qu’aux personnes qui peuvent ouvrir les deux.",
-    "cutLinkedViews_one": "{{count}} base de données liée qui affiche une base de données entre les deux espaces de travail perd sa source de données.",
-    "cutLinkedViews_many": "{{count}} bases de données liées qui affichent une base de données entre les deux espaces de travail perdent leur source de données.",
-    "cutLinkedViews_other": "{{count}} bases de données liées qui affichent une base de données entre les deux espaces de travail perdent leur source de données.",
+    "cutLinkedViews_one": "{{count}} base de données liée qui affiche une base de données de l’autre espace de travail perd sa source de données.",
+    "cutLinkedViews_many": "{{count}} bases de données liées qui affichent une base de données de l’autre espace de travail perdent leur source de données.",
+    "cutLinkedViews_other": "{{count}} bases de données liées qui affichent une base de données de l’autre espace de travail perdent leur source de données.",
     "sharedFiles_one": "{{count}} fichier utilisé aussi par d’autres pages reste dans cet espace de travail.",
     "sharedFiles_many": "{{count}} fichiers utilisés aussi par d’autres pages restent dans cet espace de travail.",
     "sharedFiles_other": "{{count}} fichiers utilisés aussi par d’autres pages restent dans cet espace de travail.",
@@ -113,7 +120,7 @@
     "progress": "Déplacement de la page"
   },
   "workspace": {
-    "label": "Espace de travail : {{name}}",
+    "label": "Espace de travail : {{name}}",
     "menuLabel": "Espaces de travail",
     "pagesStayIn": "Les paramètres de sécurité de cet espace de travail empêchent ses pages d’être déplacées ou dupliquées vers d’autres espaces de travail."
   },

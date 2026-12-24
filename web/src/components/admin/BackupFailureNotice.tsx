@@ -13,7 +13,7 @@ import { afterStart } from "../../lib/startSettled";
 import { replicationFailureText, scheduledBackupFailureText } from "./scheduledBackupFailure";
 import styles from "./BackupFailureNotice.module.css";
 import { BandControls, BandWords } from "./BandWords";
-import { joinSentences } from "@/lib/sentenceGap";
+import { joinSentences, listed } from "@/lib/sentenceGap";
 
 // From the second failure in a row, as the mail to administrators.
 const NOTICE_FAILURES = 2;
@@ -152,7 +152,7 @@ export function useBackupNotice(session: Session, administrator: boolean, openSe
     );
   }
   if (band.kind === "damaged") {
-    const text = t("damage.notice", { files: band.files.join(", ") });
+    const text = t("damage.notice", { files: listed(band.files) });
     return (
       <div className={styles.notice} role="status" data-data-damage-notice>
         <span className={styles.text} title={text}>{text}</span>

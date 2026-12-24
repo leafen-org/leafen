@@ -115,6 +115,14 @@ func (r *durableJobRunner) publishNotionImportChunk(job storedJob, payload notio
 			payload.PublicationCursor = pages[len(pages)-1].PageID
 		}
 		if !hasMore {
+			// A wiki shows as one as it is published (notion_import_wiki.go),
+			// its pages where they sit in it (notion_import_wiki_places.go).
+			if err := markNotionImportWikis(txApp, current.ID); err != nil {
+				return err
+			}
+			if err := placeNotionImportWikiPages(txApp, current, payload); err != nil {
+				return err
+			}
 			// A migration's run then makes its plan's property changes.
 			changes, err := notionMigrationRestructures(txApp, current.Owner, payload)
 			if err != nil {

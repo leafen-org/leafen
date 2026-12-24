@@ -27,6 +27,8 @@ type notionMCPFetchInput struct {
 	// IncludeDiscussions names a page's discussions (mcp_fetch_discussions.go).
 	IncludeDiscussions bool `json:"include_discussions,omitzero" jsonschema:"Also name the page's discussions: <page-discussions> with how many are open and the first few, and in its content <span discussion-urls> around words one was left on; notion-get-comments takes these discussion:// addresses"`
 	IncludeFileURLs    bool `json:"include_file_urls,omitzero" jsonschema:"Also give each uploaded file's download address: references maps its notion-file-block:// address to one, which expires in a few minutes"`
+	// MoreIDs are read in the same call (mcp_fetch_more.go).
+	MoreIDs []string `json:"more_ids,omitempty" jsonschema:"Up to 50 others to read in the same call, such as a database's rows, each given as id is: they come in more, in this order, with their data source's schema once"`
 }
 
 type leafenMCPFetchInput struct {
@@ -43,7 +45,7 @@ type mcpFetchInput struct {
 }
 
 type notionMCPUpdatePageInput struct {
-	PageID                 string                        `json:"page_id" jsonschema:"Notion page ID"`
+	PageID                 string                        `json:"page_id" jsonschema:"The page's ID, or that of a database on a page of its own, for that page's look and title"`
 	Command                string                        `json:"command" jsonschema:"replace_content, insert_content, update_content, update_properties, apply_template or update_verification"`
 	NewString              string                        `json:"new_str,omitempty" jsonschema:"Required for replace_content: the whole new content, in Leafen page Markdown; \"\" empties the page. A long one can come from a file: new_str_file_upload_id"`
 	NewStrFileUploadID     string                        `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call: the file_upload_id of a .md file uploaded by notion-create-file-upload, its text read and checked as new_str is"`
@@ -140,17 +142,26 @@ func registerMCPPageTools(
 ) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-fetch", Title: "Fetch Leafen content",
-		Description: "Fetch one page, database or block by ID or address, a collection:// data source or a view:// saved view. The answer names what was read in metadata.type and gives it in text: a page's ancestors, properties (a database page's as SQLite values, followed by its data source's SQLite table), icon and Markdown content; a database's data sources and views; a data source's configurable state and SQLite table; a view's configuration; a block's words and the blocks it holds. A page's or a block's answer opens with the time of its last edit, which changes only when it does. " +
+		Description: "Fetch one page, database or block by ID or address, a collection:// data source or a view:// saved view, and several in one call with more_ids. The answer names what was read in metadata.type and gives it in text: a page's ancestors, properties (a database page's as SQLite values, followed by its data source's SQLite table), icon and Markdown content; a database's data sources and views; a data source's configurable state and SQLite table; a view's configuration; a block's words and the blocks it holds. A page's or a block's answer opens with the time of its last edit, which changes only when it does. " +
 			"Pages use Leafen page Markdown; pass " + notionPageMarkdownSpecURI + " as id to read its specification. " +
 			"Uploaded files are named by stable notion-file-block:// addresses: keep them as written when editing or copying Markdown; notion-get-file-download-urls, or include_file_urls, gives their download addresses. A page's " + mcpVerificationSaid + ".",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPFetchInput) (*mcp.CallToolResult, notionMCPFetchOutput, error) {
+		if err := checkMCPFetchMore(input); err != nil {
+			return nil, notionMCPFetchOutput{}, err
+		}
+		if len(input.MoreIDs) > 0 {
+			ctx = withMCPSchemasOnce(ctx)
+		}
 		result, output, err := fetchMCPNotionObject(ctx, app, input.ID, input.IncludeDiscussions)
 		if err == nil {
 			err = mcpFetchFileFacts(ctx, app, &output, input.ID, input.IncludeFileURLs)
 		}
 		if err == nil && input.IncludeBlocks && output.Metadata.Type == "page" {
 			output.Blocks, output.BlocksNextCursor, err = mcpFetchedPageBlocks(ctx, app, mcpLocalID(app, input.ID), input.BlocksCursor)
+		}
+		if err == nil {
+			err = mcpFetchMore(ctx, app, &output, input)
 		}
 		return result, output, err
 	})
@@ -170,7 +181,7 @@ func registerMCPPageTools(
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-duplicate-page", Title: "Duplicate a Leafen page",
-		Description: "Duplicate a page beside it. The answer names the copy (page_id, page_url), which fills in after it; notion-get-async-task with that page_id says when it is done.",
+		Description: "Duplicate a page beside it. The answer names the copy (page_id, page_url): a database page's or a template's is there at once, any other fills in after it, and notion-get-async-task with that page_id says when it is done.",
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPDuplicatePageInput) (*mcp.CallToolResult, notionMCPDuplicatePageOutput, error) {
 		result, output, err := duplicateMCPPage(ctx, request, app, input)
 		return result, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.PageID))

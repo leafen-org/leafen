@@ -2,32 +2,36 @@
   "region": "Vodič kroz Notion token",
   "steps": [
     {
-      "title": "Otvorite stranicu s tokenom iz Leafena",
-      "caption": "U Leafenu “Otvori Notion stranicu s tokenom” otvara Notionove razvojne alate u novoj kartici."
+      "title": "Otvorite stranicu tokena iz Leafena",
+      "caption": "U Leafenu „Otvori stranicu Notion tokena” otvara Notionove razvojne alate u novoj kartici."
     },
     {
       "title": "Stvorite vezu",
-      "caption": "Na app.notion.com/developers/connections (Developer connections u Notionovim razvojnim alatima) kliknite “Nova veza”."
+      "caption": "Na app.notion.com/developers/connections („Developer connections” u Notionovim razvojnim alatima) kliknete „New connection”."
     },
     {
-      "title": "Dajte joj naziv i stvorite ju",
-      "caption": "Naziv upišete u “Naziv veze”, primjerice Leafen, ostavite “API token” i kliknite “Stvori vezu”."
+      "title": "Dajte joj naziv i stvorite je",
+      "caption": "U „Connection name” upišete naziv, primjerice Leafen, ostavite „API token”, „Token expiration” ostavite na „No expiration” i kliknete „Create connection”."
     },
     {
       "title": "Odaberite stranice za premještanje",
-      "caption": "U vezi, u “Pristupu sadržaju”, kliknite “Uredi pristup”, odaberite stranice najviše razine za premještanje i kliknite “Spremi”."
+      "caption": "U odjeljku „Content access” te veze kliknete „Edit access”, otvorite grupe (svoje timske prostore, privatne stranice i tako dalje), označite stranice najviše razine koje želite premjestiti i kliknete „Save”."
+    },
+    {
+      "title": "Odaberite što smije čitati",
+      "caption": "Niže u odjeljku „Configuration”, pod „Capabilities”, označeni su „Read content” i „Read comments”, a odabrano je „Read user information including email addresses”."
     },
     {
       "title": "Kopirajte API token",
-      "caption": "U “Konfiguraciji” provjerite je li “Čitanje sadržaja” označeno i kopirajte token (ntn_…) pored polja “API token”."
+      "caption": "Na vrhu odjeljka „Configuration” kopirate token (ntn_…) gumbom za kopiranje pokraj „API token”."
     },
     {
-      "title": "Stavite token u Leafen",
-      "caption": "Kad se vratite u Leafen, zalijepite token u polje “Notion API token” i kliknite “Spremi token”."
+      "title": "Unesite token u Leafen",
+      "caption": "Natrag u Leafenu zalijepite token u polje „Notion API token” i kliknete „Spremi token”."
     },
     {
-      "title": "Odaberite što ćete premjestiti",
-      "caption": "Odaberite stranice i baze podataka za premještanje iz onoga što veza obuhvaća. Pretraga pronalazi i dublje stranice."
+      "title": "Odaberite što premjestiti",
+      "caption": "Između onoga čemu veza može pristupiti odaberete stranice i baze podataka za premještanje. Pretraga pronalazi i dublje stranice."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Razvojni alati",
-    "devConnections": "Veze za razvojne programere",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Početak",
+      "Get started",
       "Workers",
-      "Veze za programere",
-      "Osobni pristupni tokeni",
-      "MCP tokeni"
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Novo",
-    "newConnection": "Nova veza",
-    "columns": [
-      "Veza",
-      "Instalira se u",
-      "Vrsta autentifikacije",
-      "Vlasnik",
-      "Stvoreno"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Moj radni prostor",
-    "modalTitle": "Nova veza",
-    "modalLead": "Veza omogućuje aplikacijama, agentima i tijekovima rada da se prijave u Notion. Može obuhvatiti jedan ili više radnih prostora.",
-    "nameLabel": "Naziv veze",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Način autentifikacije",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
     "apiToken": "API token",
-    "apiTokenDesc": "Fiksni API token za jedan radni prostor, koji dijele suradnici, s vlastitim postavkama pristupa. Ne može se objaviti na Marketplaceu.",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 po korisniku, doseže samo ono što prijavljeni korisnik smije. Radi u više radnih prostora i može ići na Marketplace.",
-    "terms": "Stvaranjem veze prihvaćate Notionove uvjete za razvojne programere.",
-    "createButton": "Stvori vezu",
-    "connectionTabs": [
-      "Konfiguracija",
-      "Pristup sadržaju",
-      "Pristup agentima",
-      "Webhookovi",
-      "Vlasnici"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Stranice i baze podataka koje ova veza može koristiti",
-    "editAccess": "Pristup uređivanju",
-    "contentSearch": "Pretraži stranice ili timske prostore",
-    "pageAccessTitle": "Upravljanje pristupom stranicama",
-    "pageAccessDesc": "Odredite kojim stranicama ova veza smije pristupati. Nepovezane stranice mogu se dodati pretraživanjem.",
-    "pagePick": "Odaberi stranice",
-    "pageSearch": "Pretraži stranice",
-    "privatePages": "Privatno",
-    "topPages": "Stranice najviše razine",
-    "selectAll": "Odaberi sve",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Timski wiki",
-      "Bilješke sa sastanaka"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Odustani",
-    "save": "Spremi",
-    "tokenSectionTitle": "Token integracije",
-    "tokenSectionDesc": "API zahtjevi upućeni ovom radnom prostoru autentificiraju se ovim tokenom. Svatko tko ga ima može djelovati kao ova veza, stoga ga čuvajte u tajnosti.",
-    "wsLabel": "Instalira se u",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Mogućnosti",
-    "capabilitiesDesc": "Što ova veza može raditi kada se pozove njezinim API tokenom",
-    "contentCapabilities": "Mogućnosti sadržaja",
-    "readContent": "Čitanje sadržaja",
-    "readContentDesc": "Pregled postojećih stranica i unosa u bazi podataka"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Stvaranje Notion tokena i njegovo dodavanje u Leafen"
 }

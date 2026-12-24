@@ -22,14 +22,19 @@ import (
 // other sockets it carries its token in a subprotocol (socket_sign_in.go),
 // opens only from the app's own pages, and counts toward the person's live
 // sockets (collaborationSocketsPerPerson). Its address and what it carries
-// are its contract's (contracts/open-screen-wire.json).
+// are its contract's (contracts/open-screen-wire.json). A page's first one
+// hears, as its screens first say what they hear of, what changed for them
+// before (person_open_missed.go).
 
 // personOpenSocketBeat is how often the socket is pinged and its sign-in
 // read again: well inside a proxy's idle minute, and how long a sign-in that
 // ended still counts.
 const personOpenSocketBeat = 25 * time.Second
 
-var personOpenSocketUpgrader = websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }, Subprotocols: socketSubprotocols}
+// Of the subprotocols it agrees to, "leafen.missed" first: a screen that
+// offers it hears what it missed as it first says what it hears of.
+var personOpenSocketUpgrader = websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true },
+	Subprotocols: append([]string{socketMissedSubprotocol}, socketSubprotocols...)}
 
 func registerPersonOpenSocketRoute(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+personOpenSocketPath, servePersonOpenSocket)
@@ -63,6 +68,7 @@ func servePersonOpenSocket(event *core.RequestEvent) error {
 	defer cancel()
 	screen := openScreenOf(signIn.user.Id)
 	defer screen.leave()
+	screen.asksMissed = conn.Subprotocol() == socketMissedSubprotocol
 	// The screen says only which services' changes it hears of; reading hears it close too.
 	conn.SetReadLimit(openScreenSaidBytes)
 	go func() {
@@ -84,10 +90,20 @@ func servePersonOpenSocket(event *core.RequestEvent) error {
 		select {
 		case <-ctx.Done():
 			return nil
-		case service := <-screen.told:
+		case <-screen.toldNow:
 			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-			if err := conn.WriteMessage(websocket.TextMessage, changedMessage(service)); err != nil {
-				return nil
+			for _, service := range screen.takeTold() {
+				if err := conn.WriteMessage(websocket.TextMessage, changedMessage(service)); err != nil {
+					return nil
+				}
+			}
+			continue
+		case word := <-screen.missed:
+			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			for _, message := range missedMessages(word) {
+				if err := conn.WriteMessage(websocket.TextMessage, message); err != nil {
+					return nil
+				}
 			}
 			continue
 		case <-screen.asked:

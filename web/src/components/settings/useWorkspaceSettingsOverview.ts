@@ -12,6 +12,7 @@ import { startLeavingWorkspace, stopLeavingWorkspace } from "@/lib/workspaceLeav
 import { normalizeWorkspaceSlug, workspaceSettingsRevision } from "./workspaceSettingsOverviewModel";
 import { createWorkspaceSettingsMutationDriver } from "./workspaceSettingsMutationDriver";
 import { errorField } from "@/lib/errorField";
+import { typedNameMatches } from "../../../../shared-web/src/typedName";
 
 const settingsMutationDriver = createWorkspaceSettingsMutationDriver({
   updateWorkspaceSettings: api.updateWorkspaceSettings,
@@ -187,7 +188,8 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
   }, [canManageWorkspace, commitPatch, contextKey, input]);
 
   const canDeleteWorkspace = canManageWorkspace && workspaces.length > 1;
-  const deleteWorkspaceConfirmMatches = deleteWorkspaceConfirm.trim() === workspace.name;
+  // The name as a keyboard types it (typedNameMatches); the deletion names the workspace by its own.
+  const deleteWorkspaceConfirmMatches = typedNameMatches(deleteWorkspaceConfirm, workspace.name);
 
   // A deletion belongs to the session that asked for it, not to the
   // workspace the settings show: the workspace leaves the list as soon as

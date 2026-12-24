@@ -1,7 +1,7 @@
 /* How a theme's ground is drawn beyond its colors (themes-dark.css,
-   themes-light.css): in the light mode, the themes Slack draws on a light
-   ground name the words, icons and lines there in their own ink, and the
-   card at the sidebar's foot is a pale one; focus mode grays every theme. */
+   themes-light.css): in the light mode, the themes drawn on a light ground name the words, icons
+   and lines there in their own ink, and the card at the sidebar's foot is a pale one; focus mode
+   grays every theme. */
 
 /* A light sidebar (orange, green and three two-color themes), or a light
    ground everywhere (yellow, pink, gray and ten two-color themes): the theme's ink where the page's set is light on dark. Focus
@@ -17,7 +17,7 @@
     [data-palette="plum"], [data-palette="wine"], [data-palette="pine"], [data-palette="jam"], [data-palette="cherry"],
     [data-palette="celadon"], [data-palette="dusk"], [data-palette="inkwell"], [data-palette="glacier"], [data-palette="strawberry"], [data-custom-top="light"]
   ) :is(.m-top, .m-rail, .m-crumbs) {
-  /* Slack's simplified layout tints a light sidebar's rows more than a dark one's. */
+  /* The simplified layout tints a light sidebar's rows more than a dark one's. */
   --m-simple-row: rgb(from var(--m-sidebar-hover) r g b / 0.22);
   --m-accent-line: var(--m-accent-page);
   --m-composer-border: rgba(94, 93, 96, 0.45);

@@ -199,6 +199,7 @@ func (rooms *canvasRooms) authorize(request *http.Request) (ygowebsocket.Connect
 	return ygowebsocket.ConnectionConfig{
 		ReadOnly:            socket.access == "read",
 		ReadOnlyPresence:    true,
+		OwnAwareness:        true,
 		AwarenessState:      socket.named,
 		PersistenceMetadata: socket.me.user.PK,
 		Name:                "canvas " + socket.file.ID,
@@ -324,10 +325,13 @@ func (rooms *canvasRooms) change(ctx context.Context, me caller, file store.File
 // bring does change's work; store.ErrNotFound for a canvas no longer there.
 func (rooms *canvasRooms) bring(ctx context.Context, me caller, file store.File, changes []canvasdoc.Change) error {
 	var refused error
+	rooms.settleOthers(ctx, me.data, file, me.user.PK)
 	size := rooms.sizeOf(file.ID)
 	size.edit.Lock()
 	err := rooms.server.Apply(ctx, file.ID, func(doc *crdt.Doc, transact func(func(*crdt.Transaction))) {
 		fragment := doc.GetXmlFragment(canvasdoc.Fragment)
+		// No other edit comes between, while size.edit is held.
+		changes := canvasdoc.WithNames(doc, changes)
 		transact(func(txn *crdt.Transaction) {
 			for _, change := range changes {
 				if refused = canvasdoc.Apply(fragment, txn, change); refused != nil {
@@ -402,6 +406,17 @@ func (rooms *canvasRooms) settleSoon(id string) {
 	}
 }
 
+// settleOthers settles a canvas at once before a person's edit comes after
+// someone else's, so the version the other was making stays theirs.
+func (rooms *canvasRooms) settleOthers(ctx context.Context, data *store.Store, file store.File, by int64) {
+	if by == 0 {
+		return
+	}
+	if record, err := data.CanvasOf(ctx, file.PK); err == nil && record.EditedBy != 0 && record.EditedBy != by {
+		rooms.settle(file.ID)
+	}
+}
+
 // settle reads what a canvas's document says of itself — its title, its
 // words — and keeps it with its file, telling whoever it reaches when the
 // title changed.
@@ -422,6 +437,12 @@ func (rooms *canvasRooms) settle(id string) {
 	if err != nil || file.Deleted {
 		return
 	}
+	// Who edited it is read first: an edit kept in between is then taken for
+	// theirs, never theirs for the next one's (filesStanding).
+	record, err := data.CanvasOf(ctx, file.PK)
+	if err != nil {
+		return
+	}
 	state, err := data.CanvasState(ctx, file.PK)
 	if err != nil {
 		return
@@ -430,16 +451,19 @@ func (rooms *canvasRooms) settle(id string) {
 	if err != nil {
 		return
 	}
-	title, words, renamed := canvasdoc.TitleText(canvas.Title), canvasdoc.Words(canvas.Blocks), false
-	var alerts []store.DLPAlert
-	if record, err := data.CanvasOf(ctx, file.PK); err == nil {
-		_ = data.HoldInCanvas(ctx, file.PK, file.Org, record.EditedBy, canvasdoc.Files(canvas))
-		rooms.tellMentions(ctx, data, file, canvas, record.EditedBy)
-		alerts, err = rooms.web.canvasCaught(ctx, data, file, record.EditedBy, record.Words, words)
-		guard.Failed("canvas looked over", err)
+	standing, _, err := filesStanding(ctx, data, file, canvas, record.EditedBy)
+	if err != nil {
+		return
 	}
+	title, words, renamed := canvasdoc.TitleText(canvas.Title), canvasdoc.Words(canvas.Blocks), false
+	rooms.tellMentions(ctx, data, file, canvas, record.EditedBy)
+	alerts, err := rooms.web.canvasCaught(ctx, data, file, record.EditedBy, record.Words, words)
+	guard.Failed("canvas looked over", err)
 	if err := data.Write(ctx, func(w *store.Writer) error {
 		if renamed, err = w.SettleCanvas(file.PK, title, words, state, rooms.web.now()); err != nil {
+			return err
+		}
+		if err := w.HoldInCanvas(file.PK, standing); err != nil {
 			return err
 		}
 		return keepCaught(w, file, alerts)
@@ -457,7 +481,9 @@ func (rooms *canvasRooms) settle(id string) {
 			accounts = nil
 		}
 	}
-	changed := realtime.Event{"type": "file_change", "file_id": id, "file": map[string]any{"id": id, "title": title}, "event_ts": store.TS(rooms.web.now().UnixMicro())}
+	said := rooms.web.fileSaid(fileChangeEvent, id)
+	said.File.Title = &title
+	changed := fileEvent(said)
 	rooms.web.placeFileEvent(ctx, data, file, "", nil, changed)
 	rooms.web.live.Send(accounts, changed)
 	if renamed {

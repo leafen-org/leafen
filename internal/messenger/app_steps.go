@@ -17,11 +17,11 @@ import (
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// Steps apps do in people's workflows, as Slack's custom steps: an app's
-// manifest says them (functions), a workflow holds one as a step of its
-// own, and a run that comes to it tells the app (function_executed) and
-// waits until the app says it is done (functions.completeSuccess) or that
-// it couldn't (functions.completeError).
+// Steps apps do in people's workflows (custom steps): an app's manifest says
+// them (functions), a workflow holds one as a step of its own, and a run that
+// comes to it tells the app (function_executed) and waits until the app says it
+// is done (functions.completeSuccess) or that it couldn't
+// (functions.completeError).
 
 func (w *web) registerAppSteps(api *slackapi.API) {
 	api.Handle("functions.completeSuccess", changing(w.functionsDone(true)))
@@ -41,16 +41,17 @@ func valueKind(parameter appdoc.Parameter) string {
 
 // appStepObjects are the steps of the apps of a workspace, for whoever makes
 // a workflow.
-func (w *web) appStepObjects(ctx context.Context, me caller) ([]map[string]any, error) {
+func (w *web) appStepObjects(ctx context.Context, me caller) ([]appStepWire, error) {
 	installed, err := w.apps.installed(ctx)
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
-	described := func(parameters appdoc.Parameters) []map[string]any {
-		list := []map[string]any{}
+	objects := []appStepWire{}
+	described := func(parameters appdoc.Parameters) []appStepParameterWire {
+		list := []appStepParameterWire{}
 		for _, one := range parameters {
-			list = append(list, map[string]any{"name": one.Name, "title": one.Called(), "description": one.Description, "hint": one.Hint, "type": one.Type, "value_type": valueKind(one), "is_required": one.Required})
+			list = append(list, appStepParameterWire{Name: one.Name, Title: one.Called(), Description: one.Description, Hint: one.Hint, Type: one.Type, ValueType: valueKind(one),
+				IsRequired: one.Required})
 		}
 		return list
 	}
@@ -69,8 +70,9 @@ func (w *web) appStepObjects(ctx context.Context, me caller) ([]map[string]any, 
 				continue
 			}
 			function := one.manifest.Functions[callback]
-			objects = append(objects, map[string]any{"type": workflowdoc.AppStep(one.app.ID, callback), "app_id": one.app.ID, "app_name": one.manifest.Display.Name, "image": photoURL(one.bot.Profile),
-				"title": function.Title, "description": function.Description, "input_parameters": described(function.Inputs), "output_parameters": described(function.Outputs)})
+			objects = append(objects, appStepWire{Type: workflowdoc.AppStep(one.app.ID, callback), AppID: one.app.ID, AppName: one.manifest.Display.Name,
+				Image: photoURL(one.bot.Profile), Title: function.Title, Description: function.Description, InputParameters: described(function.Inputs),
+				OutputParameters: described(function.Outputs)})
 		}
 	}
 	return objects, nil
@@ -169,16 +171,23 @@ func (turn *turn) app(ctx context.Context, step workflowdoc.Step, app, callback 
 			return nil, &workflowdoc.Bad{Step: step.ID, Code: "missing_input", Detail: parameter.Name}
 		}
 	}
+	// The words it is handed name no channel its bot doesn't read, whoever's
+	// workflow it is a step of.
+	named, err := namedTo(ctx, turn.me.data.WithinInstallation(one.installation), one.installation.BotUser, inputs)
+	if err != nil {
+		return nil, err
+	}
+	inputs = named
 	told, err := json.Marshal(inputs)
 	if err != nil {
 		return nil, err
 	}
-	doing := store.FunctionRun{Run: turn.run.ID, Step: step.ID, App: app, Callback: callback, Inputs: string(told), StartedAt: turn.web.now().Unix()}
+	doing := store.FunctionRun{Run: turn.run.ID, Step: step.ID, App: app, Callback: callback, Inputs: string(told)}
 	if doing.ID, err = ids.Named("Fx", 11); err != nil {
 		return nil, err
 	}
 	if err := turn.me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.AddFunctionRun(doing); err != nil || !hosted {
+		if err := writer.AddFunctionRun(doing, turn.web.now()); err != nil || !hosted {
 			return err
 		}
 		// Its code runs from now until it ends: a server that stops in the midst of it fails the step as it starts again.
@@ -209,7 +218,7 @@ func functionObject(one heardBy, callback string) map[string]any {
 	described := func(parameters appdoc.Parameters) []appdoc.Parameter {
 		return append([]appdoc.Parameter{}, parameters...)
 	}
-	return map[string]any{"id": "Fn" + strings.TrimPrefix(one.app.ID, "A") + callback, "callback_id": callback, "title": function.Title, "description": function.Description, "type": "app", "app_id": one.app.ID,
+	return map[string]any{"id": functionID(one.app.ID, callback), "callback_id": callback, "title": function.Title, "description": function.Description, "type": "app", "app_id": one.app.ID,
 		"input_parameters": described(function.Inputs), "output_parameters": described(function.Outputs), "date_created": one.installation.InstalledAt, "date_updated": one.installation.InstalledAt, "date_deleted": 0}
 }
 
@@ -330,13 +339,16 @@ func (engine *workflowEngine) appDone(ctx context.Context, me caller, doing stor
 		}
 		state.Bounded = ""
 		if err := take(&state); errors.As(err, &failure) {
-			// Its app's activity says why (apps.activities.list).
-			return writer.FunctionRunFailed(doing.ID, failure.why)
+			// Its app's activity says why (apps.activities.list), and how its step ended.
+			return errors.Join(stepEnded(writer, run, &state, failure.why, engine.web.now()), writer.FunctionRunFailed(doing.ID, failure.why))
 		} else if err != nil {
 			return err
 		}
 		state.Vars[doing.Step+".ended"] = workflowdoc.Value{Type: workflowdoc.Time, Is: float64(engine.web.now().Unix())}
 		state.passed()
+		if err := stepEnded(writer, run, &state, "", engine.web.now()); err != nil {
+			return err
+		}
 		return engine.keep(writer, &run, state)
 	})
 	if errors.Is(err, store.ErrNotFound) {

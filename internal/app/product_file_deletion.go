@@ -68,6 +68,9 @@ func deleteFile(event *core.RequestEvent) error {
 func deleteProductFileAs(
 	ctx context.Context, app core.App, principalID, fileID, requestID string,
 ) (storedProductFileDeleteReceipt, string, error) {
+	if err := holdEveryFileVersionsName(ctx, app); err != nil {
+		return storedProductFileDeleteReceipt{}, "history-files", errors.Join(errFileDeleteUnavailable, err)
+	}
 	fileRelease := acquireProductFileOperationLock(productFileOperationReferenceCleanup, fileID)
 	defer fileRelease()
 
@@ -187,10 +190,16 @@ func authorizeProductFileDeletePolicy(
 	if err != nil {
 		return err
 	}
-	if referenced {
-		return errFileReferenced
+	if !referenced {
+		return nil
 	}
-	return nil
+	// On no page now, it isn't seen to be in use: say what holds it.
+	if live, err := findLiveProductFileReference(app, record.Id); err != nil {
+		return err
+	} else if !live {
+		return refuse(errFileReferenced, "a page's version history still names it; the workspace's owner can delete it in Settings, Usage, Pages and files")
+	}
+	return errFileReferenced
 }
 
 func findActiveProductFileReference(app core.App, fileID string) (bool, error) {
@@ -205,8 +214,22 @@ func findLiveProductFileReference(app core.App, fileID string) (bool, error) {
 	return findProductFileReference(app, fileID, false)
 }
 
-// findProductFileReference asks every holder of a file (productFileHeldSQL).
+// findProductFileReference asks every holder of a file: those found by its ID
+// (productFileHeldSQL), then the records naming it in their text.
 func findProductFileReference(app core.App, fileID string, history bool) (bool, error) {
+	held, err := findHeldProductFile(app, fileID, history)
+	if err != nil || held {
+		return held, err
+	}
+	named := 0
+	err = app.DB().NewQuery(`SELECT ` + productFileNamedInRecordsSQL("{:fileId}",
+		"(SELECT [[workspace]] FROM {{leafen_files}} WHERE [[id]] = {:fileId})")).Bind(dbx.Params{"fileId": fileID}).Row(&named)
+	return named == 1, err
+}
+
+// findHeldProductFile asks the holders found by the file's own ID, as a write
+// that people wait for, or that lets many files go, does.
+func findHeldProductFile(app core.App, fileID string, history bool) (bool, error) {
 	var found int
 	err := app.DB().NewQuery(`SELECT ` + productFileHeldSQL("{:fileId}", "{:fileAddress}",
 		"(SELECT [[workspace]] FROM {{leafen_files}} WHERE [[id]] = {:fileId})", history)).Bind(dbx.Params{
@@ -249,7 +272,7 @@ func completeProductFileDelete(
 			result = receipt
 			return nil
 		}
-		referenced, err := findActiveProductFileReference(txApp, receipt.FileID)
+		referenced, err := findHeldProductFile(txApp, receipt.FileID, true)
 		if err != nil {
 			return err
 		}
@@ -372,7 +395,7 @@ func fileDeleteError(event *core.RequestEvent, err error, stage string) error {
 			errorCodeFileDeleteInvalid, refusalMessage("Check the file deletion request.", refusalReason(err))
 	case errors.Is(err, errFileReferenced):
 		status, code, message = http.StatusConflict,
-			errorCodeFileReferenced, "A file in use can't be deleted."
+			errorCodeFileReferenced, refusalMessage("A file in use can't be deleted.", refusalReason(err))
 	case errors.Is(err, errFileDeleteRequestIDReused):
 		status, code, message = http.StatusConflict,
 			errorCodeFileDeleteRequestIDReused, "This request ID was used for a different file deletion."

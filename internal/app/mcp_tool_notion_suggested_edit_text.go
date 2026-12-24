@@ -89,7 +89,8 @@ var mcpSuggestedToDoBox = regexp.MustCompile(`^[ \t]*[-*+][ \t]+\[([ xX])\]`)
 func readMCPSuggestedText(
 	app core.App, authority mcpAuthority, current pageAuthorization, place mcpSuggestionPlace, mode, newText string,
 ) (mcpSuggestedText, error) {
-	newText = strings.ReplaceAll(strings.ReplaceAll(newText, "\r\n", "\n"), "\r", "\n")
+	// Composed as the suggestion keeps it (createSuggestion), so each piece's place counts its words as kept.
+	newText = composedText(strings.ReplaceAll(strings.ReplaceAll(newText, "\r\n", "\n"), "\r", "\n"))
 	if place.Type == graphBlockTypeCode {
 		read := mcpSuggestedText{}
 		if newText != "" {

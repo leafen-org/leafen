@@ -117,9 +117,11 @@ function cardFor(cards: readonly InstalledServiceApp[], id: string, slug?: strin
 
 // The administrator's button, as the server reckons the versions: an earlier
 // version than the one installed is no update, and one this server is too
-// old for says the Leafen it needs.
+// old for says the Leafen it needs — unless the app is installed at another
+// version, which runs on.
 function administratorAction(entry: AppCatalogEntry, openPath: string | undefined): MarketAction {
-  const installed = Boolean(entry.installedVersion) && (entry.installedChange === "reinstall" || entry.installedVersion === entry.version);
+  const installed = Boolean(entry.installedVersion)
+    && (entry.installedChange === "reinstall" || entry.installedVersion === entry.version || !entry.fits);
   if (installed) return openPath ? "open" : "installed";
   if (!entry.fits) return "needsLeafen";
   if (!entry.installedVersion) return "install";

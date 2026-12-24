@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, CheckboxValueIcon, CheckIcon, ChevronDown } from "@/icons/leafen";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { WorkspacePerson } from "@/lib/workspacePeopleChoices";
 import type { DbProperty } from "@/lib/types";
+import { usePageNames } from "@/lib/pageNames";
 import { personLabel } from "@/lib/peopleDirectory";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetHeadButton, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { chipStyle } from "./colors";
@@ -27,8 +28,11 @@ import { StatusGroupLabel } from "./StatusGroupLabel";
 import styles from "./PhoneAutomationCondition.module.css";
 import { fieldFocusOnOpen, phoneScreen } from "@/lib/screenKind";
 import { ConditionPersonRow, ConditionPicksField, ConditionSentencePeople } from "./AutomationConditionPicks";
-import { PhoneRelationConditionPages, RelationConditionPage, relationPageName, useTriggerRelationPages } from "./AutomationRelationCondition";
+import { PhoneRelationConditionPages, RelationConditionPage } from "./AutomationRelationCondition";
+import { useAutomationRelationPagesNamed } from "../automation/automationRelationRows";
+import { pageNamedTitle } from "../page/PageNamed";
 import relationStyles from "./AutomationRelationCondition.module.css";
+import { jointsBetween } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
 
 export type TriggerConditionValue = { operator?: TriggerOperator; value?: unknown };
@@ -65,9 +69,9 @@ export function TriggerConditionSentence({ property, condition }: { property: Db
   const { t } = useTranslation("databaseView");
   const people = useWorkspacePeople(property.type === "person" && Boolean(condition.operator));
   const options = triggerPropertyOptions(property);
-  const pages = useTriggerRelationPages(property);
-  const pageOf = (id: string) => pages.find((page) => page.id === id);
-  const pageName = (id: string) => { const page = pageOf(id); return page ? relationPageName(page) : t("untitled"); };
+  const chosenPages = useMemo(() => property.type === "relation" ? (triggerChosen(condition.value) ?? []).map(String) : [], [condition.value, property.type]);
+  const pageOf = useAutomationRelationPagesNamed(property.config?.relationDatabaseId ?? property.databaseId, chosenPages);
+  const pageNames = usePageNames(), pageName = (id: string) => pageNamedTitle(pageOf(id), pageNames);
   // A person by the workspace's list, else by the people the app knows while that list comes (no ID shown meanwhile).
   const nameOf = (id: string) => property.type === "relation" ? pageName(id)
     : options.find((option) => option.id === id)?.name ?? people.find((person) => person.id === id)?.name ?? (personLabel(id, undefined, false) || id);
@@ -78,15 +82,18 @@ export function TriggerConditionSentence({ property, condition }: { property: Db
   // "[알파], " box), " 또는 " before the last as words of its own.
   // A checkbox's states are pills of their own, each with its box (CheckboxValueIcon).
   const states = sentence.form === "set" ? sentence.states : undefined;
-  const chips = (values: readonly string[]) => values.map((name, index) => {
-    const option = statusItems ? statusItems[index] : options.find((candidate) => candidate.name === name);
-    const chip = states ? <span key={`chip-${index}`} className={styles.checkboxChip} data-checkbox-value={String(states[index])}>
+  const chips = (values: readonly string[]) => {
+    const joints = jointsBetween(values.length, "disjunction");
+    return values.map((name, index) => {
+      const option = statusItems ? statusItems[index] : options.find((candidate) => candidate.name === name);
+      const chip = states ? <span key={`chip-${index}`} className={styles.checkboxChip} data-checkbox-value={String(states[index])}>
       <CheckboxValueIcon checked={states[index]} size="tiny" aria-hidden="true" />{name}</span>
       : <span key={`chip-${index}`} className={option ? styles.pill : styles.valueChip} style={option ? chipStyle(option.color) : undefined}
         data-status-pill={option && property.type === "status" ? "" : undefined}>{name}</span>;
-    if (index < values.length - 2) return [<span key={`joint-${index}`}>{chip}{", "}</span>];
-    return index === values.length - 2 ? [chip, <span key={`joint-${index}`}>{t("automationTriggerOr")}</span>] : [chip];
-  }).flat();
+      if (index < values.length - 2) return [<span key={`joint-${index}`}>{chip}{joints[index]}</span>];
+      return index === values.length - 2 ? [chip, <span key={`joint-${index}`}>{joints[index]}</span>] : [chip];
+    }).flat();
+  };
   const name = <strong {...ownWords()}>{sentence.name}</strong>;
   if (sentence.form === "compare") {
     return <span className={styles.sentence} data-valued={sentence.values.length ? "compare" : undefined}>
@@ -251,7 +258,7 @@ export function PhoneTriggerConditionScreen({ property, condition, onChange, onB
             {statusRow("all", status.all, <span className={sheetStyles.rowLabel}>{t("databaseView:automationTriggerAllOptions")}</span>,
               status.toggleAll, { "data-phone-trigger-all": "" })}
             {status.groups.flatMap((group) => {
-              const key = statusGroupLabelKey(group.name);
+              const key = statusGroupLabelKey(status.groups, group);
               return [
                 ...(group.id ? [statusRow(`group:${group.id}`, status.group(group),
                   <StatusGroupLabel stage={group.stage} color={group.color} label={key ? t(`propertyCell:${key}`) : group.name} />,

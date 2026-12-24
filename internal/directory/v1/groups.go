@@ -11,8 +11,8 @@ import (
 	"leafen.org/leafen/internal/account"
 )
 
-// Groups (Google's groups and members): the company's groups, which the
-// server keeps — its directory sends them over SCIM, or its administrators
+// Groups (the Directory API's groups and members): the company's groups, which
+// the server keeps — its directory sends them over SCIM, or its administrators
 // make them under a sign-in connection (account.Checks.CompanyGroups) — read
 // here and never changed here but for whether people find them
 // (includeInGlobalAddressList). They have no address of their own, so a
@@ -25,8 +25,8 @@ func (api *API) groupsElsewhere(response http.ResponseWriter, _ *http.Request) {
 		"(/server/sso), under the connection's company groups.")
 }
 
-// groupResource is a group as Google's groups resource, with whether people
-// find it, which Google keeps in its Groups Settings API.
+// groupResource is a group as the API's groups resource, with whether people
+// find it, which the Groups Settings API keeps.
 func (api *API) groupResource(ctx context.Context, group account.CompanyGroup) (companyGroupWire, error) {
 	hidden, err := api.directory.IsGroupHidden(ctx, group.ID)
 	return companyGroupWire{AdminCreated: true, Description: "", DirectMembersCount: group.Members, Etag: `"` + group.ID + `"`, ID: group.ID,
@@ -172,8 +172,8 @@ func (api *API) patchGroup(response http.ResponseWriter, request *http.Request) 
 	api.answerGroup(response, request, group)
 }
 
-// memberResource is a person as a member of a group, with their name, which
-// Google's has not.
+// memberResource is a person as a member of a group, with their name, which the
+// API's has not.
 func memberResource(person account.Account) memberWire {
 	status := "ACTIVE"
 	if person.Suspended {

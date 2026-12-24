@@ -1,14 +1,14 @@
 {
-  "title": "Ontsluit plaaslike data",
-  "description": "Vanlyn data op hierdie toestel is met 'n wagfrase gesluit. Deur dit te ontsluit, word vanlyn gebruik en stoor weer aangeskakel.",
+  "title": "Ontgrendel plaaslike data",
+  "description": "Vanlyn data op hierdie toestel is met ’n wagfrase vergrendel. Deur dit te ontgrendel, word vanlyn gebruik en stoor weer aangeskakel.",
   "passphrasePlaceholder": "Wagfrase",
-  "unlock": "Ontsluit",
+  "unlock": "Ontgrendel",
   "continueOnline": "Gaan net aanlyn voort",
-  "continueOnlineHint": "“Gaan net aanlyn voort” hou hierdie toestel se geslote vanlyn wysigings geënkripteer — hulle bly op hierdie toestel en sal nie sinchroniseer voordat jy dit met die regte wagfrase ontsluit nie.",
+  "continueOnlineHint": "“Gaan net aanlyn voort” hou hierdie toestel se vergrendelde vanlyn wysigings geënkripteer — hulle bly op hierdie toestel en sal nie sinkroniseer voordat jy hulle met die regte wagfrase ontgrendel nie.",
   "wrongPassphrase": "Daardie wagfrase is nie reg nie",
   "unsupportedBrowser": "Plaaslike slot is nie in hierdie blaaier beskikbaar nie",
   "unsupportedBrowserApp": "Plaaslike slot is nie in hierdie app beskikbaar nie",
   "awayHint": "Die bediener kan nou nie bereik word nie. Slegs aanlyn: geen bladsy open tot dit weer bereikbaar is nie.",
   "onlineOnlyAwayTitle": "Hierdie oortjie is slegs aanlyn",
-  "onlineOnlyAway": "Daar wys niks terwyl die bediener nie bereik kan word nie. Ontsluit om die bladsye te open wat op hierdie toestel gehou word."
+  "onlineOnlyAway": "Daar wys niks terwyl die bediener nie bereik kan word nie. Ontgrendel om die bladsye oop te maak wat op hierdie toestel gehou word."
 }

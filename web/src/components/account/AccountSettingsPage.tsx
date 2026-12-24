@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import type { Session } from "@/types";
@@ -42,6 +42,8 @@ type AccountSettingsProps = {
   localLockSettings: BrowserLocalLockSettings;
   emailManagementOpen: boolean;
   onEmailManagementChange: (open: boolean) => void;
+  /** What the page the account is drawn on has of its own under the profile. */
+  afterProfile?: ReactNode;
 };
 
 /** The account's sections of the settings window. */
@@ -90,6 +92,7 @@ function AccountOwnSettingsRows({
   localLockSettings,
   emailManagementOpen,
   onEmailManagementChange,
+  afterProfile,
   share,
 }: AccountSettingsProps & { share: AccountSecurityShare }) {
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -207,6 +210,7 @@ function AccountOwnSettingsRows({
             <button type="button" onClick={() => passkeyAdd.current?.()}>{t("addPasskey")}</button>
           </div> : null}
         </section>
+        {afterProfile}
         {/* The notices go where the last press was, once it is done: moved on focus, they slid in above
             the button under a pressing pointer, and the press landed elsewhere. */}
         <section className={styles.section} role="region" aria-label={t("navAccountSecurity")} data-account-security
@@ -237,7 +241,7 @@ function AccountOwnSettingsRows({
         </section>}
         <AccountDevicesSection session={session} security={security} notices={<AccountSecurityNotices share={share} at="devices" />}
           onClickCapture={() => setNoticesAt("devices")} />
-        <AccountSignInHistory session={session} devices={security.snapshot?.sessions.map((item) => item.id).join()} />
+        <AccountSignInHistory session={session} devices={security.snapshot?.sessions.map((item) => item.id).join() ?? (security.loading ? undefined : "")} />
         {organizationId ? <AccountOwnHistory session={session} organizationId={organizationId} /> : null}
         <AccountUserIdSection userId={session.user.id} />
       </>

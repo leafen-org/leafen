@@ -629,7 +629,7 @@ func schedulePageDuplicationFailure(
 	if err != nil {
 		return true, err
 	}
-	diagnosticCode := errorCodePageDuplicationUnavailable
+	diagnosticCode := textComingInFailure(applyErr, jobStoppedCode(applyErr, errorCodePageDuplicationUnavailable))
 	if selection, ok := persistentWriteStorageErrorSelection(
 		applyErr, persistentWritePageDuplication,
 	); ok {

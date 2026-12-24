@@ -263,6 +263,23 @@
   color: var(--start-quiet, var(--text-secondary));
 }
 
+/* Leafen's own words, a service's name and the place that adds an app, are
+   longer than the place in some languages: they go on to a second line there
+   and are read whole. */
+.press[data-quiet] .name,
+.name:has(> .early) {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+/* The dot takes some of the place, so a service's name has all of it, the
+   press's sides too: a word that fits then stays beside its dot. */
+.name:has(> .early) {
+  max-width: calc(100% + 4px);
+  margin-inline: -2px;
+}
+
 @container (max-width: 519px) {
   .unread {
     inset-block-start: -7px;

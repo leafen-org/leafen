@@ -34,10 +34,12 @@ const drawnBy = (by: readonly SearchKey[], ...titles: SearchKey[]): SearchRow[] 
 const BACKUP_ON = ["serverConsole:schedule.enabled", "serverConsole:schedule.enabledMeta"];
 const BACKUP_PLACE = ["serverConsole:schedule.target", ...BACKUP_ON];
 const SMTP_ON = ["serverConsole:email.useSmtp", "serverConsole:email.useSmtpBody"];
+// Rows a part of a section has once there is one, such as an SSO connection's: till then the row it is made at is the one shown.
+const within = (part: SearchKey, rows: readonly SearchRow[]): SearchRow[] =>
+  rows.map(([title, description, shown, by]) => [title, description, shown, [...(by ?? []), part]]);
 // Rows on one of a section's tabs: while another tab shows, the tab is the
 // row that draws them, and it is chosen as the row is found (settingsFoundRow).
-const onTab = (tab: SearchKey, rows: readonly SearchRow[]): SearchRow[] =>
-  rows.map(([title, description, shown, by]) => [title, description, shown, [...(by ?? []), tab]]);
+const onTab = within;
 
 // The restricted member rows are the organization module's (WorkspaceSharingSecurity).
 // The desktop app's command search: the Mac and Windows apps (desktop/command_search_desktop.go).
@@ -70,12 +72,11 @@ const ownerOnly = (rows: readonly SearchRow[]): SearchRow[] =>
 const keyPolicy = (access: SettingsAccess) => access.enterpriseItems.security;
 const billing = (access: SettingsAccess) => access.organizationBilling === true;
 const notPhoneApp = () => !isPhoneApp();
-// Who invites whom, the same switches in 요청's "제어" and 보안's "멤버 및 게스트" (WorkspaceSharingSecurity).
+// Who invites whom, the same rows in 요청's "제어" and 보안's "멤버 및 게스트" (WorkspaceSharingSecurity).
 const requestControlRows: SearchRow[] = [
-  ["requestControlPageAccess", "requestControlPageAccessDescription"], ["requestControlGuestInvites", "requestControlGuestInvitesDescription"],
-  ["requestControlGuestInviteRequests", "requestControlGuestInviteRequestsDescription"],
-  ["requestControlMemberAdds", "requestControlMemberAddsDescription"], ["requestControlMembershipOthers", "requestControlMembershipOthersDescription"],
-  ["requestControlMembershipGuests", "requestControlMembershipGuestsDescription"],
+  ["whoInvitesGuestsLabel", "whoInvitesGuestsDescription"], ["whoAddsMembersLabel", "whoAddsMembersDescription"],
+  ["restrictedTeamspaceAddsLabel", "restrictedAddsDescription", restrictable], ["restrictedPageAddsLabel", "restrictedAddsDescription", restrictable],
+  ["whoAsksMembershipLabel", "whoAsksMembershipDescription"], ["requestControlPageAccess", "requestControlPageAccessDescription"],
   ["pendingGuestPrivatePagesLabel", "pendingGuestPrivatePagesDescription", restrictable],
   ["restrictedPrivatePagesLabel", "restrictedPrivatePagesDescription", restrictable],
 ];
@@ -171,8 +172,7 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
       ["viewLinksTitle"], ["viewLinksLabel"], ["viewLinkSingleUseOnlyLabel"], ["viewLinkWithoutSecretLabel"], ["viewLinkMaxSecondsLabel"],
       ["userHtmlTitle"], ["userHtmlLabel"]]),
     ["membersGuestsTitle"],
-    ...onTab("membersGuestsTitle", [...requestControlRows, ["restrictedTeamspaceAddsLabel", "restrictedAddsDescription", restrictable],
-      ["restrictedPageAddsLabel", "restrictedAddsDescription", restrictable],
+    ...onTab("membersGuestsTitle", [...requestControlRows,
       ["signInPolicyTitle", "signInPolicyDescription", ownerSignIn], ["signInPolicyPasswordTwoStep", "signInPolicyDescription", ownerSignIn],
       ["guestMFATitle", "guestMFADescription", ownerGuestMFA]]),
     ...onTab("securityTabRetention", [["trashRetentionLabel", "trashRetentionDescription"], ["deletedPagesRetentionLabel", "deletedPagesRetentionDescription"]]),
@@ -210,20 +210,27 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ...requestControlRows])],
   "server-admin": [["navServerAdmin"]],
   "server-users": [["serverConsole:users.title"]],
-  "server-sso": [["serverSSO.connectionsTitle"], ["serverSSO.connectionsLead", "serverSSO.connectionsDescription"], ["serverSSO.connectionTitle"],
-    ["serverSSO.administratorsTitle"], ["serverSSO.managedPeopleTitle"], ["identityDomainsTitle"], ["verifiedDomainsTitle", "verifiedDomainsDescription"],
-    ["ssoLogin.method", "ssoLogin.methodDescription"], ["ssoOidc.enable", "ssoOidc.enableDescription"], ["ssoOidc.people"], ["ssoOidc.trial.title", "ssoOidc.trial.description"],
-    ["enterpriseEnableSso", "enterpriseSsoDescription"], ["enterpriseAutoCreate", "enterpriseAutoCreateDescription"],
-    ["enterpriseSamlValuesTitle", "enterpriseSamlValuesDescription"], ["enterpriseEnableScim", "enterpriseScimDescription"],
-    ["ssoDirectory.guideTitle", "ssoDirectory.guideDescription"], ["enterpriseScimTokensTitle", "enterpriseScimTokensDescription"], ["ssoDirectory.checkTitle"],
-    ["serverSSO.groupsTitle"], ["serverSSO.groupsLead", "serverSSO.groupsDescription"], ["ssoDirectory.claimTitle", "ssoDirectory.claimDescription"],
-    ["serverSSO.policiesTitle"], ["managedUserProfileChanges"], ["managedUserExternalWorkspaces"], ["emailSecondaryPolicy"],
-    ["managedUserSessionDuration", "managedUserSessionDurationDescription"],
-    ...drawnBy(["enterpriseEnableSso"], "enterpriseEnforcement")],
+  "server-sso": [["serverSSO.connectionsTitle"], ["serverSSO.connectionsLead", "serverSSO.connectionsDescription"],
+    ["identityDomainsTitle"], ["verifiedDomainsTitle", "verifiedDomainsDescription"],
+    ...within("serverSSO.connectionsLead", [["serverSSO.connectionTitle"], ["serverSSO.administratorsTitle"], ["serverSSO.managedPeopleTitle"],
+      ["ssoLogin.method", "ssoLogin.methodDescription"], ["ssoOidc.enable", "ssoOidc.enableDescription"], ["ssoOidc.people"], ["ssoOidc.trial.title", "ssoOidc.trial.description"],
+      ["enterpriseEnableSso", "enterpriseSsoDescription"], ["enterpriseAutoCreate", "enterpriseAutoCreateDescription"],
+      ["enterpriseSamlValuesTitle", "enterpriseSamlValuesDescription"], ["enterpriseEnableScim", "enterpriseScimDescription"],
+      ["ssoDirectory.guideTitle", "ssoDirectory.guideDescription"], ["enterpriseScimTokensTitle", "enterpriseScimTokensDescription"], ["ssoDirectory.checkTitle"],
+      ["serverSSO.groupsTitle"], ["serverSSO.groupsLead", "serverSSO.groupsDescription"], ["ssoDirectory.claimTitle", "ssoDirectory.claimDescription"],
+      ["serverSSO.policiesTitle"], ["managedUserProfileChanges"], ["managedUserExternalWorkspaces"], ["emailSecondaryPolicy"],
+      ["managedUserSessionDuration", "managedUserSessionDurationDescription"],
+      ...drawnBy(["enterpriseEnableSso"], "enterpriseEnforcement")])],
   "server-managed": [["managedUsersDashboard", "managedUsersDashboardDescription"], ["managedUsersLogoutAll", "managedUsersLogoutAllDescription"],
     ["managedUsersPasswordResetAll", "managedUsersPasswordResetAllDescription"]],
   "server-apps": [["desktopLanding:start.manage", "desktopLanding:manageApps.meta"], ["desktopLanding:manageApps.turnedOff"], ["serverConsole:apps.pluginsHeading", "serverConsole:apps.pluginsMeta", appsHere],
+    ["serverConsole:apps.autoUpdate.title", "serverConsole:apps.autoUpdate.body", appsHere],
     ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body", appsHere], ["serverConsole:apps.homeScreen.title", "serverConsole:apps.homeScreen.body", appsHere],
+    ["serverConsole:apps.platform.outsideClosedTitle", "serverConsole:apps.platform.outsideClosedNote", appsHere],
+    ["serverConsole:apps.platform.guestBlockTitle", "serverConsole:apps.platform.guestBlockNote", appsHere],
+    ["serverConsole:apps.platform.mail.title", undefined, appsHere], ["serverConsole:apps.platform.mail.perDay", undefined, appsHere],
+    ["serverConsole:apps.platform.mail.contactName", "serverConsole:apps.platform.mail.contactNameHelp", appsHere],
+    ["serverConsole:apps.platform.mail.contact", "serverConsole:apps.platform.mail.contactHelp", appsHere],
     ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body", appsHere], ["serverConsole:apps.unsigned.title", "serverConsole:apps.unsigned.body", appsHere],
     ["serverConsole:apps.packageLimit.title", undefined, appsHere]],
   "server-audit": [["navAuditLog"], ["serverAuditOrganizationPointer", "serverAuditOrganizationReaders"], ["serverConsole:requestLog.title", "serverConsole:requestLog.meta"], ["serverConsole:readLog.title", "serverConsole:readLog.meta"], ["serverConsole:requestLog.retention"], ["serverConsole:requestLog.successful", "serverConsole:requestLog.help"], ["serverConsole:readLog.keep"]],
@@ -273,10 +280,17 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ["serverConsole:replication.toggle", "serverConsole:replication.help", undefined, ["serverConsole:replication.title"]],
     ...drawnBy(["serverConsole:replication.title"], "serverConsole:standby.add"),
     ...drawnBy(["serverConsole:standby.add", "serverConsole:replication.title"], "serverConsole:standby.auto")],
-  "server-restore": [["serverConsole:restore.title", "serverConsole:restore.meta"], ["serverConsole:serverMove.title", "serverConsole:serverMove.meta"],
+  "server-restore": [["serverConsole:restore.title", "serverConsole:restore.meta"],
+    // Shown once a takeover or a restore set data aside.
+    ...drawnBy(["serverConsole:restore.title"], "serverConsole:restore.keptTitle"), ["serverConsole:serverMove.title", "serverConsole:serverMove.meta"],
     ["serverConsole:serverMove.outTitle", "serverConsole:serverMove.outHelp"], ["serverConsole:serverMove.codeLabel"], ["serverConsole:serverMove.inTitle"],
     ["serverConsole:reset.action", "serverConsole:reset.meta"]],
 };
+
+// Other names people look for a section or a row by, which only the search
+// reads: what it was called before, or what others call it.
+const ALSO_SECTIONS: Partial<Record<SettingsSection, string>> = { preferences: "preferences", analytics: "analytics", identity: "identity" };
+const ALSO_ROWS = new Set<SearchKey>(["preferredName", "startPageField", "peopleDirectoryField", "peopleHoverCardsField", "sidebarPresetsTitle", "usageStorage"]);
 
 export type SettingsSearchResult = {
   section: SettingsSection;
@@ -301,28 +315,33 @@ export function searchSettings(
   // Each word is looked for on its own, anywhere in the row.
   const words = wanted.split(/\s+/);
   const results: SettingsSearchResult[] = [];
+  const organization = organizationModule();
   for (const group of settingsGroups(access)) {
-    // The window's line to the server management page stands for the page's sections, which it searches.
-    const sections: SettingsSection[] = group.sections.includes(SERVER_ADMIN_LINE)
-      ? [SERVER_ADMIN_LINE, ...serverAdminSections({ administrator: access.administrator,
-        managedUsers: organizationModule()?.ManagedUsers !== undefined })]
-      : group.sections;
+    // The window's line to the server management page stands for the page's sections, searched where it is, beside the group's
+    // others: those the page draws (ServerAdminPage.tsx).
+    const sections = group.sections.flatMap((section): SettingsSection[] => (section === SERVER_ADMIN_LINE
+      ? [section, ...serverAdminSections({ administrator: access.administrator,
+        managedUsers: organization?.ManagedUsers !== undefined, ssoConnections: organization?.ServerSSO !== undefined })]
+      : [section]));
     for (const section of sections) {
       const sectionName = name.section(section);
+      const also = (key: string) => translate(`settingsSearchAlso.${key}`);
       const rows = SETTINGS_SEARCH_ROWS[section].filter(([, , shown]) => !shown || shown(access)).map(([title, description, , by]) => ({
         title: translate(searchKey(title)),
+        also: ALSO_ROWS.has(title) ? also(searchKey(title)) : "",
         // A line's link marks (<people>…</people>) aren't words to find or show.
         description: description ? translate(searchKey(description)).replace(/<\/?[a-z]+>/gu, "") : "",
         drawnBy: (by ?? []).map((key) => translate(searchKey(key))),
       }));
-      const found = sectionName.toLocaleLowerCase().includes(wanted)
+      const sectionAlso = ALSO_SECTIONS[section];
+      const found = `${sectionName}\n${sectionAlso ? also(sectionAlso) : ""}`.toLocaleLowerCase().includes(wanted)
         ? rows
         : rows.filter((row) => {
-          const text = `${row.title}\n${row.description}`.toLocaleLowerCase();
+          const text = `${row.title}\n${row.also}\n${row.description}`.toLocaleLowerCase();
           return words.every((word) => text.includes(word));
         });
       if (found.length > 0) {
-        results.push({ section, path: `${name.group(group.id)} / ${sectionName}`, rows: found });
+        results.push({ section, path: `${name.group(group.id)} / ${sectionName}`, rows: found.map(({ title, description, drawnBy }) => ({ title, description, drawnBy })) });
       }
     }
   }

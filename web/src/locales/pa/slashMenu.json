@@ -1,5 +1,5 @@
 {
-  "phoneLinkedView": "ਲਿੰਕ ਕੀਤੀ ਵਿਊ",
+  "phoneLinkedView": "ਲਿੰਕ ਕੀਤਾ ਵਿਊ",
   "blockCommands": "ਬਲਾਕ ਕਮਾਂਡਾਂ",
   "closeBlockCommands": "ਬਲਾਕ ਕਮਾਂਡਾਂ ਬੰਦ ਕਰੋ",
   "closeMenu": "ਮੀਨੂ ਬੰਦ ਕਰੋ",
@@ -9,7 +9,7 @@
     "Database": "ਡੇਟਾਬੇਸ",
     "Advanced": "ਉੱਨਤ ਬਲਾਕ",
     "Inline": "ਇਨਲਾਈਨ",
-    "Embed": "ਐਂਬੈੱਡ",
+    "Embed": "ਇੰਬੈੱਡ",
     "Import": "ਆਯਾਤ",
     "TurnInto": "ਇਸ ਵਿੱਚ ਬਦਲੋ",
     "Actions": "ਕਾਰਵਾਈਆਂ",
@@ -18,7 +18,7 @@
     "Apps": "ਐਪਾਂ",
     "Plugins": "ਪੇਜ ਪਲੱਗਇਨ"
   },
-  "itemStatus": "{{label}}, {{total}} ਵਿੱਚੋਂ {{position}}। ਸ਼ਾਮਲ ਕਰਨ ਲਈ Enter ਦਬਾਓ।",
+  "itemStatus": "{{label}}, {{total}} ਵਿੱਚੋਂ {{position}}। ਪਾਉਣ ਲਈ Enter ਦਬਾਓ।",
   "listStatus_one": "{{count}} ਬਲਾਕ ਕਮਾਂਡ ਉਪਲਬਧ ਹੈ",
   "listStatus_other": "{{count}} ਬਲਾਕ ਕਮਾਂਡਾਂ ਉਪਲਬਧ ਹਨ",
   "noBlocks": "ਕੋਈ ਬਲਾਕ ਨਹੀਂ ਮਿਲਿਆ",

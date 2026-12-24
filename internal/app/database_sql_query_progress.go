@@ -1,9 +1,9 @@
 package app
 
 import (
-	"fmt"
-
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // databaseSQLQuerySourcesUnchanged is whether no data source a query's job
@@ -52,7 +52,7 @@ func mcpSQLQueryPendingAction(job storedDatabaseSQLQueryJob, sources []storedDat
 	for _, source := range sources {
 		rows += source.CapturedRows
 	}
-	return fmt.Sprintf(
+	return countwords.Sprintf(
 		"No results yet, which isn't an empty answer: Leafen is still taking this query's snapshot "+
 			"(%d of its %d data sources read, %d rows so far). Call notion-query-data-sources again at once "+
 			"with the same arguments: each call goes on with it for up to %d seconds, and the one that finishes it "+

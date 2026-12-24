@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -152,6 +153,20 @@ type Checks struct {
 	// servers send, pictures being drawn) is a share of it too, so a small
 	// server holds less and a large one what it always had.
 	Memory func() int64
+	// Window marks a piece of the service's background work as under way, and
+	// WindowAnew lets go of one held (Checks.Begin, BeginAnew): the server
+	// gives every service its own.
+	Window     func(work, item string, size int64) (over func(), err error)
+	WindowAnew func(work, item string)
+	// WorkHeld says whether the server holds the work it does on its own time:
+	// its data moved to another server, it follows one as its standby, or its
+	// standby may have taken over. That server does the work, or may, so a
+	// service begins none of its own — what falls due, what it runs again,
+	// what it keeps running — and goes on from where it was once it says no.
+	WorkHeld func() bool
+	// DataHistory is where the server's data came from (DataHistory), read as
+	// a service's file opens and nothing of its waiting work has begun.
+	DataHistory func(ctx context.Context) (DataHistory, error)
 	// PublicOrigin is the server's address as the answer to a request names
 	// it, the address the documents' own answers carry: the one its
 	// administrator wrote, else the way out the request came by (a tunnel's),
@@ -163,6 +178,13 @@ type Checks struct {
 	// forwarding header it reads itself, which behind a proxy that ends https
 	// said http. An error is a request whose Host names no address.
 	PublicOrigin func(request *http.Request) (string, error)
+	// HandOnOrigin is the address of a link someone makes to hand on to
+	// others, as they ask for it with a request: the server's public one, as
+	// its mails' links carry it, else the one the request was made to — a
+	// home's or an office's network opens that too —, "" where the server's
+	// own computer alone opens it, and a link would open nothing for whoever
+	// it is sent to.
+	HandOnOrigin func(request *http.Request) string
 	// FrameOrigins are the server's addresses a page it answers with, kept in
 	// a frame with no origin, finds its own files at: PublicOrigin's and the
 	// one the request came in on, which differ where the server is opened at
@@ -194,6 +216,11 @@ type Checks struct {
 	// Languages is Language for each of the people named, by their ID, as one
 	// question however many they are.
 	Languages func(ctx context.Context, userIDs []string) (map[string]string, error)
+	// LanguageAsked is Language for a request of someone with no account: the
+	// language it names first, as the one of Leafen's it is ("ko" for ko-KR,
+	// "zh-Hant" for zh-TW, "en" for one Leafen doesn't speak); for one that
+	// names none the server's, then English.
+	LanguageAsked func(request *http.Request) string
 	// EmailNotices is what a person chose of activity emails in Settings ›
 	// Notifications, for every service that mails them its activity: whether
 	// they get them at all ("Activity in my workspace"), and whether even
@@ -235,6 +262,10 @@ type Checks struct {
 	// SessionLimits are how long a person's sign-ins last. Only the server's
 	// page changes them.
 	SessionLimits func(ctx context.Context, userID string) (SessionLimits, error)
+	// SignInPosture is how the server lets in the people named, answered to
+	// the server's administrator alone (ErrNotServerAdministrator): the
+	// person, or their agent by a key at GradeAdmin, never an installed app.
+	SignInPosture func(ctx context.Context, by Identity, userIDs []string) (SignInPosture, error)
 	// TakeReauth takes the proof a request carries (ReauthHeader) that its
 	// person showed again it is them for action, right before the service does
 	// what can't be taken back (reauth.go). It is nil once for each proof,
@@ -276,9 +307,13 @@ type Checks struct {
 	InCompanyGroups func(ctx context.Context, userID string) ([]string, error)
 	// TellAdministrators puts a notice about one of a service's apps in each
 	// of the server's administrators' inbox, and so in their mail and push as
-	// their settings say: that it stopped, or that its signing key was
-	// revoked (AppAdministratorNotice).
-	TellAdministrators func(ctx context.Context, notice AppAdministratorNotice) error
+	// their settings say: that it stopped, that its signing key was revoked,
+	// or that a member asks to let it take guests (AppNotice).
+	TellAdministrators func(ctx context.Context, notice AppNotice) error
+	// TellPeople puts a notice about one of a service's apps in the inbox of
+	// each of the people named, as TellAdministrators does the
+	// administrators': what came of something they asked of them.
+	TellPeople func(ctx context.Context, userIDs []string, notice AppNotice) error
 	// Seal locks a secret a service keeps in its own file — an app's secret
 	// an administrator gave, an outside sign-in's token, a credential a
 	// person gave — with the server's administrator settings key, as the
@@ -306,6 +341,25 @@ type Checks struct {
 	// server" (Server admin › Apps): while it is on no installed app's screen
 	// reaches an outside address directly, only its worker through the relay.
 	AppsThroughServer func(ctx context.Context) (bool, error)
+	// DiskRoom is how many bytes may still be written on the disk the server's
+	// data is on before the server is short of room for its people's own
+	// writes; known is false where the free space can't be read.
+	DiskRoom func() (bytes int64, known bool)
+	// NoteAdministered keeps a line in the server's audit log of what was done
+	// to an installed app (Administered), naming the agent it came through
+	// where ctx is that request's.
+	NoteAdministered func(ctx context.Context, line Administered) error
+	// AppsDiskLow says the apps are to keep nothing new: the disk the
+	// server's data is on, or with files the one stored files are on, is
+	// nearer to full than the line drawn for them, which is before the one
+	// people's own uploads stop at. It is read a few times a minute at most,
+	// so it may be asked at every write; nil, or a disk that can't be read, is room.
+	AppsDiskLow func(files bool) bool
+	// MayLeave says whether something an app sends past Leafen — a call, a
+	// page it opens, a mail — may leave by the data rules (DLP) of the
+	// organizations it may be from: those the person userID is in, or for the
+	// app's own ("") every one on the server.
+	MayLeave func(ctx context.Context, userID string, what Leaving) (bool, error)
 	// PublicCaller is whom a request to an endpoint open to anyone counts as
 	// (Caller), as the server decides it behind the proxies it trusts: one
 	// rule for every public endpoint, a page plugin's and any service's.
@@ -318,6 +372,9 @@ type Checks struct {
 	// downloaded and checked against the entry's SHA-256 — refused where the
 	// server is older than the entry's oldest Leafen or nothing lists it.
 	CatalogPackage func(ctx context.Context, catalogID, appID string) (CatalogPackage, error)
+	// CatalogListed is what CatalogPackage would bring now, its Data left
+	// out: the entry as the catalog was read last, nothing downloaded.
+	CatalogListed func(ctx context.Context, catalogID, appID string) (CatalogPackage, error)
 	// GitHubPackage is the package of the kind asked (PackageKindServiceApp
 	// or PackageKindPagePlugin) a GitHub repository's release holds, by the
 	// address an administrator gave, downloaded — outside any catalog, so
@@ -327,12 +384,26 @@ type Checks struct {
 	// at version installed: "update", "downgrade" or "reinstall", one way
 	// for every kind of app.
 	VersionChange func(installed, next string) string
+	// NeedsLeafen is the refusal of an app that installs on Leafen oldest and
+	// later where this server is older, nil where it isn't: one way for every
+	// kind of app, a prerelease of Leafen counting as its release.
+	NeedsLeafen func(oldest string) *NeedsLeafen
 	// BugReport drafts a report of a problem in Leafen itself for an agent of
 	// the person userID's, connected to the server at address, as Leafen's
 	// own endpoint's leafen_bug_report does, from that tool's input in JSON
 	// to its draft in JSON (internal/bugreport's Input and Draft): a
 	// service's own MCP endpoint offers the same tool. It posts nothing.
 	BugReport func(ctx context.Context, userID, address string, input json.RawMessage) (json.RawMessage, error)
+}
+
+// Leaving is what goes out of Leafen, as whoever it reaches reads it: a call's
+// address, headers and body, or the texts of a mail.
+type Leaving struct {
+	To          *url.URL
+	Headers     map[string]string
+	ContentType string
+	Body        []byte
+	Texts       []string
 }
 
 // Caller is whom a request with no person counts as where a limit counts
@@ -342,10 +413,14 @@ type Checks struct {
 // one place's callers count together too, at PlaceTimes times the limit:
 // behind a hidden address, that address; past a hop that hands on whatever
 // headers anyone wrote, that hop, as the address named there may be made up
-// anew for each request. Place is "" for a caller counted alone.
+// anew for each request. Place is "" for a caller counted alone. Hidden says
+// Own is a browser behind such an address, told from the others there by its
+// name and language alone: people with the same phone count as one, so what a
+// caller holds for long is counted by the place's number instead.
 type Caller struct {
 	Own, Place string
 	PlaceTimes int
+	Hidden     bool
 }
 
 // CompanyGroup is one of the company's groups: its id, its name and how

@@ -81,12 +81,13 @@ func setAppSettingRoute(event *core.RequestEvent) error {
 		}
 		value = net.JoinHostPort(host, strconv.Itoa(port))
 	}
+	was := pluginHas(event.App, "leafen_app_setting_values", dbx.HashExp{"install_id": install.ID, "key": key})
 	err = event.App.RunInTransaction(func(tx core.App) error {
 		if value == "" {
 			if _, err := tx.DB().Delete("leafen_app_setting_values", dbx.HashExp{"install_id": install.ID, "key": key}).Execute(); err != nil {
 				return err
 			}
-			return recordAppAudit(tx, install, "setting-clear", user.Id, map[string]any{"key": key})
+			return recordAppAudit(tx, install, "setting-clear", user.Id, map[string]any{"key": key, "was": was})
 		}
 		if _, err := tx.DB().NewQuery(`INSERT INTO {{leafen_app_setting_values}}
 			([[install_id]], [[key]], [[value]], [[updated_by]], [[updated_at]]) VALUES ({:install}, {:key}, {:value}, {:actor}, {:now})
@@ -96,7 +97,7 @@ func setAppSettingRoute(event *core.RequestEvent) error {
 		}).Execute(); err != nil {
 			return err
 		}
-		return recordAppAudit(tx, install, "setting-set", user.Id, map[string]any{"key": key, "value": value})
+		return recordAppAudit(tx, install, "setting-set", user.Id, map[string]any{"key": key, "value": value, "was": was})
 	})
 	if err != nil {
 		return appPlatformFailure(event, err)

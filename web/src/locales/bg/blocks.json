@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Текст",
-      "description": "Просто започнете да пишете с обикновен текст",
+      "description": "Напишете обикновен абзац текст",
       "placeholder": "Натиснете /, за да вмъкнете блокове"
     },
     "child_page": {
       "label": "Страница",
-      "description": "Вграждане на подстраница в тази страница"
+      "description": "Създайте нова страница в тази"
     },
     "link_to_page": {
       "label": "Връзка към страница",
-      "description": "Връзка към съществуваща страница"
+      "description": "Връзка към страница, която вече имате"
     },
     "heading_1": {
       "label": "Заглавие 1",
-      "description": "Голямо заглавие на раздел",
+      "description": "За основните части на страницата",
       "placeholder": "Заглавие 1"
     },
     "toggle_heading_1": {
       "label": "Сгъваемо заглавие 1",
-      "description": "Скриване на съдържание в голямо заглавие",
+      "description": "Заглавие от ниво 1, което свива съдържанието под себе си",
       "placeholder": "Заглавие 1"
     },
     "heading_2": {
       "label": "Заглавие 2",
-      "description": "Средно заглавие на раздел",
+      "description": "За раздели в дадена част",
       "placeholder": "Заглавие 2"
     },
     "toggle_heading_2": {
       "label": "Сгъваемо заглавие 2",
-      "description": "Скриване на съдържание в средно заглавие",
+      "description": "Заглавие от ниво 2, което свива съдържанието под себе си",
       "placeholder": "Заглавие 2"
     },
     "heading_3": {
       "label": "Заглавие 3",
-      "description": "Малко заглавие на раздел",
+      "description": "За теми в даден раздел",
       "placeholder": "Заглавие 3"
     },
     "toggle_heading_3": {
       "label": "Сгъваемо заглавие 3",
-      "description": "Скриване на съдържание в малко заглавие",
+      "description": "Заглавие от ниво 3, което свива съдържанието под себе си",
       "placeholder": "Заглавие 3"
     },
     "heading_4": {
       "label": "Заглавие 4",
-      "description": "По-малко заглавие на раздел",
+      "description": "За точки в дадена тема",
       "placeholder": "Заглавие 4"
     },
     "toggle_heading_4": {
       "label": "Сгъваемо заглавие 4",
-      "description": "Скриване на съдържание в по-малко заглавие",
+      "description": "Заглавие от ниво 4, което свива съдържанието под себе си",
       "placeholder": "Заглавие 4"
     },
     "to_do": {
       "label": "Списък със задачи",
-      "description": "Проследяване на задачи със списък със задачи",
+      "description": "Елементи, които можете да отмятате",
       "placeholder": "Задача"
     },
     "bulleted_list_item": {
       "label": "Списък с водещи символи",
-      "description": "Създаване на прост списък с водещи символи",
+      "description": "Елементи от списък в произволен ред",
       "placeholder": "Списък"
     },
     "numbered_list_item": {
       "label": "Номериран списък",
-      "description": "Създаване на номериран списък",
+      "description": "Списък, който се номерира сам",
       "placeholder": "Списък"
     },
     "toggle": {
       "label": "Разгъващ се списък",
-      "description": "Разгъващите се списъци могат да скриват и показват съдържанието в тях",
-      "placeholder": "Разгъване"
+      "description": "Скрийте подробностите, докато не потрябват",
+      "placeholder": "Разгъващ се блок"
     },
     "quote": {
       "label": "Цитат",
-      "description": "Записване на цитат",
+      "description": "Отделете нечии думи",
       "placeholder": "Празен цитат"
     },
     "callout": {
       "label": "Акцент",
-      "description": "Открояване на текста",
+      "description": "Поставете бележка в цветно каре",
       "placeholder": "Въведете нещо…"
     },
     "divider": {
       "label": "Разделител",
-      "description": "Визуално разделяне на блокове"
+      "description": "Начертайте линия между блоковете"
     },
     "code": {
       "label": "Код",
-      "description": "Добавяне на фрагмент от код"
+      "description": "Покажете код с оцветяване на синтаксиса"
     },
     "equation": {
       "label": "Блоково уравнение",
-      "description": "Показване на самостоятелно математическо уравнение"
+      "description": "Наберете формула на отделен ред"
     },
     "table_of_contents": {
       "label": "Съдържание",
-      "description": "Покажете структура на страницата си"
+      "description": "Избройте заглавията на тази страница като връзки"
     },
     "synced_block": {
       "label": "Синхронизиран блок",
-      "description": "Синхронизирайте съдържание между страници"
+      "description": "Покажете едно и също съдържание на няколко места"
     },
     "button": {
       "label": "Бутон",
-      "description": "Стартиране на персонализирани автоматизации с едно щракване"
+      "description": "Изпълнете няколко стъпки с едно щракване"
     },
     "tab": {
       "label": "Раздели",
-      "description": "Организирайте съдържанието в раздели",
+      "description": "Разделете съдържанието на раздели",
       "placeholder": "Раздели"
     },
     "breadcrumb": {
       "label": "Навигационна пътека",
-      "description": "Показване на местоположението на текущата страница"
+      "description": "Покажете под кои страници се намира тази"
     },
     "action_copy_link": {
       "label": "Копиране на връзката към блока",
@@ -137,164 +137,164 @@
     },
     "simple_table": {
       "label": "Таблица",
-      "description": "Добавете просто таблично съдържание към страницата си"
+      "description": "Редове и колони от текст, без база данни"
     },
     "column_list_2": {
       "label": "2 колони",
-      "description": "Създаване на 2 колони от блокове"
+      "description": "Подредете блокове в 2 колони"
     },
     "column_list_3": {
       "label": "3 колони",
-      "description": "Създаване на 3 колони от блокове"
+      "description": "Подредете блокове в 3 колони"
     },
     "column_list_4": {
       "label": "4 колони",
-      "description": "Създаване на 4 колони от блокове"
+      "description": "Подредете блокове в 4 колони"
     },
     "column_list_5": {
       "label": "5 колони",
-      "description": "Създаване на 5 колони от блокове"
+      "description": "Подредете блокове в 5 колони"
     },
     "code_mermaid": {
       "label": "Код – Mermaid",
-      "description": "Създаване на диаграма чрез писане на код"
+      "description": "Начертайте диаграма от код на Mermaid"
     },
     "image": {
       "label": "Изображение",
-      "description": "Качване или вграждане с връзка"
+      "description": "Добавете изображение от устройството си или по връзка"
     },
     "video": {
       "label": "Видео",
-      "description": "Вграждане на видео от YouTube, Vimeo…"
+      "description": "Възпроизведете качено видео или връзка към YouTube"
     },
     "audio": {
       "label": "Аудио",
-      "description": "Вграждане от SoundCloud, Spotify…"
+      "description": "Възпроизведете качен звуков файл или връзка към Spotify"
     },
     "bookmark": {
       "label": "Уеб отметка",
-      "description": "Запазване на връзка като визуална отметка"
+      "description": "Покажете връзка като карта с преглед"
     },
     "embed": {
       "label": "Вграждане",
-      "description": "За PDF, Google Maps и още"
+      "description": "Покажете съдържание от друг сайт на страницата"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Качване или свързване на HTML файл"
+      "description": "Покажете HTML файл, качен от вас или по връзка"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Вграждане на документ или таблица от Google…"
+      "description": "Покажете файл от Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Вграждане на карта от Google Maps"
+      "description": "Покажете място в Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Вграждане на файл от Figma"
+      "description": "Покажете дизайн от Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Вграждане на дъска от Miro"
+      "description": "Покажете дъска от Miro на страницата"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Вграждане на бяла дъска от Excalidraw"
+      "description": "Покажете рисунка от Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Вграждане на запис от Loom"
+      "description": "Възпроизведете видео от Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Вграждане на Typeform"
+      "description": "Позволете на хората да попълват Typeform тук"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Вграждане на CodePen"
+      "description": "Изпълнете CodePen на страницата"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Вграждане на Repl"
+      "description": "Покажете проект от Replit"
     },
     "file": {
       "label": "Файл",
       "insertLabel": "Файл",
-      "description": "Качване или вграждане с връзка"
+      "description": "Прикачете файл от устройството си или по връзка"
     },
     "child_database": {
-      "label": "База данни – цяла страница",
-      "description": "Добавяне на нова база данни като подстраница"
+      "label": "База данни на цяла страница",
+      "description": "Създайте база данни на отделна страница"
     },
     "inline_database": {
-      "label": "База данни – вградена",
+      "label": "Вградена база данни",
       "description": "Поставете нова база данни направо в тази страница"
     },
     "inline_database_table": {
-      "label": "Табличен изглед",
+      "label": "Изглед „Таблица“",
       "description": "Табличен изглед на нов източник на данни или на такъв, който вече имате"
     },
     "inline_database_board": {
       "label": "Изглед „Дъска“",
-      "description": "Създаване на канбан изглед на база данни"
+      "description": "Покажете страниците като карти, които местите между колоните"
     },
     "inline_database_list": {
-      "label": "Списъчен изглед",
-      "description": "Създаване на списъчен изглед на база данни"
+      "label": "Изглед „Списък“",
+      "description": "Покажете страниците като прост списък"
     },
     "inline_database_timeline": {
-      "label": "Хронологичен изглед",
-      "description": "Създаване на хронологичен изглед на база данни"
+      "label": "Изглед „Хронология“",
+      "description": "Покажете страниците като ленти от началната до крайната дата"
     },
     "inline_database_calendar": {
-      "label": "Календарен изглед",
-      "description": "Създаване на календарен изглед на база данни"
+      "label": "Изглед „Календар“",
+      "description": "Покажете страниците по дати в календар"
     },
     "inline_database_gallery": {
       "label": "Изглед „Галерия“",
-      "description": "Създаване на изглед „Галерия“ на база данни"
+      "description": "Разглеждайте страниците като карти с изображения"
     },
     "inline_database_feed": {
       "label": "Изглед „Поток“",
-      "description": "Създаване на изглед „Поток“ на база данни"
+      "description": "Четете страниците една след друга"
     },
     "inline_database_dashboard": {
       "label": "Изглед „Табло“",
-      "description": "Създаване на изглед „Табло“ на база данни"
+      "description": "Съберете няколко диаграми и изгледи на един екран"
     },
     "inline_database_map": {
       "label": "Изглед „Карта“",
-      "description": "Създаване на изглед „Карта“ на база данни"
+      "description": "Покажете страниците на карта според мястото им"
     },
     "chart_bar": {
-      "label": "Вертикална бар диаграма",
-      "description": "Показва стойностите на базата данни като вертикални стълбове"
+      "label": "Стълбовидна диаграма",
+      "description": "Покажете стойностите от базата данни като вертикални стълбове"
     },
     "chart_horizontal_bar": {
-      "label": "Хоризонтална бар диаграма",
-      "description": "Показва стойностите на базата данни като хоризонтални стълбове"
+      "label": "Лентова диаграма",
+      "description": "Покажете стойностите от базата данни като хоризонтални ленти"
     },
     "chart_line": {
       "label": "Линейна диаграма",
-      "description": "Създаване на линейна диаграма от база данни"
+      "description": "Покажете стойности от базата данни като линия"
     },
     "chart_donut": {
-      "label": "Поничкова диаграма",
-      "description": "Създаване на поничкова диаграма от база данни"
+      "label": "Пръстеновидна диаграма",
+      "description": "Покажете разпределението на общата сума като пръстен"
     },
     "chart_number": {
       "label": "Числова диаграма",
-      "description": "Създаване на числова диаграма от база данни"
+      "description": "Покажете брой, обща сума или средна стойност като едно число"
     },
     "inline_database_form": {
       "label": "Формуляр",
-      "description": "Създаване на формуляр от нулата"
+      "description": "Събирайте отговори в база данни"
     },
     "inline_database_linked": {
       "label": "Свързан изглед на източник на данни",
-      "description": "Показва източник на данни, който вече имате, на тази страница"
+      "description": "Покажете на тази страница източник на данни, който вече имате"
     },
     "color_default": {
       "label": "Текст по подразбиране",
@@ -378,7 +378,7 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Вграждане на PDF"
+      "description": "Четете PDF направо на страницата"
     },
     "inline_person": {
       "label": "Споменаване на човек",
@@ -390,7 +390,7 @@
     },
     "inline_date": {
       "label": "Дата или напомняне",
-      "description": "Вмъкнете дата или напомняне в текста"
+      "description": "Добавете дата, по желание с напомняне"
     },
     "inline_emoji": {
       "label": "Емоджи",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Вградено уравнение",
-      "description": "Вмъкване на математически символи в текста"
+      "description": "Наберете математически израз в изречение"
     },
     "turn_into": {
       "label": "Превръщане в",
@@ -406,7 +406,7 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Импортиране на данни от CSV в Leafen"
+      "description": "Импортирайте данни от CSV в Leafen"
     },
     "import_markdown": {
       "label": "Текст и Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "Импортиране на документи от Microsoft Word в Leafen"
+      "description": "Импортирайте документи от Microsoft Word в Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Импортиране на данни от други инструменти в Leafen"
+      "description": "Импортирайте данни от други инструменти в Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Импортиране на данни от PDF в Leafen"
+      "description": "Импортирайте данни от PDF в Leafen"
     }
   }
 }

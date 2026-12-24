@@ -10,6 +10,7 @@ import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import { fragmentToNativeRichText, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt } from "./nativeTiptapInline";
 import { nativeTiptapInstance, newNativeTiptapAttrs } from "./nativeTiptapIdentity";
 import { letLinesGoAfter } from "./leafBlockLines";
+import { blockKindTurns } from "./blockTurnRule";
 import { endsToggleHeadingFollowers, takesInFollowersAsToggleHeading, toggleHeadingType } from "./toggleHeadingModel";
 
 /**
@@ -45,7 +46,7 @@ function findInlineTypedRule(text: string) {
 // heading's start makes a bulleted item of it, "# " a to-do's heading 1,
 // "---" an empty bullet's divider); a callout's doesn't, a quote's makes it
 // in the quote (quoteHeldType), and a toggle heading's only as before
-// (toggleHeadingShortcutFor).
+// (toggleHeadingShortcutFor). Each is a kind "전환" turns (blockKindTurns).
 const HEADING_KINDS: ReadonlySet<string> = new Set(["heading_1", "heading_2", "heading_3", "heading_4"]);
 const LINE_KINDS: ReadonlySet<string> = new Set(["paragraph", "bulleted_list_item", "numbered_list_item", "to_do", "toggle", ...HEADING_KINDS]);
 
@@ -193,7 +194,7 @@ export const NativeTiptapInputRules = Extension.create<{ enabled(): boolean }>({
         // "—-" is "---" once "--" has turned into a dash; "> "
         // at a heading's start and "# " at a toggle's make a toggle heading.
         const held = target.field === "text" && kind === "quote" ? quoteHeldType(before, target.start === target.text.length) : null;
-        const blockType = target.field !== "text" || held ? null : !LINE_KINDS.has(kind) ? toggleHeadingShortcutFor(kind, before)
+        const blockType = target.field !== "text" || held || !blockKindTurns(kind) ? null : !LINE_KINDS.has(kind) ? toggleHeadingShortcutFor(kind, before)
           : (before === "---" || before === "—-") && target.start === target.text.length ? "divider"
             : toggleHeadingShortcutFor(kind, before)
               ?? (shortcut === "numbered_list_item" ? null : shortcut) ?? (numbered ? "numbered_list_item" : null);

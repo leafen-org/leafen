@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "Sin propiedad de grupo",
+    "description": "Un tablero organiza las páginas en grupos, así que necesita una propiedad para agruparlas.",
+    "add": "<add>Agrega una propiedad de grupo</add> a la base de datos y el tablero podrá organizar sus páginas."
+  },
   "deleteGroup": "Eliminar grupo",
   "deletedGroup": "Se eliminó {{groupName}}",
   "groupActions": "Acciones del grupo {{groupName}}",
@@ -8,11 +13,9 @@
   "renameGroup": "Cambiar el nombre del grupo",
   "groupOptions": "Opciones del grupo {{groupName}}",
   "groupSheetTitle": "Acciones",
-  "groupThisBoard": "Agrupar este tablero",
-  "groupThisBoardDesc": "Agrega o elige una propiedad “Seleccionar”, “Estado”, “Persona” o “Selección múltiple” para crear columnas.",
   "newGroup": "Nuevo grupo",
   "moreGroups": "Cargar más grupos",
-  "none": "Ninguno",
+  "none": "Sin grupo",
   "noValue": "Sin {{groupName}}",
   "openRow": "Abrir {{title}}",
   "groupMoved": "Se movió {{groupName}} a la posición {{position}}",
@@ -28,7 +31,7 @@
   "hideAggregate": "Ocultar agregación",
   "showAggregate": "Mostrar agregación",
   "hideGroup": "Ocultar grupo",
-  "trashGroupRows": "Mover a la Papelera",
+  "trashGroupRows": "Mover a la papelera",
   "editGroups": "Editar grupos",
   "editFilters": "Editar filtros",
   "clearSearch": "Borrar búsqueda",

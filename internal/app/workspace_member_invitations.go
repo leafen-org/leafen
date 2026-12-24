@@ -10,6 +10,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // Someone added to a workspace by an address no account here has is
@@ -111,11 +112,11 @@ func inviteWorkspaceMember(ctx context.Context, app core.App, workspaceID, organ
 // came. Whoever invited is told, wherever they see it, rather than left
 // thinking it went (2026-11-06: a mail server that couldn't be reached
 // showed only "초대 대기 중"). One waiting its turn hasn't failed
-// (inviteMailWaitsUntil). The mail's runner tells the open People lists
+// (inviteMailWaitsUntil), nor one on its way. The mail's runner tells the open People lists
 // when a try changes it (workspace_member_invitation_emails.go).
 func invitationMailFailed(status, reason string) bool {
 	if status == "pending" {
-		return reason != "" && reason != inviteEmailRateLimited
+		return reason != "" && reason != inviteEmailRateLimited && reason != delivery.MailEnding
 	}
 	return status == "failed" || reason == inviteEmailRateLimited || status == "skipped" && reason == "email_unavailable"
 }
@@ -195,6 +196,8 @@ func cancelWorkspaceMemberInvitation(event *core.RequestEvent) error {
 // (account_email_workspace_trust.go): workspaces as a member, then
 // organizations sharing pages with it as a guest.
 func admitVerifiedEmailInvitations(app core.App, user *core.Record) error {
+	// What names them by the invitation names their account now.
+	notifyPeopleValueInviteeRunner(app)
 	if err := admitPendingWorkspaceInvitations(app, user); err != nil {
 		return err
 	}

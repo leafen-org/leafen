@@ -67,6 +67,11 @@ func requestServiceRestore(event *core.RequestEvent) error {
 		return apiError(event, http.StatusConflict, errorCodeScheduledBackupInputInvalid,
 			"Turn the service on first in Server admin → Apps; its data stays as it is while it is off.")
 	}
+	// Its line is the restore's own, which the start that brings the data in
+	// keeps, naming the service and who asked (recordServiceRestoreAudit): the
+	// server's data stays, and a line of the asking beside it would say one
+	// restore twice, and one of a restore that never came in.
+	keptOwnAuditLine(event)
 	return restoreFromSnapshot(event, strings.TrimSpace(input.Snapshot),
 		func(work string, source scheduledBackupSnapshotSource, name string, now time.Time) error {
 			return stageServiceRestore(work, source, name, file, now)
@@ -97,9 +102,11 @@ func stageServiceRestore(work string, source scheduledBackupSnapshotSource, name
 		return err
 	}
 	copied := filepath.Join(staged, file.Name)
+	source.progress.step(backupProgressStepDatabase, entry.Bytes, 1)
 	if err := source.unpackService(entry, copied); err != nil {
 		return fail(errors.Join(errRestoreAssemble, err))
 	}
+	source.progress.done(0, 1)
 	if version, err := datafiles.Check(context.Background(), file, copied); version > file.Newest {
 		return fail(restoreRefused{errorCodeDataFromNewerLeafen, "it holds data a newer Leafen brought up to date; update this Leafen first", err})
 	} else if err != nil {
@@ -113,13 +120,10 @@ func stageServiceRestore(work string, source scheduledBackupSnapshotSource, name
 		return fail(errors.Join(errRestoreAssemble, err))
 	}
 	source.progress.step(backupProgressStepFinishing, 0, 0)
-	if err := files.settled(); err != nil {
-		return fail(err)
-	}
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindService, Service: file.Service, ServiceFiles: files.name(), Phase: restorePhaseReady, Snapshot: name, SHA256: source.manifestSHA256,
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
-		RequestedBy: source.requestedBy,
+		RequestedBy: source.requestedBy, Made: source.manifest.CreatedAt,
 	}); err != nil {
 		return fail(err)
 	}
@@ -171,11 +175,11 @@ func dropAbandonedServiceRestores(app core.App) {
 // followServiceRestore follows a service's restore as the server starts and
 // before any service opens its file — one asked for before the server
 // stopped, or one the program or the computer stopped in the middle of its
-// switch — and says the restore for its audit line, nil for none or one that
-// couldn't finish. What failed is kept for the page and the log, and the
-// service's data is as it was: a service's restore never keeps the server
-// from starting.
-func followServiceRestore(app core.App, now time.Time) *pendingRestore {
+// switch. The switch keeps the restore's record, whose line of the audit log
+// follows once the data is open (auditServiceRestores). What failed is kept for
+// the page and the log, and the service's data is as it was: a service's
+// restore never keeps the server from starting.
+func followServiceRestore(app core.App, now time.Time) {
 	dataDir := app.DataDir()
 	work := restoreWorkDir(dataDir)
 	waits := func() (pendingRestore, bool) {
@@ -184,30 +188,33 @@ func followServiceRestore(app core.App, now time.Time) *pendingRestore {
 		return pending, asked
 	}
 	if _, asked := waits(); !asked && !serviceSwitchWaits(dataDir) {
-		return nil
+		return
 	}
+	// Each app's data is in a file of its own, known once the folder is looked through (datafiles.Discover).
+	datafiles.Found(dataDir)
 	change, err := settleServiceSwitch(dataDir)
 	if change != nil && change.Service == "" {
 		log.Printf("leafen: %v", err)
-		return nil
+		return
 	}
 	pending, asked := waits()
 	switch {
 	case change != nil:
 		// What was asked for is this, its note not gone yet.
-		pending = pendingRestore{Service: change.Service, Snapshot: change.Snapshot, RequestedBy: change.RequestedBy}
+		pending = pendingRestore{Service: change.Service, Snapshot: change.Snapshot, RequestedBy: change.RequestedBy, Made: change.Made}
 	case asked:
-		change, err = applyServiceRestore(dataDir, work, pending)
+		change, err = applyServiceRestore(dataDir, work, pending, now)
 	default:
-		return nil
+		return
 	}
 	if errors.Is(err, errServiceSwitchHalf) {
 		datafiles.Withhold(pending.Service, err)
 	}
-	record := serviceRestoreRecord{Snapshot: pending.Snapshot, At: now.UnixMilli()}
+	var cleanErr error
 	if err != nil {
 		err = serviceAsItWas(pending.Service, err)
-		record.Failed, record.Error, record.Cause = true, err.Error(), restoreFailureCause(err)
+		cleanErr = noteServiceRestore(dataDir, pending.Service, serviceRestoreRecord{Snapshot: pending.Snapshot, At: now.UnixMilli(), Made: pending.Made,
+			Failed: true, Error: err.Error(), Cause: restoreFailureCause(err)})
 		log.Printf("leafen: %s's data couldn't be restored from the backup %s as asked before the server stopped: %v",
 			pending.Service, pending.Snapshot, err)
 	} else if change.FilesBefore != "" {
@@ -217,7 +224,6 @@ func followServiceRestore(app core.App, now time.Time) *pendingRestore {
 	// Done or not, the note and what was put together go: one that
 	// couldn't finish is asked for again from the page, not tried at each
 	// start.
-	cleanErr := noteServiceRestore(dataDir, pending.Service, record)
 	if asked {
 		cleanErr = errors.Join(cleanErr, os.RemoveAll(filepath.Join(work, restoreStagedName)),
 			removeIfThere(filepath.Join(work, restorePendingName)), syncPath(work))
@@ -225,14 +231,26 @@ func followServiceRestore(app core.App, now time.Time) *pendingRestore {
 	if cleanErr != nil {
 		log.Printf("leafen: the note of %s's restore couldn't be let go of: %v", pending.Service, cleanErr)
 	}
-	if err != nil {
-		return nil
+}
+
+// auditServiceRestores keeps the line of the audit log of each service's
+// restore that has none yet, once the server's data is open: a start that was
+// cut off before it leaves it to the next.
+func auditServiceRestores(app core.App) {
+	for service, record := range readServiceRestores(app.DataDir()) {
+		if !record.Unaudited {
+			continue
+		}
+		recordServiceRestoreAudit(app, service, record.Snapshot, record.RequestedBy, record.CommandLine)
+		record.Unaudited, record.RequestedBy, record.CommandLine = false, "", false
+		if err := noteServiceRestore(app.DataDir(), service, record); err != nil {
+			app.Logger().Warn("leafen restore: a service's restore may have a second line in the audit log", "service", service, "error", err)
+		}
 	}
-	return &pending
 }
 
 // applyServiceRestore switches in what a restore asked for put together.
-func applyServiceRestore(dataDir, work string, pending pendingRestore) (*serviceSwitch, error) {
+func applyServiceRestore(dataDir, work string, pending pendingRestore, now time.Time) (*serviceSwitch, error) {
 	file, found := datafiles.Lookup(pending.Service)
 	if !found {
 		return nil, fmt.Errorf("no service named %q keeps its data in a file of its own on this server now", pending.Service)
@@ -242,7 +260,7 @@ func applyServiceRestore(dataDir, work string, pending pendingRestore) (*service
 		return nil, err
 	}
 	change, _, err := switchServiceIn(context.Background(), dataDir, file, filepath.Join(work, restoreStagedName, file.Name), files,
-		serviceSwitch{Snapshot: pending.Snapshot, RequestedBy: pending.RequestedBy},
+		serviceSwitch{Snapshot: pending.Snapshot, RequestedBy: pending.RequestedBy, Made: pending.Made, At: now.UnixMilli()},
 		func() error { return removeIfThere(filepath.Join(work, restorePendingName)) })
 	return change, err
 }
@@ -286,10 +304,18 @@ func pendingServiceFiles(dataDir string, pending pendingRestore) (*serviceFilesT
 type serviceRestoreRecord struct {
 	Snapshot string `json:"snapshot"`
 	At       int64  `json:"at"`
-	Failed   bool   `json:"failed,omitempty"`
-	Error    string `json:"error,omitempty"`
+	// Made is when the backup was made, as its own list says.
+	Made   string `json:"made,omitempty"`
+	Failed bool   `json:"failed,omitempty"`
+	Error  string `json:"error,omitempty"`
 	// Cause is a restoreFailure's.
 	Cause string `json:"cause,omitempty"`
+	// Unaudited is one without its line in the audit log yet, which names
+	// RequestedBy, the administrator who asked for it from the screen, or says
+	// that the command line made it.
+	Unaudited   bool   `json:"unaudited,omitempty"`
+	RequestedBy string `json:"requestedBy,omitempty"`
+	CommandLine bool   `json:"commandLine,omitempty"`
 }
 
 // readServiceRestores is each service's last restore alone, by service.

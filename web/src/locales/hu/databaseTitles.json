@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Új adatbázis",
-  "sourcesAnd": " és ",
   "sourcesMore_one": "{{names}} és {{count}} további",
   "sourcesMore_other": "{{names}} és {{count}} további",
   "dashboardTitle": "Új irányítópult"

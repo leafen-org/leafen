@@ -5,6 +5,7 @@ import { type AppCatalogKind, refreshAppCatalog } from "@/components/admin/admin
 import { displayDateTime } from "@/lib/displayDate";
 import type { Session } from "@/types";
 import panels from "./AppMarketPanels.module.css";
+import { joinSentences } from "@/lib/sentenceGap";
 
 /**
  * A trusted catalog the server couldn't read: one read from an address whose
@@ -65,7 +66,7 @@ function UnreadCatalog({ session, kind, catalog, onBrowse }: {
     <div className={reading ? panels.unreadReading : panels.unread} role={reading ? "status" : "alert"} data-market-unread={catalog.id}
       data-market-unread-reading={reading || undefined}>
       <span>{reading ? t("apps.market.unread.reading", { name: catalog.name })
-        : state === "failed" ? `${said} ${t("apps.market.unread.stillUnread")}` : said}</span>
+        : state === "failed" ? joinSentences([said, t("apps.market.unread.stillUnread")]) : said}</span>
       <button type="button" className={panels.unreadAgain} aria-disabled={reading || undefined} onClick={() => void readAgain()}
         data-read-again>{t("common:retry")}</button>
     </div>

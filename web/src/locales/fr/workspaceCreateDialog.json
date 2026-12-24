@@ -2,13 +2,13 @@
   "title": "Nouvel espace de travail",
   "name": {
     "label": "Nom de l’espace de travail",
-    "placeholder": "Acme Inc."
+    "placeholder": "Studio Riviera"
   },
   "startLabel": "Point de départ",
   "options": {
     "blank": {
       "title": "Espace de travail vide",
-      "body": "Commencez avec uniquement les pages de démarrage."
+      "body": "Commencez uniquement avec les pages de départ"
     },
     "notion": {
       "title": "Importer depuis Notion",
@@ -24,7 +24,7 @@
     }
   },
   "create": "Créer un espace de travail",
-  "creating": "Création en cours",
+  "creating": "Création…",
   "restricted": "Votre organisation n’autorise que ses propriétaires et ses administrateurs à créer de nouveaux espaces de travail avec le domaine de votre adresse e-mail. Demandez à un administrateur de vous inviter dans un espace de travail.",
   "join": {
     "title": "Espaces de travail à rejoindre",

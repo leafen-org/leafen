@@ -55,6 +55,8 @@ const NOTION_CHART_AGGREGATE_DEFINITIONS: readonly ChartAggregateDefinition[] = 
   Object.freeze({ id: "earliest_date", family: "date", propertyTypes: DATE_PROPERTY_TYPES }),
   Object.freeze({ id: "latest_date", family: "date", propertyTypes: DATE_PROPERTY_TYPES }),
   Object.freeze({ id: "date_range", family: "date_range", propertyTypes: DATE_PROPERTY_TYPES }),
+  // Each row's own number, of a chart drawing each row (chartViewSeries.ts chartRowBuckets).
+  Object.freeze({ id: "value", family: "number", propertyTypes: NUMBER_PROPERTY_TYPES }),
 ]);
 
 export const CHART_TYPES: readonly ChartType[] = ["bar", "horizontal_bar", "line", "donut", "number"];
@@ -213,6 +215,8 @@ export function aggregateChartValue(
   // greatest or a range: a chart draws and names a group of no numbers at 0 for the first two and leaves it out
   // for the others, and a number chart and a table's foot write 0 for the first two.
   if (aggregate === "sum") return numbers.reduce((sum, value) => sum + value, 0);
+  // A row's own value, none for a row without one; over several rows (a donut's middle) their total.
+  if (aggregate === "value") return numbers.length ? numbers.reduce((sum, value) => sum + value, 0) : null;
   if (aggregate === "average") {
     return numbers.length ? numbers.reduce((sum, value) => sum + value, 0) / numbers.length : null;
   }

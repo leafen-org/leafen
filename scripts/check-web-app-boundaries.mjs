@@ -27,7 +27,14 @@
 // under the pages' own /pages/ otherwise than the server, when a service
 // keeps something on the device that the shared list of it doesn't name, and
 // when an app's screens reach the clipboard themselves rather than the
-// shared one way (shared-web/src/copyText.ts, copyParts.ts):
+// shared one way (shared-web/src/copyText.ts, copyParts.ts), or the
+// browser's crypto a plain http address on the network has none of rather
+// than the shared one place that does without
+// (shared-web/src/browserCrypto.ts), and when a window over an app's screen
+// is drawn elsewhere than where its presses, the whole screen and the focus
+// are kept the person's (platform-web/src/appWindow.ts,
+// web/src/lib/overlayLayer.ts), and when an app's first file doesn't keep
+// what is typed where it is written (shared-web/src/typingKept.ts):
 //
 //	node scripts/check-web-app-boundaries.mjs
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -36,15 +43,19 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-// apps are the web apps whose code stays apart, by folder.
-const apps = ["web", "messenger-web", "drive-web", "office-web", "platform-web"];
-
 // shared are folders every app may import from.
 const shared = ["shared-web"];
 
+// apps are the web apps whose code stays apart, by folder: the documents'
+// and every service's beside it, <service>-web with a package of its own, so
+// a service added later is held to all of this from its first file.
+const apps = ["web", ...readdirSync(root)
+  .filter((name) => name.endsWith("-web") && !shared.includes(name) && statSync(join(root, name, "package.json"), { throwIfNoEntry: false }))
+  .sort()];
+
 // closed are the apps that import nothing but their own folder and the
-// shared ones.
-const closed = new Set(["messenger-web", "drive-web", "office-web", "platform-web"]);
+// shared ones: every service's.
+const closed = new Set(apps.filter((app) => app !== "web"));
 
 // sharedPackages are the packages a shared file may import — the icons'
 // (shared-web/src/icons.tsx and the files it names). Every app builds the
@@ -306,6 +317,56 @@ for (const app of apps) {
         problems.push(`${relative(root, file)}:${index + 1} reaches the browser's clipboard itself: copy with shared-web/src/copyText.ts, a picture or rich text with copyParts.ts`);
       }
     });
+  }
+}
+
+// Every app's screens take IDs and hashes from the shared place that knows
+// whether the browser gives any (shared-web/src/browserCrypto.ts), never from
+// crypto.randomUUID or crypto.subtle themselves: a browser has neither at a
+// plain http address on the network, and a screen that called one there as its
+// files were read drew nothing at all. A service worker runs only where a
+// browser has them, and imports nothing.
+const ownCrypto = /\bcrypto\s*(?:\?\.|\.)\s*(?:randomUUID|subtle)\b|\b(?:randomUUID|subtle)\b[^{}]*\}\s*=\s*(?:(?:globalThis|window|self)\s*\.\s*)?crypto\b/;
+const cryptoPlace = join(root, "shared-web/src/browserCrypto.ts");
+const serviceWorker = /^public\/sw[^/]*\.js$/;
+for (const folder of [...apps, ...shared]) {
+  for (const file of sources(join(root, folder))) {
+    if (file === cryptoPlace || serviceWorker.test(relative(join(root, folder), file).split(sep).join("/"))) continue;
+    readFileSync(file, "utf8").split("\n").forEach((line, index) => {
+      if (ownCrypto.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
+        problems.push(`${relative(root, file)}:${index + 1} reaches the browser's crypto itself, which a plain http address lacks: take IDs and hashes from shared-web/src/browserCrypto.ts`);
+      }
+    });
+  }
+}
+
+// A window drawn over an app's screen is its person's alone to answer
+// (shared-web/src/pressGuard.ts). The app platform's page draws each in one
+// place, which sees to it, and the documents draw theirs on their shared
+// layer, which does: one drawn as the browser's own dialog elsewhere would
+// answer a press meant for the app.
+const ownWindow = /\.\s*showModal\s*\(|\bcreateElement\s*\(\s*["'`]dialog["'`]|["'`]?\brole["'`]?\s*[,:=]\s*["'`](?:alert)?dialog["'`]|\baria-modal\b/;
+const ownWindows = { "platform-web": { pattern: ownWindow, place: "platform-web/src/appWindow.ts" }, web: { pattern: /\.\s*showModal\s*\(/, place: "web/src/lib/overlayLayer.ts" } };
+for (const [app, { pattern, place }] of Object.entries(ownWindows)) {
+  for (const file of sources(join(root, app))) {
+    if (relative(root, file).split(sep).join("/") === place) continue;
+    readFileSync(file, "utf8").split("\n").forEach((line, index) => {
+      if (pattern.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
+        problems.push(`${relative(root, file)}:${index + 1} draws a window itself, where a press meant for an app's screen could answer it: draw it with ${place}`);
+      }
+    });
+  }
+}
+
+// What the person types goes where they write, in every service's screens: a
+// frame drawn in them that takes the focus has it taken back
+// (shared-web/src/typingKept.ts), as each one's first file starts it. The app
+// platform's page has nothing to write in but its windows, which keep their
+// keys themselves.
+for (const app of apps.filter((name) => name !== "platform-web")) {
+  const first = join(root, app, "src/main.tsx");
+  if (!/^import "[^"]*\/typingKept";$/m.test(readFileSync(first, "utf8"))) {
+    problems.push(`${relative(root, first)} doesn't start shared-web/src/typingKept.ts: a frame drawn in its screens could take what is typed beside it`);
   }
 }
 

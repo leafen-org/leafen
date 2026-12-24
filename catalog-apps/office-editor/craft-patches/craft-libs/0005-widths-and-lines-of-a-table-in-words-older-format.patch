@@ -1,0 +1,121 @@
+diff --git a/crates/doc-binary/src/table.rs b/crates/doc-binary/src/table.rs
+index cbc1700..6747fbb 100644
+--- a/crates/doc-binary/src/table.rs
++++ b/crates/doc-binary/src/table.rs
+@@ -48,6 +48,8 @@ const T_VERT_ALIGN: u16 = 0xD62C;
+ const T_SET_SHD: u16 = 0xD62D;
+ const T_CANT_SPLIT: u16 = 0x3466;
+ const T_CELL_WIDTH: u16 = 0xD635;
++/// `sprmTFAutofit`: the columns are as wide as what is in them asks for.
++const T_FIT: u16 = 0x3615;
+ 
+ /// Most grid columns we build from a `sprmTDefTable` (the model's own cap is 63; one more
+ /// edge is fine but merged rows can sum spans slightly over, so clamp when assembling).
+@@ -70,6 +72,7 @@ pub(crate) struct RowInfo {
+     height_rule: HeightRule,
+     header: bool,
+     cant_split: bool,
++    autofit: bool,
+     align: Option<Align>,
+     indent: Option<f32>,
+     borders: Option<Borders>,
+@@ -192,6 +195,7 @@ pub(crate) fn decode_with_revs(papx: &[u8], revs: Option<&Revisions>) -> RowInfo
+                 def_table_cells(prl.operand, &mut r);
+             }
+             T_TABLE_HEADER => r.header = prl.operand.first().copied().unwrap_or(0) != 0,
++            T_FIT => r.autofit = prl.operand.first().copied().unwrap_or(0) != 0,
+             T_CANT_SPLIT | T_CANT_SPLIT_90 => r.cant_split = prl.operand.first().copied().unwrap_or(0) != 0,
+             T_ROW_HEIGHT => {
+                 if let Some(v) = s16(&prl) {
+@@ -444,6 +448,12 @@ pub(crate) fn assemble(paras: Vec<ParaOut>) -> Blocks {
+                 }
+             }
+         }
++        // Where no sprm gives a row's cells their widths, each is as wide as it is from edge to edge: LibreOffice says it
++        // nowhere else, and its tables came out as narrow as their words. Not in a table fitted to what is in it.
++        let from_edges = info.widths.is_empty() && info.width_pcts.is_empty() && !info.autofit;
++        for (i, c) in (0u8..=u8::MAX).zip(cells.iter_mut()).filter(|_| from_edges) {
++            c.props.width = edge_width(&info.edges, i).filter(|w| *w > 0.0);
++        }
+         for &(a, b) in info.merges.iter().take(MAX_COLS) {
+             let a = a as usize;
+             let b = (b as usize).min(cells.len());
+@@ -457,6 +467,9 @@ pub(crate) fn assemble(paras: Vec<ParaOut>) -> Blocks {
+                     {
+                         first.props.borders.get_or_insert_default().right = last;
+                     }
++                    if from_edges {
++                        first.props.width = [first.props.width].into_iter().chain(removed.iter().map(|c| c.props.width)).sum();
++                    }
+                     for c in removed {
+                         first.blocks.extend(c.blocks.into_iter().filter(|x| x.as_para().is_none_or(|p| !p.is_empty())));
+                     }
+@@ -475,6 +488,39 @@ pub(crate) fn assemble(paras: Vec<ParaOut>) -> Blocks {
+         }
+         Row { props: row_props, cells, controls: Default::default() }
+     }
++    /// The lines the cells of a table tell each for itself, told once by the table where they are the same all over: its
++    /// outer four, and those between its rows and between its columns. LibreOffice writes only the cells', and a table
++    /// compared with the same one in another format said each of its cells was formatted.
++    fn lines_told_once(props: &mut TableProps, rows: &mut [Row]) {
++        if props.borders.is_some() || rows.is_empty() {
++            return;
++        }
++        let end = rows.len() - 1;
++        // The top, left, bottom, right, between the rows and between the columns.
++        let mut told: [Option<Option<Border>>; 6] = [None; 6];
++        for (r, row) in rows.iter().enumerate() {
++            let last = row.cells.len().saturating_sub(1);
++            for (c, cell) in row.cells.iter().enumerate() {
++                let (Some(b), None) = (cell.props.borders, &cell.props.fmt_change) else { return };
++                let sides = [
++                    (if r == 0 { 0 } else { 4 }, b.top),
++                    (if c == 0 { 1 } else { 5 }, b.left),
++                    (if r == end { 2 } else { 4 }, b.bottom),
++                    (if c == last { 3 } else { 5 }, b.right),
++                ];
++                for (slot, line) in sides {
++                    if *told[slot].get_or_insert(line) != line {
++                        return;
++                    }
++                }
++            }
++        }
++        let [top, left, bottom, right, between, inside_v] = told.map(Option::flatten);
++        props.borders = Some(Borders { top, left, bottom, right, between, inside_v });
++        for cell in rows.iter_mut().flat_map(|row| row.cells.iter_mut()) {
++            cell.props.borders = None;
++        }
++    }
+     fn flush_table(out: &mut Blocks, rows: &mut Vec<Row>, cells: &mut Vec<Cell>, cell: &mut Blocks, grid: &[f32], props: &TableProps, nested: bool) {
+         if !cells.is_empty() || !cell.is_empty() {
+             flush_cell(cells, cell);
+@@ -498,12 +544,9 @@ pub(crate) fn assemble(paras: Vec<ParaOut>) -> Blocks {
+                 }
+             }
+         } else {
+-            out.push(Arc::new(Block::Table(Table {
+-                props: props.clone(),
+-                grid: grid.to_vec(),
+-                rows: std::mem::take(rows),
+-                controls: Default::default(),
+-            })));
++            let mut props = props.clone();
++            lines_told_once(&mut props, rows);
++            out.push(Arc::new(Block::Table(Table { props, grid: grid.to_vec(), rows: std::mem::take(rows), controls: Default::default() })));
+         }
+         rows.clear();
+     }
+diff --git a/crates/doc-binary/src/tests.rs b/crates/doc-binary/src/tests.rs
+index 346efa0..3ff3376 100644
+--- a/crates/doc-binary/src/tests.rs
++++ b/crates/doc-binary/src/tests.rs
+@@ -2686,6 +2686,8 @@ fn a_cells_own_lines_merges_and_alignment_are_read() {
+     assert_eq!(cell(1, 1).borders, None, "a line of no kind says nothing");
+     assert_eq!([cell(0, 0).vmerge, cell(1, 0).vmerge], [VMerge::Restart, VMerge::Continue]);
+     assert_eq!([cell(0, 0).valign, cell(0, 1).valign, cell(1, 1).valign], [None, Some(VAlign::Center), Some(VAlign::Bottom)]);
++    // As wide as from edge to edge, no sprm saying otherwise.
++    assert_eq!([cell(0, 0).width, cell(1, 1).width], [Some(144.0); 2]);
+ }
+ 
+ #[test]

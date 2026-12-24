@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Hierdie adres open net op hierdie rekenaar: ander mense en ander toestelle kan dit nie open nie.",
+  "loopbackServerOnly": "Hierdie adres open net op die rekenaar waarop Leafen loop: ander mense en ander toestelle, insluitend hierdie een, kan dit nie open nie.",
+  "homeOnly": "Hierdie adres open net op toestelle op dieselfde netwerk (dieselfde kantoor- of tuis-Wi‑Fi): mense buite dit kan dit nie open nie.",
+  "unreached": "Skakels word met {{address}} gemaak, wat nie meer hierdie bediener bereik nie: totdat ’n administrateur die bediener se beginadres (LEAFEN_PUBLIC_URL) verander, sal hulle nie oopmaak nie.",
+  "notOpening": "Skakels word met {{address}} gemaak, maar toe die bediener dit nagaan, het Leafen nie daar oopgemaak nie. Hulle sal oopmaak sodra ’n administrateur die adres regstel.",
+  "quick": "Dit is 'n tydelike adres: dit verander elke keer wanneer Leafen weer begin (na 'n opdatering, of wanneer hierdie rekenaar of Docker herbegin word) en wanneer die tonnel af- en aangeskakel word, en dan hou agente, fone en skakels wat dit gebruik op om te werk. Vir 'n adres wat bly, gebruik jou eie domein, jou eie Cloudflare-tonnel of Tailscale in Bedieneradministrasie → Toegang van buite.",
+  "quickAway": "Dit is ’n tydelike adres: dit verander elke keer wanneer Leafen weer begin (na ’n opdatering, of wanneer die rekenaar waarop Leafen loop of Docker herbegin) en wanneer die tonnel af- en aangeskakel word, en dan hou agente, fone en skakels wat dit gebruik op om te werk. Vir ’n adres wat bly, gebruik jou eie domein, jou eie Cloudflare-tonnel of Tailscale in Bedieneradministrasie → Toegang van buite.",
+  "turnOn": "Skakel buitetoegang aan",
+  "fixAddress": "Verander die adres",
+  "keepAddress": "Stel ’n adres wat bly"
+}

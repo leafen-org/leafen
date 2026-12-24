@@ -43,7 +43,7 @@ export async function addWorkspaceMembers(
   if (added.length > 1) {
     if (last.requested) return done(t("membersRequestedMany", { count: added.length }));
     return done(unmailed ? t("membersAddedManyHandLinks", { count: added.length })
-      : mailsUntil ? t("membersAddedManyMailLater", { count: added.length, time: inviteMailTime(mailsUntil) }) : t("membersAddedMany", { count: added.length }),
+      : mailsUntil ? t("membersAddedManyMailLater", { count: added.length, ...inviteMailTime(mailsUntil) }) : t("membersAddedMany", { count: added.length }),
       t("membersAddedManyHandLinks", { count: added.length }));
   }
   if (last.requested) return done(t("memberRequestSent", { email: last.email }));
@@ -71,6 +71,6 @@ export async function invitationNotice(
   const notice = t(mail === "sent" ? "memberInvitedMailed" : mail === "sentWithoutLink" ? "memberInvitedMailedNoLink"
     : mail === "waiting" ? "memberInvitedMailLater" : mail === "limited" ? "memberInvitedMailLimited"
       : mail === "failed" ? "memberInvitedMailFailed" : "memberInvited",
-  { email: invited.email, time: inviteMailTime(invited.mailWaitsUntil ?? Date.now()) });
+  { email: invited.email, ...inviteMailTime(invited.mailWaitsUntil ?? Date.now()) });
   return mail === "sent" || !invited.signupToken ? { notice } : { notice, signupToken: invited.signupToken };
 }

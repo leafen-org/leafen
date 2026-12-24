@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Nova zbirka podatkov",
-  "sourcesAnd": " in ",
   "sourcesMore_one": "{{names}} in še {{count}}",
   "sourcesMore_two": "{{names}} in še {{count}}",
   "sourcesMore_few": "{{names}} in še {{count}}",

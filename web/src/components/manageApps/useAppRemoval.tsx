@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { changePlatformApp, keepPlatformChange, type PlatformApp } from "@/components/admin/platformAppsApi";
+import { PlatformExportFirst, PlatformUntakenNote } from "@/components/admin/PlatformAppExportDialog";
 import { platformRefusalText } from "@/components/admin/platformRefusals";
 import { RemoveAppDialog } from "@/components/startScreen/RemoveAppDialog";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
@@ -47,7 +48,10 @@ export function useAppRemoval(session: Session) {
   }
 
   const dialog: ReactNode = asking ? (
-    <RemoveAppDialog name={asking.app.name} people={asking.app.audience?.length ? null : asking.people} ends={asking.app.ends ?? []} busy={busy} error={error}
+    <RemoveAppDialog name={asking.app.name} people={asking.app.audience?.length || asking.app.who?.of === "some" ? null : asking.people} ends={asking.app.ends ?? []} busy={busy} error={error}
+      exportFirst={asking.app.takesOut || asking.app.untaken ? (
+        <><PlatformUntakenNote untaken={asking.app.untaken} />{asking.app.takesOut ? <PlatformExportFirst session={session} app={asking.app} disabled={busy} /> : null}</>
+      ) : undefined}
       onConfirm={(withData) => void remove(asking.app, withData)} onClose={() => setAsking(null)} />
   ) : null;
   return {

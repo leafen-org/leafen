@@ -32,9 +32,10 @@ import { databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import { keepFreshDatabaseTurned } from "@/lib/freshDatabases";
 import { trashHeldDatabase } from "./heldDatabaseTrash";
 import type { GuidePlace } from "@/lib/guideSections";
+import type { MenuLine } from "@/lib/menuOrder";
 
 /** A row of an inline database's own block menu: at its top, in "추가 옵션", among the ways to open it, or before "휴지통으로 이동". */
-export type BlockMenuDatabaseRow = { id: string; label: string; en: string; place: "top" | "more" | "open" | "trash"; run(): void;
+export type BlockMenuDatabaseRow = { id: MenuLine; label: string; en: string; place: "top" | "more" | "open" | "trash"; run(): void;
   attributes?: Record<string, unknown>;
   /** The keys that run it while the menu is open, shown beside it. */
   shortcut?: KeyboardShortcutId;

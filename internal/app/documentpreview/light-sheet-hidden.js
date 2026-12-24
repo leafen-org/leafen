@@ -1,11 +1,11 @@
-// The rows and columns a sheet hides, in the light view of a sheet (light-sheet-grid.js). Each original draws none of
-// them, none tall and none wide, and their cells nowhere; what is beside them differs:
-// - Notion's preview, which a page's embed follows, skips their numbers and letters, and an arrow key goes to a cell of
-//   theirs all the same, which the formula bar alone shows.
-// - Google's sheets, which the office follows, skip their numbers and letters, mark the rows and columns shown beside
-//   them, and an arrow key passes over them.
-// - Google Drive's preview, which the drive follows, numbers and letters the rows and columns shown one after another,
-//   as if the hidden ones weren't there.
+// The rows and columns a sheet hides, in the light view of a sheet (light-sheet-grid.js). None of them is drawn, none
+// tall and none wide, and their cells nowhere; what is beside them differs:
+// - A page's embed skips their numbers and letters, and an arrow key goes to a cell of theirs all the same, which the
+//   formula bar alone shows.
+// - The office's sheets skip their numbers and letters, mark the rows and columns shown beside them, and an arrow key
+//   passes over them.
+// - The drive's preview numbers and letters the rows and columns shown one after another, as if the hidden ones
+//   weren't there.
 
 /**
  * shownRows are the lines of a sheet's first `rows` rows but those it hides (`hidden`, in order), which are no line. A

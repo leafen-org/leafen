@@ -319,7 +319,6 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
 
   // A board's cards move between the status groups; a new card goes where the "+ 새 작업" line's does, in its group.
   const boardAdapter = useMemo<NativeBoardProductAdapter>(() => ({
-    addProperty: async () => null,
     // A card's move is a step of the page's own ⌘Z (commitRows), none of a page editor's.
     stepMove: async () => false,
     createRow: (_source, propertyId, value) => makeTask({ [propertyId]: value }),

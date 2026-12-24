@@ -10,12 +10,12 @@ import (
 )
 
 // teamdrives.* — the Drive API's first names for shared drives, which v3
-// still answers for clients made before drives.* (Google calls them
-// deprecated, not gone): the same shared drives, as teamDrive resources —
-// the words "team drive" where drives.* says "drive", teamMembersOnly for
-// driveMembersOnly, and no hidden or download restriction, which came after.
-// Each is answered by its drives.* handler, its answer read as that drive's
-// record and written as the team drive's (contracts/drive-teamdrives-wire.json).
+// still answers for clients made before drives.* (deprecated there, not gone):
+// the same shared drives, as teamDrive resources — the words "team drive" where
+// drives.* says "drive", teamMembersOnly for driveMembersOnly, and no hidden or
+// download restriction, which came after. Each is answered by its drives.*
+// handler, its answer read as that drive's record and written as the team
+// drive's (contracts/drive-teamdrives-wire.json).
 
 func (api *API) teamDriveRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
 	handle(teamDrivesListHTTPMethod+" "+teamDrivesListPath, api.asTeamDrive(api.listDrives, true))
@@ -92,7 +92,7 @@ func (api *API) asTeamDrive(handler func(http.ResponseWriter, *http.Request, mem
 		if list {
 			var drives driveListWire
 			if err := json.Unmarshal(answered.Body.Bytes(), &drives); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			team := teamDriveListWire{Kind: "drive#teamDriveList", NextPageToken: drives.NextPageToken}
@@ -109,7 +109,7 @@ func (api *API) asTeamDrive(handler func(http.ResponseWriter, *http.Request, mem
 		} else {
 			var drive driveWire
 			if err := json.Unmarshal(answered.Body.Bytes(), &drive); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			out = teamDriveOf(&drive)

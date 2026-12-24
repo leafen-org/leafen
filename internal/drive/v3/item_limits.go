@@ -28,8 +28,8 @@ func (api *API) lockAsked(ctx context.Context, q querier, person member, item *f
 	if err := restrict(ctx, q, person, item, role, *wanted.ContentRestrictions); err != nil {
 		return err
 	}
-	// An approval goes on though its lock is lifted, as Google's does: what
-	// changes its content then takes back the approvals given (contentChanged).
+	// An approval goes on though its lock is lifted: what changes its content
+	// then takes back the approvals given (contentChanged).
 	stays := false
 	for _, asked := range *wanted.ContentRestrictions {
 		stays = stays || asked.ReadOnly != nil && *asked.ReadOnly
@@ -52,7 +52,8 @@ type limitColumn struct {
 // it as a share is (sharingModified).
 func limitColumns(item *file, role string, wanted metadata) (columns []limitColumn, changed bool, err error) {
 	// downloadRestrictions says the same as copyRequiresWriterPermission for
-	// readers, and restricting writers restricts readers too, as Google's does.
+	// readers, and restricting writers restricts readers too, as in the Drive
+	// API.
 	readers, writers := wanted.CopyRequiresWriterPermission, (*bool)(nil)
 	if given := wanted.DownloadRestrictions; given != nil && given.ItemDownloadRestriction != nil {
 		if given.ItemDownloadRestriction.RestrictedForReaders != nil {
@@ -76,8 +77,8 @@ func limitColumns(item *file, role string, wanted metadata) (columns []limitColu
 			continue
 		}
 		// A shared drive's items have no owner: its managers set who may
-		// copy them and whether a folder inherits access, as Google's do
-		// (who may share them is the shared drive's setting).
+		// copy them and whether a folder inherits access (who may share them is
+		// the shared drive's setting).
 		switch {
 		case item.Drive.Valid && each.name == "writers_can_share":
 			return nil, false, forbidden("insufficientFilePermissions", "Who may share a shared drive's items is the shared drive's setting.")

@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Kliknij, aby dodać blok poniżej; kliknij z klawiszem {{key}}, aby dodać blok powyżej",
     "dragHint": "Przeciągnij, aby przenieść; kliknij, aby otworzyć menu",
-    "clickHint": "Kliknij, aby otworzyć menu",
-    "closeBlockActions": "Zamknij akcje bloku"
+    "clickHint": "Kliknij, aby otworzyć menu"
   },
   "menu": {
     "ariaLabel": "Akcje bloku",
@@ -20,9 +19,9 @@
     "copiedBlockLink": "Skopiowano link do bloku do schowka",
     "copyAllLinks": "Kopiuj linki do wszystkich",
     "moveTo": "Przenieś do",
-    "comment": "Dodaj komentarz",
-    "unsyncSyncedBlock": "Odłącz",
-    "unsyncAllSyncedBlocks": "Odłącz wszystko",
+    "comment": "Skomentuj",
+    "unsyncSyncedBlock": "Wyłącz synchronizację",
+    "unsyncAllSyncedBlocks": "Wyłącz synchronizację wszystkich",
     "color": "Kolor",
     "phoneColorTitle": "Kolor bloku",
     "delete": "Usuń",
@@ -31,7 +30,7 @@
     "listFormat": "Format listy",
     "formatDefault": "Domyślny",
     "bullet": {
-      "disc": "Dysk",
+      "disc": "Kropka",
       "circle": "Okrąg",
       "square": "Kwadrat"
     },
@@ -48,10 +47,9 @@
       "none": "Brak"
     },
     "turnIntoPage": "Zmień na stronę",
-    "turnIntoInline": "Zamień na bazę danych w tekście",
-    "turnIntoDatabase": "Zamień na bazę danych",
+    "turnIntoInline": "Zmień na bazę danych w treści",
+    "turnIntoDatabase": "Zmień na bazę danych",
     "searchActions": "Szukaj akcji…",
-    "textColorNamed": "{{color}} tekst",
     "textDirection": "Kierunek tekstu",
     "suggestEdits": "Zaproponuj zmiany",
     "headerRow": "Wiersz nagłówka",
@@ -90,7 +88,7 @@
     "copyImage": "Kopiuj obraz",
     "caption": "Podpis",
     "moreOptions": "Więcej opcji",
-    "copyingImage": "Kopiowanie...",
+    "copyingImage": "Kopiowanie…",
     "copiedImage": "Skopiowano obraz do schowka",
     "couldNotCopyImage": "Nie udało się skopiować obrazu do schowka",
     "crop": "Przytnij obraz",
@@ -167,7 +165,7 @@
     "copiedLinks": "Skopiowano linki do schowka"
   },
   "turnInline": {
-    "title": "Zamień na wbudowaną",
+    "title": "Zmień na bazę w treści",
     "links": "Linki do tej strony nadal będą prowadzić do bazy danych.",
     "shares_one": "{{count}} udostępnienie przyznane tylko tej stronie pozostanie na starej stronie i nie będzie dotyczyć bazy danych.",
     "shares_few": "{{count}} udostępnienia przyznane tylko tej stronie pozostaną na starej stronie i nie będą dotyczyć bazy danych.",
@@ -177,10 +175,10 @@
     "comments_few": "{{count}} komentarze do strony pozostaną na starej stronie.",
     "comments_many": "{{count}} komentarzy do strony pozostanie na starej stronie.",
     "comments_other": "{{count}} komentarzy do strony pozostanie na starej stronie.",
-    "confirm": "Zamień na wbudowaną"
+    "confirm": "Zmień na bazę w treści"
   },
   "pageInPicker": {
-    "label": "Przenieś stronę do",
+    "label": "Umieść stronę w",
     "suggested": "Sugerowane",
     "expand": "Rozwiń",
     "collapse": "Zwiń",
@@ -225,8 +223,8 @@
     "moveToTrash": "Przenieś do kosza",
     "archive": "Archiwizuj",
     "openInSidePeek": "Otwórz w podglądzie bocznym",
-    "turnIntoSimpleTable": "Przekształć w prostą tabelę",
-    "simpleTableNeedsFullAccess": "Tylko osoby z pełnym dostępem mogą zmienić to w prostą tabelę.",
+    "turnIntoSimpleTable": "Zmień na prostą tabelę",
+    "simpleTableNeedsFullAccess": "Tylko osoby z pełnym dostępem mogą zmienić to na prostą tabelę.",
     "tableTitleColumn": "Tytuł",
     "tableColumn": "Kolumna {{count}}",
     "tooLargeToTurn": "Za duże, aby przekształcić naraz."
@@ -237,7 +235,19 @@
     "optionClick": "{{key}} + kliknięcie",
     "optionKey": "Option",
     "above": "aby dodać powyżej",
-    "drag": "Przeciągnij, aby <note>przenieść</note>",
+    "drag": "Przeciągnij, <note>aby przenieść</note>",
     "menu": "Kliknij <note>lub</note> <kbd>{{key}}</kbd>, <note>aby otworzyć menu</note>"
+  },
+  "textColors": {
+    "default": "Domyślny tekst",
+    "gray": "Szary tekst",
+    "brown": "Brązowy tekst",
+    "orange": "Pomarańczowy tekst",
+    "yellow": "Żółty tekst",
+    "green": "Zielony tekst",
+    "blue": "Niebieski tekst",
+    "purple": "Fioletowy tekst",
+    "pink": "Różowy tekst",
+    "red": "Czerwony tekst"
   }
 }

@@ -1,8 +1,9 @@
-// "Show simple links" (Preferences › Advanced, on by default, as Slack's): a
-// link from outside pasted alone into the box stands as a chip — a link mark
-// and the address without https:// and www., a long path's middle as …
-// — and is the address itself wherever its words go: sent, copied, cut, put
-// in code (wordsIn).
+// "Show simple links" (Preferences › Advanced, on by default): a link from
+// outside pasted alone into the box stands as a chip — a link mark and the
+// address without https:// and www., a long path's middle as … — and is the
+// address itself wherever its words go: sent, copied, cut, put in code
+// (wordsIn).
+import { ownAddress } from "./address";
 import { prefNow } from "./myPrefs";
 
 /** An address said short: "example.com/some/…/page?with=query". */
@@ -19,17 +20,46 @@ export function simpleAddress(address: string): string {
 
 const escaped = (words: string) => words.replace(/[&<>"]/g, (one) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[one]!);
 
-/** The chip a pasted address becomes, or null when it stays words. */
+/** The chip a pasted address becomes, or null when it stays words. A message's
+ * link always is one, named by the message (MessageLinksInBox.tsx). */
 export function pastedLink(pasted: string): string | null {
   const address = pasted.trim();
-  if (!/^https?:\/\/\S+$/i.test(address) || prefNow("simple_links") === "false") return null;
+  if (!/^https?:\/\/\S+$/i.test(address) || (prefNow("simple_links") === "false" && ownAddress(address).kind !== "message")) return null;
   return `<a href="${escaped(address)}" data-simple="1" class="m-simple-link">${escaped(simpleAddress(address))}</a>\u200b`;
 }
 
+/** The chip of a link put in by what it opens: a canvas's or a list's name. */
+export const linkChip = (address: string, words: string) => `<a href="${escaped(address)}" data-simple="1" class="m-simple-link">${escaped(words)}</a>\u200b`;
+
+/** The links of a box that go without the card of the message they name. */
+export const cardlessIn = (box: HTMLElement) =>
+  [...new Set([...(box.dataset.cardless ?? "").split(" ").filter(Boolean), ...[...box.querySelectorAll("a[data-cardless]")].map((link) => link.getAttribute("href") ?? "")])];
+export function setCardless(box: HTMLElement, links: string[]) {
+  if (links.length > 0) box.dataset.cardless = links.join(" ");
+  else delete box.dataset.cardless;
+}
+
+/** A message's link brought back into a box, the chip it was pasted as; null for a link to anything else. */
+export const messageChip = (address: string, without: boolean) => (ownAddress(address).kind !== "message" ? null
+  : `<a href="${escaped(address)}" data-simple="1"${without ? ' data-cardless="1"' : ""} class="m-simple-link" contenteditable="false">${escaped(simpleAddress(address))}</a>`);
+
+/** What a box holds as rich text, its links that go without their card saying so. */
+export function withoutCards<T>(box: HTMLElement, elements: T[]): T[] {
+  const without = cardlessIn(box);
+  const said = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(said);
+    if (!node || typeof node !== "object") return node;
+    const one = node as { type?: string; url?: string; elements?: unknown };
+    if (one.type === "link" && without.includes(one.url ?? "")) return { ...one, card: false };
+    return one.elements ? { ...one, elements: said(one.elements) } : one;
+  };
+  return without.length > 0 ? (said(elements) as T[]) : elements;
+}
+
 /** Puts a chip where the caret is, the caret right after it: what is typed
- * next stands against it, as Slack's does — what holds the caret there is
- * nothing in the words (wordsIn). It is one thing to the caret only once it
- * is in: a browser puts what can't be edited on a line of its own. */
+ * next stands against it — what holds the caret there is nothing in the words (wordsIn). It is one
+ * thing to the caret only once it is in: a browser puts what can't be edited on a line of its
+ * own. */
 export function insertChip(box: HTMLElement, chip: string) {
   document.execCommand("insertHTML", false, chip);
   for (const one of box.querySelectorAll<HTMLElement>("a[data-simple]:not([contenteditable])")) one.contentEditable = "false";

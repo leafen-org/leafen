@@ -5,14 +5,14 @@
   "turnInto": {
     "label": "यामध्ये बदला",
     "currentText": "सामान्य मजकूर",
-    "multipleTypes": "अनेक प्रकार",
+    "multipleTypes": "मिश्र प्रकार",
     "options": {
       "text": "मजकूर",
       "heading1": "शीर्षक 1",
       "heading2": "शीर्षक 2",
       "heading3": "शीर्षक 3",
       "heading4": "शीर्षक 4",
-      "toDoList": "करावयाच्या कामांची सूची",
+      "toDoList": "कामांची सूची",
       "bulletedList": "बुलेटेड सूची",
       "numberedList": "क्रमांकित सूची",
       "toggleList": "टॉगल सूची",
@@ -23,7 +23,7 @@
   },
   "marks": {
     "bold": "ठळक",
-    "italic": "तिरका",
+    "italic": "तिरपे",
     "underline": "अधोरेखित",
     "strikethrough": "खोडरेषा",
     "code": "कोड",
@@ -33,21 +33,21 @@
   "tips": {
     "color": "मजकूर रंग",
     "bold": "ठळक",
-    "italic": "तिरके करा",
+    "italic": "तिरपे करा",
     "underline": "अधोरेखित",
     "link": "लिंक जोडा",
     "strikethrough": "खोडरेषा",
-    "code": "कोड म्हणून मार्क करा",
-    "equation": "समीकरण म्हणून मार्क करा",
+    "code": "कोड म्हणून चिन्हांकित करा",
+    "equation": "समीकरण म्हणून चिन्हांकित करा",
     "reaction": "निवडलेल्या मजकुरावर प्रतिक्रिया द्या",
-    "suggest": "संपादन सुचवा"
+    "suggest": "बदल सुचवा"
   },
   "comment": {
     "label": "टिप्पणी करा"
   },
   "reaction": "प्रतिक्रिया जोडा",
   "colorButton": {
-    "ariaLabel": "मजकूराचा रंग: {{color}}"
+    "ariaLabel": "मजकूर रंग: {{color}}"
   },
   "colors": {
     "mixed": "मिश्र",
@@ -94,10 +94,10 @@
     "pageOrUrl": "पृष्ठ किंवा URL",
     "editPlaceholder": "लिंक संपादित करा किंवा पृष्ठे शोधा",
     "title": "लिंक शीर्षक",
-    "removeLink": "लिंक हटवा",
+    "removeLink": "लिंक काढा",
     "webPageLink": "वेब पृष्ठाला लिंक करा"
   },
   "clearFormatting": "स्वरूपण साफ करा",
   "more": "अधिक",
-  "suggestEdits": "संपादन सुचवा"
+  "suggestEdits": "बदल सुचवा"
 }

@@ -1,21 +1,32 @@
-// Sentences the screen sets one after another — a translated line and the
-// next, a line and the button that ends it — meet with the gap the first one's
-// end calls for: a space in most languages, none after a full-width stop,
-// comma, colon or closing bracket (。、！？：」), as Japanese and Chinese write
-// them ("…からの招待です。名前を決めれば…", not "…です。 名前…").
-const FULL_WIDTH_END = /[、。〉》」』】〕〗〙〛！），．：；？］｝｠｣]$/u;
+import { i18next } from "@/i18n";
+import { labelled as labelledIn, lengthOf as lengthIn, listed as listedIn, noted as notedIn } from "../../../shared-web/src/sentenceGap";
+import type { Told } from "../../../shared-web/src/sentenceGap";
+import { heldAsSaid, readFromStart } from "../../../shared-web/src/countedWords";
+import { languageIntlLocale } from "./i18n";
+import { appReadsFromRight } from "./textDirection";
 
-/** The gap after `before` when another sentence or control follows it: " ", or "" after a full-width mark. */
-export function sentenceGap(before: string): "" | " " {
-  return FULL_WIDTH_END.test(before.trimEnd()) ? "" : " ";
-}
+// How sentences set one after another meet, and the marks set between words
+// and a value beside them, the one way every service's screens have it.
+export { joinSentences, sentenceGap } from "../../../shared-web/src/sentenceGap";
 
-/** Sentences joined as one line, the empty ones left out, each gap the one its sentence's end calls for. */
-export function joinSentences(parts: readonly (string | false | null | undefined)[]): string {
-  let line = "";
-  for (const part of parts) {
-    if (!part) continue;
-    line = line ? `${line.trimEnd()}${sentenceGap(line)}${part}` : part;
-  }
-  return line;
-}
+const language = () => i18next.resolvedLanguage ?? i18next.language;
+
+/** A label and what it says ("Sort by: Name"), by the colon the screen's language writes. */
+export const labelled = (label: string, value: string) => labelledIn(label, value, language());
+/** Words and a note on them in brackets, as the screen's language sets them. */
+export const noted = (words: string, note: string) => notedIn(words, note, language());
+/** A name or a value in quotes, as the screen's language writes them. */
+export const quoted = (text: string) => String(i18next.t("common:labels.quoted", { text }));
+/** Things told one after another ("A, B, C"), by the comma the screen's language parts them with. */
+export const listed = (things: Told) => listedIn(things, languageIntlLocale(language()));
+/** Names or values in a sentence ("A, B and C"), or one of them told ("A, B or C"). */
+export const together = (things: readonly string[], type: "conjunction" | "disjunction" = "conjunction") => {
+  const joined = new Intl.ListFormat(languageIntlLocale(language()), { type });
+  return appReadsFromRight() ? readFromStart(joined.format(things.map(heldAsSaid))) : joined.format(things);
+};
+/** What the screen's language sets between the things of such a sentence, before each but the first: [", ", " or "]. */
+export const jointsBetween = (count: number, type: "conjunction" | "disjunction") =>
+  new Intl.ListFormat(languageIntlLocale(language()), { type }).formatToParts(Array.from({ length: count }, () => "x"))
+    .filter((part) => part.type === "literal").map((part) => part.value);
+/** The parts of one length of time ("2 hours 5 minutes"). */
+export const lengthOf = (parts: readonly string[]) => lengthIn(parts, languageIntlLocale(language()));

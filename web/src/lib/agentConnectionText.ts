@@ -9,8 +9,8 @@ import type { AgentKeyLifetime } from "./heldKeyDays";
 import { personalAccessTokenExpiry } from "./personalAccessTokens";
 
 type AgentConnectionTextInput = {
-  /** The workspace the text is made from, whose start the agent may offer; the connection reaches all the person's. */
-  workspaceId: string;
+  /** The workspace the text is made from, none for someone in none; the connection reaches all the person's. */
+  workspaceId?: string;
   clientName: string;
   /** How long the code's key lives: a year unless chosen; "never" for no expiry. */
   expiresIn?: AgentKeyLifetime;

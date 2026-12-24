@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/reearth/ygo/crdt"
@@ -77,7 +76,7 @@ CREATE INDEX canvas_files_file ON canvas_files(file);
 CREATE UNIQUE INDEX conversation_tabs_target ON conversation_tabs(conversation, kind, target) WHERE target IS NOT NULL;
 `
 
-// A canvas and a list among the files, as Slack names them.
+// A canvas and a list among the files, as the Web API names them.
 const (
 	CanvasMimetype = "application/vnd.slack-docs"
 	CanvasFiletype = "quip"
@@ -259,10 +258,11 @@ const versionEvery = 10 * time.Minute
 
 // SettleCanvas keeps what a canvas's document now says of itself — its title
 // and its words — and its state as its newest version, a new one each minute
-// of the clock it is edited in, as Slack's history lists them ("오후 3:31",
-// "오후 3:32"): edits in the same minute are one. The one before a new one
-// keeps only what it gained (canvas_version_parts.go). It says whether the
-// title changed.
+// of the clock it is edited in, as its history lists them ("오후 3:31", "오후
+// 3:32"): edits in the same minute are one — one person's: another person's
+// edit in that minute starts a version of its own, so the history names each
+// who wrote. The one before a new one keeps only what it gained
+// (canvas_version_parts.go). It says whether the title changed.
 func (w *Writer) SettleCanvas(file int64, title, words string, state []byte, at time.Time) (bool, error) {
 	var before string
 	if err := w.row(`SELECT title FROM files WHERE pk = ? AND deleted_at IS NULL`, file).Scan(&before); err != nil {
@@ -278,11 +278,15 @@ func (w *Writer) SettleCanvas(file int64, title, words string, state []byte, at 
 		searchTerms(title+" "+words), file); err != nil {
 		return false, err
 	}
-	var last, began int64
+	var last, began, lastBy, by int64
 	if err := w.row(`SELECT ifnull(max(version), 0), ifnull(max(began_at), 0) FROM canvas_versions WHERE canvas = ?`, file).Scan(&last, &began); err != nil {
 		return false, err
 	}
-	if at.Unix()/60 != began/60 {
+	if err := w.row(`SELECT ifnull((SELECT edited_by FROM canvas_versions WHERE canvas = ?1 AND version = ?2), 0),
+		ifnull((SELECT edited_by FROM canvases WHERE file = ?1), 0)`, file, last).Scan(&lastBy, &by); err != nil {
+		return false, err
+	}
+	if at.Unix()/60 != began/60 || (lastBy != 0 && by != 0 && lastBy != by) {
 		if last > 0 {
 			if err := w.keepPart(file, last); err != nil {
 				return false, err
@@ -336,11 +340,6 @@ func (w *Writer) SetTemplate(file int64, template bool) error {
 	return err
 }
 
-// canvasesHolding are the canvases a file stands in.
-func (store *Store) canvasesHolding(ctx context.Context, file int64) ([]int64, error) {
-	return store.numbers(ctx, `SELECT canvas FROM canvas_files WHERE file = ?`, file)
-}
-
 func (store *Store) numbers(ctx context.Context, query string, args ...any) ([]int64, error) {
 	rows, err := store.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -356,52 +355,4 @@ func (store *Store) numbers(ctx context.Context, query string, args ...any) ([]i
 		found = append(found, number)
 	}
 	return found, rows.Err()
-}
-
-// HoldInCanvas keeps which files stand in a canvas, so whoever may open it
-// sees them: of the files its document names (ids), those it held already
-// and those the one who edited it last may read themselves.
-func (store *Store) HoldInCanvas(ctx context.Context, canvas int64, org string, editor int64, ids []string) error {
-	held, err := store.numbers(ctx, `SELECT file FROM canvas_files WHERE canvas = ?`, canvas)
-	if err != nil {
-		return err
-	}
-	keep := []int64{}
-	for _, id := range ids {
-		file, err := store.FileByID(ctx, id)
-		if errors.Is(err, ErrNotFound) || (err == nil && (file.Deleted || file.Org != org || file.Filetype == CanvasFiletype)) {
-			continue
-		} else if err != nil {
-			return err
-		}
-		if !slices.Contains(held, file.PK) {
-			if may, err := store.MayReadFile(ctx, editor, file); err != nil {
-				return err
-			} else if !may {
-				continue
-			}
-		}
-		if !slices.Contains(keep, file.PK) {
-			keep = append(keep, file.PK)
-		}
-	}
-	slices.Sort(keep)
-	slices.Sort(held)
-	if slices.Equal(keep, held) {
-		return nil
-	}
-	return store.Write(ctx, func(w *Writer) error {
-		if err := w.canvasThere(canvas); err != nil {
-			return err
-		}
-		if _, err := w.exec(`DELETE FROM canvas_files WHERE canvas = ?`, canvas); err != nil {
-			return err
-		}
-		for _, file := range keep {
-			if _, err := w.exec(`INSERT INTO canvas_files (canvas, file) VALUES (?, ?)`, canvas, file); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }

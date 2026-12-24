@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "@/icons/leafen";
 import { notionImportStopLabel, notionMigrationRunProgress, notionMigrationTallyAgain, notionMigrationTallyText } from "@/lib/notionMigrationProgress";
 import { countText } from "@/lib/i18n";
+import { jobCancelLateText, notionImportCancelState } from "@/lib/jobCancelLate";
 import { bundleSourceWord } from "@/lib/bundleSourceWords";
 
 import { pageHref } from "../../lib/navigation";
@@ -19,7 +20,7 @@ import { NotionMigrationFormatsLeft } from "./NotionMigrationFormatsLeft";
 import { NotionMigrationMoved } from "./NotionMigrationMoved";
 import { NotionMigrationOmittedFiles } from "./NotionMigrationOmittedFiles";
 import { NotionMigrationStopLines } from "./NotionMigrationStopLines";
-import { NotionMigrationAgendaList, NotionMigrationPlanView, useNotionMigrationPlanChangeList } from "./NotionMigrationPlanView";
+import { NotionMigrationAgendaList, NotionMigrationPlanProblems, notionMigrationPlanProblems, NotionMigrationPlanView, useNotionMigrationPlanChangeList } from "./NotionMigrationPlanView";
 import { UploadProgressBar } from "./UploadProgressBar";
 import { NotionMigrationTimeLeft } from "./NotionMigrationTimeLeft";
 import { NotionMoveFormats, NotionMoveLive, notionMoveWay } from "./NotionMoveLive";
@@ -113,6 +114,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
   if (migration.runState === "" && agent) {
     // What moves as the agent's plan has it, and the plan itself to look at.
     const counts = summary ? { ...moving(summary), ...plan?.check?.expected } : migration.counts;
+    const problems = notionMigrationPlanProblems(plan, null);
     return (
       <div className={styles.jobPanel} data-notion-migration-state="agent-plan">
         <strong>{t("importDialog:migration.agentPlanning")}</strong>
@@ -123,6 +125,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
         {plan?.estimate ? <p data-notion-migration-estimate>{plan.estimate.say}</p> : null}
         {summary && plan ? (
           <>
+            <NotionMigrationPlanProblems agent problems={problems} summary={summary} />
             <button type="button" className={styles.planToggle} aria-expanded={showPlan} data-notion-migration-show-plan
               onClick={() => setShowPlan((shown) => !shown)}>
               <ChevronRight size="small" aria-hidden="true" />
@@ -148,8 +151,8 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
     }
     const counts = { ...moving(summary), ...plan.check?.expected };
     const place = destination ? pages.find((page) => page.id === destination) : null;
-    // A saved draft with problems can't run; the plan shows them.
-    const blocked = Boolean(plan.plan && plan.check && !plan.check.ok);
+    // A saved draft with problems can't run; they are said over the plan.
+    const problems = notionMigrationPlanProblems(plan, draft.place);
     // A saved plan's check keeps what it brings.
     const agenda = plan.plan ? plan.check?.agenda ?? summary.issues : summary.issues;
     return (
@@ -194,12 +197,13 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
             <NotionMigrationAgendaList issues={agenda} />
           </div>
         ) : null}
-        <button type="button" className={styles.planToggle} aria-expanded={showPlan || blocked} data-notion-migration-show-plan
+        <NotionMigrationPlanProblems agent={false} problems={problems} summary={summary} />
+        <button type="button" className={styles.planToggle} aria-expanded={showPlan} data-notion-migration-show-plan
           onClick={() => setShowPlan((shown) => !shown)}>
           <ChevronRight size="small" aria-hidden="true" />
           {t("importDialog:plan.show")}
         </button>
-        {showPlan || blocked ? <NotionMigrationPlanView migration={migration} summary={summary} state={plan} workspaceId={workspaceId} /> : null}
+        {showPlan ? <NotionMigrationPlanView migration={migration} summary={summary} state={plan} workspaceId={workspaceId} /> : null}
         <NotionFailureLine text={error} />
         {waiting}
       </div>
@@ -240,6 +244,11 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
         <button type="button" className={styles.secondary} disabled={busy} data-notion-migration-cancel onClick={() => void draft.cancel()}>
           {notionImportStopLabel(t, job)}
         </button>
+      ) : null}
+      {/* Past the point where it stops, why, how long and what then stand
+          where its stop button was (jobCancelLate.ts). */}
+      {job && !done && !failed && !canceled && notionImportCancelState(job)?.finishing ? (
+        <p role="status" data-job-cancel-late="finishing">{jobCancelLateText(t, "notionImport", notionImportCancelState(job)!)}</p>
       ) : null}
       {canceled ? (
         <>
@@ -304,7 +313,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
  * The draft's "가져오기" (approving it saves the plan and runs it), in its
  * window's foot where the steps before it have "계속하기", so a plan opened
  * above it doesn't push it out of sight; dimmed while a saved
- * plan has problems to fix. Nothing while there is no draft to approve.
+ * plan has problems to fix, but for its place once another is picked. Nothing while there is no draft to approve.
  */
 export function NotionMigrationApprove({ draft }: { draft: NotionMigrationDraft }) {
   const { t } = useTranslation("importDialog");
@@ -312,7 +321,7 @@ export function NotionMigrationApprove({ draft }: { draft: NotionMigrationDraft 
   const workspace = useProductPages()?.workspaces?.find(({ id }) => id === migration?.workspaceId);
   if (!migration || migration.status !== "scanned" || migration.runState !== "" || !summary || !plan) return null;
   // Nothing goes into private pages closed to them: dimmed until a page is chosen.
-  const blocked = Boolean(plan.plan && plan.check && !plan.check.ok)
+  const blocked = notionMigrationPlanProblems(plan, draft.place).length > 0
     || !takesPrivatePages(workspace) && !(draft.place ?? plan.plan?.destinationPageId);
   return (
     <button type="button" className={styles.primary} disabled={busy || blocked} data-notion-migration-approve

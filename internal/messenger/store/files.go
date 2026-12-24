@@ -154,27 +154,46 @@ func (w *Writer) CompleteUpload(id string, user int64, org, title, mimetype, fil
 // picture — another upload of the person's (its ID, "" for none), which is
 // no file of its own then.
 func (w *Writer) SetMedia(file *File, media, thumb string) error {
-	key := ""
-	if thumb != "" {
-		err := w.row(`SELECT ifnull(stored_key, '') FROM file_uploads WHERE id = ? AND user = ?`, thumb, file.User).Scan(&key)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return err
-		}
-		if key == "" {
-			return ErrNotUploaded
-		}
-		if _, err := w.exec(`DELETE FROM file_uploads WHERE id = ?`, thumb); err != nil {
-			return err
-		}
+	key, err := w.takeUpload(thumb, file.User)
+	if err != nil {
+		return err
 	}
 	if _, err := w.exec(`UPDATE files SET media = ?, thumb_key = nullif(?, ''), mimetype = ? WHERE pk = ?`, media, key, file.Mimetype, file.PK); err != nil {
 		return err
 	}
 	file.Media, file.ThumbKey = media, key
 	return nil
+}
+
+// SetFileStill has a picture put up by a file's own person take the place of its still.
+func (w *Writer) SetFileStill(file *File, thumb string) error {
+	key, err := w.takeUpload(thumb, file.User)
+	if err != nil {
+		return err
+	}
+	_, err = w.exec(`UPDATE files SET thumb_key = nullif(?, '') WHERE pk = ?`, key, file.PK)
+	file.ThumbKey = key
+	return err
+}
+
+// takeUpload takes the bytes someone put up for what they are of now, by their
+// key; "" for no upload.
+func (w *Writer) takeUpload(id string, user int64) (string, error) {
+	if id == "" {
+		return "", nil
+	}
+	key := ""
+	err := w.row(`SELECT ifnull(stored_key, '') FROM file_uploads WHERE id = ? AND user = ?`, id, user).Scan(&key)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err == nil && key == "" {
+		err = ErrNotUploaded
+	}
+	if err == nil {
+		_, err = w.exec(`DELETE FROM file_uploads WHERE id = ?`, id)
+	}
+	return key, err
 }
 
 // ErrNotUploaded is an upload completed before its bytes came.
@@ -194,7 +213,10 @@ func (w *Writer) ShareFile(file, conversation, ts, by int64, at time.Time) error
 			return err
 		}
 	}
-	_, err = w.exec(`UPDATE messages SET marks = marks | ? WHERE conversation = ? AND ts = ?`, MarkFile, conversation, ts)
+	if _, err = w.exec(`UPDATE messages SET marks = marks | ? WHERE conversation = ? AND ts = ?`, MarkFile, conversation, ts); err != nil {
+		return err
+	}
+	_, err = w.TabCame(conversation, "files", at)
 	return err
 }
 
@@ -280,11 +302,11 @@ func (store *Store) FileShares(ctx context.Context, file int64) ([]FileShare, er
 // bytes, or a canvas's or a list's words.
 const hasContent = `(f.stored_key IS NOT NULL OR EXISTS (SELECT 1 FROM canvases WHERE file = f.pk) OR EXISTS (SELECT 1 FROM lists WHERE file = f.pk))`
 
-// DeleteFile deletes a file, as Slack's: it is gone for everyone, from the
-// messages it was on, which are answered, and the tabs it had. What it held
-// — its bytes, or a canvas's or a list's words and versions — goes with it
-// unless a hold or a rule keeps it (keptFile), whatever kind of file it is,
-// or it may be put back yet (DeleteForNow).
+// DeleteFile deletes a file: it is gone for everyone, from the messages it was
+// on, which are answered, and the tabs it had. What it held — its bytes, or a
+// canvas's or a list's words and versions — goes with it unless a hold or a
+// rule keeps it (keptFile), whatever kind of file it is, or it may be put back
+// yet (DeleteForNow).
 func (w *Writer) DeleteFile(file int64, at time.Time) ([]FileShare, error) {
 	return w.deleteFile(file, at, false)
 }
@@ -297,6 +319,9 @@ func (w *Writer) deleteFile(file int64, at time.Time, forNow bool) ([]FileShare,
 		}
 		return nil, err
 	}
+	if err := w.noticeFile(file); err != nil {
+		return nil, err
+	}
 	shares, err := w.sharesOf(file)
 	if err != nil {
 		return nil, err
@@ -307,10 +332,17 @@ func (w *Writer) deleteFile(file int64, at time.Time, forNow bool) ([]FileShare,
 	if _, err := w.exec(`DELETE FROM bookmarks WHERE type = 'file' AND entity = (SELECT id FROM files WHERE pk = ?)`, file); err != nil {
 		return nil, err
 	}
+	// What was deleted from a list before it isn't put back with it.
+	if _, err := w.exec(`DELETE FROM list_items_gone WHERE list = ?`, file); err != nil {
+		return nil, err
+	}
 	// A canvas or a list is kept from when it last changed, not from when it
 	// was deleted.
 	if _, err := w.exec(`UPDATE files SET deleted_at = ?, external_id = NULL, external_url = NULL, search_terms = '', updated_at = iif(filetype IN `+givenKinds+`, updated_at, ?)
 		WHERE pk = ?`, at.Unix(), at.Unix(), file); err != nil {
+		return nil, err
+	}
+	if _, err := w.exec(`DELETE FROM files_stood WHERE file = ?`, file); err != nil {
 		return nil, err
 	}
 	if kept || forNow {
@@ -331,11 +363,13 @@ func (w *Writer) deleteFile(file int64, at time.Time, forNow bool) ([]FileShare,
 
 // dropContent lets go of what deleted files (a JSON list of their numbers)
 // held: their bytes, a canvas's or a list's words and versions, whom they
-// were given to and where they were shared.
+// were given to, where they were shared and what was said of them.
 func (w *Writer) dropContent(list string) error {
 	for _, drop := range []string{`UPDATE files SET stored_key = NULL, preview_key = NULL, thumb_key = NULL WHERE pk IN (SELECT value FROM json_each(?))`,
 		`DELETE FROM canvases WHERE file IN (SELECT value FROM json_each(?))`, `DELETE FROM lists WHERE file IN (SELECT value FROM json_each(?))`,
-		`DELETE FROM file_access WHERE file IN (SELECT value FROM json_each(?))`, `DELETE FROM file_shares WHERE file IN (SELECT value FROM json_each(?))`} {
+		`DELETE FROM file_access WHERE file IN (SELECT value FROM json_each(?))`, `DELETE FROM file_shares WHERE file IN (SELECT value FROM json_each(?))`,
+		`DELETE FROM file_comments WHERE file IN (SELECT value FROM json_each(?))`, `DELETE FROM comment_files WHERE file IN (SELECT value FROM json_each(?))`,
+		`DELETE FROM files_stood WHERE holder IN (SELECT value FROM json_each(?))`} {
 		if _, err := w.exec(drop, list); err != nil {
 			return err
 		}

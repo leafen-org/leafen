@@ -421,9 +421,9 @@ func projectDatabaseSQLSourceRows(
 					value = notionPersonSQLPrefix + notionPersonReferenceID(address)
 				}
 			}
-			projected = append(projected, databaseSQLComposed(value))
+			projected = append(projected, value)
 		}
-		encoded, err := json.Marshal(projected)
+		encoded, err := databaseSQLStagedJSON(projected) // as compared, and as kept (database_sql_query_kept_values.go)
 		if err != nil {
 			return nil, 0, err
 		}

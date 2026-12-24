@@ -96,8 +96,8 @@ func clearServerResetLeftovers(dataDir string) error {
 
 // carryOverServerReset carries what a reset keeps from the data gone aside
 // into the fresh data, once the data's files are brought up to this
-// program and before anything else runs on them, and lets the reset's note
-// go: a start that fails after this puts the data from before back. No
+// program and before anything else runs on them, and has the reset's note say
+// so: a start that fails after this puts the data from before back. No
 // reset waiting, it does nothing, nor in a command (server_start_work.go).
 func carryOverServerReset(app core.App) error {
 	if !processServes(app) {
@@ -148,7 +148,7 @@ func carryOverServerReset(app core.App) error {
 	if err := errors.Join(app.ReloadCachedCollections(), app.ReloadSettings()); err != nil {
 		return err
 	}
-	return errors.Join(os.Remove(filepath.Join(work, restorePendingName)), forgetRestoreFailure(work), syncPath(work))
+	return errors.Join(noteDataIn(work, pending), forgetRestoreFailure(work), syncPath(work))
 }
 
 // carryOverServerResetTable puts one table's kept rows in the fresh data:
@@ -186,40 +186,55 @@ func carryOverServerResetTable(app core.App, old *sql.DB, kept serverResetTable,
 		return err
 	}
 	quoted := make([]string, len(columns))
-	marks := make([]string, len(columns))
 	// Each value is read as it is stored: a column declared as a date would
 	// otherwise come back from the driver as a time, written again in
-	// another form.
-	read := make([]string, len(columns))
+	// another form. Beside it goes the kind of value it is.
+	read := make([]string, 0, 2*len(columns))
 	for index, column := range columns {
 		quoted[index] = `"` + column + `"`
-		marks[index] = fmt.Sprintf("{:c%d}", index)
-		read[index] = `CASE WHEN 1 THEN "` + column + `" END`
+		read = append(read, `CASE WHEN 1 THEN "`+column+`" END`, `typeof("`+column+`")`)
 	}
 	rows, err := old.Query(`SELECT ` + strings.Join(read, ", ") + ` FROM "` + kept.table + `"` + where)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	insert := `INSERT INTO "` + kept.table + `" (` + strings.Join(quoted, ", ") + `) VALUES (` + strings.Join(marks, ", ") + `)`
+	into := `INSERT INTO "` + kept.table + `" (` + strings.Join(quoted, ", ") + `) VALUES (`
 	for rows.Next() {
-		values := make([]any, len(columns))
-		targets := make([]any, len(columns))
+		values := make([]any, len(read))
+		targets := make([]any, len(read))
 		for index := range values {
 			targets[index] = &values[index]
 		}
 		if err := rows.Scan(targets...); err != nil {
 			return err
 		}
-		bound := dbx.Params{}
-		for index, value := range values {
-			bound[fmt.Sprintf("c%d", index)] = value
-		}
-		if _, err := app.DB().NewQuery(insert).Bind(bound).Execute(); err != nil {
+		marks, bound := serverResetRowValues(values)
+		if _, err := app.DB().NewQuery(into + strings.Join(marks, ", ") + `)`).Bind(bound).Execute(); err != nil {
 			return err
 		}
 	}
 	return rows.Err()
+}
+
+// serverResetRowValues are the places and values a row read with each
+// value's kind beside it (carryOverServerResetTable) is written with. An
+// empty BLOB comes from the driver as no value at all and would be bound as
+// NULL, which a column that must hold a value refuses, stopping the reset:
+// it is written as an empty BLOB itself.
+func serverResetRowValues(read []any) ([]string, dbx.Params) {
+	marks := make([]string, len(read)/2)
+	bound := dbx.Params{}
+	for index := range marks {
+		value, kind := read[2*index], read[2*index+1]
+		if bytes, _ := value.([]byte); kind == "blob" && len(bytes) == 0 {
+			marks[index] = `X''`
+			continue
+		}
+		marks[index] = fmt.Sprintf("{:c%d}", index)
+		bound[fmt.Sprintf("c%d", index)] = value
+	}
+	return marks, bound
 }
 
 // serverResetSharedColumns are a table's columns both the fresh data and the
@@ -256,6 +271,9 @@ func serverResetSharedColumns(app core.App, old *sql.DB, table string) ([]string
 // settings, which the owner's sign-in and the server's mail read; and makes
 // the owner the one who set the server up, as the fresh data has no other.
 func finishServerResetCarry(app core.App, old *sql.DB, owner string) error {
+	if err := letGoOfCompanyMade(app, owner); err != nil {
+		return err
+	}
 	options := ""
 	if err := old.QueryRow(`SELECT options FROM _collections WHERE name = 'users'`).Scan(&options); err != nil {
 		return err

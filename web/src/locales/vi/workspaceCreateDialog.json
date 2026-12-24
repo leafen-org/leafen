@@ -2,7 +2,7 @@
   "title": "Không gian làm việc mới",
   "name": {
     "label": "Tên không gian làm việc",
-    "placeholder": "Acme Inc."
+    "placeholder": "Studio ven sông"
   },
   "startLabel": "Bắt đầu từ",
   "options": {
@@ -25,14 +25,14 @@
   },
   "create": "Tạo không gian làm việc",
   "creating": "Đang tạo…",
-  "restricted": "Tổ chức của bạn chỉ cho phép chủ sở hữu và quản trị viên tạo không gian làm việc mới bằng miền email của bạn. Hãy nhờ quản trị viên mời bạn vào một không gian làm việc.",
+  "restricted": "Tổ chức của bạn chỉ cho phép chủ sở hữu và quản trị viên tạo không gian làm việc mới bằng tên miền email của bạn. Hãy nhờ quản trị viên mời bạn vào một không gian làm việc.",
   "join": {
     "title": "Không gian làm việc bạn có thể tham gia",
     "members_other": "{{count}} thành viên",
     "join": "Tham gia",
     "joining": "Đang tham gia…",
     "disabled": "Chính sách của máy chủ này không cho phép thêm thành viên vào không gian làm việc.",
-    "failed": "Không thể tham gia không gian làm việc. Thử lại.",
+    "failed": "Không thể tham gia không gian làm việc. Hãy thử lại.",
     "loadFailed": "Không thể tải các không gian làm việc bạn có thể tham gia"
   }
 }

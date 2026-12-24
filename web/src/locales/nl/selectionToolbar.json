@@ -3,9 +3,9 @@
     "ariaLabel": "Tekstopmaak"
   },
   "turnInto": {
-    "label": "Veranderen in",
+    "label": "Omzetten naar",
     "currentText": "Normale tekst",
-    "multipleTypes": "Meerdere typen",
+    "multipleTypes": "Gemengde typen",
     "options": {
       "text": "Tekst",
       "heading1": "Kop 1",
@@ -13,11 +13,11 @@
       "heading3": "Kop 3",
       "heading4": "Kop 4",
       "toDoList": "Takenlijst",
-      "bulletedList": "Lijst met opsommingstekens",
+      "bulletedList": "Opsommingslijst",
       "numberedList": "Genummerde lijst",
-      "toggleList": "Toggle-lijst",
+      "toggleList": "Inklapbare lijst",
       "quote": "Citaat",
-      "callout": "Markering",
+      "callout": "Kader",
       "code": "Code"
     }
   },
@@ -25,7 +25,7 @@
     "bold": "Vet",
     "italic": "Cursief",
     "underline": "Onderstrepen",
-    "strikethrough": "Doorstrepen",
+    "strikethrough": "Doorhalen",
     "code": "Code",
     "link": "Link",
     "equation": "Vergelijking"
@@ -35,15 +35,15 @@
     "bold": "Vet",
     "italic": "Cursiveren",
     "underline": "Onderstrepen",
-    "link": "Voeg link toe",
-    "strikethrough": "Doorstrepen",
-    "code": "Markeren als code",
-    "equation": "Markeren als vergelijking",
-    "reaction": "Reactie op geselecteerde tekst",
-    "suggest": "Bewerkingen voorstellen"
+    "link": "Link toevoegen",
+    "strikethrough": "Doorhalen",
+    "code": "Als code markeren",
+    "equation": "Als vergelijking markeren",
+    "reaction": "Reactie op geselecteerde tekst toevoegen",
+    "suggest": "Wijzigingen voorstellen"
   },
   "comment": {
-    "label": "Opmerking"
+    "label": "Opmerking toevoegen"
   },
   "reaction": "Reactie toevoegen",
   "colorButton": {
@@ -75,29 +75,29 @@
       "purple": "Paarse achtergrond",
       "pink": "Roze achtergrond",
       "red": "Rode achtergrond",
-      "default": "Standaard achtergrond"
+      "default": "Standaardachtergrond"
     },
     "recent": "Recent"
   },
   "linkEditor": {
     "ariaLabel": "Link bewerken",
-    "placeholder": "Plak de link of zoek pagina's",
+    "placeholder": "Plak een link of zoek pagina's",
     "urlAriaLabel": "Link-URL",
     "open": "Link openen",
     "copy": "Link kopiëren",
     "copied": "Gekopieerd",
-    "copiedLink": "Link naar klembord gekopieerd",
+    "copiedLink": "Link gekopieerd",
     "remove": "Verwijderen",
     "recentPages": "Recente pagina's",
     "fullAddress": "Typ een volledige URL om te linken",
     "edit": "Bewerken",
     "pageOrUrl": "Pagina of URL",
     "editPlaceholder": "Bewerk de link of zoek pagina's",
-    "title": "Link-titel",
+    "title": "Linktitel",
     "removeLink": "Link verwijderen",
     "webPageLink": "Link naar webpagina"
   },
   "clearFormatting": "Opmaak wissen",
   "more": "Meer",
-  "suggestEdits": "Bewerkingen voorstellen"
+  "suggestEdits": "Wijzigingen voorstellen"
 }

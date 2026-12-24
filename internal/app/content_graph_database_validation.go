@@ -163,7 +163,8 @@ func normalizeGraphDataSourceIcon(source *graphDataSource) error {
 }
 
 func normalizeGraphDatabaseDelete(deletion *graphDatabaseDelete) error {
-	id, err := graphIDField("id", deletion.ID)
+	// A view's too, which may be longer than the rest.
+	id, err := graphBlockIDField("id", deletion.ID)
 	if err != nil {
 		return err
 	}
@@ -176,7 +177,7 @@ func normalizeGraphView(view *graphDatabaseView) error {
 	// never persisted or accepted from a client's copied view.
 	view.TimelineDependency = nil
 	var err error
-	view.ID, err = graphIDField("id", view.ID)
+	view.ID, err = graphBlockIDField("id", view.ID)
 	if err != nil {
 		return err
 	}
@@ -185,7 +186,7 @@ func normalizeGraphView(view *graphDatabaseView) error {
 		return err
 	}
 	if strings.TrimSpace(view.ContainerID) != "" {
-		if view.ContainerID, err = graphIDField("containerId", view.ContainerID); err != nil {
+		if view.ContainerID, err = graphBlockIDField("containerId", view.ContainerID); err != nil {
 			return err
 		}
 	} else {

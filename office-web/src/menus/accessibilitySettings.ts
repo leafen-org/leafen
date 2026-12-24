@@ -1,5 +1,5 @@
-// Tools › Accessibility, as the original's: its window turns screen reader support on or off for
-// the kind of file it is in (screenReader.tsx), with what it does under it and where to read more.
+// Tools › Accessibility: its window turns screen reader support on or off for the kind of file it
+// is in (screenReader.tsx), with what it does under it and where to read more.
 import { screenReaderOn, setScreenReader, type ReadKind } from "../screenReader";
 import type { Line } from "./types";
 

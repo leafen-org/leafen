@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "关闭图标选择器",
     "label": "选择图标"
   },
   "tabs": {
@@ -19,8 +18,7 @@
     "randomLabel": "随机",
     "gridLabel": "表情符号",
     "noResults": "没有与“{{query}}”匹配的图标。请尝试其他词语，或清除筛选条件。",
-    "noMatches": "暂无结果",
-    "clearFilter": "清除输入",
+    "noMatches": "无结果",
     "skinTone": "选择肤色",
     "tones": {
       "0": "默认",
@@ -50,10 +48,10 @@
   "icons": {
     "searchLabel": "搜索图标",
     "randomLabel": "随机",
-    "colorLabel": "选择图标颜色，已选定 {{color}}",
+    "colorLabel": "选择图标颜色，已选 {{color}}",
     "colorTip": "选择图标颜色",
     "colorGroupLabel": "图标颜色",
-    "setColorLabel": "将颜色设置为{{color}}",
+    "setColorLabel": "设为{{color}}",
     "sectionLabel": "图标",
     "recentLabel": "最近",
     "gridLabel": "图标",
@@ -86,8 +84,8 @@
   },
   "custom": {
     "uploadFailed": "无法上传此图片",
-    "added": "已将 {{name}} 添加到你的工作空间",
-    "addToLibrary": "添加到工作空间表情符号库",
+    "added": "{{name}} 已添加到你的工作空间",
+    "addToLibrary": "添加到工作空间表情库",
     "back": "返回",
     "link": {
       "or": "或",
@@ -103,8 +101,8 @@
       "title": "添加自定义表情符号",
       "hint": "工作空间中的所有人都可以使用你添加的表情符号",
       "upload": "上传图片",
-      "name": "表情符号名称",
-      "namePlaceholder": "搭建快乐！",
+      "name": "表情名称",
+      "namePlaceholder": "开心小叶子",
       "cancel": "取消",
       "save": "保存",
       "preview": "预览",
@@ -115,7 +113,7 @@
       "title": "编辑自定义表情符号"
     },
     "deleted": "（已删除）",
-    "edited": "已成功编辑 {{name}}"
+    "edited": "{{name}} 已修改"
   },
   "pageIconCard": {
     "title": "页面图标"

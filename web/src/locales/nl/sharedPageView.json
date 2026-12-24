@@ -2,22 +2,24 @@
   "title": "Gedeelde pagina",
   "loading": "Gedeelde pagina laden",
   "unavailable": "Deze gedeelde pagina is niet beschikbaar",
-  "tryAgain": "Probeer het opnieuw",
+  "tryAgain": "Opnieuw proberen",
   "viewSecretTitle": "Deze weergavelink heeft een geheim nodig",
   "viewSecretHint": "Voer het geheim in dat je apart van de link hebt ontvangen. Plak het niet in een chat.",
   "viewSecretLabel": "Weergavegeheim",
   "viewSecretOpen": "Openen",
   "viewSecretWrong": "Dat is niet het juiste geheim. Na nog een paar verkeerde pogingen wordt deze link gesloten.",
-  "pageNotFound": "Deze pagina is niet gevonden",
+  "pageNotFound": "Pagina niet gevonden",
   "pageNotFoundBody": "Controleer de link. De pagina is misschien verplaatst of verwijderd, of je hebt geen toegang.",
+  "serviceOff": "Deze service is uitgeschakeld op deze server",
+  "serviceOffBody": "De beheerder van de server heeft {{name}} uitgeschakeld, dus dit adres kan niet worden geopend. Bij het uitschakelen van een service wordt er niets in verwijderd, en het adres gaat weer open zodra de service is ingeschakeld.",
   "linkAccess": {
     "canEdit": "Leden van de organisatie van deze pagina kunnen deze pagina bewerken.",
-    "canComment": "Leden van de organisatie van deze pagina kunnen opmerkingen plaatsen op deze pagina.",
+    "canComment": "Leden van de organisatie van deze pagina kunnen op deze pagina reageren.",
     "edit": "Bewerken in Leafen",
-    "comment": "Opmerking plaatsen in Leafen",
-    "signInToComment": "Inloggen om een opmerking te plaatsen",
+    "comment": "Reageren in Leafen",
+    "signInToComment": "Inloggen om te reageren",
     "signInToEdit": "Inloggen om te bewerken",
     "notInOrganization": "Alleen leden van de organisatie van deze pagina kunnen via deze link in deze pagina werken.",
-    "failed": "Kon de pagina niet openen in Leafen"
+    "failed": "Kan de pagina niet openen in Leafen"
   }
 }

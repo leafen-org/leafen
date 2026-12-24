@@ -7,28 +7,27 @@ import (
 	"slices"
 	"strings"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// What each kind of account may do, as an administrator edits it on Slack's
-// 역할 및 권한 › 계정 유형 table (⋯ › 권한 편집): a permission's kinds are
-// those it begins with (account_types.go) until the workspace keeps its own
-// (account_permissions, a workspace setting), and a kind it no longer has
-// is refused what it does (accountMay) — in front of the methods that alone
-// do it, as the guests' rule is (guests.go), and where the doing is when
-// more ways come to it: @channel and @here in what is said, whatever says
-// it (maySay, a change of a message), and a public channel made, whatever
-// makes it (conversationsCreate). A permission is narrowed or given back;
-// the workspace's primary owner keeps every one.
+// What each kind of account may do, as an administrator edits it on the 역할 및
+// 권한 › 계정 유형 table (⋯ › 권한 편집): a permission's kinds are those it
+// begins with (account_types.go) until the workspace keeps its own
+// (account_permissions, a workspace setting), and a kind it no longer has is
+// refused what it does (accountMay) — in front of the methods that alone do it,
+// as the guests' rule is (guests.go), and where the doing is when more ways
+// come to it: @channel and @here in what is said, whatever says it (maySay, a
+// change of a message), and a public channel made, whatever makes it
+// (conversationsCreate). A permission is narrowed or given back; the
+// workspace's primary owner keeps every one.
 
 // accountPermissionsKey is the workspace setting that keeps the kinds each
 // permission was edited to.
 const accountPermissionsKey = "account_permissions"
 
 // accountDoing is what a permission refuses: its methods, each where it
-// applies to the call, and the error Slack's answers. One with no methods
+// applies to the call, and the error the Web API answers. One with no methods
 // is refused where it is done.
 type accountDoing struct {
 	methods map[string]func(w *web, ctx context.Context, me caller, call *slackapi.Call) bool
@@ -50,8 +49,8 @@ var accountDoings = map[string]accountDoing{
 	"create_public_channel":       {nil, "restricted_action"},
 	"remove_from_public_channel":  {map[string]func(*web, context.Context, caller, *slackapi.Call) bool{"conversations.kick": ofChannelKind("public")}, "restricted_action"},
 	"remove_from_private_channel": {map[string]func(*web, context.Context, caller, *slackapi.Call) bool{"conversations.kick": ofChannelKind("private")}, "restricted_action"},
-	"public_to_private":           {map[string]func(*web, context.Context, caller, *slackapi.Call) bool{"admin.conversations.convertToPrivate": always}, "restricted_action"},
-	"private_to_public":           {map[string]func(*web, context.Context, caller, *slackapi.Call) bool{"admin.conversations.convertToPublic": always}, "restricted_action"},
+	"public_to_private":           {nil, "restricted_action"},
+	"private_to_public":           {nil, "restricted_action"},
 	"group_dm_to_private":         {map[string]func(*web, context.Context, caller, *slackapi.Call) bool{"conversations.mpimToPrivate": always}, "restricted_action"},
 	"disable_usergroups": {map[string]func(*web, context.Context, caller, *slackapi.Call) bool{
 		"usergroups.disable": always, "usergroups.enable": always}, "permission_denied"},
@@ -93,7 +92,7 @@ func appsMessage(w *web, ctx context.Context, me caller, call *slackapi.Call) bo
 }
 
 // callsHere finds @channel or @here in what a message says, its words as
-// they are kept — written, or said by its blocks (Slack's row of its own;
+// they are kept — written, or said by its blocks (the Web API's row of its own;
 // @everyone is its own too).
 var callsHere = regexp.MustCompile(`<!(?:here|channel)(?:\|[^>]*)?>`)
 
@@ -259,6 +258,6 @@ func (w *web) accountTypesSet(ctx context.Context, call *slackapi.Call) (slackap
 	}); err != nil {
 		return nil, err
 	}
-	w.sendToWorkspace(ctx, me, realtime.Event{"type": "team_pref_change", "name": accountPermissionsKey})
+	w.sendToWorkspace(ctx, me, teamPrefChanged(accountPermissionsKey, nil))
 	return slackapi.Result{"permission": key, "kinds": kinds}, nil
 }

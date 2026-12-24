@@ -7,7 +7,7 @@
   "linkCopied": "Dia-link naar klembord gekopieerd",
   "linkCopyFailed": "Kan de dia-link niet kopiëren",
   "fullscreen": "Volledig scherm openen",
-  "exitFullscreen": "Volledig scherm afsluiten",
-  "exit": "Presentatie afsluiten",
+  "exitFullscreen": "Volledig scherm verlaten",
+  "exit": "Presentatie verlaten",
   "exitHint": "Presentatie afsluiten (Esc)"
 }

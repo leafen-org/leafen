@@ -68,43 +68,43 @@ export async function movePagesIntoDatabaseShown(input: {
 }
 
 /**
- * A database's page moved out as a page, shown in the sidebar at the press
+ * Databases' pages moved out as pages, shown in the sidebar at the press
  * (a press answers on the next frame — a table
  * row moved to "개인 페이지" showed there once the server answered, 0.6–0.8 s
- * on a NAS) where the server puts it (page_row_conversion.go): last under
- * the page it goes under, in that page's place, or at the top, last in the
- * place chosen — a teamspace, or private pages — or, none chosen, in its
- * database's place, edited now. Where
- * that place isn't listed here, the server's list shows it. Released as
+ * on a NAS) where the server puts them (page_row_conversion.go): one after
+ * another, last under the page they go under, in that page's place, or at
+ * the top, last in the place chosen — a teamspace, or private pages — or,
+ * none chosen, in their database's place, edited now. Where
+ * that place isn't listed here, the server's list shows them. Released as
  * refused, the list is as it was before; the server's own list replaces it
  * once read.
  */
-export function showRowAsPage(input: {
-  page: Page; parentId: string; pagesById: Readonly<Record<string, Page>>; setData?: Dispatch<SetStateAction<Bootstrap>>;
-  /** The teamspace, or "" the private pages, at whose top it goes; none, the place its database is in. */
+export function showRowsAsPages(input: {
+  pages: readonly Page[]; parentId: string; pagesById: Readonly<Record<string, Page>>; setData?: Dispatch<SetStateAction<Bootstrap>>;
+  /** The teamspace, or "" the private pages, at whose top they go; none, the place their database is in. */
   teamspaceId?: string;
 }): (refused?: boolean) => void {
-  const { page, parentId, pagesById, setData, teamspaceId } = input;
+  const { pages, parentId, pagesById, setData, teamspaceId } = input, ids = new Set(pages.map(({ id }) => id));
   const parent = parentId ? pagesById[parentId] : undefined;
-  const place = parentId ? parent : teamspaceId !== undefined ? { teamspaceId } : pagesById[page.parentId ?? ""];
+  const place = parentId ? parent : teamspaceId !== undefined ? { teamspaceId } : pagesById[pages[0]?.parentId ?? ""];
   if (!setData || !place) return () => undefined;
-  const last = Object.values(pagesById).reduce((max, other) => (other.id !== page.id && !other.inTrash
-    && (other.parentId || "") === parentId && other.position > max ? other.position : max), Number.NEGATIVE_INFINITY);
-  const { archivedAt: _archived, archivedBy: _by, wikiRootId: _wiki, ...kept } = page;
-  const wikiRootId = parent?.wikiRootId || (parent?.isWiki ? parent.id : "");
-  const shown: Page = {
-    ...kept, kind: "page", parentId, teamspaceId: place.teamspaceId ?? "", ...(wikiRootId ? { wikiRootId } : {}), inTrash: false,
-    position: positionBetween(Number.isFinite(last) ? last : undefined, undefined), updatedAt: new Date().toISOString(),
-  };
-  let before: Page | undefined;
+  let last = Object.values(pagesById).reduce<number | undefined>((max, other) => (!ids.has(other.id) && !other.inTrash
+    && (other.parentId || "") === parentId && (max === undefined || other.position > max) ? other.position : max), undefined);
+  const wikiRootId = parent?.wikiRootId || (parent?.isWiki ? parent.id : ""), updatedAt = new Date().toISOString();
+  const shown = pages.map((page): Page => {
+    const { archivedAt: _archived, archivedBy: _by, wikiRootId: _wiki, ...kept } = page;
+    last = positionBetween(last, undefined);
+    return { ...kept, kind: "page", parentId, teamspaceId: place.teamspaceId ?? "", ...(wikiRootId ? { wikiRootId } : {}), inTrash: false, position: last, updatedAt };
+  });
+  let before: Page[] = [];
   setData((current) => {
-    before = current.pages.find(({ id }) => id === page.id);
-    return { ...current, pages: [...current.pages.filter(({ id }) => id !== page.id), shown] };
+    before = current.pages.filter(({ id }) => ids.has(id));
+    return { ...current, pages: [...current.pages.filter(({ id }) => !ids.has(id)), ...shown] };
   });
   return (refused = false) => {
     if (!refused) return;
-    const was = before;
-    setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => id !== page.id), ...(was ? [was] : [])] }));
+    const were = before;
+    setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => !ids.has(id)), ...were] }));
   };
 }
 

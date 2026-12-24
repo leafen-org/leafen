@@ -32,6 +32,7 @@ type storedWorkspaceMemberAddedEmail struct {
 	Language    string `db:"language"`
 	Message     string `db:"invite_message"`
 	Attempts    int    `db:"mail_attempts"`
+	MailError   string `db:"mail_error"`
 }
 
 // queueWorkspaceMemberAddedEmail records that the actor added the person,
@@ -99,7 +100,8 @@ func nextWorkspaceMemberAddedEmailDue(ctx context.Context, app core.App) (int64,
 func sendDueWorkspaceMemberAddedEmails(ctx context.Context, app core.App, now time.Time) error {
 	rows := []storedWorkspaceMemberAddedEmail{}
 	if err := app.DB().NewQuery(`
-		SELECT [[workspace_id]], [[user_id]], [[actor_id]], [[language]], [[invite_message]], [[mail_attempts]]
+		SELECT [[workspace_id]], [[user_id]], [[actor_id]], [[language]], [[invite_message]], [[mail_attempts]],
+			COALESCE([[mail_error]], '') AS [[mail_error]]
 		FROM {{leafen_workspace_membership_notifications}}
 		WHERE [[mail_status]] = 'pending' AND [[mail_next_at]] <= {:now} AND NOT ` + inviteMailWaitingSQL("mail_status", "mail_error") + `
 		ORDER BY [[mail_next_at]], [[workspace_id]], [[user_id]] LIMIT {:limit}
@@ -109,14 +111,23 @@ func sendDueWorkspaceMemberAddedEmails(ctx context.Context, app core.App, now ti
 	if len(rows) == 0 {
 		return nil
 	}
+	// What became of a mail is written though the server is stopping.
+	settling := context.WithoutCancel(ctx)
 	settle := func(row storedWorkspaceMemberAddedEmail, status, code string, attempts int, next int64) error {
 		_, err := app.DB().NewQuery(`
 			UPDATE {{leafen_workspace_membership_notifications}} SET [[mail_status]] = {:status}, [[mail_error]] = {:code},
 				[[mail_attempts]] = {:attempts}, [[mail_next_at]] = {:next}
 			WHERE [[workspace_id]] = {:workspace} AND [[user_id]] = {:user} AND [[kind]] = 'member_added'
-		`).WithContext(ctx).Bind(dbx.Params{
+		`).WithContext(settling).Bind(dbx.Params{
 			"status": status, "code": code, "attempts": attempts, "next": next, "workspace": row.WorkspaceID, "user": row.UserID,
 		}).Execute()
+		return err
+	}
+	ending := func(row storedWorkspaceMemberAddedEmail) error {
+		_, err := app.DB().NewQuery(`
+			UPDATE {{leafen_workspace_membership_notifications}} SET [[mail_error]] = {:ending}
+			WHERE [[workspace_id]] = {:workspace} AND [[user_id]] = {:user} AND [[kind]] = 'member_added'
+		`).WithContext(ctx).Bind(dbx.Params{"ending": delivery.MailEnding, "workspace": row.WorkspaceID, "user": row.UserID}).Execute()
 		return err
 	}
 	retry := func(row storedWorkspaceMemberAddedEmail, code string) error {
@@ -139,6 +150,11 @@ func sendDueWorkspaceMemberAddedEmails(ctx context.Context, app core.App, now ti
 	for _, row := range rows {
 		if err := ctx.Err(); err != nil {
 			return errors.Join(append(turnErrors, err)...)
+		}
+		// The server went down as its mail's end was sent (sendQueuedSMTP).
+		if row.MailError == delivery.MailEnding {
+			turnErrors = append(turnErrors, settle(row, "failed", delivery.MailUncertain, row.Attempts+1, now.UnixMilli()))
+			continue
 		}
 		if !configured {
 			turnErrors = append(turnErrors, settle(row, "skipped", "email_unavailable", row.Attempts, 0))
@@ -181,15 +197,17 @@ func sendDueWorkspaceMemberAddedEmails(ctx context.Context, app core.App, now ti
 			turnErrors = append(turnErrors, settle(row, "skipped", "address_missing", row.Attempts, 0))
 			continue
 		}
-		outcome, sendErr := sendConfiguredSMTP(settings, password, recipient, message)
+		outcome, sendErr := sendQueuedSMTP(ctx, settings, password, recipient, message, func() error { return ending(row) })
 		switch outcome {
+		case smtpDeliveryStopped:
+			turnErrors = append(turnErrors, sendErr)
 		case smtpDeliveryAccepted:
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-added.send", now.Add(emailSettleHold),
 				func() error { return settle(row, "sent", "", row.Attempts+1, now.UnixMilli()) }))
 		case smtpDeliveryUncertain:
 			logNotificationEmailFailure(app, "workspace-added-delivery-uncertain", sendErr)
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-added.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, now.UnixMilli()) }))
+				func() error { return settle(row, "failed", delivery.MailUncertain, row.Attempts+1, now.UnixMilli()) }))
 		default:
 			logNotificationEmailFailure(app, "workspace-added-delivery-failed", sendErr)
 			turnErrors = append(turnErrors, retry(row, "delivery_failed"))

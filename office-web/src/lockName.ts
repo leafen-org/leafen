@@ -8,8 +8,8 @@
 // localStorage, which Chrome writes to the disk a while later, it could go
 // with a browser killed within the minute, and the file opened again here was
 // held by its own lost name till the lock lapsed.
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 import { changeKept, readKept } from "@leafen/shared-web/writtenHere";
-import { newId } from "./ids";
 
 const NAMES = "leafen-office-lock-names";
 /** Where an earlier version kept a file's name, taken in as it is next asked for. */
@@ -29,19 +29,19 @@ const before = (fileId: string, forget = false): string | null => {
 const left = async (fileId: string): Promise<string> => {
   const kept = (await readKept<string>(NAMES, ""))[fileId];
   if (kept) return kept;
-  const name = before(fileId) ?? newId();
+  const name = before(fileId) ?? randomUUID();
   if (await changeKept<string>(NAMES, "", (names) => void (names[fileId] = name))) before(fileId, true);
   return name;
 };
 
 /** The name to lock a file by, held as the one editor of it in this browser until `until` settles; a new one where another page here has it. */
 export function lockName(fileId: string, until: Promise<void>): Promise<string> {
-  if (!navigator.locks) return Promise.resolve(newId());
+  if (!navigator.locks) return Promise.resolve(randomUUID());
   return new Promise((named) => {
     void navigator.locks.request(editorOf(fileId), { ifAvailable: true }, async (held) => {
-      named(held ? await left(fileId).catch(() => newId()) : newId());
+      named(held ? await left(fileId).catch(() => randomUUID()) : randomUUID());
       return held ? until : undefined;
-    }).catch(() => named(newId()));
+    }).catch(() => named(randomUUID()));
   });
 }
 
@@ -51,7 +51,7 @@ export const openHere = async (fileId: string): Promise<boolean> =>
 
 /** Does something with a file that no editor in this browser has, by the name it was last locked by here; null where one has it. */
 export async function whereFree<T>(fileId: string, work: (lock: string) => Promise<T>): Promise<T | null> {
-  if (!navigator.locks) return work(newId());
+  if (!navigator.locks) return work(randomUUID());
   return navigator.locks.request(editorOf(fileId), { ifAvailable: true }, async (held) => (held ? work(await left(fileId)) : null));
 }
 

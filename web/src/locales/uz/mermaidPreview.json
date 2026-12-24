@@ -1,6 +1,6 @@
 {
   "diagramLabel": "Mermaid diagrammasi",
-  "emptyPreview": "Diagramma ko‘rinishi",
+  "emptyPreview": "Diagrammani oldindan ko‘rish",
   "sourceDescription": "Diagramma manbasi: {{source}}",
   "syntaxError": "Mermaid diagrammasida sintaksis xatosi:"
 }

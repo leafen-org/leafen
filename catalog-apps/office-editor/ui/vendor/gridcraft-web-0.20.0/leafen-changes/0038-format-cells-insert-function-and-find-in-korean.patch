@@ -1,0 +1,361 @@
+diff --git a/crates/ui-egui/src/border_preview.rs b/crates/ui-egui/src/border_preview.rs
+index dc0a83a..fdd9e3a 100644
+--- a/crates/ui-egui/src/border_preview.rs
++++ b/crates/ui-egui/src/border_preview.rs
+@@ -53,7 +53,7 @@ pub(crate) fn preset_button(ui: &mut Ui, label: &str, preset: &str) -> Response
+ /// and explicit border colors faithful in both light and dark application themes.
+ pub(crate) fn sample(ui: &mut Ui, borders: &Borders, theme: &Theme) {
+     ui.add_space(8.0);
+-    ui.label("Preview");
++    ui.label(crate::i18n::current(ui.ctx()).tr("Preview"));
+     let (area, response) = ui.allocate_exact_size(vec2(248.0, 104.0), Sense::hover());
+     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, "Border preview"));
+     let t = Tokens::get(ui.ctx());
+diff --git a/crates/ui-egui/src/dialogs/find.rs b/crates/ui-egui/src/dialogs/find.rs
+index 9d67aea..92ed89a 100644
+--- a/crates/ui-egui/src/dialogs/find.rs
++++ b/crates/ui-egui/src/dialogs/find.rs
+@@ -5,6 +5,7 @@ use super::{Dialog, Json, Key, SheetApp, json};
+ 
+ /// Draws the Find/Replace form with case, whole-cell and workbook options, requests field focus once, and runs find/replace with the current parameters.
+ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
++    let lang = app.ui.language;
+     // The dialog stays open over the sheet, so Undo and Redo reach the workbook (a Replace All
+     // is undone without closing it first); inside a text box they edit the typed text instead.
+     // A modal message blocks workbook shortcuts; otherwise use the grid's own shortcut table.
+@@ -20,7 +21,7 @@ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
+     }
+     ui.horizontal(|ui| {
+         for tab in ["Find", "Replace"] {
+-            if ui.selectable_label(d.tab == tab, tab).clicked() {
++            if ui.selectable_label(d.tab == tab, lang.tr(tab)).clicked() {
+                 d.tab = tab.into();
+             }
+         }
+@@ -28,7 +29,7 @@ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
+     let mut what = d.values.get("what").and_then(Json::as_str).unwrap_or("").to_string();
+     let mut with = d.values.get("with").and_then(Json::as_str).unwrap_or("").to_string();
+     ui.horizontal(|ui| {
+-        let label = ui.label("Find what:");
++        let label = ui.label(lang.tr("Find what:"));
+         let r = ui.add(egui::TextEdit::singleline(&mut what).desired_width(260.0)).labelled_by(label.id);
+         // Like Excel, the cursor starts in "Find what" - asked for once, so clicking another field still works.
+         if !d.values.contains_key("focused") {
+@@ -38,7 +39,7 @@ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
+     });
+     if d.tab == "Replace" {
+         ui.horizontal(|ui| {
+-            let label = ui.label("Replace with:");
++            let label = ui.label(lang.tr("Replace with:"));
+             ui.add(egui::TextEdit::singleline(&mut with).desired_width(244.0)).labelled_by(label.id);
+         });
+     }
+@@ -46,9 +47,9 @@ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
+     let mut whole = d.values.get("wholeCell").and_then(Json::as_bool).unwrap_or(false);
+     let mut wb = d.values.get("within").and_then(Json::as_str) == Some("workbook");
+     ui.horizontal(|ui| {
+-        ui.checkbox(&mut case, "Match case");
+-        ui.checkbox(&mut whole, "Match entire cell contents");
+-        ui.checkbox(&mut wb, "Within workbook");
++        ui.checkbox(&mut case, lang.tr("Match case"));
++        ui.checkbox(&mut whole, lang.tr("Match entire cell contents"));
++        ui.checkbox(&mut wb, lang.tr("Within workbook"));
+     });
+     d.values.insert("what".into(), json!(what));
+     d.values.insert("with".into(), json!(with));
+@@ -72,16 +73,19 @@ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
+     let base = json!({"what": what, "matchCase": case, "wholeCell": whole, "within": within});
+     ui.horizontal(|ui| {
+         if d.tab == "Replace" {
+-            if ui.button("Replace All").clicked() {
++            if ui.button(lang.tr("Replace All")).clicked() {
+                 let mut p = base.clone();
+                 p["with"] = json!(with);
+                 p["all"] = json!(true);
+                 match app.run("edit.replace", p) {
+-                    Ok(r) => app.toast = Some((format!("All done. We made {} replacements.", r["replaced"]), crate::now_ms())),
+-                    Err(e) => app.message = Some(("Find and Replace".into(), crate::clean_error(&e))),
++                    Ok(r) => {
++                        app.toast =
++                            Some((lang.tr("All done. We made {} replacements.").replacen("{}", &r["replaced"].to_string(), 1), crate::now_ms()))
++                    }
++                    Err(e) => app.message = Some((lang.tr("Find and Replace").into(), crate::clean_error(&e))),
+                 }
+             }
+-            if ui.button("Replace").clicked() {
++            if ui.button(lang.tr("Replace")).clicked() {
+                 let mut p = base.clone();
+                 p["with"] = json!(with);
+                 p["all"] = json!(false);
+@@ -89,14 +93,14 @@ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
+                 let _ = app.run("edit.find", base.clone());
+             }
+         }
+-        if ui.button("Find All").clicked() {
++        if ui.button(lang.tr("Find All")).clicked() {
+             let mut p = base.clone();
+             p["all"] = json!(true);
+             d.result = app.run("edit.find", p).ok();
+         }
+-        if ui.button("Find Next").clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
++        if ui.button(lang.tr("Find Next")).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+             if let Err(e) = app.run("edit.find", base.clone()) {
+-                app.message = Some(("Find and Replace".into(), crate::clean_error(&e)));
++                app.message = Some((lang.tr("Find and Replace").into(), crate::clean_error(&e)));
+             }
+             app.grid.ensure_visible = true;
+         }
+@@ -105,7 +109,7 @@ pub(super) fn find(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
+         && let Some(list) = r["results"].as_array()
+     {
+         ui.separator();
+-        ui.label(format!("{} cell(s) found", list.len()));
++        ui.label(lang.tr("{} cell(s) found").replacen("{}", &list.len().to_string(), 1));
+         egui::ScrollArea::vertical().max_height(180.0).show(ui, |ui| {
+             for item in list {
+                 let label = format!(
+@@ -164,7 +168,7 @@ pub(super) fn go_to(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confi
+         ui.text_edit_singleline(&mut r).labelled_by(label.id).request_focus();
+     });
+     d.values.insert("reference".into(), json!(r.clone()));
+-    if ui.button("Special…").clicked() {
++    if ui.button(lang.tr("Special…")).clicked() {
+         app.open_dialog("goToSpecial", json!({}));
+         return;
+     }
+diff --git a/crates/ui-egui/src/dialogs/format_cells.rs b/crates/ui-egui/src/dialogs/format_cells.rs
+index 15e5615..73d8561 100644
+--- a/crates/ui-egui/src/dialogs/format_cells.rs
++++ b/crates/ui-egui/src/dialogs/format_cells.rs
+@@ -123,7 +123,13 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
+                     ui.selectable_value(&mut st.font.name, f.clone(), f.clone());
+                 }
+             });
+-            ui.add(egui::Slider::new(&mut st.font.size, 6.0..=72.0).text(lang.tr("Size")));
++            // The font's size, which Korean words otherwise than a page's ("Size"); a language without
++            // a row of its own for it takes its "Size".
++            let size = match lang.tr("Format Cells|Size") {
++                "Size" => lang.tr("Size"),
++                size => size,
++            };
++            ui.add(egui::Slider::new(&mut st.font.size, 6.0..=72.0).text(size));
+             ui.horizontal(|ui| {
+                 ui.checkbox(&mut st.font.bold, lang.tr("Bold"));
+                 ui.checkbox(&mut st.font.italic, lang.tr("Italic"));
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index 40feac4..87d1543 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -739,6 +739,88 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "There was a problem" => "문제가 발생했습니다.",
+         "The data you entered in cell {cell} violates the data validation rules set on this cell." => "셀 {cell}에 입력한 데이터가 이 셀에 설정된 데이터 확인 규칙을 위반했습니다.",
+         "Formula parse error." => "수식 파싱 오류가 발생했습니다.",
++        // Leafen: the Format Cells, Insert Function and Find and Replace windows, which had no Korean
++        // rows (their words, the function categories, the window titles).
++        "Format Cells" => "셀 서식",
++        "Insert Function" => "함수 삽입",
++        "Find and Replace" => "찾기 및 바꾸기",
++        "Alignment" => "맞춤",
++        "Border" => "테두리",
++        "Protection" => "보호",
++        "Format Cells|Fill" => "채우기",
++        "Category:" => "범주:",
++        "Sample" => "보기",
++        "Type (custom format code):" => "형식(사용자 지정 서식 코드):",
++        "Background Color:" => "배경색:",
++        "Color:" => "색:",
++        "Top" => "위쪽",
++        "Bottom" => "아래쪽",
++        "Center Across Selection" => "선택 영역의 가운데로",
++        "Distributed" => "균등 분할",
++        "Justify" => "양쪽 맞춤",
++        "Context" => "텍스트 방향대로",
++        "Left to right" => "왼쪽에서 오른쪽",
++        "Right to left" => "오른쪽에서 왼쪽",
++        "Reading direction" => "텍스트 방향",
++        "Indent" => "들여쓰기",
++        "Orientation (degrees)" => "방향(도)",
++        "Wrap text" => "텍스트 줄 바꿈",
++        "Shrink to fit" => "셀에 맞춤",
++        "Vertical" => "세로",
++        "Diagonal ↘" => "대각선 ↘",
++        "Diagonal ↗" => "대각선 ↗",
++        "Outline" => "윤곽선",
++        "None" => "없음",
++        "Single" => "한 줄",
++        "Double" => "이중",
++        "Single Accounting" => "한 줄(회계용)",
++        "Double Accounting" => "이중(회계용)",
++        "Subscript" => "아래 첨자",
++        "Superscript" => "위 첨자",
++        "Locked" => "잠금",
++        "Hidden" => "숨김",
++        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => "셀을 잠그거나 수식을 숨기는 것은 시트를 보호해야 효과가 있습니다(검토 › 시트 보호).",
++        "Search:" => "검색:",
++        "e.g. lookup, average, date" => "예: lookup, average, date",
++        "Or select a category:" => "또는 범주 선택:",
++        "No functions match." => "맞는 함수가 없습니다.",
++        "Most Recently Used" => "최근에 사용한 함수",
++        "All" => "모두",
++        "Statistical" => "통계",
++        "Database" => "데이터베이스",
++        "Information" => "정보",
++        "Engineering" => "공학",
++        "Cube" => "큐브",
++        "Compatibility" => "호환성",
++        "Web" => "웹",
++        "Add-in and Automation" => "추가 기능 및 자동화",
++        "Find" => "찾기",
++        "Replace" => "바꾸기",
++        "Find what:" => "찾을 내용:",
++        "Replace with:" => "바꿀 내용:",
++        "Match case" => "대/소문자 구분",
++        "Match entire cell contents" => "전체 셀 내용 일치",
++        "Within workbook" => "통합 문서 전체",
++        "Replace All" => "모두 바꾸기",
++        "Find All" => "모두 찾기",
++        "Find Next" => "다음 찾기",
++        "All done. We made {} replacements." => "모두 마쳤습니다. {}개를 바꿨습니다.",
++        "{} cell(s) found" => "셀 {}개를 찾았습니다.",
++        "Special…" => "특수…",
++        "Font" => "글꼴",
++        "Format Cells|Size" => "크기",
++        "Theme Colors" => "테마 색",
++        "Standard Colors" => "표준 색",
++        "Recent Colors" => "최근 사용한 색",
++        "More Colors…" => "다른 색…",
++        "Preview" => "미리 보기",
++        "none" => "없음",
++        "thin" => "가는 선",
++        "medium" => "중간 선",
++        "thick" => "굵은 선",
++        "dashed" => "파선",
++        "dotted" => "점선",
++        "double" => "이중 선",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/widgets.rs b/crates/ui-egui/src/widgets.rs
+index 1e973a2..8f2c6f2 100644
+--- a/crates/ui-egui/src/widgets.rs
++++ b/crates/ui-egui/src/widgets.rs
+@@ -466,7 +466,7 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
+     if ui.button(none_label).clicked() {
+         picked = Some("none".to_string());
+     }
+-    ui.label(egui::RichText::new("Theme Colors").small());
++    ui.label(egui::RichText::new(tr(ui, "Theme Colors")).small());
+     let order = [0usize, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+     let tints = [0.0f64, 0.8, 0.6, 0.4, -0.25, -0.5];
+     egui::Grid::new(ui.scope_id().with("theme_grid")).spacing(vec2(2.0, 2.0)).show(ui, |ui| {
+@@ -489,7 +489,7 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
+             ui.end_row();
+         }
+     });
+-    ui.label(egui::RichText::new("Standard Colors").small());
++    ui.label(egui::RichText::new(tr(ui, "Standard Colors")).small());
+     ui.horizontal(|ui| {
+         ui.spacing_mut().item_spacing.x = 2.0;
+         for (col, hex) in std_hex.iter().enumerate() {
+@@ -510,7 +510,7 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
+     // Recent Colors: the custom colours picked below, newest first.
+     let mut recent: Vec<String> = ui.ctx().data(|d| d.get_temp(recent_colors_id())).unwrap_or_default();
+     if !recent.is_empty() {
+-        ui.label(egui::RichText::new("Recent Colors").small());
++        ui.label(egui::RichText::new(tr(ui, "Recent Colors")).small());
+         ui.horizontal(|ui| {
+             ui.spacing_mut().item_spacing.x = 2.0;
+             for hex in &recent {
+@@ -530,7 +530,7 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
+     if more_colors {
+         ui.separator();
+     }
+-    if more_colors && ui.button("More Colors…").clicked() {
++    if more_colors && ui.button(tr(ui, "More Colors…")).clicked() {
+         let start = recent.first().and_then(|h| parse_hex(h)).unwrap_or([0x44, 0x72, 0xC4]);
+         more = Some(MoreColors::new(start));
+     }
+diff --git a/crates/ui-egui/tests/it/korean_dialogs.rs b/crates/ui-egui/tests/it/korean_dialogs.rs
+new file mode 100644
+index 0000000..5a701e6
+--- /dev/null
++++ b/crates/ui-egui/tests/it/korean_dialogs.rs
+@@ -0,0 +1,66 @@
++//! The Format Cells, Insert Function and Find and Replace windows speak Korean in the Korean
++//! interface: before, their tabs, labels and buttons were English there (Alignment, Category:,
++//! Or select a category:, Find what:), and Find and Replace didn't go through the catalogs at all.
++
++use egui_kittest::kittest::Queryable as _;
++use gridcraft_engine::Session;
++use gridcraft_ui_egui::SheetApp;
++use gridcraft_ui_egui::i18n::Language;
++use serde_json::json;
++
++#[test]
++fn the_windows_have_korean_words() {
++    for english in [
++        "Format Cells",
++        "Alignment",
++        "Border",
++        "Protection",
++        "Format Cells|Fill",
++        "Category:",
++        "Sample",
++        "Type (custom format code):",
++        "Insert Function",
++        "Search:",
++        "Or select a category:",
++        "Most Recently Used",
++        "Statistical",
++        "Find and Replace",
++        "Find what:",
++        "Replace with:",
++        "Match case",
++        "Find All",
++        "Find Next",
++        "Font",
++        "Format Cells|Size",
++        "Theme Colors",
++        "More Colors…",
++        "thin",
++        "Preview",
++    ] {
++        let said = Language::Ko.tr(english);
++        assert!(said != english && !said.is_ascii(), "{english}: {said}");
++    }
++}
++
++/// Find and Replace goes through the catalogs (Italian draws in the test's fonts).
++#[test]
++fn find_and_replace_speaks_the_interface_language() {
++    let mut s = Session::new();
++    s.new_workbook();
++    let mut app = crate::common::app(s);
++    app.ui.language = Language::It;
++    let mut h: egui_kittest::Harness<'static, SheetApp> = crate::common::builder().with_size(egui::vec2(1200.0, 800.0)).build_ui_state(
++        |ui, app: &mut SheetApp| {
++            let ctx = ui.ctx().clone();
++            app.logic(&ctx);
++            app.ui(ui);
++        },
++        app,
++    );
++    h.run_steps(3);
++    h.state_mut().open_dialog("find", json!({}));
++    h.run_steps(4);
++    assert!(h.query_by_label(Language::It.tr("Find what:")).is_some());
++    assert_ne!(Language::It.tr("Find what:"), "Find what:");
++    assert!(h.query_by_label("Find what:").is_none());
++}
+diff --git a/crates/ui-egui/tests/it/main.rs b/crates/ui-egui/tests/it/main.rs
+index 3e9b9fa..a215b7a 100644
+--- a/crates/ui-egui/tests/it/main.rs
++++ b/crates/ui-egui/tests/it/main.rs
+@@ -74,6 +74,7 @@ mod interface_scale;
+ mod kept_formulas;
+ mod keyboard_shortcuts;
+ mod keytips_generated;
++mod korean_dialogs;
+ mod legacy_keytips;
+ mod macro_editor;
+ mod macros_ui;

@@ -1,11 +1,12 @@
-/* The buttons down the right of a presentation (SlideRail.tsx), measured on the original's: 88 of the window's width are
-   theirs, the toolbar and the slide 16 short of them; a pill 60 by 32, 14 from the window's end, its word 12 on a line of
-   16 under it. */
-.office:has(.slide-rail) { --rail: 88px; position: relative; }
-.office:has(.slide-rail) .tool-bar { margin-inline-end: calc(16px + var(--rail)); }
-.office:has(.slide-rail) .office-body { padding-inline-end: calc(16px + var(--rail)); }
-.office:has(.slide-rail) .office-body.with-comments { padding-inline-end: var(--rail); }
-/* In the middle of what is under the first 59, where the original's column is, however many buttons it has. */
+/* The buttons down the right of a presentation (SlideRail.tsx): 88 of the window's width are theirs, the toolbar and the
+   slide 16 short of them; a pill 60 by 32, 14 from the window's end, its word 12 on a line of 16 under it. */
+@media (min-width: 600px) {
+  .office:has(.slide-rail) { --rail: 88px; position: relative; }
+  .office:has(.slide-rail) .tool-bar { margin-inline-end: calc(16px + var(--rail)); }
+  .office:has(.slide-rail) .office-body { padding-inline-end: calc(16px + var(--rail)); }
+  .office:has(.slide-rail) .office-body.with-comments { padding-inline-end: var(--rail); }
+}
+/* In the middle of what is under the first 59, however many buttons it has. */
 .slide-rail { position: absolute; z-index: 2; inset-block: 59px 0; inset-inline-end: 10px; width: 68px; pointer-events: none; }
 .slide-rail { display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .slide-rail > button { display: grid; justify-items: center; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 16px; pointer-events: auto; }
@@ -14,3 +15,5 @@
 .slide-rail > button:focus-visible { outline: none; }
 .slide-rail > button:focus-visible > span { outline: 2px solid var(--accent); }
 .bars-off > .slide-rail { opacity: .4; }
+/* In a window too narrow for them beside the slide (besidePage.ts) they give way to it: Insert › Image has what they do. */
+@media not all and (min-width: 600px) { .slide-rail { display: none; } }

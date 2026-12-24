@@ -300,7 +300,7 @@ func callMCPServiceTool(ctx context.Context, app core.App, authority mcpAuthorit
 	}
 	if errors.Is(err, errMCPServicePolicyBlocked) {
 		return nil, fmt.Errorf("%s isn't open to this person's agents: a workspace they're in doesn't let its people connect agents to it; "+
-			"its owner allows custom MCP servers in %s", key, mcpScreen(mcpScreenLanguage(app, authority.owner()), "settings", "features", "connections"))
+			"its owner allows custom MCP servers in %s", key, mcpScreen(mcpScreenLanguage(app, authority.owner()), "settings", "connections"))
 	}
 	if errors.Is(err, errMCPServiceSignInUnavailable) {
 		// The service is there; its sign-in server couldn't renew the sign-in.

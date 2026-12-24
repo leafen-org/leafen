@@ -1,21 +1,21 @@
 {
   "toggle": {
-    "count_zero": "{{count}} من الروابط الخلفية",
+    "count_zero": "{{count}} رابط خلفي",
     "count_one": "{{count}} رابط خلفي",
-    "count_two": "{{count}} من الروابط الخلفية",
-    "count_few": "{{count}} من الروابط الخلفية",
-    "count_many": "{{count}} من الروابط الخلفية",
-    "count_other": "{{count}} من الروابط الخلفية",
-    "partial_zero": "{{count}}+ من الروابط الخلفية",
+    "count_two": "{{count}} روابط خلفية",
+    "count_few": "{{count}} روابط خلفية",
+    "count_many": "{{count}} رابطاً خلفياً",
+    "count_other": "{{count}} رابط خلفي",
+    "partial_zero": "{{count}}+ رابط خلفي",
     "partial_one": "{{count}}+ رابط خلفي",
-    "partial_two": "{{count}}+ من الروابط الخلفية",
-    "partial_few": "{{count}}+ من الروابط الخلفية",
-    "partial_many": "{{count}}+ من الروابط الخلفية",
-    "partial_other": "{{count}}+ من الروابط الخلفية"
+    "partial_two": "{{count}}+ روابط خلفية",
+    "partial_few": "{{count}}+ روابط خلفية",
+    "partial_many": "{{count}}+ رابطاً خلفياً",
+    "partial_other": "{{count}}+ رابط خلفي"
   },
   "private": "خاص",
   "more": {
-    "loading": "جارٍ تحميل الروابط الخلفية..."
+    "loading": "جارٍ تحميل الروابط الخلفية…"
   },
   "fallback": {
     "linkedPageBlock": "كتلة صفحة مرتبطة",
@@ -23,6 +23,6 @@
     "mentioned": "أشار إلى هذه الصفحة"
   },
   "popover": {
-    "title": "مرتبط بهذه الصفحة"
+    "title": "الروابط إلى هذه الصفحة"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "title": "Ilmoitukset ja analytiikka",
+  "title": "Päivitykset ja analytiikka",
   "close": "Sulje päivitykset ja analytiikka",
   "tabs": {
     "updates": "Päivitykset",
@@ -17,12 +17,12 @@
     "editedByOne": "<who>{{name}}</who> muokkasi sivua <page>{{page}}</page>",
     "editedByIntegration": "<who>{{name}}</who> muokkasi sivua <page>{{page}}</page>",
     "editedByTwo": "<first>{{first}}</first> ja <who>{{second}}</who> muokkasivat sivua <page>{{page}}</page>",
-    "editedByMany_one": "<first>{{first}}</first> ja {{count}} muu muokkasi sivua <page>{{page}}</page>",
+    "editedByMany_one": "<first>{{first}}</first> ja {{count}} muu muokkasivat sivua <page>{{page}}</page>",
     "editedByMany_other": "<first>{{first}}</first> ja {{count}} muuta muokkasivat sivua <page>{{page}}</page>",
     "editedThroughBySelf": "Muokkasit sivua <page>{{page}}</page> yhteyden {{connection}} kautta",
     "editedThroughByOne": "<who>{{name}}</who> muokkasi sivua <page>{{page}}</page> yhteyden {{connection}} kautta",
     "editedThroughByTwo": "<first>{{first}}</first> ja <who>{{second}}</who> muokkasivat sivua <page>{{page}}</page> yhteyden {{connection}} kautta",
-    "editedThroughByMany_one": "<first>{{first}}</first> ja {{count}} muu muokkasi sivua <page>{{page}}</page> yhteyden {{connection}} kautta",
+    "editedThroughByMany_one": "<first>{{first}}</first> ja {{count}} muu muokkasivat sivua <page>{{page}}</page> yhteyden {{connection}} kautta",
     "editedThroughByMany_other": "<first>{{first}}</first> ja {{count}} muuta muokkasivat sivua <page>{{page}}</page> yhteyden {{connection}} kautta",
     "lockedBySelf": "Lukitsit sivun <page>{{page}}</page>",
     "lockedByOne": "<who>{{name}}</who> lukitsi sivun <page>{{page}}</page>",
@@ -50,47 +50,32 @@
     "empty": "Tällä sivulla ei ole vielä muutoksia.",
     "viewVersion": "Näytä versio",
     "commented": "Kommentoi sivua <page>{{page}}</page>",
-    "reply": "Vastaa",
-    "database": {
-      "self": "Sinä",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> on {{verb}} sivun <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> on {{verb}} näkymän <icon></icon> <item>{{title}}</item> kohteessa <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> on {{verb}} ominaisuuden <icon></icon> <item>{{title}}</item> kohteessa <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> on {{verb}} kokoelman <db>{{database}}</db>",
-      "verbs": {
-        "create": "luonut",
-        "edit": "muokannut",
-        "delete": "poistanut",
-        "restore": "palauttanut",
-        "move": "siirtänyt"
-      }
-    }
+    "reply": "Vastaa"
   },
-  "period": "Kausi",
+  "period": "Ajanjakso",
   "ranges": {
-    "7": "Edelliset 7 päivää",
-    "28": "Edelliset 28 päivää",
-    "90": "Edelliset 90 päivää",
+    "7": "Viimeiset 7 pv",
+    "28": "Viimeiset 28 pv",
+    "90": "Viimeiset 90 pv",
     "365": "Koko aika"
   },
   "loading": "Ladataan analytiikkaa…",
   "empty": {
-    "heading": "Sivun analytiikkatietoja ei ole vielä saatavilla",
-    "description": "Näyttökerrat voivat ilmestyä tänne viiveellä."
+    "heading": "Ei vielä sivuanalytiikkaa",
+    "description": "Katselukerrat voivat ilmestyä tänne viiveellä."
   },
   "noRecentViewers": "Ei tunnistettuja katselijoita tällä ajanjaksolla.",
   "viewersHidden": "Organisaatiosi ei näytä, kuka katsoi; vain katselukerrat lasketaan.",
   "memberFallback": "Työtilan jäsen",
   "anonymousSummary_one": "Mukana on {{count}} nimetön yksilöllinen käynti ilman katselijan identiteettiä.",
   "anonymousSummary_other": "Mukana on {{count}} nimetöntä yksilöllistä käyntiä ilman katselijan identiteettiä.",
-  "pageIdentifiedHistory": "Näytä näyttökertojen historia",
+  "pageIdentifiedHistory": "Näytä katseluhistoriasi",
   "pageIdentifiedHistoryDescription": "Tämän sivun muokkaajat näkevät, milloin olet katsonut sitä.",
-  "views": "Näyttökerrat",
-  "viewsTotal": "({{total}} yhteensä)",
+  "views": "Katselut",
+  "viewsTotal": "(yhteensä {{total}})",
   "chart": {
-    "label_one": "Näyttökerrat päivittäin, yhteensä {{count}}",
-    "label_other": "Näyttökerrat päivittäin, yhteensä {{count}}",
+    "label_one": "Katselukerrat päivittäin, yhteensä {{count}}",
+    "label_other": "Katselukerrat päivittäin, yhteensä {{count}}",
     "on": "{{date}}",
     "total_one": "Katselukerrat yhteensä {{count}}",
     "total_other": "Katselukerrat yhteensä {{count}}",
@@ -103,5 +88,5 @@
   "deny": "Älä salli",
   "editors": "Muokkaajat",
   "createdBy": "Luonut",
-  "recentEditors": "Äskettäin muokannut"
+  "recentEditors": "Viimeksi muokanneet"
 }

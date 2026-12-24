@@ -2,7 +2,7 @@
   "openComments": "አስተያየቶችን ክፈት",
   "title": "አስተያየቶች",
   "closeAria": "አስተያየቶችን ዝጋ",
-  "originalGone": "ይህ የተለቀቀበት ይዘት ጠፍቷል",
+  "originalGone": "ይህ አስተያየት የተሰጠበት ይዘት ከእንግዲህ የለም",
   "subtitle": {
     "block": "የብሎክ ውይይት",
     "page": "የገጽ ውይይት"
@@ -23,17 +23,17 @@
   "composer": {
     "addBlockComment": "አስተያየት አክል",
     "addPageComment": "አስተያየት አክል",
-    "blockPlaceholder": "አስተያየት አክል…",
-    "pagePlaceholder": "አስተያየት አክል…",
+    "blockPlaceholder": "አስተያየት ያክሉ…",
+    "pagePlaceholder": "አስተያየት ያክሉ…",
     "submit": "አስተያየት ስጥ",
-    "pageInlinePlaceholder": "አስተያየት አክል…"
+    "pageInlinePlaceholder": "አስተያየት ያክሉ…"
   },
   "mention": {
     "trigger": "ሰዎችን ጥቀስ",
     "you": "እርስዎ"
   },
   "list": {
-    "threadsAria": "የአስተያየት ክሮች",
+    "threadsAria": "የአስተያየት ንዑስ ውይይቶች",
     "empty": "እስካሁን አስተያየት የለም",
     "noOpen": "ክፍት አስተያየቶች የሉም",
     "noResolved": "የተፈቱ አስተያየቶች የሉም።"
@@ -50,16 +50,17 @@
     "emptyReply": "(ባዶ መልስ)",
     "unread": "ያልተነበበ",
     "reactedSelf": "<name>እርስዎ</name> ምላሽ ሰጥተዋል",
-    "reacted": "ምላሽ ሰጠ",
+    "reactedBy_one": "<names/> ምላሽ ሰጥተዋል",
+    "reactedBy_other": "<names/> ምላሽ ሰጥተዋል",
     "newLine": "አዲስ",
     "resolved": "ተፈትቷል",
     "resolvedTitle": "የተፈታ ውይይት",
-    "resolvedNote": "እዚህ ምላሽ ለመስጠት ዳግም ይክፈቱት።"
+    "resolvedNote": "እዚህ እንደገና መልስ ለመስጠት ዳግም ይክፈቱት።"
   },
   "actions": {
     "showInPage": "በገጹ ላይ አሳይ",
     "open": "ክፈት",
-    "reply": "መልስ",
+    "reply": "መልስ ስጥ",
     "resolve": "ፍታ",
     "reopen": "እንደገና ክፈት",
     "accept": "ተቀበል",
@@ -68,35 +69,35 @@
     "closeMenu": "ምናሌ ዝጋ"
   },
   "reply": {
-    "placeholder": "መልስ ስጥ…",
-    "addComment": "አስተያየት አክል…",
+    "placeholder": "መልስ ይስጡ…",
+    "addComment": "አስተያየት ያክሉ…",
     "send": "አስተያየት ላክ",
-    "discardConfirm": "በመጻፍ ላይ የነበረውን ምላሽ መጣል ይፈልጋሉ?",
-    "discard": "ሰርዝ"
+    "discardConfirm": "ሲጽፉት የነበረው መልስ ይጣል?",
+    "discard": "ጣል"
   },
   "edit": {
     "aria": "አስተያየት አርትዕ",
-    "cancel": "የአስተያየት ማርትዕን ሰርዝ",
+    "cancel": "አስተያየት ማርትዕ ይቅር",
     "save": "አስተያየት አዘምን",
     "discardConfirm": "በዚህ አስተያየት ላይ ያደረጉትን ለውጦች ይጣሉ?",
-    "discard": "ይጣሉ"
+    "discard": "ጣል"
   },
   "delete": {
-    "commentConfirm": "ይህን አስተያየት ሰርዝ?"
+    "commentConfirm": "ይህ አስተያየት ይሰረዝ?"
   },
   "suggestion": {
-    "insert": "ጨምር: “{{text}}”",
-    "lineBreak": "ጨምር: የመስመር ሽግግር",
-    "block": "ጨምር: ብሎክ",
-    "delete": "ሰርዝ: “{{text}}”",
+    "insert": "መጨመር፦ “{{text}}”",
+    "lineBreak": "መጨመር፦ የመስመር ሽግግር",
+    "block": "መጨመር፦ ብሎክ",
+    "delete": "መሰረዝ፦ “{{text}}”",
     "replaceOld": "መተካት፦ “{{text}}”",
     "replaceNew": "በዚህ፦ “{{text}}”",
-    "bold": "ደማቅ: “{{text}}”",
-    "italic": "ሰያፍ: “{{text}}”",
-    "underline": "ከስር መስመር: “{{text}}”",
-    "strikethrough": "የተሰለፈ: “{{text}}”",
-    "code": "ኮድ: “{{text}}”",
-    "format": "ቅርጸት: “{{text}}”"
+    "bold": "ደማቅ፦ “{{text}}”",
+    "italic": "ሰያፍ፦ “{{text}}”",
+    "underline": "ከስር መስመር፦ “{{text}}”",
+    "strikethrough": "የተሻገረ መስመር፦ “{{text}}”",
+    "code": "ኮድ፦ “{{text}}”",
+    "format": "ቅርጸት፦ “{{text}}”"
   },
   "errors": {
     "notAllowed": "በዚህ ውይይት ላይ ይህን ለውጥ ማድረግ አይችሉም።",
@@ -115,38 +116,39 @@
     "customEmoji": "የስራ ቦታ ኢሞጂ",
     "resolve": "ፍታ",
     "sheetTitle": "ምላሾች",
-    "tip": "{{names}} <dim>በሚከተለው ምላሽ ሰጡ</dim> <emoji/>"
+    "tip_one": "{{names}} በ<emoji/> <dim>ምላሽ ሰጥተዋል</dim>",
+    "tip_other": "{{names}} በ<emoji/> <dim>ምላሽ ሰጥተዋል</dim>"
   },
   "menu": {
-    "markUnread": "እንዳልተነበበ ምልክት ያድርጉ",
-    "markRead": "እንደተነበበ ምልክት ያድርጉ",
+    "markUnread": "እንዳልተነበበ ምልክት አድርግ",
+    "markRead": "እንደተነበበ ምልክት አድርግ",
     "edit": "አርትዕ",
     "copyLink": "አገናኝ ቅዳ",
-    "muteReplies": "ምላሾችን ዝም ያድርጉ",
-    "unmuteReplies": "ምላሾችን ከዝምታ ያንሱ",
+    "muteReplies": "የመልሶችን ድምጽ አጥፋ",
+    "unmuteReplies": "የመልሶችን ድምጽ አብራ",
     "delete": "ሰርዝ"
   },
   "toast": {
     "linkCopied": "አገናኙ ወደ ቅንጥብ ሰሌዳ ተቀድቷል",
     "linkCopyFailed": "አገናኙን መቅዳት አልተቻለም",
-    "repliesMuted": "በዚህ ውይይት ላይ ያሉ ምላሾች ዝም ተብለዋል",
-    "repliesUnmuted": "በዚህ ውይይት ላይ ያሉ ምላሾች ከዝምታ ተነስተዋል"
+    "repliesMuted": "የዚህ ውይይት መልሶች ድምጽ ጠፍቷል",
+    "repliesUnmuted": "የዚህ ውይይት መልሶች ድምጽ በርቷል"
   },
   "discussions": {
     "title": "ውይይቶች",
     "all": "ሁሉም ውይይቶች",
     "notifications": "የገጽ ማሳወቂያ ቅንብሮች",
-    "viewAll": "ሁሉንም ይመልከቱ",
+    "viewAll": "ሁሉንም ተመልከት",
     "newSection": "አዲስ",
     "earlierSection": "ቀደም ሲል",
-    "replyPrefix": "መልስ፦",
-    "caughtUp": "ሁሉንም አይተዋል",
+    "replied": "መልስ፦ {{words}}",
+    "caughtUp": "ለማንበብ አዲስ ነገር የለም",
     "noOpen": "ክፍት ውይይቶች የሉም",
     "noMatch": "ከማጣሪያው ጋር የሚዛመድ ውይይት የለም",
-    "applyFilter": "ውይይቶችን ለማየት ማጣሪያዎችን ተግብር",
-    "resolvedHere": "በዚህ ገጽ ላይ የተፈቱ ክሮች አሉ",
+    "applyFilter": "ውይይቶችን ለማየት ማጣሪያዎችን ይተግብሩ",
+    "resolvedHere": "በዚህ ገጽ ላይ የተፈቱ ንዑስ ውይይቶች አሉ",
     "filter": "ማጣሪያ",
-    "type": "አይነት",
+    "type": "ዓይነት",
     "comments": "አስተያየቶች",
     "suggestions": "ጥቆማዎች",
     "status": "ሁኔታ",
@@ -162,7 +164,7 @@
   },
   "attachments": {
     "attach": "ፋይል አያይዝ",
-    "uploading": "{{name}} በመስቀል ላይ…",
+    "uploading": "{{name}}ን በመስቀል ላይ…",
     "remove": "ፋይል አስወግድ",
     "slideBack": "ቀደም ያሉ ፋይሎችን አሳይ",
     "slideOn": "ተጨማሪ ፋይሎችን አሳይ",
@@ -178,27 +180,27 @@
     "downloadItem": "አውርድ",
     "download": "{{name}}ን አውርድ",
     "more": "ለ{{name}} ተጨማሪ",
-    "morePictures_one": "{{count}} ተጨማሪ ስዕል",
-    "morePictures_other": "{{count}} ተጨማሪ ስዕሎች"
+    "morePictures_one": "{{count}} ተጨማሪ ምስል",
+    "morePictures_other": "{{count}} ተጨማሪ ምስሎች"
   },
   "margin": {
     "label": "በገጹ ጎን ያሉ ውይይቶች",
     "open": "የ{{author}} ውይይት ክፈት",
     "more": "ተጨማሪ አሳይ",
-    "unfold": "ይዘርጉ",
+    "unfold": "ዘርጋ",
     "moreReplies_one": "{{count}} መልስ አሳይ",
-    "moreReplies_other": "{{count}} መልስ አሳይ"
+    "moreReplies_other": "{{count}} መልሶችን አሳይ"
   },
   "thread": {
-    "showReplies": "ምላሾችን ያሳዩ",
-    "hideReplies": "ምላሾችን ይደብቁ"
+    "showReplies": "መልሶችን አሳይ",
+    "hideReplies": "መልሶችን ደብቅ"
   },
   "draft": {
     "unfinished": "የአስተያየት ረቂቅዎን ማጠናቀቅ ይፈልጋሉ?",
     "unfinishedDetail": "አዲስ አስተያየት እየጻፉት የነበረውን ረቂቅ ይተካዋል፣ ረቂቁም ይሰረዛል።",
     "back": "ወደ ረቂቅ ተመለስ",
-    "commentingEnded": "ከእንዲህ ወዲያ በዚህ ገጽ ላይ አስተያየት መስጠት አይችሉም",
-    "copyWords": "የጻፉትን ይቅዱ"
+    "commentingEnded": "ከእንግዲህ በዚህ ገጽ ላይ አስተያየት መስጠት አይችሉም",
+    "copyWords": "የጻፉትን ቅዳ"
   },
   "property": {
     "title": "በ{{name}} ላይ አስተያየቶች"

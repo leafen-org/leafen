@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import type { Session } from "@/types";
+import { pageTextTaken } from "./pageGoneNotice";
 import { serverAway } from "./serverAnswers";
 import { serverLacks } from "./serverTextLacks";
 import { listYgoRecoveryLocalEdits, noteYgoRecoveryServerHas } from "./ygoRecoveryLog";
@@ -37,6 +38,7 @@ export async function noteServerHoldsPageText(session: Session, pageId: string, 
   if (!page || page.updates.length === 0) return true;
   if (await serverLacks(session, pageId, Y.mergeUpdates(page.updates))) return false;
   await noteYgoRecoveryServerHas(userId, pageId, page.through);
+  pageTextTaken(userId, pageId);
   return true;
 }
 

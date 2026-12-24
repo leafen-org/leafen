@@ -63,7 +63,7 @@
 
 .primary {
   border: 0;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 
@@ -332,7 +332,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 14%, transparent);
   color: var(--accent-blue);
 }
 
@@ -390,7 +390,7 @@
 .conditionGroup { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-inline-start: 54px; }
 .conditionGroup:not([data-folded])::before {
   content: ""; position: absolute; top: 28px; bottom: 0; inset-inline-start: 31px; width: 2px;
-  background: color-mix(in srgb, var(--accent-blue) 30%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 30%, transparent);
 }
 .conditionHead {
   position: relative;
@@ -434,7 +434,7 @@
   cursor: pointer;
 }
 .conditionChip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conditionChip:hover, .conditionChip[aria-expanded="true"] { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.conditionChip:hover, .conditionChip[aria-expanded="true"] { background: color-mix(in srgb, var(--accent-blue-ground) 12%, transparent); }
 .conditionWords { flex: none; }
 .conditionCount { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; }
 .conditionRemove {
@@ -453,7 +453,7 @@
   cursor: pointer;
 }
 .conditionGroup:hover > .conditionHead .conditionRemove, .conditionRemove:focus-visible { opacity: 1; }
-.conditionRemove:hover { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.conditionRemove:hover { background: color-mix(in srgb, var(--accent-blue-ground) 12%, transparent); }
 .conditionBody { display: flex; flex-direction: column; gap: 24px; }
 .conditionAddMark {
   display: inline-flex;
@@ -462,7 +462,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 20%, transparent);
 }
 .conditionAdd,
 .conditionSlot {
@@ -483,7 +483,7 @@
   min-height: 72px;
   border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--accent-blue) 6%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 6%, transparent);
   font-size: 16px;
   font-weight: 500;
 }
@@ -533,5 +533,5 @@
 .conditionItem:hover { background: var(--bg-hover); }
 .conditionItemName { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .conditionCheck { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1px solid var(--border-strong); border-radius: 3px; color: #fff; }
-.conditionCheck[data-on] { border-color: var(--accent-blue); background: var(--accent-blue); }
+.conditionCheck[data-on] { border-color: var(--accent-blue-ground); background: var(--accent-blue-ground); }
 .addMenuHeaderTitle { flex: 1; min-width: 0; margin-inline-start: 4px; }

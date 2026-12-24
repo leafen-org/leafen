@@ -10,14 +10,13 @@ import (
 	"unicode/utf8"
 )
 
-// Whom a comment concerns, as Google's comments tell people: those its words
-// name by @ and an address, the one it is given to as a task, the others in
-// its thread, and whoever asked to be told of every comment on the file —
-// its owner, unless they chose otherwise. Each person chooses for a file:
-// all comments, those that concern them, or none.
+// Whom a comment concerns, and so is told of it: those its words name by @ and
+// an address, the one it is given to as a task, the others in its thread, and
+// whoever asked to be told of every comment on the file — its owner, unless
+// they chose otherwise. Each person chooses for a file: all comments, those
+// that concern them, or none.
 
-// mention is an address a comment's words name, after @ (or + , as Google
-// also reads one).
+// mention is an address a comment's words name, after @ or +.
 var mention = regexp.MustCompile(`(?:^|[\s(,;])[@+]([^\s@<>(),;]+@[^\s@<>(),;]+\.[^\s@<>(),;.!?:]+)`)
 
 // mentioned are the people a comment's words name, by their addresses.
@@ -151,7 +150,7 @@ func commentLevel(ctx context.Context, q querier, item *file, userID string) (st
 }
 
 // commentLevelOf answers GET and PATCH files/{fileId}/commentNotifications
-// (Leafen's: Google keeps it outside its API): which comments on the file
+// (Leafen's own: the Drive API has no such setting): which comments on the file
 // the person is told of.
 func (api *API) commentLevelOf(response http.ResponseWriter, request *http.Request, person member) {
 	item, ok := api.commentable(response, request, person, "reader")
@@ -171,20 +170,20 @@ func (api *API) commentLevelOf(response http.ResponseWriter, request *http.Reque
 		}
 		if _, err := api.store.DB().ExecContext(ctx, `INSERT INTO comment_levels (file_id, user_id, level) VALUES (?, ?, ?)
 			ON CONFLICT (file_id, user_id) DO UPDATE SET level = excluded.level`, item.ID, person.UserID, wanted.Level); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
 	level, err := commentLevel(ctx, api.store.DB(), item, person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(commentNotificationsWire{Kind: "drive#commentNotifications", Level: level}))
 }
 
-// commentMade records a comment's making on its file, as Google's does: the
-// file was changed now, by its author.
+// commentMade records a comment's making on its file: the file was changed now,
+// by its author.
 func (api *API) commentMade(ctx context.Context, q querier, person member, item *file, now string) error {
 	if _, err := q.ExecContext(ctx, `UPDATE files SET modified_time = ?, last_modifying_user_id = ? WHERE id = ?`, now, person.UserID, item.ID); err != nil {
 		return err

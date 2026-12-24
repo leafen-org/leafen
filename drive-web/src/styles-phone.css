@@ -2,30 +2,18 @@
 @media (max-width: 600px) {
   .view-title, .view-title .crumb, .drive-name { font-size: 18px; }
   .view-head { gap: 8px; }
-  .view-title .crumb { padding: 4px 8px; }
+  .view-title .crumb { padding: 4px 8px; line-height: 22px; }
   .view-title .crumb.lead { margin-inline-start: 0; }
   .view-tools { flex: none; }
-  .view-tools > .icon-button { margin-right: 0; }
+  .view-tools > .icon-button { margin-inline-end: 0; }
   .crumb-part { min-width: 0; }
-  /* A title's words and the count of what is picked keep to one line; what has no room is cut short, not run under the tools. */
-  .view-title > span, .selection-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .selection-bar { gap: 4px; }
-  /* The details take the page's width, not a part of it with the rest showing beside. */
-  .details { inset-inline: 0; width: auto; margin: 0; }
-  /* The list of hidden drives, under the layout and the details. */
-  .view-tools:has(> .drives-hidden-link) { flex-wrap: wrap; justify-content: flex-end; width: 176px; }
-  .view-tools > .drives-hidden-link { order: 1; }
-  .drive-cols { grid-template-columns: minmax(0, 1fr) 48px; }
-  .drive-cols > .cell:nth-child(2) { display: none; }
-  /* A shared drive's picture and name under its buttons. */
-  .view-head.at-drive { flex-wrap: wrap; justify-content: flex-end; }
-  .view-head.at-drive > .view-title { order: 1; flex: 1 0 100%; }
+  .selection-bar > .selection-count { margin-inline: 8px 0; }
   .view-head.at-drive .drive-head { margin-top: 0; }
 
   /* While something is searched for, its words have the name's room. */
   .header:has(.search-clear) .brand { display: none; }
   /* Searched in, the box takes the head's whole width, and what it finds the page's. */
-  .search.search-open { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 30; max-width: none; }
+  .search.search-open { position: fixed; top: 8px; inset-inline-start: 8px; inset-inline-end: 8px; z-index: 30; max-width: none; }
   .search-chips { overflow-x: auto; scrollbar-width: none; }
   .search-chips > * { flex: none; }
   .search-foot { padding: 10px 12px; }

@@ -1,6 +1,6 @@
 {
   "diagramLabel": "مخطط Mermaid",
-  "emptyPreview": "معاينة المخطط",
+  "emptyPreview": "معاينة الرسم التخطيطي",
   "sourceDescription": "مصدر المخطط: {{source}}",
   "syntaxError": "خطأ في بناء الجملة في مخطط Mermaid:"
 }

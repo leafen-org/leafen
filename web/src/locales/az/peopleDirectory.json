@@ -5,9 +5,9 @@
   "youSuffix": "Siz",
   "roles": {
     "owner": "Sahib",
-    "admin": "Admin",
-    "security_admin": "Təhlükəsizlik admini",
-    "billing_admin": "Ödəniş admini",
+    "admin": "Administrator",
+    "security_admin": "Təhlükəsizlik administratoru",
+    "billing_admin": "Ödəniş administratoru",
     "member": "Üzv",
     "guest": "Qonaq"
   },
@@ -29,7 +29,7 @@
     "flower": "Çiçək",
     "tulip": "Lalə",
     "tree": "Ağac",
-    "evergreen": "Həmişəyaşıl",
+    "evergreen": "Həmişəyaşıl ağac",
     "cactus": "Kaktus",
     "leaf": "Yarpaq",
     "palm": "Palma",

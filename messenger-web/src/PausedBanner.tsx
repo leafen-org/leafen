@@ -1,6 +1,6 @@
 // The band above a direct message's box while the other person has paused
-// their notifications, as Slack's ("○○ 님이 알림을 일시 중지했습니다"), with
-// "그래도 알리기" for the reader's newest message there: its notice goes now.
+// their notifications ("○○ 님이 알림을 일시 중지했습니다"), with "그래도
+// 알리기" for the reader's newest message there: its notice goes now.
 import { useState } from "react";
 
 import { act } from "./act";

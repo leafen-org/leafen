@@ -186,6 +186,9 @@ func saveDatabaseRowNotificationPreference(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	if held, answer := answerChangeUnderHold(event, user.Id, authority.RowID); held {
+		return answer
+	}
 	input := databaseRowNotificationPreferenceInput{}
 	if err := event.BindBody(&input); err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, refusalMessage("Check the notification settings.", bodyRefusalReason("notification setting", err)))

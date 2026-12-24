@@ -44,6 +44,8 @@ func readMCPPageMarkdownBlocks(ctx context.Context, app core.App, authority mcpA
 	if err != nil {
 		return mcpPageMarkdownBlocks{}, err
 	}
+	// As the write it is read for reads the page.
+	reader.Stored = true
 	marks := &notionMarkdownBlockMarks{}
 	var plain, marked notionPageMarkdownProjection
 	err = runNotionReadSnapshot(ctx, app, func(txApp core.App) error {
@@ -87,6 +89,7 @@ func writeMCPPageMarkdownPlaced(
 		return mcpPageMutationOutput{}, err
 	}
 	for attempt := 1; ; attempt++ {
+		ctx := storeTypingBeforePageRead(ctx, app, pageID)
 		page, err := readMCPPageMarkdownBlocks(ctx, app, authority, pageID)
 		if err != nil {
 			return mcpPageMutationOutput{}, err

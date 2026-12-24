@@ -29,9 +29,9 @@ func readDatabaseStarterSourceViews(event *core.RequestEvent) error {
 	invalid := func(problem string) error {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseStarterInvalid, refusalMessage("Check the database view scope.", problem))
 	}
-	if containerID == "" || sourceID == "" || len(containerID) > maxGraphIdentifierLength || len(sourceID) > maxGraphIdentifierLength || len(cursor) > databaseStarterSourceCursorBytes {
-		return invalid(firstNonempty(identifierFieldProblem("dataSourceId", sourceID, maxGraphIdentifierLength, true),
-			identifierFieldProblem("the database ID in the path", containerID, maxGraphIdentifierLength, true), queryCursorProblem))
+	if containerID == "" || sourceID == "" || len(containerID) > maxGraphBlockIdentifierLength || len(sourceID) > maxGraphBlockIdentifierLength || len(cursor) > databaseStarterSourceCursorBytes {
+		return invalid(firstNonempty(identifierFieldProblem("dataSourceId", sourceID, maxGraphBlockIdentifierLength, true),
+			identifierFieldProblem("the database ID in the path", containerID, maxGraphBlockIdentifierLength, true), queryCursorProblem))
 	}
 	if cursor != "" {
 		raw, err := base64.RawURLEncoding.DecodeString(cursor)

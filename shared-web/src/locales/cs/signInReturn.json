@@ -1,0 +1,12 @@
+{
+  "title": "Připojit účet",
+  "body": "Připojit svůj účet {service} k Leafenu uživatele {name}",
+  "app": "Tento účet bude používat aplikace {app}.",
+  "help": "Zvolte „Připojit“, jen pokud jste to spustili vy sami. Pokud uvedené jméno není vaše, zvolte „Zrušit“.",
+  "connect": "Připojit",
+  "cancel": "Zrušit",
+  "trialTitle": "Vyzkoušet přihlášení",
+  "trialBody": "Ukázat uživateli {name}, co o vás sděluje {service}",
+  "trialHelp": "Zvolte „Ukázat“, jen pokud toto přihlášení zkoušíte vy sami. Pokud uvedené jméno není vaše, zvolte „Zrušit“.",
+  "trialConnect": "Ukázat"
+}

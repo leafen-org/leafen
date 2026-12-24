@@ -1,0 +1,420 @@
+{
+ "notice": "How a language writes dates, times, lists and numbers comes from the Unicode CLDR 48, Copyright © 2004-2026 Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt).",
+ "names": [
+  [
+   "L",
+   "L",
+   "T",
+   "L",
+   "A",
+   "J",
+   "A"
+  ],
+  [
+   "J",
+   "F",
+   "M",
+   "A",
+   "M",
+   "Y",
+   "Y",
+   "A",
+   "S",
+   "O",
+   "N",
+   "D"
+  ],
+  [
+   "Janairu",
+   "Faburairu",
+   "Maris",
+   "Afirilu",
+   "Mayu",
+   "Yuni",
+   "Yuli",
+   "Agusta",
+   "Satumba",
+   "Oktoba",
+   "Nuwamba",
+   "Disamba"
+  ],
+  [
+   "Jan",
+   "Fab",
+   "Mar",
+   "Afi",
+   "May",
+   "Yun",
+   "Yul",
+   "Agu",
+   "Sat",
+   "Okt",
+   "Nuw",
+   "Dis"
+  ],
+  [
+   "Lahadi",
+   "Litinin",
+   "Talata",
+   "Laraba",
+   "Alhamis",
+   "Jummaʼa",
+   "Asabar"
+  ],
+  [
+   "Lah",
+   "Lit",
+   "Tal",
+   "Lar",
+   "Alh",
+   "Jum",
+   "Asa"
+  ],
+  [
+   "SF",
+   "YM"
+  ]
+ ],
+ "dates": {
+  "a---": "{E0}",
+  "--a-": "{L1}",
+  "---n": "{d}",
+  "---2": "{dd}",
+  "--l-": "{L2}",
+  "--ln": "{L2} {d}",
+  "--l2": "{L2} {dd}",
+  "--s-": "{L3}",
+  "--sn": "{L3} {d}",
+  "--s2": "{L3} {dd}",
+  "--n-": "{M}",
+  "--nn": "{M}/{d}",
+  "--n2": "{M}/{dd}",
+  "--2-": "{MM}",
+  "--2n": "{MM}/{d}",
+  "--22": "{MM}/{dd}",
+  "-n--": "{y}",
+  "-n-n": "{y} (kwana: {d})",
+  "-n-2": "{y} (kwana: {dd})",
+  "-nl-": "{L2} {y}",
+  "-nln": "{d} {L2}, {y}",
+  "-nl2": "{dd} {L2}, {y}",
+  "-ns-": "{L3} {y}",
+  "-nsn": "{d} {L3}, {y}",
+  "-ns2": "{dd} {L3}, {y}",
+  "-nn-": "{M}/{y}",
+  "-nnn": "{y}-{MM}-{dd}",
+  "-nn2": "{y}-{MM}-{dd}",
+  "-n2-": "{MM}/{y}",
+  "-n2n": "{y}-{MM}-{dd}",
+  "-n22": "{y}-{MM}-{dd}",
+  "-2n-": "{M}/{yy}",
+  "-2nn": "{d}/{M}/{yy}",
+  "-2n2": "{dd}/{M}/{yy}",
+  "-22-": "{MM}/{yy}",
+  "-22n": "{d}/{MM}/{yy}",
+  "-222": "{dd}/{MM}/{yy}",
+  "l---": "{E4}",
+  "l--n": "{E4}, {d}",
+  "l--2": "{E4}, {dd}",
+  "l-l-": "{L2} {E4}",
+  "l-ln": "{E4}, {L2} {d}",
+  "l-l2": "{E4}, {L2} {dd}",
+  "l-s-": "{L3} {E4}",
+  "l-sn": "{E4}, {L3} {d}",
+  "l-s2": "{E4}, {L3} {dd}",
+  "l-n-": "{M} {E4}",
+  "l-nn": "{E4}, {M}/{d}",
+  "l-n2": "{E4}, {M}/{dd}",
+  "l-2-": "{MM} {E4}",
+  "l-2n": "{E4}, {MM}/{d}",
+  "l-22": "{E4}, {MM}/{dd}",
+  "ln--": "{y} {E4}",
+  "ln-n": "{y} {E4}, {d}",
+  "ln-2": "{y} {E4}, {dd}",
+  "lnl-": "{L2} {y} {E4}",
+  "lnln": "{E4} {d} {L2}, {y}",
+  "lnl2": "{E4} {dd} {L2}, {y}",
+  "lns-": "{L3} {y} {E4}",
+  "lnsn": "{E4} {d} {L3}, {y}",
+  "lns2": "{E4} {dd} {L3}, {y}",
+  "lnn-": "{M}/{y} {E4}",
+  "lnnn": "{E4}, {M}/{d}/{y}",
+  "lnn2": "{E4}, {M}/{dd}/{y}",
+  "ln2-": "{MM}/{y} {E4}",
+  "ln2n": "{E4}, {MM}/{d}/{y}",
+  "ln22": "{E4}, {MM}/{dd}/{y}",
+  "l2n-": "{M}/{yy} {E4}",
+  "l2nn": "{E4}, {M}/{d}/{yy}",
+  "l2n2": "{E4}, {M}/{dd}/{yy}",
+  "l22-": "{MM}/{yy} {E4}",
+  "l22n": "{E4}, {MM}/{d}/{yy}",
+  "l222": "{E4}, {MM}/{dd}/{yy}",
+  "s---": "{E5}",
+  "s--n": "{E5}, {d}",
+  "s--2": "{E5}, {dd}",
+  "s-l-": "{E5} (wata: {L2})",
+  "s-ln": "{E5}, {L2} {d}",
+  "s-l2": "{E5}, {L2} {dd}",
+  "s-s-": "{L3} {E5}",
+  "s-sn": "{E5}, {L3} {d}",
+  "s-s2": "{E5}, {L3} {dd}",
+  "s-n-": "{M} {E5}",
+  "s-nn": "{E5}, {M}/{d}",
+  "s-n2": "{E5}, {M}/{dd}",
+  "s-2-": "{E5} (wata: {MM})",
+  "s-2n": "{E5}, {MM}/{d}",
+  "s-22": "{E5}, {MM}/{dd}",
+  "sn--": "{y} {E5}",
+  "sn-n": "{y} {E5}, {d}",
+  "sn-2": "{y} {E5}, {dd}",
+  "snl-": "{L2} {y} {E5}",
+  "snln": "{E5} {d} {L2}, {y}",
+  "snl2": "{E5} {dd} {L2}, {y}",
+  "sns-": "{L3} {y} {E5}",
+  "snsn": "{y} {L3} {d}, {E5}",
+  "sns2": "{y} {L3} {dd}, {E5}",
+  "snn-": "{M}/{y} {E5}",
+  "snnn": "{E5}, {M}/{d}/{y}",
+  "snn2": "{E5}, {M}/{dd}/{y}",
+  "sn2-": "{MM}/{y} {E5}",
+  "sn2n": "{E5}, {MM}/{d}/{y}",
+  "sn22": "{E5}, {MM}/{dd}/{y}",
+  "s2n-": "{M}/{yy} {E5}",
+  "s2nn": "{E5}, {M}/{d}/{yy}",
+  "s2n2": "{E5}, {M}/{dd}/{yy}",
+  "s22-": "{MM}/{yy} {E5}",
+  "s22n": "{E5}, {MM}/{d}/{yy}",
+  "s222": "{E5}, {MM}/{dd}/{yy}"
+ },
+ "styles": {
+  "full": "{E4} {d} {L2}, {y}",
+  "long": "{d} {L2}, {y}",
+  "medium": "{d} {L3}, {y}",
+  "short": "{d}/{M}/{yy}"
+ },
+ "times": {
+  "h12 n--": "{h} {a6}",
+  "h12 2--": "{hh} {a6}",
+  "h12 n2-": "{h}:{mm} {a6}",
+  "h12 22-": "{hh}:{mm} {a6}",
+  "h12 n22": "{h}:{mm}:{ss} {a6}",
+  "h12 222": "{hh}:{mm}:{ss} {a6}",
+  "h23 n--": "{hh}",
+  "h23 2--": "{hh}",
+  "h23 n2-": "{h}:{mm}",
+  "h23 22-": "{hh}:{mm}",
+  "h23 n22": "{h}:{mm}:{ss}",
+  "h23 222": "{hh}:{mm}:{ss}"
+ },
+ "timeStyles": {
+  "short": "{hh}:{mm}",
+  "medium": "{hh}:{mm}:{ss}"
+ },
+ "cycle": "h23",
+ "glue": {
+  "full": " da ",
+  "long": " da ",
+  "medium": ", ",
+  "short": ", ",
+  "-l": " da ",
+  "ll": " da ",
+  "sl": " da ",
+  "-s": ", ",
+  "ls": ", ",
+  "ss": ", ",
+  "-n": ", ",
+  "ln": ", ",
+  "sn": ", "
+ },
+ "ranges": {
+  "-nln d": "{y} {L2} {d}–{d'}",
+  "-nln M": "{y} {L2} {d} – {L2'} {d'}",
+  "-nln y": "{y} {L2} {d} – {y'} {L2'} {d'}",
+  "--ln d": "{L2} {d}–{d'}",
+  "--ln M": "{L2} {d} – {L2'} {d'}",
+  "--ln y": "{y} {L2} {d} – {y'} {L2'} {d'}",
+  "-nsn d": "{y} {L3} {d}–{d'}",
+  "-nsn M": "{y} {L3} {d} – {L3'} {d'}",
+  "-nsn y": "{y} {L3} {d} – {y'} {L3'} {d'}",
+  "--sn d": "{L3} {d}–{d'}",
+  "--sn M": "{L3} {d} – {L3'} {d'}",
+  "--sn y": "{y} {L3} {d} – {y'} {L3'} {d'}"
+ },
+ "relative": {
+  "second": {
+   "past": {
+    "one": "dakika {n} da ta gabata",
+    "other": "dakiku {n} da suka gabata"
+   },
+   "future": {
+    "one": "cikin dakika {n}",
+    "other": "cikin dakiku {n}"
+   },
+   "named": {
+    "0": "yanzu"
+   }
+  },
+  "minute": {
+   "past": {
+    "one": "minti {n} da ya gabata",
+    "other": "mintuna {n} da suka gabata"
+   },
+   "future": {
+    "one": "cikin minti {n}",
+    "other": "cikin mintuna {n}"
+   },
+   "named": {
+    "0": "wannan mintin"
+   }
+  },
+  "hour": {
+   "past": {
+    "one": "awa {n} da ta gabata",
+    "other": "awanni {n} da suka gabata"
+   },
+   "future": {
+    "one": "cikin awa {n}",
+    "other": "cikin awanni {n}"
+   },
+   "named": {
+    "0": "wannan awa"
+   }
+  },
+  "day": {
+   "past": {
+    "one": "kwana {n} da ya gabata",
+    "other": "kwanaki {n} da suka gabata"
+   },
+   "future": {
+    "one": "a cikin kwanaki {n}",
+    "other": "a cikin kwanaki {n}"
+   },
+   "named": {
+    "0": "yau",
+    "1": "gobe",
+    "-1": "jiya"
+   }
+  },
+  "week": {
+   "past": {
+    "one": "mako {n} da ya gabata",
+    "other": "makonni {n} da suka gabata"
+   },
+   "future": {
+    "one": "a cikin mako {n}",
+    "other": "a cikin makonni {n}"
+   },
+   "named": {
+    "0": "wannan satin",
+    "1": "sati na gaba",
+    "-1": "satin da ya gabata"
+   }
+  },
+  "month": {
+   "past": {
+    "one": "wata {n} da ya gabata",
+    "other": "watanni {n} da suka gabata"
+   },
+   "future": {
+    "one": "a cikin watan {n}",
+    "other": "a cikin watanni {n}"
+   },
+   "named": {
+    "0": "wannan watan",
+    "1": "wata na gaba",
+    "-1": "watan da ya gabata"
+   }
+  },
+  "quarter": {
+   "past": {
+    "one": "kwata {n} da suka gabata",
+    "other": "kwata {n} da suka gabata"
+   },
+   "future": {
+    "one": "a cikin kwata {n}",
+    "other": "a cikin kwatas {n}"
+   },
+   "named": {
+    "0": "wannan kwatan",
+    "1": "kwata na gaba",
+    "-1": "kwatan karshe"
+   }
+  },
+  "year": {
+   "past": {
+    "one": "shekara {n} da ta gabata",
+    "other": "shekaru {n} da suka gabata"
+   },
+   "future": {
+    "one": "a shekarar {n}",
+    "other": "a shekaru {n}"
+   },
+   "named": {
+    "0": "bana",
+    "1": "badi",
+    "-1": "bara"
+   }
+  }
+ },
+ "lists": {
+  "conjunction long": [
+   " da ",
+   ", ",
+   ", ",
+   ", da "
+  ],
+  "conjunction short": [
+   " da ",
+   ", ",
+   ", ",
+   ", da "
+  ],
+  "conjunction narrow": [
+   " da ",
+   ", ",
+   ", ",
+   ", da "
+  ],
+  "disjunction long": [
+   " ko ",
+   ", ",
+   ", ",
+   " ko "
+  ],
+  "disjunction short": [
+   " ko ",
+   ", ",
+   ", ",
+   " ko "
+  ],
+  "disjunction narrow": [
+   " ko ",
+   ", ",
+   ", ",
+   " ko "
+  ],
+  "unit long": [
+   ", ",
+   ", ",
+   ", ",
+   ", "
+  ],
+  "unit short": [
+   ", ",
+   ", ",
+   ", ",
+   ", "
+  ],
+  "unit narrow": [
+   ", ",
+   ", ",
+   ", ",
+   ", "
+  ]
+ },
+ "numbers": {
+  "group": ",",
+  "decimal": ".",
+  "lakhs": false
+ }
+}

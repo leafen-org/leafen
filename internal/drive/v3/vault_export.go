@@ -19,8 +19,7 @@ import (
 
 // An export of a matter is what a search found as it was when the export was
 // made: the version of each file, kept until the export's time is over, and a
-// list of what they are, as Google Vault's exports have one. It is put
-// together as it is downloaded.
+// list of what they are. It is put together as it is downloaded.
 
 // VaultExportPath is where an export is downloaded, at an address signed for
 // ten minutes (prepareExport), which a browser opens with no sign-in.
@@ -64,7 +63,7 @@ func (api *API) createExport(response http.ResponseWriter, request *http.Request
 	db := api.store.DB()
 	if _, err := db.ExecContext(ctx, `INSERT INTO vault_exports (id, matter_id, name, query, created_by, created_time) VALUES (?, ?, ?, ?, ?, ?)`,
 		id, matter.ID, name, string(text), person.UserID, Now()); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	files, bytes, err := api.fillExport(ctx, id, search, before)
@@ -74,7 +73,7 @@ func (api *API) createExport(response http.ResponseWriter, request *http.Request
 		return
 	}
 	if _, err := db.ExecContext(ctx, `UPDATE vault_exports SET files = ?, bytes = ? WHERE id = ?`, files, bytes, id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(ctx, "CREATE_EXPORT", "EXPORT_NAME", name, "MATTER_NAME", matter.Name)
@@ -163,7 +162,7 @@ func (api *API) answerExports(response http.ResponseWriter, request *http.Reques
 		FROM members m WHERE m.user_id = e.created_by), ''), EXISTS (SELECT 1 FROM vault_export_files f WHERE f.export_id = e.id) FROM vault_exports e
 		WHERE e.matter_id = ? AND (? = '' OR e.id = ?) ORDER BY e.created_time DESC`, matter, only, only)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -173,7 +172,7 @@ func (api *API) answerExports(response http.ResponseWriter, request *http.Reques
 		var files, bytes int64
 		var there bool
 		if err := rows.Scan(&id, &name, &query, &created, &files, &bytes, &by, &there); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		state := "COMPLETED"
@@ -185,8 +184,8 @@ func (api *API) answerExports(response http.ResponseWriter, request *http.Reques
 			Status: state, Stats: exportStatsWire{Files: strconv.FormatInt(files, 10), Bytes: strconv.FormatInt(bytes, 10)},
 			Expires: made.Add(exportKept).UTC().Format(timeLayout)})
 	}
-	if rows.Err() != nil {
-		writeBackendError(response)
+	if err := rows.Err(); err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	if only != "" && len(exports) == 1 {
@@ -246,9 +245,9 @@ func (api *API) exportByKey(response http.ResponseWriter, request *http.Request)
 		http.NotFound(response, request)
 		return
 	}
-	entries, list, signed, err := api.exportEntries(ctx, fields[0])
+	entries, list, signed, err := api.exportEntries(ctx, fields[0], fields[1])
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	plain := strings.Map(func(each rune) rune {
@@ -265,8 +264,14 @@ func (api *API) exportByKey(response http.ResponseWriter, request *http.Request)
 }
 
 // exportEntries are an export's files, the list of them, and the signatures
-// asked of them, "" for none.
-func (api *API) exportEntries(ctx context.Context, id string) (entries []*zipEntry, listed, signed string, err error) {
+// asked of them, "" for none. A file of an app passed on since it was made is
+// in the list with no name, and not among the files, until the app is taken back.
+func (api *API) exportEntries(ctx context.Context, id, userID string) (entries []*zipEntry, listed, signed string, err error) {
+	handed, err := api.handedPlaces(ctx, api.store.DB(), userID)
+	if err != nil {
+		return nil, "", "", err
+	}
+	unnamed := api.unnamed(ctx, userID, handed)
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT blob, facts FROM vault_export_files WHERE export_id = ? ORDER BY seq`, id)
 	if err != nil {
 		return nil, "", "", err
@@ -287,6 +292,9 @@ func (api *API) exportEntries(ctx context.Context, id string) (entries []*zipEnt
 		var one exportedFile
 		if err := json.Unmarshal([]byte(facts), &one); err != nil {
 			return nil, "", "", err
+		}
+		if title, without := unnamed(one.DriveID); without {
+			one.Name, one.Collaborators, one.Viewers, one.Signatures, blob = title, nil, nil, nil, ""
 		}
 		asked := ""
 		if one.Signatures != nil {

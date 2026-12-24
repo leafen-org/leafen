@@ -9,8 +9,8 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// User groups as Slack's administrators keep them by its Web API
-// (admin.usergroups.*), and taking people out of a channel.
+// User groups as administrators keep them by the Web API (admin.usergroups.*),
+// and taking people out of a channel.
 
 func (w *web) registerAdminGroups(api *slackapi.API) {
 	api.Handle("admin.usergroups.create", changing(w.adminGroupMade))

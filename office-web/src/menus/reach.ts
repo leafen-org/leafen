@@ -21,10 +21,12 @@ export const walkedAt: Here[] = [
   { ...base, view: { master: true, built: { layout: "Blank" } } },
 ];
 
+/** What a presentation's Motion side sheet does to what is animated. */
+const animated = ["animation.set", "animation.add", "animation.remove", "animation.move", "animation.timing", "animation.options"];
 const page = new Proxy({} as Page, { get: () => () => undefined });
 
-/** Commands a line runs only to read where the person is (a sheet's insert row below reads the selection): not reached by it. */
-const reads = new Set(["document.inspect", "document.selection", "document.paragraph", "cell.get", "list.get", "selection.stats", "developer.control", "layout.section", "fields.selected"]);
+/** Commands a line runs only to read where the person is (a sheet's insert row below reads the selection) or the workbook's region, or to close what a reading opened: not reached by it. */
+const reads = new Set(["app.region", "document.inspect", "document.selection", "document.paragraph", "cell.get", "list.get", "selection.stats", "developer.control", "layout.section", "fields.selected", "ui.backstage"]);
 
 /** The values a small window would be given: each field's own, else its first choice, else one. */
 function answered(window: Ask): Record<string, string> {
@@ -43,7 +45,7 @@ export async function reachOf(menus: Menu[], tools: Tool[]): Promise<Reach> {
       run: (command) => (reads.has(command) || finishing.includes(command) || note(command, place), Promise.resolve(undefined)),
       ask: (window) => void Promise.resolve().then(() => window.then(answered(window))).catch(() => undefined),
       keep: (command) => note(command, place),
-      made: async (_path, command) => (note(command, place), null),
+      made: async (_path, command) => (finishing.includes(command) || note(command, place), null),
       // File › Import's file, a CSV, its rows put in as the window's first choices say (sheetImport.ts).
       driveFile: (_types, _title, then) =>
         void Promise.resolve().then(() => then({ id: "file", name: "rows.csv", mimeType: "text/csv" }, new TextEncoder().encode("a,b\n1,2"))).catch(() => undefined),
@@ -59,6 +61,11 @@ export async function reachOf(menus: Menu[], tools: Tool[]): Promise<Reach> {
       // The page's link box (LinkBox.tsx) puts links in by the kind's command: insert.link, or a slide's insert.hyperlink.
       // A sheet's note box (NoteBox.tsx) keeps a note by review.newNote and takes a cleared one away by review.deleteComment.
       note: () => (note("review.newNote", place), note("review.deleteComment", place)),
+      split: () => note("data.textToColumns", place),
+      // The emoji window's pick (useLineBoxes.tsx) goes in as the kind's words do; in a sheet it is typed in the cell, as Symbol puts one in.
+      emoji: () => {
+        for (const command of ["text.insert", "insert.symbol", "ext:leafen-paste"]) note(command, place);
+      },
       link: () => {
         for (const command of ["insert.link", "insert.hyperlink"]) note(command, place);
       },
@@ -71,7 +78,13 @@ export async function reachOf(menus: Menu[], tools: Tool[]): Promise<Reach> {
         dropdown: (then) => void Promise.resolve().then(() => then(["One"])).catch(() => undefined),
         panel: (which) => {
           const runs = { variables: ["file.properties", "insert.field", "references.updateFields"], extract: ["cell.set"], questions: [], templates: [], columnStats: [],
-            cleanup: ["range.setValues", "home.deleteRows"], themeColours: ["design.colors"], linkedObjects: [], prebuilt: [] }[which];
+            accessibility: ["file.accessibility", "review.accessibility", "review.checkAccessibility"],
+            cleanup: ["range.setValues", "home.deleteRows"], themeColours: ["design.colors"], linkedObjects: [], prebuilt: [],
+            // A chart's own commands stay found by their names, for the chart chosen: the line that opens its editor puts another in.
+            chart: [], themes: ["pageLayout.theme", "design.theme", "design.browseTheme"],
+            rules: ["home.conditionalFormat", "home.manageRules", "home.clearRules"],
+            motion: animated, animation: animated,
+            transition: ["transition.set", "transition.options", "transition.timing", "transition.applyAll"] }[which];
           for (const command of runs) note(command, place);
         },
         // A presentation's Edit guides window moves, takes away and adds guides (GuidesWindow.tsx).
@@ -104,14 +117,14 @@ export async function reachOf(menus: Menu[], tools: Tool[]): Promise<Reach> {
         if (line.symbols) await done(line.symbols.pick(line.symbols.chars[0][1]), place);
         for (const one of line.icons ?? []) await done(one.do, place);
         for (const tile of line.tiles ?? []) await done(tile.do, place);
-        for (const tile of line.drawn?.tiles ?? []) await done(tile.do, place);
+        for (const tile of line.drawn?.tiles ?? []) await done(tile.do, tile.layout ? `${place}(${tile.layout})` : place);
         if (line.sub) await walk(line.sub, place);
       }
     }
   };
   for (const menu of menus) await walk(menu.lines, `menu:${menu.label}`);
   for (const tool of tools) {
-    if (tool === "line" || "told" in tool) continue;
+    if (tool === "line" || "told" in tool || "lock" in tool) continue;
     const place = `tool:${tool.label}`;
     if ("do" in tool) await done(tool.do, place);
     if ("lines" in tool && tool.lines) await walk(tool.lines, place);

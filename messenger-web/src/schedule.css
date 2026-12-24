@@ -1,0 +1,93 @@
+/* Sending later (after compose.css): the line over the box of a message
+   scheduled from it, the window a time is picked in (CustomTime.tsx), and a
+   window's third way out at its buttons' start (Confirm.tsx). */
+/* A message scheduled from this box, a line over it: a tab of the box's ground above the box, its
+   clock 16 then the words 13px, the box over its foot. */
+.m-scheduled-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 20px;
+  padding: 12px 12px 18px;
+  border-radius: 8px 8px 0 0;
+  background: var(--m-raised);
+  color: var(--m-text);
+  font-size: 13px;
+  line-height: 17px;
+}
+.m-scheduled-bar > svg {
+  flex: none;
+  color: var(--m-icon);
+}
+.m-scheduled-bar .m-marker-link {
+  font-weight: 700;
+}
+.m-scheduled-bar + .m-composer {
+  margin-top: -6px;
+}
+
+/* A time of one's own (CustomTime): a message's window 520 wide, its title
+   18px over its time zone, the day 278 and the clock 174 side by side; a
+   reminder's 500 wide, the day 243 over the clock 200. */
+.m-custom-time-message > .m-dialog-head {
+  align-items: flex-start;
+  height: 23px;
+  padding-bottom: 0;
+}
+.m-custom-time-message > .m-dialog-head h2 {
+  font-size: 18px;
+  line-height: 23px;
+}
+.m-custom-time-message > .m-dialog-head > .m-icon-button {
+  margin-top: -1px;
+}
+.m-custom-time-zone {
+  margin: 0 0 25px;
+  line-height: 16px;
+}
+.m-custom-time {
+  display: grid;
+  grid-template-columns: 278px 174px;
+  gap: 12px;
+  margin-bottom: 33px;
+}
+/* A reminder's on a day in a canvas: each field under its name, side by side. */
+.m-custom-time-dialog.m-custom-time-beside:not(.m-custom-time-message) {
+  width: min(464px, calc(100% - 96px));
+}
+.m-custom-time.m-custom-time-side {
+  grid-template-columns: 242px 200px;
+  gap: 15px;
+  margin-bottom: 32px;
+}
+.m-custom-time-side > span {
+  display: grid;
+  gap: 8px;
+}
+.m-custom-time-side > span > strong {
+  color: var(--m-text-bright);
+  font: 700 15px / 22px var(--m-font);
+}
+.m-custom-time .m-pick-field,
+.m-custom-time-lines .m-pick-field {
+  height: 36px;
+  font-size: 15px;
+}
+.m-custom-time-dialog:not(.m-custom-time-message) {
+  width: min(444px, calc(100% - 96px));
+}
+.m-custom-time-dialog .m-custom-time-lines {
+  grid-template-columns: 243px;
+  gap: 0;
+  margin-bottom: 46px;
+}
+.m-custom-time-dialog .m-custom-time-lines > .m-field-label {
+  margin: 0 0 7px;
+  line-height: 23px;
+}
+.m-custom-time-lines > .m-time-field {
+  width: 200px;
+}
+.m-modal-buttons > .m-modal-aside {
+  margin-inline-end: auto;
+}

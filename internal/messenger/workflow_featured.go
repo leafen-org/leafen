@@ -11,29 +11,50 @@ import (
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// A conversation's workflows are in two lists, as Slack's (store's
-// channel_workflows.go): those it features, its message box's buttons,
-// read and changed by Slack's workflows.featured methods; and those
-// bookmarked in its Workflows tab, by workflows.bookmarks methods of ours
-// shaped the same.
+// A conversation's workflows are in two lists (store's channel_workflows.go):
+// those it features, its message box's buttons, read and changed by the Web
+// API's workflows.featured methods; and those bookmarked in its Workflows tab,
+// by workflows.bookmarks methods of ours shaped the same.
 
-// listMethods are each list's methods' family and the key its list answers
-// under.
-var listMethods = map[store.ChannelList][2]string{
-	store.FeaturedList:   {"workflows.featured", "featured_workflows"},
-	store.BookmarkedList: {"workflows.bookmarks", "bookmarked_workflows"},
+// listMethod is one list's methods, by how they change it ("list" reads
+// it); the key its answer holds it under; and the event its change is told
+// by.
+type listMethod struct {
+	methods map[string]string
+	key     string
+	changed string
+}
+
+// listMethods are each list's.
+var listMethods = map[store.ChannelList]listMethod{
+	store.FeaturedList: {methods: map[string]string{"list": workflowsFeaturedListMethod, "add": workflowsFeaturedAddMethod,
+		"remove": workflowsFeaturedRemoveMethod, "set": workflowsFeaturedSetMethod}, key: "featured_workflows", changed: featuredWorkflowsChangedEvent},
+	store.BookmarkedList: {methods: map[string]string{"list": workflowsBookmarksListMethod, "add": workflowsBookmarksAddMethod,
+		"remove": workflowsBookmarksRemoveMethod, "set": workflowsBookmarksSetMethod}, key: "bookmarked_workflows", changed: bookmarkedWorkflowsChangedEvent},
 }
 
 // listChanged is the event a list's change is told by.
 func listChanged(list store.ChannelList, channel string) realtime.Event {
-	return realtime.Event{"type": string(list) + "_workflows_changed", "channel": channel}
+	return realtime.Event(slackapi.Fields(channelWorkflowsChangedEventWire{Type: listMethods[list].changed, Channel: channel}))
+}
+
+// listAnswer is a list's answer: the lists of the conversations asked for,
+// and which list it is where another server is told.
+func listAnswer(list store.ChannelList, objects []channelWorkflowsWire, named string) slackapi.Result {
+	if list == store.FeaturedList {
+		return slackapi.Answer(featuredWorkflowsAnswer{FeaturedWorkflows: objects, List: named})
+	}
+	return slackapi.Answer(bookmarkedWorkflowsAnswer{BookmarkedWorkflows: objects, List: named})
 }
 
 func (w *web) registerChannelWorkflows(api *slackapi.API) {
-	for list, methods := range listMethods {
-		api.Handle(methods[0]+".list", reading(w.channelWorkflowsList(list)))
-		for _, how := range []string{"add", "remove", "set"} {
-			api.Handle(methods[0]+"."+how, changing(w.channelWorkflowsChange(list, how)))
+	for list, one := range listMethods {
+		for how, method := range one.methods {
+			if how == "list" {
+				api.Handle(method, reading(w.channelWorkflowsList(list)))
+			} else {
+				api.Handle(method, changing(w.channelWorkflowsChange(list, how)))
+			}
 		}
 	}
 }
@@ -62,19 +83,20 @@ func (w *web) channelWorkflowsList(list store.ChannelList) func(context.Context,
 		// name keeps one list, its Workflows tab's (workflow_featured_shared.go).
 		if list == store.FeaturedList && me.remote != "" && arg(call, "list") == "" {
 			answer, err := w.channelWorkflowsList(store.BookmarkedList)(ctx, call)
-			return slackapi.Result{listMethods[list][1]: answer[listMethods[store.BookmarkedList][1]]}, err
+			kept, _ := answer[listMethods[store.BookmarkedList].key].([]channelWorkflowsWire)
+			return listAnswer(list, kept, ""), err
 		}
 		channels, err := names(call, "channel_ids")
 		if err != nil {
 			return nil, err
 		}
-		objects := []map[string]any{}
+		objects := []channelWorkflowsWire{}
 		for _, id := range channels {
 			channel, workflows, err := w.channelWorkflows(ctx, me, id, list)
 			if err != nil {
 				return nil, err
 			}
-			triggers := []map[string]any{}
+			triggers := []channelTriggerWire{}
 			for _, workflow := range workflows {
 				role, err := me.data.WorkflowRole(ctx, workflow, me.user.PK)
 				if err != nil {
@@ -87,28 +109,28 @@ func (w *web) channelWorkflowsList(list store.ChannelList) func(context.Context,
 				if role == "" {
 					continue
 				}
-				trigger := map[string]any{"id": workflow.Link, "title": workflow.Title, "workflow_id": workflow.ID, "description": workflow.About}
+				trigger := channelTriggerWire{ID: workflow.Link, Title: workflow.Title, WorkflowID: workflow.ID, Description: workflow.About}
 				// What starts it, as the channel's list says it ("반응이 사용될 때 시작"): one from a link is started from there.
 				published := workflowdoc.Definition{}
-				if json.Unmarshal([]byte(workflow.Published), &published) == nil && published.Trigger.Type != "" {
-					trigger["trigger"] = published.Trigger.Type
+				if json.Unmarshal([]byte(workflow.Published), &published) == nil {
+					trigger.Trigger = published.Trigger.Type
 				}
 				triggers = append(triggers, trigger)
 			}
 			// Those of the other servers it is shared with (workflow_featured_shared.go).
 			triggers = append(triggers, w.listedThere(ctx, me, channel, list)...)
-			objects = append(objects, map[string]any{"channel_id": channel.ID, "triggers": triggers})
+			objects = append(objects, channelWorkflowsWire{ChannelID: channel.ID, Triggers: triggers})
 		}
-		answer := slackapi.Result{listMethods[list][1]: objects}
 		// Another server is told which list it is.
+		named := ""
 		if me.remote != "" {
-			answer["list"] = string(list)
+			named = string(list)
 		}
-		return answer, nil
+		return listAnswer(list, objects, named), nil
 	}
 }
 
-// mostFeatured is how many workflows a conversation's list holds, as Slack's.
+// mostFeatured is how many workflows a conversation's list holds.
 const mostFeatured = 15
 
 func (w *web) channelWorkflowsChange(list store.ChannelList, how string) func(context.Context, *slackapi.Call) (slackapi.Result, error) {
@@ -119,6 +141,9 @@ func (w *web) channelWorkflowsChange(list store.ChannelList, how string) func(co
 		}
 		channel, err := w.tabChannel(ctx, me, arg(call, "channel_id"), tabInside)
 		if err != nil {
+			return nil, err
+		}
+		if err := w.refuseAct(ctx, me, channel, "can_manage_workflows"); err != nil {
 			return nil, err
 		}
 		links, err := names(call, "trigger_ids")
@@ -154,8 +179,34 @@ func (w *web) channelWorkflowsChange(list store.ChannelList, how string) func(co
 		if len(keep) > mostFeatured {
 			return nil, slackapi.Refuse("too_many_triggers")
 		}
-		if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetChannelWorkflows(channel.PK, list, keep) }); err != nil {
+		// A workflow put in the Workflows tab keeps the tab: it stays when its
+		// workflows are gone, until it is hidden.
+		ids, err := builtInIDs()
+		if err != nil {
 			return nil, err
+		}
+		// One featured brings the tab where it is not yet, after the others.
+		tab := list == store.BookmarkedList && how != "remove" && len(links) > 0
+		came := false
+		err = me.data.Write(ctx, func(writer *store.Writer) error {
+			if err := writer.SetChannelWorkflows(channel.PK, list, keep); err != nil {
+				return err
+			}
+			if tab {
+				return writer.ShowTab(channel.PK, "workflows", ids, true, w.now())
+			}
+			if len(keep) == 0 {
+				return nil
+			}
+			var err error
+			came, err = writer.TabCame(channel.PK, "workflows", w.now())
+			return err
+		})
+		if err != nil {
+			return nil, err
+		}
+		if tab || came {
+			w.announceTabs(ctx, me, channel)
 		}
 		if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
 			w.live.Send(accounts, listChanged(list, channel.ID))

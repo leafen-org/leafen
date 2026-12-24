@@ -1,10 +1,10 @@
 {
   "web-clip": {
     "name": "Webbklipp",
-    "description": "Sparar webbsidorna som din klippare skickar – MarkSnip eller vilket verktyg som helst som skickar till en webhook – som sidor i din egen webbklippsdatabas.",
+    "description": "Sparar webbsidorna som din klippare skickar – MarkSnip eller vilket verktyg som helst som skickar till en webhook – som sidor i din egen databas Webbklipp.",
     "endpoints": {
       "clip": {
-        "name": "Där klippare skickar klipp"
+        "name": "Dit klippare skickar klipp"
       }
     },
     "actions": {
@@ -16,11 +16,22 @@
           "limit": "Antal"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webbklipp",
+      "title": "Titel",
+      "uRL": "Webbadress",
+      "excerpt": "Utdrag",
+      "byline": "Byline",
+      "keywords": "Nyckelord",
+      "note": "Anteckning",
+      "sentFrom": "Skickat från",
+      "received": "Mottaget"
     }
   },
   "document-viewer": {
     "name": "PDF-dokument",
-    "description": "Öppnar PDF-filer på sidor så att du kan läsa dem, fylla i formulären och lägga till text, ritningar och markeringar, och sparar dem som PDF igen.",
+    "description": "Öppnar PDF-filer på sidor så att du kan läsa dem, fylla i formulären och lägga till text, teckningar och markeringar, och sparar dem som PDF igen.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -59,7 +70,7 @@
     "credentials": {
       "confluence": {
         "name": "Confluence-konto",
-        "help": "E-postadressen till ditt Atlassian-konto och en API-token som du skapar på id.atlassian.com › Säkerhet › API-tokens (en begränsad token som kan läsa Confluence fungerar också) – inte ditt lösenord.",
+        "help": "E-postadressen till ditt Atlassian-konto och en API-token som du skapar på id.atlassian.com › Säkerhet › API-token (en begränsad token som kan läsa Confluence fungerar också) – inte ditt lösenord.",
         "fields": {
           "email": {
             "name": "E-post"
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Godkännanden",
-    "description": "Be om godkännande, bestäm vad som väntar på dig och se var varje förfrågan står.",
+    "description": "Be om godkännande, avgör det som väntar på dig och se hur långt varje begäran har kommit.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -104,10 +115,10 @@
     },
     "actions": {
       "submit": {
-        "name": "Begär godkännande",
-        "description": "Skickar en förfrågan till den som godkänner den.",
+        "name": "Be om godkännande",
+        "description": "Skickar en begäran till den som ska godkänna den.",
         "inputLabels": {
-          "requestId": "Förfrågan",
+          "requestId": "Begäran",
           "title": "Titel",
           "approver": "Godkännare",
           "amount": "Belopp",
@@ -116,32 +127,32 @@
         }
       },
       "draft": {
-        "name": "Starta en förfrågan härifrån"
+        "name": "Skapa en begäran härifrån"
       },
       "discard": {
         "name": "Radera utkast",
         "description": "Raderar ett av personens egna utkast som inte har skickats.",
         "inputLabels": {
-          "requestId": "Förfrågan"
+          "requestId": "Begäran"
         }
       },
       "approve": {
         "name": "Godkänn",
         "inputLabels": {
-          "requestId": "Förfrågan",
+          "requestId": "Begäran",
           "note": "Anteckning"
         }
       },
       "reject": {
         "name": "Avvisa",
         "inputLabels": {
-          "requestId": "Förfrågan",
+          "requestId": "Begäran",
           "note": "Anteckning"
         }
       },
       "pending": {
         "name": "Det som väntar på mig",
-        "description": "Förfrågningar som väntar på att personen ska fatta beslut, 50 åt gången: ange nextCursor som cursor för nästa."
+        "description": "Begäranden som väntar på personens beslut, 50 åt gången: ange nextCursor som cursor för nästa."
       },
       "overview": {
         "name": "Översikt"
@@ -157,8 +168,24 @@
     },
     "menuActions": {
       "draft": {
-        "name": "Begär godkännande"
+        "name": "Be om godkännande"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Godkännandebegäranden",
+      "title": "Titel",
+      "status": "Status",
+      "draft": "Utkast",
+      "waiting": "Väntar",
+      "approved": "Godkänd",
+      "rejected": "Avvisad",
+      "requester": "Begärd av",
+      "approver": "Godkännare",
+      "amount": "Belopp",
+      "reason": "Orsak",
+      "relatedPage": "Relaterad sida",
+      "decisionNote": "Beslutsanteckning",
+      "decided": "Beslutat"
     }
   },
   "briefing": {
@@ -184,7 +211,7 @@
     }
   },
   "mail": {
-    "name": "Mail",
+    "name": "E-post",
     "description": "Din postlåda på organisationens e-postserver eller i Gmail: inkorgen och dina andra mappar, varje meddelande och e-post som du skickar efter att ha godkänt den – med en avisering när ny e-post kommer.",
     "settings": {
       "imap": {
@@ -241,14 +268,14 @@
       },
       "read": {
         "name": "Läs ett meddelande",
-        "description": "Texten i ett meddelande från inkorgen eller en annan mapp, markerad som läst."
+        "description": "Texten i ett meddelande, från inkorgen eller en annan mapp, som då markeras som läst."
       },
       "send": {
-        "name": "Skicka e-postmeddelande",
+        "name": "Skicka e-post",
         "description": "Skickar ett meddelande från personens e-postkonto.",
         "inputLabels": {
           "to": "Till",
-          "cc": "Kopia",
+          "cc": "Cc",
           "subject": "Ämne",
           "body": "Meddelande",
           "inReplyTo": "Svar på"
@@ -289,8 +316,8 @@
     }
   },
   "team-quiz": {
-    "name": "Teamfrågesport",
-    "description": "En frågesport vid ett bord för teamet och dess gäster, med frågor som teamet lägger till.",
+    "name": "Teamquiz",
+    "description": "Ett quiz vid ett bord för teamet och dess gäster, med frågor som teamet lägger till.",
     "guests": {
       "names": {
         "table-1": "Bord 1",
@@ -298,6 +325,36 @@
         "table-3": "Bord 3",
         "table-4": "Bord 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Quizfrågor",
+      "question": "Fråga",
+      "choice1": "Alternativ 1",
+      "choice2": "Alternativ 2",
+      "choice3": "Alternativ 3",
+      "choice4": "Alternativ 4",
+      "answer": "Svar",
+      "theRightChoiceSNumber1": "Numret på rätt alternativ (1–4)",
+      "whatOpensWhenYouTypeOn": "Vad öppnas när du skriver ”/” på en ny rad?",
+      "search": "Sök",
+      "theBlockMenu": "Blockmenyn",
+      "settings": "Inställningar",
+      "trash": "Papperskorgen",
+      "howManyDaysAreInA": "Hur många dagar har en vecka?",
+      "5Days": "5 dagar",
+      "6Days": "6 dagar",
+      "7Days": "7 dagar",
+      "8Days": "8 dagar",
+      "howManyColorsIsARainbow": "Hur många färger brukar en regnbåge sägas ha?",
+      "seven": "Sju",
+      "five": "Fem",
+      "nine": "Nio",
+      "three": "Tre",
+      "quizResults": "Quizresultat",
+      "table": "Bord",
+      "ended": "Avslutat",
+      "ranking": "Rankning",
+      "questions": "Frågor"
     }
   },
   "vault": {
@@ -327,7 +384,7 @@
         }
       },
       "signout": {
-        "name": "Logga ut på alla enheter"
+        "name": "Logga ut alla enheter"
       },
       "reset": {
         "name": "Radera mitt valv och börja om"
@@ -346,22 +403,77 @@
         }
       },
       "unlink": {
-        "name": "Avlänka en grupp från ett delat valv",
+        "name": "Ta bort länken mellan en grupp och ett delat valv",
         "inputLabels": {
           "vault": "Delat valv",
           "link": "Grupp"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Valvkonton",
+      "vaultDevices": "Valvenheter",
+      "vaultFolders": "Valvmappar",
+      "vaultSharedVaults": "Valvets delade valv",
+      "vaultSharedVaultMembers": "Medlemmar i valvets delade valv",
+      "vaultCollections": "Valvsamlingar",
+      "vaultItems": "Valvobjekt",
+      "vaultSettings": "Valvinställningar",
+      "email": "E-post",
+      "person": "Person",
+      "status": "Status",
+      "pending": "väntar",
+      "active": "aktivt",
+      "closed": "stängt",
+      "invited": "inbjuden",
+      "accepted": "accepterad",
+      "confirmed": "bekräftad",
+      "revoked": "återkallad",
+      "name": "Namn",
+      "hint": "Ledtråd",
+      "key": "Nyckel",
+      "publicKey": "Offentlig nyckel",
+      "privateKey": "Privat nyckel",
+      "stamp": "Stämpel",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterationer",
+      "memory": "Minne",
+      "parallelism": "Parallelitet",
+      "created": "Skapad",
+      "revision": "Revision",
+      "expires": "Upphör",
+      "identifier": "Identifierare",
+      "account": "Konto",
+      "type": "Typ",
+      "refresh": "Uppdateringstoken",
+      "seen": "Senast sedd",
+      "billingEmail": "E-post för fakturering",
+      "groups": "Grupper",
+      "organization": "Organisation",
+      "role": "Roll",
+      "source": "Källa",
+      "accessAll": "Åtkomst till alla",
+      "collections": "Samlingar",
+      "externalId": "Externt ID",
+      "kind": "Typ",
+      "folder": "Mapp",
+      "favorite": "Favorit",
+      "data": "Data",
+      "deleted": "Raderad",
+      "places": "Platser",
+      "value": "Värde"
     }
   },
   "webdav": {
     "name": "WebDAV-enhet",
-    "description": "Öppnar Leafens sidor och filer som mappar i Finder, Windows Explorer och Office via WebDAV, med en plats för dina egna och delade filer.",
+    "description": "Öppnar Leafens sidor och filer som mappar i Finder, Utforskaren i Windows och Office via WebDAV, med en plats för dina egna och delade filer.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Ett valv som synkroniserats till driven, eller ett valvs ZIP"
+          "description": "Ett valv som synkroniserats med Drive, eller ett valv som ZIP-fil"
         }
       }
     },
@@ -373,7 +485,7 @@
     "actions": {
       "vaults": {
         "name": "Obsidian-valv",
-        "description": "Personens Obsidian-valv synkroniserade till drivens mappar."
+        "description": "Personens Obsidian-valv som synkroniserats till mapparna i Drive."
       },
       "notes": {
         "name": "Sök anteckningar",
@@ -382,16 +494,20 @@
           "vault": "Valv",
           "query": "Ord i namnet",
           "text": "Ord i texten",
-          "limit": "Hur många"
+          "limit": "Antal"
         }
       },
       "note": {
         "name": "Läs en anteckning",
-        "description": "En anteckning precis som den skrevs, med front matter, länkar och taggar.",
+        "description": "En anteckning precis som den skrevs, med frontmatter, länkar och taggar.",
         "inputLabels": {
           "path": "Sökväg"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mina filer",
+      "sharedFiles": "Delade filer"
     }
   }
 }

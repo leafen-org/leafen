@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { request, LeafenApiError } from "@/apiTransport";
+import { LeafenApiError } from "@/apiTransport";
 import { isRefusedForNow } from "@/lib/serverBusy";
-import { appPlatformErrorCodes, appPlatformOperations, type AppConsent, type AppSession, type UsableAppListResponse } from "@/appPlatformWire.generated";
+import { appPlatformErrorCodes, type AppConsent, type AppSession, type UsableApp } from "@/appPlatformWire.generated";
 import { TopBar } from "@/components/page/TopBar";
 import { FullscreenIcon } from "@/components/icons";
 import { useSidebarLayout } from "@/components/shell/AppShell";
@@ -12,14 +12,15 @@ import { PAGES_PATH, pushRoute, replaceRoute } from "@/lib/router";
 import { announceWorkspaceOpen } from "@/lib/workspaceOpenEvents";
 import { serverPath } from "@/lib/serverOrigin";
 import { appCallAnswerer, type AppToken } from "./appCalls";
-import { openAppSession } from "./appSessions";
+import { openingOf, type AppOpening } from "./appOpening";
 import { appFrameTheme, bridgeAppFrame } from "./appFrameBridge";
 import { useAppFrameReveal } from "./useAppFrameReveal";
 import { AppFrameBox, AppWaitingLine } from "./AppFrameBox";
 import { AppBarMore } from "./AppBarMore";
 import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { setAppFullWindow } from "@/lib/appFullWindow";
-import { AppFrameStopped } from "./AppFrameStopped";
+import { onFrameLetGo } from "../../../../shared-web/src/framesOfOthers";
+import { AppFrameStopped, type AppFrameStop } from "./AppFrameStopped";
 import { AppDataReadsDialog } from "./AppDataReadsDialog";
 import { AppRunHistoryDialog } from "./AppRunHistoryDialog";
 import { AppConsentDialog } from "./AppConsentDialog";
@@ -28,6 +29,8 @@ import { forgetAppTenancy, useChosenAppTenancy } from "./appTenancyChoice";
 import styles from "./AppHost.module.css";
 import { AppUnavailableNotice, useAppAvailability } from "./AppUnavailable";
 import { useAppStillUsable } from "./useAppStillUsable";
+import { useAppFilesKept } from "./useAppFilesKept";
+import { useAppLocation, withoutLocation } from "./useAppLocation";
 import { useAppNewer } from "./useAppNewer";
 import { AppNewerLine } from "./AppNewerLine";
 import { resetDocumentChrome, setDocumentChrome } from "@/lib/documentChrome";
@@ -83,8 +86,9 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   const [fullWindow, setFullWindow] = useState(() => startsInFullWindow(slug));
   const { setChromeHidden } = useSidebarLayout(true);
   const frameRef = useRef<HTMLIFrameElement>(null);
-  // A frame stopped for flooding Leafen with calls, and how often it was opened again.
-  const [flooded, setFlooded] = useState(false);
+  // A frame Leafen stopped, and how often it was opened again.
+  const [stop, setStop] = useState<AppFrameStop | null>(null);
+  useEffect(() => onFrameLetGo(() => frameRef.current, () => setStop("tookKeys")), []);
   const [generation, setGeneration] = useState(0);
   const [showingReads, setShowingReads] = useState(false);
   const [showingRuns, setShowingRuns] = useState(false);
@@ -109,52 +113,69 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   // When this app began opening: the waiting line keeps one clock across the loading state and the frame.
   const loadingSince = useRef(performance.now());
 
-  // Which app the address names, in the organization picked for it or that
-  // of the open workspace when the person may use it there.
+  // The app the address names, in each organization the person may use it in.
+  const [choices, setChoices] = useState<UsableApp[]>([]);
+  // What this opening asked the server: the list, and beside it a session of the app it is likely to lead to (appOpening.ts).
+  const openingRef = useRef<AppOpening | null>(null);
+  // A server that didn't answer, or stayed busy past the transport's own
+  // tries, says so, with a way to ask again (2026-10-17: it read "앱을
+  // 찾을 수 없음"; 2026-11-18: so did a session refused while a slow
+  // write held the database).
+  const refused = (failure: unknown) => setPhase(isServerUnreachable(failure)
+    ? { kind: "unreachable", busy: isRefusedForNow(failure) } : { kind: "missing" });
   useEffect(() => {
     if (!session) return;
     let live = true;
     loadingSince.current = performance.now();
     setPhase({ kind: "loading" });
+    setChoices([]);
+    const opening = openingRef.current = openingOf(session, slug, tenancy);
+    void opening.listed.then((named) => {
+      if (!live) return;
+      setChoices(named);
+      if (!named.length) setPhase({ kind: "missing" });
+    }, (failure) => { if (live) refused(failure); });
+    return () => { live = false; };
+    // The organization only says which of its sessions is likely.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, slug, consented, attempt]);
+
+  // Which of them opens: that of the organization picked for it or of the
+  // open workspace, when the person may use it there. The open workspace is
+  // known only once the workspaces are read, often after the apps: till then
+  // the one opened here last. Opened again as that came, though in the same
+  // organization, the app started twice at each opening.
+  const choice = choices.find((app) => app.tenancyKey === (tenancy || openingRef.current?.likely)) ?? choices[0];
+  const chosen = choice ? `${choice.installId} ${choice.tenancyKey}` : "";
+  useEffect(() => {
+    const opening = openingRef.current;
+    if (!session || !choice || !opening) return;
+    let live = true;
+    // The bar names the app while its frame opens, from the list read first.
+    setPhase({ kind: "loading", name: choice.name });
     void (async () => {
       try {
-        const listed = await request<UsableAppListResponse>(appPlatformOperations.usable.path, { method: appPlatformOperations.usable.method }, session);
-        const choices = listed.apps.filter((app) => app.slug === slug);
-        const choice = choices.find((app) => app.tenancyKey === tenancy) ?? choices[0];
-        if (!choice) {
-          if (live) setPhase({ kind: "missing" });
-          return;
-        }
-        // The bar names the app while its frame opens, from the list read first.
-        if (live) setPhase({ kind: "loading", name: choice.name });
-        try {
-          const opened = await openAppSession(session, choice.installId, choice.tenancyKey);
-          // A run the next one replaced leaves the frame's nonce and token alone:
-          // a stale nonce in the frame's address went unanswered, and the frame
-          // showed its own white page for good (desktop app, 2026-11-05).
-          if (!live) return;
-          tokenRef.current = { token: opened.token ?? "", expiresAt: opened.expiresAt ?? 0 };
-          nonceRef.current = randomUUID();
-          // A frame opened anew is a first document again, with its channel.
-          loadsRef.current = 0;
-          setPhase({ kind: "ready", app: opened });
-        } catch (failure) {
-          // An app the person added themselves whose permissions changed asks them again first.
-          if (!(failure instanceof LeafenApiError) || failure.code !== appPlatformErrorCodes.consentNeeded) throw failure;
-          const consent = await consentToApp(session, choice.installId, choice.tenancyKey);
-          if (live) setPhase({ kind: "consent", consent, installId: choice.installId, tenancyKey: choice.tenancyKey });
-        }
+        const opened = await opening.session(choice);
+        // A run the next one replaced leaves the frame's nonce and token alone:
+        // a stale nonce in the frame's address went unanswered, and the frame
+        // showed its own white page for good (desktop app, 2026-11-05).
+        if (!live) return;
+        tokenRef.current = { token: opened.token ?? "", expiresAt: opened.expiresAt ?? 0 };
+        nonceRef.current = randomUUID();
+        // A frame opened anew is a first document again, with its channel.
+        loadsRef.current = 0;
+        setPhase({ kind: "ready", app: opened });
       } catch (failure) {
-        // A server that didn't answer, or stayed busy past the transport's own
-        // tries, says so, with a way to ask again (2026-10-17: it read "앱을
-        // 찾을 수 없음"; 2026-11-18: so did a session refused while a slow
-        // write held the database).
-        if (live) setPhase(isServerUnreachable(failure)
-          ? { kind: "unreachable", busy: isRefusedForNow(failure) } : { kind: "missing" });
+        // An app the person added themselves whose permissions changed asks them again first.
+        if (!(failure instanceof LeafenApiError) || failure.code !== appPlatformErrorCodes.consentNeeded) throw failure;
+        const consent = await consentToApp(session, choice.installId, choice.tenancyKey);
+        if (live) setPhase({ kind: "consent", consent, installId: choice.installId, tenancyKey: choice.tenancyKey });
       }
-    })();
+    })().catch((failure: unknown) => { if (live) refused(failure); });
     return () => { live = false; };
-  }, [tenancy, session, slug, consented, attempt]);
+    // Each list read opens it anew, and another choice of the same list; the session is the list's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choices, chosen]);
 
   const app = phase.kind === "ready" ? phase.app : null;
   // The tab says the app it shows, not the page opened before.
@@ -196,6 +217,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   useAppHomeScreenManifest(app?.manifestUrl, phase.kind !== "loading", name,
     app?.drawHomeScreenIcon && session ? { session, installId: app.installId } : undefined);
   const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad } = useAppFrameReveal(nonceRef.current);
+  const kept = useAppFilesKept(app, frameRef, generation);
+  useAppLocation(session, app, frameRef, generation);
   // An app the server didn't answer for opens by itself once the server may answer again (lib/serverReach).
   useEffect(() => {
     if (phase.kind !== "unreachable") return undefined;
@@ -236,7 +259,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
       frame: () => frameRef.current,
     });
     return bridgeAppFrame({
-      frame: frameRef, nonce: nonceRef.current, port: portRef, answer, onReady: onChannelReady, onHello: onChannelOpened, onFlood: () => setFlooded(true),
+      frame: frameRef, nonce: nonceRef.current, port: portRef, answer, onReady: onChannelReady, onHello: onChannelOpened, onFlood: () => setStop("flooded"),
       // Opening it again finds out why, and says so in place of the frame.
       onGone: () => setAttempt((value) => value + 1),
       context: () => ({ locale: i18n.language, theme: appFrameTheme(), path: appPlace(pathRef.current), homeUrl: app.homeUrl,
@@ -288,7 +311,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   const reopen = () => {
     nonceRef.current = randomUUID();
     loadsRef.current = 0;
-    setFlooded(false);
+    setStop(null);
     setGeneration((value) => value + 1);
   };
 
@@ -349,7 +372,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
         </div></>
     );
   }
-  const allow = phase.app.device.map((kind) => (kind === "clipboard-write" ? "clipboard-write" : kind)).join("; ");
+  const allow = withoutLocation(phase.app.device).join("; ");
   return (
     <div className={styles.host} data-app-host={slug} data-app-full-window={showingFull ? "true" : undefined}>
       {showingFull ? null : <TopBar title={name} />}
@@ -398,7 +421,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
         <AppRunHistoryDialog session={session} name={name} onClose={() => setShowingRuns(false)}
           usable={{ installId: phase.app.installId, tenancyKey: phase.app.tenancyKey, name: phase.app.name, slug: phase.app.slug }} />
       ) : null}
-      {flooded ? <AppFrameStopped onReopen={reopen} /> : (
+      {stop ? <AppFrameStopped why={stop} onReopen={reopen} /> : (
         <AppFrameBox className={styles.frameBox} style={revoked ? { display: "none" } : undefined} waiting={waiting} since={loadingSince.current} label={t("appHost.loading")}
           lineClassName={styles.state}>
         <iframe
@@ -406,6 +429,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
           ref={frameRef}
           className={styles.frame}
           title={name}
+          name={kept || undefined}
           style={frameStyle}
           src={`${serverPath(phase.app.frameUrl)}#leafen=${nonceRef.current}`}
           sandbox="allow-scripts allow-forms"

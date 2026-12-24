@@ -239,7 +239,7 @@
    round: on the blue at 15% where it has no fill of its own, over its fill
    or its range's band where it has. */
 .day:not(:disabled):hover {
-  outline: 2px solid rgb(39, 131, 222);
+  outline: 2px solid var(--accent-blue);
   outline-offset: -2px;
 }
 .day:not(:disabled):not([data-mark]):hover {
@@ -295,7 +295,7 @@
 }
 .day[data-mark="start"],
 .day[data-mark="end"] {
-  background-color: rgb(39, 131, 222);
+  background-color: var(--accent-blue-ground);
   color: #fff;
 }
 /* A range's end set last is the blue at 43% in the words' own colour, white
@@ -437,7 +437,7 @@
   background: rgb(35 131 226 / 43%);
 }
 .filterDays .day.phoneDay:is([data-mark="start"], [data-mark="end"]):not([data-picked], [data-lone])::after {
-  background: rgb(39, 131, 222);
+  background: var(--accent-blue-ground);
 }
 .filterDays .day.phoneDay[data-mark="start"]::before,
 .filterDays > [role="row"] > :first-child > .day.phoneDay[data-mark]::before {
@@ -467,7 +467,7 @@
   content: "";
   inset-inline: 4px;
   border-radius: 6px;
-  box-shadow: inset 0 0 0 2px rgb(39, 131, 222);
+  box-shadow: inset 0 0 0 2px var(--accent-blue);
 }
 
 /* The relative date's row (its own rule, DatabaseRules.module.css .relativeDateValue)

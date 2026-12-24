@@ -8,7 +8,7 @@
     "placeholder": "Sök i alla arbetsytor …"
   },
   "quickFind": "Sök i Leafen",
-  "closeSearch": "Stäng sökning",
+  "closeSearch": "Stäng sök",
   "phoneCancel": "Avbryt",
   "sections": {
     "recentlyViewed": "Senast visade",
@@ -16,13 +16,13 @@
     "favorites": "Favoriter",
     "results": "Resultat"
   },
-  "searchingDetail": "Söker …",
+  "searchingDetail": "Söker …",
   "searchingPageContent": "Söker i sidinnehållet …",
   "indexBacklog": "Vissa nyligen gjorda ändringar indexeras fortfarande och visas kanske inte ännu.",
-  "noPagesFound": "Inga sidor har hittats",
+  "noPagesFound": "Inga sidor hittades",
   "contentState": {
     "label": "Innehåll",
-    "active": "Alla sidor (exklusive arkiverade)",
+    "active": "Alla sidor (utom arkiverade)",
     "archived": "Endast arkiverade sidor",
     "all": "Alla sidor (inklusive arkiverade)",
     "verified": "Endast verifierade sidor"
@@ -39,11 +39,11 @@
     "me": "Jag",
     "searchPeople": "Sök personer",
     "searchPages": "Sök sidor",
-    "show": "Visa filtren",
-    "hide": "Dölj filtren",
-    "add": "Filtrera",
+    "show": "Visa filter",
+    "hide": "Dölj filter",
+    "add": "Filter",
     "inEmpty": "I",
-    "searchTeamspaces": "Sök efter teamutrymmen",
+    "searchTeamspaces": "Sök teamutrymmen",
     "remove": "Ta bort",
     "clearChosen": "Rensa",
     "noPages": "Inga resultat",
@@ -53,8 +53,8 @@
   },
   "date": {
     "today": "Idag",
-    "week": "Senaste 7 dagarna",
-    "month": "Senaste 30 dagarna",
+    "week": "7 dagar",
+    "month": "30 dagar",
     "reset": "Återställ",
     "fields": {
       "created": "Skapad",
@@ -62,11 +62,11 @@
     }
   },
   "sort": {
-    "best": "Bästa matchningarna",
-    "edited_desc": "Senast redigerad: Nyast först",
-    "edited_asc": "Senast redigerad: Äldst först",
-    "created_desc": "Skapad: Nyast först",
-    "created_asc": "Skapad: Äldst först"
+    "best": "Bästa träffar",
+    "edited_desc": "Senast redigerad: nyaste först",
+    "edited_asc": "Senast redigerad: äldsta först",
+    "created_desc": "Skapad: nyaste först",
+    "created_asc": "Skapad: äldsta först"
   },
   "databaseBadge": "Databas",
   "templateBadge": "Mall",
@@ -74,27 +74,27 @@
   "resultsHead": "Sökresultat",
   "resultsCount": "Sökresultat ({{count}})",
   "resultsCountMore": "Sökresultat ({{count}}+)",
-  "editedAt": "Redigerades {{time}}",
+  "editedAt": "Redigerad {{time}}",
   "editedTime": {
-    "now": "Alldeles nyss",
+    "now": "nyss",
     "minutes": "{{minutes}} min sedan",
     "hours": "{{hours}} tim sedan",
     "days": "{{days}} d sedan"
   },
   "highlights": {
-    "label": "Höjdpunkter",
-    "show": "Visa markeringsfönster",
-    "hide": "Dölj markeringsfönster",
+    "label": "Träffar",
+    "show": "Visa träffpanel",
+    "hide": "Dölj träffpanel",
     "copyLink": "Kopiera länk",
     "copiedLink": "Länken har kopierats",
     "open": "Öppna"
   },
   "footer": {
     "openInNewTab": "Öppna i ny flik",
-    "commandSearch": "Kommandosökning",
-    "commandSearchEdit": "Klicka för att redigera snabbkommando",
-    "commandSearchTipHeader": "Använd sökning var som helst",
-    "commandSearchTip": "Sök när som helst, även när Leafen är minimerat: tryck på {{shortcut}} eller klicka på <icon></icon> i menyraden."
+    "commandSearch": "Kommandosök",
+    "commandSearchEdit": "Klicka för att redigera kortkommandot",
+    "commandSearchTipHeader": "Sök var som helst",
+    "commandSearchTip": "Sök när som helst, även när Leafen är minimerad: tryck på {{shortcut}} eller klicka på <icon></icon> i menyraden."
   },
   "settings": {
     "label": "Sökinställningar",
@@ -120,7 +120,7 @@
     "audio": "Ljud",
     "video": "Video",
     "bookmark": "Bokmärke",
-    "embed": "Bädda in",
+    "embed": "Inbäddning",
     "table": "Tabell",
     "database": "Databas",
     "databasePage": "Databas"

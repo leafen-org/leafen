@@ -50,29 +50,14 @@
     "empty": "Nothing has changed on this page yet.",
     "viewVersion": "View version",
     "commented": "Commented on <page>{{page}}</page>",
-    "reply": "Reply",
-    "database": {
-      "self": "You",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} the page <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} the view <icon></icon> <item>{{title}}</item> in <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} the property <icon></icon> <item>{{title}}</item> in <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} the collection <db>{{database}}</db>",
-      "verbs": {
-        "create": "created",
-        "edit": "edited",
-        "delete": "deleted",
-        "restore": "restored",
-        "move": "moved"
-      }
-    }
+    "reply": "Reply"
   },
   "period": "Period",
   "ranges": {
-    "7": "Last 7 Days",
-    "28": "Last 28 Days",
-    "90": "Last 90 Days",
-    "365": "All Time"
+    "7": "Last 7 days",
+    "28": "Last 28 days",
+    "90": "Last 90 days",
+    "365": "All time"
   },
   "loading": "Loading analytics…",
   "empty": {

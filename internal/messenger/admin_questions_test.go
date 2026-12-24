@@ -41,12 +41,15 @@ func TestAgentQuestions(t *testing.T) {
 	rule := id(ok(t, call(t, routes, admin, "admin.dlp.rules.set", map[string]string{"name": "Secrets", "action": "tombstone", "conditions": `{"words":["zzsecret"]}`}), "rule"), "rule_id")
 	ok(t, call(t, routes, admin, "admin.legalHolds.create", map[string]string{"name": "A case", "users": ids[member]}), "hold")
 	hold := id(ok(t, call(t, routes, admin, "admin.legalHolds.list", nil), "holds")["holds"].([]any)[0].(map[string]any), "id")
+	ok(t, call(t, routes, admin, "emoji.add", map[string]string{"name": "party", "mode": "alias", "alias_for": "tada"}), "emoji")
 	post("zzsecret")
 	alert := id(ok(t, call(t, routes, admin, "admin.dlp.alerts.list", nil), "alerts")["alerts"].([]any)[0].(map[string]any), "id")
 	steps := id(ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": `{"display_information":{"name":"Steps"},
-		"settings":{"socket_mode_enabled":true},"functions":{"file_ticket":{"title":"File a ticket","input_parameters":{},"output_parameters":{}}}}`}), "steps"), "app_id")
+		"settings":{"socket_mode_enabled":true,"event_subscriptions":{"bot_events":["function_executed"]}},"functions":{"file_ticket":{"title":"File a ticket","input_parameters":{},"output_parameters":{}}}}`}), "steps"), "app_id")
 	blocked := id(ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": `{"display_information":{"name":"Blocked"}}`}), "blocked"), "app_id")
 	ok(t, call(t, routes, admin, "admin.apps.restrict", map[string]string{"app_id": blocked}), "restrict")
+	left := id(ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": `{"display_information":{"name":"Left"}}`}), "left"), "app_id")
+	ok(t, call(t, routes, admin, "admin.apps.collaborators.remove", map[string]string{"app_id": left, "user_id": ids[admin]}), "nobody looks after it")
 	ok(t, call(t, routes, admin, "admin.apps.permissions.set", map[string]string{"app_id": app, "permission_type": "named_entities", "user_ids": ids[admin]}), "acl")
 
 	ask := func(who, method string, args map[string]string) (account.AppQuestion, error) {
@@ -80,7 +83,7 @@ func TestAgentQuestions(t *testing.T) {
 		"usergroups.users.update": {"usergroup": group, "users": ids[third]}, "users.invites.send": {"emails": "new@example.com"}, "workflows.delete": {"workflow_id": workflow}, "workflows.publish": {"workflow_id": workflow},
 		"emoji.remove": {"name": "party"}, "usergroups.disable": {"usergroup": group},
 
-		"admin.workspace.delete":   {},
+		"admin.workspace.delete": {}, "admin.workspace.transferOwnership": {"user_id": ids[member]},
 		"admin.users.access.pause": {"user_ids": ids[member]}, "admin.users.access.resume": {"user_ids": ids[member]}, "admin.users.setFrontline": user, "admin.frontline.set": {"enabled": "true"},
 		"admin.users.setOwner": user, "admin.users.setAdmin": user, "admin.users.setRegular": user, "admin.users.setGuest": with(user, "channel_ids", plans), "admin.users.setExpiration": user,
 		"admin.users.remove": user, "admin.users.deactivate": user, "admin.users.restore": user, "admin.users.invite": {"team_id": team, "email": "guest@example.com", "channel_ids": plans, "is_restricted": "true"},
@@ -100,13 +103,14 @@ func TestAgentQuestions(t *testing.T) {
 		"admin.conversations.restrictAccess.removeGroup": {"channel_id": plans, "group_id": group},
 		"admin.users.session.reset":                      with(user, "mobile_only", "true"), "admin.users.session.resetBulk": {"user_ids": ids[member] + "," + ids[third]},
 		"admin.users.session.invalidate":           {"session_id": ids[member] + ".s1"},
-		"admin.teams.settings.setDiscoverability":  {"discoverability": "open"},
+		"admin.teams.settings.setDiscoverability":  {"team_id": team, "discoverability": "open"},
 		"admin.conversations.setConversationPrefs": with(channel, "prefs", `{"can_huddle":{"enabled":false}}`), "admin.conversations.setCustomRetention": with(channel, "duration_days", "30"),
 		"admin.rules.set": {"rules": `{"keep_messages":90,"invites":"admins"}`}, "admin.emoji.remove": {"name": "party"},
 		"admin.settings.set": {"settings": `{"display_real_names":true}`}, "admin.settings.setDomain": {"domain": "planners"},
 		"admin.apps.approve": {"app_id": app}, "admin.apps.uninstall": {"app_id": app},
+		"admin.apps.collaborators.remove": {"app_id": app, "user_id": ids[admin]}, "admin.apps.takeOver": {"app_id": left},
 		"admin.workflows.unpublish": {"workflow_ids": workflow}, "admin.workflows.collaborators.add": {"workflow_ids": workflow, "collaborator_ids": ids[member]}, "admin.workflows.collaborators.remove": {"workflow_ids": workflow, "collaborator_ids": ids[member]},
-		"admin.legalHolds.release": {"hold_id": hold}, "admin.discovery.create": {"users": ids[member], "channels": plans}, "admin.export.link": {}, "admin.export.schedule.set": {"frequency": "weekly"},
+		"admin.legalHolds.release": {"hold_id": hold}, "admin.discovery.create": {"users": ids[member], "channels": plans}, "admin.export.link": {}, "admin.export.start": {}, "admin.export.schedule.set": {"frequency": "weekly"},
 		"admin.dlp.alerts.resolve": {"alert_id": alert, "action": "delete"}, "admin.dlp.rules.remove": {"rule_id": rule}, "admin.barriers.delete": {"barrier_id": barrier},
 		"apps.install": {"app_id": app}, "apps.remove": {"app_id": app}, "apps.manifest.delete": {"app_id": app}, "apps.secrets.renew": {"app_id": app, "kind": "client_secret"}, "apps.tokens.create": {"app_id": app},
 		"apps.tokens.revoke": {"app_id": app, "token_id": "0123456789abcdef"}, "apps.tokens.revokeAll": {"app_id": app},
@@ -115,7 +119,7 @@ func TestAgentQuestions(t *testing.T) {
 		"bridges.connect": {}, "imports.people.claim": {"imported": "U1", "user": ids[member]}, "imports.remove": {"import_id": "Im1"}, "team.profile.set": {},
 
 		"admin.audit.anomaly.allow.updateItem": {"trusted_cidr": "10.0.0.0/8", "trusted_asns": "64512"},
-		"admin.functions.permissions.set":      {"function_id": "Fn" + steps[1:] + "file_ticket", "visibility": "no_one"},
+		"admin.functions.permissions.set":      {"function_id": functionID(steps, "file_ticket"), "visibility": "no_one"},
 		"admin.apps.permissions.set":           {"app_id": app, "permission_type": "everyone"}, "admin.apps.permissions.add": {"app_id": app, "user_ids": ids[member]},
 		"admin.apps.permissions.remove": {"app_id": app, "user_ids": ids[admin]}, "admin.apps.config.set": {"app_id": app, "workflow_auth_strategy": "builder_choice"},
 		"admin.apps.clearResolution": {"app_id": blocked}, "admin.conversations.removeCustomRetention": channel,
@@ -146,14 +150,15 @@ func TestAgentQuestions(t *testing.T) {
 		}
 	}
 	for method := range adminQuestions {
-		if asked[method] == nil && refusedFirst[method] == nil && method != "bridges.add" && method != "admin.inviteRequests.approve" && method != "admin.conversations.disconnectShared" {
+		if asked[method] == nil && refusedFirst[method] == nil && method != "bridges.add" && method != "bridges.resume" && method != "admin.inviteRequests.approve" && method != "admin.conversations.disconnectShared" {
 			t.Errorf("%s isn't tried", method)
 		}
 	}
 	for method, want := range map[string]string{
 		"admin.conversations.delete": "Delete a channel for good · #plans", "admin.users.setGuest": "Make someone a guest · ‘Tess Third’", "admin.legalHolds.release": "Release a legal hold · ‘A case’",
 		"admin.barriers.delete": "Take an information barrier away · @planners", "admin.dlp.rules.remove": "Delete a DLP rule · ‘Secrets’", "admin.workflows.unpublish": "Unpublish workflows · ‘Requests’",
-		"admin.users.session.resetBulk": "Log several people out · ‘Mo Member’, ‘Tess Third’",
+		"admin.users.session.resetBulk":   "Log several people out · ‘Mo Member’, ‘Tess Third’",
+		"admin.apps.collaborators.remove": "Take a collaborator off an app · ‘Docs’", "admin.apps.takeOver": "Take an app over · ‘Left’",
 	} {
 		if got, _ := ask(admin, method, asked[method]); got.Does != want {
 			t.Errorf("%s: %q, not %q", method, got.Does, want)

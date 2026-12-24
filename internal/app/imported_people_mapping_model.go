@@ -73,6 +73,8 @@ type importedPeopleSource struct {
 	DisplayName *string
 	Email       *string
 	Count       int
+	// PageID is a page or row that names them (placeNamelessImportedPeople).
+	PageID string
 }
 
 func normalizedImportedPeopleMappings(input notionImportedPeopleApplyInput) (map[string]string, []byte, string, error) {
@@ -147,8 +149,9 @@ func importedPeopleMarkedBlobSQL(column string) string {
 
 // importedPeoplePageMarkedSQL is, in a query, whether the page the column
 // names can name an imported person anywhere a mapping reads it: its text's
-// stored document and updates, its blocks' content, and the database values
-// and views it holds. A page it rules out names no one, so finding and
+// stored document and updates, its blocks' content, the database values it
+// holds, and its settings (importedPeopleSettingsSQL), {:owner} bound to its
+// workspace's. A page it rules out names no one, so finding and
 // mapping people neither read nor change it (2026-11-13: reading every
 // page's document took 25–38 s on a NAS-class server for 11,300 blocks).
 func importedPeoplePageMarkedSQL(page string) string {
@@ -160,8 +163,7 @@ func importedPeoplePageMarkedSQL(page string) string {
 			WHERE [[block]].[[page_id]]=` + page + ` AND ` + importedPeopleMarkedSQL("[[block]].[[content]]") + `)
 		OR EXISTS (SELECT 1 FROM {{leafen_database_row_values}} [[cell]]
 			WHERE [[cell]].[[page_id]]=` + page + ` AND (` + importedPeopleMarkedSQL("[[cell]].[[value]]") + ` OR ` + importedPeopleMarkedSQL("[[cell]].[[spans]]") + `))
-		OR EXISTS (SELECT 1 FROM {{leafen_database_views}} [[view]]
-			WHERE [[view]].[[page_id]]=` + page + ` AND ` + importedPeopleMarkedSQL("[[view]].[[config]]") + `))`
+		OR EXISTS (` + importedPeopleSettingsSQL(page) + `))`
 }
 
 func importedPeopleSourceFromMap(value map[string]any) (importedPeopleSource, bool) {

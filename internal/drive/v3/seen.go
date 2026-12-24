@@ -17,11 +17,11 @@ import (
 )
 
 // A file seen and not taken: someone who may open a file whose download is
-// barred (mayTakeContent) is shown it as Google's preview shows it, drawn by
-// the server — a picture drawn anew, a PDF's pages as pictures, a text's
-// words — and never given its bytes. Films and sounds are played from an
-// address that answers a player alone, as they can be shown no other way.
-// Any reader may ask; one who may take the file has its bytes instead.
+// barred (mayTakeContent) is shown it drawn by the server — a picture drawn
+// anew, a PDF's pages as pictures, a text's words — and never given its bytes.
+// Films and sounds are played from an address that answers a player alone, as
+// they can be shown no other way. Any reader may ask; one who may take the file
+// has its bytes instead.
 
 const (
 	// seenTextMost is how much of a text is shown, as the preview shows.
@@ -56,7 +56,7 @@ func (api *API) seenBy(show func(http.ResponseWriter, *http.Request, member, *fi
 		}
 		var blob string
 		if err := api.store.DB().QueryRowContext(request.Context(), `SELECT blob FROM revisions WHERE id = ?`, item.HeadRevision.String).Scan(&blob); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		api.read(person, item)
@@ -107,6 +107,7 @@ func (api *API) seenPicture(response http.ResponseWriter, request *http.Request,
 	case errors.Is(err, thumbs.ErrNone):
 		writeNoPreview(response)
 	case err != nil:
+		noteFailure(err)
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 	default:
 		writeSeen(response, request, item, picture.JPEG)
@@ -128,7 +129,7 @@ func (api *API) seenText(response http.ResponseWriter, request *http.Request, _ 
 	defer content.Close()
 	start, err := io.ReadAll(io.LimitReader(content, seenTextMost))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(seenTextWire{Data: base64.StdEncoding.EncodeToString(start), Cut: item.Size.Int64 > int64(len(start))}))
@@ -155,6 +156,7 @@ func writePagesError(response http.ResponseWriter, err error) {
 	case errors.Is(err, pdfpages.ErrUnreadable):
 		writeNoPreview(response)
 	default:
+		noteFailure(err)
 		writeError(response, http.StatusServiceUnavailable, "backendError", "The file's pages can't be drawn now.")
 	}
 }
@@ -229,7 +231,7 @@ func (api *API) seenStream(response http.ResponseWriter, _ *http.Request, person
 		return
 	}
 	until := time.Now().Add(contentLife).Unix()
-	caller, _ := through(person.Identity)
+	caller := person.askedThrough()
 	key := strings.Join([]string{person.UserID, item.ID, playedOnly, base64.RawURLEncoding.EncodeToString([]byte(caller)), strconv.FormatInt(until, 10),
 		contentSignature(person.UserID, item.ID, playedOnly, caller, until)}, ".")
 	writeJSON(response, http.StatusOK, written(seenStreamWire{URL: ContentPath + key}))

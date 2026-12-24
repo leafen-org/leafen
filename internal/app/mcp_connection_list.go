@@ -8,8 +8,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"sort"
-	"strconv"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -57,6 +55,7 @@ type storedMCPConnectionListRow struct {
 	PageIDs  string `db:"page_ids"`
 	// Agent marks an agent connection (connection_person_rights.go).
 	Agent         bool   `db:"agent_connection"`
+	AllWorkspaces bool   `db:"all_workspaces"`
 	DisabledTools string `db:"disabled_tools"`
 }
 
@@ -159,13 +158,8 @@ func loadMCPConnectionListPage(
 		if err != nil {
 			return err
 		}
-		workspaceIDs := mcpConnectionListWorkspaceIDs(scopes)
-		if len(workspaceIDs) > 0 {
-			if err := authorizeGuestConnectionWorkspaces(txApp, principalID, workspaceIDs); isPermissionDenied(err) {
-				return errMCPConnectionListScopeInvalid
-			} else if err != nil {
-				return err
-			}
+		if err := keepMCPConnectionListRead(txApp, principalID, scopes); err != nil {
+			return err
 		}
 		now := time.Now().UnixMilli()
 		// A connection that came through a tunnel address the server no
@@ -173,18 +167,26 @@ func loadMCPConnectionListPage(
 		tunnelAddress := currentTunnelAddress(txApp)
 		for _, row := range rows {
 			workspaces := scopes[row.ID]
-			// A guest's agent whose host organization turned guests' agents
-			// off reaches nothing now (keepUserKeysReachingAll let its place
-			// go) and isn't listed; it comes back as they are turned on again.
-			if len(workspaces) == 0 && row.Agent {
-				continue
-			}
+			// An agent of someone in no workspace works in the messenger, the
+			// drive and the apps, and is listed as its calls are taken
+			// (agentReachesWithoutWorkspace), so its person sees it and can
+			// disconnect it. A guest's whose host organization turned guests'
+			// agents off reaches nothing now (keepUserKeysReachingAll let its
+			// place go) and isn't; it comes back as they are turned on again.
 			if len(workspaces) == 0 {
-				return errMCPConnectionListScopeInvalid
+				if row.Agent && !agentReachesWithoutWorkspace(txApp, row.AllWorkspaces, principalID) {
+					continue
+				}
+				workspaces = []mcpConnectionListWorkspace{}
 			}
 			item, err := mcpConnectionListWireItem(row, workspaces, now)
 			if err != nil {
 				return err
+			}
+			// A token or an app's grant whose every workspace is lost works
+			// nowhere, and stays till its person disconnects it.
+			if len(workspaces) == 0 && item.Status != "active" {
+				continue
 			}
 			// Held to chosen pages, it says how many its page shows, so it reads
 			// apart from one reaching every page (2026-11-13: both read "권한 전부");
@@ -259,7 +261,7 @@ func loadMCPConnectionListRows(
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[client_name]], [[description]], [[icon]], [[token_expires_at]], [[token_made_at]], [[refresh_expires_at]], [[oauth_client_id]],
 			[[oauth_resource]], [[oauth_scope]], [[access_scope]], [[created]], [[revoked_at]], [[last_used_at]],
-			[[reached_via]], [[all_pages]], [[page_ids]], [[agent_connection]], [[disabled_tools]]
+			[[reached_via]], [[all_pages]], [[page_ids]], [[agent_connection]], [[all_workspaces]], [[disabled_tools]]
 		FROM {{leafen_mcp_connections}} INDEXED BY [[idx_leafen_mcp_connections_owner_created]]
 		WHERE [[owner_id]] = {:ownerId} AND [[app_install_id]] = '' AND [[request_id]] NOT LIKE 'agent-session:%' AND (
 			{:afterId} = '' OR [[created]] < {:afterCreated}
@@ -272,45 +274,6 @@ func loadMCPConnectionListRows(
 		"afterId": cursor.AfterID, "limit": limit + 1,
 	}).All(&rows)
 	return rows, err
-}
-
-func loadMCPConnectionListScopes(
-	app core.App,
-	connections []storedMCPConnectionListRow,
-) (map[string][]mcpConnectionListWorkspace, map[string]string, error) {
-	result := make(map[string][]mcpConnectionListWorkspace, len(connections))
-	organizations := map[string]string{}
-	if len(connections) == 0 {
-		return result, organizations, nil
-	}
-	params := dbx.Params{}
-	placeholders := make([]string, 0, len(connections))
-	for index, connection := range connections {
-		key := "connection" + strconv.Itoa(index)
-		params[key] = connection.ID
-		placeholders = append(placeholders, "{:"+key+"}")
-	}
-	// Every workspace of the window's connections, however many.
-	rows := []storedMCPConnectionListScope{}
-	if err := app.DB().NewQuery(`
-		SELECT [[scope]].[[connection_id]], [[scope]].[[workspace_id]], COALESCE([[workspace]].[[name]], '') AS [[name]],
-			COALESCE([[workspace]].[[organization]], '') AS [[organization_id]],
-			CASE WHEN [[workspace]].[[id]] IS NULL THEN 0 ELSE 1 END AS [[valid]]
-		FROM {{leafen_mcp_connection_workspaces}} [[scope]]
-		LEFT JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[scope]].[[workspace_id]]
-		WHERE [[scope]].[[connection_id]] IN (` + joinSQL(placeholders) + `)
-		ORDER BY [[scope]].[[connection_id]], [[scope]].[[workspace_id]]
-	`).Bind(params).All(&rows); err != nil {
-		return nil, nil, err
-	}
-	for _, row := range rows {
-		if row.Valid != 1 || row.ConnectionID == "" || row.WorkspaceID == "" {
-			return nil, nil, errMCPConnectionListScopeInvalid
-		}
-		result[row.ConnectionID] = append(result[row.ConnectionID], mcpConnectionListWorkspace{ID: row.WorkspaceID, Name: row.Name})
-		organizations[row.WorkspaceID] = row.OrganizationID
-	}
-	return result, organizations, nil
 }
 
 // markMCPConnectionListBlocked marks the workspaces whose administrators
@@ -405,21 +368,6 @@ func mcpConnectionListWireItem(
 		Resource: resource, Scopes: scopes, AccessScope: mcpConnectionListAppScope(row), WorkspaceIDs: workspaceIDs, Workspaces: workspaces,
 		Status: status, CreatedAt: row.Created, ExpiresAt: expiresAt, RevokedAt: revokedAt, LastUsedAt: lastUsedAt,
 	}, nil
-}
-
-func mcpConnectionListWorkspaceIDs(scopes map[string][]mcpConnectionListWorkspace) []string {
-	unique := map[string]struct{}{}
-	for _, workspaces := range scopes {
-		for _, workspace := range workspaces {
-			unique[workspace.ID] = struct{}{}
-		}
-	}
-	workspaceIDs := make([]string, 0, len(unique))
-	for workspaceID := range unique {
-		workspaceIDs = append(workspaceIDs, workspaceID)
-	}
-	sort.Strings(workspaceIDs)
-	return workspaceIDs
 }
 
 func encodeMCPConnectionListCursor(cursor mcpConnectionListCursor) (string, error) {

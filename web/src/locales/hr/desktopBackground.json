@@ -4,8 +4,8 @@
   "statusAwake": "Računalo se drži budnim",
   "statusIdle": "Trenutačno se ne poslužuje: zatvaranjem prozora Leafen se zatvara",
   "statusNothingServed": "Trenutačno se ne poslužuje",
-  "keepRunning": "Nastavi u pozadini",
-  "keepRunningHelp": "Sakrijte Leafen umjesto da ga zatvorite kad zatvorite njegov posljednji prozor, tako da Pretraga naredbi i posluživanje nastave raditi.",
+  "keepRunning": "Zadrži u pozadini",
+  "keepRunningHelp": "Kad zatvorite posljednji prozor, Leafen se skriva umjesto da se zatvori, pa Brza pretraga i posluživanje nastavljaju raditi.",
   "openAtLogin": "Otvori pri prijavi",
   "openAtLoginHelp": "Dok ovo računalo poslužuje svoj radni prostor drugim uređajima, Leafen se pokreće pri prijavi.",
   "openAtLoginApproval": "Dopustite Leafen u Postavkama sustava → Općenito → Stavke prijave i proširenja.",
@@ -13,12 +13,12 @@
   "keepAwake": "Drži ovo računalo budnim dok poslužuje",
   "keepAwakeHelp": "Računalo ne prelazi u stanje mirovanja dok poslužuje svoj radni prostor drugim uređajima. Zaslon se i dalje isključuje.",
   "awakeOnBattery": "I na bateriji",
-  "awakeOnBatteryHelp": "Prema zadanim postavkama isključeno: na bateriji računalo spava kao i obično, baš kao što se i sustavna postavka sprječavanja mirovanja primjenjuje samo na napajanju.",
-  "commandSearch": "Koristi Pretragu naredbi",
-  "commandSearchHelp": "Prečac otvara Leafenovo pretraživanje čak i kad je aplikacija zatvorena.",
-  "commandSearchShortcut": "Prečac Pretrage naredbi",
-  "commandSearchShortcutHelp": "Postavite prečac koji otvara Pretragu naredbi.",
-  "commandSearchShortcutShared": "Ako druga aplikacija (poput Notiona) koristi istu prečicu, ona je dobiva — ako se prečice sukobe, odaberite drugu prečicu.",
+  "awakeOnBatteryHelp": "Prema zadanim postavkama isključeno: na bateriji računalo prelazi u mirovanje kao i obično, baš kao što i sustavna postavka za sprječavanje mirovanja vrijedi samo kad je računalo priključeno na napajanje.",
+  "commandSearch": "Koristi Brzu pretragu",
+  "commandSearchHelp": "Prečac otvara Leafenovu pretragu čak i kad je aplikacija zatvorena.",
+  "commandSearchShortcut": "Prečac za Brzu pretragu",
+  "commandSearchShortcutHelp": "Postavite prečac koji otvara Brzu pretragu.",
+  "commandSearchShortcutShared": "Ako druga aplikacija (poput Notiona) koristi isti prečac, ona ga dobiva – ako se prečaci sukobe, odaberite drugi.",
   "menuBarIcon": "Prikaži Leafen u traci izbornika",
   "menuBarIconHelp": "Ikona u gornjem desnom kutu zaslona brzo vas vodi u Leafen.",
   "shortcutModifierMac": "Prečac mora sadržavati Option, Control ili Command",
@@ -31,7 +31,7 @@
   "finishSkippedSteps": "Preskočeno: {{steps}}",
   "finishSkippedStep": {
     "address": "Pristup izvana",
-    "agents": "Poveži AI agente"
+    "agents": "Povezivanje AI agenata"
   },
   "finishSkippedButton": "Dovrši"
 }

@@ -9,12 +9,12 @@
   "verifyForDays_many": "Por {{count}} días",
   "verifyForDays_other": "Por {{count}} días",
   "verifyEndsOn": "Hasta el {{date}}",
-  "verifyForever": "Por tiempo indefinido",
+  "verifyForever": "Indefinidamente",
   "verifyPickDate": "Elige una fecha",
   "removeVerification": "Quitar verificación",
   "welcomeTitle": "¡Tu wiki está lista!",
   "welcomeBody": "Quien lee ve las páginas como siempre; quien edita tiene herramientas nuevas para mantenerlas al día",
   "viewsTitle": "Nuevas vistas",
-  "viewsBody": "Usa las vistas Todas las páginas y Páginas propias para ver tu wiki de un vistazo",
+  "viewsBody": "Usa las vistas Todas las páginas y Mis páginas para ver tu wiki de un vistazo",
   "search": "Buscar"
 }

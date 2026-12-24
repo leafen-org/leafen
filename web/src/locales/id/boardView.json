@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "Tidak ada properti pengelompokan",
+    "description": "Papan menata halaman ke dalam grup, jadi papan memerlukan properti untuk mengelompokkannya.",
+    "add": "<add>Tambahkan properti pengelompokan</add> ke database agar papan dapat menata halamannya."
+  },
   "deleteGroup": "Hapus grup",
   "deletedGroup": "Grup {{groupName}} dihapus",
   "groupActions": "Tindakan grup {{groupName}}",
@@ -8,12 +13,10 @@
   "renameGroup": "Ganti nama grup",
   "groupOptions": "Opsi grup {{groupName}}",
   "groupSheetTitle": "Tindakan",
-  "groupThisBoard": "Kelompokkan papan ini",
-  "groupThisBoardDesc": "Tambahkan atau pilih properti Pilih, Status, Orang, atau Multipilih untuk membuat kolom.",
   "newGroup": "Grup baru",
-  "moreGroups": "Muat lebih banyak grup",
+  "moreGroups": "Muat grup lainnya",
   "none": "Tidak ada",
-  "noValue": "Tidak {{groupName}}",
+  "noValue": "Tanpa {{groupName}}",
   "openRow": "Buka {{title}}",
   "groupMoved": "{{groupName}} dipindahkan ke posisi {{position}}",
   "cardMovedToGroup": "{{title}} dipindahkan ke {{groupName}}",

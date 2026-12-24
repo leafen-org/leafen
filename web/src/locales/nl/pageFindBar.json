@@ -6,8 +6,8 @@
     "placeholder": "Zoeken of vervangen…"
   },
   "actions": {
-    "previous": "Vorige overeenkomst",
-    "next": "Volgende overeenkomst",
-    "close": "Zoekopdracht sluiten"
+    "previous": "Vorige treffer",
+    "next": "Volgende treffer",
+    "close": "Zoeken sluiten"
   }
 }

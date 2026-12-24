@@ -27,6 +27,7 @@ a { color: var(--accent); }
 .kind-xlsx, .kind-spreadsheets { background: var(--kind-excel); }
 .kind-pptx, .kind-presentation { background: var(--kind-powerpoint); }
 .kind-hwp { background: var(--kind-hangul); }
+.kind-image { background: var(--kind-image); }
 .kind-mark.small { width: 20px; height: 20px; border-radius: 4px; font-size: 12px; }
 .kind-mark.tiny { width: 16px; height: 16px; border-radius: 3px; font-size: 10px; flex: none; }
 .kind-mark.large { width: 56px; height: 56px; border-radius: 10px; font-size: 28px; }
@@ -36,6 +37,7 @@ a { color: var(--accent); }
 .head-gap { flex: 1; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--line); }
 .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.pill.primary:disabled { background: color-mix(in srgb, var(--text) 12%, transparent); color: color-mix(in srgb, var(--text) 38%, transparent); cursor: default; }
 .pill.text { border-color: transparent; background: transparent; color: var(--accent); }
 .office-banner { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--amber-soft); color: var(--amber-ink); }
 .office-stage { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; --ink: var(--text); }
@@ -61,9 +63,10 @@ a { color: var(--accent); }
 .round.small { min-width: 28px; height: 28px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; color: var(--text); }
 .chip:hover { background: var(--hover); }
-.home { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: auto; background: var(--home); }
+/* The room of its scroll bar is kept however short its list is, so nothing moves aside as the list grows and shrinks. */
+.home { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: auto scroll; background: var(--home); }
 .home-head { flex: none; position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 16px; background: var(--home); }
-/* The search stands in the window's middle, as the original's: what is at either side takes the same room. */
+/* The search stands in the window's middle: what is at either side takes the same room. */
 .home-side { display: flex; flex: 1 0 238px; align-items: center; gap: 8px; min-width: 0; }
 /* The kind's name is whole while there is room, and ends in an ellipsis in a window narrower than that. */
 .home-side:not(.end) { min-width: max-content; }
@@ -73,14 +76,14 @@ a { color: var(--accent); }
 .home-brand:focus { outline: none; }
 .home-brand:focus-visible .home-title { text-decoration: underline; }
 .home-search { display: flex; flex: 0 1 720px; align-items: center; min-width: 0; height: 48px; border-radius: 28px; background: var(--home-strip); }
-.home-search > svg { flex: none; margin: 0 16px 0 17px; color: var(--muted); }
+.home-search > svg { flex: none; margin-block: 0; margin-inline: 17px 16px; color: var(--muted); }
 .home-search > input { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; outline: none; }
 .home-search:focus-within { background: var(--home); box-shadow: 0 1px 3px var(--shade-30); }
 .home-search > .round { flex: none; margin-inline-end: 4px; }
 .home-search-open, .home-search > .home-search-back { display: none; }
 /* A phone's width: room for the kind's name. */
 @media (max-width: 480px) { .home-head { padding-inline: 8px; } .home-side { gap: 6px; } .home-title { font-size: 20px; } }
-/* Where the box has no room the original has its picture alone, which opens the box over the head. */
+/* Where the box has no room its picture stands alone, which opens the box over the head. */
 @media (max-width: 800px) {
   .home-side { flex-basis: auto; }
   .home-side:not(.end) { flex-shrink: 1; min-width: 0; }
@@ -99,22 +102,41 @@ button.avatar { cursor: pointer; }
   border-radius: 16px; background: var(--panel); box-shadow: 0 2px 8px var(--shade-30); text-align: center; }
 .account-card a.pill { color: var(--text); text-decoration: none; }
 .start { background: var(--home-strip); padding: 16px 0 43px; }
-.start-inner, .recent { width: max(min(690px, 100% - 32px), round(down, 100% - 128px, 230px)); margin: 0 auto; }
-/* As the original's: the column is as many 230px slots (a card and its 20px) as fit with 64px either side, and never
-   fewer than three — where three don't fit with those 64px they come nearer the edge, 16 short of it at least. */
-.start-inner { container-type: inline-size; }
+/* The column is three 230px slots (a card and its 20px), four from a window of 1100 and five from one of 1400, never
+   more, in the middle; where three don't fit they come nearer the edge, 16 short of it at least. The strip's own is a
+   little narrower in its middle. */
+.home { --column: 690px; --strip-in: 2.5px; }
+@media (min-width: 1100px) { .home { --column: 920px; --strip-in: 4px; } }
+@media (min-width: 1400px) { .home { --column: 1150px; --strip-in: 5px; } }
+.start-inner { width: min(var(--column), 100% - 32px); margin: 0 auto; container-type: inline-size; }
 .start h2, .recent h2 { margin: 0 0 12px; font-size: 16px; font-weight: 500; }
-/* As the original's: the strip 4 in from the column the files are in, its heading 5 in from either side and its title
-   8 more, its buttons stopping 32 short of its end, the gallery's words 12 in and its arrows in a 24 after 8, a rule. */
-.start-bar { display: flex; align-items: center; min-height: 40px; margin: -4px 5px 8px; padding-inline-end: 32px; }
-.start-bar h2 { margin: 0 0 0 8px; font-weight: 400; }
-.start-strip { margin-inline-start: 4px; }
-.start-strip:is([data-kind="spreadsheets"], [data-kind="presentation"]) .start-card { gap: 12px; }
+/* The strip's heading: its title 8 in, its buttons stopping 32 short of its end, the gallery's words 12 in and its
+   arrows in a 24 after 8, a rule. */
+.start-bar { display: flex; align-items: center; min-height: 40px; margin: -4px var(--strip-in) 8px; padding-inline-end: 32px; }
+.start-bar h2 { margin-block: 0; margin-inline: 8px 0; font-weight: 400; }
+.start-strip { margin-inline-start: var(--strip-in); }
 .start-strip .start-card { gap: 10px; }
-.start-strip .start-name { padding-inline-start: 4px; }
-.gallery-cards .start-name { padding-inline-start: 2px; }
-.start-float { position: fixed; inset-block-end: 24px; inset-inline-end: 24px; z-index: 5; display: grid; place-items: center; width: 56px; height: 56px;
-  border-radius: 28px; background: var(--panel); color: var(--accent); box-shadow: 0 2px 8px var(--shade-30); }
+.start-name { padding-inline-start: 4px; }
+/* The templates put away: the title in 500 at the column's start and the blank file alone on the page's ground, where the
+   strip was and as high (Start.tsx). */
+.start.bare { background: none; }
+.start.bare .start-bar h2 { margin-inline-start: 0; font-weight: 500; }
+.start.bare .start-name { visibility: hidden; }
+/* The button that starts a file once the strip is out of sight: 24 in from the list's edge and up from the window's foot,
+   in a room of no height held at the foot of what scrolls (Home.tsx). */
+.start-float-room { position: sticky; inset-block-end: 0; z-index: 5; flex: none; height: 0; }
+.start-float { position: absolute; inset-block-end: 24px; inset-inline-end: 24px; display: grid; justify-items: center; gap: 16px; }
+.start-float > button { display: grid; place-items: center; border-radius: 50%; background: var(--panel); color: var(--accent); }
+.start-float-new { width: 56px; height: 56px; }
+/* With the templates put away it stands 4 higher, raised, and pointed at has its pen in place of its plus and, 16 over it,
+   a smaller button to the gallery (40). */
+.start-float:not(.plain) { inset-block-end: 28px; }
+.start-float:not(.plain) > button { box-shadow: 0 6px 10px var(--shade-15), 0 3px 5px -1px var(--shade-20); }
+.start-float-pick { width: 40px; height: 40px; opacity: 0; transform: scale(.5); pointer-events: none; transition: opacity 150ms, transform 150ms; }
+.start-float:is(:hover, :focus-within) .start-float-pick { opacity: 1; transform: none; pointer-events: auto; }
+.start-float-new > .pointed, .start-float:not(.plain):is(:hover, :focus-within) .start-float-new > .at-rest { display: none; }
+.start-float:is(:hover, :focus-within) .start-float-new > .pointed { display: block; }
+.start-float > button:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .start-gallery { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 4px; color: var(--muted); font-weight: 500; }
 .start-gallery:hover { background: var(--hover); }
 .start-gallery > span { display: grid; place-content: center; width: 32px; padding-inline-start: 8px; }
@@ -123,36 +145,37 @@ button.avatar { cursor: pointer; }
 .start-strip { display: grid; gap: 19px; align-items: start; justify-content: start; }
 .start-card { display: grid; gap: 8px; min-width: 0; text-align: start; font-weight: 500; }
 .start-card:disabled { cursor: default; opacity: .5; }
-.start-page { display: block; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); overflow: hidden; }
+/* The page as wide as its card, its border outside. */
+.start-page { box-sizing: content-box; display: block; width: 100%; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); overflow: hidden; }
 .start-page.blank { display: grid; place-items: center; color: var(--accent); }
 .start-page img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .start-card:not(:disabled):hover .start-page { border-color: var(--accent); }
 /* A deck's picture is a slide, wide. */
 :is(.card-page, .pick-page).wide { height: auto; aspect-ratio: 16 / 9; }
 .page-picture { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.start-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A phone's strip scrolls with all of them; a narrow window with a mouse fits what it can, as the original's (Start.tsx). */
+.start-name { overflow-wrap: anywhere; }
+/* A phone's strip scrolls with all of them; a narrow window with a mouse fits what it can (Start.tsx). */
 @media (max-width: 760px) and (pointer: coarse) {
-  .start-strip[data-kind] { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: 132px; overflow-x: auto; }
+  .start-strip[data-kind] { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: 132px; padding-inline-end: 2px; overflow-x: auto; }
   .start-strip[data-kind] > * { display: grid !important; }
 }
-/* A phone's width holds no 230 slot beside another: the column is the screen's, 16 in from either side. */
-@media (max-width: 600px) {
-  .start-inner, .recent { width: auto; margin-inline: 16px; }
-}
 /* The gallery of templates (Start.tsx), in the head's and the strip's place. */
-/* As the original's: a head and a row of tabs on the panel, the templates below on the page's ground to its foot; the
-   back button 50 wide at 90, the title at 160, the tabs' words from the start of a middle column 1140 wide. */
-.gallery { display: flex; flex-direction: column; min-height: 100vh; background: var(--home-strip); }
-.gallery-head { display: flex; align-items: flex-start; gap: 20px; height: 64px; padding: 16px 16px 0 90px; background: var(--home); }
+/* The gallery: a head and a row of tabs on the panel, the templates below on the page's ground to its foot; a middle
+   column as wide as the strip's — 685, 912 from a window of 1100, 1140 from one of 1400 —, laid out on the whole window's
+   width, the back button 50 wide 60 before it, the title 10 into it, the tabs' words at its start. */
+.gallery { --gallery-column: min(685px, 100% - 32px); display: flex; flex-direction: column; min-height: 100vh; background: var(--home-strip); }
+@media (min-width: 1100px) { .gallery { --gallery-column: 912px; } }
+@media (min-width: 1400px) { .gallery { --gallery-column: 1140px; } }
+.gallery-head { display: flex; align-items: flex-start; gap: 20px; height: 64px; background: var(--home);
+  padding-block: 16px 0; padding-inline: max(16px, calc((100vw - var(--gallery-column)) / 2 - 60px)) 16px; }
 .gallery-head .round { width: 50px; height: 50px; }
 .gallery-head h1 { margin: 12px 0 0; font-size: 18px; line-height: 24px; font-weight: 400; }
-.gallery-tabs { display: flex; padding: 0 max(8px, calc((100% - 1140px) / 2 - 8px)); background: var(--home); }
+.gallery-tabs { display: flex; padding-inline: max(8px, calc((100vw - var(--gallery-column)) / 2 - 16px)); background: var(--home); }
 .gallery-tabs button { min-width: 72px; height: 48px; padding: 14px 16px 0; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 500; }
 .gallery-tabs button:hover { background: var(--hover); }
 .gallery-tabs button.chosen { border-color: var(--accent); color: var(--accent); }
-/* As the original's: in the middle of what is left of the window, a mark over a title of 24 and two lines of 14. */
-.gallery > .start-inner { flex: 1; width: min(1140px, calc(100% - 32px)); padding-bottom: 32px; }
+/* In the middle of what is left of the window, a mark over a title of 24 and two lines of 14. */
+.gallery > .start-inner { flex: 1; width: var(--gallery-column); padding-bottom: 32px; }
 .gallery-empty { display: grid; justify-items: center; align-content: center; gap: 0; min-height: calc(100vh - 224px); padding: 24px 0; }
 .gallery-empty-mark { display: grid; place-items: center; width: 160px; height: 160px; margin-bottom: 24px; border-radius: 50%; background: var(--hover); color: var(--muted); }
 .gallery-empty .empty-title { margin: 0 0 16px; color: var(--text); font-size: 24px; line-height: 32px; font-weight: 500; }
@@ -165,32 +188,37 @@ button.avatar { cursor: pointer; }
 .own-foot { display: flex; align-items: center; justify-content: space-between; }
 .own-answer { display: flex; gap: 8px; }
 .chosen-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
-/* The original's: each kind's heading 16/24 at 20 under the tabs, its cards 167 wide, six to a row 24 apart, a row each 290. */
-.gallery h2 { margin: 20px 0 21px 8px; font-size: 16px; line-height: 24px; font-weight: 400; }
-.gallery-cards { display: grid; grid-template-columns: repeat(auto-fill, 167px); gap: 44px 24px; padding-inline-start: 1px; }
+/* Each kind's heading 16/24 at 20 under the tabs, its cards 167 wide, six to a row 24 apart, a row each 290. */
+.gallery h2 { margin-block: 20px; margin-inline: 8px 0; font-size: 16px; line-height: 24px; font-weight: 400; }
+.gallery-cards { display: grid; grid-template-columns: repeat(auto-fill, 167px); gap: 44px 24px; }
 .gallery-cards .start-card { gap: 11px; }
-.recent { padding: 13px 0 48px; }
-.recent-bar { display: flex; align-items: center; gap: 4px; margin-bottom: 19px; }
+/* The list, its head across the whole window with its own in the column (home-bars.css). */
+.recent { --side: max(16px, (100% - var(--column)) / 2); padding: 13px 0 48px; }
+.recent > * { margin-inline: var(--side); }
+.recent-bar { display: flex; align-items: center; gap: 4px; margin: 0 0 19px; padding-inline: var(--side); }
 .recent-bar > h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-bar > button { flex: none; white-space: nowrap; }
 .recent-bar h2 { margin: 0; }
-/* The grid's heading, as the original's: the owners' list well before the three buttons, which stop short of the cards' edge. */
-.recent-bar:not(.list) { padding-inline-end: 24px; }
+/* The grid's heading: the owners' list well before the three buttons, which stop short of the cards' edge. */
+.recent-bar:not(.list) { padding-inline-end: calc(var(--side) + 24px); }
 .recent-bar:not(.list) .chip { margin-inline-end: 104px; }
 .recent-order { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-tools { display: inline-flex; justify-content: flex-end; }
-.period { margin: 16px 0 8px; font-size: 14px; font-weight: 500; color: var(--text); }
-.cards { display: flex; flex-wrap: wrap; }
-.card { flex: none; width: 210px; margin: 0 20px 20px 0; border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; overflow: hidden; }
+.recent .period { margin: 0; padding-inline-start: 16px; font-size: 14px; font-weight: 500; line-height: 64px; color: var(--text); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, 210px); gap: 20px; padding-bottom: 20px; }
+.card { min-width: 0; border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; overflow: hidden; }
 .card:hover { border-color: var(--accent); }
-/* As the original's: the top of a page 180 high, of a slide 119, over the name and the foot (75). */
+/* The top of a page 180 high, of a slide 119, over the name and the foot (75). */
 .card-page { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; place-items: center; height: 180px; background: var(--paper); border-bottom: 1px solid var(--line); }
 .card-page.wide { height: 119px; aspect-ratio: auto; }
-.card-name { padding: 17px 16px 4px 18px; font-weight: 500; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-foot { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 18px; color: var(--muted); font-size: 12px; }
-/* Where both have no room the words before the time give way, never the time. */
-.card-time { display: flex; flex: 1; gap: 3px; min-width: 0; white-space: nowrap; overflow: hidden; }
-.card-opened { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card-name { padding-block: 17px 0; padding-inline: 18px 16px; font-weight: 500; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-foot { display: flex; align-items: center; gap: 6px; height: 26px; margin-bottom: 14px; padding-block: 0; padding-inline: 19px 7px; color: var(--muted); font-size: 12px; }
+.card-foot > .kind-mark.tiny { width: 18px; height: 18px; }
+/* The words before the time stand there whole, or where both have no room not at all: they go on to a line under the only one there is. */
+.card-time { display: flex; flex: 1; flex-flow: row-reverse wrap; justify-content: flex-end; column-gap: 3px;
+  height: 18px; line-height: 18px; min-width: 0; margin-inline-start: 2px; white-space: nowrap; overflow: hidden; }
+.card-time > span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.card-time > :not(.card-opened) { order: -1; }
 .card-shared { display: inline-flex; flex: none; color: var(--muted); }
 .row-words { overflow: hidden; text-overflow: ellipsis; }
 .row:hover:not(.row-head) { background: var(--hover); }
@@ -200,11 +228,11 @@ button.avatar { cursor: pointer; }
 .row-head { cursor: default; color: var(--muted); font-weight: 500; min-height: 40px; }
 .row > .round { justify-self: start; width: 36px; height: 36px; }
 .row-name { display: flex; align-items: center; gap: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-name > .kind-mark.tiny { width: 20px; height: 20px; margin: 0 20px 0 2px; font-size: 12px; }
+.row-name > .kind-mark.tiny { width: 20px; height: 20px; margin-block: 0; margin-inline: 2px 20px; font-size: 12px; }
 .row-words { font-weight: 500; }
 .empty { padding: 48px 0; text-align: center; color: var(--muted); }
 .menu { position: fixed; z-index: 20; min-width: 112px; max-width: calc(100vw - 16px); padding: 8px 0; border-radius: 4px; background: var(--panel); box-shadow: 0 2px 6px var(--scrim); }
-.menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 40px 8px 14px; text-align: start; white-space: nowrap; }
+.menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding-block: 8px; padding-inline: 14px 40px; text-align: start; white-space: nowrap; }
 .menu button:not(:has(.menu-check)) { padding-inline: 16px; }
 .menu.pictured button { gap: 16px; min-height: 40px; padding-block: 6px; }
 .menu.pictured .menu-check { width: 20px; }
@@ -223,21 +251,20 @@ button.avatar { cursor: pointer; }
 .field { display: grid; gap: 4px; justify-items: start; }
 .field > span { color: var(--muted); font-size: 12px; }
 .field > input { width: 100%; }
-/* A field as the original's outlined one: its name on the line, its words 16px in a 56px box, blue while chosen. */
+/* An outlined field: its name on the line, its words 16px in a 56px box, blue while chosen. */
 .dialog .field.outlined { position: relative; display: block; }
-.dialog .field.outlined > span { position: absolute; top: -8px; left: 12px; padding: 0 4px; background: var(--bg); font-size: 12px; line-height: 16px; }
+.dialog .field.outlined > span { position: absolute; top: -8px; inset-inline-start: 12px; padding: 0 4px; background: var(--bg); font-size: 12px; line-height: 16px; }
 .dialog .field.outlined > input { height: 56px; padding: 0 16px; border-color: var(--muted); background: transparent; font-size: 16px; }
 .dialog .field.outlined > input:focus { padding: 0 15px; border: 2px solid var(--accent); outline: none; }
 .dialog .field.outlined:focus-within > span { color: var(--accent); }
 .owner-chip { padding: 4px 12px; border: 1px solid var(--line); border-radius: 16px; color: var(--text); }
 .field > .owner-chip { color: var(--text); font-size: 13px; }
 .select { position: relative; display: inline-flex; align-items: center; justify-self: start; }
-.select select { appearance: none; height: 40px; padding: 0 36px 0 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text);
+.select select { appearance: none; height: 40px; padding-block: 0; padding-inline: 16px 36px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text);
   font: inherit; }
 .select svg { position: absolute; inset-inline-end: 10px; pointer-events: none; }
 .dialog textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
 .check-line { display: flex; align-items: center; gap: 8px; }
-.dialog .check-line input { height: auto; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .dialog.keep { width: min(480px, calc(100% - 32px)); }
 .keep-choices { display: grid; gap: 8px; }
@@ -245,12 +272,12 @@ button.avatar { cursor: pointer; }
 .keep-choice strong { font-weight: 500; }
 .keep-choice:hover, .keep-choice:focus-visible { background: var(--hover); outline: none; }
 .keep-choice:focus-visible { border-color: var(--accent); }
-.toast { position: fixed; left: 24px; bottom: 24px; z-index: 40; display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+.toast { position: fixed; inset-inline-start: 24px; bottom: 24px; z-index: 40; display: flex; align-items: center; gap: 16px; padding: 14px 16px;
   border-radius: 4px; background: var(--toast-bg); color: var(--toast-ink); }
-/* An editor's notices at the top in the middle, over its head, 48 high, as the original's. */
+/* An editor's notices at the top in the middle, over its head, 48 high. */
 .office .toast { inset-inline: 0; inset-block: 23px auto; width: max-content; margin-inline: auto; padding-block: 15px; line-height: 18px; }
 .toast button { color: var(--toast-action); font-weight: 500; }
-/* A presentation's mode as it is taken, at the window's foot on the left, as the original's (deckModes.tsx). */
+/* A mode as it is taken (editorModes.tsx), and what a line of the menus did, at the window's foot on the left. */
 .office .toast.mode-toast { inset-block: auto 8px; inset-inline: 8px auto; width: 344px; min-height: 48px; box-sizing: border-box; margin: 0; padding: 0 16px; }
 .studio-stage { flex: 1; min-height: 0; display: flex; }
 .studio-stage[hidden] { display: none; }
@@ -260,14 +287,14 @@ button.avatar { cursor: pointer; }
 .hwp-pages[hidden] { display: none; }
 .hwp-page { width: min(820px, 100%); min-height: 200px; margin: 0 auto 16px; background: var(--paper); }
 .home.dropping { outline: 2px dashed var(--accent); outline-offset: -8px; }
-.drop-note { position: fixed; left: 50%; bottom: 32px; z-index: 30; transform: translateX(-50%); padding: 12px 20px; border-radius: 8px;
+.drop-note { position: fixed; left: 50%; bottom: 32px; z-index: 30; transform: translateX(-50%); padding: 12px 20px; border-radius: 8px; /* physical: centred on its own box in either direction */
   background: var(--toast-bg); color: var(--toast-ink); }
 .drive-pane { width: 100%; height: 100%; min-height: 0; border: 0; border-inline-start: 1px solid var(--line); background: var(--bg); }
 .comments { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 12px 16px; border-inline-start: 1px solid var(--line);
   background: var(--bg); }
 .comments-head { display: flex; align-items: center; gap: 8px; }
 .comments-head h2 { margin: 0; font-size: 16px; font-weight: 500; }
-/* Alternating colours (AlternatingPanel.tsx), as the original's side sheet. */
+/* Alternating colours (AlternatingPanel.tsx), a side sheet. */
 .alternating { gap: 16px; }
 .alternating .comments-head h2 { flex: 1; font-size: 18px; font-weight: 400; }
 .band-field, .band-part { display: grid; gap: 8px; font-size: 14px; }
@@ -293,7 +320,7 @@ button.avatar { cursor: pointer; }
 .comment { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .comment.resolved { opacity: .7; }
 .comment header { display: flex; align-items: center; gap: 8px; }
-/* As the original's card: the name over the time, each on one line and cut short before the buttons give way. */
+/* A comment's card: the name over the time, each on one line and cut short before the buttons give way. */
 .comment-who { display: grid; flex: 1; min-width: 0; }
 .comment-who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .comment-who > strong { font-weight: 500; }
@@ -305,12 +332,14 @@ button.avatar { cursor: pointer; }
 /* The editor's version history over its page (VersionHistory.tsx): the version read on the left, the list on the right. */
 .versions-page { position: fixed; inset: 0; z-index: 25; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 320px; background: var(--bg); }
 .versions-view { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; background: var(--panel); }
-.versions-top { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 6px 16px 6px 10px; }
-.versions-when { font-size: 16px; line-height: 24px; font-weight: 500; }
+.versions-top { display: flex; align-items: center; gap: 8px; min-height: 64px; padding-block: 6px; padding-inline: 10px 16px; }
+/* The version's name or time on one line, cut short where it is longer than its room. */
+.versions-when { min-width: 0; overflow: hidden; font-size: 16px; line-height: 24px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .versions-reading { position: relative; display: flex; flex-direction: column; min-height: 0; margin-top: 12px; --ink: var(--text); }
 .versions-stage { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-/* As the original's: print 30 at 11, the zoom 75 by 28 after it, a rule and the input tools 4 either side. */
-.versions-tools { display: flex; align-items: center; gap: 2px; min-height: 40px; margin: 6px 16px 0; padding: 0 8px 0 11px; border-radius: 20px; background: var(--bg); }
+/* The version's tools: print 30 at 11, the zoom 75 by 28 after it, a rule and the input tools 4 either
+   side. */
+.versions-tools { display: flex; align-items: center; gap: 2px; min-height: 40px; margin: 6px 16px 0; padding-block: 0; padding-inline: 11px 8px; border-radius: 20px; background: var(--bg); }
 .versions-tools > .round.small { min-width: 30px; height: 30px; border-radius: 4px; }
 .versions-tools select { width: 75px; height: 28px; padding: 0 4px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; }
 .versions-rule { flex: none; width: 1px; height: 20px; margin-inline: 2px 2px; background: var(--line); }
@@ -318,43 +347,44 @@ button.avatar { cursor: pointer; }
 .versions-input > span { width: 12px; font-size: 10px; text-align: center; }
 .versions-tools select:hover:not(:disabled) { background: var(--hover); }
 .versions-tools :is(select, .round):disabled { background: none; color: var(--icon-off); cursor: default; }
-.versions-wait { position: absolute; inset: 24px 0 auto; z-index: 1; margin: 0 auto; width: max-content; padding: 8px 16px; border-radius: 20px;
-  background: var(--toast-bg); color: var(--toast-ink); }
-/* The list as the original's: on the page's ground, each version a card of its own, a day's name over its cards. */
+/* The list: on the page's ground, each version a card of its own, a day's name over its cards. */
 .versions-list { display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 18px 16px 24px; }
 .versions-list h2 { margin: 0 0 18px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--muted); }
 .versions-list .period { margin: 16px 0 8px; font-size: 12px; line-height: 16px; color: var(--muted); }
-.version-card { position: relative; display: grid; gap: 4px; margin: 0 0 8px; padding: 10px 12px 13px 38px; border: 2px solid transparent; border-radius: 12px;
+.version-card { position: relative; display: grid; gap: 4px; margin: 0 0 8px; padding-block: 10px 13px; padding-inline: 38px 12px; border: 2px solid transparent; border-radius: 12px;
   background: var(--panel); cursor: pointer; }
 .version-card.within { margin-inline-start: 16px; }
 .version-fold { position: absolute; inset-block-start: 8px; inset-inline-start: 4px; }
 .version-card:hover { background: var(--hover); }
 .version-card.chosen { border-color: var(--accent); }
-.version-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; line-height: 24px; }
+.version-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 24px; line-height: 24px; }
 .version-line > .round { margin-block: -2px; }
 .version-line > strong { font-weight: 500; overflow-wrap: anywhere; }
-.version-name { flex: 1; min-width: 0; height: 24px; margin-inline-start: -5px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: none;
-  color: var(--text); font: inherit; font-weight: 500; }
-.version-name:hover, .version-name:focus { border-color: var(--line); outline: none; }
-.version-name:focus { border-color: var(--accent); background: var(--bg); }
+/* The chosen card's name box: all its words on as many lines of 24 as they take, its edge drawn outside them. */
+.version-name { flex: 1; min-width: 0; height: 24px; margin-inline-start: -5px; padding: 0 5px; overflow: hidden; border: 0; border-radius: 4px; background: none;
+  color: var(--text); font: inherit; font-weight: 500; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; }
+.version-name:hover, .version-name:focus { outline: 1px solid var(--line); }
+.version-name:focus { outline-color: var(--accent); background: var(--bg); }
 .versions-shown { width: 100%; }
 .versions-shown select { width: 100%; border-color: var(--muted); font-size: 16px; }
 .versions-none { display: grid; place-items: center; padding: 64px 16px; text-align: center; }
 .version-who { display: flex; align-items: center; gap: 8px; min-height: 16px; margin-block: 4px; color: var(--muted); font-size: 12px; }
 .version-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-/* A setting that takes at once, as the original's switches. */
+/* A setting that takes at once. */
 .dialog input.switch { position: relative; flex: none; width: 36px; height: 14px; margin: 3px; padding: 0; border: 0; appearance: none; border-radius: 7px; background: var(--rule); cursor: pointer; }
 .switch::before { content: ""; position: absolute; inset-block-start: -3px; inset-inline-start: -2px; width: 20px; height: 20px; border-radius: 10px; background: var(--panel);
   box-shadow: 0 1px 3px var(--shade-30); transition: inset-inline-start 150ms; }
 .dialog input.switch:checked { background: var(--accent-soft); }
 .switch:checked::before { inset-inline-start: 18px; background: var(--accent); }
 .switch:disabled { opacity: .5; cursor: default; }
-/* A narrow window: what stands side by side goes under. The list keeps the original's columns down to a phone's width. */
-@media (max-width: 760px) {
-  .recent-bar:not(.list) { display: flex; flex-wrap: wrap; padding-inline-end: 0; }
+/* A narrow window: what stands side by side goes under. The list keeps its columns down to a phone's width. */
+@media (max-width: 600px) {
+  .recent-bar:not(.list) { display: flex; flex-wrap: wrap; padding-inline-end: var(--side); }
   .recent-bar:not(.list) h2 { flex-basis: 100%; }
   .recent-bar:not(.list) .chip { margin-inline-end: 0; }
   .recent-bar:not(.list) .recent-tools { margin-inline-start: auto; }
+}
+@media (max-width: 760px) {
   .office-body.with-comments { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 45vh); }
   .office-body.with-comments .comments { border-inline-start: 0; border-top: 1px solid var(--line); }
 }

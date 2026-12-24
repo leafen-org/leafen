@@ -1,11 +1,10 @@
-// The organizations of other servers the workspace works with, as Slack's
-// connections page (its admin site's "Connections"): each with whether it is
-// connected and how many channels are shared with it, and, at its ⋯,
-// disconnecting it — from every channel and direct message at once, asked
-// first, as it can't be undone. Leafen's own: a connection that goes nowhere
-// for an address read on the way says it has stopped, and why — this
-// server's, said once above the list with the one press to an https
-// address of Leafen's own, or the other's, on its row.
+// The organizations of other servers the workspace works with, the connections
+// page: each with whether it is connected and how many channels are shared with
+// it, and, at its ⋯, disconnecting it — from every channel and direct message
+// at once, asked first, as it can't be undone. A connection that goes nowhere
+// for an address read on the way says it has stopped, and why — this server's,
+// said once above the list with the one press to an https address of Leafen's
+// own, or the other's, on its row.
 import { useState } from "react";
 
 import { sayWhy } from "./adminCalls";
@@ -16,21 +15,15 @@ import * as I from "../icons";
 import { whyWords } from "../FailedLine";
 import { ReadEnd } from "../ReadEnd";
 import { ShareWhy } from "../ShareWhy";
+import type { ExternalTeam } from "../teamWire.generated";
 import { Under } from "../Under";
 import { useRead } from "../useRead";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
 
-type Organization = {
-  team_id: string;
-  team_name: string;
-  public_channel_count: number;
-  private_channel_count: number;
-  connection_status: "CONNECTED" | "DISCONNECTED" | "IN_REVIEW";
-  last_active_timestamp: number;
-  // Why it goes nowhere now, where it doesn't (plain_address, peer_plain_address).
-  stopped?: string;
-};
+// Its stopped says why it goes nowhere now, where it doesn't (plain_address,
+// peer_plain_address).
+type Organization = ExternalTeam;
 
 const STATUS: Record<Organization["connection_status"], Word> = { CONNECTED: "connConnected", DISCONNECTED: "connDisconnected", IN_REVIEW: "connInReview" };
 
@@ -43,7 +36,7 @@ export default function Connections(props: AdminShared) {
   const read = useRead<Organization>("connections", async () => {
     const answer = await callMethod("team.externalTeams.list");
     if (answer.ok) setStopped(typeof answer.stopped === "string" ? answer.stopped : "");
-    return answer.ok ? { items: list<Organization>(answer, "organizations") ?? [], next: "" } : { why: answer.error };
+    return answer.ok ? { items: list(answer, "organizations") ?? [], next: "" } : { why: answer.error };
   });
   const day = (at: number) => (at ? new Intl.DateTimeFormat(props.language, { dateStyle: "medium" }).format(new Date(at * 1000)) : "");
   // The server decides: the row changes once it said it was done.
@@ -96,7 +89,7 @@ export default function Connections(props: AdminShared) {
         {read.known && read.items.length === 0 && (
           <div className="m-empty m-admin-empty">
             <p>{t("connNone")}</p>
-            {/* As Slack's: making a channel to share, its add people window taking other organizations' people. */}
+            {/* Making a channel to share, its add people window taking other organizations' people. */}
             <button type="button" className="m-plain m-small" onClick={() => broadcast({ type: "new_channel" })}>{t("connShareChannel")}</button>
           </div>
         )}

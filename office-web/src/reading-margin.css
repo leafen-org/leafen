@@ -1,7 +1,7 @@
-/* The cards beside a document read (ReadingMargin.tsx), as the original viewer's: placed by the page, 26 past its edge, and
-   at their lines; a card's own room 16 round it, 12 under, its face, its maker and when, what it says, where it came from. */
+/* The cards beside a document read (ReadingMargin.tsx): placed by the page, 26 past its edge, and at their lines; a card's
+   own room 16 round it, 12 under, its face, its maker and when, what it says, where it came from. */
 .office-stage > main.light.docx.doc-read { position: relative; }
-.doc-margin { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 0; block-size: 0; }
+.doc-margin { position: absolute; inset-block-start: 0; left: 0; inline-size: 0; block-size: 0; } /* physical: the page they stand beside is the file's */
 .doc-margin .margin-card { position: absolute; box-sizing: border-box; padding: 16px 16px 12px; border-radius: 12px; background: var(--margin-card);
   color: var(--margin-ink); font-size: 14px; cursor: pointer; }
 .doc-margin .margin-card.chosen { background: var(--margin-card-chosen); box-shadow: 0 1px 3px 0 var(--margin-shadow-near), 0 4px 8px 3px var(--margin-shadow-far); cursor: default; }
@@ -19,8 +19,9 @@
   font-size: 12px; font-style: italic; line-height: 16px; }
 /* The document's own drawing leaves a picture in it unfilled (docx-preview's .docx svg): the cards' icons are filled. */
 .doc-margin svg { fill: currentColor; }
-/* Folded, as the original's: a round button at its line, a point at its lower corner toward the page. */
+/* Folded: a round button at its line, a point at its lower corner toward the page. */
 .doc-margin .margin-bubble { position: absolute; display: grid; place-items: center; inline-size: 32px; block-size: 32px; padding: 0; border: 0;
-  border-radius: 9999px 9999px 9999px 8px; background: var(--margin-bubble); color: var(--margin-said); cursor: pointer; }
+  border-radius: 9999px 9999px 9999px 8px; /* physical: the page is left of it */
+  background: var(--margin-bubble); color: var(--margin-said); cursor: pointer; }
 /* The words a comment is on, while the comments show. */
 ::highlight(doc-comments) { background-color: var(--comment-mark); }

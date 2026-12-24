@@ -100,7 +100,7 @@ export function ServerResetSection({ session }: { session: Session }) {
     }
   }
 
-  async function run(kind: Exclude<Running, null>, action: () => Promise<{ schedule: AdministratorScheduledBackup }>) {
+  async function run(kind: Exclude<Running, null>, action: () => Promise<{ schedule: AdministratorScheduledBackup }>, google = false) {
     setRunning(kind);
     setError("");
     try {
@@ -113,14 +113,14 @@ export function ServerResetSection({ session }: { session: Session }) {
       stopAwaitingRestoredServer();
       if (mounted.current) {
         setRunning(null);
-        setError(serverResetMessage(cause, schedule?.target ?? "", t));
+        setError(serverResetMessage(cause, schedule?.target ?? "", t, { email: session.user.email ?? "", google }));
       }
     }
   }
 
-  function reset(name: string, proof: ServerResetProof) {
+  function reset(name: string, proof: ServerResetProof, google: boolean) {
     if (state?.restart === "automatic") awaitRestoredServer(session);
-    void run("reset", () => api.resetServer(session, { name, ...proof }));
+    void run("reset", () => api.resetServer(session, { name, ...proof }), google);
   }
 
   function restoreBackup() {

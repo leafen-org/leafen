@@ -166,13 +166,30 @@ func wikiPageLinkSQL(block string) string {
 		AND IFNULL(json_extract(` + block + `.[[content]], '$.` + wikiPageLinkMark + `'), 0)=1`
 }
 
-// replaceBlockInPlace is the change that puts a block where another stood:
-// that one gone, the new one after the block before it. A block before it
-// replaced in the same change is its replacement by then (replaced).
-func replaceBlockInPlace(doc *crdt.Doc, oldID string, entry structuralBlockMetadata, block *graphBlock, replaced map[string]string) ([]graphOperation, error) {
-	siblings, err := structuralOrder(doc, entry.ParentID)
-	if err != nil {
-		return nil, err
+// blockReplacements puts blocks where others stood in one body, as one
+// change of it, reading each container's order once: a body of many pages
+// is as long for the few a change replaces as for all of them.
+type blockReplacements struct {
+	doc      *crdt.Doc
+	siblings map[string][]string
+	replaced map[string]string
+}
+
+func newBlockReplacements(doc *crdt.Doc) *blockReplacements {
+	return &blockReplacements{doc: doc, siblings: map[string][]string{}, replaced: map[string]string{}}
+}
+
+// inPlace is the change that puts a block where another stood: that one
+// gone, the new one after the block before it. A block before it replaced
+// already is its replacement by then.
+func (replacements *blockReplacements) inPlace(oldID string, entry structuralBlockMetadata, block *graphBlock) ([]graphOperation, error) {
+	siblings, read := replacements.siblings[entry.ParentID]
+	if !read {
+		var err error
+		if siblings, err = structuralOrder(replacements.doc, entry.ParentID); err != nil {
+			return nil, err
+		}
+		replacements.siblings[entry.ParentID] = siblings
 	}
 	// The block it follows places it; its position is only a placeholder.
 	block.Position = "a0"
@@ -182,12 +199,12 @@ func replaceBlockInPlace(doc *crdt.Doc, oldID string, entry structuralBlockMetad
 	}
 	if index := structuralIndex(siblings, oldID); index > 0 {
 		previous := siblings[index-1]
-		if replacement, found := replaced[previous]; found {
+		if replacement, found := replacements.replaced[previous]; found {
 			previous = replacement
 		}
 		block.AfterID = &previous
 	}
-	replaced[oldID] = block.ID
+	replacements.replaced[oldID] = block.ID
 	return []graphOperation{
 		{Kind: graphOperationKindDeleteBlock, Deletion: &graphBlockDelete{BlockID: oldID}},
 		{Kind: graphOperationKindUpsertBlock, Block: block},
@@ -233,11 +250,17 @@ func bodyOrder(doc *crdt.Doc, metadata map[string]structuralBlockMetadata, block
 // childPageBlockWikiLinks is the change that turns the blocks of pages
 // becoming a wiki's, in a body being changed, into links to them.
 func childPageBlockWikiLinks(doc *crdt.Doc, pageIDs []string) ([]graphOperation, error) {
-	metadata, err := structuralMetadata(doc)
-	if err != nil {
-		return nil, err
+	// Those pages' blocks alone: a wiki of many pages is turned a few pages at
+	// a time, its body as long each time.
+	view, metadata := newStructuralMetadataView(doc), map[string]structuralBlockMetadata{}
+	for _, pageID := range pageIDs {
+		if entry, found, err := view.get(pageID); err != nil {
+			return nil, err
+		} else if found {
+			metadata[pageID] = entry
+		}
 	}
-	operations, replaced := []graphOperation{}, map[string]string{}
+	operations, replacements := []graphOperation{}, newBlockReplacements(doc)
 	// In body order, so a block's predecessor is replaced before it.
 	for _, pageID := range bodyOrder(doc, metadata, pageIDs) {
 		if !isChildPageBlock(pageID, metadata[pageID]) {
@@ -245,7 +268,7 @@ func childPageBlockWikiLinks(doc *crdt.Doc, pageIDs []string) ([]graphOperation,
 		}
 		content, _ := json.Marshal(map[string]any{"childPageId": pageID, wikiPageLinkMark: true})
 		link := &graphBlock{ID: uuid.NewString(), Type: graphBlockTypeLinkToPage, Content: content}
-		swap, err := replaceBlockInPlace(doc, pageID, metadata[pageID], link, replaced)
+		swap, err := replacements.inPlace(pageID, metadata[pageID], link)
 		if err != nil {
 			return nil, err
 		}
@@ -284,8 +307,11 @@ func swapChildPageBlocksForWikiLinks(app core.App, ownerID, workspaceID, actorID
 		if err := saveServerStructuralBatch(app, ownerID, holder, actorID, "wiki-page-link:"+pageID, batch, history); err != nil {
 			return err
 		}
+		if err := leaveLineComments(app, holder, pageID); err != nil {
+			return err
+		}
 	}
-	return nil
+	return bringWikiPageLineComments(app, pageIDs)
 }
 
 // wikiPageLinkReturns is the change that turns a body's links marked as a
@@ -309,7 +335,7 @@ func wikiPageLinkReturns(app core.App, ownerID string, doc *crdt.Doc, pageIDs []
 		}
 	}
 	sort.Strings(links)
-	operations, replaced, returned := []graphOperation{}, map[string]string{}, map[string]bool{}
+	operations, replacements, returned := []graphOperation{}, newBlockReplacements(doc), map[string]bool{}
 	for _, id := range bodyOrder(doc, metadata, links) {
 		target, _ := metadata[id].Content["childPageId"].(string)
 		if _, held, err := childPageBlockHolder(app, ownerID, target); err != nil || held || returned[target] {
@@ -320,13 +346,36 @@ func wikiPageLinkReturns(app core.App, ownerID string, doc *crdt.Doc, pageIDs []
 		}
 		returned[target] = true
 		block := &graphBlock{ID: target, Type: graphBlockTypeChildPage, Content: childPageBlockContent(target)}
-		swap, err := replaceBlockInPlace(doc, id, metadata[id], block, replaced)
+		swap, err := replacements.inPlace(id, metadata[id], block)
 		if err != nil {
 			return nil, err
 		}
 		operations = append(operations, swap...)
 	}
 	return operations, nil
+}
+
+// returnChildPageBlockToWikiLink puts the block of a page back from the trash
+// where a link marked as a wiki's stands for it in its parent's body, the
+// link gone: a page a restored version of its wiki's days left behind, which
+// was otherwise there twice, by that link and by its block at the body's end.
+func returnChildPageBlockToWikiLink(app core.App, ownerID, workspaceID, parentPageID, pageID, actorID string) error {
+	if parentPageID == "" {
+		return nil
+	}
+	batch, err := loadStructuralMutationBatch(app, parentPageID, map[string]*structuralMutationBatch{})
+	if err != nil {
+		return err
+	}
+	returns, err := wikiPageLinkReturns(app, ownerID, batch.doc, []string{pageID})
+	if err != nil || len(returns) == 0 {
+		return err
+	}
+	history, err := changeServerBlocks(app, batch, ownerID, workspaceID, parentPageID, actorID, returns, nil)
+	if err != nil {
+		return err
+	}
+	return saveServerStructuralBatch(app, ownerID, parentPageID, actorID, "child-page-block:"+pageID, batch, history)
 }
 
 // returnWikiPageLinks turns the marked links for pages leaving a wiki, in
@@ -360,6 +409,9 @@ func returnWikiPageLinks(app core.App, ownerID, workspaceID, actorID, skipPageID
 		if err := saveServerStructuralBatch(app, ownerID, holder, actorID, "wiki-page-link-return", batch, nil); err != nil {
 			return err
 		}
+		if err := bringLineComments(app, holder, leaving...); err != nil {
+			return err
+		}
 	}
-	return nil
+	return bringLineComments(app, skipPageID, pageIDs...)
 }

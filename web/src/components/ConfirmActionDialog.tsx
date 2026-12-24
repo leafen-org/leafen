@@ -76,7 +76,9 @@ export type ConfirmActionRequest = {
   hint?: string;
   /** The developer tools' questions: 440px, a
    *  32px mark, the question 17/22, its detail 14/20 grey and a round "×"
-   *  at the top right (developers/DeveloperQuestions.tsx). */
+   *  at the top right (developers/DeveloperQuestions.tsx). A window, not a
+   *  short confirmation: on a phone it rises from the foot as every window
+   *  does (lib/phoneWindowSheet.ts). */
   large?: boolean;
   /** A line over the answers to choose, at their start. */
   choicesLabel?: string;
@@ -261,15 +263,16 @@ function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, dange
   // the key that opened it, as a window closed by Enter presses nothing
   // behind it (overlayLayer.ts).
   useLayoutEffect(() => { enterBeingPressed()?.preventDefault(); }, []);
+  const role = large ? "dialog" : "alertdialog";
   const { zIndex } = useOverlayLayer(true, {
-    kind: "alertdialog", ref: dialogRef, above, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false,
+    kind: role, ref: dialogRef, above, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false,
     onEscape: () => { if (!required && !staysOnEscape) onAnswer(null); }, initialFocus: closeFirst && closes ? closeRef : actionRef,
   });
   // The dimmed page around the card answers "취소" to a press, the card's answers the only things named (Backdrop).
   return (
     <div className={styles.overlay} style={{ zIndex }}>
       <Backdrop className={styles.backdrop} onClick={() => { if (!required) onAnswer(null); }} />
-      <div ref={dialogRef} className={spacious ? `${styles.dialog} ${spaciousStyles.spacious}` : styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={messageId}
+      <div ref={dialogRef} className={spacious ? `${styles.dialog} ${spaciousStyles.spacious}` : styles.dialog} role={role} aria-modal="true" aria-labelledby={messageId}
         aria-describedby={detail ? detailId : undefined}
         onKeyDown={tabKeepsAction ? (event) => {
           if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;

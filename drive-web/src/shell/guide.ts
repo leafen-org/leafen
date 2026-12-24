@@ -1,6 +1,6 @@
-// Where the drive's help leads, as the original's leads to its help center:
-// the drive's chapter of Leafen's own guide, at a section — never another
-// product's help. One place, so a chapter that moves is followed in one line.
+// Where the drive's help leads: the drive's chapter of Leafen's own guide, at a
+// section — never another product's help. One place, so a chapter that moves is
+// followed in one line.
 
 const CHAPTER = "https://github.com/leafen-org/leafen/blob/main/docs/guide/drive.md";
 

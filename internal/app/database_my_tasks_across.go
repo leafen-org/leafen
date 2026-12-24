@@ -13,8 +13,10 @@ import (
 // across all of them (database_my_tasks_by_due.go), each task naming its
 // workspace and kind — what a workspace's own My tasks answers with
 // ?counts=due and ?due=, taking the same ?today=, ?soonUntil=, ?due=,
-// ?limit= (of each kind), ?cursor=, ?scope= and ?assignee=. Its counts come
-// whether ?counts=due is said or not, as the windows' reading counts them.
+// ?limit= (of each kind), ?cursor=, ?scope= and ?assignee=: the tasks My
+// tasks shows the person in each workspace, unless ?scope= says otherwise
+// (myTasksAsked). Its counts come whether ?counts=due is said or not, as
+// the windows' reading counts them.
 
 func registerDatabaseMyTasksAcrossRoute(event *core.ServeEvent) {
 	event.Router.Route(databaseMyTasksAcrossMethod, apiRoot+databaseMyTasksAcrossPath, readDatabaseMyTasksAcross)
@@ -65,6 +67,7 @@ func readDatabaseMyTasksAcross(event *core.RequestEvent) error {
 	if err != nil {
 		return writeDatabaseToolbarConfigError(event, err)
 	}
+	markMyTasksInSources(found.tasks, targets...)
 	response := databaseMyTasksAcrossResponse{Tasks: found.tasks, NextCursor: found.next,
 		Workspaces: make([]databaseMyTasksAcrossWorkspaceWire, len(read)), Unreached: unreached}
 	ids := make([]string, len(read))

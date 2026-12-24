@@ -1,9 +1,9 @@
 {
-  "addPin": "啟用新增釘選模式",
-  "cancelAddPin": "取消新增釘選模式",
+  "addPin": "啟用新增圖釘模式",
+  "cancelAddPin": "取消新增圖釘模式",
   "roleDescription": "地圖",
   "zoomIn": "放大",
   "zoomOut": "縮小",
   "pinLimit_other": "顯示前 {{shown}} 個地點，共 {{count}} 個",
-  "naturalEarth": "自然地球"
+  "naturalEarth": "Natural Earth"
 }

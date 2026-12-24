@@ -31,8 +31,11 @@ export async function ownDeviceLinkRetired(session: Session, link: LinkLeftWhile
 /**
  * Whether the page a device link goes on at (ownDeviceLinkRetired's) is a
  * service's beside the pages — the messenger's, the drive's, an installed
- * app's, which the Mac and Windows app opens here by such links: this app
- * draws nothing there, so it waits on its loading screen and leaves for it.
+ * app's, which Leafen's apps open here by such links: this app draws nothing
+ * there, so it waits on its loading screen and leaves for it. Only a person's
+ * own app makes one, so nothing is said where the app is on another account
+ * than this browser: said, it was a device's link nobody had asked for, over a
+ * page that wasn't there.
  */
 export function deviceLinkGoesToService(): boolean {
   return unusedAuthEntry().carried === true && isServicePlace(window.location.pathname);

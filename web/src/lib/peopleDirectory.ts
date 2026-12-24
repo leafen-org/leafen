@@ -6,6 +6,7 @@ import { i18next } from "@/i18n";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { NOTION_USER_PREFIX, notionUserPlaceholder } from "./notionUserPlaceholder";
 import { namesakesOf } from "./peopleNamesakes";
+import { noted } from "@/lib/sentenceGap";
 
 export type PersonDirectoryEntry = {
   userId: string;
@@ -514,7 +515,7 @@ export function personLabel(id: string, currentUserId?: string, ownSuffix = true
   const label = knownName(id);
   if (label)
     return ownSuffix && currentUserId && id === currentUserId
-      ? `${label} (${i18next.t("peopleDirectory:youSuffix")})`
+      ? noted(label, i18next.t("peopleDirectory:youSuffix"))
       : label;
   if (currentUserId && id === currentUserId) return i18next.t("peopleDirectory:you");
   if (id === "local-user") return i18next.t("peopleDirectory:you");

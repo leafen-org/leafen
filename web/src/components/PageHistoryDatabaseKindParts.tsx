@@ -22,6 +22,9 @@ export type KindProps = {
   workspaceId?: string;
 };
 
+/** How a phone's history shows a view: a full-page database's ("page") or one in a page; elsewhere none. */
+export type PageHistoryPhoneLook = "page" | "inline" | false;
+
 /**
  * The properties a view shows, in its order, its title among them, as the
  * view lists them on the page (queryProjection visibleViewProperties): those

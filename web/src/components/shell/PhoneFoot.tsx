@@ -22,7 +22,7 @@ export function PhoneFoot({ place, children }: { place: "inbox" | "page"; childr
     return () => placePhoneFoot(foot, false);
   }, [foot]);
   // The foot marks the root while it stands, so the page's scroll keeps its
-  // room, and a card in the window's corner stands over it (PhoneFoot.module.css).
+  // room (PhoneFoot.module.css), and a card in the window's corner stands over it (cornerCardPlace.css).
   useLayoutEffect(() => {
     const root = document.documentElement, mark = `data-phone-${place}-foot`;
     root.setAttribute(mark, "");

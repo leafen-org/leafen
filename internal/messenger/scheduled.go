@@ -21,15 +21,21 @@ func (w *web) registerScheduled(api *slackapi.API) {
 	api.Handle(chatScheduleMessageMethod, changing(w.scheduleMessage))
 	api.Handle(chatScheduledMessagesListMethod, reading(w.scheduledList))
 	api.Handle(chatDeleteScheduledMessageMethod, changing(w.deleteScheduled))
+	api.Handle(chatSendScheduledMessageMethod, changing(w.sendScheduledNow))
 }
 
-// scheduleWindow is how far ahead a message may be scheduled, as Slack's.
+// scheduleWindow is how far ahead a message may be scheduled.
 const scheduleWindow = 120 * 24 * time.Hour
 
-// scheduledID is a scheduled message's ID, Q and fifteen letters and digits
-// as Slack's.
+// scheduledID is a scheduled message's ID, Q and fifteen letters and digits.
 func scheduledID() (string, error) { return ids.Named("Q", 15) }
 
+// scheduleMessage is chat.scheduleMessage: words, and — the messenger's own —
+// the files they go with (files) and the messages they forward (forwards.go).
+// With replaces, the messenger's own too, the ID of one of the caller's that
+// waits there, it takes that one's place whole: what it forwards goes on with it
+// as it was, unless the call says otherwise, and the two never wait side by
+// side.
 func (w *web) scheduleMessage(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -50,11 +56,36 @@ func (w *web) scheduleMessage(ctx context.Context, call *slackapi.Call) (slackap
 	if strings.TrimSpace(text) == "" && blocks != "" {
 		text = richtext.Words(blocks)
 	}
-	if strings.TrimSpace(text) == "" {
+	wanted, picked, err := w.scheduledTakes(ctx, me, channel, call)
+	if err != nil {
+		return nil, err
+	}
+	replaced := store.Scheduled{}
+	if from := arg(call, "replaces"); from != "" {
+		if replaced, err = w.stillScheduled(ctx, me, channel, from); err != nil {
+			return nil, err
+		}
+	}
+	forwards, says, err := w.forwardsArg(ctx, me, call)
+	if err != nil {
+		return nil, err
+	}
+	attachments := replaced.Attachments
+	if !says {
+		forwards = replaced.Forwards
+	} else if attachments, err = w.forwardCards(ctx, me, forwards, replaced.Forwards, attachments); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(text) == "" && len(wanted) == 0 && attachments == "" {
 		return nil, slackapi.Refuse("no_text")
 	}
 	answers, _ := store.ParseTS(arg(call, "thread_ts"))
-	if err := w.mayWait(ctx, me, channel, saying{text: text, blocks: blocks, thread: answers, broadcast: flag(call, "reply_broadcast")}); err != nil {
+	broadcast := replaced.Broadcast
+	if call.Args["reply_broadcast"] != nil {
+		broadcast = flag(call, "reply_broadcast")
+	}
+	said := saying{text: text, blocks: blocks, attachments: attachments, thread: answers, broadcast: broadcast}
+	if err := w.mayWait(ctx, me, channel, &said); err != nil {
 		return nil, err
 	}
 	now := w.now()
@@ -66,8 +97,8 @@ func (w *web) scheduleMessage(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	item := store.Scheduled{ID: id, Conversation: channel.PK, User: me.user.PK, PostAt: postAt, Text: text, Blocks: blocks,
-		Broadcast: flag(call, "reply_broadcast")}
+	item := store.Scheduled{ID: id, Conversation: channel.PK, User: me.user.PK, PostAt: postAt, Text: said.text, Blocks: said.blocks,
+		Attachments: said.attachments, Broadcast: broadcast, Forwards: forwards}
 	if thread := arg(call, "thread_ts"); thread != "" {
 		ts, ok := store.ParseTS(thread)
 		if !ok {
@@ -82,14 +113,29 @@ func (w *web) scheduleMessage(ctx context.Context, call *slackapi.Call) (slackap
 		}
 		item.ThreadTS = ts
 	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.Schedule(item, now) }); err != nil {
+	if err := me.data.Write(ctx, func(writer *store.Writer) (err error) {
+		if item.Files, err = completeUploads(ctx, writer, me, wanted, picked, now); err != nil {
+			return err
+		}
+		if replaced.ID != "" {
+			if err := writer.Unschedule(replaced.ID, me.user.PK, now); err != nil {
+				return err
+			}
+		}
+		return writer.Schedule(item, now)
+	}); errors.Is(err, store.ErrNotFound) {
+		return nil, slackapi.Refuse("invalid_scheduled_message_id")
+	} else if err != nil {
 		return nil, err
+	}
+	for _, file := range item.Files {
+		w.tellFileMade(me, file, picked)
 	}
 	return w.scheduledAnswer(ctx, me, channel, item)
 }
 
 // postAtArg reads when a message is to go (post_at, unix seconds): later
-// than now and within the scheduling window, as Slack's.
+// than now and within the scheduling window.
 func postAtArg(call *slackapi.Call, now time.Time) (int64, error) {
 	postAt, err := strconv.ParseInt(arg(call, "post_at"), 10, 64)
 	switch {
@@ -152,10 +198,18 @@ func (w *web) scheduledList(ctx context.Context, call *slackapi.Call) (slackapi.
 	}
 	list := []chatScheduledMessageWire{}
 	for _, item := range waiting {
+		files, err := w.scheduledWaiting(ctx, me, item, showsFiles(call))
+		if err != nil {
+			return nil, err
+		}
+		// One whose files are all gone, and that says nothing else, goes nowhere.
+		if len(files) == 0 && saysNothing(item) {
+			continue
+		}
 		listed := chatScheduledMessageWire{ID: item.ID, ChannelID: item.ChannelID, PostAt: item.PostAt, DateCreated: item.CreatedAt, Text: item.Text,
-			Blocks: rawOrNone(item.Blocks), Attachments: rawOrNone(item.Attachments)}
+			Blocks: rawOrNone(item.Blocks), Attachments: rawOrNone(item.Attachments), Files: files, Forwards: forwardsScheduled(item)}
 		if item.ThreadTS != 0 {
-			listed.ThreadTS = store.TS(item.ThreadTS)
+			listed.ThreadTS, listed.ReplyBroadcast = store.TS(item.ThreadTS), item.Broadcast
 		}
 		list = append(list, listed)
 	}
@@ -240,6 +294,7 @@ func (w *web) runSchedule() {
 			w.forgetUploads(ctx)
 		}
 		w.sendDue(ctx)
+		w.commentsDue(ctx)
 		w.leaveDue(ctx)
 		w.remindDue(ctx)
 		w.statusesDue(ctx)
@@ -251,7 +306,10 @@ func (w *web) runSchedule() {
 		}
 		if tick%rulesEvery == 0 {
 			guard.Go("retention kept", w.keepRulesAlone)
-			guard.Go("exports scheduled", func() { w.exportsDue(ctx) })
+			guard.Go("exports scheduled", func() {
+				w.exportsDue(ctx)
+				w.exportsOver(ctx)
+			})
 		}
 		if tick%uploadsEvery == 0 {
 			w.workflows.forget(ctx)
@@ -265,7 +323,7 @@ func (w *web) runSchedule() {
 // sentKept is how long what apps were told is kept once it was told or
 // given up — the messages' words in it among the rest —, the windows they
 // opened, and the tokens their steps were given once run out: a day, to look
-// into what went wrong.
+// into what went wrong. The items deleted from lists are let go of with them.
 const sentKept = 24 * time.Hour
 
 // forgetSent lets go of what apps were told and the windows they opened
@@ -280,6 +338,9 @@ func (w *web) forgetSent(ctx context.Context) {
 		func(writer *store.Writer) (int, error) { return writer.ForgetDeliveries(before, 500) },
 		func(writer *store.Writer) (int, error) { return writer.ForgetViews(before, 500) },
 		func(writer *store.Writer) (int, error) { return writer.ForgetStepTokens(before, 500) },
+		func(writer *store.Writer) (int, error) {
+			return writer.ForgetGoneItems(w.now().Add(-store.GoneItemsKept), 500)
+		},
 	} {
 		for {
 			var gone int

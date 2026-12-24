@@ -24,7 +24,9 @@ import (
 // theirs, comes in without it (invited_address_said.go); a workspace invite
 // link's account has no email and joins the workspace at once. The
 // device is the account's first, signed in until signed out; a password or
-// another address comes later, as a backup. Joins by a link many may use,
+// another address comes later, as a backup — but where the organization it
+// joins asks for a password and 2-step verification, both come next, before
+// anything opens (account_link_sign_in.go). Joins by a link many may use,
 // which can be passed around, are limited by address, but where the link's
 // maker is signed in from; an invitation made for one person is not
 // (auth_invitation_join_limit.go).
@@ -148,8 +150,16 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		if err := takeJoinInvitation(event.Request.Context(), txApp, record, token, time.Now()); err != nil {
 			return err
 		}
+		// Where the organization it joined asks for a password and 2-step
+		// verification, held to those steps (account_link_sign_in.go).
+		method, err := deviceOrFirstSignInMethod(txApp, record.Id)
+		if err != nil {
+			return err
+		}
+		// Made with this sign-in, the account is its person's (sign_in_proved.go).
+		metadata.ProvedAt = time.Now().UTC().UnixMilli()
 		session, err = issueAuthenticatedBrowserSessionInTransaction(
-			txApp, record, metadata, false, authSessionMethodDevice, "", "",
+			txApp, record, metadata, false, method, "", "",
 		)
 		if err != nil {
 			return err

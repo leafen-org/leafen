@@ -12,11 +12,11 @@
   },
   "developerBar": {
     "label": "Ontwikkelaarsbalk",
-    "user": "Gebruiker",
+    "user": "Gebr.",
     "workspace": "Workspace",
     "page": "Pagina",
     "copy": "ID kopiëren ({{id}})",
-    "hide": "De ontwikkelaarsbalk verbergen"
+    "hide": "Ontwikkelaarsbalk verbergen"
   },
   "closeSidebar": "Zijbalk sluiten"
 }

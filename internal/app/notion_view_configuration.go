@@ -233,24 +233,7 @@ func (scope notionViewFilterScope) officialViewConfiguration(viewType string, co
 		}
 	case "chart":
 		configuration["chart_type"] = officialChartType(config)
-		axisKey := "y_axis"
-		if config["chartType"] == "number" {
-			// A number chart shows one aggregate, its value: the count of its
-			// rows until another is chosen, as Notion's gives it.
-			axisKey = "value"
-			configuration["value"] = map[string]any{"aggregator": "count"}
-		} else if property, ok := text("chartGroupBy"); ok {
-			if group := scope.officialViewGroupBy(property, config, "chartGroupBy"); group != nil {
-				configuration["x_axis"] = group
-			}
-		}
-		if aggregator, ok := text("chartAggregate"); ok {
-			axis := map[string]any{"aggregator": aggregator}
-			if property, ok := text("chartAggregateBy"); ok && scope.lists(property) {
-				axis["property_id"] = scope.viewID(property)
-			}
-			configuration[axisKey] = axis
-		}
+		scope.officialViewChartAxes(config, configuration) // notion_view_chart_results.go
 		configuration["color_theme"] = "auto"
 		if theme, ok := text("chartColorTheme"); ok {
 			configuration["color_theme"] = theme
@@ -301,6 +284,11 @@ func (scope notionViewFilterScope) applyOfficialViewConfiguration(viewType strin
 	}
 	if input["type"] != viewType {
 		return notionViewFilterInvalid("A \"%v\" configuration doesn't fit a \"%s\" view.", input["type"], viewType)
+	}
+	// A chart given the two properties it draws each row by (notion_view_chart_results.go).
+	var err error
+	if input, err = scope.applyOfficialChartRows(viewType, input, config); err != nil {
+		return err
 	}
 	set := func(key string, value any, clear bool) {
 		if clear {

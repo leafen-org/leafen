@@ -43,6 +43,7 @@ export function backupProgressText(progress: Progress, t: Translate) {
   }
   if (progress.bytesSent > 0) parts.push(t("backupProgress.sent", { size: formatFileSize(progress.bytesSent) }));
   if (progress.filesSkipped > 0) parts.push(t("backupProgress.skipped", { count: progress.filesSkipped }));
+  if ((progress.triedAgain ?? 0) > 0) parts.push(t("backupProgress.triedAgain", { count: progress.triedAgain }));
   const left = timeLeft(progress, t);
   if (left) parts.push(left);
   return parts.join(" · ");
@@ -66,8 +67,14 @@ export function backupRunText(run: Progress, t: Translate) {
   if (run.bytesSent > 0) parts.push(t("backupProgress.sent", { size: formatFileSize(run.bytesSent) }));
   // Files deleted while it went through the data folder, left out of it.
   if (run.filesSkipped > 0) parts.push(t("backupProgress.skipped", { count: run.filesSkipped }));
+  // Times it went on in a place that had gone away as it ran.
+  if ((run.triedAgain ?? 0) > 0) parts.push(t("backupProgress.triedAgain", { count: run.triedAgain }));
   // Earlier backups it found unencrypted and encrypted, told by the run that did.
   if ((run.snapshotsSealed ?? 0) > 0) parts.push(t("backupProgress.sealedEarlier", { count: run.snapshotsSealed }));
+  // Backups there whose server it couldn't tell, left as they are, and why.
+  if ((run.snapshotsUnread ?? 0) > 0) {
+    parts.push(t("backupProgress.unread", { count: run.snapshotsUnread, reason: run.snapshotsUnreadReason, interpolation: { escapeValue: false } }));
+  }
   // How long a finished one took; one that stopped says where instead.
   const took = Date.parse(run.finishedAt) - Date.parse(run.startedAt);
   if (run.step === "done" && Number.isFinite(took) && took >= 0) {

@@ -7,7 +7,7 @@
    "ribbon": "Editing",
    "koRibbon": "편집",
    "reach": [
-    "menu:menu.insert › insert.symbols › insert.emoji › menu.item"
+    "menu:menu.insert › insert.symbols › insert.emoji"
    ],
    "needs": [
     "text"
@@ -1196,8 +1196,11 @@
    "ko": "글꼴 대화 상자",
    "ribbon": "Home › Font",
    "koRibbon": "홈 › 글꼴",
+   "aka": [
+    "글꼴 설정",
+    "Font settings"
+   ],
    "reach": [
-    "menu:menu.format › format.text › format.fontWindow",
     "keys:Mod+D"
    ]
   },
@@ -1490,8 +1493,8 @@
     "menu:menu.format › format.paragraphStyles › style.heading6 › style.apply",
     "menu:menu.format › format.paragraphStyles › style.subtitle › style.apply",
     "menu:menu.format › format.paragraphStyles › style.title › style.apply",
-    "tool:tool.styles › style.subtitle",
-    "tool:tool.styles › style.subtitle › style.apply",
+    "tool:tool.styles › style.subtitleName",
+    "tool:tool.styles › style.subtitleName › style.apply",
     "tool:tool.styles › style.title",
     "tool:tool.styles › style.title › style.apply"
    ],
@@ -1795,7 +1798,7 @@
     "tool:tool.styles › style.heading2 › style.update",
     "tool:tool.styles › style.heading3 › style.update",
     "tool:tool.styles › style.normal › style.update",
-    "tool:tool.styles › style.subtitle › style.update",
+    "tool:tool.styles › style.subtitleName › style.update",
     "tool:tool.styles › style.title › style.update"
    ]
   },
@@ -2068,8 +2071,7 @@
    "ribbon": "View › Views",
    "koRibbon": "보기 › 보기",
    "reach": [
-    "menu:menu.view › menu.mode › mode.reading",
-    "tool:menu.mode › mode.reading"
+    "search"
    ]
   },
   "view.readColumnWidth": {
@@ -2279,6 +2281,13 @@
     "tool:view.zoom › view.fit"
    ]
   },
+  "view.onePagePerRow": {
+   "label": "One Page per Row",
+   "ko": "한 줄에 한 페이지",
+   "ribbon": "View › Zoom",
+   "koRibbon": "보기 › 확대/축소",
+   "omitted": "A document's pages stand one to a row in Leafen's editor already, as the original's do: the page around the engine asks for it."
+  },
   "view.darkMode": {
    "label": "Switch Modes",
    "ko": "모드 전환",
@@ -2330,7 +2339,7 @@
    "ribbon": "Review › Accessibility",
    "koRibbon": "검토 › 접근성",
    "reach": [
-    "menu:menu.tools › tools.accessibility"
+    "search"
    ]
   },
   "view.altTextPane": {
@@ -3397,7 +3406,6 @@
    "ribbon": "Header & Footer › Options",
    "koRibbon": "머리글 및 바닥글 › 옵션",
    "reach": [
-    "menu:menu.format › format.headersFooters › format.differentFirst",
     "menu:menu.insert › insert.pageParts › insert.pageNumbers › insert.pageNumbers"
    ]
   },
@@ -3407,7 +3415,7 @@
    "ribbon": "Header & Footer › Options",
    "koRibbon": "머리글 및 바닥글 › 옵션",
    "reach": [
-    "menu:menu.format › format.headersFooters › format.differentOddEven"
+    "search"
    ]
   },
   "layout.pageNumberFormat": {
@@ -4738,7 +4746,6 @@
    "ribbon": "References › Footnotes",
    "koRibbon": "참조 › 각주",
    "reach": [
-    "menu:menu.insert › insert.pageParts › insert.endnote",
     "keys:Mod+Alt+D"
    ]
   },
@@ -4778,7 +4785,7 @@
    "ribbon": "References › Captions",
    "koRibbon": "참조 › 캡션",
    "reach": [
-    "menu:menu.insert › insert.pageParts › insert.caption"
+    "menu:menu.insert › insert.pageParts › insert.inlineCaption"
    ]
   },
   "references.updateFields": {
@@ -6131,10 +6138,15 @@
    ]
   },
   "insert.wordArt": {
-   "label": "Decorative Text",
-   "ko": "장식 텍스트",
+   "label": "Decorative text",
+   "ko": "꾸민 글자",
    "ribbon": "Insert › Text",
    "koRibbon": "삽입 › 텍스트",
+   "aka": [
+    "WordArt",
+    "Word art",
+    "워드아트"
+   ],
    "reach": [
     "menu:menu.insert › insert.drawing › insert.wordArt"
    ]
@@ -6289,7 +6301,7 @@
    "ribbon": "Review › Accessibility",
    "koRibbon": "검토 › 접근성",
    "reach": [
-    "search"
+    "menu:menu.tools › tools.accessibility"
    ]
   },
   "file.inspect": {
@@ -6479,7 +6491,7 @@
     "꼬리말"
    ],
    "reach": [
-    "menu:menu.format › format.headersFooters › format.headerFooterMargins"
+    "menu:menu.format › format.headersFooters"
    ]
   },
   "table.cellMargins": {
@@ -7179,6 +7191,11 @@
     "menu:menu.file › sheets.settings"
    ]
   },
+  "file.region": {
+   "label": "Region of the Workbook",
+   "ko": "통합 문서의 지역",
+   "omitted": "Not on the engine's ribbon: a command for programs — agents and the page around the engine — not for a person."
+  },
   "window.activate": {
    "label": "Switch Window",
    "ko": "창 전환",
@@ -7270,7 +7287,6 @@
    "ribbon": "Edit",
    "koRibbon": "편집",
    "reach": [
-    "menu:menu.edit › menu.selectAll",
     "keys:Cmd+A"
    ]
   },
@@ -7743,7 +7759,7 @@
    "koRibbon": "홈 › 셀 › 서식",
    "reach": [
     "menu:menu.format › format.number › number.more",
-    "tool:format.number › number.more",
+    "tool:tool.moreFormats › number.more",
     "keys:Cmd+1"
    ],
    "needs": [
@@ -7757,7 +7773,7 @@
    "koRibbon": "홈 › 맞춤",
    "reach": [
     "menu:menu.format › format.alignment › format.left",
-    "tool:format.align › format.left",
+    "tool:tool.horizontalAlign › format.left",
     "keys:Cmd+L"
    ]
   },
@@ -7768,7 +7784,7 @@
    "koRibbon": "홈 › 맞춤",
    "reach": [
     "menu:menu.format › format.alignment › format.center",
-    "tool:format.align › format.center",
+    "tool:tool.horizontalAlign › format.center",
     "keys:Cmd+E"
    ]
   },
@@ -7779,7 +7795,7 @@
    "koRibbon": "홈 › 맞춤",
    "reach": [
     "menu:menu.format › format.alignment › format.right",
-    "tool:format.align › format.right"
+    "tool:tool.horizontalAlign › format.right"
    ]
   },
   "home.justify": {
@@ -7798,7 +7814,7 @@
    "koRibbon": "홈 › 맞춤",
    "reach": [
     "menu:menu.format › format.alignment › format.top",
-    "tool:format.valign › format.top"
+    "tool:tool.verticalAlign › format.top"
    ]
   },
   "home.alignMiddle": {
@@ -7808,7 +7824,7 @@
    "koRibbon": "홈 › 맞춤",
    "reach": [
     "menu:menu.format › format.alignment › format.middle",
-    "tool:format.valign › format.middle"
+    "tool:tool.verticalAlign › format.middle"
    ]
   },
   "home.alignBottom": {
@@ -7818,7 +7834,7 @@
    "koRibbon": "홈 › 맞춤",
    "reach": [
     "menu:menu.format › format.alignment › format.bottom",
-    "tool:format.valign › format.bottom"
+    "tool:tool.verticalAlign › format.bottom"
    ]
   },
   "home.wrapText": {
@@ -7829,7 +7845,7 @@
    "reach": [
     "menu:menu.format › format.wrap › wrap.overflow",
     "menu:menu.format › format.wrap › wrap.wrap",
-    "tool:format.wrap › wrap.wrap"
+    "tool:tool.textWrap › wrap.wrap"
    ]
   },
   "home.shrinkToFit": {
@@ -7879,25 +7895,25 @@
     "menu:menu.format › format.rotate › rotate.tiltDown",
     "menu:menu.format › format.rotate › rotate.tiltUp",
     "menu:menu.format › format.rotate › rotate.up",
-    "tool:format.rotate › rotate.custom › menu.item(-15°)",
-    "tool:format.rotate › rotate.custom › menu.item(-30°)",
-    "tool:format.rotate › rotate.custom › menu.item(-45°)",
-    "tool:format.rotate › rotate.custom › menu.item(-60°)",
-    "tool:format.rotate › rotate.custom › menu.item(-75°)",
-    "tool:format.rotate › rotate.custom › menu.item(-90°)",
-    "tool:format.rotate › rotate.custom › menu.item(0°)",
-    "tool:format.rotate › rotate.custom › menu.item(15°)",
-    "tool:format.rotate › rotate.custom › menu.item(30°)",
-    "tool:format.rotate › rotate.custom › menu.item(45°)",
-    "tool:format.rotate › rotate.custom › menu.item(60°)",
-    "tool:format.rotate › rotate.custom › menu.item(75°)",
-    "tool:format.rotate › rotate.custom › menu.item(90°)",
-    "tool:format.rotate › rotate.down",
-    "tool:format.rotate › rotate.none",
-    "tool:format.rotate › rotate.stacked",
-    "tool:format.rotate › rotate.tiltDown",
-    "tool:format.rotate › rotate.tiltUp",
-    "tool:format.rotate › rotate.up"
+    "tool:tool.textRotation › rotate.custom › menu.item(-15°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(-30°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(-45°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(-60°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(-75°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(-90°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(0°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(15°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(30°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(45°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(60°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(75°)",
+    "tool:tool.textRotation › rotate.custom › menu.item(90°)",
+    "tool:tool.textRotation › rotate.down",
+    "tool:tool.textRotation › rotate.none",
+    "tool:tool.textRotation › rotate.stacked",
+    "tool:tool.textRotation › rotate.tiltDown",
+    "tool:tool.textRotation › rotate.tiltUp",
+    "tool:tool.textRotation › rotate.up"
    ],
    "needs": [
     "angle"
@@ -7964,21 +7980,21 @@
     "menu:menu.format › format.number › number.scientific",
     "menu:menu.format › format.number › number.text",
     "menu:menu.format › format.number › number.time",
-    "tool:format.number › number.accounting",
-    "tool:format.number › number.automatic",
-    "tool:format.number › number.currency",
-    "tool:format.number › number.currencyRounded",
-    "tool:format.number › number.custom",
-    "tool:format.number › number.date",
-    "tool:format.number › number.dateTime",
-    "tool:format.number › number.duration",
-    "tool:format.number › number.financial",
-    "tool:format.number › number.number",
-    "tool:format.number › number.percent",
-    "tool:format.number › number.scientific",
-    "tool:format.number › number.text",
-    "tool:format.number › number.time",
-    "tool:number.currency"
+    "tool:tool.currency",
+    "tool:tool.moreFormats › number.accounting",
+    "tool:tool.moreFormats › number.automatic",
+    "tool:tool.moreFormats › number.currency",
+    "tool:tool.moreFormats › number.currencyRounded",
+    "tool:tool.moreFormats › number.custom",
+    "tool:tool.moreFormats › number.date",
+    "tool:tool.moreFormats › number.dateTime",
+    "tool:tool.moreFormats › number.duration",
+    "tool:tool.moreFormats › number.financial",
+    "tool:tool.moreFormats › number.number",
+    "tool:tool.moreFormats › number.percent",
+    "tool:tool.moreFormats › number.scientific",
+    "tool:tool.moreFormats › number.text",
+    "tool:tool.moreFormats › number.time"
    ],
    "needs": [
     "format"
@@ -7999,7 +8015,7 @@
    "ribbon": "Home › Number",
    "koRibbon": "홈 › 번호",
    "reach": [
-    "tool:number.percent",
+    "tool:tool.percent",
     "keys:Ctrl+Shift+%"
    ]
   },
@@ -8072,7 +8088,7 @@
    "ribbon": "Home › Cells › Format",
    "koRibbon": "홈 › 셀 › 서식",
    "reach": [
-    "menu:menu.format › format.rowHeight"
+    "search"
    ]
   },
   "home.autofitColumnWidth": {
@@ -8081,7 +8097,7 @@
    "ribbon": "Home › Cells › Format",
    "koRibbon": "홈 › 셀 › 서식",
    "reach": [
-    "menu:menu.format › format.columnWidth"
+    "search"
    ]
   },
   "home.defaultWidth": {
@@ -8436,18 +8452,8 @@
    "ribbon": "Insert › Charts",
    "koRibbon": "삽입 › 차트",
    "reach": [
-    "menu:menu.insert › insert.chart › chart.area",
-    "menu:menu.insert › insert.chart › chart.bar",
-    "menu:menu.insert › insert.chart › chart.column",
-    "menu:menu.insert › insert.chart › chart.line",
-    "menu:menu.insert › insert.chart › chart.pie",
-    "menu:menu.insert › insert.chart › chart.scatter",
-    "tool:insert.chart › chart.area",
-    "tool:insert.chart › chart.bar",
-    "tool:insert.chart › chart.column",
-    "tool:insert.chart › chart.line",
-    "tool:insert.chart › chart.pie",
-    "tool:insert.chart › chart.scatter"
+    "menu:menu.insert › insert.chart",
+    "tool:tool.insertChart"
    ]
   },
   "insert.recommendedCharts": {
@@ -8599,7 +8605,7 @@
    "koRibbon": "검토 › 댓글",
    "reach": [
     "menu:menu.insert › insert.comment",
-    "tool:tool.addComment",
+    "tool:tool.insertComment",
     "keys:Cmd+Shift+F2"
    ],
    "needs": [
@@ -8640,7 +8646,7 @@
    "ribbon": "Insert › Symbols",
    "koRibbon": "삽입 › 기호",
    "reach": [
-    "menu:menu.insert › insert.emoji › menu.item"
+    "menu:menu.insert › insert.emoji"
    ],
    "needs": [
     "char"
@@ -8652,33 +8658,9 @@
    "ribbon": "Home › Styles",
    "koRibbon": "홈 › 스타일",
    "reach": [
-    "menu:menu.format › format.conditional › rule.bars",
-    "menu:menu.format › format.conditional › rule.blank",
-    "menu:menu.format › format.conditional › rule.contains",
-    "menu:menu.format › format.conditional › rule.duplicate",
-    "menu:menu.format › format.conditional › rule.equal",
-    "menu:menu.format › format.conditional › rule.filled",
-    "menu:menu.format › format.conditional › rule.greater",
-    "menu:menu.format › format.conditional › rule.less",
-    "menu:menu.format › format.conditional › rule.scale",
-    "tool:tool.fill › format.conditional › rule.bars",
-    "tool:tool.fill › format.conditional › rule.blank",
-    "tool:tool.fill › format.conditional › rule.contains",
-    "tool:tool.fill › format.conditional › rule.duplicate",
-    "tool:tool.fill › format.conditional › rule.equal",
-    "tool:tool.fill › format.conditional › rule.filled",
-    "tool:tool.fill › format.conditional › rule.greater",
-    "tool:tool.fill › format.conditional › rule.less",
-    "tool:tool.fill › format.conditional › rule.scale",
-    "tool:tool.textColour › format.conditional › rule.bars",
-    "tool:tool.textColour › format.conditional › rule.blank",
-    "tool:tool.textColour › format.conditional › rule.contains",
-    "tool:tool.textColour › format.conditional › rule.duplicate",
-    "tool:tool.textColour › format.conditional › rule.equal",
-    "tool:tool.textColour › format.conditional › rule.filled",
-    "tool:tool.textColour › format.conditional › rule.greater",
-    "tool:tool.textColour › format.conditional › rule.less",
-    "tool:tool.textColour › format.conditional › rule.scale"
+    "menu:menu.format › format.conditional",
+    "tool:tool.fill › format.conditional",
+    "tool:tool.textColour › format.conditional"
    ],
    "needs": [
     "rule"
@@ -8690,9 +8672,9 @@
    "ribbon": "Home › Styles › Conditional Formatting",
    "koRibbon": "홈 › 스타일 › 조건부 서식",
    "reach": [
-    "menu:menu.format › format.conditional › rule.clear",
-    "tool:tool.fill › format.conditional › rule.clear",
-    "tool:tool.textColour › format.conditional › rule.clear"
+    "menu:menu.format › format.conditional",
+    "tool:tool.fill › format.conditional",
+    "tool:tool.textColour › format.conditional"
    ]
   },
   "home.manageRules": {
@@ -8701,7 +8683,9 @@
    "ribbon": "Home › Styles › Conditional Formatting",
    "koRibbon": "홈 › 스타일 › 조건부 서식",
    "reach": [
-    "search"
+    "menu:menu.format › format.conditional",
+    "tool:tool.fill › format.conditional",
+    "tool:tool.textColour › format.conditional"
    ]
   },
   "insert.button": {
@@ -8849,10 +8833,7 @@
    "ribbon": "Data › Data Tools",
    "koRibbon": "데이터 › 데이터 도구",
    "reach": [
-    "menu:menu.data › data.split › split.comma",
-    "menu:menu.data › data.split › split.semicolon",
-    "menu:menu.data › data.split › split.space",
-    "menu:menu.data › data.split › split.tab"
+    "menu:menu.data › data.split"
    ]
   },
   "data.validation": {
@@ -8901,7 +8882,7 @@
    "ribbon": "Data › Outline",
    "koRibbon": "데이터 › 개요",
    "reach": [
-    "menu:menu.view › view.group › group.undo",
+    "menu:menu.view › view.group › view.ungroup",
     "keys:Cmd+Shift+J"
    ]
   },
@@ -9523,13 +9504,7 @@
    "ribbon": "Page Layout › Themes",
    "koRibbon": "페이지 레이아웃 › 테마",
    "reach": [
-    "menu:menu.format › format.theme › menu.item(Craft)",
-    "menu:menu.format › format.theme › menu.item(Ember)",
-    "menu:menu.format › format.theme › menu.item(Graphite)",
-    "menu:menu.format › format.theme › menu.item(Meadow)",
-    "menu:menu.format › format.theme › menu.item(Ocean)",
-    "menu:menu.format › format.theme › menu.item(Orchid)",
-    "menu:menu.format › format.theme › menu.item(Slate)"
+    "menu:menu.format › format.theme"
    ]
   },
   "document.inspect": {
@@ -10220,10 +10195,15 @@
    ]
   },
   "insert.wordArt": {
-   "label": "WordArt",
-   "ko": "WordArt",
+   "label": "Decorative text",
+   "ko": "꾸민 글자",
    "ribbon": "Insert › Text",
    "koRibbon": "삽입 › 텍스트",
+   "aka": [
+    "WordArt",
+    "Word art",
+    "워드아트"
+   ],
    "reach": [
     "search"
    ]
@@ -10746,7 +10726,7 @@
    "ribbon": "Page Layout › Page Setup",
    "koRibbon": "페이지 레이아웃 › 페이지 설정",
    "reach": [
-    "menu:menu.file › menu.pageSetup"
+    "search"
    ]
   },
   "analysis.addTotal": {
@@ -10939,12 +10919,7 @@
    "ko": "내보내기…",
    "ribbon": "File",
    "koRibbon": "파일",
-   "reach": [
-    "search"
-   ],
-   "needs": [
-    "path"
-   ]
+   "omitted": "The engine's Export window (app.exportDialog) asks for the format and hands the file over."
   },
   "file.info": {
    "label": "Info",
@@ -11138,9 +11113,9 @@
     "menu:menu.insert › slides.new",
     "menu:menu.slide › slides.new",
     "tool:slides.new",
-    "tool:slides.new › layout.blank",
-    "tool:slides.new › layout.titleAndContent",
-    "tool:slides.new › layout.titleSlide",
+    "tool:slides.new › slides.newLayout(Blank)",
+    "tool:slides.new › slides.newLayout(Title Slide)",
+    "tool:slides.new › slides.newLayout(Title and Content)",
     "keys:Cmd+Shift+N"
    ]
   },
@@ -11229,12 +11204,12 @@
    "ribbon": "Home › Slides",
    "koRibbon": "홈 › 슬라이드",
    "reach": [
-    "menu:menu.slide › slides.layout › layout.blank",
-    "menu:menu.slide › slides.layout › layout.titleAndContent",
-    "menu:menu.slide › slides.layout › layout.titleSlide",
-    "tool:slides.layout › layout.blank",
-    "tool:slides.layout › layout.titleAndContent",
-    "tool:slides.layout › layout.titleSlide"
+    "menu:menu.slide › slides.layout › slides.layout(Blank)",
+    "menu:menu.slide › slides.layout › slides.layout(Title Slide)",
+    "menu:menu.slide › slides.layout › slides.layout(Title and Content)",
+    "tool:slides.layout › slides.layout(Blank)",
+    "tool:slides.layout › slides.layout(Title Slide)",
+    "tool:slides.layout › slides.layout(Title and Content)"
    ],
    "needs": [
     "layout"
@@ -11728,10 +11703,15 @@
    ]
   },
   "insert.wordArt": {
-   "label": "Decorative Text",
-   "ko": "장식 텍스트",
+   "label": "Decorative text",
+   "ko": "꾸민 글자",
    "ribbon": "Insert › Text",
    "koRibbon": "삽입 › 텍스트",
+   "aka": [
+    "WordArt",
+    "Word art",
+    "워드아트"
+   ],
    "reach": [
     "menu:menu.insert › insert.wordArt"
    ]
@@ -11822,7 +11802,7 @@
    "ribbon": "Insert › Illustrations",
    "koRibbon": "삽입 › 일러스트레이션",
    "reach": [
-    "menu:menu.insert › insert.diagram"
+    "search"
    ]
   },
   "insert.actionButton": {
@@ -13311,18 +13291,8 @@
    "ribbon": "Design › Themes",
    "koRibbon": "디자인 › 테마",
    "reach": [
-    "menu:menu.slide › slides.theme › menu.item(DeckCraft)",
-    "menu:menu.slide › slides.theme › menu.item(Ember)",
-    "menu:menu.slide › slides.theme › menu.item(Harbor)",
-    "menu:menu.slide › slides.theme › menu.item(Meadow)",
-    "menu:menu.slide › slides.theme › menu.item(Nocturne)",
-    "menu:menu.slide › slides.theme › menu.item(Paper)",
-    "tool:slides.theme › menu.item(DeckCraft)",
-    "tool:slides.theme › menu.item(Ember)",
-    "tool:slides.theme › menu.item(Harbor)",
-    "tool:slides.theme › menu.item(Meadow)",
-    "tool:slides.theme › menu.item(Nocturne)",
-    "tool:slides.theme › menu.item(Paper)"
+    "menu:menu.slide › slides.theme",
+    "tool:slides.theme"
    ],
    "needs": [
     "name"
@@ -13334,7 +13304,8 @@
    "ribbon": "Design › Themes",
    "koRibbon": "디자인 › 테마",
    "reach": [
-    "search"
+    "menu:menu.slide › slides.theme",
+    "tool:slides.theme"
    ],
    "needs": [
     "path"
@@ -13587,26 +13558,8 @@
    "ribbon": "Transitions › Transition to This Slide",
    "koRibbon": "전환 › 이 슬라이드로 전환",
    "reach": [
-    "menu:menu.slide › slides.transition › transition.cover",
-    "menu:menu.slide › slides.transition › transition.fade",
-    "menu:menu.slide › slides.transition › transition.flash",
-    "menu:menu.slide › slides.transition › transition.morph",
-    "menu:menu.slide › slides.transition › transition.none",
-    "menu:menu.slide › slides.transition › transition.push",
-    "menu:menu.slide › slides.transition › transition.reveal",
-    "menu:menu.slide › slides.transition › transition.split",
-    "menu:menu.slide › slides.transition › transition.uncover",
-    "menu:menu.slide › slides.transition › transition.wipe",
-    "tool:slides.transitionChange › transition.cover",
-    "tool:slides.transitionChange › transition.fade",
-    "tool:slides.transitionChange › transition.flash",
-    "tool:slides.transitionChange › transition.morph",
-    "tool:slides.transitionChange › transition.none",
-    "tool:slides.transitionChange › transition.push",
-    "tool:slides.transitionChange › transition.reveal",
-    "tool:slides.transitionChange › transition.split",
-    "tool:slides.transitionChange › transition.uncover",
-    "tool:slides.transitionChange › transition.wipe"
+    "menu:menu.slide › slides.transition",
+    "tool:slides.transitionChange"
    ],
    "needs": [
     "kind"
@@ -13618,7 +13571,8 @@
    "ribbon": "Transitions › Transition to This Slide",
    "koRibbon": "전환 › 이 슬라이드로 전환",
    "reach": [
-    "search"
+    "menu:menu.slide › slides.transition",
+    "tool:slides.transitionChange"
    ],
    "needs": [
     "option"
@@ -13630,7 +13584,8 @@
    "ribbon": "Transitions › Timing",
    "koRibbon": "전환 › 타이밍",
    "reach": [
-    "search"
+    "menu:menu.slide › slides.transition",
+    "tool:slides.transitionChange"
    ]
   },
   "transition.sound": {
@@ -13648,8 +13603,8 @@
    "ribbon": "Transitions › Timing",
    "koRibbon": "전환 › 타이밍",
    "reach": [
-    "menu:menu.slide › slides.transition › transition.all",
-    "tool:slides.transitionChange › transition.all"
+    "menu:menu.slide › slides.transition",
+    "tool:slides.transitionChange"
    ]
   },
   "transition.list": {
@@ -13662,7 +13617,8 @@
    "ribbon": "Animations › Animation",
    "koRibbon": "애니메이션 › 애니메이션",
    "reach": [
-    "search"
+    "menu:menu.insert › insert.animation",
+    "menu:menu.view › slides.motion"
    ],
    "needs": [
     "effect"
@@ -13674,7 +13630,8 @@
    "ribbon": "Animations › Advanced Animation",
    "koRibbon": "애니메이션 › 고급 애니메이션",
    "reach": [
-    "search"
+    "menu:menu.insert › insert.animation",
+    "menu:menu.view › slides.motion"
    ],
    "needs": [
     "effect"
@@ -13686,7 +13643,8 @@
    "ribbon": "Animation Pane",
    "koRibbon": "애니메이션 창",
    "reach": [
-    "search"
+    "menu:menu.insert › insert.animation",
+    "menu:menu.view › slides.motion"
    ],
    "needs": [
     "index"
@@ -13698,7 +13656,8 @@
    "ribbon": "Animations › Timing",
    "koRibbon": "애니메이션 › 타이밍",
    "reach": [
-    "search"
+    "menu:menu.insert › insert.animation",
+    "menu:menu.view › slides.motion"
    ],
    "needs": [
     "index",
@@ -13711,7 +13670,8 @@
    "ribbon": "Animations › Timing",
    "koRibbon": "애니메이션 › 타이밍",
    "reach": [
-    "search"
+    "menu:menu.insert › insert.animation",
+    "menu:menu.view › slides.motion"
    ]
   },
   "animation.options": {
@@ -13720,7 +13680,8 @@
    "ribbon": "Animations › Animation",
    "koRibbon": "애니메이션 › 애니메이션",
    "reach": [
-    "search"
+    "menu:menu.insert › insert.animation",
+    "menu:menu.view › slides.motion"
    ]
   },
   "animation.clear": {
@@ -14060,7 +14021,7 @@
    "ribbon": "Review › Accessibility",
    "koRibbon": "검토 › 접근성",
    "reach": [
-    "search"
+    "menu:menu.tools › tools.accessibility"
    ]
   },
   "review.spelling": {
@@ -14388,7 +14349,7 @@
    "label": "Zoom In",
    "ko": "확대",
    "reach": [
-    "menu:menu.view › view.zoom › view.zoomIn",
+    "menu:menu.view › view.zoomMenu › view.zoomIn",
     "keys:Cmd+="
    ]
   },
@@ -14396,7 +14357,7 @@
    "label": "Zoom Out",
    "ko": "축소",
    "reach": [
-    "menu:menu.view › view.zoom › view.zoomOut",
+    "menu:menu.view › view.zoomMenu › view.zoomOut",
     "keys:Cmd+-"
    ]
   },
@@ -14404,13 +14365,13 @@
    "label": "Set Zoom",
    "ko": "확대/축소 설정",
    "reach": [
-    "menu:menu.view › view.zoom › menu.item(100%)",
-    "menu:menu.view › view.zoom › menu.item(125%)",
-    "menu:menu.view › view.zoom › menu.item(150%)",
-    "menu:menu.view › view.zoom › menu.item(200%)",
-    "menu:menu.view › view.zoom › menu.item(50%)",
-    "menu:menu.view › view.zoom › menu.item(75%)",
-    "menu:menu.view › view.zoom › menu.item(90%)",
+    "menu:menu.view › view.zoomMenu › menu.item(100%)",
+    "menu:menu.view › view.zoomMenu › menu.item(125%)",
+    "menu:menu.view › view.zoomMenu › menu.item(150%)",
+    "menu:menu.view › view.zoomMenu › menu.item(200%)",
+    "menu:menu.view › view.zoomMenu › menu.item(50%)",
+    "menu:menu.view › view.zoomMenu › menu.item(75%)",
+    "menu:menu.view › view.zoomMenu › menu.item(90%)",
     "tool:view.zoom › menu.item(100%)",
     "tool:view.zoom › menu.item(125%)",
     "tool:view.zoom › menu.item(150%)",
@@ -14431,7 +14392,7 @@
    "label": "Fit to Window",
    "ko": "창에 맞추기",
    "reach": [
-    "menu:menu.view › view.zoom › view.fit",
+    "menu:menu.view › view.zoomMenu › view.fit",
     "tool:view.zoom › view.fit"
    ]
   },
@@ -14440,10 +14401,8 @@
    "ko": "작업창",
    "reach": [
     "menu:menu.format › format.options",
-    "menu:menu.insert › insert.animation",
     "menu:menu.slide › slides.background",
-    "menu:menu.view › menu.comments › menu.showComments",
-    "menu:menu.view › slides.motion"
+    "menu:menu.view › menu.comments › menu.showComments"
    ]
   },
   "review.thesaurusPane": {
@@ -14606,17 +14565,19 @@
   "app.exportDialog": {
    "label": "Export…",
    "ko": "내보내기…",
+   "aka": [
+    "다른 형식으로 다운로드",
+    "Download in another format",
+    "GIF"
+   ],
    "reach": [
-    "menu:menu.file › menu.download › format.others"
+    "search"
    ]
   },
   "app.browseThemeDialog": {
    "label": "Browse for Themes…",
    "ko": "테마 찾아보기…",
-   "reach": [
-    "menu:menu.slide › slides.theme › slides.importTheme",
-    "tool:slides.theme › slides.importTheme"
-   ]
+   "omitted": "Not on the engine's ribbon: a command for programs — agents and the page around the engine — not for a person."
   },
   "app.compareDialog": {
    "label": "Compare…",
@@ -14630,7 +14591,6 @@
     "menu:menu.file › menu.pageSetup",
     "menu:menu.insert › insert.headerFooter",
     "menu:menu.insert › insert.symbol",
-    "menu:menu.tools › tools.accessibility",
     "menu:menu.tools › tools.spellCheck › tools.check"
    ],
    "needs": [

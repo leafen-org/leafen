@@ -1,6 +1,6 @@
-// Tools › Q&A history, as the original's side sheet: a presentation's
-// audience question sessions, the newest first, each when it was, who
-// presented, and its questions with their votes (audience.ts).
+// Tools › Q&A history, a side sheet: a presentation's audience question
+// sessions, the newest first, each when it was, who presented, and its
+// questions with their votes (audience.ts).
 import { useEffect, useState } from "react";
 import { CloseIcon, CommentIcon } from "@leafen/shared-web/icons";
 import { refused, sessionsOf, type Session } from "./audience";
@@ -24,12 +24,12 @@ export function QuestionsHistory({ fileId, onClose }: { fileId: string; onClose:
         <details key={session.id} className="qa-session">
           <summary>
             <strong>{when(session.startedTime)}</strong>
-            <small>{t("qa.sessionOf", { name: session.presenter, n: session.questions.length })}</small>
+            <small>{t("qa.sessionOf", { name: session.presenter, n: session.questions.length, count: session.questions.length })}</small>
           </summary>
           <ol className="qa-questions">
             {session.questions.map((one) => (
               <li key={one.id}>
-                <p>{one.text}</p>
+                <p data-own-words>{one.text}</p>
                 <div className="qa-meta"><small>{one.askedBy || t("qa.anonymous")}</small><small>▲ {one.likes} · ▼ {one.dislikes}</small></div>
               </li>
             ))}

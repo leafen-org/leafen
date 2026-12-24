@@ -1,0 +1,122 @@
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index 806e3cd..fa82917 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -37,6 +37,7 @@ impl SheetApp {
+             editor: None,
+             text_box_editor: None,
+             dialog: None,
++            dialog_rect: None,
+             backstage: None,
+             message: None,
+             toast: None,
+diff --git a/crates/ui-egui/src/control.rs b/crates/ui-egui/src/control.rs
+index 0fc6bf5..9db6f00 100644
+--- a/crates/ui-egui/src/control.rs
++++ b/crates/ui-egui/src/control.rs
+@@ -150,6 +150,9 @@ pub fn inspect(app: &SheetApp, ctx: &egui::Context) -> Json {
+         "scroll": [v.scroll.x, v.scroll.y],
+         "editor": app.editor.as_ref().map(|e| editor_json(app, e)),
+         "dialog": app.dialog.as_ref().map(|d| json!({"name": d.name, "title": d.title, "values": d.values, "tab": d.tab})),
++        // Where it is, in the window's points, so a page that hosts the canvas can leave it in view
++        // and cover the rest.
++        "dialogRect": app.dialog.as_ref().and(app.dialog_rect).map(|c| json!([c.left(), c.top(), c.width(), c.height()])),
+         "backstage": app.backstage.as_ref().map(|b| b.page.id()),
+         "message": app.message.as_ref().map(|(t, m)| json!({"title": t, "text": m})),
+         "selectedObject": app.selected_object,
+diff --git a/crates/ui-egui/src/dialogs/show.rs b/crates/ui-egui/src/dialogs/show.rs
+index d2f1f0b..6f007ea 100644
+--- a/crates/ui-egui/src/dialogs/show.rs
++++ b/crates/ui-egui/src/dialogs/show.rs
+@@ -145,10 +145,14 @@ fn command_error(app: &mut SheetApp, d: &mut Dialog, e: String) {
+ 
+ /// Takes and draws the active dialog, dispatches its body by name, consumes picture-inbox results, runs OK/confirm commands, handles Esc/close and restores the back-dialog stack.
+ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
+-    let Some(mut d) = app.dialog.take() else { return };
++    let Some(mut d) = app.dialog.take() else {
++        app.dialog_rect = None;
++        return;
++    };
+     let home = app.ui_window();
+     // The macro step editor is a large resizable window of its own.
+     if d.name == "macroEditor" {
++        app.dialog_rect = None;
+         let mut open = true;
+         crate::macro_editor::window(app, ctx, &mut d, &mut open);
+         if !open {
+@@ -404,7 +408,9 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
+                 _ => form(app, ui, &mut d, &mut confirm, &mut open),
+             }
+         });
+-    window_shown(ctx, &mut d, collapsed.is_some(), shown.map(|r| r.response.rect));
++    let rect = shown.map(|r| r.response.rect);
++    window_shown(ctx, &mut d, collapsed.is_some(), rect);
++    app.dialog_rect = rect;
+     // Hyperlinks inside dialogs (About ▸ Contributors) open through the host's `open_url`, since
+     // the native shell has no browser integration of its own.
+     if let Some(open_url) = &app.services.open_url {
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index b07d0e7..92caeb8 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -253,6 +253,8 @@ pub struct SheetApp {
+     pub editor: Option<editor::EditState>,
+     pub text_box_editor: Option<text_box::EditState>,
+     pub dialog: Option<dialogs::Dialog>,
++    /// Where the open dialog was drawn last frame, in the window's points (`ui.inspect`'s `dialogRect`).
++    pub dialog_rect: Option<egui::Rect>,
+     /// The File tab's Backstage view, when open (UI-only; replaces the ribbon, grid and tabs).
+     pub backstage: Option<backstage::Backstage>,
+     pub message: Option<(String, String)>,
+diff --git a/crates/ui-egui/tests/it/dialog_rect.rs b/crates/ui-egui/tests/it/dialog_rect.rs
+new file mode 100644
+index 0000000..1aee4bb
+--- /dev/null
++++ b/crates/ui-egui/tests/it/dialog_rect.rs
+@@ -0,0 +1,34 @@
++//! `ui.inspect` says where an open dialog is, inside the window, so a page hosting the canvas can
++//! cover the rest of the app around it; with none open it says nothing.
++
++use gridcraft_engine::Session;
++use gridcraft_ui_egui::SheetApp;
++use serde_json::json;
++
++type Harness = egui_kittest::Harness<'static, SheetApp>;
++
++#[test]
++fn inspect_says_where_the_dialog_is() {
++    let mut s = Session::new();
++    s.new_workbook();
++    let app = crate::common::app(s);
++    let mut h: Harness = crate::common::builder().with_size(egui::vec2(1200.0, 800.0)).build_ui_state(
++        |ui, app: &mut SheetApp| {
++            let ctx = ui.ctx().clone();
++            app.logic(&ctx);
++            app.ui(ui);
++        },
++        app,
++    );
++    h.run_steps(4);
++    let seen = |h: &Harness| gridcraft_ui_egui::control::inspect(h.state(), &h.ctx);
++    assert!(seen(&h)["dialogRect"].is_null(), "no dialog");
++    h.state_mut().open_dialog("formatCells", json!({}));
++    h.run_steps(4);
++    let at: Vec<f64> = seen(&h)["dialogRect"].as_array().expect("the Format Cells dialog's rect").iter().map(|v| v.as_f64().unwrap()).collect();
++    assert!(at[2] > 300.0 && at[3] > 100.0, "{at:?}");
++    assert!(at[0] >= 0.0 && at[1] >= 0.0 && at[0] + at[2] <= 1200.0 && at[1] + at[3] <= 800.0, "{at:?}");
++    h.state_mut().dialog = None;
++    h.run_steps(2);
++    assert!(seen(&h)["dialogRect"].is_null(), "closed");
++}
+diff --git a/crates/ui-egui/tests/it/main.rs b/crates/ui-egui/tests/it/main.rs
+index 62e4734..3e9b9fa 100644
+--- a/crates/ui-egui/tests/it/main.rs
++++ b/crates/ui-egui/tests/it/main.rs
+@@ -33,6 +33,7 @@ mod dialog_button_row;
+ mod dialog_confirm;
+ mod dialog_focus;
+ mod dialog_move;
++mod dialog_rect;
+ mod drag_cursor;
+ mod equation_editor;
+ mod error_checking_menu;

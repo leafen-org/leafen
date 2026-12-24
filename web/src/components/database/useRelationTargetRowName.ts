@@ -14,8 +14,8 @@ const known = new Map<string, Promise<TargetRowName>>();
 
 /**
  * What a relation's target database calls its rows without a name, which its
- * picker and chips show: its default template's name, as the picker shows a
- * task tracker's "신규 작업", else "새 작업" in a task database, else nothing of its own
+ * picker and chips show: its default template's name, else "새 작업" in a task
+ * database, else nothing of its own
  * (pageDisplayTitle). Read once a row without a name is to be shown, and only by
  * someone who can edit that database; a relation to its own database names them
  * as its view does. Read while the server doesn't answer, it is read again once

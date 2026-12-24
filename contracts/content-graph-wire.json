@@ -38,6 +38,11 @@
       "value": 255
     },
     {
+      "goName": "maxGraphBlockIdentifierLength",
+      "tsName": "blockIdentifierLength",
+      "value": 4096
+    },
+    {
       "goName": "maxGraphPositionLength",
       "tsName": "positionLength",
       "value": 255
@@ -50,7 +55,7 @@
     {
       "goName": "maxGraphCursorBytes",
       "tsName": "cursorBytes",
-      "value": 1024
+      "value": 16384
     },
     {
       "goName": "maxGraphDatabaseDeletes",
@@ -93,6 +98,21 @@
       "goName": "errorCodeGraphReferenceInvalid",
       "tsName": "referenceInvalid",
       "value": "LEAFEN_GRAPH_REFERENCE_INVALID"
+    },
+    {
+      "goName": "errorCodeGraphOwnSourcesOnly",
+      "tsName": "ownSourcesOnly",
+      "value": "LEAFEN_GRAPH_DATABASE_OWN_SOURCES_ONLY"
+    },
+    {
+      "goName": "errorCodeGraphNoMoreOwnSources",
+      "tsName": "noMoreOwnSources",
+      "value": "LEAFEN_GRAPH_DATABASE_NO_MORE_OWN_SOURCES"
+    },
+    {
+      "goName": "errorCodeGraphDatabaseFilled",
+      "tsName": "databaseFilled",
+      "value": "LEAFEN_GRAPH_DATABASE_FILLED"
     },
     {
       "goName": "errorCodeGraphMutationFailed",
@@ -183,6 +203,11 @@
       "goName": "errorCodeGraphChangeTooLarge",
       "tsName": "changeTooLarge",
       "value": "LEAFEN_GRAPH_CHANGE_TOO_LARGE"
+    },
+    {
+      "goName": "errorCodeGraphBlockKindKept",
+      "tsName": "blockKindKept",
+      "value": "LEAFEN_GRAPH_BLOCK_KIND_KEPT"
     }
   ],
   "enums": [
@@ -673,6 +698,33 @@
         "child_database",
         "inline_database",
         "table_row"
+      ]
+    },
+    {
+      "goName": "graphUnturnedBlockTypes",
+      "tsName": "graphUnturnedBlockTypes",
+      "enum": "GraphBlockType",
+      "values": [
+        "divider",
+        "table_of_contents",
+        "breadcrumb",
+        "link_to_page",
+        "synced_block",
+        "tab",
+        "button",
+        "table",
+        "table_row",
+        "column",
+        "bookmark",
+        "link_preview",
+        "image",
+        "video",
+        "audio",
+        "pdf",
+        "file",
+        "embed",
+        "inline_database",
+        "child_database"
       ]
     },
     {
@@ -1529,6 +1581,13 @@
           "jsonName": "restorePageConversion",
           "goType": "bool",
           "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "MadeWith",
+          "jsonName": "madeWith",
+          "goType": "[]string",
+          "tsType": "string[]",
           "optional": true
         }
       ]

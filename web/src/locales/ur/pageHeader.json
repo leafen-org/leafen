@@ -1,20 +1,20 @@
 {
   "addComment": "تبصرہ شامل کریں",
   "addCover": "کور شامل کریں",
-  "customizeLayout": "لے آؤٹ ترتیب دیں",
+  "customizeLayout": "لے آؤٹ حسبِ ضرورت بنائیں",
   "addIcon": "آئیکن شامل کریں",
   "addPageCover": "کور شامل کریں",
   "addPageComment": "تبصرہ شامل کریں",
   "addVerification": "تصدیق شامل کریں",
   "changeCover": "کور تبدیل کریں",
   "showPath": "راستہ دکھائیں",
-  "changeIcon": "صفحہ کا آئیکن تبدیل کریں",
+  "changeIcon": "صفحے کا آئیکن تبدیل کریں",
   "openAll": "سب کھولیں",
-  "pageOptions": "صفحہ کے اختیارات",
+  "pageOptions": "صفحے کے آپشنز",
   "pageTitle": "صفحے کا عنوان",
   "renamePage": "صفحے کا نام تبدیل کریں",
-  "titlePasteTooLong_one": "یہ متن عنوان کے لیے بہت طویل ہے، اس لیے چسپاں نہیں کیا گیا۔ عنوان میں زیادہ سے زیادہ {{max}} حرف آ سکتا ہے۔",
-  "titlePasteTooLong_other": "یہ متن عنوان کے لیے بہت طویل ہے، اس لیے چسپاں نہیں کیا گیا۔ عنوان میں زیادہ سے زیادہ {{max}} حروف آ سکتے ہیں۔",
+  "titlePasteTooLong_one": "یہ متن عنوان کے لیے بہت طویل ہے، اس لیے پیسٹ نہیں کیا گیا۔ عنوان میں زیادہ سے زیادہ {{max}} حرف آ سکتا ہے۔",
+  "titlePasteTooLong_other": "یہ متن عنوان کے لیے بہت طویل ہے، اس لیے پیسٹ نہیں کیا گیا۔ عنوان میں زیادہ سے زیادہ {{max}} حروف آ سکتے ہیں۔",
   "untitled": "نیا صفحہ",
   "verify": {
     "title": "صفحے کی تصدیق کریں",
@@ -47,6 +47,6 @@
   "hideDescription": "تفصیل چھپائیں",
   "showDescription": "تفصیل دکھائیں",
   "descriptionPlaceholder": "تفصیل شامل کریں…",
-  "databaseDescription": "ڈیٹابیس کی تفصیل",
+  "databaseDescription": "ڈیٹا بیس کی تفصیل",
   "addTitle": "عنوان شامل کریں"
 }

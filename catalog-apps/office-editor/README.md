@@ -45,8 +45,13 @@ connects where frames have no origin, as an app's frame in Leafen has none.
 - Fonts (`ui/fonts.js`): the word processor and the presentations carry no
   Hangul, Japanese or Chinese for a document's text, few other scripts and
   few of the fonts Office files are written in, so the page reads which a
-  file needs before it opens — by its text's letters, the languages it marks
-  and the fonts it names — and hands the engine those first. Calibri, Cambria, Arial, Times New Roman and Courier
+  file needs before it opens and hands the engine those first: the faces of
+  the letters it has (`ui/file-letters.js`: its text, its lists' numbers and
+  what else an engine draws of it), of the kinds of the fonts it names. A
+  font's name, or a language marked, asks for no script's face by itself
+  (1.0.136): Word marks an English document in the Chinese or Japanese its
+  writer's computer has, and one a tool made names a Japanese font for all
+  of East Asia, and each took 7 to 25 MB of faces nothing was drawn with. Calibri, Cambria, Arial, Times New Roman and Courier
   New are drawn with the faces as wide, letter for letter — Carlito, Caladea
   and Liberation —, which both engines know by name: lines break where they
   do in Office, and the file keeps the fonts' own names. One the person sets
@@ -59,9 +64,10 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   the other after it where some is in that. The word
   processor had the Hangul app's WOFF2 copy of Noto Sans KR until 1.0.20,
   which has no Chinese character: they showed as boxes. Japanese is drawn in
-  Noto Sans JP, Chinese in Noto Sans SC or, where the file marks Taiwan's,
-  Hong Kong's or Macao's Chinese or names their fonts, Noto Sans TC (and SC
-  beside it where it names a simplified font too); where some of it is set
+  Noto Sans JP, Chinese in Noto Sans SC or TC, by whose characters they are:
+  the language the file marks or names a font of, where its set has them all,
+  else the first whose set has (`ui/east-asian.js`). Beside Hangul or kana,
+  only those the faces of these lack ask for one more; where some of it is set
   in Mincho, Song or Ming, Noto Serif JP, SC or TC too, first where most of
   it is, and the plain face after it either way. The package doesn't carry those three (about
   50 MB): `ui/fetched-fonts.json` lists each file's place among the
@@ -77,7 +83,10 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   be had says so in a line (`failed`, 1.0.28). Where a file has more than one of Korean,
   Japanese and Chinese, the one most of its text is in comes first. A file
   with none of them gets the face of its person's screen language, where that
-  is Japanese or Chinese, else Noto Sans KR. The spreadsheet's engine takes
+  is one of the three, and nothing otherwise but where it has a sign the
+  engine's own faces lack (㎡, wide letters; in slides → and ■ too), which
+  Noto Sans KR draws. Beside another's letters, that of the person's language
+  is read ahead once the file is open. The spreadsheet's engine takes
   no font and draws with its own. Where files are chosen, the fonts most
   files in the screen's language need are read ahead (`readAhead`): its
   script's face and the faces as wide as Calibri, Arial and Times New Roman;
@@ -97,6 +106,37 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   kind (Angsana New, David, Kokila…), and Arabic Naskh beside the sans face
   where it names a Naskh font too (Traditional Arabic, B Nazanin…): the
   engines draw each such font in the face of its kind (1.0.29).
+- Emoji and signs: a file whose text has emoji also gets Noto Color Emoji,
+  which both engines draw in colour as it is (its COLR tables) — skin tones,
+  joined ones and flags too —, and one with a sign their own faces lack (➢, ☒,
+  ♞; in slides ☐ and the frame of 1️⃣) Noto Sans Symbols 2. A file without
+  them asks for neither. The word processor draws one whose plain form is a
+  sign (❤️, ☀️) as that sign, and ❤️‍🔥 as the two it is joined of.
+- What is written once a file is open (`ui/written-letters.js`): an emoji
+  picked, or a word in a script none of the file's faces has, typed or pasted,
+  drew as boxes till the file was opened again. The fonts such letters need
+  are read and handed over as they are written (`filesWritten`), the regular
+  face first and the bold one after it, and once the writing rests those of
+  the kind of the font they are set in; the engine then draws them again — the
+  presentations, which keep a slide's picture till it changes, by its size
+  going off by a hair for one frame. Till they come the letters are blank, not
+  boxes: the engine is handed a face of blank letters made in the page, the
+  heaviest there is, which it looks for a letter in last
+  (`ui/waiting-face.js`); one that can't be had shows as the box it is. The
+  face of the first of Korean, Japanese and Chinese the browser is set to is
+  read ahead once a file is open, as is the emoji's as its window opens
+  (`control.wordsSoon`).
+- Emoji Word wrote (`ui/word-emoji.js`): Word keeps an emoji it put in itself
+  twice, in a form of its own and as text, and the font it is in so too. The
+  word processor reads the text but not the font, which a save left out of the
+  file. It is handed both plainly.
+- A new document's lines: a line grows to the tallest font it is drawn in,
+  so Hangul typed after Latin letters pushed what is below it down. A document
+  made new (`templates/blank.docx`, the document home's templates) says by a
+  document variable, `LeafenLineHeightFromRunFont`, that its lines go by the
+  fonts its text names, which the word processor (0028 of `craft-patches/`) and
+  the light view read. A file without it, or one another program saved without
+  it, is laid out as before, its text and look the same.
 - Saving: the engine's Save, Ctrl+S and the bar's Save hand the file over,
   and it goes back through Leafen's save in its own format (a save over a
   newer version offers overwrite, save as a copy or open the latest). The
@@ -145,13 +185,19 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   an italic one leans 12°, as the oblique faces do. The spreadsheet counts what is being typed into
   a cell only once the cell is entered, and its Save does nothing until
   then, so the page holds it as not saved and enters the cell before saving
-  (`ui/cell-editing.js`). Keys go to what shows: the editor once it shows,
+  (`ui/cell-editing.js`). A save the page makes by itself ends no cell: it is
+  made under one opened and not typed in yet, which stays open with its caret
+  (`ui/open-cell.js`), and waits for one that is typed in. Keys go to what shows: the editor once it shows,
   else the light view they scroll, also when the frame gets the focus back,
   as after the question about a newer version. Leafen tells the page as it
   gives its frame the focus (`ui/frame-keys.js`), which a browser tells a
   frame of another process only as the first key comes, so that the first
   letter typed is in the file. Before anything in the window
-  is typed or pressed, Escape closes it (`ui/closing-key.js`).
+  is typed or pressed, Escape closes it (`ui/closing-key.js`). The spreadsheet
+  makes its letters ready anew once a cell gives the workbook a look it had
+  none of (a first date, share or bold cell), and looks at no key in the
+  drawing it does so in; it is handed the next key once it has drawn all it
+  still had to (`ui/late-keys.js`).
 - What a sheet's protection allows goes back as the file had it
   (`ui/sheet-protection.js`): the spreadsheet's engine writes objects, links
   and scenarios shut, whatever the file said of them.
@@ -248,8 +294,8 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   new tab once the person agrees, and the engines' Open — which would put
   another file in place of the page's — closes with a word on where files
   open. The engines start in the person's language and Leafen's theme where
-  they take them: the word processor both from the page's address, the
-  spreadsheet the language through its own command, the presentations the
+  they take them: the word processor and the spreadsheet the language
+  through their own commands (`fitLanguage`), the presentations the
   dark theme through theirs (they have no catalogs: the page hands their
   empty notes field the original's words in Korean, 발표자 노트를 추가하려면
   클릭하세요., and leaves their own in English). The word
@@ -320,6 +366,8 @@ release's):
 | `noto-sans-sinhala-3.000` | Noto Sans Sinhala, release `NotoSansSinhala-v3.000` of `notofonts/sinhala` | the same, for Sinhala |
 | `noto-sans-khmer-2.004` | Noto Sans Khmer, release `NotoSansKhmer-v2.004` of `notofonts/khmer` | the same, for Khmer |
 | `noto-sans-myanmar-2.107` | Noto Sans Myanmar, release `NotoSansMyanmar-v2.107` of `notofonts/myanmar` | the same, for Burmese |
+| `noto-color-emoji-2.057` | Noto Color Emoji from `googlefonts/noto-emoji` at `v2026-09-24-unicode18_0`, 2D v2.057 (SIL OFL 1.1) | its `Noto-COLRv1.ttf` as published, only zstd-compressed, with that folder's license, for emoji |
+| `noto-sans-symbols-2-2.008` | Noto Sans Symbols 2, release `NotoSansSymbols2-v2.008` of `notofonts/symbols` (SIL OFL 1.1) | the static unhinted TrueType file zstd-compressed, with the release's `OFL.txt`, for signs |
 | `harfbuzzjs-1.6.4` | harfbuzzjs 1.6.4 from npm (HarfBuzz 15.0.0 built for WebAssembly, MIT) | `index.mjs` and `harfbuzz.js` as published, `harfbuzz.wasm` zstd-compressed, and its `LICENSE`, for shaping the spreadsheet print's Devanagari and Thai |
 
 The WebAssembly is kept zstd-compressed, a fifth of its size (WordCraft's

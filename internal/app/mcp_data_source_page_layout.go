@@ -459,7 +459,7 @@ func applyMCPDataSourcePageLayout(
 ) ([]string, error) {
 	authorizeEdit := func(txApp core.App) error {
 		if _, err := authorizeDatabasePageLayout(txApp, authority.PrincipalID, location.PageID, location.ID, pageAccessRoleEdit); err != nil {
-			return mcpRefusedUnlessStorage(errMCPCantChange, err)
+			return mcpCantChange(txApp, authority, location.PageID, err)
 		}
 		return databasePageLayoutAgentHeld(txApp, authority, location) // the trash's, database_page_layout_write.go
 	}
@@ -489,7 +489,7 @@ func applyMCPDataSourcePageLayout(
 				Authorize: func(txApp core.App) (pageAuthorization, error) {
 					authorized, err := authorizePageBody(txApp, authority.PrincipalID, location.PageID, permissionWorkspaceWrite)
 					if err != nil {
-						return pageAuthorization{}, mcpRefusedUnlessStorage(errMCPCantChange, err)
+						return pageAuthorization{}, mcpCantChange(txApp, authority, location.PageID, err)
 					}
 					return authorized, authorizeEdit(txApp)
 				},

@@ -1,4 +1,4 @@
-// The windows of one of the company's groups (GroupDetail.tsx), as a Grid's:
+// The windows of one of the company's groups (GroupDetail.tsx):
 // connecting it to workspaces — which, then whether its people must be in
 // each —, to channels, and whether it may be mentioned and by what handle.
 import { useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { useRead, type Read } from "../useRead";
 import type { Words } from "../words";
 import type { Team } from "./GroupDetail";
 import type { CompanyGroup } from "./Groups";
+import { listed } from "../namesSaid";
 
 // The most channels one group is connected to.
 const CHANNELS = 100;
@@ -127,7 +128,7 @@ export function ConnectChannels(props: { t: Words; group: CompanyGroup; teams: R
     return answer.ok ? { items: list<Found>(answer, "conversations") ?? [], next: String(answer.next_cursor ?? "") } : { why: answer.error };
   });
   const shown = read.items.filter((one) => !connected.includes(one.id) && (one.is_org_wide ? !one.is_general : (one.internal_team_ids ?? []).some((id) => must.includes(id))));
-  const place = (one: Found) => (one.is_org_wide ? t("igWholeOrg") : (one.internal_team_ids ?? []).map((id) => props.teams.items.find((team) => team.id === id)?.name).filter(Boolean).join(", "));
+  const place = (one: Found) => (one.is_org_wide ? t("igWholeOrg") : listed((one.internal_team_ids ?? []).map((id) => props.teams.items.find((team) => team.id === id)?.name).filter(Boolean)));
   const full = connected.length + picked.length >= CHANNELS;
   const connect = async () => {
     setBusy(true);

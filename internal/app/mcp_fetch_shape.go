@@ -66,6 +66,10 @@ type notionMCPFetchOutput struct {
 	// References gives each stored file the text names a download
 	// address, when include_file_urls asks (mcp_fetch_file_references.go).
 	References map[string]string `json:"references,omitempty"`
+	// More is what more_ids named, MoreLeft those the answer had no room for
+	// (mcp_fetch_more.go).
+	More     []notionMCPFetchedMore `json:"more,omitempty" jsonschema:"What more_ids named, in its order"`
+	MoreLeft []string               `json:"more_left,omitempty" jsonschema:"Those of more_ids this answer had no room for: fetch them in another call"`
 	// FileVersions are its stored files' versions (mcp_fetch_file_versions.go).
 	FileVersions []mcpFetchedFileVersion `json:"file_versions,omitempty" jsonschema:"Each stored file the read holds — a file, image, PDF, video or audio block its text names, by block_id, or a file in a database page's files property, by page_id, property and file_id — with base_version, which leafen_replace_file takes with the same names to replace it while it is still that version"`
 }
@@ -139,6 +143,9 @@ type mcpFetchedDatabase struct {
 	// names its data sources but not its views, as Notion's (seen
 	// 2026-11-14: "Created database: <database …>…</data-sources>\n</database>").
 	SourcesOnly bool
+	// LeftOut says what of it the reader can't open isn't here, nothing for
+	// one all open (mcp_database_closed_sources.go).
+	LeftOut []string
 }
 
 type mcpFetchedView struct {
@@ -435,5 +442,6 @@ func mcpDatabaseFetchText(database mcpFetchedDatabase) (string, error) {
 		lines = append(lines, views...)
 		lines = append(lines, "</views>")
 	}
+	lines = append(lines, database.LeftOut...)
 	return strings.Join(append(lines, "</database>"), "\n"), nil
 }

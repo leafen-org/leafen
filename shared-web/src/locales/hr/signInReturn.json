@@ -1,0 +1,12 @@
+{
+  "title": "Povezivanje računa",
+  "body": "Povežite svoj račun usluge {service} s Leafenom korisnika {name}",
+  "app": "Aplikacija {app} koristit će ovaj račun.",
+  "help": "Odaberite „Poveži” samo ako ste ovo sami pokrenuli. Ako ime nije vaše, odaberite „Odustani”.",
+  "connect": "Poveži",
+  "cancel": "Odustani",
+  "trialTitle": "Testiranje prijave",
+  "trialBody": "Prikažite korisniku {name} što {service} navodi o vama",
+  "trialHelp": "Odaberite „Prikaži” samo ako sami testirate ovu prijavu. Ako ime nije vaše, odaberite „Odustani”.",
+  "trialConnect": "Prikaži"
+}

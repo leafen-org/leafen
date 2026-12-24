@@ -4,15 +4,15 @@
     "reposition": "පිහිටුම වෙනස් කරන්න",
     "remove": "ඉවත් කරන්න",
     "uploadFile": "ගොනුව උඩුගත කරන්න",
-    "uploading": "උඩුගත කරමින්...",
+    "uploading": "උඩුගත කරමින්…",
     "submit": "ඉදිරිපත් කරන්න",
     "savePosition": "පිහිටුම සුරකින්න"
   },
   "tabs": {
     "gallery": "ගැලරිය",
-    "upload": "උඩුගත",
+    "upload": "උඩුගත කිරීම",
     "link": "සබැඳිය",
-    "unsplash": "අන්ස්ප්ලෑෂ්"
+    "unsplash": "Unsplash"
   },
   "link": {
     "placeholder": "රූප සබැඳියක් අලවන්න…",
@@ -52,7 +52,7 @@
     "uploadFromDevice": "මෙම උපාංගයෙන් කවර රූපය උඩුගත කරන්න",
     "uploadingFile": "{{fileName}} උඩුගත කරමින්",
     "coverImageLink": "කවර රූප සබැඳිය",
-    "downloadCoverImage": "කවර රූපය බාගත කරන්න"
+    "downloadCoverImage": "කවර රූපය බාගන්න"
   },
   "credit": {
     "photoBy": "ඡායාරූපය:"
@@ -93,12 +93,12 @@
   },
   "unsplash": {
     "search": "රූපයක් සොයන්න…",
-    "select": "{{author}} ගේ ඡායාරූපය තෝරන්න: {{description}}",
+    "select": "{{author}}ගේ ඡායාරූපය තෝරන්න: {{description}}",
     "loading": "ඡායාරූප පූරණය වෙමින්…",
     "applying": "කවරය යොදමින්…",
     "empty": "රූප කිසිවක් හමු නොවිණි. වෙනත් සෙවුමක් උත්සාහ කරන්න.",
     "error": "ඡායාරූප පූරණය කළ නොහැකි විය. නැවත උත්සාහ කරන්න.",
-    "rateLimited": "රූප සෙවුමේ සීමාවට පැමිණියේය. පසුව නැවත උත්සාහ කරන්න.",
+    "rateLimited": "රූප සෙවුම එහි සීමාවට පැමිණ ඇත. පසුව නැවත උත්සාහ කරන්න.",
     "retry": "නැවත උත්සාහ කරන්න",
     "more": "තව පූරණය කරන්න",
     "previous": "පෙර ඡායාරූප"

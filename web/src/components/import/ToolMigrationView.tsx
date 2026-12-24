@@ -16,17 +16,19 @@ import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
 import { NotionMigrationMoved } from "./NotionMigrationMoved";
 import { notionMigrationTallyAgain, notionMigrationTallyText } from "@/lib/notionMigrationProgress";
 import { UploadProgressBar } from "./UploadProgressBar";
+import { bundleRootsNotMoved, readBundleRoots, ToolBundleRoots } from "./ToolBundleRoots";
 import { useNotionMigrationDraft } from "./useNotionMigrationDraft";
 import styles from "./ImportDialog.module.css";
 import toolWindow from "./ToolImportWindow.module.css";
-import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { joinSentences } from "@/lib/sentenceGap";
 
-// The migration of a tool's bundle, once Leafen has it: its top page (or
-// the one chosen) handed to an agent that plans the move with the person,
-// as from Notion — moves go only through agents — or, for a tool moved
-// before, the plan agreed then
-// run again on the new bundle. `onDone` says the run is over.
+// The migration of a tool's bundle, once Leafen has it: its top page — or
+// the top pages and databases chosen, all of them until the person leaves
+// one out, as databases that relate to each other move together — handed to
+// an agent that plans the move with the person, as from Notion — moves go
+// only through agents — or, for a tool moved before, the plan agreed then
+// run again on the new bundle, with what else of its top the person adds.
+// `onDone` says the run is over.
 
 const pollMs = 1500;
 
@@ -38,8 +40,39 @@ export function ToolMigrationView({ source, earlier, session, workspaceId, onDon
   onDone(): void;
 }) {
   return earlier
-    ? <ToolMigrationAgain migration={earlier} session={session} workspaceId={workspaceId} onDone={onDone} />
+    ? <ToolMigrationMore source={source} migration={earlier} session={session} workspaceId={workspaceId} onDone={onDone} />
     : <ToolMigrationFirst source={source} session={session} workspaceId={workspaceId} onDone={onDone} />;
+}
+
+/**
+ * A move run again: what the bundle has at its top that the move doesn't
+ * take — left out the first time, or new in it — is offered before the run,
+ * none of it chosen; with nothing of the kind, or its top unread, it runs at once.
+ */
+function ToolMigrationMore({ source, migration, session, workspaceId, onDone }: {
+  source: BundleSource; migration: NativeNotionMigration; session: Session; workspaceId: string; onDone(): void;
+}) {
+  const { t } = useTranslation(["importDialog", "common"]);
+  const [more, setMore] = useState<NativeNotionImportRoot[] | null>(null);
+  const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(() => new Set());
+  const [added, setAdded] = useState<NativeNotionImportRoot[] | null>(null);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  useEffect(() => {
+    const controller = new AbortController();
+    const offer = (roots: NativeNotionImportRoot[]) => {
+      if (controller.signal.aborted) return;
+      setLeftOut(new Set(roots.map((root) => root.id)));
+      setMore(roots);
+      if (roots.length === 0) setAdded([]);
+    };
+    readBundleRoots(sessionRef.current, workspaceId, source.connectionId, controller.signal)
+      .then((roots) => offer(bundleRootsNotMoved(roots, migration.roots)), () => offer([]));
+    return () => controller.abort();
+  }, [migration.roots, source.connectionId, workspaceId]);
+  if (added) return <ToolMigrationAgain migration={migration} added={added} session={session} workspaceId={workspaceId} onDone={onDone} />;
+  if (!more) return <div className={styles.jobPanel} role="status"><strong>{t("importDialog:migration.reading")}</strong></div>;
+  return <ToolBundleRoots roots={more} legend={t("importDialog:tools.moreRoots")} leftOut={leftOut} optional onLeftOut={setLeftOut} onNext={setAdded} />;
 }
 
 function ToolMigrationFirst({ source, session, workspaceId, onDone }: {
@@ -47,47 +80,39 @@ function ToolMigrationFirst({ source, session, workspaceId, onDone }: {
 }) {
   const { t } = useTranslation(["importDialog", "common"]);
   const [roots, setRoots] = useState<NativeNotionImportRoot[] | null>(null);
-  const [chosen, setChosen] = useState<NativeNotionImportRoot | null>(null);
+  // The roots left out of the list, and the ones moving once it is agreed.
+  const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(() => new Set());
+  const [chosen, setChosen] = useState<NativeNotionImportRoot[]>([]);
   const [failed, setFailed] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    api.notionImportScope(session, workspaceId, source.connectionId, "", { signal: controller.signal })
-      .then((scope) => {
-        setRoots(scope.items);
-        if (scope.items.length === 1) setChosen(scope.items[0]);
+    readBundleRoots(session, workspaceId, source.connectionId, controller.signal)
+      .then((read) => {
+        setRoots(read);
+        if (read.length === 1) setChosen(read);
       })
       .catch((error: unknown) => { if (!controller.signal.aborted) setFailed(notionRequestFailureText(t, error, t("importDialog:cantScanRoots"), true)); });
     return () => controller.abort();
   }, [session, source.connectionId, t, workspaceId]);
-  const chosenRoots = useMemo(() => chosen ? [chosen] : [], [chosen]);
+  const picked = chosen.length > 0;
   const draft = useNotionMigrationDraft({
-    active: Boolean(chosen), connectionId: source.connectionId, follow: true, pick: null, roots: chosenRoots, session, workspaceId, onResume: () => undefined,
+    active: picked, connectionId: source.connectionId, follow: true, pick: null, roots: chosen, session, workspaceId, onResume: () => undefined,
   });
   const { start } = draft;
   const begun = useRef(false);
   useEffect(() => {
-    if (!chosen || begun.current) return;
+    if (!picked || begun.current) return;
     begun.current = true;
     void start();
-  }, [chosen, start]);
+  }, [picked, start]);
   const done = draft.migration?.runState === "done";
   useEffect(() => { if (done) onDone(); }, [done, onDone]);
 
   if (failed) return <div className={styles.serverStatus} role="alert" data-error>{failed}</div>;
   if (!roots) return <div className={styles.jobPanel} role="status"><strong>{t("importDialog:migration.reading")}</strong></div>;
-  if (!chosen) {
-    // A bundle with more than one top page: the person picks what moves, as from Notion.
-    return (
-      <fieldset className={styles.scopeList} data-tool-roots>
-        <legend>{t("importDialog:tools.chooseRoot")}</legend>
-        {roots.map((root) => (
-          <label key={root.id} className={styles.scopeOption}>
-            <input type="radio" name="tool-root" aria-label={root.title || untitledPageDisplayTitle(root.kind)} onChange={() => setChosen(root)} />
-            <span><strong>{root.title || untitledPageDisplayTitle(root.kind)}</strong></span>
-          </label>
-        ))}
-      </fieldset>
-    );
+  if (!picked) {
+    // A bundle with more than one at its top: the person picks what moves, as from Notion.
+    return <ToolBundleRoots roots={roots} legend={t("importDialog:wizard.chooseRoots")} leftOut={leftOut} onLeftOut={setLeftOut} onNext={setChosen} />;
   }
   // The draft's "가져오기" keeps to the window's foot, as in the Notion window.
   return (
@@ -98,8 +123,8 @@ function ToolMigrationFirst({ source, session, workspaceId, onDone }: {
   );
 }
 
-function ToolMigrationAgain({ migration: initial, session, workspaceId, onDone }: {
-  migration: NativeNotionMigration; session: Session; workspaceId: string; onDone(): void;
+function ToolMigrationAgain({ migration: initial, added, session, workspaceId, onDone }: {
+  migration: NativeNotionMigration; added: readonly NativeNotionImportRoot[]; session: Session; workspaceId: string; onDone(): void;
 }) {
   const { t } = useTranslation(["importDialog", "common"]);
   const [migration, setMigration] = useState(initial);
@@ -147,7 +172,7 @@ function ToolMigrationAgain({ migration: initial, session, workspaceId, onDone }
       if (stopped()) return;
       const plan = await ask((now) => api.notionMigrationPlan(now, workspaceId, initial.id));
       const requestId = newId();
-      current = await ask((now) => api.runNotionMigration(now, workspaceId, initial.id, requestId, plan.revision));
+      current = await ask((now) => api.runNotionMigration(now, workspaceId, initial.id, requestId, plan.revision, added));
       while (!stopped() && current.runState === "running") {
         setMigration(current);
         setError("");

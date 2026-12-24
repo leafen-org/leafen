@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "Text",
-      "description": "Einfach drauflosschreiben",
+      "description": "Einen normalen Textabsatz schreiben",
       "placeholder": "Drücke /, um Blöcke einzufügen"
     },
     "child_page": {
       "label": "Seite",
-      "description": "Unterseite innerhalb dieser Seite einbetten"
+      "description": "Neue Seite innerhalb dieser Seite anlegen"
     },
     "link_to_page": {
-      "label": "Seite verlinken",
-      "description": "Zu einer vorhandenen Seite verlinken"
+      "label": "Seitenlink",
+      "description": "Auf eine bestehende Seite verlinken"
     },
     "heading_1": {
       "label": "Überschrift 1",
-      "description": "Große Abschnittsüberschrift",
+      "description": "Für die Hauptteile einer Seite",
       "placeholder": "Überschrift 1"
     },
     "toggle_heading_1": {
-      "label": "Aufklappbare Überschrift 1",
-      "description": "Inhalt innerhalb einer großen Überschrift verbergen",
+      "label": "Aufklapp-Überschrift 1",
+      "description": "Eine Überschrift der Ebene 1, die den Inhalt darunter einklappt",
       "placeholder": "Überschrift 1"
     },
     "heading_2": {
       "label": "Überschrift 2",
-      "description": "Mittlere Abschnittsüberschrift",
+      "description": "Für Abschnitte innerhalb eines Teils",
       "placeholder": "Überschrift 2"
     },
     "toggle_heading_2": {
-      "label": "Aufklappbare Überschrift 2",
-      "description": "Inhalt innerhalb einer mittleren Überschrift verbergen",
+      "label": "Aufklapp-Überschrift 2",
+      "description": "Eine Überschrift der Ebene 2, die den Inhalt darunter einklappt",
       "placeholder": "Überschrift 2"
     },
     "heading_3": {
       "label": "Überschrift 3",
-      "description": "Kleine Abschnittsüberschrift",
+      "description": "Für Themen innerhalb eines Abschnitts",
       "placeholder": "Überschrift 3"
     },
     "toggle_heading_3": {
-      "label": "Aufklappbare Überschrift 3",
-      "description": "Inhalt innerhalb einer kleinen Überschrift verbergen",
+      "label": "Aufklapp-Überschrift 3",
+      "description": "Eine Überschrift der Ebene 3, die den Inhalt darunter einklappt",
       "placeholder": "Überschrift 3"
     },
     "heading_4": {
       "label": "Überschrift 4",
-      "description": "Kleinere Abschnittsüberschrift",
+      "description": "Für Punkte innerhalb eines Themas",
       "placeholder": "Überschrift 4"
     },
     "toggle_heading_4": {
-      "label": "Aufklappbare Überschrift 4",
-      "description": "Inhalt innerhalb einer kleineren Überschrift verbergen",
+      "label": "Aufklapp-Überschrift 4",
+      "description": "Eine Überschrift der Ebene 4, die den Inhalt darunter einklappt",
       "placeholder": "Überschrift 4"
     },
     "to_do": {
-      "label": "To-Do-Liste",
-      "description": "Aufgaben mit einer To-do-Liste verfolgen",
+      "label": "To-do-Liste",
+      "description": "Einträge, die du abhaken kannst",
       "placeholder": "To-do"
     },
     "bulleted_list_item": {
-      "label": "Aufzählung",
-      "description": "Einfache Aufzählung erstellen",
+      "label": "Aufzählungsliste",
+      "description": "Listeneinträge ohne feste Reihenfolge",
       "placeholder": "Liste"
     },
     "numbered_list_item": {
       "label": "Nummerierte Liste",
-      "description": "Liste mit Nummerierung erstellen",
+      "description": "Eine Liste, die sich selbst nummeriert",
       "placeholder": "Liste"
     },
     "toggle": {
       "label": "Aufklappbare Liste",
-      "description": "Schalter können Inhalte im Inneren verbergen und anzeigen",
-      "placeholder": "Schalter"
+      "description": "Details einklappen, bis du sie brauchst",
+      "placeholder": "Aufklappblock"
     },
     "quote": {
       "label": "Zitat",
-      "description": "Zitat erfassen",
+      "description": "Die Worte anderer absetzen",
       "placeholder": "Leeres Zitat"
     },
     "callout": {
-      "label": "Hervorhebung",
-      "description": "Schrift hervorheben",
-      "placeholder": "Gib etwas ein…"
+      "label": "Hinweisbox",
+      "description": "Eine Notiz in eine farbige Box setzen",
+      "placeholder": "Text eingeben …"
     },
     "divider": {
       "label": "Trennlinie",
-      "description": "Blöcke visuell trennen"
+      "description": "Linie zwischen Blöcken ziehen"
     },
     "code": {
       "label": "Code",
-      "description": "Code-Snippet erfassen"
+      "description": "Code mit Syntaxhervorhebung anzeigen"
     },
     "equation": {
-      "label": "Block-Gleichung",
-      "description": "Freistehende mathematische Gleichung anzeigen"
+      "label": "Blockgleichung",
+      "description": "Formel in einer eigenen Zeile setzen"
     },
     "table_of_contents": {
       "label": "Inhaltsverzeichnis",
-      "description": "Gliederung deiner Seite anzeigen"
+      "description": "Die Überschriften dieser Seite als Links auflisten"
     },
     "synced_block": {
       "label": "Synchronisierter Block",
-      "description": "Inhalte seitenübergreifend synchronisieren"
+      "description": "Denselben Inhalt an mehreren Stellen anzeigen"
     },
     "button": {
       "label": "Button",
-      "description": "Individuelle Automatisierungen mit einem Klick ausführen"
+      "description": "Mehrere Schritte mit einem Klick ausführen"
     },
     "tab": {
       "label": "Tabs",
-      "description": "Inhalte in Tabs organisieren",
+      "description": "Inhalt in Tabs aufteilen",
       "placeholder": "Tabs"
     },
     "breadcrumb": {
       "label": "Pfadnavigation",
-      "description": "Aktuelle Seitenposition anzeigen"
+      "description": "Anzeigen, unter welchen Seiten diese liegt"
     },
     "action_copy_link": {
-      "label": "Block-Link kopieren",
+      "label": "Link zum Block kopieren",
       "description": ""
     },
     "action_duplicate": {
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "Von hier aus präsentieren",
+      "label": "Ab hier präsentieren",
       "description": ""
     },
     "action_delete": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tabelle",
-      "description": "Einfache Tabelle zur Seite hinzufügen"
+      "description": "Zeilen und Spalten mit Text, ohne Datenbank"
     },
     "column_list_2": {
       "label": "2 Spalten",
-      "description": "2 Spalten von Blöcken erstellen"
+      "description": "Blöcke in 2 Spalten anordnen"
     },
     "column_list_3": {
       "label": "3 Spalten",
-      "description": "3 Spalten von Blöcken erstellen"
+      "description": "Blöcke in 3 Spalten anordnen"
     },
     "column_list_4": {
       "label": "4 Spalten",
-      "description": "4 Spalten von Blöcken erstellen"
+      "description": "Blöcke in 4 Spalten anordnen"
     },
     "column_list_5": {
       "label": "5 Spalten",
-      "description": "5 Spalten von Blöcken erstellen"
+      "description": "Blöcke in 5 Spalten anordnen"
     },
     "code_mermaid": {
       "label": "Code – Mermaid",
-      "description": "Diagramm durch Schreiben von Code erstellen"
+      "description": "Diagramm aus Mermaid-Code zeichnen"
     },
     "image": {
       "label": "Bild",
-      "description": "Hochladen oder mit einem Link einbetten"
+      "description": "Bild von deinem Gerät oder per Link hinzufügen"
     },
     "video": {
       "label": "Video",
-      "description": "Inhalte von YouTube, Vimeo usw. einbetten …"
+      "description": "Ein hochgeladenes Video oder einen YouTube-Link abspielen"
     },
     "audio": {
       "label": "Audio",
-      "description": "Inhalte von SoundCloud, Spotify einbetten …"
+      "description": "Eine hochgeladene Audiodatei oder einen Spotify-Link abspielen"
     },
     "bookmark": {
       "label": "Web-Lesezeichen",
-      "description": "Link als visuelles Lesezeichen speichern"
+      "description": "Einen Link als Karte mit Vorschau anzeigen"
     },
     "embed": {
-      "label": "Einbetten",
-      "description": "Für PDFs, Google Maps und mehr"
+      "label": "Einbettung",
+      "description": "Inhalte einer anderen Website auf der Seite anzeigen"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML-Datei hochladen oder verknüpfen"
+      "description": "Eine HTML-Datei anzeigen, die du hochlädst oder verlinkst"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc, Google Tabelle usw. einbetten …"
+      "description": "Eine Datei aus Google Drive anzeigen"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google-Karte einbetten"
+      "description": "Einen Ort auf Google Maps anzeigen"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma-Datei einbetten"
+      "description": "Figma-Design anzeigen"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro-Board einbetten"
+      "description": "Ein Miro-Board auf der Seite anzeigen"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw-Whiteboard einbetten"
+      "description": "Excalidraw-Zeichnung anzeigen"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom-Aufnahme einbetten"
+      "description": "Ein Loom-Video abspielen"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform einbetten"
+      "description": "Hier ein Typeform ausfüllen lassen"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen einbetten"
+      "description": "CodePen auf der Seite ausführen"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl einbetten"
+      "description": "Ein Replit-Projekt anzeigen"
     },
     "file": {
       "label": "Datei",
       "insertLabel": "Datei",
-      "description": "Hochladen oder mit einem Link einbetten"
+      "description": "Datei von deinem Gerät oder per Link anhängen"
     },
     "child_database": {
-      "label": "Datenbank – Ganze Seite",
-      "description": "Neue Datenbank als Unterseite hinzufügen"
+      "label": "Ganzseitige Datenbank",
+      "description": "Eine Datenbank auf einer eigenen Seite anlegen"
     },
     "inline_database": {
-      "label": "Datenbank – Inline",
+      "label": "Inline-Datenbank",
       "description": "Füge eine neue Datenbank direkt in diese Seite ein"
     },
     "inline_database_table": {
@@ -238,151 +238,151 @@
     },
     "inline_database_board": {
       "label": "Board-Ansicht",
-      "description": "Kanban-Board-Datenbankansicht erstellen"
+      "description": "Seiten als Karten ansehen, die du zwischen Spalten verschiebst"
     },
     "inline_database_list": {
       "label": "Listenansicht",
-      "description": "Listen-Datenbankansicht erstellen"
+      "description": "Seiten als einfache Liste ansehen"
     },
     "inline_database_timeline": {
       "label": "Zeitleistenansicht",
-      "description": "Zeitleisten-Datenbankansicht erstellen"
+      "description": "Seiten als Balken vom Start- bis zum Enddatum ansehen"
     },
     "inline_database_calendar": {
       "label": "Kalenderansicht",
-      "description": "Kalender-Datenbankansicht erstellen"
+      "description": "Seiten nach Datum im Kalender ansehen"
     },
     "inline_database_gallery": {
       "label": "Galerieansicht",
-      "description": "Galerie-Datenbankansicht erstellen"
+      "description": "Seiten als Karten mit Bildern ansehen"
     },
     "inline_database_feed": {
       "label": "Feed-Ansicht",
-      "description": "Feed-Datenbankansicht erstellen"
+      "description": "Seiten nacheinander lesen"
     },
     "inline_database_dashboard": {
       "label": "Dashboard-Ansicht",
-      "description": "Erstelle eine Dashboard-Datenbankansicht"
+      "description": "Mehrere Diagramme und Ansichten auf einem Bildschirm anzeigen"
     },
     "inline_database_map": {
       "label": "Kartenansicht",
-      "description": "Karten-Datenbankansicht erstellen"
+      "description": "Seiten auf einer Karte nach Ort ansehen"
     },
     "chart_bar": {
-      "label": "Vertikales Balkendiagramm",
+      "label": "Säulendiagramm",
       "description": "Zeige Datenbankwerte als vertikale Balken"
     },
     "chart_horizontal_bar": {
-      "label": "Horizontales Balkendiagramm",
+      "label": "Balkendiagramm",
       "description": "Zeige Datenbankwerte als horizontale Balken"
     },
     "chart_line": {
       "label": "Liniendiagramm",
-      "description": "Liniendiagramm aus einer Datenbank erstellen"
+      "description": "Datenbankwerte als Linie anzeigen"
     },
     "chart_donut": {
-      "label": "Ringdiagramm",
-      "description": "Kreisdiagramm aus einer Datenbank erstellen"
+      "label": "Donutdiagramm",
+      "description": "Anteile einer Gesamtsumme als Ring anzeigen"
     },
     "chart_number": {
       "label": "Zahlendiagramm",
-      "description": "Erstelle ein Zahlendiagramm aus einer Datenbank"
+      "description": "Anzahl, Summe oder Durchschnitt als eine Zahl anzeigen"
     },
     "inline_database_form": {
       "label": "Formular",
-      "description": "Erstelle ein neues Formular"
+      "description": "Antworten in einer Datenbank sammeln"
     },
     "inline_database_linked": {
-      "label": "Verlinkte Ansicht der Datenquelle",
+      "label": "Verknüpfte Ansicht der Datenquelle",
       "description": "Zeige eine vorhandene Datenquelle auf dieser Seite"
     },
     "color_default": {
-      "label": "Standard Schrift",
+      "label": "Text in Standardfarbe",
       "description": ""
     },
     "color_gray": {
-      "label": "Graue Schrift",
+      "label": "Grauer Text",
       "description": ""
     },
     "color_brown": {
-      "label": "Braune Schrift",
+      "label": "Brauner Text",
       "description": ""
     },
     "color_orange": {
-      "label": "Orange Schrift",
+      "label": "Oranger Text",
       "description": ""
     },
     "color_yellow": {
-      "label": "Gelbe Schrift",
+      "label": "Gelber Text",
       "description": ""
     },
     "color_green": {
-      "label": "Grüne Schrift",
+      "label": "Grüner Text",
       "description": ""
     },
     "color_blue": {
-      "label": "Blaue Schrift",
+      "label": "Blauer Text",
       "description": ""
     },
     "color_purple": {
-      "label": "Violette Schrift",
+      "label": "Lila Text",
       "description": ""
     },
     "color_pink": {
-      "label": "Pinke Schrift",
+      "label": "Rosa Text",
       "description": ""
     },
     "color_red": {
-      "label": "Rote Schrift",
+      "label": "Roter Text",
       "description": ""
     },
     "color_default_background": {
-      "label": "Standard",
+      "label": "Standardhintergrund",
       "description": ""
     },
     "color_gray_background": {
-      "label": "Grau",
+      "label": "Grauer Hintergrund",
       "description": ""
     },
     "color_brown_background": {
-      "label": "Braun",
+      "label": "Brauner Hintergrund",
       "description": ""
     },
     "color_orange_background": {
-      "label": "Orange",
+      "label": "Oranger Hintergrund",
       "description": ""
     },
     "color_yellow_background": {
-      "label": "Gelb",
+      "label": "Gelber Hintergrund",
       "description": ""
     },
     "color_green_background": {
-      "label": "Grün",
+      "label": "Grüner Hintergrund",
       "description": ""
     },
     "color_blue_background": {
-      "label": "Blau",
+      "label": "Blauer Hintergrund",
       "description": ""
     },
     "color_purple_background": {
-      "label": "Lila",
+      "label": "Lila Hintergrund",
       "description": ""
     },
     "color_pink_background": {
-      "label": "Rosa",
+      "label": "Rosa Hintergrund",
       "description": ""
     },
     "color_red_background": {
-      "label": "Rot",
+      "label": "Roter Hintergrund",
       "description": ""
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF einbetten"
+      "description": "Ein PDF direkt auf der Seite lesen"
     },
     "inline_person": {
       "label": "Person erwähnen",
-      "description": "Pinge jemanden an, damit die Person eine Benachrichtigung erhält"
+      "description": "Person erwähnen, um sie zu benachrichtigen"
     },
     "inline_page": {
       "label": "Seite oder Datenquelle erwähnen",
@@ -390,7 +390,7 @@
     },
     "inline_date": {
       "label": "Datum oder Erinnerung",
-      "description": "Füge ein Datum oder eine Erinnerung in den Text ein"
+      "description": "Datum hinzufügen, optional mit Erinnerung"
     },
     "inline_emoji": {
       "label": "Emoji",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Inline-Gleichung",
-      "description": "Füge mathematische Symbole in den Text ein"
+      "description": "Formel innerhalb eines Satzes setzen"
     },
     "turn_into": {
       "label": "Umwandeln in",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "CSV-Dateien nach Leafen importieren"
+      "description": "Daten aus CSV in Leafen importieren"
     },
     "import_markdown": {
-      "label": "Text und Markdown",
+      "label": "Text & Markdown",
       "description": "Verwandle Text und Markdown-Dateien in Leafen-Seiten"
     },
     "import_word": {
       "label": "Word",
-      "description": "Dokumente aus Microsoft Word nach Leafen importieren"
+      "description": "Dokumente aus Microsoft Word in Leafen importieren"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Daten aus anderen Tools nach Leafen importieren"
+      "description": "Daten aus anderen Tools in Leafen importieren"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "PDF-Dateien nach Leafen importieren"
+      "description": "Daten aus PDF in Leafen importieren"
     }
   }
 }

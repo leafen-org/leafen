@@ -19,7 +19,7 @@ import (
 // stretch at a time and never held whole.
 
 const (
-	// leakMost is the largest file looked through, as Slack's.
+	// leakMost is the largest file looked through.
 	leakMost = 100 << 20
 	// wholeText is the largest text read in one piece, stretch how much of a
 	// larger one is looked at at once, and overlap how much of each stretch

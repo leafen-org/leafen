@@ -151,32 +151,3 @@ func loadDatabaseQueryRelationItemWindow(
 	}).All(&window)
 	return window, err
 }
-
-// rolledUpRelations are the relations a rollup of the source follows. Only
-// rollups read the related rows a row's durable path admits, a turn's worth
-// at a time (advanceDatabaseQueryDependencyEvaluation); its formulas read
-// theirs at once (loadDatabaseRowWholeDependencyClosure). A relation of
-// 3,000 pages only a formula read was admitted all the same, 3,000 rows
-// written and cleared again a hundred to a turn. A rollup that can't be
-// read could follow any relation (databaseQueryNestedRelationIDs).
-func (context databaseQueryContext) rolledUpRelations() map[string]bool {
-	relations := map[string]bool{}
-	for _, property := range context.Properties {
-		if property.Type != graphValueTypeRollup {
-			continue
-		}
-		config, err := decodeDatabaseComputedConfig(property.Config)
-		if err != nil {
-			for _, relation := range context.Properties {
-				if relation.Type == graphValueTypeRelation {
-					relations[relation.ID] = true
-				}
-			}
-			continue
-		}
-		if relationID, _, _, setUp := context.rollupSetUp(config); setUp {
-			relations[relationID] = true
-		}
-	}
-	return relations
-}

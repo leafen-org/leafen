@@ -106,15 +106,19 @@ func (api *API) userRecordByID(ctx context.Context, q querier, id string, person
 	return user(id, name, email, person)
 }
 
-// reviewerShut is why someone who can't open a file isn't asked to approve it.
+// reviewerShut is why someone who can't comment on a file isn't asked to
+// approve it without a word: one who may only view it is asked of too, and who
+// asks shares it with them, opens it wider or sends it as it is
+// (leafenWithoutAccess).
 const reviewerShut = "reviewerNeedsAccess"
 
 func shutOut(who string) error {
-	return &apiError{status: http.StatusForbidden, reason: reviewerShut, message: who + " can't open this file; share it with them first."}
+	return &apiError{status: http.StatusForbidden, reason: reviewerShut, message: who + " can't comment on this file; share it with them as a commenter first."}
 }
 
 // reviewerFor is the member an address, or an ID the drive suggested
-// (personFor), names — with the refusal shutOut where they can't read the item.
+// (personFor), names — with the refusal shutOut where they can't comment on
+// the item.
 func (api *API) reviewerFor(ctx context.Context, q querier, person member, item *file, email string) (string, error) {
 	id, found, err := api.personFor(ctx, person, email)
 	if err != nil {
@@ -129,7 +133,7 @@ func (api *API) reviewerFor(ctx context.Context, q querier, person member, item 
 	if err != nil {
 		return "", err
 	}
-	if role == "" {
+	if !atLeast(role, "commenter") {
 		return id, about(shutOut(email), email)
 	}
 	return id, nil
@@ -243,8 +247,18 @@ func (api *API) startApproval(response http.ResponseWriter, request *http.Reques
 				return "", err
 			}
 		}
+		// Locked first, it is the asker's own lock: told in the item's history,
+		// the item's last change, and kept however the approval ends.
 		if wanted.LockFile {
-			if err := setRestrictions(ctx, tx, item.ID, true, restriction{ReadOnly: true, Reason: "approval", User: person.UserID, Time: now}); err != nil {
+			if err := setRestrictions(ctx, tx, item.ID, true, restriction{ReadOnly: true, User: person.UserID, Time: now}); err != nil {
+				return "", err
+			}
+			if locked, _ := item.locked(); !locked {
+				if err := api.record(ctx, tx, person, item, "leafenLock", map[string]any{"locked": true}); err != nil {
+					return "", err
+				}
+			}
+			if err := modifiedNow(ctx, tx, person, item); err != nil {
 				return "", err
 			}
 		}
@@ -272,7 +286,7 @@ func (api *API) approvalTx(response http.ResponseWriter, request *http.Request, 
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -292,7 +306,7 @@ func (api *API) approvalTx(response http.ResponseWriter, request *http.Request, 
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerApproval(response, request, person, item.ID, approvalID)
@@ -311,7 +325,7 @@ func (api *API) answerApproval(response http.ResponseWriter, request *http.Reque
 		resource, err = api.approvalResource(ctx, db, person, a)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, fieldsOr(request, "*"), resource)
@@ -339,7 +353,7 @@ func (api *API) listApprovals(response http.ResponseWriter, request *http.Reques
 	}
 	rows, err := db.QueryContext(ctx, `SELECT id FROM approvals WHERE file_id = ? ORDER BY create_time DESC LIMIT ? OFFSET ?`, item.ID, size+1, offset)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var ids []string
@@ -347,7 +361,7 @@ func (api *API) listApprovals(response http.ResponseWriter, request *http.Reques
 		var next string
 		if err := rows.Scan(&next); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		ids = append(ids, next)
@@ -365,7 +379,7 @@ func (api *API) listApprovals(response http.ResponseWriter, request *http.Reques
 			resource, err = api.approvalResource(ctx, db, person, a)
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		answer.Items = append(answer.Items, resource)

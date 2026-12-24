@@ -6,9 +6,11 @@ import { languageChosenAhead } from "@/lib/firstRunLanguage";
 import { firstRunStepsLeft } from "@/lib/firstRunSteps";
 import { newId } from "@/lib/ids";
 import { prepareInitialWorkspace } from "@/lib/initialWorkspaceSetup";
+import { knownServerAliases } from "@/lib/knownServerAliases";
 import { pageHref } from "@/lib/navigation";
 import { chooserAtRoot, landsOnChooser, PAGES_PATH } from "@/lib/pagesEntrance";
 import { replaceRoute, routeInfoFromPath } from "@/lib/router";
+import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import type { Session } from "@/types";
 
 /** Where an account's first language went: its welcome page, or the empty workspace list when none was made. */
@@ -20,6 +22,8 @@ export type ClaimedSession = Session & { firstPage?: string };
 // This tab's latest claim, by which the server tells its own setup from one
 // done elsewhere (internal/app/setup_claims.go, lib/agentStartRequest.ts).
 let latestClaim = "";
+// Whether it named servers this device knows, whose aliases the server may have taken another than.
+let namedKnownServers = false;
 
 /** The claim this tab sent last, or none. */
 export function ownClaim(): string {
@@ -29,12 +33,16 @@ export function ownClaim(): string {
 /**
  * The first setup's claim: the language chosen on its first screen, or the
  * one carried to it from the person adding it (lib/firstRunLanguage.ts
- * languageChosenAhead), and a new id the setup screen's asks name it by.
+ * languageChosenAhead), a new id the setup screen's asks name it by, and the
+ * aliases of the other servers this device knows, which the server's own
+ * isn't to be one of (lib/knownServerAliases.ts).
  */
-export function claimInput(): { language?: string; requestId: string } {
+export function claimInput(): { language?: string; requestId: string; knownServerAliases?: string[] } {
   const language = languageChosenAhead();
+  const known = knownServerAliases();
   latestClaim = newId();
-  return { ...(language ? { language } : {}), requestId: latestClaim };
+  namedKnownServers = known.length > 0;
+  return { ...(language ? { language } : {}), requestId: latestClaim, ...(known.length ? { knownServerAliases: known } : {}) };
 }
 
 /**
@@ -58,6 +66,8 @@ export async function startFirstAdministrator(claimedSession: ClaimedSession, he
   // on: whatever comes between — a reload, the window closed — leaves the first
   // administrator signed in (their account has only a name, no other way in).
   if (claimed) await saveSession(session).catch(() => false);
+  // The server's alias read before the claim may be one it took another than: the screens read the one it keeps.
+  if (claimed && namedKnownServers) void refreshRuntimeConfig();
   const language = here ? languageChosenAhead() : "";
   const settled = claimed && language ? await settleLanguage(session, language, firstPage ?? "") : null;
   if (here && !settled) markFreshAccount(session.user.id, language);

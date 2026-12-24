@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "പുതിയ ഡാറ്റാബേസ്",
-  "sourcesAnd": " ഒപ്പം ",
   "sourcesMore_one": "{{names}}, ഇനി {{count}} എണ്ണം കൂടി",
   "sourcesMore_other": "{{names}}, ഇനി {{count}} എണ്ണം കൂടി",
   "dashboardTitle": "പുതിയ ഡാഷ്ബോർഡ്"

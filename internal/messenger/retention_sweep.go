@@ -10,8 +10,8 @@ import (
 )
 
 // Keeping: what the workspaces' rules let go of, swept now and then (the
-// data retention of Slack's settings, by the kind of conversation; files by
-// their own rule).
+// settings' data retention, by the kind of conversation; files by their own
+// rule).
 
 // keepRules lets go of what is past its rule, conversation by conversation:
 // each by a rule of its own, else by those of the workspaces it is in (the
@@ -149,11 +149,12 @@ func (w *web) keepOrg(ctx context.Context, data *store.Store, org string, worksp
 			w.forgetIn(ctx, data, place.PK, before)
 		}
 	}
-	// A file goes once every conversation it is in would let it go; one in
-	// none any more, by the last it was in.
+	// A file goes once every place it is in would let it go: each conversation,
+	// and what is in none — a canvas, a list, a comment — by the longest rule;
+	// one in none any more, by the last it was in.
 	lets := func(file store.FileDue) bool {
-		if len(file.Places) == 0 {
-			return looseFiles > 0 && file.CreatedAt < now.Add(-time.Duration(looseFiles)*24*time.Hour).Unix()
+		if (len(file.Places) == 0 || file.Held) && (looseFiles <= 0 || file.CreatedAt >= now.Add(-time.Duration(looseFiles)*24*time.Hour).Unix()) {
+			return false
 		}
 		for _, place := range file.Places {
 			if before := filesBefore[place]; before == 0 || file.CreatedAt >= before {

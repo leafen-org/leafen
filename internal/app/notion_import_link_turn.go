@@ -109,6 +109,22 @@ func loadNotionImportLinkWindow(app core.App, jobID, migrationID string, cursor 
 	return window, nil
 }
 
+// newNotionImportLinker links what an import made, its pages' changes kept in
+// documents until they are saved.
+func newNotionImportLinker(
+	app core.App, job storedJob, payload notionImportJobPayload, run *notionMigrationRunPlan, documents map[string]*structuralMutationBatch,
+) *notionImportLinker {
+	return &notionImportLinker{
+		app: app, job: job, payload: payload,
+		resolver: &notionImportReferenceResolver{app: app, jobID: job.ID, resolved: map[string]string{}},
+		mappings: &notionApplyMappings{nativeIDs: map[notionMappingKey]string{}},
+		linked:   map[string]string{}, staged: map[string]*notionDatabasePropertyPlan{},
+		pages: map[string]string{}, documents: documents,
+		views: map[string]*notionImportViewPlan{}, converters: map[string]*notionImportViewConverter{},
+		run: run,
+	}
+}
+
 func (r *durableJobRunner) linkNotionImportChunk(job storedJob, payload notionImportJobPayload) error {
 	var titles keptObjectTitlesWindow
 	if err := r.app.RunInTransaction(func(txApp core.App) error {
@@ -127,15 +143,7 @@ func (r *durableJobRunner) linkNotionImportChunk(job storedJob, payload notionIm
 		if err != nil {
 			return err
 		}
-		linker := &notionImportLinker{
-			app: txApp, job: current, payload: payload,
-			resolver: &notionImportReferenceResolver{app: txApp, jobID: current.ID, resolved: map[string]string{}},
-			mappings: &notionApplyMappings{nativeIDs: map[notionMappingKey]string{}},
-			linked:   map[string]string{}, staged: map[string]*notionDatabasePropertyPlan{},
-			pages: map[string]string{}, documents: map[string]*structuralMutationBatch{},
-			views: map[string]*notionImportViewPlan{}, converters: map[string]*notionImportViewConverter{},
-			run: run,
-		}
+		linker := newNotionImportLinker(txApp, current, payload, run, map[string]*structuralMutationBatch{})
 		for _, source := range window.Sources {
 			// What the run left out isn't linked (notion_import_left_out.go).
 			if slices.Contains(payload.LeftOut, source.SourceID) || slices.Contains(payload.LeftOut, source.ParentSourceID) {
@@ -160,6 +168,9 @@ func (r *durableJobRunner) linkNotionImportChunk(job storedJob, payload notionIm
 			return err
 		}
 		if err := linker.mappings.flush(txApp, current.ID); err != nil {
+			return err
+		}
+		if err := addNotionMigrationCorrected(txApp, payload.MigrationID, linker.corrected); err != nil { // notion_import_corrections.go
 			return err
 		}
 		payload.LinkCursor = window.Next

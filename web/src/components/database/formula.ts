@@ -47,6 +47,7 @@ import { formulaSpans } from "./formulaRichText";
 import { FormulaRunError } from "./formulaRunError";
 import { formatDate, instantOnViewerClock, storedTimeZone } from "./dateUtils";
 import { cellWordsNow } from "./textCellValueNow";
+import { databaseClosed, rollupClosed } from "@/lib/closedDatabase";
 export type { FormulaBounds } from "./formulaBudget";
 
 type FormulaRollupOptions = Omit<EvaluateRollupOptions, "bounds"> & {
@@ -310,8 +311,8 @@ export function evaluateFormula(
           admitPageLookup(id, state);
           relationIds.push(id);
         }
+        if (rollupClosed(target, propsByDb, sourceProps)) return rollupShowsValues(target.config) ? [] : "";
         if (relationIds.some((id) => !pagesById[id])) return "";
-
         const targetDbId = relationProp.config?.relationDatabaseId ?? relationProp.databaseId;
         const targetProps = propsByDb?.[targetDbId];
         if (targetProps) admitProperties(targetProps, state);
@@ -321,13 +322,8 @@ export function evaluateFormula(
         if (rollupShowsValues(target.config)) return formulaRollupOriginals(page, target, relationIds.map((id) => pagesById[id]),
           (related, id) => resolveOn(related, targetProps ?? [], id));
         return rollupValueAsNumber(target.config, evaluateRollupWithComputedDisplayValue({
-          row: page,
-          prop: target,
-          sourceProps,
-          targetProps: targetProps ?? [],
-          pagesById,
-          propsByDb,
-          bounds,
+          row: page, prop: target, sourceProps, targetProps: targetProps ?? [],
+          pagesById, propsByDb, bounds,
         }, state)) as FormulaValue;
       }
 
@@ -362,7 +358,7 @@ export function evaluateFormula(
       if (target.type === "relation") {
         const relatedDatabase = target.config?.relationDatabaseId ?? target.databaseId;
         const output: FormulaReference[] = [];
-        for (const item of listItems(value)) {
+        for (const item of databaseClosed(propsByDb, relatedDatabase) ? [] : listItems(value)) {
           const id = String(item ?? "");
           if (!id) continue;
           admitPageLookup(id, state);

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MutableRefObject, type PointerEvent } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type MutableRefObject, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { CheckIcon } from "@/icons/leafen";
@@ -9,6 +9,8 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 import type { PropertyType } from "@/lib/types";
 import { editablePropertyTypes, propertyTypeFound, propertyTypeNamed, type PropertyTypeChoiceRow } from "./propertyTypes";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
+import { propertyTypesInParts } from "@/lib/menuChoiceParts";
+import { MenuPartTitle, type MenuPartName } from "../MenuPartTitle";
 import { PropertyTypeInfo, usePropertyTypeTip } from "./PropertyTypeInfo";
 import { PropertyTypeSearchToggle } from "./PropertyTypeSearchToggle";
 import { useTypeListKeys } from "./typeListKeys";
@@ -45,7 +47,10 @@ export function PropertyTypeHeadedList({ property, choices, label, onChoose, hea
   const [pointerRow, setPointerRow] = useState<string | null>(null);
   const typeTip = usePropertyTypeTip();
   const all = choices ?? editablePropertyTypes((property?.type ?? "rich_text") as PropertyType);
-  const rows = all.filter(({ type }) => !search || propertyTypeFound(type, search));
+  // In their parts (propertyTypesInParts); those a search finds in one list, as it finds them.
+  const parts: { title?: MenuPartName; rows: readonly PropertyTypeChoiceRow[] }[] = search
+    ? [{ rows: all.filter(({ type }) => propertyTypeFound(type, search)) }] : propertyTypesInParts(all, ({ type }) => type);
+  const rows = parts.flatMap((part) => part.rows);
   const keyboardNow = useOpenedFromKeyboard();
   const [first] = useState(() => litOnOpen || keyboardNow ? rows.find((row) => !row.disabled)?.type ?? null : null);
   const choose = (type: string) => { if (!rows.find((row) => row.type === type)?.disabled) onChoose(type as PropertyType); };
@@ -65,7 +70,7 @@ export function PropertyTypeHeadedList({ property, choices, label, onChoose, hea
   // words in the search, nothing while it is empty.
   function typed(value: string) {
     setSearch(value);
-    keys.setMarked(all.find(({ type }) => !value || propertyTypeFound(type, value))?.type ?? null);
+    keys.setMarked((value ? all.find(({ type }) => propertyTypeFound(type, value)) : propertyTypesInParts(all, ({ type }) => type)[0]?.rows[0])?.type ?? null);
   }
   function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (imeComposing(event) || keys.onSearchKeyDown(event) || !fieldEnter(event)) return;
@@ -95,7 +100,9 @@ export function PropertyTypeHeadedList({ property, choices, label, onChoose, hea
           aria-label={t("rowProperties:searchPropertyTypes")} data-property-type-search data-alone={rows.length === 0 || undefined}
           onChange={(event) => typed(event.target.value)} onKeyDown={onSearchKeyDown} />
       )}
-      {rows.map((row) => (
+      {parts.map((part) => <Fragment key={part.title ?? ""}>
+      {part.title ? <MenuPartTitle name={part.title} line={part !== parts[0]} /> : null}
+      {part.rows.map((row) => (
         <button key={row.type} type="button" role="menuitemradio" aria-checked={property?.type === row.type} disabled={row.disabled}
           className={styles.propertyHeaderTypeOption} data-key={row.type} data-property-type={row.type}
           data-active={keys.marked === row.type ? "true" : undefined} data-pointer-row={pointerRow === row.type ? "true" : undefined}
@@ -105,6 +112,7 @@ export function PropertyTypeHeadedList({ property, choices, label, onChoose, hea
           {property?.type === row.type ? <CheckIcon size="small" aria-hidden="true" className={styles.propertyHeaderTypeCheck} /> : null}
         </button>
       ))}
+      </Fragment>)}
       {typeTip.tip}
     </div>
   );

@@ -1,6 +1,6 @@
 {
-  "loading": "Kontrola pozvánky…",
-  "invalidTitle": "Tento odkaz na pozvánku sa nedá otvoriť",
+  "loading": "Kontroluje sa pozvánka…",
+  "invalidTitle": "Tento pozývací odkaz sa nedá otvoriť",
   "invalidBody": "Odkaz bol vypnutý alebo nahradený novým. Požiadajte vlastníka pracovného priestoru o nový odkaz.",
   "failed": "Pozvánku sa nepodarilo overiť. Skúste to o chvíľu znova.",
   "joinFailed": "Nepodarilo sa pripojiť. Skúste to znova o chvíľu.",
@@ -22,5 +22,5 @@
   "pending": "Požiadali ste o pripojenie. Po schválení vlastníkom pracovného priestoru budete môcť vstúpiť.",
   "alreadyMember": "Už ste členom tohto pracovného priestoru.",
   "open": "Otvoriť pracovný priestor",
-  "serverAdminSeesAll": "Administrátori tohto servera spravujú účty a spôsob, akým sa ľudia prihlasujú, a zálohujú celý server."
+  "serverAdminSeesAll": "Správcovia tohto servera spravujú účty a prihlasovanie ľudí a zálohujú celý server."
 }

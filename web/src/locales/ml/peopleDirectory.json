@@ -12,7 +12,7 @@
     "guest": "അതിഥി"
   },
   "statuses": {
-    "deactivated": "നിർജ്ജീവമാക്കി"
+    "deactivated": "നിഷ്ക്രിയമാക്കി"
   },
   "avatarIcons": {
     "cat": "പൂച്ച",
@@ -30,7 +30,7 @@
     "tulip": "ട്യൂലിപ്പ്",
     "tree": "മരം",
     "evergreen": "നിത്യഹരിത വൃക്ഷം",
-    "cactus": "കള്ളിമുൾ",
+    "cactus": "കള്ളിച്ചെടി",
     "leaf": "ഇല",
     "palm": "പനമരം",
     "plant": "ചെടി",

@@ -2,7 +2,7 @@ import { useDatabasePageTurning } from "@/lib/turningDatabasePages";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { openComments } from "@/components/comments/commentPanelEvents";
-import { AnchoredIconPicker, PICKER_WIDTH } from "@/components/page/AnchoredEmojiPicker";
+import { AnchoredIconPicker, leftByHandle } from "@/components/page/AnchoredEmojiPicker";
 import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
 import { PageNameVerifiedMark, verifiedNameStyles } from "@/components/page/PageNameVerifiedMark";
@@ -39,7 +39,7 @@ import type { PageLinkChoice } from "./pageLinkChoices";
 import { staticProjectionSpans } from "./nativeTiptapGraph";
 import { BreadcrumbBlock, TableOfContentsBlock } from "./PageOutlineBlocks";
 import { selectBlockWithoutCaret } from "./slashBlockPlacement";
-import { childPageBlockPageId } from "./useBlockPageMenu";
+import { childPageBlockPageId } from "./pageBlock";
 import { asOneStep } from "./pageUndo";
 import styles from "./editorStyles.generated.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -261,7 +261,7 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
     setIconAnchor({
       get top() { return link.getBoundingClientRect().top; },
       get bottom() { return link.getBoundingClientRect().bottom - 2; },
-      get left() { return link.getBoundingClientRect().left - 25 - PICKER_WIDTH / 2; },
+      get left() { return leftByHandle(link, 25); },
       contextElement: link,
     });
   });

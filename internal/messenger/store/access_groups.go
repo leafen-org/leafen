@@ -11,7 +11,8 @@ import (
 
 // stepAccessGroups keeps the groups a private channel is kept to. The first
 // data model laid a table of that name keyed by company group that nothing
-// ever wrote; it gives way to one keyed by the user group Slack's calls name.
+// ever wrote; it gives way to one keyed by the user group the Web API's calls
+// name.
 const stepAccessGroups = `
 DROP TABLE conversation_access_groups;
 CREATE TABLE conversation_access_groups (

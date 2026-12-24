@@ -12,6 +12,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // Which of the person's connected services each of their agent connections
@@ -67,7 +69,7 @@ func mcpServicesNotice(app core.App, authority mcpAuthority) (string, string) {
 	lines := []string{}
 	for _, service := range services {
 		summary := mcpServiceSummaryOf(service, keys[service.ID])
-		line := fmt.Sprintf("- %s — %s (%s), %d tools", summary.Service, summary.Name, summary.Address, summary.Tools)
+		line := countwords.Sprintf("- %s — %s (%s), %d tools", summary.Service, summary.Name, summary.Address, summary.Tools)
 		if service.Status != mcpServiceStatusConnected {
 			line += mcpServiceNotConnected(mcpConnectionKind(authority), service)
 		}

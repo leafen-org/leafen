@@ -8,6 +8,7 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { DatabaseSprintDates, sprintRange } from "./DatabaseSprintDates";
 import { MenuSelect } from "./MenuSelect";
 import styles from "./DatabaseSprintComplete.module.css";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 
 type IncompleteTasks = DatabaseSprintSettings["incompleteTasks"];
 
@@ -49,7 +50,9 @@ export function DatabaseSprintCompleteDialog({ current, next, done, total, autom
         {hint ? (
           <div className={styles.hint} data-sprint-auto-hint>
             <ReplaceIcon size="small" />
-            <p>{t("autoSprintHintBefore")}<button type="button" className={styles.hintLink} onClick={onSettings}>{t("autoSprintHintLink")}</button>{t("autoSprintHintAfter")}</p>
+            <p>{sentencePlaces({
+              settings: <button type="button" className={styles.hintLink} onClick={onSettings}>{t("autoSprintHintLink")}</button>,
+            }, (at) => t("autoSprintHint", at))}</p>
             <button ref={hintCloseRef} type="button" className={styles.hintClose} aria-label={t("common:actions.close")} onClick={() => setHint(false)}>
               <X size="tiny" />
             </button>

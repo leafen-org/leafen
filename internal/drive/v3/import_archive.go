@@ -7,10 +7,12 @@ import (
 	"io"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
-	"golang.org/x/text/unicode/norm"
+	"leafen.org/leafen/internal/composed"
+	"leafen.org/leafen/internal/filetext"
 )
 
 // archiveReader reads a ZIP's stored bytes at offsets, as a ZIP is read. An
@@ -19,16 +21,22 @@ import (
 type archiveReader struct {
 	sync.Mutex
 	from   io.ReadSeekCloser
+	at     int64 // where a read left it: read on from there, it doesn't seek
+	stands bool  // whether one did
 	failed error
 }
 
 func (reader *archiveReader) ReadAt(buffer []byte, offset int64) (int, error) {
 	reader.Lock()
 	defer reader.Unlock()
-	if _, err := reader.from.Seek(offset, io.SeekStart); err != nil {
-		return 0, err
+	if !reader.stands || offset != reader.at {
+		if _, err := reader.from.Seek(offset, io.SeekStart); err != nil {
+			reader.stands = false
+			return 0, err
+		}
 	}
 	read, err := io.ReadFull(reader.from, buffer)
+	reader.at, reader.stands = offset+int64(read), true
 	if errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) {
 		return read, io.EOF
 	}
@@ -47,6 +55,7 @@ func (reader *archiveReader) storeFailed() error {
 // importArchive is one of an import's ZIPs.
 type importArchive struct {
 	seq, next          int
+	size               int64
 	name, upload, blob string
 	counted            bool
 }
@@ -102,6 +111,7 @@ func (api *API) openArchive(ctx context.Context, archive importArchive) (*zip.Re
 type importEntry struct {
 	*zip.File
 	path   string // in the import's folder, "" for one that is no file of the person's
+	named  string // the path as the archive spells it, which its items are named by
 	folder bool
 	// left is why it is left out, "" when it comes; leftAs is what the
 	// report names then, one line for all that share it.
@@ -124,6 +134,9 @@ type archiveLayout struct {
 	// pacific is whether it is Google Drive's own download, whose times are in
 	// US Pacific time (import_times.go).
 	pacific bool
+	// own is the folder everything stands in, of a zip this drive exported
+	// (takeout.go); its files come without it, wherever they are said to be from.
+	own string
 }
 
 // takeoutDrive are the names Google Takeout gives Drive's folder, by the
@@ -136,7 +149,7 @@ var takeoutDrive = map[string]bool{
 
 // entryName is an entry's path as text, parted by "/".
 func entryName(entry *zip.File, korean bool) string {
-	name := archiveText(entry.Name, korean && entry.NonUTF8)
+	name := composed.Text(filetext.ArchiveText(entry.Name, korean && entry.NonUTF8))
 	// Windows' own tools part folders by "\", which the format doesn't allow.
 	if !strings.Contains(name, "/") {
 		name = strings.ReplaceAll(name, `\`, "/")
@@ -162,20 +175,26 @@ var unnamed = regexp.MustCompile(`(?i)^(drive-download|takeout|onedrive_.*|dropb
 // layoutOf reads how an archive is laid out; tops collects the folders under
 // "Takeout/" of all of an import's archives.
 func layoutOf(source, name string, zipped *zip.Reader, tops map[string]bool) archiveLayout {
-	base := strings.TrimSpace(norm.NFC.String(name))
+	base := strings.TrimSpace(composed.Text(name))
 	if strings.EqualFold(path.Ext(base), ".zip") {
 		base = base[:len(base)-len(".zip")]
 	}
 	for sentAs.MatchString(base) {
 		base = strings.TrimSpace(sentAs.ReplaceAllString(base, ""))
 	}
-	takeout, outside, korean := false, false, namedInKorean(zipped)
+	takeout, outside, korean := false, false, filetext.NamedInKorean(zipped)
+	own, others := "", !strings.EqualFold(base, exportName)
 	for _, entry := range zipped.File {
 		named := entryName(entry, korean)
 		if named == "" || importJunk(named) {
 			continue
 		}
 		top, rest, inside := strings.Cut(named, "/")
+		if (own == "" || own == top) && slices.Contains(exportTops[:], composed.Text(top)) {
+			own = top
+		} else {
+			others = true
+		}
 		if source == "googleDrive" && top == "Takeout" {
 			takeout = true
 			if product, _, deeper := strings.Cut(rest, "/"); deeper {
@@ -186,6 +205,9 @@ func layoutOf(source, name string, zipped *zip.Reader, tops map[string]bool) arc
 		if top != base || !inside && !entry.FileInfo().IsDir() {
 			outside = true
 		}
+	}
+	if own != "" && !others {
+		return archiveLayout{korean: korean, own: own}
 	}
 	layout := archiveLayout{korean: korean, pacific: source == "googleDrive" && !takeout && driveNamed.MatchString(name)}
 	if !takeout && outside && base != "" && !unnamed.MatchString(base) {
@@ -211,7 +233,9 @@ func importJunk(name string) bool {
 	return strings.HasPrefix(name, "__MACOSX/") || name == "__MACOSX" || davJunk(path.Base(name))
 }
 
-// place says where an entry goes.
+// place says where an entry goes. Its path is known by how it reads
+// (composed.Compared), so the same archive brought again finds what came
+// before however either spelled a name; the names are the archive's own.
 func (layout archiveLayout) place(source string, entry *zip.File) importEntry {
 	placed := importEntry{File: entry, folder: entry.FileInfo().IsDir()}
 	name := entryName(entry, layout.korean)
@@ -235,11 +259,17 @@ func (layout archiveLayout) place(source string, entry *zip.File) importEntry {
 		default:
 			placed.path = inner
 		}
+	} else if layout.own != "" {
+		if name == layout.own {
+			return placed
+		}
+		placed.path = strings.TrimPrefix(name, layout.own+"/")
 	} else if layout.wrap != "" {
 		placed.path = layout.wrap + "/" + name
 	} else {
 		placed.path = name
 	}
+	placed.named, placed.path = placed.path, composed.Compared(placed.path)
 	if !placed.folder {
 		switch {
 		case entry.Flags&0x1 != 0:
@@ -247,7 +277,7 @@ func (layout archiveLayout) place(source string, entry *zip.File) importEntry {
 		case entry.Method != zip.Store && entry.Method != zip.Deflate:
 			placed.left = "unsupported"
 		}
-		placed.leftAs = placed.path
+		placed.leftAs = placed.named
 	}
 	return placed
 }

@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Povezave ni bilo mogoče kopirati",
   "skipToMain": "Preskoči na glavno vsebino",
-  "navigationComplete": "Premaknjeno na {{destination}}",
+  "navigationComplete": "Odprto: {{destination}}",
   "route": {
     "trash": "Smeti",
     "settings": "Nastavitve",

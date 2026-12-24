@@ -1,10 +1,10 @@
-// What is on the clipboard put in a list's cells, as Slack's item menu
-// "붙여넣기" does: all of it in the one cell ("셀로 붙여넣기"), or spread from
-// it on, its lines down the items and its tabs across the fields ("셀 간
-// 붙여넣기"). Each value is taken as its field takes typed words — a choice
-// or a person by their name —; the cells are set together, and those left
-// out — past the last item or field, or not what their field holds — are
-// said, with how many.
+// What is on the clipboard put in a list's cells, from the item's menu
+// "붙여넣기": all of it in the one cell ("셀로 붙여넣기"), or spread from it
+// on, its lines down the items and its tabs across the fields ("셀 간
+// 붙여넣기"). Each value is taken as its field takes typed words — a choice or
+// a person by their name —; the cells are set together, and those left out —
+// past the last item or field, or not what their field holds — are said, with
+// how many.
 import { clipboardText } from "@leafen/shared-web/copyText";
 
 import { sayCant } from "../act";

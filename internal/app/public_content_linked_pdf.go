@@ -56,7 +56,7 @@ func servePublicLinkedPdf(event *core.RequestEvent) error {
 // share link, site or view link, and what authorizes it.
 func publicLinkedPdfOf(app core.App, source, key, blockID string, now time.Time) (publicVisibilityAuthorization, string, error) {
 	authorization := publicVisibilityAuthorization{}
-	if key == "" || len(key) > maxPublicContentTokenCharacters || blockID == "" || len(blockID) > maxGraphIdentifierLength {
+	if key == "" || len(key) > maxPublicContentTokenCharacters || blockID == "" || len(blockID) > maxGraphBlockIdentifierLength {
 		return authorization, "", errPublicVisibilityNotFound
 	}
 	block := struct {

@@ -12,11 +12,11 @@
     "loading": "A carregar backlinks…"
   },
   "fallback": {
-    "linkedPageBlock": "Bloco de página ligada",
-    "linkedToPage": "Com ligação a esta página",
+    "linkedPageBlock": "Bloco de página associada",
+    "linkedToPage": "Com link para esta página",
     "mentioned": "Mencionou esta página"
   },
   "popover": {
-    "title": "Ligações para esta página"
+    "title": "Links para esta página"
   }
 }

@@ -1,0 +1,12 @@
+{
+  "pickCell": "Vyberte buňku, abyste viděli její hodnotu",
+  "sheetsLeft": "Posunout listy doleva",
+  "sheetsRight": "Posunout listy doprava",
+  "unreadable": "Tento list zde nelze zobrazit.",
+  "unreadableWhy": "Soubor je poškozený nebo se nejedná o sešit aplikace Excel.",
+  "noSlides": "Tato prezentace nemá žádné snímky k zobrazení.",
+  "heldChanging": "Tento dokument byl uložen pro distribuci, takže ho nelze upravovat.",
+  "heldCopying": "Tento dokument byl uložen pro distribuci, takže ho nelze upravovat ani z něj kopírovat.",
+  "heldPrinting": "Tento dokument byl uložen pro distribuci, takže ho nelze upravovat ani tisknout.",
+  "heldBoth": "Tento dokument byl uložen pro distribuci, takže ho nelze upravovat, kopírovat z něj ani tisknout."
+}

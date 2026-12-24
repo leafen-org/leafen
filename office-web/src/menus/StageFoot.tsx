@@ -1,13 +1,15 @@
-// What the original has along the editor's foot, the engines' own status bars being cut away under it (menubar.css
+// What stands along the editor's foot, the engines' own status bars being cut away under it (menubar.css
 // `--cut-end`): in a presentation, under the slides down the side, the grid view's button; in a workbook, at the
 // sheet tabs' end, what the cells chosen sum to, its list naming the average, the least, the most and the counts.
 // Each stands over the engine's canvas, in its stage, while the page's bar stands over it (useMenus: the toolbar's
-// part). Beside the grid view the original's button folds the slides down the side away and back, the slide taking
-// their room (the engine's view.thumbnails, craft-patches/deckcraft/0004); the grid of slides has no such button, and a
-// master being edited neither: the theme builder has its band over the slide (ThemeBand.tsx).
+// part). Beside the grid view a button folds the slides down the side away and back, the slide taking their room
+// (the engine's view.thumbnails, craft-patches/deckcraft/0004); the grid of slides has no such button, and a
+// master being edited neither: the theme builder has its band over the slide (ThemeBand.tsx). The engine lays its slides
+// and its tabs from the left in every language, and these stand as it does.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CaretLeftIcon, CaretRightIcon, GridIcon } from "@leafen/shared-web/icons";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 import type { Kind } from "../engine";
 import { t, type MessageKey } from "../i18n";
 import { Lines } from "./Lines";
@@ -37,7 +39,7 @@ export function StageFoot({ kind, here, page, onDo }: { kind: Kind; here: Here; 
   const [stage, setStage] = useState<HTMLElement | null>(null);
   useEffect(() => setStage(document.querySelector<HTMLElement>(".office-stage")), []);
   if (!stage) return null;
-  // The theme builder has neither of the slides' buttons in the original, and its band over the slide instead.
+  // The theme builder has neither of the slides' buttons, and its band over the slide instead.
   if (kind === "pptx") return createPortal(here.view.master === true ? <ThemeBand stage={stage} here={here} onDo={onDo} /> : <SlidesFoot here={here} onDo={onDo} />, stage);
   if (kind === "xlsx") return createPortal(<SumChip here={here} page={page} onDo={onDo} />, stage);
   return null;
@@ -55,8 +57,8 @@ function SlidesFoot({ here, onDo }: { here: Here; onDo: (act: Do) => void }) {
   const width = typeof here.view.thumbsWidth === "number" ? here.view.thumbsWidth : 236;
   const fold = t(folded ? "slides.showFilmstrip" : "slides.hideFilmstrip");
   return (
-    // Pressed, they leave the keys with the slide, as the original's do and the toolbar's (ToolBar.tsx).
-    <div className={`slides-foot${sorter ? " sorter" : ""}${folded ? " folded" : ""}`} style={folded || sorter ? undefined : { inlineSize: `${Math.round(width)}px` }}
+    // Pressed, they leave the keys with the slide, as the toolbar's do (ToolBar.tsx).
+    <div dir="ltr" className={`slides-foot${sorter ? " sorter" : ""}${folded ? " folded" : ""}`} style={folded || sorter ? undefined : { inlineSize: `${Math.round(width)}px` }}
       onPointerDown={(event) => event.preventDefault()}>
       <button type="button" className="round small sorter-toggle" aria-pressed={sorter} aria-label={t("slides.sorter")} title={t("slides.sorter")}
         onClick={() => { setSaid({ ...said, sorter: !sorter }); onDo((doing) => doing.run(sorter ? "view.normal" : "view.sorter")); }}>
@@ -75,7 +77,7 @@ function SlidesFoot({ here, onDo }: { here: Here; onDo: (act: Do) => void }) {
 /** At the sheet tabs' end, while more than one cell is chosen: one figure of them, and the list of the others. */
 function SumChip({ here, page, onDo }: { here: Here; page: Page; onDo: (act: Do) => void }) {
   const [chosen, setChosen] = useState<Stat>("sum");
-  const [open, setOpen] = useState<{ left: number; top: number } | null>(null);
+  const [open, setOpen] = useState<{ start: number; top: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const of = (here.view.stats ?? null) as Stats | null;
   // A cell alone, or one being typed in, shows none, as nothing chosen sums to anything.
@@ -93,7 +95,7 @@ function SumChip({ here, page, onDo }: { here: Here; page: Page; onDo: (act: Do)
       <button ref={button} type="button" className="sum-chip" aria-haspopup="menu" aria-expanded={Boolean(open)}
         onClick={() => {
           const at = button.current?.getBoundingClientRect();
-          setOpen(open || !at ? null : { left: at.left, top: at.bottom });
+          setOpen(open || !at ? null : { start: sidesOf(at).start, top: at.bottom });
         }}>
         {t(`sum.${shown}` as MessageKey, { value })}
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 3.5 5 6.5l3-3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>

@@ -1,12 +1,14 @@
-// The drive's icons. Each place keeps the original's icon by its name and
-// size, and draws it from Leafen's one set (shared-web icons), as every
-// service does; the drive's own are its kinds of file: a coloured tile with a
-// letter, and a folder in its colour.
+// The drive's icons. Each place has its icon by its name and size, and draws it
+// from Leafen's one set (shared-web icons), as every service does; the drive's
+// own are its kinds of file: a coloured tile with a letter, and a folder in its
+// colour.
 import {
   AddPersonIcon,
   AdminIcon,
   AppearanceIcon,
+  AppsIcon,
   ArrowLeftIcon,
+  ArrowDownIcon,
   ArrowRightIcon,
   BoldIcon,
   BulletListIcon,
@@ -32,6 +34,7 @@ import {
   ExternalIcon,
   EyeIcon,
   FileIcon,
+  FolderIcon,
   FolderUploadIcon,
   FullScreenIcon,
   GlobeIcon,
@@ -51,6 +54,7 @@ import {
   MoreVerticalIcon,
   MoveIcon,
   NewFolderIcon,
+  NotHelpfulIcon,
   NotificationsIcon,
   NumberFieldIcon,
   OfflineIcon,
@@ -82,6 +86,7 @@ import {
   SpamIcon,
   SpeakerIcon,
   SpeakerOffIcon,
+  StampIcon,
   StarIcon,
   StorageIcon,
   TextFieldIcon,
@@ -104,7 +109,7 @@ const FOLDER_SHAPE = "M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v
 const FOLDER_PERSON = "M15 9.6a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM11.6 16.6c0-1.6 1.7-2.5 3.4-2.5s3.4.9 3.4 2.5z";
 const FOLDER_NO_ENTRY = "M15.2 9.2a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8zM15.2 10.3a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6zM13.6 12.6h3.2v1h-3.2z";
 
-/** Drawn here, as the shared set has none yet: what is put on a PDF to sign — a signature over its line, a stamp for initials, and a box for words —, and a mark. */
+/** Drawn here, as the shared set has none yet: what is put on a PDF to sign — a signature over its line, and a box for words —, and a mark. */
 const signing = (path: string): LeafenIcon =>
   function SigningIcon({ size = 20, className, label }) {
     return (
@@ -117,23 +122,21 @@ const signing = (path: string): LeafenIcon =>
     );
   };
 const SignatureIcon = signing("M2.5 16.5h15M5 13.5C8 10 10.2 6.6 9.8 4.3 9.5 2.6 7.4 2.9 6.7 5.2c-.8 2.700-.3 6.800 1.500 7.800 1.700.900 2.700-3.300 4-3.300 1.100 0 .600 2.500 1.800 2.500.900 0 1.200-1 2.500-1");
-const StampIcon = signing("M3 17h14M4 14v-2.500h12V14zM8.500 11.500 7.600 6.200a2.500 2.500 0 1 1 4.800 0l-.9 5.300");
 const SignedTextIcon = signing("M4.500 4.500h11v11h-11zM3 3h3v3H3zM14 3h3v3h-3zM3 14h3v3H3zM14 14h3v3h-3zM7.500 8h5M10 8v4.500");
 
 /** The no-entry mark of a folder's icon (FOLDER_NO_ENTRY), alone. */
 const NoEntryIcon = signing("M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM7 10h6");
 
 /**
- * Also drawn here: the marks of the original's that are no line drawing of a thing, on its 24 grid. The solid triangle a menu
- * drops from, beside a folder's name and in a filter chip — 10 across at 24, 7.5 at 18, as the original's —, and the one a menu's
- * line points to its submenu with, its corners rounded as the set's are; and the sort button's three lines, each half as long
- * again as the one under it.
+ * Also drawn here: the marks that are no line drawing of a thing, on its 24 grid. The solid triangle a menu drops from,
+ * beside a folder's name and in a filter chip — 10 across at 24, 7.5 at 18 —, and the one a menu's line points to its submenu
+ * with, its corners rounded as the set's are; and the sort button's three lines, each half as long again as the one under it.
  */
-const triangle = (path: string): LeafenIcon =>
+const triangle = (path: string, glyph?: string): LeafenIcon =>
   function TriangleIcon({ size = 24, className, label }) {
     return (
       <svg
-        className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth={1} strokeLinejoin="round"
+        className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth={1} strokeLinejoin="round" data-leafen-icon-glyph={glyph}
         role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}
       >
         <path d={path} />
@@ -141,7 +144,7 @@ const triangle = (path: string): LeafenIcon =>
     );
   };
 const DropIcon = triangle("M7.7 10.5h8.6L12 14.3z");
-const SubmenuIcon = triangle("M10.5 7.7v8.6l3.8-4.3z");
+const SubmenuIcon = triangle("M10.5 7.7v8.6l3.8-4.3z", "submenu");
 function SortLinesIcon({ size = 24, className, label }: Parameters<LeafenIcon>[0]) {
   return (
     <svg
@@ -191,6 +194,7 @@ const icons = {
   admin: AdminIcon,
   list: BulletListIcon,
   grid: GridIcon,
+  apps: AppsIcon,
   robot: RobotIcon,
   info: InfoIcon,
   shield: ShieldIcon,
@@ -200,6 +204,8 @@ const icons = {
   left: CaretLeftIcon,
   right: CaretRightIcon,
   arrowRight: ArrowRightIcon,
+  arrowDown: ArrowDownIcon,
+  notHelpful: NotHelpfulIcon,
   up: CaretUpIcon,
   more: MoreVerticalIcon,
   dots: MoreIcon,
@@ -214,6 +220,7 @@ const icons = {
   checkCircle: CheckCircleIcon,
   back: ArrowLeftIcon,
   upload: UploadIcon,
+  folder: FolderIcon,
   folderUpload: FolderUploadIcon,
   newFolder: NewFolderIcon,
   file: FileIcon,
@@ -249,7 +256,7 @@ const icons = {
   speaker: SpeakerIcon,
   speakerOff: SpeakerOffIcon,
   reopen: RefreshIcon,
-  // The Activity page's refresh: the original's one round arrow.
+  // The Activity page's refresh: one round arrow.
   refresh: RotateIcon,
   print: PrintIcon,
   sort: SortIcon,
@@ -268,7 +275,7 @@ export function Icon({ name, size = 20, filled = false, label }: { name: IconNam
   return <Drawn className="icon" size={size} filled={filled} label={label} />;
 }
 
-/** The colour the API gives a folder no one coloured, as Google's does: such a folder takes the palette's. */
+/** The colour the Drive API gives a folder no one coloured: such a folder takes the palette's. */
 export const API_FOLDER_COLOR = "#8f8f8f"; // check-colors: data — the API's value, not a colour this screen picks
 
 const tiles: Record<Kind, { letter: string; color: string }> = {
@@ -276,6 +283,8 @@ const tiles: Record<Kind, { letter: string; color: string }> = {
   shortcut: { letter: "↗", color: "var(--kind-shortcut)" },
   word: { letter: "W", color: "var(--kind-word)" },
   excel: { letter: "X", color: "var(--kind-excel)" },
+  csv: { letter: "CSV", color: "var(--kind-excel)" },
+  tsv: { letter: "CSV", color: "var(--kind-excel)" },
   powerpoint: { letter: "P", color: "var(--kind-powerpoint)" },
   hangul: { letter: "한", color: "var(--kind-hangul)" },
   pdf: { letter: "PDF", color: "var(--kind-pdf)" },
@@ -295,7 +304,7 @@ type KindIconProps = {
   limited?: boolean;
 };
 
-/** A list row's mark, as the original's rows draw them: a file's 16 across in its slot of 24, a folder's the slot's width. */
+/** A list row's mark: a file's 16 across in its slot of 24, a folder's the slot's width. */
 export const rowMarkSize = (kind: Kind) => (kind === "folder" ? 24 : 16);
 
 /** A file's kind as a small tile; a folder as a folder, in its color. */

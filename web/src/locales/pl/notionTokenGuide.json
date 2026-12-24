@@ -2,32 +2,36 @@
   "region": "Przewodnik: token Notion",
   "steps": [
     {
-      "title": "Otwórz stronę tokena z Leafen",
-      "caption": "W Leafen opcja „Otwórz stronę tokena Notion” otwiera narzędzia deweloperskie Notion w nowej karcie."
+      "title": "Otwórz stronę tokenu z Leafen",
+      "caption": "W Leafen opcja „Otwórz stronę tokenu Notion” otwiera narzędzia deweloperskie Notion w nowej karcie."
     },
     {
       "title": "Utwórz połączenie",
-      "caption": "Na stronie app.notion.com/developers/connections (Developer connections w narzędziach deweloperskich Notion) kliknij „Nowe połączenie”."
+      "caption": "Na stronie app.notion.com/developers/connections („Developer connections” w narzędziach deweloperskich Notion) klikasz „New connection”."
     },
     {
-      "title": "Nadaj nazwę i utwórz",
-      "caption": "W polu „Nazwa połączenia” wpisz nazwę, np. Leafen, pozostaw „Token API” i kliknij „Utwórz połączenie”."
+      "title": "Nazwij je i utwórz",
+      "caption": "Nadajesz mu nazwę w polu „Connection name”, np. Leafen, zostawiasz zaznaczone „API token”, pozostawiasz „Token expiration” na „No expiration” i klikasz „Create connection”."
     },
     {
       "title": "Wybierz strony do przeniesienia",
-      "caption": "W sekcji „Dostęp do treści” połączenia kliknij „Edytuj dostęp”, wybierz strony najwyższego poziomu do przeniesienia i kliknij „Zapisz”."
+      "caption": "W sekcji „Content access” połączenia klikasz „Edit access”, rozwijasz grupy (swoje przestrzenie zespołów, strony prywatne itd.), zaznaczasz strony najwyższego poziomu do przeniesienia i klikasz „Save”."
+    },
+    {
+      "title": "Wybierz, co może odczytywać",
+      "caption": "Niżej w sekcji „Configuration”, w części „Capabilities”, zaznaczone są „Read content” i „Read comments”, a wybrana jest opcja „Read user information including email addresses”."
     },
     {
       "title": "Skopiuj token API",
-      "caption": "W sekcji „Konfiguracja” sprawdź, czy zaznaczono „Odczyt treści”, i skopiuj token (ntn_…) obok „Token API”."
+      "caption": "Na górze sekcji „Configuration” kopiujesz token (ntn_…) przyciskiem kopiowania obok „API token”."
     },
     {
-      "title": "Umieść token w Leafen",
-      "caption": "Wróć do Leafen, wklej token w pole „Token API Notion” i kliknij „Zapisz token”."
+      "title": "Wklej token do Leafen",
+      "caption": "Po powrocie do Leafen wklejasz token w pole „Token API Notion” i klikasz „Zapisz token”."
     },
     {
       "title": "Wybierz, co przenieść",
-      "caption": "Wybierz strony i bazy danych do przeniesienia spośród tych, do których dociera połączenie. Wyszukiwanie znajdzie też strony położone głębiej."
+      "caption": "Wybierasz strony i bazy danych do przeniesienia spośród tych, do których dociera połączenie. Wyszukiwanie znajdzie też strony położone głębiej."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Narzędzia deweloperskie",
-    "devConnections": "Połączenia deweloperskie",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Pierwsze kroki",
+      "Get started",
       "Workers",
       "Developer connections",
-      "Osobiste tokeny dostępu",
-      "Tokeny MCP"
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Nowe",
-    "newConnection": "Nowe połączenie",
-    "columns": [
-      "Połączenie",
-      "Można zainstalować w",
-      "Typ uwierzytelniania",
-      "Właściciel",
-      "Utworzono"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Moja przestrzeń robocza",
-    "modalTitle": "Nowe połączenie",
-    "modalLead": "Połączenie pozwala aplikacjom, agentom i przepływom pracy logować się do Notion. Może obejmować jedną lub kilka przestrzeni roboczych.",
-    "nameLabel": "Nazwa połączenia",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Metoda uwierzytelniania",
-    "apiToken": "Token API",
-    "apiTokenDesc": "Stały token API dla jednej przestrzeni roboczej, współdzielony przez współpracowników, z własnymi ustawieniami dostępu. Nie można go opublikować w Marketplace.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 dla każdego użytkownika, z dostępem tylko do tego, co widzi zalogowany użytkownik. Działa w wielu przestrzeniach roboczych i może trafić do Marketplace.",
-    "terms": "Utworzenie połączenia oznacza akceptację Warunków dla deweloperów Notion.",
-    "createButton": "Utwórz połączenie",
-    "connectionTabs": [
-      "Konfiguracja",
-      "Dostęp do treści",
-      "Dostęp agentów",
-      "Webhooki",
-      "Właściciele"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Strony i bazy danych, których może używać to połączenie",
-    "editAccess": "Dostęp do edycji",
-    "contentSearch": "Szukaj stron lub przestrzeni zespołu",
-    "pageAccessTitle": "Zarządzaj dostępem do stron",
-    "pageAccessDesc": "Określ, do których stron to połączenie może mieć dostęp. Niepołączone strony można dodać przez wyszukiwanie.",
-    "pagePick": "Wybierz strony",
-    "pageSearch": "Szukaj stron",
-    "privatePages": "Prywatne",
-    "topPages": "Strony najwyższego poziomu",
-    "selectAll": "Zaznacz wszystko",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Wiki zespołu",
-      "Notatki ze spotkań"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Anuluj",
-    "save": "Zapisz",
-    "tokenSectionTitle": "Token integracji",
-    "tokenSectionDesc": "Żądania API do tej przestrzeni roboczej są uwierzytelniane tym tokenem. Każdy, kto go ma, może działać jako to połączenie, więc trzymaj go w tajemnicy.",
-    "wsLabel": "Można zainstalować w",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Możliwości",
-    "capabilitiesDesc": "Co może robić to połączenie, gdy zostanie wywołane z tokenem API",
-    "contentCapabilities": "Możliwości dotyczące treści",
-    "readContent": "Odczyt treści",
-    "readContentDesc": "Przeglądaj istniejące strony i wpisy w bazach danych"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
-  "shows": "Tworzenie tokena Notion i dodawanie go do Leafen"
+  "shows": "Tworzenie tokenu Notion i dodawanie go do Leafen"
 }

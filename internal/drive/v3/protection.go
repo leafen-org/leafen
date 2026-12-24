@@ -15,12 +15,12 @@ import (
 	"leafen.org/leafen/internal/drive/dlp"
 )
 
-// Data protection, as Google's rules for Drive: what a file holds — a
-// resident's number, a word of a list, an expression — decides who it may be
-// shared with and who may take it. A rule holds where its scope says: for a
-// file in My Drive by its owner's unit and groups, for a shared drive's by
-// the drive's unit. The files are looked at beside the requests that change
-// them (protection_scan.go); here are the rules and what they ask of a file.
+// Data protection: what a file holds — a resident's number, a word of a list,
+// an expression — decides who it may be shared with and who may take it. A rule
+// holds where its scope says: for a file in My Drive by its owner's unit and
+// groups, for a shared drive's by the drive's unit. The files are looked at
+// beside the requests that change them (protection_scan.go); here are the rules
+// and what they ask of a file.
 
 // protectionRule is a rule as its contract writes it
 // (contracts/drive-protection-wire.json), its condition read.

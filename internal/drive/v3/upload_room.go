@@ -9,15 +9,14 @@ import (
 
 // roomBeforeUpload refuses, before any of its bytes are read, an upload
 // whose declared size can't fit the storage limit it would count against,
-// as Google's does (storageQuotaExceeded) — or, whatever its size, one the
-// person may not make: a new file for a folder they may not add to, or
-// from someone the organization doesn't let make any; new content for a
-// file they may not edit. A new file counts against the person's limit, or
-// the shared drive's its folder is in; a new version the file's, by what it
-// adds. A size not declared (below zero) is left to the check after the
-// bytes are in (roomFor), which still decides the rest. So is a new file
-// for a folder that holds all it may, and a locked file, which the same
-// request may unlock.
+// as the Drive API does (storageQuotaExceeded) — or, whatever its size, one the
+// person may not make: a new file for a folder they may not add to, or from
+// someone the organization doesn't let make any; new content for a file they
+// may not edit. A new file counts against the person's limit, or the shared
+// drive's its folder is in; a new version the file's, by what it adds. A size
+// not declared (below zero) is left to the check after the bytes are in
+// (roomFor), which still decides the rest. So is a new file for a folder that
+// holds all it may, and a locked file, which the same request may unlock.
 func (api *API) roomBeforeUpload(ctx context.Context, person member, fileID string, parents []string, declared int64) error {
 	db := api.store.DB()
 	if fileID == "" {

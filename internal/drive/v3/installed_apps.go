@@ -11,17 +11,16 @@ import (
 	"leafen.org/leafen/internal/directory"
 )
 
-// Apps installed on the server that open and make files in the drive, as
-// Google's Drive UI integration has them: an app names the kinds of file it
-// opens and those it makes, the drive offers it under Open with and New ›
-// More to the people who may use it, and opens it at its address with
-// Google's state ({"ids":[…],"action":"open"} or {"action":"create",
-// "folderId":…}). The app then reads and writes the files as its person,
-// with what they let it (account.Apps). The server's administrator installs
-// apps and says who may use them; the drive's administrator says, by unit,
-// which of them reach the drive at all (appAccess, as Google's API controls
-// for Drive: trusted, limited or blocked, and Drive open to limited apps or
-// to trusted ones alone).
+// Apps installed on the server that open and make files in the drive, as the
+// Drive API's UI integration has them: an app names the kinds of file it opens
+// and those it makes, the drive offers it under Open with and New › More to the
+// people who may use it, and opens it at its address with the integration's
+// state ({"ids":[…],"action":"open"} or {"action":"create", "folderId":…}). The
+// app then reads and writes the files as its person, with what they let it
+// (account.Apps). The server's administrator installs apps and says who may use
+// them; the drive's administrator says, by unit, which of them reach the drive
+// at all (appAccess: trusted, limited or blocked, and Drive open to limited
+// apps or to trusted ones alone).
 
 // InstalledAppsPath is where the admin console reads the apps installed on
 // the server that use the drive.
@@ -188,7 +187,7 @@ func (api *API) listInstalledForAdmin(response http.ResponseWriter, request *htt
 	if api.installedApps != nil {
 		all, err := api.installedApps(request.Context(), person.UserID, true)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		for _, app := range all {

@@ -1,14 +1,14 @@
 /* The card saying whose account a device link signed this browser in to
    (signedInByLink.ts): in the corner the early-access card stands in, with
-   its look as a service gives it (earlyAccess.css: surface, ink, line, layer
-   and offset). That card waits for this one to go, so one shows at a time,
+   its look as a service gives it (earlyAccess.css: surface, ink, line, layer,
+   offset and end). That card waits for this one to go, so one shows at a time,
    and the new-version card stands over it, by the room it takes. */
 
 .leafen-signed-in-card {
   position: fixed;
   z-index: var(--leafen-early-access-layer, 36);
   inset-block-end: calc(16px + var(--leafen-early-access-offset, 0px) + env(safe-area-inset-bottom, 0px));
-  inset-inline-end: 16px;
+  inset-inline-end: calc(16px + var(--leafen-early-access-end, 0px));
   box-sizing: border-box;
   display: flex;
   align-items: center;

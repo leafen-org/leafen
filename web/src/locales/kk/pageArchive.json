@@ -1,5 +1,5 @@
 {
-  "archivedBy": "{{actor}} бұл бетті {{date}} күні мұрағатқа салды.",
+  "archivedBy": "{{actor}} бұл бетті {{date}} күні мұрағаттады.",
   "automationActor": "Автоматтандыру",
   "archivedWithParent": "«{{title}}» бетімен бірге {{actor}} мұрағаттады · {{date}}",
   "unarchive": "Мұрағаттан шығару",
@@ -11,5 +11,5 @@
   "viewingArchivedPages": "Мұрағатталған беттер қаралуда",
   "exitArchivedPages": "Шығу",
   "archivedPage": "Мұрағатталған бет",
-  "archivedPages": "Мұрағатталған беттер"
+  "archivedPages": "Беттер мұрағатталды"
 }

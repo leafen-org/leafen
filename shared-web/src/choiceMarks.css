@@ -1,0 +1,36 @@
+/* A box to tick and a ring to choose one by, drawn here alike in every browser and in either look, in the screen's own colours: empty, a line 2 thick
+   round a box 18 across or a ring 20; chosen, the box filled with its tick, or a dot 10 across in the ring. Under the pointer (choiceMarks.ts) a round
+   tint 40 across stands behind the mark. A screen says what else its marks are filled with (`--mark-on`, and `--mark-tick` on it) and where they
+   stand; a switch is drawn by the screen that has one. */
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], .switch) {
+  --mark-ink: var(--text);
+  position: relative; flex: none; box-sizing: border-box; width: 18px; min-width: 0; height: 18px; min-height: 0; padding: 0;
+  border: 2px solid var(--muted); border-radius: 2px; background: none; appearance: none;
+}
+:where(input[type="checkbox"], input[type="radio"]) { margin-block: 3px; vertical-align: middle; }
+input[type="radio"]:not([role="switch"], .switch) { width: 20px; height: 20px; border-radius: 50%; }
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], .switch):is(:checked, :indeterminate) { --mark-ink: var(--mark-on, var(--accent)); border-color: var(--mark-ink); }
+/* Nothing chosen yet among several: each of their rings is as empty as one that isn't chosen. */
+input[type="radio"]:not([role="switch"], .switch):indeterminate { --mark-ink: var(--text); border-color: var(--muted); }
+input[type="checkbox"]:not([role="switch"], .switch):is(:checked, :indeterminate) { background: var(--mark-ink); }
+input[type="checkbox"]:not([role="switch"], .switch):is(:checked, :indeterminate)::before {
+  content: ""; position: absolute; inset: -2px; background: var(--mark-tick, var(--on-accent));
+  clip-path: polygon(17.4% 56.4%, 25.3% 48.5%, 39.2% 62.4%, 76.2% 25.4%, 84.1% 33.3%, 39.2% 78.1%);
+}
+input[type="checkbox"]:not([role="switch"], .switch):indeterminate::before { clip-path: inset(44% 22%); }
+input[type="radio"]:not([role="switch"], .switch):checked::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--mark-ink); }
+/* The line is darker under the pointer, on the mark or on its words; the tint, which makes no part of the page longer to scroll, on the mark alone. */
+@media (hover: hover) {
+  input:is([type="checkbox"], [type="radio"]):not([role="switch"], .switch, :checked, :disabled, [aria-disabled="true"]):hover { border-color: var(--text); }
+}
+input:is([type="checkbox"], [type="radio"])[data-pointed]:not([role="switch"], .switch, :disabled, [aria-disabled="true"])::after {
+  --tint: color-mix(in srgb, var(--mark-ink) 8%, transparent);
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 11px var(--tint);
+}
+input[type="radio"][data-pointed]:not([role="switch"], .switch, :disabled, [aria-disabled="true"])::after { box-shadow: 0 0 0 10px var(--tint); }
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], .switch):is(:disabled, [aria-disabled="true"]) { --mark-on: var(--text); --mark-tick: var(--panel); border-color: var(--text); opacity: .38; }
+/* Where the computer says every colour itself, the marks are the browser's. */
+@media (forced-colors: active) {
+  input:is([type="checkbox"], [type="radio"]):not([role="switch"], .switch) { appearance: auto; }
+  input:is([type="checkbox"], [type="radio"]):not([role="switch"], .switch)::before, input:is([type="checkbox"], [type="radio"]):not([role="switch"], .switch)::after { content: none; }
+}

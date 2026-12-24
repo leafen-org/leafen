@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 )
 
 // The scan reads no row's body (
@@ -22,12 +23,22 @@ import (
 // and its plain headings a read each when that Markdown shows a heading
 // holding blocks (notion_import_heading_children.go): the sample reads that
 // Markdown too and counts both.
+//
+// Each sample row counts for the rows of its database it stands for, so the
+// sample's blocks a row are the rows' own, however the rows lie among the
+// databases. Counted a row each, a database of three rows full of examples
+// weighed as much as one of two hundred short ones: a template's 620 rows
+// were reckoned at 30 blocks a row and held 17 (23,354 blocks said, 12,034
+// moved), and a move whose 200-row database held 50 blocks a row beside four
+// small ones was reckoned at 3,280 blocks and asked 10,083 (2026-12-22). A
+// database's samples are read once its rows are listed and their number is
+// known (queueNotionMigrationRowSamples).
 
 // notionMigrationRowSample is what a sampled row's body showed: the row, the
 // blocks at its top (a page Notion gives at a time) and the requests beyond
-// the first that reading all of it takes at least; and of its blocks that
-// hold more, those listed, the blocks they hold and how many of those hold
-// more again.
+// the first that reading all of it takes at least — each as many times as
+// the rows the sample row stands for —; and of its blocks that hold more,
+// those listed, the blocks they hold and how many of those hold more again.
 type notionMigrationRowSample struct {
 	rows, blocks, nested, markdown  int
 	inner, innerBlocks, innerNested int
@@ -53,6 +64,10 @@ func scanNotionMigrationItem(
 	ctx context.Context, client notionProviderClient, store notionMigrationScanStore, change *notionMigrationScanChange,
 	item notionMigrationScanItem,
 ) error {
+	// A root that comes with another is read with it (notion_import_roots.go).
+	if passed, err := scanNotionMigrationRoot(ctx, client, store, change, item); err != nil || passed {
+		return err
+	}
 	switch item.Kind {
 	case "comments":
 		return scanNotionMigrationComments(ctx, client, change, item)
@@ -75,7 +90,7 @@ func scanNotionMigrationItem(
 	case "search":
 		return scanNotionMigrationSearch(ctx, client, store, change, item)
 	case "person":
-		return scanNotionMigrationPerson(ctx, client, change, item)
+		return scanNotionMigrationPerson(ctx, client, store, change, item)
 	}
 	return nil
 }
@@ -97,15 +112,18 @@ func scanNotionMigrationRowBody(
 	if err != nil {
 		return err
 	}
-	change.sample.rows++
+	weight := max(1, item.Weight)
+	change.sample.rows += weight
+	markdown := change.sample.markdown
 	held, err := notionMigrationSampleHeadings(ctx, client, migrationID, change, item.ID, blocks, true)
 	if err != nil {
 		return err
 	}
+	change.sample.markdown += (change.sample.markdown - markdown) * (weight - 1)
 	for _, block := range blocks {
-		change.sample.blocks++
+		change.sample.blocks += weight
 		if notionImportReadsChildren(block) || held && notionProviderPlainHeadingNamedEmpty(block) {
-			change.sample.nested++
+			change.sample.nested += weight
 			// What the first few hold, under a database's first sample row.
 			if queued := len(change.queue); item.Depth == 1 && queued < notionMigrationSampleInnerLists {
 				change.queue = append(change.queue, notionMigrationScanItem{Kind: "rowinner", ID: block.ID, PageID: item.ID})
@@ -114,10 +132,24 @@ func scanNotionMigrationRowBody(
 	}
 	// More than a page of blocks: at least a page more of them.
 	if listed.HasMore {
-		change.sample.blocks += notionImportProviderPageItems
-		change.sample.nested++
+		change.sample.blocks += notionImportProviderPageItems * weight
+		change.sample.nested += weight
 	}
 	return nil
+}
+
+// queueNotionMigrationRowSamples queues, once a database's rows are listed
+// through one way to them (item), the bodies of the rows it took for its
+// sample, each standing for its share of the rows it listed.
+func queueNotionMigrationRowSamples(change *notionMigrationScanChange, entry notionMigrationDatabase, item notionMigrationScanItem) {
+	if len(item.Sampled) == 0 {
+		return
+	}
+	weight := (item.Listed + len(item.Sampled) - 1) / len(item.Sampled)
+	for _, id := range item.Sampled {
+		depth := slices.IndexFunc(entry.SampleRows, func(sample notionMigrationSampleRow) bool { return sample.ID == id }) + 1
+		change.queue = append(change.queue, notionMigrationScanItem{Kind: "rowbody", ID: id, Depth: depth, Weight: weight})
+	}
 }
 
 // scanNotionMigrationRowInner lists what a sample row's block that holds

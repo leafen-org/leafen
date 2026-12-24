@@ -1,25 +1,21 @@
-// The directory's "초대" tab, as Slack's: the invitations to share a channel
-// with another organization one sent and was sent, those decided or turned
-// off too — each a card with the channel, when, and where it stands —, all
-// of them or those sent or those received. A share link's card says until
-// when it lets people in, and turns it off at its ⊘, asked first.
+// The directory's "초대" tab: the invitations to share a channel with another
+// organization one sent and was sent, those decided or turned off too — each a
+// card with the channel, when, and where it stands —, all of them or those sent
+// or those received. A share link's card says until when it lets people in, and
+// turns it off at its ⊘, asked first.
 import { useEffect, useState } from "react";
 
+import { AT, channelText } from "./channelMark";
 import { callMethod } from "./api";
 import { Confirm } from "./Confirm";
+import type { ConnectInvite } from "./connectWire.generated";
 import { ReadFailed } from "./FailedLine";
 import { GuideLink } from "./guide";
 import * as I from "./icons";
 import { Pick } from "./Pick";
 import type { Word, Words } from "./words";
 
-type Invite = {
-  direction: "outgoing" | "incoming";
-  status: string;
-  date_last_updated?: number;
-  invite: { id: string; date_created: number; date_expire?: number; recipient_email?: string; inviting_team?: { name?: string } };
-  channel?: { id?: string; name?: string; is_private?: boolean };
-};
+type Invite = ConnectInvite;
 type Shown = "all" | "sent" | "received";
 
 // Where an invitation stands, in the words its card ends with.
@@ -40,7 +36,7 @@ export function DirectoryInvites(props: { t: Words; language: string }) {
   const [ending, setEnding] = useState<Invite | null>(null);
   const load = async () => {
     const answer = await callMethod("conversations.listConnectInvites", { include_decided: "true" });
-    if (answer.ok) (setInvites((answer.invites as Invite[]) ?? []), setWhy(""));
+    if (answer.ok) (setInvites(answer.invites ?? []), setWhy(""));
     else setWhy(answer.error);
   };
   useEffect(() => void load(), []);
@@ -50,11 +46,11 @@ export function DirectoryInvites(props: { t: Words; language: string }) {
     if (answer.ok) void load();
     else setWhy(answer.error);
   };
-  // As Slack's card says when: "어제 오후 1:24", "Yesterday at 1:24 PM", a
-  // day further back by its date.
+  // As a card says when: "어제 오후 1:24", "Yesterday at 1:24 PM", a day
+  // further back by its date.
   const clock = new Intl.DateTimeFormat(language, { timeStyle: "short" });
   const date = new Intl.DateTimeFormat(language, { dateStyle: "medium" });
-  // A link's end, as Slack's card says it: "12월 31일 만료", "Expires December 31st".
+  // A link's end, as a card says it: "12월 31일 만료", "Expires December 31st".
   const day = new Intl.DateTimeFormat(language, { month: "long", day: "numeric" });
   const month = new Intl.DateTimeFormat(language, { month: "long" });
   const nth: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
@@ -78,7 +74,7 @@ export function DirectoryInvites(props: { t: Words; language: string }) {
         <Pick<Shown> value={shown} onPick={setShown} items={[["all", t("connectInvitesAll")], ["sent", t("connectInvitesSent")], ["received", t("connectInvitesReceived")]]} />
       </div>
       {why && <ReadFailed t={t} why={why} words={t("listFailed")} onRetry={() => void load()} />}
-      {/* Nothing sent or received yet, as Slack's: what the tab is for. */}
+      {/* Nothing sent or received yet: what the tab is for. */}
       {invites && invites.length === 0 && (
         <div className="m-dir-invites-none">
           <strong>{t("connectInvitesNoneTitle")}</strong>
@@ -97,7 +93,7 @@ export function DirectoryInvites(props: { t: Words; language: string }) {
                     {one.direction === "incoming" ? t("connectInviteFrom", { org: one.invite.inviting_team?.name ?? "" }) : t(one.invite.date_expire ? "connectLinkMadeFor" : "connectInviteMadeFor")}
                     {one.invite.recipient_email && <> {one.invite.recipient_email}</>}
                   </small>
-                  {/* A link's card keeps when it was made, as Slack's, turned off or not. */}
+                  {/* A link's card keeps when it was made, turned off or not. */}
                   <span className="m-dim">{when(one.invite.date_expire ? one.invite.date_created : one.date_last_updated || one.invite.date_created)}</span>
                 </div>
                 <div className="m-dir-invite-channel">
@@ -126,7 +122,7 @@ export function DirectoryInvites(props: { t: Words; language: string }) {
           </section>
         ))}
       {ending && (
-        <Confirm t={t} title={t("linkOffAsk")} help={t("linkOffBody", { channel: `# ${ending.channel?.name ?? ""}` })} yes={t("linkOffYes")} danger
+        <Confirm t={t} title={t("linkOffAsk")} help={channelText(t("linkOffBody", { channel: `# ${AT}` }), ending.channel?.name ?? "", ending.channel?.is_private)} yes={t("linkOffYes")} danger
           onClose={() => setEnding(null)} onYes={() => void end(ending)} />
       )}
     </div>

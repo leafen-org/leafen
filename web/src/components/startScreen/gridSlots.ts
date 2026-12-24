@@ -13,20 +13,34 @@ export type GridSlots = {
 
 /** What a cell of the grid is found by; those the person moves carry their place's id in it. */
 export const CELL = "[data-start-cell]";
+/** What stands in cells of the grid without being one of its places, which flow around it: the praise card (PraiseCard.tsx). */
+export const APART = "[data-start-apart]";
+/** A part of what stands apart that the keys stop at and a press opens by itself: a half of the card. It is the press too. */
+export const PART = "[data-start-part]";
 
 export function readSlots(grid: HTMLElement): GridSlots {
   const cells = [...grid.querySelectorAll<HTMLElement>(`:scope > ${CELL}`)];
   const slots = cells.map((cell) => ({ left: cell.offsetLeft, top: cell.offsetTop, width: cell.offsetWidth, height: cell.offsetHeight }));
   const last = slots.at(-1);
   if (last) {
-    // After the last: beside it, or the first of a line more where its line is full.
+    // After the last: beside it, or the first of a line more where its line is full, up to its end or to what stands apart there.
     const style = getComputedStyle(grid);
     const columns = style.gridTemplateColumns.split(" ").length;
     const across = parseFloat(style.columnGap) || 0, down = parseFloat(style.rowGap) || 0;
     const step = (style.direction === "rtl" ? -1 : 1) * (last.width + across);
-    slots.push(slots.length % columns === 0 ? { ...last, left: slots[0].left, top: last.top + last.height + down } : { ...last, left: last.left + step });
+    const beside = { ...last, left: last.left + step };
+    const full = Math.round((beside.left - slots[0].left) / step) >= columns || standsApartIn(grid, beside);
+    slots.push(full ? { ...last, left: slots[0].left, top: last.top + last.height + down } : beside);
   }
   return { cells, slots };
+}
+
+/** Whether what stands apart in the grid takes this slot. */
+function standsApartIn(grid: HTMLElement, slot: Slot): boolean {
+  const apart = grid.querySelector<HTMLElement>(`:scope > ${APART}`);
+  if (!apart?.offsetWidth) return false;
+  const across = slot.left + slot.width / 2, down = slot.top + slot.height / 2;
+  return across > apart.offsetLeft && across < apart.offsetLeft + apart.offsetWidth && down > apart.offsetTop && down < apart.offsetTop + apart.offsetHeight;
 }
 
 /**

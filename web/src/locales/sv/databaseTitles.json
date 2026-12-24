@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Ny databas",
-  "sourcesAnd": " och ",
   "sourcesMore_one": "{{names}} och {{count}} till",
   "sourcesMore_other": "{{names}} och {{count}} till",
   "dashboardTitle": "Ny kontrollpanel"

@@ -3,17 +3,25 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
+
+	"leafen.org/leafen/internal/tryapps"
 )
 
 // RunAppCommand says this build has no app platform.
 func RunAppCommand(string, []string) int {
 	fmt.Fprintln(os.Stderr, "Error: this Leafen build has no app platform")
 	return 1
+}
+
+// StartTryServer starts none: a build without apps has none to try.
+func StartTryServer(context.Context, tryapps.Start) (*tryapps.Started, error) {
+	return nil, errors.New("this Leafen build has no app platform")
 }
 
 // A build without the app platform has no `leafen app` commands.

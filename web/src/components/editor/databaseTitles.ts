@@ -1,5 +1,7 @@
 import { i18next } from "@/i18n";
-import { titleWithClosedMentions } from "@/lib/closedMentions";
+import { plainTitleOf } from "@/lib/closedMentions";
+import { listed, together } from "@/lib/sentenceGap";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 export const DEFAULT_DATABASE_TITLE = "";
 
@@ -19,14 +21,26 @@ export function untitledDataSourceTitle(sourceCount = 1): string {
   return sourceCount > 1 ? i18next.t("databaseView:newDataSource") : inlineDatabasePlaceholderTitle();
 }
 
+/**
+ * What a database or a source is named by: itself, wherever its spans are
+ * held — whom and what its name mentions then read by their names now, as in
+ * any title (closedMentions.ts) — or its title alone, which says the words it
+ * was written with.
+ */
+type NamedByTitle = string | { title?: string | null; titleSpans?: readonly unknown[] } | null | undefined;
+
+function saidTitle(named: NamedByTitle): string {
+  return plainTitleOf(typeof named === "string" ? { title: named } : named).trim();
+}
+
 /** A database's name as words alone say it — a menu, a band, a label — a mention its reader may not open in it as any title says one, or an untitled one's. */
-export function databaseDisplayTitle(title: string | undefined): string {
-  return titleWithClosedMentions(title ?? "").trim() || inlineDatabasePlaceholderTitle();
+export function databaseDisplayTitle(named: NamedByTitle): string {
+  return saidTitle(named) || inlineDatabasePlaceholderTitle();
 }
 
 /** A data source's name in a list, a mention its reader may not open in it as any title says one (closedMentions.ts). */
-export function dataSourceDisplayTitle(title: string | undefined, sourceCount = 1): string {
-  return titleWithClosedMentions(title ?? "").trim() || untitledDataSourceTitle(sourceCount);
+export function dataSourceDisplayTitle(named: NamedByTitle, sourceCount = 1): string {
+  return saidTitle(named) || untitledDataSourceTitle(sourceCount);
 }
 
 /**
@@ -69,14 +83,15 @@ export function listedLinkedView(database: { viewBlock?: boolean; sourceTitles?:
  * three "A, B, C", four or more the first two and how many more, "A, B 외
  * 18개" — a source it shows from another database by that one's linked
  * view's name, "C 및 X 보기", "A, B, X 보기" (its placeholder opened alone,
- * window, path and mentions; linkedDatabaseName).
+ * window, path and mentions; linkedDatabaseName). A name, kept and copied as
+ * one: without the marks a line drawn sets names apart by.
  */
 export function untitledDatabaseSourcesName(titles: readonly DatabaseSourceTitle[]): string {
   const names = titles.map((entry) => databaseSourceTitleLinked(entry)
     ? linkedDatabaseName(undefined, databaseSourceTitleText(entry))
     : dataSourceDisplayTitle(databaseSourceTitleText(entry), titles.length));
-  if (names.length > 3) return i18next.t("databaseTitles:sourcesMore", { names: names.slice(0, 2).join(", "), count: names.length - 2 });
-  return names.length === 2 ? names.join(i18next.t("databaseTitles:sourcesAnd")) : names.join(", ");
+  if (names.length > 3) return i18next.t("databaseTitles:sourcesMore", { names: asName(listed(names.slice(0, 2))), count: names.length - 2, copied: true });
+  return asName(names.length === 2 ? together(names) : listed(names));
 }
 
 /**
@@ -84,7 +99,7 @@ export function untitledDatabaseSourcesName(titles: readonly DatabaseSourceTitle
  * in its window, its page and its rename field.
  */
 export function linkedDatabaseName(ownTitle: string | undefined, sourceTitle: string): string {
-  return ownTitle?.trim() || i18next.t("databaseView:savedViewTitle", { title: sourceTitle.trim() || inlineDatabasePlaceholderTitle() });
+  return ownTitle?.trim() || i18next.t("databaseView:savedViewTitle", { title: sourceTitle.trim() || inlineDatabasePlaceholderTitle(), copied: true });
 }
 
 const DATABASE_SLASH_TITLE_ALIASES = new Set([

@@ -16,6 +16,17 @@
           "limit": "Anzahl"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Web-Clips",
+      "title": "Titel",
+      "uRL": "URL",
+      "excerpt": "Auszug",
+      "byline": "Verfasst von",
+      "keywords": "Schlüsselwörter",
+      "note": "Notiz",
+      "sentFrom": "Gesendet über",
+      "received": "Empfangen"
     }
   },
   "document-viewer": {
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Genehmigungen",
-    "description": "Fordere eine Genehmigung an, entscheide, was auf dich wartet, und sieh, wo jede Anfrage steht.",
+    "description": "Fordere eine Genehmigung an, entscheide über Anfragen, die auf dich warten, und sieh den Stand jeder Anfrage.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -99,7 +110,7 @@
     },
     "schedules": {
       "morning": {
-        "name": "Wochentägliche Erinnerung an wartende Genehmigungen"
+        "name": "Werktägliche Erinnerung an ausstehende Genehmigungen"
       }
     },
     "actions": {
@@ -109,7 +120,7 @@
         "inputLabels": {
           "requestId": "Anfrage",
           "title": "Titel",
-          "approver": "Genehmiger",
+          "approver": "Genehmiger/-in",
           "amount": "Betrag",
           "reason": "Grund",
           "pageId": "Seite"
@@ -129,14 +140,14 @@
         "name": "Genehmigen",
         "inputLabels": {
           "requestId": "Anfrage",
-          "note": "Notiz"
+          "note": "Anmerkung"
         }
       },
       "reject": {
         "name": "Ablehnen",
         "inputLabels": {
           "requestId": "Anfrage",
-          "note": "Notiz"
+          "note": "Anmerkung"
         }
       },
       "pending": {
@@ -144,7 +155,7 @@
         "description": "Anfragen, die auf die Entscheidung der Person warten, jeweils 50: Gib nextCursor als cursor für die nächsten an."
       },
       "overview": {
-        "name": "Überblick"
+        "name": "Übersicht"
       },
       "more": {
         "name": "Mehr"
@@ -159,6 +170,22 @@
       "draft": {
         "name": "Genehmigung anfordern"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Genehmigungsanfragen",
+      "title": "Titel",
+      "status": "Status",
+      "draft": "Entwurf",
+      "waiting": "Ausstehend",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "requester": "Angefragt von",
+      "approver": "Genehmiger/-in",
+      "amount": "Betrag",
+      "reason": "Grund",
+      "relatedPage": "Zugehörige Seite",
+      "decisionNote": "Anmerkung zur Entscheidung",
+      "decided": "Entschieden"
     }
   },
   "briefing": {
@@ -185,7 +212,7 @@
   },
   "mail": {
     "name": "E-Mail",
-    "description": "Dein Postfach auf dem Mailserver deiner Organisation oder in Gmail: der Posteingang und deine anderen Ordner, einzelne Nachrichten und E-Mails, die du nach deiner Freigabe sendest – mit einem Hinweis, wenn neue E-Mail eingeht.",
+    "description": "Dein Postfach auf dem Mailserver deiner Organisation oder in Gmail: der Posteingang und deine anderen Ordner, einzelne Nachrichten und E-Mails, die erst nach deiner Genehmigung gesendet werden – mit einem Hinweis, wenn neue E-Mails eingehen.",
     "settings": {
       "imap": {
         "name": "Eingehender Mailserver (IMAP)",
@@ -237,18 +264,18 @@
       },
       "folders": {
         "name": "Ordner",
-        "description": "Die E-Mail-Ordner der Person – Posteingang, Gesendete, Entwürfe, Spam, Papierkorb, ihre eigenen Ordner und Gmail-Labels – jeweils mit ihrem besonderen Zweck und der ID, die inbox und read als folder annehmen; eine Antwort mit next enthält nur einen Teil: Gib next als cursor für den Rest zurück."
+        "description": "Die E-Mail-Ordner der Person – Posteingang, Gesendet, Entwürfe, Spam, Papierkorb, ihre eigenen Ordner und Gmail-Labels – jeweils mit ihrem besonderen Zweck und der ID, die inbox und read als folder annehmen; eine Antwort mit next enthält nur einen Teil: Gib next als cursor für den Rest zurück."
       },
       "read": {
         "name": "Nachricht lesen",
         "description": "Der Text einer Nachricht aus dem Posteingang oder einem anderen Ordner, als gelesen markiert."
       },
       "send": {
-        "name": "E-Mail versenden",
+        "name": "E-Mail senden",
         "description": "Sendet eine Nachricht aus dem E-Mail-Konto der jeweiligen Person.",
         "inputLabels": {
           "to": "An",
-          "cc": "CC",
+          "cc": "Cc",
           "subject": "Betreff",
           "body": "Nachricht",
           "inReplyTo": "Als Antwort auf"
@@ -298,11 +325,41 @@
         "table-3": "Tisch 3",
         "table-4": "Tisch 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Quizfragen",
+      "question": "Frage",
+      "choice1": "Option 1",
+      "choice2": "Option 2",
+      "choice3": "Option 3",
+      "choice4": "Option 4",
+      "answer": "Antwort",
+      "theRightChoiceSNumber1": "Nummer der richtigen Option (1–4)",
+      "whatOpensWhenYouTypeOn": "Was öffnet sich, wenn du in einer neuen Zeile „/“ eingibst?",
+      "search": "Suche",
+      "theBlockMenu": "Das Blockmenü",
+      "settings": "Einstellungen",
+      "trash": "Papierkorb",
+      "howManyDaysAreInA": "Wie viele Tage hat eine Woche?",
+      "5Days": "5 Tage",
+      "6Days": "6 Tage",
+      "7Days": "7 Tage",
+      "8Days": "8 Tage",
+      "howManyColorsIsARainbow": "Wie viele Farben hat ein Regenbogen nach üblicher Zählung?",
+      "seven": "Sieben",
+      "five": "Fünf",
+      "nine": "Neun",
+      "three": "Drei",
+      "quizResults": "Quizergebnisse",
+      "table": "Tisch",
+      "ended": "Beendet",
+      "ranking": "Rangliste",
+      "questions": "Fragen"
     }
   },
   "vault": {
     "name": "Tresor",
-    "description": "Ein Passwort-Tresor, den die Apps von Bitwarden als ihren Server nutzen: auf deinen Geräten verschlüsselt, sodass nicht einmal Leafen ihn lesen kann. Gemeinsame Tresore (Beta) folgen den Gruppen deiner Organisation.",
+    "description": "Ein Passwort-Tresor, den die Apps von Bitwarden als ihren Server nutzen: auf deinen Geräten verschlüsselt, sodass nicht einmal Leafen ihn lesen kann. Geteilte Tresore (Beta) folgen den Gruppen deiner Organisation.",
     "endpoints": {
       "bw": {
         "name": "Server für Bitwarden-Apps"
@@ -323,14 +380,14 @@
       "prepare": {
         "name": "Tresor vorbereiten",
         "inputLabels": {
-          "email": "E-Mail für Bitwarden"
+          "email": "E-Mail-Adresse für Bitwarden"
         }
       },
       "signout": {
         "name": "Auf allen Geräten abmelden"
       },
       "reset": {
-        "name": "Mein Tresor löschen und neu anfangen"
+        "name": "Meinen Tresor löschen und neu anfangen"
       },
       "shared": {
         "name": "Meine geteilten Tresore"
@@ -352,6 +409,61 @@
           "link": "Gruppe"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Tresorkonten",
+      "vaultDevices": "Tresorgeräte",
+      "vaultFolders": "Tresorordner",
+      "vaultSharedVaults": "Geteilte Tresore",
+      "vaultSharedVaultMembers": "Mitglieder geteilter Tresore",
+      "vaultCollections": "Tresorsammlungen",
+      "vaultItems": "Tresoreinträge",
+      "vaultSettings": "Tresoreinstellungen",
+      "email": "E-Mail-Adresse",
+      "person": "Person",
+      "status": "Status",
+      "pending": "ausstehend",
+      "active": "aktiv",
+      "closed": "geschlossen",
+      "invited": "eingeladen",
+      "accepted": "angenommen",
+      "confirmed": "bestätigt",
+      "revoked": "widerrufen",
+      "name": "Name",
+      "hint": "Hinweis",
+      "key": "Schlüssel",
+      "publicKey": "Öffentlicher Schlüssel",
+      "privateKey": "Privater Schlüssel",
+      "stamp": "Sicherheitsstempel",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterationen",
+      "memory": "Arbeitsspeicher",
+      "parallelism": "Parallelität",
+      "created": "Erstellt",
+      "revision": "Revision",
+      "expires": "Läuft ab",
+      "identifier": "Kennung",
+      "account": "Konto",
+      "type": "Typ",
+      "refresh": "Erneuerungscode",
+      "seen": "Zuletzt gesehen",
+      "billingEmail": "Rechnungs-E-Mail",
+      "groups": "Gruppen",
+      "organization": "Organisation",
+      "role": "Rolle",
+      "source": "Quelle",
+      "accessAll": "Zugriff auf alle",
+      "collections": "Sammlungen",
+      "externalId": "Externe ID",
+      "kind": "Art",
+      "folder": "Ordner",
+      "favorite": "Favorit",
+      "data": "Daten",
+      "deleted": "Gelöscht",
+      "places": "Ablageorte",
+      "value": "Wert"
     }
   },
   "webdav": {
@@ -361,7 +473,7 @@
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Ein mit dem Drive synchronisierter Tresor oder das ZIP eines Tresors"
+          "description": "Ein mit Drive synchronisierter Vault oder das ZIP eines Vaults"
         }
       }
     },
@@ -372,8 +484,8 @@
     },
     "actions": {
       "vaults": {
-        "name": "Obsidian-Tresore",
-        "description": "Die Obsidian-Tresore der Person, in die Ordner des Laufwerks synchronisiert."
+        "name": "Obsidian-Vaults",
+        "description": "Die Obsidian-Vaults der Person, die mit den Ordnern in Drive synchronisiert sind."
       },
       "notes": {
         "name": "Notizen suchen",
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Notiz lesen",
-        "description": "Eine Notiz, wie geschrieben, mit ihrem Front Matter, Links und Tags.",
+        "description": "Eine Notiz, wie geschrieben, mit Frontmatter, Links und Tags.",
         "inputLabels": {
           "path": "Pfad"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Meine Dateien",
+      "sharedFiles": "Geteilte Dateien"
     }
   }
 }

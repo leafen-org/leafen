@@ -148,7 +148,10 @@ func workspaceExportPageIDOpensSQL(pageID string) string {
 // those the exporter opens (workspaceExportOpensPrivatePage), records them,
 // and reports the cursor after the window and whether any page remains. A
 // database page counts as shared on its own when the exporter doesn't open
-// its database's page; otherwise it goes with its database.
+// its database's page; otherwise it goes with its database, and is recorded
+// as a page of the export where a database stands in its body. Before, a
+// database standing two database pages down was left out while what names it
+// went, and the file came in nowhere.
 func discoverWorkspaceExportSharedPages(
 	app core.App, job storedJob, authorization workspaceAuthorization, afterID string, carriedPrivateOf []string, teamspacesOnly bool,
 ) (string, bool, error) {
@@ -212,7 +215,14 @@ func discoverWorkspaceExportSharedPages(
 			if err != nil {
 				return afterID, false, err
 			}
-			shared = !withDatabase
+			// What stands in its body goes by it: a database there is one
+			// more page below, whose own pages the SQL finds by this one.
+			if shared = !withDatabase; withDatabase {
+				if shared, err = pageHoldsDataSource(app, page.ID); err != nil {
+					return afterID, false, err
+				}
+				rowPage = false
+			}
 		}
 		if !shared {
 			continue
@@ -230,6 +240,14 @@ func discoverWorkspaceExportSharedPages(
 		afterID = window[len(window)-1].ID
 	}
 	return afterID, len(pages) > workspaceExportSharedPageTurn, nil
+}
+
+// pageHoldsDataSource is whether a database's data stands on the page.
+func pageHoldsDataSource(app core.App, pageID string) (bool, error) {
+	holds := 0
+	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_data_sources}} WHERE [[page_id]] = {:page})`).
+		Bind(dbx.Params{"page": pageID}).Row(&holds)
+	return holds == 1, err
 }
 
 // countWorkspaceExportSharedRows is how many database pages shared on their

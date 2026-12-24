@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { useContext, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { confirmAction, confirmActions } from "@/components/ConfirmActionDialog";
 import { BlockMoveToDialog } from "@/components/editor/BlockMoveToDialog";
@@ -6,21 +6,22 @@ import { type MovePopoverAnchor } from "@/components/movePopoverPlacement";
 import { popoverRectOf } from "@/lib/popoverPlacement";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { pageHref } from "@/lib/navigation";
-import { foundDatabaseSourcePlace, placeText } from "@/lib/pagePath";
+import { foundDatabaseSourcePlace } from "@/lib/pagePath";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { usePageNames } from "@/lib/pageNames";
 import { pushRoute } from "@/lib/router";
 import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
 import { useOptionalProductToast } from "@/lib/productToast";
-import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import type { Page } from "@/types";
 import { Copy, DotsHorizontal, MoveIcon, Plus, Trash, X } from "@/icons/leafen";
+import { DataSourceCandidateSearch } from "./DataSourceCandidateSearch";
 import { DataSourceMark, LinkedDataSourceMark } from "./DataSourceMark";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { newId } from "@/lib/ids";
 import { recordCommittedNativeEditorCommand } from "../editor/nativeEditorUndoOwner";
 import { stepBackNativeEditorCommand } from "../editor/nativeEditorUndoScopes";
-import { DatabaseDataSourcesContext, type DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
+import { DatabaseDataSourcesContext, sourceGoesBeside, type DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
+import { SourceBesideNote } from "./SourceBesideNote";
 import type { DatabaseSettingsStart } from "./DatabaseMoreSettingsMenu";
 import { DatabaseTaskSettings } from "./DatabaseTaskSettings";
 import { DatabaseTaskSettingsHeader } from "./DatabaseTaskSettingsHeader";
@@ -29,13 +30,10 @@ import { dataSourceDisplayTitle } from "../editor/databaseTitles";
 import taskStyles from "./DatabaseTaskSettings.module.css";
 import panelMenuStyles from "./DatabasePanelMenu.module.css";
 import styles from "./DatabaseDataSourcesPanel.module.css";
-import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import { requestSourceFirstView } from "@/lib/viewTabRequests";
 import { useHoverTip } from "../IconTipButton";
 import { viewLimitRefusal } from "./databaseViewLimit";
-import { EXISTING_COUNTED, existingSourcesShown, useSourceListLimit } from "./linkableSources";
-import { ownWords } from "@/lib/textDirection";
 import { MenuGuideRow } from "@/components/GuideHelp";
 
 // Manage data sources lists the sources a database owns, each of which can
@@ -47,71 +45,6 @@ type Screen =
   | { kind: "list" }
   | { kind: "link" };
 
-
-/**
- * The sources to link where no new view can ask for one, counted as every
- * source window counts them — the hundred read, searched or not, and the
- * reach kept through searches (useSourceListLimit, existingSourcesShown).
- */
-function CandidateSearch({
-  placeholder,
-  load,
-  choose,
-  describe,
-  ahead,
-}: {
-  placeholder: string;
-  /** Sources to build on, People left out (SOURCES_TO_BUILD_ON). */
-  load(query: string, signal: AbortSignal, upTo?: number, toBuildOn?: boolean): Promise<DatabaseContainerSource[]>;
-  choose(candidate: DatabaseContainerSource): void;
-  describe(candidates: DatabaseContainerSource[]): { key: string; title: string; detail: string; candidate: DatabaseContainerSource }[];
-  /** The database's own sources and those it links, not listed but counted first. */
-  ahead: number;
-}) {
-  const labels = databaseViewLabels();
-  const { t } = useTranslation("databaseView");
-  const [query, setQuery] = useState("");
-  const [candidates, setCandidates] = useState<DatabaseContainerSource[]>([]);
-  const { limit, more } = useSourceListLimit(query);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      void load(query.trim(), controller.signal, EXISTING_COUNTED, true).then(setCandidates).catch(() => {
-        if (!controller.signal.aborted) setCandidates([]);
-      });
-    }, query ? 120 : 0);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [load, query]);
-  const results = describe(candidates);
-  const { shown, hidden } = existingSourcesShown(candidates.map(({ dataSourceId }) => dataSourceId), results,
-    { searched: query.trim() !== "", limit, ahead, key: ({ candidate }) => candidate.dataSourceId });
-  return (
-    <div className={styles.search}>
-      <input autoFocus={fieldFocusOnOpen()} value={query} placeholder={placeholder} aria-label={placeholder}
-        onChange={(event) => setQuery(event.currentTarget.value)} />
-      <div className={panelMenuStyles.menuList} role="listbox" aria-label={placeholder}>
-        {results.length === 0 ? <p className={styles.empty}>{labels.noDataSourceResults}</p> : shown.map((result) => (
-          <button key={result.key} type="button" role="option" aria-selected="false"
-            data-data-source-candidate={result.candidate.dataSourceId}
-            onClick={() => choose(result.candidate)}>
-            <DataSourceMark source={result.candidate} />
-            <span {...ownWords()}>{result.title}</span>
-            <small>{result.detail}</small>
-            <span />
-          </button>
-        ))}
-        {hidden > 0 ? (
-          <button type="button" data-data-source-candidate-more onClick={more}>
-            <DotsHorizontal size="regular" aria-hidden="true" /><span>{t("showMoreDataSources", { count: hidden })}</span><small /><span />
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 export function DatabaseDataSourcesPanel({
   surface,
@@ -143,8 +76,12 @@ export function DatabaseDataSourcesPanel({
   const members = useMemo(() => new Set([
     ...surface.own.map(({ id }) => id), ...surface.linked.map(({ dataSourceId }) => dataSourceId),
   ]), [surface.linked, surface.own]);
+  const ownMembers = useMemo(() => new Set(surface.own.map(({ id }) => id)), [surface.own]);
+  // What goes beside it counts nothing toward its views; where nothing can be put there, the row says so and is dim.
+  const goes = { own: sourceGoesBeside(surface, "own"), linked: sourceGoesBeside(surface, "linked") };
+  const barred = (kind: "own" | "linked") => goes[kind] ? !goes[kind].room : Boolean(refusal);
   const titleOf = (dataSourceId: string) => (
-    dataSourceDisplayTitle(surface.own.find(({ id }) => id === dataSourceId)?.title, surface.naming)
+    dataSourceDisplayTitle(surface.own.find(({ id }) => id === dataSourceId), surface.naming)
   );
 
   async function run(action: () => Promise<unknown>) {
@@ -246,7 +183,7 @@ export function DatabaseDataSourcesPanel({
       if (moved?.status !== "moved") return;
       const message = destination.kind === "database" ? t("databaseView:dataSourceMovedTo", { title })
         // A page's new database goes by the source's name, "새 데이터베이스" while it has none.
-        : t("databaseView:dataSourceMovedToPage", { title: dataSourceDisplayTitle(surface.own.find(({ id }) => id === dataSourceId)?.title),
+        : t("databaseView:dataSourceMovedToPage", { title: dataSourceDisplayTitle(surface.own.find(({ id }) => id === dataSourceId)),
           page: pageNames.title(destination) });
       const back = offerMoveBack(dataSourceId, message, answer === "views" || !moved.databaseId ? null
         : { fromDatabaseId: moved.databaseId, index, viewId: moved.viewId });
@@ -300,13 +237,13 @@ export function DatabaseDataSourcesPanel({
       <div className={taskStyles.panel} data-database-data-sources="link" aria-busy={busy}>
         <DatabaseTaskSettingsHeader title={labels.linkExistingDataSource} backLabel={labels.manageDataSources}
           onBack={() => setScreen({ kind: "list" })} />
-        <CandidateSearch placeholder={labels.searchDataSources} load={surface.loadCandidates}
+        <DataSourceCandidateSearch placeholder={labels.searchDataSources} load={surface.loadCandidates}
           ahead={surface.own.filter(({ sourceInTrash }) => !sourceInTrash).length + surface.linked.length}
-          describe={(candidates) => candidates.flatMap((candidate) => members.has(candidate.dataSourceId) ? [] : [{
+          describe={(candidates) => candidates.flatMap((candidate) => (surface.takesLinked ? members : ownMembers).has(candidate.dataSourceId) ? [] : [{
             // An untitled one by how many its own database goes by, as every source picker names it.
-            key: `${candidate.id}:${candidate.dataSourceId}`, title: dataSourceDisplayTitle(candidate.title, candidate.sourceTitles?.length ?? 1),
+            key: `${candidate.id}:${candidate.dataSourceId}`, title: dataSourceDisplayTitle(candidate, candidate.sourceTitles?.length ?? 1),
             // Where it sits, an untitled page holding it by its kind's name (foundDatabaseSourcePlace).
-            detail: placeText(foundDatabaseSourcePlace(candidate, pagesById)), candidate,
+            place: foundDatabaseSourcePlace(candidate, pagesById), candidate,
           }])}
           choose={(candidate) => void run(async () => {
             // The settings close for the new view's "새 보기".
@@ -321,6 +258,7 @@ export function DatabaseDataSourcesPanel({
   // as the pointer rests there (viewLimitRefusal).
   const refused = refusal ? { "aria-disabled": true, className: styles.refused,
     onPointerEnter: (event: PointerEvent<HTMLButtonElement>) => refusalTip.enter(event.currentTarget, refusal), onPointerLeave: refusalTip.leave } : {};
+  const rowState = (kind: "own" | "linked") => !goes[kind] ? refused : goes[kind].room ? {} : { "aria-disabled": true, className: styles.refused };
   // A source in the trash leaves the list unless it is the database's only
   // one.
   const listed = surface.own.filter((source) => !source.sourceInTrash || surface.own.length < 2);
@@ -334,10 +272,10 @@ export function DatabaseDataSourcesPanel({
       {listed.map((source) => (
         <div key={source.id} className={`${styles.row} ${styles.sourceRow}`} data-data-source-row={source.id}>
           <DataSourceMark source={source} />
-          <span>{dataSourceDisplayTitle(source.title, surface.naming)}</span>
+          <span>{dataSourceDisplayTitle(source, surface.naming)}</span>
           {/* A source no view shows counts nothing. */}
           <small>{surface.viewCounts[source.id] ? labels.viewsCount(surface.viewCounts[source.id]) : null}</small>
-          <button type="button" aria-label={labels.dataSourceOptions(dataSourceDisplayTitle(source.title, surface.naming))}
+          <button type="button" aria-label={labels.dataSourceOptions(dataSourceDisplayTitle(source, surface.naming))}
             aria-haspopup="menu" aria-expanded={menuFor === source.id} disabled={busy}
             onClick={(event) => { menuButton.current = event.currentTarget; setMenuFor(source.id); }}>
             <DotsHorizontal size="small" />
@@ -346,10 +284,11 @@ export function DatabaseDataSourcesPanel({
       ))}
       {!surface.readOnly && (
         <div className={panelMenuStyles.menuList}>
-          <button type="button" disabled={busy} data-data-source-add {...refused}
-            onClick={() => { if (!refusal) void run(async () => { if (await surface.add()) onClose?.(); }); }}>
+          <button type="button" disabled={busy} data-data-source-add {...rowState("own")}
+            onClick={() => { if (!barred("own")) void run(async () => { if (await surface.add()) onClose?.(); }); }}>
             <Plus size="regular" /><span>{labels.addDataSource}</span><small /><span />
           </button>
+          <SourceBesideNote kind="own" inset />
         </div>
       )}
       </div>
@@ -358,10 +297,10 @@ export function DatabaseDataSourcesPanel({
       {surface.linked.map((member) => (
         <div key={member.dataSourceId} className={`${styles.row} ${styles.sourceRow}`} data-linked-data-source-row={member.dataSourceId}>
           <LinkedDataSourceMark />
-          <span>{dataSourceDisplayTitle(member.title)}</span>
+          <span>{dataSourceDisplayTitle(member)}</span>
           <small>{labels.viewsCount(surface.viewCounts[member.dataSourceId] ?? 0)}</small>
           {!surface.readOnly && (
-            <button type="button" aria-label={labels.removeLinkedDataSource(dataSourceDisplayTitle(member.title))}
+            <button type="button" aria-label={labels.removeLinkedDataSource(dataSourceDisplayTitle(member))}
               disabled={busy || onlyMember} onClick={() => void run(() => surface.unlink(member.dataSourceId))}>
               <X size="small" />
             </button>
@@ -373,10 +312,15 @@ export function DatabaseDataSourcesPanel({
           {/* "+" and no "›". Pressed, it makes a new table view whose settings open at its sources, "추천" —
               the database's own when it has several — then "기존 데이터 소스"; where no tabs can make one, the
               sources to link show here. */}
-          <button type="button" disabled={busy} data-data-source-link {...refused}
-            onClick={() => { if (refusal) return; if (!requestSourceFirstView(surface.databaseId)) setScreen({ kind: "link" }); else onClose?.(); }}>
+          <button type="button" disabled={busy} data-data-source-link {...rowState("linked")}
+            onClick={() => {
+              if (barred("linked")) return;
+              // A database taking none opens no new view for it: the source chosen here goes beside it.
+              if (!surface.takesLinked || !requestSourceFirstView(surface.databaseId)) setScreen({ kind: "link" }); else onClose?.();
+            }}>
             <Plus size="regular" /><span>{labels.linkExistingDataSource}</span><small /><span />
           </button>
+          <SourceBesideNote kind="linked" inset />
         </div>
       )}
       <MenuGuideRow place="dataSources" tone="panel" />

@@ -7,13 +7,15 @@ import "errors"
 // code, for one of two kinds of things:
 //
 //   - Right before what can't be taken back — a workspace deleted for good —
-//     (Checks.TakeReauth). An account with none of those ways (the desktop
-//     app's own owner) types the server's name instead: a last look at what
-//     it is about to do.
+//     (Checks.TakeReauth). An account with none of those ways goes through the
+//     outside login it comes in by again, and one without such a login (the
+//     desktop app's own owner) types the server's name instead: a last look at
+//     what it is about to do.
 //   - To go into a place that holds a whole organization — its admin
 //     console — (Checks.TakeReauthToOpen). An account with none of those ways
 //     has nothing to prove itself with but being signed in, which its request
-//     shows already: it goes in unasked. What can't be taken back in there
+//     shows already, and at most a login no app's window opens: it goes in
+//     unasked, unless its company made it. What can't be taken back in there
 //     takes a proof of its own, with Checks.TakeReauth.
 //
 // The proof is the server's to ask and to check, one way for every service

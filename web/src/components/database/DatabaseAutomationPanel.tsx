@@ -27,7 +27,7 @@ import {
   type AutomationTriggerDraft,
   type DatabaseAutomationPanelOperation,
 } from "./databaseAutomationPanelModel";
-import { AutomationRelationRowsContext } from "../automation/automationRelationRows";
+import { useAutomationsPageNames } from "./automationsPageNames";
 import { AutomationGonePropertiesContext, automationGonePropertyIds, useAutomationGoneProperties } from "../automation/AutomationGoneProperty";
 import type { DatabaseDeletedPropertiesSurface } from "@/lib/databaseDeletedProperties";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -66,7 +66,6 @@ export function DatabaseAutomationPanel({
   automationCount,
   editorPages,
   properties,
-  relationRows,
   service,
   views,
   onClose,
@@ -92,7 +91,6 @@ export function DatabaseAutomationPanel({
   automationCount?: number;
   editorPages: Page[];
   properties: DbProperty[];
-  relationRows?: (dataSourceId: string) => Page[];
   service: DatabaseAutomationService;
   views: DbView[];
   onClose: (restoreFocus?: boolean) => void;
@@ -122,6 +120,7 @@ export function DatabaseAutomationPanel({
   const listSearchRef = useRef<HTMLInputElement>(null);
   const mutationBusyRef = useRef(false);
   const [automations, setAutomations] = useState<DatabaseAutomationDefinition[]>([]);
+  const conditionPageName = useAutomationsPageNames(automations, properties);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -433,11 +432,11 @@ export function DatabaseAutomationPanel({
     return automation.status === "active" ? null : { label: t(reason ? "databaseView:automationPaused" : "databaseView:automationDisabled"), invalid: false };
   };
   const actionsOf = (automation: DatabaseAutomationDefinition) => automationDocumentActions(automation.actionDocument, databaseAutomationEditorBounds);
-  const summaryOf = (automation: DatabaseAutomationDefinition) => databaseAutomationSummary(automation, references, t, personName, relationRows);
+  const summaryOf = (automation: DatabaseAutomationDefinition) => databaseAutomationSummary(automation, references, t, personName, conditionPageName);
   const onNew = readOnly || editableProperties.length === 0 ? undefined : beginCreate;
   if (phone) {
     return editing ? (
-      <AutomationRelationRowsContext.Provider value={relationRows ?? null}><AutomationGonePropertiesContext.Provider value={gone}>
+      <AutomationGonePropertiesContext.Provider value={gone}>
         <PhoneAutomationEditor isNew={editing === "new"} changed={changed} readOnly={readOnly} broken={draftBroken} busy={busyId !== null}
           databaseName={databaseName} databaseIcon={databaseIcon} draftActions={draftActions} draftName={draftName} namePlaceholder={draftPlaceholder} draftSurface={draftSurface} draftTrigger={draftTrigger}
           draftScope={draftScope} setDraftScope={setDraftScope}
@@ -448,7 +447,7 @@ export function DatabaseAutomationPanel({
           serializedDraftTrigger={serializedDraftTrigger} triggerPropertyLabels={triggerPropertyLabels} views={views} onSave={saveDraft}
           setDraftActions={setDraftActions} setDraftName={setDraftName} setDraftTrigger={setDraftTrigger}
           selectSchedule={selectSchedule} onBack={leaveEditor} />
-      </AutomationGonePropertiesContext.Provider></AutomationRelationRowsContext.Provider>
+      </AutomationGonePropertiesContext.Provider>
     ) : (
       <PhoneAutomationList automations={shownAutomations} loading={loading} readOnly={readOnly} busy={busyId !== null} error={error} nameOf={nameOf}
         triggerOf={triggerDraftFromAutomation} actionsOf={actionsOf} statusOf={statusOf} summaryOf={summaryOf}
@@ -480,7 +479,7 @@ export function DatabaseAutomationPanel({
   if (!editing) return list;
   return (<>
     {list}
-    <AutomationRelationRowsContext.Provider value={relationRows ?? null}><AutomationGonePropertiesContext.Provider value={gone}>
+    <AutomationGonePropertiesContext.Provider value={gone}>
       <DatabaseAutomationDialog isNew={editing === "new"} changed={changed} readOnly={readOnly} broken={draftBroken} busy={busyId !== null}
         invalid={editing !== "new" && databaseAutomationBroken(editing, references)}
         error={error} databaseName={databaseName} databaseIcon={databaseIcon} draftActions={draftActions} draftName={draftName} namePlaceholder={draftPlaceholder}
@@ -491,6 +490,6 @@ export function DatabaseAutomationPanel({
         serializedDraftTrigger={serializedDraftTrigger} triggerPropertyLabels={triggerPropertyLabels} views={views} onClose={leaveEditor} onSave={saveDraft}
         setDraftActions={setDraftActions} setDraftName={setDraftName} setDraftTrigger={setDraftTrigger} selectSchedule={selectSchedule}
         returnFocusRef={listSearchRef} restoresFocus={() => !madeLeavesFocus.current && !(first && !onBack)} />
-    </AutomationGonePropertiesContext.Provider></AutomationRelationRowsContext.Provider>
+    </AutomationGonePropertiesContext.Provider>
   </>);
 }

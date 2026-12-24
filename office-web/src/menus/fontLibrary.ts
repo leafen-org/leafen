@@ -1,8 +1,7 @@
-// The fonts the More fonts window offers, as the original's library does:
-// those Office and Hangul files are written in, which the editors draw with
-// their free twins (the documents' fonts, 2026-12-14), and the twins by their
-// own names. Listed by how often files use them; each with its script and its
-// kind, the window's two filters.
+// The fonts the More fonts window offers: those Office and Hangul files are
+// written in, which the editors draw with their free twins (the documents'
+// fonts, 2026-12-14), and the twins by their own names. Listed by how often
+// files use them; each with its script and its kind, the window's two filters.
 export type Script =
   | "arabic" | "bengali" | "hans" | "hant" | "devanagari" | "ethiopic" | "gujarati" | "gurmukhi" | "hebrew" | "japanese" | "kannada"
   | "khmer" | "korean" | "latin" | "malayalam" | "myanmar" | "sinhala" | "symbol" | "tamil" | "telugu" | "thai";
@@ -56,7 +55,7 @@ export const library: [name: string, script: Script, kind: Kind][] = [
   ...each("symbol", "display", "Symbol", "Wingdings", "Webdings"),
 ];
 
-/** The scripts in the order the original's filter lists them (by their English names). */
+/** The scripts in the order the filter lists them, by their English names. */
 export const scripts: Script[] = [
   "arabic", "bengali", "hans", "hant", "devanagari", "ethiopic", "gujarati", "gurmukhi", "hebrew", "japanese", "kannada", "khmer", "korean",
   "latin", "malayalam", "myanmar", "sinhala", "symbol", "tamil", "telugu", "thai",

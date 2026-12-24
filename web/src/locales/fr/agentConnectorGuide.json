@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Connexion à Leafen",
-      "caption": "Si Leafen vous demande de vous connecter, saisissez, sur un appareil déjà connecté, le code que vous trouverez dans le menu du nom de l’espace de travail, dans la barre latérale → Ajouter un appareil."
+      "caption": "Si Leafen vous demande de vous connecter, saisissez le code affiché sur un appareil déjà connecté : nom de l’espace de travail dans la barre latérale → Ajouter un appareil."
     },
     "allow": {
       "title": "Autoriser la connexion",
@@ -47,7 +47,7 @@
     "mock": {
       "address": "claude.ai/customize/connectors",
       "new": "Nouveau",
-      "search": "Chercher",
+      "search": "Rechercher",
       "projects": "Projets",
       "artifacts": "Artefacts",
       "customize": "Personnaliser",
@@ -73,7 +73,7 @@
       "authentication": "Authentification",
       "signInNow": "Se connecter maintenant",
       "signInWhenNeeded": "Se connecter si nécessaire",
-      "noSignIn": "Aucune connexion",
+      "noSignIn": "Sans authentification",
       "oauthClient": "Client OAuth",
       "publishedIdentity": "Utiliser l’identité publiée de Claude",
       "recommended": "Recommandé",
@@ -86,7 +86,7 @@
     "steps": {
       "open": {
         "title": "Ajouter un serveur MCP personnalisé",
-        "caption": "Dans ChatGPT sur le Web, ouvrez Plugins, appuyez sur + et choisissez « Ajouter un serveur MCP personnalisé ». Cette option apparaît si votre forfait et votre espace de travail l’autorisent."
+        "caption": "Dans ChatGPT sur le web, ouvrez Plugins, appuyez sur + et choisissez « Ajouter un serveur MCP personnalisé ». Cette option apparaît si votre forfait et votre espace de travail l’autorisent."
       },
       "address": {
         "title": "Nom et adresse",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "Ajout de Leafen à {{app}}",
-  "claudePort": "Le connecteur Claude ne peut pas se connecter à cette adresse sur le port {{port}}. Les étapes pour l’ajouter à Claude s’affichent à une adresse sur le port 443."
+  "claudePort": "Le connecteur Claude ne peut pas se connecter à cette adresse sur le port {{port}}. Les étapes pour l’ajouter à Claude s’affichent quand Leafen est ouvert à une adresse sur le port 443."
 }

@@ -52,6 +52,12 @@ type peer struct {
 	byteLimiter         *rate.Limiter // per-peer inbound-byte rate limiter; nil = unlimited (Leafen)
 	readOnly            bool          // sync updates and awareness do not change the room; awareness gets an empty response
 	readOnlyPresence    bool          // Leafen fork: a read-only peer's awareness is still applied
+	readOnlySilent      bool          // Leafen fork: a read-only peer's stateless messages are dropped
+	ownAwareness        bool          // Leafen fork: the peer speaks for no awareness client but its own
+	ownerKey            string        // Leafen fork: ConnectionConfig.WriteQueueKey, whose connection it is (awareness_holders.go)
+	parts               []byte        // Leafen fork: a message coming in several frames, as far as it came (parts.go); read loop only
+	writeGateDeletes    bool          // Leafen fork: a write that only deletes passes a closed gate
+	writeGateTag        uint64        // Leafen fork: ConnectionConfig.WriteGateTag; 0 = the peer isn't told
 	writeGate           func() bool   // Leafen fork: asked before each inbound document write; false drops it
 	gateDropped         atomic.Bool   // Leafen fork: the gate dropped a write the room didn't hold; the peer closes once it opens
 	persistenceMetadata any           // immutable metadata returned by boundary authorization
@@ -64,6 +70,11 @@ type peer struct {
 	// awarenessState rewrites each awareness state this peer sends before the
 	// room applies it (ConnectionConfig.AwarenessState; Leafen fork).
 	awarenessState func([]byte) []byte
+
+	// awarenessView is how this peer is shown the room's awareness
+	// (ConnectionConfig.AwarenessView; Leafen fork), set as it joins alone: the
+	// room's other peers read it as they broadcast.
+	awarenessView *AwarenessView
 
 	// outboundUpdate rewrites each document update sent to this peer
 	// (ConnectionConfig.OutboundUpdate; Leafen fork).
@@ -198,7 +209,13 @@ func (p *peer) handleMessage(data []byte) {
 		}
 		p.broadcastSync(payload)
 
+	case msgPart:
+		p.takePart(dec.RemainingBytes()) // Leafen fork (parts.go)
+
 	case msgStateless:
+		if p.readOnly && p.readOnlySilent { // Leafen fork
+			return
+		}
 		// Hocuspocus tag 5 (#55). Arbitrary out-of-band signal addressed
 		// to the server only (no broadcast). Surface to the embedding
 		// application via Server.OnStateless if configured.
@@ -215,6 +232,9 @@ func (p *peer) handleMessage(data []byte) {
 		}
 
 	case msgBroadcastStateless:
+		if p.readOnly && p.readOnlySilent { // Leafen fork
+			return
+		}
 		// Hocuspocus tag 6 (#55). Arbitrary out-of-band signal that the
 		// sender wants delivered to all other peers in the room. Re-emit
 		// as a plain Stateless (tag 5) frame so the receiving clients
@@ -299,7 +319,10 @@ func (p *peer) applySyncUpdate(subType int, update, payload []byte) {
 	// Leafen fork: a writable peer whose access changed since the socket
 	// opened (writeGate) is answered as a read-only one.
 	gated := !p.readOnly && p.writeGate != nil && !p.writeGate()
-	if p.readOnly || gated {
+	// Leafen fork: what only deletes goes through a closed gate, whatever of
+	// the peer's was dropped before it: it builds on none of that.
+	deletes := gated && p.writeGateDeletes && onlyDeletes(update)
+	if p.readOnly || gated && !deletes {
 		held := (gated || (p.hocuspocusFraming && subType == ygsync.MsgSyncStep2)) && p.roomHolds(update)
 		if p.hocuspocusFraming {
 			p.sendSyncStatus(subType == ygsync.MsgSyncStep2 && held)
@@ -310,11 +333,14 @@ func (p *peer) applySyncUpdate(subType int, update, payload []byte) {
 		// closes the peer once the gate opens again, so the client
 		// reconnects and sends them all.
 		if gated && !held && p.gateDropped.CompareAndSwap(false, true) {
+			if p.writeGateTag >= ServerFrameTagMin {
+				p.write(serverFrame(p.writeGateTag, ""))
+			}
 			go p.closeWhenGateOpens()
 		}
 		return
 	}
-	if p.gateDropped.Load() {
+	if p.gateDropped.Load() && !deletes {
 		p.sendSyncStatus(false)
 		p.enqueueClose(wsCodeResetConnection, wsReasonResetConnection)
 		return
@@ -566,6 +592,25 @@ func (p *peer) applyAwareness(payload []byte) (awareness.ApplyResult, error) {
 		p.cidMu.Lock()
 		defer p.cidMu.Unlock()
 		_, owned := p.clientIDs[e.ClientID]
+		if p.ownAwareness { // Leafen fork: its own clients alone (awareness_holders.go)
+			switch {
+			case owned && e.Live:
+			case !e.Live:
+				if !owned || !p.room.holders.release(e.ClientID, p) {
+					return false
+				}
+			case e.WasLive:
+				if limit >= 0 && len(p.clientIDs) >= limit || !p.room.holders.takes(e.ClientID, p) {
+					return false
+				}
+				owned, p.clientIDs[e.ClientID] = true, struct{}{}
+			}
+			defer func() {
+				if _, kept := p.clientIDs[e.ClientID]; kept && e.Live {
+					p.room.holders.hold(e.ClientID, p)
+				}
+			}()
+		}
 		if limit < 0 {
 			// Gate disabled: track every ID applied, up to the ceiling that
 			// bounds the removal slice handleDisconnect builds.
@@ -594,6 +639,7 @@ func (p *peer) applyAwareness(payload []byte) (awareness.ApplyResult, error) {
 				for id := range p.clientIDs {
 					if !isLive(id) {
 						delete(p.clientIDs, id)
+						p.room.holders.release(id, p) // Leafen fork
 					}
 				}
 			}
@@ -824,6 +870,10 @@ func (p *peer) handleDisconnect() {
 		p.cidMu.Lock()
 		clientIDs := make([]uint64, 0, len(p.clientIDs))
 		for id := range p.clientIDs {
+			// One another connection of the same person's took over stays (Leafen fork).
+			if p.ownAwareness && !rm.holders.release(id, p) {
+				continue
+			}
 			clientIDs = append(clientIDs, id)
 		}
 		p.cidMu.Unlock()
@@ -969,7 +1019,9 @@ func (p *peer) broadcast(data []byte, excludeSelf bool) {
 	}
 	p.room.mu.Unlock()
 
+	sent := viewedFrame{data: data}
 	for _, other := range targets {
+		data := sent.to(other)
 		// Guard against sending to a closed channel: check p.closed under
 		// wmu before attempting the channel send. handleDisconnect sets closed
 		// under wmu before closing writeCh, so this is race-free.
@@ -1008,6 +1060,7 @@ func (p *peer) broadcast(data []byte, excludeSelf bool) {
 // connection forces a reconnect-and-resync, matching the broadcast contract.
 // A frame over Server.PeerWriteQueueBytes closes it too (see enqueueLocked).
 func (p *peer) write(data []byte) {
+	data = p.awarenessView.frame(p.roomName, data)
 	p.wmu.Lock()
 	p.writeLocked(data, false)
 	p.wmu.Unlock()
@@ -1160,7 +1213,7 @@ func (p *peer) maybeResync() bool {
 	// Build resync frames without holding wmu: crdt.Doc and Awareness are
 	// internally synchronised.
 	step2 := p.room.wholeStateFrame()
-	aw := awarenessFrame(p.room.awareness.EncodeUpdate(nil))
+	aw := p.awarenessView.frame(p.roomName, awarenessFrame(p.room.awareness.EncodeUpdate(nil)))
 
 	// Send the frames via the same wmu-free write path as normal broadcasts, so a
 	// slow peer cannot stall broadcast() during the resync either.

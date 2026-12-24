@@ -1,13 +1,14 @@
 package store
 
 // Who hears of a conversation's messages beyond whom they name: its people,
-// a thread's, those with keywords of their own and those who hear of every
-// post (noteActivity).
+// a thread's and those with keywords of their own (noteActivity).
 
 import (
 	"database/sql"
 	"encoding/json"
 	"strings"
+
+	"leafen.org/leafen/internal/typedvalues"
 )
 
 // keywordListeners are the conversation's people with keywords of their
@@ -31,42 +32,16 @@ func (w *Writer) keywordListeners(conversation, sender int64) (map[int64][]strin
 		if err := rows.Scan(&user, &value); err != nil {
 			return nil, err
 		}
-		for _, word := range strings.Split(value, ",") {
-			if word = strings.ToLower(strings.TrimSpace(word)); word != "" {
-				listeners[user] = append(listeners[user], word)
-			}
+		for _, word := range typedvalues.Split(value) {
+			listeners[user] = append(listeners[user], strings.ToLower(word))
 		}
 	}
 	return listeners, rows.Err()
 }
 
-// allPostsListeners are the conversation's people who set it to every new
-// post and haven't muted it, besides the sender.
-func (w *Writer) allPostsListeners(conversation, sender, now int64) ([]int64, error) {
-	stmt, err := w.prepare(`SELECT cm.user FROM conversation_members AS cm INDEXED BY conversation_members_all
-		WHERE cm.conversation = ? AND cm.notify = 'all' AND NOT ` + mutedNow + ` AND cm.user != ?`)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := stmt.QueryContext(w.ctx, conversation, now, sender)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	listeners := []int64{}
-	for rows.Next() {
-		var user int64
-		if err := rows.Scan(&user); err != nil {
-			return nil, err
-		}
-		listeners = append(listeners, user)
-	}
-	return listeners, rows.Err()
-}
-
-// members are a conversation's people.
-func (w *Writer) members(conversation int64) (map[int64]bool, error) {
-	stmt, err := w.prepare(`SELECT user FROM conversation_members WHERE conversation = ?`)
+// members are a conversation's people, all ("1") or those a condition holds for.
+func (w *Writer) members(conversation int64, which string) (map[int64]bool, error) {
+	stmt, err := w.prepare(`SELECT user FROM conversation_members WHERE conversation = ? AND ` + which)
 	if err != nil {
 		return nil, err
 	}

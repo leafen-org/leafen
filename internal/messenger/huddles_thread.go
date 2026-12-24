@@ -7,11 +7,10 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A huddle begun in a thread, as Slack's "스레드에서 허들 시작" begins one:
-// the conversation's huddle all the same — one at a time, joined from its
-// header —, its message a reply in that thread also sent to the
-// conversation (thread_broadcast, its room's thread_root_ts the thread's),
-// and what its people write in it that thread's replies.
+// A huddle begun in a thread: the conversation's huddle all the same — one at a
+// time, joined from its header —, its message a reply in that thread also sent
+// to the conversation (thread_broadcast, its room's thread_root_ts the
+// thread's), and what its people write in it that thread's replies.
 
 // huddleThread is the thread a huddle is to begin in, by the time a call
 // names (thread_ts): a reply named stands for its own thread; 0 where none
@@ -39,7 +38,7 @@ func (w *web) huddleThread(ctx context.Context, me caller, channel store.Channel
 }
 
 // threadHuddleLine says a message is a huddle's that stands as a reply also
-// sent to its conversation: the reply's kind on the wire, as Slack's.
+// sent to its conversation: the reply's kind on the wire.
 func threadHuddleLine(message store.Stored) bool {
 	return message.Subtype == huddleSubtype && message.ThreadTS != 0 && message.ThreadTS != message.TS
 }

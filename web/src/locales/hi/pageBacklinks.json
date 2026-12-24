@@ -12,7 +12,7 @@
   "fallback": {
     "linkedPageBlock": "लिंक किया गया पेज ब्लॉक",
     "linkedToPage": "इस पेज से लिंक किया गया",
-    "mentioned": "इस पेज का ज़िक्र किया"
+    "mentioned": "इस पेज को मेंशन किया"
   },
   "popover": {
     "title": "इस पेज से लिंक किया गया"

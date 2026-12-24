@@ -11,14 +11,14 @@ internal/drive/v3/console_final.go
 -->
 
 Leafen's drive, at `/drive/` on your server, and its office editors, at
-`/office/`, keep the way of working someone moving from Google Drive and
-Google Docs, Sheets and Slides already knows: their places, menus, words,
-keys and the shape of every part. Both are in early access. This chapter
-lists where they work differently on purpose, and why, so someone moving from
-Google Workspace knows what to expect. Small differences in wording or help
-links are left out. How to use them is in [Drive](drive.md) and
-[Word, Excel, PowerPoint and Hangul files](office.md); the messenger's
-differences are in [Differences from Slack](differences-from-slack.md).
+`/office/`, keep the way of working someone moving from Google Drive and Google
+Docs, Sheets and Slides already knows: folders, shared drives, sharing,
+comments and keyboard shortcuts. Both are in early access. This chapter lists
+where they work differently on purpose, and why, so someone moving from Google
+Workspace knows what to expect. Small differences in wording or help links are
+left out. How to use them is in [Drive](drive.md) and [Word, Excel, PowerPoint
+and Hangul files](office.md); the messenger's differences are in [Differences
+from Slack](differences-from-slack.md).
 
 ## Where it runs
 
@@ -38,6 +38,10 @@ differences are in [Differences from Slack](differences-from-slack.md).
   **General access** and the warnings about sharing outside name the
   organization as the server does, as the messenger does too; renaming it in
   the admin console renames the server.
+- **App files have a place of their own.** An app installed on the server may keep
+  files in the drive. They are under **App files**, apart from people's own, the
+  app decides who sees them, and they are changed in the app alone
+  ([Drive: App files](drive.md#app-files)).
 - **One organization for the whole server.** Everyone with an account on the
   server, guests aside, is in the drive's and the office's one organization,
   whichever SSO connection they sign in through, and finds the others and the
@@ -76,12 +80,12 @@ differences are in [Differences from Slack](differences-from-slack.md).
   converted to another format, and **New** makes those four kinds. A file you
   edit is still the file another program opens. Forms, Drawings, Sites, Vids,
   My Maps and Apps Script aren't part of Leafen.
-- **The editors inside are Craft's and rhwp.** A Word, Excel or PowerPoint
-  file opens in Craft's WordCraft, GridCraft or DeckCraft, a Hangul file in
-  rhwp. Around them Leafen draws Google's editor head, menu bar and toolbar,
-  each line running the editor's command. What a document is, and how it
-  draws, are the editor's: a file that looks different from Word, Excel,
-  PowerPoint or Hangul is a defect for that editor.
+- **The editors inside are Craft's and rhwp.** A Word, Excel or PowerPoint file
+  opens in Craft's WordCraft, GridCraft or DeckCraft, a Hangul file in rhwp.
+  Around them Leafen draws an editor head, menu bar and toolbar that work the
+  way Google's do, each line running the editor's command. What a document is,
+  and how it draws, are the editor's: a file that looks different from Word,
+  Excel, PowerPoint or Hangul is a defect for that editor.
 - **Hangul files open and edit in place**, which Google's editors don't do.
   Their home and the Hangul lines in **New** show by themselves for a person
   whose screen is in Korean; anyone else turns them on in the settings.
@@ -92,7 +96,7 @@ differences are in [Differences from Slack](differences-from-slack.md).
 - **Someone who may only comment reads and comments.** They don't switch to
   **Suggesting**: whether a saved file carries suggestions alone can't be
   checked, so suggesting is for editors.
-- **Smart chips are links and content controls.** People, files and messenger
+- **Chips are links and content controls.** People, files and messenger
   spaces go in as links with their names, a **Dropdown** as a content control
   and variables as the document's properties, so Word opens the file the same.
   There is no place chip: Leafen has no map service of its own. A table
@@ -153,7 +157,7 @@ differences are in [Differences from Slack](differences-from-slack.md).
 - **No protections against the host.** There is no client-side encryption,
   which keeps files from Google: the server is the company's own, and its disk
   and backups are its to encrypt. **Data protection** rules have no device or
-  network conditions and no AI classification; every other part is Google's.
+  network conditions and no AI classification; the rest work as Google's do.
 - **Home suggests no files by meetings.** Its suggestions are what you or
   others opened, shared or edited.
 - **A link opened without signing in is read only.** Anyone with the link
@@ -191,10 +195,10 @@ differences are in [Differences from Slack](differences-from-slack.md).
 
 ## How it looks
 
-- **Google's layout and colours, Leafen's marks.** Placement, sizes, spacing,
-  corners, shapes, behaviour, words and the colours in light and dark are
-  Google's. The logo, icons, file-kind icons, pictures and the service's name
-  are Leafen's, one set shared with the rest of Leafen.
+- **Leafen's own marks and menu order.** The logo, icons, file-kind icons,
+  pictures and the service's name are Leafen's, one set shared with the rest
+  of Leafen. The notices and explanations are written for Leafen, and the
+  lines of the drive's menus are in Leafen's own order.
 
 ## For agents and the API
 

@@ -1,5 +1,8 @@
 import { reloadWhenAtRest } from "./reloadAtRest";
-import { serverPath } from "./serverOrigin";
+import { profileAddress, subscribeProfiles } from "./profileRegistry";
+import { serverIdentity, serverOrigin, serverPath } from "./serverOrigin";
+
+export { forwardedTo, signInMayGoTo } from "../../../shared-web/src/forwardedAddress";
 
 const ASK_EVERY_MS = 30_000;
 let lastAsked = 0;
@@ -21,11 +24,12 @@ export function askWhetherServerMoved() {
 }
 
 /**
- * Where a request's answer came from, when that is the same place at another
- * address: how the server's old address forwards one.
+ * Has a page of the app's start again at its server's new address once its
+ * profile followed the server there, in this page or another of the app's:
+ * at the earlier one nothing may answer it any more.
  */
-export function forwardedTo(asked: string, answeredAt: string): URL | null {
-  const from = new URL(asked, window.location.href);
-  const to = new URL(answeredAt);
-  return to.origin !== from.origin && to.pathname === from.pathname && to.search === from.search ? to : null;
+export function followProfileAddress(): void {
+  subscribeProfiles(() => {
+    if (profileAddress(serverIdentity()) !== serverOrigin()) reloadWhenAtRest({ shown: true, why: "server-moved" });
+  });
 }

@@ -1,20 +1,21 @@
-// The workspace's channel prefixes as a channel is named, as Slack's: the
-// ones the name so far begins, over what is under the field, Enter taking the
-// first. A press beside the list only closes it — the step's button too,
-// which goes on with the name as typed at the next press.
+// The workspace's channel prefixes as a channel is named: the ones the name so
+// far begins, over what is under the field, Enter taking the first. A press
+// beside the list only closes it — the step's button too, which goes on with
+// the name as typed at the next press.
 import { useEffect, useState } from "react";
 
 import { callMethod, list } from "./api";
+import type { ChannelPrefix } from "./teamWire.generated";
 import { Catch } from "./Under";
 
-export type Prefix = { prefix: string; description: string; added_by?: string };
+export type Prefix = ChannelPrefix;
 
 /** The workspace's channel prefixes, read once. */
 export function usePrefixes(): Prefix[] {
   const [prefixes, setPrefixes] = useState<Prefix[]>([]);
   useEffect(() => {
     // quiet: a channel is named as any other until the prefixes are read.
-    void callMethod("team.channelPrefixes.list").then((answer) => answer.ok && setPrefixes(list<Prefix>(answer, "prefixes") ?? []));
+    void callMethod("team.channelPrefixes.list").then((answer) => answer.ok && setPrefixes(list(answer, "prefixes") ?? []));
   }, []);
   return prefixes;
 }

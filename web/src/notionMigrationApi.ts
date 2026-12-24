@@ -1,5 +1,6 @@
 import { request } from "./apiTransport";
 import type {
+  NativeNotionImportRoot,
   NativeNotionMigration,
   NativeNotionMigrationInput,
   NativeNotionMigrationList,
@@ -49,8 +50,10 @@ export function createNotionMigrationApi() {
     saveNotionMigrationPlan: (session: Session, workspaceId: string, migrationId: string, baseRevision: number, plan: NativeNotionMigrationPlan) =>
       request<NativeNotionMigrationPlanState>(one(workspaceId, migrationId, "/plan"),
         { method: "PUT", body: JSON.stringify({ baseRevision, plan }) }, session),
-    runNotionMigration: (session: Session, workspaceId: string, migrationId: string, requestId: string, planRevision: number) =>
+    /** Runs the plan agreed to; `addRoots` are more of the source for a run after the first. */
+    runNotionMigration: (session: Session, workspaceId: string, migrationId: string, requestId: string, planRevision: number,
+      addRoots: readonly NativeNotionImportRoot[] = []) =>
       request<NativeNotionMigration>(one(workspaceId, migrationId, "/run"),
-        { method: "POST", body: JSON.stringify({ requestId, planRevision }) }, session),
+        { method: "POST", body: JSON.stringify({ requestId, planRevision, ...(addRoots.length ? { addRoots } : {}) }) }, session),
   };
 }

@@ -1,10 +1,9 @@
-// What pressing a file opens, wherever it stands, as Slack's: a picture or a
-// video its view; a Word, Excel, PowerPoint or Hangul file or a PDF its
-// pages, large (FileViewer.tsx); any other file its details beside the
-// conversation, a text file's words among them (useFileOpening.tsx). Every
-// place a file is pressed asks here — a message's card, a conversation's
-// "파일 및 링크", the Files tab, search and a canvas's card —, and the one
-// host opens it.
+// What pressing a file opens, wherever it stands: a picture or a video its
+// view; a Word, Excel, PowerPoint or Hangul file or a PDF its pages, large
+// (FileViewer.tsx); any other file its details beside the conversation, a text
+// file's words among them (useFileOpening.tsx). Every place a file is pressed
+// asks here — a message's card, a conversation's "파일 및 링크", the Files tab,
+// search and a canvas's card —, and the one host opens it.
 import { officeReadingOf } from "@leafen/shared-web/officeReading";
 import { answeringServices, serviceAnswersNow } from "@leafen/shared-web/serverServices";
 
@@ -34,9 +33,14 @@ export function openingOf(file: ShownFile): Opening {
   if (PICTURES.has(file.mimetype)) return "picture";
   if (isVideo(file)) return "video";
   if (file.clip) return "details";
-  // An office file is read by the office's reading module: with the office off on the server, its details, to download (shared-web serverServices.ts).
-  return (officeReadingOf(file.name, file.mimetype) && serviceAnswersNow("office")) || isPdf(file) ? "document" : "details";
+  // An office file is read by the office's reading module and, with the office off on the server, by the pages' own
+  // preview (framedOf), which draws no Hangul file: that one's details then, to download.
+  const reading = officeReadingOf(file.name, file.mimetype);
+  return (reading && (reading.pack === "office" || serviceAnswersNow("office"))) || isPdf(file) ? "document" : "details";
 }
+
+/** Whether a document that opens is drawn by the pages' own preview (FramedStage.tsx), the office being off on the server. */
+export const framedOf = (file: Pick<ShownFile, "name" | "mimetype">): boolean => !isPdf(file) && !serviceAnswersNow("office");
 
 /** Where a file was pressed: the files its view goes between, the channel it
  * was sent in (its name, and its ID), what has its message's thread read,

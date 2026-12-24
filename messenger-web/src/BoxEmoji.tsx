@@ -1,7 +1,8 @@
 // A message box's emoji button and the picker it opens, at the box's start
-// as Slack's: the emoji picked goes where the caret was as the button was
-// pressed (Composer.tsx is the box).
+// the emoji picked goes where the caret was as the button was pressed
+// (Composer.tsx is the box).
 import { useRef, useState, type CSSProperties, type RefObject } from "react";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 
 import { choose, ensureLines, insertEmoji } from "./editing";
 import { emojiChar, ownEmojiPicture } from "./emoji";
@@ -26,7 +27,7 @@ export function useBoxEmoji(o: { t: Words; editor: RefObject<HTMLDivElement | nu
         const selection = window.getSelection();
         range.current = selection && selection.rangeCount > 0 && editor.current?.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
         const button = event.currentTarget.getBoundingClientRect(), box = event.currentTarget.closest(".m-composer")?.getBoundingClientRect() ?? button;
-        setAt({ position: "fixed", left: box.left - 4, bottom: window.innerHeight - button.top + 8 }); // at the box's start, as Slack's
+        setAt({ position: "fixed", insetInlineStart: sidesOf(box).start - 4, bottom: window.innerHeight - button.top + 8 }); // at the box's start
       }}
     >
       <I.Smile size={18} />

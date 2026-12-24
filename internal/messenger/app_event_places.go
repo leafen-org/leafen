@@ -87,9 +87,8 @@ func orgOf(ctx context.Context, data *store.Store, workspaces []string) string {
 
 // holds says whether an installation is installed where an event happened:
 // one over a whole organization (no workspace of its own) is installed in
-// each workspace it is added to, as Slack's organization-wide installation
-// hears each workspace it is in — and of what the whole organization
-// shares, once it is added to any.
+// each workspace it is added to — and of what the whole organization shares,
+// once it is added to any.
 func (place eventPlace) holds(installation store.Installation) bool {
 	switch {
 	case place.members:

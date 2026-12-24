@@ -10,14 +10,14 @@
     "deleteForever": "Usuń trwale"
   },
   "aria": {
-    "openFromTrash": "Otwórz {{title}} z kosza",
-    "restorePage": "Przywróć {{title}}",
-    "deletePageForever": "Usuń {{title}} trwale"
+    "openFromTrash": "Otwórz stronę „{{title}}” z kosza",
+    "restorePage": "Przywróć stronę „{{title}}”",
+    "deletePageForever": "Usuń trwale stronę „{{title}}”"
   },
   "confirm": {
     "legalHoldError": "Aktywna blokada prawna chroni tę stronę, więc nie można jej usunąć. Będzie można ją usunąć po zniesieniu blokady.",
-    "legalHoldErrorDatabase": "Aktywna blokada prawna chroni tę bazę danych, dlatego nie można jej usunąć. Usunięcie będzie możliwe po zwolnieniu blokady.",
-    "deletePage": "Usunąć tę stronę na zawsze?",
+    "legalHoldErrorDatabase": "Aktywna blokada prawna chroni tę bazę danych, więc nie można jej usunąć. Będzie można ją usunąć po zniesieniu blokady.",
+    "deletePage": "Trwale usunąć tę stronę?",
     "restoreToPrivate": "Przywrócić tę stronę?",
     "restoreToPrivateDetail": "Strona nadrzędna została usunięta, więc ta strona trafi do Twoich stron prywatnych, a jej stare uprawnienia zostaną usunięte."
   },
@@ -28,10 +28,14 @@
     "deletingAlready": "Ta strona jest już trwale usuwana. Gdy proces się zakończy, zniknie z kosza.",
     "restoredMeanwhile": "W międzyczasie ta strona została przywrócona w innym miejscu, więc nie została trwale usunięta.",
     "databaseGoneMeanwhile": "W międzyczasie ta baza danych została w innym miejscu trwale usunięta lub odebrano Ci do niej dostęp.",
-    "databaseRestoredMeanwhile": "W międzyczasie ta baza danych została przywrócona w innym miejscu, więc nie została trwale usunięta."
+    "databaseRestoredMeanwhile": "W międzyczasie ta baza danych została przywrócona w innym miejscu, więc nie została trwale usunięta.",
+    "tabsLeftOut_one": "{{count}} karta, która pokazywała inną bazę danych, nie wróciła. Ta baza danych została usunięta lub nie masz do niej dostępu.",
+    "tabsLeftOut_few": "{{count}} karty, które pokazywały inne bazy danych, nie wróciły. Te bazy danych zostały usunięte lub nie masz do nich dostępu.",
+    "tabsLeftOut_many": "{{count}} kart, które pokazywały inne bazy danych, nie wróciło. Te bazy danych zostały usunięte lub nie masz do nich dostępu.",
+    "tabsLeftOut_other": "{{count}} karty, które pokazywały inne bazy danych, nie wróciło. Te bazy danych zostały usunięte lub nie masz do nich dostępu."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} przeniósł tę stronę do kosza {{when}}.",
+    "movedToTrash": "Tę stronę przeniesiono do kosza {{when}} ({{actor}}).",
     "deletedIn_one": "Trwałe usunięcie nastąpi po {{count}} dniu.",
     "deletedIn_few": "Trwałe usunięcie nastąpi po {{count}} dniach.",
     "deletedIn_many": "Trwałe usunięcie nastąpi po {{count}} dniach.",
@@ -66,7 +70,7 @@
     "searchPages": "Szukaj stron"
   },
   "retention": "Strony w koszu są automatycznie usuwane po 30 dniach",
-  "retentionHeld": "— ale nie strony objęte aktywną blokadą prawną, które pozostają do czasu jej zniesienia.",
+  "retentionWithHeld": "Strony w koszu są automatycznie usuwane po 30 dniach — oprócz stron chronionych przez aktywną blokadę prawną, które pozostają do jej zniesienia.",
   "phone": {
     "nothingToShow": "Brak wyników do wyświetlenia",
     "searchClear": "Wyczyść wyszukiwanie",
@@ -74,7 +78,7 @@
     "searchPages": "Szukaj stron",
     "searchTeamspaces": "Szukaj przestrzeni zespołów",
     "meMark": "(Ty)",
-    "removeChoice": "Usuń {{name}}"
+    "removeChoice": "Usuń: {{name}}"
   },
   "deleteForeverNotAllowed": "Aby trwale usunąć tę stronę, potrzebujesz uprawnienia, którego nie masz.",
   "restoreNotAllowed": "Przywrócenie tej strony wymaga uprawnień do edycji. Poproś kogoś, kto może ją edytować, o jej przywrócenie."

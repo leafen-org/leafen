@@ -1,23 +1,23 @@
 {
   "toolbar": {
-    "ariaLabel": "Formattazione del testo"
+    "ariaLabel": "Formattazione testo"
   },
   "turnInto": {
     "label": "Trasforma in",
     "currentText": "Testo normale",
-    "multipleTypes": "Più tipi",
+    "multipleTypes": "Tipi misti",
     "options": {
       "text": "Testo",
       "heading1": "Titolo 1",
       "heading2": "Titolo 2",
       "heading3": "Titolo 3",
       "heading4": "Titolo 4",
-      "toDoList": "To-do list",
+      "toDoList": "Elenco di cose da fare",
       "bulletedList": "Elenco puntato",
       "numberedList": "Elenco numerato",
-      "toggleList": "Lista espandibile",
+      "toggleList": "Elenco a discesa",
       "quote": "Citazione",
-      "callout": "In evidenza",
+      "callout": "Callout",
       "code": "Codice"
     }
   },
@@ -31,15 +31,15 @@
     "equation": "Equazione"
   },
   "tips": {
-    "color": "Colore del testo",
+    "color": "Colore testo",
     "bold": "Grassetto",
-    "italic": "Applica corsivo",
+    "italic": "Corsivo",
     "underline": "Sottolineato",
     "link": "Aggiungi link",
     "strikethrough": "Barrato",
-    "code": "Contrassegna come codice",
-    "equation": "Contrassegna come equazione",
-    "reaction": "Aggiungi reazione al testo selezionato",
+    "code": "Segna come codice",
+    "equation": "Segna come equazione",
+    "reaction": "Reagisci al testo selezionato",
     "suggest": "Suggerisci modifiche"
   },
   "comment": {
@@ -52,8 +52,8 @@
   "colors": {
     "mixed": "Misto",
     "text": {
-      "heading": "Colore del testo",
-      "default": "Predefinito",
+      "heading": "Colore testo",
+      "default": "Default",
       "gray": "Grigio",
       "brown": "Marrone",
       "orange": "Arancione",
@@ -81,7 +81,7 @@
   },
   "linkEditor": {
     "ariaLabel": "Modifica link",
-    "placeholder": "Incolla link o cerca pagine",
+    "placeholder": "Incolla un link o cerca pagine",
     "urlAriaLabel": "URL del link",
     "open": "Apri link",
     "copy": "Copia link",
@@ -93,9 +93,9 @@
     "edit": "Modifica",
     "pageOrUrl": "Pagina o URL",
     "editPlaceholder": "Modifica link o cerca pagine",
-    "title": "Titolo del link",
+    "title": "Titolo link",
     "removeLink": "Rimuovi link",
-    "webPageLink": "Link a una pagina web"
+    "webPageLink": "Link a pagina web"
   },
   "clearFormatting": "Rimuovi formattazione",
   "more": "Altro",

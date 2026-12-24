@@ -40,6 +40,15 @@ func initializePageCustomizationMetadata(page *core.Record) {
 	page.Set("page_comments_display", pageCommentsDisplayDefault)
 }
 
+// pageLookDefaultsSQL sets the look a database item's page may leave empty,
+// for its default, to that default: the page an item becomes keeps each as a
+// page made as one does.
+const pageLookDefaultsSQL = `[[font]] = COALESCE(NULLIF([[font]], ''), '` + pageFontDefault + `'),
+			[[table_of_contents_display]] = COALESCE(NULLIF([[table_of_contents_display]], ''), '` + pageTableOfContentsDisplayDefault + `'),
+			[[inline_comments_display]] = COALESCE(NULLIF([[inline_comments_display]], ''), '` + pageInlineCommentsDisplayDefault + `'),
+			[[backlinks_display]] = COALESCE(NULLIF([[backlinks_display]], ''), '` + pageBacklinksDisplayDefault + `'),
+			[[page_comments_display]] = COALESCE(NULLIF([[page_comments_display]], ''), '` + pageCommentsDisplayDefault + `')`
+
 func normalizedPageCustomizationDisplay(value *string) string {
 	if value == nil || *value == "" {
 		return "default"

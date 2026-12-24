@@ -1,9 +1,9 @@
 // The account's own menu on the screens before a workspace — naming one,
-// adding people to it, or finding none to join (Start.tsx) —, as Slack's
-// workspace directory has it at its top right: who is signed in, with the
-// account's settings, and signing out. Here too the server's start screen,
-// as a service's menu leads back to it (shared-web/startScreen.ts), so no one
-// is left with the browser's back button alone.
+// adding people to it, or finding none to join (Start.tsx) —, at the top right:
+// who is signed in, with the account's settings, and signing out. Here too the
+// server's start screen, as a service's menu leads back to it
+// (shared-web/startScreen.ts), so no one is left with the browser's back button
+// alone.
 import { useState } from "react";
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { ACCOUNT_PAGE_PATH } from "@leafen/shared-web/commonSignIn";

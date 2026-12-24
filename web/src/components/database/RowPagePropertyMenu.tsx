@@ -1,3 +1,4 @@
+import { menuParted, type MenuLine } from "@/lib/menuOrder";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -40,6 +41,10 @@ function visibilityOf(property: GraphProperty): Visibility {
 function presentation(property: GraphProperty): DbProperty {
   return { ...property, databaseId: property.dataSourceId, position: 0, config: property.config as PropertyConfig } as DbProperty;
 }
+
+/** Its rows' lines among the menus' (menuOrder), an action handed in from outside standing with its settings. */
+const LINE_OF: Partial<Record<string, MenuLine>> = { comment: "comment", display: "relation-display", visibility: "visibility", layout: "customize",
+  rename: "rename", edit: "edit", duplicate: "duplicate", addToLayout: "add-to-layout", delete: "delete" };
 
 /**
  * A property's menu on a database page:
@@ -221,17 +226,12 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   }
 
   type Row = { key: string; label: string; icon?: ReactNode; next?: boolean; disabled?: boolean; danger?: boolean;
-    checked?: boolean; back?: boolean; data: Record<string, string>; run(): void };
-  // The groups: naming, settings and "댓글", then showing, copying and
-  // deleting, then the layout builder, parted by lines; in the builder
-  // "레이아웃에 추가" a group of its own between them.
-  const GROUP_OF: Record<string, number> = { addToLayout: 1, visibility: 2, duplicate: 2, delete: 2, layout: 3 };
-  const groupOf = (key: string) => GROUP_OF[key] ?? 0;
+    checked?: boolean; back?: boolean; parted?: boolean; data: Record<string, string>; run(): void };
   const visibility = visibilityOf(property);
   const action = (key: string, label: string, icon: ReactNode, run: () => void, extra: Partial<Row> = {}): Row =>
     ({ key, label, icon, run, data: { "data-row-property-menu-item": key }, ...extra });
   const rowOf = (key: string) => menuRef.current?.querySelector<HTMLElement>(`[data-row-property-menu-item="${key}"]`) ?? null;
-  const rows: Row[] = panel !== "main" && !phoneSheet ? [] : layoutRelation ? [
+  const given: Row[] = panel !== "main" && !phoneSheet ? [] : layoutRelation ? [
     action("display", t("pageLayout:relationDisplayOptions"), <EyeIcon size="regular" />, () => setDisplayRow(rowOf("display")), { next: true }),
     ...(editing ? [action("rename", t("rowProperties:renameProperty"), <Pencil size="regular" />, () => setPanel("rename"), { disabled: !editing.writable }),
       action("edit", t("tableView:editProperty"), <PropertiesIcon size="regular" />, () => setPanel("edit"), { disabled: !editing.writable })] : []),
@@ -250,15 +250,14 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
       { disabled: !editing.writable })] : []),
     ...(editing && !fixed && editing.onDeleteProperty ? [action("delete", t("rowProperties:deleteProperty"), <Trash size="regular" />, remove,
       { danger: true, disabled: !editing.writable })] : []),
-    // The last row: the database's page layout builder.
+    // The database's page layout builder.
     ...(editing?.writable && onCustomizeLayout ? [action("layout", t("rowProperties:customizeLayout"), <PageLayoutIcon size="regular" />, () => {
       onClose();
       onCustomizeLayout();
     })] : []),
   ];
-  // A layout's relation: a line under "표시 옵션", before "레이아웃에 추가" and before "속성 삭제".
-  const parted = (row: Row, index: number) => index > 0 && (layoutRelation ? ["rename", "addToLayout", "delete"].includes(row.key)
-    : groupOf(row.key) !== groupOf(rows[index - 1].key));
+  // The menus' order, a line where a part starts: "댓글"; showing it, its page's layout, its name and settings; copying it; deleting it.
+  const rows = menuParted("property", given, (row) => LINE_OF[row.key] ?? "edit", (row, parted) => ({ ...row, parted }));
   const menuPanel = panel === "main";
   const fromName = Boolean(name) && menuPanel && !returned && !phoneSheet;
   const menu = useNativeMenu({ items: rows, open: menuPanel && !phoneSheet, menuRef, label: t("rowProperties:propertyOptions", { name: property.name }),
@@ -297,14 +296,12 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   }, [fromName, name]);
 
   if (phoneSheet) {
-    // The phone groups, the menu's: naming, settings and "댓글"; the builder's "레이아웃에 추가"; showing,
-    // copying and deleting; the layout builder.
     const visibilityChoices = visibilityChoicesOf(shown);
     return (
       <RowPagePropertyPhoneSheet propertyId={property.id} title={property.name} settingsTitle={t("tableView:editProperty")}
         size={inLayoutBuilder && opened === "new" ? "full" : "half"}
-        rows={rows.map((row, index) => ({ ...row,
-          groupStart: parted(row, index),
+        rows={rows.map((row) => ({ ...row,
+          groupStart: Boolean(row.parted),
           opens: row.key === "rename" || row.key === "edit" ? "settings" as const : row.key === "visibility" || row.key === "display" ? "choices" as const : undefined }))}
         choices={[
           { key: "visibility", title: t("rowProperties:propertyVisibility"), value: visibility, choices: visibilityChoices, onChoose: (next) => setVisibility(next as Visibility) },
@@ -328,8 +325,8 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
       data-ringless={menuPanel || undefined}
       tabIndex={panel === "rollupForm" || panel === "edit" || menuPanel ? -1 : undefined}
       style={{ ...placed, zIndex }}>
-      {rows.map((row, index) => <Fragment key={row.key}>
-        {parted(row, index) ? <div className={styles.separator} role="separator" /> : null}
+      {rows.map((row) => <Fragment key={row.key}>
+        {row.parted ? <div className={styles.separator} role="separator" /> : null}
         {row.back ? (
         <NativeMenuItem key={row.key} state={menu.state} itemKey={row.key} className={styles.back}>
           {({ labelProps }) => <><ArrowLeft size="small" aria-hidden="true" /><span {...labelProps}>{row.label}</span></>}

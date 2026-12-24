@@ -6,12 +6,12 @@
       "caption": "« Copier le texte » copie ce qu’il faut dire à votre agent. Vous n’avez pas besoin de le lire."
     },
     {
-      "title": "Coller dans le chat",
-      "caption": "Vous le collez dans le chat avec un agent IA qui travaille sur votre ordinateur, puis vous l’envoyez."
+      "title": "Coller dans la discussion",
+      "caption": "Vous le collez dans la discussion avec un agent IA qui travaille sur votre ordinateur, puis vous l’envoyez."
     },
     {
-      "title": "L’autoriser",
-      "caption": "Quand l’agent demande s’il peut, vous l’autorisez. Certaines applications affichent « Oui » à cet endroit."
+      "title": "Autoriser",
+      "caption": "Quand l’agent demande l’autorisation, vous la lui donnez. Certaines applications affichent « Oui » à cet endroit."
     },
     {
       "title": "Connecté",
@@ -24,7 +24,7 @@
     "agentGreeting": "Comment puis-je vous aider ?",
     "writeHint": "Écrire un message",
     "paste": "Coller",
-    "pasted": "Connecte-toi à mon Leafen.",
+    "pasted": "Connectez-vous à mon Leafen.",
     "agentBegins": "Je vais me connecter à Leafen.",
     "agentAsks": "Puis-je ajouter Leafen ?",
     "allow": "Autoriser",

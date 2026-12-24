@@ -1,6 +1,7 @@
 // The label manager: the organization's labels in their places, who made
 // each and how it stands, and the way to a new one.
 import { useEffect, useState, type MouseEvent } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { ConfirmDialog } from "../../dialogs/ConfirmDialog";
 import { formatDay } from "../../format";
 import { t } from "../../i18n";
@@ -101,7 +102,7 @@ export function LabelList({ open }: ScreenProps) {
     if (state === "PUBLISHED") items.push({ label: t("admin.labels.disable"), disabled: locked, hint: locked ? t("admin.classification.locked") : undefined, onSelect: () => actions.disable(label) });
     if (state === "DISABLED") items.push({ label: t("admin.labels.enable"), onSelect: () => actions.enable(label) });
     items.push({ label: t("admin.labels.delete"), disabled: state === "PUBLISHED", hint: state === "PUBLISHED" ? t("admin.labels.deleteFirst") : undefined, onSelect: () => actions.remove(label) });
-    setMenu({ items, end: at.right, y: at.bottom + 2 });
+    setMenu({ items, end: endOf(at), y: at.bottom + 2 });
   };
   const move = (label: AdminLabel, by: number) => (event: MouseEvent) => {
     event.stopPropagation();

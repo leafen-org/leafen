@@ -1,14 +1,14 @@
-// A channel's Workflows tab, as Slack's: its featured workflows — the
-// buttons of its message box (FeaturedBox.tsx), up to 15 — and those
-// bookmarked here, each under its heading with where to add another
-// ("워크플로 추천", "워크플로 추가" — ChannelWorkflowAdd.tsx), or, while
-// a list is empty, a card saying what it is for — both cards with neither
-// yet. Under them the templates, a new one and the guide.
+// A channel's Workflows tab: its featured workflows — the buttons of its
+// message box (FeaturedBox.tsx), up to 15 — and those bookmarked here, each
+// under its heading with where to add another ("워크플로 추천", "워크플로 추가"
+// — ChannelWorkflowAdd.tsx), or, while a list is empty, a card saying what it
+// is for — both cards with neither yet. Under them the templates, a new one and
+// the guide.
 import { useState } from "react";
 
 import { ReadFailed } from "../FailedLine";
 import { GuideLink } from "../guide";
-import { useGuest } from "../guest";
+import { useFrontline, useGuest } from "../guest";
 import * as I from "../icons";
 import { broadcast } from "../liveBus";
 import { useRead } from "../useRead";
@@ -27,7 +27,7 @@ export function useChannelWorkflowCount(channel: string): number {
 }
 
 // Each list's heading, what it is for and the words of its "add" beside it; and its card's while it is empty:
-// its sign, its words and its button's (Slack's English says the two "add"s apart).
+// its sign, its words and its button's (English says the two "add"s apart).
 const LISTS: Record<ChannelList, { head: Word; about: Word; add: Word; offer: Word; button: Word; Mark: typeof I.Star }> = {
   featured: { head: "wfFeaturedHead", about: "wfOfferAbout", add: "wfFeatureTitle", offer: "wfOffer", button: "wfOfferAdd", Mark: I.Star },
   bookmarked: { head: "wfBookmarkedHead", about: "wfBookmarkAbout", add: "wfAddTitle", offer: "wfBookmarkOffer", button: "wfAddButton", Mark: I.Bookmark },
@@ -51,7 +51,7 @@ function More({ t }: { t: Words }) {
   const make = async () => {
     setBusy(true);
     const { makeWorkflow } = await import("./Builder");
-    const id = await makeWorkflow(t("wfUntitled"), undefined, t("wfNewAbout"));
+    const id = await makeWorkflow(t("wfUntitled"));
     setBusy(false);
     if (id) broadcast({ type: "open_tools", open: id });
   };
@@ -77,13 +77,14 @@ export function ChannelWorkflows(props: {
   people: { id: string; name: string }[];
   channels: { id: string; name: string; placeName?: string }[];
 }) {
-  // A guest features and bookmarks no workflow in a channel (guest.ts).
+  // A guest features and bookmarks no workflow in a channel, a frontline member neither (guest.ts).
   const guest = useGuest();
+  const frontline = useFrontline();
   const { t, channel } = props;
   const lists = { featured: useChannelList("featured", channel), bookmarked: useChannelList("bookmarked", channel) };
   const all = useRead<Workflow>("workflows", readWorkflows);
   const [adding, setAdding] = useState<ChannelList | "">("");
-  const adds = props.changes && !guest;
+  const adds = props.changes && !guest && !frontline;
   const known = lists.featured.known && lists.bookmarked.known;
   const none = known && lists.featured.items.length === 0 && lists.bookmarked.items.length === 0;
   const why = lists.featured.why || lists.bookmarked.why;

@@ -1,5 +1,6 @@
 // What a search asks of one label's fields: a field, how it is compared,
 // and the value, a row each.
+import { useLayoutEffect, useRef } from "react";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { operators, type FieldAsk, type Operator } from "./asks";
@@ -9,19 +10,28 @@ import { OutlinedBox, PickBox } from "./Picks";
 
 const searched = (label: Label) => label.fields.filter((field) => field.lifecycle.state !== "UNPUBLISHED_DRAFT" && !(field.displayHints.disabled && field.displayHints.hiddenInSearch));
 
-/** picking: the field's box says to pick one while none is, as the Labels chip's does. */
-export function LabelConditions({ label, asks, onChange, picking = false }: { label: Label; asks: FieldAsk[]; onChange: (asks: FieldAsk[]) => void; picking?: boolean }) {
+/** inLine: a condition is one line with the way to another at the last one's end, as the advanced search has room for; else, as the Labels chip's panel, each is two and that way is under them. */
+export function LabelConditions({ label, asks, onChange, inLine = false }: { label: Label; asks: FieldAsk[]; onChange: (asks: FieldAsk[]) => void; inLine?: boolean }) {
   const fields = searched(label);
   // With none asked yet, an empty one to begin with.
   const rows = asks.length ? asks : fields.length ? [{ field: "", operator: "unset" as Operator, values: [] }] : [];
   const put = (at: number, next: FieldAsk) => onChange(rows.map((row, index) => (index === at ? next : row)));
+  const add = fields.length > rows.length ? () => onChange([...rows, { field: "", operator: "unset", values: [] }]) : undefined;
+  // One let go or asked for, its button gone with it, the keyboard stays among them: on the last one's field.
+  const box = useRef<HTMLDivElement>(null);
+  const count = useRef(asks.length);
+  useLayoutEffect(() => {
+    if (asks.length !== count.current && !box.current?.contains(document.activeElement)) box.current?.querySelector<HTMLElement>(".label-condition:last-of-type > select")?.focus({ preventScroll: true });
+    count.current = asks.length;
+  }, [asks.length]);
   return (
-    <div className="label-conditions">
+    <div className="label-conditions" ref={box}>
       {rows.map((row, at) => {
         const field = fields.find((each) => each.id === row.field);
         return (
-          <div key={at} className="label-condition" role="group" aria-label={field?.properties.displayName ?? t("labels.field")}>
+          <div key={at} className={`label-condition${field ? " asked" : ""}`} role="group" aria-label={field?.properties.displayName ?? t("labels.field")}>
             <select
+              className="label-condition-field"
               aria-label={t("labels.field")}
               value={row.field}
               onChange={(event) => {
@@ -29,7 +39,7 @@ export function LabelConditions({ label, asks, onChange, picking = false }: { la
                 put(at, { field: event.target.value, operator: next ? operators[kindOf(next)][0] : "unset", values: [] });
               }}
             >
-              <option value="">{picking ? t("labels.pickField") : ""}</option>
+              <option value="">{inLine ? "" : t("labels.pickField")}</option>
               {fields.map((each) => (
                 <option key={each.id} value={each.id}>
                   {each.properties.displayName}
@@ -50,14 +60,19 @@ export function LabelConditions({ label, asks, onChange, picking = false }: { la
             )}
             {(asks.length > 0 || rows.length > 1) && (
               <button type="button" className="icon-button small" aria-label={t("labels.dropField")} onClick={() => onChange(rows.filter((_, index) => index !== at))}>
-                <Icon name="close" size={18} />
+                <Icon name="close" size={inLine ? 24 : 18} />
+              </button>
+            )}
+            {inLine && field && add && at === rows.length - 1 && (
+              <button type="button" className="icon-button small" aria-label={t("labels.addField")} onClick={add}>
+                <Icon name="plus" size={24} />
               </button>
             )}
           </div>
         );
       })}
-      {fields.length > rows.length && (
-        <button type="button" className="text-button" onClick={() => onChange([...rows, { field: "", operator: "unset", values: [] }])}>
+      {!inLine && add && (
+        <button type="button" className="text-button" onClick={add}>
           <Icon name="plus" size={18} /> {t("labels.addField")}
         </button>
       )}
@@ -85,7 +100,7 @@ function AskedValue({ field, values, onChange }: { field: Field; values: string[
       />
     );
   }
-  if (kind === "user") return <PeopleInput plain label={label} most={1} values={values} onChange={onChange} />;
+  if (kind === "user") return <PeopleInput plain counted label={label} most={1} values={values} onChange={onChange} />;
   return (
     <OutlinedBox plain label={label} filled={values.length > 0} icon={kind === "integer" ? "number" : undefined}>
       <input

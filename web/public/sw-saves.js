@@ -34,3 +34,15 @@ self.addEventListener("message", (event) => {
   port.postMessage({ carried: Boolean(done) });
   if (done) event.waitUntil(done.then(() => port.postMessage({ done: true })));
 });
+
+// What an office page asks as it goes (office-web/src/lastWords.ts): letting go of the file's lock, and that a file made
+// new be let go of as it was made. A page left while this worker is still busy with its files takes along what it asked
+// for last, so it has the worker ask it too.
+const LAST_WORDS = [/^\/office\/wopi\/files\/[^/]+$/, /^\/drive\/v3\/files\/[^/]+\/editor\/untouched$/];
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "leafen-office-last-words") return;
+  const { url, headers, body } = event.data;
+  const { origin, pathname } = new URL(url, self.location.origin);
+  if (origin !== self.location.origin || !LAST_WORDS.some((one) => one.test(pathname))) return;
+  event.waitUntil(fetch(url, { method: "POST", headers, body, credentials: "same-origin" }).catch(() => undefined));
+});

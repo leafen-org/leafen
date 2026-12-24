@@ -69,7 +69,7 @@ workspace's members, **Add verification**.
   for **Change**, **Reposition** (drag the picture, then **Save position**)
   and download (on a phone, change it from the **⋯** menu instead).
   **Change** opens:
-  - **Gallery** — **Color & Gradient**, **Leafen landscapes**, **Leafen
+  - **Gallery** — **Colors and gradients**, **Leafen landscapes**, **Leafen
     patterns** and **Leafen space**; on a phone, choosing one closes the
     picker;
   - **Upload** — a picture from your device; pictures wider than 1500 pixels
@@ -79,7 +79,8 @@ workspace's members, **Add verification**.
     ([Self-hosting](../self-hosting.md#cover-image-search));
   - **Remove** takes the cover away.
 - **Add verification** marks the page as verified, for a number of days or
-  indefinitely, with its owners; Settings › **Verified pages** lists them.
+  indefinitely, with its owners; Settings › **Verified pages** lists them,
+  and those whose time ran out as **Expired**.
   When a verification ends, its owners hear of it in their inbox, and by
   email when the server sends mail
   ([Self-hosting](../self-hosting.md#server-settings)). On
@@ -138,10 +139,10 @@ you edit it, and the move goes to the server once it answers again.
 
 ## The sidebar's page menu
 
-⋯ on a page's row in the sidebar offers **Add to Favorites**, **Copy link**,
-**Duplicate**, **Rename** (Cmd+Shift+R), **Move to**, **Archive**, **Move to
-Trash**, **Turn into wiki**, **Open in new tab** (Cmd+Shift+Enter) and **Open
-in side peek** (Option-click the row). **Move to** is dimmed there as in the
+⋯ on a page's row in the sidebar offers **Copy link**, **Add to Favorites**,
+**Open in new tab** (Cmd+Shift+Enter), **Open in side peek** (Option-click the
+row), **Rename** (Cmd+Shift+R), **Turn into wiki**, **Duplicate**, **Move to**,
+**Archive** and **Move to Trash**. **Move to** is dimmed there as in the
 page menu, with the same tip: without the page's full access — a member given
 only edit too — or under a page above you can't edit. **Turn into wiki**, and
 undoing a wiki, likewise takes the page's full access: without it neither
@@ -161,8 +162,9 @@ teamspace is made.
 ## The page menu
 
 ⋯ at the right of the top bar opens the page menu. **Search actions…** at
-its top finds any row, those in the submenus included. Its foot names who
-last edited the page, when, and how many words it has.
+its top finds any row, those in the submenus included, and **Move to Trash**
+by "delete" too. Its foot names who last edited the page, when, and how many
+words it has.
 
 | Row | What it does |
 | --- | --- |
@@ -190,8 +192,8 @@ On Windows and Linux, Ctrl takes the place of Cmd and Alt of Option.
 the top bar, opens the page's side panel; its **Analytics** tab counts the
 page's views:
 
-- **Views**, with the total, over **Last 7 Days**, **Last 28 Days**, **Last
-  90 Days** or **All Time** (views are kept for a year), drawn by day;
+- **Views**, with the total, over **Last 7 days**, **Last 28 days**, **Last
+  90 days** or **All time** (views are kept for a year), drawn by day;
 - **Viewers**: who opened the page and when, leaving out people who don't
   show their view history; on a public page, how many visitors came without
   an account;
@@ -234,8 +236,11 @@ section in a new tab.
 - `notion-update-page` changes a page's content, properties, icon and cover;
   `leafen_update_page` is the native endpoint's version.
 - `notion-move-pages` moves 1 to 100 pages; `notion-duplicate-page` copies
-  one, and `notion-get-async-task` follows the copy.
-- `notion-fetch` and `leafen_fetch` read a page, and a script reads its text
+  one, and `notion-get-async-task` follows the copy. A page's place among
+  those beside it is its `position`, with `leafen_call`
+  `PATCH /pages/{id}/metadata`.
+- `notion-fetch` and `leafen_fetch` read a page, and `notion-fetch` several in
+  one call (`more_ids`); a script reads a page's text
   with `GET /pages/{pageId}/markdown`; `notion-page-view` gives the address that
   opens it.
 - `notion-update-page-favorites` stars or unstars pages.

@@ -58,13 +58,19 @@ func accountChecks(app core.App) account.Checks {
 			limit, _ := serverMemoryLimit()
 			return limit
 		},
+		WorkHeld:     func() bool { return serverWorkHeld(app) },
+		DataHistory:  func(context.Context) (account.DataHistory, error) { return serviceDataHistory(app) },
 		PublicOrigin: publicServerOrigin,
+		HandOnOrigin: handOnOrigin,
 		FrameOrigins: framingOrigins,
 		Language: func(ctx context.Context, userID string) (string, error) {
 			return accountLanguageCodeIn(ctx, app, userID)
 		},
 		Languages: func(ctx context.Context, userIDs []string) (map[string]string, error) {
 			return serviceLanguages(ctx, app, userIDs)
+		},
+		LanguageAsked: func(request *http.Request) string {
+			return languageCodeFor(app, "", "", requestLanguageCode(request))
 		},
 		EmailNotices: func(_ context.Context, userID string) (bool, bool, error) {
 			settings, err := loadNotificationSettings(app, userID)
@@ -86,6 +92,9 @@ func accountChecks(app core.App) account.Checks {
 		SessionLimits: func(_ context.Context, userID string) (account.SessionLimits, error) {
 			return serviceSessionLimits(app, userID)
 		},
+		SignInPosture: func(_ context.Context, by account.Identity, userIDs []string) (account.SignInPosture, error) {
+			return serviceSignInPosture(app, by, userIDs, time.Now())
+		},
 		TakeReauth: func(request *http.Request, action string) error { return takeReauth(app, request, action) },
 		TakeReauthToOpen: func(request *http.Request, action string) error {
 			return takeReauthToOpen(app, request, action)
@@ -99,8 +108,11 @@ func accountChecks(app core.App) account.Checks {
 		InCompanyGroups: func(ctx context.Context, userID string) ([]string, error) {
 			return serviceInCompanyGroups(ctx, app, userID)
 		},
-		TellAdministrators: func(ctx context.Context, notice account.AppAdministratorNotice) error {
+		TellAdministrators: func(ctx context.Context, notice account.AppNotice) error {
 			return tellServiceAdministrators(ctx, app, notice)
+		},
+		TellPeople: func(ctx context.Context, userIDs []string, notice account.AppNotice) error {
+			return tellServicePeople(ctx, app, userIDs, notice)
 		},
 		Seal: func(value string) (string, error) {
 			return encryptAdministratorSetting(app, cipherServiceSecret, value)
@@ -114,15 +126,27 @@ func accountChecks(app core.App) account.Checks {
 			settings, err := loadAppPlatformSettings(app)
 			return settings.StrictNetwork, err
 		},
+		DiskRoom: func() (int64, bool) { return dataDiskRoom(app) },
+		NoteAdministered: func(ctx context.Context, line account.Administered) error {
+			return noteServiceAdministered(ctx, app, line)
+		},
+		AppsDiskLow: (&appsDisk{app: app, low: map[*dataDiskWatch]bool{}}).lowNow,
+		MayLeave: func(ctx context.Context, userID string, what account.Leaving) (bool, error) {
+			return serviceMayLeave(ctx, app, userID, what)
+		},
 		PublicCaller: requestPublicCaller,
 		Revocations:  func(context.Context) (account.AppRevocations, error) { return serviceAppRevocations(app) },
 		CatalogPackage: func(ctx context.Context, catalogID, appID string) (account.CatalogPackage, error) {
-			return serviceCatalogPackage(ctx, app, catalogID, appID)
+			return serviceCatalogPackage(ctx, app, catalogID, appID, true)
+		},
+		CatalogListed: func(ctx context.Context, catalogID, appID string) (account.CatalogPackage, error) {
+			return serviceCatalogPackage(ctx, app, catalogID, appID, false)
 		},
 		GitHubPackage: func(ctx context.Context, address, kind string) (account.GitHubPackage, error) {
 			return serviceGitHubPackage(ctx, app, address, kind)
 		},
 		VersionChange: serviceVersionChange,
+		NeedsLeafen:   needsLeafen,
 		BugReport: func(ctx context.Context, userID, address string, input json.RawMessage) (json.RawMessage, error) {
 			var asked bugreport.Input
 			if err := json.Unmarshal(input, &asked); err != nil {

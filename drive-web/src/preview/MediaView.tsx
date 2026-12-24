@@ -1,8 +1,9 @@
-// A film and a sound as the original shows them — a film in its player of pills, a sound with
-// its play button, how far it has come, and how loud it is.
+// A film and a sound — a film in its player of pills, a sound with its play button, how far
+// it has come, and how loud it is.
 import { useEffect, useRef, useState } from "react";
+import { startOf } from "@leafen/shared-web/readingSides";
 import { api } from "../api";
-import { switchCaptions, usePlayedTracks } from "../captions/tracks";
+import { switchCaptions, useFilmRead } from "../captions/tracks";
 import { pictureOfPreview } from "../files/pictures";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -13,17 +14,21 @@ import { failureOf, type ViewerProps } from "./viewer";
 /** Told by the keys when they change how loud the film or sound is. */
 const LOUDNESS = "leafen-loudness";
 
-/** What the preview's keys ask of the film or the sound shown. */
+/**
+ * What the preview's keys ask of the film or the sound shown. A film that has been played keeps ← and → to itself, so
+ * one being watched isn't left by them; until then, and at a sound, they go on to the items beside it.
+ */
 export function playKey(event: KeyboardEvent): boolean {
   const media = document.querySelector<HTMLMediaElement>(".preview .pv-media");
   if (!media) return false;
   const seek = (by: number) => (media.currentTime = Math.max(0, Math.min(media.duration || 0, media.currentTime + by)));
-  // Five in a hundred a step, as the original's, which says the level over a film.
+  // Five in a hundred a step; the level is said over a film.
   const louder = (by: number) => ((media.volume = Math.max(0, Math.min(1, Math.round((media.volume + by) * 20) / 20))), media.dispatchEvent(new Event(LOUDNESS)));
-  // Five seconds a step, as the original's player; with the player itself pressed, the arrows alone step too.
-  const inPlayer = event.target instanceof Element && !event.target.matches("input") && !!event.target.closest(".pv-media, .pv-sound");
+  // Five seconds a step; with the player itself pressed, the arrows alone step too.
+  const inPlayer = event.target instanceof Element && !event.target.matches("input") && !!event.target.closest(".pv-film, .pv-sound");
   if ((event.shiftKey || inPlayer) && event.key === "ArrowLeft") seek(-5);
   else if ((event.shiftKey || inPlayer) && event.key === "ArrowRight") seek(5);
+  else if (/^Arrow(Left|Right)$/.test(event.key) && media.matches("video") && media.played.length && !(event.target instanceof Element && event.target.matches("input"))) return true;
   else if (event.key === "ArrowUp") louder(0.05);
   else if (event.key === "ArrowDown") louder(-0.05);
   else if (event.key === " " || event.key === "Enter") {
@@ -40,14 +45,14 @@ export type Stamp = { id: string; time: number; n: number; on: boolean };
 
 const filmShown = () => document.querySelector<HTMLVideoElement>(".preview video.pv-media");
 
-/** Stops the film shown where it is and says where: the moment a comment is made at, as the original's. */
+/** Stops the film shown where it is and says where: the moment a comment is made at. */
 export function stopFilm(): number {
   const film = filmShown();
   film?.pause();
   return film?.currentTime ?? 0;
 }
 
-/** Takes the film shown to a comment's moment and holds it there, as the original's does when the comment is opened. */
+/** Takes the film shown to a comment's moment and holds it there. */
 export function filmTo(time: number) {
   const film = filmShown();
   if (!film) return;
@@ -55,8 +60,17 @@ export function filmTo(time: number) {
   film.currentTime = Number.isFinite(film.duration) ? Math.min(time, film.duration) : time;
 }
 
-export function MediaView({ file, onDrawn, onFailed, sound, stamp = 0, still = false, stamps = [], onStamp }: ViewerProps & {
-  sound: boolean; /** Changed, the film's caption tracks are read again. */ stamp?: number; /** Waits to be played, as the original's captions page. */ still?: boolean;
+/** Takes the film shown to a time, playing from there if it was playing or hadn't begun. */
+export function playFrom(time: number) {
+  const film = filmShown();
+  if (!film) return;
+  film.currentTime = Number.isFinite(film.duration) ? Math.min(time, film.duration) : time;
+  if (!film.played.length) void film.play().catch(() => undefined);
+}
+
+export function MediaView({ file, onDrawn, onFailed, sound, stepped = false, stamp = 0, still = false, stamps = [], onStamp, from = 0, onChapters }: ViewerProps & {
+  /** Where it starts, in seconds, as a link to a moment of it says; and what opens its chapters, where it has any. */ from?: number; onChapters?: () => void;
+  sound: boolean; /** Gone on to from the item beside it: it waits to be played, a film with a large button for it. */ stepped?: boolean; /** Changed, the film's caption tracks are read again. */ stamp?: number; /** Waits to be played, on the captions page. */ still?: boolean;
   /** The comments at its moments, and what pressing one's mark does. */ stamps?: Stamp[]; onStamp?: (id: string) => void;
 }) {
   const [address, setAddress] = useState<string | null>(null);
@@ -76,28 +90,32 @@ export function MediaView({ file, onDrawn, onFailed, sound, stamp = 0, still = f
   if (!address) return null;
   const broken = () => tell.current.onFailed();
   if (!sound) {
-    return <Film address={address} file={file} stamp={stamp} still={still} onBroken={broken} stamps={stamps} onStamp={onStamp} />;
+    return <Film address={address} file={file} stamp={stamp} still={still} stepped={stepped} onBroken={broken} stamps={stamps} onStamp={onStamp} from={from} onChapters={onChapters} />;
   }
-  return <Sound address={address} name={file.name} onBroken={broken} />;
+  return <Sound address={address} name={file.name} still={stepped} onBroken={broken} />;
 }
 
-/** The speeds a film plays at, as the original's player offers them. */
+/** The speeds a film plays at. */
 const rates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 /**
- * A film in the original's player: a line of how far it has come over a row of pills — play in white, ten seconds
- * back and on with the time, and the sound, captions, speed, settings and full screen — shown while the pointer
- * moves and while it is stopped; and the level the keys set shown over its middle for a moment.
+ * A film in its player: a line of how far it has come over a row of pills — play in white, ten seconds back and
+ * on with the time, and the sound, captions, speed, settings and full screen — shown while the pointer moves and
+ * while it is stopped; and the level the keys set shown over its middle for a moment.
  */
-function Film({ address, file, stamp, still, onBroken, stamps, onStamp }: {
-  address: string; file: ViewerProps["file"]; stamp: number; still: boolean; onBroken: () => void; stamps: Stamp[]; onStamp?: (id: string) => void;
+function Film({ address, file, stamp, still, stepped, onBroken, stamps, onStamp, from, onChapters }: {
+  from: number; onChapters?: () => void;
+  address: string; file: ViewerProps["file"]; stamp: number; still: boolean; stepped: boolean; onBroken: () => void; stamps: Stamp[]; onStamp?: (id: string) => void;
 }) {
   const film = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [level, setLevel] = useState<number | null>(null);
   const [now, setNow] = useState({ playing: false, at: 0, long: 0, muted: false, rate: 1, captions: false, shown: false });
-  const tracks = usePlayedTracks(file.id, stamp);
-  const [awake, setAwake] = useState(true);
+  const { tracks } = useFilmRead(file.id, file.headRevisionId, stamp);
+  const begun = useRef(false);
+  const [awake, setAwake] = useState(!stepped);
+  // Gone on to, it waits under a large button to play it, its bar there once the pointer is over it.
+  const [waiting, setWaiting] = useState(stepped);
   const [speeds, setSpeeds] = useState<{ x: number; y: number } | null>(null);
   const sleep = useRef(0);
   const read = () => {
@@ -149,27 +167,29 @@ function Film({ address, file, stamp, still, onBroken, stamps, onStamp }: {
     const media = film.current;
     if (media) media.currentTime = Math.max(0, Math.min(media.duration || 0, media.currentTime + by));
   };
-  // The speeds open over the pill they are asked from, as wide as it and dark as it, as the original's.
+  // The speeds open over the pill they are asked from, as wide as it and dark as it.
   const openSpeeds = (button: HTMLElement) => {
     const pill = (button.closest(".pv-film-pill") ?? button).getBoundingClientRect();
-    setSpeeds({ x: pill.left, y: pill.top - 4 });
+    setSpeeds({ x: startOf(pill), y: pill.top - 4 });
   };
   return (
-    <div className={`pv-film${awake || !now.playing ? "" : " asleep"}`} ref={box} onMouseMove={wake} onMouseLeave={() => setAwake(false)}>
+    <div className={`pv-film${awake || !(now.playing || waiting) ? "" : " asleep"}`} ref={box} tabIndex={-1} onMouseMove={wake} onMouseLeave={() => setAwake(false)}>
       <video
         ref={film}
         className="pv-media pv-video"
         src={address}
         controlsList={onlySeen(file) ? "nodownload" : undefined}
-        autoPlay={!still}
+        autoPlay={!still && !stepped}
         onClick={toggle}
-        onPlay={read}
+        onPlay={() => (setWaiting(false), read())}
         onPause={read}
         onTimeUpdate={read}
         onLoadedMetadata={(event) => {
           // The player takes the film's own shape.
           const { videoWidth: wide, videoHeight: high } = event.currentTarget;
           if (wide && high) event.currentTarget.style.setProperty("--film-aspect", String(wide / high));
+          if (from && !begun.current) event.currentTarget.currentTime = Math.min(from, event.currentTarget.duration || from);
+          begun.current = true;
           read();
         }}
         onDurationChange={read}
@@ -184,12 +204,13 @@ function Film({ address, file, stamp, still, onBroken, stamps, onStamp }: {
           <track key={track.id} kind="subtitles" srcLang={track.language} label={track.label} src={track.address} />
         ))}
       </video>
+      {waiting && !awake && <button className="pv-film-start" aria-label={t("preview.play")} onClick={toggle}><Icon name="play" size={28} filled /></button>}
       <div className="pv-film-bar">
         <div className="pv-film-line">
           <input className="pv-film-seek" type="range" min={0} max={now.long || 1} step="any" value={now.at} aria-label={t("preview.position")}
             style={{ ["--part" as string]: now.long ? now.at / now.long : 0 }}
             onChange={(event) => film.current && (film.current.currentTime = Number(event.target.value))} />
-          {/* As the original's, each comment at a moment is a numbered mark under the line there. */}
+          {/* Each comment at a moment is a numbered mark under the line there. */}
           {now.long > 0 && stamps.length > 0 && (
             <span className="pv-film-stamps">
               {stamps.map((mark) => (
@@ -208,15 +229,16 @@ function Film({ address, file, stamp, still, onBroken, stamps, onStamp }: {
             <button className="pv-film-skip" aria-label={t("preview.forward10")} onClick={() => skip(10)}><Icon name="skipForward" size={28} /><span>10</span></button>
             <span className="pv-film-time">{minutes(now.at)} / {minutes(now.long)}</span>
           </div>
+          {onChapters && <div className="pv-film-pill"><button className="pv-film-rate" onClick={onChapters}>{t("film.chapters")}</button></div>}
           <span className="grow" />
           <div className="pv-film-pill">
             <button aria-label={t(now.muted ? "preview.unmute" : "preview.mute")} onClick={() => film.current && (film.current.muted = !film.current.muted)}>
               <Icon name={now.muted ? "speakerOff" : "speaker"} size={24} />
             </button>
-            {/* A film without captions shows the button off, as the original's. */}
+            {/* A film without captions shows the button off. */}
             <button aria-label={t("preview.captions")} aria-pressed={now.shown} disabled={!now.captions}
               onClick={() => film.current && switchCaptions(film.current)}><Icon name="captions" size={24} filled={now.shown} /></button>
-            <button className="pv-film-rate" aria-label={t("preview.speed")} aria-haspopup="menu" onClick={(event) => openSpeeds(event.currentTarget)}>
+            <button dir="auto" className="pv-film-rate" aria-label={t("preview.speed")} aria-haspopup="menu" onClick={(event) => openSpeeds(event.currentTarget)}>
               {t("preview.rate", { rate: now.rate })}
             </button>
             <button aria-label={t("preview.playerSettings")} aria-haspopup="menu" onClick={(event) => openSpeeds(event.currentTarget)}><Icon name="settings" size={24} /></button>
@@ -235,7 +257,7 @@ function Film({ address, file, stamp, still, onBroken, stamps, onStamp }: {
   );
 }
 
-/** A track's lines stand over the player's row of pills, as the original's, not under it at the film's foot. */
+/** A track's lines stand over the player's row of pills, not under it at the film's foot. */
 const overBar = (track: TextTrack) => {
   for (const cue of [...(track.cues ?? [])]) {
     if (!(cue instanceof VTTCue)) continue;
@@ -245,17 +267,18 @@ const overBar = (track: TextTrack) => {
   }
 };
 
-/** A moment as a comment at it is headed, to the nearest second, as the original's. */
+/** A moment as a comment at it is headed, to the nearest second. */
 export const clockOf = (seconds: number) => minutes(Math.round(seconds));
 
-const minutes = (seconds: number) => {
+/** A time in a film as its player writes it: 0:46, 1:02:03. */
+export const minutes = (seconds: number) => {
   const whole = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
   const hours = Math.floor(whole / 3600);
   const rest = `${Math.floor((whole % 3600) / 60)}`.padStart(hours ? 2 : 1, "0");
   return `${hours ? `${hours}:` : ""}${rest}:${`${whole % 60}`.padStart(2, "0")}`;
 };
 
-function Sound({ address, name, onBroken }: { address: string; name: string; onBroken: () => void }) {
+function Sound({ address, name, still, onBroken }: { address: string; name: string; still: boolean; onBroken: () => void }) {
   const media = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState({ playing: false, at: 0, long: 0, volume: 1 });
   const read = () => {
@@ -269,8 +292,8 @@ function Sound({ address, name, onBroken }: { address: string; name: string; onB
         className="pv-media"
         src={address}
         preload="metadata"
-        // A sound plays as it opens, as the original's does (and as a film does).
-        autoPlay
+        // A sound plays as it opens, as a film does, and waits as one does where it was gone on to.
+        autoPlay={!still}
         onLoadedMetadata={read}
         onTimeUpdate={read}
         onPlay={read}

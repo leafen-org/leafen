@@ -1,0 +1,13 @@
+{
+  "stays": "Leafenin osoite muuttui. Tässä selaimessa on täällä yhä lähettämättömiä muutoksia, joten se pysyy vanhassa osoitteessa, kunnes ne on lähetetty.",
+  "opens": "Avaa {{part}}",
+  "pages": "Sivut",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Siirry ilman niitä",
+  "left": "Tässä selaimessa on yhä lähettämättömiä muutoksia Leafenin vanhassa osoitteessa {{address}}. Lähetä ne avaamalla Leafen siinä osoitteessa.",
+  "openEarlier": "Avaa vanha osoite",
+  "leftInApp": "Osaa siitä, mitä kirjoitit Leafenin vanhassa osoitteessa {{address}}, ei voitu vielä siirtää tänne. Sovellus yrittää uudelleen, kun se seuraavan kerran käynnistyy.",
+  "dismiss": "Sulje"
+}

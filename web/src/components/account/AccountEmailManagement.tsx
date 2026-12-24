@@ -45,6 +45,7 @@ export function AccountEmailManagement({ session, onSession }: {
   // happened stays said below the list as it is now (useAccountEmails.ts).
   function close(keepNotice = false) {
     setAction(null);
+    emails.dropPending();
     if (!keepNotice) emails.clearError();
     window.requestAnimationFrame(() => (returnFocus.current?.isConnected ? returnFocus.current : addRef.current)?.focus());
   }

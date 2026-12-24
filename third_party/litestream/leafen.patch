@@ -1,0 +1,105 @@
+--- a/db.go
++++ b/db.go
+@@ -1,5 +1,7 @@
+ package litestream
+ 
++// Leafen changed this file: see LEAFEN_UPSTREAM.md.
++
+ import (
+ 	"bytes"
+ 	"context"
+@@ -2070,6 +2072,9 @@
+ 	snapshotting bool   // if true, a full snapshot is required
+ 	reason       string // reason for snapshot
+ 	resetWAL     bool
++	// releaseBarrier lets a snapshot give up the caller's write transaction
++	// once its boundary is fixed (Leafen: beside_writers.go).
++	releaseBarrier bool
+ }
+ 
+ type syncResult struct {
+@@ -2223,17 +2228,22 @@
+ 			}
+ 		}
+ 	}()
++	// snapshotFrameN is the last frame of a snapshot whose pages are read
++	// with the write lock let go of again, 0 while the lock is held (Leafen:
++	// beside_writers.go).
++	snapshotFrameN := 0
++	var snapshotReader *sql.Tx
+ 	lockSnapshot := func() error {
++		var err error
+ 		if exec.writeTx == nil {
+-			var err error
+-			snapshotTx, err = db.db.BeginTx(ctx, nil)
+-			if err != nil {
+-				return fmt.Errorf("begin snapshot barrier: %w", err)
+-			}
+-			if _, err := snapshotTx.ExecContext(ctx, `INSERT INTO _litestream_lock (id) VALUES (1);`); err != nil {
+-				return fmt.Errorf("acquire snapshot barrier: %w", err)
+-			}
++			snapshotTx, snapshotFrameN, err = db.lockSnapshotBoundary(ctx)
++		} else if info.releaseBarrier {
++			snapshotFrameN, err = db.releaseSnapshotBarrier(ctx, exec.writeTx)
+ 		}
++		if err != nil {
++			return err
++		}
++		snapshotReader = db.rtx
+ 		info.snapshotting = true
+ 		info.offset = WALHeaderSize
+ 		return nil
+@@ -2275,10 +2285,13 @@
+ 		}
+ 	}
+ 
+-	// Never read past the last frame committed to the wal-index.
+-	n, err := db.walIndexMaxFrame(ctx, rd.salt1, rd.salt2)
+-	if err != nil {
+-		return result, fmt.Errorf("read committed wal boundary: %w", err)
++	// Never read past the last frame committed to the wal-index, nor past the
++	// boundary of a snapshot others write beside.
++	n := snapshotFrameN
++	if n == 0 {
++		if n, err = db.walIndexMaxFrame(ctx, rd.salt1, rd.salt2); err != nil {
++			return result, fmt.Errorf("read committed wal boundary: %w", err)
++		}
+ 	}
+ 	rd.SetEnd(WALHeaderSize + int64(n)*int64(db.pageSize+WALFrameHeaderSize))
+ 
+@@ -2445,6 +2458,11 @@
+ 	}
+ 	if binary.BigEndian.Uint32(hdr[16:]) != rd.salt1 || binary.BigEndian.Uint32(hdr[20:]) != rd.salt2 {
+ 		return result, errors.New("wal changed while copying pages")
++	}
++	if snapshotFrameN > 0 {
++		if err := db.verifySnapshotReader(ctx, snapshotReader); err != nil {
++			return result, err
++		}
+ 	}
+ 
+ 	// Sync & close LTX file.
+@@ -2717,6 +2735,14 @@
+ 	hdr, err := readWALHeader(db.WALPath())
+ 	if err != nil {
+ 		return false, err
++	}
++
++	// Most of a long WAL goes into the database before anyone's write waits
++	// (Leafen: beside_writers.go).
++	if mode == CheckpointModePassive {
++		if err := db.backfillBesideWriters(ctx, exec); err != nil {
++			return false, fmt.Errorf("backfill wal beside writers: %w", err)
++		}
+ 	}
+ 
+ 	// Copy end of WAL before checkpoint to copy as much as possible.
+@@ -2876,6 +2902,8 @@
+ 		snapshotting: true,
+ 		reason:       "checkpoint boundary snapshot",
+ 		resetWAL:     true,
++		// Nothing after the snapshot needs the barrier.
++		releaseBarrier: true,
+ 	}
+ 	result, err = db.sync(ctx, true, exec, snapshotInfo, 0)
+ 	if err != nil {

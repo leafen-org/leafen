@@ -1,8 +1,8 @@
-// The messages 환경설정 › 메시지 및 미디어 shows as examples, as Slack's:
-// Meg's greeting under the names, Slackbot's "좋습니다!" under the theme
-// (clean or compact), and Marcel's message under one-click reactions, with
-// a message's tools over it, the three first. Each in a box, drawn as the
-// conversation draws a message, at the time it is now.
+// The messages 환경설정 › 메시지 및 미디어 shows as examples: Meg's greeting
+// under the names, the messenger's own "좋습니다!" under the theme (clean or
+// compact), and Marcel's message under one-click reactions, with a message's
+// tools over it, the three first. Each in a box, drawn as the conversation
+// draws a message, at the time it is now.
 import type { ReactNode } from "react";
 
 import { EmojiFace } from "./EmojiFace";
@@ -10,6 +10,7 @@ import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { clockShape } from "./myPrefs";
 import { serviceIconUrl } from "@leafen/shared-web/serviceIcons";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
 
@@ -33,27 +34,27 @@ function Sample(o: { language: string; who: string; picture?: ReactNode; compact
 /** Under the names: Meg says hello, naming herself; under it, where one's
  * own names are changed. */
 export function NamesExample({ t, language, me }: { t: Words; language: string; me: string }) {
-  const [before, after = ""] = t("prefNamesSample", { name: "\u0000" }).split("\u0000");
-  const [lead, tail = ""] = t("prefNamesHint2", { profile: "\u0000" }).split("\u0000");
   return (
     <>
       <p className="m-preferences-note">{t("prefQuickExample")}</p>
       <Sample language={language} who="Meg">
-        {before}<span className="m-mention">@Meg</span>{after}
+        {sentencePlaces({ name: <span className="m-mention">@Meg</span> }, (at) => t("prefNamesSample", at))}
       </Sample>
       <p className="m-pref-after">
-        {lead}<button type="button" className="m-link-button" onClick={() => broadcast({ type: "open_profile", user: me })}>{t("prefMyProfile")}</button>{tail}
+        {sentencePlaces({
+          profile: <button type="button" className="m-link-button" onClick={() => broadcast({ type: "open_profile", user: me })}>{t("prefMyProfile")}</button>,
+        }, (at) => t("prefNamesHint2", at))}
       </p>
     </>
   );
 }
 
-/** Under the theme: Slackbot's word, drawn clean or compact. */
+/** Under the theme: the messenger's own word, drawn clean or compact. */
 export function ThemeExample({ t, language, compact }: { t: Words; language: string; compact: boolean }) {
   return (
     <>
       <p className="m-preferences-note">{t("prefQuickExample")}</p>
-      <Sample language={language} who="Slackbot" compact={compact}
+      <Sample language={language} who={t("systemName")} compact={compact}
         picture={<img className="m-avatar m-app-avatar" src={serviceIconUrl("messenger", 72)} width={36} height={36} alt="" />}>
         {t("prefThemeSample")}
       </Sample>

@@ -22,7 +22,7 @@ const organizationWorkspacesSQL = `[[workspace_id]] IN (SELECT [[id]] FROM {{lea
 // workspaces as they are removed from it, and returns the jobs that drop
 // the live rooms of the workspaces they were a member of.
 func clearOrganizationPlaces(txApp core.App, authorization organizationAuthorization, userID string) ([]string, error) {
-	jobs, err := demoteOrganizationMemberToGuest(txApp, authorization, userID)
+	jobs, err := takeOrganizationMemberOutOfWorkspaces(txApp, authorization, userID, workspaceLeftRemoved)
 	if err != nil {
 		return nil, err
 	}

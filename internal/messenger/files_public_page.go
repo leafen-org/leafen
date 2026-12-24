@@ -15,15 +15,14 @@ import (
 	"leafen.org/leafen/internal/servedfiles"
 )
 
-// The page a file's link for anyone opens, as Slack's public file page
-// (slack-files.com): the file's name over the file — a text's lines
-// numbered, with a box that wraps them; a picture, a video or a sound as
-// itself; anything else to download — and along the foot its name, size and
-// kind, and that it is a public file shared from Leafen Messenger. It is
-// the server's own page, logged in or not, in the reader's language as the
-// browser asks for it. The file's bytes are at the page's address and its
-// name after (files-pub/<key>/<name>), opened in place as the server opens
-// a file safely, or downloaded.
+// The page a file's link for anyone opens: the file's name over the file — a
+// text's lines numbered, with a box that wraps them; a picture, a video or a
+// sound as itself; anything else to download — and along the foot its name,
+// size and kind, and that it is a public file shared from Leafen Messenger. It
+// is the server's own page, logged in or not, in the reader's language as the
+// browser asks for it. The file's bytes are at the page's address and its name
+// after (files-pub/<key>/<name>), opened in place as the server opens a file
+// safely, or downloaded.
 
 // publicTextMost is the most of a text the page shows as lines; a longer one
 // is downloaded.
@@ -114,7 +113,7 @@ func publicLanguage(request *http.Request) string {
 	return "en"
 }
 
-// publicSize is a file's size as Slack's page says it: 52b, 12KB, 3.4MB.
+// publicSize is a file's size as the page says it: 52b, 12KB, 3.4MB.
 func publicSize(size int64) string {
 	switch {
 	case size < 1<<10:

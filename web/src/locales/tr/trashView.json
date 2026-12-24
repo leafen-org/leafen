@@ -1,10 +1,10 @@
 {
   "trash": "Çöp kutusu",
-  "searchTrash": "Çöp kutusunda sayfa arayın",
+  "searchTrash": "Çöp kutusunda sayfa ara",
   "deletedPages": "Silinen sayfalar",
   "noSearchMatches": "Eşleşme yok",
   "noSearchMatchesHint": "Yazım hatalarını kontrol edin.",
-  "clearSearch": "Girişi temizle",
+  "clearSearch": "Girdiyi temizle",
   "actions": {
     "restore": "Geri yükle",
     "deleteForever": "Kalıcı olarak sil"
@@ -28,10 +28,12 @@
     "deletingAlready": "Bu sayfa zaten kalıcı olarak siliniyor. İşlem bittiğinde çöp kutusundan kalkar.",
     "restoredMeanwhile": "Bu sayfa bu arada başka bir yerde geri yüklendi, bu yüzden kalıcı olarak silinmedi.",
     "databaseGoneMeanwhile": "Bu veritabanı bu arada başka bir yerde kalıcı olarak silindi veya erişiminize kapatıldı.",
-    "databaseRestoredMeanwhile": "Bu veritabanı bu arada başka bir yerde geri yüklendi, bu yüzden kalıcı olarak silinmedi."
+    "databaseRestoredMeanwhile": "Bu veritabanı bu arada başka bir yerde geri yüklendi, bu yüzden kalıcı olarak silinmedi.",
+    "tabsLeftOut_one": "Başka bir veritabanını gösteren {{count}} sekme geri gelmedi. O veritabanı silinmiş ya da ona erişiminiz yok.",
+    "tabsLeftOut_other": "Başka veritabanlarını gösteren {{count}} sekme geri gelmedi. O veritabanları silinmiş ya da onlara erişiminiz yok."
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}}, bu sayfayı {{when}} Çöp Kutusu'na taşıdı.",
+    "movedToTrash": "{{actor}}, bu sayfayı {{when}} çöp kutusuna taşıdı.",
     "deletedIn_one": "{{count}} gün sonra kalıcı olarak silinir.",
     "deletedIn_other": "{{count}} gün sonra kalıcı olarak silinir.",
     "when": {
@@ -57,15 +59,15 @@
     "searchPeople": "Kişi ara",
     "searchPages": "Sayfa ara"
   },
-  "retention": "Çöp Kutusu'nda 30 gün kalan sayfalar otomatik olarak silinir",
-  "retentionHeld": "— ancak etkin bir yasal saklama emrinin koruduğu sayfalar hariç; bunlar emir kaldırılana kadar kalır.",
+  "retention": "Çöp kutusunda 30 gün kalan sayfalar otomatik olarak silinir",
+  "retentionWithHeld": "Çöp kutusunda 30 gün kalan sayfalar otomatik olarak silinir — etkin bir yasal saklamanın koruduğu sayfalar ise saklama kaldırılana kadar kalır.",
   "phone": {
     "nothingToShow": "Gösterilecek sonuç yok",
     "searchClear": "Aramayı temizle",
     "noResults": "Sonuç yok",
     "searchPages": "Sayfa ara",
     "searchTeamspaces": "Ekip alanı ara",
-    "meMark": "(Siz)",
+    "meMark": "(siz)",
     "removeChoice": "{{name}} öğesini kaldır"
   },
   "deleteForeverNotAllowed": "Bu sayfayı kalıcı olarak silmek için sahip olmadığınız bir izin gerekiyor.",

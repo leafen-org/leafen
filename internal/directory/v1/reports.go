@@ -16,8 +16,8 @@ import (
 // other applications the drive answers.
 
 // listActivities answers activities.list: everyone's, or with a userKey one
-// person's, narrowed by eventName, startTime and endTime, and, beside
-// Google's, by query, a text in what the events name.
+// person's, narrowed by eventName, startTime and endTime, and, Leafen's own, by
+// query, a text in what the events name.
 func (api *API) listActivities(response http.ResponseWriter, request *http.Request) {
 	ctx, query := request.Context(), request.URL.Query()
 	if request.PathValue("applicationName") != "admin" {

@@ -32,10 +32,14 @@ func (resolver *databaseComputedResolver) rollupOriginals(
 	}
 	relationID, targetID, _, setUp := resolver.context.rollupSetUp(config)
 	target, known := resolver.context.PropertiesByID[targetID]
+	items := []any{}
+	// Of a database the reader can't open there is nothing to list.
+	if !setUp && resolver.context.rollsUpUnread(relationID, targetID) {
+		return items, true, nil
+	}
 	if !setUp || !known {
 		return nil, false, nil
 	}
-	items := []any{}
 	if resolver.context.UnavailableRelations[relationID] {
 		return items, true, nil
 	}

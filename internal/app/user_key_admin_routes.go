@@ -16,6 +16,7 @@ var userKeyAdminRules = slices.Concat(
 		// Apps on this server: what is installed and its settings.
 		"POST /admin/apps/catalogs", "POST /admin/apps/catalogs/upload", "DELETE /admin/apps/catalogs/{catalogId}",
 		"POST /admin/apps/catalogs/{catalogId}/apps/{appId}/fetch", "POST /admin/apps/catalogs/{catalogId}/refresh",
+		"POST /admin/apps/updates/check",
 		"GET /admin/apps/catalogs/{catalogId}/apps/{appId}/screenshots/{device}/{index}", "POST /admin/apps/github/fetch",
 		"POST /admin/apps/packages",
 		"POST /admin/apps/installs", "DELETE /admin/apps/installs/{installId}", "POST /admin/apps/installs/{installId}/restore",
@@ -100,6 +101,9 @@ var userKeyAdminRules = slices.Concat(
 			askedEveryTime().askedWhen(administratorSettingsChangeSafeguards).askedWhereItActs(),
 		// A service turned on or off for everyone on the server, which starts it again (administrator_service_switches.go).
 		userKeyRoute("PUT", "/admin/services/{service}", userKeyScopeAdmin, userKeyPlacePerson, "").crossing().
+			askedEveryTime().askedWhereItActs(),
+		// A workspace of a service given another primary owner (administrator_service_workspaces.go).
+		userKeyRoute("PUT", "/admin/services/{service}/workspaces/{serviceWorkspaceId}/owner", userKeyScopeAdmin, userKeyPlacePerson, "").crossing().
 			askedEveryTime().askedWhereItActs(),
 	},
 	userKeyEach(func(methods, path string) userKeyRule {

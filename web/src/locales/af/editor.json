@@ -1,6 +1,6 @@
 {
   "couldntCreateDatabase": "Kon nie databasis skep nie",
-  "pasteRefused": "Hierdie knipbordinhoud is te groot, te diep genest of nie ondersteun nie. Niks is geplak nie. Kopieer 'n kleiner gedeelte en probeer weer.",
+  "pasteRefused": "Hierdie knipbordinhoud is te groot, te diep genes of nie ondersteun nie. Niks is geplak nie. Kopieer ’n kleiner gedeelte en probeer weer.",
   "pasteTooLarge": "Niks is geplak nie: een plak kan tot {{lines}} reëls wees. Plak dit in dele, of voer dit as ’n lêer in.",
   "pasteLimits": "Sien perke",
   "starter": {
@@ -9,7 +9,7 @@
     "actions": "Bladsybegin-aksies",
     "moreOptions": "Meer begin-opsies",
     "more": "Meer",
-    "creating": "Skep…",
+    "creating": "Skep tans…",
     "database": "Databasis",
     "import": "Voer in",
     "form": "Vorm",
@@ -36,7 +36,7 @@
     "pageBody": "Bladsyinhoud"
   },
   "colors": {
-    "default": "Standaard",
+    "default": "Verstek",
     "gray": "Grys",
     "brown": "Bruin",
     "orange": "Oranje",
@@ -59,17 +59,17 @@
   "phoneToolbar": {
     "ariaLabel": "Wysig blok",
     "add": "Voeg by",
-    "insert": "Voeg blok by",
+    "insert": "Voeg blok in",
     "turn": "Skakel om na",
     "mention": "Vermeld",
     "comment": "Kommentaar",
     "image": "Beeld",
-    "delete": "Verwyder",
-    "outdent": "Uitspring",
-    "indent": "Inspring",
+    "delete": "Vee uit",
+    "outdent": "Verklein inspringing",
+    "indent": "Vergroot inspringing",
     "moveUp": "Skuif op",
     "moveDown": "Skuif af",
-    "undo": "Ongedaan maak",
+    "undo": "Maak ongedaan",
     "redo": "Herhaal",
     "color": "Kleur",
     "textColor": "Tekskleur",

@@ -1,10 +1,10 @@
 {
   "unsupportedTitle": "Aina hii haiwezi kubadilishwa kwa usalama",
-  "unsupportedMessage": "Leafen haiwezi kubadilisha sifa hii kuwa {{typeLabel}} kwa usalama bila uhamishaji wa thamani unaomilikiwa na seva. Badala yake, unda sifa ya {{typeLabel}} na uhamishe thamani kutoka “{{propName}}”.",
-  "linksGo": "Kila safu itapoteza kurasa zilizounganishwa kwenye sifa hii.",
+  "unsupportedMessage": "Leafen haiwezi kubadilisha sifa hii kuwa {{typeLabel}} kwa usalama bila seva yenyewe kuhamisha thamani. Badala yake, unda sifa ya {{typeLabel}} na uhamishe thamani kutoka “{{propName}}”.",
+  "linksGo": "Kila safu mlalo itapoteza kurasa zilizounganishwa kwenye sifa hii",
   "linksComeBack": "Ibadilishe tena kuwa uhusiano na hifadhidata hiyo hiyo ndani ya siku 30, na viungo vitarudi.",
   "twoWayEnds": "Hifadhidata inayohusiana pia itaacha kusawazisha uhusiano huu kwa pande zote mbili",
-  "twoWayContinue": "Endelea",
+  "twoWayContinue": "Badilisha aina",
   "changedToast": "Aina ya sifa imebadilishwa",
   "undo": "Tendua",
   "restoredToast": "Aina ya sifa imerejeshwa",

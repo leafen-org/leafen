@@ -23,7 +23,7 @@ var databaseRowActionReads = map[string][]string{
 	"duplicate":          {"asHeld", "position"},
 	"trash":              {"asHeld", "madeMsAgo", "after"},
 	"delete-permanently": {},
-	"move-into-database": {"asHeld", "madeMsAgo", "after", "targetDataSourceId", "preview", "acceptDroppedPropertyIds", "omitMissingProperties"},
+	"move-into-database": {"asHeld", "madeMsAgo", "after", "targetDataSourceId", "position", "undoes", "preview", "acceptDroppedPropertyIds", "acceptDroppedComingBack", "omitMissingProperties"},
 	"move-out-as-a-page": {"asHeld", "madeMsAgo", "after", "targetPageId", "targetTopLevel", "targetTeamspaceId", "preview", "leaveDatabase", "fromTrash"},
 }
 
@@ -44,8 +44,10 @@ func databaseRowActionSent(input databaseRowPageActionInput) []string {
 	add("targetTeamspaceId", input.TargetTeamspaceID != nil)
 	add("preview", input.Preview)
 	add("acceptDroppedPropertyIds", len(input.AcceptDroppedPropertyIDs) > 0)
+	add("acceptDroppedComingBack", input.AcceptDroppedComingBack)
 	add("position", input.Position != "")
 	add("leaveDatabase", input.LeaveDatabase)
+	add("undoes", input.Undoes != "")
 	add("fromTrash", input.FromTrash)
 	add("omitMissingProperties", input.OmitMissingProperties)
 	return sent

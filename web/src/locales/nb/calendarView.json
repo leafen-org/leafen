@@ -15,7 +15,7 @@
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} element",
     "ariaLabel_other": "{{date}}, {{count}} elementer",
-    "newRowAriaLabel": "Ny rad på {{date}}"
+    "newRowAriaLabel": "Ny rad for {{date}}"
   },
   "card": {
     "openAriaLabelWithDate": "Åpne {{title}}, planlagt {{date}}"
@@ -24,8 +24,8 @@
     "dateDefaultName": "Dato"
   },
   "phone": {
-    "previousDay": "Naviger til forrige dag",
-    "nextDay": "Naviger til neste dag",
+    "previousDay": "Gå til forrige dag",
+    "nextDay": "Gå til neste dag",
     "newItem": "Nytt element"
   }
 }

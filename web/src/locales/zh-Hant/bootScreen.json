@@ -1,5 +1,5 @@
 {
-  "connecting": "連接中…",
-  "away": "無法連接",
+  "connecting": "連線中…",
+  "away": "無法連線",
   "retry": "重新嘗試"
 }

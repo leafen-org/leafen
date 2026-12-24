@@ -7,15 +7,15 @@ import (
 	"strings"
 )
 
-// The data types a condition names (matches_dlp_detector), by the names
-// Google's Sensitive Data Protection gives them: numbers and texts with a
-// shape of their own, told by that shape, by the check digits they carry and
-// by the words written beside them. Nothing here guesses at a text's meaning.
+// The data types a condition names (matches_dlp_detector), by the names of the
+// Policy API's detectors: numbers and texts with a shape of their own, told by
+// that shape, by the check digits they carry and by the words written beside
+// them. Nothing here guesses at a text's meaning.
 
 // Likelihood is how sure a find is.
 type Likelihood int
 
-// The likelihoods, by Google's words.
+// The likelihoods, by the Policy API's words.
 const (
 	VeryUnlikely Likelihood = iota + 1
 	Unlikely

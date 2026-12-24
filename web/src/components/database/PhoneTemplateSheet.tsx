@@ -1,7 +1,8 @@
-import { useState, type ReactNode, type Ref } from "react";
+import { Fragment, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { DatabaseToolbarTemplateMetadataWire, DatabaseToolbarTemplateRepeatWire } from "@/databaseToolbarConfigWire.generated";
 import { CheckIcon, ComposeIcon, Copy, DotsHorizontal, FileBlank, FlagIcon, MenuIcon, Plus, RepeatIcon, Trash } from "@/icons/leafen";
+import { menuOrdered } from "@/lib/menuOrder";
 import { phoneScreen } from "@/lib/screenKind";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles } from "../shell/PhoneSheet";
 import { PhoneScheduleSheet } from "./PhoneAutomationSchedule";
@@ -20,8 +21,8 @@ import styles from "./PhoneTemplateSheet.module.css";
  * The templates on a phone: each template with "기본" when it is the
  * default and its "⋯", the empty page as "비어 있음", then "+ 새 템플릿"; a
  * database without templates shows a gray line saying what they are
- * instead. A template's "⋯" holds "복제 주기 [사용 안 함 ›]", 기본으로 설정, 편집, 복제 and
- * 삭제 (the empty page's 기본으로 설정 alone); "복제 주기" lists the repeats at the
+ * instead. A template's "⋯" holds 편집, "복제 주기 [사용 안 함 ›]", 기본으로 설정, 복제 and
+ * 삭제, in every menu's order (menuOrder; the empty page's 기본으로 설정 alone); "복제 주기" lists the repeats at the
  * bottom, and picking one opens "주기 편집" — a recurring automation's phone
  * sheet under a gray head with a blue "저장하기", "반복 취소" in red under its
  * rows.
@@ -106,16 +107,18 @@ export function PhoneTemplateSheet({ templates, noneWords, defaultTemplate, writ
           label={t("templateMenu.actions", { name: template ? nameOf(template) : t("templateMenu.empty") })}
           onClose={closeActions} data={{ "data-phone-template-actions": actionsFor }}>
           <div className={styles.actions}>
-          {template ? <PhoneSheetRow icon={<RepeatIcon size="regular" />} label={t("templateMenu.repeat")}
-            value={templateRepeatLabel(template, t)} onPress={() => setChoosing(true)} data={{ "data-phone-template-action": "repeat" }} /> : null}
-          <PhoneSheetRow icon={<FlagIcon size="regular" />} label={t("templateMenu.setDefault")} more={false} data={{ "data-phone-template-action": "default" }}
-            // It asks how far it reaches, on the default too.
-            onPress={() => run(() => onChooseDefault(template ? template.id : null))} />
-          {template ? <>
-            <PhoneSheetRow icon={<ComposeIcon size="regular" />} label={t("templateMenu.edit")} more={false} onPress={() => run(() => onEditTemplate(template.id))} />
-            <PhoneSheetRow icon={<Copy size="regular" />} label={t("templateMenu.duplicate")} more={false} onPress={() => run(() => onDuplicateTemplate(template.id))} />
-            <PhoneSheetRow icon={<Trash size="regular" />} label={t("templateMenu.delete")} more={false} onPress={() => run(() => onDeleteTemplate(template.id))} />
-          </> : null}
+          {menuOrdered("plain", [
+            ...(template ? [{ line: "repeat" as const, row: <PhoneSheetRow icon={<RepeatIcon size="regular" />} label={t("templateMenu.repeat")}
+              value={templateRepeatLabel(template, t)} onPress={() => setChoosing(true)} data={{ "data-phone-template-action": "repeat" }} /> }] : []),
+            { line: "default" as const, row: <PhoneSheetRow icon={<FlagIcon size="regular" />} label={t("templateMenu.setDefault")} more={false} data={{ "data-phone-template-action": "default" }}
+              // It asks how far it reaches, on the default too.
+              onPress={() => run(() => onChooseDefault(template ? template.id : null))} /> },
+            ...(template ? [
+              { line: "edit" as const, row: <PhoneSheetRow icon={<ComposeIcon size="regular" />} label={t("templateMenu.edit")} more={false} onPress={() => run(() => onEditTemplate(template.id))} /> },
+              { line: "duplicate" as const, row: <PhoneSheetRow icon={<Copy size="regular" />} label={t("templateMenu.duplicate")} more={false} onPress={() => run(() => onDuplicateTemplate(template.id))} /> },
+              { line: "delete" as const, row: <PhoneSheetRow icon={<Trash size="regular" />} label={t("templateMenu.delete")} more={false} onPress={() => run(() => onDeleteTemplate(template.id))} /> },
+            ] : []),
+          ], ({ line }) => line).map(({ line, row }) => <Fragment key={line}>{row}</Fragment>)}
           </div>
         </PhoneSheet>
       ) : null}

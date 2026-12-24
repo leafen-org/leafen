@@ -1,7 +1,9 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { DatabaseRowMoveDrop, DatabaseRowMoveTarget } from "@/components/database/DatabaseRowMenu";
+import { menuRowsInOrder } from "../menuRowsInOrder";
+import type { MenuLine } from "@/lib/menuOrder";
+import type { DatabaseRowMoveTarget } from "@/components/database/DatabaseRowMenu";
 import { DatabaseRowMoveSubmenu } from "@/components/database/DatabaseRowMoveSubmenu";
 import { DatabaseRowMovePopover, databaseRowMoveAnchor, type DatabaseRowMoveSubject } from "@/components/database/DatabaseRowMovePopover";
 import type { MovePopoverAnchor } from "@/components/movePopoverPlacement";
@@ -13,7 +15,6 @@ import { ComposeIcon, Copy, LinkIcon, OpenInNew, SidePeekIcon, Star, StarFilled,
 import { placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { accessHeldStyle } from "@/lib/pageActionAccessContext";
-import { Separator } from "react-aria-components";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import { pageMenuForPointer } from "@/lib/pageReaderChrome";
 import { touchScreen } from "@/lib/screenKind";
@@ -22,9 +23,9 @@ import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * A view section's row's "삭제, 복제 등…":
- * where its button is, a sidebar page's 265px menu headed "페이지" —
- * favorite; copy link, duplicate, rename, move, trash; open in a new tab or
- * the side peek — over who edited the row last and when. It has no "다음에서
+ * where its button is, a sidebar page's 265px menu headed "페이지", in its
+ * order — copy link; favorite, open in a new tab or the side peek; rename;
+ * duplicate, move; trash — over who edited the row last and when. It has no "다음에서
  * 열기", which the database's own row menu has. Its rename, opens and keys
  * are a pointer's screen's alone (pageMenuForPointer).
  */
@@ -45,7 +46,7 @@ export function SidebarViewRowMenu({
   onMove,
   onOpenInNewTab,
   onOpenInSidePeek,
-  onPreviewMove,
+ 
   moveSubject,
   onMoved,
   onRename,
@@ -67,10 +68,9 @@ export function SidebarViewRowMenu({
   onCopyLink: () => void;
   onDuplicate: () => void;
   onFavorite: (favorite: boolean) => void;
-  onMove: (target: DatabaseRowMoveTarget, acceptDroppedPropertyIds: string[]) => Promise<void>;
+  onMove: (target: DatabaseRowMoveTarget) => Promise<void>;
   onOpenInNewTab: () => void;
   onOpenInSidePeek: () => void;
-  onPreviewMove?: (target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
   /** The row's page and data source, which "옮기기" moves through the pages' move popover. */
   moveSubject?: DatabaseRowMoveSubject;
   /** The section reads its rows again once the row moved or came back. */
@@ -84,7 +84,7 @@ export function SidebarViewRowMenu({
   const menuRef = useRef<HTMLDivElement>(null);
   const [moveAt, setMoveAt] = useState<MovePopoverAnchor | null | undefined>(undefined);
   const place = usePopoverPlacement(menuRef, moveAt !== undefined ? null : (size, viewport) => placeAtPoint(anchor, size, viewport), [anchor], undefined,
-    { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
+    { kind: "menu", searchKeys: "none", onEscape: onClose, onOutsidePress: onClose });
   const pointer = pageMenuForPointer(touchScreen());
   const keys = (mac: string) => (pointer ? menuKeyHint(mac) : undefined);
   const menuStyle = {
@@ -94,7 +94,7 @@ export function SidebarViewRowMenu({
     ...(held ? accessHeldStyle : {}),
   } as CSSProperties;
 
-  const item = (key: string, icon: ReactNode, label: string, onClick: () => void, hint?: string) => (
+  const item = (key: MenuLine, icon: ReactNode, label: string, onClick: () => void, hint?: string) => (
     <NativeActionMenuItem key={key} textValue={label} className={styles.item} data-menu-item
       data-sidebar-view-row-action={key} role="menuitem" disabled={busy} onClick={onClick}>
       {icon}
@@ -112,25 +112,19 @@ export function SidebarViewRowMenu({
         data-row-menu-variant="sidebar" data-sidebar-view-row-menu onClick={(event) => event.stopPropagation()}>
         <div className={styles.sectionLabel}>{t("sections.page")}</div>
         <NativeActionMenu aria-label={t("aria.pageActionsFor", { title })} autoFocus>
-        {item("favorite", favorite ? <StarFilled size="regular" aria-hidden="true" /> : <Star size="regular" aria-hidden="true" />,
-          favorite ? t("actions.removeFromFavorites") : t("actions.addToFavorites"), () => onFavorite(!favorite))}
-        <Separator className={styles.divider} />
-        {item("copy-link", <LinkIcon size="regular" aria-hidden="true" />, t("actions.copyLink"), onCopyLink)}
-        {readOnly ? null : (
-          <>
-            {item("duplicate", <Copy size="regular" aria-hidden="true" />, t("actions.duplicate"), onDuplicate, keys("⌘D"))}
-            {pointer ? item("rename", <ComposeIcon size="regular" aria-hidden="true" />, t("actions.rename"), onRename, keys("⌘⇧R")) : null}
-            <DatabaseRowMoveSubmenu busy={busy} disabled={Boolean(moveTip)} tip={moveTip} hint={keys("⌘⇧P")} moveTargets={moveTargets}
-              searchMoveTargets={searchMoveTargets} onMove={onMove} onPreviewMove={onPreviewMove}
-              onOpen={moveSubject ? () => setMoveAt(databaseRowMoveAnchor(menuRef.current)) : undefined} />
-            {item("trash", <Trash size="regular" aria-hidden="true" />, t("actions.moveToTrash"), onTrash)}
-          </>
-        )}
-        {pointer ? <>
-          <Separator className={styles.divider} />
-          {item("new-tab", <OpenInNew size="regular" aria-hidden="true" />, t("actions.openInNewTab"), onOpenInNewTab, keys("⌘⇧↵"))}
-          {item("side-peek", <SidePeekIcon size="regular" aria-hidden="true" />, t("actions.openInSidePeek"), onOpenInSidePeek, keys("⌥Click"))}
-        </> : null}
+        {menuRowsInOrder("row", [
+          item("favorite", favorite ? <StarFilled size="regular" aria-hidden="true" /> : <Star size="regular" aria-hidden="true" />,
+            favorite ? t("actions.removeFromFavorites") : t("actions.addToFavorites"), () => onFavorite(!favorite)),
+          item("copy-link", <LinkIcon size="regular" aria-hidden="true" />, t("actions.copyLink"), onCopyLink),
+          readOnly ? null : item("duplicate", <Copy size="regular" aria-hidden="true" />, t("actions.duplicate"), onDuplicate, keys("⌘D")),
+          !readOnly && pointer ? item("rename", <ComposeIcon size="regular" aria-hidden="true" />, t("actions.rename"), onRename, keys("⌘⇧R")) : null,
+          readOnly ? null : <DatabaseRowMoveSubmenu key="move" busy={busy} disabled={Boolean(moveTip)} tip={moveTip} hint={keys("⌘⇧P")} moveTargets={moveTargets}
+            searchMoveTargets={searchMoveTargets} onMove={onMove}
+            onOpen={moveSubject ? () => setMoveAt(databaseRowMoveAnchor(menuRef.current)) : undefined} />,
+          readOnly ? null : item("trash", <Trash size="regular" aria-hidden="true" />, t("actions.moveToTrash"), onTrash),
+          pointer ? item("new-tab", <OpenInNew size="regular" aria-hidden="true" />, t("actions.openInNewTab"), onOpenInNewTab, keys("⌘⇧↵")) : null,
+          pointer ? item("side-peek", <SidePeekIcon size="regular" aria-hidden="true" />, t("actions.openInSidePeek"), onOpenInSidePeek, keys("⌥Click")) : null,
+        ])}
         </NativeActionMenu>
         {edited ? <RowMenuEditedFoot name={edited.name} editorId={edited.editorId} via={edited.via} at={edited.at} activity={edited.activity}
           marker="sidebar-view-row-edited" /> : null}

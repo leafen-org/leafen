@@ -1,9 +1,8 @@
-// The messenger's language lists, as Slack's (a person's language in the
-// preferences, a workspace's in its settings): each language in its own words,
-// so a person who chose one they can't read finds theirs again, and in one
-// order whatever the screen speaks — by those words, letters read without their
-// marks (Čeština among the C's), scripts one after another (Latin first,
-// Hangul last).
+// The messenger's language lists (a person's language in the preferences, a
+// workspace's in its settings): each language in its own words, so a person who
+// chose one they can't read finds theirs again, and in one order whatever the
+// screen speaks — by those words, letters read without their marks (Čeština
+// among the C's), scripts one after another (Latin first, Hangul last).
 import { LANGUAGE_OPTIONS, type LanguageOption } from "@leafen/shared-web/languages";
 
 const unmarked = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");

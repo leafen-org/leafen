@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { serverUrl } from "@/lib/serverOrigin";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { createDatabaseRowPageService } from "@/lib/databaseRowPageService";
+import { moveRowPageAsking } from "./rowPagesMove";
 import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
 import { pageHref } from "@/lib/navigation";
 import { openInPlaceOf } from "@/lib/pagePeek";
@@ -97,7 +98,7 @@ export async function severalSourcesRowSourceTitle(session: Session, pageId: str
   const read = await collectContentGraphStructure(session, pageId);
   const own = read?.graph.dataSources.filter((source) => (source.pageId ?? pageId) === pageId) ?? [];
   const source = own.find(({ id }) => id === dataSourceId);
-  return own.length > 1 && source ? dataSourceDisplayTitle(source.title, own.length) : undefined;
+  return own.length > 1 && source ? dataSourceDisplayTitle(source, own.length) : undefined;
 }
 
 /**
@@ -223,12 +224,11 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
     onDuplicate: async () => { await run(async () => {
       const copy = await service.duplicate(rowId);
       if (copy) openInPlaceOf(rowId, copy.rowId);
-    }, null, t("rowMenu:toast.couldntDuplicatePage")); },
-    onMove: async (_, target, accepted) => {
-      await run(() => service.move(rowId, { kind: target.kind ?? "database", id: target.id }, accepted),
-        t("pageTreeItem:movedPage"), (error) => moveRefusalWords(error, t("pageTreeItem:couldntMovePage")));
+    }, null, (error) => moveRefusalWords(error, t("rowMenu:toast.couldntDuplicatePage"))); },
+    onMove: async (_, target) => {
+      await run(async () => { if (await moveRowPageAsking(service, rowId, target)) notify(t("pageTreeItem:movedPage"), "success"); }, null,
+        (error) => moveRefusalWords(error, t("pageTreeItem:couldntMovePage")));
     },
-    onPreviewMove: (_, target) => service.previewMove(rowId, { kind: target.kind ?? "database", id: target.id }),
     // The page leaves at the press, as a page sent to the trash does, said so at
     // once ("휴지통으로 이동됨 · 복원하기"), its write going on past it; one the server
     // refuses opens again, the notice gone and the toast saying why. Kept for a

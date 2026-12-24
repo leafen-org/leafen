@@ -285,6 +285,11 @@ func (p *pocketBaseYgoPersistence) replacePageMarkdownAsRead(
 	result := pageMarkdownReplaced{}
 	var page *core.Record
 	written := pageAuthorization{}
+	request.Reader.Stored = true
+	// dropped read: stores typing ahead only; unread, the change refuses or fails as itself
+	if current, err := request.Authorize(app); err == nil && current.Page != nil {
+		storeTypingBeforePageRead(ctx, app, current.Page.Id)
+	}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		current, err := request.Authorize(txApp)
 		if err != nil {

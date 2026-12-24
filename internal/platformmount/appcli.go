@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -21,6 +22,7 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/appbuild"
+	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/appwords"
 	"leafen.org/leafen/internal/platform"
 	platformsdk "leafen.org/leafen/sdk/platform"
@@ -35,18 +37,18 @@ import (
 // and the page plugins' own commands go on: `leafen app init --page-plugin`,
 // and `leafen app build` of a folder with leafen-app.json.
 
-// runAppCommand answers the app platform's `leafen app init`, `build`,
-// `sign` and `publish`; false leaves the arguments to the page plugins'
-// commands, whose kind the folder or the package is. What they print to run
-// next names the program as program does.
+// runAppCommand answers the app platform's `leafen app init`, `build`, `dev`,
+// `try`, `sign` and `publish`; false leaves the arguments to the page plugins'
+// commands, whose kind the folder or the package is — and whose help is of both
+// kinds. What they print to run next names the program as program does.
 func runAppCommand(program Program, args []string, stdout, stderr io.Writer) (int, bool) {
-	if len(args) < 2 || args[0] != "app" {
+	if len(args) < 2 || args[0] != "app" || slices.ContainsFunc(args[2:], asksHelp) {
 		return 0, false
 	}
 	switch args[1] {
 	case "init":
 		for _, arg := range args[2:] {
-			if arg == "--page-plugin" || arg == "-page-plugin" || arg == "-h" || arg == "--help" {
+			if arg == "--page-plugin" || arg == "-page-plugin" {
 				return 0, false
 			}
 		}
@@ -56,7 +58,11 @@ func runAppCommand(program Program, args []string, stdout, stderr io.Writer) (in
 		if _, err := os.Stat(filepath.Join(folder, platform.ManifestName)); err != nil || !ok {
 			return 0, false
 		}
-		return report(buildApp(program, folder, out, stdout, stderr), stderr), true
+		err := buildApp(program, folder, out, stdout, stderr)
+		if err == nil {
+			saysLanguages(folder, stderr)
+		}
+		return report(err, stderr), true
 	case "sign":
 		// The same key signs both kinds; a page plugin's package is the documents' own command's.
 		if !slices.ContainsFunc(args[2:], isServiceAppPackage) {
@@ -64,6 +70,9 @@ func runAppCommand(program Program, args []string, stdout, stderr io.Writer) (in
 		}
 		return report(signApp(program, args[2:], stdout), stderr), true
 	case "validate", "dev":
+		if at := slices.IndexFunc(args[2:], isServiceAppPackage); at >= 0 && args[1] == "validate" {
+			return report(validatePackage(args[2+at], stdout), stderr), true
+		}
 		// The page plugins' check and trial server read their own manifest.
 		folder := "."
 		if at := slices.IndexFunc(args[2:], func(arg string) bool { return !strings.HasPrefix(arg, "-") }); at >= 0 {
@@ -75,8 +84,9 @@ func runAppCommand(program Program, args []string, stdout, stderr io.Writer) (in
 		if args[1] == "validate" {
 			return report(validateApp(program, folder, stdout, stderr), stderr), true
 		}
-		return report(fmt.Errorf("%s is an app for the app platform, which `%s` doesn't try: `%s` packs and checks it, and installing the package on your Leafen again brings its next version",
-			folder, program.Command("app dev"), program.Command("app build", folder)), stderr), true
+		return report(devApp(program, args[2:], stdout, stderr), stderr), true
+	case "try":
+		return report(tryApp(program, args[2:], stdout, stderr), stderr), true
 	case "publish":
 		// An app on the app platform's package; a page plugin's is the documents' own command's.
 		if len(args) < 3 || strings.HasPrefix(args[2], "-") || !isServiceAppPackage(args[2]) {
@@ -86,6 +96,8 @@ func runAppCommand(program Program, args []string, stdout, stderr io.Writer) (in
 	}
 	return 0, false
 }
+
+func asksHelp(arg string) bool { return arg == "-h" || arg == "--help" }
 
 // validateApp checks an app on the app platform's folder as its package is
 // checked, packing it where nothing is kept.
@@ -98,7 +110,24 @@ func validateApp(program Program, folder string, stdout, stderr io.Writer) error
 	if err := buildApp(program, folder, filepath.Join(work, "app.zip"), io.Discard, stderr); err != nil {
 		return err
 	}
+	saysLanguages(folder, stderr)
 	fmt.Fprintf(stdout, "%s checks: it packs and would install. `%s` makes its package.\n", folder, program.Command("app build", folder))
+	return nil
+}
+
+// validatePackage checks an app's package as it is, as whoever reviews one
+// does, and says who runs each of its actions.
+func validatePackage(file string, stdout io.Writer) error {
+	pack, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	manifest, err := platform.CheckBuiltPackage(pack)
+	if err != nil {
+		return fmt.Errorf("the package wouldn't install: %w", err)
+	}
+	fmt.Fprintf(stdout, "%s checks: it is %s %s, and would install.\n", file, manifest.ID, manifest.Version)
+	saysCallers(manifest, stdout)
 	return nil
 }
 
@@ -193,6 +222,7 @@ func initApp(program Program, args []string, stdout io.Writer) error {
 		}
 	}
 	fmt.Fprintf(stdout, "wrote %s (%s, an app for the app platform at /a/%s/)\n\n", folder, *id, *slug)
+	fmt.Fprintf(stdout, "  %s   try it on a Leafen of its own on this computer\n", program.Command("app dev", folder))
 	fmt.Fprintf(stdout, "  %s   pack it, building its worker (Go 1.24 or later)\n", program.Command("app build", folder))
 	fmt.Fprintln(stdout, "  then install the package in Server admin → Apps → Install from file, or have your agent install it (AGENTS.md)")
 	fmt.Fprintf(stdout, "\nA page plugin — a small tool keeping its data in pages and databases — is `%s`.\n", program.Command("app init --page-plugin"))
@@ -202,7 +232,7 @@ func initApp(program Program, args []string, stdout io.Writer) error {
 // initFiles are a new app's files: notes its people keep.
 func initFiles(id, slug, name, developer string) (map[string][]byte, error) {
 	manifest, err := json.MarshalIndent(map[string]any{
-		"schema": 1, "id": id, "slug": slug, "version": "0.1.0", "name": map[string]string{"en": name},
+		"schema": 1, "id": id, "slug": slug, "version": "0.1.0", "name": map[string]string{"en": name, "ko": name},
 		"description": map[string]string{"en": "Notes its people keep together.", "ko": "함께 쓰는 메모."}, "developer": map[string]string{"name": developer},
 		"icon": "ui/icon.svg", "screen": "ui/index.html", "worker": "workers/main.wasm",
 		"actions": []string{"list", "add"}, "reads": []string{"list"},
@@ -225,8 +255,9 @@ func initFiles(id, slug, name, developer string) (map[string][]byte, error) {
 	}
 	for language, words := range initWords {
 		files["ui/locales/"+language+".json"] = []byte(words)
+		files["worker/words/"+language+".json"] = []byte(initRefusals[language])
 	}
-	for target, from := range map[string]string{"worker/host.go": "worker/host.go.txt", "ui/leafen.js": "ui/leafen.js",
+	for target, from := range map[string]string{"worker/host.go": "worker/host.go.txt", "ui/leafen.js": "ui/leafen.js", "ui/leafen-doc.js": "ui/leafen-doc.js",
 		"AGENTS.md": "AGENTS.md", "SDK-LICENSE": "LICENSE"} {
 		content, err := fs.ReadFile(platformsdk.Files, from)
 		if err != nil {
@@ -238,7 +269,7 @@ func initFiles(id, slug, name, developer string) (map[string][]byte, error) {
 }
 
 // buildApp packs an app's folder into out, <slug>-<version>.zip without one:
-// its manifest, with data/*.sql as its steps, its ui/, and its worker built
+// its manifest, with data/*.sql as its steps, its ui/ and its run/, and its worker built
 // from worker/ (or workers/ as they are, for one without a Go worker).
 func buildApp(program Program, folder, out string, stdout, stderr io.Writer) error {
 	raw, err := os.ReadFile(filepath.Join(folder, platform.ManifestName))
@@ -268,7 +299,7 @@ func buildApp(program Program, folder, out string, stdout, stderr io.Writer) err
 		}
 		files[worker] = wasm
 	}
-	for _, part := range []string{"ui", "workers", "tables", "site"} {
+	for _, part := range []string{"ui", "workers", "tables", "site", "run"} {
 		if err := addFolder(files, folder, part); err != nil {
 			return err
 		}
@@ -290,9 +321,19 @@ func buildApp(program Program, folder, out string, stdout, stderr io.Writer) err
 	}
 	fmt.Fprintf(stdout, "wrote %s (%d KB): install it in Server admin → Apps → Install from file, or have your agent install it (AGENTS.md)\n",
 		out, (len(pack)+1023)/1024)
+	saysCallers(checked, stdout)
 	// What the screen's words lack goes with validate's answer too, whose own lines are discarded.
 	for _, note := range appwords.Notes(folder, platform.ManifestName, manifest) {
 		fmt.Fprintln(stderr, "Words: "+note+".")
+	}
+	for _, note := range append(screenNotes(files), appframe.TakenByUpload(checked.Device)...) {
+		fmt.Fprintln(stderr, "Screen: "+note+".")
+	}
+	// What its files ask that Leafen will answer otherwise.
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		if note := appbuild.Going(name, files[name]); note != "" {
+			fmt.Fprintln(stderr, "Changing: "+note+".")
+		}
 	}
 	if checked.Developer == nil || checked.Developer.KeyFingerprint == "" {
 		fmt.Fprintf(stdout, "It isn't signed: `%s`, its fingerprint in developer.keyFingerprint, then `%s`.\n",

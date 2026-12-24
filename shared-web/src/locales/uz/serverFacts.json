@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Bu manzil faqat shu kompyuterda ochiladi: boshqa odamlar va boshqa qurilmalar uni ocha olmaydi.",
+  "loopbackServerOnly": "Bu manzil faqat Leafen ishlayotgan kompyuterda ochiladi: boshqa odamlar va boshqa qurilmalar, shu jumladan bu qurilma ham, uni ocha olmaydi.",
+  "homeOnly": "Bu manzil faqat bir xil tarmoqdagi (bir xil ofis yoki uy Wi‑Fi) qurilmalarda ochiladi: tashqaridagi odamlar uni ocha olmaydi.",
+  "unreached": "Havolalar {{address}} asosida yaratiladi, ammo bu manzil endi bu serverga yetib bormaydi: administrator serverning boshlang‘ich manzilini (LEAFEN_PUBLIC_URL) o‘zgartirmaguncha ular ochilmaydi.",
+  "notOpening": "Havolalar {{address}} asosida yaratiladi, ammo server tekshirganida Leafen u yerda ochilmadi. Administrator manzilni to‘g‘rilagach, havolalar ochiladi.",
+  "quick": "Bu vaqtinchalik manzil: u Leafen har safar qayta ishga tushganda (yangilanishdan so‘ng, bu kompyuter yoki Docker qayta ishga tushganda) va tunnel o‘chirib yoqilganda o‘zgaradi, shundan so‘ng undan foydalanadigan agentlar, telefonlar va havolalar ishlamay qoladi. Doimiy manzil uchun Server boshqaruvi → Tashqaridan kirish bo‘limida o‘z domeningiz, o‘z Cloudflare tunnelingiz yoki Tailscale’dan foydalaning.",
+  "quickAway": "Bu vaqtinchalik manzil: u Leafen har safar qayta ishga tushganda (yangilanishdan so‘ng, Leafen ishlayotgan kompyuter yoki Docker qayta ishga tushganda) va tunnel o‘chirib yoqilganda o‘zgaradi, shundan so‘ng undan foydalanadigan agentlar, telefonlar va havolalar ishlamay qoladi. Doimiy manzil uchun Server boshqaruvi → Tashqaridan kirish bo‘limida o‘z domeningiz, o‘z Cloudflare tunnelingiz yoki Tailscale’dan foydalaning.",
+  "turnOn": "Tashqaridan kirishni yoqish",
+  "fixAddress": "Manzilni o‘zgartirish",
+  "keepAddress": "O‘zgarmas manzil belgilash"
+}

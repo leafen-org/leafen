@@ -140,7 +140,7 @@ func (window *mcpDiscussionWindow) nextCursor() string {
 }
 
 // text writes get-comments' discussions, those the window wrote of all it
-// counted; "" for none, as Notion's answer then has no text.
+// counted; "" for none, which mcpNoDiscussions says in words.
 func (window *mcpDiscussionWindow) text(discussions []notionMCPDiscussion) string {
 	if len(discussions) == 0 {
 		return ""
@@ -158,4 +158,21 @@ func (window *mcpDiscussionWindow) text(discussions []notionMCPDiscussion) strin
 
 func mcpDiscussionsHead(total, shown int) string {
 	return fmt.Sprintf(`<discussions total-count="%d" shown-count="%d">`, total, shown)
+}
+
+// mcpNoDiscussions is get-comments' text where it lists none, saying that
+// there are none and what to do next. An answer without a text left an agent
+// unsure whether the page had no comments or it had asked for them wrong
+// (2026-12-22).
+func mcpNoDiscussions(input notionMCPGetCommentsInput, window *mcpDiscussionWindow, leftOut string) string {
+	said := "No one has commented on this page yet; notion-create-comment leaves a comment."
+	switch {
+	case strings.TrimSpace(input.DiscussionID) != "":
+		said = "No discussion of that ID is on this page: call again without discussion_id for those that are."
+	case window.after != "":
+		said = "No discussions after that cursor: the last answer gave the last of them."
+	case leftOut != "":
+		said = "No open discussions on this page; left_out says which it has and how to read them."
+	}
+	return mcpDiscussionsHead(0, 0) + "\n" + said + "\n</discussions>"
 }

@@ -1,0 +1,207 @@
+/* Agents' sessions (SessionsPage.tsx): its head 60 high with the button that makes one, its two tabs, and
+   the list 34 in from both sides — what finds and narrows it, then the sessions in one bordered box, a
+   row each. Colors only by the palette's names (palettes.css). */
+.m-sessions .m-sessions-head {
+  height: 60px;
+  padding-inline: 16px;
+}
+.m-sessions-head .m-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 12px 1px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.m-tabs.m-sessions-tabs {
+  gap: 8px;
+  height: 33px;
+}
+.m-sessions-tabs .m-tab {
+  padding-inline: 4px;
+}
+.m-sessions-list {
+  padding-inline: 34px;
+}
+/* What finds and narrows them stays as they are gone through. */
+.m-sessions-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 16px 8px;
+  background: var(--m-view);
+}
+.m-sessions-about h2 {
+  margin: 8px 0 4px;
+  color: var(--m-text-bright);
+  font: 900 22px/27.5px var(--m-font);
+}
+.m-sessions-about p {
+  margin: 0;
+  color: var(--m-text-faint);
+  font: 13px/16px var(--m-font);
+}
+.m-sessions-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding-inline: 11px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  color: var(--m-icon);
+  box-sizing: border-box;
+}
+.m-sessions-about + .m-sessions-find {
+  margin-block-start: 16px;
+}
+.m-sessions-find:focus-within {
+  border-color: transparent;
+  box-shadow: var(--focus-ring);
+}
+.m-sessions-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--m-text-bright);
+  font: 15px/22px var(--m-font);
+  outline: none;
+}
+.m-sessions-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+.m-sessions-filters > .m-marker-link {
+  font-size: 13px;
+}
+.m-filter-pick {
+  width: 282px;
+  max-height: 320px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.m-filter-pick[role="menu"] {
+  width: 300px;
+}
+.m-filter-pick button > span:not(.m-quick-icon) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-sessions-list > h3 {
+  margin: 24px 12px 12px;
+  color: var(--m-text-bright);
+  font: 900 15px/22.5px var(--m-font);
+}
+.m-sessions-rows {
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+}
+.m-sessions-top + .m-sessions-rows {
+  margin-block-start: 12px;
+}
+.m-session-row {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 12px;
+}
+.m-session-row + .m-session-row {
+  border-block-start: 1px solid var(--m-row-line);
+}
+.m-session-row:hover {
+  background: var(--m-hover-faint);
+}
+.m-session-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 67px;
+  padding-block: 11px;
+  padding-inline: 12px 10px;
+  text-align: start;
+}
+.m-session-open > .m-code-card-icon {
+  width: 36px;
+  height: 36px;
+}
+.m-session-face {
+  position: relative;
+  flex: none;
+  height: 36px;
+}
+.m-session-face > span:last-child {
+  position: absolute;
+  inset-block-end: -4px;
+  inset-inline-end: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+}
+.m-session-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.m-session-words > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.m-session-words strong {
+  overflow: hidden;
+  color: var(--m-text-bright);
+  font: 400 15px/22.5px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-session-origin {
+  color: var(--m-link);
+}
+.m-session-archived .m-code-card-icon {
+  background: transparent;
+  color: var(--m-icon);
+}
+.m-session-row.m-unread .m-session-words strong {
+  font-weight: 900;
+}
+.m-session-words small {
+  overflow: hidden;
+  color: var(--m-text-faint);
+  font: 13px/19px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-session-row > .m-menu-holder > .m-icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--m-icon);
+}
+@container (max-width: 560px) {
+  .m-sessions-top {
+    position: static;
+  }
+  .m-session-open > .m-code-card-people {
+    display: none;
+  }
+  .m-sessions-top,
+  .m-sessions-rows,
+  .m-sessions-list > h3 {
+    margin-inline: -18px;
+  }
+}

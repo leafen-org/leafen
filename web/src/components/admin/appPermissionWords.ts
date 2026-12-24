@@ -4,6 +4,7 @@ import type { PropertyType } from "@/lib/types";
 import { formatFileSize } from "../database/files";
 import { appText } from "./administratorAppsApi";
 import { languageIntlLocale, activeDateLocale, shortTimeFields } from "@/lib/i18n";
+import { labelled, listed } from "@/lib/sentenceGap";
 
 /**
  * An app's declarations in the reader's words (the serverConsole namespace):
@@ -18,7 +19,7 @@ function list(items: string[], language: string) {
   try {
     return new Intl.ListFormat(languageIntlLocale(language), { type: "conjunction" }).format(items);
   } catch {
-    return items.join(", ");
+    return listed(items);
   }
 }
 
@@ -104,12 +105,13 @@ export function permissionText(permission: AppPermission, t: Translate, language
   const name = permission.name ? appText(permission.name, language) : "";
   const target = permission.target ? appText(permission.target, language) : "";
   const types = permission.types ?? [];
-  const named = (kind: string) => t(`apps.permission.${kind}`, { detail: name || permission.detail });
+  // A kind newer than this screen, as a desktop app's on a newer server, reads by its name and what it is of.
+  const named = (kind: string) => t(`apps.permission.${kind}`, { detail: name || permission.detail, defaultValue: labelled(kind, name || permission.detail) });
   switch (permission.kind) {
     case "personAccess":
-      return t(`apps.permission.personAccess_${permission.detail}`);
+      return t(`apps.permission.personAccess_${permission.detail}`, { defaultValue: labelled(permission.kind, permission.detail) });
     case "device":
-      return t("apps.permission.device", { detail: t(`apps.device.${permission.detail}`) });
+      return t(`apps.permission.device_${permission.detail}`, { defaultValue: permission.detail });
     case "credentialUse": {
       const [key, where = ""] = permission.detail.split(" → ");
       const credential = name || key;
@@ -133,7 +135,7 @@ export function permissionText(permission: AppPermission, t: Translate, language
     case "schedule": {
       if (permission.cron === undefined) return named("schedule");
       const cadence = describeAppCron(permission.cron, t, language);
-      const when = permission.perPerson ? `${cadence}, ${t("apps.jobs.perPerson")}` : cadence;
+      const when = permission.perPerson ? listed([cadence, t("apps.jobs.perPerson")]) : cadence;
       return name ? t("apps.permission.scheduleNamed", { name, when }) : t("apps.permission.schedule", { detail: when });
     }
     case "dataEvent":

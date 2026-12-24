@@ -181,7 +181,13 @@ func (converter *notionImportViewConverter) quickFilters(raw json.RawMessage, re
 		}
 		property, found := converter.property(key)
 		if !found {
-			reasons.drop("quick_filters", notionImportIssueViewPropertyUnresolved, map[string]any{key: entry})
+			reasons.drop(notionImportViewSettingQuickFilters, notionImportIssueViewPropertyUnresolved, map[string]any{key: entry})
+			continue
+		}
+		// One with nothing chosen yet stands in the filter bar waiting for
+		// its value (applyOfficialQuickFilters), and comes as it is.
+		if len(entry) == 0 && !converter.lacks(1) {
+			kept = append(kept, notionImportJSON(map[string]any{property.ID: map[string]any{}}))
 			continue
 		}
 		var condition map[string]any
@@ -191,7 +197,7 @@ func (converter *notionImportViewConverter) quickFilters(raw json.RawMessage, re
 			}
 		}
 		if condition == nil {
-			reasons.drop("quick_filters", notionImportIssueViewSettingOmitted, map[string]any{key: entry})
+			reasons.drop(notionImportViewSettingQuickFilters, notionImportIssueViewSettingOmitted, map[string]any{key: entry})
 			continue
 		}
 		kept = append(kept, notionImportJSON(map[string]any{property.ID: map[string]any{property.OfficialType: condition}}))

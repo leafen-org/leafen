@@ -1,6 +1,6 @@
-// The reader's own status written as Slack writes it: drawn at once
-// wherever it shows — the windows close at the press —, the server told
-// after; refused, the status they had is drawn again and the refusal said.
+// The reader's own status written: drawn at once wherever it shows — the
+// windows close at the press —, the server told after; refused, the status they
+// had is drawn again and the refusal said.
 import { act } from "./act";
 import { broadcast } from "./liveBus";
 import type { User } from "./usePeople";

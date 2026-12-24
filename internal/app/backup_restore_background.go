@@ -62,6 +62,10 @@ func runRestoreAnswering(event *core.RequestEvent, restore stagedRestore) error 
 		if stageErr != nil {
 			ended.ErrorCode, ended.ErrorReason = restore.codeOf(stageErr), backupFailureReason(stageErr, restore.secrets...)
 			ended.ErrorCause = backupFailureCause(stageErr)
+			var lacking errReplicaLacks
+			if errors.As(stageErr, &lacking) {
+				ended.Lacks = lacking.lacks.project()
+			}
 			reason = ended.ErrorReason
 			app.Store().Set(lastRestoreStoreKey, ended)
 			logBackupFailure(app, ended.ErrorCode, restore.operation, "restore-assemble", stageErr, ended.ErrorReason)
@@ -163,6 +167,11 @@ func restorePlaceFailureCode(err error) string {
 		return ""
 	case code == errorCodeScheduledBackupFolderUnavailable:
 		return code
+	// A record or an answer longer than any Leafen's place gives is the
+	// place answering with what Leafen didn't write, not its silence: the
+	// backup's own, as a damaged one's.
+	case backupPlaceGaveTooMuch(err):
+		return ""
 	}
 	return errorCodeScheduledBackupPlaceUnreachable
 }

@@ -12,29 +12,31 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A private page a person's screen makes from the sidebar's "새로 › 페이지",
-// or from its "새 페이지" shortcut, is a draft until something is put in it.
-// It is a page like any other — at its address, in the room its readers
-// share, in the private pages of its maker's every screen — but no one else's
-// list names it: search leaves it out, an agent's lists don't name it, and
-// the workspace's activity tells of it only once it is kept. Something put in
-// it keeps it: words in its title or body, an icon, a cover, a page, a
-// database or a file inside it, a comment, a reaction, sharing, a favorite, a
-// lock. Left by its maker's screen as it was made, once what was done there
-// reached the server, it goes — never a page anything was put in. The server
-// never lets go of a draft on its own: what it holds of one is only what has
-// reached it, and the screen that made it may hold more, unsent — written
-// while away from the server, or while the server was off. So may any other
-// screen of its maker's that opened it, on another sign-in — another device,
-// gone away from the server while it writes there: a draft open on a second
-// sign-in that its maker leaves as made goes to the trash, for the trash's 30
-// days, as a page anyone puts there, never for good at once. A draft in the
-// trash stays one until it is restored, and still takes its maker's writes
-// (pageTrashHoldsOff): what that other screen wrote away from the server
+// A private page a person's screen makes from the sidebar's "새로 › 페이지", or from
+// its "새 페이지" shortcut, is a draft until something is put in it. It is a page
+// like any other — at its address, in the room its readers share, in the
+// private pages of its maker's every screen — but no one else's list names it:
+// search leaves it out, an agent's lists don't name it, and the workspace's
+// activity tells of it only once it is kept. Something put in it keeps it:
+// words in its title or body, an icon, a cover, a page, a database or a file
+// inside it, a comment, a reaction, sharing, a favorite, a lock: what its body
+// takes, or its title, icon or cover, as it reaches the server from any screen
+// of its maker's (keepPageDraftPutIn), the rest as the screen that made it
+// keeps or leaves it. Left by its maker's screen as it was made, once what was
+// done there reached the server, it goes — never a page anything was put in.
+// The server never lets go of a draft on its own: what it holds of one is only
+// what has reached it, and the screen that made it may hold more, unsent —
+// written while away from the server, or while the server was off. So may any
+// other screen of its maker's that opened it, on another sign-in — another
+// device, gone away from the server while it writes there: a draft open on a
+// second sign-in that its maker leaves as made goes to the trash, for the
+// trash's 30 days, as a page anyone puts there, never for good at once. A draft
+// in the trash stays one until it is restored, and still takes its maker's
+// writes (pageTrashHoldsOff): what that other screen wrote away from the server
 // reaches it there as the screen comes back, to be seen once it is restored;
-// its screens show it in the trash, read-only, all the same. A draft its
-// making screen never left (its tab closed, its device away) is kept a day
-// on, as a page made before a reload is.
+// its screens show it in the trash, read-only, all the same. A draft its making
+// screen never left (its tab closed, its device away) is kept a day on, as a
+// page made before a reload is.
 //
 // A key's call never makes a draft: a page an agent, an app or the API makes
 // is kept as it is made.
@@ -161,6 +163,28 @@ func keepPageDraft(app core.App, pageID string) (bool, error) {
 		return recordWorkspacePageCreated(txApp, page, draft.MadeBy, draft.MadeAt)
 	})
 	return kept, err
+}
+
+// keepPageDraftPutIn keeps a draft as its body takes something, whichever
+// screen put it there: its making tab keeps it at once by itself, but its
+// maker's other device, another tab of theirs or an agent writes only to
+// the body, which the server notes as an edit of the page
+// (content_custodian_provenance.go) — so it is found by search, named by an
+// agent's lists and told in the activity from then, not only once its
+// making tab leaves it or a day on. It keeps a draft as leaving it would
+// (pageDraftTouchedSQL): an empty line alone keeps none. A draft in the
+// trash stays one until it is restored (keepPageDraft).
+func keepPageDraftPutIn(app core.App, pageID string) error {
+	var drafts, touched int
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_page_drafts}} WHERE [[page_id]] = {:id}`).
+		Bind(dbx.Params{"id": pageID}).Row(&drafts); err != nil || drafts == 0 {
+		return err
+	}
+	if err := app.DB().NewQuery(pageDraftTouchedSQL).Bind(dbx.Params{"id": pageID}).Row(&touched); err != nil || touched == 0 {
+		return err
+	}
+	_, err := keepPageDraft(app, pageID)
+	return err
 }
 
 // pageDraftHoldings are what put in a page keeps it, by the table and the

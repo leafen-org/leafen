@@ -40,6 +40,9 @@ type notionFileSourceMetadata struct {
 	// Block is the block the file becomes when it isn't the source's kind:
 	// an embed of a file Notion keeps stays an embed of the copied file.
 	Block string `json:"block,omitempty"`
+	// Empty is a block Notion keeps with no file or link yet, which comes as
+	// Leafen's empty block of its kind (notion_import_file_apply.go).
+	Empty bool `json:"empty,omitempty"`
 }
 
 type notionFileFetchFailure struct {
@@ -94,10 +97,17 @@ func prepareNotionFileSource(
 		}
 	case graphExternalFileSource:
 		rawURL = strings.TrimSpace(providerFile.External.URL)
-		if !validGraphExternalFileURL(rawURL) {
+		switch {
+		case rawURL == "" && block.Type != graphBlockTypeEmbed:
+			// An image, video, audio, PDF or file block put in and never
+			// given its file reads with an empty link (seen 2026-12-22: an
+			// empty video, a row to embed or upload one).
+			metadata.Empty = true
+		case !validGraphExternalFileURL(rawURL):
 			return stagedNotionSource{}, errors.New(errorCodeNotionImportFilePermanent)
+		default:
+			metadata.ExternalURL = rawURL
 		}
-		metadata.ExternalURL = rawURL
 	default:
 		return stagedNotionSource{}, errors.New(errorCodeNotionImportFilePermanent)
 	}
@@ -286,7 +296,7 @@ func fetchNotionFile(ctx context.Context, app core.App, rawURL string) (notionFe
 		_ = file.Close()
 		_ = os.Remove(file.Name())
 	}
-	hasher := sha256.New()
+	spool := &pacedSpoolWriter{file: file, hasher: sha256.New()}
 	var body io.Reader = notionFileProgressReader{reader: response.Body, stall: stall}
 	if svg {
 		if body, contentType, err = readNotionImportSVG(body); err != nil {
@@ -294,7 +304,7 @@ func fetchNotionFile(ctx context.Context, app core.App, rawURL string) (notionFe
 			return notionFetchedFile{}, err
 		}
 	}
-	written, err := io.Copy(io.MultiWriter(file, hasher), io.LimitReader(body, maxNativeFileSize+1))
+	written, err := io.Copy(spool, io.LimitReader(body, maxNativeFileSize+1))
 	if err != nil {
 		cleanup()
 		return notionFetchedFile{}, &notionFileFetchFailure{code: errorCodeNotionImportFileTransient, kind: "transient"}
@@ -309,7 +319,7 @@ func fetchNotionFile(ctx context.Context, app core.App, rawURL string) (notionFe
 	}
 	return notionFetchedFile{
 		Path: file.Name(), Name: name, ContentType: contentType,
-		Size: written, SHA256: hex.EncodeToString(hasher.Sum(nil)),
+		Size: written, SHA256: hex.EncodeToString(spool.hasher.Sum(nil)),
 	}, nil
 }
 

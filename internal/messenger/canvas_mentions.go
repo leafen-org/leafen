@@ -13,14 +13,15 @@ import (
 
 // Mentions in a canvas's words, told as the canvas settles when someone is
 // first named in a section: a person who may read the canvas has it in
-// their activity, one item a canvas however many sections name them (the
-// latest one named in), as Slack's — whoever may not hears nothing of it,
-// not its name —; an app's bot named there hears Slack's document_mention
-// (an app_mention of the document_mention subtype) for each section when it
-// listens for its mentions and may read the canvas. Who is named where is
-// kept as it changes, a few thousand at a time, so a canvas naming people
-// in a great many sections holds the messenger's writes as briefly as a
-// small one does.
+// their activity, an item for the section, and each section that names them
+// later gives an item of its own — however many sections one change names them
+// in, they have one item of it, the last such section; whoever may not hears
+// nothing of it, not its name —; an app's bot named there hears the Events
+// API's document_mention (an app_mention of the document_mention subtype) for
+// each section when it listens for its mentions and may read the canvas. Who is
+// named where is kept as it changes, a few thousand at a time, so a canvas
+// naming people in a great many sections holds the messenger's writes as
+// briefly as a small one does.
 
 // mentionsAtOnce is how many of a canvas's kept mentions one write changes.
 const mentionsAtOnce = 2000
@@ -97,9 +98,9 @@ type personNamed struct {
 }
 
 // mentioned are the people newly named in a canvas who hear of it, each once
-// with the last section they are newly named in: those who may read it, but
-// whoever wrote their name, and nobody where no one did. Each is found and
-// asked of once, however many sections name them.
+// a change, with the last section it newly names them in: those who may read
+// it, but whoever wrote their name, and nobody where no one did. Each is
+// found and asked of once, however many sections name them.
 func (rooms *canvasRooms) mentioned(ctx context.Context, data *store.Store, file store.File, fresh []canvasdoc.Mention, editor int64) ([]personNamed, error) {
 	named := []personNamed{}
 	if editor == 0 || len(fresh) == 0 {
@@ -132,7 +133,7 @@ func (rooms *canvasRooms) mentioned(ctx context.Context, data *store.Store, file
 
 // canvasMentionItem is an activity item of one's name in a canvas, nil once
 // the canvas is gone or no longer theirs to read.
-func (w *web) canvasMentionItem(ctx context.Context, me caller, item store.Activity) (map[string]any, error) {
+func (w *web) canvasMentionItem(ctx context.Context, me caller, item store.Activity) (*canvasMentionWire, error) {
 	var said store.CanvasMention
 	if err := json.Unmarshal([]byte(item.Detail), &said); err != nil {
 		return nil, nil
@@ -146,7 +147,7 @@ func (w *web) canvasMentionItem(ctx context.Context, me caller, item store.Activ
 	if may, err := me.data.MayReadFile(ctx, me.user.PK, file); err != nil || !may {
 		return nil, err
 	}
-	return map[string]any{"file": file.ID, "title": file.Title, "section": said.Section, "text": said.Line}, nil
+	return &canvasMentionWire{File: file.ID, Title: file.Title, Section: said.Section, Text: said.Line}, nil
 }
 
 // tellDocumentMentions tells each app whose bot a canvas newly names, a

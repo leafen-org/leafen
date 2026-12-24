@@ -1,4 +1,5 @@
-/* A presentation's Print preview (SlidesPreview.tsx), as the original's: a 56-high bar of 40-high buttons rounded 20 over the pages on a dark ground, the page shown and the zoom in a dark pill at the foot. */
+/* A presentation's Print preview (SlidesPreview.tsx): a 56-high bar of 40-high buttons rounded 20 over the pages on a dark ground, the page shown and the zoom
+   in a dark pill at the foot. */
 .slides-preview { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 25; display: grid; grid-template-rows: 56px 1fr; background: var(--builder-band); }
 .slides-preview-bar { display: flex; align-items: center; gap: 24px; padding-inline: 16px; background: var(--bg); }
 .slides-preview-bar .pill { display: inline-flex; align-items: center; gap: 8px; block-size: 40px; padding-inline: 12px; border-color: transparent; border-radius: 20px;

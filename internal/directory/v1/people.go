@@ -12,11 +12,11 @@ import (
 	"leafen.org/leafen/internal/directory"
 )
 
-// People (Google's users): the server's accounts (account.Checks.Accounts),
-// read here and moved from unit to unit. Making, suspending and deleting an
-// account, its sign-in, its address and its place in the company are the
-// server's, on its own administrator's pages or from the company's
-// directory.
+// People (the Directory API's users): the server's accounts
+// (account.Checks.Accounts), read here and moved from unit to unit. Making,
+// suspending and deleting an account, its sign-in, its address and its place in
+// the company are the server's, on its own administrator's pages or from the
+// company's directory.
 
 // errNoPerson is a userKey that names no one.
 var errNoPerson = errors.New("directory: no such person")
@@ -37,9 +37,8 @@ func (api *API) accounts(ctx context.Context, wanted account.AccountsWanted) ([]
 	return api.checks.Accounts(ctx, wanted)
 }
 
-// person is the person a userKey names, as Google takes one: an account's
-// ID, or an address the server has proven someone's — never one a person
-// only claimed.
+// person is the person a userKey names: an account's ID, or an address the
+// server has proven someone's — never one a person only claimed.
 func (api *API) person(ctx context.Context, key string) (account.Account, error) {
 	if strings.Contains(key, "@") {
 		if api.checks.AccountByEmail == nil {
@@ -153,8 +152,8 @@ func (api *API) personResources(ctx context.Context, people []account.Account) (
 			IsAdmin: person.Administrator, Kind: "admin#directory#user", Name: userNameWire{FullName: person.Name}, OrgUnitPath: unit.Path,
 			PrimaryEmail: person.Email, Suspended: person.Suspended, ThumbnailPhotoURL: person.Photo}
 		if person.Email != "" {
-			// Whether the server has proven each theirs is Leafen's beside
-			// Google's, whose addresses are its own.
+			// Whether the server has proven each theirs is Leafen's own, as a
+			// person's address here is one they have elsewhere.
 			resource.Emails = []userEmailWire{{Address: person.Email, Primary: true, Verified: person.Proven}}
 			for _, address := range person.Addresses {
 				resource.Emails = append(resource.Emails, userEmailWire{Address: address, Verified: true})

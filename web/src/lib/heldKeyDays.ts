@@ -51,10 +51,17 @@ const KEY_DAYS_CHANGED = "leafen:key-days-changed";
 
 /**
  * Says that an organization's key policy changed here, so every screen
- * offering a key's lifetimes reads its days again (useHeldKeyDays).
+ * offering a key's lifetimes reads its days again (useHeldKeyDays), and one
+ * listing keys whether the policy takes them (onKeyDaysChanged).
  */
 export function announceKeyDaysChanged() {
   window.dispatchEvent(new Event(KEY_DAYS_CHANGED));
+}
+
+/** Calls `listener` once an organization's key policy changed in this window; returns the way to stop. */
+export function onKeyDaysChanged(listener: () => void) {
+  window.addEventListener(KEY_DAYS_CHANGED, listener);
+  return () => window.removeEventListener(KEY_DAYS_CHANGED, listener);
 }
 
 /**
@@ -70,11 +77,7 @@ export function announceKeyDaysChanged() {
 export function useHeldKeyDays(session: Session, workspaceId?: string) {
   const [days, setDays] = useState(0);
   const [reads, setReads] = useState(0);
-  useEffect(() => {
-    const again = () => setReads((count) => count + 1);
-    window.addEventListener(KEY_DAYS_CHANGED, again);
-    return () => window.removeEventListener(KEY_DAYS_CHANGED, again);
-  }, []);
+  useEffect(() => onKeyDaysChanged(() => setReads((count) => count + 1)), []);
   useEffect(() => {
     const controller = new AbortController();
     void api.listMCPConnections(session, undefined, 1, controller.signal)

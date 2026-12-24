@@ -68,7 +68,7 @@ export default defineConfig({
     // Its light or dark and its theme from the first, as this browser keeps them (src/palette.ts).
     servicePage({
       look: MESSENGER_LOOK,
-      ground: ["palettes.css", "themes-dark.css", "themes-light.css", "themes.css", "frame.css"].map((name) => resolve(import.meta.dirname, "src", name)),
+      ground: ["palettes.css", "themes-dark.css", "themes-light.css", "themes.css", "frame.css", "panelCorners.css"].map((name) => resolve(import.meta.dirname, "src", name)),
     }),
     reportForm(),
     // The camera backgrounds' WebAssembly runtime, kept zstd-compressed: 13.8 MB → 2.8 MB in what the server carries.

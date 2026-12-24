@@ -1,14 +1,14 @@
 {
-  "title": "Buɗe bayanan gida",
-  "description": "An kulle bayanan da ba a kan layi a wannan na'urar da kalmar sirri. Buɗe su zai sake kunna amfani ba tare da intanet da kuma adanawa.",
-  "passphrasePlaceholder": "Kalmar sirri",
-  "unlock": "Buɗe",
-  "continueOnline": "Ci gaba a kan layi kawai",
-  "continueOnlineHint": "\"Ci gaba da kan layi kawai\" yana barin gyare-gyaren da aka yi wa wannan na'urar ba tare da intanet ba a ɓoye — suna zama a nan, kuma ba za su daidaita ba har sai an buɗe su da daidai kalmar sirri.",
-  "wrongPassphrase": "Wannan kalmar sirri ba daidai ba ce",
-  "unsupportedBrowser": "Ba a samun kullewar gida a wannan burauza ba",
-  "unsupportedBrowserApp": "Kulle na gida ba ya samuwa a wannan manhajar",
-  "awayHint": "Ba a iya isa uwar garken a yanzu ba. Kan layi kawai; babu shafin da zai buɗe har sai an same ta.",
+  "title": "Buɗe kullen bayanan wannan na'ura",
+  "description": "An kulle bayanan offline a wannan na'ura da jumlar sirri. Buɗe su zai sake kunna amfani da ajiyewa ba tare da intanet ba.",
+  "passphrasePlaceholder": "Jumlar sirri",
+  "unlock": "Buɗe kulle",
+  "continueOnline": "Ci gaba da intanet kawai",
+  "continueOnlineHint": "“Ci gaba da intanet kawai” yana barin gyare-gyaren offline da aka kulle a wannan na'ura a ɓoye — suna zama a wannan na'ura kuma ba za a daidaita su ba har sai kun buɗe su da jumlar sirri ta daidai.",
+  "wrongPassphrase": "Wannan jumlar sirri ba daidai take ba",
+  "unsupportedBrowser": "Ba a samun kullen na'ura a wannan burauza",
+  "unsupportedBrowserApp": "Ba a samun kullen na'ura a wannan manhaja",
+  "awayHint": "Ba a iya isa sabar a yanzu ba. Kan layi kawai; babu shafin da zai buɗe har sai an same ta.",
   "onlineOnlyAwayTitle": "Wannan tab ɗin na kan layi kawai ne",
-  "onlineOnlyAway": "Babu abin da ke nunawa yayin da ba a iya isa uwar garken ba. Buɗe makullin don buɗe shafukan da aka ajiye a wannan na'urar."
+  "onlineOnlyAway": "Babu abin da ke nunawa yayin da ba a iya isa sabar ba. Ku buɗe makullin don buɗe shafukan da aka ajiye a wannan na'urar."
 }

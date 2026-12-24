@@ -6,16 +6,15 @@ import (
 	"strings"
 )
 
-// What whoever has a link reads of a file's comments with no sign-in, as the
-// original lets anyone who may view a file read its comments (and shows them
-// beside it with no sign-in too): each comment that stands, with its replies
-// that stand — where in the file it is and what it quotes, its words,
-// whether it is resolved, and when. Who wrote it is not told, not even the
-// name they go by, nor whom its words name (each address said as nameless):
-// whether the original tells those to one who hasn't signed in isn't seen, so
-// the narrower way is kept, as for whose a file is (openResource). Nor are
-// whom it is given to and what was deleted. A page of theirs is bounded as
-// any list of theirs is (openReadMost).
+// What whoever has a link reads of a file's comments with no sign-in, as anyone
+// who may view a file reads its comments: each comment that stands, with its
+// replies that stand — where in the file it is and what it quotes, its words,
+// whether it is resolved, and when. Who wrote it is not told, not even the name
+// they go by, nor whom its words name (each address said as nameless): those
+// are other people's, and whoever has a link may be anyone, so the narrower way
+// is kept, as for whose a file is (openResource). Nor are whom it is given to
+// and what was deleted. A page of theirs is bounded as any list of theirs is
+// (openReadMost).
 
 // nameless stands for each address a comment's words name.
 const nameless = "…"
@@ -42,7 +41,7 @@ func (api *API) readComments(response http.ResponseWriter, request *http.Request
 	rows, err := db.QueryContext(ctx, `SELECT id FROM comments WHERE file_id = ? AND deleted = 0 AND modified_time >= ?
 		ORDER BY created_time, id LIMIT ?`, item.ID, request.URL.Query().Get("startModifiedTime"), offset+size+1)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var ids []string
@@ -50,13 +49,13 @@ func (api *API) readComments(response http.ResponseWriter, request *http.Request
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		ids = append(ids, id)
 	}
-	if rows.Close() != nil {
-		writeBackendError(response)
+	if err := rows.Close(); err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	comments := []commentWire{}
@@ -64,12 +63,12 @@ func (api *API) readComments(response http.ResponseWriter, request *http.Request
 	for _, id := range ids {
 		row, err := loadComment(ctx, db, item.ID, id)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		comment, err := openComment(ctx, db, row)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		comments = append(comments, comment)

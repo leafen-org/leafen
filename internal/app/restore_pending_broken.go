@@ -63,7 +63,11 @@ func leaveRestoreNote(staged, work string, pending pendingRestore, first ...func
 	if err := dropServerAddresses(staged); err != nil {
 		return err
 	}
-	if err := errors.Join(syncStoragePart(restoreWorkDataDir(work), staged), syncRestoredTree(staged, syncPath)); err != nil {
+	sync := syncRestoredTree
+	if pending.filesSettled {
+		sync = syncRestoredBeside
+	}
+	if err := errors.Join(syncStoragePart(restoreWorkDataDir(work), staged, pending.filesSettled), sync(staged, syncWritten)); err != nil {
 		return err
 	}
 	for _, step := range first {

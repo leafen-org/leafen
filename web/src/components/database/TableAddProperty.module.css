@@ -308,3 +308,8 @@
 .type:hover > [data-property-type-info] {
   display: inline-flex;
 }
+
+/* A part's name over its two columns ("직접 적기"). */
+.partTitle {
+  grid-column: 1 / -1;
+}

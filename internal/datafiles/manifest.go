@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 )
 
 // A backup file (a zip of the data folder) carries its list at ManifestPath:
@@ -36,6 +37,10 @@ type Manifest struct {
 	// Release is the Leafen that made the backup.
 	Release string  `json:"release,omitempty"`
 	Files   []Entry `json:"files,omitempty"`
+	// Made is when the backup was begun, as the zip says beside the list and
+	// not in it, where an earlier Leafen would refuse it; zero from one that
+	// says nothing.
+	Made time.Time `json:"-"`
 }
 
 // Entry is one file a backup holds: whose, its name in the data folder, and

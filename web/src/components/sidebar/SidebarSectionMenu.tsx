@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SidebarLayoutSection, SidebarSectionSort } from "@/workspaceMembershipWire.generated";
 import { SIDEBAR_SECTION_LIMITS } from "./sidebarLayoutModel";
-import { SidebarActionMenu, type SidebarMenuRow } from "./SidebarActionMenu";
+import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { useSidebarCustomizing } from "./sidebarCustomizing";
 import { styles } from "./sidebarStyles";
 import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
@@ -60,27 +60,24 @@ export function SidebarSectionMenu({
 
   const action = (key: string) => ({ "data-sidebar-section-action": key });
   const icon = (Icon: typeof Plus) => <Icon size="regular" aria-hidden="true" />;
-  const rows: SidebarMenuRow[] = [
+  const rows = sidebarRowsInOrder([
     // Only the private and shared pages sort; the developer links have no count either.
-    ...(section.id !== "private" && section.id !== "shared" ? [] : [{ key: "sort", label: t("sectionSort"), icon: icon(SortIcon), value: sortName(section.sort), data: action("sort"),
+    ...(section.id !== "private" && section.id !== "shared" ? [] : [{ key: "sort-by" as const, label: t("sectionSort"), icon: icon(SortIcon), value: sortName(section.sort), data: action("sort"),
       submenu: { label: t("sectionSort"), radio: true, data: { "data-sidebar-section-choices": "sort" }, choices: SORTS.map((sort) => ({
         key: sort, label: sortName(sort), checked: section.sort === sort, data: { "data-sidebar-section-choice": sort },
         run: () => { onChange({ sort }); close(); } })) } }]),
-    ...(section.id === "developer" ? [] : [{ key: "limit", label: t("sectionShow"), icon: icon(HashIcon), value: String(section.limit), data: action("limit"),
+    ...(section.id === "developer" ? [] : [{ key: "limit" as const, label: t("sectionShow"), icon: icon(HashIcon), value: String(section.limit), data: action("limit"),
       submenu: { label: t("sectionShow"), radio: true, data: { "data-sidebar-section-choices": "limit" }, choices: SIDEBAR_SECTION_LIMITS.map((limit) => ({
         key: String(limit), label: t("sectionShowItems", { count: limit }), checked: section.limit === limit, data: { "data-sidebar-section-choice": String(limit) },
         run: () => { onChange({ limit }); close(); } })) } }]),
-    ...(onCreateTeamspace ? [{ key: "create-teamspace", label: t("newTeamspace"), icon: icon(Plus), data: action("create-teamspace"),
+    ...(onCreateTeamspace ? [{ key: "new-teamspace" as const, label: t("newTeamspace"), icon: icon(Plus), data: action("create-teamspace"),
       run: () => { close(false); onCreateTeamspace(); } }] : []),
     // A move with nowhere to go isn't offered.
-    ...(canMoveUp ? [{ key: "move-up", label: t("sectionMoveUp"), icon: icon(ArrowUp), data: action("move-up"), run: () => { onMove(-1); close(); } }] : []),
-    ...(canMoveDown ? [{ key: "move-down", label: t("sectionMoveDown"), icon: icon(ArrowDown), data: action("move-down"), run: () => { onMove(1); close(); } }] : []),
-    ...(customizing ? [] : [{ key: "remove", label: t("sectionRemove"), icon: icon(X), data: action("remove"), run: () => { close(); onRemove(); } }]),
-    ...(onCustomize ? [{ key: "customize", label: t("customizeSidebar"), icon: icon(SlidersIcon), separatorBefore: true, data: action("customize"), run: () => { close(); onCustomize(); } }] : []),
-  ];
-  // A line parts the moves from the rows above them, when there are any.
-  const moves = rows.findIndex((row) => row.key === "move-up" || row.key === "move-down" || row.key === "remove");
-  if (moves > 0) rows[moves] = { ...rows[moves], separatorBefore: true };
+    ...(canMoveUp ? [{ key: "move-up" as const, label: t("sectionMoveUp"), icon: icon(ArrowUp), data: action("move-up"), run: () => { onMove(-1); close(); } }] : []),
+    ...(canMoveDown ? [{ key: "move-down" as const, label: t("sectionMoveDown"), icon: icon(ArrowDown), data: action("move-down"), run: () => { onMove(1); close(); } }] : []),
+    ...(customizing ? [] : [{ key: "remove" as const, label: t("sectionRemove"), icon: icon(X), data: action("remove"), run: () => { close(); onRemove(); } }]),
+    ...(onCustomize ? [{ key: "customize-sidebar" as const, label: t("customizeSidebar"), icon: icon(SlidersIcon), data: action("customize"), run: () => { close(); onCustomize(); } }] : []),
+  ] satisfies SidebarOrderedRow[]);
   // With nothing to set or move, a customize row has its × alone.
   if (rows.length === 0) return null;
 

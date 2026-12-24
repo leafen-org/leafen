@@ -6,12 +6,12 @@
     "favorites": "Abubuwan da aka fi so",
     "shared": "An raba",
     "private": "Na sirri",
-    "teamspaces": "Wuraren ƙungiya",
+    "teamspaces": "Sararin ƙungiyoyi",
     "documents": "Takardu"
   },
-  "viewsLabel": "Kallolin laburare",
-  "moreViews_one": "{{count}} ƙari…",
-  "moreViews_other": "{{count}} ƙari…",
+  "viewsLabel": "Kallon laburare",
+  "moreViews_one": "ƙarin {{count}}…",
+  "moreViews_other": "ƙarin {{count}}…",
   "searchViews": "Nemo kallo…",
   "columns": {
     "name": "Sunan shafi",
@@ -19,8 +19,8 @@
     "source": "Tushe",
     "edited": "Gyaran ƙarshe",
     "visited": "Ziyarar ƙarshe",
-    "created": "Ƙirƙira",
-    "lastEditor": "Wanda ya gyara na ƙarshe"
+    "created": "An ƙirƙira",
+    "lastEditor": "Mai gyaran ƙarshe"
   },
   "sources": {
     "private": "Na sirri",
@@ -29,29 +29,29 @@
   "table": "Shafuka a cikin {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Shafukanku da kuka fi so za su bayyana a nan",
-      "body": "Sanya shafi cikin abubuwan da aka fi so don isa gare shi da sauri daga ko'ina cikin wurin aikinka."
+      "title": "Babu abubuwan da aka fi so tukuna",
+      "body": "Ku saka shafi a cikin abubuwan da aka fi so don isa gare shi da sauri daga ko'ina a wurin aikinku"
     },
     "shared": {
-      "title": "Shafukan da kuka raba za su bayyana a nan",
-      "body": "Shafukan da ka raba da wasu a wurin aikinka an jera su a nan"
+      "title": "Babu shafukan da aka raba tukuna",
+      "body": "Shafukan da kuka raba da wasu a wurin aikinku an jera su a nan"
     },
     "recents": {
-      "title": "Shafukan da kuka ziyarci kwanan nan za su bayyana a nan",
-      "body": "Shafukan da ka buɗe an jera su a nan, don haka komawa gare su yana da sauƙi"
+      "title": "Babu shafukan kwanan nan tukuna",
+      "body": "Shafukan da kuka buɗe an jera su a nan, don haka komawa gare su yana da sauƙi"
     },
     "private": {
-      "title": "Shafukanku na sirri za su bayyana a nan",
-      "body": "Shafi mai sirri a Leafen naka ne kawai har sai ka raba shi"
+      "title": "Babu shafukan sirri tukuna",
+      "body": "Shafi mai sirri a Leafen naku ne kawai har sai ku raba shi"
     },
     "createPage": "Ƙirƙiri sabon shafi"
   },
-  "clearSearch": "Share bincike",
+  "clearSearch": "Goge bincike",
   "editFilters": "Gyara tacewa",
   "noResults": "Babu sakamako",
-  "noResultsTip": "Wannan kallo ba shi da abin nunawa, kuma izininka ba ya ba ka damar ƙara abubuwa.",
+  "noResultsTip": "Wannan kallo ba shi da abin nunawa, kuma izininku ba ya ba ku damar ƙara abubuwa.",
   "showMore": "Nuna ƙari",
-  "loadFailed": "An kasa loda bayanin wanda ya ƙirƙiri shafukan da kuma lokacin da kuka ziyarci su.",
+  "loadFailed": "An kasa loda bayanin waɗanda suka ƙirƙiri shafukan da lokacin da kuka ziyarce su.",
   "columnMenu": "Ginshiƙin {{name}}",
   "sort": "Tsara",
   "wrapContent": "Naɗe abun ciki",
@@ -64,14 +64,14 @@
     "descending": "Tsara sabo → tsoho"
   },
   "hide": "Ɓoye",
-  "search": "Bincike",
-  "searchPlaceholder": "Rubuta don bincika…",
+  "search": "Nema",
+  "searchPlaceholder": "Rubuta don nema…",
   "closeSearch": "Rufe bincike",
   "settings": "Saituna",
   "viewSettings": "Saitunan kallo",
   "closeSettings": "Rufe",
-  "back": "Komawa",
-  "propertyVisibility": "Ganuwar sifa",
+  "back": "Baya",
+  "propertyVisibility": "Nuna ko ɓoye sifofi",
   "searchProperties": "Nemo sifa…",
   "shownInTable": "Ana nunawa a tebur",
   "hiddenInTable": "An ɓoye a tebur",
@@ -83,45 +83,44 @@
   "addPageInside": "Ƙara shafi a ciki",
   "filter": "Tace",
   "addFilter": "Ƙara tacewa",
-  "closeFilterMenu": "Rufe tace",
-  "group": "Ƙungiya",
+  "group": "Rukuni",
   "noGrouping": "Babu",
-  "includeArchived": "Haɗa shafukan da aka taskace",
+  "includeArchived": "Haɗa da shafukan da aka taskance",
   "editProperty": "Gyara sifa",
   "teamspaceColumns": {
     "name": "Suna",
     "description": "Bayani",
-    "security": "Samun dama",
+    "security": "Dama",
     "members": "Mambobi"
   },
-  "teamspaceHandle": "Ja don motsa {{name}}",
-  "rowHandle": "Ja don matsawa, danna don buɗe menu",
+  "teamspaceHandle": "Ja don matsar da {{name}}",
+  "rowHandle": "Ja don matsarwa, danna don buɗe menu",
   "manualSort": {
-    "question": "Canza zuwa jera da hannu?",
-    "yes": "Eh, yi amfani da jera da hannu.",
-    "no": "A'a, ci gaba da jera bisa ga lokacin gyara na ƙarshe."
+    "question": "Canza zuwa tsarawa da hannu?",
+    "yes": "Eh, yi amfani da tsarawa da hannu.",
+    "no": "A'a, ci gaba da tsarawa bisa gyaran ƙarshe."
   },
-  "teamspaceSettings": "Saituna da membobin {{name}}",
+  "teamspaceSettings": "Saituna da mambobin {{name}}",
   "newTeamspace": "Sabon sararin ƙungiya",
   "openTeamspace": "Nuna shafukan {{name}}",
   "addTeamspacePage": "Ƙara sabo",
-  "myTeamspaces": "Sarariyen ƙungiyata",
-  "moreTeamspaces": "Ƙarin sararin ƙungiya",
+  "myTeamspaces": "Sararin ƙungiyoyina",
+  "moreTeamspaces": "Ƙarin sararin ƙungiyoyi",
   "noJoinedTeamspaces": "Babu sararin ƙungiya da aka shiga",
   "noTeamspacesToJoin": "Babu sararin ƙungiya da za a shiga",
-  "moreTeamspaceSettings": "Shiga, duba mambobi ko kwafi {{name}}",
-  "moreClosedTeamspaceSettings": "Nemi shiga, duba mambobi ko kwafa {{name}}",
+  "moreTeamspaceSettings": "Shiga, duba mambobi ko yi kwafin {{name}}",
+  "moreClosedTeamspaceSettings": "Nemi shiga, duba mambobi ko yi kwafin {{name}}",
   "editView": "Gyara kallo",
-  "hideSidebarSection": "Ɓoye sashe a sandunan gefe",
-  "showSidebarSection": "Nuna sashe a sandunan gefe",
+  "hideSidebarSection": "Ɓoye sashe a sandar gefe",
+  "showSidebarSection": "Nuna sashe a sandar gefe",
   "viewOptions": "Zaɓuɓɓukan kallon {{name}}",
-  "moveView": "Matsa kallon {{name}}",
+  "moveView": "Matsar da kallon {{name}}",
   "selection": {
     "count_one": "An zaɓi {{count}}",
     "count_other": "An zaɓi {{count}}",
-    "clear_one": "Share zaɓaɓɓun {{count}}",
-    "clear_other": "Share zaɓaɓɓun {{count}}",
-    "more": "Ƙarin ayyuka ga zaɓaɓɓu",
+    "clear_one": "Cire zaɓin {{count}}",
+    "clear_other": "Cire zaɓin {{count}}",
+    "more": "Ƙarin ayyuka ga waɗanda aka zaɓa",
     "actions_one": "Ayyuka don zaɓaɓɓun {{count}}",
     "actions_other": "Ayyuka don zaɓaɓɓun {{count}}",
     "removeRecent": "Cire daga Kwanan nan",
@@ -129,15 +128,15 @@
     "couldntRemoveRecent": "An kasa cirewa daga kwanan nan",
     "select": "Zaɓi {{title}}",
     "selectAll": "Zaɓi duka",
-    "moveTeamspacesTop": "Matsa zuwa saman sarariyen ƙungiya",
-    "moveFavoritesTop": "Matsa zuwa saman Fi so",
+    "moveTeamspacesTop": "Matsar zuwa saman sararin ƙungiyoyi",
+    "moveFavoritesTop": "Matsar zuwa saman abubuwan da aka fi so",
     "movePrivateTop": "Matsar zuwa saman Na sirri",
-    "searchActions": "Bincika ayyuka"
+    "searchActions": "Nemo ayyuka"
   },
   "documentList": {
     "partial": {
-      "length": "Farkon ne kawai ake iya bincikawa — sauran ya wuce iyakar tsawon da bincike ke ɗauka",
-      "size": "Ba a iya bincika abubuwan ciki ba — fayil ɗin ya fi 64 MB girma",
+      "length": "Ana iya nema a farkon kawai — sauran ya wuce tsawon da bincike ke ɗauka",
+      "size": "Ba a iya nema a cikin fayil ɗin — ya fi 64 MB girma",
       "unread": "Ba a iya bincika abubuwan da ke ciki ba — ba a iya karanta fayil ɗin ba"
     },
     "table": "Takardu",
@@ -149,7 +148,7 @@
     },
     "kind": "Nau'i",
     "kinds": {
-      "all": "Duk nau'ikan",
+      "all": "Duk nau'o'i",
       "docx": "Word",
       "xlsx": "Excel",
       "pptx": "PowerPoint",
@@ -161,24 +160,24 @@
       "recent": "Gyaran ƙarshe",
       "name": "Suna"
     },
-    "searchPlaceholder": "Bincika sunaye da abubuwan ciki…",
+    "searchPlaceholder": "Nemo sunaye da abubuwan ciki…",
     "empty": "Babu fayilolin takardu a shafukan da kuke iya gani.",
     "noMatch": "Ba a sami takardu ba",
     "loadFailed": "Ba a iya loda takardun ba",
     "loading": "Ana loda takardu…",
     "open": "Buɗe {{name}}",
     "newDocument": "Sabuwar takarda",
-    "where": "Ciki",
+    "where": "A cikin",
     "homeTitle": "Takardu",
-    "choosePage": "Bincika shafi…",
+    "choosePage": "Nemo shafi…",
     "createFailed": "Ba a iya fara takardar ba",
     "pageConflict": "Ba a iya fara takarda a wannan shafin ba",
-    "pageLocked": "An kulle wannan shafin, don haka ba za a iya fara daftari a ciki ba. Da farko ka buɗe shi daga “An kulle” a saman shafin.",
+    "pageLocked": "An kulle wannan shafin, don haka ba za a iya fara takarda a ciki ba. Da farko ku buɗe kullensa daga “An kulle” a saman shafin.",
     "untitled": {
-      "docx": "Takarda marar suna",
-      "xlsx": "Lissafi mara suna",
-      "pptx": "Gabatarwa marar suna",
-      "hwpx": "Takardar Hangul marar suna"
+      "docx": "Takarda mara take",
+      "xlsx": "Takardar lissafi mara take",
+      "pptx": "Gabatarwa mara take",
+      "hwpx": "Takardar Hangul mara take"
     }
   }
 }

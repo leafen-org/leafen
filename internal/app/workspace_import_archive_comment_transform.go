@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 func appendWorkspaceImportArchiveComments(
@@ -46,6 +48,10 @@ func workspaceImportArchiveCommentItem(
 	if json.Unmarshal([]byte(encoded), &value) != nil {
 		return workspaceImportStagedItem{}, workspaceImportInputError()
 	}
+	waits, err := workspaceImportArchiveCommentWaits(db, value)
+	if err != nil {
+		return workspaceImportStagedItem{}, err
+	}
 	id, err := workspaceImportArchiveReference(db, value.ID, workspaceExportItemComment)
 	if err != nil {
 		return workspaceImportStagedItem{}, err
@@ -73,16 +79,13 @@ func workspaceImportArchiveCommentItem(
 	if err != nil {
 		return workspaceImportStagedItem{}, err
 	}
-	blockID := ""
-	if value.BlockID != "" {
-		blockKind := workspaceExportItemBlock
-		if targetKind == commentTargetDatabaseRow {
-			blockKind = workspaceExportItemRowPageBlock
-		}
-		blockID, err = workspaceImportArchiveReference(db, value.BlockID, blockKind)
-		if err != nil {
-			return workspaceImportStagedItem{}, err
-		}
+	place := workspaceImportArchiveCommentPlace{db: db, sourcePageID: value.PageID, pageID: pageID, row: targetKind == commentTargetDatabaseRow, away: waits != ""}
+	blockID, err := place.block(value.BlockID)
+	if err != nil {
+		return workspaceImportStagedItem{}, err
+	}
+	if waits != "" {
+		blockID = waits
 	}
 	parentID := ""
 	if value.ParentID != "" {
@@ -91,7 +94,7 @@ func workspaceImportArchiveCommentItem(
 			return workspaceImportStagedItem{}, err
 		}
 	}
-	body, err := rewriteWorkspaceImportArchiveJSON(db, value.Body)
+	body, err := place.body(value.Body)
 	if err != nil {
 		return workspaceImportStagedItem{}, err
 	}
@@ -131,6 +134,9 @@ func workspaceImportArchiveCommentItem(
 			return workspaceImportStagedItem{}, err
 		}
 	}
+	if keptAuthor == "" && (author != "" || value.KeptAuthorID == importedCommentAuthorByName) {
+		keptAuthor = importedCommentAuthorByName
+	}
 	if err := workspaceImportArchiveReactions(db, value.Reactions); err != nil {
 		return workspaceImportStagedItem{}, err
 	}
@@ -142,9 +148,108 @@ func workspaceImportArchiveCommentItem(
 			Body: body, Resolved: value.Resolved,
 			CreatedAt: value.CreatedAt, EditedAt: value.EditedAt,
 			Reactions: value.Reactions, ThreadState: value.ThreadState,
-			AuthorID: authorID, KeptAuthor: keptAuthor,
+			AuthorID: authorID, KeptAuthor: keptAuthor, Waits: waits != "",
 		},
 	}, nil
+}
+
+// workspaceImportArchiveCommentPlace names what a comment was left on as the
+// import does: a block, the blocks its words run on into, a value's property.
+// A comment stays when its block is deleted, or gone from the page as an
+// earlier version was restored, and the file has no line of that block: the
+// comment comes with its place gone, as it stood. Refused as naming nothing,
+// one such comment refused the whole file, and the whole move of a workspace.
+type workspaceImportArchiveCommentPlace struct {
+	db                   *sql.DB
+	sourcePageID, pageID string
+	row                  bool
+	// away says its block is on another page (workspaceImportArchiveCommentWaits).
+	away bool
+}
+
+func (place workspaceImportArchiveCommentPlace) block(sourceID string) (string, error) {
+	if place.away {
+		return place.named(sourceID, workspaceExportItemBlock, workspaceExportItemRowPageBlock, workspaceExportItemBlockTrash)
+	}
+	if place.row {
+		return place.named(sourceID, workspaceExportItemRowPageBlock)
+	}
+	return place.named(sourceID, workspaceExportItemBlock, workspaceExportItemBlockTrash)
+}
+
+// named is a part's ID here, or for one the file has no line of the ID it
+// had, when the import keeps IDs — a version that brings the block back
+// brings the comment's place back too — else one nothing here has, the same
+// for each comment of the page on it.
+func (place workspaceImportArchiveCommentPlace) named(sourceID string, kinds ...string) (string, error) {
+	if sourceID == "" {
+		return "", nil
+	}
+	target, err := workspaceImportArchiveHeldReference(place.db, kinds, sourceID)
+	if err != nil || target != sourceID || place.sourcePageID == place.pageID {
+		return target, err
+	}
+	return uuid.NewSHA1(uuid.NameSpaceOID, []byte("workspace-import-archive\x00gone\x00"+place.pageID+"\x00"+sourceID)).String(), nil
+}
+
+// body is a comment's body with what it names named here.
+func (place workspaceImportArchiveCommentPlace) body(raw json.RawMessage) (json.RawMessage, error) {
+	parts := map[string]json.RawMessage{}
+	if json.Unmarshal(raw, &parts) != nil {
+		return rewriteWorkspaceImportArchiveJSON(place.db, raw)
+	}
+	places := map[string]any{}
+	if quoted, found := parts["quoteBlocks"]; found {
+		blocks := []commentQuoteBlock{}
+		if json.Unmarshal(quoted, &blocks) != nil {
+			return nil, workspaceImportInvalid("a comment's quoteBlocks isn't a list of blocks")
+		}
+		for index := range blocks {
+			var err error
+			if blocks[index].BlockID, err = place.block(blocks[index].BlockID); err != nil {
+				return nil, err
+			}
+		}
+		places["quoteBlocks"] = blocks
+	}
+	if property, found := parts["propertyId"]; found {
+		sourceID := ""
+		if json.Unmarshal(property, &sourceID) != nil {
+			return nil, workspaceImportInvalid("a comment's propertyId isn't a property's ID")
+		}
+		target, err := place.named(sourceID, workspaceExportItemProperty)
+		if err != nil {
+			return nil, err
+		}
+		places["propertyId"] = target
+	}
+	if len(places) == 0 {
+		return rewriteWorkspaceImportArchiveJSON(place.db, raw)
+	}
+	for key := range places {
+		delete(parts, key)
+	}
+	rest, err := json.Marshal(parts)
+	if err != nil {
+		return nil, workspaceImportInputError()
+	}
+	if rest, err = rewriteWorkspaceImportArchiveJSON(place.db, rest); err != nil {
+		return nil, err
+	}
+	parts = map[string]json.RawMessage{}
+	if json.Unmarshal(rest, &parts) != nil {
+		return nil, workspaceImportInputError()
+	}
+	for key, value := range places {
+		if parts[key], err = json.Marshal(value); err != nil {
+			return nil, workspaceImportInputError()
+		}
+	}
+	encoded, err := json.Marshal(parts)
+	if err != nil {
+		return nil, workspaceImportInputError()
+	}
+	return encoded, nil
 }
 
 // withCommentAuthorLine opens a comment another tool's person wrote with

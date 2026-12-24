@@ -1,6 +1,6 @@
 {
-  "searchActions": "Iskanje dejanj…",
-  "searchPageActions": "Iskanje dejanj…",
+  "searchActions": "Iskanje dejanj …",
+  "searchPageActions": "Iskanje dejanj …",
   "noResults": "Ni rezultatov",
   "themeAndLayout": "Videz in postavitev",
   "more": "Več",
@@ -11,8 +11,6 @@
     "style": "Slog"
   },
   "aria": {
-    "closeDatabaseRowActions": "Zapri dejanja vrstice zbirke",
-    "closePageActions": "Zapri dejanja strani",
     "databaseRowActionsFor": "Dejanja vrstice zbirke za {{title}}",
     "pageActionsFor": "Dejanja strani za {{title}}",
     "pageFont": "Pisava strani"
@@ -45,9 +43,8 @@
     "export": "Izvozi",
     "duplicateWithContent": "Podvoji z vsebino",
     "duplicateWithoutContent": "Podvoji brez vsebine",
-    "duplicateToPrivate": "Podvoji v zasebno",
+    "duplicateToPrivate": "Podvoji v Zasebno",
     "unlockForMe": "Odkleni zame",
-    "lockForMeAgain": "Znova zakleni zame",
     "suggestEdits": "Predlagaj spremembe",
     "stopSuggesting": "Ustavi",
     "connections": "Povezave",
@@ -66,7 +63,7 @@
     "copyContents": "Gost brez polnega dostopa ne more kopirati vsebine te strani.",
     "export": "Gost brez polnega dostopa ne more izvoziti te strani.",
     "copyContentsOff": "Izvoz je onemogočila vaša organizacija ali ekipni prostor te strani, zato tudi njene vsebine ni mogoče kopirati.",
-    "exportsOff": "Izvoz je onemogočila vaša organizacija ali timski prostor te strani.",
+    "exportsOff": "Izvoz je onemogočila vaša organizacija ali ekipni prostor te strani.",
     "move": "Za premikanje te strani potrebujete polni dostop do nje.",
     "moveAbove": "Premikanje te strani zahteva pravico do urejanja strani nad njo.",
     "trash": "Za premikanje te strani v smeti potrebujete dostop za urejanje nadrejene strani."
@@ -74,7 +71,7 @@
   "customize": {
     "pageComments": "Razprave na strani",
     "tableOfContents": "Kazalo vsebine",
-    "inlineComments": "Vgrajeni komentarji",
+    "inlineComments": "Komentarji v besedilu",
     "inlineDefault": "Privzeto",
     "inlineMinimal": "Minimalno"
   },
@@ -109,12 +106,12 @@
     "couldntRestorePage": "Strani ni bilo mogoče obnoviti",
     "couldntMoveToTrash": "Strani ni bilo mogoče premakniti v smeti",
     "couldntLeavePage": "Strani ni bilo mogoče zapustiti",
-    "archivedPage": "Arhivirana stran",
+    "archivedPage": "Stran je arhivirana",
     "couldntArchivePage": "Strani ni bilo mogoče arhivirati",
     "couldntUnarchivePage": "Strani ni bilo mogoče vrniti iz arhiva",
     "couldntUpdateNotifications": "Obvestil ni bilo mogoče posodobiti",
     "deletedPageForever": "Trajno izbrisano",
-    "legalHoldKeepsPage": "Aktivno pravno zadržanje varuje to stran, zato je ni mogoče izbrisati. Ko bo zadržanje odpravljeno, jo bo mogoče izbrisati.",
+    "legalHoldKeepsPage": "Aktivno pravno zadržanje varuje to stran, zato je ni mogoče izbrisati. Ko bo zadržanje sproščeno, jo bo mogoče izbrisati.",
     "couldntDeletePageForever": "Strani ni bilo mogoče izbrisati",
     "pageGoneMeanwhile": "Ta stran je bila medtem drugje dokončno izbrisana ali pa je ne morete več odpreti.",
     "destinationGoneMeanwhile": "Stran, v katero jo premikate, je bila medtem dokončno izbrisana ali pa je ne morete več odpreti.",
@@ -127,7 +124,7 @@
     "couldntConvertToTeamspace": "Strani ni bilo mogoče spremeniti v ekipni prostor"
   },
   "leaveKeepsFullAccess": {
-    "message": "Samo vi imate popoln dostop do te strani. Preden jo zapustite, podelite popoln dostop še komu drugemu ali jo premaknite v smeti.",
+    "message": "Samo vi imate polni dostop do te strani. Preden jo zapustite, podelite polni dostop še komu drugemu ali jo premaknite v smeti.",
     "ok": "V redu"
   },
   "notify": {
@@ -141,22 +138,20 @@
     "allUpdatesHint": "Vsi komentarji in spremembe lastnosti",
     "importantUpdates": "Pomembne posodobitve",
     "shortImportant": "Pomembno",
-    "importantUpdatesHint": "Vsi komentarji in spremembe stanja, izvajalca ali roka",
+    "importantUpdatesHint": "Vsi komentarji in spremembe statusa, izvajalca ali roka",
     "loadFailed": "Nalaganje ni uspelo"
   },
   "moveConfirm": {
-    "title": "Potrditev premika",
     "body": "Te vrednosti se ne morejo premakniti v {{title}} in bodo odstranjene:",
-    "confirm": "Vseeno premakni",
-    "cancel": "Prekliči",
-    "checkFailed": "Premika ni bilo mogoče preveriti"
+    "staysGone": "Razveljavitev premika ne bo vrnila naslednjega: {{names}}.",
+    "confirm": "Vseeno premakni"
   },
   "moveSearch": "Iskanje strani in zbirk podatkov",
   "moveTopLevel": "Koren delovnega prostora",
   "developer": {
     "label": "Razvijalec",
     "copyPageId": "Kopiraj ID strani",
-    "toggleBar": "Preklopi razvijalsko vrstico",
+    "toggleBar": "Prikaži/skrij razvijalsko vrstico",
     "copiedPageId": "ID strani je kopiran",
     "couldntCopyPageId": "ID strani ni bilo mogoče kopirati"
   },
@@ -171,20 +166,20 @@
     "fullAccessOnly": "Tu lahko aplikacije povežejo samo osebe s polnim dostopom.",
     "fromParent": "Povezano prek nadrejene strani",
     "active": "Aktivne povezave",
-    "creator": "Ustvaril/-a {{name}}",
+    "creator": "Ustvaril/-a: {{name}}",
     "add": "Dodaj povezave",
     "addNew": "Dodaj nove povezave",
     "back": "Nazaj",
     "developerPortal": "Razvijalski portal",
     "source": "Povezano prek",
-    "capabilities": "Zmogljivosti",
-    "disconnect": "Prekini povezavo",
+    "capabilities": "Zmožnosti",
+    "disconnect": "Odklopi",
     "removeTitle": "Odstrani {{name}}",
-    "removeDetail": "Povezava {{name}} s to stranjo bo prekinjena. Nadaljujem?",
-    "removeConfirm": "Potrdi",
+    "removeDetail": "Povezava »{{name}}« bo odklopljena s te strani.",
+    "removeConfirm": "Odklopi",
     "added": "{{name}} ima zdaj dostop do te strani in strani pod njo.",
-    "unlinkInheritedTitle": "Prekiniti povezavo {{name}} in prenehati slediti skupni rabi nadrejene strani?",
-    "unlinkInheritedDetail": "Ta stran bo prenehala slediti nastavitvam skupne rabe nadrejene strani in obdržala svoje. Skrbnik lahko pozneje povrne nastavitve nadrejene strani.",
+    "unlinkInheritedTitle": "Želite prekiniti povezavo {{name}} in prenehati slediti skupni rabi nadrejene strani?",
+    "unlinkInheritedDetail": "Ta stran preneha slediti nastavitvam deljenja nadrejene strani in obdrži svoje. Skrbnik lahko pozneje znova povrne nastavitve nadrejene strani.",
     "unlinkInheritedConfirm": "Prekini in loči",
     "capability": {
       "read_content": {
@@ -192,8 +187,8 @@
         "no": "Ne more brati vsebine"
       },
       "insert_content": {
-        "yes": "Lahko vstavi vsebino",
-        "no": "Ne more vstaviti vsebine"
+        "yes": "Lahko vstavlja vsebino",
+        "no": "Ne more vstavljati vsebine"
       },
       "update_content": {
         "yes": "Lahko posodablja vsebino",
@@ -213,30 +208,30 @@
     "openBeside": "Odpri {{app}} poleg strani"
   },
   "trashDatabase": {
-    "title": "Premaknem zbirko podatkov v smeti?",
+    "title": "Želite zbirko podatkov premakniti v smeti?",
     "detail": "Vse strani bodo premaknjene v smeti",
-    "detailSources_one": "Njen {{count}} podatkovni vir se premakne v Smeti skupaj z vsemi stranmi v njem.",
-    "detailSources_two": "Njena {{count}} podatkovna vira se premakneta v Smeti skupaj z vsemi stranmi v njima.",
-    "detailSources_few": "Njeni {{count}} podatkovni viri se premaknejo v Smeti skupaj z vsemi stranmi v njih.",
-    "detailSources_other": "Njenih {{count}} podatkovnih virov se premakne v Smeti skupaj z vsemi stranmi v njih.",
+    "detailSources_one": "Njen {{count}} vir podatkov bo premaknjen v smeti skupaj z vsemi stranmi v njem",
+    "detailSources_two": "Njena {{count}} vira podatkov bosta premaknjena v smeti skupaj z vsemi stranmi v njiju",
+    "detailSources_few": "Njeni {{count}} viri podatkov bodo premaknjeni v smeti skupaj z vsemi stranmi v njih",
+    "detailSources_other": "Njenih {{count}} virov podatkov bo premaknjenih v smeti skupaj z vsemi stranmi v njih",
     "restore": "Obnovi",
-    "sprintsTitle": "Naj izbrišem {{name}}?",
+    "sprintsTitle": "Želite izbrisati {{name}}?",
     "sprintsDetail": "Sprinti {{name}} so povezani. Če jih ne premaknete, lahko po ločitvi nastanejo težave.",
     "sprintsAlone": "Izbriši samo {{name}}",
     "sprintsBoth": "Izbriši tudi sprinte {{name}}"
   },
   "trashRows": {
-    "titleOne": "Premaknem ta element v smeti?",
-    "titleMany": "Premaknem te elemente v smeti?",
-    "detailOne_one": "Pod njim gre v smeti tudi {{count}} podrejeni element.",
-    "detailOne_two": "Pod njim gresta v smeti tudi {{count}} podrejena elementa.",
-    "detailOne_few": "Pod njim gredo v smeti tudi {{count}} podrejeni elementi.",
-    "detailOne_other": "Pod njim gre v smeti tudi {{count}} podrejenih elementov.",
-    "detailMany_one": "Pod njimi gre v smeti tudi {{count}} podrejeni element.",
-    "detailMany_two": "Pod njimi gresta v smeti tudi {{count}} podrejena elementa.",
-    "detailMany_few": "Pod njimi gredo v smeti tudi {{count}} podrejeni elementi.",
-    "detailMany_other": "Pod njimi gre v smeti tudi {{count}} podrejenih elementov.",
-    "detailUncounted": "Tudi podrejeni elementi pod njim gredo v smeti."
+    "titleOne": "Želite ta element premakniti v smeti?",
+    "titleMany": "Želite te elemente premakniti v smeti?",
+    "detailOne_one": "Pod njim gre v smeti tudi {{count}} podrejeni element",
+    "detailOne_two": "Pod njim gresta v smeti tudi {{count}} podrejena elementa",
+    "detailOne_few": "Pod njim gredo v smeti tudi {{count}} podrejeni elementi",
+    "detailOne_other": "Pod njim gre v smeti tudi {{count}} podrejenih elementov",
+    "detailMany_one": "Pod njimi gre v smeti tudi {{count}} podrejeni element",
+    "detailMany_two": "Pod njimi gresta v smeti tudi {{count}} podrejena elementa",
+    "detailMany_few": "Pod njimi gredo v smeti tudi {{count}} podrejeni elementi",
+    "detailMany_other": "Pod njimi gre v smeti tudi {{count}} podrejenih elementov",
+    "detailUncounted": "Tudi podrejeni elementi pod njim gredo v smeti"
   },
   "phone": {
     "page": "Stran",

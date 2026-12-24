@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import { copyPageLink } from "@/components/editor/pageLinkClipboard";
 import { aloneDatabaseLinkTarget } from "@/components/page/aloneDatabaseFavorite";
 import { onDesktopMenuCommand } from "@/lib/desktopMenuCommands";
-import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
+import { matchesKeyboardShortcut, searchKeyOf } from "@/lib/keyboardShortcuts";
 import { pageLinkToCopy } from "@/lib/databasePageLink";
 import { pushRoute } from "@/lib/router";
+import { searchKeyBeforeLayer, searchKeyOpens } from "@/lib/searchKeyOverLayers";
+import { searchIsOpen } from "@/lib/searchOpen";
 import { SEARCH_REQUEST } from "@/lib/searchRequest";
 import { windowOverProduct } from "@/lib/productWindows";
 import { isQuickSearchWindow } from "@/lib/quickSearchWindow";
@@ -62,11 +64,21 @@ export function useAuthenticatedProductShortcuts({
     if (!quickFindEnabled) return;
     const onQuickFind = (event: KeyboardEvent) => {
       // A chosen picture's ⌘K is its link's (useBlockSelectionKeys).
-      if (event.defaultPrevented || !matchesKeyboardShortcut("quickFind", event)) return;
+      const key = searchKeyOf(event);
+      if (event.defaultPrevented || !key) return;
       event.preventDefault();
-      handlers.current.onOpenSearch();
+      if (!searchIsOpen() && searchKeyOpens(key)) handlers.current.onOpenSearch();
     };
     window.addEventListener("keydown", onQuickFind);
+    // Over a window or menu it is heard before that layer's own keys, which
+    // some keep from the page (searchKeyBeforeLayer), as "공유"'s is
+    // (TopBarShareFace.tsx). In text being written, whose chosen words ⌘K
+    // links, and in search itself, which the key closes, theirs come first.
+    const onOverLayers = (event: KeyboardEvent) => {
+      if (!searchKeyOf(event) || searchIsOpen() || event.target instanceof HTMLElement && event.target.isContentEditable) return;
+      if (searchKeyBeforeLayer()) onQuickFind(event);
+    };
+    document.addEventListener("keydown", onOverLayers, true);
     // Search asked for elsewhere, as a wiki's "검색" (searchRequest.ts).
     const onRequest = () => handlers.current.onOpenSearch();
     window.addEventListener(SEARCH_REQUEST, onRequest);
@@ -76,6 +88,7 @@ export function useAuthenticatedProductShortcuts({
     if (isQuickSearchWindow()) handlers.current.onOpenSearch();
     return () => {
       window.removeEventListener("keydown", onQuickFind);
+      document.removeEventListener("keydown", onOverLayers, true);
       window.removeEventListener(SEARCH_REQUEST, onRequest);
       stopCommandSearch();
     };

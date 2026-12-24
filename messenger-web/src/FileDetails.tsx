@@ -1,9 +1,9 @@
-// A picture's file details, as Slack's "파일 세부정보 편집": the picture on
-// the left (turned and zoomed to look at it), its name and its description —
-// its alt text, what it shows in words — on the right, kept on `완료`. After a
-// message went with pictures that said nothing, the same window asks for each
-// one's description in turn (`다음`, then `완료`). Any other file's has its
-// name alone.
+// A picture's file details, "파일 세부정보 편집": the picture on the left
+// (turned and zoomed to look at it), its name and its description — its alt
+// text, what it shows in words — on the right, kept on `완료`. After a message
+// went with pictures that said nothing, the same window asks for each one's
+// description in turn (`다음`, then `완료`). Any other file's has its name
+// alone.
 import { useState } from "react";
 
 import { Over } from "./Confirm";
@@ -71,7 +71,7 @@ export function FileDetails(o: {
   );
 }
 
-/** Any other file's details, as Slack's "파일 세부정보 편집" of a PDF: its name alone, kept on `완료`. */
+/** Any other file's details: its name alone, kept on `완료`. */
 export function FileNameDetails(o: { t: Words; name: string; onDone: (name: string) => void; onClose: () => void }) {
   const { t } = o;
   const [name, setName] = useState(o.name);

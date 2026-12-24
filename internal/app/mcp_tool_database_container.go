@@ -295,7 +295,12 @@ func readMCPDatabaseContainer(
 	// One in the trash reads too, marked deleted (mcp_fetch_trash.go).
 	location, err := loadMCPDatabaseContainerLocationWith(txApp, databaseID, true)
 	if errors.Is(err, sql.ErrNoRows) {
-		return mcpReadDatabase{}, mcpFoundNone(errorCodePageNotFound, "that database is gone")
+		// Or one whose block left its page, which the trash keeps (mcp_fetch_deleted_database.go).
+		deleted, err := readMCPDeletedDatabase(txApp, authority, databaseID, sourcesOnly)
+		if errors.Is(err, sql.ErrNoRows) {
+			return mcpReadDatabase{}, mcpFoundNone(errorCodePageNotFound, "that database is gone")
+		}
+		return deleted, err
 	}
 	if err != nil {
 		return mcpReadDatabase{}, err
@@ -321,33 +326,24 @@ func readMCPDatabaseContainer(
 		return mcpReadDatabase{}, err
 	}
 	// Each member is read through the database that owns its source, so a
-	// linked member also needs read access to its original page.
+	// linked member also needs read access to its original page: one that
+	// doesn't open is left out (mcp_database_closed_sources.go).
 	dataSources := make([]string, 0, len(memberships))
-	schemas := map[string][]notionMCPDataSourceProperty{}
-	title, firstSourceID, names, sourceIDs := "", "", []string{}, []string{}
-	for index, membership := range memberships {
-		memberSource, err := resolveMCPDatabaseContainerSource(txApp, location, membership.DataSourceID)
+	schemas, closed := map[string][]notionMCPDataSourceProperty{}, map[string]bool{}
+	title, firstSourceID, names, sourceIDs, linked := "", "", []string{}, []string{}, []bool{}
+	for _, membership := range memberships {
+		memberSource, opens, err := mcpDatabaseMemberSource(txApp, authority, location, membership)
 		if err != nil {
 			return mcpReadDatabase{}, err
+		}
+		if !opens {
+			closed[membership.DataSourceID] = true
+			continue
 		}
 		member, err := loadMCPDataSourceLocationToRead(txApp, memberSource.DataSourceID)
 		if err != nil || member.OwnerID != memberSource.OwnerID ||
 			member.WorkspaceID != memberSource.WorkspaceID || member.PageID != memberSource.PageID {
 			return mcpReadDatabase{}, mcpRefusedUnlessStorage(errMCPChangedMeanwhile, err)
-		}
-		if memberSource.ID != location.ID {
-			sourcePage, err := authorizePageBody(
-				txApp, authority.PrincipalID, memberSource.PageID, permissionWorkspaceRead,
-			)
-			if err != nil || sourcePage.Workspace.OwnerID != location.OwnerID ||
-				sourcePage.Workspace.WorkspaceID != location.WorkspaceID {
-				return mcpReadDatabase{}, mcpRefusedUnlessStorage(errMCPCantRead, err)
-			}
-			// A token narrowed to chosen pages reads no database outside them,
-			// its name and properties included.
-			if !mcpAuthorityReachesPage(txApp, authority, sourcePage.Page) {
-				return mcpReadDatabase{}, errMCPOutsideTokenPages
-			}
 		}
 		properties, _, err := loadMCPDataSourceSchema(txApp, member, authority.PrincipalID)
 		if err != nil {
@@ -365,26 +361,16 @@ func readMCPDatabaseContainer(
 		schemas[member.ID] = properties
 		// Its sources' names as the agent reads them (page_name_mentions.go).
 		names, sourceIDs = append(names, mcpSourceNameAsRead(txApp, authority, member.ID, member.Title)), append(sourceIDs, member.ID)
-		if index == 0 {
+		if linked = append(linked, membership.SourceContainerID != ""); len(names) == 1 {
 			title, firstSourceID = names[0], member.ID
 		}
 	}
 	if len(dataSources) == 0 {
 		return mcpReadDatabase{}, mcpDenied("none of that database's data sources is one this account can open")
 	}
-	fetchedViews := []mcpFetchedView{}
-	if !sourcesOnly {
-		views, err := loadMCPDatabaseContainerViews(txApp, location)
-		if err != nil {
-			return mcpReadDatabase{}, err
-		}
-		for _, view := range views {
-			config, err := mcpFetchedViewConfig(txApp, authority.PrincipalID, view, view.DataSourceID, schemas[view.DataSourceID])
-			if err != nil {
-				return mcpReadDatabase{}, err
-			}
-			fetchedViews = append(fetchedViews, mcpFetchedView{URL: mcpViewURLPrefix + view.ID, Config: config})
-		}
+	fetchedViews, leftOut, err := mcpDatabaseFetchedViews(txApp, authority, location, schemas, closed, sourcesOnly)
+	if err != nil {
+		return mcpReadDatabase{}, err
 	}
 	ancestors, err := mcpDatabaseAncestors(txApp, authority, location.PageID, location.ID)
 	if err != nil {
@@ -436,7 +422,7 @@ func readMCPDatabaseContainer(
 		for index := range names {
 			listed[index] = databaseSourceTitle{
 				Title:  mcpDatabaseNameAsShown(txApp, authority, location.WorkspaceID, sourceIDs[index], fullPage, nil, names[index]),
-				Linked: memberships[index].SourceContainerID != "",
+				Linked: linked[index],
 			}
 		}
 		title = mcpDatabaseSourcesShownTitle(txApp, authority.PrincipalID, listed)
@@ -447,7 +433,7 @@ func readMCPDatabaseContainer(
 	}
 	text, err := mcpDatabaseFetchText(mcpFetchedDatabase{
 		URL: url, Title: title, Inline: inline, Deleted: deleted, Locked: locked,
-		Ancestors: ancestors, DataSources: dataSources, Views: fetchedViews, SourcesOnly: sourcesOnly,
+		Ancestors: ancestors, DataSources: dataSources, Views: fetchedViews, SourcesOnly: sourcesOnly, LeftOut: leftOut,
 	})
 	if err != nil {
 		return mcpReadDatabase{}, err
@@ -458,9 +444,11 @@ func readMCPDatabaseContainer(
 // notionMCPDatabaseAnswer is notion-create-database's and
 // notion-update-data-source's answer, as Notion's (seen 2026-11-14): what
 // was done, then the database as fetch gives it, its data sources with their
-// configurable state and SQLite tables but not its views ("Created database:
-// <database …>", "Updated data source: <database …>"). Warnings name the
-// page_layout modules Leafen doesn't draw, left out.
+// configurable state and SQLite tables ("Created database: <database …>",
+// "Updated data source: <database …>"). A new database's names its view too,
+// which an agent sets up next and had to fetch the database again for
+// (2026-12-22). Warnings name the page_layout modules
+// Leafen doesn't draw, left out.
 type notionMCPDatabaseAnswer struct {
 	Result   string   `json:"result"`
 	Warnings []string `json:"warnings,omitempty"`
@@ -480,7 +468,7 @@ func mcpDatabaseAnswer(ctx context.Context, app core.App, containerID, lead stri
 	read := mcpReadDatabase{}
 	err = runNotionReadSnapshot(ctx, app, func(txApp core.App) error {
 		var readErr error
-		read, readErr = readMCPDatabaseContainer(txApp, authority, containerID, true)
+		read, readErr = readMCPDatabaseContainer(txApp, authority, containerID, lead != mcpCreatedDatabaseLead)
 		return readErr
 	})
 	if err != nil {

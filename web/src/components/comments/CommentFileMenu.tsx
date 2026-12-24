@@ -1,3 +1,5 @@
+import { arrangeMenu } from "@/lib/menuOrder";
+import { MenuPartRows } from "../menuRowsInOrder";
 import { useRef, useState, type MouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -46,12 +48,12 @@ export function useCommentFileMenu({ head, url, name, canRemove, editor, onRemov
   const close = () => setMenuAt(null);
   const place = usePopoverPlacement(menuRef, menuAt ? (size, viewport) => placeAtPoint(menuAt, size, viewport) : null,
     [menuAt], undefined, { kind: "menu", onEscape: close, onOutsidePress: close, inside: () => [host.current] });
-  const actions = [
-    ...(canRemove ? [{ id: "delete", label: t("attachments.delete"), icon: <Trash size="regular" aria-hidden="true" />, hint: "Del", choose: onRemove }] : []),
-    { id: "view", label: t("attachments.viewOriginal"), icon: <OpenInNew size="regular" aria-hidden="true" />, hint: "", choose: () => openCommentFile(url) },
-    { id: "download", label: t("attachments.downloadItem"), icon: <DownloadCircleIcon size="regular" aria-hidden="true" />, hint: "", choose: () => downloadCommentFile(url, name) },
-  ];
-  const picker = useNativeMenu({ items: actions, open: menuOpen, menuRef, label: head, quietOnPointer: true,
+  const parts = arrangeMenu("row", [
+    ...(canRemove ? [{ id: "delete", line: "delete" as const, label: t("attachments.delete"), icon: <Trash size="regular" aria-hidden="true" />, hint: "Del", choose: onRemove }] : []),
+    { id: "view", line: "view-original" as const, label: t("attachments.viewOriginal"), icon: <OpenInNew size="regular" aria-hidden="true" />, hint: "", choose: () => openCommentFile(url) },
+    { id: "download", line: "download" as const, label: t("attachments.downloadItem"), icon: <DownloadCircleIcon size="regular" aria-hidden="true" />, hint: "", choose: () => downloadCommentFile(url, name) },
+  ], (action) => action.line);
+  const picker = useNativeMenu({ items: parts.flatMap((part) => part.rows), open: menuOpen, menuRef, label: head, quietOnPointer: true,
     keyOf: item => item.id, textOf: item => item.label, onAction: item => { close(); item.choose(); } });
 
   /** The "⋯" pressed: the menu opens at the press, or under it from the keyboard; pressed again, it closes. */
@@ -74,9 +76,9 @@ export function useCommentFileMenu({ head, url, name, canRemove, editor, onRemov
           picker.menuProps.onKeyDown?.(event);
         }}>
         <div className={styles.menuLabel}>{head}</div>
-        {actions.map(item => <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} className={styles.menuItem}>
+        <MenuPartRows parts={parts} divider={<div className={styles.menuRule} role="separator" />}>{item => <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} className={styles.menuItem}>
           {({ labelProps }) => <>{item.icon}<span {...labelProps}>{item.label}</span>{item.hint ? <span className={styles.menuHint}>{item.hint}</span> : null}</>}
-        </NativeMenuItem>)}
+        </NativeMenuItem>}</MenuPartRows>
         {editor ? <RowMenuEditedFoot name={editor.name} editorId={editor.id} at={editor.at} marker="comment-file-foot"
           via={editor.bot ? { name: editor.name, integration: true } : undefined} /> : null}
       </div>

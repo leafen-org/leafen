@@ -1,34 +1,34 @@
 {
-  "title": "Wakilin cibiyar sadarwa",
-  "serverMeta": "Wakilin da wannan uwar garken ke amfani da shi don buƙatun da ke fita: samfotin hanyar haɗi, webhooks, shigo da bayanai da sabis ɗin da aka haɗa.",
-  "computerMeta": "Wakilin da Leafen na wannan kwamfuta ke amfani da shi don haɗin waje: manhajar da kanta da uwar garkenta.",
+  "title": "Proxy na cibiyar sadarwa",
+  "serverMeta": "Proxy ɗin da wannan sabar ke amfani da shi don buƙatun da ke fita: samfotin hanyoyin haɗi, webhooks, shigowar bayanai da sabis ɗin da aka haɗa.",
+  "computerMeta": "Proxy ɗin da Leafen na wannan kwamfuta ke amfani da shi don haɗin da ke fita: manhajar da sabarta.",
   "inForce": {
-    "system": "Ana fita ta wakilin tsarin, {{address}}.",
-    "environment": "Ana fita ta wakilin mahalli (HTTPS_PROXY), {{address}}.",
-    "leafen": "Ana fita ta wakilin da aka saita a nan, {{address}}.",
-    "autoconfig": "Ana amfani da rubutun daidaitawa ta atomatik na tsarin, {{address}}.",
-    "autodiscover": "Ana amfani da rubutun daidaitawa ta atomatik da cibiyar sadarwa ta bayar.",
-    "none": "Ana haɗi kai tsaye; tsarin bai bayyana wakili ba."
+    "system": "Ana amfani da proxy na tsarin, {{address}}.",
+    "environment": "Ana amfani da proxy na environment (HTTPS_PROXY), {{address}}.",
+    "leafen": "Ana amfani da proxy ɗin da aka saita a nan, {{address}}.",
+    "autoconfig": "Ana amfani da rubutun saiti na atomatik na tsarin, {{address}}.",
+    "autodiscover": "Ana amfani da rubutun saiti na atomatik da cibiyar sadarwa ta bayar.",
+    "none": "Ana haɗawa kai tsaye; tsarin bai ambaci wani proxy ba."
   },
   "unfollowed": {
-    "autoconfig": "Tsarin yana amfani da rubutun saiti na atomatik (PAC), wanda wannan sigar Leafen ba ta karanta shi ba. Saita adireshin wakilin a nan idan buƙatun da ke fita sun gaza.",
-    "socks": "Tsarin ya ƙayyade wakilin SOCKS, wanda Leafen ba ya amfani da shi. Saita adireshin wakilin HTTP a nan idan buƙatun da ke fita sun gaza."
+    "autoconfig": "Tsarin yana amfani da rubutun saiti na atomatik (PAC), wanda wannan sigar Leafen ba ta karantawa. Ku saita adireshin proxy ɗin a nan idan buƙatun da ke fita suka kasa.",
+    "socks": "Tsarin ya ambaci proxy na SOCKS, wanda Leafen ba ya amfani da shi. Ku saita adireshin proxy na HTTP a nan idan buƙatun da ke fita suka kasa."
   },
-  "mode": "Wakili",
+  "mode": "Proxy",
   "system": "Bi saitunan tsarin",
   "manual": "Saita a nan",
   "address": "Adireshi",
   "noProxy": "Ana isa kai tsaye",
-  "username": "Sunan mai amfani (zaɓi)",
+  "username": "Sunan mai amfani (na zaɓi)",
   "password": "Kalmar sirri",
   "unchanged": "Babu canji",
   "clearPassword": "Manta da kalmar sirri",
-  "help": "Ana raba na'urorin da ake kai tsaye da waƙafi: sunaye (.corp.example don ƙananan yankunansa), adireshi da jeri kamar 10.0.0.0/8. Adiresoshin wannan kwamfutar koyaushe ana kai su kai tsaye. Ana adana kalmar sirri a ɓoyayye kuma ba a sake nuna ta.",
-  "invalid": "Saka adireshin http:// ko https:// tare da tasharsa.",
-  "save": "Ajiye wakili",
-  "saved": "An ajiye wakilin kuma ana amfani da shi",
-  "loading": "Ana loda wakilin cibiyar sadarwa…",
-  "managedByApp": "Wannan sabar ta manhajar tebur ce: ana saita proxy ɗinta a cikin saitunan manhajar, Wannan na'ura → Proxy na cibiyar sadarwa.",
-  "readFailed": "Ba a iya karanta wakilin cibiyar sadarwa ba",
-  "saveFailed": "Ba a iya ajiye wakilin cibiyar sadarwa ba"
+  "help": "Ana raba na'urorin da ake isa kai tsaye da waƙafi: sunaye (.corp.example don ƙananan domain ɗinsa), adireshi da kewayo kamar 10.0.0.0/8. Ana isa adiresoshin wannan kwamfuta kai tsaye koyaushe. Ana adana kalmar sirri a ɓoye kuma ba a sake nuna ta.",
+  "invalid": "Ku shigar da adireshin http:// ko https:// tare da port ɗinsa.",
+  "save": "Ajiye proxy",
+  "saved": "An ajiye proxy ɗin kuma ana amfani da shi",
+  "loading": "Ana loda proxy na cibiyar sadarwa…",
+  "managedByApp": "Wannan sabar ta manhajar kwamfuta ce: ana saita proxy ɗinta a cikin saitunan manhajar, Wannan na'ura → Proxy na cibiyar sadarwa.",
+  "readFailed": "Ba a iya karanta proxy na cibiyar sadarwa ba",
+  "saveFailed": "Ba a iya ajiye proxy na cibiyar sadarwa ba"
 }

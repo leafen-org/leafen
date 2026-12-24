@@ -217,7 +217,7 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
     <PhoneSheetMenu label={label ?? t("databaseView:scheduleFrequency")} onClose={onClose} className={styles.sheet}>
       {head}
       <div className={styles.row} data-phone-schedule-row="every">
-        <span>{t("databaseView:scheduleEveryLabel")}</span>
+        <span>{t(`databaseView:scheduleEveryUnit.${draft.frequency}`)}</span>
         <span className={styles.controls}>
           {/* A label, so a press on its edge types in it as well. A text field: the keyboard's letters, nothing typed
               refused but past the unit's longest count — two characters for every unit; a day's three, as its 365

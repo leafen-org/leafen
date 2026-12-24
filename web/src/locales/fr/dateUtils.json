@@ -1,8 +1,8 @@
 {
   "relative": {
     "today": "Aujourd’hui",
-    "yesterday": "hier",
-    "tomorrow": "demain",
+    "yesterday": "Hier",
+    "tomorrow": "Demain",
     "nextWeekday": "{{weekday}} prochain",
     "lastWeekday": "{{weekday}} dernier"
   }

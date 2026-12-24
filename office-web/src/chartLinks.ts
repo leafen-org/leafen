@@ -1,22 +1,23 @@
 // Charts put in a document or a presentation from a spreadsheet of the drive
-// (Insert › Chart › From spreadsheet) and kept linked to it, as the original's
-// linked objects: the file keeps, beside itself in the drive, which chart of
-// which spreadsheet each came from and the version of the spreadsheet it last
-// took its values from, and a chart is filled again from the spreadsheet's
-// newest version when asked to (Tools › Linked objects). A presentation's chart
-// is found again by its slide and its own number; a document's charts have no
-// name the engine keeps, so one is found by the words it draws — those it was
-// last filled with —, and of charts drawn alike, as those of one spreadsheet's
-// chart are, by the order they were put in. A chart is filled while the person
-// goes on writing: where they are stays theirs. The spreadsheet is kept as the drive names one item from
+// (Insert › Chart › From spreadsheet) and kept linked to it: the file keeps,
+// beside itself in the drive, which chart of which spreadsheet each came from
+// and the version of the spreadsheet it last took its values from, and a chart
+// is filled again from the spreadsheet's newest version when asked to (Tools ›
+// Linked objects). A presentation's chart is found again by its slide and its
+// own number; a document's charts have no name the engine keeps, so one is
+// found by the words it draws — those it was last filled with —, and of charts
+// drawn alike, as those of one spreadsheet's chart are, by the order they were
+// put in. A chart is filled while the person goes on writing: where they are
+// stays theirs. The spreadsheet is kept as the drive names one item from
 // another, which it takes only from someone who may read that item: anyone who
 // may change the file may write beside it what they like, and a spreadsheet
-// only its next reader may open would be read as them into the file. A link
-// not kept so isn't followed.
+// only its next reader may open would be read as them into the file. A link not
+// kept so isn't followed.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { shownFileName } from "@leafen/shared-web/fileNames";
 import { answer } from "./api";
-import type { FileChange, FileResource } from "./filesWire.generated";
+import type { FileResource } from "./filesWire.generated";
+import { keepBeside } from "./keptBeside";
 import { onSlide } from "./deckCalls";
 import { aside, together, type Call } from "./engineCalls";
 import { chartsOf, type ChartKind, type SheetChart } from "./sheetCharts";
@@ -45,12 +46,8 @@ export async function linksOf(fileId: string): Promise<Linked[]> {
   });
 }
 /** Keeps a link, or (null) lets it go; each in one property, as the drive takes them (124 bytes, its key with it). */
-async function keep(fileId: string, key: string, link: Omit<Linked, "key"> | null): Promise<void> {
-  await answer(await fetchSignedIn(fields(fileId, "id"), {
-    method: "PATCH", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ appProperties: { [key]: link && `${named}${link.sheet} ${link.chart} ${link.anchor} ${link.seen}` } } satisfies FileChange),
-  }));
-}
+const keep = (fileId: string, key: string, link: Omit<Linked, "key"> | null) =>
+  keepBeside(fileId, { [key]: link && `${named}${link.sheet} ${link.chart} ${link.anchor} ${link.seen}` });
 export const unlink = (fileId: string, key: string) => keep(fileId, key, null);
 
 /** The spreadsheet a chart came from, as the drive has it now. */

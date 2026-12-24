@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Aşağıya blok əlavə etmək üçün klikləyin, yuxarıya əlavə etmək üçün {{key}} düyməsi ilə klikləyin",
     "dragHint": "Köçürmək üçün sürükləyin, menyunu açmaq üçün klikləyin",
-    "clickHint": "Menyunu açmaq üçün klikləyin",
-    "closeBlockActions": "Blok əməliyyatlarını bağla"
+    "clickHint": "Menyunu açmaq üçün klikləyin"
   },
   "menu": {
     "ariaLabel": "Blok əməliyyatları",
@@ -13,7 +12,7 @@
     "turnInto": "Çevir",
     "turnIntoMention": "Qeydə çevir",
     "copyCode": "Kodu kopyala",
-    "wrapCode": "Kodu sar",
+    "wrapCode": "Kodu sətirlərə böl",
     "codeLanguage": "Dil",
     "formatCode": "Kodu formatla",
     "copyLinkToBlock": "Blokun linkini kopyala",
@@ -31,7 +30,7 @@
     "listFormat": "Siyahı formatı",
     "formatDefault": "Standart",
     "bullet": {
-      "disc": "Disk",
+      "disc": "Dolu dairə",
       "circle": "Dairə",
       "square": "Kvadrat"
     },
@@ -48,10 +47,9 @@
       "none": "Yoxdur"
     },
     "turnIntoPage": "Səhifəyə çevir",
-    "turnIntoInline": "Sətir daxili verilənlər bazasına çevir",
+    "turnIntoInline": "Səhifədaxili verilənlər bazasına çevir",
     "turnIntoDatabase": "Verilənlər bazasına çevir",
     "searchActions": "Əməliyyatları axtar…",
-    "textColorNamed": "{{color}} mətn",
     "textDirection": "Mətn istiqaməti",
     "suggestEdits": "Düzəlişlər təklif et",
     "headerRow": "Başlıq sətri",
@@ -66,33 +64,33 @@
   },
   "turnMenu": {
     "columns": "Sütunlar",
-    "pageIn": "Səhifə yeri"
+    "pageIn": "Başqa səhifədə"
   },
   "turnPageIn": {
-    "title": "Səhifəni haraya yerləşdirmək olar",
+    "title": "Səhifənin yerləşdiriləcəyi yer",
     "failed": "Onu o səhifəyə yerləşdirmək mümkün olmadı",
-    "unavailable": "Səhifələr başqa komanda sahəsinə, wikiyə və ya verilənlər bazasına keçə bilməz"
+    "unavailable": "Səhifələr başqa komanda sahəsinə, vikiyə və ya verilənlər bazasına keçə bilməz"
   },
   "media": {
     "download": "Endir",
     "viewOriginal": "Orijinala bax",
     "openLink": "Linki aç",
-    "copySourceLink": "Orijinala linki kopyala",
+    "copySourceLink": "Orijinalın linkini kopyala",
     "fullScreen": "Tam ekran",
     "addImageLink": "Şəklə link əlavə et",
     "editImageLink": "Şəkil linkini redaktə et",
-    "altText": "Alt mətn",
+    "altText": "Alternativ mətn",
     "replace": "Əvəz et",
     "copyImage": "Şəkli kopyala",
-    "caption": "İzah",
+    "caption": "Alt yazı",
     "moreOptions": "Daha çox seçim",
-    "copyingImage": "Kopyalanır...",
+    "copyingImage": "Kopyalanır…",
     "copiedImage": "Şəkil mübadilə buferinə kopyalandı",
     "couldNotCopyImage": "Şəkil mübadilə buferinə kopyalana bilmədi",
     "crop": "Şəkli kəs",
     "fit": "Düzləndirmə",
-    "rename": "Adını dəyişdir",
-    "openWith": "Proqramla aç",
+    "rename": "Adını dəyiş",
+    "openWith": "Bununla aç",
     "allDocuments": "Bütün sənədlər"
   },
   "align": {
@@ -110,7 +108,7 @@
     "addShort": "ALT"
   },
   "footer": {
-    "editedBy": "Son dəyişiklik: {{name}}",
+    "editedBy": "Son redaktə edən: {{name}}",
     "lastEdited": "Son redaktə",
     "via": "{{name}} ilə",
     "counts": "{{wordsText}}, {{charactersText}}",
@@ -159,21 +157,21 @@
     "copiedLinks": "Linklər mübadilə buferinə kopyalandı"
   },
   "turnInline": {
-    "title": "Daxiliyə çevir",
+    "title": "Səhifədaxili et",
     "links": "Bu səhifəyə olan linklər yenə də verilənlər bazasına aparacaq.",
     "shares_one": "Yalnız bu səhifəyə verilmiş {{count}} paylaşım köhnə səhifədə qalır və verilənlər bazasına tətbiq olunmayacaq.",
     "shares_other": "Yalnız bu səhifəyə verilmiş {{count}} paylaşım köhnə səhifədə qalır və verilənlər bazasına tətbiq olunmayacaq.",
     "comments_one": "{{count}} səhifə şərhi köhnə səhifədə qalır.",
     "comments_other": "{{count}} səhifə şərhi köhnə səhifədə qalır.",
-    "confirm": "Daxiliyə çevir"
+    "confirm": "Səhifədaxili et"
   },
   "pageInPicker": {
     "label": "Səhifə yeri",
     "suggested": "Təklif olunanlar",
     "expand": "Genişləndir",
-    "collapse": "Daralt",
+    "collapse": "Yığ",
     "empty": "Səhifə tapılmadı",
-    "private": "{{name}} üçün şəxsi səhifələr"
+    "private": "{{name}} istifadəçisinin şəxsi səhifələri"
   },
   "direction": {
     "auto": "Avtomatik aşkarlama",
@@ -181,7 +179,7 @@
     "rtl": "Sağdan sola"
   },
   "crop": {
-    "ratio": "Aspekt nisbəti",
+    "ratio": "Tərəflərin nisbəti",
     "free": "Sərbəst forma",
     "circle": "Dairə",
     "square": "Kvadrat",
@@ -222,10 +220,22 @@
   "tip": {
     "click": "Klikləyərək",
     "below": "aşağıya əlavə edin",
-    "optionClick": "{{key}} klikləyərək",
+    "optionClick": "{{key}} ilə klikləyərək",
     "optionKey": "Option",
     "above": "yuxarıya əlavə edin",
     "drag": "<note>Köçürmək üçün</note> sürükləyin",
     "menu": "<note>Menyunu açmaq üçün</note> klikləyin <note>və ya</note> <kbd>{{key}}</kbd>"
+  },
+  "textColors": {
+    "default": "Standart mətn",
+    "gray": "Boz mətn",
+    "brown": "Qəhvəyi mətn",
+    "orange": "Narıncı mətn",
+    "yellow": "Sarı mətn",
+    "green": "Yaşıl mətn",
+    "blue": "Mavi mətn",
+    "purple": "Bənövşəyi mətn",
+    "pink": "Çəhrayı mətn",
+    "red": "Qırmızı mətn"
   }
 }

@@ -9,26 +9,15 @@ import { useRef, type RefObject } from "react";
 
 import type { Conversation } from "./Frame";
 import type { LiveEvent } from "./live";
-import { broadcast } from "./liveBus";
 import { prefNow, readMyPrefs } from "./myPrefs";
 import type { Thread } from "./raw";
-
-// This runs as the page does, before anything of the workspace is asked for.
-const opened = performance.now();
-
-/** The kinds of event sent since the page opened, as the line's hello tells;
- * null when the server hasn't been up that long, and can't know. */
-function missed(hello: LiveEvent): string[] | null {
-  if (!hello.lately || typeof hello.lately !== "object") return [];
-  const ago = performance.now() - opened;
-  if (Number(hello.up_for) < ago) return null;
-  return Object.entries(hello.lately as Record<string, number>).filter(([, sent]) => sent < ago).map(([kind]) => kind);
-}
+import { SAID, unheard } from "./unheard";
 
 // What each kind of event changes of what is read as the messenger opens;
-// whatever else there is asks for itself as the line comes up.
+// whatever else there is asks for itself as the line comes up, by the same
+// rule (unheard.ts).
 const PREFS = /^pref_change$/, SECTIONS = /^channel_sections_changed$/, DRAFTS = /^draft/, TODOS = /^todo_/, ACTIVITY = /^activity_changed$/, SAVED = /^star_/;
-const SAID = /^(message|reaction_|pin_|file_)/, COUNTED = /^(message|all_marked)$|_marked$/;
+const COUNTED = /^(message|all_marked)$|_marked$/;
 const WORKSPACE = /^(channel|group|mpim|im|member|team|user|workspace)_(?!sections_changed|marked|huddle|connection|typing)/;
 
 type Read = () => unknown;
@@ -62,10 +51,9 @@ export function useCaughtUp(o: {
     here.current();
   });
   const first = useRef((hello: LiveEvent) => {
-    const kinds = missed(hello);
     const reads = latest.current;
-    if (!kinds) return all.current();
-    const came = (kind: RegExp) => kinds.some((one) => kind.test(one));
+    if (!hello.unheard) return all.current();
+    const came = (kinds: RegExp) => unheard(hello, kinds);
     // Everything the workspace's reading reads, the preferences and the
     // counts among them.
     const workspace = came(WORKSPACE);
@@ -85,7 +73,6 @@ export function useCaughtUp(o: {
     if (came(SAID)) here.current();
     if (came(SECTIONS)) void reads.sections();
     if (came(ACTIVITY)) void reads.activity();
-    if (kinds.length > 0) broadcast({ type: "missed", kinds });
   });
   return { all: all.current, first: first.current };
 }

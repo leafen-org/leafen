@@ -5,14 +5,14 @@
   "youSuffix": "Siz",
   "roles": {
     "owner": "Egasi",
-    "admin": "Admin",
-    "security_admin": "Xavfsizlik admini",
-    "billing_admin": "To‘lov admini",
+    "admin": "Administrator",
+    "security_admin": "Xavfsizlik administratori",
+    "billing_admin": "To‘lov administratori",
     "member": "A’zo",
     "guest": "Mehmon"
   },
   "statuses": {
-    "deactivated": "Nofaol"
+    "deactivated": "Faolsizlantirilgan"
   },
   "avatarIcons": {
     "cat": "Mushuk",
@@ -24,7 +24,7 @@
     "fish": "Baliq",
     "butterfly": "Kapalak",
     "bug": "Hasharot",
-    "paw": "Pati izi",
+    "paw": "Panja izi",
     "feather": "Pat",
     "flower": "Gul",
     "tulip": "Lola",
@@ -34,9 +34,9 @@
     "leaf": "Barg",
     "palm": "Palma",
     "plant": "Tuvakdagi o‘simlik",
-    "acorn": "Do‘ng‘acha",
-    "clover": "Klever",
-    "coffee": "Kofe",
+    "acorn": "Eman yong‘og‘i",
+    "clover": "Sebarga",
+    "coffee": "Qahva",
     "icecream": "Muzqaymoq",
     "carrot": "Sabzi",
     "egg": "Tuxum",
@@ -51,7 +51,7 @@
     "note": "Nota",
     "microphone": "Mikrofon",
     "headphones": "Quloqchin",
-    "bell": "Qo‘ng‘iroq",
+    "bell": "Qo‘ng‘iroqcha",
     "basketball": "Basketbol",
     "rocket": "Raketa",
     "plane": "Qog‘oz samolyot",

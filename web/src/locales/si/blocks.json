@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "පෙළ",
-      "description": "සාමාන්‍ය පෙළෙන් ලිවීම ආරම්භ කරන්න",
+      "description": "සාමාන්‍ය පෙළ ඡේදයක් ලියන්න",
       "placeholder": "බ්ලොක් ඇතුළු කිරීමට / ඔබන්න"
     },
     "child_page": {
       "label": "පිටුව",
-      "description": "මෙම පිටුව තුළ උප පිටුවක් කාවැද්දන්න"
+      "description": "මේ පිටුව තුළ නව පිටුවක් ආරම්භ කරන්න"
     },
     "link_to_page": {
       "label": "පිටුවට සබැඳිය",
-      "description": "දැනට ඇති පිටුවකට සබැඳි කරන්න"
+      "description": "ඔබට දැනටමත් ඇති පිටුවකට සබැඳියක් යොදන්න"
     },
     "heading_1": {
-      "label": "මාතෘකාව 1",
-      "description": "විශාල කොටස් මාතෘකාව",
-      "placeholder": "මාතෘකාව 1"
+      "label": "ශීර්ෂය 1",
+      "description": "පිටුවක ප්‍රධාන කොටස් සඳහා",
+      "placeholder": "ශීර්ෂය 1"
     },
     "toggle_heading_1": {
-      "label": "ටොගල් මාතෘකාව 1",
-      "description": "විශාල මාතෘකාවක් තුළ අන්තර්ගතය සඟවන්න",
-      "placeholder": "මාතෘකාව 1"
+      "label": "ටොගල් ශීර්ෂය 1",
+      "description": "එයට යටින් ඇති දේ හකුළන 1 මට්ටමේ ශීර්ෂයක්",
+      "placeholder": "ශීර්ෂය 1"
     },
     "heading_2": {
-      "label": "මාතෘකාව 2",
-      "description": "මධ්‍ය කොටස් මාතෘකාව",
-      "placeholder": "මාතෘකාව 2"
+      "label": "ශීර්ෂය 2",
+      "description": "ප්‍රධාන කොටසක් තුළ ඇති කොටස් සඳහා",
+      "placeholder": "ශීර්ෂය 2"
     },
     "toggle_heading_2": {
-      "label": "ටොගල් මාතෘකාව 2",
-      "description": "මධ්‍ය මාතෘකාවක් තුළ අන්තර්ගතය සඟවන්න",
-      "placeholder": "මාතෘකාව 2"
+      "label": "ටොගල් ශීර්ෂය 2",
+      "description": "එයට යටින් ඇති දේ හකුළන 2 මට්ටමේ ශීර්ෂයක්",
+      "placeholder": "ශීර්ෂය 2"
     },
     "heading_3": {
-      "label": "මාතෘකාව 3",
-      "description": "කුඩා කොටස් මාතෘකාව",
-      "placeholder": "මාතෘකාව 3"
+      "label": "ශීර්ෂය 3",
+      "description": "කොටසක් තුළ ඇති මාතෘකා සඳහා",
+      "placeholder": "ශීර්ෂය 3"
     },
     "toggle_heading_3": {
-      "label": "ටොගල් මාතෘකාව 3",
-      "description": "කුඩා මාතෘකාවක් තුළ අන්තර්ගතය සඟවන්න",
-      "placeholder": "මාතෘකාව 3"
+      "label": "ටොගල් ශීර්ෂය 3",
+      "description": "එයට යටින් ඇති දේ හකුළන 3 මට්ටමේ ශීර්ෂයක්",
+      "placeholder": "ශීර්ෂය 3"
     },
     "heading_4": {
       "label": "ශීර්ෂය 4",
-      "description": "කුඩා කොටස් ශීර්ෂය",
+      "description": "මාතෘකාවක් තුළ ඇති කරුණු සඳහා",
       "placeholder": "ශීර්ෂය 4"
     },
     "toggle_heading_4": {
       "label": "ටොගල් ශීර්ෂය 4",
-      "description": "කුඩා ශීර්ෂයක් තුළ අන්තර්ගතය සඟවන්න",
+      "description": "එයට යටින් ඇති දේ හකුළන 4 මට්ටමේ ශීර්ෂයක්",
       "placeholder": "ශීර්ෂය 4"
     },
     "to_do": {
       "label": "කළ යුතු ලැයිස්තුව",
-      "description": "කළ යුතු ලැයිස්තුවක් සමඟ කාර්යයන් නිරීක්ෂණය කරන්න",
+      "description": "ටික් කළ හැකි අයිතම",
       "placeholder": "කළ යුතු දේ"
     },
     "bulleted_list_item": {
       "label": "බුලට් ලැයිස්තුව",
-      "description": "සරල බුලට් ලැයිස්තුවක් සාදන්න",
+      "description": "නිශ්චිත අනුපිළිවෙළක් නැති ලැයිස්තු අයිතම",
       "placeholder": "ලැයිස්තුව"
     },
     "numbered_list_item": {
       "label": "අංකිත ලැයිස්තුව",
-      "description": "අංකනය සහිත ලැයිස්තුවක් සාදන්න",
+      "description": "ස්වයංක්‍රීයව අංක යෙදෙන ලැයිස්තුවක්",
       "placeholder": "ලැයිස්තුව"
     },
     "toggle": {
       "label": "ටොගල් ලැයිස්තුව",
-      "description": "ටොගල් මගින් ඒවා තුළ ඇති අන්තර්ගතය සඟවා පෙන්විය හැක",
+      "description": "අවශ්‍ය වන තෙක් විස්තර හකුළා තබන්න",
       "placeholder": "ටොගල්"
     },
     "quote": {
       "label": "උද්ධෘතය",
-      "description": "උද්ධෘතයක් සටහන් කරන්න",
+      "description": "කෙනෙකුගේ වචන වෙන් කර දක්වන්න",
       "placeholder": "හිස් උද්ධෘතය"
     },
     "callout": {
-      "label": "ඉස්මතු කිරීම",
-      "description": "ලේඛනය කැපී පෙනෙන්නට සලස්වන්න",
+      "label": "ඉස්මතු කොටුව",
+      "description": "වර්ණවත් කොටුවක සටහනක් තබන්න",
       "placeholder": "යමක් ලියන්න…"
     },
     "divider": {
       "label": "බෙදුම් රේඛාව",
-      "description": "බ්ලොක් දෘශ්‍යව වෙන් කරන්න"
+      "description": "බ්ලොක් අතර රේඛාවක් අඳින්න"
     },
     "code": {
       "label": "කේතය",
-      "description": "කේත කොටසක් සටහන් කරන්න"
+      "description": "ව්‍යාකරණ ඉස්මතු කිරීම සහිතව කේතය පෙන්වන්න"
     },
     "equation": {
       "label": "බ්ලොක් සමීකරණය",
-      "description": "ස්වාධීන ගණිත සමීකරණයක් පෙන්වන්න"
+      "description": "වෙනම පේළියක ගණිත සමීකරණයක් ලියන්න"
     },
     "table_of_contents": {
-      "label": "අන්තර්ගත වගුව",
-      "description": "ඔබේ පිටුවේ දළ සටහනක් පෙන්වන්න"
+      "label": "පටුන",
+      "description": "මෙම පිටුවේ ශීර්ෂ සබැඳි ලෙස ලැයිස්තුගත කරන්න"
     },
     "synced_block": {
       "label": "සමමුහුර්ත බ්ලොක්",
-      "description": "පිටු හරහා අන්තර්ගතය සමමුහුර්ත කරන්න"
+      "description": "එකම අන්තර්ගතය ස්ථාන කිහිපයක පෙන්වන්න"
     },
     "button": {
       "label": "බොත්තම",
-      "description": "එක් ක්ලික් එකකින් අභිරුචි ස්වයංක්‍රීයකරණ ක්‍රියාත්මක කරන්න"
+      "description": "එක් ක්ලික් කිරීමකින් පියවර කිහිපයක් ක්‍රියාත්මක කරන්න"
     },
     "tab": {
       "label": "ටැබ්",
-      "description": "ටැබ් තුළ අන්තර්ගතය සංවිධානය කරන්න",
+      "description": "අන්තර්ගතය ටැබ්වලට බෙදන්න",
       "placeholder": "ටැබ්"
     },
     "breadcrumb": {
-      "label": "සංචාලන මාර්ගය",
-      "description": "වත්මන් පිටුවේ ස්ථානය පෙන්වන්න"
+      "label": "පිටු මාර්ගය",
+      "description": "මෙම පිටුව අයත් වන ඉහළ පිටු පෙන්වන්න"
     },
     "action_copy_link": {
       "label": "බ්ලොක් සබැඳිය පිටපත් කරන්න",
@@ -125,7 +125,7 @@
       "description": ""
     },
     "action_move_to": {
-      "label": "වෙත ගෙනයන්න",
+      "label": "වෙත ගෙන යන්න",
       "description": ""
     },
     "action_present": {
@@ -137,136 +137,136 @@
     },
     "simple_table": {
       "label": "වගුව",
-      "description": "ඔබේ පිටුවට සරල වගු අන්තර්ගතයක් එක් කරන්න"
+      "description": "දත්ත සමුදායක් නොමැතිව පෙළේ පේළි සහ තීරු"
     },
     "column_list_2": {
       "label": "තීරු 2",
-      "description": "බ්ලොක් තීරු 2ක් සාදන්න"
+      "description": "බ්ලොක් තීරු 2කට බෙදා තබන්න"
     },
     "column_list_3": {
       "label": "තීරු 3",
-      "description": "බ්ලොක් තීරු 3ක් සාදන්න"
+      "description": "බ්ලොක් තීරු 3කට බෙදා තබන්න"
     },
     "column_list_4": {
       "label": "තීරු 4",
-      "description": "බ්ලොක් තීරු 4ක් සාදන්න"
+      "description": "බ්ලොක් තීරු 4කට බෙදා තබන්න"
     },
     "column_list_5": {
       "label": "තීරු 5",
-      "description": "බ්ලොක්වලින් යුත් තීරු 5ක් සාදන්න"
+      "description": "බ්ලොක් තීරු 5කට බෙදා තබන්න"
     },
     "code_mermaid": {
       "label": "කේතය - Mermaid",
-      "description": "කේතය ලිවීමෙන් රූප සටහනක් සාදන්න"
+      "description": "Mermaid කේතයෙන් රූප සටහනක් අඳින්න"
     },
     "image": {
       "label": "රූපය",
-      "description": "උඩුගත කරන්න හෝ සබැඳියකින් කාවැද්දන්න"
+      "description": "ඔබේ උපාංගයෙන් හෝ සබැඳියකින් පින්තූරයක් එක් කරන්න"
     },
     "video": {
       "label": "වීඩියෝව",
-      "description": "YouTube, Vimeo වෙතින් කාවැද්දන්න…"
+      "description": "උඩුගත කළ වීඩියෝවක් හෝ YouTube සබැඳියක් වාදනය කරන්න"
     },
     "audio": {
       "label": "ශ්‍රව්‍ය",
-      "description": "SoundCloud, Spotify වෙතින් කාවැද්දන්න…"
+      "description": "උඩුගත කළ ශබ්ද ගොනුවක් හෝ Spotify සබැඳියක් වාදනය කරන්න"
     },
     "bookmark": {
-      "label": "වෙබ් පුස්තක සලකුණ",
-      "description": "සබැඳියක් දෘශ්‍ය පුස්තක සලකුණක් ලෙස සුරකින්න"
+      "label": "වෙබ් පිටුසලකුණ",
+      "description": "සබැඳියක් පෙරදසුනක් සහිත කාඩ්පතක් ලෙස පෙන්වන්න"
     },
     "embed": {
       "label": "කාවැද්දීම",
-      "description": "PDF, Google Maps සහ තවත් දේ සඳහා"
+      "description": "තවත් අඩවියක අන්තර්ගතය පිටුවේ පෙන්වන්න"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML ගොනුවක් උඩුගත කරන්න හෝ සම්බන්ධ කරන්න"
+      "description": "ඔබ උඩුගත කරන හෝ සබැඳි කරන HTML ගොනුවක් පෙන්වන්න"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc, Google Sheet වැනි ඒවා කාවැද්දන්න…"
+      "description": "Google Drive වෙතින් ගොනුවක් පෙන්වන්න"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google Maps සිතියමක් කාවැද්දන්න"
+      "description": "Google Maps හි ස්ථානයක් පෙන්වන්න"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma ගොනුවක් කාවැද්දන්න"
+      "description": "Figma නිර්මාණයක් පෙන්වන්න"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro පුවරුවක් කාවැද්දන්න"
+      "description": "Miro පුවරුවක් පිටුවේ පෙන්වන්න"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw සුදු පුවරුවක් කාවැද්දන්න"
+      "description": "Excalidraw චිත්‍රයක් පෙන්වන්න"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom පටිගත කිරීමක් කාවැද්දන්න"
+      "description": "Loom වීඩියෝවක් වාදනය කරන්න"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform එකක් කාවැද්දන්න"
+      "description": "මිනිසුන්ට මෙහි Typeform එකක් පිරවීමට ඉඩ දෙන්න"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen කාවැද්දන්න"
+      "description": "පිටුවේ CodePen එකක් ධාවනය කරන්න"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl එකක් කාවැද්දන්න"
+      "description": "Replit ව්‍යාපෘතියක් පෙන්වන්න"
     },
     "file": {
       "label": "ගොනුව",
       "insertLabel": "ගොනුව",
-      "description": "උඩුගත කරන්න හෝ සබැඳියකින් කාවැද්දන්න"
+      "description": "ඔබේ උපාංගයෙන් හෝ සබැඳියකින් ගොනුවක් අමුණන්න"
     },
     "child_database": {
-      "label": "දත්ත සමුදාය - සම්පූර්ණ පිටුව",
-      "description": "නව දත්ත සමුදායක් උප පිටුවක් ලෙස එක් කරන්න"
+      "label": "පූර්ණ පිටු දත්ත සමුදාය",
+      "description": "වෙනම පිටුවක දත්ත සමුදායක් ආරම්භ කරන්න"
     },
     "inline_database": {
-      "label": "දත්ත සමුදාය - ඉන්ලයින්",
+      "label": "පිටුව තුළ දත්ත සමුදාය",
       "description": "නව දත්ත සමුදායක් මෙම පිටුව තුළම තබන්න"
     },
     "inline_database_table": {
       "label": "වගු දර්ශනය",
-      "description": "නව දත්ත මූලාශ්‍රයක හෝ ඔබට දැනටමත් ඇති එකක වගු දසුන"
+      "description": "නව දත්ත මූලාශ්‍රයක හෝ ඔබට දැනටමත් ඇති එකක වගු දර්ශනය"
     },
     "inline_database_board": {
       "label": "පුවරු දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා කන්බාන් පුවරු දර්ශනයක් සාදන්න"
+      "description": "පිටු, තීරු අතරට ගෙන යන කාඩ්පත් ලෙස බලන්න"
     },
     "inline_database_list": {
       "label": "ලැයිස්තු දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා ලැයිස්තු දර්ශනයක් සාදන්න"
+      "description": "පිටු සරල ලැයිස්තුවක් ලෙස බලන්න"
     },
     "inline_database_timeline": {
       "label": "කාලරේඛා දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා කාලරේඛා දර්ශනයක් සාදන්න"
+      "description": "පිටු, ආරම්භක දිනයේ සිට අවසන් දිනය දක්වා තීරු ලෙස බලන්න"
     },
     "inline_database_calendar": {
-      "label": "දින දර්ශන දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා දින දර්ශන දර්ශනයක් සාදන්න"
+      "label": "දින දර්ශනය",
+      "description": "දින දර්ශනයක දිනය අනුව පිටු බලන්න"
     },
     "inline_database_gallery": {
       "label": "ගැලරි දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා ගැලරි දර්ශනයක් සාදන්න"
+      "description": "පින්තූර සහිත කාඩ්පත් ලෙස පිටු පිරික්සන්න"
     },
     "inline_database_feed": {
       "label": "ෆීඩ් දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා ෆීඩ් දර්ශනයක් සාදන්න"
+      "description": "පිටු එකින් එක කියවන්න"
     },
     "inline_database_dashboard": {
-      "label": "ඩැෂ්බෝඩ් දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා ඩැෂ්බෝඩ් දර්ශනයක් සාදන්න"
+      "label": "උපකරණ පුවරු දර්ශනය",
+      "description": "ප්‍රස්තාර සහ දර්ශන කිහිපයක් එකම තිරයක තබා ගන්න"
     },
     "inline_database_map": {
       "label": "සිතියම් දර්ශනය",
-      "description": "දත්ත සමුදාය සඳහා සිතියම් දර්ශනයක් සාදන්න"
+      "description": "ස්ථානය අනුව සිතියමක පිටු බලන්න"
     },
     "chart_bar": {
       "label": "සිරස් තීරු ප්‍රස්තාරය",
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "රේඛා ප්‍රස්තාරය",
-      "description": "දත්ත සමුදායකින් රේඛා ප්‍රස්තාරයක් සාදන්න."
+      "description": "දත්ත සමුදායේ අගයන් රේඛාවක් ලෙස පෙන්වන්න"
     },
     "chart_donut": {
       "label": "ඩෝනට් ප්‍රස්තාරය",
-      "description": "දත්ත සමුදායකින් ඩෝනට් ප්‍රස්තාරයක් සාදන්න."
+      "description": "මුළු එකතුවක් කොටස්වලට බෙදෙන ආකාරය වළල්ලක් ලෙස පෙන්වන්න"
     },
     "chart_number": {
       "label": "සංඛ්‍යා ප්‍රස්තාරය",
-      "description": "දත්ත සමුදායකින් සංඛ්‍යා ප්‍රස්තාරයක් සාදන්න."
+      "description": "ගණන, මුළු එකතුව හෝ සාමාන්‍යය එක් අංකයක් ලෙස පෙන්වන්න"
     },
     "inline_database_form": {
       "label": "පෝරමය",
-      "description": "මුල සිට පෝරමයක් සාදන්න."
+      "description": "දත්ත සමුදායක පිළිතුරු රැස් කරන්න"
     },
     "inline_database_linked": {
       "label": "දත්ත මූලාශ්‍රයේ සම්බන්ධිත දර්ශනය",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF එකක් කාවැද්දන්න"
+      "description": "PDF එකක් පිටුවේම කියවන්න"
     },
     "inline_person": {
       "label": "පුද්ගලයෙකු සඳහන් කරන්න",
-      "description": "දැනුම්දීමක් ලැබෙන පරිදි කෙනෙකුට පණිවිඩයක් යවන්න"
+      "description": "යමෙකු සඳහන් කර ඔවුන්ට දැනුම් දෙන්න"
     },
     "inline_page": {
       "label": "පිටුවක් හෝ දත්ත මූලාශ්‍රයක් සඳහන් කරන්න",
-      "description": "ඔබේ පෙළෙහි පිටුවකට හෝ දත්ත මූලාශ්‍රයකට සබැඳියක් තබන්න."
+      "description": "ඔබේ පෙළෙහි පිටුවකට හෝ දත්ත මූලාශ්‍රයකට සබැඳියක් තබන්න"
     },
     "inline_date": {
       "label": "දිනය හෝ මතක් කිරීම",
-      "description": "පෙළෙහි දිනයක් හෝ මතක් කිරීමක් ඇතුළත් කරන්න"
+      "description": "ඔබ කැමති නම් මතක් කිරීමක් සමඟ දිනයක් එක් කරන්න"
     },
     "inline_emoji": {
       "label": "ඉමෝජි",
-      "description": "ඉමෝජියක් සොයා එය ඔබේ පෙළට එක් කරන්න."
+      "description": "ඉමෝජියක් සොයා එය ඔබේ පෙළට එක් කරන්න"
     },
     "inline_equation": {
       "label": "පේළිගත සමීකරණය",
-      "description": "පෙළෙහි ගණිතමය සංකේත ඇතුළත් කරන්න"
+      "description": "වාක්‍යයක් තුළ ගණිත සමීකරණයක් ලියන්න"
     },
     "turn_into": {
       "label": "බවට හරවන්න",
@@ -410,7 +410,7 @@
     },
     "import_markdown": {
       "label": "පෙළ සහ Markdown",
-      "description": "පෙළ සහ Markdown ගොනු Leafen පිටු බවට පත් කරන්න."
+      "description": "පෙළ සහ Markdown ගොනු Leafen පිටු බවට පත් කරන්න"
     },
     "import_word": {
       "label": "Word",

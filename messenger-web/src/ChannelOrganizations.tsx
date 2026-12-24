@@ -1,11 +1,12 @@
-// A shared channel's organizations in its details' Settings tab, as Slack's
-// "Organizations": those of other servers connected in it, and, for an
-// administrator of the workspace keeping it, removing one from this channel
-// alone at its ⋯ — asked first; the organization keeps its archived copy. In
-// another organization's channel, its administrator removes their own
-// organization the same way ("remove your organization"), keeping theirs.
+// A shared channel's organizations in its details' Settings tab: those of other
+// servers connected in it, and, for an administrator of the workspace keeping
+// it, removing one from this channel alone at its ⋯ — asked first; the
+// organization keeps its archived copy. In another organization's channel, its
+// administrator removes their own organization the same way ("remove your
+// organization"), keeping theirs.
 import { useEffect, useState } from "react";
 
+import { AT, channelTextOf, ChannelWordsOf } from "./channelMark";
 import { act } from "./act";
 import { callMethod, list } from "./api";
 import type { Info } from "./ChannelEdit";
@@ -31,7 +32,7 @@ export function ChannelOrganizations(props: {
   useEffect(() => {
     if (!props.admin || ids.length === 0) return;
     void callMethod("team.externalTeams.list").then((answer) => {
-      const known = list<{ team_id: string; team_name: string }>(answer, "organizations") ?? [];
+      const known = list(answer, "organizations") ?? [];
       setNames(Object.fromEntries(known.map((one) => [one.team_id, one.team_name])));
     });
   }, [props.admin, ids.join()]);
@@ -68,7 +69,8 @@ export function ChannelOrganizations(props: {
         </div>
       ))}
       {removing && (
-        <Confirm t={t} danger title={t("connRemoveAsk", { name: nameOf(removing), channel: channel.name })} help={t("connRemoveHelp")} yes={t("connRemoveYes")}
+        <Confirm t={t} danger title={channelTextOf(channel.id, t("connRemoveAsk", { name: nameOf(removing), channel: AT }), channel.name)}
+          head={<ChannelWordsOf id={channel.id} said={t("connRemoveAsk", { name: nameOf(removing), channel: AT })} name={channel.name} size={18} />} help={t("connRemoveHelp")} yes={t("connRemoveYes")}
           onClose={() => setRemoving("")} onYes={() => void remove(removing)} />
       )}
     </div>

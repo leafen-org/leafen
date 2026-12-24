@@ -12,6 +12,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // leafen_connection_requests lets an agent already connected allow another
@@ -71,7 +73,7 @@ func mcpDeviceAsk(ctx context.Context, app core.App, request mcpDeviceConnection
 	account := mcpDeviceAccountName(app, plan.OwnerID)
 	when := mcpDeviceAskNow.in(language)
 	if minutes := int(time.Since(time.UnixMilli(request.CreatedAt)).Minutes()); minutes >= 1 {
-		when = fmt.Sprintf(mcpDeviceAskMinutes.in(language), minutes)
+		when = countwords.Sprintf(mcpDeviceAskMinutes.in(language), minutes)
 	}
 	from := writtenAddressPlace(request.RequestIP, language)
 	return personAsk{

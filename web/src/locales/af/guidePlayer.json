@@ -1,6 +1,6 @@
 {
   "play": "Speel",
-  "pause": "Pouse",
+  "pause": "Pouseer",
   "prev": "Vorige stap",
   "next": "Volgende stap",
   "stepLabel": "Stap {{n}} van {{total}}",

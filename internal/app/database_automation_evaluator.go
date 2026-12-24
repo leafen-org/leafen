@@ -1,7 +1,7 @@
 package app
 
 import (
-	"context"
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -61,6 +61,8 @@ type databaseAutomationEvaluationState struct {
 	graphChange *databaseAutomationGraphChange
 	// rowsAdded are when the rows an edit is about were added (databaseAutomationEditFoldedIntoAdding).
 	rowsAdded map[string]int64
+	// held are the automations a step of which meets a held page now (database_automation_held.go).
+	held databaseAutomationsHeld
 }
 
 type databaseAutomationRowHeader struct {
@@ -79,33 +81,8 @@ func newDatabaseAutomationEvaluationState(graphChange *databaseAutomationGraphCh
 		statusProperties: map[string]storedDatabaseQueryProperty{},
 		graphChange:      graphChange,
 		rowsAdded:        map[string]int64{},
+		held:             databaseAutomationsHeld{},
 	}
-}
-
-func (r *durableJobRunner) applyDatabaseAutomationEventChunk(ctx context.Context, job storedJob) error {
-	if r.ygo == nil {
-		return errDatabaseAutomationUnavailable
-	}
-	var graphChange *databaseAutomationGraphChange
-	err := r.ygo.mutateRoomDocumentContext(
-		ctx,
-		job.PageID,
-		func(_ context.Context, txApp core.App, doc *crdt.Doc) (bool, error) {
-			graphChange = &databaseAutomationGraphChange{}
-			return evaluateDatabaseAutomationJobChunk(txApp, doc, job.ID, graphChange)
-		},
-		// What the automations changed reaches the page's open readers as a
-		// person's change does (2026-10-30: it showed only on reload), saying
-		// what it changed so they read that alone.
-		func(_ context.Context, txApp core.App, update, _ []byte) error {
-			return recordDatabaseAutomationGraphChange(txApp, job.Owner, job.PageID,
-				"database-automation:"+job.ID+":"+newDiagnosticReference(), update, graphChange)
-		},
-	)
-	if err == nil {
-		r.notify()
-	}
-	return err
 }
 
 // evaluateDatabaseAutomationJobChunk evaluates a chunk of a run's events
@@ -120,19 +97,8 @@ func evaluateDatabaseAutomationJobChunk(txApp core.App, doc *crdt.Doc, jobID str
 	if err != nil || current.Kind != databaseAutomationEventJobKind {
 		return false, err
 	}
-	fenced, err := blockMovePageFenceActive(txApp, current.PageID)
-	if err != nil {
-		return false, err
-	}
-	if fenced {
-		now := time.Now().UTC()
-		_, err = txApp.DB().NewQuery(`
-			UPDATE {{leafen_jobs}} SET [[not_before]]={:notBefore},[[updated]]={:updated}
-			WHERE [[id]]={:id} AND [[status]]='queued'
-		`).Bind(dbx.Params{
-			"notBefore": now.Add(durableJobReadyDelay).UnixMilli(),
-			"updated":   now.UnixMilli(), "id": current.ID,
-		}).Execute()
+	// Held for a while, its page takes its automations' changes once that is over.
+	if waits, err := waitsOutPageHold(txApp, current.ID, current.PageID); err != nil || waits {
 		return false, err
 	}
 	var sourceTrashed int
@@ -146,40 +112,15 @@ func evaluateDatabaseAutomationJobChunk(txApp core.App, doc *crdt.Doc, jobID str
 		return false, err
 	}
 	if sourceTrashed == 1 {
-		now := time.Now().UTC()
-		_, err = txApp.DB().NewQuery(`
-			UPDATE {{leafen_jobs}} SET [[not_before]]={:notBefore},[[updated]]={:updated}
-			WHERE [[id]]={:id} AND [[status]]='queued'
-		`).Bind(dbx.Params{
-			"notBefore": now.Add(durableJobReadyDelay).UnixMilli(),
-			"updated":   now.UnixMilli(), "id": current.ID,
-		}).Execute()
-		return false, err
+		return false, putOffJob(txApp, current.ID, durableJobReadyDelay)
 	}
-	candidates, err := loadDatabaseAutomationEvaluationCandidates(txApp, current.ID)
-	if err != nil {
-		return false, err
-	}
-	gone, err := refreshDatabaseAutomationAddedPages(txApp, candidates)
-	if err != nil {
-		return false, err
-	}
-	changed := false
 	state := newDatabaseAutomationEvaluationState(graphChange)
-	for index, candidate := range candidates {
-		if gone[index] {
-			if err := insertDatabaseAutomationOutcome(txApp, candidate, databaseAutomationOutcomeStale, "", "{}"); err != nil {
-				return false, err
-			}
-			continue
-		}
-		applied, err := evaluateDatabaseAutomationCandidate(txApp, doc, state, candidate)
-		if err != nil {
-			return false, err
-		}
-		changed = changed || applied
+	chunk, err := state.evaluateNext(txApp, doc, current.ID)
+	if err != nil {
+		return false, err
 	}
-	remaining, err := hasDatabaseAutomationEvaluationCandidates(txApp, current.ID)
+	changed := chunk.changed
+	remaining, err := hasDatabaseAutomationEvaluationCandidates(txApp, current.ID, state.held.definitions())
 	if err != nil {
 		return false, err
 	}
@@ -187,17 +128,18 @@ func evaluateDatabaseAutomationJobChunk(txApp core.App, doc *crdt.Doc, jobID str
 	status := durableJobStatusCompleted
 	notBefore := now
 	processed := current.Processed
-	if remaining {
+	switch {
+	case remaining:
 		status = durableJobStatusQueued
 		notBefore = time.UnixMilli(now).Add(durableJobReadyDelay).UnixMilli()
-	} else {
+	case len(state.held) > 0:
+		// Only those whose step meets a held page are left (database_automation_held.go).
+		status, remaining = durableJobStatusQueued, true
+		notBefore = time.UnixMilli(now).Add(state.held.wait()).UnixMilli()
+	default:
 		processed = current.Total
 	}
-	cursor := current.Cursor
-	if len(candidates) > 0 {
-		last := candidates[len(candidates)-1]
-		cursor = last.EventID + "\x00" + last.DefinitionID
-	}
+	cursor := cmp.Or(chunk.cursor, current.Cursor)
 	_, err = txApp.DB().NewQuery(`
 		UPDATE {{leafen_jobs}} SET [[status]] = {:status}, [[not_before]] = {:notBefore},
 			[[cursor]] = {:cursor}, [[processed_items]] = {:processed},
@@ -256,6 +198,7 @@ func evaluateDatabaseAutomationCandidate(
 			// who may edit only the row, or read only the database, sets it
 			// off without stopping it for everyone.
 			reason, detail := databaseAutomationPausedReasonPermission, ""
+			var stopped error
 			authorization, err := state.authorize(app, candidate)
 			// dropped read: words of the pause only; unread, it is paused for permission
 			if err == nil {
@@ -285,7 +228,7 @@ func evaluateDatabaseAutomationCandidate(
 							ActorID: candidate.ActorID,
 						}
 						outcomeID := automationStableID("hao", candidate.EventID, candidate.DefinitionID)
-						if databaseAutomationHasStructuredFilter(normalized.Document) {
+						if databaseAutomationRunsInTurns(normalized.Document) {
 							changed, pending, result, err := advanceDatabaseAutomationFilteredActions(app, doc, state, authorization, candidate, source, normalized, outcomeID)
 							if err == nil {
 								if pending {
@@ -303,7 +246,7 @@ func evaluateDatabaseAutomationCandidate(
 							app, authorization, source, normalized.Document, outcomeID,
 							time.UnixMilli(candidate.EventCreated).UTC(),
 						)
-						detail = databaseAutomationPausedDetail(planErr)
+						detail, stopped = databaseAutomationPausedDetail(planErr), planErr
 						if planErr == nil {
 							dlpScanner, dlpErr := state.dlpScanner(app, authorization)
 							if dlpErr != nil {
@@ -343,6 +286,12 @@ func evaluateDatabaseAutomationCandidate(
 						}
 					}
 				}
+			}
+			if databaseClosureAheadOf(app).asked() {
+				return false, errDatabaseClosureAhead
+			}
+			if held := databaseAutomationHeldBy(stopped); held != nil {
+				return false, held
 			}
 			status = databaseAutomationOutcomePaused
 			paused, err := pauseDatabaseAutomationDefinition(app, candidate, reason, detail)
@@ -467,15 +416,13 @@ func databaseAutomationViewMatches(
 		SubitemParentID: header.SubitemParentID, SubitemChildCount: header.SubitemChildCount,
 		Values: values, Computed: map[string]databaseComputedValue{},
 	}
-	boundedRows, dependencyIDs, err := boundedDatabaseQueryRows([]storedDatabaseQueryRow{row}, queryContext)
-	if err != nil || len(boundedRows) != 1 {
-		if err != nil {
-			return false, err
-		}
-		return false, failedBecause(errDatabaseAutomationUnavailable, err)
-	}
-	dependencies, err := loadDatabaseQueryComputedRowsByID(
-		app, candidate.OwnerID, queryContext.readablePages(candidate.PageID), dependencyIDs,
+	// The view's conditions read the row's formulas and rollups as its page
+	// works them out, from every related row they reach, however many
+	// (database_row_dependency_closure.go): read up to a hundred, a row
+	// related to more failed the automation, and a rollup through a related
+	// row's relation read that row without it.
+	dependencies, err := loadDatabaseRowWholeDependencyClosure(
+		app, candidate.OwnerID, candidate.PageID, row, queryContext, nil,
 	)
 	if err != nil {
 		return false, err

@@ -16,9 +16,9 @@ let timer = 0;
 
 const themeNow = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
-/** The address of the drive's dialog or pane for the file, framed, in the page's theme; `ahead` for a frame loaded ahead. */
-export const framedAddress = (fileId: string, dialog: string, theme = themeNow()) =>
-  `/drive/file/d/${encodeURIComponent(fileId)}/view?${new URLSearchParams({ framed: "1", dialog, theme })}`;
+/** The address of the drive's dialog or pane for the file, framed, in the page's theme, with `more` of what it opens at; `ahead` for a frame loaded ahead. */
+export const framedAddress = (fileId: string, dialog: string, more: Record<string, string> = {}) =>
+  `/drive/file/d/${encodeURIComponent(fileId)}/view?${new URLSearchParams({ framed: "1", dialog, theme: themeNow(), ...more })}`;
 
 window.addEventListener("message", (event: MessageEvent) => {
   if (!ahead || event.origin !== window.location.origin || event.source !== ahead.frame.contentWindow) return;

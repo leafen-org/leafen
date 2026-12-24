@@ -1,8 +1,8 @@
 {
   "empty": {
-    "title": "Chybí vlastnost data",
-    "description": "Časová osa zobrazuje stránky podle data, takže potřebuje vlastnost data.",
-    "add": "Chcete-li zobrazit tuto časovou osu, <add>přidejte vlastnost data</add> do databáze."
+    "title": "Chybí vlastnost Datum",
+    "description": "Časová osa zobrazuje stránky podle data, takže potřebuje vlastnost Datum.",
+    "add": "Chcete-li zobrazit tuto časovou osu, <add>přidejte do databáze vlastnost Datum</add>."
   },
   "zoom": {
     "ariaLabel": "Přiblížení časové osy",

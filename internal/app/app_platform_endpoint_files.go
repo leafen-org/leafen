@@ -105,7 +105,9 @@ func spoolAppEndpointBody(app core.App, head []byte, rest io.Reader) (*os.File, 
 		os.Remove(spool.Name())
 		return nil, 0, err
 	}
-	if _, err := spool.Write(head); err != nil {
+	// Handed to the disk a window at a time (stored_file_write_pace.go).
+	paced := &pacedSpoolWriter{file: spool}
+	if _, err := paced.Write(head); err != nil {
 		return discard(err)
 	}
 	// A body is kept only while the disk stays above its floor
@@ -116,7 +118,7 @@ func spoolAppEndpointBody(app core.App, head []byte, rest io.Reader) (*os.File, 
 	if known && room/3 < limit {
 		limit = room / 3
 	}
-	copied, err := io.Copy(spool, io.LimitReader(rest, limit-int64(len(head))+1))
+	copied, err := io.Copy(paced, io.LimitReader(rest, limit-int64(len(head))+1))
 	if err != nil {
 		return discard(err)
 	}
@@ -244,6 +246,7 @@ func joinAppEndpointFiles(app core.App, actor, target appEndpointActor, request 
 		spool.Close()
 		os.Remove(spool.Name())
 	}()
+	paced := pacedSpoolFrom(spool, size)
 	for _, fileID := range request.Files {
 		read, err := authorizeAppEndpointFile(app, actor, fileID)
 		if err != nil {
@@ -252,7 +255,7 @@ func joinAppEndpointFiles(app core.App, actor, target appEndpointActor, request 
 		reader, err := read.Filesystem.GetReader(read.Record.BaseFilesPath() + "/" + read.Record.GetString("blob"))
 		if err == nil {
 			var copied int64
-			copied, err = io.Copy(spool, io.LimitReader(reader, fileTransferMaxFileBytes-size+1))
+			copied, err = io.Copy(paced, io.LimitReader(reader, fileTransferMaxFileBytes-size+1))
 			size += copied
 			reader.Close()
 		}

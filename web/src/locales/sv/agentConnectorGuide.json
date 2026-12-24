@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Lägg till en anpassad anslutning",
-        "caption": "I Claude på webben eller i datorversionen öppnar du Anpassa → Anslutningar och sedan + Lägg till → Lägg till anpassad anslutning."
+        "caption": "I Claude på webben eller i datorversionen öppnar du Customize → Connectors och sedan + Add → Add custom connector."
       },
       "address": {
         "title": "Namn och adress",
-        "caption": "Skriv ett namn, klistra in adressen i Webbadress för MCP-server och tryck på Fortsätt."
+        "caption": "Skriv ett namn, klistra in adressen i ”MCP server URL” och tryck på ”Continue”."
       },
       "auth": {
         "title": "Hur den loggar in",
-        "caption": "Under Autentisering behåller du Logga in nu; under OAuth-klient väljer du Registrera automatiskt. Tryck på Lägg till."
+        "caption": "Under ”Authentication” behåller du ”Sign in now”; under ”OAuth client” väljer du ”Register automatically”. Tryck på ”Add”."
       },
       "connect": {
         "title": "Anslut",
-        "caption": "Leafen finns nu i listan. Tryck på Anslut bredvid den."
+        "caption": "Leafen finns nu i listan. Tryck på ”Connect” bredvid den."
       },
       "done": {
         "title": "Ansluten",
@@ -46,74 +46,74 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Nytt",
-      "search": "Sök",
-      "projects": "Projekt",
-      "artifacts": "Artefakter",
-      "customize": "Anpassa",
-      "skills": "Färdigheter",
-      "connectors": "Anslutningar",
-      "plugins": "Tillägg",
-      "yours": "Dina",
-      "discover": "Upptäck",
-      "add": "Lägg till",
-      "addCustom": "Lägg till anpassad anslutning",
-      "connector": "Anslutning",
-      "type": "Typ",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
       "status": "Status",
-      "web": "Webb",
-      "connect": "Anslut",
-      "intro": "Anslut Claude till dina data och verktyg.",
-      "name": "Namn",
-      "nameHint": "Visas i anslutningslistan.",
-      "url": "Webbadress för MCP-server",
-      "urlHint": "HTTPS-adressen där servern tar emot MCP-förfrågningar, till exempel https://mcp.example.com/mcp.",
-      "cancel": "Avbryt",
-      "continue": "Fortsätt",
-      "authentication": "Autentisering",
-      "signInNow": "Logga in nu",
-      "signInWhenNeeded": "Logga in vid behov",
-      "noSignIn": "Ingen inloggning",
-      "oauthClient": "OAuth-klient",
-      "publishedIdentity": "Använd Claudes publicerade identitet",
-      "recommended": "Rekommenderad",
-      "registerAutomatically": "Registrera automatiskt",
-      "ownClient": "Använd din egen OAuth-klient",
-      "connected": "Ansluten till {{name}}."
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Lägg till anpassad MCP-server",
-        "caption": "I ChatGPT på webben: öppna Plugin, tryck på + och välj Lägg till anpassad MCP-server. Det visas när din plan och arbetsyta tillåter det."
+        "caption": "I ChatGPT på webben öppnar du Tillägg, trycker på + och väljer Lägg till anpassad MCP-server. Det visas när din plan och arbetsyta tillåter det."
       },
       "address": {
         "title": "Namn och adress",
-        "caption": "Ange ett namn, klistra in adressen under Anslutning, välj OAuth, markera Jag förstår och vill fortsätta och tryck sedan på Skapa som plugin."
+        "caption": "Ange ett namn, klistra in adressen under Anslutning, välj OAuth, markera Jag förstår och vill fortsätta och tryck sedan på Skapa som tillägg."
       },
       "done": {
         "title": "Använd det i en chatt",
-        "caption": "Installera pluginet, skriv sedan @ i en ny chatt och välj Leafen."
+        "caption": "Installera tillägget, skriv sedan @ i en ny chatt och välj Leafen."
       }
     },
     "mock": {
       "address": "chatgpt.com/plugins",
       "newChat": "Ny chatt",
       "images": "Bilder",
-      "plugins": "Plugin",
+      "plugins": "Tillägg",
       "settings": "Inställningar",
-      "searchPlugins": "Sök plugin",
+      "searchPlugins": "Sök tillägg",
       "addServer": "Lägg till anpassad MCP-server",
       "name": "Namn",
       "connection": "Anslutning",
-      "url": "Webbadress för MCP-server",
+      "url": "MCP-serverns webbadress",
       "authentication": "Autentisering",
       "oauth": "OAuth",
       "understand": "Jag förstår och vill fortsätta",
-      "create": "Skapa som ett plugin"
+      "create": "Skapa som tillägg"
     }
   },
   "shows": "Lägger till Leafen i {{app}}",
-  "claudePort": "Claudes anslutning kan inte ansluta till den här adressen på port {{port}}. Stegen för att lägga till den i Claude visas på en adress på port 443."
+  "claudePort": "Claudes anslutning kan inte ansluta till den här adressen på port {{port}}. Stegen för att lägga till den i Claude visas när du öppnar Leafen på en adress med port 443."
 }

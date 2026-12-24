@@ -42,7 +42,7 @@ export function AutomationMentionMenu({ menu, names, properties, snapshot }: {
       return fields.filter(({ label }) => shown(label)).map(({ property, label }) => ({
         kind: "automation", id: `property:${property.id}`, label, description: "", icon: "", groupLabel: "",
         token: `triggerPage.prop(${JSON.stringify(property.name)})`, tokenType: property.type,
-        chip: t(ownPage ? "thisPageProperty" : "triggerPageProperty", { name: label }),
+        chip: t(ownPage ? "thisPageProperty" : "triggerPageProperty", { name: label, copied: true }),
       }));
     }
     const labels = blockItemLabels();

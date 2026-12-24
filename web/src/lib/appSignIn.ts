@@ -113,12 +113,13 @@ let current: { bridge: SignInBridge; id: string } | null = null;
 /**
  * Signs in through a server's sign-in address in the system's browser,
  * giving the completion code that came back (named code, or samlCompletion
- * for SAML) with the verifier that exchanges it, or null when the sign-in
+ * for SAML, reauthCompletion for a company's login gone through again to
+ * confirm it's the person) with the verifier that exchanges it, or null when the sign-in
  * ended without one. A sign-in started again ends the one before.
  */
 export async function signInThroughApp(
   start: string,
-  codeName: "code" | "samlCompletion" | "passkeyCompletion" | "appSignIn" = "code",
+  codeName: "code" | "samlCompletion" | "passkeyCompletion" | "reauthCompletion" | "appSignIn" = "code",
   signal?: AbortSignal,
 ): Promise<{ code: string; verifier: string } | null> {
   if (signal?.aborted) return null;
@@ -144,6 +145,21 @@ export async function signInThroughApp(
     signal?.removeEventListener("abort", cancel);
     if (current?.id === begun.id) current = null;
   }
+}
+
+// What leaving waits for at most: the app answers in a moment.
+const GIVE_UP_WAIT_MS = 1_000;
+
+/**
+ * Gives up the sign-in the app waits for, as the page that began it goes.
+ * Told before it goes, since what a page sends as it goes doesn't reach the
+ * app: whoever then finishes the sign-in in the browser is told it was given
+ * up, not to come back to one no page waits for.
+ */
+export async function giveUpSignInThroughApp(): Promise<void> {
+  if (!current) return;
+  const { bridge: signIn, id } = current;
+  await Promise.race([signIn.cancel(id).catch(() => undefined), new Promise((done) => { setTimeout(done, GIVE_UP_WAIT_MS); })]);
 }
 
 /** The app as the server's "register this app" page names it. */

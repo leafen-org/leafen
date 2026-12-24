@@ -3,14 +3,20 @@
 // so an app that carries the office takes its words and no one else's.
 // English comes with the screens, as what any word falls back to; another
 // language's words are fetched as the person's page starts, theirs alone.
+// A line that counts has a form a key (countedWords.ts) and is asked for by
+// its line, with `count`.
 import { useEffect, useState } from "react";
+import { lineWords, numberText, valueInLine, type AskedWith, type LineOf } from "@leafen/shared-web/countedWords";
+import { readWriting } from "@leafen/shared-web/languageWriting";
 import en from "./locales/en/office.json";
 
-export type MessageKey = keyof typeof en;
-type Words = Partial<Record<MessageKey, string>>;
+export type MessageKey = LineOf<keyof typeof en>;
+type Words = Partial<Record<string, string>>;
 
 const bundles = import.meta.glob<{ default: Words }>(["./locales/*/office.json", "!./locales/en/office.json"]);
 const pathOf = (language: string) => `./locales/${language}/office.json`;
+/** A language's words, once the browser writes its days and numbers too (languageWriting.ts). */
+const wordsOf = (bundle: string) => Promise.all([bundles[pathOf(bundle)](), readWriting(bundle)]).then(([words]) => words.default);
 /** The words here, by the language of their bundle. */
 const held: Record<string, Words> = { en };
 
@@ -35,9 +41,9 @@ export function useLanguage(language: string): boolean {
     // Come since the screen was drawn, as one asked ahead does (wordsAhead): the screen is drawn again in them.
     if (held[bundle]) return void (drawnIn || setCome(bundle));
     let live = true;
-    bundles[pathOf(bundle)]()
+    wordsOf(bundle)
       // Words that can't be had are said in English, till the page opens again.
-      .then((words) => words.default, () => en)
+      .catch(() => en)
       .then((words) => {
         held[bundle] = words;
         if (live) setCome(bundle);
@@ -53,14 +59,18 @@ export function useLanguage(language: string): boolean {
 export function wordsAhead(language: string): void {
   const bundle = bundleOf(language);
   if (held[bundle]) return;
-  void bundles[pathOf(bundle)]().then((words) => (held[bundle] ??= words.default), () => undefined);
+  void wordsOf(bundle).then((words) => (held[bundle] ??= words), () => undefined);
 }
 
 /** The language the screens' words are in now, as its bundle's name: it changes once a newly chosen one's words have come. */
 export const spokenBundle = (): string => currentBundle;
 
-/** A message in the screens' language, its {names} filled in. */
-export function t(key: MessageKey, values: Record<string, string | number> = {}): string {
-  const text = current?.[key] ?? en[key];
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+/** A number as the screens' words write it. */
+export const formatNumber = (value: number, options?: Intl.NumberFormatOptions): string => numberText(value, currentBundle || "en", options);
+
+/** A message in the screens' language, its {names} filled in; one kept as a name goes through asName (countedWords.ts). */
+export function t<Line extends MessageKey>(line: Line, ...[values = {}]: AskedWith<keyof typeof en, Line>): string {
+  const bundle = currentBundle || "en";
+  return lineWords(current ?? en, en, bundle, line, values.count)
+    .replace(/\{(\w+)\}/g, (whole, name: string) => valueInLine(values, name, bundle) ?? whole);
 }

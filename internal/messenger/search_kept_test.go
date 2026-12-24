@@ -4,10 +4,10 @@ import (
 	"testing"
 )
 
-// What a search keeps to beside its words, as Slack's filters turn it on:
-// direct messages, what the searcher saved or was told of, reactions by
-// anyone or by them, kinds of files, whole words alone — each with words and
-// alone, and only of what they may read.
+// What a search keeps to beside its words, by its filters: direct messages,
+// what the searcher saved or was told of, reactions by anyone or by them, kinds
+// of files, whole words alone — each with words and alone, and only of what
+// they may read.
 func TestSearchKeepsTo(t *testing.T) {
 	routes, service := serverWith(t)
 	filesFor(service)

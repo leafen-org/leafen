@@ -19,14 +19,14 @@ import (
 // a person copies, with the tool reading each (Service.Links), and every
 // such place takes its words from there: leafen_search's answer ends with a
 // line naming each search tool, as leafen_inbox's names each notices tool
-// (service_agent_notices.go); the refusal of Notion's search over connected
-// apps names them too (mcp_tool_unsupported.go); a page tool handed such an
-// address answers with its call (service_agent_links.go); and the
+// (service_agent_notices.go); the refusal of the Notion-compatible search over
+// connected apps names them too (mcp_tool_unsupported.go); a page tool handed
+// such an address answers with its call (service_agent_links.go); and the
 // instructions name the services' tools beside Leafen's own
-// (mcp_instructions.go). None of them searches or reads anything itself:
-// each points at a tool the agent has. A connection that doesn't reach the
-// services' tools — an MCP token held to some workspaces, which lists none
-// of them by design — is told instead that they take an agent connection.
+// (mcp_instructions.go). None of them searches or reads anything itself: each
+// points at a tool the agent has. A connection that doesn't reach the services'
+// tools — an MCP token held to some workspaces, which lists none of them by
+// design — is told instead that they take an agent connection.
 
 // checkServiceSearchTool refuses, as a service is mounted, a search tool
 // that isn't one of its own tools that only read.

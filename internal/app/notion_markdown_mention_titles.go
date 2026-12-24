@@ -39,5 +39,18 @@ func (reader notionMarkdownReader) mentionPageTitle(app core.App, workspaceID st
 	if err != nil {
 		return title
 	}
-	return mcpUntitledPageName(app, reader.PrincipalID, record)
+	return mcpUntitledPageName(app, reader.closer(app), reader.PrincipalID, record)
+}
+
+// closer is what the reader's names are read by: the pages it may open
+// (Readable), or its person's where it opens every one.
+func (reader notionMarkdownReader) closer(app core.App) func() searchMentionCloser {
+	if reader.Readable == nil {
+		return readerCloser(app, reader.PrincipalID)
+	}
+	closes := memoMentionCloser(func(pageID string) bool {
+		open, err := reader.Readable(app, pageID)
+		return err != nil || !open
+	}, app)
+	return func() searchMentionCloser { return closes }
 }

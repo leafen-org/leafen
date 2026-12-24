@@ -1,21 +1,21 @@
 {
   "empty": {
     "title": "તારીખ પ્રોપર્ટી નથી",
-    "description": "કેલેન્ડર વ્યૂને કંઈપણ બતાવવા માટે તારીખ પ્રોપર્ટીની જરૂર છે.",
-    "add": "ડેટાબેઝમાં <add>તારીખ પ્રોપર્ટી ઉમેરો</add>, પછી કેલેન્ડર વ્યૂ તેને બતાવી શકશે."
+    "description": "કૅલેન્ડર વ્યૂને કંઈપણ બતાવવા માટે તારીખ પ્રોપર્ટીની જરૂર છે.",
+    "add": "ડેટાબેઝમાં <add>તારીખ પ્રોપર્ટી ઉમેરો</add>, પછી કૅલેન્ડર વ્યૂ તેને બતાવી શકશે."
   },
   "toolbar": {
     "today": "આજે",
     "previousWeek": "ગયું અઠવાડિયું",
-    "previousMonth": "ગયો મહિનો",
+    "previousMonth": "પાછલો મહિનો",
     "nextWeek": "આવતું અઠવાડિયું",
     "nextMonth": "આગલો મહિનો"
   },
-  "gridAriaLabel": "{{title}} કેલેન્ડર",
+  "gridAriaLabel": "{{title}} કૅલેન્ડર",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} આઇટમ",
-    "ariaLabel_other": "{{date}}, {{count}} આઇટમો",
-    "newRowAriaLabel": "{{date}} પર નવી પંક્તિ"
+    "ariaLabel_other": "{{date}}, {{count}} આઇટમ્સ",
+    "newRowAriaLabel": "{{date}}ના રોજ નવી પંક્તિ"
   },
   "card": {
     "openAriaLabelWithDate": "{{title}} ખોલો, {{date}} માટે નિર્ધારિત"

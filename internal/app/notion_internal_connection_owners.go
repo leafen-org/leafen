@@ -104,7 +104,8 @@ func addInternalConnectionOwner(event *core.RequestEvent) error {
 		return internalConnectionError(event, err, "owner-add")
 	}
 	if count >= internalConnectionMaxOwners {
-		return internalConnectionError(event, errInternalConnectionLimit, "owner-add-limit")
+		return internalConnectionError(event, refuse(internalConnectionRefused{errInternalConnectionLimit, "ownersFull"},
+			"a connection has up to %d owners; remove one first", internalConnectionMaxOwners), "owner-add-limit")
 	}
 	if err := addInternalConnectionOwnerRow(event.App, stored.ID, stored.WorkspaceID, input.UserID, user.Id); err != nil {
 		return internalConnectionError(event, err, "owner-add")

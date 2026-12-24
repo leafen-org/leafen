@@ -38,7 +38,7 @@
   "libraryDaysAgo_one": "пре {{count}} д",
   "libraryDaysAgo_few": "пре {{count}} д",
   "libraryDaysAgo_other": "пре {{count}} д",
-  "libraryWeeksAgo_one": "пре {{count}} н",
-  "libraryWeeksAgo_few": "пре {{count}} н",
-  "libraryWeeksAgo_other": "пре {{count}} н"
+  "libraryWeeksAgo_one": "пре {{count}} нед.",
+  "libraryWeeksAgo_few": "пре {{count}} нед.",
+  "libraryWeeksAgo_other": "пре {{count}} нед."
 }

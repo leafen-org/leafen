@@ -28,8 +28,8 @@ type notice struct {
 	// id is the notice's own, made when empty; user may be an address, for an
 	// invitation.
 	id, user, kind, file, actor, role, subject, message, ref string
-	// quiet keeps it to the Activity page: no mail, no push, as an item
-	// shared without notifying shows there all the same in the original.
+	// quiet keeps it to the Activity page: no mail, no push; an item shared
+	// without notifying shows there all the same.
 	quiet bool
 }
 
@@ -173,7 +173,10 @@ var noticeWords = map[string]map[string]string{
 		"mentioned": "%s님이 '%s'의 댓글에서 나를 언급했습니다", "assigned": "%s님이 '%s'의 댓글로 나에게 작업을 할당했습니다",
 		"edit":            "%s님이 '%s' 파일을 수정했습니다",
 		"protectionAlert": "데이터 보호 규칙 '%s'에 일치하는 콘텐츠가 '%s'에서 발견되었습니다",
-		"open":            "열기", "more": "외 %d건", "subject": "리펜 드라이브",
+		"restore":         "드라이브 파일 복원이 끝났습니다", "restorestopped": "드라이브 파일 복원이 도중에 멈췄습니다",
+		"restoredBack": "복원한 파일: %d개", "restoredLocked": "잠겨 있어 그대로 둔 파일: %d개",
+		"restoredFull": "저장용량이 부족해 복원하지 못한 파일: %d개", "restoredRefused": "복원하지 못한 파일: %d개",
+		"open": "열기", "more": "외 %d건", "subject": "리펜 드라이브",
 	},
 	delivery.English: {
 		"share": "%s shared “%s” with you", "accessRequest": "%s is asking for access to “%s”",
@@ -189,7 +192,10 @@ var noticeWords = map[string]map[string]string{
 		"mentioned": "%s mentioned you in a comment on “%s”", "assigned": "%s gave you a task in a comment on “%s”",
 		"edit":            "%s edited “%s”",
 		"protectionAlert": "The data protection rule “%s” found matching content in “%s”",
-		"open":            "Open", "more": "and %d more", "subject": "Leafen Drive",
+		"restore":         "Restoring your Drive files is done", "restorestopped": "Restoring your Drive files stopped partway",
+		"restoredBack": "Files restored: %d", "restoredLocked": "Locked files left as they are: %d",
+		"restoredFull": "Files not restored for lack of storage: %d", "restoredRefused": "Files that couldn’t be restored: %d",
+		"open": "Open", "more": "and %d more", "subject": "Leafen Drive",
 	},
 }
 
@@ -219,6 +225,9 @@ func (api *API) readNotice(ctx context.Context, id string) (told, bool, error) {
 	}
 	if kind == "protectionAlert" {
 		return api.alertNotice(ctx, user, fileID, message)
+	}
+	if kind == "restore" {
+		return api.restoreNotice(user, role, message)
 	}
 	person := member{}
 	person.UserID = user

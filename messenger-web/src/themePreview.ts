@@ -1,7 +1,7 @@
-// A theme picked in 환경설정 › 모양, as Slack's: drawn at once to be looked
-// at, kept on the account only when its change is saved — asked as one
-// leaves the part or closes Preferences (ThemeSaveBand.tsx). The color mode
-// is not of it: Slack keeps that as it is pressed.
+// A theme picked in 환경설정 › 모양: drawn at once to be looked at, kept on the
+// account only when its change is saved — asked as one leaves the part or
+// closes Preferences (ThemeSaveBand.tsx). The color mode is not of it: that is
+// kept as it is pressed.
 import { useSyncExternalStore } from "react";
 
 import { setMyPref } from "./myPrefs";

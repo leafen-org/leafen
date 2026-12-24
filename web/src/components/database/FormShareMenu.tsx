@@ -1,4 +1,5 @@
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { formSubmitterAccesses, type FormSubmitterAccess } from "@/formWire.generated";
@@ -16,6 +17,7 @@ import { useFormPublishing } from "./useFormPublishing";
 import { FormSharePhoneSheet } from "./FormSharePhoneSheet";
 import styles from "./FormView.module.css";
 import own from "./FormShareMenu.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 // What a signed-in respondent may do on the page their response creates, as
 // the share menu names each level.
@@ -29,7 +31,7 @@ export const submitterAccessLabels: Record<FormSubmitterAccess, string> = {
 
 const AUDIENCES: FormAudience[] = ["workspace", "web", "none"];
 
-export type Choice<T extends string> = { value: T; label: string; tag?: { text: string; tone: "public" | "private" }; disabled?: boolean };
+export type Choice<T extends string> = { value: T; label: string; /** The label as drawn, where it isn't the plain words. */ shown?: ReactNode; tag?: { text: string; tone: "public" | "private" }; disabled?: boolean };
 
 export type FormShareMenuProps = {
   anchor: RefObject<HTMLElement | null>;
@@ -74,8 +76,13 @@ function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormSh
   const audienceLabel = (value: FormAudience) => value === "workspace"
     ? workspaceName ? t("audienceWorkspaceNamed", { workspace: workspaceName }) : t("audienceWorkspace")
     : t(value === "web" ? "audienceWeb" : "audienceNone");
+  // Shown, a long workspace's name is cut short alone: the words around it say who may.
+  const audienceShown = (value: FormAudience) => value === "workspace" && workspaceName
+    ? <span className={own.shareNamed}>{sentencePlaces({ workspace: <span className={own.shareName} {...ownWords()}>{workspaceName}</span> },
+      (at) => t("audienceWorkspaceNamed", at), (words) => <span className={own.shareWords}>{words}</span>)}</span>
+    : audienceLabel(value);
   const audiences: Choice<FormAudience>[] = AUDIENCES.map((value) => ({
-    value, label: audienceLabel(value), disabled: value === "web" && (webDisabled || !publishing),
+    value, label: audienceLabel(value), shown: audienceShown(value), disabled: value === "web" && (webDisabled || !publishing),
     tag: value === "web" ? { text: t("audienceWebTag"), tone: "public" } : value === "none" ? { text: t("audienceNoneTag"), tone: "private" } : undefined,
   }));
   const accesses: Choice<FormSubmitterAccess>[] = Object.values(formSubmitterAccesses)
@@ -85,7 +92,7 @@ function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormSh
     const tag = audiences.find((choice) => choice.value === value)?.tag;
     return tag ? <span className={own.shareTag} data-tone={tag.tone} data-form-share-tag>{tag.text}</span> : null;
   };
-  return { session, publishing, audienceLabel, audienceTag, audiences, accesses };
+  return { session, publishing, audienceShown, audienceTag, audiences, accesses };
 }
 
 /**
@@ -100,7 +107,7 @@ function FormSharePopover({
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
-  const { session, publishing, audienceLabel, audienceTag, audiences, accesses } = choices;
+  const { session, publishing, audienceShown, audienceTag, audiences, accesses } = choices;
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<{ list: "audience" | "access"; anchor: PopoverRect } | null>(null);
   const [embedding, setEmbedding] = useState(false);
@@ -108,7 +115,7 @@ function FormSharePopover({
     popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 8 }),
   [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
   // A held row reads as the others but opens nothing while answers are anonymous.
-  const row = (list: "audience" | "access", icon: React.ReactNode, label: string, value: string, disabled = false, held = false, tag: React.ReactNode = null) => (
+  const row = (list: "audience" | "access", icon: React.ReactNode, label: string, value: ReactNode, disabled = false, held = false, tag: React.ReactNode = null) => (
     <button type="button" className={own.shareRow} aria-haspopup="menu" aria-expanded={open?.list === list} disabled={disabled}
       aria-disabled={held || undefined} data-form-share-row={list}
       onClick={(event) => { if (!held) setOpen(open?.list === list ? null : { list, anchor: popoverRectOf(event.currentTarget)! }); }}>
@@ -128,7 +135,7 @@ function FormSharePopover({
   return (
     <div ref={menu} className={styles.shareMenu} role="dialog" aria-label={t("shareForm")} style={popoverPlacementStyle(place)}
       data-form-share-menu>
-      {row("audience", <PersonCircleIcon size="regular" aria-hidden="true" />, t("whoCanFill"), audienceLabel(audience), false, false, audienceTag(audience))}
+      {row("audience", <PersonCircleIcon size="regular" aria-hidden="true" />, t("whoCanFill"), audienceShown(audience), false, false, audienceTag(audience))}
       {/* A closed form shows who can fill it and its link alone. */}
       {audience === "none" ? null : <>
       {/* A web form's answers come from no one known: its switch stands on and greyed, and its respondents
@@ -186,7 +193,7 @@ function ShareChoices<T extends string>({ anchor, label, choices, current, onCho
       {choices.map((choice) => (
         <NativeMenuItem key={choice.value} state={picker.state} itemKey={choice.value} data-form-share-choice={choice.value}>
           {({ labelProps }) => <>
-            <span {...labelProps}>{choice.label}</span>
+            <span {...labelProps}>{choice.shown ?? choice.label}</span>
             {choice.tag ? <span className={own.shareTag} data-tone={choice.tag.tone}>{choice.tag.text}</span> : null}
             {choice.value === current ? <CheckIcon size="small" className={own.shareCheck} aria-hidden="true" /> : null}
           </>}

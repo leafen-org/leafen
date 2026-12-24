@@ -8,8 +8,8 @@ import { HeadInfoMark } from "./headInfoMark";
 import { usePropertyDescriptionTip } from "./PropertyDescriptionTip";
 import { PropertyAccessLock } from "./PropertyAccessMarks";
 import { ButtonPropertyHeadMark, buttonPropertyUnfinished } from "./ButtonPropertyHeadMark";
-import { RollupTargetTypeMark, useRollupTargetTypeTip } from "./RollupTargetWarning";
-import { rollupWarnsOfTargetType } from "./rollupTargetType";
+import { PropertyWarningMark, usePropertyWarningTip } from "./RollupTargetWarning";
+import { propertyWarning, type PropertiesBySource, type PropertyWarning } from "./propertyWarnings";
 import { PropertyIcon } from "./PropertyIcon";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { stickyPad, tableColumnMinWidth } from "./tableInteractionModel";
@@ -20,6 +20,8 @@ import { columnWidthAfterKey } from "./columnWidthKeys";
 import { tableColumnWidth } from "./tableViewModel";
 import { ownWords } from "@/lib/textDirection";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+
+export { warnedHeadsKey } from "./propertyWarnings";
 
 type TablePropertyHeaderProps = {
   property: GraphProperty;
@@ -32,8 +34,8 @@ type TablePropertyHeaderProps = {
   /** Where a frozen column sticks, from the left of the scrolling table. */
   stickyLeft?: CSSProperties["left"];
   frozenEdge?: boolean;
-  /** The properties read so far by data source, which tell whether a rollup's rolled-up property changed type. */
-  propertiesBySource?: Readonly<Record<string, readonly { id: string; type: string; config?: unknown }[] | undefined>>;
+  /** The properties read so far by data source, which tell why a rollup's or a formula's head is marked. */
+  propertiesBySource?: PropertiesBySource;
 };
 
 /**
@@ -53,21 +55,17 @@ export function TablePropertyHeader(props: TablePropertyHeaderProps) {
     onResize: (propertyId: string, width: number) => latest.current.onResize(propertyId, width),
   }), []);
   const drag = props.reorder.row(props.property.id, () => true, !readOnly);
-  const warning = useRollupTargetTypeTip(rollupWarnsOfTargetType(props.property, props.propertiesBySource));
+  const marked = propertyWarning(props.property, props.propertiesBySource), warning = usePropertyWarningTip(marked);
   const unfinished = buttonPropertyUnfinished(props.property, props.propertiesBySource?.[props.property.dataSourceId] as readonly DbProperty[] | undefined);
-  return <KeptPropertyHeader property={props.property} width={props.width} readOnly={readOnly} menuOff={menuOff} stickyLeft={props.stickyLeft} warning={warning}
+  return <KeptPropertyHeader property={props.property} width={props.width} readOnly={readOnly} menuOff={menuOff} stickyLeft={props.stickyLeft} warning={warning} marked={marked}
     unfinished={unfinished}
     frozenEdge={props.frozenEdge} dragRef={drag.ref} dragging={drag["data-dragging"]} dropSide={drag["data-drop-side"]}
     dragSource={drag["data-native-drag-source"]} {...handlers} />;
 }
 
-/** The rollups among a table's columns whose heads warn of a rolled-up property's changed type, for the heads kept as drawn. */
-export function rollupWarnedHeadsKey(properties: readonly GraphProperty[], propertiesBySource: TablePropertyHeaderProps["propertiesBySource"]) {
-  return properties.filter((property) => rollupWarnsOfTargetType(property, propertiesBySource)).map((property) => property.id).join(",");
-}
-
 type KeptPropertyHeaderProps = Omit<TablePropertyHeaderProps, "reorder" | "propertiesBySource"> & {
-  /** What its name's tip says of a rollup whose rolled-up property changed type; empty otherwise. */
+  /** Why it is marked, and what its name's tip says of that; empty otherwise. */
+  marked?: PropertyWarning;
   warning: string;
   /** A button column one of whose actions lacks what it needs: its head ends in "⚠". */
   unfinished: boolean;
@@ -93,6 +91,7 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
   dropSide,
   dragSource,
   warning,
+  marked,
   unfinished,
 }: KeptPropertyHeaderProps) {
   const { t } = useTranslation("tableView");
@@ -177,10 +176,11 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
           <span className={styles.headGlyphIcon}><PropertyIcon property={property} size="regular" /></span>
         </span>
         <span className={styles.headName} {...ownWords("frame")}>{property.name}</span>
-        {warning ? <RollupTargetTypeMark place="head" /> : null}
+        <PropertyWarningMark warning={marked === "formulaClosed" ? undefined : marked} place="head" />
         {unfinished ? <ButtonPropertyHeadMark /> : null}
         {property.access?.restricted ? <PropertyAccessLock /> : null}
         {description && <span className={styles.headInfo} aria-hidden="true" data-property-described><HeadInfoMark /></span>}
+        <PropertyWarningMark warning={marked === "formulaClosed" ? marked : undefined} place="head" />
       </button>
       {!readOnly && (
         <div

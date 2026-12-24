@@ -2,7 +2,7 @@
   "openComments": "Avaa kommentit",
   "title": "Kommentit",
   "closeAria": "Sulje kommentit",
-  "originalGone": "Sisältö, jonka yhteyteen tämä jätettiin, on poissa.",
+  "originalGone": "Sisältö, jonka yhteyteen tämä jätettiin, on poissa",
   "subtitle": {
     "block": "Lohkon keskustelu",
     "page": "Sivun keskustelu"
@@ -10,23 +10,23 @@
   "status": {
     "aria": "Kommenttien tila",
     "open": "Avoimet",
-    "resolved": "Ratkaistut"
+    "resolved": "Ratkaistu"
   },
   "anchor": {
     "commentingOn": "Kommentoidaan",
     "commentingOnSelectedText": "Kommentoidaan valittua tekstiä",
     "selectedBlock": "Valittu lohko",
-    "onSelectedText": "Valitulla tekstillä",
-    "onSelectedBlock": "Valitulla lohkolla",
-    "onABlock": "Lohkolla"
+    "onSelectedText": "Valitussa tekstissä",
+    "onSelectedBlock": "Valitussa lohkossa",
+    "onABlock": "Lohkossa"
   },
   "composer": {
     "addBlockComment": "Lisää kommentti",
     "addPageComment": "Lisää kommentti",
-    "blockPlaceholder": "Lisää kommentti",
+    "blockPlaceholder": "Lisää kommentti…",
     "pagePlaceholder": "Lisää kommentti…",
     "submit": "Kommentoi",
-    "pageInlinePlaceholder": "Lisää kommentti"
+    "pageInlinePlaceholder": "Lisää kommentti…"
   },
   "mention": {
     "trigger": "Mainitse henkilöitä",
@@ -42,17 +42,18 @@
     "commentAria": "Kommentti käyttäjältä {{author}}, {{time}}",
     "commentAriaResolved": "Kommentti käyttäjältä {{author}}, {{time}}, ratkaistu",
     "replyAria": "Vastaus käyttäjältä {{author}}, {{time}}",
-    "customAuthor": "{{name}} (integraation {{connection}} kautta)",
+    "customAuthor": "{{name}} (yhteys: {{connection}})",
     "repliesAria_one": "{{count}} vastaus",
     "repliesAria_other": "{{count}} vastausta",
     "edited": "(muokattu)",
     "emptyComment": "(tyhjä kommentti)",
     "emptyReply": "(tyhjä vastaus)",
-    "unread": "Lukematta",
+    "unread": "Lukematon",
     "reactedSelf": "<name>Sinä</name> reagoit",
-    "reacted": "reagoi",
+    "reactedBy_one": "Reagoi: <names/>",
+    "reactedBy_other": "Reagoivat: <names/>",
     "newLine": "Uusi",
-    "resolved": "Ratkaistut",
+    "resolved": "Ratkaistu",
     "resolvedTitle": "Ratkaistu keskustelu",
     "resolvedNote": "Avaa se uudelleen, niin voit vastata täällä."
   },
@@ -64,25 +65,25 @@
     "reopen": "Avaa uudelleen",
     "accept": "Hyväksy",
     "reject": "Hylkää",
-    "more": "Lisää toimintoja",
+    "more": "Lisätoiminnot",
     "closeMenu": "Sulje valikko"
   },
   "reply": {
     "placeholder": "Vastaa…",
-    "addComment": "Lisää kommentti",
+    "addComment": "Lisää kommentti…",
     "send": "Lähetä kommentti",
     "discardConfirm": "Hylätäänkö kirjoittamasi vastaus?",
     "discard": "Hylkää"
   },
   "edit": {
     "aria": "Muokkaa kommenttia",
-    "cancel": "Peruuta kommentin muokkaus",
+    "cancel": "Peruuta muokkaus",
     "save": "Päivitä kommentti",
     "discardConfirm": "Hylätäänkö tämän kommentin muutokset?",
     "discard": "Hylkää"
   },
   "delete": {
-    "commentConfirm": "Poistetaanko tämä kommentti?"
+    "commentConfirm": "Poistetaanko kommentti?"
   },
   "suggestion": {
     "insert": "Lisää: ”{{text}}”",
@@ -96,7 +97,7 @@
     "underline": "Alleviivaus: ”{{text}}”",
     "strikethrough": "Yliviivaus: ”{{text}}”",
     "code": "Koodi: ”{{text}}”",
-    "format": "Muoto: ”{{text}}”"
+    "format": "Muotoilu: ”{{text}}”"
   },
   "errors": {
     "notAllowed": "Et voi tehdä tätä muutosta keskusteluun.",
@@ -115,7 +116,8 @@
     "customEmoji": "työtilan emoji",
     "resolve": "Ratkaise",
     "sheetTitle": "Reaktiot",
-    "tip": "{{names}} <dim>reagoi emojilla</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reagoi emojilla</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reagoivat emojilla</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Merkitse lukemattomaksi",
@@ -123,36 +125,36 @@
     "edit": "Muokkaa",
     "copyLink": "Kopioi linkki",
     "muteReplies": "Mykistä vastaukset",
-    "unmuteReplies": "Poista vastausten mykistys",
+    "unmuteReplies": "Poista mykistys",
     "delete": "Poista"
   },
   "toast": {
-    "linkCopied": "Linkki on kopioitu leikepöydälle",
+    "linkCopied": "Linkki kopioitu",
     "linkCopyFailed": "Linkkiä ei voitu kopioida",
-    "repliesMuted": "Tämän keskustelun mykistetyt vastaukset",
-    "repliesUnmuted": "Tämän keskustelun vastaukset, joiden mykistys on poistettu"
+    "repliesMuted": "Tämän keskustelun vastaukset on mykistetty",
+    "repliesUnmuted": "Tämän keskustelun vastausten mykistys poistettu"
   },
   "discussions": {
     "title": "Keskustelut",
     "all": "Kaikki keskustelut",
     "notifications": "Sivun ilmoitusasetukset",
     "viewAll": "Näytä kaikki",
-    "newSection": "Uusi",
-    "earlierSection": "Aiemmin",
-    "replyPrefix": "Vastattu:",
-    "caughtUp": "Olet ajan tasalla",
-    "noOpen": "Avoimia keskusteluja ei ole",
+    "newSection": "Uudet",
+    "earlierSection": "Aiemmat",
+    "replied": "Vastaus: {{words}}",
+    "caughtUp": "Ei uutta luettavaa",
+    "noOpen": "Ei avoimia keskusteluja",
     "noMatch": "Ei suodatinta vastaavia keskusteluja",
-    "applyFilter": "Näytä keskustelut käyttämällä suodattimia",
-    "resolvedHere": "Tällä sivulla on ratkaistuja viestiketjuja",
-    "filter": "Suodata",
+    "applyFilter": "Käytä suodattimia, niin näet keskustelut",
+    "resolvedHere": "Tällä sivulla on ratkaistuja keskusteluja",
+    "filter": "Suodatin",
     "type": "Tyyppi",
     "comments": "Kommentit",
     "suggestions": "Ehdotukset",
     "status": "Tila",
     "open": "Avoimet",
-    "unread": "Lukematta",
-    "read": "Lue",
+    "unread": "Lukemattomat",
+    "read": "Luetut",
     "resolved": "Ratkaistut",
     "people": "Henkilöt",
     "everyone": "Kaikki",
@@ -166,7 +168,7 @@
     "remove": "Poista tiedosto",
     "slideBack": "Näytä aiemmat tiedostot",
     "slideOn": "Näytä lisää tiedostoja",
-    "uploadFailed": "Kohteen {{name}} lähetys epäonnistui",
+    "uploadFailed": "Tiedoston {{name}} lähetys epäonnistui",
     "failed": "Ei voitu lähettää",
     "limit_one": "Kommenttiin voi liittää enintään {{count}} tiedoston",
     "limit_other": "Kommenttiin voi liittää enintään {{count}} tiedostoa",
@@ -177,13 +179,13 @@
     "viewOriginal": "Näytä alkuperäinen",
     "downloadItem": "Lataa",
     "download": "Lataa {{name}}",
-    "more": "Lisää kohteelle {{name}}",
+    "more": "Muut toiminnot: {{name}}",
     "morePictures_one": "{{count}} kuva lisää",
     "morePictures_other": "{{count}} kuvaa lisää"
   },
   "margin": {
     "label": "Keskustelut sivun vieressä",
-    "open": "Avaa {{author}}:n keskustelu",
+    "open": "Avaa käyttäjän {{author}} keskustelu",
     "more": "Näytä lisää",
     "unfold": "Laajenna",
     "moreReplies_one": "Näytä {{count}} vastaus",
@@ -197,7 +199,7 @@
     "unfinished": "Viimeisteletkö kommenttiluonnoksen?",
     "unfinishedDetail": "Uusi kommentti korvaa kirjoittamasi luonnoksen, joka poistetaan.",
     "back": "Takaisin luonnokseen",
-    "commentingEnded": "Et voi enää kommentoida tätä sivua.",
+    "commentingEnded": "Et voi enää kommentoida tätä sivua",
     "copyWords": "Kopioi kirjoittamasi"
   },
   "property": {

@@ -4,14 +4,15 @@
 // service's screen, in the service's own light or dark and type. It shows one
 // way at a time — the password, or where the account has none the next it has
 // — with the others a press away, and gives the proof once the server took
-// what they gave.
+// what they gave. An outside login opens in a window of its own (companyLogin.ts).
 //
 // It is drawn straight into the page's body, as the browser's own modal
 // dialog, over whatever the screen has open: what is under it is out of
 // reach until it closes, and the focus goes back where it was.
 import { loadSession } from "./authSessionStore";
 import { PasskeyDeviceUnsupported, PasskeyPromptCancelled, PasskeyPromptRefused, browserPasskeysAvailable } from "./passkeyPrompt";
-import { ReauthRefused, proveReauth, proveReauthByPasskey, readReauthWays, type ReauthAnswer, type ReauthWays } from "./reauth";
+import { companyLoginRoad, openCompanyLoginWindow } from "./companyLogin";
+import { ReauthRefused, proveReauth, proveReauthByCompany, proveReauthByPasskey, readReauthWays, type ReauthAnswer, type ReauthWays } from "./reauth";
 import { languageRead, wordsFrom } from "./sharedWords";
 import "./reauthWindow.css";
 import en from "./locales/en/reauth.json";
@@ -38,7 +39,7 @@ export type ReauthAsk = {
   language?: string;
 };
 
-type Way = "password" | "passkey" | "code" | "serverName";
+type Way = "password" | "passkey" | "code" | "company" | "serverName";
 type Words = ReturnType<typeof wordsIn>;
 const wordsIn = wordsFrom(import.meta.glob<{ default: Partial<typeof en> }>("./locales/*/reauth.json", { eager: true }), en);
 
@@ -64,6 +65,13 @@ function button(className: string, text: string, press?: () => void): HTMLButton
   if (press) made.addEventListener("click", press);
   return made;
 }
+
+/** The words of a login that names its provider, by a company login's that stand in the same places. */
+const GOOGLE = {
+  companyLabel: "googleLabel", useCompany: "useGoogle", companyOpen: "googleOpen", companyAsking: "googleAsking", companyLeft: "googleLeft",
+  companyOther: "googleOther", companyFailed: "googleFailed", companyStuckAdministrator: "googleStuckAdministrator", companyElsewhere: "googleElsewhere",
+  companyInApp: "googleInApp",
+} as const;
 
 let windows = 0;
 
@@ -126,9 +134,15 @@ class ReauthWindow {
     this.dialog.close();
   }
 
-  /** The server is checking what was typed; a passkey's prompt can be left. */
+  /** The server is checking what was typed; a passkey's prompt and the company's window can be left. */
   private held(): boolean {
-    return this.busy && this.way !== "passkey";
+    return this.busy && this.way !== "passkey" && this.way !== "company";
+  }
+
+  /** The words about the login the person goes through again, by which one it is. */
+  private login(words: keyof typeof GOOGLE): string {
+    if (this.ways?.login === "google") return this.words(GOOGLE[words]);
+    return this.words(words === "companyLabel" && this.ways?.login ? "linkedLabel" : words);
   }
 
   /** Reads the ways the person has, and shows the first. */
@@ -160,12 +174,13 @@ class ReauthWindow {
 
   /** The ways that work here, the first the one shown first. */
   private offered(): Way[] {
-    const { password, passkey, code, serverName } = this.ways ?? {};
+    const { password, passkey, code, sso, serverName } = this.ways ?? {};
     const ways: Way[] = [];
     if (password) ways.push("password");
     // A browser with no passkeys of its own offers none while another way is there.
-    if (passkey && (browserPasskeysAvailable() || !(password || code))) ways.push("passkey");
+    if (passkey && (browserPasskeysAvailable() || !(password || code || sso))) ways.push("passkey");
     if (code) ways.push("code");
+    if (sso) ways.push("company");
     return ways.length || !serverName ? ways : ["serverName"];
   }
 
@@ -179,29 +194,36 @@ class ReauthWindow {
       this.part.replaceChildren();
       this.others.replaceChildren();
       this.confirm.hidden = true;
-      this.say(this.words("elsewhere"));
+      this.say(!this.ways?.ssoOff ? this.words("elsewhere") : this.words(this.ways.administrator ? "companyOffAdministrator" : "companyOff"));
       this.cancel.focus();
       return;
     }
-    if (way === "passkey") {
-      this.part.replaceChildren(element("p", "leafen-reauth-label", this.words("passkeyLabel")));
+    // The company's login comes back to a browser at the server's own address alone.
+    const at = this.ways?.ssoOrigin ?? "";
+    const road = companyLoginRoad();
+    const away = way !== "company" ? "" : road === "none" ? this.login("companyInApp")
+      : road === "window" && at && at !== window.location.origin ? this.login("companyElsewhere").replace("{{origin}}", at) : "";
+    if (way === "passkey" || way === "company") {
+      this.part.replaceChildren(element("p", "leafen-reauth-label", away || (way === "passkey" ? this.words("passkeyLabel") : this.login("companyLabel"))));
     } else {
       this.part.replaceChildren(...this.fieldOf(way));
     }
-    const names = { password: "usePassword", passkey: "usePasskey", code: "useCode", serverName: "serverName" } as const;
+    const names = { password: "usePassword", passkey: "usePasskey", code: "useCode", company: "useCompany", serverName: "serverName" } as const;
     this.others.replaceChildren(...this.offered().filter((other) => other !== way).map((other) =>
-      button("leafen-reauth-other", this.words(names[other]), () => {
+      button("leafen-reauth-other", other === "company" ? this.login("useCompany") : this.words(names[other]), () => {
         this.show(other);
         // A passkey asked for by name is asked at once.
         if (other === "passkey") void this.submit();
       })));
-    this.confirm.hidden = false;
-    this.confirm.textContent = way === "passkey" ? this.words("usePasskey") : this.ask.confirm ?? this.words("confirm");
+    this.confirm.hidden = away !== "";
+    this.confirm.textContent = way === "passkey" ? this.words("usePasskey") : way === "company" ? this.login("companyOpen")
+      : this.ask.confirm ?? this.words("confirm");
     this.ready();
-    this.focus();
+    if (away) this.cancel.focus();
+    else this.focus();
   }
 
-  private fieldOf(way: Exclude<Way, "passkey">): HTMLElement[] {
+  private fieldOf(way: Exclude<Way, "passkey" | "company">): HTMLElement[] {
     const label = element("label", "leafen-reauth-label",
       way === "serverName" ? this.words("serverName").replace("{{name}}", this.ways?.serverName ?? "") : this.words(way));
     const field = element("input", "leafen-reauth-field");
@@ -260,16 +282,30 @@ class ReauthWindow {
     const way = this.way;
     if (!way || this.busy || (this.field && this.field.value.trim() === "")) return;
     const given = this.field?.value ?? "";
+    // One begun before gives way to it; opened while the press still counts.
+    if (way === "company") this.prompt?.abort();
+    const byApp = way === "company" && companyLoginRoad() === "app";
+    const company = way === "company" && !byApp ? openCompanyLoginWindow() : null;
+    if (way === "company" && !byApp && !company) return this.say(this.words("companyBlocked"));
     this.busy = true;
     this.say("");
     const named = this.confirm.textContent;
-    this.confirm.textContent = this.words(way === "passkey" ? "passkeyAsking" : "checking");
+    this.confirm.textContent = way === "company" ? this.login("companyAsking") : this.words(way === "passkey" ? "passkeyAsking" : "checking");
     this.ready();
-    const prompt = way === "passkey" ? new AbortController() : null;
+    const prompt = way === "passkey" || way === "company" ? new AbortController() : null;
     this.prompt = prompt;
+    // Back without finishing: said so, with the button to start again; the window may finish yet.
+    const left = () => {
+      if (!this.dialog.open || prompt?.signal.aborted) return;
+      this.busy = false;
+      this.confirm.textContent = named;
+      this.ready();
+      this.say(this.orElse(this.login("companyLeft")));
+    };
     try {
-      this.proof = prompt ? await proveReauthByPasskey(this.ask.action, prompt.signal)
-        : await proveReauth(this.ask.action, this.answerOf(way, given));
+      this.proof = way === "company" && prompt ? await proveReauthByCompany(this.ask.action, company, prompt.signal, left)
+        : prompt ? await proveReauthByPasskey(this.ask.action, prompt.signal)
+          : await proveReauth(this.ask.action, this.answerOf(way, given));
       // Closed meanwhile, it goes unused and ends by itself.
       if (this.dialog.open) return this.close();
       this.proof = null;
@@ -295,6 +331,11 @@ class ReauthWindow {
     return way === "code" ? { code: given.trim() } : { serverName: given.trim() };
   }
 
+  /** Why the company's login came to nothing, and what else there is to do: an administrator's to do, or to ask one for. */
+  private orElse(why: string): string {
+    return `${why} ${this.ways?.administrator ? this.login("companyStuckAdministrator") : this.words("companyStuck")}`;
+  }
+
   private why(error: unknown): string {
     if (error instanceof PasskeyDeviceUnsupported) return this.words("passkeyDevice");
     if (error instanceof PasskeyPromptCancelled) return this.words("passkeyNotAllowed");
@@ -303,11 +344,14 @@ class ReauthWindow {
     }
     const why = error instanceof ReauthRefused ? error.why : "failed";
     if (why === "wrong") {
-      const wrong = { password: "wrongPassword", passkey: "wrongPasskey", code: "wrongCode", serverName: "wrongServerName" } as const;
+      const wrong = { password: "wrongPassword", passkey: "wrongPasskey", code: "wrongCode", company: "companyExpired", serverName: "wrongServerName" } as const;
       return this.words(wrong[this.way ?? "password"]);
     }
     const minutes = error instanceof ReauthRefused ? Math.round(error.waits / 60) : 0;
     if (why === "wait" && minutes > 1) return this.words("waitMinutes").replace("{{minutes}}", String(minutes));
+    if (why === "companyOther") return this.login(why).replace("{{email}}", loadSession()?.user.email ?? "");
+    if (why === "companyFailed") return this.orElse(this.login(why));
+    if (why === "companyOff" && this.ways?.administrator) return this.words("companyOffAdministrator");
     return this.words(why === "missing" ? "failed" : why);
   }
 }

@@ -14,7 +14,7 @@
     {
       "goName": "audienceSessionWire",
       "tsName": "AudienceSession",
-      "about": "A presentation's audience questions session, as the original's Q&A,\nLeafen's resource (the original's has no API): as its presenter, its\naudience and its history see it.",
+      "about": "A presentation's audience questions session, a resource of Leafen's own:\nas its presenter, its audience and its history see it.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#audienceSession\"" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },

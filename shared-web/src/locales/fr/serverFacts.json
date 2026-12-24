@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Cette adresse ne s’ouvre que sur cet ordinateur : les autres personnes et les autres appareils ne peuvent pas l’ouvrir.",
+  "loopbackServerOnly": "Cette adresse ne s’ouvre que sur l’ordinateur où Leafen fonctionne : les autres personnes et les autres appareils, y compris celui-ci, ne peuvent pas l’ouvrir.",
+  "homeOnly": "Cette adresse ne s’ouvre que sur les appareils du même réseau (le même Wi-Fi de bureau ou de maison) : les personnes extérieures ne peuvent pas l’ouvrir.",
+  "unreached": "Les liens sont créés avec {{address}}, qui ne mène plus à ce serveur : tant qu’un administrateur n’a pas changé l’adresse de démarrage du serveur (LEAFEN_PUBLIC_URL), ils ne s’ouvriront pas.",
+  "notOpening": "Les liens sont créés avec {{address}}, mais lorsque le serveur a vérifié, Leafen ne s’ouvrait pas à cette adresse. Ils s’ouvriront dès qu’un administrateur aura corrigé l’adresse.",
+  "quick": "Il s’agit d’une adresse temporaire : elle change chaque fois que Leafen redémarre (après une mise à jour, ou un redémarrage de cet ordinateur ou de Docker) et lorsque le tunnel est désactivé puis réactivé ; les agents, téléphones et liens qui l’utilisent cessent alors de fonctionner. Pour une adresse qui reste, utilisez votre propre domaine, votre propre tunnel Cloudflare ou Tailscale dans Administration du serveur → Accès depuis l’extérieur.",
+  "quickAway": "Il s’agit d’une adresse temporaire : elle change à chaque redémarrage de Leafen (après une mise à jour, ou un redémarrage de l’ordinateur sur lequel Leafen tourne ou de Docker) et lorsque le tunnel est désactivé puis réactivé ; les agents, téléphones et liens qui l’utilisent cessent alors de fonctionner. Pour une adresse permanente, utilisez votre propre domaine, votre propre tunnel Cloudflare ou Tailscale dans Administration du serveur → Accès depuis l’extérieur.",
+  "turnOn": "Activer l’accès externe",
+  "fixAddress": "Modifier l’adresse",
+  "keepAddress": "Définir une adresse permanente"
+}

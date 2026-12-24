@@ -1,9 +1,7 @@
 import type { TFunction } from "i18next";
 import { administratorServiceIds, administratorServiceStates, type AdministratorService } from "@/administratorWire.generated";
-import { openOutsidePage } from "@/lib/outsidePage";
-import { isPackagedClient } from "@/lib/packagedOrigins";
+import { openServicePlace } from "@/components/auth/commonSignIn";
 import { PAGES_PATH, pushRoute } from "@/lib/router";
-import { serverPath } from "@/lib/serverOrigin";
 import { serviceIconUrl, type LeafenService } from "../../../../shared-web/src/serviceIcons";
 
 /** The service's own icon, at twice the size its line in "앱 관리" draws it (ManageApps.module.css .icon). */
@@ -49,14 +47,5 @@ export function serverServiceLine(service: AdministratorService, t: TFunction<["
     return { name, icon: Object.hasOwn(SERVICE_NAMES, id) ? markOf(id) : "", open: () => undefined };
   }
   if (!name || !/^\/(?!\/)/u.test(path)) return undefined;
-  return { name, icon: Object.hasOwn(SERVICE_NAMES, id) ? markOf(id) : icon, open: () => openServiceAddress(path) };
-}
-
-/**
- * Opens a service that is a web app of its own: in place in a browser; from
- * the phone app, whose window holds the pages alone, in the phone's browser.
- */
-export function openServiceAddress(path: string) {
-  if (isPackagedClient()) void openOutsidePage(serverPath(path));
-  else window.location.assign(path);
+  return { name, icon: Object.hasOwn(SERVICE_NAMES, id) ? markOf(id) : icon, open: () => openServicePlace(path, false) };
 }

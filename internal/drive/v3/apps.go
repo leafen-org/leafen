@@ -23,17 +23,19 @@ import (
 // path.
 var appRules = appRoutes(map[account.AppRule][]string{
 	account.AppClosed: {
-		// What opens an editor is a key to write the file with.
-		editorOpenPath,
+		// What opens an editor is a key to write the file with, and what says it
+		// closed, with the file left as it was made, its page's own word.
+		editorOpenPath, editorUntouchedPath,
 		// The organization's people, whom no app is given.
 		peopleListPath,
 		// Who viewed a file, and who of some people can't open it.
 		ViewHistoryPath, permissionsWithoutAccessPath,
 		// The person's own settings, and what they keep others from them by.
 		settingsUpdateHTTPMethod + " " + settingsUpdatePath, commentNotificationsUpdateHTTPMethod + " " + commentNotificationsUpdatePath,
+		editNotificationsUpdateHTTPMethod + " " + editNotificationsUpdatePath,
 		// What they searched for lately.
 		searchesListPath,
-		blockedListPath, blockedDeletePath, spamDeleteAllPath, spamDeletePath, filesReportPath,
+		blockedListPath, blockedDeletePath, spamDeleteAllPath, spamDeletePath, filesReportPath, reportsSendPath,
 		// The organization's to set, some of it leading the server outside.
 		outsideEditorsListPath, outsideEditorsUpdatePath, templateCategoriesCreatePath, templateCategoriesRenamePath,
 		defaultTemplatesListPath, defaultTemplatesSyncPath,

@@ -5,6 +5,9 @@
 // reads one language, so theirs alone is fetched, before the first words are
 // drawn (readWords). A word names what fills it in braces: {app}, the app's
 // name.
+import { heldApart, readAsSaid } from "@leafen/shared-web/countedWords";
+import { languageWritten, readWriting } from "@leafen/shared-web/languageWriting";
+import { readsFromRight } from "@leafen/shared-web/readingSides";
 import en from "./locales/en/platform.json";
 
 type Catalog = typeof en;
@@ -22,16 +25,25 @@ function spoken(language: string): string {
 }
 
 /**
- * Fetches a language's words, for wordsIn to answer in it. Ones that don't
+ * Fetches a language's words, for wordsIn to answer in it, and has the
+ * browser write its days and numbers (languageWriting.ts). Ones that don't
  * come are asked for once more, and English is read without them.
  */
 export async function readWords(language: string): Promise<void> {
   const own = spoken(language);
+  const writing = readWriting(own);
   for (let tries = 0; !catalogs[own] && tries < 2; tries += 1) {
     if (tries) await new Promise((later) => window.setTimeout(later, 800));
     const read = await bundles[pathOf(own)]?.().catch(() => undefined);
-    if (read) catalogs[own] = read;
+    if (read) catalogs[own] = Object.fromEntries(Object.entries(read).map(([section, words]) => [section,
+      Object.fromEntries(Object.entries(words).map(([word, line]) => [word, readAsSaid(line, own)]))])) as Words;
   }
+  await writing;
+}
+
+/** What an app's screen is told of where it is, with how its language is written where this browser can't (internal/appframe language.go). */
+export function contextSaid(context: object | undefined): object {
+  return { leafen: "context", ...context, writing: languageWritten((context as { language?: string } | undefined)?.language ?? "en") };
 }
 
 /** A screen's words in a language, once they are read (readWords), each lacking one in English. */
@@ -41,7 +53,12 @@ export function wordsIn<S extends Section>(language: string, section: S): Catalo
 
 /** A word with the app's name in it. */
 export function withApp(word: string, app: string): string {
-  return word.replaceAll("{app}", app);
+  return withNames(word, { app });
+}
+
+/** A word with names in it, each set apart where the screen reads from the right: an app's "Notes (v2)" keeps its brackets there. */
+export function withNames(word: string, names: Record<string, string>): string {
+  return Object.entries(names).reduce((line, [key, name]) => line.replaceAll(`{${key}}`, readsFromRight() ? heldApart(name) : name), word);
 }
 
 /** A refusal's words by its code, where the screen has some. */

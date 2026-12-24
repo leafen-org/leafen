@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Alamat ini hanya terbuka di komputer ini: orang lain dan perangkat lain tidak dapat membukanya.",
+  "loopbackServerOnly": "Alamat ini hanya terbuka di komputer tempat Leafen berjalan: orang lain dan perangkat lain, termasuk perangkat ini, tidak dapat membukanya.",
+  "homeOnly": "Alamat ini hanya terbuka di perangkat pada jaringan yang sama (Wi-Fi kantor atau rumah yang sama): orang di luar jaringan itu tidak dapat membukanya.",
+  "unreached": "Tautan dibuat dengan {{address}}, yang tidak lagi menjangkau server ini: sampai administrator mengubah alamat mulai server (LEAFEN_PUBLIC_URL), tautan itu tidak akan terbuka.",
+  "notOpening": "Tautan dibuat dengan {{address}}, tetapi saat server memeriksa, Leafen tidak terbuka di alamat itu. Tautan akan dapat dibuka setelah administrator memperbaiki alamatnya.",
+  "quick": "Alamat ini sementara: alamat ini berubah setiap kali Leafen dimulai lagi (setelah pembaruan, atau saat komputer ini atau Docker dimulai ulang) dan saat terowongan dinonaktifkan lalu diaktifkan, lalu agen, ponsel, dan tautan yang memakainya berhenti berfungsi. Untuk alamat yang tetap, gunakan domain Anda sendiri, terowongan Cloudflare Anda sendiri, atau Tailscale di Admin server → Akses dari luar.",
+  "quickAway": "Ini alamat sementara: alamat ini berubah setiap kali Leafen dijalankan lagi (setelah pembaruan, atau ketika komputer tempat Leafen berjalan atau Docker dimulai ulang) dan saat terowongan dinonaktifkan lalu diaktifkan kembali, lalu agen, ponsel, dan tautan yang memakainya berhenti berfungsi. Untuk alamat yang tetap, gunakan domain Anda sendiri, terowongan Cloudflare Anda sendiri, atau Tailscale di Admin server → Akses dari luar.",
+  "turnOn": "Aktifkan akses dari luar",
+  "fixAddress": "Ubah alamat",
+  "keepAddress": "Atur alamat tetap"
+}

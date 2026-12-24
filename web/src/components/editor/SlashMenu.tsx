@@ -33,6 +33,7 @@ import { useAppBlockDefs } from "./appBlockDefs";
 import { BlockIcon } from "./BlockIcon";
 import { SlashTipPreview } from "./SlashTipPreview";
 import { useSlashMenuPages } from "./slashMenuPages";
+import { slashGroupLabel, slashParts } from "./slashMenuParts";
 import { typedBlockShortcutHint } from "./textBlockInputModel";
 import styles from "./editorStyles.generated.module.css";
 import { CaretPickerOption, useCaretPicker } from "@/lib/caretPicker";
@@ -48,7 +49,6 @@ import { useSlashMenuPlace } from "./slashMenuPlace";
 import { afterNextPaint } from "@/lib/afterPress";
 import { currentStripPanel } from "./stripPanelState";
 import { PhoneStripPanel } from "./PhoneStripPanel";
-import { stripAddOrder } from "./phoneStripTools";
 import { Backdrop } from "@/lib/overlayLayer";
 import { MADE_ANYWHERE, offeredHere, type SlashMadeHere } from "./slashMadeHere";
 export { slashMadeHere } from "./slashMadeHere";
@@ -57,20 +57,8 @@ export { slashMadeHere } from "./slashMadeHere";
 // The rows a menu at its tallest (448px) shows, drawn when it opens.
 const FIRST_ROWS = 16;
 
-function groupLabel(group: BlockDef["group"]) {
-  return i18next.t(`slashMenu:groups.${group}`);
-}
-
-// Untyped, the list has its "가져오기" after the embeds, then "전환", "작업"
-// and the colors, on an empty line or after words, drawn as the list is
-// scrolled on (slashMenuPages). A phone's sheet ends with the imports. An
-// installed page plugin's blocks stay with the blocks, and after them an app
-// of the platform's.
-const GROUP_ORDER: BlockDef["group"][] = [
-  "Basic", "Media", "Database", "Advanced", "Inline", "Embed", "Plugins", "Apps", "Import",
-];
-const LINE_GROUP_ORDER: BlockDef["group"][] = ["TurnInto", "Actions", "TextColor", "BackgroundColor"];
-
+// Untyped, the list stands in its parts (slashParts), drawn as it is scrolled
+// on (slashMenuPages).
 // Named, the menu is one list without group titles; a "Turn into", a
 // database or an embed item names its group after it ("Heading 1 · Turn
 // into", "보드 보기 · 데이터베이스").
@@ -200,12 +188,10 @@ export function SlashMenu({
   const sections = useMemo((): Array<{ label: string; items: MenuDef[] }> => {
     // Typed, the matches sit under "필터링된 결과", a space alone too ("/ ").
     if (query) return results.length ? [{ label: t("slashMenu:filteredResults"), items: results }] : [];
-    const groups = (phone ? GROUP_ORDER : [...GROUP_ORDER, ...LINE_GROUP_ORDER])
-      .map((group) => ({ label: groupLabel(group), items: results.filter((def) => def.group === group) }))
-      .filter((section) => section.items.length > 0);
+    const groups = slashParts(results, !phone);
     // "추천" leads both "/" and "+": the rows picked most of late (slashSuggestions).
     // Enter on the bare menu takes the first. A query finds each once, in its group.
-    // A phone's sheet starts at "기본 블록".
+    // A phone's sheet has none.
     const suggested = phone ? [] : slashSuggestions(results, { lineEmpty, html: htmlLead });
     return suggested.length
       ? [{ label: t("slashMenu:suggested"), items: suggested.map((def) => ({ ...def, suggestedOf: def })) }, ...groups]
@@ -328,7 +314,7 @@ export function SlashMenu({
     // Its first screen's cards are drawn as it opens, the rest after that frame (as the rows, above).
     const drawn = opening ? new Set(visibleItems.slice(0, FIRST_ROWS)) : null;
     return <PhoneStripPanel kind="add" label={t("editor:phoneToolbar.insert")} onClose={onClose}
-      sections={sections.map((section) => ({ label: section.label, cards: stripAddOrder(section.items).filter((def) => !drawn || drawn.has(def)).map((def) => ({ key: defKey(def),
+      sections={sections.map((section) => ({ label: section.label || undefined, cards: section.items.filter((def) => !drawn || drawn.has(def)).map((def) => ({ key: defKey(def),
         icon: <BlockIcon def={def} size="large" />, label: def.id === "inline_database_linked" ? t("slashMenu:phoneLinkedView") : blockInsertLabel(def),
         run: () => pick(def), data: { "data-slash-item": defKey(def), "data-phone-insert-row": "" } })) })).filter((section) => section.cards.length > 0)} />;
   }
@@ -406,8 +392,8 @@ export function SlashMenu({
         const sectionId = `${menuId}-section-${section.label.replace(/\s+/g, "-").toLowerCase()}`;
         return (
           <div
-            key={section.label}
-            className={styles.slashSection}
+            key={section.label || defKey(section.items[0])}
+            className={styles.slashSection} data-unnamed={section.label ? undefined : ""}
             data-phone-insert-section={phone ? "" : undefined}
             role="group"
             aria-labelledby={section.label ? sectionId : undefined}
@@ -441,7 +427,7 @@ export function SlashMenu({
                     <span className={styles.slashName} {...labelProps}>
                       <span className={styles.slashNameText} data-slash-name>{phone && d.id === "inline_database_linked" ? t("slashMenu:phoneLinkedView") : blockInsertLabel(d)}</span>
                       {(query || d.suggestedOf) && NAMED_GROUP_SUFFIX.has(d.group) ? (
-                        <span className={styles.slashGroupSuffix}>· {groupLabel(d.group)}</span>
+                        <span className={styles.slashGroupSuffix}>· {slashGroupLabel(d.group)}</span>
                       ) : null}
                       {d.newMark ? <span className={styles.slashNew} data-slash-new>{t("slashMenu:newMark")}</span> : null}
                       {d.betaMark ? <span className={styles.slashBeta} data-slash-beta>{t("slashMenu:betaMark")}</span> : null}

@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "New database",
-  "sourcesAnd": " and ",
   "sourcesMore_one": "{{names}} and {{count}} more",
   "sourcesMore_other": "{{names}} and {{count}} more",
   "dashboardTitle": "New dashboard"

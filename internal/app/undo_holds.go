@@ -88,7 +88,8 @@ func forgetUndoHeld(app core.App, jobID string) error {
 }
 
 // tellUndoHeld puts the hold in each administrator's inbox, named by the page
-// it is about; pressed, it opens the server's data page at the holds.
+// it is about, with what is held, why, and what to do under it; pressed, it
+// opens the server's data page at the holds.
 func tellUndoHeld(app core.App, jobID, kind string, now int64) error {
 	pageID, err := undoHoldPageOf(app, jobID, kind)
 	if err != nil {
@@ -105,16 +106,20 @@ func tellUndoHeld(app core.App, jobID, kind string, now int64) error {
 	key := undoHeldActivityPrefix + appNoticeID("undo-held", jobID)
 	projections := []productNotificationProjection{}
 	for _, administrator := range administrators {
-		workspaceID, err := personNoticeWorkspace(app, administrator, "")
+		workspaceID, err := personNoticeInbox(app, administrator, "")
 		// dropped read: a notice only; unread, that administrator's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
+		// dropped read: the line's language only; unread, it is said in English
+		language, _ := serverTextLanguage(app, administrator, nil)
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID("undo-held", jobID, administrator), EventID: appNoticeID("undo-held-event", jobID),
 			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system",
 			PageID: agentNoticePagePrefix + "undo-held", Title: title,
-			Target: undoHeldNoticeTarget + url.QueryEscape(jobID), OccurredAt: now,
+			// What, why, meanwhile and what to do, under its line (undo_hold_notice_line.go).
+			Preview: undoHeldNoticeLine(app, jobID, kind, language),
+			Target:  undoHeldNoticeTarget + url.QueryEscape(jobID), OccurredAt: now,
 		})
 	}
 	if len(projections) == 0 {

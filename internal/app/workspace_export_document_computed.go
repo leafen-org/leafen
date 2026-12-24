@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"math"
 	"sort"
 	"strconv"
@@ -14,10 +15,10 @@ import (
 // Formulas, rollups and a row's created and edited times and people are
 // computed on read, not stored with the row. Exports compute formulas and
 // rollups with the database's own evaluator over the rows the export holds,
-// once per database; a rollup reads its targets in whichever exported
-// database they live, after that database's own values are computed. Times
-// and people come from the row pages. A value the evaluator cannot compute
-// stays empty.
+// once per database, reading the related databases it holds by their own
+// properties; where they read past those, as the exporter's screen does
+// (workspace_export_document_as_read.go). Times and people come from the row
+// pages. A value the evaluator cannot compute stays empty.
 
 var workspaceExportComputedEmpty = json.RawMessage(`""`)
 
@@ -27,11 +28,7 @@ func (document *workspaceExportDocument) queryContext(dataSourceID string) (data
 		PropertiesByID:   map[string]storedDatabaseQueryProperty{},
 		PropertiesByName: map[string]storedDatabaseQueryProperty{},
 		People:           newDatabaseFormulaPeople(nil, document.People),
-		// Formulas work on the exporter's clock and write dates in the
-		// language the export writes its dates in ("2026년 1월 2일 오전 10:30"), and
-		// a view's filter
-		// matches those words.
-		FormulaTime: databaseFormulaTime{Location: document.exportLocation(), Language: document.Language, Workdays: document.workdays},
+		FormulaTime:      document.formulaTime(),
 	}
 	for _, property := range document.Properties[dataSourceID] {
 		stored, ok := workspaceExportQueryProperty(property)
@@ -49,6 +46,13 @@ func (document *workspaceExportDocument) queryContext(dataSourceID string) (data
 	// doesn't compile, and its search skips such values.
 	context.Access, context.DataSourceID = document.Access, dataSourceID
 	return context, true
+}
+
+// formulaTime is the exporter's clock, which formulas work on, and the
+// language the export writes its dates in, which they write theirs in
+// ("2026년 1월 2일 오전 10:30"); a view's filter matches those words.
+func (document *workspaceExportDocument) formulaTime() databaseFormulaTime {
+	return databaseFormulaTime{Location: document.exportLocation(), Language: document.Language, Workdays: document.workdays}
 }
 
 func workspaceExportQueryProperty(property *workspaceExportDocProperty) (storedDatabaseQueryProperty, bool) {
@@ -80,7 +84,6 @@ func (document *workspaceExportDocument) computeSource(dataSourceID string) {
 	if document.ComputedSources[dataSourceID] {
 		return
 	}
-	// Marked first, so rollups that target each other's databases stop.
 	document.ComputedSources[dataSourceID] = true
 	computedProperties := []storedDatabaseQueryProperty{}
 	for _, property := range document.Properties[dataSourceID] {
@@ -93,47 +96,24 @@ func (document *workspaceExportDocument) computeSource(dataSourceID string) {
 	if len(computedProperties) == 0 {
 		return
 	}
+	reach, outside := document.computedReach(dataSourceID, computedProperties)
+	if outside && document.computeAsRead(dataSourceID, computedProperties) {
+		return
+	}
 	context, ok := document.queryContext(dataSourceID)
 	if !ok {
 		return
 	}
-	seeds := map[string]map[string]databaseComputedValue{}
-	for _, property := range computedProperties {
-		if property.Type != graphValueTypeRollup {
-			continue
-		}
-		config, err := decodeDatabaseComputedConfig(property.Config)
-		if err != nil {
-			continue
-		}
-		_, targetID, _ := config.rollupFields()
-		target := document.property(targetID)
-		if target == nil || target.DataSourceID == dataSourceID {
-			continue
-		}
-		if stored, ok := workspaceExportQueryProperty(target); ok {
-			context.PropertiesByID[target.ID] = stored
-		}
-		if !workspaceExportComputedType(target.Type) {
-			continue
-		}
-		// Another database's formula reads that database's properties, so
-		// its values come from that database, or stay empty in a cycle.
-		document.computeSource(target.DataSourceID)
-		for _, targetRow := range document.Rows[target.DataSourceID] {
-			value, ok := document.Computed[targetRow.ID][target.ID]
-			if !ok {
-				value = databaseComputedValue{Type: target.Type, Value: workspaceExportComputedEmpty}
-			}
-			if seeds[targetRow.ID] == nil {
-				seeds[targetRow.ID] = map[string]databaseComputedValue{}
-			}
-			seeds[targetRow.ID][target.ID] = value
-		}
+	// A related row's values are read by its own database's properties:
+	// named among this one's, prop("Link").map(current.prop("Name")) read no
+	// name of any.
+	context.PropertiesByNameBySource = reach.byName
+	for _, properties := range reach.byID {
+		maps.Copy(context.PropertiesByID, properties)
 	}
 	rows := document.queryRows()
 	resolver := &databaseComputedResolver{
-		context: context, rows: rows, computed: seeds, visiting: map[string]bool{}, cyclic: map[string]bool{},
+		context: context, rows: rows, computed: map[string]map[string]databaseComputedValue{}, visiting: map[string]bool{}, cyclic: map[string]bool{},
 	}
 	for _, row := range document.Rows[dataSourceID] {
 		values := map[string]databaseComputedValue{}

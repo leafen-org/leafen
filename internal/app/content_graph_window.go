@@ -392,6 +392,9 @@ func readContentGraphWindow(
 		}
 	}
 	if keys, read := window.from(graphWindowViews); read {
+		if err := trashed.readViews(window, keys); err != nil {
+			return graphReadResponse{}, err
+		}
 		if err := window.read(graphWindowViews, graphReadKindView, fmt.Sprintf(`
 			SELECT [[view]].[[position]] AS [[k1]], [[view]].[[id]] AS [[k2]], '' AS [[k3]],
 				json_object('id', [[view]].[[id]], 'dataSourceId', [[view]].[[data_source_id]],

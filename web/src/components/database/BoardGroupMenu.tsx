@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { createFocusManager } from "@react-aria/focus";
 import { FocusScope, useDialog } from "react-aria";
@@ -65,10 +65,10 @@ export function BoardGroupMenu({
         {color => <span style={chipStyle(color)} aria-hidden="true" />}
       </NativeChoiceGrid>
       <div {...actionMenu.menuProps} ref={actionsRef}>
-        {actions.map(action => <NativeMenuItem key={action.id} itemKey={action.id} state={actionMenu.state}
+        {actions.map(action => <Fragment key={action.id}>{action.id === "delete" ? <div className={groupStyles.boardGroupRule} role="separator" /> : null}<NativeMenuItem itemKey={action.id} state={actionMenu.state}
           className={groupStyles.boardGroupItem}>
           {() => <span>{action.label}</span>}
-        </NativeMenuItem>)}
+        </NativeMenuItem></Fragment>)}
       </div>
       </FocusScope>
     </div>,

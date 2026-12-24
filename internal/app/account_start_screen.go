@@ -78,13 +78,15 @@ type accountStartScreenInput struct {
 // keptStartScreen is what the account keeps: the order once the person set
 // one, with what isn't here now in its place, and what they hid — and
 // whether the app list its "앱 추가" opens shows the apps in English too
-// (account_english_apps.go), and the app offered they set aside
-// (account_start_screen_featured.go).
+// (account_english_apps.go), the app offered they set aside
+// (account_start_screen_featured.go), and that they pressed the praise card
+// (account_praise_card.go).
 type keptStartScreen struct {
-	Order            []string `json:"order,omitempty"`
-	Hidden           []string `json:"hidden,omitempty"`
-	EnglishApps      bool     `json:"englishApps,omitempty"`
-	FeaturedSetAside string   `json:"featuredSetAside,omitempty"`
+	Order             []string `json:"order,omitempty"`
+	Hidden            []string `json:"hidden,omitempty"`
+	EnglishApps       bool     `json:"englishApps,omitempty"`
+	FeaturedSetAside  string   `json:"featuredSetAside,omitempty"`
+	PraiseCardPressed bool     `json:"praiseCardPressed,omitempty"`
 }
 
 func registerAccountStartScreenRoutes(event *core.ServeEvent) {
@@ -177,11 +179,39 @@ func loadKeptStartScreen(app core.App, userID string) (keptStartScreen, error) {
 	if err != nil {
 		return kept, err
 	}
-	if json.Unmarshal([]byte(stored), &kept) != nil {
-		return keptStartScreen{}, nil
+	return startScreenKeptIn(stored), nil
+}
+
+// startScreenKeptIn reads what an account keeps from the JSON it is kept as;
+// nothing where there is none or it can't be read.
+func startScreenKeptIn(stored string) keptStartScreen {
+	kept := keptStartScreen{}
+	if stored == "" || json.Unmarshal([]byte(stored), &kept) != nil {
+		return keptStartScreen{}
 	}
 	kept.Order, kept.Hidden = eachOnce(kept.Order), eachOnce(kept.Hidden)
-	return kept, nil
+	return kept
+}
+
+// keepInStartScreen changes what the account keeps with its start screen
+// beside the order and the hidden places, which stay as they are. The
+// person's row of display preferences is there already: the change is saved
+// with them (account_display_preferences.go).
+func keepInStartScreen(app core.App, userID string, change func(kept *keptStartScreen)) error {
+	kept, err := loadKeptStartScreen(app, userID)
+	if err != nil {
+		return err
+	}
+	change(&kept)
+	stored, err := json.Marshal(kept)
+	if err != nil {
+		return err
+	}
+	_, err = app.DB().NewQuery(`
+		UPDATE {{leafen_account_display_preferences}} SET [[start_screen]] = {:startScreen}, [[updated_at]] = {:updatedAt}
+		WHERE [[owner_id]] = {:ownerId}
+	`).Bind(dbx.Params{"ownerId": userID, "startScreen": string(stored), "updatedAt": time.Now().UnixMilli()}).Execute()
+	return err
 }
 
 // eachOnce is a list of ids with each kept where it comes first.

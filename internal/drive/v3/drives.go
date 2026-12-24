@@ -142,7 +142,7 @@ func (api *API) createDrive(response http.ResponseWriter, request *http.Request,
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -152,7 +152,7 @@ func (api *API) createDrive(response http.ResponseWriter, request *http.Request,
 		// The organization may keep someone from making shared drives.
 		may, err := api.mayCreateDrives(ctx, person.UserID)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if !may {
@@ -168,21 +168,21 @@ func (api *API) createDrive(response http.ResponseWriter, request *http.Request,
 			theme = *wanted.ThemeID
 		}
 		if id, err = api.makeDrive(ctx, tx, person, strings.TrimSpace(*wanted.Name), theme, requestID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if wanted.Hidden != nil && *wanted.Hidden {
 			if err := setHidden(ctx, tx, id, person.UserID, true); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 		}
 	} else if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerDrive(response, request, person, id)
@@ -222,7 +222,7 @@ func (api *API) makeDrive(ctx context.Context, tx *sql.Tx, person member, name, 
 			return "", err
 		}
 	}
-	// Its history begins with its making, as the original's does.
+	// Its history begins with its making.
 	top := &file{ID: id, Name: name, MimeType: FolderType, Drive: sql.NullString{String: id, Valid: true}}
 	if err := keepActivity(ctx, tx, person.UserID, top, "create", map[string]any{"new": map[string]any{}}); err != nil {
 		return "", err
@@ -237,13 +237,13 @@ func (api *API) answerDrive(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	resource := row.resource()
 	resource.MemberCount = api.memberCount(request.Context(), id)
 	if err := api.aboutDrive(request.Context(), person, row, resource); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	fields := request.URL.Query().Get("fields")
@@ -335,12 +335,12 @@ func (api *API) listDrives(response http.ResponseWriter, request *http.Request, 
 	db := api.store.DB()
 	groups, err := api.groupsOf(ctx, db, person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	outside, err := api.isOutside(ctx, person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	membership := `EXISTS (SELECT 1 FROM permissions p WHERE p.drive_id = d.id AND (` + theirs + ` OR ` + toDomains + `))`
@@ -351,13 +351,17 @@ func (api *API) listDrives(response http.ResponseWriter, request *http.Request, 
 		// The administrator lists all of the organization's shared drives.
 		membership = `? <> '' AND ? <> '' AND d.organization_id = ?`
 	}
+	if person.run == nil {
+		// An app's place is listed with the others of its kind (place_viewers.go).
+		membership += ` AND d.app_id IS NULL`
+	}
 	// By name as a person sorts names, the reader's own script first where their
-	// language has it so, as the original lists them and as files sort (store.NameKey).
+	// language has it so, as files sort (store.NameKey).
 	query := `SELECT d.id, d.name FROM drives d LEFT JOIN drive_user_state s ON s.drive_id = d.id AND s.user_id = ?
 		WHERE d.deleted_time IS NULL AND ` + membership + ` AND ` + condition
 	reached, err := api.domainsOf(ctx, person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if person.domainAdmin {
@@ -366,7 +370,7 @@ func (api *API) listDrives(response http.ResponseWriter, request *http.Request, 
 	all := append([]any{person.UserID, person.UserID, groups, reached}, args...)
 	rows, err := db.QueryContext(ctx, query, all...)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	type named struct{ id, key string }
@@ -376,7 +380,7 @@ func (api *API) listDrives(response http.ResponseWriter, request *http.Request, 
 		var id, name string
 		if err := rows.Scan(&id, &name); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		key := store.NameKey(name)
@@ -405,7 +409,7 @@ func (api *API) listDrives(response http.ResponseWriter, request *http.Request, 
 	for _, id := range ids {
 		row, err := api.loadDrive(ctx, db, person, id)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		resource := row.resource()

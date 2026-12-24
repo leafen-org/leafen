@@ -1,5 +1,5 @@
 import { linkedDatabaseName } from "@/components/editor/databaseTitles";
-import { createLinkedInlineDatabase, type ContentGraph } from "@/contentGraph";
+import { createLinkedInlineDatabase, type ContentGraph, type GraphOperation } from "@/contentGraph";
 import { i18next } from "@/i18n";
 import { recoverFailedDatabaseCreation } from "./databaseStarterCreation";
 import { readGraphAfter } from "./graphReadAhead";
@@ -41,17 +41,17 @@ export async function createSavedViewPage(session: Session, input: {
   config: Record<string, unknown>;
 }) {
   const page = await createNativePage(session, { parentId: input.parentPageId, title: "", workspaceId: input.workspaceId });
-  await makeSavedView(session, page, input.source, input.config);
+  const { created, pageTitle } = savedViewDatabase(page.id, input.source, input.config);
+  await makePageDatabase(session, page, { operations: created.operations, pageTitle });
   return page;
 }
 
 // The page made, its database and name go in one change, on the page as made.
-async function makeSavedView(session: Session, page: Page, source: SavedViewSource, config: Record<string, unknown>,
-  made = savedViewDatabase(page.id, source, config)) {
+export async function makePageDatabase(session: Session, page: Page, made: { operations: GraphOperation[]; pageTitle: string }) {
   try {
     await sendContentGraphChangeNow(session, page.id, {
       mutationId: newId(), basePageCursor: page.cursor, baseGraphRevision: 0, pageKind: "database",
-      pageTitle: made.pageTitle, operations: made.created.operations,
+      ...(made.pageTitle ? { pageTitle: made.pageTitle } : {}), operations: made.operations,
     });
   } catch (error) {
     await recoverFailedDatabaseCreation(session, page).catch(() => null);
@@ -73,37 +73,63 @@ async function makeSavedView(session: Session, page: Page, source: SavedViewSour
  * chosen, a source the open page doesn't hold: the server makes it first.
  */
 export function showSavedViewPageHere(session: Session, input: {
-  workspaceId: string;
   parentPageId: string;
   source: SavedViewSource;
   config: Record<string, unknown>;
-  outbox: PageMadeHereOutbox | undefined;
-  pages: readonly Page[];
   /** The open page's graph, which holds the source the view shows. */
   shown: ContentGraph | null;
+} & Omit<DatabasePageShown, "failed">): Page | null {
+  const { source } = input;
+  const parent = input.pages.find((page) => page.id === input.parentPageId);
+  const dataSource = input.shown?.dataSources.find(({ id }) => id === source.dataSourceId), shown = input.shown;
+  if (!parent || parent.kind === "database" || !dataSource || !shown) return null;
+  return showDatabasePageHere(session, { ...input, failed: i18next.t("databaseView:couldntSaveView"), place: { parentId: parent.id, teamspaceId: parent.teamspaceId }, make: (pageId) => {
+    const { created, pageTitle } = savedViewDatabase(pageId, source, input.config);
+    return { operations: created.operations, pageTitle, graph: {
+      blocks: [created.block], databaseContainers: [created.container], dataSources: [dataSource],
+      views: [created.view], properties: shown.properties.filter(({ dataSourceId }) => dataSourceId === dataSource.id),
+      rows: shown.rows.filter(({ dataSourceId }) => dataSourceId === dataSource.id),
+    } };
+  } });
+}
+
+/** Where a new page goes: under a page, or at the top of a teamspace or of the private pages. */
+export type DatabasePagePlace = { parentId?: string; teamspaceId?: string };
+
+type DatabasePageShown = {
+  workspaceId: string;
+  outbox: PageMadeHereOutbox | undefined;
+  pages: readonly Page[];
   onPageChange(change: (pages: readonly Page[]) => Page[]): void;
   refresh(): Promise<unknown>;
   announce: ProductStatusSink;
+  /** What it says when its database couldn't be made. */
+  failed: string;
   refused(): void;
+};
+
+/**
+ * A new page that is one database, shown at once as `make` makes it — the
+ * change that makes its database, its name ("" leaves it unnamed) and its
+ * graph to draw until the page is read. Null where this device can't show it
+ * — no outbox, a server out of reach, a wiki's page to go under.
+ */
+export function showDatabasePageHere(session: Session, input: DatabasePageShown & {
+  place: DatabasePagePlace;
+  make(pageId: string): { operations: GraphOperation[]; pageTitle: string; graph: ContentGraph };
 }): Page | null {
-  const { outbox, source } = input;
-  const parent = input.pages.find((page) => page.id === input.parentPageId);
-  const dataSource = input.shown?.dataSources.find(({ id }) => id === source.dataSourceId);
-  if (!outbox || serverAway() || !parent || parent.kind === "database" || parent.isWiki || parent.wikiRootId
-    || !dataSource || !input.shown) return null;
-  const creation = pageCreationHere(session, { siblings: input.pages, parentId: parent.id, teamspaceId: parent.teamspaceId, title: "",
-    workspaceId: input.workspaceId || parent.workspaceId });
-  const made = savedViewDatabase(creation.pageId, source, input.config);
-  const page: Page = { ...creation.page, teamspaceId: parent.teamspaceId ?? "", kind: "database", title: made.pageTitle };
-  const graph: ContentGraph = {
-    blocks: [made.created.block], databaseContainers: [made.created.container], dataSources: [dataSource],
-    views: [made.created.view], properties: input.shown.properties.filter(({ dataSourceId }) => dataSourceId === dataSource.id),
-    rows: input.shown.rows.filter(({ dataSourceId }) => dataSourceId === dataSource.id),
-  };
-  const copy = { bootstrapRevision: 0, graphRevision: 0, graph, canEdit: true, canSuggest: false };
+  const { outbox, place } = input;
+  const parent = place.parentId ? input.pages.find((page) => page.id === place.parentId) : undefined;
+  if (!outbox || serverAway() || (place.parentId && (!parent || parent.isWiki || parent.wikiRootId))) return null;
+  const teamspaceId = parent ? parent.teamspaceId : place.teamspaceId;
+  const creation = pageCreationHere(session, { siblings: input.pages, parentId: place.parentId, teamspaceId, title: "",
+    workspaceId: input.workspaceId || parent?.workspaceId || "" });
+  const made = input.make(creation.pageId);
+  const page: Page = { ...creation.page, teamspaceId: teamspaceId ?? "", kind: "database", title: made.pageTitle };
+  const copy = { bootstrapRevision: 0, graphRevision: 0, graph: made.graph, canEdit: true, canSuggest: false };
   input.onPageChange((pages) => [...pages.filter(({ id }) => id !== page.id), page]);
   const fail = () => {
-    input.announce(i18next.t("databaseView:couldntSaveView"), "error");
+    input.announce(input.failed, "error");
     input.refused();
     void input.refresh().catch(() => undefined);
   };
@@ -111,7 +137,7 @@ export function showSavedViewPageHere(session: Session, input: {
   const serverPage = new Promise<Page | null>((resolve) => { answer = resolve; });
   const done = serverPage.then(async (server) => {
     if (!server) return false;
-    await makeSavedView(session, server, source, input.config, made);
+    await makePageDatabase(session, server, made);
     return true;
   }).catch(() => false);
   // Its read waits for its database, not the empty page the server makes first,

@@ -1,15 +1,15 @@
-// The settings the console shows, in the original's sections — Drive and
-// Office's, and the directory's: each setting a group of fields over one of
-// Google's setting types, set on an organizational unit or a group and
-// inherited below it. A choice may hold fields of its own, which count only
-// while it is chosen and are shown, dimmed, while it isn't.
+// The settings the console shows, in their sections — Drive and Office's, and
+// the directory's: each setting a group of fields over one of the Policy API's
+// setting types, set on an organizational unit or a group and inherited below
+// it. A choice may hold fields of its own, which count only while it is chosen
+// and are shown, dimmed, while it isn't.
 import type { MessageKey } from "../i18n";
 
 export type Values = Record<string, unknown>;
 
 export type Option = { value: string; label: MessageKey; body?: MessageKey; fields?: Field[]; allowlist?: boolean };
 
-/** `needs` is the choice a field rests on: dimmed while another is made, as the original's are. */
+/** `needs` is the choice a field rests on: dimmed while another is made. */
 type Common = { key: string; body?: MessageKey; when?: (values: Values) => boolean; needs?: { key: string; value: unknown } };
 export type Field =
   | (Common & { kind: "radio"; label?: MessageKey; options: Option[] })
@@ -118,7 +118,7 @@ export const sections: Section[] = [
               },
             ],
           },
-          // Under the three, as the original's: it holds only while sharing outside is on.
+          // Under the three: it holds only while sharing outside is on.
           { kind: "check", key: "allowPublishingFiles", label: "admin.sharing.publish", needs: { key: "externalSharingMode", value: "ALLOWED" } },
           {
             kind: "radio", key: "accessCheckerSuggestions", label: "admin.sharing.checker", body: "admin.sharing.checkerBody",
@@ -279,7 +279,7 @@ export const classification: Section = {
   }],
 };
 
-/** API controls, as the original's under Security: which installed apps reach the drive as their people (AppsField.tsx). */
+/** API controls, under Security: which installed apps reach the drive as their people (AppsField.tsx). */
 export const apiControls: Section = {
   id: "apicontrols", title: "admin.apps.title", body: "admin.apps.about",
   groups: [{
@@ -294,7 +294,7 @@ export const apiControls: Section = {
   }],
 };
 
-/** Takeout, as the original's under Data: whether people export all they keep in My Drive at once. */
+/** Under Data: whether people export all they keep in My Drive at once. */
 export const takeout: Section = {
   id: "takeout", title: "admin.takeout.title", body: "admin.takeout.about",
   groups: [{
@@ -309,7 +309,7 @@ export const everySection: { section: Section; path: string }[] = [
   { section: storageSection, path: "storage/settings" },
   { section: classification, path: "dc/classification" },
   { section: apiControls, path: "security/apicontrols" },
-  { section: takeout, path: "data/takeout" },
+  { section: takeout, path: "data/mydriveexport" },
   ...directorySections.map((section) => ({ section, path: `directorysettings/${section.id}` })),
 ];
 

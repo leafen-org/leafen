@@ -10,7 +10,7 @@
   "steps": {
     "copy": {
       "title": "کپی کردن نشانی",
-      "caption": "در Leafen، «کپی کردن نشانی» را بزنید. {{app}} به همین نشانی متصل می‌شود."
+      "caption": "در Leafen، «کپی نشانی» را بزنید. {{app}} به همین نشانی متصل می‌شود."
     },
     "signIn": {
       "title": "ورود به Leafen",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "افزودن کانکتور سفارشی",
-        "caption": "در Claude در وب یا دسکتاپ، سفارشی‌سازی ← کانکتورها را باز کنید، سپس + افزودن ← افزودن کانکتور سفارشی را بزنید."
+        "caption": "در Claude در وب یا دسکتاپ، Customize ‏←‏ Connectors را باز کنید، سپس + Add ‏←‏ Add custom connector را بزنید."
       },
       "address": {
         "title": "نام و نشانی",
-        "caption": "نامی بنویسید، نشانی را در URL سرور MCP جای‌گذاری کنید و «ادامه» را بزنید."
+        "caption": "نامی بنویسید، نشانی را در MCP server URL جای‌گذاری کنید و Continue را بزنید."
       },
       "auth": {
         "title": "نحوه ورود",
-        "caption": "در بخش احراز هویت گزینه «اکنون وارد شوید» را نگه دارید؛ در بخش کارخواه OAuth گزینه «ثبت خودکار» را انتخاب کنید. «افزودن» را بزنید."
+        "caption": "زیر Authentication گزینهٔ Sign in now را نگه دارید؛ زیر OAuth client گزینهٔ Register automatically را انتخاب کنید. Add را بزنید."
       },
       "connect": {
         "title": "اتصال",
-        "caption": "Leafen اکنون در فهرست است. کنار آن «اتصال» را بزنید."
+        "caption": "Leafen اکنون در فهرست است. کنار آن Connect را بزنید."
       },
       "done": {
         "title": "متصل شد",
@@ -46,51 +46,51 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "جدید",
-      "search": "جستجو",
-      "projects": "پروژه‌ها",
-      "artifacts": "آرتیفکت‌ها",
-      "customize": "سفارشی‌سازی",
-      "skills": "مهارت‌ها",
-      "connectors": "کانکتورها",
-      "plugins": "افزونه‌ها",
-      "yours": "مال شما",
-      "discover": "کشف",
-      "add": "افزودن",
-      "addCustom": "افزودن کانکتور سفارشی",
-      "connector": "کانکتور",
-      "type": "نوع",
-      "status": "وضعیت",
-      "web": "وب",
-      "connect": "اتصال",
-      "intro": "Claude را به داده‌ها و ابزارهای خود متصل کنید.",
-      "name": "نام",
-      "nameHint": "در فهرست کانکتورها نمایش داده می‌شود.",
-      "url": "URL سرور MCP",
-      "urlHint": "نشانی HTTPS که سرور درخواست‌های MCP را در آن می‌پذیرد، برای مثال https://mcp.example.com/mcp.",
-      "cancel": "لغو",
-      "continue": "ادامه",
-      "authentication": "احراز هویت",
-      "signInNow": "اکنون وارد شوید",
-      "signInWhenNeeded": "ورود در صورت نیاز",
-      "noSignIn": "بدون ورود",
-      "oauthClient": "کلاینت OAuth",
-      "publishedIdentity": "استفاده از هویت منتشرشده Claude",
-      "recommended": "پیشنهادی",
-      "registerAutomatically": "ثبت خودکار",
-      "ownClient": "استفاده از کلاینت OAuth خودتان",
-      "connected": "به {{name}} متصل شد."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "افزودن سرور MCP سفارشی",
-        "caption": "در ChatGPT در وب، افزونه‌ها را باز کنید، + را فشار دهید و افزودن سرور MCP سفارشی را انتخاب کنید. این گزینه زمانی نمایش داده می‌شود که طرح و فضای کاری شما اجازه دهند."
+        "caption": "در ChatGPT در وب، «افزونه‌ها» را باز کنید، + را بزنید و «افزودن سرور MCP سفارشی» را انتخاب کنید. این گزینه وقتی نمایش داده می‌شود که طرح اشتراک و فضای کاری شما اجازه دهند."
       },
       "address": {
         "title": "نام و نشانی",
-        "caption": "نامی بنویسید، نشانی را زیر «اتصال» بچسبانید، OAuth را انتخاب کنید، «متوجه هستم و می‌خواهم ادامه دهم» را تیک بزنید و بعد «ایجاد به‌عنوان افزونه» را بزنید."
+        "caption": "نامی بنویسید، نشانی را زیر «اتصال» جای‌گذاری کنید، OAuth را انتخاب کنید، «متوجه هستم و می‌خواهم ادامه دهم» را تیک بزنید و بعد «ایجاد به‌عنوان افزونه» را بزنید."
       },
       "done": {
         "title": "استفاده در گفتگو",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "افزودن Leafen به {{app}}",
-  "claudePort": "کانکتور Claude نمی‌تواند از طریق درگاه {{port}} به این نشانی متصل شود. مراحل افزودن آن به Claude در نشانی‌ای با درگاه 443 نشان داده می‌شود."
+  "claudePort": "کانکتور Claude نمی‌تواند روی پورت {{port}} به این نشانی متصل شود. مراحل افزودن آن به Claude در نشانی‌ای با پورت 443 نشان داده می‌شود."
 }

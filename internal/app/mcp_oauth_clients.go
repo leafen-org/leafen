@@ -101,7 +101,7 @@ func registerMCPOAuthClient(event *core.RequestEvent) error {
 		return oauthProtocolErrorWithProductCode(
 			event, http.StatusConflict, "invalid_client_metadata",
 			errorCodeMCPOAuthClientCapacity, "This Leafen server has no room to register another agent app (it keeps 256 and frees ones unused for 90 days). "+
-				"Connect with a connection code from Leafen's "+mcpScreen("", "settings", "features", "agents")+" instead, or ask the server's administrator.",
+				"Connect with a connection code from Leafen's "+mcpScreen("", "settings", "agents")+" instead, or ask the server's administrator.",
 		)
 	}
 	if err != nil {

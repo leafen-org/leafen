@@ -44,7 +44,8 @@ var Drawn = []byte(`// Leafen: the page around this app's is told once something
     }
     return all;
   };
-  const dressed = (all) => whole || all.every((tree) => [...tree.querySelectorAll('link[rel~="stylesheet"]')].every((sheet) => sheet.sheet || sheet.disabled));
+  // One that applies nowhere is waited for by nothing — one a style stands in for (Handed), which being asked for its sheet would bring back.
+  const dressed = (all) => whole || all.every((tree) => [...tree.querySelectorAll('link[rel~="stylesheet"]:not([media="not all"])')].every((sheet) => sheet.sheet || sheet.disabled));
   const colored = (color) => color !== "transparent" && !/^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
   const boxed = (style) => colored(style.backgroundColor) || style.backgroundImage !== "none" ||
     ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(style["border" + side + "Width"]) > 0 && colored(style["border" + side + "Color"]));

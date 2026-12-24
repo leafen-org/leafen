@@ -1,6 +1,7 @@
 /* The Notion token guide's screens, part 2: the connection's own page in
  * Notion's developer tools — "콘텐츠 사용 권한" with the "페이지 사용 권한
- * 관리" picker it opens, and "구성" with the API token and "기능". */
+ * 관리" picker it opens, "기능" further down "구성", and "구성" at the top
+ * with "정보 표시" and the API token. */
 
 /* ---- the page's cards ---- */
 
@@ -138,7 +139,8 @@
   font-size: 7.5px;
 }
 
-.groupRow {
+/* A group of pages, closed; the opened one on a faint fill. */
+.groupRowOpen {
   border-radius: 4px;
   background: var(--rec-hover);
 }
@@ -213,7 +215,7 @@
 
 .checkboxOn {
   border-color: var(--rec-blue);
-  background: var(--rec-blue);
+  background: var(--rec-blue-ground);
 }
 
 .checkboxOn::after {
@@ -231,7 +233,7 @@
 @keyframes guideBoxTicks {
   to {
     border-color: var(--rec-blue);
-    background: var(--rec-blue);
+    background: var(--rec-blue-ground);
   }
 }
 
@@ -251,7 +253,104 @@
   }
 }
 
-/* ---- "구성": the API token and "기능" ---- */
+/* ---- "구성": "정보 표시", the API token and "기능" ---- */
+
+/* "정보 표시": the connection's icon beside its name's field. */
+.displayRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.displayRow .tokenField {
+  flex: 1;
+}
+
+.connectionAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--rec-blue-ground);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* The page's fields a little lower than the dialog's, so "구성" fits the frame down to the token. */
+.displayRow .notionInput,
+.tokenFields .notionInput {
+  min-height: 18px;
+}
+
+/* "새 토큰 만료일": the length chosen, on a button's outline. */
+.selectValue {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  justify-self: start;
+  min-height: 18px;
+  padding: 0 7px;
+  border: 1px solid var(--rec-input-border);
+  border-radius: 5px;
+  color: var(--rec-text);
+  font-size: 8.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* The token rotation card's foot, above "기능" further down the page. */
+.rotationCard {
+  padding-block: 5px;
+}
+
+/* "기능": four groups in two columns — content and comments, a rule, then
+ * users and agents. */
+.capabilityGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3px 12px;
+}
+
+.capabilityGroup {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.capabilityRule {
+  grid-column: 1 / -1;
+  margin-block: 2px;
+  border-top: 1px solid var(--rec-border);
+}
+
+.capabilityRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--rec-text);
+  font-size: 8px;
+  font-weight: 500;
+}
+
+.capabilityRow .radioOn {
+  position: relative;
+  border-color: var(--rec-blue);
+  box-shadow: inset 0 0 0 2.5px var(--rec-blue);
+}
+
+/* What it may read of people differs at the line's end (with or without email
+ * addresses), so the line goes on below rather than being cut there. */
+.userChoice {
+  min-width: 0;
+  line-height: 1.3;
+}
 
 .tokenFields {
   display: grid;
@@ -293,16 +392,6 @@
   background: var(--rec-hover);
 }
 
-.checkRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.checkRow .checkbox {
-  margin-top: 1px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .accessBackdrop,
   .checkboxTicks,
@@ -313,19 +402,32 @@
 
   .checkboxTicks {
     border-color: var(--rec-blue);
-    background: var(--rec-blue);
+    background: var(--rec-blue-ground);
   }
 }
 
-/* A phone-width frame: of the two fields only the token's stays, and the
- * cards' leads give way. */
+/* A phone-width frame: the page picker drops its icon and keeps its lead
+ * to one line, so its four groups and its buttons fit; "구성" shows past
+ * "정보 표시", of the token's fields the API token's and the expiry's stay,
+ * the cards' leads give way, and "기능" keeps its first three groups in one
+ * column. */
 @container (max-width: 420px) {
-  .tokenFields {
+  .tokenFields,
+  .capabilityGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tokenField:first-child,
-  .cardLead {
+  .accessLead {
+    -webkit-line-clamp: 1;
+  }
+
+  .accessIcon,
+  .displayCard,
+  .tokenFieldAside,
+  .cardLead,
+  .rotationCard,
+  .agentGroup,
+  .capabilityRule {
     display: none;
   }
 }

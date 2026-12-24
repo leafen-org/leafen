@@ -78,7 +78,7 @@ func (api *API) listMatters(response http.ResponseWriter, request *http.Request,
 	state := request.URL.Query().Get("state")
 	rows, err := api.store.DB().QueryContext(request.Context(), matterSelect+` WHERE (? = '' AND m.state <> 'DELETED' OR m.state = ?) ORDER BY m.created_time DESC`, state, state)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -86,7 +86,7 @@ func (api *API) listMatters(response http.ResponseWriter, request *http.Request,
 	for rows.Next() {
 		one, err := scanMatter(rows)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		matters = append(matters, one)
@@ -171,8 +171,8 @@ func (api *API) matterMethod(response http.ResponseWriter, request *http.Request
 	}
 }
 
-// closeMatter closes a matter with no hold left: Google's is closed only
-// once its holds are taken off.
+// closeMatter closes a matter with no hold left: one with a hold on it is
+// closed only once the hold is taken off.
 func (api *API) closeMatter(response http.ResponseWriter, request *http.Request, id string) {
 	one, err := api.matterOf(request.Context(), id, true)
 	if err == nil && one.Holds > 0 {
@@ -219,7 +219,7 @@ func (api *API) listHolds(response http.ResponseWriter, request *http.Request, p
 	ctx, db := request.Context(), api.store.DB()
 	rows, err := db.QueryContext(ctx, `SELECT id, name, accounts, unit_id, shared, updated_time FROM vault_holds WHERE matter_id = ? ORDER BY created_time`, request.PathValue("matter"))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	holds := []holdOut{}
@@ -228,7 +228,7 @@ func (api *API) listHolds(response http.ResponseWriter, request *http.Request, p
 		one, accounts, unit := holdOut{Corpus: "DRIVE"}, "", ""
 		if err := rows.Scan(&one.ID, &one.Name, &accounts, &unit, &one.Query.Drive.Shared, &one.Updated); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		var ids []string

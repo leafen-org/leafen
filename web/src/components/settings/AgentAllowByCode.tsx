@@ -10,6 +10,7 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { AgentKeyLifetime } from "@/lib/heldKeyDays";
 import type { Session } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
+import { fromTo } from "../../../../shared-web/src/fromTo";
 
 // The request as the server finds it: which agent, as which account, from
 // where and when, and whether the account is only a guest where it would
@@ -54,7 +55,7 @@ function askWords(asked: Waiting, keyEnds: string, messengerLine: string, t: TFu
     : asked.fromHidden ? t("agents.allowCodeAsk.placeHidden", { address })
       : asked.fromCountry ? t("agents.allowCodeAsk.placeCountry", { address, country: asked.fromCountry }) : address;
   const minutes = Math.floor(Math.max(0, now - asked.askedAt) / MINUTE);
-  const screen = [t("sidebar:settings"), t("navFeaturesGroup"), t("navAiConnections"), t("agents.connectedTitle")].join(" → ");
+  const screen = fromTo(t("sidebar:settings"), t("navAiConnections"), t("agents.connectedTitle"));
   return {
     title: t("agents.allowCodeAsk.title", { name: asked.name, account: asked.account }),
     body: joinSentences([

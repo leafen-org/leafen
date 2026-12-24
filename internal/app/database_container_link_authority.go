@@ -149,13 +149,16 @@ func authorizeLinkedDatabaseReadScope(
 
 // authorizeLinkedDatabaseReferences admits the other-page source a linked
 // database shows, and the source properties its own views reference, once the
-// actor can read the source page.
+// actor can read the source page. One the database held already stays,
+// whether its database is in the trash or closed to the actor
+// (database_kept_links.go).
 func authorizeLinkedDatabaseReferences(
 	app core.App,
 	principalID string,
 	current pageAuthorization,
 	pageID string,
 	operations []graphOperation,
+	kept keptDatabaseLinks,
 ) (map[string]graphEntityReference, map[string]graphEntityReference, error) {
 	sources := map[string]graphEntityReference{}
 	properties := map[string]graphEntityReference{}
@@ -178,7 +181,9 @@ func authorizeLinkedDatabaseReferences(
 		}
 		batchOwners[operation.Block.ID] = owned
 	}
-	authorize := func(linkedContainerID, sourceContainerID, dataSourceID string) (linkedDatabaseReferenceRow, error) {
+	authorize := func(
+		linkedContainerID, sourceContainerID, dataSourceID string, view *graphDatabaseView,
+	) (linkedDatabaseReferenceRow, error) {
 		if owners, inBatch := batchOwners[sourceContainerID]; inBatch {
 			if _, owned := owners[dataSourceID]; !owned {
 				return linkedDatabaseReferenceRow{}, graphInputError(
@@ -193,12 +198,15 @@ func authorizeLinkedDatabaseReferences(
 		row, err := loadLinkedDatabaseReference(
 			app, current.Workspace.OwnerID, current.Workspace.WorkspaceID, sourceContainerID, dataSourceID,
 		)
-		if errors.Is(err, sql.ErrNoRows) {
-			// A link it holds already to a source in the trash stays through
-			// its database's writes (database_trashed_source_links.go).
-			row, err = loadKeptTrashedSourceLink(
-				app, current.Workspace.OwnerID, current.Workspace.WorkspaceID, linkedContainerID, sourceContainerID, dataSourceID,
+		through, held := kept.through(linkedContainerID, dataSourceID)
+		if errors.Is(err, sql.ErrNoRows) && held && through == sourceContainerID {
+			row, err = loadKeptLinkReference(
+				app, current.Workspace.OwnerID, current.Workspace.WorkspaceID, sourceContainerID, dataSourceID,
 			)
+		}
+		if errors.Is(err, sql.ErrNoRows) {
+			// An archive's own, on its way into the trash (workspace_import_archive_deleted_databases.go).
+			row, err = loadStagedDeletedDatabaseReference(app, current, pageID, sourceContainerID, dataSourceID)
 		}
 		if errors.Is(err, sql.ErrNoRows) {
 			return row, linkedDatabaseNotFound(app, principalID, current, dataSourceID)
@@ -207,27 +215,20 @@ func authorizeLinkedDatabaseReferences(
 			return row, err
 		}
 		if _, ok := authorizedPages[row.SourcePageID]; !ok {
-			if principalID == "" {
-				return row, graphInputError(errorCodeGraphReferenceInvalid, "The database to link was not found.")
+			opens, err := opensLinkedSourcePage(app, principalID, current, pageID, row.SourcePageID)
+			if err != nil {
+				return row, err
 			}
-			authorized, authErr := authorizePageBody(app, principalID, row.SourcePageID, permissionWorkspaceRead)
-			if storageFailure(authErr) {
-				return row, authErr
-			}
-			if authErr != nil || authorized.Workspace.OwnerID != current.Workspace.OwnerID ||
-				authorized.Workspace.WorkspaceID != current.Workspace.WorkspaceID {
-				// An import builds its pages out of sight and links them as it
-				// goes: a page it is building may show a database another page
-				// of the same import holds.
-				staged, err := pagesStagedTogether(app, current, pageID, row.SourcePageID)
-				if err != nil {
+			if !opens && held && view != nil {
+				if held, err = kept.returnView(linkedContainerID, view); err != nil {
 					return row, err
 				}
-				if !staged {
-					return row, graphInputError(errorCodeGraphReferenceInvalid, "The database to link was not found.")
-				}
 			}
-			authorizedPages[row.SourcePageID] = struct{}{}
+			if opens {
+				authorizedPages[row.SourcePageID] = struct{}{}
+			} else if !held {
+				return row, graphInputError(errorCodeGraphReferenceInvalid, "The database to link was not found.")
+			}
 		}
 		sources[row.DataSourceID] = graphEntityReference{
 			ID: row.DataSourceID, Owner: row.OwnerID, PageID: row.SourcePageID,
@@ -247,7 +248,7 @@ func authorizeLinkedDatabaseReferences(
 				continue
 			}
 			for dataSourceID, sourceContainerID := range content.linkedSourceContainers() {
-				if _, err := authorize(operation.Block.ID, sourceContainerID, dataSourceID); err != nil {
+				if _, err := authorize(operation.Block.ID, sourceContainerID, dataSourceID, nil); err != nil {
 					return nil, nil, err
 				}
 			}
@@ -258,7 +259,7 @@ func authorizeLinkedDatabaseReferences(
 			if !known || !linked {
 				continue
 			}
-			row, err := authorize(operation.View.ContainerID, sourceContainerID, operation.View.DataSourceID)
+			row, err := authorize(operation.View.ContainerID, sourceContainerID, operation.View.DataSourceID, operation.View)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -279,6 +280,28 @@ func authorizeLinkedDatabaseReferences(
 		}
 	}
 	return sources, properties, nil
+}
+
+// opensLinkedSourcePage says whether the actor opens the page holding a
+// source their page links.
+func opensLinkedSourcePage(
+	app core.App, principalID string, current pageAuthorization, pageID, sourcePageID string,
+) (bool, error) {
+	if principalID == "" || sourcePageID == "" {
+		return false, nil
+	}
+	authorized, err := authorizePageBody(app, principalID, sourcePageID, permissionWorkspaceRead)
+	if storageFailure(err) {
+		return false, err
+	}
+	if err == nil && authorized.Workspace.OwnerID == current.Workspace.OwnerID &&
+		authorized.Workspace.WorkspaceID == current.Workspace.WorkspaceID {
+		return true, nil
+	}
+	// An import builds its pages out of sight and links them as it goes: a
+	// page it is building may show a database another page of the same import
+	// holds.
+	return pagesStagedTogether(app, current, pageID, sourcePageID)
 }
 
 func linkedGraphViewPropertyIDs(view *graphDatabaseView) map[string]struct{} {

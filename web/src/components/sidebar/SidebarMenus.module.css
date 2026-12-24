@@ -485,7 +485,7 @@
 .customizeDone {
   height: 28px;
   border-radius: var(--radius);
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;

@@ -1,7 +1,7 @@
 // The messenger's icons: every one from Leafen's one set for the services'
-// screens (@leafen/shared-web/icons — Phosphor drawn by one rule), in the
-// original's places and sizes, named here as the screens call them. A chosen
-// or on state is drawn filled (filled), nothing else.
+// screens (@leafen/shared-web/icons — Phosphor drawn by one rule), named here
+// as the screens call them. A chosen or on state is drawn filled (filled),
+// nothing else.
 import {
   AddPersonIcon,
   ArchiveIcon,
@@ -23,8 +23,10 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   CaretUpIcon,
+  CaretUpDownIcon,
   ChannelIcon,
   CheckCircleIcon,
+  CircleIcon,
   CheckIcon,
   ChecklistIcon,
   ClockIcon,
@@ -48,6 +50,8 @@ import {
   FormattingIcon,
   GiftIcon,
   ManyChecksIcon,
+  ListSearchIcon,
+  ClearIcon,
   SparkleIcon,
   ForwardIcon,
   HelpIcon,
@@ -62,6 +66,7 @@ import {
   LinkIcon,
   ListTableIcon,
   LockIcon,
+  MegaphoneIcon,
   MentionIcon,
   MicrophoneIcon,
   MicrophoneOffIcon,
@@ -77,6 +82,7 @@ import {
   PeopleIcon,
   PersonIcon,
   PinIcon,
+  PlaceholderIcon,
   PlayIcon,
   PlusIcon,
   ProhibitIcon,
@@ -108,18 +114,34 @@ import {
   UploadIcon,
   CloudUploadIcon,
   EyeIcon,
+  EyeClosedIcon,
   EyeSlashIcon,
   WorkflowIcon,
   AppsIcon,
   RobotIcon,
+  RemovePersonIcon,
   RefreshIcon,
   VipIcon,
   WarningIcon,
+  WrenchIcon,
   TextFieldIcon,
   NumberFieldIcon,
   PickOneIcon,
   RotateIcon,
   SidePaneIcon,
+  AttentionIcon,
+  BranchIcon,
+  ClosedPullRequestIcon,
+  DraftPullRequestIcon,
+  GlobeIcon,
+  HierarchyIcon,
+  IdleIcon,
+  LifebuoyIcon,
+  MergedIcon,
+  PullRequestIcon,
+  TerminalIcon,
+  ToChannelIcon,
+  WorkingIcon,
 } from "@leafen/shared-web/icons";
 
 export const ArrowLeft = ArrowLeftIcon;
@@ -134,10 +156,16 @@ export const Help = HelpIcon;
 export const Home = HomeIcon;
 export const Bubbles = DirectMessagesIcon;
 export const Bell = NotificationsIcon;
-/** A bell struck through: muted, as Slack's (the set's bell, a line drawn over it). */
+/** A bell struck through: muted (the set's bell, a line drawn over it). */
 export const BellOff = ({ size = 18 }: { size?: number }) => (
   <span className="m-bell-off" style={{ width: size, height: size }}>
     <NotificationsIcon size={size} />
+  </span>
+);
+/** A speaker struck through, its sound off. */
+export const SpeakerOff = ({ size = 18 }: { size?: number }) => (
+  <span className="m-bell-off" style={{ width: size, height: size }}>
+    <SpeakerIcon size={size} />
   </span>
 );
 export const Files = FilesIcon;
@@ -180,6 +208,19 @@ export const Quote = QuoteIcon;
 export const Braces = BracesIcon;
 export const Code = CodeIcon;
 export const CodeBlock = CodeBlockIcon;
+export const Branch = BranchIcon;
+export const PullRequest = PullRequestIcon;
+export const DraftPullRequest = DraftPullRequestIcon;
+export const Merged = MergedIcon;
+export const ClosedPullRequest = ClosedPullRequestIcon;
+export const Idle = IdleIcon;
+export const Working = WorkingIcon;
+export const Attention = AttentionIcon;
+export const ToChannel = ToChannelIcon;
+export const Terminal = TerminalIcon;
+export const Hierarchy = HierarchyIcon;
+export const Lifebuoy = LifebuoyIcon;
+export const Globe = GlobeIcon;
 export const Divider = DividerIcon;
 export const Formatting = FormattingIcon;
 export const Smile = EmojiIcon;
@@ -200,15 +241,18 @@ export const Close = CloseIcon;
 export const Bookmark = BookmarkIcon;
 export const Pin = PinIcon;
 export const Lock = LockIcon;
-// A link or a thing turned off (⊘), as Slack draws it.
+// A link or a thing turned off (⊘).
 export const Prohibit = ProhibitIcon;
 export const Check = CheckIcon;
 export const PersonPlus = AddPersonIcon;
+export const PersonMinus = RemovePersonIcon;
 export const Archive = ArchiveIcon;
 export const Trash = TrashIcon;
 export const Download = DownloadIcon;
 export const CheckCircle = CheckCircleIcon;
+export const Circle = CircleIcon;
 export const Eraser = EraserIcon;
+export const Megaphone = MegaphoneIcon;
 export const Broom = BroomIcon;
 export const Filter = FilterIcon;
 export const Sort = SortIcon;
@@ -223,6 +267,10 @@ export const PickOne = PickOneIcon;
 export const Canvas = CanvasIcon;
 export const Checklist = ChecklistIcon;
 export const ManyChecks = ManyChecksIcon;
+/** A section's hidden conversations, looked through. */
+export const ListSearch = ListSearchIcon;
+/** Empties a field at once. */
+export const Clear = ClearIcon;
 export const Gift = GiftIcon;
 export const Sparkle = SparkleIcon;
 export const ListTable = ListTableIcon;
@@ -230,7 +278,7 @@ export const Info = InfoIcon;
 export const Calendar = CalendarIcon;
 export const Board = BoardIcon;
 export const Envelope = EnvelopeIcon;
-// Slack's Unreads row and page: a page of what waits.
+// The Unreads row and page: a page of what waits.
 export const Unreads = FileIcon;
 export const Phone = PhoneIcon;
 // The workspace menu's "데스크톱 앱 열기".
@@ -239,16 +287,20 @@ export const CheckBox = ChecklistIcon;
 export const Upload = UploadIcon;
 export const CloudUpload = CloudUploadIcon;
 export const Eye = EyeIcon;
+export const EyeClosed = EyeClosedIcon;
 export const EyeOff = EyeSlashIcon;
 // A list's views ("모든 항목") and its "보기 편집".
 export const Folder = FolderIcon;
 export const Sliders = SearchOptionsIcon;
 export const Vip = VipIcon;
 export const Warning = WarningIcon;
+export const Wrench = WrenchIcon;
+export const UpDown = CaretUpDownIcon;
 export const Rotate = RotateIcon;
 export const SidePane = SidePaneIcon;
 export const BrokenPicture = BrokenPictureIcon;
 export const Picture = PictureIcon;
+export const Placeholder = PlaceholderIcon;
 export const Workflow = WorkflowIcon;
 export const Apps = AppsIcon;
 export const Robot = RobotIcon;

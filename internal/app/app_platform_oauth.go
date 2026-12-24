@@ -154,9 +154,12 @@ func completeAppOAuth(ctx context.Context, app core.App, state, code string) (st
 	if err != nil {
 		return install, row.Provider, err
 	}
-	if err := saveAppOAuthTokens(app, install.ID, provider, appOAuthHolder(provider, row.PersonID), answer, true); err != nil {
+	holder := appOAuthHolder(provider, row.PersonID)
+	was := pluginHas(app, appOAuthTokensTable, dbx.HashExp{"install_id": install.ID, "provider": provider.Key, "person_id": holder})
+	if err := saveAppOAuthTokens(app, install.ID, provider, holder, answer, true); err != nil {
 		return install, row.Provider, err
 	}
+	notePluginLogin(app, install, provider, was, true, row.PersonID)
 	keepAuthProviderReturn(app, authProviderConfig{ID: appOAuthReturnKey(install.ID, row.Provider),
 		ClientID: appOAuthClientID(app, install.ID, row.Provider)}, row.RedirectURI)
 	return install, row.Provider, nil
@@ -297,8 +300,11 @@ func disconnectAppOAuth(app core.App, install storedAppInstall, manifest appMani
 	if !ok {
 		return appOAuthProviderUnknown(key)
 	}
-	_, err := app.DB().Delete(appOAuthTokensTable, dbx.HashExp{
-		"install_id": install.ID, "provider": key, "person_id": appOAuthHolder(provider, personID),
-	}).Execute()
-	return err
+	held := dbx.HashExp{"install_id": install.ID, "provider": key, "person_id": appOAuthHolder(provider, personID)}
+	was := pluginHas(app, appOAuthTokensTable, held)
+	if _, err := app.DB().Delete(appOAuthTokensTable, held).Execute(); err != nil {
+		return err
+	}
+	notePluginLogin(app, install, provider, was, false, personID)
+	return nil
 }

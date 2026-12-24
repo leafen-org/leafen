@@ -63,7 +63,7 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
   const placeLine = (place: ReturnType<typeof foundDatabaseSourcePlace>) => place.length ? <PlaceLine place={place} /> : undefined;
   const sourceRow = (source: DatabaseContainerSource) => (
     <PhoneSheetRow key={`${source.id}:${source.dataSourceId}`} icon={<span className={styles.mark}><DataSourceMark source={source} /></span>} more={false} disabled={busy}
-      label={dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)} description={placeLine(foundDatabaseSourcePlace(source, pagesById))}
+      label={dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1)} description={placeLine(foundDatabaseSourcePlace(source, pagesById))}
       onPress={() => onChoose(source)} data={{ "data-start-source": source.dataSourceId }} />
   );
   const blankRow = (label: string, named?: string) => (
@@ -74,7 +74,7 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
     </PhoneSheetGroup>
   );
   return (
-    <PhoneSheet title={existing ? t("linkExistingDataSource") : inlineDatabasePlaceholderTitle()} onClose={onClose} data={{ "data-database-start-panel": "link", "data-phone-link-sources": "" }}>
+    <PhoneSheet title={existing ? t("linkExistingDataSource") : t("startPanel.heading")} onClose={onClose} data={{ "data-database-start-panel": "link", "data-phone-link-sources": "" }}>
       <label className={styles.search}>
         <input ref={searchRef} value={query} placeholder={t(existing ? "startPanel.linkSearch" : "startPanel.linkAddOrConnect")}
           aria-label={t(existing ? "startPanel.linkSearch" : "startPanel.linkAddOrConnect")} autoFocus={Boolean(existing)}

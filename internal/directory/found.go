@@ -171,22 +171,35 @@ type Group struct {
 // Groups are the groups they find: those the beginning of a word of whose
 // name is text, or all with none, most of them by name.
 func (sight Sight) Groups(ctx context.Context, text string, most int) ([]Group, error) {
+	text = strings.ToLower(strings.TrimSpace(text))
+	return sight.groupsWhere(ctx, most, func(group Group) bool {
+		return text == "" || strings.Contains(" "+strings.ToLower(group.Name), " "+text)
+	})
+}
+
+// GroupsByID are those of the groups IDs name that they find, by name. One
+// they don't find is left out, as one that isn't there.
+func (sight Sight) GroupsByID(ctx context.Context, ids ...string) ([]Group, error) {
+	return sight.groupsWhere(ctx, len(ids), func(group Group) bool { return slices.Contains(ids, group.ID) })
+}
+
+// groupsWhere are the groups they find that keep holds for, most of them by name.
+func (sight Sight) groupsWhere(ctx context.Context, most int, keep func(Group) bool) ([]Group, error) {
 	read := sight.directory.server().CompanyGroups
-	if sight.off || read == nil {
+	if sight.off || read == nil || most <= 0 {
 		return nil, nil
 	}
 	all, err := read(ctx)
 	if err != nil {
 		return nil, err
 	}
-	text = strings.ToLower(strings.TrimSpace(text))
 	found := []Group{}
-	for _, group := range all {
+	for _, each := range all {
 		if len(found) == most {
 			break
 		}
-		if sight.findsGroup(group.ID) && (text == "" || strings.Contains(" "+strings.ToLower(group.Name), " "+text)) {
-			found = append(found, Group{ID: group.ID, Name: group.Name, Members: group.Members})
+		if group := (Group{ID: each.ID, Name: each.Name, Members: each.Members}); sight.findsGroup(group.ID) && keep(group) {
+			found = append(found, group)
 		}
 	}
 	return found, nil

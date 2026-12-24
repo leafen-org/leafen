@@ -107,8 +107,11 @@ func authorizeInlineDatabase(
 	if held, err := pageHoldsDatabase(app, pageID, containerID); err != nil || !held {
 		return pageAuthorization{}, cmp.Or(err, permissionDenied())
 	}
-	authorization, err := authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView)
+	authorization, err := pageAccessToRead(authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView))
 	if err == nil {
+		// Held to read alone, its database is too, whatever role either's shares give (undo_hold_reading.go).
+		held := authorization.HeldBy
+		authorization = authorization.apartFromHold()
 		if authorization.AccessRole < pageAccessRoleFullAccess {
 			shared, contentOnly, err := databaseShareGrant(app, authorization.Page.GetString("workspace"), pageID, containerID, principalID)
 			if err != nil {
@@ -122,7 +125,7 @@ func authorizeInlineDatabase(
 		if authorization.AccessRole < minimum {
 			return pageAuthorization{}, permissionDenied()
 		}
-		return authorization, nil
+		return decisionUnderHold(app, held, minimum, authorization, nil)
 	}
 	if !isPermissionDenied(err) || pageAccessHeld(err) != "" {
 		return pageAuthorization{}, err
@@ -158,6 +161,12 @@ func authorizeDatabaseAlone(
 	workspace, held, err := pageStateAdmitsHeld(app, page, minimum, fences)
 	if err != nil {
 		return pageAuthorization{}, err
+	}
+	// A move holding the page holds its database's changes from whoever has the database alone, too.
+	if minimum > pageAccessRoleView && held == "" {
+		if held, err = pageMovesHoldOn(app, principalID, pageID, "", fences); err != nil {
+			return pageAuthorization{}, err
+		}
 	}
 	if trashed, err := pageInTrashPath(app, pageID); err != nil {
 		return pageAuthorization{}, err
@@ -211,11 +220,17 @@ func dataSourceOwnDatabase(app core.App, dataSourceID string) (sourceDatabase, e
 // page holding the item. None for an item whose sharing is unlinked from its
 // database's — its own shares alone open it, whatever the database's give
 // (database_row_unlinked_access.go) — nor for one whose source's own
-// database is in another page.
+// database is in another page, but where a move under way has the two parts of
+// the one database stand apart (heldApart).
 func rowSharedDatabase(app core.App, rowID, dataSourceID, containerPageID string) (sourceDatabase, error) {
 	database, err := dataSourceOwnDatabase(app, dataSourceID)
-	if err != nil || database.ContainerID == "" || database.PageID != containerPageID {
+	if err != nil || database.ContainerID == "" {
 		return sourceDatabase{}, err
+	}
+	if database.PageID != containerPageID {
+		if apart, err := heldApart(app, database.PageID, containerPageID); err != nil || !apart {
+			return sourceDatabase{}, err
+		}
 	}
 	if unlinked, err := pageShareUnlinked(app, rowID); err != nil || unlinked {
 		return sourceDatabase{}, err
@@ -349,19 +364,35 @@ func pageResponseOfDatabasesAlone(page *core.Record, only []string) pageResponse
 	}
 }
 
+// databaseSharesWithPersonSQL selects the shares of databases with the person
+// bound as userParameter: with them, with a group of the share's workspace
+// they are in, or with an address of theirs that workspace trusts. Each way
+// is found by its own index. Asked together of each share, the groups of
+// whichever workspace it names left SQLite to read every share of the server,
+// each time anyone opened the app.
+func databaseSharesWithPersonSQL(userParameter string) string {
+	person := "{:" + userParameter + "}"
+	return `SELECT [[named_share]].[[id]] FROM {{leafen_database_shares}} [[named_share]]
+			WHERE [[named_share]].[[principal_type]] = 'user' AND [[named_share]].[[principal_id]] = ` + person + `
+		UNION
+		SELECT [[group_share]].[[id]] FROM (` + personWorkspaceGroupsSQL(person) + `) [[share_group]]
+		CROSS JOIN {{leafen_database_shares}} [[group_share]] ON [[group_share]].[[workspace_id]] = [[share_group]].[[workspace_id]]
+			AND [[group_share]].[[principal_type]] = 'group' AND [[group_share]].[[principal_id]] = [[share_group]].[[group_id]]
+		UNION
+		SELECT [[address_share]].[[id]] FROM {{leafen_database_shares}} [[address_share]]
+			WHERE [[address_share]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[address_share]]", userParameter)
+}
+
 // databaseShareGuestWorkspacesSQL adds, after bootstrapShareRootsSQL's reader
 // workspaces, those where a database is shared with the person on its own:
 // they are a guest there as a page shared with them makes them one. The
 // database's page stays out of their shared pages: they read it alone.
 var databaseShareGuestWorkspacesSQL = `
 			UNION
-			SELECT [[database_share]].[[workspace_id]] FROM [[reader_workspaces]]
-			JOIN {{leafen_database_shares}} [[database_share]] ON [[database_share]].[[workspace_id]] = [[reader_workspaces]].[[id]]
-			JOIN {{leafen_pages}} [[database_page]] ON [[database_page]].[[id]] = [[database_share]].[[page_id]]
-			WHERE (([[database_share]].[[principal_type]] = 'user' AND [[database_share]].[[principal_id]] = {:principalId})
-				OR ([[database_share]].[[principal_type]] = 'group' AND [[database_share]].[[principal_id]] IN (
-					` + workspaceGroupsOfSQL("[[reader_workspaces]].[[id]]", "{:principalId}") + `))
-				OR ([[database_share]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[database_share]]", "principalId") + `))
+			SELECT [[database_share]].[[workspace_id]] FROM {{leafen_database_shares}} [[database_share]]
+			CROSS JOIN {{leafen_pages}} [[database_page]] ON [[database_page]].[[id]] = [[database_share]].[[page_id]]
+			WHERE [[database_share]].[[id]] IN (` + databaseSharesWithPersonSQL("principalId") + `)
+				AND [[database_share]].[[workspace_id]] IN (SELECT [[id]] FROM [[reader_workspaces]])
 				AND ` + databaseSharedHereSQL("[[database_share]]") + `
 				AND [[database_page]].[[notion_import_staging]] = FALSE AND [[database_page]].[[deletion_job_id]] = ''
 				AND ` + pageOutOfTrashPathSQL("[[database_page]].[[id]]")

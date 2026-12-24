@@ -1,4 +1,5 @@
 import { isPackagedClient } from "@/lib/packagedOrigins";
+import { systemRefusedLocation } from "../../../../shared-web/src/locationRefused";
 
 /** How long "현재 위치" waits for a position while the page is in front. */
 const WAIT_MS = 10_000;
@@ -28,15 +29,6 @@ export function currentPosition(signal: AbortSignal): Promise<GeolocationPositio
   return window.location.origin === "wails://localhost" ? timedByEngine(signal) : timedByPage(signal);
 }
 
-/**
- * What the Mac and iPhone apps say when the system doesn't let the app have
- * the location: the Mac app's WebKit (desktop/geolocation_darwin.m) says so
- * as a position it couldn't find, since a refusal would hold for the page's
- * life and keep the location off after it is turned on in the system's
- * settings; the iPhone app says it in the same words.
- */
-const APP_REFUSED = "leafen: location not allowed";
-
 function timedByEngine(signal: AbortSignal): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     const end = (finish: () => void) => { clearTimeout(ceiling); signal.removeEventListener("abort", aborted); finish(); };
@@ -46,7 +38,7 @@ function timedByEngine(signal: AbortSignal): Promise<GeolocationPosition> {
     signal.addEventListener("abort", aborted, { once: true });
     navigator.geolocation.getCurrentPosition(
       (position) => end(() => resolve(position)),
-      (failure) => end(() => reject({ code: failure?.message === APP_REFUSED ? 1 : failure?.code ?? 2 })),
+      (failure) => end(() => reject({ code: systemRefusedLocation(failure) ? 1 : failure?.code ?? 2 })),
       { enableHighAccuracy: false, timeout: WAIT_MS, maximumAge: 0 },
     );
   });

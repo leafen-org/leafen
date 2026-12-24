@@ -28,6 +28,7 @@ import chipStyles from "./SettingsFilterChip.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
 import styles from "./WorkspaceTeamspacesSection.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
+import { listed } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
 
 type TeamspaceStatus = "active" | "archived";
@@ -249,7 +250,7 @@ export function WorkspaceTeamspacesSection({
           <span role="columnheader" aria-hidden="true" />
         </div>
         {filtered.map((teamspace) => {
-          const ownerText = teamspace.summary.ownerLabels.join(", ") || "—";
+          const ownerText = listed(teamspace.summary.ownerLabels) || "—";
           const extraOwners = Math.max(0, teamspace.summary.ownerCount - teamspace.summary.ownerLabels.length);
           return (
             <div key={teamspace.id} className={styles.row} role="row" data-teamspace-row={teamspace.id}

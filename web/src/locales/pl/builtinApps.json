@@ -1,21 +1,32 @@
 {
   "web-clip": {
-    "name": "Klipy internetowe",
-    "description": "Zapisuje strony internetowe przysyłane przez clippera — MarkSnip lub dowolne narzędzie wysyłające dane do webhooka — jako strony we własnej bazie „Klipy internetowe”.",
+    "name": "Wycinki stron",
+    "description": "Zapisuje strony internetowe przysyłane przez program do wycinania — MarkSnip lub dowolne narzędzie wysyłające dane do webhooka — jako strony w Twojej własnej bazie „Wycinki stron”.",
     "endpoints": {
       "clip": {
-        "name": "Adres przysyłania klipów"
+        "name": "Adres przysyłania wycinków"
       }
     },
     "actions": {
       "find": {
-        "name": "Znajdź klipy internetowe",
-        "description": "Klipy użytkownika, od najnowszych, według słów w tytule, adresie lub podsumowaniu.",
+        "name": "Znajdź wycinki stron",
+        "description": "Wycinki użytkownika, od najnowszych, według słów w tytule, adresie lub podsumowaniu.",
         "inputLabels": {
           "query": "Słowa",
           "limit": "Ile"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Wycinki stron",
+      "title": "Tytuł",
+      "uRL": "URL",
+      "excerpt": "Fragment",
+      "byline": "Autor",
+      "keywords": "Słowa kluczowe",
+      "note": "Notatka",
+      "sentFrom": "Wysłano z",
+      "received": "Otrzymano"
     }
   },
   "document-viewer": {
@@ -89,7 +100,7 @@
   },
   "approvals": {
     "name": "Zatwierdzenia",
-    "description": "Wysyłaj prośby o zatwierdzenie, decyduj o tym, co na Ciebie czeka, i sprawdzaj, na jakim etapie jest każde zgłoszenie.",
+    "description": "Wysyłaj wnioski o zatwierdzenie, rozpatruj te, które czekają na Ciebie, i sprawdzaj, na jakim etapie jest każdy wniosek.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -105,9 +116,9 @@
     "actions": {
       "submit": {
         "name": "Poproś o zatwierdzenie",
-        "description": "Wysyła zgłoszenie do osoby, która je zatwierdza.",
+        "description": "Wysyła wniosek do osoby, która go zatwierdza.",
         "inputLabels": {
-          "requestId": "Zgłoszenie",
+          "requestId": "Wniosek",
           "title": "Tytuł",
           "approver": "Zatwierdzający",
           "amount": "Kwota",
@@ -116,7 +127,7 @@
         }
       },
       "draft": {
-        "name": "Rozpocznij zgłoszenie tutaj"
+        "name": "Utwórz wniosek z tego miejsca"
       },
       "discard": {
         "name": "Usuń szkic",
@@ -141,7 +152,7 @@
       },
       "pending": {
         "name": "Co czeka na mnie",
-        "description": "Prośby oczekujące na decyzję użytkownika, po 50 naraz: podaj nextCursor jako cursor, aby pobrać następne."
+        "description": "Wnioski oczekujące na decyzję użytkownika, po 50 naraz: podaj nextCursor jako cursor, aby pobrać następne."
       },
       "overview": {
         "name": "Przegląd"
@@ -159,10 +170,26 @@
       "draft": {
         "name": "Poproś o zatwierdzenie"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Wnioski o zatwierdzenie",
+      "title": "Tytuł",
+      "status": "Status",
+      "draft": "Szkic",
+      "waiting": "Oczekuje",
+      "approved": "Zatwierdzono",
+      "rejected": "Odrzucono",
+      "requester": "Wnioskodawca",
+      "approver": "Zatwierdzający",
+      "amount": "Kwota",
+      "reason": "Powód",
+      "relatedPage": "Powiązana strona",
+      "decisionNote": "Notatka z decyzji",
+      "decided": "Rozstrzygnięto"
     }
   },
   "briefing": {
-    "name": "Codzienny briefing",
+    "name": "Przegląd dnia",
     "description": "Twoje otwarte zadania po terminie, na dziś i na ten tydzień oraz nieprzeczytane wzmianki — z porannym powiadomieniem o wybranej godzinie.",
     "surfaces": {
       "blocks": {
@@ -173,13 +200,13 @@
     },
     "schedules": {
       "hourly": {
-        "name": "Codzienny briefing o wybranej godzinie"
+        "name": "Przegląd dnia o wybranej godzinie"
       }
     },
     "actions": {
       "today": {
-        "name": "Dzisiejszy briefing",
-        "description": "Twoje otwarte zadania według terminu i nieprzeczytane wzmianki."
+        "name": "Dzisiejszy przegląd",
+        "description": "Otwarte zadania użytkownika według terminu i jego nieprzeczytane wzmianki."
       }
     }
   },
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "Gmail z hasłem aplikacji",
-        "help": "Twój adres Gmail i hasło aplikacji utworzone w koncie Google (Zabezpieczenia → Weryfikacja dwuetapowa → Hasła do aplikacji, na myaccount.google.com/apppasswords) — nie hasło do Google.",
+        "help": "Twój adres Gmail i hasło do aplikacji utworzone na koncie Google (Bezpieczeństwo → Weryfikacja dwuetapowa → Hasła do aplikacji, na myaccount.google.com/apppasswords) — nie hasło do Google.",
         "fields": {
           "address": {
             "name": "Adres Gmail"
@@ -237,7 +264,7 @@
       },
       "folders": {
         "name": "Foldery",
-        "description": "Foldery poczty użytkownika — skrzynka odbiorcza, wysłane, wersje robocze, spam, kosz, własne foldery i etykiety Gmail — wraz z ich specjalnym przeznaczeniem i identyfikatorem, który inbox i read przyjmują jako folder; odpowiedź z next zawiera tylko część: podaj next z powrotem jako cursor, aby pobrać resztę."
+        "description": "Foldery poczty użytkownika — skrzynka odbiorcza, wysłane, szkice, spam, kosz, własne foldery i etykiety Gmail — wraz z ich specjalnym przeznaczeniem i identyfikatorem, który inbox i read przyjmują jako folder; odpowiedź z next zawiera tylko część: podaj next z powrotem jako cursor, aby pobrać resztę."
       },
       "read": {
         "name": "Przeczytaj wiadomość",
@@ -298,6 +325,36 @@
         "table-3": "Stół 3",
         "table-4": "Stół 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Pytania quizu",
+      "question": "Pytanie",
+      "choice1": "Odpowiedź 1",
+      "choice2": "Odpowiedź 2",
+      "choice3": "Odpowiedź 3",
+      "choice4": "Odpowiedź 4",
+      "answer": "Prawidłowa odpowiedź",
+      "theRightChoiceSNumber1": "Numer prawidłowej odpowiedzi (1–4)",
+      "whatOpensWhenYouTypeOn": "Co otwiera się, gdy wpiszesz „/” w nowym wierszu?",
+      "search": "Wyszukiwanie",
+      "theBlockMenu": "Menu bloków",
+      "settings": "Ustawienia",
+      "trash": "Kosz",
+      "howManyDaysAreInA": "Ile dni ma tydzień?",
+      "5Days": "5 dni",
+      "6Days": "6 dni",
+      "7Days": "7 dni",
+      "8Days": "8 dni",
+      "howManyColorsIsARainbow": "Ile kolorów zwykle przypisuje się tęczy?",
+      "seven": "Siedem",
+      "five": "Pięć",
+      "nine": "Dziewięć",
+      "three": "Trzy",
+      "quizResults": "Wyniki quizu",
+      "table": "Stół",
+      "ended": "Zakończone",
+      "ranking": "Ranking",
+      "questions": "Pytania"
     }
   },
   "vault": {
@@ -327,7 +384,7 @@
         }
       },
       "signout": {
-        "name": "Wyloguj wszystkie urządzenia"
+        "name": "Wyloguj ze wszystkich urządzeń"
       },
       "reset": {
         "name": "Usuń mój sejf i zacznij od nowa"
@@ -348,10 +405,65 @@
       "unlink": {
         "name": "Odłącz grupę od współdzielonego sejfu",
         "inputLabels": {
-          "vault": "Wspólny sejf",
+          "vault": "Współdzielony sejf",
           "link": "Grupa"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Konta Sejfu",
+      "vaultDevices": "Urządzenia Sejfu",
+      "vaultFolders": "Foldery Sejfu",
+      "vaultSharedVaults": "Współdzielone sejfy (Sejf)",
+      "vaultSharedVaultMembers": "Członkowie współdzielonych sejfów (Sejf)",
+      "vaultCollections": "Kolekcje Sejfu",
+      "vaultItems": "Elementy Sejfu",
+      "vaultSettings": "Ustawienia Sejfu",
+      "email": "E-mail",
+      "person": "Osoba",
+      "status": "Status",
+      "pending": "oczekuje",
+      "active": "aktywne",
+      "closed": "zamknięte",
+      "invited": "zaproszony",
+      "accepted": "zaproszenie przyjęte",
+      "confirmed": "potwierdzony",
+      "revoked": "dostęp odebrany",
+      "name": "Nazwa",
+      "hint": "Podpowiedź",
+      "key": "Klucz",
+      "publicKey": "Klucz publiczny",
+      "privateKey": "Klucz prywatny",
+      "stamp": "Znacznik",
+      "hash": "Hash",
+      "salt": "Sól",
+      "kdf": "Kdf",
+      "iterations": "Iteracje",
+      "memory": "Pamięć",
+      "parallelism": "Równoległość",
+      "created": "Utworzono",
+      "revision": "Rewizja",
+      "expires": "Wygasa",
+      "identifier": "Identyfikator",
+      "account": "Konto",
+      "type": "Typ",
+      "refresh": "Odświeżanie",
+      "seen": "Ostatnio widziano",
+      "billingEmail": "E-mail do rozliczeń",
+      "groups": "Grupy",
+      "organization": "Organizacja",
+      "role": "Rola",
+      "source": "Źródło",
+      "accessAll": "Dostęp do wszystkich",
+      "collections": "Kolekcje",
+      "externalId": "Identyfikator zewnętrzny",
+      "kind": "Rodzaj",
+      "folder": "Folder",
+      "favorite": "Ulubione",
+      "data": "Dane",
+      "deleted": "Usunięto",
+      "places": "Miejsca",
+      "value": "Wartość"
     }
   },
   "webdav": {
@@ -361,7 +473,7 @@
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Sejf zsynchronizowany z dyskiem lub plik ZIP sejfu"
+          "description": "Skarbiec zsynchronizowany z Dyskiem lub plik ZIP skarbca"
         }
       }
     },
@@ -372,12 +484,12 @@
     },
     "actions": {
       "vaults": {
-        "name": "Sejfy Obsidiana",
-        "description": "Sejfy Obsidiana użytkownika zsynchronizowane z folderami dysku."
+        "name": "Skarbce Obsidian",
+        "description": "Skarbce Obsidian użytkownika zsynchronizowane z folderami Dysku."
       },
       "notes": {
         "name": "Znajdź notatki",
-        "description": "Notatki w sejfie według słów w ich nazwach lub w ich treści.",
+        "description": "Notatki w skarbcu według słów w ich nazwach lub w ich treści.",
         "inputLabels": {
           "vault": "Sejf",
           "query": "Słowa w nazwie",
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Przeczytaj notatkę",
-        "description": "Notatka w zapisanej postaci, wraz z jej front matter, linkami i tagami.",
+        "description": "Notatka w zapisanej postaci, wraz z metadanymi, linkami i tagami.",
         "inputLabels": {
           "path": "Ścieżka"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Moje pliki",
+      "sharedFiles": "Udostępnione pliki"
     }
   }
 }

@@ -14,7 +14,7 @@
     "send": "Sorğu göndər",
     "message": "Mesaj (istəyə bağlı)"
   },
-  "governance": "Komanda sahəsi ayarları",
+  "governance": "Komanda sahəsi parametrləri",
   "member": "Üzv",
   "owner": "Sahib",
   "remove": "Çıxar",
@@ -34,7 +34,7 @@
   "access": {
     "open": "Açıq",
     "closed": "Qapalı",
-    "private": "Şəxsi"
+    "private": "Özəl"
   },
   "notice": {
     "created": "Komanda sahəsi yaradıldı",
@@ -47,7 +47,7 @@
     "denied": "Sorğu rədd edildi",
     "policySaved": "Komanda sahəsi yaratma siyasəti yeniləndi",
     "defaultSet": "Standart komanda sahəsi yeniləndi",
-    "archived": "{{name}} arxivləndi",
+    "archived": "{{name}} arxivləşdirildi",
     "restored": "{{name}} bərpa edildi",
     "left": "Komanda sahəsini tərk etdiniz",
     "joinedName": "{{name}} komanda sahəsinə qoşuldunuz",
@@ -59,7 +59,7 @@
     "load": "Komanda sahəsi məlumatlarını yükləmək mümkün olmadı",
     "action": "Bu komanda sahəsi əməliyyatını tamamlamaq mümkün olmadı.",
     "membershipRequest": "Üzvlük sorğusu göndərilə bilmədi",
-    "privateDefault": "Şəxsi komanda sahəsi bütün üzvləri əhatə edən standart komanda sahəsi ola bilməz.",
+    "privateDefault": "Özəl komanda sahəsi bütün üzvləri əhatə edən standart komanda sahəsi ola bilməz.",
     "defaultMember": "İş sahəsindəki hər kəs standart komanda sahəsində olduğu üçün heç kim oradan çıxarıla bilməz.",
     "lastOwner": "Komanda sahəsinin ən azı bir sahibi olmalıdır. Əvvəlcə başqasını sahib təyin edin.",
     "defaultRequired": "İş sahəsi ən azı bir standart komanda sahəsini saxlamalıdır.",
@@ -79,12 +79,12 @@
     "name": "Ad",
     "role": "Rol",
     "ownerRole": "Komanda sahəsi sahibi",
-    "ownerRoleDescription": "Komanda sahəsinin ayarlarını idarə edir və bütün səhifələrə tam girişi var.",
+    "ownerRoleDescription": "Komanda sahəsinin parametrlərini idarə edir və bütün səhifələrinə tam girişi var.",
     "memberRole": "Komanda sahəsi üzvü",
-    "memberRoleDescription": "Komanda sahəsinin səhifələrini aça bilir, lakin ayarlarını dəyişə bilməz.",
+    "memberRoleDescription": "Komanda sahəsinin səhifələrini aça bilir, lakin parametrlərini dəyişə bilmir.",
     "remove": "Çıxar",
     "removeDefault": "Üzvləri standart komanda sahəsindən çıxarmaq olmaz.",
-    "demoteOnlyOwner": "Üzvlüyə enməzdən əvvəl başqasını sahib təyin edin.",
+    "demoteOnlyOwner": "Üzvlüyə enməzdən əvvəl başqasını sahib təyin edin",
     "pageRole": "Səhifə icazəsi",
     "pageRoleTip": "Bu şəxsin komanda sahəsinin hər səhifəsində nə edə biləcəyini təyin edir.",
     "pageRoleMenu": "Onun səhifə icazəsi",
@@ -118,7 +118,7 @@
     "linkCopyFailed": "Dəvət linkini kopyalamaq mümkün olmadı"
   },
   "sidebarAddMembers": "Üzvlər əlavə et",
-  "sidebarSettings": "Komanda sahəsi ayarları",
+  "sidebarSettings": "Komanda sahəsi parametrləri",
   "sidebarJoin": "Komanda sahəsinə qoşul",
   "sidebarRequest": "Komanda sahəsinə qoşulmağı xahiş et",
   "sidebarRequested": "Sorğu göndərildi",
@@ -129,7 +129,7 @@
   "privileged": {
     "title": "Bu, imtiyazlı əməliyyatdır",
     "becomeOwner": "Özünüzü komanda sahəsi sahibi etmək imtiyazlı əməliyyatdır və iş sahəsinin audit jurnalına yazılır.",
-    "join": "Bu üsulla şəxsi və ya qapalı komanda sahəsinə qoşulmaq imtiyazlı əməliyyatdır və iş sahəsinin audit jurnalına yazılır.",
+    "join": "Bu üsulla özəl və ya qapalı komanda sahəsinə qoşulmaq imtiyazlı əməliyyatdır və iş sahəsinin audit jurnalına yazılır.",
     "continue": "Yenə də davam et"
   },
   "settingsTabs": {
@@ -143,8 +143,8 @@
     "joined": "Qoşulub",
     "rename": "Adını dəyiş",
     "changeIcon": "İkonu dəyiş",
-    "closedTip": "Şəxsi komanda sahəsinə qoşulmaq üçün təsdiq tələb olunur.",
-    "privateTip": "Şəxsi komanda sahəsini yalnız dəvət olunan şəxslər görə və ya ona qoşula bilər."
+    "closedTip": "Özəl komanda sahəsinə qoşulmaq üçün təsdiq tələb olunur.",
+    "privateTip": "Özəl komanda sahəsini yalnız dəvət olunan şəxslər görə və ya ona qoşula bilər."
   },
   "general": {
     "descriptionEmpty": "Təsvir yoxdur"
@@ -152,21 +152,21 @@
   "security": {
     "menu": "Komanda sahəsi təhlükəsizliyi",
     "default": "Standart",
-    "defaultDescription": "{{workspace}} daxilində hər kəs üzv olmalıdır.",
+    "defaultDescription": "{{workspace}} daxilində hər kəs üzv olmalıdır",
     "open": "Açıq",
     "openDescription": "Hər kəs bu komanda sahəsini görə və ona qoşula bilər",
     "closed": "Qapalı",
     "closedDescription": "Hər kəs onu tapa bilər, amma qoşulmaq üçün dəvət lazımdır",
-    "private": "Şəxsi",
+    "private": "Özəl",
     "privateDescription": "Üzvlərindən başqa hər kəsdən gizlidir",
     "onlyDefaultLocked": "Başqa bir komanda sahəsi də standart olduqda komanda sahəsi icazələri dəyişdirilə bilər",
-    "notAdminLocked": "Bu ayarı yalnız iş sahəsi administratorları dəyişə bilər"
+    "notAdminLocked": "Bu parametri yalnız iş sahəsi administratorları dəyişə bilər"
   },
   "securityChange": {
     "defaultTitle": "{{name}} standart komanda sahəsi kimi təyin edilsin?",
     "openTitle": "{{name}} açıq edilsin?",
     "closedTitle": "{{name}} qapalı edilsin?",
-    "privateTitle": "{{name}} şəxsi edilsin?",
+    "privateTitle": "{{name}} özəl edilsin?",
     "defaultDescription": "Bütün mövcud və gələcək iş sahəsi üzvləri bu komanda sahəsinə avtomatik qoşulur.",
     "openDescription": "İstənilən iş sahəsi üzvü bu komanda sahəsini və içindəkilərin hamısını aça bilər.",
     "closedDescription": "İnsanlar komanda sahəsini yenə tapa bilər, amma yalnız dəvətlə qoşulurlar.",
@@ -174,7 +174,7 @@
     "noLongerDefault": "{{name}} həmçinin standart komanda sahəsi olmaqdan çıxır, beləliklə iş sahəsi üzvləri ona avtomatik əlavə olunmur.",
     "ownersOnlyCreateTitle": "Komanda sahələrini yalnız iş sahəsi sahibləri yarada bilsin?",
     "everyoneCreateTitle": "Komanda sahələrini hər iş sahəsi üzvü yarada bilsin?",
-    "confirm": "Təsdiqlə"
+    "confirm": "Dəyiş"
   },
   "pageRoleRaise": "Üzvlərin icazəsini yüksəltmək, bu səviyyədən aşağı ayrıca verilmiş üzv icazələrini ləğv edir. Davam edilsin?",
   "roleRows": {
@@ -195,8 +195,8 @@
   },
   "manageSection": {
     "title": "Komanda sahəsini idarə et",
-    "leave": "Komanda sahəsindən çıx",
-    "leaveDescription": "Komanda sahəsini yan panelinizdən silir",
+    "leave": "Komanda sahəsini tərk et",
+    "leaveDescription": "Komanda sahəsini yan panelinizdən çıxarır",
     "leaveTip": "Komanda sahəsindən çıxmaq üçün klikləyin",
     "leaveDefault": "İş sahəsindəki hər kəs bu komanda sahəsinə aiddir, ona görə ondan çıxmaq mümkün deyil",
     "leaveOnlyOwner": "Bu komanda sahəsindən çıxmazdan əvvəl başqa birini sahib təyin edin",
@@ -213,13 +213,13 @@
     "confirm": "{{name}} tərk edilsin?",
     "confirmLabel": "Tərk et",
     "detail": "O, yan panelinizdən və kitabxananızdan çıxır və onun səhifələrini artıq aça bilməyə bilərsiniz.",
-    "confirmTeamspace": "Komanda sahəsindən çıx"
+    "confirmTeamspace": "Komanda sahəsini tərk et"
   },
   "securityTab": {
     "title": "Komanda sahəsi təhlükəsizliyi",
     "invite": "Komanda sahəsi üzvlərini dəvət edə və ya çıxara bilənlər",
     "sidebar": "Komanda sahəsi yan panelini redaktə edə bilənlər",
-    "sidebarDescription": "Yan panel səhifələrinin əlavə edilməsi, silinməsi və ya yenidən sıralanması",
+    "sidebarDescription": "Yan panelin səhifələrini əlavə etmək, çıxarmaq və ya sırasını dəyişmək",
     "ownersOnly": "Yalnız komanda sahəsi sahibləri",
     "everyMember": "İstənilən komanda sahəsi üzvü",
     "inviteLink": "Dəvət linki",
@@ -243,8 +243,8 @@
   },
   "sidebarDuplicate": "Komanda sahəsinin dublikatını yarat",
   "sidebarDuplicateDescription": "Yalnız icazələri və parametrləri kopyalayır — səhifə və üzv olmadan",
-  "sidebarDuplicateDefault": "Standart komanda sahəsini dublikat etmək mümkün deyil.",
-  "sidebarLeaveDefault": "Standart komanda sahəsini tərk etmək mümkün deyil.",
+  "sidebarDuplicateDefault": "Standart komanda sahəsinin dublikatını yaratmaq mümkün deyil",
+  "sidebarLeaveDefault": "Standart komanda sahəsini tərk etmək mümkün deyil",
   "createPanel": {
     "title": "Komanda sahəsi yaradın",
     "subtitle": "Komanda sahəsi bir komandanın səhifələrini, üzvlərini və icazələrini bir yerdə saxlayır",
@@ -257,9 +257,9 @@
       "access": "İş sahəsinə giriş",
       "role": "Qrup rolu",
       "member": "Üzv",
-      "memberDescription": "Qrup üzvləri komanda sahəsinə giriş əldə edə bilər.",
+      "memberDescription": "Qrup üzvləri komanda sahəsinə giriş əldə edə bilər",
       "owner": "Sahib",
-      "ownerDescription": "Qrup üzvləri komanda sahəsini idarə edə bilər.",
+      "ownerDescription": "Qrup üzvləri komanda sahəsini idarə edə bilər",
       "submit": "Komanda sahəsi yarat"
     }
   }

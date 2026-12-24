@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "نص",
-      "description": "البدء في كتابة نص عادي",
-      "placeholder": "اضغط على / لإدراج كتل"
+      "description": "كتابة فقرة نصية عادية",
+      "placeholder": "اضغط / لإدراج الكتل"
     },
     "child_page": {
       "label": "صفحة",
-      "description": "تضمين صفحة فرعية في هذه الصفحة"
+      "description": "إنشاء صفحة جديدة داخل هذه الصفحة"
     },
     "link_to_page": {
       "label": "رابط إلى صفحة",
-      "description": "ربط بصفحة موجودة مسبقاً"
+      "description": "رابط إلى صفحة لديك بالفعل"
     },
     "heading_1": {
-      "label": "عنوان من المستوى 1",
-      "description": "عنوان قسم كبير",
-      "placeholder": "العنوان 1"
+      "label": "عنوان 1",
+      "description": "للأجزاء الرئيسية للصفحة",
+      "placeholder": "عنوان 1"
     },
     "toggle_heading_1": {
-      "label": "عنوان قائمة قابلة للطي من المستوى 1",
-      "description": "إخفاء محتوى داخل عنوان كبير",
-      "placeholder": "العنوان 1"
+      "label": "عنوان قابل للطي 1",
+      "description": "عنوان من المستوى 1 يطوي ما تحته",
+      "placeholder": "عنوان 1"
     },
     "heading_2": {
-      "label": "عنوان من المستوى 2",
-      "description": "عنوان قسم متوسط",
-      "placeholder": "العنوان 2"
+      "label": "عنوان 2",
+      "description": "للأقسام ضمن جزء",
+      "placeholder": "عنوان 2"
     },
     "toggle_heading_2": {
-      "label": "عنوان قائمة قابلة للطي من المستوى 2",
-      "description": "إخفاء محتوى داخل عنوان متوسط",
-      "placeholder": "العنوان 2"
+      "label": "عنوان قابل للطي 2",
+      "description": "عنوان من المستوى 2 يطوي ما تحته",
+      "placeholder": "عنوان 2"
     },
     "heading_3": {
-      "label": "عنوان من المستوى 3",
-      "description": "عنوان قسم صغير",
-      "placeholder": "العنوان 3"
+      "label": "عنوان 3",
+      "description": "للمواضيع ضمن قسم",
+      "placeholder": "عنوان 3"
     },
     "toggle_heading_3": {
-      "label": "عنوان قائمة قابلة للطي من المستوى 3",
-      "description": "إخفاء محتوى داخل عنوان صغير",
-      "placeholder": "العنوان 3"
+      "label": "عنوان قابل للطي 3",
+      "description": "عنوان من المستوى 3 يطوي ما تحته",
+      "placeholder": "عنوان 3"
     },
     "heading_4": {
-      "label": "عنوان من المستوى 4",
-      "description": "عنوان قسم أصغر",
-      "placeholder": "العنوان 4"
+      "label": "عنوان 4",
+      "description": "للنقاط ضمن موضوع",
+      "placeholder": "عنوان 4"
     },
     "toggle_heading_4": {
-      "label": "عنوان قائمة قابلة للطي من المستوى 4",
-      "description": "إخفاء محتوى داخل عنوان أصغر",
-      "placeholder": "العنوان 4"
+      "label": "عنوان قابل للطي 4",
+      "description": "عنوان من المستوى 4 يطوي ما تحته",
+      "placeholder": "عنوان 4"
     },
     "to_do": {
       "label": "قائمة مهام",
-      "description": "تتبّع المهام باستخدام قائمة مهام",
-      "placeholder": "المهام"
+      "description": "عناصر تضع عليها علامة عند إنجازها",
+      "placeholder": "مهمة"
     },
     "bulleted_list_item": {
       "label": "قائمة نقطية",
-      "description": "إنشاء قائمة نقطية بسيطة",
-      "placeholder": "القائمة"
+      "description": "عناصر قائمة دون ترتيب معين",
+      "placeholder": "قائمة"
     },
     "numbered_list_item": {
       "label": "قائمة مرقمة",
-      "description": "إنشاء قائمة مع ترقيم",
+      "description": "قائمة ترقّم عناصرها بنفسها",
       "placeholder": "قائمة"
     },
     "toggle": {
       "label": "قائمة قابلة للطي",
-      "description": "يمكن للقوائم القابلة للطي إخفاء وإظهار المحتوى الذي ضمنها",
-      "placeholder": "تبديل"
+      "description": "طيّ التفاصيل إلى حين الحاجة إليها",
+      "placeholder": "قائمة قابلة للطي"
     },
     "quote": {
       "label": "اقتباس",
-      "description": "تدوين اقتباس",
+      "description": "تمييز كلام شخص",
       "placeholder": "اقتباس فارغ"
     },
     "callout": {
-      "label": "إبراز",
-      "description": "إبراز الكتابة",
-      "placeholder": "اكتب شيئاً ما..."
+      "label": "مربع تمييز",
+      "description": "وضع ملاحظة في مربع ملون",
+      "placeholder": "اكتب شيئاً…"
     },
     "divider": {
       "label": "فاصل",
-      "description": "إضافة فاصل بصري بين الكتل"
+      "description": "رسم خط بين الكتل"
     },
     "code": {
-      "label": "رمز",
-      "description": "تدوين مقتطف من الرمز"
+      "label": "كود",
+      "description": "إظهار الكود مع تمييز الصياغة"
     },
     "equation": {
-      "label": "كتلة معادلة",
-      "description": "عرض معادلة رياضية مستقلة"
+      "label": "معادلة مستقلة",
+      "description": "تنضيد المعادلات الرياضية في سطر مستقل"
     },
     "table_of_contents": {
       "label": "جدول المحتويات",
-      "description": "إظهار مخطط تفصيلي لصفحتك"
+      "description": "عرض عناوين هذه الصفحة كروابط"
     },
     "synced_block": {
       "label": "كتلة متزامنة",
-      "description": "مزامنة المحتوى عبر الصفحات"
+      "description": "إظهار المحتوى نفسه في عدة أماكن"
     },
     "button": {
       "label": "زر",
-      "description": "تشغيل عمليات أتمتة مخصصة بنقرة واحدة"
+      "description": "تنفيذ عدة خطوات بنقرة واحدة"
     },
     "tab": {
       "label": "علامات تبويب",
-      "description": "تنظيم المحتوى في علامات تبويب",
+      "description": "تقسيم المحتوى إلى علامات تبويب",
       "placeholder": "علامات تبويب"
     },
     "breadcrumb": {
       "label": "مسار التنقل",
-      "description": "إظهار موقع الصفحة الحالية"
+      "description": "إظهار الصفحات التي تقع تحتها هذه الصفحة"
     },
     "action_copy_link": {
-      "label": "نسخ الرابط إلى الكتلة",
+      "label": "نسخ رابط الكتلة",
       "description": ""
     },
     "action_duplicate": {
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "تقديم من هنا",
+      "label": "بدء العرض من هنا",
       "description": ""
     },
     "action_delete": {
@@ -137,136 +137,136 @@
     },
     "simple_table": {
       "label": "جدول",
-      "description": "إضافة محتوى على شكل جدول بسيط إلى صفحتك"
+      "description": "صفوف وأعمدة من النص، بدون قاعدة بيانات"
     },
     "column_list_2": {
       "label": "عمودان",
-      "description": "إنشاء عمودين من الكتل"
+      "description": "ترتيب الكتل في عمودين"
     },
     "column_list_3": {
-      "label": "ثلاثة أعمدة",
-      "description": "إنشاء ثلاثة أعمدة من الكتل"
+      "label": "3 أعمدة",
+      "description": "ترتيب الكتل في 3 أعمدة"
     },
     "column_list_4": {
-      "label": "أربعة أعمدة",
-      "description": "إنشاء أربعة أعمدة من الكتل"
+      "label": "4 أعمدة",
+      "description": "ترتيب الكتل في 4 أعمدة"
     },
     "column_list_5": {
-      "label": "خمسة أعمدة",
-      "description": "إنشاء خمسة أعمدة من الكتل"
+      "label": "5 أعمدة",
+      "description": "ترتيب الكتل في 5 أعمدة"
     },
     "code_mermaid": {
-      "label": "رمز - Mermaid",
-      "description": "إنشاء رسم تخطيطي عن طريق كتابة رمز"
+      "label": "كود - Mermaid",
+      "description": "رسم مخطط من كود Mermaid"
     },
     "image": {
       "label": "صورة",
-      "description": "تحميل أو تضمين مع رابط"
+      "description": "إضافة صورة من جهازك أو عبر رابط"
     },
     "video": {
       "label": "فيديو",
-      "description": "تضمين من YouTube وVimeo..."
+      "description": "تشغيل فيديو مرفوع أو رابط YouTube"
     },
     "audio": {
-      "label": "ملف صوتي",
-      "description": "تضمين من SoundCloud وSpotify..."
+      "label": "صوت",
+      "description": "تشغيل ملف صوتي مرفوع أو رابط Spotify"
     },
     "bookmark": {
-      "label": "إشارة مرجعية للويب",
-      "description": "حفظ رابط كإشارة مرجعية مرئية"
+      "label": "إشارة مرجعية",
+      "description": "إظهار رابط كبطاقة مع معاينة"
     },
     "embed": {
       "label": "تضمين",
-      "description": "لملفات PDF وخرائط Google والمزيد"
+      "description": "إظهار محتوى موقع آخر في الصفحة"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "تحميل ملف HTML أو ربطه"
+      "description": "إظهار ملف HTML ترفعه أو تضع له رابطاً"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "تضمين مستند Google وجدول بيانات Google..."
+      "description": "إظهار ملف من Google Drive"
     },
     "embed_google_maps": {
-      "label": "Google Maps",
-      "description": "تضمين خريطة Google"
+      "label": "خرائط Google",
+      "description": "إظهار مكان على Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "تضمين ملف Figma"
+      "description": "إظهار تصميم Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "تضمين لوحة Miro"
+      "description": "إظهار لوحة Miro في الصفحة"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "تضمين لوحة Excalidraw البيضاء"
+      "description": "إظهار رسم Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "تضمين تسجيل Loom"
+      "description": "تشغيل فيديو Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "تضمين Typeform"
+      "description": "السماح للآخرين بتعبئة Typeform هنا"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "تضمين CodePen"
+      "description": "تشغيل CodePen في الصفحة"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "تضمين repl"
+      "description": "عرض مشروع Replit"
     },
     "file": {
       "label": "ملف",
       "insertLabel": "ملف",
-      "description": "تحميل أو تضمين مع رابط"
+      "description": "إرفاق ملف من جهازك أو عبر رابط"
     },
     "child_database": {
-      "label": "قاعدة بيانات - صفحة كاملة",
-      "description": "إضافة قاعدة بيانات جديدة كصفحة فرعية"
+      "label": "قاعدة بيانات بصفحة كاملة",
+      "description": "إنشاء قاعدة بيانات في صفحة مستقلة"
     },
     "inline_database": {
-      "label": "قاعدة بيانات - مضمنة",
+      "label": "قاعدة بيانات مضمّنة",
       "description": "إضافة قاعدة بيانات جديدة داخل هذه الصفحة مباشرةً"
     },
     "inline_database_table": {
-      "label": "طريقة عرض الجدول",
+      "label": "طريقة عرض جدول",
       "description": "طريقة عرض جدولية لمصدر بيانات جديد أو لمصدر موجود لديك بالفعل"
     },
     "inline_database_board": {
-      "label": "طريقة عرض اللوحة",
-      "description": "إنشاء طريقة عرض لقاعدة بيانات لوحة kanban"
+      "label": "طريقة عرض لوحة",
+      "description": "عرض الصفحات كبطاقات تنقلها بين الأعمدة"
     },
     "inline_database_list": {
-      "label": "طريقة عرض القائمة",
-      "description": "إنشاء طريقة عرض لقاعدة بيانات القائمة"
+      "label": "طريقة عرض قائمة",
+      "description": "عرض الصفحات كقائمة بسيطة"
     },
     "inline_database_timeline": {
-      "label": "طريقة عرض الخط الزمني",
-      "description": "إنشاء عرض قاعدة بيانات الخط الزمني"
+      "label": "طريقة عرض خط زمني",
+      "description": "عرض الصفحات كأشرطة من تاريخ البداية إلى تاريخ النهاية"
     },
     "inline_database_calendar": {
-      "label": "طريقة عرض التقويم",
-      "description": "إنشاء طريقة عرض قاعدة بيانات التقويم"
+      "label": "طريقة عرض تقويم",
+      "description": "عرض الصفحات حسب التاريخ في تقويم"
     },
     "inline_database_gallery": {
-      "label": "طريقة عرض المعرض",
-      "description": "إنشاء طريقة عرض قاعدة بيانات المعرض"
+      "label": "طريقة عرض معرض صور",
+      "description": "استعراض الصفحات كبطاقات تحمل صوراً"
     },
     "inline_database_feed": {
-      "label": "طريقة عرض الموجز",
-      "description": "إنشاء عرض موجز لقاعدة بيانات"
+      "label": "طريقة عرض موجز",
+      "description": "قراءة الصفحات واحدة تلو الأخرى"
     },
     "inline_database_dashboard": {
-      "label": "طريقة عرض لوحة المعلومات",
-      "description": "إنشاء طريقة عرض لقاعدة بيانات داخل لوحة المعلومات"
+      "label": "طريقة عرض لوحة معلومات",
+      "description": "جمع عدة مخططات وطرق عرض في شاشة واحدة"
     },
     "inline_database_map": {
-      "label": "طريقة عرض الخريطة",
-      "description": "إنشاء طريقة عرض لقاعدة بيانات الخريطة"
+      "label": "طريقة عرض خريطة",
+      "description": "عرض الصفحات على خريطة حسب المكان"
     },
     "chart_bar": {
       "label": "مخطط شريطي عمودي",
@@ -278,26 +278,26 @@
     },
     "chart_line": {
       "label": "مخطط خطي",
-      "description": "إنشاء مخطط خطي من قاعدة بيانات"
+      "description": "إظهار قيم قاعدة البيانات على شكل خط"
     },
     "chart_donut": {
-      "label": "مخطط دائري مجوّف",
-      "description": "إنشاء مخطط دائري مجوّف من قاعدة بيانات"
+      "label": "مخطط حلقي",
+      "description": "إظهار كيفية انقسام المجموع على شكل حلقة"
     },
     "chart_number": {
-      "label": "مخطط رقمي",
-      "description": "إنشاء مخطط رقمي من قاعدة بيانات"
+      "label": "مخطط أرقام",
+      "description": "إظهار العدد أو المجموع أو المتوسط برقم واحد"
     },
     "inline_database_form": {
       "label": "نموذج",
-      "description": "إنشاء نموذج جديد كلياً"
+      "description": "جمع الإجابات في قاعدة بيانات"
     },
     "inline_database_linked": {
       "label": "طريقة عرض مرتبطة بمصدر بيانات",
       "description": "عرض مصدر بيانات موجود لديك على هذه الصفحة"
     },
     "color_default": {
-      "label": "النص الافتراضي",
+      "label": "نص افتراضي",
       "description": ""
     },
     "color_gray": {
@@ -325,7 +325,7 @@
       "description": ""
     },
     "color_purple": {
-      "label": "نص أرجواني",
+      "label": "نص بنفسجي",
       "description": ""
     },
     "color_pink": {
@@ -365,7 +365,7 @@
       "description": ""
     },
     "color_purple_background": {
-      "label": "خلفية أرجوانية",
+      "label": "خلفية بنفسجية",
       "description": ""
     },
     "color_pink_background": {
@@ -378,35 +378,35 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "تضمين ملف PDF"
+      "description": "قراءة ملف PDF على الصفحة مباشرةً"
     },
     "inline_person": {
-      "label": "أشر إلى شخص",
-      "description": "إرسال إشارة إلى شخص ما حتى يحصل على إخطار"
+      "label": "إشارة إلى شخص",
+      "description": "إشارة إلى شخص لإشعاره"
     },
     "inline_page": {
-      "label": "الإشارة إلى صفحة أو مصدر بيانات",
+      "label": "إشارة إلى صفحة أو مصدر بيانات",
       "description": "إدراج رابط إلى صفحة أو مصدر بيانات في نصك"
     },
     "inline_date": {
-      "label": "التاريخ أو التذكير",
-      "description": "إدراج تاريخ أو تذكير في النص"
+      "label": "تاريخ أو تذكير",
+      "description": "إضافة تاريخ، مع تذكير إن أردت"
     },
     "inline_emoji": {
-      "label": "رمز تعبيري",
+      "label": "رموز تعبيرية",
       "description": "البحث عن رمز تعبيري وإضافته إلى نصك"
     },
     "inline_equation": {
       "label": "معادلة مضمنة",
-      "description": "إدراج رموز رياضية في النص"
+      "description": "تنضيد المعادلات الرياضية داخل الجملة"
     },
     "turn_into": {
       "label": "تحويل إلى",
       "description": ""
     },
     "import_csv": {
-      "label": "ملف CSV",
-      "description": "نقل بيانات من ملف CSV إلى Leafen"
+      "label": "CSV",
+      "description": "استيراد بيانات من CSV إلى Leafen"
     },
     "import_markdown": {
       "label": "نص وMarkdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "نقل مستندات من Microsoft Word إلى Leafen"
+      "description": "استيراد مستندات من Microsoft Word إلى Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "نقل بيانات من أدوات أخرى إلى Leafen"
+      "description": "استيراد بيانات من أدوات أخرى إلى Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "نقل بيانات من ملف PDF إلى Leafen"
+      "description": "استيراد بيانات من PDF إلى Leafen"
     }
   }
 }

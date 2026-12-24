@@ -1,10 +1,10 @@
 {
-  "title": "Iets het verkeerd gegaan.",
+  "title": "Iets het verkeerd geloop.",
   "detail": "Probeer weer. As dit aanhou gebeur, rapporteer dit met die verwysing hieronder.",
   "lateTitle": "Hierdie skerm laai langer as gewoonlik.",
-  "lateDetail": "Dit open outomaties wanneer dit aankom. As dit aanhou, kontroleer jou verbinding.",
+  "lateDetail": "Dit gaan outomaties oop sodra dit gelaai is. As dit aanhou, kontroleer jou verbinding.",
   "reference": "Foutverwysing: {{reference}}",
-  "reload": "Herlaai toepassing",
+  "reload": "Herlaai app",
   "retry": "Probeer weer",
   "reportIssue": "Rapporteer probleem"
 }

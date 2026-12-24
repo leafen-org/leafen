@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
+import { askNextManagers } from "@/components/admin/askNextManagers";
 import {
   previewManagedUserDeletion,
   restoreManagedUser,
@@ -120,6 +121,8 @@ export function ManagedUserDeletion({ session, organizationId, user, onChange, o
           <form className={styles.filters} onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
+              // As a suspension asks (ManagedUserProfile): the account is off from now on.
+              if (!await askNextManagers(session, { id: user.id, name })) return;
               try {
                 onChange(await scheduleManagedUserDeletion(session, organizationId, user.id, email));
               } catch (failure) {

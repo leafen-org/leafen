@@ -8,7 +8,7 @@
     "loading": "Memuatkan pautan balik…"
   },
   "fallback": {
-    "linkedPageBlock": "Blok halaman berpaut",
+    "linkedPageBlock": "Blok halaman terpaut",
     "linkedToPage": "Dipautkan ke halaman ini",
     "mentioned": "Menyebut halaman ini"
   },

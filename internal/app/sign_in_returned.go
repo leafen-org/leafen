@@ -22,6 +22,8 @@ import (
 
 var signInReturns = signinreturn.New(time.Now)
 
+func init() { signinreturn.ReadIn(requestLanguageCode) }
+
 // signInStarted is a sign-in under way, as its state finds it: the return
 // address its service was given, and what someone else's browser is asked.
 type signInStarted struct {

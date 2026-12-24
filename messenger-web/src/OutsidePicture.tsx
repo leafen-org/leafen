@@ -110,7 +110,7 @@ export function usePicture(address?: string | null): string | undefined {
 /** A picture by its address, wherever it is kept: its words for what it
  * shows stand in for one that can't be shown. One another site keeps that has
  * room for it (roomy; not an icon or a face) says the server couldn't read it
- * and opens the original (PictureNotRead). */
+ * and opens the picture itself (PictureNotRead). */
 export function Picture({ address, alt, roomy, onError, ...rest }: { address?: string | null; alt: string; roomy?: boolean } & Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt">) {
   const here = usePicture(address);
   const [failed, setFailed] = useState("");

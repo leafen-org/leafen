@@ -137,8 +137,7 @@
   opacity: 0.55;
 }
 
-.tabLine img,
-.noIcon {
+.tabIcon {
   flex: none;
   width: 16px;
   height: 16px;

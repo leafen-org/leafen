@@ -1,10 +1,10 @@
 {
   "addPin": "የፒን መጨመር ሁነታን አንቃ",
-  "cancelAddPin": "የፒን መጨመር ሁነታን ሰርዝ",
+  "cancelAddPin": "ከፒን መጨመር ሁነታ ውጣ",
   "roleDescription": "ካርታ",
   "zoomIn": "አጉላ",
   "zoomOut": "አሳንስ",
   "pinLimit_one": "ከ{{count}} ቦታ የመጀመሪያው {{shown}} ይታያል",
   "pinLimit_other": "ከ{{count}} ቦታዎች የመጀመሪያዎቹ {{shown}} ይታያሉ",
-  "naturalEarth": "ተፈጥሯዊ ምድር"
+  "naturalEarth": "Natural Earth"
 }

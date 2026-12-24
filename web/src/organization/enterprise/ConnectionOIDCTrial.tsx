@@ -10,6 +10,16 @@ import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { tryConnectionOIDC } from "../connectionOIDCApi";
 import { problemWords } from "./DirectoryProblems";
+import css from "./ssoDirectory.module.css";
+import { listed } from "@/lib/sentenceGap";
+
+// The ways a trial ends with the person logged in.
+const WORKS = new Set<OIDCTrial["outcome"]>(["linked", "directory", "email", "choice", "new"]);
+
+/** Whether the login would let the person in: anything else is a failure to fix. */
+function trialWorks(trial: OIDCTrial) {
+  return trial.status !== "failed" && WORKS.has(trial.outcome);
+}
 
 /** Whose login it would be, or why it wouldn't be one, in a sentence. */
 function trialSentence(t: TFunction, trial: OIDCTrial): string {
@@ -38,10 +48,15 @@ function trialGroups(t: TFunction, trial: OIDCTrial): string {
   // Why userinfo gave nothing says it for the groups too.
   if (!trial.groupsClaim || (trial.groupsProblem && trial.groupsProblem === trial.userinfoProblem)) return "";
   if (trial.groupsProblem) return t(problemWords[trial.groupsProblem], { operation: trial.groupsClaim, detail: "" });
-  return trial.groups?.length ? t("ssoDirectory.trialGroups", { groups: trial.groups.join(", ") }) : t("ssoDirectory.trialNoGroups", { claim: trial.groupsClaim });
+  return trial.groups?.length ? t("ssoDirectory.trialGroups", { groups: listed(trial.groups) }) : t("ssoDirectory.trialNoGroups", { claim: trial.groupsClaim });
 }
 
-/** "시험 로그인": the trip to the provider and back with the saved settings, which logs no one in and keeps nothing of the person. */
+/**
+ * "시험 로그인": the trip to the provider and back with the saved settings,
+ * which logs no one in and keeps nothing of the person. A trial that couldn't
+ * start, or whose person wouldn't get in, says so in the error colour, as the
+ * mail settings' test message does; one that works reads as the row's words.
+ */
 export function ConnectionOIDCTrial({ session, connectionId }: { session: Session; connectionId: string }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [running, setRunning] = useState(false);
@@ -72,12 +87,17 @@ export function ConnectionOIDCTrial({ session, connectionId }: { session: Sessio
       <div className={styles.securityInstruction}>
         <strong>{t("ssoOidc.trial.title")}</strong>
         <span>{t(running ? "ssoOidc.trial.running" : "ssoOidc.trial.description")}</span>
-        <span role="status" aria-live="polite" data-oidc-trial-result>{trial ? trialSentence(t, trial) : ""}</span>
+        <span role="status" aria-live="polite" data-oidc-trial-result={trial && trialWorks(trial) ? "" : undefined}>
+          {trial && trialWorks(trial) ? trialSentence(t, trial) : ""}
+        </span>
+        {trial && !trialWorks(trial) ? (
+          <p className={css.trialFailed} role="alert" data-error data-oidc-trial-result>{trialSentence(t, trial)}</p>
+        ) : null}
         {trial?.userinfoProblem ? (
           <span role="status" data-oidc-trial-userinfo>{t(problemWords[trial.userinfoProblem], { detail: trial.userinfoDetail ?? "" })}</span>
         ) : null}
         {trial && trialGroups(t, trial) ? <span role="status" data-oidc-trial-groups>{trialGroups(t, trial)}</span> : null}
-        {failed ? <span role="alert">{failed}</span> : null}
+        {failed ? <p className={css.trialFailed} role="alert" data-error data-oidc-trial-failed>{failed}</p> : null}
         {trial?.claims ? (
           <details className={local.received} data-oidc-trial-claims>
             <summary>{t("ssoOidc.trial.received")}</summary>

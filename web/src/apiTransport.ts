@@ -18,7 +18,7 @@ import { refusesChanges } from "./lib/changesElsewhere";
 import { isSignInRequest } from "./lib/signInRequests";
 import { reportSignInAnswer } from "./lib/signedOutResponse";
 import { noteServerMovedTo, serverChosenForPage, serverPath } from "./lib/serverOrigin";
-import { askWhetherServerMoved, forwardedTo } from "./lib/serverMoveCheck";
+import { askWhetherServerMoved, forwardedTo, signInMayGoTo } from "./lib/serverMoveCheck";
 import { reloadWhenAtRest } from "./lib/reloadAtRest";
 import { holdOwnWrite } from "./lib/ownWritesInFlight";
 import { noteAdministrationRefused, noteOwnServerSettingsChange } from "./lib/serverSettingsEvents";
@@ -227,22 +227,24 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     });
   }
 
-  // The answer as JSON. The same plain read asked again within this task
-  // takes the first one's answer as its own (lib/sameTaskReads.ts), and
-  // with `shareWhileOut` while it is out too, for a read its callers follow
-  // together; a write ends that.
+  type SharedReadAsks = { shareWhileOut?: boolean; answerServesMs?: number; askedAt?: (at: number) => void; asksOnly?: boolean };
+  // The answer as JSON. The same plain read asked again within this task takes the first one's answer as its own
+  // (lib/sameTaskReads.ts), and with `shareWhileOut` while it is out too, for a read its callers follow together —
+  // and with `answerServesMs` that long once answered; a write ends that, but one that only asks (`asksOnly`).
+  // `askedAt` learns when the answer taken was asked for.
   async function request<T>(
     path: string,
     init: RequestInit = {},
     session?: Session | null,
-    { shareWhileOut = false }: { shareWhileOut?: boolean } = {},
+    { shareWhileOut = false, answerServesMs = 0, askedAt, asksOnly = false }: SharedReadAsks = {},
   ): Promise<T> {
     const method = (init.method ?? "GET").toUpperCase();
-    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") endSharedReads();
+    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !asksOnly) endSharedReads();
     const plain = method === "GET" && Object.keys(init).every((field) => field === "method" || field === "signal");
+    if (!plain) askedAt?.(Date.now());
     const text = plain
-      ? await readSharedInTask(`${apiRoot}${path}\n${session?.token ?? ""}`,
-        (signal) => requestText(path, { ...init, signal }, session), init.signal, shareWhileOut)
+      ? await readSharedInTask(`${apiRoot}${path}\n${session?.token ?? ""}`, (signal) => requestText(path, { ...init, signal }, session),
+        init.signal, { whileOut: shareWhileOut, servesMs: answerServesMs, askedAt })
       : await requestText(path, init, session);
     return responseBodyJSON(text) as T;
   }
@@ -381,7 +383,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
         // app forgot its sign-in for good).
         const app = serverChosenForPage();
         if (app && (!requestToken || response.ok)) break;
-        if (!app && (moved.protocol === "https:" || window.location.protocol !== "https:")) {
+        if (!app && signInMayGoTo(moved)) {
           noteServerMovedTo(moved.origin);
           followedForward = true;
           continue;

@@ -14,9 +14,9 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Meetings an app holds elsewhere, as Slack's calls.*: the app says where
-// one is joined and who is in it, and a message with its block shows that as
-// it stands.
+// Meetings an app holds elsewhere (the Web API's calls.*): the app says where
+// one is joined and who is in it, and a message with its block shows that as it
+// stands.
 
 func (w *web) registerCalls(api *slackapi.API) {
 	api.Handle("calls.add", changing(w.callsAdd))
@@ -76,7 +76,7 @@ func (w *web) callsReject(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	return slackapi.Result{}, nil
 }
 
-// callObject is a call as Slack's methods answer it.
+// callObject is a call as the Web API answers it.
 func (w *web) callObject(ctx context.Context, me caller, id string) (map[string]any, error) {
 	one, people, err := me.data.CallByID(ctx, id)
 	if err != nil {

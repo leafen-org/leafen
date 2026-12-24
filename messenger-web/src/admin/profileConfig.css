@@ -1,7 +1,6 @@
-/* 관리 › 프로필, as Slack's profile configuration: each section a card —
-   its name and switch, then its fields in rows of four (the field and its
-   kind, who fills it, its edit link, its switch) —, and the larger switch
-   Slack's pages use. */
+/* 관리 › 프로필, the profile configuration: each section a card — its name and switch, then its
+   fields in rows of four (the field and its kind, who fills it, its edit link, its switch) —, and
+   a larger switch. */
 .m-pconf-card {
   margin: 0 0 32px;
   border: 1px solid var(--m-line);
@@ -92,7 +91,7 @@
 .m-profile-window-label {
   margin: 12px 0 6px;
 }
-/* "검색에 표시" under the placeholder, its words at the start and its switch at the end, as Slack's. */
+/* "검색에 표시" under the placeholder, its words at the start and its switch at the end. */
 .m-profile-searched {
   display: flex;
   align-items: flex-start;
@@ -109,7 +108,7 @@
   color: var(--m-text-bright);
   font: 700 15px/22.5px var(--m-font);
 }
-/* Its title and "변경사항 게시" stay at the top as the page scrolls, as Slack's. */
+/* Its title and "변경사항 게시" stay at the top as the page scrolls. */
 .m-pconf > .m-admin-head {
   position: sticky;
   inset-block-start: 0;

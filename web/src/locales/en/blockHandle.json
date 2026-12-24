@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Click to add a block below, {{key}}-click to add one above",
     "dragHint": "Drag to move, click to open menu",
-    "clickHint": "Click to open menu",
-    "closeBlockActions": "Close block actions"
+    "clickHint": "Click to open menu"
   },
   "menu": {
     "ariaLabel": "Block actions",
@@ -51,7 +50,6 @@
     "turnIntoInline": "Turn into inline database",
     "turnIntoDatabase": "Turn into database",
     "searchActions": "Search actions…",
-    "textColorNamed": "{{color}} text",
     "textDirection": "Text direction",
     "suggestEdits": "Suggest edits",
     "headerRow": "Header row",
@@ -86,7 +84,7 @@
     "copyImage": "Copy image",
     "caption": "Caption",
     "moreOptions": "More options",
-    "copyingImage": "Copying...",
+    "copyingImage": "Copying…",
     "copiedImage": "Copied image to clipboard",
     "couldNotCopyImage": "Failed to copy image to clipboard",
     "crop": "Crop image",
@@ -227,5 +225,17 @@
     "above": "to add above",
     "drag": "Drag <note>to move</note>",
     "menu": "Click <note>or</note> <kbd>{{key}}</kbd> <note>to open menu</note>"
+  },
+  "textColors": {
+    "default": "Default text",
+    "gray": "Gray text",
+    "brown": "Brown text",
+    "orange": "Orange text",
+    "yellow": "Yellow text",
+    "green": "Green text",
+    "blue": "Blue text",
+    "purple": "Purple text",
+    "pink": "Pink text",
+    "red": "Red text"
   }
 }

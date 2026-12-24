@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -45,6 +46,9 @@ type Service struct {
 	// previews reads a link's preview, nil until the server hands it one
 	// (UseLinkPreviews).
 	previews LinkPreviews
+	// address tells who a request comes from, nil until the server hands it
+	// (UseClientAddress).
+	address func(*http.Request) string
 	// hosting runs the code of the apps whose functions run on the server,
 	// nil until the server hands it one (UseHosting).
 	hosting HostedRunner
@@ -92,6 +96,9 @@ func New() *Service {
 func (service *Service) DataFile() datafiles.File {
 	return datafiles.File{Service: Name, Name: store.FileName, Newest: store.Newest(), Version: store.FileVersion, Open: service.open, Close: service.close,
 		Stored:      datafiles.QueryStored(`SELECT stored_key FROM files WHERE stored_key IS NOT NULL LIMIT ?`),
+		Kept:        datafiles.QueryKept(`SELECT stored_key, size, '' FROM files WHERE stored_key IS NOT NULL`),
+		Called:      datafiles.QueryCalled(`SELECT CASE title WHEN '' THEN name ELSE title END FROM files WHERE stored_key = ? OR preview_key = ? OR thumb_key = ? LIMIT 1`),
+		Made:        datafiles.QueryMade(`SELECT applied_at, EXISTS (SELECT 1 FROM messages) FROM messenger_schema ORDER BY version LIMIT 1`),
 		Sealed:      store.HoldsSealed,
 		Unopened:    store.Unopened,
 		Unavailable: slackapi.Unavailable}

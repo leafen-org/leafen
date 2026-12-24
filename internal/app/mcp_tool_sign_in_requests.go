@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // leafen_sign_in_requests lets an agent already connected approve a
@@ -91,7 +93,7 @@ func mcpSignInAsk(app core.App, request agentSignInRequest, ownerID string) pers
 	}
 	when := mcpDeviceAskNow.in(language)
 	if minutes := int(time.Since(time.UnixMilli(request.CreatedAt)).Minutes()); minutes >= 1 {
-		when = fmt.Sprintf(mcpDeviceAskMinutes.in(language), minutes)
+		when = countwords.Sprintf(mcpDeviceAskMinutes.in(language), minutes)
 	}
 	place := writtenAddressPlace(request.RequestIP, language)
 	question, effect := mcpSignInAskQuestion, mcpSignInAskEffect

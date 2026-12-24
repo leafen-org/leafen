@@ -10,20 +10,18 @@ import (
 	"unicode/utf8"
 )
 
-// A presentation's audience questions, as the original's Q&A: whoever
-// presents it opens a session from the presenter view, its audience asks at
-// the session's short address and votes on what others asked, the presenter
-// shows one on the slides, and Tools › Q&A history lists the sessions that
-// were. Leafen's resource beside Google's (the original's has no API); kept
-// beside the presentation and gone with it.
+// A presentation's audience questions: whoever presents it opens a session from
+// the presenter view, its audience asks at the session's short address and
+// votes on what others asked, the presenter shows one on the slides, and Tools
+// › Q&A history lists the sessions that were. A resource of Leafen's own, as
+// the Drive API has none; kept beside the presentation and gone with it.
 //
 // A session takes questions from the organization's people, or from anyone
-// with its address (audienceAnyone) — as the original's "anyone" — who need
-// no sign-in here: such a one is told apart by a key their page makes and
-// keeps (audienceKeyHeader), which says which questions are theirs and which
-// votes. What anyone may leave is bounded: a question's length, and a
-// session's number of questions and of votes, taken only while it takes
-// questions (audience_leave.go).
+// with its address (audienceAnyone), who need no sign-in here: such a one is
+// told apart by a key their page makes and keeps (audienceKeyHeader), which
+// says which questions are theirs and which votes. What anyone may leave is
+// bounded: a question's length, and a session's number of questions and of
+// votes, taken only while it takes questions (audience_leave.go).
 
 // Who may ask in a session.
 const (
@@ -34,7 +32,7 @@ const (
 // audienceKeyHeader carries the key of a page with no sign-in.
 const audienceKeyHeader = "X-Leafen-Audience-Key"
 
-// audienceTextLimit is the longest a question may be, as the original's box allows.
+// audienceTextLimit is the longest a question may be.
 const audienceTextLimit = 300
 
 // audienceSessionLimit is the most questions one session keeps.
@@ -135,8 +133,7 @@ func (api *API) audienceResource(ctx context.Context, person member, session aud
 }
 
 // startAudience opens a session for whoever may present the presentation —
-// anyone who may read it —, ending any they had open on it, as the original's
-// New session does.
+// anyone who may read it —, ending any they had open on it.
 func (api *API) startAudience(response http.ResponseWriter, request *http.Request, person member) {
 	item, ok := api.commentable(response, request, person, "reader")
 	if !ok {
@@ -156,18 +153,18 @@ func (api *API) startAudience(response http.ResponseWriter, request *http.Reques
 	session := audienceSession{id: NewID(), fileID: item.ID, presenter: person.UserID, code: audienceCode(), audience: wanted.Audience, started: now, accepting: true}
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.ExecContext(ctx, `UPDATE audience_sessions SET ended_time = ?, accepting = 0 WHERE file_id = ? AND presenter_id = ? AND ended_time = ''`,
 		now, item.ID, person.UserID); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO audience_sessions (id, file_id, presenter_id, code, audience, started_time) VALUES (?, ?, ?, ?, ?, ?)`,
 		session.id, session.fileID, session.presenter, session.code, session.audience, session.started); err != nil || tx.Commit() != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerAudience(response, request, person, session)
@@ -176,7 +173,7 @@ func (api *API) startAudience(response http.ResponseWriter, request *http.Reques
 func (api *API) answerAudience(response http.ResponseWriter, request *http.Request, person member, session audienceSession) {
 	resource, err := api.audienceResource(request.Context(), person, session, asker(request, person))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, fieldsOr(request, "*"), resource)
@@ -195,7 +192,7 @@ func (api *API) listAudience(response http.ResponseWriter, request *http.Request
 	rows, err := api.store.DB().QueryContext(ctx, audienceSessionSelect+` WHERE file_id = ? AND (? OR presenter_id = ?) ORDER BY started_time DESC, id LIMIT 200`,
 		item.ID, editor, person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	sessions := []audienceSession{}
@@ -203,7 +200,7 @@ func (api *API) listAudience(response http.ResponseWriter, request *http.Request
 		session, err := scanAudience(rows)
 		if err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		sessions = append(sessions, session)
@@ -213,7 +210,7 @@ func (api *API) listAudience(response http.ResponseWriter, request *http.Request
 	for _, session := range sessions {
 		resource, err := api.audienceResource(ctx, person, session, person.UserID)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list = append(list, resource)
@@ -235,7 +232,7 @@ func (api *API) updateAudience(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var wanted audienceSessionChangeWire
@@ -260,7 +257,7 @@ func (api *API) updateAudience(response http.ResponseWriter, request *http.Reque
 	}
 	if _, err := api.store.DB().ExecContext(ctx, `UPDATE audience_sessions SET accepting = ?, presented_id = ?, ended_time = ? WHERE id = ?`,
 		session.accepting, session.presented, session.ended, session.id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerAudience(response, request, person, session)
@@ -276,7 +273,7 @@ func (api *API) audienceFor(response http.ResponseWriter, request *http.Request,
 		return session, false
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return session, false
 	}
 	if person.anonymous() && session.audience != audienceAnyone {

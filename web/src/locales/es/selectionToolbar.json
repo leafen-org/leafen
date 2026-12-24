@@ -1,21 +1,21 @@
 {
   "toolbar": {
-    "ariaLabel": "Formato del texto"
+    "ariaLabel": "Formato de texto"
   },
   "turnInto": {
     "label": "Convertir en",
     "currentText": "Texto normal",
-    "multipleTypes": "Varios tipos",
+    "multipleTypes": "Tipos mixtos",
     "options": {
       "text": "Texto",
       "heading1": "Encabezado 1",
-      "heading2": "Encabezado 2",
+      "heading2": "Encabezado 2",
       "heading3": "Encabezado 3",
-      "heading4": "Encabezado 4",
+      "heading4": "Encabezado 4",
       "toDoList": "Lista de tareas",
       "bulletedList": "Lista con viñetas",
       "numberedList": "Lista numerada",
-      "toggleList": "Lista desplegable",
+      "toggleList": "Lista plegable",
       "quote": "Cita",
       "callout": "Destacado",
       "code": "Código"
@@ -24,23 +24,23 @@
   "marks": {
     "bold": "Negrita",
     "italic": "Cursiva",
-    "underline": "Subrayar",
-    "strikethrough": "Tachar",
+    "underline": "Subrayado",
+    "strikethrough": "Tachado",
     "code": "Código",
     "link": "Enlace",
     "equation": "Ecuación"
   },
   "tips": {
-    "color": "Color del texto",
+    "color": "Color de texto",
     "bold": "Negrita",
     "italic": "Cursiva",
-    "underline": "Subrayar",
+    "underline": "Subrayado",
     "link": "Agregar enlace",
     "strikethrough": "Tachado",
     "code": "Marcar como código",
     "equation": "Marcar como ecuación",
-    "reaction": "Reaccionar a la selección",
-    "suggest": "Sugerir ediciones"
+    "reaction": "Reaccionar al texto seleccionado",
+    "suggest": "Sugerir cambios"
   },
   "comment": {
     "label": "Comentar"
@@ -52,8 +52,8 @@
   "colors": {
     "mixed": "Mixto",
     "text": {
-      "heading": "Color del texto",
-      "default": "Predeterminado",
+      "heading": "Color de texto",
+      "default": "Normal",
       "gray": "Gris",
       "brown": "Marrón",
       "orange": "Naranja",
@@ -81,23 +81,23 @@
   },
   "linkEditor": {
     "ariaLabel": "Editar enlace",
-    "placeholder": "Pegar enlace o buscar páginas",
+    "placeholder": "Pega un enlace o busca páginas",
     "urlAriaLabel": "URL del enlace",
     "open": "Abrir enlace",
     "copy": "Copiar enlace",
-    "copied": "Copiada",
-    "copiedLink": "Enlace copiado en el portapapeles",
-    "remove": "Eliminar",
+    "copied": "Copiado",
+    "copiedLink": "Enlace copiado",
+    "remove": "Quitar",
     "recentPages": "Páginas recientes",
-    "fullAddress": "Escribe una URL completa para vincular",
+    "fullAddress": "Escribe una URL completa para enlazar",
     "edit": "Editar",
     "pageOrUrl": "Página o URL",
-    "editPlaceholder": "Editar enlace o buscar páginas",
+    "editPlaceholder": "Edita el enlace o busca páginas",
     "title": "Título del enlace",
-    "removeLink": "Eliminar enlace",
-    "webPageLink": "Vincular página web"
+    "removeLink": "Quitar enlace",
+    "webPageLink": "Enlace a página web"
   },
-  "clearFormatting": "Borrar formato",
+  "clearFormatting": "Quitar formato",
   "more": "Más",
-  "suggestEdits": "Sugerir ediciones"
+  "suggestEdits": "Sugerir cambios"
 }

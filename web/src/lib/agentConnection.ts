@@ -163,7 +163,7 @@ export function agentConnectionPrompt(input: {
   // The person's language, which the agent then speaks with them (2026-10-16:
   // a Korean screen's text was English, and so were the agent's answers);
   // codes, lines and addresses stay as they are.
-  const t = (key: string, options?: Record<string, unknown>) => String(i18next.t(`agentPrompt:${key}`, { ...options, interpolation: { escapeValue: false } }));
+  const t = (key: string, options?: Record<string, unknown>) => String(i18next.t(`agentPrompt:${key}`, { ...options, copied: true, interpolation: { escapeValue: false } }));
   let nearby = t("onComputer");
   try {
     if (local && hostReach(new URL(local).hostname) !== "loopback") nearby = t("onNetwork");

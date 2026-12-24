@@ -31,6 +31,17 @@ func (api *API) writeSigned(ctx context.Context, fileID string) error {
 		&requester.organizationID, &requester.rootFolderID, &requester.Name, &requester.Email); err != nil {
 		return err
 	}
+	// The PDF is held whole, twice over as it is written: one the server
+	// ended with again and again isn't written at every start (Begin).
+	var size int64
+	if err := db.QueryRowContext(ctx, `SELECT size FROM revisions WHERE id = ?`, asked.revision).Scan(&size); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	over, err := api.checks.Begin("sign", fileID, size)
+	defer over()
+	if err != nil {
+		return err
+	}
 	pdf, err := api.contentOf(ctx, fileID, asked.revision)
 	if err != nil {
 		return err

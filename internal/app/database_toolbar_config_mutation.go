@@ -30,8 +30,9 @@ type databaseToolbarMutationState struct {
 	ConfigurationRevision     int
 	TemplateAuthorityRevision int
 	// InTrash lets a template change reach a template in the trash, which
-	// only a migration's run again does: it gives one Notion changed what
-	// Notion has, as a row in the trash takes it (notion_import_templates.go).
+	// only a migration's run again does: it gives one changed at the source
+	// what the source has, as a row in the trash takes it
+	// (notion_import_templates.go).
 	InTrash bool
 }
 

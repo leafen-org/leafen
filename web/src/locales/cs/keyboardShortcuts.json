@@ -15,7 +15,7 @@
     "editMove": "Úpravy a přesun",
     "markdown": "Markdown",
     "commands": "Příkazy",
-    "slash": "Lomítkové příkazy"
+    "slash": "Příkazy s lomítkem"
   },
   "sections": {
     "popular": "Populární",
@@ -23,14 +23,14 @@
     "editMove": "Úpravy a přesun",
     "markdown": "Styl Markdown",
     "commands": "Příkazy",
-    "slash": "Lomítkové příkazy"
+    "slash": "Příkazy s lomítkem"
   },
   "groups": {
     "at": "Příkazy @",
     "plus": "Příkazy pro vytváření",
     "bracket": "Závorkové příkazy",
     "basic": "Základní",
-    "inline": "Vložené",
+    "inline": "V textu",
     "media": "Média",
     "advanced": "Pokročilé"
   },
@@ -75,13 +75,13 @@
       "cursorUp": "Posunout kurzor nahoru nebo vybrat jiný blok",
       "cursorDown": "Posunout kurzor dolů nebo vybrat jiný blok",
       "deleteBlocks": "Smazat vybrané bloky",
-      "deleteContent": "Odstranit vybraný obsah",
+      "deleteContent": "Smazat vybraný obsah",
       "duplicateBlock": "Duplikovat vybrané bloky",
       "insertLine": "Vložit řádek textu",
       "editBlock": "Upravit/změnit vybrané bloky",
       "moveBlockUp": "Přesunout vybraný blok nahoru",
       "moveBlockDown": "Přesunout vybraný blok dolů",
-      "toggleAllToggles": "Rozbalit/zavřít všechny přepínače",
+      "toggleAllToggles": "Rozbalit/sbalit všechny sbalitelné bloky",
       "highlight": "Zvýraznit vybraný text"
     },
     "markdown": {
@@ -95,7 +95,7 @@
       "bulleted": "Vytvořit seznam s odrážkami",
       "numbered": "Vytvořit číslovaný seznam",
       "todo": "Vytvořit políčko úkolu",
-      "toggle": "Vytvořit přepínací seznam",
+      "toggle": "Vytvořit sbalitelný seznam",
       "quote": "Vytvořit blok citace"
     },
     "commands": {
@@ -105,7 +105,7 @@
       "remind": "Přidat připomínku",
       "subPage": "Vytvořit podstránku",
       "newPage": "Vytvořit novou stránku jinde",
-      "pageLink": "Odkaz na stránku"
+      "pageLink": "Odkázat na stránku"
     },
     "slash": {
       "text": "Vytvořit textový blok",
@@ -113,7 +113,7 @@
       "bulleted": "Vytvořit seznam s odrážkami",
       "numbered": "Vytvořit číslovaný seznam",
       "todo": "Vytvořit seznam úkolů",
-      "toggle": "Vytvořit přepínací seznam",
+      "toggle": "Vytvořit sbalitelný seznam",
       "divider": "Vytvořit oddělovač",
       "quote": "Vytvořit blok citace",
       "heading1": "Vytvořit nadpis H1",
@@ -122,7 +122,7 @@
       "pageLink": "Vytvořit odkaz na stránku",
       "mention": "Zmínit osobu nebo stránku",
       "date": "Přidat datum nebo připomínku",
-      "equation": "Přidat TeX rovnici",
+      "equation": "Přidat rovnici TeX",
       "emoji": "Otevřít výběr emoji",
       "image": "Nahrát nebo vložit obrázek",
       "pdf": "Vložit PDF",
@@ -131,10 +131,10 @@
       "audio": "Nahrát nebo vložit zvuk",
       "code": "Vytvořit blok kódu",
       "file": "Nahrát soubor",
-      "embed": "Přidat vložení",
+      "embed": "Přidat vložený obsah",
       "duplicate": "Duplikovat aktuální blok",
       "moveTo": "Přesunout blok na jinou stránku",
-      "delete": "Odstranit aktuální blok",
+      "delete": "Smazat aktuální blok",
       "toc": "Vytvořit obsah",
       "button": "Vytvořit tlačítko šablony",
       "breadcrumb": "Vložit drobečkovou navigaci",
@@ -142,7 +142,7 @@
     }
   },
   "searchTerms": {
-    "toggleTheme": "téma světlý tmavý vzhled"
+    "toggleTheme": "motiv téma světlý tmavý vzhled"
   },
   "actions": {
     "openKeyboardShortcuts": "Otevřít klávesové zkratky",
@@ -158,7 +158,7 @@
     "movePage": "Přesunout aktuální stránku",
     "renamePage": "Přejmenovat aktuální stránku",
     "toggleSidebar": "Přepnout postranní panel",
-    "openInbox": "Otevřít doručené",
+    "openInbox": "Otevřít Doručené",
     "closeSidePanel": "Zavřít panel",
     "previousPeekPage": "Předchozí stránka",
     "nextPeekPage": "Další stránka",
@@ -166,7 +166,7 @@
     "italic": "Kurzíva",
     "underline": "Podtržení",
     "strikethrough": "Přeškrtnutí",
-    "inlineCode": "Vložený kód",
+    "inlineCode": "Kód v textu",
     "addLink": "Přidat odkaz",
     "addComment": "Přidat komentář",
     "moveBlock": "Přesunout blok na jinou stránku",
@@ -178,7 +178,7 @@
     "moveBlockDown": "Přesunout vybraný blok dolů",
     "blockColor": "Použít poslední barvu",
     "openBlockMenu": "Otevřít akce bloku",
-    "toggleAllToggles": "Rozbalit/zavřít všechny přepínače",
+    "toggleAllToggles": "Rozbalit/sbalit všechny sbalitelné bloky",
     "suggestEdits": "Navrhnout úpravy",
     "inlineEquation": "Vložená rovnice",
     "clearFormatting": "Vymazat formátování",

@@ -1,5 +1,5 @@
-/* Its people's faces, overlapping, and the window naming them (Slack's: 24px
-   faces a 4px step apart; a 520px window, rows of 36px faces lit edge to edge). */
+/* Its people's faces, overlapping, and the window naming them (24px faces a 4px step apart; a 520px
+   window, rows of 36px faces lit edge to edge). */
 .m-huddle-people-faces {
   display: inline-flex;
   padding: 6px;

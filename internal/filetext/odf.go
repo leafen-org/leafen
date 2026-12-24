@@ -16,13 +16,7 @@ import (
 
 // odfText reads an OpenDocument file's content, a paragraph a line.
 func odfText(archive *zip.Reader, kind string, collected *textCollector) error {
-	parts := zipParts(archive)
-	if manifest, ok := parts["META-INF/manifest.xml"]; ok {
-		if locked, err := odfEncrypted(manifest, collected); err != nil || locked {
-			return err
-		}
-	}
-	content, ok := parts["content.xml"]
+	content, ok := zipParts(archive)["content.xml"]
 	if !ok {
 		return nil
 	}
@@ -88,16 +82,4 @@ func odfText(archive *zip.Reader, kind string, collected *textCollector) error {
 	}
 	collected.add(line.String())
 	return nil
-}
-
-// odfEncrypted is whether an OpenDocument file's manifest says its parts are
-// encrypted.
-func odfEncrypted(manifest *zip.File, collected *textCollector) (bool, error) {
-	reader, err := manifest.Open()
-	if err != nil {
-		return false, err
-	}
-	defer reader.Close()
-	data, err := io.ReadAll(collected.part(reader))
-	return strings.Contains(string(data), "encryption-data"), err
 }

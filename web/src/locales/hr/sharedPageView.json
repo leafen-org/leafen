@@ -2,7 +2,7 @@
   "title": "Dijeljena stranica",
   "loading": "Učitavanje dijeljene stranice",
   "unavailable": "Ova dijeljena stranica nije dostupna",
-  "tryAgain": "Pokušajte ponovno",
+  "tryAgain": "Pokušaj ponovno",
   "viewSecretTitle": "Ova poveznica prikaza treba tajnu",
   "viewSecretHint": "Unesite tajnu koju ste dobili odvojeno od poveznice. Nemojte je zalijepiti u razgovor.",
   "viewSecretLabel": "Tajna prikaza",
@@ -10,13 +10,15 @@
   "viewSecretWrong": "To nije tajna. Još nekoliko pogrešnih pokušaja zatvorit će ovu poveznicu.",
   "pageNotFound": "Ova stranica nije pronađena",
   "pageNotFoundBody": "Provjerite poveznicu. Stranica je možda premještena ili izbrisana ili nemate pristup.",
+  "serviceOff": "Ova je usluga isključena na ovom poslužitelju",
+  "serviceOffBody": "Administrator poslužitelja isključio je uslugu {{name}}, pa se ova adresa ne može otvoriti. Isključivanje usluge ne briše ništa u njoj, a adresa se ponovno otvara kada se usluga uključi.",
   "linkAccess": {
     "canEdit": "Članovi organizacije ove stranice mogu uređivati ovu stranicu.",
     "canComment": "Članovi organizacije ove stranice mogu komentirati ovu stranicu.",
     "edit": "Uredi u Leafenu",
     "comment": "Komentiraj u Leafenu",
-    "signInToComment": "Prijavite se za komentiranje",
-    "signInToEdit": "Prijavite se za uređivanje",
+    "signInToComment": "Prijavi se za komentiranje",
+    "signInToEdit": "Prijavi se za uređivanje",
     "notInOrganization": "Samo članovi organizacije ove stranice mogu putem ove poveznice raditi na njoj.",
     "failed": "Nije moguće otvoriti stranicu u Leafenu"
   }

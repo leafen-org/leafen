@@ -33,14 +33,14 @@
       "pasteAndMatchStyle": "Incolla e adatta lo stile",
       "selectAll": "Seleziona tutto",
       "speech": "Voce",
-      "startSpeaking": "Inizia a parlare",
+      "startSpeaking": "Avvia la lettura",
       "stopSpeaking": "Interrompi la lettura"
     },
     "view": {
       "title": "Vista",
       "reload": "Ricarica",
       "forceReload": "Ricarica forzatamente",
-      "developerTools": "Attiva/disattiva gli strumenti per sviluppatori",
+      "developerTools": "Mostra/nascondi strumenti per sviluppatori",
       "sidebar": "Mostra/Nascondi barra laterale",
       "zoomIn": "Ingrandisci",
       "zoomOut": "Riduci",
@@ -50,11 +50,11 @@
     "history": {
       "title": "Cronologia",
       "back": "Indietro",
-      "forward": "Inoltra"
+      "forward": "Avanti"
     },
     "window": {
       "title": "Finestra",
-      "minimize": "Riduci",
+      "minimize": "Riduci a icona",
       "zoom": "Zoom",
       "nextTab": "Scheda successiva",
       "previousTab": "Scheda precedente",
@@ -84,13 +84,13 @@
     "openDownload": "Apri pagina di download"
   },
   "tray": {
-    "serving": "Spazio di lavoro attivo",
+    "serving": "Server dello spazio di lavoro attivo",
     "open": "Apri Leafen",
-    "toggleCommandSearch": "Attiva/disattiva ricerca comandi",
+    "toggleCommandSearch": "Mostra/nascondi ricerca comandi",
     "changeCommandSearchKey": "Cambia scorciatoia ricerca comandi",
     "menuBarIcon": "Mostra Leafen nella barra dei menu",
     "quit": "Esci da Leafen",
-    "launch": "Apri preferenze",
+    "launch": "Preferenze di avvio",
     "openAtLogin": "Apri Leafen all'accesso",
     "quickSearch": "Attiva ricerca rapida",
     "keepInBackground": "Mantieni in background",
@@ -108,7 +108,7 @@
     "disableSpellCheck": "Disattiva controllo ortografico",
     "enableSpellCheck": "Attiva controllo ortografico",
     "openLinkInBrowser": "Apri link nel browser",
-    "copyEmail": "Copia indirizzo e-mail",
+    "copyEmail": "Copia indirizzo email",
     "copyLink": "Copia link",
     "copyImage": "Copia immagine",
     "copyImageAddress": "Copia indirizzo immagine",
@@ -132,15 +132,20 @@
     "useMicrophone": "Consentire a {{site}} di usare il microfono?",
     "useCameraAndMicrophone": "Consentire a {{site}} di usare la videocamera e il microfono?",
     "shareScreen": "Consentire a {{site}} di condividere lo schermo?",
+    "useLocation": "Consentire a {{site}} di usare la tua posizione?",
     "allow": "Consenti",
-    "dontAllow": "Non consentire"
+    "dontAllow": "Non consentire",
+    "notOnWebYet": "Non è ancora possibile aprire questa pagina sul web",
+    "notOnWebYetWhy": "Potrai aprirla quando il server avrà ricevuto tutto ciò che hai modificato in questa scheda. Riprova tra un momento.",
+    "tryAgain": "Riprova",
+    "cancel": "Annulla"
   },
   "fatal": {
     "windowFailed": "Impossibile aprire la finestra di Leafen: {{error}}",
     "webviewMissing": "Leafen richiede Microsoft Edge WebView2 Runtime per aprire la propria finestra. Scegli OK per aprire la pagina che lo mette a disposizione, installalo e riapri Leafen.",
     "sandboxTitle": "Leafen non può aprire la sua finestra qui",
     "sandboxWhy": "La finestra di Leafen mostra pagine web, come siti incorporati e app create da altre persone. Le tiene in una sandbox, lontano dai tuoi file. Questo computer non consente a Leafen di creare quella sandbox, quindi Leafen non si è avviato.",
-    "sandboxDeb": "Installa invece il file .deb dalla pagina di download. Imposta la sandbox. I tuoi dati di Leafen restano come sono.",
+    "sandboxDeb": "Installa invece il file .deb dalla pagina di download: configura lui la sandbox. I tuoi dati di Leafen restano come sono.",
     "sandboxGuide": "La guida all'installazione spiega cosa fare su questo sistema.",
     "sandboxMissing": "La finestra di Leafen mostra pagine web, come siti incorporati e app create da altre persone. Le tiene in una sandbox, lontano dai tuoi file. La sandbox richiede {{programs}}, che questo computer non ha, quindi Leafen non si è avviato.",
     "sandboxInstall": "Installa {{programs}} con il gestore dei pacchetti di questo sistema, poi apri di nuovo Leafen.",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen usa la tua posizione solo quando scegli Posizione attuale per un luogo.",
     "camera": "Leafen usa la videocamera solo quando scegli di scansionare il codice QR di un server.",
-    "microphone": "Leafen usa il microfono solo quando la schermata che stai usando lo richiede, ad esempio una clip o una riunione lampo nel messenger, o un'app che registra l'audio.",
-    "computerCamera": "Leafen usa la videocamera solo quando la schermata che stai usando lo richiede, ad esempio una clip video o una riunione lampo nel messenger, o un'app che usa la videocamera."
+    "microphone": "Leafen usa il microfono solo quando la schermata che stai usando lo richiede, ad esempio una clip o una chiamata nel messenger, o un'app che registra l'audio.",
+    "computerCamera": "Leafen usa la videocamera solo quando la schermata che stai usando lo richiede, ad esempio una clip video o una chiamata nel messenger, o un'app che usa la videocamera."
   },
   "phonePush": {
     "newNotice": "Nuova notifica"

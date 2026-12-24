@@ -1,7 +1,7 @@
 {
   "title": "Mover para",
   "private": {
-    "label": "Particular",
+    "label": "Privado",
     "path": "Somente você pode ver estas páginas"
   },
   "teamspace": {
@@ -10,7 +10,7 @@
   "search": {
     "label": "Buscar destinos para mover",
     "placeholder": "Mover página para…",
-    "addToPlaceholder": "Pesquise uma página para adicionar a..."
+    "addToPlaceholder": "Buscar página onde adicionar…"
   },
   "dialog": {
     "closeLabel": "Fechar diálogo de movimentação"
@@ -18,53 +18,59 @@
   "results": {
     "empty": "Nenhum resultado",
     "loadMore": "Carregar mais",
-    "suggested": "Sugerido",
+    "suggested": "Sugestões",
     "pages": "Páginas",
     "teamspaces": "Espaços de equipe"
   },
   "locked": {
-    "parent": "Página principal bloqueada"
+    "parent": "Página pai bloqueada"
   },
   "toast": {
-    "lockedParent": "A página está em uma página principal bloqueada",
-    "locked": "A página está bloqueada",
+    "lockedParent": "A página está em uma página pai bloqueada",
+    "locked": "Página bloqueada",
     "moved": "Página movida",
     "moveFailed": "Não foi possível mover a página",
     "moveClosedPages": "As páginas abaixo desta estão fechadas para você, por isso ela não pode ser movida",
-    "copied": "Duplicou {{title}} para {{workspace}}",
+    "copied": "{{title}} duplicada para {{workspace}}",
+    "copiedCount_one": "{{count}} página duplicada para {{workspace}}",
+    "copiedCount_many": "{{count}} páginas duplicadas para {{workspace}}",
+    "copiedCount_other": "{{count}} páginas duplicadas para {{workspace}}",
     "copyFailed": "Não foi possível duplicar a página",
     "copyBlockedByOrganization": "As configurações de segurança deste espaço de trabalho impedem que suas páginas sejam movidas ou duplicadas para outros espaços de trabalho",
-    "movedCountTo_one": "Moveu {{count}} página para {{place}}",
-    "movedCountTo_many": "Moveu {{count}} páginas para {{place}}",
-    "movedCountTo_other": "Moveu {{count}} páginas para {{place}}",
-    "movedTo": "Moveu {{title}} para {{place}}",
-    "movedOne": "{{title}} movido",
+    "movedCountTo_one": "{{count}} página movida para {{place}}",
+    "movedCountTo_many": "{{count}} páginas movidas para {{place}}",
+    "movedCountTo_other": "{{count}} páginas movidas para {{place}}",
+    "movedTo": "{{title}} movida para {{place}}",
+    "movedOne": "{{title}} movida",
     "movedCount_one": "{{count}} página movida",
     "movedCount_many": "{{count}} páginas movidas",
     "movedCount_other": "{{count}} páginas movidas",
     "go": "Visitar",
     "undo": "Desfazer"
   },
-  "privateConfirm": "Tornar esta página particular?",
+  "privateConfirm": "Tornar esta página privada?",
   "privateConfirmDetail": "Ninguém além de você poderá abrir esta página.",
   "intoTeamspaceConfirm": "Mover esta página para {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "Mover esta página para este espaço de equipe?",
   "intoTeamspaceConfirmDetail": "O compartilhamento próprio desta página dá lugar ao acesso dos membros de {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "O compartilhamento próprio desta página dá lugar ao acesso dos membros do espaço de equipe.",
   "intoTeamspaceConfirmAction": "Mover",
-  "intoTeamspaceFallback": "este espaço de equipe",
   "tree": {
     "expand": "Expandir",
-    "collapse": "Colapsar",
-    "empty": "Nenhuma página"
+    "collapse": "Recolher",
+    "empty": "Sem páginas aqui"
   },
   "copy": {
     "notice": "As páginas não podem ser movidas entre espaços de trabalho, mas você pode duplicá-las.",
     "searchPlaceholder": "Duplicar página…",
     "title": "A página será duplicada, não movida",
     "stays": "O original fica aqui, intacto; uma cópia é criada no espaço de trabalho que você escolheu.",
-    "mayDiffer": "A cópia pode não levar tudo: links, relações, permissões, histórico de versão e outras partes podem se perder.",
+    "titleMany": "As páginas serão duplicadas, não movidas",
+    "staysMany": "As originais ficam aqui, intactas; cópias são criadas no espaço de trabalho que você escolheu.",
+    "mayDiffer": "A cópia pode não levar tudo: links, relações, permissões, histórico de versões e outras partes podem se perder.",
     "confirmAction": "Duplicar",
     "progress": "Duplicando página",
-    "dismiss": "Ignorar"
+    "dismiss": "Dispensar"
   },
   "move": {
     "notice": "Você pode movê-la ou duplicá-la para outro espaço de trabalho. Ao mover, os compartilhamentos deste espaço de trabalho e as relações com as bases de dados que ficam aqui são encerrados.",
@@ -73,8 +79,9 @@
     "closedPages_one": "{{count}} página abaixo desta está fechada para você, por isso ela não pode ser movida. Duplicar traz somente as páginas que você pode abrir.",
     "closedPages_many": "{{count}} páginas abaixo desta estão fechadas para você, por isso ela não pode ser movida. Duplicar traz somente as páginas que você pode abrir.",
     "closedPages_other": "{{count}} páginas abaixo desta estão fechadas para você, por isso ela não pode ser movida. Duplicar traz somente as páginas que você pode abrir.",
-    "duplicateNote": "Duplicar deixa o original aqui intacto e cria uma cópia em um novo endereço no espaço de trabalho que você escolheu. A cópia pode não levar tudo: links, relações, permissões, histórico de versão e outras partes podem se perder.",
-    "moveNote": "Mover leva a página com suas subpáginas e bases de dados, mantendo os endereços, junto com seus comentários, histórico de versão e favoritos, e não deixa nada aqui. Mover corta o que segue.",
+    "duplicateNote": "Duplicar deixa o original aqui intacto e cria uma cópia em um novo endereço no espaço de trabalho que você escolheu. A cópia pode não levar tudo: links, relações, permissões, histórico de versões e outras partes podem se perder.",
+    "moveNote": "Mover leva a página com suas subpáginas e bases de dados, mantendo os endereços, junto com seus comentários, histórico de versões e favoritos, e não deixa nada aqui.",
+    "cutsFollow": "Mover a página corta o que está listado a seguir.",
     "nothingCut": "Nenhuma relação ou compartilhamento é encerrado.",
     "cutRelations_one": "{{count}} relação com uma base de dados que fica aqui ({{valuesText}}) é cortada e vai para as propriedades excluídas.",
     "cutRelations_many": "{{count}} relações com bases de dados que ficam aqui ({{valuesText}}) são cortadas e vão para as propriedades excluídas.",
@@ -117,5 +124,5 @@
     "menuLabel": "Espaços de trabalho",
     "pagesStayIn": "As configurações de segurança deste espaço de trabalho impedem que suas páginas sejam movidas ou duplicadas para outros espaços de trabalho."
   },
-  "privateConfirmAction": "Mover para Particular"
+  "privateConfirmAction": "Mover para Privado"
 }

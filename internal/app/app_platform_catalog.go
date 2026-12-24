@@ -285,6 +285,8 @@ func appCatalogDownloadAttempt(parent context.Context, address string, out *os.F
 	}
 	stall := time.AfterFunc(appCatalogDownloadStall, cancel)
 	defer stall.Stop()
+	// Handed to the disk a window at a time (stored_file_write_pace.go).
+	spool := pacedSpoolFrom(out, written)
 	buffer := make([]byte, 256<<10)
 	for {
 		n, readErr := response.Body.Read(buffer)
@@ -293,7 +295,7 @@ func appCatalogDownloadAttempt(parent context.Context, address string, out *os.F
 			if written+int64(n) > limit {
 				return false, written, errAppCatalogTooLarge
 			}
-			if _, err := out.Write(buffer[:n]); err != nil {
+			if _, err := spool.Write(buffer[:n]); err != nil {
 				return false, written, err
 			}
 			written += int64(n)
@@ -324,13 +326,15 @@ func loadAppCatalog(app core.App, id string) (storedAppCatalog, error) {
 	return catalog, err
 }
 
-// readAppCatalogIndex reads a catalog's index as fetched and verified.
+// readAppCatalogIndex reads a catalog's index as fetched and verified, each
+// app at the version this server is offered (app_platform_catalog_older.go).
 func readAppCatalogIndex(catalog storedAppCatalog) (appCatalogIndex, bool) {
 	index := appCatalogIndex{}
 	if catalog.IndexJSON == "" || json.Unmarshal([]byte(catalog.IndexJSON), &index) != nil {
 		return index, false
 	}
 	splitAppCatalogKinds(&index)
+	fitAppCatalog(&index)
 	return index, true
 }
 
@@ -384,6 +388,15 @@ func browseAppCatalogsOfKind(app core.App, kind string) (appCatalogBrowseWire, e
 	if err != nil {
 		return browse, err
 	}
+	updates, err := readAppSelfUpdates(app)
+	if err != nil {
+		return browse, err
+	}
+	settings, err := loadAppPlatformSettings(app)
+	if err != nil {
+		return browse, err
+	}
+	browse.AutoUpdateOff = settings.AutoUpdateOff
 	builtin := appBuiltinIDs()
 	serviceInstalled := appServiceAppsInstalled(context.Background())
 	serviceRevoked, err := serviceAppRevocations(app)
@@ -408,13 +421,16 @@ func browseAppCatalogsOfKind(app core.App, kind string) (appCatalogBrowseWire, e
 			featured[id] = true
 		}
 		for _, entry := range appCatalogOffered(index, installed, builtin) {
+			entry = entry.over(installed[entry.ID])
 			_, isRevoked := revoked[entry.Package.PackageHash]
 			wire := appCatalogEntryWire{IconURL: appCatalogEntryIcon(entry.Icon), CatalogID: catalog.ID, CatalogName: catalog.Name, CatalogKind: catalog.Kind, ID: entry.ID,
 				Slug: entry.Slug, Name: entry.Name, Summary: appTextOrEmpty(entry.Summary), Developer: entry.Developer, Category: entry.Category, Tags: entry.Tags,
 				Version: entry.Version, Reviewed: entry.Reviewed, Score: entry.Score, Downloads: entry.Downloads, Added: entry.Added, Updated: entry.Updated,
 				Languages: entry.Languages, Paid: entry.Paid, Network: appOneOfOr(entry.Network.Kind, []string{"none", "relay", "direct"}, "direct"),
 				Risk: appOneOfOr(entry.Risk, []string{"low", "medium", "high"}, "medium"), Featured: featured[entry.ID], Example: entry.Example,
-				InstalledVersion: installed[entry.ID], InstalledChange: appInstalledChange(installed[entry.ID], entry.Version), Revoked: isRevoked}
+				InstalledVersion: installed[entry.ID], InstalledChange: appInstalledChange(installed[entry.ID], entry.Version), Revoked: isRevoked,
+				MinLeafen: entry.MinLeafen, Fits: leafenNeeded(entry.MinLeafen) == "", Newer: entry.newer()}
+			wire.SelfUpdate = updates.says(context.Background(), listedVersion(catalog.ID, entry), wire.InstalledChange, appCatalogKindPagePlugin)
 			if wire.Tags == nil {
 				wire.Tags = []string{}
 			}
@@ -423,9 +439,9 @@ func browseAppCatalogsOfKind(app core.App, kind string) (appCatalogBrowseWire, e
 			}
 			browse.Apps = append(browse.Apps, appCatalogListed(wire, catalog, entry))
 		}
-		browse.Apps = append(browse.Apps, appCatalogServiceEntries(catalog, index, serviceInstalled, serviceRevoked)...)
+		browse.Apps = append(browse.Apps, appCatalogServiceEntries(catalog, index, serviceInstalled, serviceRevoked, updates)...)
 	}
-	browse.Catalogs, browse.Apps = appCatalogKindsFilled(browse.Catalogs, append(browse.Apps, appBuiltinEntries(installed, revoked)...), kind)
+	browse.Catalogs, browse.Apps = appCatalogKindsFilled(browse.Catalogs, append(browse.Apps, appBuiltinEntries(installed, revoked, updates)...), kind)
 	return browse, nil
 }
 

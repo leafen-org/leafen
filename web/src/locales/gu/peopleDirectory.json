@@ -9,7 +9,7 @@
     "security_admin": "સુરક્ષા એડમિન",
     "billing_admin": "બિલિંગ એડમિન",
     "member": "સભ્ય",
-    "guest": "મહેમાન"
+    "guest": "ગેસ્ટ"
   },
   "statuses": {
     "deactivated": "નિષ્ક્રિય"
@@ -77,7 +77,7 @@
     "key": "ચાવી",
     "ghost": "ભૂત",
     "anchor": "લંગર",
-    "camera": "કેમેરા",
+    "camera": "કૅમેરા",
     "glasses": "ચશ્માં",
     "book": "પુસ્તક",
     "pencil": "પેન્સિલ",

@@ -8,6 +8,7 @@ import type { Page } from "@/types";
 import { afterNextPaint } from "@/lib/afterPress";
 import { blockMoveRefusal, blocksDrawn, leavesAtOnce, pageMove, shownBack, shownBackNow } from "./blockMoveHistory";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
+import { blocksTurnInto } from "./blockTurnRule";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { caretOnceAnswered } from "./focus";
 import { insertEditorBlocksAfter } from "./editorGraphModel";
@@ -43,7 +44,7 @@ export async function turnBlocksIntoPageIn(
   const roots = selectedRootsInOrder(adapter.graph, new Set(blockIds));
   const ids = roots.map(({ id }) => id);
   const context = adapter.moveContext;
-  if (ids.length === 0 || !context) return undefined;
+  if (!context || !blocksTurnInto(adapter, ids, "child_page")) return undefined;
   // The page they are on, which the list offers in its tree alone (pageInPickerModel.ts): the lines become pages where
   // they stand, no link left, as "전환 › 페이지" makes them — one change of this page's own and one ⌘Z. The letter
   // typed next goes to the start of the title after "/페이지 위치" in a line, nowhere after the block menu's for a

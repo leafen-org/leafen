@@ -1,19 +1,21 @@
-// A data import from one source, as the original's page of it: the files
-// exported there, the personal and team folders that come and to whom, who
-// the people there are here, the import's settings, and its start. Leafen
-// doesn't connect to the source: its files are carried, as ZIPs uploaded on
-// each line or by the administrator's agent (MigrationPage).
+// A data import from one source, a page of steps: the files exported there, the
+// personal and team folders that come and to whom, who the people there are
+// here, the import's settings, and its start. Leafen doesn't connect to the
+// source: its files are carried, as ZIPs uploaded on each line or by the
+// administrator's agent (MigrationPage).
 import { useEffect, useState, type ReactNode } from "react";
+import { pasteAsValues, typedValues } from "@leafen/shared-web/typedValues";
 import type { ImportSource } from "../files/imports";
-import { formatSize } from "../format";
+import { formatDays, formatSize } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { go } from "../router";
 import { adminApi } from "./adminApi";
 import { downloadCsv } from "./csv";
-import { counted, PairTable, RefusedLines, sourceNames } from "./Migrations";
+import { PairTable, RefusedLines, sourceNames } from "./Migrations";
 import { LinesRefused, migrationsApi, pairsOf, type MigrationSettings, type RefusedLine } from "./migrationsApi";
 import { addressOf, Crumbs } from "./parts";
 import { failed, type ScreenProps } from "./useAdmin";
+import { listed } from "../i18n/joined";
 
 /** Where each source's files are exported from. */
 const exportedAt: Record<ImportSource, string> = {
@@ -21,7 +23,7 @@ const exportedAt: Record<ImportSource, string> = {
   oneDrive: "https://onedrive.live.com/", sharePoint: "https://www.office.com/",
 };
 
-/** As the original's step four starts: every additional account found is mapped, keeping its address. */
+/** How the settings start: every additional account found is mapped, keeping its address. */
 export const firstSettings: MigrationSettings = { unmapped: "keep" };
 
 export function MigrationSteps({ notify, source }: ScreenProps & { source: ImportSource }) {
@@ -67,7 +69,7 @@ export function MigrationSteps({ notify, source }: ScreenProps & { source: Impor
             <li>{t("migration.step2.people", { source: name })}</li>
             <li>{t("migration.step2.teams", { source: name })}</li>
           </ul>
-          <p className="muted">{t("migration.step2.note", { count: counted(5000) })}</p>
+          <p className="muted">{t("migration.step2.note", { count: 5000 })}</p>
           <PairTable label={t("migration.map")} body={t("migration.mapBody")} value={lines} onChange={setLines}
             example={[["Source", "Target"], ["kim@old.example", "kim@company.example"], [t("migration.sampleFolder"), t("migration.sampleDrive")]]}
             sample={() => downloadCsv("data-import-folders", [["Source", "Target"], ["kim@old.example", "kim@company.example"], [t("migration.sampleFolder"), t("migration.sampleDrive")]])} />
@@ -101,7 +103,7 @@ export function MigrationSteps({ notify, source }: ScreenProps & { source: Impor
 
 const sizeOf = (bytes: number) => formatSize(bytes);
 
-/** The settings as the original shows them before they are edited. */
+/** The settings as they show before they are edited. */
 export function SettingsSummary({ value }: { value: MigrationSettings }) {
   const unmapped = !value.unmapped ? t("migration.unmapped.summaryOff")
     : value.unmapped === "domain" ? t("migration.unmapped.summaryDomain", { domain: value.domain ?? "" }) : t("migration.unmapped.summaryOn");
@@ -111,8 +113,8 @@ export function SettingsSummary({ value }: { value: MigrationSettings }) {
       <span>{unmapped}</span>
       <span className="muted small">{t("migration.files.title")}</span>
       <span>{!value.since ? t("migration.summary.allDates")
-        : t(value.sinceBy === "modified" ? "migration.summary.sinceModified" : "migration.summary.sinceCreated", { day: value.since })}</span>
-      <span>{value.skip?.length ? t("migration.summary.skip", { types: value.skip.join(", ") }) : t("migration.summary.allTypes")}</span>
+        : t(value.sinceBy === "modified" ? "migration.summary.sinceModified" : "migration.summary.sinceCreated", { day: formatDays(value.since) })}</span>
+      <span>{value.skip?.length ? t("migration.summary.skip", { types: listed(value.skip) }) : t("migration.summary.allTypes")}</span>
       <span>{value.largest ? t("migration.summary.largest", { size: sizeOf(value.largest) }) : t("migration.summary.allSizes")}</span>
     </div>
   );
@@ -142,15 +144,15 @@ function settingsOf(draft: Draft): MigrationSettings {
   return {
     ...(draft.mapped ? { unmapped: draft.way, ...(draft.way === "domain" ? { domain: draft.domain.trim() } : {}) } : {}),
     ...(draft.dated && draft.since ? { since: draft.since, sinceBy: draft.sinceBy } : {}),
-    ...(draft.skipping ? { skip: draft.skip.split(",").map((each) => each.trim().replace(/^\./u, "")).filter(Boolean) } : {}),
+    ...(draft.skipping ? { skip: typedValues(draft.skip).map((each) => each.replace(/^\./u, "")).filter(Boolean) } : {}),
     ...(draft.limited && Number(draft.size) > 0 ? { largest: Math.round(Number(draft.size) * (draft.unit === "GB" ? 1024 * MB : MB)) } : {}),
   };
 }
 
 /**
- * The settings' form, as the original's: who an address nobody named is here — at one of the organization's own domains,
- * picked from those its people are at —, and which files come. "Reset" puts back the saved settings and the form stays;
- * `onDirty` hears whether it holds changes not saved. In a dialog of its own, `onClose` is its way out.
+ * The settings' form: who an address nobody named is here — at one of the organization's own domains, picked from those
+ * its people are at —, and which files come. "Reset" puts back the saved settings and the form stays; `onDirty` hears
+ * whether it holds changes not saved. In a dialog of its own, `onClose` is its way out.
  */
 export function SettingsForm({ value, onSave, onDirty, onClose }: {
   value: MigrationSettings; onSave: (next: MigrationSettings) => void; onDirty?: (dirty: boolean) => void; onClose?: () => void;
@@ -207,7 +209,7 @@ export function SettingsForm({ value, onSave, onDirty, onClose }: {
         <span>{t("migration.skip")}<span className="ac-choice-body">{t("migration.skipBody")}</span></span></label>
       <div className="ac-choice-under">
         <input className="ac-step-field wide" disabled={!skipping} value={skip} placeholder={t("migration.skipHint")} aria-label={t("migration.skip")}
-          onChange={(event) => set("skip", event.target.value)} />
+          onChange={(event) => set("skip", event.target.value)} onPaste={pasteAsValues} />
         <span className="muted small">{t("migration.skipExample")}</span>
       </div>
       <label className="ac-choice"><input type="checkbox" checked={limited} onChange={(event) => set("limited", event.target.checked)} />

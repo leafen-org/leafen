@@ -8,6 +8,7 @@ import { readsRightToLeft } from "@/lib/readingDirection";
 import { keepLayerKeys } from "@/lib/overlayLayer";
 import { SOURCES_TO_BUILD_ON } from "@/lib/starterDatabaseSources";
 import { DatabaseDataSourcesContext } from "./databaseDataSourcesContext";
+import { SeparateDashboardChoice } from "./SeparateDashboardChoice";
 import { SourceList } from "./StartPanelSourceList";
 import styles from "./DatabaseStartPanel.module.css";
 
@@ -43,6 +44,13 @@ export function DashboardSourcePicker({ widgetId, current, onChoose, onClose }: 
   if (!surface || !session) return null;
   const load = (query: string, cursor: string | undefined, signal: AbortSignal, limit?: number, first?: readonly string[], leadsHeld?: boolean) =>
     api.databaseContainerSources(session, surface.workspaceId, query, { cursor, limit: limit ?? 25, signal, first, leadsHeld, ...SOURCES_TO_BUILD_ON });
+  // A database that takes no view of another's offers its own alone, and a dashboard of its own for the others' (SeparateDashboardChoice).
+  const loadOwn: typeof load = async (query, _cursor, signal) => {
+    const own = surface.own.filter((source) => !source.sourceInTrash), words = query.trim().toLocaleLowerCase();
+    const found = own.length ? await api.databaseContainerSources(session, surface.workspaceId, "", { limit: own.length, signal, first: own.map(({ id }) => id), ...SOURCES_TO_BUILD_ON }) : { items: [] };
+    const read = new Map(found.items.map((item) => [item.dataSourceId, item]));
+    return { items: own.flatMap(({ id, title }) => read.get(id) && title.toLocaleLowerCase().includes(words) ? [read.get(id)!] : []) };
+  };
   async function choose(source: DatabaseContainerSource) {
     if (busy) return;
     setBusy(true); setFailed(false);
@@ -53,8 +61,9 @@ export function DashboardSourcePicker({ widgetId, current, onChoose, onClose }: 
   return createPortal(
     <div ref={panelRef} role="dialog" aria-label={t("linkExistingDataSource")} aria-busy={busy || undefined} className={styles.panel} onKeyDown={keepLayerKeys}
       style={{ position: "fixed", ...popoverPlacementStyle(place) }} data-dashboard-source-picker={widgetId}>
-      <SourceList searchRef={searchRef} busy={busy} failed={failed} load={load} own="" suggest={current ? [current] : undefined}
+      <SourceList searchRef={searchRef} busy={busy} failed={failed} load={surface.takesLinked ? load : loadOwn} own="" suggest={current ? [current] : undefined}
         onClose={onClose} onChoose={(source) => void choose(source)} />
+      {surface.takesLinked ? null : <SeparateDashboardChoice surface={surface} onDone={onClose} />}
     </div>,
     document.body,
   );

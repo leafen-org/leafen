@@ -18,7 +18,7 @@ type CustomDirectory struct {
 	Groups []string
 }
 
-// mostCustomDirectories is how many an organization keeps, as Google's.
+// mostCustomDirectories is how many an organization keeps.
 const mostCustomDirectories = 100
 
 // The refusals of a change to the custom directories.

@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Tutup pemilih ikon",
     "label": "Pilih ikon"
   },
   "tabs": {
@@ -14,13 +13,12 @@
     "ariaLabel": "Buang ikon"
   },
   "emoji": {
-    "searchPlaceholder": "Penapis",
+    "searchPlaceholder": "Tapis",
     "searchLabel": "Cari ikon",
     "randomLabel": "Rawak",
     "gridLabel": "Emoji",
     "noResults": "Tiada ikon sepadan dengan “{{query}}”. Cuba perkataan lain atau kosongkan penapis.",
     "noMatches": "Tiada hasil",
-    "clearFilter": "Kosongkan input",
     "skinTone": "Pilih warna kulit",
     "tones": {
       "0": "Lalai",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "Terkini",
-      "callout": "Seruan",
+      "callout": "Sorotan",
       "people": "Orang",
       "nature": "Haiwan & alam",
       "food": "Makanan & minuman",
@@ -59,7 +57,7 @@
     "gridLabel": "Ikon",
     "colors": {
       "gray": "Lalai",
-      "lightgray": "Kelabu Muda",
+      "lightgray": "Kelabu muda",
       "brown": "Coklat",
       "yellow": "Kuning",
       "orange": "Oren",
@@ -104,7 +102,7 @@
       "hint": "Semua orang dalam ruang kerja boleh menggunakan emoji yang anda tambah",
       "upload": "Muat naik imej",
       "name": "Nama emoji",
-      "namePlaceholder": "berseronoklah",
+      "namePlaceholder": "daun-kecil-gembira",
       "cancel": "Batal",
       "save": "Simpan",
       "preview": "Pratonton",
@@ -115,7 +113,7 @@
       "title": "Edit emoji tersuai"
     },
     "deleted": "(dipadam)",
-    "edited": "{{name}} telah disunting"
+    "edited": "{{name}} telah diedit"
   },
   "pageIconCard": {
     "title": "Ikon halaman"

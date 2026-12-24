@@ -9,8 +9,8 @@
       },
       "update": {
         "operation": "Spravovat e-mailové adresy účtu",
-        "deniedEffect": "Požadavek na e-mail nebyl přijat; uložené adresy se nezměnily.",
-        "uncertainEffect": "Leafen nemohl potvrdit, zda byl e-mailový požadavek dokončen.",
+        "deniedEffect": "Požadavek týkající se e-mailových adres nebyl přijat; uložené adresy se nezměnily.",
+        "uncertainEffect": "Leafen nemohl potvrdit, zda byl požadavek týkající se e-mailových adres dokončen.",
         "stateCheckAction": "Před dalším pokusem obnovte seznam e-mailů a zkontrolujte ověřovací zprávu."
       }
     },
@@ -70,9 +70,9 @@
         "stateCheckAction": "Před provedením změny znovu načtěte zabezpečení účtu."
       },
       "recovery": {
-        "operation": "Nahradit kódy pro obnovení",
-        "deniedEffect": "Nové kódy pro obnovení nebyly přijaty; dříve nepoužité kódy jsou stále platné.",
-        "uncertainEffect": "Leafen nemohl ověřit, které kódy pro obnovení jsou aktivní.",
+        "operation": "Nahradit obnovovací kódy",
+        "deniedEffect": "Nové obnovovací kódy nebyly přijaty; dříve nepoužité kódy jsou stále platné.",
+        "uncertainEffect": "Leafen nemohl ověřit, které obnovovací kódy jsou aktivní.",
         "stateCheckAction": "Než se rozhodnete kódy znovu nahradit, znovu načtěte zabezpečení účtu."
       },
       "sessionRevoke": {
@@ -119,10 +119,10 @@
         "operation": "Načíst sestavu serveru",
         "deniedEffect": "Sestava nebyla načtena; stav sestavy se nezměnil.",
         "uncertainEffect": "Leafen nemohl ověřit aktuální snímek sestavy.",
-        "stateCheckAction": "Před aktualizací znovu načtěte aktuální sestavu."
+        "stateCheckAction": "Před obnovením znovu načtěte aktuální sestavu."
       },
       "refresh": {
-        "operation": "Aktualizovat sestavu serveru",
+        "operation": "Obnovit sestavu serveru",
         "deniedEffect": "Nový snímek sestavy nebyl potvrzen.",
         "uncertainEffect": "Leafen nemohl ověřit, zda se snímek sestavy změnil.",
         "stateCheckAction": "Před dalším obnovením načtěte aktuální sestavu."
@@ -219,7 +219,7 @@
         "operation": "Změnit heslo",
         "deniedEffect": "Heslo nebylo změněno.",
         "uncertainEffect": "Leafen nemohl potvrdit, zda bylo heslo změněno.",
-        "stateCheckAction": "Zkuste se přihlásit novým heslem; pokud to nefunguje, vyžádejte si nový odkaz pro obnovení."
+        "stateCheckAction": "Zkuste se přihlásit novým heslem; pokud to nefunguje, vyžádejte si nový odkaz pro resetování hesla."
       },
       "passwordResetRequest": {
         "operation": "Požádat o reset hesla",
@@ -298,10 +298,10 @@
     },
     "file": {
       "delete": {
-        "operation": "Odstranit soubor",
-        "deniedEffect": "Soubor nebyl odstraněn a nebyl změněn.",
-        "uncertainEffect": "Leafen nemohl potvrdit, zda byl soubor odstraněn.",
-        "stateCheckAction": "Před rozhodnutím o dalším pokusu znovu načtěte soubor a jeho odkazy."
+        "operation": "Smazat soubor",
+        "deniedEffect": "Soubor nebyl smazán ani změněn.",
+        "uncertainEffect": "Leafen nemohl potvrdit, zda byl soubor smazán.",
+        "stateCheckAction": "Před rozhodnutím o dalším pokusu znovu načtěte soubor a odkazy na něj."
       },
       "upload": {
         "operation": "Nahrát soubor",
@@ -340,25 +340,25 @@
     },
     "notionAdmin": {
       "clipboard": {
-        "operation": "Kopírovat API token organizace",
+        "operation": "Kopírovat token API organizace",
         "deniedEffect": "Token nebyl potvrzen ve schránce; samotný token se nezměnil.",
         "uncertainEffect": "Leafen nemohl potvrdit, zda zápis do schránky proběhl.",
         "stateCheckAction": "Než token znovu zkopírujete, zkontrolujte schránku."
       },
       "create": {
-        "operation": "Vytvořit API token organizace",
+        "operation": "Vytvořit token API organizace",
         "deniedEffect": "Nový token nebyl potvrzen.",
         "uncertainEffect": "Leafen nemohl potvrdit, zda byl token vytvořen.",
         "stateCheckAction": "Než vytvoříte další token, znovu načtěte seznam tokenů."
       },
       "list": {
-        "operation": "Načíst API tokeny organizace",
+        "operation": "Načíst tokeny API organizace",
         "deniedEffect": "Tokeny nebyly načteny a stávající tokeny se nezměnily.",
         "uncertainEffect": "Leafen nemohl potvrdit aktuální seznam tokenů.",
         "stateCheckAction": "Než provedete změny, znovu načtěte seznam tokenů."
       },
       "revoke": {
-        "operation": "Odvolat API token organizace",
+        "operation": "Odvolat token API organizace",
         "deniedEffect": "Odvolání tokenu nebylo potvrzeno.",
         "uncertainEffect": "Leafen nemohl potvrdit, zda byl token odvolán.",
         "stateCheckAction": "Než se pokusíte o další odvolání, znovu načtěte seznam tokenů."
@@ -415,8 +415,8 @@
     "pageMutation": {
       "admission": {
         "operation": "Bezpečně uložit offline změnu",
-        "deniedEffect": "Změna nebyla v tomto zařízení uložena.",
-        "uncertainEffect": "Leafen nemohl potvrdit, zda byla změna uložena v tomto zařízení, nebo na serveru.",
+        "deniedEffect": "Změna nebyla na tomto zařízení uložena.",
+        "uncertainEffect": "Leafen nemohl potvrdit, zda byla změna uložena na tomto zařízení, nebo na serveru.",
         "stateCheckAction": "Zkopírujte upravený obsah, poté znovu načtěte stránku a porovnejte uložený stav."
       },
       "legacy": {
@@ -463,7 +463,7 @@
         "operation": "Obnovit přihlášení k formuláři",
         "deniedEffect": "Formulář pro členy se neotevřel a žádná odpověď nebyla odeslána.",
         "uncertainEffect": "Leafen nemohl potvrdit aktuální stav přihlášení k tomuto formuláři.",
-        "stateCheckAction": "Obnovte formulář a přihlaste se znovu."
+        "stateCheckAction": "Znovu načtěte formulář a přihlaste se znovu."
       },
       "configurationWrite": {
         "operation": "Uložit nastavení formuláře",
@@ -492,10 +492,10 @@
     },
     "runtimeConfig": {
       "read": {
-        "operation": "Načíst konfiguraci za běhu",
-        "deniedEffect": "Konfigurace za běhu nebyla načtena; uložená nastavení serveru nebyla změněna.",
-        "uncertainEffect": "Leafen nemohl potvrdit aktuální konfiguraci za běhu, proto jsou aktivní bezpečné náhradní hodnoty.",
-        "stateCheckAction": "Obnovte stránku, abyste načetli aktuální konfiguraci serveru."
+        "operation": "Načíst běhovou konfiguraci",
+        "deniedEffect": "Běhová konfigurace nebyla načtena; uložená nastavení serveru nebyla změněna.",
+        "uncertainEffect": "Leafen nemohl potvrdit aktuální běhovou konfiguraci, proto jsou aktivní bezpečné náhradní hodnoty.",
+        "stateCheckAction": "Načtěte stránku znovu, aby se načetla aktuální konfigurace serveru."
       }
     },
     "syncStatus": {
@@ -595,7 +595,7 @@
         "operation": "Načíst stav exportu pracovního prostoru",
         "deniedEffect": "Nejnovější stav exportu nebyl načten; exportní úloha nebyla změněna.",
         "uncertainEffect": "Leafen nemohl potvrdit aktuální stav exportu.",
-        "stateCheckAction": "Před další akcí obnovte dialog exportu."
+        "stateCheckAction": "Před další akcí znovu načtěte dialog exportu."
       }
     },
     "workspaceImport": {
@@ -607,9 +607,9 @@
       },
       "job": {
         "operation": "Importovat soubor",
-        "deniedEffect": "Nebyla vytvořena žádná stránka; částečně importovaný obsah byl odstraněn.",
+        "deniedEffect": "Nebyla vytvořena žádná stránka; částečně importovaný obsah byl odebrán.",
         "uncertainEffect": "Leafen nemohl potvrdit, zda je pro tento import k dispozici použitelná stránka.",
-        "stateCheckAction": "Uchovejte diagnostickou referenci a spusťte nový import ze zdrojového souboru."
+        "stateCheckAction": "Uchovejte diagnostický kód a spusťte nový import ze zdrojového souboru."
       },
       "start": {
         "operation": "Spustit import",
@@ -674,14 +674,14 @@
     "codeNext": "Zadejte kód, který právě zobrazuje vaše ověřovací aplikace.",
     "twoStepUnreadable": "Tento server teď nemůže ověřovat dvoufázové kódy: chybí jeho klíč nastavení, nebo nejde o klíč, kterým byly uloženy.",
     "twoStepUnreadableNext": "Přihlaste se pomocí obnovovacího kódu nebo informujte správce serveru – příkaz leafen lost-settings-key na serveru poradí, co dělat.",
-    "recoveryCode": "Kód pro obnovení je nesprávný nebo už byl použit.",
-    "recoveryCodeNext": "Zadejte kód pro obnovení, který jste ještě nepoužili.",
+    "recoveryCode": "Obnovovací kód je nesprávný nebo už byl použit.",
+    "recoveryCodeNext": "Zadejte obnovovací kód, který jste ještě nepoužili.",
     "accountDeactivated": "Tento účet deaktivoval správce serveru.",
-    "accountDeactivatedNext": "Požádejte správce, aby účet znovu povolil.",
+    "accountDeactivatedNext": "Požádejte správce, aby účet znovu aktivoval.",
     "organizationSSO": "Tato organizace povoluje přihlášení pouze prostřednictvím jednotného přihlášení (SSO).",
     "organizationSSONext": "Místo toho se přihlaste firemním účtem.",
     "organizationPasswordTwoStep": "Vaše organizace vyžaduje přihlášení heslem a dvoufázové ověření, nikoli kód zařízení.",
-    "organizationPasswordTwoStepNext": "Přihlaste se e-mailem a heslem; pokud heslo nemáte, požádejte administrátora o jednorázové heslo.",
+    "organizationPasswordTwoStepNext": "Přihlaste se e-mailem a heslem; pokud heslo nemáte, požádejte správce o jednorázové heslo.",
     "deviceCode": "Kód je nesprávný, už byl použit, vypršel nebo bylo zavřeno okno, které ho zobrazovalo.",
     "deviceCodeNext": "Získejte nový kód a zadejte ho znovu.",
     "setupCode": "Nastavovací kód je nesprávný.",
@@ -689,30 +689,32 @@
     "setupCodeMissing": "Zadejte nastavovací kód.",
     "setupCodeMissingNext": "Otevřením odkazu pro nastavení, který server vypsal, se kód vyplní; funguje i kód, se kterým byl server spuštěn.",
     "sessionCapacity": "Tento účet dosáhl limitu zařízení.",
-    "sessionCapacityNext": "V Nastavení → Účet → Zařízení odhlaste zařízení, které už nepoužíváte, a zkuste to znovu.",
+    "sessionCapacityNext": "V Nastavení → Účet → Zařízení odhlaste jedno ze zařízení, kde je tento účet ještě přihlášený a které už nepoužíváte, a zkuste to znovu.",
     "signInEnded": "Tento požadavek na přihlášení skončil: vypršel časový limit nebo byl kód příliš mnohokrát zadán špatně.",
     "signInEndedNext": "Přihlaste se znovu e-mailem a heslem.",
+    "loginEnded": "Přihlášení se nedokončilo: trvalo příliš dlouho nebo už bylo použito.",
+    "loginEndedNext": "Přihlaste se znovu od začátku.",
     "emailNotVerified": "E-mail tohoto účtu zatím nebyl potvrzen.",
     "emailNotVerifiedNext": "Otevřete odkaz v e-mailu, který jste dostali při registraci, a poté se přihlaste.",
     "registrationFailed": "Účet se nepodařilo vytvořit.",
     "registrationFailedNext": "Zkuste to za chvíli znovu. Pokud se to bude opakovat, informujte správce tohoto serveru."
   },
   "labels": {
-    "reference": "Reference"
+    "reference": "Kód chyby"
   },
   "meanings": {
     "addressNotLeafen": "Na této adrese teď Leafen neodpovídá: místo něj odpovědělo něco jiného.",
-    "temporaryAddressAskNew": "Jde o dočasnou adresu, která se při každém dalším spuštění aplikace Leafen změní. Novou adresu, kterou vám dá správce, vložte do pruhu nahoře a pokračujte tam.",
-    "askLeafenAddressNow": "Zkontrolujte adresu; pokud se adresa aplikace Leafen změnila, vložte novou do pruhu nahoře a pokračujte tam.",
+    "temporaryAddressAskNew": "Jde o dočasnou adresu, která se při každém dalším spuštění Leafenu změní. Novou adresu, kterou vám dá správce, vložte do pruhu nahoře a pokračujte tam.",
+    "askLeafenAddressNow": "Zkontrolujte adresu; pokud se adresa Leafenu změnila, vložte novou do pruhu nahoře a pokračujte tam.",
     "safeRetryAtLeafenAddress": "K Leafenu se nic nedostalo, takže to můžete bez obav zopakovat na adrese Leafenu.",
     "samlAccountCreationOff": "Tato organizace při firemním přihlášení nevytváří nové účty.",
     "samlAccountCreationOffNext": "Požádejte správce organizace, aby vás pozval.",
     "samlRetryAfterInvite": "Až budete pozváni, přihlaste se znovu.",
     "samlIdentityDenied": "Tento e-mail nemůže použít firemní přihlášení této organizace.",
     "samlIdentityDeniedNext": "Požádejte správce organizace, aby zkontroloval e-mailovou doménu a vaše členství.",
-    "samlRetryAfterAdministrator": "Až to administrátor zkontroluje, přihlaste se znovu.",
+    "samlRetryAfterAdministrator": "Až to správce zkontroluje, přihlaste se znovu.",
     "samlResponseInvalid": "Nepodařilo se ověřit odpověď na firemní přihlášení.",
-    "samlResponseInvalidNext": "Zahajte přihlášení znovu. Pokud se to bude opakovat, požádejte administrátora vaší organizace, aby zkontroloval nastavení SAML.",
+    "samlResponseInvalidNext": "Zahajte přihlášení znovu. Pokud se to bude opakovat, požádejte správce vaší organizace, aby zkontroloval nastavení SAML.",
     "samlConfigurationInvalid": "Nastavení firemního přihlášení této organizace obsahuje hodnotu, kterou nelze použít.",
     "samlSettingsCheckNext": "Požádejte správce organizace, aby zkontroloval nastavení firemního přihlášení.",
     "accountAlreadyExistsForEmailAddress": "Pro tuto e-mailovou adresu už účet existuje.",
@@ -725,7 +727,7 @@
     "anotherServerOperationTemporarilyLockedDlp": "Jiná operace serveru dočasně uzamkla úložiště zásad DLP.",
     "anotherServerOperationTemporarilyLockedFile": "Jiná operace serveru dočasně uzamkla úložiště souborů.",
     "anotherServerOperationTemporarilyLockedPage": "Jiná operace serveru dočasně uzamkla úložiště obsahu stránek.",
-    "anotherServerOperationTemporarilyLockedProduct": "Jiná operace serveru dočasně uzamkla úložiště produktů.",
+    "anotherServerOperationTemporarilyLockedProduct": "Jiná operace serveru dočasně uzamkla úložiště dat Leafenu.",
     "askOrganizationAdministratorToAllow": "Požádejte správce organizace nebo vlastníka týmového prostoru, aby to povolil.",
     "askServerAdministratorCheckEmailDelivery": "Požádejte správce serveru, aby zkontroloval doručování e-mailů, a pak to zkuste znovu.",
     "backupArtifactNotCompleteYet": "Soubor zálohy ještě není kompletní.",
@@ -751,24 +753,24 @@
     "doNotResumeFailedJobStart": "Nepokračujte v neúspěšné úloze; místo toho spusťte nový export.",
     "doNotRetryBeforeLoadingLatest": "Před načtením nejnovějšího nastavení serveru neopakujte pokus.",
     "doNotRetryDirectRequestUnchanged": "Neopakujte toto nahrávání tak, jak je; použijte nahrávání s možností pokračování.",
-    "doNotRetryDirectRequestUnchanged2": "Neopakujte toto nahrávání tak, jak je; použijte archivní nahrávání s možností pokračování.",
-    "doNotRetrySetupRequestSign": "Tento požadavek na nastavení neopakujte; přihlaste se pomocí existujícího účtu administrátora.",
+    "doNotRetryDirectRequestUnchanged2": "Neopakujte toto nahrávání tak, jak je; použijte nahrávání archivu s možností pokračování.",
+    "doNotRetrySetupRequestSign": "Tento požadavek na nastavení neopakujte; přihlaste se pomocí existujícího účtu správce.",
     "doNotReuseInvalidArtifactCreate": "Znovu nepoužívejte neplatný soubor zálohy; vytvořte novou zálohu.",
     "doNotReuseLinkNewAction": "Tento odkaz znovu nepoužívejte; nová akce je bezpečná.",
-    "emailOrPasswordDidNotMatch": "E-mail nebo heslo se neshodují.",
+    "emailOrPasswordDidNotMatch": "E-mail nebo heslo nesouhlasí.",
     "externalSignInProviderCouldNot": "Externí poskytovatel přihlášení nemohl požadavek dokončit.",
     "fileLargerThanOneDirectUpload": "Tento soubor je příliš velký pro jedno přímé nahrání.",
     "formStorageTemporarilyLockedByAnother": "Úložiště formulářů bylo dočasně uzamčeno jinou operací serveru.",
-    "leafenArchiveLargerThanOneDirect": "Tento archiv Leafen je příliš velký na jeden přímý import.",
+    "leafenArchiveLargerThanOneDirect": "Tento archiv Leafenu je příliš velký na jeden přímý import.",
     "leafenDidNotReceiveServerResponse": "Leafen neobdržel odpověď serveru.",
     "leafenRebuildingOrganizationStorageUsageState": "Leafen obnovuje stav využití úložiště organizace.",
     "leafenServiceCouldNotCompleteOperation": "Služba Leafen nemohla dokončit operaci.",
     "isolatedRecordNotAppliedYourRequested": "Neúplný záznam byl odložen, vaše změna nebyla uložena a obsah stránky zůstal nezměněn.",
     "jobCannotRetriedStartReplacementExport": "Tuto úlohu nelze opakovat; spusťte náhradní export.",
     "jobSArchiveNotPublishedAnd": "Archiv této úlohy nebyl vytvořen a zdrojový pracovní prostor nebyl změněn.",
-    "keepDiagnosticReferenceAndAskServer": "Uchovejte diagnostickou referenci a požádejte správce serveru o opravu úložiště serveru.",
+    "keepDiagnosticReferenceAndAskServer": "Uchovejte diagnostický kód a požádejte správce serveru o opravu úložiště serveru.",
     "lastConfirmedSavedStateRestoredSo": "Byl obnoven poslední potvrzený uložený stav, takže je bezpečné zopakovat stejnou změnu.",
-    "loadCurrentReportAndUseNew": "Načtěte aktuální sestavu a poté znovu obnovte.",
+    "loadCurrentReportAndUseNew": "Načtěte aktuální sestavu a poté ji znovu obnovte.",
     "loadCurrentReportBeforeRefreshingAgain": "Před dalším obnovením načtěte aktuální sestavu.",
     "loadCurrentReportBeforeTryingAgain": "Před dalším pokusem načtěte aktuální sestavu.",
     "newerOrIncompatibleStatePreventedOperation": "Novější nebo nekompatibilní stav zabránil provedení této operace.",
@@ -777,12 +779,15 @@
     "notKnownWhetherRetryingSafeUntil": "Dokud se nezkontroluje aktuální stav, není známo, zda je opakování bezpečné.",
     "organizationStorageAuthorityInconsistent": "Záznam o využití úložiště organizace je nekonzistentní.",
     "organizationDlpBlocksOperation": "Zásady prevence ztráty dat vaší organizace toto blokují.",
-    "takeOutTermOrAskAboutDlp": "Odstraňte jakýkoli citlivý výraz a zkuste to znovu, nebo se v případě nejistoty obraťte na správce organizace.",
+    "takeOutTermOrAskAboutDlp": "Odeberte případné citlivé výrazy a zkuste to znovu, nebo se v případě nejistoty obraťte na správce organizace.",
     "organizationSettingsDoNotAllowOperation": "Nastavení vaší organizace nebo týmového prostoru toto neumožňují.",
     "organizationStorageLimitWouldExceeded": "Byl by překročen limit úložiště organizace.",
     "serverDiskAlmostFull": "Disk serveru je téměř plný.",
     "askServerAdministratorToFreeSpace": "Požádejte správce serveru o uvolnění místa; jakmile se místo najde, bude to zase fungovat.",
     "safeRetryOnceServerHasRoom": "Jakmile bude mít server místo, můžete stejnou věc bez obav zkusit znovu.",
+    "serverStoppedInThisStep": "Server se během tohoto kroku třikrát zastavil, nejspíš kvůli nedostatku paměti.",
+    "askServerAdministratorForMoreMemory": "Požádejte správce serveru, aby mu přidal více paměti; až jí bude mít server více, projde to.",
+    "safeRetryOnceServerHasMoreMemory": "Je bezpečné zkusit totéž znovu, až bude mít server více paměti.",
     "serverDiskTooSmall": "Disk serveru je příliš malý, aby to pojal.",
     "askServerAdministratorForLargerDisk": "Požádejte správce serveru o větší disk.",
     "freeServerDiskOrMoveDataFolder": "Uvolněte místo na jeho disku nebo přesuňte datovou složku na větší disk; jakmile bude místo, bude to zase fungovat.",
@@ -798,7 +803,7 @@
     "reloadCurrentBackupStateBeforeContinuing": "Před pokračováním znovu načtěte aktuální stav zálohy.",
     "reloadCurrentStateBeforeDecidingWhether": "Před rozhodnutím o opakování znovu načtěte aktuální stav.",
     "reloadSignInPageAndStart": "Obnovte přihlašovací stránku a přihlaste se znovu.",
-    "removeUnneededFilesOrAskOrganization": "Odstraňte nepotřebné soubory nebo požádejte fakturačního správce organizace o zvýšení limitu.",
+    "removeUnneededFilesOrAskOrganization": "Smažte nepotřebné soubory nebo požádejte správce fakturace organizace o zvýšení limitu.",
     "reportChangedAfterScreenLoaded": "Sestava se po načtení této obrazovky změnila.",
     "requestIdentifierBelongsDifferentOperation": "Tento požadavek byl už použit pro jinou akci.",
     "requestIdentifierBelongsDifferentReportRefresh": "Tento požadavek už byl použit pro jiné obnovení sestavy.",
@@ -812,7 +817,7 @@
     "retrySameContentChangeNow": "Stejnou změnu obsahu zkuste znovu hned.",
     "changeTooLargeForOneChange": "Tuto změnu nelze provést najednou, je příliš velká. Jedna změna pojme až 64 MB včetně textu.",
     "pageKeepsWhatItHadBefore": "Stránka zůstala ve stavu před změnou.",
-    "makeTheChangeInParts": "Proveďte to po částech: nejdřív po částech smažte bloky uvnitř velkého přepínače nebo sekce a dlouhý text vkládejte po částech.",
+    "makeTheChangeInParts": "Proveďte to po částech: nejdřív po částech smažte bloky uvnitř velkého sbalitelného seznamu nebo sekce a dlouhý text vkládejte po částech.",
     "sameSizeIsRefusedAgain": "Stejná velikost bude znovu odmítnuta; po rozdělení je bezpečné to zkusit znovu.",
     "linkCannotBeKeptHere": "Tato změna propojuje stránku nebo blok, které zde nelze propojit.",
     "chooseAnotherPageOrRefresh": "Vyberte jinou stránku nebo stránku obnovte a zkuste to znovu.",
@@ -853,12 +858,12 @@
     "safeTryAgainAfterCorrectingDetails": "Po opravě údajů je bezpečné to zkusit znovu.",
     "safeTryAgainAfterCorrectingInput": "Po opravě vstupu je bezpečné to zkusit znovu.",
     "safeTryAgainAfterWait": "Po vyčkání je bezpečné to zkusit znovu.",
-    "serverTakesNoChangesNow": "Tento server se nemůže připojit k záložnímu umístění, a proto teď nepřijímá změny.",
+    "serverTakesNoChangesNow": "Tento server se nemůže připojit k umístění zálohy, a proto teď nepřijímá změny.",
     "serverDataMovedElsewhere": "Data tohoto serveru byla přesunuta na jiný server.",
     "doItOnNewServer": "Proveďte to na novém serveru.",
     "serverDataMovedNoRetry": "Když to tady zkusíte znovu, neuloží se to.",
-    "serverIsStandby": "Tento server je záložní: následuje svůj primární server a nepřijímá vlastní změny.",
-    "doItOnPrimary": "Proveďte to na primárním serveru.",
+    "serverIsStandby": "Tento server je pohotovostní: sleduje svůj hlavní server a nepřijímá žádné vlastní změny.",
+    "doItOnPrimary": "Proveďte to na hlavním serveru.",
     "sameRequestIdentityCanRetriedSafely": "Stejný požadavek lze po krátkém čekání bezpečně zopakovat.",
     "saveSameDlpPolicyAgainAfter": "Po obnovení úložiště serveru uložte stejné zásady DLP znovu.",
     "saveSameDlpPolicyAgainAfter2": "Po dokončení jiné operace na serveru uložte stejné zásady DLP znovu.",
@@ -885,7 +890,7 @@
     "signInWithExistingAdministratorAccount": "Přihlaste se stávajícím účtem správce.",
     "signInWithServerAdministratorAccount": "Přihlaste se účtem správce serveru, nebo požádejte jiného správce o přístup.",
     "startAccountActionAgainGetNew": "Spusťte akci s účtem znovu a získejte nový odkaz.",
-    "startReplacementExportFromLatestWorkspace": "Spusťte náhradní export z nejnovějšího pracovního prostoru.",
+    "startReplacementExportFromLatestWorkspace": "Spusťte náhradní export z aktuálního stavu pracovního prostoru.",
     "storedBackupDidNotMatchVerified": "Uložená záloha neodpovídala ověřenému souboru.",
     "submittedInformationDidNotMeetOperation": "Odeslané údaje nesplňovaly požadavky operace.",
     "tooManyRequestsLimited": "Bylo odesláno příliš mnoho požadavků, takže je tato operace omezena.",
@@ -919,7 +924,7 @@
     "databaseIsLocked": "Databáze je uzamčena, takže její vlastnosti a zobrazení nelze měnit.",
     "unlockDatabaseThenTryAgain": "Odemkněte databázi pro sebe nebo pro všechny pomocí tlačítka Uzamčeno a zkuste to znovu.",
     "databaseEditorsCanUnlock": "Databázi může odemknout pouze ten, kdo ji může upravovat.",
-    "safeToRetryAfterDatabaseUnlocked": "Po odemčení databáze můžete bezpečně zkusit znovu.",
+    "safeToRetryAfterDatabaseUnlocked": "Po odemknutí databáze je bezpečné to zkusit znovu.",
     "rowMoveNeedsFullAccess": "Přesunutí vyžaduje plný přístup k této položce a právo upravovat cílové umístění.",
     "askFullAccessHolderToMoveIt": "Požádejte někoho s plným přístupem, aby ji přesunul, nebo zvolte místo, které můžete upravovat.",
     "rowMoveRefusedUntilAccess": "Přesunutí bude znovu odmítnuto, dokud nebudete mít tento přístup.",
@@ -935,12 +940,12 @@
     "retryAfterSigningInAgain": "Po novém přihlášení to zkuste znovu.",
     "serverRestoredSinceDeviceCopies": "Data tohoto serveru se změnila a kopie v tomto zařízení jsou z doby před změnou.",
     "changeKeptOnThisDeviceOnly": "Změna nebyla uložena na server, je pouze v tomto zařízení.",
-    "takeServerContentAnew": "Chcete-li získat aktuální obsah serveru, zvolte „Znovu načíst ze serveru“.",
+    "takeServerContentAnew": "Chcete-li získat aktuální obsah serveru, zvolte „Načíst ze serveru“.",
     "retryAfterTakingContentAnew": "Po opětovném načtení ze serveru to zkuste znovu.",
-    "propertyUsedByViewOrDependency": "Tuto vlastnost nyní nelze změnit: je to název, nebo je v části Odstraněné vlastnosti.",
+    "propertyUsedByViewOrDependency": "Tuto vlastnost nyní nelze změnit: je to název, nebo je v části Smazané vlastnosti.",
     "changeWhatUsesPropertyFirst": "Znovu načtěte stránku, abyste viděli vlastnost v aktuálním stavu.",
-    "retryAfterChangingWhatUsesProperty": "Nejprve obnovte odstraněnou vlastnost, abyste ji mohli změnit.",
-    "workspaceAlreadyHasContentForArchive": "Tento pracovní prostor už má obsah, takže do něj nelze vložit archiv Leafen.",
+    "retryAfterChangingWhatUsesProperty": "Nejprve obnovte smazanou vlastnost, abyste ji mohli změnit.",
+    "workspaceAlreadyHasContentForArchive": "Tento pracovní prostor už má obsah, takže do něj nelze vložit archiv Leafenu.",
     "makeNewWorkspaceToImportArchive": "Vytvořte nový pracovní prostor a importujte do něj tento archiv.",
     "retryInNewWorkspace": "V novém pracovním prostoru ho můžete importovat znovu.",
     "workspaceMoveLargerThanServerTakes": "Nový server odmítl poslední krok přesunu jako větší, než kolik pojme: pracovní prostor má víc lidí k párování, než kolik jeden přesun unese.",
@@ -967,16 +972,19 @@
     "trashChangedSince": "Stránka byla mezitím jinde přesunuta do koše nebo obnovena, takže zde provedená změna nebyla použita.",
     "viewChangedSince": "Toto zobrazení bylo mezitím jinde smazáno nebo bylo změněno stejné nastavení, takže zde provedená změna nebyla použita.",
     "databaseItemGoneSince": "Tato položka databáze byla mezitím jinde trvale smazána nebo vám byl odebrán přístup, takže zde provedená změna nebyla použita.",
+    "blockKindKept": "Blok, který zobrazují synchronizované kopie nebo který obsahuje soubor či databázi, by jako jiný typ bloku o tento obsah přišel, proto zůstal beze změny.",
+    "addBlockBelowInstead": "Pokud tam potřebujete text, přidejte pod něj nový blok.",
+    "sameTurnIsRefusedAgain": "Další pokus se stejným blokem nic nezmění.",
     "changeAgainAsItStands": "Zkontrolujte, jak to nyní vypadá, a pokud to stále chcete, změňte to znovu.",
     "tryAgainAsItStands": "Z aktuálního stavu to můžete bezpečně znovu změnit.",
     "tryAgainOnceDatabaseItemRestored": "Další pokus nepomůže, dokud položku neobnovíte.",
     "optionNameHasComma": "Název možnosti nemůže obsahovat čárku (,).",
-    "takeCommaOutOrSplitOption": "Odstraňte čárku, nebo z toho udělejte dvě možnosti.",
+    "takeCommaOutOrSplitOption": "Odeberte čárku, nebo z toho udělejte dvě možnosti.",
     "optionRefusedUntilRenamed": "Zkuste to znovu, až název změníte.",
     "optionNameTaken": "Tato vlastnost už má možnost s tímto názvem.",
     "useAnotherOptionName": "Použijte jiný název, nebo vyberte už existující možnost.",
     "optionsInUseLeftOut": "Tato změna vynechává možnosti, které stránky používají.",
-    "keepOptionsOrDeleteOneByOne": "Tyto možnosti ponechte, nebo je postupně odstraňte z nabídky každé možnosti.",
+    "keepOptionsOrDeleteOneByOne": "Tyto možnosti ponechte, nebo je jednu po druhé smažte v nabídce každé možnosti.",
     "optionsRefusedUntilKeptOrDeleted": "Opětovný pokus bez změny bude ze stejného důvodu odmítnut.",
     "providerEmailUnverified": "Poskytovatel přihlášení neuvádí, že je tato e-mailová adresa ověřená.",
     "providerEmailUnverifiedNext": "Požádejte správce, aby zajistil, že ji poskytovatel odešle jako ověřenou, nebo aby vás přidal přes firemní adresář."

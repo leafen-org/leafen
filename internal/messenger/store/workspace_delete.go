@@ -6,12 +6,12 @@ import (
 	"time"
 )
 
-// Deleting a workspace, as Slack's: its channels go with what is written in
-// them — one shared with other workspaces stays with those —, its apps,
-// workflows, invitations and its Slack line end, and no one finds it any
-// more. What its channels held is let go of by the clean-up as of any
-// channel deleted whole, a legal hold's kept until it is released. The last
-// of an organization takes its direct messages and files with it.
+// Deleting a workspace: its channels go with what is written in them — one
+// shared with other workspaces stays with those —, its apps, workflows,
+// invitations and its bridge end, and no one finds it any more. What its
+// channels held is let go of by the clean-up as of any channel deleted whole, a
+// legal hold's kept until it is released. The last of an organization takes its
+// direct messages and files with it.
 
 // DeletedWorkspace is what a workspace deleted took with it.
 type DeletedWorkspace struct {
@@ -78,6 +78,7 @@ func (w *Writer) DeleteWorkspace(workspace Workspace, at time.Time) (DeletedWork
 		`DELETE FROM conversation_workspaces WHERE workspace = ?1 AND ?2 = ?2`,
 		`DELETE FROM idp_group_placed WHERE place = ?1 AND ?2 = ?2`,
 		`DELETE FROM idp_group_workspaces WHERE workspace = ?1 AND ?2 = ?2`,
+		`DELETE FROM workspace_exports WHERE workspace = ?1 AND ?2 = ?2`,
 		`DELETE FROM app_installation_teams WHERE workspace = ?1 AND ?2 = ?2`,
 		// Its address is free for another at once.
 		`UPDATE workspaces SET deleted_at = ?2, domain = 'deleted-' || lower(id), icon_key = NULL WHERE id = ?1`,

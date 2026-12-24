@@ -7,34 +7,37 @@
   "clearSearch": "Limpar campo",
   "actions": {
     "restore": "Restaurar",
-    "deleteForever": "Eliminar para sempre"
+    "deleteForever": "Eliminar definitivamente"
   },
   "aria": {
     "openFromTrash": "Abrir {{title}} do Lixo",
     "restorePage": "Restaurar {{title}}",
-    "deletePageForever": "Eliminar {{title}} para sempre"
+    "deletePageForever": "Eliminar {{title}} definitivamente"
   },
   "confirm": {
     "legalHoldError": "Uma retenção legal ativa protege esta página, pelo que não pode ser eliminada. Poderá ser eliminada assim que a retenção for levantada.",
     "legalHoldErrorDatabase": "Uma retenção legal ativa protege esta base de dados, pelo que não pode ser eliminada. Poderá ser eliminada assim que a retenção for levantada.",
-    "deletePage": "Eliminar esta página para sempre?",
+    "deletePage": "Eliminar esta página definitivamente?",
     "restoreToPrivate": "Restaurar esta página?",
-    "restoreToPrivateDetail": "A página principal foi eliminada, por isso a página vai para as suas páginas privadas e as permissões antigas são removidas."
+    "restoreToPrivateDetail": "A página superior foi eliminada, por isso a página vai para as suas páginas privadas e as permissões antigas são removidas."
   },
   "toast": {
-    "deletedForever": "Eliminada para sempre",
+    "deletedForever": "Eliminada definitivamente",
     "couldntDelete": "Não foi possível eliminar a página",
     "couldntRestore": "Não foi possível restaurar a página",
-    "deletingAlready": "Esta página já está a ser eliminada para sempre. Sai do Lixo quando terminar.",
+    "deletingAlready": "Esta página já está a ser eliminada definitivamente. Sai do Lixo quando terminar.",
     "restoredMeanwhile": "Entretanto, esta página foi restaurada noutro local, por isso não foi eliminada definitivamente.",
     "databaseGoneMeanwhile": "Entretanto, esta base de dados foi eliminada definitivamente noutro local ou deixou de lhe estar acessível.",
-    "databaseRestoredMeanwhile": "Entretanto, esta base de dados foi restaurada noutro local, por isso não foi eliminada definitivamente."
+    "databaseRestoredMeanwhile": "Entretanto, esta base de dados foi restaurada noutro local, por isso não foi eliminada definitivamente.",
+    "tabsLeftOut_one": "{{count}} separador que mostrava outra base de dados não foi restaurado. Essa base de dados foi eliminada ou não tem acesso a ela.",
+    "tabsLeftOut_many": "{{count}} separadores que mostravam outras bases de dados não foram restaurados. Essas bases de dados foram eliminadas ou não tem acesso a elas.",
+    "tabsLeftOut_other": "{{count}} separadores que mostravam outras bases de dados não foram restaurados. Essas bases de dados foram eliminadas ou não tem acesso a elas."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} colocou esta página no Lixo {{when}}.",
-    "deletedIn_one": "Será eliminada permanentemente dentro de {{count}} dia.",
-    "deletedIn_many": "Será eliminada permanentemente dentro de {{count}} dias.",
-    "deletedIn_other": "Será eliminada permanentemente dentro de {{count}} dias.",
+    "deletedIn_one": "Será eliminada definitivamente dentro de {{count}} dia.",
+    "deletedIn_many": "Será eliminada definitivamente dentro de {{count}} dias.",
+    "deletedIn_other": "Será eliminada definitivamente dentro de {{count}} dias.",
     "when": {
       "justNow": "agora mesmo",
       "minutes_one": "há {{count}} minuto",
@@ -47,9 +50,9 @@
       "days_many": "há {{count}} dias",
       "days_other": "há {{count}} dias"
     },
-    "keptByHold": "Uma retenção legal ativa protege-a, pelo que não será eliminada permanentemente.",
+    "keptByHold": "Uma retenção legal ativa protege-a, pelo que não será eliminada definitivamente.",
     "restore": "Restaurar página",
-    "deleteForever": "Eliminar permanentemente"
+    "deleteForever": "Eliminar definitivamente"
   },
   "close": "Fechar Lixo",
   "filters": {
@@ -61,8 +64,8 @@
     "searchPeople": "Pesquisar pessoas",
     "searchPages": "Pesquisar páginas"
   },
-  "retention": "As páginas são eliminadas automaticamente após 30 dias no Lixo.",
-  "retentionHeld": "— mas não as páginas protegidas por uma retenção legal ativa, que ficam até ser levantada.",
+  "retention": "As páginas são eliminadas automaticamente após 30 dias no Lixo",
+  "retentionWithHeld": "As páginas são eliminadas automaticamente após 30 dias no Lixo, exceto as protegidas por uma retenção legal ativa, que permanecem até esta ser levantada.",
   "phone": {
     "nothingToShow": "Sem resultados para mostrar",
     "searchClear": "Limpar pesquisa",
@@ -72,6 +75,6 @@
     "meMark": "(Você)",
     "removeChoice": "Remover {{name}}"
   },
-  "deleteForeverNotAllowed": "Eliminar esta página permanentemente exige uma permissão que não tem.",
+  "deleteForeverNotAllowed": "Eliminar esta página definitivamente exige uma permissão que não tem.",
   "restoreNotAllowed": "Para restaurar esta página é preciso acesso de edição. Peça a alguém que possa editá-la para a restaurar."
 }

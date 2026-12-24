@@ -1,6 +1,6 @@
-// The to-dos tab's right side, as Slack's, when it isn't a message's
-// conversation: what to do with nothing picked, the box a to-do of one's
-// own words is added in (with a reminder), and such a to-do itself.
+// The to-dos tab's right side, when it isn't a message's conversation: what to
+// do with nothing picked, the box a to-do of one's own words is added in (with
+// a reminder), and such a to-do itself.
 import { useEffect, useRef, useState } from "react";
 
 import { Composer } from "./Composer";
@@ -17,7 +17,7 @@ import { clockShape } from "./myPrefs";
 
 export type TodoPick = { kind: "add" } | { kind: "todo"; id: string } | null;
 
-/** When something was, as Slack's to-dos say it: "오늘 at 오전 6:34". */
+/** When something was, as a to-do says it: "오늘 at 오전 6:34". */
 function atWords(t: Words, language: string, seconds: number): string {
   const at = new Date(seconds * 1000);
   const now = new Date();
@@ -135,6 +135,7 @@ export function TodoDetail(props: {
       {custom && (
         <CustomTime
           t={t}
+          language={language}
           title={t("addReminderShort")}
           onClose={() => setCustom(false)}
           onPick={(at) => {

@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Den här adressen öppnas bara på den här datorn: andra personer och andra enheter kan inte öppna den.",
+  "loopbackServerOnly": "Den här adressen öppnas bara på datorn som Leafen körs på: andra personer och andra enheter, inklusive den här, kan inte öppna den.",
+  "homeOnly": "Den här adressen öppnas bara på enheter i samma nätverk (samma wi-fi på kontoret eller hemma): personer utanför det kan inte öppna den.",
+  "unreached": "Länkar skapas med {{address}}, som inte längre når den här servern: tills en administratör ändrar serverns startadress (LEAFEN_PUBLIC_URL) kommer de inte att öppnas.",
+  "notOpening": "Länkar skapas med {{address}}, men när servern kontrollerade det gick det inte att öppna Leafen där. De går att öppna när en administratör har rättat adressen.",
+  "quick": "Det här är en tillfällig adress: den ändras varje gång Leafen startar igen (efter en uppdatering, eller en omstart av den här datorn eller av Docker) och när tunneln stängs av och slås på, och då slutar agenter, telefoner och länkar som använder den att fungera. Vill du ha en adress som består använder du din egen domän, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Åtkomst utifrån.",
+  "quickAway": "Det här är en tillfällig adress: den ändras varje gång Leafen startar igen (efter en uppdatering eller när datorn som Leafen körs på eller Docker startas om) och när tunneln stängs av och slås på igen, och då slutar agenter, telefoner och länkar som använder den att fungera. För en adress som ska bestå använder du din egen domän, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Åtkomst utifrån.",
+  "turnOn": "Aktivera åtkomst utifrån",
+  "fixAddress": "Ändra adressen",
+  "keepAddress": "Ange en adress som består"
+}

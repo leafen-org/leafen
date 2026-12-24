@@ -1,14 +1,13 @@
 package store
 
-// stepApps is the apps people install, the same model as Slack's: an app (A)
-// with its manifest, installed into a workspace or a whole organization with
-// a bot user and a bot (B) and the scopes it was granted, the tokens it holds
-// (kept as hashes; a token is shown once), the events it is sent, its slash
-// commands, shortcuts, incoming webhooks and views, and the workflows (Wf),
-// their triggers (Ft) and the functions (Fn) they run, with the data stores
-// apps keep. Running an app's own code is the shared app sandbox's; these
-// rows are what the messenger keeps of it. The organization's custom emoji
-// are here too.
+// stepApps is the apps people install: an app (A) with its manifest, installed
+// into a workspace or a whole organization with a bot user and a bot (B) and
+// the scopes it was granted, the tokens it holds (kept as hashes; a token is
+// shown once), the events it is sent, its slash commands, shortcuts, incoming
+// webhooks and views, and the workflows (Wf), their triggers (Ft) and the
+// functions (Fn) they run, with the data stores apps keep. Running an app's own
+// code is the shared app sandbox's; these rows are what the messenger keeps of
+// it. The organization's custom emoji are here too.
 const stepApps = `
 CREATE TABLE apps (
 	id TEXT PRIMARY KEY,

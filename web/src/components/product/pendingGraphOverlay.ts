@@ -1,6 +1,7 @@
 import { compareGraphOrder, withDataSourceChange, type ContentGraph, type GraphBlock, type GraphOperation } from "@/contentGraph";
 import { editorDescendantIds, removeEditorBlocks } from "@/components/editor/editorGraphModel";
 import { rowAsShown } from "@/lib/rowPlaceKept";
+import { noteRowDrawnHere, noteRowGoneHere } from "@/lib/rowsGoneHere";
 import { propertyAsShown } from "@/lib/propertyBase";
 import { withDeletedDatabaseSourcesMarked } from "@/lib/deletedDatabaseSources";
 import { withoutDeletedProperties } from "@/lib/databaseDeletedProperties";
@@ -166,7 +167,9 @@ function placeByPosition(siblings: readonly string[], block: GraphBlock, placing
  * nativeEditorGraphAdapter's withoutStaleAnchors) — unless the write puts
  * it under another parent, which moves it there as the server does.
  */
-function overlayBlock(graph: ContentGraph, block: GraphBlock, placing: Placing): ContentGraph {
+function overlayBlock(graph: ContentGraph, { madeWith: _said, ...block }: GraphBlock, placing: Placing): ContentGraph {
+  // What a source it lets go of was made with is said to the server alone.
+  void _said;
   const parentId = block.parentId ?? null;
   const stored = graph.blocks.find(({ id }) => id === block.id);
   if (stored) {
@@ -219,8 +222,10 @@ function overlayOne(graph: ContentGraph, operation: GraphOperation, placing: Pla
       // With the other of a Verification's pair, which its deletion takes along.
       return { ...graph, properties: withoutDeletedProperties(graph.properties, [operation.propertyDeletion.id]) };
     case "upsertRow":
+      noteRowDrawnHere(operation.row.id);
       return { ...graph, rows: upsertRow(graph.rows, operation.row) };
     case "deleteRow":
+      noteRowGoneHere(operation.rowDeletion.id);
       return { ...graph, rows: without(graph.rows, operation.rowDeletion.id) };
     default:
       // Task dependencies are not part of the page's graph.

@@ -10,11 +10,10 @@ const SHARING_GUIDE = guideSectionUrl("sharing");
 export const INVITE_GUIDE = guideSectionUrl("invite");
 
 /**
- * The share window's head on a computer: its 공유 | 게시 tabs and, at the
- * row's end, "ⓘ 공유 기능 사용법", where it opens the help in a new tab — Leafen's
- * opens its own guide's chapter on sharing. The row hides with the tabs while
- * an invite is written or the advanced settings are open. A phone's sheet
- * keeps its two-part switch alone, its help at the sheet's head (SharePhoneHelp).
+ * The share window's head on a computer: its 공유 | 게시 tabs. The row hides
+ * with the tabs while an invite is written or the advanced settings are open.
+ * A phone's sheet keeps its two-part switch alone, its help at the sheet's
+ * head (SharePhoneHelp).
  */
 export function TopBarShareHead({ phone, hidden, children }: {
   phone: boolean;
@@ -23,17 +22,24 @@ export function TopBarShareHead({ phone, hidden, children }: {
   /** The tabs. */
   children: ReactNode;
 }) {
-  const { t } = useTranslation("topBar");
   if (phone) return <>{children}</>;
+  return <div className={styles.head} style={hidden ? { display: "none" } : undefined} data-share-head="">{children}</div>;
+}
+
+/** "ⓘ 공유 기능 사용법", at the window's foot beside "고급": it opens Leafen's own guide at its chapter on sharing, in a new tab. */
+export function ShareHelp() {
+  const { t } = useTranslation("topBar");
   return (
-    <div className={styles.head} style={hidden ? { display: "none" } : undefined} data-share-head="">
-      {children}
-      <a className={styles.help} href={SHARING_GUIDE} target="_blank" rel="noopener noreferrer" data-share-help="">
-        <QuestionCircleIcon size="small" aria-hidden="true" className={styles.helpIcon} />
-        <span className={styles.helpWords}>{t("shareHelp")}</span>
-      </a>
-    </div>
+    <a className={styles.help} href={SHARING_GUIDE} target="_blank" rel="noopener noreferrer" data-share-help="">
+      <QuestionCircleIcon size="small" aria-hidden="true" className={styles.helpIcon} />
+      <span className={styles.helpWords}>{t("shareHelp")}</span>
+    </a>
   );
+}
+
+/** The same help at the foot of "게시", under a line. */
+export function ShareHelpFoot() {
+  return <div className={styles.foot}><ShareHelp /></div>;
 }
 
 /**

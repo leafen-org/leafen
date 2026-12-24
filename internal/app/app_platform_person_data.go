@@ -52,6 +52,7 @@ func loadAppPersonDataSteps(app core.App, packageHash string, manifest appManife
 		if err != nil {
 			return nil, err
 		}
+		setup.ownWords(manifest.Slug)
 		steps = append(steps, setup.Steps...)
 	}
 	return steps, nil
@@ -99,7 +100,7 @@ func makeAppPersonData(app core.App, install storedAppInstall, manifest appManif
 	name := appNameFor(app, manifest, userID)
 	// The pages made here keep these titles: they are not made in another
 	// language when the person's can't be read.
-	personLanguage, err := serverTextLanguage(app, userID, nil)
+	personLanguage, err := accountLanguageCodeIn(context.Background(), app, userID)
 	if err != nil {
 		return err
 	}

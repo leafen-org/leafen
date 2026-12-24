@@ -1,25 +1,26 @@
 // How tall a row the file gives no height of its own stands in the light view of a sheet (light-sheet-grid.js): as its
 // words need, found before its cells are drawn, so a row once drawn keeps its height and what is seen never moves.
-// Words on more lines than one — wrapped in their cell, or broken where they say so — step down by the whole pixels
-// the originals step lines by (1.2 of their letters, rounded), with the room the original leaves round them: Google's
-// sheets 1px, Notion's 4px; one line of words keeps 1.2 of its letters and the 2px under them. Notion's grow no row of
-// a sheet whose rows' height the file says was set (its sheetFormatPr's customHeight: `fixed`); Google's grow them.
-// Google's sheets wrap words 7px narrower than their column — 3px inside each side and the line at its start —, where
-// Notion's wrap them as wide as the cell leaves them; Google's grow a row for a cell merged across it, Notion's for no
-// merged cell. Rows are read a hundred at a time from the first not yet read: one layout of all their words, set out at
-// their cells' widths where nothing is seen.
+// Words on more lines than one — wrapped in their cell, or broken where they say so — step down by whole pixels (1.2
+// of their letters, rounded), with room round them: the office's sheets 1px, a page's embed 4px; one line of words
+// keeps 1.2 of its letters and the 2px under them. An embed grows no row of a sheet whose rows' height the file says
+// was set (its sheetFormatPr's customHeight: `fixed`); the office's sheets grow them. The office's wrap words 7px
+// narrower than their column — 3px inside each side and the line at its start —, where an embed wraps them as wide as
+// the cell leaves them; the office's grow a row for a cell merged across it, an embed for no merged cell. Rows are
+// read a hundred at a time from the first not yet read: one layout of all their words, set out at their cells' widths
+// where nothing is seen.
 
 const ROWS_READ = 100;
 
-/** WRAP_INSIDE is how much narrower than its cell's room Google's sheets wrap a cell's words, as a margin at their end. */
+/** WRAP_INSIDE is how much narrower than its cell's room the office's sheets wrap a cell's words, as a margin at their
+   end. */
 export const WRAP_INSIDE = "calc(3px - var(--grid-line))";
 
 /** linePitch is how far down a cell's lines of words step, in whole pixels, for letters of `points`. */
 export const linePitch = (points) => Math.round(points * 4 / 3 * 1.2);
 
-// A drive's preview of a sheet (the root's data-extent="used") sets letters as Google Drive's viewer does: a point of
-// the file's as a pixel, and its lines as far apart as their face has them (its own line height, a fraction of a pixel
-// kept), a row of them as tall as they are and 1px more.
+// A drive's preview of a sheet (the root's data-extent="used") sets letters its own way: a point of the file's as a
+// pixel, and its lines as far apart as their face has them (its own line height, a fraction of a pixel kept), a row of
+// them as tall as they are and 1px more.
 const faces = new Map();
 /** faceLine is how far apart a face sets its lines, as a part of its size. */
 export function faceLine(family) {
@@ -92,7 +93,7 @@ export function rowsByWords({ grid, data, lookOf, base, basePoints, spans, colum
         const shown = look.font.shift ? points * 0.7 : points;
         if (wide <= 0 || (!words.includes("\n") && oneLine(words, look, shown, wide - (google ? 3 : 1)))) continue;
         // As wide as the cell's words stand in it: its width but for its 2px at each side and the line at its start, and
-        // Google's room inside.
+        // the office's room inside.
         const sized = Object.assign(document.createElement("div"), { textContent: words });
         if (look !== base) Object.assign(sized.style, look.font.css);
         const inside = google ? ` - ${WRAP_INSIDE}` : "";
@@ -123,8 +124,8 @@ export function rowsByWords({ grid, data, lookOf, base, basePoints, spans, colum
   };
 }
 
-// How tall lines of words stand a row: Google's sheets 1px more than the lines, Notion's 4px where they are more than one;
-// a drive's preview its lines, a fraction of a pixel apart, rounded, and 1px.
+// How tall lines of words stand a row: the office's sheets 1px more than the lines, a page's embed 4px where they are more
+// than one; a drive's preview its lines, a fraction of a pixel apart, rounded, and 1px.
 function wordsTall(lines, line, google, letters) {
   if (lines < 2) return 0;
   if (letters.unit === "px") return Math.round(lines * line) + 1;

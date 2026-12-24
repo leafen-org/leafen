@@ -207,7 +207,7 @@ func (api *API) forgetVersions(ctx context.Context, now time.Time) error {
 	})
 }
 
-// exportKept is how long an export can be downloaded, as Google's.
+// exportKept is how long an export can be downloaded.
 const exportKept = 15 * 24 * time.Hour
 
 // forgetExports lets go of what the exports past their time hold; that they

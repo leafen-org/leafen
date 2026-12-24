@@ -4,7 +4,7 @@
   "pasteTooLarge": "No se pegó nada: cada pegado admite hasta {{lines}} líneas. Pégalo por partes o impórtalo como archivo.",
   "pasteLimits": "Ver límites",
   "starter": {
-    "getStarted": "Empezar",
+    "getStarted": "Comenzar",
     "region": "Inicio de página",
     "actions": "Acciones de inicio de página",
     "moreOptions": "Más opciones de inicio",
@@ -24,7 +24,7 @@
       "question": "Pregunta {{count}}",
       "option": "Opción {{count}}",
       "respondent": "Encuestado",
-      "submittedAt": "Fecha de creación"
+      "submittedAt": "Hora de envío"
     },
     "loading": "Cargando…",
     "retry": "Reintentar"
@@ -36,7 +36,7 @@
     "pageBody": "Cuerpo de la página"
   },
   "colors": {
-    "default": "Predeterminado",
+    "default": "Predet.",
     "gray": "Gris",
     "brown": "Marrón",
     "orange": "Naranja",
@@ -61,18 +61,18 @@
     "add": "Agregar",
     "insert": "Insertar bloque",
     "turn": "Convertir en",
-    "mention": "Mención",
+    "mention": "Mencionar",
     "comment": "Comentar",
     "image": "Imagen",
     "delete": "Eliminar",
     "outdent": "Quitar sangría",
     "indent": "Aplicar sangría",
-    "moveUp": "Mover hacia arriba",
-    "moveDown": "Mover hacia abajo",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
     "undo": "Deshacer",
     "redo": "Rehacer",
     "color": "Color",
-    "textColor": "Color del texto",
+    "textColor": "Color de texto",
     "more": "Más",
     "textStyle": "Formato de texto",
     "back": "Atrás",

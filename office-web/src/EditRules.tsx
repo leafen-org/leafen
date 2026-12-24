@@ -1,11 +1,10 @@
-// A spreadsheet's Tools › Notification settings › Edit notifications, as the
-// original's "Set notification rules" window: the person's rule for the file —
-// told by email when any changes are made, once a day or right away —, made,
-// changed or taken away; the drive keeps it (editNotifications: "daily",
-// "changes" or "none") and tells by mail and push. A person has one rule for a
-// file, so there is one to add only while there is none. The original's other
-// rule, when a user submits a form, is Google Forms', which Leafen has no part
-// in.
+// A spreadsheet's Tools › Notification settings › Edit notifications, in a
+// window: the person's rule for the file — told by email when any changes are
+// made, once a day or right away —, made, changed or taken away; the drive
+// keeps it (editNotifications: "daily", "changes" or "none") and tells by mail
+// and push. A person has one rule for a file, so there is one to add only while
+// there is none. There is no rule for a form submitted: the office has no
+// forms.
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";
@@ -29,7 +28,7 @@ export function EditRules({ fileId, email, onClose, onFailed }: { fileId: string
       if (!live) return;
       const now = level === "daily" || level === "changes" ? level : "none";
       setRule(now);
-      // As the original's: with no rule yet, the window opens on making one.
+      // With no rule yet, the window opens on making one.
       if (now === "none") setMaking({ changes: false, way: null });
     }).catch((error: unknown) => live && (gone.current.onFailed(saidOf(error)), gone.current.onClose()));
     return () => {

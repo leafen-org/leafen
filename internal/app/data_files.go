@@ -70,7 +70,7 @@ func upgradeDataFiles(pb *pocketbase.PocketBase) error {
 		if err := runProductMigrations(pb); err != nil {
 			return err
 		}
-		return chooseServices(pb, pb.Logger())
+		return chooseServices(pb)
 	}
 	if !processServes(pb) {
 		return documents()

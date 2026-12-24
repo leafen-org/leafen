@@ -117,14 +117,21 @@ func workspaceExportToldWhenEnded(payload workspaceExportJobPayload) bool {
 }
 
 // importEndNotice is an ended import's notice: a made one opens what it
-// brought; one that stopped, the import settings, which say why.
+// brought; one that stopped, the import settings, which say why. A workspace
+// moving here says it stopped, not that it is in (workspace_move_failed_notice.go).
 func importEndNotice(app core.App, job storedJob, language string) (productNotificationProjection, bool, error) {
 	payload := workspaceImportJobPayload{}
-	if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil ||
-		payload.BatchJobID != "" || payload.History != nil || payload.MoveAccess != nil {
+	if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil || payload.BatchJobID != "" {
 		return productNotificationProjection{}, false, nil
 	}
 	done := job.Status == durableJobStatusCompleted
+	if payload.History != nil || payload.MoveAccess != nil {
+		title, line := workspaceMoveFailedWords(language, true)
+		return productNotificationProjection{
+			PageID: workspaceNoticePagePrefix + job.WorkspaceID, Title: title, Preview: line,
+			Target: workspacePath(app, job.WorkspaceID, workspaceMoveSettingsPlace),
+		}, !done, nil
+	}
 	path, noticePage := "/settings?section=import", workspaceNoticePagePrefix+job.WorkspaceID
 	if pageID := workspaceImportPrimaryRootPageID(payload); done && pageID != "" {
 		opened, err := pageNotificationTarget(app, pageID)

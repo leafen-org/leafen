@@ -17,6 +17,8 @@ export type WorkspaceTransferPollingError = Error & {
   causeCode?: string;
   /** A failed job's reference, which its screen names so its cause can be found in the server's log. */
   diagnosticReference?: string;
+  /** The databases outside a page a failed archive of it can be made with. */
+  outsideDatabases?: { id: string; title: string }[];
 };
 
 function pollingError(
@@ -24,13 +26,14 @@ function pollingError(
   stage: WorkspaceTransferPollingError["stage"],
   message: string,
   causeCode?: string,
-  diagnosticReference?: string | null,
+  failed?: WorkspaceTransferJob,
 ): WorkspaceTransferPollingError {
   const error = Object.assign(new Error(message), {
     code,
     stage,
     ...(causeCode ? { causeCode } : {}),
-    ...(diagnosticReference ? { diagnosticReference } : {}),
+    ...(failed?.diagnosticReference ? { diagnosticReference: failed.diagnosticReference } : {}),
+    ...(failed?.canIncludeOutside ? { outsideDatabases: failed.outsideDatabases ?? [] } : {}),
   });
   error.name = "WorkspaceTransferPollingError";
   return error;
@@ -117,7 +120,7 @@ export async function waitForWorkspaceTransferJob(
           || job.errorCode
           || `${operation} ended with status ${job.status}.`,
         job.errorCode ?? undefined,
-        job.diagnosticReference,
+        job,
       );
     }
     if (!workspaceTransferJobIsActive(job)) {

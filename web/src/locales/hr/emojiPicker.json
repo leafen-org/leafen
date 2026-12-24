@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Zatvori birač ikona",
     "label": "Odaberi ikonu"
   },
   "tabs": {
@@ -18,10 +17,9 @@
     "searchLabel": "Pretraži ikone",
     "randomLabel": "Slučajno",
     "gridLabel": "Emoji",
-    "noResults": "Nijedna ikona ne odgovara pojmu „{{query}}“. Pokušajte s drugom riječi ili obrišite filtar.",
+    "noResults": "Nijedna ikona ne odgovara pojmu „{{query}}”. Pokušajte s drugom riječi ili obrišite filtar.",
     "noMatches": "Nema rezultata",
-    "clearFilter": "Očisti unos",
-    "skinTone": "Odaberi ton kože",
+    "skinTone": "Odaberi boju kože",
     "tones": {
       "0": "Zadano",
       "1": "Svijetla boja kože",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "Nedavno",
-      "callout": "Istaknuti blok",
+      "callout": "Istaknuti okvir",
       "people": "Ljudi",
       "nature": "Životinje i priroda",
       "food": "Hrana i piće",
@@ -43,14 +41,14 @@
       "flags": "Zastave",
       "custom": "Prilagođeno"
     },
-    "groupsLabel": "Skupine emojija",
+    "groupsLabel": "Grupe emojija",
     "loading": "Učitavanje emojija…",
-    "loadFailed": "Nije moguće učitati emoji"
+    "loadFailed": "Nije moguće učitati emojije"
   },
   "icons": {
     "searchLabel": "Pretraži ikone",
     "randomLabel": "Slučajno",
-    "colorLabel": "Odaberi boju ikone, {{color}} odabrano",
+    "colorLabel": "Odaberi boju ikone, odabrano: {{color}}",
     "colorTip": "Odaberi boju ikone",
     "colorGroupLabel": "Boja ikone",
     "setColorLabel": "Postavi boju: {{color}}",
@@ -86,12 +84,12 @@
   },
   "custom": {
     "uploadFailed": "Nije moguće prenijeti tu sliku",
-    "added": "{{name}} je dodan u vaš radni prostor",
+    "added": "Emoji {{name}} dodan je u vaš radni prostor",
     "addToLibrary": "Dodaj u biblioteku emojija radnog prostora",
     "back": "Natrag",
     "link": {
       "or": "ili",
-      "placeholder": "Zalijepite poveznicu do slike…",
+      "placeholder": "Zalijepi poveznicu na sliku…",
       "next": "Dalje",
       "noImage": "Na ovoj poveznici nije pronađena slika.",
       "pasteAnother": "Pokušajte drugu poveznicu s {{mod}}+V."
@@ -100,11 +98,11 @@
     "pasteLinkHint": "Zalijepite poveznicu slike pomoću {{mod}}+V",
     "add": {
       "button": "Dodaj emoji",
-      "title": "Dodaj prilagođeni emoji",
+      "title": "Dodavanje prilagođenog emojija",
       "hint": "Svi u radnom prostoru mogu koristiti emoji koji dodate",
       "upload": "Prenesi sliku",
       "name": "Naziv emojija",
-      "namePlaceholder": "zabavi-se-s-time",
+      "namePlaceholder": "sretni-mali-list",
       "cancel": "Odustani",
       "save": "Spremi",
       "preview": "Pretpregled",
@@ -112,10 +110,10 @@
       "replace": "Zamijeni"
     },
     "edit": {
-      "title": "Uredi prilagođeni emoji"
+      "title": "Uređivanje prilagođenog emojija"
     },
     "deleted": "(izbrisano)",
-    "edited": "{{name}} je uređen"
+    "edited": "Emoji {{name}} je uređen"
   },
   "pageIconCard": {
     "title": "Ikona stranice"

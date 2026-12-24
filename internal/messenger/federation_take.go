@@ -189,16 +189,16 @@ func (w *web) takeChannelEvent(ctx context.Context, data *store.Store, _ string,
 		err = w.takeDeleted(ctx, me, host, event)
 	case kind == "message":
 		err = w.takeMessage(ctx, me, host, event)
-	case kind == "conversation_tabs_changed":
+	case kind == conversationTabsChangedEvent:
 		// Its tabs are the host's: their canvases are asked there.
 		w.noteCanvases(ctx, data, host.server.ID, event)
 		if accounts, err := data.MemberAccounts(ctx, pk); err == nil {
-			w.live.Send(accounts, realtime.Event{"type": kind, "channel": host.channel.ID})
+			w.live.Send(accounts, realtime.Event(slackapi.Fields(conversationTabsChangedEventWire{Type: conversationTabsChangedEvent, Channel: host.channel.ID})))
 		}
-	case kind == "channel_rules_changed":
+	case kind == channelRulesChangedEvent:
 		// Its rules are the host's: the copy's screens ask for them anew.
 		if accounts, err := data.MemberAccounts(ctx, pk); err == nil {
-			w.live.Send(accounts, realtime.Event{"type": kind, "channel": host.channel.ID})
+			w.live.Send(accounts, realtime.Event(slackapi.Fields(channelRulesChangedEventWire{Type: channelRulesChangedEvent, Channel: host.channel.ID})))
 		}
 	case kind == "reaction_added" || kind == "reaction_removed":
 		err = w.takeReacted(ctx, me, host, event, kind == "reaction_added")
@@ -347,7 +347,8 @@ func (w *web) takeChanged(ctx context.Context, me caller, host hostSays, event r
 	blocks, attachments, metadata := host.dress(ctx, message)
 	// What someone here said is changed only by them.
 	theirs := people[before.User].Kind != "remote"
-	if theirs && text != before.Text && !w.sentWords.was(wordOf(pk, before.User, "changed", store.TS(ts), mcpArg(message, "text")), w.now()) {
+	said := theirs && w.sentWords.was(wordOf(pk, before.User, "changed", store.TS(ts), mcpArg(message, "text")), w.now())
+	if theirs && text != before.Text && !said {
 		return nil
 	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
@@ -377,6 +378,9 @@ func (w *web) takeChanged(ctx context.Context, me caller, host hostSays, event r
 	}); err != nil {
 		return err
 	}
+	if !theirs || said {
+		w.takeHostFiles(ctx, me, host, before, message)
+	}
 	after, err := me.data.Message(ctx, pk, ts)
 	if err != nil {
 		return err
@@ -396,7 +400,7 @@ func (w *web) takeDeleted(ctx context.Context, me caller, host hostSays, event r
 		return nil
 	}
 	if err == nil {
-		w.sendMessage(ctx, me, host.channel, map[string]any{"type": "message", "subtype": "message_deleted", "deleted_ts": store.TS(ts), "hidden": true})
+		w.tellDeleted(ctx, me, host.channel, ts)
 	}
 	return err
 }

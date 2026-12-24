@@ -17,7 +17,7 @@
   "confirm": {
     "legalHoldError": "Tuto stránku chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
     "legalHoldErrorDatabase": "Tuto databázi chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
-    "deletePage": "Smazat tuto stránku navždy?",
+    "deletePage": "Trvale smazat tuto stránku?",
     "restoreToPrivate": "Obnovit tuto stránku?",
     "restoreToPrivateDetail": "Nadřazená stránka byla smazána, takže stránka přejde do vašich soukromých stránek a její původní oprávnění zaniknou."
   },
@@ -26,9 +26,13 @@
     "couldntDelete": "Nepodařilo se smazat stránku",
     "couldntRestore": "Nepodařilo se obnovit stránku",
     "deletingAlready": "Tato stránka se již trvale maže. Po dokončení zmizí z koše.",
-    "restoredMeanwhile": "Tato stránka byla mezitím obnovena jinde, takže nebyla trvale odstraněna.",
-    "databaseGoneMeanwhile": "Tato databáze byla mezitím jinde trvale odstraněna nebo jste k ní ztratili přístup.",
-    "databaseRestoredMeanwhile": "Tato databáze byla mezitím obnovena jinde, takže nebyla trvale odstraněna."
+    "restoredMeanwhile": "Tato stránka byla mezitím obnovena jinde, takže nebyla trvale smazána.",
+    "databaseGoneMeanwhile": "Tato databáze byla mezitím jinde trvale smazána nebo jste k ní ztratili přístup.",
+    "databaseRestoredMeanwhile": "Tato databáze byla mezitím obnovena jinde, takže nebyla trvale smazána.",
+    "tabsLeftOut_one": "{{count}} karta, která zobrazovala jinou databázi, se nevrátila. Tato databáze byla smazána nebo k ní nemáte přístup.",
+    "tabsLeftOut_few": "{{count}} karty, které zobrazovaly jiné databáze, se nevrátily. Tyto databáze byly smazány nebo k nim nemáte přístup.",
+    "tabsLeftOut_many": "{{count}} karty, které zobrazovaly jiné databáze, se nevrátilo. Tyto databáze byly smazány nebo k nim nemáte přístup.",
+    "tabsLeftOut_other": "{{count}} karet, které zobrazovaly jiné databáze, se nevrátilo. Tyto databáze byly smazány nebo k nim nemáte přístup."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} vložil(a) tuto stránku do koše {{when}}.",
@@ -59,14 +63,14 @@
   "filters": {
     "label": "Filtry koše",
     "editedBy": "Naposledy upravil",
-    "in": "V",
+    "in": "Kde",
     "teamspace": "Týmový prostor",
     "me": "Já",
     "searchPeople": "Hledat osoby",
     "searchPages": "Hledat stránky"
   },
   "retention": "Stránky se z koše automaticky mažou po 30 dnech",
-  "retentionHeld": "— ale ne stránky, které chrání aktivní právní blokace a které zůstanou až do jejího zrušení.",
+  "retentionWithHeld": "Stránky se z koše automaticky mažou po 30 dnech – kromě stránek chráněných aktivní právní blokací, které zůstávají, dokud se blokace nezruší.",
   "phone": {
     "nothingToShow": "Žádné výsledky k zobrazení",
     "searchClear": "Vymazat hledání",

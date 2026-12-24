@@ -1,8 +1,8 @@
 // The console's reported files: what people who opened a file reported it
 // for, the newest first — by its link with no sign-in too —, with their words
 // and who sent each; an administrator looks into the file and lets the report
-// go. Leafen's own page: the original sends such reports to Google
-// (internal/drive/v3/report_admins.go).
+// go. Leafen's own page: the server's administrator is who looks after its
+// files (internal/drive/v3/report_admins.go).
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import type { DriveUser } from "../driveTypes";

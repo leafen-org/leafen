@@ -35,7 +35,8 @@ type notionImportLinker struct {
 	// The plan the migration runs, for its merges; nil for an import on its own.
 	run *notionMigrationRunPlan
 	// Whether a merged database's relation stands for its target's column (notion_migration_shared_pairs.go).
-	shared map[string]bool
+	shared                 map[string]bool
+	notionImportCorrecting // notion_import_corrections.go
 }
 
 // lookup returns what the import made from a Notion object, whether Notion
@@ -67,7 +68,7 @@ func (linker *notionImportLinker) property(source storedNotionSource) error {
 	if !plan.linked() {
 		return nil
 	}
-	if existing, err := linker.propertyID(source.SourceID); err != nil || existing != "" {
+	if made, err := linker.propertyMadeBefore(source, plan); err != nil || made {
 		return err
 	}
 	// A relation the plan gathers into another (notion_migration_roles.go).
@@ -155,14 +156,10 @@ func (linker *notionImportLinker) property(source storedNotionSource) error {
 			}
 		}
 	case graphValueTypeRollup:
-		relationID, targetID, err := linker.rollupReferences(*plan.Link)
-		if err != nil {
+		// One per status group takes its group from Notion's values (notion_import_rollup_group.go).
+		if done, err := linker.rollupConfig(config, source.SourceID, *plan.Link, unresolved); done || err != nil {
 			return err
 		}
-		if relationID == "" || targetID == "" {
-			return unresolved()
-		}
-		config["rollupRelationPropertyId"], config["rollupTargetPropertyId"] = relationID, targetID
 	}
 	propertyID := notionImportLinkedPropertyID(linker.job.ID, source.SourceID)
 	var taken int
@@ -481,7 +478,7 @@ func (linker *notionImportLinker) row(source storedNotionSource) error {
 		Kind: graphOperationKindUpsertRow,
 		Row: &graphDatabaseRow{
 			ID: rowID, DataSourceID: dataSourceID,
-			Position: fmt.Sprintf("p%010d", source.Position), Values: rowValues,
+			Position: fmt.Sprintf("p%010d", source.Position), KeepsPlace: true, Values: rowValues,
 		},
 	}}
 	// A run again's two-way relations change both sides (notion_migration_relation_pairs.go),

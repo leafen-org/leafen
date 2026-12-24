@@ -10,10 +10,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// clientDMs lists the person's direct and group direct messages for the
-// DMs tab, as Slack's client reads them (client.dms — its name, a guess):
-// the newest first, each with its newest message's first words, the ones with
-// none last; limit (default 100, at most 200) and cursor page through them.
+// clientDMs lists the person's direct and group direct messages for the DMs tab
+// (client.dms, the messenger's own): the newest first, each with its newest
+// message's first words, the ones with none last; limit (default 100, at most
+// 200) and cursor page through them; query (ours) keeps to those a search finds
+// by their people's names.
 func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -31,7 +32,13 @@ func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 			return nil, slackapi.Refuse("invalid_cursor")
 		}
 	}
-	page, next, err := me.data.DirectMessages(ctx, me.user.PK, me.workspace, after, limit)
+	// A search's (ours): those whose people it names (dms_found.go).
+	page, next, err := []store.Channel(nil), store.DMCursor{}, error(nil)
+	if text := strings.TrimSpace(arg(call, "query")); text != "" {
+		page, next, err = w.foundDMs(ctx, me, text, after, limit)
+	} else {
+		page, next, err = me.data.DirectMessages(ctx, me.user.PK, me.workspace, after, limit)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -45,18 +52,27 @@ func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
+	newest := []store.Stored{}
 	for _, message := range latest {
 		others = append(others, message.User)
+		newest = append(newest, message)
+	}
+	held, err := me.data.Held(ctx, newest)
+	if err != nil {
+		return nil, err
 	}
 	people, err := me.data.PeopleByPK(ctx, me.workspace, others)
 	if err != nil {
 		return nil, err
 	}
-	listed := []map[string]any{}
+	listed := []clientDMWire{}
 	for _, channel := range page {
-		item := map[string]any{"channel": conversationObject(me, channel, people)}
+		item := clientDMWire{Channel: conversationObject(me, channel, people)}
 		if message, ok := latest[channel.PK]; ok && !message.Deleted {
-			item["latest"] = slackapi.Fields(previewRecord(message, people, me.workspace.ID))
+			item.Latest = slackapi.Fields(previewRecord(message, people, me.workspace.ID))
+			if holds, ok := held[message.ID]; ok {
+				item.Held = &messageHeldWire{Kind: holds.Kind, Name: holds.Name, Count: holds.Count}
+			}
 		}
 		listed = append(listed, item)
 	}
@@ -64,7 +80,7 @@ func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if next != (store.DMCursor{}) {
 		cursor = fmt.Sprintf("%d-%d", next.Latest, next.Conversation)
 	}
-	return slackapi.Result{"ims": listed, "response_metadata": map[string]any{"next_cursor": cursor}}, nil
+	return slackapi.Answer(clientDMsAnswer{Ims: listed, ResponseMetadata: conversationsCursorWire{NextCursor: cursor}}), nil
 }
 
 // previewLetters is how much of a message's words a list of conversations

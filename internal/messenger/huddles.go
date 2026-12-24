@@ -15,14 +15,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Huddles, as Slack's: one to a conversation, begun and joined by anyone in
-// it, over when the last of them leaves. A message stands for it in the
-// conversation (huddle_thread, its room as Slack's message has it), saying
-// who is in it and, after, how long it went on; what is written in it is
-// that message's thread — or, one begun in a thread, that thread, its message
-// a reply there also sent to the conversation (huddles_thread.go). Who is in
-// one lives with the sound's relay (package huddle); the file keeps who came
-// and went.
+// Huddles: one to a conversation, begun and joined by anyone in it, over when
+// the last of them leaves. A message stands for it in the conversation
+// (huddle_thread, its room as the Web API's message has it), saying who is in
+// it and, after, how long it went on; what is written in it is that message's
+// thread — or, one begun in a thread, that thread, its message a reply there
+// also sent to the conversation (huddles_thread.go). Who is in one lives with
+// the sound's relay (package huddle); the file keeps who came and went.
 
 func (w *web) registerHuddles(api *slackapi.API) {
 	api.Handle("huddles.join", changing(w.huddlesJoin))
@@ -35,7 +34,7 @@ func (w *web) registerHuddles(api *slackapi.API) {
 
 const huddleSubtype = "huddle_thread"
 
-// roomObject is a huddle as Slack's messages and clients carry it.
+// roomObject is a huddle as the Web API's messages carry it.
 func (w *web) roomObject(ctx context.Context, data *store.Store, workspace store.Workspace, channel string, one store.Huddle) (map[string]any, error) {
 	all, now, err := data.HuddlePeople(ctx, one.ID)
 	if err != nil {
@@ -81,7 +80,7 @@ func (w *web) huddlePlace(ctx context.Context, call *slackapi.Call) (caller, sto
 // whose lines were cut comes back to the one they were in (room), or to none
 // where it is over: they begin no other. One begun with a thread named
 // (thread_ts) begins in that thread; where one goes on already, that one is
-// joined, as Slack's conversation has one at a time.
+// joined, as a conversation has one at a time.
 func (w *web) huddlesJoin(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, channel, err := w.huddlePlace(ctx, call)
 	if err != nil {
@@ -163,6 +162,13 @@ func (w *web) joinHuddle(ctx context.Context, me caller, channel store.Channel, 
 	return slackapi.Result{"room": object, "ticket": ticket, "channel": channel.ID}, one.ID, nil
 }
 
+// What a call's message says as words alone, while it goes on and after; the
+// screens say it in the reader's language.
+const (
+	callStarted  = "A call started"
+	callHappened = "There was a call"
+)
+
 // beginHuddle begins one, with the message that stands for it: in a thread
 // (0 for none), a reply there also sent to the conversation.
 func (w *web) beginHuddle(ctx context.Context, me caller, channel store.Channel, thread int64) (store.Huddle, error) {
@@ -173,7 +179,7 @@ func (w *web) beginHuddle(ctx context.Context, me caller, channel store.Channel,
 	one := store.Huddle{ID: id, Conversation: channel.PK, Thread: thread, CreatedBy: me.user.PK, StartedAt: w.now().Unix()}
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
 		one.TS, err = writer.Post(store.Message{Conversation: channel.PK, User: me.user.PK, ThreadTS: thread, Broadcast: thread != 0, Subtype: huddleSubtype,
-			Text: "A huddle started", At: w.now()})
+			Text: callStarted, At: w.now()})
 		if errors.Is(err, store.ErrNoThread) {
 			return slackapi.Refuse("thread_not_found")
 		}
@@ -204,9 +210,9 @@ func (w *web) huddleChanged(ctx context.Context, me caller, channel store.Channe
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return nil, err
 	}
-	text := "A huddle started"
+	text := callStarted
 	if one.EndedAt != 0 {
-		text = "A huddle happened"
+		text = callHappened
 	}
 	// Its message may have been deleted meanwhile: the huddle goes on.
 	if err == nil && !before.Deleted {

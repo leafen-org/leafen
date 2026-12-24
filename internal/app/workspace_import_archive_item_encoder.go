@@ -165,9 +165,11 @@ func validWorkspaceImportArchivePage(value archivePageValue) bool {
 		value.ParentID == value.ID || utf8.RuneCountInString(value.Title) > maxGraphTitleRunes || len(value.Content) > 2_000_000 ||
 		!validWorkspaceImportArchivePageIcon(value.Icon, value.IconType) ||
 		utf8.RuneCountInString(value.Cover) > maxPageCoverRunes || value.CoverPosition < 0 || value.CoverPosition > 100 ||
-		(value.Font != nil && !validPageFont(*value.Font)) ||
-		(value.BacklinksDisplay != nil && !validPageCustomizationDisplay(*value.BacklinksDisplay)) ||
-		(value.PageCommentsDisplay != nil && !validPageCustomizationDisplay(*value.PageCommentsDisplay)) ||
+		// Empty is the default, as every reader takes it: a database item's
+		// page keeps these so, also once it was taken out of its database.
+		(value.Font != nil && *value.Font != "" && !validPageFont(*value.Font)) ||
+		(value.BacklinksDisplay != nil && *value.BacklinksDisplay != "" && !validPageCustomizationDisplay(*value.BacklinksDisplay)) ||
+		(value.PageCommentsDisplay != nil && *value.PageCommentsDisplay != "" && !validPageCustomizationDisplay(*value.PageCommentsDisplay)) ||
 		(value.TableOfContentsDisplay != nil && *value.TableOfContentsDisplay != "" && !validPageTableOfContentsDisplay(*value.TableOfContentsDisplay)) ||
 		(value.InlineCommentsDisplay != nil && *value.InlineCommentsDisplay != "" && !validPageInlineCommentsDisplay(*value.InlineCommentsDisplay)) ||
 		// A page an older archive kept without its kind is a page.
@@ -229,8 +231,13 @@ func appendWorkspaceImportArchiveOperations(
 		return err
 	}
 	levelFilter, levelArgs := workspaceImportArchiveLevelFilter(pass)
+	order := "page_id, sequence"
+	if workspaceImportArchivePlacingPass(pass) {
+		host, _ := workspaceImportArchiveBlockHost(pass.kind)
+		order = host + ", parent_id, position, source_id"
+	}
 	rows, err := db.Query(`SELECT sequence, source_id, page_id, value_json FROM entities WHERE kind = ?`+
-		passFilter+levelFilter+` ORDER BY page_id, sequence`, append([]any{pass.kind}, levelArgs...)...)
+		passFilter+levelFilter+` ORDER BY `+order, append([]any{pass.kind}, levelArgs...)...)
 	if err != nil {
 		return workspaceImportStorageError(err)
 	}
@@ -363,6 +370,13 @@ func workspaceImportArchiveOperation(
 				return workspaceImportStagedItem{}, err
 			}
 		}
+		// What its name and description mention are the pages and people here.
+		if value.TitleSpans, err = rewriteWorkspaceImportArchiveSpans(db, value.TitleSpans); err != nil {
+			return workspaceImportStagedItem{}, err
+		}
+		if value.DescriptionSpans, err = rewriteWorkspaceImportArchiveSpans(db, value.DescriptionSpans); err != nil {
+			return workspaceImportStagedItem{}, err
+		}
 		description, descriptionHidden := value.Description, value.DescriptionHidden
 		identity, times := importedDataSourceStarterIdentity(value.StarterIdentity), workspaceImportArchiveTimesOf(value.CreatedAt, value.UpdatedAt)
 		return workspaceImportStagedItem{PageID: pageID, WikiSource: wiki, TaskSettings: taskSettings, StarterIdentity: identity, SourceTimes: times, Operation: &graphOperation{
@@ -411,6 +425,9 @@ func workspaceImportArchiveOperation(
 			return workspaceImportStagedItem{}, err
 		}
 		config, err := rewriteWorkspaceImportArchiveJSON(db, value.Config)
+		if err == nil {
+			config, err = broughtFormViewConfig(value.Type, config)
+		}
 		if err != nil {
 			return workspaceImportStagedItem{}, err
 		}

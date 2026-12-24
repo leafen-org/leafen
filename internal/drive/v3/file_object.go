@@ -86,7 +86,7 @@ func (item *file) resource(person member, role string) *fileWire {
 	// Leafen's: a file whose text the search has only the start of, or none.
 	if item.Searched.Valid {
 		resource.LeafenSearchedText = item.Searched.String
-	} else if item.Size.Int64 > textMost && (plainText(item.MimeType) || ReadsText != nil && ReadsText(item.MimeType, item.Name)) {
+	} else if item.Size.Int64 > textMost && (plainText(item.MimeType) || SearchesText != nil && SearchesText(item.MimeType, item.Name)) {
 		resource.LeafenSearchedText = "unread"
 	}
 	resource.OriginalFilename = item.OriginalName.String
@@ -139,12 +139,14 @@ func downloadRestrictions(item *file) downloadRestrictionsWire {
 	}
 }
 
-// capabilities are what a person may do with an item, as Google answers
-// them, from their role on it.
+// capabilities are what a person may do with an item, as the Drive API answers
+// them, from their role on it; what their role on its folder decides,
+// resourceOf says (canTrash and canMoveItemWithinDrive, manages; canUntrash,
+// mayRestore).
 func capabilities(item *file, person member, role string) fileCapabilitiesWire {
 	writer := atLeast(role, "writer")
 	owner := role == "owner"
-	manager := manages(item, role)
+	manager := owner || item.Drive.Valid && atLeast(role, "fileOrganizer")
 	organizer := owner || item.Drive.Valid && role == "organizer"
 	content := !item.isFolder() && !item.isShortcut()
 	readCopies := mayTakeContent(item, role)
@@ -165,11 +167,8 @@ func capabilities(item *file, person member, role string) fileCapabilitiesWire {
 		CanDownload:                           readCopies,
 		CanCopy:                               content && readCopies,
 		CanShare:                              mayShare(item, role),
-		CanTrash:                              manager,
 		CanDelete:                             organizer,
-		CanUntrash:                            manager,
-		CanMoveItemWithinDrive:                manager,
-		CanMoveItemOutOfDrive:                 manager,
+		CanMoveItemOutOfDrive:                 takesOut(item, role),
 		CanReadRevisions:                      content && writer,
 		CanChangeCopyRequiresWriterPermission: organizer,
 		CanDisableInheritedPermissions:        item.isFolder() && organizer && item.Parent.Valid,
@@ -179,9 +178,9 @@ func capabilities(item *file, person member, role string) fileCapabilitiesWire {
 		CanAddMyDriveParent:                   false,
 		CanRemoveMyDriveParent:                false,
 		CanReadDrive:                          item.Drive.Valid,
-		CanAddFolderFromAnotherDrive:          item.isFolder() && item.Drive.Valid && manager,
+		CanAddFolderFromAnotherDrive:          bringsFolders(item, role),
 		CanMoveChildrenWithinDrive:            item.isFolder() && (manager || !item.Drive.Valid && writer),
-		CanMoveChildrenOutOfDrive:             item.isFolder() && manager,
+		CanMoveChildrenOutOfDrive:             item.isFolder() && takesOut(item, role),
 		CanStartApproval:                      content && writer,
 		CanChangeSecurityUpdateEnabled:        false,
 		CanModifyLabels:                       atLeast(role, "writer") && !item.isFolder() && !item.isShortcut() && !item.Trashed,

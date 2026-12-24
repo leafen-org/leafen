@@ -6,12 +6,13 @@ import { SelectionToolbarLinkPicker, type SelectionLinkPages } from "./Selection
 import { pageLinkToKeep } from "@/lib/navigation";
 import { placeAround, placeAtPoint, popoverRectOf, popoverPlacementStyle, usePopoverPlacement,
   type PopoverRect, type PopoverRequest, type PopoverSize, type PopoverViewport } from "@/lib/popoverPlacement";
+import { turnChoicesInParts } from "@/lib/menuChoiceParts";
 import type { BlockType } from "@/lib/types";
 import {
   BoldIcon, CheckIcon, ChevronDown, ChevronRight, ClearFormattingIcon, CodeIcon, CommentIcon, Copy, DotsHorizontal, InlineEquationIcon, ItalicIcon, LinkIcon,
   OpenInNew, AddReactionIcon, StrikethroughIcon, SuggestEditIcon, UnderlineIcon,
 } from "@/icons/leafen";
-import { type Dispatch, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, type SetStateAction, useEffect, useLayoutEffect,
+import { Fragment, type Dispatch, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, type SetStateAction, useEffect, useLayoutEffect,
   useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BlockPageInAnchor } from "./BlockActionMenu";
@@ -185,7 +186,7 @@ const TURN_MENU_WIDTH = 220;
 // synced block; for several, what it does for several, a synced block and
 // columns among them.
 const TURN_CHOICES = blockTurnChoices(1).filter((choice) => choice.type !== "synced_block");
-const turnChoicesFor = (count: number) => count > 1 ? blockTurnChoices(count) : TURN_CHOICES;
+const turnPartsFor = (count: number) => turnChoicesInParts(count > 1 ? blockTurnChoices(count) : TURN_CHOICES, (choice) => choice.key);
 // It sits against its button's right edge, centred on it and at most 70% of
 // the window tall, 12px from the window's edges, fading in as a list beside a row does (popoverAppear.ts).
 const placeTurnMenu = (button: PopoverRect, viewport: PopoverViewport): PopoverRequest => ({
@@ -210,7 +211,8 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
   } = props;
   const row = props.layout === "row";
   const showTurn = !commentOnly && !row && (blockActions || Boolean(severalBlocks)) && turnIntoAvailable;
-  const turnChoices = useMemo(() => turnChoicesFor(severalBlocks?.count ?? 1), [severalBlocks?.count]);
+  const turnParts = useMemo(() => turnPartsFor(severalBlocks?.count ?? 1), [severalBlocks?.count]);
+  const turnChoices = useMemo(() => turnParts.flatMap((part) => part.rows), [turnParts]);
   const outside = useRef(false);
   const actionsRef = useRef<HTMLDivElement>(null);
   const { toolbarProps } = useNativeToolbar({ "aria-label": t("selectionToolbar:toolbar.ariaLabel"), orientation: row ? "horizontal" : "vertical" }, actionsRef);
@@ -381,6 +383,15 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     <InlineEquationIcon size={glyph} aria-hidden="true" />
   </button>;
 
+  // How the letters look, side by side, before what a mark means: the panel's and a comment box's row alike.
+  const letterButtons = <>
+    {colorButton}
+    {markButton("bold", BoldIcon)}
+    {markButton("italic", ItalicIcon)}
+    {markButton("underline", UnderlineIcon)}
+    {markButton("strikethrough", StrikethroughIcon)}
+  </>;
+
   return (
     <div ref={toolbarRef} className={`${styles.selToolbar} ${row ? styles.selToolbarRow : ""}`}
       style={{ ...popoverPlacementStyle(toolbarPlace), width: row ? undefined : TOOLBAR_WIDTH,
@@ -388,14 +399,10 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
       onMouseDown={(event) => event.preventDefault()}>
       <div {...toolbarProps} ref={actionsRef} style={{ display: "contents" }}>
       {row && <div className={styles.tbRow}>
-        {markButton("bold", BoldIcon)}
-        {markButton("italic", ItalicIcon)}
-        {markButton("underline", UnderlineIcon)}
-        {markButton("strikethrough", StrikethroughIcon)}
+        {letterButtons}
+        {linkButton}
         {markButton("code", CodeIcon)}
         {equationButton}
-        {linkButton}
-        {colorButton}
       </div>}
       {showTurn && <button type="button" ref={turnButtonRef} className={`${styles.tbBtn} ${styles.tbTurn}`}
         aria-label={t("selectionToolbar:turnInto.label")} aria-haspopup="menu" aria-expanded={turnOpen}
@@ -408,21 +415,17 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
       </button>}
       {showTurn && <div className={styles.tbLine} aria-hidden="true" />}
       {!commentOnly && !row && <div className={styles.tbRow}>
-        {colorButton}
-        {markButton("bold", BoldIcon)}
-        {markButton("italic", ItalicIcon)}
-        {markButton("underline", UnderlineIcon)}
+        {letterButtons}
+      </div>}
+      {!commentOnly && !row && <div className={styles.tbRow}>
+        {linkButton}
+        {markButton("code", CodeIcon)}
+        {equationButton}
         {clearFormatting && <button type="button" className={`${styles.tbBtn} ${styles.tbClear}`} aria-label={t("selectionToolbar:clearFormatting")}
           title={t("selectionToolbar:clearFormatting")} data-tip-keys={shortcutTipKeys("clearFormatting")}
           disabled={suggesting?.active} onClick={clearFormatting}>
           <ClearFormattingIcon size="regular" aria-hidden="true" />
         </button>}
-      </div>}
-      {!commentOnly && !row && <div className={styles.tbRow}>
-        {linkButton}
-        {markButton("strikethrough", StrikethroughIcon)}
-        {markButton("code", CodeIcon)}
-        {equationButton}
         {(showMore || props.inertMore) && <button type="button" className={styles.tbBtn} aria-label={t("selectionToolbar:more")}
           aria-haspopup={showMore ? "menu" : undefined} disabled={!showMore} onClick={openBlockMenu}>
           <DotsHorizontal size="small" aria-hidden="true" />
@@ -452,14 +455,15 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
         if (!pageIn.openByKey(event, Boolean(litTurn?.placeIn))) turnCollection.menuProps.onKeyDown?.(event); }}
         onPointerEnter={turnHover(true)} onPointerLeave={turnHover(false)}
         style={{ ...popoverPlacementStyle(turnMenu), width: TURN_MENU_WIDTH }}>
-        {turnChoices.map(choice => <NativeMenuItem key={choice.key} state={turnCollection.state} itemKey={choice.key}
+        {turnParts.map((part, at) => <Fragment key={at}>{at > 0 && <div className={styles.menuDivider} role="separator" />}
+        {part.rows.map(choice => <NativeMenuItem key={choice.key} state={turnCollection.state} itemKey={choice.key}
           className={styles.tbTurnItem} data-turn-menu-item={choice.key} role="menuitemradio" aria-checked={turnChecked(choice)}
           buttonRef={choice.placeIn ? pageIn.rowRef : undefined}>
           {({ labelProps }) => <><span className={styles.tbTurnGlyph} aria-hidden="true"><BlockIcon type={choice.placeIn ? "link_to_page" : choice.type} size="regular" /></span>
             <span {...labelProps}>{blockTurnChoiceLabel(choice)}</span>
             {turnChecked(choice) && <CheckIcon className={styles.colorCheck} size="small" aria-hidden="true" />}
             {choice.placeIn && <ChevronRight className={styles.tbTurnChevron} size="small" aria-hidden="true" />}</>}
-        </NativeMenuItem>)}
+        </NativeMenuItem>)}</Fragment>)}
       </div><TurnRowTip menuRef={turnMenuRef} choice={litTurn} place={turnMenu} /></>}
       {colorsOpen && <div {...colorCollection.menuProps} ref={colorMenuRef} className={styles.tbColorMenu}
         style={{ ...popoverPlacementStyle(colorMenu), width: COLOR_MENU_WIDTH }}>

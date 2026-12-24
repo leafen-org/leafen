@@ -8,7 +8,7 @@
   color: var(--muted);
 }
 :root[data-theme="dark"] .slides-foot { background: #262626; /* check-colors: data (the engine's chrome, dark) */ }
-/* The fold beside the grid view, the two a button's width and a third apart, as the original's stand. */
+/* The fold beside the grid view, the two a button's width and a third apart. */
 .slides-foot { gap: 16px; }
 /* Over the grid of slides the engine draws in its grid view, or over the slide once the list is folded away: no list
    down the side to continue. */
@@ -18,7 +18,8 @@
 
 /* At the sheet tabs' end, in the middle of their row (the engine draws it 40 high, engine.ts). */
 .sum-chip {
-  position: absolute; inset-block-end: 6px; inset-inline-end: 12px; z-index: 2; box-sizing: border-box;
+  right: 12px; /* physical: the engine's tabs start at the left in every language */
+  position: absolute; inset-block-end: 6px; z-index: 2; box-sizing: border-box;
   display: inline-flex; align-items: center; gap: 6px; block-size: 28px; padding-inline: 10px;
   border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text);
   font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;

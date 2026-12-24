@@ -1,36 +1,43 @@
-// Forwarding a message, as Slack's: the window it is forwarded from — where
-// it goes (a channel or a person, picked from a list that narrows as one
-// types, the conversation it is in first), a note of one's own, the
-// original as a card — and that card under a forwarded message: its
-// author, where it was posted (a direct message's name kept back), when,
-// and its words. Forward's ▾ sends it later, as Slack's: tomorrow or
-// Monday at 9, or a time picked.
-import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
+// Forwarding a message: the window it is forwarded from — where it goes (a
+// channel or a person, picked from a list that narrows as one types, the
+// places opened last first: forwardOrder.ts), a note of one's own, the message forwarded as a
+// card — and that card under a forwarded message: its author, where it was
+// posted (a direct message's name kept back), when, and its words. Forward's ▾
+// sends it later: tomorrow or Monday at 9, or a time picked.
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 
 import { callMethod } from "./api";
+import { AT, ChannelWords, MarkOf, useChannelLocked } from "./channelMark";
+import { FRESH, stepped } from "./chosenRow";
 import { Composer, type Taken } from "./Composer";
 import { whyWords } from "./FailedLine";
+import { forwardFound, forwardOrder, type Offer } from "./forwardOrder";
+import { FileReach } from "./FileReach";
 import { MessageFiles, type ShownFile } from "./MessageFiles";
 import { CustomTime } from "./CustomTime";
 import { scheduleChoices } from "./schedule";
 import type { Channel, Conversation, Group, Person } from "./Frame";
+import { useChipPick } from "./chipPick";
 import * as I from "./icons";
-import { when, type SharedContact, type ShownMessage } from "./Message";
+import { dayLabel, when, type SharedContact, type ShownMessage } from "./Message";
 import { MrkdwnText, RichBlocks } from "./MessageText";
 import { richBlocks } from "./richtext";
 import { peopleNames } from "./sidebar";
 import { Avatar } from "./ui";
-import type { Words } from "./words";
+import { sentences, type Words } from "./words";
 import { clockShape } from "./myPrefs";
 import { kindOf, markOf } from "./fileKinds";
 import { broadcast, useLive } from "./liveBus";
 import { KEPT, mayShare } from "./askShare";
 import { ContactCard } from "./ContactCard";
-import { useCovered } from "./hidePeople";
+import { CoveredWords, mentionsMe, useCovered } from "./hidePeople";
+import { noted } from "./namesSaid";
+import { otherName } from "./peopleNames";
+import { PresenceMark } from "./Presence";
 
 /** Where a forwarded message goes: a channel, a person's direct message, or
  * a group's — one there already, or the people picked one after another
- * (Slack merges their chips into one). */
+ * (their chips merge into one). */
 export type ForwardTarget =
   | { kind: "channel"; id: string; name: string; place?: string }
   | { kind: "dm"; person: Person }
@@ -41,14 +48,18 @@ type Original = {
   authorName: string;
   ts: string;
   channelName?: string;
+  // The channel it was posted in, and whether that is private (its lock).
+  channelID?: string;
+  private?: boolean;
   text: string;
   blocks?: unknown;
   files?: ShownFile[];
-  // What the original itself forwards.
-  carried?: Original;
+  // What the message forwarded itself forwards.
+  carried?: Original[];
 };
 
-/** When the original was, as the card says it: its time today, "어제", else its day. */
+/** When the message forwarded was sent, as the card says it: its time today, "어제", else its
+   day. */
 function cardWhen(t: Words, language: string, ts: string): string {
   const at = when(ts);
   const now = new Date();
@@ -58,23 +69,27 @@ function cardWhen(t: Words, language: string, ts: string): string {
   return new Intl.DateTimeFormat(language, { month: "long", day: "numeric" }).format(at);
 }
 
-/** The original a forwarded message carries, or the one being forwarded;
- * one of a person the reader hid covered as their message is, until asked
- * for, its writer never named. */
+const madeWhen = (t: Words, language: string, at: Date) =>
+  t("canvasMadeWhen", { day: dayLabel(t, language, at), time: new Intl.DateTimeFormat(language, clockShape()).format(at) });
+
+/** The message a forward carries, or the one being forwarded; one of a person the reader hid
+ * covered as their message is, until asked for, its writer never named. */
 export function SharedCard(props: { t: Words; language: string; shared: Original; names: Record<string, string>; me: string }) {
   const { t, shared } = props;
   const covered = useCovered(props.me)(shared.author);
   const [seen, setSeen] = useState(false);
+  const locked = useChannelLocked(shared.channelID ?? "", shared.private);
   if (covered && !seen) {
     return (
       <div className="m-shared-card m-covered">
-        <span className="m-dim">{t("hiddenPersonMessage")}</span>{" "}
-        <button type="button" className="m-link-button" onClick={() => setSeen(true)}>{t("showAnyway")}</button>
+        <CoveredWords t={t} mentions={mentionsMe(shared.text, props.me)} onShow={() => setSeen(true)} />
       </div>
     );
   }
   const name = covered ? t("hiddenPerson") : props.names[shared.author] || shared.authorName;
   const blocks = richBlocks(shared.blocks);
+  // A channel the reader doesn't see comes without its name; a direct message has none.
+  const from = shared.channelName === undefined ? t("directMessage") : t("postedIn", { channel: t("privateChannelMark") });
   return (
     <div className="m-shared-card">
       <div className="m-shared-head">
@@ -82,7 +97,9 @@ export function SharedCard(props: { t: Words; language: string; shared: Original
         <div>
           <span className="m-shared-name">{name}</span>
           <span className="m-shared-when">{cardWhen(t, props.language, shared.ts)}</span>
-          <div className="m-shared-where">{shared.channelName ? `# ${t("postedIn", { channel: shared.channelName })}` : t("directMessage")}</div>
+          <div className="m-shared-where">
+            {shared.channelName ? <ChannelWords said={t("postedIn", { channel: AT })} name={shared.channelName} locked={locked} marking="always" hashIcon size={13} /> : from}
+          </div>
         </div>
       </div>
       {(blocks.length > 0 || shared.text.trim()) && (
@@ -91,7 +108,7 @@ export function SharedCard(props: { t: Words; language: string; shared: Original
         </div>
       )}
       {shared.files && shared.files.length > 0 && <MessageFiles t={t} language={props.language} files={shared.files} me="" sender={name} at={when(shared.ts)} />}
-      {shared.carried && <SharedCard {...props} shared={shared.carried} />}
+      {shared.carried?.map((one) => <SharedCard key={`${one.channelID}${one.ts}`} {...props} shared={one} />)}
     </div>
   );
 }
@@ -102,7 +119,7 @@ export function ForwardDialog(props: {
   // What goes: a message, or a file on its own with who sent it and when.
   message?: ShownMessage;
   file?: { file: ShownFile; sender: string; at?: Date };
-  // Or someone's contact (Slack's profile ⋮ › "연락처 공유").
+  // Or someone's contact (a profile's ⋮ › "연락처 공유").
   contact?: SharedContact;
   // Where it is, offered first; none for a file from the Files tab.
   from?: Conversation;
@@ -121,7 +138,7 @@ export function ForwardDialog(props: {
   const { t, from, message } = props;
   const [query, setQuery] = useState("");
   const [listing, setListing] = useState(false);
-  const [chosen, setChosen] = useState(0);
+  const [chosen, setChosen] = useState(FRESH);
   const [target, setTarget] = useState<ForwardTarget | null>(null);
   const [failed, setFailed] = useState("");
   // Forward's ▾ menu, and the window picking its own time.
@@ -132,46 +149,44 @@ export function ForwardDialog(props: {
   const [going, setGoing] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => void field.current?.focus(), []);
-  // The conversation it is in first, then the sidebar's channels, groups
-  // and people; once a person is picked, only more people (their chips
-  // merge into a group's), as Slack's, and nothing more after a channel.
-  const here: ForwardTarget | null =
-    from?.kind === "channel" ? { kind: "channel", id: from.id, name: from.name } : from?.kind === "dm" ? { kind: "dm", person: from.person } : null;
+  // Once a person is picked, only more people (their chips merge into a
+  // group's), and nothing more after a channel.
   const picked = target?.kind === "dm" ? [target.person] : target?.kind === "group" ? target.people : [];
-  const everyone = props.people.map((person): ForwardTarget => ({ kind: "dm", person }));
-  const all: ForwardTarget[] =
+  const everyone = props.people.map((person): Offer => ({ kind: "dm", person, conversation: person.conversation, latest: person.latest }));
+  const all: Offer[] =
     target?.kind === "channel"
       ? []
       : target
         ? everyone.filter((one) => one.kind === "dm" && !picked.some((person) => person.id === one.person.id))
         : [
-            ...(here ? [here] : []),
-            ...props.channels.filter((channel) => channel.id !== from?.id).map((channel): ForwardTarget => ({ kind: "channel", id: channel.id, name: channel.name, place: channel.placeName })),
-            ...props.groups.filter((group) => group.id !== from?.id).map((group): ForwardTarget => ({ kind: "group", id: group.id, people: group.people, name: group.name })),
-            ...everyone.filter((one) => !(one.kind === "dm" && from?.kind === "dm" && from.person.id === one.person.id)),
+            ...everyone,
+            ...props.channels.map((channel): Offer => ({ kind: "channel", id: channel.id, name: channel.name, place: channel.placeName, conversation: channel.id, latest: channel.latest })),
+            ...props.groups.map((group): Offer => ({ kind: "group", id: group.id, people: group.people, name: group.name, conversation: group.id, latest: group.latest })),
           ];
+  const ordered = useMemo(() => forwardOrder(all, from?.id), [target, props.people, props.channels, props.groups, from?.id]);
   const label = (one: ForwardTarget) => (one.kind === "channel" ? one.name : one.kind === "dm" ? one.person.name : one.name || peopleNames(one.people));
-  const shown = all.filter((one) => label(one).toLowerCase().includes(query.trim().toLowerCase()));
+  const shown = forwardFound(ordered, label, query);
   const pick = (one: ForwardTarget) => {
     // A person picked after another makes a group of them.
     if (one.kind === "dm" && (target?.kind === "dm" || target?.kind === "group")) setTarget({ kind: "group", people: [...picked, one.person] });
     else setTarget(one);
     setQuery("");
+    setChosen(FRESH);
     setListing(false);
   };
   const keyOf = (one: ForwardTarget) => (one.kind === "channel" ? one.id : one.kind === "dm" ? one.person.id : one.id ?? one.people.map((person) => person.id).join(","));
-  const mark = (one: ForwardTarget, size: number) =>
-    one.kind === "channel" ? <I.Hash size={size} /> : one.kind === "dm" ? <Avatar name={one.person.name} size={size + 4} id={one.person.id} /> : <span className="m-group-avatar">{one.people.length}</span>;
+  const mark = (one: ForwardTarget, size: number, face: number) =>
+    one.kind === "channel" ? <MarkOf id={one.id} size={size} /> : one.kind === "dm" ? <Avatar name={one.person.name} size={face} id={one.person.id} /> : <span className="m-group-avatar">{one.people.length}</span>;
+  const chips = useChipPick(target ? 1 : 0, () => setTarget(null));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (chips.keys(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       setListing(true);
-      setChosen((now) => Math.max(0, Math.min(shown.length - 1, now + (event.key === "ArrowDown" ? 1 : -1))));
-    } else if (event.key === "Enter" && shown[chosen]) {
+      setChosen((now) => stepped(now, event.key === "ArrowDown" ? 1 : -1, shown.length));
+    } else if (event.key === "Enter" && shown[chosen.at]) {
       event.preventDefault();
-      pick(shown[chosen]);
-    } else if (event.key === "Backspace" && !query && target) {
-      setTarget(null);
+      pick(shown[chosen.at]!);
     } else if (event.key === "Escape" && listing) {
       event.stopPropagation();
       setListing(false);
@@ -184,7 +199,7 @@ export function ForwardDialog(props: {
     if (going) return "going";
     // Its files go along.
     const to = target.kind === "dm" ? { people: [target.person.id] } : { channels: target.id ? [target.id] : [], people: target.kind === "group" ? target.people.map((one) => one.id) : [] };
-    if ((props.file || props.message?.files?.length || props.message?.shared?.files?.length) && !(await mayShare("file", to))) return KEPT;
+    if ((props.file || props.message?.files?.length || props.message?.shared?.some((one) => one.files?.length)) && !(await mayShare("file", to))) return KEPT;
     const taken = note ?? take.current?.() ?? "empty";
     if (taken === "refused") return null;
     setGoing(true);
@@ -209,8 +224,8 @@ export function ForwardDialog(props: {
         <div className="m-forward-to">
           <div className={`m-forward-field${listing ? " m-forward-open" : ""}`} onClick={() => { field.current?.focus(); setListing(true); }}>
             {target && (
-              <span className="m-chip">
-                {mark(target, 12)}
+              <span className="m-chip" {...chips.chip(0)}>
+                {mark(target, 12, 16)}
                 {label(target)}
                 {target.kind === "channel" && target.place && <small>{target.place}</small>}
                 <button type="button" aria-label={t("removeRecipient", { name: label(target) })} onClick={(event) => { event.stopPropagation(); setTarget(null); }}>
@@ -223,10 +238,11 @@ export function ForwardDialog(props: {
               value={query}
               placeholder={target ? "" : t("forwardSearch")}
               aria-label={t("forwardSearch")}
+              {...chips.words}
               onFocus={() => setListing(true)}
               onChange={(event) => {
                 setQuery(event.target.value);
-                setChosen(0);
+                setChosen(FRESH);
                 setListing(true);
               }}
               onKeyDown={onKeyDown}
@@ -240,16 +256,19 @@ export function ForwardDialog(props: {
                   key={keyOf(one)}
                   type="button"
                   role="option"
-                  aria-selected={index === chosen}
-                  className={index === chosen ? "m-forward-chosen" : ""}
-                  onMouseEnter={() => setChosen(index)}
+                  aria-selected={index === chosen.at}
+                  className={index !== chosen.at ? "" : chosen.lit ? "m-forward-lit" : "m-forward-chosen"}
+                  ref={index === chosen.at ? (row) => row?.scrollIntoView({ block: "nearest" }) : undefined}
+                  onMouseMove={() => (index === chosen.at && chosen.lit) || setChosen({ at: index, lit: true })}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(one)}
                 >
-                  {mark(one, 16)}
-                  <strong>{one.kind === "dm" && one.person.id === props.me.id ? `${label(one)} (${t("you")})` : label(one)}</strong>
+                  {mark(one, 18, 20)}
+                  <strong>{one.kind === "dm" && one.person.id === props.me.id ? noted(label(one), t("you")) : label(one)}</strong>
                   {one.kind === "channel" && one.place && <small className="m-forward-place">{one.place}</small>}
-                  {index === chosen && <kbd>Enter</kbd>}
+                  {one.kind === "dm" && <PresenceMark t={t} id={one.person.id} size={16} />}
+                  {one.kind === "dm" && otherName(one.person) && <span>{otherName(one.person)}</span>}
+                  {index === chosen.at && !chosen.lit && <kbd>Enter</kbd>}
                 </button>
               ))}
             </div>
@@ -269,10 +288,11 @@ export function ForwardDialog(props: {
             <span className="m-file-mark" data-kind={kindOf(props.file.file)}>{markOf(props.file.file.name)}</span>
             <span className="m-attached-words">
               <strong>{props.file.file.title || props.file.file.name}</strong>
-              <small>{[props.file.sender, props.file.at && new Intl.DateTimeFormat(props.language, { month: "long", day: "numeric", ...clockShape() }).format(props.file.at)].filter(Boolean).join("  ")}</small>
+              <small>{[props.file.sender, props.file.at && madeWhen(t, props.language, props.file.at)].filter(Boolean).join("  ")}</small>
             </span>
           </div>
         )}
+        {props.file && <FileReach t={t} file={props.file.file.id} owner={props.file.file.user} me={props.me.id} people={props.people} />}
         {props.contact && <ContactCard t={t} contact={props.contact} preview />}
         {message && (
           <SharedCard
@@ -283,6 +303,7 @@ export function ForwardDialog(props: {
               authorName: message.name,
               ts: message.ts,
               channelName: from?.kind === "channel" ? from.name : undefined,
+              channelID: from?.kind === "channel" ? from.id : undefined,
               text: message.text,
               blocks: message.blocks,
               files: message.files,
@@ -292,12 +313,11 @@ export function ForwardDialog(props: {
             me={props.me.id}
           />
         )}
-        {failed && <p className="m-field-error" role="alert">{t("forwardFailed")} {whyWords(t, failed)}</p>}
+        {failed && <p className="m-field-error" role="alert">{sentences(t, [t("forwardFailed"), whyWords(t, failed)])}</p>}
         <div className="m-dialog-foot">
           {props.contact ? <span /> : (
-            <button type="button" className="m-outline" onClick={props.onCopyLink}>
-              <I.LinkIcon size={16} />
-              {t("copyLink")}
+            <button type="button" className="m-link-button m-forward-link" onClick={props.onCopyLink}>
+              <I.LinkIcon size={14} /> {t("copyLink")}
             </button>
           )}
           <div className={message ? "m-menu-holder m-join-split" : "m-menu-holder"}>
@@ -328,7 +348,7 @@ export function ForwardDialog(props: {
             )}
           </div>
         </div>
-        {custom && <CustomTime t={t} maxDays={120} onClose={() => setCustom(false)} onPick={(at) => { setCustom(false); void forward(undefined, at); }} />}
+        {custom && <CustomTime t={t} language={props.language} maxDays={120} onClose={() => setCustom(false)} onPick={(at) => { setCustom(false); void forward(undefined, at); }} />}
       </div>
     </div>
   );
@@ -409,7 +429,7 @@ export function useForward(o: {
           setForwarding(null);
           // Sent later: the conversation it goes to, its box saying when.
           if (at) o.scheduled(channel);
-          else o.goTo(channel, String(answer.ts ?? ""));
+          else o.goTo(channel, String("ts" in answer ? (answer.ts ?? "") : ""));
           return null;
         }}
       />

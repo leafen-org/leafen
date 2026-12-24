@@ -66,8 +66,8 @@ func (vars Vars) Fill(words string) string {
 	return filled
 }
 
-// Words are a value as plain words, people and channels as Slack writes
-// them (<@U…>, <#C…>).
+// Words are a value as plain words, people and channels as mrkdwn writes them
+// (<@U…>, <#C…>).
 func (value Value) Words() string {
 	switch is := value.Is.(type) {
 	case nil:

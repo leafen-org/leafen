@@ -9,13 +9,13 @@
   "verifyForDays_two": "Za {{count}} dneva",
   "verifyForDays_few": "Za {{count}} dni",
   "verifyForDays_other": "Za {{count}} dni",
-  "verifyEndsOn": "Do {{date}}",
-  "verifyForever": "Neomejeno",
+  "verifyEndsOn": "Velja do: {{date}}",
+  "verifyForever": "Za nedoločen čas",
   "verifyPickDate": "Izberi datum",
   "removeVerification": "Odstrani preverjanje",
   "welcomeTitle": "Vaš wiki je pripravljen!",
-  "welcomeBody": "Bralci vidijo strani kot doslej. Urejevalci dobijo nova orodja za posodobitev strani.",
+  "welcomeBody": "Bralci vidijo strani kot doslej. Urejevalci dobijo nova orodja, s katerimi strani ostanejo ažurne",
   "viewsTitle": "Novi pogledi",
-  "viewsBody": "Pogleda Vse strani in Strani v moji lasti na hitro pokažeta vsebino wikija.",
+  "viewsBody": "Pogleda Vse strani in Moje strani na hitro pokažeta vsebino wikija",
   "search": "Iskanje"
 }

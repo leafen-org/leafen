@@ -61,6 +61,9 @@ type tabOpening struct {
 	// first is a script for the first page alone, before any of the page's
 	// own, "" for none.
 	first string
+	// empty has it show an empty page of the app's own making, as if it had come from its address, where nothing is asked
+	// (window_tab_carries.go).
+	empty bool
 	// store is where its pages keep what they keep, "" for the window's own store (window_tab_stores.go). It is the web
 	// view's for good.
 	store string
@@ -69,9 +72,9 @@ type tabOpening struct {
 // openTab is a tab whose web view is there.
 type openTab struct {
 	place TabPlace
-	// origin is the server its place is on.
-	origin string
-	says   TabSays
+	// origin is the server its place is on, and at the address its page is at, wherever that is.
+	origin, at string
+	says       TabSays
 	// signInsBack counts the server's sign-in screens its page was sent back
 	// from for a fresh code (window_tab_goes.go).
 	signInsBack int
@@ -88,6 +91,11 @@ type openTab struct {
 	away bool
 	// unseen: it is no tab of the row's, but a page never shown that is asked of the sign-ins there (signInsAt).
 	unseen bool
+	// leads is where an unseen page of a server's earlier address goes on to by itself, held till arrives lets it to that
+	// server's address now, which closes arrived as it comes through (window_tab_carries.go).
+	leads   chan string
+	arrives string
+	arrived chan struct{}
 	// rest waits for the page's answer to the ask of that number.
 	asked int
 	rest  chan string
@@ -106,6 +114,8 @@ type windowTabs struct {
 	waiting []TabOpen
 	// signIns is the script that looks at the sign-ins a server's address keeps, a function, as the row gave it.
 	signIns string
+	// written is the script that takes an account's writing from one address of a server's to another, a function too.
+	written string
 }
 
 var tabs = &windowTabs{open: map[string]*openTab{}}
@@ -126,8 +136,9 @@ func (*Tabs) Has() bool { return windowHasTabs }
 // Start gives the row what it starts from; the servers and what was asked to
 // open meanwhile are told to it, before this answer or after: its page hears
 // from its first moment (web/src/lib/windowTabs/windowSide.ts). signIns is the
-// row's script for the sign-ins a server's address keeps (signInsAt).
-func (*Tabs) Start(ctx context.Context, signIns string) (TabsStart, error) {
+// row's script for the sign-ins a server's address keeps (signInsAt), written
+// its script for what an account wrote there (window_tab_carries.go).
+func (*Tabs) Start(ctx context.Context, signIns, written string) (TabsStart, error) {
 	window, err := tabsWindow(ctx)
 	if err != nil {
 		return TabsStart{}, err
@@ -142,15 +153,12 @@ func (*Tabs) Start(ctx context.Context, signIns string) (TabsStart, error) {
 		}
 	}
 	waiting := tabs.waiting
-	tabs.started, tabs.waiting, tabs.signIns = true, nil, signIns
+	tabs.started, tabs.waiting, tabs.signIns, tabs.written = true, nil, signIns, written
 	tabs.mu.Unlock()
 	followTabMemory(window)
 	go func() {
 		tabStores.removeGoing(window)
-		startTabsServers()
-		for _, asked := range waiting {
-			tellRow(tabOpenEvent, asked)
-		}
+		startTabsServers(waiting)
 	}()
 	return start, nil
 }
@@ -240,18 +248,24 @@ func (*Tabs) Go(ctx context.Context, place TabPlace) error {
 	if err != nil {
 		return err
 	}
+	place.Address = addressNow(place.Profile, place.Address)
 	address, origin, err := tabAddress(place)
 	if err != nil {
 		return err
 	}
 	tabs.mu.Lock()
 	tab := tabs.open[place.ID]
-	if tab != nil {
+	// A page at an address its server left goes only once it holds nothing (window_tab_follows.go).
+	behind := tab != nil && !place.Own && tab.origin != origin && isEarlier(place.Profile, tab.origin)
+	if tab != nil && !behind {
 		tab.place, tab.origin = place, origin
 	}
 	tabs.mu.Unlock()
 	if tab == nil {
 		return errNoTabs
+	}
+	if behind {
+		return nil
 	}
 	onMain(func() { tabViewGo(window, place.ID, address) })
 	return nil
@@ -277,6 +291,7 @@ func (t *windowTabs) make(ctx context.Context, window *application.WebviewWindow
 			}
 		}
 	}
+	place.Address = addressNow(place.Profile, place.Address)
 	address, origin, err := tabAddress(place)
 	if err != nil {
 		return err
@@ -294,6 +309,7 @@ func (t *windowTabs) make(ctx context.Context, window *application.WebviewWindow
 		return err
 	}
 	if !place.Own {
+		tabStores.carries(window, place.Profile, place.User, carryFirstWait, false)
 		address = signedInTabAddress(ctx, place, origin, address)
 	}
 	t.mu.Lock()

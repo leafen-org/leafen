@@ -370,6 +370,9 @@ func createChildPageForBlock(
 	if status != pageCreationApplied {
 		return errChildPageBlockPageChange
 	}
+	if err := takeNewPageLineComments(app, block.ID, pageID); err != nil {
+		return err
+	}
 	if exists && previousType == graphBlockTypeCallout {
 		if err := giveChildPageCalloutIcon(app, actorID, authorization.Workspace.WorkspaceID, block.ID, previous.Content); err != nil {
 			return err
@@ -422,8 +425,8 @@ func (plan childPageBlockPlan) finish(
 			plan.placed = append(plan.placed, pages...)
 		}
 	}
-	if len(plan.placed) == 0 {
-		return jobs, nil
+	if err := bringLineComments(app, authorization.Page.Id, plan.placed...); err != nil || len(plan.placed) == 0 {
+		return jobs, err
 	}
 	metadata, err := structuralMetadata(doc)
 	if err != nil {

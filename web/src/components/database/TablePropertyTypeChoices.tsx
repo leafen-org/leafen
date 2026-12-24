@@ -2,6 +2,8 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { useTranslation } from "react-i18next";
 import type { PropertyType } from "@/lib/types";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
+import { propertyTypesInParts } from "@/lib/menuChoiceParts";
+import { MenuPartTitle } from "../MenuPartTitle";
 import { propertyTypeFound, propertyTypeLabel, propertyTypeNamed } from "./propertyTypes";
 import { useNewPropertyTypeRule } from "./newPropertyTypeRule";
 import {
@@ -50,12 +52,16 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
   // 최종 편집자 under it) — so the keys walk the rows the list shows. They find
   // by the names shown only ("u" finds URL there, no type by its
   // English name).
-  const { groups, firsts } = useMemo(() => {
-    const words = (search ?? "").trim();
-    const shown = TABLE_ADD_PROPERTY_GROUPS.map((group) => group.filter((type) => !omit.includes(type) && !leftOut.includes(type)
-      && (!words || propertyTypeFound(type, words, { shownOnly: true }))));
+  // With none it lists every type in the parts every list of them has (propertyTypesInParts).
+  const { groups, firsts, titles } = useMemo(() => {
+    const words = (search ?? "").trim(), offered = (type: PropertyType) => !omit.includes(type) && !leftOut.includes(type);
+    if (!words) {
+      const parts = propertyTypesInParts(TABLE_ADD_PROPERTY_GROUPS.flat().filter(offered), (type) => type);
+      return { groups: parts.map((part) => part.rows), firsts: parts.map((_part, index) => index === 0), titles: parts.map((part) => part.title) };
+    }
+    const shown = TABLE_ADD_PROPERTY_GROUPS.map((group) => group.filter((type) => offered(type) && propertyTypeFound(type, words, { shownOnly: true })));
     const kept = shown.flatMap((group, index) => group.length ? [{ group, first: index === 0 }] : []);
-    return { groups: kept.map(({ group }) => group), firsts: kept.map(({ first }) => first) };
+    return { groups: kept.map(({ group }) => group), firsts: kept.map(({ first }) => first), titles: [] };
   }, [leftOut, omit, search]);
   const rows = useMemo(() => tableAddPropertyRows(groups), [groups]);
   const flatRows = useMemo(() => rows.flat(), [rows]);
@@ -155,7 +161,7 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
     else setAt({ row: 0, column: 0 });
   }
 
-  return { search, setSearch, at, setAt, rows, firsts, reset, markNamed, onFieldKeyDown, onListKeyDown, dimmed, idDimmed, listRef, searchRef, onPointerMove };
+  return { search, setSearch, at, setAt, rows, firsts, titles, reset, markNamed, onFieldKeyDown, onListKeyDown, dimmed, idDimmed, listRef, searchRef, onPointerMove };
 }
 
 export function TablePropertyTypeList({ choice, onFinish }: {
@@ -194,6 +200,7 @@ export function TablePropertyTypeList({ choice, onFinish }: {
         onKeyDown={(event) => choice.onListKeyDown(event, onFinish)}>
       {choice.rows.map((group, groupIndex) => (
         <div key={groupIndex} className={styles.group} role="group" data-later-group={!choice.firsts[groupIndex] || undefined}>
+          {choice.titles[groupIndex] ? <MenuPartTitle name={choice.titles[groupIndex]!} className={styles.partTitle} /> : null}
           {group.map((row) => {
             rowIndex += 1;
             const current = rowIndex;

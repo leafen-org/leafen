@@ -161,6 +161,9 @@ func restoreDatabasePropertyWith(app core.App, target databasePropertyTrashTarge
 	}
 	restored := []databaseRelationPartner{{ID: target.ID, DataSourceID: target.DataSourceID, PageID: target.PageID}}
 	if paired {
+		if err := refuseUnderHold(app, partner.PageID); err != nil {
+			return err
+		}
 		restored = append(restored, partner)
 	}
 	if together {

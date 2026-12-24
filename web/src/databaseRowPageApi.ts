@@ -2,6 +2,7 @@ import { request } from "@/apiTransport";
 import { derivedPageId } from "@/lib/ids";
 import { followPageDatabaseCopies } from "@/lib/pageDatabaseCopies";
 import { pageWritesSent } from "@/lib/pageKindChange";
+import { notePageDeletedHere } from "@/lib/pagesDeletedHere";
 import type { Session } from "@/types";
 import {
   databaseRowPageBounds,
@@ -247,7 +248,10 @@ export function deleteDatabaseRowPagePermanently(
   input: DatabaseRowPageActionInput,
   signal?: AbortSignal,
 ) {
-  return rowPageAction(session, rowId, databaseRowPageOperations.deletePermanently, input, signal);
+  return rowPageAction(session, rowId, databaseRowPageOperations.deletePermanently, input, signal).then((answer) => {
+    notePageDeletedHere(session.user.id, rowId);
+    return answer;
+  });
 }
 
 /** Lists the database rows in the workspace's trash, newest first, a window from the cursor on. */

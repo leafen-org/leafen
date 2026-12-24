@@ -1,15 +1,21 @@
 import { useTranslation } from "react-i18next";
+import { WarningTriangleIcon } from "@/icons/leafen";
 import { WarningIcon } from "@/icons/leafen/automationIcons";
+import type { PropertyWarning } from "./propertyWarnings";
 import styles from "./RollupTargetWarning.module.css";
 
 /**
  * The yellow ⚠ after a rollup's name, in a table's head and a row page's
- * property list, while its rolled-up property has another type than the one
- * it was set up against (rollupTargetType.ts): 20px, 6px after the name.
+ * property list, while it has no value to show for the reason its name's tip
+ * gives (propertyWarnings.ts): 20px, 6px after the name. A formula worked out
+ * with a closed database read as empty has a value: only its column's head is
+ * marked, by a filled orange ⚠ of 16px at its end.
  */
-export function RollupTargetTypeMark({ place }: { place: "head" | "row" }) {
-  return <span className={styles.mark} data-place={place} data-rollup-target-type-changed="" aria-hidden="true">
-    <WarningIcon size="regular" />
+export function PropertyWarningMark({ warning, place }: { warning: PropertyWarning | undefined; place: "head" | "row" }) {
+  if (!warning || warning === "formulaClosed" && place === "row") return null;
+  return <span className={styles.mark} data-place={place} data-warning={warning} aria-hidden="true"
+    data-rollup-target-type-changed={warning === "rollupTargetType" ? "" : undefined}>
+    {warning === "formulaClosed" ? <WarningTriangleIcon size="small" /> : <WarningIcon size="regular" />}
   </span>;
 }
 
@@ -26,8 +32,10 @@ export function RollupTargetTypeBand() {
   </div>;
 }
 
-/** What a rollup's name tip says while its rolled-up property's type changed. */
-export function useRollupTargetTypeTip(warned: boolean) {
-  const { t } = useTranslation("propertyTypeConfig");
-  return warned ? t("rollupTargetTypeChangedTip") : "";
+/** What a marked rollup's or formula's name tip says; empty without a mark. */
+export function usePropertyWarningTip(warning: PropertyWarning | undefined) {
+  const { t } = useTranslation(["propertyTypeConfig", "propertyCell"]);
+  if (!warning) return "";
+  return warning === "rollupTargetType" ? t("propertyTypeConfig:rollupTargetTypeChangedTip")
+    : t(warning === "rollupClosed" ? "propertyCell:relationDatabaseClosed" : "propertyCell:formulaDatabaseClosed");
 }

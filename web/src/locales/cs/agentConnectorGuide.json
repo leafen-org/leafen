@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Přihlášení k Leafenu",
-      "caption": "Pokud vás Leafen vyzve k přihlášení, zadejte kód, který na přihlášeném zařízení najdete pod názvem pracovního prostoru na postranním panelu → Přidat zařízení."
+      "caption": "Pokud vás Leafen vyzve k přihlášení, zadejte kód, který na přihlášeném zařízení najdete pod názvem pracovního prostoru v postranním panelu → Přidat zařízení."
     },
     "allow": {
       "title": "Povolení připojení",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Přidání vlastního konektoru",
-        "caption": "V Claude ve webovém prohlížeči nebo v desktopové aplikaci otevřete Přizpůsobení → Konektory a poté + Přidat → Přidat vlastní konektor."
+        "caption": "V Claude na webu nebo v desktopové aplikaci otevřete „Customize“ → „Connectors“ a potom „+ Add“ → „Add custom connector“."
       },
       "address": {
         "title": "Název a adresa",
-        "caption": "Zadejte název, vložte adresu do pole URL serveru MCP a stiskněte Pokračovat."
+        "caption": "Zadejte název, vložte adresu do pole „MCP server URL“ a stiskněte „Continue“."
       },
       "auth": {
         "title": "Způsob přihlášení",
-        "caption": "V části Ověřování ponechte možnost Přihlásit se nyní, u klienta OAuth zvolte Zaregistrovat automaticky a stiskněte Přidat."
+        "caption": "V části „Authentication“ ponechte „Sign in now“, v části „OAuth client“ zvolte „Register automatically“. Stiskněte „Add“."
       },
       "connect": {
         "title": "Připojení",
-        "caption": "Leafen je teď v seznamu. Stiskněte tlačítko Připojit vedle něj."
+        "caption": "Leafen je teď v seznamu. Stiskněte vedle něj „Connect“."
       },
       "done": {
         "title": "Připojeno",
@@ -46,47 +46,47 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Nové",
-      "search": "Hledat",
-      "projects": "Projekty",
-      "artifacts": "Artefakty",
-      "customize": "Přizpůsobení",
-      "skills": "Dovednosti",
-      "connectors": "Konektory",
-      "plugins": "Pluginy",
-      "yours": "Vaše",
-      "discover": "Objevit",
-      "add": "Přidat",
-      "addCustom": "Přidat vlastní konektor",
-      "connector": "Konektor",
-      "type": "Typ",
-      "status": "Stav",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
       "web": "Web",
-      "connect": "Připojit",
-      "intro": "Připojte Claude ke svým datům a nástrojům.",
-      "name": "Název",
-      "nameHint": "Zobrazí se v seznamu konektorů.",
-      "url": "URL serveru MCP",
-      "urlHint": "Adresa HTTPS, na které server přijímá požadavky MCP, například https://mcp.example.com/mcp.",
-      "cancel": "Zrušit",
-      "continue": "Pokračovat",
-      "authentication": "Ověřování",
-      "signInNow": "Přihlásit se nyní",
-      "signInWhenNeeded": "Přihlásit se podle potřeby",
-      "noSignIn": "Bez přihlášení",
-      "oauthClient": "Klient OAuth",
-      "publishedIdentity": "Použít zveřejněnou identitu Claude",
-      "recommended": "Doporučeno",
-      "registerAutomatically": "Zaregistrovat automaticky",
-      "ownClient": "Použít vlastního klienta OAuth",
-      "connected": "Připojeno k {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "Přidat vlastní MCP server",
-        "caption": "Ve webovém ChatGPT otevřete Pluginy, stiskněte + a zvolte Přidat vlastní MCP server. Zobrazí se, pokud to váš plán a pracovní prostor umožňují."
+        "title": "Přidání vlastního serveru MCP",
+        "caption": "Ve webovém ChatGPT otevřete Pluginy, stiskněte + a zvolte Přidat vlastní server MCP. Možnost se zobrazí, jen pokud ji váš plán a pracovní prostor umožňují."
       },
       "address": {
         "title": "Název a adresa",
@@ -104,7 +104,7 @@
       "plugins": "Pluginy",
       "settings": "Nastavení",
       "searchPlugins": "Hledat pluginy",
-      "addServer": "Přidat vlastní MCP server",
+      "addServer": "Přidat vlastní server MCP",
       "name": "Název",
       "connection": "Připojení",
       "url": "URL serveru MCP",

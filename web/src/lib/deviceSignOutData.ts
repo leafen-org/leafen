@@ -10,6 +10,8 @@ import { pageNotYetMade } from "@/lib/pagesNotYetMade";
 import { serverLacks } from "@/lib/serverTextLacks";
 import { countKeptTemplateDrafts, templateDraftsLockedAway } from "@/lib/templateDraftsKept";
 import type { Session } from "@/types";
+import { within } from "../../../shared-web/src/withinTime";
+import { diskWaitsFor } from "../../../shared-web/src/writtenHere";
 
 // What sign-out finds and removes on this device besides the outbox: page
 // text edited here that the server may not have yet, page changes from
@@ -37,6 +39,14 @@ export async function pageCopyStanding(session: Session, page: { pageId: string;
   }
 }
 
+// What this device keeps is read in milliseconds; a browser whose disk
+// answers nothing, or a tab's lock never let go of, would keep whoever counts
+// waiting for good — someone signing out before all. Past the wait it is
+// unknown, which is never read as none.
+const READ_AT_LEAST_MS = 1_000;
+const readHere = <T>(reading: Promise<T>): Promise<T> => (
+  within(reading, Math.max(READ_AT_LEAST_MS, diskWaitsFor()), "What this device keeps couldn't be read in time."));
+
 // How many pages the server is asked about at once.
 const PAGES_ASKED_AT_ONCE = 4;
 
@@ -46,22 +56,33 @@ const PAGES_ASKED_AT_ONCE = 4;
  * kept here (templateDraftsKept.ts). A page the server cannot be asked
  * about counts, so it is never read as nothing. With `unseenOnly`,
  * a page the server was seen to hold since its last edit here is not asked
- * about again (ygoRecoveryLog.ts listYgoRecoveryLocalEdits).
+ * about again (ygoRecoveryLog.ts listYgoRecoveryLocalEdits). Throws where the
+ * device doesn't say what it keeps in time.
  */
 export async function readUnsyncedDeviceChangeCount(session: Session, { unseenOnly = false } = {}): Promise<number> {
-  let count = await countLegacyPageMutations() + await countKeptTemplateDrafts(session.user.id);
-  // Text written down as a page went is counted with its page's copy.
-  await keepWrittenDownPageTexts(session.user.id);
-  const pages = (await listYgoRecoveryLocalEdits(session.user.id, { unsent: unseenOnly })).filter((page) => page.updates.length > 0);
+  const { others, pages, refused } = await readHere(readKeptChanges(session.user.id, unseenOnly));
+  let count = others;
+  count += [...refused].filter((pageId) => !pages.some((page) => page.pageId === pageId)).length;
   for (let at = 0; at < pages.length; at += PAGES_ASKED_AT_ONCE) {
     // A page this account can no longer open keeps its edits here only, and
     // one the server can't be asked about may too (2026-11-05: offline, the
     // count failed and sign-out could only say it could not tell).
     const standings = await Promise.all(pages.slice(at, at + PAGES_ASKED_AT_ONCE)
-      .map((page) => pageCopyStanding(session, page).catch(() => "unasked" as const)));
+      .map((page) => refused.has(page.pageId) ? "unsent" as const : pageCopyStanding(session, page).catch(() => "unasked" as const)));
     count += standings.filter((standing) => standing !== "held").length;
   }
   return count;
+}
+
+// What of the account's changes this device keeps beside the outbox, none of it asked about yet.
+async function readKeptChanges(userId: string, unseenOnly: boolean) {
+  const others = await countLegacyPageMutations() + await countKeptTemplateDrafts(userId);
+  // Text written down as a page went is counted with its page's copy.
+  await keepWrittenDownPageTexts(userId);
+  const pages = (await listYgoRecoveryLocalEdits(userId, { unsent: unseenOnly })).filter((page) => page.updates.length > 0);
+  // Lines whose blocks the server refused are in the page's copy here alone, whatever the server holds of its text (ygoRecoveryRefusedBlocks.ts).
+  const refused = new Set((await listYgoRecoveryUnsentPages(userId)).flatMap((page) => page.refusedBlocks ? [page.pageId] : []));
+  return { others, pages, refused };
 }
 
 /**
@@ -86,8 +107,8 @@ export async function lockedChangesMayWait(userId: string): Promise<boolean> {
  * from the server, locked, was gone).
  */
 export async function countChangesLeavingDevice(session: Session, outbox: Pick<NativePageMutationBrowser<unknown>, "readHeldCount">): Promise<number> {
-  const queued = await outbox.readHeldCount();
-  if (await lockedChangesMayWait(session.user.id)) throw new Error("Changes kept here are locked away from this tab.");
+  const queued = await readHere(outbox.readHeldCount());
+  if (await readHere(lockedChangesMayWait(session.user.id))) throw new Error("Changes kept here are locked away from this tab.");
   return queued + await readUnsyncedDeviceChangeCount(session);
 }
 

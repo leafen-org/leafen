@@ -49,6 +49,7 @@ type setupRestoreMCPRunInput struct {
 	RestoreCode string `json:"restore_code" jsonschema:"The one-time restore code from the sentence the person pasted"`
 	Choice      string `json:"choice" jsonschema:"What to restore: replica (the continuous replica, the latest changes) or a snapshot's name from leafen_restore_find"`
 	TakeOver    bool   `json:"take_over,omitzero" jsonschema:"For replica: true to take it over even while the old server still sends changes to it, which then saves no more; only when the person says so"`
+	Without     bool   `json:"without_missing,omitzero" jsonschema:"For replica: true to restore one that isn't whole without the files and changes its status said it lacks; only when the person, told of them, says so"`
 }
 
 type setupRestoreMCPFindOutput struct {
@@ -97,7 +98,7 @@ func newSetupRestoreAgentMCPServer(app core.App) *mcp.Server {
 		if err != nil {
 			return nil, setupRestoreAgentStatus{}, err
 		}
-		status, err := keeper.run(app, session, input.Choice, input.TakeOver)
+		status, err := keeper.run(app, session, input.Choice, input.TakeOver, input.Without)
 		return nil, status, err
 	})
 	// Listed as the main endpoints list theirs: open to an answer's new fields

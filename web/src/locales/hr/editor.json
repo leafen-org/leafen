@@ -5,21 +5,21 @@
   "pasteLimits": "Prikaži ograničenja",
   "starter": {
     "getStarted": "Započni",
-    "region": "Početak stranice",
-    "actions": "Radnje početka stranice",
+    "region": "Započinjanje stranice",
+    "actions": "Radnje za započinjanje stranice",
     "moreOptions": "Više opcija za početak",
     "more": "Više",
-    "creating": "Stvaranje...",
+    "creating": "Stvaranje…",
     "database": "Baza podataka",
     "import": "Uvezi",
     "form": "Obrazac",
     "sources": "Postojeći izvori podataka",
-    "chooseDatabase": "Odaberite bazu podataka",
+    "chooseDatabase": "Odaberi bazu podataka",
     "loadFailed": "Nije moguće učitati izvore podataka.",
     "linkedTitle": "Prikaz: {{title}}",
     "formDefaults": {
       "newForm": "Novi obrazac",
-      "builder": "Izrađivač obrazaca",
+      "builder": "Uređivač obrasca",
       "responses": "Odgovori",
       "question": "Pitanje {{count}}",
       "option": "Opcija {{count}}",
@@ -27,7 +27,7 @@
       "submittedAt": "Vrijeme slanja"
     },
     "loading": "Učitavanje…",
-    "retry": "Pokušajte ponovno"
+    "retry": "Pokušaj ponovno"
   },
   "content": {
     "loadingPageBody": "Učitavanje tijela stranice",

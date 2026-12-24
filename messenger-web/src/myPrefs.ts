@@ -10,6 +10,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { act } from "./act";
 import { callMethod } from "./api";
 import { broadcast, listen } from "./liveBus";
+import type { PrefsAnswer } from "./prefsWire.generated";
 
 let prefs: Record<string, string> = {};
 // Whether the server's answer came: before it, "" is no one's choice.
@@ -35,14 +36,14 @@ export function readMyPrefs(opened = false): Promise<boolean> {
   reading = callMethod("users.prefs.get").then((answer) => {
     reading = null;
     why = answer.ok ? "" : answer.error;
-    if (answer.ok) took(answer.prefs as Record<string, unknown>);
+    if (answer.ok) took(answer.prefs);
     else tell();
     return answer.ok;
   });
   return reading;
 }
 
-function took(kept: Record<string, unknown>) {
+function took(kept: PrefsAnswer["prefs"]) {
   prefs = { ...(Object.fromEntries(Object.entries(kept).filter(([, value]) => typeof value === "string")) as Record<string, string>), ...meanwhile };
   got = true;
   tell();
@@ -95,7 +96,8 @@ export function useMyPrefsWhy(): string {
 /** Has them asked for again in a while, for as long as the screen that calls
  * it is there, until they are known. */
 export function useMyPrefsUntilRead() {
-  const failed = useMyPrefsWhy() !== "";
+  // Someone in no workspace has none: they are read with the one they come into.
+  const failed = !["", "team_not_found"].includes(useMyPrefsWhy());
   useEffect(() => {
     if (!failed) return;
     const again = window.setInterval(() => void readMyPrefs(), 3000);

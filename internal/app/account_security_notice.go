@@ -14,7 +14,7 @@ import (
 // person who fears their account was taken there, and a name the screen
 // doesn't show was hard to find (2026-12-09).
 const (
-	loginForgotPasswordLinkKo = "비밀번호를 잊어버리셨나요?"
+	loginForgotPasswordLinkKo = "비밀번호를 잊으셨나요?"
 	loginForgotPasswordLinkEn = "Forgot your password?"
 )
 

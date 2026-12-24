@@ -5,9 +5,9 @@ import (
 	"strings"
 )
 
-// HuddlesWanted narrows the huddles a person's Huddles view lists, as
-// Slack's filters do: those they missed only, of some conversations, with
-// some people, begun within some days, with replies in their thread.
+// HuddlesWanted narrows the huddles a person's Huddles view lists: those they
+// missed only, of some conversations, with some people, begun within some days,
+// with replies in their thread.
 type HuddlesWanted struct {
 	// Before is where a page goes on from: those begun before it.
 	Before int64

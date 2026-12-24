@@ -7,14 +7,19 @@ import { waitingRoom } from "./engineRoom";
 import { oneUndo, type OneUndo } from "./oneUndo";
 import { guarded, type Guarded } from "./protectedSheet";
 
-export type PageEngine<Raw extends Control = Control> = Raw & OneUndo & Pick<Guarded, "takes">;
+export type PageEngine<Raw extends Control = Control> = Raw & OneUndo & Pick<Guarded, "takes"> & {
+  /** The engine under what a protected sheet refuses: for commands sent together that must be done in one frame, none of them waiting for that answer. */
+  under: Control;
+};
 
 export function pageEngine<Raw extends Control>(engine: Raw, kind: Kind): PageEngine<Raw> {
   const raw: Raw = Object.assign(Object.create(engine) as Raw, { execute: waitingRoom((command, parameters) => engine.execute(command, parameters)) });
   const undone = oneUndo(raw, kind);
   const over = (control: Control): Guarded => (kind === "xlsx" ? guarded(control, raw) : { execute: control.execute, takes: async () => true });
   const { execute, takes } = over({ execute: (command, parameters) => raw.execute(command, parameters) });
-  return Object.assign(Object.create(engine) as Raw, { execute, takes, one: (under?: string) => over(undone.one(under)), step: undone.step, holds: undone.holds });
+  const under: Control = { execute: (command, parameters) => raw.execute(command, parameters) };
+  const one = (named?: string) => over(undone.one(named));
+  return Object.assign(Object.create(engine) as Raw, { execute, takes, under, one, step: undone.step, holds: undone.holds });
 }
 
 /** The engine for one thing done (oneUndo.ts), where the control is the page's; itself where it is none of it. */

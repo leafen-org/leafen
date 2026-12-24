@@ -12,7 +12,7 @@
   "viewsLabel": "Kitabxana görünüşləri",
   "moreViews_one": "Daha {{count}}…",
   "moreViews_other": "Daha {{count}}…",
-  "searchViews": "Görünüş axtar...",
+  "searchViews": "Görünüş axtar…",
   "columns": {
     "name": "Səhifə adı",
     "creator": "Yaradan",
@@ -29,20 +29,20 @@
   "table": "{{view}} səhifələri",
   "emptyViews": {
     "favorites": {
-      "title": "Favorit səhifələriniz burada görünəcək",
-      "body": "Səhifəni favoritlərə əlavə edin – iş sahənizin hər yerindən ona tez çatın"
+      "title": "Hələ sevimlilər yoxdur",
+      "body": "Səhifəni sevimlilərə əlavə edin — iş sahənizin hər yerindən ona tez çatın"
     },
     "shared": {
-      "title": "Paylaşılan səhifələriniz burada görünəcək",
-      "body": "İş sahənizdə başqaları ilə paylaşdığınız səhifələr burada görünür."
+      "title": "Hələ paylaşılan səhifə yoxdur",
+      "body": "İş sahənizdə başqaları ilə paylaşdığınız səhifələr burada görünür"
     },
     "recents": {
-      "title": "Son ziyarət etdiyiniz səhifələr burada görünəcək",
-      "body": "Açdığınız səhifələr burada görünür, onlara qayıtmaq asandır."
+      "title": "Hələ son səhifə yoxdur",
+      "body": "Açdığınız səhifələr burada görünür, onlara qayıtmaq asandır"
     },
     "private": {
-      "title": "Şəxsi səhifələriniz burada görünəcək",
-      "body": "Leafen-də şəxsi səhifə onu paylaşana qədər yalnız sizin üçündür."
+      "title": "Hələ şəxsi səhifə yoxdur",
+      "body": "Leafen-də şəxsi səhifə onu paylaşana qədər yalnız sizin üçündür"
     },
     "createPage": "Yeni səhifə yarat"
   },
@@ -53,8 +53,8 @@
   "showMore": "Daha çox göstər",
   "loadFailed": "Səhifələri kimin yaratdığını və onlara nə vaxt baxdığınızı yükləmək mümkün olmadı.",
   "columnMenu": "{{name}} sütunu",
-  "sort": "Çeşidlə",
-  "wrapContent": "Məzmunu sar",
+  "sort": "Sırala",
+  "wrapContent": "Məzmunu sətirlərə böl",
   "sortText": {
     "ascending": "A → Z sırala",
     "descending": "Z → A sırala"
@@ -71,19 +71,18 @@
   "viewSettings": "Görünüş parametrləri",
   "closeSettings": "Bağla",
   "back": "Geri",
-  "propertyVisibility": "Xüsusiyyətlərin görünürlüğü",
+  "propertyVisibility": "Xüsusiyyətlərin görünürlüyü",
   "searchProperties": "Xüsusiyyət axtar…",
   "shownInTable": "Cədvəldə göstərilir",
   "hiddenInTable": "Cədvəldə gizli",
   "hideAll": "Hamısını gizlət",
   "showAll": "Hamısını göstər",
-  "hideProperty": "{{name}} gizlət",
-  "showProperty": "{{name}} göstər",
-  "openRow": "{{title}} aç",
+  "hideProperty": "Gizlət: {{name}}",
+  "showProperty": "Göstər: {{name}}",
+  "openRow": "{{title}} səhifəsini aç",
   "addPageInside": "İçərinə səhifə əlavə et",
   "filter": "Filtr",
   "addFilter": "Filtr əlavə et",
-  "closeFilterMenu": "Filtr menyusunu bağla",
   "group": "Qruplaşdır",
   "noGrouping": "Yoxdur",
   "includeArchived": "Arxivlənmiş səhifələri daxil et",
@@ -97,11 +96,11 @@
   "teamspaceHandle": "{{name}} komanda sahəsini köçürmək üçün sürükləyin",
   "rowHandle": "Yerini dəyişmək üçün sürükləyin, menyunu açmaq üçün klikləyin",
   "manualSort": {
-    "question": "Əl ilə çeşidləməyə keçilsin?",
-    "yes": "Bəli, əl ilə çeşidləmədən istifadə et.",
-    "no": "Xeyr, son redaktəyə görə çeşidləməni saxlayın."
+    "question": "Əl ilə sıralamaya keçilsin?",
+    "yes": "Bəli, əl ilə sıralamadan istifadə et.",
+    "no": "Xeyr, son redaktəyə görə sıralamanı saxla."
   },
-  "teamspaceSettings": "{{name}} ayarları və üzvləri",
+  "teamspaceSettings": "{{name}} parametrləri və üzvləri",
   "newTeamspace": "Yeni komanda sahəsi",
   "openTeamspace": "{{name}} səhifələrini göstər",
   "addTeamspacePage": "Yenisini əlavə et",
@@ -114,8 +113,8 @@
   "editView": "Görünüşü redaktə et",
   "hideSidebarSection": "Bölməni yan paneldə gizlət",
   "showSidebarSection": "Bölməni yan paneldə göstər",
-  "viewOptions": "{{name}} görünüşü seçimləri",
-  "moveView": "{{name}} görünüşünü köçürün",
+  "viewOptions": "{{name}} görünüşünün seçimləri",
+  "moveView": "{{name}} görünüşünü köçür",
   "selection": {
     "count_one": "{{count}} seçilib",
     "count_other": "{{count}} seçilib",
@@ -127,10 +126,10 @@
     "removeRecent": "Son istifadə olunanlardan çıxar",
     "copyLinks": "Hamısının linklərini kopyala",
     "couldntRemoveRecent": "Son istifadə olunanlardan çıxarıla bilmədi",
-    "select": "{{title}} seç",
+    "select": "Seç: {{title}}",
     "selectAll": "Hamısını seç",
     "moveTeamspacesTop": "Komanda sahələrinin yuxarısına köçür",
-    "moveFavoritesTop": "Favoritlərin yuxarısına köçür",
+    "moveFavoritesTop": "Sevimlilərin yuxarısına köçür",
     "movePrivateTop": "Şəxsi bölmənin yuxarısına köçür",
     "searchActions": "Əməliyyatları axtar"
   },
@@ -166,7 +165,7 @@
     "noMatch": "Sənəd tapılmadı",
     "loadFailed": "Sənədləri yükləmək alınmadı",
     "loading": "Sənədlər yüklənir…",
-    "open": "{{name}} aç",
+    "open": "Aç: {{name}}",
     "newDocument": "Yeni sənəd",
     "where": "Yer",
     "homeTitle": "Sənədlər",
@@ -176,7 +175,7 @@
     "pageLocked": "O səhifə kilidlidir, ona görə orada sənəd yaratmaq mümkün deyil. Əvvəlcə səhifənin yuxarısındakı “Kilidli” bölməsindən kilidini açın.",
     "untitled": {
       "docx": "Adsız sənəd",
-      "xlsx": "Adsız cədvəl",
+      "xlsx": "Adsız elektron cədvəl",
       "pptx": "Adsız təqdimat",
       "hwpx": "Adsız Hangul sənədi"
     }

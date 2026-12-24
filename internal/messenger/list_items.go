@@ -11,7 +11,6 @@ import (
 
 	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/listdoc"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -41,33 +40,6 @@ func (w *web) asDoc(ctx context.Context, me caller, items []store.ListItem) ([]l
 	return docs, nil
 }
 
-// itemObject is an item as Slack's methods answer it.
-func itemObject(list string, columns []listdoc.Column, item listdoc.Item) map[string]any {
-	fields := []map[string]any{}
-	for _, column := range columns {
-		if value := item.Cell(column); len(value) > 0 {
-			fields = append(fields, column.Cell(value))
-		}
-	}
-	object := map[string]any{"id": item.ID, "list_id": list, "date_created": item.CreatedAt, "created_by": item.CreatedBy,
-		"updated_by": item.UpdatedBy, "updated_timestamp": strconv.FormatInt(item.UpdatedAt, 10), "fields": fields}
-	if item.Parent != "" {
-		object["parent_record_id"] = item.Parent
-	}
-	if item.Archived {
-		object["archived"] = true
-	}
-	return object
-}
-
-func itemObjects(list string, columns []listdoc.Column, items []listdoc.Item) []map[string]any {
-	objects := make([]map[string]any, 0, len(items))
-	for _, item := range items {
-		objects = append(objects, itemObject(list, columns, item))
-	}
-	return objects
-}
-
 // number reads a whole number a call gives, or what stands for none.
 func number(call *slackapi.Call, name string, none int) (int, error) {
 	switch value := call.Args[name].(type) {
@@ -91,7 +63,7 @@ func number(call *slackapi.Call, name string, none int) (int, error) {
 // listNames are what the people, channels and files in items' cells are
 // called, as the caller may know them.
 func (w *web) listNames(ctx context.Context, me caller, columns []listdoc.Column, items []listdoc.Item) (listdoc.Names, error) {
-	names := listdoc.Names{Users: map[string]string{}, Channels: map[string]string{}, Files: map[string]string{}}
+	names := listdoc.Names{Users: map[string]string{}, Channels: map[string]string{}, Files: map[string]string{}, Viewer: me.user.ID}
 	everyone, err := w.people.named(ctx, me)
 	if err != nil {
 		return names, err
@@ -153,12 +125,12 @@ func (w *web) itemsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	list, err := w.listObject(ctx, open, people)
+	facts, err := w.listFacts(ctx, open, people)
 	if err != nil {
 		return nil, err
 	}
 	objects := itemObjects(open.file.ID, open.list.Columns, docs)
-	return slackapi.Result{"list": list, "record": objects[0], "subtasks": objects[1:]}, nil
+	return slackapi.Answer(listItemInfoAnswer{List: w.listObject(ctx, open, people, facts), Record: objects[0], Subtasks: objects[1:]}), nil
 }
 
 // itemsAssigned are the items assigned to the caller in every list they may
@@ -193,7 +165,7 @@ func (w *web) itemsAssigned(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	objects, lists := []map[string]any{}, map[string]any{}
+	objects, lists := []listRecordWire{}, map[string]assignedListWire{}
 	open := map[string]openList{}
 	for i, one := range found {
 		list, known := open[one.ListID]
@@ -202,11 +174,11 @@ func (w *web) itemsAssigned(ctx context.Context, call *slackapi.Call) (slackapi.
 				return nil, err
 			}
 			open[one.ListID] = list
-			lists[one.ListID] = map[string]any{"title": list.file.Title, "schema": list.list.Columns}
+			lists[one.ListID] = assignedListWire{Title: list.file.Title, Schema: filled(list.list.Columns)}
 		}
 		objects = append(objects, itemObject(one.ListID, list.list.Columns, docs[i]))
 	}
-	return slackapi.Result{"items": objects, "lists": lists, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(listItemsAssignedAnswer{Items: objects, Lists: lists, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
 // itemsChanged tells whoever has a list open which of its items changed and
@@ -217,7 +189,7 @@ func (w *web) itemsChanged(ctx context.Context, open openList, changed []store.L
 		return nil, err
 	}
 	w.lists.settleSoon(open.file.ID)
-	w.tellWatching(ctx, open.me, open.file, realtime.Event{"type": "list_items_changed", "list_id": open.file.ID, "items": docs, "gone": gone})
+	w.tellWatching(ctx, open.me, open.file, listEvent(listItemsChangedEventWire{Type: listItemsChangedEvent, ListID: open.file.ID, Items: docs, Gone: gone}))
 	return docs, nil
 }
 
@@ -314,7 +286,7 @@ func (w *web) itemsCreate(ctx context.Context, call *slackapi.Call, places listd
 	for _, item := range docs {
 		w.itemHappened(ctx, open, item, true, nil)
 	}
-	return slackapi.Result{"item": itemObject(open.file.ID, open.list.Columns, docs[0])}, nil
+	return slackapi.Answer(listItemMadeAnswer{Item: itemObject(open.file.ID, open.list.Columns, docs[0])}), nil
 }
 
 // newItem keeps an item as a new one of the caller's.
@@ -328,7 +300,9 @@ func (w *web) newItem(writer *store.Writer, open openList, item store.ListItem) 
 }
 
 // itemsUpdate puts values in cells, all or none of them; a cell of a row to
-// be made (row_id_to_create) makes it, those naming one such row together.
+// be made (row_id_to_create) makes it, those naming one such row together. A
+// cell that says what it held (was) is set only while it holds that still: a
+// change taken back never writes over someone else's.
 func (w *web) itemsUpdate(ctx context.Context, call *slackapi.Call, places listdoc.Places) (slackapi.Result, error) {
 	open, err := w.list(ctx, call, "list_id", "write")
 	if err != nil {
@@ -377,10 +351,15 @@ func (w *web) itemsUpdate(ctx context.Context, call *slackapi.Call, places listd
 				return found(err, "row_not_found")
 			}
 			before, was := named(list.Columns, item), maps.Clone(item.Cells)
-			for _, one := range byRow[row] {
+			asked := slices.DeleteFunc(slices.Clone(byRow[row]), func(one cell) bool { return !one.stands(item) })
+			for _, one := range asked {
 				if err := w.setCell(ctx, open, &item, one, places); err != nil {
 					return err
 				}
+			}
+			if len(asked) == 0 {
+				changed, set = append(changed, item), append(set, nil)
+				continue
 			}
 			columns := []string{}
 			for _, column := range list.Columns {
@@ -411,33 +390,47 @@ func (w *web) itemsUpdate(ctx context.Context, call *slackapi.Call, places listd
 	for at, item := range docs {
 		w.itemHappened(ctx, open, item, made[rows[at]], set[at])
 	}
-	blind, err := w.cannotOpen(ctx, open, changed)
+	blind, err := w.blindIn(ctx, open, changed)
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"items": itemObjects(open.file.ID, open.list.Columns, docs), "without_access": blind}, nil
+	if flag(call, "bare") {
+		return slackapi.Answer(listItemsUpdatedBareAnswer{Items: docs, WithoutAccess: blind}), nil
+	}
+	return slackapi.Answer(listItemsUpdatedAnswer{Items: itemObjects(open.file.ID, open.list.Columns, docs), WithoutAccess: blind}), nil
 }
 
-// cannotOpen are the people items name who may not open their list: whoever
+// blindIn are the people items name who may not open their list: whoever
 // named them is asked to share it with them.
-func (w *web) cannotOpen(ctx context.Context, open openList, items []store.ListItem) ([]string, error) {
-	blind := []string{}
+func (w *web) blindIn(ctx context.Context, open openList, items []store.ListItem) ([]string, error) {
+	people := []string{}
 	for _, item := range items {
-		for _, id := range named(open.list.Columns, item) {
-			if slices.Contains(blind, id) {
-				continue
-			}
-			person, err := open.me.data.PersonByID(ctx, open.me.workspace, id)
-			if errors.Is(err, store.ErrNotFound) {
-				continue
-			} else if err != nil {
-				return nil, err
-			}
-			if access, err := open.me.data.FileAccess(ctx, person.PK, open.file.PK); err != nil {
-				return nil, err
-			} else if access == "" {
-				blind = append(blind, id)
-			}
+		people = append(people, named(open.list.Columns, item)...)
+	}
+	return w.cannotOpen(ctx, open, people)
+}
+
+// cannotOpen are those of some people who may not open a list, each once.
+func (w *web) cannotOpen(ctx context.Context, open openList, people []string) ([]string, error) {
+	blind, seen := []string{}, map[string]bool{}
+	for _, id := range people {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		person, err := open.me.data.PersonByID(ctx, open.me.workspace, id)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return nil, err
+		}
+		// Who left has nothing shared with them: named in an item again, by one
+		// put back or an undo, nobody is asked for them.
+		if err != nil || !person.Here() || person.Deactivated {
+			continue
+		}
+		if access, err := open.me.data.FileAccess(ctx, person.PK, open.file.PK); err != nil {
+			return nil, err
+		} else if access == "" {
+			blind = append(blind, id)
 		}
 	}
 	return blind, nil
@@ -445,7 +438,7 @@ func (w *web) cannotOpen(ctx context.Context, open openList, items []store.ListI
 
 // assignedRecord is the item an activity is about, with its list's title;
 // nil when it or its list is gone, or the caller may no longer open it.
-func (w *web) assignedRecord(ctx context.Context, me caller, activity store.Activity) (map[string]any, error) {
+func (w *web) assignedRecord(ctx context.Context, me caller, activity store.Activity) (*listRecordNamedWire, error) {
 	detail := struct{ List, Item string }{}
 	if err := json.Unmarshal([]byte(activity.Detail), &detail); err != nil {
 		return nil, nil
@@ -467,5 +460,5 @@ func (w *web) assignedRecord(ctx context.Context, me caller, activity store.Acti
 		return nil, err
 	}
 	name := listdoc.Primary(list.Columns)
-	return map[string]any{"id": item.ID, "list_id": file.ID, "list_title": file.Title, "text": name.Text(item.Cells[name.ID], listdoc.Names{})}, nil
+	return &listRecordNamedWire{ID: item.ID, ListID: file.ID, ListTitle: file.Title, Text: name.Text(item.Cells[name.ID], listdoc.Names{})}, nil
 }

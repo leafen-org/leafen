@@ -7,26 +7,25 @@ import type { DatabasePropertyConversion } from "@/databasePropertyConversionWir
 import { graphViewUpdates, type ContentGraph, type GraphOperation, type GraphProperty, type GraphView } from "@/contentGraph";
 import { viewsShownAgain, viewsShownBy } from "@/lib/viewShownFallback";
 import { changingHere } from "@/lib/rowsChangedHere";
-import { graphViewStepCommand, graphViewStepDeletes, graphViewStepOf, graphViewStepPages } from "@/lib/graphViewSteps";
+import { graphViewStepCommand, graphViewStepDeletes, graphViewStepKey, graphViewStepOf, graphViewStepPages } from "@/lib/graphViewSteps";
 import { propertiesChangedAlongside, propertiesMadeAsSteps, putPropertiesBack, type PropertiesChangedAlongside } from "@/lib/graphPropertySteps";
 import type { GraphOperationChange } from "@/lib/nativeGraphAuthority";
 import { sayGraphChangeRefusal } from "@/lib/graphChangeRefusal";
+import { noteRefusedBlocks } from "@/lib/ygoRecoveryRefusedBlocks";
 import { changesReadWhole, collectAuthenticatedContentGraph as collectGraph, collectContentGraphChanges, withChangedRows, withSameItemsKept } from "@/lib/authenticatedContentGraph";
 import { createNativeContentGraphWriteCoordinator } from "@/lib/nativeContentGraphWriteCoordinator";
-import { sendRemadeWhenRefused } from "@/lib/blockChangeRemade";
+import { showDrawnGraph } from "@/lib/blockChangeRemade";
 import { advanceGraphRevision, readBehindShown, readNotBehind } from "@/lib/graphRevision";
-import { keptDatabaseStartRefusal } from "@/lib/databaseStartRefusal";
-import { keepContentGraphChange } from "@/lib/contentGraphSend";
+import { keepContentGraphChange, sendContentGraphChange } from "@/lib/contentGraphSend";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
-import { keptChangeRefusalSink, keptChangeRefusedMessage } from "@/lib/nativePageMutationFailure";
+import { sayKeptChangeRefused } from "@/lib/keptChangeRefusalSaid";
 import type { ToastAction } from "@/lib/toastStackView";
 import type { Session } from "@/types";
-import { productLockRefusalReason } from "@/lib/productErrorPresentation";
 import { dependencyShiftNoticesLeave, madeRowShiftStep, sayDependencyShift } from "@/lib/dependencyShiftNotice";
 import { noteRowPropertiesRedone } from "@/components/database/rowPropertyRedo";
 import { relatedChoicesOf, type RelatedChoices } from "@/lib/relatedPropertyDeletion";
 import { withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
-import { nothingWhileAway } from "@/lib/serverReach";
+import { nothingReadAgain } from "@/lib/readDenial";
 import { advanceContentGraphWriteScope, matchesContentGraphWriteScope, type ContentGraphWriteScope } from "./contentGraphWriteScope";
 
 // After a property type change converts cells, the editor offers to undo
@@ -188,19 +187,12 @@ export function useContentGraphWrites({
         settleToolbarDataSources(operations);
         // A property change the server refused says why; text refused with a block change, its room (graphChangeRefusal.ts).
         sayGraphChangeRefusal(setMessage, error, operations, wordsRode, failedPageId);
-		const visiblePageId = scopeRef.current.pageId;
-		if (!visiblePageId) return;
-        // Read again when a later change drawn meanwhile left it behind (lib/graphRevision.ts).
-        const refreshed = await readNotBehind(graphRevision, () => collectGraph(
-          session,
-			visiblePageId,
-			(next) => { if (isCurrentGeneration(generation)) setGraph(next); },
-			() => isCurrentGeneration(generation),
-        ));
-        if (refreshed && isCurrentPage(visiblePageId, generation)) {
-          graphRevision.current = refreshed.snapshotRevision;
-          onAccess(refreshed.canEdit !== false, refreshed.canSuggest === true);
-        }
+        // Its new lines' words stay in the page's copy here, and are offered to copy as the app next starts.
+        noteRefusedBlocks(session.user.id, { error, pageId: failedPageId, written: { operations } });
+        const visiblePageId = scopeRef.current.pageId;
+        // Read again once what was made after it is answered (readSettled), not before: a read that stood in for the
+        // page took the lines still waiting to be sent, and what was typed in them, off the screen.
+        if (visiblePageId) void rereadGraph(visiblePageId);
       },
       onKept: (pageId, operations, generation, outcome, mutationId) => {
         if (!isCurrentGeneration(generation)) return;
@@ -360,36 +352,30 @@ export function useContentGraphWrites({
         keepContentGraphChange(mutationOutbox, pageId, mutationId, operations, text, ahead).catch(() => undefined)
       ) : undefined,
       // A change is kept in the outbox first and goes out after every older one, waiting there for a server out of
-      // reach, on screen; refused for naming what the page doesn't hold, it is made again once (blockChangeRemade.ts).
-      write: sendRemadeWhenRefused(session, (pageId) => scopeRef.current.pageId === pageId ? graphRef.current : null),
+      // reach, on screen; refused for naming what the page doesn't hold, it is made again there (blockChangeRemade.ts).
+      write: (pageId, mutationId, operations, signal, text) => sendContentGraphChange(session, pageId, operations, { mutationId, signal, ...text }),
     });
-    // A kept change the server refused once it could be reached: say so (a lock's refusal with what it let go:
-    // useLockRefusedKeptNotice; one a later change elsewhere overtook, until closed: keptChangeRefusalSink) and show
-    // what the server holds; one of a page not open is said too, as the outbox dropped it (2026-11-13: one whose page was gone stayed silent).
+    // A kept change the server refused once it could be reached is said (keptChangeRefusalSaid.ts), and the page shown
+    // shows what the server holds.
+    const stopDrawn = showDrawnGraph((pageId) => scopeRef.current.pageId === pageId ? graphRef.current : null);
     const stopLane = mutationOutbox?.subscribeGraphLane((event) => {
       if (event.kind === "merged" && event.pageId === scopeRef.current.pageId) {
         void reread(event.pageId);
         return;
       }
       if (event.kind !== "rejected") return;
-      // A page's database start is said once, as that, by its sender where one is left (databaseStartRefusal.ts).
-      const start = event.settings ? null : keptDatabaseStartRefusal(event.pageId, event.written);
-      if (start) setMessage(start, "error");
-      if (event.pageId !== scopeRef.current.pageId) {
-        if (start === null) keptChangeRefusalSink(setMessage, event.error)(keptChangeRefusedMessage(event.error), "error");
-        return;
-      }
-      if (start === null && !productLockRefusalReason(event.error)) sayGraphChangeRefusal(keptChangeRefusalSink(setMessage, event.error), event.error, [], false, event.pageId);
-      void reread(event.pageId);
+      const shown = event.pageId === scopeRef.current.pageId;
+      sayKeptChangeRefused(session, event, shown, setMessage);
+      if (shown) void reread(event.pageId);
     });
     // After the server changes a page on its own, publish the page's complete graph so the editor shows what the server now holds,
     // once it holds the reader's own changes too; one a later change drawn meanwhile left behind is read again (lib/graphRevision.ts).
-    // Without the server it reads nothing, as does `follow`: the page reads again as its connection comes back, and what only starts them holds no refusal unheard.
+    // Without the server, or with the page gone, it reads nothing, as does `follow` (lib/readDenial.ts): what only starts them holds no refusal unheard.
     const rereadGraph = async (pageId: string) => {
       const generation = scopeRef.current.generation;
       const refreshed = await readNotBehind(graphRevision, () => coordinator.readSettled(pageId, () => collectGraph(
         session, pageId, null, () => isCurrentPage(pageId, generation),
-      )).catch(nothingWhileAway));
+      )).catch(nothingReadAgain));
       if (!refreshed || !isCurrentPage(pageId, generation)) return null;
       // Copies drawn here that the server is still making stay (copiesOnTheirWay.ts).
       setGraph((current) => withSameItemsKept(current, withCopiesOnTheirWay(refreshed.graph)));
@@ -408,7 +394,7 @@ export function useContentGraphWrites({
       const generation = scopeRef.current.generation;
       const read = await coordinator.readSettled(pageId, () => collectContentGraphChanges(
         session, pageId, graphRevision.current, () => isCurrentPage(pageId, generation),
-      ), "own").catch(nothingWhileAway);
+      ), "own").catch(nothingReadAgain);
       if (!read || !isCurrentPage(pageId, generation)) return false;
       if (readBehindShown(graphRevision, read.snapshotRevision)) return true;
       // Databases it shows now whose rows it doesn't hold, or a block after one it doesn't hold, come with the whole graph.
@@ -462,7 +448,7 @@ export function useContentGraphWrites({
       const pages = step && graphViewStepPages(whole.graph, whole.pageId ?? pageId, whole.operations, step);
       if (!step || !pages || !isCurrentPage(pages.views, generation)) return written;
       viewStepsSent += 1;
-      const key = `view-step/${step.views.map(({ before, after }) => (after ?? before)?.id).join(",")}/${viewStepsSent}`;
+      const key = graphViewStepKey(step, viewStepsSent);
       void (graphViewStepDeletes(step) ? Promise.resolve(true) : written).then((saved) => {
         if (!saved || !isCurrentPage(pages.views, generation)) return;
         const { deleteProperties } = propertySteps(pages.views, generation);
@@ -481,6 +467,7 @@ export function useContentGraphWrites({
       ...coordinator,
       dispose: () => {
         stopLane?.();
+        stopDrawn();
         coordinator.dispose();
       },
       commit,

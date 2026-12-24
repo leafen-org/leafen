@@ -12,6 +12,8 @@
 // is only let go of. Kept for the person who made it (shared-web writtenHere.ts): counted, and asked about, before
 // they sign out, and gone with a sign-out by hand.
 import { loadSession } from "@leafen/shared-web/authSessionStore";
+import { browserSha256, randomUUID } from "@leafen/shared-web/browserCrypto";
+import { sendsWhatWaits } from "@leafen/shared-web/serverMoved";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { changeWrittenEntries, readWrittenEntry, writtenEntries } from "@leafen/shared-web/writtenHere";
 import { uploadFile } from "./api";
@@ -19,8 +21,9 @@ import type { FileResource } from "./filesWire.generated";
 import { copyName } from "./copyName";
 import { enteredOver } from "./enteredCells";
 import { renewEvery } from "./hold";
-import { newId } from "./ids";
 import { lockGone, openHere, whereFree } from "./lockName";
+import { takenAlong } from "./keptBeside";
+import { opensWhatWaits } from "./leftOpened";
 import { keepApart, sayKeptApart } from "./reopen";
 import { officeJson } from "./shownNames";
 import { keepInCopy, type Copied } from "./unsentCopies";
@@ -82,7 +85,7 @@ export const keeps = (): number => times;
 export const keptHere = (): boolean => !notKept.size;
 
 /** Keeps what the person's editor has of a file on this device, where no save of it can go now: whether it is kept. */
-export async function keepHere(user: string, fileId: string, lock: string, { bytes, over, byItself }: Unsent, save = newId()): Promise<boolean> {
+export async function keepHere(user: string, fileId: string, lock: string, { bytes, over, byItself, locale }: Unsent, save = randomUUID()): Promise<boolean> {
   if (!user || !fileId) return false;
   // Its own bytes, not a view of more: a view would keep all the buffer it is of.
   const own = bytes.byteLength === bytes.buffer.byteLength ? bytes : bytes.slice();
@@ -91,7 +94,7 @@ export async function keepHere(user: string, fileId: string, lock: string, { byt
   const kept = await changeWrittenEntries<Left>(NAME, user, [fileId], (all) => {
     const before = all[fileId];
     if (before && !before.by) all[earlierAs(fileId, before.save)] = before;
-    all[fileId] = { bytes: own, over, byItself, save, lock, name: nameOf(fileId), by: user };
+    all[fileId] = { bytes: own, over, byItself, locale, save, lock, name: nameOf(fileId), by: user };
   });
   if (!kept) return notKept.add(fileId), false;
   times += 1;
@@ -102,7 +105,7 @@ export async function keepHere(user: string, fileId: string, lock: string, { byt
 
 /** Keeps the person's saves on the device until the drive has them (wopi.ts `save` with `keep`): theirs, whoever is signed in by then (whose.ts). */
 export const keepWhileSent = (user: string): KeepWhileSent => async (fileId, lock, unsent, send, goesOn) => {
-  const save = newId();
+  const save = randomUUID();
   const sent = goesOn ? send(save) : null;
   void sent?.catch(() => undefined);
   await keepHere(user, fileId, lock, unsent, save);
@@ -162,7 +165,7 @@ async function earlierKept(user: string): Promise<[string, Left][]> {
 export async function takeEarlier(user: string, { save, name, type }: Earlier): Promise<Copied | null> {
   const [entry, left] = (await earlierKept(user)).find(([, one]) => isEarlier(one, save)) ?? [];
   if (!entry || !left || !signedInAs(user)) return null;
-  const made = await uploadFile(new File([left.bytes as BlobPart], copyName(name), { type }));
+  const made = await uploadFile(new File([left.bytes as BlobPart], copyName(name), { type }), undefined, await takenAlong(fileOfEntry(entry)));
   await letGoEarlier(user, entry, save);
   return { id: made.id, name: made.name };
 }
@@ -189,25 +192,35 @@ export async function withLeft(fileId: string, opened: Opened, file: Host): Prom
   if (!opened.canWrite || (opened.editing && !opened.editing.me)) return file;
   const left = await readWrittenEntry<Left>(NAME, person(), fileId);
   if (!left?.bytes || !left.by || (await openHere(fileId))) return file;
-  return { ...file, content: async () => ({ version: left.over, bytes: left.bytes, changed: true }) };
+  return { ...file, content: async () => ({ version: left.over, bytes: left.bytes, changed: true, locale: left.locale }) };
 }
 
-const hex = (digest: ArrayBuffer) => Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 export const same = (one: Uint8Array, other: Uint8Array): boolean => one.length === other.length && one.every((byte, at) => byte === other[at]);
 
+/** The file's newest version as the drive gives it; null where it can't be had, or isn't as long as `size`, asked first. */
+async function newest(fileId: string, size: number): Promise<Uint8Array | null> {
+  const at = `/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`;
+  const facts = await fetchSignedIn(`${at}&fields=size`).catch(() => null);
+  const long = facts?.ok ? ((await facts.json().catch(() => null)) as { size?: string } | null)?.size : undefined;
+  if (Number(long) !== size) return null;
+  const response = await fetchSignedIn(`${at}&alt=media`).catch(() => null);
+  const taken = response?.ok ? await response.arrayBuffer().catch(() => null) : null;
+  return taken && new Uint8Array(taken);
+}
+
 /**
- * Whether the file's newest version in the drive is these bytes: by its checksum, where this browser makes one (a
- * page it calls secure), else by its content, where it is open (`file`); false where neither can be told.
+ * Whether the file's newest version in the drive is these bytes: by its checksum, where this browser makes one, else —
+ * at a plain http address, or of a file with none — by its content; false where neither can be told.
  */
 async function inDrive(fileId: string, bytes: Uint8Array, file?: Host): Promise<boolean> {
-  const digest = await crypto.subtle?.digest("SHA-256", bytes as BufferSource).catch(() => null);
+  const digest = await browserSha256(bytes);
   if (digest) {
     const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=sha256Checksum`).catch(() => null);
     const sum = response?.ok ? ((await response.json().catch(() => null)) as { sha256Checksum?: string } | null)?.sha256Checksum : undefined;
-    if (sum) return sum === hex(digest);
+    if (sum) return sum === digest;
   }
-  const now = file ? await file.content().catch(() => null) : null;
-  return Boolean(now && same(now.bytes, bytes));
+  const now = file ? (await file.content().catch(() => null))?.bytes : await newest(fileId, bytes.length);
+  return Boolean(now && same(now, bytes));
 }
 
 /**
@@ -251,12 +264,12 @@ async function sendLeft(user: string, fileId: string, opening: boolean): Promise
     const name = left.name || fileId;
     // Out of the person's reach now: what they changed is in a copy of their own, or waits for one (unsentCopies.ts).
     const inOwn = async () => {
-      if ((await keepInCopy(user, fileId, left.bytes, name, typeOf(name))) !== "lost") await done();
+      if ((await keepInCopy(user, fileId, left.bytes, name, typeOf(name), left.locale)) !== "lost") await done();
     };
     if (!opened) return inOwn();
     const file = host(opened);
     const apart = async () => {
-      const copied = await keepApart(file, left.bytes, name, typeOf(name), user).catch(() => "");
+      const copied = await keepApart(file, left.bytes, name, typeOf(name), user, left.locale).catch(() => "");
       if (!copied) return inOwn();
       if (opening) sayKeptApart(fileId);
       await done();
@@ -267,7 +280,7 @@ async function sendLeft(user: string, fileId: string, opening: boolean): Promise
     // Kept while it goes, as an open editor keeps it: a large file on a slow line takes minutes.
     const keep = window.setInterval(() => void file.refresh(left.lock).catch(() => null), renewEvery);
     try {
-      const { version } = await file.save(left.lock, left.bytes, { from: { version: left.over, bytes: left.bytes, changed: true }, byItself: left.byItself });
+      const { version } = await file.save(left.lock, left.bytes, { from: { version: left.over, bytes: left.bytes, changed: true }, byItself: left.byItself, locale: left.locale });
       await enteredOver(user, fileId, left.over, version);
       await done();
     } catch (error) {
@@ -310,7 +323,13 @@ export function sendLeftSaves(user: string, opening = ""): () => void {
   all();
   told?.addEventListener("message", heard);
   window.addEventListener("online", all);
+  // What only a file's opening sends is sent so too then, behind what else goes.
+  const moved = sendsWhatWaits(async () => {
+    all();
+    void opensWhatWaits(user, opening).catch(() => undefined);
+  });
   return () => {
+    moved();
     told?.removeEventListener("message", heard);
     window.removeEventListener("online", all);
   };

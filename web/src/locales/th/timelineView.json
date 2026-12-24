@@ -10,7 +10,7 @@
     "day": "วัน",
     "week": "สัปดาห์",
     "month": "เดือน",
-    "bi_week": "รายปักษ์",
+    "bi_week": "2 สัปดาห์",
     "quarter": "ไตรมาส",
     "year": "ปี",
     "5_years": "5 ปี"
@@ -25,7 +25,7 @@
     "nextRange": "ช่วงถัดไป",
     "showTable": "แสดงตาราง",
     "hideTable": "ซ่อนตาราง",
-    "createInCanvas": "ใหม่"
+    "createInCanvas": "สร้าง"
   },
   "table": {
     "ariaLabel": "ตารางไทม์ไลน์",

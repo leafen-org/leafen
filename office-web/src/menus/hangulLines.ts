@@ -1,10 +1,10 @@
 // What the Hangul editor's menu bar and toolbar are made of: lines that run
 // rhwp-studio's own commands (its menus' `data-cmd`s) through its automation
 // surface, and the office's few of its own the studio's toolbox does without
-// a command (ext:leafen-…, studio-menus.js in the app). A line the original
-// has a name for takes the original's; one it hasn't, the studio's own name
-// for its command, in the screen's language. A line is greyed where the
-// studio's own menu would grey it.
+// a command (ext:leafen-…, studio-menus.js in the app). A line the office has a
+// name for takes the office's; one it hasn't, the studio's own name for its
+// command, in the screen's language. A line is greyed where the studio's own
+// menu would grey it.
 import coverage from "./hangul-command-coverage.json";
 import type { MessageKey } from "../i18n";
 import type { Here, Line } from "./types";
@@ -51,22 +51,22 @@ export const greyed = (command: string) => (here: Here) => viewOf(here).enabled?
 /** Ticked where the studio's own menu marks its line. */
 export const ticked = (command: string) => (here: Here) => Boolean(viewOf(here).on?.[command]);
 
-/** A line the original names, running a command of the studio's. */
+/** A line the office names, running a command of the studio's. */
 export const studio = (label: MessageKey, command: string, params?: object, more: Partial<Exclude<Line, "line">> = {}): Line =>
   ({ label, do: (doing) => doing.run(command, params), off: greyed(command), keys: studioKeys(command), ...more });
 
-/** The lines the original has no name for, named as the studio names them. */
+/** The lines the office has no name for, named as the studio names them. */
 export const studioLines = (korean: boolean) => (command: string, params?: object, more: Partial<Exclude<Line, "line">> = {}): Line =>
   ({ label: "menu.item", text: studioName(command, korean), do: (doing) => doing.run(command, params), off: greyed(command), keys: studioKeys(command), ...more });
 
-/** Line spacing as the original lists it, as the studio's paragraph shape has it: a percentage of the line. */
+/** Line spacing as the studio's paragraph shape has it: a percentage of the line. */
 export const spacingValues: [MessageKey | null, string, number][] = [["format.single", "", 100], [null, "1.15", 115], [null, "1.5", 150], ["format.double", "", 200]];
 export const spacingOn = (value: number) => (here: Here) => {
   const para = viewOf(here).para;
   return para?.lineSpacingType === "Percent" && para.lineSpacing === value;
 };
 
-/** The space the original adds before or after a paragraph (12pt), as the studio stores a paragraph's lengths: twice its HWPUNITs. */
+/** The space added before or after a paragraph (12pt), as the studio stores a paragraph's lengths: twice its HWPUNITs. */
 export const paragraphSpace = 12 * 100 * 2;
 
 /** The marks the studio's own bulleted lists offer, as its toolbox's list of them. */

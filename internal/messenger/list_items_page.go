@@ -11,15 +11,15 @@ import (
 
 // A page of a list's items holds up to the number asked for, and as many
 // as their cells come to listPageMost, past its first: one of more says
-// where the next begins (next_cursor), as Slack's readers are told to follow
-// it however many came. Read whole, a list of 560 items of 13,000 letters
-// was a 66 MB answer, and one server could ask another for it in no way at
-// all (a server answers another at most 32 MiB); its pages now come a few
+// where the next begins (next_cursor), as the Web API's readers are told to
+// follow it however many came. Read whole, a list of 560 items of 13,000
+// letters was a 66 MB answer, and one server could ask another for it in no way
+// at all (a server answers another at most 32 MiB); its pages now come a few
 // megabytes each, here and from another server alike.
 const (
 	// listPageMost is how much an answer's items may come to: their cells,
-	// or for items as Slack's methods answer them three times that, each
-	// cell said as its value, its words and its text.
+	// or for items as the Web API answers them three times that, each cell said
+	// as its value, its words and its text.
 	listPageMost = 8 << 20
 	// listReadRun is how many items a page is read in at a time.
 	listReadRun = 100
@@ -99,20 +99,21 @@ func (w *web) itemsList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 			return nil, err
 		}
 	}
-	answer := slackapi.Result{"response_metadata": map[string]any{"next_cursor": next}}
-	if bare {
-		answer["items"] = items
-	} else {
-		answer["items"] = itemObjects(open.file.ID, open.list.Columns, items)
-	}
+	var list map[string]any
 	if flag(call, "include_list") {
 		people, err := open.me.data.PeopleByPK(ctx, open.me.workspace, []int64{open.file.User, open.list.EditedBy})
 		if err != nil {
 			return nil, err
 		}
-		if answer["list"], err = w.listObject(ctx, open, people); err != nil {
+		facts, err := w.listFacts(ctx, open, people)
+		if err != nil {
 			return nil, err
 		}
+		list = w.listObject(ctx, open, people, facts)
 	}
-	return answer, nil
+	cursor := conversationsCursorWire{NextCursor: next}
+	if bare {
+		return slackapi.Answer(listItemsBareAnswer{Items: items, List: list, ResponseMetadata: cursor}), nil
+	}
+	return slackapi.Answer(listItemsAnswer{Items: itemObjects(open.file.ID, open.list.Columns, items), List: list, ResponseMetadata: cursor}), nil
 }

@@ -65,7 +65,7 @@ func notifyAppPeopleAbout(app core.App, subject string, names map[string]string,
 	now := time.Now().UnixMilli()
 	projections := make([]productNotificationProjection, 0, len(people))
 	for _, person := range people {
-		workspaceID, err := personNoticeWorkspace(app, person, organizationID)
+		workspaceID, err := personNoticeInbox(app, person, organizationID)
 		if err != nil {
 			return err
 		}
@@ -155,7 +155,7 @@ func sendAppNotice(app core.App, install storedAppInstall, manifest appManifest,
 		return errors.New("that person can't use the app here")
 	}
 	// The notices sent land in a workspace the person owns or belongs to
-	// (personNoticeWorkspace); counting there reads only their last hour.
+	// (personNoticeInbox); counting there reads only their last hour.
 	var recent int
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_notifications}}
 		WHERE [[workspace_id]] IN (SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[workspace_owner]] = {:person}

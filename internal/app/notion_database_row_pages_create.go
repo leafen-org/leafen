@@ -22,7 +22,7 @@ import (
 // makes do (seen 2026-11-17 in two calls, of three and four pages: one
 // createdTime for all, read back newest first with those of the call in the
 // order of their IDs, in rows and view mode alike — databaseNaturalOrder).
-// Each takes a time of its own as it is made (databaseRowCreatedAt), so the
+// Each takes a time of its own as it is made (nextDatabaseRowMadeOrder), so the
 // change gives them the first's before it is told of: given after it, a
 // table open on them showed them last first until reloaded.
 
@@ -319,8 +319,8 @@ func (making *notionDatabaseRowPageMaking) afterApply(txApp core.App, creation n
 	return ensurePageHistoryBaselineAs(txApp, rowID, pageHistoryConnectionOf(txApp))
 }
 
-// shareDatabaseRowsCreatedTime gives rows the first's created time, on their
-// rows and their pages alike.
+// shareDatabaseRowsCreatedTime gives rows the first's place among the rows
+// made (database_row_made_order.go); their pages say they were made at once.
 func shareDatabaseRowsCreatedTime(app core.App, rowIDs []string) error {
 	if len(rowIDs) < 2 {
 		return nil
@@ -330,20 +330,17 @@ func shareDatabaseRowsCreatedTime(app core.App, rowIDs []string) error {
 		ids = append(ids, id)
 	}
 	return app.RunInTransaction(func(txApp core.App) error {
-		var created int64
-		if err := txApp.DB().NewQuery(`SELECT [[created]] FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": rowIDs[0]}).Row(&created); err != nil {
+		var created, made int64
+		if err := txApp.DB().NewQuery(`
+			SELECT [[row]].[[created]], [[page]].[[created]] FROM {{leafen_database_rows}} AS [[row]]
+			JOIN {{leafen_database_row_pages}} AS [[page]] ON [[page]].[[row_id]] = [[row]].[[id]] WHERE [[row]].[[id]] = {:id}
+		`).Bind(dbx.Params{"id": rowIDs[0]}).Row(&created, &made); err != nil {
 			return err
 		}
-		for _, table := range []string{"leafen_database_rows", "leafen_database_row_pages"} {
-			column := "id"
-			if table == "leafen_database_row_pages" {
-				column = "row_id"
-			}
-			if _, err := txApp.DB().Update(table, dbx.Params{"created": created}, dbx.In(column, ids...)).Execute(); err != nil {
-				return err
-			}
+		if _, err := txApp.DB().Update("leafen_database_rows", dbx.Params{"created": created}, dbx.In("id", ids...)).Execute(); err != nil {
+			return err
 		}
-		return nil
+		_, err := txApp.DB().Update("leafen_database_row_pages", dbx.Params{"created": made}, dbx.In("row_id", ids...)).Execute()
+		return err
 	})
 }

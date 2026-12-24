@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-reminders",
+  "methods": [
+    { "goName": "remindersAdd", "tsName": "add", "name": "reminders.add", "answer": "ReminderAnswer" },
+    { "goName": "remindersList", "tsName": "list", "name": "reminders.list", "answer": "RemindersListAnswer" },
+    { "goName": "remindersInfo", "tsName": "info", "name": "reminders.info", "answer": "ReminderAnswer" },
+    { "goName": "remindersComplete", "tsName": "complete", "name": "reminders.complete" },
+    { "goName": "remindersDelete", "tsName": "delete", "name": "reminders.delete" }
+  ],
+  "records": [
+    {
+      "goName": "reminderWire",
+      "tsName": "ReminderObject",
+      "about": "A reminder as Slack's reminders API has one: a person's own (a to-do with\na due time, user its person), or a channel's (the messenger's own — its\nchannel, user \"\"). One that comes again and again says how (recurrence), and its\ntime is when it comes next. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "optional": true, "about": "A channel's: the channel." },
+        { "goName": "CompleteTS", "jsonName": "complete_ts", "goType": "int64", "tsType": "number", "about": "When it was done, in Unix seconds; 0 while it isn't." },
+        { "goName": "Creator", "jsonName": "creator", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Recurrence", "jsonName": "recurrence", "goType": "*reminderRepeatWire", "tsType": "ReminderRepeat", "optional": true, "about": "How it comes again and again, for one that does." },
+        { "goName": "Recurring", "jsonName": "recurring", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Time", "jsonName": "time", "goType": "int64", "tsType": "number", "about": "When it comes, in Unix seconds." },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "about": "Whom it reminds; \"\" for a channel's." }
+      ]
+    },
+    {
+      "goName": "reminderRepeatWire",
+      "tsName": "ReminderRepeat",
+      "about": "How a reminder comes again and again, as Slack's reminders.add takes it\n(frequency and weekdays); interval, day, month and zone are the messenger's own.",
+      "fields": [
+        { "goName": "Day", "jsonName": "day", "goType": "int", "tsType": "number", "optional": true, "about": "The day of the month, for one monthly or yearly: a shorter month's last where it has none." },
+        { "goName": "Frequency", "jsonName": "frequency", "goType": "string", "tsType": "\"daily\" | \"weekly\" | \"monthly\" | \"yearly\"" },
+        { "goName": "Interval", "jsonName": "interval", "goType": "int", "tsType": "number", "optional": true, "about": "2 for every other week." },
+        { "goName": "Month", "jsonName": "month", "goType": "int", "tsType": "number", "optional": true, "about": "The month, 1 to 12, for one yearly." },
+        { "goName": "Weekdays", "jsonName": "weekdays", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "The days of the week, for one weekly: \"monday\"." },
+        { "goName": "Zone", "jsonName": "zone", "goType": "string", "tsType": "string", "optional": true, "about": "The time zone its days and time are in; the person's own where none is given." }
+      ]
+    },
+    {
+      "goName": "reminderSetWire",
+      "tsName": "ReminderSet",
+      "about": "What a channel's line for a reminder set there tells beside its words (the\nmetadata's event_payload), for each reader's screen to say in their language.",
+      "fields": [
+        { "goName": "Recurrence", "jsonName": "recurrence", "goType": "*reminderRepeatWire", "tsType": "ReminderRepeat", "optional": true },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Time", "jsonName": "time", "goType": "int64", "tsType": "number", "about": "When it comes first, in Unix seconds." },
+        { "goName": "Zone", "jsonName": "zone", "goType": "string", "tsType": "string", "about": "The time zone it was set in." }
+      ]
+    },
+    {
+      "goName": "reminderAnswer",
+      "tsName": "ReminderAnswer",
+      "about": "A reminder set or read.",
+      "fields": [
+        { "goName": "Reminder", "jsonName": "reminder", "goType": "reminderWire", "tsType": "ReminderObject" }
+      ]
+    },
+    {
+      "goName": "remindersListAnswer",
+      "tsName": "RemindersListAnswer",
+      "about": "The reader's reminders, or a channel's to come, soonest first.",
+      "fields": [
+        { "goName": "Reminders", "jsonName": "reminders", "goType": "[]reminderWire", "tsType": "ReminderObject[]" }
+      ]
+    }
+  ]
+}

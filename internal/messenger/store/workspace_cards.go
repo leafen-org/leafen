@@ -120,3 +120,32 @@ func (store *Store) WorkspacesNaming(ctx context.Context, org, words string) (ma
 	}
 	return found, rows.Err()
 }
+
+// PrimaryOwner is who holds a workspace's seat of primary owner.
+type PrimaryOwner struct {
+	Name, AccountID string
+	// Here is whether they are in the workspace still.
+	Here bool
+}
+
+// PrimaryOwners are who holds each workspace's seat of primary owner, by
+// workspace: someone gone too, whose seat it stays until it is handed on.
+func (store *Store) PrimaryOwners(ctx context.Context) (map[string]PrimaryOwner, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT wm.workspace, coalesce(nullif(p.display_name, ''), nullif(p.real_name, ''), u.tomb_name, ''), ifnull(u.account_id, ''),
+			u.deactivated_at IS NULL AND wm.left_at IS NULL
+		FROM workspace_members AS wm JOIN workspaces AS w ON w.id = wm.workspace JOIN users AS u ON u.pk = wm.user
+		LEFT JOIN profiles AS p ON p.user = u.pk AND p.org = w.org WHERE wm.role = 'primary_owner'`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	owners := map[string]PrimaryOwner{}
+	for rows.Next() {
+		workspace, owner := "", PrimaryOwner{}
+		if err := rows.Scan(&workspace, &owner.Name, &owner.AccountID, &owner.Here); err != nil {
+			return nil, err
+		}
+		owners[workspace] = owner
+	}
+	return owners, rows.Err()
+}

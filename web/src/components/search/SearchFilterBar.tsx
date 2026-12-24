@@ -31,6 +31,7 @@ import { usePageScopeChoices } from "./usePageScopeChoices";
 import { useSearchPeople } from "./useSearchPeople";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { ownWords } from "@/lib/textDirection";
+import { labelled, listed } from "@/lib/sentenceGap";
 
 type FilterMenu = "createdBy" | "teamspace" | "in" | "date" | "contentState" | "add";
 
@@ -187,11 +188,11 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
   }
 
   // What is chosen reads in the pill by its names, joined.
-  const counted = (label: string, names: string[]) => names.length === 0 ? label : `${label}: ${names.join(", ")}`;
+  const counted = (label: string, names: string[]) => names.length === 0 ? label : labelled(label, listed(names));
   // A date filter reads by the days it covers, its first and last in long dates, whatever chose them; "날짜"
   // while a range waits for its other end (searchDateDays).
   const dateDays = searchDateDays(filters.date, new Date());
-  const dateLabel = dateDays ? `${t("searchDialog:filters.date")}: ${displayDate(dateDays.from)} - ${displayDate(dateDays.to)}`
+  const dateLabel = dateDays ? labelled(t("searchDialog:filters.date"), `${displayDate(dateDays.from)} - ${displayDate(dateDays.to)}`)
     : t("searchDialog:filters.date");
 
   // Each menu's choices; an opened menu takes the keys at its search, else

@@ -4,6 +4,7 @@ import { flushHeldStyleWrites, holdStyleWrite, startWithMeasures } from "./heldS
 import { handDownAgain } from "./handDownAgain";
 import { useWindowedTableRows } from "./useWindowedTableRows";
 import { peekRoomMotion } from "../shell/peekRoomMotion";
+import { appReadsFromRight } from "@/lib/textDirection";
 
 /**
  * A wide table in a page's text scrolls across the page's margins (at
@@ -79,7 +80,6 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
         holdStyleWrite(() => writeWide(scroller, "boxed"));
         return;
       }
-      const frame = page.getBoundingClientRect();
       const box = host.getBoundingClientRect();
       // While a side peek's room moves, a table across the page keeps where it stands, its width following the page (heldAcross).
       const held = heldAcross(scroller, apply);
@@ -89,9 +89,9 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
         holdStyleWrite(() => writeWide(scroller, across));
         return;
       }
-      // With the text moved left for the discussions beside it, its box
+      // With the text moved towards its start for the discussions beside it, its box
       // moves as far with it.
-      const offset = Math.round((box.left - frame.left - page.clientLeft + marginShift(page, scroller)) * 10) / 10;
+      const offset = Math.round((startGap(page, box) + marginShift(page, scroller)) * 10) / 10;
       // A table needs its columns and its "+ ⋯" after them, and in a page's
       // text at least what its styles hold it at past its row controls'
       // margin (700px, --table-least). A database's own page keeps its own
@@ -270,10 +270,19 @@ function addColumnWidth(table: Element) {
   return end;
 }
 
-/** How far left of the middle the page's text stands for the discussions beside it (PageView). */
+/**
+ * How far inside the page a box starts: from its left, or from its right where the app reads from there, the scroll bar aside.
+ * Measured on what scrolls, not on what shows: read from the right, a page whose scroll bar comes is moved by its width until the
+ * table is laid again, and a table laid by that place would keep the page there.
+ */
+function startGap(page: HTMLElement, box: DOMRect) {
+  const inner = page.getBoundingClientRect().left + page.clientLeft - page.scrollLeft;
+  return appReadsFromRight() ? inner + page.clientWidth - box.right : box.left - inner;
+}
+
+/** How far before the middle the page's text starts for the discussions beside it (PageView). */
 function marginShift(page: HTMLElement, element: Element) {
   const doc = element.closest<HTMLElement>('[data-margin-discussions="true"]');
   if (!doc) return 0;
-  const left = doc.getBoundingClientRect().left - page.getBoundingClientRect().left - page.clientLeft;
-  return Math.max(0, (page.clientWidth - doc.offsetWidth) / 2 - left);
+  return Math.max(0, (page.clientWidth - doc.offsetWidth) / 2 - startGap(page, doc.getBoundingClientRect()));
 }

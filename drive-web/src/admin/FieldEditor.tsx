@@ -1,7 +1,8 @@
 // A setting's field, to change it or only to read it: a choice with its own
-// fields under each option — dimmed while another is chosen, as the
-// original's —, a box, an amount of storage, a unit or a custom directory.
+// fields under each option — dimmed while another is chosen —, a box, an amount
+// of storage, a unit or a custom directory.
 import { useState, type ReactNode } from "react";
+import { typedValues } from "@leafen/shared-web/typedValues";
 import { t, type MessageKey } from "../i18n";
 import { adminApi } from "./adminApi";
 import { AudienceList, audienceNamed, audiencesOf } from "./AudienceList";
@@ -15,7 +16,7 @@ import { bareId, failed, organizationOf, shownBytes, unitName, type AdminData, t
 
 type EditorProps = { data: AdminData; values: Values; change: (key: string, value: unknown) => void; off?: boolean; reload: Reload; notify: Notify };
 
-/** A field's words, which name the organization where the original's do. */
+/** A field's words, which may name the organization. */
 export const worded = (data: AdminData, key: MessageKey) => t(key, { org: organizationOf(data) });
 
 /** Whether what a field rests on stands as it needs: a field that doesn't is dimmed. */
@@ -146,7 +147,7 @@ function Amount({ bytes, off, change }: { bytes: number; off: boolean; change: (
 /** The mail domains sharing is allowed with, one a line; they are the whole organization's and are saved here. */
 function Allowlist({ data, off, reload, notify }: EditorProps) {
   const [domains, setDomains] = useState<string | null>(null);
-  const save = () => adminApi.setAllowlist((domains ?? "").split(/[\s,]+/u).filter(Boolean)).then(() => (setDomains(null), reload("allowlist")), failed(notify));
+  const save = () => adminApi.setAllowlist(typedValues(domains ?? "", "spaces")).then(() => (setDomains(null), reload("allowlist")), failed(notify));
   return (
     <div className="ac-allowlist">
       <span>{data.allowlist.length ? t("admin.allowlist.count", { count: data.allowlist.length }) : t("admin.allowlist.none")}</span>
@@ -167,7 +168,7 @@ export type Said = { name?: string; value: string };
 
 /**
  * What a setting's fields say now, as its row reads: each field's words over its value; of a choice's own fields those
- * of the chosen one that aren't boxes — the original's row leaves out the boxes under a choice, and says those under a box.
+ * of the chosen one that aren't boxes — the row leaves out the boxes under a choice, and says those under a box.
  */
 export function said(data: AdminData, fields: Field[], values: Values): Said[] {
   const say = (key: MessageKey) => worded(data, key);
@@ -187,7 +188,7 @@ export function said(data: AdminData, fields: Field[], values: Values): Said[] {
       case "limit":
         return [{ value: values[field.key] ? shownBytes(Number(values[field.amount] ?? 0)) : t("admin.off") }];
       case "unit":
-        // Under the choice it belongs to, the unit's name alone, as the original's row has it.
+        // Under the choice it belongs to, the unit's name alone, as the row has it.
         return [{ value: unitName(data, data.units.find((unit) => bareId(unit) === values[field.key]) ?? data.root) }];
       case "audiences":
         return audiencesOf(values[field.key]).map((id, at) => ({

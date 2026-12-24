@@ -16,7 +16,7 @@
     },
     {
       "title": "Apri da ovunque",
-      "caption": "Il tuo telefono, le persone con cui lavori e app di AI come Claude aprono Leafen a quell'indirizzo."
+      "caption": "Il tuo telefono, le persone con cui lavori e le app AI aprono Leafen a quell'indirizzo."
     }
   ],
   "networkScene": {
@@ -24,7 +24,7 @@
     "caption": "Al momento, i telefoni e i computer sulla stessa rete aprono Leafen. Da fuori non possono accedere."
   },
   "mock": {
-    "pageTitle": "Per iniziare",
+    "pageTitle": "Primi passi",
     "unreachable": "Impossibile raggiungere il sito",
     "chatApp": "App AI",
     "chatAsk": "Trova gli appunti della riunione della settimana scorsa in Leafen",

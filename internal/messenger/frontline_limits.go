@@ -2,20 +2,21 @@ package messenger
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"strconv"
 	"strings"
 
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
+	"leafen.org/leafen/internal/messenger/store"
 )
 
-// What a frontline member may do, as Slack's permissions for them have it:
-// they post, answer, upload and use what full members made in the channels
-// an administrator put them in, join a huddle there, and write to the people
-// they share a channel with — and nothing more. They make, join and leave no
-// channel, add nobody to one and take nobody out, rename and archive none,
-// begin no huddle (a channel's nor one with a person), call no @channel,
+// What a frontline member may do: they post, answer, upload and use what full
+// members made in the channels an administrator put them in, join a huddle
+// there, and write to the people they share a channel with — and nothing more.
+// They make, join and leave no channel, add nobody to one and take nobody out,
+// rename and archive none, begin no huddle (a channel's nor one with a person),
+// call no @channel,
 // @here or @everyone and no user group they aren't in (mayCall), write to
 // nobody outside their channels, install and remove no app and let none act
 // for them, make no workflow, canvas or list, and take no part in another
@@ -37,7 +38,8 @@ var frontlineNot = map[string]string{
 		workflows.unpublish workflows.setPhoto workflows.triggers.create workflows.triggers.update workflows.triggers.delete
 		workflows.triggers.permissions.add workflows.triggers.permissions.remove workflows.triggers.permissions.set
 		apps.install apps.remove apps.uninstall apps.developerInstall apps.managedInstall
-		canvases.create canvases.copy conversations.canvases.create canvases.setTemplate slackLists.create slackLists.import`,
+		canvases.create canvases.copy conversations.canvases.create canvases.setTemplate slackLists.create slackLists.import
+		users.channelSections.share users.channelSections.shareLink`,
 	"not_authorized": `conversations.rename`,
 	"user_is_restricted": `conversations.leave conversations.invite oauth.v2.allow apps.auth.external.start apps.userConnection.connect
 		conversations.acceptSharedInvite conversations.declineSharedInvite conversations.ignoreSharedInvite conversations.inviteShared
@@ -51,6 +53,19 @@ var frontlineRules = map[string]func(w *web, ctx context.Context, me caller, cal
 	// as a guest of many channels opens them.
 	"conversations.open": func(w *web, ctx context.Context, me caller, call *slackapi.Call) error {
 		return w.guestOpens(ctx, me, false, call)
+	},
+	// No channel joined, as a guest joins none — one they can't even see
+	// (they read their own channels alone) answers so too, not as missing;
+	// one they are in already answers as it does for anyone.
+	"conversations.join": func(w *web, ctx context.Context, me caller, call *slackapi.Call) error {
+		channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, arg(call, "channel"))
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+		if err != nil || !channel.IsMember {
+			return slackapi.Refuse("user_is_restricted")
+		}
+		return nil
 	},
 }
 
@@ -95,7 +110,7 @@ func (w *web) isFrontline(ctx context.Context, me caller) (bool, error) {
 }
 
 // frontlineKept refuses a frontline member, where the doing is, what they
-// may not do (code: the error Slack's method answers).
+// may not do (code: the error the Web API's method answers).
 func (w *web) frontlineKept(ctx context.Context, me caller, code string) error {
 	frontline, err := w.isFrontline(ctx, me)
 	if err == nil && frontline {
@@ -147,6 +162,6 @@ func (w *web) frontlineTold(ctx context.Context, me caller, users ...int64) {
 		if err != nil || accounts[user] == "" {
 			continue
 		}
-		w.live.Send([]string{accounts[user]}, realtime.Event{"type": "pref_change", "name": frontlinePref, "value": strconv.FormatBool(frontline)})
+		w.live.Send([]string{accounts[user]}, prefChanged(frontlinePref, strconv.FormatBool(frontline)))
 	}
 }

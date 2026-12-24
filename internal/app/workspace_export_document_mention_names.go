@@ -23,6 +23,10 @@ type workspaceExportMentionNames struct {
 	// own are the server's addresses a link to its page may be written at,
 	// read the first time a link is (ownPageLink).
 	own map[string]bool
+	// relationTargets are the databases the document's relations lead to,
+	// read the first time one names a page it holds no row of
+	// (workspace_export_related_alone.go).
+	relationTargets map[string]bool
 	// failed is a lookup's error other than a refusal; the writer returns it.
 	failed error
 }

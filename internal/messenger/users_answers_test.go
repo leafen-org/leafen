@@ -5,11 +5,10 @@ import (
 	"testing"
 )
 
-// The users methods answer as Slack's do: users.setActive, which Slack
-// retired, ok; a presence missing or none of Slack's two refused before
-// anything, in Slack's words; a picture missing no_image; a profile field
-// it doesn't know passed over. Its server keeps files, as every server's
-// messenger does.
+// The users methods answer as the Web API's do: users.setActive, which it
+// retired, ok; a presence missing or none of its two refused before anything,
+// in its words; a picture missing no_image; a profile field it doesn't know
+// passed over. Its server keeps files, as every server's messenger does.
 func TestUsersAnswerAsSlack(t *testing.T) {
 	routes, service := serverWith(t)
 	filesFor(service)

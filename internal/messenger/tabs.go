@@ -13,23 +13,23 @@ import (
 )
 
 // A conversation's tabs: what its people keep at its top beside its
-// messages — its canvases (and its lists), each a file. Slack's client adds,
-// renames, orders and takes them off by methods it doesn't publish; these
-// ones' names are ours, what they answer is Slack's properties.tabs.
+// messages — its canvases (and its lists), each a file. The Web API has no
+// methods to add, rename, order or take them off; these ones' names are ours,
+// what they answer is the Web API's properties.tabs.
 func (w *web) registerTabs(api *slackapi.API) {
-	api.Handle("conversations.tabs.list", reading(w.tabsList))
-	api.Handle("conversations.tabs.add", changing(w.tabsAdd))
-	api.Handle("conversations.tabs.remove", changing(w.tabsRemove))
-	api.Handle("conversations.tabs.rename", changing(w.tabsRename))
-	api.Handle("conversations.tabs.reorder", changing(w.tabsReorder))
-	api.Handle("conversations.tabs.setPostUpdates", changing(w.tabsPostUpdates))
-	api.Handle("conversations.tabs.setHidden", changing(w.tabsSetHidden))
+	api.Handle(conversationsTabsListMethod, reading(w.tabsList))
+	api.Handle(conversationsTabsAddMethod, changing(w.tabsAdd))
+	api.Handle(conversationsTabsRemoveMethod, changing(w.tabsRemove))
+	api.Handle(conversationsTabsRenameMethod, changing(w.tabsRename))
+	api.Handle(conversationsTabsReorderMethod, changing(w.tabsReorder))
+	api.Handle(conversationsTabsSetPostUpdatesMethod, changing(w.tabsPostUpdates))
+	api.Handle(conversationsTabsSetHiddenMethod, changing(w.tabsSetHidden))
 }
 
 // mostTabs is how many tabs a conversation keeps.
 const mostTabs = 50
 
-// tabID makes a tab's ID, Slack's Ct and letters.
+// tabID makes a tab's ID, Ct and letters.
 func tabID() (string, error) { return ids.Named("Ct", 12) }
 
 // topChange is a change to what stands at a conversation's top.
@@ -41,7 +41,7 @@ const (
 	tabRow topChange = iota
 	// tabInside is one to what a tab holds or is called: a folder's links and
 	// files, its name, its going. It stays everyone's there whatever the
-	// channel's rule says of the row, as Slack's.
+	// channel's rule says of the row.
 	tabInside
 )
 
@@ -64,46 +64,44 @@ func (w *web) tabChannel(ctx context.Context, me caller, id string, what topChan
 	if what == tabInside {
 		return channel, nil
 	}
-	may, err := w.mayTab(ctx, me, channel)
-	if err == nil && !may {
-		err = slackapi.Refuse("restricted_action")
-	}
-	return channel, err
+	return channel, w.refuseAct(ctx, me, channel, "can_change_tabs")
 }
 
 // tabObjects are tabs as they are told: a folder's only to a screen that
 // asks for them, as one that doesn't know them would take it for a canvas.
-func tabObjects(tabs []store.Tab, folders bool) []map[string]any {
-	objects := []map[string]any{}
+func tabObjects(tabs []store.Tab, folders bool) []conversationTabWire {
+	objects := []conversationTabWire{}
 	for _, tab := range tabs {
 		if tab.Kind == store.FolderTab {
 			if folders {
-				objects = append(objects, map[string]any{"id": tab.ID, "type": "folder", "label": "", "data": map[string]any{"folder_id": tab.Target, "title": tab.Title}})
+				objects = append(objects, conversationTabWire{ID: tab.ID, Type: "folder", Data: &conversationTabDataWire{FolderID: tab.Target, Title: tab.Title}})
 			}
 			continue
 		}
 		if slices.Contains(store.BuiltInTabs, tab.Kind) {
 			// A built-in tab says only where it stands and whether it was
 			// shown or hidden on purpose.
-			object := map[string]any{"id": tab.ID, "type": tab.Kind, "label": ""}
-			if tab.Hidden != nil {
-				object["is_hidden"] = *tab.Hidden
-			}
-			objects = append(objects, object)
+			objects = append(objects, conversationTabWire{ID: tab.ID, Type: tab.Kind, IsHidden: tab.Hidden})
 			continue
 		}
 		kind := tab.Kind
 		if kind == fileTab {
 			kind = "file"
 		}
-		object := map[string]any{"id": tab.ID, "type": kind, "label": tab.Label,
-			"data": map[string]any{"file_id": tab.Target, "title": tab.Title, "is_empty": tab.Empty}}
+		empty, posts := tab.Empty, !tab.Quiet
+		object := conversationTabWire{ID: tab.ID, Type: kind, Label: tab.Label,
+			Data: &conversationTabDataWire{FileID: tab.Target, Title: tab.Title, IsEmpty: &empty}}
 		if tab.Kind == "canvas" {
-			object["post_updates"] = !tab.Quiet
+			object.PostUpdates = &posts
 		}
 		objects = append(objects, object)
 	}
 	return objects
+}
+
+// tabsChangedEvent tells a conversation's people its tabs as they are now.
+func tabsChangedEvent(channel string, tabs []store.Tab) realtime.Event {
+	return realtime.Event(slackapi.Fields(conversationTabsChangedEventWire{Type: conversationTabsChangedEvent, Channel: channel, Tabs: tabObjects(tabs, false)}))
 }
 
 // announceTabs tells a conversation's people that its tabs changed.
@@ -113,7 +111,7 @@ func (w *web) announceTabs(ctx context.Context, me caller, channel store.Channel
 		return
 	}
 	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, realtime.Event{"type": "conversation_tabs_changed", "channel": channel.ID, "tabs": tabObjects(tabs, false)})
+		w.live.Send(accounts, tabsChangedEvent(channel.ID, tabs))
 	}
 }
 
@@ -134,15 +132,19 @@ func (w *web) tabsList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if err != nil {
 		return nil, err
 	}
-	has, err := me.data.HasFilesOrLinks(ctx, channel.PK)
+	has, err := me.data.HasFiles(ctx, channel.PK)
 	if err != nil {
 		return nil, err
 	}
-	answer := slackapi.Result{"tabs": tabObjects(tabs, flag(call, "folders")), "has_files": has}
-	if own != "" {
-		answer["canvas"] = map[string]any{"file_id": own, "is_empty": empty}
+	ordered, err := me.data.TabsOrdered(ctx, channel.PK)
+	if err != nil {
+		return nil, err
 	}
-	return answer, nil
+	answer := tabsListAnswer{Tabs: tabObjects(tabs, flag(call, "folders")), HasFiles: has, IsOrdered: ordered}
+	if own != "" {
+		answer.Canvas = &conversationOwnCanvasWire{FileID: own, IsEmpty: empty}
+	}
+	return slackapi.Answer(answer), nil
 }
 
 // tabsAdd puts a canvas or a list the caller may open at a conversation's top; its
@@ -211,7 +213,7 @@ func (w *web) tabsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result
 	}
 	w.announceTabs(ctx, me, channel)
 	w.announceGiven(ctx, me, file)
-	return slackapi.Result{"tab": map[string]any{"id": id}}, nil
+	return slackapi.Answer(tabsAddAnswer{Tab: conversationTabAddedWire{ID: id}}), nil
 }
 
 // tabGrant is what a tab gives its conversation's people of the file it
@@ -264,8 +266,8 @@ func (w *web) tabsRename(ctx context.Context, call *slackapi.Call) (slackapi.Res
 }
 
 // tabsPostUpdates says whether a canvas tab tells its conversation of the
-// canvas's updates (Slack's tab menu: "Don't post canvas updates to
-// channel"), for everyone there; one who may post there changes it.
+// canvas's updates (a choice in the tab's menu), for everyone there; one who
+// may post there changes it.
 func (w *web) tabsPostUpdates(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -320,7 +322,7 @@ func builtInIDs() (map[string]string, error) {
 }
 
 // tabsSetHidden shows a conversation's built-in tab (its pins, files and
-// links, workflows) whatever it holds, or hides it, as Slack's tab manager.
+// links, workflows) whatever it holds, or hides it.
 func (w *web) tabsSetHidden(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	kind := arg(call, "type")
 	if !slices.Contains(store.BuiltInTabs, kind) {

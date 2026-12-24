@@ -1,8 +1,8 @@
-// 환경설정 › 접근성 › 스크린 리더 › "메시지 세부 정보 표시", as Slack's: the
-// parts a screen reader says of a message, ticked or not, each moved by its
-// grip, by the arrows that come over it, or by those keys; the sender and the
-// words always said. "미리보기 재생" says an example as it would be read, by
-// the browser's own voice, and "기본값으로 재설정" puts all as it comes.
+// 환경설정 › 접근성 › 스크린 리더 › "메시지 세부 정보 표시": the parts a screen
+// reader says of a message, ticked or not, each moved by its grip, by the
+// arrows that come over it, or by those keys; the sender and the words always
+// said. "미리보기 재생" says an example as it would be read, by the browser's
+// own voice, and "기본값으로 재설정" puts all as it comes.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import * as I from "./icons";

@@ -20,15 +20,32 @@ import { pushRoute } from "@/lib/router";
  * for its install (AppPackageReviewDialog.tsx), so no one else may use it
  * meanwhile. An organization's groups are its own (Settings → Organization),
  * not a workspace's, which share pages: with none made yet the window says so
- * where they would be, with the way to make one.
+ * where they would be, with the way to make one. Who manages an app is
+ * chosen in it too (PlatformAppHandDialog.tsx), with words of its own.
  */
-export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, onClose,
+export function AppGrantPeopleDialog({ session, current, tenancy, name, title, lead, notes, guests, needsOne, hint, single, saveLabel, failed, onSave, onClose,
   loadPeople = listTenancyPeople, loadGroups = listTenancyGroups }: {
   session: Session;
   /** The organization's choice so far. */
   current: AppGrant | undefined;
   tenancy: AppTenancy;
   name: string;
+  /** The window's name, where it isn't who may use the app. */
+  title?: string;
+  /** What the choice means and whom the list leaves out, for an app on the app platform; a page plugin's own lines otherwise. */
+  lead?: string;
+  guests?: string;
+  /** More of what it means, a line each under the first. */
+  notes?: readonly string[];
+  /** Said in place of saving none: the choice there takes one at least. */
+  needsOne?: string;
+  /** Said under the list of so many chosen, "" for nothing. */
+  hint?(chosen: number): string;
+  /** One person is chosen, not several. */
+  single?: boolean;
+  /** What saves it, where it isn't "저장", and what a failure to is said as. */
+  saveLabel?: string;
+  failed?(failure: unknown): string;
   /** Keeps the choice; a failure stays in the window to try again. */
   onSave: (grant: AppGrant) => Promise<void> | void;
   onClose: () => void;
@@ -84,19 +101,23 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
   const shownGroups = tenancyGroups && (tenancyGroups.length || tenancy.key.startsWith("org:")) ? tenancyGroups : null;
 
   const toggle = (userId: string, on: boolean) => setChosen((previous) => {
-    const next = new Set(previous);
+    const next = new Set(single ? [] : previous);
     if (on) next.add(userId);
     else next.delete(userId);
     return next;
   });
 
   async function save() {
+    if (needsOne && !chosen.size && !groups.size) {
+      setError(needsOne);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       await onSave({ tenancyKey: tenancy.key, everyone: false, userIds: [...chosen], groupIds: [...groups] });
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
+      setError(failed?.(failure) ?? settingsErrorMessage(failure, t("apps.changeFailed", lead ? undefined : { context: "plugin" })));
       setBusy(false);
     }
   }
@@ -105,10 +126,11 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-grant-people>
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
-        <h2 id={titleId} className={styles.dialogTitle}>{t("apps.people.title", { name })}</h2>
-        <p className={styles.note}>{t("apps.people.lead", { tenancy: tenancy.name || t("apps.serverTenancy") })}</p>
+        <h2 id={titleId} className={styles.dialogTitle}>{title ?? t("apps.people.title", { name })}</h2>
+        <p className={styles.note}>{lead ?? t("apps.people.lead", { tenancy: tenancy.name || t("apps.serverTenancy") })}</p>
+        {notes?.map((note) => <p key={note} className={styles.note}>{note}</p>)}
         {/* Whom the list leaves out, before someone looks for a guest in it. */}
-        <p className={styles.note} data-app-grant-guests>{t("apps.people.guests")}</p>
+        <p className={styles.note} data-app-grant-guests>{guests ?? t("apps.people.guests")}</p>
         {shownGroups ? (
           <>
             <h3 className={pickerStyles.heading}>{t("apps.people.groups")}</h3>
@@ -147,9 +169,9 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
           {(people ?? []).map((person) => (
             <li key={person.userId}>
               <label className={pickerStyles.person} data-app-grant-person={person.userId}>
-                <input type="checkbox" checked={chosen.has(person.userId)} disabled={busy}
+                <input type={single ? "radio" : "checkbox"} name={single ? titleId : undefined} checked={chosen.has(person.userId)} disabled={busy}
                   onChange={(event) => toggle(person.userId, event.target.checked)} />
-                <span className={pickerStyles.name}>{person.name || person.email}</span>
+                <span className={pickerStyles.name} {...ownWords()}>{person.name || person.email}</span>
                 <span className={pickerStyles.email}>{person.email}</span>
               </label>
             </li>
@@ -158,6 +180,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
         {readFailed ? <ReadFailed message={t("apps.people.readFailed")} onRetry={() => { setReadFailed(false); setReadTurn((turn) => turn + 1); }} />
           : people && !people.length ? <p className={styles.note}>{t("apps.people.none")}</p> : null}
         {more ? <p className={styles.note}>{t("apps.people.more")}</p> : null}
+        {hint?.(chosen.size) ? <p className={styles.note} data-app-grant-hint>{hint(chosen.size)}</p> : null}
         {error ? <div className={styles.error} role="alert">{error}</div> : null}
         <div className={styles.dialogActions}>
           <span className={pickerStyles.count} data-app-grant-count>
@@ -165,7 +188,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
               groupsText: t("apps.people.groupsCount", { count: groups.size }), chosenText: t("apps.people.peopleChosen", { count: chosen.size }) }) : t("apps.people.count", { count: chosen.size })}
           </span>
           <button type="button" className={styles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
-          <button type="button" className={styles.primary} disabled={busy} data-app-grant-save onClick={() => void save()}>{t("apps.people.save")}</button>
+          <button type="button" className={styles.primary} disabled={busy} data-app-grant-save onClick={() => void save()}>{saveLabel ?? t("apps.people.save")}</button>
         </div>
       </section>
     </div>,

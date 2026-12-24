@@ -92,6 +92,11 @@ func (context databaseQueryContext) relationCellsAsRead(values map[string]graphR
 			continue
 		}
 		ids := graphRelationRowIDs(value.Value)
+		// Where the rows the cell names are, read at once for those not
+		// read yet: looked up one by one, a row related to 3,000 pages ran
+		// 3,000 statements each time a query read it, half of the query.
+		// dropped read: a row whose place this misses is read again, and left out if that fails too (awayOrUnread)
+		_ = context.Away.prime([]string{propertyID}, ids)
 		kept := slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return context.awayOrUnread(propertyID, id) })
 		if len(kept) == len(ids) {
 			continue

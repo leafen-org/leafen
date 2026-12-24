@@ -13,11 +13,10 @@ import (
 
 // Settings on groups: an administrator may set a service's setting on one of
 // the company's groups too (account.Checks.CompanyGroups), and it wins over
-// what the units of the group's people set, as Google's groups do. Of the
-// groups a person is in, the one placed highest for that setting goes, whole:
-// groups' values are never put together. A service's status goes another way,
-// as Google's access groups do: a group only turns a service on, so one of a
-// person's groups with it on is enough, and no place matters.
+// what the units of the group's people set. Of the groups a person is in, the
+// one placed highest for that setting goes, whole: groups' values are never put
+// together. A service's status goes another way: a group only turns a service
+// on, so one of a person's groups with it on is enough, and no place matters.
 //
 // The groups are the server's. One it no longer has holds for no one, since
 // no one is in it; who reads the settings leaves it out.

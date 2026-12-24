@@ -13,16 +13,21 @@
 
 import { givePastes } from "./pasting.js";
 import { keepWritingFromEngine } from "./writing-kept.js";
-import { drawBetweenLetterAndKey } from "./late-keys.js";
+import { drawAfterCommands, drawBetweenLetterAndKey } from "./late-keys.js";
 import { keepAltFromEngines } from "./alt-keys.js";
 import { keepLetterInBox } from "./letter-kept.js";
+import { noCommunityButton } from "./outside.js";
 import { readFont } from "./cff-font.js";
-import { fontsAhead, fontsFor, sheetNames, twinsOf } from "./fonts.js";
+import { linksAhead, readAheadOnce, readThrough, unpacked, vendor } from "./engine-files.js";
+import { drawWritten, readForWords, readOwnAhead } from "./font-files.js";
+import { fontsAhead } from "./fonts.js";
+import { hearWriting } from "./written-letters.js";
 import { readWorkbook, weighFromWorkbook, weighRichRuns } from "./pdf-cells.js";
 import { withEmbeddedLetters, withLetterFonts } from "./pdf-fonts.js";
 import { shapingAhead } from "./pdf-shaping.js";
 
-const vendor = new URL("./vendor/", import.meta.url);
+export { readFilesWith } from "./engine-files.js";
+export { addFonts, readFonts, readFontsAsTheyCome } from "./font-files.js";
 
 /**
  * The engine for each format: its build, as ui/vendor holds it. The word
@@ -41,9 +46,9 @@ const vendor = new URL("./vendor/", import.meta.url);
  * embed the fonts they were handed.
  */
 export const engines = {
-  docx: { app: "wordcraft", version: "0.21.0", build: "2ecb003ca5cc5826" },
-  xlsx: { app: "gridcraft", version: "0.20.0", build: "29422c5b55c3e848", printable: printableSheet },
-  pptx: { app: "deckcraft", version: "0.20.0", build: "bcbcd9f67f4dbea5" },
+  docx: { app: "wordcraft", version: "0.21.0", build: "5655c4ed318eee5e" },
+  xlsx: { app: "gridcraft", version: "0.20.0", build: "1bd1af4067a6ee56", printable: printableSheet },
+  pptx: { app: "deckcraft", version: "0.20.0", build: "d2759f88871dba81" },
 };
 
 /**
@@ -124,94 +129,6 @@ export async function canDraw() {
   }
 }
 
-/**
- * A font of ui/vendor, as base64 the engines take one in — written by the browser's own reader, aside from the page's
- * work. One whose reading broke off is read once more past the browser's copy: a browser that keeps what it reads in
- * memory alone (a private window) cuts off a request that shares a copy it couldn't keep — the light view's, which
- * reads the same fonts meanwhile —, and the file's text was drawn in another. The second reading's bytes count as
- * come, not as more to come.
- */
-async function encoded(file, counted) {
-  const blob = async (count, init) => (await unpacked(file, "font/sfnt", count, init)).blob();
-  const bytes = await blob(counted).catch(() => blob(counted && { there: () => undefined, come: counted.come }, { cache: "reload" }));
-  const address = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(bytes);
-  });
-  return { name: file.split("/").at(-1), data: address.slice(address.indexOf(",") + 1) };
-}
-
-/** A font of ui/vendor for an engine: the spreadsheet's with the names of the fonts it draws (fonts.js). */
-const handed = (kind, file, counted) => encoded(file, counted).then((font) => (kind === "xlsx" ? { ...font, names: sheetNames(file) } : font));
-
-/** Fonts of ui/vendor, read; one that can't be leaves its text in another. */
-const read = (files, counted, kind) => Promise.all(files.map((file) => handed(kind, file, counted).catch(() => null))).then((fonts) => fonts.filter(Boolean));
-
-/**
- * Reads the fonts a file is to be drawn with (fonts.js), which are handed to
- * its engine before it opens, and answers them with `more`: to be called
- * once something may have been set in another font, it hands the engine what
- * draws that one too.
- */
-export async function readFonts(kind, bytes, language) {
-  const files = await fontsFor(kind, bytes, language);
-  const had = new Set(files);
-  return {
-    first: await read(files, undefined, kind),
-    more: async (control) => {
-      if (kind === "xlsx") return;
-      const named = kind === "docx" ? (await control.execute("font.missing", {})).missing.map(({ font }) => font) : await control.execute("font.used", {});
-      const wanted = twinsOf(named).filter((file) => !had.has(file));
-      for (const file of wanted) had.add(file);
-      await addFonts(control, await read(wanted));
-    },
-  };
-}
-
-/**
- * `readFonts` that doesn't wait for the fonts: answers as soon as it knows
- * which a file needs, with `all`, which they are once all are read, `soFar`,
- * those read by now (a page that waited long enough opens the file with
- * them, and hands the rest over as `all` comes), `failed`, how many of them
- * couldn't be read (a server that couldn't reach a font's maker has none of
- * it), and `more`. While they are
- * read, `progress` is told the bytes come and the bytes there are, as their
- * answers say them (each kept compressed). `language` is the screen's, whose
- * script a file is handed too.
- */
-export async function readFontsAsTheyCome(kind, bytes, progress, language) {
-  const files = await fontsFor(kind, bytes, language);
-  const had = new Set(files);
-  const got = [];
-  let failed = 0;
-  const counted = progress && countBytes(progress);
-  const all = Promise.all(files.map((file) => handed(kind, file, counted).then((font) => (got.push(font), font), () => ((failed += 1), null))))
-    .then((fonts) => fonts.filter(Boolean));
-  return {
-    all,
-    soFar: () => [...got],
-    failed: () => failed,
-    more: async (control) => {
-      if (kind === "xlsx") return;
-      const named = kind === "docx" ? (await control.execute("font.missing", {})).missing.map(({ font }) => font) : await control.execute("font.used", {});
-      const wanted = twinsOf(named).filter((file) => !had.has(file));
-      for (const file of wanted) had.add(file);
-      await addFonts(control, await read(wanted));
-    },
-  };
-}
-
-/** Counts what responses bring and how much they say they have, telling `progress` (come, there) as it changes. */
-function countBytes(progress) {
-  let come = 0, there = 0;
-  return {
-    there: (bytes) => ((there += bytes), progress(come, there)),
-    come: (bytes) => ((come += bytes), progress(come, there)),
-  };
-}
-
 /** The engines' formats, in the order they are read ahead where none is named: Word's files are the most opened. */
 const aheadOrder = ["docx", "xlsx", "pptx"];
 
@@ -241,101 +158,15 @@ export function readAhead(language, kinds = aheadOrder) {
     };
     return after();
   }
-  for (const font of fonts) prefetch(font);
+  for (const font of fonts) void readAheadOnce(font);
   const addresses = [...new Set([...kinds, ...aheadOrder])].filter((kind) => engines[kind]).map((kind) => engineAddress(engines[kind]));
   const next = async () => {
     const address = addresses.shift();
     if (!address) return;
-    if (await kept(address)) return next();
-    prefetch(address).then(next);
+    await readAheadOnce(address);
+    next();
   };
   void next();
-}
-
-/**
- * Asks the browser to read a file into its cache, as the page's own files
- * are asked for with no origin named — the browser keeps the two apart, and
- * what it read ahead would be read again —; settles once it has come or failed.
- */
-function prefetch(href) {
-  return new Promise((done) => {
-    const link = Object.assign(document.createElement("link"), { rel: "prefetch", as: "fetch", href });
-    link.onload = link.onerror = () => done();
-    document.head.append(link);
-  });
-}
-
-/** Whether the browser reads a file ahead by a link: WebKit has the link no meaning, and reads nothing of it. */
-const linksAhead = () => document.createElement("link").relList?.supports?.("prefetch") === true;
-
-/**
- * Reads a file through by the page's own request, as its editor will ask for it, its bytes let go as they come: the
- * browser keeps it, and one it keeps already comes from there, the server asked nothing. (Asked only from its cache,
- * WebKit answers a file it hasn't with an error in the console.) Settles once it has come or failed.
- */
-async function readThrough(href) {
-  try {
-    const reader = (await fetch(href, { cache: "force-cache", credentials: "same-origin", priority: "low" })).body?.getReader();
-    while (reader && !(await reader.read()).done);
-  } catch {
-    // The editor reads it as a file opens.
-  }
-}
-
-/** Whether the browser keeps a file, the server asked nothing and its bytes not read. */
-async function kept(href) {
-  const answer = await fetch(href, { cache: "only-if-cached", mode: "same-origin", credentials: "same-origin" }).catch(() => null);
-  void answer?.body?.cancel().catch(() => undefined);
-  return Boolean(answer?.ok);
-}
-
-/**
- * Hands the engine the fonts read: the word processor and the spreadsheet
- * take them as a method of its control channel, the presentations as a
- * command, which the first tells. A font it refuses leaves its text as it was. They are handed over
- * together, in their order: an engine answers as it draws its next frame,
- * however much it was asked.
- */
-export async function addFonts(control, [first, ...others]) {
-  if (!first) return;
-  const asMethod = (font) => control.request("font.add", font);
-  const asCommand = (font) => control.execute("font.add", { data: font.data });
-  const add = await asMethod(first).then(() => asMethod, () => asCommand(first).then(() => asCommand, () => asCommand));
-  await Promise.all(others.map((font) => add(font).catch(() => undefined)));
-}
-
-/**
- * A file of ui/vendor, as a response; `counted` hears its bytes as they come,
- * as they cross the line: one the package keeps compressed (the engines'
- * WebAssembly, the fonts) the server sends compressed and the browser unpacks
- * as it comes (internal/keptzstd), larger than its answer's length, and what
- * comes of it is counted at that length's share of the size it says the file
- * has unpacked.
- */
-export async function unpacked(path, type, counted, init) {
-  const answer = await readFile(new URL(path, vendor).href, init);
-  if (!answer.ok || !answer.body) throw new Error(`couldn't load ${path}: ${answer.status}`);
-  let body = answer.body;
-  if (counted) {
-    const sent = Number(answer.headers.get("Content-Length") ?? 0);
-    const whole = Number(answer.headers.get("X-Leafen-Unpacked-Length") ?? 0);
-    const share = sent && whole ? sent / whole : 1;
-    counted.there(sent || whole);
-    body = body.pipeThrough(new TransformStream({ transform: (chunk, out) => (counted.come(chunk.byteLength * share), out.enqueue(chunk)) }));
-  }
-  return new Response(body, { headers: { "Content-Type": type } });
-}
-
-let readFile = (address, init) => fetch(address, init);
-
-/**
- * Has the engines' WebAssembly and the fonts read by `read` (address, init) in
- * place of the browser's own request, where the page has a way that keeps
- * them when the browser doesn't: the office's page in WebKit, and a page's
- * file's frame, which has no origin, through the page around it.
- */
-export function readFilesWith(read) {
-  readFile = read;
 }
 
 /** Where a format's engine's WebAssembly is read: the package keeps it compressed beside that name. */
@@ -396,6 +227,13 @@ export async function startEngine(engine, canvas, on) {
   for (const kind of ["ready", "save", "dirty", "failed"]) {
     canvas.addEventListener(`${app}:${kind}`, (event) => on[kind]?.(event.detail ?? {}));
   }
+  // A letter written that none of the file's fonts has is drawn once a font that has it came. The spreadsheet has its own.
+  if (app !== "gridcraft") {
+    canvas.addEventListener(`${app}:ready`, () => {
+      const control = globalThis[app];
+      hearWriting(control, () => globalThis[app], (words) => void drawWritten(control, words).catch(() => undefined), readForWords);
+    }, { once: true });
+  }
   if (on.print) printedHere(on.print);
   // Starting, it doesn't take the keys from what the person writes in on the page meanwhile.
   keepWritingFromEngine(canvas);
@@ -404,6 +242,9 @@ export async function startEngine(engine, canvas, on) {
   // Nor does it empty its box under a letter being put together, and a key that ends a letter comes after it.
   keepLetterInBox(canvas);
   drawBetweenLetterAndKey(app);
+  canvas.addEventListener(`${app}:ready`, () => queueMicrotask(() => drawAfterCommands(app)), { once: true });
+  // Nor does it draw its button to the makers' community, which goes nowhere here.
+  noCommunityButton(app);
   // The engine is tens of megabytes: how much of it has come is told (on.coming: come, there), for one who waits and
   // for whoever gives up on an engine that doesn't start, who can't tell that from a slow line otherwise.
   const { glue, module, listen } = prepareEngine(engine);
@@ -462,7 +303,7 @@ export async function opened(control, name) {
   let missed = 0, since = 0;
   for (const until = performance.now() + 60_000; performance.now() < until;) {
     const { documents = [], message, dialog } = await control.uiInspect();
-    if (documents.some((document) => document.path === name || document.title === name)) return;
+    if (documents.some((document) => document.path === name || document.title === name)) return readOwnAhead();
     if (message && !dialog) break;
     if (!dialog) {
       missed += 1;

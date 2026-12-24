@@ -1,9 +1,10 @@
 // A link to the messenger's own — a message's, a canvas's, a workflow's —
-// pressed anywhere in it goes there here, as Slack's do, not to another
-// window; pressed with ⌘, ⇧ or Ctrl it opens as any link does.
+// pressed anywhere in it goes there here, not to another window; pressed with
+// ⌘, ⇧ or Ctrl it opens as any link does.
 import { useEffect, useRef } from "react";
 
 import { ownAddress, type Address } from "./address";
+import { isReadHere } from "./givenLinks";
 
 export function useOwnLinks(go: (address: Address) => void) {
   const latest = useRef(go);
@@ -15,6 +16,8 @@ export function useOwnLinks(go: (address: Address) => void) {
       if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download") || link.isContentEditable) return;
       const address = ownAddress(link.href);
       if (address.kind === "none") return;
+      // Another server's canvas or list that isn't read here opens there, as any link does.
+      if ((address.kind === "canvas" || address.kind === "list") && address.origin && !isReadHere(address.id)) return;
       event.preventDefault();
       latest.current(address);
     };

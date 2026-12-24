@@ -5,6 +5,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SharePeopleIcon } from "@/icons/leafen";
 import type { PropertyAccessRule } from "./propertyAccessApi";
 import styles from "./PropertyAccessHoldersTip.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 /**
  * The fixed first exception's icon and name, naming in a dark tip over them
@@ -63,6 +64,6 @@ export function FullAccessStaysNote({ rule, viewerId }: { rule: Pick<PropertyAcc
   const names = others.slice(0, 3).map(holder => holder.kind === "workspace" ? t("holderWorkspace") : holder.kind === "teamspace_members"
     ? t("holderTeamspaceMembers") : holder.kind === "teamspace_owners" ? t("holderTeamspaceOwners") : holder.name || t("unknownPerson"));
   const more = others.length - names.length + (rule.fullAccess?.more ?? 0);
-  const who = more ? `${names.join(", ")} ${t("holdersMore", { count: more })}` : names.join(", ");
+  const who = more ? t("holdersNamedMore", { names: listed(names), count: more }) : listed(names);
   return <p className={styles.stays} role="note" data-access-full-stays>{t("fullAccessStays", { who })}</p>;
 }

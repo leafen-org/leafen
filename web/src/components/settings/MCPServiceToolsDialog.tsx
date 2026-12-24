@@ -15,6 +15,7 @@ import { serviceName } from "./MCPServices";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { AppSelect } from "@/components/AppSelect";
 import { ReadFailed } from "@/components/ReadFailed";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A connected service's "관리": "항상 허용" for all its tools, then each tool
@@ -107,7 +108,7 @@ export function MCPServiceToolsDialog({ session, service, onChanged, onClose }: 
             : tools.length === 0 ? <p className={admin.note}>{t("mcpService.toolsNone")}</p> : tools.map((tool) => (
               <div key={tool.name} className={dialog.tool} role="listitem" data-mcp-service-tool={tool.name} data-enabled={tool.enabled || undefined}>
                 <span className={dialog.toolText}>
-                  <strong>{tool.title || tool.name}</strong>
+                  <strong {...ownWords()}>{tool.title || tool.name}</strong>
                   {tool.description ? <span>{tool.description}</span> : null}
                   <small>{effect(tool)}</small>
                 </span>

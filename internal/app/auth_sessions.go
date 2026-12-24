@@ -34,6 +34,10 @@ type browserSessionMetadata struct {
 	// The connection whose key signed in, when one did: the session ends with it.
 	CreatedByConnection string
 	AppWindow           bool // Leafen's app's window, by its word (sign_in_app_window.go)
+	// When the person last proved it is them, for a sign-in that proves no one itself (sign_in_proved.go).
+	ProvedAt int64
+	// The sign-in this one is to take the place of, while both are open (address_handoff_arrives.go).
+	TakesPlaceOf string
 }
 
 type storedAuthSession struct {
@@ -51,6 +55,8 @@ type storedAuthSession struct {
 	// SignInMethod is how the sign-in was made ("device" for a device that
 	// joined with a code).
 	SignInMethod string `db:"sign_in_method"`
+	// ProvedAt is when its person last proved it is them (sign_in_proved.go).
+	ProvedAt sql.NullInt64 `db:"proved_at"`
 }
 
 func registerBrowserSessionAuthority(event *core.ServeEvent) {
@@ -209,6 +215,10 @@ func validateBrowserSession(event *core.RequestEvent) error {
 		return event.Next()
 	}
 	sessionID, token, err := admittedBrowserSession(event.App, bearerToken(event.Request), event.Auth.Id)
+	// One brought over from the server's earlier address is used here first; not by a form's answer, as below.
+	if err == nil && !requestAnswersForms(event.Request) {
+		err = signInUsed(event, sessionID, &token)
+	}
 	if errors.Is(err, errAuthSessionInvalid) {
 		return authSessionInvalidAPIError(event)
 	}
@@ -384,7 +394,7 @@ func listAuthSessions(event *core.RequestEvent) error {
 			[[revoked_at]], [[created_at]], ` + authSessionLastUsedSQL + ` AS [[last_used_at]], ` + authSessionSecondFactorSQL + ` AS [[second_factor]],
 			[[sign_in_method]]
 		FROM {{leafen_auth_sessions}}
-		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND [[expires_at]] > {:now}
+		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND [[expires_at]] > {:now} AND ` + signInArrivedSQL + `
 		ORDER BY ` + authSessionLastUsedSQL + ` DESC, [[id]] DESC
 		LIMIT {:limit}
 	`).Bind(dbx.Params{
@@ -448,7 +458,12 @@ func revokeAuthSession(event *core.RequestEvent) error {
 		return event.NoContent(http.StatusNoContent)
 	}
 
-	ended, err := endSignIns(event.App, `[[id]] = {:id} AND [[owner_id]] = {:ownerId}`, dbx.Params{"id": sessionID, "ownerId": user.Id})
+	var ended int64
+	if sessionID == currentBrowserSessionID(event) {
+		ended, err = endOwnSignIn(event.App, sessionID, user.Id)
+	} else {
+		ended, err = endSignIns(event.App, `[[id]] = {:id} AND [[owner_id]] = {:ownerId}`, dbx.Params{"id": sessionID, "ownerId": user.Id})
+	}
 	if err != nil {
 		if storageError, ok := authStorageAPIError(
 			event, err, diagnosticOperation(event), "session-revoke",

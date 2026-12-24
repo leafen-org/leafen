@@ -1,7 +1,7 @@
 {
   "pages": "Halaman",
   "pagesKinds": "Alat seperti Notion · Confluence · Coda",
-  "messenger": "Pemesej",
+  "messenger": "Messenger",
   "messengerKinds": "Alat seperti Slack · Microsoft Teams · Discord",
   "building": "Dalam pembinaan",
   "messengerBuilding": "Messenger sedang dibina.",
@@ -11,9 +11,6 @@
   "officeKinds": "Alat seperti Microsoft Office · Google Docs · Hancom Office",
   "agentsConnected_other": "{{count}} disambungkan",
   "officeDocument": "Fail Word",
-  "officeSpreadsheets": "Fail Excel",
-  "officePresentation": "Fail PowerPoint",
-  "officeHwp": "Fail Hangul",
   "opening": "Membuka dalam pelayar anda…",
   "opened": "Dibuka dalam pelayar anda.",
   "openedApart": "Tetingkap aplikasi komputer ini menyimpan satu akaun bagi setiap pelayan, jadi ini dibuka dalam pelayar anda.",
@@ -23,12 +20,11 @@
   "openOnWeb": "Buka di web",
   "sendingFirst": "Menghantar perkara yang anda ubah dalam tetingkap ini ke pelayan. Ia akan dibuka di web setelah semuanya dihantar.",
   "sendingAway": "Pelayan tidak memberi respons, jadi beberapa perubahan yang dibuat dalam tetingkap ini belum dihantar. Sebaik sahaja pelayan memberi respons, perubahan itu dihantar dan kemudian ini dibuka di web.",
-  "sendingLeave": "Menghantar perubahan yang anda buat dalam tetingkap ini ke pelayan. Kembali ke perkhidmatan setelah semuanya dihantar.",
   "sendingStop": "Hentikan",
   "openAppFailed": "Tidak dapat membukanya. Tekan lagi.",
   "pagesWindow": {
     "atLaunchTitle": "Buka Halaman apabila Leafen bermula",
-    "atLaunchHelpHere": "Apabila Leafen dimulakan, halaman dibuka terus dalam tab dan bukan pada skrin untuk memilih perkhidmatan. Tab baharu menunjukkan skrin itu."
+    "atLaunchHelpHere": "Apabila Leafen dimulakan, halaman terus dibuka dalam tab, bukan skrin untuk memilih perkhidmatan. Tab baharu memaparkan skrin itu."
   },
   "serverTitle": "Pelayan",
   "server": {
@@ -58,12 +54,24 @@
     "more": "Lagi",
     "addApp": "Tambah aplikasi",
     "featuredInstall": "Pasang",
-    "featuredAbout": "Sebaik sahaja dipasang, ia berada di skrin permulaan semua orang di pelayan ini. Hanya pentadbir yang melihat ini.",
+    "featuredAbout": "Sebaik sahaja dipasang, ia berada di skrin mula semua orang di pelayan ini. Hanya pentadbir yang melihat ini.",
     "setAside": "Ketepikan",
+    "praise": {
+      "title": "Tinggalkan sepatah kata baik",
+      "about": "Ia amat bermakna bagi kami",
+      "opens": "Membuka perbincangan GitHub",
+      "account": "Tulis dengan akaun GitHub",
+      "label": "{{title}}. {{about}}, tab baharu"
+    },
+    "star": {
+      "opens": "Membuka {{address}}",
+      "account": "Beri bintang dengan akaun GitHub",
+      "label": "Beri Leafen bintang di GitHub, tab baharu"
+    },
     "hiddenApps": "Aplikasi tersembunyi",
     "unread_other": "{{count}} pemberitahuan belum dibaca",
     "updateWaits": "Kemas kini tersedia",
-    "keys": "Alihkan dengan Alt, Shift dan kekunci anak panah. Buka menunya dengan Shift dan F10.",
+    "keys": "Pindahkan dengan Alt, Shift dan kekunci anak panah. Buka menunya dengan Shift dan F10.",
     "movedTo": "{{name}}: {{place}} daripada {{count}}",
     "menu": "Menu {{name}}",
     "serverMenu": "Menu pelayan",
@@ -72,10 +80,11 @@
     "openNewTab": "Buka dalam tab baharu",
     "openOnWeb": "Buka di web",
     "mayDo": "Apa yang boleh dilakukannya",
-    "about": "Butiran apl dan kebenaran",
+    "manageApp": "Urus aplikasi",
+    "about": "Butiran aplikasi dan kebenaran",
     "update": "Kemas kini",
     "hide": "Sembunyikan daripada skrin saya",
-    "show": "Tunjukkan lagi",
+    "show": "Tunjukkan semula",
     "turnOff": "Matikan pada pelayan ini…",
     "removeApp": "Buang daripada pelayan ini…",
     "goesFrom_other": "Ia akan hilang untuk semua {{count}} orang pada pelayan ini.",
@@ -83,15 +92,16 @@
     "goesFromUsers": "Ia akan hilang untuk semua yang boleh menggunakannya.",
     "off": {
       "title": {
-        "messenger": "Matikan messenger?",
-        "drive": "Matikan drive?",
-        "office": "Matikan office?"
+        "messenger": "Matikan Messenger?",
+        "drive": "Matikan Drive?",
+        "office": "Matikan Office?"
       },
       "action": "Matikan",
       "keptMessenger": "Perbualannya tidak dipadam dan akan kembali apabila anda menghidupkannya semula.",
       "keptDrive": "Failnya tidak dipadam dan akan kembali apabila anda menghidupkannya semula.",
-      "keptOffice": "Dokumennya kekal dalam drive dan boleh disunting semula apabila anda menghidupkannya.",
+      "keptOffice": "Dokumennya kekal dalam Drive dan boleh diedit semula apabila anda menghidupkannya.",
       "office": "Office turut dimatikan bersamanya.",
+      "apps": "Aplikasi berikut tidak dapat menggunakan failnya sehingga Drive dihidupkan semula: {{names}}",
       "restarts": "Pelayan dimulakan semula sebentar.",
       "manual": "Ia berkuat kuasa apabila pelayan dimulakan semula."
     },
@@ -100,15 +110,16 @@
       "action": "Buang",
       "setUpAgain": "Ini turut dibuang dan perlu disediakan semula jika anda memasangnya semula: {{list}}",
       "withData": "Padam data aplikasi juga",
-      "withDataNote": "(tidak boleh dibatalkan)",
+      "withDataNote": "(tidak boleh dibuat asal)",
       "dataStays": "Data aplikasi ini kekal dan akan kembali jika anda memasang semula aplikasi yang sama.",
       "goes": {
         "allowed": "kebenaran yang diberikan orang",
         "logins": "log masuk luar",
-        "secrets": "rahsia dan kelayakan",
+        "secrets": "rahsia dan butiran log masuk",
         "webhooks": "webhook",
         "schedules": "masa ditetapkan",
-        "guests": "pautan tetamu"
+        "guests": "pautan jemputan",
+        "links": "sambungan dengan aplikasi lain"
       }
     }
   },
@@ -139,7 +150,22 @@
     "paused": "Dihentikan",
     "restarting": "Pelayan sedang dimulakan semula…",
     "removedData": "Data aplikasi dibuang",
+    "takenData": "Data dieksport",
+    "leftManaged": "Aplikasi dengan fail yang masih disimpan",
+    "leftManagedNote": "Datanya telah dipadam, dan peraturan pengekalan atau pegangan undang-undang mengekalkan sebahagian failnya",
+    "leftManagedRestored": "Sandaran yang dipulihkan tidak mengandunginya, dan sebahagian failnya masih ada dalam Drive",
     "deleteData": "Padam data",
-    "meta": "Urus aplikasi pada pelayan ini di satu tempat: tambah, kemas kini dan buang aplikasi, serta hidupkan atau matikan messenger, Drive dan Office untuk semua orang."
+    "meta": "Urus aplikasi pada pelayan ini di satu tempat: tambah, kemas kini dan buang aplikasi, serta hidupkan atau matikan Messenger, Drive dan Office untuk semua orang.",
+    "check": "Semak kemas kini",
+    "checking": "Menyemak…",
+    "lastChecked": "Terakhir disemak: {{time}}",
+    "neverChecked": "Versi baharu belum disemak",
+    "autoUpdateOn": "Aplikasi dikemas kini secara automatik",
+    "autoUpdateOff": "Kemas kini automatik aplikasi dimatikan",
+    "checkOutwardOff": "Sambungan luar pelayan ini dimatikan, jadi ia tidak menyemak versi baharu. Hidupkannya dalam Pentadbir pelayan, di bawah Akses dari luar.",
+    "checkFailed": "Tidak dapat menyemak versi baharu. Cuba lagi sebentar lagi.",
+    "newerLeft": "Menunggu kemas kini: {{what}}",
+    "newerApps_other": "{{count}} aplikasi",
+    "newerPlugins_other": "{{count}} pemalam halaman"
   }
 }

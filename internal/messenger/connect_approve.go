@@ -15,18 +15,18 @@ import (
 // An invitation its host's administrators approve first (the workspace's
 // slack_connect_approval_required): accepted, it waits; approved, its
 // person comes into the channel and their server is sent it; declined,
-// their server's copy is archived. The apps hear of each, as Slack's.
+// their server's copy is archived. The apps hear of each.
 
 func (w *web) registerConnectApproval(api *slackapi.API) {
-	api.Handle("conversations.approveSharedInvite", changing(w.decideSharedInvite(true)))
-	api.Handle("conversations.declineSharedInvite", changing(w.decideSharedInvite(false)))
-	api.Handle("conversations.requestSharedInvite.list", reading(w.inviteRequestsList))
-	api.Handle("conversations.requestSharedInvite.approve", changing(w.decideInviteRequest(true)))
-	api.Handle("conversations.requestSharedInvite.deny", changing(w.decideInviteRequest(false)))
+	api.Handle(conversationsApproveSharedInviteMethod, changing(w.decideSharedInvite(true)))
+	api.Handle(conversationsDeclineSharedInviteMethod, changing(w.decideSharedInvite(false)))
+	api.Handle(conversationsRequestSharedInviteListMethod, reading(w.inviteRequestsList))
+	api.Handle(conversationsRequestSharedInviteApproveMethod, changing(w.decideInviteRequest(true)))
+	api.Handle(conversationsRequestSharedInviteDenyMethod, changing(w.decideInviteRequest(false)))
 }
 
 // inviteRequestsList are a member's invitations waiting on the workspace's
-// administrators (Slack's invite requests), and, asked, those decided.
+// administrators (the Web API's invite requests), and, asked, those decided.
 func (w *web) inviteRequestsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminOf(ctx, call)
 	if err != nil {
@@ -37,26 +37,27 @@ func (w *web) inviteRequestsList(ctx context.Context, call *slackapi.Call) (slac
 		return nil, err
 	}
 	who := arg(call, "user_id")
-	listed := []map[string]any{}
+	listed := []connectInviteRequestWire{}
 	for _, one := range requests {
 		people, _ := me.data.PeopleByPK(ctx, me.workspace, []int64{one.InvitedBy, one.Invitee})
 		if who != "" && people[one.InvitedBy].ID != who {
 			continue
 		}
 		channel, _ := me.data.ChannelByPK(ctx, 0, one.Conversation)
-		item := map[string]any{"id": one.ID, "date_created": one.CreatedAt, "date_last_updated": max(one.CreatedAt, one.DecidedAt),
-			"inviting_team": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}, "inviting_user": map[string]any{"id": people[one.InvitedBy].ID, "name": people[one.InvitedBy].RealName},
-			"is_external_limited": one.Limited, "is_sponsored": false, "recipient_email": one.Email, "target_user": map[string]any{"recipient_email": one.Email},
-			"channel": map[string]any{"id": channel.ID, "name": channel.Name, "is_private": channel.Kind == "private", "is_im": false, "date_created": channel.CreatedAt}}
+		im := false
+		item := connectInviteRequestWire{ID: one.ID, DateCreated: one.CreatedAt, DateLastUpdated: max(one.CreatedAt, one.DecidedAt),
+			InvitingTeam: connectTeamWire{ID: me.workspace.ID, Name: me.workspace.Name}, InvitingUser: connectUserWire{ID: people[one.InvitedBy].ID, Name: people[one.InvitedBy].RealName},
+			IsExternalLimited: one.Limited, RecipientEmail: one.Email, TargetUser: connectTargetUserWire{RecipientEmail: &one.Email},
+			Channel: connectChannelWire{ID: channel.ID, Name: channel.Name, IsPrivate: channel.Kind == "private", IsIM: &im, DateCreated: channel.CreatedAt}}
 		if asked, named := people[one.Invitee]; named && one.Invitee != 0 {
-			item["target_user"] = map[string]any{"id": asked.ID, "name": asked.Name()}
+			item.TargetUser = connectTargetUserWire{ID: asked.ID, Name: asked.Name()}
 		}
 		if one.Requested == 3 {
-			item["date_denied"] = one.DecidedAt
+			item.DateDenied = one.DecidedAt
 		}
 		listed = append(listed, item)
 	}
-	return slackapi.Result{"invite_requests": listed, "response_metadata": map[string]any{"next_cursor": ""}}, nil
+	return slackapi.Answer(inviteRequestsListAnswer{InviteRequests: listed}), nil
 }
 
 // decideInviteRequest approves an invite request — its link becomes the
@@ -100,11 +101,11 @@ func (w *web) decideInviteRequest(approve bool) func(context.Context, *slackapi.
 		}
 		if approve && invite.Invitee != 0 {
 			invite.Limited = limited
-			return slackapi.Result{"invite_id": invite.ID}, w.sendDirect(ctx, me.data, invite)
+			return slackapi.Answer(inviteRequestDecidedAnswer{InviteID: invite.ID}), w.sendDirect(ctx, me.data, invite)
 		} else if approve {
 			w.mailConnect(ctx, invite)
 		}
-		return slackapi.Result{"invite_id": invite.ID}, nil
+		return slackapi.Answer(inviteRequestDecidedAnswer{InviteID: invite.ID}), nil
 	}
 }
 

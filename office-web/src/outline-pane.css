@@ -1,11 +1,13 @@
-/* A document's sidebar (OutlinePane.tsx), as the original's, read or edited: down the left over the stage, 280 wide —
-   its fold button, its heading, the document's tab, a pill 248 wide and 40 tall, chosen, and under it its headings on a
-   guide line, the one at hand marked —, and when folded a round button in its place. An editor's stands beside the engine's rulers (--outline-x, --outline-y) and over its ground. */
-.doc-outline { position: absolute; inset-block: var(--outline-y, 0px) 0; inset-inline-start: var(--outline-x, 0px); z-index: 2; width: 280px; overflow-y: auto; padding-block: 8px 16px; }
-.doc-outline-close { display: grid; place-items: center; width: 40px; height: 40px; margin-inline-start: 13px; border: 0; border-radius: 50%;
+/* A document's sidebar (OutlinePane.tsx), read or edited: down the left over the stage in every language, its words read as the screen does, 280 wide — its fold button, its heading, the document's tab, a pill 248 wide and 40 tall,
+   chosen, and under it its headings on a guide line, the one at hand marked —, and when folded a round button in its place. An editor's stands beside the engine's rulers
+   (--outline-x, --outline-y) and over its ground. */
+.doc-outline { position: absolute; inset-block: var(--outline-y, 0px) 0; z-index: 2; width: 280px; overflow-y: auto; padding-block: 8px 16px; }
+.doc-outline { left: var(--outline-x, 0px); } /* physical: beside the page, which stands as the file has it whichever way the screen reads */
+.doc-outline-close { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%;
   background: none; color: var(--text); cursor: pointer; }
+.doc-outline-close { margin: 0 auto 0 13px; } /* physical: the side the sidebar folds away to */
 .doc-outline-close:hover, .doc-outline-open:hover { background: var(--hover); }
-.doc-outline h2 { margin: 6px 0 0 16px; padding: 16px 0 16px 12px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
+.doc-outline h2 { margin-block: 6px 0; margin-inline: 16px 0; padding-block: 16px; padding-inline: 12px 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
 .doc-tab { display: flex; align-items: center; gap: 4px; inline-size: 248px; block-size: 40px; margin-inline-start: 16px;
   padding-inline-start: 20px; border-radius: 20px; background: var(--accent-soft); color: var(--accent);
   font-size: 14px; line-height: 20px; font-weight: 500; }
@@ -20,14 +22,15 @@
 .doc-outline li > button { display: block; width: 100%; padding-block: 10px; padding-inline-end: 0; border: 0; background: none; text-align: start;
   font: inherit; font-size: 14px; line-height: 16px; color: var(--muted); white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .doc-outline li[aria-current] > button { color: var(--accent); }
-/* Takes the heading pointed at out of the outline, as the original's: 21 square, 32 in from the sidebar's end, the words cut before it. */
+/* Takes the heading pointed at out of the outline: 21 square, 32 in from the sidebar's end, the words cut before it. */
 .doc-outline li > .doc-outline-remove { position: absolute; inset-block-start: 8px; inset-inline-end: 32px; display: none; place-items: center;
   width: 21px; height: 21px; padding: 0; color: var(--text); }
 .doc-outline li:is(:hover, :focus-within) > .doc-outline-remove { display: grid; }
 .doc-outline li:is(:hover, :focus-within):has(> .doc-outline-remove) > button:first-child { padding-inline-end: 57px; }
 @media (hover: none), (pointer: coarse) { .doc-outline li > .doc-outline-remove { display: grid; } }
-.doc-outline-none { margin: 8px 16px 0 24px; font-size: 13px; line-height: 16px; font-style: italic; color: var(--muted); }
-.doc-outline-open { position: absolute; inset-block-start: calc(var(--outline-y, 0px) + 16px); inset-inline-start: calc(var(--outline-x, 0px) + 16px);
+.doc-outline-none { margin-block: 8px 0; margin-inline: 24px 16px; font-size: 13px; line-height: 16px; font-style: italic; color: var(--muted); }
+.doc-outline-open { left: calc(var(--outline-x, 0px) + 16px); } /* physical: where the sidebar was */
+.doc-outline-open { position: absolute; inset-block-start: calc(var(--outline-y, 0px) + 16px);
   z-index: 2; display: grid; place-items: center; width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: var(--outline-open); color: var(--text); cursor: pointer; }
 /* An editor's, over the engine's ground where the page has been moved from under it. */
@@ -38,9 +41,9 @@
 .office-stage:has(> canvas:not(.crop)) > :is(.doc-outline, .doc-outline-open).in-editor { display: none; }
 .office-stage.outline-room { background: var(--engine-ground); }
 /* There the engine's ruler row over the page has its corner beside the sidebar: the sidebar covers that row too. Folded, its
-   round button stands in a column of the engine's ground as wide as the original's (OutlinePane.tsx), over the ruler moved
-   under it. */
+   round button stands in a column of the engine's ground of its width (OutlinePane.tsx), over the ruler moved under it. */
 .office-stage.outline-room > .doc-outline.in-editor { inset-block-start: 0; padding-block-start: calc(var(--outline-y, 0px) + 8px); }
 .doc-outline-column { display: none; }
-.office-stage.outline-room > .doc-outline-column { display: block; position: absolute; inset-block: 0; inset-inline-start: var(--outline-x, 0px);
+.office-stage.outline-room > .doc-outline-column { left: var(--outline-x, 0px); } /* physical: where the sidebar was */
+.office-stage.outline-room > .doc-outline-column { display: block; position: absolute; inset-block: 0;
   z-index: 2; background: var(--engine-ground); }

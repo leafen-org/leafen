@@ -16,8 +16,8 @@ import (
 // sees Leafen (person_window.go: in the desktop app a http://127.0.0.1
 // address opens a browser that isn't signed in, while the app is). In the
 // app such a link is a leafen: link to the app's own address, which the app
-// takes and opens signed in — a computer's in this computer's browser, by a
-// one-time device code, a phone's in its window (the scheme the packaged app
+// takes and opens signed in — a computer's in a tab of its window
+// (appShowsScreen), a phone's in the app itself (the scheme the packaged app
 // registers; web/src/lib/packagedLinks.ts reads leafen://open?url=);
 // elsewhere it is the address itself. An address an agent's own tools read
 // (a page's url in a tool's answer) stays as it is; the inbox's note tells
@@ -75,7 +75,7 @@ func personLinksNote(app core.App, person string) string {
 		return ""
 	}
 	return " Leafen here is the app on the person's computer: a link to a Leafen page you give them to open goes as " +
-		"leafen://open?url=<the page's url, URL-encoded> — the app opens it logged in (on a computer in its browser, on a phone in the app), " +
+		"leafen://open?url=<the page's url, URL-encoded> — the app opens it logged in (on a computer " + appShowsScreen + ", on a phone in the app), " +
 		"where a http://127.0.0.1 address opens a browser that may not be logged in. Your own tools keep the plain url."
 }
 

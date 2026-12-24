@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { PDFDocumentLoadingTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import styles from "./editorStyles.generated.module.css";
+import { PdfLocked } from "./PdfLocked";
 import { codeAsPageStands } from "@/lib/screenLoad";
 import { touchScreen } from "@/lib/screenKind";
 
@@ -63,6 +64,8 @@ function useFrameWidth(boxRef: RefObject<HTMLDivElement | null>) {
  * width, 8px apart, its words selectable, in a grey box that scrolls. They are
  * drawn again at the frame's width whenever it changes (a linked PDF's pages
  * 657 → 1170 wide as its page turns full width, without opening it again).
+ * One a password keeps shut asks for it in the box (PdfLocked), once: what
+ * opened it is held here alone, for the drawings after.
  */
 export function PdfPages({ url, title, onFailed, boxRef, height }: {
   url: string; title: string; onFailed: () => void;
@@ -73,6 +76,8 @@ export function PdfPages({ url, title, onFailed, boxRef, height }: {
   const failed = useRef(onFailed);
   failed.current = onFailed;
   const frameWidth = useFrameWidth(boxRef);
+  const [locked, setLocked] = useState<{ wrong: boolean; give: (password: string) => void } | null>(null);
+  const opens = useRef<{ url: string; password: string } | null>(null);
   useEffect(() => {
     const box = boxRef.current;
     if (!box || !frameWidth) return;
@@ -80,9 +85,14 @@ export function PdfPages({ url, title, onFailed, boxRef, height }: {
     let task: PDFDocumentLoadingTask | null = null;
     void loadPdfJs().then(async (pdfjs) => {
       if (!current) return;
-      task = pdfjs.getDocument({ url });
+      const known = opens.current?.url === url ? opens.current.password : undefined;
+      task = pdfjs.getDocument({ url, password: known });
+      task.onPassword = (give: (password: string) => void, why: number) => {
+        if (current) setLocked({ wrong: why === pdfjs.PasswordResponses.INCORRECT_PASSWORD, give: (password) => { opens.current = { url, password }; give(password); } });
+      };
       const loaded = await task.promise;
       if (!current) return;
+      setLocked(null);
       // Drawn at the frame's width: the box reaches 16px past it, where the frame hides its scrollbar.
       const width = Math.max(1, frameWidth - (touchScreen() ? TOUCH_PAGE_INSET : PAGE_INSET));
       const ratio = window.devicePixelRatio || 1;
@@ -118,5 +128,9 @@ export function PdfPages({ url, title, onFailed, boxRef, height }: {
       box.replaceChildren();
     };
   }, [url, frameWidth, boxRef]);
-  return <div ref={boxRef} className={styles.pdfPages} role="document" aria-label={title} style={height ? { height } : undefined} />;
+  const style = height ? { height } : undefined;
+  return <>
+    {locked ? <div className={styles.pdfPages} role="document" aria-label={title} style={{ ...style, width: "100%" }}><PdfLocked key={String(locked.wrong)} wrong={locked.wrong} onGive={locked.give} /></div> : null}
+    <div ref={boxRef} className={styles.pdfPages} role="document" aria-label={title} style={locked ? { display: "none" } : style} />
+  </>;
 }

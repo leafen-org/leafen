@@ -1,10 +1,10 @@
-// One's profile photo, as Slack's: "프로필 사진 추가" — a picture dropped on
-// it or chosen ("파일 업로드"), its square picked (PhotoCrop.tsx) and seen
-// as one's messages will show it ("미리보기"); nothing changes until "저장"
-// (users.setPhoto with the square in the picture's own pixels). And "사진
-// 제거"'s question, which puts back the drawn initials (users.deletePhoto).
-// Both are opened by usePhotoWindows, for whichever screen asks — for the
-// photo people of other organizations are shown too (outside).
+// One's profile photo: "프로필 사진 추가" — a picture dropped on it or chosen
+// ("파일 업로드"), its square picked (PhotoCrop.tsx) and seen as one's messages
+// will show it ("미리보기"); nothing changes until "저장" (users.setPhoto with
+// the square in the picture's own pixels). And "사진 제거"'s question, which
+// puts back the drawn initials (users.deletePhoto). Both are opened by
+// usePhotoWindows, for whichever screen asks — for the photo people of other
+// organizations are shown too (outside).
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
 import { act } from "./act";
@@ -18,7 +18,7 @@ import { Avatar } from "./ui";
 import type { Words } from "./words";
 
 const KINDS = "image/png,image/jpeg,image/gif,image/webp";
-// The square box the picture is cut in, as Slack's; narrower where the window is.
+// The square box the picture is cut in; narrower where the window is.
 const BOX = 460;
 const PREVIEW = 72;
 

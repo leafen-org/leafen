@@ -143,7 +143,7 @@ export function usePageIconImageUrl(page: PageIconSource) {
 }
 
 /** That address, and the server's error when it gave none for the icon's file. */
-function usePageIconImage(page: PageIconSource) {
+export function usePageIconImage(page: PageIconSource) {
   const customEmojiFileId = useWorkspaceCustomEmojiFileId(
     page.workspaceId,
     page.iconType === "custom_emoji" ? page.icon : undefined,

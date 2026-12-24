@@ -60,7 +60,7 @@ export function WorkspaceMemberPhoneList({ members, invitations, label, roleOf, 
               {invitation.restricted ? <span className={styles.restrictedTag} data-role="restricted">{t("memberPhoneRestrictedTag")}</span> : null}</span>
             {invitation.mailFailed ? <span className={`${styles.failed} ${styles.waits}`} data-invitation-mail-failed>{t("invitationMailFailed")}</span>
               : <span className={`${styles.sub} ${styles.waits}`}>{invitation.mailWaitsUntil
-                ? t("invitationMailLater", { time: inviteMailTime(invitation.mailWaitsUntil) }) : t("invitationPending")}</span>}
+                ? t("invitationMailLater", { ...inviteMailTime(invitation.mailWaitsUntil) }) : t("invitationPending")}</span>}
           </span>
           <span className={styles.role}>
             {invitation.signupToken ? (

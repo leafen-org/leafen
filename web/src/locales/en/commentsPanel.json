@@ -50,7 +50,8 @@
     "emptyReply": "(empty reply)",
     "unread": "Unread",
     "reactedSelf": "<name>You</name> reacted",
-    "reacted": "reacted",
+    "reactedBy_one": "<names/> reacted",
+    "reactedBy_other": "<names/> reacted",
     "newLine": "New",
     "resolved": "Resolved",
     "resolvedTitle": "Resolved discussion",
@@ -115,7 +116,8 @@
     "customEmoji": "workspace emoji",
     "resolve": "Resolve",
     "sheetTitle": "Reactions",
-    "tip": "{{names}} <dim>reacted with</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reacted with</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reacted with</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Mark as unread",
@@ -139,8 +141,8 @@
     "viewAll": "View all",
     "newSection": "New",
     "earlierSection": "Earlier",
-    "replyPrefix": "Replied:",
-    "caughtUp": "You’re all caught up",
+    "replied": "Replied: {{words}}",
+    "caughtUp": "Nothing new to read",
     "noOpen": "There are no open discussions",
     "noMatch": "No discussions match the filter",
     "applyFilter": "Apply filters to see discussions",

@@ -147,9 +147,10 @@ export function partText(book, path, head = Infinity) {
 /**
  * markFormats marks each cell of a sheet's dense cells (SheetJS's !data) with the place of the cell format its
  * part names for it (xf), where that isn't the first; the first stands for a cell that names none. A number of the
- * workbook's `book` SheetJS left without words in its format is given them then (light-number-words.js).
+ * workbook's `book` SheetJS left without words in its format is given them then (light-number-words.js), and in a
+ * `region` every number of the sheet, as the region writes it.
  */
-export function markFormats(XLSX, data, xml, book) {
+export function markFormats(XLSX, data, xml, book, region) {
   const marked = [];
   for (const [tag] of xml.matchAll(/<(?:[\w.-]+:)?c\s[^>]*>/gu)) {
     const format = /\ss="(\d+)"/u.exec(tag)?.[1];
@@ -159,7 +160,19 @@ export function markFormats(XLSX, data, xml, book) {
     const cell = data[r]?.[c];
     if (cell) marked.push(Object.assign(cell, { xf: Number(format) }));
   }
-  sayNumbers(XLSX, marked, (cell) => formatOf(XLSX, book, cell), book.Workbook?.WBProps?.date1904);
+  const cells = region ? data.flatMap((row) => (row ?? []).filter((cell) => cell?.t === "n")) : marked;
+  sayNumbers(XLSX, cells, (cell) => formatOf(XLSX, book, cell, region), book.Workbook?.WBProps?.date1904, region);
+}
+
+/**
+ * A book's looks in a sheet its file has from the right, where a cell starts at the right: a format that puts words at
+ * the left or the right means the screen's, in such a sheet too, so each is the other end of its cell there. A line at
+ * a cell's "left" is the one where it starts, as it is.
+ */
+export function looksFromRight({ looks }) {
+  const other = { left: "right", right: "left" };
+  const turned = looks.map((look) => (other[look.horizontal] ? { ...look, horizontal: other[look.horizontal] } : look));
+  return { looks: turned, base: turned[0] ?? null };
 }
 
 // Where a cell's words stand across it, by its format's horizontal place.
@@ -180,10 +193,9 @@ export function dressCell(td, look, before, above) {
 }
 
 // wordsFromTop has words taller than their cell show their first line, cut below, wherever their format (vertical)
-// stands them, as Google's sheets and previews do: in a row lower than one line of them (`line`, with the 2px under it),
-// and on more lines (`lined`: wrapped, or broken where they say so) than their row holds. One line in a row just its
-// height is short by the line over the cell: it may reach into that line and keeps its place, so only more lines than
-// one start from the top.
+// stands them: in a row lower than one line of them (`line`, with the 2px under it), and on more lines (`lined`:
+// wrapped, or broken where they say so) than their row holds. One line in a row just its height is short by the line
+// over the cell: it may reach into that line and keeps its place, so only more lines than one start from the top.
 export function wordsFromTop(words, vertical, lined, line, tall, over) {
   if (tall < Math.round(line)) words.style.alignItems = "flex-start";
   else if (lined) {

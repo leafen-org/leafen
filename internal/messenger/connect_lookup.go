@@ -11,12 +11,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Finding someone of a connected organization by their email (Slack
-// Connect discoverability): an email no one here has is asked of the servers
-// this one shares with, each answering with its person only when they let
-// anyone with their email find them (환경설정 › 비공개 및 가시성 › Slack
-// Connect 검색 기능, connect_discoverable). Only a person's own screen asks;
-// an app's token finds no one elsewhere.
+// Finding someone of a connected organization by their email: an email no one
+// here has is asked of the servers this one shares with, each answering with
+// its person only when they let anyone with their email find them (환경설정 ›
+// 비공개 및 가시성, connect_discoverable). Only a person's own screen asks; an
+// app's token finds no one elsewhere.
 
 const lookupWait = 3 * time.Second
 

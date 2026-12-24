@@ -5,7 +5,6 @@ import { Plus } from "@/icons/leafen";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { isDashboardWidget } from "@/lib/dashboardLayout";
 import type { DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
-import { databaseViewLabels } from "./databaseViewLabels";
 import { dataSourceDisplayTitle } from "../editor/databaseTitles";
 import { ViewIcon } from "./databaseViewShared";
 import styles from "./DatabaseViewSourceScreen.module.css";
@@ -17,7 +16,7 @@ import { untitledViewName } from "@/lib/untitledViewName";
 /**
  * A new view's second step after it turned to another database's source:
  * "+ 새 〈유형〉 보기" keeps it a new view of that kind, back at its settings;
- * under "〈소스〉의 조회수" the source's own views, one of which it can take after
+ * under "〈소스〉의 보기" the source's own views, one of which it can take after
  * — its layout, name and settings — ending the new view at the view's
  * settings. A source linked from another database lists this database's
  * other views of it first, then that database's, the new view itself in
@@ -33,7 +32,6 @@ export function DatabaseViewSourceViews({ surface, viewId, viewType, candidate, 
 }) {
   const { t } = useTranslation(["databaseView", "editor", "formView"]);
   const phone = useContext(PhoneSettingsListContext);
-  const labels = databaseViewLabels();
   const [views, setViews] = useState<GraphView[] | null>(null);
   const [cursor, setCursor] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -65,11 +63,11 @@ export function DatabaseViewSourceViews({ surface, viewId, viewType, candidate, 
     if (adopted) onAdopted();
   }
   // An untitled source of a database of several reads "새 데이터 소스".
-  const sourceName = dataSourceDisplayTitle(candidate.title, surface.own.some(({ id }) => id === candidate.dataSourceId)
+  const sourceName = dataSourceDisplayTitle(candidate, surface.own.some(({ id }) => id === candidate.dataSourceId)
     ? surface.naming + surface.linked.length : 1);
-  const newLabel = t("databaseView:newTypedView", { type: labels.viewTypes[viewType].toLocaleLowerCase() });
+  const newLabel = t(`databaseView:newViewOf.${viewType}`);
   const shown = [...blockViews, ...(views ?? [])];
-  // A phone's: "+ 새 표 보기" a group of its own, its "+" grey, the source's views a group under "〈소스〉의 조회수", as a linked
+  // A phone's: "+ 새 표 보기" a group of its own, its "+" grey, the source's views a group under "〈소스〉의 보기", as a linked
   // view's "새 보기" (PhoneLinkedViewSheet).
   if (phone) return (
     <div className={styles.phone} data-view-source-views aria-busy={busy}>

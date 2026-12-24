@@ -1,0 +1,12 @@
+{
+  "title": "Magkonekta ng account",
+  "body": "Ikonekta ang account mo sa {service} sa Leafen ni {name}",
+  "app": "Gagamitin ng app na {app} ang account na ito.",
+  "help": "Piliin lang ang Ikonekta kung ikaw mismo ang nagsimula nito. Kung hindi sa iyo ang pangalan, piliin ang Kanselahin.",
+  "connect": "Ikonekta",
+  "cancel": "Kanselahin",
+  "trialTitle": "Sumubok ng login",
+  "trialBody": "Ipakita kay {name} ang sinasabi ng {service} tungkol sa iyo",
+  "trialHelp": "Piliin lang ang Ipakita kung ikaw mismo ang sumusubok sa login na ito. Kung hindi sa iyo ang pangalan, piliin ang Kanselahin.",
+  "trialConnect": "Ipakita"
+}

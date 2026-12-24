@@ -1,6 +1,6 @@
 /* A full-page database in a version's preview: from 8px inside the preview's left edge to 8px inside its
    right, wider than the page's column the title stands in; 4px under the
-   title, a 40px bar of view tabs (the open one a 28px pill) and the
+   title, a 40px bar of its views (PageHistoryViewTabs) and the
    database's tools, muted, at its end, which is the database's block a
    change outlines; then the table at that width. The
    preview's canvas is the size it measures against
@@ -10,6 +10,7 @@
    title and the table moving under the bar of views, which stays where it
    stood. */
 .frame {
+  --history-kind-short: 0px;
   width: max-content;
   min-width: calc(100cqi + 24px);
   margin-inline-start: calc((100% - 100cqi) / 2 - 12px);
@@ -39,37 +40,6 @@
   min-height: 40px;
   margin-block-start: 4px;
   border-bottom: 1px solid var(--border-default);
-}
-
-.tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.tab {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 14px;
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-}
-
-.tab[data-open="true"] {
-  background: var(--bg-hover);
-  color: var(--text-default);
-}
-
-.tabName {
-  white-space: nowrap;
 }
 
 .tools {
@@ -104,4 +74,54 @@
 
 .frame :global([data-page-history-database-table]) > table {
   width: max(calc(100cqi + 24px), var(--history-table-width, 0px));
+}
+
+/* On a touch screen the name and the bar stay where the page's do and the
+   table alone runs on, to both sides of the screen, scrolling sideways on
+   its own from under the name's start. */
+[data-page-history-touch-preview] .frame {
+  --history-timeline-side: var(--history-page-table-side);
+  width: auto;
+  min-width: 0;
+  margin-inline-start: 0;
+}
+
+/* Its 36px views stand in the bar's 40px line, 18px under the name and 2px
+   over the table; its tools are 20px each. */
+[data-page-history-touch-preview] .bar {
+  position: static;
+  width: auto;
+  margin-block: 16px 0;
+  border-bottom: 0;
+}
+
+[data-page-history-touch-preview] .tools {
+  padding-inline-end: 6px;
+}
+
+[data-page-history-touch-preview] .tools > svg {
+  width: 20px;
+  height: 20px;
+}
+
+[data-page-history-touch-preview] .frame :global([data-page-history-database-table]) {
+  overflow-x: auto;
+}
+
+/* A list and its bar stand 7px further in. */
+.frame:has(> :global([data-history-database-kind="list"])) {
+  box-sizing: border-box;
+  padding-inline-start: 7px;
+}
+
+.frame:has(> :global([data-history-database-kind="list"])) > .bar {
+  width: calc(100cqi + 17px);
+}
+
+[data-page-history-touch-preview] .frame:has(> :global([data-history-database-kind="list"])) {
+  padding-inline-start: 0;
+}
+
+[data-page-history-touch-preview] .frame:has(> :global([data-history-database-kind="list"])) > .bar {
+  width: auto;
 }

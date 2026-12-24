@@ -3,6 +3,11 @@ import { formatFileSize } from "@/components/database/files";
 import { organizationAdminRoleLabel, organizationRoleLabel } from "./organizationSettingsModel";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { i18next } from "@/i18n";
+import { labelled, listed } from "@/lib/sentenceGap";
+import {
+  GUEST_INVITERS, guestInvitersOf, MEMBER_ADDERS, MEMBERSHIP_ASKERS, RESTRICTED_PAGE_ADDERS, RESTRICTED_TEAMSPACE_ADDERS,
+} from "./inviteChoices";
+import { fromTo } from "../../../../shared-web/src/fromTo";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -170,6 +175,48 @@ function organizationValueWord(action: string, value: unknown, t: Translate) {
   return MEMBER_STATUSES[value] ? t(MEMBER_STATUSES[value]) : value;
 }
 
+// The organization settings whose line's target is the value the setting took: who may make workspaces, and how many
+// days the update feed and page analytics are kept (0 for good).
+const WORKSPACE_MAKERS: Readonly<Record<string, string>> = { owners_admins: "auditWorkspaceMakers.owners", members: "auditWorkspaceMakers.everyone" };
+const KEPT_DAYS_ACTIONS = new Set(["organization_settings.feed_retention", "organization_settings.analytics_retention"]);
+
+/** The value such a line's setting took, as its settings say it; "" for any other line. */
+function settingTaken(event: OrganizationSettingsAuditEvent, t: Translate) {
+  if (event.action === "organization_settings.workspace_creation_policy") {
+    return WORKSPACE_MAKERS[event.targetId] ? t(WORKSPACE_MAKERS[event.targetId]) : "";
+  }
+  return KEPT_DAYS_ACTIONS.has(event.action) ? daysKept(Number(event.targetId), t) : "";
+}
+
+/**
+ * Who may use an app in the organization, before and after: "끔 → 조직의 모든 멤버", "조직의 모든 멤버 → 사람 2명, 그룹
+ * 1개", "켬 → 끔" for an app of the platform; other people or groups of the same number read "사람 2명: 바뀜". A line
+ * from before the log kept who says whether it was on or off then.
+ */
+function appAccessChange(event: OrganizationSettingsAuditEvent, t: Translate) {
+  const { from, to, on, others } = event.metadata ?? {};
+  const word = (value: unknown) => {
+    if (typeof value === "boolean") return t(value ? "auditSettingOn" : "auditSettingOff");
+    const { everyone, people, groups } = (value ?? {}) as { everyone?: boolean; people?: number; groups?: number };
+    if (everyone) return t("auditAppEveryone");
+    const chosen = [people ? t("serverConsole:apps.people.peopleCount", { count: people }) : "",
+      groups ? t("serverConsole:apps.people.groupsCount", { count: groups }) : ""].filter(Boolean);
+    return chosen.length ? listed(chosen) : t("auditSettingOff");
+  };
+  if (to === undefined) return typeof on === "boolean" ? word(on) : "";
+  const before = word(from), now = word(to);
+  if (before !== now) return `${before} → ${now}`;
+  return others ? labelled(now, t("auditSettingChanged")) : now;
+}
+
+/** A workspace's teamspace settings before and after: its default teamspaces by name, or whether only owners make teamspaces. */
+function teamspaceSettingsChange(event: OrganizationSettingsAuditEvent, t: Translate) {
+  const { from, to } = event.metadata ?? {};
+  if (typeof to === "boolean") return labelled(t("teamspacesOwnersOnly"), t(to ? "auditSettingOn" : "auditSettingOff"));
+  const names = (value: unknown) => Array.isArray(value) && value.length ? listed(value.map(String)) : t("auditRoles.none");
+  return Array.isArray(to) ? fromTo(names(from), names(to)) : "";
+}
+
 /**
  * What a change changed: a page-level rule's property, the
  * member a group took or lost, and the role, level, status or name before and
@@ -181,6 +228,8 @@ function organizationAuditChange(event: OrganizationSettingsAuditEvent, t: Trans
   if (event.action === "database.form.audience_changed") return formAudienceChange(event, t);
   if (event.action === "organization.saml.updated") return samlSettingsChange(event, t);
   if (event.action === "organization.audit_retention.updated") return retentionChange(event, t);
+  if (event.action === "organization.app_access.update") return appAccessChange(event, t);
+  if (event.action === "teamspace.set_defaults" || event.action === "teamspace.update_settings") return teamspaceSettingsChange(event, t);
   if (SHARE_LINE.test(event.action)) return shareChange(event, t);
   const organizationLine = event.action.startsWith("organization_settings.") || event.action === "organization.scim.user.updated"
     || GROUP_LINE.test(event.action);
@@ -193,7 +242,9 @@ function organizationAuditChange(event: OrganizationSettingsAuditEvent, t: Trans
   if (member) parts.push(member);
   const property = metadata.creator === true ? t("auditRuleCreator") : typeof metadata.property === "string" ? metadata.property : "";
   if (property) parts.push(property);
-  if ("from" in metadata || "to" in metadata) parts.push(`${word(metadata.from)} → ${word(metadata.to)}`);
+  // Someone named where a rule opens pages to them, or left as they were (people_rule_wait_choices.go).
+  if (typeof metadata.pages === "number") parts.push(t("auditRulePages", { count: metadata.pages }));
+  if ("from" in metadata || "to" in metadata) parts.push(fromTo(word(metadata.from), word(metadata.to)));
   return parts.join(" · ");
 }
 
@@ -212,7 +263,7 @@ function shareChange(event: OrganizationSettingsAuditEvent, t: Translate) {
   const member = metadata.principalType === "workspace" ? t("auditShareEveryone", { workspace: String(metadata.member ?? "") })
     : auditMember(metadata, t, event.targetApp);
   if (member) parts.push(member);
-  if ("from" in metadata || "to" in metadata) parts.push(`${role(metadata.from)} → ${role(metadata.to)}`);
+  if ("from" in metadata || "to" in metadata) parts.push(fromTo(role(metadata.from), role(metadata.to)));
   return parts.join(" · ");
 }
 
@@ -234,8 +285,8 @@ function dlpChange(event: OrganizationSettingsAuditEvent, t: Translate) {
     if (!label) continue;
     const value = typeof change.to === "boolean" ? t(change.to ? "auditSettingOn" : "auditSettingOff")
       : change.setting === "contentScanMode" ? t(change.to === "block" ? "enterpriseBlock" : "enterpriseOff")
-        : `${String(change.from)} → ${String(change.to)}`;
-    parts.push(`${t(label)}: ${value}`);
+        : fromTo(String(change.from), String(change.to));
+    parts.push(labelled(t(label), value));
   }
   return parts.join(" · ");
 }
@@ -248,16 +299,19 @@ const FORM_AUDIENCES: Readonly<Record<string, string>> = {
 /** Who could fill out a form, before and after: "링크가 있는 웹의 모든 사람 → 닫힘". */
 function formAudienceChange(event: OrganizationSettingsAuditEvent, t: Translate) {
   const word = (value: unknown) => t(FORM_AUDIENCES[String(value)] ?? FORM_AUDIENCES.none);
-  return `${word(event.metadata?.from)} → ${word(event.metadata?.to)}`;
+  return fromTo(word(event.metadata?.from), word(event.metadata?.to));
 }
 
 /** The audit log's days kept before and after, as its setting words them: "30일 → 삭제하지 않음". */
 function retentionChange(event: OrganizationSettingsAuditEvent, t: Translate) {
   const metadata = event.metadata ?? {};
   if (!("from" in metadata) && !("to" in metadata)) return "";
-  const days = (value: unknown) => typeof value === "number" && value > 0
-    ? t("trashRetentionDays", { count: value }) : t("activityRetention.keep");
-  return `${days(metadata.from)} → ${days(metadata.to)}`;
+  return fromTo(daysKept(metadata.from, t), daysKept(metadata.to, t));
+}
+
+/** How long something is kept: its days, or for good. */
+function daysKept(days: unknown, t: Translate) {
+  return typeof days === "number" && days > 0 ? t("trashRetentionDays", { count: days }) : t("activityRetention.keep");
 }
 
 // The security switches an organization setting change can name, by the
@@ -269,26 +323,57 @@ const SETTING_SWITCHES: Readonly<Record<string, readonly [label: string, inverte
   Exports: ["disableExports", true],
   GuestAccess: ["guestAccessRow", false],
   ExternalEmailSharing: ["externalEmailSharingRow", false],
+  PageAccessRequests: ["requestControlPageAccess", false],
+  PendingGuestPrivatePages: ["pendingGuestPrivatePagesLabel", false],
+  RestrictedPrivatePages: ["restrictedPrivatePagesLabel", false],
+  ViewLinks: ["viewLinksLabel", false],
+  ViewLinkSingleUseOnly: ["viewLinkSingleUseOnlyLabel", false],
+  ViewLinkWithoutSecret: ["viewLinkWithoutSecretLabel", false],
+  UserHTML: ["userHtmlLabel", false],
 };
 
-/** What an organization setting change changed: "내보내기 비활성화: 켬", the storage limit it took. */
+// The settings chosen from a list, each with its row's name and its choices' words.
+const SETTING_CHOICES: Readonly<Record<string, readonly [label: string, choices: Readonly<Record<string, string>>]>> = {
+  MemberAdds: ["whoAddsMembersLabel", MEMBER_ADDERS],
+  RestrictedTeamspaceAdds: ["restrictedTeamspaceAddsLabel", RESTRICTED_TEAMSPACE_ADDERS],
+  RestrictedPageAdds: ["restrictedPageAddsLabel", RESTRICTED_PAGE_ADDERS],
+  MembershipRequests: ["whoAsksMembershipLabel", MEMBERSHIP_ASKERS],
+};
+
+/** What a setting chosen from a list took, as its row says it; "" for any other. Who invites guests is two settings, said once. */
+function settingChoice(setting: string, to: unknown, policy: Record<string, unknown>, t: Translate) {
+  if (setting === "GuestInvites" || setting === "GuestInviteRequests") {
+    return labelled(t("whoInvitesGuestsLabel"), t(GUEST_INVITERS[guestInvitersOf(policy.GuestInvites, Boolean(policy.GuestInviteRequests))]));
+  }
+  if (setting === "ViewLinkMaxSeconds") return labelled(t("viewLinkMaxSecondsLabel"), t("viewLinkMinutes", { count: Math.round(Number(to) / 60) }));
+  const choice = SETTING_CHOICES[setting], words = choice?.[1][String(to)];
+  return words ? labelled(t(choice[0]), t(words)) : "";
+}
+
+/** What an organization setting change changed: "내보내기 비활성화: 켬", who may do something now, the storage limit it took. */
 function organizationSettingsChange(event: OrganizationSettingsAuditEvent, t: Translate) {
   const metadata = event.metadata ?? {};
   const parts: string[] = [];
   let others = 0;
+  const policy = (metadata.sharingSecurity ?? {}) as Record<string, unknown>;
   for (const change of Array.isArray(metadata.changes) ? metadata.changes : []) {
     const setting = typeof change?.setting === "string" ? SETTING_SWITCHES[change.setting] : undefined;
+    const chosen = setting ? "" : settingChoice(String(change?.setting), change?.to, policy, t);
+    if (chosen) {
+      if (!parts.includes(chosen)) parts.push(chosen);
+      continue;
+    }
     if (!setting) {
       others += 1;
       continue;
     }
     const on = Boolean(change.to) !== setting[1];
-    parts.push(`${t(setting[0])}: ${t(on ? "auditSettingOn" : "auditSettingOff")}`);
+    parts.push(labelled(t(setting[0]), t(on ? "auditSettingOn" : "auditSettingOff")));
   }
   if (others) parts.push(t("auditSettingOthers", { count: others }));
   if ("storageLimitBytes" in metadata) {
     const bytes = metadata.storageLimitBytes;
-    parts.push(`${t("storageLimitField")}: ${typeof bytes === "number" && bytes > 0 ? formatFileSize(bytes) : t("noLimit")}`);
+    parts.push(labelled(t("storageLimitField"), typeof bytes === "number" && bytes > 0 ? formatFileSize(bytes) : t("noLimit")));
   }
   return parts.join(" · ");
 }
@@ -317,7 +402,7 @@ function samlSettingsChange(event: OrganizationSettingsAuditEvent, t: Translate)
     const to = change.setting === "accountCreation" ? change.to === "automatic" : change.to;
     const value = typeof to === "boolean" ? t(to ? "auditSettingOn" : "auditSettingOff")
       : change.setting === "enforcement" && SAML_ENFORCEMENTS[String(to)] ? t(SAML_ENFORCEMENTS[String(to)]) : t("auditSettingChanged");
-    parts.push(`${t(label)}: ${value}`);
+    parts.push(labelled(t(label), value));
   }
   if (others) parts.push(t("auditSettingOthers", { count: others }));
   return parts.join(" · ");
@@ -341,6 +426,8 @@ export function organizationAuditTargetName(
  */
 function organizationAuditTarget(event: OrganizationSettingsAuditEvent, t: Translate, names: Readonly<Record<string, string>>) {
   if (!event.targetId) return "";
+  const taken = settingTaken(event, t);
+  if (taken) return taken;
   // An app is named in the screen's language as its listings name it, from
   // the names its line kept; the server's one name (its English) otherwise.
   const appNames = event.targetType === "app" ? event.metadata?.names : undefined;

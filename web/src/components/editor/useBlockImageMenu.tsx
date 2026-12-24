@@ -17,6 +17,7 @@ import { NativeTiptapReactContext } from "./nativeTiptapReactContext";
 import { BlockImagePreview } from "./BlockImagePreview";
 import { imageMenuFits } from "./imagePlacement";
 import { focusNativeTiptapControl } from "./nativeTiptapFocus";
+import { inlineStartX } from "@/lib/readingDirection";
 
 /** Whether the caret stands in the block's caption: the page's own selection inside it, the page holding the focus. */
 function caretInCaption(block: Element) {
@@ -108,7 +109,7 @@ export function useBlockImageMenu(
     onDone();
     window.requestAnimationFrame(() => {
       const box = from ?? blockElement?.()?.getBoundingClientRect();
-      if (box && !adapter.readOnly) setAltAt({ top: box.top, bottom: box.top, left: box.left, right: box.left });
+      if (box && !adapter.readOnly) setAltAt({ top: box.top, bottom: box.top, left: inlineStartX(box), right: inlineStartX(box) });
     });
   };
   // An uploaded image is one before its address comes: a handle woken by a

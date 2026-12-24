@@ -128,7 +128,7 @@ func (preview *DatabasePropertyAccessPreview) explainVia(app core.App, target da
 	case pageAccessFromTeamspace:
 		preview.Via = "teamspace"
 	case pageAccessFromShares:
-		source, err := pageShareSource(app, target.WorkspaceID, target.PageID, personID, authorization.AccessRole)
+		source, err := pageShareSource(app, target.WorkspaceID, target.PageID, personID, authorization.apartFromHold().AccessRole)
 		if err != nil {
 			return err
 		}

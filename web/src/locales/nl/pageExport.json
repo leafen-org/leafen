@@ -1,28 +1,29 @@
 {
   "title": "Exporteren",
-  "format": "Exporteer formaat",
+  "format": "Exportformaat",
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
-    "markdown_csv": "Markdown en CSV",
+    "markdown_csv": "Markdown & CSV",
     "leafen_archive": "Leafen-archief"
   },
-  "includeContent": "Content op de pagina",
+  "includeContent": "Pagina-inhoud",
   "content": {
     "everything": "Alles",
-    "noFiles": "Bestanden en afbeeldingen uitsluiten"
+    "noFiles": "Zonder bestanden en afbeeldingen"
   },
   "includeSubpages": "Subpagina's opnemen",
   "includePrivatePages": "Privépagina's opnemen",
-  "createFolders": "Mappen maken voor subpagina's",
+  "createFolders": "Mappen voor subpagina's maken",
   "includeComments": "Opmerkingen exporteren",
   "pageFormat": "Paginaformaat",
-  "scale": "Schaalpercentage",
+  "scale": "Schaal (%)",
   "pdfNote": "Er opent een afdrukvenster. Kies Opslaan als PDF om het als bestand op te slaan.",
-  "archiveNote": "Een verliesvrije kopie van deze pagina en de subpagina's, inclusief bestanden, die Leafen opnieuw kan importeren.",
+  "archiveNote": "Een kopie van deze pagina en de subpagina's, inclusief databases, opmerkingen en bestanden, die je weer in Leafen kunt importeren.",
   "cancel": "Annuleren",
   "export": "Exporteren",
-  "exporting": "Aan het exporteren...",
+  "exportTogether": "Samen exporteren",
+  "exporting": "Exporteren…",
   "toldWhenEnded": "We sturen de downloadlink ook naar je inbox.",
   "exported": "Export gedownload",
   "printing": "Afdrukvenster geopend",
@@ -30,13 +31,18 @@
   "failure": {
     "changed": "Deze pagina of een bestand erin is gewijzigd terwijl deze werd geëxporteerd. Probeer het opnieuw.",
     "storage": "De server kon een bestand van deze pagina niet lezen, dus deze is niet geëxporteerd. Laat het de beheerder van je server weten.",
-    "busy": "De server was bezet met ander werk, dus de pagina is niet geëxporteerd. Probeer het over een moment opnieuw.",
+    "busy": "De server was bezig met ander werk, dus de pagina is niet geëxporteerd. Probeer het over een moment opnieuw.",
+    "tooLarge": "Een pagina hier bevat meer tekst dan deze server in één keer aankan en is daarom niet geëxporteerd. Geef de server meer geheugen of splits de pagina op en probeer het opnieuw.",
     "permission": "Je hebt geen toegang om deze pagina of een pagina erin te exporteren.",
     "save": "Het bestand is gemaakt, maar deze browser kon het niet opslaan. Controleer de vrije ruimte en probeer het opnieuw.",
     "saveApp": "Het bestand is gemaakt, maar kon niet op dit apparaat worden opgeslagen. Controleer de vrije ruimte en probeer het opnieuw.",
     "reference": "Foutreferentie: {{reference}}"
   },
-  "linkOutside": "Een gekoppelde database of relatie op deze pagina verwijst naar een database buiten deze pagina, dus deze pagina kan niet op zichzelf als Leafen-archief worden geëxporteerd. Gebruik 'Workspace-archief exporteren' om de pagina samen met de bron te exporteren.",
+  "linkOutside": "Een gekoppelde database of relatie op deze pagina verwijst naar een database buiten deze pagina, dus deze pagina kan niet op zichzelf als Leafen-archief worden geëxporteerd. De eigenaar van de workspace kan de pagina samen met de bron exporteren, met de hele workspace, via Instellingen → Algemeen → Exporteren.",
+  "outside_one": "Deze pagina gebruikt een database die er niet op staat: {{names}}. Een Leafen-archief moet die ook bevatten, dus de pagina waarop de database staat, gaat mee, met alles op die pagina.",
+  "outside_other": "Deze pagina gebruikt databases die er niet op staan: {{names}}. Een Leafen-archief moet die ook bevatten, dus de pagina's waarop de databases staan, gaan mee, met alles op die pagina's.",
+  "outsideMore_one": "nog {{count}}",
+  "outsideMore_other": "nog {{count}}",
   "turnedOff": "Exporteren is uitgeschakeld door je organisatie of de teamspace van deze pagina. Vraag een workspacebeheerder als je een export nodig hebt.",
   "includeDatabases": "Databaseweergaven",
   "databaseView": {
@@ -46,8 +52,8 @@
   "paper": {
     "A4": "A4",
     "A3": "A3",
-    "Letter": "Brief",
-    "Legal": "Juridisch",
+    "Letter": "Letter",
+    "Legal": "Legal",
     "Tabloid": "Tabloid"
   },
   "offline": "Je kunt exporteren zodra je weer verbinding hebt met de server."

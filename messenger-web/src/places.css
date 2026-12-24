@@ -1,7 +1,6 @@
-/* Several workspaces of one organization, as Slack's Grid (values read
-   from Slack's own, 2026-12-14): the organization's menu's first row and
-   the workspaces it opens, the head kept to one, the line under it, and a
-   channel's workspace after its name when two share it. */
+/* Several workspaces of one organization: the organization's menu's first row and the workspaces it
+   opens, the head kept to one, the line under it, and a channel's workspace after its name when two
+   share it. */
 .m-workspace-name.m-workspace-kept {
   background: var(--m-sidebar-hover);
 }
@@ -10,7 +9,7 @@
 }
 .m-menu button.m-workspace-card-row {
   align-items: center;
-  padding: 0 12px 0 0;
+  padding-block: 0; padding-inline: 0 12px;
   min-height: 52px;
 }
 .m-workspace-card-row .m-workspace-card {
@@ -31,7 +30,7 @@
   align-items: center;
   gap: 8px;
   min-height: 45px;
-  padding: 0 12px 0 4px;
+  padding-block: 0; padding-inline: 4px 12px;
 }
 .m-menu button.m-place-row:first-child {
   min-height: 48px;
@@ -89,68 +88,13 @@
   text-decoration: underline;
 }
 .m-row-place {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: var(--m-sidebar-text);
   font-size: 13px;
   font-weight: 400;
 }
 .m-row[aria-current="true"] .m-row-place {
   color: inherit;
-}
-.m-place-picker {
-  position: relative;
-}
-.m-place-picker-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  box-sizing: border-box;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--m-text-bright);
-  font: inherit;
-  font-size: 18px;
-  text-align: left;
-}
-.m-place-picker-box > span:not(.m-place-chip-icon) {
-  flex: 1;
-}
-.m-place-picker-list {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  padding: 4px 0;
-  border: 1px solid var(--m-line);
-  border-radius: 6px;
-  background: var(--m-raised);
-  box-shadow: 0 4px 12px var(--m-shadow);
-  z-index: 6;
-}
-.m-place-picker-list button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 4px 16px 4px 8px;
-  color: var(--m-text-bright);
-  text-align: left;
-}
-.m-place-picker-list button:hover,
-.m-place-picker-list button:focus-visible {
-  background: var(--m-link);
-  color: var(--m-on-accent);
-}
-.m-place-picker-list button[aria-selected="true"] {
-  color: var(--m-link);
-}
-.m-place-picker-tick {
-  display: inline-flex;
-  width: 14px;
 }
 .m-place-chip-icon {
   display: inline-flex;
@@ -190,9 +134,13 @@
 .m-modal-back.m-modal-over {
   z-index: 30;
 }
+.m-modal.m-places-dialog {
+  width: min(550px, calc(100% - 32px));
+  box-sizing: border-box;
+}
 .m-places-dialog ul {
   margin: 0 0 12px;
-  padding-left: 20px;
+  padding-inline-start: 20px;
 }
 .m-place-chips {
   position: relative;
@@ -200,7 +148,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  margin: 4px 0 8px 24px;
+  margin-block: 4px 8px; margin-inline: 24px 0;
   padding: 4px 6px;
   border: 1px solid var(--m-line);
   border-radius: 6px;
@@ -218,7 +166,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 4px 2px 2px;
+  padding-block: 2px; padding-inline: 2px 4px;
   border-radius: 4px;
   background: var(--m-link-soft);
   font-weight: 700;
@@ -249,7 +197,7 @@
   outline: none;
 }
 .m-shown-already {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--m-text-dim);
 }
 .m-shown-list {
@@ -273,16 +221,15 @@
   cursor: grab;
 }
 .m-shown-remove {
-  margin-left: auto;
+  margin-inline-start: auto;
   visibility: hidden;
 }
 .m-shown-row:hover .m-shown-grip,
 .m-shown-row:hover .m-shown-remove {
   visibility: visible;
 }
-/* The workspace directory, a page of its own as Slack's: its bar, the
-   column of its title, search, the line on what a workspace is, and the
-   workspaces' cards three to a row. */
+/* The workspace directory, a page of its own: its bar, the column of its title, search, the line on
+   what a workspace is, and the workspaces' cards three to a row. */
 .m-placedir {
   position: fixed;
   inset: 0;
@@ -302,7 +249,7 @@
   font-size: 14px;
 }
 .m-placedir-bar > .m-icon-button {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .m-placedir-org {
   width: 24px;
@@ -356,8 +303,8 @@
 .m-placedir-hint {
   position: absolute;
   top: calc(100% + 4px);
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 1;
   margin: 0;
   padding: 12px;
@@ -371,7 +318,7 @@
 .m-placedir-banner {
   position: relative;
   margin-top: 16px;
-  padding: 16px 48px 16px 16px;
+  padding-block: 16px; padding-inline: 16px 48px;
   border: 1px solid var(--m-line);
   border-radius: 8px;
   background: var(--m-raised);
@@ -389,7 +336,7 @@
 .m-placedir-banner > .m-icon-button {
   position: absolute;
   top: 10px;
-  right: 10px;
+  inset-inline-end: 10px;
 }
 .m-placedir-none {
   margin: 24px 0;
@@ -492,7 +439,7 @@
 .m-place-info-top > .m-icon-button {
   position: absolute;
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
   color: inherit;
 }
 .m-place-info-top h2 {

@@ -166,7 +166,7 @@
   margin-inline-start: auto;
   padding: 0 8px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;

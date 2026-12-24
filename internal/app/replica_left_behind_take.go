@@ -17,7 +17,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 
 	"leafen.org/leafen/internal/storedfiles"
 )
@@ -247,38 +246,21 @@ func (taker *replicaLeftTaker) wants(ctx context.Context, file replicaLeftFile) 
 // to send again.
 func (taker *replicaLeftTaker) bring(ctx context.Context, content, name string, file replicaLeftFile) error {
 	session := taker.session
-	app := session.runner.app
-	if err := requireStoredFileRoom(app, file.Bytes); err != nil {
-		return err
-	}
 	source, err := session.key.reader(session.store, content)
 	if err != nil {
 		return err
 	}
 	defer source.Close()
-	target := filepath.Join(app.DataDir(), filepath.FromSlash(file.Path))
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
-	}
-	// Named as the storage names a file it is still writing (replicaFileWriting).
-	partial := fmt.Sprintf("%s.%s.tmp", target, security.RandomStringWithAlphabet(16, "0123456789abcdef"))
-	defer os.Remove(partial)
-	output, err := os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return err
-	}
-	hash := sha256.New()
-	_, copyErr := io.Copy(io.MultiWriter(output, hash), readerUntil(ctx)(source))
-	if err := errors.Join(copyErr, output.Sync(), output.Close()); err != nil {
-		return err
-	}
-	if name != replicaLeftContentName(session.key, file.Path, hex.EncodeToString(hash.Sum(nil))) {
-		return errors.Join(errors.New("what came isn't the file it was sent as"), session.store.RemoveAll(content))
-	}
-	if _, err := os.Lstat(target); err == nil {
+	return putStoredFileBack(session.runner.app, file.Path, file.Bytes, func(output io.Writer) error {
+		hash := sha256.New()
+		if _, err := io.Copy(io.MultiWriter(output, hash), readerUntil(ctx)(source)); err != nil {
+			return err
+		}
+		if name != replicaLeftContentName(session.key, file.Path, hex.EncodeToString(hash.Sum(nil))) {
+			return errors.Join(errors.New("what came isn't the file it was sent as"), session.store.RemoveAll(content))
+		}
 		return nil
-	}
-	return os.Rename(partial, target)
+	})
 }
 
 // storedFileNamed is whether this server's records name a file of the

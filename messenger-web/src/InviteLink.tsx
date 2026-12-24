@@ -1,10 +1,10 @@
-// The invite window's "초대 링크" tab, as Slack's: one's own link to copy —
-// said done in a tip over the button with how long it still works —, its
-// menu's QR code (a window of the picture and how to use it; Esc there
-// closes the invite window too) and its settings ("초대 설정"). On a server
-// only its computer or its network opens, a line under the link says who can
-// open it, in the words every app's sharing windows say it (shared-web
-// serverFacts.ts), and to the server's administrator the way to let others.
+// The invite window's "초대 링크" tab: one's own link to copy — said done in a
+// tip over the button with how long it still works —, its menu's QR code (a
+// window of the picture and how to use it; Esc there closes the invite window
+// too) and its settings ("초대 설정"). On a server only its computer or its
+// network opens, a line under the link says who can open it, in the words every
+// app's sharing windows say it (shared-web serverFacts.ts), and to the server's
+// administrator the way to let others.
 import { useEffect, useRef, useState } from "react";
 
 import { copyImage } from "@leafen/shared-web/copyImage";
@@ -14,6 +14,7 @@ import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 import { acted } from "./act";
 import { Over } from "./Confirm";
 import * as I from "./icons";
+import type { InviteLinkAnswer } from "./invitesWire.generated";
 import { ReachLine } from "./ReachLine";
 import { SelectField } from "./SelectField";
 import type { Words } from "./words";
@@ -23,7 +24,7 @@ import type { Words } from "./words";
 // who comes in by it.
 export type Link = { address: string; expires: number; notify: boolean };
 
-function linkOf(answer: Record<string, unknown>): Link {
+function linkOf(answer: InviteLinkAnswer): Link {
   return { address: answer.link ? `${linkOrigin()}${String(answer.link)}` : "", expires: Number(answer.date_expires ?? 0), notify: answer.notify !== false };
 }
 
@@ -79,7 +80,7 @@ export function LinkTab(props: { t: Words; workspace: string; onSettings: (link:
       <div className="m-invite-link-row">
         <input className="m-invite-address" readOnly value={address} aria-label={t("inviteLinkWord")} placeholder={link && !address ? t("inviteLinkOff") : ""} onFocus={(event) => event.target.select()} />
         <span className="m-menu-holder m-invite-copy">
-          {copied && <span className="m-copied-tip" role="status">{days > 0 ? t("inviteLinkCopiedFor", { days: String(days) }) : t("inviteLinkCopied")}</span>}
+          {copied && <span className="m-copied-tip" role="status">{days > 0 ? t("inviteLinkCopiedFor", { days, count: days }) : t("inviteLinkCopied")}</span>}
           <button type="button" className="m-green" disabled={!address} onClick={copyLink}><I.Copy size={20} /> {t("copy")}</button>
           <button type="button" className="m-green" aria-label={t("inviteMoreOptions")} aria-expanded={menu} disabled={!link} onClick={() => setMenu(!menu)}><I.Caret size={16} /></button>
           {menu && (
@@ -105,14 +106,14 @@ export function LinkTab(props: { t: Words; workspace: string; onSettings: (link:
             role="dialog"
             aria-label={t(shown === "copied" ? "qrCopiedTitle" : "qrNotCopiedTitle")}
             onClick={(event) => event.stopPropagation()}
-            // As Slack's: Esc here closes the invite window as well.
+            // Esc here closes the invite window as well.
             onKeyDown={(event) => event.key === "Escape" && (event.preventDefault(), event.stopPropagation(), setShown(null), props.onCloseAll())}
           >
             <div className="m-dialog-head">
               <h2>
                 {shown === "copied" && <I.CheckCircle size={20} filled className="m-qr-copied" />}
                 <span>{t(shown === "copied" ? "qrCopiedTitle" : "qrNotCopiedTitle")}</span>
-                {shown === "copied" && days > 0 && <small> — {t("qrExpires", { days: String(days) })}</small>}
+                {shown === "copied" && days > 0 && <small> — {t("qrExpires", { days, count: days })}</small>}
               </h2>
               <button type="button" className="m-icon-button" aria-label={t("close")} onClick={() => setShown(null)}><I.Close size={20} /></button>
             </div>
@@ -134,14 +135,14 @@ export function LinkTab(props: { t: Words; workspace: string; onSettings: (link:
   );
 }
 
-/** Slack's "초대 설정": how long one's link works from now, whether one
- * hears of who comes in by it, and turning it off; back to the link. */
+/** "초대 설정": how long one's link works from now, whether one hears of who comes in by it, and
+ * turning it off; back to the link. */
 export function LinkSettings(props: { t: Words; link: Link; onClose: () => void; onDone: (link: Link) => void }) {
   const { t, link } = props;
   const [expires, setExpires] = useState("");
   const [notify, setNotify] = useState(link.notify);
   const [going, setGoing] = useState(false);
-  const now = link.expires ? t("inviteLinkDaysNow", { days: daysLeft(link.expires) }) : t("inviteLinkNeverNow");
+  const now = link.expires ? t("inviteLinkDaysNow", { days: daysLeft(link.expires), count: daysLeft(link.expires) }) : t("inviteLinkNeverNow");
   const choices = [
     { value: "", label: now },
     { value: "1", label: t("inviteLinkOneDay") },
@@ -162,7 +163,7 @@ export function LinkSettings(props: { t: Words; link: Link; onClose: () => void;
         <div className="m-dialog-head">
           <div>
             <h2>{t("inviteLinkSettingsTitle")}</h2>
-            <p className="m-dialog-sub-small">{t("inviteLinkSettingsHelp", { most: 400 })}</p>
+            <p className="m-dialog-sub-small">{t("inviteLinkSettingsHelp", { most: 400, count: 400 })}</p>
           </div>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={20} /></button>
         </div>

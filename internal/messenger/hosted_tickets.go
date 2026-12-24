@@ -18,12 +18,11 @@ import (
 // The Slack CLI's tickets to log in with (hosted_login.go). Anyone may ask
 // for one, signed in or not, so asking keeps nothing: a ticket carries its
 // own end and whether it is for a service token, hidden and sealed with the
-// server's key of the moment, and is a random UUID's text in base64 as
-// Slack's are.
-// The server keeps only the tickets a person let in, a few for each, and
-// the ones ended, until they would have expired anyway; a key made anew as
-// the server starts ends every ticket of before, as the server's restart
-// ended them when it kept each.
+// server's key of the moment, and is a random UUID's text in base64 as the CLI
+// expects. The server keeps only the tickets a person let in, a few for each,
+// and the ones ended, until they would have expired anyway; a key made anew as
+// the server starts ends every ticket of before, as the server's restart ended
+// them when it kept each.
 
 const (
 	// ticketLife is how long a ticket waits to be allowed and traded.
@@ -46,7 +45,10 @@ type authTicket struct {
 	user    int64
 	userID  string
 	place   store.Workspace
-	code    string
+	// org is whether it logs the CLI in to the whole organization
+	// (hosted_org.go).
+	org  bool
+	code string
 }
 
 // authTickets are the tickets people let in, by their values, and those
@@ -190,7 +192,7 @@ func (kept *authTickets) allow(id string, me caller, now time.Time) (string, str
 	if kept.allowed == nil {
 		kept.allowed = map[string]*authTicket{}
 	}
-	one.user, one.userID, one.place, one.code = me.user.PK, me.user.ID, me.workspace, challengeValue()
+	one.user, one.userID, one.place, one.org, one.code = me.user.PK, me.user.ID, me.workspace, len(loginPlaces(me)) > 1, challengeValue()
 	kept.allowed[id] = &one
 	return one.code, ""
 }

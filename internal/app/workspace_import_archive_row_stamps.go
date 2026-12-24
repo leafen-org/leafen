@@ -17,8 +17,11 @@ import (
 // edited time" then read as they did, where the archive's rows all came in
 // made and last changed by the person importing, at the import's time
 // (2026-12-02: a moved database's rows, made and changed by paired people,
-// all read as made by the person who moved it). The import writing the
-// page's body after is no change to it, and keeps them.
+// all read as made by the person who moved it). The import writing the page's
+// body after is no change to it, and keeps them. The row keeps when it was
+// made too, as every other place that makes one writes both times: a version
+// of the page holding the database shows the rows made by then, and restoring
+// it takes away those made after — every row a file or a move had brought.
 
 // workspaceImportStagedRowStamps are who made and last changed a database
 // page, and when, in milliseconds (0: none carried).
@@ -69,6 +72,16 @@ func workspaceImportRowRecordTime(param string) string {
 func applyWorkspaceImportRowStamps(app core.App, workspaceID, rowID string, stamps *workspaceImportStagedRowStamps) error {
 	if stamps == nil {
 		return nil
+	}
+	// The row first: a change of it copies its own last change, the import's,
+	// onto its page and page record (leafen_database_row_page_update,
+	// leafen_database_row_page_record_update), which take theirs after.
+	if stamps.CreatedAt > 0 {
+		if _, err := app.DB().NewQuery(`
+			UPDATE {{leafen_database_rows}} SET [[created]] = {:created} WHERE [[id]] = {:rowId} AND [[workspace_id]] = {:workspaceId}
+		`).Bind(dbx.Params{"created": stamps.CreatedAt, "rowId": rowID, "workspaceId": workspaceID}).Execute(); err != nil {
+			return err
+		}
 	}
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_pages}} SET

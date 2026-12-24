@@ -5,8 +5,8 @@
     "add": "<add>Ongeza sifa ya tarehe</add> kwenye hifadhidata ili kuonyesha mstari huu wa muda."
   },
   "zoom": {
-    "ariaLabel": "Ukubwa wa ratiba",
-    "hours": "Masaa",
+    "ariaLabel": "Ukuzaji wa mstari wa muda",
+    "hours": "Saa",
     "day": "Siku",
     "week": "Wiki",
     "month": "Mwezi",
@@ -21,19 +21,19 @@
   },
   "toolbar": {
     "today": "Leo",
-    "previousRange": "Kipindi kilichopita",
-    "nextRange": "Kipindi kijacho",
+    "previousRange": "Kipindi kilichotangulia",
+    "nextRange": "Kipindi kinachofuata",
     "showTable": "Onyesha jedwali",
     "hideTable": "Ficha jedwali",
     "createInCanvas": "Mpya"
   },
   "table": {
-    "ariaLabel": "Jedwali la ratiba ya muda",
+    "ariaLabel": "Jedwali la mstari wa muda",
     "nameHeader": "Jina"
   },
   "bar": {
     "openAriaLabelWithDates": "Fungua {{title}}, {{start}} hadi {{end}}",
-    "newTitle": "Ingiza jina"
+    "newTitle": "Weka jina"
   },
   "lanes": {
     "noItemsInRange": "Hakuna vipengee katika kipindi hiki",

@@ -28,6 +28,8 @@ type databaseSourceMentionHolder struct {
 	Icon         string `db:"icon"`
 	IconType     string `db:"icon_type"`
 	Updated      int64  `db:"updated"`
+	// From is the database a source shown from another is from.
+	From string `db:"source_container_id"`
 }
 
 // readDatabaseSourceMentionCandidates is the sources of databases holding
@@ -60,6 +62,10 @@ func readDatabaseSourceMentionCandidates(
 					if len(candidates) == need {
 						break
 					}
+					// One shown from a database closed to the reader isn't offered.
+					if holder.From != "" && !linkedSourceNamed(closer, holder.From) {
+						continue
+					}
 					title := databaseNameAsRead(closer, holder.Title, decodeStoredTextSpans(holder.Spans))
 					if !mentionNameInTier(title, query, tier) {
 						continue
@@ -80,11 +86,15 @@ func readDatabaseSourceMentionCandidates(
 					if container.trashed || container.title == "" && !pageReadableIn(judge, readerID, workspaceID, holder.PageID) {
 						continue
 					}
-					candidate, err := databaseSourceMentionCandidate(app, closer, holder, title, container)
+					candidate, err := databaseSourceMentionCandidate(app, closer, holder, container)
 					if err != nil {
 						return false, err
 					}
-					candidates = append(candidates, candidate)
+					// Alone among those they may read, it is the database, which
+					// the menu offers by itself.
+					if len(candidate.SourceTitles) > 1 {
+						candidates = append(candidates, candidate)
+					}
 				}
 				return len(candidates) == need, nil
 			})
@@ -106,15 +116,15 @@ func pageReadableIn(app core.App, readerID, workspaceID, pageID string) bool {
 // or the page holding an inline one with the database's own name, none while
 // it has none, its sources' names in their order naming it then.
 func databaseSourceMentionCandidate(
-	app core.App, closer func() searchMentionCloser, holder databaseSourceMentionHolder, title string, container databaseRowMentionContainer,
+	app core.App, closer func() searchMentionCloser, holder databaseSourceMentionHolder, container databaseRowMentionContainer,
 ) (databaseRowMentionCandidate, error) {
 	sources := []struct {
-		Title  string `db:"title"`
-		Spans  string `db:"title_spans"`
-		Linked bool   `db:"linked"`
+		Title string `db:"title"`
+		Spans string `db:"title_spans"`
+		From  string `db:"source_container_id"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[source]].[[title]], [[source]].[[title_spans]], [[place]].[[source_container_id]] != '' AS [[linked]]
+		SELECT [[source]].[[title]], [[source]].[[title_spans]], [[place]].[[source_container_id]]
 		FROM {{leafen_database_container_sources}} [[place]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[place]].[[data_source_id]]
 		WHERE [[place]].[[container_id]] = {:container} AND ` + databaseSourceNotTrashedSQL("[[place]].[[data_source_id]]") + `
@@ -123,12 +133,17 @@ func databaseSourceMentionCandidate(
 		return databaseRowMentionCandidate{}, err
 	}
 	candidate := databaseRowMentionCandidate{
-		SourceID: holder.DataSourceID, Title: title, Icon: holder.Icon, IconType: holder.IconType,
+		SourceID: holder.DataSourceID, Icon: holder.Icon, IconType: holder.IconType,
 		ContainerPage: holder.PageID, ContainerTitle: container.title, Updated: holder.Updated,
+		Title: containerNameSaidNow(app, holder.ContainerID, databaseNameSpansAsRead(closer, holder.Title, decodeStoredTextSpans(holder.Spans))),
 	}
 	for _, source := range sources {
+		if source.From != "" && !linkedSourceNamed(closer, source.From) {
+			continue
+		}
+		read := databaseNameSpansAsRead(closer, source.Title, decodeStoredTextSpans(source.Spans))
 		candidate.SourceTitles = append(candidate.SourceTitles, databaseSourceTitle{
-			Title: databaseNameAsRead(closer, source.Title, decodeStoredTextSpans(source.Spans)), Linked: source.Linked,
+			Title: containerNameSaidNow(app, holder.ContainerID, read), Linked: source.From != "",
 		})
 	}
 	// A full-page database's page is the database: its place ends at that page.
@@ -137,7 +152,7 @@ func databaseSourceMentionCandidate(
 		return databaseRowMentionCandidate{}, err
 	}
 	if name, inline := names[holder.ContainerID]; inline {
-		candidate.InlineDatabase, candidate.DatabaseTitle = true, name.Title
+		candidate.InlineDatabase, candidate.DatabaseTitle = true, containerNameSaidNow(app, holder.ContainerID, name)
 	}
 	return candidate, nil
 }
@@ -146,7 +161,8 @@ func databaseSourceMentionCandidate(
 // sources whose names may answer the query within a tier (mentionTierSQL),
 // each in a database of its own (no view block's) out of the trash holding
 // another source as well, newest first, after the one ending where after
-// says (windowFillAfterNewestSQL).
+// says (windowFillAfterNewestSQL). A source other databases show too comes at
+// its own first.
 func readDatabaseSourceMentionHolders(
 	app core.App, ownerID, workspaceID, query string, tier mentionSearchTier, size int, after dbx.Params,
 ) ([]databaseSourceMentionHolder, error) {
@@ -155,24 +171,27 @@ func readDatabaseSourceMentionHolders(
 		params[key] = value
 	}
 	holders := []databaseSourceMentionHolder{}
+	// Each source's places are found by its owner and workspace too, as their
+	// index begins with them, and each database from its place: read the other
+	// way, every source whose name answers read every database of the server.
 	err := app.DB().NewQuery(`
-		SELECT [[source]].[[id]] AS [[data_source_id]], [[place]].[[container_id]], [[container]].[[page_id]],
+		SELECT [[source]].[[id]] AS [[data_source_id]], [[place]].[[container_id]], [[place]].[[source_container_id]], [[container]].[[page_id]],
 			[[source]].[[title]], [[source]].[[title_spans]], [[source]].[[updated]],
 			` + dataSourceIconSQL("[[source]]") + ` AS [[icon]], ` + dataSourceIconTypeSQL("[[source]]") + ` AS [[icon_type]]
 		FROM {{leafen_data_sources}} [[source]]
-		JOIN {{leafen_database_container_sources}} [[place]] ON [[place]].[[data_source_id]] = [[source]].[[id]]
-		JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[place]].[[container_id]]
+		CROSS JOIN {{leafen_database_container_sources}} [[place]] ON [[place]].[[owner]] = [[source]].[[owner]]
+			AND [[place]].[[workspace_id]] = [[source]].[[workspace_id]] AND [[place]].[[data_source_id]] = [[source]].[[id]]
+		CROSS JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[place]].[[container_id]]
 		WHERE [[source]].[[owner]] = {:owner} AND [[source]].[[workspace_id]] = {:workspaceId}
 			AND [[container]].[[kind]] = 'source' AND NOT (` + databaseViewBlockSQL("[[container]]") + `)
 			AND ` + mentionTierSQL("[[source]].[[title]]", query, tier, params) + `
 			AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + `
-			AND ` + searchSourceNotDeletedSQL("[[source]].[[workspace_id]]", "[[source]].[[id]]") + `
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_container_trash}} [[trash]] WHERE [[trash]].[[container_id]] = [[container]].[[id]])
 			AND EXISTS (SELECT 1 FROM {{leafen_database_container_sources}} [[other]]
 				WHERE [[other]].[[container_id]] = [[container]].[[id]] AND [[other]].[[data_source_id]] != [[source]].[[id]]
 					AND ` + databaseSourceNotTrashedSQL("[[other]].[[data_source_id]]") + `)
 			AND ` + windowFillAfterNewestSQL("[[source]].[[updated]]", "[[source]].[[id]]") + `
-		ORDER BY [[source]].[[updated]] DESC, [[source]].[[id]] LIMIT {:limit}
+		ORDER BY [[source]].[[updated]] DESC, [[source]].[[id]], [[place]].[[source_container_id]] != '', [[place]].[[container_id]] LIMIT {:limit}
 	`).Bind(params).All(&holders)
 	return holders, err
 }

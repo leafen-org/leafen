@@ -9,8 +9,8 @@ import (
 )
 
 // A public address gives a file only while what it shows displays it: a
-// page's blocks (a suggested one aside), icon and cover, its databases'
-// icons and covers, the files, icons and covers of their pages as their
+// page's blocks (a suggested one and what a button puts in aside), icon and
+// cover, its databases' icons and covers and their forms' pictures, the files, icons and covers of their pages as their
 // views list them — never a trashed or unlinked page's, nor a property's
 // that visitors (or a view link's maker) aren't shown — and a database
 // page's own on its page. A share link or site shows its graph and the published pages its page links
@@ -162,8 +162,8 @@ func (shown publicShownFiles) pagesDisplaying(reference publicFileReference) ([]
 	switch reference.Kind {
 	case productFileReferenceOwnerBlock:
 		suggested := 0
-		if err := shown.app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_blocks}} WHERE [[id]] = {:id} AND NOT ` + blockStandsSQL("")).
-			Bind(dbx.Params{"id": reference.OwnerID}).Row(&suggested); err != nil || suggested > 0 {
+		if err := shown.app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_blocks}} WHERE [[id]] = {:id} AND (NOT ` + blockStandsSQL("") + ` OR [[type]] = {:button})`).
+			Bind(dbx.Params{"id": reference.OwnerID, "button": graphBlockTypeButton}).Row(&suggested); err != nil || suggested > 0 {
 			return nil, err
 		}
 		// A database page's body opens under its database on a share link or
@@ -183,6 +183,13 @@ func (shown publicShownFiles) pagesDisplaying(reference publicFileReference) ([]
 			Bind(dbx.Params{"id": reference.OwnerID}).Row(&live); err != nil || live == 0 {
 			return nil, err
 		}
+	case productFileReferenceOwnerDatabaseView:
+		if seen, err := shown.viewShown(reference); err != nil || !seen {
+			return nil, err
+		}
+		if reference.DatabasePage && shown.authorization.ViewerID == "" {
+			return shown.withDatabaseOf(reference.PageID)
+		}
 	case productFileReferenceOwnerRow, productFileReferenceOwnerDatabaseRowPageIcon:
 		row, found, err := loadPublicFileRow(shown.app, shown.authorization, reference.OwnerID)
 		if err != nil || !found {
@@ -198,6 +205,26 @@ func (shown publicShownFiles) pagesDisplaying(reference publicFileReference) ([]
 		return nil, nil
 	}
 	return []string{reference.PageID}, nil
+}
+
+// viewShown reports whether a visitor of the page a view is on sees it: its
+// source is out of the trash and, on another page, in what the address opens
+// (publicLinkedDatabaseReadScope).
+func (shown publicShownFiles) viewShown(reference publicFileReference) (bool, error) {
+	live, err := databaseViewSourceShown(shown.app, reference.OwnerID)
+	if err != nil || !live {
+		return false, err
+	}
+	sourcePageID := ""
+	if err := shown.app.DB().NewQuery(`SELECT [[source]].[[page_id]] FROM {{leafen_database_views}} [[view]]
+		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[view]].[[data_source_id]] WHERE [[view]].[[id]] = {:id}`).
+		Bind(dbx.Params{"id": reference.OwnerID}).Row(&sourcePageID); err != nil {
+		return false, err
+	}
+	if sourcePageID == reference.PageID {
+		return true, nil
+	}
+	return shown.opens(sourcePageID)
 }
 
 // withDatabaseOf is a database page and, while its database lists it, the

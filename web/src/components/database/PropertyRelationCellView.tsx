@@ -1,7 +1,7 @@
 import { pageIconSource } from "@/lib/pageNames";
 import {
   type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject,
-  memo, useContext, useEffect, useRef, useState,
+  Fragment, memo, useContext, useEffect, useRef, useState,
 } from "react";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { useTranslation } from "react-i18next";
@@ -18,8 +18,10 @@ import { PropertyRelationPicker, type RelationChoice } from "./PropertyRelationP
 import { RelationSectionContext, RelationSectionFoot, type RelationNewPage } from "./relationSection";
 import { RelationSectionLineAdd, relationSectionLineClass } from "./relationSectionLine";
 import { useRelationChipsDrawn } from "./relationChipsDrawn";
+import { UnseenRelationChip } from "./ReadonlyRelationChip";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 // A row page's lines show this many pages, then "외 N개 항목".
 const ROW_PAGE_LINES = 5;
@@ -44,13 +46,14 @@ export interface PropertyRelationCellViewProps {
   selectedSet: Set<string>;
   pendingSelectedCount: number;
   missingSelectedCount: number;
-  /** Of those, the rows the reader may not see. */
-  unreadableSelectedCount: number;
+  /** Where the mark of the rows the reader may not see stands among the pages shown, null without one (unseenRelationPlace). */
+  unseenPlace: number | null;
   filtered: readonly Page[];
   /** The pages shown chosen, then the rest, in the list's order. */
   chosen: Page[];
   others: readonly Page[];
   ordinaryTargetRowsPending: boolean;
+  /** The related database is closed to the reader (relatedPagesAloneGraph.ts closedDatabasesOf). */
   ordinaryTargetRowsFailed: boolean;
   canCreate: boolean;
   open: boolean;
@@ -106,7 +109,7 @@ const RelationChip = memo(function RelationChip({ page, title, line, removable, 
       <span className={styles.relationPageIcon} aria-hidden="true"><PageIconGlyph page={pageIconSource(page)} size={18} /></span>
       <span className={styles.relationChipLink} data-relation-page-name
         onClick={line ? undefined : (event) => ways.current.open(page.id, event)}>
-        <span className={styles.relationChipName}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
+        <span className={styles.relationChipName} {...ownWords()}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
       </span>
       {/* A row page's line takes its page off or links another from a box at its end under the
           pointer. */}
@@ -138,6 +141,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
   // A row page's line of its own shows its first pages, the rest behind "외 N개 항목".
   const linesShown = line ? Math.min(drawnChips, ROW_PAGE_LINES) : drawnChips;
   const linesHidden = line ? Math.max(0, props.selectedPages.length - ROW_PAGE_LINES) : 0;
+  const unseenAt = props.unseenPlace === null ? null : Math.min(props.unseenPlace, section ? props.unseenPlace : linesShown);
   // What a page's chip does, as this cell is now drawn (RelationChip).
   const chipWays = useRef<ChipWays>(null!);
   chipWays.current = {
@@ -184,10 +188,11 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
         data-empty={props.selectedIds.length === 0 ? "true" : undefined} data-relation-section={section ? "true" : undefined}
         onClick={(event) => openEditorFromCellBackground(event, props.openMenu)}
       >
-        {props.selectedPages.length > 0 && <span className={styles.valueMark}>{props.selectedPages.map((page, index) => !section ? index >= linesShown ? null : (
-          <RelationChip key={page.id} page={page} title={props.titleOf(page)} line={line} removable={Boolean(props.removePage)} ways={chipWays} />
+        {(props.selectedPages.length > 0 || unseenAt !== null) && <span className={styles.valueMark}>{props.selectedPages.map((page, index) => <Fragment key={page.id}>{
+          index === unseenAt ? <UnseenRelationChip /> : null}{!section ? index >= linesShown ? null : (
+          <RelationChip page={page} title={props.titleOf(page)} line={line} removable={Boolean(props.removePage)} ways={chipWays} />
         ) : (
-          <span key={page.id} className={section ? `${styles.relationChip} ${relationSectionLineClass}` : styles.relationChip} data-row-relation-chip
+          <span className={section ? `${styles.relationChip} ${relationSectionLineClass}` : styles.relationChip} data-row-relation-chip
             {...(section && movable ? reorder.row(page.id, (source) => ordered.includes(source)) : {})}
             {...(line ? { role: "button", tabIndex: 0, "aria-label": t("propertyCell:open", { name: props.titleOf(page) }),
               onClick: (event: ReactMouseEvent<HTMLElement>) => props.openPage(page.id, event),
@@ -212,7 +217,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
                 }} />
             ) : <span className={styles.relationChipLink} data-relation-page-name
               onClick={line ? undefined : (event) => props.openPage(page.id, event)}>
-              <span className={styles.relationChipName}><TitleWithCustomEmoji text={props.titleOf(page)} named={page} workspaceId={page.workspaceId} /></span>
+              <span className={styles.relationChipName} {...ownWords()}><TitleWithCustomEmoji text={props.titleOf(page)} named={page} workspaceId={page.workspaceId} /></span>
             </span>}
             {/* A page section's line shows the properties its "⋯" picks after the name. */}
             {section ? <span data-relation-section-values>{props.values(page)}</span> : null}
@@ -238,7 +243,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
                 onClick={(event) => { event.stopPropagation(); setRenaming(page.id); }}><RenameInPlaceIcon size="small" aria-hidden="true" /></button> : null}
             </span> : null}
           </span>
-        ))}</span>}
+        )}</Fragment>)}{unseenAt === props.selectedPages.length ? <UnseenRelationChip /> : null}</span>}
         {/* "외 N개 항목" under them, pressed for the picker over the value searching the linked pages. */}
         {linesHidden > 0 ? (
           <span className={styles.relationMoreLine} role="button" tabIndex={0} data-relation-more-line
@@ -250,9 +255,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
             }}>{t("propertyCell:moreLinkedPages", { count: linesHidden })}</span>
         ) : null}
         {props.pendingSelectedCount > 0 && <span className={styles.relationChipSkeleton} data-row-relation-loading aria-label={t("propertyCell:relationLoading")} />}
-        {props.unreadableSelectedCount > 0
-          ? <span className={styles.relationMissingChip} data-row-relation-missing="no-access">{t("propertyCell:noAccess")}</span>
-          : props.missingSelectedCount > 0 && <span className={styles.relationMissingChip} data-row-relation-missing aria-label={t("propertyCell:relationUnavailable")}>{t("propertyCell:unavailable")}</span>}
+        {unseenAt === null && props.missingSelectedCount > 0 && <span className={styles.relationMissingChip} data-row-relation-missing aria-label={t("propertyCell:relationUnavailable")}>{t("propertyCell:unavailable")}</span>}
         {/* A touch screen has no pointer to bring a line's "+": a row page's value ends in a "+
             페이지 추가" line of its own instead. */}
         {line && !readOnly && props.selectedPages.length > 0 ? (

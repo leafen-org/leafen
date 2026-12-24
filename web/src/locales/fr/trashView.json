@@ -1,8 +1,8 @@
 {
   "trash": "Corbeille",
-  "searchTrash": "Recherchez des pages dans la corbeille",
+  "searchTrash": "Rechercher des pages dans la corbeille",
   "deletedPages": "Pages supprimées",
-  "noSearchMatches": "Aucune correspondance",
+  "noSearchMatches": "Aucun résultat",
   "noSearchMatchesHint": "Vérifiez les fautes de frappe.",
   "clearSearch": "Effacer la saisie",
   "actions": {
@@ -15,8 +15,8 @@
     "deletePageForever": "Supprimer {{title}} définitivement"
   },
   "confirm": {
-    "legalHoldError": "Une rétention légale active protège cette page, elle ne peut donc pas être supprimée. Elle pourra être supprimée une fois la rétention levée.",
-    "legalHoldErrorDatabase": "Une rétention légale active protège cette base de données, elle ne peut donc pas être supprimée. Elle pourra être supprimée une fois la rétention levée.",
+    "legalHoldError": "Une conservation légale active protège cette page, elle ne peut donc pas être supprimée. Elle pourra l’être une fois la conservation levée.",
+    "legalHoldErrorDatabase": "Une conservation légale active protège cette base de données, elle ne peut donc pas être supprimée. Elle pourra l’être une fois la conservation levée.",
     "deletePage": "Supprimer définitivement cette page ?",
     "restoreToPrivate": "Restaurer cette page ?",
     "restoreToPrivateDetail": "Sa page parente a été supprimée : la page ira donc dans vos pages privées et ses anciennes autorisations seront perdues."
@@ -27,8 +27,11 @@
     "couldntRestore": "Impossible de restaurer la page",
     "deletingAlready": "La suppression définitive de cette page est déjà en cours. Elle quittera la corbeille une fois terminée.",
     "restoredMeanwhile": "Cette page a été restaurée ailleurs entre-temps, elle n’a donc pas été supprimée définitivement.",
-    "databaseGoneMeanwhile": "Cette base de données a été supprimée définitivement ailleurs entre-temps, ou fermée pour vous.",
-    "databaseRestoredMeanwhile": "Cette base de données a été restaurée ailleurs entre-temps, elle n’a donc pas été supprimée définitivement."
+    "databaseGoneMeanwhile": "Cette base de données a été supprimée définitivement ailleurs entre-temps, ou vous n’y avez plus accès.",
+    "databaseRestoredMeanwhile": "Cette base de données a été restaurée ailleurs entre-temps, elle n’a donc pas été supprimée définitivement.",
+    "tabsLeftOut_one": "{{count}} onglet qui affichait une autre base de données n’a pas été rétabli. Cette base de données a été supprimée, ou vous n’y avez pas accès.",
+    "tabsLeftOut_many": "{{count}} onglets qui affichaient d’autres bases de données n’ont pas été rétablis. Ces bases de données ont été supprimées, ou vous n’y avez pas accès.",
+    "tabsLeftOut_other": "{{count}} onglets qui affichaient d’autres bases de données n’ont pas été rétablis. Ces bases de données ont été supprimées, ou vous n’y avez pas accès."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} a mis cette page dans la corbeille {{when}}.",
@@ -36,18 +39,18 @@
     "deletedIn_many": "Encore {{count}} jours avant sa suppression définitive.",
     "deletedIn_other": "Encore {{count}} jours avant sa suppression définitive.",
     "when": {
-      "justNow": "À l’instant",
-      "minutes_one": "Il y a {{count}} minute",
-      "minutes_many": "Il y a {{count}} minutes",
-      "minutes_other": "Il y a {{count}} minutes",
-      "hours_one": "Il y a {{count}} heure",
-      "hours_many": "Il y a {{count}} heures",
-      "hours_other": "Il y a {{count}} heures",
-      "days_one": "Il y a {{count}} jour",
-      "days_many": "Il y a {{count}} jours",
-      "days_other": "Il y a {{count}} jours"
+      "justNow": "à l’instant",
+      "minutes_one": "il y a {{count}} minute",
+      "minutes_many": "il y a {{count}} minutes",
+      "minutes_other": "il y a {{count}} minutes",
+      "hours_one": "il y a {{count}} heure",
+      "hours_many": "il y a {{count}} heures",
+      "hours_other": "il y a {{count}} heures",
+      "days_one": "il y a {{count}} jour",
+      "days_many": "il y a {{count}} jours",
+      "days_other": "il y a {{count}} jours"
     },
-    "keptByHold": "Une rétention légale active la protège : elle ne sera donc pas définitivement supprimée.",
+    "keptByHold": "Une conservation légale active la protège : elle ne sera donc pas définitivement supprimée.",
     "restore": "Restaurer la page",
     "deleteForever": "Supprimer définitivement"
   },
@@ -61,8 +64,8 @@
     "searchPeople": "Rechercher des personnes",
     "searchPages": "Rechercher des pages"
   },
-  "retention": "Les pages sont supprimées automatiquement après 30 jours dans la corbeille.",
-  "retentionHeld": "— mais pas les pages protégées par une rétention légale active, qui restent jusqu’à sa levée.",
+  "retention": "Les pages sont supprimées automatiquement après 30 jours dans la corbeille",
+  "retentionWithHeld": "Les pages sont supprimées automatiquement après 30 jours dans la corbeille, sauf celles que protège une conservation légale active : elles y restent jusqu’à sa levée.",
   "phone": {
     "nothingToShow": "Aucun résultat à afficher",
     "searchClear": "Effacer la recherche",
@@ -70,8 +73,8 @@
     "searchPages": "Rechercher des pages",
     "searchTeamspaces": "Rechercher des espaces d’équipe",
     "meMark": "(Vous)",
-    "removeChoice": "Supprimer {{name}}"
+    "removeChoice": "Retirer {{name}}"
   },
   "deleteForeverNotAllowed": "La suppression définitive de cette page nécessite une autorisation que vous n’avez pas.",
-  "restoreNotAllowed": "La restauration de cette page nécessite un accès en écriture. Demandez à une personne qui peut la modifier de la restaurer."
+  "restoreNotAllowed": "La restauration de cette page nécessite l’accès en modification. Demandez à une personne qui peut la modifier de la restaurer."
 }

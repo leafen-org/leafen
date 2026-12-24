@@ -1,14 +1,11 @@
 import type { TFunction } from "i18next";
-import { i18next } from "@/i18n";
 import type {
   AutomationAction,
   AutomationValueExpression,
   DatabaseAutomationDefinition,
   DbProperty,
   DbView,
-  Page,
 } from "@/lib/types";
-import { pageNamesNow } from "@/lib/pageNames";
 import { personLabel } from "@/lib/peopleDirectory";
 import type { InteractiveAutomationRecipientSource } from "@/interactiveAutomationWire.generated";
 // The panel's model first: it reads the action model's bounds as it loads.
@@ -20,8 +17,8 @@ import {
   type EventTriggerConditionDraft,
 } from "./databaseAutomationPanelModel";
 import { triggerPropertyOptions, triggerSentence, triggerSentenceText } from "./automationTriggerConditions";
+import { listed, together } from "@/lib/sentenceGap";
 import { automationDocumentActions, labelKey } from "@/components/automation/automationActionModel";
-import { languageIntlLocale } from "@/lib/i18n";
 
 /** What an automation's trigger and actions name in its own database. */
 export type DatabaseAutomationReferences = {
@@ -114,8 +111,8 @@ export function databaseAutomationBroken(
 }
 
 type Summary = { t: TFunction; references: DatabaseAutomationReferences; personName: (id: string) => string | null; event: boolean;
-  /** A related database's pages, naming a relation condition's (AutomationRelationRowsContext). */
-  relationRows?: (dataSourceId: string) => Page[] };
+  /** What a page a relation condition names is called, by its database and its ID (useAutomationsPageNames); nothing until it is read. */
+  pageName?(dataSourceId: string, id: string): string };
 
 function optionName(target: DbProperty, id: unknown) {
   return typeof id === "string" ? target.config?.options?.find((option) => option.id === id)?.name ?? null : null;
@@ -134,7 +131,7 @@ function literalText(target: DbProperty, value: unknown, summary: Summary): stri
     if (!Array.isArray(value) || !value.length) return null;
     const names = value.map((id) => optionName(target, id));
     return names.every((name): name is string => name !== null)
-      ? new Intl.ListFormat(languageIntlLocale(i18next.language), { type: "conjunction" }).format(names) : null;
+      ? together(names) : null;
   }
   if (typeof value === "number") return String(value);
   if (typeof value === "string") return target.type === "date" ? value.slice(0, 10) : value;
@@ -154,7 +151,7 @@ function peopleText(value: unknown, summary: Summary): string | null {
     }
   }
   if (!names.length || !names.every((name): name is string => name !== null)) return null;
-  return new Intl.ListFormat(languageIntlLocale(i18next.language), { type: "conjunction" }).format(names);
+  return together(names);
 }
 
 function valueText(target: DbProperty, value: AutomationValueExpression, summary: Summary) {
@@ -212,7 +209,7 @@ function actionText(action: AutomationAction, summary: Summary) {
     // runs it among them.
     const sources = action.recipientSources ?? [];
     if (!action.recipientIds.length && sources.length && sources.every((source) => source.kind === "person_property")) {
-      return t("databaseView:automationSummary.notify", { names: sources.map((source) => recipientName(source, summary)).join(", ") });
+      return t("databaseView:automationSummary.notify", { names: listed(sources.map((source) => recipientName(source, summary))) });
     }
     const count = action.recipientIds.length + sources.length;
     return count ? t("databaseView:automationSummary.notifyUsers", { count }) : t("databaseView:automationSummary.notifyNobody");
@@ -224,14 +221,6 @@ function actionText(action: AutomationAction, summary: Summary) {
   return t(labelKey(action.type));
 }
 
-// Three or more go by commas, the last after the joint ("A, B 및 C"), as
-// the list says both its conditions and its actions.
-function joinSentences(texts: string[], joint: string, t: TFunction) {
-  return texts.length > 2
-    ? `${texts.slice(0, -1).join(t("databaseView:automationSummary.comma"))}${joint}${texts[texts.length - 1]}`
-    : texts.join(joint);
-}
-
 function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
   const { t, references } = summary;
   if (trigger.type === "schedule") {
@@ -240,7 +229,7 @@ function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
       ? t(`databaseView:automationSummary.everyOne.${trigger.frequency}`)
       : t(`databaseView:automationSummary.everyMany.${trigger.frequency}`, { count: interval });
   }
-  return joinSentences(trigger.conditions.map((condition) => {
+  return together(trigger.conditions.map((condition) => {
     if (condition.type === "row_added") return t("databaseView:automationSummary.pageAdded");
     if (!condition.propertyId) return t("databaseView:automationSummary.anyPropertyEdited");
     const edited = property(references, condition.propertyId);
@@ -248,29 +237,28 @@ function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
     // What it names the edit leaves, as its card says (automationTriggerConditions.ts): people by their names, the reader's
     // own too, not "나", joined with "및".
     const options = triggerPropertyOptions(edited as DbProperty);
-    const pages = edited.type === "relation" ? summary.relationRows?.(edited.config?.relationDatabaseId ?? edited.databaseId) ?? [] : null;
-    const pageName = (id: string) => { const page = pages?.find((candidate) => candidate.id === id); return page ? pageNamesNow.title(page) : t("databaseView:untitled"); };
+    const related = edited.type === "relation" ? edited.config?.relationDatabaseId ?? edited.databaseId : null;
     return triggerSentenceText(t, triggerSentence(t, edited as DbProperty, condition.operator, condition.value,
-      (id) => pages ? pageName(id) : options.find((option) => option.id === id)?.name ?? (personLabel(id, undefined, false) || summary.personName(id) || id)));
-  }), t(trigger.mode === "all" ? "databaseView:automationSummary.and" : "databaseView:automationSummary.or"), t);
+      (id) => related ? summary.pageName?.(related, id) ?? "" : options.find((option) => option.id === id)?.name ?? (personLabel(id, undefined, false) || summary.personName(id) || id)));
+  }), trigger.mode === "all" ? "conjunction" : "disjunction");
 }
 
 /**
  * The line under an automation's name in its list, its sentence:
  * "〈트리거〉의 경우, 〈작업〉 및 〈작업〉 실행", or for a schedule "〈일정〉 〈작업〉"; what is gone
  * reads "삭제된 속성". Three actions or conditions or more go by commas, the
- * last after "및" (joinSentences).
+ * last after "및".
  */
 export function databaseAutomationSummary(
   automation: DatabaseAutomationDefinition,
   references: DatabaseAutomationReferences,
   t: TFunction,
   personName: (id: string) => string | null = () => null,
-  relationRows?: (dataSourceId: string) => Page[],
+  pageName?: Summary["pageName"],
 ) {
   const trigger = triggerDraftFromAutomation(automation);
-  const summary: Summary = { t, references, personName, event: trigger.type === "events", relationRows };
-  const actions = joinSentences(storedActions(automation).map((action) => actionText(action, summary)), t("databaseView:automationSummary.and"), t);
+  const summary: Summary = { t, references, personName, event: trigger.type === "events", pageName };
+  const actions = together(storedActions(automation).map((action) => actionText(action, summary)));
   return t(trigger.type === "schedule" ? "databaseView:automationSummary.schedule" : "databaseView:automationSummary.event",
     { trigger: triggerText(trigger, summary), actions });
 }

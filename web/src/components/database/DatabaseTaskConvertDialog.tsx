@@ -13,9 +13,9 @@ import { initialTaskRole, missingTaskRoles, NEW_TASK_PROPERTY, taskRoleCandidate
 // A few tasks of Leafen's own for the picture at the left: an emoji each, a
 // status, a project cut short and a green or orange mark.
 const SAMPLE = [
-  ["📅", "sampleTask1", "sampleBlocked", "green"], ["📚", "sampleTask2", "sampleInProgress", "orange"],
-  ["🎨", "sampleTask3", "sampleInProgress", "orange"], ["🛫", "sampleTask4", "sampleNotStarted", "green"],
-  ["🚧", "sampleTask5", "sampleNotStarted", "orange"], ["👩‍💻", "sampleTask6", "sampleNotStarted", "green"],
+  ["📦", "sampleTask1", "sampleBlocked", "green"], ["🖨️", "sampleTask2", "sampleInProgress", "orange"],
+  ["🪴", "sampleTask3", "sampleInProgress", "orange"], ["🧾", "sampleTask4", "sampleNotStarted", "green"],
+  ["🔑", "sampleTask5", "sampleNotStarted", "orange"], ["🧪", "sampleTask6", "sampleNotStarted", "green"],
 ] as const;
 
 /**

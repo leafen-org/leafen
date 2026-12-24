@@ -25,12 +25,17 @@ func (runner *replicationRunner) markTakingOver(taking bool) {
 	runner.standby.TakingOver = taking
 }
 
-// askTakeover asks a standby to take over now; false where it is asked already.
-func (runner *replicationRunner) askTakeover() bool {
+// askTakeover asks a standby to take over now, without what the replica lacks
+// where said so, and from what was chosen, "" for neither; false where it is
+// asked already.
+func (runner *replicationRunner) askTakeover(without bool, from string) bool {
 	runner.mu.Lock()
 	defer runner.mu.Unlock()
-	asked := runner.standby.TakeoverAsked
-	runner.standby.TakeoverAsked = true
+	asked := runner.standby.TakeoverAsked && (runner.standby.TakeoverWithout || !without) && (from == "" || from == runner.standby.TakeoverFrom)
+	if from != "" {
+		runner.standby.TakeoverFrom = from
+	}
+	runner.standby.TakeoverAsked, runner.standby.TakeoverWithout = true, runner.standby.TakeoverWithout || without
 	return !asked
 }
 
@@ -42,7 +47,7 @@ func (runner *replicationRunner) takeoverAsked() bool {
 	runner.mu.Lock()
 	defer runner.mu.Unlock()
 	asked := runner.standby.TakeoverAsked
-	runner.standby.TakeoverAsked = false
+	runner.standby.TakeoverAsked, runner.standby.TakeoverWithout, runner.standby.TakeoverFrom = false, false, ""
 	return asked
 }
 
@@ -57,7 +62,7 @@ func (runner *replicationRunner) noteStandby(session *standbySession, stored sto
 	if status.ErrorCode != errorCodeDataBeforeSchemaBaseline {
 		status.ErrorCode = ""
 	}
-	if err != nil {
+	if err != nil && !errors.Is(err, errStandbyFromReplica) {
 		status.ErrorCode = replicationErrorCode(err)
 		if errors.Is(err, errStandbyOlder) {
 			status.ErrorCode = errorCodeStandbyVersionOlder
@@ -79,6 +84,22 @@ func (runner *replicationRunner) noteStandby(session *standbySession, stored sto
 		status.Followed, status.FollowedAt = session.followed, session.followedAt
 		status.DirectCheck = session.direct
 		status.Coming = session.receiving.coming.left(time.Now())
+		status.ComingDatabases = nil
+		for _, name := range session.expected.coming {
+			status.ComingDatabases = append(status.ComingDatabases, replicaDatabaseService(name))
+		}
+		if session.lacks != nil {
+			session.lacks.asOf = session.asOfHere()
+		}
+		if status.Lacks = session.lacks.project(); status.Lacks != nil && err == nil {
+			status.ErrorCode = errorCodeReplicaIncomplete
+		}
+		if status.Older = session.age.known().project(); status.Older != nil && err == nil {
+			status.ErrorCode = errorCodeReplicaOlder
+		}
+		if err == nil && session.age.waitingForRoom() {
+			status.ErrorCode = errorCodeStandbyNoRoom
+		}
 	}
 	runner.standby = status
 }

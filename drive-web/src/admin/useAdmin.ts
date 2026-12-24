@@ -112,7 +112,7 @@ export function usePages<Row>(key: string, read: (pageToken: string) => Promise<
   };
 }
 
-/** A unit's ID without the "id:" Google puts before it. */
+/** A unit's ID without the "id:" the Directory API puts before it. */
 export const bareId = (unit: OrgUnit) => unit.orgUnitId.replace(/^id:/, "");
 
 /** The policy set on a unit for a setting type, if one is. */

@@ -1,5 +1,5 @@
 {
-  "archivedBy": "{{actor}} је архивирао/ла ову страницу {{date}}.",
+  "archivedBy": "Ова страница је архивирана: {{date}} — {{actor}}.",
   "automationActor": "Аутоматизација",
   "archivedWithParent": "Архивирано са „{{title}}“ · {{actor}} · {{date}}",
   "unarchive": "Врати из архиве",

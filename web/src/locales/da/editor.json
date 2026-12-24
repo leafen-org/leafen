@@ -1,15 +1,15 @@
 {
-  "couldntCreateDatabase": "Databasen kunne ikke oprettes",
+  "couldntCreateDatabase": "Kunne ikke oprette database",
   "pasteRefused": "Indholdet i udklipsholderen er for stort, for dybt indlejret eller ikke understøttet. Intet blev indsat. Kopiér et mindre udsnit, og prøv igen.",
   "pasteTooLarge": "Der blev ikke indsat noget: én indsættelse kan højst omfatte {{lines}} linjer. Indsæt det i dele, eller importér det som en fil.",
   "pasteLimits": "Se grænser",
   "starter": {
     "getStarted": "Kom i gang",
-    "region": "Sidestarter",
-    "actions": "Handlinger for sidestarter",
+    "region": "Startmuligheder for siden",
+    "actions": "Handlinger til start af siden",
     "moreOptions": "Flere startmuligheder",
     "more": "Mere",
-    "creating": "Opretter …",
+    "creating": "Opretter …",
     "database": "Database",
     "import": "Importér",
     "form": "Formular",
@@ -24,16 +24,16 @@
       "question": "Spørgsmål {{count}}",
       "option": "Valgmulighed {{count}}",
       "respondent": "Respondent",
-      "submittedAt": "Tidspunkt for indsendelse"
+      "submittedAt": "Indsendelsestid"
     },
     "loading": "Indlæser …",
     "retry": "Prøv igen"
   },
   "content": {
-    "loadingPageBody": "Indlæser sidebrødtekst",
+    "loadingPageBody": "Indlæser sidens indhold",
     "pageBodyUnavailable": "Kunne ikke åbne denne side. Den åbnes, når forbindelsen er tilbage.",
     "pageBodyAddressGone": "Kunne ikke åbne denne side: denne adresse fører ikke længere til Leafen. Angiv den nye adresse i bjælken øverst for at åbne siden der.",
-    "pageBody": "Sidebrødtekst"
+    "pageBody": "Sidens indhold"
   },
   "colors": {
     "default": "Standard",
@@ -66,11 +66,11 @@
     "image": "Billede",
     "delete": "Slet",
     "outdent": "Ryk ud",
-    "indent": "Indryk",
+    "indent": "Ryk ind",
     "moveUp": "Flyt op",
     "moveDown": "Flyt ned",
     "undo": "Fortryd",
-    "redo": "Annullér fortryd",
+    "redo": "Annuller fortryd",
     "color": "Farve",
     "textColor": "Tekstfarve",
     "more": "Mere",

@@ -6,9 +6,9 @@
   "unarchived": "已取消封存頁面",
   "couldntUnarchive": "無法取消封存頁面",
   "inArchivedTeamspace": "此頁面連同所屬的已封存團隊協作區 <name>{{name}}</name> 一起被封存了。",
-  "viewArchivedPages": "查看典藏頁面",
-  "exitViewingArchivedPages": "離開典藏瀏覽模式",
-  "viewingArchivedPages": "正在查看典藏頁面",
+  "viewArchivedPages": "檢視已封存頁面",
+  "exitViewingArchivedPages": "結束封存檢視",
+  "viewingArchivedPages": "正在查看已封存的頁面",
   "exitArchivedPages": "離開",
   "archivedPage": "已封存頁面",
   "archivedPages": "已封存頁面"

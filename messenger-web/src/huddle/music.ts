@@ -1,6 +1,6 @@
-// The music a huddle plays to the one person waiting in it, as Slack's does:
-// tunes made here note by note (no recording ships), soft, through the
-// speaker the huddle uses, stopped as someone comes.
+// The music a huddle plays to the one person waiting in it: tunes made here
+// note by note (no recording ships), soft, through the speaker the huddle uses,
+// stopped as someone comes.
 
 /** The tunes, by the name a person picks them by. */
 export const TUNES = ["smooth_jazz", "subway_music", "whistle_tune", "nature_meditation"] as const;

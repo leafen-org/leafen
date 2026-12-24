@@ -1,6 +1,6 @@
 {
   "empty": {
-    "title": "Nicio proprietate de dată",
+    "title": "Nicio proprietate de tip dată",
     "description": "O vizualizare de tip calendar are nevoie de o proprietate de tip dată pentru a afișa ceva.",
     "add": "<add>Adaugă o proprietate de tip dată</add> în baza de date și vizualizarea de tip calendar o poate afișa."
   },

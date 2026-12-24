@@ -1,10 +1,13 @@
-// The reader's own sections of files, as Slack's in the Files tab: made,
-// named and filled from a file's menu ("섹션에 추가 ›") or a canvas's and a
-// list's ☆, beside Starred; kept as one of their preferences
-// (file_sections), so every device of theirs has them. A file is in one
-// section of theirs at most, and in Starred or not.
+// The reader's own sections of files in the Files tab: made, named and filled
+// from a file's menu ("섹션에 추가 ›") or a canvas's and a list's ☆, beside
+// Starred; kept as one of their preferences (file_sections), so every device of
+// theirs has them. A file is in one section of theirs at most, and in Starred
+// or not.
 import { useState, type ReactNode } from "react";
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 
+import { sayDone } from "./act";
 import { EmojiFace } from "./EmojiFace";
 import { ReadFailed } from "./FailedLine";
 import { MoveLines, StarButton, type MovePlaces } from "./HeaderMenus";
@@ -37,16 +40,21 @@ export function useFileSections() {
     sections,
     /** Puts a file in a section, out of the one it was in; null for none. */
     move: (file: string, section: string | null) => keep(without(file).map((one) => (one.id === section ? { ...one, files: [...one.files, file] } : one))),
-    /** Makes a section, a file in it if one is given. */
-    make: (name: string, emoji: string, file?: string) =>
-      keep([...(file ? without(file) : sections), { id: crypto.randomUUID().replaceAll("-", "").slice(0, 12), name, emoji, files: file ? [file] : [] }]),
+    /** Makes a section, the files given in it (out of those they were in). */
+    make: (name: string, emoji: string, files: string[] = []) =>
+      keep([...sections.map((one) => ({ ...one, files: one.files.filter((other) => !files.includes(other)) })),
+        { id: randomUUID().replaceAll("-", "").slice(0, 12), name, emoji, files }]),
+    /** Puts files in a section together, out of those they were in; null for none. */
+    place: (files: string[], section: string | null) =>
+      keep(sections.map((one) => ({ ...one, files: [...one.files.filter((other) => !files.includes(other)), ...(one.id === section ? files : [])] }))),
     rename: (section: string, name: string, emoji: string) => keep(sections.map((one) => (one.id === section ? { ...one, name, emoji } : one))),
     drop: (section: string) => keep(sections.filter((one) => one.id !== section)),
   };
 }
 
-/** What a file's "다음으로 이동..." lists: Starred, the reader's sections and making one. */
-function useFilePlaces(t: Words, file: string) {
+/** What a file's "다음으로 이동..." lists: Starred, the reader's sections and
+ * making one. Put in Starred, it is said with a way to undo it; taken out, nothing is said. */
+function useFilePlaces(t: Words, file: string, name: string) {
   const starred = useMyPref("starred_files").split(",").includes(file);
   const { sections, move } = useFileSections();
   const places: MovePlaces = {
@@ -54,30 +62,33 @@ function useFilePlaces(t: Words, file: string) {
     onMove: (section) => move(file, section),
     onNewSection: () => broadcast({ type: "new_file_section", file }),
   };
-  return { t, starred, onStar: (on: boolean) => void setListed("starred_files", file, on), move: places, starredWord: t("filesStarred"), newWord: t("fileSectionNew") };
+  const onStar = (on: boolean) =>
+    void setListed("starred_files", file, on).then((went) => went && on && sayDone(t("fileStarredToast", { name: fileNameInLine(name) }), () => void setListed("starred_files", file, false)));
+  return { t, starred, onStar, move: places, starredWord: t("filesStarred"), newWord: t("fileSectionNew") };
 }
 
 /** Those lines in a file's own menu. */
-export function FileSectionLines({ t, file, onDone }: { t: Words; file: string; onDone: () => void }) {
-  return <MoveLines {...useFilePlaces(t, file)} onDone={onDone} />;
+export function FileSectionLines({ t, file, name, onDone }: { t: Words; file: string; name: string; onDone: () => void }) {
+  return <MoveLines {...useFilePlaces(t, file, name)} onDone={onDone} />;
 }
 
 /** A canvas's or a list's ☆ ("파일 이동"), in its head and at the foot of its details. */
-export function FileStar({ t, file }: { t: Words; file: string }) {
-  return <StarButton {...useFilePlaces(t, file)} named={t("fileMove")} />;
+export function FileStar({ t, file, name }: { t: Words; file: string; name: string }) {
+  return <StarButton {...useFilePlaces(t, file, name)} named={t("fileMove")} />;
 }
 
 /** The window a new section is named in, wherever it was asked for; renaming
  * one is the same window. */
 export function useFileSectionWindow(t: Words): ReactNode {
-  const [open, setOpen] = useState<{ file?: string; section?: FileSection } | null>(null);
+  const [open, setOpen] = useState<{ files?: string[]; section?: FileSection } | null>(null);
   const { make, rename } = useFileSections();
   useLive((event) => {
-    if (event.type === "new_file_section") setOpen({ file: typeof event.file === "string" ? event.file : undefined });
+    // A file's menu names one; the bulk management several.
+    if (event.type === "new_file_section") setOpen({ files: typeof event.file === "string" ? [event.file] : Array.isArray(event.files) ? (event.files as string[]) : [] });
     if (event.type === "rename_file_section") setOpen({ section: event.section as FileSection });
   });
   if (!open) return null;
-  const { section, file } = open;
+  const { section, files } = open;
   return (
     <SectionNameDialog
       t={t}
@@ -87,7 +98,7 @@ export function useFileSectionWindow(t: Words): ReactNode {
       onDone={(name, emoji) => {
         setOpen(null);
         if (section) rename(section.id, name, emoji);
-        else make(name, emoji, file);
+        else make(name, emoji, files);
       }}
     />
   );

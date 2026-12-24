@@ -62,7 +62,7 @@ func SignPackage(data, key []byte) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	manifest, err := readManifest(files)
+	manifest, _, err := readManifest(files)
 	if err != nil {
 		return nil, "", err
 	}

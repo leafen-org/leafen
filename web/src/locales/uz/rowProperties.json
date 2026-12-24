@@ -6,12 +6,11 @@
   "moreProperties_one": "Yana {{count}} ta xususiyat",
   "moreProperties_other": "Yana {{count}} ta xususiyat",
   "newPropertyType": "Yangi xususiyat turi",
-  "noPropertyTypesFound": "Xususiyat turlari topilmadi",
   "properties": "Xususiyatlar",
   "searchPropertyTypes": "Xususiyat turlarini qidirish",
   "propertyOptions": "{{name}} xususiyati parametrlari",
   "type": "Turi",
-  "duplicateProperty": "Xususiyatni nusxalash",
+  "duplicateProperty": "Xususiyatdan nusxa yaratish",
   "rowTitle": "Sahifa nomi",
   "renameProperty": "Nomini o‘zgartirish",
   "propertyVisibility": "Xususiyatlar ko‘rinishi",
@@ -28,8 +27,8 @@
   "layoutPanelHide": "Tafsilotlarni yashirish",
   "layoutDetailsShow": "Tafsilotlarni ko‘rish",
   "layoutDetailsHide": "Tafsilotlarni yashirish",
-  "pinnedScrollBefore": "Oldingi mahkamlangan xususiyatga surish",
-  "pinnedScrollAfter": "Keyingi mahkamlangan xususiyatga surish",
+  "pinnedScrollBefore": "Oldingi qadalgan xususiyatga o‘tish",
+  "pinnedScrollAfter": "Keyingi qadalgan xususiyatga o‘tish",
   "pageInfo": "Sahifa tafsilotlari",
   "topBarDetailsHide": "Tafsilotlarni yashirish",
   "layoutContentTab": "Kontent",
@@ -40,5 +39,5 @@
   "layoutTabs": "Sahifa varaqlari",
   "layoutTabUnreadable": "Siz bu ma’lumotlar manbasini ko‘ra olmaysiz",
   "untitledPage": "Nomsiz",
-  "customizeLayout": "Tartibni sozlash"
+  "customizeLayout": "Maketni sozlash"
 }

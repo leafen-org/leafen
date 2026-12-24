@@ -1,7 +1,7 @@
 {
   "loading": "Einladung wird geprüft …",
   "invalidTitle": "Einladungslink kann nicht geöffnet werden",
-  "invalidBody": "Der Link wurde deaktiviert oder durch einen neuen ersetzt. Frage eine/-n Workspace-Besitzer/-in nach einem neuen Link.",
+  "invalidBody": "Der Link wurde deaktiviert oder durch einen neuen ersetzt. Wende dich für einen neuen Link an Workspace-Besitzer/-innen.",
   "failed": "Einladung konnte nicht geprüft werden. Versuche es in Kürze erneut.",
   "joinFailed": "Beitreten fehlgeschlagen. Versuche es in Kürze erneut.",
   "requestFailed": "Deine Anfrage konnte nicht gesendet werden. Versuche es in Kürze erneut.",
@@ -19,8 +19,8 @@
   "body": "Mit dem Beitritt wirst du Mitglied dieses Workspaces.",
   "request": "Zugriff anfordern",
   "join": "Beitreten",
-  "pending": "Du hast um Beitritt gebeten. Sobald ein/-e Workspace-Besitzer/-in zustimmt, erhältst du Zugang.",
+  "pending": "Du hast um Beitritt gebeten. Sobald deine Anfrage von Workspace-Besitzer/-innen genehmigt wurde, erhältst du Zugang.",
   "alreadyMember": "Du bist bereits Mitglied dieses Workspaces.",
   "open": "Workspace öffnen",
-  "serverAdminSeesAll": "Die Administrator/-innen dieses Servers verwalten Konten und die Anmeldung und sichern den gesamten Server."
+  "serverAdminSeesAll": "Die Admins dieses Servers verwalten Konten und Anmeldungen und erstellen Backups des gesamten Servers."
 }

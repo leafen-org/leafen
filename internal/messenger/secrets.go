@@ -59,32 +59,33 @@ func isSecret(data *store.Store, secret store.Secret, given string) bool {
 
 // credentials are an app's, for who looks after it: one that couldn't be
 // opened is named in unread, to be made anew.
-func (w *web) credentials(app store.App) map[string]any {
-	given, unread := map[string]any{"client_id": app.ClientID}, []string{}
+func (w *web) credentials(app store.App) appCredentialsWire {
+	given := appCredentialsWire{ClientID: app.ClientID}
 	for name, secret := range map[string]store.Secret{"client_secret": app.ClientSecret, "signing_secret": app.SigningSecret} {
 		plain, err := w.opened(secret)
 		if err != nil {
 			guard.Failed("an app's credentials", err)
-			unread = append(unread, name)
+			given.Unread = append(given.Unread, name)
 		}
-		given[name] = plain
-	}
-	if len(unread) > 0 {
-		given["unread"] = unread
+		if name == "client_secret" {
+			given.ClientSecret = plain
+		} else {
+			given.SigningSecret = plain
+		}
 	}
 	return given
 }
 
 // newCredentials gives a new app its IDs and secrets, and answers them for
 // who made it.
-func newCredentials(data *store.Store, app *store.App) (map[string]any, error) {
+func newCredentials(data *store.Store, app *store.App) (appCredentialsWire, error) {
 	id, err := ids.Named("A", 10)
 	if err != nil {
-		return nil, err
+		return appCredentialsWire{}, err
 	}
 	client, signing := newSecret("", 16), newSecret("", 16)
 	app.ID, app.ClientID = id, newSecret("", 6)+"."+newSecret("", 7)
-	return map[string]any{"client_id": app.ClientID, "client_secret": client, "signing_secret": signing, "verification_token": app.ClientID},
+	return appCredentialsWire{ClientID: app.ClientID, ClientSecret: client, SigningSecret: signing, VerificationToken: app.ClientID},
 		data.SealApp(app, client, signing)
 }
 
@@ -101,7 +102,7 @@ func (w *web) newHook(ctx context.Context, me caller, workflow store.Workflow) (
 		return nil, err
 	}
 	workflow.Secret = secret
-	return slackapi.Result{"webhook": w.hookPath(workflow)}, nil
+	return slackapi.Answer(workflowHookAnswer{Webhook: w.hookPath(workflow)}), nil
 }
 
 // hookPath is the path a workflow's web request is sent to, "" where its

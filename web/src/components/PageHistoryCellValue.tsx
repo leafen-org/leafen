@@ -16,6 +16,7 @@ import styles from "./PageHistoryCellValue.module.css";
 import { HistoryValue, PAGE_HISTORY_PEOPLE_TYPES, pageHistoryPeople, type HistoryVersion, type PageHistoryProperty } from "./PageHistoryProperties";
 import { PageHistoryRelationRows } from "./pageHistoryRelationRows";
 import { ownWords } from "@/lib/textDirection";
+import { ReadOwnWay } from "@/components/ReadOwnWay";
 
 /**
  * A version's value as the database's own cell draws it, read only, as
@@ -73,13 +74,17 @@ function HistoryWords({ property, cell, version }: {
   const value = cell?.value;
   if (property.type === "rich_text") {
     const spans = cellSpans(cell?.spans as TextSpan[] | undefined, value);
-    if (spans) return <RichTextCellText spans={spans} />;
+    if (spans) return <ReadOwnWay><RichTextCellText spans={spans} /></ReadOwnWay>;
   }
   if (property.type === "url" || property.type === "email" || property.type === "phone") {
     return <HistoryLink property={property} value={typeof value === "string" ? value : ""} />;
   }
-  return <HistoryValue property={property} value={value} version={version} />;
+  const read = <HistoryValue property={property} value={value} version={version} />;
+  return OWN_WORDS_TYPES.has(property.type) ? <ReadOwnWay>{read}</ReadOwnWay> : read;
 }
+
+/** The types whose value is words a person wrote, or made of them. */
+const OWN_WORDS_TYPES: ReadonlySet<string> = new Set(["title", "rich_text", "formula", "rollup"]);
 
 /**
  * A relation's pages the reader may see, each as the cell's chip, its icon as
@@ -105,7 +110,7 @@ function HistoryRelation({ value, pinned }: { value: unknown; pinned: boolean })
               <PageIconGlyph page={page} size={18} fallback="file" />
             </span>
             <span className={sheet.relationChipLink}>
-              <span className={sheet.relationChipName}>{titles[id] || untitledPageDisplayTitle("page")}</span>
+              <span className={sheet.relationChipName} {...ownWords()}>{titles[id] || untitledPageDisplayTitle("page")}</span>
             </span>
           </span>
         );

@@ -8,7 +8,8 @@ export type BundleWords = {
   name: string;
   about: string;
   canvases: Record<string, { title: string; body: string }>;
-  lists: Record<string, { title: string; about: string; columns: Record<string, string>; items: Record<string, string>[] }>;
+  // views: the names of the views a list opens on (bundles.ts Opens).
+  lists: Record<string, { title: string; about: string; columns: Record<string, string>; items: Record<string, string>[]; views?: Record<string, string> }>;
   flows: Record<string, { title: string; about: string; form?: string; message?: string }>;
   // What the ready note says of each of its canvases and lists, {link} where its name goes.
   ready?: Record<string, string>;

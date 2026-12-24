@@ -181,7 +181,7 @@ func (runner *replicationRunner) settleLeftStandby(ctx context.Context, stored s
 		if keptApart(runner.app) {
 			return goOnAlone(runner.app, standbyPairing{}) == nil
 		}
-		runner.becomeMoved(moved)
+		runner.becomeMoved(moved, false)
 		return true
 	}
 	if err != nil {
@@ -194,14 +194,20 @@ func (runner *replicationRunner) settleLeftStandby(ctx context.Context, stored s
 // one that took its data over (keepServerApart), the last thing done to its
 // replication: with an earlier version its mark goes on naming the standby.
 func keptApart(app core.App) bool {
+	_, apart := keptApartAt(app)
+	return apart
+}
+
+// keptApartAt is when they did, in Unix milliseconds.
+func keptApartAt(app core.App) (at int64, kept bool) {
 	const apart = "POST /admin/backups/replication/apart"
 	last := ""
-	err := app.DB().NewQuery(`SELECT [[to_value]] FROM {{leafen_server_settings_audit_events}}
+	err := app.DB().NewQuery(`SELECT [[to_value]], [[created_at]] FROM {{leafen_server_settings_audit_events}}
 		WHERE [[field]] = {:change} AND [[to_value]] IN ({:apart}, 'PUT /admin/backups/replication')
 		ORDER BY [[created_at]] DESC, [[revision]] DESC LIMIT 1`).
-		Bind(dbx.Params{"change": serverAuditAdministratorChange, "apart": apart}).Row(&last)
+		Bind(dbx.Params{"change": serverAuditAdministratorChange, "apart": apart}).Row(&last, &at)
 	// dropped read: unread, the server isn't known to be kept apart, and its administrator keeps it so again
-	return err == nil && last == apart
+	return at, err == nil && last == apart
 }
 
 // pairedPlaceOf is the place whose replica this server's mark says it held

@@ -24,11 +24,11 @@
     "agentGreeting": "Vad kan jag hjälpa till med?",
     "writeHint": "Skriv ett meddelande",
     "paste": "Klistra in",
-    "pasted": "Anslut dig själv till mitt Leafen.",
+    "pasted": "Anslut dig själv till min Leafen.",
     "agentBegins": "Jag ansluter till Leafen.",
     "agentAsks": "Får jag lägga till Leafen?",
     "allow": "Tillåt",
-    "allowed": "Tillåten",
+    "allowed": "Tillåtet",
     "agentConnected": "Ansluten till Leafen."
   },
   "shows": "Så här ansluts den när du klistrar in texten i en agent",

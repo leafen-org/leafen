@@ -1,8 +1,9 @@
+import i18next from "i18next";
 import { administratorErrorCodes } from "@/administratorWire.generated";
 import { databaseRowPageErrorCodes } from "@/databaseRowPageWire.generated";
 import { graphWireErrorCodes } from "@/contentGraphWire.generated";
 import { errorField } from "@/lib/errorField";
-import { isPageBusyRefusal } from "@/lib/pageBusy";
+import { heldBackReason, isPageBusyRefusal, pageBusyNoticeKey } from "@/lib/pageBusy";
 import type { ProductErrorMeaning } from "@/lib/productErrorMeaningCatalog";
 import { productErrorText } from "@/lib/productErrorText";
 import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
@@ -31,6 +32,10 @@ import { workspaceSearchErrorCodes } from "@/workspaceSearchWire.generated";
 // and a database item deleted for good elsewhere, or closed to the person,
 // since its screen read it (LEAFEN_DATABASE_ROW_PAGE_NOT_FOUND): a change of
 // it isn't what makes it again (the server's content_graph_row_place.go).
+// And a block turned into another kind that would lose what it holds — a
+// synced block's copies, a file, a database — which this app offers nowhere
+// (blockTurnRule.ts), asked by an earlier one or kept on the device from then
+// (the server's content_graph_block_turns.go).
 // Any other code is the caller's.
 export type HeldRefusalClass =
   | "page-in-trash"
@@ -44,7 +49,8 @@ export type HeldRefusalClass =
   | "page-locked"
   | "database-locked"
   | "database-locked-not-unlockable"
-  | "server-restored";
+  | "server-restored"
+  | "block-kind-kept";
 
 const CODES: Record<string, HeldRefusalClass> = {
   LEAFEN_PAGE_IN_TRASH: "page-in-trash",
@@ -59,6 +65,7 @@ const CODES: Record<string, HeldRefusalClass> = {
   LEAFEN_DATABASE_LOCKED: "database-locked",
   LEAFEN_DATABASE_LOCKED_NOT_UNLOCKABLE: "database-locked-not-unlockable",
   [workspaceMembershipErrorCodes.dataEpochChanged]: "server-restored",
+  [graphWireErrorCodes.blockKindKept]: "block-kind-kept",
 };
 
 export function heldRefusalClass(code: string): HeldRefusalClass | null {
@@ -80,6 +87,7 @@ const MEANINGS: Record<HeldRefusalClass, readonly [string, string, string, strin
   "database-locked": ["databaseIsLocked", "unlockDatabaseThenTryAgain", "safeToRetryAfterDatabaseUnlocked"],
   "database-locked-not-unlockable": ["databaseIsLocked", "databaseEditorsCanUnlock", "safeToRetryAfterDatabaseUnlocked"],
   "server-restored": ["serverRestoredSinceDeviceCopies", "takeServerContentAnew", "retryAfterTakingContentAnew", "changeKeptOnThisDeviceOnly"],
+  "block-kind-kept": ["blockKindKept", "addBlockBelowInstead", "sameTurnIsRefusedAgain", "pageKeepsWhatItHadBefore"],
 };
 
 export function heldRefusalMeaning(
@@ -120,7 +128,20 @@ export function laterChangeStandsText(error: unknown): string {
 }
 
 /**
+ * Why a change was refused on a page a move stuck on its way back holds
+ * (lib/pageBusy.ts heldBackReason) — why, that nothing is lost, and what frees
+ * it —, or "" for any other failure. Unlike any other hold it lasts for hours,
+ * so every screen that says its own failure says this instead.
+ */
+export function heldBackText(error: unknown): string {
+  const cause = errorField(error, "causeKey");
+  const reason = isPageBusyRefusal(error) && typeof cause === "string" ? heldBackReason(cause) : null;
+  return reason ? i18next.t(pageBusyNoticeKey(reason)) : "";
+}
+
+/**
  * Why a change was refused till what it changes is restored or unlocked, or
+ * a move stuck on its way back lets its page go (heldBackText), or
  * this device's copies taken anew from a restored server, or since the server
  * takes none (it moved, is a standby, or waits) — by its code, or a
  * 423 that isn't a page an operation holds for a while (a lock's,
@@ -128,7 +149,7 @@ export function laterChangeStandsText(error: unknown): string {
  * failure (a database item's values, lock or look) says this instead.
  */
 export function heldRefusalReason(error: unknown): string {
-  const said = heldRefusalText(errorField(error, "code"));
+  const said = heldBackText(error) || heldRefusalText(errorField(error, "code"));
   if (said) return said;
   return errorField(error, "status") === 423 && !isPageBusyRefusal(error) ? heldRefusalText("LEAFEN_PAGE_LOCKED") ?? "" : "";
 }
@@ -139,6 +160,7 @@ export function heldRefusalReason(error: unknown): string {
  * (productErrorPresentation logs it as a warning, not an error).
  */
 export function isHeldRefusal(error: unknown): boolean {
+  if (heldBackText(error)) return true;
   const code = errorField(error, "code");
   if (typeof code === "string" && (Object.hasOwn(CODES, code) || Object.hasOwn(ELSEWHERE, code))) return true;
   return errorField(error, "status") === 423 && !isPageBusyRefusal(error);

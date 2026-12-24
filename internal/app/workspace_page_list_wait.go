@@ -78,8 +78,11 @@ type workspacePageListWaiter struct {
 	// watched: the pages whose content the socket's screen draws in its
 	// sidebar (workspace_change_graphs.go); graphs, those of them whose
 	// graph changed since it was last told, ending the wait at the next look.
-	watched map[string]struct{}
-	graphs  map[string]struct{}
+	// graphsSince: a screen opening again hears of those changed from then on
+	// once it says which it draws (workspace_change_heard.go).
+	watched     map[string]struct{}
+	graphs      map[string]struct{}
+	graphsSince time.Time
 	// held: an open change socket's, registered for as long as the socket
 	// is open rather than for one wait (hold); armed while it waits.
 	held  bool
@@ -153,6 +156,8 @@ type workspacePageListWaitEnd struct {
 	signInEnded bool
 	// graphs: the pages drawn in the sidebar whose graphs changed (workspace_change_graphs.go).
 	graphs []string
+	// at: when it ended, up to which its screen has then heard all.
+	at time.Time
 }
 
 // wait returns once the workspace's page list is past since (when it
@@ -216,7 +221,7 @@ func (watch *workspacePageListWatch) await(
 func (waiter *workspacePageListWaiter) take() workspacePageListWaitEnd {
 	end := workspacePageListWaitEnd{notified: waiter.notified, joined: waiter.joined, layout: waiter.layout, people: waiter.people,
 		favorites: waiter.favorites, workspaces: waiter.workspaces, server: waiter.server, apps: waiter.apps, standing: waiter.standing,
-		account: waiter.account, connections: waiter.connections, sharing: waiter.sharing, signInEnded: waiter.ended, graphs: waiter.changedGraphs()}
+		account: waiter.account, connections: waiter.connections, sharing: waiter.sharing, signInEnded: waiter.ended, graphs: waiter.changedGraphs(), at: time.Now()}
 	waiter.notified, waiter.joined, waiter.layout, waiter.people, waiter.favorites, waiter.workspaces, waiter.server, waiter.apps, waiter.standing,
 		waiter.account, waiter.connections, waiter.sharing, waiter.ended = false, false, 0, false, false, false, false, false, false, false, false, false, false
 	return end
@@ -288,16 +293,10 @@ func noteWorkspaceSetChanges(userIDs ...string) {
 	for _, userID := range userIDs {
 		people[userID] = struct{}{}
 	}
-	workspacePageListWatches.Range(func(_, watch any) bool {
-		w := watch.(*workspacePageListWatch)
-		w.mu.Lock()
-		for waiter := range w.waiters {
-			if _, changed := people[waiter.userID]; changed {
-				waiter.joined = true
-			}
+	markWaiters(func(waiter *workspacePageListWaiter) {
+		if _, changed := people[waiter.userID]; changed {
+			waiter.joined = true
 		}
-		w.mu.Unlock()
-		return true
 	})
 }
 
@@ -306,16 +305,10 @@ func noteWorkspaceSetChanges(userIDs ...string) {
 // their other open screens read it again within about a second; the screen
 // that made the change already has that revision and reads nothing.
 func noteSidebarLayoutChanges(workspaceID, userID string, revision int64) {
-	workspacePageListWatches.Range(func(_, watch any) bool {
-		w := watch.(*workspacePageListWatch)
-		w.mu.Lock()
-		for waiter := range w.waiters {
-			if waiter.workspaceID == workspaceID && waiter.userID == userID {
-				waiter.layout = max(waiter.layout, revision)
-			}
+	markWaiters(func(waiter *workspacePageListWaiter) {
+		if waiter.workspaceID == workspaceID && waiter.userID == userID {
+			waiter.layout = max(waiter.layout, revision)
 		}
-		w.mu.Unlock()
-		return true
 	})
 }
 
@@ -324,16 +317,10 @@ func noteSidebarLayoutChanges(workspaceID, userID string, revision int64) {
 // screens' sidebars take them within about a second, from the page changes
 // their change check reads (bootstrap_page_changes.go).
 func noteFavoriteChanges(workspaceID, userID string) {
-	workspacePageListWatches.Range(func(_, watch any) bool {
-		w := watch.(*workspacePageListWatch)
-		w.mu.Lock()
-		for waiter := range w.waiters {
-			if waiter.workspaceID == workspaceID && waiter.userID == userID {
-				waiter.favorites = true
-			}
+	markWaiters(func(waiter *workspacePageListWaiter) {
+		if waiter.workspaceID == workspaceID && waiter.userID == userID {
+			waiter.favorites = true
 		}
-		w.mu.Unlock()
-		return true
 	})
 }
 
@@ -345,16 +332,10 @@ func noteFavoriteChanges(workspaceID, userID string) {
 // a new member only once opened again).
 func notePeopleChangedAfterCommit(app core.App, workspaceID string) {
 	note := func() {
-		workspacePageListWatches.Range(func(_, watch any) bool {
-			w := watch.(*workspacePageListWatch)
-			w.mu.Lock()
-			for waiter := range w.waiters {
-				if waiter.workspaceID == workspaceID {
-					waiter.people = true
-				}
+		markWaiters(func(waiter *workspacePageListWaiter) {
+			if waiter.workspaceID == workspaceID {
+				waiter.people = true
 			}
-			w.mu.Unlock()
-			return true
 		})
 		// Its People database's rows follow (people_database.go).
 		syncPeopleDatabaseSoon(app, workspaceID)
@@ -378,22 +359,11 @@ func noteWorkspaceNotices(workspaceUsers map[[2]string]struct{}) {
 	if len(workspaceUsers) == 0 {
 		return
 	}
-	workspacePageListWatches.Range(func(_, watch any) bool {
-		watch.(*workspacePageListWatch).noteNotices(workspaceUsers)
-		return true
-	})
-}
-
-// noteNotices marks the waits of the people a notice just came for, in its
-// workspace; the next look ends them.
-func (watch *workspacePageListWatch) noteNotices(workspaceUsers map[[2]string]struct{}) {
-	watch.mu.Lock()
-	defer watch.mu.Unlock()
-	for waiter := range watch.waiters {
+	markWaiters(func(waiter *workspacePageListWaiter) {
 		if _, noted := workspaceUsers[[2]string{waiter.workspaceID, waiter.userID}]; noted {
 			waiter.notified = true
 		}
-	}
+	})
 }
 
 // endUsers ends the people's waits now (sign_in_waits.go).

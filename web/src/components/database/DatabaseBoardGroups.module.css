@@ -238,7 +238,6 @@
   border-radius: 4px;
   color: var(--text-secondary);
   font-size: 12px;
-  text-transform: capitalize;
 }
 .boardColorGrid button:hover,
 .boardColorGrid button:focus-visible,
@@ -409,4 +408,12 @@
    wider than the grid's inset on each side. */
 :global([data-gallery-grid]) > .boardNothingShown {
   width: calc(100% + 16px);
+}
+
+/* A line across the menu, over what is put away last. */
+.boardGroupRule {
+  flex: none;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border-subtle);
 }

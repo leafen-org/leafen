@@ -1,10 +1,12 @@
 import { createContext } from "react";
+import { i18next } from "@/i18n";
 import type { GraphDataSource, GraphView } from "@/contentGraph";
 import type { DatabaseDataSourceMoveBackRequest, DatabaseDataSourceMoveRequest } from "@/databaseDataSourceWire.generated";
 import type { DataSourceMoved } from "@/lib/nativeDataSourceManager";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import type { Page, Session } from "@/types";
 import { dataSourceDisplayTitle, type DatabaseSourceTitle } from "../editor/databaseTitles";
+import type { SourcesBeside } from "./useSourcesBeside";
 
 // The Manage data sources panel opens deep inside the database toolbar, so it
 // reaches its database block through this context.
@@ -31,17 +33,29 @@ export type DatabaseDataSourcesSurface = {
    * Sources other databases own, each with where it opens (useLinkedSourceHref),
    * the database holding it and that database's page.
    */
-  linked: readonly { dataSourceId: string; title: string; href?: string; sourceContainerId?: string; pageId?: string }[];
+  linked: readonly { dataSourceId: string; title: string; titleSpans?: readonly unknown[]; href?: string; sourceContainerId?: string; pageId?: string }[];
   add(): Promise<boolean>;
   link(candidate: DatabaseContainerSource): Promise<boolean>;
+  /**
+   * Whether the database takes a new view of another database's source, and
+   * another source of its own (lib/databaseSourceHistory.ts); what it doesn't
+   * goes `beside` it, `add`, `link` and `switchView` putting it there.
+   */
+  takesLinked: boolean;
+  takesOwn: boolean;
+  beside: SourcesBeside | null;
   /** The database's views; one alone keeps its source. */
   viewCount: number;
   /** Its views themselves, which a new view of a linked source may take after too (DatabaseViewSourceViews). */
   views?: readonly GraphView[];
   /** How many of the database's views show each of its sources, as the source rows count them. */
   viewCounts: Readonly<Record<string, number>>;
-  /** Turns a view of the database to another source, linking it first when it is another database's. */
-  switchView(viewId: string, candidate: DatabaseContainerSource): Promise<boolean>;
+  /**
+   * Turns a view of the database to another source, linking it first when it
+   * is another database's; "beside" where the source went beside the
+   * database, a view just made to ask for it (`made`) gone.
+   */
+  switchView(viewId: string, candidate: DatabaseContainerSource, made?: boolean): Promise<boolean | "beside">;
   unlink(dataSourceId: string): Promise<boolean>;
   move(dataSourceId: string, target: DatabaseDataSourceMoveRequest): Promise<DataSourceMoved | null>;
   /** Undoes a move of the source alone, back into this database. */
@@ -70,8 +84,27 @@ export const DatabaseDataSourcesContext = createContext<DatabaseDataSourcesSurfa
  * as one of several —, one another database owns by one, as the sources it
  * lists name them (DatabaseDataSourcesPanel).
  */
-export function surfaceDataSourceName(surface: DatabaseDataSourcesSurface | null, source: { id: string; title?: string }) {
-  return dataSourceDisplayTitle(source.title, surface?.own.some(({ id }) => id === source.id) ? surface.naming : 1);
+export function surfaceDataSourceName(surface: DatabaseDataSourcesSurface | null, source: { id: string; title?: string; titleSpans?: readonly unknown[] }) {
+  return dataSourceDisplayTitle(source, surface?.own.some(({ id }) => id === source.id) ? surface.naming : 1);
+}
+
+/** A source the database links, as a source to link is listed. */
+export function surfaceLinkedSource(surface: DatabaseDataSourcesSurface, dataSourceId: string): DatabaseContainerSource | undefined {
+  const linked = surface.linked.find((member) => member.dataSourceId === dataSourceId);
+  return linked && { id: linked.sourceContainerId ?? "", pageId: linked.pageId ?? "", pageTitle: "", dataSourceId, viewId: "", viewType: "table",
+    viewName: "", viewConfig: {}, title: linked.title };
+}
+
+/**
+ * Puts a copy of a view the database takes no other of beside it, as it
+ * stands, named `name`: whether it did, where the copy would be one it takes.
+ */
+export function copyViewBeside(surface: DatabaseDataSourcesSurface | null, view: GraphView, name: string): boolean {
+  if (!surface || surface.takesLinked || surface.own.some(({ id }) => id === view.dataSourceId)) return false;
+  const source = surfaceLinkedSource(surface, view.dataSourceId);
+  if (!source) return false;
+  surface.beside?.linked(source, { view: { ...view, name } });
+  return true;
 }
 
 /** Whether a view of the database shows a source another database owns, which its "데이터베이스" row marks "↗". */
@@ -88,4 +121,26 @@ export function viewSourceIsLinked(surface: DatabaseDataSourcesSurface | null, d
  */
 export function viewSourceSwitchable(surface: DatabaseDataSourcesSurface | null, dataSourceId: string, locked: boolean) {
   return Boolean(surface && !surface.readOnly && !locked && (surface.viewCount > 1 || viewSourceIsLinked(surface, dataSourceId)));
+}
+
+/**
+ * How a source the database doesn't take goes beside it, said before it is
+ * chosen: another database's ("linked") or a new one of its own ("own").
+ * Null where the database takes it; `room` false where the reader can't put
+ * any there, the reason then.
+ */
+export function sourceGoesBeside(surface: DatabaseDataSourcesSurface | null, kind: "linked" | "own"): { words: string; room: boolean } | null {
+  if (!surface || (kind === "linked" ? surface.takesLinked : surface.takesOwn)) return null;
+  // What it holds now doesn't say why where it held it before.
+  return besideWords(surface.beside, kind, kind === "linked" ? surface.own.length < 2 : surface.linked.length === 0);
+}
+
+/** The words of sourceGoesBeside, `before` for a database that held what keeps it so before and holds it no more. */
+export function besideWords(beside: SourcesBeside | null | undefined, kind: "linked" | "own", before = false): { words: string; room: boolean } {
+  if (!beside?.room) return { words: i18next.t("databaseView:beside.noRoom"), room: false };
+  const newPage = beside.place === "newPage";
+  const where = kind === "own" ? i18next.t(newPage ? "databaseView:beside.ownOnNewPage" : "databaseView:beside.own")
+    : i18next.t(newPage ? "databaseView:beside.linkedOnNewPage" : "databaseView:beside.linked");
+  const why = before ? `${i18next.t(kind === "own" ? "databaseView:beside.linkedBefore" : "databaseView:beside.severalBefore")} ` : "";
+  return { words: why + where, room: true };
 }

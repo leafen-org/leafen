@@ -4,24 +4,24 @@
   "keepingAlways": "Mọi lượt xem ở đây đều được ghi lại và lưu giữ",
   "serverOff": "Quản trị viên của máy chủ này đã tắt lịch sử đọc; chỉ những gì được ghi lại trước đó mới hiển thị.",
   "readers": "Ai được xem lịch sử đọc này",
-  "readersFullAccess": "Mọi người có quyền truy cập đầy đủ",
+  "readersFullAccess": "Mọi người có toàn quyền truy cập",
   "readersCompliance": "Chỉ quản trị viên tuân thủ",
   "readersFrom": "Đặt thành chỉ quản trị viên tuân thủ tại {{name}}",
   "empty": "Chưa có gì được ghi lại",
   "more": "Tải thêm",
-  "notAllowed": "Chỉ những người có quyền truy cập đầy đủ mới xem được lịch sử đọc này.",
+  "notAllowed": "Chỉ những người có toàn quyền truy cập mới xem được lịch sử đọc này.",
   "complianceOnly": "Chỉ quản trị viên tuân thủ mới xem được lịch sử đọc này",
   "loadFailed": "Không thể tải lịch sử đọc",
   "shareLink": "Liên kết chia sẻ",
   "someone": "Ai đó",
-  "untitled": "Chưa đặt tên",
+  "untitled": "Chưa có tiêu đề",
   "wholeWorkspace": "Toàn bộ không gian làm việc",
   "kinds": {
     "viewedLog": "đã xem lịch sử đọc",
     "watchOn": "đã bật ghi lại",
     "watchOff": "đã tắt ghi lại",
     "readersCompliance": "đã giới hạn lịch sử này cho quản trị viên tuân thủ",
-    "readersFullAccess": "đã cho phép mọi người có quyền truy cập đầy đủ xem lịch sử này"
+    "readersFullAccess": "đã cho phép mọi người có toàn quyền truy cập xem lịch sử này"
   },
   "via": {
     "appOpen": "Mở trong ứng dụng",

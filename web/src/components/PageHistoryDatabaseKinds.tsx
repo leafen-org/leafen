@@ -1,13 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PageHistoryRowMark } from "@/lib/pageHistoryChanges";
-import type { PageHistoryDatabase, PageHistoryDatabaseProperty, PageHistoryDatabaseView } from "@/pageHistoryWire.generated";
+import type { PageHistoryDatabaseProperty, PageHistoryDatabaseView } from "@/pageHistoryWire.generated";
 import sheet from "./database/databaseSheet";
 import { hasCardPreview } from "./database/cardPreviewModePolicy";
 import { PageIconGlyph } from "./page/PageIcon";
-import { PageHistoryDatabaseBoard, pageHistoryBoardGroup } from "./PageHistoryDatabaseBoard";
+import { PageHistoryDatabaseBoard } from "./PageHistoryDatabaseBoard";
 import { PageHistoryDatabaseCalendar } from "./PageHistoryDatabaseCalendar";
-import { CardBody, marked, rowPage, rowTitle, shownProperties, Value, type KindProps } from "./PageHistoryDatabaseKindParts";
+import { CardBody, marked, type PageHistoryPhoneLook, rowPage, rowTitle, shownProperties, Value, type KindProps } from "./PageHistoryDatabaseKindParts";
 import { PageHistoryDatabaseTimeline } from "./PageHistoryDatabaseTimeline";
 import styles from "./PageHistoryDatabaseKinds.module.css";
 
@@ -23,21 +23,20 @@ const KINDS = new Set(["list", "board", "gallery", "calendar", "timeline"]);
  * or hover; a row the version added on its author's tint. The other layouts
  * show as the table (undefined here).
  */
-export function PageHistoryDatabaseKind(props: KindProps): ReactNode {
+export function PageHistoryDatabaseKind({ phone, ...props }: KindProps & { phone: PageHistoryPhoneLook }): ReactNode {
   if (!KINDS.has(props.view.type)) return undefined;
   return (
     <div className={styles.kind} data-history-database-kind={props.view.type} data-page-history-database-view={props.database.blockId}>
       {props.view.type === "list" ? <HistoryList {...props} /> : props.view.type === "board" ? <PageHistoryDatabaseBoard {...props} />
-        : props.view.type === "calendar" ? <PageHistoryDatabaseCalendar {...props} /> : props.view.type === "timeline" ? <PageHistoryDatabaseTimeline {...props} />
+        : props.view.type === "calendar" ? <PageHistoryDatabaseCalendar {...props} phone={phone} /> : props.view.type === "timeline" ? <PageHistoryDatabaseTimeline {...props} phone={phone} />
         : <HistoryGallery {...props} />}
     </div>
   );
 }
 
-/** Whether the preview draws this view of the database as its own layout: a board only by a property its live board groups by. */
-export function pageHistoryDrawsKind(database: PageHistoryDatabase, view: PageHistoryDatabaseView | undefined) {
-  if (!view || !KINDS.has(view.type)) return false;
-  return view.type !== "board" || Boolean(pageHistoryBoardGroup(database, view));
+/** Whether the preview draws this view as its own layout. */
+export function pageHistoryDrawsKind(view: Pick<PageHistoryDatabaseView, "type">) {
+  return KINDS.has(view.type);
 }
 
 /** What a list shows before its title and after it, as the list's own (listViewModel listRowSides). */

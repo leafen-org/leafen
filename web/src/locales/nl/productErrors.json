@@ -5,7 +5,7 @@
         "operation": "E-mailadressen van account laden",
         "deniedEffect": "E-mailadressen zijn niet geladen; opgeslagen adressen zijn niet gewijzigd.",
         "uncertainEffect": "Leafen kon de huidige e-mailadressen niet bevestigen.",
-        "stateCheckAction": "Koppel opnieuw en vernieuw de e-maillijst voordat je een wijziging aanbrengt."
+        "stateCheckAction": "Maak opnieuw verbinding en vernieuw de e-maillijst voordat je een wijziging aanbrengt."
       },
       "update": {
         "operation": "E-mailadressen van je account beheren",
@@ -16,10 +16,10 @@
     },
     "accountLanguage": {
       "save": {
-        "operation": "De accounttaal opslaan",
+        "operation": "Accounttaal opslaan",
         "deniedEffect": "Je taal is niet opgeslagen.",
-        "uncertainEffect": "Leafen kan niet bevestigen of je taal is opgeslagen.",
-        "stateCheckAction": "Druk opnieuw op ‘Doorgaan’."
+        "uncertainEffect": "Leafen kon niet bevestigen of je taal is opgeslagen.",
+        "stateCheckAction": "Druk opnieuw op “Doorgaan”."
       }
     },
     "accountNotifications": {
@@ -108,7 +108,7 @@
         "stateCheckAction": "Controleer de huidige status van de back-up voordat je het opnieuw probeert."
       },
       "status": {
-        "operation": "Serverback-upstatus laden",
+        "operation": "Status van serverback-up laden",
         "deniedEffect": "De status van de back-up is niet geladen; er is niets aan de back-up gewijzigd.",
         "uncertainEffect": "Leafen kon de huidige status van de back-up niet bevestigen.",
         "stateCheckAction": "Laad de status van de back-up opnieuw voordat je nog een actie onderneemt."
@@ -118,13 +118,13 @@
       "read": {
         "operation": "Serverrapport laden",
         "deniedEffect": "Het rapport is niet geladen; de rapportstatus is niet gewijzigd.",
-        "uncertainEffect": "Leafen kan de huidige rapport-snapshot niet bevestigen.",
+        "uncertainEffect": "Leafen kan de huidige snapshot van het rapport niet bevestigen.",
         "stateCheckAction": "Laad het huidige rapport opnieuw voordat je het vernieuwt."
       },
       "refresh": {
         "operation": "Serverrapport vernieuwen",
-        "deniedEffect": "Een nieuwe rapport-snapshot is niet bevestigd.",
-        "uncertainEffect": "Leafen kan niet bevestigen of de rapport-snapshot is gewijzigd.",
+        "deniedEffect": "Een nieuwe snapshot van het rapport is niet bevestigd.",
+        "uncertainEffect": "Leafen kan niet bevestigen of de snapshot van het rapport is gewijzigd.",
         "stateCheckAction": "Laad het huidige rapport voordat je het opnieuw vernieuwt."
       }
     },
@@ -234,7 +234,7 @@
         "stateCheckAction": "Log op dezelfde manier opnieuw in."
       },
       "serverSetup": {
-        "operation": "De Leafen-server instellen",
+        "operation": "Leafen-server instellen",
         "deniedEffect": "Het beheerdersaccount is niet aangemaakt.",
         "uncertainEffect": "Leafen kon niet bevestigen of het instellen van de server is voltooid.",
         "stateCheckAction": "Laad de pagina opnieuw en controleer de status van de installatie voordat je het opnieuw probeert."
@@ -341,14 +341,14 @@
     "notionAdmin": {
       "clipboard": {
         "operation": "Organisatie-API-token kopiëren",
-        "deniedEffect": "Het token is niet in het klembord bevestigd; het token zelf is niet gewijzigd.",
+        "deniedEffect": "Er is niet bevestigd dat het token op het klembord staat; het token zelf is niet gewijzigd.",
         "uncertainEffect": "Leafen kon niet bevestigen of het schrijven naar het klembord is voltooid.",
         "stateCheckAction": "Controleer het klembord voordat je het token opnieuw kopieert."
       },
       "create": {
         "operation": "Organisatie-API-token maken",
         "deniedEffect": "Een nieuw token is niet bevestigd.",
-        "uncertainEffect": "Leafen kon niet bevestigen of het token is gemaakt.",
+        "uncertainEffect": "Leafen kon niet bevestigen of het token is aangemaakt.",
         "stateCheckAction": "Laad de tokenlijst opnieuw voordat je nog een token maakt."
       },
       "list": {
@@ -366,15 +366,15 @@
     },
     "page": {
       "bootstrap": {
-        "operation": "Workspace-pagina's laden",
+        "operation": "Workspacepagina's laden",
         "deniedEffect": "De pagina's zijn niet geladen en opgeslagen workspacegegevens zijn niet gewijzigd.",
-        "uncertainEffect": "Leafen kon de huidige workspace-pagina's niet bevestigen.",
+        "uncertainEffect": "Leafen kon de huidige workspacepagina's niet bevestigen.",
         "stateCheckAction": "Laad de workspace opnieuw voordat je gaat bewerken."
       },
       "create": {
         "operation": "Pagina maken",
-        "deniedEffect": "Een nieuwe pagina is niet gemaakt en bestaande pagina's zijn niet gewijzigd.",
-        "uncertainEffect": "Leafen kon niet bevestigen of de pagina is gemaakt.",
+        "deniedEffect": "Er is geen nieuwe pagina aangemaakt en bestaande pagina's zijn niet gewijzigd.",
+        "uncertainEffect": "Leafen kon niet bevestigen of de pagina is aangemaakt.",
         "stateCheckAction": "Laad de paginalijst opnieuw en controleer of de nieuwe pagina er is voordat je het opnieuw probeert."
       },
       "title": {
@@ -414,7 +414,7 @@
     },
     "pageMutation": {
       "admission": {
-        "operation": "Een offline wijziging veilig opslaan",
+        "operation": "Offline wijziging veilig opslaan",
         "deniedEffect": "De wijziging is niet op dit apparaat opgeslagen.",
         "uncertainEffect": "Leafen kan niet bevestigen of de wijziging op dit apparaat of op de server is opgeslagen.",
         "stateCheckAction": "Kopieer de bewerkte inhoud, laad daarna opnieuw en vergelijk de opgeslagen status."
@@ -440,7 +440,7 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Openbare site zoeken",
+        "operation": "Openbare site doorzoeken",
         "deniedEffect": "Zoekresultaten zijn niet geladen en gepubliceerde inhoud is niet gewijzigd.",
         "uncertainEffect": "Leafen kon de huidige zoekresultaten niet bevestigen.",
         "stateCheckAction": "Controleer de status van de site voordat je opnieuw zoekt."
@@ -467,7 +467,7 @@
       },
       "configurationWrite": {
         "operation": "Formulierinstellingen opslaan",
-        "deniedEffect": "De formulierinstellingen zijn niet als opgeslagen bevestigd.",
+        "deniedEffect": "Er is niet bevestigd dat de formulierinstellingen zijn opgeslagen.",
         "uncertainEffect": "Leafen kon de huidige formulierconfiguratie niet bevestigen.",
         "stateCheckAction": "Laad de formulierinstellingen opnieuw voordat je opnieuw opslaat."
       },
@@ -500,14 +500,14 @@
     },
     "syncStatus": {
       "flush": {
-        "operation": "Wijzigingen synchroniseren",
+        "operation": "Openstaande wijzigingen synchroniseren",
         "deniedEffect": "Openstaande wijzigingen blijven in de wachtrij staan en zijn niet door de server bevestigd.",
         "uncertainEffect": "Leafen kon niet bevestigen welke openstaande wijzigingen de server hebben bereikt.",
         "stateCheckAction": "Houd dit tabblad open, maak opnieuw verbinding en controleer de opgeslagen status voordat je het opnieuw probeert."
       },
       "pendingRead": {
-        "operation": "Wijzigingen controleren",
-        "deniedEffect": "Het aantal openstaande wijzigingen is niet geladen; wijzigingen in de wachtrij zijn niet verwijderd.",
+        "operation": "Openstaande wijzigingen controleren",
+        "deniedEffect": "Het aantal openstaande wijzigingen is niet geladen; wijzigingen in de wachtrij zijn niet verworpen.",
         "uncertainEffect": "Leafen kon niet bevestigen hoeveel wijzigingen nog openstaan.",
         "stateCheckAction": "Houd dit tabblad open en controleer de synchronisatiestatus opnieuw."
       },
@@ -520,28 +520,28 @@
     },
     "workspace": {
       "create": {
-        "operation": "Workspace maken",
+        "operation": "Workspace aanmaken",
         "deniedEffect": "Er is geen nieuwe workspace aangemaakt en bestaande gegevens zijn niet gewijzigd.",
         "uncertainEffect": "Leafen kon niet bevestigen of de workspace is aangemaakt.",
         "stateCheckAction": "Laad de workspacelijst opnieuw en controleer of de nieuwe workspace erin staat voordat je het opnieuw probeert."
       },
       "delete": {
-        "operation": "De werkruimte permanent verwijderen",
+        "operation": "Workspace definitief verwijderen",
         "deniedEffect": "De verwijdering is niet geaccepteerd; de workspace en bestaande gegevens zijn niet gewijzigd.",
         "uncertainEffect": "Leafen kon niet bevestigen of de workspace is verwijderd.",
         "stateCheckAction": "Laad de workspacelijst opnieuw voordat je het opnieuw probeert."
       },
       "member": {
         "add": {
-          "operation": "Workspace-lid toevoegen",
+          "operation": "Workspacelid toevoegen",
           "deniedEffect": "Het lid is niet toegevoegd en er is niets gewijzigd.",
-          "uncertainEffect": "Leafen kon niet bevestigen of het workspace-lid is toegevoegd.",
+          "uncertainEffect": "Leafen kon niet bevestigen of het workspacelid is toegevoegd.",
           "stateCheckAction": "Laad leden, activiteit en auditgeschiedenis opnieuw voordat je het opnieuw probeert."
         },
         "revoke": {
-          "operation": "Workspace-lid verwijderen",
+          "operation": "Workspacelid verwijderen",
           "deniedEffect": "Het lid is niet verwijderd en er is niets gewijzigd.",
-          "uncertainEffect": "Leafen kon niet bevestigen of het workspace-lid is verwijderd.",
+          "uncertainEffect": "Leafen kon niet bevestigen of het workspacelid is verwijderd.",
           "stateCheckAction": "Laad leden, activiteit en auditgeschiedenis opnieuw voordat je het opnieuw probeert."
         }
       },
@@ -607,13 +607,13 @@
       },
       "job": {
         "operation": "Bestand importeren",
-        "deniedEffect": "Er is geen pagina gemaakt; gedeeltelijk geïmporteerde inhoud is verwijderd.",
+        "deniedEffect": "Er is geen pagina aangemaakt; gedeeltelijk geïmporteerde inhoud is verwijderd.",
         "uncertainEffect": "Leafen kan niet bevestigen of er een bruikbare pagina voor deze import is.",
         "stateCheckAction": "Bewaar de diagnostische referentie en start een nieuwe import vanuit het bronbestand."
       },
       "start": {
-        "operation": "Importeren starten",
-        "deniedEffect": "Een nieuwe import is niet geaccepteerd en er is geen pagina gemaakt.",
+        "operation": "Import starten",
+        "deniedEffect": "Een nieuwe import is niet geaccepteerd en er is geen pagina aangemaakt.",
         "uncertainEffect": "Leafen kan niet bevestigen of de import is geaccepteerd.",
         "stateCheckAction": "Probeer hetzelfde bestand opnieuw zonder het te wijzigen, zodat Leafen opnieuw verbinding kan maken met hetzelfde verzoek."
       },
@@ -635,21 +635,21 @@
         "operation": "Toegangssleutels beheren",
         "deniedEffect": "De server heeft de opgeslagen toegangssleutels niet gewijzigd.",
         "uncertainEffect": "Leafen kon niet bevestigen of de wijziging van de toegangssleutel is voltooid.",
-        "stateCheckAction": "Vernieuw de lijst met toegangssleutels voordat je het opnieuw probeert. Controleer de sleutelbeheerder van je apparaat als er een nieuwe sleutel is gemaakt maar hier niet is opgeslagen."
+        "stateCheckAction": "Vernieuw de lijst met toegangssleutels voordat je het opnieuw probeert. Controleer de sleutelbeheerder van je apparaat als er een nieuwe sleutel is aangemaakt maar hier niet is opgeslagen."
       }
     },
     "administratorOutwardConnections": {
       "read": {
-        "operation": "De instelling voor externe verbindingen laden",
+        "operation": "Instelling voor externe verbindingen laden",
         "deniedEffect": "De instelling voor externe verbindingen is niet geladen; er is niets gewijzigd.",
-        "uncertainEffect": "Leafen kon niet bevestigen of externe verbindingen aan staan.",
+        "uncertainEffect": "Leafen kon niet bevestigen of externe verbindingen aanstaan.",
         "stateCheckAction": "Laad de instelling opnieuw voordat je deze wijzigt."
       },
       "save": {
-        "operation": "Externe verbindingen aan- of uitzetten",
+        "operation": "Externe verbindingen in- of uitschakelen",
         "deniedEffect": "Externe verbindingen zijn ongewijzigd gebleven.",
         "uncertainEffect": "Leafen kon niet bevestigen of de wijziging is opgeslagen.",
-        "stateCheckAction": "Laad de instelling opnieuw om te zien of externe verbindingen aan staan voordat je deze opnieuw wijzigt."
+        "stateCheckAction": "Laad de instelling opnieuw om te zien of externe verbindingen aanstaan voordat je deze opnieuw wijzigt."
       }
     },
     "administratorCommercialLicense": {
@@ -671,9 +671,9 @@
     "currentPassword": "Het huidige wachtwoord is onjuist.",
     "currentPasswordNext": "Als je het vergeten bent, log dan uit en stel het opnieuw in via de inlogpagina.",
     "code": "De code is onjuist of is al gebruikt.",
-    "codeNext": "Voer de code in die je verificator-app nu weergeeft.",
-    "twoStepUnreadable": "Deze server kan nu geen 2-stapscodes controleren: de instellingensleutel ontbreekt of is niet de sleutel waarmee ze zijn opgeslagen.",
-    "twoStepUnreadableNext": "Log in met een herstelcode of meld het aan de beheerder van de server — ‘leafen lost-settings-key’ op de server zegt wat je moet doen.",
+    "codeNext": "Voer de code in die je authenticator-app nu weergeeft.",
+    "twoStepUnreadable": "Deze server kan nu geen codes voor tweestapsverificatie controleren: de instellingensleutel ontbreekt of is niet de sleutel waarmee ze zijn opgeslagen.",
+    "twoStepUnreadableNext": "Log in met een herstelcode of meld het bij de beheerder van de server — “leafen lost-settings-key” op de server vertelt wat je moet doen.",
     "recoveryCode": "De herstelcode is onjuist of is al gebruikt.",
     "recoveryCodeNext": "Voer een herstelcode in die je nog niet hebt gebruikt.",
     "accountDeactivated": "Dit account is uitgeschakeld door de beheerder van de server.",
@@ -685,13 +685,15 @@
     "deviceCode": "De code is onjuist, al gebruikt of verlopen, of het venster met de code is gesloten.",
     "deviceCodeNext": "Vraag een nieuwe code aan en voer die opnieuw in.",
     "setupCode": "De configuratiecode is onjuist.",
-    "setupCodeNext": "Open de configuratielink die de server heeft afgedrukt opnieuw, of voer de code in waarmee de server is gestart.",
+    "setupCodeNext": "Open de configuratielink die de server heeft weergegeven opnieuw, of voer de code in waarmee de server is gestart.",
     "setupCodeMissing": "Voer de configuratiecode in.",
-    "setupCodeMissingNext": "Als je de installatielink opent die de server heeft geprint, wordt het veld ingevuld; de code waarmee de server is gestart werkt ook.",
+    "setupCodeMissingNext": "Als je de configuratielink opent die de server heeft weergegeven, wordt het veld ingevuld; de code waarmee de server is gestart, werkt ook.",
     "sessionCapacity": "Dit account heeft de apparaatlimiet bereikt.",
-    "sessionCapacityNext": "Log in Instellingen → Account → Apparaten een apparaat uit dat je niet meer gebruikt en probeer het opnieuw.",
+    "sessionCapacityNext": "Gebruik een apparaat waarop dit account nog is ingelogd: log daar via Instellingen → Account → Apparaten een apparaat uit dat je niet meer gebruikt en probeer het daarna opnieuw.",
     "signInEnded": "Deze inlogaanvraag is beëindigd: er is een time-out opgetreden of de code is te vaak verkeerd ingevoerd.",
     "signInEndedNext": "Log opnieuw in met je e-mailadres en wachtwoord.",
+    "loginEnded": "De login is niet afgerond: het duurde te lang of de login was al gebruikt.",
+    "loginEndedNext": "Log opnieuw in vanaf het begin.",
     "emailNotVerified": "Het e-mailadres van dit account is nog niet bevestigd.",
     "emailNotVerifiedNext": "Open de link in de e-mail die je bij je registratie hebt ontvangen en log daarna in.",
     "registrationFailed": "Het account kon niet worden aangemaakt.",
@@ -704,14 +706,14 @@
     "addressNotLeafen": "Dit adres bereikt Leafen nu niet: iets anders heeft in zijn plaats geantwoord.",
     "temporaryAddressAskNew": "Het is een tijdelijk adres dat elke keer verandert als Leafen opnieuw start. Voer het nieuwe adres dat je van een beheerder krijgt in de balk bovenaan in om daar verder te gaan.",
     "askLeafenAddressNow": "Controleer het adres. Is het adres van Leafen gewijzigd, voer het nieuwe dan in de balk bovenaan in om daar verder te gaan.",
-    "safeRetryAtLeafenAddress": "Er heeft niets Leafen bereikt, dus je kunt het veilig opnieuw doen via het adres van Leafen.",
+    "safeRetryAtLeafenAddress": "Er is niets bij Leafen aangekomen, dus je kunt het veilig opnieuw doen via het adres van Leafen.",
     "samlAccountCreationOff": "Deze organisatie maakt bij bedrijfslogin geen nieuwe accounts aan.",
     "samlAccountCreationOffNext": "Vraag de beheerder van je organisatie om je uit te nodigen.",
     "samlRetryAfterInvite": "Log opnieuw in zodra je bent uitgenodigd.",
     "samlIdentityDenied": "Dit e-mailadres kan de bedrijfslogin van deze organisatie niet gebruiken.",
     "samlIdentityDeniedNext": "Vraag de beheerder van je organisatie om het e-maildomein en je lidmaatschap te controleren.",
     "samlRetryAfterAdministrator": "Log opnieuw in zodra de beheerder dit heeft gecontroleerd.",
-    "samlResponseInvalid": "Kon het antwoord van de bedrijfslogin niet verifiëren.",
+    "samlResponseInvalid": "Kan het antwoord van de bedrijfslogin niet verifiëren.",
     "samlResponseInvalidNext": "Begin opnieuw met inloggen. Als dit blijft gebeuren, vraag dan de beheerder van je organisatie om de SAML-instellingen te controleren.",
     "samlConfigurationInvalid": "De bedrijfsinloginstellingen van deze organisatie bevatten een waarde die niet kan worden gebruikt.",
     "samlSettingsCheckNext": "Vraag de beheerder van je organisatie om de bedrijfsinloginstellingen te controleren.",
@@ -739,7 +741,7 @@
     "checkCurrentServerSetupStateBefore": "Controleer de huidige status van de serverconfiguratie voordat je het opnieuw probeert.",
     "checkCurrentStateAndUseNew": "Controleer de huidige status en start alleen een nieuwe back-up als je er een nodig hebt.",
     "checkEmailAndPassword": "Controleer het e-mailadres en het wachtwoord.",
-    "checkServerSecretStorageThenSave": "Controleer de opslag van serversecrets en sla dezelfde instellingen opnieuw op.",
+    "checkServerSecretStorageThenSave": "Controleer de geheimenopslag van de server en sla dezelfde instellingen daarna opnieuw op.",
     "checkServerStateThenLoadSettings": "Controleer de serverstatus en laad de instellingen daarna opnieuw.",
     "createNewBackupAndInspectServer": "Maak een nieuwe back-up en controleer de serveropslag als de fout zich herhaalt.",
     "currentAccountNotAuthorizedForOperation": "Het huidige account is niet geautoriseerd voor deze bewerking.",
@@ -752,10 +754,10 @@
     "doNotRetryBeforeLoadingLatest": "Probeer het niet opnieuw voordat je de nieuwste serverinstellingen hebt geladen.",
     "doNotRetryDirectRequestUnchanged": "Probeer deze upload niet ongewijzigd opnieuw; gebruik een hervatbare upload.",
     "doNotRetryDirectRequestUnchanged2": "Probeer deze upload niet ongewijzigd opnieuw; gebruik een hervatbare archiefupload.",
-    "doNotRetrySetupRequestSign": "Probeer deze setupaanvraag niet opnieuw; log in met het bestaande beheerdersaccount.",
+    "doNotRetrySetupRequestSign": "Probeer deze configuratieaanvraag niet opnieuw; log in met het bestaande beheerdersaccount.",
     "doNotReuseInvalidArtifactCreate": "Gebruik het ongeldige back-upbestand niet opnieuw; maak een nieuwe back-up.",
     "doNotReuseLinkNewAction": "Gebruik deze link niet opnieuw; een nieuwe actie is veilig.",
-    "emailOrPasswordDidNotMatch": "Het e-mailadres of het wachtwoord komt niet overeen.",
+    "emailOrPasswordDidNotMatch": "Het e-mailadres of het wachtwoord klopt niet.",
     "externalSignInProviderCouldNot": "De externe inlogprovider kon de aanvraag niet voltooien.",
     "fileLargerThanOneDirectUpload": "Dit bestand is te groot voor één directe upload.",
     "formStorageTemporarilyLockedByAnother": "De formulieropslag is tijdelijk vergrendeld door een andere serverbewerking.",
@@ -772,7 +774,7 @@
     "loadCurrentReportBeforeRefreshingAgain": "Laad het huidige rapport voordat je het opnieuw vernieuwt.",
     "loadCurrentReportBeforeTryingAgain": "Laad het huidige rapport voordat je het opnieuw probeert.",
     "newerOrIncompatibleStatePreventedOperation": "Een nieuwere of incompatibele status heeft deze bewerking verhinderd.",
-    "noNewArchivePublishedAndSource": "Er is geen nieuw archief gemaakt en de bronworkspace en eerdere archieven zijn ongewijzigd gebleven.",
+    "noNewArchivePublishedAndSource": "Er is geen nieuw archief aangemaakt en de bronworkspace en eerdere archieven zijn ongewijzigd gebleven.",
     "noNewSignInSessionCreated": "Er is geen nieuwe inlogsessie aangemaakt en bestaande sessies zijn niet gewijzigd.",
     "notKnownWhetherRetryingSafeUntil": "Het is niet bekend of opnieuw proberen veilig is totdat de huidige status is gecontroleerd.",
     "organizationStorageAuthorityInconsistent": "De registratie van het opslaggebruik van de organisatie is inconsistent.",
@@ -783,6 +785,9 @@
     "serverDiskAlmostFull": "De schijf van de server is bijna vol.",
     "askServerAdministratorToFreeSpace": "Vraag de beheerder van de server om ruimte vrij te maken; zodra er ruimte is, werkt het weer.",
     "safeRetryOnceServerHasRoom": "Je kunt hetzelfde veilig opnieuw proberen zodra de server ruimte heeft.",
+    "serverStoppedInThisStep": "De server is drie keer midden in deze stap gestopt, hoogstwaarschijnlijk door te weinig geheugen.",
+    "askServerAdministratorForMoreMemory": "Vraag de serverbeheerder om de server meer geheugen te geven; daarna lukt het wel.",
+    "safeRetryOnceServerHasMoreMemory": "Je kunt hetzelfde veilig opnieuw proberen zodra de server meer geheugen heeft.",
     "serverDiskTooSmall": "De schijf van de server is te klein om dit op te slaan.",
     "askServerAdministratorForLargerDisk": "Vraag de serverbeheerder om een grotere schijf.",
     "freeServerDiskOrMoveDataFolder": "Maak ruimte vrij op de schijf of verplaats de gegevensmap naar een grotere schijf; zodra er ruimte is, werkt het weer.",
@@ -790,18 +795,18 @@
     "railwayVolumeAlmostFull": "Het Railway-volume van de server is bijna vol.",
     "railwayVolumeTooSmall": "Het Railway-volume van de server is te klein om dit op te slaan.",
     "growRailwayVolume": "Open in het Railway-project het volume dat aan de service is gekoppeld en kies Live Resize. Volumes kunnen groeien op de Hobby- en Pro-abonnementen; het volume van een Trial- of Free-abonnement blijft 0,5 GB.",
-    "storedFilesDiskAway": "De schijf waarop deze server bestanden bewaart, is niet gekoppeld.",
-    "askServerAdministratorToConnectDisk": "Vraag de beheerder van de server om de schijf te koppelen; zodra die er weer is, werkt het weer.",
-    "connectStoredFilesDisk": "Koppel de schijf opnieuw (opslag in de gegevensmap van de server); zodra die er weer is, werkt het weer.",
-    "readDoesNotChangeSavedData": "Deze leesactie wijzigt geen opgeslagen gegevens, dus je kunt veilig opnieuw proberen.",
+    "storedFilesDiskAway": "De schijf waarop deze server bestanden bewaart, is niet aangesloten.",
+    "askServerAdministratorToConnectDisk": "Vraag de beheerder van de server om de schijf aan te sluiten; zodra die er weer is, werkt het weer.",
+    "connectStoredFilesDisk": "Sluit de schijf weer aan (de map storage in de gegevensmap van de server); zodra die er weer is, werkt het weer.",
+    "readDoesNotChangeSavedData": "Deze leesactie wijzigt geen opgeslagen gegevens, dus je kunt het veilig opnieuw proberen.",
     "reloadCurrentBackupBeforeChoosingAnother": "Laad de huidige back-up opnieuw voordat je een andere actie kiest.",
     "reloadCurrentBackupStateBeforeContinuing": "Laad de huidige back-upstatus opnieuw voordat je doorgaat.",
     "reloadCurrentStateBeforeDecidingWhether": "Laad de huidige status opnieuw voordat je besluit of je het opnieuw probeert.",
     "reloadSignInPageAndStart": "Vernieuw de inlogpagina en log opnieuw in.",
-    "removeUnneededFilesOrAskOrganization": "Verwijder onnodige bestanden of vraag een factureringsbeheerder van de organisatie om de limiet te verhogen.",
+    "removeUnneededFilesOrAskOrganization": "Verwijder onnodige bestanden of vraag een factuurbeheerder van de organisatie om de limiet te verhogen.",
     "reportChangedAfterScreenLoaded": "Het rapport is gewijzigd nadat dit scherm is geladen.",
     "requestIdentifierBelongsDifferentOperation": "Dit verzoek is al gebruikt voor een andere actie.",
-    "requestIdentifierBelongsDifferentReportRefresh": "Dit verzoek is al gebruikt voor het vernieuwen van een ander rapport.",
+    "requestIdentifierBelongsDifferentReportRefresh": "Dit verzoek is al gebruikt om het rapport een andere keer te vernieuwen.",
     "requestedItemNoLongerExistsOr": "Het gevraagde item bestaat niet meer of is niet zichtbaar voor dit account.",
     "retryExportAfterOtherServerOperation": "Probeer deze export opnieuw nadat de andere serverbewerking is voltooid.",
     "retryExportJobAfterServerStorage": "Probeer deze exporttaak opnieuw nadat de serveropslag is hersteld.",
@@ -813,7 +818,7 @@
     "changeTooLargeForOneChange": "Dit is te groot om in één keer te wijzigen. Eén wijziging kan maximaal 64 MB bevatten, inclusief tekst.",
     "pageKeepsWhatItHadBefore": "De pagina is zoals die voorheen was.",
     "makeTheChangeInParts": "Doe het in delen: verwijder de blokken in een grote toggle of sectie eerst in delen en plak lange tekst in delen.",
-    "sameSizeIsRefusedAgain": "Dezelfde grootte wordt weer afgewezen; na splitsen kun je veilig opnieuw proberen.",
+    "sameSizeIsRefusedAgain": "Dezelfde grootte wordt weer afgewezen; na het splitsen kun je het veilig opnieuw proberen.",
     "linkCannotBeKeptHere": "Deze wijziging koppelt een pagina of blok dat hier niet gekoppeld kan worden.",
     "chooseAnotherPageOrRefresh": "Kies een andere pagina of vernieuw de pagina en probeer het opnieuw.",
     "sameLinkIsRefusedAgain": "Het opnieuw koppelen van hetzelfde item wordt weer afgewezen.",
@@ -827,9 +832,9 @@
     "returnSignInWithExistingAccount": "Ga terug om in te loggen met het bestaande account.",
     "reviewAndCorrectEnteredServerSettings": "Controleer en corrigeer de ingevoerde serverinstellingen.",
     "reviewEnteredValuesAndCorrectHighlighted": "Controleer de ingevoerde waarden en corrigeer de gemarkeerde informatie.",
-    "safeRetryAfterEmailDeliveryRestored": "Je kunt veilig opnieuw proberen nadat de e-maillevering is hersteld.",
-    "safeRetryAfterServerResourceChecks": "Je kunt veilig opnieuw proberen nadat de serverresourcecontroles zijn hersteld.",
-    "safeRetryAfterTemporaryLockClears": "Je kunt veilig opnieuw proberen nadat de tijdelijke vergrendeling is opgeheven.",
+    "safeRetryAfterEmailDeliveryRestored": "Je kunt het veilig opnieuw proberen nadat de e-maillevering is hersteld.",
+    "safeRetryAfterServerResourceChecks": "Je kunt het veilig opnieuw proberen zodra de server zijn bronnen weer kan controleren.",
+    "safeRetryAfterTemporaryLockClears": "Je kunt het veilig opnieuw proberen nadat de tijdelijke vergrendeling is opgeheven.",
     "safeRetryRead": "Je kunt deze leesbewerking veilig opnieuw proberen.",
     "safeRetrySameAuthenticationOperationAfter": "Je kunt dezelfde authenticatiebewerking veilig opnieuw proberen nadat de opslag is hersteld.",
     "safeRetrySameContentChangeAfter": "Je kunt dezelfde inhoudswijziging veilig opnieuw proberen nadat de tijdelijke vergrendeling is opgeheven.",
@@ -859,7 +864,7 @@
     "serverDataMovedNoRetry": "Als je het hier opnieuw probeert, wordt het niet opgeslagen.",
     "serverIsStandby": "Deze server is een standby: hij volgt de primaire en neemt geen eigen wijzigingen aan.",
     "doItOnPrimary": "Doe het op de primaire server.",
-    "sameRequestIdentityCanRetriedSafely": "Dezelfde aanvraag kan na een korte wachttijd veilig opnieuw worden geprobeerd.",
+    "sameRequestIdentityCanRetriedSafely": "Hetzelfde verzoek kan na een korte wachttijd veilig opnieuw worden geprobeerd.",
     "saveSameDlpPolicyAgainAfter": "Sla hetzelfde DLP-beleid opnieuw op nadat de serveropslag is hersteld.",
     "saveSameDlpPolicyAgainAfter2": "Sla hetzelfde DLP-beleid opnieuw op nadat de andere serverbewerking is voltooid.",
     "serverAccountStorageTemporarilyUnavailable": "De accountopslag van de server is tijdelijk niet beschikbaar.",
@@ -885,12 +890,12 @@
     "signInWithExistingAdministratorAccount": "Log in met het bestaande beheerdersaccount.",
     "signInWithServerAdministratorAccount": "Log in met een serverbeheerdersaccount of vraag een andere beheerder om toegang.",
     "startAccountActionAgainGetNew": "Start de accountactie opnieuw om een nieuwe link te krijgen.",
-    "startReplacementExportFromLatestWorkspace": "Start een vervangende export vanuit de laatste workspace.",
+    "startReplacementExportFromLatestWorkspace": "Start een vervangende export vanuit de nieuwste versie van de workspace.",
     "storedBackupDidNotMatchVerified": "De opgeslagen back-up kwam niet overeen met het geverifieerde bestand.",
     "submittedInformationDidNotMeetOperation": "De ingediende informatie voldeed niet aan de vereisten van de bewerking.",
     "tooManyRequestsLimited": "Er zijn te veel verzoeken gedaan, dus deze bewerking is beperkt.",
     "tooManyRequestsMadeSoOperation": "Er zijn te veel verzoeken gedaan, dus deze bewerking is tijdelijk beperkt.",
-    "tooManyWrongProofs": "Het bevestigen dat je het bent is te vaak misgegaan, dus het is even gepauzeerd.",
+    "tooManyWrongProofs": "Bevestigen dat jij het bent, is te vaak misgegaan en is daarom een tijdje gepauzeerd.",
     "tryAgainAfterServerStorageRecovers": "Probeer het opnieuw zodra de serveropslag is hersteld.",
     "tryAgainInHours_one": "Probeer het over ongeveer een uur opnieuw.",
     "tryAgainInHours_other": "Probeer het over ongeveer {{count}} uur opnieuw.",
@@ -911,16 +916,16 @@
     "unlockPageThenTryAgain": "Ontgrendel de pagina voor jezelf of voor iedereen via het paginamenu en probeer het daarna opnieuw.",
     "safeToRetryAfterUnlocking": "Je kunt het veilig opnieuw proberen nadat je de pagina hebt ontgrendeld.",
     "databaseIsLocked": "De database is vergrendeld, dus de eigenschappen en weergaven kunnen niet worden gewijzigd.",
-    "unlockDatabaseThenTryAgain": "Ontgrendel de database voor jezelf of voor iedereen via de knop 'Vergrendeld' en probeer het daarna opnieuw.",
+    "unlockDatabaseThenTryAgain": "Ontgrendel de database voor jezelf of voor iedereen via de knop “Vergrendeld” en probeer het daarna opnieuw.",
     "databaseEditorsCanUnlock": "Alleen iemand die de database kan bewerken, kan deze ontgrendelen.",
-    "safeToRetryAfterDatabaseUnlocked": "Je kunt veilig opnieuw proberen nadat de database is ontgrendeld.",
-    "rowMoveNeedsFullAccess": "Om dit te verplaatsen heb je volledige toegang tot dit item nodig en bewerkt toegang tot de plek waar het naartoe gaat.",
+    "safeToRetryAfterDatabaseUnlocked": "Je kunt het veilig opnieuw proberen nadat de database is ontgrendeld.",
+    "rowMoveNeedsFullAccess": "Om dit te verplaatsen heb je volledige toegang tot dit item nodig en bewerktoegang tot de plek waar het naartoe gaat.",
     "askFullAccessHolderToMoveIt": "Vraag iemand met volledige toegang om het te verplaatsen, of kies een plek die je kunt bewerken.",
     "rowMoveRefusedUntilAccess": "Het verplaatsen ervan wordt opnieuw geweigerd totdat je die toegang hebt.",
     "otherWorkspaceCantMoveOrLink": "Items kunnen niet tussen workspaces worden verplaatst of gekoppeld.",
     "makeItAnewInThatWorkspace": "Maak het in die workspace en kopieer de inhoud ernaartoe. Een hele pagina verplaats of kopieer je daarheen via Verplaatsen naar, door de workspace te kiezen.",
     "otherWorkspaceRefusedAgain": "Opnieuw proberen wordt om dezelfde reden geweigerd.",
-    "destinationReadOnly": "De pagina waarnaar het zou gaan, is alleen te bekijken of te becommentariëren en kan dus niet worden bewerkt.",
+    "destinationReadOnly": "Op de pagina waar het naartoe zou gaan, mag je alleen bekijken of reageren, dus die kun je niet bewerken.",
     "chooseEditablePlaceOrAskEdit": "Kies een plek die je kunt bewerken, of vraag om bewerktoegang tot die pagina.",
     "destinationReadOnlyRefusedAgain": "Opnieuw proberen wordt geweigerd tot je die pagina kunt bewerken.",
     "signInEndedForThisBrowser": "De login van deze browser is verlopen of beëindigd.",
@@ -929,7 +934,7 @@
     "retryAfterSigningInAgain": "Probeer het opnieuw nadat je opnieuw bent ingelogd.",
     "serverRestoredSinceDeviceCopies": "De gegevens van deze server zijn gewijzigd en de kopieën op dit apparaat stammen van vóór die wijziging.",
     "changeKeptOnThisDeviceOnly": "De wijziging is niet op de server opgeslagen; die staat alleen op dit apparaat.",
-    "takeServerContentAnew": "Kies 'Opnieuw laden vanaf de server' om de huidige inhoud van de server op te halen.",
+    "takeServerContentAnew": "Kies “Opnieuw van server laden” om de huidige inhoud van de server op te halen.",
     "retryAfterTakingContentAnew": "Laad de inhoud opnieuw vanaf de server en probeer het daarna opnieuw.",
     "propertyUsedByViewOrDependency": "Deze eigenschap kan nu niet worden gewijzigd: het is de titel of staat in Verwijderde eigenschappen.",
     "changeWhatUsesPropertyFirst": "Laad de pagina opnieuw om de eigenschap te zien zoals die nu is.",
@@ -938,31 +943,34 @@
     "makeNewWorkspaceToImportArchive": "Maak een nieuwe workspace en importeer dit archief daarin.",
     "retryInNewWorkspace": "Je kunt het opnieuw importeren in een nieuwe workspace.",
     "workspaceMoveLargerThanServerTakes": "De nieuwe server weigerde de laatste stap van de verplaatsing omdat die groter is dan hij aankan: de workspace heeft meer mensen om te koppelen dan één verplaatsing meeneemt.",
-    "askNewServerAboutMoveSize": "De workspace blijft hier zoals hij was. Vraag aan wie de nieuwe server beheert hoeveel één verzoek daar mag bevatten.",
+    "askNewServerAboutMoveSize": "De workspace blijft hier zoals hij was. Vraag de beheerder van de nieuwe server hoeveel één verzoek daar mag bevatten.",
     "sameMoveStopsAgain": "Als je dezelfde workspace opnieuw verplaatst, stopt het weer bij dezelfde stap.",
     "importFileDoesNotFitFormat": "Het bestand komt niet overeen met het formaat dat Leafen leest, dus er is niets geïmporteerd.",
     "exportFileAgainToImport": "Exporteer het bestand opnieuw vanaf de plek waar het is gemaakt en importeer dat bestand daarna.",
     "sameFileRefusedAgain": "Hetzelfde bestand opnieuw importeren werkt niet.",
-    "pageBusyWithAnotherChange": "Deze pagina is bezet door een andere wijziging en kan daarom even niet worden bewerkt.",
+    "pageBusyWithAnotherChange": "Er loopt nog een andere wijziging op deze pagina, daarom kan die even niet worden bewerkt.",
     "tryAgainOnceThatChangeIsDone": "Probeer het opnieuw zodra die wijziging is afgerond.",
-    "importPageInTrash": "De pagina waarin dit terechtkomt, staat in de Prullenbak, dus er is niets geïmporteerd.",
-    "restorePageThenImportAgain": "Herstel de pagina uit de Prullenbak en importeer daarna opnieuw.",
+    "importPageInTrash": "De pagina waarin dit terechtkomt, staat in de prullenbak, dus er is niets geïmporteerd.",
+    "restorePageThenImportAgain": "Herstel de pagina uit de prullenbak en importeer daarna opnieuw.",
     "importPageDeletedForGood": "De pagina waarin dit terechtkomt, is definitief verwijderd, dus er is niets geïmporteerd.",
-    "ownerBringsDeletedPageBack": "Binnen 30 dagen kan de eigenaar van de workspace deze herstellen onder Beveiliging → Gegevensbewaring; herstel deze daarna uit de Prullenbak en importeer opnieuw.",
+    "ownerBringsDeletedPageBack": "Binnen 30 dagen kan de workspace-eigenaar de pagina herstellen via Beveiliging → Gegevensbewaring; herstel de pagina daarna uit de prullenbak en importeer opnieuw.",
     "importAgainOnceRestored": "Opnieuw proberen importeert niets voordat de pagina is hersteld.",
-    "pageInTrashCantChange": "Een pagina in de Prullenbak kan niet worden gewijzigd tot deze is hersteld.",
-    "restorePageThenTryAgain": "Herstel de pagina uit de Prullenbak en probeer het daarna opnieuw.",
+    "pageInTrashCantChange": "Een pagina in de prullenbak kan niet worden gewijzigd tot deze is hersteld.",
+    "restorePageThenTryAgain": "Herstel de pagina uit de prullenbak en probeer het daarna opnieuw.",
     "tryAgainOnceRestored": "Opnieuw proberen werkt pas nadat de pagina is hersteld.",
     "databaseItemInTrashCantChange": "Een database-item in de prullenbak kan pas worden gewijzigd als het is hersteld.",
     "restoreDatabaseItemThenTryAgain": "Herstel het item uit de prullenbak en probeer het opnieuw.",
     "lockChangedSince": "De pagina is in de tussentijd elders vergrendeld of ontgrendeld, dus de wijziging van de vergrendeling hier is niet toegepast.",
-    "archiveChangedSince": "De pagina is in de tussentijd elders gearchiveerd of uit het archief gehaald, dus de wijziging hier is niet toegepast.",
-    "placeChangedSince": "De pagina is in de tussentijd elders heen verplaatst, dus de verplaatsing hier is niet toegepast.",
+    "archiveChangedSince": "De pagina is in de tussentijd elders gearchiveerd of gedearchiveerd, dus de wijziging hier is niet toegepast.",
+    "placeChangedSince": "De pagina is in de tussentijd al vanaf een andere plek verplaatst, dus de verplaatsing hier is niet toegepast.",
     "trashChangedSince": "De pagina is in de tussentijd elders naar de prullenbak verplaatst of hersteld, dus de wijziging hier is niet toegepast.",
     "viewChangedSince": "Deze weergave is in de tussentijd elders verwijderd of dezelfde instelling is elders gewijzigd, dus de wijziging hier is niet toegepast.",
     "databaseItemGoneSince": "Dit database-item is in de tussentijd elders definitief verwijderd of voor jou afgesloten, dus de wijziging hier is niet toegepast.",
+    "blockKindKept": "Een blok dat in gesynchroniseerde kopieën wordt getoond, of een blok met een bestand of database erin, zou die inhoud verliezen als het een ander soort blok werd. Daarom is het gelaten zoals het was.",
+    "addBlockBelowInstead": "Als je daar tekst nodig hebt, voeg er dan een nieuw blok onder toe.",
+    "sameTurnIsRefusedAgain": "Het opnieuw proberen met hetzelfde blok verandert niets.",
     "changeAgainAsItStands": "Controleer hoe het er nu voor staat en wijzig het opnieuw als je dat nog wilt.",
-    "tryAgainAsItStands": "Het is veilig om het opnieuw te wijzigen zoals het er nu voor staat.",
+    "tryAgainAsItStands": "Je kunt het veilig opnieuw wijzigen op basis van hoe het er nu voor staat.",
     "tryAgainOnceDatabaseItemRestored": "Opnieuw proberen heeft pas zin als het item is hersteld.",
     "optionNameHasComma": "De naam van een optie mag geen komma (,) bevatten.",
     "takeCommaOutOrSplitOption": "Haal de komma weg, of maak er twee opties van.",
@@ -973,6 +981,6 @@
     "keepOptionsOrDeleteOneByOne": "Behoud die opties of verwijder ze een voor een via het menu van elke optie.",
     "optionsRefusedUntilKeptOrDeleted": "Opnieuw proberen zonder wijzigingen wordt om dezelfde reden geweigerd.",
     "providerEmailUnverified": "De inlogprovider geeft niet aan dat dit e-mailadres geverifieerd is.",
-    "providerEmailUnverifiedNext": "Vraag je beheerder of de provider het als geverifieerd kan versturen, of om je via de bedrijfsmap toe te voegen."
+    "providerEmailUnverifiedNext": "Vraag je beheerder of de provider het als geverifieerd kan doorgeven, of om je via de bedrijfsdirectory toe te voegen."
   }
 }

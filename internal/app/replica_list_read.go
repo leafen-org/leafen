@@ -7,11 +7,12 @@ import (
 
 // The lists the replica keeps at the place — of its files, in pieces
 // (replica_files.go), and of the files a server taken over left behind
-// (replica_left_behind.go) — are read a value at a time, never whole: what is
-// held meanwhile is one value of a list, and what a reader keeps is its own
-// choice, however long the list there. What says a list's form is known
-// before any of its values is taken, and a list is whole once read without an
-// error: a reader keeps nothing of one that failed.
+// (replica_left_behind.go) — and each snapshot's list of its files
+// (scheduled_backup_manifest_read.go) are read a value at a time, never
+// whole: what is held meanwhile is one value of a list, and what a reader
+// keeps is its own choice, however long the list there. What says a list's
+// form is known before any of its values is taken, and a list is whole once
+// read without an error: a reader keeps nothing of one that failed.
 
 const (
 	// replicaListValueMost is how long one value of a list may run: a file's
@@ -82,6 +83,18 @@ func (list *replicaListReader) values(one func() error) error {
 		}
 	}
 	return list.delim(']')
+}
+
+// end reads past the list's value: nothing but space follows it.
+func (list *replicaListReader) end() error {
+	token, err := list.decoder.Token()
+	if err == io.EOF {
+		return nil
+	}
+	if err == nil && token != nil {
+		err = list.invalid
+	}
+	return err
 }
 
 func (list *replicaListReader) delim(want json.Delim) error {

@@ -6,18 +6,18 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"strconv"
 	"time"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A workspace's analytics, as Slack's admin pages show them and its Web API
-// hands them out (admin.analytics.getFile): who is active — wrote a message
-// or read a conversation that day —, what they wrote and where, the files
-// they added and the devices they came from. A day is a UTC day; the pages
-// read the days up to yesterday, the last whole one, as Slack's show the
-// data of the day before. Workspace administrators read them.
+// A workspace's analytics, as the admin pages show them and the Web API hands
+// them out (admin.analytics.getFile): who is active — wrote a message or read a
+// conversation that day —, what they wrote and where, the files they added and
+// the devices they came from. A day is a UTC day; the pages read the days up to
+// yesterday, the last whole one. Workspace administrators read them.
 
 func (w *web) registerAnalytics(api *slackapi.API) {
 	api.Handle("admin.analytics.getFile", reading(w.analyticsGetFile))
@@ -25,6 +25,7 @@ func (w *web) registerAnalytics(api *slackapi.API) {
 	api.Handle("analytics.overview", reading(w.analyticsOverview))
 	api.Handle("analytics.members", reading(w.analyticsMembers))
 	api.Handle("analytics.channels", reading(w.analyticsChannels))
+	w.registerOrgAnalytics(api)
 }
 
 const dayLayout = "2006-01-02"
@@ -64,6 +65,38 @@ func (w *web) period(call *slackapi.Call, days int) (int64, int64, error) {
 	return from, to, nil
 }
 
+// ofPeriod is an answer with the days it is of, its lines all of them.
+func ofPeriod(from, to int64, name string, rows []map[string]any) slackapi.Result {
+	return slackapi.Result{"date": dayText(to), "updated": store.DayTime(to + 1).Unix(), "from": dayText(from), "to": dayText(to), name: rows}
+}
+
+// linesOf is ofPeriod with all the lines, as a page of the screens reads
+// them, or, asked a page at a time (paged, or a limit), as many of them from
+// a cursor on, and the next one's.
+func linesOf(call *slackapi.Call, from, to int64, name string, rows []map[string]any) (slackapi.Result, error) {
+	if !flag(call, "paged") && arg(call, "limit") == "" {
+		return ofPeriod(from, to, name, rows), nil
+	}
+	limit, start, err := 200, 0, error(nil)
+	if words := arg(call, "limit"); words != "" {
+		if limit, err = strconv.Atoi(words); err != nil || limit < 1 || limit > 1000 {
+			return nil, slackapi.Refuse("invalid_limit")
+		}
+	}
+	if words := arg(call, "cursor"); words != "" {
+		if start, err = strconv.Atoi(words); err != nil || start < 0 || start > len(rows) {
+			return nil, slackapi.Refuse("invalid_cursor")
+		}
+	}
+	end, next := min(start+limit, len(rows)), ""
+	if end < len(rows) {
+		next = strconv.Itoa(end)
+	}
+	answer := ofPeriod(from, to, name, rows[start:end])
+	answer["total_count"], answer["response_metadata"] = len(rows), map[string]any{"next_cursor": next}
+	return answer, nil
+}
+
 func dayText(day int64) string { return store.DayTime(day).Format(dayLayout) }
 
 // workspacePeople are the people of a workspace the analytics count: those
@@ -82,77 +115,15 @@ func workspacePeople(ctx context.Context, me caller) (map[int64]store.Member, er
 	return found, nil
 }
 
-// analyticsOverview is the overview page's: the members, the active and
-// the writing people of each day over windows of a day, a week and 28 days,
-// the messages and files of each day, and where messages were written and
-// read.
+// analyticsOverview is the workspace's overview page.
 func (w *web) analyticsOverview(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.analyticsReader(ctx, call, false)
-	if err != nil {
-		return nil, err
-	}
-	from, to, err := w.period(call, 28)
 	if err != nil {
 		return nil, err
 	}
 	people, err := workspacePeople(ctx, me)
 	if err != nil {
 		return nil, err
-	}
-	// 27 days before the first, for its 28-day window.
-	active, err := me.data.ActiveDays(ctx, me.workspace.ID, from-27, to)
-	if err != nil {
-		return nil, err
-	}
-	byDay := map[int64]map[int64]bool{}
-	for _, one := range active {
-		if _, ours := people[one.User]; !ours {
-			continue
-		}
-		if byDay[one.Day] == nil {
-			byDay[one.Day] = map[int64]bool{}
-		}
-		byDay[one.Day][one.User] = byDay[one.Day][one.User] || one.Posted
-	}
-	window := func(day int64, length int64) (int, int) {
-		seen, wrote := map[int64]bool{}, map[int64]bool{}
-		for at := day - length + 1; at <= day; at++ {
-			for user, posted := range byDay[at] {
-				seen[user] = true
-				wrote[user] = wrote[user] || posted
-			}
-		}
-		count := 0
-		for _, posted := range wrote {
-			if posted {
-				count++
-			}
-		}
-		return len(seen), count
-	}
-	totals, err := me.data.DaysTotals(ctx, me.workspace.ID, from, to)
-	if err != nil {
-		return nil, err
-	}
-	messages, files := map[int64]int{}, map[int64]int{}
-	sent, read := map[string]int{"public": 0, "private": 0, "dm": 0}, map[string]int{"public": 0, "private": 0, "dm": 0}
-	for _, one := range totals {
-		messages[one.Day] += one.Posted
-		files[one.Day] += one.Files
-		place := map[string]string{"public": "public", "private": "private", "im": "dm", "mpim": "dm"}[one.Kind]
-		if place != "" {
-			sent[place] += one.Posted
-			read[place] += one.Viewed
-		}
-	}
-	days := []map[string]any{}
-	for day := from; day <= to; day++ {
-		daily, dailyWrote := window(day, 1)
-		weekly, weeklyWrote := window(day, 7)
-		monthly, monthlyWrote := window(day, 28)
-		days = append(days, map[string]any{"date": dayText(day), "daily": daily, "weekly": weekly, "monthly": monthly,
-			"posters_daily": dailyWrote, "posters_weekly": weeklyWrote, "posters_monthly": monthlyWrote,
-			"messages": messages[day], "files": files[day]})
 	}
 	claimed := 0
 	for _, one := range people {
@@ -164,35 +135,113 @@ func (w *web) analyticsOverview(ctx context.Context, call *slackapi.Call) (slack
 	if err != nil {
 		return nil, err
 	}
-	monthly, _ := window(to, 28)
+	return w.overviewOf(ctx, me, call, useScope{me.workspace.ID}, claimed, invited, func(user int64) bool { _, ours := people[user]; return ours })
+}
+
+// overviewOf is an overview page's: the members, the active and the
+// writing people of each day over windows of a day, a week and 28 days, the
+// messages and files of each day, and where messages were written and read.
+func (w *web) overviewOf(ctx context.Context, me caller, call *slackapi.Call, scope useScope, claimed, invited int, counted func(int64) bool) (slackapi.Result, error) {
+	from, to, err := w.period(call, 28)
+	if err != nil {
+		return nil, err
+	}
+	// 27 days before the first, for its 28-day window.
+	all, err := w.useOf(ctx, me, from-27, to, scope)
+	if err != nil {
+		return nil, err
+	}
+	used := all[scope.key()]
+	active := activeOf(used, from-27, to, counted)
+	sent, read := map[string]int{"public": 0, "private": 0, "dm": 0}, map[string]int{"public": 0, "private": 0, "dm": 0}
+	places := [usePlaces]string{usePublicOne: "public", usePublicSeveral: "public", usePrivate: "private", useDirect: "dm"}
+	days := []map[string]any{}
+	for day := from; day <= to; day++ {
+		daily, dailyWrote := active.over(day, 1)
+		weekly, weeklyWrote := active.over(day, 7)
+		monthly, monthlyWrote := active.over(day, 28)
+		messages := 0
+		for at, place := range places {
+			messages += used[day].Posted[at]
+			sent[place] += used[day].Posted[at]
+			read[place] += used[day].Viewed[at]
+		}
+		days = append(days, map[string]any{"date": dayText(day), "daily": daily, "weekly": weekly, "monthly": monthly,
+			"posters_daily": dailyWrote, "posters_weekly": weeklyWrote, "posters_monthly": monthlyWrote,
+			"messages": messages, "files": used[day].Files})
+	}
+	monthly, _ := active.over(to, 28)
 	members := map[string]any{"total": claimed + invited, "claimed": claimed, "active": monthly}
-	return slackapi.Result{"date": dayText(to), "updated": store.DayTime(to + 1).Unix(), "members": members, "days": days, "sent": sent, "read": read}, nil
+	answer := ofPeriod(from, to, "days", days)
+	answer["members"], answer["sent"], answer["read"] = members, sent, read
+	return answer, nil
 }
 
 // roleWords are the account types the members page shows.
 var roleWords = map[string]string{"primary_owner": "primary_owner", "owner": "owner", "admin": "admin", "member": "member",
 	"multi_channel_guest": "multi_channel_guest", "single_channel_guest": "single_channel_guest"}
 
+// memberUse is what a person did over some days.
+type memberUse struct {
+	Days, Posted, InChannels, Reacted, Files int
+	Clients                                  store.ClientUse
+}
+
+// membersUse is each person's use in a scope from one day to another; the
+// kinds of device they came from are theirs, wherever they were.
+func (w *web) membersUse(ctx context.Context, me caller, scope useScope, from, to int64) (map[int64]memberUse, error) {
+	all, err := w.useOf(ctx, me, from, to, scope)
+	if err != nil {
+		return nil, err
+	}
+	clients, err := me.data.ClientsUse(ctx, from, to)
+	if err != nil {
+		return nil, err
+	}
+	found := make(map[int64]memberUse, len(clients))
+	for user, one := range clients {
+		found[user] = memberUse{Clients: one}
+	}
+	for _, day := range all[scope.key()] {
+		for _, did := range day.People {
+			one := found[did.User]
+			one.Days++
+			one.Posted += int(did.Posted)
+			one.InChannels += int(did.InChannels)
+			one.Reacted += int(did.Reacted)
+			one.Files += int(did.Files)
+			found[did.User] = one
+		}
+	}
+	return found, nil
+}
+
+// into writes a person's use on their line of a members page.
+func (use memberUse) into(row map[string]any) {
+	row["active_days"], row["active_days_desktop"] = use.Days, use.Clients.DesktopDays
+	row["active_days_android"], row["active_days_ios"] = use.Clients.AndroidDays, use.Clients.IOSDays
+	row["messages_posted"], row["channel_messages_posted"] = use.Posted, use.InChannels
+	row["reactions_added"], row["files_added"] = use.Reacted, use.Files
+	row["last_active"], row["last_active_desktop"] = use.Clients.LastActive, use.Clients.LastDesktop
+	row["last_active_android"], row["last_active_ios"] = use.Clients.LastAndroid, use.Clients.LastIOS
+}
+
 // memberRows are the members page's lines: each person of the workspace
 // and their use over the days.
-func memberRows(ctx context.Context, me caller, from, to int64) ([]map[string]any, error) {
+func (w *web) memberRows(ctx context.Context, me caller, from, to int64) ([]map[string]any, error) {
 	people, err := workspacePeople(ctx, me)
 	if err != nil {
 		return nil, err
 	}
-	used, err := me.data.MembersUse(ctx, me.workspace.ID, from, to)
+	used, err := w.membersUse(ctx, me, useScope{me.workspace.ID}, from, to)
 	if err != nil {
 		return nil, err
 	}
-	rows := []map[string]any{}
+	rows := make([]map[string]any, 0, len(people))
 	for pk, one := range people {
-		use := used[pk]
 		row := map[string]any{"user_id": one.ID, "name": one.Name(), "real_name": one.RealName, "display_name": one.DisplayName,
-			"email": one.Profile.Email, "account_type": roleWords[one.Role], "created": one.JoinedAt, "claimed": one.JoinedAt,
-			"active_days": use.ActiveDays, "active_days_desktop": use.DesktopDays, "active_days_android": use.AndroidDays,
-			"active_days_ios": use.IOSDays, "messages_posted": use.Posted, "channel_messages_posted": use.ChannelPosted,
-			"reactions_added": use.Reactions, "files_added": use.Files, "last_active": use.LastActive,
-			"last_active_desktop": use.LastDesktop, "last_active_android": use.LastAndroid, "last_active_ios": use.LastIOS}
+			"email": one.Profile.Email, "account_type": roleWords[one.Role], "created": one.JoinedAt, "claimed": one.JoinedAt}
+		used[pk].into(row)
 		if one.LeftAt != 0 {
 			row["deactivated"] = one.LeftAt
 		}
@@ -212,52 +261,11 @@ func (w *web) analyticsMembers(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
-	rows, err := memberRows(ctx, me, from, to)
+	rows, err := w.memberRows(ctx, me, from, to)
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"date": dayText(to), "updated": store.DayTime(to + 1).Unix(), "from": dayText(from), "to": dayText(to), "members": rows}, nil
-}
-
-// channelRows are the channels page's lines: the workspace's public
-// channels and their use over the days, with the posters of the days
-// before them as many, to say how that changed.
-func channelRows(ctx context.Context, me caller, from, to int64) ([]map[string]any, error) {
-	channels, err := me.data.ConversationsIn(ctx, me.user.PK, me.workspace.Org, []string{me.workspace.ID})
-	if err != nil {
-		return nil, err
-	}
-	people, err := me.data.ChannelsPeople(ctx, me.workspace.ID)
-	if err != nil {
-		return nil, err
-	}
-	used, err := me.data.ChannelsUse(ctx, from, to)
-	if err != nil {
-		return nil, err
-	}
-	before, err := me.data.ChannelsUse(ctx, from-(to-from+1), from-1)
-	if err != nil {
-		return nil, err
-	}
-	rows := []map[string]any{}
-	for _, channel := range channels {
-		counts, public := people[channel.PK]
-		if !public || channel.Kind != "public" {
-			continue
-		}
-		use := used[channel.PK]
-		row := map[string]any{"channel_id": channel.ID, "name": channel.Name, "created": channel.CreatedAt,
-			"external_orgs": counts.Outside, "total_members": counts.Members, "full_members": counts.Members - counts.Guests, "guests": counts.Guests,
-			"messages_posted": use.Posted, "messages_posted_by_members": use.Posted, "members_who_posted": use.Posters,
-			"members_who_posted_change": use.Posters - before[channel.PK].Posters, "members_who_viewed": use.Viewers,
-			"reactions_added": use.Reactions, "members_who_reacted": use.Reactors}
-		if use.LastActive != 0 {
-			row["last_active"] = store.DayTime(use.LastActive).Unix()
-		}
-		rows = append(rows, row)
-	}
-	sort.Slice(rows, func(a, b int) bool { return rows[a]["name"].(string) < rows[b]["name"].(string) })
-	return rows, nil
+	return linesOf(call, from, to, "members", rows)
 }
 
 // analyticsChannels is the channels page's table over the days asked.
@@ -270,16 +278,16 @@ func (w *web) analyticsChannels(ctx context.Context, call *slackapi.Call) (slack
 	if err != nil {
 		return nil, err
 	}
-	rows, err := channelRows(ctx, me, from, to)
+	rows, err := w.channelRows(ctx, me, from, to, me.workspace.ID)
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"date": dayText(to), "updated": store.DayTime(to + 1).Unix(), "from": dayText(from), "to": dayText(to), "channels": rows}, nil
+	return linesOf(call, from, to, "channels", rows)
 }
 
-// analyticsGetFile is Slack's admin.analytics.getFile: one day's members or
-// public channels as a gzip file of JSON lines, in Slack's fields; a day
-// not over yet isn't there.
+// analyticsGetFile is the Web API's admin.analytics.getFile: one day's members
+// or public channels as a gzip file of JSON lines, in the Web API's fields; a
+// day not over yet isn't there.
 func (w *web) analyticsGetFile(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminIn(ctx, call)
 	if err != nil {
@@ -299,7 +307,7 @@ func (w *web) analyticsGetFile(ctx context.Context, call *slackapi.Call) (slacka
 	}
 	lines := []map[string]any{}
 	if kind == "member" {
-		rows, err := memberRows(ctx, me, day, day)
+		rows, err := w.memberRows(ctx, me, day, day)
 		if err != nil {
 			return nil, err
 		}
@@ -313,7 +321,7 @@ func (w *web) analyticsGetFile(ctx context.Context, call *slackapi.Call) (slacka
 				"reactions_added_count": row["reactions_added"], "files_added_count": row["files_added"], "date_claimed": row["claimed"]})
 		}
 	} else {
-		rows, err := channelRows(ctx, me, day, day)
+		rows, err := w.channelRows(ctx, me, day, day, me.workspace.ID)
 		if err != nil {
 			return nil, err
 		}

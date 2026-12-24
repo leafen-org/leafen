@@ -6,7 +6,9 @@
 import { authErrorCodes, type Session } from "./authWire.generated";
 import { heldSignIn, loadSession, renewSessionToken, signInsUnread } from "./authSessionStore";
 import { leaveForSignIn } from "./commonSignIn";
-import { holdOpenOnServer } from "./openOnServer";
+import { hearSignInEnded, holdOpenOnServer } from "./openOnServer";
+import { goOnWithout } from "./passedOver";
+import { followsServer } from "./serverMoved";
 import { serverPath } from "./serverOrigin";
 import { lookAtServerStandingNow } from "./serverStanding";
 
@@ -50,27 +52,57 @@ export async function renewedSince(status: number, session: Session | null | und
 // What an app's page does once the server no longer takes the sign-in its
 // requests go with, and whether the server took it on this page before.
 let onceEnded: "leave" | "leave-unless-used" | null = null;
+let openToAnyone: (() => Promise<boolean>) | null = null;
+// The one asking of it for an ended sign-in, however many of its requests are refused at once.
+let asked: { token: string; open: Promise<boolean> } | null = null;
 let taken = false;
+
+/** Whether the server took the sign-in held here on this page before: it was opened, and used, as that person. */
+export const signInTaken = (): boolean => taken;
 
 /**
  * Has this page go to the sign-in screen (leaveForSignIn) once the server
  * answers a request of its own as made with a sign-in that ended — it ran
  * out, or was ended from another device — so the person signs in anew and
- * comes back to the place, rather than meeting failures with no way on. So it
+ * comes back to the place, rather than meeting failures with no way on. The
+ * page's open socket says so at once where it asks nothing. So it
  * does where the server holds the sign-in to its first steps, a password to
  * choose or 2-step verification its organization asks for: that side shows
  * them and comes back (web/src/components/auth/signInGoesOn.ts). Every
  * service answers so before its own handler (internal/app/service_routes.go):
  * a refusal of the service's own, whatever its status, goes nowhere. With
  * `onlyOpening`, a page whose sign-in ended while it was in use stays — an
- * editor holding what isn't saved —, and only one opened with it goes.
+ * editor holding what isn't saved —, and only one opened with it goes. With
+ * `openToAnyone`, which answers whether the page shows what anyone may open
+ * and wasn't yet shown as the person's, a page opened so goes on as
+ * someone's with no sign-in: a link open to anyone asks nobody to sign in
+ * for having been signed in once, and the way to is on the page.
  * A page that asks so is a signed-in screen of the server of its own (not
  * one framed in another's), and counts its person as having the server open
  * while it is in view (openOnServer.ts).
  */
-export function signInAnewOnceEnded({ onlyOpening = false }: { onlyOpening?: boolean } = {}): void {
+export function signInAnewOnceEnded({ onlyOpening = false, openToAnyone: open }: { onlyOpening?: boolean; openToAnyone?: () => Promise<boolean> } = {}): void {
+  if (!onceEnded) hearSignInEnded(() => void askWhetherEnded());
   onceEnded = onlyOpening ? "leave-unless-used" : "leave";
+  openToAnyone = open ?? null;
   holdOpenOnServer();
+}
+
+/** Asks the server whether the sign-in held here is over, once the page's socket closed as one ended, and leaves for the sign-in screen where it is. */
+async function askWhetherEnded(): Promise<void> {
+  const token = loadSession()?.token;
+  if (token && (await fetchSignedIn(`${API_ROOT}/account/state`, { cache: "no-store" }).catch(() => null))?.status === 401) await leaveOnceEnded(token);
+}
+
+/** Goes to the sign-in screen, but where the page signed in anew or was renewed meanwhile, here, in another tab or on the disk, and goes on with that, or where it is open to anyone, and goes on with none. */
+async function leaveOnceEnded(token: string, over = true): Promise<void> {
+  await signInsUnread();
+  // One held to its first steps isn't over: whose it is goes through them.
+  if (over && openToAnyone && loadSession()?.token === token) {
+    if (asked?.token !== token) asked = { token, open: openToAnyone().catch(() => false) };
+    if (await asked.open) return goOnWithout(token);
+  }
+  if (!(taken && onceEnded === "leave-unless-used") && loadSession()?.token === token) leaveForSignIn();
 }
 
 // The server's answers to a sign-in it lets no further, by their status: one
@@ -86,9 +118,7 @@ async function noteAnswer(response: Response, token: string): Promise<void> {
     taken ||= response.status !== 401 && response.status < 500;
     return;
   }
-  // Signed in anew or renewed meanwhile, here or in another tab, or renewed on the disk: the page goes on with that.
-  await signInsUnread();
-  if (!(taken && onceEnded === "leave-unless-used") && loadSession()?.token === token) leaveForSignIn();
+  await leaveOnceEnded(token, response.status === 401);
 }
 
 /**
@@ -111,7 +141,8 @@ export function nameJSONBody(headers: Headers, body: BodyInit | null | undefined
  * each app reads its own API's answers.
  * With no one signed in it goes without a sign-in, which a signed-in route
  * refuses (401). One whose sign-in ended takes a page that asks for it to
- * the sign-in screen (signInAnewOnceEnded). A refusal as the server takes no
+ * the sign-in screen (signInAnewOnceEnded). One the server's earlier address
+ * sent on goes again at the new one (serverMoved.ts). A refusal as the server takes no
  * changes here (503: its data moved, it is a standby, or it waits for its
  * backup place) has the screens following where its data is look again at
  * once (serverStanding.ts).
@@ -125,12 +156,17 @@ export async function fetchSignedIn(
   nameJSONBody(headers, init.body);
   signRequest(headers, session);
   const token = session?.token;
-  let response = await fetch(serverPath(path), { ...init, headers });
+  let asked = serverPath(path);
+  let response = await fetch(asked, { ...init, headers });
+  if (!(init.body instanceof ReadableStream) && followsServer(asked, response)) {
+    asked = serverPath(path);
+    response = await fetch(asked, { ...init, headers });
+  }
   // A body given as a stream went with the first asking.
   const renewed = init.body instanceof ReadableStream ? null : await renewedSince(response.status, session, token);
   if (renewed) {
     signRequest(headers, renewed);
-    response = await fetch(serverPath(path), { ...init, headers });
+    response = await fetch(asked, { ...init, headers });
   }
   if (token) void noteAnswer(response, renewed?.token ?? token);
   await keepRenewedSignIn(response, renewed ?? session);

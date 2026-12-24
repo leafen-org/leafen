@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -76,7 +75,12 @@ func duplicateDatabaseRowPageBodyRewritten(
 	shown func([]newRowPageBlock) []newRowPageBlock,
 	rewrites ...func([]newRowPageBlock) error,
 ) error {
-	copied := func(id string) string { return rowPageBodyCopyBlockID(targetRowID, id) }
+	sources := map[string]string{}
+	copied := func(id string) string {
+		copyID := rowPageBodyCopyID(targetRowID, id)
+		sources[copyID] = id
+		return copyID
+	}
 	body, err := readDatabaseRowPageBodyCopy(app, sourceRowID, workspaceID, targetRowID, copied, text, synced)
 	if err == nil && shown != nil {
 		body = shown(body)
@@ -96,7 +100,7 @@ func duplicateDatabaseRowPageBodyRewritten(
 	if err != nil {
 		return err
 	}
-	source := func(id string) string { return strings.TrimPrefix(id, targetRowID+":") }
+	source := func(id string) string { return sources[id] }
 	// A database of the body's own comes as a copy of it, after the rest
 	// (database_template_body_databases.go).
 	var databases []rowPageOwnDatabase
@@ -144,15 +148,21 @@ func readDatabaseRowPageBodyCopy(
 		Type     string `db:"type"`
 		Content  string `db:"content"`
 	}{}
+	// Found by its page alone (+): SQLite, which keeps no statistics, else
+	// reads the workspace's every block (2026-12-23: a second an item in a
+	// workspace of 500,000 blocks).
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]] FROM {{leafen_blocks}}
-		WHERE [[page_id]]={:sourceRowId} AND [[workspace_id]]={:workspaceId}
+		WHERE [[page_id]]={:sourceRowId} AND +[[workspace_id]]={:workspaceId}
 		ORDER BY [[parent_id]], [[position]], [[id]]
 	`).Bind(dbx.Params{"sourceRowId": sourceRowID, "workspaceId": workspaceID}).All(&source); err != nil {
 		return nil, err
 	}
 	if len(source) == 0 {
 		return nil, nil
+	}
+	if err := refuseWhileTextComesIn(app, sourceRowID); err != nil {
+		return nil, err
 	}
 	textDocument, err := loadRowPageTextDocument(app, sourceRowID)
 	if err != nil {
@@ -215,6 +225,7 @@ func readDatabaseRowPageBodyCopy(
 			Type: block.Type, Content: content, Spans: spans, Kept: graphTextBlockKeptPeople(textDocument, block.ID),
 		})
 	}
+	placeCopiedBlocks(body)
 	if !asCopies {
 		// Each original is a new one on the copy, which its copies show.
 		copiedOriginals := make(map[string]copiedSyncedBlock, len(originals))

@@ -10,13 +10,15 @@
   "viewSecretWrong": "To nie je ten tajný kľúč. Po niekoľkých ďalších nesprávnych pokusoch sa tento odkaz uzavrie.",
   "pageNotFound": "Túto stránku sa nepodarilo nájsť",
   "pageNotFoundBody": "Skontrolujte odkaz. Stránka mohla byť presunutá alebo odstránená, prípadne nemáte prístup.",
+  "serviceOff": "Táto služba je na tomto serveri vypnutá",
+  "serviceOffBody": "Správca na tomto serveri vypol {{name}}, preto sa táto adresa nedá otvoriť. Vypnutím služby sa v nej nič neodstráni a adresa sa znova otvorí, keď bude služba zapnutá.",
   "linkAccess": {
     "canEdit": "Členovia organizácie tejto stránky môžu túto stránku upravovať.",
     "canComment": "Členovia organizácie tejto stránky môžu túto stránku komentovať.",
     "edit": "Upraviť v Leafene",
     "comment": "Komentovať v Leafene",
-    "signInToComment": "Prihláste sa, aby ste mohli komentovať",
-    "signInToEdit": "Prihláste sa, aby ste mohli upravovať",
+    "signInToComment": "Prihlásiť sa a komentovať",
+    "signInToEdit": "Prihlásiť sa a upravovať",
     "notInOrganization": "Prostredníctvom tohto odkazu môžu na stránke pracovať len členovia organizácie tejto stránky.",
     "failed": "Stránku sa v Leafene nepodarilo otvoriť"
   }

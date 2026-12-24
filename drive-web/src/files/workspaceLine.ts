@@ -1,10 +1,10 @@
-// The line of a file's menu that puts it in a workspace, as the original's:
-// the person's workspaces, those that hold it already dimmed, and a new one.
+// The line of a file's menu that puts it in a workspace: the person's
+// workspaces, those that hold it already dimmed, and a new one.
 import { FOLDER, type DriveFile, type Workspace } from "../api";
 import { t } from "../i18n";
 import type { MenuItem } from "../Menu";
 
-/** How many files a workspace holds, as the original's. */
+/** How many files a workspace holds. */
 export const WORKSPACE_MOST = 25;
 
 export type IntoWorkspaces = { workspaces: Workspace[]; add: (files: DriveFile[], workspace: Workspace) => void; make: (files: DriveFile[]) => void };

@@ -7,10 +7,10 @@
   },
   "private": "Privat",
   "more": {
-    "loading": "Indlæser tilbagelinks …"
+    "loading": "Indlæser backlinks …"
   },
   "fallback": {
-    "linkedPageBlock": "Linket sideblok",
+    "linkedPageBlock": "Blok med sidelink",
     "linkedToPage": "Linket til denne side",
     "mentioned": "Omtalte denne side"
   },

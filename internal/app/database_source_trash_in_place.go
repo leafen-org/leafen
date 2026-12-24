@@ -281,6 +281,7 @@ func restoreNotionDataSourceInPlace(
 					Kind: graphOperationKindUpsertBlock, Block: block,
 				}}}, nil
 			},
+			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error { return settleWaitingComments(txApp) },
 		},
 	)
 	return err

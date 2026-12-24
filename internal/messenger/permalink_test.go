@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-// A message's link opens it in its conversation at the server's public
-// address, as Slack's: /messenger/archives/<channel>/p<time without the
-// dot>, a reply kept in its thread with ?thread_ts=…&cid=…, a reply also
-// sent to the channel without them; it is given only to someone who reads
-// the conversation, for a message that is there.
+// A message's link opens it in its conversation at the server's public address:
+// /messenger/archives/<channel>/p<time without the dot>, a reply kept in its
+// thread with ?thread_ts=…&cid=…, a reply also sent to the channel without
+// them; it is given only to someone who reads the conversation, for a message
+// that is there.
 func TestMessageLinks(t *testing.T) {
 	routes := server(t)
 	const admin, member = "admin00000000001", "member0000000002"

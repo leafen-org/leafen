@@ -171,30 +171,15 @@ func decidePageAccessRole(app core.App, principalID, pageID string, minimum page
 		return pageAuthorization{}, err
 	}
 	// An operation holding the page refuses it to everyone, as held from
-	// whoever has the role otherwise (page_access_hold.go).
-	held := ""
-	if fences.Moving || ownedCopyJobID != "" {
-		fenced, err := blockMovePageFenceExceptOwnedCopy(app, principalID, pageID, ownedCopyJobID)
-		if err != nil {
-			return pageAuthorization{}, err
-		}
-		if fenced {
-			held = pageBusyMoving
-		}
-	}
-	// Its move to another workspace holds it until it is there, or back.
-	if held == "" && fences.WorkspaceMoving {
-		moving, err := pageWorkspaceMoveHeldPage(app, pageID)
-		if err != nil {
-			return pageAuthorization{}, err
-		}
-		if moving {
-			held = pageBusyWorkspaceMoving
-		}
+	// whoever has the role otherwise (page_access_hold.go); a held way back
+	// leaves it open to read (undo_hold_reading.go).
+	held, err := pageMovesHoldOn(app, principalID, pageID, ownedCopyJobID, fences)
+	if err != nil {
+		return pageAuthorization{}, err
 	}
 	// People's database and its rows open by their own rule (people_database_access.go).
 	if authorization, handled, err := authorizeIfPeoplePage(app, principalID, page, minimum); handled {
-		return heldDecision(held, authorization, err)
+		return decisionUnderHold(app, held, minimum, authorization, err)
 	}
 	// A row's page opens through its data source's database page or its own
 	// shares, for reading; row page paths write through authorizeRowPageRecord.
@@ -203,14 +188,34 @@ func decidePageAccessRole(app core.App, principalID, pageID string, minimum page
 			return pageAuthorization{}, permissionDenied()
 		}
 		authorization, err := authorizeRowPageRecord(app, principalID, page, minimum)
-		return heldDecision(held, authorization, err)
+		return decisionUnderHold(app, held, minimum, authorization, err)
 	}
 	workspace, stateHeld, err := pageStateAdmitsHeld(app, page, minimum, fences)
 	if err != nil {
 		return pageAuthorization{}, err
 	}
 	authorization, err := decidePersonPageRole(app, principalID, page, workspace, minimum)
-	return heldDecision(cmp.Or(held, stateHeld), authorization, err)
+	return decisionUnderHold(app, cmp.Or(held, stateHeld), minimum, authorization, err)
+}
+
+// pageMovesHoldOn is the move under way that holds the page (page_busy.go):
+// of its blocks, or of the page to another workspace, which holds it until it
+// is there, or back; "" for none. The owned copy named holds nothing.
+func pageMovesHoldOn(app core.App, principalID, pageID, ownedCopyJobID string, fences pageFences) (string, error) {
+	if fences.Moving || ownedCopyJobID != "" {
+		if fenced, err := blockMovePageFenceExceptOwnedCopy(app, principalID, pageID, ownedCopyJobID); err != nil {
+			return "", err
+		} else if fenced {
+			return blockMoveHoldOn(app, pageID)
+		}
+	}
+	if !fences.WorkspaceMoving {
+		return "", nil
+	}
+	if moving, err := pageWorkspaceMoveHeldPage(app, pageID); err != nil || !moving {
+		return "", err
+	}
+	return pageWorkspaceMoveHoldOn(app, pageID)
 }
 
 // decidePersonPageRole is a person's role on a page other than a row's or

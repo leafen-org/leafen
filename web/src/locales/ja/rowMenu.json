@@ -1,9 +1,9 @@
 {
-  "searchActions": "アクションを検索...",
-  "searchPageActions": "アクションを検索...",
+  "searchActions": "アクションを検索…",
+  "searchPageActions": "アクションを検索…",
   "noResults": "該当なし",
   "themeAndLayout": "外観とレイアウト",
-  "more": "詳細",
+  "more": "その他",
   "sections": {
     "page": "ページ",
     "fontStyle": "フォントスタイル",
@@ -11,8 +11,6 @@
     "style": "スタイル"
   },
   "aria": {
-    "closeDatabaseRowActions": "データベース行のアクションを閉じる",
-    "closePageActions": "ページのアクションを閉じる",
     "databaseRowActionsFor": "{{title}}のデータベース行アクション",
     "pageActionsFor": "{{title}}のページアクション",
     "pageFont": "ページのフォント"
@@ -24,41 +22,40 @@
     "unfavorite": "お気に入りから削除",
     "editIcon": "アイコンを編集",
     "editProperties": "プロパティを編集",
-    "openIn": "表示形式：",
-    "newTab": "新規タブ",
+    "openIn": "開く場所",
+    "newTab": "新しいタブ",
     "openInNewTab": "新しいタブで開く",
     "openInSidePeek": "サイドピークで開く",
     "copyLink": "リンクをコピー",
     "copyAllLinks": "すべてのリンクをコピー",
     "duplicate": "複製",
-    "moveTo": "別ページへ移動",
+    "moveTo": "移動",
     "moveToTrash": "ゴミ箱に移動",
-    "rename": "名前の変更",
+    "rename": "名前を変更",
     "import": "インポート",
-    "mergeCSV": "CSV取り込み",
+    "mergeCSV": "CSVと統合",
     "unlockPage": "ページのロックを解除",
     "lockPage": "ページをロック",
     "pageHistory": "バージョン履歴",
     "undo": "元に戻す",
     "archive": "アーカイブ",
-    "unarchive": "アーカイブ解除",
+    "unarchive": "アーカイブを解除",
     "export": "エクスポート",
-    "duplicateWithContent": "データを含めて複製する",
-    "duplicateWithoutContent": "データなしで複製する",
+    "duplicateWithContent": "内容を含めて複製",
+    "duplicateWithoutContent": "内容を含めずに複製",
     "duplicateToPrivate": "プライベートに複製",
-    "unlockForMe": "ロックを解除",
-    "lockForMeAgain": "自分用に再度ロック",
-    "suggestEdits": "編集をサジェスト",
+    "unlockForMe": "自分のロックを解除",
+    "suggestEdits": "編集を提案",
     "stopSuggesting": "停止",
     "connections": "接続",
-    "copyContents": "ページのコンテンツをコピー",
+    "copyContents": "ページの内容をコピー",
     "pageLock": "ページをロック",
     "wikiLock": "Wikiをロック",
     "databaseLock": "データベースをロック",
     "viewLock": "ビューをロック",
     "customizeLayout": "レイアウトをカスタマイズ",
-    "presentationMode": "プレゼンテーション",
-    "beta": "ベータ版",
+    "presentationMode": "発表",
+    "beta": "ベータ",
     "readLog": "閲覧記録",
     "send": "送信"
   },
@@ -68,33 +65,33 @@
     "copyContentsOff": "組織またはこのページのチームスペースでエクスポートがオフになっているため、コンテンツもコピーできません。",
     "exportsOff": "組織またはこのページのチームスペースでエクスポートがオフになっています。",
     "move": "このページを移動するには、フルアクセス権限が必要です。",
-    "moveAbove": "このページを移動するには、上のページへの編集権限が必要です。",
-    "trash": "このページをごみ箱に移動するには、上のページへの編集権限が必要です。"
+    "moveAbove": "このページを移動するには、上位のページへの編集権限が必要です。",
+    "trash": "このページをゴミ箱に移動するには、上位のページへの編集権限が必要です。"
   },
   "customize": {
-    "pageComments": "コメント（画面上部）",
+    "pageComments": "ページのディスカッション",
     "tableOfContents": "目次",
-    "inlineComments": "コメント（ページ内）",
-    "inlineDefault": "常に表示",
-    "inlineMinimal": "最小化"
+    "inlineComments": "インラインコメント",
+    "inlineDefault": "デフォルト",
+    "inlineMinimal": "最小限"
   },
   "fonts": {
     "default": "デフォルト",
-    "serif": "Serif",
-    "mono": "Mono"
+    "serif": "セリフ",
+    "mono": "等幅"
   },
   "style": {
-    "smallText": "フォントを縮小",
-    "fullWidth": "左右の余白を縮小"
+    "smallText": "小さいテキスト",
+    "fullWidth": "全幅"
   },
   "meta": {
-    "wordCount_other": "{{count}}文字",
+    "wordCount_other": "{{count}}語",
     "cannotEdit": "このページは制限されているため、編集できません。"
   },
   "toast": {
-    "subscribedAllComments": "すべてのコメントをフォローしました",
-    "subscribedRepliesAndMentions": "返信と@メンションをフォローしました",
-    "copiedLink": "ページのリンクがクリップボードにコピーされました",
+    "subscribedAllComments": "すべてのコメントの通知を受け取るようにしました",
+    "subscribedRepliesAndMentions": "返信と@メンションの通知を受け取るようにしました",
+    "copiedLink": "ページのリンクをコピーしました",
     "couldntChangeIcon": "アイコンを変更できませんでした",
     "couldntChangeCover": "カバー画像を変更できませんでした",
     "couldntChangePageStyle": "ページのスタイルを変更できませんでした",
@@ -104,9 +101,9 @@
     "cantDuplicateIntoLockedPage": "ロックされたページには複製できません",
     "movedToTrash": "ゴミ箱に移動しました",
     "couldntRestorePage": "ページを復元できませんでした",
-    "couldntMoveToTrash": "ごみ箱に移動できませんでした",
+    "couldntMoveToTrash": "ゴミ箱に移動できませんでした",
     "couldntLeavePage": "ページから退出できませんでした",
-    "archivedPage": "アーカイブ済みページ",
+    "archivedPage": "アーカイブしました",
     "couldntArchivePage": "ページをアーカイブできませんでした",
     "couldntUnarchivePage": "ページをアーカイブから復元できませんでした",
     "couldntUpdateNotifications": "通知を更新できませんでした",
@@ -117,21 +114,21 @@
     "destinationGoneMeanwhile": "移動先のページが、その間に完全に削除されたか、もう開けなくなりました。",
     "couldntChangePageLock": "ページのロックを変更できませんでした",
     "couldntChangeLockForMe": "自分用のページのロックを変更できませんでした",
-    "copiedContents": "ページのコンテンツをコピーしました",
+    "copiedContents": "ページの内容をコピーしました",
     "couldntCopyContents": "ページのコンテンツをコピーできませんでした",
     "nothingToCopy": "このページにはコピーするものがありません",
     "alreadyDuplicatingPage": "このページはすでに複製中です。完了すると、コピーがサイドバーに表示されます。",
     "couldntConvertToTeamspace": "ページをチームスペースに変換できませんでした"
   },
   "leaveKeepsFullAccess": {
-    "message": "このページのフルアクセス権限を持っているのはあなただけです。ページから離れる前に他のユーザーにフルアクセス権限を付与するか、ページをゴミ箱に移動してください。",
+    "message": "このページのフルアクセス権限を持っているのはあなただけです。ページから退出する前に他のユーザーにフルアクセス権限を付与するか、ページをゴミ箱に移動してください。",
     "ok": "OK"
   },
   "notify": {
-    "label": "通知設定",
+    "label": "通知",
     "allComments": "すべてのコメント",
     "repliesAndMentions": "返信と@メンション",
-    "allUpdates": "すべての更新情報",
+    "allUpdates": "すべての更新",
     "shortAll": "コメント",
     "shortAllUpdates": "すべて",
     "shortMentions": "メンション",
@@ -142,18 +139,16 @@
     "loadFailed": "読み込めませんでした"
   },
   "moveConfirm": {
-    "title": "移動の確認",
     "body": "次の値は{{title}}に移動できず、削除されます：",
-    "confirm": "そのまま移動",
-    "cancel": "キャンセル",
-    "checkFailed": "移動を確認できませんでした"
+    "staysGone": "移動を元に戻しても、{{names}}は復元されません。",
+    "confirm": "そのまま移動"
   },
   "moveSearch": "ページとデータベースを検索",
   "moveTopLevel": "ワークスペースのルート",
   "developer": {
     "label": "開発者",
     "copyPageId": "ページIDをコピー",
-    "toggleBar": "開発者バーを切り替える",
+    "toggleBar": "開発者バーを切り替え",
     "copiedPageId": "ページIDをコピーしました",
     "couldntCopyPageId": "ページIDをコピーできませんでした"
   },
@@ -162,10 +157,10 @@
     "appName": "{{name}}（アプリ）",
     "loadFailed": "接続を読み込めませんでした",
     "failed": "接続を変更できませんでした",
-    "none": "接続なし",
+    "none": "なし",
     "search": "接続を検索",
-    "manage": "コネクトを管理",
-    "fullAccessOnly": "ここでアプリを接続できるのは、フルアクセスを持つユーザーのみです。",
+    "manage": "接続を管理",
+    "fullAccessOnly": "ここでアプリを接続できるのは、フルアクセス権限を持つ人だけです。",
     "fromParent": "上位のページから接続されています",
     "active": "アクティブな接続",
     "creator": "作成者：{{name}}",
@@ -175,18 +170,18 @@
     "developerPortal": "開発者ポータル",
     "source": "接続元",
     "capabilities": "機能",
-    "disconnect": "接続解除",
+    "disconnect": "接続を解除",
     "removeTitle": "{{name}}を削除",
-    "removeDetail": "{{name}}の接続がこのページから解除されます。続行しますか？",
-    "removeConfirm": "確定",
+    "removeDetail": "{{name}}の接続がこのページから解除されます。",
+    "removeConfirm": "接続を解除",
     "added": "{{name}}がこのページとその下のページにアクセスできるようになりました。",
     "unlinkInheritedTitle": "{{name}}の接続を解除し、親ページの共有設定の継承を停止しますか？",
-    "unlinkInheritedDetail": "このページは親ページの共有設定を継承せず、独自の設定を使用します。管理者は後から親ページの設定に戻すことができます。",
-    "unlinkInheritedConfirm": "接続を解除してリンクを解除",
+    "unlinkInheritedDetail": "このページは親ページの共有設定を引き継がなくなり、独自の設定を持ちます。管理者は後から親ページの設定に戻すことができます。",
+    "unlinkInheritedConfirm": "接続とリンクの解除",
     "capability": {
       "read_content": {
-        "yes": "コンテンツを読み込めます",
-        "no": "コンテンツを読み込めません"
+        "yes": "コンテンツを読み取れます",
+        "no": "コンテンツを読み取れません"
       },
       "insert_content": {
         "yes": "コンテンツを挿入できます",
@@ -201,8 +196,8 @@
         "no": "コメントを挿入できません"
       },
       "read_comments": {
-        "yes": "コメントを読み込めます",
-        "no": "コメントを読み込めません"
+        "yes": "コメントを読み取れます",
+        "no": "コメントを読み取れません"
       }
     }
   },
@@ -210,20 +205,20 @@
     "openBeside": "{{app}}をページの横に開く"
   },
   "trashDatabase": {
-    "title": "データベースをごみ箱に移動しますか？",
-    "detail": "すべてのページがごみ箱に移動します",
-    "detailSources_other": "{{count}}個のデータソースとその中のすべてのページをごみ箱に移動します",
+    "title": "データベースをゴミ箱に移動しますか？",
+    "detail": "すべてのページがゴミ箱に移動します",
+    "detailSources_other": "{{count}}件のデータソースとその中のすべてのページをゴミ箱に移動します",
     "restore": "復元",
     "sprintsTitle": "{{name}}を削除しますか？",
     "sprintsDetail": "{{name}}のスプリントは接続されています。そのままにすると、分離後に問題が発生する可能性があります。",
-    "sprintsAlone": "{{name}}のみを削除する",
-    "sprintsBoth": "{{name}}のスプリントも削除する"
+    "sprintsAlone": "{{name}}のみを削除",
+    "sprintsBoth": "{{name}}のスプリントも削除"
   },
   "trashRows": {
-    "titleOne": "このアイテムをごみ箱に移動しますか？",
-    "titleMany": "これらのアイテムをごみ箱に移動しますか？",
-    "detailOne_other": "その下の{{count}}件のサブアイテムもごみ箱に移動します",
-    "detailMany_other": "それらの下の{{count}}件のサブアイテムもごみ箱に移動します",
+    "titleOne": "このアイテムをゴミ箱に移動しますか？",
+    "titleMany": "これらのアイテムをゴミ箱に移動しますか？",
+    "detailOne_other": "その下の{{count}}件のサブアイテムもゴミ箱に移動します",
+    "detailMany_other": "それらの下の{{count}}件のサブアイテムもゴミ箱に移動します",
     "detailUncounted": "その下のサブアイテムも一緒にゴミ箱に移動されます"
   },
   "phone": {
@@ -231,7 +226,7 @@
     "title": "アクション",
     "customize": "ページをカスタマイズ",
     "updates": "ページの更新",
-    "pageLocked": "ページをロック"
+    "pageLocked": "ページロック中"
   },
   "convert": {
     "teamspace": "チームスペース",

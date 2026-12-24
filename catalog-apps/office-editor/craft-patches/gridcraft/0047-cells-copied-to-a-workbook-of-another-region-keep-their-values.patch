@@ -1,0 +1,1030 @@
+diff --git a/apps/gridcraft-web/Cargo.toml b/apps/gridcraft-web/Cargo.toml
+index 2b27a5d..351779d 100644
+--- a/apps/gridcraft-web/Cargo.toml
++++ b/apps/gridcraft-web/Cargo.toml
+@@ -30,4 +30,4 @@ rfd = { workspace = true }
+ wasm-bindgen = "0.2"
+ wasm-bindgen-futures = "0.4"
+ js-sys = "0.3"
+-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "Event", "EventTarget", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "HtmlIFrameElement", "Blob", "BlobPropertyBag", "Url", "Location", "CssStyleDeclaration", "Clipboard", "ClipboardItem", "Navigator", "MessageEvent", "UrlSearchParams", "AddEventListenerOptions", "Storage", "CustomEvent", "CustomEventInit"] }
++web-sys = { version = "0.3", features = ["Window", "Document", "Element", "Event", "EventTarget", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "HtmlIFrameElement", "Blob", "BlobPropertyBag", "Url", "Location", "CssStyleDeclaration", "Clipboard", "ClipboardEvent", "ClipboardItem", "DataTransfer", "Navigator", "MessageEvent", "UrlSearchParams", "AddEventListenerOptions", "Storage", "CustomEvent", "CustomEventInit"] }
+diff --git a/apps/gridcraft-web/src/web.rs b/apps/gridcraft-web/src/web.rs
+index 428772f..105d347 100644
+--- a/apps/gridcraft-web/src/web.rs
++++ b/apps/gridcraft-web/src/web.rs
+@@ -1,9 +1,13 @@
+ //! The browser shell: web `Services`, drag-and-drop, and the eframe web runner.
+ 
++use std::cell::RefCell;
++use std::rc::Rc;
++
+ use gridcraft_engine::Session;
+-use gridcraft_ui_egui::{Inbox, Services, SheetApp};
++use gridcraft_ui_egui::{Copied, Inbox, Services, SheetApp};
+ use wasm_bindgen::JsCast as _;
+ use wasm_bindgen::JsValue;
++use wasm_bindgen::closure::Closure;
+ 
+ const CANVAS_ID: &str = "gridcraft_canvas";
+ const LOADING_ID: &str = "gridcraft_loading";
+@@ -195,6 +199,8 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
+     let picture_ctx = ctx.clone();
+     Services {
+         copy_html: Some(Box::new(copy_html)),
++        keep_copied: Some(Box::new(keep_copied)),
++        copied: Some(Box::new(copied())),
+         open_async: Some(Box::new(move || {
+             let inbox = open_inbox.clone();
+             let ctx = ctx.clone();
+@@ -247,6 +253,37 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
+     }
+ }
+ 
++/// Where the browser keeps what the last copy's words don't say of its cells, for the other tabs
++/// of this address. Not on the clipboard, which any page and program reads.
++const COPIED: &str = "gridcraft.copied";
++
++fn keep_copied(record: &str) {
++    if let Some(store) = local_storage()
++        && let Err(e) = store.set_item(COPIED, record)
++    {
++        // No room: an earlier copy's isn't left for this one's.
++        log::warn!("the copied cells' values aren't kept: {e:?}");
++        let _ = store.remove_item(COPIED);
++    }
++}
++
++/// What the last paste's words came with: the mark in its HTML, seen as the browser's event comes —
++/// the words themselves are pasted in a later frame, the event gone —, and the record kept.
++fn copied() -> impl FnMut() -> Copied {
++    let mark = Rc::new(RefCell::new(None::<String>));
++    let seen = mark.clone();
++    let paste = Closure::<dyn FnMut(web_sys::ClipboardEvent)>::new(move |event: web_sys::ClipboardEvent| {
++        let html = event.clipboard_data().and_then(|data| data.get_data("text/html").ok()).unwrap_or_default();
++        *seen.borrow_mut() = gridcraft_engine::cmd::edit::mark_in(&html).map(str::to_string);
++    });
++    if let Some(window) = web_sys::window()
++        && window.add_event_listener_with_callback_and_bool("paste", paste.as_ref().unchecked_ref(), true).is_ok()
++    {
++        paste.forget();
++    }
++    move || Copied { mark: mark.borrow().clone(), record: local_storage().and_then(|store| store.get_item(COPIED).ok()?) }
++}
++
+ /// Start inside the copy gesture; deferring `write` can lose browser user activation.
+ fn copy_html(html: &str, text: &str) -> Result<(), String> {
+     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index d325ed1..9f01efb 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -13,6 +13,7 @@ use crate::{Clipboard, Session};
+ 
+ mod cell;
+ mod clipboard;
++mod copied;
+ mod fill;
+ mod find;
+ mod go_to;
+@@ -25,6 +26,8 @@ pub(crate) use cell::{check_arg_counts, input_to_cell, input_to_cell_in, is_form
+ #[cfg(test)]
+ pub(crate) use clipboard::parse_tsv;
+ use clipboard::{clear_clipboard, copy, cut, paste, range_move};
++pub(crate) use copied::mark_attribute;
++pub use copied::mark_in;
+ use fill::{auto_fill, fill_dir, fill_series, flash_fill};
+ #[cfg(test)]
+ use find::replace_ci;
+@@ -88,14 +91,14 @@ pub fn specs() -> Vec<CommandSpec> {
+         cmd!(noundo "edit.goToSpecial", "Go To Special…", ["Home", "Editing", "Find & Select"], None, "{kind: blanks|constants|formulas|comments|lastCell|currentRegion|visible|conditionalFormats|dataValidation|errors|numbers|text}", has_doc, go_to_special),
+         cmd!(noundo "edit.undo", "Undo", ["Edit"], Some("Cmd+Z"), "{steps?: 1}", can_undo, undo),
+         cmd!(noundo "edit.redo", "Redo", ["Edit"], Some("Cmd+Y"), "{steps?: 1}", can_redo, redo),
+-        cmd!(noundo "edit.copy", "Copy", ["Home", "Clipboard"], Some("Cmd+C"), "{range?, html?: bool, region?: \"de-DE\"} → {range, text, html?} (html: a styled HTML table, only when requested and small enough; text: the cells as they show in `region`, en-US without one)", has_doc, copy),
+-        cmd!(noundo "edit.cut", "Cut", ["Home", "Clipboard"], Some("Cmd+X"), "{range?, html?: bool, region?: \"de-DE\"} → {range, text, html?} (html: a styled HTML table, only when requested and small enough; text: the cells as they show in `region`, en-US without one)", has_doc, cut),
++        cmd!(noundo "edit.copy", "Copy", ["Home", "Clipboard"], Some("Cmd+C"), "{range?, html?: bool, record?: bool, region?: \"de-DE\"} → {range, text, html?, record?} (html: a styled HTML table, only when requested and small enough; text: the cells as they show in `region`, en-US without one; record: what the text alone doesn't say of them, only when requested — for `edit.paste` in another workbook, not for the clipboard, where other programs read)", has_doc, copy),
++        cmd!(noundo "edit.cut", "Cut", ["Home", "Clipboard"], Some("Cmd+X"), "{range?, html?: bool, record?: bool, region?: \"de-DE\"} → {range, text, html?, record?} (as edit.copy)", has_doc, cut),
+         cmd!(
+             "edit.paste",
+             "Paste",
+             ["Home", "Clipboard"],
+             Some("Cmd+V"),
+-            "{at?: \"C3\", text?: \"tab-separated text from the system clipboard\", html?: \"the clipboard's HTML flavour; cells the source recorded as numbers (x:num, sdval) stay numbers\", region?: \"de-DE\" — the region the text is read in as a person typed it there, formulas in its syntax; en-US without one, invalid?: \"refuse\"|\"keep\" — as for cell.set; a formula refused is pasted as text}",
++            "{at?: \"C3\", text?: \"tab-separated text from the system clipboard\", html?: \"the clipboard's HTML flavour; cells the source recorded as numbers (x:num, sdval) stay numbers\", region?: \"de-DE\" — the region the text is read in as a person typed it there, formulas in its syntax; en-US without one, invalid?: \"refuse\"|\"keep\" — as for cell.set; a formula refused is pasted as text, record?: \"what edit.copy gave with the text\", mark?: \"the copy's mark, where the HTML that has it isn't given\" — text copied in another workbook is read in the region it was written in, and cells whose text doesn't say their value get it}",
+             has_doc,
+             paste
+         ),
+diff --git a/crates/engine/src/cmd/edit/clipboard.rs b/crates/engine/src/cmd/edit/clipboard.rs
+index 71b5c65..ddf6c7e 100644
+--- a/crates/engine/src/cmd/edit/clipboard.rs
++++ b/crates/engine/src/cmd/edit/clipboard.rs
+@@ -1,7 +1,7 @@
+ use super::cell::{entered_cell, keeps_invalid};
+ use super::paste_special::paste_special;
+ use super::{
+-    Cell, CellRef, Clipboard, EngineError, Json, RangeRef, Result, Session, Value, bad, bool_param, cell_param_on, edit, json, ok, str_param,
++    Cell, CellRef, Clipboard, EngineError, Json, RangeRef, Result, Session, Value, bad, bool_param, cell_param_on, copied, edit, json, ok, str_param,
+     target_ranges, target_sheet,
+ };
+ 
+@@ -58,13 +58,20 @@ fn copy_impl(s: &mut Session, p: &Json, cut: bool) -> Result<Json> {
+     let text = crate::display::range_text_in(&wb, sheet, range, region);
+     // The HTML rendering is for the host clipboard (UI); it can reach 4 MB, so agents and
+     // scripts get it only when they ask for it.
+-    let html = if p.get("html").and_then(Json::as_bool) == Some(true) { crate::io::range_html(&wb, sheet, range, &text) } else { None };
++    // So does the record of what the words alone don't say, whose mark the HTML has.
++    let asks = |key: &str| p.get(key).and_then(Json::as_bool) == Some(true);
++    let mark = asks("record").then(|| copied::mark(gridcraft_core::Reading { region, before: wb.own_region.is_none() }));
++    let html = if asks("html") { crate::io::range_html(&wb, sheet, range, &text, mark.as_deref()) } else { None };
++    let record = mark.and_then(|mark| copied::record(&wb, sheet, range, &text, &mark, html.is_some()));
+     let clip = Clipboard { wb, sheet, range, cut, doc_uid: d.uid, text: text.clone(), areas, selected, trust: d.trust };
+     s.clipboard = Some(clip);
+     let mut result = json!({"range": range.a1(), "text": text});
+     if let Some(html) = html {
+         result["html"] = Json::String(html);
+     }
++    if let Some(record) = record {
++        result["record"] = Json::String(record);
++    }
+     Ok(result)
+ }
+ 
+@@ -321,11 +328,18 @@ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
+     // The HTML flavour, when the host passed it: the number behind each cell's shown text. Read
+     // only as far as the text's own shape, so spans in the markup can't expand without bound.
+     let html = str_param(p, "html").map(|html| crate::clip_html::table_cells(html, h, w)).unwrap_or_default();
++    // Words of another workbook's cells are read as they were written there.
++    let mut copied = copied::of(p, text, s.doc()?.wb.date_system);
++    let region = copied.as_ref().map_or(region, |copied| copied.written);
+     edit(s, |cx| {
+         for (ri, row) in rows.iter().enumerate() {
+             for (ci, v) in row.iter().enumerate() {
+                 let Some(c) = at.offset(ri as i64, ci as i64) else { continue };
+-                let mut cell = pasted_cell(v, sheet, c, &mut cx.wb, region, keep).unwrap_or_else(|_| Some(Cell::value(Value::text(v.as_str()))));
++                let held = copied.as_mut().and_then(|copied| copied.cell((ri, ci), v, sheet, c, &mut cx.wb));
++                let mut cell = match held {
++                    Some(held) => Some(held),
++                    None => pasted_cell(v, sheet, c, &mut cx.wb, region, keep).unwrap_or_else(|_| Some(Cell::value(Value::text(v.as_str())))),
++                };
+                 if let Some(cl) = cell.as_mut() {
+                     numeric_from_html(cl, v, html.get(ri).and_then(|r| r.get(ci)), &mut cx.wb);
+                 }
+@@ -352,7 +366,7 @@ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
+ /// times read the region's way, and a formula in the region's syntax (`=SUM(1,5;2)` where numbers
+ /// take a decimal comma) taken in canonical syntax. With `keep`, a formula that doesn't parse
+ /// there is kept as pasted, showing #ERROR!, as a typed one is; else it is refused.
+-fn pasted_cell(
++pub(super) fn pasted_cell(
+     field: &str,
+     sheet: usize,
+     at: CellRef,
+diff --git a/crates/engine/src/cmd/edit/copied.rs b/crates/engine/src/cmd/edit/copied.rs
+new file mode 100644
+index 0000000..a730de5
+--- /dev/null
++++ b/crates/engine/src/cmd/edit/copied.rs
+@@ -0,0 +1,314 @@
++//! What a copy leaves for the paste of its words in another workbook.
++//!
++//! The clipboard has cells as they show, in the region of the workbook they were copied in: `1.23`,
++//! `01/02/2020`, `3:00 오후`. In a workbook of another region the same words are another number,
++//! another day or no number at all. So a copy leaves a record, which whoever runs the engine keeps
++//! where no other program or page reads it: the region the words were written in, and of each cell
++//! whose words don't read back there as what it holds — a number shown rounded, digits kept as
++//! text — its value and number format. The clipboard itself gets no more than it had: a mark in the
++//! HTML, which copy this is and in what region, and no value that doesn't show.
++//!
++//! A paste reads the words in the region they were written in. It takes a cell's value from the
++//! record only where that, written out there with its format, is the very words being pasted, and the
++//! words say it as far as they go ([`says`]): what is pasted is never something else than it shows.
++
++use std::collections::HashMap;
++use std::sync::atomic::{AtomicU64, Ordering};
++
++use gridcraft_core::region::Region;
++use gridcraft_core::{CellRef, DateSystem, RangeRef, Reading, Value};
++use gridcraft_model::{Cell, NumFmt, Workbook};
++use gridcraft_numfmt::NumberFormat;
++use serde_json::{Value as Json, json};
++
++use super::clipboard::pasted_cell;
++use super::str_param;
++
++/// Most cells whose values a record holds; the words of a larger copy are read in their region alone.
++const MAX_CELLS: u64 = 100_000;
++/// Longest record. What keeps it (a browser's storage) holds little more.
++const MAX_RECORD: usize = 2 * 1024 * 1024;
++/// Longest number format taken from a record, as long as Excel allows one.
++const MAX_FORMAT: usize = 255;
++/// The attribute of the HTML's table with the copy's mark.
++const MARK: &str = "data-gridcraft-copy";
++
++/// A new copy's mark: which one it is, and what its words are written in.
++pub(super) fn mark(written: Reading) -> String {
++    static COPIES: AtomicU64 = AtomicU64::new(0);
++    let when = gridcraft_core::date::unix_now_ms().unwrap_or(0.0) as u64;
++    let nth = COPIES.fetch_add(1, Ordering::Relaxed);
++    format!("{when:x}.{nth:x} {}{}", written.tag, if written.before { " before" } else { "" })
++}
++
++/// The mark as the HTML's table has it.
++pub(crate) fn mark_attribute(mark: &str) -> String {
++    format!(" {MARK}=\"{mark}\"")
++}
++
++/// The mark in a clipboard's HTML, if a copy of GridCraft's put it there.
++pub fn mark_in(html: &str) -> Option<&str> {
++    let table = html.find("<table").and_then(|at| html.get(at..))?;
++    let tag = table.get(..table.find('>')?)?;
++    let (_, value) = tag.split_once(MARK)?.1.split_once('"')?;
++    value.split_once('"').map(|(mark, _)| mark)
++}
++
++/// What a mark says its copy's words are written in.
++fn written_in(mark: &str) -> Option<Reading> {
++    let mut parts = mark.split(' ').skip(1);
++    let region = gridcraft_core::region::find(parts.next()?)?;
++    Some(Reading { region, before: parts.next() == Some("before") })
++}
++
++/// A copy's words, known again: their length and FNV-1a hash, line ends as any program leaves them.
++fn print_of(words: &str) -> String {
++    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
++    let mut length = 0_u64;
++    for byte in words.trim_end_matches(['\r', '\n']).bytes().filter(|b| *b != b'\r') {
++        hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
++        length += 1;
++    }
++    format!("{length:x}.{hash:x}")
++}
++
++/// The record of a copy of `range`, whose words are `words`; `rich`, whether its HTML has the mark.
++pub(super) fn record(wb: &Workbook, sheet: usize, range: RangeRef, words: &str, mark: &str, rich: bool) -> Option<String> {
++    let written = written_in(mark)?;
++    let sh = wb.sheet(sheet)?;
++    let range = crate::display::clipboard_range(range);
++    let mut paper = paper(wb.date_system);
++    let (mut formats, mut cells) = (Vec::<String>::new(), Vec::new());
++    if range.count() <= MAX_CELLS {
++        let rows = (range.start.row..=range.end.row).filter(|row| !sh.is_row_hidden(*row));
++        for (r, row) in rows.enumerate() {
++            for (c, col) in (range.start.col..=range.end.col).enumerate() {
++                let at = CellRef::new(row, col);
++                let value = sh.value(at);
++                if matches!(value, Value::Empty | Value::Error(_)) || sh.is_col_hidden(col) {
++                    continue;
++                }
++                let shown = crate::display::cell_text_in(wb, sh, at, written.region);
++                let format = wb.styles.get(sh.style_id(at)).num_fmt.as_str().to_string();
++                let read = reads(&shown, written, &mut paper);
++                if read.as_ref().is_some_and(|(v, f)| *v == value && *f == format) {
++                    continue;
++                }
++                let held = Held { value, format };
++                if !held.stands(&shown, read.as_ref().map(|(v, _)| v), written, true, &paper) {
++                    continue;
++                }
++                let (kind, value) = match &held.value {
++                    Value::Number(n) => ("n", n.to_string()),
++                    Value::Bool(b) => ("b", b.to_string()),
++                    Value::Text(t) => ("t", t.to_string()),
++                    _ => continue,
++                };
++                let format = formats.iter().position(|f| *f == held.format).unwrap_or_else(|| {
++                    formats.push(held.format);
++                    formats.len() - 1
++                });
++                cells.push(json!([r, c, kind, value, format]));
++            }
++        }
++    }
++    let made = |formats: Vec<String>, cells: Vec<Json>| {
++        json!({"mark": mark, "words": print_of(words), "rich": rich, "date1904": wb.date_system == DateSystem::D1904, "formats": formats, "cells": cells}).to_string()
++    };
++    let whole = made(formats, cells);
++    Some(if whole.len() > MAX_RECORD { made(Vec::new(), Vec::new()) } else { whole })
++}
++
++/// A cell's value and number format as a record has them.
++struct Held {
++    value: Value,
++    format: String,
++}
++
++impl Held {
++    /// Whether the value may go in for `words`: written in `region` with its format it is these
++    /// words, and they say it. `read` is what the words read as there. Without the mark (`sure`)
++    /// that ties the words to the copy, a number they read as another one than is taken as read.
++    fn stands(&self, words: &str, read: Option<&Value>, written: Reading, sure: bool, paper: &Workbook) -> bool {
++        if self.format.len() > MAX_FORMAT {
++            return false;
++        }
++        let shown = || crate::display::value_text_as_in(paper, &self.value, &self.format, written.region) == words;
++        match &self.value {
++            Value::Text(t) => **t == *words,
++            Value::Bool(_) => shown(),
++            Value::Number(n) => {
++                let read = match read {
++                    Some(Value::Number(read)) => Some(*read),
++                    _ => None,
++                };
++                (sure || read.is_none_or(|read| read == *n)) && shown() && says(words, *n, &self.format, read, written.region)
++            }
++            _ => false,
++        }
++    }
++}
++
++/// Whether `words`, which `n` shows as in `format`, say `n` as far as they go: digits that are its
++/// own, rounded, or a day's and an hour's. A format can also show digits of its own (`"100"`),
++/// nothing at all (`;;;`), thousands as ones (`0,`), a number as a day (`0000-00-00`) or a debt
++/// without its sign; then the words are pasted as they read, `read`.
++fn says(words: &str, n: f64, format: &str, read: Option<f64>, region: &Region) -> bool {
++    if NumberFormat::parse_cached(format).is_date() {
++        return !words.trim().is_empty() && !writes_digits(format);
++    }
++    let Some((told, by)) = told(words, region) else {
++        // Nothing as a dash, as accounting formats show it.
++        return n == 0.0 && words.contains('-') && !words.chars().any(char::is_alphanumeric);
++    };
++    let near = |other: f64| (other - n).abs() <= by + n.abs() * 1e-12;
++    near(told) && read.is_none_or(near)
++}
++
++/// The number the digits of `words` make, and how far from it a number rounded to them may be.
++fn told(words: &str, region: &Region) -> Option<(f64, f64)> {
++    let chars: Vec<char> = words.chars().collect();
++    let digit = |at: usize| chars.get(at).is_some_and(char::is_ascii_digit);
++    let (mut digits, mut decimals, mut exponent) = (String::new(), None::<i32>, 0_i32);
++    let mut minus = false;
++    let mut at = 0;
++    while let Some(&ch) = chars.get(at) {
++        match ch {
++            '0'..='9' => {
++                digits.push(ch);
++                decimals = decimals.map(|n| n + 1);
++            }
++            _ if ch == region.decimal && decimals.is_none() && digit(at + 1) => decimals = Some(0),
++            'E' | 'e' if digit(at.wrapping_sub(1)) && (digit(at + 1) || matches!(chars.get(at + 1), Some('+' | '-')) && digit(at + 2)) => {
++                let power: String = chars.iter().skip(at + 1).take_while(|c| c.is_ascii_digit() || matches!(c, '+' | '-')).collect();
++                at += power.len();
++                exponent += power.parse::<i32>().ok()?;
++            }
++            '%' => exponent -= 2,
++            '-' | '\u{2212}' | '(' if digits.is_empty() => minus = true,
++            _ if ch.is_numeric() => return None,
++            _ => {}
++        }
++        at += 1;
++    }
++    let power = exponent.checked_sub(decimals.unwrap_or(0))?;
++    let told: f64 = format!("{digits}e{power}").parse().ok().filter(|_| !digits.is_empty())?;
++    let by: f64 = format!("5e{}", power.checked_sub(1)?).parse().ok()?;
++    Some((if minus { -told } else { told }, by * (1.0 + 1e-9)))
++}
++
++/// Whether a date's format writes digits that aren't the date's: in quotes, escaped, repeated to
++/// fill the cell, in a currency's sign, or as they are.
++fn writes_digits(format: &str) -> bool {
++    let mut chars = format.chars();
++    let mut before = ' ';
++    while let Some(ch) = chars.next() {
++        let written = match ch {
++            '"' => chars.by_ref().take_while(|c| *c != '"').any(char::is_numeric),
++            '\\' | '*' | '_' => chars.next().is_some_and(char::is_numeric),
++            '[' => {
++                let inside: String = chars.by_ref().take_while(|c| *c != ']').collect();
++                inside.strip_prefix('$').is_some_and(|sign| sign.split('-').next().unwrap_or_default().chars().any(char::is_numeric))
++            }
++            // The digits of a second: `ss.000`.
++            '0' => !matches!(before, '.' | '0'),
++            _ => ch.is_numeric(),
++        };
++        if written {
++            return true;
++        }
++        before = ch;
++    }
++    false
++}
++
++/// An empty workbook to read words and write values out in, apart from any the person has.
++fn paper(system: DateSystem) -> Workbook {
++    let mut paper = Workbook::new();
++    paper.date_system = system;
++    paper
++}
++
++/// What a cell pasted from `words` holds, and its number format, where they are read in `written`;
++/// `None` for a formula, or for nothing.
++fn reads(words: &str, written: Reading, paper: &mut Workbook) -> Option<(Value, String)> {
++    let cell = pasted_cell(words, 0, CellRef::new(0, 0), paper, written, true).ok()??;
++    if cell.formula.is_some() {
++        return None;
++    }
++    let format = paper.styles.get(cell.style).num_fmt.as_str().to_string();
++    Some((cell.value, format))
++}
++
++/// A paste's words as the copy they came from left them.
++pub(super) struct Copied {
++    /// What the words are written in.
++    pub written: Reading,
++    cells: HashMap<(usize, usize), Held>,
++    sure: bool,
++    paper: Workbook,
++    /// Days between the date systems of the two workbooks.
++    apart: f64,
++}
++
++/// What `edit.paste`'s parameters say of the copy its `words` came from: the host's `record`, if it
++/// is of these words, or the mark alone, given as `mark` or in the `html`.
++pub(super) fn of(p: &Json, words: &str, system: DateSystem) -> Option<Copied> {
++    let mark = str_param(p, "mark").or_else(|| str_param(p, "html").and_then(mark_in));
++    let alone = || {
++        let written = mark.and_then(written_in)?;
++        Some(Copied { written, cells: HashMap::new(), sure: false, paper: paper(system), apart: 0.0 })
++    };
++    let Some(kept) = str_param(p, "record").filter(|r| r.len() <= MAX_RECORD).and_then(|r| serde_json::from_str::<Json>(r).ok()) else {
++        return alone();
++    };
++    let said = |key: &str| kept.get(key).and_then(Json::as_str);
++    if said("words") != Some(print_of(words).as_str()) || mark.is_some() && mark != said("mark") {
++        return alone();
++    }
++    let Some(written) = said("mark").and_then(written_in) else { return alone() };
++    let from = if kept.get("date1904").and_then(Json::as_bool) == Some(true) { DateSystem::D1904 } else { DateSystem::D1900 };
++    let formats: Vec<&str> =
++        kept.get("formats").and_then(Json::as_array).map(|f| f.iter().map(|f| f.as_str().unwrap_or("General")).collect()).unwrap_or_default();
++    let cells = kept.get("cells").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default();
++    let cells = cells.iter().take(MAX_CELLS as usize).filter_map(|cell| {
++        let place = |n: usize| cell.get(n).and_then(Json::as_u64).and_then(|n| usize::try_from(n).ok());
++        let value = cell.get(3)?.as_str()?;
++        let value = match cell.get(2)?.as_str()? {
++            "n" => Value::Number(value.parse::<f64>().ok().filter(|n| n.is_finite())?),
++            "b" => Value::Bool(value == "true"),
++            "t" => Value::text(value),
++            _ => return None,
++        };
++        Some(((place(0)?, place(1)?), Held { value, format: (*formats.get(place(4)?)?).to_string() }))
++    });
++    let days = |system| if system == DateSystem::D1904 { 1462.0 } else { 0.0 };
++    // A copy too large for HTML has no mark to show, and its words are too many to be another's.
++    let sure = mark.is_some() || kept.get("rich").and_then(Json::as_bool) == Some(false);
++    Some(Copied { written, cells: cells.collect(), sure, paper: paper(from), apart: days(from) - days(system) })
++}
++
++impl Copied {
++    /// The cell for the words at a row and column of the copy, where they alone wouldn't read back
++    /// as what was copied; `None`, and they are read. It keeps the style of the cell it goes into,
++    /// which takes the number format where it has none of its own.
++    pub(super) fn cell(&mut self, at: (usize, usize), words: &str, sheet: usize, to: CellRef, wb: &mut Workbook) -> Option<Cell> {
++        let held = self.cells.remove(&at)?;
++        let read = reads(words, self.written, &mut self.paper);
++        if !held.stands(words, read.as_ref().map(|(v, _)| v), self.written, self.sure, &self.paper) {
++            return None;
++        }
++        let style = wb.sheet(sheet).map(|sh| sh.style_id(to)).unwrap_or_default();
++        let has = wb.styles.get(style).num_fmt.as_str();
++        if has == "@" {
++            return None;
++        }
++        let value = match held.value {
++            Value::Number(n) if NumberFormat::parse_cached(&held.format).is_date() => Value::number(n + self.apart),
++            value => value,
++        };
++        let style =
++            if has == "General" && held.format != "General" { wb.styles.derive(style, |s| s.num_fmt = NumFmt::new(&held.format)) } else { style };
++        Some(Cell { style, ..Cell::value(value) })
++    }
++}
+diff --git a/crates/engine/src/io.rs b/crates/engine/src/io.rs
+index 4a6c8ba..e559d3c 100644
+--- a/crates/engine/src/io.rs
++++ b/crates/engine/src/io.rs
+@@ -746,7 +746,7 @@ fn merge_index(sh: &Sheet, rect: RangeRef) -> Option<std::collections::HashMap<C
+ 
+ /// An HTML fragment for the same range as `plain_text`, previously produced by
+ /// `display::range_text`. Large copies keep plain text only; never return a partial table.
+-pub(crate) fn range_html(wb: &Workbook, sheet: usize, r: RangeRef, plain_text: &str) -> Option<String> {
++pub(crate) fn range_html(wb: &Workbook, sheet: usize, r: RangeRef, plain_text: &str, mark: Option<&str>) -> Option<String> {
+     let r = crate::display::clipboard_range(r);
+     if r.count() > CLIPBOARD_HTML_MAX_CELLS || plain_text.len() > CLIPBOARD_HTML_MAX_BYTES {
+         return None;
+@@ -754,7 +754,13 @@ pub(crate) fn range_html(wb: &Workbook, sheet: usize, r: RangeRef, plain_text: &
+     let sh = wb.sheet(sheet)?;
+     let merges = merge_index(sh, r)?;
+     let mut out = ClipboardHtml(String::new());
+-    write!(out, "<table{} style=\"border-collapse:collapse;font-family:Calibri,Carlito,Arial,sans-serif;font-size:11pt\">", table_dir(sh)).ok()?;
++    write!(
++        out,
++        "<table{}{} style=\"border-collapse:collapse;font-family:Calibri,Carlito,Arial,sans-serif;font-size:11pt\">",
++        mark.map(crate::cmd::edit::mark_attribute).unwrap_or_default(),
++        table_dir(sh)
++    )
++    .ok()?;
+     for row in r.start.row..=r.end.row {
+         if sh.is_row_hidden(row) {
+             continue;
+diff --git a/crates/engine/src/io/tests.rs b/crates/engine/src/io/tests.rs
+index eb8a167..b269afc 100644
+--- a/crates/engine/src/io/tests.rs
++++ b/crates/engine/src/io/tests.rs
+@@ -15,7 +15,7 @@ fn book(rtl: bool, cells: &[(&str, gridcraft_core::Value, gridcraft_model::HAlig
+ 
+ fn copied(wb: &Workbook, range: &str) -> String {
+     let r = RangeRef::parse(range).unwrap();
+-    range_html(wb, 0, r, &crate::display::range_text(wb, 0, r)).unwrap()
++    range_html(wb, 0, r, &crate::display::range_text(wb, 0, r), None).unwrap()
+ }
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -1050,7 +1050,7 @@ fn html_merge_lookups_and_spans_stay_bounded() {
+     let sh = wb.sheet_mut(0).unwrap();
+     sh.merges = vec![RangeRef::new(CellRef::new(0, 0), CellRef::new(2, 1)); 100];
+     assert!(to_html(&wb, 0).is_err());
+-    assert!(range_html(&wb, 0, RangeRef::parse("A1:B3").unwrap(), "").is_none());
++    assert!(range_html(&wb, 0, RangeRef::parse("A1:B3").unwrap(), "", None).is_none());
+ }
+ 
+ /// Thousands of pictures over thousands of custom rows: each is placed through a row index.
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 47df019..b368028 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7446,6 +7446,7 @@ fn a_script_cannot_switch_windows() {
+ 
+ mod chart_data;
+ mod controls;
++mod copied;
+ mod equation;
+ mod formula_bar_values;
+ mod json_golden;
+diff --git a/crates/engine/src/tests/copied.rs b/crates/engine/src/tests/copied.rs
+new file mode 100644
+index 0000000..7d320e1
+--- /dev/null
++++ b/crates/engine/src/tests/copied.rs
+@@ -0,0 +1,216 @@
++//! Cells copied in one workbook and pasted in another, whose words are read otherwise: they keep
++//! their values, the clipboard gets none that doesn't show, and a record says only what shows.
++
++use gridcraft_core::{CellRef, Value};
++use serde_json::{Value as Json, json};
++
++use super::s;
++use crate::Session;
++
++const SIX: [&str; 6] = ["en-US", "en-GB", "ko-KR", "ja-JP", "de-DE", "fr-FR"];
++
++/// What a row of cells holds and the format of each: a day, numbers, a time, both, an amount, a
++/// rounded number, digits kept as text, a truth value, text a formula begins like.
++const CELLS: [(&str, &str); 12] = [
++    ("43862", "m/d/yyyy"),
++    ("43862", "dd/mm/yyyy"),
++    ("1.5", "General"),
++    ("-1234.5", "#,##0.00"),
++    ("0.125", "0.0%"),
++    ("0.625", "h:mm AM/PM"),
++    ("43862.625", "m/d/yyyy h:mm"),
++    ("1234", "[$₩-412]#,##0"),
++    ("1.2345", "0.00"),
++    ("'007", "General"),
++    ("TRUE", "General"),
++    ("'=1+1", "General"),
++];
++
++fn cell(n: usize, row: usize) -> String {
++    format!("{}{row}", gridcraft_core::col_to_letters(n as u32))
++}
++
++fn value(s: &Session, cell: &str) -> Value {
++    s.doc().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap())
++}
++
++fn held(s: &Session, cell: &str) -> Value {
++    value(s, cell)
++}
++
++/// A workbook of `own` region, or of none, that a person of `person`'s has open.
++fn book(own: Option<&str>, person: &str) -> Session {
++    let mut s = s();
++    s.execute("app.region", json!({"region": person})).unwrap();
++    if let Some(own) = own {
++        s.execute("file.region", json!({"region": own})).unwrap();
++    }
++    for (n, (input, format)) in CELLS.iter().enumerate() {
++        s.execute("home.numberFormat", json!({"range": cell(n, 1), "format": format})).unwrap();
++        s.execute("cell.set", json!({"cell": cell(n, 1), "input": input})).unwrap();
++    }
++    s
++}
++
++/// What a person's copy gives: the region the workbook shows in, the HTML and the record.
++fn copy(s: &mut Session, range: &str) -> Json {
++    let region = s.doc().unwrap().wb.region.tag;
++    s.execute("edit.copy", json!({"range": range, "html": true, "record": true, "region": region})).unwrap()
++}
++
++/// A paste of it by a person, with what of it `with` names.
++fn paste(s: &mut Session, at: &str, copied: &Json, with: &[&str]) {
++    let region = s.doc().unwrap().wb.region.tag;
++    let mut p = json!({"at": at, "text": copied["text"], "region": region, "invalid": "keep"});
++    for key in with {
++        p[*key] = copied[*key].clone();
++    }
++    s.execute("edit.paste", p).unwrap();
++}
++
++#[test]
++fn cells_keep_their_values_from_a_workbook_of_any_region_to_one_of_any() {
++    let regions = SIX.iter().map(|region| Some(*region)).chain([None]);
++    let books: Vec<(Option<&str>, &str)> = regions.flat_map(|own| ["ko-KR", "de-DE"].map(|person| (own, person))).collect();
++    for (from, copier) in &books {
++        let mut source = book(*from, copier);
++        let copied = copy(&mut source, "A1:L1");
++        for (to, paster) in &books {
++            let mut target = book(*to, paster);
++            for (row, with) in [(5, &["html", "record"][..]), (7, &["record"][..])] {
++                paste(&mut target, &cell(0, row), &copied, with);
++                for n in 0..CELLS.len() {
++                    let (was, is) = (value(&source, &cell(n, 1)), value(&target, &cell(n, row)));
++                    // Of the words alone it isn't sure they are this copy's: a number they round, and a day they read
++                    // as another there, are taken as they say.
++                    let was = match n {
++                        1 if !with.contains(&"html") && *from == Some("en-US") => Value::number(43832.0),
++                        8 if !with.contains(&"html") => Value::number(1.23),
++                        _ => was,
++                    };
++                    assert_eq!(is, was, "{:?} from {from:?} ({copier}) to {to:?} ({paster}), {with:?}: {}", CELLS[n], copied["text"]);
++                }
++                assert!(target.doc().unwrap().wb.active().unwrap().cell(CellRef::parse(&cell(11, row)).unwrap()).unwrap().formula.is_none());
++            }
++        }
++    }
++}
++
++#[test]
++fn the_html_alone_says_the_region_the_words_are_in() {
++    let mut german = book(Some("de-DE"), "ko-KR");
++    let copied = copy(&mut german, "A1:I1");
++    let mut korean = book(Some("ko-KR"), "de-DE");
++    paste(&mut korean, "A5", &copied, &["html"]);
++    let row: Vec<Value> = (0..9).map(|n| value(&korean, &cell(n, 5))).collect();
++    let numbers = [43862.0, 43862.0, 1.5, -1234.5, 0.125, 0.625, 43862.625];
++    assert_eq!(row[..7], numbers.map(Value::number));
++    assert_eq!(row[8], Value::number(1.23));
++}
++
++#[test]
++fn the_clipboard_gets_no_value_that_does_not_show() {
++    let mut s = book(Some("ko-KR"), "ko-KR");
++    let plain = s.execute("edit.copy", json!({"range": "A1:L1", "html": true, "region": "ko-KR"})).unwrap();
++    assert!(plain.get("record").is_none(), "only when asked for");
++    let copied = copy(&mut s, "A1:L1");
++    assert_eq!(copied["text"], plain["text"]);
++    let html = copied["html"].as_str().unwrap();
++    let mark = crate::cmd::edit::mark_in(html).unwrap();
++    assert!(mark.ends_with(" ko-KR"), "{mark}");
++    assert_eq!(html.replace(&crate::cmd::edit::mark_attribute(mark), ""), plain["html"].as_str().unwrap());
++    assert!(!html.contains("1.2345") && !html.contains("43862"), "{html}");
++    // The record has cells that show alone: none of a hidden row or column, no formula, no text that isn't there.
++    for (at, input, format) in
++        [("A3", "5.4321", "0.0"), ("B3", "6.4321", "0.0"), ("C3", "7.4321", ";;;"), ("D3", "=A3*2", "0.0"), ("A4", "8.4321", "0.0")]
++    {
++        s.execute("cell.set", json!({"cell": at, "input": input})).unwrap();
++        s.execute("home.numberFormat", json!({"range": at, "format": format})).unwrap();
++    }
++    s.execute("home.hideColumns", json!({"cols": "B:B"})).unwrap();
++    s.execute("home.hideRows", json!({"rows": "4:4"})).unwrap();
++    let copied = copy(&mut s, "A3:D4");
++    let record: Json = serde_json::from_str(copied["record"].as_str().unwrap()).unwrap();
++    assert_eq!(record["cells"], json!([[0, 0, "n", "5.4321", 0], [0, 3, "n", "10.8642", 0]]), "{record}");
++}
++
++#[test]
++fn a_formula_goes_as_its_value() {
++    let mut s = book(Some("en-US"), "en-US");
++    s.execute("cell.set", json!({"cell": "A3", "input": "=C1/4"})).unwrap();
++    let copied = copy(&mut s, "A3");
++    let mut german = book(Some("de-DE"), "en-US");
++    paste(&mut german, "A5", &copied, &["html", "record"]);
++    assert_eq!(value(&german, "A5"), Value::number(0.375));
++    assert!(german.doc().unwrap().wb.active().unwrap().cell(CellRef::parse("A5").unwrap()).unwrap().formula.is_none());
++}
++
++#[test]
++fn a_record_that_says_something_else_than_the_words_is_not_taken() {
++    let mut source = book(Some("en-US"), "en-US");
++    for (shown, value, format) in [
++        ("100", "5", "\"100\""),
++        ("100", "5", "\\1\\0\\0"),
++        ("5", "-5", "0;0"),
++        ("-5", "5", "\\-0"),
++        ("1,235", "1234567", "#,##0,"),
++        ("1.23", "1.29", "0.00"),
++        ("5%", "5", "0\"%\""),
++        ("2020-02-01", "20200201", "0000-00-00"),
++        ("2020-02-01", "5", "\"2020-02-01\""),
++        ("2020-02-01", "5", "yyyy\"2020-02-01\""),
++        ("15:30", "1530", "0\":\"00"),
++        ("words", "5", "\"words\""),
++        ("1.5", "15", "0\".\"0"),
++    ] {
++        source.execute("edit.clearAll", json!({"range": "A3"})).unwrap();
++        source.execute("cell.set", json!({"cell": "A3", "input": format!("'{shown}")})).unwrap();
++        let mut copied = copy(&mut source, "A3");
++        let honest = {
++            let mut target = book(Some("en-US"), "en-US");
++            let words = json!({"text": copied["text"]});
++            paste(&mut target, "A5", &words, &[]);
++            held(&target, "A5")
++        };
++        let mut record: Json = serde_json::from_str(copied["record"].as_str().unwrap()).unwrap();
++        record["formats"] = json!([format]);
++        record["cells"] = json!([[0, 0, "n", value, 0]]);
++        copied["record"] = json!(record.to_string());
++        let mut target = book(Some("en-US"), "en-US");
++        paste(&mut target, "A5", &copied, &["html", "record"]);
++        assert_eq!(held(&target, "A5"), honest, "{shown} as {value} in {format}");
++    }
++    // Text that isn't the words, and a record of other words.
++    source.execute("cell.set", json!({"cell": "A3", "input": "'007"})).unwrap();
++    let copied = copy(&mut source, "A3");
++    let mut other = copied.clone();
++    other["record"] = json!(copied["record"].as_str().unwrap().replace("\"007\"", "\"008\""));
++    let mut target = book(Some("en-US"), "en-US");
++    paste(&mut target, "A5", &other, &["html", "record"]);
++    assert_eq!(value(&target, "A5"), Value::number(7.0));
++    paste(&mut target, "A5", &copied, &["html", "record"]);
++    assert_eq!(value(&target, "A5"), Value::text("007"));
++    let mut words = copied.clone();
++    words["text"] = json!("008");
++    paste(&mut target, "A5", &words, &["html", "record"]);
++    assert_eq!(value(&target, "A5"), Value::number(8.0));
++}
++
++#[test]
++fn numbers_that_only_look_like_days_or_calls_keep_what_they_are() {
++    let mut source = book(Some("ko-KR"), "ko-KR");
++    for (at, input, format) in [
++        ("A3", "1012345678", "000-0000-0000"),
++        ("B3", "0", "_-* #,##0_-;-* #,##0_-;_-* \"-\"_-"),
++        ("C3", "43862", "mmm"),
++        ("D3", "-3.456", "0.0;(0.0)"),
++    ] {
++        source.execute("cell.set", json!({"cell": at, "input": input})).unwrap();
++        source.execute("home.numberFormat", json!({"range": at, "format": format})).unwrap();
++    }
++    let copied = copy(&mut source, "A3:D3");
++    let mut target = book(Some("de-DE"), "ko-KR");
++    paste(&mut target, "A5", &copied, &["html", "record"]);
++    let row = ["A5", "B5", "C5", "D5"].map(|at| value(&target, at));
++    assert_eq!(row, [1_012_345_678.0, 0.0, 43862.0, -3.456].map(Value::number));
++}
+diff --git a/crates/ui-egui/src/app/clipboard.rs b/crates/ui-egui/src/app/clipboard.rs
+index d7aece4..6f54077 100644
+--- a/crates/ui-egui/src/app/clipboard.rs
++++ b/crates/ui-egui/src/app/clipboard.rs
+@@ -6,12 +6,17 @@ impl SheetApp {
+     pub fn copy_to_clipboard(&mut self, ctx: &egui::Context, command: &str) {
+         // Only ask the engine for HTML when the host can publish it. The text is the cells as they
+         // show in the workbook's region, which a paste here reads back.
+-        let params = json!({"html": self.services.copy_html.is_some(), "region": self.clipboard_region()});
++        // What the words don't say of the cells is kept for the other windows apart from them.
++        let params =
++            json!({"html": self.services.copy_html.is_some(), "record": self.services.keep_copied.is_some(), "region": self.clipboard_region()});
+         let result = match self.run_command(command, params) {
+             Ok(result) => result,
+             Err(e) => return self.alert(e),
+         };
+         let Some(text) = result.get("text").and_then(Json::as_str) else { return };
++        if let (Some(keep), Some(record)) = (&mut self.services.keep_copied, result.get("record").and_then(Json::as_str)) {
++            keep(record);
++        }
+         // The system clipboard gets this copy, so its text decides what Paste pastes.
+         self.clipboard_text_at_copy = None;
+         self.cut_text = (command == "edit.cut").then(|| text.replace("\r\n", "\n"));
+@@ -41,12 +46,14 @@ impl SheetApp {
+         } else {
+             self.cut_text = None;
+         }
+-        // A paste held for a later pass reads the HTML the clipboard had along with it then.
+-        let html = self.held_paste_html(&text).unwrap_or_else(|| self.services.paste_html.as_mut().and_then(|read| read()));
++        // A paste held for a later pass has what the clipboard had along with it then.
++        let with = self.came_with(&text);
+         // Read as if typed in the workbook's region, a formula that doesn't parse kept as typed.
+         let mut params = json!({"text": text, "region": self.clipboard_region(), "invalid": "keep"});
+-        if let Some(html) = html {
+-            params["html"] = Json::String(html);
++        for (key, value) in [("html", with.html), ("mark", with.copied.mark), ("record", with.copied.record)] {
++            if let Some(value) = value {
++                params[key] = Json::String(value);
++            }
+         }
+         self.run_or_alert("edit.paste", params);
+     }
+diff --git a/crates/ui-egui/src/app/input.rs b/crates/ui-egui/src/app/input.rs
+index fb6641c..a6a1f65 100644
+--- a/crates/ui-egui/src/app/input.rs
++++ b/crates/ui-egui/src/app/input.rs
+@@ -32,15 +32,19 @@ impl SheetApp {
+     }
+ }
+ 
+-/// A held paste's text, and the HTML the clipboard had along with it as it came.
+-type PasteHtml = (String, Option<String>);
++/// What the clipboard had along with a paste's text as it came: its HTML, and which copy it is of.
++#[derive(Default)]
++pub(crate) struct CameWith {
++    pub html: Option<String>,
++    pub copied: crate::services::Copied,
++}
+ 
+-/// One window's held keyboard events, in the order they came, and the HTML of the pastes among
+-/// them.
++/// One window's held keyboard events, in the order they came, and what came with the text of the
++/// pastes among them.
+ #[derive(Default)]
+ struct Held {
+     events: Vec<egui::Event>,
+-    html: Vec<PasteHtml>,
++    pastes: Vec<(String, CameWith)>,
+ }
+ 
+ /// Keyboard input passes left for their window's next pass ([`SheetApp::hold_keys`]).
+@@ -48,8 +52,8 @@ struct Held {
+ pub(crate) struct HeldKeys {
+     /// By the workbook window they were typed in, whichever native window draws it next.
+     windows: std::collections::HashMap<Option<u64>, Held>,
+-    /// The HTML of the held pastes the window drawn now took back, for the paste that uses it.
+-    replayed: Vec<PasteHtml>,
++    /// What came with the held pastes the window drawn now took back, for the paste that uses it.
++    replayed: Vec<(String, CameWith)>,
+ }
+ 
+ /// What is typed, pressed, pasted (text or a picture) or composed.
+@@ -95,8 +99,8 @@ impl SheetApp {
+     }
+ 
+     /// Holds the keyboard events at the places in this pass's input that `pick` takes for this
+-    /// window's next pass. A paste among them keeps the HTML the clipboard has along with its text
+-    /// now: by its turn, the clipboard may hold something else.
++    /// window's next pass. A paste among them keeps what the clipboard has along with its text now:
++    /// by its turn, the clipboard may hold something else.
+     pub(crate) fn hold_keys_where(&mut self, ctx: &egui::Context, pick: impl Fn(usize) -> bool) {
+         let events: Vec<egui::Event> = ctx.input_mut(|i| {
+             let (held, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut i.events).into_iter().enumerate().partition(|(n, e)| is_keyboard(e) && pick(*n));
+@@ -106,18 +110,17 @@ impl SheetApp {
+         if events.is_empty() {
+             return;
+         }
+-        let mut html = Vec::new();
++        let mut pastes = Vec::new();
+         for event in &events {
+             if let egui::Event::Paste(text) = event {
+-                // Held again, it keeps the HTML it came with.
+-                let came_with = self.held_paste_html(text).unwrap_or_else(|| self.services.paste_html.as_mut().and_then(|read| read()));
+-                html.push((text.clone(), came_with));
++                // Held again, it keeps what it came with.
++                pastes.push((text.clone(), self.came_with(text)));
+             }
+         }
+         // Ahead of what an earlier split of this pass held: they came after these.
+         let held = self.held_keys.windows.entry(self.ui_window).or_default();
+         held.events.splice(0..0, events);
+-        held.html.splice(0..0, html);
++        held.pastes.splice(0..0, pastes);
+         ctx.request_repaint();
+     }
+ 
+@@ -135,17 +138,22 @@ impl SheetApp {
+         let drawn = |w: &Option<u64>| *w == here || native && w.and_then(|w| session.window(w)).is_some_and(|w| !w.hidden);
+         self.held_keys.windows.retain(|w, _| drawn(w));
+         let held = self.held_keys.windows.remove(&here).unwrap_or_default();
+-        self.held_keys.replayed = held.html;
++        self.held_keys.replayed = held.pastes;
+         if !held.events.is_empty() {
+             ctx.input_mut(|i| drop(i.events.splice(0..0, held.events)));
+         }
+     }
+ 
+-    /// The HTML the clipboard had along with `text` when this pass's window held a paste of it,
++    /// What the clipboard has along with `text`, or had when this pass's window held a paste of it,
+     /// taken by the paste that uses it.
+-    pub(crate) fn held_paste_html(&mut self, text: &str) -> Option<Option<String>> {
+-        let n = self.held_keys.replayed.iter().position(|(t, _)| t == text)?;
+-        Some(self.held_keys.replayed.remove(n).1)
++    pub(crate) fn came_with(&mut self, text: &str) -> CameWith {
++        if let Some(n) = self.held_keys.replayed.iter().position(|(t, _)| t == text) {
++            return self.held_keys.replayed.remove(n).1;
++        }
++        CameWith {
++            html: self.services.paste_html.as_mut().and_then(|read| read()),
++            copied: self.services.copied.as_mut().map(|read| read()).unwrap_or_default(),
++        }
+     }
+ 
+     /// Whether keys a pass held still wait for a later one: input not yet applied.
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 92caeb8..f9e7f0d 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -87,7 +87,7 @@ mod services;
+ mod state;
+ 
+ pub use clock::{monotonic_ms, now_ms};
+-pub use services::{Chrome, Inbox, Services};
++pub use services::{Chrome, Copied, Inbox, Services};
+ pub use state::{NoticeKind, OpenWindow, SaveAnswer, SheetView};
+ pub mod desktop_theme;
+ 
+diff --git a/crates/ui-egui/src/services.rs b/crates/ui-egui/src/services.rs
+index 20b8da8..66209c8 100644
+--- a/crates/ui-egui/src/services.rs
++++ b/crates/ui-egui/src/services.rs
+@@ -28,6 +28,11 @@ pub struct Services {
+     /// source spreadsheet recorded as numbers stay numbers ("Rp10,000.00" → 10000). `None` from
+     /// the host pastes the plain text alone.
+     pub paste_html: Option<Box<dyn FnMut() -> Option<String>>>,
++    /// Keep a copy's record (`edit.copy`'s `record`) for the other windows of GridCraft, over the
++    /// last one: what the clipboard's words don't say of the cells, kept where only GridCraft reads.
++    pub keep_copied: Option<Box<dyn FnMut(&str)>>,
++    /// What came with the words last pasted: the mark in their HTML, and the record kept last.
++    pub copied: Option<Box<dyn FnMut() -> Copied>>,
+     /// Read the system clipboard's plain text for the ribbon and menu Paste commands (Cmd/Ctrl+V
+     /// gets it from egui's `Event::Paste`). `None` from the host, or no service (web), pastes
+     /// GridCraft's own clipboard.
+@@ -46,6 +51,13 @@ pub struct Services {
+     pub print: Option<PrintPdf>,
+ }
+ 
++/// Which copy pasted words are of, for `edit.paste`: its `mark` and `record`.
++#[derive(Clone, Debug, Default)]
++pub struct Copied {
++    pub mark: Option<String>,
++    pub record: Option<String>,
++}
++
+ /// Shared queue of files read asynchronously (browser file picker, drag and drop).
+ pub type Inbox = std::sync::Arc<std::sync::Mutex<Vec<(String, Vec<u8>)>>>;
+ 
+diff --git a/crates/ui-egui/tests/it/clipboard.rs b/crates/ui-egui/tests/it/clipboard.rs
+index 38c6ea2..2e847b6 100644
+--- a/crates/ui-egui/tests/it/clipboard.rs
++++ b/crates/ui-egui/tests/it/clipboard.rs
+@@ -28,6 +28,10 @@ fn harness(services: Services) -> egui_kittest::Harness<'static, SheetApp> {
+     h
+ }
+ 
++fn key(key: egui::Key) -> Event {
++    Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }
++}
++
+ #[test]
+ fn copy_and_cut_publish_html_and_text_without_overwriting_rich_clipboard() {
+     for event in [Event::Copy, Event::Cut] {
+@@ -101,6 +105,44 @@ fn pasting_reads_the_clipboard_html_for_the_numbers_behind_the_text() {
+     assert_eq!(value, Some(gridcraft_engine::core::Value::number(10000.0)));
+ }
+ 
++#[test]
++fn a_copy_leaves_a_record_for_the_paste_in_another_window() {
++    // A number shown rounded, copied in a German workbook, is the number it was in an American one: the record is kept
++    // by the host, not put on the clipboard, and its paste, held for the next pass by a key before it, gets it too.
++    let (clip, kept) = (Rc::new(RefCell::new((String::new(), String::new()))), Rc::new(RefCell::new(String::new())));
++    let (to_clip, to_keep) = (clip.clone(), kept.clone());
++    let mut from = harness(Services {
++        copy_html: Some(Box::new(move |html, text| {
++            *to_clip.borrow_mut() = (html.to_string(), text.to_string());
++            Ok(())
++        })),
++        keep_copied: Some(Box::new(move |record| *to_keep.borrow_mut() = record.to_string())),
++        ..Default::default()
++    });
++    from.state_mut().run("file.region", json!({"region": "de-DE"})).unwrap();
++    from.state_mut().run("cell.set", json!({"cell": "A1", "input": "1.2345"})).unwrap();
++    from.state_mut().run("home.numberFormat", json!({"range": "A1", "format": "0.00"})).unwrap();
++    from.state_mut().run("selection.set", json!({"range": "A1"})).unwrap();
++    from.input_mut().events.push(Event::Copy);
++    from.step();
++    let (html, text) = clip.borrow().clone();
++    assert_eq!(text, "1,23\n");
++    assert!(!html.contains("1.2345") && !html.contains("2345"), "{html}");
++    let (mark, record) = (gridcraft_engine::cmd::edit::mark_in(&html).map(str::to_string), kept.borrow().clone());
++    for keys in [vec![], vec![Event::Text("x".into()), key(egui::Key::Enter)]] {
++        let came = gridcraft_ui_egui::Copied { mark: mark.clone(), record: Some(record.clone()) };
++        let mut to = harness(Services { copied: Some(Box::new(move || came.clone())), ..Default::default() });
++        to.state_mut().run("file.region", json!({"region": "en-US"})).unwrap();
++        to.state_mut().run("selection.set", json!({"cell": "D5"})).unwrap();
++        let row = if keys.is_empty() { 4 } else { 5 };
++        to.input_mut().events.extend(keys);
++        to.input_mut().events.push(Event::Paste(text.clone()));
++        to.run_steps(5);
++        let value = to.state().session.active().and_then(|d| d.wb.active().map(|s| s.value(CellRef::new(row, 3))));
++        assert_eq!(value, Some(Value::number(1.2345)));
++    }
++}
++
+ #[test]
+ fn copying_multiple_areas_copies_lined_up_areas_and_explains_the_rest() {
+     // Issue #348: lined-up areas copy as one block; others get Excel's message instead of nothing.

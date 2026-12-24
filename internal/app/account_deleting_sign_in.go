@@ -15,7 +15,9 @@ import (
 // trying the address that it has an account. Each way in answers in its own
 // words for an account it doesn't know: a password's no match
 // (accountBeingDeletedFailure), a passkey's start again, a device code's
-// code the server didn't give, a confirmation link's expired link.
+// code the server didn't give, a confirmation link's expired link, a sign-in
+// provider's or a company's single sign-on's completion that is no good any
+// more, and the 2-step code's login that ended.
 var errAccountBeingDeleted = errors.New(errorCodeInvalidCredentials)
 
 // accountBeingDeletedFailure is a password sign-in's answer for an address

@@ -119,8 +119,8 @@ func (said hostSays) here(ctx context.Context, id string) int64 {
 	return 0
 }
 
-// slackbot is the ID a host's Slackbot goes by here: one of that server's,
-// never this one's own.
+// slackbot is the ID a host's own bot goes by here: one of that server's, never
+// this one's own.
 const slackbot = "UTHEIRSLACKBOT"
 
 // who is whom the host names as having done something: one of its people —

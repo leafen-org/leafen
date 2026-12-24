@@ -1,11 +1,11 @@
 {
   "partial": "يتم البحث في بعض المستندات هنا جزئياً فقط",
-  "searchPlaceholder": "البحث في {{workspace}}...",
+  "searchPlaceholder": "البحث في {{workspace}}…",
   "scope": {
     "label": "كل مساحات العمل",
     "tip": "البحث في كل مساحة عمل تنتمي إليها",
     "narrowed": "عامل تصفية يحصر هذا البحث في مساحة العمل هذه",
-    "placeholder": "البحث في كل مساحات العمل..."
+    "placeholder": "البحث في كل مساحات العمل…"
   },
   "quickFind": "البحث في Leafen",
   "closeSearch": "إغلاق البحث",
@@ -13,27 +13,27 @@
   "sections": {
     "recentlyViewed": "تمت مشاهدتها مؤخراً",
     "pages": "الصفحات",
-    "favorites": "المفضلات",
+    "favorites": "المفضّلات",
     "results": "النتائج"
   },
-  "searchingDetail": "جارٍ البحث...",
-  "searchingPageContent": "جارٍ البحث في محتوى الصفحات...",
+  "searchingDetail": "جارٍ البحث…",
+  "searchingPageContent": "جارٍ البحث في محتوى الصفحات…",
   "indexBacklog": "لا تزال بعض التغييرات الأخيرة قيد الفهرسة وقد لا تظهر بعد.",
-  "noPagesFound": "لم يتم العثور على صفحات",
+  "noPagesFound": "لا توجد صفحات",
   "contentState": {
     "label": "المحتوى",
-    "active": "كل الصفحات (باستثناء المؤرشفة)",
-    "archived": "الصفحات التي تمت أرشفتها فقط",
-    "all": "كل الصفحات (بما في ذلك المؤرشفة)",
-    "verified": "الصفحات التي تم التحقق منها فقط"
+    "active": "كل الصفحات (عدا المؤرشفة)",
+    "archived": "المؤرشفة فقط",
+    "all": "كل الصفحات (بما فيها المؤرشفة)",
+    "verified": "الصفحات الموثقة فقط"
   },
   "filters": {
     "label": "عوامل تصفية البحث",
     "titleOnly": "العنوان فقط",
-    "createdBy": "تم الإنشاء بواسطة",
-    "teamspace": "مساحة الفريق",
+    "createdBy": "المنشئ",
+    "teamspace": "مساحة فريق",
     "in": "في",
-    "date": "التاريخ",
+    "date": "تاريخ",
     "sort": "فرز",
     "count": "{{label}} · {{count}}",
     "me": "أنا",
@@ -41,9 +41,9 @@
     "searchPages": "البحث في الصفحات",
     "show": "إظهار عوامل التصفية",
     "hide": "إخفاء عوامل التصفية",
-    "add": "تصفية",
+    "add": "إضافة عامل تصفية",
     "inEmpty": "في",
-    "searchTeamspaces": "البحث عن مساحات الفريق",
+    "searchTeamspaces": "البحث في مساحات الفريق",
     "remove": "إزالة",
     "clearChosen": "مسح",
     "noPages": "لا توجد نتائج",
@@ -53,57 +53,57 @@
   },
   "date": {
     "today": "اليوم",
-    "week": "آخر سبعة أيام",
+    "week": "آخر 7 أيام",
     "month": "آخر 30 يوماً",
     "reset": "إعادة تعيين",
     "fields": {
-      "created": "تم الإنشاء",
-      "edited": "آخر عملية تحرير"
+      "created": "الإنشاء",
+      "edited": "آخر تحرير"
     }
   },
   "sort": {
     "best": "أفضل التطابقات",
-    "edited_desc": "تاريخ آخر تحرير: الأحدث أولاً",
-    "edited_asc": "تاريخ آخر تحرير: الأقدم أولاً",
-    "created_desc": "تم الإنشاء: الأحدث أولاً",
-    "created_asc": "تم الإنشاء: الأقدم أولاً"
+    "edited_desc": "آخر تحرير: الأحدث أولاً",
+    "edited_asc": "آخر تحرير: الأقدم أولاً",
+    "created_desc": "الإنشاء: الأحدث أولاً",
+    "created_asc": "الإنشاء: الأقدم أولاً"
   },
   "databaseBadge": "قاعدة بيانات",
-  "templateBadge": "القالب",
+  "templateBadge": "قالب",
   "currentPage": "الصفحة الحالية",
   "resultsHead": "نتائج البحث",
   "resultsCount": "نتائج البحث ({{count}})",
-  "resultsCountMore": "نتائج البحث (أكثر من {{count}})",
-  "editedAt": "آخر تعديل: {{time}}",
+  "resultsCountMore": "نتائج البحث ({{count}}+)",
+  "editedAt": "آخر تحرير: {{time}}",
   "editedTime": {
     "now": "للتو",
-    "minutes": "منذ {{minutes}} من الدقائق",
-    "hours": "منذ {{hours}} من الساعات",
-    "days": "منذ {{days}} من الأيام"
+    "minutes": "منذ {{minutes}} د",
+    "hours": "منذ {{hours}} س",
+    "days": "منذ {{days}} يوم"
   },
   "highlights": {
-    "label": "النقاط الرئيسية",
-    "show": "إظهار جزء التمييز",
-    "hide": "إخفاء جزء التمييز",
+    "label": "مواضع التطابق",
+    "show": "إظهار لوحة مواضع التطابق",
+    "hide": "إخفاء لوحة مواضع التطابق",
     "copyLink": "نسخ الرابط",
     "copiedLink": "تم نسخ الرابط",
     "open": "فتح"
   },
   "footer": {
     "openInNewTab": "فتح في علامة تبويب جديدة",
-    "commandSearch": "البحث باستخدام الأوامر",
+    "commandSearch": "بحث الأوامر",
     "commandSearchEdit": "انقر لتحرير الاختصار",
     "commandSearchTipHeader": "استخدام البحث في أي مكان",
     "commandSearchTip": "يمكنك البحث في أي وقت، حتى مع تصغير Leafen: اضغط {{shortcut}} أو انقر على <icon></icon> في شريط القوائم."
   },
   "settings": {
     "label": "إعدادات البحث",
-    "keepFilters": "استمرار عوامل التصفية عبر الجلسات"
+    "keepFilters": "حفظ عوامل التصفية بين الجلسات"
   },
   "noResults": {
     "title": "لا توجد نتائج",
-    "inTrash": "قد تحتوي الصفحات المحذوفة على ما تبحث عنه.",
-    "searchTrash": "ابحث في الصفحات المحذوفة"
+    "inTrash": "قد تحتوي الصفحات المحذوفة على ما تبحث عنه",
+    "searchTrash": "البحث في الصفحات المحذوفة"
   },
   "visits": {
     "today": "اليوم",
@@ -122,13 +122,13 @@
     "bookmark": "إشارة مرجعية",
     "embed": "تضمين",
     "table": "جدول",
-    "database": "قاعدة البيانات",
-    "databasePage": "قاعدة البيانات"
+    "database": "قاعدة بيانات",
+    "databasePage": "قاعدة بيانات"
   },
-  "moreFiles_zero": "و{{count}} من الملفات الأخرى",
+  "moreFiles_zero": "و{{count}} ملف آخر",
   "moreFiles_one": "و{{count}} ملف آخر",
-  "moreFiles_two": "و{{count}} من الملفات الأخرى",
-  "moreFiles_few": "و{{count}} من الملفات الأخرى",
-  "moreFiles_many": "و{{count}} من الملفات الأخرى",
-  "moreFiles_other": "و{{count}} من الملفات الأخرى"
+  "moreFiles_two": "و{{count}} ملفات أخرى",
+  "moreFiles_few": "و{{count}} ملفات أخرى",
+  "moreFiles_many": "و{{count}} ملفاً آخر",
+  "moreFiles_other": "و{{count}} ملف آخر"
 }

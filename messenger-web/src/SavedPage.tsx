@@ -1,9 +1,10 @@
-// 저장됨, as Slack's: a page of its own in the conversation's place — the
-// files the reader saved, then the messages, each under the conversation it
-// was said in, read on a page at a time as the list's end comes into view —,
-// read again as it is opened.
+// 저장됨: a page of its own in the conversation's place — the files the reader
+// saved, then the messages, each under the conversation it was said in, read on
+// a page at a time as the list's end comes into view —, read again as it is
+// opened.
 import { useEffect } from "react";
 
+import { AT, ChannelWordsOf } from "./channelMark";
 import { Message, type MessageActions, type ShownMessage } from "./Message";
 import { ReadEnd } from "./ReadEnd";
 import type { Read } from "./useRead";
@@ -31,7 +32,7 @@ export function SavedPage(props: {
         <SavedFiles t={t} none={saved.length === 0} />
         {saved.map((item) => (
           <div key={`${item.channel}-${item.ts}`}>
-            <div className="m-list-where"># {props.channelName(item.channel) ?? item.channelName}</div>
+            <div className="m-list-where"><ChannelWordsOf id={item.channel} said={`# ${AT}`} name={props.channelName(item.channel) ?? item.channelName ?? ""} /></div>
             <Message t={t} language={props.language} message={item} follows={false} actions={{ ...props.actions, onThread: undefined }} names={props.names} />
           </div>
         ))}

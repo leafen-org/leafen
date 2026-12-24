@@ -31,7 +31,7 @@
     "secret": "Секрет",
     "tunnelToken": "Токен тунелю",
     "backupOpener": "Код відновлення або пароль",
-    "accountPassword": "Пароль акаунта",
+    "accountPassword": "Пароль облікового запису",
     "serviceToken": "Токен доступу",
     "servicePassword": "Пароль",
     "serviceKeyValue": "Ключ API",

@@ -1,0 +1,12 @@
+{
+  "pickCell": "Odaberite ćeliju da biste vidjeli njezinu vrijednost",
+  "sheetsLeft": "Pomakni listove ulijevo",
+  "sheetsRight": "Pomakni listove udesno",
+  "unreadable": "Ovaj list nije moguće prikazati ovdje.",
+  "unreadableWhy": "Datoteka je oštećena ili nije Excel radna knjiga.",
+  "noSlides": "Ova prezentacija nema slajdova za prikaz.",
+  "heldChanging": "Ovaj je dokument spremljen za distribuciju pa se ne može uređivati.",
+  "heldCopying": "Ovaj je dokument spremljen za distribuciju pa se ne može uređivati niti se iz njega može kopirati.",
+  "heldPrinting": "Ovaj je dokument spremljen za distribuciju pa se ne može uređivati ni ispisivati.",
+  "heldBoth": "Ovaj je dokument spremljen za distribuciju pa se ne može uređivati ni ispisivati niti se iz njega može kopirati."
+}

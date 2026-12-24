@@ -1,18 +1,20 @@
-// The sidebar's sections, as Slack's: how a section arranges its rows (its
-// sort and filter; its head and menu are SectionHead.tsx's), the two steps of
-// making one ("섹션 만들기" then "대화 추가"), the window deleting one asks
-// with, and the notice with its undo. Sharing a section is left out.
-import { useMemo, useState, type ReactNode } from "react";
+// The sidebar's sections: how a section arranges its rows (its sort and filter;
+// its head and menu are SectionHead.tsx's), the two steps of making one ("섹션
+// 만들기" then "대화 추가"), the window deleting one asks with, and the notice
+// with its undo. Sharing one, and taking one shared, are SectionSharing.tsx's.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { nameOrder } from "./nameOrder";
 import { Confirm } from "./Confirm";
 import { EmojiFace } from "./EmojiFace";
-import { EmojiPicker } from "./EmojiPicker";
+import { EmojiName } from "./EmojiName";
+import "./sharedSection.css";
 import * as I from "./icons";
-import type { Section, SectionFilter, SectionNotice, SectionSort } from "./useSections";
+import type { Section, SectionFilter, SectionSort } from "./useSections";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
-import { Under } from "./Under";
+import { sectionWordsOf } from "./SectionNotice";
 
 /** A sidebar row as a section arranges it. */
 export type SectionItem = {
@@ -20,6 +22,8 @@ export type SectionItem = {
   name: string;
   unread: number;
   mentions: number;
+  // What its row's badge counts.
+  badge: number;
   // Its newest message (unix seconds), for sorting by recent activity.
   latest: number;
   open: boolean;
@@ -33,16 +37,17 @@ export type SectionItem = {
   isPrivate?: boolean;
   online?: boolean;
   node: ReactNode;
+  // Its mark and opening it, as a folded section's "더 많은 대화" lists it.
+  mark?: ReactNode;
+  go?: () => void;
 };
 
-// A conversation quiet this long leaves an "active" section (a guess at
-// Slack's default filter: its length is not shown).
+// A conversation quiet this long leaves an "active" section.
 const QUIET_DAYS = 30;
 
 /** A section's rows filtered and sorted as it says: active ones (or unread,
  * with mentions, all); alphabetical, by recent activity, or by priority
- * (mentions, then unread, then recent — a guess at Slack's). The open row
- * and one with a draft always stay. */
+ * (mentions, then unread, then recent). The open row and one with a draft always stay. */
 export function arrange(items: SectionItem[], sort: SectionSort, filter: SectionFilter, language: string, now = Date.now() / 1000): SectionItem[] {
   const kept = items.filter((item) => {
     if (item.muted && !item.open && item.mentions === 0) return false;
@@ -67,18 +72,18 @@ export const FILTERS: SectionFilter[] = ["active", "unread", "mentions", "all"];
 export const SORT_WORD = { alphabetical: "sort_alphabetical", recent: "sort_recent", priority: "sort_priority" } as const;
 export const FILTER_WORD = { active: "filter_active", unread: "filter_unread", mentions: "filter_mentions", all: "filter_all" } as const;
 
-/** The drag's kind a sidebar row carries: its conversation's ID. */
-export const DRAGGED = "application/x-leafen-conversation";
-
-/** What a folded section's rows hold, said on its head as Slack's: its name
- * bold when one is unread, and how many call on the reader. */
+/** What a folded section's rows hold, said on its head: its name bold when one is unread, and how
+ * many call on the reader. */
 export function folded(rows: SectionItem[]): { bold: boolean; count: number } {
   const waiting = rows.filter((item) => !item.muted);
-  return { bold: waiting.some((item) => item.unread > 0), count: waiting.reduce((sum, item) => sum + (item.direct ? item.unread : item.mentions), 0) };
+  return { bold: waiting.some((item) => item.unread > 0), count: waiting.reduce((sum, item) => sum + item.badge, 0) };
 }
 
-/** Making a section (step one of two: its name, its emoji, how it sorts)
- * or renaming one. */
+/** Making a section (step one of two: its name, its emoji, how it sorts),
+ * taking one shared with the reader (taking), or renaming one: the name's field ringed as it is typed in, Enter in it doing nothing — the
+ * window's button does it. Making one, the button is pressed with no name too, and says the name is
+ * wanted (the field red, the button grey till something is typed); renaming, the field empties at
+ * its ⊗ and Save waits for a change, beside Cancel. */
 export function SectionNameDialog(props: {
   t: Words;
   renaming?: Section;
@@ -86,53 +91,37 @@ export function SectionNameDialog(props: {
   suggested?: { name?: string; emoji?: string; sort?: SectionSort };
   // A section of files: nothing to choose but its name and emoji.
   plain?: boolean;
+  // One shared with the reader, added to their own: the window's title, whether they have one of a
+  // name already, and adding it as it is, beside looking over its conversations first (onDone).
+  taking?: { title: string; taken: (name: string) => boolean; onAdd: (name: string, emoji: string, sort: SectionSort) => void };
   onClose: () => void;
   onDone: (name: string, emoji: string, sort: SectionSort) => void;
 }) {
-  const { t, renaming } = props;
+  const { t, renaming, taking } = props;
   const [name, setName] = useState(renaming?.name ?? props.suggested?.name ?? "");
   const [emoji, setEmoji] = useState(renaming?.emoji ?? props.suggested?.emoji ?? "");
   const [sort, setSort] = useState<SectionSort>(renaming?.sort ?? props.suggested?.sort ?? "alphabetical");
-  const [picking, setPicking] = useState(false);
-  const ready = name.trim() !== "" && (!renaming || name.trim() !== renaming.name || emoji !== renaming.emoji);
+  const [wanting, setWanting] = useState(false);
+  const changed = name.trim() !== "" && (!renaming || name.trim() !== renaming.name || emoji !== renaming.emoji);
+  const done = () => {
+    if (changed) props.onDone(name.trim(), emoji, sort);
+    else if (!renaming) setWanting(true);
+  };
+  const clashes = Boolean(taking?.taken(name.trim()));
+  const title = taking ? taking.title : renaming ? t("sectionRenameTitle") : t("sectionCreateTitle");
   return (
     <div className="m-modal-back" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && props.onClose()}>
-      <form
-        className="m-modal m-section-dialog"
-        role="dialog"
-        aria-label={renaming ? t("sectionRenameTitle") : t("sectionCreateTitle")}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (ready) props.onDone(name.trim(), emoji, sort);
-        }}
-      >
+      <div className={`m-modal m-section-dialog${renaming ? " m-section-rename" : ""}`} role="dialog" aria-label={title}>
         <div className="m-dialog-head">
-          <h2>{renaming ? t("sectionRenameTitle") : t("sectionCreateTitle")}</h2>
+          <h2>{title}</h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
             <I.Close size={20} />
           </button>
         </div>
-        <label className="m-field-label" htmlFor="m-section-name">{t("sectionNameLabel")}</label>
-        <div className="m-name-field m-section-name">
-          <span className="m-menu-holder">
-            <button type="button" className="m-icon-button" aria-label={t("emoji")} onClick={() => setPicking(!picking)}>
-              {emoji ? <EmojiFace name={emoji} /> : <I.Smile size={18} />}
-            </button>
-            {picking && (
-              <Under plain label={t("emoji")} onClose={() => setPicking(false)}>
-                <EmojiPicker
-                  t={t}
-                  onPick={(picked) => {
-                    setEmoji(picked);
-                    setPicking(false);
-                  }}
-                  onClose={() => setPicking(false)}
-                />
-              </Under>
-            )}
-          </span>
-          <input id="m-section-name" autoFocus value={name} maxLength={80} placeholder={t("sectionNamePlaceholder")} onChange={(event) => setName(event.target.value)} />
-        </div>
+        {!renaming && <label className="m-field-label" htmlFor="m-section-name">{t("sectionNameLabel")}</label>}
+        <EmojiName t={t} id="m-section-name" label={t("sectionNameLabel")} placeholder={t("sectionNamePlaceholder")} name={name} emoji={emoji} wanting={wanting || clashes} clears={Boolean(renaming)}
+          onName={(typed) => (setName(typed), setWanting(false))} onEmoji={setEmoji} />
+        {(wanting || clashes) && <p className="m-field-error">{t(clashes ? "sectionNameTaken" : "sectionNameRequired")}</p>}
         {!renaming && !props.plain && (
           <fieldset className="m-section-sort">
             <legend>{t("sectionSortBy")}</legend>
@@ -148,9 +137,13 @@ export function SectionNameDialog(props: {
         )}
         <div className="m-dialog-foot">
           {!renaming && !props.plain && <span className="m-dim">{t("stepOf", { step: 1, steps: 2 })}</span>}
-          <button type="submit" className="m-green" disabled={!ready}>{t(renaming ? "save" : props.plain ? "create" : "sectionCreateNext")}</button>
+          {renaming && <button type="button" className="m-outline" onClick={props.onClose}>{t("cancel")}</button>}
+          {taking && <button type="button" className="m-outline" disabled={!changed || clashes} onClick={() => taking.onAdd(name.trim(), emoji, sort)}>{t("sharedSectionToHome")}</button>}
+          <button type="button" className="m-green" disabled={taking ? !changed || clashes : renaming ? !changed : false} aria-disabled={wanting || undefined} onClick={done}>
+            {t(taking ? "sharedSectionReview" : renaming ? "save" : props.plain ? "create" : "sectionCreateNext")}
+          </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
@@ -158,9 +151,14 @@ export function SectionNameDialog(props: {
 /** A conversation the reader may put in a section. */
 export type Pickable = { id: string; kind: "channel" | "group" | "person"; name: string; isPrivate?: boolean; count?: number };
 
+/** Those a shared section holds that its reader isn't told of: how many it lets them into, and how many not. */
+export type Unnamed = { invited: number; closed: number; onBack: () => void };
+
 /** Putting conversations in a section (step two of making one, or "대화
  * 관리"): a filter by name, all or channels or direct messages, the chosen
- * alone, every one with a box, how many are chosen. */
+ * alone, every one with a box and the section it is in now, how many are
+ * chosen. Looking over one shared with the reader (review), all it holds is
+ * chosen, those they aren't told of on a line of their own that stays so. */
 export function SectionConversationsDialog(props: {
   t: Words;
   section: Section;
@@ -168,16 +166,19 @@ export function SectionConversationsDialog(props: {
   step?: boolean;
   // Chosen as it opens, in step two (the conversation it was made to move).
   chosen?: string[];
+  // The reader's own sections, which say where each is.
+  sections?: Section[];
+  review?: Unnamed;
   onClose: () => void;
   onDone: (ids: string[]) => void;
 }) {
-  const { t } = props;
+  const { t, review } = props;
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "channels" | "direct">("all");
-  const [chosenOnly, setChosenOnly] = useState(false);
+  const [chosenOnly, setChosenOnly] = useState(Boolean(review));
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(props.step ? (props.chosen ?? []) : props.section.ids));
   const [kinds, setKinds] = useState(false);
-  // What was chosen as it opened stands first, as Slack's.
+  // What was chosen as it opened stands first.
   const first = useMemo(() => new Set(chosen), []);
   const items = useMemo(() => [...props.items.filter((item) => first.has(item.id)), ...props.items.filter((item) => !first.has(item.id))], [props.items]);
   const shown = useMemo(() => {
@@ -196,19 +197,30 @@ export function SectionConversationsDialog(props: {
     return next;
   });
   const all = shown.length > 0 && shown.every((item) => chosen.has(item.id));
+  // Some of them chosen, not all: "모두 선택" shows a dash.
+  const every = useRef<HTMLInputElement>(null);
+  const some = !all && shown.some((item) => chosen.has(item.id));
+  useEffect(() => void (every.current && (every.current.indeterminate = some)), [some]);
+  const title = t(review ? "sharedSectionReview" : props.step ? "sectionAddTitle" : "sectionConversations");
+  const whereOf = (id: string) => props.sections?.find((one) => (one.type === "standard" || one.type === "stars") && one.ids.includes(id));
+  const where = (id: string) => {
+    const place = whereOf(id);
+    if (!place) return null;
+    return <span className="m-section-pick-where">{place.emoji ? <EmojiFace name={place.emoji} /> : place.type === "stars" ? <I.Star size={14} /> : <I.BulletList size={14} />}{place.name || t("starredSection")}</span>;
+  };
   return (
     <div className="m-modal-back" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && props.onClose()}>
-      <div className="m-modal m-section-dialog m-section-pick" role="dialog" aria-label={t("sectionAddTitle")}>
+      <div className="m-modal m-section-dialog m-section-pick" role="dialog" aria-label={title}>
         <div className="m-dialog-head">
           <div>
-            <h2>{t("sectionAddTitle")}</h2>
+            <h2>{title}</h2>
             <div className="m-dim">{props.section.name}</div>
           </div>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
             <I.Close size={20} />
           </button>
         </div>
-        <div className="m-name-field">
+        <div className="m-name-field m-section-find">
           <I.Search size={16} />
           <input autoFocus value={query} placeholder={t("sectionFilterByName")} onChange={(event) => setQuery(event.target.value)} />
         </div>
@@ -238,6 +250,7 @@ export function SectionConversationsDialog(props: {
         <div className="m-section-pick-list">
           <label className="m-section-pick-all">
             <input
+              ref={every}
               type="checkbox"
               checked={all}
               onChange={() => setChosen((now) => {
@@ -250,8 +263,24 @@ export function SectionConversationsDialog(props: {
               })}
             />
             {t("pickEvery")}
-            <span className="m-dim">{t("pickedCount", { count: chosen.size })}</span>
+            <span className="m-dim">{t("pickedCount", { count: chosen.size + (review?.invited ?? 0) })}</span>
           </label>
+          {review && review.invited > 0 && (
+            <div className="m-section-pick-row m-off" title={t("sharedSectionLater")}>
+              <input type="checkbox" checked disabled readOnly aria-label={t("sharedSectionInvited", { count: review.invited })} />
+              <I.Lock size={15} />
+              <strong>{t("sharedSectionInvited", { count: review.invited })}</strong>
+              <I.Warning size={15} label={t("sharedSectionLater")} />
+            </div>
+          )}
+          {review && review.closed > 0 && (
+            <div className="m-section-pick-row m-off" title={t("sharedSectionNeedsInvite")}>
+              <input type="checkbox" checked={false} disabled readOnly aria-label={t("sharedSectionClosed", { count: review.closed })} />
+              <I.Lock size={15} />
+              <strong>{t("sharedSectionClosed", { count: review.closed })}</strong>
+              <I.Info size={15} label={t("sharedSectionNeedsInvite")} />
+            </div>
+          )}
           {shown.map((item) => (
             <label key={item.id} className="m-section-pick-row">
               <input type="checkbox" checked={chosen.has(item.id)} onChange={() => toggle(item.id)} />
@@ -263,31 +292,29 @@ export function SectionConversationsDialog(props: {
                 <Avatar name={item.name} size={20} />
               )}
               <strong>{item.name}</strong>
+              {where(item.id)}
             </label>
           ))}
         </div>
         <div className="m-dialog-foot">
-          {props.step && <span className="m-dim">{t("stepOf", { step: 2, steps: 2 })}</span>}
-          {props.step && <button type="button" className="m-outline" onClick={props.onClose}>{t("skipStep")}</button>}
-          <button type="button" className="m-green" onClick={() => props.onDone([...chosen])}>{t("sectionAddButton")}</button>
+          {(props.step || review) && <span className="m-dim">{t("stepOf", { step: 2, steps: 2 })}</span>}
+          <button type="button" className="m-outline" onClick={review ? review.onBack : props.onClose}>{t(review ? "stepBack" : props.step ? "skipStep" : "cancel")}</button>
+          <button type="button" className="m-green" disabled={Boolean(review) && chosen.size + review!.invited === 0} onClick={() => props.onDone([...chosen])}>
+            {t(review ? "sharedSectionToHome" : props.step ? "sectionAddButton" : "sectionUpdate")}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-/** Deleting one of the reader's sections, asked first in Slack's words. */
+/** Deleting one of the reader's sections, asked first. */
 export function SectionDeleteDialog(props: { t: Words; section: Section; onClose: () => void; onYes: () => void }) {
   const { t } = props;
-  const [before, after] = t("sectionDeleteHelp", { name: "\u0000" }).split("\u0000");
   return (
-    <Confirm t={t} title={t("sectionDeleteTitle")} yes={t("sectionDeleteYes")} danger onClose={props.onClose} onYes={props.onYes}>
-      <div className="m-confirm-body">
-        <p>
-          {before}
-          <strong>{props.section.name}</strong>
-          {after}
-        </p>
+    <Confirm t={t} title={t("sectionDeleteTitle")} yes={t("sectionDeleteYes")} danger roomy onClose={props.onClose} onYes={props.onYes}>
+      <div className="m-confirm-body m-section-ask">
+        <p>{sentencePlaces({ name: sectionWordsOf(props.section) }, (at) => t("sectionDeleteHelp", at))}</p>
         <ul>
           <li>{t("channels")}</li>
           <li>{t("directMessages")}</li>
@@ -295,22 +322,5 @@ export function SectionDeleteDialog(props: { t: Words; section: Section; onClose
         <p>{t("sectionDeleteCalm")}</p>
       </div>
     </Confirm>
-  );
-}
-
-/** A section's notice ("… moved to …", "Deleted …") and its undo. */
-export function SectionNoticeBar(props: { t: Words; notice: SectionNotice }) {
-  return (
-    <div className="m-section-notice" role="status">
-      <span>
-        {props.notice.title && <strong className="m-section-notice-title">{props.notice.title}</strong>}
-        {props.notice.text}
-      </span>
-      {props.notice.undo && (
-        <button type="button" className="m-marker-link" onClick={props.notice.undo}>
-          {props.t("undo")}
-        </button>
-      )}
-    </div>
   );
 }

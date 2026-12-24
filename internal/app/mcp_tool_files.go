@@ -80,7 +80,8 @@ type notionMCPDownloadAttachmentOutput struct {
 func registerMCPFileTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-create-file-upload", Title: "Create a Leafen file upload URL",
-		Description: "Create a short-lived URL for one multipart/form-data upload in the file field, limited to 20 MiB; it needs no key or header (upload_request gives a curl line). " +
+		Description: "Create a URL for one multipart/form-data upload in the file field, of a file up to " + requestBodyAmount(fileTransferMaxFileBytes) +
+			"; it needs no key or header (upload_request gives a curl line), and an upload begun before expires_at goes on as long as it takes. " +
 			"Then attach its file_upload_id: in a files property by the property's name, as properties {\"Files\": [\"<file_upload_id>\"]} in notion-update-page or notion-create-pages, " +
 			"or in a page's body as the upload's answer's suggested_markdown. " +
 			"Attached to a page or row of another workspace this connection reaches, the file moves there. " +

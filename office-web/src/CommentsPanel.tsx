@@ -2,13 +2,14 @@
 // the file, so anyone who may comment does — reading it while someone else
 // edits it too. Each comment has its replies; a reply resolves it or opens
 // it again; an author edits nothing here but deletes their own.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { giveWordsBack } from "@leafen/shared-web/wordsBack";
 import { useDraft } from "./drafts";
 import { entered } from "./entered";
-import { t } from "./i18n";
+import { spokenBundle, t } from "./i18n";
 import { refusalOf, saidOf } from "./refusals";
 import type { CommentBody, Comment as CommentRecord, CommentList, Reply as ReplyRecord } from "./commentsWire.generated";
 import type { DriveUser } from "./filesWire.generated";
@@ -27,7 +28,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-/** `mayComment` false: the comments read only, as the original shows them to one who may only view — no box, no reply, no resolving. */
+/** `mayComment` false: the comments read only to one who may only view — no box, no reply, no resolving. */
 export function CommentsPanel({ fileId, mayComment = true, onClose }: { fileId: string; mayComment?: boolean; onClose: () => void }) {
   const base = `/drive/v3/files/${encodeURIComponent(fileId)}/comments`;
   const [comments, setComments] = useState<Comment[] | null>(null);
@@ -70,7 +71,7 @@ export function CommentsPanel({ fileId, mayComment = true, onClose }: { fileId: 
     if (send(comment.id, answer) && content) setReplies((now) => ({ ...now, [comment.id]: "" }));
   };
   const shown = (comments ?? []).filter((comment) => showResolved || !comment.resolved);
-  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const when = (iso: string) => new Date(iso).toLocaleString(spokenBundle() || "en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return (
     <aside className="comments" aria-label={t("comments.title")}>
       <div className="comments-head">
@@ -107,13 +108,14 @@ export function CommentsPanel({ fileId, mayComment = true, onClose }: { fileId: 
               <button className="text-button" onClick={() => void act(call(`${base}/${comment.id}`, { method: "DELETE" }))}>{t("comments.delete")}</button>
             )}
           </header>
-          <p className="comment-text">{comment.content}</p>
+          <p className="comment-text" data-own-words>{comment.content}</p>
           {comment.replies.map((answer) => (
             <div key={answer.id} className="comment-reply">
-              <strong>{answer.author.displayName}</strong>{" "}
-              {answer.action === "resolve" && <span className="muted small">{t("comments.markedResolved")}</span>}
-              {answer.action === "reopen" && <span className="muted small">{t("comments.markedReopened")}</span>}
-              {answer.content && <p className="comment-text">{answer.content}</p>}
+              {answer.action === "resolve" || answer.action === "reopen"
+                ? sentencePlaces({ who: <strong>{answer.author.displayName}</strong> }, (at) => t(answer.action === "resolve" ? "comments.resolvedBy" : "comments.reopenedBy", at),
+                  (said) => <span className="muted small">{said}</span>)
+                : <strong>{answer.author.displayName}</strong>}
+              {answer.content && <p className="comment-text" data-own-words>{answer.content}</p>}
             </div>
           ))}
           {mayComment && (

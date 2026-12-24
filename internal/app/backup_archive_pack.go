@@ -2,7 +2,6 @@ package app
 
 import (
 	"archive/zip"
-	"compress/flate"
 	"context"
 	"database/sql"
 	"errors"
@@ -41,10 +40,17 @@ func packBackupArchive(ctx context.Context, app core.App, packed io.Writer) ([]d
 	if err != nil {
 		return nil, err
 	}
-	pack := &backupPack{root: root, writer: zip.NewWriter(packed)}
-	pack.writer.RegisterCompressor(zip.Deflate, func(out io.Writer) (io.WriteCloser, error) {
-		return flate.NewWriter(out, flate.BestSpeed)
-	})
+	parts, err := serverSpoolDir(root, backupPackSpool)
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(parts)
+	writer, err := newBackupZipWriter(packed, parts)
+	if err != nil {
+		return nil, err
+	}
+	defer writer.drop()
+	pack := &backupPack{root: root, writer: writer, progress: backupProgressFrom(ctx)}
 	entries := []datafiles.Entry{}
 	err = readDataFolder(ctx, app, root, dataFolderWalk{
 		leavesOut: backupFileLeavesOut,
@@ -63,13 +69,15 @@ func packBackupArchive(ctx context.Context, app core.App, packed io.Writer) ([]d
 	if err != nil {
 		return nil, err
 	}
-	return entries, pack.writer.Close()
+	return entries, pack.writer.close()
 }
 
 // backupPack is a data folder on its way into a zip.
 type backupPack struct {
 	root   string
-	writer *zip.Writer
+	writer *backupZipWriter
+	// progress counts the files as they are read, if any follows them.
+	progress *backupProgress
 }
 
 // addFile packs the file at path under name.
@@ -91,12 +99,30 @@ func (pack *backupPack) addFile(ctx context.Context, path, name string) error {
 		return err
 	}
 	header.Name, header.Method = name, zip.Deflate
-	target, err := pack.writer.CreateHeader(header)
+	target, err := pack.writer.create(header)
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(target, contextReader{ctx: ctx, source: source})
-	return err
+	if _, err := io.Copy(target, pack.progress.reader(contextReader{ctx: ctx, source: source})); err != nil {
+		return err
+	}
+	pack.progress.done(0, 1)
+	return nil
+}
+
+// countBackupArchiveFiles is how many bytes and files a backup file of the
+// data folder packs, for its progress: its files, and the SQLite files as
+// they are before they are copied.
+func countBackupArchiveFiles(ctx context.Context, dataDir string) (int64, int) {
+	bytes, files := countScheduledBackupDataFiles(dataDir)
+	bytes, files = bytes+dataFileBytes(dataDir, logDatabaseFile), files+1
+	_ = dataFolderWalk{leavesOut: backupFileLeavesOut, keep: func(_, _ string, entry fs.DirEntry) error {
+		if info, err := entry.Info(); err == nil {
+			bytes, files = bytes+info.Size(), files+1
+		}
+		return nil
+	}}.walk(ctx, dataDir)
+	return bytes, files
 }
 
 // addDataFiles packs each SQLite file of the data folder, copied into work as
@@ -112,7 +138,7 @@ func (pack *backupPack) addDataFiles(ctx context.Context, app core.App, work str
 		return nil, err
 	}
 	services := []datafiles.Entry{}
-	for _, file := range datafiles.Services() {
+	for _, file := range datafiles.ToCopy() {
 		copied := filepath.Join(work, file.Name)
 		if made, err := datafiles.CopyService(ctx, pack.root, file, copied); err != nil {
 			return nil, err

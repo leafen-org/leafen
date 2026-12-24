@@ -17,6 +17,7 @@ import { PeekHalo } from "./PeekHalo";
 import { CardChoiceHalo } from "./cardSelection";
 import { sameOwnRowValues } from "./memoizedViewItems";
 import { TimelineResizeEdge } from "./TimelineResizeEdge";
+import { ownWords } from "@/lib/textDirection";
 
 /** What every bar of a timeline draws alike, the same object while none of it changes (useSteadyFrame). */
 export type TimelineBarFrame = {
@@ -204,7 +205,7 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
           {values(frame.before)}
           {frame.titled && <>
             <CardTitleIcon row={item.row} show={frame.pageIcons} size={14} className={styles.cardTitleIcon} ownOnly />
-            <span className={styles.timelineBarTitle}><ArchivedRowTitle archived={Boolean(item.row.archivedAt)}>{title}</ArchivedRowTitle></span>
+            <span className={styles.timelineBarTitle} {...ownWords()}><ArchivedRowTitle archived={Boolean(item.row.archivedAt)}>{title}</ArchivedRowTitle></span>
           </>}
           {frame.flattenedSubtasks && item.row.subitemParentId && (
             <span className={styles.subitemParentIndicator}>{ways.t("tableView:subitemOf", { title: parentTitle })}</span>

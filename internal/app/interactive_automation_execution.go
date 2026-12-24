@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -69,63 +70,16 @@ func executeInteractiveAutomationButton(event *core.RequestEvent, ygo *pocketBas
 	if err := interactiveAutomationRunInputRefusal(input); err != nil {
 		return interactiveAutomationError(event, err, "input")
 	}
-	run := interactiveAutomationButtonRun{event: event, user: user, locator: locator, input: input, status: http.StatusCreated}
-	starts := map[string]struct{}{}
-	copies := map[string]string{}
-	hooks := contentGraphMutationHooks{EnforcePageLock: true, PersonChange: true, ExplicitStartBlockIDs: starts, TextSourceCopies: copies}
-	hooks.Authorize = func(app core.App) (pageAuthorization, error) {
-		stored, found, err := loadInteractiveAutomationExecution(app, user.Id, input.ExecutionID)
-		if err != nil {
-			return pageAuthorization{}, err
+	// The related rows its formulas and filters read whole are read outside
+	// the write connection first, and its phase run again with them
+	// (database_row_closure_ahead.go).
+	ahead := newDatabaseClosureAhead()
+	run, err := applyInteractiveAutomationButtonPhase(event, ygo, user, locator, input, ahead)
+	for err != nil && ahead.asked() {
+		if err = ahead.read(event.Request.Context(), event.App); err == nil {
+			run, err = applyInteractiveAutomationButtonPhase(event, ygo, user, locator, input, ahead)
 		}
-		previous := storedInteractiveAutomationResult{}
-		if found && stored.PageID == locator.PageID && stored.SourceKind == locator.Kind &&
-			stored.SourceID == locator.sourceID() && json.Unmarshal([]byte(stored.ResultJSON), &previous) == nil &&
-			previous.Progress != nil && previous.Progress.PendingCopyJob != "" {
-			return authorizePageBodyWithOwnedCopy(app, user.Id, locator.PageID, permissionWorkspaceWrite, previous.Progress.PendingCopyJob)
-		}
-		return authorizePageBody(app, user.Id, locator.PageID, permissionWorkspaceWrite)
 	}
-	hooks.PrepareInput = func(app core.App, auth pageAuthorization, doc *crdt.Doc, graphInput graphMutationInput) (graphMutationInput, error) {
-		prepared, err := run.prepare(app, auth, doc)
-		if err != nil {
-			return graphInput, err
-		}
-		prepared.MutationID = graphInput.MutationID
-		for id := range run.starts {
-			starts[id] = struct{}{}
-		}
-		for id, source := range run.copies {
-			copies[id] = source
-		}
-		return prepared, nil
-	}
-	hooks.ResolveRequestHash = func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
-		return automationDigest(user.Id, input.ExecutionID, input.ConfirmationToken, input.ContinuationToken, fmt.Sprint(input.Undo), run.documentHash), nil
-	}
-	hooks.Prepare = func(app core.App, auth pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
-		if run.replayed {
-			return contentGraphMutationPreparation{Deferred: true}, nil
-		}
-		if len(run.graphInput.Operations) == 0 {
-			if err := run.finish(app, auth, doc); err != nil {
-				return contentGraphMutationPreparation{}, err
-			}
-			return contentGraphMutationPreparation{Deferred: true}, nil
-		}
-		return contentGraphMutationPreparation{Operations: run.graphInput.Operations}, nil
-	}
-	hooks.AfterApply = run.finish
-	// The run's own steps keep its record, its undo and its deliveries and
-	// set its rows' icons and archives, which record their own changes: its
-	// change says the rows and blocks it wrote, as a person's change of the
-	// same operations says them. Before, it said nothing, and on a page
-	// holding a database of 5,000 rows each press had the page's other tabs
-	// and every page linking the database read their 51 windows again, some
-	// 7 seconds on a NAS-class server (2026-11-25).
-	hooks.StepsKeepGraph = true
-	_, err := ygo.applyContentGraphMutation(user.Id, locator.PageID,
-		graphMutationInput{MutationID: interactiveAutomationPhaseID(user.Id, input.ExecutionID, input.ConfirmationToken+input.ContinuationToken, input.Undo)}, hooks)
 	if err != nil {
 		var graphError *graphRequestError
 		if errors.As(err, &graphError) {
@@ -180,6 +134,77 @@ func executeInteractiveAutomationButton(event *core.RequestEvent, ygo *pocketBas
 	return event.JSON(run.status, run.response)
 }
 
+// applyInteractiveAutomationButtonPhase runs the button's next phase in a
+// transaction of its page, which the run's reads ahead are for.
+func applyInteractiveAutomationButtonPhase(event *core.RequestEvent, ygo *pocketBaseYgoPersistence, user *core.Record,
+	locator interactiveAutomationSourceLocator, input interactiveAutomationExecuteInput, ahead *databaseClosureAhead,
+) (*interactiveAutomationButtonRun, error) {
+	run := &interactiveAutomationButtonRun{event: event, user: user, locator: locator, input: input, status: http.StatusCreated}
+	starts := map[string]struct{}{}
+	copies := map[string]string{}
+	hooks := contentGraphMutationHooks{EnforcePageLock: true, PersonChange: true, ExplicitStartBlockIDs: starts, TextSourceCopies: copies}
+	hooks.Authorize = func(app core.App) (pageAuthorization, error) {
+		stored, found, err := loadInteractiveAutomationExecution(app, user.Id, input.ExecutionID)
+		if err != nil {
+			return pageAuthorization{}, err
+		}
+		previous := storedInteractiveAutomationResult{}
+		if found && stored.PageID == locator.PageID && stored.SourceKind == locator.Kind &&
+			stored.SourceID == locator.sourceID() && json.Unmarshal([]byte(stored.ResultJSON), &previous) == nil &&
+			previous.Progress != nil && previous.Progress.PendingCopyJob != "" {
+			return authorizePageBodyWithOwnedCopy(app, user.Id, locator.PageID, permissionWorkspaceWrite, previous.Progress.PendingCopyJob)
+		}
+		return authorizePageBody(app, user.Id, locator.PageID, permissionWorkspaceWrite)
+	}
+	hooks.PrepareInput = func(app core.App, auth pageAuthorization, doc *crdt.Doc, graphInput graphMutationInput) (graphMutationInput, error) {
+		closing := ahead.opening()
+		prepared, err := run.prepare(app, auth, doc)
+		closing()
+		// A run that stopped for related rows writes nothing of its phase.
+		if ahead.asked() {
+			return graphInput, errDatabaseClosureAhead
+		}
+		if err != nil {
+			return graphInput, err
+		}
+		prepared.MutationID = graphInput.MutationID
+		for id := range run.starts {
+			starts[id] = struct{}{}
+		}
+		for id, source := range run.copies {
+			copies[id] = source
+		}
+		return prepared, nil
+	}
+	hooks.ResolveRequestHash = func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
+		return automationDigest(user.Id, input.ExecutionID, input.ConfirmationToken, input.ContinuationToken, fmt.Sprint(input.Undo), run.documentHash), nil
+	}
+	hooks.Prepare = func(app core.App, auth pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
+		if run.replayed {
+			return contentGraphMutationPreparation{Deferred: true}, nil
+		}
+		if len(run.graphInput.Operations) == 0 {
+			if err := run.finish(app, auth, doc); err != nil {
+				return contentGraphMutationPreparation{}, err
+			}
+			return contentGraphMutationPreparation{Deferred: true}, nil
+		}
+		return contentGraphMutationPreparation{Operations: run.graphInput.Operations}, nil
+	}
+	hooks.AfterApply = run.finish
+	// The run's own steps keep its record, its undo and its deliveries and
+	// set its rows' icons and archives, which record their own changes: its
+	// change says the rows and blocks it wrote, as a person's change of the
+	// same operations says them. Before, it said nothing, and on a page
+	// holding a database of 5,000 rows each press had the page's other tabs
+	// and every page linking the database read their 51 windows again, some
+	// 7 seconds on a NAS-class server (2026-11-25).
+	hooks.StepsKeepGraph = true
+	_, err := ygo.applyContentGraphMutationContext(withDatabaseClosureAhead(context.Background(), ahead), user.Id, locator.PageID,
+		graphMutationInput{MutationID: interactiveAutomationPhaseID(user.Id, input.ExecutionID, input.ConfirmationToken+input.ContinuationToken, input.Undo)}, hooks)
+	return run, err
+}
+
 // withAnswerableFormTokens gives each form a run opens its link for whoever
 // pressed, if they may answer it, when the run answers them — never kept
 // with the run (a replay gives it again). The form's link is what opens it;
@@ -216,6 +241,9 @@ func interactiveAutomationTokenMatches(received string, expected string) bool {
 }
 
 func interactiveAutomationError(event *core.RequestEvent, err error, stage string) error {
+	if pageID, busy := namedPageHeld(event, err); busy != "" {
+		return answerPageHeld(event, pageID, busy)
+	}
 	if storageErr, ok := persistentWriteStorageAPIError(
 		event, err, persistentWriteInteractiveAutomation, "transaction",
 	); ok {

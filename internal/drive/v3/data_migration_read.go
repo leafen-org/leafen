@@ -45,7 +45,7 @@ func (api *API) migrationNamed(response http.ResponseWriter, request *http.Reque
 		return nil, false
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return nil, false
 	}
 	return one, true
@@ -96,7 +96,7 @@ func (api *API) listMigrations(response http.ResponseWriter, request *http.Reque
 	}
 	rows, err := api.store.DB().QueryContext(ctx, migrationSelect+where+` ORDER BY created_time DESC, id LIMIT ?`, append(afterArgs, size+1)...)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var all []*migrationRow
@@ -104,7 +104,7 @@ func (api *API) listMigrations(response http.ResponseWriter, request *http.Reque
 		one, err := scanMigration(rows)
 		if err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		all = append(all, one)
@@ -119,7 +119,7 @@ func (api *API) listMigrations(response http.ResponseWriter, request *http.Reque
 	for _, one := range all {
 		totals, err := api.migrationTotals(ctx, one)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list = append(list, totals)
@@ -159,7 +159,7 @@ func (api *API) answerMigration(response http.ResponseWriter, request *http.Requ
 		})
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	resource.People, resource.Lines, resource.Settings = one.people, lines, &one.settings

@@ -5,8 +5,10 @@ import { clearSessionIfCurrent, loadSession, sameSessionSignIn } from "@/lib/aut
 import { leaveDesktopPush } from "@/lib/desktopPush";
 import { countOutboxOf, forgetAccountOnDevice } from "@/lib/accountDeviceCopies";
 import { countChangesLeavingDevice } from "@/lib/deviceSignOutData";
+import { letGoOfChanges } from "../../../../shared-web/src/changesLetGo";
 import { unsentInServices } from "../../../../shared-web/src/keptByServices";
 import { keepSignInEnding } from "../../../../shared-web/src/signInsEnding";
+import { forgetKeptBefore } from "../../../../shared-web/src/writtenHere";
 import { openInTab, underTabs, unsentInTabs } from "@/lib/windowTab";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import {
@@ -96,11 +98,15 @@ export function useProductSignOut<TResult>({
   currentSession.current = session;
   const flow = useMemo(() => createProductSignOut({
     // What the account changed in the services here, unsent, goes with it too (accountDeviceCopies.ts).
-    readPendingCount: async () => await countChangesLeavingDevice(session, mutationOutbox) + await unsentInServices(session.user.id)
-      + await unsentInTabs(session.user.id),
+    readPendingCount: async () => (await Promise.all([countChangesLeavingDevice(session, mutationOutbox), unsentInServices(session.user.id),
+      unsentInTabs(session.user.id)])).reduce((all, some) => all + some, 0),
     // However the sign-in ends, an account with no way back in says so first (lib/signOutWayBack.ts).
     readWayBack: () => signOutAsks(session, session.user.email),
-    discardPending: () => mutationOutbox.discardAll(),
+    discardPending(told) {
+      // Named before any of it goes: a store that doesn't answer lets go of it as it does (shared-web changesLetGo.ts).
+      if (told) (letGoOfChanges(session.user.id), forgetKeptBefore(session.user.id));
+      return mutationOutbox.discardAll();
+    },
     // Push delivery is forgotten with the token that registered it — a
     // browser's subscription, and the address a phone's app gave the server
     // for this account; an app's notices switch stays the person's — the

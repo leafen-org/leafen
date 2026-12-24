@@ -15,7 +15,7 @@ const INLINE_ITEMS: ReadonlyArray<{
   {
     inline: "person",
     label: "Mention a person",
-    description: "Ping someone so they get a notification",
+    description: "Mention someone to notify them",
     keywords: ["mention", "person"],
     koKeywords: ["멘션", "사용자"],
   },
@@ -29,7 +29,7 @@ const INLINE_ITEMS: ReadonlyArray<{
   {
     inline: "date",
     label: "Date or reminder",
-    description: "Insert a date or reminder in text",
+    description: "Add a date, with a reminder if you like",
     keywords: ["date", "reminder", "remind"],
     koKeywords: ["날짜", "리마인더"],
   },
@@ -43,7 +43,7 @@ const INLINE_ITEMS: ReadonlyArray<{
   {
     inline: "equation",
     label: "Inline equation",
-    description: "Insert mathematical symbols in text",
+    description: "Typeset math within a sentence",
     keywords: ["inline", "equation", "math", "latex"],
     koKeywords: ["인라인", "수학", "공식", "라텍스"],
   },

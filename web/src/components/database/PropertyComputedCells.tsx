@@ -6,15 +6,16 @@ import { buttonResultRequiresConfirmation, type ButtonConfirmationChallenge } fr
 import { buttonActionsRefused, buttonFirstLink, buttonRunNoticeOffers, buttonRunNoticeText, buttonTargetMissing, dispatchButtonClientOutcomes, openButtonLinkAtPress }
   from "@/lib/buttonExecution";
 import { pageHref } from "@/lib/navigation";
-import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import { databaseButtonActions, databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { useOptionalProductToast } from "@/lib/productToast";
-import type { AutomationAction, DbProperty, Page } from "@/lib/types";
+import type { DbProperty, Page } from "@/lib/types";
 import { automationActionsProblem } from "../automation/automationActionsProblem";
 import { DatabaseButtonCellEditor } from "./DatabaseButtonCellEditor";
 import { ButtonConfirmationDialog } from "../automation/ButtonConfirmationDialog";
 import { evaluateFormulaRun, evaluateRollupCheckboxes, evaluateRollupWithComputedDisplay, formulaDisplay } from "./formula";
 import { FormulaErrorValue } from "./FormulaErrorValue";
 import { RichTextCellText } from "./RichTextCellText";
+import { rollupClosed } from "@/lib/closedDatabase";
 import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, rollupOptionValues, unreadableRelationIds, valueAsIds } from "./rollup";
 import { rollupShownFunction } from "./rollupPolicy";
 import { chipStyle } from "./colors";
@@ -40,6 +41,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { lastPressBeganOn } from "@/lib/lastPress";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { ownWords } from "@/lib/textDirection";
+import { ReadOwnWay } from "@/components/ReadOwnWay";
 
 /**
  * A place shows as it does everywhere (placePropertySummary); pressed, its picker opens over
@@ -95,12 +97,12 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
   // no page its steps may act on.
   const readOnly = useCellReadOnly() || snapshot.templateValues === true;
   const [challenge, setChallenge] = useState<ButtonConfirmationChallenge | null>(null);
-  const document = prop.config?.button;
   const label = databaseButtonLabel(prop);
-  const configured = document?.version === 1 && Array.isArray(document.actions) && document.actions.length > 0;
+  const actions = databaseButtonActions(prop);
+  const configured = actions.length > 0;
   // One of its actions lacking what it needs: a press opens its automation, running nothing (DatabaseButtonCellEditor).
   const properties = snapshot.propertiesByDataSourceId[context.dataSourceId];
-  const unfinished = configured && automationActionsProblem(document.actions as AutomationAction[], "database_button", properties) !== null;
+  const unfinished = configured && automationActionsProblem(actions, "database_button", properties) !== null;
   const [editing, setEditing] = useState(false);
   const structureLocked = useDatabaseStructureLocked();
 
@@ -116,7 +118,7 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
   async function execute(confirmationToken?: string, cancel = false) {
     if (!configured || running) return;
     // Its first step's link opens at the press, before the server runs the rest.
-    const linkAtPress = !confirmationToken && !cancel && openButtonLinkAtPress(document?.actions);
+    const linkAtPress = !confirmationToken && !cancel && openButtonLinkAtPress(actions);
     const request = capturePropertyCellRequest(context);
     setRunning(true);
     try {
@@ -166,7 +168,7 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
         className={styles.databaseButtonCell}
         aria-busy={running || undefined}
         disabled={running}
-        data-button-link={configured ? buttonFirstLink(document.actions) : undefined}
+        data-button-link={buttonFirstLink(actions)}
         {...readOnlyStop(readOnly)}
         onClick={() => { if (readOnly) return; if (unfinished) setEditing(true); else void execute(); }}
       >
@@ -307,7 +309,8 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
     <span className={styles.rollupValue} data-number={display.number !== undefined || display.numeric ? "" : undefined}
       data-computed-empty={display.number === undefined && !display.spans?.length && !display.text ? "" : undefined} {...trigger}>
       {display.number !== undefined ? <NumberValueDisplay value={display.number} property={{ config: (prop.config ?? {}) as Record<string, unknown> }} />
-        : display.spans ? <RichTextCellText spans={display.spans} interactive /> : display.text || " "}
+        : display.spans ? <ReadOwnWay><RichTextCellText spans={display.spans} interactive /></ReadOwnWay>
+          : display.numeric || !display.text ? display.text || " " : <ReadOwnWay>{display.text}</ReadOwnWay>}
       {editor}
     </span>
   );
@@ -347,8 +350,9 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
   if (missingRelation) {
     return <span className={styles.rollupValue} data-rollup-broken="relation">{t("propertyCell:unavailable")}</span>;
   }
-  if (relationProp && unreadableRelationIds(valueAsIds(row.properties?.[relationProp.id], snapshot.formulaBounds.rollup),
-    snapshot.pagesById, snapshot.hydratedRelationTargetIds).length > 0) {
+  const relatedIds = relationProp ? valueAsIds(row.properties?.[relationProp.id], snapshot.formulaBounds.rollup) : [];
+  if (rollupClosed(prop, snapshot.propertiesByDataSourceId, sourceProps)) return <span className={styles.rollupValue} data-computed-empty=""> </span>;
+  if (unreadableRelationIds(relatedIds, snapshot.pagesById, snapshot.hydratedRelationTargetIds).length > 0) {
     return <span className={styles.rollupValue} data-rollup-no-access>{t("propertyCell:noAccess")}</span>;
   }
   const targetReady = !prop.config?.rollupTargetPropertyId
@@ -405,8 +409,9 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
     <span className={styles.rollupValue}
       data-number={shown || (value && rollupGivesNumber(prop.config?.rollupFunction, targetProperty, prop.config)) ? "" : undefined}
       data-computed-empty={targetReady && !shown && !value ? "" : undefined}>
-      {!targetReady ? <span className={styles.cellEmpty}>…</span>
-        : shown ? <NumberValueDisplay value={shown.value} property={{ config: shown.config }} /> : value || " "}
+      {/* A row relating no page waits for nothing: a database closed to its reader never tells its properties. */}
+      {!targetReady ? relatedIds.length ? <span className={styles.cellEmpty}>…</span> : " "
+        : shown ? <NumberValueDisplay value={shown.value} property={{ config: shown.config }} /> : value ? <ReadOwnWay>{value}</ReadOwnWay> : " "}
     </span>
   );
 }

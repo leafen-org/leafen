@@ -145,11 +145,11 @@ func moveMCPPages(
 	}
 	// A database is named by its own ID or a data source's; it moves as its own page.
 	// A database's template stays in its database's template list (mcp_template_targets.go).
-	if err := mcpTemplateMoveRefusal(app, pageOrDatabaseIDs, written); err != nil {
+	if err := mcpTemplateMoveRefusal(app, authority, pageOrDatabaseIDs, written); err != nil {
 		return nil, notionMCPMovePagesOutput{}, err
 	}
 	databases := map[string]string{}
-	if pageOrDatabaseIDs, databases, err = mcpMoveTargetsAsPages(app, pageOrDatabaseIDs, written, strings.TrimSpace(input.NewParent.DataSourceID) != ""); err != nil {
+	if pageOrDatabaseIDs, databases, err = mcpMoveTargetsAsPages(app, authority, pageOrDatabaseIDs, written, strings.TrimSpace(input.NewParent.DataSourceID) != ""); err != nil {
 		return nil, notionMCPMovePagesOutput{}, err
 	}
 	input.PageOrDatabaseIDs = pageOrDatabaseIDs
@@ -227,13 +227,18 @@ func moveMCPPages(
 	output := notionMCPMovePagesOutput{Moved: make([]notionMCPMovedPage, 0, len(pageIDs))}
 	err = app.RunInTransaction(func(txApp core.App) error {
 		defer namePageHistoryConnection(txApp, ctx)()
+		together := moveChildPagesTogether(txApp)
 		for index, pageID := range pageIDs {
 			if entry, converted := moved[index]; converted {
 				output.Moved = append(output.Moved, entry)
 				continue
 			}
+			checks, err := together.checksOf(txApp, authority.PrincipalID, pageID, placeID)
+			if err != nil {
+				return err
+			}
 			authorization, err := authorizePage(
-				txApp, authority.PrincipalID, pageID, permissionWorkspaceRead,
+				checks, authority.PrincipalID, pageID, permissionWorkspaceRead,
 			)
 			if err != nil || authorization.Workspace.WorkspaceID != workspace.WorkspaceID {
 				return &mcpPageMoveFailure{err: err, status: pageMetadataPageMissing}
@@ -277,7 +282,7 @@ func moveMCPPages(
 				URL: mcpPageAddress(txApp, authority, response.Page.ID), Parent: parent, Duplicate: response.Receipt.Duplicate,
 			})
 		}
-		return nil
+		return together.settle(txApp)
 	})
 	if err != nil {
 		failure := &mcpPageMoveFailure{}
@@ -343,13 +348,12 @@ func mcpPageMoveBatchHash(parentID string, pageIDs []string) string {
 
 func mcpPageMoveError(err error, status pageMetadataMutationStatus, refusal *pageParentRefusal) error {
 	if isPermissionDenied(err) || status == pageMetadataPageMissing {
-		return mcpDenied("this account can't move that page, or it is gone")
+		return errMCPCantMovePage
 	}
-	// A replacement of the page's content under way is said as
-	// notion-update-page's trash says it (mcp_tool_page_trash.go), not as a
-	// failure to try once more.
+	// A replacement of the page's content under way is said as every tool says
+	// it (mcpPageReplacing), not as a failure to try once more.
 	if status == pageMetadataReplacementLocked {
-		return mcpInvalid("the page's content is being replaced: try again when that is done")
+		return mcpPageReplacing()
 	}
 	// A new parent the account only views is refused as Leafen's routes and
 	// a move into a database it only views refuse it (destination_read_only_refusal.go).

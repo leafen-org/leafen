@@ -10,34 +10,34 @@
   "steps": {
     "copy": {
       "title": "העתקת הכתובת",
-      "caption": "ב-Leafen, יש ללחוץ על 'העתקת הכתובת'. זו הכתובת ש-{{app}} מתחבר אליה."
+      "caption": "ב-Leafen, יש ללחוץ על \"העתקת הכתובת\". זו הכתובת ש-{{app}} מתחבר אליה."
     },
     "signIn": {
       "title": "התחברות ל-Leafen",
-      "caption": "אם Leafen מבקש מכם להתחבר, יש להזין את הקוד שמופיע מתחת לשם סביבת העבודה בסרגל הצד ← הוספת מכשיר במכשיר מחובר."
+      "caption": "אם Leafen מבקש מכם להתחבר, יש להזין את הקוד שמקבלים במכשיר שכבר מחובר: שם סביבת העבודה בסרגל הצד ← הוספת מכשיר."
     },
     "allow": {
       "title": "אישור החיבור",
-      "caption": "יש לבחור את סביבות העבודה ש-{{app}} יכול להשתמש בהן וללחוץ על 'אישור החיבור'."
+      "caption": "יש לבחור את סביבות העבודה ש-{{app}} יכול להשתמש בהן וללחוץ על \"אישור החיבור\"."
     }
   },
   "claude": {
     "steps": {
       "open": {
         "title": "הוספת מחבר מותאם אישית",
-        "caption": "ב-Claude באינטרנט או בגרסת שולחן העבודה, יש לפתוח 'התאמה אישית ← מחברים', ואז '+ הוספה ← הוספת מחבר מותאם אישית'."
+        "caption": "ב-Claude באינטרנט או בגרסת שולחן העבודה, יש לפתוח \"Customize ‏←‏ Connectors\", ואז \"‎+ Add ‏←‏ Add custom connector\"."
       },
       "address": {
         "title": "שם וכתובת",
-        "caption": "יש להקליד שם, להדביק את הכתובת בשדה 'כתובת URL של שרת MCP' וללחוץ על 'המשך'."
+        "caption": "יש להקליד שם, להדביק את הכתובת בשדה \"MCP server URL\" וללחוץ על \"Continue\"."
       },
       "auth": {
         "title": "אופן ההתחברות",
-        "caption": "תחת 'אימות' יש להשאיר 'התחברות עכשיו'; תחת 'לקוח OAuth' יש לבחור 'רישום אוטומטי'. יש ללחוץ על 'הוספה'."
+        "caption": "תחת \"Authentication\" יש להשאיר \"Sign in now\"; תחת \"OAuth client\" יש לבחור \"Register automatically\". יש ללחוץ על \"Add\"."
       },
       "connect": {
         "title": "חיבור",
-        "caption": "Leafen מופיע עכשיו ברשימה. יש ללחוץ על 'חיבור' לצדו."
+        "caption": "Leafen מופיע עכשיו ברשימה. יש ללחוץ על \"Connect\" לצדו."
       },
       "done": {
         "title": "מחובר",
@@ -46,51 +46,51 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "חדש",
-      "search": "חיפוש",
-      "projects": "פרויקטים",
-      "artifacts": "ארטיפקטים",
-      "customize": "התאמה אישית",
-      "skills": "מיומנויות",
-      "connectors": "מחברים",
-      "plugins": "תוספים",
-      "yours": "שלכם",
-      "discover": "גילוי",
-      "add": "הוספה",
-      "addCustom": "הוספת מחבר מותאם אישית",
-      "connector": "מחבר",
-      "type": "סוג",
-      "status": "סטטוס",
-      "web": "אינטרנט",
-      "connect": "חיבור",
-      "intro": "חיבור של Claude לנתונים ולכלים שלכם.",
-      "name": "שם",
-      "nameHint": "מוצג ברשימת המחברים.",
-      "url": "כתובת URL של שרת MCP",
-      "urlHint": "כתובת ה-HTTPS שבה השרת מקבל בקשות MCP, לדוגמה https://mcp.example.com/mcp.",
-      "cancel": "ביטול",
-      "continue": "המשך",
-      "authentication": "אימות",
-      "signInNow": "התחברות עכשיו",
-      "signInWhenNeeded": "התחברות בעת הצורך",
-      "noSignIn": "ללא התחברות",
-      "oauthClient": "לקוח OAuth",
-      "publishedIdentity": "שימוש בזהות המפורסמת של Claude",
-      "recommended": "מומלץ",
-      "registerAutomatically": "רישום אוטומטי",
-      "ownClient": "שימוש בלקוח OAuth משלכם",
-      "connected": "מחובר אל {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "הוספת שרת MCP מותאם אישית",
-        "caption": "ב-ChatGPT באינטרנט, יש לפתוח 'תוספים', ללחוץ על + ולבחור 'הוספת שרת MCP מותאם אישית'. האפשרות מופיעה כשהתוכנית וסביבת העבודה מאפשרות זאת."
+        "caption": "ב-ChatGPT באינטרנט, יש לפתוח \"Plugins\", ללחוץ על + ולבחור \"Add custom MCP server\". האפשרות מופיעה כשהתוכנית וסביבת העבודה מאפשרות זאת."
       },
       "address": {
         "title": "שם וכתובת",
-        "caption": "יש להקליד שם, להדביק את הכתובת תחת 'חיבור', לבחור OAuth, לסמן 'הבנתי ואני רוצה להמשיך' וללחוץ על 'יצירה כתוסף'."
+        "caption": "יש להקליד שם, להדביק את הכתובת תחת \"Connection\", לבחור OAuth, לסמן \"I understand and want to continue\" וללחוץ על \"Create as a plugin\"."
       },
       "done": {
         "title": "שימוש בו בצ'אט",
@@ -99,19 +99,19 @@
     },
     "mock": {
       "address": "chatgpt.com/plugins",
-      "newChat": "צ'אט חדש",
-      "images": "תמונות",
-      "plugins": "תוספים",
-      "settings": "הגדרות",
-      "searchPlugins": "חיפוש תוספים",
-      "addServer": "הוספת שרת MCP מותאם אישית",
-      "name": "שם",
-      "connection": "חיבור",
-      "url": "כתובת URL של שרת MCP",
-      "authentication": "אימות",
+      "newChat": "New chat",
+      "images": "Images",
+      "plugins": "Plugins",
+      "settings": "Settings",
+      "searchPlugins": "Search plugins",
+      "addServer": "Add custom MCP server",
+      "name": "Name",
+      "connection": "Connection",
+      "url": "MCP server URL",
+      "authentication": "Authentication",
       "oauth": "OAuth",
-      "understand": "הבנתי ואני רוצה להמשיך",
-      "create": "יצירה כתוסף"
+      "understand": "I understand and want to continue",
+      "create": "Create as a plugin"
     }
   },
   "shows": "הוספת Leafen אל {{app}}",

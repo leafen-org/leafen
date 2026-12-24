@@ -1,42 +1,45 @@
 {
   "trash": "Cestino",
-  "searchTrash": "Cerca pagine nel Cestino",
+  "searchTrash": "Cerca pagine nel cestino",
   "deletedPages": "Pagine eliminate",
-  "noSearchMatches": "Nessuna corrispondenza",
+  "noSearchMatches": "Nessun risultato",
   "noSearchMatchesHint": "Controlla se ci sono errori di battitura.",
-  "clearSearch": "Cancella input",
+  "clearSearch": "Cancella ricerca",
   "actions": {
     "restore": "Ripristina",
-    "deleteForever": "Elimina per sempre"
+    "deleteForever": "Elimina definitivamente"
   },
   "aria": {
     "openFromTrash": "Apri {{title}} dal cestino",
     "restorePage": "Ripristina {{title}}",
-    "deletePageForever": "Elimina {{title}} per sempre"
+    "deletePageForever": "Elimina {{title}} definitivamente"
   },
   "confirm": {
     "legalHoldError": "Un blocco a fini legali attivo protegge questa pagina, quindi non può essere eliminata. Potrà essere eliminata una volta rimosso il blocco.",
     "legalHoldErrorDatabase": "Un blocco a fini legali attivo protegge questo database, quindi non può essere eliminato. Potrà essere eliminato una volta rimosso il blocco.",
-    "deletePage": "Vuoi eliminare questa pagina per sempre?",
+    "deletePage": "Vuoi eliminare definitivamente questa pagina?",
     "restoreToPrivate": "Ripristinare questa pagina?",
-    "restoreToPrivateDetail": "La sua pagina principale è stata eliminata, quindi questa pagina passa alle tue pagine private e le vecchie autorizzazioni vengono rimosse."
+    "restoreToPrivateDetail": "La sua pagina superiore è stata eliminata, quindi questa pagina passa alle tue pagine private e le vecchie autorizzazioni vengono rimosse."
   },
   "toast": {
-    "deletedForever": "Eliminata per sempre",
+    "deletedForever": "Eliminata definitivamente",
     "couldntDelete": "Impossibile eliminare la pagina",
     "couldntRestore": "Impossibile ripristinare la pagina",
-    "deletingAlready": "Questa pagina è già in fase di eliminazione definitiva. Al termine scomparirà dal Cestino.",
-    "restoredMeanwhile": "Nel frattempo questa pagina è stata ripristinata altrove, quindi non è stata eliminata per sempre.",
+    "deletingAlready": "Questa pagina è già in fase di eliminazione definitiva. Al termine scomparirà dal cestino.",
+    "restoredMeanwhile": "Nel frattempo questa pagina è stata ripristinata altrove, quindi non è stata eliminata definitivamente.",
     "databaseGoneMeanwhile": "Nel frattempo questo database è stato eliminato definitivamente altrove o non ti è più accessibile.",
-    "databaseRestoredMeanwhile": "Nel frattempo questo database è stato ripristinato altrove, quindi non è stato eliminato per sempre."
+    "databaseRestoredMeanwhile": "Nel frattempo questo database è stato ripristinato altrove, quindi non è stato eliminato definitivamente.",
+    "tabsLeftOut_one": "{{count}} scheda che mostrava un altro database non è stata ripristinata. Quel database è stato eliminato oppure non ti è accessibile.",
+    "tabsLeftOut_many": "{{count}} schede che mostravano altri database non sono state ripristinate. Quei database sono stati eliminati oppure non ti sono accessibili.",
+    "tabsLeftOut_other": "{{count}} schede che mostravano altri database non sono state ripristinate. Quei database sono stati eliminati oppure non ti sono accessibili."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} ha messo questa pagina nel cestino {{when}}.",
-    "deletedIn_one": "Viene eliminata definitivamente dopo {{count}} altro giorno.",
-    "deletedIn_many": "Viene eliminata definitivamente dopo {{count}} altri giorni.",
-    "deletedIn_other": "Viene eliminata definitivamente dopo {{count}} altri giorni.",
+    "deletedIn_one": "Verrà eliminata definitivamente tra {{count}} giorno.",
+    "deletedIn_many": "Verrà eliminata definitivamente tra {{count}} giorni.",
+    "deletedIn_other": "Verrà eliminata definitivamente tra {{count}} giorni.",
     "when": {
-      "justNow": "Adesso",
+      "justNow": "proprio ora",
       "minutes_one": "{{count}} minuto fa",
       "minutes_many": "{{count}} minuti fa",
       "minutes_other": "{{count}} minuti fa",
@@ -51,23 +54,23 @@
     "restore": "Ripristina pagina",
     "deleteForever": "Elimina definitivamente"
   },
-  "close": "Chiudi Cestino",
+  "close": "Chiudi cestino",
   "filters": {
-    "label": "Filtri del Cestino",
+    "label": "Filtri del cestino",
     "editedBy": "Ultima modifica di",
     "in": "In",
     "teamspace": "Teamspace",
-    "me": "Io",
-    "searchPeople": "Cerca utenti",
+    "me": "Me",
+    "searchPeople": "Cerca persone",
     "searchPages": "Cerca pagine"
   },
-  "retention": "Le pagine vengono eliminate automaticamente dopo 30 giorni nel cestino.",
-  "retentionHeld": "— ma non le pagine protette da un blocco legale attivo, che restano finché non viene revocato.",
+  "retention": "Le pagine vengono eliminate automaticamente dopo 30 giorni nel cestino",
+  "retentionWithHeld": "Le pagine vengono eliminate automaticamente dopo 30 giorni nel cestino, tranne quelle protette da un blocco a fini legali attivo, che restano finché il blocco non viene rimosso.",
   "phone": {
     "nothingToShow": "Nessun risultato da mostrare",
     "searchClear": "Cancella ricerca",
     "noResults": "Nessun risultato",
-    "searchPages": "Cerca nelle pagine",
+    "searchPages": "Cerca pagine",
     "searchTeamspaces": "Cerca teamspace",
     "meMark": "(Tu)",
     "removeChoice": "Rimuovi {{name}}"

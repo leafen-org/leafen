@@ -12,6 +12,7 @@ import styles from "./TopBarSitePublishIntro.module.css";
 import { ShareErrorLine } from "./ShareErrorLine";
 import { phoneScreen } from "@/lib/screenKind";
 import { GuideHeadMark } from "@/components/GuideHelp";
+import { ownWords, pageLineWords } from "@/lib/textDirection";
 
 /**
  * The share sheet's classes that let the publish tab fill it, on a touch
@@ -82,19 +83,20 @@ export function TopBarSitePublishIntro({
           </span>
         </div> : <div className={styles.frameBar}><span /><span /><span /></div>}
         <div className={styles.siteBar}>
-          <span className={styles.siteBarTitle}>{title}</span>
+          <span className={styles.siteBarTitle} {...ownWords()}>{title}</span>
           <Search size={phone ? "tiny" : "micro"} />
           <DotsHorizontal size={phone ? "tiny" : "micro"} />
         </div>
         <div className={styles.page}>
-          <div className={styles.pageTitle}>{title}</div>
+          <div className={styles.pageTitle} {...pageLineWords()}>{title}</div>
           <div className={phone ? undefined : styles.blocks}>
             {lead.map((line, index) => (
-              <div key={index} className={styles.pageText} data-heading={line.type.includes("heading") ? "true" : undefined}><RichTextLine text={line.text} spans={line.spans} /></div>
+              <div key={index} className={styles.pageText} data-heading={line.type.includes("heading") ? "true" : undefined} {...pageLineWords()}><RichTextLine text={line.text} spans={line.spans} /></div>
             ))}
             {subpages.slice(0, 3).map((subpage) => (
               <div key={subpage.id} className={styles.pageRow}>
-                {subpage.kind === "database" ? <TableIcon size="tiny" /> : <FileText size="tiny" />}<span><TitleWithCustomEmoji text={pageTitle(subpage, untitled)} named={subpage} workspaceId={subpage.workspaceId} /></span>
+                {subpage.kind === "database" ? <TableIcon size="tiny" /> : <FileText size="tiny" />}
+                <span {...ownWords()}><TitleWithCustomEmoji text={pageTitle(subpage, untitled)} named={subpage} workspaceId={subpage.workspaceId} /></span>
               </div>
             ))}
           </div>

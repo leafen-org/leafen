@@ -224,6 +224,16 @@ export function productErrorStorageMeaning(
     "safe-after-action",
     { key: "meanings.safeRetryOnceServerHasRoom" },
   );
+  // A step that ended the server again and again, to someone who asks the
+  // administrator: what stopped, the memory it wants, and that it goes
+  // through once the server has more.
+  if (classification === "server-stopped-in-work") return result(
+    { key: "meanings.serverStoppedInThisStep" },
+    deniedEffect,
+    { key: "meanings.askServerAdministratorForMoreMemory" },
+    "safe-after-action",
+    { key: "meanings.safeRetryOnceServerHasMoreMemory" },
+  );
   if (classification === "organization-storage-reconciliation-pending") return result(
     { key: "meanings.leafenRebuildingOrganizationStorageUsageState" },
     uncertainEffect,

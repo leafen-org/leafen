@@ -8,12 +8,14 @@ import "./canvas.css";
 import "./canvasSide.css";
 import "./canvasPrint.css";
 import { callMethod } from "../api";
+import type { CanvasObject } from "../canvasesWire.generated";
 import { ReadFailed } from "../FailedLine";
 import { useLive } from "../liveBus";
 import { useGivenTitle } from "../useTabTitle";
-import { CanvasContext, type CanvasNames } from "./blocks";
+import { CanvasContext, type CanvasNames } from "./canvasNames";
 import { AskAccess } from "../AskAccess";
 import { CanvasEditor } from "./CanvasEditor";
+import { useTypedTitle } from "./typedTitle";
 import { useCanvasLive } from "./useCanvasLive";
 
 export type CanvasProps = CanvasNames & {
@@ -31,33 +33,15 @@ export type CanvasProps = CanvasNames & {
   // Opens a workflow in its builder (the canvas's "자동화 관리").
   openWorkflow: (id: string) => void;
   onGone: () => void;
-  // On a page of its own: the browser tab is called by its name.
+  // On a page of its own, not in a conversation's tab.
   alone?: boolean;
   // In a split view beside what was open, what closes it.
   onClose?: () => void;
 };
 
 /** What a canvas says around itself (canvases.info). */
-export type CanvasInfo = {
-  id: string;
-  title: string;
-  access: "read" | "write" | "owner";
-  owner: string;
-  created: number;
-  updated: number;
-  updated_by?: string;
-  everyone: "" | "read" | "comment" | "write";
-  // Whether the reader may comment on it and react in it, and how many people opened it.
-  can_comment?: boolean;
-  viewers?: number;
-  // Whether its owner alone may share it.
-  owner_shares?: boolean;
-  is_template: boolean;
-  is_empty: boolean;
-  users: { id: string; access: string }[];
-  channels: { id?: string; access: string }[];
-  channel_canvas_of?: string;
-};
+/** A canvas as canvases.info answers it. */
+export type CanvasInfo = CanvasObject;
 
 export default function CanvasPane(props: CanvasProps) {
   const { t, id } = props;
@@ -81,7 +65,10 @@ export default function CanvasPane(props: CanvasProps) {
     if (event.type === "file_change" && event.file_id === id) setTurn((n) => n + 1);
     if (event.type === "file_deleted" && event.file_id === id) props.onGone();
   });
-  useGivenTitle(props.alone && info ? info.title || t("untitled") : undefined);
+  // The browser tab is called by its name, as it is typed — on a page of its
+  // own and in a channel's tab alike; beside what is open, not.
+  const typed = useTypedTitle()(id, info?.title ?? "");
+  useGivenTitle(!props.onClose && info ? typed || t("untitled") : undefined);
   if (!live && why)
     return (
       <div className="m-canvas">
@@ -91,7 +78,7 @@ export default function CanvasPane(props: CanvasProps) {
   if (!live) return <div className="m-canvas" aria-busy="true"><div className="m-older" /></div>;
   // The editor is made anew when the document is, or what may be done in it.
   return (
-    <CanvasContext.Provider value={props}>
+    <CanvasContext.Provider value={{ ...props, says: info?.can_comment !== false }}>
       <CanvasEditor key={`${live.doc.guid}-${live.access}`} {...props} live={live} info={info} infoWhy={infoWhy} onInfo={() => setTurn((n) => n + 1)} />
     </CanvasContext.Provider>
   );

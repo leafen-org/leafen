@@ -64,9 +64,10 @@ export interface EnterpriseIdentitySnapshot {
 
 /** The SAML and SCIM settings of an SSO connection, the context's organizationId naming the connection. */
 export interface EnterpriseIdentityService {
+  /** Saves what the change names; what it leaves out stays as the login has it. */
   updateSAML(
     context: EnterpriseOperationContext,
-    input: SAMLConfigurationInput,
+    input: Partial<SAMLConfigurationInput>,
   ): Promise<SAMLManagementSnapshot>;
   /** After the server's address changed, says the identity provider has the new values, or takes it back. */
   setSAMLServiceReturn(

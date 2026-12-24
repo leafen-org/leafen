@@ -130,7 +130,7 @@
   width: 28px;
   height: 7px;
   border-radius: 2px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
 }
 
 .tableRow {

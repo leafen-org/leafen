@@ -56,7 +56,9 @@ holds up to 200 characters.
 
 1. Choose the version, then **Begin restore**.
 2. **What will be restored** lists what goes back to how it was:
-   - **All page content** — text, blocks and other content;
+   - **All page content** — text, blocks and other content. When sub-pages
+     were made after the version, a line here says they move to Trash, where
+     you can restore them one by one; a sub-page you may not edit stays;
    - **Page metadata** — the icon, cover and other properties;
    - **Moved content** — content moved to other pages comes back here;
    - for databases on the page, **Database metadata**, **Database
@@ -70,6 +72,13 @@ holds up to 200 characters.
 Restoring deletes no version, so you can always restore again. Inline databases restore their views and, for databases made
 on the page, their properties and pages; a full-page database restores only
 whether it is on the page.
+
+A version from when the page was a wiki makes it that wiki again, with its
+properties and views and with the page's sub-pages in it, at every level. A
+version from before it was a wiki makes it a page again, the wiki's pages
+under it. This takes full access to the page; without it, the text goes back
+and the page stays what it is. On a page with many sub-pages the change goes on for a while
+after the restore, and the page can be edited once it is done.
 
 ### Undo an agent's or app's changes
 
@@ -96,7 +105,9 @@ what came through it; changes others made afterwards stay.
 - These two read the past of a page their account may comment on or edit;
   on a page it may only view they refuse and say so.
 - `notion-restore-version` restores a whole page or database to a past time,
-  as **Restore this version** does; comments stay.
+  as **Restore this version** does; comments stay. Before it is confirmed, it
+  says when the page turns into a wiki or back and when later sub-pages go to
+  Trash; its answer lists the ones that did.
 - The native API: `GET /api/leafen/v1/pages/{pageId}/history` and
   `POST /api/leafen/v1/pages/{pageId}/history/{versionId}/restore`. See
   [Building on Leafen](../developers.md).

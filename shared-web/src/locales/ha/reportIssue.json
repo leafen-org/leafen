@@ -1,7 +1,7 @@
 {
   "title": "An sami matsala.",
-  "detail": "Sake gwadawa. Idan ya ci gaba da faruwa, yi rahotonsa tare da alamar da ke ƙasa.",
-  "reference": "Nunin kuskure: {{reference}}",
+  "detail": "Ku sake gwadawa. Idan ya ci gaba da faruwa, ku ba da rahotonsa tare da lambar da ke ƙasa.",
+  "reference": "Lambar kuskure: {{reference}}",
   "retry": "Sake gwadawa",
-  "report": "Yi rahoton matsala"
+  "report": "Ba da rahoton matsala"
 }

@@ -1,12 +1,12 @@
 {
   "actions": {
     "changeCover": "Změnit",
-    "reposition": "Změnit pozici",
+    "reposition": "Změnit polohu",
     "remove": "Odebrat",
     "uploadFile": "Nahrát soubor",
     "uploading": "Nahrávání…",
     "submit": "Odeslat",
-    "savePosition": "Uložit pozici"
+    "savePosition": "Uložit polohu"
   },
   "tabs": {
     "gallery": "Galerie",
@@ -17,14 +17,14 @@
   "link": {
     "placeholder": "Vložte odkaz na obrázek…",
     "hint": "Vložte adresu libovolného obrázku z internetu.",
-    "unavailable": "Tohle nevypadá jako odkaz na obrázek.",
+    "unavailable": "Toto nevypadá jako odkaz na obrázek.",
     "checking": "Kontrola obrázku…",
     "acknowledge": "OK"
   },
   "upload": {
-    "error": "Obrázek se nepodařilo nahrát.",
-    "defaultFileName": "Úvodní obrázek",
-    "idealSize": "Pro ostrý úvodní obrázek zvolte obrázek široký alespoň 1500 pixelů.",
+    "error": "Obrázek se nepodařilo nahrát",
+    "defaultFileName": "Titulní obrázek",
+    "idealSize": "Aby byl titulní obrázek ostrý, použijte obrázek široký alespoň 1500 pixelů.",
     "invalid": "Vyberte soubor s obrázkem"
   },
   "reposition": {
@@ -37,7 +37,7 @@
     "uploading": "Nahrávání"
   },
   "toast": {
-    "downloadFailed": "Úvodní obrázek se nepodařilo stáhnout."
+    "downloadFailed": "Titulní obrázek se nepodařilo stáhnout"
   },
   "aria": {
     "pageCover": "Titulní obrázek",
@@ -51,7 +51,7 @@
     "coverSource": "Zdroj obrázku",
     "uploadFromDevice": "Nahrát titulní obrázek z tohoto zařízení",
     "uploadingFile": "Nahrává se {{fileName}}",
-    "coverImageLink": "Odkaz na obrázek",
+    "coverImageLink": "Odkaz na titulní obrázek",
     "downloadCoverImage": "Stáhnout titulní obrázek"
   },
   "credit": {
@@ -93,9 +93,9 @@
   },
   "unsplash": {
     "search": "Hledat obrázek…",
-    "select": "Vybrat fotku od {{author}}: {{description}}",
+    "select": "Vybrat fotku – {{author}}: {{description}}",
     "loading": "Načítání fotek…",
-    "applying": "Nastavuje se úvodní obrázek…",
+    "applying": "Nastavuje se titulní obrázek…",
     "empty": "Nebyly nalezeny žádné obrázky. Zkuste jiné hledání.",
     "error": "Fotky se nepodařilo načíst. Zkuste to znovu.",
     "rateLimited": "Byl dosažen limit vyhledávání obrázků. Zkuste to znovu později.",
@@ -104,6 +104,6 @@
     "previous": "Předchozí fotky"
   },
   "picker": {
-    "title": "Úvodní obrázek stránky"
+    "title": "Titulní obrázek stránky"
   }
 }

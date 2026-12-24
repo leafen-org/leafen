@@ -1,14 +1,13 @@
-// A theme of one's own, as Slack's 사용자 지정 테마 makes one: four colors —
-// the sidebar's (시스템 탐색), the chosen row's (선택된 항목), the presence
-// dot's (현재 상태) and the counts' (알림) — and whether the window's ground
-// mixes in the chosen row's color (창 그라데이션) and, in the light mode,
-// whether the sidebar stays dark (더 어두운 사이드바, on by default).
-// Every other color of the theme is made from them as Slack's are: the same
-// hue at the lightness Slack gives each part, in the OKLCH space (measured
-// on Slack's screen for two themes of four colors each; its own rule isn't
-// published, so these are its lightnesses, not its formula). Where Slack's
-// words would stand light on a light color, they turn dark, so they read.
-// Drawn on the root as its tokens, over the stylesheets' themes.
+// A theme of one's own (사용자 지정 테마): four colors — the sidebar's (시스템
+// 탐색), the chosen row's (선택된 항목), the presence dot's (현재 상태) and the
+// counts' (알림) — and whether the window's ground mixes in the chosen row's
+// color (창 그라데이션) and, in the light mode, whether the sidebar stays dark
+// (더 어두운 사이드바, on by default). Every other color of the theme is made
+// from them: the same hue at a lightness of each part's own, in the OKLCH
+// space. Where words would stand light on a light color, they turn dark, so
+// they read. Drawn on the root as its tokens, over the stylesheets' themes.
+
+import { typedValues } from "@leafen/shared-web/typedValues";
 
 export type Custom = { colors: [string, string, string, string]; gradient: boolean; darker: boolean };
 
@@ -20,9 +19,9 @@ export function hexOf(text: string): string | null {
   return found ? `#${found[1]!.toUpperCase()}` : null;
 }
 
-/** Four colors as Slack's theme strings have them: four #RRGGBB, commas with or without spaces. */
+/** Four colors as a theme's string has them: four #RRGGBB, commas with or without spaces. */
 export function parseColors(text: string): Custom["colors"] | null {
-  const parts = text.split(",").map(hexOf);
+  const parts = typedValues(text).map(hexOf);
   return parts.length >= 4 && parts.slice(0, 4).every(Boolean) ? (parts.slice(0, 4) as Custom["colors"]) : null;
 }
 
@@ -79,8 +78,8 @@ export function customTokens(custom: Custom, light: boolean): { tokens: Record<s
   const [nav, chosen, , notice] = custom.colors.map(lchOf) as [Lch, Lch, Lch, Lch];
   const tint = (alpha: number) => at(nav, 0.97, 0.05, alpha);
   const pale = isLight(nav);
-  // Slack's dark ground and its gradient's second color; a light mode's
-  // sidebar left light lifts the ground to the color itself.
+  // The dark ground and its gradient's second color; a light mode's sidebar
+  // left light lifts the ground to the color itself.
   const dark = !light || (custom.darker && !pale);
   const ground = dark ? at(nav, 0.3, 0.11) : at(nav, pale ? 0.92 : 0.37, 0.12);
   const second = custom.gradient ? at(chosen, dark ? 0.18 : 0.24, 0.09) : at(nav, dark ? 0.18 : 0.26, 0.08);
@@ -92,7 +91,7 @@ export function customTokens(custom: Custom, light: boolean): { tokens: Record<s
     "--m-theme-glow": ground,
     "--m-swatch-a": light ? ground : second,
     "--m-swatch-b": light ? second : ground,
-    // Slack's own: the dark mode's sidebar a veil of near black, a light one white.
+    // The dark mode's sidebar a veil of near black, a light one white.
     "--m-sidebar": !light ? bytes([16, 18, 20], 0.6) : dark ? tint(0.11) : bytes([255, 255, 255], 0.9),
     "--m-sidebar-text": words,
     "--m-sidebar-selected": custom.colors[1],
@@ -117,7 +116,7 @@ export function customTokens(custom: Custom, light: boolean): { tokens: Record<s
   return { tokens, side, top: light && pale && !dark };
 }
 
-/** Four colors chosen at random, as Slack's 깜짝 제안: a sidebar's, a chosen row's of another hue, a green and a red-ish count. */
+/** Four colors chosen at random (깜짝 제안): a sidebar's, a chosen row's of another hue, a green and a red-ish count. */
 export function suggestion(): Custom["colors"] {
   const hue = Math.random() * Math.PI * 2;
   const other = hue + Math.PI * (0.5 + Math.random());

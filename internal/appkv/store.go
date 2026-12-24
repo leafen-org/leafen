@@ -441,7 +441,6 @@ type Request struct {
 	Start   int     `json:"start,omitzero"`
 	Stop    int     `json:"stop,omitzero"`
 	TTL     int64   `json:"ttl,omitzero"`
-	Tenancy string  `json:"tenancy,omitempty"`
 }
 
 // Limits are what an app's manifest declares of its store: its most bytes,

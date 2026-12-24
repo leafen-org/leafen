@@ -3,6 +3,8 @@
 /* An attached picture opened to look at, and its file details. */
 .m-attached-look {
   display: block;
+  inline-size: 100%;
+  block-size: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -132,7 +134,7 @@
 .m-viewer-head > .m-icon-button,
 .m-viewer-tabs > .m-icon-button {
   align-self: flex-start;
-  margin: 8px -4px 0 0;
+  margin-block: 8px 0; margin-inline: 0 -4px;
 }
 .m-viewer-who {
   display: grid;
@@ -227,7 +229,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  block-size: 32px;
+  block-size: fit-content;
+  min-block-size: 32px;
   border: 1px solid var(--m-line);
   border-radius: 6px;
   color: var(--m-icon);
@@ -337,7 +340,7 @@
   inline-size: 100%;
   margin-block-end: 28px;
 }
-.m-pdf-small img {
+.m-pdf-small :is(img, canvas) {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;

@@ -6,7 +6,7 @@
     "chatgpt": "ChatGPT"
   },
   "connectorName": "Leafen",
-  "workspace": "Oma työtilani",
+  "workspace": "Oma työtila",
   "steps": {
     "copy": {
       "title": "Kopioi osoite",
@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Kirjaudu Leafeniin",
-      "caption": "Jos Leafen pyytää sinua kirjautumaan, syötä koodi, joka löytyy kirjautuneella laitteella sivuvalikon työtilan nimestä kohdasta → Lisää laite."
+      "caption": "Jos Leafen pyytää sinua kirjautumaan, syötä koodi, jonka saat jo kirjautuneella laitteella sivuvalikosta: työtilan nimi → Lisää laite."
     },
     "allow": {
       "title": "Salli yhteys",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Lisää mukautettu yhdistin",
-        "caption": "Avaa Claudessa verkossa tai työpöytäsovelluksessa Mukauta → Yhdistimet ja valitse sitten + Lisää → Lisää mukautettu yhdistin."
+        "caption": "Avaa Claudessa verkossa tai työpöytäsovelluksessa Customize → Connectors ja valitse sitten + Add → Add custom connector."
       },
       "address": {
         "title": "Nimi ja osoite",
-        "caption": "Kirjoita nimi, liitä osoite kohtaan MCP-palvelimen URL-osoite ja paina Jatka."
+        "caption": "Kirjoita nimi, liitä osoite kenttään MCP server URL ja paina Continue."
       },
       "auth": {
         "title": "Miten kirjautuminen tapahtuu",
-        "caption": "Jätä kohdassa Todennus valinnaksi ”Kirjaudu sisään nyt” ja valitse kohdassa OAuth-asiakas ”Rekisteröi automaattisesti”. Paina Lisää."
+        "caption": "Jätä kohdan Authentication valinnaksi Sign in now ja valitse kohdassa OAuth client vaihtoehto Register automatically. Paina Add."
       },
       "connect": {
         "title": "Yhdistä",
-        "caption": "Leafen on nyt luettelossa. Paina sen vieressä Yhdistä."
+        "caption": "Leafen on nyt luettelossa. Paina sen vieressä Connect."
       },
       "done": {
         "title": "Yhdistetty",
@@ -46,64 +46,64 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Uusi",
-      "search": "Haku",
-      "projects": "Projektit",
-      "artifacts": "Artefaktit",
-      "customize": "Mukauta",
-      "skills": "Taidot",
-      "connectors": "Yhdistimet",
-      "plugins": "Liitännäiset",
-      "yours": "Omat",
-      "discover": "Tutustu",
-      "add": "Lisää",
-      "addCustom": "Lisää mukautettu yhdistin",
-      "connector": "Yhdistin",
-      "type": "Tyyppi",
-      "status": "Tila",
-      "web": "Verkko",
-      "connect": "Yhdistä",
-      "intro": "Yhdistä Claude tietoihisi ja työkaluihisi.",
-      "name": "Nimi",
-      "nameHint": "Näytetään yhdistimien luettelossa.",
-      "url": "MCP-palvelimen URL-osoite",
-      "urlHint": "HTTPS-osoite, jossa palvelin vastaanottaa MCP-pyyntöjä, esimerkiksi https://mcp.example.com/mcp.",
-      "cancel": "Peruuta",
-      "continue": "Jatka",
-      "authentication": "Todennus",
-      "signInNow": "Kirjaudu sisään nyt",
-      "signInWhenNeeded": "Kirjaudu sisään tarvittaessa",
-      "noSignIn": "Ei kirjautumista",
-      "oauthClient": "OAuth-asiakasohjelma",
-      "publishedIdentity": "Käytä Clauden julkaistua identiteettiä",
-      "recommended": "Suositeltu",
-      "registerAutomatically": "Rekisteröi automaattisesti",
-      "ownClient": "Käytä omaa OAuth-asiakasohjelmaa",
-      "connected": "Yhdistetty kohteeseen {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Lisää mukautettu MCP-palvelin",
-        "caption": "Avaa ChatGPT:n verkkoversiossa Liitännäiset, paina + ja valitse Lisää mukautettu MCP-palvelin. Se näkyy, kun sopimuksesi ja työtilasi sallivat sen."
+        "caption": "Avaa ChatGPT:n verkkoversiossa Lisäosat, paina + ja valitse Lisää mukautettu MCP-palvelin. Se näkyy, kun tilauksesi ja työtilasi sallivat sen."
       },
       "address": {
         "title": "Nimi ja osoite",
-        "caption": "Kirjoita nimi, liitä osoite kohtaan Yhteys, valitse OAuth, rastita Ymmärrän ja haluan jatkaa ja paina sitten Luo liitännäisenä."
+        "caption": "Kirjoita nimi, liitä osoite kohtaan Yhteys, valitse OAuth, rastita ”Ymmärrän ja haluan jatkaa” ja paina sitten Luo lisäosana."
       },
       "done": {
         "title": "Käytä sitä keskustelussa",
-        "caption": "Asenna liitännäinen, kirjoita sitten uudessa keskustelussa @ ja valitse Leafen."
+        "caption": "Asenna lisäosa, kirjoita sitten uudessa keskustelussa @ ja valitse Leafen."
       }
     },
     "mock": {
       "address": "chatgpt.com/plugins",
       "newChat": "Uusi keskustelu",
       "images": "Kuvat",
-      "plugins": "Liitännäiset",
+      "plugins": "Lisäosat",
       "settings": "Asetukset",
-      "searchPlugins": "Hae liitännäisiä",
+      "searchPlugins": "Hae lisäosia",
       "addServer": "Lisää mukautettu MCP-palvelin",
       "name": "Nimi",
       "connection": "Yhteys",
@@ -111,7 +111,7 @@
       "authentication": "Todennus",
       "oauth": "OAuth",
       "understand": "Ymmärrän ja haluan jatkaa",
-      "create": "Luo liitännäisenä"
+      "create": "Luo lisäosana"
     }
   },
   "shows": "Leafenin lisääminen sovellukseen {{app}}",

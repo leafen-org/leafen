@@ -80,7 +80,7 @@
 }
 
 .questionCard:hover .questionMenuButton,
-.questionCard[data-menu-open="true"] .questionMenuButton { opacity: 1; background: color-mix(in srgb, var(--accent-blue) 14%, transparent); color: var(--text-default); }
+.questionCard[data-menu-open="true"] .questionMenuButton { opacity: 1; background: color-mix(in srgb, var(--accent-blue-ground) 14%, transparent); color: var(--text-default); }
 
 .questionMenuButton:hover,
 .questionMenuButton[aria-expanded="true"] { background: var(--bg-hover); }

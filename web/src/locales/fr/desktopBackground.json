@@ -8,7 +8,7 @@
   "keepRunningHelp": "Masquer Leafen au lieu de le quitter quand vous fermez sa dernière fenêtre, pour que la recherche rapide et le partage continuent.",
   "openAtLogin": "Ouvrir à la connexion",
   "openAtLoginHelp": "Lorsque cet ordinateur partage son espace de travail avec d’autres appareils, Leafen s’ouvre à la connexion.",
-  "openAtLoginApproval": "Autorisez Leafen dans Réglages Système → Général → Ouverture à la connexion et extensions.",
+  "openAtLoginApproval": "Autorisez Leafen dans Réglages Système → Général → Ouverture et extensions.",
   "openAtLoginApprovalWindows": "Activez Leafen dans Paramètres Windows → Applications → Démarrage.",
   "keepAwake": "Maintenir cet ordinateur en éveil pendant le partage",
   "keepAwakeHelp": "L’ordinateur ne se met pas en veille pendant qu’il partage son espace de travail avec d’autres appareils. L’écran s’éteint tout de même.",
@@ -16,22 +16,22 @@
   "awakeOnBatteryHelp": "Désactivé par défaut : sur batterie, l’ordinateur se met en veille comme d’habitude, tout comme le réglage anti-veille du système ne s’applique que sur secteur.",
   "commandSearch": "Utiliser la recherche rapide",
   "commandSearchHelp": "Un raccourci ouvre la recherche de Leafen même quand l’application est fermée.",
-  "commandSearchShortcut": "Raccourci de la recherche rapide",
+  "commandSearchShortcut": "Raccourci clavier de la recherche rapide",
   "commandSearchShortcutHelp": "Définissez le raccourci qui ouvre la recherche rapide.",
   "commandSearchShortcutShared": "Si une autre application (comme Notion) utilise le même raccourci, c’est elle qui le reçoit. En cas de conflit, choisissez un autre raccourci.",
-  "menuBarIcon": "Afficher Leafen dans la barre de menu",
+  "menuBarIcon": "Afficher Leafen dans la barre des menus",
   "menuBarIconHelp": "Une icône en haut à droite de l’écran vous mène vite à Leafen.",
   "shortcutModifierMac": "Le raccourci doit contenir Option, Control ou Command",
   "shortcutModifierWindows": "Le raccourci doit contenir Control ou Alt",
-  "shortcutTaken": "{{shortcut}} existe déjà",
+  "shortcutTaken": "{{shortcut}} est déjà utilisé",
   "shortcutRefusedLinux": "Impossible d’utiliser {{shortcut}} : une autre application l’utilise, ou ce bureau ne l’a pas accordé à Leafen. Choisissez un autre raccourci, ou ouvrez la recherche depuis l’icône Leafen dans la zone de notification.",
   "failed": "Impossible de modifier le paramètre. Réessayez.",
   "finishSkipped": "Terminer ce qui a été ignoré à l’installation",
-  "finishSkippedSection": "Installer",
+  "finishSkippedSection": "Installation",
   "finishSkippedSteps": "Étapes ignorées : {{steps}}",
   "finishSkippedStep": {
     "address": "Accès depuis l’extérieur",
-    "agents": "Connecter des agents d’IA"
+    "agents": "Connecter des agents IA"
   },
   "finishSkippedButton": "Terminer"
 }

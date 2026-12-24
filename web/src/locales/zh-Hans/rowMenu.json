@@ -2,7 +2,7 @@
   "searchActions": "搜索操作…",
   "searchPageActions": "搜索操作…",
   "noResults": "无结果",
-  "themeAndLayout": "外观和布局",
+  "themeAndLayout": "外观与布局",
   "more": "更多",
   "sections": {
     "page": "页面",
@@ -11,22 +11,20 @@
     "style": "样式"
   },
   "aria": {
-    "closeDatabaseRowActions": "关闭数据库行操作",
-    "closePageActions": "关闭页面操作",
     "databaseRowActionsFor": "{{title}} 的数据库行操作",
     "pageActionsFor": "{{title}} 的页面操作",
     "pageFont": "页面字体"
   },
   "actions": {
-    "addToFavorites": "添加到最爱",
+    "addToFavorites": "添加到收藏",
     "leave": "离开",
-    "removeFromFavorites": "从最爱中移除",
-    "unfavorite": "从最爱中移除",
+    "removeFromFavorites": "取消收藏",
+    "unfavorite": "取消收藏",
     "editIcon": "编辑图标",
     "editProperties": "编辑属性",
     "openIn": "打开方式",
-    "newTab": "新选项卡",
-    "openInNewTab": "在新选项卡中打开",
+    "newTab": "在新标签页中打开",
+    "openInNewTab": "在新标签页中打开",
     "openInSidePeek": "在侧边预览中打开",
     "copyLink": "拷贝链接",
     "copyAllLinks": "拷贝全部链接",
@@ -45,15 +43,14 @@
     "export": "导出",
     "duplicateWithContent": "创建含内容的副本",
     "duplicateWithoutContent": "创建不含内容的副本",
-    "duplicateToPrivate": "保存副本到私人",
+    "duplicateToPrivate": "创建副本到“私人”",
     "unlockForMe": "为我解锁",
-    "lockForMeAgain": "再次为我锁定",
-    "suggestEdits": "编辑建议",
+    "suggestEdits": "建议修改",
     "stopSuggesting": "停止",
-    "connections": "集成",
+    "connections": "连接",
     "copyContents": "拷贝页面内容",
     "pageLock": "锁定页面",
-    "wikiLock": "锁定 Wikis 百科",
+    "wikiLock": "锁定 Wiki",
     "databaseLock": "锁定数据库",
     "viewLock": "锁定视图",
     "customizeLayout": "自定义布局",
@@ -63,28 +60,28 @@
     "send": "发送"
   },
   "dimmed": {
-    "copyContents": "没有完整访问权限的访客无法拷贝此页面的内容。",
-    "export": "没有完整访问权限的访客无法导出此页面。",
+    "copyContents": "没有全部权限的访客无法拷贝此页面的内容。",
+    "export": "没有全部权限的访客无法导出此页面。",
     "copyContentsOff": "你的组织或此页面的团队协作区已关闭导出，因此其内容也无法拷贝。",
     "exportsOff": "你的组织或此页面的团队协作区已关闭导出。",
-    "move": "移动此页面需要完整访问权限。",
-    "moveAbove": "移动此页面需要对它上方的页面拥有编辑权限。",
-    "trash": "将此页面移至垃圾箱需要拥有对上一级页面的编辑权限。"
+    "move": "移动此页面需要全部权限。",
+    "moveAbove": "移动此页面需要对其上级页面拥有编辑权限。",
+    "trash": "将此页面移至垃圾箱需要对其上级页面拥有编辑权限。"
   },
   "customize": {
     "pageComments": "页面讨论",
     "tableOfContents": "目录",
     "inlineComments": "行内评论",
     "inlineDefault": "默认",
-    "inlineMinimal": "精简"
+    "inlineMinimal": "极简"
   },
   "fonts": {
     "default": "默认",
     "serif": "衬线体",
-    "mono": "等宽体"
+    "mono": "等宽"
   },
   "style": {
-    "smallText": "小字号",
+    "smallText": "小号文字",
     "fullWidth": "全宽"
   },
   "meta": {
@@ -93,30 +90,30 @@
   },
   "toast": {
     "subscribedAllComments": "已订阅所有评论",
-    "subscribedRepliesAndMentions": "订阅回复和@提及",
+    "subscribedRepliesAndMentions": "已订阅回复和 @提及",
     "copiedLink": "页面链接已拷贝到剪贴板",
     "couldntChangeIcon": "无法更改图标",
     "couldntChangeCover": "无法更换封面",
     "couldntChangePageStyle": "无法更改页面样式",
     "couldntCopyLink": "无法拷贝链接",
-    "couldntUpdateFavorites": "无法更新最爱",
+    "couldntUpdateFavorites": "无法更新收藏",
     "couldntDuplicatePage": "无法创建页面副本",
-    "cantDuplicateIntoLockedPage": "无法创建副本到已锁定的页面",
+    "cantDuplicateIntoLockedPage": "无法在已锁定的页面中创建副本",
     "movedToTrash": "已移至垃圾箱",
     "couldntRestorePage": "无法恢复页面",
     "couldntMoveToTrash": "无法移至垃圾箱",
     "couldntLeavePage": "无法离开页面",
-    "archivedPage": "已归档页面",
+    "archivedPage": "页面已归档",
     "couldntArchivePage": "无法归档页面",
     "couldntUnarchivePage": "无法取消归档页面",
     "couldntUpdateNotifications": "无法更新通知",
     "deletedPageForever": "已永久删除",
-    "legalHoldKeepsPage": "有效的依法保留正在保护此页面，因此无法删除。解除保留后即可删除。",
+    "legalHoldKeepsPage": "此页面受到有效依法保留的保护，因此无法删除。解除保留后即可删除。",
     "couldntDeletePageForever": "无法删除页面",
     "pageGoneMeanwhile": "在此期间，此页面已在其他地方被永久删除，或你已无法再打开它。",
     "destinationGoneMeanwhile": "你要移动到的页面在此期间已被永久删除，或你已无法再打开它。",
     "couldntChangePageLock": "无法更改页面锁定状态",
-    "couldntChangeLockForMe": "无法更改你的页面锁定状态",
+    "couldntChangeLockForMe": "无法为你更改此页面的锁定状态",
     "copiedContents": "已拷贝页面内容",
     "couldntCopyContents": "无法拷贝页面内容",
     "nothingToCopy": "此页面上没有可拷贝的内容",
@@ -124,29 +121,27 @@
     "couldntConvertToTeamspace": "无法将此页面设为团队协作区"
   },
   "leaveKeepsFullAccess": {
-    "message": "你是唯一拥有此页面完整访问权限的人。在离开此页面前，请先向其他人授予完整访问权限，或将页面移至垃圾箱。",
-    "ok": "OK"
+    "message": "你是唯一拥有此页面全部权限的人。在离开此页面前，请先向其他人授予全部权限，或将页面移至垃圾箱。",
+    "ok": "确定"
   },
   "notify": {
     "label": "通知我",
     "allComments": "所有评论",
-    "repliesAndMentions": "回复和@提及",
+    "repliesAndMentions": "回复和 @提及",
     "allUpdates": "所有更新",
     "shortAll": "评论",
     "shortAllUpdates": "全部",
     "shortMentions": "提及",
-    "allUpdatesHint": "所有评论和属性更改",
+    "allUpdatesHint": "所有评论和属性变更",
     "importantUpdates": "重要更新",
     "shortImportant": "重要",
     "importantUpdatesHint": "所有评论和对状态、负责人或截止日期的更改",
     "loadFailed": "无法加载"
   },
   "moveConfirm": {
-    "title": "确认移动",
     "body": "以下值无法移动到 {{title}}，将被移除：",
-    "confirm": "仍要移动",
-    "cancel": "取消",
-    "checkFailed": "无法检查移动操作"
+    "staysGone": "撤消移动不会恢复 {{names}}。",
+    "confirm": "仍要移动"
   },
   "moveSearch": "搜索页面和数据库",
   "moveTopLevel": "工作空间根目录",
@@ -162,7 +157,7 @@
     "appName": "{{name}}（应用）",
     "loadFailed": "无法加载连接",
     "failed": "无法更改连接",
-    "none": "无",
+    "none": "无连接",
     "search": "搜索连接",
     "manage": "管理连接",
     "fullAccessOnly": "只有拥有全部权限的人员才能在此连接应用。",
@@ -173,16 +168,16 @@
     "addNew": "添加新连接",
     "back": "返回",
     "developerPortal": "开发者门户",
-    "source": "连接方式",
-    "capabilities": "功能",
-    "disconnect": "断开与页面的连接",
+    "source": "连接来源",
+    "capabilities": "能力",
+    "disconnect": "断开连接",
     "removeTitle": "移除 {{name}}",
-    "removeDetail": "{{name}} 将与此页面断开连接。是否继续？",
-    "removeConfirm": "确认",
+    "removeDetail": "{{name}} 将与此页面断开连接。",
+    "removeConfirm": "断开连接",
     "added": "{{name}} 现在可以访问此页面及其下的页面。",
-    "unlinkInheritedTitle": "解除 {{name}} 的连接并停止沿用上级页面的共享设置？",
-    "unlinkInheritedDetail": "此页面将不再沿用上级页面的共享设置，并保留自己的设置。管理员稍后仍可恢复上级页面的设置。",
-    "unlinkInheritedConfirm": "断开连接并取消关联",
+    "unlinkInheritedTitle": "解除 {{name}} 的连接并停止遵循上级页面的共享设置？",
+    "unlinkInheritedDetail": "此页面将不再遵循上级页面的共享设置，而是保留自己的设置。管理员之后仍可恢复上级页面的设置。",
+    "unlinkInheritedConfirm": "断开并解除关联",
     "capability": {
       "read_content": {
         "yes": "可以读取内容",
@@ -211,7 +206,7 @@
   },
   "trashDatabase": {
     "title": "要将数据库移至垃圾箱吗？",
-    "detail": "所有页面都将被移至垃圾箱",
+    "detail": "所有页面都将移至垃圾箱",
     "detailSources_other": "其 {{count}} 个数据源及其中的所有页面都将移至垃圾箱",
     "restore": "恢复",
     "sprintsTitle": "删除 {{name}}？",
@@ -220,11 +215,11 @@
     "sprintsBoth": "同时删除 {{name}} 冲刺"
   },
   "trashRows": {
-    "titleOne": "要将此项目移至垃圾箱吗？",
-    "titleMany": "要将这些项目移至垃圾箱吗？",
-    "detailOne_other": "其下的 {{count}} 个子项目也会一并移至垃圾箱",
-    "detailMany_other": "它们下面的 {{count}} 个子项目也会一并移至垃圾箱",
-    "detailUncounted": "其下的子项目也会一并移至垃圾箱"
+    "titleOne": "要将此条目移至垃圾箱吗？",
+    "titleMany": "要将这些条目移至垃圾箱吗？",
+    "detailOne_other": "其下的 {{count}} 个子条目也会一并移至垃圾箱",
+    "detailMany_other": "它们下面的 {{count}} 个子条目也会一并移至垃圾箱",
+    "detailUncounted": "其下的子条目也会一并移至垃圾箱"
   },
   "phone": {
     "page": "页面",
@@ -236,8 +231,8 @@
   "convert": {
     "teamspace": "团队协作区",
     "teamspaceNote": "拥有独立成员和访问权限的空间",
-    "wiki": "Wikis 百科",
+    "wiki": "转为 Wiki",
     "question": "将此页面设为团队协作区？",
-    "detail": "此页面及其子页面，以及此页面共享给的成员，都将移入新的团队协作区。"
+    "detail": "此页面、其子页面以及与之共享此页面的成员，都将移入新的团队协作区。"
   }
 }

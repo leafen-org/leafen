@@ -197,7 +197,7 @@ func databaseOptionRowCounts(app core.App, propertyID string) (map[string]int, e
 		SELECT [[held]].[[value]] AS [[option_id]], COUNT(DISTINCT [[cell]].[[row_id]]) AS [[rows]]
 		FROM {{leafen_database_row_values}} AS [[cell]], json_each(CASE WHEN json_type([[cell]].[[value]]) = 'array'
 			THEN [[cell]].[[value]] ELSE json_array(json([[cell]].[[value]])) END) AS [[held]]
-		WHERE [[cell]].[[property_id]] = {:propertyId} AND json_valid([[cell]].[[value]])
+		WHERE ` + databasePropertyValuesSQL("[[cell]]", "{:propertyId}") + ` AND json_valid([[cell]].[[value]])
 		GROUP BY [[held]].[[value]]
 	`).Bind(dbx.Params{"propertyId": propertyID}).All(&counts)
 	held := make(map[string]int, len(counts))

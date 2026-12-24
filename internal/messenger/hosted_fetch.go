@@ -38,7 +38,8 @@ const (
 	// hostedInsideMost is how many requests one app's code, all its runs
 	// together, asks of the messenger itself a minute: as many as the server
 	// takes of one client from outside, whose limit these requests don't pass
-	// through. Past it they are answered as Slack's past its own limit.
+	// through. Past it they are answered as the Web API answers past its own
+	// limit.
 	hostedInsideMost = 1800
 )
 
@@ -115,7 +116,7 @@ func outgoingRefusal(address *url.URL, allowed map[string]bool) error {
 func (w *web) hostedFetch(one heardBy) func(context.Context, HostedRequest) (HostedResponse, error) {
 	allowed := map[string]bool{}
 	for _, domain := range one.manifest.Outgoing {
-		// A domain may be written with its scheme, as Slack takes it.
+		// A domain may be written with its scheme, as a manifest may have it.
 		if _, rest, cut := strings.Cut(domain, "://"); cut {
 			domain = rest
 		}
@@ -244,7 +245,7 @@ func (w *web) hostedInside(ctx context.Context, asked HostedRequest, target *url
 	return HostedResponse{Status: answer.status, Header: answer.sent, Body: read}, nil
 }
 
-// limited is the answer of a request past the code's limit, as Slack's.
+// limited is the answer of a request past the code's limit, as the Web API's.
 func limited(wait time.Duration) HostedResponse {
 	header := http.Header{"Content-Type": {"application/json; charset=utf-8"}, "Retry-After": {strconv.Itoa(max(int(wait.Seconds()), 1))}}
 	return HostedResponse{Status: http.StatusTooManyRequests, Header: header, Body: io.NopCloser(strings.NewReader(`{"ok":false,"error":"ratelimited"}`))}

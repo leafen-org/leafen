@@ -1,0 +1,847 @@
+diff --git a/crates/engine/src/cmd/review.rs b/crates/engine/src/cmd/review.rs
+index ac7193a..3e15567 100644
+--- a/crates/engine/src/cmd/review.rs
++++ b/crates/engine/src/cmd/review.rs
+@@ -16,7 +16,8 @@ pub use proofing::thesaurus_word;
+ 
+ pub(crate) use changes::ReviewTarget;
+ pub use changes::{
+-    DELETION_TEXT_CHARS, DeletionBalloon, deletion_balloons, format_changes, has_deletions, has_format_changes, move_changes, tracking_json,
++    DELETION_TEXT_CHARS, DeletionBalloon, FormatChange, deletion_balloons, format_changes, has_deletions, has_format_changes, move_changes,
++    tracking_json,
+ };
+ use changes::{list_changes, nav_change, resolve_all_then, resolve_sel_then, tracking_options};
+ pub use comments::resolve_comment_target;
+diff --git a/crates/engine/src/cmd/review/changes.rs b/crates/engine/src/cmd/review/changes.rs
+index dbb9cb9..5a626a0 100644
+--- a/crates/engine/src/cmd/review/changes.rs
++++ b/crates/engine/src/cmd/review/changes.rs
+@@ -1214,18 +1214,37 @@ fn changes(s: &Session) -> Vec<Change> {
+     out
+ }
+ 
+-/// The formatting changes in the body, for balloons: (position, author, properties set).
+-pub fn format_changes(s: &Session) -> Vec<(Pos, String, Vec<Value>)> {
++/// A tracked formatting change in the body, for a balloon.
++#[derive(Clone, Debug, PartialEq)]
++pub struct FormatChange {
++    pub at: Pos,
++    pub author: String,
++    /// The properties it set, as the Style Inspector lists them.
++    pub props: Vec<Value>,
++    /// The name of the style whose definition it changed; none for a change of the text's own formatting.
++    pub style: Option<String>,
++}
++
++/// The formatting changes in the body, for balloons.
++pub fn format_changes(s: &Session) -> Vec<FormatChange> {
+     changes(s)
+         .into_iter()
+         .filter(|c| c.kind == "format")
+         .map(|c| {
+             let author = c.rev.and_then(|r| s.doc.revisions.get(r as usize)).map(|r| r.author.clone()).unwrap_or_default();
+-            (c.a, author, c.props)
++            // A style's paragraph and character properties are listed under one of each.
++            let nested = |props: Vec<Value>| props.into_iter().flat_map(|p| p["value"].as_array().cloned().unwrap_or_default()).collect();
++            let style = c.style.as_deref().map(|id| style_name(s, id));
++            FormatChange { at: c.a, author, props: if style.is_some() { nested(c.props) } else { c.props }, style }
+         })
+         .collect()
+ }
+ 
++/// What style `id` is called.
++fn style_name(s: &Session, id: &str) -> String {
++    s.doc.styles.get(id).map_or(id, |st| st.name.as_str()).to_string()
++}
++
+ /// Whether the document has any tracked formatting change (cheap: stops at the first).
+ pub fn has_format_changes(doc: &wordcraft_doc::Document) -> bool {
+     if doc.last_section.fmt_change.is_some() {
+@@ -1377,6 +1396,9 @@ pub(super) fn list_changes(s: &mut Session, _: &Value) -> CmdResult {
+                 if c.kind == "format" {
+                     v["description"] = json!(fmt_revisions::describe(&c.props));
+                     v["props"] = json!(c.props);
++                    if let Some(id) = &c.style {
++                        v["style"] = json!(style_name(s, id));
++                    }
+                 }
+                 match c.kind {
+                     "cellMerge" => v["description"] = json!("Merged cells"),
+diff --git a/crates/engine/src/cmd/tools/compare.rs b/crates/engine/src/cmd/tools/compare.rs
+index 519e4fd..865d562 100644
+--- a/crates/engine/src/cmd/tools/compare.rs
++++ b/crates/engine/src/cmd/tools/compare.rs
+@@ -6,6 +6,7 @@ use super::{
+ };
+ use wordcraft_doc::para::OBJ;
+ 
++mod definitions;
+ mod tables;
+ 
+ /// Compare and Combine take the same settings.
+@@ -96,6 +97,11 @@ pub(super) fn compare(s: &mut Session, v: &Value) -> CmdResult {
+     let date = crate::cmd::now_iso();
+     let mut budget = MAX_COMPARE_CELLS;
+     let mut revised = revised;
++    // Its lists and styles are named as the result has them before anything in it is compared.
++    let mut defined = 0usize;
++    if opts.formatting && !plain_revised {
++        defined = definitions::named_alike(&mut s.doc, &mut revised, &mut |doc| format_revision(doc, &author, &date));
++    }
+     let mut raw_media = std::mem::take(&mut revised.media);
+     let mut media_map = BTreeMap::new();
+     let notes = prepare_notes(&mut s.doc, &mut revised, &mut raw_media, &mut media_map, &opts, compare_notes);
+@@ -135,7 +141,7 @@ pub(super) fn compare(s: &mut Session, v: &Value) -> CmdResult {
+             budget: &mut budget,
+             char_fallbacks: &mut char_fallbacks,
+             table_fallbacks: &mut table_fallbacks,
+-            changes: 0,
++            changes: defined,
+             plain_revised,
+         };
+         let out = diff_blocks(&mut s.doc, &old, &new, &mut ctx, 0);
+diff --git a/crates/engine/src/cmd/tools/compare/definitions.rs b/crates/engine/src/cmd/tools/compare/definitions.rs
+new file mode 100644
+index 0000000..d81e1f3
+--- /dev/null
++++ b/crates/engine/src/cmd/tools/compare/definitions.rs
+@@ -0,0 +1,572 @@
++//! The lists and styles two compared documents define: a paragraph names its list by a number and its style by an id, and
++//! each document gives them meanings of its own. Before their contents are compared, the revised document's are named as
++//! the result has them: a list or style both define alike keeps the original's name, a list numbered otherwise comes in
++//! under a number of its own, so that its paragraphs' change of list is tracked, and a style defined otherwise is a
++//! tracked change of the original's.
++
++use std::collections::BTreeMap;
++use std::sync::Arc;
++
++use serde::{Serialize, de::DeserializeOwned};
++use serde_json::{Map, Value};
++use wordcraft_doc::numbering::{AbstractNum, Level, Num, Numbering};
++use wordcraft_doc::props::{Align, CharProps, Highlight, LineSpacing, NumRef, ParaProps, PropChange, Underline, VertAlign};
++use wordcraft_doc::styles::{BODY_FONT, Style, StyleKind, StyleSheet};
++use wordcraft_doc::{Block, Blocks, Document, PartKind, free_id};
++
++/// Names the lists and styles of `revised` as `doc`, the original, has them, `doc` taking in what it lacks. `rev` gives
++/// the revision a style's change is tracked under. How many styles changed.
++pub(super) fn named_alike(doc: &mut Document, revised: &mut Document, rev: &mut dyn FnMut(&mut Document) -> u32) -> usize {
++    let used = Used::of(revised);
++    let mut names = Names::default();
++    let order = Used::of(doc).lists;
++    names.lists(doc, &used.lists, &order, &revised.numbering);
++    let changed = names.styles(doc, revised, &used, rev);
++    names.rename(revised);
++    changed
++}
++
++/// The styles and lists a document's text is in: each style, its base styles with it, and each list in the order it is
++/// first used, with the deepest level used of it.
++#[derive(Default)]
++struct Used {
++    styles: Vec<String>,
++    lists: Vec<(u32, u8)>,
++}
++
++impl Used {
++    fn of(doc: &Document) -> Used {
++        let mut used = Used::default();
++        let mut styles = std::collections::HashSet::new();
++        let mut lists: BTreeMap<u32, usize> = BTreeMap::new();
++        let mut list = |used: &mut Used, n: Option<NumRef>| {
++            if let Some(n) = n.filter(|n| n.num != 0) {
++                let at = *lists.entry(n.num).or_insert(used.lists.len());
++                match used.lists.get_mut(at) {
++                    Some((_, deepest)) => *deepest = (*deepest).max(n.level.min(8)),
++                    None => used.lists.push((n.num, n.level.min(8))),
++                }
++            }
++        };
++        let mut style = |used: &mut Used, id: &str, list: &mut dyn FnMut(&mut Used, Option<NumRef>)| {
++            if styles.insert(id.to_string()) {
++                for st in doc.styles.chain(id) {
++                    list(used, st.para.numbering);
++                }
++                used.styles.push(id.to_string());
++            }
++        };
++        for blocks in stories(doc) {
++            walk(blocks, &mut |b| match b {
++                Block::Para(p) => {
++                    style(&mut used, p.props.style.as_deref().unwrap_or("Normal"), &mut list);
++                    list(&mut used, p.props.numbering);
++                    for id in p.runs.iter().filter_map(|r| r.props.style.as_deref()).chain(p.mark.style.as_deref()) {
++                        style(&mut used, id, &mut list);
++                    }
++                }
++                Block::Table(t) => {
++                    if let Some(id) = &t.props.style {
++                        style(&mut used, id, &mut list);
++                    }
++                }
++            });
++        }
++        used
++    }
++}
++
++/// The text a comparison goes through: the body, its notes and its text boxes.
++fn stories(doc: &Document) -> impl Iterator<Item = &Blocks> {
++    let compared = |kind| matches!(kind, PartKind::Footnote | PartKind::Endnote | PartKind::TextBox);
++    std::iter::once(&doc.body).chain(doc.parts.values().filter(move |p| compared(p.kind)).map(|p| &p.blocks))
++}
++
++/// Every block of `blocks`, tables' cells' included.
++fn walk<'a>(blocks: &'a Blocks, f: &mut dyn FnMut(&'a Block)) {
++    let mut todo: Vec<&Block> = blocks.iter().rev().map(|b| &**b).collect();
++    while let Some(b) = todo.pop() {
++        f(b);
++        if let Block::Table(t) = b {
++            todo.extend(t.rows.iter().rev().flat_map(|r| r.cells.iter().rev()).flat_map(|c| c.blocks.iter().rev()).map(|b| &**b));
++        }
++    }
++}
++
++/// What each of the revised document's lists and styles is called in the result, where that is something else.
++#[derive(Default)]
++struct Names {
++    lists: BTreeMap<u32, u32>,
++    styles: BTreeMap<String, String>,
++}
++
++impl Names {
++    /// Finds each list used in the revised document (`used`) among the original's: the one of its number, else the first
++    /// not taken, in the order the original uses them (`order`), that numbers as it does. One with none is added.
++    fn lists(&mut self, doc: &mut Document, used: &[(u32, u8)], order: &[(u32, u8)], revised: &Numbering) {
++        let mut pairs = Pairs::default();
++        let mut left = Vec::new();
++        for &(num, deepest) in used {
++            if pairs.pair(num, num, deepest, revised, &doc.numbering) {
++                self.lists.insert(num, num);
++            } else {
++                left.push((num, deepest));
++            }
++        }
++        for (num, deepest) in left {
++            let found = order.iter().map(|(n, _)| *n).find(|n| pairs.pair(num, *n, deepest, revised, &doc.numbering));
++            let name = found.or_else(|| pairs.add(num, revised, Arc::make_mut(&mut doc.numbering)));
++            self.lists.insert(num, name.unwrap_or(0));
++        }
++    }
++
++    /// Finds each style used in the revised document among the original's, by its name, and tracks what it is defined
++    /// otherwise in. One the original hasn't, or whose difference no tracked change can hold, is added.
++    fn styles(&mut self, doc: &mut Document, revised: &Document, used: &Used, rev: &mut dyn FnMut(&mut Document) -> u32) -> usize {
++        let mut changed = 0usize;
++        // A base style before those based on it: they are told by what they add to it.
++        let mut order: Vec<&Style> = used.styles.iter().filter_map(|id| revised.styles.get(id)).collect();
++        order.sort_by_key(|st| doc.styles.chain(&st.id).len().max(revised.styles.chain(&st.id).len()));
++        for st in order {
++            let want = Look::of(&revised.styles, st).listed(&self.lists);
++            let here = here(&doc.styles, &revised.styles, st).map(|s| s.id.clone());
++            let id = match here {
++                Some(id) if doc.styles.get(&id).is_some_and(|s| Look::of(&doc.styles, s).same(&want)) => id,
++                Some(id) => {
++                    let rev = rev(doc);
++                    if settle(&mut doc.styles, &id, st, &want, &self.lists, rev) {
++                        changed = changed.saturating_add(1);
++                        id
++                    } else {
++                        // It comes in beside the original's: the change of style of the text in it is tracked.
++                        self.add(&mut doc.styles, st, &want)
++                    }
++                }
++                None => self.add(&mut doc.styles, st, &want),
++            };
++            if id != st.id {
++                self.styles.insert(st.id.clone(), id);
++            }
++        }
++        changed
++    }
++
++    /// Adds `st` to the original's styles, looking as it does in its own document. Its id there.
++    fn add(&self, sheet: &mut Arc<StyleSheet>, st: &Style, want: &Look) -> String {
++        let id = if sheet.get(&st.id).is_none() { st.id.clone() } else { sheet.new_id(&st.name) };
++        let taken = |name: &str| sheet.styles.iter().any(|s| s.name.eq_ignore_ascii_case(name));
++        let name = (1..).map(|n| if n == 1 { st.name.clone() } else { format!("{} {n}", st.name) }).find(|name| !taken(name)).unwrap_or_default();
++        let base = st.based_on.as_ref().map(|b| self.styles.get(b).unwrap_or(b)).filter(|b| sheet.get(b).is_some_and(|b| b.kind == st.kind)).cloned();
++        let next = st.next.as_ref().map(|n| self.styles.get(n).unwrap_or(n)).filter(|n| sheet.get(n).is_some()).cloned();
++        let mut new = Style {
++            id: id.clone(),
++            name,
++            next,
++            linked: None,
++            default: false,
++            builtin: false,
++            para_change: None,
++            chr_change: None,
++            based_on: base,
++            para: listed(&st.para, &self.lists),
++            chr: CharProps { style: None, ..st.chr.formatting() },
++            ..st.clone()
++        };
++        Arc::make_mut(sheet).upsert(new.clone());
++        // In its own words on its base style, else, where they don't give its look here, outright.
++        if !settle(sheet, &id, st, want, &self.lists, 0) {
++            want.clone().into_style(&mut new);
++            Arc::make_mut(sheet).upsert(new);
++        }
++        if let Some(new) = Arc::make_mut(sheet).get_mut(&id) {
++            (new.para_change, new.chr_change) = (None, None);
++        }
++        id
++    }
++
++    /// Names the lists and styles of the revised document's text so.
++    fn rename(&self, revised: &mut Document) {
++        if self.styles.is_empty() && self.lists.iter().all(|(from, to)| from == to) {
++            return;
++        }
++        let compared = |kind| matches!(kind, PartKind::Footnote | PartKind::Endnote | PartKind::TextBox);
++        let parts = revised.parts.values_mut().filter(|p| compared(p.kind)).map(|p| &mut p.blocks);
++        for blocks in std::iter::once(&mut revised.body).chain(parts) {
++            let mut todo: Vec<&mut Block> = blocks.iter_mut().map(Arc::make_mut).collect();
++            while let Some(b) = todo.pop() {
++                match b {
++                    Block::Para(p) => {
++                        self.style(&mut p.props.style);
++                        self.list(&mut p.props.numbering);
++                        p.runs.iter_mut().map(|r| &mut r.props).chain([&mut p.mark]).for_each(|c| self.style(&mut c.style));
++                        p.touch();
++                    }
++                    Block::Table(t) => {
++                        self.style(&mut t.props.style);
++                        todo.extend(t.rows.iter_mut().flat_map(|r| r.cells.iter_mut()).flat_map(|c| c.blocks.iter_mut().map(Arc::make_mut)));
++                    }
++                }
++            }
++        }
++    }
++
++    fn style(&self, id: &mut Option<String>) {
++        if let Some(name) = id.as_ref().and_then(|i| self.styles.get(i)) {
++            *id = Some(name.clone());
++        }
++    }
++
++    fn list(&self, n: &mut Option<NumRef>) {
++        if let Some(n) = n.as_mut()
++            && let Some(name) = self.lists.get(&n.num)
++        {
++            n.num = *name;
++        }
++    }
++}
++
++/// The original's style that `st`, of the revised document's `from`, is: of its id and name, else of its name, else of
++/// its id where neither document has the other's name.
++fn here<'a>(to: &'a StyleSheet, from: &StyleSheet, st: &Style) -> Option<&'a Style> {
++    let named = |sheet: &'a StyleSheet, name: &str| sheet.styles.iter().find(|s| s.kind == st.kind && s.name.eq_ignore_ascii_case(name));
++    let by_id = to.get(&st.id).filter(|s| s.kind == st.kind);
++    by_id
++        .filter(|s| s.name.eq_ignore_ascii_case(&st.name))
++        .or_else(|| named(to, &st.name))
++        .or_else(|| by_id.filter(|s| !from.styles.iter().any(|x| x.kind == s.kind && x.name.eq_ignore_ascii_case(&s.name))))
++}
++
++/// Which list of the revised document is which of the original's. Lists of one definition count on from each other, so
++/// definitions pair one to one with them.
++#[derive(Default)]
++struct Pairs {
++    lists: BTreeMap<u32, u32>,
++    definitions: BTreeMap<u32, u32>,
++}
++
++impl Pairs {
++    /// Pairs list `num` of `from` with `other` of `to`, where neither has a pair and they number alike down to level
++    /// `deepest`.
++    fn pair(&mut self, num: u32, other: u32, deepest: u8, from: &Numbering, to: &Numbering) -> bool {
++        let (Some(a), Some(b)) = (from.num(num), to.num(other)) else { return false };
++        let free = !self.lists.contains_key(&num) && !self.lists.values().any(|n| *n == other);
++        let definition = match self.definitions.get(&a.abstract_id) {
++            Some(paired) => *paired == b.abstract_id,
++            None => !self.definitions.values().any(|d| *d == b.abstract_id),
++        };
++        if !free || !definition || !(0..=deepest).all(|l| level(from, a, l) == level(to, b, l)) {
++            return false;
++        }
++        self.lists.insert(num, other);
++        self.definitions.insert(a.abstract_id, b.abstract_id);
++        true
++    }
++
++    /// Adds list `num` of `from` to `to`. Its number there, `None` when there are none left.
++    fn add(&mut self, num: u32, from: &Numbering, to: &mut Numbering) -> Option<u32> {
++        let list = from.num(num)?;
++        let definition = from.abstract_of(num)?;
++        let id = free_id(to.nums.iter().map(|n| n.id).max(), to.nums.iter().map(|n| n.id), 1)?;
++        let abstract_id = match self.definitions.get(&definition.id) {
++            // One the original defines alike, or added for another list of it.
++            Some(paired) if to.abstracts.iter().any(|a| a.id == *paired && plain(&a.levels) == plain(&definition.levels)) => *paired,
++            _ => {
++                let id = free_id(to.abstracts.iter().map(|a| a.id).max(), to.abstracts.iter().map(|a| a.id), 0)?;
++                // Word takes two definitions of one identity (`w:nsid`) in a file for one list.
++                to.abstracts.push(AbstractNum { id, name: None, nsid: None, levels: plain(&definition.levels), ..definition.clone() });
++                self.definitions.insert(definition.id, id);
++                id
++            }
++        };
++        to.nums.push(Num { id, abstract_id, ..list.clone() });
++        self.lists.insert(num, id);
++        Some(id)
++    }
++}
++
++/// How list `num` numbers at `level`: its definition's words for it, where it starts, and nothing of the styles linked to
++/// it, which each document names its own way.
++fn level(numbering: &Numbering, num: &Num, level: u8) -> Option<Level> {
++    let l = numbering.level(num.id, level)?;
++    let start = num.start_overrides.iter().find(|(i, _)| *i == level).map_or(l.start, |(_, start)| *start);
++    Some(Level { start, style: None, chr: CharProps { style: None, ..l.chr.clone() }, ..l.clone() })
++}
++
++fn plain(levels: &[Level]) -> Vec<Level> {
++    levels.iter().map(|l| Level { style: None, ..l.clone() }).collect()
++}
++
++/// What a style gives its text, its base styles' part and the document's defaults with it.
++#[derive(Clone, Debug)]
++enum Look {
++    Paragraph(ParaProps, CharProps),
++    /// A character style leaves what it doesn't set to the paragraph.
++    Character(CharProps),
++    Table(Box<wordcraft_doc::styles::TableStyleProps>),
++}
++
++impl Look {
++    fn of(sheet: &StyleSheet, st: &Style) -> Look {
++        match st.kind {
++            StyleKind::Paragraph | StyleKind::Numbering => {
++                let (para, chr) = sheet.para_style_props(&st.id);
++                Look::Paragraph(ParaProps { style: None, ..para }, CharProps { style: None, ..chr })
++            }
++            StyleKind::Character => {
++                let mut chr = CharProps::default();
++                sheet.chain(&st.id).iter().for_each(|s| chr.overlay(&s.chr));
++                Look::Character(CharProps { style: None, ..chr })
++            }
++            StyleKind::Table => Look::Table(Box::new(sheet.table_style(&st.id).unwrap_or_default())),
++        }
++    }
++
++    /// Its list called as the result calls it.
++    fn listed(self, lists: &BTreeMap<u32, u32>) -> Look {
++        match self {
++            Look::Paragraph(para, chr) => Look::Paragraph(listed(&para, lists), chr),
++            look => look,
++        }
++    }
++
++    fn same(&self, other: &Look) -> bool {
++        match (self, other) {
++            (Look::Paragraph(pa, ca), Look::Paragraph(pb, cb)) => settled_para(pa) == settled_para(pb) && settled_char(ca) == settled_char(cb),
++            (Look::Character(a), Look::Character(b)) => a == b,
++            (Look::Table(a), Look::Table(b)) => a == b,
++            _ => false,
++        }
++    }
++
++    /// Says all of it outright in `st`, on no other style.
++    fn into_style(self, st: &mut Style) {
++        st.based_on = None;
++        match self {
++            Look::Paragraph(para, chr) => (st.para, st.chr) = (settled_para(&para), settled_char(&chr)),
++            Look::Character(chr) => st.chr = chr,
++            Look::Table(look) => (st.para, st.chr, st.table) = (look.para, look.chr, Some(look.parts)),
++        }
++    }
++}
++
++/// A style's paragraph formatting, its list called as the result calls it.
++fn listed(p: &ParaProps, lists: &BTreeMap<u32, u32>) -> ParaProps {
++    let numbering = p.numbering.map(|n| NumRef { num: lists.get(&n.num).copied().unwrap_or(n.num), ..n });
++    ParaProps { style: None, numbering, ..p.formatting() }
++}
++
++/// `p` with each property it leaves unset said as what that means.
++pub(super) fn settled_para(p: &ParaProps) -> ParaProps {
++    let no = Some(false);
++    let yes = Some(true);
++    let mut out = ParaProps {
++        align: Some(Align::Left),
++        indent_left: Some(0.0),
++        indent_right: Some(0.0),
++        indent_first: Some(0.0),
++        indent_left_chars: Some(0.0),
++        indent_right_chars: Some(0.0),
++        indent_first_chars: Some(0.0),
++        space_before: Some(0.0),
++        space_after: Some(0.0),
++        space_before_auto: no,
++        space_after_auto: no,
++        line_spacing: Some(LineSpacing::Multiple(1.0)),
++        contextual_spacing: no,
++        mirror_indents: no,
++        adjust_right_indent: yes,
++        keep_next: no,
++        keep_lines: no,
++        page_break_before: no,
++        widow_control: yes,
++        outline_level: Some(9),
++        numbering: Some(NumRef { num: 0, level: 0 }),
++        tabs: Some(Vec::new()),
++        borders: Some(Default::default()),
++        suppress_hyphens: no,
++        suppress_line_numbers: no,
++        bidi: no,
++        drop_cap: Some(0),
++        drop_cap_margin: no,
++        drop_cap_distance: Some(0.0),
++        kinsoku: yes,
++        word_wrap: yes,
++        overflow_punct: yes,
++        top_line_punct: no,
++        auto_space_de: yes,
++        auto_space_dn: yes,
++        snap_to_grid: yes,
++        text_alignment: Some(wordcraft_doc::props::TextAlignment::Auto),
++        ..ParaProps::default()
++    };
++    out.overlay(p);
++    if let Some(n) = out.numbering.as_mut().filter(|n| n.num == 0) {
++        n.level = 0;
++    }
++    if let Some(tabs) = &mut out.tabs {
++        tabs.sort_by(|a, b| a.pos.total_cmp(&b.pos));
++    }
++    out
++}
++
++/// `c` with each property it leaves unset said as what that means.
++pub(super) fn settled_char(c: &CharProps) -> CharProps {
++    let no = Some(false);
++    let mut out = CharProps {
++        font: Some(BODY_FONT.into()),
++        size: Some(wordcraft_doc::props::DEFAULT_FONT_SIZE),
++        bold: no,
++        italic: no,
++        underline: Some(Underline::None),
++        strike: no,
++        double_strike: no,
++        color: Some(Default::default()),
++        highlight: Some(Highlight::None),
++        border: Some(Default::default()),
++        vert_align: Some(VertAlign::Baseline),
++        caps: no,
++        small_caps: no,
++        hidden: no,
++        web_hidden: no,
++        snap_to_grid: Some(true),
++        spacing: Some(0.0),
++        scale: Some(100.0),
++        position: Some(0.0),
++        kern: Some(0.0),
++        emphasis: Some(Default::default()),
++        outline: no,
++        shadow: no,
++        emboss: no,
++        engrave: no,
++        no_proof: no,
++        rtl: no,
++        cs: no,
++        ..CharProps::default()
++    };
++    out.overlay(c);
++    // What complex scripts aren't given they take from the rest.
++    out.font_cs = out.font_cs.or_else(|| out.font.clone());
++    out.size_cs = out.size_cs.or(out.size);
++    out.bold_cs = out.bold_cs.or(out.bold.filter(|_| out.cs != Some(true))).or(no);
++    out.italic_cs = out.italic_cs.or(out.italic.filter(|_| out.cs != Some(true))).or(no);
++    out
++}
++
++/// Defines style `id` of `sheet` so that it looks as `want`, in as few words as say it: its own where they still hold,
++/// else those `st`, the revised document's, has, else outright. Its definition before is kept as a change tracked under
++/// `rev`. `false`, changing nothing, where no such words are found.
++fn settle(sheet: &mut Arc<StyleSheet>, id: &str, st: &Style, want: &Look, lists: &BTreeMap<u32, u32>, rev: u32) -> bool {
++    let Some(before) = sheet.get(id).cloned() else { return false };
++    let mut trial = Trial { sheet: (**sheet).clone(), id, want };
++    let done = match want {
++        // Its regions no tracked change holds.
++        Look::Table(_) => false,
++        Look::Paragraph(want_para, want_chr) => {
++            trial.words(&before.para.formatting(), &listed(&st.para, lists), &settled_para(want_para), |s| &mut s.para);
++            trial.words(&before.chr.formatting(), &CharProps { style: None, ..st.chr.formatting() }, &settled_char(want_chr), |s| &mut s.chr);
++            trial.holds()
++        }
++        Look::Character(want_chr) => {
++            trial.words(&before.chr.formatting(), &CharProps { style: None, ..st.chr.formatting() }, want_chr, |s| &mut s.chr);
++            trial.holds()
++        }
++    };
++    let Some(after) = trial.sheet.get(id).filter(|_| done).cloned() else { return false };
++    if let Some(st) = Arc::make_mut(sheet).get_mut(id) {
++        if after.para != before.para.formatting() {
++            (st.para, st.para_change) = (after.para, PropChange::boxed(rev, before.para.formatting()));
++        }
++        if after.chr != before.chr.formatting() {
++            (st.chr, st.chr_change) = (after.chr, PropChange::boxed(rev, before.chr.formatting()));
++        }
++    }
++    true
++}
++
++/// A style tried in a copy of its sheet.
++struct Trial<'a> {
++    sheet: StyleSheet,
++    id: &'a str,
++    want: &'a Look,
++}
++
++impl Trial<'_> {
++    fn look(&self) -> Option<Look> {
++        self.sheet.get(self.id).map(|st| Look::of(&self.sheet, st))
++    }
++
++    fn holds(&self) -> bool {
++        self.look().is_some_and(|look| look.same(self.want))
++    }
++
++    /// Whether the property `key` looks as wanted.
++    fn told<T: Serialize>(&self, key: &str, want: &Map<String, Value>, is: fn(&Look) -> Option<T>) -> bool {
++        self.look().and_then(|l| is(&l)).is_some_and(|l| fields(&l).get(key) == want.get(key))
++    }
++
++    /// Finds the words for one kind of property, paragraph or character: from `st`'s, each that doesn't look as `want`
++    /// said outright, then each of `before`'s put back that looks so too.
++    fn words<T: Props>(&mut self, before: &T, st: &T, want: &T, of: fn(&mut Style) -> &mut T) {
++        let want = fields(want);
++        let mut now = fields(st);
++        self.put(&now, of);
++        for (key, value) in &want {
++            if !self.told(key, &want, T::is) {
++                now.insert(key.clone(), value.clone());
++            }
++        }
++        self.put(&now, of);
++        let before = fields(before);
++        let keys: std::collections::BTreeSet<String> = before.keys().chain(now.keys()).cloned().collect();
++        for key in keys.into_iter().filter(|key| before.get(key) != now.get(key)).collect::<Vec<_>>() {
++            let kept = now.clone();
++            match before.get(&key) {
++                Some(value) => now.insert(key.clone(), value.clone()),
++                None => now.remove(&key),
++            };
++            self.put(&now, of);
++            if !self.told(&key, &want, T::is) {
++                now = kept;
++                self.put(&now, of);
++            }
++        }
++    }
++
++    fn put<T: Props>(&mut self, words: &Map<String, Value>, of: fn(&mut Style) -> &mut T) {
++        if let (Some(st), Ok(props)) = (self.sheet.get_mut(self.id), serde_json::from_value(Value::Object(words.clone()))) {
++            *of(st) = props;
++        }
++    }
++}
++
++/// A kind of property a style gives.
++trait Props: Serialize + DeserializeOwned {
++    /// What a look has of it, each said.
++    fn is(look: &Look) -> Option<Self>;
++}
++
++impl Props for ParaProps {
++    fn is(look: &Look) -> Option<Self> {
++        match look {
++            Look::Paragraph(para, _) => Some(settled_para(para)),
++            _ => None,
++        }
++    }
++}
++
++impl Props for CharProps {
++    fn is(look: &Look) -> Option<Self> {
++        match look {
++            Look::Paragraph(_, chr) => Some(settled_char(chr)),
++            Look::Character(chr) => Some(chr.clone()),
++            Look::Table(_) => None,
++        }
++    }
++}
++
++fn fields<T: Serialize>(props: &T) -> Map<String, Value> {
++    match serde_json::to_value(props) {
++        Ok(Value::Object(fields)) => fields,
++        _ => Map::new(),
++    }
++}
+diff --git a/crates/engine/src/cmd/tools/tests/compare_formatting.rs b/crates/engine/src/cmd/tools/tests/compare_formatting.rs
+index 38c151d..51913f5 100644
+--- a/crates/engine/src/cmd/tools/tests/compare_formatting.rs
++++ b/crates/engine/src/cmd/tools/tests/compare_formatting.rs
+@@ -73,3 +73,126 @@ fn what_a_table_is_formatted_otherwise_in_is_marked() {
+     let widths = told(&wider);
+     assert_eq!(widths, [["width"], ["width"], ["width"], ["width"]]);
+ }
++
++/// How each paragraph of the body looks, whatever its document calls its style and list: its number, its text, and its
++/// own and its runs' formatting, the styles' with it.
++pub(super) fn look(doc: &Document) -> Vec<String> {
++    let mut counters = wordcraft_doc::numbering::Counters::default();
++    let mut out = Vec::new();
++    for path in doc.para_paths(StoryRef::Body) {
++        let p = doc.para(StoryRef::Body, &path).unwrap();
++        let mut para = doc.styles.resolve_para(&p.props);
++        let number = para.numbering.take().and_then(|n| counters.next_label(&doc.numbering, n.num, n.level)).map(|(label, l)| (label, l.indent));
++        let style = std::mem::take(&mut para.style);
++        let name = doc.styles.get(&style).map_or(String::new(), |s| s.name.trim_end_matches([' ', '2']).to_string());
++        let runs: Vec<_> = p.run_ranges().map(|(r, c)| (p.text[r].to_string(), doc.styles.resolve_char(Some(&style), c))).collect();
++        out.push(format!("{number:?} {name} {para:?} {runs:?}"));
++    }
++    out
++}
++
++/// Accepted, it looks as the revised document; rejected, it is the original.
++fn alike(original: &Document) -> impl Fn(&Document, &Document) -> bool {
++    let original = reopened(original);
++    move |a, b| if *b == original { a.body == b.body && a.styles == b.styles } else { look(a) == look(b) }
++}
++
++/// A list of each kind, a line between them.
++fn lists(kinds: &[(wordcraft_doc::ListKind, u32)]) -> Document {
++    let mut doc = Document::from_text(&kinds.iter().map(|_| "one\ntwo\nbetween").collect::<Vec<_>>().join("\n"));
++    for (i, (kind, start)) in kinds.iter().enumerate() {
++        let numbering = Arc::make_mut(&mut doc.numbering);
++        let num = numbering.add_list(*kind);
++        numbering.abstracts.last_mut().unwrap().levels[0].start = *start;
++        for at in [i * 3, i * 3 + 1] {
++            doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(at)).unwrap().props.numbering =
++                Some(wordcraft_doc::props::NumRef { num, level: 0 });
++        }
++    }
++    doc
++}
++
++/// A list numbered or bulleted otherwise, or from another number, is marked on its lines; one that is the same isn't,
++/// whatever each document calls it: the revised one's number stood for the original's list, which stayed untold.
++#[test]
++fn a_list_numbered_otherwise_is_marked() {
++    use wordcraft_doc::ListKind::{Bullet, BulletChar, Numbered, UpperLetter};
++    let marked = |a: &[(wordcraft_doc::ListKind, u32)], b: &[(wordcraft_doc::ListKind, u32)]| {
++        let original = lists(a);
++        let changes = told(&original, &lists(b), &alike(&original));
++        assert!(props(&changes).iter().all(|p| p == &["numbering"]), "{changes:?}");
++        changes.iter().map(|c| c["start"]["path"][0].as_u64().unwrap()).collect::<Vec<_>>()
++    };
++    let same = [(Numbered, 1), (Bullet, 1)];
++    assert_eq!(marked(&same, &same), Vec::<u64>::new());
++    assert_eq!(marked(&same, &[(UpperLetter, 1), (Bullet, 1)]), [0, 1]);
++    assert_eq!(marked(&same, &[(Numbered, 5), (Bullet, 1)]), [0, 1]);
++    assert_eq!(marked(&same, &[(Numbered, 1), (BulletChar('–'), 1)]), [3, 4]);
++    // The same lists, each called by the other's number.
++    let (original, mut revised) = (lists(&same), lists(&same));
++    let nums = &mut Arc::make_mut(&mut revised.numbering).nums;
++    let (first, second) = (nums[0].id, nums[1].id);
++    (nums[0].id, nums[1].id) = (second, first);
++    for path in revised.para_paths(StoryRef::Body) {
++        if let Some(n) = &mut revised.para_mut(StoryRef::Body, &path).unwrap().props.numbering {
++            n.num = if n.num == first { second } else { first };
++        }
++    }
++    assert!(told(&original, &revised, &alike(&original)).is_empty());
++}
++
++/// "Title", in Heading 1, and "Words.".
++fn styled(define: &dyn Fn(&mut Document)) -> Document {
++    let mut doc = Document::from_text("Title\nWords.");
++    doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.style = Some("Heading1".into());
++    define(&mut doc);
++    doc
++}
++
++fn style<'a>(doc: &'a mut Document, id: &str) -> &'a mut wordcraft_doc::Style {
++    Arc::make_mut(&mut doc.styles).get_mut(id).unwrap()
++}
++
++/// A style defined otherwise is one change, of the style: the text in it took the original's definition, untold.
++#[test]
++fn a_style_defined_otherwise_is_marked_once() {
++    let original = styled(&|_| {});
++    let marked = |define: &dyn Fn(&mut Document)| {
++        let changes = told(&original, &styled(define), &alike(&original));
++        changes.iter().map(|c| c["style"].as_str().unwrap_or("text").to_string()).collect::<Vec<_>>()
++    };
++    assert_eq!(marked(&|_| {}), Vec::<String>::new());
++    assert_eq!(marked(&|d| style(d, "Heading1").chr.italic = Some(true)), ["Heading 1"]);
++    assert_eq!(marked(&|d| style(d, "Heading1").para.align = Some(wordcraft_doc::props::Align::Center)), ["Heading 1"]);
++    // What a style is based on, and the document's own defaults, no change can hold: the styles in use say it.
++    assert_eq!(marked(&|d| style(d, "Heading1").based_on = None).len(), 0, "it adds nothing here");
++    assert_eq!(marked(&|d| Arc::make_mut(&mut d.styles).default_chr.font = Some("Georgia".into())), ["Normal"]);
++    // A style no text is in is nobody's concern.
++    assert_eq!(marked(&|d| style(d, "Title").chr.bold = Some(true)), Vec::<String>::new());
++    // One the original hasn't comes along with the text in it.
++    let quote = |d: &mut Document| {
++        let new = wordcraft_doc::Style {
++            id: "Aside".into(),
++            name: "Aside".into(),
++            based_on: Some("Normal".into()),
++            chr: CharProps { italic: Some(true), ..Default::default() },
++            ..Default::default()
++        };
++        Arc::make_mut(&mut d.styles).upsert(new);
++        d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap().props.style = Some("Aside".into());
++    };
++    let changes = told(&original, &styled(&quote), &alike_but_added(&original, "Aside"));
++    assert_eq!(props(&changes), [["style"]]);
++}
++
++/// As [`alike`], where the original once more may have the style `added` nothing is in.
++fn alike_but_added(original: &Document, added: &str) -> impl Fn(&Document, &Document) -> bool {
++    let (original, added) = (reopened(original), added.to_string());
++    move |a, b| {
++        if *b == original {
++            a.body == b.body && a.styles.styles.iter().all(|s| s.id == added || b.styles.get(&s.id) == Some(s))
++        } else {
++            look(a) == look(b)
++        }
++    }
++}
+diff --git a/crates/ui-egui/src/canvas/balloons.rs b/crates/ui-egui/src/canvas/balloons.rs
+index 69f0359..cf17b27 100644
+--- a/crates/ui-egui/src/canvas/balloons.rs
++++ b/crates/ui-egui/src/canvas/balloons.rs
+@@ -254,10 +254,15 @@ fn collect_items(app: &WordApp, layout: &DocLayout, only_shown: bool, shown: Opt
+         }
+     };
+     if markup.formatting {
+-        for (pos, author, props) in wordcraft_engine::cmd::review::format_changes(&app.session).into_iter().take(MAX_REVISIONS) {
+-            let what = crate::panes::describe_props(&props).join(", ");
++        for change in wordcraft_engine::cmd::review::format_changes(&app.session).into_iter().take(MAX_REVISIONS) {
++            let mut what = crate::panes::describe_props(&change.props).join(", ");
++            // A change of a style's definition says which style first.
++            if let Some(name) = &change.style {
++                let style = crate::i18n::fmt(tl!("Style: {style}"), &[("style", name)]);
++                what = if what.is_empty() { style } else { format!("{style} ({what})") };
++            }
+             let text = if what.is_empty() { tl!("Formatted").to_string() } else { format!("{}: {what}", tl!("Formatted")) };
+-            revision(&mut cards, pos, RevisionKind::Changed, author, text);
++            revision(&mut cards, change.at, RevisionKind::Changed, change.author, text);
+         }
+     }
+     if markup.insertions_deletions {
+diff --git a/crates/ui-egui/src/panes/tests.rs b/crates/ui-egui/src/panes/tests.rs
+index 9f6f04b..571edd7 100644
+--- a/crates/ui-egui/src/panes/tests.rs
++++ b/crates/ui-egui/src/panes/tests.rs
+@@ -741,7 +741,7 @@ fn a_formatting_change_is_told_once_in_words() {
+         app.run(command, params).unwrap();
+         let change = wordcraft_engine::cmd::review::format_changes(&app.session).into_iter().next().expect("a tracked change");
+         app.run("edit.undo", json!({})).unwrap();
+-        super::describe_props(&change.2)
++        super::describe_props(&change.props)
+     };
+     assert_eq!(told("format.bold", json!({"value": true})), ["Bold"]);
+     assert_eq!(told("format.size", json!({"size": 20})), ["Size: 20 pt"]);

@@ -111,8 +111,8 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	first := []any{}
 	for _, id := range strings.Split(event.Request.URL.Query().Get("first"), ",") {
 		if id = strings.TrimSpace(id); id != "" {
-			if len(id) > maxGraphIdentifierLength {
-				return refused(identifierFieldProblem("one of first's IDs", id, maxGraphIdentifierLength, true))
+			if len(id) > maxGraphBlockIdentifierLength {
+				return refused(identifierFieldProblem("one of first's IDs", id, maxGraphBlockIdentifierLength, true))
 			}
 			first = append(first, id)
 		}
@@ -300,15 +300,9 @@ func fillDatabaseContainerPickerSourceTitles(app core.App, closer func() searchM
 			ids = append(ids, item.ID)
 		}
 	}
-	titles, err := databaseContainerPickerNamingTitles(app, ids)
+	titles, several, err := databaseContainerPickerNamingTitles(app, closer, ids)
 	if err != nil {
 		return err
-	}
-	several := []string{}
-	for containerID, own := range titles {
-		if len(own) > 1 {
-			several = append(several, containerID)
-		}
 	}
 	names, err := inlineDatabaseNamesOfSeveral(app, closer, several)
 	if err != nil {
@@ -317,8 +311,8 @@ func fillDatabaseContainerPickerSourceTitles(app core.App, closer func() searchM
 	for index := range response.Items {
 		if own := titles[response.Items[index].ID]; len(own) > 1 {
 			response.Items[index].SourceTitles = own
-			response.Items[index].DatabaseTitle = names[response.Items[index].ID].Title
 		}
+		response.Items[index].DatabaseTitle = containerNameSaidNow(app, response.Items[index].ID, names[response.Items[index].ID])
 	}
 	return nil
 }

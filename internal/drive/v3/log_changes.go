@@ -3,8 +3,8 @@ package v3
 import "strings"
 
 // What a change the activity records, and a permission given, changed or
-// taken away, are as the drive's log tells them (log.go): its events by
-// Google's names, with the values before and after.
+// taken away, are as the drive's log tells them (log.go): its events by the
+// Reports API's names, with the values before and after.
 
 // changesLogged are the log's events of an action the activity records; a
 // permission's is written with the permission itself (sharingLogged).

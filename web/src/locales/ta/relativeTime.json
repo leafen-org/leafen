@@ -15,7 +15,7 @@
   "hoursAgo_other": "{{count}} மணி நேரங்களுக்கு முன்",
   "daysAgo_one": "{{count}} நாளுக்கு முன்",
   "daysAgo_other": "{{count}} நாட்களுக்கு முன்",
-  "now": "இப்போது",
+  "now": "சற்று முன்",
   "minutesShort_one": "{{count}} நிமி",
   "minutesShort_other": "{{count}} நிமி",
   "hoursShort_one": "{{count}} மணி",

@@ -1,12 +1,11 @@
-// Slack's card at the foot of a new workspace maker's sidebar: "🌱 작업이 N개
-// 남음" with the next thing to do, and opened, "설정 완료하기" — a bar of how
-// much is done and every step, those done struck through. A step runs from
-// its row: the first channel made (the new channel window), the workspace's
-// logo (SetupLogo.tsx), the workspace's apps (connecting one's tools). What
-// is done is read from the workspace itself — its icon, an app installed, a
-// channel its maker made after the first ones —, kept once the channel is;
-// once every step is, the card is gone for good. Whether it is open is kept
-// on this device.
+// The card at the foot of a new workspace maker's sidebar: "🌱 작업이 N개 남음"
+// with the next thing to do, and opened, "설정 완료하기" — a bar of how much is
+// done and every step, those done struck through. A step runs from its row: the
+// first channel made (the new channel window), the workspace's logo
+// (SetupLogo.tsx), the workspace's apps (connecting one's tools). What is done
+// is read from the workspace itself — its icon, an app installed, a channel its
+// maker made after the first ones —, kept once the channel is; once every step
+// is, the card is gone for good. Whether it is open is kept on this device.
 import { useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -33,8 +32,8 @@ export function SetupCard({ t, me, workspace }: { t: Words; me?: string; workspa
   const offers = useContext(KitPlaceContext)?.offers;
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN) === "1");
   const [logo, setLogo] = useState(false);
-  // "welcome" is where makers stood while Leafen still asked Slack's two
-  // welcome questions first: on the list now as well.
+  // "welcome" is where makers stood while Leafen still asked two welcome
+  // questions first: on the list now as well.
   const on = read && (stage === "welcome" || stage === "setup");
   const madeOne = kept.includes("channel");
   // A channel of its maker's after those its workspace began with, as the
@@ -83,7 +82,7 @@ export function SetupCard({ t, me, workspace }: { t: Words; me?: string; workspa
     <div className="m-setup-card" role="group" aria-label={t("setupTitle")} data-open={open || undefined}>
       <div className="m-setup-head">
         <span className="m-setup-sprout"><EmojiFace name="seedling" /></span>
-        <h2>{open ? t("setupTitle") : left.length === 1 ? t("setupLeftOne") : t("setupLeft", { count: left.length })}</h2>
+        <h2>{open ? t("setupTitle") : t("setupLeft", { count: left.length })}</h2>
         <button type="button" className="m-icon-button" aria-label={t(open ? "setupCollapse" : "setupExpand")} aria-expanded={open} onClick={toggle}>
           {open ? <I.Caret size={16} /> : <I.CaretUp size={16} />}
         </button>

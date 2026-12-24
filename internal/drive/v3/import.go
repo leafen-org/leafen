@@ -223,7 +223,7 @@ func (api *API) answerImportWith(response http.ResponseWriter, request *http.Req
 		resource.Plan, err = api.plan(request.Context(), one)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if more != nil {
@@ -257,7 +257,7 @@ func (api *API) listImports(response http.ResponseWriter, request *http.Request,
 	args := append([]any{person.UserID}, afterArgs...)
 	rows, err := api.store.DB().QueryContext(ctx, query+after+` ORDER BY i.created_time DESC, i.id LIMIT ?`, append(args, size+1)...)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var all []*importRow
@@ -265,7 +265,7 @@ func (api *API) listImports(response http.ResponseWriter, request *http.Request,
 		one, err := scanImport(rows)
 		if err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		all = append(all, one)
@@ -280,7 +280,7 @@ func (api *API) listImports(response http.ResponseWriter, request *http.Request,
 	for _, one := range all {
 		resource, err := api.importResource(ctx, one)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list = append(list, resource)
@@ -299,7 +299,7 @@ func (api *API) stopImport(response http.ResponseWriter, request *http.Request, 
 	}
 	if _, err := api.store.DB().ExecContext(ctx, `UPDATE imports SET state = 'stopped', reason = '', updated_time = ?
 		WHERE id = ? AND state IN ('receiving', 'waiting', 'running')`, Now(), id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.importing.stop(id)
@@ -319,7 +319,7 @@ func (api *API) resumeImport(response http.ResponseWriter, request *http.Request
 		var gone bool
 		if err := api.store.DB().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM import_archives a WHERE a.import_id = ? AND a.done = 0
 			AND a.upload_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM uploads u WHERE u.id = a.upload_id))`, id).Scan(&gone); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if gone {
@@ -333,7 +333,7 @@ func (api *API) resumeImport(response http.ResponseWriter, request *http.Request
 			err = importReceived(ctx, api.store.DB(), id)
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		api.importSoon()
@@ -362,7 +362,7 @@ func (api *API) finishImport(response http.ResponseWriter, request *http.Request
 	}
 	if _, err := api.store.DB().ExecContext(ctx, `UPDATE imports SET state = 'waiting', updated_time = ? WHERE id = ? AND state = 'receiving'`,
 		Now(), id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.importSoon()
@@ -381,13 +381,13 @@ func (api *API) dismissImport(response http.ResponseWriter, request *http.Reques
 	}
 	if _, err := api.store.DB().ExecContext(ctx, `UPDATE imports SET dismissed = 1, door = '', updated_time = ?,
 		state = CASE WHEN state = 'done' THEN 'done' ELSE 'stopped' END WHERE id = ?`, Now(), id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.importing.stop(id)
 	if one.state != "done" {
 		if err := api.dropArchives(context.WithoutCancel(ctx), id); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}

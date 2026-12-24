@@ -32,8 +32,8 @@
   "appMark": "Aplikacja · {{app}}",
   "pluginMark": "Wtyczka strony · {{app}}",
   "appBlockDescription": "Blok wyświetlany przez aplikację {{app}} w jej własnej ramce.",
-  "pluginBlockDescription": "Blok wyświetlany przez aplikację {{app}} w jej własnej ramce.",
+  "pluginBlockDescription": "Blok wyświetlany przez wtyczkę {{app}} w jej własnej ramce.",
   "appActionDescription": "Uruchamia tutaj akcję aplikacji {{app}}.",
-  "pluginActionDescription": "Uruchamia tutaj akcję aplikacji {{app}}.",
+  "pluginActionDescription": "Uruchamia tutaj akcję wtyczki {{app}}.",
   "betaMark": "Beta"
 }

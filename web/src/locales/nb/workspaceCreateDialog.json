@@ -1,8 +1,8 @@
 {
   "title": "Nytt arbeidsområde",
   "name": {
-    "label": "Navn på arbeidsområde",
-    "placeholder": "Acme AS"
+    "label": "Navn på arbeidsområdet",
+    "placeholder": "Elvestudio"
   },
   "startLabel": "Utgangspunkt",
   "options": {
@@ -24,7 +24,7 @@
     }
   },
   "create": "Opprett arbeidsområde",
-  "creating": "Oppretter …",
+  "creating": "Oppretter …",
   "restricted": "Organisasjonen din tillater bare at eiere og administratorer oppretter nye arbeidsområder med e-postdomenet ditt. Be en administrator om å invitere deg til et arbeidsområde.",
   "join": {
     "title": "Arbeidsområder du kan bli med i",

@@ -1,8 +1,9 @@
-/* The simplified layout (SimpleLayout.tsx), as Slack's: a bar of buttons with
-   the search between them, the way to where the reader is under it, and one
-   thing filling the rest — the workspace's page, a tab's list, or what was
-   opened from it. */
+/* The simplified layout (SimpleLayout.tsx): a bar of buttons with the search between them, the way
+   to where the reader is under it, and one thing filling the rest — the workspace's page, a tab's
+   list, or what was opened from it. */
 .m-client[data-simple] {
+  /* Never wider than 1200: on a wider screen it stands in the middle. */
+  padding-inline: max(0px, calc((100% - 1200px) / 2));
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 40px auto minmax(0, 1fr) auto;
 }
@@ -40,11 +41,11 @@
 }
 /* The reader's menu opens under the bar, not beside a rail. */
 .m-simple-top .m-menu.m-profile-menu {
-  inset: calc(100% + 6px) 0 auto auto;
+  inset-block: calc(100% + 6px) auto; inset-inline: auto 0;
 }
 
 /* The way here: each step of it goes back to it, in the top bar's words
-   (white on a dark top bar in the light mode, as Slack's). */
+   (white on a dark top bar in the light mode). */
 .m-crumbs {
   grid-column: 1;
   grid-row: 2;
@@ -164,7 +165,7 @@
   border: 1px solid var(--m-setup-line);
   line-height: 42px;
 }
-/* Each a box tinted in the sidebar's hover color, stronger (palettes.css), as Slack's. */
+/* Each a box tinted in the sidebar's hover color, stronger (palettes.css). */
 .m-client[data-simple] .m-sidebar .m-row:not(:hover, [aria-current="true"]) {
   background: var(--m-simple-row);
 }
@@ -173,7 +174,7 @@
 }
 
 /* A message's tools folded into its ⋮, there without the pointer. */
-.m-client[data-tools="folded"] .m-message .m-tools {
+.m-client[data-tools="folded"] :is(.m-message, .m-line-row) .m-tools {
   inset-block-start: 10px;
   inset-inline-end: 12px;
   display: flex;

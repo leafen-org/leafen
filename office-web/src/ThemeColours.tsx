@@ -1,27 +1,26 @@
-// A presentation's Theme colours side sheet, as the original's theme builder
-// opens it from its toolbar: the theme being edited, the theme colour chosen
-// from its list, and the original's picker — a square of the hue's shades, a
-// strip of hues, a dropper —, its hex and RGB boxes and its Basic palette to
-// change it in. Each change is the theme's own (the engine's design.colors),
-// so every slide and layout drawn in that colour follows.
+// A presentation's Theme colours side sheet, opened from the theme builder's
+// toolbar: the theme being edited, the theme colour chosen from its list, and
+// the picker — a square of the hue's shades, a strip of hues, a dropper —, its
+// hex and RGB boxes and its Basic palette to change it in. Each change is the
+// theme's own (the engine's design.colors), so every slide and layout drawn in
+// that colour follows.
 import { useCallback, useEffect, useState } from "react";
 import { CaretDownIcon, CaretRightIcon, CloseIcon } from "@leafen/shared-web/icons";
 import { ColourPicker } from "./ColourPicker";
 import { t, type MessageKey } from "./i18n";
 import { Colours } from "./menus/Colours";
+import { deckTheme, slots } from "./menus/slideTheme";
 import "./sheet-panels.css";
 
 type Engine = (command: string, params?: object) => Promise<unknown>;
 
-/** The theme's colours as the original lists them, each by the slot of the file's colour scheme it is. */
-const slots: [slot: string, label: MessageKey, n?: number][] = [
+/** The theme's colours as they are listed, each by the slot of the file's colour scheme it is. */
+const listed: [slot: string, label: MessageKey, n?: number][] = [
   ["dk1", "theme.textBackground", 1], ["lt1", "theme.textBackground", 2], ["dk2", "theme.textBackground", 3], ["lt2", "theme.textBackground", 4],
   ...[1, 2, 3, 4, 5, 6].map((n): [string, MessageKey, number] => [`accent${n}`, "theme.accent", n]),
   ["hlink", "theme.link"],
 ];
-/** The engine's order of a scheme's colours (design.variants). */
-const order = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"];
-const nameOf = ([, label, n]: (typeof slots)[number]) => t(label, { n: n ?? "" });
+const nameOf = ([, label, n]: (typeof listed)[number]) => t(label, { n: n ?? "" });
 
 export function ThemeColours({ engine, ran, onRefused, onClose }: {
   engine: Engine;
@@ -32,19 +31,16 @@ export function ThemeColours({ engine, ran, onRefused, onClose }: {
 }) {
   const [theme, setTheme] = useState("");
   const [colours, setColours] = useState<Record<string, string>>({});
-  // None chosen at first, as the original's: it asks for one above.
+  // None chosen at first: it asks for one above.
   const [slot, setSlot] = useState<string | null>(null);
   const [listing, setListing] = useState(false);
   const [hex, setHex] = useState("");
-  // The original's Basic palette, opened at first.
+  // The Basic palette, opened at first.
   const [basic, setBasic] = useState(true);
   const read = useCallback(async () => {
-    const { current = 0, theme: name = "", variants = [] } = ((await engine("design.variants").catch(() => null)) ?? {}) as {
-      current?: number; theme?: string; variants?: { colors?: string[] }[];
-    };
-    const now = variants[current]?.colors ?? [];
-    setTheme(name);
-    setColours(Object.fromEntries(order.map((one, at) => [one, (now[at] ?? "").replace("#", "").toUpperCase()])));
+    const now = await deckTheme(engine, true).catch(() => null);
+    setTheme(now?.name ?? "");
+    setColours(Object.fromEntries(slots.map((one, at) => [one, (now?.colours[at] ?? "").replace("#", "").toUpperCase()])));
   }, [engine]);
   useEffect(() => void read(), [read]);
   useEffect(() => setHex(slot ? colours[slot] ?? "" : ""), [colours, slot]);
@@ -55,7 +51,7 @@ export function ThemeColours({ engine, ran, onRefused, onClose }: {
     ran();
     await read();
   };
-  const chosen = slots.find(([one]) => one === slot);
+  const chosen = listed.find(([one]) => one === slot);
   const rgb = slot && /^[0-9A-F]{6}$/u.test(colours[slot] ?? "") ? [0, 2, 4].map((at) => parseInt(colours[slot].slice(at, at + 2), 16)) : null;
   const channel = (at: number, value: string) => {
     if (!rgb) return;
@@ -80,7 +76,7 @@ export function ThemeColours({ engine, ran, onRefused, onClose }: {
         </button>
         {listing && (
           <div role="listbox" aria-label={t("theme.choose")}>
-            {slots.map((one) => (
+            {listed.map((one) => (
               <button key={one[0]} type="button" role="option" aria-selected={one[0] === slot} onClick={() => (setSlot(one[0]), setListing(false))}>
                 {dot(one[0])}<span>{nameOf(one)}</span>
               </button>
@@ -114,7 +110,7 @@ export function ThemeColours({ engine, ran, onRefused, onClose }: {
   );
 }
 
-/** The original's palette mark before the sheet's name. */
+/** A palette mark before the sheet's name. */
 const PaletteMark = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
     <path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2-.7-1.5.3-3 2-3H18a2 2 0 0 0 2-2c0-5-3.6-9-8-9zM8 12h.01M10 8h.01M14.5 8h.01" />

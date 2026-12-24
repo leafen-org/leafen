@@ -1,0 +1,62 @@
+/* What a list nothing is written in yet offers to start from, at its foot, and
+   the round "+" there once it is written in. Colors only by the palette's
+   names (palettes.css). */
+.m-list-start {
+  position: relative;
+  flex: none;
+  margin: 24px;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--m-view);
+  box-shadow: 0 0 0 1px var(--m-line), 0 4px 12px var(--m-shadow);
+}
+.m-list-start > strong {
+  display: block;
+  margin-block-end: 16px;
+  padding-inline-end: 40px;
+  color: var(--m-text);
+  font: 700 15px / 22.5px var(--m-font);
+}
+.m-list-start-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.m-list-start-picks > .m-outline {
+  min-block-size: 36px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.m-list-start > .m-icon-button {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline-end: 16px;
+}
+.m-list-start-line {
+  margin-block: 48px 24px;
+  margin-inline: 40px;
+  color: var(--m-text-dim);
+}
+.m-list-table:has(+ .m-list-start-line) {
+  flex: 0 1 auto;
+  padding-block-end: 0;
+}
+.m-list-round {
+  position: absolute;
+  inset-block-end: 41px;
+  inset-inline-end: 40px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  background: var(--m-theme-glow);
+  color: var(--m-sidebar-picked);
+  box-shadow: 0 4px 12px var(--m-shadow);
+}
+.m-list-round:is(:hover, :focus-visible) {
+  background: linear-gradient(var(--m-sidebar-hover), var(--m-sidebar-hover)), var(--m-theme-glow);
+}

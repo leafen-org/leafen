@@ -8,13 +8,12 @@ import (
 	"strings"
 )
 
-// The organization's default templates, Leafen's resource beside Google's
-// (Google's console has them, its API doesn't): the slides, layouts and
-// looks its presentations are made with, which a new presentation shows
-// beside it to put in. What people see is a copy of the file an
-// administrator chose, kept in a shared drive of the organization's own, so
-// that working on the file changes nothing until it is synced. Which
-// template a person has is a setting of their unit or group
+// The organization's default templates, a resource of Leafen's own, as the
+// Drive API has none: the slides, layouts and looks its presentations are made
+// with, which a new presentation shows beside it to put in. What people see is
+// a copy of the file an administrator chose, kept in a shared drive of the
+// organization's own, so that working on the file changes nothing until it is
+// synced. Which template a person has is a setting of their unit or group
 // (defaultTemplates), the nearest one's.
 
 // presentationType is the kind of file a default template is of.
@@ -64,7 +63,7 @@ func (api *API) listDefaultTemplates(response http.ResponseWriter, request *http
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT t.id, t.file_id, t.source_id, t.source_revision, t.created_time
 		FROM default_templates t JOIN files f ON f.id = t.file_id WHERE f.trashed = 0 ORDER BY t.created_time DESC`)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	var found []defaultTemplate
@@ -72,13 +71,13 @@ func (api *API) listDefaultTemplates(response http.ResponseWriter, request *http
 		var one defaultTemplate
 		if err := rows.Scan(&one.id, &one.fileID, &one.sourceID, &one.sourceRevision, &one.when); err != nil {
 			rows.Close()
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		found = append(found, one)
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	list := []defaultTemplateWire{}
@@ -88,7 +87,7 @@ func (api *API) listDefaultTemplates(response http.ResponseWriter, request *http
 			continue
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list = append(list, resource)
@@ -108,7 +107,7 @@ func (api *API) publishDefaultTemplate(response http.ResponseWriter, request *ht
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -117,7 +116,7 @@ func (api *API) publishDefaultTemplate(response http.ResponseWriter, request *ht
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerDefaultTemplate(response, request, person, one)
@@ -126,14 +125,14 @@ func (api *API) publishDefaultTemplate(response http.ResponseWriter, request *ht
 func (api *API) answerDefaultTemplate(response http.ResponseWriter, request *http.Request, person member, one defaultTemplate) {
 	resource, err := api.defaultTemplateResource(request.Context(), person, one)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, "*", resource)
 }
 
 // templateSource is a file an administrator makes a default template of, and
-// its content now: one they may change, as the original asks.
+// its content now: one they may change.
 func (api *API) templateSource(ctx context.Context, tx *sql.Tx, person member, id string) (*file, *content, error) {
 	item, role, err := api.find(ctx, tx, person, id, "writer")
 	if err != nil {
@@ -163,7 +162,7 @@ func (api *API) publish(ctx context.Context, tx *sql.Tx, person member, id strin
 	if err != nil {
 		return defaultTemplate{}, err
 	}
-	copied, err := api.insertFile(ctx, tx, person, metadata{fileChangeWire: fileChangeWire{Name: &source.Name, MimeType: &source.MimeType, Parents: []string{driveID}}}, body)
+	copied, err := api.insertFile(ctx, tx, person, metadata{madeOf: source, fileChangeWire: fileChangeWire{Name: &source.Name, MimeType: &source.MimeType, Parents: []string{driveID}}}, body)
 	if err != nil {
 		return defaultTemplate{}, err
 	}
@@ -220,7 +219,7 @@ func (api *API) syncDefaultTemplate(response http.ResponseWriter, request *http.
 	ctx, id := request.Context(), request.PathValue("templateId")
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -253,7 +252,7 @@ func (api *API) syncDefaultTemplate(response http.ResponseWriter, request *http.
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerDefaultTemplate(response, request, person, one)
@@ -294,7 +293,7 @@ func (api *API) myDefaultTemplates(response http.ResponseWriter, request *http.R
 		return &myDefaultTemplateWire{FileID: item.ID, Name: item.Name, Version: item.HeadRevision.String, OrganizationName: organizationName}, nil
 	}()
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer.Presentation = mine

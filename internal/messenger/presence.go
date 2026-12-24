@@ -50,7 +50,7 @@ func (w *web) setPresence(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	// Slack's two: auto, or away by hand.
+	// The Web API's two: auto, or away by hand.
 	away := false
 	switch arg(call, "presence") {
 	case "away":

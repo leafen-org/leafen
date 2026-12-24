@@ -26,6 +26,30 @@
   line-height: 1.2;
   vertical-align: 1px;
 }
+/* An app's message in a person's name: its picture and a word, small, beside the name. */
+.m-via-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 15px;
+  margin-inline-start: 4px;
+  padding: 0;
+  padding-inline-end: 3px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--m-hover-strong);
+  color: var(--m-text-dim);
+  font: 700 11px/15px var(--m-font);
+  white-space: nowrap;
+  vertical-align: middle;
+  overflow: hidden;
+}
+.m-via-mark > svg {
+  margin-inline-start: 3px;
+}
+button.m-via-mark {
+  cursor: pointer;
+}
 .m-block-actions {
   display: flex;
   flex-wrap: wrap;
@@ -35,14 +59,17 @@
 .m-block-button {
   display: inline-flex;
   align-items: center;
-  height: 28px;
-  padding: 0 12px;
+  box-sizing: border-box;
+  height: fit-content;
+  min-height: 28px;
+  padding: 2px 8px 3px;
   border: 1px solid var(--m-composer-border);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--m-view);
   color: var(--m-text-bright);
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.3;
   text-decoration: none;
 }
 .m-block-button:hover {
@@ -51,13 +78,23 @@
 .m-block-button:disabled {
   opacity: 0.5;
 }
-.m-block-primary {
-  border-color: var(--m-send);
-  color: var(--m-send);
+/* The one an app stands on most, and the one that can't be undone: filled. */
+.m-block-primary,
+.m-block-danger {
+  padding: 2px 9px 3px;
+  border: 0;
+  background: var(--m-primary);
+  color: var(--m-on-accent);
 }
 .m-block-danger {
-  border-color: var(--m-danger);
-  color: var(--m-danger);
+  background: var(--m-danger-ground);
+}
+:is(.m-block-primary, .m-block-danger):hover {
+  background: var(--m-primary);
+  filter: brightness(1.08);
+}
+.m-block-danger:hover {
+  background: var(--m-danger-ground);
 }
 .m-block-context {
   margin: 4px 0;
@@ -124,7 +161,7 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  text-align: left;
+  text-align: start;
 }
 .m-wf-line strong {
   color: var(--m-text-bright);
@@ -167,9 +204,8 @@
 .m-wf-channel > .m-plain {
   margin-top: 12px;
 }
-/* A channel's "워크플로 추가" window (ChannelWorkflowAdd.tsx), as Slack's: 650
-   wide, its list from edge to edge in rows of 63, the one picked in blue, and
-   making a new one at the start of its foot. */
+/* A channel's "워크플로 추가" window (ChannelWorkflowAdd.tsx): 650 wide, its list from edge to edge
+   in rows of 63, the one picked in blue, and making a new one at the start of its foot. */
 .m-wf-featuring {
   box-sizing: border-box;
   width: min(650px, calc(100% - 96px));
@@ -239,14 +275,17 @@
 .m-wf-canvas {
   display: flex;
   flex-direction: column;
-  max-width: 680px;
+  max-width: 800px;
   margin: 0 auto;
   padding: 24px 24px 120px;
 }
 .m-wf-canvas h3 {
-  margin: 16px 0 8px;
+  margin: 24px 0 16px;
   color: var(--m-text-bright);
-  font: 700 15px/22px var(--m-font);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-wf-canvas > h3:first-child {
+  margin-block-start: 0;
 }
 .m-wf-intro {
   margin: 0 0 8px;
@@ -257,21 +296,18 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 64px;
-  padding: 12px 16px;
+  min-height: 62px;
+  padding: 12px;
   border: 1px solid var(--m-line);
   border-radius: 12px;
   background: var(--m-raised);
   color: var(--m-icon);
-  text-align: left;
+  text-align: start;
   box-sizing: border-box;
 }
 .m-wf-card:hover {
   border-color: var(--m-composer-border);
   box-shadow: 0 1px 4px var(--m-shadow-soft);
-}
-.m-wf-unset {
-  border-style: dashed;
 }
 .m-wf-card > span:nth-child(2):not(.m-wf-tools),
 .m-wf-open > span:last-child {
@@ -294,7 +330,7 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  text-align: left;
+  text-align: start;
 }
 .m-wf-tools {
   display: flex;
@@ -307,31 +343,10 @@
 .m-wf-tools .m-icon-button:disabled {
   opacity: 0.3;
 }
-.m-wf-item {
-  margin-bottom: 12px;
-}
-.m-wf-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 44px;
-  border: 1px dashed var(--m-composer-border);
-  border-radius: 12px;
-  color: var(--m-text-bright);
-  font-weight: 700;
-}
-.m-wf-add:hover {
-  background: var(--m-hover-faint);
-}
-.m-wf-add:disabled {
-  opacity: 0.45;
-}
 .m-wf-branch {
-  margin: 12px 0 0 24px;
-  padding: 4px 0 4px 16px;
-  border-left: 3px solid var(--m-line);
+  margin-block: 12px 0; margin-inline: 24px 0;
+  padding-block: 4px; padding-inline: 16px 0;
+  border-inline-start: 3px solid var(--m-line);
 }
 .m-wf-branch h4 {
   margin: 0 0 8px;
@@ -345,7 +360,7 @@
 .m-wf-branch[data-color="red"], .m-wf-colors [data-color="red"] { --branch: var(--m-choice-red); }
 .m-wf-branch[data-color="purple"], .m-wf-colors [data-color="purple"] { --branch: var(--m-choice-purple); }
 .m-wf-branch[data-color] {
-  border-left-color: var(--branch);
+  border-inline-start-color: var(--branch);
 }
 
 /* Published, and started. */
@@ -380,7 +395,7 @@
 }
 .m-wf-pills {
   position: fixed;
-  right: 24px;
+  inset-inline-end: 24px;
   bottom: 96px;
   z-index: 40;
   display: flex;
@@ -393,52 +408,34 @@
   align-items: center;
   gap: 4px;
   max-width: 420px;
-  padding: 6px 8px 6px 16px;
+  padding-block: 6px; padding-inline: 16px 8px;
   border: 1px solid var(--m-line);
   border-radius: 24px;
   background: var(--m-raised);
   box-shadow: 0 4px 12px var(--m-shadow-mid);
   color: var(--m-text-bright);
 }
+/* Its workflow's picture, then how far it is. */
 .m-wf-pill > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.m-wf-pill > button:first-child > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.m-wf-pill .m-wf-picture,
+.m-wf-pill .m-avatar {
+  flex: none;
 }
 .m-wf-pill[data-status="failed"] span {
   color: var(--m-danger);
 }
 
-/* What one did. */
-.m-wf-log .m-dialog-head h2 {
-  flex: 1;
-}
-.m-wf-log-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-.m-wf-log table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.m-wf-log th,
-.m-wf-log td {
-  padding: 8px;
-  border-bottom: 1px solid var(--m-row-line);
-  text-align: left;
-  vertical-align: top;
-}
-.m-wf-log th {
-  color: var(--m-text-dim);
-  font-size: 13px;
-}
-.m-wf-stands[data-status="completed"] {
-  color: var(--m-send);
-}
-.m-wf-stands[data-status="failed"] {
-  color: var(--m-danger);
-}
 /* A channel's list of workflows while it is empty: what it is for, in a box
    (ChannelWorkflows.tsx), and where to begin under the lists. */
 .m-wf-offer {

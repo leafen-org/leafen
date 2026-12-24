@@ -1,7 +1,7 @@
 {
   "addDate": "Adicionar {{name}}",
-  "markComplete": "Marcar {{title}} como concluído",
-  "markIncomplete": "Marcar {{title}} como não concluído",
+  "markComplete": "Marcar {{title}} como concluída",
+  "markIncomplete": "Marcar {{title}} como não concluída",
   "newPageIn": "Nova página em {{dbTitle}}",
   "openRow": "Abrir {{title}}"
 }

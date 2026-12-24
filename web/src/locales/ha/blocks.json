@@ -2,126 +2,126 @@
   "defs": {
     "paragraph": {
       "label": "Rubutu",
-      "description": "Kawai fara rubutu da rubutu bayyananne",
+      "description": "Rubuta sakin layi na rubutu na yau da kullun",
       "placeholder": "Danna / don saka tubalai"
     },
     "child_page": {
       "label": "Shafi",
-      "description": "Saka ƙaramin shafi a cikin wannan shafin"
+      "description": "Fara sabon shafi a cikin wannan"
     },
     "link_to_page": {
       "label": "Hanyar haɗi zuwa shafi",
-      "description": "Haɗa zuwa wani shafi da yake akwai"
+      "description": "Yi hanyar haɗi zuwa shafin da yake nan"
     },
     "heading_1": {
       "label": "Kan magana 1",
-      "description": "Babban kan magana",
+      "description": "Don manyan sassan shafi",
       "placeholder": "Kan magana 1"
     },
     "toggle_heading_1": {
       "label": "Kan magana mai naɗewa 1",
-      "description": "Ɓoye abun ciki a cikin babban kan magana",
+      "description": "Kan magana na mataki na 1 da ke naɗe abin da ke ƙarƙashinsa",
       "placeholder": "Kan magana 1"
     },
     "heading_2": {
       "label": "Kan magana 2",
-      "description": "Matsakaicin kan magana",
+      "description": "Don sassan da ke cikin wani ɓangare",
       "placeholder": "Kan magana 2"
     },
     "toggle_heading_2": {
       "label": "Kan magana mai naɗewa 2",
-      "description": "Ɓoye abun ciki a cikin matsakaicin kan magana",
+      "description": "Kan magana na mataki na 2 da ke naɗe abin da ke ƙarƙashinsa",
       "placeholder": "Kan magana 2"
     },
     "heading_3": {
       "label": "Kan magana 3",
-      "description": "Ƙaramin kan magana",
+      "description": "Don batutuwa a cikin sashe",
       "placeholder": "Kan magana 3"
     },
     "toggle_heading_3": {
       "label": "Kan magana mai naɗewa 3",
-      "description": "Ɓoye abun ciki a cikin ƙaramin kan magana",
+      "description": "Kan magana na mataki na 3 da ke naɗe abin da ke ƙarƙashinsa",
       "placeholder": "Kan magana 3"
     },
     "heading_4": {
       "label": "Kan magana 4",
-      "description": "Mafi ƙaramin kan magana",
+      "description": "Don abubuwan da ke cikin wani batu",
       "placeholder": "Kan magana 4"
     },
     "toggle_heading_4": {
       "label": "Kan magana mai naɗewa 4",
-      "description": "Ɓoye abun ciki a cikin mafi ƙaramin kan magana",
+      "description": "Kan magana na mataki na 4 da ke naɗe abin da ke ƙarƙashinsa",
       "placeholder": "Kan magana 4"
     },
     "to_do": {
       "label": "Jerin ayyuka",
-      "description": "Bi diddigin ayyuka da jerin aikin yi",
-      "placeholder": "Aikin yi"
+      "description": "Abubuwan da za ku iya yi wa alama",
+      "placeholder": "Abin yi"
     },
     "bulleted_list_item": {
       "label": "Jerin ɗigo",
-      "description": "Ƙirƙiri jerin ɗigo mai sauƙi",
+      "description": "Abubuwan jeri ba tare da wani tsari ba",
       "placeholder": "Jeri"
     },
     "numbered_list_item": {
       "label": "Jerin lambobi",
-      "description": "Ƙirƙiri jerin da ke da lamba",
+      "description": "Jeri da ke lambanta kansa",
       "placeholder": "Jeri"
     },
     "toggle": {
-      "label": "Jerin mai buɗewa",
-      "description": "Masu buɗewa na iya ɓoye da nuna abun ciki a cikinsu",
-      "placeholder": "Mai buɗewa"
+      "label": "Jerin buɗe-rufe",
+      "description": "Naɗe cikakkun bayanai har sai an buƙace su",
+      "placeholder": "Buɗe-rufe"
     },
     "quote": {
-      "label": "Ambato",
-      "description": "Rubuta ambato",
-      "placeholder": "Ambato fanko"
+      "label": "Nakalto",
+      "description": "Keɓance kalmomin wani",
+      "placeholder": "Nakalto mara komai"
     },
     "callout": {
-      "label": "Sanarwa",
-      "description": "Sa rubutu ya fito fili",
+      "label": "Akwatin bayani",
+      "description": "Saka bayanin kula a cikin akwati mai launi",
       "placeholder": "Rubuta wani abu…"
     },
     "divider": {
-      "label": "Mai raba",
-      "description": "Raba tubalan a gani"
+      "label": "Layin raba",
+      "description": "Zana layi tsakanin tubalai"
     },
     "code": {
-      "label": "Lamba",
-      "description": "Rubuta guntun lamba"
+      "label": "Kod",
+      "description": "Nuna kod da launukan tsarin rubutunsa"
     },
     "equation": {
-      "label": "Daidaiton tubali",
-      "description": "Nuna daidaiton lissafi mai zaman kansa"
+      "label": "Tubalin lissafi",
+      "description": "Rubuta lissafi a layi na kansa"
     },
     "table_of_contents": {
       "label": "Jerin abubuwan ciki",
-      "description": "Nuna tsarin shafinka"
+      "description": "Jera kanun wannan shafin a matsayin hanyoyin haɗi"
     },
     "synced_block": {
-      "label": "Tubalin da aka daidaita",
-      "description": "Daidaita abun ciki tsakanin shafuka"
+      "label": "Tubali daidaitacce",
+      "description": "Nuna abun ciki ɗaya a wurare da yawa"
     },
     "button": {
       "label": "Maɓalli",
-      "description": "Gudanar da aikin atomatik naka da dannawa ɗaya"
+      "description": "Aiwatar da matakai da yawa da dannawa ɗaya"
     },
     "tab": {
-      "label": "Tabo",
-      "description": "Tsara abun ciki cikin tabo",
-      "placeholder": "Tabo"
+      "label": "Tabs",
+      "description": "Raba abun ciki cikin tabs",
+      "placeholder": "Tabs"
     },
     "breadcrumb": {
-      "label": "Hanyar shafi",
-      "description": "Nuna inda shafin yake a yanzu"
+      "label": "Hanyar kewayawa",
+      "description": "Nuna shafukan da wannan shafi ke ƙarƙashinsu"
     },
     "action_copy_link": {
       "label": "Kwafi hanyar haɗi zuwa tubali",
       "description": ""
     },
     "action_duplicate": {
-      "label": "Kwafi",
+      "label": "Yi kwafi",
       "description": ""
     },
     "action_move_to": {
@@ -137,167 +137,167 @@
     },
     "simple_table": {
       "label": "Tebur",
-      "description": "Ƙara sauƙin abun ciki na tebur a shafinka"
+      "description": "Layuka da ginshiƙan rubutu, ba tare da rumbun bayanai ba"
     },
     "column_list_2": {
       "label": "Ginshiƙai 2",
-      "description": "Ƙirƙiri ginshiƙai 2 na tubalan"
+      "description": "Tsara tubalai a ginshiƙai 2"
     },
     "column_list_3": {
       "label": "Ginshiƙai 3",
-      "description": "Ƙirƙiri ginshiƙai 3 na tubalan"
+      "description": "Tsara tubalai a ginshiƙai 3"
     },
     "column_list_4": {
       "label": "Ginshiƙai 4",
-      "description": "Ƙirƙiri ginshiƙai 4 na tubalan"
+      "description": "Tsara tubalai a ginshiƙai 4"
     },
     "column_list_5": {
       "label": "Ginshiƙai 5",
-      "description": "Ƙirƙiri ginshiƙai 5 na tubalan"
+      "description": "Tsara tubalai a ginshiƙai 5"
     },
     "code_mermaid": {
-      "label": "Lamba - Mermaid",
-      "description": "Ƙirƙiri zane ta hanyar rubuta lamba"
+      "label": "Kod - Mermaid",
+      "description": "Zana zane daga kod na Mermaid"
     },
     "image": {
       "label": "Hoto",
-      "description": "Loda ko saka da hanyar haɗi"
+      "description": "Ƙara hoto daga na'urarku ko hanyar haɗi"
     },
     "video": {
       "label": "Bidiyo",
-      "description": "Saka daga YouTube, Vimeo…"
+      "description": "Kunna bidiyon da aka loda ko hanyar haɗin YouTube"
     },
     "audio": {
       "label": "Sauti",
-      "description": "Saka daga SoundCloud, Spotify…"
+      "description": "Kunna fayil ɗin sauti da aka loda ko hanyar haɗin Spotify"
     },
     "bookmark": {
-      "label": "Alamar yanar gizo",
-      "description": "Ajiye hanyar haɗi a matsayin alamar gani"
+      "label": "Alamar shafin yanar gizo",
+      "description": "Nuna hanyar haɗi a matsayin kati mai samfoti"
     },
     "embed": {
       "label": "Saka",
-      "description": "Don PDF, Google Maps, da ƙari"
+      "description": "Nuna abun cikin wani shafin yanar gizo a kan shafi"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Loda ko haɗa fayil ɗin HTML"
+      "description": "Nuna fayil ɗin HTML da kuka loda ko kuka haɗa da shi"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Saka Google Doc, Google Sheet…"
+      "description": "Nuna fayil daga Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Saka taswirar Google"
+      "description": "Nuna wuri a kan Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Saka fayil ɗin Figma"
+      "description": "Nuna zanen Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Saka allon Miro"
+      "description": "Nuna allon Miro a kan shafi"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Saka farin allo na Excalidraw"
+      "description": "Nuna zanen Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Saka rikodin Loom"
+      "description": "Kunna bidiyon Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Saka Typeform"
+      "description": "Bar mutane su cika Typeform a nan"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Saka CodePen"
+      "description": "Gudanar da CodePen a shafin"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Saka repl"
+      "description": "Nuna aikin Replit"
     },
     "file": {
       "label": "Fayil",
       "insertLabel": "Fayil",
-      "description": "Loda ko saka ta hanyar haɗi"
+      "description": "Haɗa fayil daga na'urarku ko hanyar haɗi"
     },
     "child_database": {
-      "label": "Rumbun bayanai - Cikakken shafi",
-      "description": "Ƙara sabon rumbun bayanai a matsayin ƙaramin shafi"
+      "label": "Rumbun bayanai na cikakken shafi",
+      "description": "Fara rumbun bayanai a shafinsa na kansa"
     },
     "inline_database": {
-      "label": "Rumbun bayanai - Cikin layi",
-      "description": "Saka sabon database a cikin wannan shafin"
+      "label": "Rumbun bayanai a cikin shafi",
+      "description": "Saka sabon rumbun bayanai a cikin wannan shafin"
     },
     "inline_database_table": {
       "label": "Kallon tebur",
-      "description": "Kallon tebur na sabon tushen bayanai ko wanda kake da shi"
+      "description": "Kallon tebur na sabon tushen bayanai ko wanda kuke da shi"
     },
     "inline_database_board": {
       "label": "Kallon allo",
-      "description": "Ƙirƙiri kallon allon Kanban na rumbun bayanai"
+      "description": "Duba shafuka a matsayin katuna da za ku iya matsawa tsakanin ginshiƙai"
     },
     "inline_database_list": {
       "label": "Kallon jeri",
-      "description": "Ƙirƙiri kallon jeri na rumbun bayanai"
+      "description": "Duba shafuka a matsayin jeri mai sauƙi"
     },
     "inline_database_timeline": {
       "label": "Kallon layin lokaci",
-      "description": "Ƙirƙiri kallon layin lokaci na rumbun bayanai"
+      "description": "Duba shafuka a matsayin sanduna daga farkon zuwa ƙarshen kwanan wata"
     },
     "inline_database_calendar": {
       "label": "Kallon kalanda",
-      "description": "Ƙirƙiri kallon kalanda na rumbun bayanai"
+      "description": "Duba shafuka bisa kwanan wata a kalanda"
     },
     "inline_database_gallery": {
-      "label": "Kallon gallery",
-      "description": "Ƙirƙiri kallon gallery na rumbun bayanai"
+      "label": "Kallon galeri",
+      "description": "Duba shafuka a matsayin katuna masu hotuna"
     },
     "inline_database_feed": {
-      "label": "Kallon feed",
-      "description": "Ƙirƙiri kallon feed na rumbun bayanai"
+      "label": "Kallon labarai",
+      "description": "Karanta shafuka ɗaya bayan ɗaya"
     },
     "inline_database_dashboard": {
-      "label": "Kallon dashboard",
-      "description": "Ƙirƙiri kallon dashboard na rumbun bayanai"
+      "label": "Kallon dashbod",
+      "description": "Ajiye jadawalai da kallo da yawa a allo ɗaya"
     },
     "inline_database_map": {
       "label": "Kallon taswira",
-      "description": "Ƙirƙiri kallon taswira na rumbun bayanai"
+      "description": "Duba shafuka a kan taswira, bisa wuri"
     },
     "chart_bar": {
       "label": "Jadawalin sanduna a tsaye",
-      "description": "Nuna ƙimar database a matsayin sanduna a tsaye"
+      "description": "Nuna ƙimar rumbun bayanai a matsayin sanduna a tsaye"
     },
     "chart_horizontal_bar": {
       "label": "Jadawalin sanduna a kwance",
-      "description": "Nuna ƙimar database a matsayin sanduna a kwance"
+      "description": "Nuna ƙimar rumbun bayanai a matsayin sanduna a kwance"
     },
     "chart_line": {
       "label": "Jadawalin layi",
-      "description": "Ƙirƙiri jadawalin layi daga rumbun bayanai"
+      "description": "Nuna ƙimomin rumbun bayanai a matsayin layi"
     },
     "chart_donut": {
       "label": "Jadawalin zobe",
-      "description": "Ƙirƙiri jadawalin zobe daga rumbun bayanai"
+      "description": "Nuna yadda jimillar ta rabu, a matsayin zobe"
     },
     "chart_number": {
       "label": "Jadawalin lamba",
-      "description": "Ƙirƙiri jadawalin lamba daga rumbun bayanai"
+      "description": "Nuna adadi, jimilla ko matsakaici a matsayin lamba ɗaya"
     },
     "inline_database_form": {
       "label": "Fom",
-      "description": "Ƙirƙiri fom daga farko"
+      "description": "Tattara amsoshi a cikin rumbun bayanai"
     },
     "inline_database_linked": {
       "label": "Kallon da aka haɗa na tushen bayanai",
-      "description": "Nuna tushen bayanai da kake da shi a wannan shafin"
+      "description": "Nuna tushen bayanai da kuke da shi a wannan shafin"
     },
     "color_default": {
-      "label": "Rubutun tsoho",
+      "label": "Rubutu na asali",
       "description": ""
     },
     "color_gray": {
@@ -305,7 +305,7 @@
       "description": ""
     },
     "color_brown": {
-      "label": "Rubutun ruwan kasa",
+      "label": "Rubutun ruwan ƙasa",
       "description": ""
     },
     "color_orange": {
@@ -329,7 +329,7 @@
       "description": ""
     },
     "color_pink": {
-      "label": "Rubutun hoda",
+      "label": "Rubutun ruwan hoda",
       "description": ""
     },
     "color_red": {
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Saka PDF a ciki"
+      "description": "Karanta PDF kai tsaye a kan shafin"
     },
     "inline_person": {
       "label": "Ambaci mutum",
-      "description": "Ambaci wani don ya sami sanarwa"
+      "description": "Ambaci wani don a sanar da wannan mutum"
     },
     "inline_page": {
       "label": "Ambaci shafi ko tushen bayanai",
-      "description": "Saka mahaɗi zuwa shafi ko tushen bayanai a cikin rubutunka"
+      "description": "Saka hanyar haɗi zuwa shafi ko tushen bayanai a cikin rubutunku"
     },
     "inline_date": {
       "label": "Kwanan wata ko tunatarwa",
-      "description": "Saka kwanan wata ko tunatarwa cikin rubutu"
+      "description": "Ƙara kwanan wata, tare da tunatarwa idan kuke so"
     },
     "inline_emoji": {
       "label": "Emoji",
-      "description": "Nemo emoji ka saka a cikin rubutunka"
+      "description": "Nemo emoji ku saka shi a cikin rubutunku"
     },
     "inline_equation": {
-      "label": "Daidaiton cikin layi",
-      "description": "Saka alamomin lissafi a cikin rubutu"
+      "label": "Lissafin cikin layi",
+      "description": "Tsara lissafi a cikin jumla"
     },
     "turn_into": {
       "label": "Canza zuwa",
@@ -410,7 +410,7 @@
     },
     "import_markdown": {
       "label": "Rubutu da Markdown",
-      "description": "Mayar da fayilolin rubutu da Markdown zuwa shafukan Leafen"
+      "description": "Canza fayilolin rubutu da Markdown zuwa shafukan Leafen"
     },
     "import_word": {
       "label": "Word",

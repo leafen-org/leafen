@@ -24,17 +24,18 @@ import (
 
 // outsiderMethods are those a server may ask for one of its people about a
 // workflow of this one's.
-var outsiderMethods = map[string]bool{"workflows.info": true, "workflows.triggers.trip": true, "workflows.steps.submit": true, "workflows.steps.press": true,
-	"workflows.featured.list": true, "workflows.bookmarks.list": true, "workflows.steps.upload": true}
+var outsiderMethods = map[string]bool{workflowsInfoMethod: true, workflowsTriggersTripMethod: true, workflowsStepsSubmitMethod: true, workflowsStepsPressMethod: true,
+	workflowsFeaturedListMethod: true, workflowsBookmarksListMethod: true, "workflows.steps.upload": true, workflowsRunsCancelMethod: true}
 
 func (w *web) registerOutsideWorkflows(api *slackapi.API) {
-	api.Around("workflows.info", w.startElsewhere("workflows.info"))
-	api.Around("workflows.triggers.trip", w.startElsewhere("workflows.triggers.trip"))
-	api.Around("workflows.steps.submit", w.submitElsewhere)
-	api.Around("workflows.steps.press", w.pressElsewhere)
-	api.Around("workflows.runs.waiting", w.waitingElsewhere)
-	for list, methods := range listMethods {
-		api.Around(methods[0]+".list", w.listedElsewhere(list))
+	api.Around(workflowsInfoMethod, w.startElsewhere(workflowsInfoMethod))
+	api.Around(workflowsTriggersTripMethod, w.startElsewhere(workflowsTriggersTripMethod))
+	api.Around(workflowsStepsSubmitMethod, w.submitElsewhere)
+	api.Around(workflowsStepsPressMethod, w.pressElsewhere)
+	api.Around(workflowsRunsCancelMethod, w.cancelElsewhere)
+	api.Around(workflowsRunsWaitingMethod, w.waitingElsewhere)
+	for list, one := range listMethods {
+		api.Around(one.methods["list"], w.listedElsewhere(list))
 	}
 }
 
@@ -168,7 +169,7 @@ func (w *web) submitElsewhere(ctx context.Context, call *slackapi.Call) (slackap
 	if err := w.answersThere(ctx, me, known, run, args); err != nil {
 		return nil, true, err
 	}
-	answer, err := w.askWorkflowKeeper(ctx, me, known, "workflows.steps.submit", args)
+	answer, err := w.askWorkflowKeeper(ctx, me, known, workflowsStepsSubmitMethod, args)
 	w.settleRemoteRun(ctx, me, run, err)
 	return answer, true, err
 }
@@ -216,8 +217,8 @@ func (w *web) pressElsewhere(ctx context.Context, call *slackapi.Call) (slackapi
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.NoteRemoteRun(parts[0], known.ID, me.user.PK, w.now()) }); err != nil {
 		return nil, true, slackapi.Refuse("restricted_action")
 	}
-	_, err = w.askWorkflowKeeper(ctx, me, known, "workflows.steps.press", map[string]any{"channel": channel.ID, "ts": arg(call, "ts"), "value": arg(call, "value")})
-	return slackapi.Result{"channel": channel.ID}, true, err
+	_, err = w.askWorkflowKeeper(ctx, me, known, workflowsStepsPressMethod, map[string]any{"channel": channel.ID, "ts": arg(call, "ts"), "value": arg(call, "value")})
+	return slackapi.Answer(workflowPressedAnswer{Channel: channel.ID}), true, err
 }
 
 // waitingElsewhere adds to the forms that wait for the caller those of
@@ -242,8 +243,8 @@ func (w *web) waitingElsewhere(ctx context.Context, call *slackapi.Call) (slacka
 		return nil, true, err
 	}
 	for _, run := range remote {
-		one := waitingRun{at: run.UpdatedAt, id: run.ID, object: map[string]any{}}
-		if json.Unmarshal([]byte(run.Run), &one.object) != nil {
+		one := waitingRun{at: run.UpdatedAt, id: run.ID, object: &runWire{}}
+		if json.Unmarshal([]byte(run.Run), one.object) != nil {
 			one.object = nil
 		}
 		here = append(here, one)
@@ -279,7 +280,7 @@ func (w *web) takeWorkflowCall(ctx context.Context, data *store.Store, _ string,
 	}
 	heardRuns(ctx, data, user.PK, asked.User.Workflows)
 	me := caller{data: data, user: user, remote: server}
-	if asked.Method == "workflows.featured.list" || asked.Method == "workflows.bookmarks.list" {
+	if asked.Method == workflowsFeaturedListMethod || asked.Method == workflowsBookmarksListMethod {
 		// A channel shared with that server, its workflows as they may run them.
 		if me.workspace, err = w.sharedChannelPlace(ctx, data, server, user, mcpArg(asked.Args, "channel_ids")); err != nil {
 			return nil, err
@@ -306,9 +307,11 @@ func (w *web) takeWorkflowCall(ctx context.Context, data *store.Store, _ string,
 		return nil, err
 	}
 	said := map[string]any(answer)
-	if object, ok := said["workflow"].(map[string]any); ok {
-		if people, err := data.NamesOf(ctx, []string{mcpArg(object, "created_by")}); err == nil {
-			object["created_by_name"] = people[mcpArg(object, "created_by")]
+	if object, ok := said["workflow"].(workflowWire); ok {
+		if people, err := data.NamesOf(ctx, []string{object.CreatedBy}); err == nil {
+			name := people[object.CreatedBy]
+			object.CreatedByName = &name
+			said["workflow"] = object
 		}
 	}
 	if theirs, err := data.TheirIDs(ctx, server); err == nil {
@@ -354,9 +357,9 @@ func workspaceByID(ctx context.Context, data *store.Store, id string) (store.Wor
 func (w *web) askedWorkflow(ctx context.Context, data *store.Store, method string, args map[string]any) (store.Workflow, error) {
 	id := mcpArg(args, "workflow_id")
 	switch method {
-	case "workflows.steps.submit", "workflows.steps.press", "workflows.steps.upload":
+	case workflowsStepsSubmitMethod, workflowsStepsPressMethod, "workflows.steps.upload", workflowsRunsCancelMethod:
 		run := mcpArg(args, "run_id")
-		if method == "workflows.steps.press" {
+		if method == workflowsStepsPressMethod {
 			run, _, _ = strings.Cut(mcpArg(args, "value"), "|")
 		}
 		found, err := data.RunByID(ctx, run)

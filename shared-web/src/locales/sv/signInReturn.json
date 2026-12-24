@@ -1,0 +1,12 @@
+{
+  "title": "Anslut ett konto",
+  "body": "Anslut ditt konto hos {service} till den Leafen som tillhör {name}",
+  "app": "Appen {app} kommer att använda det här kontot.",
+  "help": "Välj Anslut bara om du själv startade det här. Om namnet inte är ditt väljer du Avbryt.",
+  "connect": "Anslut",
+  "cancel": "Avbryt",
+  "trialTitle": "Testa en inloggning",
+  "trialBody": "Visa {name} vad {service} uppger om dig",
+  "trialHelp": "Välj Visa bara om du själv testar den här inloggningen. Om namnet inte är ditt väljer du Avbryt.",
+  "trialConnect": "Visa"
+}

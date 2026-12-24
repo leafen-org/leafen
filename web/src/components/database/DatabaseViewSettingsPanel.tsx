@@ -2,10 +2,10 @@ import { popoverAnchorOf } from "@/lib/popoverPlacement";
 import { PhoneSettingsListContext } from "./PropertySettingRow";
 import { SwitchInput } from "@/components/Switch";
 import { i18next } from "@/i18n";
-import { useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { GraphDataSource, GraphView } from "@/contentGraph";
 import {
-  ArchiveIcon, ArrowLeft, ArrowUpRightIcon, BoardIcon, BulletedListIcon, CheckIcon, ChevronDown, ChevronRight, ConvertIcon, DatabaseCylinderIcon, DataPathIcon, DotsHorizontal, ExpandDiagonalIcon,
+  ArchiveIcon, ArrowLeft, BoardIcon, BulletedListIcon, CheckIcon, ChevronRight, DatabaseCylinderIcon, DataPathIcon, ExpandDiagonalIcon,
   DoubleChevronRight, EyeIcon, FilterIcon, GroupIcon, LinkIcon, LockIcon, PaintRollerIcon, LightningIcon, SortIcon, UnlockIcon, X, Copy, Trash,
   AddCircleFillIcon, ArrowsLeftRight, FileText, Plus, PaintBrushIcon,
 } from "@/icons/leafen";
@@ -15,12 +15,15 @@ import { SettingsScreenHeadContext, SettingsScreenOpenContext, useSettingsScreen
 import { PanelHeadBox, PanelHeading } from "./panelHead";
 import { DatabaseArchivedRowsContext } from "./databaseArchivedRowsContext";
 import { ChartSaveAsRow } from "./ChartSaveAs";
-import {
-  DatabaseMoreSettingsMenu, DatabaseMoreSettingsSheet, DatabaseTypeSwitchMenu, DatabaseTypeSwitchSheet, type DatabaseSettingsStart,
-} from "./DatabaseMoreSettingsMenu";
+import type { DatabaseSettingsStart } from "./DatabaseMoreSettingsMenu";
+import { useDatabaseStructureMenus } from "./databaseStructureMenus";
+import { structureRows, ViewSettingsList, type ViewSettingsRow } from "./ViewSettingsList";
+import listStyles from "./ViewSettingsList.module.css";
+import { menuPartTitle } from "../MenuPartTitle";
 import { PhoneSheet } from "../shell/PhoneSheet";
 import { usePhoneSettingsSheetSize } from "./phoneSettingsSheetSize";
 import { DatabaseViewNameField } from "./DatabaseViewNameField";
+import { DatabaseViewSettingsItem as Item } from "./DatabaseViewSettingsItem";
 import { FormSubmitSettings } from "./FormSubmitSettings";
 import { useFormSettings } from "@/lib/formSettingsBridge";
 import { requestViewDeletion, sourceChosenView, sourceFirstView } from "@/lib/viewTabRequests";
@@ -53,21 +56,21 @@ import { DatabaseTemplateMenuBeside, type DatabaseTemplateMenuActions } from "./
 import { FormSettingsGuide, NewViewFoot, ViewSettingsEndGuide } from "./ViewSettingsGuide";
 
 // A database's settings: the toolbar's "Settings" opens a panel at the
-// window's right with the view's name, its layout, shown properties,
-// filters, sorts, grouping, conditional color and link, then its data
-// source's properties, automations, more settings and sources. An item opens
-// its settings in the panel, with a way back. An inline database's open as a
+// window's right with the view's name, then its rows as ViewSettingsList
+// orders them: this view's filters, sorts, grouping, layout, shown
+// properties, colors and link; every view's properties, archived rows and
+// automations, and "구조와 원본 ›" with its type, more settings, sources and
+// lock. An item opens its settings in the panel, with a way back. An inline database's open as a
 // 290px popover under the button instead, the page staying as it is; either
 // widens to its sorts' rules (settingsPanelWidth). On a phone they are a
 // bottom sheet (`phone`, at 375px): "설정"
-// over the view's name in a group of its own, then white groups of 45px rows
-// — the view's options to "보기 링크 복사", "데이터 소스 설정" in gray over
-// its source's, and the sources and lock — each screen in the same sheet
+// over the view's name in a group of its own, then the same parts as white
+// groups of 45px rows, their names in gray over them, each screen in the same sheet
 // under its name with "‹", "추가 설정" and "유형 전환" over it as half sheets.
 
 export type DatabaseViewSettingsScreen =
   | "layout" | "properties" | "filter" | "sort" | "group" | "subGroup" | "color" | "editProperties" | "settings" | "dataSources" | "database"
-  | "databaseViews" | "mapHeight" | "compactCards" | "formSubmit" | "timelineTable";
+  | "databaseViews" | "mapHeight" | "compactCards" | "formSubmit" | "timelineTable" | "structure";
 
 // A map's heights, "보통" the one it starts at.
 
@@ -75,34 +78,6 @@ export type DatabaseViewSettingsScreen =
 const OWN_HEADING = new Set<DatabaseViewSettingsScreen>(["settings", "dataSources"]);
 // On a phone the properties screen heads itself too: its list and each property's settings.
 const PHONE_OWN_HEADING = new Set<DatabaseViewSettingsScreen>([...OWN_HEADING, "editProperties"]);
-
-export function DatabaseViewSettingsItem({ icon, label, meta, metaIcon, metaLinked = false, next = true, disabled, marker, expanded, onClick }: {
-  /** A style row (a map's "높이") has none. */
-  icon?: ReactNode;
-  label: string;
-  meta?: string;
-  /** Its value's own icon before it: "데이터베이스"'s source icon (✅ 작업 트래커). */
-  metaIcon?: ReactNode;
-  /** Its value is another database's source, "↗" before it. */
-  metaLinked?: boolean;
-  next?: boolean;
-  disabled?: boolean;
-  marker?: string; /** Its menu is open: the row stays lit and its "›" turns down. */ expanded?: boolean;
-  onClick?(event: MouseEvent<HTMLButtonElement>): void;
-}) {
-  return (
-    <button type="button" className={styles.item} disabled={disabled} data-view-setting={marker} aria-expanded={expanded} onClick={onClick}>
-      {icon ? <span className={styles.itemIcon} aria-hidden="true">{icon}</span> : null}
-      <span className={styles.itemLabel} data-view-setting-name={meta ? marker === "database" ? "one-line" : "beside-value" : undefined}>{label}</span>
-      {meta ? <span className={styles.itemMeta} data-sheet-value={next ? "" : undefined}>
-        {metaLinked ? <ArrowUpRightIcon size="page" className={styles.itemMetaArrow} aria-hidden="true" /> : null}
-        {metaIcon ? <span className={styles.itemMetaIcon} aria-hidden="true">{metaIcon}</span> : null}{meta}</span> : null}
-      {next && !disabled /* a dimmed row has no "›", for a locked database and a read-only guest alike */ ? expanded ? <ChevronDown size="small" aria-hidden="true" /> : <ChevronRight size="small" aria-hidden="true" /> : null}
-    </button>
-  );
-}
-
-const Item = DatabaseViewSettingsItem;
 
 export function DatabaseViewSettingsPanel({
   panelRef,
@@ -197,7 +172,7 @@ export function DatabaseViewSettingsPanel({
   startPropertyId?: string;
   /** Opens at the layout or the properties, as a board or gallery card's menu does. */
   /** "sprints" opens More settings at the sprints. */
-  startScreen?: "layout" | "properties" | "sprints" | "subitems" | "group" | "subGroup" | "filter";
+  startScreen?: "layout" | "properties" | "editProperties" | "sprints" | "subitems" | "group" | "subGroup" | "filter";
   /** The source a new view just turned to: the panel opens, or stays, at its views (DatabaseViewSourceViews). */
   sourceViews?: DatabaseContainerSource;
   onSourceViews?(candidate: DatabaseContainerSource | null): void;
@@ -260,9 +235,7 @@ export function DatabaseViewSettingsPanel({
     }
     setScreenShown(next);
   };
-  // "추가 설정" opens a menu under its row, whose choice opens its setting.
-  const [moreMenu, setMoreMenu] = useState<DOMRect | null>(null), [templatesAt, setTemplatesAt] = useState<DOMRect | null>(null);
-  const [typeMenu, setTypeMenu] = useState<DOMRect | null>(null), [taskConverting, setTaskConverting] = useState(false);
+  const [templatesAt, setTemplatesAt] = useState<DOMRect | null>(null);
   const [settingsStart, setSettingsStart] = useState<DatabaseSettingsStart>(startScreen === "sprints" ? "sprints" : "subitems");
   // A screen may name the heading while it shows (settingsScreenHead.ts), as grouping's "그룹화 기준".
   const [screenHead, registerScreenHead] = useSettingsScreenHeads();
@@ -273,17 +246,18 @@ export function DatabaseViewSettingsPanel({
   // On a phone an inline database opens alone from here, its toolbar's button
   // gone.
   const fullPageHref = useDatabaseFullPageLink(), router = useRouter();
-  const back = () => { setScreen(null); setStartProperty(undefined); onSourceViews?.(null); };
+  // A screen goes back to the one it was opened from: grouping to the layout by its "그룹화 기준", a source's or its more settings to "구조와 원본".
+  const [openedFrom, setOpenedFrom] = useState<"layout" | "structure" | null>(null);
+  const back = () => { setScreen(openedFrom === "structure" ? "structure" : null); setOpenedFrom(null); setStartProperty(undefined); onSourceViews?.(null); };
   useSettingsScreenAcrossViews(view, newView ? null : screen, setScreenShown, () => setStartProperty(undefined));
-  // Grouping opened from the layout's "그룹화 기준" goes back there.
-  const [groupFromLayout, setGroupFromLayout] = useState(false);
-  const openFromScreen = (next: "compactCards" | "properties" | "layout" | "group" | "timelineTable") => { setGroupFromLayout(next === "group" && screen === "layout"); setScreen(next); };
+  const openFromScreen = (next: "compactCards" | "properties" | "layout" | "group" | "timelineTable") => { setOpenedFrom(next === "group" && screen === "layout" ? "layout" : null); setScreen(next); };
+  const openFromStructure = (next: "settings" | "database" | "dataSources") => { setOpenedFrom(screen === "structure" ? "structure" : null); setScreen(next); };
   // Where "←" goes: nowhere from a source-first view's sources, to them from its source's views.
   // Opened right at its filters (a group's "필터 편집하기") or its groups ("그룹 편집하기"), it has nowhere to go back to.
   const backOf = (at: DatabaseViewSettingsScreen) =>
     (at === "filter" || at === "group") && at === startScreen ? undefined :
-      at === "compactCards" || at === "timelineTable" || (at === "group" && groupFromLayout) ?
-        () => { setGroupFromLayout(false); setScreen("layout"); } : !sourceFirst ? back
+      at === "compactCards" || at === "timelineTable" || (at === "group" && openedFrom === "layout") ?
+        () => { setOpenedFrom(null); setScreen("layout"); } : !sourceFirst ? back
     : at === "database" ? undefined : at === "databaseViews" ? () => { setScreen("database"); onSourceViews?.(null); } : back;
   // Escape closes the whole panel from any of its screens, however deep and
   // whether the focus is in a search field or not: its layer's Escape
@@ -329,6 +303,7 @@ export function DatabaseViewSettingsPanel({
     // A timeline's "표 속성" heads its list "속성".
     timelineTable: labels.properties,
     formSubmit: i18next.t("formView:submitScreen"),
+    structure: menuPartTitle("structure"),
   };
   // "데이터베이스 ›" turns the view to another source (viewSourceSwitchable).
   const switchable = viewSourceSwitchable(dataSources, dataSource.id, locked);
@@ -348,7 +323,7 @@ export function DatabaseViewSettingsPanel({
   const databaseRow = <Item icon={<DataPathIcon size="regular" />} label={labels.database} meta={surfaceDataSourceName(sourcesSurface, dataSource)}
     metaIcon={dataSource.icon && dataSource.iconType !== "none"
       ? <PageIconGlyph page={{ icon: dataSource.icon, iconType: dataSource.iconType ?? "none" }} size={16} box={18} emojiBox={20} fallback="database" /> : undefined}
-    metaLinked={layoutTab || widget || viewSourceIsLinked(dataSources, dataSource.id)} next={switchable} disabled={!switchable} marker="database" onClick={() => setScreen("database")} />;
+    metaLinked={layoutTab || widget || viewSourceIsLinked(dataSources, dataSource.id)} next={switchable} disabled={!switchable} marker="database" onClick={() => openFromStructure("database")} />;
   const subitemsRow = subitems ? <Item icon={<DoubleChevronRight size="regular" />}
     label={taskDatabase ? i18next.t("databaseView:subtasks") : wiki ? i18next.t("databaseView:subpages") : labels.subitems} marker="subitems" disabled={locked && !reader}
     onClick={() => { setSettingsStart("subitems"); setScreen("settings"); }} /> : null;
@@ -381,6 +356,77 @@ export function DatabaseViewSettingsPanel({
         onClick={() => { tabActions.remove(); onClose(); }} />
     </>
   );
+  const structureMenus = useDatabaseStructureMenus({ labels, sourceLocked, layoutTab, taskDatabase, subitems, dependencies, wiki, phone, sheetLayer,
+    onPick: (start) => { setSettingsStart(start); openFromStructure("settings"); }, onClose, onEditLayout, onRevertTaskDatabase, renderTaskConversion });
+  // Its settings by their lines, in the order ViewSettingsList lists them. The rows' marks: the layout's own, an open
+  // eye, a board's grouping as a board, the properties as a list, "유형 전환" as two arrows round a square.
+  const plainView = !chartSettings && view.type !== "dashboard" && view.type !== "map";
+  const sourceRows = !archiveViewing && plainView && !sourceSettings;
+  const switchRow = (setting: "showDataSourceTitle" | "dashboardTitleIcons", icon: ReactNode, label: string, on: boolean, change: (on: boolean) => Record<string, unknown>) => (
+    <label className={styles.item} data-view-setting={setting}>
+      <span className={styles.itemIcon} aria-hidden="true">{icon}</span>
+      <span className={styles.itemLabel}>{label}</span>
+      <SwitchInput checked={on} disabled={locked || !onUpdateConfig} onChange={(event) => onUpdateConfig?.(change(event.currentTarget.checked))} />
+    </label>
+  );
+  const structureShown = !archiveViewing && !propertiesOnly;
+  const rows: ViewSettingsRow[] = [
+    ["layout", <Item icon={<ViewTypeIcon type={view.type as ViewType} size="regular" />} label={labels.layout}
+      meta={labels.viewTypes[view.type as keyof typeof labels.viewTypes]} marker="layout" onClick={() => setScreen("layout")} />],
+    ["filter", view.type !== "dashboard" && filterRow],
+    ["view-link", copyLinkRow],
+    ["chart", chartSettings && <div className={listStyles.rows} data-chart-rows>
+      {typeof chartSettings === "function" ? chartSettings({ subitems: subitemsRow }) : chartSettings}</div>],
+    ["save-as", chartSettings && view.config.chartType !== "number" && <ChartSaveAsRow viewId={view.id} />],
+    // A dashboard's list is short, its widgets keeping their own filters and sorts: whether its title shows — "새 대시보드", on
+    // its own page — and whether its widgets' names show their views' icons.
+    ["showTitle", view.type === "dashboard" && !pageTitleNamesSource && switchRow("showDataSourceTitle", <ArrowsLeftRight size="regular" />, labels.showDataSourceTitle,
+      view.config.showDataSourceTitle !== false, (on) => ({ showDataSourceTitle: on ? undefined : false }))],
+    ["titleIcons", view.type === "dashboard" && switchRow("dashboardTitleIcons", <EyeIcon size="regular" weight="regular" />, labels.dashboardTitleIcons,
+      view.config.dashboardTitleIcons === true, (on) => ({ dashboardTitleIcons: on || undefined }))],
+    // A map's height, chosen in the list itself but on a phone.
+    ["mapHeight", view.type === "map" && (phone ? <Item icon={<span />} label={labels.mapHeight} meta={mapHeightLabel(mapHeight)} marker="mapHeight" disabled={locked || !onUpdateConfig}
+      onClick={() => setScreen("mapHeight")} /> : <MapHeightChoice value={mapHeight} disabled={locked || !onUpdateConfig}
+      onChange={(option) => onUpdateConfig?.({ mapHeight: option })} />)],
+    ["conditionalColor", (plainView || view.type === "map") && colorRow],
+    ["visibility", plainView && <Item icon={<EyeIcon size="regular" weight="regular" />} label={labels.propertyVisibility} meta={String(shownCount)} marker="properties"
+      onClick={() => setScreen("properties")} />],
+    ["sort", plainView && <Item icon={<SortIcon size="regular" />} label={i18next.t("databaseView:settingsSort")} meta={queryMeta(sortNames)}
+      marker="sort" onClick={() => setScreen("sort")} />],
+    // A calendar and a feed don't group.
+    ["group", plainView && view.type !== "calendar" && view.type !== "feed" && (
+      <Item icon={view.type === "board" ? <BoardIcon size="regular" /> : <GroupIcon size="regular" />} label={labels.group} meta={groupName} marker="group" disabled={locked}
+        onClick={() => { setOpenedFrom(null); setScreen("group"); }} />)],
+    ["subGroup", view.type === "board" && <Item icon={<GroupIcon size="regular" />} label={labels.subGroup} meta={subGroupName} marker="subGroup" disabled={locked}
+      onClick={() => setScreen("subGroup")} />],
+    ["subitems", plainView && !archiveViewing && subitemsRow],
+    ["archived", view.type !== "dashboard" && (archiveViewing || !propertiesOnly) && !(plainView && sourceSettings) && archivedRow],
+    ["edit-properties", sourceRows && <Item icon={<BulletedListIcon size="regular" />} label={labels.editProperties} marker="editProperties" disabled={sourceLocked}
+      onClick={() => setScreen("editProperties")} />],
+    ["source", !archiveViewing && plainView && sourceSettings ? sourceSettings
+      : (sourceRows && !propertiesOnly || Boolean(chartSettings) || view.type === "map") && databaseRow],
+    ["automations", sourceRows && onAutomations && !layoutTab && !propertiesOnly && <Item icon={<LightningIcon size="regular" />} label={labels.automations}
+      meta={String(automations)} marker="automations" onClick={onAutomations} />],
+    ...(sourceRows && structureShown ? structureMenus.rows : []),
+    ["open-page", phone && fullPageHref && !layoutTab && !archiveViewing && !newView && <Item icon={<ExpandDiagonalIcon size="regular" />} label={labels.openAsFullPage}
+      next={false} marker="fullPage" onClick={() => { onClose(); router.push(fullPageHref); }} />],
+    ["data-sources", dataSources && structureShown && !widget && (
+      <button type="button" className={styles.item} data-view-setting="dataSources" data-manage-data-sources
+        onClick={() => openFromStructure("dataSources")}>
+        <span className={styles.itemIcon} aria-hidden="true"><DatabaseCylinderIcon size="regular" /></span>
+        <span className={styles.itemLabel}>{labels.manageDataSources}</span>
+        <ChevronRight size="small" aria-hidden="true" />
+      </button>
+    )],
+    ["lock", lock && toggleLock && !archiveViewing && (
+      <button type="button" className={styles.item} data-view-setting="lock" onClick={toggleLock}>
+        <span className={styles.itemIcon} aria-hidden="true">{lock.locked ? <UnlockIcon size="regular" /> : <LockIcon size="regular" />}</span>
+        <span className={styles.itemLabel}>{lock.views
+          ? lock.locked ? labels.unlockViews : labels.lockViews
+          : lock.locked ? labels.unlockDatabase : labels.lockDatabase}</span>
+      </button>
+    )],
+  ];
   const main = (
     <>
       {newPage ? <div className={styles.newPageRows}>
@@ -438,164 +484,7 @@ export function DatabaseViewSettingsPanel({
         onClick={() => { if (requestViewDeletion(view.id)) onClose(); }} />
       {phone ? null : <FormSettingsGuide rows={styles} />}
       </> : <>
-      {/* The rows' marks: the layout's own, an open eye, a board's grouping
-          as a board, the properties as a list, "유형 전환" as two arrows round a
-          square. */}
-      <Item icon={<ViewTypeIcon type={view.type as ViewType} size="regular" />} label={labels.layout}
-        meta={labels.viewTypes[view.type as keyof typeof labels.viewTypes]} marker="layout" onClick={() => setScreen("layout")} />
-      {chartSettings ? <>
-        {typeof chartSettings === "function" ? chartSettings({ subitems: subitemsRow }) : chartSettings}
-        <div className={styles.divider} />
-        {databaseRow}
-        {filterRow}
-        {archivedRow}
-        <div className={styles.divider} />
-        {view.config.chartType !== "number" && <ChartSaveAsRow viewId={view.id} />}
-        {copyLinkRow}
-      </> : view.type === "dashboard" ? <>
-        {/* A dashboard's list is short, its widgets keeping their own filters
-            and sorts: whether its title shows — "새 대시보드", on its own page —
-            and whether its widgets' names show their views' icons, then its
-            link; its sources and lock follow. */}
-        {!pageTitleNamesSource && <label className={styles.item} data-view-setting="showDataSourceTitle">
-          <span className={styles.itemIcon} aria-hidden="true"><ArrowsLeftRight size="regular" /></span>
-          <span className={styles.itemLabel}>{labels.showDataSourceTitle}</span>
-          <SwitchInput checked={view.config.showDataSourceTitle !== false} disabled={locked || !onUpdateConfig}
-            onChange={(event) => onUpdateConfig?.({ showDataSourceTitle: event.currentTarget.checked ? undefined : false })} />
-        </label>}
-        <label className={styles.item} data-view-setting="dashboardTitleIcons">
-          <span className={styles.itemIcon} aria-hidden="true"><EyeIcon size="regular" weight="regular" /></span>
-          <span className={styles.itemLabel}>{labels.dashboardTitleIcons}</span>
-          <SwitchInput checked={view.config.dashboardTitleIcons === true} disabled={locked || !onUpdateConfig}
-            onChange={(event) => onUpdateConfig?.({ dashboardTitleIcons: event.currentTarget.checked || undefined })} />
-        </label>
-        <div className={styles.divider} />
-        {copyLinkRow}
-      </> : view.type === "map" ? <>
-        {/* A map's list is short: its height under "스타일", then its
-            database, filters, colors and archived pages, and its link. */}
-        <div className={styles.divider} />
-        <div className={styles.section}>{labels.mapStyle}</div>
-        {phone ? <Item label={labels.mapHeight} meta={mapHeightLabel(mapHeight)} marker="mapHeight" disabled={locked || !onUpdateConfig}
-          onClick={() => setScreen("mapHeight")} /> : <MapHeightChoice value={mapHeight} disabled={locked || !onUpdateConfig}
-          onChange={(option) => onUpdateConfig?.({ mapHeight: option })} />}
-        <div className={styles.divider} />
-        {databaseRow}
-        {filterRow}
-        {colorRow}
-        {archivedRow}
-        <div className={styles.divider} />
-        {copyLinkRow}
-      </> : <>
-        <Item icon={<EyeIcon size="regular" weight="regular" />} label={labels.propertyVisibility} meta={String(shownCount)} marker="properties"
-          onClick={() => setScreen("properties")} />
-        {filterRow}
-        <Item icon={<SortIcon size="regular" />} label={i18next.t("databaseView:settingsSort")} meta={queryMeta(sortNames)}
-          marker="sort" onClick={() => setScreen("sort")} />
-        {/* A calendar and a feed don't group. */}
-        {view.type !== "calendar" && view.type !== "feed" && (
-          <Item icon={view.type === "board" ? <BoardIcon size="regular" /> : <GroupIcon size="regular" />} label={labels.group} meta={groupName} marker="group" disabled={locked}
-            onClick={() => { setGroupFromLayout(false); setScreen("group"); }} />
-        )}
-        {view.type === "board" && (
-          <Item icon={<GroupIcon size="regular" />} label={labels.subGroup} meta={subGroupName} marker="subGroup" disabled={locked}
-            onClick={() => setScreen("subGroup")} />
-        )}
-        {colorRow}
-        {archiveViewing ? <>
-          {copyLinkRow}
-          <div className={styles.divider} />
-          {archivedRow}
-        </> : <>
-        {subitemsRow}
-        {copyLinkRow}
-        <div className={styles.divider} />
-        <div className={styles.section}>{labels.dataSourceSettings}</div>
-        {sourceSettings ?? <>
-        {!propertiesOnly && databaseRow}
-        <Item icon={<BulletedListIcon size="regular" />} label={labels.editProperties} marker="editProperties" disabled={sourceLocked}
-          onClick={() => setScreen("editProperties")} />
-        {onAutomations && !layoutTab && !propertiesOnly && <Item icon={<LightningIcon size="regular" />} label={labels.automations} meta={String(automations)} marker="automations" onClick={onAutomations} />}
-        {/* A task database's row turns it back. */}
-        {!layoutTab && !propertiesOnly && (taskDatabase && onRevertTaskDatabase ? (
-          <Item icon={<ConvertIcon size="regular" />} label={i18next.t("databaseTasks:revertTaskDatabase")} marker="revertTaskDatabase"
-            next={false} disabled={sourceLocked} onClick={onRevertTaskDatabase} />
-        ) : (
-          <Item icon={<ConvertIcon size="regular" />} label={labels.convertType} marker="convertType" disabled={sourceLocked} expanded={typeMenu !== null}
-            onClick={(event) => setTypeMenu(popoverAnchorOf(event.currentTarget))} />
-        ))}
-        {taskConverting && renderTaskConversion ? renderTaskConversion(() => setTaskConverting(false)) : null}
-        {typeMenu && (phone ? (
-          <DatabaseTypeSwitchSheet taskDatabase={taskDatabase} zIndex={sheetLayer + 1} onClose={() => setTypeMenu(null)}
-            onPick={(start) => {
-              setTypeMenu(null);
-              setSettingsStart(start);
-              setScreen("settings");
-            }} />
-        ) : (
-          <DatabaseTypeSwitchMenu anchor={typeMenu} taskDatabase={taskDatabase} onClose={() => setTypeMenu(null)}
-            onPick={(start) => {
-              setTypeMenu(null);
-              // Its window in the middle, over these settings.
-              if (start === "taskDatabase" && !taskDatabase && renderTaskConversion) { setTaskConverting(true); return; }
-              setSettingsStart(start);
-              setScreen("settings");
-            }} />
-        ))}
-        {/* "보관된 페이지 보기" sits here, before "추가 설정". */}
-        {!propertiesOnly && archivedRow}
-        {!propertiesOnly && <Item icon={<DotsHorizontal size="regular" />} label={labels.moreSettings} marker="settings" disabled={sourceLocked} expanded={moreMenu !== null}
-          onClick={(event) => setMoreMenu(popoverAnchorOf(event.currentTarget))} />}
-        {moreMenu && (phone ? (
-          <DatabaseMoreSettingsSheet subitemsOn={subitems} taskDatabase={taskDatabase} dependenciesOn={dependencies} wiki={wiki} zIndex={sheetLayer + 1} onClose={() => setMoreMenu(null)}
-            onLayout={onEditLayout && (() => { setMoreMenu(null); onClose(); onEditLayout(); })}
-            onPick={(start) => {
-              setMoreMenu(null);
-              setSettingsStart(start);
-              setScreen("settings");
-            }} />
-        ) : (
-          <DatabaseMoreSettingsMenu anchor={moreMenu} subitemsOn={subitems} taskDatabase={taskDatabase} dependenciesOn={dependencies} wiki={wiki} onClose={() => setMoreMenu(null)}
-            onLayout={onEditLayout && (() => { setMoreMenu(null); onClose(); onEditLayout(); })}
-            onPick={(start) => {
-              setMoreMenu(null);
-              setSettingsStart(start);
-              setScreen("settings");
-            }} />
-        ))}
-        </>}
-        </>}
-      </>}
-      {phone && fullPageHref && !layoutTab && !archiveViewing && !newView && (
-        <>
-          <div className={styles.divider} />
-          <Item icon={<ExpandDiagonalIcon size="regular" />} label={labels.openAsFullPage} next={false} marker="fullPage"
-            onClick={() => { onClose(); router.push(fullPageHref); }} />
-        </>
-      )}
-      {dataSources && !archiveViewing && !propertiesOnly && !widget && (
-        <>
-          <div className={styles.divider} />
-          <button type="button" className={styles.item} data-view-setting="dataSources" data-manage-data-sources
-            onClick={() => setScreen("dataSources")}>
-            <span className={styles.itemIcon} aria-hidden="true"><DatabaseCylinderIcon size="regular" /></span>
-            <span className={styles.itemLabel}>{labels.manageDataSources}</span>
-            <ChevronRight size="small" aria-hidden="true" />
-          </button>
-        </>
-      )}
-      {/* "데이터베이스 잠금" closes the first screen, after "데이터 소스 관리". */}
-      {lock && toggleLock && !archiveViewing && (
-        <>
-          {!dataSources && <div className={styles.divider} />}
-          <button type="button" className={styles.item} data-view-setting="lock" onClick={toggleLock}>
-            <span className={styles.itemIcon} aria-hidden="true">{lock.locked ? <UnlockIcon size="regular" /> : <LockIcon size="regular" />}</span>
-            <span className={styles.itemLabel}>{lock.views
-              ? lock.locked ? labels.unlockViews : labels.lockViews
-              : lock.locked ? labels.unlockDatabase : labels.lockDatabase}</span>
-          </button>
-        </>
-      )}
+      <ViewSettingsList rows={rows} onStructure={() => setScreen("structure")} />{structureMenus.menus}
       {settingsFoot}{newView ? null : <ViewSettingsEndGuide type={view.type} rows={styles} phone={phone} />}
       {tabFoot}
       </>}
@@ -603,10 +492,11 @@ export function DatabaseViewSettingsPanel({
   );
   const screenContent = screen === null ? null : (
     <div className={styles.screen} data-view-settings-screen={screen}>
-      {screen === "formSubmit"
+      {screen === "structure" ? <div className={listStyles.rows}>{structureRows(rows).map(([line, row]) => <Fragment key={line}>{row}</Fragment>)}{structureMenus.menus}</div>
+        : screen === "formSubmit"
         ? <FormSubmitSettings viewId={view.id} locked={locked} />
         : screen === "database" && dataSources
-        ? <DatabaseViewSourceScreen surface={dataSources} viewId={view.id} currentSourceId={dataSource.id} newView={newView} onDone={back}
+        ? <DatabaseViewSourceScreen surface={dataSources} viewId={view.id} currentSourceId={dataSource.id} newView={newView} widget={widget} onDone={back} onBeside={() => onClose(false)}
           onSwitched={newView && onSourceViews ? (candidate) => { onSourceViews(candidate); setScreen("databaseViews"); } : undefined} />
         : screen === "databaseViews" && dataSources && sourceViews
         ? <DatabaseViewSourceViews surface={dataSources} viewId={view.id} viewType={view.type} candidate={sourceViews}

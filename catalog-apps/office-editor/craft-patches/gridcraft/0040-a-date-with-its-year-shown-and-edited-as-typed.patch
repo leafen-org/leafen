@@ -1,0 +1,253 @@
+diff --git a/crates/core/src/parse.rs b/crates/core/src/parse.rs
+index 1572c36..982d607 100644
+--- a/crates/core/src/parse.rs
++++ b/crates/core/src/parse.rs
+@@ -374,17 +374,18 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+         if a.len() == 4
+             && let (Some(y), Some(m), Some(d)) = (num(a), num(b), num(c))
+         {
+-            // A year-first region typing its own short date keeps the system short date.
++            // A year-first region typing its own short date keeps the system short date; any other is shown
++            // as it was typed (2020-1-2, 2020/1/2), as Google Sheets shows it.
+             let own = r.date_order == DateOrder::Ymd && t.contains(r.date_sep) && r.date_sep != '-';
+-            let fmt = if own { "m/d/yyyy" } else { "yyyy-mm-dd" };
+-            return valid_ymd(sys, y, m, d).map(|s| (s, fmt));
++            let fmt = if own { Some("m/d/yyyy") } else { as_typed(t, [(a, "yyyy"), (b, "m"), (c, "d")]) };
++            return valid_ymd(sys, y, m, d).map(|s| (s, fmt.unwrap_or("yyyy-mm-dd")));
+         }
+         if let (Some(x), Some(y), Some(z)) = (num(a), num(b), num(c)) {
+             // A year-first region reads a date that ends in a four-digit year day first (1/2/2020 is
+             // 1 February 2020 in Korean) and shows it as typed; one that is no such day stays text.
+             if r.date_order == DateOrder::Ymd && c.len() == 4 && a.len() <= 2 && b.len() <= 2 {
+                 let sep = year_last_separator(t)?;
+-                let code = format!("{}{sep}{}{sep}yyyy", digits(a, "d"), digits(b, "m"));
++                let code = format!("{}{sep}{}{sep}yyyy", digits(&[a, b], "d"), digits(&[a, b], "m"));
+                 return valid_ymd(sys, z, y, x).map(|s| (s, interned(code)));
+             }
+             let (m, d, yy, ydigits) = match r.date_order {
+@@ -392,7 +393,16 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+                 DateOrder::Dmy => (y, x, z, c.len()),
+                 DateOrder::Ymd => (y, z, x, a.len()),
+             };
+-            return valid_ymd(sys, full_year(yy, ydigits), m, d).map(|s| (s, "m/d/yyyy"));
++            // Shown as it was typed (1.5.2020, 01.05.20, 1. 5. 2020), as Google Sheets shows it, where Excel
++            // shows the region's short date.
++            let year = if ydigits == 2 { "yy" } else { "yyyy" };
++            let shape = match r.date_order {
++                DateOrder::Mdy => [(a, "m"), (b, "d"), (c, year)],
++                DateOrder::Dmy => [(a, "d"), (b, "m"), (c, year)],
++                DateOrder::Ymd => [(a, year), (b, "m"), (c, "d")],
++            };
++            let fmt = as_typed(t, shape).unwrap_or("m/d/yyyy");
++            return valid_ymd(sys, full_year(yy, ydigits), m, d).map(|s| (s, fmt));
+         }
+         // 4-Mar-2026
+         if let (Some(d), Some(m), Some(y)) = (num(a), month_name(b), num(c)) {
+@@ -415,8 +425,8 @@ fn parse_date(t: &str, sys: DateSystem, r: &Region) -> Option<(f64, &'static str
+                 // Shown as it was typed, as Google Sheets shows it (`1.5`, `01.05`, `9/26`), where
+                 // Excel shows `1-May`.
+                 let (first, second) = match r.date_order {
+-                    DateOrder::Dmy => (digits(a, "d"), digits(b, "m")),
+-                    DateOrder::Mdy | DateOrder::Ymd => (digits(a, "m"), digits(b, "d")),
++                    DateOrder::Dmy => (digits(&[a, b], "d"), digits(&[a, b], "m")),
++                    DateOrder::Mdy | DateOrder::Ymd => (digits(&[a, b], "m"), digits(&[a, b], "d")),
+                 };
+                 let code = format!("{first}{}{second}{}", literal_separator(t), if closed { "." } else { "" });
+                 return valid_ymd(sys, current_year(), m, d).map(|s| (s, interned(code)));
+@@ -475,9 +485,25 @@ fn year_last_separator(t: &str) -> Option<&'static str> {
+     }
+ }
+ 
+-/// A date part's code with as many digits as were typed for it: `d` or `dd`, `m` or `mm`.
+-fn digits(typed: &str, part: &'static str) -> &'static str {
+-    match (part, typed.len() > 1) {
++/// The format code of a date typed as its three numbers `parts` (each with the code of its part: `d`, `m`, `yy` or
++/// `yyyy`), shown as it was typed: the day and the month with two digits where one of them was typed so, and the separators between
++/// them as they are, spaces too (`1. 5. 2020`), a slash escaped. `None` unless `t` is the three numbers and two
++/// separators.
++fn as_typed(t: &str, parts: [(&str, &'static str); 3]) -> Option<&'static str> {
++    let separators: Vec<String> = t.split(|c: char| c.is_ascii_digit()).filter(|s| !s.is_empty()).map(|s| s.replace('/', "\\/")).collect();
++    let [first, second] = separators.as_slice() else { return None };
++    let day_and_month: Vec<&str> = parts.iter().filter(|(_, part)| !part.starts_with('y')).map(|(typed, _)| *typed).collect();
++    let code = |(_, part): (&str, &'static str)| if part.starts_with('y') { part } else { digits(&day_and_month, part) };
++    let [a, b, c] = parts.map(code);
++    Some(interned(format!("{a}{first}{b}{second}{c}")))
++}
++
++/// A day's or month's code as Google Sheets reads a date typed with its `typed` day and month: two digits (`dd`,
++/// `mm`) for both where one of them was typed with a leading zero (01.5, 2020/1/05), else one (`d`, `m`), however
++/// many a number such as 30 has.
++fn digits(typed: &[&str], part: &'static str) -> &'static str {
++    let padded = typed.iter().any(|t| t.len() > 1 && t.starts_with('0'));
++    match (part, padded) {
+         ("d", true) => "dd",
+         ("m", true) => "mm",
+         _ => part,
+@@ -928,19 +954,33 @@ mod tests {
+         assert_eq!(d("en-GB", "25/09/26"), Value::Number(46290.0));
+         assert_eq!(d("en-GB", "2026-09-25"), Value::Number(46290.0));
+         assert_eq!(d("de-DE", "31.04.2026"), Value::text("31.04.2026"));
+-        // The format is the system short date (built-in 14), displayed per region.
+-        assert_eq!(pin("en-GB", "25/09/2026").format, Some("m/d/yyyy"));
++        // A date with its year is shown as typed (Google Sheets: 1.5.2020, 01.05.2020, 1.5.20, 1. 5. 2020,
++        // 2020-1-2, 2020/1/2): two-digit days and months where one was typed with a leading zero. A
++        // year-first region typing its own short date keeps the system short date (built-in 14).
++        assert_eq!(pin("en-GB", "25/09/2026").format, Some("dd\\/mm\\/yyyy"));
+         assert_eq!(pin("ja-JP", "2026/9/25").format, Some("m/d/yyyy"));
++        assert_eq!(pin("ko-KR", "2020. 1. 2").format, Some("yyyy. m. d"));
+         assert_eq!(pin("en-GB", "2026-09-25").format, Some("yyyy-mm-dd"));
++        assert_eq!(pin("ko-KR", "2020-1-2").format, Some("yyyy-m-d"));
++        assert_eq!(pin("ko-KR", "2020/1/30").format, Some("yyyy\\/m\\/d"));
++        assert_eq!(pin("ko-KR", "2020/1/05").format, Some("yyyy\\/mm\\/dd"));
++        assert_eq!(pin("de-DE", "1.5.2020").format, Some("d.m.yyyy"));
++        assert_eq!(pin("de-DE", "01.05.2020").format, Some("dd.mm.yyyy"));
++        assert_eq!(pin("de-DE", "1.5.20").format, Some("d.m.yy"));
++        assert_eq!(pin("de-DE", "1.5.20").value, pin("de-DE", "1.5.2020").value);
++        assert_eq!(pin("de-DE", "1. 5. 2020").format, Some("d. m. yyyy"));
++        assert_eq!(pin("en-US", "1/30/2026").format, Some("m\\/d\\/yyyy"));
++        assert_eq!(pin("en-US", "01/02/2020").format, Some("mm\\/dd\\/yyyy"));
++        assert_eq!(pin("en-US", "1-2-2020").format, Some("m-d-yyyy"));
+         // Day and month of the current year, shown as typed (Google Sheets: 1.5, 01.05, 1.5.,
+         // 9/26), and month and year.
+-        assert_eq!(pin("de-DE", "25.9").format, Some("dd.m"));
++        assert_eq!(pin("de-DE", "25.9").format, Some("d.m"));
+         assert_eq!(pin("de-DE", "1.5").format, Some("d.m"));
+         assert_eq!(pin("de-DE", "01.05").format, Some("dd.mm"));
+         assert_eq!(pin("de-DE", "1.5.").format, Some("d.m."));
+         assert_eq!(pin("de-DE", "1.5.").value, pin("de-DE", "1.5").value);
+-        assert_eq!(pin("en-US", "9/26").format, Some("m\\/dd"));
+-        assert_eq!(pin("en-GB", "26-9").format, Some("dd-m"));
++        assert_eq!(pin("en-US", "9/26").format, Some("m\\/d"));
++        assert_eq!(pin("en-GB", "26-9").format, Some("d-m"));
+         // A year-first region reads a date ending in its year day first, shown as typed.
+         for region in ["ko-KR", "ja-JP", "zh-CN", "zh-TW"] {
+             for (typed, code) in
+diff --git a/crates/engine/src/cmd/edit/tests.rs b/crates/engine/src/cmd/edit/tests.rs
+index 0fe55d4..a7aee79 100644
+--- a/crates/engine/src/cmd/edit/tests.rs
++++ b/crates/engine/src/cmd/edit/tests.rs
+@@ -254,8 +254,8 @@ fn set_values_reports_the_strings_typed_input_read() {
+     let r = s.execute("range.setValues", json!({"range": "A1", "values": [row.clone()]})).unwrap();
+     assert_eq!(r["cells"], 6, "{r}");
+     assert_eq!(r["convertedCount"], 4, "{r}");
+-    assert_eq!(r["converted"][0], json!({"cell": "A1", "input": "05.04.2026", "stored": "5/4/2026"}), "{r}");
+-    assert_eq!(r["converted"][1], json!({"cell": "B1", "input": "02/11/2026", "stored": "2/11/2026"}), "{r}");
++    assert_eq!(r["converted"][0], json!({"cell": "A1", "input": "05.04.2026", "stored": "05.04.2026"}), "{r}");
++    assert_eq!(r["converted"][1], json!({"cell": "B1", "input": "02/11/2026", "stored": "02/11/2026"}), "{r}");
+     assert_eq!(r["converted"][2], json!({"cell": "C1", "input": "2.500", "stored": "2.5"}), "{r}");
+     assert_eq!(r["converted"][3], json!({"cell": "D1", "input": "4.25 %", "stored": "4.25%"}), "{r}");
+     // The report is a diagnostic, not a second copy of the data: a long input is cut.
+@@ -341,10 +341,11 @@ fn set_values_text_survives_an_xlsx_roundtrip() {
+     assert_eq!(sh.value(CellRef::new(0, 3)), Value::number(2.0), "=1+1 is still a formula");
+     assert_eq!(sh.value(CellRef::new(0, 4)), Value::number(3.0));
+     assert_eq!(sh.value(CellRef::new(0, 5)), Value::Bool(true));
+-    // The default read the date, and the file keeps it as one.
++    // The default read the date, shown as it was typed, and the file keeps it as one.
+     let at = CellRef::new(2, 0);
+-    assert_eq!(crate::display::cell_text(&wb, sh, at), "5/4/2026");
+-    assert_eq!(wb.styles.get(sh.style_id(at)).num_fmt.as_str(), "m/d/yyyy");
++    assert_eq!(crate::display::cell_text(&wb, sh, at), "05.04.2026");
++    assert_eq!(sh.value(at), Value::number(46146.0));
++    assert_eq!(wb.styles.get(sh.style_id(at)).num_fmt.as_str(), "mm.dd.yyyy");
+ }
+ 
+ #[test]
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 9f68ebf..3a6d029 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -108,6 +108,15 @@ pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+     if !fmt.is_date() {
+         return raw;
+     }
++    // A day alone, in a format that shows its year: as the cell shows it where that reads back as the same day, as
++    // Google Sheets' formula bar shows a date typed so (1/2/2020, 2020-1-2, 1.5.20). A format that leaves the year
++    // out, or shows what doesn't read back (a weekday's name), gives the region's short date below.
++    if n.fract() == 0.0 && fmt.date_shape(*n).is_some_and(|(date, _)| date) && fmt.shows_year(*n) {
++        let shown = format(&cell.value, code, wb).text;
++        if reads_back(&shown) {
++            return shown;
++        }
++    }
+     // A moment, whatever part of it the format shows, as the region writes the whole of it, to the
+     // second (26.09.2008 15:59:00).
+     if fmt.date_shape(*n).is_some() {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 4d3b411..5fbf29f 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -5608,9 +5608,9 @@ fn editing_a_date_cell_shows_a_date_not_the_serial() {
+     {
+         let d = s.doc().unwrap();
+         let sh = d.wb.active().unwrap();
+-        assert_eq!(crate::display::edit_text(&d.wb, sh, at), "3/4/2026");
++        assert_eq!(crate::display::edit_text(&d.wb, sh, at), "2026-03-04");
+     }
+-    // Whatever the format shows, the day is edited in the region's short date.
++    // A format that leaves the year out edits the day in the region's short date.
+     s.execute("home.formatCells", json!({"range": "A1", "style": {"num_fmt": "dddd, mmmm d"}})).unwrap();
+     let d = s.doc().unwrap();
+     let sh = d.wb.active().unwrap();
+diff --git a/crates/engine/src/tests/formula_bar_values.rs b/crates/engine/src/tests/formula_bar_values.rs
+index fe3e1d7..139fd27 100644
+--- a/crates/engine/src/tests/formula_bar_values.rs
++++ b/crates/engine/src/tests/formula_bar_values.rs
+@@ -57,3 +57,26 @@ fn a_moment_is_edited_to_the_second_in_the_region() {
+         }
+     }
+ }
++
++/// A day alone is edited as the cell shows it where its format shows the year and that text reads back as the
++/// same day, as Google Sheets' formula bar shows a date typed so (1/2/2020, 2020-1-2, 1.5.20); a format that
++/// leaves the year out, or names the weekday, gives the region's short date.
++#[test]
++fn a_day_is_edited_as_the_cell_shows_it() {
++    let mut s = s();
++    let typed = [("ko-KR", "1/2/2020"), ("ko-KR", "2020-1-2"), ("ko-KR", "2020/1/30"), ("ko-KR", "2020. 1. 2"), ("de-DE", "1.5.2020")];
++    let typed = typed.into_iter().chain([("de-DE", "1.5.20"), ("de-DE", "1. 5. 2020"), ("en-US", "01/02/2020"), ("en-US", "1-2-2020")]);
++    for (row, (region, text)) in typed.enumerate() {
++        let cell = format!("A{}", row + 1);
++        s.execute("app.region", json!({"region": region})).unwrap();
++        s.execute("cell.set", json!({"cell": cell, "input": text, "region": region})).unwrap();
++        assert_eq!(edit_text(&s, &cell), text, "{text} in {region}");
++    }
++    s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++    entered(&mut s, "B1", "43832", "yy. m. d");
++    entered(&mut s, "B2", "43832", "m. d");
++    entered(&mut s, "B3", "43832", "yyyy\"년\" m\"월\" d\"일\" dddd");
++    assert_eq!(edit_text(&s, "B1"), "20. 1. 2");
++    assert_eq!(edit_text(&s, "B2"), "2020. 1. 2");
++    assert_eq!(edit_text(&s, "B3"), "2020. 1. 2");
++}
+diff --git a/crates/mcp/src/tests.rs b/crates/mcp/src/tests.rs
+index 9027fc5..9367361 100644
+--- a/crates/mcp/src/tests.rs
++++ b/crates/mcp/src/tests.rs
+@@ -265,7 +265,7 @@ fn write_range_can_store_strings_as_text() {
+     // Without it the strings are read like typed input, and the result says which.
+     let read = ok(&mut s, "write_range", json!({"range": "A3", "values": row}));
+     assert_eq!(read["convertedCount"], 3, "{read}");
+-    assert_eq!(read["converted"][0], json!({"cell": "A3", "input": "05.04.2026", "stored": "5/4/2026"}), "{read}");
++    assert_eq!(read["converted"][0], json!({"cell": "A3", "input": "05.04.2026", "stored": "05.04.2026"}), "{read}");
+ }
+ 
+ /// An agent builds a small monthly budget through MCP tool calls only.
+diff --git a/crates/numfmt/src/lib.rs b/crates/numfmt/src/lib.rs
+index 1155345..a463feb 100644
+--- a/crates/numfmt/src/lib.rs
++++ b/crates/numfmt/src/lib.rs
+@@ -253,6 +253,14 @@ impl NumberFormat {
+         Some((parts().any(DatePart::is_calendar), parts().any(|d| !d.is_calendar())))
+     }
+ 
++    /// For a date format, whether the section that formats `value` shows the year (a long date's system tag does).
++    pub fn shows_year(&self, value: f64) -> bool {
++        self.select(value)
++            .map(|(s, _)| s)
++            .filter(|s| s.kind == SecKind::Date)
++            .is_some_and(|s| s.system == Some(System::LongDate) || s.toks.iter().any(|t| matches!(t, Tok::Date(DatePart::Year(_)))))
++    }
++
+     pub fn is_percent(&self) -> bool {
+         self.num_sections().iter().any(|s| s.kind == SecKind::Number && s.percent > 0)
+     }

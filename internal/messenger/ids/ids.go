@@ -52,7 +52,7 @@ func New(kind Kind) (string, error) {
 	return Named(string(rune(kind)), randomLength)
 }
 
-// Named is a fresh ID of something Slack names by more than a letter — a
+// Named is a fresh ID of something the Web API names by more than a letter — a
 // tab (Ct), a draft (Dr), a list's column (Col) — with as many random
 // characters after it as asked.
 func Named(prefix string, length int) (string, error) {

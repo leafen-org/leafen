@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "አዲስ ዳታቤዝ",
-  "sourcesAnd": " እና ",
   "sourcesMore_one": "{{names}} እና {{count}} ተጨማሪ",
   "sourcesMore_other": "{{names}} እና {{count}} ተጨማሪ",
   "dashboardTitle": "አዲስ ዳሽቦርድ"

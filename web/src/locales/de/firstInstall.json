@@ -10,7 +10,7 @@
   "connect": "Weiter",
   "scanCode": "QR-Code scannen",
   "scanUnavailable": "Die Kamera kann hier nicht verwendet werden. Füge stattdessen den Einladungslink oder die Adresse ein.",
-  "notLeafen": "An dieser Adresse antwortet kein Leafen.",
+  "notLeafen": "Unter dieser Adresse antwortet kein Leafen",
   "plainAddressRefused": "Hier stellt Leafen nur Verbindungen zu einer sicheren Adresse (https://) her. Gib die https-Adresse des Servers ein oder scanne den QR-Code bzw. öffne den Einladungslink, den der Bildschirm des Servers anzeigt.",
   "choiceHead": "Wie möchtest du starten?",
   "fresh": "Auf diesem Computer neu beginnen",
@@ -24,8 +24,8 @@
   "agentsSkipCost": "Du kannst später einen verbinden – über den Workspace-Namen in der Seitenleiste → {{connectAgent}}.",
   "managedServer": "Deine Organisation hat den Server festgelegt, den dieser Computer verwendet",
   "freshBody": "Wenn du neu bist. Leafen liegt auf diesem Computer, und du kannst es später woandershin verschieben.",
-  "phoneLeftData": "Auf diesem Telefon liegen noch Leafen-Daten von einer früheren Version dieser App, die direkt auf dem Telefon lief. Die App meldet sich jetzt bei einem Server an; was sie behalten hat, bleibt unangetastet auf diesem Telefon.",
+  "phoneLeftData": "Auf diesem Smartphone liegen noch Leafen-Daten von einer früheren Version dieser App, die direkt auf dem Smartphone lief. Die App meldet sich jetzt bei einem Server an; was sie behalten hat, bleibt unangetastet auf diesem Smartphone.",
   "phoneNoLeafenYet": "Du hast Leafen noch nicht?",
   "otherConnect": "Anmelden",
-  "otherConnectNote": "Wenn du Leafen bereits nutzt – auf einem Firmen- oder Teamserver, auf einem anderen Gerät oder separat auf diesem Computer"
+  "otherConnectNote": "Wenn du Leafen bereits nutzt – auf einem Unternehmens- oder Teamserver, auf einem anderen Gerät oder separat auf diesem Computer"
 }

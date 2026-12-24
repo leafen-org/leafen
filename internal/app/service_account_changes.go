@@ -8,12 +8,12 @@ import (
 )
 
 // A service that keeps a person's name or address beside its people — the
-// messenger's profiles, as Slack's — is told when the account's change, once
-// saved, whatever changed them: the person's settings, their organization's
-// managed users or SCIM, an administrator, a proven address put in place of
-// another (Service.AccountChanged). It is told apart from the write, which
-// never waits on it, and only so long as a service is asked anything; one
-// that didn't hear takes the change up when the person next comes to it.
+// messenger's profiles — is told when the account's change, once saved,
+// whatever changed them: the person's settings, their organization's managed
+// users or SCIM, an administrator, a proven address put in place of another
+// (Service.AccountChanged). It is told apart from the write, which never waits
+// on it, and only so long as a service is asked anything; one that didn't hear
+// takes the change up when the person next comes to it.
 
 // registerServiceAccountChangeHooks tells the mounted services of every
 // change of an account's name or address.

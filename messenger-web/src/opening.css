@@ -13,7 +13,7 @@ button.m-files-open {
 }
 
 /* A document opened large: its pages on paper down the middle, scrolled;
-   its sizes at the bottom left over them, as Slack's. */
+   its sizes at the bottom left over them. */
 .m-viewer-stage.m-document-stage {
   display: block;
   overflow: auto;
@@ -67,10 +67,55 @@ button.m-files-open {
 .m-document-sheet .sheets .step {
   display: none;
 }
+/* One the pages' own preview draws, in a frame that scrolls by itself (FramedStage.tsx). */
+.m-viewer-stage.m-framed-stage {
+  overflow: hidden;
+  padding: 0;
+}
+.m-framed-place:not([hidden]) {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+}
 .m-document-note {
   margin: 48px 0 0;
   color: var(--m-text-dim);
   text-align: center;
+}
+.m-document-held {
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--m-paper);
+  color: CanvasText;
+}
+/* On the desk the pages lie on, light whichever theme the screen is in. */
+.m-document-stage[data-sheet] .m-document-note {
+  color: CanvasText;
+}
+.m-document-shut {
+  color: CanvasText;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 96px;
+  text-align: center;
+}
+.m-document-shut h2,
+.m-document-shut p {
+  margin: 0;
+}
+.m-document-shut input {
+  box-sizing: border-box;
+  inline-size: min(320px, 100%);
+  block-size: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+  background: Canvas;
+  color: inherit;
+  font: inherit;
 }
 .m-document-zoom {
   position: absolute;
@@ -106,8 +151,8 @@ button.m-files-open {
   font: 15px var(--m-font);
 }
 
-/* A file's details in the thread's place, as Slack's "파일": its kind and ✕
-   at the top; a text file's words under its name, each line numbered. */
+/* A file's details in the thread's place: its kind and ✕ at the top; a text file's words under its
+   name, each line numbered. */
 .m-given-details.m-thread {
   inline-size: auto;
 }
@@ -129,7 +174,7 @@ button.m-files-open {
   max-block-size: 50vh;
   overflow: auto;
   margin: 16px 0 0;
-  padding: 12px 12px 12px 0;
+  padding-block: 12px; padding-inline: 0 12px;
   border: 1px solid var(--m-line);
   border-radius: 12px;
   background: var(--m-raised);

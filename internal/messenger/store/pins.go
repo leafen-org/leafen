@@ -22,7 +22,10 @@ func (w *Writer) Pin(conversation, ts, by int64, at time.Time) error {
 	} else if n == 0 {
 		return ErrExists
 	}
-	_, err = w.exec(`UPDATE messages SET marks = marks | ? WHERE conversation = ? AND ts = ?`, MarkPin, conversation, ts)
+	if _, err = w.exec(`UPDATE messages SET marks = marks | ? WHERE conversation = ? AND ts = ?`, MarkPin, conversation, ts); err != nil {
+		return err
+	}
+	_, err = w.TabCame(conversation, "pins", at)
 	return err
 }
 

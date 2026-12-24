@@ -246,7 +246,7 @@ func publicSearchFound(app core.App, summaries []publicContentPageSummary, rows 
 		if mentioned[row.ID] {
 			title = searchNameWords(app, row.ID, row.Title)
 		}
-		if !strings.Contains(strings.ToLower(title), strings.ToLower(query)) {
+		if !strings.Contains(strings.ToLower(comparedText(title)), strings.ToLower(comparedText(query))) {
 			unfound[row.ID] = true
 		}
 	}

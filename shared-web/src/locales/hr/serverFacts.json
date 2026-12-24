@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Ova se adresa otvara samo na ovom računalu: druge osobe i drugi uređaji ne mogu je otvoriti.",
+  "loopbackServerOnly": "Ova se adresa otvara samo na računalu na kojem radi Leafen: druge osobe i drugi uređaji, uključujući ovaj, ne mogu je otvoriti.",
+  "homeOnly": "Ova se adresa otvara samo na uređajima na istoj mreži (istoj uredskoj ili kućnoj Wi‑Fi mreži): osobe izvan nje ne mogu je otvoriti.",
+  "unreached": "Poveznice se izrađuju pomoću adrese {{address}}, koja više ne vodi do ovog poslužitelja: dok administrator ne promijeni početnu adresu poslužitelja (LEAFEN_PUBLIC_URL), neće se otvarati.",
+  "notOpening": "Poveznice se izrađuju pomoću adrese {{address}}, ali kada je poslužitelj provjerio, Leafen se na njoj nije otvorio. Otvarat će se kada administrator ispravi adresu.",
+  "quick": "Ovo je privremena adresa: mijenja se svaki put kad se Leafen ponovno pokrene (nakon ažuriranja ili ponovnog pokretanja ovog računala ili Dockera) i kad se tunel isključi i uključi, a tada agenti, telefoni i poveznice koji je koriste prestaju raditi. Za adresu koja ostaje stalna upotrijebite vlastitu domenu, vlastiti Cloudflare tunel ili Tailscale u odjeljku Administracija poslužitelja → Pristup izvana.",
+  "quickAway": "Ovo je privremena adresa: mijenja se svaki put kad Leafen ponovno krene (nakon ažuriranja ili ponovnog pokretanja računala na kojem Leafen radi ili Dockera) i kad se tunel isključi i ponovno uključi, a tada agenti, telefoni i poveznice koje je koriste prestaju raditi. Za adresu koja ostaje ista upotrijebite vlastitu domenu, vlastiti Cloudflare tunel ili Tailscale u odjeljku Administracija poslužitelja → Pristup izvana.",
+  "turnOn": "Uključi pristup izvana",
+  "fixAddress": "Promijeni adresu",
+  "keepAddress": "Postavi stalnu adresu"
+}

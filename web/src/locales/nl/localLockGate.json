@@ -1,6 +1,6 @@
 {
   "title": "Lokale gegevens ontgrendelen",
-  "description": "De offlinegegevens op dit apparaat zijn met een wachtwoordzin vergrendeld. Door te ontgrendelen worden offline gebruik en opslaan weer ingeschakeld.",
+  "description": "De offlinegegevens op dit apparaat zijn met een wachtwoordzin vergrendeld. Na het ontgrendelen kun je weer offline werken en opslaan.",
   "passphrasePlaceholder": "Wachtwoordzin",
   "unlock": "Ontgrendelen",
   "continueOnline": "Alleen online doorgaan",
@@ -8,7 +8,7 @@
   "wrongPassphrase": "Deze wachtwoordzin is onjuist",
   "unsupportedBrowser": "Lokale vergrendeling is niet beschikbaar in deze browser",
   "unsupportedBrowserApp": "Lokale vergrendeling is niet beschikbaar in deze app",
-  "awayHint": "De server is momenteel niet bereikbaar. Alleen online: er opent geen enkele pagina tot de server weer bereikbaar is.",
-  "onlineOnlyAwayTitle": "Dit tabblad is alleen online",
+  "awayHint": "De server is momenteel niet bereikbaar. Dit tabblad werkt alleen online, dus er opent geen pagina tot de server weer bereikbaar is.",
+  "onlineOnlyAwayTitle": "Dit tabblad werkt alleen online",
   "onlineOnlyAway": "Er is niets te zien zolang de server niet bereikbaar is. Ontgrendel om de pagina's te openen die op dit apparaat zijn bewaard."
 }

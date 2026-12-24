@@ -39,7 +39,7 @@ func (api *API) readFound(response http.ResponseWriter, request *http.Request, _
 func (api *API) listQueries(response http.ResponseWriter, request *http.Request, _ member) {
 	rows, err := api.store.DB().QueryContext(request.Context(), `SELECT id, name, query, created_time FROM vault_queries WHERE matter_id = ? ORDER BY created_time DESC`, request.PathValue("matter"))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -47,7 +47,7 @@ func (api *API) listQueries(response http.ResponseWriter, request *http.Request,
 	for rows.Next() {
 		var id, name, query, created string
 		if err := rows.Scan(&id, &name, &query, &created); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		saved = append(saved, savedQueryWire{ID: id, Name: name, Query: json.RawMessage(query), Created: created})

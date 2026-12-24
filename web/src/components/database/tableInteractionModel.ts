@@ -1,4 +1,7 @@
+import type { GraphProperty, GraphRow } from "@/contentGraph";
 import { arrowAlongRow } from "@/lib/readingDirection";
+import type { TextSpan } from "@/lib/types";
+import { rowValuesLocked } from "./rowValuesLocked";
 
 export type TableDropSide = "before" | "after";
 
@@ -153,6 +156,13 @@ export function selectedRowsCellValue(shown: unknown, next: unknown, current: un
   const kept = (Array.isArray(current) ? current : []).filter((item) => !before.has(key(item)) || after.has(key(item)));
   const keptKeys = new Set(kept.map(key));
   return [...kept, ...next.filter((item) => !before.has(key(item)) && !keptKeys.has(key(item)))];
+}
+
+/** Rows chosen together with a property set on each, one with its values locked left out. */
+export function selectedRowsWithValue(rows: readonly GraphRow[], property: GraphProperty, value: unknown, spans?: TextSpan[]): GraphRow[] {
+  const shown = rows[0]?.values[property.id]?.value;
+  return rows.filter((row) => !rowValuesLocked(row)).map((row) => ({ ...row, values: { ...row.values,
+    [property.id]: { type: property.type, value: selectedRowsCellValue(shown, value, row.values[property.id]?.value), ...(spans?.length ? { spans } : {}) } } }));
 }
 
 /**

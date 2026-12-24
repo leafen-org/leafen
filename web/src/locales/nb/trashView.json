@@ -1,10 +1,10 @@
 {
   "trash": "Papirkurv",
-  "searchTrash": "Søk på sider i papirkurven",
+  "searchTrash": "Søk etter sider i papirkurven",
   "deletedPages": "Slettede sider",
   "noSearchMatches": "Ingen treff",
   "noSearchMatchesHint": "Se etter skrivefeil.",
-  "clearSearch": "Tøm inndata",
+  "clearSearch": "Tøm feltet",
   "actions": {
     "restore": "Gjenopprett",
     "deleteForever": "Slett for godt"
@@ -26,26 +26,28 @@
     "couldntDelete": "Kunne ikke slette siden",
     "couldntRestore": "Kunne ikke gjenopprette siden",
     "deletingAlready": "Denne siden er allerede i ferd med å slettes for godt. Den forsvinner fra papirkurven når det er ferdig.",
-    "restoredMeanwhile": "Denne siden ble gjenopprettet et annet sted i mellomtiden, så den ble ikke slettet for alltid.",
+    "restoredMeanwhile": "Denne siden ble gjenopprettet et annet sted i mellomtiden, så den ble ikke slettet for godt.",
     "databaseGoneMeanwhile": "I mellomtiden ble denne databasen slettet for godt et annet sted, eller lukket for deg.",
-    "databaseRestoredMeanwhile": "Denne databasen ble gjenopprettet et annet sted i mellomtiden, så den ble ikke slettet for alltid."
+    "databaseRestoredMeanwhile": "Denne databasen ble gjenopprettet et annet sted i mellomtiden, så den ble ikke slettet for godt.",
+    "tabsLeftOut_one": "{{count}} fane som viste en annen database, kom ikke tilbake. Den databasen er slettet, eller du har ikke tilgang til den.",
+    "tabsLeftOut_other": "{{count}} faner som viste andre databaser, kom ikke tilbake. De databasene er slettet, eller du har ikke tilgang til dem."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} la denne siden i papirkurven {{when}}.",
     "deletedIn_one": "Den slettes for godt om {{count}} dag.",
     "deletedIn_other": "Den slettes for godt om {{count}} dager.",
     "when": {
-      "justNow": "Akkurat nå",
-      "minutes_one": "{{count}} minutt siden",
-      "minutes_other": "{{count}} minutter siden",
-      "hours_one": "{{count}} time siden",
-      "hours_other": "{{count}} timer siden",
-      "days_one": "{{count}} dag siden",
-      "days_other": "{{count}} dager siden"
+      "justNow": "akkurat nå",
+      "minutes_one": "for {{count}} minutt siden",
+      "minutes_other": "for {{count}} minutter siden",
+      "hours_one": "for {{count}} time siden",
+      "hours_other": "for {{count}} timer siden",
+      "days_one": "for {{count}} dag siden",
+      "days_other": "for {{count}} dager siden"
     },
     "keptByHold": "En aktiv lagringsplikt beskytter den, så den slettes ikke permanent.",
     "restore": "Gjenopprett side",
-    "deleteForever": "Slett for godt"
+    "deleteForever": "Slett permanent"
   },
   "close": "Lukk papirkurven",
   "filters": {
@@ -55,17 +57,17 @@
     "teamspace": "Teamområde",
     "me": "Meg",
     "searchPeople": "Søk etter personer",
-    "searchPages": "Søk i sider"
+    "searchPages": "Søk etter sider"
   },
   "retention": "Sider slettes automatisk etter 30 dager i papirkurven",
-  "retentionHeld": "— men ikke sider som en aktiv lagringsplikt beskytter; de blir liggende til den oppheves.",
+  "retentionWithHeld": "Sider slettes automatisk etter 30 dager i papirkurven – men ikke sider som en aktiv lagringsplikt beskytter; de blir værende til den oppheves.",
   "phone": {
-    "nothingToShow": "Ingen resultater å vise",
+    "nothingToShow": "Ingen treff å vise",
     "searchClear": "Tøm søk",
-    "noResults": "Ingen resultater",
-    "searchPages": "Søk sider",
-    "searchTeamspaces": "Søk i teamområder",
-    "meMark": "(du)",
+    "noResults": "Ingen treff",
+    "searchPages": "Søk etter sider",
+    "searchTeamspaces": "Søk etter teamområder",
+    "meMark": "(deg)",
     "removeChoice": "Fjern {{name}}"
   },
   "deleteForeverNotAllowed": "Sletting av denne siden for godt krever en tillatelse du ikke har.",

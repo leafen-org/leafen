@@ -28,6 +28,8 @@ const byType: Record<string, OfficeReading> = {
   "application/vnd.hancom.hwp": hangul,
   "application/vnd.hancom.hwpx": hangul,
 };
+/** The types of the files the office reads. */
+export const OFFICE_READ_TYPES = Object.keys(byType);
 const byEnding: Record<string, OfficeReading> = { docx: word, xlsx: sheet, pptx: deck, hwp: hangul, hwpx: hangul };
 
 /** How large a file is drawn to read at most, on every service's screens: drawing needs all of it in the page, and
@@ -41,8 +43,8 @@ export function officeReadingOf(name: string, mimetype: string): OfficeReading |
 }
 
 type Reader = {
-  readInLight: (base: string, kind: string, bytes: Uint8Array, name: string, language: string, root: HTMLElement, tabs: HTMLElement) => Promise<void>;
-  readPages: (base: string, bytes: Uint8Array, root: HTMLElement) => Promise<(() => void) | void>;
+  readInLight: (base: string, kind: string, bytes: Uint8Array, name: string, language: string, root: HTMLElement, tabs: HTMLElement, options?: { password?: string }) => Promise<void>;
+  readPages: (base: string, bytes: Uint8Array, root: HTMLElement, password?: string) => Promise<(() => void) | void>;
 };
 
 /** How long after the server couldn't say where a package is it is asked again. */
@@ -70,19 +72,20 @@ const readModule = (base: string) => import(/* @vite-ignore */ new URL(`/office/
  * Draws a file to read into root — a workbook's sheets named in tabs — and
  * answers what lets the drawing go, or null where the server has no package
  * for the person. A page open since before the server was updated asks again
- * where the package is when the one it knew no longer answers.
+ * where the package is when the one it knew no longer answers. One kept shut
+ * by a password is drawn by the one given, and fails saying why (shutBy).
  */
 export async function drawOfficeFile(reading: OfficeReading, bytes: Uint8Array, name: string, language: string,
-  root: HTMLElement, tabs: HTMLElement): Promise<(() => void) | null> {
+  root: HTMLElement, tabs: HTMLElement, password?: string): Promise<(() => void) | null> {
   const ending = reading.kind === "hwp" ? "" : `.${reading.kind}`;
   const named = !ending || name.toLowerCase().endsWith(ending) ? name : `${name}${ending}`;
   const draw = async (base: string) => {
     const reader = await readModule(base);
     if (reading.pack === "hwp") {
       root.classList.add("hwp-pages");
-      return (await reader.readPages(base, bytes, root)) ?? (() => undefined);
+      return (await reader.readPages(base, bytes, root, password)) ?? (() => undefined);
     }
-    await reader.readInLight(base, reading.kind, bytes, named, language, root, tabs);
+    await reader.readInLight(base, reading.kind, bytes, named, language, root, tabs, { password });
     return () => undefined;
   };
   const before = await packBase(reading.pack);
@@ -95,4 +98,15 @@ export async function drawOfficeFile(reading: OfficeReading, bytes: Uint8Array, 
     if (!now || now === before) throw failure;
     return draw(now);
   }
+}
+
+/**
+ * Why a file kept shut by a password wasn't drawn (office-web read.ts
+ * FileShut): it is asked for, the one given isn't its own, it is shut in a
+ * way that isn't known here, or it is a Hangul file saved for distribution
+ * that no password opens; null for a failure that is another's.
+ */
+export function shutBy(failure: unknown): "asked" | "wrong" | "unknown" | "distribution" | null {
+  const why = (failure as { why?: unknown } | null)?.why;
+  return why === "asked" || why === "wrong" || why === "unknown" || why === "distribution" ? why : null;
 }

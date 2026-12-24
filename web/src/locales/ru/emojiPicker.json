@@ -1,26 +1,24 @@
 {
   "dialog": {
-    "backdropLabel": "Закрыть выбор иконки",
-    "label": "Выбрать иконку"
+    "label": "Выбрать значок"
   },
   "tabs": {
-    "groupLabel": "Тип иконки",
+    "groupLabel": "Тип значка",
     "emoji": "Эмодзи",
-    "icons": "Иконки",
+    "icons": "Значки",
     "image": "Загрузить"
   },
   "remove": {
     "label": "Удалить",
-    "ariaLabel": "Удалить иконку"
+    "ariaLabel": "Удалить значок"
   },
   "emoji": {
     "searchPlaceholder": "Фильтр",
-    "searchLabel": "Поиск иконок",
+    "searchLabel": "Поиск значков",
     "randomLabel": "Случайно",
     "gridLabel": "Эмодзи",
-    "noResults": "По запросу «{{query}}» иконки не найдены. Попробуйте другое слово или очистите фильтр.",
+    "noResults": "По запросу «{{query}}» значки не найдены. Попробуйте другое слово или очистите фильтр.",
     "noMatches": "Нет результатов",
-    "clearFilter": "Очистить поле",
     "skinTone": "Выбрать оттенок кожи",
     "tones": {
       "0": "Обычный",
@@ -48,15 +46,15 @@
     "loadFailed": "Не удалось загрузить эмодзи"
   },
   "icons": {
-    "searchLabel": "Поиск иконок",
+    "searchLabel": "Поиск значков",
     "randomLabel": "Случайно",
-    "colorLabel": "Выбрать цвет иконки, выбрано: {{color}}",
-    "colorTip": "Выбрать цвет иконки",
-    "colorGroupLabel": "Цвет иконки",
+    "colorLabel": "Выбрать цвет значка, выбрано: {{color}}",
+    "colorTip": "Выбрать цвет значка",
+    "colorGroupLabel": "Цвет значка",
     "setColorLabel": "Выбрать цвет: {{color}}",
-    "sectionLabel": "Иконки",
+    "sectionLabel": "Значки",
     "recentLabel": "Недавние",
-    "gridLabel": "Иконки",
+    "gridLabel": "Значки",
     "colors": {
       "gray": "По умолчанию",
       "lightgray": "Светло-серый",
@@ -70,9 +68,9 @@
       "red": "Красный"
     },
     "chooseEachTime": "Спрашивать каждый раз",
-    "noColor": "нет цвета",
-    "colorChoicesLabel": "Цвета иконки {{name}}",
-    "groupsLabel": "Группы иконок",
+    "noColor": "без цвета",
+    "colorChoicesLabel": "Цвета значка «{{name}}»",
+    "groupsLabel": "Группы значков",
     "groups": {
       "people": "Люди",
       "nature": "Животные и природа",
@@ -81,7 +79,7 @@
       "travel": "Путешествия и места",
       "objects": "Объекты",
       "shapes": "Стрелки и фигуры",
-      "symbols": "Символы и управление"
+      "symbols": "Символы и элементы управления"
     }
   },
   "custom": {
@@ -104,7 +102,7 @@
       "hint": "Добавленный вами эмодзи смогут использовать все участники рабочего пространства",
       "upload": "Загрузить изображение",
       "name": "Название эмодзи",
-      "namePlaceholder": "веселитесь-и-точка",
+      "namePlaceholder": "весёлый-листик",
       "cancel": "Отмена",
       "save": "Сохранить",
       "preview": "Предпросмотр",
@@ -121,6 +119,6 @@
     "title": "Значок страницы"
   },
   "propertyIconCard": {
-    "title": "Иконка"
+    "title": "Значок"
   }
 }

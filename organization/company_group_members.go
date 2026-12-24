@@ -21,10 +21,11 @@ import (
 // and the lists named by email — a group's people, a connection's
 // administrators — checked line by line. A directory's group has no size of
 // its own, so a read gives a window and where the next starts rather than
-// its first people as if they were all; a list given whole is refused for
-// the lines that can't be on it, each named by its place, and for nothing
-// else: no count of people is too many (a company's everyone group holds
-// everyone).
+// its first people as if they were all; a list is refused for the lines that
+// can't be on it, each named by its place, and for nothing else: no count of
+// people is too many (a company's everyone group holds everyone). A save
+// names the whole list, or who to put on it and take off it, which leaves
+// the rest as the list holds them when it is written (emailListEdit).
 
 // companyGroupMembersPerWindow is how many of a group's people one read
 // gives; the answer says where the next window starts.
@@ -74,6 +75,82 @@ func companyGroupMembersWindow(app core.App, group storedCompanyGroup, cursor st
 	return nil
 }
 
+// emailListEdit is what a save of a list named by email asks for: the whole
+// list (whole, nil unless given), or the accounts to put on it (put) and take
+// off it (takeOff), which leaves everyone else as the list holds them when
+// the save is written. Two administrators who opened the same list and each
+// changed a line keep both lines, where a list saved whole put back what the
+// other had just changed. One both put on and taken off stays on.
+type emailListEdit struct {
+	whole, put, takeOff map[string]bool
+}
+
+// joining are the accounts the edit has on the list: the whole list, or
+// those it puts on.
+func (edit emailListEdit) joining() map[string]bool {
+	if edit.whole != nil {
+		return edit.whole
+	}
+	return edit.put
+}
+
+// keeps says whether an account on the list now stays on it.
+func (edit emailListEdit) keeps(id string) bool {
+	if edit.whole != nil {
+		return edit.whole[id]
+	}
+	return edit.put[id] || !edit.takeOff[id]
+}
+
+// leaving are the accounts the edit takes off, of those it names: none for a
+// whole list, which takes off whoever it leaves out.
+func (edit emailListEdit) leaving() []string {
+	leaving := []string{}
+	for id := range edit.takeOff {
+		if !edit.put[id] {
+			leaving = append(leaving, id)
+		}
+	}
+	return leaving
+}
+
+// emailListEditInput is a save's body: emails, the whole list, or add and
+// remove, who to put on it and take off it.
+type emailListEditInput struct {
+	Emails, Add, Remove []string
+}
+
+// emailListEditTakes is what a save without a list takes, as it is told.
+func emailListEditTakes(whose string) string {
+	return whose + " by email: emails, the whole list ([] for none), or add and remove, " +
+		"the emails to put on it and take off it, which leave the rest as the list holds them when the save is written."
+}
+
+// refuseEmailListEditBoth refuses a save naming the whole list and lines to
+// change at once.
+func refuseEmailListEditBoth(event *core.RequestEvent, code string) error {
+	leafen.APIErrorAboutOnly(event, nil, leafen.APIErrorField{Name: "emails", Problem: "given with add or remove"})
+	return leafen.APIError(event, http.StatusBadRequest, code,
+		"Check emails: give emails, the whole list, or add and remove, the emails to put on it and take off it — not both.")
+}
+
+// readEmailListEdit reads the accounts a save names, its lines checked as
+// connectionEmailAccounts checks them (each refused line named by its place
+// in emails or add). One taken off need only be an address: one no account
+// has is on no list, and one no longer of the connection still goes.
+func readEmailListEdit(app core.App, input emailListEditInput, connectionID, code, rule string) (emailListEdit, error) {
+	if input.Emails != nil {
+		whole, err := connectionEmailAccounts(app, input.Emails, "emails", connectionID, code, rule)
+		return emailListEdit{whole: whole}, err
+	}
+	put, err := connectionEmailAccounts(app, input.Add, "add", connectionID, code, rule)
+	if err != nil {
+		return emailListEdit{}, err
+	}
+	takeOff, err := emailAccountsTakenOff(app, input.Remove, code, rule)
+	return emailListEdit{put: put, takeOff: takeOff}, err
+}
+
 // companyGroupMembersChange is what makes a list of accounts a group's: who
 // comes on it and who goes, as the group was at Version.
 type companyGroupMembersChange struct {
@@ -91,7 +168,7 @@ func readCompanyGroupVersion(app core.App, groupID string) (version int64, err e
 	return version, err
 }
 
-func readCompanyGroupMembersChange(app core.App, groupID string, wanted map[string]bool) (companyGroupMembersChange, error) {
+func readCompanyGroupMembersChange(app core.App, groupID string, edit emailListEdit) (companyGroupMembersChange, error) {
 	// The version first: a list saved after it is read again under the write.
 	version, err := readCompanyGroupVersion(app, groupID)
 	if err != nil {
@@ -106,11 +183,11 @@ func readCompanyGroupMembersChange(app core.App, groupID string, wanted map[stri
 	here := make(map[string]bool, len(listed))
 	for _, id := range listed {
 		here[id] = true
-		if !wanted[id] {
+		if !edit.keeps(id) {
 			change.Removed = append(change.Removed, id)
 		}
 	}
-	for id := range wanted {
+	for id := range edit.joining() {
 		if !here[id] {
 			change.Added = append(change.Added, id)
 		}
@@ -118,14 +195,15 @@ func readCompanyGroupMembersChange(app core.App, groupID string, wanted map[stri
 	return change, nil
 }
 
-// saveCompanyGroupMembers makes the accounts the group's list. Who comes on
-// it and who goes is read before the write, which holds the server's one
-// write for those people alone, however many stay: one more person saved on
-// a list of everyone wrote everyone again. A list saved meanwhile is read
-// again under the write. It answers how many came or went, and keeps each in
-// the group's record with the administrator who saved it.
-func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group storedCompanyGroup, wanted map[string]bool) (int, error) {
-	change, err := readCompanyGroupMembersChange(app, group.ID, wanted)
+// saveCompanyGroupMembers makes the group's list what the edit asks. Who
+// comes on it and who goes is read before the write, which holds the
+// server's one write for those people alone, however many stay: one more
+// person saved on a list of everyone wrote everyone again. A list saved
+// meanwhile is read again under the write, so an edit of some lines keeps
+// what the other save changed. It answers how many came or went, and keeps
+// each in the group's record with the administrator who saved it.
+func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group storedCompanyGroup, edit emailListEdit) (int, error) {
+	change, err := readCompanyGroupMembersChange(app, group.ID, edit)
 	if err != nil || len(change.Added)+len(change.Removed) == 0 {
 		return 0, err
 	}
@@ -133,7 +211,7 @@ func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group sto
 	err = app.RunInTransaction(func(txApp core.App) error {
 		version, err := readCompanyGroupVersion(txApp, group.ID)
 		if err == nil && version != change.Version {
-			change, err = readCompanyGroupMembersChange(txApp, group.ID, wanted)
+			change, err = readCompanyGroupMembersChange(txApp, group.ID, edit)
 		}
 		changed := slices.Concat(change.Removed, change.Added)
 		if err != nil || len(changed) == 0 {
@@ -191,10 +269,12 @@ type emailLineProblem struct {
 	Problem string
 }
 
-// emailListRefusal refuses a list for the lines that can't be on it.
+// emailListRefusal refuses a list for the lines that can't be on it, each
+// named by its place in the body's field (emails, add or remove).
 type emailListRefusal struct {
 	code     string
 	rule     string
+	field    string
 	problems []emailLineProblem
 }
 
@@ -204,22 +284,22 @@ func (refusal *emailListRefusal) Error() string { return refusal.code }
 // counted; its fields name every one, so one change fixes them all.
 const emailListLinesNamed = 3
 
-// answer writes the refusal: each line by its place in emails, and in its
-// words the first few with why, then the rule every line goes by.
+// answer writes the refusal: each line by its place in its field, and in
+// its words the first few with why, then the rule every line goes by.
 func (refusal *emailListRefusal) answer(event *core.RequestEvent, stage string) error {
 	fields := make([]leafen.APIErrorField, 0, len(refusal.problems))
 	said := []string{}
 	for _, problem := range refusal.problems {
-		fields = append(fields, leafen.APIErrorField{Name: "emails[" + strconv.Itoa(problem.Index) + "]", Problem: problem.Problem})
+		fields = append(fields, leafen.APIErrorField{Name: refusal.field + "[" + strconv.Itoa(problem.Index) + "]", Problem: problem.Problem})
 		if len(said) < emailListLinesNamed {
 			email := problem.Email
 			if strings.TrimSpace(email) == "" {
 				email = "an empty line"
 			}
-			said = append(said, fmt.Sprintf("emails[%d] %s: %s", problem.Index, email, problem.Problem))
+			said = append(said, fmt.Sprintf("%s[%d] %s: %s", refusal.field, problem.Index, email, problem.Problem))
 		}
 	}
-	message := "Check emails: " + strings.Join(said, "; ")
+	message := "Check " + refusal.field + ": " + strings.Join(said, "; ")
 	if more := len(refusal.problems) - len(said); more > 0 {
 		message += fmt.Sprintf("; and %d more", more)
 	}
@@ -228,13 +308,27 @@ func (refusal *emailListRefusal) answer(event *core.RequestEvent, stage string) 
 	return leafen.APIErrorWithCause(event, http.StatusBadRequest, refusal.code, message, "sso_connections", stage, refusal.code, refusal)
 }
 
-// connectionEmailAccounts reads the accounts the emails name, every line
-// checked: each must be an account on the server, and with connectionID one
-// of that connection's people — on its verified domains, or sent by its
-// directory. The lines that can't be on the list refuse it together, each
-// named, so one change fixes them all. The whole list is asked at once, and
-// before its write opens, which a list of everyone would hold a line at a time.
-func connectionEmailAccounts(app core.App, emails []string, connectionID, code, rule string) (map[string]bool, error) {
+// connectionEmailAccounts reads the accounts the emails of a body's field
+// name, every line checked: each must be an account on the server, and with
+// connectionID one of that connection's people — on its verified domains, or
+// sent by its directory. The lines that can't be on the list refuse it
+// together, each named, so one change fixes them all. The whole list is asked
+// at once, and before its write opens, which a list of everyone would hold a
+// line at a time.
+func connectionEmailAccounts(app core.App, emails []string, field, connectionID, code, rule string) (map[string]bool, error) {
+	return emailLinesAccounts(app, emails, field, connectionID, code, rule, true)
+}
+
+// emailAccountsTakenOff reads the accounts the emails of remove name: each
+// line must be an address, and one no account has names no one to take off.
+func emailAccountsTakenOff(app core.App, emails []string, code, rule string) (map[string]bool, error) {
+	return emailLinesAccounts(app, emails, "remove", "", code, rule, false)
+}
+
+// emailLinesAccounts reads the accounts a field's lines name, refusing the
+// lines that aren't addresses, and with onList those no account has or not of
+// the connection.
+func emailLinesAccounts(app core.App, emails []string, field, connectionID, code, rule string, onList bool) (map[string]bool, error) {
 	addresses := make([]string, len(emails))
 	given := make([]string, 0, len(emails))
 	for index, raw := range emails {
@@ -248,13 +342,15 @@ func connectionEmailAccounts(app core.App, emails []string, connectionID, code, 
 		return nil, err
 	}
 	ids := make(map[string]bool, len(accounts))
-	refusal := &emailListRefusal{code: code, rule: rule}
+	refusal := &emailListRefusal{code: code, rule: rule, field: field}
 	for index, raw := range emails {
 		account, found := accounts[addresses[index]]
 		problem := ""
 		switch {
 		case addresses[index] == "":
 			problem = emailLineNotAnEmail
+		case !found && !onList:
+			continue
 		case !found:
 			problem = emailLineNoAccount
 		case !account.Connected:

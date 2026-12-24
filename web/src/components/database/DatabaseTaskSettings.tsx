@@ -22,7 +22,7 @@ import { PropertyIcon } from "./PropertyIcon";
 import { useWikiSource } from "./wikiSourceShape";
 import { rowWordOf, taskSettingsWords } from "./taskSettingsWords";
 import styles from "./DatabaseTaskSettings.module.css";
-import { languageIntlLocale } from "@/lib/i18n";
+import { together } from "@/lib/sentenceGap";
 
 type TaskFeature = "subitems" | "dependencies";
 type TaskScreen = "overview" | "taskDatabase" | "sprints" | "subitems" | "subitemsAdvanced" | "dependencies" | "dependenciesAdvanced";
@@ -69,7 +69,7 @@ export function DatabaseTaskSettings({
   initialScreen?: "subitems" | "dependencies" | "taskDatabase" | "sprints";
 }) {
   const labels = databaseViewLabels();
-  const { t, i18n } = useTranslation(["databaseTasks", "pageArchive"]);
+  const { t } = useTranslation(["databaseTasks", "pageArchive"]);
   // A row's value stands in plain words on a desktop, with its icon in a phone's sheet.
   const { phone } = useSidebarLayout(true);
   const sprints = useContext(DatabaseSprintContext);
@@ -212,7 +212,7 @@ export function DatabaseTaskSettings({
       message: feature === "subitems" ? labels.turnOffSubitemsQuestion : labels.turnOffDependenciesQuestion,
       choices: [
         { value: "remove", label: labels.removeProperties, description: names.length
-          ? labels.removesProperties(new Intl.ListFormat(languageIntlLocale(i18n.language), { type: "conjunction" }).format(names)) : undefined },
+          ? labels.removesProperties(together(names)) : undefined },
         { value: "keep", label: labels.keepProperties },
       ],
       confirmLabel: labels.turnOff,

@@ -1,0 +1,693 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-workflows",
+  "methods": [
+    { "goName": "workflowsList", "tsName": "list", "name": "workflows.list", "answer": "WorkflowsListAnswer" },
+    { "goName": "workflowsInfo", "tsName": "info", "name": "workflows.info", "answer": "WorkflowInfoAnswer" },
+    { "goName": "workflowsCreate", "tsName": "create", "name": "workflows.create", "answer": "WorkflowMadeAnswer" },
+    { "goName": "workflowsUpdate", "tsName": "update", "name": "workflows.update", "answer": ["WorkflowCheckedAnswer", "WorkflowHookAnswer"] },
+    { "goName": "workflowsSetPhoto", "tsName": "setPhoto", "name": "workflows.setPhoto", "answer": "WorkflowPhotoAnswer" },
+    { "goName": "workflowsPublish", "tsName": "publish", "name": "workflows.publish", "answer": "WorkflowPublishedAnswer" },
+    { "goName": "workflowsUnpublish", "tsName": "unpublish", "name": "workflows.unpublish" },
+    { "goName": "workflowsDuplicate", "tsName": "duplicate", "name": "workflows.duplicate", "answer": "WorkflowMadeAnswer" },
+    { "goName": "workflowsDelete", "tsName": "remove", "name": "workflows.delete" },
+    { "goName": "workflowsRunsList", "tsName": "runs", "name": "workflows.runs.list", "answer": "WorkflowRunsAnswer" },
+    { "goName": "workflowsRunsWaiting", "tsName": "waiting", "name": "workflows.runs.waiting", "answer": "WorkflowRunsAnswer" },
+    { "goName": "workflowsRunsCancel", "tsName": "cancel", "name": "workflows.runs.cancel" },
+    { "goName": "workflowsResponses", "tsName": "responses", "name": "workflows.responses", "answer": "WorkflowResponsesAnswer" },
+    { "goName": "workflowsTriggersTrip", "tsName": "trip", "name": "workflows.triggers.trip", "answer": "WorkflowStartedAnswer" },
+    { "goName": "workflowsStepsSubmit", "tsName": "submit", "name": "workflows.steps.submit" },
+    { "goName": "workflowsStepsPress", "tsName": "press", "name": "workflows.steps.press", "answer": "WorkflowPressedAnswer" },
+    { "goName": "workflowsTriggersCreate", "tsName": "createTrigger", "name": "workflows.triggers.create", "answer": "WorkflowTriggerAnswer" },
+    { "goName": "workflowsTriggersUpdate", "tsName": "updateTrigger", "name": "workflows.triggers.update", "answer": "WorkflowTriggerAnswer" },
+    { "goName": "workflowsTriggersDelete", "tsName": "deleteTrigger", "name": "workflows.triggers.delete" },
+    { "goName": "workflowsTriggersList", "tsName": "triggers", "name": "workflows.triggers.list", "answer": "WorkflowTriggersAnswer" },
+    { "goName": "workflowsTriggersPermissionsList", "tsName": "triggerPermissions", "name": "workflows.triggers.permissions.list", "answer": "TriggerPermissionsAnswer" },
+    { "goName": "workflowsTriggersPermissionsSet", "tsName": "setTriggerPermissions", "name": "workflows.triggers.permissions.set", "answer": "TriggerPermissionsAnswer" },
+    { "goName": "workflowsTriggersPermissionsAdd", "tsName": "addTriggerPermissions", "name": "workflows.triggers.permissions.add", "answer": "TriggerPermissionsAnswer" },
+    { "goName": "workflowsTriggersPermissionsRemove", "tsName": "removeTriggerPermissions", "name": "workflows.triggers.permissions.remove", "answer": "TriggerPermissionsAnswer" },
+    { "goName": "workflowsTriggersConnect", "tsName": "connect", "name": "workflows.triggers.connect", "answer": ["WorkflowProvidersAnswer", "WorkflowAuthorizationAnswer"] },
+    { "goName": "workflowsSheetsList", "tsName": "sheets", "name": "workflows.sheets.list", "answer": "SheetsListAnswer" },
+    { "goName": "workflowsSheetsInfo", "tsName": "sheetInfo", "name": "workflows.sheets.info", "answer": "SheetsInfoAnswer" },
+    { "goName": "workflowsFeaturedList", "tsName": "featured", "name": "workflows.featured.list", "answer": "FeaturedWorkflowsAnswer" },
+    { "goName": "workflowsFeaturedAdd", "tsName": "addFeatured", "name": "workflows.featured.add" },
+    { "goName": "workflowsFeaturedRemove", "tsName": "removeFeatured", "name": "workflows.featured.remove" },
+    { "goName": "workflowsFeaturedSet", "tsName": "setFeatured", "name": "workflows.featured.set" },
+    { "goName": "workflowsBookmarksList", "tsName": "bookmarked", "name": "workflows.bookmarks.list", "answer": "BookmarkedWorkflowsAnswer" },
+    { "goName": "workflowsBookmarksAdd", "tsName": "addBookmarked", "name": "workflows.bookmarks.add" },
+    { "goName": "workflowsBookmarksRemove", "tsName": "removeBookmarked", "name": "workflows.bookmarks.remove" },
+    { "goName": "workflowsBookmarksSet", "tsName": "setBookmarked", "name": "workflows.bookmarks.set" },
+    { "goName": "adminWorkflowsSearch", "tsName": "adminSearch", "name": "admin.workflows.search", "answer": "AdminWorkflowsSearchAnswer" },
+    { "goName": "adminWorkflowsUnpublish", "tsName": "adminUnpublish", "name": "admin.workflows.unpublish" },
+    { "goName": "adminWorkflowsCollaboratorsAdd", "tsName": "adminAddCollaborators", "name": "admin.workflows.collaborators.add" },
+    { "goName": "adminWorkflowsCollaboratorsRemove", "tsName": "adminRemoveCollaborators", "name": "admin.workflows.collaborators.remove" },
+    { "goName": "adminWorkflowsPermissionsLookup", "tsName": "adminPermissions", "name": "admin.workflows.permissions.lookup", "answer": "AdminWorkflowPermissionsAnswer" },
+    { "goName": "functionsWorkflowsStepsList", "tsName": "functionSteps", "name": "functions.workflows.steps.list", "answer": "FunctionStepsAnswer" },
+    { "goName": "functionsWorkflowsStepsResponsesExport", "tsName": "exportStepResponses", "name": "functions.workflows.steps.responses.export" }
+  ],
+  "events": [
+    { "goName": "workflowRun", "type": "workflow_run", "record": "WorkflowRunEvent" },
+    { "goName": "workflowsChanged", "type": "workflows_changed", "record": "WorkflowsChangedEvent" },
+    { "goName": "featuredWorkflowsChanged", "type": "featured_workflows_changed", "record": "ChannelWorkflowsChangedEvent" },
+    { "goName": "bookmarkedWorkflowsChanged", "type": "bookmarked_workflows_changed", "record": "ChannelWorkflowsChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "workflowWire",
+      "tsName": "WorkflowObject",
+      "about": "A workflow as a list and its card show it, the messenger's own (the Web\nAPI has no workflow object of a builder's); its builder's fields for who manages\nit. Its fields in the order their names sort, as the answers write them.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app that brought it: changed, copied and looked over by it alone." },
+        { "goName": "Bot", "jsonName": "bot", "goType": "string", "tsType": "string", "optional": true, "about": "The bot its messages are sent as, with its picture (\"\" for none)." },
+        { "goName": "CanManage", "jsonName": "can_manage", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Changes", "jsonName": "changes", "goType": "*int", "tsType": "number", "optional": true, "about": "How many things in a published one's draft wait to be published, for who\nmanages it." },
+        { "goName": "Chosen", "jsonName": "chosen", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Copyable", "jsonName": "copyable", "goType": "string", "tsType": "\"everyone\" | \"managers\"", "optional": true },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CreatedByName", "jsonName": "created_by_name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Definition", "jsonName": "definition", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "What its builder holds, for who manages it: its definition as it is\nbeing edited, whether that differs from what runs, whether what starts it\nis fixed, who manages it and who may start and copy it, whether connected\norganizations find it, its web request address (and that no key opens it),\nand what keeps it from being published." },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Image", "jsonName": "image", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "IsChanged", "jsonName": "is_changed", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "IsPublished", "jsonName": "is_published", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Managers", "jsonName": "managers", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Origin", "jsonName": "origin", "goType": "string", "tsType": "string", "optional": true, "about": "A workflow of another server's, as that server answers it to someone\nhere: the address it is started at there, and the name of who made it." },
+        { "goName": "Outside", "jsonName": "outside", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Problem", "jsonName": "problem", "goType": "**workflowProblemWire", "tsType": "WorkflowProblem | null", "optional": true, "about": "Written for who manages it, null where nothing keeps it from being\npublished." },
+        { "goName": "Published", "jsonName": "published", "goType": "*int64", "tsType": "number", "optional": true, "about": "When it was published, and the link that starts it where one does." },
+        { "goName": "Reacts", "jsonName": "reacts", "goType": "*workflowReactsWire", "tsType": "WorkflowReacts", "optional": true, "about": "In the list, of a published one a reaction starts: which, and in which of\nthe reader's channels." },
+        { "goName": "ShareLink", "jsonName": "share_link", "goType": "string", "tsType": "string", "optional": true, "about": "The address its card goes by in messages, whatever starts it; for one\npublished." },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Trigger", "jsonName": "trigger", "goType": "string", "tsType": "string", "about": "What starts it (\"link\", \"schedule\", \"webhook\", …), \"\" while its builder has\nchosen nothing." },
+        { "goName": "TriggerFixed", "jsonName": "trigger_fixed", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number" },
+        { "goName": "Usable", "jsonName": "usable", "goType": "string", "tsType": "\"everyone\" | \"managers\" | \"chosen\"", "optional": true },
+        { "goName": "Webhook", "jsonName": "webhook", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "WebhookUnread", "jsonName": "webhook_unread", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "workflowReactsWire",
+      "tsName": "WorkflowReacts",
+      "about": "The reactions that start a workflow: by the names of their emojis, in the\nchannels the reader reads, at a message's first such reaction alone or each.",
+      "fields": [
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Emojis", "jsonName": "emojis", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Once", "jsonName": "once", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "workflowProblemWire",
+      "tsName": "WorkflowProblem",
+      "about": "What keeps a workflow from being published, as its builder shows it at\nthe step it is in.",
+      "fields": [
+        { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
+        { "goName": "Detail", "jsonName": "detail", "goType": "string", "tsType": "string" },
+        { "goName": "Step", "jsonName": "step", "goType": "string", "tsType": "string", "about": "The step it is in, \"\" for what starts it." }
+      ]
+    },
+    {
+      "goName": "workflowsListAnswer",
+      "tsName": "WorkflowsListAnswer",
+      "about": "The workflows the caller may start or looks after.",
+      "fields": [
+        { "goName": "Workflows", "jsonName": "workflows", "goType": "[]workflowWire", "tsType": "WorkflowObject[]" }
+      ]
+    },
+    {
+      "goName": "workflowInfoAnswer",
+      "tsName": "WorkflowInfoAnswer",
+      "about": "A workflow, by its ID or by the link that starts it.",
+      "fields": [
+        { "goName": "Workflow", "jsonName": "workflow", "goType": "workflowWire", "tsType": "WorkflowObject" }
+      ]
+    },
+    {
+      "goName": "workflowMadeAnswer",
+      "tsName": "WorkflowMadeAnswer",
+      "about": "The workflow made, or made a copy of another.",
+      "fields": [
+        { "goName": "WorkflowID", "jsonName": "workflow_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "workflowCheckedAnswer",
+      "tsName": "WorkflowCheckedAnswer",
+      "about": "What its builder kept: what keeps it from being published now, null for\nnothing.",
+      "fields": [
+        { "goName": "Changes", "jsonName": "changes", "goType": "*int", "tsType": "number", "optional": true, "about": "How many things in a published one wait to be published." },
+        { "goName": "Problem", "jsonName": "problem", "goType": "*workflowProblemWire", "tsType": "WorkflowProblem | null" }
+      ]
+    },
+    {
+      "goName": "workflowHookAnswer",
+      "tsName": "WorkflowHookAnswer",
+      "about": "Its new web request address, as its manager asks for one (new_webhook):\nthe one it had starts it no more; \"\" where no key opens it.",
+      "fields": [
+        { "goName": "Webhook", "jsonName": "webhook", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "workflowPhotoAnswer",
+      "tsName": "WorkflowPhotoAnswer",
+      "about": "The picture put on its bot, as users.setPhoto answers one.",
+      "fields": [
+        { "goName": "Profile", "jsonName": "profile", "goType": "userPhotoWire", "tsType": "UserPhoto" }
+      ]
+    },
+    {
+      "goName": "workflowPublishedAnswer",
+      "tsName": "WorkflowPublishedAnswer",
+      "about": "A workflow published: run as it is now, started by what it says.",
+      "fields": [
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string", "optional": true, "about": "The link that starts it, for one a link does." },
+        { "goName": "TriggerID", "jsonName": "trigger_id", "goType": "string", "tsType": "string", "about": "Its trigger's ID, which puts it in a channel's lists (workflows.featured.add,\nworkflows.bookmarks.add) whatever starts it." },
+        { "goName": "Webhook", "jsonName": "webhook", "goType": "*string", "tsType": "string", "optional": true, "about": "Its web request address, for one a web request starts; \"\" where no key\nopens it." }
+      ]
+    },
+    {
+      "goName": "runWire",
+      "tsName": "WorkflowRun",
+      "about": "A run as its person's screen shows it: how far it is, and the form that\nwaits for them — the messenger's own. Its fields in the order their names\nsort, as the answers write them.",
+      "fields": [
+        { "goName": "Done", "jsonName": "done", "goType": "int", "tsType": "number", "about": "How many of its steps it did, of how many it has." },
+        { "goName": "Error", "jsonName": "error", "goType": "string", "tsType": "string" },
+        { "goName": "ErrorStep", "jsonName": "error_step", "goType": "string", "tsType": "string" },
+        { "goName": "Form", "jsonName": "form", "goType": "*runFormWire", "tsType": "WorkflowRunForm", "optional": true, "about": "The form that waits for its person." },
+        { "goName": "How", "jsonName": "how", "goType": "*string", "tsType": "string", "optional": true, "about": "What started it; in its workflow's log by whom too, and what each step it did\nwas, and when." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Image", "jsonName": "image", "goType": "*string", "tsType": "string", "optional": true, "about": "Its workflow's picture, as its pill shows it (\"\" for none): told to its\nperson here, not to another server." },
+        { "goName": "Log", "jsonName": "log", "goType": "[]runLogLineWire", "tsType": "WorkflowRunLogLine[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Said", "jsonName": "said", "goType": "string", "tsType": "string", "about": "Why an app couldn't do its step, in its own words." },
+        { "goName": "Server", "jsonName": "server", "goType": "string", "tsType": "string", "optional": true, "about": "The server whose workflow it is, for a run of another server's." },
+        { "goName": "Started", "jsonName": "started", "goType": "int64", "tsType": "number" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"running\" | \"waiting\" | \"completed\" | \"failed\" | \"canceled\"" },
+        { "goName": "Steps", "jsonName": "steps", "goType": "int", "tsType": "number" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "WaitingFor", "jsonName": "waiting_for", "goType": "*runWaitingForWire", "tsType": "WorkflowRunWaitingFor", "optional": true },
+        { "goName": "WorkflowID", "jsonName": "workflow_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "runWaitingForWire",
+      "tsName": "WorkflowRunWaitingFor",
+      "about": "The step a run waits at.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "runFormWire",
+      "tsName": "WorkflowRunForm",
+      "about": "A run's form, as it waits for its person.",
+      "fields": [
+        { "goName": "Answers", "jsonName": "answers", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true },
+        { "goName": "Description", "jsonName": "description", "goType": "*string", "tsType": "string", "optional": true, "about": "An app's form says more of itself: its words, its button's, and what its\nfields begin with." },
+        { "goName": "Questions", "jsonName": "questions", "goType": "[]workflowdoc.Question", "tsType": "FormQuestion[]" },
+        { "goName": "Step", "jsonName": "step", "goType": "string", "tsType": "string" },
+        { "goName": "SubmitLabel", "jsonName": "submit_label", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "formQuestionRecord",
+      "tsName": "FormQuestion",
+      "goType": "workflowdoc.Question",
+      "about": "One question of a form, as its definition holds it.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "Hint", "jsonName": "hint", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Required", "jsonName": "required", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Options", "jsonName": "options", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "runLogLineWire",
+      "tsName": "WorkflowRunLogLine",
+      "about": "A step a run did, as its log shows it then.",
+      "fields": [
+        { "goName": "At", "jsonName": "at", "goType": "int64", "tsType": "number" },
+        { "goName": "Step", "jsonName": "step", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "*string", "tsType": "string", "optional": true, "about": "A form's title too." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "workflowRunsAnswer",
+      "tsName": "WorkflowRunsAnswer",
+      "about": "A page of runs: a workflow's log, the newest first, or those that wait\nfor a form of the caller's, the latest change first.",
+      "fields": [
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" },
+        { "goName": "Runs", "jsonName": "runs", "goType": "[]runWire", "tsType": "WorkflowRun[]" }
+      ]
+    },
+    {
+      "goName": "workflowResponsesAnswer",
+      "tsName": "WorkflowResponsesAnswer",
+      "about": "How many answers a workflow's forms have.",
+      "fields": [
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "DownloadURL", "jsonName": "download_url", "goType": "string", "tsType": "string", "optional": true, "about": "Where its CSV is downloaded, for a while, where the workspace lets them\nbe." }
+      ]
+    },
+    {
+      "goName": "workflowStartedAnswer",
+      "tsName": "WorkflowStartedAnswer",
+      "about": "The run a workflow's link started.",
+      "fields": [
+        { "goName": "RunID", "jsonName": "run_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "workflowPressedAnswer",
+      "tsName": "WorkflowPressedAnswer",
+      "about": "The channel of the message whose button was pressed.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "triggerWire",
+      "tsName": "WorkflowTrigger",
+      "about": "A trigger as Slack's workflows.triggers.* answer one: what it is, the\nworkflow it starts with what it gives it, and its kind's own settings. Its\nfields in the order their names sort, as the answers write them.",
+      "fields": [
+        { "goName": "AvailableData", "jsonName": "available_data", "goType": "map[string]triggerValueWire", "tsType": "Record<string, WorkflowTriggerValue>" },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "DateUpdated", "jsonName": "date_updated", "goType": "int64", "tsType": "number" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Event", "jsonName": "event", "goType": "*appdoc.TriggerEvent", "tsType": "TriggerEvent", "optional": true },
+        { "goName": "EventType", "jsonName": "event_type", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Filter", "jsonName": "filter", "goType": "*appdoc.Filter", "tsType": "TriggerFilter", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Inputs", "jsonName": "inputs", "goType": "map[string]triggerInputWire", "tsType": "Record<string, WorkflowTriggerInput>" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Outputs", "jsonName": "outputs", "goType": "map[string]triggerValueWire", "tsType": "Record<string, WorkflowTriggerValue>" },
+        { "goName": "Schedule", "jsonName": "schedule", "goType": "*appdoc.Schedule", "tsType": "TriggerSchedule", "optional": true },
+        { "goName": "Shortcut", "jsonName": "shortcut", "goType": "*appdoc.TriggerShortcut", "tsType": "TriggerShortcut", "optional": true },
+        { "goName": "ShortcutURL", "jsonName": "shortcut_url", "goType": "string", "tsType": "string", "optional": true, "about": "A link's address, and its button's words." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "WebhookURL", "jsonName": "webhook_url", "goType": "*string", "tsType": "string", "optional": true, "about": "A web request's address, \"\" where no key opens it." },
+        { "goName": "Workflow", "jsonName": "workflow", "goType": "triggerWorkflowWire", "tsType": "WorkflowTriggerWorkflow" }
+      ]
+    },
+    {
+      "goName": "triggerInputWire",
+      "tsName": "WorkflowTriggerInput",
+      "about": "One of a trigger's inputs: given when it starts, or its value.",
+      "fields": [
+        { "goName": "Customizable", "jsonName": "customizable", "goType": "bool", "tsType": "true", "optional": true },
+        { "goName": "Value", "jsonName": "value", "goType": "*json.RawMessage", "tsType": "unknown", "optional": true }
+      ]
+    },
+    {
+      "goName": "triggerValueWire",
+      "tsName": "WorkflowTriggerValue",
+      "about": "A value a trigger gives its workflow, by the name a step uses it by.",
+      "fields": [
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "IsRequired", "jsonName": "is_required", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "triggerWorkflowWire",
+      "tsName": "WorkflowTriggerWorkflow",
+      "about": "The app's workflow a trigger starts, as its manifest says it.",
+      "fields": [
+        { "goName": "App", "jsonName": "app", "goType": "triggerAppWire", "tsType": "WorkflowTriggerApp" },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "CallbackID", "jsonName": "callback_id", "goType": "string", "tsType": "string" },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "DateDeleted", "jsonName": "date_deleted", "goType": "int64", "tsType": "number" },
+        { "goName": "DateUpdated", "jsonName": "date_updated", "goType": "int64", "tsType": "number" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "InputParameters", "jsonName": "input_parameters", "goType": "[]appdoc.Parameter", "tsType": "AppParameter[]" },
+        { "goName": "OutputParameters", "jsonName": "output_parameters", "goType": "[]any", "tsType": "unknown[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"workflow\"" },
+        { "goName": "WorkflowID", "jsonName": "workflow_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "triggerAppWire",
+      "tsName": "WorkflowTriggerApp",
+      "fields": [
+        { "goName": "Icons", "jsonName": "icons", "goType": "triggerAppIconsWire", "tsType": "WorkflowTriggerAppIcons" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "triggerAppIconsWire",
+      "tsName": "WorkflowTriggerAppIcons",
+      "about": "Its bot's picture, one at every size.",
+      "fields": [
+        { "goName": "Image32", "jsonName": "image_32", "goType": "string", "tsType": "string" },
+        { "goName": "Image48", "jsonName": "image_48", "goType": "string", "tsType": "string" },
+        { "goName": "Image64", "jsonName": "image_64", "goType": "string", "tsType": "string" },
+        { "goName": "Image72", "jsonName": "image_72", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appParameterRecord",
+      "tsName": "AppParameter",
+      "goType": "appdoc.Parameter",
+      "about": "One of what an app's workflow takes, as its manifest says it.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Hint", "jsonName": "hint", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Required", "jsonName": "is_required", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Hidden", "jsonName": "is_hidden", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Default", "jsonName": "default", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Items", "jsonName": "items", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Enum", "jsonName": "enum", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Choices", "jsonName": "choices", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Inside", "jsonName": "properties", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Provider", "jsonName": "oauth2_provider_key", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "triggerShortcutRecord",
+      "tsName": "TriggerShortcut",
+      "goType": "appdoc.TriggerShortcut",
+      "fields": [
+        { "goName": "Button", "jsonName": "button_text", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "triggerScheduleRecord",
+      "tsName": "TriggerSchedule",
+      "goType": "appdoc.Schedule",
+      "about": "When a scheduled trigger starts its workflow, as the Web API's schedule\nsays it.",
+      "fields": [
+        { "goName": "Start", "jsonName": "start_time", "goType": "string", "tsType": "string" },
+        { "goName": "Zone", "jsonName": "timezone", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "End", "jsonName": "end_time", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Count", "jsonName": "occurrence_count", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Frequency", "jsonName": "frequency", "goType": "*appdoc.Frequency", "tsType": "TriggerFrequency", "optional": true }
+      ]
+    },
+    {
+      "goName": "triggerFrequencyRecord",
+      "tsName": "TriggerFrequency",
+      "goType": "appdoc.Frequency",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "Every", "jsonName": "repeats_every", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Days", "jsonName": "on_days", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Week", "jsonName": "on_week_num", "goType": "int", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "triggerEventRecord",
+      "tsName": "TriggerEvent",
+      "goType": "appdoc.TriggerEvent",
+      "about": "What happening starts an event trigger's workflow, and where.",
+      "fields": [
+        { "goName": "Type", "jsonName": "event_type", "goType": "string", "tsType": "string" },
+        { "goName": "Channels", "jsonName": "channel_ids", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Everywhere", "jsonName": "all_resources", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Teams", "jsonName": "team_ids", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Metadata", "jsonName": "metadata_event_type", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Filter", "jsonName": "filter", "goType": "*appdoc.Filter", "tsType": "TriggerFilter", "optional": true }
+      ]
+    },
+    {
+      "goName": "triggerFilterRecord",
+      "tsName": "TriggerFilter",
+      "goType": "appdoc.Filter",
+      "about": "What a trigger's data must hold for it to start its workflow.",
+      "fields": [
+        { "goName": "Version", "jsonName": "version", "goType": "int", "tsType": "number" },
+        { "goName": "Root", "jsonName": "root", "goType": "appdoc.FilterBlock", "tsType": "TriggerFilterBlock" }
+      ]
+    },
+    {
+      "goName": "triggerFilterBlockRecord",
+      "tsName": "TriggerFilterBlock",
+      "goType": "appdoc.FilterBlock",
+      "fields": [
+        { "goName": "Statement", "jsonName": "statement", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Operator", "jsonName": "operator", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Inputs", "jsonName": "inputs", "goType": "[]appdoc.FilterBlock", "tsType": "TriggerFilterBlock[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "workflowTriggerAnswer",
+      "tsName": "WorkflowTriggerAnswer",
+      "about": "The trigger made or changed.",
+      "fields": [
+        { "goName": "Trigger", "jsonName": "trigger", "goType": "triggerWire", "tsType": "WorkflowTrigger" }
+      ]
+    },
+    {
+      "goName": "workflowTriggersAnswer",
+      "tsName": "WorkflowTriggersAnswer",
+      "about": "An app's triggers in the workspace, the last made first, a page at a time.",
+      "fields": [
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" },
+        { "goName": "Triggers", "jsonName": "triggers", "goType": "[]triggerWire", "tsType": "WorkflowTrigger[]" }
+      ]
+    },
+    {
+      "goName": "triggerPermissionsAnswer",
+      "tsName": "TriggerPermissionsAnswer",
+      "about": "Who may start a trigger's workflow, as Slack's\nworkflows.triggers.permissions.* answer it.",
+      "fields": [
+        { "goName": "ChannelIDs", "jsonName": "channel_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "OrgIDs", "jsonName": "org_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "PermissionType", "jsonName": "permission_type", "goType": "string", "tsType": "\"everyone\" | \"app_collaborators\" | \"named_entities\"" },
+        { "goName": "TeamIDs", "jsonName": "team_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "UserIDs", "jsonName": "user_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true, "about": "Those who look after the app, or the people, channels, workspaces and\norganizations it names." }
+      ]
+    },
+    {
+      "goName": "workflowProvidersAnswer",
+      "tsName": "WorkflowProvidersAnswer",
+      "about": "The services a workflow needs the caller signed in to before they start\nit — the messenger's own.",
+      "fields": [
+        { "goName": "AppName", "jsonName": "app_name", "goType": "*string", "tsType": "string", "optional": true, "about": "The app whose workflow it is; none for one people made, which needs none." },
+        { "goName": "Providers", "jsonName": "providers", "goType": "[]workflowProviderWire", "tsType": "WorkflowProvider[]" }
+      ]
+    },
+    {
+      "goName": "workflowProviderWire",
+      "tsName": "WorkflowProvider",
+      "fields": [
+        { "goName": "Connected", "jsonName": "connected", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ProviderKey", "jsonName": "provider_key", "goType": "string", "tsType": "string" },
+        { "goName": "ProviderName", "jsonName": "provider_name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "workflowAuthorizationAnswer",
+      "tsName": "WorkflowAuthorizationAnswer",
+      "about": "Where the caller signs in to the service they named.",
+      "fields": [
+        { "goName": "AuthorizationURL", "jsonName": "authorization_url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "sheetFileWire",
+      "tsName": "SheetFile",
+      "about": "A spreadsheet of the drive's a person may add rows to.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "sheetTabWire",
+      "tsName": "SheetTab",
+      "about": "A sheet of a spreadsheet, with its named columns.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Columns", "jsonName": "columns", "goType": "[]string", "tsType": "string[]", "about": "The names its first row gives its columns." }
+      ]
+    },
+    {
+      "goName": "sheetsListAnswer",
+      "tsName": "SheetsListAnswer",
+      "about": "The spreadsheets the caller may add rows to whose names have the query's\nwords — the messenger's own.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "[]sheetFileWire", "tsType": "SheetFile[] | null" },
+        { "goName": "Incomplete", "jsonName": "incomplete", "goType": "bool", "tsType": "boolean", "about": "Whether there may be more than it gives, which more of the name finds." }
+      ]
+    },
+    {
+      "goName": "sheetsInfoAnswer",
+      "tsName": "SheetsInfoAnswer",
+      "about": "A spreadsheet's sheets with their named columns.",
+      "fields": [
+        { "goName": "File", "jsonName": "file", "goType": "string", "tsType": "string" },
+        { "goName": "Sheets", "jsonName": "sheets", "goType": "[]sheetTabWire", "tsType": "SheetTab[] | null" }
+      ]
+    },
+    {
+      "goName": "workflowRunEventWire",
+      "tsName": "WorkflowRunEvent",
+      "about": "The live line's word to the one a run is with of how it stands: the form\nthat waits for them, that it goes on, that it ended.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"workflow_run\"" },
+        { "goName": "Run", "jsonName": "run", "goType": "runWire", "tsType": "WorkflowRun" }
+      ]
+    },
+    {
+      "goName": "channelWorkflowsWire",
+      "tsName": "ChannelWorkflows",
+      "about": "A conversation's list of workflows, as Slack's workflows.featured.list\nanswers one: those it features — its message box's buttons — or, by the\nmessenger's own workflows.bookmarks methods, those in its Workflows tab.",
+      "fields": [
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "Triggers", "jsonName": "triggers", "goType": "[]channelTriggerWire", "tsType": "ChannelWorkflowTrigger[]" }
+      ]
+    },
+    {
+      "goName": "channelTriggerWire",
+      "tsName": "ChannelWorkflowTrigger",
+      "about": "A workflow in a conversation's list. Its fields in the order their\nnames sort, as the answers write them.",
+      "fields": [
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string", "about": "Its trigger's ID, by which the list is changed." },
+        { "goName": "Origin", "jsonName": "origin", "goType": "string", "tsType": "string", "optional": true, "about": "The address of the server whose workflow it is, for one of another\nserver's, started there." },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Trigger", "jsonName": "trigger", "goType": "string", "tsType": "string", "optional": true, "about": "What starts it (\"link\", \"reaction\", …): one from a link is started\nfrom the list." },
+        { "goName": "WorkflowID", "jsonName": "workflow_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "featuredWorkflowsAnswer",
+      "tsName": "FeaturedWorkflowsAnswer",
+      "about": "The workflows the conversations named feature.",
+      "fields": [
+        { "goName": "FeaturedWorkflows", "jsonName": "featured_workflows", "goType": "[]channelWorkflowsWire", "tsType": "ChannelWorkflows[]" },
+        { "goName": "List", "jsonName": "list", "goType": "string", "tsType": "\"featured\" | \"bookmarked\"", "optional": true, "about": "Which list it is, as another server is told." }
+      ]
+    },
+    {
+      "goName": "bookmarkedWorkflowsAnswer",
+      "tsName": "BookmarkedWorkflowsAnswer",
+      "about": "The workflows in the Workflows tabs of the conversations named.",
+      "fields": [
+        { "goName": "BookmarkedWorkflows", "jsonName": "bookmarked_workflows", "goType": "[]channelWorkflowsWire", "tsType": "ChannelWorkflows[]" },
+        { "goName": "List", "jsonName": "list", "goType": "string", "tsType": "\"featured\" | \"bookmarked\"", "optional": true, "about": "Which list it is, as another server is told." }
+      ]
+    },
+    {
+      "goName": "channelWorkflowsChangedEventWire",
+      "tsName": "ChannelWorkflowsChangedEvent",
+      "about": "The live line's word to a conversation's members that one of its lists of\nworkflows changed: the screens read it again.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"featured_workflows_changed\" | \"bookmarked_workflows_changed\"" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "workflowsChangedEventWire",
+      "tsName": "WorkflowsChangedEvent",
+      "about": "The live line's word to a workspace that the workflows one may start\nchanged: the screens read them again.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"workflows_changed\"" }
+      ]
+    },
+    {
+      "goName": "adminWorkflowWire",
+      "tsName": "AdminWorkflow",
+      "about": "A workflow as Slack's admin.workflows.search finds it for the\nadministrators, whoever made it. Its fields in the order their names\nsort, as the answers write them.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app it is of; none for one people made." },
+        { "goName": "Collaborators", "jsonName": "collaborators", "goType": "[]string", "tsType": "string[]", "about": "Those who manage it, by their IDs; none for one nobody does." },
+        { "goName": "DateUpdated", "jsonName": "date_updated", "goType": "int64", "tsType": "number", "about": "Unix seconds." },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsPublished", "jsonName": "is_published", "goType": "bool", "tsType": "boolean" },
+        { "goName": "LastUpdatedBy", "jsonName": "last_updated_by", "goType": "string", "tsType": "string", "about": "Who changed it last, \"\" for one no longer of the workspace." },
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "\"workflow_builder\" | \"app\"", "about": "Made by people in the editor, or by an app." },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "TriggerIDs", "jsonName": "trigger_ids", "goType": "[]string", "tsType": "string[]", "about": "What starts it, as many as were asked for: one, by its ID (Ft…)." }
+      ]
+    },
+    {
+      "goName": "adminWorkflowsSearchAnswer",
+      "tsName": "AdminWorkflowsSearchAnswer",
+      "about": "The workspace's workflows the search found, by their names, a page at a\ntime.",
+      "fields": [
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" },
+        { "goName": "TotalFound", "jsonName": "total_found", "goType": "int", "tsType": "number", "about": "How many it found in all, on every page." },
+        { "goName": "Workflows", "jsonName": "workflows", "goType": "[]adminWorkflowWire", "tsType": "AdminWorkflow[]" }
+      ]
+    },
+    {
+      "goName": "workflowWhoCanRunWire",
+      "tsName": "WorkflowWhoCanRun",
+      "about": "Who may run a workflow, as Slack's admin.workflows.permissions.lookup\nsays it: everyone of the workspace, its managers alone (the app's\ncollaborators), or the people chosen with its managers (named entities).\nIts fields in the order their names sort, as the answers write them.",
+      "fields": [
+        { "goName": "ChannelIDs", "jsonName": "channel_ids", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "OrgIDs", "jsonName": "org_ids", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "PermissionType", "jsonName": "permission_type", "goType": "string", "tsType": "\"everyone\" | \"app_collaborators\" | \"named_entities\"" },
+        { "goName": "TeamIDs", "jsonName": "team_ids", "goType": "[]string", "tsType": "string[]", "about": "The workspace's, for everyone of it." },
+        { "goName": "UserIDs", "jsonName": "user_ids", "goType": "[]string", "tsType": "string[]", "about": "Its managers, and those chosen, of those still of the workspace." }
+      ]
+    },
+    {
+      "goName": "adminWorkflowPermissionWire",
+      "tsName": "AdminWorkflowPermission",
+      "about": "Who may run one workflow, and whether that is all of it.",
+      "fields": [
+        { "goName": "Complete", "jsonName": "complete", "goType": "bool", "tsType": "boolean", "about": "Always true: a workflow here has one rule, not one a trigger." },
+        { "goName": "WhoCanRun", "jsonName": "who_can_run", "goType": "workflowWhoCanRunWire", "tsType": "WorkflowWhoCanRun" }
+      ]
+    },
+    {
+      "goName": "adminWorkflowPermissionsAnswer",
+      "tsName": "AdminWorkflowPermissionsAnswer",
+      "about": "Who may run each workflow named, by its ID; one that isn't the\nworkspace's isn't answered.",
+      "fields": [
+        { "goName": "Permissions", "jsonName": "permissions", "goType": "map[string]adminWorkflowPermissionWire", "tsType": "Record<string, AdminWorkflowPermission>" }
+      ]
+    },
+    {
+      "goName": "functionStepInputWire",
+      "tsName": "FunctionStepInput",
+      "about": "What a step tells its function of one of its inputs.",
+      "fields": [
+        { "goName": "Value", "jsonName": "value", "goType": "any", "tsType": "unknown", "about": "As the workflow's definition holds it: words, a number, a list or an\nobject." }
+      ]
+    },
+    {
+      "goName": "functionStepWire",
+      "tsName": "FunctionStepVersion",
+      "about": "A step of a workflow that does an app's function, as Slack's\nfunctions.workflows.steps.list answers it. Its fields in the order their\nnames sort, as the answers write them.",
+      "fields": [
+        { "goName": "Inputs", "jsonName": "inputs", "goType": "map[string]functionStepInputWire", "tsType": "Record<string, FunctionStepInput>", "about": "Each of its inputs, by its name." },
+        { "goName": "IsDeleted", "jsonName": "is_deleted", "goType": "bool", "tsType": "boolean", "about": "Taken out of the workflow since its published version, which still has it." },
+        { "goName": "StepID", "jsonName": "step_id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "about": "The function's." },
+        { "goName": "WorkflowID", "jsonName": "workflow_id", "goType": "string", "tsType": "string" },
+        { "goName": "WorkflowVersionCreated", "jsonName": "workflow_version_created", "goType": "string", "tsType": "string", "about": "When the workflow was changed last, Unix seconds as words." }
+      ]
+    },
+    {
+      "goName": "functionStepsAnswer",
+      "tsName": "FunctionStepsAnswer",
+      "about": "The steps of the organization's workflows that do a function, the last\nchanged workflow's first.",
+      "fields": [
+        { "goName": "StepsVersions", "jsonName": "steps_versions", "goType": "[]functionStepWire", "tsType": "FunctionStepVersion[]" }
+      ]
+    }
+  ]
+}

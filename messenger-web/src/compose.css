@@ -15,11 +15,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  min-height: 48px;
-  padding: 6px 18px;
-  border-bottom: 1px solid var(--m-line);
+  box-sizing: border-box;
+  min-height: 50px;
+  padding: 6px 20px;
 }
 .m-to-label {
+  margin-inline-end: 14px;
   color: var(--m-text-dim);
 }
 .m-to input {
@@ -36,39 +37,23 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 4px 0 2px;
+  padding-block: 0; padding-inline: 2px 4px;
   border-radius: 4px;
   background: var(--m-link-soft);
   color: var(--m-text-bright);
   font-weight: 700;
 }
-.m-to-list {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 46px;
-  right: 10px;
-  padding: 8px 0;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-raised);
-  box-shadow: 0 4px 12px var(--m-shadow);
-  z-index: 4;
+/* One lit by the keys of its field (chipPick.ts), whose caret rests meanwhile. */
+.m-chip[data-lit],
+.m-place-chip[data-lit] {
+  background: var(--m-theme-picked);
+  color: var(--m-on-accent);
 }
-.m-compose-empty {
-  flex: 1;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  color: var(--m-text-dim);
+[data-lit] > button {
+  color: inherit;
 }
-.m-compose-empty h2 {
-  margin: 0 0 4px;
-  color: var(--m-text-bright);
-  font: 700 15px var(--m-font);
-}
-.m-compose-empty p {
-  max-width: 460px;
-  margin: 0;
+input[data-among-chips] {
+  caret-color: transparent;
 }
 .m-link-text {
   color: var(--m-link);
@@ -91,7 +76,7 @@
   gap: 8px;
 }
 .m-member-end {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -133,90 +118,9 @@
   color: var(--m-text-bright);
 }
 .m-suggested .m-icon-button {
-  margin-left: auto;
-}
-/* Adding people: 600 wide, its title smaller than other windows'. */
-.m-modal.m-add-people {
-  width: min(544px, calc(100% - 96px));
-}
-.m-add-people .m-dialog-head h2 {
-  font: 900 18px/22.5px var(--m-font);
-}
-.m-add-people .m-suggested {
-  height: 40px;
-}
-.m-add-hint {
-  margin: 8px 0 0;
-  color: var(--m-text-dim);
-  font: 400 13px/18px var(--m-font);
-}
-.m-add-field {
-  position: relative;
-}
-.m-add-field > .m-chip-field {
-  min-height: 38px;
-  margin-top: 0;
-  padding-block: 2px;
-}
-/* Who matches what is typed, over what is under the field. */
-.m-add-found {
-  position: absolute;
-  z-index: 2;
-  inset-inline: -12px;
-  top: 100%;
-  max-height: min(280px, 40dvh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-block: 8px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-raised);
-  box-shadow: 0 4px 12px var(--m-shadow-mid);
-}
-.m-add-found > button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 28px;
-  padding: 4px 24px;
-  color: var(--m-text-bright);
-  text-align: start;
-}
-.m-add-found > button:is([aria-selected="true"], :hover) {
-  background: var(--m-hover);
-}
-.m-add-found kbd {
   margin-inline-start: auto;
-  padding: 0 4px;
-  border: 1px solid var(--m-line);
-  border-radius: 4px;
-  font: 700 12px/18px var(--m-font);
 }
-.m-add-found > p {
-  margin: 8px 24px;
-  text-align: center;
-}
-/* How people of other organizations come in, across the window's foot. */
-.m-add-outside {
-  display: flex;
-  gap: 12px;
-  margin: 24px -28px -24px;
-  padding: 20px 24px;
-  border-top: 1px solid var(--m-line);
-  border-radius: 0 0 8px 8px;
-  background: var(--m-hover-faint);
-}
-.m-add-outside > p {
-  margin: 0;
-}
-/* As many as the window has room for, the rest a scroll away. */
-.m-suggestions {
-  max-height: max(108px, calc(100dvh - 500px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* A green button not ready yet, as Slack's: grey until there is something to do. */
+/* A green button not ready yet: grey until there is something to do. */
 .m-green:disabled {
   background: var(--m-hover);
   color: var(--m-text-dim);
@@ -226,20 +130,38 @@
 /* The sidebar's marks: a draft left in a conversation; drafts and
    scheduled messages waiting, beside "drafts and sent". */
 .m-row-draft {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: inline-flex;
   opacity: 0.8;
+}
+/* A direct message's ✕, while the pointer is over its row. */
+.m-row-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+  border-radius: 4px;
+  opacity: 0.8;
+}
+.m-row:hover > .m-row-close {
+  display: inline-flex;
+}
+.m-row-close:hover {
+  opacity: 1;
+  background: var(--m-hover);
 }
 .m-row-mark {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   font-size: 12px;
   opacity: 0.8;
 }
 .m-row-mark:first-of-type {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* Drafts and sent. */
@@ -255,7 +177,7 @@
   padding: 20px;
 }
 .m-tab-count {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   color: var(--m-text-dim);
   font-weight: 400;
 }
@@ -297,11 +219,24 @@
 .m-outbox-text strong {
   color: var(--m-text-bright);
 }
-.m-outbox-text span {
+.m-outbox-text > span {
   color: var(--m-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.m-outbox-text > .m-outbox-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+img.m-file-mark {
+  object-fit: cover;
+}
+/* Beside its files, a row's place and time stay at its top. */
+.m-outbox .m-channel-item:has(.m-outbox-files) {
+  align-items: flex-start;
 }
 .m-outbox-when {
   align-self: flex-start;
@@ -326,6 +261,9 @@
   border-radius: 8px;
   background: var(--m-raised);
 }
+.m-outbox-tools .m-pick-menu {
+  width: max-content;
+}
 .m-channel-item:hover .m-outbox-tools {
   display: flex;
 }
@@ -343,8 +281,8 @@
   margin-bottom: -1px;
 }
 
-/* The empty scheduled tab, as Slack's: its picture (Leafen's clock in place
-   of Slack's drawing), a heading, the words under it and a way to start. */
+/* The empty scheduled tab: its picture (Leafen's clock), a heading, the words under it and a way to
+   start. */
 .m-outbox-empty {
   display: flex;
   flex-direction: column;
@@ -372,13 +310,13 @@
   line-height: 22.5px;
 }
 .m-outbox-empty .m-outline {
-  height: 36px;
+  min-height: 36px;
   padding: 0 16px;
   font-weight: 700;
 }
 
-/* A pasted link from outside as Slack shows it with "Show simplified
-   external links": a link mark, then the address said short. */
+/* A pasted link from outside with "Show simplified external links": a link mark, then the address
+   said short. */
 .m-simple-link {
   color: var(--m-link);
   text-decoration: none;
@@ -389,7 +327,7 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  margin-right: 3px;
+  margin-inline-end: 3px;
   vertical-align: -2px;
   background-color: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M87.5 151.5l64-64m-37.6-26.8 20-20a42.4 42.4 0 0 1 60 60l-20 20m-46.3 46.3-20 20a42.4 42.4 0 0 1-60-60l20-20' fill='none' stroke='black' stroke-width='20' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -422,8 +360,8 @@
   padding: 6px 8px;
 }
 
-/* Written past Slack's length: how far over, at the box's corner over its
-   tools, as Slack's (red, 12px, 2px corners). */
+/* Written past the most a message holds: how far over, at the box's corner over its tools (red,
+   12px, 2px corners). */
 .m-over {
   position: absolute;
   inset-inline-end: 4px;

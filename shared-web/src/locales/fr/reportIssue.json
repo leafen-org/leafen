@@ -1,7 +1,7 @@
 {
   "title": "Une erreur s’est produite.",
   "detail": "Réessayez. Si le problème persiste, signalez-le avec la référence ci-dessous.",
-  "reference": "Référence de l’erreur : {{reference}}",
+  "reference": "Référence d’erreur : {{reference}}",
   "retry": "Réessayer",
   "report": "Signaler un problème"
 }

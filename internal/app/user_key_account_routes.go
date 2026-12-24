@@ -60,7 +60,8 @@ var userKeyKeylessRules = slices.Concat(
 		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
 			closedBecause("Only the person proves it's them, logged in to Leafen itself: a key doesn't. Make the request itself: it asks them.")
 	},
-		"GET POST /account/reauth", "POST /account/reauth/passkey"),
+		"GET POST /account/reauth", "POST /account/reauth/passkey", "POST /account/reauth/sso",
+		"POST /account/reauth/mail"),
 	// What acts on a browser's own sign-in — a passkey made on it or taken
 	// away, its 2-step code shown for it — answers only that browser's
 	// session, and a key has none.
@@ -70,6 +71,14 @@ var userKeyKeylessRules = slices.Concat(
 	},
 		"POST /account/passkeys/begin", "POST /account/passkeys/finish", "DELETE /account/passkeys",
 		"POST /account/sessions/current/second-factor"),
+	// Whether an app may know where its person is, only they say, as the app
+	// asks them or on their page of the plugins they use.
+	userKeyEach(func(methods, path string) userKeyRule {
+		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
+			closedBecause("Only the person says whether an app may know where they are, logged in to Leafen itself: a key doesn't.")
+	},
+		"PUT /account/app-locations/{installId}"),
+	[]userKeyRule{userKeyRoute("GET", "/account/app-locations/{installId}", userKeyScopeRead, userKeyPlacePerson, "").neverApps()},
 	// A token's key shown again goes to its person's own screen alone, as
 	// its value would pass through the conversation: an agent gets a key of
 	// its own by a connection code. Its pages — its content access — its
@@ -190,7 +199,7 @@ var userKeyOwnRules = slices.Concat(
 		"POST /account/emails/confirm", "PUT /account/emails/primary",
 		"POST /account/mfa/totp/confirm", "POST /account/mfa/totp/enroll",
 		"POST /account/sessions/without-second-factor/revoke",
-		"POST /account/switcher-keys", "DELETE /account/switcher-keys/{keyId}",
+		"POST /account/switcher-keys", "PUT DELETE /account/switcher-keys/{keyId}",
 		"POST /auth/address-handoff/exchange", "POST /auth/app-sign-in/exchange", "POST /auth/device", "POST /auth/administrator-code",
 		"POST /auth/agent-sign-in", "POST /auth/agent-sign-in/poll", "POST /auth/agent-sign-in/cancel", "POST /auth/agent-sign-in/confirm",
 		"POST /auth/invitation/join", "POST /auth/invitation/take", "POST /auth/login", "POST /auth/register",

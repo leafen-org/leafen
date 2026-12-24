@@ -1,8 +1,8 @@
-// The square cut of a picture, as Slack's cropper: the picture fitted into a
-// square box from its top left, the part outside the cut shaded, the cut
-// moved by its inside, sized from its corners (staying square, within the
-// picture) and drawn anew where the picture is pressed outside it; the arrow
-// keys move it a pixel (ten with Shift).
+// The square cut of a picture: the picture fitted into a square box from its
+// top left, the part outside the cut shaded, the cut moved by its inside, sized
+// from its corners (staying square, within the picture) and drawn anew where
+// the picture is pressed outside it; the arrow keys move it a pixel (ten with
+// Shift).
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 
 /** A square on the picture as drawn: its left, top and side, in box pixels. */

@@ -1,11 +1,11 @@
 {
   "toggle": {
-    "count_one": "{{count}} σύνδεσμος εισόδου",
-    "count_other": "{{count}} σύνδεσμοι εισόδου",
-    "partial_one": "{{count}}+ σύνδεσμος εισόδου",
-    "partial_other": "{{count}}+ σύνδεσμοι εισόδου"
+    "count_one": "{{count}} εισερχόμενος σύνδεσμος",
+    "count_other": "{{count}} εισερχόμενοι σύνδεσμοι",
+    "partial_one": "{{count}}+ εισερχόμενος σύνδεσμος",
+    "partial_other": "{{count}}+ εισερχόμενοι σύνδεσμοι"
   },
-  "private": "Ιδιωτικό",
+  "private": "Ιδιωτική",
   "more": {
     "loading": "Φόρτωση συνδέσμων…"
   },

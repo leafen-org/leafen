@@ -49,7 +49,8 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 export type DatabaseRowMoveTarget = { id: string; title: string; kind?: "database" | "page" };
 
 /** A property whose value the move target cannot hold. */
-export type DatabaseRowMoveDrop = { propertyId: string; name: string };
+/** A property whose values a row's move leaves behind; `comesBack` when undoing the move gives them back. */
+export type DatabaseRowMoveDrop = { propertyId: string; name: string; type?: string; comesBack?: boolean };
 
 /**
  * The row page's lock, from its own … menu, for someone who can edit it:
@@ -129,10 +130,7 @@ type DatabaseRowMenuProps = {
   onDuplicate?: () => Promise<void>;
   /** A page that can be a favorite; a template's can't yet. */
   onFavorite?: (favorite: boolean) => Promise<void>;
-  /** Moves the row, dropping the values of the accepted properties. */
-  onMove?: (target: DatabaseRowMoveTarget, acceptDroppedPropertyIds: string[]) => Promise<void>;
-  /** Lists the values a move to the target would drop. */
-  onPreviewMove?: (target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
+  onMove?: (target: DatabaseRowMoveTarget) => Promise<void>;
   /** The row's page and data source, which "옮기기" moves through the pages' move popover. */
   moveSubject?: DatabaseRowMoveSubject;
   /** Told as that move takes the row out of its view, at the press, ahead of the closing. */
@@ -214,7 +212,8 @@ function PlacedRowMenu({ menuRef, place, anchor, phone, headed, onClose, variant
   onPointerMove?: PointerEventHandler<HTMLDivElement>;
   children: ReactNode;
 }) {
-  const position = usePopoverPlacement(menuRef, place, [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
+  const position = usePopoverPlacement(menuRef, place, [anchor], undefined, { kind: "menu", searchKeys: variant === "row" ? "none" : "over",
+    onEscape: onClose, onOutsidePress: onClose });
   const searchFocused = useRef(false);
   useEffect(() => {
     if (!position || searchFocused.current) return;
@@ -275,7 +274,6 @@ function RowOrPageMenu({
   onDuplicate,
   onFavorite,
   onMove,
-  onPreviewMove,
   moveSubject,
   onMoveLeaves,
   onOpenMode,
@@ -359,14 +357,14 @@ function RowOrPageMenu({
 
   const rowMenu = useDatabaseRowViewMenu({
     query: actionQuery, busy, readOnly, archived, favorite, lines: page ? undefined : lines, lock, suggesting,
-    moveTargets, searchMoveTargets, onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove, onPreviewMove,
+    moveTargets, searchMoveTargets, onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove,
     onOpenMove, onImport, onExport, onHistory, onArchive, onTrash, onClose, moveTip,
   });
   const pageMenu = useDatabaseRowPageMenu({
     page, query: actionQuery, busy, readOnly, archived, pageStyle, lock, suggesting,
     notifyLevel, notifyLevels, notifyBusy, onNotifyLevel: notifications ? (level) => void changeNotifyLevel(level) : undefined,
     onNotifyRetry: notifyReadFailed ? () => setNotifyAttempt((current) => current + 1) : undefined,
-    moveTargets, searchMoveTargets, onMove, onPreviewMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
+    moveTargets, searchMoveTargets, onMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
     onImport, onExport, onAnalytics, onHistory, onCustomizeLayout, onClose,
   });
 
@@ -388,12 +386,14 @@ function RowOrPageMenu({
       favorite: onFavorite ? { on: favorite, onToggle: () => void onFavorite(!favorite) } : undefined,
       onDuplicate: onDuplicate ? () => void onDuplicate() : undefined, moveDimmed: Boolean(moveTip),
       move: onMove ? onOpenMove ? { onPress: onOpenMove } : { sheet: (close) => <DatabaseRowMovePhoneList busy={busy} moveTargets={moveTargets}
-        searchMoveTargets={searchMoveTargets} onMove={onMove} onPreviewMove={onPreviewMove} onDone={() => { close(); onClose(); }} /> } : undefined,
+        searchMoveTargets={searchMoveTargets} onMove={onMove} onDone={() => { close(); onClose(); }} /> } : undefined,
       archive: onArchive ? { label: t(archived ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onToggle: () => void onArchive(!archived) } : undefined,
       onTrash: onTrash ? () => void onTrash() : undefined,
     }} />
   );
 
+  const appLines = appTargetId ? [<AppMenuLines key="apps" menu="row" targetId={appTargetId} query={actionQuery} className={styles.item}
+    dividerClassName={styles.divider} hintClassName={styles.itemHint} onDone={onClose} />] : [];
   const surface = (
     <>
       <PlacedRowMenu menuRef={menuRef} place={place} anchor={anchor} phone={phone} headed={headed} onClose={onClose}
@@ -415,24 +415,14 @@ function RowOrPageMenu({
           onChange={(event) => setActionQuery(event.target.value)}
         />}
         </NativeMenuHeader></NativeMenuSection>
-        {page ? <>
-          {pageMenu.items}
-          {appTargetId ? (
-            <AppMenuLines menu="row" targetId={appTargetId} query={actionQuery} className={styles.item} dividerClassName={styles.divider}
-              hintClassName={styles.itemHint} onDone={onClose} />
-          ) : null}
-        </> : <>
+        {page ? pageMenu.items(appLines) : <>
         {pageStyle && !normalizedQuery ? (
           <><PageStyleControls style={pageStyle.value} disabled={readOnly || busy} onChange={pageStyle.onChange} /><NativeMenuSeparator className={styles.divider} /></>
         ) : null}
         <NativeMenuSection aria-label={t("sections.page")}><NativeMenuHeader>
         <div className={styles.sectionLabel}>{t("sections.page")}</div>
         </NativeMenuHeader>
-        {rowMenu.items}
-        {appTargetId ? (
-          <AppMenuLines menu="row" targetId={appTargetId} query={actionQuery} className={styles.item} dividerClassName={styles.divider}
-            hintClassName={styles.itemHint} onDone={onClose} />
-        ) : null}
+        {rowMenu.items(appLines)}
         </NativeMenuSection>
         </>}
         </NativeActionMenu>

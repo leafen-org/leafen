@@ -220,13 +220,15 @@ func (r *durableJobRunner) cancelNotionImportJob(event *core.RequestEvent) error
 			if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil {
 				return err
 			}
-			if job.Status != durableJobStatusCanceled && payload.Publishing {
+			// One that ended is refused as ended (cancelOwnedStoredJob).
+			if job.Status == durableJobStatusQueued && payload.Publishing {
 				return errNotionImportCancelTooLate
 			}
 			return nil
 		},
 	)
-	if errors.Is(err, errNotionImportCancelTooLate) {
+	finishing := errors.Is(err, errNotionImportCancelTooLate)
+	if finishing {
 		outcome.unavailable = true
 		err = nil
 	}
@@ -237,7 +239,7 @@ func (r *durableJobRunner) cancelNotionImportJob(event *core.RequestEvent) error
 		return apiError(event, http.StatusNotFound, errorCodeNotionImportNotFound, "Import not found.")
 	}
 	if outcome.unavailable {
-		return apiError(event, http.StatusConflict, errorCodeJobCancelUnavailable, "This import can't be canceled anymore.")
+		return refuseJobCancel(event, errorCodeJobCancelUnavailable, notionImportLateCancel(event, r.app, jobID, user.Id, workspaceID, finishing, outcome.status))
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeJobControlFailed, "Couldn't cancel the import.", err)

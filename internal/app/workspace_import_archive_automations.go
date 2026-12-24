@@ -3,7 +3,6 @@ package app
 import (
 	"database/sql"
 	"encoding/json"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -180,24 +179,11 @@ func (r *durableJobRunner) applyWorkspaceArchiveAutomations(
 	chunk workspaceImportStagedChunk,
 	nextOffset int64,
 ) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, err := loadStoredJob(txApp, job.ID, job.Owner)
-		if err != nil || current.Status != durableJobStatusQueued || current.Cursor != job.Cursor {
-			return err
-		}
-		currentPayload, err := decodeWorkspaceImportPayload(current)
-		if err != nil || currentPayload.ChunkIndex != payload.ChunkIndex || currentPayload.ItemOffset != 0 {
-			if err != nil {
-				return err
-			}
-			return workspaceImportStateErrorAt("archive-automation-frontier")
-		}
-		authorization, err := authorizeWorkspace(txApp, current.Owner, current.WorkspaceID, permissionWorkspaceWrite)
-		if err != nil {
-			return err
-		}
+	return r.applyWorkspaceArchiveItems(job, payload, chunk, nextOffset, func(
+		txApp core.App, current storedJob, authorization workspaceAuthorization, items []workspaceImportStagedItem,
+	) error {
 		now := r.clock.now().UTC()
-		for _, item := range chunk.Items {
+		for _, item := range items {
 			if item.Automation == nil || item.Page != nil || item.Operation != nil || item.PageID != item.Automation.PageID {
 				return workspaceImportStateErrorAt("archive-automation-item")
 			}
@@ -205,15 +191,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveAutomations(
 				return err
 			}
 		}
-		currentPayload.SourceVerified = true
-		currentPayload.ItemOffset = 0
-		currentPayload.ChunkIndex++
-		currentPayload.ReadyToPublish = chunk.Last
-		currentPayload.Phase = workspaceImportPhaseApply
-		return r.updateWorkspaceImportPayload(
-			txApp, current, currentPayload, strconv.FormatInt(nextOffset, 10),
-			current.Processed+len(chunk.Items), true,
-		)
+		return nil
 	})
 }
 

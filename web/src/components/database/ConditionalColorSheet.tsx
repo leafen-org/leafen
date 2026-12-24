@@ -16,6 +16,7 @@ import { effectiveFilterOperator, filterOperatorLabel, filterPropertyForComparis
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterValueText } from "./databaseFilterValueText";
 import { filterGroupTerms } from "./filterGroupTerms";
+import { groupFilterValues, useFilterPageNames } from "./filterPickLists";
 import { databaseViewLabels } from "./databaseViewLabels";
 import {
   conditionalColorHasOneCondition,
@@ -24,20 +25,21 @@ import {
   type ConditionalColorSetting,
 } from "./conditionalColorModel";
 import styles from "./ConditionalColorSheet.module.css";
+import { quoted } from "@/lib/sentenceGap";
 
 type Picking = { kind: "condition" | "color" | "apply"; id: string } | { kind: "add" } | null;
 
 /** A setting's conditions in a line, without its property: "비어 있지 않음". */
-function conditionSummary(group: FilterGroup, properties: DbProperty[], and: string, or: string): string {
+function conditionSummary(group: FilterGroup, properties: DbProperty[], and: string, or: string, pageName: (id: string) => string): string {
   const join = group.conjunction === "or" ? or : and;
   return filterGroupTerms(group).map((term) => {
-    if (term.kind === "group") return `(${conditionSummary(term.group, properties, and, or)})`;
+    if (term.kind === "group") return `(${conditionSummary(term.group, properties, and, or, pageName)})`;
     const selected = properties.find(({ id }) => id === term.filter.propertyId);
     if (!selected) return "";
     const property = filterPropertyForComparison(selected, properties);
     const operator = effectiveFilterOperator(property, term.filter.operator);
-    const value = NO_VALUE_FILTERS.has(operator) ? "" : filterValueText(term.filter.value, property);
-    return [filterOperatorLabel(operator, property), value ? `"${value}"` : ""].filter(Boolean).join(" ");
+    const value = NO_VALUE_FILTERS.has(operator) ? "" : filterValueText(term.filter.value, property, pageName);
+    return [filterOperatorLabel(operator, property), value ? quoted(value) : ""].filter(Boolean).join(" ");
   }).filter(Boolean).join(` ${join} `);
 }
 
@@ -71,6 +73,7 @@ export function ConditionalColorSheet({ view, settings, dbProperties, addable, f
 }) {
   const labels = databaseViewLabels();
   const [picking, setPicking] = useState<Picking>(null);
+  const pageName = useFilterPageNames(settings.flatMap(({ filterGroup }) => groupFilterValues(filterGroup, dbProperties)), filterSnapshot);
   const close = () => setPicking(null);
   const byId = new Map(dbProperties.map((property) => [property.id, property]));
   const change = (id: string, patch: (setting: ConditionalColorSetting) => ConditionalColorSetting) =>
@@ -98,7 +101,7 @@ export function ConditionalColorSheet({ view, settings, dbProperties, addable, f
                 <PhoneFilterRuleRows filter={setting.filterGroup.filters[0]} properties={dbProperties} snapshot={filterSnapshot} showProperty={false}
                   onChange={(patch) => setFilter(setting.id, patch)} />
               ) : (
-                <PhoneSheetRow indent label={conditionSummary(setting.filterGroup, dbProperties, labels.sheetAnd, labels.sheetOr) || labels.sheetFilters(0)}
+                <PhoneSheetRow indent label={conditionSummary(setting.filterGroup, dbProperties, labels.sheetAnd, labels.sheetOr, pageName) || labels.sheetFilters(0)}
                   data={{ "data-conditional-color-condition": "" }} onPress={() => setPicking({ kind: "condition", id: setting.id })} />
               )}
               <PhoneSheetRow icon={setting.color === "auto" ? <PaintRollerIcon size="regular" /> : <Swatch color={setting.color} phone />}

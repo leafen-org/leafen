@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
+
+	"leafen.org/leafen/internal/tryapps"
 )
 
 // Push to a browser is turned on per browser, by its person: the browser
@@ -318,6 +320,10 @@ func (server *Server) sendPush(
 ) (int, error) {
 	if !server.config.PushEndpoints(subscription.Endpoint) {
 		return http.StatusGone, nil
+	}
+	if here := tryapps.Here(); here != nil {
+		here.Keep(tryapps.Push, subscription.Endpoint, payload)
+		return http.StatusCreated, nil
 	}
 	endpoint, err := url.Parse(subscription.Endpoint)
 	if err != nil {

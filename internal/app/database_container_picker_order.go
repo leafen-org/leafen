@@ -87,7 +87,7 @@ func readDatabaseContainerPickerCursor(cursor string) (databaseContainerPickerKe
 	raw, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil || json.Unmarshal(raw, &key) != nil || key.Score < 0 ||
 		key.Later < 0 || key.Later > 1 || key.Unheld < 0 || key.Unheld > 1 || key.Unvisited < 0 || key.Unvisited > 1 ||
-		key.ID == "" || len(key.ID) > maxGraphIdentifierLength || len(key.Source) > maxGraphIdentifierLength {
+		key.ID == "" || len(key.ID) > maxGraphBlockIdentifierLength || len(key.Source) > maxGraphBlockIdentifierLength {
 		return databaseContainerPickerKey{}, false
 	}
 	return key, true
@@ -142,11 +142,13 @@ type databaseContainerPickerScope struct {
 	// The names an untitled source is listed and searched by, in the
 	// reader's language (database_container_picker_untitled.go).
 	untitled databaseContainerPickerUntitledWords
+	// The reader's closer, by whom a database of several is named.
+	closer func() searchMentionCloser
 }
 
 func newDatabaseContainerPickerScope(app core.App, owner, workspaceID, reader string, first []any, held bool) databaseContainerPickerScope {
 	scope := databaseContainerPickerScope{
-		app: app, first: first, firstSet: map[string]bool{}, held: held,
+		app: app, first: first, firstSet: map[string]bool{}, held: held, closer: readerCloser(app, reader),
 		params: dbx.Params{"owner": owner, "workspaceId": workspaceID, "reader": reader},
 	}
 	for _, id := range first {

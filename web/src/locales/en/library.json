@@ -12,7 +12,7 @@
   "viewsLabel": "Library views",
   "moreViews_one": "{{count}} more…",
   "moreViews_other": "{{count}} more…",
-  "searchViews": "Search for a view...",
+  "searchViews": "Search for a view…",
   "columns": {
     "name": "Page name",
     "creator": "Created by",
@@ -29,19 +29,19 @@
   "table": "Pages in {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Your favorite pages will appear here",
+      "title": "No favorites yet",
       "body": "Favorite a page to reach it quickly from anywhere in your workspace"
     },
     "shared": {
-      "title": "Your shared pages will appear here",
+      "title": "No shared pages yet",
       "body": "Pages you’ve shared with others in your workspace are listed here"
     },
     "recents": {
-      "title": "Your recently visited pages will appear here",
+      "title": "No recent pages yet",
       "body": "Pages you open are listed here, so getting back to them is easy"
     },
     "private": {
-      "title": "Your private pages will appear here",
+      "title": "No private pages yet",
       "body": "A private page in Leafen is yours alone until you share it"
     },
     "createPage": "Create new page"
@@ -83,7 +83,6 @@
   "addPageInside": "Add a page inside",
   "filter": "Filter",
   "addFilter": "Add filter",
-  "closeFilterMenu": "Close filter",
   "group": "Group",
   "noGrouping": "None",
   "includeArchived": "Include archived pages",

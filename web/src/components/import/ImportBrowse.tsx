@@ -11,7 +11,7 @@ import type { CsvImportPlace } from "./CsvImportPlacePicker";
 import type { ImportFormat } from "./ImportDialog";
 import { ImportKindWindow, type ImportFileKind } from "./ImportKindWindow";
 import styles from "./ImportBrowse.module.css";
-import { sentenceGap } from "@/lib/sentenceGap";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 
 // The file kinds "파일 기반 가져오기" offers: CSV opens the two-pane CSV window,
 // the others
@@ -127,9 +127,8 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
           <CloudUploadIcon size="large" aria-hidden="true" />
           <strong>{t("browse.dropTitle")}</strong>
           <span>
-            {t("browse.dropHint")}{sentenceGap(t("browse.dropHint"))}
-            <button type="button" className={styles.choose} disabled={disabled} data-import-choose
-              onClick={() => anyFile.current?.click()}>{t("browse.choose")}</button>
+            {sentencePlaces({ choose: <button type="button" className={styles.choose} disabled={disabled} data-import-choose
+              onClick={() => anyFile.current?.click()}>{t("browse.choose")}</button> }, (at) => t("browse.dropOrChoose", at))}
           </span>
           <small>{t("browse.dropLimit", { gigabytes })}</small>
           <input ref={anyFile} type="file" accept={CONTENT_BOX_ACCEPT} hidden disabled={disabled}

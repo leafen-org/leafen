@@ -1,0 +1,45 @@
+/* A message in a window about it (⌘Z's "Unsend message", deleting it, unpinning it…), in a card:
+   its writer's picture beside their name, the time and what it holds. */
+.m-unsend-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 4px;
+  background: var(--m-view);
+}
+.m-unsend-card.m-unsend-large {
+  padding: 12px;
+}
+/* Its name begins 4 over its picture's top, and words that end it end as much under. */
+.m-unsend-body {
+  flex: 1;
+  min-width: 0;
+  margin-block-start: -4px;
+}
+.m-unsend-body > :is(.m-text, .m-unsend-line):not(:has(~ div:not(:empty))) {
+  margin-block-end: -4px;
+}
+/* A line of the messenger's own: its mark where a picture is, its words as small as they are. */
+.m-unsend-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--m-text-dim);
+}
+.m-unsend-line {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 19.5px;
+}
+/* The unsend window's "don't show again", and the other windows' that ask so. */
+.m-unsend-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-text);
+  font-size: 14px;
+}

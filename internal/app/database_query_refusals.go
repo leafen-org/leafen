@@ -42,8 +42,8 @@ func databaseQueryInputProblem(input databaseQueryRequest) string {
 		return fmt.Sprintf("limit is a number from 1 to %d, not %d", maxDatabaseQueryResultRows, input.Limit)
 	case input.ViewID != nil && *input.ViewID == "":
 		return "viewId is empty: leave it out to read the data source without a view"
-	case input.ViewID != nil && len(*input.ViewID) > maxGraphIdentifierLength:
-		return identifierFieldProblem("viewId", *input.ViewID, maxGraphIdentifierLength, true)
+	case input.ViewID != nil && len(*input.ViewID) > maxGraphBlockIdentifierLength:
+		return identifierFieldProblem("viewId", *input.ViewID, maxGraphBlockIdentifierLength, true)
 	case input.Search != nil && len([]rune(*input.Search)) > maxDatabaseQuerySearchRunes:
 		return textFieldProblem("search", *input.Search, maxDatabaseQuerySearchRunes, false)
 	case !slices.Contains([]string{databaseSubitemScopeAll, databaseSubitemScopeParents, databaseSubitemScopeChildren}, input.SubitemScope):

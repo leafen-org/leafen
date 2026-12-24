@@ -5,7 +5,7 @@
   "youSuffix": "คุณ",
   "roles": {
     "owner": "เจ้าของ",
-    "admin": "ผู้ดูแลระบบ",
+    "admin": "ผู้ดูแล",
     "security_admin": "ผู้ดูแลความปลอดภัย",
     "billing_admin": "ผู้ดูแลการเรียกเก็บเงิน",
     "member": "สมาชิก",
@@ -16,7 +16,7 @@
   },
   "avatarIcons": {
     "cat": "แมว",
-    "dog": "สุนัข",
+    "dog": "หมา",
     "rabbit": "กระต่าย",
     "horse": "ม้า",
     "cow": "วัว",
@@ -88,7 +88,7 @@
     "shrimp": "กุ้ง",
     "crown": "มงกุฎ",
     "trophy": "ถ้วยรางวัล",
-    "diamond": "Diamond",
+    "diamond": "เพชร",
     "gift": "ของขวัญ",
     "robot": "หุ่นยนต์"
   }

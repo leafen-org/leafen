@@ -15,12 +15,11 @@
   "emailProperty": "Email",
   "about": "About",
   "membershipType": "Membership Type",
-  "personProperty": "Person",
   "selfMark": "(You)",
   "deactivatedStatus": "Deactivated",
   "empty": "Empty",
   "collaborators": "Top collaborators",
-  "noCollaborators": "No collaborators yet!",
+  "noCollaborators": "No collaborators yet",
   "teamspaces": "Teamspaces",
   "noTeamspaces": "None",
   "aboutFailed": "Couldn’t save",
@@ -51,9 +50,9 @@
     "deactivated": "Deactivated"
   },
   "memberStatus": {
-    "owner": "Workspace Owner",
+    "owner": "Workspace owner",
     "member": "Member",
-    "restricted": "Restricted Member",
+    "restricted": "Restricted member",
     "guest": "Guest"
   }
 }

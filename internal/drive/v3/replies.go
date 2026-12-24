@@ -72,7 +72,7 @@ func (api *API) repliesAsked(response http.ResponseWriter, request *http.Request
 		replies, err = repliesTo(ctx, db, person, comment.id, withDeleted)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return nil, "", false
 	}
 	return replies, fields, true

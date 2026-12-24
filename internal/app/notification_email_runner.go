@@ -131,6 +131,9 @@ func (runner *notificationEmailRunner) runTurn(ctx context.Context, now time.Tim
 // workspace invitations and adds, managed users' notices — and is when the
 // next of it falls due, -1 for none.
 func sendDueAddressEmails(ctx context.Context, app core.App, now time.Time) (int64, error) {
+	if err := letGoOfTriedInvitations(ctx, app); err != nil {
+		return -1, err
+	}
 	turnErrors := []error{}
 	// Those whose turn it is leave the line first (invitation_mail_line.go).
 	// A defect in one kind's holds back no other's (panic_guard.go).

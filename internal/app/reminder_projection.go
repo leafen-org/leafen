@@ -55,6 +55,9 @@ const reminderQueueSeenStoreKey = "leafenReminderQueueSeen"
 type storedReminderDirtyPage struct {
 	PageID  string `db:"page_id"`
 	Version int    `db:"version"`
+	// held is a page whose reminders ended the server again and again
+	// (projectPageRemindersInWindow).
+	held bool
 }
 
 func reminderID(pageID, key string) string {
@@ -101,6 +104,23 @@ func markReminderPagesDirty(ctx context.Context, app core.App, pageIDs []string,
 	return err
 }
 
+// projectPageRemindersInWindow projects a page's reminders in a window of their
+// own (runner_item_window_marks.go), its size that of the page's text
+// document: a page held for ending the server again and again keeps those
+// made before, as a page larger than the server reads on its own does.
+func projectPageRemindersInWindow(ctx context.Context, app core.App, dirty storedReminderDirtyPage, now time.Time) error {
+	stored, err := ygoDocumentStoredBytes(app, ygoCollaborationStream, dirty.PageID)
+	if err != nil {
+		return err
+	}
+	ended, err := beginRunnerItem(app, runnerItemReminders, dirty.PageID, stored)
+	if dirty.held = itemHeld(err); err != nil && !dirty.held {
+		return err
+	}
+	defer ended()
+	return projectPageReminders(ctx, app, dirty, now)
+}
+
 // projectPageReminders reads a page's block text and keeps one reminder row
 // per reminder on its date mentions. A reminder keeps its setter and delivery
 // while its date, time zone and offset stay the same. It reminds the people
@@ -108,6 +128,18 @@ func markReminderPagesDirty(ctx context.Context, app core.App, pageIDs []string,
 // projects the people the page's text @mentions and the pages it mentions
 // or links to.
 func projectPageReminders(ctx context.Context, app core.App, dirty storedReminderDirtyPage, now time.Time) error {
+	settled := `DELETE FROM {{leafen_reminder_dirty_pages}} WHERE [[page_id]] = {:pageId} AND [[version]] = {:version}`
+	// A page whose text the server doesn't read on its own keeps the
+	// reminders, mentions and links made of it before (ygo_document_reach.go),
+	// as does one held.
+	if beyond, err := ygoDocumentBeyondReach(app, ygoCollaborationStream, dirty.PageID); err != nil {
+		return err
+	} else if beyond || dirty.held {
+		return app.RunInTransaction(func(txApp core.App) error {
+			_, err := txApp.DB().NewQuery(settled).WithContext(ctx).Bind(dbx.Params{"pageId": dirty.PageID, "version": dirty.Version}).Execute()
+			return err
+		})
+	}
 	desired, mentions, pageTargets, workspaceID, title, err := collectPageReminders(ctx, app, dirty.PageID)
 	if err != nil {
 		return err
@@ -183,9 +215,7 @@ func projectPageReminders(ctx context.Context, app core.App, dirty storedReminde
 				return err
 			}
 		}
-		_, err := txApp.DB().NewQuery(`
-			DELETE FROM {{leafen_reminder_dirty_pages}} WHERE [[page_id]] = {:pageId} AND [[version]] = {:version}
-		`).WithContext(ctx).Bind(dbx.Params{"pageId": dirty.PageID, "version": dirty.Version}).Execute()
+		_, err := txApp.DB().NewQuery(settled).WithContext(ctx).Bind(dbx.Params{"pageId": dirty.PageID, "version": dirty.Version}).Execute()
 		if err == nil && len(desired) > 0 {
 			notifyReminderRunnerAfterCommit(txApp)
 		}
@@ -219,7 +249,32 @@ func collectPageReminders(
 	if page.Template {
 		return desired, mentions, pageTargets, page.WorkspaceID, page.Title, nil
 	}
-	doc, found, err := loadYgoDoc(app, pageID)
+	// The page's blocks are read first, then the texts of those that can
+	// remind or mention, copied from its document (reminderBlockTexts), and
+	// the rest after it is given back.
+	blocks := []storedReminderBlock{}
+	for cursor := ""; ; {
+		window := []storedReminderBlock{}
+		if err := app.DB().NewQuery(`
+			SELECT [[id]], [[type]], [[last_edited_by]],
+				CASE WHEN instr([[content]], '"mention"') > 0 OR instr([[content]], '"link"') > 0
+					OR ([[type]] = 'to_do' AND (instr([[content]], '"dateReminder"') > 0 OR instr([[content]], '"assignees"') > 0))
+					THEN [[content]] ELSE '' END AS [[mention_content]]
+			FROM {{leafen_blocks}}
+			WHERE [[page_id]] = {:pageId} AND [[id]] > {:cursor}
+			ORDER BY [[id]] LIMIT {:limit}
+		`).WithContext(ctx).Bind(dbx.Params{
+			"pageId": pageID, "cursor": cursor, "limit": reminderBlockWindow,
+		}).All(&window); err != nil {
+			return nil, nil, nil, "", "", err
+		}
+		blocks = append(blocks, window...)
+		if len(window) < reminderBlockWindow {
+			break
+		}
+		cursor = window[len(window)-1].ID
+	}
+	blockTexts, found, err := reminderBlockTexts(app, pageID, blocks)
 	if err != nil || !found {
 		return desired, mentions, pageTargets, page.WorkspaceID, page.Title, err
 	}
@@ -237,32 +292,19 @@ func collectPageReminders(
 			return zone
 		}
 	}
-	cursor := ""
-	for {
-		blocks := []storedReminderBlock{}
-		if err := app.DB().NewQuery(`
-			SELECT [[id]], [[type]], [[last_edited_by]],
-				CASE WHEN instr([[content]], '"mention"') > 0 OR instr([[content]], '"link"') > 0
-					OR ([[type]] = 'to_do' AND (instr([[content]], '"dateReminder"') > 0 OR instr([[content]], '"assignees"') > 0))
-					THEN [[content]] ELSE '' END AS [[mention_content]]
-			FROM {{leafen_blocks}}
-			WHERE [[page_id]] = {:pageId} AND [[id]] > {:cursor}
-			ORDER BY [[id]] LIMIT {:limit}
-		`).WithContext(ctx).Bind(dbx.Params{
-			"pageId": pageID, "cursor": cursor, "limit": reminderBlockWindow,
-		}).All(&blocks); err != nil {
-			return nil, nil, nil, "", "", err
-		}
+	for len(blocks) > 0 {
+		window := blocks[:min(reminderBlockWindow, len(blocks))]
+		blocks = blocks[len(window):]
 		// A block's mentions and reminders are from whoever last edited it —
 		// its text or its structure, as its block menu names them — not only
 		// its row's last structural change (2026-10-26: a mention typed into
 		// someone else's block was taken for theirs). Asked only for the blocks
 		// that mention someone or a date.
-		texts := make([]*crdt.YText, len(blocks))
-		assigned := make([][]string, len(blocks))
+		texts := make([]*crdt.YText, len(window))
+		assigned := make([][]string, len(window))
 		mentioning := []string{}
-		for index, block := range blocks {
-			texts[index] = blockMentionText(doc, block)
+		for index, block := range window {
+			texts[index] = blockTexts[block.ID]
 			assigned[index] = todoBlockAssignees(block)
 			if blockTextMentions(texts[index]) || len(assigned[index]) > 0 {
 				mentioning = append(mentioning, block.ID)
@@ -272,7 +314,7 @@ func collectPageReminders(
 		if err != nil {
 			return nil, nil, nil, "", "", err
 		}
-		for index, block := range blocks {
+		for index, block := range window {
 			creator := edits[block.ID].ActorID
 			// The integration that made that edit, if one did, names its
 			// mentions' notices (noticeConnection).
@@ -309,11 +351,8 @@ func collectPageReminders(
 				}
 			}
 		}
-		if len(blocks) < reminderBlockWindow {
-			return desired, mentions, pageTargets, page.WorkspaceID, page.Title, nil
-		}
-		cursor = blocks[len(blocks)-1].ID
 	}
+	return desired, mentions, pageTargets, page.WorkspaceID, page.Title, nil
 }
 
 // blockMentionText is the text a block's reminders, mentions and links are

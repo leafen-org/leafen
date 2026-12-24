@@ -16,6 +16,17 @@
           "limit": "Hvor mange"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Nettklipp",
+      "title": "Tittel",
+      "uRL": "URL",
+      "excerpt": "Utdrag",
+      "byline": "Forfatter",
+      "keywords": "Nøkkelord",
+      "note": "Merknad",
+      "sentFrom": "Sendt fra",
+      "received": "Mottatt"
     }
   },
   "document-viewer": {
@@ -93,13 +104,13 @@
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "Et kjapt overblikk over godkjenninger"
+          "name": "Oversikt over godkjenninger"
         }
       }
     },
     "schedules": {
       "morning": {
-        "name": "Påminnelse om ventende godkjenninger på ukedager"
+        "name": "Påminnelse på hverdager om ventende godkjenninger"
       }
     },
     "actions": {
@@ -129,14 +140,14 @@
         "name": "Godkjenn",
         "inputLabels": {
           "requestId": "Forespørsel",
-          "note": "Notat"
+          "note": "Merknad"
         }
       },
       "reject": {
-        "name": "Avvis",
+        "name": "Avslå",
         "inputLabels": {
           "requestId": "Forespørsel",
-          "note": "Notat"
+          "note": "Merknad"
         }
       },
       "pending": {
@@ -152,13 +163,29 @@
     },
     "slashItems": {
       "summary": {
-        "name": "Et kjapt overblikk over godkjenninger"
+        "name": "Oversikt over godkjenninger"
       }
     },
     "menuActions": {
       "draft": {
         "name": "Be om godkjenning"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Godkjenningsforespørsler",
+      "title": "Tittel",
+      "status": "Status",
+      "draft": "Utkast",
+      "waiting": "Venter",
+      "approved": "Godkjent",
+      "rejected": "Avslått",
+      "requester": "Forespørrer",
+      "approver": "Godkjenner",
+      "amount": "Beløp",
+      "reason": "Årsak",
+      "relatedPage": "Relatert side",
+      "decisionNote": "Beslutningsmerknad",
+      "decided": "Besluttet"
     }
   },
   "briefing": {
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "Dagens orientering",
-        "description": "Personens åpne oppgaver etter forfallsdato og uleste omtaler."
+        "description": "Personens åpne oppgaver etter frist og uleste omtaler."
       }
     }
   },
@@ -237,7 +264,7 @@
       },
       "folders": {
         "name": "Mapper",
-        "description": "Personens e-postmapper – innboks, sendt e-post, utkast, spam, papirkurv, egne mapper og Gmail-etiketter – hver med sin spesielle bruk og id-en som inbox og read tar som folder; et svar med next inneholder bare noen: oppgi next tilbake som cursor for resten."
+        "description": "Personens e-postmapper – innboks, sendt e-post, utkast, søppelpost, papirkurv, egne mapper og Gmail-etiketter – hver med sin spesielle bruk og id-en som inbox og read tar som folder; et svar med next inneholder bare noen: oppgi next tilbake som cursor for resten."
       },
       "read": {
         "name": "Les en melding",
@@ -298,6 +325,36 @@
         "table-3": "Bord 3",
         "table-4": "Bord 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Quizspørsmål",
+      "question": "Spørsmål",
+      "choice1": "Alternativ 1",
+      "choice2": "Alternativ 2",
+      "choice3": "Alternativ 3",
+      "choice4": "Alternativ 4",
+      "answer": "Svar",
+      "theRightChoiceSNumber1": "Nummeret på riktig alternativ (1–4)",
+      "whatOpensWhenYouTypeOn": "Hva åpnes når du skriver «/» på en ny linje?",
+      "search": "Søk",
+      "theBlockMenu": "Blokkmenyen",
+      "settings": "Innstillinger",
+      "trash": "Papirkurv",
+      "howManyDaysAreInA": "Hvor mange dager er det i en uke?",
+      "5Days": "5 dager",
+      "6Days": "6 dager",
+      "7Days": "7 dager",
+      "8Days": "8 dager",
+      "howManyColorsIsARainbow": "Hvor mange farger sier man vanligvis at en regnbue har?",
+      "seven": "Sju",
+      "five": "Fem",
+      "nine": "Ni",
+      "three": "Tre",
+      "quizResults": "Quizresultater",
+      "table": "Bord",
+      "ended": "Avsluttet",
+      "ranking": "Rangering",
+      "questions": "Spørsmål"
     }
   },
   "vault": {
@@ -352,16 +409,71 @@
           "link": "Gruppe"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Hvelvkontoer",
+      "vaultDevices": "Hvelvenheter",
+      "vaultFolders": "Hvelvmapper",
+      "vaultSharedVaults": "Delte hvelv",
+      "vaultSharedVaultMembers": "Medlemmer i delte hvelv",
+      "vaultCollections": "Hvelvsamlinger",
+      "vaultItems": "Hvelvelementer",
+      "vaultSettings": "Hvelvinnstillinger",
+      "email": "E-post",
+      "person": "Person",
+      "status": "Status",
+      "pending": "ventende",
+      "active": "aktiv",
+      "closed": "lukket",
+      "invited": "invitert",
+      "accepted": "godtatt",
+      "confirmed": "bekreftet",
+      "revoked": "tilbakekalt",
+      "name": "Navn",
+      "hint": "Hint",
+      "key": "Nøkkel",
+      "publicKey": "Offentlig nøkkel",
+      "privateKey": "Privat nøkkel",
+      "stamp": "Stempel",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterasjoner",
+      "memory": "Minne",
+      "parallelism": "Parallellisme",
+      "created": "Opprettet",
+      "revision": "Revisjon",
+      "expires": "Utløper",
+      "identifier": "Identifikator",
+      "account": "Konto",
+      "type": "Type",
+      "refresh": "Fornyelse",
+      "seen": "Sett",
+      "billingEmail": "Faktura-e-post",
+      "groups": "Grupper",
+      "organization": "Organisasjon",
+      "role": "Rolle",
+      "source": "Kilde",
+      "accessAll": "Tilgang til alle",
+      "collections": "Samlinger",
+      "externalId": "Ekstern ID",
+      "kind": "Art",
+      "folder": "Mappe",
+      "favorite": "Favoritt",
+      "data": "Data",
+      "deleted": "Slettet",
+      "places": "Steder",
+      "value": "Verdi"
     }
   },
   "webdav": {
     "name": "WebDAV-disk",
-    "description": "Åpner Leafens sider og filer som mapper i Finder, Windows Utforsker og Office over WebDAV, med en plass for egne og delte filer.",
+    "description": "Åpner Leafens sider og filer som mapper i Finder, Filutforsker og Office over WebDAV, med en plass for egne og delte filer.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Et hvelv synkronisert til disken, eller en ZIP av et hvelv"
+          "description": "Et hvelv synkronisert til Disk, eller en ZIP av et hvelv"
         }
       }
     },
@@ -373,7 +485,7 @@
     "actions": {
       "vaults": {
         "name": "Obsidian-hvelv",
-        "description": "Personens Obsidian-hvelv synkronisert inn i diskens mapper."
+        "description": "Personens Obsidian-hvelv som er synkronisert til mappene i Disk."
       },
       "notes": {
         "name": "Finn notater",
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Les et notat",
-        "description": "Et notat slik det er skrevet, med frontmatter, lenker og tagger.",
+        "description": "Et notat slik det er skrevet, med metadata (front matter), lenker og tagger.",
         "inputLabels": {
           "path": "Bane"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mine filer",
+      "sharedFiles": "Delte filer"
     }
   }
 }

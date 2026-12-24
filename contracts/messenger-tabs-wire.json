@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-tabs",
+  "methods": [
+    { "goName": "conversationsTabsList", "tsName": "list", "name": "conversations.tabs.list", "answer": "TabsListAnswer" },
+    { "goName": "conversationsTabsAdd", "tsName": "add", "name": "conversations.tabs.add", "answer": "TabsAddAnswer" },
+    { "goName": "conversationsTabsRemove", "tsName": "remove", "name": "conversations.tabs.remove" },
+    { "goName": "conversationsTabsRename", "tsName": "rename", "name": "conversations.tabs.rename" },
+    { "goName": "conversationsTabsReorder", "tsName": "reorder", "name": "conversations.tabs.reorder" },
+    { "goName": "conversationsTabsSetPostUpdates", "tsName": "setPostUpdates", "name": "conversations.tabs.setPostUpdates" },
+    { "goName": "conversationsTabsSetHidden", "tsName": "setHidden", "name": "conversations.tabs.setHidden" },
+    { "goName": "conversationsCanvasesCreate", "tsName": "canvasesCreate", "name": "conversations.canvases.create", "answer": "ConversationCanvasAnswer" }
+  ],
+  "events": [
+    { "goName": "conversationTabsChanged", "type": "conversation_tabs_changed", "record": "ConversationTabsChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "conversationTabWire",
+      "tsName": "ConversationTab",
+      "about": "One of a conversation's tabs, as Slack's properties.tabs has one: a\ncanvas, a list or a file of its own put at its top, a folder of its links\nand files, or one of its built-in tabs (its pins, its files and links, its\nworkflows). Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "Data", "jsonName": "data", "goType": "*conversationTabDataWire", "tsType": "ConversationTabData", "optional": true, "about": "What a tab of a file or a folder stands for; none for a built-in one." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsHidden", "jsonName": "is_hidden", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "A built-in tab's, where its tab manager showed or hid it on purpose:\nwhether it is hidden. One left as it was is shown once it holds\nsomething." },
+        { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string", "about": "The name it was given at the top, \"\" for its file's own." },
+        { "goName": "PostUpdates", "jsonName": "post_updates", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "A canvas's: whether its updates are said in the conversation." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"canvas\" | \"list\" | \"file\" | \"folder\" | \"pins\" | \"files\" | \"workflows\"" }
+      ]
+    },
+    {
+      "goName": "conversationTabDataWire",
+      "tsName": "ConversationTabData",
+      "about": "What a tab stands for: a canvas's, a list's or a file's ID, whether it\nholds anything yet and its title; a folder's ID and name (\"\" for one\nwithout). Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "file_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "FolderID", "jsonName": "folder_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "IsEmpty", "jsonName": "is_empty", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationOwnCanvasWire",
+      "tsName": "ConversationOwnCanvas",
+      "about": "A conversation's own canvas: its ID and whether it holds anything yet.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "file_id", "goType": "string", "tsType": "string" },
+        { "goName": "IsEmpty", "jsonName": "is_empty", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "tabsListAnswer",
+      "tsName": "TabsListAnswer",
+      "about": "A conversation's tabs in their order, a folder's only where they are\nasked for (folders), its own canvas where it has one, and whether files\nor links were shared in it.",
+      "fields": [
+        { "goName": "Canvas", "jsonName": "canvas", "goType": "*conversationOwnCanvasWire", "tsType": "ConversationOwnCanvas", "optional": true },
+        { "goName": "HasFiles", "jsonName": "has_files", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsOrdered", "jsonName": "is_ordered", "goType": "bool", "tsType": "boolean", "about": "Whether its people put them in an order of their own: till then they\nstand as they came, and a screen shows them as it lists tabs." },
+        { "goName": "Tabs", "jsonName": "tabs", "goType": "[]conversationTabWire", "tsType": "ConversationTab[]" }
+      ]
+    },
+    {
+      "goName": "conversationTabAddedWire",
+      "tsName": "ConversationTabAdded",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "tabsAddAnswer",
+      "tsName": "TabsAddAnswer",
+      "about": "The tab put at the conversation's top.",
+      "fields": [
+        { "goName": "Tab", "jsonName": "tab", "goType": "conversationTabAddedWire", "tsType": "ConversationTabAdded" }
+      ]
+    },
+    {
+      "goName": "conversationCanvasAnswer",
+      "tsName": "ConversationCanvasAnswer",
+      "about": "The conversation's own canvas, made.",
+      "fields": [
+        { "goName": "CanvasID", "jsonName": "canvas_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationTabsChangedEventWire",
+      "tsName": "ConversationTabsChangedEvent",
+      "about": "The live line's word, to a conversation's people, that its tabs changed:\nthem as they are now, a folder's left out — or, where its host keeps it on\nanother server, none, for the screens to ask anew.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"conversation_tabs_changed\"" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "Tabs", "jsonName": "tabs", "goType": "[]conversationTabWire", "tsType": "ConversationTab[]", "optional": true, "keepsEmpty": true }
+      ]
+    }
+  ]
+}

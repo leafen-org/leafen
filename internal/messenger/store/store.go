@@ -189,6 +189,28 @@ CREATE TABLE messenger_meta (
 	{150, "the names and families of apps' app-level tokens, and whether an app's missed events are tried again for a day", stepAppLevelTokenNames},
 	{151, "what an app said of itself as an agent when it stopped being one, and the apps installed over an organization that each new workspace of it gets",
 		stepKeptAgents + stepForNewTeams},
+	{152, "the addresses an app's tokens may be used from", stepAppTokenIPs},
+	{153, "what still named someone invited, now theirs who came by the invitation", stepInviteesClaimed},
+	{154, "when apps' steps began and ended, to the microsecond, as their activity orders them", stepFunctionRunsToTheMicrosecond},
+	{155, "how a conversation's reminder comes again and again", stepChannelRemindersRepeat},
+	{156, "whether a conversation's people put its tabs in an order of their own", stepTabsOrdered},
+	{157, "how a conversation reaches each kind of device, badges every message and has its threads followed, apart from the person's own settings", stepNoticesByConversation},
+	{158, "what waits to be told an app, found by the app", stepDeliveriesByInstallation},
+	{159, "the switch for the messenger's MCP server shown on for the apps that could use it already", stepMCPSwitchedOn},
+	{160, "those whose invitations were revoked in the direct messages they were written to in", stepTakenBackInDMs},
+	{161, "the files in what people say of a canvas or a list", stepCommentFiles},
+	{162, "the files that stood in a canvas or a list, and those met in another server's", stepFilesStood},
+	{163, "the files scheduled messages go with", stepScheduledFiles},
+	{164, "the messages drafts and scheduled messages are to forward", stepWaitingForwards},
+	{165, "items deleted from a list, kept a day for whoever deleted them to put back", stepListItemsGone},
+	{166, "sections shared with others, as they were shared, and whom they let into their private channels", stepSharedSections},
+	{167, "comments on canvases and lists to be made at a time", stepScheduledComments},
+	{168, "how many replies each thread has, where some were deleted", stepReplyCounts},
+	{169, "why a channel joined to Slack stopped, and how far Slack's was heard", stepBridgesStand},
+	{170, "who an administrator said someone of a Slack export is, and the exports made of a workspace, with their files", stepImportsAgain},
+	{171, "no description on workflows whose maker wrote none", stepNoDefaultAbout},
+	{172, "no invitation left open to those taken out before they came", stepEndedInvitees},
+	{173, "the places in channels of those taken out of a workspace, put aside until they are back", stepMembersAside},
 }
 
 // keptConnections is how many connections to the file stay open between
@@ -298,12 +320,21 @@ func (store *Store) apply(ctx context.Context, step step) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, step.sql); err != nil {
+	changed, err := tx.ExecContext(ctx, step.sql)
+	if err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO messenger_schema (version, name, applied_at) VALUES (?, ?, ?)`,
 		step.version, step.name, time.Now().UTC().Format(time.RFC3339)); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if what := countedSteps[step.version]; what != "" {
+		if count, err := changed.RowsAffected(); err == nil && count > 0 {
+			guard.Logged().Info("leafen messenger file upgraded", "step", step.version, "count", count, "of", what)
+		}
+	}
+	return nil
 }

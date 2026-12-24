@@ -97,7 +97,7 @@ func (access *notionRowPropertyAccess) redact(rows []storedNotionDatabaseRowPage
 // projectNotionRowProperty projects a property's value, or, for a formula or
 // rollup whose value the reader may not see, its kind with no value.
 func projectNotionRowProperty(app core.App, authorization notionDatabaseRowPageAuthorization, stored storedNotionDatabaseRowPageProperty,
-	computed map[string]databaseComputedValue, computedUnsupported bool, fileIssuer *notionBlockFileCapabilityIssuer,
+	computed map[string]databaseComputedValue, fileIssuer *notionBlockFileCapabilityIssuer,
 	empty bool) (notionDatabaseRowPageProjectedProperty, error) {
 	propertyType := normalizeNotionDatabaseRowPagePropertyType(stored.Type)
 	if empty && (propertyType == graphValueTypeFormula || propertyType == graphValueTypeRollup) {
@@ -106,7 +106,7 @@ func projectNotionRowProperty(app core.App, authorization notionDatabaseRowPageA
 		// A formula reads as its result's kind with no value, as Notion's
 		// (seen 2026-10-12: "formula": {"type": "number", "number": null}).
 		if result, found := computed[stored.ID]; found && propertyType == graphValueTypeFormula {
-			if projected, err := notionDatabaseRowPageFormulaValue(stored, result, computedUnsupported); err == nil {
+			if projected, err := notionDatabaseRowPageFormulaValue(stored, result, false); err == nil {
 				if kind, ok := projected["type"].(string); ok {
 					value = map[string]any{"type": kind, kind: nil}
 				}
@@ -115,7 +115,7 @@ func projectNotionRowProperty(app core.App, authorization notionDatabaseRowPageA
 		return notionDatabaseRowPageProjectedProperty{ID: stored.ID, PublicID: stored.publicID(), Name: stored.Name, Type: officialType,
 			PageValue: map[string]any{"id": stored.publicID(), "type": officialType, officialType: value}}, nil
 	}
-	return projectNotionDatabaseRowPageProperty(app, authorization, stored, computed, computedUnsupported, fileIssuer)
+	return projectNotionDatabaseRowPageProperty(app, authorization, stored, computed, false, fileIssuer)
 }
 
 // notionSchemaPropertyHidden is whether a data source's property leaves its

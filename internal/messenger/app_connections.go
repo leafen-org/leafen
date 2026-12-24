@@ -12,31 +12,32 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// People's connections to an app's own service, as Slack's standardized
-// sign-in: an app with features.user_connections shows Connect (or Manage
+// People's connections to an app's own service (the manifest's standardized
+// sign-in): an app with features.user_connections shows Connect (or Manage
 // connection) on its screens; pressed, the app hears user_connection with a
 // trigger and opens the connect window (apps.user.connection.requestAuth),
 // whose Connect and Disconnect it hears as block_actions; it says who is
 // connected (apps.user.connection.update, bulkUpdate) and is asked, at most
 // once an hour a person, of one it never said
-// (user_connection_status_requested). The screen's side is the messenger's
-// own: apps.userConnection.status, .connect and .press.
+// (user_connection_status_requested). The screen's side is the messenger's own:
+// apps.userConnection.status, .connect and .press.
 
 // connectionsAskEvery is how often an app is asked of one person.
 const connectionsAskEvery = time.Hour
 
 func (w *web) registerConnections(api *slackapi.API) {
-	api.Handle("apps.user.connection.update", changing(w.connectionUpdate))
-	api.Handle("apps.user.connection.bulkUpdate", changing(w.connectionBulkUpdate))
-	api.Handle("apps.user.connection.requestAuth", changing(w.connectionRequestAuth))
-	api.Handle("apps.userConnection.status", reading(w.userConnectionStatus))
-	api.Handle("apps.userConnection.connect", changing(w.userConnectionConnect))
-	api.Handle("apps.userConnection.press", changing(w.userConnectionPress))
-	api.Handle("apps.userConnection.list", reading(w.userConnectionList))
+	api.Handle(appsUserConnectionUpdateMethod, changing(w.connectionUpdate))
+	api.Handle(appsUserConnectionBulkUpdateMethod, changing(w.connectionBulkUpdate))
+	api.Handle(appsUserConnectionRequestAuthMethod, changing(w.connectionRequestAuth))
+	api.Handle(appsUserConnectionStatusMethod, reading(w.userConnectionStatus))
+	api.Handle(appsUserConnectionConnectMethod, changing(w.userConnectionConnect))
+	api.Handle(appsUserConnectionPressMethod, changing(w.userConnectionPress))
+	api.Handle(appsUserConnectionListMethod, reading(w.userConnectionList))
 }
 
 // connecting is the app a call's token is of, when it uses standardized
-// sign-in (or hears user_connection).
+// sign-in (or hears user_connection); one that doesn't is told so as Slack's
+// requestAuth says it.
 func (w *web) connecting(ctx context.Context, call *slackapi.Call) (caller, heardBy, error) {
 	me, err := appMe(call)
 	if err != nil {
@@ -48,7 +49,7 @@ func (w *web) connecting(ctx context.Context, call *slackapi.Call) (caller, hear
 	}
 	hears, _ := one.manifest.Hears("user_connection")
 	if connections := one.manifest.Features.UserConnections; !hears && (connections == nil || !connections.Enabled) {
-		return me, one, slackapi.Refuse("app_not_subscribed")
+		return me, one, slackapi.Refuse("user_connections_not_enabled")
 	}
 	return me, one, nil
 }
@@ -66,11 +67,11 @@ func (w *web) setConnection(ctx context.Context, me caller, app, id, status, pro
 		return err
 	}
 	if person.AccountID != "" {
-		event := realtime.Event{"type": "app_connection_changed", "app_id": app, "status": status}
+		event := appConnectionChangedEventWire{Type: appConnectionChangedEvent, AppID: app, Status: status}
 		if provider != "" {
-			event["provider"] = json.RawMessage(provider)
+			event.Provider = json.RawMessage(provider)
 		}
-		w.live.Send([]string{person.AccountID}, event)
+		w.live.Send([]string{person.AccountID}, realtime.Event(slackapi.Fields(event)))
 	}
 	return nil
 }
@@ -105,7 +106,7 @@ func (w *web) connectionBulkUpdate(ctx context.Context, call *slackapi.Call) (sl
 	case total > 1000:
 		return nil, slackapi.Refuse("too_many_users")
 	}
-	changed, failures := []string{}, []map[string]any{}
+	changed, failures := []string{}, []appConnectionFailureWire{}
 	for status, ids := range map[string][]string{"connected": connected, "disconnected": disconnected} {
 		for _, id := range ids {
 			if err := w.setConnection(ctx, me, one.app.ID, id, status, ""); err != nil {
@@ -113,13 +114,13 @@ func (w *web) connectionBulkUpdate(ctx context.Context, call *slackapi.Call) (sl
 				if refused, ok := err.(*slackapi.Error); ok {
 					code = refused.Code
 				}
-				failures = append(failures, map[string]any{"user_id": id, "error": code})
+				failures = append(failures, appConnectionFailureWire{UserID: id, Error: code})
 				continue
 			}
 			changed = append(changed, id)
 		}
 	}
-	return slackapi.Result{"changed_user_ids": changed, "failures": failures}, nil
+	return slackapi.Answer(appConnectionsBulkUpdateAnswer{ChangedUserIDs: changed, Failures: failures}), nil
 }
 
 // onHost says whether an address is at one of an app's sign-in hosts or
@@ -188,7 +189,8 @@ func (w *web) connectionRequestAuth(ctx context.Context, call *slackapi.Call) (s
 			return nil, err
 		}
 		// The connect window opens on the screen that pressed.
-		w.live.Send([]string{pressed.account}, realtime.Event{"type": "app_connect_window", "app_id": one.app.ID, "app_name": one.app.Name, "provider": json.RawMessage(kept)})
+		w.live.Send([]string{pressed.account}, realtime.Event(slackapi.Fields(appConnectWindowEventWire{Type: appConnectWindowEvent, AppID: one.app.ID, AppName: one.app.Name,
+			Provider: json.RawMessage(kept)})))
 		return slackapi.Result{}, nil
 	}
 	if id := arg(call, "user_id"); id != "" {
@@ -232,11 +234,11 @@ func (w *web) userConnectionStatus(ctx context.Context, call *slackapi.Call) (sl
 		}
 		w.apps.tell(ctx, one, realtime.Event{"type": "user_connection_status_requested", "user": me.user.ID, "event_ts": store.TS(now.UnixMicro())}, one.bot.ID, true)
 	}
-	result := slackapi.Result{"status": kept.Status}
+	answer := appConnectionStatusAnswer{Status: kept.Status}
 	if kept.Provider != "" {
-		result["provider"] = json.RawMessage(kept.Provider)
+		answer.Provider = json.RawMessage(kept.Provider)
 	}
-	return result, nil
+	return slackapi.Answer(answer), nil
 }
 
 // userConnectionConnect is the caller pressing Connect (or Manage

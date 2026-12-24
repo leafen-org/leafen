@@ -1,7 +1,7 @@
 {
-  "addPin": "Aktiver tilstanden \"Tilføj knappenål\"",
-  "cancelAddPin": "Annuller tilstanden \"Tilføj knappenål\"",
-  "roleDescription": "Kort",
+  "addPin": "Aktivér tilføjelse af markør",
+  "cancelAddPin": "Annuller tilføjelse af markør",
+  "roleDescription": "kort",
   "zoomIn": "Zoom ind",
   "zoomOut": "Zoom ud",
   "pinLimit_one": "Viser de første {{shown}} af {{count}} sted",

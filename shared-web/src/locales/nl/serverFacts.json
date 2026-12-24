@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Dit adres opent alleen op deze computer: andere mensen en andere apparaten kunnen het niet openen.",
+  "loopbackServerOnly": "Dit adres opent alleen op de computer waarop Leafen draait: andere mensen en andere apparaten, dit apparaat inbegrepen, kunnen het niet openen.",
+  "homeOnly": "Dit adres opent alleen op apparaten op hetzelfde netwerk (dezelfde kantoor- of thuis-wifi): mensen buiten dat netwerk kunnen het niet openen.",
+  "unreached": "Links worden gemaakt met {{address}}, een adres dat deze server niet meer bereikt: tot een beheerder het startadres van de server (LEAFEN_PUBLIC_URL) wijzigt, gaan ze niet open.",
+  "notOpening": "Links worden gemaakt met {{address}}, maar toen de server dat controleerde, ging Leafen daar niet open. Ze gaan open zodra een beheerder het adres heeft gecorrigeerd.",
+  "quick": "Dit is een tijdelijk adres: het verandert telkens wanneer Leafen opnieuw start (na een update, of een herstart van deze computer of van Docker) en wanneer de tunnel wordt uit- en ingeschakeld, en daarna werken agents, telefoons en links die het gebruiken niet meer. Voor een adres dat blijft, gebruik je je eigen domein, je eigen Cloudflare-tunnel of Tailscale in Serverbeheer → Toegang van buitenaf.",
+  "quickAway": "Dit is een tijdelijk adres: het verandert elke keer dat Leafen opnieuw start (na een update, of bij een herstart van de computer waarop Leafen draait of van Docker) en wanneer de tunnel wordt uit- en ingeschakeld; daarna werken agents, telefoons en links die het gebruiken niet meer. Voor een adres dat blijft, gebruik je je eigen domein, je eigen Cloudflare-tunnel of Tailscale in Serverbeheer → Toegang van buitenaf.",
+  "turnOn": "Toegang van buitenaf inschakelen",
+  "fixAddress": "Adres wijzigen",
+  "keepAddress": "Een vast adres instellen"
+}

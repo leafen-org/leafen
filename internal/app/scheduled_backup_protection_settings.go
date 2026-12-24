@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"strings"
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -315,129 +314,6 @@ func backupCodeCommand() *cobra.Command {
 			return err
 		},
 	}
-}
-
-// adoptBackupKey makes the backup key a recovery code or a password opens at
-// the place this server's own, as a server restoring another's backups
-// needs. The code or password is given for what doesn't open here, so a key
-// the server holds already is passed over — a server that wraps its own key
-// with the same password as the backups it restores would otherwise take
-// its own key again, and open nothing — and of the rest the replica's key
-// comes first, then the newest; a key a password alone made keeps that
-// password instead. Another server's replica this server reads already isn't
-// given up for a key it doesn't need. A key opened at another server's place
-// (opened), or another server's replica key, is marked so: the server reads
-// and restores with it but writes and prunes nothing there until a person
-// chooses it does (2026-11-07: opening a lost server's backups and not
-// restoring had this server's backups pruning the lost one's).
-func adoptBackupKey(app core.App, store scheduledBackupStore, given string, opening backupOpening) error {
-	backupProtectionMu.Lock()
-	defer backupProtectionMu.Unlock()
-	records, err := readScheduledBackupKeyRecords(store, scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupKeysName))
-	if err != nil {
-		return err
-	}
-	holds := map[string]bool{}
-	for _, key := range opening.held {
-		holds[key.id] = true
-	}
-	secret := scheduledBackupSecret{Code: given, Password: given}
-	// One that opens only what this server reads already changes nothing.
-	opensHeld := false
-	for _, record := range records {
-		if !holds[record.ID] {
-			continue
-		}
-		if key, _ := openScheduledBackupRecord(record, secret); key != nil {
-			opensHeld = true
-			break
-		}
-	}
-	keepsReplica := opening.othersReplica != "" && holds[opening.othersReplica]
-	order := []scheduledBackupKeyRecord{}
-	for at := len(records) - 1; at >= 0; at-- {
-		if holds[records[at].ID] {
-			continue
-		}
-		if records[at].ID == opening.othersReplica {
-			order = append([]scheduledBackupKeyRecord{records[at]}, order...)
-		} else {
-			order = append(order, records[at])
-		}
-	}
-	for _, record := range order {
-		key, master := openScheduledBackupRecord(record, secret)
-		if key == nil {
-			continue
-		}
-		if keepsReplica {
-			return nil
-		}
-		if master == nil {
-			cipher, err := encryptAdministratorSetting(app, cipherScheduledBackup, given)
-			if err != nil {
-				return err
-			}
-			_, err = app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[password_cipher]] = {:cipher},
-				[[revision]] = [[revision]] + 1 WHERE [[id]] = 'default'`).Bind(dbx.Params{"cipher": cipher}).Execute()
-			return err
-		}
-		masterCipher, err := encryptAdministratorSetting(app, cipherScheduledBackup, hex.EncodeToString(master))
-		if err != nil {
-			return err
-		}
-		opened := opening.foreign || record.ID == opening.othersReplica
-		_, err = app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[backup_master_cipher]] = {:master},
-			[[backup_key_record]] = {:record}, [[revision]] = [[revision]] + 1 WHERE [[id]] = 'default'`).Bind(dbx.Params{
-			"master": masterCipher, "record": string(mustJSON(storedBackupKeyRecord{record, opened})),
-		}).Execute()
-		return err
-	}
-	if opensHeld {
-		return nil
-	}
-	return errBackupOpenerWrong
-}
-
-// openBackupsWith opens the backups at the place with a recovery code or a
-// password a person gives.
-func openBackupsWith(event *core.RequestEvent) error {
-	stored, ok, err := backupProtectionRoutesAllowed(event)
-	if !ok {
-		return err
-	}
-	input := administratorBackupOpenInput{}
-	if err := event.BindBody(&input); err != nil || input.Secret == "" || len(input.Secret) > maxScheduledBackupPasswordLength {
-		return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupInputInvalid, "Give the backups' recovery code or password.")
-	}
-	if !stored.targetSet() {
-		return apiError(event, http.StatusConflict, errorCodeScheduledBackupInputInvalid, "Choose where backups go first.")
-	}
-	store, err := openScheduledBackupStore(event.Request.Context(), event.App, stored)
-	if err != nil {
-		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't read the backups.", err)
-	}
-	defer closeScheduledBackupStore(store)
-	// Backups this server couldn't open before are another server's.
-	current, err := scheduledBackupSecretOf(event.App, stored)
-	if err != nil {
-		return backupProtectionError(event, err)
-	}
-	opening, err := backupOpeningAt(event.App, store, current)
-	if err != nil {
-		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't read the backups.", err)
-	}
-	if err := adoptBackupKey(event.App, store, strings.TrimSpace(input.Secret), opening); err != nil {
-		if errors.Is(err, errBackupOpenerWrong) {
-			// A password with spaces at its ends is tried as given.
-			err = adoptBackupKey(event.App, store, input.Secret, opening)
-		}
-		if err != nil {
-			return backupProtectionError(event, err)
-		}
-	}
-	notifyScheduledBackupRunner(event.App)
-	return answerSchedule(event)
 }
 
 // writeBackupsHere is a person choosing that this server writes its own

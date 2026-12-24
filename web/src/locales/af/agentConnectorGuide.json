@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Meld aan by Leafen",
-      "caption": "As Leafen jou vra om aan te meld, voer die kode in by die werkruimtenaam in die sybalk → Voeg 'n toestel by op 'n aangemelde toestel."
+      "caption": "As Leafen jou vra om aan te meld, voer die kode in wat jy op ’n aangemelde toestel kry: werkruimtenaam in die sybalk → Voeg ’n toestel by."
     },
     "allow": {
       "title": "Laat verbinding toe",
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Voeg 'n pasgemaakte konnektor by",
-        "caption": "Gaan in Claude op die web of op die rekenaar na Pas aan → Konnektore, en dan + Voeg by → Voeg pasgemaakte konnektor by."
+        "caption": "Maak in Claude op die web of die rekenaar “Customize” → “Connectors” oop, en dan “+ Add” → “Add custom connector”."
       },
       "address": {
         "title": "Naam en adres",
-        "caption": "Tik 'n naam, plak die adres in MCP-bediener-URL en druk op Gaan voort."
+        "caption": "Tik ’n naam, plak die adres in “MCP server URL” en druk op “Continue”."
       },
       "auth": {
         "title": "Aanmeldmetode",
-        "caption": "Onder Verifikasie, laat Meld nou aan staan; kies onder OAuth-kliënt Registreer outomaties. Druk op Voeg by."
+        "caption": "Laat onder “Authentication” “Sign in now” staan; kies onder “OAuth client” “Register automatically”. Druk op “Add”."
       },
       "connect": {
-        "title": "Koppel",
-        "caption": "Leafen is nou in die lys. Druk op Koppel daarnaas."
+        "title": "Koppel aan",
+        "caption": "Leafen is nou in die lys. Druk op “Connect” daarnaas."
       },
       "done": {
         "title": "Gekoppel",
@@ -46,51 +46,51 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Nuut",
-      "search": "Soek",
-      "projects": "Projekte",
-      "artifacts": "Artefakte",
-      "customize": "Pas aan",
-      "skills": "Vaardighede",
-      "connectors": "Konnektore",
-      "plugins": "Invoegtoepassings",
-      "yours": "Joune",
-      "discover": "Ontdek",
-      "add": "Voeg by",
-      "addCustom": "Voeg pasgemaakte konnektor by",
-      "connector": "Konnektor",
-      "type": "Tipe",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
       "status": "Status",
       "web": "Web",
-      "connect": "Koppel",
-      "intro": "Koppel Claude aan jou data en gereedskap.",
-      "name": "Naam",
-      "nameHint": "Verskyn in die lys van konnektore.",
-      "url": "MCP-bediener-URL",
-      "urlHint": "Die HTTPS-adres waar die bediener MCP-versoeke aanvaar, byvoorbeeld https://mcp.example.com/mcp.",
-      "cancel": "Kanselleer",
-      "continue": "Gaan voort",
-      "authentication": "Verifikasie",
-      "signInNow": "Meld nou aan",
-      "signInWhenNeeded": "Meld aan wanneer nodig",
-      "noSignIn": "Geen aanmelding",
-      "oauthClient": "OAuth-kliënt",
-      "publishedIdentity": "Gebruik Claude se gepubliseerde identiteit",
-      "recommended": "Aanbeveel",
-      "registerAutomatically": "Registreer outomaties",
-      "ownClient": "Gebruik jou eie OAuth-kliënt",
-      "connected": "Gekoppel aan {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Voeg 'n pasgemaakte MCP-bediener by",
-        "caption": "In ChatGPT op die web, maak Inproppe oop, druk + en kies Voeg pasgemaakte MCP-bediener by. Dit verskyn wanneer jou plan en werkruimte dit toelaat."
+        "caption": "Maak in ChatGPT op die web “Plugins” oop, druk op + en kies “Add custom MCP server”. Dit verskyn wanneer jou plan en werkruimte dit toelaat."
       },
       "address": {
         "title": "Naam en adres",
-        "caption": "Tik 'n naam, plak die adres onder Verbinding, kies OAuth, merk “Ek verstaan en wil voortgaan”, en druk dan Skep as 'n inprop."
+        "caption": "Tik ’n naam, plak die adres onder “Connection”, kies “OAuth”, merk “I understand and want to continue” en druk dan op “Create as a plugin”."
       },
       "done": {
         "title": "Gebruik dit in 'n klets",
@@ -99,21 +99,21 @@
     },
     "mock": {
       "address": "chatgpt.com/plugins",
-      "newChat": "Nuwe klets",
-      "images": "Beelde",
-      "plugins": "Inproppe",
-      "settings": "Instellings",
-      "searchPlugins": "Soek inproppe",
-      "addServer": "Voeg pasgemaakte MCP-bediener by",
-      "name": "Naam",
-      "connection": "Verbinding",
-      "url": "MCP-bediener-URL",
-      "authentication": "Verifikasie",
+      "newChat": "New chat",
+      "images": "Images",
+      "plugins": "Plugins",
+      "settings": "Settings",
+      "searchPlugins": "Search plugins",
+      "addServer": "Add custom MCP server",
+      "name": "Name",
+      "connection": "Connection",
+      "url": "MCP server URL",
+      "authentication": "Authentication",
       "oauth": "OAuth",
-      "understand": "Ek verstaan en wil voortgaan",
-      "create": "Skep as 'n inprop"
+      "understand": "I understand and want to continue",
+      "create": "Create as a plugin"
     }
   },
-  "shows": "Voeg Leafen by {{app}}",
+  "shows": "Leafen by {{app}} byvoeg",
   "claudePort": "Claude se konnektor kan nie by hierdie adres op poort {{port}} koppel nie. Die stappe om dit by Claude te voeg, word by ’n adres op poort 443 gewys."
 }

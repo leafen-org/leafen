@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/messenger/appdoc"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -15,27 +16,9 @@ import (
 // asks for, the names a live event goes by there, where it happened and
 // whose it is, and its words as an app reads them.
 
-// The scope each event asks for, by its name in a manifest.
-var eventScopes = map[string]string{
-	"app_mention": "app_mentions:read", "message.channels": "channels:history", "message.groups": "groups:history", "message.im": "im:history", "message.mpim": "mpim:history",
-	"reaction_added": "reactions:read", "reaction_removed": "reactions:read", "pin_added": "pins:read", "pin_removed": "pins:read",
-	"member_joined_channel": "channels:read", "member_left_channel": "channels:read", "channel_created": "channels:read", "channel_rename": "channels:read",
-	"channel_archive": "channels:read", "channel_unarchive": "channels:read", "channel_deleted": "channels:read", "channel_left": "channels:read", "group_deleted": "groups:read",
-	"channel_history_changed": "channels:history", "group_history_changed": "groups:history", "im_history_changed": "im:history",
-	"group_rename": "groups:read", "group_archive": "groups:read", "group_unarchive": "groups:read", "group_left": "groups:read", "im_created": "im:read",
-	"team_rename": "team:read", "team_domain_change": "team:read", "email_domain_changed": "team:read",
-	"team_join": "users:read", "user_change": "users:read", "user_huddle_changed": "users:read", "user_guest_status_changed": "users:read",
-	"user_profile_changed": "users:read", "user_status_changed": "users:read",
-	"subteam_created": "usergroups:read", "subteam_updated": "usergroups:read", "subteam_members_changed": "usergroups:read",
-	"subteam_self_added": "usergroups:read", "subteam_self_removed": "usergroups:read",
-	"message_metadata_posted": "metadata.message:read", "message_metadata_updated": "metadata.message:read", "message_metadata_deleted": "metadata.message:read",
-	"file_shared": "files:read", "file_unshared": "files:read", "file_created": "files:read", "file_deleted": "files:read", "file_change": "files:read", "file_public": "files:read",
-	"emoji_changed": "emoji:read", "dnd_updated_user": "dnd:read", "dnd_updated": "dnd:read",
-	"link_shared": "links:read", "assistant_thread_started": "assistant:write", "message.session": "channels:history", "code_channel_action": "code_channels:manage", "channel_shared": "channels:read", "channel_unshared": "channels:read",
-	// Slack's shared channels' invitations ask no scope.
-	"shared_channel_invite_accepted": "", "shared_channel_invite_approved": "", "shared_channel_invite_declined": "", "shared_channel_invite_received": "",
-	"shared_channel_invite_requested": "", "app_context_changed": "assistant:write", "agent_session_stopped": "chat:write", "agent_session_title_changed": "chat:write", "assistant_thread_context_changed": "assistant:write", "star_added": "stars:read", "star_removed": "stars:read",
-}
+// The scope each event asks for, by its name in a manifest (appdoc, where a
+// manifest that names one without it is refused).
+var eventScopes = appdoc.EventScopes
 
 // metadataOf is the app that put a metadata event's metadata and its type.
 func metadataOf(event realtime.Event) (string, string) {
@@ -130,7 +113,7 @@ func channelOfEvent(event realtime.Event) string {
 		channel, _ := item["channel"].(string)
 		return channel
 	}
-	// Those Slack names it so in (file_shared, message metadata's).
+	// Those the Events API names it so in (file_shared, message metadata's).
 	if channel, _ := event["channel_id"].(string); channel != "" {
 		return channel
 	}
@@ -138,9 +121,9 @@ func channelOfEvent(event realtime.Event) string {
 	return channel
 }
 
-// channelKey names, in a live event Slack tells without its conversation
-// (file_unshared), where it happened: an app hears it only there, and the
-// key is not told.
+// channelKey names, in a live event the Events API tells without its
+// conversation (file_unshared), where it happened: an app hears it only there,
+// and the key is not told.
 const channelKey = "_channel"
 
 var namedInText = regexp.MustCompile(`<@([A-Z0-9]+)(?:\|[^>]*)?>`)

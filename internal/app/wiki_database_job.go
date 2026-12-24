@@ -70,6 +70,11 @@ func (p *pocketBaseYgoPersistence) advanceWikiDatabaseMutation(ctx context.Conte
 		if err != nil {
 			return true, err
 		}
+		payload, err := loadWikiDatabaseJobPayload(p.app, job.ID)
+		if err != nil {
+			return true, err
+		}
+		job.LeafenOwn = payload.LeafenOwn
 		for blockID, sourceID := range wiki.Blocks {
 			return true, p.revertWikiDatabaseWindow(ctx, job, sourceID, blockID)
 		}
@@ -78,10 +83,22 @@ func (p *pocketBaseYgoPersistence) advanceWikiDatabaseMutation(ctx context.Conte
 }
 
 // convertWikiDatabaseWindow takes a conversion one step: the wiki's database,
-// then a window of the pages under the wiki's page, then on to publishing.
+// made or taken back (wiki_database_back.go), then a window of the pages
+// under the wiki's page, then on to publishing.
 func (p *pocketBaseYgoPersistence) convertWikiDatabaseWindow(ctx context.Context, job storedWikiMutation) error {
-	ids := newWikiDatabaseIDs(job.ID)
-	var made int
+	payload, err := loadWikiDatabaseJobPayload(p.app, job.ID)
+	if err != nil {
+		return err
+	}
+	ids, made := newWikiDatabaseIDs(job.ID), 0
+	if payload.Back != nil {
+		if ids, err = loadWikiDatabaseIDs(p.app, payload.Back.SourceID); err != nil {
+			return err
+		}
+		if !payload.Back.AsThen {
+			return p.wikiDatabaseAsThen(ctx, job, payload)
+		}
+	}
 	if err := p.app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": ids.Source}).Row(&made); err != nil {
 		return err
@@ -97,6 +114,11 @@ func (p *pocketBaseYgoPersistence) convertWikiDatabaseWindow(ctx context.Context
 	window, err := loadWikiConversionWindow(p.app, job.ID)
 	if err != nil {
 		return err
+	}
+	if len(window) == 0 && payload.Back != nil {
+		if done, err := p.relateWikiPagesBack(ctx, job, payload); err != nil || !done {
+			return err
+		}
 	}
 	if len(window) == 0 {
 		// The wiki's own page, the job's first item, holds the database.
@@ -114,11 +136,12 @@ func (p *pocketBaseYgoPersistence) convertWikiDatabaseWindow(ctx context.Context
 	for index, item := range window {
 		pageIDs[index] = item.PageID
 	}
+	began := time.Now()
 	digest := sha256.Sum256([]byte("wiki-convert\x00" + job.ID + "\x00" + strings.Join(pageIDs, "\x00")))
 	_, err = p.applyContentGraphMutationContext(ctx, job.ActorID, job.TargetPageID,
 		graphMutationInput{MutationID: "wiki-convert:" + job.ID + ":" + pageIDs[0]},
 		contentGraphMutationHooks{
-			Authorize:                wikiJobAuthorization(job),
+			Authorize:                wikiStepAuthorization(job, &began),
 			SuppressAutomationEvents: true,
 			SuppressNotifications:    true,
 			PagesMadeRows:            pageIDs,
@@ -131,6 +154,11 @@ func (p *pocketBaseYgoPersistence) convertWikiDatabaseWindow(ctx context.Context
 				)
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
+				}
+				if payload.Back != nil {
+					if err := payload.Back.giveBackWikiPageValues(txApp, job.WorkspaceID, operations); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
 				}
 				// A wiki's pages are its database's; their page blocks become links to them.
 				links, err := childPageBlockWikiLinks(doc, pageIDs)
@@ -161,7 +189,25 @@ func (p *pocketBaseYgoPersistence) convertWikiDatabaseWindow(ctx context.Context
 				return rescheduleWikiMutation(txApp, job.ID, job.Phase)
 			},
 		})
+	if err == nil {
+		wikiConversionSteps.took(len(pageIDs), time.Since(began))
+	}
 	return err
+}
+
+// The steps of turning pages into a wiki's and back (write_steps.go). Each
+// reads and keeps the wiki's body, which takes as long as some ten pages'
+// turning does.
+var wikiConversionSteps, wikiReversionSteps = writeSteps{first: 12, least: 12}, writeSteps{first: 8, least: 8}
+
+// wikiStepAuthorization is wikiJobAuthorization, telling in began when the
+// step's transaction got the write connection.
+func wikiStepAuthorization(job storedWikiMutation, began *time.Time) func(core.App) (pageAuthorization, error) {
+	authorize := wikiJobAuthorization(job)
+	return func(txApp core.App) (pageAuthorization, error) {
+		*began = time.Now()
+		return authorize(txApp)
+	}
 }
 
 // loadWikiConversionWindow reads the next pages a conversion makes the wiki
@@ -177,7 +223,7 @@ func loadWikiConversionWindow(app core.App, jobID string) ([]wikiConversionItem,
 		FROM {{leafen_wiki_mutation_items}} INDEXED BY [[idx_leafen_wiki_mutation_apply]]
 		WHERE [[job_id]] = {:jobId} AND [[applied]] = 0 AND [[depth]] > 0
 		ORDER BY [[depth]], [[page_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"jobId": jobID, "limit": maxWikiMutationItemsPerTurn}).All(&items); err != nil {
+	`).Bind(dbx.Params{"jobId": jobID, "limit": wikiConversionSteps.next(maxWikiMutationItemsPerTurn)}).All(&items); err != nil {
 		return nil, err
 	}
 	window := make([]wikiConversionItem, 0, len(items))

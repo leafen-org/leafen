@@ -63,6 +63,9 @@ type workspaceSearchFilter struct {
 	// verified.
 	Content string
 	Sort    string
+	// Page is the one page the search is for, by a link to it
+	// (workspace_search_page_link.go); "" for a search by its words.
+	Page string
 	// withoutTemplates finds no template: an agent's answer lists none.
 	withoutTemplates bool
 }
@@ -131,6 +134,9 @@ func parseWorkspaceSearchFilter(values url.Values) (workspaceSearchFilter, error
 		return workspaceSearchInstant(name, raw)
 	}
 	var err error
+	if filter.Page, err = searchedPageOf(values); err != nil {
+		return workspaceSearchFilter{}, err
+	}
 	// A data source's items alone are a database page's piece's menu (TopBarCrumbRows.tsx).
 	for _, named := range []struct {
 		name string
@@ -179,7 +185,7 @@ func workspaceSearchInstant(name, raw string) (int64, error) {
 
 // narrows reports whether the filter changes what plain search shows.
 func (filter workspaceSearchFilter) narrows() bool {
-	return filter.TitleOnly || len(filter.CreatedBy) > 0 || len(filter.EditedBy) > 0 || len(filter.Teamspaces) > 0 ||
+	return filter.Page != "" || filter.TitleOnly || len(filter.CreatedBy) > 0 || len(filter.EditedBy) > 0 || len(filter.Teamspaces) > 0 ||
 		len(filter.In) > 0 || len(filter.DataSources) > 0 || filter.After > 0 || filter.Before > 0 ||
 		filter.CreatedAfter > 0 || filter.CreatedBefore > 0 || filter.EditedAfter > 0 || filter.EditedBefore > 0 ||
 		filter.content() != workspaceSearchContentActive || filter.Sort != workspaceSearchSortBest
@@ -226,7 +232,7 @@ func (filter workspaceSearchFilter) hashKey() string {
 		"\x00" + strings.Join(filter.Teamspaces, ",") + "\x00" + strings.Join(filter.In, ",") +
 		"\x00" + strings.Join(times[:2], "\x00") + "\x00" + filter.Sort +
 		"\x00" + strings.Join(filter.EditedBy, ",") + "\x00" + strings.Join(filter.DataSources, ",") +
-		"\x00" + strings.Join(times[2:], "\x00") + "\x00" + filter.content()
+		"\x00" + strings.Join(times[2:], "\x00") + "\x00" + filter.content() + "\x00" + filter.Page
 }
 
 type workspaceSearchCandidateFacts struct {

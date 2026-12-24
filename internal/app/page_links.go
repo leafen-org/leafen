@@ -54,9 +54,9 @@ func notionMentionURL(origin, publicID string) string {
 }
 
 // notionMentionID is an ID as a page's address names it: a UUID without its
-// dashes, as Notion's, which a reader puts back (normalizeNotionUUIDRequest);
-// any other ID as it is, whose dashes no reader could put back (an ID given
-// through the API, such as one-database-2).
+// dashes, as Notion's API names one, which a reader puts back
+// (normalizeNotionUUIDRequest); any other ID as it is, whose dashes no reader
+// could put back (an ID given through the API, such as one-database-2).
 func notionMentionID(publicID string) string {
 	if dashed, uuid := normalizeNotionUUIDRequest(publicID); uuid && dashed == strings.ToLower(publicID) && strings.Contains(publicID, "-") {
 		return strings.ReplaceAll(publicID, "-", "")

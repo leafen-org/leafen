@@ -1,13 +1,13 @@
-// Adding a bundle to a channel, as Slack's "채널에 추가" does: each part
-// chosen made there in turn — its canvases (the first the channel's own
-// canvas while it has none), its lists with their first items, at its top,
-// and its workflows, published at once and put at its top — each as the one
-// who adds it, by the messenger's own methods, so what anyone may make they
-// make here alone. What one part can't be is said and the rest go on.
+// Adding a bundle to a channel ("채널에 추가"): each part chosen made there in
+// turn — its canvases (the first the channel's own canvas while it has none),
+// its lists with their first items, at its top, and its workflows, published at
+// once and put at its top — each as the one who adds it, by the messenger's own
+// methods, so what anyone may make they make here alone. What one part can't be
+// is said and the rest go on.
 import { acted, act } from "../act";
-import { callMethod } from "../api";
+import { callMethod, type SlackAnswer } from "../api";
 import { newID, type Definition, type Question, type Step } from "../workflow/model";
-import type { Bundle, Column, Flow, ListSpec } from "./bundles";
+import type { Bundle, Column, Flow, ListSpec, ViewSpec } from "./bundles";
 import type { BundleWords, TemplateWords } from "./words";
 
 // A part of a bundle as its window lists it: "canvas:<key>", "list:<key>", "workflow:<key>".
@@ -47,7 +47,7 @@ export function said(words: string, fill: Record<string, unknown>): unknown[] {
   return elements;
 }
 
-const QUESTION_OF: Record<Column["type"], string> = { text: "short", rich_text: "long", select: "select", user: "user", date: "date", number: "number", rating: "number", message: "short" };
+const QUESTION_OF: Record<Column["type"], string> = { text: "short", rich_text: "long", select: "select", user: "user", date: "date", number: "number", rating: "number", message: "short", channel: "channel", phone: "short", email: "short" };
 
 // The next day of a week, "2026-12-21T09:00", as a weekly start's first.
 function nextDay(day: string, at: string): string {
@@ -136,8 +136,9 @@ function definitionOf(flow: Flow, words: TemplateWords, bundle: BundleWords, cha
   }
 }
 
-/** A list's first items, as slackLists.items.create takes their cells. */
-function cellsOf(made: MadeList, item: Record<string, string>): Record<string, unknown>[] {
+/** A list's first items, as slackLists.items.create takes their cells; "me" in
+ * a person's, whoever adds the bundle. */
+function cellsOf(made: MadeList, item: Record<string, string>, me: string): Record<string, unknown>[] {
   return made.spec.columns.flatMap((column): Record<string, unknown>[] => {
     const value = item[column.key];
     const kept = made.columns.get(column.key);
@@ -148,16 +149,40 @@ function cellsOf(made: MadeList, item: Record<string, string>): Record<string, u
       case "rating":
       case "number":
         return [{ column_id: kept.id, [column.type]: [Number(value)] }];
+      case "user":
+        return me ? [{ column_id: kept.id, user: [value === "me" ? me : value] }] : [];
+      case "phone":
+      case "email":
+        return [{ column_id: kept.id, [column.type]: [value] }];
       default:
         return [{ column_id: kept.id, text: value }];
     }
   });
 }
 
+// Whose a task is and when it is due, in a list that tracks them: its own
+// columns by the bundle's names, not one more of each.
+const TASKS: Partial<Record<Column["type"], string>> = { user: "todo_assignee", date: "todo_due_date" };
+
+/** Adds a view to a list, by its spec and its columns as they were made. */
+async function addView(list: string, spec: ViewSpec, columns: MadeList["columns"], names?: Record<string, string>) {
+  const by = spec.group ? columns.get(spec.group) : undefined;
+  const sorted = spec.sort ? columns.get(spec.sort) : undefined;
+  const only = spec.only && columns.get(spec.only[0]);
+  const name = (spec.key && names?.[spec.key]) || by?.name;
+  if (!name || (spec.group && !by)) return;
+  const added = await acted("slackLists.views.edit", { list_id: list, operation: "add", view: JSON.stringify({
+    name, type: spec.type, show_completed_items: true, ...(by ? { group_by: by.id } : {}), ...(sorted ? { sorts: [{ column_id: sorted.id, descending: true }] } : {}),
+    ...(only ? { filters: [{ column_id: only.id, operator: "is", values: [spec.only![1]] }] } : {}),
+  }) });
+  const view = (added.view as { id?: string } | undefined)?.id;
+  if (added.ok && view && spec.opens) await acted("slackLists.views.edit", { list_id: list, operation: "default", view: JSON.stringify({ id: view }) });
+}
+
 /** Makes the chosen parts of a bundle in a channel, in order, saying each made
  * as it is (onMade); what was made. */
 export async function addBundle(o: {
-  bundle: Bundle; words: TemplateWords; chosen: Set<string>; channel: string; onMade?: (made: Made) => void;
+  bundle: Bundle; words: TemplateWords; chosen: Set<string>; channel: string; me: string; onMade?: (made: Made) => void;
 }): Promise<Made[]> {
   const { bundle, words, channel } = o;
   const own = words.bundles[bundle.key];
@@ -168,8 +193,8 @@ export async function addBundle(o: {
     if (!o.chosen.has(`canvas:${key}`)) continue;
     const canvas = own.canvases[key];
     const args = { channel_id: channel, title: canvas.title, document_content: JSON.stringify({ type: "markdown", markdown: canvas.body }) };
-    // The channel's own canvas first, while it has none, as Slack's "캔버스 추가" place becomes it.
-    let answer = ownCanvas ? null : await callMethod("conversations.canvases.create", args);
+    // The channel's own canvas first, while it has none, in the place of "캔버스 추가".
+    let answer: SlackAnswer | null = ownCanvas ? null : await callMethod("conversations.canvases.create", args);
     ownCanvas = true;
     if (!answer?.ok) answer = await acted("canvases.create", args);
     if (answer.ok) done({ kind: "canvas", id: String(answer.canvas_id), title: canvas.title, ready: own.ready?.[key] });
@@ -179,9 +204,10 @@ export async function addBundle(o: {
     if (!o.chosen.has(`list:${spec.key}`)) continue;
     const list = own.lists[spec.key];
     const schema = spec.columns.map((column, at) => ({
-      key: column.key, name: list.columns[column.key] ?? column.key, type: column.type, is_primary_column: at === 0,
+      key: column.key, name: list.columns[column.key] ?? column.key, type: (spec.tasks && TASKS[column.type]) || column.type, is_primary_column: at === 0,
       ...(column.type === "select" ? { options: { format: "single_select", choices: (column.choices ?? []).map(([value, color]) => ({ value, label: words.choices[value] ?? value, color })) } } : {}),
-      ...(column.type === "rating" ? { options: { emoji: ":star:", max: 3 } } : {}),
+      ...(column.type === "rating" ? { options: { emoji: column.emoji ?? ":star:", max: 3 } } : {}),
+      ...(column.tells || (spec.tasks && column.type === "user") ? { options: { notify_users: true } } : {}),
     }));
     const answer = await acted("slackLists.create", {
       name: list.title, channel_id: channel, schema: JSON.stringify(schema), ...(spec.tasks ? { todo_mode: "true" } : {}),
@@ -190,29 +216,24 @@ export async function addBundle(o: {
     if (!answer.ok) continue;
     const id = String(answer.list_id);
     const columns = new Map<string, { id: string; name: string; choices: Map<string, string> }>();
-    for (const column of ((answer.list_metadata as { schema?: { id: string; key: string; name: string; options?: { choices?: { value: string; label: string }[] } }[] })?.schema ?? [])) {
+    for (const column of answer.list_metadata?.schema ?? []) {
       columns.set(column.key, { id: column.id, name: column.name, choices: new Map((column.options?.choices ?? []).map((choice) => [choice.value, choice.label])) });
     }
     const kept: MadeList = { id, spec, columns };
     lists.set(spec.key, kept);
     if (!(await act("conversations.tabs.add", { channel, file_id: id }))) continue;
-    for (const item of list.items) await acted("slackLists.items.create", { list_id: id, initial_fields: JSON.stringify(cellsOf(kept, item)) });
-    // One Slack opens on a board opens on it: a view of the board, named by its column, first.
-    const by = spec.board && kept.columns.get(spec.board);
-    if (by) {
-      const board = await acted("slackLists.views.edit", { list_id: id, operation: "add", view: JSON.stringify({ name: by.name, type: "board", group_by: by.id }) });
-      const view = (board.view as { id?: string } | undefined)?.id;
-      if (board.ok && view) await acted("slackLists.views.edit", { list_id: id, operation: "move", view: JSON.stringify({ id: view }) });
-    }
+    for (const item of list.items) await acted("slackLists.items.create", { list_id: id, initial_fields: JSON.stringify(cellsOf(kept, item, o.me)) });
+    // Its views, after all its items; the one it opens on is the list's default.
+    for (const one of spec.views ?? []) await addView(id, one, columns, list.views);
     done({ kind: "list", id, title: list.title, ready: own.ready?.[spec.key] });
   }
-  // Its canvases and lists stand first among the channel's tabs, right after its messages, as Slack's do.
+  // Its canvases and lists stand first among the channel's tabs, right after its messages.
   const files = made.map((one) => one.id);
   if (files.length > 0) {
     // Unread, the tabs stay where they were added: the parts are made all the same.
     const tabs = await callMethod("conversations.tabs.list", { channel });
     if (tabs.ok) {
-      const kept = tabs.tabs as { id: string; data?: { file_id?: string } }[];
+      const kept = tabs.tabs;
       const ids = files.map((file) => kept.find((tab) => tab.data?.file_id === file)?.id).filter(Boolean);
       if (ids.length > 0) await act("conversations.tabs.reorder", { channel, tab_ids: ids.join(",") });
     }
@@ -227,7 +248,7 @@ export async function addBundle(o: {
     const id = String(answer.workflow_id);
     const published = await acted("workflows.publish", { workflow_id: id });
     // Bookmarked in its Workflows tab, and one started from its link featured
-    // in its message box too, as Slack's templates put theirs.
+    // in its message box too.
     const trigger = String(published.trigger_id ?? "");
     if (!published.ok || !(await act("workflows.bookmarks.add", { channel_id: channel, trigger_ids: trigger }))) continue;
     if (definition.trigger?.type === "link") await act("workflows.featured.add", { channel_id: channel, trigger_ids: trigger });

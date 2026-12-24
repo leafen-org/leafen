@@ -1,7 +1,7 @@
 // Direct messages with someone of another organization by their email
-// (Slack's "외부 사람들과의 메시지"): an invitation goes, mailed where the
-// server mails, its link the inviter's to send besides; taken in their own
-// messenger, the conversation opens on both sides.
+// ("외부 사람들과의 메시지"): an invitation goes, mailed where the server
+// mails, its link the inviter's to send besides; taken in their own messenger,
+// the conversation opens on both sides.
 import { useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 import { callMethod } from "./api";

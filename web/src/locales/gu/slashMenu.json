@@ -1,5 +1,5 @@
 {
-  "phoneLinkedView": "લિંક કરેલો વ્યૂ",
+  "phoneLinkedView": "લિંક કરેલું વ્યૂ",
   "blockCommands": "બ્લોક કમાન્ડ્સ",
   "closeBlockCommands": "બ્લોક કમાન્ડ્સ બંધ કરો",
   "closeMenu": "મેનૂ બંધ કરો",
@@ -11,10 +11,10 @@
     "Inline": "ઇનલાઇન",
     "Embed": "એમ્બેડ",
     "Import": "આયાત",
-    "TurnInto": "માં રૂપાંતર કરો",
+    "TurnInto": "આમાં ફેરવો",
     "Actions": "ક્રિયાઓ",
-    "TextColor": "ટેક્સ્ટ રંગ",
-    "BackgroundColor": "પૃષ્ઠભૂમિ રંગ",
+    "TextColor": "ટેક્સ્ટનો રંગ",
+    "BackgroundColor": "બેકગ્રાઉન્ડનો રંગ",
     "Apps": "એપ્સ",
     "Plugins": "પેજ પ્લગિન્સ"
   },
@@ -29,8 +29,8 @@
   "newMark": "નવું",
   "appMark": "એપ · {{app}}",
   "pluginMark": "પેજ પ્લગિન · {{app}}",
-  "appBlockDescription": "{{app}} એપ પોતાના ફ્રેમમાં દર્શાવે છે તે બ્લોક.",
-  "pluginBlockDescription": "{{app}} એપ પોતાના ફ્રેમમાં દર્શાવે છે તે બ્લોક.",
+  "appBlockDescription": "{{app}} એપ પોતાની ફ્રેમમાં દર્શાવે છે તે બ્લોક.",
+  "pluginBlockDescription": "{{app}} પ્લગિન પોતાની ફ્રેમમાં દર્શાવે છે તે બ્લોક.",
   "appActionDescription": "અહીં {{app}}ની ક્રિયા ચલાવે છે.",
   "pluginActionDescription": "અહીં {{app}}ની ક્રિયા ચલાવે છે.",
   "betaMark": "બીટા"

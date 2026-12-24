@@ -194,7 +194,7 @@ func findOrCreateAuthProviderUser(app core.App, connection *storedOIDCProvider, 
 		// confirmed it becomes its owner's, and one that holds it unproven
 		// answers errAddressHeldUnproven with itself, for its person to choose
 		// (account_email_proof.go).
-		if err := claimUnprovenAddress(app, user, claims.Email, claims.Name); err != nil {
+		if err := claimUnprovenAddress(app, user, claims.Email, claims.Name, connection != nil); err != nil {
 			return user, err
 		}
 		return user, nil
@@ -223,8 +223,13 @@ func findOrCreateAuthProviderUser(app core.App, connection *storedOIDCProvider, 
 		return nil, err
 	}
 	// Its person signs in through the provider and sets a password, if
-	// ever, in settings (account_password_known.go).
-	if err := markAccountPasswordUnknown(app, user.Id); err != nil {
+	// ever, in settings (account_password_known.go). One a connection's login
+	// made proves who it is by that login (company_made_accounts.go).
+	mark := markAccountPasswordUnknown
+	if connection != nil {
+		mark = MarkAccountCompanyMade
+	}
+	if err := mark(app, user.Id); err != nil {
 		return nil, err
 	}
 	// The sign-in provider confirmed the address (account_email_proof.go).
@@ -309,10 +314,12 @@ func consumeAuthProviderExchange(
 		}
 		// The provider's sign-in is one factor, or two when it vouched so;
 		// 2-step verification asks for its code before the session opens,
-		// as after a password.
+		// as after a password. At the account's sign-in limit it is refused
+		// and the code stays unused, for its person's choice to end the
+		// least recently used sign-in (auth_session_room.go).
 		mfaRequired := false
 		outcome.Session, outcome.Challenge, mfaRequired, err = beginMFAChallengeForSignInInTransaction(
-			txApp, user, metadata, false, authSessionReplayIdentity{}, samlAuthenticationMethodOAuth,
+			txApp, user, metadata, ask.ReplaceOldest, authSessionReplayIdentity{}, samlAuthenticationMethodOAuth,
 			exchange.Provider, authProviderSecondFactor(exchange.ProviderSecondFactor),
 		)
 		if err != nil {

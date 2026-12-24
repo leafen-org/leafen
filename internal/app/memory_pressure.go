@@ -73,6 +73,9 @@ type memoryPressureController struct {
 	longWorkEnded   time.Time
 	freedAt         time.Time
 	sampleFailed    error
+	// goRuntime keeps the Go runtime's own limit with each reading
+	// (memory_go_runtime_limit.go), for the server's controller.
+	goRuntime *goRuntimeLimit
 }
 
 func registerMemoryPressure(event *core.ServeEvent) error {
@@ -120,6 +123,7 @@ func registerMemoryPressure(event *core.ServeEvent) error {
 
 	debug.SetMemoryLimit(memoryHighThreshold(initial.LimitBytes))
 	controller := newMemoryPressureController(sample, time.Now)
+	controller.goRuntime = &goRuntimeLimit{set: memoryHighThreshold(initial.LimitBytes)}
 	serverMemoryPressure.Store(controller)
 	// Held past the critical mark, the server lets go of what it keeps idle
 	// (memory_critical_let_go.go).
@@ -228,6 +232,7 @@ func (controller *memoryPressureController) refresh() {
 		return
 	}
 	limit, used := snapshot.LimitBytes, snapshot.WorkingSetBytes
+	controller.goRuntime.keepWithin(snapshot)
 	if controller.underPressure {
 		if used <= memoryRecoveryThreshold(limit) {
 			controller.underPressure = false

@@ -213,14 +213,15 @@ func applyWorkspaceMovePropertyAccess(app core.App, workspaceID, ownerID string,
 
 // publishWorkspaceArchiveSettings puts in, as an archive's pages are let
 // out of its import, the settings that go on them: its wikis', its task
-// databases', and a moved workspace's limits on who sees what.
+// databases' and page layouts, and a moved workspace's limits on who sees
+// what. What of them can't is told in the import's left out places.
 func publishWorkspaceArchiveSettings(
-	txApp core.App, jobID string, authorization workspaceAuthorization, payload workspaceImportJobPayload, now time.Time,
+	txApp core.App, jobID string, authorization workspaceAuthorization, payload *workspaceImportJobPayload, now time.Time,
 ) error {
 	if err := publishWorkspaceArchiveWikis(txApp, jobID, authorization, now); err != nil {
 		return err
 	}
-	if err := publishWorkspaceArchiveTaskSettings(txApp, jobID, authorization, now); err != nil {
+	if err := publishWorkspaceArchiveTaskSettings(txApp, jobID, authorization, now, payload.KeepIDs, &payload.ArchiveLeftOut); err != nil {
 		return err
 	}
 	return applyWorkspaceMovePageLimits(txApp, jobID, authorization, payload.MoveAccess, payload.People, now)

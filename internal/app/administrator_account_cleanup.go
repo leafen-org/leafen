@@ -153,12 +153,9 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 		}).Execute(); err != nil {
 			return err
 		}
-		if _, err := txApp.DB().Insert(administratorAccountAuditTable, dbx.Params{
-			"id": core.GenerateDefaultRandomId(), "actor_id": actor.Id, "target_user_id": targetID,
-			"action": "delete-start", "from_status": state.Status, "to_status": administratorAccountStatusDeleting,
-			"revision": input.ExpectedRevision + 1, "request_id": input.RequestID, "created_at": now,
-			"target_email": deletionAuditEmail(txApp, targetID),
-		}).Execute(); err != nil {
+		if err := keepAdministratorAccountAudit(txApp, administratorAccountAudit{ActorID: actor.Id, TargetID: targetID, Action: "delete-start",
+			From: state.Status, To: administratorAccountStatusDeleting, Revision: input.ExpectedRevision + 1, RequestID: input.RequestID, At: now,
+			TargetEmail: deletionAuditEmail(txApp, targetID)}); err != nil {
 			return err
 		}
 		keptOwnAuditLine(event)

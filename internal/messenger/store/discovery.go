@@ -76,6 +76,7 @@ func (store *Store) ConversationsOf(ctx context.Context, org string, people []in
 	rows, err := store.db.QueryContext(ctx, `SELECT `+channelColumns+` FROM conversations AS c LEFT JOIN conversation_members AS mine ON mine.conversation = c.pk AND mine.user = ?1
 		WHERE c.org = ?2 AND (c.pk IN (SELECT value FROM json_each(?4))
 			OR EXISTS (SELECT 1 FROM conversation_members WHERE conversation = c.pk AND user IN (SELECT value FROM json_each(?3)))
+			OR EXISTS (SELECT 1 FROM conversation_members_aside WHERE conversation = c.pk AND user IN (SELECT value FROM json_each(?3)))
 			OR EXISTS (SELECT 1 FROM messages WHERE user IN (SELECT value FROM json_each(?3)) AND conversation = c.pk)) ORDER BY c.pk`, 0, org, string(users), string(places))
 	if err != nil {
 		return nil, err

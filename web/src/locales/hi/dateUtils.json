@@ -2,7 +2,7 @@
   "relative": {
     "today": "आज",
     "yesterday": "बीता कल",
-    "tomorrow": "कल",
+    "tomorrow": "आने वाला कल",
     "nextWeekday": "अगला {{weekday}}",
     "lastWeekday": "पिछला {{weekday}}"
   }

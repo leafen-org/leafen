@@ -7,12 +7,12 @@ import (
 )
 
 // stepChannelSettings keeps when each channel's settings last changed, in
-// Unix milliseconds, as Slack's channels say (updated), and the names it
-// had before (previous_names). A change to a setting — its name, kind,
-// topic, description, archiving, sharing, rules, history kept, or its tabs —
-// marks the time; what a channel holds (its messages, its members) doesn't.
-// Those changed before are taken at the latest time known of them, and the
-// names from the channel's renaming lines.
+// Unix milliseconds, as the Web API's channels say (updated), and the names it
+// had before (previous_names). A change to a setting — its name, kind, topic,
+// description, archiving, sharing, rules, history kept, or its tabs — marks the
+// time; what a channel holds (its messages, its members) doesn't. Those changed
+// before are taken at the latest time known of them, and the names from the
+// channel's renaming lines.
 const stepChannelSettings = `
 ALTER TABLE conversations ADD COLUMN updated_ms INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE conversations ADD COLUMN previous_names TEXT NOT NULL DEFAULT '[]';
@@ -37,13 +37,13 @@ BEGIN UPDATE conversations SET updated_ms = CAST(unixepoch('subsec') * 1000 AS I
 `
 
 // ChannelSettings are what a channel says of itself beside its name and
-// words, as Slack's conversation object: who set its topic and its
-// description and when (Unix seconds; "" and 0 for nobody), when its
-// settings last changed (Unix milliseconds), the names it had (the latest
-// first), the organizations that took an invitation to share it and wait
-// for approval here (by their team), whether an invitation to share it was
-// ever made here, and who may post in it and in its threads where not
-// everyone may (nil for everyone).
+// words, as the Web API's conversation object: who set its topic and its
+// description and when (Unix seconds; "" and 0 for nobody), when its settings
+// last changed (Unix milliseconds), the names it had (the latest first), the
+// organizations that took an invitation to share it and wait for approval here
+// (by their team), whether an invitation to share it was ever made here, and
+// who may post in it and in its threads where not everyone may (nil for
+// everyone).
 type ChannelSettings struct {
 	TopicBy, PurposeBy   string
 	TopicAt, PurposeAt   int64

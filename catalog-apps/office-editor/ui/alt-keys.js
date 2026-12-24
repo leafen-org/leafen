@@ -1,10 +1,9 @@
 // Alt in an engine's document, on Windows and Linux. Let go of with no key pressed since, it has the engines wait for
-// the letters of a ribbon's key tips, as the desktop Word does: the next letters typed were taken for commands, not
-// written, where Word for the web leaves Alt to the browser and goes to its ribbon by Alt with a period or the Windows
-// key, and Google Docs by none. And they make a character of Alt held with a number, whichever numbers were pressed,
-// where Alt+1 goes to the first tab in the app's window. So neither goes to the engine, but the character codes typed
-// on the number pad, which are what it is for. Both pages that start an engine (craft-host.js startEngine) have it: the
-// office's own and a page's file opened in this package (app.js).
+// the letters of a ribbon's key tips, as a desktop program does: the next letters typed were taken for commands, not
+// written, where a page in a browser leaves Alt to the browser. And they make a character of Alt held with a number,
+// whichever numbers were pressed, where Alt+1 goes to the first tab in the app's window. So neither goes to the
+// engine, but the character codes typed on the number pad, which are what it is for. Both pages that start an engine
+// (craft-host.js startEngine) have it: the office's own and a page's file opened in this package (app.js).
 import { takenByEngine } from "./late-keys.js";
 
 const mac = /Mac|iP(?:hone|ad|od)/u.test(navigator.platform);

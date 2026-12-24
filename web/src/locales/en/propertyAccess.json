@@ -86,5 +86,7 @@
     "nonePersonPropertyDescription": "Can’t see the property’s values"
   },
   "principalsLoadFailed": "Couldn’t load the groups and apps",
-  "previewFailed": "Couldn’t load the preview."
+  "previewFailed": "Couldn’t load the preview.",
+  "holdersNamedMore_one": "{{names}} and {{count}} more",
+  "holdersNamedMore_other": "{{names}} and {{count}} more"
 }

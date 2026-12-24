@@ -2,46 +2,58 @@ package app
 
 import (
 	"bytes"
+	"database/sql/driver"
 	"encoding/json"
 	"io"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"golang.org/x/text/unicode/norm"
+	"modernc.org/sqlite"
+
+	"leafen.org/leafen/internal/composed"
 )
 
-// Text is stored composed (Unicode NFC): Hangul as its syllables, not as the
-// letters spelled one by one (NFD) that macOS file names and some Notion pages
-// hold, an accented letter as one character. The two read the same, yet a
+// Text is stored composed: Hangul as its syllables, not as the letters
+// spelled one by one (NFD) that macOS file names and some Notion pages hold,
+// an accented letter as one character, and a character whole already as the
+// one it came as (internal/composed). The two spellings read the same, yet a
 // search or a database's SQL comparing them finds nothing, so what comes in is
 // composed before it is kept, whichever way it comes: a page's title however
 // the page is made, named or brought in (registerComposedTextHooks), an
 // import's file names and words (composedWorkspaceImportAdmission), an
 // uploaded file's name (normalizeProductFileUploadInput, notionFileUploadName),
 // a Notion import's every answer, a change's text and values, a comment's
-// words (storedCommentBody) — and what reads the same is stored the same.
+// words (storedCommentBody), a suggestion's (createSuggestion) — and what is
+// spelled in parts and what isn't is stored the same.
 
 // composedText is value composed, as it is when it already is.
-func composedText(value string) string {
-	if norm.NFC.IsNormalString(value) {
-		return value
-	}
-	return norm.NFC.String(value)
+func composedText(value string) string { return composed.Text(value) }
+
+// comparedText is value as it is compared with another text that reads the
+// same: a Notion import run again with what the run before kept, a plan's names
+// with the source's, a SQL query's values, a title with the words looked for in
+// it where a search doesn't fold them (foldSearchText does, and reads so too).
+// What is stored is composedText.
+func comparedText(value string) string { return composed.Compared(value) }
+
+// leafen_compared is comparedText in the data database's SQL.
+func init() {
+	sqlite.MustRegisterDeterministicScalarFunction("leafen_compared", 1,
+		func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+			if text, ok := args[0].(string); ok {
+				return comparedText(text), nil
+			}
+			return args[0], nil
+		})
 }
 
-// composedJSON is encoded JSON with its text composed: what composition
-// changes are letters and marks, never the quotes, brackets or escapes
-// between them, so the JSON reads as before but for its words.
-func composedJSON(encoded []byte) []byte {
-	if norm.NFC.IsNormal(encoded) {
-		return encoded
-	}
-	return norm.NFC.Bytes(encoded)
-}
+// composedJSON is encoded JSON with its strings composed, each as the text
+// it says: a mark after a line break the JSON writes "\n" stays a mark, and
+// the JSON reads as before but for its words (composed.JSON).
+func composedJSON(encoded []byte) []byte { return composed.JSON(encoded) }
 
-// composedReader reads JSON (or any text) composed as it streams.
-func composedReader(source io.Reader) io.Reader {
-	return norm.NFC.Reader(source)
-}
+// composedReader reads JSON composed so as it streams.
+func composedReader(source io.Reader) io.Reader { return composed.JSONReader(source) }
 
 // storedCommentBody is a comment's body as it is stored, its words — the
 // text of its "rich" runs — composed, however it was written: in the app, by
@@ -91,12 +103,18 @@ func composedTitle(title string, spans *[]graphTextSpan) (string, *[]graphTextSp
 	if spans == nil {
 		return title, nil
 	}
-	composed := make([]graphTextSpan, len(*spans))
-	for index, span := range *spans {
+	kept := composedSpans(*spans)
+	return title, &kept
+}
+
+// composedSpans are spans with each one's words composed.
+func composedSpans(spans []graphTextSpan) []graphTextSpan {
+	kept := make([]graphTextSpan, len(spans))
+	for index, span := range spans {
 		span.Text = composedText(span.Text)
-		composed[index] = span
+		kept[index] = span
 	}
-	return title, &composed
+	return kept
 }
 
 // registerComposedTextHooks keeps a page's title, and the spans that spell
@@ -110,8 +128,8 @@ func registerComposedTextHooks(app core.App) {
 			page.Set("title", composedText(title))
 		}
 		if spans := page.GetString("title_spans"); spans != "" {
-			if composed := string(composedJSON([]byte(spans))); composed != spans {
-				page.Set("title_spans", composed)
+			if kept := string(composedJSON([]byte(spans))); kept != spans {
+				page.Set("title_spans", kept)
 			}
 		}
 		return event.Next()

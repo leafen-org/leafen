@@ -119,7 +119,7 @@ func requestServerReset(event *core.RequestEvent) error {
 	if err := checkServerResetName(event.App, owner, input); err != nil {
 		return serverResetError(event, err)
 	}
-	if err := confirmServerResetOwner(event.App, owner, input); err != nil {
+	if err := confirmServerResetOwner(event.App, owner, input, currentBrowserSessionID(event), event.Request); err != nil {
 		return serverResetError(event, err)
 	}
 	schedule, err := loadScheduledBackup(event.App)

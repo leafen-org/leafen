@@ -1,0 +1,1142 @@
+diff --git a/crates/doc/src/edit.rs b/crates/doc/src/edit.rs
+index bdd0248..6e11d7f 100644
+--- a/crates/doc/src/edit.rs
++++ b/crates/doc/src/edit.rs
+@@ -789,6 +789,17 @@ fn trim_para(para: &Paragraph, from: usize, to: usize, clear_section: bool) -> P
+     }
+     p
+ }
++
++/// What a range covers, in the container `level` steps down its ends' paths: from block `ia`, that whole when `a_covers`,
++/// to block `ib`, that whole when `b_covers` ([`Document::covered`]).
++struct Covered {
++    level: usize,
++    ia: usize,
++    ib: usize,
++    a_covers: bool,
++    b_covers: bool,
++}
++
+ impl Document {
+     /// Convert notes between footnotes and endnotes: footnotes (`foot`) become endnotes and
+     /// endnotes (`end`) footnotes, both at once to swap them. Each note's kind changes, as do its
+@@ -973,6 +984,43 @@ impl Document {
+         out
+     }
+ 
++    /// The tables `a..b` (in order) covers whole, in the innermost container holding both ends (#1198, #1844): those
++    /// strictly between the ends, the one `a` is in when it starts at that table's very start, and the one `b` is in when
++    /// it ends at that table's very end. A range that is one table and nothing else covers none: deleting it only empties
++    /// the table (Word's Delete keeps it).
++    fn covered(&self, a: &Pos, b: &Pos) -> Option<Covered> {
++        let common = a.path.0.iter().zip(&b.path.0).take_while(|(x, y)| x == y).count();
++        let level = common - common % 3;
++        let (ia, ib) = (*a.path.0.get(level)? as usize, *b.path.0.get(level)? as usize);
++        if ia >= ib {
++            return None;
++        }
++        let deep = |p: &Pos| p.path.0.len() > level + 1;
++        // Paragraphs inside the block at index `i` of the container, in document order.
++        let paths = if deep(a) || deep(b) { self.para_paths(a.story) } else { Vec::new() };
++        let inside = |i: usize| -> Vec<&Path> {
++            let pre = a.path.at_level(level, i);
++            paths.iter().filter(|q| q.0.len() > pre.0.len() && q.0.starts_with(&pre.0)).collect()
++        };
++        // A table with cells deeper than the paragraph walk goes has paragraphs `inside` never
++        // lists, so where it starts or ends isn't known: it is never taken as covered.
++        let walked =
++            |i: usize| self.container(a.story, &a.path.at_level(level, i)).and_then(|bl| bl.get(i)).is_some_and(|b| !deeper_than_walk(b, level / 3));
++        let b_at_end = || self.para(b.story, &b.path).is_some_and(|p| p.len() == b.off);
++        let a_covers = deep(a) && a.off == 0 && walked(ia) && inside(ia).first() == Some(&&a.path);
++        let b_covers = deep(b) && walked(ib) && inside(ib).last() == Some(&&b.path) && b_at_end();
++        Some(Covered { level, ia, ib, a_covers, b_covers })
++    }
++
++    /// Where the tables deleting `a..b` takes away whole are, in order: those it covers whole, not one that is all of it.
++    pub fn covered_tables(&self, a: &Pos, b: &Pos) -> Vec<Path> {
++        let (a, b) = order(a, b);
++        let Some(c) = self.covered(&a, &b).filter(|_| a.story == b.story) else { return Vec::new() };
++        let ends = (if c.a_covers { c.ia } else { c.ia + 1 }, if c.b_covers { c.ib } else { c.ib - 1 });
++        let is_table = |at: &Path| self.table(a.story, at).is_some();
++        (ends.0..=ends.1).map(|i| a.path.at_level(c.level, i)).filter(is_table).collect()
++    }
++
+     /// Delete `a..b`. Returns the position where the deletion collapsed to. On error the document
+     /// is unchanged: both ends are checked before anything is deleted.
+     pub fn delete_range(&mut self, a: &Pos, b: &Pos) -> Result<Pos> {
+@@ -1083,8 +1131,7 @@ impl Document {
+         }
+         // Different containers (range enters or leaves a table): clear text in every paragraph
+         // inside, then remove the tables it covers whole (below).
+-        // Whether `b` is at its paragraph's end, before that paragraph is trimmed.
+-        let b_at_end = self.para(b.story, &b.path).is_some_and(|p| p.len() == b.off);
++        let covered = self.covered(&a, &b);
+         let paths = self.paths_between(&a, &b);
+         for p in paths.iter().rev() {
+             let (from, to) = {
+@@ -1095,34 +1142,9 @@ impl Document {
+             };
+             self.para_mut(a.story, p)?.delete_except(from, to, &kept_in(p))?;
+         }
+-        // Tables the range covers whole, in the innermost container holding both ends, go (#1198,
+-        // #1844): those strictly between the ends, the one `a` is in when it starts at that
+-        // table's very start, and the one `b` is in when it ends at that table's very end. A range
+-        // that is one table and nothing else only empties it (Word's Delete keeps the table).
+-        let common = a.path.0.iter().zip(&b.path.0).take_while(|(x, y)| x == y).count();
+-        let level = common - common % 3;
+-        let (Some(&ia), Some(&ib)) = (a.path.0.get(level), b.path.0.get(level)) else { return Ok(a) };
+-        let (ia, ib) = (ia as usize, ib as usize);
+-        if ia >= ib {
+-            return Ok(a);
+-        }
+-        let prefix = a.path.0.get(..level).unwrap_or_default().to_vec();
+-        let block_path = |i: usize| {
+-            let mut v = prefix.clone();
+-            v.push(i as u32);
+-            Path(v)
+-        };
+-        // Paragraphs inside the block at index `i` of the container, in document order.
+-        let paths = self.para_paths(a.story);
+-        let inside = |i: usize| -> Vec<&Path> {
+-            let pre = block_path(i);
+-            paths.iter().filter(|q| q.0.len() > pre.0.len() && q.0.starts_with(&pre.0)).collect()
+-        };
+-        // A table with cells deeper than the paragraph walk goes has paragraphs `inside` never
+-        // lists, so where it starts or ends isn't known: it is never taken as covered.
+-        let walked = |i: usize| self.container(a.story, &block_path(i)).and_then(|bl| bl.get(i)).is_some_and(|b| !deeper_than_walk(b, level / 3));
+-        let a_covers = a.path.0.len() > level + 1 && a.off == 0 && walked(ia) && inside(ia).first() == Some(&&a.path);
+-        let b_covers = b.path.0.len() > level + 1 && walked(ib) && inside(ib).last() == Some(&&b.path) && b_at_end;
++        // The tables the range covers whole go.
++        let Some(Covered { level, ia, ib, a_covers, b_covers }) = covered else { return Ok(a) };
++        let block_path = |i: usize| a.path.at_level(level, i);
+         let first = if a_covers { ia } else { ia + 1 };
+         let last = if b_covers { ib } else { ib - 1 };
+         let mut removed = 0;
+diff --git a/crates/doc/src/position.rs b/crates/doc/src/position.rs
+index 8001977..c054bd1 100644
+--- a/crates/doc/src/position.rs
++++ b/crates/doc/src/position.rs
+@@ -22,6 +22,11 @@ impl Path {
+     pub fn last(&self) -> usize {
+         self.0.last().copied().unwrap_or(0) as usize
+     }
++    /// Block `i` of the container `level` steps down this path.
++    pub fn at_level(&self, level: usize, i: usize) -> Path {
++        Path(self.0.iter().copied().take(level).chain(u32::try_from(i)).collect())
++    }
++
+     pub fn with_last(&self, i: usize) -> Path {
+         let mut p = self.clone();
+         if let Some(l) = p.0.last_mut() {
+diff --git a/crates/engine/src/cmd.rs b/crates/engine/src/cmd.rs
+index 9410ad0..b19297c 100644
+--- a/crates/engine/src/cmd.rs
++++ b/crates/engine/src/cmd.rs
+@@ -264,8 +264,11 @@ pub fn remove_empty_para(s: &mut Session, story: StoryRef, path: &wordcraft_doc:
+ }
+ 
+ /// Whether a tracked deletion of `a..b` would change anything: any non-deleted run intersects
+-/// the range, or a removable/markable paragraph mark lies inside it.
++/// the range, or a removable/markable paragraph mark or a table not yet taken out lies inside it.
+ pub(crate) fn track_delete_would_change(s: &Session, a: &Pos, b: &Pos) -> bool {
++    if s.doc.covered_tables(a, b).iter().any(|t| !review::taken_out(&s.doc, a.story, t)) {
++        return true;
++    }
+     let paths = s.doc.paths_between(a, b);
+     for path in &paths {
+         let Some(p) = s.doc.para(a.story, path) else { continue };
+@@ -300,10 +303,22 @@ pub(crate) fn track_delete(s: &mut Session, a: &Pos, b: &Pos) -> Result<Pos, Cmd
+     track_delete_as(s, a, b, rid).map(|e| e.at)
+ }
+ 
+-/// [`track_delete`] marking the deleted text with revision `rid`.
++/// Whether the paragraph at `path`, before `b`, is followed by tables taken out whole and then by a paragraph no further
++/// than `b`: with the tables gone the two are next to each other, and its mark goes as between any two.
++fn joins_past_tables(s: &Session, path: &wordcraft_doc::Path, b: &Pos) -> bool {
++    let mut next = path.with_last(path.last().saturating_add(1));
++    while next <= b.path && s.doc.table(b.story, &next).is_some() && review::taken_out(&s.doc, b.story, &next) {
++        next = next.with_last(next.last().saturating_add(1));
++    }
++    next.last() > path.last().saturating_add(1) && next <= b.path && s.doc.para(b.story, &next).is_some()
++}
++
++/// [`track_delete`] marking the deleted text with revision `rid`. The tables the range covers whole are taken out with it,
++/// by their rows.
+ pub(crate) fn track_delete_as(s: &mut Session, a: &Pos, b: &Pos, rid: u32) -> Result<TrackDeleteEffect, CmdError> {
+     let author = s.author.clone();
+-    let mut changed = false;
++    let (a, b, mut changed) = review::take_out_covered(s, a, b)?;
++    let (a, b) = (&a, &b);
+     // Remove text this author inserted (it never existed for the reader); mark the rest.
+     let paths = s.doc.paths_between(a, b);
+     for path in paths.iter().rev() {
+@@ -345,6 +360,13 @@ pub(crate) fn track_delete_as(s: &mut Session, a: &Pos, b: &Pos, rid: u32) -> Re
+                 }
+                 changed = true;
+             }
++        } else if *path != b.path && joins_past_tables(s, path, b) {
++            let p = s.doc.para_mut(a.story, path)?;
++            if p.mark.del.is_none() {
++                p.mark.del = Some(rid);
++                p.touch();
++                changed = true;
++            }
+         }
+     }
+     Ok(TrackDeleteEffect { at: a.clone(), changed })
+@@ -552,6 +574,20 @@ fn split_para_as(s: &mut Session, at: &Pos, enter: bool) -> Result<Pos, CmdError
+     Ok(new)
+ }
+ 
++/// Split the paragraph at `at` for something put in between, its new mark an insertion under Track Changes, so that
++/// rejecting all puts it together again.
++pub(crate) fn split_for_block(s: &mut Session, at: &Pos) -> Result<Pos, CmdError> {
++    let revs = s.doc.para_at(at).map(|p| (p.mark.ins, p.mark.del)).unwrap_or_default();
++    let new = s.doc.split_paragraph(at)?;
++    if s.doc.settings.track_changes {
++        let rid = new_revision(s, RevisionKind::Insert);
++        s.doc.para_mut(at.story, &at.path)?.mark.ins = Some(rid);
++        let t = s.doc.para_mut(new.story, &new.path)?;
++        (t.mark.ins, t.mark.del) = revs;
++    }
++    Ok(new)
++}
++
+ /// ISO-8601 timestamp (UTC, seconds) for `secs` since the Unix epoch.
+ pub fn iso_from_unix_secs(secs: u64) -> String {
+     use chrono::Datelike;
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 38f05f6..5124648 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -260,19 +260,15 @@ pub(crate) fn copy_result(s: &mut Session, f: Fragment, text: String) -> CmdResu
+ fn cut(s: &mut Session, _: &Value) -> CmdResult {
+     let whole = super::table::selected_table(s);
+     let r = copy_with(s, whole.as_ref())?;
+-    // A whole table selected: Cut removes the table, as Delete Table does (#1744). With Track
+-    // Changes on, the cut below marks its text deleted (a tracked cut may become a move).
+-    if !s.doc.settings.track_changes
+-        && let Some(tp) = &whole
+-    {
++    // A whole table selected: Cut removes the table, as Delete Table does (#1744), with Track
++    // Changes on by its rows; pasted again it is new rows, not a move, which is of text.
++    if let Some(tp) = &whole {
+         super::table::delete_table_at(s, tp)?;
+         super::controls::restore_placeholder(s)?;
+         return Ok(r);
+     }
+     // Whole rows or some cells: their text goes, the rows and cells stay, as in Word.
+-    if whole.is_none()
+-        && let Some(range) = s.cell_range().cloned()
+-    {
++    if let Some(range) = s.cell_range().cloned() {
+         super::table::clear_range_cells(s, &range)?;
+         super::controls::restore_placeholder(s)?;
+         return Ok(r);
+diff --git a/crates/engine/src/cmd/insert/objects.rs b/crates/engine/src/cmd/insert/objects.rs
+index 09b24f6..be30d36 100644
+--- a/crates/engine/src/cmd/insert/objects.rs
++++ b/crates/engine/src/cmd/insert/objects.rs
+@@ -4,13 +4,14 @@ use super::{
+ };
+ 
+ /// Insert a block after the caret's paragraph (splitting it if the caret is mid-paragraph).
+-fn insert_block_at_caret(s: &mut Session, block: Block) -> Result<Path, CmdError> {
++fn insert_block_at_caret(s: &mut Session, mut block: Block) -> Result<Path, CmdError> {
++    crate::cmd::review::put_in_tables(s, [&mut block]);
+     let at = delete_selection(s)?;
+     let len = s.doc.para_at(&at).map(|p| p.len()).unwrap_or(0);
+     let insert_at = if at.off == 0 {
+         at.path.clone()
+     } else {
+-        let new = s.doc.split_paragraph(&at)?;
++        let new = crate::cmd::split_for_block(s, &at)?;
+         if at.off >= len { at.path.with_last(at.path.last() + 1) } else { new.path }
+     };
+     s.doc.insert_block(at.story, &insert_at, block)?;
+diff --git a/crates/engine/src/cmd/moves.rs b/crates/engine/src/cmd/moves.rs
+index 8bd1665..8a889fc 100644
+--- a/crates/engine/src/cmd/moves.rs
++++ b/crates/engine/src/cmd/moves.rs
+@@ -50,12 +50,15 @@ fn in_use(s: &Session, rev: u32) -> bool {
+ 
+ /// Cut's deletion under Track Changes: a cut big enough to be moved gets a revision of its own
+ /// and is remembered, so the paste right after it can make it a move. Returns `false` (nothing
+-/// done) when it isn't such a cut.
++/// done) when it isn't such a cut, or takes a table with it: rows are taken out and put in.
+ pub fn cut_tracked(s: &mut Session) -> Result<bool, CmdError> {
+     let (a, b) = s.sel.ordered();
+     if !s.doc.settings.track_changes || !s.doc.settings.track_moves || a == b || a.story != b.story || !move_sized(&s.clipboard_text) {
+         return Ok(false);
+     }
++    if !s.doc.covered_tables(&a, &b).is_empty() {
++        return Ok(false);
++    }
+     s.doc.revisions.push(crate::cmd::made_revision(RevisionKind::Delete, s.author.clone(), now_iso()));
+     let rid = (s.doc.revisions.len() - 1) as u32;
+     let at = track_delete_as(s, &a, &b, rid)?.at;
+diff --git a/crates/engine/src/cmd/paste.rs b/crates/engine/src/cmd/paste.rs
+index cda2a33..ee170f9 100644
+--- a/crates/engine/src/cmd/paste.rs
++++ b/crates/engine/src/cmd/paste.rs
+@@ -532,6 +532,8 @@ pub fn insert_as_is(s: &mut Session, mut frag: Fragment) -> Result<(), CmdError>
+                 p.mark.del = None;
+             });
+         }
++        // A pasted table's rows are put in as its text is: rejecting it leaves no empty table.
++        super::review::put_in_tables(s, &mut frag.blocks);
+     }
+     let before_props = track.then(|| s.doc.para_at(&at).map(|p| p.props.clone())).flatten();
+     let end = s.doc.insert_fragment(&at, &frag)?;
+diff --git a/crates/engine/src/cmd/paste_cells.rs b/crates/engine/src/cmd/paste_cells.rs
+index fc86635..e4c1b32 100644
+--- a/crates/engine/src/cmd/paste_cells.rs
++++ b/crates/engine/src/cmd/paste_cells.rs
+@@ -163,7 +163,7 @@ pub(super) fn paste_over_selection(s: &mut Session, frag: &Fragment) -> Result<b
+ /// A copied table pasted with the caret in a table cell, as Word's default Paste does it.
+ /// `false` (nothing done; the caller pastes as before, nesting the table) when:
+ /// - the selection is not a caret in a cell, or the clipboard is not one table;
+-/// - Track Changes is on (the cell edits aren't tracked here);
++/// - Track Changes is on and cells would be overwritten (that isn't tracked here; rows put in are);
+ /// - the copied table has merged cells, ragged rows, empty cells, objects other than inline pictures,
+ ///   a paragraph with a section break, or a control wrapping the table, a row or a cell;
+ /// - the destination table has merged cells or offset rows, or an overwrite would affect a
+@@ -173,14 +173,15 @@ pub(super) fn paste_over_selection(s: &mut Session, frag: &Fragment) -> Result<b
+ /// - the destination has one column and the copy more (a layout wrapper), or the paste would pass
+ ///   the limits on a table's rows or columns.
+ pub fn paste_cells(s: &mut Session, frag: &Fragment) -> Result<bool, CmdError> {
+-    if s.doc.settings.track_changes || !s.sel.is_collapsed() || s.cell_range().is_some() {
++    if !s.sel.is_collapsed() || s.cell_range().is_some() {
+         return Ok(false);
+     }
+     let Some(src) = lone_table(&frag.blocks) else { return Ok(false) };
+     let Some(src_cols) = plain_source(src) else { return Ok(false) };
+     let Some((tp, row0, col0)) = s.sel.focus.path.cell() else { return Ok(false) };
+     let Some(dest) = s.doc.table(s.sel.focus.story, &tp) else { return Ok(false) };
+-    if plan(dest, src, src_cols, row0, col0, true).is_none() {
++    let track = s.doc.settings.track_changes;
++    if plan(dest, src, src_cols, row0, col0, true).is_none_or(|p| track && matches!(p, Plan::Overwrite)) {
+         return Ok(false);
+     }
+     // A caret in a control that shows its placeholder: the edit rules would select the
+@@ -202,7 +203,7 @@ pub fn paste_cells(s: &mut Session, frag: &Fragment) -> Result<bool, CmdError> {
+     let Some((tp, row0, col0)) = at.path.cell() else { return Ok(false) };
+     let story = at.story;
+     let Some(dest) = s.doc.table(story, &tp) else { return Ok(false) };
+-    let Some(edit) = plan(dest, src, src_cols, row0, col0, true) else { return Ok(false) };
++    let Some(edit) = plan(dest, src, src_cols, row0, col0, true).filter(|p| !track || matches!(p, Plan::InsertRows)) else { return Ok(false) };
+     apply_plan(s, frag, story, &tp, row0, col0, edit)?;
+     Ok(true)
+ }
+@@ -213,7 +214,11 @@ fn apply_plan(s: &mut Session, frag: &Fragment, story: StoryRef, tp: &Path, row0
+     let src = lone_table(&blocks).ok_or_else(|| CmdError::Failed("the copied table is missing".into()))?;
+     let t = s.doc.table_mut(story, tp)?;
+     let first = match plan {
+-        Plan::InsertRows => insert_source_rows(t, src, row0),
++        Plan::InsertRows => {
++            let first = insert_source_rows(t, src, row0);
++            super::review::put_in(s, story, tp, row0..row0.saturating_add(src.rows.len()))?;
++            first
++        }
+         Plan::Overwrite => overwrite_cells(t, src, row0, col0),
+     };
+     super::table::touch_cells(s, tp)?;
+@@ -233,6 +238,8 @@ fn insert_source_rows(t: &mut Table, src: &Table, at: usize) -> (usize, usize) {
+         .map(|sr| {
+             let mut row = Row { props: template.props.clone(), ..Row::default() };
+             row.props.header = false;
++            // A tracked insertion or deletion is that row's own.
++            (row.props.ins, row.props.del) = (None, None);
+             row.cells = template
+                 .cells
+                 .iter()
+diff --git a/crates/engine/src/cmd/review.rs b/crates/engine/src/cmd/review.rs
+index 8568da3..fddd848 100644
+--- a/crates/engine/src/cmd/review.rs
++++ b/crates/engine/src/cmd/review.rs
+@@ -24,6 +24,7 @@ use changes::{list_changes, nav_change, resolve_all_then, resolve_sel_then, trac
+ pub use comments::resolve_comment_target;
+ pub use comments::{comment_list, comment_range_at_caret};
+ use comments::{comments_change, delete_comment, edit_comment, list_comments, nav_comment, new_comment, reply, resolve_comment};
++pub(crate) use rows::{put_in, put_in_tables, take_out_covered, take_out_tracked, taken_out};
+ use proofing::{all_issues, issue_at, next_issue, suggestions, thesaurus, word_count};
+ 
+ pub fn specs() -> Vec<CommandSpec> {
+diff --git a/crates/engine/src/cmd/review/changes.rs b/crates/engine/src/cmd/review/changes.rs
+index 1f5713f..40194f4 100644
+--- a/crates/engine/src/cmd/review/changes.rs
++++ b/crates/engine/src/cmd/review/changes.rs
+@@ -1209,7 +1209,7 @@ fn row_at(s: &Session, at: &Pos, to: Option<usize>) -> Option<(wordcraft_doc::Pa
+     let marks = &s.doc.table(at.story, &found.0)?.rows.get(found.1)?.props;
+     let p = s.doc.para_at(at)?;
+     let (from, to) = (at.off, to.unwrap_or(at.off));
+-    let theirs = |c: &wordcraft_doc::CharProps| rows::with_its_row(marks, c) || (c.ins.is_none() && c.del.is_none() && c.fmt_change.is_none());
++    let theirs = |c: &wordcraft_doc::CharProps| rows::with_its_row(&s.doc.revisions, marks, c) || (c.ins.is_none() && c.del.is_none() && c.fmt_change.is_none());
+     let mut others =
+         p.run_ranges().filter(|(r, _)| r.start <= to && from <= r.end && (r.start < to || from < r.end)).map(|(_, c)| theirs(c)).peekable();
+     (others.peek().is_none() || others.any(|one| one)).then_some(found)
+@@ -1227,8 +1227,14 @@ fn changes(s: &Session) -> Vec<Change> {
+     }
+     // The row put in or taken out whole the last paragraph was in, and its change's place in the list.
+     let mut whole: Option<(Vec<u32>, wordcraft_doc::props::RowProps, usize)> = None;
++    // The mark of a paragraph before tables put in or taken out with it: told after them, as it joins its paragraph to the
++    // one after them, which it can only once they are gone.
++    let mut held: Option<(wordcraft_doc::Path, Change)> = None;
+     for path in s.doc.para_paths(StoryRef::Body) {
+         let Some(p) = s.doc.para(StoryRef::Body, &path) else { continue };
++        if held.as_ref().is_some_and(|(before, _)| path.0.len() <= before.0.len() || !path.0.starts_with(before.parent())) {
++            out.extend(held.take().map(|(_, change)| change));
++        }
+         if !whole.as_ref().is_some_and(|(row, ..)| path.0.starts_with(row)) {
+             let last = whole.take();
+             if let Some(row) = rows::row_of(&s.doc, StoryRef::Body, &path)
+@@ -1253,7 +1259,7 @@ fn changes(s: &Session) -> Vec<Change> {
+         }
+         // What goes with its row is told with it.
+         let told = |ins: Option<u32>, del: Option<u32>| {
+-            whole.as_ref().is_some_and(|(_, m, _)| rows::with_its_row(m, &wordcraft_doc::CharProps { ins, del, ..Default::default() }))
++            whole.as_ref().is_some_and(|(_, m, _)| rows::with_its_row(&s.doc.revisions, m, &wordcraft_doc::CharProps { ins, del, ..Default::default() }))
+         };
+         // A table's, row's and cell's changes sit at the start of the cell's first paragraph.
+         // At the cell's first paragraph of its own: after a nested table that starts the cell, say.
+@@ -1323,14 +1329,21 @@ fn changes(s: &Session) -> Vec<Change> {
+             let end = mk(&path, p.len());
+             out.push(Change::format(end.clone(), end, ch.rev, fmt_revisions::char_diff(&p.mark)));
+         }
+-        if !told(p.mark.ins, p.mark.del) {
+-            out.extend(mark_change(s, StoryRef::Body, &path));
++        if !told(p.mark.ins, p.mark.del)
++            && let Some(change) = mark_change(s, StoryRef::Body, &path)
++        {
++            if held.is_none() && rows::table_goes_with(&s.doc, &path, &p.mark) {
++                held = Some((path.clone(), change));
++            } else {
++                out.push(change);
++            }
+         }
+         if let Some(ch) = p.section.as_ref().and_then(|x| x.fmt_change.as_ref().map(|ch| (ch.rev, x))) {
+             let end = mk(&path, p.len());
+             out.push(Change { scope: Some(Scope::Section), ..Change::format(end.clone(), end, ch.0, fmt_revisions::section_diff(ch.1)) });
+         }
+     }
++    out.extend(held.map(|(_, change)| change));
+     if let Some(ch) = &s.doc.last_section.fmt_change {
+         let end = s.doc.end_of(StoryRef::Body);
+         let props = fmt_revisions::section_diff(&s.doc.last_section);
+diff --git a/crates/engine/src/cmd/review/rows.rs b/crates/engine/src/cmd/review/rows.rs
+index 3395e00..17dc2cc 100644
+--- a/crates/engine/src/cmd/review/rows.rs
++++ b/crates/engine/src/cmd/review/rows.rs
+@@ -1,13 +1,14 @@
+-//! Whole table rows put in or taken out as tracked changes (`w:ins` and `w:del` in `w:trPr`): accepted or rejected, the
+-//! row goes or stays whole, its text's own marks with it, so that no empty row is left.
++//! Whole table rows put in or taken out as tracked changes (`w:ins` and `w:del` in `w:trPr`), by a person or by Compare:
++//! accepted or rejected, the row goes or stays whole, its text's own marks with it, so that no empty row is left.
+ 
+ use std::sync::Arc;
+ 
+ use wordcraft_doc::props::RowProps;
+-use wordcraft_doc::table::Table;
+-use wordcraft_doc::{Block, Blocks, CharProps, Document, Path, StoryRef};
++use wordcraft_doc::table::{Row, Table};
++use wordcraft_doc::{Block, Blocks, CharProps, Document, Path, Pos, Revision, RevisionKind, StoryRef};
+ 
+ use super::{CmdError, Session};
++use crate::cmd::new_revision;
+ 
+ /// Whether a row put in or taken out goes as the change is accepted (or rejected); `None` for any other row.
+ fn goes(row: &RowProps, accept: bool) -> Option<bool> {
+@@ -32,15 +33,25 @@ pub(super) fn row_prefix((table, row): &(Path, usize)) -> Vec<u32> {
+     table.0.iter().copied().chain(u32::try_from(*row)).collect()
+ }
+ 
+-/// Whether text formatted `c` is part of its row's change: put in with a row put in, taken out with one taken out.
+-pub(super) fn with_its_row(row: &RowProps, c: &CharProps) -> bool {
+-    (row.del.is_some() && c.del.is_some()) || (row.ins.is_some() && c.ins.is_some() && c.del.is_none())
++/// Whether two changes are one person's; one of a revision the document has no record of is anyone's.
++fn one_author(revisions: &[Revision], a: Option<u32>, b: Option<u32>) -> bool {
++    let author = |rev: Option<u32>| rev.and_then(|r| revisions.get(r as usize)).map(|r| &r.author);
++    a.is_some() && b.is_some() && (author(a).is_none() || author(b).is_none() || author(a) == author(b))
+ }
+ 
+-/// Accepts or rejects one row whole.
++/// Whether text formatted `c` is part of its row's change: put in with a row put in, taken out with one taken out, by who
++/// did that. What another person put in or took out in the row is a change of their own.
++pub(super) fn with_its_row(revisions: &[Revision], row: &RowProps, c: &CharProps) -> bool {
++    one_author(revisions, row.del, c.del) || (one_author(revisions, row.ins, c.ins) && c.del.is_none())
++}
++
++/// Accepts or rejects one row whole. Of a row put in and then taken out, rejecting is of its taking out: it is there
++/// again, still put in.
+ pub(super) fn resolve_row(s: &mut Session, story: StoryRef, (table, row): &(Path, usize), accept: bool) -> Result<(), CmdError> {
++    let revisions = s.doc.revisions.clone();
+     let t = s.doc.table_mut(story, table)?;
+-    match t.rows.get(*row).and_then(|r| goes(&r.props, accept)) {
++    let twice = |r: &RowProps| !accept && r.ins.is_some() && r.del.is_some();
++    match t.rows.get(*row).and_then(|r| if twice(&r.props) { Some(false) } else { goes(&r.props, accept) }) {
+         Some(true) => {
+             take_out(t, |at, _| at == *row);
+             if t.rows.is_empty() {
+@@ -50,9 +61,16 @@ pub(super) fn resolve_row(s: &mut Session, story: StoryRef, (table, row): &(Path
+         }
+         Some(false) => {
+             if let Some(r) = t.rows.get_mut(*row) {
+-                let marks = std::mem::take(&mut r.props.ins).is_some();
+-                let out = std::mem::take(&mut r.props.del).is_some();
+-                r.cells.iter_mut().for_each(|c| unmark(&mut c.blocks, marks, out));
++                let ins = if twice(&r.props) { None } else { std::mem::take(&mut r.props.ins) };
++                let del = std::mem::take(&mut r.props.del);
++                each_text(r, &|c| {
++                    if one_author(&revisions, ins, c.ins) {
++                        c.ins = None;
++                    }
++                    if one_author(&revisions, del, c.del) {
++                        c.del = None;
++                    }
++                });
+             }
+         }
+         None => {}
+@@ -60,21 +78,13 @@ pub(super) fn resolve_row(s: &mut Session, story: StoryRef, (table, row): &(Path
+     Ok(())
+ }
+ 
+-/// Takes the marks of its row's change off the text in `blocks`.
+-fn unmark(blocks: &mut Blocks, ins: bool, del: bool) {
+-    let clear = |c: &mut CharProps| {
+-        if ins {
+-            c.ins = None;
+-        }
+-        if del {
+-            c.del = None;
+-        }
+-    };
+-    let mut todo: Vec<&mut Block> = blocks.iter_mut().map(Arc::make_mut).collect();
++/// Changes how the text of `row` is formatted, the tables inside it and every paragraph's mark too.
++fn each_text(row: &mut Row, f: &dyn Fn(&mut CharProps)) {
++    let mut todo: Vec<&mut Block> = row.cells.iter_mut().flat_map(|c| c.blocks.iter_mut()).map(Arc::make_mut).collect();
+     while let Some(b) = todo.pop() {
+         match b {
+             Block::Para(p) => {
+-                p.runs.iter_mut().map(|r| &mut r.props).chain([&mut p.mark]).for_each(clear);
++                p.runs.iter_mut().map(|r| &mut r.props).chain([&mut p.mark]).for_each(f);
+                 p.normalize();
+                 p.touch();
+             }
+@@ -83,6 +93,120 @@ fn unmark(blocks: &mut Blocks, ins: bool, del: bool) {
+     }
+ }
+ 
++/// Marks `rows`, new in a table, put in under revision `rev`, and what they say with them; text taken out where they came
++/// from stays so. A table inside goes with the row it is in.
++fn mark_in<'a>(rows: impl IntoIterator<Item = &'a mut Row>, rev: u32) {
++    for r in rows {
++        (r.props.ins, r.props.del) = (Some(rev), None);
++        each_text(r, &|c| (c.ins, c.fmt_change) = (Some(rev), None));
++        let mut inside: Vec<&mut Block> = r.cells.iter_mut().flat_map(|c| c.blocks.iter_mut()).filter(|b| has_marked(b)).map(Arc::make_mut).collect();
++        while let Some(b) = inside.pop() {
++            let Block::Table(t) = b else { continue };
++            for r in &mut t.rows {
++                (r.props.ins, r.props.del) = (None, None);
++                inside.extend(r.cells.iter_mut().flat_map(|c| c.blocks.iter_mut()).filter(|b| has_marked(b)).map(Arc::make_mut));
++            }
++        }
++    }
++}
++
++/// With Track Changes on, marks the tables among `blocks`, about to be put in the document, as new: rejected, they go.
++pub(crate) fn put_in_tables<'a>(s: &mut Session, blocks: impl IntoIterator<Item = &'a mut Block>) {
++    let mut tables = blocks.into_iter().filter_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).peekable();
++    if s.doc.settings.track_changes && tables.peek().is_some() {
++        let rev = new_revision(s, RevisionKind::Insert);
++        tables.for_each(|t| mark_in(&mut t.rows, rev));
++    }
++}
++
++/// With Track Changes on, marks rows `at` of the table at `table`, just put in it, as new: rejected, they go.
++pub(crate) fn put_in(s: &mut Session, story: StoryRef, table: &Path, at: std::ops::Range<usize>) -> Result<(), CmdError> {
++    if s.doc.settings.track_changes && !at.is_empty() {
++        let rev = new_revision(s, RevisionKind::Insert);
++        mark_in(s.doc.table_mut(story, table)?.rows.get_mut(at).into_iter().flatten(), rev);
++    }
++    Ok(())
++}
++
++/// Whether a row is `author`'s own suggestion through and through: they put it in, and all it says.
++fn all_by(doc: &Document, row: &Row, author: &str) -> bool {
++    let theirs = |rev: Option<u32>| rev.and_then(|r| doc.revisions.get(r as usize)).is_some_and(|r| r.author == author);
++    let mut todo: Vec<&Block> = row.cells.iter().flat_map(|c| &c.blocks).map(|b| &**b).collect();
++    let mut said = theirs(row.props.ins);
++    while let Some(b) = todo.pop().filter(|_| said) {
++        match b {
++            Block::Para(p) => said = p.runs.iter().all(|r| r.len == 0 || theirs(r.props.ins)),
++            Block::Table(t) => todo.extend(t.rows.iter().flat_map(|r| &r.cells).flat_map(|c| &c.blocks).map(|b| &**b)),
++        }
++    }
++    said
++}
++
++/// Takes rows `rows` of the table at `table` out as tracked changes: marked so, with what they say, for whoever reviews
++/// them. A row the same person put in goes at once, as text of theirs does, where nobody else wrote in it; a row taken
++/// out already stays as it is. Whether the table is left.
++pub(crate) fn take_out_tracked(s: &mut Session, story: StoryRef, table: &Path, rows: &[usize]) -> Result<bool, CmdError> {
++    let Some(t) = s.doc.table(story, table) else { return Ok(false) };
++    let there = |at: &&usize| t.rows.get(**at).is_some_and(|r| r.props.del.is_none());
++    let (own, others): (Vec<usize>, Vec<usize>) =
++        rows.iter().filter(there).copied().partition(|at| t.rows.get(*at).is_some_and(|r| all_by(&s.doc, r, &s.author)));
++    if !others.is_empty() {
++        let rev = new_revision(s, RevisionKind::Delete);
++        let t = s.doc.table_mut(story, table)?;
++        for at in others {
++            let Some(r) = t.rows.get_mut(at) else { continue };
++            r.props.del = Some(rev);
++            each_text(r, &|c| c.del = c.del.or(Some(rev)));
++        }
++    }
++    if own.is_empty() {
++        return Ok(true);
++    }
++    let t = s.doc.table_mut(story, table)?;
++    take_out(t, |at, _| own.contains(&at));
++    let left = !t.rows.is_empty();
++    if !left {
++        s.doc.remove_block(story, table)?;
++        s.doc.ensure_nonempty();
++    }
++    Ok(left)
++}
++
++/// Whether the paragraph at `path` of the body, its mark `mark` put in or taken out, is followed by a table put in or taken
++/// out whole.
++pub(super) fn table_goes_with(doc: &Document, path: &Path, mark: &CharProps) -> bool {
++    let of = |r: &Row| if mark.del.is_some() { r.props.del.is_some() } else { mark.ins.is_some() && r.props.ins.is_some() };
++    doc.table(StoryRef::Body, &path.with_last(path.last().saturating_add(1))).is_some_and(|t| t.rows.iter().all(of))
++}
++
++/// Whether every row of the table at `table` is taken out already.
++pub(crate) fn taken_out(doc: &Document, story: StoryRef, table: &Path) -> bool {
++    doc.table(story, table).is_some_and(|t| t.rows.iter().all(|r| r.props.del.is_some()))
++}
++
++/// The tables `a..b` covers whole taken out row by row, before the text of `a..b` is: accepted, a table goes with it, and
++/// no empty one is left. Where the ends are then, and whether any row was marked or went.
++pub(crate) fn take_out_covered(s: &mut Session, a: &Pos, b: &Pos) -> Result<(Pos, Pos, bool), CmdError> {
++    let (mut from, mut to) = (a.clone(), b.clone());
++    let tables: Vec<Path> = s.doc.covered_tables(a, b).into_iter().filter(|t| !taken_out(&s.doc, a.story, t)).collect();
++    for table in tables.iter().rev() {
++        let count = s.doc.table(a.story, table).map_or(0, |t| t.rows.len());
++        if take_out_tracked(s, a.story, table, &(0..count).collect::<Vec<_>>())? {
++            continue;
++        }
++        // The table was this person's own, and went: what was after it is a block nearer.
++        let level = table.0.len().saturating_sub(1);
++        for end in [&mut from, &mut to] {
++            if end.path.0.starts_with(&table.0) {
++                *end = Pos { story: a.story, path: table.clone(), off: 0 };
++            } else if end.path.0.starts_with(table.parent()) && end.path.0.get(level) > table.0.get(level) {
++                end.path.0.get_mut(level).into_iter().for_each(|at| *at = at.saturating_sub(1));
++            }
++        }
++    }
++    Ok((s.doc.clamp(&from), s.doc.clamp(&to), !tables.is_empty()))
++}
++
+ /// Accepts or rejects every row of the document put in or taken out, before the text left in it is. Whether any went.
+ pub(super) fn resolve_rows(doc: &mut Document, accept: bool) -> bool {
+     let mut gone = in_blocks(&mut doc.body, accept);
+diff --git a/crates/engine/src/cmd/table/clear.rs b/crates/engine/src/cmd/table/clear.rs
+index 2412366..f5de7c9 100644
+--- a/crates/engine/src/cmd/table/clear.rs
++++ b/crates/engine/src/cmd/table/clear.rs
+@@ -128,9 +128,8 @@ pub(super) fn text_spans(s: &Session, story: StoryRef, prefixes: &[Vec<u32>]) ->
+ 
+ /// Before a table deletion removes the text `spans`: refuse when that deletes a content control
+ /// locked against deletion or edits content locked against editing (#1329). With Track Changes
+-/// on, text not yet deleted is marked deleted instead and the structure stays (like Word deleting
+-/// a table with tracking on; the model has no tracked row or column deletion), returning the
+-/// result. With no text at all (an empty table, or one whose deletion was accepted) there is
++/// on, text not yet deleted is marked deleted instead and the structure stays (the model has no
++/// tracked column deletion; rows go by [`guard_rows`]), returning the result. With no text at all (an empty table, or one whose deletion was accepted) there is
+ /// nothing for Reject All to restore and the structure goes as without tracking; with only text
+ /// already marked deleted, nothing changes (removing it would lose what Reject All restores).
+ pub(super) fn guard_delete(s: &mut Session, spans: &[(Pos, Pos)]) -> Result<Option<Value>, CmdError> {
+@@ -158,6 +157,26 @@ pub(super) fn guard_delete(s: &mut Session, spans: &[(Pos, Pos)]) -> Result<Opti
+     sel_result(s).map(Some)
+ }
+ 
++/// Before Delete Rows or Delete Table takes `rows` of the table at `tp`: refuse as [`guard_delete`] does. With Track Changes
++/// on, the rows are taken out as tracked changes, and the caret goes to the first of them; the result is returned.
++pub(super) fn guard_rows(s: &mut Session, tp: &Path, rows: &[usize]) -> Result<Option<Value>, CmdError> {
++    let story = s.sel.focus.story;
++    let prefixes: Vec<Vec<u32>> = rows.iter().map(|r| tp.0.iter().copied().chain([*r as u32]).collect()).collect();
++    for (a, b) in &text_spans(s, story, &prefixes) {
++        crate::cmd::controls::check_delete(s, a, b)?;
++    }
++    if !s.doc.settings.track_changes {
++        return Ok(None);
++    }
++    if s.doc.table(story, tp).is_some_and(|t| rows.iter().all(|r| t.rows.get(*r).is_none_or(|r| r.props.del.is_some()))) {
++        let msg = "The table's text is already marked deleted; accept or reject the change first.";
++        s.status = msg.to_string();
++        return Err(CmdError::Failed(msg.to_string()));
++    }
++    crate::cmd::review::take_out_tracked(s, story, tp, rows)?;
++    super::layout::fix_caret(s, tp, rows.first().copied().unwrap_or(0), 0).map(Some)
++}
++
+ /// Whether `a..b` holds text: any text, or (`live`) text that isn't a tracked deletion.
+ fn has_text(s: &Session, a: &Pos, b: &Pos, live: bool) -> bool {
+     s.doc.paths_between(a, b).iter().any(|path| {
+diff --git a/crates/engine/src/cmd/table/convert.rs b/crates/engine/src/cmd/table/convert.rs
+index 034e2dc..02c00f2 100644
+--- a/crates/engine/src/cmd/table/convert.rs
++++ b/crates/engine/src/cmd/table/convert.rs
+@@ -483,8 +483,10 @@ pub(super) fn quick_table(s: &mut Session, v: &Value) -> CmdResult {
+     }
+     let story = s.sel.focus.story;
+     let at = crate::cmd::delete_selection(s)?;
+-    let new = s.doc.split_paragraph(&at)?;
+-    s.doc.insert_block(story, &new.path, Block::Table(t))?;
++    let new = crate::cmd::split_for_block(s, &at)?;
++    let mut table = Block::Table(t);
++    crate::cmd::review::put_in_tables(s, [&mut table]);
++    s.doc.insert_block(story, &new.path, table)?;
+     let mut first = new.path.0.clone();
+     first.extend([0, 0, 0]);
+     s.sel = Selection::caret(Pos { story, path: Path(first), off: 0 });
+diff --git a/crates/engine/src/cmd/table/structure.rs b/crates/engine/src/cmd/table/structure.rs
+index bb5e293..ec5a3c8 100644
+--- a/crates/engine/src/cmd/table/structure.rs
++++ b/crates/engine/src/cmd/table/structure.rs
+@@ -1,5 +1,5 @@
+ use super::cells::{cell, selected_cells};
+-use super::clear::{cell_prefix, guard_delete, text_spans};
++use super::clear::{cell_prefix, guard_delete, guard_rows, text_spans};
+ use super::layout::{fix_caret, sync_cell_widths};
+ use super::{Block, CmdError, CmdResult, Paragraph, Pos, Selection, Session, Value, json, p, sel_result};
+ use wordcraft_doc::Path;
+@@ -9,11 +9,16 @@ pub(in crate::cmd) fn row(s: &mut Session, below: bool) -> CmdResult {
+     let (tp, r, c) = cell(s)?;
+     let cells = selected_cells(s);
+     let n = cells.iter().map(|x| x.0).collect::<std::collections::BTreeSet<_>>().len().max(1);
+-    let t = s.doc.table_mut(s.sel.focus.story, &tp)?;
++    let story = s.sel.focus.story;
++    let at = if below { r + 1 } else { r };
++    let t = s.doc.table_mut(story, &tp)?;
++    let before = t.rows.len();
+     for _ in 0..n {
+-        t.insert_row(if below { r + 1 } else { r }, r);
++        t.insert_row(at, r);
+     }
+-    fix_caret(s, &tp, if below { r + 1 } else { r }, c)
++    let added = t.rows.len() - before;
++    crate::cmd::review::put_in(s, story, &tp, at..at + added)?;
++    fix_caret(s, &tp, at, c)
+ }
+ 
+ /// Insert Left / Right: a column beside the caret's cell; the caret goes into it.
+@@ -43,9 +48,8 @@ pub(super) fn del_row(s: &mut Session, _: &Value) -> CmdResult {
+     if rows.len() >= s.doc.table(story, &tp).map_or(0, |t| t.rows.len()) {
+         return del_table(s, &Value::Null);
+     }
+-    let prefixes: Vec<Vec<u32>> = rows.iter().map(|rr| tp.0.iter().copied().chain([*rr as u32]).collect()).collect();
+-    let spans = text_spans(s, story, &prefixes);
+-    if let Some(done) = guard_delete(s, &spans)? {
++    let rows: Vec<usize> = rows.into_iter().collect();
++    if let Some(done) = guard_rows(s, &tp, &rows)? {
+         return Ok(done);
+     }
+     let t = s.doc.table_mut(story, &tp)?;
+@@ -125,8 +129,8 @@ pub(in crate::cmd) fn selected_table(s: &Session) -> Option<Path> {
+ pub(in crate::cmd) fn delete_table_at(s: &mut Session, tp: &Path) -> CmdResult {
+     let tp = tp.clone();
+     let story = s.sel.focus.story;
+-    let spans = text_spans(s, story, std::slice::from_ref(&tp.0));
+-    if let Some(done) = guard_delete(s, &spans)? {
++    let rows: Vec<usize> = (0..s.doc.table(story, &tp).map_or(0, |t| t.rows.len())).collect();
++    if let Some(done) = guard_rows(s, &tp, &rows)? {
+         return Ok(done);
+     }
+     s.doc.remove_block(story, &tp)?;
+diff --git a/crates/engine/src/cmd/table_draw.rs b/crates/engine/src/cmd/table_draw.rs
+index 259af94..067c576 100644
+--- a/crates/engine/src/cmd/table_draw.rs
++++ b/crates/engine/src/cmd/table_draw.rs
+@@ -141,8 +141,10 @@ fn draw_table(s: &mut Session, v: &Value, l: &DocLayout, page: usize, start: (f3
+         row.props.height_rule = HeightRule::AtLeast;
+     }
+     // Before the paragraph when the stroke starts at its beginning (or it's empty), else after it.
+-    let at = if pos.off == 0 || len == 0 { pos.path.clone() } else { s.doc.split_paragraph(&Pos { off: len, ..pos.clone() })?.path };
+-    s.doc.insert_block(pos.story, &at, Block::Table(t))?;
++    let at = if pos.off == 0 || len == 0 { pos.path.clone() } else { super::split_for_block(s, &Pos { off: len, ..pos.clone() })?.path };
++    let mut table = Block::Table(t);
++    super::review::put_in_tables(s, [&mut table]);
++    s.doc.insert_block(pos.story, &at, table)?;
+     let mut first = at.0.clone();
+     first.extend([0, 0, 0]);
+     s.sel = Selection::caret(Pos { story: pos.story, path: Path(first), off: 0 });
+diff --git a/crates/engine/src/cmd/text/autoformat.rs b/crates/engine/src/cmd/text/autoformat.rs
+index 3b76068..5946bdf 100644
+--- a/crates/engine/src/cmd/text/autoformat.rs
++++ b/crates/engine/src/cmd/text/autoformat.rs
+@@ -422,8 +422,7 @@ fn delete_typed_line(s: &mut Session, at: &Pos) -> Result<Pos, CmdError> {
+ /// Replace the "+---+" characters with a one-row table across the text width, each column as
+ /// wide as its share of the hyphens; the emptied paragraph stays after the table and the caret
+ /// goes into the first cell. With Track Changes on, the characters are marked deleted (or
+-/// removed, when this author typed them); the table is inserted untracked, as Insert › Table
+-/// inserts one.
++/// removed, when this author typed them) and the table is an insertion, as Insert › Table's is.
+ pub(super) fn apply_table_line(s: &mut Session, at: &Pos, cols: &[usize]) -> Result<(), CmdError> {
+     let total = cols.iter().sum::<usize>().max(1) as f32;
+     let block = at.path.0.first().copied().unwrap_or(0) as usize;
+@@ -439,7 +438,9 @@ pub(super) fn apply_table_line(s: &mut Session, at: &Pos, cols: &[usize]) -> Res
+         }
+     }
+     delete_typed_line(s, at)?;
+-    s.doc.insert_block(at.story, &at.path, Block::Table(t))?;
++    let mut table = Block::Table(t);
++    crate::cmd::review::put_in_tables(s, [&mut table]);
++    s.doc.insert_block(at.story, &at.path, table)?;
+     let mut first = at.path.0.clone();
+     first.extend([0, 0, 0]);
+     s.sel = Selection::caret(Pos { story: at.story, path: Path(first), off: 0 });
+diff --git a/crates/engine/src/cmd/text/enter_tab.rs b/crates/engine/src/cmd/text/enter_tab.rs
+index 4ce59c4..d8a7143 100644
+--- a/crates/engine/src/cmd/text/enter_tab.rs
++++ b/crates/engine/src/cmd/text/enter_tab.rs
+@@ -195,6 +195,8 @@ pub(super) fn tab(s: &mut Session, _: &Value) -> CmdResult {
+         if nr >= t.rows.len() {
+             let t = s.doc.table_mut(story, &tpath)?;
+             t.insert_row(nr, r);
++            let end = t.rows.len();
++            crate::cmd::review::put_in(s, story, &tpath, nr..end)?;
+         }
+         let mut path = tpath.0.clone();
+         path.extend([nr as u32, nc as u32, 0]);
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index ffaf5c6..dd86d1a 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -28,6 +28,7 @@ mod paragraph_sort;
+ mod paste_table_in_cell;
+ mod revision_checks;
+ mod table_sort;
++mod tracked_rows;
+ mod typing;
+ mod wordart;
+ 
+diff --git a/crates/engine/src/tests/paste_table_in_cell.rs b/crates/engine/src/tests/paste_table_in_cell.rs
+index 643f001..d1761c1 100644
+--- a/crates/engine/src/tests/paste_table_in_cell.rs
++++ b/crates/engine/src/tests/paste_table_in_cell.rs
+@@ -338,10 +338,10 @@ fn what_cannot_be_laid_over_the_cells_nests_as_before() {
+     }
+     copy(&mut s, table("s", 1, 1));
+     nests(&mut s);
+-    // Track Changes on.
+-    let mut s = dest(1, 0);
++    // Cells overwritten with Track Changes on (rows put in are tracked: `tracked_rows`).
++    let mut s = dest(1, 1);
+     s.doc.settings.track_changes = true;
+-    copy(&mut s, table("s", 3, 3));
++    copy(&mut s, table("s", 2, 2));
+     nests(&mut s);
+ }
+ 
+diff --git a/crates/engine/src/tests/revision_checks.rs b/crates/engine/src/tests/revision_checks.rs
+index 2b9eedc..2100cad 100644
+--- a/crates/engine/src/tests/revision_checks.rs
++++ b/crates/engine/src/tests/revision_checks.rs
+@@ -249,18 +249,21 @@ fn tracked_unlink_keeps_the_result_as_plain_text() {
+ }
+ 
+ #[test]
+-fn tracked_delete_table_removes_a_table_with_no_live_text() {
+-    // Delete, Accept All (an empty grid is left), Delete again: the table goes.
++fn tracked_delete_table_removes_a_table_of_ones_own_and_marks_another() {
++    // Delete, Accept All: no empty grid is left.
+     let mut s = table_session();
+     run(&mut s, "review.trackChanges", json!({"value": true}));
+     run(&mut s, "table.deleteTable", json!({}));
+     run(&mut s, "review.acceptAll", json!({}));
+-    assert!(table(&s).is_some());
+-    caret_in(&mut s, 0, 0, 0);
+-    run(&mut s, "table.deleteTable", json!({}));
+-    assert!(table(&s).is_none(), "an empty table can't be deleted under Track Changes");
++    assert!(table(&s).is_none());
+     assert!(s.doc.revisions.is_empty(), "no unused revision");
+-    // A fresh empty table too.
++    // A table without words that was there before is marked too: rejecting brings it back.
++    let mut s = Session::new(wordcraft_doc::Document::new());
++    run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
++    run(&mut s, "review.trackChanges", json!({"value": true}));
++    run(&mut s, "table.deleteTable", json!({}));
++    assert!(table(&s).is_some_and(|t| t.rows.iter().all(|r| r.props.del.is_some())));
++    // One this author put in goes at once.
+     let mut s = Session::new(wordcraft_doc::Document::new());
+     run(&mut s, "review.trackChanges", json!({"value": true}));
+     run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
+diff --git a/crates/engine/src/tests/tracked_rows.rs b/crates/engine/src/tests/tracked_rows.rs
+new file mode 100644
+index 0000000..ceb6c74
+--- /dev/null
++++ b/crates/engine/src/tests/tracked_rows.rs
+@@ -0,0 +1,240 @@
++//! Rows a person puts in a table or takes out of it with Track Changes on are changes themselves, whatever they were put in
++//! or taken out by: accepted, the document is what the same steps give with it off; rejected, what it was before.
++
++use serde_json::{Value, json};
++use wordcraft_doc::props::VMerge;
++use wordcraft_doc::{Block, Path, Pos, StoryRef, Table};
++
++use crate::{Selection, Session};
++
++fn run(s: &mut Session, id: &str, v: Value) -> Value {
++    s.run(id, &v).unwrap_or_else(|e| panic!("{id}: {e:?}"))
++}
++
++fn at(path: &[u32], off: usize) -> Pos {
++    Pos { story: StoryRef::Body, path: Path(path.to_vec()), off }
++}
++
++/// "before", a table of three rows and two columns (a1 b1 …) whose first column's last two cells are one, "after".
++fn document() -> Session {
++    let mut s = plain_document();
++    let Some(Block::Table(t)) = s.doc.body.get_mut(1).map(std::sync::Arc::make_mut) else { panic!("no table") };
++    t.rows[1].cells[0].props.vmerge = VMerge::Restart;
++    t.rows[2].cells[0].props.vmerge = VMerge::Continue;
++    t.rows[2].cells[0].blocks = wordcraft_doc::Cell::empty().blocks;
++    s
++}
++
++/// The same with no cells merged.
++fn plain_document() -> Session {
++    let mut s = Session::new(wordcraft_doc::Document::from_text("before\nafter"));
++    let mut t = Table::new(3, 2, 200.0);
++    for (r, row) in t.rows.iter_mut().enumerate() {
++        for (c, cell) in row.cells.iter_mut().enumerate() {
++            let props = cell.props.clone();
++            *cell = wordcraft_doc::Cell::with_text(&format!("{}{}", ["a", "b"][c], r + 1));
++            cell.props = props;
++        }
++    }
++    s.doc.insert_block(StoryRef::Body, &Path::top(1), Block::Table(t)).unwrap();
++    s.author = "Ana".into();
++    s
++}
++
++fn table(s: &Session, block: usize) -> &Table {
++    s.doc.body[block].as_table().unwrap_or_else(|| panic!("no table at {block}: {:?}", s.doc.plain_text(StoryRef::Body)))
++}
++
++/// Kinds of the changes, as the reviewer goes through them.
++fn kinds(s: &mut Session) -> Vec<String> {
++    run(s, "review.changes", json!({})).as_array().unwrap().iter().map(|c| c["kind"].as_str().unwrap().to_string()).collect()
++}
++
++/// What a person does, from a caret or a selection on.
++struct Did {
++    what: &'static str,
++    from: (Pos, Pos),
++    steps: Vec<(&'static str, Value)>,
++    /// The changes it makes, each kind once in a row.
++    told: &'static [&'static str],
++}
++
++fn did(what: &'static str, from: (&[u32], usize), to: (&[u32], usize), steps: &[(&'static str, Value)], told: &'static [&'static str]) -> Did {
++    Did { what, from: (at(from.0, from.1), at(to.0, to.1)), steps: steps.to_vec(), told }
++}
++
++#[test]
++fn accepted_they_are_as_without_tracking_and_rejected_as_before() {
++    let none = || json!({});
++    let caret = |path: &'static [u32]| ((path, 0), (path, 0));
++    let (first, last) = (caret(&[1, 0, 0, 0]), caret(&[1, 2, 1, 0]));
++    let copied = [("table.selectRow", none()), ("edit.copy", none()), ("caret.set", json!({"pos": {"story": "body", "path": [1, 1, 0, 0], "off": 0}})), ("edit.paste", none())];
++    let all = [
++        did("above", first.0, first.1, &[("table.insertRowAbove", none())], &["insert"]),
++        did("below, inside merged cells", (&[1, 1, 1, 0], 0), (&[1, 1, 1, 0], 0), &[("table.insertRowBelow", none())], &["insert"]),
++        did("two at once", (&[1, 0, 0, 0], 0), (&[1, 1, 1, 0], 0), &[("table.insertRowBelow", none())], &["insert"]),
++        did("by Tab at the end, with words", last.0, last.1, &[("text.tab", none()), ("text.insert", json!({"text": "new"}))], &["insert"]),
++        did("copied and pasted", first.0, first.1, &copied, &["insert"]),
++        did("the first out", first.0, first.1, &[("table.deleteRow", none())], &["delete"]),
++        did("the first of merged cells out", (&[1, 1, 1, 0], 0), (&[1, 1, 1, 0], 0), &[("table.deleteRow", none())], &["delete"]),
++        did("two out", (&[1, 1, 0, 0], 0), (&[1, 2, 1, 0], 0), &[("table.deleteRow", none())], &["delete"]),
++        did("the table out", first.0, first.1, &[("table.deleteTable", none())], &["delete"]),
++        did("the table cut", first.0, first.1, &[("table.selectTable", none()), ("edit.cut", none())], &["delete"]),
++        did("the table among text out", (&[0], 3), (&[2], 2), &[("text.delete", none())], &["delete"]),
++        did("the table and what is after it", (&[1, 0, 0, 0], 0), (&[2], 5), &[("text.delete", none())], &["delete"]),
++        did("a new table", (&[0], 0), (&[0], 0), &[("insert.table", json!({"rows": 2, "cols": 2})), ("text.insert", json!({"text": "x"}))], &["insert"]),
++        did("a new table inside a paragraph", (&[0], 3), (&[0], 3), &[("insert.table", json!({"rows": 1, "cols": 1}))], &["insert"]),
++        did("a new table after all", (&[2], 5), (&[2], 5), &[("insert.table", json!({"rows": 1, "cols": 2}))], &["insert"]),
++        did("a table in a cell", last.0, last.1, &[("insert.table", json!({"rows": 2, "cols": 1}))], &["insert"]),
++        did(
++            "a table copied elsewhere",
++            first.0,
++            first.1,
++            &[("table.selectTable", none()), ("edit.copy", none()), ("caret.set", json!({"pos": {"story": "body", "path": [2], "off": 5}})), ("edit.paste", none())],
++            &["insert"],
++        ),
++    ];
++    for Did { what, from, steps, told } in all {
++        let start = || {
++            // Rows are pasted among others only where no cells are merged.
++            let mut s = if what == "copied and pasted" { plain_document() } else { document() };
++            s.sel = Selection { anchor: from.0.clone(), focus: from.1.clone() };
++            s
++        };
++        let mut plain = start();
++        let mut s = start();
++        run(&mut s, "review.trackChanges", json!({"value": true}));
++        let before = s.doc.body.clone();
++        for (id, v) in &steps {
++            run(&mut plain, id, v.clone());
++            run(&mut s, id, v.clone());
++        }
++        let mut seen = kinds(&mut s);
++        seen.dedup();
++        assert_eq!(seen, told, "{what}");
++        // As a file keeps it, too.
++        let kept = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
++        let marks = |body: &wordcraft_doc::Blocks| -> Vec<(bool, bool)> {
++            body.iter().filter_map(|b| b.as_table()).flat_map(|t| &t.rows).map(|r| (r.props.ins.is_some(), r.props.del.is_some())).collect()
++        };
++        assert_eq!(marks(&kept.body), marks(&s.doc.body), "{what}: the rows as saved");
++        for (end, want) in [("review.acceptAll", &plain.doc.body), ("review.rejectAll", &before)] {
++            run(&mut s, end, none());
++            assert!(&s.doc.body == want, "{what}: {end} gives {:?}", s.doc.plain_text(StoryRef::Body));
++            assert!(s.doc.revisions.is_empty(), "{what}: {end}");
++            run(&mut s, "edit.undo", none());
++        }
++        // One by one, too.
++        for (end, want) in [("review.accept", &plain.doc.body), ("review.reject", &before)] {
++            let marked = s.doc.clone();
++            for _ in 0..12 {
++                if kinds(&mut s).is_empty() {
++                    break;
++                }
++                run(&mut s, "caret.docStart", none());
++                run(&mut s, "review.nextChange", none());
++                run(&mut s, end, none());
++            }
++            assert!(&s.doc.body == want, "{what}: {end}, each, gives {:?}", s.doc.plain_text(StoryRef::Body));
++            s.doc = marked;
++        }
++        while s.doc.body != before {
++            assert!(s.run("edit.undo", &none()).is_ok(), "{what}: undone");
++        }
++    }
++}
++
++/// One step puts back what one step did.
++#[test]
++fn a_row_put_in_or_taken_out_is_undone_in_one_step() {
++    for id in ["table.insertRowAbove", "table.insertRowBelow", "table.deleteRow", "table.deleteTable"] {
++        let mut s = document();
++        run(&mut s, "review.trackChanges", json!({"value": true}));
++        s.sel = Selection::caret(at(&[1, 1, 1, 0], 0));
++        let before = s.doc.body.clone();
++        run(&mut s, id, json!({}));
++        assert_ne!(s.doc.body, before);
++        run(&mut s, "edit.undo", json!({}));
++        assert_eq!(s.doc.body, before, "{id}");
++    }
++}
++
++/// A row of one's own goes at once, unless another wrote in it: what they wrote is not taken away unseen.
++#[test]
++fn a_row_of_ones_own_goes_and_one_another_wrote_in_is_marked() {
++    let mut s = document();
++    run(&mut s, "review.trackChanges", json!({"value": true}));
++    s.sel = Selection::caret(at(&[1, 0, 0, 0], 0));
++    run(&mut s, "table.insertRowBelow", json!({}));
++    run(&mut s, "text.insert", json!({"text": "mine"}));
++    let one = s.doc.clone();
++    run(&mut s, "table.deleteRow", json!({}));
++    assert_eq!(table(&s, 1).rows.len(), 3);
++    assert!(kinds(&mut s).is_empty());
++
++    s.doc = one;
++    s.sel = Selection::caret(at(&[1, 1, 1, 0], 0));
++    s.author = "Ben".into();
++    run(&mut s, "text.insert", json!({"text": "theirs"}));
++    s.author = "Ana".into();
++    s.sel = Selection::caret(at(&[1, 1, 0, 0], 0));
++    run(&mut s, "table.deleteRow", json!({}));
++    assert_eq!(table(&s, 1).rows.len(), 4, "still there, taken out");
++    run(&mut s, "review.reject", json!({}));
++    let row = &table(&s, 1).rows[1];
++    assert!(row.props.del.is_none() && s.doc.plain_text(StoryRef::Body).contains("mine") && s.doc.plain_text(StoryRef::Body).contains("theirs"));
++}
++
++/// What one person did in another's row is a change of its own.
++#[test]
++fn each_persons_part_of_a_row_is_theirs() {
++    // Ben writes in Ana's row; Ana's row accepted, his words are still to be.
++    let mut s = document();
++    run(&mut s, "review.trackChanges", json!({"value": true}));
++    s.sel = Selection::caret(at(&[1, 0, 0, 0], 0));
++    run(&mut s, "table.insertRowBelow", json!({}));
++    s.author = "Ben".into();
++    run(&mut s, "text.insert", json!({"text": "theirs"}));
++    assert_eq!(kinds(&mut s), ["insert", "insert"]);
++    s.sel = Selection::caret(at(&[1, 1, 1, 0], 0));
++    run(&mut s, "review.accept", json!({}));
++    let row = &table(&s, 1).rows[1];
++    assert!(row.props.ins.is_none(), "the row is in");
++    assert!(row.cells[0].blocks[0].as_para().unwrap().runs.iter().all(|r| r.props.ins.is_some()), "his words are still a change");
++
++    // Ben takes Ana's row out; that rejected, it is there again as she put it in.
++    let mut s = document();
++    run(&mut s, "review.trackChanges", json!({"value": true}));
++    s.sel = Selection::caret(at(&[1, 0, 0, 0], 0));
++    run(&mut s, "table.insertRowBelow", json!({}));
++    run(&mut s, "text.insert", json!({"text": "hers"}));
++    s.author = "Ben".into();
++    run(&mut s, "table.deleteRow", json!({}));
++    assert_eq!(kinds(&mut s), ["delete"]);
++    s.sel = Selection::caret(at(&[1, 1, 1, 0], 0));
++    run(&mut s, "review.reject", json!({}));
++    assert_eq!(kinds(&mut s), ["insert"]);
++    assert!(s.doc.final_text(StoryRef::Body).contains("hers"));
++    run(&mut s, "review.rejectAll", json!({}));
++    assert_eq!(table(&s, 1).rows.len(), 3);
++}
++
++/// A row pasted above one taken out is not taken out with it.
++#[test]
++fn a_row_pasted_beside_a_marked_one_has_its_own_mark() {
++    for track in [true, false] {
++        let mut s = plain_document();
++        s.sel = Selection::caret(at(&[1, 0, 0, 0], 0));
++        run(&mut s, "table.selectRow", json!({}));
++        run(&mut s, "edit.copy", json!({}));
++        s.column = None;
++        run(&mut s, "review.trackChanges", json!({"value": true}));
++        s.sel = Selection::caret(at(&[1, 0, 0, 0], 0));
++        run(&mut s, "table.deleteRow", json!({}));
++        run(&mut s, "review.trackChanges", json!({"value": track}));
++        s.sel = Selection::caret(at(&[1, 0, 0, 0], 0));
++        run(&mut s, "edit.paste", json!({}));
++        let rows = &table(&s, 1).rows;
++        assert_eq!((rows.len(), rows[0].props.ins.is_some(), rows[0].props.del.is_some(), rows[1].props.del.is_some()), (4, track, false, true));
++    }
++}
+diff --git a/crates/engine/src/tests/typing.rs b/crates/engine/src/tests/typing.rs
+index 4fc0883..a962eba 100644
+--- a/crates/engine/src/tests/typing.rs
++++ b/crates/engine/src/tests/typing.rs
+@@ -942,10 +942,9 @@ fn a_tracked_table_line_keeps_its_characters_as_a_deletion() {
+     assert_eq!(s.doc.body.iter().filter(|b| b.as_para().is_none()).count(), 1, "{:?}", paras(&s));
+     run(&mut s, "edit.undo", json!({}));
+     run(&mut s, "review.rejectAll", json!({}));
+-    assert!(s.doc.body.get(1).and_then(|b| b.as_para()).is_some_and(|p| p.text == "+--+------+"));
+-    // The table was inserted untracked, so Reject All keeps it before the characters.
+-    assert_eq!(s.doc.body.len(), 2, "{:?}", paras(&s));
+-    assert!(matches!(s.doc.body.first().map(|b| &**b), Some(wordcraft_doc::Block::Table(_))));
++    assert!(s.doc.body.first().and_then(|b| b.as_para()).is_some_and(|p| p.text == "+--+------+"));
++    // The table was an insertion, so Reject All takes it away.
++    assert_eq!(s.doc.body.len(), 1, "{:?}", paras(&s));
+ }
+ 
+ #[test]

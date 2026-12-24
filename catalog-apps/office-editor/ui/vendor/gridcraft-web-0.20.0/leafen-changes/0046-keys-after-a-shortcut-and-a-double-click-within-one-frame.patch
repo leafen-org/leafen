@@ -1,0 +1,172 @@
+diff --git a/crates/ui-egui/src/formula_bar.rs b/crates/ui-egui/src/formula_bar.rs
+index 995858b..bda3938 100644
+--- a/crates/ui-egui/src/formula_bar.rs
++++ b/crates/ui-egui/src/formula_bar.rs
+@@ -511,7 +511,18 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font:
+         let ends = |e: &egui::Event| {
+             matches!(e, egui::Event::Key { key: Enter | Tab | Escape | ArrowUp | ArrowDown | ArrowLeft | ArrowRight, pressed: true, .. })
+         };
+-        app.hold_keys_after(ui.ctx(), ends);
++        // Tab may turn what is typed before it into Python code (`=PY`), and is taken before this pass's
++        // text goes in: with text before it, it waits for the next pass, and the keys after it with it.
++        let tab_after_text = ui.input(|i| {
++            let first = i.events.iter().position(ends)?;
++            let tab = matches!(i.events.get(first)?, egui::Event::Key { key: Tab, .. });
++            let text = i.events.iter().take(first).any(|e| matches!(e, egui::Event::Text(_) | egui::Event::Paste(_) | egui::Event::Ime(_)));
++            (tab && text).then_some(first)
++        });
++        match tab_after_text {
++            Some(first) => app.hold_keys_where(ui.ctx(), |n| n >= first),
++            None => app.hold_keys_after(ui.ctx(), ends),
++        }
+     }
+     let EditorKeyOutcome { action, arrow, cancel, to_python } = editor_shortcuts(app, ui, id, &mut ed, mine, has_focus);
+     // The text widget.
+@@ -901,6 +912,10 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
+             caret = Some(ed.caret);
+         }
+     }
++    // Esc ends the edit: the keys typed after it, in the same pass too, go to the grid it gives back.
++    if !blocked {
++        app.hold_keys_after(ui.ctx(), |ev| matches!(python_key(ev), Some(PythonKey::Cancel)));
++    }
+     let name = app.ui.language.tr("Formula Bar").to_string();
+     let stop = |ev: &egui::Event| python_key(ev).is_some();
+     let options = FieldOptions {
+@@ -923,7 +938,10 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
+         Some(PythonKey::Commit) => {
+             app.commit_python_edit();
+         }
+-        Some(PythonKey::Cancel) => app.cancel_edit(),
++        Some(PythonKey::Cancel) => {
++            app.cancel_edit();
++            SheetApp::drop_keys(ui.ctx());
++        }
+         Some(PythonKey::Leave) => app.toggle_python_mode(),
+         None => {}
+     }
+diff --git a/crates/ui-egui/src/grid/interact.rs b/crates/ui-egui/src/grid/interact.rs
+index dcd7e84..5b4e96b 100644
+--- a/crates/ui-egui/src/grid/interact.rs
++++ b/crates/ui-egui/src/grid/interact.rs
+@@ -228,6 +228,13 @@ pub(super) fn interact(app: &mut SheetApp, ui: &mut egui::Ui, resp: &egui::Respo
+         return;
+     }
+ 
++    // A double click whose presses came within one frame, which are handed out one a pass: the first one's release, which
++    // this pass would have been, comes first, or the second would be no press at all.
++    if resp.double_clicked() && app.grid.drag == Drag::Select {
++        app.grid.drag = Drag::None;
++        format_painter_apply(app);
++    }
++
+     // Press: choose the interaction mode before pointer movement is applied.
+     if resp.drag_started() || (primary_clicked && app.grid.drag == Drag::None) {
+         handle_press(app, &input);
+diff --git a/crates/ui-egui/src/grid/keyboard.rs b/crates/ui-egui/src/grid/keyboard.rs
+index e81f760..705befd 100644
+--- a/crates/ui-egui/src/grid/keyboard.rs
++++ b/crates/ui-egui/src/grid/keyboard.rs
+@@ -184,16 +184,17 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
+ 
+ /// Once a key has opened an edit (typed text, F2, Ctrl+Enter, Backspace), the grid's keys end for
+ /// this pass: the ones after it, `rest`, go to the editor in the next, instead of the next letter
+-/// starting an edit over the one it opened. After a shortcut they are dropped, its own text with
+-/// them (Alt+= types `=`), as they were before an edit was open. Says whether an edit is open.
++/// starting an edit over the one it opened. After a shortcut that opened it (Ctrl+; and its date)
++/// its own text is dropped first (Alt+= types `=`), what comes until another key is pressed. Says
++/// whether an edit is open.
+ fn keys_to_the_editor(app: &mut SheetApp, ctx: &egui::Context, rest: &[(usize, egui::Event)], shortcut_ran: bool) -> bool {
+     if app.editor.is_none() {
+         return false;
+     }
+-    if !shortcut_ran {
+-        let rest: Vec<usize> = rest.iter().map(|(at, _)| *at).collect();
+-        app.hold_keys_where(ctx, |at| rest.contains(&at));
+-    }
++    let own_text = |e: &egui::Event| matches!(e, egui::Event::Text(_) | egui::Event::Key { pressed: false, .. });
++    let own = if shortcut_ran { rest.iter().take_while(|(_, e)| own_text(e)).count() } else { 0 };
++    let rest: Vec<usize> = rest.iter().skip(own).map(|(at, _)| *at).collect();
++    app.hold_keys_where(ctx, |at| rest.contains(&at));
+     SheetApp::drop_keys(ctx);
+     true
+ }
+diff --git a/crates/ui-egui/tests/it/ime_composition.rs b/crates/ui-egui/tests/it/ime_composition.rs
+index 4fc078f..5d42831 100644
+--- a/crates/ui-egui/tests/it/ime_composition.rs
++++ b/crates/ui-egui/tests/it/ime_composition.rs
+@@ -467,6 +467,74 @@ fn a_held_paste_takes_the_html_it_came_with() {
+     assert_eq!((input(&h, "A1"), value), ("a".into(), gridcraft_engine::core::Value::number(10000.0)));
+ }
+ 
++/// Keys typed within one frame after a shortcut that opens an edit are the edit's: Ctrl+; puts the
++/// date in it, and the Enter, Esc or paste after it act there. They were dropped with the text the
++/// shortcut types itself.
++#[test]
++fn keys_typed_with_a_shortcut_that_opens_an_edit_go_into_it() {
++    let shortcut = || {
++        let k = |pressed| Event::Key {
++            key: egui::Key::Semicolon,
++            physical_key: Some(egui::Key::Semicolon),
++            pressed,
++            repeat: false,
++            modifiers: egui::Modifiers::COMMAND,
++        };
++        // Some browsers send the text of the key too: it types nothing.
++        vec![k(true), Event::Text(";".into()), k(false)]
++    };
++    let with = |after: Vec<Event>| {
++        let mut h = fixture();
++        h.input_mut().events.extend(shortcut().into_iter().chain(after));
++        h.run_steps(6);
++        h
++    };
++    let date = editor_text(&with(vec![])).expect("the date in an open edit");
++    assert!(!date.contains(';') && date.chars().any(|c| c.is_ascii_digit()), "{date}");
++    let h = with(key(egui::Key::Enter).into());
++    assert!(editor_text(&h).is_none() && !input(&h, "A1").is_empty(), "Enter put the date in");
++    assert_eq!(h.state().session.active().unwrap().selection.active, CellRef::parse("A2").unwrap(), "and went down");
++    let h = with(key(egui::Key::Escape).into());
++    assert!(editor_text(&h).is_none() && input(&h, "A1").is_empty(), "Esc left the cell as it was");
++    let h = with(vec![Event::Paste("x".into())]);
++    assert_eq!(editor_text(&h), Some(format!("{date}x")), "a paste goes in after the date");
++}
++
++/// `=PY` and Tab start Python code; Esc after them ends it, and what is typed next, in the same
++/// frame too, begins the cell.
++#[test]
++fn a_letter_typed_after_the_esc_that_ends_python_code_begins_the_cell() {
++    let mut h = fixture();
++    let mut typed: Vec<Event> = ["=", "P", "Y"].map(|t| Event::Text(t.into())).into();
++    typed.extend(key(egui::Key::Tab));
++    typed.extend(key(egui::Key::Escape));
++    typed.push(Event::Text("x".into()));
++    h.input_mut().events.extend(typed);
++    h.run_steps(8);
++    assert_eq!(editor_text(&h).as_deref(), Some("x"));
++    assert!(!h.state().editor.as_ref().unwrap().python);
++}
++
++/// Both presses of a double click within one frame open the cell, as those of two frames do. The
++/// second was taken for the first one's release, and only chose the cell.
++#[test]
++fn a_double_click_within_one_frame_opens_the_cell() {
++    let mut s = crate::support::blank_session();
++    s.execute("cell.set", json!({"cell": "B2", "input": "abc"})).unwrap();
++    let mut h = fixture_with(s);
++    let at = {
++        let app = h.state();
++        let sheet = app.session.active().unwrap().wb.active().unwrap();
++        gridcraft_ui_egui::grid::Geo::new(sheet, app.grid.rect.unwrap(), app.view().scroll).cell_rect(sheet, CellRef::parse("B2").unwrap()).center()
++    };
++    let press = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
++    h.input_mut().events.push(Event::PointerMoved(at));
++    h.run_steps(1);
++    h.input_mut().events.extend([press(true), press(false), press(true), press(false)]);
++    h.run_steps(3);
++    assert_eq!(h.state().editor.as_ref().map(|ed| (ed.cell.to_string(), ed.text.clone())), Some(("B2".into(), "abc".into())));
++}
++
+ /// A save that keeps the draft writes the workbook without what is being typed, and leaves the edit
+ /// as it is: its text, its caret and a composition go on, and it goes in as one undo step.
+ #[test]

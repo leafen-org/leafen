@@ -228,7 +228,7 @@ func publishDirectProductFileUpload(
 		if err != nil {
 			return nil, err
 		}
-		record = newProductFileRecord(collection, current, file, digest)
+		record = newProductFileRecord(app, collection, current, file, digest)
 		if resuming {
 			if err := reclaimUncommittedProductFileRecordStorage(app, record); err != nil {
 				return nil, err

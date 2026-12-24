@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The migration report says what became of each Notion person and
@@ -25,6 +27,7 @@ var notionMigrationPeopleReportText = map[string]map[string]string{
 		"integrationClear":                    "통합 — 사람 값에서 뺌",
 		notionMigrationChoiceInvite + "Group": "초대함 — 가입하면 값이 그 사람이 됩니다",
 		"invited":                             "%s (%s)",
+		"unnamed":                             "이름을 알 수 없는 사람",
 		"group":                               "그중 %[2]d명: %[1]s",
 		"notInvited":                          "아직 초대하지 못함 — Notion 이름으로 둠",
 		"notInvitedWhy": "Notion 사람 %d명은 대기 중인 초대가 가득 차서(워크스페이스마다 최대 %d명) 아직 초대하지 못했습니다. " +
@@ -43,6 +46,7 @@ var notionMigrationPeopleReportText = map[string]map[string]string{
 		"integrationClear":                    "an integration — left out of person values",
 		notionMigrationChoiceInvite + "Group": "invited — their values become them once they join",
 		"invited":                             "%s (%s)",
+		"unnamed":                             "someone whose name isn’t known",
 		"group":                               "%[2]d of them: %[1]s",
 		"notInvited":                          "not invited yet — kept by their Notion name",
 		"notInvitedWhy": "%d Notion people weren’t invited yet, as this workspace has as many invitations waiting as it keeps (%d). " +
@@ -132,10 +136,10 @@ func notionMigrationNotInvitedLines(language string, passed notionMigrationPeopl
 	lines := []string{}
 	waiting, refused := passed.notInvitedCounts()
 	if waiting > 0 {
-		lines = append(lines, fmt.Sprintf(text["notInvitedWhy"], waiting, maxWorkspaceMemberInvitations))
+		lines = append(lines, countwords.Sprintf(text["notInvitedWhy"], waiting, maxWorkspaceMemberInvitations))
 	}
 	if refused > 0 {
-		lines = append(lines, fmt.Sprintf(text["inviteRefusedWhy"], refused))
+		lines = append(lines, countwords.Sprintf(text["inviteRefusedWhy"], refused))
 	}
 	return lines
 }
@@ -169,7 +173,8 @@ func notionMigrationPeopleReport(
 		// A name and an address as the source's words (notionMigrationReportWords).
 		name := strings.TrimSpace(person.Name)
 		if name == "" {
-			name = person.ID
+			// As pages, boards and the imported people's list call them.
+			name = cmpOr(notionUserPlaceholder(language, notionMigrationKeptID(person.ID)), text["unnamed"])
 		}
 		name = notionMigrationReportWords(name)
 		email := notionMigrationReportWords(strings.ToLower(strings.TrimSpace(person.Email)))
@@ -192,17 +197,17 @@ func notionMigrationPeopleReport(
 			default:
 				key = "inviteRefused"
 			}
-			outcome, named = text[key], fmt.Sprintf(text["invited"], name, email)
+			outcome, named = text[key], countwords.Sprintf(text["invited"], name, email)
 		case choice == notionMigrationChoiceInvite:
 			outcome = strings.Replace(outcome, "%s", email, 1)
-			named = fmt.Sprintf(text["invited"], name, email)
+			named = countwords.Sprintf(text["invited"], name, email)
 		}
 		grouping.add(key, named, 1)
 		lines[key] = fmt.Sprintf("%s: %s", name, outcome)
 	}
 	writeNotionMigrationReportGroups(line, language, 1, grouping.list(nil, func(group *notionMigrationReportGroup) {
 		outcome := cmpOr(text[group.Key+"Group"], text[group.Key])
-		group.Say = fmt.Sprintf(text["group"], outcome, group.Count)
+		group.Say = countwords.Sprintf(text["group"], outcome, group.Count)
 		if group.Total == 1 {
 			group.One = lines[group.Key]
 		}

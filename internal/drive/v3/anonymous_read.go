@@ -28,7 +28,7 @@ func (api *API) readFile(response http.ResponseWriter, request *http.Request, pe
 	}
 	resource, err := api.openResource(ctx, person, item, api.rolesOf(api.store.DB(), person))
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, fieldsOr(request, defaultFileFields), resource)
@@ -58,7 +58,7 @@ func (api *API) readContent(response http.ResponseWriter, request *http.Request,
 	defer content.Close()
 	api.read(person, item)
 	if err := servedfiles.ServeByAddress(response, request, servedFile(item.Name, item.MimeType, item.Modified), true, content); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 	}
 }
 
@@ -152,12 +152,12 @@ func (api *API) readFolder(response http.ResponseWriter, request *http.Request, 
 	}
 	q, err := parseQuery("'"+folder.ID+"' in parents and trashed = false", person, nil, nil, nil, nil, nil, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	list, next, err := api.openIn(ctx, person, listing{q: q, order: order, size: size, after: after, folder: folder.ID})
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer := openFileListWire{Kind: "drive#fileList", Files: list, NextPageToken: next}
@@ -220,9 +220,14 @@ func (api *API) readCaptions(response http.ResponseWriter, request *http.Request
 	if !ok {
 		return
 	}
+	chapters, reading, err := api.filmParts(request.Context(), item)
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
 	rows, err := api.store.DB().QueryContext(request.Context(), `SELECT id, language, name FROM caption_tracks WHERE file_id = ? AND enabled = 1 ORDER BY created_time, id`, item.ID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -230,16 +235,16 @@ func (api *API) readCaptions(response http.ResponseWriter, request *http.Request
 	for rows.Next() {
 		var id, language, name string
 		if err := rows.Scan(&id, &language, &name); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		list = append(list, captionWire{Kind: "drive#caption", ID: id, Language: language, Name: name, Enabled: true})
 	}
-	if rows.Err() != nil {
-		writeBackendError(response)
+	if err := rows.Err(); err != nil {
+		writeBackendError(response, err)
 		return
 	}
-	writeFields(response, fieldsOr(request, "*"), captionListWire{Kind: "drive#captionList", Captions: list})
+	writeFields(response, fieldsOr(request, "*"), captionListWire{Kind: "drive#captionList", Captions: list, Chapters: chapters, Reading: reading})
 }
 
 // readCaption answers a track's words for a player, as WebVTT; what is kept
@@ -260,6 +265,6 @@ func (api *API) readCaption(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	if err := servedfiles.ServeByAddress(response, request, servedfiles.File{Name: "captions.vtt", Type: "text/vtt; charset=utf-8"}, true, strings.NewReader(webVTT(content))); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 	}
 }

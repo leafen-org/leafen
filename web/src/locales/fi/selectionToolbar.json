@@ -3,9 +3,9 @@
     "ariaLabel": "Tekstin muotoilu"
   },
   "turnInto": {
-    "label": "Muuta kohteeksi",
+    "label": "Muunna",
     "currentText": "Normaali teksti",
-    "multipleTypes": "Useita tyyppejä",
+    "multipleTypes": "Eri tyyppejä",
     "options": {
       "text": "Teksti",
       "heading1": "Otsikko 1",
@@ -13,11 +13,11 @@
       "heading3": "Otsikko 3",
       "heading4": "Otsikko 4",
       "toDoList": "Tehtävälista",
-      "bulletedList": "Luettelo",
+      "bulletedList": "Pisteluettelo",
       "numberedList": "Numeroitu luettelo",
-      "toggleList": "Avattava lista",
+      "toggleList": "Supistettava luettelo",
       "quote": "Lainaus",
-      "callout": "Huomiokohta",
+      "callout": "Huomiolohko",
       "code": "Koodi"
     }
   },
@@ -25,7 +25,7 @@
     "bold": "Lihavointi",
     "italic": "Kursivointi",
     "underline": "Alleviivaus",
-    "strikethrough": "Yliviivaa",
+    "strikethrough": "Yliviivaus",
     "code": "Koodi",
     "link": "Linkki",
     "equation": "Yhtälö"
@@ -33,24 +33,24 @@
   "tips": {
     "color": "Tekstin väri",
     "bold": "Lihavointi",
-    "italic": "Kursivointi",
+    "italic": "Kursivoi",
     "underline": "Alleviivaus",
     "link": "Lisää linkki",
     "strikethrough": "Yliviivaus",
     "code": "Merkitse koodiksi",
     "equation": "Merkitse yhtälöksi",
-    "reaction": "Reagoi valittuun tekstiin",
+    "reaction": "Lisää reaktio valittuun tekstiin",
     "suggest": "Ehdota muokkauksia"
   },
   "comment": {
-    "label": "Kommentti"
+    "label": "Kommentoi"
   },
   "reaction": "Lisää reaktio",
   "colorButton": {
     "ariaLabel": "Tekstin väri: {{color}}"
   },
   "colors": {
-    "mixed": "Sekalainen",
+    "mixed": "Useita",
     "text": {
       "heading": "Tekstin väri",
       "default": "Oletus",
@@ -86,18 +86,18 @@
     "open": "Avaa linkki",
     "copy": "Kopioi linkki",
     "copied": "Kopioitu",
-    "copiedLink": "Linkki on kopioitu leikepöydälle",
+    "copiedLink": "Linkki kopioitu",
     "remove": "Poista",
     "recentPages": "Viimeisimmät sivut",
-    "fullAddress": "Kirjoita linkitettävä URL-osoite kokonaan",
+    "fullAddress": "Kirjoita täydellinen URL-osoite linkitettäväksi",
     "edit": "Muokkaa",
     "pageOrUrl": "Sivu tai URL-osoite",
     "editPlaceholder": "Muokkaa linkkiä tai hae sivuja",
     "title": "Linkin otsikko",
     "removeLink": "Poista linkki",
-    "webPageLink": "Linkki verkkosivuun"
+    "webPageLink": "Linkki verkkosivulle"
   },
   "clearFormatting": "Poista muotoilu",
-  "more": "Enemmän",
+  "more": "Muut toiminnot",
   "suggestEdits": "Ehdota muokkauksia"
 }

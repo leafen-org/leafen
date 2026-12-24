@@ -2,14 +2,14 @@
   "archivedBy": "{{actor}} arkiverte denne siden {{date}}.",
   "automationActor": "Automatisering",
   "archivedWithParent": "Arkivert med «{{title}}» av {{actor}} · {{date}}",
-  "unarchive": "Opphev arkivering",
-  "unarchived": "Arkiveringen av siden er opphevet",
-  "couldntUnarchive": "Kunne ikke oppheve arkiveringen av siden",
+  "unarchive": "Avarkiver",
+  "unarchived": "Siden er avarkivert",
+  "couldntUnarchive": "Kunne ikke avarkivere siden",
   "inArchivedTeamspace": "Den er arkivert sammen med <name>{{name}}</name>, det arkiverte teamområdet den tilhører.",
   "viewArchivedPages": "Vis arkiverte sider",
-  "exitViewingArchivedPages": "Avslutt arkivvisning",
+  "exitViewingArchivedPages": "Lukk arkivvisning",
   "viewingArchivedPages": "Viser arkiverte sider",
   "exitArchivedPages": "Avslutt",
   "archivedPage": "Arkivert side",
-  "archivedPages": "Arkiverte sider"
+  "archivedPages": "Sidene er arkivert"
 }

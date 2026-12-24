@@ -14,19 +14,20 @@
     "not_empty": "ಖಾಲಿ ಅಲ್ಲದ ಮೌಲ್ಯಗಳ ಎಣಿಕೆ",
     "percent_empty": "ಖಾಲಿ ಮೌಲ್ಯಗಳ ಶೇಕಡಾ",
     "percent_not_empty": "ಖಾಲಿ ಅಲ್ಲದ ಮೌಲ್ಯಗಳ ಶೇಕಡಾ",
-    "checked": "ಟಿಕ್ ಮಾಡಲಾಗಿದೆ",
-    "unchecked": "ಟಿಕ್ ಮಾಡಿಲ್ಲ",
-    "percent_checked": "ಟಿಕ್ ಮಾಡಿದ ಶೇಕಡಾ",
-    "percent_unchecked": "ಟಿಕ್ ಮಾಡದ ಶೇಕಡಾ",
+    "checked": "ಚೆಕ್ ಮಾಡಿದವು",
+    "unchecked": "ಚೆಕ್ ಮಾಡದವು",
+    "percent_checked": "ಚೆಕ್ ಮಾಡಿದವುಗಳ ಶೇಕಡಾ",
+    "percent_unchecked": "ಚೆಕ್ ಮಾಡದವುಗಳ ಶೇಕಡಾ",
     "earliest_date": "ಅತ್ಯಂತ ಹಿಂದಿನ ದಿನಾಂಕ",
     "latest_date": "ಅತ್ಯಂತ ಇತ್ತೀಚಿನ ದಿನಾಂಕ",
-    "date_range": "ದಿನಾಂಕ ವ್ಯಾಪ್ತಿ"
+    "date_range": "ದಿನಾಂಕ ಶ್ರೇಣಿ",
+    "value": "ಮೌಲ್ಯ"
   },
   "chartAria": "{{name}} ಚಾರ್ಟ್",
   "chartType": "ಚಾರ್ಟ್ ಪ್ರಕಾರ",
   "chartTypes": {
-    "bar": "ಲಂಬ ಪಟ್ಟಿ",
-    "horizontal_bar": "ಅಡ್ಡ ಪಟ್ಟಿ",
+    "bar": "ಲಂಬ ಬಾರ್",
+    "horizontal_bar": "ಅಡ್ಡ ಬಾರ್",
     "line": "ರೇಖೆ",
     "donut": "ಡೋನಟ್",
     "number": "ಸಂಖ್ಯೆ"
@@ -53,11 +54,12 @@
   "untitledProperty": "ಶೀರ್ಷಿಕೆ ಇಲ್ಲ",
   "xAxis": "X ಅಕ್ಷ",
   "yAxis": "Y ಅಕ್ಷ",
+  "scale": "ಸ್ಕೇಲ್",
   "showAs": "ಏನನ್ನು ತೋರಿಸಬೇಕು",
-  "sortBy": "ಇದರಿಂದ ವಿಂಗಡಿಸಿ",
+  "sortBy": "ಈ ಪ್ರಕಾರ ವಿಂಗಡಿಸಿ",
   "omitZero": "ಶೂನ್ಯ ಮೌಲ್ಯಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಿ",
   "cumulative": "ಸಂಚಿತ",
-  "groupBy": "ಇದರಿಂದ ಗುಂಪು ಮಾಡಿ",
+  "groupBy": "ಈ ಪ್ರಕಾರ ಗುಂಪು ಮಾಡಿ",
   "range": "ವ್ಯಾಪ್ತಿ",
   "rangeAuto": "ಸ್ವಯಂ",
   "rangeCustom": "ಕಸ್ಟಮ್",
@@ -68,7 +70,7 @@
   "referenceLines": "ಉಲ್ಲೇಖ ರೇಖೆ",
   "lineCount_one": "{{count}} ರೇಖೆ",
   "lineCount_other": "{{count}} ರೇಖೆಗಳು",
-  "referenceIntro": "ಉಲ್ಲೇಖ ರೇಖೆ ಚಾರ್ಟ್ನಾದ್ಯಂತ ಗುರಿ ಅಥವಾ ಮಿತಿಯನ್ನು ಗುರುತಿಸುತ್ತದೆ, ಹೀಗಾಗಿ ಒಂದು ನೋಟದಲ್ಲಿ ಅರ್ಥವಾಗುತ್ತದೆ.",
+  "referenceIntro": "ಉಲ್ಲೇಖ ರೇಖೆ ಚಾರ್ಟ್‌ನಾದ್ಯಂತ ಗುರಿ ಅಥವಾ ಮಿತಿಯನ್ನು ಗುರುತಿಸುತ್ತದೆ, ಹೀಗಾಗಿ ಒಂದು ನೋಟದಲ್ಲಿ ಅರ್ಥವಾಗುತ್ತದೆ.",
   "addReferenceLine": "ಉಲ್ಲೇಖ ರೇಖೆ ಸೇರಿಸಿ",
   "lineValue": "ಮೌಲ್ಯ",
   "lineLabel": "ಲೇಬಲ್",
@@ -87,10 +89,10 @@
     "pink": "ಗುಲಾಬಿ",
     "red": "ಕೆಂಪು"
   },
-  "lineLimit": "ಒಂದು ಚಾರ್ಟ್ನಲ್ಲಿ ಗರಿಷ್ಠ 10 ಉಲ್ಲೇಖ ರೇಖೆಗಳು ಸಾಧ್ಯ.",
+  "lineLimit": "ಒಂದು ಚಾರ್ಟ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ 10 ಉಲ್ಲೇಖ ರೇಖೆಗಳು ಸಾಧ್ಯ.",
   "dashes": {
     "dash": "ಡ್ಯಾಶ್",
-    "solid": "ನಿರಂತರ"
+    "solid": "ಅಖಂಡ"
   },
   "style": "ಶೈಲಿ",
   "color": "ಬಣ್ಣ",
@@ -120,9 +122,9 @@
   },
   "groupStyle": "ಗುಂಪು ಶೈಲಿ",
   "groupStyles": {
-    "normal": "ಜೋಡಿಸಲಾದ",
-    "percent": "ಶೇಕಡಾವಾರು",
-    "side_by_side": "ಜೋಡಿಸದ"
+    "normal": "ಪೇರಿಸಿದ",
+    "percent": "ಶೇಕಡಾ",
+    "side_by_side": "ಪೇರಿಸದ"
   },
   "gridLines": "ಗ್ರಿಡ್ ರೇಖೆ",
   "gridLineChoices": {
@@ -143,9 +145,9 @@
   "legendPositions": {
     "off": "ಆಫ್",
     "bottom": "ಕೆಳಗೆ",
-    "side": "ಬದಿ"
+    "side": "ಬದಿಯಲ್ಲಿ"
   },
-  "dataLabels": "ಡೇಟಾ ಲೇಬಲ್ಗಳು",
+  "dataLabels": "ಡೇಟಾ ಲೇಬಲ್‌ಗಳು",
   "donutLabelChoices": {
     "none": "ಯಾವುದೂ ಇಲ್ಲ",
     "value": "ಮೌಲ್ಯ (%)",
@@ -159,19 +161,19 @@
   "showValueLabel": "ಮೌಲ್ಯ ಲೇಬಲ್ ತೋರಿಸಿ",
   "hideNegative": "ಋಣಾತ್ಮಕ ಮೌಲ್ಯಗಳನ್ನು ಮರೆಮಾಡಿ",
   "data": "ಡೇಟಾ",
-  "splitBy": "ಇದರಿಂದ ವಿಭಜಿಸಿ",
+  "splitBy": "ಈ ಪ್ರಕಾರ ವಿಭಜಿಸಿ",
   "chartTitle": "ಚಾರ್ಟ್ ಶೀರ್ಷಿಕೆ",
   "calculate": "ಲೆಕ್ಕಾಚಾರ",
   "format": "ಸ್ವರೂಪ",
   "numberFormat": "ಸಂಖ್ಯೆ ಸ್ವರೂಪ",
-  "numberFormatFilter": "ಸಂಖ್ಯೆ ಸ್ವರೂಪಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ...",
+  "numberFormatFilter": "ಸಂಖ್ಯೆ ಸ್ವರೂಪಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ…",
   "decimals": "ದಶಮಾಂಶ ಸ್ಥಾನಗಳು",
-  "inherit": "ಇನ್ಹೆರಿಟ್",
+  "inherit": "ಗುಣಲಕ್ಷಣದಂತೆ",
   "defaultSetting": "ಡೀಫಾಲ್ಟ್",
   "searchProperties": "ಗುಣಲಕ್ಷಣಗಳನ್ನು ಹುಡುಕಿ",
   "custom": "ಕಸ್ಟಮ್",
   "none": "ಯಾವುದೂ ಇಲ್ಲ",
-  "countAll": "ಎಲ್ಲವನ್ನೂ ಎಣಿಸಿ",
+  "countAll": "ಎಲ್ಲದರ ಎಣಿಕೆ",
   "dynamicColor": "ಡೈನಾಮಿಕ್ ಬಣ್ಣ",
   "defaultColor": "ಡೀಫಾಲ್ಟ್",
   "ruleValue": "ಮೌಲ್ಯವು",
@@ -187,7 +189,7 @@
     "equal": "ಸಮ",
     "notEqual": "ಸಮವಲ್ಲ"
   },
-  "manual": "ಮ್ಯಾನ್ಯುಯಲ್",
+  "manual": "ಹಸ್ತಚಾಲಿತ",
   "ascending": "{{name}} ಆರೋಹಣ",
   "descending": "{{name}} ಅವರೋಹಣ",
   "valueAscending": "{{name}} ಕಡಿಮೆ → ಹೆಚ್ಚು",
@@ -215,13 +217,12 @@
   "copyPng": "PNG ಆಗಿ ನಕಲಿಸಿ",
   "downloadPng": "PNG ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
   "downloadSvg": "SVG ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-  "pictureCopied": "ಚಾರ್ಟ್ ನಕಲಿಸಲಾಗಿದೆ",
   "pictureFailed": "ಚಾರ್ಟ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
   "pictureFileName": "ಚಾರ್ಟ್",
   "editChart": "ಚಾರ್ಟ್ ಸಂಪಾದಿಸಿ",
   "chartSettings": "ಚಾರ್ಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   "valueOfProperty": "{{property}} ({{aggregate}})",
-  "numberTitle": "{{property}}ನ {{aggregate}}",
+  "numberTitle": "{{property}} ನ {{aggregate}}",
   "dateBy": {
     "relative": "ಸಾಪೇಕ್ಷ",
     "day": "ದಿನ",
@@ -232,6 +233,6 @@
   "propertyByDate": "{{property}} ({{unit}})",
   "clickToView": "ಡೇಟಾ ವೀಕ್ಷಿಸಲು ಕ್ಲಿಕ್ ಮಾಡಿ.",
   "propertyValue": "{{property}} ({{aggregate}})",
-  "distinct": "ಪ್ರತ್ಯೇಕ",
+  "distinct": "ಅನನ್ಯ",
   "uniqueValues": "ಅನನ್ಯ ಮೌಲ್ಯಗಳು"
 }

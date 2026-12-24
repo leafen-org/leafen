@@ -1,9 +1,9 @@
 {
-  "addPin": "Ota käyttöön Lisää merkintä -tila",
-  "cancelAddPin": "Peruuta Lisää merkintä -tila",
-  "roleDescription": "Kartta",
-  "zoomIn": "Zoomaa sisään",
-  "zoomOut": "Zoomaa ulos",
+  "addPin": "Ota nastan lisäystila käyttöön",
+  "cancelAddPin": "Poistu nastan lisäystilasta",
+  "roleDescription": "kartta",
+  "zoomIn": "Lähennä",
+  "zoomOut": "Loitonna",
   "pinLimit_one": "Näytetään {{count}} paikasta ensimmäiset {{shown}}",
   "pinLimit_other": "Näytetään {{count}} paikasta ensimmäiset {{shown}}",
   "naturalEarth": "Natural Earth"

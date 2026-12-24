@@ -1,7 +1,7 @@
 {
   "title": "Niečo sa pokazilo.",
   "detail": "Skúste to znova. Ak sa to bude opakovať, nahláste to s nižšie uvedeným referenčným kódom.",
-  "reference": "Kód chyby: {{reference}}",
+  "reference": "Referencia chyby: {{reference}}",
   "retry": "Skúsiť znova",
   "report": "Nahlásiť problém"
 }

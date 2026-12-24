@@ -15,11 +15,13 @@ import type { Session } from "@/types";
 import { inviteStartRole, sharePermissionLabel } from "./TopBarSharePermissionPicker";
 import type { ShareAlreadyShared } from "./TopBarShareInviteField";
 import {
-  finishInviteDraft, inviteAddressOptions, isInviteAddress, matchingPrincipalOptions, principalForInvite,
+  finishInviteDraft, INVITE_DOMAINS, inviteAddressOptions, isInviteAddress, matchingPrincipalOptions, principalForInvite,
   principalForTypedAddress, shareDoneNotice, shareIsYou, type SelectedPrincipal, type ShareMutationOutcome,
 } from "./topBarShareModel";
 import { readShareLinkedClosed, shareLinkedPagesToRead } from "@/lib/shareLinkedClosed";
 import { ShareLinkedClosedDialog, useShareLinkedClosedState } from "./ShareLinkedClosedDialog";
+import { typedValues } from "../../../../shared-web/src/typedValues";
+import { listed } from "@/lib/sentenceGap";
 
 type Grant = Omit<PublicMutationInput, "requestId" | "expectedRevision">;
 
@@ -102,10 +104,10 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     }
   }
 
-  // Everyone chosen and every address typed (comma separated) is shared with in turn, or asked of the owners where
+  // Everyone chosen and every address typed (commas between) is shared with in turn, or asked of the owners where
   // only they may let them in; the first other refusal stops the rest.
   async function submit() {
-    const parts = draft.split(",").map(part => part.trim()).filter(Boolean);
+    const parts = typedValues(draft);
     // Words that are no address go nowhere: the button does nothing for them.
     if (!parts.every(isInviteAddress)) return;
     // The person sharing, chosen on a phone, has the page already: inviting them alone just closes the screen.
@@ -134,7 +136,7 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     const notice = refused.current;
     refused.current = null;
     if (notice) await notice;
-    if (asked.length) onStatus(t("topBar:guestInviteRequested", { name: asked.map(({ label, principalId }) => label || principalId).join(", ") }), "default");
+    if (asked.length) onStatus(t("topBar:guestInviteRequested", { name: listed(asked.map(({ label, principalId }) => label || principalId)) }), "default");
     if (shared.length) {
       void askLinkedClosed(shared);
       // An invitation whose mail didn't go, or went without its link, says so under it (shareDoneNotice).
@@ -161,7 +163,7 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     const read = () => readShareLinkedClosed(session, pageId, principals);
     const pages = await read().catch(read).catch(() => null);
     if (!pages) { onStatus(t("topBar:linkedClosed.unread"), "error"); return; }
-    if (pages.length) setLinked({ names: shared.map(({ label, principalId }) => label || principalId).join(", "), pages, principals, busy: false });
+    if (pages.length) setLinked({ names: listed(shared.map(({ label, principalId }) => label || principalId)), pages, principals, busy: false });
   }
 
   // Once they may read every page, a toast says so.
@@ -173,9 +175,10 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     onStatus(t(refusedShares ? "topBar:linkedClosed.refused" : "topBar:linkedClosed.allowed"), refusedShares ? "error" : "default");
   }
 
-  function changeDraft(next: string) {
-    if (!next.includes(",")) { setDraft(next); return; }
-    const { typing, addresses, invalid } = finishInviteDraft(next);
+  // Words an input method is still composing only show: a "、" among them finishes nothing until they are done.
+  function changeDraft(next: string, composing: boolean) {
+    const { typing, addresses, invalid, finished } = finishInviteDraft(next);
+    if (composing || !finished) { setDraft(next); return; }
     setChips(current => [...current, ...addresses.map(address => principalForTypedAddress(address, offered))
       .filter(principal => !current.some(chip => chip.principalType === principal.principalType && chip.principalId === principal.principalId))]);
     setInvalidInvites(current => [...current, ...invalid]);
@@ -256,7 +259,7 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
   // Words that match no one, and no one here already, offer addresses, unless addresses can't be invited at all —
   // once the server has looked past those read (usePrincipalSearch).
   const addressOptions = past.waiting || suggestions.length || alreadyShared.length || state?.guestsAllowed === false || state?.externalEmailAllowed === false
-    ? [] : inviteAddressOptions(draft, phone ? [] : t("topBar:inviteEmailDomains").split(","));
+    ? [] : inviteAddressOptions(draft, phone ? [] : INVITE_DOMAINS);
 
   return {
     inviting, guestRequest, noteRefusal, focusField,

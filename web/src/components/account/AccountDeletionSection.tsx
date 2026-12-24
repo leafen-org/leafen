@@ -10,6 +10,7 @@ import {
   type AccountDeletionWorkspace,
 } from "@/authWire.generated";
 import { WarningCircleIcon } from "@/icons/leafen";
+import { askNextManagers } from "@/components/admin/askNextManagers";
 import { removePersonValues } from "@/lib/browserStorage";
 import { newId } from "@/lib/ids";
 import { useOverlayLayer } from "@/lib/overlayLayer";
@@ -23,6 +24,7 @@ import devices from "./AccountDevices.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { ownKeptAccountWords, previewKeeping } from "@/lib/accountKeepingWords";
 import { ownWords } from "@/lib/textDirection";
+import { typedNameMatches } from "../../../../shared-web/src/typedName";
 
 // Deleting one's own account: a row
 // under "지원" whose button opens a dialog that names the
@@ -82,13 +84,18 @@ function AccountDeletionDialog({ session, onClose, onDeleted }: {
   const confirmWith = preview?.email || session.user.name.trim();
   const matches = preview !== null && confirmWith !== "" && (preview.email
     ? email.trim().toLowerCase() === preview.email.toLowerCase()
-    : email.trim() === confirmWith);
+    : typedNameMatches(email, confirmWith));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!preview || blocked || !matches || busy) return;
     setBusy(true);
     setError("");
+    // The apps only they manage are passed on, or given back, before the account goes.
+    if (!await askNextManagers(session)) {
+      setBusy(false);
+      return;
+    }
     try {
       await api.deleteAccount(session, { requestId: requestId.current, email: email.trim() });
       // What the person kept on this browser goes with the account.

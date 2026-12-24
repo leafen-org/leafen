@@ -15,6 +15,7 @@ import (
 const (
 	importedPeopleScanPhaseValues   = "values"
 	importedPeopleScanPhaseMentions = "mentions"
+	importedPeopleScanPhaseRecords  = "records"
 	importedPeopleScanPhaseMembers  = "members"
 	// A scan reads this many bounded batches at most before it answers with
 	// no people found yet, so a workspace of many blocks takes few answers.
@@ -24,6 +25,17 @@ const (
 	importedPeopleMentionPages  = 8
 	importedPeopleMentionBlocks = 256
 )
+
+// importedPeopleScanPhases are the phases that find people, each with the one
+// after it.
+var importedPeopleScanPhases = map[string]struct {
+	scan func(app core.App, ownerID string, cursor *importedPeopleScanCursor, result *notionImportedPeopleScanResult, access importedPeoplePageAccess) (bool, error)
+	next string
+}{
+	importedPeopleScanPhaseValues:   {scanImportedPeopleValues, importedPeopleScanPhaseMentions},
+	importedPeopleScanPhaseMentions: {scanImportedPeopleMentions, importedPeopleScanPhaseRecords},
+	importedPeopleScanPhaseRecords:  {scanImportedPeopleRecords, importedPeopleScanPhaseMembers},
+}
 
 type importedPeopleScanCursor struct {
 	Version      int    `json:"v"`
@@ -37,6 +49,8 @@ type importedPeopleScanCursor struct {
 	BlockID      string `json:"blockId,omitempty"`
 	MemberID     string `json:"memberId,omitempty"`
 	SourceOffset int    `json:"sourceOffset,omitzero"`
+	SourceID     string `json:"sourceId,omitempty"`
+	Record       int    `json:"record,omitzero"`
 	PeopleOnly   bool   `json:"peopleOnly,omitzero"`
 }
 
@@ -63,7 +77,8 @@ type importedPeopleMemberRow struct {
 }
 
 // scanImportedPeople reads a window of the imported people a workspace's
-// pages name, then its members to map them to; asked for people only — the
+// pages name, those its records alone do after them
+// (imported_people_mapping_scan_records.go), then its members to map them to; asked for people only — the
 // setting lists the members itself — it ends with the people.
 func scanImportedPeople(app core.App, principalID, workspaceID, rawCursor string, peopleOnly bool) (notionImportedPeopleScanResult, error) {
 	cursor, err := decodeImportedPeopleScanCursor(rawCursor, principalID, workspaceID, peopleOnly)
@@ -89,50 +104,30 @@ func scanImportedPeople(app core.App, principalID, workspaceID, rawCursor string
 		// budget, rather than answered empty.
 		batches := 0
 		access := importedPeoplePageAccess{}
-	scanPhases:
 		for len(result.People) < notionImportedPeopleItems && cursor.Phase != importedPeopleScanPhaseMembers {
 			batches++
-			switch cursor.Phase {
-			case importedPeopleScanPhaseValues:
-				done, err := scanImportedPeopleValues(txApp, authorization.OwnerID, &cursor, &result, access)
-				if err != nil {
-					return err
-				}
-				if !done {
-					if len(result.People) == 0 && batches < importedPeopleScanBatchBudget {
-						continue
-					}
-					break scanPhases
-				}
-				if len(result.People) == notionImportedPeopleItems {
-					break scanPhases
-				}
-				cursor = importedPeopleScanCursor{Version: importedPeopleScanCursorVersion, PrincipalID: principalID,
-					WorkspaceID: workspaceID, Revision: revision,
-					Phase: importedPeopleScanPhaseMentions, PeopleOnly: peopleOnly}
-			case importedPeopleScanPhaseMentions:
-				done, err := scanImportedPeopleMentions(txApp, authorization.OwnerID, &cursor, &result, access)
-				if err != nil {
-					return err
-				}
-				if !done {
-					if len(result.People) == 0 && batches < importedPeopleScanBatchBudget {
-						continue
-					}
-					break scanPhases
-				}
-				if len(result.People) == notionImportedPeopleItems {
-					break scanPhases
-				}
-				cursor = importedPeopleScanCursor{Version: importedPeopleScanCursorVersion, PrincipalID: principalID,
-					WorkspaceID: workspaceID, Revision: revision,
-					Phase: importedPeopleScanPhaseMembers, PeopleOnly: peopleOnly}
-			default:
+			phase, known := importedPeopleScanPhases[cursor.Phase]
+			if !known {
 				return errImportedPeopleCursorInvalid
 			}
+			done, err := phase.scan(txApp, authorization.OwnerID, &cursor, &result, access)
+			if err != nil {
+				return err
+			}
+			if !done {
+				if len(result.People) == 0 && batches < importedPeopleScanBatchBudget {
+					continue
+				}
+				break
+			}
+			cursor = importedPeopleScanCursor{Version: importedPeopleScanCursorVersion, PrincipalID: principalID,
+				WorkspaceID: workspaceID, Revision: revision, Phase: phase.next, PeopleOnly: peopleOnly}
 		}
 		if len(result.People) > 0 {
 			if err := nameImportedPeople(txApp, workspaceID, result.People); err != nil {
+				return err
+			}
+			if err := placeNamelessImportedPeople(txApp, principalID, result.People); err != nil {
 				return err
 			}
 			if err := suggestImportedPeopleMembers(txApp, authorization, result.People); err != nil {
@@ -208,7 +203,7 @@ func scanImportedPeopleValues(app core.App, ownerID string, cursor *importedPeop
 		} else if err := collectImportedPeopleContentSources(row.Spans, true, found); err != nil {
 			return false, err
 		}
-		sources := orderedImportedPeopleSources(found)
+		sources := orderedImportedPeopleSources(found, row.RowID)
 		offset := 0
 		if same {
 			offset = cursor.SourceOffset
@@ -227,14 +222,14 @@ func scanImportedPeopleValues(app core.App, ownerID string, cursor *importedPeop
 	return len(rows) <= notionImportedPeopleItems, nil
 }
 
-// scanImportedPeopleMentions reads the people the block text of the
-// mapping's pages (importedPeopleMappingPagesSQL) mentions: the cursor's page
+// scanImportedPeopleMentions reads the people the blocks and settings of the
+// mapping's pages (importedPeopleMappingPagesSQL) name: the cursor's page
 // on from its block, then the next pages that can name an imported person
 // (importedPeoplePageMarkedSQL), each page's document read once; the others'
 // documents are not read.
 func scanImportedPeopleMentions(app core.App, ownerID string, cursor *importedPeopleScanCursor, result *notionImportedPeopleScanResult, access importedPeoplePageAccess) (bool, error) {
 	if cursor.PageID != "" {
-		if done, err := scanImportedPeoplePageMentions(app, cursor, result, access, cursor.PageID); err != nil || !done {
+		if done, err := scanImportedPeoplePageMentions(app, ownerID, cursor, result, access, cursor.PageID); err != nil || !done {
 			return false, err
 		}
 	}
@@ -248,7 +243,7 @@ func scanImportedPeopleMentions(app core.App, ownerID string, cursor *importedPe
 		return false, err
 	}
 	for _, pageID := range pages {
-		if done, err := scanImportedPeoplePageMentions(app, cursor, result, access, pageID); err != nil || !done {
+		if done, err := scanImportedPeoplePageMentions(app, ownerID, cursor, result, access, pageID); err != nil || !done {
 			return false, err
 		}
 	}
@@ -256,9 +251,13 @@ func scanImportedPeopleMentions(app core.App, ownerID string, cursor *importedPe
 }
 
 // scanImportedPeoplePageMentions reads one page's blocks from the cursor on,
-// a window at a time; false when the result filled before the page ended.
+// a window at a time, then its settings
+// (imported_people_mapping_scan_settings.go); false when the result filled
+// before the page ended.
 // Done, the cursor names the page, so the next pages follow it.
-func scanImportedPeoplePageMentions(app core.App, cursor *importedPeopleScanCursor, result *notionImportedPeopleScanResult, access importedPeoplePageAccess, pageID string) (bool, error) {
+func scanImportedPeoplePageMentions(
+	app core.App, ownerID string, cursor *importedPeopleScanCursor, result *notionImportedPeopleScanResult, access importedPeoplePageAccess, pageID string,
+) (bool, error) {
 	if pageID != cursor.PageID {
 		cursor.PageID, cursor.BlockID, cursor.SourceOffset = pageID, "", 0
 	}
@@ -288,10 +287,10 @@ func scanImportedPeoplePageMentions(app core.App, cursor *importedPeopleScanCurs
 				doc = loaded
 			}
 			found := importedPeopleMentionSources(doc.GetText(ygoBlockTextRootPrefix + row.ID).ToDelta())
-			if err := collectImportedPeopleContentSources(row.Content, false, found); err != nil {
+			if err := collectImportedPeopleBlockSources(row.Content, found); err != nil {
 				return false, err
 			}
-			sources := orderedImportedPeopleSources(found)
+			sources := orderedImportedPeopleSources(found, pageID)
 			offset := 0
 			if same {
 				offset = cursor.SourceOffset
@@ -308,9 +307,28 @@ func scanImportedPeoplePageMentions(app core.App, cursor *importedPeopleScanCurs
 			}
 		}
 		if len(rows) < importedPeopleMentionBlocks {
+			break
+		}
+	}
+	// Then its settings, as one block after them all.
+	offset := 0
+	if cursor.BlockID == importedPeopleSettingsBlock {
+		if offset = cursor.SourceOffset; offset == 0 {
 			return true, nil
 		}
 	}
+	found, err := importedPeopleInSettings(app, ownerID, pageID)
+	if err != nil {
+		return false, err
+	}
+	sources := orderedImportedPeopleSources(found, pageID)
+	consumed := appendImportedPeopleSources(result, sources, offset, false)
+	cursor.BlockID, cursor.SourceOffset = importedPeopleSettingsBlock, 0
+	if offset+consumed < len(sources) {
+		cursor.SourceOffset = offset + consumed
+		return false, nil
+	}
+	return len(result.People) < notionImportedPeopleItems, nil
 }
 
 func importedPeopleMentionSources(deltas []crdt.Delta) map[string]importedPeopleSource {
@@ -335,7 +353,9 @@ func importedPeopleMentionSources(deltas []crdt.Delta) map[string]importedPeople
 	return found
 }
 
-func orderedImportedPeopleSources(found map[string]importedPeopleSource) []importedPeopleSource {
+// orderedImportedPeopleSources are the people a cell or a block names, of the
+// page or row it is on.
+func orderedImportedPeopleSources(found map[string]importedPeopleSource, pageID string) []importedPeopleSource {
 	ids := make([]string, 0, len(found))
 	for id := range found {
 		ids = append(ids, id)
@@ -343,7 +363,9 @@ func orderedImportedPeopleSources(found map[string]importedPeopleSource) []impor
 	sort.Strings(ids)
 	result := make([]importedPeopleSource, 0, len(ids))
 	for _, id := range ids {
-		result = append(result, found[id])
+		source := found[id]
+		source.PageID = pageID
+		result = append(result, source)
 	}
 	return result
 }
@@ -443,7 +465,8 @@ func decodeImportedPeopleScanCursor(raw, principalID, workspaceID string, people
 		cursor.Version != importedPeopleScanCursorVersion || cursor.PrincipalID != principalID || cursor.WorkspaceID != workspaceID ||
 		cursor.PeopleOnly != peopleOnly ||
 		cursor.Revision < 0 || cursor.SourceOffset < 0 || cursor.SourceOffset > notionImportedPeopleItems ||
-		(cursor.Phase != importedPeopleScanPhaseValues && cursor.Phase != importedPeopleScanPhaseMentions && cursor.Phase != importedPeopleScanPhaseMembers) {
+		cursor.Record < 0 || cursor.Record >= len(importedPeopleRecords) ||
+		importedPeopleScanPhases[cursor.Phase].scan == nil && cursor.Phase != importedPeopleScanPhaseMembers {
 		return importedPeopleScanCursor{}, errImportedPeopleCursorInvalid
 	}
 	return cursor, nil

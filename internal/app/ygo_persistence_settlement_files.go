@@ -65,6 +65,8 @@ type ygoUnsavedTextUpdate struct {
 	// Texts are the names of the texts it changed.
 	Texts []string  `json:"texts,omitempty"`
 	At    time.Time `json:"at,omitzero"`
+	// Whole is attributedYgoUpdate's; one an earlier version kept says nothing.
+	Whole bool `json:"whole,omitzero"`
 }
 
 func (owner *ygoPersistenceSettlementOwner) unsavedTextFolder() string {
@@ -151,7 +153,7 @@ func (owner *ygoPersistenceSettlementOwner) writeUnsavedText(room string, update
 		if err != nil {
 			break
 		}
-		kept := ygoUnsavedTextUpdate{Update: update.update, ActorID: update.actorID, Connection: update.connection, At: update.at}
+		kept := ygoUnsavedTextUpdate{Update: update.update, ActorID: update.actorID, Connection: update.connection, At: update.at, Whole: update.whole}
 		for _, change := range update.textChanges {
 			kept.Texts = append(kept.Texts, change.Name)
 		}
@@ -201,7 +203,7 @@ func readUnsavedText(path string) ([]attributedYgoUpdate, error) {
 		} else if err != nil {
 			return nil, errors.Join(errYgoUnsavedTextUnreadable, err)
 		}
-		update := attributedYgoUpdate{update: kept.Update, actorID: kept.ActorID, connection: kept.Connection, at: kept.At}
+		update := attributedYgoUpdate{update: kept.Update, actorID: kept.ActorID, connection: kept.Connection, at: kept.At, whole: kept.Whole}
 		for _, name := range kept.Texts {
 			update.textChanges = append(update.textChanges, crdt.TextChange{Name: name})
 		}

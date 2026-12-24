@@ -14,16 +14,16 @@
       "caption": "Google, Microsoft, GitHub veya Apple gibi bir hesapla oturum açarsınız. Hesabınız yoksa burada oluşturulur."
     },
     {
-      "title": "Genel adrese izin verin",
-      "caption": "Ardından Leafen genel bir adrese izin veren adımı gösterir; tarayıcıda sayfasını açmak için “Tailscale'i aç”a basarsınız. Telefonda yeni QR kodunu tararsınız."
+      "title": "Herkese açık adrese izin verin",
+      "caption": "Ardından Leafen herkese açık bir adrese izin veren adımı gösterir; tarayıcıda, sayfasını açmak için “Tailscale'i aç”a basarsınız. Telefonda yeni QR kodunu tararsınız."
     },
     {
       "title": "HTTPS ve Funnel'ı açın",
       "caption": "HTTPS sertifikaları ve Funnel açıkken mavi düğmeye dokunursunuz. Adresin adı herkese açık sertifika günlüklerine girer."
     },
     {
-      "title": "Genel adresiniz",
-      "caption": "Birkaç saniye içinde Leafen, telefonların ve internet üzerindeki ajanların geldiği genel adresi gösterir."
+      "title": "Herkese açık adresiniz",
+      "caption": "Birkaç saniye içinde Leafen, telefonların ve internet üzerindeki ajanların bağlandığı herkese açık adresi gösterir."
     }
   ],
   "shows": "Telefonunuzda ve Tailscale'de bundan sonra ne olacak"

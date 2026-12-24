@@ -60,12 +60,7 @@ func (r *durableJobRunner) applyWorkspaceImportItems(job storedJob, payload work
 	hooks := contentGraphMutationHooks{
 		Authorize: workspaceImportGraphAuthorization(job, rootPageID), AllowTrashedPage: true,
 	}
-	if payload.ReplaceExistingPage {
-		hooks, err = workspaceMarkdownReplaceMutationHooks(job, operations)
-		if err != nil {
-			return err
-		}
-	} else if payload.MergeDataSourceID != "" {
+	if payload.MergeDataSourceID != "" {
 		hooks, err = workspaceCSVMergeMutationHooks(job, targetPageID, operations)
 		if err != nil {
 			return err
@@ -296,7 +291,7 @@ func workspaceImportMarkdownTextApply(pageID string, items []workspaceImportStag
 		document.doc.Transact(func(txn *crdt.Transaction) {
 			for _, item := range items {
 				if len(item.Spans) > 0 {
-					txn.GetText(ygoBlockTextRootPrefix+item.ID).ApplyDelta(txn, notionGraphTextSpansDelta(item.Spans))
+					txn.GetText(ygoBlockTextRootPrefix+item.ID).ApplyDelta(txn, graphTextSpansInserts(item.Spans))
 				} else if item.Text != "" {
 					txn.GetText(ygoBlockTextRootPrefix+item.ID).Insert(txn, 0, item.Text, nil)
 				}
@@ -311,10 +306,6 @@ func workspaceImportGraphAuthorization(job storedJob, pageID string) func(core.A
 		payload, payloadErr := decodeWorkspaceImportPayload(job)
 		if payloadErr != nil {
 			return pageAuthorization{}, payloadErr
-		}
-		if payload.ReplaceExistingPage {
-			authorization, _, err := authorizeWorkspaceMarkdownReplace(txApp, job)
-			return authorization, err
 		}
 		if payload.AppendToExistingPage {
 			return authorizeWorkspaceImportTarget(txApp, job.Owner, job.WorkspaceID, pageID, payload.MergeDataSourceID)
@@ -336,17 +327,23 @@ func workspaceImportGraphAuthorization(job storedJob, pageID string) func(core.A
 	}
 }
 
-// workspaceImportStagedRowPage reports whether a database page belongs to a
-// page an import is still making: its database's page is one, or a database
-// page that is, however deep (each host once, so a cycle ends).
+// workspaceImportStagedRowPage reports whether a database page or a template
+// belongs to a page an import is still making: its database's page is one, or
+// a database page or template that is, however deep (each host once, so a
+// cycle ends).
 func workspaceImportStagedRowPage(app core.App, pageID string) bool {
 	var staged int
 	err := app.DB().NewQuery(`
 		WITH RECURSIVE [[hosts]]([[page_id]]) AS (
 			SELECT [[row]].[[page_id]] FROM {{leafen_database_rows}} AS [[row]] WHERE [[row]].[[id]] = {:pageId}
 			UNION
+			SELECT [[template]].[[page_id]] FROM {{leafen_database_templates}} AS [[template]] WHERE [[template]].[[id]] = {:pageId}
+			UNION
 			SELECT [[row]].[[page_id]] FROM {{leafen_database_rows}} AS [[row]]
 			JOIN [[hosts]] ON [[row]].[[id]] = [[hosts]].[[page_id]]
+			UNION
+			SELECT [[template]].[[page_id]] FROM {{leafen_database_templates}} AS [[template]]
+			JOIN [[hosts]] ON [[template]].[[id]] = [[hosts]].[[page_id]]
 		)
 		SELECT EXISTS (
 			-- From the hosts by key, not every page (2026-10-18: SQLite's own

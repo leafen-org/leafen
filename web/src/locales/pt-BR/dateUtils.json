@@ -1,9 +1,9 @@
 {
   "relative": {
     "today": "Hoje",
-    "yesterday": "ontem",
-    "tomorrow": "amanhã",
-    "nextWeekday": "próximo(a) {{weekday}}",
-    "lastWeekday": "último(a) {{weekday}}"
+    "yesterday": "Ontem",
+    "tomorrow": "Amanhã",
+    "nextWeekday": "{{weekday}} que vem",
+    "lastWeekday": "{{weekday}} anterior"
   }
 }

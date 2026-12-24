@@ -24,7 +24,9 @@ import (
 //  5. English.
 // What the server writes in Korean and English alone — mail, notices, an
 // agent's questions and the names its answers give — reads Korean where that
-// language is Korean and English for any other (textLanguageOfCode); what it
+// language is Korean and English for any other (textLanguageOfCode); but what
+// asks a person for their yes on a screen is said in the screen's language, by
+// the meaning sent beside those sentences (internal/meant); what it
 // has in every language Leafen speaks — a new database's first words, a
 // first workspace — reads that language itself (personLanguageCode). A
 // server set up in Korean keeps its people on Korean; on one set up in
@@ -39,11 +41,17 @@ import (
 // for them (generatedNameLanguage); request is the person's own where there
 // is one.
 func serverTextLanguage(app core.App, userID string, request *http.Request) (string, error) {
+	return serverTextLanguageNamed(app, userID, requestLanguageCode(personRequest(request)))
+}
+
+// serverTextLanguageNamed is serverTextLanguage for what is written after the
+// request answered, which named this language ("" for none).
+func serverTextLanguageNamed(app core.App, userID, named string) (string, error) {
 	stored, err := storedAccountLanguage(app, userID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", err
 	}
-	return textLanguageOfCode(languageCodeFor(app, userID, stored.LanguagePreference, requestLanguageCode(personRequest(request)))), nil
+	return textLanguageOfCode(languageCodeFor(app, userID, stored.LanguagePreference, named)), nil
 }
 
 // personRequest is a request as its person's own: none for one made with a

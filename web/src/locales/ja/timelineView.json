@@ -10,7 +10,7 @@
     "day": "日",
     "week": "週",
     "month": "月",
-    "bi_week": "隔週",
+    "bi_week": "2週",
     "quarter": "四半期",
     "year": "年",
     "5_years": "5年"
@@ -24,7 +24,7 @@
     "previousRange": "前の範囲",
     "nextRange": "次の範囲",
     "showTable": "テーブルを表示",
-    "hideTable": "テーブルを隠す",
+    "hideTable": "テーブルを非表示",
     "createInCanvas": "新規"
   },
   "table": {

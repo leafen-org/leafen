@@ -14,7 +14,7 @@ import (
 )
 
 // A connected service's MCP connection: each of a connection's tools has a toggle
-// and runs "자동 실행" or "항상 묻기" — write tools ask by default — and
+// and runs "자동 실행" or "항상 확인" — write tools ask by default — and
 // "항상 허용" lets all of a server's tools run without asking. The person who
 // connected the service changes them, on their screen or through a key of
 // theirs in the conversation, which asks them before a tool runs without
@@ -220,5 +220,5 @@ func mcpServiceToolOff(kind connectionKind, serviceID, key, tool, language strin
 		return fmt.Errorf("%w: %s's tool %q is turned off by the person; %s", errMCPToolInvalid, key, tool, mcpTokenNeedsAgent("turning it back on"))
 	}
 	return fmt.Errorf("%w: %s's tool %q is turned off by the person; they turn it on in %s", errMCPToolInvalid, key, tool,
-		mcpScreen(language, "settings", "features", "connections"))
+		mcpScreen(language, "settings", "connections"))
 }

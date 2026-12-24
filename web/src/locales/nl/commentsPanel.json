@@ -2,7 +2,7 @@
   "openComments": "Opmerkingen openen",
   "title": "Opmerkingen",
   "closeAria": "Opmerkingen sluiten",
-  "originalGone": "De inhoud waarop deze opmerking is geplaatst, is verdwenen.",
+  "originalGone": "De inhoud waarop deze opmerking is geplaatst, is verdwenen",
   "subtitle": {
     "block": "Blokdiscussie",
     "page": "Paginadiscussie"
@@ -16,24 +16,24 @@
     "commentingOn": "Opmerking bij",
     "commentingOnSelectedText": "Opmerking bij geselecteerde tekst",
     "selectedBlock": "Geselecteerd blok",
-    "onSelectedText": "Geselecteerde tekst",
-    "onSelectedBlock": "Geselecteerd blok",
-    "onABlock": "Op een blok"
+    "onSelectedText": "Bij geselecteerde tekst",
+    "onSelectedBlock": "Bij geselecteerd blok",
+    "onABlock": "Bij een blok"
   },
   "composer": {
-    "addBlockComment": "Een opmerking toevoegen",
-    "addPageComment": "Een opmerking toevoegen",
-    "blockPlaceholder": "Een opmerking toevoegen",
-    "pagePlaceholder": "Een opmerking toevoegen...",
-    "submit": "Opmerking",
-    "pageInlinePlaceholder": "Een opmerking toevoegen"
+    "addBlockComment": "Opmerking toevoegen",
+    "addPageComment": "Opmerking toevoegen",
+    "blockPlaceholder": "Opmerking toevoegen…",
+    "pagePlaceholder": "Opmerking toevoegen…",
+    "submit": "Opmerking plaatsen",
+    "pageInlinePlaceholder": "Opmerking toevoegen…"
   },
   "mention": {
     "trigger": "Personen vermelden",
     "you": "Jij"
   },
   "list": {
-    "threadsAria": "Opmerkingthreads",
+    "threadsAria": "Threads met opmerkingen",
     "empty": "Nog geen opmerkingen",
     "noOpen": "Geen open opmerkingen",
     "noResolved": "Geen opgeloste opmerkingen."
@@ -50,36 +50,37 @@
     "emptyReply": "(leeg antwoord)",
     "unread": "Ongelezen",
     "reactedSelf": "<name>Je</name> hebt gereageerd",
-    "reacted": "heeft gereageerd",
+    "reactedBy_one": "<names/> heeft gereageerd",
+    "reactedBy_other": "<names/> hebben gereageerd",
     "newLine": "Nieuw",
     "resolved": "Opgelost",
     "resolvedTitle": "Opgeloste discussie",
-    "resolvedNote": "Heropen om hier weer te antwoorden."
+    "resolvedNote": "Heropen de discussie om hier weer te antwoorden."
   },
   "actions": {
     "showInPage": "In pagina tonen",
     "open": "Openen",
     "reply": "Beantwoorden",
-    "resolve": "Oplossen",
-    "reopen": "Opnieuw openen",
+    "resolve": "Als opgelost markeren",
+    "reopen": "Heropenen",
     "accept": "Accepteren",
     "reject": "Afwijzen",
     "more": "Meer acties",
     "closeMenu": "Menu sluiten"
   },
   "reply": {
-    "placeholder": "Antwoorden…",
-    "addComment": "Een opmerking toevoegen",
-    "send": "Opmerking versturen",
-    "discardConfirm": "Het antwoord dat je aan het schrijven was verwijderen?",
-    "discard": "Verwijderen"
+    "placeholder": "Antwoord…",
+    "addComment": "Opmerking toevoegen…",
+    "send": "Opmerking verzenden",
+    "discardConfirm": "Het antwoord dat je aan het schrijven was, verwerpen?",
+    "discard": "Verwerpen"
   },
   "edit": {
     "aria": "Opmerking bewerken",
-    "cancel": "Bewerken van opmerking annuleren",
+    "cancel": "Bewerken annuleren",
     "save": "Opmerking bijwerken",
-    "discardConfirm": "Je wijzigingen aan deze opmerking verwijderen?",
-    "discard": "Verwijderen"
+    "discardConfirm": "Je wijzigingen in deze opmerking verwerpen?",
+    "discard": "Verwerpen"
   },
   "delete": {
     "commentConfirm": "Deze opmerking verwijderen?"
@@ -106,45 +107,46 @@
     "resolvedMeanwhile": "Deze discussie is in de tussentijd al ergens anders opgelost.",
     "reopenedMeanwhile": "Deze discussie is in de tussentijd al ergens anders opnieuw geopend.",
     "failed": "Kan de discussie niet wijzigen. Probeer het opnieuw.",
-    "suggestFailed": "Kan de suggestie niet achterlaten. Probeer het opnieuw.",
+    "suggestFailed": "Kan de suggestie niet plaatsen. Probeer het opnieuw.",
     "loadFailed": "Kan de opmerkingen niet laden. Probeer het opnieuw."
   },
   "reactions": {
     "add": "Reactie toevoegen",
     "chip": "{{emoji}}-reactie, {{count}}",
     "customEmoji": "workspace-emoji",
-    "resolve": "Oplossen",
+    "resolve": "Als opgelost markeren",
     "sheetTitle": "Reacties",
-    "tip": "{{names}} <dim>heeft gereageerd met</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reageerde met</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reageerden met</dim> <emoji/>"
   },
   "menu": {
-    "markUnread": "Markeren als ongelezen",
-    "markRead": "Markeren als gelezen",
+    "markUnread": "Als ongelezen markeren",
+    "markRead": "Als gelezen markeren",
     "edit": "Bewerken",
     "copyLink": "Link kopiëren",
     "muteReplies": "Antwoorden dempen",
-    "unmuteReplies": "Antwoorden niet meer dempen",
+    "unmuteReplies": "Dempen opheffen",
     "delete": "Verwijderen"
   },
   "toast": {
-    "linkCopied": "Link naar klembord gekopieerd",
+    "linkCopied": "Link gekopieerd",
     "linkCopyFailed": "Kan de link niet kopiëren",
-    "repliesMuted": "Gedempte antwoorden op deze discussie",
-    "repliesUnmuted": "Niet-gedempte antwoorden op deze discussie"
+    "repliesMuted": "Antwoorden op deze discussie gedempt",
+    "repliesUnmuted": "Antwoorden op deze discussie niet meer gedempt"
   },
   "discussions": {
     "title": "Discussies",
-    "all": "Alle gesprekken",
-    "notifications": "Instellingen voor paginameldingen",
-    "viewAll": "Alles tonen",
+    "all": "Alle discussies",
+    "notifications": "Paginameldingsinstellingen",
+    "viewAll": "Alles bekijken",
     "newSection": "Nieuw",
     "earlierSection": "Eerder",
-    "replyPrefix": "Antwoord:",
-    "caughtUp": "Je bent helemaal bij",
+    "replied": "Geantwoord: {{words}}",
+    "caughtUp": "Niets nieuws te lezen",
     "noOpen": "Er zijn geen open discussies",
-    "noMatch": "Geen discussies komen overeen met het filter",
-    "applyFilter": "Pas filters toe om gesprekken te bekijken",
-    "resolvedHere": "Deze pagina bevat opgeloste threads",
+    "noMatch": "Geen discussies die aan het filter voldoen",
+    "applyFilter": "Pas filters toe om discussies te zien",
+    "resolvedHere": "Er zijn opgeloste discussies op deze pagina",
     "filter": "Filter",
     "type": "Type",
     "comments": "Opmerkingen",
@@ -152,16 +154,16 @@
     "status": "Status",
     "open": "Open",
     "unread": "Ongelezen",
-    "read": "Lezen",
+    "read": "Gelezen",
     "resolved": "Opgelost",
-    "people": "Mensen",
+    "people": "Personen",
     "everyone": "Iedereen",
     "today": "Vandaag",
     "yesterday": "Gisteren",
     "youMark": "(jij)"
   },
   "attachments": {
-    "attach": "Voeg bestand toe",
+    "attach": "Bestand bijvoegen",
     "uploading": "{{name}} uploaden…",
     "remove": "Bestand verwijderen",
     "slideBack": "Eerdere bestanden tonen",
@@ -174,20 +176,20 @@
     "file": "Bestand",
     "image": "Afbeelding",
     "delete": "Verwijderen",
-    "viewOriginal": "Origineel weergeven",
+    "viewOriginal": "Origineel bekijken",
     "downloadItem": "Downloaden",
     "download": "{{name}} downloaden",
     "more": "Meer voor {{name}}",
-    "morePictures_one": "{{count}} extra foto",
-    "morePictures_other": "{{count}} extra foto's"
+    "morePictures_one": "nog {{count}} afbeelding",
+    "morePictures_other": "nog {{count}} afbeeldingen"
   },
   "margin": {
     "label": "Discussies naast de pagina",
     "open": "Discussie van {{author}} openen",
     "more": "Meer weergeven",
-    "unfold": "Uitbreiden",
-    "moreReplies_one": "{{count}} antwoord weergeven",
-    "moreReplies_other": "{{count}} antwoorden weergeven"
+    "unfold": "Uitklappen",
+    "moreReplies_one": "{{count}} antwoord tonen",
+    "moreReplies_other": "{{count}} antwoorden tonen"
   },
   "thread": {
     "showReplies": "Antwoorden tonen",
@@ -198,7 +200,7 @@
     "unfinishedDetail": "Een nieuwe opmerking vervangt het concept dat je aan het schrijven was; dat wordt verwijderd.",
     "back": "Terug naar concept",
     "commentingEnded": "Je kunt geen opmerkingen meer plaatsen op deze pagina",
-    "copyWords": "Kopiëren wat je hebt geschreven"
+    "copyWords": "Je tekst kopiëren"
   },
   "property": {
     "title": "Opmerkingen bij {{name}}"

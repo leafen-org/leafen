@@ -6,13 +6,16 @@
 // of it; the copy made, it goes. One kept by a page that went before it could
 // make its copy is made as the next office page of the person's opens, or as
 // the network comes back — once, whichever of their pages gets to it first.
+// The copy has what the drive kept beside the file, as known as it is kept here (keptBeside.ts): the file may be out of
+// reach by the time it is made.
 import { changeWrittenEntries, readWrittenEntry, writtenEntries } from "@leafen/shared-web/writtenHere";
 import { uploadFile } from "./api";
 import { copyName } from "./copyName";
+import { takenAlong } from "./keptBeside";
 import { signedInAs } from "./whose";
 
 const NAME = "leafen-office-unsent-copies";
-type Unsent = { name: string; type: string; bytes: Uint8Array };
+type Unsent = { name: string; type: string; bytes: Uint8Array; beside?: Record<string, string> };
 export type Copied = { id: string; name: string };
 
 /** One page at a time makes the copies of what is kept, so none is made twice. */
@@ -23,7 +26,7 @@ const alone = <T>(user: string, work: () => Promise<T>): Promise<T> =>
 async function send(user: string, entry: string): Promise<Copied | null> {
   const unsent = await readWrittenEntry<Unsent>(NAME, user, entry);
   if (!unsent?.bytes || !signedInAs(user)) return null;
-  const made = await uploadFile(new File([unsent.bytes as BlobPart], unsent.name, { type: unsent.type })).catch(() => null);
+  const made = await uploadFile(new File([unsent.bytes as BlobPart], unsent.name, { type: unsent.type }), undefined, unsent.beside).catch(() => null);
   if (made) await changeWrittenEntries<Unsent>(NAME, user, [entry], (all) => void delete all[entry]);
   return made && { id: made.id, name: made.name };
 }
@@ -33,12 +36,13 @@ async function send(user: string, entry: string): Promise<Copied | null> {
  * answers the copy, "waits" where it is kept on this device till it can be
  * made, and "lost" where this device couldn't keep it either.
  */
-export async function keepInCopy(user: string, fileId: string, bytes: Uint8Array, name: string, type: string): Promise<Copied | "waits" | "lost"> {
+export async function keepInCopy(user: string, fileId: string, bytes: Uint8Array, name: string, type: string, locale?: string): Promise<Copied | "waits" | "lost"> {
   const entry = `${fileId}:${Date.now()}`;
-  const kept = await changeWrittenEntries<Unsent>(NAME, user, [entry], (all) => void (all[entry] = { name: copyName(name), type, bytes }));
+  const beside = await takenAlong(fileId, locale);
+  const kept = await changeWrittenEntries<Unsent>(NAME, user, [entry], (all) => void (all[entry] = { name: copyName(name), type, bytes, beside }));
   if (!kept) {
     if (!signedInAs(user)) return "lost";
-    const made = await uploadFile(new File([bytes as BlobPart], copyName(name), { type })).catch(() => null);
+    const made = await uploadFile(new File([bytes as BlobPart], copyName(name), { type }), undefined, beside).catch(() => null);
     return made ? { id: made.id, name: made.name } : "lost";
   }
   return (await alone(user, () => send(user, entry))) ?? "waits";

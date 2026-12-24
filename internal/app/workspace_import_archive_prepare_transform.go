@@ -53,10 +53,14 @@ func (r *durableJobRunner) transformWorkspaceArchiveTurn(
 	}
 	pass := passes[state.TransformPass]
 	for index, row := range rows {
-		items, title, err := workspaceImportArchiveTransformItems(db, pass, row)
+		items, title, left, fewer, err := workspaceImportArchiveItemsOrNearest(db, pass, row)
 		if err != nil {
 			_ = file.Close()
 			return workspaceImportAt(err, fmt.Sprintf("%s line %d", workspaceExportEntitiesPath, row.sequence+1))
+		}
+		if left != nil {
+			nextState.LeftOut.add(*left)
+			nextState.TotalItems -= fewer
 		}
 		if state.TransformPass == 0 && state.TransformSequence < 0 && index == 0 && title != "" {
 			nextState.Title = title
@@ -68,9 +72,13 @@ func (r *durableJobRunner) transformWorkspaceArchiveTurn(
 			}
 		}
 	}
-	if err := writer.flush(complete); err != nil {
-		_ = file.Close()
-		return err
+	// Every entity of a turn may be left out: its last chunk is then empty,
+	// and one that isn't the last is none.
+	if len(writer.pending) > 0 || complete {
+		if err := writer.flush(complete); err != nil {
+			_ = file.Close()
+			return err
+		}
 	}
 	if err := errors.Join(file.Sync(), file.Close()); err != nil {
 		return workspaceImportStorageErrorAt(err, "archive-transform-output-sync")
@@ -107,6 +115,7 @@ func loadWorkspaceImportArchiveTransformRows(
 		state.TransformPass++
 		state.TransformPageCursor = ""
 		state.TransformSequence = -1
+		state.TransformPlace = nil
 	}
 	for state.TransformPass < len(passes) {
 		pass := passes[state.TransformPass]
@@ -114,13 +123,7 @@ func loadWorkspaceImportArchiveTransformRows(
 			nextPass()
 			continue
 		}
-		query, args, err := workspaceImportArchiveTransformQuery(
-			pass, state.TransformPageCursor, state.TransformSequence, workspaceImportMutationTurnItems+1,
-		)
-		if err != nil {
-			return nil, state, false, err
-		}
-		result, err := queryWorkspaceImportArchiveTransformRows(db, query, args...)
+		result, places, err := queryWorkspaceImportArchivePassRows(db, pass, state, workspaceImportMutationTurnItems+1)
 		if err != nil {
 			return nil, state, false, err
 		}
@@ -135,6 +138,9 @@ func loadWorkspaceImportArchiveTransformRows(
 		last := result[len(result)-1]
 		state.TransformPageCursor = last.pageID
 		state.TransformSequence = last.sequence
+		if places != nil {
+			state.TransformPlace = &places[len(result)-1]
+		}
 		if !more {
 			// The rows end the transform when no later pass has any, so that
 			// their chunk is the last one.
@@ -160,6 +166,26 @@ func loadWorkspaceImportArchiveTransformRows(
 		return result, state, state.TransformPass == len(passes), nil
 	}
 	return nil, state, true, nil
+}
+
+// queryWorkspaceImportArchivePassRows reads a pass's next entities after
+// where the state has come to, with their places for a pass that places
+// blocks; such a pass begun by an archive's own order, before places were
+// kept, goes on by it.
+func queryWorkspaceImportArchivePassRows(
+	db *sql.DB, pass workspaceImportArchiveTransformPass, state workspaceImportArchivePreparationState, limit int,
+) ([]workspaceImportArchiveTransformRow, []workspaceImportArchiveBlockPlace, error) {
+	if workspaceImportArchivePlacingPass(pass) && (state.TransformPlace != nil || state.TransformSequence < 0) {
+		return queryWorkspaceImportArchivePlacedBlocks(db, pass, state.TransformPlace, limit)
+	}
+	query, args, err := workspaceImportArchiveTransformQuery(
+		pass, state.TransformPageCursor, state.TransformSequence, limit,
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+	rows, err := queryWorkspaceImportArchiveTransformRows(db, query, args...)
+	return rows, nil, err
 }
 
 // workspaceImportArchiveTransformQuery reads a pass's entities after the
@@ -251,8 +277,8 @@ func workspaceImportArchiveTransformItems(
 		}
 		items = append(items, tableRows...)
 	}
-	if (pass.kind == workspaceExportItemBlock || pass.kind == workspaceExportItemRowPageBlock) && pass.mode == "root_remaining" {
-		views, err := workspaceImportArchiveLinkedViewItems(db, row.encoded, item)
+	if pass.kind == workspaceExportItemBlock || pass.kind == workspaceExportItemRowPageBlock {
+		views, err := workspaceImportArchiveLinkedViewItems(db, pass.mode, row.encoded, item)
 		if err != nil {
 			return nil, "", err
 		}
@@ -292,7 +318,7 @@ func workspaceImportArchiveTransformItem(
 		item, err := workspaceImportArchiveAutomationItem(db, row.encoded)
 		return item, "", err
 	case workspaceExportItemTeamspace:
-		item, err := workspaceImportArchiveTeamspaceItem(row.sourceID, row.encoded)
+		item, err := workspaceImportArchiveTeamspaceItem(db, row.sourceID, row.encoded)
 		return item, "", err
 	default:
 		pageID, err := workspaceImportArchiveHostReference(db, row.pageID)

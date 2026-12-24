@@ -1,7 +1,7 @@
 // Who of the people read is of another organization, met in a shared
 // channel: known as people are read (the workspace, one met since), so the
-// sidebar lists one only with a direct message of theirs, as Slack's lists
-// those the reader talked with — never everyone of another organization.
+// sidebar lists one only with a direct message of theirs— never everyone of
+// another organization.
 const outside = new Set<string>();
 
 /** Keeps who of some people read is of another organization. */

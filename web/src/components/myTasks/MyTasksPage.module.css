@@ -57,7 +57,7 @@
   margin-inline-start: 6px;
   padding: 0 8px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
@@ -174,7 +174,7 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  background: var(--border-default);
+  background: var(--bg-line-tone);
   color: var(--icon-tertiary);
 }
 .sourceName {

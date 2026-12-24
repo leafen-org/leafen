@@ -1,15 +1,15 @@
 {
   "empty": {
-    "title": "Tiada properti tarikh",
+    "title": "Tiada sifat tarikh",
     "description": "Paparan kalendar memerlukan sifat tarikh untuk memaparkan sebarang kandungan.",
     "add": "<add>Tambahkan sifat tarikh</add> pada pangkalan data dan paparan kalendar boleh memaparkannya."
   },
   "toolbar": {
     "today": "Hari ini",
-    "previousWeek": "Minggu lalu",
-    "previousMonth": "Bulan lalu",
-    "nextWeek": "Minggu depan",
-    "nextMonth": "Bulan depan"
+    "previousWeek": "Minggu sebelumnya",
+    "previousMonth": "Bulan sebelumnya",
+    "nextWeek": "Minggu seterusnya",
+    "nextMonth": "Bulan seterusnya"
   },
   "gridAriaLabel": "Kalendar {{title}}",
   "cell": {

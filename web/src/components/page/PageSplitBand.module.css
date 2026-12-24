@@ -1,6 +1,6 @@
-/* A page left split by a stuck move let go: under the page's top bar as a
-   restored version's band is, in the warning's orange, its words wrapping
-   over the two places' lines. */
+/* A page left split by a stuck move let go, or held while one is stuck: under
+   the page's top bar as a restored version's band is, in the warning's
+   orange, its words wrapping over the two places' lines. */
 .band {
   display: flex;
   flex: none;
@@ -60,4 +60,47 @@
 
 .side {
   color: var(--text-secondary);
+}
+
+/* A held page's band: what is so, then why, what is safe and what frees it, a
+   line each. */
+.head {
+  display: block;
+  font-weight: 600;
+}
+
+.line {
+  display: block;
+  max-width: 88ch;
+  margin-block-start: 4px;
+}
+
+.more {
+  display: block;
+  margin-block-start: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.go {
+  display: inline-block;
+  margin-block-start: 8px;
+  color: var(--text-default);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.more:focus-visible,
+.go:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+  border-radius: 2px;
 }

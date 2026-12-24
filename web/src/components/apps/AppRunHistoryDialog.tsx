@@ -19,6 +19,7 @@ import dialogStyles from "../admin/AdministratorApps.module.css";
 import { runAppMenuAction } from "./appMenuAction";
 import styles from "./AppRunHistoryDialog.module.css";
 import { listedPageNameKind, untitledPageDisplayTitle } from "../../lib/pageTitle";
+import { listed } from "@/lib/sentenceGap";
 
 /**
  * What the app did for the person here (docs/app-platform.md 10): its
@@ -152,7 +153,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
     });
     // Every row it changed is counted, past the few named, grouped as a count (countText).
     const count = page.rowCount ?? page.rows.length;
-    return count > 3 ? `${named.join(", ")} ${t("appHost.did.more", { count: count - 3 })}` : named.join(", ");
+    return count > 3 ? t("appHost.did.namesMore", { names: listed(named), count: count - 3 }) : listed(named);
   };
   return createPortal(
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }} data-app-run-history>

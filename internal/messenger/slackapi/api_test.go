@@ -92,7 +92,7 @@ func TestUnavailable(t *testing.T) {
 		http.StatusServiceUnavailable:    {http.StatusServiceUnavailable, "service_unavailable"},
 	} {
 		recorder := httptest.NewRecorder()
-		Unavailable(recorder, status, "The server is busy.")
+		Unavailable(recorder, status, "server_busy", "The server is busy.")
 		var body map[string]any
 		if err := json.NewDecoder(recorder.Body).Decode(&body); err != nil {
 			t.Fatal(err)

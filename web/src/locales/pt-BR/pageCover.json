@@ -3,19 +3,19 @@
     "changeCover": "Alterar",
     "reposition": "Reposicionar",
     "remove": "Remover",
-    "uploadFile": "Enviar arquivo",
-    "uploading": "Enviando...",
+    "uploadFile": "Fazer upload de arquivo",
+    "uploading": "Fazendo upload…",
     "submit": "Enviar",
     "savePosition": "Salvar posição"
   },
   "tabs": {
     "gallery": "Galeria",
-    "upload": "Carregar",
+    "upload": "Upload",
     "link": "Link",
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Cole um link de imagem...",
+    "placeholder": "Cole um link de imagem…",
     "hint": "Cole o endereço de qualquer imagem da internet.",
     "unavailable": "Isso não parece um link de imagem.",
     "checking": "Verificando imagem…",
@@ -34,31 +34,31 @@
     "preparing": "Preparando…",
     "finalizing": "Finalizando",
     "complete": "Concluído",
-    "uploading": "Carregando"
+    "uploading": "Fazendo upload"
   },
   "toast": {
     "downloadFailed": "Não foi possível baixar a imagem de capa"
   },
   "aria": {
-    "pageCover": "Capa",
+    "pageCover": "Capa da página",
     "coverVerticalPosition": "Posição vertical da capa",
     "positionFromTop": "{{position}}% do topo",
     "closeCoverMenu": "Fechar menu da capa",
-    "changePageCover": "Atualizar a imagem de capa da página",
+    "changePageCover": "Alterar a imagem de capa da página",
     "repositionPageCover": "Reposicionar a imagem de capa",
     "removePageCover": "Remover capa da página",
     "changeCoverDialog": "Alterar capa",
     "coverSource": "Fonte da capa",
-    "uploadFromDevice": "Fazer upload da imagem de capa deste dispositivo",
+    "uploadFromDevice": "Fazer upload da imagem de capa a partir deste dispositivo",
     "uploadingFile": "Fazendo upload de {{fileName}}",
     "coverImageLink": "Link da imagem de capa",
-    "downloadCoverImage": "Baixar a imagem de capa"
+    "downloadCoverImage": "Baixar a imagem da capa"
   },
   "credit": {
     "photoBy": "Foto de"
   },
   "gallery": {
-    "colors": "Cor e Gradiente",
+    "colors": "Cores e gradientes",
     "landscapes": "Paisagens do Leafen",
     "textures": "Padrões do Leafen",
     "space": "Espaço do Leafen",
@@ -78,7 +78,7 @@
     "gradient10": "Gradiente 10",
     "gradient11": "Gradiente 11",
     "gradient12": "Gradiente 12",
-    "landscapes1": "Cristas noturnas",
+    "landscapes1": "Serras à noite",
     "landscapes2": "Entardecer quente",
     "landscapes3": "Colinas verdes",
     "landscapes4": "Costa tranquila",
@@ -92,7 +92,7 @@
     "space4": "Órbita rosa"
   },
   "unsplash": {
-    "search": "Procurar imagem...",
+    "search": "Buscar uma imagem…",
     "select": "Selecionar foto de {{author}}: {{description}}",
     "loading": "Carregando fotos…",
     "applying": "Aplicando capa…",
@@ -104,6 +104,6 @@
     "previous": "Fotos anteriores"
   },
   "picker": {
-    "title": "Capa"
+    "title": "Capa da página"
   }
 }

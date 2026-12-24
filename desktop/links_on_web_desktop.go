@@ -11,9 +11,10 @@ import (
 
 // A link the computer's app is handed (links.go) — a leafen: link another
 // app opened, a Leafen address the app was started with, a screen its own
-// server opens for the person — opens in this computer's browser, logged in,
-// as a notice's page does (openNoticePage), unless the app's window takes it
-// now (windowTakesPlaces): the window then takes it as ever. The links that
+// server opens for the person — opens in a tab of the app's window
+// (openAsTab), as a notice's page does (openNoticePage). A window without
+// tabs leaves it to this computer's browser, logged in, unless it takes the
+// place now (windowTakesPlaces): the window then takes it as ever. The links that
 // name the address they lead to open so: leafen://open?url=<address>, the
 // way Leafen gives a person a link to open through the app
 // (internal/app/person_links.go), leafen://<host>/<path>, and a server's
@@ -24,8 +25,9 @@ import (
 // (web/src/lib/packagedLinks.ts packagedLinkTarget, which reads the others
 // the same way for the window).
 
-// linkOpensOnWeb opens a link the app was handed in the browser where the
-// window doesn't take it now, and says whether it did.
+// linkOpensOnWeb opens a link the app was handed in a tab of the window, or
+// in the browser where a window without tabs doesn't take it now, and says
+// whether it did.
 func linkOpensOnWeb(link string) bool {
 	address, ok := linkAddress(link)
 	if !ok || windowTakesPlaces() {
@@ -73,11 +75,8 @@ func linkAddress(link string) (*url.URL, bool) {
 		// A host of a server the app keeps an account on, at the scheme it
 		// reaches it by; else https.
 		scheme := "https"
-		for _, profile := range menuBarSignIns.profiles() {
-			if known, err := url.Parse(menuBarOrigin(profile)); err == nil && known.Host == host {
-				scheme = known.Scheme
-				break
-			}
+		if _, known := serverAt(func(known *url.URL) bool { return known.Host == host }); known != nil {
+			scheme = known.Scheme
 		}
 		address := *parsed
 		address.Scheme = scheme
@@ -96,22 +95,31 @@ func webAddress(parsed *url.URL) (*url.URL, bool) {
 
 // profileServing is the profile of the server at an address — the app's own
 // at this computer's loopback address, once it answers (the app may have
-// been started for the link), or a server the app keeps an account on —,
-// "" for none.
+// been started for the link), or a server the app keeps an account on, one
+// beside it on this computer too —, "" for none.
 func profileServing(ctx context.Context, address *url.URL) string {
 	origin := originOf(address)
 	if host := address.Hostname(); host == "localhost" || net.ParseIP(host).IsLoopback() {
-		if ownServerOrigin(ctx) == origin {
+		if ownServerComes() && ownServerOrigin(ctx) == origin {
 			return localProfile
 		}
-		return ""
 	}
-	for _, profile := range menuBarSignIns.profiles() {
-		if profile != localProfile && menuBarOrigin(profile) == origin {
-			return profile
-		}
+	profile, _ := serverAt(func(known *url.URL) bool { return originOf(known) == origin })
+	return profile
+}
+
+// ownServerComes says whether this app runs a server of its own, which answers
+// or is on its way: an app that only connects to others' may never have one.
+func ownServerComes() bool {
+	desktopBackground.mu.Lock()
+	local := desktopBackground.local
+	desktopBackground.mu.Unlock()
+	if local == nil {
+		return false
 	}
-	return ""
+	local.mu.RLock()
+	defer local.mu.RUnlock()
+	return local.started || hasLocalData()
 }
 
 // ownServerOrigin is the app's own server's address once it answers, within

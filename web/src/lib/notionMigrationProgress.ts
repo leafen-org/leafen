@@ -3,6 +3,7 @@ import { activeDateLocale, countText } from "@/lib/i18n";
 import {
   nativeNotionImportBounds, nativeNotionImportPhases, nativeNotionImportStatuses, type NativeNotionImportJob, type NativeNotionMigrationRunTally,
 } from "../notionImportWire.generated";
+import { lengthOf } from "./sentenceGap";
 
 /** Where a migration's run is: reading Notion, making pages, asking each
  *  block for its comments, or settling the rest with nothing left to count. */
@@ -187,8 +188,8 @@ export function notionImportStopLabel(t: TFunction, job: NativeNotionImportJob):
 export function notionMigrationDurationText(t: TFunction, minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return [hours ? t("importDialog:migration.durationHours", { count: hours }) : "",
-    rest ? t("importDialog:migration.durationMinutes", { count: rest }) : ""].filter(Boolean).join(" ");
+  return lengthOf([hours ? t("importDialog:migration.durationHours", { count: hours }) : "",
+    rest ? t("importDialog:migration.durationMinutes", { count: rest }) : ""]);
 }
 
 /** A run's time left as its window, its card and its row say it: a
@@ -264,13 +265,12 @@ function notionMigrationReadingText(
   // last that finished, and changes only what the source changed since — the
   // server's one judgement (notion_import_filling_again.go; 2026-11-23: a run
   // again read as if nothing had come yet).
-  const movedAsOf = progress?.movedAsOf ?? 0;
+  const movedAsOf = progress?.movedAsOf ?? 0, read = parts.join(" · ");
   if (movedAsOf > 0) {
     const time = new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long", timeStyle: "short" }).format(movedAsOf);
-    return `${parts.join(" · ")}. ${source ? t("importDialog:tools.phaseChangesLater", { name: source, time })
-      : t("importDialog:migration.phaseChangesLater", { time })}`;
+    return source ? t("importDialog:tools.phaseReadChangesLater", { read, name: source, time }) : t("importDialog:migration.phaseReadChangesLater", { read, time });
   }
-  return `${parts.join(" · ")}. ${t("importDialog:migration.phaseMadeLater")}`;
+  return t("importDialog:migration.phaseReadMadeLater", { read });
 }
 
 /** The followed state of a workspace's Notion migrations, heard by every screen that shows them (followAcrossTabs). */

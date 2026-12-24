@@ -75,7 +75,7 @@ func pageHistoryDatabaseSources(app core.App, blockID string, entry structuralBl
 // set (fillPageHistoryDatabaseTable): a linked one's rows only where its
 // database is on the version's page.
 func fillPageHistoryDatabaseSourceTables(
-	app core.App, pageID string, database *pageHistoryDatabaseWire, states map[string]pageHistoryDatabaseState, at int64,
+	app core.App, pageID string, database *pageHistoryDatabaseWire, states map[string]pageHistoryDatabaseState, then *pageHistoryThen,
 ) error {
 	for index := range database.Sources {
 		source := &database.Sources[index]
@@ -95,7 +95,7 @@ func fillPageHistoryDatabaseSourceTables(
 				limit = 0
 			}
 		}
-		if err := fillPageHistoryDatabaseTableRows(app, source, source.DataSourceID, states[source.DataSourceID], at, limit); err != nil {
+		if err := fillPageHistoryDatabaseTableRows(app, source, source.DataSourceID, states[source.DataSourceID], then, limit); err != nil {
 			return err
 		}
 		source.HasMoreRows = source.HasMoreRows && limit > 0

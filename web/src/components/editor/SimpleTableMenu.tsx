@@ -1,3 +1,5 @@
+import { arrangeMenu } from "@/lib/menuOrder";
+import { MenuPartRows } from "../menuRowsInOrder";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -5,10 +7,10 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, PaintRol
   TableUnmergeCellsIcon, Trash, XCircleIcon, XCircleOutlineIcon } from "@/icons/leafen";
 import { SwitchMark } from "@/components/Switch";
 import { detectKeyboardShortcutPlatform, shortcutCompactLabel, shortcutDisplayKeys } from "@/lib/keyboardShortcuts";
-import { NativeActionMenu, NativeActionMenuItem, NativeMenuHeader, NativeMenuSection } from "@/lib/nativeActionMenu";
+import { NativeActionMenu, NativeActionMenuItem, NativeMenuHeader, NativeMenuSection, NativeMenuSeparator } from "@/lib/nativeActionMenu";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, placeAtPoint, placeBeside, popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
-import { inlineEndKey, inlineStartKey, readsRightToLeft } from "@/lib/readingDirection";
+import { inlineEndKey, inlineStartKey, readsRightToLeft, inlineSign } from "@/lib/readingDirection";
 import rowMenuStyles from "@/components/RowMenu.module.css";
 import { blockItemText } from "./blockItemLabels";
 import { BLOCK_HANDLE_BACKGROUND_COLORS, BLOCK_HANDLE_COLORS } from "./blockHandleModel";
@@ -32,7 +34,7 @@ function duplicateKeys() {
  * for a range, "셀 병합 해제" where it holds merged cells, and clear
  * contents. "색" opens its colors beside the menu,
  * centred on its row — text colors, then backgrounds. The first row's menu
- * leads with "제목 행" and the first column's with "제목 열", switches that
+ * leads with "헤더 행" and the first column's with "헤더 열", switches that
  * keep the menu open.
  */
 export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge, footer, header, givesCaretBack, onAction, onClose }: {
@@ -67,7 +69,7 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
   // at the pointer for cells.
   const place = usePopoverPlacement(menuRef, (size, viewport) => kind === "row"
     ? placeBeside(anchor, size, viewport, { gap: 2, offsetTop: 3 })
-    : kind === "column" ? placeAround({ ...anchor, left: anchor.left + 2, right: anchor.right + 2 }, size, viewport, { gap: 3 })
+    : kind === "column" ? placeAround({ ...anchor, left: anchor.left + 2 * inlineSign(), right: anchor.right + 2 * inlineSign() }, size, viewport, { gap: 3 })
       : placeAtPoint({ x: anchor.left, y: anchor.top + 1 }, size, viewport), [anchor, kind], undefined, false);
   const { zIndex } = useOverlayLayer(true, { kind: "menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false),
     shouldRestoreFocus: givesCaretBack });
@@ -76,27 +78,28 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
   const line = kind !== "cells", rtl = readsRightToLeft();
   const row = kind === "row";
   const entries = [
-    ...(header ? [{ key: "header", icon: row ? <TableHeaderRowIcon size="regular" aria-hidden="true" /> : <TableHeaderColumnIcon size="regular" aria-hidden="true" />,
+    ...(header ? [{ key: "header", line: row ? "header-row" as const : "header-column" as const, icon: row ? <TableHeaderRowIcon size="regular" aria-hidden="true" /> : <TableHeaderColumnIcon size="regular" aria-hidden="true" />,
       label: header.label, disabled: false }] : []),
-    { key: "colors", icon: <PaintRollerIcon size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.color"), disabled: false },
+    { key: "colors", line: "color" as const, icon: <PaintRollerIcon size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.color"), disabled: false },
     // A column before this one stands on its right where the table reads
     // from the right: the labels name the screen's side, the arrows turn over.
     ...(line ? [
-      { key: "before", icon: row ? <ArrowUp size="regular" aria-hidden="true" /> : <ArrowLeft size="regular" aria-hidden="true" />,
+      { key: "before", line: "insert-left" as const, icon: row ? <ArrowUp size="regular" aria-hidden="true" /> : <ArrowLeft size="regular" aria-hidden="true" />,
         label: blockItemText(row ? "simpleTable.insertAbove" : rtl ? "simpleTable.insertRight" : "simpleTable.insertLeft"), disabled: !canAdd },
-      { key: "after", icon: row ? <ArrowDown size="regular" aria-hidden="true" /> : <ArrowRight size="regular" aria-hidden="true" />,
+      { key: "after", line: "insert-right" as const, icon: row ? <ArrowDown size="regular" aria-hidden="true" /> : <ArrowRight size="regular" aria-hidden="true" />,
         label: blockItemText(row ? "simpleTable.insertBelow" : rtl ? "simpleTable.insertLeft" : "simpleTable.insertRight"), disabled: !canAdd },
-      { key: "duplicate", icon: <Copy size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.duplicate"), disabled: !canAdd, hint: duplicateKeys() },
+      { key: "duplicate", line: "duplicate" as const, icon: <Copy size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.duplicate"), disabled: !canAdd, hint: duplicateKeys() },
     ] : []),
-    ...(merge?.merge ? [{ key: "merge", icon: <TableMergeCellsIcon size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.mergeCells"), disabled: false }] : []),
-    ...(merge?.unmerge ? [{ key: "unmerge", icon: <TableUnmergeCellsIcon size="regular" aria-hidden="true" />,
+    ...(merge?.merge ? [{ key: "merge", line: "merge" as const, icon: <TableMergeCellsIcon size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.mergeCells"), disabled: false }] : []),
+    ...(merge?.unmerge ? [{ key: "unmerge", line: "unmerge" as const, icon: <TableUnmergeCellsIcon size="regular" aria-hidden="true" />,
       label: blockItemText("simpleTable.unmergeCells"), disabled: false }] : []),
-    { key: "clear", icon: line ? <XCircleIcon size="regular" aria-hidden="true" /> : <XCircleOutlineIcon size="regular" aria-hidden="true" />,
+    { key: "clear", line: "clear-contents" as const, icon: line ? <XCircleIcon size="regular" aria-hidden="true" /> : <XCircleOutlineIcon size="regular" aria-hidden="true" />,
       label: blockItemText("simpleTable.clearContents"), disabled: false },
-    ...(line ? [{ key: "delete", icon: <Trash size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.delete"), disabled: !canDelete }] : []),
+    ...(line ? [{ key: "delete", line: "delete" as const, icon: <Trash size="regular" aria-hidden="true" />, label: blockItemText("simpleTable.delete"), disabled: !canDelete }] : []),
   ];
   const needle = query.trim().toLocaleLowerCase();
   const shown = entries.filter((entry) => !needle || entry.label.toLocaleLowerCase().includes(needle));
+  const parts = needle ? [{ rows: shown }] : arrangeMenu("row", shown, (entry) => entry.line);
   const label = blockItemText(kind === "row" ? "simpleTable.rowMenu" : kind === "column" ? "simpleTable.columnMenu" : "simpleTable.cellMenu");
   const focusedAction = () => menuRef.current?.querySelector<HTMLElement>('[data-focused="true"]')?.dataset.tableLineAction;
   return createPortal(<>
@@ -121,7 +124,7 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
           }} />
       </label> : null}
       <NativeActionMenu aria-label={label}>
-        {shown.map((entry) => (
+        <MenuPartRows parts={parts} divider={<NativeMenuSeparator className={rowMenuStyles.divider} />}>{(entry) => (
           <NativeActionMenuItem key={entry.key} type="button" className={rowMenuStyles.item} data-menu-item
             role={entry.key === "header" ? "menuitemcheckbox" : "menuitem"} aria-checked={entry.key === "header" ? header?.on === true : undefined}
             data-table-line-action={entry.key} disabled={entry.disabled} aria-haspopup={entry.key === "colors" ? "menu" : undefined}
@@ -135,7 +138,7 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
             {entry.key === "colors" ? <ChevronRight className={rowMenuStyles.itemHint} size="small" aria-hidden="true" /> : null}
             {entry.key === "header" ? <SwitchMark on={header?.on === true} className={rowMenuStyles.menuSwitch} /> : null}
           </NativeActionMenuItem>
-        ))}
+        )}</MenuPartRows>
       </NativeActionMenu>
       {/* A search that finds nothing leaves the search alone, its foot gone too. */}
       {footer && (!needle || shown.length > 0) ? <><div className={rowMenuStyles.divider} role="separator" />{footer}</> : null}
@@ -180,7 +183,7 @@ function SimpleTableColorMenu({ main, row, color, focusOnOpen, returnTo, onColor
   const colorName = (choice: string) => t(`colors.${choice}`, { defaultValue: t("colors.default") });
   const groups = [
     { label: t("colorMenu.textColor"), choices: BLOCK_HANDLE_COLORS.map((choice) => ({ choice, value: choice === "default" ? "" : choice,
-      name: t("menu.textColorNamed", { color: colorName(choice) }) })) },
+      name: t(`textColors.${choice}`) })) },
     { label: t("colorMenu.backgroundColor"), choices: (["default_background", ...BLOCK_HANDLE_BACKGROUND_COLORS] as const).map((choice) => ({ choice,
       value: choice === "default_background" ? "" : choice, name: choice === "default_background" ? t("colorMenu.defaultBackground") : colorName(choice) })) },
   ];

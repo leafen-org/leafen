@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { drawDriveLook, followDriveLook, keepDriveLook, keptDriveLook } from "@leafen/shared-web/driveLook";
 import { driveSettings } from "./driveSettings";
 
-/** A file published to the web reads light whoever reads it, as the original's page of one (PublishedPage.tsx). */
+/** A file published to the web reads light whoever reads it (PublishedPage.tsx). */
 const readsLight = () => window.location.pathname.startsWith("/office/p/");
 
 /** Draws the page as was last read for the person, or as the device is where nothing was. */

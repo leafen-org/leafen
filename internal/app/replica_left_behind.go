@@ -208,45 +208,48 @@ func replicaLeftPathTaken(path string) bool {
 // filesLeftBehind is what this server's data folder holds that the replica
 // lacked when it was last this server's to write, in the order they go.
 func filesLeftBehind(ctx context.Context, app core.App) ([]replicaFile, error) {
-	if err := ensureReplicaFileTable(app); err != nil {
-		return nil, err
-	}
-	known, err := replicaFilesSent(app)
+	sent, err := openReplicaFilesSent(app)
 	if err != nil {
 		return nil, err
 	}
-	sync := &replicaFileSync{app: app, known: known}
-	_, changed, err := sync.walk(ctx)
-	if err != nil {
-		return nil, err
-	}
-	left := []replicaFile{}
-	for _, file := range changed {
+	sync, ranked := &replicaFileSync{app: app, sent: sent}, []replicaFileRanked{}
+	if err := sync.walk(ctx, func(file replicaFile) {
 		if replicaLeftPathTaken(file.path) {
-			left = append(left, file)
+			ranked = append(ranked, sync.sending.ranked(file))
 		}
+	}); err != nil {
+		return nil, err
 	}
-	quick, long := sync.sending.order(left)
-	return append(quick, long...), nil
+	slices.SortFunc(ranked, replicaFileRanked.compare)
+	left := make([]replicaFile, len(ranked))
+	for at, file := range ranked {
+		left[at] = file.replicaFile
+	}
+	return left, nil
 }
 
-// builtinAppFilesAmong are those of files that are the built-in apps', which
-// the program itself holds.
-func builtinAppFilesAmong(app core.App, files []replicaFile) map[string]bool {
-	leafens := map[string]bool{}
-	if !slices.ContainsFunc(files, func(file replicaFile) bool { return replicaFileRank(file) == replicaRankApp }) {
-		return leafens
+// toldBuiltinAppFiles tells the files that are the built-in apps', which the
+// program itself holds, from the others.
+func toldBuiltinAppFiles(app core.App) func(replicaFile) bool {
+	var leafens map[string]bool
+	return func(file replicaFile) bool {
+		if replicaFileRank(file) != replicaRankApp {
+			return false
+		}
+		if leafens == nil {
+			leafens = map[string]bool{}
+			digests := []string{}
+			// dropped read: what the screens count only; unread, the apps' files are counted too
+			_ = app.DB().NewQuery(`SELECT DISTINCT [[files.sha256]] FROM {{leafen_app_package_files}} AS [[files]]
+				JOIN {{leafen_app_packages}} AS [[packages]] ON [[packages.hash]] = [[files.package_hash]]
+				WHERE [[packages.trust]] = 'builtin'`).Column(&digests)
+			for _, digest := range digests {
+				path := core.LocalStorageDirName + "/" + appPackageFileKey(digest)
+				leafens[path], leafens[path+storedFileAttributesSuffix] = true, true
+			}
+		}
+		return leafens[file.path]
 	}
-	digests := []string{}
-	// dropped read: what the screens count only; unread, the apps' files are counted too
-	_ = app.DB().NewQuery(`SELECT DISTINCT [[files.sha256]] FROM {{leafen_app_package_files}} AS [[files]]
-		JOIN {{leafen_app_packages}} AS [[packages]] ON [[packages.hash]] = [[files.package_hash]]
-		WHERE [[packages.trust]] = 'builtin'`).Column(&digests)
-	for _, digest := range digests {
-		path := core.LocalStorageDirName + "/" + appPackageFileKey(digest)
-		leafens[path], leafens[path+storedFileAttributesSuffix] = true, true
-	}
-	return leafens
 }
 
 // replicaServerLeft is what a server's part in a takeover's files is now:

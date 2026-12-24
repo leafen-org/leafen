@@ -1,18 +1,18 @@
 import type { BlockDef } from "./blockDefinitions";
 
 // The slash menu's "Database" group: the inline views,
-// the charts and the form, then "Database - Inline", "Database - Full page"
+// the charts and the form, then "Inline database", "Full-page database"
 // and a linked view of a data source. Each inline item makes a new database
 // at its line at once, starting as the item's view; the
-// linked view opens the database picker for its line; "Database - Full
-// page" makes a page that opens as a new database. The order is
+// linked view opens the database picker for its line; "Full-page database"
+// makes a page that opens as a new database. The order is
 // blockDefinitionOrder's. A view is found by its name and its kind
 // ("kanban"), not by "inline" or "view".
 export const DATABASE_SLASH_DEFS: BlockDef[] = [
   {
     type: "child_database",
-    label: "Database - Full page",
-    description: "Add a new database as a sub-page",
+    label: "Full-page database",
+    description: "Start a database on a page of its own",
     glyph: "▦",
     group: "Database",
     keywords: ["database", "db"],
@@ -20,8 +20,8 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
   },
   {
     type: "inline_database",
-    label: "Database - Inline",
-    description: "Add a new inline database to this page",
+    label: "Inline database",
+    description: "Put a new database right inside this page",
     glyph: "▥",
     group: "Database",
     keywords: ["database", "inline", "db"],
@@ -31,7 +31,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_table",
     type: "inline_database",
     label: "Table view",
-    description: "Add a table view for a new or existing data source",
+    description: "A table view of a new data source or one you already have",
     glyph: "▦",
     group: "Database",
     keywords: ["database", "table"],
@@ -42,7 +42,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_board",
     type: "inline_database",
     label: "Board view",
-    description: "Create a kanban board database view",
+    description: "See pages as cards you move between columns",
     glyph: "▤",
     group: "Database",
     keywords: ["database", "board", "kanban"],
@@ -53,7 +53,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_list",
     type: "inline_database",
     label: "List view",
-    description: "Create a list database view",
+    description: "See pages as a plain list",
     glyph: "≣",
     group: "Database",
     // Found by "list" by its name only, after the list blocks; "/목록" lists
@@ -66,7 +66,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_timeline",
     type: "inline_database",
     label: "Timeline view",
-    description: "Create a timeline database view",
+    description: "See pages as bars from start to end date",
     glyph: "⊞",
     group: "Database",
     // Not "date": "/date" lists 날짜 또는 리마인더 alone.
@@ -78,7 +78,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_calendar",
     type: "inline_database",
     label: "Calendar view",
-    description: "Create a calendar database view",
+    description: "See pages by date on a calendar",
     glyph: "▩",
     group: "Database",
     keywords: ["database", "calendar"],
@@ -89,7 +89,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_gallery",
     type: "inline_database",
     label: "Gallery view",
-    description: "Create a gallery database view",
+    description: "Browse pages as cards with pictures",
     glyph: "▥",
     group: "Database",
     keywords: ["database", "gallery"],
@@ -100,7 +100,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_feed",
     type: "inline_database",
     label: "Feed view",
-    description: "Create a feed database view",
+    description: "Read pages one after another",
     glyph: "≣",
     group: "Database",
     keywords: ["database", "feed"],
@@ -111,7 +111,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_dashboard",
     type: "inline_database",
     label: "Dashboard view",
-    description: "Create a dashboard database view",
+    description: "Keep several charts and views on one screen",
     glyph: "▦",
     group: "Database",
     // "/create" lists it and the linked view, "/widgets" nothing.
@@ -124,7 +124,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_map",
     type: "inline_database",
     label: "Map view",
-    description: "Create a map database view",
+    description: "See pages on a map, by place",
     glyph: "▦",
     group: "Database",
     keywords: ["database", "map"],
@@ -136,7 +136,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "chart_bar",
     type: "inline_database",
     label: "Vertical bar chart",
-    description: "Create a vertical bar chart from a database",
+    description: "Show database values as vertical bars",
     glyph: "▥",
     group: "Database",
     keywords: ["chart", "bar", "vertical", "database"],
@@ -148,7 +148,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "chart_horizontal_bar",
     type: "inline_database",
     label: "Horizontal bar chart",
-    description: "Create a horizontal bar chart from a database",
+    description: "Show database values as horizontal bars",
     glyph: "▤",
     group: "Database",
     keywords: ["chart", "bar", "horizontal", "database"],
@@ -160,7 +160,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "chart_line",
     type: "inline_database",
     label: "Line chart",
-    description: "Create a line chart from a database",
+    description: "Show database values as a line",
     glyph: "∿",
     group: "Database",
     keywords: ["chart", "line", "database"],
@@ -172,7 +172,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "chart_donut",
     type: "inline_database",
     label: "Donut chart",
-    description: "Create a donut chart from a database",
+    description: "Show how a total divides up, as a ring",
     glyph: "◔",
     group: "Database",
     keywords: ["chart", "donut", "database"],
@@ -184,7 +184,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "chart_number",
     type: "inline_database",
     label: "Number chart",
-    description: "Create a number chart from a database",
+    description: "Show a count, total or average as one number",
     glyph: "#",
     group: "Database",
     keywords: ["chart", "number", "database"],
@@ -196,7 +196,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_form",
     type: "inline_database",
     label: "Form",
-    description: "Create a form from scratch",
+    description: "Collect answers in a database",
     glyph: "▭",
     group: "Database",
     keywords: ["form", "database"],
@@ -207,7 +207,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     id: "inline_database_linked",
     type: "inline_database",
     label: "Linked view of data source",
-    description: "Add a view of an existing data source to this page",
+    description: "Show a data source you already have on this page",
     glyph: "↗",
     group: "Database",
     keywords: ["create", "linked", "lv", "data source", "database", "db"],

@@ -1,5 +1,5 @@
 import { administratorErrorCodes } from "@/administratorWire.generated";
-import { authErrorCodes } from "@/authWire.generated";
+import { authBounds, authErrorCodes } from "@/authWire.generated";
 import { authLine, sayAuthLine, type AuthLine } from "@/lib/authLine";
 import { retryWaitText } from "@/lib/retryWait";
 import { guestLinkHeldText, invitationInvalidText, invitationServiceAwayText } from "@/lib/signupInvitation";
@@ -27,6 +27,14 @@ const ADDRESS_LIMITS: Record<string, string> = {
   [administratorErrorCodes.setupCodeLimited]: "authGate:setupCodeLimited",
 };
 
+// The links the login screen's mails carry, by the work that takes one: what
+// is said of one that can't be used any more — used, another of its kind used
+// first, too old, or the password changed since — and how long one lasts.
+const MAILED_LINKS: Partial<Record<AuthErrorContext, { said: string; hours: number }>> = {
+  "auth.passwordResetConfirm": { said: "authGate:resetLinkEnded", hours: authBounds.passwordResetTokenTTLSeconds / 3600 },
+  "auth.emailVerification": { said: "authGate:confirmationLinkEnded", hours: authBounds.verificationTokenTTLSeconds / 3600 },
+};
+
 /**
  * What an auth failure says, held as what to say (lib/authLine.ts): the
  * sign-in screen makes its words where it draws the line, in the language
@@ -37,14 +45,17 @@ export function authErrorLine(
   error: unknown,
   context: AuthErrorContext,
 ): AuthLine {
-  return authOwnLine(error) ?? productErrorLine(error, context);
+  return authOwnLine(error, context) ?? productErrorLine(error, context);
 }
 
 // The failures auth says in its own words; any other is the product's.
-function authOwnLine(error: unknown): AuthLine | null {
+function authOwnLine(error: unknown, context: AuthErrorContext): AuthLine | null {
   // Guessing slowed this account's password sign-in (the server's
   // password_backoff.go): how long, and the way in that doesn't wait.
   const { code, retryAfter, causeKey } = (error ?? {}) as { code?: unknown; retryAfter?: unknown; causeKey?: unknown };
+  // A mailed link that ended says how it may have, and the way on it leaves.
+  const mailed = code === authErrorCodes.authTokenConsumed || code === authErrorCodes.authTokenInvalid ? MAILED_LINKS[context] : undefined;
+  if (mailed) return authLine((t) => String(t(mailed.said, { count: mailed.hours })));
   // A refused device code says whether it may be another server's, naming this one (lib/deviceCodeRefusal.ts).
   const deviceCode = deviceCodeRefusalLine(error);
   if (deviceCode) return deviceCode;
@@ -87,6 +98,6 @@ export function authErrorMessage(
   error: unknown,
   context: AuthErrorContext,
 ): string {
-  const own = authOwnLine(error);
+  const own = authOwnLine(error, context);
   return own ? sayAuthLine(own) : productErrorMessage(error, context);
 }

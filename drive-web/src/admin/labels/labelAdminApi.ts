@@ -40,7 +40,8 @@ export const labelAdminApi = {
   remove: (id: string) => call(`${labels}/${encodeURIComponent(id)}${admin}`, { method: "DELETE" }),
   permissions: (id: string) =>
     call<ListLabelPermissionsResponse>(`${labels}/${encodeURIComponent(id)}/permissions${admin}`).then((answer) => answer.labelPermissions),
-  permit: (id: string, who: { audience: string } | { email: string } | { group: string }, role: Role) =>
+  /** Gives a label to the organization, a person (by their account, people/ID, or a proven address) or a group. */
+  permit: (id: string, who: { audience: string } | { person: string } | { email: string } | { group: string }, role: Role) =>
     post<LabelPermission>(`/${id}/permissions`, { ...who, role } satisfies LabelPermissionInput),
   forbid: (id: string, permission: LabelPermission) => call(`${labels}/${encodeURIComponent(id)}/permissions/${encodeURIComponent(permission.name.split("/").pop() ?? "")}${admin}`, { method: "DELETE" }),
 };
@@ -49,7 +50,7 @@ export const inDrive = (label: Label) => label.enabledAppSettings.enabledApps.so
 /** Whether a label's field is its badge's list. */
 export const badged = (field: Field) => Boolean(field.selectionOptions?.choices.some((choice) => choice.properties.badgeConfig));
 
-/** The colours a badge is given, the original's ten: their names and parts of red, green and blue. */
+/** The colours a badge is given, ten of them: their names and parts of red, green and blue. */
 const tint = (red: number, green: number, blue: number): Color => ({ red: red / 255, green: green / 255, blue: blue / 255 });
 export const badgeColors = [
   { name: "lightGray", color: tint(189, 193, 198) },

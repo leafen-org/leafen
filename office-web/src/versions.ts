@@ -11,6 +11,9 @@ import { refusalOf } from "./refusals";
 import type { Revision, RevisionChange, RevisionList } from "./revisionsWire.generated";
 import { answerOf, type Content } from "./wopi";
 
+/** The most letters a version's name takes, in its name box and in the Name current version window. */
+export const versionNameLongest = 80;
+
 /** A version, with the fields the history asks for of it: its name, and how an editor made it. */
 export type Version = Pick<Revision, "id" | "modifiedTime"> & Partial<Pick<Revision, "keepForever" | "name" | "saveKind" | "lastModifyingUser">>;
 
@@ -90,10 +93,9 @@ export function versionReader(fileId: string, held: () => Content | null): (id: 
 const stretch = 40 * 60_000;
 
 /**
- * Versions, newest first, as the original lists them: each stretch of one
- * person's work in the editor by its newest, the ones before it in it to
- * unfold under it. One uploaded, restored, named or kept forever is never
- * under another.
+ * Versions, newest first: each stretch of one person's work in the editor by its newest, the ones
+ * before it in it to unfold under it. One uploaded, restored, named or kept forever is never under
+ * another.
  */
 export function stretches(newestFirst: Version[]): { version: Version; within: Version[] }[] {
   const out: { version: Version; within: Version[] }[] = [];

@@ -85,7 +85,7 @@ func (r *durableJobRunner) startWorkspaceImport(
 	}
 	if err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		currentAuthorization, authErr := authorizeWorkspaceImportAdmission(
-			txApp, ownerID, workspaceID, admission.TargetPageID, admission.Append, input.DataSourceID, admission.MergeDataSourceID,
+			txApp, ownerID, workspaceID, admission.TargetPageID, input.DataSourceID, admission.MergeDataSourceID,
 		)
 		if authErr != nil {
 			return authErr
@@ -163,7 +163,7 @@ func (r *durableJobRunner) startWorkspaceImport(
 	})
 	err = app.RunInTransaction(func(txApp core.App) error {
 		currentAuthorization, authErr := authorizeWorkspaceImportAdmission(
-			txApp, ownerID, workspaceID, admission.TargetPageID, admission.Append, input.DataSourceID, admission.MergeDataSourceID,
+			txApp, ownerID, workspaceID, admission.TargetPageID, input.DataSourceID, admission.MergeDataSourceID,
 		)
 		if authErr != nil {
 			return authErr
@@ -223,7 +223,7 @@ func (r *durableJobRunner) startWorkspaceImport(
 			return nil
 		}
 		if admission.Replace {
-			pageAuthorization, pageErr := authorizePage(
+			pageAuthorization, pageErr := authorizePageBody(
 				txApp, ownerID, admission.TargetPageID, permissionWorkspaceWrite,
 			)
 			if pageErr != nil || pageAuthorization.Workspace.WorkspaceID != workspaceID {
@@ -310,7 +310,7 @@ func (r *durableJobRunner) admitWorkspaceImport(
 		if invalidateErr != nil {
 			reference := newDiagnosticReference()
 			code := stableWorkspaceImportFailureCode(invalidateErr)
-			handled, failureErr := r.scheduleWorkspaceImportFailure(event.App, jobID, reference, code, workspaceImportFailureDetail(invalidateErr), false)
+			handled, failureErr := r.scheduleWorkspaceImportFailure(event.App, jobID, reference, code, workspaceImportFailureDetail(invalidateErr), false, false)
 			if handled {
 				logDurableJobDiagnostic(
 					r.app, code, reference, jobID,

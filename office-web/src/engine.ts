@@ -8,11 +8,17 @@ import { mendPackage, mendQuietFiles, openPageAgainWhole } from "@leafen/shared-
 import type { Coming } from "@leafen/shared-web/wholeFiles";
 import { readEngineFile } from "@leafen/shared-web/engineFiles";
 import { drawnImage, topOf } from "./pictures";
+import { officeFile } from "./shutFiles";
 import type { Paged } from "./pages";
 import { lettersOf, pagesOfWorkbook } from "./sheetPages";
 import { pictureOfWorkbook } from "./sheetPicture";
 import { readSheetProtections, readSheetShows } from "./menus/sheetShows";
+import { formatNumber } from "./i18n";
 import { pageEngine, type PageEngine } from "./pageEngine";
+import { openInRow } from "./pageRow";
+import { followWorkbook, ownLocale } from "./menus/sheetLocale";
+import { editingLocaleOf } from "./sheetFileLocale";
+import { forEngine } from "./packages";
 
 export type Kind = "docx" | "xlsx" | "pptx";
 
@@ -24,8 +30,11 @@ type Control = {
   request: (method: string, params?: object) => Promise<unknown>;
   uiInspect: () => Promise<{
     documents?: { path?: string; title?: string }[]; showing?: unknown; backstage?: unknown; dialog?: unknown; dialogs?: unknown[];
+    dialogRect?: unknown; window?: unknown;
     ui?: { backstage?: unknown; ribbonCollapsed?: boolean };
   }>;
+  /** From 1.0.129: has what draws words that may be written next read ahead. */
+  wordsSoon?: (words: string) => void;
 };
 /** The fonts a file is drawn with, as they come. */
 type Fonts = { all: Promise<unknown[]>; soFar: () => unknown[]; more: (control: Control) => Promise<void>; /** From 1.0.28. */ failed?: () => number };
@@ -46,8 +55,15 @@ type Host = {
   readFilesWith?: (read: (address: string, init?: RequestInit) => Promise<Response>) => void;
   opened: (control: Control, name: string) => Promise<void>;
 };
+/** What an engine is fitted to: the screens' language, their theme, the person's name, and (from 1.0.106) a workbook's own locale. */
+type Fitted = { locale: string; theme: string; author: string; region?: string };
 type Fit = {
-  fitEngine: (control: Control, kind: Kind, context: { locale: string; theme: string; author: string }) => Promise<void>;
+  fitEngine: (control: Control, kind: Kind, context: Fitted) => Promise<void>;
+  /** From 1.0.106: the spreadsheet's language and the region it draws in, again as they change. */
+  fitLanguage?: (control: Control, kind: Kind, context: Pick<Fitted, "locale" | "region">) => Promise<void>;
+  /** From the package whose spreadsheet works a workbook out in its own locale: gives the open one another, and says which it has. */
+  giveLocale?: (control: Control, tag: string) => Promise<void>;
+  ownLocaleOf?: (control: Control) => Promise<string>;
   keepOneDocument: (control: Control, canvas: HTMLCanvasElement, kind: Kind, name: () => string, told: () => void) => (() => void) | void;
   /** From 1.0.85 to 1.0.92: what an engine took only with a document open, which fitEngine sets from 1.0.93. */
   fitDocument?: (control: Control, kind: Kind) => Promise<void>;
@@ -57,6 +73,8 @@ type Fit = {
 type Opening = { closeOpeningMessage: (control: Control, canvas: HTMLCanvasElement) => Promise<void> };
 type CellEditing = {
   watchCellEditing: (watched: { control: Control; canvas: HTMLCanvasElement; saving: { typing: (typing: boolean) => void } }) => (byItself?: boolean) => Promise<unknown>;
+  /** From the package whose spreadsheet saves under what is being typed, leaving it as it is. */
+  savesUnderDraft?: boolean;
 };
 
 /** The engine with a file open in it (openInEngine). */
@@ -64,6 +82,8 @@ type OpenedEngine = {
   control: EngineControl;
   /** Asks the engine for its save; saving by itself, false where it won't now (cell-editing.js). */
   save: (byItself?: boolean) => Promise<unknown>;
+  /** Whether a save by itself leaves what is being typed in a cell as it is, and need not wait for it. */
+  underDraft: boolean;
   keep: (bytes: Uint8Array) => Promise<Kept>;
   picture: (saved: Uint8Array) => Promise<HTMLCanvasElement | null>;
   /** The file as it stands, saved or not, as a PDF: all of it, or of a workbook the sheet shown alone. */
@@ -171,15 +191,13 @@ function foldRibbon(kind: Kind) {
 
 /**
  * Keeps the word processor's mini toolbar from showing over what is chosen
- * with the mouse, as the original shows none: the menu bar and the toolbar
- * format it; and its own ribbon folded under them, as Leafen's toolbar is the
- * original's. Nor does it open its window over a file whose fonts this
- * computer lacks — one Word writes today, in its own Aptos, is — which stood
- * in English over the engine's own screen till it was closed: the original
- * shows another font and says nothing. Word's own options, kept in the
- * engine's settings file, which it reads as it starts (these are read from
- * there, not from wordcraft.ui); a browser it hasn't started in yet is given
- * the lines, the rest its defaults.
+ * with the mouse: the menu bar and the toolbar format it; and its own ribbon folded under them, as
+ * the page has a toolbar of its own. Nor does it open its window over a file whose fonts this
+ * computer lacks — one Word writes today, in its own Aptos, is — which stood in English over the
+ * engine's own screen till it was closed: another font is shown, with nothing said. Word's own
+ * options, kept in the engine's settings file, which it reads as it starts (these are read from
+ * there, not from wordcraft.ui); a browser it hasn't started in yet is given the lines, the rest
+ * its defaults.
  */
 function wordOptions(kind: Kind) {
   if (kind !== "docx") return;
@@ -210,7 +228,7 @@ function wordOptions(kind: Kind) {
  * something was set in since, and `ran` is called after a command that may
  * have saved the file under another name or in another format.
  */
-export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasElement, name: string, bytes: Uint8Array,
+export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasElement, name: string, content: Uint8Array,
   context: { locale: string; theme: string; author: string },
   on: {
     save: (saved: Saved) => void; dirty: (dirty: boolean) => void; typing: (typing: boolean) => void; another: () => void; opened: () => void;
@@ -226,10 +244,13 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
     fontsCame?: () => void;
   },
 ): Promise<OpenedEngine> {
+  // One kept shut opens by the passwords the page keeps, or fails: an engine given it so waits without end, or says it is damaged.
+  const { bytes } = await officeFile(base, kind, content);
   const host = await partOf<Host>(base, "craft-host.js");
   host.readFilesWith?.(readEngineFile);
   const fit = await partOf<Fit>(base, "engine-fit.js");
   const parts = await partOf<KeepParts>(base, "keep-parts.js").catch(() => null);
+  const readied = forEngine(base, kind, bytes);
   const engine = host.engines[kind];
   const keeper = parts?.keepParts({ ext: kind, original: bytes });
   // The engine's save of the file untouched goes to the keeping, not the drive;
@@ -310,17 +331,26 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
     unnamed();
   }
   const control = (globalThis as unknown as Record<string, Control>)[engine.app];
-  await fit.fitEngine(control, kind, context);
+  // In the language the screens speak now — the account's may have been read since the page started — and a workbook in
+  // its locale (sheetLocale.ts); the spreadsheet again as either changes while it runs, till another engine of its takes its place.
+  const fitted = () => ({ ...context, locale: document.documentElement.lang || context.locale, region: kind === "xlsx" ? ownLocale() || undefined : undefined });
+  await fit.fitEngine(control, kind, fitted());
+  const stop: (() => void) | null = kind === "xlsx" && fit.fitLanguage ? followWorkbook(() => {
+    if ((globalThis as unknown as Record<string, Control>)[engine.app] !== control) return stop?.();
+    void fit.fitLanguage?.(control, kind, fitted()).catch(() => undefined);
+  }) : null;
+  const { giveLocale, ownLocaleOf } = fit;
+  editingLocaleOf(kind === "xlsx" && giveLocale && ownLocaleOf ? { give: (tag) => giveLocale(control, tag), own: () => ownLocaleOf(control) } : null);
   // Set, not flipped: the spreadsheet keeps its ribbon's state in this browser, so a flip every
   // opening showed its ribbon under the toolbar every other time.
   if (kind !== "docx") await control.request("ui.set", { ribbonCollapsed: true }).catch(() => undefined);
   // The spreadsheet draws a sheet at 100% a fifth smaller than its sizes are (its DISPLAY_SCALE), so its letters were
-  // smaller than the original's at 100%: all of it larger by as much, its own rows with it, which the cut-away reckons with.
+  // smaller than they are at 100%: all of it larger by as much, its own rows with it, which the cut-away reckons with.
   if (kind === "xlsx") await control.execute("view.interfaceScale", { percent: 125 }).catch(() => undefined);
-  // A presentation's slideshow plays alone, as the original's, however it is started: the engine's own presenter
-  // window, which it opens beside a show as it starts, is the page's Presenter view instead (PresenterView.tsx).
-  // Left on, a browser blocked it and showed a button of the engine's over the slides, and the Leafen app's window,
-  // which hands a new window to the browser, ended the show's full screen as the browser came forward.
+  // A presentation's slideshow plays alone however it is started: the engine's own presenter window, which it
+  // opens beside a show as it starts, is the page's Presenter view instead (PresenterView.tsx). Left on, a
+  // browser blocked it and showed a button of the engine's over the slides, and the Leafen app's window, which
+  // hands a new window to the browser, ended the show's full screen as the browser came forward.
   if (kind === "pptx") await control.execute("show.presenter", { on: false }).catch(() => undefined);
   const read = await fonts;
   const inTime = read && (await Promise.race([read.all, fontsWaited]));
@@ -333,7 +363,7 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
       .then(() => (read.failed?.() ?? 0) === 0 && on.fontsCame?.()).catch(() => undefined);
   }
   void read?.all.then(() => (read.failed?.() ?? 0) > 0 && on.fontsMissing?.(), () => undefined);
-  host.openFile(engine, canvas, name, bytes.slice(0));
+  host.openFile(engine, canvas, name, (await readied) ?? bytes.slice(0));
   // What each sheet's view shows, which View › Show ticks and the engine answers no question of (menus/sheetShows.ts).
   if (kind === "xlsx") void readSheetShows(bytes).catch(() => undefined);
   await host.opened(control, name);
@@ -350,9 +380,9 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
     const closing = partOf<Opening>(base, "opening-message.js").then((opening) => opening.closeOpeningMessage(control, canvas));
     await Promise.race([closing.catch(() => undefined), new Promise((done) => window.setTimeout(done, openingMessageWait))]);
   }
-  // A document opens at 100%, as the original's every one, not at the zoom Word kept in it (its own, such as best fit);
-  // a view, not a change: the file isn't touched.
-  if (kind === "docx") await control.execute("view.zoom", { value: 100 }).catch(() => undefined);
+  // A document opens at 100%, as every one does, not at the zoom Word kept in it (its own, such as best fit); a view,
+  // not a change: the file isn't touched.
+  if (kind === "docx") await openInRow(control).catch(() => undefined);
   await fit.fitDocument?.(control, kind);
   on.opened();
   // The page edits its one file: another document the engine opens is closed.
@@ -369,13 +399,14 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
     owed = !saved;
   }
   const keep = async (saved: Uint8Array): Promise<Kept> => (keeper ? keeper.keep(saved) : { bytes: saved, lost: [], judged: false });
-  // A cell being typed in leaves the workbook unchanged to the engine, whose
-  // Save then does nothing: what is typed is not saved yet, and Save enters it first.
-  // Saving asks the engine for its Save: the spreadsheet's enters the cell being typed first.
+  // Saving asks the engine for its Save. What is typed in a spreadsheet's cell isn't in its workbook till it is
+  // entered: Save pressed enters it first, and one by itself saves the workbook without it, the cell left as it is.
+  let underDraft = false;
   let save: (byItself?: boolean) => Promise<unknown> = () => control.execute("file.save").then(() => undefined);
   if (kind === "xlsx") {
     const cells = await partOf<CellEditing>(base, "cell-editing.js");
     save = cells.watchCellEditing({ control, canvas, saving: { typing: on.typing } });
+    underDraft = Boolean(cells.savesUnderDraft);
   }
   again = () => void save().catch(() => undefined);
   const picture = async (saved: Uint8Array): Promise<HTMLCanvasElement | null> => {
@@ -400,7 +431,7 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
   };
   const more = () => fonts.then((read) => read?.more(control)).catch(() => undefined);
   const made = (path: string, command: string, params: object = {}) => aside(path, command, { ...params, path });
-  return { control: pageEngine(control, kind), save, keep, picture, pdf, made, pages, fonts: more, ran: () => oneDocument?.() };
+  return { control: pageEngine(control, kind), save, underDraft, keep, picture, pdf, made, pages, fonts: more, ran: () => oneDocument?.() };
 }
 
 /** How long the file's showing waits on the spreadsheet's message closing, in milliseconds. */
@@ -427,6 +458,6 @@ export async function engineCanDraw(base: string): Promise<boolean> {
 export { readInLight } from "./read";
 
 /** Bytes as megabytes, one place after the point: how much of the engine, or of a file's fonts, has come. */
-export const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1);
+export const megabytes = (bytes: number) => formatNumber(bytes / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** How much of what there is has come, in whole percent, not 100 before it all has. */
 export const percentOf = (come: number, there: number) => (there > 0 ? Math.min(99, Math.floor((come / there) * 100)) : 0);

@@ -1,9 +1,8 @@
 // Whether each sheet of a workbook open in the spreadsheet engine shows its
 // gridlines, its row and column headings and its formulas in place of what they
-// come to, for View › Show's ticks, as the
-// original ticks them: what the file says of each sheet's view as it opens
-// (the engine answers no question of it), then what each toggle answers.
-// Kept by the sheet's name, for the one workbook a page edits.
+// come to, for View › Show's ticks: what the file says of each sheet's view as
+// it opens (the engine answers no question of it), then what each toggle
+// answers. Kept by the sheet's name, for the one workbook a page edits.
 import type { MessageKey } from "../i18n";
 import { tellProtections, type Allowed } from "../protectedSheet";
 import { entriesOf, partOf, partPieces, type Entry } from "../zip";

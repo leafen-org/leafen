@@ -10,17 +10,17 @@ import (
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/messenger/ids"
+	"leafen.org/leafen/internal/messenger/nameform"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// User groups, as Slack's Web API has them: usergroups.create, .update,
-// .disable, .enable and .list, and their people with usergroups.users.list
-// and .update. A message calls on a group as <!subteam^S…>; a group's
-// people come into its channels; the workspace hears subteam_created and
-// subteam_updated. A workspace's members make and change them, guests don't
-// (Slack's default).
+// User groups, as the Web API has them: usergroups.create, .update, .disable,
+// .enable and .list, and their people with usergroups.users.list and .update. A
+// message calls on a group as <!subteam^S…>; a group's people come into its
+// channels; the workspace hears subteam_created and subteam_updated. A
+// workspace's members make and change them, guests don't.
 func (w *web) registerUsergroups(api *slackapi.API) {
 	api.Handle(usergroupsCreateMethod, changing(w.usergroupsCreate))
 	api.Handle(usergroupsUpdateMethod, changing(w.usergroupsUpdate))
@@ -34,7 +34,7 @@ func (w *web) registerUsergroups(api *slackapi.API) {
 // handleForm is what a handle may be: lower case letters of any alphabet,
 // digits, ".", "-" and "_", no spaces.
 // 80 letters at most, counted apart (bounded_rules.go).
-var handleForm = boundedRule{rule: regexp.MustCompile(`^[\p{Ll}\p{Lo}\p{M}\p{Nd}][\p{Ll}\p{Lo}\p{M}\p{Nd}._-]*$`), most: 80}
+var handleForm = boundedRule{rule: regexp.MustCompile(`^[` + nameform.Lower + `][` + nameform.Lower + `._-]*$`), most: 80}
 
 func usergroupObject(workspace store.Workspace, group store.Usergroup, users bool) usergroupWire {
 	object := usergroupWire{
@@ -81,7 +81,7 @@ func readUsergroup(call *slackapi.Call, group *store.Usergroup) error {
 	case utf8.RuneCountInString(group.Name) > 100 || utf8.RuneCountInString(group.Description) > 140:
 		return slackapi.Refuse("too_long")
 	case group.Handle == "":
-		// Slack makes one of the name.
+		// With none given, one is made of the name.
 		group.Handle = strings.Join(strings.Fields(strings.ToLower(group.Name)), "-")
 	}
 	if !handleForm.MatchString(group.Handle) || slices.Contains([]string{"here", "channel", "everyone"}, group.Handle) {

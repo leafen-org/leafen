@@ -14,6 +14,13 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // every 30 seconds for good — a replacement's hold on its page with it, so
 // nothing could change the page again, cancelling or a restart included. The
 // importer's own turns still ask the importer.
+//
+// A cleanup puts its page back in the trash too, whatever put it there: a
+// database page's body with it, its row or its database's page in the
+// trash (systemJobSubject.inTrash), as a page's own body is. Refused there,
+// a replacement of a database page's body whose row went to the trash on
+// the way left what it had put in beside what it was replacing, said taken
+// out, and an addition tried its cleanup again every 30 seconds for good.
 
 // workspaceImportCleanupSubject is the system at work in an import's
 // workspace, for its cleanup.
@@ -22,5 +29,7 @@ func workspaceImportCleanupSubject(app core.App, workspaceID string) (systemJobS
 	if err != nil {
 		return systemJobSubject{}, err
 	}
-	return systemJobSubjectFor(workspace), nil
+	system := systemJobSubjectFor(workspace)
+	system.inTrash = true
+	return system, nil
 }

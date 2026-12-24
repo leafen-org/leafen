@@ -188,7 +188,7 @@ func mcpListedDatabase(app core.App, authority mcpAuthority, pageID, containerID
 // named everywhere (mcpDatabaseNameShown), title where it can't be read;
 // "New database" for none (mcpDatabaseShownTitle).
 func mcpListedDatabaseTitle(app core.App, authority mcpAuthority, workspaceID, containerID, title string) string {
-	names, err := databaseContainerNames(app, []string{containerID})
+	names, err := databaseContainerNamesFor(app, mcpReaderCloser(app, authority), []string{containerID})
 	if name, found := names[containerID]; err == nil && found { // dropped read: names only; unread, the database goes by its own title
 		title = mcpDatabaseNameShown(app, authority, workspaceID, name)
 	}

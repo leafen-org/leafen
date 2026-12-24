@@ -1,9 +1,9 @@
-// The DMs tab, as Slack's: in the sidebar's place a list of the reader's
-// direct and group direct messages, the newest first — each with its
-// picture, name, when its newest message came and that message's words —
-// with its head's menu (DmsHead.tsx — VIPs, whose to show), "읽지 않은 항목"
-// (unread alone), "DM 찾기...", a new message and the "빠진 사람은
-// 없나요?" card; the right side the picked conversation.
+// The DMs tab: in the sidebar's place a list of the reader's direct and group
+// direct messages, the newest first — each with its picture, name, when its
+// newest message came and that message's words — with its head's menu
+// (DmsHead.tsx — VIPs, whose to show), "읽지 않은 항목" (unread alone), "DM
+// 찾기...", a new message and the "빠진 사람은 없나요?" card; the right side
+// the picked conversation.
 import { useState } from "react";
 
 import { DmsHeadMenu, MissingCard, type DmsWho } from "./DmsHead";

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -17,18 +18,19 @@ import (
 // the reader's transaction.
 func mcpFetchedViewConfig(
 	app core.App,
-	principalID string,
+	authority mcpAuthority,
 	view notionMCPDataSourceView,
 	dataSourceID string,
 	properties []notionMCPDataSourceProperty,
+	closed *mcpClosedViews,
 ) (map[string]any, error) {
 	if view.Type == graphViewTypeDashboard {
-		return mcpDashboardFetchConfig(app, principalID, view)
+		return mcpDashboardFetchConfig(app, authority, view, closed)
 	}
 	return mcpViewFetchConfig(app, view, dataSourceID, properties), nil
 }
 
-func mcpDashboardFetchConfig(app core.App, principalID string, view notionMCPDataSourceView) (map[string]any, error) {
+func mcpDashboardFetchConfig(app core.App, authority mcpAuthority, view notionMCPDataSourceView, closed *mcpClosedViews) (map[string]any, error) {
 	raw, err := json.Marshal(view.Config)
 	if err != nil {
 		return nil, err
@@ -37,7 +39,7 @@ func mcpDashboardFetchConfig(app core.App, principalID string, view notionMCPDat
 	for _, row := range parseDashboardViewConfig(raw).DashboardRows {
 		widgets := []map[string]any{}
 		for _, widgetID := range row {
-			fetched, found, err := mcpDashboardWidgetFetchConfig(app, principalID, widgetID)
+			fetched, found, err := mcpDashboardWidgetFetchConfig(app, authority, widgetID, closed)
 			if err != nil {
 				return nil, err
 			}
@@ -56,30 +58,40 @@ func mcpDashboardFetchConfig(app core.App, principalID string, view notionMCPDat
 	return map[string]any{"name": view.Name, "rows": rows, "type": view.Type}, nil
 }
 
-// mcpDashboardWidgetFetchConfig reads a widget's view; one on a source the
-// reader can't open isn't listed.
-func mcpDashboardWidgetFetchConfig(app core.App, principalID, widgetID string) (map[string]any, bool, error) {
-	location, err := loadMCPViewLocation(app, widgetID)
+// mcpDashboardWidgetFetchConfig reads a widget's view, a database in the
+// trash's too, as its fetch does; one on a source the reader can't open, or
+// one left out of its database, isn't listed, but among the closed, and one
+// that is gone nowhere.
+func mcpDashboardWidgetFetchConfig(app core.App, authority mcpAuthority, widgetID string, closed *mcpClosedViews) (map[string]any, bool, error) {
+	location, err := loadMCPViewLocationToRead(app, widgetID)
+	if errors.Is(err, errMCPScopeDenied) {
+		return nil, false, nil
+	}
 	if err != nil {
 		return nil, false, err
 	}
-	return mcpLocatedViewFetchConfig(app, principalID, location)
+	if closed.shows(location.DataSourceID) {
+		closed.add(location.Name)
+		return nil, false, nil
+	}
+	fetched, found, err := mcpLocatedViewFetchConfig(app, authority, location)
+	if err == nil && !found {
+		closed.add(location.Name)
+	}
+	return fetched, found, err
 }
 
 // mcpLocatedViewFetchConfig reads a stored view as fetch gives it, false for
 // one whose source the reader can't open.
-func mcpLocatedViewFetchConfig(app core.App, principalID string, location mcpViewLocation) (map[string]any, bool, error) {
-	source, err := loadMCPDataSourceLocation(app, location.DataSourceID)
+func mcpLocatedViewFetchConfig(app core.App, authority mcpAuthority, location mcpViewLocation) (map[string]any, bool, error) {
+	source, err := loadMCPDataSourceLocationToRead(app, location.DataSourceID)
 	if err != nil {
 		return nil, false, err
 	}
-	if _, err := authorizePageBody(app, principalID, source.PageID, permissionWorkspaceRead); err != nil {
-		if isPermissionDenied(err) {
-			return nil, false, nil
-		}
+	if opens, err := mcpSourceOpens(app, authority, source.PageID, source.ID); err != nil || !opens {
 		return nil, false, err
 	}
-	properties, _, err := loadMCPDataSourceSchema(app, source, principalID)
+	properties, _, err := loadMCPDataSourceSchema(app, source, authority.PrincipalID)
 	if err != nil {
 		return nil, false, err
 	}
@@ -87,9 +99,9 @@ func mcpLocatedViewFetchConfig(app core.App, principalID string, location mcpVie
 	if err := json.Unmarshal([]byte(location.Config), &config); err != nil || config == nil {
 		return nil, false, failedBecause(errMCPToolFailed, err)
 	}
-	fetched, err := mcpFetchedViewConfig(app, principalID, notionMCPDataSourceView{
+	fetched, err := mcpFetchedViewConfig(app, authority, notionMCPDataSourceView{
 		ID: location.ID, Name: location.Name, Type: location.Type, Config: config,
-	}, location.DataSourceID, properties)
+	}, location.DataSourceID, properties, nil)
 	return fetched, err == nil, err
 }
 
@@ -148,7 +160,7 @@ func mcpViewWithResult(
 	if loadErr != nil {
 		return answer, output, nil
 	}
-	config, found, readErr := mcpLocatedViewFetchConfig(app, authority.PrincipalID, location)
+	config, found, readErr := mcpLocatedViewFetchConfig(app, authority, location)
 	if readErr != nil || !found {
 		return answer, output, nil
 	}

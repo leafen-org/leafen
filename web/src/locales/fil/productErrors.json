@@ -11,7 +11,7 @@
         "operation": "Pamahalaan ang mga email address ng account",
         "deniedEffect": "Hindi tinanggap ang kahilingan sa email; hindi nabago ang mga naka-save na address.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung natapos ang kahilingan sa email.",
-        "stateCheckAction": "I-refresh ang listahan ng email at tingnan ang mensahe ng verification bago subukang muli."
+        "stateCheckAction": "I-refresh ang listahan ng email at tingnan ang mensahe ng verification bago subukan muli."
       }
     },
     "accountLanguage": {
@@ -47,7 +47,7 @@
         "operation": "I-save ang account profile",
         "deniedEffect": "Hindi nabago ang iyong profile.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang account profile.",
-        "stateCheckAction": "I-reload ang account profile at kasaysayan ng audit bago subukang muli."
+        "stateCheckAction": "I-reload ang account profile at ang audit history bago subukan muli."
       }
     },
     "accountSecurity": {
@@ -78,7 +78,7 @@
       "sessionRevoke": {
         "operation": "Bawiin ang session ng account",
         "deniedEffect": "Hindi nakumpirma na nabawi ang napiling session; hindi nabago ang ibang mga session.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-revoke ang napiling session.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung nabawi ang napiling session.",
         "stateCheckAction": "I-reload ang listahan ng session bago magpasya kung susubukan muli."
       }
     },
@@ -97,7 +97,7 @@
       },
       "download": {
         "operation": "I-download ang server backup",
-        "deniedEffect": "Walang na-download na beripikadong backup file.",
+        "deniedEffect": "Walang na-download na na-verify na backup file.",
         "uncertainEffect": "Hindi ma-verify o ma-stream ng Leafen ang backup file.",
         "stateCheckAction": "Tingnan ang estado ng natapos na backup bago muling mag-download."
       },
@@ -178,16 +178,16 @@
     },
     "administratorSettings": {
       "read": {
-        "operation": "I-load ang server settings",
+        "operation": "I-load ang mga setting ng server",
         "deniedEffect": "Hindi na-load ang mga setting, at hindi nabago ang mga naka-save na setting.",
         "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang mga setting ng server.",
         "stateCheckAction": "I-reload ang mga setting bago gumawa ng mga pagbabago."
       },
       "save": {
-        "operation": "I-save ang server settings",
+        "operation": "I-save ang mga setting ng server",
         "deniedEffect": "Hindi tinanggap ang mga bagong setting; nananatiling may bisa ang dating naka-save na mga setting.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang mga bagong setting.",
-        "stateCheckAction": "I-reload ang mga setting at ihambing ang kasalukuyang mga value bago subukang muli."
+        "stateCheckAction": "I-reload ang mga setting at ihambing ang kasalukuyang mga value bago subukan muli."
       }
     },
     "auth": {
@@ -204,7 +204,7 @@
         "stateCheckAction": "Mag-log in muli gamit ang bagong code."
       },
       "emailVerification": {
-        "operation": "I-verify ang email",
+        "operation": "I-verify ang email address",
         "deniedEffect": "Hindi na-verify ang email address, at hindi naka-log in ang account.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung nakumpleto ang pag-verify ng email.",
         "stateCheckAction": "Subukang mag-log in; kung hindi gumana, buksan muli ang link sa email."
@@ -237,39 +237,39 @@
         "operation": "I-set up ang server ng Leafen",
         "deniedEffect": "Hindi nagawa ang administrator account.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung nakumpleto ang setup ng server.",
-        "stateCheckAction": "I-reload ang page at tingnan ang estado ng setup bago subukang muli."
+        "stateCheckAction": "I-reload ang page at tingnan ang estado ng setup bago subukan muli."
       },
       "signIn": {
         "operation": "Mag-log in",
         "deniedEffect": "Hindi ka naka-log in, at walang nabago sa data ng account.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen kung natapos ang pag-login.",
-        "stateCheckAction": "I-refresh ang page at mag-login muli."
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung natapos ang pag-log in.",
+        "stateCheckAction": "I-refresh ang page at mag-log in muli."
       },
       "signUp": {
         "operation": "Gumawa ng account",
         "deniedEffect": "Hindi nagawa ang bagong account.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung nagawa ang account.",
-        "stateCheckAction": "Subukang mag-login; kung hindi gumana, mag-sign up muli."
+        "stateCheckAction": "Subukang mag-log in; kung hindi gumana, mag-sign up muli."
       },
       "passkey": {
-        "operation": "Mag-login gamit ang passkey",
-        "deniedEffect": "Hindi tinanggap ang pag-login.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen kung natapos ang pag-login.",
-        "stateCheckAction": "Mag-login muli gamit ang iyong passkey."
+        "operation": "Mag-log in gamit ang passkey",
+        "deniedEffect": "Hindi tinanggap ang pag-log in.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung natapos ang pag-log in.",
+        "stateCheckAction": "Mag-log in muli gamit ang iyong passkey."
       }
     },
     "contentGraph": {
       "read": {
-        "operation": "I-load ang page content",
-        "deniedEffect": "Hindi na-load ang content ng page, at hindi nagbago ang naka-save na content.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang content ng page.",
+        "operation": "I-load ang nilalaman ng page",
+        "deniedEffect": "Hindi na-load ang nilalaman ng page, at hindi nabago ang naka-save na nilalaman.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang nilalaman ng page.",
         "stateCheckAction": "I-reload ang page bago mag-edit."
       },
       "update": {
-        "operation": "I-save ang page content",
-        "deniedEffect": "Hindi tinanggap ang pagbabago; mananatiling may bisa ang pinakabagong content sa server.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang content.",
-        "stateCheckAction": "I-reload ang pinakabagong content at ihambing ito bago subukang muli."
+        "operation": "I-save ang nilalaman ng page",
+        "deniedEffect": "Hindi tinanggap ang pagbabago; mananatiling may bisa ang pinakabagong nilalaman sa server.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang nilalaman.",
+        "stateCheckAction": "I-reload ang pinakabagong nilalaman at ihambing ito bago subukan muli."
       }
     },
     "databaseAutomation": {
@@ -291,7 +291,7 @@
     "enterpriseSaml": {
       "domainVerification": {
         "operation": "I-verify ang SAML domain",
-        "deniedEffect": "Nananatiling pending ang domain; hindi nabago ang SAML configuration, audit history, at mga login session.",
+        "deniedEffect": "Nananatiling nakabinbin ang domain; hindi nabago ang SAML configuration, audit history, at mga login session.",
         "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang estado ng pag-verify ng SAML domain.",
         "stateCheckAction": "I-reload ang estado ng SAML domain bago subukan muli."
       }
@@ -304,7 +304,7 @@
         "stateCheckAction": "I-reload ang file at ang mga reference nito bago magpasya kung susubukan muli."
       },
       "upload": {
-        "operation": "I-upload ang file",
+        "operation": "Mag-upload ng file",
         "deniedEffect": "Hindi na-save ang bagong file; hindi nabago ang mga existing na file.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang file.",
         "stateCheckAction": "I-reload ang listahan ng file bago magpasya kung susubukan muli."
@@ -324,18 +324,18 @@
         "stateCheckAction": "I-reload ang panel ng mapping bago magpatuloy."
       },
       "scan": {
-        "operation": "I-scan ang mga imported na tao",
-        "deniedEffect": "Hindi nailista ang mga imported na tao, at hindi nabago ang mga existing na mapping.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang listahan ng mga imported na tao.",
+        "operation": "I-scan ang mga na-import na tao",
+        "deniedEffect": "Hindi nailista ang mga na-import na tao, at hindi nabago ang mga existing na mapping.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang listahan ng mga na-import na tao.",
         "stateCheckAction": "I-reload ang panel ng mapping bago gumawa ng mga pagbabago."
       }
     },
     "interactiveAutomation": {
       "execute": {
-        "operation": "I-execute ang button automation",
+        "operation": "Patakbuhin ang automation ng button",
         "deniedEffect": "Hindi naisagawa ang mga aksyon ng button, at hindi nagbago ang nilalaman ng page.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen kung naisagawa ang button automation.",
-        "stateCheckAction": "I-reload ang naapektuhang nilalaman at estado ng pag-execute bago muling subukan."
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung tumakbo ang automation ng button.",
+        "stateCheckAction": "I-reload ang naapektuhang nilalaman at ang estado ng pagtakbo bago subukan muli."
       }
     },
     "notionAdmin": {
@@ -348,11 +348,11 @@
       "create": {
         "operation": "Gumawa ng organization API token",
         "deniedEffect": "Hindi nakumpirma ang bagong token.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen kung nailikha ang token.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung nagawa ang token.",
         "stateCheckAction": "I-reload ang listahan ng token bago gumawa ng isa pang token."
       },
       "list": {
-        "operation": "I-load ang organization API tokens",
+        "operation": "I-load ang mga organization API token",
         "deniedEffect": "Hindi na-load ang mga token, at hindi nagbago ang mga umiiral na token.",
         "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang listahan ng token.",
         "stateCheckAction": "I-reload ang listahan ng token bago gumawa ng mga pagbabago."
@@ -366,7 +366,7 @@
     },
     "page": {
       "bootstrap": {
-        "operation": "I-load ang workspace pages",
+        "operation": "I-load ang mga page ng workspace",
         "deniedEffect": "Hindi na-load ang mga page, at hindi nagbago ang naka-save na data ng workspace.",
         "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang mga page ng workspace.",
         "stateCheckAction": "I-reload ang workspace bago mag-edit."
@@ -379,7 +379,7 @@
       },
       "title": {
         "update": {
-          "operation": "I-save ang pamagat",
+          "operation": "I-save ang pamagat ng page",
           "deniedEffect": "Hindi tinanggap ang pagbabago sa pamagat; nananatili ang naka-save na pamagat.",
           "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang pagbabago.",
           "stateCheckAction": "I-reload ang page at tingnan ang kasalukuyang pamagat."
@@ -400,16 +400,16 @@
         "stateCheckAction": "I-reload ang policy at ihambing ito bago subukan muli."
       },
       "preferencesRead": {
-        "operation": "I-load ang analytics preferences",
-        "deniedEffect": "Hindi na-load ang analytics preferences, at hindi nagbago ang mga naka-save na setting.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang analytics preferences.",
-        "stateCheckAction": "I-reload ang preferences bago i-edit ang mga ito."
+        "operation": "I-load ang mga kagustuhan sa analytics",
+        "deniedEffect": "Hindi na-load ang mga kagustuhan sa analytics, at hindi nagbago ang mga naka-save na setting.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang mga kasalukuyang kagustuhan sa analytics.",
+        "stateCheckAction": "I-reload ang mga kagustuhan bago i-edit ang mga ito."
       },
       "preferencesUpdate": {
-        "operation": "I-save ang analytics preferences",
-        "deniedEffect": "Hindi tinanggap ang mga bagong preference.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang mga preference.",
-        "stateCheckAction": "I-reload ang preferences at ihambing ang mga ito bago subukan muli."
+        "operation": "I-save ang mga kagustuhan sa analytics",
+        "deniedEffect": "Hindi tinanggap ang mga bagong kagustuhan.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang mga kagustuhan.",
+        "stateCheckAction": "I-reload ang mga kagustuhan at ihambing ang mga ito bago subukan muli."
       }
     },
     "pageMutation": {
@@ -421,7 +421,7 @@
       },
       "legacy": {
         "operation": "Ilipat ang mga offline na pagbabago",
-        "deniedEffect": "Nananatili ang mga lumang offline na pagbabago kung saan sila naka-store at hindi naipadala.",
+        "deniedEffect": "Nananatili ang mga lumang offline na pagbabago kung saan naka-store ang mga ito at hindi naipadala.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung aling lumang offline na pagbabago ang nailipat.",
         "stateCheckAction": "Panatilihing bukas ang tab na ito at i-reload bago mag-edit muli."
       },
@@ -441,29 +441,29 @@
     "publicContent": {
       "search": {
         "operation": "Maghanap sa pampublikong site",
-        "deniedEffect": "Hindi na-load ang mga resulta ng paghahanap, at hindi nabago ang nailathalang nilalaman.",
+        "deniedEffect": "Hindi na-load ang mga resulta ng paghahanap, at hindi nabago ang nai-publish na nilalaman.",
         "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang mga resulta ng paghahanap.",
         "stateCheckAction": "Suriin ang estado ng site bago muling maghanap."
       },
       "sharedPage": {
-        "operation": "I-load ang ibinahaging pahina",
-        "deniedEffect": "Hindi na-load ang ibinahaging pahina, at hindi nabago ang nailathalang nilalaman.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang ibinahaging pahina.",
-        "stateCheckAction": "Suriin ang link ng pagbabahagi bago subukang muli."
+        "operation": "I-load ang ibinahaging page",
+        "deniedEffect": "Hindi na-load ang ibinahaging page, at hindi nabago ang nai-publish na nilalaman.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang ibinahaging page.",
+        "stateCheckAction": "Suriin ang link ng pagbabahagi bago subukan muli."
       },
       "site": {
         "operation": "I-load ang pampublikong site",
-        "deniedEffect": "Hindi na-load ang pampublikong site, at hindi nabago ang nailathalang nilalaman.",
+        "deniedEffect": "Hindi na-load ang pampublikong site, at hindi nabago ang nai-publish na nilalaman.",
         "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang pampublikong site.",
-        "stateCheckAction": "Suriin ang address ng site bago subukang muli."
+        "stateCheckAction": "Suriin ang address ng site bago subukan muli."
       }
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Ibalik ang pag-login sa form",
+        "operation": "Ibalik ang pag-log in sa form",
         "deniedEffect": "Hindi nabuksan ang form ng miyembro, at walang naisumiteng sagot.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang estado ng pag-login para sa form na ito.",
-        "stateCheckAction": "I-reload ang form at mag-login muli."
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang estado ng pag-log in para sa form na ito.",
+        "stateCheckAction": "I-reload ang form at mag-log in muli."
       },
       "configurationWrite": {
         "operation": "I-save ang mga setting ng form",
@@ -480,41 +480,41 @@
       "optionsRead": {
         "operation": "I-load ang mga pagpipilian sa form",
         "deniedEffect": "Hindi na-load ang mga hiniling na pagpipilian, at hindi naisumite ang draft na sagot.",
-        "uncertainEffect": "Hindi matiyak ng Leafen ang kasalukuyang mga pagpipilian.",
-        "stateCheckAction": "I-load muli ang mga pagpipilian bago isumite ang form."
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang mga pagpipilian.",
+        "stateCheckAction": "I-reload ang mga pagpipilian bago isumite ang form."
       },
       "responseSubmit": {
-        "operation": "Isumite ang tugon sa form",
-        "deniedEffect": "Hindi tinanggap ang tugon.",
-        "uncertainEffect": "Hindi matiyak ng Leafen kung tinanggap ang tugon.",
-        "stateCheckAction": "Tingnan ang resulta ng form bago muling isumite ang tugon."
+        "operation": "Isumite ang sagot sa form",
+        "deniedEffect": "Hindi tinanggap ang sagot.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung tinanggap ang sagot.",
+        "stateCheckAction": "Tingnan ang resulta ng form bago muling isumite ang sagot."
       }
     },
     "runtimeConfig": {
       "read": {
         "operation": "I-load ang configuration ng runtime",
         "deniedEffect": "Hindi na-load ang configuration ng runtime; hindi nabago ang mga naka-save na setting ng server.",
-        "uncertainEffect": "Hindi matiyak ng Leafen ang kasalukuyang configuration ng runtime, kaya nakaaktibo ang mga ligtas na fallback value.",
-        "stateCheckAction": "I-load muli ang page para mabasa ang kasalukuyang configuration ng server."
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang configuration ng runtime, kaya nakaaktibo ang mga ligtas na fallback value.",
+        "stateCheckAction": "I-reload ang page para mabasa ang kasalukuyang configuration ng server."
       }
     },
     "syncStatus": {
       "flush": {
         "operation": "I-sync ang mga nakabinbing pagbabago",
         "deniedEffect": "Nananatiling nakapila ang mga nakabinbing pagbabago at hindi pa nakumpirma ng server.",
-        "uncertainEffect": "Hindi matiyak ng Leafen kung aling mga nakabinbing pagbabago ang nakarating sa server.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung aling mga nakabinbing pagbabago ang nakarating sa server.",
         "stateCheckAction": "Panatilihing bukas ang tab na ito, muling kumonekta, at tingnan ang naka-save na estado bago subukan muli."
       },
       "pendingRead": {
         "operation": "Tingnan ang mga nakabinbing pagbabago",
         "deniedEffect": "Hindi na-load ang bilang ng mga nakabinbing pagbabago; hindi itinapon ang mga nakapilang pagbabago.",
-        "uncertainEffect": "Hindi matiyak ng Leafen kung ilang pagbabago ang nakabinbin pa.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung ilang pagbabago ang nakabinbin pa.",
         "stateCheckAction": "Panatilihing bukas ang tab na ito at tingnan muli ang status ng pag-sync."
       },
       "retry": {
         "operation": "Muling subukan ang pag-sync",
         "deniedEffect": "Hindi nakumpirma ang pag-sync; nananatiling nakapila ang mga nakabinbing pagbabago.",
-        "uncertainEffect": "Hindi matiyak ng Leafen ang pinakabagong resulta ng pag-sync.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang pinakabagong resulta ng pag-sync.",
         "stateCheckAction": "Tingnan ang naka-save na estado at koneksyon bago muling subukan."
       }
     },
@@ -522,27 +522,27 @@
       "create": {
         "operation": "Gumawa ng workspace",
         "deniedEffect": "Hindi nagawa ang bagong workspace, at hindi nabago ang umiiral na data.",
-        "uncertainEffect": "Hindi matiyak ng Leafen kung nagawa ang workspace.",
-        "stateCheckAction": "I-load muli ang listahan ng workspace at tingnan kung naroon ang bagong workspace bago subukan muli."
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung nagawa ang workspace.",
+        "stateCheckAction": "I-reload ang listahan ng workspace at tingnan kung naroon ang bagong workspace bago subukan muli."
       },
       "delete": {
         "operation": "Permanenteng i-delete ang workspace",
         "deniedEffect": "Hindi tinanggap ang pag-delete; hindi nabago ang workspace at ang umiiral na data.",
-        "uncertainEffect": "Hindi matiyak ng Leafen kung na-delete ang workspace.",
-        "stateCheckAction": "I-load muli ang listahan ng workspace bago subukan muli."
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-delete ang workspace.",
+        "stateCheckAction": "I-reload ang listahan ng workspace bago subukan muli."
       },
       "member": {
         "add": {
           "operation": "Magdagdag ng miyembro ng workspace",
           "deniedEffect": "Hindi naidagdag ang miyembro, at walang nabago.",
           "uncertainEffect": "Hindi makumpirma ng Leafen kung naidagdag ang miyembro ng workspace.",
-          "stateCheckAction": "I-reload ang mga miyembro, aktibidad, at kasaysayan ng audit bago subukang muli."
+          "stateCheckAction": "I-reload ang mga miyembro, aktibidad, at audit history bago subukan muli."
         },
         "revoke": {
           "operation": "Alisin ang miyembro ng workspace",
           "deniedEffect": "Hindi naalis ang miyembro, at walang nabago.",
           "uncertainEffect": "Hindi makumpirma ng Leafen kung naalis ang miyembro ng workspace.",
-          "stateCheckAction": "I-reload ang mga miyembro, aktibidad, at kasaysayan ng audit bago subukang muli."
+          "stateCheckAction": "I-reload ang mga miyembro, aktibidad, at audit history bago subukan muli."
         }
       },
       "settings": {
@@ -550,7 +550,7 @@
           "operation": "I-save ang mga setting ng workspace",
           "deniedEffect": "Hindi na-save ang pagbabago sa mga setting; nananatiling may bisa ang dating mga setting.",
           "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang mga setting ng workspace.",
-          "stateCheckAction": "I-reload ang mga setting ng workspace, aktibidad, at kasaysayan ng audit bago subukang muli."
+          "stateCheckAction": "I-reload ang mga setting ng workspace, aktibidad, at audit history bago subukan muli."
         }
       }
     },
@@ -580,7 +580,7 @@
         "stateCheckAction": "I-refresh ang status ng pag-export bago gumawa ng iba pang aksyon."
       },
       "retry": {
-        "operation": "Subukang muli ang pag-export ng workspace",
+        "operation": "Subukan muli ang pag-export ng workspace",
         "deniedEffect": "Hindi tinanggap ang muling pagsubok; walang nabago sa kasalukuyang job ng pag-export.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung tinanggap ang retry.",
         "stateCheckAction": "I-refresh ang status ng export bago muling subukan."
@@ -593,8 +593,8 @@
       },
       "status": {
         "operation": "I-load ang status ng export ng workspace",
-        "deniedEffect": "Hindi na-load ang pinakabagong status ng export; hindi binago ang export job.",
-        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang status ng export.",
+        "deniedEffect": "Hindi na-load ang pinakabagong status ng pag-export; walang nabago sa job ng pag-export.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang status ng pag-export.",
         "stateCheckAction": "I-reload ang dialog ng export bago gumawa ng iba pang aksyon."
       }
     },
@@ -609,10 +609,10 @@
         "operation": "Mag-import ng file",
         "deniedEffect": "Walang page na ginawa; inalis ang bahagyang na-import na nilalaman.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung may magagamit na page para sa import na ito.",
-        "stateCheckAction": "Itago ang diagnostic reference at magsimula ng bagong import mula sa source file."
+        "stateCheckAction": "Itabi ang diagnostic reference at magsimula ng bagong import mula sa source file."
       },
       "start": {
-        "operation": "Simulan ang import",
+        "operation": "Simulan ang pag-import",
         "deniedEffect": "Hindi tinanggap ang bagong import at walang page na ginawa.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung tinanggap ang import.",
         "stateCheckAction": "Muling subukan ang parehong file nang hindi ito binabago para makakonekta muli ang Leafen sa parehong request."
@@ -626,16 +626,16 @@
     },
     "accountPasskeys": {
       "read": {
-        "operation": "I-load ang account passkeys",
+        "operation": "I-load ang mga passkey ng account",
         "deniedEffect": "Hindi na-load ang listahan ng passkey; hindi binago ang mga naka-save na key.",
         "uncertainEffect": "Hindi makumpirma ng Leafen ang kasalukuyang listahan ng passkey.",
         "stateCheckAction": "Muling kumonekta at i-refresh ang listahan ng passkey bago gumawa ng pagbabago."
       },
       "update": {
-        "operation": "Pamahalaan ang passkey ng account",
+        "operation": "Pamahalaan ang mga passkey ng account",
         "deniedEffect": "Hindi binago ng server ang mga naka-save na passkey.",
         "uncertainEffect": "Hindi makumpirma ng Leafen kung natapos ang pagbabago sa passkey.",
-        "stateCheckAction": "I-refresh ang listahan ng passkey bago subukang muli. Tingnan ang key manager ng device mo kung may bagong key na nagawa pero hindi na-save dito."
+        "stateCheckAction": "I-refresh ang listahan ng passkey bago subukan muli. Tingnan ang key manager ng device mo kung may bagong key na nagawa pero hindi na-save dito."
       }
     },
     "administratorOutwardConnections": {
@@ -648,7 +648,7 @@
       "save": {
         "operation": "I-on o i-off ang panlabas na koneksyon",
         "deniedEffect": "Nanatili ang panlabas na koneksyon sa dati.",
-        "uncertainEffect": "Hindi matiyak ng Leafen kung na-save ang pagbabago.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang pagbabago.",
         "stateCheckAction": "I-reload ang setting para makita kung naka-on ang panlabas na koneksyon bago ito baguhin muli."
       }
     },
@@ -669,7 +669,7 @@
   },
   "correctable": {
     "currentPassword": "Mali ang kasalukuyang password.",
-    "currentPasswordNext": "Kung nakalimutan mo ito, mag-logout at i-reset ito mula sa login page.",
+    "currentPasswordNext": "Kung nakalimutan mo ito, mag-log out at i-reset ito mula sa login page.",
     "code": "Mali ang code o nagamit na ito.",
     "codeNext": "Ilagay ang code na ipinapakita ng authenticator app mo ngayon.",
     "twoStepUnreadable": "Hindi masuri ng server na ito ang mga 2-step code ngayon: nawawala ang settings key nito o hindi ito ang key na ginamit para i-save ang mga ito.",
@@ -678,10 +678,10 @@
     "recoveryCodeNext": "Ilagay ang recovery code na hindi mo pa nagamit.",
     "accountDeactivated": "Na-disable ng administrator ng server ang account na ito.",
     "accountDeactivatedNext": "Hilingin sa administrator na i-enable ito muli.",
-    "organizationSSO": "Pinapayagan lang ng organisasyong ito ang pag-login sa pamamagitan ng single sign-on (SSO).",
-    "organizationSSONext": "Sa halip, mag-login gamit ang account ng kumpanya mo.",
-    "organizationPasswordTwoStep": "Kailangan ng organisasyon mo na mag-login ka gamit ang password at 2-step verification, hindi device code.",
-    "organizationPasswordTwoStepNext": "Mag-login gamit ang email at password mo; kung wala kang password, humingi ng one-time password sa administrator.",
+    "organizationSSO": "Pinapayagan lang ng organisasyong ito ang pag-log in sa pamamagitan ng single sign-on (SSO).",
+    "organizationSSONext": "Sa halip, mag-log in gamit ang account ng kumpanya mo.",
+    "organizationPasswordTwoStep": "Kailangan ng organisasyon mo na mag-log in ka gamit ang password at 2-step verification, hindi device code.",
+    "organizationPasswordTwoStepNext": "Mag-log in gamit ang email at password mo; kung wala kang password, humingi ng one-time password sa administrator.",
     "deviceCode": "Mali ang code, nagamit na, nag-expire na, o isinara ang window na nagpapakita nito.",
     "deviceCodeNext": "Kumuha ng bagong code at ilagay itong muli.",
     "setupCode": "Mali ang setup code.",
@@ -689,31 +689,33 @@
     "setupCodeMissing": "Ilagay ang setup code.",
     "setupCodeMissingNext": "Kapag binuksan mo ang setup link na ini-print ng server, mapupuno ito; gumagana rin ang code na ginamit noong sinimulan ang server.",
     "sessionCapacity": "Naabot na ng account na ito ang limitasyon nito sa mga device.",
-    "sessionCapacityNext": "I-logout ang device na hindi mo na ginagamit sa Mga Setting → Account → Mga Device, pagkatapos ay subukan muli.",
-    "signInEnded": "Natapos na ang kahilingang ito sa pag-login: nag-time out ito o naging mali ang code nang napakaraming beses.",
-    "signInEndedNext": "Mag-login muli gamit ang email at password mo.",
+    "sessionCapacityNext": "Sa isang device kung saan naka-log in pa ang account na ito, mag-log out ng isa na hindi mo na ginagamit sa Mga setting → Account → Mga device, pagkatapos ay subukan muli.",
+    "signInEnded": "Natapos na ang kahilingang ito sa pag-log in: nag-time out ito o naging mali ang code nang napakaraming beses.",
+    "signInEndedNext": "Mag-log in muli gamit ang email at password mo.",
+    "loginEnded": "Hindi natapos ang pag-log in: masyado itong natagalan, o nagamit na ito.",
+    "loginEndedNext": "Mag-log in muli mula sa simula.",
     "emailNotVerified": "Hindi pa nakumpirma ang email ng account na ito.",
-    "emailNotVerifiedNext": "Buksan ang link sa email na natanggap mo noong nag-sign up ka, pagkatapos ay mag-login.",
+    "emailNotVerifiedNext": "Buksan ang link sa email na natanggap mo noong nag-sign up ka, pagkatapos ay mag-log in.",
     "registrationFailed": "Hindi nagawa ang account.",
     "registrationFailedNext": "Subukan muli maya-maya. Kung patuloy itong nabibigo, sabihin sa administrator ng server na ito."
   },
   "labels": {
-    "reference": "Sanggunian"
+    "reference": "Reference"
   },
   "meanings": {
     "addressNotLeafen": "Hindi na nakakarating ang address na ito sa Leafen ngayon: may ibang sumagot sa halip nito.",
-    "temporaryAddressAskNew": "Ito ay pansamantalang address na nagbabago sa tuwing magsisimula muli ang Leafen. Ilagay ang bagong address na ibinibigay ng administrator sa iyo sa banda sa itaas para magpatuloy doon.",
-    "askLeafenAddressNow": "Tingnan ang address, o kung nagbago ang address ng Leafen, ilagay ang bagong address sa banda sa itaas para magpatuloy doon.",
+    "temporaryAddressAskNew": "Ito ay pansamantalang address na nagbabago sa tuwing magsisimula muli ang Leafen. Ilagay ang bagong address na ibinigay sa iyo ng administrator sa bar sa itaas para magpatuloy doon.",
+    "askLeafenAddressNow": "Tingnan ang address, o kung nagbago ang address ng Leafen, ilagay ang bagong address sa bar sa itaas para magpatuloy doon.",
     "safeRetryAtLeafenAddress": "Walang nakarating sa Leafen, kaya ligtas itong gawin muli sa address ng Leafen.",
-    "samlAccountCreationOff": "Hindi gumagawa ng bagong account ang organisasyong ito sa pag-login sa kumpanya.",
+    "samlAccountCreationOff": "Hindi gumagawa ng bagong account ang organisasyong ito sa login ng kumpanya.",
     "samlAccountCreationOffNext": "Hilingin sa administrator ng iyong organisasyon na imbitahan ka.",
-    "samlRetryAfterInvite": "Mag-login muli kapag naimbitahan ka na.",
-    "samlIdentityDenied": "Hindi magagamit ng email na ito ang pag-login sa kumpanya ng organisasyong ito.",
-    "samlIdentityDeniedNext": "Hilingin sa administrator ng iyong organisasyon na suriin ang email domain at ang iyong membership.",
-    "samlRetryAfterAdministrator": "Mag-login muli kapag nasuri na ng administrator.",
-    "samlResponseInvalid": "Hindi ma-verify ang tugon ng pag-login sa kumpanya.",
-    "samlResponseInvalidNext": "Simulan muli ang pag-login. Kung patuloy itong nangyayari, hilingin sa administrator ng organisasyon mo na suriin ang mga setting ng SAML.",
-    "samlConfigurationInvalid": "Ang mga setting sa pag-log in ng kumpanya ng organisasyong ito ay may halagang hindi magagamit.",
+    "samlRetryAfterInvite": "Mag-log in muli kapag naimbitahan ka na.",
+    "samlIdentityDenied": "Hindi magagamit ng email na ito ang login ng kumpanya ng organisasyong ito.",
+    "samlIdentityDeniedNext": "Hilingin sa administrator ng iyong organisasyon na suriin ang email domain at ang iyong pagiging miyembro.",
+    "samlRetryAfterAdministrator": "Mag-log in muli kapag nasuri na ng administrator.",
+    "samlResponseInvalid": "Hindi ma-verify ang tugon ng login ng kumpanya.",
+    "samlResponseInvalidNext": "Simulan muli ang pag-log in. Kung patuloy itong nangyayari, hilingin sa administrator ng organisasyon mo na suriin ang mga setting ng SAML.",
+    "samlConfigurationInvalid": "Ang mga setting sa pag-log in ng kumpanya ng organisasyong ito ay may value na hindi magagamit.",
     "samlSettingsCheckNext": "Hilingin sa administrator ng iyong organisasyon na suriin ang mga setting sa pag-log in ng kumpanya.",
     "accountAlreadyExistsForEmailAddress": "Mayroon nang account para sa email address na ito.",
     "accountEmailCouldNotAdmittedFor": "Hindi naipadala ang email ng account.",
@@ -744,15 +746,15 @@
     "createNewBackupAndInspectServer": "Gumawa ng bagong backup at suriin ang storage ng server kung nauulit ang error.",
     "currentAccountNotAuthorizedForOperation": "Hindi awtorisado ang kasalukuyang account para sa operasyong ito.",
     "currentStateMustCheckedBeforeRetry": "Kailangang suriin ang kasalukuyang estado bago maituring na ligtas ang muling pagsubok.",
-    "currentStateMustCheckedBeforeRetrying": "Kailangang suriin ang kasalukuyang estado bago subukang muli.",
+    "currentStateMustCheckedBeforeRetrying": "Kailangang suriin ang kasalukuyang estado bago subukan muli.",
     "dnsVerificationServiceTemporarilyUnavailable": "Pansamantalang hindi available ang serbisyo ng pag-verify ng DNS.",
-    "doNotAssumeUnchangedRetrySafe": "Huwag ipagpalagay na ligtas nang subukang muli hangga't hindi naayos ang storage ng server.",
-    "doNotKeepRetryingIdentifierNew": "Huwag patuloy na subukang muli ang kahilingang ito; i-reload muna, pagkatapos ay ligtas nang magsimula ng bagong pagtatangka.",
+    "doNotAssumeUnchangedRetrySafe": "Huwag ipagpalagay na ligtas nang subukan muli hangga’t hindi naaayos ang storage ng server.",
+    "doNotKeepRetryingIdentifierNew": "Huwag patuloy na subukan muli ang kahilingang ito; i-reload muna, pagkatapos ay ligtas nang magsimula ng bagong pagtatangka.",
     "doNotResumeFailedJobStart": "Huwag ipagpatuloy ang nabigong job; magsimula na lang ng bagong export.",
-    "doNotRetryBeforeLoadingLatest": "Huwag subukang muli bago i-load ang pinakabagong mga setting ng server.",
-    "doNotRetryDirectRequestUnchanged": "Huwag nang subukang muli ang pag-upload na ito nang walang pagbabago; gumamit ng resumable na pag-upload.",
-    "doNotRetryDirectRequestUnchanged2": "Huwag nang subukang muli ang pag-upload na ito nang walang pagbabago; gumamit ng resumable na pag-upload ng archive.",
-    "doNotRetrySetupRequestSign": "Huwag nang subukan muli ang setup request na ito; mag-login gamit ang existing na administrator account.",
+    "doNotRetryBeforeLoadingLatest": "Huwag subukan muli bago i-load ang pinakabagong mga setting ng server.",
+    "doNotRetryDirectRequestUnchanged": "Huwag nang subukan muli ang pag-upload na ito nang walang pagbabago; gumamit ng resumable na pag-upload.",
+    "doNotRetryDirectRequestUnchanged2": "Huwag nang subukan muli ang pag-upload na ito nang walang pagbabago; gumamit ng resumable na pag-upload ng archive.",
+    "doNotRetrySetupRequestSign": "Huwag nang subukan muli ang setup request na ito; mag-log in gamit ang existing na administrator account.",
     "doNotReuseInvalidArtifactCreate": "Huwag gamitin muli ang di-wastong backup file; gumawa ng bagong backup.",
     "doNotReuseLinkNewAction": "Huwag gamitin muli ang link na ito; ligtas nang magsimula ng bagong aksyon.",
     "emailOrPasswordDidNotMatch": "Hindi tumugma ang email o password.",
@@ -764,25 +766,28 @@
     "leafenRebuildingOrganizationStorageUsageState": "Muling binubuo ng Leafen ang estado ng paggamit ng storage ng organisasyon.",
     "leafenServiceCouldNotCompleteOperation": "Hindi nakumpleto ng serbisyo ng Leafen ang operasyon.",
     "isolatedRecordNotAppliedYourRequested": "Itinabi ang hindi kumpletong record, hindi na-save ang iyong pagbabago, at hindi nagbago ang nilalaman ng page.",
-    "jobCannotRetriedStartReplacementExport": "Hindi na maisusubukang muli ang job na ito; magsimula ng kapalit na export.",
+    "jobCannotRetriedStartReplacementExport": "Hindi na maisusubukan muli ang job na ito; magsimula ng kapalit na export.",
     "jobSArchiveNotPublishedAnd": "Hindi nagawa ang archive ng job na ito, at hindi nabago ang source workspace.",
-    "keepDiagnosticReferenceAndAskServer": "Itago ang diagnostic reference at hilingin sa administrator ng server na ayusin ang storage ng server.",
-    "lastConfirmedSavedStateRestoredSo": "Naibalik ang huling kumpirmadong naka-save na estado, kaya ligtas nang subukang muli ang parehong pagbabago.",
+    "keepDiagnosticReferenceAndAskServer": "Itabi ang diagnostic reference at hilingin sa administrator ng server na ayusin ang storage ng server.",
+    "lastConfirmedSavedStateRestoredSo": "Naibalik ang huling kumpirmadong naka-save na estado, kaya ligtas nang subukan muli ang parehong pagbabago.",
     "loadCurrentReportAndUseNew": "I-load ang kasalukuyang report, pagkatapos ay i-refresh muli.",
     "loadCurrentReportBeforeRefreshingAgain": "I-load ang kasalukuyang report bago i-refresh muli.",
     "loadCurrentReportBeforeTryingAgain": "I-load ang kasalukuyang report bago subukan muli.",
     "newerOrIncompatibleStatePreventedOperation": "Hinadlangan ng mas bago o hindi compatible na estado ang operasyong ito.",
     "noNewArchivePublishedAndSource": "Walang bagong archive na ginawa, at hindi nagbago ang source workspace at ang mga naunang archive.",
     "noNewSignInSessionCreated": "Walang nagawang bagong login session at hindi nabago ang mga existing session.",
-    "notKnownWhetherRetryingSafeUntil": "Hindi alam kung ligtas ang pagsubok muli hangga't hindi nasusuri ang kasalukuyang estado.",
+    "notKnownWhetherRetryingSafeUntil": "Hindi alam kung ligtas subukan muli hangga’t hindi nasusuri ang kasalukuyang estado.",
     "organizationStorageAuthorityInconsistent": "Hindi tugma ang record ng paggamit ng storage ng organisasyon.",
-    "organizationDlpBlocksOperation": "Hinaharang ito ng patakaran sa pagpigil sa pagkawala ng data ng organisasyon mo.",
+    "organizationDlpBlocksOperation": "Hinaharangan ito ng patakaran ng organisasyon mo laban sa pagkawala ng data.",
     "takeOutTermOrAskAboutDlp": "Alisin ang anumang sensitibong termino at subukan muli, o tanungin ang administrator ng organisasyon kung hindi ka sigurado.",
     "organizationSettingsDoNotAllowOperation": "Hindi pinapayagan ito ng mga setting ng organisasyon mo o ng teamspace mo.",
-    "organizationStorageLimitWouldExceeded": "Lalampas sa limit ng storage ng organisasyon.",
+    "organizationStorageLimitWouldExceeded": "Lalampas ito sa limit ng storage ng organisasyon.",
     "serverDiskAlmostFull": "Malapit nang mapuno ang disk ng server.",
     "askServerAdministratorToFreeSpace": "Hilingin sa administrator ng server na magbakante ng espasyo; gagana itong muli kapag may espasyo na.",
     "safeRetryOnceServerHasRoom": "Ligtas na subukan muli ang parehong bagay kapag may espasyo na ang server.",
+    "serverStoppedInThisStep": "Tumigil ang server nang tatlong beses sa kalagitnaan ng hakbang na ito, malamang na kulang sa memory.",
+    "askServerAdministratorForMoreMemory": "Hilingin sa administrator ng server na bigyan ito ng mas maraming memory; matutuloy ito kapag may mas maraming memory na ang server.",
+    "safeRetryOnceServerHasMoreMemory": "Ligtas na subukan muli ang parehong bagay kapag may mas maraming memory na ang server.",
     "serverDiskTooSmall": "Masyadong maliit ang disk ng server para paglagyan ito.",
     "askServerAdministratorForLargerDisk": "Humingi sa administrator ng server ng mas malaking disk.",
     "freeServerDiskOrMoveDataFolder": "Magbakante ng espasyo sa disk nito, o ilipat ang data folder sa mas malaking disk; gagana itong muli kapag may espasyo na.",
@@ -797,55 +802,55 @@
     "reloadCurrentBackupBeforeChoosingAnother": "I-reload ang kasalukuyang backup bago pumili ng ibang aksyon.",
     "reloadCurrentBackupStateBeforeContinuing": "I-reload ang kasalukuyang estado ng backup bago magpatuloy.",
     "reloadCurrentStateBeforeDecidingWhether": "I-reload ang kasalukuyang estado bago magpasya kung susubukan muli.",
-    "reloadSignInPageAndStart": "I-refresh ang login page at mag-login muli.",
+    "reloadSignInPageAndStart": "I-refresh ang login page at mag-log in muli.",
     "removeUnneededFilesOrAskOrganization": "Alisin ang mga hindi kailangang file o hilingin sa billing administrator ng organisasyon na taasan ang limit.",
     "reportChangedAfterScreenLoaded": "Nagbago ang report pagkatapos ma-load ang screen na ito.",
     "requestIdentifierBelongsDifferentOperation": "Nagamit na ang request na ito para sa ibang aksyon.",
     "requestIdentifierBelongsDifferentReportRefresh": "Nagamit na ang request na ito para sa ibang pag-refresh ng report.",
     "requestedItemNoLongerExistsOr": "Wala na ang hiniling na item o hindi ito nakikita ng account na ito.",
-    "retryExportAfterOtherServerOperation": "Subukan muli ang export na ito pagkatapos matapos ang ibang operasyon sa server.",
+    "retryExportAfterOtherServerOperation": "Subukan muli ang export na ito kapag natapos na ang ibang operasyon sa server.",
     "retryExportJobAfterServerStorage": "Subukan muli ang export job na ito pagkatapos bumalik sa normal ang storage ng server.",
     "retryOnlyAfterAccountOrPermission": "Subukan muli pagkatapos lamang magbago ang account o pahintulot.",
     "retryOnlyAfterOrganizationSettingChanges": "Subukan muli pagkatapos lamang magbago ang setting na iyon.",
-    "retrySameContentChangeAfterOther": "Subukan muli ang parehong pagbabago sa content pagkatapos matapos ang ibang operasyon sa server.",
-    "retrySameContentChangeAfterServer": "Subukan muli ang parehong pagbabago sa content pagkatapos bumalik sa normal ang storage ng server.",
-    "retrySameContentChangeNow": "Subukan muli ngayon ang parehong pagbabago sa content.",
-    "changeTooLargeForOneChange": "Masyado itong malaki para baguhin nang sabay-sabay. Hanggang 64 MB ang isang pagbabago, kasama ang teksto.",
+    "retrySameContentChangeAfterOther": "Subukan muli ang parehong pagbabago sa nilalaman kapag natapos na ang ibang operasyon sa server.",
+    "retrySameContentChangeAfterServer": "Subukan muli ang parehong pagbabago sa nilalaman kapag bumalik na sa normal ang storage ng server.",
+    "retrySameContentChangeNow": "Subukan muli ngayon ang parehong pagbabago sa nilalaman.",
+    "changeTooLargeForOneChange": "Masyado itong malaki para baguhin nang minsanan. Hanggang 64 MB ang isang pagbabago, kasama ang teksto.",
     "pageKeepsWhatItHadBefore": "Nanatili ang page gaya ng dati.",
-    "makeTheChangeInParts": "Gawin ito nang hati-hati: tanggalin muna nang hati-hati ang mga block sa loob ng malaking toggle o seksyon, at i-paste nang hati-hati ang mahabang teksto.",
-    "sameSizeIsRefusedAgain": "Muling tinatanggihan ang parehong laki; kapag nahati na, ligtas nang subukang muli.",
-    "linkCannotBeKeptHere": "Ang pagbabagong ito ay nagli-link ng pahina o block na hindi maaaring i-link dito.",
-    "chooseAnotherPageOrRefresh": "Pumili ng ibang page, o i-refresh ang page at subukang muli.",
-    "sameLinkIsRefusedAgain": "Tinatanggihan muli ang pag-link sa parehong item.",
-    "retrySameDomainVerificationAfterDns": "Subukang muli ang parehong pag-verify ng domain pagkatapos makabawi ang serbisyo ng pag-verify ng DNS.",
-    "retrySameFileOperationAfterOther": "Subukang muli ang parehong operasyon sa file pagkatapos matapos ang iba pang operasyon sa server.",
-    "retrySameFileOperationAfterServer": "Subukang muli ang parehong operasyon sa file pagkatapos makabawi ang storage ng server.",
-    "retrySameFormOperationAfterOther": "Subukang muli ang parehong operasyon sa form pagkatapos matapos ang iba pang operasyon sa server.",
-    "retrySameFormOperationAfterServer": "Subukang muli ang parehong operasyon sa form pagkatapos makabawi ang storage ng server.",
-    "retrySameOperationAfterOtherServer": "Subukang muli ang parehong operasyon pagkatapos matapos ang iba pang operasyon sa server.",
-    "retrySameOperationAfterServerStorage": "Subukang muli ang parehong operasyon pagkatapos makabawi ang storage ng server.",
+    "makeTheChangeInParts": "Gawin ito nang bahagi-bahagi: i-delete muna nang bahagi-bahagi ang mga block sa loob ng malaking toggle o seksyon, at i-paste nang bahagi-bahagi ang mahabang teksto.",
+    "sameSizeIsRefusedAgain": "Tatanggihan muli ang parehong laki; kapag nahati na, ligtas nang subukan muli.",
+    "linkCannotBeKeptHere": "Nagli-link ang pagbabagong ito ng page o block na hindi maaaring i-link dito.",
+    "chooseAnotherPageOrRefresh": "Pumili ng ibang page, o i-refresh ang page at subukan muli.",
+    "sameLinkIsRefusedAgain": "Tatanggihan muli ang pag-link sa parehong item.",
+    "retrySameDomainVerificationAfterDns": "Subukan muli ang parehong pag-verify ng domain pagkatapos makabawi ang serbisyo ng pag-verify ng DNS.",
+    "retrySameFileOperationAfterOther": "Subukan muli ang parehong operasyon sa file kapag natapos na ang ibang operasyon sa server.",
+    "retrySameFileOperationAfterServer": "Subukan muli ang parehong operasyon sa file pagkatapos makabawi ang storage ng server.",
+    "retrySameFormOperationAfterOther": "Subukan muli ang parehong operasyon sa form kapag natapos na ang ibang operasyon sa server.",
+    "retrySameFormOperationAfterServer": "Subukan muli ang parehong operasyon sa form pagkatapos makabawi ang storage ng server.",
+    "retrySameOperationAfterOtherServer": "Subukan muli ang parehong operasyon kapag natapos na ang ibang operasyon sa server.",
+    "retrySameOperationAfterServerStorage": "Subukan muli ang parehong operasyon pagkatapos makabawi ang storage ng server.",
     "returnSignInWithExistingAccount": "Bumalik para mag-log in gamit ang existing na account.",
     "reviewAndCorrectEnteredServerSettings": "Suriin at iwasto ang mga naipasok na setting ng server.",
-    "reviewEnteredValuesAndCorrectHighlighted": "Suriin ang mga naipasok na halaga at iwasto ang naka-highlight na impormasyon.",
-    "safeRetryAfterEmailDeliveryRestored": "Ligtas nang subukang muli pagkatapos maibalik ang paghahatid ng email.",
-    "safeRetryAfterServerResourceChecks": "Ligtas nang subukang muli pagkatapos maibalik ang mga pagsusuri sa resource ng server.",
-    "safeRetryAfterTemporaryLockClears": "Ligtas nang subukang muli pagkatapos mawala ang pansamantalang lock.",
-    "safeRetryRead": "Ligtas nang subukang muli ang pagbasang ito.",
-    "safeRetrySameAuthenticationOperationAfter": "Ligtas nang subukang muli ang parehong operasyon sa pagpapatotoo pagkatapos makabawi ang storage.",
-    "safeRetrySameContentChangeAfter": "Ligtas nang subukang muli ang parehong pagbabago sa nilalaman pagkatapos mawala ang pansamantalang lock.",
-    "safeRetrySameContentChangeAfter2": "Ligtas nang subukang muli ang parehong pagbabago sa nilalaman pagkatapos makabawi ang storage.",
-    "safeRetrySameDlpPolicySave": "Ligtas nang subukang muli ang parehong pag-save ng patakaran sa DLP pagkatapos makabawi ang storage.",
-    "safeRetrySameDlpPolicySave2": "Ligtas nang subukang muli ang parehong pag-save ng patakaran sa DLP pagkatapos mawala ang pansamantalang lock.",
-    "safeRetrySameDomainVerificationAfter": "Ligtas nang subukang muli ang parehong pag-verify ng domain pagkatapos makabawi ang serbisyo.",
-    "safeRetrySameFileOperationAfter": "Ligtas nang subukang muli ang parehong operasyon sa file kapag available na ang storage.",
-    "safeRetrySameFileOperationAfter2": "Ligtas nang subukang muli ang parehong operasyon sa file pagkatapos makabawi ang storage.",
-    "safeRetrySameFileOperationAfter3": "Ligtas nang subukang muli ang parehong operasyon sa file pagkatapos mawala ang pansamantalang lock.",
-    "safeRetrySameFormOperationAfter": "Ligtas nang subukang muli ang parehong operasyon sa form pagkatapos makabawi ang storage.",
-    "safeRetrySameFormOperationAfter2": "Ligtas na muling subukan ang parehong operasyon sa form kapag natanggal na ang pansamantalang lock.",
+    "reviewEnteredValuesAndCorrectHighlighted": "Suriin ang mga naipasok na value at iwasto ang naka-highlight na impormasyon.",
+    "safeRetryAfterEmailDeliveryRestored": "Ligtas nang subukan muli kapag naibalik na ang pagpapadala ng email.",
+    "safeRetryAfterServerResourceChecks": "Ligtas nang subukan muli pagkatapos maibalik ang mga pagsusuri sa resource ng server.",
+    "safeRetryAfterTemporaryLockClears": "Ligtas nang subukan muli pagkatapos mawala ang pansamantalang lock.",
+    "safeRetryRead": "Ligtas nang subukan muli ang pagbasang ito.",
+    "safeRetrySameAuthenticationOperationAfter": "Ligtas nang subukan muli ang parehong operasyon sa pag-authenticate kapag naibalik na ang storage.",
+    "safeRetrySameContentChangeAfter": "Ligtas nang subukan muli ang parehong pagbabago sa nilalaman pagkatapos mawala ang pansamantalang lock.",
+    "safeRetrySameContentChangeAfter2": "Ligtas nang subukan muli ang parehong pagbabago sa nilalaman pagkatapos makabawi ang storage.",
+    "safeRetrySameDlpPolicySave": "Ligtas nang subukan muli ang parehong pag-save ng DLP policy kapag naibalik na ang storage.",
+    "safeRetrySameDlpPolicySave2": "Ligtas nang subukan muli ang parehong pag-save ng DLP policy kapag nawala na ang pansamantalang lock.",
+    "safeRetrySameDomainVerificationAfter": "Ligtas nang subukan muli ang parehong pag-verify ng domain pagkatapos makabawi ang serbisyo.",
+    "safeRetrySameFileOperationAfter": "Ligtas nang subukan muli ang parehong operasyon sa file kapag available na ang storage.",
+    "safeRetrySameFileOperationAfter2": "Ligtas nang subukan muli ang parehong operasyon sa file pagkatapos makabawi ang storage.",
+    "safeRetrySameFileOperationAfter3": "Ligtas nang subukan muli ang parehong operasyon sa file pagkatapos mawala ang pansamantalang lock.",
+    "safeRetrySameFormOperationAfter": "Ligtas nang subukan muli ang parehong operasyon sa form pagkatapos makabawi ang storage.",
+    "safeRetrySameFormOperationAfter2": "Ligtas na muling subukan ang parehong operasyon sa form kapag nawala na ang pansamantalang lock.",
     "safeRetrySameOperationAfterStorage": "Ligtas na muling subukan ang parehong operasyon kapag naibalik na ang storage.",
-    "safeRetrySameOperationAfterTemporary": "Ligtas na muling subukan ang parehong operasyon kapag natanggal na ang pansamantalang lock.",
+    "safeRetrySameOperationAfterTemporary": "Ligtas na muling subukan ang parehong operasyon kapag nawala na ang pansamantalang lock.",
     "safeRetrySameSettingsAfterSecret": "Ligtas na muling subukan ang parehong mga setting kapag naibalik na ang secret storage.",
-    "safeRetrySameSettingsSaveAfter": "Ligtas na muling subukan ang parehong pag-save ng mga setting pagkatapos maitama ang mga di-wastong halaga.",
+    "safeRetrySameSettingsSaveAfter": "Ligtas na muling subukan ang parehong pag-save ng mga setting pagkatapos maitama ang mga di-wastong value.",
     "safeRetryWithSameJobIdentifier": "Ligtas na muling subukan ang parehong job.",
     "safeRetryWithSameJobIdentity": "Ligtas na muling subukan ang parehong job.",
     "safeSignInInsteadCreatingAnother": "Ligtas na mag-log in sa halip na gumawa ng panibagong account.",
@@ -853,7 +858,7 @@
     "safeTryAgainAfterCorrectingDetails": "Ligtas na muling subukan pagkatapos maitama ang mga detalye.",
     "safeTryAgainAfterCorrectingInput": "Ligtas na muling subukan pagkatapos maitama ang input.",
     "safeTryAgainAfterWait": "Ligtas na muling subukan pagkatapos maghintay.",
-    "serverTakesNoChangesNow": "Hindi maabot ng server na ito ang backup na lokasyon nito, kaya hindi ito tumatanggap ng mga pagbabago sa ngayon.",
+    "serverTakesNoChangesNow": "Hindi maabot ng server na ito ang lokasyon ng backup nito, kaya hindi ito tumatanggap ng mga pagbabago sa ngayon.",
     "serverDataMovedElsewhere": "Inilipat sa ibang server ang data ng server na ito.",
     "doItOnNewServer": "Gawin ito sa bagong server.",
     "serverDataMovedNoRetry": "Hindi ito mai-save kahit subukan muli dito.",
@@ -871,7 +876,7 @@
     "serverCouldNotProtectAdministratorSecret": "Hindi naprotektahan ng server ang mga secret value ng administrator.",
     "serverCouldNotReadAdministratorState": "Hindi nabasa ng server ang estado ng administrator.",
     "serverCouldNotReadOneExact": "Hindi nabasa ng server ang isang consistent na report snapshot.",
-    "serverDetectedAndIsolatedIncompleteContent": "Natukoy ng server ang isang hindi kumpletong record ng content at inihiwalay ito.",
+    "serverDetectedAndIsolatedIncompleteContent": "May nakita ang server na hindi kumpletong record ng nilalaman at inihiwalay ito.",
     "serverFileStorageTemporarilyUnavailable": "Pansamantalang hindi available ang storage ng file sa server.",
     "serverFormStorageTemporarilyUnavailable": "Pansamantalang hindi available ang storage ng form sa server.",
     "serverPageContentStorageTemporarilyUnavailable": "Pansamantalang hindi available ang storage ng nilalaman ng page sa server.",
@@ -883,7 +888,7 @@
     "signInOrAccountActionLink": "Hindi na valid ang link sa pag-log in o sa aksyon sa account.",
     "signInWithAuthorizedAccountOr": "Mag-log in gamit ang awtorisadong account o humingi ng access sa isang administrator.",
     "signInWithExistingAdministratorAccount": "Mag-log in gamit ang existing na administrator account.",
-    "signInWithServerAdministratorAccount": "Mag-log in gamit ang server administrator account o humingi ng access sa ibang administrator.",
+    "signInWithServerAdministratorAccount": "Mag-log in gamit ang account ng administrator ng server o humingi ng access sa ibang administrator.",
     "startAccountActionAgainGetNew": "Simulan muli ang aksyon sa account para makakuha ng bagong link.",
     "startReplacementExportFromLatestWorkspace": "Simulan ang kapalit na export mula sa pinakabagong workspace.",
     "storedBackupDidNotMatchVerified": "Hindi tumugma ang naka-store na backup sa na-verify na file.",
@@ -892,16 +897,16 @@
     "tooManyRequestsMadeSoOperation": "Masyadong maraming request ang nagawa, kaya pansamantalang limitado ang operasyong ito.",
     "tooManyWrongProofs": "Ilang beses nang nagkamali ang pagkumpirma na ikaw ito, kaya pansamantalang naka-pause ito.",
     "tryAgainAfterServerStorageRecovers": "Subukan muli pagkatapos maibalik ang storage ng server.",
-    "tryAgainInHours_one": "Subukang muli pagkalipas ng halos isang oras.",
-    "tryAgainInHours_other": "Subukang muli pagkalipas ng halos {{count}} oras.",
-    "tryAgainInMinutes_one": "Subukang muli pagkalipas ng halos isang minuto.",
-    "tryAgainInMinutes_other": "Subukang muli pagkalipas ng halos {{count}} minuto.",
-    "tryAgainInSeconds_one": "Subukang muli pagkalipas ng halos {{count}} segundo.",
-    "tryAgainInSeconds_other": "Subukang muli pagkalipas ng halos {{count}} segundo.",
+    "tryAgainInHours_one": "Subukan muli pagkalipas ng humigit-kumulang {{count}} oras.",
+    "tryAgainInHours_other": "Subukan muli pagkalipas ng humigit-kumulang {{count}} oras.",
+    "tryAgainInMinutes_one": "Subukan muli pagkalipas ng humigit-kumulang {{count}} minuto.",
+    "tryAgainInMinutes_other": "Subukan muli pagkalipas ng humigit-kumulang {{count}} minuto.",
+    "tryAgainInSeconds_one": "Subukan muli pagkalipas ng humigit-kumulang {{count}} segundo.",
+    "tryAgainInSeconds_other": "Subukan muli pagkalipas ng humigit-kumulang {{count}} segundo.",
     "useAnotherSignInMethodOr": "Gumamit ng ibang paraan ng pag-log in o subukan ang provider na ito mamaya.",
     "useResumableArchiveUploadSoProgress": "Gamitin ang resumable archive upload para maipagpatuloy ang progreso mula sa naka-save na estado.",
     "useResumableUploadSoProgressCan": "Gamitin ang resumable upload para maipagpatuloy ang progreso mula sa naka-save na estado.",
-    "waitForCompletionThenRetryDownload": "Hintayin ang pagkumpleto, pagkatapos ay subukan muli ang download.",
+    "waitForCompletionThenRetryDownload": "Hintayin itong matapos, pagkatapos ay subukan muli ang pag-download.",
     "waitForOtherServerOperationFinish": "Hintayin matapos ang ibang operasyon sa server, pagkatapos ay subukan muli.",
     "waitForStorageReconciliationAdvanceThen": "Maghintay sandali para makahabol ang storage, pagkatapos ay subukan muli ang parehong operasyon.",
     "waitMomentBeforeTryingAgain": "Maghintay sandali bago subukan muli.",
@@ -909,35 +914,35 @@
     "youNotSignedInAndNo": "Hindi ka naka-log in, at walang nabago sa data ng account.",
     "pageIsLocked": "Naka-lock ang page, kaya hindi magawa ang mga pagbabago.",
     "unlockPageThenTryAgain": "I-unlock ang page para sa iyo o para sa lahat mula sa menu ng page, pagkatapos ay subukan muli.",
-    "safeToRetryAfterUnlocking": "Ligtas na subukang muli pagkatapos i-unlock ang page.",
+    "safeToRetryAfterUnlocking": "Ligtas na subukan muli pagkatapos i-unlock ang page.",
     "databaseIsLocked": "Naka-lock ang database, kaya hindi mababago ang mga property at view nito.",
     "unlockDatabaseThenTryAgain": "I-unlock ang database para sa iyo o para sa lahat mula sa button na Naka-lock nito, pagkatapos ay subukan muli.",
     "databaseEditorsCanUnlock": "Ang makakapag-edit lang ng database ang makakapag-unlock nito.",
     "safeToRetryAfterDatabaseUnlocked": "Ligtas na subukan muli pagkatapos ma-unlock ang database.",
-    "rowMoveNeedsFullAccess": "Para ilipat ito, kailangan ng full access dito at edit access sa pupuntahan nito.",
+    "rowMoveNeedsFullAccess": "Para ilipat ito, kailangan ng buong access dito at access sa pag-edit sa pupuntahan nito.",
     "askFullAccessHolderToMoveIt": "Hilingin sa isang taong may buong access na ilipat ito, o pumili ng lugar na maaari mong i-edit.",
-    "rowMoveRefusedUntilAccess": "Tatangihan muli ang paglipat nito hangga't hindi mo pa nakukuha ang access na iyon.",
+    "rowMoveRefusedUntilAccess": "Tatanggihan muli ang paglipat nito hangga’t wala ka pang access na iyon.",
     "otherWorkspaceCantMoveOrLink": "Hindi maaaring ilipat o i-link ang mga bagay sa pagitan ng mga workspace.",
     "makeItAnewInThatWorkspace": "Gawin itong bago sa workspace na iyon at kopyahin ang nilalaman nito. Ang buong page ay inililipat o kinokopya doon mula sa Ilipat sa, kapag pinili ang workspace.",
     "otherWorkspaceRefusedAgain": "Tatanggihan ang muling pagsubok dahil sa parehong dahilan.",
-    "destinationReadOnly": "Ang pahinang pupuntahan nito ay pinapayagan ka lamang na tingnan o magkomento, kaya hindi ito mae-edit.",
-    "chooseEditablePlaceOrAskEdit": "Pumili ng lugar na puwede mong i-edit, o humingi ng access para i-edit ang pahinang iyon.",
-    "destinationReadOnlyRefusedAgain": "Hindi papayagan ang muling pagsubok hangga't hindi ka pa makakapag-edit sa pahinang iyon.",
+    "destinationReadOnly": "Sa page na pupuntahan nito, puwede ka lang tumingin o magkomento, kaya hindi ito mae-edit.",
+    "chooseEditablePlaceOrAskEdit": "Pumili ng lugar na puwede mong i-edit, o humingi ng access para i-edit ang page na iyon.",
+    "destinationReadOnlyRefusedAgain": "Hindi papayagan ang muling pagsubok hangga’t hindi mo puwedeng i-edit ang page na iyon.",
     "signInEndedForThisBrowser": "Nag-expire o natapos ang pag-log in sa browser na ito.",
     "signInEndedForThisApp": "Nag-expire o natapos ang pag-log in sa app na ito.",
     "signInAgainToContinue": "Mag-log in muli para magpatuloy.",
-    "retryAfterSigningInAgain": "Subukang muli pagkatapos mag-log in muli.",
+    "retryAfterSigningInAgain": "Subukan muli pagkatapos mag-log in muli.",
     "serverRestoredSinceDeviceCopies": "Nagbago ang data ng server na ito, at ang mga kopya sa device na ito ay mula pa bago nito.",
     "changeKeptOnThisDeviceOnly": "Hindi na-save sa server ang pagbabago; dito lang ito sa device na ito.",
     "takeServerContentAnew": "Piliin ang “I-reload mula sa server” para makuha ang kasalukuyang nilalaman ng server.",
     "retryAfterTakingContentAnew": "Subukan muli pagkatapos mag-reload mula sa server.",
-    "propertyUsedByViewOrDependency": "Hindi mababago ang property na ito ngayon: ito ang title property, o kabilang ito sa Mga na-delete na property.",
+    "propertyUsedByViewOrDependency": "Hindi mababago ang property na ito ngayon: ito ang pamagat, o nasa Mga na-delete na property ito.",
     "changeWhatUsesPropertyFirst": "I-reload ang page para makita ang property sa kasalukuyang anyo nito.",
     "retryAfterChangingWhatUsesProperty": "I-restore muna ang isang na-delete na property para mabago ito.",
     "workspaceAlreadyHasContentForArchive": "May nilalaman na ang workspace na ito, kaya hindi mailalagay dito ang isang Leafen archive.",
     "makeNewWorkspaceToImportArchive": "Gumawa ng bagong workspace at i-import ang archive na ito doon.",
     "retryInNewWorkspace": "Maaari mo itong i-import muli sa isang bagong workspace.",
-    "workspaceMoveLargerThanServerTakes": "Tumanggi ang bagong server sa huling hakbang ng paglipat dahil lumalampas ito sa kaya nitong tanggapin: mas maraming tao ang dapat ipares sa workspace kaysa kayang dalhin ng isang paglipat.",
+    "workspaceMoveLargerThanServerTakes": "Tumanggi ang bagong server sa huling hakbang ng paglipat dahil lumalampas ito sa kaya nitong tanggapin: mas maraming tao ang dapat ipares sa workspace kaysa sa kayang dalhin ng isang paglipat.",
     "askNewServerAboutMoveSize": "Mananatili rito ang workspace gaya ng dati. Itanong sa namamahala ng bagong server kung gaano kalaki ang maaaring tanggapin ng isang kahilingan doon.",
     "sameMoveStopsAgain": "Kung ililipat muli ang parehong workspace, titigil ito sa parehong hakbang.",
     "importFileDoesNotFitFormat": "Hindi tugma ang file sa format na binabasa ng Leafen, kaya walang na-import.",
@@ -947,32 +952,35 @@
     "tryAgainOnceThatChangeIsDone": "Subukan muli kapag tapos na ang pagbabagong iyon.",
     "importPageInTrash": "Ang page na paglalagyan nito ay nasa Basurahan, kaya walang na-import.",
     "restorePageThenImportAgain": "I-restore ang page mula sa Basurahan, pagkatapos ay mag-import muli.",
-    "importPageDeletedForGood": "Ang page na paglalagyan nito ay tuluyang nabura, kaya walang na-import.",
+    "importPageDeletedForGood": "Na-delete na nang tuluyan ang page na paglalagyan nito, kaya walang na-import.",
     "ownerBringsDeletedPageBack": "Sa loob ng 30 araw, maaaring i-restore ito ng may-ari ng workspace sa Seguridad → Pagpapanatili ng data; pagkatapos, i-restore ito mula sa Basurahan at mag-import muli.",
-    "importAgainOnceRestored": "Hindi ito ma-i-import kahit subukan muli hangga't hindi na-restore ang page.",
-    "pageInTrashCantChange": "Hindi mababago ang page na nasa Basurahan hangga't hindi ito na-restore.",
+    "importAgainOnceRestored": "Hindi ito mai-import kahit subukan muli hangga’t hindi nare-restore ang page.",
+    "pageInTrashCantChange": "Hindi mababago ang page na nasa Basurahan hangga’t hindi ito nare-restore.",
     "restorePageThenTryAgain": "I-restore ang page mula sa Basurahan, pagkatapos ay subukan muli.",
-    "tryAgainOnceRestored": "Hindi gagana ang muling pagsubok hangga't hindi na-restore ang page.",
-    "databaseItemInTrashCantChange": "Hindi mababago ang isang item sa database na nasa Basurahan hangga’t hindi ito naibabalik.",
-    "restoreDatabaseItemThenTryAgain": "Ibalik ang item mula sa Basurahan, pagkatapos ay subukan muli.",
-    "lockChangedSince": "Naka-lock o na-unlock na pala ang page sa ibang lugar, kaya hindi naipatupad ang pagbabago ng lock na ginawa rito.",
+    "tryAgainOnceRestored": "Hindi gagana ang muling pagsubok hangga’t hindi nare-restore ang page.",
+    "databaseItemInTrashCantChange": "Hindi mababago ang isang item sa database na nasa Basurahan hangga’t hindi ito nare-restore.",
+    "restoreDatabaseItemThenTryAgain": "I-restore ang item mula sa Basurahan, pagkatapos ay subukan muli.",
+    "lockChangedSince": "Na-lock o na-unlock na pala ang page sa ibang lugar, kaya hindi naipatupad ang pagbabago ng lock na ginawa rito.",
     "archiveChangedSince": "Na-archive o na-unarchive na pala ang page sa ibang lugar, kaya hindi naipatupad ang pagbabagong ginawa rito.",
     "placeChangedSince": "Inilipat na pala ang page sa ibang lugar, kaya hindi naipatupad ang paglipat na ginawa rito.",
-    "trashChangedSince": "Inilipat na pala ang page sa Trash o na-restore sa ibang lugar, kaya hindi naipatupad ang pagbabagong ginawa rito.",
-    "viewChangedSince": "Nabura na pala ang view na ito o nabago ang parehong setting sa ibang lugar, kaya hindi naipatupad ang pagbabagong ginawa rito.",
-    "databaseItemGoneSince": "Permanenteng nabura na pala sa ibang lugar ang database item na ito, o hindi mo na ito mabubuksan, kaya hindi naipatupad ang pagbabagong ginawa rito.",
+    "trashChangedSince": "Inilipat na pala ang page sa Basurahan o na-restore sa ibang lugar, kaya hindi naipatupad ang pagbabagong ginawa rito.",
+    "viewChangedSince": "Na-delete na pala ang view na ito o nabago ang parehong setting sa ibang lugar, kaya hindi naipatupad ang pagbabagong ginawa rito.",
+    "databaseItemGoneSince": "Permanenteng na-delete na pala sa ibang lugar ang database item na ito, o hindi mo na ito mabubuksan, kaya hindi naipatupad ang pagbabagong ginawa rito.",
+    "blockKindKept": "Mawawala ang nilalaman ng block na ipinapakita ng mga naka-sync na kopya, o ng block na may file o database sa loob, kung gagawin itong ibang uri ng block, kaya iniwan ito nang gaya ng dati.",
+    "addBlockBelowInstead": "Kung kailangan mo ng teksto roon, magdagdag ng bagong block sa ilalim nito.",
+    "sameTurnIsRefusedAgain": "Walang magbabago kahit subukan muli ang parehong block.",
     "changeAgainAsItStands": "Tingnan kung ano ang kalagayan nito ngayon, at baguhin itong muli kung gusto mo pa.",
     "tryAgainAsItStands": "Ligtas na baguhin itong muli mula sa kalagayan nito ngayon.",
-    "tryAgainOnceDatabaseItemRestored": "Walang mangyayari sa muling pagsubok hangga’t hindi naibabalik ang item.",
+    "tryAgainOnceDatabaseItemRestored": "Walang mangyayari sa muling pagsubok hangga’t hindi nare-restore ang item.",
     "optionNameHasComma": "Hindi maaaring magkaroon ng comma (,) ang pangalan ng opsyon.",
     "takeCommaOutOrSplitOption": "Alisin ang comma, o gawin itong dalawang opsyon.",
-    "optionRefusedUntilRenamed": "Subukang muli kapag nabago na ang pangalan.",
+    "optionRefusedUntilRenamed": "Subukan muli kapag nabago na ang pangalan.",
     "optionNameTaken": "Mayroon nang opsyon ang property na ito na may ganoong pangalan.",
     "useAnotherOptionName": "Gumamit ng ibang pangalan, o piliin ang opsyon na mayroon na.",
     "optionsInUseLeftOut": "Inaalis ng pagbabagong ito ang mga opsyon na ginagamit ng mga page.",
-    "keepOptionsOrDeleteOneByOne": "Panatilihin ang mga opsyon na iyon, o tanggalin ang mga ito nang isa-isa mula sa menu ng bawat opsyon.",
+    "keepOptionsOrDeleteOneByOne": "Panatilihin ang mga opsyon na iyon, o i-delete ang mga ito nang isa-isa mula sa menu ng bawat opsyon.",
     "optionsRefusedUntilKeptOrDeleted": "Hindi papayagan ang muling pagsubok nang walang pagbabago dahil sa parehong dahilan.",
-    "providerEmailUnverified": "Hindi sinasabi ng login provider na verified ang email address na ito.",
-    "providerEmailUnverifiedNext": "Hilingin sa administrator mo na ipadala ito ng provider bilang verified, o idagdag ka sa pamamagitan ng direktoryo ng kumpanya."
+    "providerEmailUnverified": "Hindi sinasabi ng login provider na na-verify ang email address na ito.",
+    "providerEmailUnverifiedNext": "Hilingin sa administrator mo na ipadala ito ng provider bilang na-verify, o idagdag ka sa pamamagitan ng directory ng kumpanya."
   }
 }

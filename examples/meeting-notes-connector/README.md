@@ -15,7 +15,7 @@ Node.js 20 or later; no dependencies.
 
 ## Run it with a key
 
-1. In Leafen, open the workspace's Settings → Features → **Agents** → **MCP
+1. In Leafen, open the workspace's Settings → **Agents** → **MCP
    address and keys** → **Create key**, and copy the key under **Key for the
    Leafen API** (`lmc_…`). It does what you may in that workspace until you
    turn tools off on its page; then it holds the API to what the tools left

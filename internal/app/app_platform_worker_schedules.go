@@ -298,6 +298,7 @@ func setAppSchedule(app core.App, install storedAppInstall, manifest appManifest
 		return refuse(errAppInputInvalid, "the app declares no schedule named %q", key)
 	}
 	state := loadAppScheduleState(app, install.ID, key)
+	was, zoneWas := state.enabled, state.zone
 	if input.Enabled != nil {
 		state.enabled = *input.Enabled
 	}
@@ -319,6 +320,6 @@ func setAppSchedule(app core.App, install storedAppInstall, manifest appManifest
 		}).Execute(); err != nil {
 			return err
 		}
-		return recordAppAudit(tx, install, "schedule", actorID, map[string]any{"schedule": key, "enabled": state.enabled, "timeZone": state.zone})
+		return recordAppAudit(tx, install, "schedule", actorID, map[string]any{"schedule": key, "enabled": state.enabled, "timeZone": state.zone, "was": was, "zoneWas": zoneWas})
 	})
 }

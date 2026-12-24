@@ -142,6 +142,13 @@ func (w *Writer) ThreadPeople(thread string) ([]int64, error) {
 	return people, rows.Err()
 }
 
+// RepliesTo is how many replies a thread has.
+func (store *Store) RepliesTo(ctx context.Context, thread string) (int, error) {
+	var count int
+	err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM file_comments WHERE thread = ?`, thread).Scan(&count)
+	return count, err
+}
+
 // A thread's newest comment is one item of a person's activity.
 func commentKey(thread string) string { return "comment:" + thread }
 

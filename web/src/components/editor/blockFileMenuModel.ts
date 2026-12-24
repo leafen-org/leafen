@@ -1,6 +1,6 @@
 import { isManagedFileBlock, type GraphBlock, type GraphBlockType } from "@/contentGraph";
-import { officeDocumentPreviewable } from "@/lib/documentKinds";
 import type { BlockTurnChoice } from "./blockTurnInto";
+import { fileBlockTurnTypes } from "./blockTurnRule";
 import { ownBlockService } from "./embedServices";
 import { keptBlockWidth, keptSized } from "./frameKeptWidth";
 
@@ -15,14 +15,7 @@ export const FILE_MENU_TYPES = new Set<GraphBlockType>(["image", "video", "audio
  * including a PDF, until the person chooses.
  */
 export function fileBlockTurnChoices(block: GraphBlock): BlockTurnChoice[] {
-  if (!isManagedFileBlock(block)) return [];
-  const mime = String(block.content.contentType ?? "").split(";")[0].trim().toLowerCase();
-  if (block.type !== "file") return block.type === "audio" ? [] : [{ key: "file", type: "file" }];
-  // A Word, Excel or PowerPoint file turns into its embed.
-  const type: GraphBlockType | null = mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video"
-    : mime.startsWith("audio/") ? "audio" : mime === "application/pdf" ? "pdf" : mime === "text/html" ? "embed"
-    : officeDocumentPreviewable(String(block.content.name ?? ""), mime) ? "embed" : null;
-  return type ? [{ key: type, type }] : [];
+  return fileBlockTurnTypes(block).map((type) => ({ key: type, type }));
 }
 
 /**

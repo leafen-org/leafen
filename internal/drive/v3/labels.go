@@ -21,7 +21,7 @@ import (
 // LabelsRoot is where the Labels API's own paths begin.
 const LabelsRoot = "/drive/labels/v2/"
 
-// Google's limits.
+// The Labels API's limits.
 const (
 	labelsMost  = 150 // labels of an organization
 	fieldsMost  = 10  // fields of a label
@@ -124,8 +124,8 @@ func scanLabel(row interface{ Scan(...any) error }) (*label, error) {
 	return one, json.Unmarshal([]byte(text), &one.body)
 }
 
-// labelRoutes are the Labels API's, whose custom methods Google writes after
-// a colon (labels/{id}:publish).
+// labelRoutes are the Labels API's, whose custom methods come after a colon
+// (labels/{id}:publish).
 func (api *API) labelRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
 	handle(labelsListHTTPMethod+" "+labelsListPath, api.listLabels)
 	handle(labelsCreateHTTPMethod+" "+labelsCreatePath, api.admin(api.createLabel))
@@ -254,7 +254,7 @@ func (api *API) listLabels(response http.ResponseWriter, request *http.Request, 
 	ctx, values := request.Context(), request.URL.Query()
 	who, err := api.labelWho(ctx, person)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	at, where := "l.published_revision", "l.published_revision IS NOT NULL"
@@ -263,7 +263,7 @@ func (api *API) listLabels(response http.ResponseWriter, request *http.Request, 
 	}
 	rows, err := api.store.DB().QueryContext(ctx, labelSelect+at+` WHERE `+where, who...)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -271,7 +271,7 @@ func (api *API) listLabels(response http.ResponseWriter, request *http.Request, 
 	for rows.Next() {
 		one, err := scanLabel(rows)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if !admin && (one.role == "" || !one.InDrive || values.Get("minimumRole") == "APPLIER" && one.role == "READER") {
@@ -279,8 +279,8 @@ func (api *API) listLabels(response http.ResponseWriter, request *http.Request, 
 		}
 		all = append(all, one)
 	}
-	if rows.Err() != nil {
-		writeBackendError(response)
+	if err := rows.Err(); err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	slices.SortFunc(all, func(a, b *label) int {
@@ -290,14 +290,42 @@ func (api *API) listLabels(response http.ResponseWriter, request *http.Request, 
 		return strings.Compare(strings.ToLower(a.body.Title), strings.ToLower(b.body.Title))
 	})
 	if err := api.lock(ctx, all...); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
+		return
+	}
+	used, err := api.labelsUsed(ctx, person)
+	if err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	list := make([]labelWire, 0, len(all))
 	for _, one := range all {
-		list = append(list, one.resource(admin, values.Get("view")))
+		resource := one.resource(admin, values.Get("view"))
+		if !admin {
+			resource.LeafenAppliedByMeTime = used[one.ID]
+		}
+		list = append(list, resource)
 	}
 	writeJSON(response, http.StatusOK, written(listLabelsResponseWire{Labels: list}))
+}
+
+// labelsUsed is when the person last put each label on a file themselves, by
+// the labels' IDs.
+func (api *API) labelsUsed(ctx context.Context, person member) (map[string]string, error) {
+	rows, err := api.store.DB().QueryContext(ctx, `SELECT label_id, time FROM label_uses WHERE user_id = ?`, person.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	used := map[string]string{}
+	for rows.Next() {
+		var id, at string
+		if err := rows.Scan(&id, &at); err != nil {
+			return nil, err
+		}
+		used[id] = at
+	}
+	return used, rows.Err()
 }
 
 // resource is the label as the API answers it: its whole with

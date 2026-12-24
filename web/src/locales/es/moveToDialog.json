@@ -8,9 +8,9 @@
     "path": "Espacio de equipo"
   },
   "search": {
-    "label": "Buscar destino para mover",
-    "placeholder": "Mover página a...",
-    "addToPlaceholder": "Busca dónde crear la página..."
+    "label": "Buscar destinos",
+    "placeholder": "Mover la página a…",
+    "addToPlaceholder": "Buscar una página a la que agregar…"
   },
   "dialog": {
     "closeLabel": "Cerrar diálogo de movimiento"
@@ -18,20 +18,23 @@
   "results": {
     "empty": "Sin resultados",
     "loadMore": "Cargar más",
-    "suggested": "Sugeridas",
+    "suggested": "Sugeridos",
     "pages": "Páginas",
     "teamspaces": "Espacios de equipo"
   },
   "locked": {
-    "parent": "Principal bloqueado"
+    "parent": "Página superior bloqueada"
   },
   "toast": {
-    "lockedParent": "La página está en una página principal bloqueada",
-    "locked": "La página está bloqueada",
+    "lockedParent": "La página está dentro de una página superior bloqueada",
+    "locked": "Página bloqueada",
     "moved": "Se movió la página",
     "moveFailed": "No se pudo mover la página",
     "moveClosedPages": "Algunas páginas dentro de esta están restringidas para ti, así que no se puede mover",
     "copied": "Se duplicó {{title}} en {{workspace}}",
+    "copiedCount_one": "Se duplicó {{count}} página en {{workspace}}",
+    "copiedCount_many": "Se duplicaron {{count}} páginas en {{workspace}}",
+    "copiedCount_other": "Se duplicaron {{count}} páginas en {{workspace}}",
     "copyFailed": "No se pudo duplicar la página",
     "copyBlockedByOrganization": "La configuración de seguridad de este espacio de trabajo impide mover o duplicar sus páginas a otros espacios de trabajo",
     "movedCountTo_one": "Se movió {{count}} página a {{place}}",
@@ -42,25 +45,28 @@
     "movedCount_one": "Se movió {{count}} página",
     "movedCount_many": "Se movieron {{count}} páginas",
     "movedCount_other": "Se movieron {{count}} páginas",
-    "go": "Visitar",
+    "go": "Ir",
     "undo": "Deshacer"
   },
   "privateConfirm": "¿Quieres hacer privada esta página?",
   "privateConfirmDetail": "Nadie más que tú podrá abrir esta página.",
   "intoTeamspaceConfirm": "¿Quieres mover esta página a {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "¿Quieres mover esta página a este espacio de equipo?",
   "intoTeamspaceConfirmDetail": "Su propia configuración de uso compartido da paso al acceso de los miembros de {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "Su propia configuración de uso compartido da paso al acceso de los miembros del espacio de equipo.",
   "intoTeamspaceConfirmAction": "Mover",
-  "intoTeamspaceFallback": "este espacio de equipo",
   "tree": {
     "expand": "Expandir",
     "collapse": "Contraer",
-    "empty": "No contiene páginas"
+    "empty": "Sin páginas dentro"
   },
   "copy": {
     "notice": "Las páginas no se pueden mover entre espacios de trabajo, pero puedes duplicarlas.",
     "searchPlaceholder": "Duplicar página…",
     "title": "La página se duplicará, no se moverá",
     "stays": "La página original se queda aquí intacta; se crea una copia en el espacio de trabajo que elegiste.",
+    "titleMany": "Las páginas se duplicarán, no se moverán",
+    "staysMany": "Las páginas originales se quedan aquí intactas; se crean copias en el espacio de trabajo que elegiste.",
     "mayDiffer": "Es posible que la copia no se lleve todo: los enlaces, las relaciones, los permisos, el historial de versiones y otras partes pueden romperse.",
     "confirmAction": "Duplicar",
     "progress": "Duplicando página",
@@ -74,7 +80,8 @@
     "closedPages_many": "{{count}} páginas dentro de esta están restringidas para ti, así que no se puede mover. Duplicar trae solo las páginas que puedes abrir.",
     "closedPages_other": "{{count}} páginas dentro de esta están restringidas para ti, así que no se puede mover. Duplicar trae solo las páginas que puedes abrir.",
     "duplicateNote": "Duplicar deja el original aquí sin cambios y crea una copia en una nueva dirección del espacio de trabajo que elijas. Es posible que la copia no se lleve todo: los enlaces, las relaciones, los permisos, el historial de versiones y otras partes pueden romperse.",
-    "moveNote": "Mover se lleva la página con sus subpáginas y bases de datos, conservando sus direcciones, además de sus comentarios, el historial de versiones y los favoritos, y no deja nada aquí. Al mover, se corta lo que sigue.",
+    "moveNote": "Mover se lleva la página con sus subpáginas y bases de datos, conservando sus direcciones, además de sus comentarios, el historial de versiones y los favoritos, y no deja nada aquí.",
+    "cutsFollow": "Al mover la página, se corta lo siguiente.",
     "nothingCut": "No se corta ninguna relación ni ningún elemento compartido.",
     "cutRelations_one": "{{count}} relación con una base de datos que se queda aquí ({{valuesText}}) se corta y pasa a las propiedades eliminadas.",
     "cutRelations_many": "{{count}} relaciones con bases de datos que se quedan aquí ({{valuesText}}) se cortan y pasan a las propiedades eliminadas.",

@@ -3,25 +3,12 @@
 // them (links.cards), read for many links at once and kept a minute.
 import { useEffect, useState } from "react";
 
-import { callMethod, list } from "./api";
+import { callMethod } from "./api";
+import type { ServiceCard } from "./linksWire.generated";
 import { listen } from "./liveBus";
 
-export type ServiceCard = {
-  url: string;
-  service: string;
-  can_open: boolean;
-  gone: boolean;
-  kind?: string;
-  id?: string;
-  role?: string;
-  can_share?: boolean;
-  title?: string;
-  icon?: string;
-  thumbnail?: string;
-  mimetype?: string;
-  owner?: string;
-  modified?: number;
-};
+// A link's card as links.cards answers it for the reader.
+export type { ServiceCard };
 
 // The most links of one message read for cards, as the server previews.
 const MOST = 5;
@@ -64,7 +51,7 @@ async function readWaiting() {
   links.forEach((link) => waiting.delete(link));
   if (waiting.size > 0) timer = window.setTimeout(() => void readWaiting(), 0);
   const answer = await callMethod("links.cards", { links: JSON.stringify(links) });
-  const cards = list<ServiceCard>(answer, "cards");
+  const cards = answer.ok ? answer.cards : null;
   // A read that failed tries again with the next.
   if (!cards) return;
   const at = Date.now();
@@ -96,10 +83,14 @@ export function readAgain(link: string) {
   listeners.forEach((listener) => listener());
 }
 
-// Given access to what a link names by whoever put it (links.share), the
-// reader's card of it is read again where it shows, then and there.
+// Given access to what a link names — by whoever put it (links.share), or as a
+// request of theirs was granted, which knows the thing by one address of
+// several —, the reader's cards of what they couldn't open are read again
+// where they show, then and there.
 listen((event) => {
-  if (event.type === "link_access_given" && typeof event.link === "string") readAgain(event.link);
+  if (event.type !== "link_access_given" || typeof event.link !== "string") return;
+  for (const [link, { card }] of known) if (link === event.link || (card && !card.can_open)) known.delete(link);
+  readAgain(event.link);
 });
 
 /** The cards of links, by link, for those that name a thing of the server's. */

@@ -46,7 +46,7 @@ export function holdingHere(pageIds: Iterable<string>): () => void {
 
 // How often a page an operation holds asks whether it is done: soon at first, as most holds last a moment, then
 // every second — a copy's top fills in as soon as its own body is made — or every minute for a workspace moved to
-// another server, which takes edits again only if the move failed. Asked every three seconds from the start, a hold
+// another server, which takes edits again only if the move failed, and for a move stuck on its way back, for hours. Asked every three seconds from the start, a hold
 // over within the first second was known over only at the next look, its notice said after it and the page's marks
 // staying till then (2026-11-30, NAS condition: a hold over at 2.36 s, said at 2.99 s, looked at again at 5.11 s).
 const HOLD_FIRST_LOOK_MS = 500;
@@ -95,13 +95,13 @@ export function afterPageHold(pageIds: readonly string[], wait: number, again: (
  * of the person's tabs asking for all, `read` asking the server and telling
  * the tabs, `heard` hearing each answer), till the returned stop: half a
  * second, then a second between looks (WORKSPACE_MOVED_LOOK_MS for a
- * workspace moved away); a hold of a kind not told is looked at at once. The
+ * workspace moved away or a move stuck on its way back); a hold of a kind not told is looked at at once. The
  * page asks at once as this tab's own operation holding it ends
  * (holdingHere), and before it says the hold (sayWhenHeldLong).
  */
 export function followPageHold(pageId: string, reason: string, topic: string, read: () => Promise<unknown>,
   heard: (value: unknown, here: boolean) => void): () => void {
-  const every = reason === "workspaceMoved" || reason === "workspaceSending" ? WORKSPACE_MOVED_LOOK_MS : HOLD_LOOK_MS;
+  const every = reason === "workspaceMoved" || reason === "workspaceSending" || heldBackReason(reason) ? WORKSPACE_MOVED_LOOK_MS : HOLD_LOOK_MS;
   let wait = Math.min(every, HOLD_FIRST_LOOK_MS), live = true, held: string | null = reason;
   let stopFollowing = () => {};
   const follow = (now: boolean) => {
@@ -237,8 +237,20 @@ export function keepingHeldRefusal<Value>(read: () => Promise<Value>): { read: (
   };
 }
 
+// A move that failed and is stuck being taken back holds its pages for as long
+// as it is, open to read and closed to changes (the server's
+// undo_hold_reading.go): the page says so in a band while it lasts
+// (components/page/PageHeldBackBand.tsx), where any other hold, over in a
+// moment, is said once.
+const HELD_BACK = ["movingBack", "workspaceMovingBack"] as const;
+
+/** The reason, where it is a move stuck on its way back; null for any other hold, or none. */
+export function heldBackReason(reason: string | null | undefined): (typeof HELD_BACK)[number] | null {
+  return HELD_BACK.find((each) => each === reason) ?? null;
+}
+
 /** The page's notice for a reason. */
 export function pageBusyNoticeKey(reason: string): string {
   if (reason === pageBusyCopyingDatabases) return "syncStatusBadge:pageBusy.copying";
-  return ["copying", "moving", "wiki", "deleting", "workspaceMoved", "workspaceSending", "workspaceMoving"].includes(reason) ? `syncStatusBadge:pageBusy.${reason}` : "syncStatusBadge:pageBusy.other";
+  return ["copying", "moving", "replacing", "adding", "wiki", "deleting", "workspaceMoved", "workspaceSending", "workspaceMoving", ...HELD_BACK].includes(reason) ? `syncStatusBadge:pageBusy.${reason}` : "syncStatusBadge:pageBusy.other";
 }

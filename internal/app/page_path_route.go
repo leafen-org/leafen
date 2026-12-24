@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -153,33 +154,23 @@ func pagePathAboveFor(ctx context.Context, app core.App, principalID string, pag
 		}
 		switch ancestor.Kind {
 		case mcpFetchAncestorPage:
-			record := ancestor.Page
-			title := pageTitleAsReadBy(app, closer, record.Id, record.GetString("title"))
-			pieces = append(pieces, pagePathPieceWire{
-				Kind: pagePathPiecePage, ID: record.Id, PageID: record.Id,
-				Title: title, TitleSpans: pageTitleSpansAsReadBy(app, closer, record.Id, title),
-				Icon: record.GetString("icon"), IconType: record.GetString("icon_type"),
-				TeamspaceID: record.GetString("teamspace_id"), Row: isDatabaseRowPageRecord(record),
-				ArchivedAt:           strings.TrimSpace(record.GetString("archived_at")),
-				pageNameVerification: pageNameVerificationOf(record),
-			})
-			if isDatabaseTemplatePageRecord(record) {
-				pieces[len(pieces)-1].TemplateOf = record.GetString("data_source_id")
-			} else if isDatabaseRowPageRecord(record) {
-				pieces[len(pieces)-1].DataSourceID = record.GetString("data_source_id")
+			piece, err := pagePathPagePiece(ctx, app, principalID, closer, ancestor.Page)
+			if err != nil {
+				return nil, err
 			}
-			if strings.TrimSpace(title) == "" && isDatabaseRowPageRecord(record) {
-				if pieces[len(pieces)-1].UntitledName, err = pagePathUntitledName(ctx, app, principalID, record); err != nil {
-					return nil, err
-				}
-			}
+			pieces = append(pieces, piece)
 		case mcpFetchAncestorDatabase:
-			// A wiki is its page: its database is no piece of its own
-			// ("… / 〈wiki〉 / 〈page〉").
-			if wiki, err := pagePathWikiContainer(app, ancestor.ContainerID); err != nil || wiki {
+			// A wiki is its page, which the walk names by its database alone
+			// (mcp_fetch_ancestors.go): one piece, its page's ("… / 〈wiki〉 /
+			// 〈page〉").
+			if wiki, err := pagePathWikiContainer(app, ancestor.ContainerID); err != nil {
+				return nil, err
+			} else if wiki {
+				piece, err := pagePathPagePiece(ctx, app, principalID, closer, ancestor.Page)
 				if err != nil {
 					return nil, err
 				}
+				pieces = append(pieces, piece)
 				continue
 			}
 			piece, err := pagePathDatabasePiece(app, closer, ancestor)
@@ -200,6 +191,31 @@ func pagePathAboveFor(ctx context.Context, app core.App, principalID string, pag
 	return pieces, nil
 }
 
+// pagePathPagePiece is a page as a piece, a database's page and a wiki's
+// page too.
+func pagePathPagePiece(ctx context.Context, app core.App, principalID string, closer func() searchMentionCloser, record *core.Record) (pagePathPieceWire, error) {
+	title := pageTitleAsReadBy(app, closer, record.Id, record.GetString("title"))
+	piece := pagePathPieceWire{
+		Kind: pagePathPiecePage, ID: record.Id, PageID: record.Id,
+		Title: title, TitleSpans: pageTitleSpansAsReadBy(app, closer, record.Id, title),
+		Icon: record.GetString("icon"), IconType: record.GetString("icon_type"),
+		TeamspaceID: record.GetString("teamspace_id"), Row: isDatabaseRowPageRecord(record),
+		ArchivedAt:           strings.TrimSpace(record.GetString("archived_at")),
+		pageNameVerification: pageNameVerificationOf(record),
+	}
+	if isDatabaseTemplatePageRecord(record) {
+		piece.TemplateOf = record.GetString("data_source_id")
+	} else if isDatabaseRowPageRecord(record) {
+		piece.DataSourceID = record.GetString("data_source_id")
+	}
+	if strings.TrimSpace(title) != "" || !isDatabaseRowPageRecord(record) {
+		return piece, nil
+	}
+	untitled, err := pagePathUntitledName(ctx, app, principalID, record)
+	piece.UntitledName = untitled
+	return piece, err
+}
+
 // pagePathContainerSource is a source a database holds, in its order.
 type pagePathContainerSource struct {
 	ID       string `db:"id"`
@@ -211,6 +227,8 @@ type pagePathContainerSource struct {
 	// database owns it (databaseNamingSources).
 	Gone   bool `db:"gone"`
 	Linked bool `db:"linked"`
+	// From is that other database.
+	From string `db:"source_container_id"`
 }
 
 // name is the source's name as a reader's closer reads it, with its spans
@@ -230,26 +248,34 @@ func (source pagePathContainerSource) name(closer func() searchMentionCloser) da
 // page sent there); a source it shows from another database leaves while
 // that one is in the trash. One sent there with its views from 데이터 소스
 // 관리 leaves too, as it leaves its database's name (databaseNamingSources):
-// a database of two so left with one is named by that one.
-func pagePathContainer(app core.App, containerID string) (string, []pagePathContainerSource, error) {
-	var blockID string
+// a database of two so left with one is named by that one. One from another
+// database closed to who the closer reads for is left out too
+// (database_names_for_reader.go), the database holding several still
+// (several), and so named by the name it keeps.
+func pagePathContainer(
+	app core.App, closer func() searchMentionCloser, containerID string,
+) (blockID string, sources []pagePathContainerSource, several bool, err error) {
 	if err := app.DB().NewQuery(`SELECT [[block_id]] FROM {{leafen_database_containers}} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"id": containerID}).Row(&blockID); err != nil {
-		return "", nil, err
+		return "", nil, false, err
 	}
-	sources := []pagePathContainerSource{}
-	err := app.DB().NewQuery(`
+	sources = []pagePathContainerSource{}
+	err = app.DB().NewQuery(`
 		SELECT [[source]].[[id]], [[source]].[[title]], [[source]].[[title_spans]], [[source]].[[icon]], [[source]].[[icon_type]],
 			` + databaseSourceGoneWithViewsSQL("{:id}", "[[place]].[[data_source_id]]") + ` AS [[gone]],
-			[[place]].[[source_container_id]] != '' AS [[linked]]
+			[[place]].[[source_container_id]] != '' AS [[linked]], [[place]].[[source_container_id]]
 		FROM {{leafen_database_container_sources}} [[place]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]]=[[place]].[[data_source_id]]
 		WHERE [[place]].[[container_id]]={:id}
 			AND ([[place]].[[source_container_id]] = '' OR ` + databaseSourceShownSQL("[[source]].[[id]]") + `)
 		ORDER BY [[place]].[[position]], [[place]].[[data_source_id]]
 	`).Bind(dbx.Params{"id": containerID}).All(&sources)
-	return blockID, databaseNamingSources(sources,
-		func(source pagePathContainerSource) bool { return source.Gone }, func(source pagePathContainerSource) bool { return source.Linked }), err
+	sources = databaseNamingSources(sources,
+		func(source pagePathContainerSource) bool { return source.Gone }, func(source pagePathContainerSource) bool { return source.Linked })
+	several = len(sources) > 1
+	return blockID, slices.DeleteFunc(sources, func(source pagePathContainerSource) bool {
+		return source.Linked && !linkedSourceNamed(closer, source.From)
+	}), several, err
 }
 
 // pagePathView is the first view of a database, or of one of its sources.
@@ -273,7 +299,7 @@ func pagePathView(app core.App, containerID, sourceID string) string {
 // (sidebar_inline_databases.go).
 func pagePathDatabasePiece(app core.App, closer func() searchMentionCloser, ancestor mcpFetchAncestor) (pagePathPieceWire, error) {
 	holder := ancestor.Page
-	blockID, sources, err := pagePathContainer(app, ancestor.ContainerID)
+	blockID, sources, several, err := pagePathContainer(app, closer, ancestor.ContainerID)
 	if err != nil {
 		return pagePathPieceWire{}, err
 	}
@@ -295,13 +321,16 @@ func pagePathDatabasePiece(app core.App, closer func() searchMentionCloser, ance
 		for _, source := range sources {
 			piece.SourceTitles = append(piece.SourceTitles, databaseSourceTitle{Title: source.name(closer).Title, Linked: source.Linked})
 		}
-		names, err := inlineDatabaseNamesOfSeveral(app, closer, []string{ancestor.ContainerID})
-		if err != nil {
-			return pagePathPieceWire{}, err
-		}
-		if name, named := names[ancestor.ContainerID]; named {
-			piece.Title, piece.TitleSpans = name.Title, name.Spans
-		}
+	}
+	if !several {
+		return piece, nil
+	}
+	names, err := inlineDatabaseNamesOfSeveral(app, closer, []string{ancestor.ContainerID})
+	if err != nil {
+		return pagePathPieceWire{}, err
+	}
+	if name, named := names[ancestor.ContainerID]; named && (len(sources) > 1 || name.Title != "") {
+		piece.Title, piece.TitleSpans = name.Title, name.Spans
 	}
 	return piece, nil
 }
@@ -312,7 +341,7 @@ func pagePathSourcePiece(app core.App, closer func() searchMentionCloser, ancest
 	if ancestor.ContainerID == "" {
 		return pagePathPieceWire{}, false, nil
 	}
-	blockID, sources, err := pagePathContainer(app, ancestor.ContainerID)
+	blockID, sources, _, err := pagePathContainer(app, closer, ancestor.ContainerID)
 	if err != nil || len(sources) < 2 {
 		return pagePathPieceWire{}, false, err
 	}

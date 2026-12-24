@@ -9,13 +9,15 @@ import { outsideAddress } from "./kinds";
 import { holderNote, type Holder } from "./presence";
 import { closable } from "./reopen";
 
-export function Band({ fileId, failing, free, banner, holder, keptApart, failure, onHere, onClose }: {
+export function Band({ fileId, failing, free, banner, said = "", holder, keptApart, failure, onHere, onClose }: {
   fileId: string;
   /** Why what was changed isn't saved: said over anything else, till it is. */
   failing?: SaveFailure | null;
-  /** Whoever held the file let it go. */
+  /** Whoever held the file let it go, and no one has taken it since. */
   free: boolean;
   banner: MessageKey | null;
+  /** What is said where there is no banner: what the file's maker holds back of it. */
+  said?: string;
   /** Who holds the file while it is read; undefined before it is known. */
   holder: Holder | null | undefined;
   /** What the person had changed before the file was taken is in a copy. */
@@ -43,7 +45,7 @@ export function Band({ fileId, failing, free, banner, holder, keptApart, failure
       </div>
     );
   }
-  if (!banner) return <div />;
+  if (!banner) return said ? <div className="office-banner" role="note">{said}</div> : <div />;
   const here = async () => {
     setBusy(true);
     if (await onHere().catch(() => false)) return window.location.reload();

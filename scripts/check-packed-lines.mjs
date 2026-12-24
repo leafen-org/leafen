@@ -30,6 +30,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runDirectly } from './run-directly.mjs'
 
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ts = createRequire(join(productRoot, 'web/package.json'))('typescript')
@@ -261,7 +262,7 @@ export function checkedFiles(files = trackedFiles()) {
     && !file.split('/').some((part) => skippedFolders.has(part)))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (runDirectly(import.meta.url)) {
   const given = process.argv.slice(2)
   const found = []
   let read = 0

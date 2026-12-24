@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "İkon seçicisini bağla",
     "label": "İkon seç"
   },
   "tabs": {
@@ -20,7 +19,6 @@
     "gridLabel": "Emoji",
     "noResults": "“{{query}}” ilə heç bir ikon uyğun gəlmir. Başqa söz yazın və ya filtri təmizləyin.",
     "noMatches": "Nəticə yoxdur",
-    "clearFilter": "Mətni təmizlə",
     "skinTone": "Dəri tonunu seç",
     "tones": {
       "0": "Standart",
@@ -55,7 +53,7 @@
     "colorGroupLabel": "İkon rəngi",
     "setColorLabel": "Rəngi {{color}} kimi təyin et",
     "sectionLabel": "İkonlar",
-    "recentLabel": "Son",
+    "recentLabel": "Son istifadə olunanlar",
     "gridLabel": "İkonlar",
     "colors": {
       "gray": "Standart",
@@ -96,15 +94,15 @@
       "noImage": "Bu linkdə şəkil tapılmadı.",
       "pasteAnother": "Başqa linki {{mod}}+V ilə yapışdırmağa çalışın."
     },
-    "pasteHint": "və ya şəkil və ya keçid yapışdırmaq üçün {{mod}}+V",
-    "pasteLinkHint": "Şəkil keçidini {{mod}}+V ilə yapışdırın",
+    "pasteHint": "və ya şəkil yaxud link yapışdırmaq üçün {{mod}}+V",
+    "pasteLinkHint": "Şəkil linkini {{mod}}+V ilə yapışdırın",
     "add": {
       "button": "Emoji əlavə et",
       "title": "Fərdi emoji əlavə et",
       "hint": "İş sahəsində hər kəs əlavə etdiyiniz emojidən istifadə edə bilər",
       "upload": "Şəkil yüklə",
       "name": "Emoji adı",
-      "namePlaceholder": "əyləncəli-ad",
+      "namePlaceholder": "şad-kiçik-yarpaq",
       "cancel": "Ləğv et",
       "save": "Yadda saxla",
       "preview": "Önizləmə",
@@ -118,7 +116,7 @@
     "edited": "{{name}} redaktə edildi"
   },
   "pageIconCard": {
-    "title": "Səhifə ikonası"
+    "title": "Səhifə ikonu"
   },
   "propertyIconCard": {
     "title": "İkon"

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/drive/guarded"
+	"leafen.org/leafen/internal/keptzstd"
 	"leafen.org/leafen/internal/servedfiles"
 	"leafen.org/leafen/internal/webscreens"
 )
@@ -172,6 +173,7 @@ func (service *Service) serveFetched(response http.ResponseWriter, request *http
 	defer opened.Close()
 	response.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	webscreens.AnswerEveryOrigin(response.Header())
+	keptzstd.SayUnpacked(response.Header(), file.Size)
 	// Out of an address that opens by itself, as every stored file's bytes go: its type by its name's ending.
 	if servedfiles.ServeByAddress(response, request, servedfiles.File{Name: filepath.Base(file.Path)}, false, opened) != nil {
 		http.NotFound(response, request)

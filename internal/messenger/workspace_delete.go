@@ -11,16 +11,15 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Deleting a workspace, as its primary owner alone may, in Slack as here:
-// their person proves again that it is them right before
-// (account.Checks.TakeReauth), an agent by its person's yes to that very
-// deletion.
+// Deleting a workspace, as its primary owner alone may: their person proves
+// again that it is them right before (account.Checks.TakeReauth), an agent by
+// its person's yes to that very deletion.
 
 // deleteAction is what a proof for deleting a workspace names.
 func deleteAction(workspace string) string { return "messenger.workspace.delete:" + workspace }
 
-// deleter is the caller as the primary owner of their workspace.
-func (w *web) deleter(ctx context.Context, call *slackapi.Call) (caller, error) {
+// primaryOwner is the caller as the primary owner of their workspace.
+func (w *web) primaryOwner(ctx context.Context, call *slackapi.Call) (caller, error) {
 	me, err := w.adminOf(ctx, call)
 	if err != nil {
 		return me, err
@@ -35,7 +34,7 @@ func (w *web) deleter(ctx context.Context, call *slackapi.Call) (caller, error) 
 // workspaceDeletion says what goes with the workspace: how many apps, and
 // whether the caller may delete it.
 func (w *web) workspaceDeletion(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.deleter(ctx, call)
+	me, err := w.primaryOwner(ctx, call)
 	refusal := &slackapi.Error{}
 	if errors.As(err, &refusal) && refusal.Code == "not_primary_owner" {
 		return slackapi.Result{"can_delete": false}, nil
@@ -47,7 +46,7 @@ func (w *web) workspaceDeletion(ctx context.Context, call *slackapi.Call) (slack
 }
 
 func (w *web) workspaceDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.deleter(ctx, call)
+	me, err := w.primaryOwner(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +90,7 @@ func (w *web) workspaceDelete(ctx context.Context, call *slackapi.Call) (slackap
 	w.bridges.anew()
 	w.live.Send(gone.Accounts, realtime.Event{"type": "workspace_deleted", "team_id": me.workspace.ID})
 	if !gone.Last {
-		w.live.Send(gone.Accounts, realtime.Event{"type": "workspace_changed"})
+		w.live.Send(gone.Accounts, workspaceChanged(workspaceChangedEventWire{}))
 	}
 	return slackapi.Result{"last": gone.Last}, nil
 }

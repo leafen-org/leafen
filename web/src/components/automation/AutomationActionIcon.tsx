@@ -12,7 +12,7 @@ type IconSize = "small" | "regular";
 
 // Each action's own icon:
 // sliders for editing a property, a pencil on a line for editing pages,
-// braces for a webhook, Slack's mark in its frame and an equals sign in a
+// braces for a webhook, Slack's initial in a frame and an equals sign in a
 // square for variables, an archive box for archiving pages, a face
 // for a page's icon;
 // the mail is Leafen's own, not Gmail, so an
@@ -38,6 +38,8 @@ const ICONS: Record<AutomationActionType, (size: IconSize) => ReactNode> = {
   send_slack: (size) => <ServiceIcon service="slack" name="Slack" size={size} />,
   define_variables: (size) => <VariablesIcon size={size} />,
 };
+// A step of a kind this app doesn't know, whose card says it is left to finish (labelKey).
+const UNKNOWN_ICON = ICONS.show_confirmation;
 
 // The mark's colour on its card:
 // blocks and a new page in blue, the rest in gray — any of them red while its
@@ -85,5 +87,5 @@ export function automationMarkTip(t: TFunction, problem: string | null) {
 export function AutomationActionIcon({ type, warn = false, tip }: { type: AutomationActionType; warn?: boolean; tip?: string }) {
   return <span className={warn ? `${styles.actionIcon} ${markStyles.warned}` : styles.actionIcon} data-tone={warn ? "red" : markTone(type)}
     data-automation-action-icon={type} data-warning={warn || undefined} data-icon-tip={warn ? tip : undefined}
-    aria-hidden="true">{ICONS[type]("small")}</span>;
+    aria-hidden="true">{(ICONS[type] ?? UNKNOWN_ICON)("small")}</span>;
 }

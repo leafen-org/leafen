@@ -102,6 +102,10 @@ func clientAddressOf(request *http.Request) (client netip.Addr, agreed bool) {
 	return clientAddressBehind(peer, request.Header)
 }
 
+// ClientAddress is requestClientAddress for a service that holds the
+// request: "" for one the server made itself, which has no connection.
+func ClientAddress(request *http.Request) string { return requestClientAddress(request) }
+
 // requestClientAddress is who a request comes from, for code that holds the
 // request rather than its event: RealIP()'s answer, written as it writes it.
 func requestClientAddress(request *http.Request) string {

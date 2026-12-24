@@ -3,6 +3,8 @@ import { GuidePlayer } from "./guide/GuidePlayer";
 import type { LeafenImportWords } from "./notionTokenGuideLeafen";
 import { notionTokenGuideScreens, type NotionTokenGuideWords } from "./notionTokenGuideScreens";
 
+type Scene = { title: string; caption: string };
+
 // Animated walkthrough of the Notion token flow, step by step as the import
 // screen words it (importDialog:notionSteps), styled to read like a screen
 // recording of Notion's developer tools: create a connection, give it the
@@ -11,7 +13,6 @@ import { notionTokenGuideScreens, type NotionTokenGuideWords } from "./notionTok
 // text stays localized and crisp; the shared guide player plays them.
 export default function NotionTokenGuide() {
   const { t } = useTranslation(["notionTokenGuide", "importDialog"]);
-  const words = t("notionTokenGuide:steps", { returnObjects: true }) as { title: string; caption: string }[];
   const leafen: LeafenImportWords = {
     windowTitle: t("importDialog:window.title"),
     windowLead: t("importDialog:window.lead"),
@@ -28,10 +29,24 @@ export default function NotionTokenGuide() {
     back: t("importDialog:wizard.back"),
     next: t("importDialog:wizard.next"),
   };
+  // A language the translation passes haven't caught up with keeps the words
+  // it has and takes the rest from English, which such a language has loaded
+  // beside it, so a word the screens gained never leaves them without it; its
+  // scene list goes whole in English until it has one line per screen.
+  // English and Korean are complete and take nothing.
+  const english = (key: string): object => {
+    const words: unknown = t(key, { lng: "en", returnObjects: true });
+    return typeof words === "object" && words !== null ? words : {};
+  };
   const screens = notionTokenGuideScreens(
-    t("notionTokenGuide:screen", { returnObjects: true }) as NotionTokenGuideWords,
+    {
+      ...english("notionTokenGuide:screen"),
+      ...(t("notionTokenGuide:screen", { returnObjects: true }) as NotionTokenGuideWords),
+    } as NotionTokenGuideWords,
     leafen,
   );
+  const lists: unknown[] = [t("notionTokenGuide:steps", { returnObjects: true }), english("notionTokenGuide:steps")];
+  const words = lists.find((list): list is Scene[] => Array.isArray(list) && list.length === screens.length) ?? [];
   return (
     <GuidePlayer
       label={t("notionTokenGuide:region")}

@@ -1,24 +1,23 @@
-// The invitations page's "초대 링크" tab, as Slack's: the workspace's links
-// — who made each, its code, how many came by it, when it was made and
-// until when it works —, each turned off, or all at once.
+// The invitations page's "초대 링크" tab: the workspace's links — who made
+// each, its code, how many came by it, when it was made and until when it works
+// —, each turned off, or all at once.
 import { useState } from "react";
 
 import { sayWhy } from "./adminCalls";
 import { callMethod, list } from "./adminCalls";
 import { Confirm } from "../Confirm";
+import type { InviteLink } from "../invitesWire.generated";
 import { useLive } from "../liveBus";
 import { ReadEnd } from "../ReadEnd";
 import { Avatar } from "../ui";
 import { useRead } from "../useRead";
 import type { AdminShared } from "./AdminPage";
 
-type Link = { id: string; code?: string; created_by?: string; date_created: number; date_expires: number; uses: number; is_expired: boolean };
-
 export function InviteLinks({ t, language, names }: AdminShared) {
   const [ending, setEnding] = useState(false);
-  const read = useRead<Link>("invite-links", async () => {
+  const read = useRead<InviteLink>("invite-links", async () => {
     const answer = await callMethod("users.invites.links");
-    return answer.ok ? { items: list<Link>(answer, "links") ?? [], next: "" } : { why: answer.error };
+    return answer.ok ? { items: list(answer, "links") ?? [], next: "" } : { why: answer.error };
   });
   // A link made, changed, turned off or used — here or anywhere.
   useLive((event) => {
@@ -27,7 +26,7 @@ export function InviteLinks({ t, language, names }: AdminShared) {
   const day = (at: number) => new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(new Date(at * 1000));
   // A link is turned off as an invitation is withdrawn — each person's own,
   // or all of them.
-  const off = async (links: Link[]) => {
+  const off = async (links: InviteLink[]) => {
     for (const one of links) {
       const answer = await callMethod("users.invites.revoke", { invite_id: one.id });
       if (!answer.ok) sayWhy(answer.error);

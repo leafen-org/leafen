@@ -45,32 +45,42 @@ type appCatalogApp struct {
 	Developer string            `json:"developer"`
 	Category  string            `json:"category,omitempty"`
 	Tags      []string          `json:"tags,omitempty"`
-	Version   string            `json:"version"`
 	Reviewed  bool              `json:"reviewed,omitzero"`
 	Score     float64           `json:"score,omitempty"`
 	Downloads int64             `json:"downloads,omitzero"`
 	Added     string            `json:"added,omitempty"`
+	Paid      bool              `json:"paid,omitzero"`
+	// Example is a sample, made to show how an app is built, which the lists
+	// mark beside its name (internal/applisting).
+	Example bool `json:"example,omitzero"`
+	// Icon is the package's icon as a data address (appCatalogEntryIcon).
+	Icon string `json:"icon,omitempty"`
+	// Kind is which kind of app a schema 2 index lists, and Repo its source's repository.
+	Kind string `json:"kind,omitempty"`
+	Repo string `json:"repo,omitempty"`
+	appCatalogVersion
+	// Older are the newest versions for servers whose Leafen is too old for
+	// the entry's own, the newest first (app_platform_catalog_older.go).
+	Older []appCatalogVersion `json:"older,omitempty"`
+	// newest is the entry's own version, where this server is offered an older one in its place.
+	newest *appCatalogVersion
+}
+
+// appCatalogVersion is what an entry says of one version of its app.
+type appCatalogVersion struct {
+	Version   string            `json:"version"`
 	Updated   string            `json:"updated,omitempty"`
 	Languages []string          `json:"languages,omitempty"`
-	Paid      bool              `json:"paid,omitzero"`
 	Network   appCatalogNetwork `json:"network,omitzero"`
 	// Reaches is what else an app on the app platform reaches past Leafen
 	// and lets in, as its entry names it for the review (leafen app publish).
 	Reaches *appCatalogReachesWire `json:"reaches,omitempty"`
 	Risk    string                 `json:"risk,omitempty"`
-	// Example is a sample, made to show how an app is built, which the lists
-	// mark beside its name (internal/applisting).
-	Example bool `json:"example,omitzero"`
-	// Icon is the package's icon as a data address (appCatalogEntryIcon).
-	Icon    string            `json:"icon,omitempty"`
-	Package appCatalogPackage `json:"package"`
-	// A schema 2 index's: which kind of app it is, the oldest Leafen it
-	// installs on, its source's repository, and for an app on the app
-	// platform its signing key, its digest and what it reaches
+	Package appCatalogPackage      `json:"package"`
+	// MinLeafen is the oldest Leafen it installs on; and for an app on the
+	// app platform its signing key, its digest and what it reaches
 	// (app_platform_catalog_service_apps.go).
-	Kind           string                 `json:"kind,omitempty"`
 	MinLeafen      string                 `json:"minLeafen,omitempty"`
-	Repo           string                 `json:"repo,omitempty"`
 	KeyFingerprint string                 `json:"keyFingerprint,omitempty"`
 	Digest         string                 `json:"digest,omitempty"`
 	Uses           []appCatalogServiceUse `json:"uses,omitempty"`

@@ -17,6 +17,7 @@ import { taskHref } from "./homeTaskHref";
 import styles from "./HomeView.module.css";
 import widgets from "./HomeWidgets.module.css";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
+import { ownWords } from "@/lib/textDirection";
 
 type Ready = { state: "ready"; tasks: DatabaseMyTask[] };
 type Load = { state: "loading" } | { state: "failed" } | { state: "offline" } | Ready;
@@ -130,7 +131,7 @@ export function HomeUpcoming({ load, workspaceId }: { load: Load; workspaceId: s
             <li key={task.rowId}>
               <a className={styles.homeRow} href={taskHref(task, workspaceId)} data-my-task={task.rowId}>
                 <span className={styles.myTaskIcon} aria-hidden="true"><PageIconGlyph page={{ icon: task.icon, iconType: task.icon ? task.iconType : "none" }} size={16} emojiBox={18} /></span>
-                <span className={styles.myTaskTitle}>{task.title || task.untitledName || untitledPageDisplayTitle("page")}</span>
+                <span className={styles.myTaskTitle} {...ownWords()}>{task.title || task.untitledName || untitledPageDisplayTitle("page")}</span>
                 <span className={styles.homeRowNote}>{day({ task, key })}</span>
               </a>
             </li>

@@ -1,7 +1,7 @@
 {
   "web-clip": {
     "name": "Spletni izrezki",
-    "description": "Ohrani spletne strani, ki jih pošlje vaš izrezovalnik – MarkSnip ali katero koli orodje, ki objavlja v webhook – kot strani v vaši zbirki Spletni izrezki.",
+    "description": "Ohrani spletne strani, ki jih pošlje vaš izrezovalnik – MarkSnip ali katero koli orodje, ki pošilja na webhook – kot strani v vaši zbirki »Spletni izrezki«.",
     "endpoints": {
       "clip": {
         "name": "Kam izrezovalniki pošiljajo izrezke"
@@ -10,12 +10,23 @@
     "actions": {
       "find": {
         "name": "Poišči spletne izrezke",
-        "description": "Uporabnikovi izrezki, najnovejši najprej, po besedah v naslovu, naslovu ali povzetku.",
+        "description": "Uporabnikovi izrezki, najnovejši najprej, po besedah v naslovu, spletnem naslovu ali povzetku.",
         "inputLabels": {
           "query": "Besede",
           "limit": "Koliko"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Spletni izrezki",
+      "title": "Naslov",
+      "uRL": "URL",
+      "excerpt": "Izvleček",
+      "byline": "Avtor",
+      "keywords": "Ključne besede",
+      "note": "Opomba",
+      "sentFrom": "Poslano iz",
+      "received": "Prejeto"
     }
   },
   "document-viewer": {
@@ -30,8 +41,8 @@
     }
   },
   "import-toolbox": {
-    "name": "Orodje za uvoz",
-    "description": "Premakne prostore in zapiske iz drugih orodij v Leafen prek načrta in poročila selitve: Confluence, Evernote, Logseq, SiYuan, shrambe Obsidian in izvozi Markdown.",
+    "name": "Orodja za uvoz",
+    "description": "Prenese prostore in zapiske iz drugih orodij v Leafen z načrtom in poročilom selitve: Confluence, Evernote, Logseq, SiYuan, trezorji Obsidian in izvozi Markdown.",
     "surfaces": {
       "importSources": {
         "confluence": {
@@ -52,7 +63,7 @@
         },
         "markdown": {
           "name": "Orodja Markdown",
-          "description": "Shramba Obsidian ali izvoz Markdown iz orodij Bear, Joplin, Craft ali Roam"
+          "description": "Trezor Obsidian ali izvoz Markdown iz orodij Bear, Joplin, Craft ali Roam"
         }
       }
     },
@@ -93,7 +104,7 @@
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "Pregled odobritev"
+          "name": "Odobritve na prvi pogled"
         }
       }
     },
@@ -104,7 +115,7 @@
     },
     "actions": {
       "submit": {
-        "name": "Zaprosite za odobritev",
+        "name": "Zaprosi za odobritev",
         "description": "Pošlje zahtevo osebi, ki jo odobri.",
         "inputLabels": {
           "requestId": "Zahteva",
@@ -116,11 +127,11 @@
         }
       },
       "draft": {
-        "name": "Začnite zahtevo tukaj"
+        "name": "Začni zahtevo tukaj"
       },
       "discard": {
         "name": "Izbriši osnutek",
-        "description": "Izbriše enega od lastnih osnutkov, ki še ni bil poslan.",
+        "description": "Izbriše enega od neposlanih osnutkov te osebe.",
         "inputLabels": {
           "requestId": "Zahteva"
         }
@@ -140,8 +151,8 @@
         }
       },
       "pending": {
-        "name": "Čakajoče zame",
-        "description": "Zahteve, ki čakajo, da o njih odloči oseba, po 50 naenkrat: za naslednje podajte nextCursor kot cursor."
+        "name": "Kaj čaka name",
+        "description": "Zahteve, ki čakajo na odločitev te osebe, po 50 naenkrat: za naslednje podajte nextCursor kot cursor."
       },
       "overview": {
         "name": "Pregled"
@@ -159,15 +170,31 @@
       "draft": {
         "name": "Zaprosi za odobritev"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Zahteve za odobritev",
+      "title": "Naslov",
+      "status": "Status",
+      "draft": "Osnutek",
+      "waiting": "V čakanju",
+      "approved": "Odobreno",
+      "rejected": "Zavrnjeno",
+      "requester": "Prosilec",
+      "approver": "Odobritelj",
+      "amount": "Znesek",
+      "reason": "Razlog",
+      "relatedPage": "Povezana stran",
+      "decisionNote": "Opomba k odločitvi",
+      "decided": "Odločeno"
     }
   },
   "briefing": {
     "name": "Dnevni povzetek",
-    "description": "Vaše odprte naloge, zapadle, za danes in ta teden, ter neprebrane omembe – z jutranjim obvestilom ob uri, ki jo izberete.",
+    "description": "Vaša odprta opravila – zapadla ter z rokom danes in ta teden – in neprebrane omembe, z jutranjim obvestilom ob uri, ki jo izberete.",
     "surfaces": {
       "blocks": {
         "today": {
-          "name": "Današnje naloge"
+          "name": "Današnja opravila"
         }
       }
     },
@@ -179,13 +206,13 @@
     "actions": {
       "today": {
         "name": "Današnji povzetek",
-        "description": "Vaše odprte naloge, razvrščene po roku, in vaše neprebrane omembe."
+        "description": "Odprta opravila te osebe po roku in njene neprebrane omembe."
       }
     }
   },
   "mail": {
     "name": "Pošta",
-    "description": "Vaš nabiralnik na poštnem strežniku vaše organizacije ali v Gmailu: prejeto in vaše druge mape, vsako sporočilo ter pošto, ki jo pošljete po odobritvi – z obvestilom, ko pride nova pošta.",
+    "description": "Vaš nabiralnik na poštnem strežniku vaše organizacije ali v Gmailu: mapa Prejeto in druge vaše mape, vsako sporočilo ter pošta, ki jo pošljete po odobritvi – z obvestilom, ko pride nova pošta.",
     "settings": {
       "imap": {
         "name": "Dohodni poštni strežnik (IMAP)",
@@ -214,10 +241,10 @@
       },
       "gmail": {
         "name": "Gmail z geslom aplikacije",
-        "help": "Vaš naslov Gmail in geslo aplikacije, ki ga ustvarite v računu Google (Varnost → Dvostopenjska overitev → Gesla aplikacij, na myaccount.google.com/apppasswords) – ne vaše geslo Google.",
+        "help": "Vaš naslov Gmail in geslo aplikacije, ki ga ustvarite v računu Google (Varnost → Preverjanje v dveh korakih → Gesla za aplikacije, na myaccount.google.com/apppasswords) – ne vaše geslo za Google.",
         "fields": {
           "address": {
-            "name": "Gmail naslov"
+            "name": "Naslov Gmail"
           },
           "password": {
             "name": "Geslo aplikacije"
@@ -233,7 +260,7 @@
     "actions": {
       "inbox": {
         "name": "Prejeto",
-        "description": "Najnovejša sporočila v mapi Prejeto osebe ali v eni od njenih drugih map."
+        "description": "Najnovejša sporočila v mapi Prejeto te osebe ali v eni od njenih drugih map."
       },
       "folders": {
         "name": "Mape",
@@ -245,7 +272,7 @@
       },
       "send": {
         "name": "Pošlji pošto",
-        "description": "Pošlje sporočilo z vašega poštnega računa.",
+        "description": "Pošlje sporočilo iz poštnega računa te osebe.",
         "inputLabels": {
           "to": "Za",
           "cc": "Kp",
@@ -265,7 +292,7 @@
           "name": "Urejevalnik Office",
           "newFiles": {
             "0": {
-              "name": "Wordov dokument"
+              "name": "Dokument Word"
             }
           }
         },
@@ -273,7 +300,7 @@
           "name": "Urejevalnik Office",
           "newFiles": {
             "0": {
-              "name": "Excelova preglednica"
+              "name": "Preglednica Excel"
             }
           }
         },
@@ -281,7 +308,7 @@
           "name": "Urejevalnik Office",
           "newFiles": {
             "0": {
-              "name": "PowerPointova predstavitev"
+              "name": "Predstavitev PowerPoint"
             }
           }
         }
@@ -298,6 +325,36 @@
         "table-3": "Miza 3",
         "table-4": "Miza 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Vprašanja kviza",
+      "question": "Vprašanje",
+      "choice1": "Možnost 1",
+      "choice2": "Možnost 2",
+      "choice3": "Možnost 3",
+      "choice4": "Možnost 4",
+      "answer": "Odgovor",
+      "theRightChoiceSNumber1": "Številka pravilne možnosti (1–4)",
+      "whatOpensWhenYouTypeOn": "Kaj se odpre, ko v novi vrstici vnesete »/«?",
+      "search": "Iskanje",
+      "theBlockMenu": "Meni blokov",
+      "settings": "Nastavitve",
+      "trash": "Smeti",
+      "howManyDaysAreInA": "Koliko dni je v tednu?",
+      "5Days": "5 dni",
+      "6Days": "6 dni",
+      "7Days": "7 dni",
+      "8Days": "8 dni",
+      "howManyColorsIsARainbow": "Koliko barv naj bi imela mavrica?",
+      "seven": "Sedem",
+      "five": "Pet",
+      "nine": "Devet",
+      "three": "Tri",
+      "quizResults": "Rezultati kviza",
+      "table": "Miza",
+      "ended": "Končano",
+      "ranking": "Lestvica",
+      "questions": "Vprašanja"
     }
   },
   "vault": {
@@ -348,38 +405,93 @@
       "unlink": {
         "name": "Prekini povezavo skupine s skupnim trezorjem",
         "inputLabels": {
-          "vault": "Deljena shramba",
+          "vault": "Skupni trezor",
           "link": "Skupina"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Računi trezorja",
+      "vaultDevices": "Naprave trezorja",
+      "vaultFolders": "Mape trezorja",
+      "vaultSharedVaults": "Skupni trezorji",
+      "vaultSharedVaultMembers": "Člani skupnih trezorjev",
+      "vaultCollections": "Zbirke trezorja",
+      "vaultItems": "Elementi trezorja",
+      "vaultSettings": "Nastavitve trezorja",
+      "email": "E-pošta",
+      "person": "Oseba",
+      "status": "Status",
+      "pending": "v čakanju",
+      "active": "aktivno",
+      "closed": "zaprto",
+      "invited": "povabljeno",
+      "accepted": "sprejeto",
+      "confirmed": "potrjeno",
+      "revoked": "preklicano",
+      "name": "Ime",
+      "hint": "Namig",
+      "key": "Ključ",
+      "publicKey": "Javni ključ",
+      "privateKey": "Zasebni ključ",
+      "stamp": "Žig",
+      "hash": "Hash",
+      "salt": "Sol",
+      "kdf": "Kdf",
+      "iterations": "Iteracije",
+      "memory": "Pomnilnik",
+      "parallelism": "Vzporednost",
+      "created": "Ustvarjeno",
+      "revision": "Revizija",
+      "expires": "Poteče",
+      "identifier": "Identifikator",
+      "account": "Račun",
+      "type": "Vrsta",
+      "refresh": "Osvežitev",
+      "seen": "Videno",
+      "billingEmail": "E-pošta za obračun",
+      "groups": "Skupine",
+      "organization": "Organizacija",
+      "role": "Vloga",
+      "source": "Vir",
+      "accessAll": "Dostop do vsega",
+      "collections": "Zbirke",
+      "externalId": "Zunanji ID",
+      "kind": "Vrsta",
+      "folder": "Mapa",
+      "favorite": "Priljubljeno",
+      "data": "Podatki",
+      "deleted": "Izbrisano",
+      "places": "Mesta",
+      "value": "Vrednost"
     }
   },
   "webdav": {
     "name": "Pogon WebDAV",
-    "description": "Odpre Leafenove strani in datoteke kot mape v Finderju, Windows Explorerju in Officeu prek WebDAV, s prostorom za vaše in deljene datoteke.",
+    "description": "Odpre Leafenove strani in datoteke kot mape v Finderju, Raziskovalcu Windows in Officeu prek WebDAV, s prostorom za vaše in deljene datoteke.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Shramba, sinhronizirana z diskom, ali ZIP shrambe"
+          "description": "Trezor, sinhroniziran s pogonom, ali ZIP trezorja"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "Disk WebDAV"
+        "name": "Pogon WebDAV"
       }
     },
     "actions": {
       "vaults": {
-        "name": "Shrambe Obsidian",
-        "description": "Uporabnikove shrambe Obsidian, sinhronizirane v mape diska."
+        "name": "Trezorji Obsidian",
+        "description": "Trezorji Obsidian te osebe, sinhronizirani v mape pogona."
       },
       "notes": {
         "name": "Poišči zapiske",
-        "description": "Zapiski v shrambi po besedah v imenih ali v besedilu.",
+        "description": "Zapiski v trezorju po besedah v imenih ali v besedilu.",
         "inputLabels": {
-          "vault": "Shramba",
+          "vault": "Trezor",
           "query": "Besede v imenu",
           "text": "Besede v besedilu",
           "limit": "Koliko"
@@ -392,6 +504,10 @@
           "path": "Pot"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Moje datoteke",
+      "sharedFiles": "Datoteke v skupni rabi"
     }
   }
 }

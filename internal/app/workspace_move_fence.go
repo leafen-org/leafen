@@ -1,7 +1,10 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
+	"net/http"
 	"sync"
 	"time"
 
@@ -13,8 +16,9 @@ import (
 // no more changes from the moment it starts to be sent, so the copy holds
 // everything, and keeps none once it has moved: it stays, reading only,
 // pointing to its new place, until its owner deletes it. Its owner may still
-// do what owners do — delete it, export it, or move it again if sending
-// failed. The fence is checked where every change is allowed
+// do what owners do — delete it, export it, move it again if sending
+// failed, or say where it is when the new server doesn't answer
+// (workspace_move_unheard.go). The fence is checked where every change is allowed
 // (decideWorkspaceAccess), from what is kept in memory.
 
 const (
@@ -61,6 +65,29 @@ func workspaceMovedTo(app core.App, workspaceID string) (string, bool) {
 	return to, moved
 }
 
+// refuseMovedWorkspaceMove refuses to move a workspace that moved already,
+// before anything of the move begins: the new server has its pages and would
+// refuse them, and a move that failed for it would take the fence off here
+// and forget where the workspace went.
+func refuseMovedWorkspaceMove(event *core.RequestEvent, workspaceID string) bool {
+	move := struct {
+		State   string `db:"state"`
+		MovedTo string `db:"moved_to"`
+	}{}
+	err := event.App.DB().NewQuery(`SELECT [[state]], [[moved_to]] FROM {{leafen_workspace_moves_out}} WHERE [[workspace_id]] = {:id}`).
+		Bind(dbx.Params{"id": workspaceID}).One(&move)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		_ = apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMoveFailed, "Couldn't read the workspace's move.", err)
+		return true
+	}
+	if move.State != workspaceMoveMoved {
+		return false
+	}
+	_ = apiError(event, http.StatusConflict, errorCodeWorkspaceMoveAlreadyMoved,
+		"This workspace moved to "+move.MovedTo+" already and stays here only to be read.")
+	return true
+}
+
 // workspaceMoveFence refuses more than reading a page of a workspace that is
 // moving or moved to another server, whatever the page grants: a workspace's
 // writes, its pages' (comments and edits) and its rows' are decided here.
@@ -102,9 +129,11 @@ func setWorkspaceMove(app core.App, workspaceID, actorID, movedTo, state, step, 
 	}).Execute(); err != nil {
 		return err
 	}
-	// A failed move needs its code no more (workspace_move_resume.go); a
-	// moved one keeps it to ask what is public there (workspace_move_follow.go).
-	if state == workspaceMoveFailed {
+	// A failed move needs its code no more (workspace_move_resume.go), but
+	// one whose end this server hasn't heard, or has yet to tell
+	// (workspace_move_unheard.go); a moved one keeps it to ask what is
+	// public there (workspace_move_follow.go).
+	if state == workspaceMoveFailed && step != workspaceMoveStepUnheard && step != workspaceMoveStepApart && step != workspaceMoveStepKept {
 		_ = forgetWorkspaceMoveOutCode(app, workspaceID)
 	}
 	workspaceMovedTo(app, workspaceID)

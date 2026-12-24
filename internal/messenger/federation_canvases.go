@@ -23,17 +23,18 @@ import (
 // its people.
 var remoteMethods = map[string]bool{
 	"conversations.tabs.list": true, "conversations.tabs.add": true, "conversations.tabs.remove": true, "conversations.tabs.rename": true,
-	"conversations.tabs.reorder": true, "conversations.tabs.setPostUpdates": true, "conversations.canvases.create": true, "canvases.create": true,
-	"canvases.info": true, "canvases.connect": true, "canvases.getContent": true, "canvases.sections.lookup": true, "canvases.edit": true,
-	"canvases.versions.list": true, "canvases.versions.get": true, "canvases.versions.restore": true,
+	"conversations.tabs.reorder": true, "conversations.tabs.setPostUpdates": true, "conversations.canvases.create": true, canvasesCreateMethod: true,
+	canvasesInfoMethod: true, canvasesConnectMethod: true, canvasesGetContentMethod: true, canvasesSectionsLookupMethod: true, canvasesEditMethod: true,
+	canvasesVersionsListMethod: true, canvasesVersionsGetMethod: true, canvasesVersionsRestoreMethod: true,
 	// A list made as a channel's tab names the channel (slackLists.create's
 	// channel_id, the messenger's own); the rest name the list.
-	"slackLists.create": true, "slackLists.info": true, "slackLists.update": true, "slackLists.items.list": true, "slackLists.items.info": true,
-	"slackLists.items.create": true, "slackLists.items.update": true, "slackLists.items.move": true, "slackLists.items.archive": true,
-	"slackLists.items.delete": true, "slackLists.items.deleteMultiple": true, "slackLists.columns.edit": true, "slackLists.views.edit": true,
-	"slackLists.versions.list": true, "slackLists.versions.get": true, "slackLists.versions.restore": true,
-	"slackLists.download.start": true, listDownloadMethod: true, "slackLists.items.history": true,
-	// A canvas's comments and the reactions on its lines are kept beside it.
+	slackListsCreateMethod: true, slackListsFillMethod: true, slackListsInfoMethod: true, slackListsUpdateMethod: true, slackListsItemsListMethod: true, slackListsItemsInfoMethod: true,
+	slackListsItemsCreateMethod: true, slackListsItemsUpdateMethod: true, slackListsItemsMoveMethod: true, slackListsItemsArchiveMethod: true,
+	slackListsItemsDeleteMethod: true, slackListsItemsDeleteMultipleMethod: true, slackListsItemsRestoreMethod: true, slackListsColumnsEditMethod: true, slackListsViewsEditMethod: true,
+	slackListsVersionsListMethod: true, slackListsVersionsGetMethod: true, slackListsVersionsRestoreMethod: true,
+	slackListsDownloadStartMethod: true, slackListsDownloadGetMethod: true, slackListsItemsHistoryMethod: true,
+	// A canvas's comments, with the files in them, and the reactions on its
+	// lines are kept beside it.
 	"files.comments.list": true, "files.comments.add": true, "files.comments.edit": true, "files.comments.delete": true, "files.comments.resolve": true,
 	"files.reactions.list": true, "files.reactions.add": true, "files.reactions.remove": true,
 	// What a channel says of itself and what is pinned in it are its host's,
@@ -122,8 +123,14 @@ func (w *web) elsewhere(ctx context.Context, call *slackapi.Call, method string)
 			}
 		}
 	}
+	linked := ""
 	if id := namedFile(method, call.Args); server == "" && id != "" {
-		server = keeperOf(ctx, me.data, id)
+		if server = keeperOf(ctx, me.data, id); server == "" && !within {
+			if server = w.linkedKeeper(ctx, me, method, call, id); server != "" {
+				linked = id
+			}
+		}
+		call = withoutOrigin(call)
 	}
 	if server == "" || within {
 		return nil, false, nil
@@ -140,9 +147,23 @@ func (w *web) elsewhere(ctx context.Context, call *slackapi.Call, method string)
 			w.sentWords.note(wordOf(channel.PK, me.user.PK, "said", line), w.now())
 		}
 	}
+	if method == filesCommentsAddMethod {
+		call, err = w.filesOnTheWay(ctx, me, known, call, map[string]any{"file": arg(call, "file")})
+	} else {
+		call, err = w.bringNamed(ctx, me, known, method, call)
+	}
+	if err != nil {
+		return nil, true, err
+	}
 	answer, err := w.askKeeper(ctx, me, known, method, call, nil)
 	if err != nil {
 		return nil, true, err
+	}
+	// Met by its link, it is opened and written in as those of its tabs are.
+	if linked != "" {
+		if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.KeepRemoteCanvas(linked, server) }); err != nil {
+			return nil, true, err
+		}
 	}
 	// The channel is answered as it is here, by its name here.
 	if about, ok := answer["channel"].(map[string]any); ok && (method == conversationsSetTopicMethod || method == conversationsSetPurposeMethod) {
@@ -175,12 +196,15 @@ func (w *web) askKeeper(ctx context.Context, me caller, known store.RemoteServer
 	}
 	delete(answer, "ok")
 	w.noteCanvases(ctx, me.data, known.ID, answer)
-	if method == listDownloadMethod {
+	if strings.HasPrefix(method, "files.comments.") {
+		w.keptComments(ctx, me, known.ID, arg(call, "file"), answer)
+	}
+	if method == slackListsDownloadGetMethod {
 		if answer["download_url"], err = w.hostListAddress(ctx, me, call, mcpArg(answer, "download_url")); err != nil {
 			return nil, err
 		}
 	}
-	if method == "canvases.connect" {
+	if method == canvasesConnectMethod {
 		return w.canvases.passThrough(me, known, answer)
 	}
 	return answer, nil
@@ -243,7 +267,7 @@ func (w *web) takeCall(ctx context.Context, data *store.Store, _ string, key ed2
 		// File is a canvas or a list of the asking server's a tab puts here.
 		File *keptThere `json:"file"`
 	}
-	if err := json.Unmarshal(body, &asked); err != nil || !remoteMethods[asked.Method] {
+	if err := json.Unmarshal(body, &asked); err != nil || !remoteMethods[asked.Method] && !filesAskedOf(asked.Method) {
 		return nil, slackapi.Refuse("unknown_method")
 	}
 	server := "S" + strings.ToUpper(fingerprint(key))
@@ -288,6 +312,9 @@ func (w *web) takeCall(ctx context.Context, data *store.Store, _ string, key ed2
 	if err := w.refuseAcross(ctx, me, workspace.ID, cmpOr(connectKind(asked.Method), "connect")); err != nil {
 		return nil, err
 	}
+	if err := w.refuseFilesAsked(ctx, me, asked.Method, asked.Args); err != nil {
+		return nil, err
+	}
 	if asked.File != nil {
 		if err := w.keepTabbed(ctx, me, asked.Method, asked.Args, *asked.File); err != nil {
 			return nil, err
@@ -330,6 +357,7 @@ func (w *web) takeFileEvent(ctx context.Context, data *store.Store, _ string, ke
 	if !ok {
 		return map[string]any{}, nil
 	}
+	event = readAnew(event)
 	if watching := w.live.Watchers(told.File); len(watching) > 0 {
 		w.live.SendWatching(told.File, watching, event)
 	}

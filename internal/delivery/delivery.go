@@ -26,6 +26,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -201,6 +202,14 @@ func (server *Server) Mails(ctx context.Context) (bool, error) {
 	}
 }
 
+// MailAddress is the address a person's mail goes to, "" for an account
+// without one: for a service that counts or stops its mails by it, and never
+// shows it.
+func (server *Server) MailAddress(ctx context.Context, userID string) (string, error) {
+	address, err := server.config.People.MailAddress(ctx, userID)
+	return strings.TrimSpace(address), err
+}
+
 // LinkOrigin is the address the links in the server's mails and pushes lead
 // to it at, with no slash at its end — the documents' and every service's
 // alike, read as each is written, so a service never builds one from a
@@ -259,19 +268,20 @@ func (server *Server) Start() {
 	}
 }
 
-// Shutdown stops every outbox the server runs, waiting for their turns under
-// way until ctx ends.
+// Shutdown stops every outbox the server runs, all at once — a mail server
+// slow to answer one holds up no other's stop —, waiting for their turns
+// under way until ctx ends.
 func (server *Server) Shutdown(ctx context.Context) error {
 	server.mu.Lock()
 	runners := append([]*runner(nil), server.runners...)
 	server.started = false
 	server.mu.Unlock()
-	failures := []error{}
-	for _, runner := range runners {
-		if err := runner.Shutdown(ctx); err != nil {
-			failures = append(failures, err)
-		}
+	failures := make([]error, len(runners))
+	var stopping sync.WaitGroup
+	for index, runner := range runners {
+		stopping.Go(func() { failures[index] = runner.Shutdown(ctx) })
 	}
+	stopping.Wait()
 	return errors.Join(failures...)
 }
 

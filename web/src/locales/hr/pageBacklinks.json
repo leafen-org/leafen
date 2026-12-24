@@ -1,15 +1,15 @@
 {
   "toggle": {
-    "count_one": "{{count}} povratna veza",
-    "count_few": "{{count}} povratne veze",
-    "count_other": "{{count}} povratnih veza",
-    "partial_one": "{{count}}+ povratna veza",
-    "partial_few": "{{count}}+ povratne veze",
-    "partial_other": "{{count}}+ povratnih veza"
+    "count_one": "{{count}} povratna poveznica",
+    "count_few": "{{count}} povratne poveznice",
+    "count_other": "{{count}} povratnih poveznica",
+    "partial_one": "{{count}}+ povratna poveznica",
+    "partial_few": "{{count}}+ povratne poveznice",
+    "partial_other": "{{count}}+ povratnih poveznica"
   },
   "private": "Privatno",
   "more": {
-    "loading": "Učitavanje povratnih veza…"
+    "loading": "Učitavanje povratnih poveznica…"
   },
   "fallback": {
     "linkedPageBlock": "Blok povezane stranice",

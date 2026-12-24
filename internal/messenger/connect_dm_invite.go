@@ -16,11 +16,10 @@ import (
 )
 
 // An invitation to direct messages with someone of an organization not yet
-// connected (Slack's new message › "상대방이 외부 조직의 사용자임"): by their
-// email, a link mailed to them where the server mails and the inviter's to
-// send besides. Taken in their own messenger as a channel's invitation is,
-// it makes the direct messages here — kept by the inviter's server — and
-// their copy there.
+// connected, from a new message: by their email, a link mailed to them where
+// the server mails and the inviter's to send besides. Taken in their own
+// messenger as a channel's invitation is, it makes the direct messages here —
+// kept by the inviter's server — and their copy there.
 
 const (
 	dmItem         = "d:"
@@ -61,7 +60,7 @@ func (w *web) inviteSharedDM(ctx context.Context, call *slackapi.Call) (slackapi
 		return nil, err
 	}
 	w.mailDM(ctx, invite)
-	return slackapi.Result{"invite_id": invite.ID, "url": inviteLink(w.issuer(), invite.ID, secret, private)}, nil
+	return slackapi.Answer(inviteSharedDMAnswer{InviteID: invite.ID, URL: inviteLink(w.issuer(), invite.ID, secret, private)}), nil
 }
 
 // mayAcceptDM is the invitation to direct messages another server's person
@@ -190,7 +189,7 @@ func (w *web) takeDMCopy(ctx context.Context, me caller, host string, key ed2551
 	server := "S" + strings.ToUpper(fingerprint(key))
 	if pk, err := me.data.ConversationPK(ctx, id); err == nil {
 		_ = pk
-		return slackapi.Result{"implicit_approval": true, "channel_id": id, "invite_id": invite, "is_im": true}, nil
+		return slackapi.Answer(acceptSharedInviteAnswer{ImplicitApproval: true, ChannelID: id, InviteID: invite, IsIM: true}), nil
 	}
 	var made store.Made
 	var opener store.User
@@ -233,7 +232,7 @@ func (w *web) takeDMCopy(ctx context.Context, me caller, host string, key ed2551
 	w.letGoSetAside(ctx, me.data, aside)
 	w.federation.fill(made.PK)
 	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "im_created", "user": opener.ID, "channel": map[string]any{"id": made.ID}})
-	return slackapi.Result{"implicit_approval": true, "channel_id": made.ID, "invite_id": invite, "is_im": true}, nil
+	return slackapi.Answer(acceptSharedInviteAnswer{ImplicitApproval: true, ChannelID: made.ID, InviteID: invite, IsIM: true}), nil
 }
 
 var dmWords = map[string]map[string]string{

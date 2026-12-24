@@ -101,13 +101,13 @@ export function takeNoticedBack<T>(notice: NoticedChange, pageId: string, write:
  * while the page stands as it was, it notes the change as a step that stands in the history the page then has, and
  * goes along to the other each time it is taken: once the server has it, or, for one the page turns at the press of
  * (`atPress`, a lock), from then on, gone again if the server refuses it — noted only once answered, a ⌘Z right after
- * a lock did nothing. Any other page's is a step as noteChangeStep's.
+ * a lock did nothing. Any other page's is a step as noteChangeStep's, `shown` as that takes it.
  */
 export function turningStep(page: { id: string; workspaceId: string }, userId: string) {
   const open = pageEditorOpenHere(page.id), scope = `${page.workspaceId}/${page.id}/${userId}`, before = nativeEditorScope(scope);
-  return (saving: Promise<unknown>, change: Step, notice?: NoticedChange, atPress = false) => {
+  return (saving: Promise<unknown>, change: Step, notice?: NoticedChange, { atPress = false, shown = false } = {}) => {
     if (withinAnotherStep()) return;
-    if (!open) return noteChangeStep(page.id, saving, change, { notice });
+    if (!open) return noteChangeStep(page.id, saving, change, { notice, shown });
     const key = `turning:${page.id}:${++noted}`;
     const step = async (forward: boolean) => {
       const held = nativeEditorScope(scope);
@@ -122,8 +122,11 @@ export function turningStep(page: { id: string; workspaceId: string }, userId: s
     }
     void saving.then(async (done) => {
       if (done === false || done === null) return;
+      const stood = await standInTurned(scope, before, key, step, undefined, page.id);
+      // Gone from here with its change — a row's peek closed as the row moved elsewhere —, its step is of the page it leaves.
+      if (stood === "gone") return noteChangeStep(page.id, Promise.resolve(true), change, { notice, shown });
       // Taken back by its notice, the page turns back, its step going along as a step taken does.
-      if (await standInTurned(scope, before, key, step) && notice) keepNoticed(notice, page.id, { along: [], drop: (taken) => {
+      if (stood && notice) keepNoticed(notice, page.id, { along: [], drop: (taken) => {
         const held = nativeEditorScope(scope);
         held?.drop(key, taken);
         if (taken) void standInTurned(scope, held, key, step, "undone");
@@ -132,12 +135,19 @@ export function turningStep(page: { id: string; workspaceId: string }, userId: s
   };
 }
 
-const TURN_LOOKS_MS = 50, TURN_WAITS = 200, KEEPS_ITS_OWN = 40;
+const TURN_LOOKS_MS = 50, TURN_WAITS = 200, KEEPS_ITS_OWN = 40, GONE_FOR = 8;
 
-/** The step goes in the history the page is drawn with once it has turned, its editor taking steps by then; a page that keeps its own (a row moved to another database) goes on in that. */
-async function standInTurned(scope: string, before: unknown, key: string, step: Step, handed?: "done" | "undone") {
+/**
+ * The step goes in the history the page is drawn with once it has turned, its editor taking steps by then; a page that
+ * keeps its own (a row moved to another database) goes on in that. "gone" where `pageId`, asked about, is drawn here no
+ * more for a while.
+ */
+async function standInTurned(scope: string, before: unknown, key: string, step: Step, handed?: "done" | "undone", pageId = ""): Promise<boolean | "gone"> {
+  let missing = 0;
   for (let waited = 0; waited < TURN_WAITS; waited += 1) {
     const now = nativeEditorScope(scope);
+    missing = pageId && !now && !pageEditorOpenHere(pageId) ? missing + 1 : 0;
+    if (missing > GONE_FOR) return "gone";
     if (now && (now !== before || waited >= KEEPS_ITS_OWN) && recordInNativeEditorScope(scope, key, step, handed)) return true;
     await new Promise((resolve) => window.setTimeout(resolve, TURN_LOOKS_MS));
   }
@@ -166,7 +176,7 @@ export function notePageChange(page: Page, change: NativePageMetadataChange, sav
   }
   const { isLocked: locked } = change;
   if (locked !== undefined) return locked === page.isLocked ? undefined : turningStep(page, userId)(saving,
-    (forward) => written({ isLocked: forward ? locked : !locked }), undefined, true);
+    (forward) => written({ isLocked: forward ? locked : !locked }), undefined, { atPress: true });
   const { isArchived, parentId, teamspaceId, position, inTrash: _trash, isLocked: _lock, keepLastEdit: _kept, title: _title, titleSpans: _spans, ...look } = change;
   const before: NativePageMetadataChange = {
     ...presentationBefore(page, look as PagePresentationChange),

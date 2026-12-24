@@ -8,11 +8,10 @@ import (
 )
 
 // guests is the setting that makes a unit's people guests: accounts of the
-// server that are no part of the organization, as those Google keeps in its
-// Workspace Guests unit. The family's services take them for someone
-// outside: what the organization's sharing settings say of sharing outside
-// holds for them, a share with one warns first, they find no one, and no one
-// finds them by their name — who shares with one writes their address.
+// server that are no part of the organization. The family's services take them
+// for someone outside: what the organization's sharing settings say of sharing
+// outside holds for them, a share with one warns first, they find no one, and
+// no one finds them by their name — who shares with one writes their address.
 const guests = "directory.guests"
 
 // guestsUnit is what the unit guests go in is called, made as the first one
@@ -117,7 +116,7 @@ func (directory *Directory) unitOfGuests(ctx context.Context) (string, error) {
 	if _, err := directory.Set(ctx, unit.ID, guests, Values{"guests": true}); err != nil {
 		return "", err
 	}
-	// As Google's guests, they find no one of the organization.
+	// Being outside it, they find no one of the organization.
 	_, err = directory.Set(ctx, unit.ID, visibility, Values{"visibility": visibleNone})
 	return unit.ID, err
 }

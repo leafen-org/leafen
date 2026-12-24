@@ -19,13 +19,15 @@ import { filesByPage } from "./page-files.js";
 import { watchCellEditing } from "./cell-editing.js";
 import { closeOpeningMessage } from "./opening-message.js";
 import { keepInside } from "./outside.js";
-import { fitEngine, keepOneDocument, nameInAddress } from "./engine-fit.js";
+import { fitEngine, keepOneDocument, nameInAddress, regionsOf } from "./engine-fit.js";
 import { cutTitle, undoButtons } from "./engine-title.js";
+import { forEngine } from "./date-pictures.js";
 import { savingState } from "./saving.js";
 import { keepOriginal, keepWords } from "./keep-original.js";
 import { keepParts } from "./keep-parts.js";
 import { closeByEscape } from "./closing-key.js";
 import { hasKeys, whenGivenKeys } from "./frame-keys.js";
+import { openShut } from "./light-shut.js";
 import { blank, readPlace, showPlace, watchReading } from "./handover.js";
 import { keysWaitForPress, showPressed, watchPresses } from "./pressed-place.js";
 import { sheetZoom } from "./sheet-zoom.js";
@@ -90,9 +92,22 @@ try {
     ext = /\.(docx|xlsx|pptx)$/iu.exec(file.name)?.[1]?.toLowerCase()
       ?? Object.keys(contentTypes).find((key) => contentTypes[key] === file.contentType) ?? "";
     if (!ext) throw new Error("not an Office file");
-    const reading = leafen.api("GET", `/files/${encodeURIComponent(file.fileId)}`).then((read) => {
+    // One a password keeps shut opens by it, asked for in place of the file (light-shut.js), and is saved shut by it again.
+    let seal = async (bytes) => bytes;
+    const reading = leafen.api("GET", `/files/${encodeURIComponent(file.fileId)}`).then(async (read) => {
       if (read.status !== 200 || !(read.body instanceof ArrayBuffer)) throw new Error(`read ${read.status}`);
-      return read.body;
+      const opened = await openShut(ext, new Uint8Array(read.body), {
+        root: document.body, say: { title: say.sealedTitle, body: say.sealedBody, wrong: say.sealedWrong, password: say.sealedPassword, open: say.sealedOpen, unknown: say.sealedUnknown },
+        asked: (now) => document.body.classList.toggle("asking", now),
+        // The keys come to the box as the window shows, or as Leafen gives them back.
+        keys: (take) => {
+          if (hasKeys()) take();
+          whenGivenKeys(take);
+          addEventListener("focus", (event) => { if (event.target === window && document.activeElement === document.body) setTimeout(take); });
+        },
+      });
+      if (opened.seal) seal = opened.seal;
+      return opened.seal ? opened.bytes.buffer : read.body;
     });
     // Why the file is shown with the light view, on the bar before what the view says of its place.
     let note = "", watch = null;
@@ -109,8 +124,9 @@ try {
     };
     // A file read whole that the light view can't make out is damaged, or another kind of file (unopened.js).
     // In the faces the engines draw it with, which this package has (light-fonts.js): lines break where the editor's do.
+    // A workbook's numbers as the person's region writes them, as the engine draws them after (engine-fit.js).
     const draw = () => reading.then((bytes) => showLight(ext, new Uint8Array(bytes), say, { root: page, tabs, editorFonts: true,
-      place: (text) => { if (page.isConnected) status.textContent = `${note} · ${text}`; } })
+      region: { locale: regionsOf(leafen.context.locale)[0] }, place: (text) => { if (page.isConnected) status.textContent = `${note} · ${text}`; } })
       .catch((error) => { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { unreadable: true }); }))
       .then((view) => {
         dropZoom();
@@ -209,7 +225,7 @@ try {
     // file) when it has the file open; where it can't, the light view reads.
     const editor = async (shown) => {
       try {
-        const loaded = await load(leafen, file, ext, reading, shown);
+        const loaded = await load(leafen, file, ext, reading, shown, (bytes) => seal(bytes));
         if (await Promise.race([shown, Promise.resolve(false)])) {
           // Shown where the person reads, once they rest, and again if they went on meanwhile.
           for (let tries = 0; tries < 3; tries += 1) {
@@ -251,7 +267,7 @@ try {
   bar.hidden = true;
   stage.hidden = true;
   state.hidden = false;
-  showUnopened(state, say.failed, unopened, error?.unreadable ? ext : "");
+  showUnopened(state, error?.said ?? say.failed, unopened, error?.unreadable ? ext : "");
   state.dataset.error = String(error?.message ?? error);
 }
 
@@ -273,7 +289,7 @@ function screenKind(context) {
 // exports downloaded; its ways out turned off (outside.js). Answers its
 // control and the saving state once it lists the file as open; fails when it
 // can't start, open the file, or says so (no WebGPU or WebGL2 after all).
-async function load(leafen, file, ext, reading, shown) {
+async function load(leafen, file, ext, reading, shown, seal) {
   const engine = engines[ext];
   // The engine reads a document's format from its name, so a name without it gains it.
   let name = file.name.toLowerCase().endsWith(`.${ext}`) ? file.name : `${file.name}.${ext}`;
@@ -292,7 +308,7 @@ async function load(leafen, file, ext, reading, shown) {
   // against the engine's save of the file untouched, which goes nowhere else.
   const parts = keepParts({ ext, original: reading });
   let untouched = null, changed = false;
-  const saving = savingState({ leafen, say, status, saveButton, contentType: contentTypes[ext], copied, keep, parts });
+  const saving = savingState({ leafen, say, status, saveButton, contentType: contentTypes[ext], copied, keep, parts, seal });
   // A PDF the engine prints, or exports, Leafen prints, where it can be kept
   // as a PDF too — the spreadsheet's with its text in fonts that have it,
   // asking the engine which of its cells are bold.
@@ -318,7 +334,8 @@ async function load(leafen, file, ext, reading, shown) {
     // frame can't. A Leafen without downloads for apps says where to get the file.
     if (kind === "pdf") return print(bytes);
     const named = String(handed ?? "").split(/[\\/]/u).pop() || name;
-    return leafen.downloadFile(new Uint8Array(bytes), named).catch((error) =>
+    const made = kind === ext ? seal(new Uint8Array(bytes)) : Promise.resolve(new Uint8Array(bytes));
+    return made.then((made) => leafen.downloadFile(made, named)).catch((error) =>
       leafen.notice(error?.code === "LEAFEN_APP_BRIDGE_UNKNOWN_CALL" ? say.exportElsewhere : say.downloadFailed)).catch(() => undefined);
   };
   keepInside(leafen, say);
@@ -329,7 +346,8 @@ async function load(leafen, file, ext, reading, shown) {
   // Under what shows, at the size it will have, out of the keys' and pointer's reach.
   stage.classList.add("behind");
   stage.hidden = false;
-  const fonts = reading.then((bytes) => readFonts(ext, bytes)).catch(() => null);
+  const fonts = reading.then((bytes) => readFonts(ext, bytes, leafen.context.locale)).catch(() => null);
+  const readied = reading.then((bytes) => forEngine(ext, bytes)).catch(() => null);
   let isReady = null, fail = null;
   const ready = new Promise((resolve) => { isReady = resolve; });
   const broke = new Promise((_, reject) => { fail = reject; });
@@ -366,7 +384,7 @@ async function load(leafen, file, ext, reading, shown) {
   const read = await fonts;
   await addFonts(control, read?.first ?? []);
   moreFonts = () => void read?.more(control).catch(() => undefined);
-  openFile(engine, canvas, name, bytes.slice(0));
+  openFile(engine, canvas, name, (await readied) ?? bytes.slice(0));
   await Promise.race([opened(control, name), broke]);
   // A change the engine tells of before it saves the file untouched makes that save no untouched one.
   const handed = new Promise((resolve) => {

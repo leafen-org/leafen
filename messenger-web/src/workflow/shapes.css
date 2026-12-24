@@ -1,6 +1,5 @@
-/* A value's chip in a message's box, as Slack's builder draws it: as large
-   as the words around it, and where it has shapes (shapes.tsx) a ⌄ at its
-   end that opens them. */
+/* A value's chip in a message's box: as large as the words around it, and where it has shapes
+   (shapes.tsx) a ⌄ at its end that opens them. */
 .m-wf-message .m-var {
   padding: 0 2px 1px;
   border-radius: 3px;
@@ -51,7 +50,7 @@
   justify-content: space-between;
   gap: 8px;
   inline-size: 100%;
-  height: 28px;
+  min-height: 28px;
   padding: 0 24px;
   border-radius: 0;
   font: 400 15px/28px var(--m-font);

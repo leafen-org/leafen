@@ -1,6 +1,6 @@
 {
   "diagramLabel": "Diagrama de Mermaid",
   "emptyPreview": "Vista previa del diagrama",
-  "sourceDescription": "Fuente del diagrama: {{source}}",
+  "sourceDescription": "Código fuente del diagrama: {{source}}",
   "syntaxError": "Error de sintaxis en el diagrama de Mermaid:"
 }

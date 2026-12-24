@@ -26,6 +26,9 @@ export function automationCardWords(label: Element | null | undefined) {
   return parts.join(" ").replace(/ ,/gu, ",");
 }
 
+/** A heading's words around its chips: the first (`prefix`), and one after it or, in a language that says it so, before (`suffix`). */
+export type AutomationCardHeading = { before: string; after: string; end?: string; secondFirst?: boolean };
+
 /** Handles and menus edit action order; an editor identity fences sibling editors.
  * A heading reads as a sentence around its chip
  * ("[데이터 소스] 에 페이지 추가"); without one the chip leads the title. A
@@ -41,7 +44,7 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
   suffix?: ReactNode;
   /** The action's mark, first after the handle. */
   icon?: ReactNode;
-  heading?: { before: string; after: string };
+  heading?: AutomationCardHeading;
   /** The card's whole sentence, pressed to set it. */
   sentence?: ReactNode;
   /** What its tip says in place of its words: a deleted property's what to do. */
@@ -134,9 +137,10 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
         onClick={onOpen}>{sentence}</button> : <>
         {/* Words before the chip fold the card only where it has something to fold ("보관 [⌄]" has not). */}
         {before ? after || still ? <span className={styles.actionTitleText} data-head-word>{before}</span> : toggle(before, true) : null}
-        {prefix}
+        {heading?.secondFirst ? suffix : prefix}
         {after ? still ? <span className={styles.actionTitleText} data-head-word>{after}</span> : toggle(after, Boolean(suffix)) : null}
-        {suffix}
+        {heading?.secondFirst ? prefix : suffix}
+        {heading?.end ? <span className={styles.actionTitleText} data-head-word>{heading.end}</span> : null}
         {still ? null : <button type="button" className={styles.actionFold} aria-label={t(collapsed ? "actionExpand" : "actionCollapse", { number: index + 1 })}
           aria-controls={fieldsId} aria-expanded={!collapsed} data-automation-action-fold onClick={() => setCollapsed(value => !value)}>
           {collapsed ? <UnfoldCardIcon size="small" aria-hidden="true" /> : <FoldCardIcon size="small" aria-hidden="true" />}

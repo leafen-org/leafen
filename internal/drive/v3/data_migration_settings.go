@@ -14,11 +14,11 @@ import (
 	"time"
 )
 
-// A move's own settings, as the original's fourth step: who an address at
-// the source that neither a line nor its people name is here — the same
-// address, or its name at another domain —, and which files come — those
-// created or changed since a day, all but some endings, none larger than a
-// size. A file left out by them is told as such, never left out unsaid.
+// A move's own settings: who an address at the source that neither a line nor
+// its people name is here — the same address, or its name at another domain —,
+// and which files come — those created or changed since a day, all but some
+// endings, none larger than a size. A file left out by them is told as such,
+// never left out unsaid.
 
 const settingsSkipMost = 200
 

@@ -1,10 +1,10 @@
-// What stands behind a person on their camera, in a huddle and in a clip, as
-// Slack's: the room as it is, blurred (환경설정 › 오디오 및 비디오, a clip's
-// ✧), or a picture of their own (a clip's ✧ › 배경 이미지 업로드). The
-// browser's own blur where it has one; elsewhere, and for a picture, the
-// person is found in each frame and the rest blurred or replaced
-// (backgroundLayer.ts — MediaPipe's selfie segmenter, carried with the
-// messenger and fetched the first time a background is asked for).
+// What stands behind a person on their camera, in a huddle and in a clip: the
+// room as it is, blurred (환경설정 › 오디오 및 비디오, a clip's ✧), or a
+// picture of their own (a clip's ✧ › 배경 이미지 업로드). The browser's own
+// blur where it has one; elsewhere, and for a picture, the person is found in
+// each frame and the rest blurred or replaced (backgroundLayer.ts — MediaPipe's
+// selfie segmenter, carried with the messenger and fetched the first time a
+// background is asked for).
 import { prefNow } from "../myPrefs";
 
 /** None, the room blurred, or a picture (its address on this page). */

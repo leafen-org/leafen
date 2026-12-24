@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -60,7 +61,7 @@ func leafenMCPStandbyInstructions(language string) string {
 		"when it went through. Never ask for them in the chat and never write them down. Call leafen_standby on either server to follow. " +
 		"If the person wants a rehearsal, do it with them: on the standby, POST /admin/backups/standby/takeover (" + screen("standbyTakeOver") +
 		"; this server stops taking changes for a few seconds and nothing is lost: wait until standby.waitingFiles there is gone, or those files " +
-		"come only afterwards, while this server runs, as standby.leftFiles says; it takes over once standby.comingFiles there have come), check people and pages and that the address answers there, " +
+		"come only afterwards, while this server runs, as standby.leftFiles says; it takes over once standby.comingFiles there have come; where standby.lacks there says what the replica is without, it takes over only with \"withoutMissing\": true, once the person, told of those files, says so; where standby.older there says the replica ends earlier than that server's own copy, only with \"from\": \"here\" for the copy or \"replica\", as the person, told both times, chooses), check people and pages and that the address answers there, " +
 		"then switch back — here, POST /admin/backups/replication/apart (" + screen("standbyKeepApart") + "); on the new primary, a new " +
 		"connection code; here, joining with it, then taking over; and make the other server the standby again the same way. " +
 		"Last, write a Leafen page for the person on what happens " +
@@ -144,6 +145,10 @@ func standbyToDo(stored storedScheduledBackup, place leafenMCPStandbyPlace, proj
 	}
 	if !projected.Replication.Enabled {
 		todo = append(todo, "Turn on continuous replication.")
+	}
+	if lost := projected.Replication.LostFiles; lost > 0 {
+		todo = append(todo, fmt.Sprintf("%d of the server's files are neither in its storage nor in the replica, so a restore or a takeover goes without them "+
+			"(the server log names them): whoever still has one uploads it again where it was.", lost))
 	}
 	if projected.Standby.Role == standbyRoleNone {
 		todo = append(todo, "Add a standby server: the code shows once on this screen, and the person pastes it on the standby under Become a standby server.")

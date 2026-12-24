@@ -62,9 +62,13 @@ func OpenWith(ctx context.Context, path string, shared *directory.Directory, key
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("drive: data folder: %w", err)
 	}
+	// A change takes the write lock as it begins, and waits for it: the drive
+	// writes by one connection alone, but the replica that follows the file
+	// holds the lock at times too, and a change that read first would be
+	// refused at once then ("database is locked").
 	db, err := datafiles.OpenDatabase("file:" + path +
 		"?_pragma=busy_timeout(" + fmt.Sprint(busyTimeout.Milliseconds()) + ")" +
-		"&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(1)")
+		"&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(1)&_txlock=immediate")
 	if err != nil {
 		return nil, fmt.Errorf("drive: open %s: %w", FileName, err)
 	}

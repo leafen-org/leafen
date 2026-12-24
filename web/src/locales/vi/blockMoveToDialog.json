@@ -1,21 +1,21 @@
 {
-  "title": "Di chuyển thành phần nội dung đến",
+  "title": "Di chuyển khối đến",
   "search": {
-    "label": "Tìm kiếm đích di chuyển",
-    "placeholder": "Chuyển trang vào…"
+    "label": "Tìm nơi chuyển đến",
+    "placeholder": "Di chuyển trang đến…"
   },
   "dialog": {
     "closeLabel": "Đóng hộp thoại di chuyển"
   },
   "results": {
     "empty": "Không có kết quả",
-    "suggested": "Được đề xuất",
+    "suggested": "Gợi ý",
     "pages": "Trang",
     "teamspaces": "Không gian nhóm",
     "cannotEdit": "Bạn không thể chỉnh sửa trang này"
   },
   "toast": {
-    "locked": "Trang đã bị khóa",
-    "moveFailed": "Không thể di chuyển thành phần nội dung"
+    "locked": "Trang đã khóa",
+    "moveFailed": "Không thể di chuyển khối"
   }
 }

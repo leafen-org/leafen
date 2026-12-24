@@ -1,0 +1,12 @@
+{
+  "pickCell": "Sélectionnez une cellule pour voir sa valeur",
+  "sheetsLeft": "Faire défiler les feuilles vers la gauche",
+  "sheetsRight": "Faire défiler les feuilles vers la droite",
+  "unreadable": "Cette feuille ne peut pas être affichée ici.",
+  "unreadableWhy": "Le fichier est endommagé ou ce n’est pas un classeur Excel.",
+  "noSlides": "Cette présentation n’a pas de diapositives à afficher.",
+  "heldChanging": "Ce document a été enregistré pour distribution : il ne peut pas être modifié.",
+  "heldCopying": "Ce document a été enregistré pour distribution : il ne peut pas être modifié ni copié.",
+  "heldPrinting": "Ce document a été enregistré pour distribution : il ne peut pas être modifié ni imprimé.",
+  "heldBoth": "Ce document a été enregistré pour distribution : il ne peut pas être modifié, copié ni imprimé."
+}

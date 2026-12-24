@@ -39,6 +39,8 @@ export function keepRowPageReads(session: Pick<Session, "user">, rowId: string, 
 // Each page's last read in this window, kept a minute beside its copy (rowPageReadLately).
 const LATELY_MS = 60_000, LATELY_ROWS = 32;
 const lately = new Map<string, { snapshot: DatabaseRowPageSnapshot; at: number }>();
+// The row pages read in this window that the server then said are gone or not the reader's.
+const takenAway = new Set<string>();
 const latelyKey = (session: Pick<Session, "user">, rowId: string) => `${session.user.id}\u0000${serverIdentity()}\u0000${rowId}`;
 
 /**
@@ -54,9 +56,15 @@ export function rowPageReadLately(session: Pick<Session, "user">, rowId: string)
   return kept && Date.now() - kept.at < LATELY_MS ? kept.snapshot : null;
 }
 
+/** Whether a row page opened in this window was taken away since: no link brought the reader to one that isn't there. */
+export function rowPageTakenAway(rowId: string): boolean {
+  return takenAway.has(rowId);
+}
+
 /** Keeps a row page's own read as its copy here, what the reader may do there written down at once until it is kept. */
 export function keepRowPage(session: Session, snapshot: DatabaseRowPageSnapshot): void {
   const rowId = snapshot.row.id, key = latelyKey(session, rowId);
+  takenAway.delete(rowId);
   lately.delete(key);
   lately.set(key, { snapshot, at: Date.now() });
   for (const old of lately.keys()) if (lately.size > LATELY_ROWS) lately.delete(old);
@@ -86,7 +94,7 @@ export function readKeptRowPage(session: Pick<Session, "user">, rowId: string): 
  */
 export async function rowPageInPlaceOf(session: Session, rowId: string, error: unknown): Promise<DatabaseRowPageSnapshot | null> {
   if (error instanceof LeafenApiError && (error.status === 403 || error.status === 404)) {
-    lately.delete(latelyKey(session, rowId));
+    if (lately.delete(latelyKey(session, rowId))) takenAway.add(rowId);
     writeDownPageAccess(session.user.id, rowId, null);
     void localFirstProductCache.rowPage.drop(identity(session, rowId)).catch(() => undefined);
     return null;

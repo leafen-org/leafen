@@ -46,7 +46,14 @@ type replicaStoreClient struct {
 	spool string
 	// guard says, before each write, that the replica is still this
 	// server's to write.
-	guard  func(context.Context) error
+	guard func(context.Context) error
+	// mayGo is a place that may go and leave an empty folder where it was: a
+	// file written there is looked for before it counts as sent
+	// (replica_files_place_held.go).
+	mayGo bool
+	// kept is where files up to a transaction go instead of away, nil for a
+	// replica that keeps none (replica_set_aside.go).
+	kept   *replicaKept
 	logger *slog.Logger
 
 	mu      sync.Mutex
@@ -55,6 +62,8 @@ type replicaStoreClient struct {
 	// movedAt is when one of them last moved.
 	going               atomic.Int32
 	goingBytes, movedAt atomic.Int64
+	// goneBytes is how much of those on their way has gone.
+	goneBytes atomic.Int64
 }
 
 // onItsWay is whether a file is on its way and moves, however long it takes:
@@ -66,6 +75,15 @@ type replicaStoreClient struct {
 func (client *replicaStoreClient) onItsWay(now time.Time) bool {
 	still := time.Duration(client.goingBytes.Load()/replicaSlowPace) * time.Second
 	return client.going.Load() > 0 && now.Sub(time.Unix(0, client.movedAt.Load())) < min(max(still, replicaFailingAfter), replicaStuckAfter)
+}
+
+// percentGone is how much of a hundred of the files on their way has gone.
+func (client *replicaStoreClient) percentGone() int {
+	going := client.goingBytes.Load()
+	if going <= 0 {
+		return 0
+	}
+	return int(min(client.goneBytes.Load()*100/going, 99))
 }
 
 // lastError is the last write's failure, or nil once one went.
@@ -194,11 +212,16 @@ func (client *replicaStoreClient) writeLTXFile(ctx context.Context, level int, m
 	if _, err := local.Seek(0, io.SeekStart); err != nil {
 		return nil, err
 	}
-	moved := func(int) { client.movedAt.Store(time.Now().UnixNano()) }
+	gone := int64(0)
+	moved := func(bytes int) {
+		client.movedAt.Store(time.Now().UnixNano())
+		client.goneBytes.Add(int64(bytes))
+		gone += int64(bytes)
+	}
 	moved(0)
 	client.going.Add(1)
 	client.goingBytes.Add(size)
-	defer func() { client.going.Add(-1); client.goingBytes.Add(-size) }()
+	defer func() { client.going.Add(-1); client.goingBytes.Add(-size); client.goneBytes.Add(-gone) }()
 	store := countingBackupStore{client.store, moved}
 	if err := store.MakeDir(client.levelFolder(level)); err != nil {
 		return nil, err
@@ -220,6 +243,11 @@ func (client *replicaStoreClient) writeLTXFile(ctx context.Context, level int, m
 	_, copyErr := io.Copy(sealed, local)
 	if err := errors.Join(copyErr, sealed.Close(), output.Close()); err != nil {
 		return nil, errors.Join(err, client.store.RemoveAll(path))
+	}
+	if client.mayGo {
+		if err := replicaWriteHeld(client.store, path); err != nil {
+			return nil, err
+		}
 	}
 	return &ltx.FileInfo{Level: level, MinTXID: minTXID, MaxTXID: maxTXID, Size: size,
 		CreatedAt: time.UnixMilli(header.Timestamp).UTC()}, nil
@@ -254,9 +282,19 @@ func (client *replicaStoreClient) wholeLocally(source io.Reader) (io.ReadSeeker,
 	return spooled, size, cleanup, nil
 }
 
-// DeleteLTXFiles removes files compaction and retention let go.
+// DeleteLTXFiles removes files compaction and retention let go, or moves them
+// aside where they are kept (replica_set_aside.go). One that can't be moved
+// stays where it is, and is let go of again with the next.
 func (client *replicaStoreClient) DeleteLTXFiles(_ context.Context, infos []*ltx.FileInfo) error {
 	for _, info := range infos {
+		if client.kept != nil && info.MaxTXID <= client.kept.to {
+			name := client.fileName(info.MinTXID, info.MaxTXID)
+			if err := moveReplicaAside(client.store, client.filePath(info.Level, info.MinTXID, info.MaxTXID),
+				scheduledBackupStoreJoin(client.kept.folder, strconv.Itoa(info.Level), name)); err != nil && client.logger != nil {
+				client.logger.Warn("replica: couldn't move a file kept aside", "level", info.Level, "file", name, "error", err)
+			}
+			continue
+		}
 		if err := client.store.RemoveAll(client.filePath(info.Level, info.MinTXID, info.MaxTXID)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}

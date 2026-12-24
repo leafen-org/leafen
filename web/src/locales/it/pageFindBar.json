@@ -6,8 +6,8 @@
     "placeholder": "Trova o sostituisci…"
   },
   "actions": {
-    "previous": "Corrispondenza precedente",
-    "next": "Corrispondenza successiva",
+    "previous": "Risultato precedente",
+    "next": "Risultato successivo",
     "close": "Chiudi ricerca"
   }
 }

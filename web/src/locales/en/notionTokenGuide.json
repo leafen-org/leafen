@@ -11,15 +11,19 @@
     },
     {
       "title": "Name it and create it",
-      "caption": "You name it in “Connection name”, such as Leafen, keep “API token” and click “Create connection”."
+      "caption": "You name it in “Connection name”, such as Leafen, keep “API token”, leave “Token expiration” at “No expiration” and click “Create connection”."
     },
     {
       "title": "Choose the pages to move",
       "caption": "In the connection’s “Content access”, you click “Edit access”, open the groups (your teamspaces, private pages and so on), tick the top pages to move and click “Save”."
     },
     {
+      "title": "Choose what it may read",
+      "caption": "Further down “Configuration”, under “Capabilities”, “Read content” and “Read comments” are ticked and “Read user information including email addresses” is chosen."
+    },
+    {
       "title": "Copy the API token",
-      "caption": "In “Configuration”, you check that “Read content” is ticked and copy the token (ntn_…) beside “API token”."
+      "caption": "At the top of “Configuration”, you copy the token (ntn_…) with the copy button beside “API token”."
     },
     {
       "title": "Put the token into Leafen",
@@ -44,11 +48,12 @@
       "Personal access tokens",
       "MCP tokens"
     ],
-    "navNew": "New",
+    "workersBadge": "Beta",
     "newConnection": "New connection",
-    "columns": [
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
       "Connection",
-      "Installable in",
       "Auth type",
       "Owner",
       "Created"
@@ -58,19 +63,24 @@
     "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
     "nameLabel": "Connection name",
     "integrationName": "Leafen",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
     "authMethod": "Authentication method",
     "apiToken": "API token",
     "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
     "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
     "terms": "Creating a connection means accepting Notion’s Developer Terms.",
     "createButton": "Create connection",
-    "connectionTabs": [
+    "pageTabs": [
       "Configuration",
       "Content access",
       "Agent access",
-      "Webhooks",
-      "Owners"
+      "Webhooks"
     ],
     "contentAccessDesc": "Pages and databases this connection can use",
     "editAccess": "Edit access",
@@ -79,7 +89,12 @@
     "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
     "pagePick": "Select pages",
     "pageSearch": "Search pages",
-    "privatePages": "Private",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
     "topPages": "Top level pages",
     "selectAll": "Select all",
     "pageNames": [
@@ -88,15 +103,28 @@
     ],
     "cancel": "Cancel",
     "save": "Save",
+    "displayInfo": "Display information",
     "tokenSectionTitle": "Integration token",
     "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
     "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
     "capabilitiesTitle": "Capabilities",
     "capabilitiesDesc": "What this connection may do when called with its API token",
     "contentCapabilities": "Content capabilities",
     "readContent": "Read content",
-    "readContentDesc": "View existing pages and database entries"
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Making a Notion token and giving it to Leafen"
 }

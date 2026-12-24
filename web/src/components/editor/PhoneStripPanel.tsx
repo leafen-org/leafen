@@ -55,7 +55,7 @@ export function PhoneStripPanel({ kind, label, sections, onClose }: {
   return createPortal(<div ref={ref} className={styles.panel} style={{ height: mine.height, visibility: softKeyboardShown() ? "hidden" : undefined }}
     data-phone-strip-panel={kind} role="menu" aria-label={label}
     onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()}>
-    {sections.map((section, index) => <div key={section.label ?? index} role="group" aria-label={section.label}>
+    {sections.map((section, index) => <div key={index} role="group" aria-label={section.label}>
       {section.label ? <div className={styles.head} aria-hidden="true">{section.label}</div> : null}
       <div className={styles.cards}>
         {section.cards.map(card => <button type="button" key={card.key} tabIndex={-1} role="menuitem" className={styles.card} {...card.data}

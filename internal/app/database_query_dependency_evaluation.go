@@ -81,12 +81,11 @@ func advanceDatabaseQueryDependencyEvaluation(
 	if err != nil {
 		return job, nil, err
 	}
-	remaining := databaseQueryDependencyRowsPerTurn
+	remaining, reduced := databaseQueryDependencyRowsPerTurn, context.reducedRollups()
 	for job.DependencyEvaluationProperty < len(context.Properties) {
 		property := context.Properties[job.DependencyEvaluationProperty]
-		if property.Type != graphValueTypeRollup {
-			job.DependencyEvaluationProperty++
-			job.DependencyEvaluationCursor = -1
+		if !reduced[property.ID] {
+			passDatabaseQueryRollup(&state, &job)
 			continue
 		}
 		config, err := decodeDatabaseComputedConfig(property.Config)
@@ -260,34 +259,7 @@ func advanceDatabaseQueryDependencyEvaluation(
 			return job, nil, err
 		}
 	}
-	fullRows, err := loadDatabaseQuerySourceRowsByID(app, job, []string{row.ID})
-	if err != nil {
-		return job, nil, err
-	}
-	fullRow, ok := fullRows[row.ID]
-	if !ok || fullRow.Position != row.Position {
-		return job, nil, errors.New(errorCodeDatabaseQueryCursorInvalid)
-	}
-	// Formulas read the related pages, and through them the rows their
-	// computed values read, every one of them however many
-	// (database_row_dependency_closure.go); the rollups above were already
-	// reduced turn by turn.
-	related, err := loadDatabaseRowWholeDependencyClosure(
-		app, job.ContentOwnerID, job.PageID, fullRow, context, state.Results,
-	)
-	if err != nil {
-		return job, nil, err
-	}
-	evaluated, accepted, err := evaluateDatabaseQueryRow(
-		fullRow, related, state.Results, context, plan, job.PrincipalID, job.PageID,
-	)
-	if err != nil {
-		return job, nil, err
-	}
-	if !accepted {
-		evaluated = databaseQueryEvaluatedRow{}
-	}
-	return job, &evaluated, nil
+	return finishDatabaseQueryDurableRow(app, job, row, context, plan, state)
 }
 
 func decodeDatabaseQueryDependencyEvaluation(raw string) (databaseQueryDependencyEvaluationState, error) {
@@ -342,19 +314,6 @@ func finishDatabaseQueryRollup(
 	job.DependencyEvaluationProperty++
 	job.DependencyEvaluationCursor = -1
 	return nil
-}
-
-// finishDatabaseQueryUnsetRollup records a rollup that can't be computed
-// (databaseQueryContext.rollupSetUp) as empty.
-func finishDatabaseQueryUnsetRollup(
-	state *databaseQueryDependencyEvaluationState,
-	property storedDatabaseQueryProperty,
-	job *storedDatabaseQueryJob,
-) {
-	state.Results[property.ID] = databaseComputedValue{Type: property.Type, Value: json.RawMessage("null")}
-	state.Accumulator = databaseQueryRollupAccumulator{}
-	job.DependencyEvaluationProperty++
-	job.DependencyEvaluationCursor = -1
 }
 
 func accumulateDatabaseQueryRollup(

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -27,9 +28,15 @@ func (r *durableJobRunner) applyWorkspaceExportChunk(ctx context.Context, job st
 	if payload.NotionAdmin != nil && !notionAdminSpaceExportArtifactSupported(*payload.NotionAdmin) {
 		return failWorkspaceExportJob(r.app, job, errorCodeWorkspaceExportFormatUnsupported)
 	}
+	// One whose windows an earlier version read may lack lines of a long
+	// body: it reads them again.
+	if payload.Taken == nil && payload.Phase == workspaceExportPhaseArtifact {
+		payload.Phase = workspaceExportPhaseInventory
+	}
 	var err error
 	switch payload.Phase {
 	case workspaceExportPhaseScope:
+		storeWorkspaceRoomsTyping(ctx, r.app, job.WorkspaceID)
 		err = r.captureWorkspaceExportScopeTurn(job, payload)
 	case workspaceExportPhaseInventory:
 		err = r.captureWorkspaceExportChunk(job, payload)
@@ -41,8 +48,11 @@ func (r *durableJobRunner) applyWorkspaceExportChunk(ctx context.Context, job st
 	if err == nil {
 		return nil
 	}
+	// A turn that found the database busy — a big write under way on a slow
+	// disk — is tried again from where it was, as any job's is, and says so in
+	// its own words once that has gone on too long (jobs_settle.go).
 	if isSQLiteBusyError(err) {
-		err = newWorkspaceExportFailureWithCause(errorCodeWorkspaceExportDatabaseBusy, err)
+		return newWorkspaceExportFailureWithCause(errorCodeWorkspaceExportDatabaseBusy, err)
 	}
 	if code := stableWorkspaceExportFailureCode(err); code != "" {
 		return failWorkspaceExportJob(r.app, job, code, err)
@@ -50,8 +60,23 @@ func (r *durableJobRunner) applyWorkspaceExportChunk(ctx context.Context, job st
 	return err
 }
 
+// captureWorkspaceExportChunk reads an export's next windows, all of them at
+// the moment it reads its workspace at (workspace_export_moment.go).
 func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload workspaceExportJobPayload) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
+	moments := workspaceExportMomentsOf(r.app)
+	moment, err := moments.at(r.app, job.ID)
+	if errors.Is(err, errWorkspaceExportMomentsTaken) {
+		return r.waitWorkspaceExportMoment(job)
+	}
+	if err != nil {
+		return err
+	}
+	last := false
+	err = r.app.RunInTransaction(func(txApp core.App) error {
+		source := txApp
+		if moment != nil {
+			source = moment.app
+		}
 		current, err := loadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && current.Status != durableJobStatusQueued) {
 			return nil
@@ -59,10 +84,18 @@ func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload wo
 		if err != nil {
 			return err
 		}
+		payload.Taken = nil
 		if err := json.Unmarshal([]byte(current.PayloadJSON), &payload); err != nil {
 			return err
 		}
 		normalizeStoredWorkspaceExportPayload(&payload)
+		processed, chunkIndex, capturedBytes := current.Processed, current.ChunkCount, current.CapturedBytes
+		if payload.Taken == nil || moment != nil && !moment.began && payload.InventoryCursor != "" {
+			if err := startWorkspaceExportOver(txApp, current.ID, &payload); err != nil {
+				return err
+			}
+			processed, chunkIndex, capturedBytes = 0, 0, 0
+		}
 		scoped, err := authorizeWorkspaceExportScope(txApp, current.Owner, current.WorkspaceID, payload.Scope)
 		authorization := scoped.Workspace
 		if isPermissionDenied(err) && pageAccessHeld(err) == "" {
@@ -71,26 +104,8 @@ func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload wo
 		if err != nil {
 			return err
 		}
-		// Edits go on while an export runs: each part takes the pages as they
-		// are when it reads them, as a person's export on a live workspace must
-		// (2026-11-05: any edit anywhere ended it, one of 38,000 items at 5 minutes).
 		if authorization.OwnerID != payload.AuthorityOwnerID {
 			return failWorkspaceExportJob(txApp, current, errorCodeWorkspaceExportSourceChanged)
-		}
-		// An archive alone holds one moment: it is brought back whole, so a page
-		// made or removed while it is read leaves it naming what it doesn't hold.
-		// It stops at once, not at the end; text typed meanwhile doesn't touch it.
-		// The count is the one taken when it was asked for (SourceItems), the
-		// same way; the job's total counts its parts, another thing (2026-11-09:
-		// every archive of a resting workspace ended "source changed").
-		if payload.Format == workspaceExportFormatNativeArchive && payload.SourceItems > 0 {
-			_, items, err := workspaceExportSourceRevision(txApp, authorization)
-			if err != nil {
-				return err
-			}
-			if items != payload.SourceItems {
-				return failWorkspaceExportJob(txApp, current, errorCodeWorkspaceExportSourceChanged)
-			}
 		}
 
 		// Windows go on in one turn while it stays short, as a page copy's do
@@ -99,11 +114,10 @@ func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload wo
 		// of a workspace with a table of 100,000 rows in 3,126 turns, four a
 		// second, some 13 minutes; most of each turn the 250 ms before the next).
 		deadline := time.Now().Add(workspaceExportTurnBudget)
-		processed, chunkIndex, capturedBytes := current.Processed, current.ChunkCount, current.CapturedBytes
 		done := false
 		for {
-			chunk, nextCursor, last, err := loadWorkspaceExportInventoryForJob(
-				txApp,
+			chunk, nextCursor, ended, err := loadWorkspaceExportInventoryForJob(
+				source,
 				authorization,
 				current,
 				payload,
@@ -113,7 +127,13 @@ func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload wo
 			if err != nil {
 				return err
 			}
-			done = last
+			done = ended
+			if err := payload.Taken.takeWindowPages(source, authorization, current, payload, chunk, done); err != nil {
+				return err
+			}
+			if err := payload.Taken.take(source, payload, chunk); err != nil {
+				return err
+			}
 			if len(chunk.Items) > 0 {
 				encoded, err := json.Marshal(chunk)
 				if err != nil {
@@ -125,6 +145,11 @@ func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload wo
 				}
 				payload.InventoryCursor = nextCursor
 				payload.OmittedFiles += chunk.OmittedFiles
+				for _, pageID := range chunk.OmittedFilePages {
+					if !slices.Contains(payload.OmittedFilePages, pageID) && len(payload.OmittedFilePages) < workspaceExportOmittedPagesShown {
+						payload.OmittedFilePages = append(payload.OmittedFilePages, pageID)
+					}
+				}
 				for _, item := range chunk.Items {
 					switch item.Kind {
 					case workspaceExportItemPage:
@@ -141,13 +166,16 @@ func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload wo
 			}
 		}
 		if done {
+			if err := checkWorkspaceExportWhole(source, authorization, current, payload); err != nil {
+				return err
+			}
 			payload.Phase = workspaceExportPhaseArtifact
 		}
+		last = done
 		payloadJSON, err := json.Marshal(payload)
 		if err != nil {
 			return err
 		}
-		// What was made or removed meanwhile is counted as it was found.
 		total := current.Total
 		if done || processed > total {
 			total = processed
@@ -169,6 +197,25 @@ func (r *durableJobRunner) captureWorkspaceExportChunk(job storedJob, payload wo
 		}).Execute()
 		return err
 	})
+	if err == nil && moment != nil {
+		moment.began = true
+	}
+	// At a moment in which a page's text is still coming in it always will be:
+	// the export starts over at a later one (page_text_coming_in.go).
+	if last && err == nil || textComesInRefused(err) {
+		moments.release(job.ID)
+	}
+	return err
+}
+
+// waitWorkspaceExportMoment has an export wait while others read.
+func (r *durableJobRunner) waitWorkspaceExportMoment(job storedJob) error {
+	now := r.clock.now()
+	_, err := r.app.DB().NewQuery(`UPDATE {{leafen_jobs}} SET [[not_before]] = {:notBefore}, [[updated]] = {:updated}
+		WHERE [[id]] = {:id} AND [[status]] = 'queued'`).Bind(dbx.Params{
+		"id": job.ID, "notBefore": now.Add(workspaceExportMomentLook).UnixMilli(), "updated": now.UnixMilli(),
+	}).Execute()
+	return err
 }
 
 // workspaceExportTurnBudget is how long one turn of an export's inventory may
@@ -239,7 +286,7 @@ func (r *durableJobRunner) publishWorkspaceExportArtifact(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	artifact, path, err := buildWorkspaceExportArtifact(r.app, job, payload)
+	artifact, path, err := r.buildWorkspaceExportOfFilesHere(job, &payload)
 	if err != nil {
 		return err
 	}
@@ -249,7 +296,7 @@ func (r *durableJobRunner) publishWorkspaceExportArtifact(
 			_ = os.Remove(path)
 		}
 	}()
-	err = r.app.RunInTransaction(func(txApp core.App) error {
+	err = keepWhatWasBuilt(ctx, r.app, func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && current.Status != durableJobStatusQueued) {
 			return nil

@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
+import { offlineFiles } from "../shared-web/build/offlineFiles.mjs";
 import { reportForm } from "../shared-web/build/reportForm.mjs";
 import { servicePage } from "../shared-web/build/servicePage.mjs";
 import { installedAppTitle } from "../shared-web/src/installedApp";
@@ -52,21 +53,6 @@ function installManifest(app: { names: Record<"en" | "ko", AppNames>; start: str
   };
 }
 
-// The build's files by name, for the device that keeps the screens to open
-// them without the server (drive-web/src/offline/keeping.ts).
-const offlineFiles = (): Plugin => ({
-  name: "offline-files",
-  apply: "build",
-  enforce: "post",
-  generateBundle: {
-    order: "post",
-    handler(_, bundle) {
-      const files = Object.keys(bundle).filter((name) => /^assets\/|^read\.js$|^manifest(\.ko)?\.webmanifest$/.test(name)).sort();
-      this.emitFile({ type: "asset", fileName: "offline-files.json", source: JSON.stringify({ files }) });
-    },
-  },
-});
-
 export default defineConfig({
   base: "/drive/",
   plugins: [
@@ -79,7 +65,8 @@ export default defineConfig({
     // Drawn as the person reads from the first, what a link opens with no one signed in light; and its files kept whole
     // in a browser: one that came cut short is fetched anew (shared-web servicePage.mjs).
     servicePage({ look: { ...DRIVE_LOOK, signedOut: "light" }, ground: ["styles-palette.css", "styles.css"].map((name) => resolve(__dirname, "src", name)) }), reportForm(),
-    offlineFiles(),
+    // The device that keeps the screens keeps this build's files by their names (shared-web/src/offlineKeeping.ts).
+    offlineFiles(/^read\.js$|^manifest(\.ko)?\.webmanifest$/),
   ],
   resolve: {
     alias: { "@leafen/shared-web": resolve(__dirname, "../shared-web/src") },

@@ -318,7 +318,11 @@ func unlinkPageShareInheritance(
 // page keeps a copy of every share it inherited, keeping a wider share of its
 // own, the teamspace roles it had and the connections that reached it
 // (page_notion_connections_unlink.go); the copies tell no one, as nothing
-// changes for them.
+// changes for them. What a page rule gave on the row above is copied like the
+// rest, as a share of the page's own with no rule's mark: from here the page
+// follows neither the row nor its database, its share window lists whom it is
+// open to, and whoever manages it takes them out there. Marked, the copy would
+// go as the rule or the row's people next changed, which the cut ended.
 func cutPageShareInheritance(app core.App, authorization pageAuthorization, now time.Time) error {
 	if err := refusePersonPageUnlink(app, authorization.Page); err != nil {
 		return err

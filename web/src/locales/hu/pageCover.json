@@ -11,13 +11,13 @@
   "tabs": {
     "gallery": "Galéria",
     "upload": "Feltöltés",
-    "link": "Hivatkozás",
+    "link": "Link",
     "unsplash": "Unsplash"
   },
   "link": {
     "placeholder": "Kép linkjének beillesztése…",
-    "hint": "Illessze be egy internetes kép címét.",
-    "unavailable": "Ez nem tűnik képhivatkozásnak.",
+    "hint": "Illeszd be egy internetes kép címét.",
+    "unavailable": "Ez nem tűnik képlinknek.",
     "checking": "Kép ellenőrzése…",
     "acknowledge": "OK"
   },
@@ -25,7 +25,7 @@
     "error": "Nem sikerült feltölteni a képet",
     "defaultFileName": "Borítókép",
     "idealSize": "Az éles borítóhoz használj legalább 1500 képpont széles képet.",
-    "invalid": "Válasszon egy képfájlt"
+    "invalid": "Válassz egy képfájlt"
   },
   "reposition": {
     "hint": "Húzd a képet az áthelyezéshez"
@@ -58,26 +58,26 @@
     "photoBy": "Fotó:"
   },
   "gallery": {
-    "colors": "Szín és gradiens",
-    "landscapes": "Leafen tájak",
-    "textures": "Leafen minták",
-    "space": "Leafen űr",
+    "colors": "Színek és színátmenetek",
+    "landscapes": "Leafen-tájak",
+    "textures": "Leafen-minták",
+    "space": "Leafen-világűr",
     "color1": "Piros",
     "color2": "Sárga",
     "color3": "Kék",
     "color4": "Bézs",
-    "gradient1": "Gradiens 1",
-    "gradient2": "Gradiens 2",
-    "gradient3": "Gradiens 3",
-    "gradient4": "Gradiens 4",
-    "gradient5": "Gradiens 5",
-    "gradient6": "Gradiens 6",
-    "gradient7": "Gradiens 7",
-    "gradient8": "Gradiens 8",
-    "gradient9": "Gradiens 9",
-    "gradient10": "Gradiens 10",
-    "gradient11": "Gradiens 11",
-    "gradient12": "Gradiens 12",
+    "gradient1": "1. színátmenet",
+    "gradient2": "2. színátmenet",
+    "gradient3": "3. színátmenet",
+    "gradient4": "4. színátmenet",
+    "gradient5": "5. színátmenet",
+    "gradient6": "6. színátmenet",
+    "gradient7": "7. színátmenet",
+    "gradient8": "8. színátmenet",
+    "gradient9": "9. színátmenet",
+    "gradient10": "10. színátmenet",
+    "gradient11": "11. színátmenet",
+    "gradient12": "12. színátmenet",
     "landscapes1": "Éji gerincek",
     "landscapes2": "Meleg este",
     "landscapes3": "Zöld dombok",
@@ -98,7 +98,7 @@
     "applying": "Borító alkalmazása…",
     "empty": "Nem található kép. Próbálkozz másik kereséssel.",
     "error": "Nem sikerült betölteni a fotókat. Próbáld újra.",
-    "rateLimited": "A képkeresés elérte a sebességkorlátot. Próbáld újra később.",
+    "rateLimited": "A képkeresés elérte a kérések korlátját. Próbáld újra később.",
     "retry": "Újrapróbálás",
     "more": "Továbbiak betöltése",
     "previous": "Előző fotók"

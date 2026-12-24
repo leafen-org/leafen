@@ -3,9 +3,9 @@
     "ariaLabel": "文字格式"
   },
   "turnInto": {
-    "label": "轉換成",
+    "label": "轉換為",
     "currentText": "一般文字",
-    "multipleTypes": "多個類型",
+    "multipleTypes": "混合類型",
     "options": {
       "text": "文字",
       "heading1": "標題 1",
@@ -13,16 +13,16 @@
       "heading3": "標題 3",
       "heading4": "標題 4",
       "toDoList": "待辦清單",
-      "bulletedList": "項目符號列表",
-      "numberedList": "編號列表",
-      "toggleList": "摺疊列表",
+      "bulletedList": "項目符號清單",
+      "numberedList": "編號清單",
+      "toggleList": "摺疊清單",
       "quote": "引用",
       "callout": "標註",
       "code": "程式碼"
     }
   },
   "marks": {
-    "bold": "加粗",
+    "bold": "粗體",
     "italic": "斜體",
     "underline": "底線",
     "strikethrough": "刪除線",
@@ -32,20 +32,20 @@
   },
   "tips": {
     "color": "文字顏色",
-    "bold": "加粗",
-    "italic": "斜體",
+    "bold": "粗體",
+    "italic": "設為斜體",
     "underline": "底線",
     "link": "新增連結",
     "strikethrough": "刪除線",
-    "code": "標記為程式碼",
-    "equation": "標記為方程式",
-    "reaction": "回應所選取的文字",
-    "suggest": "建議修改"
+    "code": "標示為程式碼",
+    "equation": "標示為方程式",
+    "reaction": "為選取的文字新增表情回應",
+    "suggest": "提出編輯建議"
   },
   "comment": {
-    "label": "評論"
+    "label": "留言"
   },
-  "reaction": "新增反應",
+  "reaction": "新增表情回應",
   "colorButton": {
     "ariaLabel": "文字顏色：{{color}}"
   },
@@ -56,12 +56,12 @@
       "default": "預設",
       "gray": "灰色",
       "brown": "棕色",
-      "orange": "橙色",
+      "orange": "橘色",
       "yellow": "黃色",
       "green": "綠色",
       "blue": "藍色",
       "purple": "紫色",
-      "pink": "粉色",
+      "pink": "粉紅色",
       "red": "紅色"
     },
     "background": {
@@ -73,23 +73,23 @@
       "green": "綠色背景",
       "blue": "藍色背景",
       "purple": "紫色背景",
-      "pink": "粉色背景",
+      "pink": "粉紅色背景",
       "red": "紅色背景",
       "default": "預設背景"
     },
-    "recent": "最近存取"
+    "recent": "最近"
   },
   "linkEditor": {
     "ariaLabel": "編輯連結",
     "placeholder": "貼上連結或搜尋頁面",
     "urlAriaLabel": "連結網址",
-    "open": "打開連結",
+    "open": "開啟連結",
     "copy": "複製連結",
     "copied": "已複製",
-    "copiedLink": "已將連結複製到剪貼簿",
+    "copiedLink": "已複製連結到剪貼簿",
     "remove": "移除",
-    "recentPages": "最近的頁面",
-    "fullAddress": "輸入完整的網址以進行連結",
+    "recentPages": "最近頁面",
+    "fullAddress": "輸入完整網址以建立連結",
     "edit": "編輯",
     "pageOrUrl": "頁面或網址",
     "editPlaceholder": "編輯連結或搜尋頁面",
@@ -98,6 +98,6 @@
     "webPageLink": "連結到網頁"
   },
   "clearFormatting": "清除格式",
-  "more": "較多",
-  "suggestEdits": "建議修改"
+  "more": "更多",
+  "suggestEdits": "提出編輯建議"
 }

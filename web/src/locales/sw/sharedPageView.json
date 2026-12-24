@@ -10,6 +10,8 @@
   "viewSecretWrong": "Hiyo si siri sahihi. Ukikosea mara chache zaidi, kiungo hiki kitafungwa.",
   "pageNotFound": "Ukurasa huu haujapatikana",
   "pageNotFoundBody": "Angalia kiungo. Huenda ukurasa umehamishwa au umefutwa, au huenda huna ufikiaji.",
+  "serviceOff": "Huduma hii imezimwa kwenye seva hii",
+  "serviceOffBody": "Msimamizi wa seva amezima {{name}}, kwa hiyo anwani hii haiwezi kufunguka. Kuzima huduma hakufuti kitu chochote ndani yake, na anwani hufunguka tena huduma ikiwashwa.",
   "linkAccess": {
     "canEdit": "Wanachama wa shirika la ukurasa huu wanaweza kuhariri ukurasa huu.",
     "canComment": "Wanachama wa shirika la ukurasa huu wanaweza kutoa maoni kwenye ukurasa huu.",

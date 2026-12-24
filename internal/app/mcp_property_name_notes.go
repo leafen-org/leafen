@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -180,5 +181,36 @@ func mcpCreatedDatabaseAnswer(ctx context.Context, app core.App, created notionM
 		return nil, answer, err
 	}
 	answer.Warnings = append(answer.Warnings, mcpPropertyNameNotes(ctx, app, created.DataSourceID, nil, nil)...)
+	if note := mcpCreatedColumnOrderNote(created); note != "" {
+		answer.Warnings = append(answer.Warnings, note)
+	}
 	return nil, answer, nil
+}
+
+// mcpCreatedColumnOrderNote says that a new database's view lists its columns
+// by name, as every view does until its order is set (database_view_property_order.go),
+// and the change that gives it the order the schema wrote; "" where the two
+// are one.
+func mcpCreatedColumnOrderNote(created notionMCPCreateDatabaseOutput) string {
+	written := slices.DeleteFunc(slices.Clone(created.Properties), func(property notionMCPCreatedDatabaseProperty) bool {
+		return property.Type == graphValueTypeTitle
+	})
+	if slices.IsSortedFunc(written, func(left, right notionMCPCreatedDatabaseProperty) int {
+		return databaseViewPropertyNamesCompare(left.Name, right.Name)
+	}) {
+		return ""
+	}
+	names := []string{}
+	for _, property := range created.Properties {
+		if property.Type == graphValueTypeTitle {
+			names = append([]string{property.Name}, names...)
+		} else {
+			names = append(names, property.Name)
+		}
+	}
+	for index, name := range names {
+		names[index] = `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+	}
+	return "Its view lists the columns by name, not in the order written: notion-update-view with its view_id and configure " +
+		"SHOW " + strings.Join(names, ", ") + " sets that order."
 }

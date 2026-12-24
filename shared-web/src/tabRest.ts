@@ -27,7 +27,8 @@ export const TAB_CLOSES_EVENT = "leafen:tab-closes";
 
 /** What comes back with the tab: the history's state, and what is put in the page's session storage by name. */
 export type TabSeen = { state: unknown; kept: Record<string, string> };
-export type TabRestAnswer = { ask: number; may: boolean; seen: TabSeen | null };
+/** `sent`: the server has all that was changed here, though the page may not rest: opened in a browser too, its place misses nothing. */
+export type TabRestAnswer = { ask: number; may: boolean; sent?: boolean; seen: TabSeen | null };
 type Closes = { ask: number; may: boolean | null };
 
 type Kept = Record<string, string> | null;
@@ -44,6 +45,8 @@ const losing = new Set<() => Loses | Promise<Loses>>();
 // the page waits for what it holds to be sent.
 const LOOK_AGAIN_MS = 250;
 const LONGEST_MS = 5_000;
+// How long nobody uses a page before it opens again by itself (mayOpenAnew).
+const QUIET_FOR_MS = 5_000;
 // How long a tab being closed waits for what is on its way.
 const CLOSES_WITHIN_MS = 2_000;
 // What comes back is where the person was, not the page's work: one that keeps more than this keeps nothing.
@@ -63,6 +66,16 @@ export function answersTabRests(): void {
   }, { capture: true });
 }
 let listening = false;
+
+/**
+ * Says that this page stays in its tab, whatever it holds: an installed app's screen may show what it keeps nowhere else,
+ * and nothing tells this page so. It answers the window all the same, which asks before it opens the place on the web too.
+ */
+export function neverRests(): void {
+  rests = false;
+  answersTabRests();
+}
+let rests = true;
 
 // Said by the app as it has the page go (desktop window_tab_leaves.go, app_leave.go).
 let staying = false;
@@ -149,26 +162,42 @@ async function closes(ask: number): Promise<void> {
   }
 }
 
-// Whether something on the page would ask a browser closing it to stay — its beforeunload — or holds something unsent.
-async function held(): Promise<boolean> {
+// Whether something on the page would ask a browser closing it to stay — its beforeunload — or holds something unsent, or,
+// where the page is to go (`goes`), words half written.
+async function held(goes: boolean): Promise<boolean> {
   const asked = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(asked);
-  if (asked.defaultPrevented || writing()) return true;
+  if (asked.defaultPrevented || (goes && writing())) return true;
   const all = await Promise.all([...holding].map(async (one) => one()));
   return all.some(Boolean);
 }
 
-async function quiet(): Promise<boolean> {
+// Whether the page holds nothing of the person's: a call and words half written too, where it is to go.
+async function quiet(goes = true): Promise<boolean> {
   const began = performance.now();
   for (let clear = 0; clear < 2;) {
     const { callSince, uploading } = toldTab();
     const left = LONGEST_MS - (performance.now() - began);
-    if (callSince || uploading || left <= 0) return false;
+    if ((goes && callSince) || uploading || left <= 0) return false;
     // A part still finding out — the server it asks doesn't answer — holds the page.
-    clear = (await Promise.race([held(), wait(left).then(() => true)])) || toldTab().saving ? 0 : clear + 1;
+    clear = (await Promise.race([held(goes), wait(left).then(() => true)])) || toldTab().saving ? 0 : clear + 1;
     if (clear < 2) await wait(LOOK_AGAIN_MS);
   }
   return true;
+}
+
+/**
+ * Whether the page may be opened again now by itself, taking nothing from the person: it holds nothing the server
+ * doesn't have, asked as a tab about to rest is, and nothing was pressed or moved over meanwhile.
+ */
+export async function mayOpenAnew(): Promise<boolean> {
+  let used = false;
+  const use = () => (used = true), uses = ["pointerdown", "pointermove", "wheel", "keydown"];
+  for (const type of uses) window.addEventListener(type, use, { capture: true, passive: true });
+  await wait(QUIET_FOR_MS);
+  const may = !used && await quiet().catch(() => false);
+  for (const type of uses) window.removeEventListener(type, use, { capture: true });
+  return may && !used;
 }
 
 async function answer(ask: number): Promise<void> {
@@ -179,10 +208,10 @@ async function answer(ask: number): Promise<void> {
   // Letting go of a field saves it, as leaving it does.
   const field = document.activeElement;
   if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.blur();
-  const may = await quiet().catch(() => false);
+  const [may, sent] = await Promise.all([rests && quiet().catch(() => false), quiet(false).catch(() => false)]);
   const seen = may && !used ? await seenNow() : null;
   for (const type of ["pointerdown", "keydown"]) window.removeEventListener(type, use, { capture: true });
-  say({ ask, may: may && !used, seen: used ? null : seen });
+  say({ ask, may: may && !used, sent, seen: used ? null : seen });
 }
 
 async function seenNow(): Promise<TabSeen | null> {

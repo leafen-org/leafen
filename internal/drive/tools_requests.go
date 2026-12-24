@@ -121,9 +121,9 @@ func contentType(given string) string {
 	return given
 }
 
-// multipartBody is an upload's body of metadata and content, as Google's
-// multipart upload takes them: a related multipart of the metadata's JSON
-// and the content.
+// multipartBody is an upload's body of metadata and content, as the Drive API's
+// multipart upload takes them: a related multipart of the metadata's JSON and
+// the content.
 func multipartBody(metadata any, kind, content string) ([]byte, string, error) {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)

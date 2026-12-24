@@ -11,6 +11,7 @@ import {
   DownloadSimple,
   Eraser,
   Eye,
+  EyeClosed,
   EyeSlash,
   File,
   FilePdf,
@@ -26,6 +27,7 @@ import {
   LinkSimple,
   ListBullets,
   ListChecks,
+  ListMagnifyingGlass,
   LockSimple,
   MagnifyingGlass,
   MagnifyingGlassMinus,
@@ -39,6 +41,7 @@ import {
   Prohibit,
   PushPin,
   RadioButton,
+  SelectionPlus,
   SquaresFour,
   Star,
   Stop,
@@ -47,6 +50,7 @@ import {
   TextAlignLeft,
   Trash,
   UploadSimple,
+  XCircle,
 } from "@phosphor-icons/react";
 import { draw, drawnOver, lineMark, type LeafenIcon } from "./iconRule";
 
@@ -70,7 +74,7 @@ export const FolderUploadIcon: LeafenIcon = (props) => drawnOver(FolderSimple, "
 export const LimitedFolderIcon: LeafenIcon = (props) =>
   drawnOver(FolderSimple, "limited-folder", "M164 148a36 36 0 1 1-72 0 36 36 0 0 1 72 0ZM112 148h32", props);
 export const UploadIcon: LeafenIcon = (props) => draw(UploadSimple, "upload", props);
-/** Sends files up: an arrow up out of a cloud, as Slack's prompt tools draw it. */
+/** Sends files up: an arrow up out of a cloud. */
 export const CloudUploadIcon: LeafenIcon = (props) => draw(CloudArrowUp, "cloud-upload", props);
 export const DownloadIcon: LeafenIcon = (props) => draw(DownloadSimple, "download", props);
 export const PrintIcon: LeafenIcon = (props) => draw(Printer, "print", props);
@@ -80,10 +84,14 @@ export const ZoomOutIcon: LeafenIcon = (props) => draw(MagnifyingGlassMinus, "zo
 export const ZoomResetIcon: LeafenIcon = (props) => drawnOver(MagnifyingGlass, "zoom-reset", "M100 92l16-12v64", props);
 /** Previews, an eye. */
 export const EyeIcon: LeafenIcon = (props) => draw(Eye, "eye", props);
+/** Not seen now, as a control that shows it again says: an eye shut. */
+export const EyeClosedIcon: LeafenIcon = (props) => draw(EyeClosed, "eye-closed", props);
 /** Hidden, or to hide: an eye struck through. */
 export const EyeSlashIcon: LeafenIcon = (props) => draw(EyeSlash, "eye-slash", props);
 /** A list, as a list view or a bulleted list. */
 export const BulletListIcon: LeafenIcon = (props) => lineMark(ListBullets, "bullet-list", props);
+/** Looks through a list: its lines and a glass over them. */
+export const ListSearchIcon: LeafenIcon = (props) => draw(ListMagnifyingGlass, "list-search", props);
 /** Many things of a list taken at once: its lines, each with a check. */
 export const ManyChecksIcon: LeafenIcon = (props) => lineMark(ListChecks, "many-checks", props);
 /** A grid view, four squares. */
@@ -96,9 +104,11 @@ export const ListTableIcon: LeafenIcon = (props) => draw(Table, "list-table", pr
 export const BoardIcon: LeafenIcon = (props) => draw(Kanban, "board", props);
 /** Things to tick off: a check in a square. */
 export const ChecklistIcon: LeafenIcon = (props) => draw(CheckSquare, "checklist", props);
+/** A place kept for something to come: a dashed square with a plus in it. */
+export const PlaceholderIcon: LeafenIcon = (props) => lineMark(SelectionPlus, "placeholder", props);
 /** A document written beside a conversation, a notepad. */
 export const CanvasIcon: LeafenIcon = (props) => draw(Notepad, "canvas", props);
-/** A label put on files: a tag lying flat, its end to the right, as the original services draw one. */
+/** A label put on files: a tag lying flat, its end to the right. */
 export const LabelIcon: LeafenIcon = (props) => draw(TagSimple, "label", props);
 
 // What a field holds — a label's, a list's. A day is CalendarIcon, several of
@@ -124,6 +134,8 @@ export const ProhibitIcon: LeafenIcon = (props) => draw(Prohibit, "prohibit", pr
 /** Saved for later. */
 export const BookmarkIcon: LeafenIcon = (props) => draw(BookmarkSimple, "bookmark", props);
 export const PinIcon: LeafenIcon = (props) => draw(PushPin, "pin", props);
+/** Empties a field at once: an ✕ in a ring. */
+export const ClearIcon: LeafenIcon = (props) => draw(XCircle, "clear", props);
 /** Clears formatting or a field. */
 export const EraserIcon: LeafenIcon = (props) => draw(Eraser, "eraser", props);
 /** Clears what is done, a broom. */

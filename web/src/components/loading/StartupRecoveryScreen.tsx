@@ -117,7 +117,7 @@ export function StartupRecoveryScreen({ problem, onStartAgain }: { problem: Star
   };
 
   return (
-    <main className={loading.screen} role="alert" data-startup-recovery={kind}>
+    <main className={loading.stop} role="alert" data-startup-recovery={kind}>
       <div className={loading.content}>
         <img className={loading.mark} src={pageMarkSource()} alt="" width="48" height="48" />
         <h1 className={loading.alertTitle}>{t(`startupRecovery.${kind}Title`)}</h1>

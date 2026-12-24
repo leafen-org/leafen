@@ -4,17 +4,20 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
-import { Face } from "../share/parts";
+import { Face, MessageField } from "../share/parts";
+import "../share/share.css";
 import { roleName, roles, type Role } from "../share/roles";
 import { leave } from "../shell/AccountMenu";
 import { guideUrl } from "../shell/guide";
 import { useDrive } from "../state";
+import { AppDecides } from "./AppBand";
 import { Gone } from "./Gone";
+import type { DecidingApp } from "../refusals";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
 
-/** gone: the item was deleted forever, which the person saw: the page says it isn't there, as the original's. */
-export function AccessNeeded({ id, gone }: { id: string; gone?: "file" | "folder" }) {
-  return gone ? <Gone folder={gone === "folder"} /> : <AskAccess id={id} />;
+/** gone: the item was deleted forever, which the person saw: the page says it isn't there. */
+export function AccessNeeded({ id, gone, app }: { id: string; gone?: "file" | "folder"; /** Whose file it is, where an app says who sees it: there is no one to ask. */ app?: DecidingApp }) {
+  return app ? <AppDecides app={app} /> : gone ? <Gone folder={gone === "folder"} /> : <AskAccess id={id} />;
 }
 
 function AskAccess({ id }: { id: string }) {
@@ -34,7 +37,7 @@ function AskAccess({ id }: { id: string }) {
     }
   };
   const { displayName, emailAddress } = about.user;
-  // The tab says so, as the original's, in the screen's words, not the page's English name.
+  // The tab says so, in the screen's words, not the page's English name.
   useEffect(() => {
     document.title = t("access.tabTitle");
   }, []);
@@ -64,12 +67,12 @@ function AskAccess({ id }: { id: string }) {
                 </label>
               ))}
             </div>
-            <textarea className="text-field" placeholder={t("access.message")} aria-label={t("access.message")} value={message} onChange={(event) => setMessage(event.target.value)} />
+            <MessageField label={t("access.message")} value={message} onChange={setMessage} />
             <button className="pill-button primary" disabled={busy} onClick={() => void send()}>
               {t("access.request")}
             </button>
             <p className="access-who">{t("access.signedInAs")}</p>
-            <button className="access-account" data-tip={t("access.switch")} onClick={() => void leave(window.location.pathname)}>
+            <button className="access-account" data-tip={t("access.switch")} onClick={() => leave(window.location.pathname)}>
               <Face name={displayName || emailAddress} small />
               {emailAddress || displayName}
             </button>

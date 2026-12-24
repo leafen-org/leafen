@@ -126,12 +126,22 @@ func createComment(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) erro
 	if err := refuseConnectionCommentPart(input.Body); err != nil {
 		return commentAPIError(event, err, persistentWriteComment)
 	}
-	response, err := createConnectedPageComment(event.Request.Context(), event.App, user.Id, pageID, input)
+	if subPageID, err := newCommentSubPage(event.App, user.Id, pageID, input); err != nil {
+		return commentAPIError(event, err, persistentWriteComment)
+	} else if subPageID != "" {
+		pageID, input.BlockID = subPageID, ""
+	}
+	return answerNewPageComment(event, ygo, user.Id, pageID, input)
+}
+
+// answerNewPageComment stores a new comment on a page, and answers it.
+func answerNewPageComment(event *core.RequestEvent, ygo *pocketBaseYgoPersistence, userID, pageID string, input commentCreateInput) error {
+	response, err := createConnectedPageComment(event.Request.Context(), event.App, userID, pageID, input)
 	if err != nil {
 		return commentAPIError(event, err, persistentWriteComment)
 	}
-	anchorNewCommentText(event, ygo, user.Id, response, func(app core.App) (commentAuthorization, error) {
-		return authorizeCommentPage(app, user.Id, pageID, permissionWorkspaceWrite, "")
+	anchorNewCommentText(event, ygo, userID, response, func(app core.App) (commentAuthorization, error) {
+		return authorizeCommentPage(app, userID, pageID, permissionWorkspaceWrite, "")
 	})
 	status := http.StatusCreated
 	if response.Duplicate {

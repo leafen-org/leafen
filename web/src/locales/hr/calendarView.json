@@ -19,14 +19,14 @@
     "newRowAriaLabel": "Novi redak na {{date}}"
   },
   "card": {
-    "openAriaLabelWithDate": "Otvorite {{title}}, zakazano za {{date}}"
+    "openAriaLabelWithDate": "Otvori {{title}}, zakazano za {{date}}"
   },
   "property": {
     "dateDefaultName": "Datum"
   },
   "phone": {
-    "previousDay": "Idite na prethodni dan",
-    "nextDay": "Idite na sljedeći dan",
+    "previousDay": "Idi na prethodni dan",
+    "nextDay": "Idi na sljedeći dan",
     "newItem": "Nova stavka"
   }
 }

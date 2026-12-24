@@ -1,28 +1,28 @@
 {
   "actions": {
     "changeCover": "تغيير",
-    "reposition": "إعادة الوضع",
+    "reposition": "إعادة التموضع",
     "remove": "إزالة",
-    "uploadFile": "تحميل ملف",
-    "uploading": "جارٍ التحميل...",
+    "uploadFile": "رفع ملف",
+    "uploading": "جارٍ الرفع…",
     "submit": "إرسال",
     "savePosition": "حفظ الموضع"
   },
   "tabs": {
-    "gallery": "المعرض",
-    "upload": "تحميل",
-    "link": "الرابط",
+    "gallery": "معرض الصور",
+    "upload": "رفع",
+    "link": "رابط",
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "لصق رابط صورة...",
-    "hint": "ألصق رابط أي صورة على الإنترنت.",
+    "placeholder": "الصق رابط صورة…",
+    "hint": "الصق رابط أي صورة على الإنترنت.",
     "unavailable": "لا يبدو هذا رابط صورة.",
-    "checking": "جارٍ فحص الصورة...",
+    "checking": "جارٍ فحص الصورة…",
     "acknowledge": "موافق"
   },
   "upload": {
-    "error": "تعذّر تحميل هذه الصورة",
+    "error": "تعذّر رفع هذه الصورة",
     "defaultFileName": "صورة الغلاف",
     "idealSize": "للحصول على غلاف واضح، استخدم صورة بعرض 1500 بكسل على الأقل.",
     "invalid": "اختر ملف صورة"
@@ -31,10 +31,10 @@
     "hint": "اسحب الصورة لتغيير موضعها"
   },
   "progress": {
-    "preparing": "جارٍ التحضير...",
+    "preparing": "جارٍ التحضير…",
     "finalizing": "جارٍ الإنهاء",
-    "complete": "مكتملة",
-    "uploading": "جارٍ التحميل"
+    "complete": "مكتمل",
+    "uploading": "جارٍ الرفع"
   },
   "toast": {
     "downloadFailed": "تعذّر تنزيل صورة الغلاف"
@@ -45,12 +45,12 @@
     "positionFromTop": "{{position}}% من الأعلى",
     "closeCoverMenu": "إغلاق قائمة الغلاف",
     "changePageCover": "تحديث صورة غلاف الصفحة",
-    "repositionPageCover": "إعادة وضع صورة الغلاف",
+    "repositionPageCover": "تغيير موضع صورة الغلاف",
     "removePageCover": "إزالة غلاف الصفحة",
     "changeCoverDialog": "تغيير الغلاف",
     "coverSource": "مصدر الغلاف",
-    "uploadFromDevice": "تحميل صورة الغلاف من هذا الجهاز",
-    "uploadingFile": "جارٍ تحميل {{fileName}}",
+    "uploadFromDevice": "رفع صورة الغلاف من هذا الجهاز",
+    "uploadingFile": "جارٍ رفع {{fileName}}",
     "coverImageLink": "رابط صورة الغلاف",
     "downloadCoverImage": "تنزيل صورة الغلاف"
   },
@@ -58,7 +58,7 @@
     "photoBy": "تصوير:"
   },
   "gallery": {
-    "colors": "اللون والتدرج",
+    "colors": "الألوان والتدرجات",
     "landscapes": "مناظر Leafen الطبيعية",
     "textures": "أنماط Leafen",
     "space": "فضاء Leafen",
@@ -67,16 +67,16 @@
     "color3": "أزرق",
     "color4": "بيج",
     "gradient1": "التدرّج 1",
-    "gradient2": "التدرّج 2",
-    "gradient3": "التدرّج 3",
-    "gradient4": "التدرّج 4",
-    "gradient5": "التدرّج 5",
+    "gradient2": "تدرّج 2",
+    "gradient3": "تدرّج 3",
+    "gradient4": "تدرّج 4",
+    "gradient5": "تدرّج 5",
     "gradient6": "التدرّج 6",
     "gradient7": "التدرّج 7",
-    "gradient8": "التدرّج 8",
+    "gradient8": "تدرّج 8",
     "gradient9": "التدرّج 9",
-    "gradient10": "التدرّج 10",
-    "gradient11": "التدرّج 11",
+    "gradient10": "تدرّج 10",
+    "gradient11": "تدرّج 11",
     "gradient12": "التدرّج 12",
     "landscapes1": "قمم الليل",
     "landscapes2": "مساء دافئ",
@@ -92,14 +92,14 @@
     "space4": "مدار وردي"
   },
   "unsplash": {
-    "search": "البحث عن صورة...",
+    "search": "البحث عن صورة…",
     "select": "تحديد صورة بواسطة {{author}}: {{description}}",
-    "loading": "جارٍ تحميل الصور...",
-    "applying": "جارٍ تطبيق الغلاف...",
+    "loading": "جارٍ تحميل الصور…",
+    "applying": "جارٍ تطبيق الغلاف…",
     "empty": "لم يتم العثور على صور. جرّب بحثاً آخر.",
     "error": "تعذّر تحميل الصور. حاول مرة أخرى.",
     "rateLimited": "تم الوصول إلى الحد الأقصى لعمليات البحث عن الصور. حاول مرة أخرى لاحقاً.",
-    "retry": "حاول مرة أخرى",
+    "retry": "إعادة المحاولة",
     "more": "تحميل المزيد",
     "previous": "الصور السابقة"
   },

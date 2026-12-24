@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import styles from "../AuthGate.module.css";
 import guide from "./SetupOutsideGuide.module.css";
+import { heldParens } from "@/lib/heldParens";
 import { isPhoneApp } from "@/lib/packagedOrigins";
 import { thisServerHost } from "@/lib/deviceCodeRefusal";
 
@@ -15,7 +16,7 @@ export function deviceCodeHint(t: TFunction) {
   const address = thisServerHost();
   return (
     <>
-      <p>{t("authGate:deviceCodeHint")}</p>
+      <p>{heldParens(t("authGate:deviceCodeHint"))}</p>
       {address ? <p data-auth-device-code-server>{t("authGate:deviceCodeServer", { address })}</p> : null}
     </>
   );

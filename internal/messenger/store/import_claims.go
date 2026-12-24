@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 // Who of those brought over is someone here: the people an import brought
@@ -99,9 +100,9 @@ const claimedAtOnce = 500
 
 // ClaimSteps is how many steps a claim moves someone's rows in, one after
 // another: what they wrote, what they edited, their reactions, their files,
-// the files they shared, their memberships and the conversations they
-// made.
-const ClaimSteps = 7
+// the files they shared, their memberships, the conversations they made and
+// the messages they pinned.
+const ClaimSteps = 8
 
 // ClaimSome moves at most most of the rows a step of a claim moves, and
 // says how many it went through: fewer than most once the step is done.
@@ -131,6 +132,9 @@ func (w *Writer) ClaimSome(step int, imported, person int64, most int) (int, err
 	case 6:
 		return w.claimed(`UPDATE conversations SET created_by = ?2 WHERE pk IN (SELECT pk FROM conversations WHERE created_by = ?1 LIMIT ?3)`,
 			imported, person, most)
+	case 7:
+		return w.claimed(`UPDATE pins SET pinned_by = ?2 WHERE (conversation, ts) IN (SELECT conversation, ts FROM pins WHERE pinned_by = ?1 LIMIT ?3)`,
+			imported, person, most)
 	}
 	return 0, nil
 }
@@ -141,7 +145,79 @@ func (w *Writer) ClaimSome(step int, imported, person int64, most int) (int, err
 func (w *Writer) ClaimRest(imported, person int64) error {
 	_, err := w.exec(`UPDATE OR IGNORE dm_pairs SET low = min(?2, CASE WHEN low = ?1 THEN high ELSE low END), high = max(?2, CASE WHEN low = ?1 THEN high ELSE low END)
 		WHERE low = ?1 OR high = ?1`, imported, person)
+	return errors.Join(err, w.claimAside(imported, person, time.Now()))
+}
+
+// Naming are the messages that name someone by their ID anywhere: in their
+// words and blocks, in what they forward and in what they tell of
+// themselves (who added someone, who was in a call).
+func (store *Store) Naming(ctx context.Context, id string) ([]int64, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT id FROM messages WHERE instr(text, ?1) > 0 OR instr(blocks, ?1) > 0 OR instr(attachments, ?1) > 0 OR instr(metadata, ?1) > 0`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	messages := []int64{}
+	for rows.Next() {
+		var one int64
+		if err := rows.Scan(&one); err != nil {
+			return nil, err
+		}
+		messages = append(messages, one)
+	}
+	return messages, rows.Err()
+}
+
+// NameAs has a message name one person where it named another, by their IDs:
+// an ID is made whole, never a part of another's.
+func (w *Writer) NameAs(message int64, from, to string) error {
+	_, err := w.exec(`UPDATE messages SET text = replace(text, ?2, ?3), blocks = replace(blocks, ?2, ?3), attachments = replace(attachments, ?2, ?3),
+		metadata = replace(metadata, ?2, ?3) WHERE id = ?1`, message, from, to)
 	return err
+}
+
+// ClaimBrought ends the claim of someone an import or a channel joined to
+// Slack brought: whatever else names them is the person's — a canvas given
+// them, a list's item, a channel's topic they set, a group's direct message
+// —, and so is whatever Slack's one says from then on, for the
+// administrator said who it is. It answers the canvases that name them,
+// whose words are their documents' to change.
+func (w *Writer) ClaimBrought(imported, person int64) (Claimed, error) {
+	claimed := Claimed{Person: person}
+	var since int64
+	if err := w.row(`SELECT (SELECT id FROM users WHERE pk = ?1), (SELECT id FROM users WHERE pk = ?2), (SELECT created_at FROM users WHERE pk = ?1)`,
+		imported, person).Scan(&claimed.From, &claimed.To, &since); err != nil {
+		return claimed, err
+	}
+	for _, move := range []string{
+		`UPDATE conversations SET topic_by = ?2 WHERE topic_by = ?1`,
+		`UPDATE conversations SET purpose_by = ?2 WHERE purpose_by = ?1`,
+		`UPDATE canvases SET edited_by = ?2 WHERE edited_by = ?1`,
+		`UPDATE canvas_versions SET edited_by = ?2 WHERE edited_by = ?1`,
+		// A group whose people the person has a conversation with already stays
+		// beside it.
+		`UPDATE OR IGNORE mpim_sets SET fingerprint = (SELECT json_group_array(pk) FROM (SELECT DISTINCT iif(value = ?1, ?2, value) AS pk FROM json_each(mpim_sets.fingerprint) ORDER BY pk))
+			WHERE EXISTS (SELECT 1 FROM json_each(mpim_sets.fingerprint) WHERE value = ?1)`,
+	} {
+		if _, err := w.exec(move, imported, person); err != nil {
+			return claimed, err
+		}
+	}
+	if _, err := w.exec(`UPDATE conversations SET topic = replace(topic, ?1, ?2), purpose = replace(purpose, ?1, ?2) WHERE instr(topic, ?1) > 0 OR instr(purpose, ?1) > 0`,
+		claimed.From, claimed.To); err != nil {
+		return claimed, err
+	}
+	if _, err := w.exec(`UPDATE import_id_map SET target_id = ?2, decided = 1 WHERE target_kind = 'user' AND target_id = ?1`, claimed.From, claimed.To); err != nil {
+		return claimed, err
+	}
+	canvases, err := w.texts(`SELECT f.id FROM files AS f WHERE f.pk IN (SELECT file FROM canvases WHERE instr(state, CAST(?1 AS BLOB)) > 0
+		UNION SELECT canvas FROM canvas_updates WHERE instr(data, CAST(?1 AS BLOB)) > 0)`, claimed.From)
+	if err != nil {
+		return claimed, err
+	}
+	claimed.Canvases = canvases
+	_, err = w.claimInviteePlaces(imported, person, claimed.From, claimed.To, since)
+	return claimed, err
 }
 
 // claimed is how many rows a statement of a claim moved.

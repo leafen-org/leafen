@@ -28,7 +28,9 @@ func (store *Store) browse(ctx context.Context, conn *sql.Conn, query Query, con
 	}
 	need++
 	filters := query.filters()
-	filters.add(`m.subtype IN ('', 'thread_broadcast', 'bot_message')`)
+	// Messages, and the lines that say what became of a conversation — its
+	// name, topic, description, archiving —; not who came and went.
+	filters.add(`m.subtype IN ('', 'thread_broadcast', 'bot_message', 'channel_name', 'channel_topic', 'channel_purpose', 'channel_archive', 'channel_unarchive', 'mpim_name')`)
 	if none := withoutMatch("text", query.Without); none != "" {
 		filters.add(`NOT EXISTS (SELECT 1 FROM messages_fts WHERE messages_fts MATCH ? AND rowid = m.id)`, none)
 	}

@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Tekst",
-      "description": "Begin gewoon met het schrijven van platte tekst",
+      "description": "Schrijf een gewone alinea met tekst",
       "placeholder": "Druk op / om blokken in te voegen"
     },
     "child_page": {
       "label": "Pagina",
-      "description": "Een sub-pagina insluiten in deze pagina"
+      "description": "Maak een nieuwe pagina binnen deze pagina"
     },
     "link_to_page": {
       "label": "Link naar pagina",
-      "description": "Linken naar een bestaande pagina"
+      "description": "Link naar een pagina die je al hebt"
     },
     "heading_1": {
       "label": "Kop 1",
-      "description": "Grote kop",
+      "description": "Voor de belangrijkste onderdelen van een pagina",
       "placeholder": "Kop 1"
     },
     "toggle_heading_1": {
-      "label": "Toggle-header 1",
-      "description": "Content in een grote kop verbergen",
+      "label": "Inklapbare kop 1",
+      "description": "Een kop van niveau 1 die wat eronder staat inklapt",
       "placeholder": "Kop 1"
     },
     "heading_2": {
       "label": "Kop 2",
-      "description": "Middelgrote kop",
+      "description": "Voor secties binnen een onderdeel",
       "placeholder": "Kop 2"
     },
     "toggle_heading_2": {
-      "label": "Toggle-header 2",
-      "description": "Content in een middelgrote kop verbergen",
+      "label": "Inklapbare kop 2",
+      "description": "Een kop van niveau 2 die wat eronder staat inklapt",
       "placeholder": "Kop 2"
     },
     "heading_3": {
       "label": "Kop 3",
-      "description": "Kleine kop",
+      "description": "Voor onderwerpen binnen een sectie",
       "placeholder": "Kop 3"
     },
     "toggle_heading_3": {
-      "label": "Toggle-header 3",
-      "description": "Content in een kleine kop verbergen",
+      "label": "Inklapbare kop 3",
+      "description": "Een kop van niveau 3 die de inhoud eronder inklapt",
       "placeholder": "Kop 3"
     },
     "heading_4": {
       "label": "Kop 4",
-      "description": "Kleinere kop",
+      "description": "Voor punten binnen een onderwerp",
       "placeholder": "Kop 4"
     },
     "toggle_heading_4": {
-      "label": "Toggle-header 4",
-      "description": "Content in een kleinere kop verbergen",
+      "label": "Inklapbare kop 4",
+      "description": "Een kop van niveau 4 die de inhoud eronder inklapt",
       "placeholder": "Kop 4"
     },
     "to_do": {
       "label": "Takenlijst",
-      "description": "Taken traceren met een to-do-lijst",
-      "placeholder": "Taken"
+      "description": "Items die je kunt afvinken",
+      "placeholder": "Taak"
     },
     "bulleted_list_item": {
-      "label": "Lijst met opsommingstekens",
-      "description": "Een eenvoudige lijst met opsommingstekens maken",
+      "label": "Opsommingslijst",
+      "description": "Toon lijstitems zonder vaste volgorde",
       "placeholder": "Lijst"
     },
     "numbered_list_item": {
       "label": "Genummerde lijst",
-      "description": "Een genummerde lijst maken",
+      "description": "Een lijst die zichzelf nummert",
       "placeholder": "Lijst"
     },
     "toggle": {
-      "label": "Toggle-lijst",
-      "description": "Toggles kunnen content verbergen en tonen",
-      "placeholder": "Uitvouwbare lijst"
+      "label": "Inklapbare lijst",
+      "description": "Vouw details weg tot je ze nodig hebt",
+      "placeholder": "Inklapbare lijst"
     },
     "quote": {
       "label": "Citaat",
-      "description": "Een citaat vastleggen",
+      "description": "Zet iemands woorden apart",
       "placeholder": "Leeg citaat"
     },
     "callout": {
-      "label": "Markering",
-      "description": "Tekst laten opvallen",
-      "placeholder": "Typ iets..."
+      "label": "Kader",
+      "description": "Zet een notitie in een gekleurd vak",
+      "placeholder": "Typ iets…"
     },
     "divider": {
       "label": "Scheidingslijn",
-      "description": "Blokken visueel verdelen"
+      "description": "Teken een lijn tussen blokken"
     },
     "code": {
       "label": "Code",
-      "description": "Een codefragment vastleggen"
+      "description": "Toon code met syntaxmarkering"
     },
     "equation": {
-      "label": "Blokvergelijking",
-      "description": "Een standalone wiskundige vergelijking tonen"
+      "label": "Vergelijkingsblok",
+      "description": "Zet wiskunde op een eigen regel"
     },
     "table_of_contents": {
       "label": "Inhoudsopgave",
-      "description": "Een schets van je pagina laten zien"
+      "description": "Toon de koppen van deze pagina als links"
     },
     "synced_block": {
       "label": "Gesynchroniseerd blok",
-      "description": "Content van alle pagina's synchroniseren"
+      "description": "Toon dezelfde inhoud op meerdere plekken"
     },
     "button": {
       "label": "Knop",
-      "description": "Aangepaste automatiseringen uitvoeren met een klik"
+      "description": "Voer meerdere stappen uit met één klik"
     },
     "tab": {
       "label": "Tabbladen",
-      "description": "Content organiseren in tabbladen",
+      "description": "Verdeel inhoud over tabbladen",
       "placeholder": "Tabbladen"
     },
     "breadcrumb": {
-      "label": "Navigatiepad",
-      "description": "De locatie van de huidige pagina tonen"
+      "label": "Kruimelpad",
+      "description": "Toon onder welke pagina's deze valt"
     },
     "action_copy_link": {
       "label": "Link naar blok kopiëren",
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tabel",
-      "description": "Eenvoudige inhoud in tabelvorm toevoegen aan je pagina"
+      "description": "Rijen en kolommen met tekst, zonder database"
     },
     "column_list_2": {
       "label": "2 kolommen",
-      "description": "2 kolommen met blokken maken"
+      "description": "Plaats blokken in 2 kolommen"
     },
     "column_list_3": {
       "label": "3 kolommen",
-      "description": "3 kolommen met blokken maken"
+      "description": "Plaats blokken in 3 kolommen"
     },
     "column_list_4": {
       "label": "4 kolommen",
-      "description": "4 kolommen met blokken maken"
+      "description": "Plaats blokken in 4 kolommen"
     },
     "column_list_5": {
       "label": "5 kolommen",
-      "description": "5 kolommen met blokken maken"
+      "description": "Plaats blokken in 5 kolommen"
     },
     "code_mermaid": {
       "label": "Code - Mermaid",
-      "description": "Een diagram maken door te coderen"
+      "description": "Teken een diagram met Mermaid-code"
     },
     "image": {
       "label": "Afbeelding",
-      "description": "Uploaden of insluiten met een link"
+      "description": "Voeg een afbeelding toe vanaf je apparaat of via een link"
     },
     "video": {
       "label": "Video",
-      "description": "Insluiten vanuit YouTube, Vimeo"
+      "description": "Speel een geüploade video of een YouTube-link af"
     },
     "audio": {
       "label": "Audio",
-      "description": "Insluiten vanuit SoundCloud, Spotify..."
+      "description": "Speel een geüpload geluidsbestand of een Spotify-link af"
     },
     "bookmark": {
       "label": "Webbladwijzer",
-      "description": "Een link opslaan als visuele bladwijzer"
+      "description": "Toon een link als kaart met een voorbeeld"
     },
     "embed": {
-      "label": "Insluiten",
-      "description": "Voor onder andere pdf's en Google Maps"
+      "label": "Insluiting",
+      "description": "Toon de inhoud van een andere site op de pagina"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Een HTML-bestand uploaden of koppelen"
+      "description": "Toon een HTML-bestand dat je uploadt of waarnaar je linkt"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Insluiten vanuit Google Documenten, Google Spreadsheets"
+      "description": "Toon een bestand van Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Een Google Map insluiten"
+      "description": "Toon een plaats op Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Een Figma-bestand insluiten"
+      "description": "Toon een Figma-ontwerp"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Een Miro-bord insluiten"
+      "description": "Toon een Miro-bord op de pagina"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Een Excalidraw-whiteboard insluiten"
+      "description": "Toon een Excalidraw-tekening"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Een Loom-opname insluiten"
+      "description": "Speel een Loom-video af"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Een Typeform insluiten."
+      "description": "Laat mensen hier een Typeform invullen"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Een CodePen insluiten"
+      "description": "Voer een CodePen uit op de pagina"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Sluit een repl in"
+      "description": "Toon een Replit-project"
     },
     "file": {
       "label": "Bestand",
       "insertLabel": "Bestand",
-      "description": "Uploaden of insluiten met een link"
+      "description": "Voeg een bestand toe vanaf je apparaat of via een link"
     },
     "child_database": {
-      "label": "Database - Volledige pagina",
-      "description": "Een nieuwe database als subpagina toevoegen"
+      "label": "Database als pagina",
+      "description": "Start een database op een eigen pagina"
     },
     "inline_database": {
-      "label": "Database - Inline",
+      "label": "Inline database",
       "description": "Plaats een nieuwe database direct in deze pagina"
     },
     "inline_database_table": {
@@ -238,38 +238,38 @@
     },
     "inline_database_board": {
       "label": "Bordweergave",
-      "description": "Een databaseweergave met Kanban-bord maken"
+      "description": "Bekijk pagina's als kaarten die je tussen kolommen verplaatst"
     },
     "inline_database_list": {
       "label": "Lijstweergave",
-      "description": "Een databaseweergave met lijst maken"
+      "description": "Bekijk pagina's als een gewone lijst"
     },
     "inline_database_timeline": {
       "label": "Tijdlijnweergave",
-      "description": "Een databaseweergave met tijdlijn maken"
+      "description": "Bekijk pagina's als balken van begin- tot einddatum"
     },
     "inline_database_calendar": {
-      "label": "Agendaweergave",
-      "description": "Een databaseweergave met kalender maken"
+      "label": "Kalenderweergave",
+      "description": "Bekijk pagina's op datum in een kalender"
     },
     "inline_database_gallery": {
       "label": "Galerieweergave",
-      "description": "Een databaseweergave met galerij maken"
+      "description": "Blader door pagina's als kaarten met afbeeldingen"
     },
     "inline_database_feed": {
       "label": "Feedweergave",
-      "description": "Een feed-databaseweergave maken"
+      "description": "Lees pagina's achter elkaar"
     },
     "inline_database_dashboard": {
       "label": "Dashboardweergave",
-      "description": "Een dashboard-databaseweergave maken"
+      "description": "Houd meerdere grafieken en weergaven op één scherm"
     },
     "inline_database_map": {
       "label": "Kaartweergave",
-      "description": "Een weergave maken voor de kaartendatabase"
+      "description": "Bekijk pagina's op een kaart, per plaats"
     },
     "chart_bar": {
-      "label": "Verticaal staafdiagram",
+      "label": "Kolomdiagram",
       "description": "Toon databasewaarden als verticale balken"
     },
     "chart_horizontal_bar": {
@@ -278,19 +278,19 @@
     },
     "chart_line": {
       "label": "Lijndiagram",
-      "description": "Een lijndiagram maken op basis van een database"
+      "description": "Toon databasewaarden als een lijn"
     },
     "chart_donut": {
-      "label": "Ringdiagram",
-      "description": "Een ringdiagram maken op basis van een database"
+      "label": "Donutdiagram",
+      "description": "Toon hoe een totaal is opgedeeld, als een ring"
     },
     "chart_number": {
-      "label": "Getaldiagram",
-      "description": "Maak een getaldiagram op basis van een database"
+      "label": "Getalgrafiek",
+      "description": "Toon een aantal, totaal of gemiddelde als één getal"
     },
     "inline_database_form": {
       "label": "Formulier",
-      "description": "Volledig nieuw formulier maken"
+      "description": "Verzamel antwoorden in een database"
     },
     "inline_database_linked": {
       "label": "Gekoppelde weergave van gegevensbron",
@@ -337,7 +337,7 @@
       "description": ""
     },
     "color_default_background": {
-      "label": "Standaard achtergrond",
+      "label": "Standaardachtergrond",
       "description": ""
     },
     "color_gray_background": {
@@ -378,51 +378,51 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Een PDF insluiten"
+      "description": "Lees een PDF direct op de pagina"
     },
     "inline_person": {
-      "label": "Een persoon vermelden",
-      "description": "Iemand pingen zodat ze een melding krijgen"
+      "label": "Persoon vermelden",
+      "description": "Vermeld iemand om die persoon op de hoogte te stellen"
     },
     "inline_page": {
-      "label": "Een pagina of gegevensbron vermelden",
-      "description": "Een link naar een pagina of gegevensbron in je tekst plaatsen"
+      "label": "Pagina of gegevensbron vermelden",
+      "description": "Plaats een link naar een pagina of gegevensbron in je tekst"
     },
     "inline_date": {
       "label": "Datum of herinnering",
-      "description": "Een datum of herinnering in tekst invoegen"
+      "description": "Voeg een datum toe, desgewenst met een herinnering"
     },
     "inline_emoji": {
       "label": "Emoji",
-      "description": "Een emoji zoeken en in je tekst plaatsen"
+      "description": "Zoek een emoji en plaats die in je tekst"
     },
     "inline_equation": {
-      "label": "Inline-vergelijking",
-      "description": "Wiskundige symbolen in de tekst invoegen"
+      "label": "Inline vergelijking",
+      "description": "Zet wiskunde in een zin"
     },
     "turn_into": {
-      "label": "Veranderen in",
+      "label": "Omzetten naar",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Gegevens overzetten van CSV-bestanden naar Leafen"
+      "description": "Importeer gegevens uit CSV in Leafen"
     },
     "import_markdown": {
       "label": "Tekst en Markdown",
-      "description": "Tekst- en Markdown-bestanden omzetten in Leafen-pagina's"
+      "description": "Zet tekst- en Markdown-bestanden om in Leafen-pagina's"
     },
     "import_word": {
       "label": "Word",
-      "description": "Documenten overzetten van Microsoft Word naar Leafen"
+      "description": "Importeer documenten uit Microsoft Word in Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Gegevens overzetten van andere tools naar Leafen"
+      "description": "Importeer gegevens uit andere tools in Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Gegevens overzetten van pdf-bestanden naar Leafen"
+      "description": "Importeer gegevens uit PDF in Leafen"
     }
   }
 }

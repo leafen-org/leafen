@@ -15,13 +15,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Data loss prevention, as Slack's: the administrators' rules look each
-// message over as it is written or changed, and what files and canvases say
-// (dlp_files.go). What one finds is an alert for them, and, where the rule
-// says so, the message is hidden before anyone reads it, until they put it
-// back or take it away; or, where it says so, whoever wrote it is warned
-// at once. Whoever's message or file is taken away is told, and an alert
-// is looked over for 90 days (alertsSince).
+// Data loss prevention: the administrators' rules look each message over as it
+// is written or changed, and what files and canvases say (dlp_files.go). What
+// one finds is an alert for them, and, where the rule says so, the message is
+// hidden before anyone reads it, until they put it back or take it away; or,
+// where it says so, whoever wrote it is warned at once. Whoever's message or
+// file is taken away is told, and an alert is looked over for 90 days
+// (alertsSince).
 
 func (w *web) registerDLP(api *slackapi.API) {
 	api.Handle("admin.dlp.rules.list", reading(w.dlpRules))
@@ -92,7 +92,7 @@ func (found caught) keeping(attachments, metadata string) {
 // what is about to be added to it (app_streams.go): its text, and every
 // word its blocks and its cards show. What a link's own page or app says of
 // it, put on the message later, and its files' names aren't its writer's
-// words and aren't looked over, as Slack's rules leave them.
+// words and aren't looked over.
 func (w *web) looked(ctx context.Context, me caller, channel store.Channel, said saying) (caught, error) {
 	rules, err := w.dlp.of(ctx, me.data, me.workspace.Org)
 	found := caught{}
@@ -145,7 +145,7 @@ func (w *web) tellCaught(ctx context.Context, me caller, found caught) {
 }
 
 func (w *web) dlpRules(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -163,7 +163,7 @@ func (w *web) dlpRules(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 
 // dlpRulesSet makes a rule, or changes one named by rule_id.
 func (w *web) dlpRulesSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func (w *web) dlpRulesSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 }
 
 func (w *web) dlpRulesRemove(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +230,7 @@ func (w *web) dlpRulesRemove(ctx context.Context, call *slackapi.Call) (slackapi
 }
 
 func (w *web) dlpAlerts(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +275,7 @@ func wholeOf(one store.DLPAlert) string {
 // dlpResolve looks an alert over: dismissed, its hidden message put back, or
 // the message taken away.
 func (w *web) dlpResolve(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.ownerOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}

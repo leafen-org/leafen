@@ -5,10 +5,10 @@ import (
 )
 
 // TestOutsiders lets nobody into a workspace for an account on the server
-// alone, as Slack's: someone in none reads and writes nothing, sees the
-// workspaces they may find and that one waits for an invitation, joins one
-// their email address lets them into or an open one, and asks to join one
-// by request; the server's administrator still comes in by themselves.
+// alone: someone in none reads and writes nothing, sees the workspaces they may
+// find and that one waits for an invitation, joins one their email address lets
+// them into or an open one, and asks to join one by request; the server's
+// administrator still comes in by themselves.
 func TestOutsiders(t *testing.T) {
 	routes, service := serverWith(t)
 	service.web.people.joinsByItself = service.web.checks.Administrator

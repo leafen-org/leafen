@@ -4,6 +4,7 @@
 // one, it would answer the keys and take the clipboard of who reads.
 import type { Coming, Opened, Printed, PrintFrame } from "./PrintPage";
 import type { HomeKind } from "./kinds";
+import { ownLocale } from "./menus/sheetLocale";
 
 export type Printer = Opened & {
   /** Takes the engine, and what was done to the file in it, away. */
@@ -44,7 +45,7 @@ export async function openPrinter(home: HomeKind, fileId: string, file: Printed,
       document.body.append(frame);
     });
     // What the engine makes is copied into this page's own bytes, as the PDF is, so that it stays once the frame has gone.
-    const opened = await (frame.contentWindow as PrintFrame).leafenPrints!(file, coming, made && ((name, bytes) => made(name, new Uint8Array(new Uint8Array(bytes)))));
+    const opened = await (frame.contentWindow as PrintFrame).leafenPrints!({ ...file, locale: ownLocale() || "none" }, coming, made && ((name, bytes) => made(name, new Uint8Array(new Uint8Array(bytes)))));
     // The bytes are this page's own, so that they stay once the frame has gone.
     return { control: opened.control, pdf: async (what) => new Uint8Array(await opened.pdf(what)), close };
   } catch (error) {

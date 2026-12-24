@@ -10,7 +10,7 @@
   "search": {
     "label": "Cari destinasi pemindahan",
     "placeholder": "Pindahkan halaman ke…",
-    "addToPlaceholder": "Cari halaman untuk ditambah ke…"
+    "addToPlaceholder": "Cari halaman destinasi…"
   },
   "dialog": {
     "closeLabel": "Tutup dialog pemindahan"
@@ -32,6 +32,7 @@
     "moveFailed": "Tidak dapat memindahkan halaman",
     "moveClosedPages": "Halaman di bawah halaman ini ditutup kepada anda, jadi ia tidak boleh dipindahkan",
     "copied": "{{title}} diduplikasi ke {{workspace}}",
+    "copiedCount_other": "{{count}} halaman diduplikasi ke {{workspace}}",
     "copyFailed": "Tidak dapat menduplikasi halaman",
     "copyBlockedByOrganization": "Tetapan keselamatan ruang kerja ini menghalang halaman daripada dipindahkan atau diduplikasi ke ruang kerja lain",
     "movedCountTo_other": "{{count}} halaman dipindahkan ke {{place}}",
@@ -44,33 +45,37 @@
   "privateConfirm": "Jadikan halaman ini peribadi?",
   "privateConfirmDetail": "Tiada sesiapa selain anda boleh membuka halaman ini.",
   "intoTeamspaceConfirm": "Pindahkan halaman ini ke {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "Pindahkan halaman ini ke ruang pasukan ini?",
   "intoTeamspaceConfirmDetail": "Perkongsian halaman ini akan digantikan dengan akses ahli {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "Perkongsian halaman ini akan digantikan dengan akses ahli ruang pasukan.",
   "intoTeamspaceConfirmAction": "Pindahkan",
-  "intoTeamspaceFallback": "ruang pasukan ini",
   "tree": {
     "expand": "Kembangkan",
     "collapse": "Runtuhkan",
     "empty": "Tiada halaman di dalam"
   },
   "copy": {
-    "notice": "Halaman tidak boleh dipindahkan antara ruang kerja, tetapi anda boleh menduplikatkannya.",
-    "searchPlaceholder": "Duplikasi halaman...",
+    "notice": "Halaman tidak boleh dipindahkan antara ruang kerja, tetapi anda boleh menduplikasinya.",
+    "searchPlaceholder": "Duplikasi halaman…",
     "title": "Halaman akan diduplikasi, bukan dipindahkan",
     "stays": "Halaman asal kekal di sini tanpa diubah; salinan dibuat dalam ruang kerja yang anda pilih.",
+    "titleMany": "Halaman akan diduplikasi, bukan dipindahkan",
+    "staysMany": "Halaman asal kekal di sini tanpa diusik; salinan dibuat dalam ruang kerja yang anda pilih.",
     "mayDiffer": "Salinan mungkin tidak membawa semuanya: pautan, hubungan, kebenaran, sejarah versi dan bahagian lain mungkin rosak.",
     "confirmAction": "Duplikasi",
     "progress": "Menduplikasi halaman",
     "dismiss": "Tutup"
   },
   "move": {
-    "notice": "Anda boleh memindahkan atau menduplikatkannya ke ruang kerja lain. Memindahkan akan menamatkan perkongsian ruang kerja ini dan hubungan dengan pangkalan data yang kekal di sini.",
+    "notice": "Anda boleh memindahkan atau menduplikasinya ke ruang kerja lain. Memindahkan akan menamatkan perkongsian ruang kerja ini dan hubungan dengan pangkalan data yang kekal di sini.",
     "preparing": "Menyemak pemindahan…",
-    "chooseTitle": "Duplikatkan atau pindahkan halaman ke {{workspace}}",
+    "chooseTitle": "Duplikasi atau pindahkan halaman ke {{workspace}}",
     "closedPages_other": "{{count}} halaman di bawah halaman ini ditutup kepada anda, jadi ia tidak boleh dipindahkan. Duplikasi hanya membawa halaman yang boleh anda buka.",
-    "duplicateNote": "Penduaan membiarkan halaman asal di sini tanpa diubah dan membuat salinan di alamat baharu dalam ruang kerja yang anda pilih. Salinan mungkin tidak membawa semuanya: pautan, hubungan, kebenaran, sejarah versi dan bahagian lain mungkin rosak.",
-    "moveNote": "Pindah membawanya bersama subhalaman dan pangkalan datanya, dengan alamat yang sama, serta ulasan, sejarah versi dan kegemarannya, lalu tidak meninggalkan apa-apa di sini. Memindahkan akan memutuskan perkara yang mengikutinya.",
+    "duplicateNote": "Duplikasi membiarkan halaman asal di sini tanpa diubah dan membuat salinan di alamat baharu dalam ruang kerja yang anda pilih. Salinan mungkin tidak membawa semuanya: pautan, hubungan, kebenaran, sejarah versi dan bahagian lain mungkin rosak.",
+    "moveNote": "Pemindahan membawanya bersama subhalaman dan pangkalan datanya, dengan alamat yang sama, serta komen, sejarah versi dan kegemarannya, lalu tidak meninggalkan apa-apa di sini.",
+    "cutsFollow": "Pemindahan akan memutuskan perkara berikut.",
     "nothingCut": "Tiada hubungan atau perkongsian yang diputuskan.",
-    "cutRelations_other": "{{count}} hubungan ke pangkalan data yang kekal di sini ({{valuesText}}) akan dipotong dan dipindahkan ke properti yang dipadam.",
+    "cutRelations_other": "{{count}} hubungan ke pangkalan data yang kekal di sini ({{valuesText}}) akan diputuskan dan dimasukkan ke dalam sifat yang dipadam.",
     "cutRelationValues_other": "{{count}} nilai",
     "cutPeople_other": "{{count}} orang yang kini boleh membuka halaman ini tidak akan dapat membukanya lagi.",
     "cutPeopleAtLeast_other": "{{count}} orang atau lebih yang boleh membuka halaman ini tidak lagi dapat membukanya.",
@@ -78,7 +83,7 @@
     "cutLinks_other": "{{count}} pautan awam atau pautan jemputan tamat.",
     "cutFavorites_other": "{{count}} kegemaran orang lain dibuang.",
     "across_other": "{{count}} sebutan dan pautan antara halaman ini dengan halaman yang kekal di sini hanya terbuka kepada orang yang boleh membuka kedua-dua ruang kerja.",
-    "acrossSynced_other": "{{count}} blok segerak yang asal dan salinannya berakhir di ruang kerja yang berbeza hanya memaparkan kandungannya kepada orang yang boleh membuka kedua-duanya.",
+    "acrossSynced_other": "{{count}} blok disegerakkan yang asal dan salinannya berakhir di ruang kerja yang berbeza hanya memaparkan kandungannya kepada orang yang boleh membuka kedua-duanya.",
     "cutLinkedViews_other": "{{count}} pangkalan data terpaut yang memaparkan pangkalan data merentas kedua-dua ruang kerja kehilangan sumber datanya.",
     "sharedFiles_other": "{{count}} fail yang juga digunakan oleh halaman lain kekal dalam ruang kerja ini.",
     "confirmAction": "Pindahkan",

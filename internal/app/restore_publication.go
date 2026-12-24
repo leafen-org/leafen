@@ -13,10 +13,11 @@ import (
 // extractedRoot's into the data folder. The data folder's own entry a work
 // folder is in (Leafen's own work folder, restoreDataRoot) stays put both
 // ways, and so do the folders named in mounted, whose content was placed
-// before (restore_mounted_folders.go).
+// before (restore_mounted_folders.go). The disk has extractedRoot's stored
+// files already.
 func publishRestoredDataRoot(dataRoot, extractedRoot, oldRoot string, synchronize func(string) error, mounted ...string) error {
 	stay := append(restoreWorkEntries(dataRoot, extractedRoot, oldRoot), mounted...)
-	if err := syncRestoredTree(extractedRoot, synchronize); err != nil {
+	if err := syncRestoredBeside(extractedRoot, synchronize); err != nil {
 		return err
 	}
 	if err := osutils.MoveDirContent(dataRoot, oldRoot, stay...); err != nil {

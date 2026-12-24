@@ -1,7 +1,7 @@
 {
-  "title": "May nangyaring mali.",
-  "detail": "Subukan muli. Kung paulit-ulit na nangyayari, iulat ito kasama ang reference sa ibaba.",
-  "reference": "Reperensya ng error: {{reference}}",
+  "title": "May naging problema.",
+  "detail": "Subukan muli. Kung paulit-ulit na nangyayari, i-report ito kasama ang reference sa ibaba.",
+  "reference": "Reference ng error: {{reference}}",
   "retry": "Subukan muli",
-  "report": "Iulat ang isyu"
+  "report": "I-report ang isyu"
 }

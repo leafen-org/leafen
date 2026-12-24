@@ -1,6 +1,7 @@
-// The right button's menu over an engine's document, drawn as the menu bar's (Lines.tsx), as the original's: it
-// opens where the button was pressed, and by ⌘⇧\ , Shift+F10 or the Menu key where the person is.
+// The right button's menu over an engine's document, drawn as the menu bar's (Lines.tsx): it opens where the
+// button was pressed, and by ⌘⇧\, Shift+F10 or the Menu key where the person is.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { fromStart } from "@leafen/shared-web/readingSides";
 import type { Kind } from "../../engine";
 import { t } from "../../i18n";
 import { onMac, pressed } from "../keys";
@@ -90,7 +91,7 @@ export function useContextMenu({ control, kind, here, page, onDo, again }: {
   if (!open) return null;
   return (
     <div ref={box} className={`context-menu ${kind ?? ""}`} onContextMenu={(event) => event.preventDefault()}>
-      <Lines key={`${open.x},${open.y}`} lines={open.lines} here={here} page={page} at={{ left: open.x, top: open.y }} label={t("context.menu")} pictures={open.tab ? undefined : pictures} quiet
+      <Lines key={`${open.x},${open.y}`} lines={open.lines} here={here} page={page} at={{ start: fromStart(open.x), top: open.y }} label={t("context.menu")} pictures={open.tab ? undefined : pictures} quiet
         onClose={() => setOpen(null)} onDo={(act) => (setOpen(null), onDo(act))} />
     </div>
   );

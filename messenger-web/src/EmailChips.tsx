@@ -1,15 +1,18 @@
-// The addresses people are invited by, as Slack's take them: each a chip with
-// the paper plane it goes by, made as a comma, a space or Enter ends one and
-// at once for pasted ones; Backspace in an empty box takes the last back.
-// The invite window has it, and the step after a new workspace is named.
+// The addresses people are invited by: each a chip with the paper plane it goes
+// by, made as a comma, a space or Enter ends one and at once for pasted ones;
+// taken out by the chips' keys (chipPick.ts). The invite window has it, and
+// the step after a new workspace is named.
 import type { KeyboardEvent } from "react";
 
+import { takesValues, typedValues, valuesSoFar } from "@leafen/shared-web/typedValues";
+
+import { useChipPick } from "./chipPick";
 import * as I from "./icons";
 import type { Words } from "./words";
 
 /** Addresses written in words, each apart. */
 export function splitAddresses(words: string): string[] {
-  return words.split(/[\s,;]+/).filter(Boolean);
+  return typedValues(words, "spaces", "semicolons");
 }
 
 export function EmailChips(props: {
@@ -24,19 +27,19 @@ export function EmailChips(props: {
 }) {
   const { t, chips, typing } = props;
   const type = (words: string) => {
-    const parts = words.split(/[\s,;]+/);
-    const last = parts.pop() ?? "";
-    if (parts.some(Boolean)) props.onChips([...chips, ...parts.filter((one, at) => one && !chips.includes(one) && parts.indexOf(one) === at)]);
+    const { ended, typing: last } = valuesSoFar(words, "spaces", "semicolons");
+    if (ended.length) props.onChips([...chips, ...ended.filter((one, at) => !chips.includes(one) && ended.indexOf(one) === at)]);
     props.onTyping(last);
   };
+  const keys = useChipPick(chips.length, (at) => props.onChips(chips.filter((_, other) => other !== at)));
   const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (keys.keys(event) || event.nativeEvent.isComposing) return;
     if (event.key === "Enter" && typing.trim()) (event.preventDefault(), type(`${typing},`));
-    else if (event.key === "Backspace" && !typing && chips.length > 0) (event.preventDefault(), props.onChips(chips.slice(0, -1)));
   };
   return (
     <span className="m-name-field m-chip-field m-invite-emails">
-      {chips.map((one) => (
-        <span key={one} className="m-chip">
+      {chips.map((one, at) => (
+        <span key={one} className="m-chip" {...keys.chip(at)}>
           <I.Send size={14} />
           {one}
           <button type="button" aria-label={t("close")} onClick={() => props.onChips(chips.filter((other) => other !== one))}><I.Close size={14} /></button>
@@ -47,7 +50,8 @@ export function EmailChips(props: {
         value={typing}
         aria-label={t("emailAddresses")}
         placeholder={chips.length === 0 ? props.placeholder : ""}
-        onChange={(event) => type(event.target.value)}
+        {...takesValues(type, props.onTyping)}
+        {...keys.words}
         onKeyDown={onKey}
       />
     </span>

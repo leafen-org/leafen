@@ -1,7 +1,7 @@
 {
   "aggregates": {
     "count": "Kiraan",
-    "countTasks": "Kiraan tugas",
+    "countTasks": "Kiraan tugasan",
     "count_values": "Kira nilai",
     "sum": "Jumlah",
     "average": "Purata",
@@ -20,7 +20,8 @@
     "percent_unchecked": "Peratus tidak ditanda",
     "earliest_date": "Tarikh terawal",
     "latest_date": "Tarikh terkini",
-    "date_range": "Julat tarikh"
+    "date_range": "Julat tarikh",
+    "value": "Nilai"
   },
   "chartAria": "Carta {{name}}",
   "chartType": "Jenis carta",
@@ -37,24 +38,25 @@
   "monthLabel": "{{month}} {{year}}",
   "noData": "Tiada data",
   "noDataInRange": "Tiada data kerana julat paksi",
-  "noGroupProperty": "Belum ada apa-apa untuk dicarta",
+  "noGroupProperty": "Belum ada apa-apa untuk dicartakan",
   "noGroupPropertyDesc": "Tambah sifat pilihan, status, orang, kotak semak, tarikh, nombor atau teks untuk mengumpulkan carta ini.",
   "total": "Jumlah",
   "donutCenterNames": {
     "sum": "Jumlah {{property}}",
     "average": "Purata {{property}}",
     "median": "Median {{property}}",
-    "min": "Terendah {{property}}",
-    "max": "Tertinggi {{property}}",
-    "unique": "Unik {{property}}"
+    "min": "{{property}} terendah",
+    "max": "{{property}} tertinggi",
+    "unique": "{{property}} unik"
   },
-  "unsupportedAggregateDesc": "{{aggregate}} tidak boleh dikira daripada {{property}}. Pilih properti atau pengiraan yang serasi.",
+  "unsupportedAggregateDesc": "{{aggregate}} tidak boleh dikira daripada {{property}}. Pilih sifat atau pengiraan yang serasi.",
   "unsupportedAggregateTitle": "Pengiraan carta ini tidak tersedia",
   "untitledProperty": "Tanpa tajuk",
   "xAxis": "Paksi X",
   "yAxis": "Paksi Y",
+  "scale": "Skala",
   "showAs": "Apa yang ditunjukkan",
-  "sortBy": "Susun mengikut",
+  "sortBy": "Isih mengikut",
   "omitZero": "Abaikan nilai sifar",
   "cumulative": "Kumulatif",
   "groupBy": "Kumpulkan mengikut",
@@ -88,8 +90,8 @@
   },
   "lineLimit": "Carta boleh memuatkan sehingga 10 garis rujukan.",
   "dashes": {
-    "dash": "Sengkang",
-    "solid": "Pejal"
+    "dash": "Putus-putus",
+    "solid": "Padu"
   },
   "style": "Gaya",
   "color": "Warna",
@@ -105,7 +107,7 @@
     "yellow": "Kuning",
     "green": "Hijau",
     "purple": "Ungu",
-    "teal": "Teal",
+    "teal": "Biru kehijauan",
     "orange": "Oren",
     "pink": "Merah jambu",
     "red": "Merah"
@@ -163,11 +165,11 @@
   "calculate": "Kira",
   "format": "Format",
   "numberFormat": "Format nombor",
-  "numberFormatFilter": "Tapis format nombor...",
+  "numberFormatFilter": "Tapis format nombor…",
   "decimals": "Tempat perpuluhan",
   "inherit": "Warisi",
   "defaultSetting": "Lalai",
-  "searchProperties": "Cari properti",
+  "searchProperties": "Cari sifat",
   "custom": "Tersuai",
   "none": "Tiada",
   "countAll": "Kira semua",
@@ -214,7 +216,6 @@
   "copyPng": "Salin sebagai PNG",
   "downloadPng": "Muat turun PNG",
   "downloadSvg": "Muat turun SVG",
-  "pictureCopied": "Carta disalin",
   "pictureFailed": "Tidak dapat menyimpan carta",
   "pictureFileName": "Carta",
   "editChart": "Edit carta",

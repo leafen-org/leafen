@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/benbjohnson/litestream"
 )
 
 // Restoring from the continuous replica: another server
@@ -27,6 +26,10 @@ import (
 //
 // There a replica whose server still sends to it comes back as a copy kept
 // apart, as --test always does, and --take-over takes it over all the same.
+//
+// A replica that lacks some of its files, or whose databases don't go to
+// their last changes, is put back only by whoever, told so, chooses to go
+// without them (replica_restore_lacks.go; --without-missing).
 
 // replicaSource is a place's replica opened to read.
 type replicaSource struct {
@@ -38,6 +41,10 @@ type replicaSource struct {
 	owner    *replicaOwner
 	// requestedBy is the administrator who asked to restore from it.
 	requestedBy string
+	// without has it put together without what it lacks, which is in lacks
+	// once it is, or once that stopped it (replica_restore_lacks.go).
+	without bool
+	lacks   *replicaLacks
 }
 
 // openReplicaSource opens the schedule's place to read its replica, through
@@ -124,34 +131,49 @@ func (source *replicaSource) describe(ctx context.Context, app core.App) adminis
 
 // assemble writes the replica's data folder into target: the database and
 // each service's file as of its last change, then every file of its list,
-// each checked. What Litestream notes as it reads goes to app's log
-// (readingReplica).
+// each checked. A replica that lacks some of it is errReplicaLacks, unless it
+// is put together without. What Litestream notes as it reads goes to app's
+// log (readingReplica).
 func (source *replicaSource) assemble(ctx context.Context, app core.App, target string) (int, int64, error) {
 	if !source.readable {
 		return 0, 0, errScheduledBackupPassword
 	}
-	replica := readingReplica(app, source.client(), dataDatabaseFile)
-	options := litestream.NewRestoreOptions()
-	options.OutputPath = filepath.Join(target, dataDatabaseFile)
-	options.IntegrityCheck = litestream.IntegrityCheckQuick
+	contents, err := readReplicaContents(source.store)
+	if err != nil {
+		return 0, 0, err
+	}
+	source.lacks = &replicaLacks{unsaid: contents == nil}
+	database := filepath.Join(target, dataDatabaseFile)
 	// Restored as a whole by litestream: its step shows, its bytes don't.
 	progress := backupProgressFrom(ctx)
 	progress.step(backupProgressStepDatabase, 0, 1)
-	if err := replica.Restore(ctx, options); err != nil {
+	reach, err := restoreReplicaDatabase(ctx, app, source.client(), dataDatabaseFile, database)
+	if err != nil {
+		return 0, 0, err
+	}
+	if err := source.lacks.asOfRestored(ctx, source.client(), dataDatabaseFile, contents, reach); err != nil {
 		return 0, 0, err
 	}
 	progress.done(0, 1)
 	// Each service's file as of its last change (replica_services.go).
-	services, serviceBytes, err := assembleReplicaServices(ctx, app, source.store, source.key, target)
+	services, serviceBytes, err := assembleReplicaServices(ctx, app, source.store, source.key, target, contents, source.lacks)
 	if err != nil {
 		return 0, 0, err
 	}
-	files, bytes, err := assembleReplicaFiles(source.store, scheduledBackupRootName, source.key, target, progress)
-	if err != nil {
+	if !source.lacks.restorable() {
+		return 0, 0, errReplicaLacks{source.lacks}
+	}
+	restoring := &replicaFilesRestoring{store: source.store, root: scheduledBackupRootName, key: source.key, spool: app.DataDir(), target: target,
+		progress: progress, without: source.without, lacks: source.lacks}
+	files, bytes, err := restoring.run(ctx)
+	if source.lacks.name(ctx, app, target); err != nil {
+		return 0, 0, err
+	}
+	if err := source.lacks.leave(target); err != nil {
 		return 0, 0, err
 	}
 	files, bytes = files+services, bytes+serviceBytes
-	if info, err := os.Stat(options.OutputPath); err == nil {
+	if info, err := os.Stat(database); err == nil {
 		bytes += info.Size()
 	}
 	return files, bytes, nil
@@ -167,7 +189,9 @@ func (source *replicaSource) takeOver(dataDir string, place string) error {
 		return err
 	}
 	return succeedReplicaOwner(source.store, dataDir, source.owner, replicaOwner{Origin: configuredPublicOrigin(),
-		KeyID: source.keyID, Since: time.Now().UnixMilli()}, func(holder *replicaHolder) { holder.Claimed = place })
+		KeyID: source.keyID, Since: time.Now().UnixMilli()}, func(holder *replicaHolder) {
+		holder.Claimed, holder.Aside = place, source.lacks.aside(time.Now())
+	})
 }
 
 // requestReplicaRestore puts the place's replica together beside the data,
@@ -229,6 +253,7 @@ func requestReplicaRestore(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupInputInvalid, "The restore request is not valid.")
 	}
+	source.without = input.WithoutMissing
 	// A key's call asks its person once the replica is there and opens
 	// (user_key_acting_ask.go); whether it can be put together shows only as
 	// it is.
@@ -264,7 +289,7 @@ func requestReplicaRestore(event *core.RequestEvent) error {
 			var refusal replicaRestoreRefusal
 			if errors.As(err, &refusal) {
 				message = strings.TrimSuffix(refusal.message, ".")
-				if refusal.cause == nil {
+				if refusal.saidWhole() {
 					// The refusal says why itself.
 					reason = ""
 				}
@@ -300,8 +325,11 @@ func (refusal replicaRestoreRefusal) Error() string { return refusal.message }
 
 func (refusal replicaRestoreRefusal) Unwrap() error { return refusal.cause }
 
-// saidWhole is a refusal without a cause: its message is all of why.
-func (refusal replicaRestoreRefusal) saidWhole() bool { return refusal.cause == nil }
+// saidWhole is a refusal without a cause, or for what the replica lacks: its
+// message is all of why.
+func (refusal replicaRestoreRefusal) saidWhole() bool {
+	return refusal.cause == nil || errors.As(refusal.cause, &errReplicaLacks{})
+}
 
 // stageReplicaRestore puts the replica together beside the data, takes it
 // over and leaves the note the next start follows; with a watch, not from a
@@ -316,6 +344,10 @@ func stageReplicaRestore(ctx context.Context, app core.App, source *replicaSourc
 	}
 	if _, _, err := source.assemble(ctx, app, staged); err != nil {
 		_ = dropRestoreFolder(staged)
+		var lacking errReplicaLacks
+		if errors.As(err, &lacking) {
+			return replicaRestoreRefusal{http.StatusUnprocessableEntity, errorCodeReplicaIncomplete, lacking.message(), err}
+		}
 		if !damagedBackup(err) {
 			// What its place or this server said is told from the cause.
 			return replicaRestoreRefusal{http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err}
@@ -352,7 +384,7 @@ func stageReplicaRestore(ctx context.Context, app core.App, source *replicaSourc
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: replicaRestoreName(now),
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true,
-		RequestedBy: source.requestedBy,
+		RequestedBy: source.requestedBy, Without: source.lacks.project(), filesSettled: true,
 	}); err != nil {
 		_ = dropRestoreFolder(staged)
 		return replicaRestoreRefusal{http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err}

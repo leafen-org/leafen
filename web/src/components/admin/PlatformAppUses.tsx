@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlatformUseNamed } from "./platformAppsApi";
-import styles from "./AdministratorApps.module.css";
+import type { PlatformAskedItem } from "./platformAskedApi";
+import { useAskedWords } from "@/lib/useAskedWords";
+import { askedPieces, askedText } from "../../../../shared-web/src/askedWords";
 import reviewStyles from "./AppPackageReviewDialog.module.css";
 
 type Use = PlatformUseNamed;
@@ -14,28 +17,30 @@ export function platformUseText(use: Use, t: Translate): string {
 
 /**
  * What an app on the app platform does as the people at it — each service it
- * uses and how far, one a line, what is new against the version installed
- * marked — and that each person lets it the first time they open it.
+ * uses and how far, a line each with what the service says of it, `marks`
+ * beside it — and that each person lets it the first time they open it.
  */
-export function PlatformAppUses({ uses, was, outside }: { uses: readonly Use[]; was?: readonly Use[]; outside?: boolean }) {
+export function PlatformAppUses({ uses, items, marks }: { uses: readonly Use[]; items: readonly PlatformAskedItem[]; marks(item: PlatformAskedItem): ReactNode }) {
   const { t } = useTranslation("serverConsole");
-  // An app that reaches outside does more than keep its own data, which the lines after say.
-  if (!uses.length) return <p className={styles.note} data-platform-app-uses="none">{t(outside ? "apps.platform.usesNoService" : "apps.platform.usesNothing")}</p>;
-  const fresh = (use: Use) => was !== undefined && !was.some((each) => each.service === use.service && (each.may === use.may || each.may === "change"));
+  const words = useAskedWords();
+  const says = (use: Use) => {
+    const said = askedPieces(use.saysMeans, words);
+    return said ? askedText(said) : use.says;
+  };
   return (
     <>
-      <div className={styles.permissionsTitle}>{t("apps.platform.usesTitle")}</div>
-      <ul className={styles.note} data-platform-app-uses>
-        {uses.map((use) => (
-          <li key={use.service}>
+      {items.map((item) => {
+        const use = uses.find((each) => each.service === item.key) ?? { service: item.key, may: item.does === "change" ? "change" as const : "read" as const, title: item.name };
+        return (
+          <li key={item.key} data-platform-app-review-ask="uses">
             {platformUseText(use, t)}
             {use.here === false ? ` · ${t("apps.platform.serviceGone")}` : ""}
-            {fresh(use) ? <span className={reviewStyles.added}>{t("apps.platform.fresh")}</span> : null}
-            {use.says ? <span className={reviewStyles.agentText}>{use.says}</span> : null}
+            {marks(item)}
+            {use.says ? <span className={reviewStyles.agentText}>{says(use)}</span> : null}
           </li>
-        ))}
-      </ul>
-      <p className={styles.note}>{t("apps.platform.usesNote")}</p>
+        );
+      })}
+      <li>{t("apps.platform.usesNote")}</li>
     </>
   );
 }

@@ -1,0 +1,79 @@
+diff --git a/crates/ui-egui/src/app/fonts.rs b/crates/ui-egui/src/app/fonts.rs
+index 4359c6d..79e8c33 100644
+--- a/crates/ui-egui/src/app/fonts.rs
++++ b/crates/ui-egui/src/app/fonts.rs
+@@ -96,6 +96,33 @@ pub fn install_ui_fonts(ctx: &egui::Context, lang: Lang) -> Stack {
+     stack
+ }
+ 
++/// The scripts whose letters join each other or are written from the right, each by a letter of it and the plain face it
++/// is best read in at the interface's sizes. A web build embeds no face of them (`build.rs`), and a browser draws what no
++/// face has one letter at a time: Arabic came apart, each letter in the shape it has alone.
++#[cfg(any(test, target_arch = "wasm32"))]
++const JOINED: [(&str, char, &str); 2] = [("Arab", 'ع', "Noto Sans Arabic"), ("Hebr", 'א', "Noto Sans Hebrew")];
++
++/// Lends the interface the document's faces for the scripts [`JOINED`] that `faces`, its own, have none of: one a page
++/// hands over with a file, or for its person's language, draws them in the windows and the comment cards as on the page.
++#[cfg(any(test, target_arch = "wasm32"))]
++pub(crate) fn lend_joined_scripts(ctx: &egui::Context, db: &wordcraft_fonts::FontDb, faces: &[EmbeddedFace]) {
++    use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
++    let families: Vec<egui::FontFamily> = ctx.fonts(|fonts| fonts.definitions().families.keys().cloned().collect());
++    for (_, letter, plain) in JOINED.into_iter().filter(|(script, ..)| !faces.iter().any(|f| f.has_script(script))) {
++        for bold in [false, true] {
++            let face = db.face(plain, if bold { "Bold" } else { "Regular" });
++            let found = Some(face).filter(|f| f.named(plain) && f.covers(letter)).or_else(|| db.fallback_styled(letter, u32::MAX, bold, false));
++            let Some(face) = found.filter(|f| f.covers(letter)) else { continue };
++            let theirs = |family: &&egui::FontFamily| matches!(family, egui::FontFamily::Name(name) if name.contains("bold")) == bold;
++            let families =
++                families.iter().filter(theirs).map(|family| InsertFontFamily { family: family.clone(), priority: FontPriority::Lowest }).collect();
++            let mut data = egui::FontData::from_owned(face.data().to_vec());
++            data.index = face.index();
++            ctx.add_font(FontInsert::new(&format!("document {} {} {}", face.family, face.style, face.id()), data, families));
++        }
++    }
++}
++
+ impl WordApp {
+     /// Fonts were added or removed (a command, the web shell loading stored fonts): lay out
+     /// again and refresh the font lists and their previews.
+@@ -108,6 +135,8 @@ impl WordApp {
+         self.font_generation = generation;
+         self.session.relayout();
+         self.previews.fonts_changed();
++        #[cfg(target_arch = "wasm32")]
++        lend_joined_scripts(ctx, db, CRAFT_FONTS);
+         ctx.request_repaint();
+     }
+ }
+@@ -120,6 +149,31 @@ mod tests {
+ 
+     use super::*;
+ 
++    /// Without a face of its own for Arabic, the interface draws it in one the document's fonts have, its letters joined:
++    /// each was drawn alone, in the shape it has by itself.
++    #[test]
++    fn arabic_of_a_web_build_is_drawn_joined() {
++        let ctx = egui::Context::default();
++        let font = egui::FontId::proportional(20.0);
++        let wide = |text: &str| {
++            let mut width = 0.0;
++            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
++                width = ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), font.clone(), egui::Color32::BLACK)).size().x;
++            });
++            out.textures_delta.clear();
++            width
++        };
++        wide("a");
++        let Some(arabic) = CRAFT_FONTS.iter().find(|f| f.has_script("Arab")) else { return };
++        let db = wordcraft_fonts::FontDb::with_font_dirs(Vec::new());
++        db.add_font(arabic.bytes.to_vec());
++        super::lend_joined_scripts(&ctx, &db, &[]);
++        // Lam and alef are one sign together, half as wide as the two.
++        let (lam, alef, joined) = (wide("ل"), wide("ا"), wide("لا"));
++        assert!(lam > 0.0 && alef > 0.0, "drawn at all: {lam}, {alef}");
++        assert!((joined - lam - alef).abs() > 1.0, "lam and alef joined take {joined}, alone {lam} and {alef}");
++    }
++
+     /// A name in every script the app ships must draw in the window caption, comments and the
+     /// recent list, which use the interface faces.
+     #[test]

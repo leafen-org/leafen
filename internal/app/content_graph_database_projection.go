@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -79,13 +78,13 @@ func applyDatabaseRecordMutation(
 		case graphOperationKindDeleteDataSource:
 			err = deleteDatabaseSourceRecord(app, owner, workspaceID, pageID, operation.DataSourceDeletion.ID)
 		case graphOperationKindUpsertView:
-			err = writeDatabaseViewRecord(app, doc, owner, workspaceID, pageID, actorID, *operation.View, now)
+			err = writeDatabaseViewSettlingFiles(app, doc, owner, workspaceID, pageID, actorID, *operation.View, now)
 		case graphOperationKindDeleteView:
 			err = deleteDatabaseContainerViewProjection(
 				app, owner, workspaceID, pageID, operation.ViewDeletion.ID,
 			)
 		case graphOperationKindUpsertProperty:
-			err = writeDatabasePropertyRecordFound(app, owner, workspaceID, pageID, *operation.Property, now)
+			err = writeDatabasePropertyRecordFound(app, owner, workspaceID, pageID, actorID, *operation.Property, now)
 		case graphOperationKindDeleteProperty:
 			err = deleteDatabasePropertyRecord(app, owner, workspaceID, pageID, operation.PropertyDeletion.ID)
 		case graphOperationKindUpsertRow:
@@ -107,28 +106,6 @@ func applyDatabaseRecordMutation(
 		}
 	}
 	return rowWrites.settle(app)
-}
-
-// databaseRowCreatedClock is the last created time a row took.
-var databaseRowCreatedClock struct {
-	sync.Mutex
-	last int64
-}
-
-// databaseRowCreatedAt is the created time a row made at now takes: now, or
-// a millisecond after the row made before it when that one took now or later.
-// Each row takes a time of its own in the order rows are made, so the rows
-// of one change — a CSV's import or merge, an export's database, pasted or
-// copied rows — show newest first in its reverse order (rows merged from a
-// CSV show in its reverse order where a view has not placed them, and a new
-// view of a CSV's database shows its rows last first), not in the order of
-// their IDs.
-func databaseRowCreatedAt(now int64) int64 {
-	databaseRowCreatedClock.Lock()
-	defer databaseRowCreatedClock.Unlock()
-	at := max(now, databaseRowCreatedClock.last+1)
-	databaseRowCreatedClock.last = at
-	return at
 }
 
 func writeDatabaseSourceRecord(
@@ -382,12 +359,14 @@ func writeDatabaseRowRecord(
 	if claimed {
 		return graphInputError(errorCodeGraphReferenceInvalid, "This ID is already used by a page.")
 	}
-	// A row made here takes a created time of its own (databaseRowCreatedAt):
-	// the rows one change makes keep its order in the views that show the
-	// newest first.
+	// A row made here takes a place of its own in the order rows are made
+	// (database_row_made_order.go): the rows one change makes keep its order
+	// in the views that show the newest first.
 	rowNow := now
 	if created {
-		rowNow = databaseRowCreatedAt(now)
+		if rowNow = nextDatabaseRowMadeOrder(now); rowNow > now {
+			rowWrites.madeAhead(row.ID, now)
+		}
 	}
 	historyChanged, err := beginDatabaseRowValueHistory(app, row, knownNew, fact)
 	if err != nil {
@@ -396,16 +375,16 @@ func writeDatabaseRowRecord(
 	childCountExpression := `(SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[owner]] = {:owner}
 		AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:sourceId}
 		AND [[subitem_parent_id]] = {:id})`
-	// The system's own rewrite of an existing row leaves when and by whom it
-	// was last edited — ID numbering, type conversion and relation mirroring
-	// alike.
+	// The system's own rewrite of an existing row (ID numbering, type conversion, relation mirroring) leaves when and by whom it was last
+	// edited, and so the rows it goes under and comes from.
 	keepEditStamps := preserveEditStamps && !created
-	updatedExpression := "excluded.[[updated]]"
+	updatedExpression, parentUpdatedExpression := "excluded.[[updated]]", "{:now}"
 	if keepEditStamps {
 		// The time its page shows stays, a later body edit's or Notion's an import gave it (notion_import_row_stamps.go), as the rows'
 		// trigger copies the row's onto its page (database_row_page_schema.go); the row's own, later, moved a run again's rows on (2026-11-24).
 		updatedExpression = `COALESCE((SELECT [[kept]].[[updated]] FROM {{leafen_database_row_pages}} [[kept]]
 			WHERE [[kept]].[[row_id]] = {{leafen_database_rows}}.[[id]]), {{leafen_database_rows}}.[[updated]])`
+		parentUpdatedExpression = updatedExpression
 	}
 	if _, err := preparedQuery(app, fmt.Sprintf(`
 		INSERT INTO {{leafen_database_rows}}
@@ -435,7 +414,7 @@ func writeDatabaseRowRecord(
 		if oldParentID != "" {
 			if _, err := app.DB().NewQuery(`
 				UPDATE {{leafen_database_rows}}
-				SET [[subitem_child_count]] = MAX(0, [[subitem_child_count]] - 1), [[updated]] = {:now}
+				SET [[subitem_child_count]] = MAX(0, [[subitem_child_count]] - 1), [[updated]] = ` + parentUpdatedExpression + `
 				WHERE [[id]] = {:parentId} AND [[owner]] = {:owner} AND [[page_id]] = {:pageId}
 			`).Bind(dbx.Params{
 				"parentId": oldParentID, "owner": owner, "pageId": pageID, "now": now,
@@ -446,7 +425,7 @@ func writeDatabaseRowRecord(
 		if subitemParentID != "" {
 			if _, err := app.DB().NewQuery(`
 				UPDATE {{leafen_database_rows}}
-				SET [[subitem_child_count]] = [[subitem_child_count]] + 1, [[updated]] = {:now}
+				SET [[subitem_child_count]] = [[subitem_child_count]] + 1, [[updated]] = ` + parentUpdatedExpression + `
 				WHERE [[id]] = {:parentId} AND [[owner]] = {:owner} AND [[page_id]] = {:pageId}
 			`).Bind(dbx.Params{
 				"parentId": subitemParentID, "owner": owner, "pageId": pageID, "now": now,

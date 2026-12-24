@@ -1,9 +1,10 @@
-// Slack's window from the setup card's "워크스페이스 로고 추가": the
-// workspace's icon now, a file picked for it, what makes a good one, and
-// Save — the picture the server takes is the workspace's at once
-// (admin.teams.settings.setIcon, as the workspace's own details set it).
+// The window from the setup card's "워크스페이스 로고 추가": the workspace's
+// icon now, a file picked for it, what makes a good one, and Save — the picture
+// the server takes is the workspace's at once (admin.teams.settings.setIcon, as
+// the workspace's own details set it).
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { teamHere } from "./address";
 import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
@@ -25,6 +26,7 @@ export function SetupLogo({ t, workspace, onClose }: { t: Words; workspace: stri
     if (tooHeavy(file)) return setWhy(t("why_too_large"));
     setSaving(true);
     const form = new FormData();
+    form.append("team_id", teamHere());
     form.append("image", file);
     const answer = await callMethod("admin.teams.settings.setIcon", form);
     setSaving(false);

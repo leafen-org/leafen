@@ -8,7 +8,7 @@
   "pin": "釘選",
   "unpin": "取消釘選",
   "duplicate": "建立副本",
-  "openOnWeb": "在網頁上打開",
+  "openOnWeb": "在網頁上開啟",
   "close": "關閉",
   "closeOthers": "關閉所有其他分頁",
   "reopen": "重新開啟已關閉的分頁",
@@ -18,7 +18,7 @@
   "saving": "儲存中",
   "unread_other": "{{count}} 則未讀",
   "offline": "離線 · 你寫的內容在這台電腦上",
-  "failed": "無法連接到伺服器",
+  "failed": "無法連線到伺服器",
   "again": "重新嘗試",
   "asks": {
     "keep": "保持開啟",
@@ -35,12 +35,12 @@
     "unsaved": {
       "title": "這裡有內容尚未儲存",
       "detail": "關閉分頁後就會遺失。",
-      "close": "放棄並關閉"
+      "close": "捨棄並關閉"
     },
     "ending": {
       "title": "這裡有內容尚未儲存",
       "detail": "結束應用程式後就會遺失。",
-      "close": "放棄並結束"
+      "close": "捨棄並結束"
     }
   }
 }

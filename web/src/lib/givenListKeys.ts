@@ -1,4 +1,4 @@
-import type { SwitcherKeyIssued, SwitcherKeyList } from "@/authWire.generated";
+import type { SwitcherKeyIssued, SwitcherKeyIssueInput, SwitcherKeyList } from "@/authWire.generated";
 import type { Session } from "@/types";
 import { loadSession, otherSessions, renewOtherSession, renewSessionToken, sameSessionSignIn } from "./authSessionStore";
 import { isPackagedClient } from "./packagedClient";
@@ -9,15 +9,19 @@ import { serverIdentity, serverOrigin } from "./serverOrigin";
 // signed in on this page, a page a server serves: one for each of its
 // accounts and each other server it knows, kept here so that going to that
 // server's page hands over every account's (switcherLists.ts), and that
-// server's switcher lists each account signed in here. A key is given only
-// where none is out for that account and that server's pages: giving one
-// again takes back the one they hold, and every copy of it. One taken back
-// while its account stays signed in here — in Settings > Server accounts —
-// is not given again; the person allows it again by adding this server
-// there anew. The app asks each server with the sign-ins it keeps instead.
-// Every key given is kept, however many accounts and servers: one let go
-// would read as none out, and that server's pages would never get that
-// account's key again (one is out already).
+// server's switcher lists each account signed in here. A key is this
+// browser's sign-in's, on its server too: the person's other computers have
+// their own for the same two servers, and giving or taking back one here
+// leaves theirs. One is given only where this browser has none out for that
+// account and that server's pages, as giving it again ends the one they
+// hold, and every copy of it. One taken back while its account stays signed
+// in here — in Settings > Server accounts — is not given again; the person
+// allows it again by adding this server there anew, in that account. As the
+// two servers are connected, every account's goes at once (giveListKeysTo),
+// so the page the person comes back to lists them all. The app asks each
+// server with the sign-ins it keeps instead. Every key given is kept,
+// however many accounts and servers: one let go would be given again, the
+// one those pages hold ending with it.
 
 const GIVEN_KEY = "leafen:v2:given-list-keys";
 // What was last asked for and when, so a page loaded again soon after asks nothing.
@@ -29,14 +33,14 @@ const ASK_WAIT_MS = 15_000;
 // A key is kept here the moment its answer comes, and the asking is marked
 // before it goes: a page that leaves meanwhile — to another server, closed or
 // loaded again — keeps what was given before it, and the next page gives
-// again the one whose answer it missed, which the server holds for no page.
-const CLOCK_SLACK_MS = 60_000;
+// again the one whose answer it missed, which no page holds.
 
 /**
  * A key given, or one taken back since (`withheld`, its key gone), which isn't
  * given again; or one asked for at `asked` whose answer was not kept yet.
+ * `login` is the sign-in it belongs to, "" for one kept before keys had one.
  */
-type Given = { user: string; holder: string; key: string; id: string; withheld?: true; asked?: number };
+type Given = { user: string; holder: string; key: string; id: string; login: string; withheld?: true; asked?: number };
 
 function store(): Storage | null {
   try {
@@ -53,9 +57,10 @@ function stored(): Given[] {
     return parsed.flatMap((item: Partial<Given> | null): Given[] => {
       if (typeof item?.user !== "string" || !item.user || typeof item.id !== "string") return [];
       if (serverProfileId(typeof item.holder === "string" ? item.holder : "") !== item.holder) return [];
-      if (item.withheld === true) return [{ user: item.user, holder: item.holder, key: "", id: item.id, withheld: true }];
-      if (typeof item.asked === "number") return [{ user: item.user, holder: item.holder, key: "", id: item.id, asked: item.asked }];
-      return validListKey(item.key) ? [{ user: item.user, holder: item.holder, key: item.key, id: item.id }] : [];
+      const given = { user: item.user, holder: item.holder, key: "", id: item.id, login: typeof item.login === "string" ? item.login : "" };
+      if (item.withheld === true) return [{ ...given, withheld: true }];
+      if (typeof item.asked === "number") return [{ ...given, asked: item.asked }];
+      return validListKey(item.key) ? [{ ...given, key: item.key }] : [];
     });
   } catch {
     return [];
@@ -70,24 +75,31 @@ function save(given: Given[]): void {
   }
 }
 
-/** Keeps a key this server gave the pages at `holder` for an account here, in place of one given them before. */
-export function keepGivenKey(user: string, holder: string, issued: SwitcherKeyIssued): void {
+/** Keeps a key this server gave the pages at `holder` for an account signed in here, in place of one given them before. */
+export function keepGivenKey(session: Session, holder: string, issued: SwitcherKeyIssued): void {
   const server = serverProfileId(holder);
+  const user = session.user.id;
   if (!server || !user || !validListKey(issued.key)) return;
   save([...stored().filter((given) => given.user !== user || given.holder !== server),
-    { user, holder: server, key: issued.key, id: issued.entry.id }]);
+    { user, holder: server, key: issued.key, id: issued.entry.id, login: session.sessionId ?? "" }]);
+}
+
+/** What asks for a key for the pages at `holder`, naming the one this browser gave them before, which it takes the place of. */
+export function keyAsking(user: string, holder: string): string {
+  const server = serverProfileId(holder);
+  const before = stored().find((given) => given.user === user && given.holder === server && given.key);
+  return JSON.stringify({ holder, ...(before ? { replaces: before.id } : {}) } satisfies SwitcherKeyIssueInput);
+}
+
+/** The IDs of the keys this browser gave for an account signed in here. */
+export function givenKeyIds(user: string): Set<string> {
+  return new Set(stored().filter((given) => given.user === user && given.key).map((given) => given.id));
 }
 
 // Marks a key asked for before the asking goes, so a page that leaves before its answer leaves a mark (above).
 function markAsked(user: string, holder: string): void {
   save([...stored().filter((given) => given.user !== user || given.holder !== holder || !given.asked),
-    { user, holder, key: "", id: `asked:${user}:${holder}`, asked: Date.now() }]);
-}
-
-// Whether the key out for a holder is the one asked for at `asked` whose answer was missed: made from the asking
-// until the asking gave up, give or take the two clocks' difference. Made at another time, it is another browser's.
-function answerMissed(asked: number, made: number): boolean {
-  return made >= asked - CLOCK_SLACK_MS && made <= asked + ASK_WAIT_MS + CLOCK_SLACK_MS;
+    { user, holder, key: "", id: `asked:${user}:${holder}`, login: "", asked: Date.now() }]);
 }
 
 /** Forgets the keys given for an account as it signs out here: signed in again, it is given anew. */
@@ -139,13 +151,118 @@ async function keysOut(session: Session): Promise<SwitcherKeyList | null> {
 // The key given; "refused" where the server answered without one; null where no answer came.
 async function give(session: Session, holder: string): Promise<SwitcherKeyIssued | "refused" | null> {
   try {
-    const response = await askAs(session, "/account/switcher-keys", { method: "POST", body: JSON.stringify({ holder }) });
+    const response = await askAs(session, "/account/switcher-keys", { method: "POST", body: keyAsking(session.user.id, holder) });
     if (!response.ok) return "refused";
     const issued = await response.json() as SwitcherKeyIssued | null;
     return issued && validListKey(issued.key) ? issued : "refused";
   } catch {
     return null;
   }
+}
+
+/** Whether this server gives other servers' pages lists at all, as far as it answers: its administrator can turn them off. */
+export async function listsSharedHere(): Promise<boolean> {
+  const active = loadSession();
+  return !active || (await keysOut(active))?.enabled !== false;
+}
+
+type Listed = SwitcherKeyList["keys"];
+
+/** The key this sign-in gave the pages at `holder`, among those out. */
+function outHere(keys: Listed, holder: string): Listed[number] | undefined {
+  return keys.find((key) => key.here && serverProfileId(key.holder) === holder);
+}
+
+/**
+ * How a key kept here stands among those its account has out: "here", with
+ * the sign-in here; "ours", out with none or an earlier sign-in of this
+ * browser; "withheld", taken back by the person as the sign-in that gave it
+ * goes on; or "gone" with the sign-in that gave it, ended from elsewhere —
+ * or, kept before keys had a sign-in, given anew in its place by another
+ * browser then.
+ */
+function standing(entry: Given, keys: Listed, session: Session): "here" | "ours" | "withheld" | "gone" {
+  const out = keys.find((key) => key.id === entry.id);
+  if (out) return out.here ? "here" : "ours";
+  const taken = entry.login ? entry.login === session.sessionId : !keys.some((key) => serverProfileId(key.holder) === entry.holder);
+  return taken ? "withheld" : "gone";
+}
+
+// Puts an account's sign-in here on a key this browser gave before it. Whether the server took it.
+async function putLoginOn(session: Session, entry: Given): Promise<boolean> {
+  try {
+    if (!(await askAs(session, `/account/switcher-keys/${encodeURIComponent(entry.id)}`, { method: "PUT" })).ok) return false;
+  } catch {
+    return false;
+  }
+  save(stored().map((given) => given.id === entry.id ? { ...given, login: session.sessionId ?? "" } : given));
+  return true;
+}
+
+/** The key this browser gave the pages at `holder` for an account signed in here, where it still reads; else "". */
+export async function givenKeyOut(session: Session, holder: string): Promise<string> {
+  const server = serverProfileId(holder);
+  const kept = stored().find((given) => given.user === session.user.id && given.holder === server && given.key);
+  if (!kept) return "";
+  const out = await keysOut(session);
+  return out?.enabled && out.keys.some((key) => key.id === kept.id) ? kept.key : "";
+}
+
+/**
+ * Hands the keys this browser gave for an account on to its new sign-in here,
+ * before the one it takes the place of ends, its keys with it.
+ */
+export async function handGivenKeysOn(session: Session): Promise<void> {
+  await Promise.all(stored().filter((given) => given.user === session.user.id && given.key && given.login !== session.sessionId)
+    .map((given) => putLoginOn(session, given)));
+}
+
+// Gives an account's key for the pages at `holder`, kept as it comes, so a page that leaves before the round ends
+// keeps it; with no answer, the mark asks again. Answers whether the server refused.
+async function giveAndKeep(session: Session, holder: string): Promise<boolean> {
+  markAsked(session.user.id, holder);
+  const issued = await give(session, holder);
+  if (issued && issued !== "refused") keepGivenKey(session, holder, issued);
+  return issued === "refused";
+}
+
+/**
+ * The accounts signed in here whose lists the pages at `holder` get as the
+ * person connects the two servers: the one used now first, and each other
+ * whose key for them the person hasn't taken back.
+ */
+export function accountsToGive(holder: string): Session[] {
+  const server = serverProfileId(holder);
+  const withheld = new Set(stored().filter((given) => given.holder === server && given.withheld).map((given) => given.user));
+  const active = loadSession();
+  return signedIn().filter((session) => session.user.id === active?.user.id || !withheld.has(session.user.id));
+}
+
+/**
+ * As the person connects this server and the one at `holder`: `own` gives
+ * the key of the account they use, and beside it each other account signed
+ * in here gives its own where this browser gave the pages there none — or,
+ * `allowed` by the person just now, where it doesn't know the one it gave. A
+ * key the person took back is not given again. Answers what `own` did.
+ */
+export async function giveListKeysTo(holder: string, allowed: boolean, own: () => Promise<string>): Promise<string> {
+  const server = serverProfileId(holder);
+  const active = loadSession()?.user.id;
+  let given = "";
+  const others = accountsToGive(holder).filter((session) => session.user.id !== active);
+  await oneTabAtATime(async () => {
+    const [key] = await Promise.all([own(), ...others.map(async (session) => {
+      const out = await keysOut(session);
+      if (!out?.enabled) return;
+      const user = session.user.id;
+      const kept = stored().find((entry) => entry.user === user && entry.holder === server);
+      if (kept?.withheld || (kept?.key && standing(kept, out.keys, session) !== "gone")) return;
+      if (!allowed && !kept?.asked && outHere(out.keys, server)) return;
+      await giveAndKeep(session, server);
+    })]);
+    given = key;
+  });
+  return given;
 }
 
 let settling: Promise<void> | null = null;
@@ -174,8 +291,9 @@ export function givenKeysSettling(): Promise<void> | null {
 
 /**
  * Gives the other servers' pages this page knows a key for each account
- * signed in here that they hold none of yet, and forgets those given for
- * accounts signed out here or servers no longer listed, or since taken back.
+ * signed in here that this browser gave them none of yet, puts the sign-in
+ * here on those given before it, and forgets those given for accounts signed
+ * out here, or since taken back or ended.
  */
 export function giveListKeys(force = false): Promise<void> {
   if (typeof window === "undefined" || isPackagedClient()) return Promise.resolve();
@@ -183,7 +301,7 @@ export function giveListKeys(force = false): Promise<void> {
   const self = serverIdentity();
   const accounts = signedIn();
   const servers = listProfiles().map((profile) => profile.id).filter((id) => id !== self && id !== LOCAL_PROFILE_ID);
-  const asking = `${accounts.map((session) => session.user.id).sort().join(" ")}|${servers.sort().join(" ")}`;
+  const asking = `${accounts.map((session) => `${session.user.id}:${session.sessionId ?? ""}`).sort().join(" ")}|${servers.sort().join(" ")}`;
   const before = lastAsked();
   // An answer missed asks again at once.
   const missed = stored().some((given) => given.asked);
@@ -196,8 +314,10 @@ export function giveListKeys(force = false): Promise<void> {
   settling = oneTabAtATime(async () => {
     const users = new Set(accounts.map((session) => session.user.id));
     const before = stored();
-    // Accounts signed out here and servers no longer listed leave nothing behind: one signed in again is given anew.
-    const dropped = new Set(before.filter((entry) => !users.has(entry.user) || !servers.includes(entry.holder)).map((entry) => entry.id));
+    // Accounts signed out here leave nothing behind: one signed in again is given anew. Nor do servers no longer
+    // listed, but for a key still out: connected again, it goes along — given anew it would take that one's place.
+    const dropped = new Set(before.filter((entry) => !users.has(entry.user) || (!entry.key && !servers.includes(entry.holder)))
+      .map((entry) => entry.id));
     const withheld = new Set<string>();
     for (const session of accounts) {
       const out = await keysOut(session);
@@ -205,7 +325,11 @@ export function giveListKeys(force = false): Promise<void> {
       if (!out) continue;
       const user = session.user.id;
       for (const entry of before) {
-        if (entry.user === user && entry.key && !dropped.has(entry.id) && !out.keys.some((key) => key.id === entry.id)) withheld.add(entry.id);
+        if (entry.user !== user || dropped.has(entry.id)) continue;
+        const stands = entry.key ? standing(entry, out.keys, session) : "here";
+        if (stands === "ours") await putLoginOn(session, entry);
+        else if (stands === "withheld" && servers.includes(entry.holder)) withheld.add(entry.id);
+        else if (stands !== "here") dropped.add(entry.id);
       }
       if (!out.enabled) {
         for (const entry of before) if (entry.user === user && entry.asked) dropped.add(entry.id);
@@ -214,23 +338,15 @@ export function giveListKeys(force = false): Promise<void> {
       for (const holder of servers) {
         const kept = before.find((entry) => entry.user === user && entry.holder === holder && !dropped.has(entry.id));
         if (kept && !kept.asked) continue;
-        // One is out already, given in another browser or before keys were kept here: it is left where it is —
-        // but the one this browser asked for and missed the answer of is given again, taking that one back.
-        const held = out.keys.find((key) => serverProfileId(key.holder) === holder);
-        if (held && !(kept?.asked && answerMissed(kept.asked, held.createdAt))) {
-          if (kept) dropped.add(kept.id);
-          continue;
-        }
-        markAsked(user, holder);
-        const issued = await give(session, holder);
-        // Kept as it comes, so a page that leaves before the round ends keeps it; with no answer, the mark asks again.
-        if (issued === "refused") dropped.add(`asked:${user}:${holder}`);
-        else if (issued) keepGivenKey(user, holder, issued);
+        // This sign-in gave one already, by a page that kept none of it: it is left where it is — but the one this
+        // browser asked for and missed the answer of is given again, taking that one's place.
+        if (!kept?.asked && outHere(out.keys, holder)) continue;
+        if (await giveAndKeep(session, holder)) dropped.add(`asked:${user}:${holder}`);
       }
     }
     // What a connection kept meanwhile (keepGivenKey) stays beside these.
     save(stored().filter((entry) => !dropped.has(entry.id))
-      .map((entry): Given => withheld.has(entry.id) ? { user: entry.user, holder: entry.holder, key: "", id: entry.id, withheld: true } : entry));
+      .map((entry): Given => withheld.has(entry.id) ? { ...entry, key: "", withheld: true } : entry));
   }).catch(() => undefined).finally(() => { settling = null; });
   return settling;
 }

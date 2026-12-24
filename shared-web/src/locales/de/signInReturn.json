@@ -1,0 +1,12 @@
+{
+  "title": "Konto verbinden",
+  "body": "Dein Konto bei {service} mit dem Leafen von {name} verbinden",
+  "app": "Die App {app} wird dieses Konto verwenden.",
+  "help": "Klicke nur auf „Verbinden“, wenn du das selbst gestartet hast. Wenn der Name nicht deiner ist, klicke auf „Abbrechen“.",
+  "connect": "Verbinden",
+  "cancel": "Abbrechen",
+  "trialTitle": "Anmeldung testen",
+  "trialBody": "{name} anzeigen, was {service} über dich mitteilt",
+  "trialHelp": "Klicke nur auf „Anzeigen“, wenn du diese Anmeldung selbst testest. Wenn der Name nicht deiner ist, klicke auf „Abbrechen“.",
+  "trialConnect": "Anzeigen"
+}

@@ -1,5 +1,5 @@
 import { cutNumberText, joinNumberText, SHOWN_DECIMALS } from "@/lib/numberText";
-import { compactCurrencyText, formatNumberValue, numberFormatCode, type NumberFormat } from "./numberFormat";
+import { compactCurrencyText, formatNumberValue, numberFormatCode, plainDigitsText, type NumberFormat } from "./numberFormat";
 
 /**
  * A value at two decimal places, rounded half away from zero from its own
@@ -35,11 +35,11 @@ export function chartNumberText(value: number, format: NumberFormat, decimals?: 
  * value: a whole percent as it is ("9%", "50%" — a share the division leaves a
  * hair off whole, 70.00000000000001 for 0.7 of 1, counts as whole), any other
  * to one decimal place, its zero kept ("28.3%", "9.0%" for 9.04, "0.0%" for a
- * sliver, "100.0%" for 99.96).
+ * sliver, "100.0%" for 99.96), at the decimal mark its value takes ("28,3%").
  */
 export function chartShareText(value: number, total: number) {
   if (!(total > 0)) return "0%";
   const share = (value / total) * 100;
   const kept = Number(share.toFixed(SHOWN_DECIMALS));
-  return Number.isInteger(kept) ? `${kept}%` : `${share.toFixed(1)}%`;
+  return Number.isInteger(kept) ? `${kept}%` : `${plainDigitsText(share.toFixed(1))}%`;
 }

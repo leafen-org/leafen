@@ -5,26 +5,26 @@
   "turnInto": {
     "label": "Gjør om til",
     "currentText": "Vanlig tekst",
-    "multipleTypes": "Flere typer",
+    "multipleTypes": "Blandede typer",
     "options": {
       "text": "Tekst",
       "heading1": "Overskrift 1",
       "heading2": "Overskrift 2",
       "heading3": "Overskrift 3",
-      "heading4": "Overskrift 4",
+      "heading4": "Overskrift 4",
       "toDoList": "Gjøremålsliste",
       "bulletedList": "Punktliste",
       "numberedList": "Nummerert liste",
-      "toggleList": "Veksleliste",
+      "toggleList": "Foldbar liste",
       "quote": "Sitat",
-      "callout": "Fremhevet blokk",
+      "callout": "Uthevet blokk",
       "code": "Kode"
     }
   },
   "marks": {
-    "bold": "Fet skrift",
+    "bold": "Fet",
     "italic": "Kursiv",
-    "underline": "Understrek",
+    "underline": "Understreking",
     "strikethrough": "Gjennomstreking",
     "code": "Kode",
     "link": "Lenke",
@@ -32,18 +32,18 @@
   },
   "tips": {
     "color": "Tekstfarge",
-    "bold": "Fet skrift",
-    "italic": "Gjør kursiv",
-    "underline": "Understrek",
+    "bold": "Fet",
+    "italic": "Kursiver",
+    "underline": "Understreking",
     "link": "Legg til lenke",
-    "strikethrough": "Gjennomstreket",
+    "strikethrough": "Gjennomstreking",
     "code": "Merk som kode",
-    "equation": "Marker som ligning",
-    "reaction": "Reager på valgt tekst",
+    "equation": "Merk som ligning",
+    "reaction": "Reager på merket tekst",
     "suggest": "Foreslå endringer"
   },
   "comment": {
-    "label": "Kommentar"
+    "label": "Kommenter"
   },
   "reaction": "Legg til reaksjon",
   "colorButton": {
@@ -75,24 +75,24 @@
       "purple": "Lilla bakgrunn",
       "pink": "Rosa bakgrunn",
       "red": "Rød bakgrunn",
-      "default": "Standard bakgrunn"
+      "default": "Standardbakgrunn"
     },
-    "recent": "Nylig"
+    "recent": "Nylige"
   },
   "linkEditor": {
     "ariaLabel": "Rediger lenke",
-    "placeholder": "Lim inn lenke eller søk på sider",
+    "placeholder": "Lim inn lenke eller søk etter sider",
     "urlAriaLabel": "Lenke-URL",
     "open": "Åpne lenke",
     "copy": "Kopier lenke",
     "copied": "Kopiert",
-    "copiedLink": "Kopierte lenken til utklippstavlen",
+    "copiedLink": "Lenken er kopiert",
     "remove": "Fjern",
     "recentPages": "Nylige sider",
-    "fullAddress": "Skriv inn en fullstendig URL for å koble til",
+    "fullAddress": "Skriv inn en fullstendig URL for å lenke",
     "edit": "Rediger",
     "pageOrUrl": "Side eller URL",
-    "editPlaceholder": "Rediger lenke eller søk på sider",
+    "editPlaceholder": "Rediger lenke eller søk etter sider",
     "title": "Lenketittel",
     "removeLink": "Fjern lenke",
     "webPageLink": "Lenke til nettside"

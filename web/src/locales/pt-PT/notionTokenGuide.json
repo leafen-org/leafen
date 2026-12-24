@@ -2,28 +2,32 @@
   "region": "Guia do token do Notion",
   "steps": [
     {
-      "title": "Abrir a página do token no Leafen",
-      "caption": "No Leafen, «Abrir página do token do Notion» abre as ferramentas de programador do Notion num novo separador."
+      "title": "Abrir a página de token a partir do Leafen",
+      "caption": "No Leafen, «Abrir página de token do Notion» abre as ferramentas de programador do Notion num novo separador."
     },
     {
       "title": "Criar uma ligação",
-      "caption": "Em app.notion.com/developers/connections (Ligações de programador nas ferramentas de programador do Notion), clique em «Nova ligação»."
+      "caption": "Em app.notion.com/developers/connections («Developer connections» nas ferramentas de programador do Notion), clique em «New connection»."
     },
     {
-      "title": "Dar um nome e criar",
-      "caption": "Dê-lhe um nome em «Nome da ligação», como Leafen, mantenha «Token da API» e clique em «Criar ligação»."
+      "title": "Dar-lhe um nome e criá-la",
+      "caption": "Dê-lhe um nome em «Connection name», como Leafen, mantenha «API token», deixe «Token expiration» em «No expiration» e clique em «Create connection»."
     },
     {
       "title": "Escolher as páginas a mover",
-      "caption": "Em «Acesso ao conteúdo» da ligação, clique em «Editar acesso», escolha as páginas de nível superior a mover e clique em «Guardar»."
+      "caption": "No «Content access» da ligação, clique em «Edit access», abra os grupos (os seus espaços de equipa, páginas privadas, etc.), assinale as páginas de topo a mover e clique em «Save»."
     },
     {
-      "title": "Copiar o token da API",
-      "caption": "Em «Configuração», verifique se «Ler conteúdo» está marcado e copie o token (ntn_…) ao lado de «Token da API»."
+      "title": "Escolher o que pode ler",
+      "caption": "Mais abaixo em «Configuration», em «Capabilities», «Read content» e «Read comments» estão assinalados e «Read user information including email addresses» está selecionado."
+    },
+    {
+      "title": "Copiar o token de API",
+      "caption": "No topo de «Configuration», copie o token (ntn_…) com o botão de copiar ao lado de «API token»."
     },
     {
       "title": "Colocar o token no Leafen",
-      "caption": "De volta ao Leafen, cole o token no campo «Token da API do Notion» e clique em «Guardar token»."
+      "caption": "De volta ao Leafen, cole o token no campo «Token de API do Notion» e clique em «Guardar token»."
     },
     {
       "title": "Escolher o que mover",
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Ferramentas de programador",
-    "devConnections": "Ligações de programador",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Começar",
+      "Get started",
       "Workers",
       "Developer connections",
-      "Tokens de acesso pessoais",
-      "Tokens MCP"
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Novo",
-    "newConnection": "Nova ligação",
-    "columns": [
-      "Ligação",
-      "Instalável em",
-      "Tipo de autenticação",
-      "Proprietário",
-      "Criado"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "O meu espaço de trabalho",
-    "modalTitle": "Nova ligação",
-    "modalLead": "Uma ligação permite que aplicações, agentes e fluxos de trabalho iniciem sessão no Notion. Pode abranger um ou vários espaços de trabalho.",
-    "nameLabel": "Nome da ligação",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Método de autenticação",
-    "apiToken": "Token de API",
-    "apiTokenDesc": "Um token de API fixo para um espaço de trabalho, partilhado pelos colaboradores e com definições de acesso próprias. Não pode ser publicado no Marketplace.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 por utilizador, que só alcança o que o utilizador com sessão iniciada pode alcançar. Funciona em vários espaços de trabalho e pode estar disponível no Marketplace.",
-    "terms": "Criar uma ligação significa aceitar os Termos para Programadores do Notion.",
-    "createButton": "Criar ligação",
-    "connectionTabs": [
-      "Configuração",
-      "Acesso ao conteúdo",
-      "Acesso de agentes",
-      "Webhooks",
-      "Proprietários"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Páginas e bases de dados que esta ligação pode usar",
-    "editAccess": "Editar acesso",
-    "contentSearch": "Pesquisar páginas ou espaços de equipa",
-    "pageAccessTitle": "Gerir acesso às páginas",
-    "pageAccessDesc": "Defina as páginas a que esta ligação pode aceder. As páginas não associadas podem ser adicionadas através da pesquisa.",
-    "pagePick": "Selecionar páginas",
-    "pageSearch": "Pesquisar páginas",
-    "privatePages": "Privadas",
-    "topPages": "Páginas de nível superior",
-    "selectAll": "Selecionar tudo",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Wiki da equipa",
-      "Notas de reunião"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Cancelar",
-    "save": "Guardar",
-    "tokenSectionTitle": "Token de integração",
-    "tokenSectionDesc": "Os pedidos à API para este espaço de trabalho autenticam-se com este token. Qualquer pessoa que o tenha pode agir como esta ligação, por isso mantenha-o em segredo.",
-    "wsLabel": "Instalável em",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Capacidades",
-    "capabilitiesDesc": "O que esta ligação pode fazer quando é chamada com o respetivo token da API",
-    "contentCapabilities": "Capacidades de conteúdo",
-    "readContent": "Ler conteúdo",
-    "readContentDesc": "Ver páginas e entradas de bases de dados existentes"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Criar um token do Notion e fornecê-lo ao Leafen"
 }

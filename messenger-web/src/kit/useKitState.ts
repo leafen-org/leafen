@@ -15,9 +15,10 @@ export type At = Record<string, string>;
 
 const inInput = (blocks: unknown, block: string) => blocksOf(blocks).find((one) => one.block_id === block && one.type === "input");
 
-export function useKitState(o: { at: At; blocks: unknown; errors?: Record<string, Word> }): { kit: Kit | null; state: State } {
+/** held: what was written in them before, elsewhere (a window taken out of its page). */
+export function useKitState(o: { at: At; blocks: unknown; errors?: Record<string, Word>; held?: State }): { kit: Kit | null; state: State } {
   const place = useContext(KitPlaceContext);
-  const [state, setState] = useState<State>(() => startState(blocksOf(o.blocks), {}, place?.channel));
+  const [state, setState] = useState<State>(() => startState(blocksOf(o.blocks), o.held ?? {}, place?.channel));
   const [going, setGoing] = useState("");
   const latest = useRef(state);
   latest.current = state;

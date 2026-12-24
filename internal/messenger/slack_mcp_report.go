@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/http"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -30,7 +29,7 @@ func (w *web) slackMCPBugReport(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{Name: bugreport.ToolName, Title: bugreport.ToolTitle, Description: bugreport.ToolDescription,
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &open}},
 		func(ctx context.Context, _ *mcp.CallToolRequest, input bugreport.Input) (*mcp.CallToolResult, bugreport.Draft, error) {
-			outer, _ := ctx.Value(slackMCPRequestKey{}).(*http.Request)
+			outer := slackMCPCallOf(ctx).request
 			if outer == nil {
 				return nil, bugreport.Draft{}, errors.New("no request")
 			}

@@ -29,6 +29,11 @@
   white-space: nowrap;
 }
 
+/* A choice naming the workspace: its name gives way, the words around it stay whole. */
+.shareNamed { display: flex; min-width: 0; }
+.shareName { min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
+.shareWords { flex: none; white-space: pre; }
+
 .shareRow > svg:last-child { flex: none; margin-inline-start: -4px; color: var(--icon-tertiary); }
 
 .shareLink {
@@ -115,7 +120,7 @@
 }
 
 .shareTag[data-tone="public"] { background: rgb(251 243 219); color: rgb(203 145 47); }
-.shareTag[data-tone="private"] { background: var(--border-subtle); color: var(--icon-secondary); }
+.shareTag[data-tone="private"] { background: var(--bg-subtle); color: var(--icon-secondary); }
 .shareCheck { margin-inline-start: auto; }
 
 /* "양식 공유"'s word that the organization keeps publishing off, as the page's share window's (TopBarShare.module.css shareSecurityNote). */

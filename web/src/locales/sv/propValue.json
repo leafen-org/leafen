@@ -1,10 +1,10 @@
 {
   "relationLoading": "Läser in relationsobjekt",
   "relationUnavailable": "Relationsobjekt inte tillgängliga",
-  "unavailable": "Inte tillgänglig",
+  "unavailable": "Otillgänglig",
   "checkbox": {
-    "checked": "Kontrollerad",
-    "unchecked": "Okontrollerad"
+    "checked": "Markerad",
+    "unchecked": "Omarkerad"
   },
   "openRelation": "Öppna {{title}}",
   "openOrDownloadFile": "Öppna eller ladda ner {{name}}",

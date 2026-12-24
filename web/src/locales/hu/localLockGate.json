@@ -4,11 +4,11 @@
   "passphrasePlaceholder": "Jelmondat",
   "unlock": "Feloldás",
   "continueOnline": "Folytatás csak online",
-  "continueOnlineHint": "A „Folytatás csak online” választásával a készüléken lévő zárolt offline szerkesztések titkosítva maradnak – a készüléken maradnak, és nem szinkronizálódnak, amíg a megfelelő jelmondattal fel nem oldja őket.",
-  "wrongPassphrase": "A jelmondat nem megfelelő.",
-  "unsupportedBrowser": "A helyi zárolás nem érhető el ebben a böngészőben.",
-  "unsupportedBrowserApp": "Ebben az alkalmazásban nem érhető el a helyi zár.",
+  "continueOnlineHint": "A „Folytatás csak online” választásával az eszközön zárolt offline szerkesztések titkosítva maradnak – az eszközön maradnak, és nem szinkronizálódnak, amíg a megfelelő jelmondattal fel nem oldod őket.",
+  "wrongPassphrase": "Ez a jelmondat nem megfelelő",
+  "unsupportedBrowser": "A helyi zárolás nem érhető el ebben a böngészőben",
+  "unsupportedBrowserApp": "A helyi zárolás nem érhető el ebben az alkalmazásban",
   "awayHint": "A szerver jelenleg nem érhető el. Csak online módban folytathatod: amíg a szerver el nem érhető, egyetlen oldal sem nyílik meg.",
-  "onlineOnlyAwayTitle": "Ez a fül csak online érhető el.",
+  "onlineOnlyAwayTitle": "Ez a lap csak online használható",
   "onlineOnlyAway": "Amíg a szerver nem érhető el, semmi sem látható. Oldd fel a zárolást az eszközön tárolt oldalak megnyitásához."
 }

@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "關閉圖示選擇器",
     "label": "選取圖示"
   },
   "tabs": {
@@ -14,13 +13,12 @@
     "ariaLabel": "移除圖示"
   },
   "emoji": {
-    "searchPlaceholder": "篩選條件",
+    "searchPlaceholder": "篩選",
     "searchLabel": "搜尋圖示",
     "randomLabel": "隨機",
     "gridLabel": "表情符號",
     "noResults": "沒有符合「{{query}}」的圖示。請嘗試其他字詞或清除篩選條件。",
-    "noMatches": "沒有結果",
-    "clearFilter": "清除輸入的文字",
+    "noMatches": "找不到結果",
     "skinTone": "選取膚色",
     "tones": {
       "0": "預設",
@@ -37,8 +35,8 @@
       "nature": "動物與自然",
       "food": "食物與飲料",
       "activity": "活動",
-      "travel": "旅行與地點",
-      "objects": "物件",
+      "travel": "旅遊與地點",
+      "objects": "物品",
       "symbols": "符號",
       "flags": "旗幟",
       "custom": "自訂"
@@ -50,10 +48,10 @@
   "icons": {
     "searchLabel": "搜尋圖示",
     "randomLabel": "隨機",
-    "colorLabel": "選擇圖示顏色，已選擇 {{color}}",
-    "colorTip": "選擇圖示顏色",
+    "colorLabel": "選取圖示顏色，已選取 {{color}}",
+    "colorTip": "選取圖示顏色",
     "colorGroupLabel": "圖示顏色",
-    "setColorLabel": "將顏色設定為{{color}}",
+    "setColorLabel": "將顏色設為 {{color}}",
     "sectionLabel": "圖示",
     "recentLabel": "最近",
     "gridLabel": "圖示",
@@ -62,15 +60,15 @@
       "lightgray": "淺灰色",
       "brown": "棕色",
       "yellow": "黃色",
-      "orange": "橙色",
+      "orange": "橘色",
       "green": "綠色",
       "blue": "藍色",
       "purple": "紫色",
-      "pink": "粉色",
+      "pink": "粉紅色",
       "red": "紅色"
     },
     "chooseEachTime": "每次都詢問",
-    "noColor": "沒有顏色",
+    "noColor": "無顏色",
     "colorChoicesLabel": "{{name}} 圖示的顏色",
     "groupsLabel": "圖示分類",
     "groups": {
@@ -78,15 +76,15 @@
       "nature": "動物與自然",
       "food": "食物與飲料",
       "activity": "活動",
-      "travel": "旅行與地點",
-      "objects": "物件",
+      "travel": "旅遊與地點",
+      "objects": "物品",
       "shapes": "箭頭與形狀",
       "symbols": "符號與控制項"
     }
   },
   "custom": {
     "uploadFailed": "無法上傳該圖片",
-    "added": "已將{{name}}新增至你的工作空間",
+    "added": "{{name}} 已新增至你的工作空間",
     "addToLibrary": "新增至工作空間表情符號庫",
     "back": "返回",
     "link": {
@@ -104,12 +102,12 @@
       "hint": "工作空間中的所有人都可以使用你新增的表情符號",
       "upload": "上傳圖片",
       "name": "表情符號名稱",
-      "namePlaceholder": "玩得開心",
+      "namePlaceholder": "開心小葉子",
       "cancel": "取消",
       "save": "儲存",
       "preview": "預覽",
       "unreadable": "無法讀取此圖片。",
-      "replace": "取代"
+      "replace": "更換"
     },
     "edit": {
       "title": "編輯自訂表情符號"

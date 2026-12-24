@@ -1,7 +1,7 @@
 {
   "web-clip": {
-    "name": "Mga Web Clip",
-    "description": "Pinapanatili ang mga web page na ipinapadala ng iyong clipper — MarkSnip o anumang tool na nagpo-post sa isang webhook — bilang mga pahina sa sarili mong database ng Mga Web Clip.",
+    "name": "Web Clips",
+    "description": "Pinapanatili ang mga web page na ipinapadala ng iyong clipper — MarkSnip o anumang tool na nagpo-post sa isang webhook — bilang mga page sa sarili mong database na Web Clips.",
     "endpoints": {
       "clip": {
         "name": "Saan nagpapadala ng clip ang mga clipper"
@@ -9,18 +9,29 @@
     },
     "actions": {
       "find": {
-        "name": "Hanapin ang web clip",
+        "name": "Maghanap ng mga web clip",
         "description": "Ang mga clip ng isang tao, pinakabago muna, ayon sa mga salita sa pamagat, address, o buod nito.",
         "inputLabels": {
           "query": "Mga salita",
           "limit": "Ilan"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Web Clips",
+      "title": "Pamagat",
+      "uRL": "URL",
+      "excerpt": "Sipi",
+      "byline": "May-akda",
+      "keywords": "Mga keyword",
+      "note": "Note",
+      "sentFrom": "Ipinadala mula sa",
+      "received": "Natanggap"
     }
   },
   "document-viewer": {
     "name": "Mga Dokumentong PDF",
-    "description": "Binubuksan ang mga PDF file sa mga pahina upang basahin ang mga ito, punan ang kanilang mga form, at magdagdag ng teksto, mga guhit, at mga highlight, at i-save ang mga ito pabalik bilang PDF.",
+    "description": "Binubuksan ang mga PDF file sa mga page upang basahin ang mga ito, punan ang kanilang mga form, at magdagdag ng teksto, mga guhit, at mga highlight, at i-save ang mga ito pabalik bilang PDF.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -59,7 +70,7 @@
     "credentials": {
       "confluence": {
         "name": "Account ng Confluence",
-        "help": "Ang email ng iyong Atlassian account at isang API token na gagawin mo sa id.atlassian.com › Seguridad › Mga API token (puwede rin ang scoped token na makakabasa ng Confluence) — hindi ang password mo.",
+        "help": "Ang email ng iyong Atlassian account at isang API token na gagawin mo sa id.atlassian.com › Security › API tokens (puwede rin ang scoped token na makakabasa ng Confluence) — hindi ang password mo.",
         "fields": {
           "email": {
             "name": "Email"
@@ -73,7 +84,7 @@
   },
   "hwp-viewer": {
     "name": "Mga Dokumentong Hangul",
-    "description": "Binubuksan ang mga dokumentong Hangul (HWP at HWPX) sa mga pahina upang basahin at i-edit ang mga ito nang walang Hancom Office, at i-save ang mga ito sa sarili nilang format.",
+    "description": "Binubuksan ang mga dokumentong Hangul (HWP at HWPX) sa mga page upang basahin at i-edit ang mga ito nang walang Hancom Office, at i-save ang mga ito sa sarili nilang format.",
     "surfaces": {
       "fileOpeners": {
         "open": {
@@ -88,8 +99,8 @@
     }
   },
   "approvals": {
-    "name": "Mga Pag-apruba",
-    "description": "Humiling ng pag-apruba, magpasya sa mga naghihintay sa iyo, at tingnan ang katayuan ng bawat kahilingan.",
+    "name": "Mga pag-apruba",
+    "description": "Humingi ng pag-apruba, magpasya sa mga naghihintay sa iyo, at tingnan kung ano na ang lagay ng bawat kahilingan.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -104,7 +115,7 @@
     },
     "actions": {
       "submit": {
-        "name": "Humiling ng pag-apruba",
+        "name": "Humingi ng pag-apruba",
         "description": "Nagpapadala ng kahilingan sa taong mag-aapruba nito.",
         "inputLabels": {
           "requestId": "Kahilingan",
@@ -112,7 +123,7 @@
           "approver": "Tagapag-apruba",
           "amount": "Halaga",
           "reason": "Dahilan",
-          "pageId": "Pahina"
+          "pageId": "Page"
         }
       },
       "draft": {
@@ -120,7 +131,7 @@
       },
       "discard": {
         "name": "I-delete ang draft",
-        "description": "Ine-delete ang isa sa sariling mga draft ng tao na hindi naipadala.",
+        "description": "Dine-delete ang isa sa mga draft ng tao na hindi pa naipapadala.",
         "inputLabels": {
           "requestId": "Kahilingan"
         }
@@ -141,10 +152,10 @@
       },
       "pending": {
         "name": "Naghihintay sa akin",
-        "description": "Mga request na hinihintay ang desisyon ng tao, tig-50: ibigay ang nextCursor bilang cursor para sa susunod."
+        "description": "Mga kahilingang naghihintay ng pasya ng tao, tig-50: ibigay ang nextCursor bilang cursor para sa susunod."
       },
       "overview": {
-        "name": "Buod"
+        "name": "Pangkalahatang-ideya"
       },
       "more": {
         "name": "Higit pa"
@@ -159,10 +170,26 @@
       "draft": {
         "name": "Humingi ng pag-apruba"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Mga kahilingan ng pag-apruba",
+      "title": "Pamagat",
+      "status": "Status",
+      "draft": "Draft",
+      "waiting": "Naghihintay",
+      "approved": "Naaprubahan",
+      "rejected": "Tinanggihan",
+      "requester": "Humiling",
+      "approver": "Tagapag-apruba",
+      "amount": "Halaga",
+      "reason": "Dahilan",
+      "relatedPage": "Kaugnay na page",
+      "decisionNote": "Note sa desisyon",
+      "decided": "Petsa ng desisyon"
     }
   },
   "briefing": {
-    "name": "Araw-araw na Briefing",
+    "name": "Araw-araw na briefing",
     "description": "Ang mga hindi pa tapos mong gawain na lagpas sa takdang petsa, nakatakda ngayon at ngayong linggo, at mga mention na hindi pa nababasa — may abiso sa umaga sa oras na pipiliin mo.",
     "surfaces": {
       "blocks": {
@@ -179,7 +206,7 @@
     "actions": {
       "today": {
         "name": "Briefing ngayon",
-        "description": "Ang mga hindi pa tapos mong gawain ayon sa takdang petsa at ang mga mention mong hindi pa nababasa."
+        "description": "Ang mga hindi pa tapos na gawain ng tao ayon sa takdang petsa at ang mga mention niyang hindi pa nababasa."
       }
     }
   },
@@ -202,7 +229,7 @@
         "help": "Ang iyong account sa mail server ng organisasyon. Ang username ay kadalasang ang iyong email address.",
         "fields": {
           "address": {
-            "name": "Address ng email"
+            "name": "Email address"
           },
           "user": {
             "name": "Username"
@@ -217,10 +244,10 @@
         "help": "Ang iyong Gmail address at isang app password na gagawin mo sa iyong Google account (Security → 2-Step Verification → App passwords, sa myaccount.google.com/apppasswords) — hindi ang iyong Google password.",
         "fields": {
           "address": {
-            "name": "Address ng Gmail"
+            "name": "Gmail address"
           },
           "password": {
-            "name": "Password ng app"
+            "name": "App password"
           }
         }
       }
@@ -237,28 +264,28 @@
       },
       "folders": {
         "name": "Mga folder",
-        "description": "Ang mga mail folder ng tao — inbox, sent mail, drafts, spam, trash, ang sarili nilang mga folder at ang mga label sa Gmail — bawat isa may sariling gamit at ang id na tinatanggap ng inbox at read bilang folder; ang sagot na may next ay bahagi lang: ibalik ang next bilang cursor para sa natitira."
+        "description": "Ang mga mail folder ng tao — inbox, sent mail, drafts, spam, basurahan, ang sarili nilang mga folder at ang mga label sa Gmail — bawat isa may sariling gamit at ang id na tinatanggap ng inbox at read bilang folder; ang sagot na may next ay bahagi lang: ibalik ang next bilang cursor para sa natitira."
       },
       "read": {
         "name": "Magbasa ng mensahe",
         "description": "Ang teksto ng isang mensahe mula sa inbox o sa ibang folder, at mamarkahan itong nabasa."
       },
       "send": {
-        "name": "Ipadala",
+        "name": "Magpadala ng mail",
         "description": "Nagpapadala ng mensahe mula sa mail account ng tao.",
         "inputLabels": {
           "to": "Para sa",
           "cc": "Cc",
           "subject": "Paksa",
           "body": "Mensahe",
-          "inReplyTo": "Tugon sa"
+          "inReplyTo": "Sagot sa"
         }
       }
     }
   },
   "office-editor": {
     "name": "Editor ng Office",
-    "description": "Binubuksan ang mga file na Word, Excel, at PowerPoint (docx, xlsx, pptx) sa mga pahina para i-edit ang mga ito sa browser gamit ang WordCraft, GridCraft, at DeckCraft, at ini-save ang mga ito sa sarili nilang format.",
+    "description": "Binubuksan ang mga file na Word, Excel, at PowerPoint (docx, xlsx, pptx) sa mga page para i-edit ang mga ito sa browser gamit ang WordCraft, GridCraft, at DeckCraft, at sine-save ang mga ito sa sarili nilang format.",
     "surfaces": {
       "fileOpeners": {
         "docx": {
@@ -281,7 +308,7 @@
           "name": "Editor ng Office",
           "newFiles": {
             "0": {
-              "name": "Presentation ng PowerPoint"
+              "name": "Presentasyong PowerPoint"
             }
           }
         }
@@ -289,8 +316,8 @@
     }
   },
   "team-quiz": {
-    "name": "Quiz ng Koponan",
-    "description": "Isang quiz sa isang mesa para sa koponan at mga bisita nito, mula sa mga tanong na idinadagdag ng koponan.",
+    "name": "Quiz ng Team",
+    "description": "Isang quiz sa isang mesa para sa team at mga bisita nito, mula sa mga tanong na idinadagdag ng team.",
     "guests": {
       "names": {
         "table-1": "Mesa 1",
@@ -298,11 +325,41 @@
         "table-3": "Mesa 3",
         "table-4": "Mesa 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Mga tanong sa quiz",
+      "question": "Tanong",
+      "choice1": "Pagpipilian 1",
+      "choice2": "Pagpipilian 2",
+      "choice3": "Pagpipilian 3",
+      "choice4": "Pagpipilian 4",
+      "answer": "Sagot",
+      "theRightChoiceSNumber1": "Numero ng tamang pagpipilian (1-4)",
+      "whatOpensWhenYouTypeOn": "Ano ang bumubukas kapag nag-type ka ng “/” sa bagong linya?",
+      "search": "Paghahanap",
+      "theBlockMenu": "Menu ng block",
+      "settings": "Mga setting",
+      "trash": "Basurahan",
+      "howManyDaysAreInA": "Ilang araw ang isang linggo?",
+      "5Days": "5 araw",
+      "6Days": "6 araw",
+      "7Days": "7 araw",
+      "8Days": "8 araw",
+      "howManyColorsIsARainbow": "Ilang kulay ang karaniwang sinasabing mayroon ang bahaghari?",
+      "seven": "Pito",
+      "five": "Lima",
+      "nine": "Siyam",
+      "three": "Tatlo",
+      "quizResults": "Mga resulta ng quiz",
+      "table": "Mesa",
+      "ended": "Natapos",
+      "ranking": "Ranking",
+      "questions": "Mga tanong"
     }
   },
   "vault": {
     "name": "Vault",
-    "description": "Isang Vault para sa mga password na ginagamit ng mga Bitwarden app bilang kanilang server: naka-encrypt sa iyong mga device, kaya kahit ang Leafen ay hindi ito mababasa. Ang mga ibinahaging Vault (beta) ay sumusunod sa mga grupo ng iyong organisasyon.",
+    "description": "Isang vault ng mga password na ginagamit ng mga Bitwarden app bilang kanilang server: naka-encrypt sa mga device mo, kaya kahit ang Leafen ay hindi ito mababasa. Sumusunod sa mga grupo ng iyong organisasyon ang mga shared vault (beta).",
     "endpoints": {
       "bw": {
         "name": "Server para sa mga Bitwarden app"
@@ -310,10 +367,10 @@
     },
     "schedules": {
       "tidy": {
-        "name": "Gabi-gabing paglilinis ng mga sarado at hindi na ginagamit na Vault"
+        "name": "Gabi-gabing paglilinis ng mga sarado at hindi na ginagamit na vault"
       },
       "follow": {
-        "name": "Ang mga ibinahaging Vault ay sumusunod sa kanilang mga grupo"
+        "name": "Sumusunod ang mga shared vault sa kanilang mga grupo"
       }
     },
     "actions": {
@@ -321,7 +378,7 @@
         "name": "Vault ko"
       },
       "prepare": {
-        "name": "Ihanda ang Vault ko",
+        "name": "Ihanda ang vault ko",
         "inputLabels": {
           "email": "Email para sa Bitwarden"
         }
@@ -330,33 +387,88 @@
         "name": "Mag-log out sa lahat ng device"
       },
       "reset": {
-        "name": "Burahin ang Vault ko at magsimulang muli"
+        "name": "I-delete ang vault ko at magsimulang muli"
       },
       "shared": {
-        "name": "Mga ibinahaging Vault ko"
+        "name": "Mga shared vault ko"
       },
       "orgVaults": {
-        "name": "Ang mga ibinahaging Vault ng organisasyon"
+        "name": "Ang mga shared vault ng organisasyon"
       },
       "link": {
-        "name": "Ikonekta ang isang grupo sa isang ibinahaging Vault",
+        "name": "Mag-link ng grupo sa isang shared vault",
         "inputLabels": {
-          "vault": "Ibinahaging Vault",
+          "vault": "Shared vault",
           "group": "Grupo"
         }
       },
       "unlink": {
-        "name": "Idiskonekta ang isang grupo mula sa isang ibinahaging Vault",
+        "name": "I-unlink ang grupo sa isang shared vault",
         "inputLabels": {
-          "vault": "Ibinahaging vault",
+          "vault": "Shared vault",
           "link": "Grupo"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Mga account sa Vault",
+      "vaultDevices": "Mga device sa Vault",
+      "vaultFolders": "Mga folder sa Vault",
+      "vaultSharedVaults": "Mga shared vault sa Vault",
+      "vaultSharedVaultMembers": "Mga miyembro ng shared vault sa Vault",
+      "vaultCollections": "Mga collection sa Vault",
+      "vaultItems": "Mga item sa Vault",
+      "vaultSettings": "Mga setting ng Vault",
+      "email": "Email",
+      "person": "Tao",
+      "status": "Status",
+      "pending": "nakabinbin",
+      "active": "aktibo",
+      "closed": "sarado",
+      "invited": "naimbitahan",
+      "accepted": "tinanggap",
+      "confirmed": "nakumpirma",
+      "revoked": "binawi",
+      "name": "Pangalan",
+      "hint": "Hint",
+      "key": "Key",
+      "publicKey": "Public key",
+      "privateKey": "Private key",
+      "stamp": "Stamp",
+      "hash": "Hash",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Iterations",
+      "memory": "Memory",
+      "parallelism": "Parallelism",
+      "created": "Ginawa",
+      "revision": "Rebisyon",
+      "expires": "Pag-expire",
+      "identifier": "Identifier",
+      "account": "Account",
+      "type": "Uri",
+      "refresh": "Refresh",
+      "seen": "Nakita",
+      "billingEmail": "Email sa pagsingil",
+      "groups": "Mga grupo",
+      "organization": "Organisasyon",
+      "role": "Role",
+      "source": "Pinagmulan",
+      "accessAll": "Access sa lahat",
+      "collections": "Mga collection",
+      "externalId": "Panlabas na ID",
+      "kind": "Uri",
+      "folder": "Folder",
+      "favorite": "Paborito",
+      "data": "Data",
+      "deleted": "Na-delete",
+      "places": "Mga lugar",
+      "value": "Value"
     }
   },
   "webdav": {
     "name": "WebDAV na drive",
-    "description": "Binubuksan ang mga pahina at file ng Leafen bilang mga folder sa Finder, Windows Explorer, at Office sa pamamagitan ng WebDAV, na may lugar para sa sarili mong mga file at sa mga ibinahaging file.",
+    "description": "Binubuksan ang mga page at file ng Leafen bilang mga folder sa Finder, Windows Explorer, at Office sa pamamagitan ng WebDAV, na may lugar para sa sarili mong mga file at sa mga ibinahaging file.",
     "surfaces": {
       "importSources": {
         "obsidian": {
@@ -376,8 +488,8 @@
         "description": "Ang mga vault ng Obsidian ng tao na naka-sync sa mga folder ng drive."
       },
       "notes": {
-        "name": "Hanapin ang nota",
-        "description": "Mga nota sa isang vault ayon sa mga salita sa pangalan nito o sa teksto nito.",
+        "name": "Maghanap ng mga note",
+        "description": "Mga note sa isang vault ayon sa mga salita sa pangalan o sa teksto ng mga ito.",
         "inputLabels": {
           "vault": "Vault",
           "query": "Mga salita sa pangalan",
@@ -386,12 +498,16 @@
         }
       },
       "note": {
-        "name": "Basahin ang nota",
-        "description": "Isang nota tulad ng nakasulat, kasama ang front matter, mga link, at mga tag.",
+        "name": "Magbasa ng note",
+        "description": "Isang note gaya ng pagkakasulat, kasama ang front matter, mga link, at mga tag nito.",
         "inputLabels": {
           "path": "Path"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Mga file ko",
+      "sharedFiles": "Mga ibinahaging file"
     }
   }
 }

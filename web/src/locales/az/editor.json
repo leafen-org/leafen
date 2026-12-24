@@ -1,6 +1,6 @@
 {
   "couldntCreateDatabase": "Verilənlər bazası yaradıla bilmədi",
-  "pasteRefused": "Bu mübadilə buferinin məzmunu çox böyükdür, çox dərin yerləşdirilib və ya dəstəklənmir. Heç nə yapışdırılmadı. Daha kiçik bir hissə kopyalayıb yenidən cəhd edin.",
+  "pasteRefused": "Mübadilə buferindəki məzmun həddindən artıq böyükdür, həddindən artıq iç-içədir və ya dəstəklənmir. Heç nə yapışdırılmadı. Daha kiçik bir hissə kopyalayıb yenidən cəhd edin.",
   "pasteTooLarge": "Heç nə yapışdırılmadı: bir yapışdırma ən çox {{lines}} sətir qəbul edir. Hissələrlə yapışdırın və ya fayl kimi idxal edin.",
   "pasteLimits": "Limitlərə bax",
   "starter": {
@@ -9,10 +9,10 @@
     "actions": "Səhifə başlanğıcı əməliyyatları",
     "moreOptions": "Daha çox başlanğıc seçimi",
     "more": "Daha çox",
-    "creating": "Yaradılır...",
+    "creating": "Yaradılır…",
     "database": "Verilənlər bazası",
     "import": "İdxal et",
-    "form": "Form",
+    "form": "Forma",
     "sources": "Mövcud məlumat mənbələri",
     "chooseDatabase": "Verilənlər bazasını seçin",
     "loadFailed": "Məlumat mənbələri yüklənə bilmədi.",
@@ -24,7 +24,7 @@
       "question": "Sual {{count}}",
       "option": "Seçim {{count}}",
       "respondent": "Cavab verən",
-      "submittedAt": "Təqdimetmə vaxtı"
+      "submittedAt": "Göndərilmə vaxtı"
     },
     "loading": "Yüklənir…",
     "retry": "Yenidən cəhd et"
@@ -69,8 +69,8 @@
     "indent": "Girintini artır",
     "moveUp": "Yuxarı köçür",
     "moveDown": "Aşağı köçür",
-    "undo": "Geri qaytar",
-    "redo": "Təkrarla",
+    "undo": "Geri al",
+    "redo": "Təkrar et",
     "color": "Rəng",
     "textColor": "Mətn rəngi",
     "more": "Daha çox",
@@ -79,10 +79,10 @@
     "keyboard": "Klaviaturanı gizlət",
     "closePanel": "Bağla",
     "media": {
-      "title": "Media əlavə et",
+      "title": "Media daxil et",
       "close": "Bağla",
       "gallery": "Qalereyanı aç",
-      "photo": "Foto çək",
+      "photo": "Şəkil çək",
       "video": "Video çək"
     }
   }

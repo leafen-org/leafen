@@ -2,7 +2,7 @@ import * as Y from "yjs";
 import { api } from "@/api";
 import type { Session } from "@/types";
 
-function base64Bytes(value: string): Uint8Array {
+export function base64Bytes(value: string): Uint8Array {
   const binary = atob(value);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }

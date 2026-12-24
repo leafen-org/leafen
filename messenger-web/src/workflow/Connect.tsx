@@ -1,42 +1,44 @@
 // What an app's workflow asks before someone starts it: to be signed in to
 // the services outside it works with, each on the service's own page.
-import { useEffect, useState } from "react";
+import { onComingBack } from "@leafen/shared-web/comingBack";
+import { useEffect, useRef, useState } from "react";
 
 import { acted } from "../act";
-import { callMethod, list } from "../api";
+import { callMethod } from "../api";
 import { Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import type { Words } from "../words";
-
-type Provider = { provider_key: string; provider_name: string; connected: boolean };
+import type { WorkflowProvider } from "../workflowsWire.generated";
 
 export function Connect(props: { t: Words; which: Record<string, string>; onClose: () => void; onReady: () => void }) {
   const { t, which } = props;
   const [app, setApp] = useState("");
-  const [providers, setProviders] = useState<Provider[] | null>(null);
+  const [providers, setProviders] = useState<WorkflowProvider[] | null>(null);
   const [why, setWhy] = useState("");
   const load = async () => {
     const answer = await callMethod("workflows.triggers.connect", which);
     setWhy(answer.ok ? "" : answer.error);
     if (!answer.ok) return;
-    setApp(String(answer.app_name ?? ""));
-    setProviders(list<Provider>(answer, "providers"));
+    setApp(("app_name" in answer && answer.app_name) || "");
+    const known = "providers" in answer ? answer.providers : [];
+    setProviders(known);
+    if (known.every((one) => one.connected)) signingIn.current = false;
   };
-  // Read again as the reader comes back from a service's page.
+  // Read again as the reader comes back, at once each time while they sign in to a service on its own page.
+  const signingIn = useRef(false);
   useEffect(() => {
     void load();
-    const back = () => void load();
-    window.addEventListener("focus", back);
-    return () => window.removeEventListener("focus", back);
+    return onComingBack(() => void load(), { expecting: () => signingIn.current });
   }, []);
   const go = async (key: string) => {
+    signingIn.current = true;
     // Opened as it is pressed, so the browser lets it.
     const page = window.open("", "_blank");
     const answer = await acted("workflows.triggers.connect", { ...which, provider_key: key });
     if (page && answer.ok) {
       page.opener = null;
-      page.location.href = String(answer.authorization_url);
+      page.location.href = "authorization_url" in answer ? answer.authorization_url : "";
     } else page?.close();
   };
   const ready = providers?.every((one) => one.connected) ?? false;

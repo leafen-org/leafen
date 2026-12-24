@@ -45,6 +45,7 @@ import {
   SEARCH_RESULT_LIMIT, type SearchHit, type SearchSection,
 } from "./searchModel";
 import { searchScopeParams, useSearchScope } from "./searchScope";
+import { linkedPageHits, searchedPageLink, withPageLink } from "./searchPageLink";
 import { useScopeVisits } from "./searchScopeVisits";
 import { SearchScopeButton } from "./SearchScopeButton";
 import { searchHeadCount, searchVisitSections, useSearchLead, useSearchVisits, withSearchLead } from "./searchVisits";
@@ -110,7 +111,7 @@ export function SearchDialog({
     initialFocus: inputRef, typesOnPhone: searchFieldTakesFocus(),
   });
   const { dismiss, dismissByEscape, dismissKey, enterBeforeResults } = useSearchDismissFocus(open, closeRef);
-  const dialogId = useId();
+  const titleId = `${useId()}-title`;
   const [query, setQuery] = useState("");
   // The server's last answer, for these words and filters or earlier ones (searchAnswers.ts).
   const [answer, setAnswer] = useState<SearchAnswer | null>(null);
@@ -142,17 +143,18 @@ export function SearchDialog({
   const scope = useSearchScope(session, workspace, filters), filterKey = JSON.stringify(filters) + scope.key;
   // The time a date filter counts from is read when the filters change.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const filterParams = useMemo(() => searchScopeParams(searchFilterParams(filters, new Date()), scope), [filterKey]);
+  const scopedParams = useMemo(() => searchScopeParams(searchFilterParams(filters, new Date()), scope), [filterKey]);
 
-  const trimmedQuery = normalizedSearchQuery(query);
+  // A link to a page finds that page alone (searchPageLink.ts), its address's words neither found nor marked.
+  const trimmedQuery = normalizedSearchQuery(query), pageLink = searchedPageLink(trimmedQuery), words = pageLink ? "" : trimmedQuery;
+  const filterParams = useMemo(() => withPageLink(scopedParams, pageLink), [pageLink, scopedParams]);
   // The press draws the window — its field, filters and foot — on its own
   // frame, and its rows, which go through every page of the workspace, the
   // frame after: drawn together they took 200 ms of the press on a
   // 44,000-page workspace with a device half as fast, as the
   // settings window draws its frame and then its section. Shut, it goes
   // through no page: it did on every change to the pages while shut.
-  const listShown = useDeferredValue(open, false) && open;
-  const listPages = listShown ? pages : NO_PAGES;
+  const listShown = useDeferredValue(open, false) && open, listPages = listShown ? pages : NO_PAGES;
   const beginSearchRead = useReadGeneration({
     principalId: session.user.id,
     sessionToken: session.token,
@@ -173,22 +175,20 @@ export function SearchDialog({
     [archivedIds, contentState, filterKey, filtersActive, outOfTrash, pagesById],
   );
   const searchablePages = useMemo(() => listPages.filter(searchable), [listPages, searchable]);
-  const recentOrder = useMemo(
-    () => new Map(recentPageIds.map((id, index) => [id, index])),
-    [recentPageIds],
-  );
+  const recentOrder = useMemo(() => new Map(recentPageIds.map((id, index) => [id, index])), [recentPageIds]);
   const favoriteIds = useMemo(() => new Set(favoritePageIds), [favoritePageIds]);
   const localHits = useMemo(
-    () => localTitleHits(searchablePages, workspace.id, trimmedQuery, recentOrder, favoriteIds, scope.others, filters.titleOnly),
-    [favoriteIds, filters.titleOnly, recentOrder, scope.others, searchablePages, trimmedQuery, workspace.id],
+    () => pageLink ? linkedPageHits(searchablePages, pageLink)
+      : localTitleHits(searchablePages, workspace.id, trimmedQuery, recentOrder, favoriteIds, scope.others, filters.titleOnly),
+    [favoriteIds, filters.titleOnly, pageLink, recentOrder, scope.others, searchablePages, trimmedQuery, workspace.id],
   );
   const localBodyHits = useMemo<SearchHit[]>(
     // Only pages the reader still has: an open page's text stays in memory
     // after its share is taken away, and kept matching.
-    () => filters.titleOnly || !listShown ? [] : localBodyResults(trimmedQuery)
+    () => filters.titleOnly || !listShown || !words ? [] : localBodyResults(words)
       .filter((hit) => Boolean(pagesById[hit.page.id]) && searchable(hit.page))
       .map((hit, index) => ({ ...hit, score: 3 + index / 100 })),
-    [listShown, localBodyResults, pagesById, searchable, filters.titleOnly, trimmedQuery],
+    [listShown, localBodyResults, pagesById, searchable, filters.titleOnly, words],
   );
   // Filters or archived content without keywords browse the workspace.
   const browsing = !trimmedQuery && (filtersActive || contentState !== "active");
@@ -204,13 +204,13 @@ export function SearchDialog({
   const remoteResults = useMemo(() => {
     if (!readsServer) return [];
     if (freshAnswer) return freshAnswer.results;
-    const from = keptAnswer ?? answer;
+    const from = keptAnswer ?? (pageLink ? null : answer);
     if (!from) return [];
     return heldSearchResults(from.results, { query: trimmedQuery, filters, contentState, pagesById, archivedIds,
       workspaces: { open: workspace.id, others: scope.others } }, from === keptAnswer);
     // `filters` follows `filterKey`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answer, archivedIds, contentState, filterKey, freshAnswer, keptAnswer, pagesById, readsServer, scope.others, trimmedQuery, workspace.id]);
+  }, [answer, archivedIds, contentState, filterKey, freshAnswer, keptAnswer, pageLink, pagesById, readsServer, scope.others, trimmedQuery, workspace.id]);
   // "더 검색" goes on from the server's answer to this search alone.
   const nextCursor = freshAnswer?.nextCursor ?? null;
   // Some of the workspace's pages still wait for the index (Leafen's own).
@@ -220,11 +220,13 @@ export function SearchDialog({
   // Those of every workspace searched, the globe's choice followed (searchScopeVisits.ts).
   const visited = useScopeVisits(useSearchVisits({ session, workspaceId: workspace.id, open, listShown, pagesById, searchable, outOfTrash }),
     { session, scope, open: open && listShown ? `open ${coming}` : null, pagesById, searchable, outOfTrash });
-  const lead = useSearchLead(visited, trimmedQuery, { on: listShown && !browsing && filters.sort === "best", pages: listPages,
+  const lead = useSearchLead(visited, words, { on: listShown && !browsing && filters.sort === "best", pages: listPages,
     rows: !filtersActive && contentState === "active" });
-  const found = useMemo(() => searchResultRows(browsing ? browseSearchHits(localHits, remoteResults, filters.sort)
-    : sortSearchHits(trimmedQuery ? mergeSearchHits([...localHits, ...localBodyHits], remoteResults) : localHits, filters.sort), trimmedQuery),
-  [browsing, filters.sort, localBodyHits, localHits, remoteResults, trimmedQuery]);
+  const found = useMemo(() => {
+    const merged = trimmedQuery ? mergeSearchHits([...localHits, ...localBodyHits], remoteResults) : localHits;
+    const sorted = browsing ? browseSearchHits(localHits, remoteResults, filters.sort) : sortSearchHits(merged, filters.sort);
+    return pageLink ? sorted : searchResultRows(sorted, words);
+  }, [browsing, filters.sort, localBodyHits, localHits, pageLink, remoteResults, trimmedQuery, words]);
   const hits = useMemo(() => withSearchLead(lead, found), [found, lead]);
   // A top-level teamspace page's place is its teamspace.
   // An archived teamspace whose pages the reader still opens names them too, and marks them (SearchArchivedMark).
@@ -269,8 +271,6 @@ export function SearchDialog({
   }, [browsing, count, counted, countedPast, favoriteIds, filters.sort, hits, indexBacklog, listShown, recentOrder, searching, t, touch, trimmedQuery, visitSections]);
   // The rows in the order shown, which the keys move through.
   const listedHits = useMemo(() => sections.flatMap((section) => section.hits), [sections]);
-
-  const titleId = `${dialogId}-title`;
 
   // A finished search tells the workspace its query and whether it opened
   // a result, for the owner's search analytics, which count its members'.
@@ -355,7 +355,7 @@ export function SearchDialog({
           replaceRoute(at);
         }
       };
-      const block = opensAtBlock(hit, trimmedQuery) ? readBlock(hit) : SEARCH_PAGE_TOP;
+      const block = opensAtBlock(hit, words) ? readBlock(hit) : SEARCH_PAGE_TOP;
       // A new tab opens at the press when its block is known.
       const known = block.found !== undefined;
       if (newTab && known) openRow(block.found ?? "");
@@ -386,7 +386,7 @@ export function SearchDialog({
       close();
       if (hit.file?.blockId) {
         openAt(hit.file.blockId);
-      } else if (opensAtBlock(hit, trimmedQuery)) {
+      } else if (opensAtBlock(hit, words)) {
         // The line's block, asked for this result alone while it was chosen or
         // pressed (openAtSearchBlock).
         openAtSearchBlock(readBlock(hit), newTab, openAt);
@@ -394,7 +394,7 @@ export function SearchDialog({
         openSearchedPage(hit.page, newTab, onOpenPage);
       }
     }, hit.page.id);
-  }, [close, onOpenPage, pages, readBlock, reportSearch, trimmedQuery]);
+  }, [close, onOpenPage, pages, readBlock, reportSearch, words]);
 
   // Opened again with the last search's words, it has them chosen for the next key to write over,
   // as its field takes the focus: in this pass, or a frame after a phone's press — not within it (chooseWordsWithFocus).
@@ -486,7 +486,7 @@ export function SearchDialog({
     keyOf: choice => choice.key, textOf: choice => choice.label, onPick: choose, wrap: "stop", onEnterNone: enterBeforeResults, highlightFirst: !phone });
   const focusedHit = choices.find(choice => choice.key === picker.activeKey)?.hit ?? null;
   // A chosen result found by its body has its block asked once the keys rest on it, as its highlights are.
-  const focusedAtBlock = focusedHit && opensAtBlock(focusedHit, trimmedQuery) ? focusedHit : null;
+  const focusedAtBlock = focusedHit && opensAtBlock(focusedHit, words) ? focusedHit : null;
   useEffect(() => {
     if (!focusedAtBlock) return;
     const timer = window.setTimeout(() => readBlock(focusedAtBlock), BLOCK_READ_DELAY_MS);
@@ -498,7 +498,7 @@ export function SearchDialog({
   function resultAt(target: EventTarget) {
     const key = (target as Element).closest?.("[role=option]")?.getAttribute("data-key");
     const hit = key ? choices.find(choice => choice.key === key)?.hit : undefined;
-    return hit && opensAtBlock(hit, trimmedQuery) ? hit : undefined;
+    return hit && opensAtBlock(hit, words) ? hit : undefined;
   }
 
   closeRef.current = close;
@@ -569,7 +569,7 @@ export function SearchDialog({
           reader={session.user}
           state={picker.state}
           listBoxProps={picker.listBoxProps}
-          query={query} resultsShown={Boolean(trimmedQuery) || browsing}
+          query={query} words={words} resultsShown={Boolean(trimmedQuery) || browsing}
           pagesById={pagesById}
           emojiTitles={emojiTitles}
           rowsComing={!listShown}
@@ -591,7 +591,7 @@ export function SearchDialog({
         />
         {showHighlights ? (
           <SearchHighlightPanel hit={focusedHit} loading={previewLoading} onOpen={(hit) => openHit(hit, false)} pagesById={pagesById} emojiTitles={emojiTitles}
-            query={trimmedQuery} results={Boolean(trimmedQuery) || browsing} session={session} workspaceId={focusedHit?.page.workspaceId ?? workspace.id} />
+            query={words} results={Boolean(trimmedQuery) || browsing} session={session} workspaceId={focusedHit?.page.workspaceId ?? workspace.id} />
         ) : null}
         </div>
         <SearchFooter keepFilters={kept.keep} onKeepFilters={kept.setKeep}

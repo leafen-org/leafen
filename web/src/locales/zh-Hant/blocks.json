@@ -2,134 +2,134 @@
   "defs": {
     "paragraph": {
       "label": "文字",
-      "description": "只要輸入文字即可撰寫內容",
+      "description": "撰寫一般文字段落",
       "placeholder": "按 / 插入區塊"
     },
     "child_page": {
       "label": "頁面",
-      "description": "在此頁面中嵌入子頁面"
+      "description": "在此頁面中建立新頁面"
     },
     "link_to_page": {
-      "label": "連結到頁面",
-      "description": "連結到現有頁面"
+      "label": "連結至頁面",
+      "description": "連結到現有的頁面"
     },
     "heading_1": {
       "label": "標題 1",
-      "description": "分區大標題",
+      "description": "用於頁面的主要部分",
       "placeholder": "標題 1"
     },
     "toggle_heading_1": {
       "label": "摺疊標題 1",
-      "description": "將內容收合在大標題內",
+      "description": "可收合下方內容的第 1 級標題",
       "placeholder": "標題 1"
     },
     "heading_2": {
       "label": "標題 2",
-      "description": "分區中標題",
+      "description": "用於各部分中的章節",
       "placeholder": "標題 2"
     },
     "toggle_heading_2": {
       "label": "摺疊標題 2",
-      "description": "將內容收合在中標題內",
+      "description": "可收合下方內容的第 2 級標題",
       "placeholder": "標題 2"
     },
     "heading_3": {
       "label": "標題 3",
-      "description": "分區小標題",
+      "description": "用於章節中的主題",
       "placeholder": "標題 3"
     },
     "toggle_heading_3": {
       "label": "摺疊標題 3",
-      "description": "將內容收合在小標題內",
+      "description": "可收合下方內容的第 3 級標題",
       "placeholder": "標題 3"
     },
     "heading_4": {
       "label": "標題 4",
-      "description": "較小的分區標題",
+      "description": "用於主題內的重點",
       "placeholder": "標題 4"
     },
     "toggle_heading_4": {
       "label": "摺疊標題 4",
-      "description": "將內容收合在較小的標題內",
+      "description": "可收合下方內容的第 4 級標題",
       "placeholder": "標題 4"
     },
     "to_do": {
       "label": "待辦清單",
-      "description": "運用待辦清單追蹤任務",
+      "description": "可勾選的待辦項目",
       "placeholder": "待辦事項"
     },
     "bulleted_list_item": {
-      "label": "項目符號列表",
-      "description": "建立簡易項目符號列表",
-      "placeholder": "項目"
+      "label": "項目符號清單",
+      "description": "不按特定順序列出項目",
+      "placeholder": "清單"
     },
     "numbered_list_item": {
-      "label": "編號列表",
-      "description": "建立有編號的列表",
-      "placeholder": "項目"
+      "label": "編號清單",
+      "description": "會自動編號的清單",
+      "placeholder": "清單"
     },
     "toggle": {
-      "label": "摺疊列表",
-      "description": "以摺疊方式隱藏或顯示當中的內容",
-      "placeholder": "摺疊列表"
+      "label": "摺疊清單",
+      "description": "收合細節，需要時再展開",
+      "placeholder": "摺疊清單"
     },
     "quote": {
       "label": "引用",
-      "description": "擷取引用",
-      "placeholder": "空引用"
+      "description": "將某人的話語獨立呈現",
+      "placeholder": "空白引用"
     },
     "callout": {
       "label": "標註",
-      "description": "醒目顯示文字",
+      "description": "將備註放在彩色方塊中",
       "placeholder": "輸入內容…"
     },
     "divider": {
       "label": "分隔線",
-      "description": "分隔區塊的視覺效果"
+      "description": "在區塊之間畫分隔線"
     },
     "code": {
       "label": "程式碼",
-      "description": "擷取程式碼片段"
+      "description": "顯示含語法醒目提示的程式碼"
     },
     "equation": {
-      "label": "方程式區塊",
-      "description": "顯示獨立的數學方程式"
+      "label": "區塊方程式",
+      "description": "在獨立一行排版數學式"
     },
     "table_of_contents": {
       "label": "目錄",
-      "description": "顯示頁面大綱"
+      "description": "將此頁面的標題列為連結"
     },
     "synced_block": {
       "label": "同步區塊",
-      "description": "同步所有頁面的內容"
+      "description": "在多個位置顯示相同內容"
     },
     "button": {
       "label": "按鈕",
-      "description": "點擊即可執行自訂自動化"
+      "description": "按一下即可執行多個步驟"
     },
     "tab": {
       "label": "分頁",
-      "description": "將內容整理成分頁",
+      "description": "將內容分成多個分頁",
       "placeholder": "分頁"
     },
     "breadcrumb": {
-      "label": "頁面路徑",
-      "description": "顯示目前頁面的位置"
+      "label": "麵包屑",
+      "description": "顯示此頁面的上層頁面"
     },
     "action_copy_link": {
       "label": "複製區塊連結",
       "description": ""
     },
     "action_duplicate": {
-      "label": "建立複本",
+      "label": "建立副本",
       "description": ""
     },
     "action_move_to": {
-      "label": "移動到",
+      "label": "移至",
       "description": ""
     },
     "action_present": {
-      "label": "簡報將從這裡開始",
+      "label": "從此處簡報",
       "description": ""
     },
     "action_delete": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "表格",
-      "description": "在頁面新增簡易表格內容"
+      "description": "以列和欄排列文字，不需資料庫"
     },
     "column_list_2": {
       "label": "2 欄",
-      "description": "建立 2 欄區塊"
+      "description": "將區塊排列成 2 欄"
     },
     "column_list_3": {
       "label": "3 欄",
-      "description": "建立 3 欄區塊"
+      "description": "將區塊排列成 3 欄"
     },
     "column_list_4": {
       "label": "4 欄",
-      "description": "建立 4 欄區塊"
+      "description": "將區塊排列成 4 欄"
     },
     "column_list_5": {
       "label": "5 欄",
-      "description": "建立 5 欄區塊"
+      "description": "將區塊排列成 5 欄"
     },
     "code_mermaid": {
       "label": "程式碼 - Mermaid",
-      "description": "編寫程式碼以建立圖表"
+      "description": "用 Mermaid 程式碼繪製圖表"
     },
     "image": {
       "label": "圖片",
-      "description": "上傳或嵌入連結"
+      "description": "從裝置或連結新增圖片"
     },
     "video": {
       "label": "影片",
-      "description": "從 YouTube、Vimeo 等嵌入"
+      "description": "播放上傳的影片或 YouTube 連結"
     },
     "audio": {
       "label": "音訊",
-      "description": "從 SoundCloud、Spotify 等嵌入"
+      "description": "播放上傳的音訊檔案或 Spotify 連結"
     },
     "bookmark": {
       "label": "網頁書籤",
-      "description": "將連結存為視覺書籤"
+      "description": "將連結顯示為含預覽的卡片"
     },
     "embed": {
       "label": "嵌入",
-      "description": "適用於 PDF、Google 地圖等"
+      "description": "在頁面上顯示其他網站的內容"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "上傳或連結 HTML 檔案"
+      "description": "顯示你上傳或提供連結的 HTML 檔案"
     },
     "embed_google_drive": {
       "label": "Google 雲端硬碟",
-      "description": "嵌入 Google 文件、Google 試算表…"
+      "description": "顯示 Google 雲端硬碟中的檔案"
     },
     "embed_google_maps": {
       "label": "Google 地圖",
-      "description": "嵌入 Google 地圖"
+      "description": "顯示 Google 地圖上的地點"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "嵌入 Figma 檔案"
+      "description": "顯示 Figma 設計"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "嵌入 Miro 畫板"
+      "description": "在頁面上顯示 Miro 白板"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "嵌入 Excalidraw 白板"
+      "description": "顯示 Excalidraw 繪圖"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "嵌入 Loom 錄影"
+      "description": "播放 Loom 影片"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "嵌入 Typeform"
+      "description": "讓人們在此填寫 Typeform"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "嵌入 CodePen"
+      "description": "在頁面上執行 CodePen"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "嵌入 repl"
+      "description": "顯示 Replit 專案"
     },
     "file": {
       "label": "檔案",
       "insertLabel": "檔案",
-      "description": "上傳或嵌入連結"
+      "description": "從你的裝置或連結附加檔案"
     },
     "child_database": {
-      "label": "資料庫 - 整頁",
-      "description": "將資料庫新增為子頁面"
+      "label": "整頁資料庫",
+      "description": "在獨立頁面建立資料庫"
     },
     "inline_database": {
-      "label": "資料庫 - 內嵌",
+      "label": "內嵌資料庫",
       "description": "直接在此頁面中放入新的資料庫"
     },
     "inline_database_table": {
@@ -238,59 +238,59 @@
     },
     "inline_database_board": {
       "label": "看板瀏覽模式",
-      "description": "建立看板資料庫瀏覽模式"
+      "description": "以卡片形式檢視頁面，可在欄之間移動"
     },
     "inline_database_list": {
-      "label": "列表瀏覽模式",
-      "description": "建立列表資料庫瀏覽模式"
+      "label": "清單瀏覽模式",
+      "description": "以簡單的清單檢視頁面"
     },
     "inline_database_timeline": {
       "label": "時間軸瀏覽模式",
-      "description": "建立時間軸資料庫瀏覽模式"
+      "description": "以橫條檢視頁面，顯示開始到結束日期"
     },
     "inline_database_calendar": {
       "label": "日曆瀏覽模式",
-      "description": "建立日曆資料庫瀏覽模式"
+      "description": "在日曆上依日期檢視頁面"
     },
     "inline_database_gallery": {
       "label": "圖庫瀏覽模式",
-      "description": "建立圖庫資料庫瀏覽模式"
+      "description": "以含有圖片的卡片瀏覽頁面"
     },
     "inline_database_feed": {
       "label": "動態瀏覽模式",
-      "description": "建立動態資料庫瀏覽模式"
+      "description": "一篇接一篇閱讀頁面"
     },
     "inline_database_dashboard": {
       "label": "儀表板瀏覽模式",
-      "description": "建立儀表板資料庫瀏覽模式"
+      "description": "在同一畫面顯示多個圖表與瀏覽模式"
     },
     "inline_database_map": {
       "label": "地圖瀏覽模式",
-      "description": "建立地圖資料庫瀏覽模式"
+      "description": "在地圖上依地點檢視頁面"
     },
     "chart_bar": {
-      "label": "垂直長條圖",
+      "label": "直條圖",
       "description": "以垂直長條顯示資料庫的值"
     },
     "chart_horizontal_bar": {
-      "label": "水平長條圖",
+      "label": "橫條圖",
       "description": "以水平長條顯示資料庫的值"
     },
     "chart_line": {
       "label": "折線圖",
-      "description": "從資料庫建立折線圖"
+      "description": "以折線圖顯示資料庫數值"
     },
     "chart_donut": {
-      "label": "環形圖",
-      "description": "從資料庫建立環形圖"
+      "label": "圓環圖",
+      "description": "以圓環圖顯示總數如何分配"
     },
     "chart_number": {
       "label": "數字圖表",
-      "description": "從資料庫建立數字圖表"
+      "description": "以單一數字顯示計數、總計或平均值"
     },
     "inline_database_form": {
       "label": "表單",
-      "description": "從頭開始建立表單"
+      "description": "在資料庫中收集回應"
     },
     "inline_database_linked": {
       "label": "資料來源的連結瀏覽模式",
@@ -329,7 +329,7 @@
       "description": ""
     },
     "color_pink": {
-      "label": "粉色文字",
+      "label": "粉紅色文字",
       "description": ""
     },
     "color_red": {
@@ -369,7 +369,7 @@
       "description": ""
     },
     "color_pink_background": {
-      "label": "粉色背景",
+      "label": "粉紅色背景",
       "description": ""
     },
     "color_red_background": {
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "嵌入 PDF"
+      "description": "直接在頁面上閱讀 PDF"
     },
     "inline_person": {
       "label": "提及人員",
-      "description": "提及某人並向對方發送通知"
+      "description": "提及某人即可通知對方"
     },
     "inline_page": {
       "label": "提及頁面或資料來源",
@@ -390,7 +390,7 @@
     },
     "inline_date": {
       "label": "日期或提醒",
-      "description": "在文字中插入日期或提醒事項"
+      "description": "新增日期，可視需要加上提醒"
     },
     "inline_emoji": {
       "label": "表情符號",
@@ -398,22 +398,22 @@
     },
     "inline_equation": {
       "label": "行內方程式",
-      "description": "在文字中插入數學符號"
+      "description": "在句子中排版數學式"
     },
     "turn_into": {
-      "label": "轉換成",
+      "label": "轉換為",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "將 CSV 中的資料匯入 Leafen"
+      "description": "將 CSV 資料匯入 Leafen"
     },
     "import_markdown": {
-      "label": "文字和 Markdown",
+      "label": "文字與 Markdown",
       "description": "將文字和 Markdown 檔案轉換為 Leafen 頁面"
     },
     "import_word": {
-      "label": "Word",
+      "label": "Word 文件",
       "description": "將 Microsoft Word 文件匯入 Leafen"
     },
     "import_zip": {

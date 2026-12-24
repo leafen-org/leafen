@@ -1,6 +1,6 @@
 {
-  "searchActions": "İşlemlerde ara…",
-  "searchPageActions": "İşlemlerde ara…",
+  "searchActions": "İşlem ara…",
+  "searchPageActions": "İşlem ara…",
   "noResults": "Sonuç yok",
   "themeAndLayout": "Görünüm ve düzen",
   "more": "Daha fazla",
@@ -11,8 +11,6 @@
     "style": "Stil"
   },
   "aria": {
-    "closeDatabaseRowActions": "Veritabanı satırı işlemlerini kapatın",
-    "closePageActions": "Sayfa işlemlerini kapatın",
     "databaseRowActionsFor": "{{title}} için veritabanı satırı işlemleri",
     "pageActionsFor": "{{title}} için sayfa işlemleri",
     "pageFont": "Sayfa yazı tipi"
@@ -44,10 +42,9 @@
     "unarchive": "Arşivden çıkar",
     "export": "Dışa aktar",
     "duplicateWithContent": "İçerikle çoğalt",
-    "duplicateWithoutContent": "İçerik olmadan çoğalt",
+    "duplicateWithoutContent": "İçeriksiz çoğalt",
     "duplicateToPrivate": "Özel'e çoğalt",
     "unlockForMe": "Benim için kilidi aç",
-    "lockForMeAgain": "Benim için yeniden kilitle",
     "suggestEdits": "Düzenleme öner",
     "stopSuggesting": "Durdur",
     "connections": "Bağlantılar",
@@ -139,15 +136,13 @@
     "allUpdatesHint": "Tüm yorumlar ve özellik değişiklikleri",
     "importantUpdates": "Önemli güncellemeler",
     "shortImportant": "Önemli",
-    "importantUpdatesHint": "Tüm yorumlar ve durum, atanan kişi veya son tarih değişiklikleri.",
+    "importantUpdatesHint": "Tüm yorumlar ve durum, atanan kişi veya son tarih değişiklikleri",
     "loadFailed": "Yüklenemedi"
   },
   "moveConfirm": {
-    "title": "Taşımayı onayla",
     "body": "Bu değerler {{title}} konumuna taşınamaz ve kaldırılacak:",
-    "confirm": "Yine de taşı",
-    "cancel": "İptal",
-    "checkFailed": "Taşıma kontrol edilemedi"
+    "staysGone": "Taşıma geri alınsa bile şunlar geri gelmez: {{names}}.",
+    "confirm": "Yine de taşı"
   },
   "moveSearch": "Sayfa ve veritabanı ara",
   "moveTopLevel": "Çalışma alanı kökü",
@@ -159,7 +154,7 @@
     "couldntCopyPageId": "Sayfa ID'si kopyalanamadı"
   },
   "connections": {
-    "empty": "Misafir olarak yüklü uygulama yok. Bir uygulama talep ettiğinde çalışma alanı sahibi uygulamaları yükleyebilir.",
+    "empty": "Konuk olarak kurulu uygulama yok. Bir uygulama istediğinde çalışma alanı sahibi uygulama kurabilir.",
     "appName": "{{name}} (uygulama)",
     "loadFailed": "Bağlantılar yüklenemedi",
     "failed": "Bağlantı değiştirilemedi",
@@ -168,7 +163,7 @@
     "manage": "Bağlantıları yönet",
     "fullAccessOnly": "Burada uygulamaları yalnızca tam erişime sahip kişiler bağlayabilir.",
     "fromParent": "Üstteki bir sayfa üzerinden bağlı",
-    "active": "Aktif bağlantılar",
+    "active": "Etkin bağlantılar",
     "creator": "{{name}} tarafından oluşturuldu",
     "add": "Bağlantı ekle",
     "addNew": "Yeni bağlantı ekle",
@@ -178,10 +173,10 @@
     "capabilities": "Yetenekler",
     "disconnect": "Bağlantıyı kes",
     "removeTitle": "{{name}} öğesini kaldır",
-    "removeDetail": "{{name}} bağlantısı bu sayfadan kesilecek. Devam edilsin mi?",
-    "removeConfirm": "Onayla",
+    "removeDetail": "{{name}} ile bu sayfa arasındaki bağlantı kesilecek.",
+    "removeConfirm": "Bağlantıyı kes",
     "added": "{{name}} artık bu sayfaya ve alt sayfalarına erişiyor.",
-    "unlinkInheritedTitle": "{{name}} bağlantısı kesilip üst sayfanın paylaşımını izlemeyi bıraksın mı?",
+    "unlinkInheritedTitle": "{{name}} bağlantısı kesilsin ve üst sayfanın paylaşımını izleme durdurulsun mu?",
     "unlinkInheritedDetail": "Bu sayfa artık üst sayfasının paylaşım ayarlarını izlemeyecek ve kendi ayarlarını kullanacak. Bir yönetici daha sonra üst sayfanın ayarlarını geri getirebilir.",
     "unlinkInheritedConfirm": "Bağlantıyı kes ve ayır",
     "capability": {
@@ -211,10 +206,10 @@
     "openBeside": "{{app}} uygulamasını sayfanın yanında aç"
   },
   "trashDatabase": {
-    "title": "Veritabanı Çöp Kutusu'na taşınsın mı?",
-    "detail": "Tüm sayfalar Çöp Kutusu'na taşınacak",
-    "detailSources_one": "Veritabanının {{count}} veri kaynağı, içindeki tüm sayfalarla birlikte Çöp Kutusu'na taşınır.",
-    "detailSources_other": "Veritabanının {{count}} veri kaynağı, içindeki tüm sayfalarla birlikte Çöp Kutusu'na taşınır.",
+    "title": "Veritabanı çöp kutusuna taşınsın mı?",
+    "detail": "Tüm sayfalar çöp kutusuna taşınacak",
+    "detailSources_one": "Veritabanının {{count}} veri kaynağı, içindeki tüm sayfalarla birlikte çöp kutusuna taşınır",
+    "detailSources_other": "Veritabanının {{count}} veri kaynağı, içindeki tüm sayfalarla birlikte çöp kutusuna taşınır",
     "restore": "Geri yükle",
     "sprintsTitle": "{{name}} silinsin mi?",
     "sprintsDetail": "{{name}} sprintleri bağlı. Bunları geride bırakmak, ayrıldıktan sonra sorunlara yol açabilir.",
@@ -222,13 +217,13 @@
     "sprintsBoth": "{{name}} sprintlerini de sil"
   },
   "trashRows": {
-    "titleOne": "Bu öğe Çöp Kutusu'na taşınsın mı?",
-    "titleMany": "Bu öğeler Çöp Kutusu'na taşınsın mı?",
-    "detailOne_one": "Altındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
-    "detailOne_other": "Altındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
-    "detailMany_one": "Altlarındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
-    "detailMany_other": "Altlarındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
-    "detailUncounted": "Altındaki alt öğeler de Çöp Kutusu'na gider."
+    "titleOne": "Bu öğe çöp kutusuna taşınsın mı?",
+    "titleMany": "Bu öğeler çöp kutusuna taşınsın mı?",
+    "detailOne_one": "Altındaki {{count}} alt öğe de çöp kutusuna gider",
+    "detailOne_other": "Altındaki {{count}} alt öğe de çöp kutusuna gider",
+    "detailMany_one": "Altlarındaki {{count}} alt öğe de çöp kutusuna gider",
+    "detailMany_other": "Altlarındaki {{count}} alt öğe de çöp kutusuna gider",
+    "detailUncounted": "Altındaki alt öğeler de çöp kutusuna gider"
   },
   "phone": {
     "page": "Sayfa",

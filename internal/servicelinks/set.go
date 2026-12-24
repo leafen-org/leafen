@@ -23,6 +23,8 @@ type Set struct {
 	apps      func(ctx context.Context, identity account.Identity, service string) (account.AppMay, error)
 	// hearers are told every request for access a holding service tells (requests.go).
 	hearers []hearer
+	// answerers are told every answer to one.
+	answerers []answerer
 	// on says whether a service is on at this start (UseOn).
 	on func(service string) bool
 }

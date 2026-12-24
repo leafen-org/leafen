@@ -405,6 +405,12 @@ func notionChartGroupedRefusal(raw json.RawMessage) string {
 	if json.Unmarshal(raw, &configuration) != nil || configuration.Type != graphViewTypeChart {
 		return ""
 	}
+	// One given its two properties draws each row (notion_view_chart_results.go).
+	if given := map[string]any{}; json.Unmarshal(raw, &given) == nil {
+		if _, _, rows := notionChartRowsGiven(given); rows {
+			return ""
+		}
+	}
 	switch configuration.ChartType {
 	case "":
 		return notionFaultSaid("body", notionFaultMissing("body.configuration.chart_type"))

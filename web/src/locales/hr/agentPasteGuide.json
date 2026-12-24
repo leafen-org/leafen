@@ -2,20 +2,20 @@
   "region": "Kako zalijepiti tekst u svog agenta",
   "steps": [
     {
-      "title": "Kopiraj tekst",
-      "caption": "„Kopiraj tekst“ kopira ono što trebaš reći svom agentu. Ne moraš to čitati."
+      "title": "Kopirajte tekst",
+      "caption": "„Kopiraj tekst” kopira ono što trebate reći svojem agentu. Ne morate to čitati."
     },
     {
-      "title": "Zalijepi u razgovor",
-      "caption": "Zalijepi ga u razgovor s AI agentom koji radi na tvom računalu i pošalji."
+      "title": "Zalijepite ga u razgovor",
+      "caption": "Zalijepite ga u razgovor s AI agentom koji radi na vašem računalu i pošaljite."
     },
     {
-      "title": "Dopusti",
-      "caption": "Kada te agent pita smije li, dopusti mu. Neke aplikacije na tom mjestu kažu „Da“."
+      "title": "Dopustite",
+      "caption": "Kad agent pita smije li, dopustite mu. U nekim aplikacijama tada piše „Yes”."
     },
     {
       "title": "Povezano",
-      "caption": "Kada Leafen prikaže „Povezano“ s imenom tvog agenta, gotovo je."
+      "caption": "Kad Leafen prikaže „Povezano” s imenom vašeg agenta, gotovi ste."
     }
   ],
   "mock": {
@@ -31,10 +31,10 @@
     "allowed": "Dopušteno",
     "agentConnected": "Povezan s Leafenom."
   },
-  "shows": "Kad zalijepite tekst u agenta, povezivanje izgleda ovako.",
+  "shows": "Kad zalijepite tekst u agenta, povezivanje izgleda ovako",
   "tried": "Isprobano s aplikacijom Claude (kartica Code), Claude Codeom i Codexom.",
   "chatOnly": {
-    "otherWays": "Aplikacija koja samo razgovara ne može se sama povezati: poveži je pod <way>„{{ways}}“</way>.",
-    "publicAddress": "Aplikacija koja samo razgovara ne može se sama povezati: prvo joj je potrebna <way>javna adresa</way>."
+    "otherWays": "Aplikacija koja služi samo za razgovor ne može se sama povezati: povežite je pod <way>„{{ways}}”</way>.",
+    "publicAddress": "Aplikacija koja služi samo za razgovor ne može se sama povezati: najprije joj je potrebna <way>javna adresa</way>."
   }
 }

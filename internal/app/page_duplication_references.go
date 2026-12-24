@@ -76,6 +76,9 @@ func remapPageDuplicationBlockContents(
 	if err != nil {
 		return err
 	}
+	if err := nameCopiedButtonSteps(app, jobID, contents); err != nil {
+		return err
+	}
 	for index, content := range contents {
 		pointSyncedCopyAtCopiedOriginal(content, originals)
 		encoded, err := remapPageDuplicationBlockContent(
@@ -85,6 +88,9 @@ func remapPageDuplicationBlockContents(
 			return err
 		}
 		blocks[index].Content = encoded
+	}
+	if err := nameCopiedButtonFiles(app, jobID, blocks); err != nil {
+		return err
 	}
 	return remapPageDuplicationBlockFiles(app, jobID, blocks)
 }

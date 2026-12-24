@@ -11,7 +11,7 @@
     "nextWeek": "Seuraava viikko",
     "nextMonth": "Seuraava kuukausi"
   },
-  "gridAriaLabel": "{{title}}-kalenteri",
+  "gridAriaLabel": "Kalenteri: {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} kohde",
     "ariaLabel_other": "{{date}}, {{count}} kohdetta",

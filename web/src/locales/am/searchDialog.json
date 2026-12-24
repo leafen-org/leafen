@@ -4,10 +4,10 @@
   "scope": {
     "label": "ሁሉም የስራ ቦታዎች",
     "tip": "አባል የሆኑባቸውን ሁሉንም የስራ ቦታዎች ይፈልጉ",
-    "narrowed": "ማጣሪያ ይህን ፍለጋ በዚህ የስራ ቦታ ብቻ ያቆየዋል",
-    "placeholder": "በሁሉም የስራ ቦታዎች ይፈልጉ…"
+    "narrowed": "ማጣሪያ ይህን ፍለጋ በዚህ የስራ ቦታ ብቻ ይገድበዋል",
+    "placeholder": "በሁሉም የስራ ቦታዎች ፈልግ…"
   },
-  "quickFind": "Leafen ፈልግ",
+  "quickFind": "በLeafen ውስጥ ፈልግ",
   "closeSearch": "ፍለጋን ዝጋ",
   "phoneCancel": "ይቅር",
   "sections": {
@@ -30,7 +30,7 @@
   "filters": {
     "label": "የፍለጋ ማጣሪያዎች",
     "titleOnly": "በርዕስ ብቻ",
-    "createdBy": "ፈጣሪ",
+    "createdBy": "የፈጠረው",
     "teamspace": "የቡድን ቦታ",
     "in": "ውስጥ",
     "date": "ቀን",
@@ -49,22 +49,22 @@
     "noPages": "ውጤት የለም",
     "unchoose": "{{name}}ን አስወግድ",
     "sheet": "ማጣሪያዎች",
-    "sortBy": "በምን ደርድር"
+    "sortBy": "የሚደረደርበት"
   },
   "date": {
     "today": "ዛሬ",
     "week": "ያለፉት 7 ቀናት",
     "month": "ያለፉት 30 ቀናት",
-    "reset": "ዳግም አስጀምር",
+    "reset": "ወደ ነባሪ መልስ",
     "fields": {
       "created": "የተፈጠረበት",
-      "edited": "የመጨረሻ ማሻሻያ"
+      "edited": "የመጨረሻ አርትዖት"
     }
   },
   "sort": {
     "best": "ምርጥ ውጤቶች",
-    "edited_desc": "የመጨረሻ ማሻሻያ፦ አዲሶቹ መጀመሪያ",
-    "edited_asc": "የመጨረሻ ማሻሻያ፦ የቆዩት መጀመሪያ",
+    "edited_desc": "የመጨረሻ አርትዖት፦ አዲሶቹ መጀመሪያ",
+    "edited_asc": "የመጨረሻ አርትዖት፦ የቆዩት መጀመሪያ",
     "created_desc": "የተፈጠረበት፦ አዲሶቹ መጀመሪያ",
     "created_asc": "የተፈጠረበት፦ የቆዩት መጀመሪያ"
   },
@@ -74,9 +74,9 @@
   "resultsHead": "የፍለጋ ውጤቶች",
   "resultsCount": "የፍለጋ ውጤቶች ({{count}})",
   "resultsCountMore": "የፍለጋ ውጤቶች ({{count}} እና ከዚያ በላይ)",
-  "editedAt": "የተሻሻለበት፦ {{time}}",
+  "editedAt": "አርትዖት፦ {{time}}",
   "editedTime": {
-    "now": "አሁን",
+    "now": "ልክ አሁን",
     "minutes": "ከ{{minutes}} ደቂቃ በፊት",
     "hours": "ከ{{hours}} ሰዓት በፊት",
     "days": "ከ{{days}} ቀን በፊት"
@@ -98,18 +98,18 @@
   },
   "settings": {
     "label": "የፍለጋ ቅንብሮች",
-    "keepFilters": "ማጣሪያዎችን በክፍለ ጊዜዎች መካከል ያቆዩ"
+    "keepFilters": "ማጣሪያዎችን በክፍለ ጊዜዎች መካከል አቆይ"
   },
   "noResults": {
     "title": "ውጤት አልተገኘም",
-    "inTrash": "የሚፈልጉት ነገር በተሰረዙ ገጾች ውስጥ ሊኖር ይችላል።",
-    "searchTrash": "የተሰረዙ ገጾችን ይፈልጉ"
+    "inTrash": "የሚፈልጉት ነገር በተሰረዙ ገጾች ውስጥ ሊኖር ይችላል",
+    "searchTrash": "የተሰረዙ ገጾችን ፈልግ"
   },
   "visits": {
     "today": "ዛሬ",
     "yesterday": "ትናንት",
     "week": "ባለፉት 7 ቀናት",
-    "month": "ባለፉት 30 ቀናት",
+    "month": "ያለፉት 30 ቀናት",
     "older": "የቆዩ"
   },
   "preview": {
@@ -120,7 +120,7 @@
     "audio": "ኦዲዮ",
     "video": "ቪዲዮ",
     "bookmark": "ዕልባት",
-    "embed": "አካትት",
+    "embed": "የተካተተ ይዘት",
     "table": "ሰንጠረዥ",
     "database": "ዳታቤዝ",
     "databasePage": "ዳታቤዝ"

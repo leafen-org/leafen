@@ -5,6 +5,7 @@ import {
   pageHistoryDayAndTime, pageHistoryFullTimeLabel, pageHistoryRecentDay, pageHistoryTimeLabel, type PageHistoryGroup,
 } from "@/lib/pageHistoryGroups";
 import sheet from "./shell/PhoneSheet.module.css";
+import { PageHistoryRowOpen } from "./PageHistoryRowOpen";
 import styles from "./PageHistoryTouch.module.css";
 import { Backdrop } from "@/lib/overlayLayer";
 
@@ -49,10 +50,11 @@ export function usePageHistoryTouchTimes() {
  * version over the whole screen, unmarked, under its time with "복원" at the left,
  * which asks first and then restores and closes, and "완료" back to the
  * list at the right. A phone's card is the whole screen
- * (PageHistoryTouch.module.css).
+ * (PageHistoryTouch.module.css). Its tables' rows open their pages
+ * (usePageHistoryRowOpen).
  */
 export function PageHistoryTouch({
-  panelRef, zIndex, titleId, doneRef, groups, label, loading, hasMore, onLoadMore, onChoose, onClose, version,
+  panelRef, zIndex, titleId, doneRef, groups, label, loading, hasMore, onLoadMore, onChoose, onClose, onOpenRow, version,
 }: {
   panelRef: RefObject<HTMLDivElement | null>;
   zIndex: number | undefined;
@@ -65,6 +67,7 @@ export function PageHistoryTouch({
   onLoadMore: () => void;
   onChoose: (group: PageHistoryGroup, index: number) => void;
   onClose: () => void;
+  onOpenRow: (href: string) => void;
   version: PageHistoryTouchVersion | null;
 }) {
   const { t } = useTranslation(["updatesPanel", "common", "wikiView"]);
@@ -132,7 +135,9 @@ export function PageHistoryTouch({
           </div>
           {version.actions ? <div className={styles.actions}>{version.actions}</div> : null}
           {version.error ? <p className={styles.error} role="alert">{version.error}</p> : null}
-          <div className={`${styles.versionBody} nscroll`} data-page-history-preview>{version.preview}</div>
+          <div className={`${styles.versionBody} nscroll`} data-page-history-preview>
+            <PageHistoryRowOpen.Provider value={onOpenRow}>{version.preview}</PageHistoryRowOpen.Provider>
+          </div>
           {version.restoring ? (
             <div className={styles.progress}>
               <p className={styles.progressCard} role="status">

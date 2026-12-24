@@ -8,7 +8,7 @@
     {
       "goName": "overviewWire",
       "tsName": "Overview",
-      "about": "Leafen's beside Google's, whose API counts none: how many people and groups the\norganization has, and how many people each unit holds itself — what the admin\nconsole's first page and its units say. One count is kept until the\norganization or its accounts change.",
+      "about": "Leafen's own, as the Directory API counts none: how many people and groups\nthe organization has, and how many people each unit holds itself — what the\nadmin console's first page and its units say. One count is kept until the\norganization or its accounts change.",
       "fields": [
         { "goName": "Users", "jsonName": "users", "goType": "int", "tsType": "number" },
         { "goName": "Suspended", "jsonName": "suspendedUsers", "goType": "int", "tsType": "number" },

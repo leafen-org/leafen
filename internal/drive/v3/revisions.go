@@ -14,12 +14,12 @@ import (
 	"leafen.org/leafen/internal/servedfiles"
 )
 
-// A file's versions, in Google's revisions resource: each upload of new
-// content keeps the one before, the drive lets one go thirty days after a
-// newer came or once a hundred newer are kept, unless it is kept forever or
-// has a name, and its editors list, download, name, keep, restore and delete
-// them. A version's name is Leafen's own field of the resource: Google keeps
-// the names its editors' version history gives versions out of its API.
+// A file's versions, in the Drive API's revisions resource: each upload of new
+// content keeps the one before, the drive lets one go thirty days after a newer
+// came or once a hundred newer are kept, unless it is kept forever or has a
+// name, and its editors list, download, name, keep, restore and delete them. A
+// version's name is Leafen's own field of the resource: the API has none for
+// it.
 
 const (
 	revisionKept    = 30 * 24 * time.Hour
@@ -41,24 +41,27 @@ type revisionRow struct {
 	saveKind, begun string
 	// The name a person gave it, '' for none.
 	label string
+	// A workbook's locale as the version has it, '' for none (workbook_locale.go).
+	locale string
 }
 
 const revisionSelect = `SELECT r.id, r.mime_type, r.modified_time, r.blob, r.last_modifying_user_id,
 	m.display_name, m.email_address, r.original_filename, r.md5_checksum, r.sha256_checksum, r.size, r.keep_forever,
-	r.save_kind, r.begun_time, r.name, r.sha1_checksum
+	r.save_kind, r.begun_time, r.name, r.sha1_checksum, r.locale
 	FROM revisions r LEFT JOIN members m ON m.user_id = r.last_modifying_user_id`
 
 func scanRevision(row scanner) (*revisionRow, error) {
 	var r revisionRow
 	err := row.Scan(&r.id, &r.mimeType, &r.modified, &r.key, &r.modifier, &r.name, &r.email,
-		&r.originalName, &r.md5, &r.sha256, &r.size, &r.keepForever, &r.saveKind, &r.begun, &r.label, &r.sha1)
+		&r.originalName, &r.md5, &r.sha256, &r.size, &r.keepForever, &r.saveKind, &r.begun, &r.label, &r.sha1, &r.locale)
 	return &r, err
 }
 
 // content is a version's content as another version or file takes it: the
 // bytes the drive holds, named and not read.
 func (r *revisionRow) content(mimeType string) *content {
-	return &content{key: r.key, md5: r.md5.String, sha256: r.sha256.String, sha1: r.sha1.String, size: r.size, originalName: r.originalName.String, mimeType: mimeType}
+	return &content{key: r.key, md5: r.md5.String, sha256: r.sha256.String, sha1: r.sha1.String, size: r.size, originalName: r.originalName.String, mimeType: mimeType,
+		locale: &r.locale}
 }
 
 func (r *revisionRow) resource(person member) revisionWire {
@@ -112,13 +115,13 @@ func (api *API) listRevisions(response http.ResponseWriter, request *http.Reques
 	}
 	published, err := publicationOf(request.Context(), db, item.ID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	rows, err := db.QueryContext(request.Context(), revisionSelect+` WHERE r.file_id = ? ORDER BY r.modified_time, r.rowid LIMIT ? OFFSET ?`,
 		item.ID, size+1, offset)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -126,7 +129,7 @@ func (api *API) listRevisions(response http.ResponseWriter, request *http.Reques
 	for rows.Next() {
 		r, err := scanRevision(rows)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		resource := r.resource(person)
@@ -158,7 +161,7 @@ func (api *API) oneRevision(response http.ResponseWriter, request *http.Request,
 		return nil, "", nil, false
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return nil, "", nil, false
 	}
 	return item, role, r, true
@@ -247,7 +250,7 @@ func (api *API) updateRevision(response http.ResponseWriter, request *http.Reque
 			}
 		}
 		if _, err := db.ExecContext(ctx, `UPDATE revisions SET keep_forever = ? WHERE id = ?`, boolInt(*wanted.KeepForever), r.id); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		r.keepForever = *wanted.KeepForever
@@ -260,7 +263,7 @@ func (api *API) updateRevision(response http.ResponseWriter, request *http.Reque
 		}
 		if name != r.label {
 			if _, err := db.ExecContext(ctx, `UPDATE revisions SET name = ? WHERE id = ?`, name, r.id); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			r.label = name
@@ -277,7 +280,7 @@ func (api *API) updateRevision(response http.ResponseWriter, request *http.Reque
 func (api *API) answerRevision(response http.ResponseWriter, request *http.Request, person member, item *file, r *revisionRow, fields string) {
 	published, err := publicationOf(request.Context(), api.store.DB(), item.ID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	resource := r.resource(person)
@@ -285,7 +288,7 @@ func (api *API) answerRevision(response http.ResponseWriter, request *http.Reque
 	if resource.Published {
 		blanks, uncropped, err := api.copySaid(request.Context(), item, published)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		resource.PublishedBlanks, resource.PublishedUncropped = &blanks, &uncropped
@@ -294,8 +297,8 @@ func (api *API) answerRevision(response http.ResponseWriter, request *http.Reque
 }
 
 // keepsVersions says whether a role may keep a version forever or delete
-// one: as the original's, who may delete the file for good — its owner, or a
-// shared drive's manager. Its other editors see Download alone of the two.
+// one: who may delete the file for good — its owner, or a shared drive's
+// manager. Its other editors see Download alone of the two.
 func keepsVersions(item *file, role string) bool {
 	return role == "owner" || item.Drive.Valid && role == "organizer"
 }
@@ -339,15 +342,15 @@ func (api *API) deleteRevision(response http.ResponseWriter, request *http.Reque
 		writeError(response, http.StatusBadRequest, "cannotDeleteHeadRevision", "A file's only version can't be deleted.")
 		return
 	} else if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.WriteHeader(http.StatusNoContent)
 }
 
-// restoreRevision makes a version the file's newest again (Leafen's: in
-// Google's drive its editors do, and a client uploads the old bytes anew).
-// An editor the file is open in finds the newer version and opens it.
+// restoreRevision makes a version the file's newest again (Leafen's own: the
+// Drive API has a client upload the old bytes anew). An editor the file is open
+// in finds the newer version and opens it.
 func (api *API) restoreRevision(response http.ResponseWriter, request *http.Request, person member) {
 	ctx := request.Context()
 	_, _, r, ok := api.oneRevision(response, request, person, api.store.DB())
@@ -357,7 +360,7 @@ func (api *API) restoreRevision(response http.ResponseWriter, request *http.Requ
 	mimeType := api.formOf(ctx, r)
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -375,7 +378,7 @@ func (api *API) restoreRevision(response http.ResponseWriter, request *http.Requ
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerFile(response, request, person, item.ID, http.StatusOK)

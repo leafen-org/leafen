@@ -28,10 +28,11 @@ import { createNativePageMutationPastStore } from "./nativePageMutationPastStore
 import { createNativeGraphPagesTracker, type NativeGraphPagesWaiting } from "./nativeGraphPagesWaiting";
 import { createNativePageStoreOpening } from "./nativePageStoreOpening";
 import { createNativePageTextChains } from "./nativePageTextChain";
+import { madeAgainWhenRefused, type RemakesGraph } from "./graphMadeAgain";
 import { sendTextPastHeldStore } from "./nativePageTextPastStore";
 import type { PagesWithKeptChanges } from "./nativeOutboxKeptPages";
 import { createNativeKeptChangeReads } from "./nativePageMutationKeptReads";
-import { unopenedOutbox } from "./outboxUnopened";
+import { OUTBOX_DATABASE_BOUNDS, unopenedOutbox } from "./outboxUnopened";
 import { sendsOnce } from "./leavingSendsOnce";
 
 const PAGE_MUTATION_TAB_ID = "native-page-mutations";
@@ -46,16 +47,7 @@ const NATIVE_PAGE_MUTATION_BOUNDS = {
 
 const NATIVE_PAGE_MUTATION_RUNTIME_BOUNDS = {
   coordinator: { maxMutationsPerBatch: 32 },
-  database: {
-    maxDatabaseNameCharacters: 256,
-    storage: {
-      maxEntriesPerStep: 32,
-      maxEntryKeyCharacters: 192,
-      maxMutationsPerBatch: 32,
-      maxTabIdCharacters: 64,
-      maxTabIdsPerStep: 32,
-    },
-  },
+  database: OUTBOX_DATABASE_BOUNDS,
   // As many parts of the screen as listen (2026-10-13: a ninth threw).
   invalidation: { maxListeners: Number.MAX_SAFE_INTEGER },
   maxUserIdCharacters: 64,
@@ -155,6 +147,8 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
   factory?: IDBFactory;
   send(input: NativePageMutation, signal?: AbortSignal): Promise<TResult>;
   sendGraph?: (input: NativeGraphMutation, signal?: AbortSignal) => Promise<unknown>;
+  /** Sends a graph change refused for what it names made again (graphMadeAgain.ts). */
+  remakeGraph?: RemakesGraph;
   sendMetadata?: (input: NativeMetadataMutation, signal?: AbortSignal) => Promise<unknown>;
   sendPageCreation?: (input: NativePageCreation, signal?: AbortSignal) => Promise<unknown>;
   userId: string;
@@ -167,7 +161,10 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
   const texts = createNativePageTextChains<TResult>(options.answeredCursor, options.waitsForServer), sendText = sendsOnce(options.send);
   // What the lane answered outlives an owner too, so no writer sends it twice; a change out or answered goes no more (leavingSendsOnce.ts).
   const answers = createNativeLaneAnswers();
-  const sendGraph = sendsOnce(options.sendGraph ?? (() => Promise.reject(new Error("Graph mutations have no transport."))));
+  const graphTransport = options.sendGraph ?? (() => Promise.reject(new Error("Graph mutations have no transport.")));
+  // Refused for what it names, a change is made again within its one request, whose answer is its own (graphMadeAgain.ts).
+  const sendGraph = (input: NativeGraphMutation, signal?: AbortSignal, goesBehind?: () => boolean) => (
+    sendsOnce(madeAgainWhenRefused(graphTransport, options.remakeGraph, (event) => onGraphLane(event), goesBehind))(input, signal));
   const sendMetadata = sendsOnce(options.sendMetadata ?? (() => Promise.reject(new Error("Page settings changes have no transport."))));
   const sendPageCreation = sendsOnce(options.sendPageCreation ?? (() => Promise.reject(new Error("Page creations have no transport."))));
   const tracker = createNativeGraphPagesTracker({
@@ -183,7 +180,8 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
     pagesUnanswered: tracker.pagesUnanswered,
     unsettle: tracker.unsettle,
     onGraphLane,
-    sendGraph,
+    // One refused there may name what a change still in the store makes: it stays written down for the lane.
+    sendGraph: (input, signal) => sendGraph(input, signal, () => true),
     sendMetadata,
     sendPageCreation,
     userId: options.userId,
@@ -360,7 +358,7 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
         kept = delivery.state === "kept";
         return delivery;
       } finally {
-        if (!kept) tracker.settle(input);
+        if (kept) tracker.inStore(input); else tracker.settle(input);
         leaving.noLongerOnItsWay(input.mutationId);
       }
     },
@@ -378,7 +376,7 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
       const waits = await store.handInKeep((result) => result.kind === "ready" ? result.owner.keepGraph(input, true) : null, input.mutationId, !input.pageKind);
       if (waits === null) return;
       // One another writer's turn sent already is answered, not kept again.
-      if (!waits) tracker.settle(input);
+      if (waits) tracker.inStore(input); else tracker.settle(input);
       leaving.noLongerOnItsWay(input.mutationId);
     },
     // Kept, a page's settings change stays on its way until admitAndSendMetadata hears it answered: as the page goes, the

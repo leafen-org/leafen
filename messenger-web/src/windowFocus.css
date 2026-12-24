@@ -1,0 +1,50 @@
+/* Where the keys are, in a window: one ring — a line in the link's color and a soft one round it — on the
+   field typed in, and on a button, a link or a choice the keys went to. A box drawn round its input wears it
+   for the input; one that is wanting, or wrong, wears it red. */
+:root {
+  --focus-ring: 0 0 0 1px var(--m-link), 0 0 0 5px color-mix(in srgb, var(--m-link) 30%, transparent);
+  --focus-ring-wrong: 0 0 0 1px var(--m-danger), 0 0 0 5px color-mix(in srgb, var(--m-danger) 30%, transparent);
+}
+.m-modal :is(
+    .m-name-field, .m-picker-box, .m-pick-field, .m-forward-field, .m-canvas-share-to, .m-directory-field,
+    .m-find-pick-field, .m-status-field, .m-handle-field, .m-server-find, .m-invite-emails, .m-place-chips,
+    .m-shown-find, .m-gallery-find, .m-wf-find, .m-search-find, .m-archived-view-find, .m-view-rename-name,
+    .m-words-edit-field, .m-custom-pill, .m-color-hex, .m-dms-find, .m-app-finder-box, .m-shortcut-finder-field, .m-admin-rename, .m-at-find,
+    .m-place-picker-box
+  ):focus-within:where(:not(:has(.m-menu :focus))) {
+  border-color: transparent;
+  box-shadow: var(--focus-ring);
+}
+.m-modal :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select
+  ):focus:not(:is(
+    .m-name-field, .m-picker-box, .m-pick-field, .m-forward-field, .m-canvas-share-to, .m-directory-field,
+    .m-find-pick-field, .m-status-field, .m-handle-field, .m-server-find, .m-invite-emails, .m-place-chips,
+    .m-shown-find, .m-gallery-find, .m-wf-find, .m-search-find, .m-archived-view-find, .m-view-rename-name,
+    .m-words-edit-field, .m-custom-pill, .m-color-hex, .m-dms-find, .m-app-finder-box, .m-shortcut-finder-field, .m-admin-rename, .m-at-find, .m-quick-input,
+    .m-place-picker-box,
+    .m-to, .m-list-title, .m-ws-about
+  ) *),
+.m-modal .m-select-open:not(.m-pick-field *) > :is(button, input),
+.m-modal .m-select:not(.m-pick-field *) > button:focus,
+.m-modal :is(
+    .m-green, .m-red, .m-plain, .m-outline, .m-icon-button, .m-details-pill, .m-huddle-start, .m-link-button,
+    .m-marker-link, button.m-pick-field
+  ):focus-visible,
+.m-modal :is(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: none;
+  border-color: transparent;
+  box-shadow: var(--focus-ring);
+}
+.m-modal input[type="radio"]:focus-visible {
+  border-radius: 50%;
+}
+.m-modal .m-pick-field .m-select > input:focus {
+  outline: none;
+}
+.m-modal .m-name-field.m-wanting {
+  border-color: var(--m-danger);
+}
+.m-modal :is(.m-wanting, [aria-invalid="true"]) {
+  --focus-ring: var(--focus-ring-wrong);
+}

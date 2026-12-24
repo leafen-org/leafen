@@ -1,6 +1,6 @@
-// The original's Request access window, from the head of a file someone may
-// only read or comment on: the access asked for and a word to the owner,
-// whom the drive tells.
+// The Request access window, from the head of a file someone may only read or
+// comment on: the access asked for and a word to the owner, whom the drive
+// tells.
 import { useState } from "react";
 import { CaretDownIcon } from "@leafen/shared-web/icons";
 import { requestAccess, type Role } from "./api";

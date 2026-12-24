@@ -14,7 +14,8 @@ func (w *Writer) FunctionRunFailed(id, why string) error {
 	return err
 }
 
-// FunctionOutcome is one step an app was asked to do and how it went.
+// FunctionOutcome is one step an app was asked to do and how it went, when
+// it began and ended (StartedAt, EndedAt) kept to the microsecond.
 type FunctionOutcome struct {
 	FunctionRun
 	Error string

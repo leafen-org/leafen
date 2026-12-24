@@ -12,7 +12,8 @@
 // visitors and anonymous sessions ignore that cache and follow the browser (or
 // the language chosen on the first screen before any account here). The phone
 // app reads in its device's language, an account's own coming after it
-// (pageLanguage), and follows the device's as it changes (followDeviceLanguage).
+// (resolvedLanguageForPreference), and follows the device's as it changes
+// (followDeviceLanguage).
 // Browser tags are normalized to a released catalog before i18next starts so
 // script/region variants remain intact.
 import i18next, { type BackendModule, type PostProcessorModule, type ReadCallback } from "i18next";
@@ -23,11 +24,13 @@ import {
   canonicalLanguageTag,
   documentDirectionForLanguage,
   normalizeLanguagePreference,
-  resolvedLanguageForPreference as languageForPreference,
+  resolvedLanguageForPreference,
   resolveSupportedLanguage,
   storedLanguagePreference,
   SUPPORTED_LANGUAGES,
 } from "./languages";
+import { readFromStart } from "../../../shared-web/src/countedWords";
+import { readWriting } from "../../../shared-web/src/languageWriting";
 import { fetchAhead } from "@/lib/startSettled";
 import { englishAllHere, loadEnglishAlsoRead } from "./englishAlsoRead";
 import { declareLocaleFontFaces } from "@/lib/localeFontFaces";
@@ -36,6 +39,7 @@ import { loadPageAgainBeforeDrawn } from "@/lib/appFileAgain";
 import { codeAsPageStands } from "@/lib/screenLoad";
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
 import { countFormatter } from "@/lib/i18n";
+import { appReadsFromRight } from "@/lib/textDirection";
 import { isPhoneApp } from "@/lib/packagedOrigins";
 import { isolateSizes } from "./sizeRuns";
 import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
@@ -51,10 +55,16 @@ const languageModules = import.meta.glob<LanguageCatalogModule>("../locales/*.ts
 const isolateFallback: PostProcessorModule = {
   type: "postProcessor",
   name: "isolateFallback",
-  process(value: string, _key: string | string[], options: { i18nResolved?: { usedLng?: string } }, translator: { language?: string }) {
+  process(value: string, _key: string | string[], options: { copied?: boolean; i18nResolved?: { usedLng?: string } }, translator: { language?: string }) {
     const shown = translator?.language ?? "", used = options?.i18nResolved?.usedLng;
-    return used && used !== shown && documentDirectionForLanguage(shown) === "rtl" ? `\u2068${value}\u2069` : value;
+    return used && used !== shown && !options.copied && documentDirectionForLanguage(shown) === "rtl" ? `\u2068${value}\u2069` : value;
   },
+};
+// A line that begins with a name is the app's all the same, read as the screen is where its words find their own way.
+const linesReadFromStart: PostProcessorModule = {
+  type: "postProcessor",
+  name: "linesReadFromStart",
+  process: (value: string) => (appReadsFromRight() ? readFromStart(value) : value),
 };
 const languageLoaders = new Map<string, () => Promise<LanguageCatalogModule>>();
 const languageLoadersByLower = new Map<string, () => Promise<LanguageCatalogModule>>();
@@ -68,9 +78,8 @@ for (const [path, loader] of Object.entries(languageModules)) {
 
 const DEFAULT_NS = "common";
 
-// Which language a person reads is decided once for every app (languages.ts);
-// this module loads the documents' words for it, and has the phone app read
-// its device's (resolvedLanguageForPreference below).
+// Which language a person reads, the phone app's its device's, is decided once
+// for every app (languages.ts); this module loads the documents' words for it.
 export {
   browserLanguage,
   cacheLanguagePreference,
@@ -79,6 +88,7 @@ export {
   hasCachedLanguagePreference,
   isSelectableLanguagePreference,
   languageStorageKey,
+  resolvedLanguageForPreference,
   resolveSupportedLanguage,
   SUPPORTED_LANGUAGES,
 } from "./languages";
@@ -95,7 +105,8 @@ function loadLanguageCatalogs(language: string) {
   if (cached) return cached;
   const loader = languageLoadersByLower.get(cacheKey);
   const request: Promise<LanguageCatalogs> = loader
-    ? codeAsPageStands(loader).then((module) => module.catalogs, async (error: unknown) => {
+    // The browser writes the language's days and numbers by then too (languageWriting.ts).
+    ? Promise.all([codeAsPageStands(loader), readWriting(resolved)]).then(([module]) => module.catalogs, async (error: unknown) => {
       if (catalogPromises.get(cacheKey) === request) catalogPromises.delete(cacheKey);
       if (await loadPageAgainBeforeDrawn()) await new Promise<never>(() => {});
       throw error;
@@ -117,26 +128,6 @@ export function shouldUseAccountLanguagePreference(path: string, signedIn = fals
   const pathname = rootPagesPath(path);
   if (/^\/share\/[^/?#]+\/?$/u.test(pathname)) return false;
   return signedIn || (pathname !== "/form" && !pathname.startsWith("/form/"));
-}
-
-/**
- * The language the page reads in for one an account or a screen asks: the
- * device's in the phone app, whose person sets it there — for all their
- * apps, or for this one in the system's settings — not in Leafen.
- */
-function pageLanguage(asked: string): string {
-  return isPhoneApp() ? browserLanguage() : asked;
-}
-
-/**
- * The language the page reads in for a language preference — the one it
- * names, the device's for "system" (languages.ts) — and the device's always
- * in the phone app (pageLanguage): every part that moves the page to an
- * account's language asks here, the account's step, its language changed
- * elsewhere and a link that names one.
- */
-export function resolvedLanguageForPreference(pref: string): string {
-  return pageLanguage(languageForPreference(pref));
 }
 
 /**
@@ -204,7 +195,7 @@ export async function initI18n(userIdHint = ""): Promise<unknown> {
   const preference = useAccountPreference
     ? storedLanguagePreference(userIdHint)
     : undefined;
-  const language = pageLanguage(preference && preference !== "system" ? preference : signedOutLanguage());
+  const language = isPhoneApp() ? browserLanguage() : preference && preference !== "system" ? preference : signedOutLanguage();
   if (initialization) {
     const started = await initialization.then(() => true, () => false);
     if (!started) {
@@ -249,6 +240,7 @@ async function startI18n(language: string): Promise<unknown> {
     .use(resourceBackend)
     .use(isolateFallback)
     .use(isolateSizes)
+    .use(linesReadFromStart)
     .use(countFormatter)
     .use(initReactI18next)
     .init({
@@ -270,7 +262,7 @@ async function startI18n(language: string): Promise<unknown> {
         ...(language === "en" ? {} : { [language]: activeCatalogs }),
       },
       interpolation: { escapeValue: false, alwaysFormat: true },
-      postProcess: ["isolateSizes", "isolateFallback"],
+      postProcess: ["isolateSizes", "isolateFallback", "linesReadFromStart"],
       postProcessPassResolved: true,
       returnNull: false,
       // An empty line is a translation: words a language says nothing for

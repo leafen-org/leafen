@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -31,9 +30,15 @@ import (
 // using, removing and taking back are in the app's audit.
 
 const (
-	appCredentialFieldsMax  = 4
-	appCredentialValueBytes = 1024
-	appCredentialUseEvery   = int64(time.Minute / time.Millisecond)
+	appCredentialFieldsMax = 4
+	appCredentialUseEvery  = int64(time.Minute / time.Millisecond)
+)
+
+// The window's screen knows a value the server would refuse from these, the
+// contract's bounds, and says why beside its field: they are the server's own.
+var (
+	_ [outbound.SecretMin]struct{}          = [appCredentialSecretMin]struct{}{}
+	_ [outbound.CredentialValueMax]struct{} = [appCredentialValueMaxBytes]struct{}{}
 )
 
 var (
@@ -109,16 +114,8 @@ func appCredentialValuesRefusal(credential appManifestCredential, values map[str
 	keys := make([]string, 0, len(credential.Fields))
 	for _, field := range credential.Fields {
 		keys = append(keys, field.Key)
-		value, given := values[field.Key]
-		switch {
-		case !given || value == "":
-			return refuse(errAppInputInvalid, "values.%s is empty", field.Key)
-		case len(value) > appCredentialValueBytes:
-			return refuse(errAppInputInvalid, "values.%s is at most %d bytes", field.Key, appCredentialValueBytes)
-		case !utf8.ValidString(value) || strings.ContainsAny(value, "\r\n\x00"):
-			return refuse(errAppInputInvalid, "values.%s is one line of text", field.Key)
-		case field.Secret && len(value) < outbound.SecretMin:
-			return refuse(errAppInputInvalid, "values.%s is at least %d characters", field.Key, outbound.SecretMin)
+		if why, says := outbound.WhyNotCredential(values[field.Key], field.Secret); why != "" {
+			return refuse(errAppInputInvalid, "values.%s %s", field.Key, says)
 		}
 	}
 	for key := range values {

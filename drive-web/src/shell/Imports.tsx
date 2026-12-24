@@ -13,15 +13,14 @@ import {
   type Import, type ImportFailure, type Sending, type SourcePerson,
 } from "../files/imports";
 import { formatSize } from "../format";
-import { language, t, type MessageKey } from "../i18n";
-import { Icon } from "../icons";
+import { t, type MessageKey } from "../i18n";
+import { PanelHead } from "./FootPanel";
 import { folderPath, go } from "../router";
 import { useDrive } from "../state";
-
-const number = (value: number) => value.toLocaleString(language());
+import { listed } from "../i18n/joined";
 
 const reasons: Record<string, MessageKey> = {
-  storageQuotaExceeded: "import.why.storageQuotaExceeded", serverFull: "import.why.serverFull", backendError: "import.why.backendError",
+  storageQuotaExceeded: "import.why.storageQuotaExceeded", serverFull: "import.why.serverFull", backendError: "import.why.backendError", serverStopped: "import.why.serverStopped",
   accountEnded: "import.why.accountEnded", noAccess: "import.why.noAccess", folderGone: "import.why.folderGone", archivesGone: "import.why.archivesGone",
   notZip: "import.why.notZip", unreadable: "import.why.unreadable", encrypted: "import.why.encrypted", unsupported: "import.why.unsupported",
   notWanted: "import.why.notWanted",
@@ -43,18 +42,8 @@ export function Imports() {
   const title = t(going.length ? "import.title.running" : imports.some((one) => one.state === "stopped") ? "import.title.stopped" : "import.title.done");
   return (
     <section className="uploads imports" aria-label={title} role="dialog">
-      <div className="uploads-head">
-        <span className="grow">{title}</span>
-        <button className="icon-button small light" aria-label={small ? t("upload.maximize") : t("upload.minimize")} onClick={() => setSmall(!small)}>
-          <Icon name={small ? "up" : "down"} size={18} />
-        </button>
-        {going.length < imports.length && (
-          <button className="icon-button small light" aria-label={going.length ? t("import.clearEnded") : t("upload.close")}
-            onClick={() => imports.forEach((one) => going.includes(one) || void dismissImport(one.id))}>
-            <Icon name="close" size={18} />
-          </button>
-        )}
-      </div>
+      <PanelHead title={title} small={small} onFold={() => setSmall(!small)} closeSaid={going.length ? t("import.clearEnded") : undefined}
+        onClose={going.length < imports.length ? () => imports.forEach((one) => going.includes(one) || void dismissImport(one.id)) : undefined} />
       {!small && (
         <div className="uploads-list">
           {imports.map((one) => <ImportRow key={one.id} one={one} sending={sending.get(one.id)} />)}
@@ -68,7 +57,7 @@ export function Imports() {
 function progress(one: Import, sending: Sending | undefined): { line: string; part: number | null } {
   if (one.state === "receiving" && !one.archives.length) {
     // Sent one by one, by an agent on the person's computer.
-    const line = one.files ? t("import.progress", { done: number(one.filesDone), of: number(one.files) }) : t("import.awaitsList");
+    const line = one.files ? t("import.progress", { done: one.filesDone, of: one.files, count: one.files }) : t("import.awaitsList");
     return { line, part: one.bytes ? one.bytesDone / one.bytes : null };
   }
   if (one.state === "receiving") {
@@ -81,7 +70,7 @@ function progress(one: Import, sending: Sending | undefined): { line: string; pa
   }
   if (one.state === "waiting") return { line: t("import.waiting"), part: null };
   if (!one.counted) return { line: t("import.reading"), part: null };
-  return { line: t("import.progress", { done: number(one.filesDone), of: number(one.files) }), part: one.bytes ? one.bytesDone / one.bytes : 1 };
+  return { line: t("import.progress", { done: one.filesDone, of: one.files, count: one.files }), part: one.bytes ? one.bytesDone / one.bytes : 1 };
 }
 
 function ImportRow({ one, sending }: { one: Import; sending: Sending | undefined }) {
@@ -92,7 +81,7 @@ function ImportRow({ one, sending }: { one: Import; sending: Sending | undefined
   const { line, part } = progress(one, sending);
   const cut = one.archives.some((archive) => archive.uploadPath) || (one.state === "stopped" && one.archives.some((archive) => !archive.done && (archive.received ?? 0) < archive.size));
   const run = (work: Promise<unknown>) => void work.catch(fail);
-  const counts = t("import.report", { imported: number(one.imported), updated: number(one.updated), unchanged: number(one.unchanged) });
+  const counts = [t("import.imported", { count: one.imported }), t("import.updated", { count: one.updated }), t("import.unchanged", { count: one.unchanged })].join(" · ");
   return (
     <div className="import-row" role="group" aria-label={t(label)}>
       <div className="file-name">{t(label)}</div>
@@ -105,7 +94,7 @@ function ImportRow({ one, sending }: { one: Import; sending: Sending | undefined
       {(one.state === "stopped" || one.state === "receiving") && one.filesDone > 0 && <div className="import-line">{counts}</div>}
       <div className="import-buttons">
         {one.failed > 0 && (
-          <button className="text-button" onClick={() => openDialog(<FailuresDialog one={one} />)}>{t("import.failedCount", { count: number(one.failed) })}</button>
+          <button className="text-button" onClick={() => openDialog(<FailuresDialog one={one} />)}>{t("import.failedCount", { count: one.failed })}</button>
         )}
         {one.folderId && <button className="text-button" onClick={() => go(folderPath(one.folderId ?? "", about.rootFolderId))}>{t("import.openFolder")}</button>}
         {one.state === "done" && one.sharedAtSource && !one.shared && (
@@ -123,7 +112,7 @@ function ImportRow({ one, sending }: { one: Import; sending: Sending | undefined
           onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
             event.target.value = "";
-            if (files.length) run(continueImport(one.id, files).then((missing) => missing.length && notify(t("import.notChosen", { names: missing.join(", ") }))));
+            if (files.length) run(continueImport(one.id, files).then((missing) => missing.length && notify(t("import.notChosen", { names: listed(missing) }))));
           }} />
       )}
     </div>
@@ -182,7 +171,7 @@ function SharesDialog({ one }: { one: Import }) {
                 {name(each)}
                 {each.match && !each.match.proven && <small className="muted">{t("import.unproven", { name: each.match.displayName })}</small>}
               </span>
-              <span className="muted">{t("import.sharedItems", { count: number(each.items) })}</span>
+              <span className="muted">{t("import.sharedItems", { count: each.items })}</span>
             </label>
           </li>
         ))}
@@ -194,7 +183,7 @@ function SharesDialog({ one }: { one: Import }) {
             {others.map((each) => (
               <li key={`${each.type}:${each.address}`} className="import-person">
                 <span className="grow">{name(each)}</span>
-                <span className="muted">{t("import.sharedItems", { count: number(each.items) })}</span>
+                <span className="muted">{t("import.sharedItems", { count: each.items })}</span>
               </li>
             ))}
           </ul>
@@ -221,7 +210,7 @@ export function FailuresDialog({ one }: { one: Import }) {
   return (
     <Dialog
       wide
-      title={t("import.failedTitle", { count: number(one.failed) })}
+      title={t("import.failedTitle", { count: one.failed })}
       actions={
         <>
           <button className="pill-button" onClick={() => void save().catch(fail)}>{t("import.saveFailures")}</button>
@@ -232,7 +221,7 @@ export function FailuresDialog({ one }: { one: Import }) {
       <ul className="import-failed">
         {lines.map((line) => (
           <li key={`${line.path}:${line.reason}`}>
-            <div className="import-path">{line.path}{line.count > 1 && <span className="muted"> · {t("import.files", { count: number(line.count) })}</span>}</div>
+            <div className="import-path">{line.path}{line.count > 1 && <span className="muted"> · {t("import.files", { count: line.count })}</span>}</div>
             <div className="muted">{why(line.reason)}</div>
           </li>
         ))}

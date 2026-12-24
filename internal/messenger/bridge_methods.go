@@ -25,6 +25,7 @@ func (w *web) registerBridges(api *slackapi.API) {
 	api.Handle("bridges.channels", reading(w.bridgesChannels))
 	api.Handle("bridges.add", changing(w.bridgesAdd))
 	api.Handle("bridges.remove", changing(w.bridgesRemove))
+	api.Handle("bridges.resume", changing(w.bridgesResume))
 }
 
 // bridgeApp is the app a company makes in its workspace on Slack for this.
@@ -77,7 +78,8 @@ func (w *web) bridgesInfo(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		if err != nil {
 			return nil, err
 		}
-		list = append(list, map[string]any{"id": one.ID, "channel": channel.ID, "name": channel.Name, "is_private": channel.Kind == "private", "slack_channel": one.Channel, "slack_name": one.Name, "date_created": one.CreatedAt})
+		list = append(list, map[string]any{"id": one.ID, "channel": channel.ID, "name": channel.Name, "is_private": channel.Kind == "private", "slack_channel": one.Channel, "slack_name": one.Name, "date_created": one.CreatedAt,
+			"trouble": one.Trouble})
 	}
 	answer["connected"], answer["bridges"] = true, list
 	answer["team"] = map[string]any{"id": link.Team, "name": link.TeamName, "url": link.TeamURL}
@@ -183,13 +185,25 @@ func (w *web) bridgesDisconnect(ctx context.Context, call *slackapi.Call) (slack
 	if err != nil {
 		return nil, err
 	}
+	bridges, err := me.data.Bridges(ctx, link.Team)
+	if err != nil {
+		return nil, err
+	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
 		if err := writer.DropSlackLink(me.workspace.ID, w.now(), ""); err != nil {
 			return err
 		}
+		for _, bridge := range bridges {
+			if err := writer.ForgetOutgoing(bridgeTarget(bridge.ID)); err != nil {
+				return err
+			}
+		}
 		return w.auditBridge(writer, me, "slack_disconnected", link, nil)
 	}); err != nil {
 		return nil, err
+	}
+	for _, bridge := range bridges {
+		w.sayBridge(ctx, me, bridge, bridgeSaid{State: "left", User: me.user.ID})
 	}
 	w.bridgeChanged(ctx, me)
 	return slackapi.Result{}, nil
@@ -259,24 +273,9 @@ func (w *web) bridgesAdd(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
-	slack := w.bridges.client(bot)
-	answer := struct {
-		Channel slackChannel `json:"channel"`
-	}{}
-	if err := slack.Call(ctx, "conversations.info", map[string]any{"channel": arg(call, "slack_channel")}, &answer); err != nil {
-		return nil, slackSays(err, "slack_channel_not_found")
-	}
-	there := answer.Channel
-	if there.Archived {
-		return nil, slackapi.Refuse("slack_is_archived")
-	}
-	if !there.Member {
-		if there.Private {
-			return nil, slackapi.Refuse("slack_not_in_channel")
-		}
-		if err := slack.Call(ctx, "conversations.join", map[string]any{"channel": there.ID}, nil); err != nil {
-			return nil, slackSays(err, "slack_not_in_channel")
-		}
+	there, err := slackChannelIn(ctx, w.bridges.client(bot), arg(call, "slack_channel"))
+	if err != nil {
+		return nil, err
 	}
 	bridge := store.Bridge{Team: link.Team, Channel: there.ID, Name: there.Name, CreatedAt: w.now().Unix()}
 	if bridge.ID, err = ids.Named("Br", 10); err != nil {
@@ -328,8 +327,9 @@ func (w *web) bridgesAdd(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		return nil, err
 	}
 	if into.PK == 0 {
-		w.sendToWorkspace(ctx, me, realtime.Event{"type": "workspace_changed"})
+		w.sendToWorkspace(ctx, me, workspaceChanged(workspaceChangedEventWire{}))
 	}
+	w.sayBridge(ctx, me, bridge, bridgeSaid{State: "joined", User: me.user.ID})
 	w.bridgeChanged(ctx, me)
 	return w.bridgesInfo(ctx, call)
 }
@@ -339,22 +339,19 @@ func (w *web) bridgesRemove(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	bridges, err := me.data.Bridges(ctx, link.Team)
+	bridge, err := bridgeAsked(ctx, me, link, call)
 	if err != nil {
 		return nil, err
 	}
-	at := slices.IndexFunc(bridges, func(one store.Bridge) bool { return one.ID == arg(call, "id") })
-	if at < 0 {
-		return nil, slackapi.Refuse("bridge_not_found")
-	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.StopBridge(bridges[at].ID, w.now()); err != nil {
+		if err := errors.Join(writer.StopBridge(bridge.ID, w.now()), writer.ForgetOutgoing(bridgeTarget(bridge.ID))); err != nil {
 			return err
 		}
-		return w.auditBridge(writer, me, "slack_channel_disconnected", link, map[string]any{"slack_channel": bridges[at].Channel})
+		return w.auditBridge(writer, me, "slack_channel_disconnected", link, map[string]any{"slack_channel": bridge.Channel})
 	}); err != nil {
 		return nil, err
 	}
+	w.sayBridge(ctx, me, bridge, bridgeSaid{State: "left", User: me.user.ID})
 	w.bridgeChanged(ctx, me)
 	return w.bridgesInfo(ctx, call)
 }

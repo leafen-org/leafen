@@ -1,13 +1,13 @@
 {
-  "partial": "Některé dokumenty zde prohledáváme jen částečně",
-  "searchPlaceholder": "Hledat v {{workspace}}…",
+  "partial": "Některé dokumenty se zde prohledávají jen částečně",
+  "searchPlaceholder": "Hledat v „{{workspace}}“…",
   "scope": {
     "label": "Všechny pracovní prostory",
     "tip": "Hledat ve všech pracovních prostorech, do kterých patříte",
     "narrowed": "Filtr omezuje toto hledání na tento pracovní prostor",
     "placeholder": "Hledat ve všech pracovních prostorech…"
   },
-  "quickFind": "Hledat v Leafen",
+  "quickFind": "Hledat v Leafenu",
   "closeSearch": "Zavřít hledání",
   "phoneCancel": "Zrušit",
   "sections": {
@@ -16,8 +16,8 @@
     "favorites": "Oblíbené",
     "results": "Výsledky"
   },
-  "searchingDetail": "Vyhledávání…",
-  "searchingPageContent": "Vyhledávání obsahu stránky…",
+  "searchingDetail": "Hledání…",
+  "searchingPageContent": "Hledání obsahu stránky…",
   "indexBacklog": "Některé nedávné změny se stále indexují a nemusí se ještě zobrazit.",
   "noPagesFound": "Nenalezeny žádné stránky",
   "contentState": {
@@ -32,7 +32,7 @@
     "titleOnly": "Pouze názvy",
     "createdBy": "Vytvořil",
     "teamspace": "Týmový prostor",
-    "in": "V",
+    "in": "Kde",
     "date": "Datum",
     "sort": "Seřadit",
     "count": "{{label}} · {{count}}",
@@ -42,7 +42,7 @@
     "show": "Zobrazit filtry",
     "hide": "Skrýt filtry",
     "add": "Filtr",
-    "inEmpty": "V",
+    "inEmpty": "Kde",
     "searchTeamspaces": "Hledat týmové prostory",
     "remove": "Odebrat",
     "clearChosen": "Vymazat",
@@ -93,7 +93,7 @@
     "openInNewTab": "Otevřít na nové kartě",
     "commandSearch": "Rychlé hledání",
     "commandSearchEdit": "Kliknutím upravíte zkratku",
-    "commandSearchTipHeader": "Hledejte kdekoli",
+    "commandSearchTipHeader": "Hledejte odkudkoli",
     "commandSearchTip": "Hledat můžete kdykoli, i když je Leafen minimalizovaný: stiskněte {{shortcut}} nebo klikněte na <icon></icon> v panelu nabídek."
   },
   "settings": {
@@ -103,7 +103,7 @@
   "noResults": {
     "title": "Žádné výsledky",
     "inTrash": "To, co hledáte, může být na smazaných stránkách.",
-    "searchTrash": "Hledat v odstraněných stránkách"
+    "searchTrash": "Hledat ve smazaných stránkách"
   },
   "visits": {
     "today": "Dnes",

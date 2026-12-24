@@ -1,10 +1,10 @@
 // A script of rhwp-studio's page in the Hangul Documents app (the build puts
-// it there as leafen-menus.js, after the bridge). The office draws Google
-// Docs' menu bar and toolbar over the studio in place of the studio's own
-// (office-web's menus/hangul.ts), which run the studio's commands through its
-// automation surface (window.rhwpStudio.automation, which the host reaches by
-// rhwp's editor protocol). What those menus need that a command doesn't give
-// is done here, once the app asks ({ leafenStudio: "menus" }):
+// it there as leafen-menus.js, after the bridge). The office draws its own menu
+// bar and toolbar over the studio in place of the studio's own (office-web's
+// menus/hangul.ts), which run the studio's commands through its automation
+// surface (window.rhwpStudio.automation, which the host reaches by rhwp's
+// editor protocol). What those menus need that a command doesn't give is done
+// here, once the app asks ({ leafenStudio: "menus" }):
 //
 // - Where the person is, told to the app as it changes ({ leafenStudio:
 //   "here" }): the text's and the paragraph's look and style as the studio's
@@ -26,9 +26,12 @@
 //   the app reads and writes it, and the studio copies, cuts and pastes as it
 //   does for its keys, on a clipboard event made here ({ leafenStudio: "copy",
 //   "cut" or "paste" }).
-// - A picture the app picked ({ leafenStudio: "picture" }), put in by the
-//   studio's own Insert › Picture, which takes it in place of the file chooser
-//   such a frame can't open without a press of its own.
+// - A picture the app picked ({ leafenStudio: "picture" }), or one pasted, put in
+//   the text where the caret is: the studio's own Insert › Picture waits for a
+//   press on the page and lays the picture over the words there, and its paste lays
+//   it at the page's corner. In a header or a note, which take none in their text,
+//   the studio's own way puts it in, taking it in place of the file chooser such a
+//   frame can't open without a press of its own.
 // - The rulers, which the studio has no command to hide ({ leafenStudio: "ruler" }).
 // - The keys of the menus' lines the page answers itself — the menus' search
 //   (Alt+/), its shortcuts, Print… —, which the app names as it asks: pressed in
@@ -62,6 +65,12 @@
     const boxed = apart || input?.getCursorPosition()?.parentParaIndex !== undefined;
     return { char, para, style, styles, enabled, on, ruler, zoom, showControlCodes, showParagraphMarks, inTable, hasSelection, picture, boxed, apart };
   };
+  // The cells a place in a table or a text box is in, from the outermost.
+  const cellPathOf = (at) => (at.cellPath?.length ? at.cellPath : [{ controlIndex: at.controlIndex, cellIndex: at.cellIndex ?? 0, cellParaIndex: at.cellParaIndex ?? 0 }]);
+  // How many letters stand before a place: the studio's caret counts a picture, an equation and a note's mark as one too, its engine's text none.
+  const lettersAt = (wasm, at) => (!at.charOffset ? 0
+    : at.parentParaIndex === undefined ? wasm.logicalToTextOffset(at.sectionIndex, at.paragraphIndex, at.charOffset)
+      : [...wasm.getTextInCellByPath(at.sectionIndex, at.parentParaIndex, JSON.stringify(cellPathOf(at)), 0, at.charOffset, true)].length);
   // A paragraph of the body, of a cell or of a text box, by a place in it: its length, its words, and a letter put in or taken out.
   const paragraphAt = (wasm, at, index) => {
     const { sectionIndex: section, parentParaIndex: parent } = at;
@@ -71,7 +80,7 @@
         insert: (to, words) => wasm.insertText(section, index, to, words), remove: (from, count) => wasm.deleteText(section, index, from, count),
       };
     }
-    const path = at.cellPath?.length ? at.cellPath : [{ controlIndex: at.controlIndex, cellIndex: at.cellIndex ?? 0, cellParaIndex: at.cellParaIndex ?? 0 }];
+    const path = cellPathOf(at);
     const named = JSON.stringify(path.map(({ controlIndex, cellIndex, cellParaIndex }, n) => ({ controlIndex, cellIndex, cellParaIndex: n === path.length - 1 ? index : cellParaIndex })));
     return {
       length: () => wasm.getCellParagraphLengthByPath(section, parent, named), text: (from, count) => wasm.getTextInCellByPath(section, parent, named, from, count),
@@ -89,7 +98,7 @@
       const paragraph = paragraphAt(wasm, chosen.start, first + n);
       const length = paragraph.length();
       return { paragraph, at: chosen.start, index: first + n,
-        from: n === 0 ? Math.min(chosen.start.charOffset, length) : 0, to: first + n === last ? Math.min(chosen.end.charOffset, length) : length };
+        from: n === 0 ? lettersAt(wasm, chosen.start) : 0, to: first + n === last ? lettersAt(wasm, chosen.end) : length };
     });
   };
   // What stands between the letters of a paragraph of the body, where a letter put in may land on the wrong side of it: a control (a
@@ -132,6 +141,58 @@
     }
     links.forEach(({ start, end, uri }) => wasm.insertHyperlink(target, start, end, uri));
   };
+  // How wide a section's text is, a column of it where it has more.
+  const columnOf = (wasm, section) => {
+    const page = wasm.getPageDef(section);
+    const { columnCount = 1, spacing = 0 } = wasm.getColumnDef?.(section) ?? {};
+    const room = (page.landscape ? page.height : page.width) - page.marginLeft - page.marginRight - (page.marginGutter ?? 0);
+    return Math.floor((room - spacing * (columnCount - 1)) / Math.max(1, columnCount));
+  };
+  // How wide and tall a picture put in the text there may be: its column, or its table's cell or text box, and the page's text.
+  const roomAt = (wasm, { sectionIndex: section, parentParaIndex: parent, isTextBox }, path) => {
+    const page = wasm.getPageDef(section);
+    let width = columnOf(wasm, section);
+    if (path && !isTextBox) {
+      const cell = wasm.getCellPropertiesByPath(section, parent, JSON.stringify(path), path[path.length - 1].cellIndex);
+      width = Math.min(width, cell.width - cell.paddingLeft - cell.paddingRight);
+    } else if (path?.length === 1) {
+      const box = wasm.getShapeProperties(section, parent, path[0].controlIndex);
+      width = Math.min(width, box.width - (box.tbMarginLeft ?? 0) - (box.tbMarginRight ?? 0));
+    }
+    return { width, height: (page.landscape ? page.width : page.height) - page.marginTop - page.marginBottom };
+  };
+  // Puts a picture in the text where the caret is, in place of what is chosen, as large as it is or as its place lets it,
+  // as the studio puts in one dropped on the page; whether it could.
+  const putPicture = async (file) => {
+    const input = services?.getInputHandler();
+    if (!input || input.isInSeparateCaretSpace?.()) return false;
+    const picture = await createImageBitmap(file);
+    const { width, height } = picture;
+    picture.close();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = file.type.split("/")[1].replace("jpeg", "jpg");
+    const said = `그림입니다.\r\n원본 그림의 이름: ${file.name}\r\n원본 그림의 크기: 가로 ${width}pixel, 세로 ${height}pixel`;
+    input.executeOperation({
+      kind: "snapshot",
+      operationType: "insertPicture",
+      operation: (wasm) => {
+        if (input.getSelection()) input.deleteSelection({ deferRecord: true });
+        const at = input.getCursorPosition();
+        const { sectionIndex: section, parentParaIndex: parent, charOffset } = at;
+        const path = parent === undefined ? null : cellPathOf(at);
+        const room = roomAt(wasm, at, path);
+        const scale = Math.min(1, room.width / (width * 75), room.height / (height * 75));
+        const size = [width, height].map((side) => Math.max(1, Math.round(side * 75 * scale)));
+        const made = wasm[path && !at.isTextBox ? "insertPictureInCell" : "insertPicture"](section, parent ?? at.paragraphIndex, lettersAt(wasm, at),
+          path ? JSON.stringify(path) : "", bytes, ...size, width, height, kind, said);
+        if (!made?.ok) throw new Error("the picture was not put in");
+        if (path) wasm.setCellPicturePropertiesByPath(section, parent, path, made.controlIdx, { treatAsChar: true });
+        else wasm.setPictureProperties(section, made.paraIdx, made.controlIdx, { treatAsChar: true });
+        return { ...at, ...(path ? {} : { paragraphIndex: made.paraIdx }), charOffset: made.logicalOffset ?? charOffset + 1 };
+      },
+    });
+    return true;
+  };
   // At most this much of a paragraph or of what is chosen is told a screen reader, which is said no more at once.
   const readMost = 2_000;
   let reads = false, read = "", composing = false;
@@ -141,7 +202,7 @@
     if (!at) return null;
     const paragraph = paragraphAt(services.wasm, at, indexOf(at));
     const selected = input.getSelection() ? chosenIn(services.wasm, input).map(({ paragraph: one, from, to }) => one.text(from, to - from)).join("\n") : "";
-    return { at: `${holderOf(at)} ${indexOf(at)}`, text: paragraph.text(0, Math.min(readMost, paragraph.length())), caret: at.charOffset, selected: selected.slice(0, readMost) };
+    return { at: `${holderOf(at)} ${indexOf(at)}`, text: paragraph.text(0, Math.min(readMost, paragraph.length())), caret: lettersAt(services.wasm, at), selected: selected.slice(0, readMost) };
   };
   const tellRead = () => {
     if (!reads || composing) return;
@@ -225,7 +286,8 @@
       const wordAt = () => {
         const paragraph = paragraphAt(given.wasm, at, indexOf(at));
         const words = paragraph.text(0, paragraph.length());
-        let [from, to] = [at.charOffset, at.charOffset];
+        const caret = lettersAt(given.wasm, at);
+        let [from, to] = [caret, caret];
         while (from > 0 && inWord(words[from - 1])) from--;
         while (to < words.length && inWord(words[to])) to++;
         return from < to ? [{ paragraph, at, index: indexOf(at), from, to }] : [];
@@ -276,7 +338,7 @@
           // Laid out once, at the end, as the studio does a change of many steps.
           if (wasm.runInBatch) wasm.runInBatch(change);
           else change();
-          return chosen ? input.getCursorPosition() : { ...at, charOffset: lines[0].to };
+          return chosen ? input.getCursorPosition() : { ...at, charOffset: at.charOffset + lines[0].to - lettersAt(wasm, at) };
         },
       });
     });
@@ -290,16 +352,12 @@
         operationType: "insertLine",
         operation: (wasm) => {
           const { sectionIndex: section, charOffset } = at;
-          const page = wasm.getPageDef(section);
-          const { columnCount = 1, spacing = 0 } = wasm.getColumnDef?.(section) ?? {};
-          const room = (page.landscape ? page.height : page.width) - page.marginLeft - page.marginRight - (page.marginGutter ?? 0);
           let line = at.paragraphIndex;
           if (charOffset > 0) wasm.splitParagraph(section, line++, charOffset);
           wasm.splitParagraph(section, line, 0);
-          const width = Math.floor((room - spacing * (columnCount - 1)) / Math.max(1, columnCount));
-          const made = wasm.createShapeControl({ sectionIdx: section, paraIdx: line, charOffset: 0, width, height: 0, horzOffset: 0, vertOffset: 0, shapeType: "line", treatAsChar: true });
+          const made = wasm.createShapeControl({ sectionIdx: section, paraIdx: line, charOffset: 0, width: columnOf(wasm, section), height: 0, horzOffset: 0, vertOffset: 0, shapeType: "line", treatAsChar: true });
           if (!made?.ok) throw new Error("the line was not made");
-          // As the original's line: grey (#888888, the studio's colours blue-green-red), a pixel at 100% (75 of 7200 to the inch).
+          // The line: grey (#888888, the studio's colours blue-green-red), a pixel at 100% (75 of 7200 to the inch).
           wasm.setShapeProperties(section, made.paraIdx ?? line, made.controlIdx ?? 0, { borderColor: 0x888888, borderWidth: 75 });
           return { sectionIndex: section, paragraphIndex: line + 1, charOffset: 0 };
         },
@@ -385,6 +443,16 @@
     composing = kind === "compositionstart";
     if (reads && !composing) soon();
   }, true);
+  // A picture pasted without words, by the keys or the app's menu, goes in as one picked does; the studio's own copies are its own to put in.
+  window.addEventListener("paste", (event) => {
+    const file = [...(event.clipboardData?.files ?? [])].find(({ type }) => type.startsWith("image/"));
+    const input = services?.getInputHandler();
+    if (!file || !input || event.target !== typingField() || input.isInSeparateCaretSpace?.() || input.isFormMode?.()) return;
+    if (event.clipboardData.getData("text/plain") || event.clipboardData.getData("text/html").includes("rhwp")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void putPicture(file).catch(() => false).then(soon);
+  }, true);
   const asked = ["menus", "copy", "cut", "paste", "picture", "ruler", "reads"];
   window.addEventListener("message", (event) => {
     const data = event.data ?? {};
@@ -396,10 +464,14 @@
       return void (start() ? tell() : hand({ leafenStudio: "here", here: null }));
     }
     if (data.leafenStudio === "picture") {
-      // Run here, after the picture: the app's command would come on another channel, maybe before it.
-      picture = new File([data.bytes], String(data.name ?? "picture"), { type: String(data.mime ?? "") });
-      window.rhwpStudio?.automation?.execute("insert:image");
-      picture = null;
+      const file = new File([data.bytes], String(data.name ?? "picture"), { type: String(data.mime ?? "") });
+      void putPicture(file).catch(() => false).then((put) => {
+        if (put) return soon();
+        // Run here, after the picture: the app's command would come on another channel, maybe before it.
+        picture = file;
+        window.rhwpStudio?.automation?.execute("insert:image");
+        picture = null;
+      });
     }
     else if (data.leafenStudio === "ruler") rulers(Boolean(data.shown));
     else if (data.leafenStudio === "reads") (reads = Boolean(data.on)), (read = "");

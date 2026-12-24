@@ -99,8 +99,9 @@ export interface NativeGraphMutation {
 /** A row's page's move as its row's move route takes it, but for its revision, which goes as it is sent (rowMoveKept.ts), and when it was pressed. */
 export interface NativeRowMove extends Partial<ChangeMade> {
   rowId: string;
-  target: Pick<DatabaseRowPageActionInput, "targetPageId" | "targetTopLevel" | "targetTeamspaceId" | "targetDataSourceId" | "leaveDatabase"
-    | "fromTrash" | "acceptDroppedPropertyIds">;
+  /** What it shows on the page's copies until it goes, never sent (rowsMovedAtPress.ts). */ shown?: GraphOperation[];
+  target: Pick<DatabaseRowPageActionInput, "targetPageId" | "targetTopLevel" | "targetTeamspaceId" | "targetDataSourceId" | "position" | "undoes" | "leaveDatabase"
+    | "fromTrash" | "acceptDroppedPropertyIds" | "acceptDroppedComingBack">;
 }
 
 function rowMoveOf(value: unknown, bounds: NativePageMutationBounds): NativeRowMove {
@@ -108,7 +109,8 @@ function rowMoveOf(value: unknown, bounds: NativePageMutationBounds): NativeRowM
   if (!kept || !target || [target.targetPageId, target.targetTopLevel, target.targetDataSourceId].filter(Boolean).length !== 1) {
     throw new RangeError("Row move is not one row's.");
   }
-  return { rowId: boundedIdentity(kept.rowId, bounds.maxPageIdCharacters, "rowId"), target: target as NativeRowMove["target"], ...changeMadeOf(kept) };
+  return { rowId: boundedIdentity(kept.rowId, bounds.maxPageIdCharacters, "rowId"), target: target as NativeRowMove["target"],
+    ...(Array.isArray(kept.shown) ? { shown: kept.shown as GraphOperation[] } : {}), ...changeMadeOf(kept) };
 }
 
 /**
@@ -220,8 +222,8 @@ export interface NativeDatabaseStart {
   choice: { kind: "template" | "source" | "view" } & Record<string, unknown>;
   /** The page's empty lines it takes the place of. */
   lineIds: string[];
-  /** The new, still empty database a template takes the place of instead (the start panel's suggestion). */
-  replace?: { blockId: string; dataSourceId?: string };
+  /** The new, still empty database a template takes the place of instead (the start panel's suggestion), and what it was made with. */
+  replace?: { blockId: string; dataSourceId?: string; madeWith?: string[] };
   /** Started on a page of the person's, which goes to the trash as it was. */
   replacesPage?: true;
 }
@@ -246,7 +248,8 @@ function databaseStartOf(value: unknown, bounds: NativePageMutationBounds): Nati
     choice: { ...choice, kind },
     lineIds: start.lineIds.map((id) => boundedIdentity(id, bounds.maxPageIdCharacters, "lineId")),
     ...(replace ? { replace: { blockId: boundedIdentity(replace.blockId, bounds.maxPageIdCharacters, "blockId"),
-      ...(replace.dataSourceId ? { dataSourceId: replace.dataSourceId as string } : {}) } } : {}),
+      ...(replace.dataSourceId ? { dataSourceId: replace.dataSourceId as string } : {}),
+      ...(Array.isArray(replace.madeWith) && replace.madeWith.length ? { madeWith: replace.madeWith.map((id) => boundedIdentity(id, bounds.maxPageIdCharacters, "madeWith")) } : {}) } } : {}),
     ...(start.replacesPage === true ? { replacesPage: true as const } : {}),
   };
 }
@@ -301,7 +304,7 @@ export type NativeGraphMutationDelivery =
 
 /** What the outbox's lane of graph mutations did, for those waiting on it. */
 export type NativeGraphLaneEvent =
-  | { kind: "drained" }
+  | { kind: "drained"; listedAt: number } // nothing left of what the store held at `listedAt`, by performance.now()
   | { kind: "kept"; pageId: string }
   // A page made here that the server now has.
   | { kind: "made"; pageId: string }

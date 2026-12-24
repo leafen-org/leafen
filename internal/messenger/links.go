@@ -21,13 +21,12 @@ import (
 // that they can't where they can't, that it was deleted where it was.
 // Whoever put the link in a conversation hears who in it can't open it
 // (links.reach) and may give them access within their own rights, by the
-// holding service's sharing rules (links.share), as Slack's Google Drive
-// app asks whoever shared a file in a channel whether to change its
-// permissions. Someone still without access asks the thing's owner on the
-// holding service's own screen. The three are the messenger's own methods,
-// for its screens; Slack's Web API has none. Each asks as the caller is —
-// the person, their agent or an app acting as them —, which the holding
-// service judges as it judges their own requests to it.
+// holding service's sharing rules (links.share), asked as they share it.
+// Someone still without access asks the thing's owner on the holding service's
+// own screen. The three are the messenger's own methods, for its screens; the
+// Web API has none. Each asks as the caller is — the person, their agent or an
+// app acting as them —, which the holding service judges as it judges their own
+// requests to it.
 
 // UseServiceLinks hands the messenger a set of links between services in
 // place of the server's own (servicelinks.Server), as its tests do.
@@ -58,9 +57,9 @@ func (service *Service) ownLink(ctx context.Context, link string) bool {
 const maxCardLinks = 100
 
 func (w *web) registerLinks(api *slackapi.API) {
-	api.Handle("links.cards", reading(w.linksCards))
-	api.Handle("links.reach", reading(w.linksReach))
-	api.Handle("links.share", changing(w.linksShare))
+	api.Handle(linksCardsMethod, reading(w.linksCards))
+	api.Handle(linksReachMethod, reading(w.linksReach))
+	api.Handle(linksShareMethod, changing(w.linksShare))
 	w.registerAccessAsks(api)
 }
 
@@ -82,23 +81,26 @@ func (w *web) linksCards(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
-	shown := make([]map[string]any, 0, len(cards))
+	shown := make([]linkCardWire, 0, len(cards))
 	for _, card := range cards {
 		shown = append(shown, cardObject(card))
 	}
-	return slackapi.Result{"cards": shown}, nil
+	return slackapi.Answer(linksCardsAnswer{Cards: shown}), nil
 }
 
 // cardObject is a link's card as the screens read it.
-func cardObject(card servicelinks.Card) map[string]any {
-	shown := map[string]any{"url": card.Address, "service": card.Service, "can_open": card.CanOpen, "gone": card.Gone}
+// What describes it is written, "" and false too, where the reader can open
+// it, and none of it where they can't.
+func cardObject(card servicelinks.Card) linkCardWire {
+	shown := linkCardWire{URL: card.Address, Service: card.Service, CanOpen: card.CanOpen, Gone: card.Gone}
 	if !card.CanOpen {
 		return shown
 	}
-	shown["kind"], shown["id"], shown["role"], shown["can_share"] = card.Kind, card.ID, string(card.Role), card.CanShare
-	shown["title"], shown["icon"], shown["thumbnail"], shown["mimetype"], shown["owner"] = card.Title, card.Icon, card.Thumbnail, card.MimeType, card.Owner
+	role := string(card.Role)
+	shown.Kind, shown.ID, shown.Role, shown.CanShare = &card.Kind, &card.ID, &role, &card.CanShare
+	shown.Title, shown.Icon, shown.Thumbnail, shown.MimeType, shown.Owner = &card.Title, &card.Icon, &card.Thumbnail, &card.MimeType, &card.Owner
 	if !card.Modified.IsZero() {
-		shown["modified"] = card.Modified.Unix()
+		shown.Modified = card.Modified.Unix()
 	}
 	return shown
 }
@@ -165,7 +167,7 @@ func (w *web) linksReach(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	for _, at := range found.cant {
 		cant = append(cant, found.users[at])
 	}
-	return slackapi.Result{"cant": cant, "card": cardObject(found.card)}, nil
+	return slackapi.Answer(linksReachAnswer{Cant: cant, Card: cardObject(found.card)}), nil
 }
 
 // linksShare gives those of a conversation's people who can't open what a
@@ -198,9 +200,9 @@ func (w *web) linksShare(ctx context.Context, call *slackapi.Call) (slackapi.Res
 			users[found.accounts[at]] = found.users[at]
 		}
 	}
-	given, refused := []string{}, map[string]any{}
+	given, refused := []string{}, map[string]linkRefusalWire{}
 	if len(people) == 0 {
-		return slackapi.Result{"given": given, "refused": refused}, nil
+		return slackapi.Answer(linksShareAnswer{Given: given, Refused: refused}), nil
 	}
 	shared, _, err := w.service.serviceLinks().Share(ctx, servicelinks.Share{
 		Actor: me.account, Address: link, People: people, Role: role, Notify: flag(call, "notify"), Said: servicelinks.SaidOf(me.account),
@@ -218,14 +220,14 @@ func (w *web) linksShare(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	}
 	// Those given it read its card again where they have it open, now.
 	if len(shared.Given) > 0 {
-		w.live.Send(shared.Given, realtime.Event{"type": "link_access_given", "link": link})
+		w.live.Send(shared.Given, realtime.Event(slackapi.Fields(linkAccessGivenEventWire{Type: linkAccessGivenEvent, Link: link})))
 	}
 	for account, refusal := range shared.Refused {
 		if user, ok := users[account]; ok {
-			refused[user] = map[string]any{"reason": string(refusal.Reason), "code": refusal.Code, "message": refusal.Message}
+			refused[user] = linkRefusalWire{Reason: string(refusal.Reason), Code: refusal.Code, Message: refusal.Message}
 		}
 	}
-	return slackapi.Result{"given": given, "refused": refused}, nil
+	return slackapi.Answer(linksShareAnswer{Given: given, Refused: refused}), nil
 }
 
 // listArg is an argument that lists words: a JSON array, as the screens

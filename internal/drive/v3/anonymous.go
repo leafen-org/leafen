@@ -12,10 +12,10 @@ import (
 )
 
 // Whoever has the link of an item open to anyone with it reads it with no
-// sign-in, as the original lets them: the item, what is in it when it is a
-// folder, their content, and a file's comments. This is the one place it is said who that is
-// and which of the API's routes answer them (openRoutes); every other route
-// refuses a request with no sign-in, as it always has (person).
+// sign-in: the item, what is in it when it is a folder, their content, and a
+// file's comments. This is the one place it is said who that is and which of
+// the API's routes answer them (openRoutes); every other route refuses a
+// request with no sign-in, as it always has (person).
 //
 // They are asked their role as anyone is (role), and are no one's: no
 // person's permission reaches them, no group's and no organization's, they

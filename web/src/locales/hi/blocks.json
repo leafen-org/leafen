@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "टेक्स्ट",
-      "description": "सादे टेक्स्ट से लिखना शुरू करें",
+      "description": "टेक्स्ट का सामान्य पैराग्राफ़ लिखें",
       "placeholder": "ब्लॉक डालने के लिए / दबाएँ"
     },
     "child_page": {
       "label": "पेज",
-      "description": "इस पेज के अंदर सब-पेज एम्बेड करें"
+      "description": "इसी के अंदर नया पेज शुरू करें"
     },
     "link_to_page": {
       "label": "पेज का लिंक",
-      "description": "मौजूदा पेज से लिंक करें"
+      "description": "अपने मौजूदा पेज का लिंक जोड़ें"
     },
     "heading_1": {
       "label": "शीर्षक 1",
-      "description": "बड़ा सेक्शन शीर्षक",
+      "description": "पेज के मुख्य भागों के लिए",
       "placeholder": "शीर्षक 1"
     },
     "toggle_heading_1": {
       "label": "टॉगल शीर्षक 1",
-      "description": "बड़े शीर्षक के अंदर सामग्री छिपाएँ",
+      "description": "लेवल 1 का शीर्षक, जो अपने नीचे की सामग्री समेट लेता है",
       "placeholder": "शीर्षक 1"
     },
     "heading_2": {
       "label": "शीर्षक 2",
-      "description": "मध्यम सेक्शन शीर्षक",
+      "description": "किसी भाग के भीतर के सेक्शन के लिए",
       "placeholder": "शीर्षक 2"
     },
     "toggle_heading_2": {
       "label": "टॉगल शीर्षक 2",
-      "description": "मध्यम शीर्षक के अंदर सामग्री छिपाएँ",
+      "description": "लेवल 2 का शीर्षक, जो अपने नीचे की सामग्री समेट लेता है",
       "placeholder": "शीर्षक 2"
     },
     "heading_3": {
       "label": "शीर्षक 3",
-      "description": "छोटा सेक्शन शीर्षक",
+      "description": "सेक्शन के भीतर के विषयों के लिए",
       "placeholder": "शीर्षक 3"
     },
     "toggle_heading_3": {
       "label": "टॉगल शीर्षक 3",
-      "description": "छोटे शीर्षक के अंदर सामग्री छिपाएँ",
+      "description": "लेवल 3 का शीर्षक, जो अपने नीचे की सामग्री समेट लेता है",
       "placeholder": "शीर्षक 3"
     },
     "heading_4": {
       "label": "शीर्षक 4",
-      "description": "और छोटा सेक्शन शीर्षक",
+      "description": "विषय के भीतर के बिंदुओं के लिए",
       "placeholder": "शीर्षक 4"
     },
     "toggle_heading_4": {
       "label": "टॉगल शीर्षक 4",
-      "description": "छोटे शीर्षक के अंदर सामग्री छिपाएँ",
+      "description": "लेवल 4 का शीर्षक, जो अपने नीचे की सामग्री समेट लेता है",
       "placeholder": "शीर्षक 4"
     },
     "to_do": {
-      "label": "कार्य सूची",
-      "description": "कार्य सूची से कार्यों को ट्रैक करें",
-      "placeholder": "कार्य"
+      "label": "टू-डू सूची",
+      "description": "टिक लगाने योग्य आइटम",
+      "placeholder": "टू-डू"
     },
     "bulleted_list_item": {
       "label": "बुलेटेड सूची",
-      "description": "एक सरल बुलेटेड सूची बनाएँ",
+      "description": "बिना किसी निश्चित क्रम के आइटम",
       "placeholder": "सूची"
     },
     "numbered_list_item": {
       "label": "क्रमांकित सूची",
-      "description": "क्रमांकन के साथ सूची बनाएँ",
+      "description": "ऐसी सूची जो अपने आप क्रमांक लगाती है",
       "placeholder": "सूची"
     },
     "toggle": {
       "label": "टॉगल सूची",
-      "description": "टॉगल अंदर की सामग्री को छिपा और दिखा सकते हैं",
+      "description": "विवरण को ज़रूरत पड़ने तक छिपाकर रखें",
       "placeholder": "टॉगल"
     },
     "quote": {
       "label": "उद्धरण",
-      "description": "उद्धरण दर्ज करें",
+      "description": "किसी के शब्दों को अलग दिखाएँ",
       "placeholder": "खाली उद्धरण"
     },
     "callout": {
       "label": "कॉलआउट",
-      "description": "लेखन को उभारें",
+      "description": "नोट को रंगीन बॉक्स में रखें",
       "placeholder": "कुछ लिखें…"
     },
     "divider": {
-      "label": "विभाजक",
-      "description": "ब्लॉक को दृश्य रूप से विभाजित करें"
+      "label": "डिवाइडर",
+      "description": "ब्लॉक के बीच रेखा खींचें"
     },
     "code": {
       "label": "कोड",
-      "description": "कोड स्निपेट दर्ज करें"
+      "description": "कोड को सिंटैक्स हाइलाइटिंग के साथ दिखाएँ"
     },
     "equation": {
       "label": "ब्लॉक समीकरण",
-      "description": "स्वतंत्र गणितीय समीकरण प्रदर्शित करें"
+      "description": "गणित को एक अलग पंक्ति में टाइपसेट करें"
     },
     "table_of_contents": {
       "label": "विषय-सूची",
-      "description": "अपने पेज की रूपरेखा दिखाएं"
+      "description": "इस पेज के शीर्षकों को लिंक के रूप में सूचीबद्ध करें"
     },
     "synced_block": {
-      "label": "सिंक किया गया ब्लॉक",
-      "description": "पेजों के बीच सामग्री सिंक करें"
+      "label": "सिंक ब्लॉक",
+      "description": "एक ही सामग्री कई जगहों पर दिखाएँ"
     },
     "button": {
       "label": "बटन",
-      "description": "एक क्लिक से कस्टम ऑटोमेशन चलाएं"
+      "description": "एक क्लिक में कई चरण चलाएँ"
     },
     "tab": {
       "label": "टैब",
-      "description": "टैब में सामग्री व्यवस्थित करें",
+      "description": "सामग्री को टैब में बाँटें",
       "placeholder": "टैब"
     },
     "breadcrumb": {
       "label": "ब्रेडक्रंब",
-      "description": "मौजूदा पेज का स्थान दिखाएं"
+      "description": "दिखाएँ कि यह पेज किन पेजों के अंतर्गत है"
     },
     "action_copy_link": {
       "label": "ब्लॉक का लिंक कॉपी करें",
@@ -125,7 +125,7 @@
       "description": ""
     },
     "action_move_to": {
-      "label": "स्थानांतरित करें",
+      "label": "इसमें ले जाएँ",
       "description": ""
     },
     "action_present": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "टेबल",
-      "description": "अपने पेज में सरल तालिका सामग्री जोड़ें"
+      "description": "पंक्तियों और कॉलमों में टेक्स्ट, बिना डेटाबेस के"
     },
     "column_list_2": {
       "label": "2 कॉलम",
-      "description": "ब्लॉक के 2 कॉलम बनाएं"
+      "description": "ब्लॉक को 2 कॉलम में रखें"
     },
     "column_list_3": {
       "label": "3 कॉलम",
-      "description": "ब्लॉक के 3 कॉलम बनाएं"
+      "description": "ब्लॉक को 3 कॉलम में रखें"
     },
     "column_list_4": {
       "label": "4 कॉलम",
-      "description": "ब्लॉक के 4 कॉलम बनाएं"
+      "description": "ब्लॉक को 4 कॉलम में रखें"
     },
     "column_list_5": {
       "label": "5 कॉलम",
-      "description": "ब्लॉक के 5 कॉलम बनाएं"
+      "description": "ब्लॉक को 5 कॉलम में रखें"
     },
     "code_mermaid": {
       "label": "कोड - Mermaid",
-      "description": "कोड लिखकर डायग्राम बनाएं"
+      "description": "Mermaid कोड से आरेख बनाएँ"
     },
     "image": {
-      "label": "छवि",
-      "description": "अपलोड करें या लिंक से एम्बेड करें"
+      "label": "इमेज",
+      "description": "अपने डिवाइस या किसी लिंक से तस्वीर जोड़ें"
     },
     "video": {
       "label": "वीडियो",
-      "description": "YouTube, Vimeo से एम्बेड करें…"
+      "description": "अपलोड किया गया वीडियो या YouTube लिंक चलाएँ"
     },
     "audio": {
       "label": "ऑडियो",
-      "description": "SoundCloud, Spotify से एम्बेड करें…"
+      "description": "अपलोड की गई ऑडियो फ़ाइल या Spotify लिंक चलाएँ"
     },
     "bookmark": {
       "label": "वेब बुकमार्क",
-      "description": "लिंक को विज़ुअल बुकमार्क के रूप में सहेजें"
+      "description": "लिंक को पूर्वावलोकन वाले कार्ड के रूप में दिखाएँ"
     },
     "embed": {
       "label": "एम्बेड",
-      "description": "PDF, Google Maps और अन्य के लिए"
+      "description": "किसी दूसरी साइट की सामग्री पेज पर दिखाएँ"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML फ़ाइल अपलोड करें या लिंक करें"
+      "description": "आपके द्वारा अपलोड या लिंक की गई HTML फ़ाइल दिखाएँ"
     },
     "embed_google_drive": {
-      "label": "गूगल ड्राइव",
-      "description": "Google Doc, Google Sheet एम्बेड करें…"
+      "label": "Google Drive",
+      "description": "Google Drive से एक फ़ाइल दिखाएँ"
     },
     "embed_google_maps": {
-      "label": "गूगल मैप्स",
-      "description": "Google Maps एम्बेड करें"
+      "label": "Google Maps",
+      "description": "Google Maps पर कोई जगह दिखाएँ"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma फ़ाइल एम्बेड करें"
+      "description": "Figma डिज़ाइन दिखाएँ"
     },
     "embed_miro": {
-      "label": "मीरो",
-      "description": "Miro बोर्ड एम्बेड करें"
+      "label": "Miro",
+      "description": "पेज पर Miro बोर्ड दिखाएँ"
     },
     "embed_excalidraw": {
-      "label": "एक्सकैलिड्रॉ",
-      "description": "Excalidraw व्हाइटबोर्ड एम्बेड करें"
+      "label": "Excalidraw",
+      "description": "Excalidraw ड्रॉइंग दिखाएँ"
     },
     "embed_loom": {
-      "label": "लूम",
-      "description": "Loom रिकॉर्डिंग एम्बेड करें"
+      "label": "Loom",
+      "description": "Loom वीडियो चलाएँ"
     },
     "embed_typeform": {
-      "label": "टाइपफ़ॉर्म",
-      "description": "Typeform एम्बेड करें"
+      "label": "Typeform",
+      "description": "यहाँ लोगों को Typeform भरने दें"
     },
     "embed_codepen": {
-      "label": "कोडपेन",
-      "description": "CodePen एम्बेड करें"
+      "label": "CodePen",
+      "description": "पेज पर CodePen चलाएँ"
     },
     "embed_replit": {
-      "label": "रेप्लिट",
-      "description": "Repl एम्बेड करें"
+      "label": "Replit",
+      "description": "Replit प्रोजेक्ट दिखाएँ"
     },
     "file": {
       "label": "फ़ाइल",
       "insertLabel": "फ़ाइल",
-      "description": "अपलोड करें या लिंक से एम्बेड करें"
+      "description": "अपने डिवाइस या किसी लिंक से फ़ाइल अटैच करें"
     },
     "child_database": {
-      "label": "डेटाबेस - पूरा पेज",
-      "description": "नया डेटाबेस सब-पेज के रूप में जोड़ें"
+      "label": "फ़ुल-पेज डेटाबेस",
+      "description": "अपने अलग पेज पर डेटाबेस शुरू करें"
     },
     "inline_database": {
-      "label": "डेटाबेस - इनलाइन",
+      "label": "इनलाइन डेटाबेस",
       "description": "इस पेज के अंदर ही नया डेटाबेस जोड़ें"
     },
     "inline_database_table": {
@@ -238,59 +238,59 @@
     },
     "inline_database_board": {
       "label": "बोर्ड व्यू",
-      "description": "डेटाबेस का कानबान बोर्ड व्यू बनाएं"
+      "description": "पेजों को ऐसे कार्ड के रूप में देखें जिन्हें कॉलम के बीच खिसकाया जा सकता है"
     },
     "inline_database_list": {
       "label": "सूची व्यू",
-      "description": "डेटाबेस का सूची व्यू बनाएं"
+      "description": "पेजों को सामान्य सूची के रूप में देखें"
     },
     "inline_database_timeline": {
       "label": "टाइमलाइन व्यू",
-      "description": "डेटाबेस का टाइमलाइन व्यू बनाएं"
+      "description": "पेजों को शुरुआत से समाप्ति की तारीख तक की पट्टियों के रूप में देखें"
     },
     "inline_database_calendar": {
       "label": "कैलेंडर व्यू",
-      "description": "डेटाबेस का कैलेंडर व्यू बनाएं"
+      "description": "पेजों को कैलेंडर पर तारीख के हिसाब से देखें"
     },
     "inline_database_gallery": {
       "label": "गैलरी व्यू",
-      "description": "डेटाबेस का गैलरी व्यू बनाएं"
+      "description": "पेजों को तस्वीरों वाले कार्ड के रूप में ब्राउज़ करें"
     },
     "inline_database_feed": {
       "label": "फ़ीड व्यू",
-      "description": "डेटाबेस का फ़ीड व्यू बनाएं"
+      "description": "पेजों को एक के बाद एक पढ़ें"
     },
     "inline_database_dashboard": {
       "label": "डैशबोर्ड व्यू",
-      "description": "डेटाबेस का डैशबोर्ड व्यू बनाएं"
+      "description": "कई चार्ट और व्यू एक ही स्क्रीन पर रखें"
     },
     "inline_database_map": {
       "label": "मैप व्यू",
-      "description": "डेटाबेस का मैप व्यू बनाएं"
+      "description": "पेजों को मैप पर जगह के हिसाब से देखें"
     },
     "chart_bar": {
-      "label": "वर्टिकल बार चार्ट",
+      "label": "लंबवत बार चार्ट",
       "description": "डेटाबेस मानों को लंबवत बार के रूप में दिखाएँ"
     },
     "chart_horizontal_bar": {
-      "label": "हॉरिज़ॉन्टल बार चार्ट",
+      "label": "क्षैतिज बार चार्ट",
       "description": "डेटाबेस मानों को क्षैतिज बार के रूप में दिखाएँ"
     },
     "chart_line": {
       "label": "लाइन चार्ट",
-      "description": "डेटाबेस से लाइन चार्ट बनाएं"
+      "description": "डेटाबेस के मानों को लाइन के रूप में दिखाएँ"
     },
     "chart_donut": {
       "label": "डोनट चार्ट",
-      "description": "डेटाबेस से डोनट चार्ट बनाएं"
+      "description": "कुल कैसे बँटता है, उसे रिंग के रूप में दिखाएँ"
     },
     "chart_number": {
       "label": "संख्या चार्ट",
-      "description": "डेटाबेस से संख्या चार्ट बनाएं"
+      "description": "गिनती, कुल या औसत को एक संख्या के रूप में दिखाएँ"
     },
     "inline_database_form": {
       "label": "फ़ॉर्म",
-      "description": "शुरू से फ़ॉर्म बनाएं"
+      "description": "डेटाबेस में जवाब इकट्ठा करें"
     },
     "inline_database_linked": {
       "label": "डेटा स्रोत का लिंक किया गया व्यू",
@@ -378,35 +378,35 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF एम्बेड करें"
+      "description": "PDF को सीधे पेज पर पढ़ें"
     },
     "inline_person": {
-      "label": "व्यक्ति का उल्लेख करें",
-      "description": "किसी को पिंग करें ताकि उन्हें सूचना मिले"
+      "label": "किसी व्यक्ति को मेंशन करें",
+      "description": "किसी को मेंशन करके उन्हें सूचित करें"
     },
     "inline_page": {
-      "label": "पेज या डेटा स्रोत का उल्लेख करें",
+      "label": "किसी पेज या डेटा स्रोत को मेंशन करें",
       "description": "अपने टेक्स्ट में किसी पेज या डेटा स्रोत का लिंक डालें"
     },
     "inline_date": {
       "label": "तारीख या रिमाइंडर",
-      "description": "टेक्स्ट में तारीख या रिमाइंडर डालें"
+      "description": "तारीख जोड़ें, चाहें तो रिमाइंडर के साथ"
     },
     "inline_emoji": {
       "label": "इमोजी",
-      "description": "कोई इमोजी ढूँढ़कर अपने टेक्स्ट में डालें"
+      "description": "कोई इमोजी ढूँढकर अपने टेक्स्ट में डालें"
     },
     "inline_equation": {
       "label": "इनलाइन समीकरण",
-      "description": "टेक्स्ट में गणितीय प्रतीक डालें"
+      "description": "वाक्य के अंदर गणित टाइपसेट करें"
     },
     "turn_into": {
-      "label": "में बदलें",
+      "label": "इसमें बदलें",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "CSV से डेटा Leafen में लाएं"
+      "description": "CSV से डेटा Leafen में लाएँ"
     },
     "import_markdown": {
       "label": "टेक्स्ट और Markdown",
@@ -418,11 +418,11 @@
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "अन्य टूल के डेटा को Leafen में लाएं"
+      "description": "अन्य टूल के डेटा को Leafen में लाएँ"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "PDF से डेटा Leafen में लाएं"
+      "description": "PDF से डेटा Leafen में लाएँ"
     }
   }
 }

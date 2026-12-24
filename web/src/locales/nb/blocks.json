@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "Tekst",
-      "description": "Bare begynn å skrive med enkel tekst",
-      "placeholder": "Trykk på / for å sette inn blokker"
+      "description": "Skriv et vanlig avsnitt med tekst",
+      "placeholder": "Trykk / for å sette inn blokker"
     },
     "child_page": {
       "label": "Side",
-      "description": "Bygg inn en underside på denne siden"
+      "description": "Start en ny side inne i denne"
     },
     "link_to_page": {
       "label": "Lenke til side",
-      "description": "Kobling til en eksisterende side"
+      "description": "Lenk til en side du allerede har"
     },
     "heading_1": {
       "label": "Overskrift 1",
-      "description": "Stor seksjonsoverskrift",
+      "description": "For hoveddelene av en side",
       "placeholder": "Overskrift 1"
     },
     "toggle_heading_1": {
-      "label": "Veksleoverskrift 1",
-      "description": "Skjul innhold i en stor overskrift",
+      "label": "Foldbar overskrift 1",
+      "description": "En overskrift på nivå 1 som folder sammen innholdet under",
       "placeholder": "Overskrift 1"
     },
     "heading_2": {
       "label": "Overskrift 2",
-      "description": "Middels seksjonsoverskrift",
+      "description": "For seksjoner innenfor en del",
       "placeholder": "Overskrift 2"
     },
     "toggle_heading_2": {
-      "label": "Veksleoverskrift 2",
-      "description": "Skjul innhold i en middels overskrift",
+      "label": "Foldbar overskrift 2",
+      "description": "En overskrift på nivå 2 som folder sammen innholdet under",
       "placeholder": "Overskrift 2"
     },
     "heading_3": {
       "label": "Overskrift 3",
-      "description": "Liten seksjonsoverskrift",
+      "description": "For temaer i en seksjon",
       "placeholder": "Overskrift 3"
     },
     "toggle_heading_3": {
-      "label": "Veksleoverskrift 3",
-      "description": "Skjul innhold i en liten overskrift",
+      "label": "Foldbar overskrift 3",
+      "description": "En overskrift på nivå 3 som folder sammen innholdet under",
       "placeholder": "Overskrift 3"
     },
     "heading_4": {
-      "label": "Overskrift 4",
-      "description": "Mindre seksjonsoverskrift",
-      "placeholder": "Overskrift 4"
+      "label": "Overskrift 4",
+      "description": "For punkter i et tema",
+      "placeholder": "Overskrift 4"
     },
     "toggle_heading_4": {
-      "label": "Veksleoverskrift 4",
-      "description": "Skjul innhold i en mindre overskrift",
-      "placeholder": "Overskrift 4"
+      "label": "Foldbar overskrift 4",
+      "description": "En overskrift på nivå 4 som folder sammen innholdet under",
+      "placeholder": "Overskrift 4"
     },
     "to_do": {
       "label": "Gjøremålsliste",
-      "description": "Spor oppgaver med en gjøremålsliste",
+      "description": "Oppgaver du kan krysse av",
       "placeholder": "Gjøremål"
     },
     "bulleted_list_item": {
       "label": "Punktliste",
-      "description": "Opprett en enkel punktliste",
+      "description": "List opp punkter i vilkårlig rekkefølge",
       "placeholder": "Liste"
     },
     "numbered_list_item": {
       "label": "Nummerert liste",
-      "description": "Opprett en liste med nummerering",
+      "description": "En liste som nummererer seg selv",
       "placeholder": "Liste"
     },
     "toggle": {
-      "label": "Veksleliste",
-      "description": "Veksleknappen kan skjule og vise innhold på innsiden",
-      "placeholder": "Veksleblokk"
+      "label": "Foldbar liste",
+      "description": "Fold detaljer sammen til du trenger dem",
+      "placeholder": "Foldbart punkt"
     },
     "quote": {
       "label": "Sitat",
-      "description": "Legg til et sitat",
+      "description": "Fremhev det noen har sagt",
       "placeholder": "Tomt sitat"
     },
     "callout": {
-      "label": "Fremhevet blokk",
-      "description": "Få teksten til å skille seg ut",
+      "label": "Uthevet blokk",
+      "description": "Legg et notat i en farget boks",
       "placeholder": "Skriv noe …"
     },
     "divider": {
       "label": "Skillelinje",
-      "description": "Del blokker visuelt"
+      "description": "Tegn en linje mellom blokker"
     },
     "code": {
       "label": "Kode",
-      "description": "Legg til et kodeutdrag"
+      "description": "Vis kode med syntaksutheving"
     },
     "equation": {
-      "label": "Blokkligning",
-      "description": "Vis en frittstående matematisk ligning"
+      "label": "Ligningsblokk",
+      "description": "Sett opp matematikk på en egen linje"
     },
     "table_of_contents": {
       "label": "Innholdsfortegnelse",
-      "description": "Vis en oversikt over siden din"
+      "description": "List opp denne sidens overskrifter som lenker"
     },
     "synced_block": {
       "label": "Synkronisert blokk",
-      "description": "Synkroniser innhold på tvers av sider"
+      "description": "Vis det samme innholdet på flere steder"
     },
     "button": {
       "label": "Knapp",
-      "description": "Kjør tilpassede automatiseringer med et klikk"
+      "description": "Kjør flere trinn med ett klikk"
     },
     "tab": {
       "label": "Faner",
-      "description": "Organiser innhold i faner",
+      "description": "Del innhold i faner",
       "placeholder": "Faner"
     },
     "breadcrumb": {
       "label": "Brødsmule",
-      "description": "Vis gjeldende sideplassering"
+      "description": "Vis hvilke sider denne ligger under"
     },
     "action_copy_link": {
-      "label": "Kopier blokklenke",
+      "label": "Kopier lenke til blokken",
       "description": ""
     },
     "action_duplicate": {
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "Tabell",
-      "description": "Legg til enkelt tabellinnhold på siden din"
+      "description": "Rader og kolonner med tekst, uten en database"
     },
     "column_list_2": {
       "label": "2 kolonner",
-      "description": "Lag to kolonner med blokker"
+      "description": "Legg ut blokker i 2 kolonner"
     },
     "column_list_3": {
       "label": "3 kolonner",
-      "description": "Lag tre kolonner med blokker"
+      "description": "Legg ut blokker i 3 kolonner"
     },
     "column_list_4": {
       "label": "4 kolonner",
-      "description": "Lag fire kolonner med blokker"
+      "description": "Legg ut blokker i 4 kolonner"
     },
     "column_list_5": {
       "label": "5 kolonner",
-      "description": "Lag fem kolonner med blokker"
+      "description": "Legg ut blokker i 5 kolonner"
     },
     "code_mermaid": {
       "label": "Kode – Mermaid",
-      "description": "Lag et diagram ved å skrive kode"
+      "description": "Tegn et diagram fra Mermaid-kode"
     },
     "image": {
       "label": "Bilde",
-      "description": "Last opp eller bygg inn med en lenke"
+      "description": "Legg til et bilde fra enheten din eller en lenke"
     },
     "video": {
       "label": "Video",
-      "description": "Bygg inn fra YouTube, Vimeo …"
+      "description": "Spill av en opplastet video eller en YouTube-lenke"
     },
     "audio": {
-      "label": "Lydfil",
-      "description": "Bygg inn fra SoundCloud, Spotify …"
+      "label": "Lyd",
+      "description": "Spill av en opplastet lydfil eller en Spotify-lenke"
     },
     "bookmark": {
       "label": "Nettbokmerke",
-      "description": "Lagre en kobling som et visuelt bokmerke"
+      "description": "Vis en lenke som et kort med forhåndsvisning"
     },
     "embed": {
-      "label": "Bygg inn",
-      "description": "For PDF-filer, Google Maps med mer"
+      "label": "Innbygging",
+      "description": "Vis innhold fra et annet nettsted på siden"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Last opp eller lenke til en HTML-fil"
+      "description": "Vis en HTML-fil du laster opp eller lenker til"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Bygg inn et Google Dokument, Google Regneark …"
+      "description": "Vis en fil fra Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Bygg inn et Google Map"
+      "description": "Vis et sted på Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Bygg inn en Figma-fil"
+      "description": "Vis et Figma-design"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Bygg inn en Miro-tavle"
+      "description": "Vis en Miro-tavle på siden"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Bygg inn en Excalidraw-tavle"
+      "description": "Vis en Excalidraw-tegning"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Bygg inn en Loom-innspilling"
+      "description": "Spill av en Loom-video"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Bygg inn en Typeform"
+      "description": "La folk fylle ut et Typeform-skjema her"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Bygg inn en CodePen"
+      "description": "Kjør en CodePen på siden"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Bygg inn en repl"
+      "description": "Vis et Replit-prosjekt"
     },
     "file": {
       "label": "Fil",
       "insertLabel": "Fil",
-      "description": "Last opp eller bygg inn med en lenke"
+      "description": "Legg ved en fil fra enheten din eller en lenke"
     },
     "child_database": {
-      "label": "Database – helside",
-      "description": "Legg til en ny database som en underside"
+      "label": "Helsidedatabase",
+      "description": "Start en database på en egen side"
     },
     "inline_database": {
-      "label": "Database – innebygd",
-      "description": "Legg en ny database rett inn i denne siden"
+      "label": "Innebygd database",
+      "description": "Sett inn en ny database rett på denne siden"
     },
     "inline_database_table": {
       "label": "Tabellvisning",
@@ -238,66 +238,66 @@
     },
     "inline_database_board": {
       "label": "Tavlevisning",
-      "description": "Opprett en databasevisning i kanbantavle-format"
+      "description": "Se sider som kort du flytter mellom kolonner"
     },
     "inline_database_list": {
       "label": "Listevisning",
-      "description": "Opprett en databasevisning i liste-format"
+      "description": "Se sider som en enkel liste"
     },
     "inline_database_timeline": {
       "label": "Tidslinjevisning",
-      "description": "Opprett en databasevisning i tidslinje-format"
+      "description": "Se sider som stolper fra start- til sluttdato"
     },
     "inline_database_calendar": {
       "label": "Kalendervisning",
-      "description": "Opprett en databasevisning i kalender-format"
+      "description": "Se sider etter dato i en kalender"
     },
     "inline_database_gallery": {
       "label": "Gallerivisning",
-      "description": "Opprett en databasevisning i galleri-format"
+      "description": "Bla gjennom sider som kort med bilder"
     },
     "inline_database_feed": {
-      "label": "Feed-visning",
-      "description": "Opprett en databasevisning i feed-format"
+      "label": "Feedvisning",
+      "description": "Les sider én etter én"
     },
     "inline_database_dashboard": {
       "label": "Dashbordvisning",
-      "description": "Opprett en databasevisning i dashbord-format"
+      "description": "Ha flere diagrammer og visninger på én skjerm"
     },
     "inline_database_map": {
       "label": "Kartvisning",
-      "description": "Opprett en databasevisning i kart-format"
+      "description": "Se sider på et kart, etter sted"
     },
     "chart_bar": {
-      "label": "Vertikalt stolpediagram",
+      "label": "Vertikalt søylediagram",
       "description": "Vis databaseverdier som vertikale stolper"
     },
     "chart_horizontal_bar": {
-      "label": "Horisontalt stolpediagram",
+      "label": "Horisontalt søylediagram",
       "description": "Vis databaseverdier som horisontale stolper"
     },
     "chart_line": {
       "label": "Linjediagram",
-      "description": "Opprett et linjediagram fra en database"
+      "description": "Vis databaseverdier som en linje"
     },
     "chart_donut": {
-      "label": "Hjuldiagram",
-      "description": "Opprett et sektordiagram fra en database"
+      "label": "Ringdiagram",
+      "description": "Vis hvordan en sum fordeler seg, som en ring"
     },
     "chart_number": {
       "label": "Talldiagram",
-      "description": "Opprett et talldiagram fra en eksisterende database"
+      "description": "Vis antall, sum eller gjennomsnitt som ett tall"
     },
     "inline_database_form": {
       "label": "Skjema",
-      "description": "Opprett et skjema fra bunnen av"
+      "description": "Samle inn svar i en database"
     },
     "inline_database_linked": {
-      "label": "Lenket visning av datakilde",
-      "description": "Vis en datakilde du allerede har på denne siden"
+      "label": "Koblet visning av datakilde",
+      "description": "Vis en eksisterende datakilde på denne siden"
     },
     "color_default": {
-      "label": "Standard tekst",
+      "label": "Standardtekst",
       "description": ""
     },
     "color_gray": {
@@ -337,7 +337,7 @@
       "description": ""
     },
     "color_default_background": {
-      "label": "Standard bakgrunn",
+      "label": "Standardbakgrunn",
       "description": ""
     },
     "color_gray_background": {
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Bygg inn en PDF"
+      "description": "Les en PDF direkte på siden"
     },
     "inline_person": {
-      "label": "Omtal en person",
-      "description": "Ping noen slik at de får et varsel"
+      "label": "Omtale av person",
+      "description": "Omtal noen for å varsle dem"
     },
     "inline_page": {
-      "label": "Nevn en side eller datakilde",
+      "label": "Omtale av side eller datakilde",
       "description": "Legg inn en lenke til en side eller datakilde i teksten"
     },
     "inline_date": {
       "label": "Dato eller påminnelse",
-      "description": "Sett inn en dato eller påminnelse i tekst"
+      "description": "Legg til en dato, med påminnelse om du vil"
     },
     "inline_emoji": {
       "label": "Emoji",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Innebygd ligning",
-      "description": "Sett inn matematiske symboler i tekst"
+      "description": "Sett opp matematikk i en setning"
     },
     "turn_into": {
       "label": "Gjør om til",
@@ -406,7 +406,7 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Før over data fra CSV til Leafen"
+      "description": "Hent data fra CSV inn i Leafen"
     },
     "import_markdown": {
       "label": "Tekst og Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "Før over dokumenter fra Microsoft Word til Leafen"
+      "description": "Hent dokumenter fra Microsoft Word inn i Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Før over data fra andre verktøy til Leafen"
+      "description": "Hent data fra andre verktøy inn i Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Før over data fra PDF til Leafen"
+      "description": "Hent data fra PDF inn i Leafen"
     }
   }
 }

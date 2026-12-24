@@ -4,16 +4,40 @@
 // take it back whenever they like in the window of what it may do, which the
 // menu of the app's icon on the start screen opens over the app's page
 // (shared-web appMayDo.ts), beside its notices and what it does at set times.
+import { letGoOfAppData } from "@leafen/shared-web/appDataKept";
+import { readAskedWords } from "@leafen/shared-web/askedWords";
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { guardWindow } from "@leafen/shared-web/pressGuard";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
-import { element, refusalOf, Refused, unsaid } from "./parts";
-import { useLines } from "./uses";
-import { refusalIn, withApp, wordsIn } from "./words";
+import type { LocationSaid } from "@leafen/shared-web/appLocation";
+import { openWindow } from "./appWindow";
+import { askedTitle } from "./askedLine";
+import { locationSaid } from "./location";
+import { element, ownWords, refusalOf, Refused, unsaid } from "./parts";
+import { lets, useLines, type Held } from "./uses";
+import { refusalIn, wordsIn } from "./words";
 import type { Use } from "./uses";
 
 /** reviewed says Leafen's list of apps reviewed the version installed: one from elsewhere says so as it asks. */
-export type Asking = { slug: string; name: string; uses: Use[]; allowed: boolean; notices?: { sends: boolean; on: boolean };
-  schedules?: { key: string; name: string; on: boolean }[]; reviewed?: boolean };
+export type Asking = { slug: string; name: string; uses: Use[]; allowed: boolean;
+  /** What they let it do now, by what it uses: all of it where allowed, else some or none. */
+  held?: Held; notices?: { sends: boolean; on: boolean };
+  schedules?: { key: string; name: string; on: boolean }[]; reviewed?: boolean;
+  /** What they said of its asking where they are, for an app that may ask (location.ts). */
+  location?: { let: LocationSaid } | null;
+  /** Where what it sees could go from the server; none from a server older than it. */
+  out?: { to: "anyone" | "some" | "none"; places?: string[]; more?: number } };
+
+/** Says, under what an app asks for, where what it sees could go from this server. */
+const goesOut = (app: Asking, text: ReturnType<typeof wordsIn<"allow">>) => {
+  if (!app.out) return [];
+  const { to, places = [], more = 0 } = app.out;
+  const line = element("p", places.length ? `${text.outPlaces} ` : { anyone: text.outAnyone, some: text.outSome, none: text.outNone }[to], "muted");
+  places.forEach((place, at) => line.append(at ? ", " : "", element("bdi", place)));
+  if (more) line.append(` +${more}`);
+  line.dataset.appOut = to;
+  return [line];
+};
 
 /** Says, under what an app asks for, that Leafen's list didn't review it. */
 const unreviewed = (app: Asking, text: ReturnType<typeof wordsIn<"allow">>) => app.reviewed === false ? [element("p", text.unreviewed, "unreviewed")] : [];
@@ -28,6 +52,20 @@ async function tell(app: Asking, session: Session, allow: boolean): Promise<void
     : { method: "DELETE" }, session);
   if (!response.ok) throw await refusalOf(response);
   app.allowed = allow;
+  app.held = allow ? uses : {};
+  if (!allow) letGoOfLeft(app, session);
+}
+
+/** What the app's screen left in this browser was read with what the person now took back: it goes at once. */
+const letGoOfLeft = (app: Asking, session: Session) => void letGoOfAppData(({ user, slug }) => user === session.user.id && slug === app.slug);
+
+/** Takes back what the person let the app do in another app, the rest kept: it asks for it again as they open it. */
+async function cutOff(app: Asking, other: string, session: Session): Promise<void> {
+  const response = await fetchSignedIn(`/a/${app.slug}/_/allow?service=${encodeURIComponent(other)}`, { method: "DELETE" }, session);
+  if (!response.ok) throw await refusalOf(response);
+  app.held = Object.fromEntries(Object.entries(app.held ?? {}).filter(([use]) => !use.startsWith(`${other}/`)));
+  app.allowed = asked(app).every((use) => lets(app.held ?? {}, use));
+  letGoOfLeft(app, session);
 }
 
 const laterKey = (app: Asking) => `leafen-app-later:${app.slug}:${asked(app).map((use) => `${use.service}=${use.may}`).join(",")}`;
@@ -54,12 +92,17 @@ function choices(text: ReturnType<typeof wordsIn<"allow">>, made: { label: strin
 }
 
 /** Asks the person, where they haven't said yet, before the app opens; answers whether it asked. */
-export function askFirst(app: Asking, place: HTMLElement, session: Session, language: string): Promise<boolean> {
-  if (asked(app).length === 0 || app.allowed || window.sessionStorage.getItem(laterKey(app))) return Promise.resolve(false);
+export async function askFirst(app: Asking, place: HTMLElement, session: Session, language: string): Promise<boolean> {
+  if (asked(app).length === 0 || app.allowed || window.sessionStorage.getItem(laterKey(app))) return false;
   const text = wordsIn(language, "allow");
-  return new Promise((opened) => {
+  const words = await readAskedWords(language);
+  return new Promise((chosen) => {
     const card = element("section", undefined, "card asking");
-    card.append(element("h2", withApp(text.title, app.name)), useLines(asked(app), language), ...unreviewed(app, text), element("p", text.note), element("p", text.back, "muted"), choices(text, [
+    // Another app's screen may have opened this page at a press meant for itself: the choices wait a moment too.
+    const guard = guardWindow({ inside: () => [card], waits: true, stop: () => undefined });
+    const opened = (asked: boolean) => { guard.end(); chosen(asked); };
+    card.append(askedTitle(text.title, app.name), useLines(asked(app), language, { words }), ...unreviewed(app, text), ...goesOut(app, text),
+      element("p", text.note), element("p", text.back, "muted"), choices(text, [
       { label: text.allow, first: true, run: async () => { await tell(app, session, true); opened(true); } },
       { label: text.without, run: () => { window.sessionStorage.setItem(laterKey(app), "1"); opened(true); } },
     ]));
@@ -81,36 +124,59 @@ function switchLine(label: string, state: { on: boolean }, sent: (on: boolean) =
       .then((response) => { if (response.ok) state.on = on; else box.checked = !on; }, () => { box.checked = !on; })
       .finally(() => { box.disabled = false; });
   });
-  line.append(box, element("span", label));
+  line.append(box, ownWords(element("span", label)));
   return line;
 }
+
+/** Whether the app may know where its person is, as a switch: the page that reads it for the app hears of a change at once. */
+const locationSwitch = (app: Asking, location: { let: LocationSaid }) => ({
+  get on() { return location.let === "yes"; },
+  set on(on: boolean) {
+    location.let = on ? "yes" : "no";
+    locationSaid(app.slug);
+  },
+});
 
 /**
  * Opens the window of what the app may do as its person, over its page: what
  * it uses, to let or take back, its notices and what it does at set times,
- * each a switch of their own. Closed, the focus goes back to `back`, else to
- * the page.
+ * each a switch of their own.
  */
-export function showMayDo(app: Asking, session: Session, language: string, back?: HTMLElement): void {
+export async function showMayDo(app: Asking, session: Session, language: string): Promise<void> {
   const text = wordsIn(language, "allow");
-  // The browser's own dialog: the page under it waits, and Escape closes it.
-  const card = element("dialog", undefined, "card window");
-  card.setAttribute("aria-label", text.button);
-  const draw = () => {
-    const uses = asked(app).length > 0;
-    const nothing = !uses && !app.notices?.sends && !app.schedules?.length;
-    card.replaceChildren(element("h2", !uses ? app.name : app.allowed ? withApp(text.held, app.name) : withApp(text.title, app.name)),
-      ...(uses ? [useLines(asked(app), language), ...unreviewed(app, text), element("p", text.note)] : []), ...(uses && !app.allowed ? [element("p", text.ended, "muted")] : []),
-      ...(nothing ? [element("p", text.nothing)] : []),
-      ...(app.schedules?.length ? [element("strong", text.schedules), ...app.schedules.map((each) => switchLine(each.name, each, (on) => ({ path: "schedules", body: { key: each.key, on } }), app, session))] : []),
-      ...(app.notices?.sends ? [switchLine(text.notices, app.notices, (on) => ({ path: "notices", body: { on } }), app, session)] : []), choices(text, [
-        ...(uses ? [{ label: app.allowed ? text.end : text.allowOnly, first: !app.allowed, run: async () => { await tell(app, session, !app.allowed); draw(); } }] : []),
-        { label: text.close, run: () => card.close() },
-      ]));
-    card.querySelector("button")?.focus();
-  };
-  card.addEventListener("close", () => { card.remove(); back?.focus(); });
-  document.body.append(card);
-  draw();
-  card.showModal();
+  const words = await readAskedWords(language);
+  let close: HTMLElement | null = null;
+  void openWindow({ asked: false, language, label: text.button, first: () => close, draw: (over) => {
+    const draw = () => {
+      const uses = asked(app).length > 0;
+      // Some of it let and some not: each line says which.
+      const held = app.allowed || asked(app).some((use) => lets(app.held ?? {}, use)) ? app.held : undefined;
+      const nothing = !uses && !app.notices?.sends && !app.schedules?.length && !app.location;
+      // What stands where the press was is another button now: the second of two quick presses answers none.
+      const drawn = () => { draw(); over.shown(); };
+      const acts = choices(text, [
+        ...(uses && !app.allowed ? [{ label: text.allowOnly, first: true, run: async () => { await tell(app, session, true); drawn(); } }] : []),
+        ...(uses && held ? [{ label: text.end, run: async () => { await tell(app, session, false); drawn(); } }] : []),
+        { label: text.close, run: () => over.close(true) },
+      ]);
+      close = [...acts.querySelectorAll("button")].at(-1) ?? null;
+      // Another app it works in is cut off at its own line, the rest kept.
+      const cut = { label: text.cut, run: (other: string, button: HTMLButtonElement) => {
+        button.disabled = true;
+        void cutOff(app, other, session).then(drawn, (error: unknown) => {
+          button.disabled = false;
+          const problem = acts.querySelector(".problem");
+          if (problem) problem.textContent = error instanceof Refused ? unsaid(error.code, text.failed) : text.unreachable;
+        });
+      } };
+      over.card.replaceChildren(askedTitle(!uses ? "{app}" : app.allowed ? text.held : text.title, app.name),
+        ...(uses ? [useLines(asked(app), language, held ? { held, cut, words } : { words }), ...unreviewed(app, text), ...goesOut(app, text), element("p", text.note)] : []),
+        ...(uses && !held ? [element("p", text.ended, "muted")] : []),
+        ...(nothing ? [element("p", text.nothing)] : []),
+        ...(app.schedules?.length ? [element("strong", text.schedules), ...app.schedules.map((each) => switchLine(each.name, each, (on) => ({ path: "schedules", body: { key: each.key, on } }), app, session))] : []),
+        ...(app.location ? [switchLine(text.location, locationSwitch(app, app.location), (on) => ({ path: "location", body: { on } }), app, session)] : []),
+        ...(app.notices?.sends ? [switchLine(text.notices, app.notices, (on) => ({ path: "notices", body: { on } }), app, session)] : []), acts);
+    };
+    draw();
+  } });
 }

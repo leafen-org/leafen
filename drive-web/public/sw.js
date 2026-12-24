@@ -11,13 +11,18 @@
 //   GET    /drive/offline/v1/files/<id>    the file as it is here: its bytes, with X-Leafen-Over the version they
 //                                          are of (or were changed over), X-Leafen-Changed "1" when changed here,
 //                                          and X-Leafen-Facts, the drive's facts of it as JSON, URI-encoded
-//   POST   /drive/offline/v1/files         keeps a file made here, with X-Leafen-Facts (name, mimeType, parents);
-//                                          answered with its facts and the id it has on this device, local-…
-//   PUT    /drive/offline/v1/files/<id>    keeps bytes changed here, made over the version X-Leafen-Over
+//   POST   /drive/offline/v1/files         keeps a file made here, with X-Leafen-Facts (id — local- and the ID it is to
+//                                          have in the drive —, name, mimeType, parents, owners), and X-Leafen-Blank "1" for the
+//                                          editors' blank file, till something is written in it; answered with its facts
+//   PUT    /drive/offline/v1/files/<id>    keeps bytes changed here, made over the version X-Leafen-Over; X-Leafen-Facts
+//                                          of a file this device knew by another id, X-Leafen-Locale the locale a workbook's
+//                                          were worked out in, which goes with them
 //   DELETE /drive/offline/v1/changes/<id>  the change is in the drive: forgotten, or kept as version X-Leafen-Version;
 //                                          one saved since the time X-Leafen-Saved stays, changed over that version,
 //                                          and with X-Leafen-Owner, whose it is, it is never another person's
 //   GET    /drive/offline/v1/changes       what was changed here and isn't in the drive yet
+// A file made here is the drive's to no one yet: whatever asks the drive for it, or lists where it is, is told of it from
+// here, with the server there or not, and it takes its new name here.
 // What is changed here is its person's, who is the list's: two people of one browser who change the same file each
 // have their own, neither read, written over nor let go of as the other's.
 const FILES = "leafen-drive-offline-files";
@@ -63,9 +68,19 @@ function marked(response) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-/** The server's answer, or where it fails or says nothing for a while, what is kept. */
+/**
+ * Whether an answer is of something before the server — a proxy, a tunnel — that couldn't reach it. The server says in
+ * JSON what a failure of its own is, or that it is bringing its data up to date, which its page shows.
+ */
+async function beforeServer(response) {
+  if (response.status < 502 || response.headers.has("X-Leafen-Updating")) return false;
+  const said = /\bjson\b/i.test(response.headers.get("Content-Type") ?? "") ? await response.clone().json().catch(() => null) : null;
+  return said?.error === undefined;
+}
+
+/** The server's answer, or where it can't be reached or says nothing for a while, what is kept. */
 async function serverOr(request, kept, { silence = SILENT_MS, answered = (response) => response } = {}) {
-  const asked = fetch(request).then(answered);
+  const asked = fetch(request).then(async (response) => ((await beforeServer(response)) && (await kept())) || answered(response));
   if (self.navigator.onLine === false) return asked.catch(async (error) => (await kept()) ?? Promise.reject(error));
   const silent = new Promise((resolve) => { setTimeout(resolve, silence); }).then(async () => (await kept()) ?? asked);
   return Promise.race([asked.catch(async (error) => (await kept()) ?? Promise.reject(error)), silent]);
@@ -88,6 +103,9 @@ async function keptFirst(request, cache, key) {
   return response;
 }
 
+// What the screens ask as they start, and the blank file a new one is made of: kept however many answers come after.
+const STARTS = /^\/(?:office\/engine\/|drive\/v3\/(?:about|settings)$)/;
+
 /** Keeps an answer for when the server is away, the oldest going first. */
 async function keepAnswer(request, response) {
   if (!response.ok || response.status !== 200 || Number(response.headers.get("Content-Length") ?? 0) > ANSWER_BYTES_MOST || !(await list())) return;
@@ -98,7 +116,7 @@ async function keepAnswer(request, response) {
   await cache.put(request.url, new Response(body, { headers }));
   // Turned off meanwhile: nothing stays.
   if (!(await list())) return void caches.delete(ANSWERS);
-  const keys = await cache.keys();
+  const keys = (await cache.keys()).filter((key) => !STARTS.test(new URL(key.url).pathname));
   await Promise.all(keys.slice(0, Math.max(0, keys.length - ANSWERS_MOST)).map((key) => cache.delete(key)));
 }
 
@@ -139,6 +157,15 @@ async function letGo(response) {
 
 const fileKey = (id) => `${DEVICE}files/${encodeURIComponent(id)}`;
 const changeKey = (id) => `${DEVICE}changes/${encodeURIComponent(id)}`;
+/** A file made here that the drive doesn't have yet. */
+const madeHere = (id) => id.startsWith("local-");
+const factsIn = (headers) => JSON.parse(decodeURIComponent(headers.get("X-Leafen-Facts") ?? "%7B%7D"));
+/** A workbook's facts with the locale of its own its bytes were kept with, "none" for none (office-web sheetFileLocale.ts); as they are where none was said. */
+function inLocale(facts, locale) {
+  if (!locale) return facts;
+  const { leafenLocale: _, ...beside } = facts.appProperties ?? {};
+  return { ...facts, appProperties: locale === "none" ? beside : { ...beside, leafenLocale: locale } };
+}
 const said = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "X-Leafen-Device": "1" } });
 
 /** Everyone's changes of a file waiting here: each one's place, whose it is, and when it was made. */
@@ -159,40 +186,44 @@ async function fileHere(id) {
   const mine = (await changesAt(cache, id)).find(({ owner }) => owner === held.owner)?.change ?? null;
   const bytes = mine ?? (await cache.match(fileKey(id), ANYWAY));
   if (!bytes) return null;
-  const facts = held.files.find((file) => file.id === id)?.facts ?? JSON.parse(decodeURIComponent(bytes.headers.get("X-Leafen-Facts") ?? "%7B%7D"));
+  const locale = bytes.headers.get("X-Leafen-Locale");
+  const facts = inLocale(held.files.find((file) => file.id === id)?.facts ?? factsIn(bytes.headers), locale);
   return new Response(bytes.body, {
     headers: {
       "Content-Type": bytes.headers.get("Content-Type") ?? "application/octet-stream", "X-Leafen-Device": "1", "X-Leafen-Kept": "1",
       "X-Content-Type-Options": "nosniff", "Content-Disposition": "attachment", "Content-Security-Policy": "sandbox",
-      "X-Leafen-Over": bytes.headers.get("X-Leafen-Over") ?? "", ...(mine ? { "X-Leafen-Changed": "1" } : {}), "X-Leafen-Facts": encodeURIComponent(JSON.stringify(facts)),
+      "X-Leafen-Over": bytes.headers.get("X-Leafen-Over") ?? "", ...(mine ? { "X-Leafen-Changed": "1" } : {}),
+      ...(mine?.headers.has("X-Leafen-Blank") ? { "X-Leafen-Blank": "1" } : {}), "X-Leafen-Facts": encodeURIComponent(JSON.stringify(facts)),
+      ...(locale ? { "X-Leafen-Locale": locale } : {}),
     },
   });
 }
 
 /** Keeps a person's change of a file: at the file's place, or at one of their own beside it where someone else's waits there. */
-async function keepChange(cache, id, bytes, over, owner, facts) {
+async function keepChange(cache, id, bytes, over, owner, facts, { blank = false, locale = null } = {}) {
   const there = await changesAt(cache, id);
   const key = there.find((one) => one.owner === owner)?.key ?? (there.length ? `${changeKey(id)}?of=${encodeURIComponent(owner)}` : changeKey(id));
   await cache.put(key, new Response(bytes, {
     headers: {
       "Content-Type": facts.mimeType ?? "application/octet-stream", "X-Leafen-Over": over, "X-Leafen-Owner": owner,
       "X-Leafen-Facts": encodeURIComponent(JSON.stringify(facts)), "X-Leafen-Saved": new Date().toISOString(),
+      ...(blank ? { "X-Leafen-Blank": "1" } : {}), ...(locale ? { "X-Leafen-Locale": locale } : {}),
     },
   }));
 }
 
-/** What one person changed or made here and the drive doesn't have yet. */
-async function changesOf(owner) {
+/** What one person changed or made here and the drive doesn't have yet; `made`, only what was made. */
+async function changesOf(owner, made = false) {
   const cache = await caches.open(FILES);
   const changes = [];
   for (const key of await cache.keys()) {
     const { pathname } = new URL(key.url);
-    if (!pathname.startsWith(`${DEVICE}changes/`)) continue;
+    if (!pathname.startsWith(made ? changeKey("local-") : `${DEVICE}changes/`)) continue;
     const change = await cache.match(key, ANYWAY);
     if (!change || change.headers.get("X-Leafen-Owner") !== owner) continue;
     changes.push({
       fileId: decodeURIComponent(pathname.slice(`${DEVICE}changes/`.length)), over: change.headers.get("X-Leafen-Over") ?? "",
-      savedTime: change.headers.get("X-Leafen-Saved") ?? "", facts: JSON.parse(decodeURIComponent(change.headers.get("X-Leafen-Facts") ?? "%7B%7D")),
+      savedTime: change.headers.get("X-Leafen-Saved") ?? "", facts: factsIn(change.headers), blank: change.headers.has("X-Leafen-Blank"),
     });
   }
   return changes;
@@ -209,19 +240,23 @@ async function onDevice(request, path) {
     if (!held) return said(404, {});
     const now = new Date().toISOString();
     const bytes = await request.arrayBuffer();
+    const given = factsIn(request.headers);
     const facts = {
-      ...JSON.parse(decodeURIComponent(request.headers.get("X-Leafen-Facts") ?? "%7B%7D")), id: `local-${crypto.randomUUID()}`, size: String(bytes.byteLength),
-      createdTime: now, modifiedTime: now, modifiedByMeTime: now, viewedByMeTime: now, ownedByMe: true, owners: [{ me: true }],
-      capabilities: { canEdit: true, canDownload: true, canShare: false, canRename: false, canTrash: false, canCopy: false, canModifyContent: true, canReadRevisions: true },
+      ...given, id: madeHere(given.id ?? "") ? given.id : `local-${crypto.randomUUID()}`, size: String(bytes.byteLength),
+      createdTime: now, modifiedTime: now, modifiedByMeTime: now, viewedByMeTime: now, ownedByMe: true,
+      capabilities: { canEdit: true, canDownload: true, canShare: false, canRename: true, canTrash: false, canCopy: false, canModifyContent: true, canReadRevisions: true },
     };
-    await keepChange(cache, facts.id, bytes, "", held.owner, facts);
+    await keepChange(cache, facts.id, bytes, "", held.owner, facts, { blank: request.headers.has("X-Leafen-Blank") });
     return said(200, facts);
   }
   if (what === "files" && id && request.method === "PUT") {
     if (!held) return said(404, {});
-    const facts = held.files.find((file) => file.id === id)?.facts ?? (await changeOf(id, held.owner))?.facts ?? {};
     const bytes = await request.arrayBuffer();
-    await keepChange(cache, id, bytes, request.headers.get("X-Leafen-Over") ?? "", held.owner, facts);
+    const known = held.files.find((file) => file.id === id)?.facts ?? (await changeOf(id, held.owner))?.facts ?? factsIn(request.headers);
+    const now = new Date().toISOString();
+    const locale = request.headers.get("X-Leafen-Locale");
+    const facts = inLocale(madeHere(id) ? { ...known, size: String(bytes.byteLength), modifiedTime: now, modifiedByMeTime: now } : known, locale);
+    await keepChange(cache, id, bytes, request.headers.get("X-Leafen-Over") ?? "", held.owner, facts, { locale });
     return said(204);
   }
   if (what === "changes" && !id && request.method === "GET") return said(200, { changes: held ? await changesOf(held.owner) : [] });
@@ -253,40 +288,100 @@ async function onDevice(request, path) {
   return said(405, {});
 }
 
-/** The files kept, as a list the screens asked for: those in a folder it names, or all of them. */
-async function listHere(url) {
-  const held = await list();
-  if (!held) return undefined;
+/** Those of some files a list the screens asked for has: those in a folder it names, or of the types, or all of them. */
+function listed(url, files) {
   const asked = url.searchParams.get("q") ?? "";
+  if (/trashed\s*=\s*true|sharedWithMe|starred\s*=\s*true/.test(asked)) return [];
   const parent = /'([^']+)' in parents/.exec(asked)?.[1];
   const types = [...asked.matchAll(/mimeType\s*=\s*'([^']+)'/g)].map((type) => type[1]);
-  const files = /trashed\s*=\s*true|sharedWithMe|starred\s*=\s*true/.test(asked)
-    ? []
-    : [...(await changesOf(held.owner)).filter((change) => change.fileId.startsWith("local-")), ...held.files].map((file) => file.facts).filter((facts) => (!parent || facts.parents?.includes(parent)) && (!types.length || types.includes(facts.mimeType)));
-  return marked(said(200, { kind: "drive#fileList", incompleteSearch: false, files }));
+  return files.map((file) => file.facts).filter((facts) => (!parent || facts.parents?.includes(parent)) && (!types.length || types.includes(facts.mimeType)));
+}
+
+/** The files kept, as a list the screens asked for. */
+async function listHere(url) {
+  const held = await list();
+  return held ? marked(said(200, { kind: "drive#fileList", incompleteSearch: false, files: listed(url, [...(await changesOf(held.owner, true)), ...held.files]) })) : undefined;
+}
+
+/**
+ * A list as the drive gave it, now or before, with the files made here that belong in it first: the drive has none of
+ * them yet. A search by words or by time, whose answer is the drive's to say, stays as it is.
+ */
+async function withMade(response, url) {
+  if (response.status !== 200 || url.searchParams.has("pageToken") || /contains|Time\s*[<>=]/.test(url.searchParams.get("q") ?? "")) return response;
+  const held = await list();
+  const made = held ? listed(url, await changesOf(held.owner, true)) : [];
+  if (!made.length) return response;
+  const answer = await response.clone().json().catch(() => null);
+  if (!Array.isArray(answer?.files)) return response;
+  return new Response(JSON.stringify({ ...answer, files: [...made, ...answer.files] }), { status: 200, headers: response.headers });
+}
+
+/** What the drive is asked of a file made here, told from here; undefined once it is there. */
+async function ofMade(id) {
+  const held = await list();
+  const facts = held && (await changeOf(id, held.owner))?.facts;
+  return facts ? said(200, facts) : undefined;
+}
+
+/** A file made here renamed, before the drive has it. */
+async function renameMade(request, id) {
+  const held = await list();
+  const one = held && (await changesAt(await caches.open(FILES), id)).find(({ owner }) => owner === held.owner);
+  const { name } = await request.clone().json().catch(() => ({}));
+  if (!one || typeof name !== "string") return fetch(request);
+  const headers = new Headers(one.change.headers);
+  const facts = { ...factsIn(headers), name };
+  headers.set("X-Leafen-Facts", encodeURIComponent(JSON.stringify(facts)));
+  // Named, it is someone's work, blank or not.
+  headers.delete("X-Leafen-Blank");
+  headers.set("X-Leafen-Saved", new Date().toISOString());
+  await (await caches.open(FILES)).put(one.key, new Response(one.change.body, { headers }));
+  return said(200, facts);
+}
+
+/**
+ * Whether what is kept here is the asker's: the list's own person's. Someone who signs in here after them, before all
+ * of it has gone — a browser that didn't answer kept some of it past the sign-out —, is shown none of it, and nothing
+ * they are told is kept beside it. What is asked with no sign-in, a picture, is at an address signed for whom it is.
+ */
+async function theirs({ headers }) {
+  if (!headers.has("Authorization")) return true;
+  const held = await list();
+  try {
+    return held !== null && JSON.parse(atob(headers.get("Authorization").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).id === held.owner;
+  } catch {
+    return false;
+  }
 }
 
 /** What the server is asked that a screen can be shown again: its answer kept, and here where it doesn't come. */
 function answered(event, url) {
   const { request } = event;
+  // A browser that doesn't say whose the list is keeps no one's answer waiting.
+  const mine = Promise.race([theirs(request).catch(() => false), new Promise((resolve) => { setTimeout(resolve, SILENT_MS, false); })]);
   const one = /^\/drive\/v3\/files\/([^/]+)$/.exec(url.pathname)?.[1];
   const bytes = one !== undefined && url.searchParams.get("alt") === "media";
+  const lists = url.pathname === "/drive/v3/files";
+  if (one !== undefined && madeHere(decodeURIComponent(one)) && !bytes) return mine.then((own) => (own ? ofMade(decodeURIComponent(one)) : undefined)).then((here) => here ?? fetch(request));
   const kept = async () => {
+    if (!(await mine)) return undefined;
     if (bytes) return request.destination === "" ? ((await fileHere(decodeURIComponent(one))) ?? undefined) : undefined;
     const answer = await read(ANSWERS, request.url);
-    if (answer) return marked(answer);
+    if (answer) return marked(lists ? await withMade(answer, url) : answer);
     if (one !== undefined) {
       const held = await list();
       const id = decodeURIComponent(one);
       const facts = held?.files.find((file) => file.id === id)?.facts ?? (held && (await changeOf(id, held.owner))?.facts);
       return facts ? marked(said(200, facts)) : undefined;
     }
-    return url.pathname === "/drive/v3/files" ? listHere(url) : undefined;
+    return lists ? listHere(url) : undefined;
   };
-  const told = (response) => {
+  const told = async (response) => {
     if (response.status === 401) event.waitUntil(letGo(response.clone()).catch(() => undefined));
+    if (!(await mine)) return response;
     if (!bytes) event.waitUntil(keepAnswer(request, response.clone()).catch(() => undefined));
-    return response;
+    return lists ? withMade(response, url) : response;
   };
   return serverOr(request, kept, { silence: SILENT_ANSWER_MS, answered: told });
 }
@@ -308,6 +403,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (pathname.startsWith(DEVICE)) return void event.respondWith(readByPage ? onDevice(request, pathname) : said(404, {}));
+  const renamed = request.method === "PATCH" && /^\/drive\/v3\/files\/(local-[^/]+)$/.exec(pathname)?.[1];
+  if (renamed) return void event.respondWith(renameMade(request, decodeURIComponent(renamed)));
   if (request.method !== "GET") return;
   if (ASSET.test(pathname)) return void event.respondWith(keptFirst(request, SCREENS, pathname));
   if (pathname === "/office/read.js" || pathname === HANGUL_FRAME) return void event.respondWith(serverOr(request, () => read(SCREENS, pathname)));

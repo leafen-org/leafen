@@ -11,8 +11,6 @@
     "style": "Gaya"
   },
   "aria": {
-    "closeDatabaseRowActions": "Tutup tindakan baris pangkalan data",
-    "closePageActions": "Tutup tindakan halaman",
     "databaseRowActionsFor": "Tindakan baris pangkalan data untuk {{title}}",
     "pageActionsFor": "Tindakan halaman untuk {{title}}",
     "pageFont": "Fon halaman"
@@ -20,14 +18,14 @@
   "actions": {
     "addToFavorites": "Tambah ke Kegemaran",
     "leave": "Keluar",
-    "removeFromFavorites": "Alih keluar daripada Kegemaran",
-    "unfavorite": "Alih keluar daripada Kegemaran",
+    "removeFromFavorites": "Buang daripada Kegemaran",
+    "unfavorite": "Buang daripada Kegemaran",
     "editIcon": "Edit ikon",
-    "editProperties": "Edit properti",
+    "editProperties": "Edit sifat",
     "openIn": "Buka dalam",
     "newTab": "Tab baharu",
     "openInNewTab": "Buka dalam tab baharu",
-    "openInSidePeek": "Buka dalam intip sisi",
+    "openInSidePeek": "Buka dalam pratonton sisi",
     "copyLink": "Salin pautan",
     "copyAllLinks": "Salin pautan ke semua",
     "duplicate": "Duplikasi",
@@ -41,14 +39,13 @@
     "pageHistory": "Sejarah versi",
     "undo": "Buat asal",
     "archive": "Arkibkan",
-    "unarchive": "Nyaharkib",
+    "unarchive": "Nyaharkibkan",
     "export": "Eksport",
     "duplicateWithContent": "Duplikasi dengan kandungan",
     "duplicateWithoutContent": "Duplikasi tanpa kandungan",
     "duplicateToPrivate": "Duplikasi ke Peribadi",
     "unlockForMe": "Buka kunci untuk saya",
-    "lockForMeAgain": "Kunci semula untuk saya",
-    "suggestEdits": "Cadangkan pengeditan",
+    "suggestEdits": "Cadangkan suntingan",
     "stopSuggesting": "Hentikan",
     "connections": "Sambungan",
     "copyContents": "Salin kandungan halaman",
@@ -68,7 +65,7 @@
     "copyContentsOff": "Eksport dimatikan oleh organisasi anda atau ruang pasukan halaman ini, jadi kandungannya juga tidak boleh disalin.",
     "exportsOff": "Eksport dimatikan oleh organisasi anda atau ruang pasukan halaman ini.",
     "move": "Memindahkan halaman ini memerlukan akses penuh.",
-    "moveAbove": "Memindahkan halaman ini memerlukan akses sunting pada halaman di atasnya.",
+    "moveAbove": "Memindahkan halaman ini memerlukan akses edit pada halaman di atasnya.",
     "trash": "Memindahkan halaman ini ke tong sampah memerlukan akses edit pada halaman di atasnya."
   },
   "customize": {
@@ -96,7 +93,7 @@
     "subscribedRepliesAndMentions": "Anda telah melanggan balasan dan @sebutan",
     "copiedLink": "Pautan halaman disalin ke papan keratan",
     "couldntChangeIcon": "Tidak dapat menukar ikon",
-    "couldntChangeCover": "Tidak dapat menukar kulit",
+    "couldntChangeCover": "Tidak dapat menukar muka depan",
     "couldntChangePageStyle": "Tidak dapat menukar gaya halaman",
     "couldntCopyLink": "Tidak dapat menyalin pautan",
     "couldntUpdateFavorites": "Tidak dapat mengemas kini Kegemaran",
@@ -104,21 +101,21 @@
     "cantDuplicateIntoLockedPage": "Tidak dapat menduplikasi ke halaman terkunci",
     "movedToTrash": "Dipindahkan ke Tong Sampah",
     "couldntRestorePage": "Tidak dapat memulihkan halaman",
-    "couldntMoveToTrash": "Gagal memindahkan ke Tong Sampah",
-    "couldntLeavePage": "Gagal meninggalkan halaman",
+    "couldntMoveToTrash": "Tidak dapat memindahkan ke Tong Sampah",
+    "couldntLeavePage": "Tidak dapat meninggalkan halaman",
     "archivedPage": "Halaman diarkibkan",
     "couldntArchivePage": "Tidak dapat mengarkibkan halaman",
     "couldntUnarchivePage": "Tidak dapat menyaharkibkan halaman",
-    "couldntUpdateNotifications": "Gagal mengemas kini pemberitahuan",
+    "couldntUpdateNotifications": "Tidak dapat mengemas kini pemberitahuan",
     "deletedPageForever": "Dipadam selamanya",
     "legalHoldKeepsPage": "Pegangan undang-undang yang aktif melindungi halaman ini, jadi ia tidak boleh dipadam. Ia boleh dipadam selepas pegangan itu dilepaskan.",
     "couldntDeletePageForever": "Tidak dapat memadam halaman",
     "pageGoneMeanwhile": "Sementara itu, di tempat lain halaman ini telah dipadamkan selama-lamanya, atau anda tidak lagi boleh membukanya.",
     "destinationGoneMeanwhile": "Sementara itu, halaman yang anda tuju untuk memindahkannya telah dipadamkan selama-lamanya, atau anda tidak lagi boleh membukanya.",
-    "couldntChangePageLock": "Gagal menukar kunci halaman",
-    "couldntChangeLockForMe": "Gagal menukar kunci halaman anda",
+    "couldntChangePageLock": "Tidak dapat menukar kunci halaman",
+    "couldntChangeLockForMe": "Tidak dapat menukar kunci halaman anda",
     "copiedContents": "Kandungan halaman disalin",
-    "couldntCopyContents": "Gagal menyalin kandungan halaman",
+    "couldntCopyContents": "Tidak dapat menyalin kandungan halaman",
     "nothingToCopy": "Tiada apa-apa untuk disalin pada halaman ini",
     "alreadyDuplicatingPage": "Halaman ini sedang diduplikasi. Salinan akan muncul di bar sisi setelah selesai.",
     "couldntConvertToTeamspace": "Tidak dapat menjadikan halaman itu sebagai ruang pasukan"
@@ -142,11 +139,9 @@
     "loadFailed": "Tidak dapat memuatkan"
   },
   "moveConfirm": {
-    "title": "Sahkan pemindahan",
-    "body": "Nilai ini tidak dapat dipindahkan ke {{title}} dan akan dialih keluar:",
-    "confirm": "Pindahkan juga",
-    "cancel": "Batal",
-    "checkFailed": "Tidak dapat menyemak pemindahan"
+    "body": "Nilai ini tidak dapat dipindahkan ke {{title}} dan akan dibuang:",
+    "staysGone": "Membuat asal pemindahan ini tidak akan mengembalikan {{names}}.",
+    "confirm": "Tetap pindahkan"
   },
   "moveSearch": "Cari halaman dan pangkalan data",
   "moveTopLevel": "Akar ruang kerja",
@@ -176,9 +171,9 @@
     "source": "Disambungkan melalui",
     "capabilities": "Keupayaan",
     "disconnect": "Putuskan sambungan",
-    "removeTitle": "Alih keluar {{name}}",
-    "removeDetail": "{{name}} akan diputuskan daripada halaman ini. Teruskan?",
-    "removeConfirm": "Sahkan",
+    "removeTitle": "Buang {{name}}",
+    "removeDetail": "Sambungan {{name}} dengan halaman ini akan diputuskan.",
+    "removeConfirm": "Putuskan sambungan",
     "added": "{{name}} kini disambungkan ke halaman ini dan halaman di bawahnya.",
     "unlinkInheritedTitle": "Putuskan sambungan {{name}} dan berhenti mengikut perkongsian halaman induk?",
     "unlinkInheritedDetail": "Halaman ini akan berhenti mengikut tetapan perkongsian induknya dan mengekalkan tetapannya sendiri. Pentadbir masih boleh memulihkan tetapan induk itu kemudian.",
@@ -193,16 +188,16 @@
         "no": "Tidak boleh menyisipkan kandungan"
       },
       "update_content": {
-        "yes": "Boleh kemas kini kandungan",
+        "yes": "Boleh mengemas kini kandungan",
         "no": "Tidak boleh mengemas kini kandungan"
       },
       "insert_comments": {
-        "yes": "Boleh masukkan komen",
-        "no": "Tidak boleh masukkan komen"
+        "yes": "Boleh menyisipkan komen",
+        "no": "Tidak boleh menyisipkan komen"
       },
       "read_comments": {
-        "yes": "Boleh baca komen",
-        "no": "Tidak boleh baca komen"
+        "yes": "Boleh membaca komen",
+        "no": "Tidak boleh membaca komen"
       }
     }
   },
@@ -212,7 +207,7 @@
   "trashDatabase": {
     "title": "Pindahkan pangkalan data ke Tong Sampah?",
     "detail": "Semua halaman akan dipindahkan ke Tong Sampah",
-    "detailSources_other": "{{count}} sumber data dialihkan ke Tong Sampah bersama setiap halaman di dalamnya",
+    "detailSources_other": "{{count}} sumber data dipindahkan ke Tong Sampah bersama setiap halaman di dalamnya",
     "restore": "Pulihkan",
     "sprintsTitle": "Padam {{name}}?",
     "sprintsDetail": "Sprint {{name}} disambungkan. Meninggalkannya mungkin menyebabkan masalah selepas ia dipisahkan.",

@@ -1,22 +1,22 @@
 {
   "trash": "Roskakori",
   "searchTrash": "Hae sivuja roskakorista",
-  "deletedPages": "Sivut poistettiin",
-  "noSearchMatches": "Ei vastaavuuksia",
+  "deletedPages": "Poistetut sivut",
+  "noSearchMatches": "Ei osumia",
   "noSearchMatchesHint": "Tarkista kirjoitusvirheet.",
-  "clearSearch": "Tyhjennä syöte",
+  "clearSearch": "Tyhjennä kenttä",
   "actions": {
     "restore": "Palauta",
     "deleteForever": "Poista pysyvästi"
   },
   "aria": {
     "openFromTrash": "Avaa {{title}} roskakorista",
-    "restorePage": "Palauta {{title}}",
+    "restorePage": "Palauta sivu ”{{title}}”",
     "deletePageForever": "Poista {{title}} pysyvästi"
   },
   "confirm": {
-    "legalHoldError": "Aktiivinen säilyttämismääräys suojaa tätä sivua, joten sitä ei voi poistaa. Se voidaan poistaa, kun määräys on vapautettu.",
-    "legalHoldErrorDatabase": "Aktiivinen säilyttämismääräys suojaa tätä tietokantaa, joten sitä ei voi poistaa. Se voidaan poistaa, kun määräys on vapautettu.",
+    "legalHoldError": "Aktiivinen säilyttämismääräys suojaa tätä sivua, joten sitä ei voi poistaa. Sivu voidaan poistaa, kun määräys on purettu.",
+    "legalHoldErrorDatabase": "Aktiivinen säilyttämismääräys suojaa tätä tietokantaa, joten sitä ei voi poistaa. Se voidaan poistaa, kun määräys on purettu.",
     "deletePage": "Poistetaanko tämä sivu pysyvästi?",
     "restoreToPrivate": "Palautetaanko tämä sivu?",
     "restoreToPrivateDetail": "Sen yläsivu on poistettu, joten sivu siirtyy yksityisiin sivuihisi ja sen aiemmat käyttöoikeudet poistuvat."
@@ -28,14 +28,16 @@
     "deletingAlready": "Tätä sivua poistetaan jo pysyvästi. Se poistuu roskakorista, kun poisto on valmis.",
     "restoredMeanwhile": "Tämä sivu palautettiin sillä välin muualla, joten sitä ei poistettu pysyvästi.",
     "databaseGoneMeanwhile": "Tämä tietokanta poistettiin sillä välin muualla pysyvästi tai suljettiin sinulta.",
-    "databaseRestoredMeanwhile": "Tämä tietokanta palautettiin sillä välin muualla, joten sitä ei poistettu pysyvästi."
+    "databaseRestoredMeanwhile": "Tämä tietokanta palautettiin sillä välin muualla, joten sitä ei poistettu pysyvästi.",
+    "tabsLeftOut_one": "{{count}} välilehti, joka näytti toista tietokantaa, ei palautunut. Kyseinen tietokanta on poistettu tai sinulla ei ole siihen käyttöoikeutta.",
+    "tabsLeftOut_other": "{{count}} välilehteä, jotka näyttivät muita tietokantoja, ei palautunut. Kyseiset tietokannat on poistettu tai sinulla ei ole niihin käyttöoikeutta."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} siirsi tämän sivun roskakoriin {{when}}.",
-    "deletedIn_one": "Se poistetaan pysyvästi vielä {{count}} päivän kuluttua.",
-    "deletedIn_other": "Se poistetaan pysyvästi vielä {{count}} päivän kuluttua.",
+    "deletedIn_one": "Se poistetaan pysyvästi {{count}} päivän kuluttua.",
+    "deletedIn_other": "Se poistetaan pysyvästi {{count}} päivän kuluttua.",
     "when": {
-      "justNow": "Juuri äsken",
+      "justNow": "juuri nyt",
       "minutes_one": "{{count}} minuutti sitten",
       "minutes_other": "{{count}} minuuttia sitten",
       "hours_one": "{{count}} tunti sitten",
@@ -50,15 +52,15 @@
   "close": "Sulje roskakori",
   "filters": {
     "label": "Roskakorin suodattimet",
-    "editedBy": "Muokannut viimeksi",
-    "in": "Kohteessa",
+    "editedBy": "Viimeksi muokannut",
+    "in": "Sivulla",
     "teamspace": "Tiimitila",
     "me": "Minä",
     "searchPeople": "Hae henkilöitä",
     "searchPages": "Hae sivuja"
   },
   "retention": "Sivut poistetaan automaattisesti, kun ne ovat olleet roskakorissa 30 päivää",
-  "retentionHeld": "— mutta ei sivuja, joita aktiivinen säilyttämismääräys suojaa; ne pysyvät, kunnes määräys vapautetaan.",
+  "retentionWithHeld": "Sivut poistetaan automaattisesti, kun ne ovat olleet roskakorissa 30 päivää – paitsi aktiivisen säilyttämismääräyksen suojaamat sivut, jotka säilyvät, kunnes määräys puretaan.",
   "phone": {
     "nothingToShow": "Ei näytettäviä tuloksia",
     "searchClear": "Tyhjennä haku",

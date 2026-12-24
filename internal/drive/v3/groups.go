@@ -14,7 +14,8 @@ import (
 // group now has what it was given; one taken out of it, or a group the
 // company let go, has it no more, with nothing to change here. A group has
 // no address of its own, so its permission is named by the group's ID, and a
-// share takes that ID, or the group's name, where Google's takes its address.
+// share takes that ID, or the group's name, where the Drive API takes its
+// address.
 
 // inGroups are the groups one person is in, read once for a request.
 type inGroups struct {

@@ -15,9 +15,9 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Cole a ligação de uma imagem…",
+    "placeholder": "Cole o link de uma imagem…",
     "hint": "Cole o endereço de qualquer imagem da Internet.",
-    "unavailable": "Isto não parece ser uma ligação para uma imagem.",
+    "unavailable": "Isto não parece ser um link para uma imagem.",
     "checking": "A verificar a imagem…",
     "acknowledge": "OK"
   },
@@ -42,7 +42,7 @@
   "aria": {
     "pageCover": "Capa da página",
     "coverVerticalPosition": "Posição vertical da capa",
-    "positionFromTop": "{{position}}% do topo",
+    "positionFromTop": "{{position}}% a partir do topo",
     "closeCoverMenu": "Fechar menu da capa",
     "changePageCover": "Atualizar a imagem de capa da página",
     "repositionPageCover": "Reposicionar a imagem de capa",
@@ -51,14 +51,14 @@
     "coverSource": "Origem da capa",
     "uploadFromDevice": "Carregar imagem de capa deste dispositivo",
     "uploadingFile": "A carregar {{fileName}}",
-    "coverImageLink": "Ligação da capa",
+    "coverImageLink": "Link da imagem de capa",
     "downloadCoverImage": "Transferir a imagem de capa"
   },
   "credit": {
     "photoBy": "Foto de"
   },
   "gallery": {
-    "colors": "Cor e gradiente",
+    "colors": "Cores e gradientes",
     "landscapes": "Paisagens Leafen",
     "textures": "Padrões Leafen",
     "space": "Espaço Leafen",

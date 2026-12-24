@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { LeafenApiError } from "@/apiTransport";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { ownDomainSteps, type OwnDomainFacts } from "./ownDomainPrompt";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 /**
  * Why a server's address or tunnel didn't change: what was given says what it
@@ -78,9 +79,7 @@ export function remoteAddressPrompt(t: TFunction, reach: ServerReach): string {
     t(closed ? "serverConsole:remoteChoice.prompt.closedIntro" : company ? "serverConsole:remoteChoice.prompt.companyIntro" : "serverConsole:remoteChoice.prompt.ownIntro"),
     "",
     t("serverConsole:remoteChoice.prompt.factsTitle"),
-    t("serverConsole:remoteChoice.prompt.factSystem", {
-      system: `${reach.os}/${reach.arch}`, container: reach.container ? t("serverConsole:remoteChoice.prompt.container") : "",
-    }),
+    t(reach.container ? "serverConsole:remoteChoice.prompt.factSystemInContainer" : "serverConsole:remoteChoice.prompt.factOnSystem", { system: `${reach.os}/${reach.arch}` }),
     t("serverConsole:remoteChoice.prompt.factInternet", { value: reach.internet ? yes : no }),
     t("serverConsole:remoteChoice.prompt.factTailscale", { value: reach.tailscale ? yes : tailscaleReason(t, reach) }),
     t("serverConsole:remoteChoice.prompt.factIPv4", { value: reach.publicIPv4 || unknown }),
@@ -97,5 +96,6 @@ export function remoteAddressPrompt(t: TFunction, reach: ServerReach): string {
     "",
     t("serverConsole:remoteChoice.prompt.finish"),
   ];
-  return lines.join("\n");
+  // Sent on, it holds no marks of how a screen reads its lines.
+  return asName(lines.join("\n"));
 }

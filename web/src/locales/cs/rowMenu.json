@@ -11,8 +11,6 @@
     "style": "Styl"
   },
   "aria": {
-    "closeDatabaseRowActions": "Zavřít akce řádku databáze",
-    "closePageActions": "Zavřít akce stránky",
     "databaseRowActionsFor": "Akce řádku databáze pro {{title}}",
     "pageActionsFor": "Akce stránky pro {{title}}",
     "pageFont": "Písmo stránky"
@@ -45,9 +43,8 @@
     "export": "Exportovat",
     "duplicateWithContent": "Duplikovat s obsahem",
     "duplicateWithoutContent": "Duplikovat bez obsahu",
-    "duplicateToPrivate": "Duplikovat do soukromí",
+    "duplicateToPrivate": "Duplikovat do soukromých",
     "unlockForMe": "Odemknout pro mě",
-    "lockForMeAgain": "Znovu uzamknout pro mě",
     "suggestEdits": "Navrhnout úpravy",
     "stopSuggesting": "Zastavit",
     "connections": "Připojení",
@@ -85,26 +82,26 @@
   },
   "style": {
     "smallText": "Malý text",
-    "fullWidth": "Plná šířka"
+    "fullWidth": "Celá šířka"
   },
   "meta": {
     "wordCount_one": "{{count}} slovo",
     "wordCount_few": "{{count}} slova",
     "wordCount_many": "{{count}} slova",
     "wordCount_other": "{{count}} slov",
-    "cannotEdit": "Tato stránka je omezená, proto ji nemůžete upravovat."
+    "cannotEdit": "Přístup k této stránce je omezený, proto ji nemůžete upravovat."
   },
   "toast": {
     "subscribedAllComments": "Odebíráte všechny komentáře",
     "subscribedRepliesAndMentions": "Odebíráte odpovědi a @zmínky",
     "copiedLink": "Odkaz na stránku zkopírován do schránky",
     "couldntChangeIcon": "Nepodařilo se změnit ikonu",
-    "couldntChangeCover": "Obálku se nepodařilo změnit",
+    "couldntChangeCover": "Titulní obrázek se nepodařilo změnit",
     "couldntChangePageStyle": "Styl stránky se nepodařilo změnit",
     "couldntCopyLink": "Nepodařilo se zkopírovat odkaz",
     "couldntUpdateFavorites": "Nepodařilo se aktualizovat oblíbené",
     "couldntDuplicatePage": "Nepodařilo se duplikovat stránku",
-    "cantDuplicateIntoLockedPage": "Do zamčené stránky nelze duplikovat",
+    "cantDuplicateIntoLockedPage": "Do uzamčené stránky nelze duplikovat",
     "movedToTrash": "Přesunuto do koše",
     "couldntRestorePage": "Nepodařilo se obnovit stránku",
     "couldntMoveToTrash": "Nepodařilo se přesunout do koše",
@@ -141,20 +138,18 @@
     "allUpdatesHint": "Všechny komentáře a změny vlastností",
     "importantUpdates": "Důležité aktualizace",
     "shortImportant": "Důležité",
-    "importantUpdatesHint": "Všechny komentáře a změny stavu, přiřazení nebo data splnění",
+    "importantUpdatesHint": "Všechny komentáře a změny stavu, řešitele nebo termínu",
     "loadFailed": "Nepodařilo se načíst"
   },
   "moveConfirm": {
-    "title": "Potvrdit přesun",
-    "body": "Tyto hodnoty nelze přesunout do {{title}} a budou odstraněny:",
-    "confirm": "Přesto přesunout",
-    "cancel": "Zrušit",
-    "checkFailed": "Přesun se nepodařilo ověřit"
+    "body": "Tyto hodnoty nelze přesunout do databáze {{title}} a budou odebrány:",
+    "staysGone": "Vrácením přesunu zpět se neobnoví: {{names}}.",
+    "confirm": "Přesto přesunout"
   },
   "moveSearch": "Hledat stránky a databáze",
-  "moveTopLevel": "Kořen pracovního prostoru",
+  "moveTopLevel": "Nejvyšší úroveň pracovního prostoru",
   "developer": {
-    "label": "Vývojář",
+    "label": "Pro vývojáře",
     "copyPageId": "Kopírovat ID stránky",
     "toggleBar": "Přepnout vývojářskou lištu",
     "copiedPageId": "ID stránky zkopírováno",
@@ -180,8 +175,8 @@
     "capabilities": "Oprávnění",
     "disconnect": "Odpojit",
     "removeTitle": "Odebrat {{name}}",
-    "removeDetail": "Připojení {{name}} k této stránce bude zrušeno. Pokračovat?",
-    "removeConfirm": "Potvrdit",
+    "removeDetail": "Připojení {{name}} k této stránce bude zrušeno.",
+    "removeConfirm": "Odpojit",
     "added": "{{name}} má nyní přístup k této stránce a k jejím podstránkám.",
     "unlinkInheritedTitle": "Odpojit {{name}} a přestat přebírat sdílení z nadřazené stránky?",
     "unlinkInheritedDetail": "Tato stránka přestane přebírat nastavení sdílení od nadřazené stránky a ponechá si vlastní. Správce může nastavení nadřazené stránky později obnovit.",
@@ -215,10 +210,10 @@
   "trashDatabase": {
     "title": "Přesunout databázi do koše?",
     "detail": "Všechny stránky budou přesunuty do koše",
-    "detailSources_one": "{{count}} datový zdroj se přesune do koše i se všemi stránkami v něm",
-    "detailSources_few": "{{count}} datové zdroje se přesunou do koše i se všemi stránkami v nich",
-    "detailSources_many": "{{count}} datového zdroje se přesune do koše i se všemi stránkami v něm",
-    "detailSources_other": "{{count}} datových zdrojů se přesune do koše i se všemi stránkami v nich",
+    "detailSources_one": "{{count}} zdroj dat se přesune do koše i se všemi stránkami v něm",
+    "detailSources_few": "{{count}} zdroje dat se přesunou do koše i se všemi stránkami v nich",
+    "detailSources_many": "{{count}} zdroje dat se přesune do koše i se všemi stránkami v něm",
+    "detailSources_other": "{{count}} zdrojů dat se přesune do koše i se všemi stránkami v nich",
     "restore": "Obnovit",
     "sprintsTitle": "Smazat {{name}}?",
     "sprintsDetail": "Sprinty {{name}} jsou propojeny. Jejich ponechání může po oddělení způsobit problémy.",

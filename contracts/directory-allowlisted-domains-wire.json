@@ -12,7 +12,7 @@
     {
       "goName": "allowlistedDomainsWire",
       "tsName": "AllowlistedDomains",
-      "about": "Leafen's beside Google's, whose API sets them in the admin console alone: the\nmail domains the organization allowlists, which a setting that lets files be\nshared outside only to them names. They are written whole, and answered as\nkept, in lower case and by name.",
+      "about": "Leafen's own, as the Directory API leaves them to the admin console: the\nmail domains the organization allowlists, which a setting that lets files be\nshared outside only to them names. They are written whole, and answered as kept,\nin lower case and by name.",
       "fields": [
         { "goName": "Domains", "jsonName": "domains", "goType": "[]string", "tsType": "string[]" }
       ]

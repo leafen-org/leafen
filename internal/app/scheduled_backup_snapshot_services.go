@@ -36,7 +36,7 @@ func writeScheduledBackupServices(ctx context.Context, app core.App, store sched
 	key *scheduledBackupKey) ([]scheduledBackupServiceEntry, error) {
 	progress := backupProgressFrom(ctx)
 	entries := []scheduledBackupServiceEntry{}
-	for _, file := range datafiles.Services() {
+	for _, file := range datafiles.ToCopy() {
 		path := filepath.Join(app.DataDir(), file.Name)
 		if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 			continue

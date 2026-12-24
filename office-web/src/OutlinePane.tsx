@@ -1,12 +1,10 @@
-// The sidebar beside a document, the original's, for a document read
-// (ReadingDoc.tsx), one edited (menus/useEditorOutline.tsx) and a version
-// read (VersionHistory.tsx) alike: its fold button, its heading and the
-// document's tabs — the one a Word file has, chosen —, under it the
-// document's headings on a guide line, each going to its heading, the one at
-// hand marked; or folded, a round button that unfolds it. A version's has no
-// headings, as the original lists none there. The original's button for
-// another tab saves the document in Google's format, which a Word file isn't
-// turned into here: there is none.
+// The sidebar beside a document, for a document read (ReadingDoc.tsx), one
+// edited (menus/useEditorOutline.tsx) and a version read (VersionHistory.tsx)
+// alike: its fold button, its heading and the document's tabs — the one a Word
+// file has, chosen —, under it the document's headings on a guide line, each
+// going to its heading, the one at hand marked; or folded, a round button that
+// unfolds it. A version's has no headings. There is no button for another tab:
+// a Word file has one.
 import type { CSSProperties } from "react";
 import { ArrowLeftIcon, BulletListIcon, CloseIcon } from "@leafen/shared-web/icons";
 import { t } from "./i18n";
@@ -16,10 +14,9 @@ import "./outline-pane.css";
 export type OutlineHeading = { level: number; words: string };
 
 /**
- * The room the sidebar takes beside the page, as the original's: open, its
- * width; folded, the column its round button stands in. The original keeps
- * the page clear of either, at any width of the window, and lets the window
- * scroll sideways to the rest of a page it cuts.
+ * The room the sidebar takes beside the page: open, its width; folded, the column its round button
+ * stands in. The page is kept clear of either, at any width of the window, and the window scrolls
+ * sideways to the rest of a page it cuts.
  */
 export const outlineWidth = 280;
 export const foldedWidth = 73;
@@ -49,7 +46,7 @@ export function OutlinePane({ shown, headings, current = -1, onGo, onRemove, onT
   }
   return (
     <aside className={`doc-outline${editor ? " in-editor" : ""}`} style={style} aria-label={t("versions.tabs")}>
-      <button type="button" className="round doc-outline-close" title={t("versions.hideTabs")} aria-label={t("versions.hideTabs")} onClick={onToggle}>
+      <button type="button" dir="ltr" className="round doc-outline-close" title={t("versions.hideTabs")} aria-label={t("versions.hideTabs")} onClick={onToggle}>
         <ArrowLeftIcon size={24} />
       </button>
       <h2>{t("versions.tabs")}</h2>
@@ -63,7 +60,7 @@ export function OutlinePane({ shown, headings, current = -1, onGo, onRemove, onT
         <ol aria-label={t("reading.outline")}>
           {headings.map(({ level, words }, index) => (
             <li key={index} aria-current={index === current ? "true" : undefined}>
-              <button type="button" style={{ paddingInlineStart: 21 + 12 * Math.min(level, 8) }} title={words} onClick={() => onGo?.(index)}>{words}</button>
+              <button type="button" data-own-words style={{ paddingInlineStart: 21 + 12 * Math.min(level, 8) }} title={words} onClick={() => onGo?.(index)}>{words}</button>
               {onRemove && <button type="button" className="doc-outline-remove" title={t("outline.remove")} aria-label={t("outline.remove")} onClick={() => onRemove(index)}><CloseIcon size={16} /></button>}
             </li>
           ))}

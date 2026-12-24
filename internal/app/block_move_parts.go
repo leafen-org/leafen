@@ -79,7 +79,7 @@ func sendBlockMovePart(event *core.RequestEvent) error {
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if sourcePageID == "" || blockID == "" || input.RequestID == "" || input.Part < 0 || input.Text == "" ||
 		len([]rune(input.RequestID)) > maxBlockMoveRequestIDRunes ||
-		len(sourcePageID) > maxWorkspacePermissionIdentifierLength || len(blockID) > maxGraphIdentifierLength {
+		len(sourcePageID) > maxWorkspacePermissionIdentifierLength || len(blockID) > maxGraphBlockIdentifierLength {
 		return blockMoveError(event, blockMoveRefused("%s", blockMovePartProblem(sourcePageID, blockID, input)), "validate-part")
 	}
 	if _, err := authorizePageBody(event.App, user.Id, sourcePageID, permissionWorkspaceWrite); err != nil {

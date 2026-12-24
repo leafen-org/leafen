@@ -63,7 +63,7 @@ func notionImportFailureReason(code, source string) string {
 	case errorCodeNotionImportProviderBlocked:
 		return "Notion has blocked this connection's API access, which trying again won't lift — ask Notion support to lift it"
 	case errorCodeNotionImportTokenRejected:
-		return "Notion no longer accepts the connection's token — copy the integration's token again (or make a new one) and connect it in Leafen's import screen"
+		return "Notion no longer accepts the connection's token, which may have expired or been replaced — copy the token again from that connection in Notion (or make a new one that doesn't expire) and connect it in Leafen's import screen"
 	case errorCodeNotionImportConnectionFailed, errorCodeNotionImportConnectionNotFound:
 		return "the Notion connection can't be used: the integration was removed or its token changed — connect it again"
 	case errorCodeNotionImportScopeFailed:

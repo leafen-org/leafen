@@ -1,5 +1,18 @@
+import { changesWent } from "../../../shared-web/src/changesLetGo";
 import { requestDeviceStoreLock } from "./deviceStoreLock";
 import { createIndexedDbOutboxStorage, type OutboxIndexedDbBounds, type OutboxIndexedDbStorage } from "./outboxIndexedDbStorage";
+
+/** The bounds of the pages' outbox in the database, however it is opened. */
+export const OUTBOX_DATABASE_BOUNDS: OutboxIndexedDbBounds = {
+  maxDatabaseNameCharacters: 256,
+  storage: {
+    maxEntriesPerStep: 32,
+    maxEntryKeyCharacters: 192,
+    maxMutationsPerBatch: 32,
+    maxTabIdCharacters: 64,
+    maxTabIdsPerStep: 32,
+  },
+};
 
 /**
  * An account's outbox on this device as it lies, for a tab that doesn't open
@@ -21,9 +34,10 @@ export function unopenedOutbox(options: { bounds: OutboxIndexedDbBounds; factory
   return {
     count: () => withStorage((storage) => storage.countEntries(), 0),
     // Under the store's lock, as every write of it: another tab may have it open, unlocked.
-    clear: () => withStorage((storage) => {
+    clear: (letGoAt?: number) => withStorage(async (storage) => {
       const locks = globalThis.navigator?.locks;
-      return locks ? requestDeviceStoreLock(locks, name, () => storage.clear()) : storage.clear();
+      await (locks ? requestDeviceStoreLock(locks, name, () => storage.clear(letGoAt)) : storage.clear(letGoAt));
+      changesWent("changes", options.userId, letGoAt);
     }, undefined),
   };
 }

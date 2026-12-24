@@ -5,13 +5,13 @@ import { AgentPasteGuide } from "@/components/agentPasteGuide/AgentPasteGuide";
 import { AgentConnectorGuide } from "@/components/agentConnectorGuide/AgentConnectorGuide";
 import { AgentAllowByCode, agentRefusalText } from "./AgentAllowByCode";
 import { RemoteAddressChoice } from "@/components/remoteAccess/RemoteAddressChoice";
-import { serverOrigin } from "@/lib/serverOrigin";
+import { publishedAddressReached, serverOrigin } from "@/lib/serverOrigin";
 import { agentConnectAddress, agentEntryNames, agentInstallLinks, agentInstructionLines } from "@/lib/agentConnection";
 import { makeAgentConnectionText } from "@/lib/agentConnectionText";
 import { agentServerLatinName } from "@/lib/agentEntryNames";
 import { agentConnectThisComputerText } from "@/lib/agentConnectThisComputer";
 import { claudeConnectorBlockingPort } from "@/lib/claudeConnector";
-import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
+import { fetchRuntimeConfig, subscribeRuntimeConfig } from "@/lib/runtimeConfigService";
 import { isServerUnreachable, readUntilServerAnswers, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { isUncertainWrite } from "@/lib/uncertainWrites";
 import type { Session } from "@/types";
@@ -27,6 +27,7 @@ import { serverComputerContext } from "@/lib/serverComputer";
 import { shareSheetHere, shareText } from "@/lib/deviceShare";
 import { useAgentMessengerLine } from "@/lib/agentMessengerLine";
 import { copyParts } from "../../../../shared-web/src/copyParts";
+import { listed } from "@/lib/sentenceGap";
 
 // How long a one-time code works, as the server makes it.
 const CODE_LIFETIME_MS = 10 * 60_000;
@@ -55,7 +56,8 @@ export function AgentConnect({
   guest = false,
 }: {
   session: Session;
-  workspaceId: string;
+  /** Null for someone in no workspace, whose agent works in the messenger, the drive and the apps. */
+  workspaceId: string | null;
   /** A guest's: their agent works on the pages shared with them, and they have no agents' settings to make a token in. */
   guest?: boolean;
   /**
@@ -77,8 +79,8 @@ export function AgentConnect({
   const messengerLine = useAgentMessengerLine();
   // In the screen's language: read again as it renders, so a language chosen meanwhile shows.
   const thisComputerText = agentConnectThisComputerText();
-  // The server's public address — written, or a running tunnel's — comes
-  // before the address this page was opened at, unless agents can't take it
+  // The server's public address — written, or a running tunnel's, and one that leads to it (publishedAddressReached) —
+  // comes before the address this page was opened at, unless agents can't take it
   // and the page's can (agentConnectAddress); its name in plain letters goes
   // into the text as makeAgentConnectionText reads it.
   const [publicAddress, setPublicAddress] = useState("");
@@ -89,14 +91,16 @@ export function AgentConnect({
   const [onPlatform, setOnPlatform] = useState(false);
   useEffect(() => {
     let current = true;
+    // Followed: an address turned on here, or one that comes right later, is the text's from then on.
+    const stop = subscribeRuntimeConfig((config) => setPublicAddress(publishedAddressReached(config)));
     void fetchRuntimeConfig(true).then(({ config }) => {
       if (!current) return;
-      setPublicAddress(config.publicAddress ?? "");
+      setPublicAddress(publishedAddressReached(config));
       setOnPlatform(Boolean(config.hostingPlatform));
       setServerName(agentServerLatinName({ name: config.serverName ?? "", alias: config.serverAlias ?? "" }));
       setServerCode(config.serverCode ?? "");
     });
-    return () => { current = false; };
+    return () => { current = false; stop(); };
   }, []);
   const address = useMemo(() => agentConnectAddress(publicAddress, serverOrigin()), [publicAddress]);
   // A port that keeps Claude's connector from the public address, said only
@@ -222,7 +226,7 @@ export function AgentConnect({
       try {
         const may = address.outside ? undefined : (await mayChoose.current) ?? await askMayChoose().catch(() => undefined);
         const text = await makeAgentConnectionText(session, {
-          workspaceId, clientName: t("agents.otherClientName"), expiresIn: lifetime, keyEnds,
+          workspaceId: workspaceId ?? undefined, clientName: t("agents.otherClientName"), expiresIn: lifetime, keyEnds,
           publicAddress: address.outside ? address.origin : "", signal: controller.signal, canTurnOnPublic: may, guest,
         });
         if (controller.signal.aborted) return "";
@@ -277,10 +281,7 @@ export function AgentConnect({
   }
 
   const chooseAddress = choosingAddress ? (
-    <RemoteAddressChoice session={session} workspaceId={workspaceId} onClose={(chosen) => {
-      setChoosingAddress(false);
-      if (chosen) setPublicAddress(chosen);
-    }} />
+    <RemoteAddressChoice session={session} workspaceId={workspaceId ?? undefined} onClose={() => setChoosingAddress(false)} />
   ) : null;
   if (address.limit === "https-required") {
     return (
@@ -349,7 +350,7 @@ export function AgentConnect({
         <div className={styles.securityInstruction}>
           <span>{keyEnds ? t("agents.keyLine", { date: keyEnds }) : t("agents.keyLineNoExpiry")}</span>
           {/* The way to give an agent less, where it is made: the usual way reaches all its person reaches. */}
-          <span data-agent-narrow-line>{t(guest ? "agents.narrowLineGuest" : "agents.narrowLine")}</span>
+          <span data-agent-narrow-line>{t(workspaceId === null ? "agents.narrowLineNoWorkspace" : guest ? "agents.narrowLineGuest" : "agents.narrowLine")}</span>
           {/* Where the messenger answers, what the text's agent does there without asking each time. */}
           {messengerLine ? <span data-agent-messenger-line>{messengerLine}</span> : null}
         </div>
@@ -360,7 +361,7 @@ export function AgentConnect({
       </div>
       {connectedNow.length ? (
         <div className={styles.securityInstruction} role="status" data-agent-connected-now>
-          <strong>{t("firstInstall:agentsConnected", { names: connectedNow.join(", ") })}</strong>
+          <strong>{t("firstInstall:agentsConnected", { names: listed(connectedNow) })}</strong>
           <span>{t("firstInstall:agentsConnectedBody")}</span>
         </div>
       ) : null}

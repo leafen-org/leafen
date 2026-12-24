@@ -67,21 +67,50 @@ export function serverPath(path: string): string {
 
 // The address the active server is reached at from anywhere — the one its
 // administrator wrote, or its tunnel's — when its settings say one.
-let published: { server: string; address: string; unreached: boolean } | null = null;
+let published: { server: string; address: string; fault: PublishedAddressFault } | null = null;
+
+/** What the server's public settings (runtime-config) say of its public address. */
+type PublishedAddressSaid = { publicAddress?: unknown; publicAddressUnreached?: unknown; publicAddressCheck?: unknown };
+
+/**
+ * Why links made at the server's public address lead nowhere: "start", its
+ * start settings' address no longer reaches it (after a hosting platform
+ * renamed it: server_address_reaches_here.go); "chosen", the server's own
+ * check of the address chosen in its settings found it doesn't open there
+ * (server_public_address_check.go); "" where nothing says so — a check still
+ * out, or an issuer that only the server's computer doesn't trust, as a
+ * company's own, which its people's devices may.
+ */
+export type PublishedAddressFault = "start" | "chosen" | "";
+
+export function publishedAddressFault(said: PublishedAddressSaid): PublishedAddressFault {
+  if (said.publicAddressUnreached === true) return "start";
+  const check = said.publicAddressCheck;
+  return typeof check === "string" && !["", "checking", "untrusted"].includes(check) ? "chosen" : "";
+}
+
+/** The public address where it leads to the server, "" where there is none or it doesn't: what agents are given, and what says the server opens from outside. */
+export function publishedAddressReached(said: PublishedAddressSaid): string {
+  return typeof said.publicAddress === "string" && !publishedAddressFault(said) ? said.publicAddress : "";
+}
+
+/** The public address once the server knows it opens on any device, "" until then: what a phone is offered. */
+export function publishedAddressOpen(said: PublishedAddressSaid): string {
+  return said.publicAddressCheck ? "" : publishedAddressReached(said);
+}
 
 /**
  * Records the active server's public address, from its runtime settings,
- * and whether it no longer reaches the server (its start settings' address
- * after a hosting platform renamed it: server_address_reaches_here.go).
+ * and what keeps the links made at it from the server.
  */
-export function setPublishedAddress(address: string, unreached = false): void {
+export function setPublishedAddress(address: string, fault: PublishedAddressFault = ""): void {
   let origin = "";
   try {
     origin = address ? new URL(address).origin : "";
   } catch {
     origin = "";
   }
-  published = origin ? { server: serverOrigin(), address: origin, unreached } : null;
+  published = origin ? { server: serverOrigin(), address: origin, fault } : null;
 }
 
 /**
@@ -94,7 +123,7 @@ export function setPublishedAddress(address: string, unreached = false): void {
 export async function loadPublishedAddress(): Promise<void> {
   const config = await readRuntimeConfig();
   if (!config) return;
-  setPublishedAddress(typeof config.publicAddress === "string" ? config.publicAddress : "", config.publicAddressUnreached === true);
+  setPublishedAddress(typeof config.publicAddress === "string" ? config.publicAddress : "", publishedAddressFault(config));
 }
 
 // The last reading of the server's public settings, from when it was asked
@@ -115,6 +144,10 @@ export function readRuntimeConfig(within = 0): Promise<Record<string, unknown> |
     settled: false,
     config: fetch(serverPath("/api/leafen/v1/runtime-config"), { cache: "no-store" })
       .then(async (response) => (response.ok ? ((await response.json()) as Record<string, unknown>) : null))
+      .then((config) => {
+        if (config?.triesApps === true) void import("./triesMark").then(({ markTries }) => markTries(config)).catch(() => undefined);
+        return config;
+      })
       .catch(() => null)
       .finally(() => {
         read.settled = true;
@@ -124,9 +157,14 @@ export function readRuntimeConfig(within = 0): Promise<Record<string, unknown> |
   return read.config;
 }
 
-/** The public address links are made with when it no longer reaches the server, else "". */
+/** The public address links are made with when it leads nowhere (publishedAddressFault), else "": the page itself opened there, it does. */
 export function unreachedPublishedAddress(): string {
-  return published && published.server === serverOrigin() && published.unreached ? published.address : "";
+  return published && published.server === serverOrigin() && published.fault && published.address !== serverOrigin() ? published.address : "";
+}
+
+/** Whether that address is the start settings', which only where the server is started changes. */
+export function unreachedIsStartAddress(): boolean {
+  return published?.fault === "start";
 }
 
 function publishedOrigin(): string {

@@ -14,30 +14,30 @@
     },
     "signIn": {
       "title": "Влизане в Leafen",
-      "caption": "Ако Leafen поиска да влезете, въведете кода от „име на работното пространство“ в страничната лента → „Добавяне на устройство“ на устройство с активен вход."
+      "caption": "Ако Leafen поиска да влезете, въведете кода: на устройство, на което вече сте влезли, отворете името на работното пространство в страничната лента → „Добавяне на устройство“."
     },
     "allow": {
       "title": "Разрешаване на връзката",
-      "caption": "Изберете работните пространства, които {{app}} може да използва, и натиснете „Разрешете връзката“."
+      "caption": "Изберете работните пространства, които {{app}} може да използва, и натиснете „Разрешаване на връзката“."
     }
   },
   "claude": {
     "steps": {
       "open": {
         "title": "Добавяне на персонализиран конектор",
-        "caption": "В Claude в уеб версията или в настолното приложение отворете „Персонализиране“ → „Конектори“, след това „+ Добавяне“ → „Добавяне на персонализиран конектор“."
+        "caption": "В Claude в уеб версията или в настолното приложение отворете „Customize“ → „Connectors“, след това „+ Add“ → „Add custom connector“."
       },
       "address": {
         "title": "Име и адрес",
-        "caption": "Въведете име, поставете адреса в полето „URL на MCP сървъра“ и натиснете „Продължаване“."
+        "caption": "Въведете име, поставете адреса в полето „MCP server URL“ и натиснете „Continue“."
       },
       "auth": {
         "title": "Начин на влизане",
-        "caption": "В „Удостоверяване“ оставете избрано „Влизане сега“, а в „OAuth клиент“ изберете „Автоматично регистриране“. Натиснете „Добавяне“."
+        "caption": "В „Authentication“ оставете избрано „Sign in now“, а в „OAuth client“ изберете „Register automatically“. Натиснете „Add“."
       },
       "connect": {
         "title": "Свързване",
-        "caption": "Leafen вече е в списъка. Натиснете „Свързване“ до него."
+        "caption": "Leafen вече е в списъка. Натиснете „Connect“ до него."
       },
       "done": {
         "title": "Свързано",
@@ -46,47 +46,47 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Ново",
-      "search": "Търсене",
-      "projects": "Проекти",
-      "artifacts": "Артефакти",
-      "customize": "Персонализиране",
-      "skills": "Умения",
-      "connectors": "Конектори",
-      "plugins": "Плъгини",
-      "yours": "Ваши",
-      "discover": "Откриване",
-      "add": "Добавяне",
-      "addCustom": "Добавяне на персонализиран конектор",
-      "connector": "Конектор",
-      "type": "Тип",
-      "status": "Статус",
-      "web": "Уеб",
-      "connect": "Свързване",
-      "intro": "Свържете Claude с вашите данни и инструменти.",
-      "name": "Име",
-      "nameHint": "Показва се в списъка с конектори.",
-      "url": "URL на MCP сървъра",
-      "urlHint": "HTTPS адресът, на който сървърът приема MCP заявки, например https://mcp.example.com/mcp.",
-      "cancel": "Отказ",
-      "continue": "Продължаване",
-      "authentication": "Удостоверяване",
-      "signInNow": "Влизане сега",
-      "signInWhenNeeded": "Влизане при нужда",
-      "noSignIn": "Без влизане",
-      "oauthClient": "OAuth клиент",
-      "publishedIdentity": "Използване на публикуваната идентичност на Claude",
-      "recommended": "Препоръчано",
-      "registerAutomatically": "Автоматично регистриране",
-      "ownClient": "Използване на собствен OAuth клиент",
-      "connected": "Свързахте се с {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Добавяне на персонализиран MCP сървър",
-        "caption": "В ChatGPT в уеб отворете „Плъгини“, натиснете + и изберете „Добавяне на персонализиран MCP сървър“. Появява се, когато планът и работното пространство го позволяват."
+        "caption": "В уеб версията на ChatGPT отворете „Плъгини“, натиснете + и изберете „Добавяне на персонализиран MCP сървър“. Опцията се вижда, когато планът и работното ви пространство го позволяват."
       },
       "address": {
         "title": "Име и адрес",

@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Cerrar selector de íconos",
     "label": "Seleccionar ícono"
   },
   "tabs": {
@@ -10,20 +9,19 @@
     "image": "Subir"
   },
   "remove": {
-    "label": "Eliminar",
-    "ariaLabel": "Eliminar ícono"
+    "label": "Quitar",
+    "ariaLabel": "Quitar ícono"
   },
   "emoji": {
     "searchPlaceholder": "Filtrar",
     "searchLabel": "Buscar íconos",
     "randomLabel": "Aleatorio",
     "gridLabel": "Emoji",
-    "noResults": "Ningún ícono coincide con «{{query}}». Prueba con otra palabra o borra el filtro.",
-    "noMatches": "No hay resultados",
-    "clearFilter": "Borrar texto",
+    "noResults": "Ningún ícono coincide con “{{query}}”. Prueba con otra palabra o borra el filtro.",
+    "noMatches": "Sin resultados",
     "skinTone": "Seleccionar tono de piel",
     "tones": {
-      "0": "Predeterminado",
+      "0": "Normal",
       "1": "Tono de piel claro",
       "2": "Tono de piel claro medio",
       "3": "Tono de piel medio",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "Recientes",
-      "callout": "Destacados",
+      "callout": "Destacado",
       "people": "Personas",
       "nature": "Animales y naturaleza",
       "food": "Comida y bebida",
@@ -41,19 +39,19 @@
       "objects": "Objetos",
       "symbols": "Símbolos",
       "flags": "Banderas",
-      "custom": "Personalizado"
+      "custom": "Personalizados"
     },
-    "groupsLabel": "Grupos de emoji",
-    "loading": "Cargando emoji…",
-    "loadFailed": "No se pudo cargar el emoji"
+    "groupsLabel": "Grupos de emojis",
+    "loading": "Cargando emojis…",
+    "loadFailed": "No se pudieron cargar los emojis"
   },
   "icons": {
     "searchLabel": "Buscar íconos",
     "randomLabel": "Aleatorio",
-    "colorLabel": "Seleccionar el color de ícono: {{color}} seleccionado",
+    "colorLabel": "Color de ícono: {{color}} seleccionado",
     "colorTip": "Elegir color de ícono",
     "colorGroupLabel": "Color de ícono",
-    "setColorLabel": "Establecer color {{color}}",
+    "setColorLabel": "Usar color {{color}}",
     "sectionLabel": "Íconos",
     "recentLabel": "Recientes",
     "gridLabel": "Íconos",
@@ -69,7 +67,7 @@
       "pink": "Rosa",
       "red": "Rojo"
     },
-    "chooseEachTime": "Preguntar siempre",
+    "chooseEachTime": "Preguntar cada vez",
     "noColor": "sin color",
     "colorChoicesLabel": "Colores del ícono {{name}}",
     "groupsLabel": "Grupos de íconos",
@@ -86,9 +84,9 @@
   },
   "custom": {
     "uploadFailed": "No se pudo subir esa imagen",
-    "added": "Se agregó a {{name}} a tu espacio de trabajo",
+    "added": "Se agregó {{name}} a tu espacio de trabajo",
     "addToLibrary": "Agregar a la biblioteca de emojis del espacio de trabajo",
-    "back": "Volver",
+    "back": "Atrás",
     "link": {
       "or": "o",
       "placeholder": "Pega un enlace a una imagen…",
@@ -100,11 +98,11 @@
     "pasteLinkHint": "Pega un enlace a una imagen con {{mod}}+V",
     "add": {
       "button": "Agregar emoji",
-      "title": "Añadir emoji personalizado",
-      "hint": "Todos en el espacio de trabajo pueden usar el emoji que agregues.",
+      "title": "Agregar emoji personalizado",
+      "hint": "Todos en el espacio de trabajo pueden usar el emoji que agregues",
       "upload": "Subir una imagen",
       "name": "Nombre del emoji",
-      "namePlaceholder": "Ponle un nombre creativo",
+      "namePlaceholder": "hojita-feliz",
       "cancel": "Cancelar",
       "save": "Guardar",
       "preview": "Vista previa",

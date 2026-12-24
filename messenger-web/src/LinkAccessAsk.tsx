@@ -1,24 +1,22 @@
 // Asked of whoever put a link to a thing of the server's services in a
-// conversation, seen by them alone, as Slack's Google Drive app asks whoever
-// shared a file someone there can't open (2026-12-14 in the test Slack):
-// "It looks like <title> isn't viewable by everyone here…", then "Choose an
-// option:" — what everyone here may do with it, given at once as chosen —
-// or "Skip this", each answered in a line of its own. Access is given within
-// the asker's own rights, by the holding service's rules (links.share);
-// whom it couldn't be given says why. Where Drive offers a share to anyone
-// with the link, Leafen gives it to the people of the conversation. The
-// question goes with the screen, as Slack's own words for one reader go once
-// it is reloaded, and stands right after the message it asks of — where
-// Slack's words for one reader stand, at their time, those said after below
-// them —, its answer in its place.
+// conversation, seen by them alone, where someone there can't open it: "It
+// looks like <title> isn't viewable by everyone here…", then "Choose an
+// option:" — what everyone here may do with it, given at once as chosen — or
+// "Skip this", each answered in a line of its own. Access is given within the
+// asker's own rights, by the holding service's rules (links.share); whom it
+// couldn't be given says why. It is given to the people of the conversation,
+// never to anyone with the link. The question goes with the screen, as words
+// for one reader go once it is reloaded, and stands right after the message it
+// asks of, its answer in its place.
 import { useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 import { useLive } from "./liveBus";
 import { SelectField } from "./SelectField";
-import { cardOf, linksIn, readAgain, type ServiceCard } from "./serviceLinks";
+import { cardOf, linksIn, readAgain } from "./serviceLinks";
 import type { Word, Words } from "./words";
 import { serviceIconUrl } from "@leafen/shared-web/serviceIcons";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 
 type Ask = {
   key: string;
@@ -41,6 +39,7 @@ const reasonWords: Record<string, Word> = {
   unasked: "linkRefusedUnasked",
   not_permitted: "linkRefusedNotPermitted",
   policy: "linkRefusedPolicy",
+  full: "linkRefusedFull",
   no_account: "linkRefusedNoAccount",
   deleted: "linkRefusedDeleted",
 };
@@ -63,8 +62,7 @@ export function useLinkAsks({ t, channel, me, names, clock }: { t: Words; channe
         const answer = await callMethod("links.reach", { channel, link });
         // quiet: an ask it can do without.
         if (!answer.ok) return;
-        const cant = (answer.cant as string[]) ?? [];
-        const card = answer.card as ServiceCard;
+        const { cant, card } = answer;
         if (cant.length === 0 || !card.can_share) return;
         const roles = ROLES.slice(0, Math.max(1, ROLES.indexOf(card.role ?? "reader") + 1));
         const key = `${ts} ${link}`;
@@ -84,8 +82,8 @@ export function useLinkAsks({ t, channel, me, names, clock }: { t: Words; channe
       return change(ask.key, { state: "done", said: t("linkNotGiven", { why: why ? t(why) : answer.error }) });
     }
     readAgain(ask.link);
-    const given = (answer.given as string[]) ?? [];
-    const refused = Object.entries((answer.refused as Record<string, { reason: string }>) ?? {});
+    const { given } = answer;
+    const refused = Object.entries(answer.refused);
     const lines = [given.length > 0 ? t("linkUpdated", { thing: thing(ask) }) : ""];
     for (const [id, why] of refused) {
       const word = reasonWords[why.reason];
@@ -95,7 +93,6 @@ export function useLinkAsks({ t, channel, me, names, clock }: { t: Words; channe
   };
   const shown = new Map<string, ReactNode[]>();
   for (const ask of asks) {
-    const [before, after] = t("linkNotViewable", { thing: thing(ask) }).split("{title}");
     shown.set(ask.ts, [
       ...(shown.get(ask.ts) ?? []),
       <div key={ask.key} className="m-message m-ephemeral m-link-ask" role="listitem">
@@ -109,14 +106,12 @@ export function useLinkAsks({ t, channel, me, names, clock }: { t: Words; channe
           ) : (
             <>
               <div className="m-text">
-                {before}
-                <strong>{ask.title}</strong>
-                {after}
+                {sentencePlaces({ title: <strong>{ask.title}</strong> }, (at) => t("linkNotViewable", { thing: thing(ask), ...at }))}
               </div>
               <div className="m-link-ask-choices">
                 <span>{t("linkChooseOption")}</span>
                 <div>
-                  <SelectField small label={t("linkChooseOption")} placeholder={t("linkSelectOne")} value="" disabled={ask.state === "giving"}
+                  <SelectField small inMessage label={t("linkChooseOption")} placeholder={t("linkSelectOne")} value="" disabled={ask.state === "giving"}
                     onChange={(value) => void give(ask, value)}
                     options={ask.roles.map((role) => ({ value: role, label: t(roleWords[role]!), part: t("linkShareHere") }))} />
                   <button type="button" className="m-outline" disabled={ask.state === "giving"} onClick={() => change(ask.key, { state: "done", said: t("linkSkipped") })}>

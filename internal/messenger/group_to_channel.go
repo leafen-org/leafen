@@ -11,13 +11,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A group direct message made a private channel, as Slack's group's
-// Settings › "비공개 채널로 변경": any of its people names it; it can't be
-// undone, and whoever is added later reads all it held. Slack's client does
-// this by a method it doesn't publish; this one's name is ours. One shared
-// with other servers is made so on the server that keeps it, which tells
-// the others: each copy becomes a private channel by that name, or by one
-// free there.
+// A group direct message made a private channel, from its Settings: any of its
+// people names it; it can't be undone, and whoever is added later reads all it
+// held. The Web API has no method for it; this one's name is ours. One shared
+// with other servers is made so on the server that keeps it, which tells the
+// others: each copy becomes a private channel by that name, or by one free
+// there.
 
 func (w *web) registerGroupToChannel(api *slackapi.API) {
 	api.Handle(conversationsMpimToPrivateMethod, changing(w.groupToChannel))

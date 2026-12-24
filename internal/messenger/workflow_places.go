@@ -63,7 +63,8 @@ func (turn *turn) channel(ctx context.Context, step workflowdoc.Step) error {
 		if err != nil {
 			return err
 		}
-		group, _ := made["usergroup"].(map[string]any)["id"].(string)
+		kept, _ := made["usergroup"].(usergroupWire)
+		group := kept.ID
 		turn.give(step, "group", workflowdoc.Group, group)
 		if people := turn.people(step, "users"); len(people) > 0 {
 			_, err = turn.call(ctx, "usergroups.users.update", map[string]any{"usergroup": group, "users": strings.Join(people, ",")})
@@ -189,7 +190,7 @@ func (turn *turn) canvas(ctx context.Context, step workflowdoc.Step) error {
 		if err != nil {
 			return badContent("canvas_editing_failed", err)
 		}
-		return turn.web.canvases.change(ctx, me, file, []canvasdoc.Change{{Operation: where, Blocks: blocks}})
+		return turn.web.canvases.change(ctx, me, file, []canvasdoc.Change{{Operation: where, Blocks: blocks, Markdown: true}})
 	case "canvas_share":
 		return turn.shareGiven(ctx, "canvases.access.set", "canvas_id", id, turn.people(step, "users"), turn.id(step, "channel"), step.Word("access"))
 	case "canvas_tab":

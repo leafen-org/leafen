@@ -450,5 +450,5 @@ func callNativeOperationWith(ctx context.Context, key userKeyAuthority, method, 
 	if query != "" {
 		target += "?" + strings.TrimPrefix(query, "?")
 	}
-	return serveInnerOperation(ctx, key, method, target, path, query, body, header, confirmation)
+	return serveInnerOperation(ctx, key, method, target, path, query, innerRequestBytes(body), header, confirmation)
 }

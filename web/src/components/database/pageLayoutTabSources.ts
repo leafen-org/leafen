@@ -28,7 +28,7 @@ export function databaseOwnTabSources(graph: ContentGraph, pageId: string, ownSo
   const containerId = graph.databaseContainers.find((container) => container.blockId === block.id)?.id;
   const databaseTitle = several ? inlineDatabaseName(block, naming).title : "";
   return sources.filter((source) => !databaseSourceInTrash(block, source)).map((source, position) => ({
-    id: source.id, title: dataSourceDisplayTitle(source.title, naming.length), position, pageId, containerId,
+    id: source.id, title: dataSourceDisplayTitle(source, naming.length), position, pageId, containerId,
     ...(several ? { sourceTitles: databaseNamingSourceTitles(block, naming) } : {}),
     ...(databaseTitle ? { databaseTitle } : {}),
     ...(source.title.trim() ? {} : { untitled: true }),

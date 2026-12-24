@@ -1,0 +1,187 @@
+/* Making a channel, 520 with its sides (ChannelDialog.tsx), adding people to one (AddPeople.tsx) and deleting one
+   (ChannelPermissions.tsx), 600. */
+.m-channel-dialog {
+  width: min(464px, calc(100% - 96px));
+}
+.m-channel-dialog .m-dialog-head:has(.m-dialog-sub-small) {
+  padding-bottom: 19px;
+}
+.m-channel-dialog .m-field-label {
+  margin: 0 0 16px;
+  line-height: 22.5px;
+}
+/* The field its name goes in: larger than other windows', what is left of it as large at its end. */
+.m-channel-dialog .m-name-field {
+  height: 44px;
+  border-radius: 12px;
+}
+.m-channel-dialog :is(.m-name-field, .m-name-field input, .m-name-left) {
+  font-size: 18px;
+}
+.m-channel-dialog .m-name-left {
+  color: var(--m-icon);
+}
+.m-channel-dialog .m-field-help {
+  margin-top: 4px;
+  color: var(--m-text-faint);
+  line-height: 18px;
+}
+.m-channel-dialog .m-field-help.m-wanting {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-danger-words);
+}
+.m-channel-dialog .m-dialog-foot {
+  margin-top: 44px;
+}
+.m-channel-dialog .m-dialog-buttons {
+  gap: 12px;
+}
+.m-channel-dialog .m-field-label:has(+ .m-choice) {
+  margin-bottom: 3px;
+}
+:is(.m-channel-dialog, .m-add-people) .m-choice {
+  gap: 12px;
+  margin: 0 0 4px;
+  line-height: 22.5px;
+}
+:is(.m-channel-dialog, .m-add-people) .m-choice > input {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 5px 0 0;
+}
+.m-channel-dialog .m-choice small {
+  color: var(--m-text-faint);
+  font-size: 15px;
+}
+.m-add-people .m-dialog-head {
+  margin-top: -1px;
+  padding-bottom: 28px;
+}
+.m-add-who + .m-modal-buttons,
+.m-add-who + .m-kit-wrong + .m-modal-buttons {
+  margin-top: 37px;
+}
+.m-add-who + .m-add-field {
+  margin-top: 13px;
+}
+.m-add-people .m-field-label {
+  margin: 15px 0 4px;
+  line-height: 22.5px;
+}
+:is(.m-channel-dialog, .m-add-people) .m-dialog-sub-small {
+  margin: 0;
+  color: var(--m-text-bright);
+  line-height: 16.25px;
+}
+/* Adding people: 600 wide, its title smaller than other windows'. */
+.m-modal.m-add-people {
+  width: min(544px, calc(100% - 96px));
+}
+.m-add-people .m-dialog-head h2 {
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-add-people .m-suggested {
+  gap: 8px;
+  height: 40px;
+  padding-inline-start: 6px;
+}
+.m-add-hint {
+  margin: 8px 0 0;
+  color: var(--m-text-dim);
+  font: 400 13px/18px var(--m-font);
+}
+.m-add-field {
+  position: relative;
+}
+.m-add-field > .m-chip-field {
+  min-height: 36px;
+  margin-top: 0;
+  padding-block: 2px;
+}
+/* Who matches what is typed, over what is under the field. */
+.m-add-found {
+  position: absolute;
+  z-index: 2;
+  inset-inline: -12px -10px;
+  top: calc(100% - 4px);
+  max-height: min(280px, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+  background: var(--m-view);
+  box-shadow: 0 4px 12px var(--m-shadow-mid);
+}
+.m-add-found > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 24px;
+  color: var(--m-text-bright);
+  text-align: start;
+}
+.m-add-found > button:is([aria-selected="true"], :hover) {
+  background: var(--m-hover);
+}
+.m-add-found kbd {
+  margin-inline-start: auto;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-raised);
+  font: 400 13px/20px var(--m-font);
+}
+.m-add-found > p {
+  margin: 8px 24px;
+  text-align: center;
+}
+/* How people of other organizations come in, across the window's foot. */
+.m-add-outside {
+  display: flex;
+  gap: 12px;
+  margin: 24px -28px -24px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--m-line);
+  border-radius: 0 0 8px 8px;
+  background: var(--m-hover-faint);
+}
+.m-add-outside > p {
+  margin: 0;
+}
+/* As many as the window has room for, the rest a scroll away. */
+.m-suggestions {
+  max-height: max(108px, calc(100dvh - 500px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Deleting a channel for good, as wide as adding people to one: its box to tick before the buttons' other end. */
+.m-modal.m-channel-delete {
+  width: min(544px, calc(100% - 96px));
+}
+.m-channel-delete > p {
+  margin: 0 0 16px;
+  line-height: 22.5px;
+}
+.m-channel-delete > p:has(+ ul) {
+  margin: 0;
+}
+.m-channel-delete > ul {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.m-channel-delete li {
+  margin-bottom: 4px;
+  line-height: 22.5px;
+}
+.m-channel-delete .m-modal-buttons {
+  align-items: center;
+  margin-top: 40px;
+}
+.m-channel-delete .m-kit-sure {
+  margin-inline-end: auto;
+}

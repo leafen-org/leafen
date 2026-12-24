@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Esta dirección solo se abre en esta computadora: otras personas y otros dispositivos no pueden abrirla.",
+  "loopbackServerOnly": "Esta dirección solo se abre en la computadora donde se ejecuta Leafen: otras personas y otros dispositivos, este incluido, no pueden abrirla.",
+  "homeOnly": "Esta dirección solo se abre en dispositivos de la misma red (el mismo Wi‑Fi de la oficina o de casa): las personas fuera de ella no pueden abrirla.",
+  "unreached": "Los enlaces se crean con {{address}}, que ya no llega a este servidor: hasta que un administrador cambie la dirección de inicio del servidor (LEAFEN_PUBLIC_URL), no se abrirán.",
+  "notOpening": "Los enlaces se crean con {{address}}, pero cuando el servidor lo comprobó, Leafen no se abrió en esa dirección. Se abrirán cuando un administrador corrija la dirección.",
+  "quick": "Esta es una dirección temporal: cambia cada vez que Leafen se inicia de nuevo (tras una actualización o al reiniciar esta computadora o Docker) y cuando se apaga y se enciende el túnel, y entonces los agentes, teléfonos y enlaces que la usan dejan de funcionar. Para tener una dirección que se mantenga, usa tu propio dominio, tu propio túnel de Cloudflare o Tailscale en Administración del servidor → Acceso desde el exterior.",
+  "quickAway": "Esta es una dirección temporal: cambia cada vez que Leafen se inicia de nuevo (después de una actualización, o al reiniciar la computadora en la que se ejecuta Leafen o Docker) y cuando el túnel se apaga y se vuelve a encender; entonces los agentes, teléfonos y enlaces que la usan dejan de funcionar. Para tener una dirección que se mantenga, usa tu propio dominio, tu propio túnel de Cloudflare o Tailscale en Administración del servidor → Acceso desde el exterior.",
+  "turnOn": "Activar acceso desde el exterior",
+  "fixAddress": "Cambiar la dirección",
+  "keepAddress": "Configurar una dirección permanente"
+}

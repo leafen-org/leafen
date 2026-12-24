@@ -78,10 +78,7 @@ func ownCopyToComeLearningCloser(app core.App, principalID string) learningClose
 		if reach, seen := known[key]; seen {
 			return reach
 		}
-		pageID := targetID
-		if mention == "database" {
-			pageID = mcpDatabaseHolderPageID(app, targetID)
-		}
+		pageID := mentionHolderPageID(app, mention, targetID)
 		reach := mentionMissing
 		if pageID != "" {
 			open, err := openablePageIDs(app, principalID, []string{pageID})
@@ -100,15 +97,16 @@ func ownCopyToComeLearningCloser(app core.App, principalID string) learningClose
 	learn := func(targets []mentionTarget) {
 		type asked struct{ key, mention, pageID string }
 		pending, named := []asked{}, map[string]bool{}
+		holders := linkedSourceHolderPages(app, targets)
 		for _, target := range targets {
 			key := target.mention + ":" + target.id
 			if _, seen := known[key]; seen || named[key] {
 				continue
 			}
 			named[key] = true
-			pageID := target.id
-			if target.mention == "database" {
-				pageID = mcpDatabaseHolderPageID(app, target.id)
+			pageID, held := holders[target.id]
+			if !held || target.mention != linkedSourceMention {
+				pageID = mentionHolderPageID(app, target.mention, target.id)
 			}
 			if pageID == "" {
 				known[key] = mentionMissing
@@ -147,5 +145,5 @@ func ownCopyToComeLearningCloser(app core.App, principalID string) learningClose
 			}
 		}
 	}
-	return learningCloser{closes: closes, learn: learn}
+	return learningCloser{closes: linkedSourcesSharedAlone(app, principalID, closes), learn: learn}
 }

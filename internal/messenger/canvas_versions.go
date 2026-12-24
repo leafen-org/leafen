@@ -32,12 +32,12 @@ func (w *web) canvasesVersions(ctx context.Context, call *slackapi.Call) (slacka
 		next = keysetOf(int64(versions[most-1].Version), "")
 	}
 	list, err := w.versionObjects(ctx, me, versions)
-	return slackapi.Result{"versions": list, "response_metadata": map[string]any{"next_cursor": next}}, err
+	return slackapi.Answer(canvasVersionsAnswer{Versions: list, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), err
 }
 
 // versionObjects are a canvas's or a list's versions as a method answers
 // them: when each was edited last, and by whom.
-func (w *web) versionObjects(ctx context.Context, me caller, versions []store.CanvasVersion) ([]map[string]any, error) {
+func (w *web) versionObjects(ctx context.Context, me caller, versions []store.CanvasVersion) ([]fileVersionWire, error) {
 	editors := []int64{}
 	for _, version := range versions {
 		editors = append(editors, version.EditedBy)
@@ -46,11 +46,11 @@ func (w *web) versionObjects(ctx context.Context, me caller, versions []store.Ca
 	if err != nil {
 		return nil, err
 	}
-	list := []map[string]any{}
+	list := []fileVersionWire{}
 	for _, version := range versions {
-		one := map[string]any{"version": version.Version, "title": version.Title, "edited": version.EditedAt}
+		one := fileVersionWire{Version: version.Version, Title: version.Title, Edited: version.EditedAt}
 		if person, ok := people[version.EditedBy]; ok {
-			one["user"] = person.ID
+			one.User = person.ID
 		}
 		list = append(list, one)
 	}
@@ -90,8 +90,8 @@ func (w *web) canvasesVersion(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"title": canvasdoc.TitleText(canvas.Title), "blocks": canvasdoc.JSON(canvas.Blocks),
-		"title_blocks": canvasdoc.JSON(canvas.Title)}, nil
+	return slackapi.Answer(canvasVersionAnswer{Title: canvasdoc.TitleText(canvas.Title), Blocks: canvasdoc.JSON(canvas.Blocks),
+		TitleBlocks: canvasdoc.JSON(canvas.Title)}), nil
 }
 
 // canvasesRestore puts an earlier version's words back as an edit of the

@@ -40,7 +40,8 @@
     { "goName": "errorCodeWorkspaceExportFormatUnsupported", "tsName": "formatUnsupported", "value": "LEAFEN_WORKSPACE_EXPORT_FORMAT_UNSUPPORTED" },
     { "goName": "errorCodeWorkspaceExportTargetNotFound", "tsName": "targetNotFound", "value": "LEAFEN_WORKSPACE_EXPORT_TARGET_NOT_FOUND" },
     { "goName": "errorCodeWorkspaceExportScopeInvalid", "tsName": "scopeInvalid", "value": "LEAFEN_WORKSPACE_EXPORT_SCOPE_INVALID" },
-    { "goName": "errorCodeWorkspaceExportLinkOutside", "tsName": "linkOutside", "value": "LEAFEN_WORKSPACE_EXPORT_LINK_OUTSIDE" }
+    { "goName": "errorCodeWorkspaceExportLinkOutside", "tsName": "linkOutside", "value": "LEAFEN_WORKSPACE_EXPORT_LINK_OUTSIDE" },
+    { "goName": "errorCodeWorkspaceExportDocumentTooLarge", "tsName": "documentTooLarge", "value": "LEAFEN_WORKSPACE_EXPORT_DOCUMENT_TOO_LARGE" }
   ],
   "enums": [
     {
@@ -102,7 +103,8 @@
         { "goName": "IncludeSubpages", "jsonName": "includeSubpages", "goType": "bool", "tsType": "boolean" },
         { "goName": "IncludeComments", "jsonName": "includeComments", "goType": "bool", "tsType": "boolean" },
         { "goName": "DefaultDatabaseViews", "jsonName": "defaultDatabaseViews", "goType": "bool", "tsType": "boolean" },
-        { "goName": "LeavePrivatePagesOut", "jsonName": "leavePrivatePagesOut", "goType": "bool", "tsType": "boolean" }
+        { "goName": "LeavePrivatePagesOut", "jsonName": "leavePrivatePagesOut", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IncludeLinkedDatabases", "jsonName": "includeLinkedDatabases", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -143,6 +145,9 @@
         { "goName": "PageCount", "jsonName": "pageCount", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "OmittedPageCount", "jsonName": "omittedPageCount", "goType": "int", "tsType": "number" },
         { "goName": "OmittedFileCount", "jsonName": "omittedFileCount", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "OmittedFilePages", "jsonName": "omittedFilePages", "goType": "[]workspaceFilePage", "tsType": "WorkspaceFilePage[]", "optional": true },
+        { "goName": "OutsideDatabases", "jsonName": "outsideDatabases", "goType": "[]workspaceFilePage", "tsType": "WorkspaceFilePage[]", "optional": true },
+        { "goName": "CanIncludeOutside", "jsonName": "canIncludeOutside", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ArtifactBytes", "jsonName": "artifactBytes", "goType": "int64", "tsType": "number" },
         { "goName": "ArtifactSHA256", "jsonName": "artifactSha256", "goType": "string", "tsType": "string" },
         { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" },
@@ -154,6 +159,14 @@
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
         { "goName": "UpdatedAt", "jsonName": "updatedAt", "goType": "string", "tsType": "string" },
         { "goName": "CompletedAt", "jsonName": "completedAt", "goType": "*string", "tsType": "string | null" }
+      ]
+    },
+    {
+      "goName": "workspaceFilePage",
+      "tsName": "WorkspaceFilePage",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
       ]
     },
     {

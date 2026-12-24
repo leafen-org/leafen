@@ -1,11 +1,10 @@
 // The emoji's names on a Korean screen: each emoji of emoji.generated.json by
 // its name in Korean, as the picker's footer, a reaction's name and the quick
-// reactions' labels say it on a Korean Slack — its words joined by "_" — and
-// the Korean words a search finds it by. The names are Unicode's CLDR
-// annotations (Unicode License v3, kept with them), read from a release of
-// unicode-org/cldr-json: cldr-annotations-full's annotations/ko and
-// cldr-annotations-derived-full's annotationsDerived/ko (a skin tone's,
-// a flag's, a keycap's).
+// reactions' labels say it — its words joined by "_" — and the Korean words a
+// search finds it by. The names are Unicode's CLDR annotations (Unicode License
+// v3, kept with them), read from a release of unicode-org/cldr-json:
+// cldr-annotations-full's annotations/ko and cldr-annotations-derived-full's
+// annotationsDerived/ko (a skin tone's, a flag's, a keycap's).
 //
 // Usage: node scripts/generate-emoji-ko.mjs <annotations.json> <derived.json> <LICENSE> --write | --check
 

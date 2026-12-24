@@ -2,7 +2,7 @@
   "searchActions": "Caută acțiuni…",
   "searchPageActions": "Caută acțiuni…",
   "noResults": "Niciun rezultat",
-  "themeAndLayout": "Aspect și machetă",
+  "themeAndLayout": "Stil și aspect",
   "more": "Mai multe",
   "sections": {
     "page": "Pagină",
@@ -11,8 +11,6 @@
     "style": "Stil"
   },
   "aria": {
-    "closeDatabaseRowActions": "Închide acțiunile rândului din baza de date",
-    "closePageActions": "Închide acțiunile paginii",
     "databaseRowActionsFor": "Acțiuni pentru rândul din baza de date: {{title}}",
     "pageActionsFor": "Acțiuni pentru pagina {{title}}",
     "pageFont": "Fontul paginii"
@@ -32,7 +30,7 @@
     "copyAllLinks": "Copiază linkurile către toate",
     "duplicate": "Duplică",
     "moveTo": "Mută în",
-    "moveToTrash": "Mută în coșul de gunoi",
+    "moveToTrash": "Mută în coș",
     "rename": "Redenumește",
     "import": "Importă",
     "mergeCSV": "Îmbină cu CSV",
@@ -46,8 +44,7 @@
     "duplicateWithContent": "Duplică cu conținut",
     "duplicateWithoutContent": "Duplică fără conținut",
     "duplicateToPrivate": "Duplică în privat",
-    "unlockForMe": "Deblochează-mi",
-    "lockForMeAgain": "Blochează-mi din nou",
+    "unlockForMe": "Deblochează pentru mine",
     "suggestEdits": "Sugerează modificări",
     "stopSuggesting": "Oprește",
     "connections": "Conexiuni",
@@ -59,17 +56,17 @@
     "customizeLayout": "Personalizează aspectul",
     "presentationMode": "Prezintă",
     "beta": "Beta",
-    "readLog": "Jurnal de citire",
+    "readLog": "Jurnal de citiri",
     "send": "Trimite"
   },
   "dimmed": {
-    "copyContents": "Un oaspete fără acces complet nu poate copia conținutul acestei pagini.",
-    "export": "Un oaspete fără acces complet nu poate exporta această pagină.",
+    "copyContents": "Un invitat fără acces complet nu poate copia conținutul acestei pagini.",
+    "export": "Un invitat fără acces complet nu poate exporta această pagină.",
     "copyContentsOff": "Exporturile sunt dezactivate de organizația ta sau de spațiul de echipă al acestei pagini, așa că nici conținutul ei nu poate fi copiat.",
     "exportsOff": "Exporturile sunt dezactivate de organizația ta sau de spațiul de echipă al acestei pagini.",
     "move": "Mutarea acestei pagini necesită acces complet la ea.",
-    "moveAbove": "Mutarea acestei pagini necesită acces de editare la pagina de deasupra ei.",
-    "trash": "Pentru a muta această pagină la coș, este nevoie de drept de editare la pagina părinte."
+    "moveAbove": "Mutarea acestei pagini necesită acces de editare la pagina părinte.",
+    "trash": "Mutarea acestei pagini în coș necesită acces de editare la pagina părinte."
   },
   "customize": {
     "pageComments": "Discuții pe pagină",
@@ -98,19 +95,19 @@
     "subscribedRepliesAndMentions": "Te-ai abonat la răspunsuri și @mențiuni",
     "copiedLink": "Linkul paginii a fost copiat în clipboard",
     "couldntChangeIcon": "Nu s-a putut schimba pictograma",
-    "couldntChangeCover": "Nu s-a putut schimba coperta.",
-    "couldntChangePageStyle": "Nu s-a putut schimba stilul paginii.",
+    "couldntChangeCover": "Nu s-a putut schimba coperta",
+    "couldntChangePageStyle": "Nu s-a putut schimba stilul paginii",
     "couldntCopyLink": "Nu s-a putut copia linkul",
     "couldntUpdateFavorites": "Nu s-au putut actualiza favoritele",
     "couldntDuplicatePage": "Nu s-a putut duplica pagina",
     "cantDuplicateIntoLockedPage": "Nu se poate duplica într-o pagină blocată",
-    "movedToTrash": "Mutată în coșul de gunoi",
+    "movedToTrash": "Mutată în coș",
     "couldntRestorePage": "Nu s-a putut restaura pagina",
-    "couldntMoveToTrash": "Nu s-a putut muta în coșul de gunoi",
+    "couldntMoveToTrash": "Nu s-a putut muta în coș",
     "couldntLeavePage": "Nu s-a putut ieși din pagină",
     "archivedPage": "Pagină arhivată",
     "couldntArchivePage": "Nu s-a putut arhiva pagina",
-    "couldntUnarchivePage": "Nu s-a putut anula arhivarea paginii",
+    "couldntUnarchivePage": "Nu s-a putut dezarhiva pagina",
     "couldntUpdateNotifications": "Nu s-au putut actualiza notificările",
     "deletedPageForever": "Ștearsă definitiv",
     "legalHoldKeepsPage": "O reținere legală activă protejează această pagină, așa că nu poate fi ștearsă. Va putea fi ștearsă după ridicarea reținerii.",
@@ -126,7 +123,7 @@
     "couldntConvertToTeamspace": "Pagina nu a putut fi transformată în spațiu de echipă"
   },
   "leaveKeepsFullAccess": {
-    "message": "Ești singura persoană cu acces complet la această pagină. Dă acces complet altcuiva înainte să o părăsești sau mută-o la coș.",
+    "message": "Ești singura persoană cu acces complet la această pagină. Dă acces complet altcuiva înainte să o părăsești sau mut-o în coș.",
     "ok": "OK"
   },
   "notify": {
@@ -144,11 +141,9 @@
     "loadFailed": "Nu s-a putut încărca"
   },
   "moveConfirm": {
-    "title": "Confirmare mutare",
     "body": "Aceste valori nu pot fi mutate în {{title}} și vor fi eliminate:",
-    "confirm": "Mută oricum",
-    "cancel": "Anulează",
-    "checkFailed": "Nu s-a putut verifica mutarea"
+    "staysGone": "Anularea mutării nu va aduce înapoi {{names}}.",
+    "confirm": "Mută oricum"
   },
   "moveSearch": "Caută pagini și baze de date",
   "moveTopLevel": "Rădăcina spațiului de lucru",
@@ -168,7 +163,7 @@
     "search": "Caută conexiuni",
     "manage": "Gestionează conexiuni",
     "fullAccessOnly": "Doar persoanele cu acces complet pot conecta aplicații aici.",
-    "fromParent": "Conectată printr-o pagină superioară",
+    "fromParent": "Conectată printr-o pagină părinte",
     "active": "Conexiuni active",
     "creator": "Creată de {{name}}",
     "add": "Adaugă conexiuni",
@@ -179,12 +174,12 @@
     "capabilities": "Capabilități",
     "disconnect": "Deconectează",
     "removeTitle": "Elimină {{name}}",
-    "removeDetail": "{{name}} se va deconecta de la această pagină. Continui?",
-    "removeConfirm": "Confirmă",
+    "removeDetail": "{{name}} se va deconecta de la această pagină.",
+    "removeConfirm": "Deconectează",
     "added": "{{name}} are acum acces la această pagină și la paginile din interiorul ei.",
     "unlinkInheritedTitle": "Deconectezi {{name}} și nu mai urmezi partajarea paginii părinte?",
     "unlinkInheritedDetail": "Această pagină nu va mai urma setările de partajare ale paginii părinte și își va păstra propriile setări. Un administrator poate readuce setările paginii părinte mai târziu.",
-    "unlinkInheritedConfirm": "Deconectează și dezvinculează",
+    "unlinkInheritedConfirm": "Deconectează și disociază",
     "capability": {
       "read_content": {
         "yes": "Poate citi conținut",
@@ -212,11 +207,11 @@
     "openBeside": "Deschide {{app}} alături de pagină"
   },
   "trashDatabase": {
-    "title": "Muți baza de date în coșul de gunoi?",
-    "detail": "Toate paginile vor fi mutate în coșul de gunoi",
-    "detailSources_one": "{{count}} sursă de date se mută în coșul de gunoi împreună cu toate paginile din ea",
-    "detailSources_few": "{{count}} surse de date se mută în coșul de gunoi împreună cu toate paginile din ele",
-    "detailSources_other": "{{count}} de surse de date se mută în coșul de gunoi împreună cu toate paginile din ele",
+    "title": "Muți baza de date în coș?",
+    "detail": "Toate paginile vor fi mutate în coș",
+    "detailSources_one": "{{count}} sursă de date se mută în coș împreună cu toate paginile din ea",
+    "detailSources_few": "{{count}} surse de date se mută în coș împreună cu toate paginile din ele",
+    "detailSources_other": "{{count}} de surse de date se mută în coș împreună cu toate paginile din ele",
     "restore": "Restaurează",
     "sprintsTitle": "Ștergi {{name}}?",
     "sprintsDetail": "Sprinturile {{name}} sunt conectate. Dacă le lași în urmă, pot apărea probleme după separare.",
@@ -224,15 +219,15 @@
     "sprintsBoth": "Șterge și sprinturile {{name}}"
   },
   "trashRows": {
-    "titleOne": "Muți acest element în coșul de gunoi?",
-    "titleMany": "Muți aceste elemente în coșul de gunoi?",
-    "detailOne_one": "{{count}} subelement de sub el ajunge și el în coșul de gunoi",
-    "detailOne_few": "{{count}} subelemente de sub el ajung și ele în coșul de gunoi",
-    "detailOne_other": "{{count}} de subelemente de sub el ajung și ele în coșul de gunoi",
-    "detailMany_one": "{{count}} subelement de sub ele ajunge și el în coșul de gunoi",
-    "detailMany_few": "{{count}} subelemente de sub ele ajung și ele în coșul de gunoi",
-    "detailMany_other": "{{count}} de subelemente de sub ele ajung și ele în coșul de gunoi",
-    "detailUncounted": "Subelementele de sub el ajung și ele în coșul de gunoi"
+    "titleOne": "Muți acest element în coș?",
+    "titleMany": "Muți aceste elemente în coș?",
+    "detailOne_one": "{{count}} subelement de sub el ajunge și el în coș",
+    "detailOne_few": "{{count}} subelemente de sub el ajung și ele în coș",
+    "detailOne_other": "{{count}} de subelemente de sub el ajung și ele în coș",
+    "detailMany_one": "{{count}} subelement de sub ele ajunge și el în coș",
+    "detailMany_few": "{{count}} subelemente de sub ele ajung și ele în coș",
+    "detailMany_other": "{{count}} de subelemente de sub ele ajung și ele în coș",
+    "detailUncounted": "Subelementele de sub el ajung și ele în coș"
   },
   "phone": {
     "page": "Pagină",

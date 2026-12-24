@@ -25,6 +25,7 @@ import { opensReadOnlyBox, ReadOnlyValueBoxAt, shownValueBoxes } from "./ReadOnl
 import { CellCommentsContext } from "./cellCommentsContext";
 import { DatabaseOwnValueContext } from "./databaseNewRowControl";
 import { rowValuesReadOnly } from "./rowValuesLocked";
+import { inlineSign, inlineStartX } from "@/lib/readingDirection";
 
 /*
  * A card's or a list row's value, pressed, does there what its cell does,
@@ -53,6 +54,9 @@ function pressOf(property: DbProperty, structureEditable: boolean): Press | null
   if (property.type === "title") return null;
   return selectionEditableProperties([graphPropertyOf(property)]).length ? "editor" : null;
 }
+
+/** Where a value's box starts, which its window's corner stands on. */
+const startOf = (box: Box) => inlineStartX({ left: box.left, right: box.left + box.width });
 
 function rectBox(rect: DOMRect | Box): Box {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
@@ -226,7 +230,7 @@ function CardFormulaEditor({ property, page, environment, box, onClose }: {
 }) {
   const { snapshot, operations, context } = environment;
   const anchor = useMemo<PopoverRect>(() => ({ top: box.top + box.height - 1, bottom: box.top + box.height - 1,
-    left: box.left - 1, right: box.left - 1 }), [box]);
+    left: startOf(box) - inlineSign(), right: startOf(box) - inlineSign() }), [box]);
   return (
     <FormulaEditorDialog prop={property} props={snapshot.propertiesByDataSourceId[property.databaseId] ?? []}
       pagesById={snapshot.pagesById[page.id] ? snapshot.pagesById : { ...snapshot.pagesById, [page.id]: page }}
@@ -243,7 +247,7 @@ function CardRollupForm({ property, environment, box, onClose }: {
   const { t } = useTranslation("tableView");
   const menuRef = useRef<HTMLDivElement>(null);
   const { snapshot, operations, context } = environment;
-  const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint({ x: box.left, y: box.top - 2 }, size, viewport),
+  const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint({ x: startOf(box), y: box.top - 2 }, size, viewport),
     [box.left, box.top], undefined, { kind: "picker", restoreFocus: false, onEscape: onClose });
   const databases = useMemo(() => [...databasePagesIn(snapshot.pagesById)], [snapshot.pagesById]);
   // It takes the keys at once, ringing none of its choices, as from a cell; Escape closes it.

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -51,4 +53,23 @@ func mcpCommentReplyRoot(app core.App, authority mcpAuthority, target nativeComm
 		}
 	})
 	return root, found, err
+}
+
+// mcpSubPageLineTarget is the sub-page an agent's comment on a block of a page
+// goes to, where the block is its line (subPageLineSaysOnPage) and the agent
+// may comment on it; nil for a comment that stays on the block.
+func mcpSubPageLineTarget(
+	app core.App, authority mcpAuthority, target mcpCommentTargetAuthorization, blockID, parentID string,
+) (*mcpCommentTargetAuthorization, error) {
+	if blockID == "" || parentID != "" {
+		return nil, nil
+	}
+	if onPage, err := subPageLineSaysOnPage(app, target.Authorization.Target.ID, blockID); err != nil || !onPage {
+		return nil, err
+	}
+	authorization, err := authorizeMCPCommentTargetCurrent(app, authority, nativePageCommentTarget(blockID), permissionWorkspaceWrite)
+	if errors.Is(err, errMCPScopeDenied) || errors.Is(err, errMCPOutsideConnection) {
+		return nil, nil
+	}
+	return &mcpCommentTargetAuthorization{Authorization: authorization}, err
 }

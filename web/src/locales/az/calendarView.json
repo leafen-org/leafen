@@ -18,7 +18,7 @@
     "newRowAriaLabel": "{{date}} tarixində yeni sətir"
   },
   "card": {
-    "openAriaLabelWithDate": "{{title}} aç, {{date}} tarixinə planlaşdırılıb"
+    "openAriaLabelWithDate": "{{title}} səhifəsini aç, {{date}} tarixinə planlaşdırılıb"
   },
   "property": {
     "dateDefaultName": "Tarix"

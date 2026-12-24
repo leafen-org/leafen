@@ -14,14 +14,14 @@ import (
 )
 
 // MostMarkdown is how many characters one document_content may have, and
-// MostCells how many cells a table, as Slack's.
+// MostCells how many cells a table.
 const (
 	MostMarkdown = 1 << 20
 	MostCells    = 300
 )
 
-// BadContent is Markdown a canvas can't hold, with why, as Slack's answers
-// tell it in their detail.
+// BadContent is Markdown a canvas can't hold, with why, as the Web API's
+// answers tell it in their detail.
 type BadContent struct{ Detail string }
 
 func (bad *BadContent) Error() string { return bad.Detail }
@@ -118,10 +118,9 @@ var (
 	closeLine = regexp.MustCompile(`^ {0,3}:{3,}\s*$`)
 )
 
-// blocks reads Markdown with Slack's own blocks in it — a callout, a layout
+// blocks reads Markdown with a canvas's own blocks in it — a callout, a layout
 // and its columns, between lines of ::: — the rest as Markdown has it. at is
-// the line the text begins on, within the ::: block it stands in ("" for
-// none).
+// the line the text begins on, within the ::: block it stands in ("" for none).
 func (r *reader) blocks(source string, at int, within string) ([]Node, error) {
 	lines := strings.Split(source, "\n")
 	found := []Node{}
@@ -220,7 +219,7 @@ func container(kind string, inside []Node, line int) (Node, error) {
 	case "callout":
 		for _, block := range inside {
 			switch block.Type {
-			case Paragraph, Code, BulletList, OrderedList, TaskList, Heading:
+			case Paragraph, Code, BulletList, OrderedList, TaskList, Heading, Bookmark:
 			default:
 				return Node{}, badAt(line, "Unsupported block type (%s) within callout", slackName(block.Type))
 			}
@@ -246,7 +245,7 @@ func container(kind string, inside []Node, line int) (Node, error) {
 	}
 }
 
-// slackName is a block as Slack's refusals name it.
+// slackName is a block as the Web API's refusals name it.
 func slackName(kind string) string {
 	switch kind {
 	case BulletList, OrderedList, TaskList:
@@ -398,15 +397,23 @@ func plainText(words string) []Node {
 
 // paragraph reads a paragraph: a line of words — or, when a card stands in
 // it alone (a person, a file, a page), the card; a picture stands on its own
-// wherever it is.
+// wherever it is. A list's line holds no card: a file alone in it is named
+// there.
 func (p *page) paragraph(node ast.Node) []Node {
 	words, cards := p.words(node, nil)
 	if len(cards) == 0 {
 		return []Node{{Type: Paragraph, Content: words}}
 	}
-	blank := true
+	blank, named := true, 0
 	for _, word := range words {
+		if word.Type == Given {
+			named++
+			continue
+		}
 		blank = blank && word.Type == Text && strings.TrimSpace(word.Text) == ""
+	}
+	if _, listed := node.Parent().(*ast.ListItem); listed && named == len(cards) {
+		blank = false
 	}
 	if blank {
 		return cards

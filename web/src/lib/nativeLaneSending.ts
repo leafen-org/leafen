@@ -18,7 +18,8 @@ interface LaneReceipt {
 
 /** What one step of the lane did (nativePageMutationOutbox.ts publishStep). */
 interface LaneStep {
-  drained: boolean;
+  /** When the list it sent to its end was read (the lane's "drained"), or null with something left. */
+  drainedAt: number | null;
   graphWaiting: boolean;
   nextAfterSeq: number | null;
   reached: NativeGraphMutationDelivery | { error: unknown; state: "rejected" } | null;
@@ -127,7 +128,7 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
       .then(({ items }) => items.length === 0 || items[0].entry.entryKey === entryKey, () => false);
     // It waits for the server (`waits`), after failing to reach it (`waits.error`) or behind older changes that do.
     type Waits = { waits: { error: unknown } | null };
-    const sendWhileKept = async (drained: boolean): Promise<NativeGraphMutationDelivery | Waits> => {
+    const sendWhileKept = async (drainedAt: number | null): Promise<NativeGraphMutationDelivery | Waits> => {
       let result: unknown;
       try {
         // Given up at the wait, the turn set off as it is told it waits hears this request rather than sending the
@@ -146,7 +147,7 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
       owner.answers.remember(entryKey, result);
       // Its writer reads its answer: what it merged is that writer's to read again.
       tellLaneEntryWent(owner.graphLane, entry, result, false);
-      if (drained) owner.graphLane({ kind: "drained" });
+      if (drainedAt !== null) owner.graphLane({ kind: "drained", listedAt: drainedAt });
       leaves();
       return { result, state: "committed" };
     };
@@ -159,8 +160,8 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
     // waiting for the server for good, every read of the page waiting for it,
     // and "작업 데이터베이스로 전환" never closed). One that landed before the
     // step listed it the step dropped already: by the same keep, it goes once.
-    const dropKept = (drained: boolean) => keeping.then((receipt) => owner.keepsOnTheirWay.drop(receipt))
-      .catch(() => false).then(() => { if (drained) owner.graphLane({ kind: "drained" }); });
+    const dropKept = (drainedAt: number | null) => keeping.then((receipt) => owner.keepsOnTheirWay.drop(receipt))
+      .catch(() => false).then(() => { if (drainedAt !== null) owner.graphLane({ kind: "drained", listedAt: drainedAt }); });
     try {
       const pastAhead = turn?.pastAhead();
       if (pastAhead) await pastAhead;
@@ -172,17 +173,17 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
           // Sent by a turn of the lane while this one waited for it (the outbox's own, as the page's room came back),
           // it goes no more: kept again meanwhile, it leaves the store (2026-11-30: a change went twice, 100–300 ms apart).
           const meanwhile = owner.answers.answered(entryKey);
-          if (meanwhile) return dropKept(false).then(() => heardLaneAnswer(meanwhile));
+          if (meanwhile) return dropKept(null).then(() => heardLaneAnswer(meanwhile));
           // Not in the store yet, no other tab can have sent it: it goes without the store read back.
-          if (turn === 0 && nothingAhead && (await nothingAhead) && keepState() === "going" && !taken?.aborted) return sendWhileKept(false);
+          if (turn === 0 && nothingAhead && (await nothingAhead) && keepState() === "going" && !taken?.aborted) return sendWhileKept(null);
           const going = keepState() !== "kept";
           // What a step leaves (sent and dropped, or a page's text that waits)
           // stays behind it, so the next step goes on after it.
           let afterSeq: number | null = null;
           for (let step = 0; step < MAX_LANE_STEPS; step += 1) {
-            const { drained, graphWaiting, nextAfterSeq, reached, takenOver } = await owner.publishStep(entryKey, signal, afterSeq, taken, going);
+            const { drainedAt, graphWaiting, nextAfterSeq, reached, takenOver } = await owner.publishStep(entryKey, signal, afterSeq, taken, going);
             // Answered in the step while its keep was on its way, it goes from the store by that keep, the lane's drain told after.
-            const dropped = going && (reached?.state === "committed" || reached?.state === "rejected") ? dropKept(drained) : null;
+            const dropped = going && (reached?.state === "committed" || reached?.state === "rejected") ? dropKept(drainedAt) : null;
             if (reached?.state === "rejected") {
               await dropped;
               throw reached.error;
@@ -190,7 +191,7 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
             if (reached) return reached;
             if (takenOver) return null;
             if (graphWaiting) break;
-            if (nextAfterSeq === null) return going || keepState() === "failed" ? sendWhileKept(drained) : { state: "published" };
+            if (nextAfterSeq === null) return going || keepState() === "failed" ? sendWhileKept(drainedAt) : { state: "published" };
             afterSeq = nextAfterSeq;
           }
           return { waits: null };

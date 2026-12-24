@@ -3,9 +3,9 @@
     "ariaLabel": "Pemformatan teks"
   },
   "turnInto": {
-    "label": "Ubah menjadi",
-    "currentText": "Teks Biasa",
-    "multipleTypes": "Beberapa Jenis",
+    "label": "Tukar kepada",
+    "currentText": "Teks biasa",
+    "multipleTypes": "Jenis bercampur",
     "options": {
       "text": "Teks",
       "heading1": "Tajuk 1",
@@ -17,7 +17,7 @@
       "numberedList": "Senarai bernombor",
       "toggleList": "Senarai togol",
       "quote": "Petikan",
-      "callout": "Seruan",
+      "callout": "Sorotan",
       "code": "Kod"
     }
   },

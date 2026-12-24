@@ -99,6 +99,32 @@
     local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR");
   unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF;
 }
+/* East Asian letters in the computer's own face with serifs, by country: what text set in 바탕, ＭＳ 明朝, 宋体 or 新細明體
+   is drawn in till the editor's face for it comes, and where none does (light-serif.js puts them in the lists). */
+@font-face { font-family: "Leafen East Asian Serif KR"; src: local("Batang"), local("AppleMyungjo"), local("Nanum Myeongjo"), local("NanumMyeongjo"), local("Noto Serif CJK KR"), local("Noto Serif KR");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "Leafen East Asian Serif KR"; font-weight: 700;
+  src: local("NanumMyeongjo Bold"), local("NanumMyeongjoBold"), local("Noto Serif CJK KR Bold"), local("Noto Serif KR Bold"),
+    local("Batang"), local("AppleMyungjo"), local("Nanum Myeongjo"), local("NanumMyeongjo"), local("Noto Serif CJK KR"), local("Noto Serif KR");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "Leafen East Asian Serif JP"; src: local("Yu Mincho"), local("Hiragino Mincho ProN W3"), local("HiraMinProN-W3"), local("Hiragino Mincho ProN"), local("MS Mincho"), local("Noto Serif CJK JP"), local("Noto Serif JP");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "Leafen East Asian Serif JP"; font-weight: 700;
+  src: local("Yu Mincho Demibold"), local("Hiragino Mincho ProN W6"), local("HiraMinProN-W6"), local("Noto Serif CJK JP Bold"), local("Noto Serif JP Bold"),
+    local("Yu Mincho"), local("Hiragino Mincho ProN W3"), local("HiraMinProN-W3"), local("Hiragino Mincho ProN"), local("MS Mincho"), local("Noto Serif CJK JP"), local("Noto Serif JP");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "Leafen East Asian Serif SC"; src: local("SimSun"), local("Songti SC Regular"), local("STSongti-SC-Regular"), local("Songti SC"), local("Noto Serif CJK SC"), local("Noto Serif SC");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "Leafen East Asian Serif SC"; font-weight: 700;
+  src: local("Songti SC Bold"), local("STSongti-SC-Bold"), local("Noto Serif CJK SC Bold"), local("Noto Serif SC Bold"),
+    local("SimSun"), local("Songti SC Regular"), local("STSongti-SC-Regular"), local("Songti SC"), local("Noto Serif CJK SC"), local("Noto Serif SC");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "Leafen East Asian Serif TC"; src: local("PMingLiU"), local("MingLiU"), local("Songti TC Regular"), local("STSongti-TC-Regular"), local("Songti TC"), local("Noto Serif CJK TC"), local("Noto Serif TC");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "Leafen East Asian Serif TC"; font-weight: 700;
+  src: local("Songti TC Bold"), local("STSongti-TC-Bold"), local("Noto Serif CJK TC Bold"), local("Noto Serif TC Bold"),
+    local("PMingLiU"), local("MingLiU"), local("Songti TC Regular"), local("STSongti-TC-Regular"), local("Songti TC"), local("Noto Serif CJK TC"), local("Noto Serif TC");
+  unicode-range: U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
 .light { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px 16px 48px; }
 /* Hidden whatever its look's own display says: an Excel file's flex (.light.xlsx) kept a hidden
    preview drawn under the editor that took its place, sharing the frame's height with it
@@ -116,7 +142,35 @@
    page, Letter with an inch all round, not as wide as its words and then fitted to the frame (fitPages). A file's
    own size and margins, which docx-preview sets on the page itself, stand over these. */
 .light.docx section.docx { width: 8.5in; min-height: 11in; padding: 1in; }
+/* Letters are kerned only where the file says so (light-lines.js), so that a line holds the words it holds in the editor. */
+.light.docx section.docx { font-kerning: none; }
+/* A paragraph's words stand in its lines where Word has them (light-lines.js), its number or bullet with them. */
+.light.docx section.docx p > :is(span, a, ins, del, sub, sup, bdi, bdo), .light.docx section.docx p::before { position: relative; inset-block-start: calc(-1 * var(--line-up, 0px)); }
+.light.docx section.docx p.only-pictures::after { content: ""; display: block; height: var(--line-under); }
+/* Raised and lowered letters, a note's number among them, as small and as far off the line as Word has them: in 0.65 of the
+   letters' size, to the half point, a third of that size up or a seventh down. Their line is no higher for them (light-lines.js). */
+.light.docx section.docx :is(sup, sub) { position: relative; inset-block-start: -.508em; font-size: .65em; font-size: round(.65em, .5pt); line-height: 0; vertical-align: baseline; }
+.light.docx section.docx sub { inset-block-start: .215em; }
+/* The notes (light-notes.js): at the margin, under a line two inches long, half way down its own; a page's footnotes at its
+   foot, the endnotes right after the text. */
+.light.docx section.docx > ol.notes { margin: 0; padding: 0; list-style: none; }
+.light.docx section.docx > ol.notes.ends { margin-block-end: auto; }
+.light.docx section.docx:has(> ol.ends) > article { margin-block-end: 0; }
+.light.docx section.docx:has(> ol.ends) > :is(ol.notes:not(.ends), footer) { order: 1; }
+.light.docx section.docx .note-rule { position: relative; }
+.light.docx section.docx div.note-rule { height: 12pt; }
+.light.docx section.docx .note-rule::after { content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: 0; inline-size: 2in; border-block-start: .5pt solid; }
+/* The first after a paragraph that ends its page has no space over it. */
+.light.docx section.docx p.after-page { margin-top: 0 !important; }
 /* A paragraph that goes on from the page before (light-pages.js) has its number or bullet there. */
+/* What a cell's lines take from the room under its words (light-table-look.js), told as its margin, which no cell has. */
+.light.docx td[style*="margin-top"]::after { content: ""; display: block; margin-top: inherit; }
+/* A table the file lays out from the right (light-direction.js), its first column at the right; the words in its cells read
+   as their paragraphs say, not as the table does. */
+.light.docx table.from-right { direction: rtl; }
+.light.docx table.from-right td { direction: ltr; }
+/* No more between a cell's lines and its words than the file has (light-tables.js), which a browser's own cells do. */
+:where(.light.docx) td { padding: 0; }
 .light.docx p[data-continued]::before { content: none !important; counter-increment: none !important; }
 /* docx-preview gives a page its white only as the wrapper's own child; a scaled page sits in a box. */
 .light.docx .fit { flex: none; margin: 0 auto 16px; }
@@ -185,6 +239,7 @@
 .grid td[data-vertical="center"] { vertical-align: middle; }
 .grid td[data-t="n"] > span { justify-content: flex-end; }
 .grid td[data-t="b"] > span, .grid td[data-t="e"] > span { justify-content: center; }
+.grid td > span > bdi { text-align: -webkit-match-parent; text-align: match-parent; }
 .grid td.spill { overflow: visible; }
 .grid td.spill > span { width: max-content; }
 .grid td.chosen { outline: 2px solid #2383e2; outline-offset: -2px; }
@@ -212,9 +267,8 @@
   border-inline-end-width: var(--grid-line);
 }
 .grid thead th:first-child { inset-inline-start: 0; z-index: 2; border-inline-start-width: 0; border-inline-end-width: var(--grid-line); }
-/* A number or letter beside rows or columns hidden, in the office (light-sheet-hidden.js), as Google's sheets mark one:
-   a 7×4px triangle in its own color pointing away from them, 5px from them — a number's 4px in from its start, a
-   letter's in its middle. */
+/* A number or letter beside rows or columns hidden, in the office (light-sheet-hidden.js): a 7×4px triangle in its own
+   color pointing away from them, 5px from them — a number's 4px in from its start, a letter's in its middle. */
 .grid th.hides-before::before, .grid th.hides-after::after { content: ""; position: absolute; background: currentColor; }
 .grid tbody th.hides-before::before, .grid tbody th.hides-after::after { inset-inline-start: 4px; inline-size: 7px; block-size: 4px; }
 .grid tbody th.hides-before::before { inset-block-start: 5px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -222,8 +276,9 @@
 .grid thead th.hides-before::before, .grid thead th.hides-after::after { inset-block-start: calc(50% - 3.5px); inline-size: 4px; block-size: 7px; }
 .grid thead th.hides-before::before { inset-inline-start: 5px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .grid thead th.hides-after::after { inset-inline-end: 5px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
-/* Drawn as Google's sheets and Google Drive's preview draw one (light-sheet-grid.js google), its letters 24px high and its
-   numbers 46px wide, each in the middle; a drive's preview's in that viewer's sizes. */
+.grid[dir="rtl"] thead th::before, .grid[dir="rtl"] thead th::after { scale: -1 1; }
+/* Drawn as the office's sheets and the drive's preview draw one (light-sheet-grid.js google), its letters 24px high and
+   its numbers 46px wide, each in the middle; a drive's preview's in that viewer's sizes. */
 .grid table.google thead th { height: 24px; padding-block-end: 0; }
 .grid table.google tbody th { padding-inline: 0; padding-block-end: 0; text-align: center; }
 .light[data-extent="used"] .grid table { font-size: 11px; }
@@ -233,6 +288,7 @@
 .sheets button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; color: var(--muted); }
 .sheets button:disabled { cursor: default; opacity: .5; }
 .sheets .step { align-self: stretch; width: 25px; font-size: 9px; }
+[dir="rtl"] .sheets .step { scale: -1 1; }
 .sheets .tabs { display: flex; align-items: flex-end; gap: 1px; min-width: 0; overflow-x: auto; margin-inline-start: 1px; }
 .sheets [role="tab"] {
   height: 25px;
@@ -253,3 +309,17 @@
 @media (max-width: 640px) { .light { padding: 8px 0 24px; } .light.xlsx { padding: 0; } }
 /* A phone's browser enlarges text it finds small, and lines laid out for the first size overlap (iOS Safari, for one). */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* A file kept shut by a password (light-shut.js): what it is asked by, in the middle of where the file would stand. */
+.lightShut {
+  box-sizing: border-box; flex: 1 1 auto; min-height: 240px; padding: 24px 16px; display: grid; align-content: center; justify-items: center; gap: 12px;
+  text-align: center; color: var(--muted); font-size: 14px;
+}
+.lightShut h2 { margin: 0; color: var(--ink); font-size: 22px; font-weight: 400; }
+.lightShut p { margin: 0; }
+.lightShut input {
+  box-sizing: border-box; width: min(320px, 100%); height: 40px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--back); color: var(--ink); font: inherit;
+}
+.lightShut input:focus { padding: 0 11px; border: 2px solid #2383e2; outline: none; }
+.lightShut button { padding: 8px 16px; border: 0; border-radius: 20px; background: #2383e2; color: #fff; font: inherit; cursor: pointer; }
+.lightShut button:disabled { opacity: .6; cursor: default; }

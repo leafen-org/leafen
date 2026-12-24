@@ -15,6 +15,8 @@ type runStop struct {
 	mu      sync.Mutex
 	told    chan struct{}
 	stopped bool
+	// again says it is to stop and begin anew (renew).
+	again bool
 }
 
 func newRunStop() *runStop { return &runStop{told: make(chan struct{})} }
@@ -23,19 +25,42 @@ func newRunStop() *runStop { return &runStop{told: make(chan struct{})} }
 func (stop *runStop) tell() {
 	stop.mu.Lock()
 	defer stop.mu.Unlock()
-	if !stop.stopped {
-		stop.stopped = true
+	if !stop.stopped && !stop.again {
 		close(stop.told)
 	}
+	stop.stopped = true
+}
+
+// renew tells the run to stop and the next to begin in its place, as another
+// version than the one it began as is installed: no one takes this back.
+func (stop *runStop) renew() {
+	stop.mu.Lock()
+	defer stop.mu.Unlock()
+	if !stop.stopped && !stop.again {
+		close(stop.told)
+	}
+	stop.again = true
+}
+
+// renewed ends what renew told, as the run it told is over: the next begins,
+// unless it was told to stop besides.
+func (stop *runStop) renewed() {
+	stop.mu.Lock()
+	defer stop.mu.Unlock()
+	if stop.again && !stop.stopped {
+		stop.told = make(chan struct{})
+	}
+	stop.again = false
 }
 
 // takeBack takes back a stop told.
 func (stop *runStop) takeBack() {
 	stop.mu.Lock()
 	defer stop.mu.Unlock()
-	if stop.stopped {
-		stop.stopped, stop.told = false, make(chan struct{})
+	if stop.stopped && !stop.again {
+		stop.told = make(chan struct{})
 	}
+	stop.stopped = false
 }
 
 // now answers whether the run is to stop, and what is closed as it is told
@@ -43,7 +68,7 @@ func (stop *runStop) takeBack() {
 func (stop *runStop) now() (<-chan struct{}, bool) {
 	stop.mu.Lock()
 	defer stop.mu.Unlock()
-	return stop.told, stop.stopped
+	return stop.told, stop.stopped || stop.again
 }
 
 // stopGrace is how long a run told to stop has to return: one that hasn't

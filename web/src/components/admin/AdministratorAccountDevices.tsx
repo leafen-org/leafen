@@ -115,6 +115,7 @@ export function AdministratorAccountDevices({ session, account, onAccount, onSta
             {shown.devices.map((device) => {
               const kind = sessionDevice(device.userAgent);
               const Icon = kind?.mobile ? DeviceMobileIcon : LaptopIcon;
+              const place = shownAddress(ts, device.ip, device.addressHidden) || ts("unknownLocation");
               return (
                 <tr key={device.id} data-administrator-account-device={device.id}>
                   <td title={device.userAgent || undefined}>
@@ -126,8 +127,8 @@ export function AdministratorAccountDevices({ session, account, onAccount, onSta
                       </span>
                     </span>
                   </td>
-                  <td>{formatWhen(device.lastUsedAt || device.createdAt)}</td>
-                  <td>{shownAddress(ts, device.ip, device.addressHidden) || ts("unknownLocation")}</td>
+                  <td>{formatWhen(device.lastUsedAt || device.createdAt)} <span className={devices.phonePlace}>{place}</span></td>
+                  <td>{place}</td>
                   <td>
                     <button type="button" className={devices.rowButton} disabled={Boolean(busy)} onClick={() => void revoke(device)}>
                       {t("users.revokeDevice")}

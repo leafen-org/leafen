@@ -6,8 +6,8 @@
     "placeholder": "Tìm hoặc thay thế…"
   },
   "actions": {
-    "previous": "Kết quả khớp trước đó",
-    "next": "Kết quả khớp tiếp theo",
+    "previous": "Kết quả trước",
+    "next": "Kết quả tiếp theo",
     "close": "Đóng tìm kiếm"
   }
 }

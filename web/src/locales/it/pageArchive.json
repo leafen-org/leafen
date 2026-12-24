@@ -6,9 +6,9 @@
   "unarchived": "Archiviazione della pagina annullata",
   "couldntUnarchive": "Impossibile annullare l'archiviazione della pagina",
   "inArchivedTeamspace": "È archiviata insieme a <name>{{name}}</name>, il teamspace archiviato a cui appartiene.",
-  "viewArchivedPages": "Visualizza pagine archiviate",
-  "exitViewingArchivedPages": "Esci dalla vista archivio",
-  "viewingArchivedPages": "Visualizzazione delle pagine archiviate",
+  "viewArchivedPages": "Vedi pagine archiviate",
+  "exitViewingArchivedPages": "Esci dall'archivio",
+  "viewingArchivedPages": "Visualizzazione archivio",
   "exitArchivedPages": "Esci",
   "archivedPage": "Pagina archiviata",
   "archivedPages": "Pagine archiviate"

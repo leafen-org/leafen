@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"github.com/spf13/cobra"
@@ -65,7 +66,9 @@ func backupCommand(pb *pocketbase.PocketBase) *cobra.Command {
 				made.leafen = false
 				return fmt.Errorf("%s: %w", errorCodeBackupFailed, errors.Join(refusal, removeRefusedRestoreTraces(pb, &made, refusal)))
 			}
-			receipt, err := createExternalBackup(command.Context(), pb, output)
+			ctx, said := sayCommandProgress(command.Context(), command.ErrOrStderr(), commandCountsFiles)
+			receipt, err := createExternalBackup(ctx, pb, output)
+			said()
 			if err != nil {
 				return fmt.Errorf("%s: %w%s", errorCodeBackupFailed,
 					commandStoppedSaid(command.Context(), err, "no backup was made"), folderRefusalSaid(err))
@@ -94,6 +97,8 @@ func restoreCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		SilenceUsage: true,
 		RunE: func(command *cobra.Command, _ []string) error {
 			line := restoreCommandLine{input: input, sha256: expectedSHA256, passwordFile: passwordFile, codeFile: codeFile, replica: replica}
+			ctx, said := sayCommandProgress(command.Context(), command.ErrOrStderr(), commandChecksBackup)
+			defer said()
 			// Into a folder that holds no database it runs without the start,
 			// the folder noted and what it's given checked first, as the start's
 			// hook does (restore_before_start_run.go).
@@ -103,11 +108,11 @@ func restoreCommand(pb *pocketbase.PocketBase) *cobra.Command {
 					return fmt.Errorf("%s: %w", errorCodeRestoreFailed, err)
 				}
 				noteRestoreTarget(pb.DataDir(), before)
-				if err := checkRestoreCommandLine(command.Context(), pb.DataDir(), line, &given); err != nil {
+				if err := checkRestoreCommandLine(ctx, pb.DataDir(), line, &given); err != nil {
 					return err
 				}
 			}
-			receipt, err := runRestore(command.Context(), pb, &given, line)
+			receipt, err := runRestore(ctx, pb, &given, line)
 			if err != nil {
 				// A refused restore leaves its target as it found it.
 				return refusedRestore(command.Context(), pb, before, err)
@@ -171,8 +176,15 @@ func writeLeafenBackup(ctx context.Context, pb *pocketbase.PocketBase, output st
 	}
 	rawTemporaryPath := rawTemporary.Name()
 	defer os.Remove(rawTemporaryPath)
+	progress := backupProgressFrom(ctx)
+	if progress != nil {
+		bytes, files := countBackupArchiveFiles(ctx, pb.DataDir())
+		progress.restart(backupProgressStepArchive, bytes, files)
+	}
+	made := time.Now()
 	entries, packErr := packBackupArchive(ctx, pb, rawTemporary)
-	if err := errors.Join(packErr, rawTemporary.Close()); err != nil {
+	rawInfo, statErr := rawTemporary.Stat()
+	if err := errors.Join(packErr, statErr, rawTemporary.Close()); err != nil {
 		return backupReceipt{}, err
 	}
 
@@ -182,11 +194,13 @@ func writeLeafenBackup(ctx context.Context, pb *pocketbase.PocketBase, output st
 	}
 	versionedTemporaryPath := versionedTemporary.Name()
 	defer os.Remove(versionedTemporaryPath)
-	writeErr := writeVersionedBackupArchive(rawTemporaryPath, entries, contextWriter{ctx: ctx, target: versionedTemporary})
+	progress.restart(backupProgressStepWrite, rawInfo.Size(), 0)
+	writeErr := writeVersionedBackupArchive(rawTemporaryPath, entries, made, contextWriter{ctx: ctx, target: progress.writer(versionedTemporary)})
 	closeErr := errors.Join(versionedTemporary.Sync(), versionedTemporary.Close())
 	if err := errors.Join(writeErr, closeErr); err != nil {
 		return backupReceipt{}, err
 	}
+	progress.restart(backupProgressStepCheck, 0, 0)
 	// Only a backup a restore would take gets its name and its receipt.
 	if err := validateBackupArchive(versionedTemporaryPath); err != nil {
 		return backupReceipt{}, fmt.Errorf("the backup just written can't be restored, so it isn't kept: %w", err)
@@ -231,7 +245,7 @@ func restoreExternalBackup(ctx context.Context, pb *pocketbase.PocketBase, given
 	if err := requireFreshRestoreTarget(pb); err != nil {
 		return restoreReceipt{}, err
 	}
-	dataRoot, err := restoreDataRoot(ctx, pb, filepath.Base(inputPath), func(extractedRoot string) error {
+	dataRoot, err := restoreDataRoot(ctx, pb, &restoreEpochMarker{Backup: filepath.Base(inputPath), Made: momentSaid(manifest.Made)}, func(extractedRoot string) error {
 		if err := extractBackupArchive(ctx, inputPath, extractedRoot); err != nil {
 			return restoreStoppedSaid(err, restoreDamagedMessage)
 		}
@@ -261,7 +275,8 @@ func restoreExternalBackup(ctx context.Context, pb *pocketbase.PocketBase, given
 	return restoreReceipt{Status: "restored", Path: dataRoot, Bytes: given.bytes, SHA256: given.sha256}, nil
 }
 
-// restoreDataRoot fills a folder with fill, then puts its content in the
+// restoreDataRoot fills a folder with fill, which has the disk hold the
+// stored files it puts there (restoredFiles), then puts its content in the
 // data folder's place; what the data folder held, if that can't settle,
 // stays as the recovery point. Both folders are in Leafen's own work folder
 // in the data folder, which stays put: the data folder's parent may be a
@@ -272,8 +287,9 @@ func restoreExternalBackup(ctx context.Context, pb *pocketbase.PocketBase, given
 // into a fresh folder, so the recovery point holds what its start made, and
 // the work folder clears it a day on as it does what other work left. It is
 // given up once ctx ends, until the backup is whole on the disk: from there
-// it goes into its place.
-func restoreDataRoot(ctx context.Context, pb *pocketbase.PocketBase, backup string, fill func(extractedRoot string) error) (string, error) {
+// it goes into its place. note is what it leaves for the data's first start,
+// which fill may add to.
+func restoreDataRoot(ctx context.Context, pb *pocketbase.PocketBase, note *restoreEpochMarker, fill func(extractedRoot string) error) (string, error) {
 	dataRoot, err := filepath.Abs(pb.DataDir())
 	if err != nil {
 		return "", err
@@ -320,7 +336,7 @@ func restoreDataRoot(ctx context.Context, pb *pocketbase.PocketBase, backup stri
 	}
 	// Its first start gives it a new epoch (data_epoch.go), and names the backup in its audit line; its server's
 	// addresses it takes then (restore_server_facts.go).
-	if err := errors.Join(markRestoredDataRootForNewEpoch(extractedRoot, backup), dropServerAddresses(extractedRoot),
+	if err := errors.Join(markRestoredDataRootForNewEpoch(extractedRoot, *note), dropServerAddresses(extractedRoot),
 		mounted.settle(extractedRoot)); err != nil {
 		discardOldRoot = true
 		return "", err
@@ -329,13 +345,20 @@ func restoreDataRoot(ctx context.Context, pb *pocketbase.PocketBase, backup stri
 		discardOldRoot = true
 		return "", err
 	}
-	synchronize := func(path string) error {
-		if err := ctx.Err(); err != nil && pathWithin(extractedRoot, path) {
+	backupProgressFrom(ctx).step(backupProgressStepFinishing, 0, 0)
+	settle := func(path string) error {
+		if err := ctx.Err(); err != nil {
 			return err
+		}
+		return syncWritten(path)
+	}
+	synchronize := func(path string) error {
+		if pathWithin(extractedRoot, path) {
+			return settle(path)
 		}
 		return syncPath(path)
 	}
-	publishErr := mounted.place(func(path string) error { return errors.Join(ctx.Err(), syncPath(path)) })
+	publishErr := mounted.place(settle)
 	if publishErr == nil {
 		if publishErr = publishRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize, append(mounted.names(), staying...)...); publishErr != nil {
 			publishErr = errors.Join(publishErr, mounted.takeBack())

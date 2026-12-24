@@ -151,6 +151,19 @@ export function pageOwningHistory(): string | null {
   return own?.getAttribute("data-editor-page") ?? null;
 }
 
+/**
+ * The pages' own editors in view a ⌘Z may take from, with no text field
+ * holding the focus: every page open here, peeks beside it among them, or a
+ * center peek's alone over the page. None while the keys are a synced
+ * block's, which keeps its own.
+ */
+export function editorsUndoing(): Element[] {
+  const owner = editorCommandOwner();
+  if (owner?.hasAttribute("data-editor-nested")) return [];
+  const over = centerPeek();
+  return [...(over ?? document).querySelectorAll("[data-editor-root]:not([data-editor-nested])")];
+}
+
 /** Whether a keyboard shortcut belongs to the editor with this root. */
 export function editorOwnsKeyboard(root: Element | null, nested: boolean) {
   const owner = editorCommandOwner();

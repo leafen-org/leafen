@@ -120,8 +120,10 @@ export function TrashView({
       .filter((page) => (
         page.workspaceId === workspaceId
         && page.inTrash
-        // A full-page database's page left as a signpost stays out of the list.
+        // A full-page database's page left as a signpost stays out of the list,
+        // and so does a page holding nothing, which shows in the trash at its address alone.
         && !page.movedDatabase
+        && !page.holdsNothing
       ))
       .sort((a, b) => trashLineMoment(b.trashedAt) - trashLineMoment(a.trashedAt) || a.id.localeCompare(b.id)),
     [pages, workspaceId],
@@ -473,7 +475,7 @@ export function TrashView({
         </div>
         {/* Pages go for good 30 days after they went into the trash, but for what a legal hold keeps. */}
         <div className={trashStyles.retention} data-trash-retention>
-          <span><span>{t("trashView:retention")}{held.size > 0 ? ` ${t("trashView:retentionHeld")}` : ""}</span>
+          <span><span>{t(held.size > 0 ? "trashView:retentionWithHeld" : "trashView:retention")}</span>
             <GuideHelpButton place="trash" words="help" /></span>
         </div>
       </div>

@@ -11,9 +11,9 @@ import (
 )
 
 // The admin console's settings on each organizational unit, inherited down
-// the units, and on the company's groups, as Google's policies (Cloud
-// Identity's) shape them; the mail domains the organization allowlists; and
-// its custom directories. The settings' routes and what they carry are
+// the units, and on the company's groups, as the Policy API (Cloud Identity's)
+// shapes them; the mail domains the organization allowlists; and its custom
+// directories. The settings' routes and what they carry are
 // contracts/directory-policies-wire.json's.
 
 // A policy's name is its target and its setting's type: a unit's ID, or
@@ -41,8 +41,8 @@ func groupPolicy(top, group, settingType string, value directory.Values, order i
 // groups; a unit that sets none goes by the one above it, the top one by the
 // services' defaults, which the answer carries too. Of the policies of one
 // setting that reach a person, the one with the highest sortOrder is theirs,
-// as Google's are read: a unit's is above its parent's, a group's above every
-// unit's, and the group an administrator put first above the others.
+// as the Policy API's are read: a unit's is above its parent's, a group's above
+// every unit's, and the group an administrator put first above the others.
 func (api *API) listPolicies(response http.ResponseWriter, request *http.Request) {
 	ctx := request.Context()
 	set, err := api.directory.Settings(ctx)
@@ -161,7 +161,7 @@ func (api *API) deletePolicy(response http.ResponseWriter, request *http.Request
 }
 
 // putPriorities puts the groups a setting is set on in an order, the first
-// the one that wins: Leafen's beside Google's, whose API only reads it.
+// the one that wins: Leafen's own, as the Policy API only reads it.
 func (api *API) putPriorities(response http.ResponseWriter, request *http.Request) {
 	var wanted groupPrioritiesWire
 	if !readJSON(response, request, &wanted) {
@@ -182,8 +182,7 @@ func (api *API) putPriorities(response http.ResponseWriter, request *http.Reques
 
 // getEffective answers what a person (userKey) goes by for every setting,
 // each with the policy that holds for them, "" for a service's default:
-// Leafen's beside Google's, whose API leaves that to whoever reads the
-// policies.
+// Leafen's own, as the Policy API leaves that to whoever reads the policies.
 func (api *API) getEffective(response http.ResponseWriter, request *http.Request) {
 	ctx := request.Context()
 	person, err := api.person(ctx, request.URL.Query().Get("userKey"))
@@ -237,8 +236,8 @@ func (api *API) putDomains(response http.ResponseWriter, request *http.Request) 
 	writeJSON(response, http.StatusOK, allowlistedDomainsWire{Domains: append([]string{}, domains...)})
 }
 
-// Custom directories are Leafen's beside Google's, whose API has none: an
-// ID, a name and the groups whose people are found by it.
+// Custom directories are Leafen's own, as the Directory API has none: an ID, a
+// name and the groups whose people are found by it.
 
 func customResource(custom directory.CustomDirectory) customDirectoryWire {
 	return customDirectoryWire{GroupIDs: append([]string{}, custom.Groups...), ID: custom.ID, Name: custom.Name}

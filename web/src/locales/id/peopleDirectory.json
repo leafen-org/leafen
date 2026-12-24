@@ -1,18 +1,18 @@
 {
-  "unknown": "Pengguna tidak diketahui",
+  "unknown": "Pengguna tak dikenal",
   "notionUser": "Pengguna Notion {{identifier}}",
   "you": "Anda",
   "youSuffix": "Anda",
   "roles": {
-    "owner": "pemilik",
-    "admin": "admin",
-    "security_admin": "admin keamanan",
+    "owner": "Pemilik",
+    "admin": "Admin",
+    "security_admin": "Admin keamanan",
     "billing_admin": "Admin penagihan",
-    "member": "anggota",
-    "guest": "tamu"
+    "member": "Anggota",
+    "guest": "Tamu"
   },
   "statuses": {
-    "deactivated": "Dinonaktifkan"
+    "deactivated": "Nonaktif"
   },
   "avatarIcons": {
     "cat": "Kucing",
@@ -23,8 +23,8 @@
     "bird": "Burung",
     "fish": "Ikan",
     "butterfly": "Kupu-kupu",
-    "bug": "Bug",
-    "paw": "Jejak kaki",
+    "bug": "Serangga",
+    "paw": "Jejak kaki hewan",
     "feather": "Bulu",
     "flower": "Bunga",
     "tulip": "Tulip",
@@ -48,7 +48,7 @@
     "avocado": "Alpukat",
     "popcorn": "Popcorn",
     "guitar": "Gitar",
-    "note": "Nada",
+    "note": "Not musik",
     "microphone": "Mikrofon",
     "headphones": "Headphone",
     "bell": "Lonceng",
@@ -88,7 +88,7 @@
     "shrimp": "Udang",
     "crown": "Mahkota",
     "trophy": "Trofi",
-    "diamond": "Diamond",
+    "diamond": "Berlian",
     "gift": "Hadiah",
     "robot": "Robot"
   }

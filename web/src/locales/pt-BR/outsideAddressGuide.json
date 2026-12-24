@@ -7,8 +7,8 @@
       "caption": "No momento, só este computador abre o Leafen. Um celular não consegue entrar."
     },
     {
-      "title": "Entrar no Tailscale",
-      "caption": "Você entra com uma conta gratuita do Tailscale e autoriza. Não há nada para instalar."
+      "title": "Fazer login no Tailscale",
+      "caption": "Você faz login com uma conta gratuita do Tailscale e permite o acesso. Não há nada para instalar."
     },
     {
       "title": "Um endereço próprio",
@@ -16,12 +16,12 @@
     },
     {
       "title": "Abrir de qualquer lugar",
-      "caption": "Seu celular, as pessoas com quem você trabalha e apps de IA como o Claude abrem o Leafen nesse endereço."
+      "caption": "Seu celular, as pessoas com quem você trabalha e apps de IA abrem o Leafen nesse endereço."
     }
   ],
   "networkScene": {
     "title": "Só nesta rede, por enquanto",
-    "caption": "No momento, telefones e computadores na mesma rede abrem o Leafen. Fora dela, não conseguem entrar."
+    "caption": "No momento, celulares e computadores na mesma rede abrem o Leafen. Fora dela, não conseguem entrar."
   },
   "mock": {
     "pageTitle": "Primeiros passos",

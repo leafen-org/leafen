@@ -16,7 +16,7 @@ export function DriveSettings({ drive, onBack, onChange }: { drive: SharedDrive;
   const r = drive.restrictions;
   const locked = !drive.capabilities.canChangeDriveMembersOnlyRestriction;
   const writers = r.downloadRestriction?.restrictedForWriters === true;
-  // Saving, as the original's: a bar along the top, the boxes held and Done saying it saves.
+  // Saving: a bar along the top, the boxes held and Done saying it saves.
   const [busy, setBusy] = useState(false);
   const set = (patch: RestrictionsChange, said: string) => (setBusy(true), void onChange(patch, said).finally(() => setBusy(false)));
   return (
@@ -24,12 +24,9 @@ export function DriveSettings({ drive, onBack, onChange }: { drive: SharedDrive;
       title={t("drives.settingsTitle")} onBack={onBack} help={!onBack} busy={busy}
       foot={
         onBack ? undefined : (
-          <>
-            <span className="grow" />
-            <button className="share-pill filled" disabled={busy} onClick={closeDialog}>
-              {t(busy ? "drives.saving" : "drives.done")}
-            </button>
-          </>
+          <button className="share-pill filled" disabled={busy} onClick={closeDialog}>
+            {t(busy ? "drives.saving" : "drives.done")}
+          </button>
         )
       }
     >
@@ -45,7 +42,7 @@ export function DriveSettings({ drive, onBack, onChange }: { drive: SharedDrive;
         <h3>{t("drives.copyWho")}</h3>
         <Check
           checked={!writers} disabled={locked} held={busy} label={t("drives.copyContributors")}
-          // Taken from its contributors, it is taken from its viewers too: the original names all four when they could.
+          // Taken from its contributors, it is taken from its viewers too: all four are named when they could.
           onChange={(on) =>
             set({ downloadRestriction: { restrictedForWriters: !on } }, t(on ? "drives.copyWritersOn" : r.copyRequiresWriterPermission ? "drives.copyWritersOff" : "drives.copyAllOff"))}
         />
@@ -53,7 +50,7 @@ export function DriveSettings({ drive, onBack, onChange }: { drive: SharedDrive;
           checked={!writers && !r.copyRequiresWriterPermission} disabled={locked || writers} held={busy} label={t("drives.copyViewers")}
           onChange={(on) => set({ copyRequiresWriterPermission: !on }, t(on ? "drives.copyReadersOn" : "drives.copyReadersOff"))}
         />
-        {/* Who may change them, under them, as the original says it to everyone else. */}
+        {/* Who may change them, under them, said to everyone else. */}
         {locked && (
           <div className="share-note drive-settings-note">
             <Icon name="info" size={20} />

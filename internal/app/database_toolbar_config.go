@@ -100,7 +100,7 @@ func authorizeDatabaseToolbarConfig(
 		return databaseToolbarConfigAuthority{}, err
 	}
 	page, err := authorizePageBody(app, principalID, pageID, requirement)
-	if isPermissionDenied(err) {
+	if isPermissionDenied(err) && pageAccessHeld(err) == "" {
 		return databaseToolbarConfigAuthority{}, errDatabaseToolbarConfigNotFound
 	}
 	if err != nil {
@@ -137,9 +137,14 @@ func writeDatabaseToolbarConfigError(event *core.RequestEvent, err error) error 
 	); ok {
 		return storageErr
 	}
+	if answered, err := answerDecisionHeld(event, err); answered {
+		return err
+	}
 	switch {
 	case errors.Is(err, errDatabaseToolbarConfigNotFound), isPermissionDenied(err):
-		return apiError(event, http.StatusNotFound, errorCodeDatabaseToolbarConfigNotFound, "Database settings not found.")
+		return answerDatabaseChangeRefused(event, func() error {
+			return apiError(event, http.StatusNotFound, errorCodeDatabaseToolbarConfigNotFound, "Database settings not found.")
+		})
 	case errors.As(err, new(*databaseTaskFeaturesError)):
 		// Task settings a screen would never send say what they lack.
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseToolbarConfigInvalid, "Check the task settings: "+err.Error()+".")

@@ -1,66 +1,41 @@
-// "/remind", as Slack's: for oneself or a whole channel — "/remind me
-// to stretch in 2 hours", "/remind #team standup tomorrow at 9am" —, never
-// for someone else; "/remind list" lists a channel's. What it says back is
-// Slackbot's, shown to the one who typed it alone (ReminderNote.tsx).
+// "/remind": for oneself or a whole channel — "/remind me to stretch in 2
+// hours", "/remind #team standup every weekday at 9am" —, never for someone
+// else; "/remind list" lists a channel's, and one's own that come again and
+// again. When it is said to come is read by remindWhen.ts; where that isn't
+// known for sure, it asks (RemindAsk.tsx). What it says back is the messenger's
+// bot's, shown to the one who typed it alone (ReminderNote.tsx).
+import { SUPPORTED_LANGUAGES } from "@leafen/shared-web/languages";
+
+import { AT, channelTextOf } from "./channelMark";
 import { callMethod } from "./api";
 import type { LiveEvent } from "./live";
-import { clockShape, reminderClock } from "./myPrefs";
+import { reminderClock } from "./myPrefs";
 import type { Conversation } from "./Frame";
-import { messengerLanguage, type Words } from "./words";
+import type { ReminderObject } from "./remindersWire.generated";
+import { dayNamesIn } from "./remindDayNames";
+import { sayWhen } from "./remindSay";
+import { aimed, whenSaid, type When } from "./remindWhen";
+import type { Words } from "./words";
 
 /** What a reminder note shows beside its words. */
 export type ReminderNote =
-  | { kind: "set"; reminder: string; channel: string; name: string }
-  | { kind: "list"; channel: string; name: string; reminders: { id: string; text: string; time: number }[] }
-  // Slackbot's word to one alone in a channel (AloneNote.tsx).
+  // place is the channel the list of its reminders is asked for, by its name.
+  | { kind: "set"; reminder: string; channel: string; place?: string }
+  | { kind: "list"; channel: string; place?: string; reminders: ReminderObject[]; own: ReminderObject[] }
+  // When is it to come? to and name are the channel it is for, if it is for one.
+  | ({ kind: "when"; channel: string; what: string } & Aim)
+  // The bot's word to one alone in a channel (AloneNote.tsx).
   | { kind: "alone"; channel: string; name: string }
   // Someone mentioned who isn't in the channel, to add (OutsideNote.tsx).
   | { kind: "outside"; channel: string; users: string[]; thread?: string }
+  // An app mentioned that isn't, to add for the message (ts) that named it.
+  | { kind: "outsideApp"; channel: string; users: string[]; ts: string; thread?: string }
   // A share link made for other organizations, to copy again (ShareLink.tsx).
   | { kind: "shareLink"; url: string };
 
+/** The channel a reminder is for (one's own without one), and the open one's name. */
+type Aim = { to?: string; name?: string; place?: string };
 type At = { t: Words; current: Conversation | null; channels: { id: string; name: string }[] };
-
-const UNITS: [RegExp, number][] = [[/^(minute|min|분)/, 60], [/^(hour|hr|시간)/, 3600], [/^(day|일)/, 86400], [/^(week|주)/, 604800]];
-
-/** The time said at the end of a reminder's words, and the words before it;
- * null when none is said. */
-export function whenSaid(said: string, now = new Date()): { at: Date; what: string } | null {
-  const text = said.trim();
-  const after = /(?:^|\s)(?:in\s+)?(\d+|an?|one)\s*(minutes?|mins?|hours?|hrs?|days?|weeks?|분|시간|일|주)(?:\s*(?:후|뒤)에?)?$/i.exec(text);
-  if (after && (/^in\s/i.test(after[0].trim()) || /[후뒤]/.test(after[0]) || /^\d/.test(after[1]!) && /[a-z]/i.test(after[2]!))) {
-    const count = /^\d+$/.test(after[1]!) ? Number(after[1]) : 1;
-    const unit = UNITS.find(([shape]) => shape.test(after[2]!.toLowerCase()))![1];
-    return { at: new Date(now.getTime() + count * unit * 1000), what: text.slice(0, after.index).trim() };
-  }
-  const clock = /(?:^|\s)(tomorrow|내일)?\s*(?:at\s+)?(?:(오전|오후)\s*)?(\d{1,2})(?::(\d{2})|시(?:\s*(\d{1,2})분)?)?\s*(am|pm)?에?$/i.exec(text);
-  const plainDay = /(?:^|\s)(tomorrow|내일)$/i.exec(text);
-  if (clock && (clock[2] || clock[4] || clock[6] || /시/.test(clock[0]) || /\bat\s/i.test(clock[0]))) {
-    let hour = Number(clock[3]);
-    const minute = Number(clock[4] ?? clock[5] ?? 0);
-    if (hour > 23 || minute > 59) return null;
-    if (/^(pm|오후)$/i.test(clock[6] ?? clock[2] ?? "") && hour < 12) hour += 12;
-    if (/^(am|오전)$/i.test(clock[6] ?? clock[2] ?? "") && hour === 12) hour = 0;
-    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
-    if (clock[1] || at <= now) at.setDate(at.getDate() + 1);
-    return { at, what: text.slice(0, clock.index).trim() };
-  }
-  if (plainDay) {
-    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, ...reminderClock());
-    return { at, what: text.slice(0, plainDay.index).trim() };
-  }
-  return null;
-}
-
-/** A day and time as a reminder says it: "오늘 오전 7:29". */
-export function dayAndTime(t: Words, due: Date, now = new Date()): string {
-  const language = messengerLanguage();
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const day = due.toDateString() === now.toDateString() ? t("todayWord")
-    : due.toDateString() === tomorrow.toDateString() ? t("tomorrowWord")
-    : new Intl.DateTimeFormat(language, { month: "long", day: "numeric" }).format(due);
-  return t("remindDayTime", { day, time: new Intl.DateTimeFormat(language, clockShape()).format(due) });
-}
 
 // Where words for the reader alone go: the screen's own handling of live
 // events (useSlash.ts sets it), so they are drawn as the server's are.
@@ -80,12 +55,31 @@ export function sayAloneBlocks(channel: string, text: string, blocks: unknown[])
 /** Takes away a note said to the reader alone. */
 export const unsay = (ts: string) => shown?.({ type: "ephemeral_gone", ts });
 
-/** The channel's reminders to come, said as Slackbot's list. */
-export async function listReminders(t: Words, channel: string, name: string): Promise<string | null> {
-  const answer = await callMethod("reminders.list", { channel });
+/** The reminders to come in a channel (place, its name) and the reader's own
+ * that come again and again, said as the bot's list. */
+export async function listReminders(t: Words, channel: string, place?: string): Promise<string | null> {
+  const [there, mine] = await Promise.all([place === undefined ? null : callMethod("reminders.list", { channel }), callMethod("reminders.list", {})]);
+  if (there && !there.ok) return there.error;
+  if (!mine.ok) return mine.error;
+  const reminders = there?.reminders ?? [], own = mine.reminders.filter((one) => one.recurring);
+  const text = reminders.length ? t("remindInChannel") : own.length ? t("remindRepeating") : t(there ? "remindNoneHere" : "remindListHint");
+  sayAlone(channel, text, there || own.length ? { kind: "list", channel, place, reminders, own } : undefined);
+  return null;
+}
+
+/** Sets a reminder and says so in the open conversation, to its setter alone. */
+export async function setReminder(t: Words, here: string, { at, what, repeat }: When, { to, name = "", place }: Aim): Promise<string | null> {
+  const { timeZone: zone } = Intl.DateTimeFormat().resolvedOptions();
+  const answer = await callMethod("reminders.add", {
+    text: what,
+    time: String(Math.floor(at.getTime() / 1000)),
+    ...(repeat ? { recurrence: JSON.stringify({ ...repeat, zone }) } : {}),
+    ...(to ? { channel: to } : {}),
+  });
   if (!answer.ok) return answer.error;
-  const reminders = (answer.reminders as { id: string; text: string; time: number }[]) ?? [];
-  sayAlone(channel, reminders.length ? t("remindInChannel") : t("remindNoneHere"), { kind: "list", channel, name, reminders });
+  const when = sayWhen(t, at, repeat);
+  // One's own that comes once is among one's to-dos; the rest are listed, and let go, from here.
+  sayAlone(here, to ? channelTextOf(to, t("remindSetChannel", { what, channel: AT, when }), name) : t("remindSetMe", { what, when }), to || repeat ? { kind: "set", reminder: answer.reminder.id, channel: here, place } : undefined);
   return null;
 }
 
@@ -93,29 +87,20 @@ export async function listReminders(t: Words, channel: string, name: string): Pr
 export async function remind(rest: string, at: At): Promise<string | null> {
   const { t } = at;
   const here = at.current?.id ?? "";
+  const place = at.current?.kind === "channel" ? at.current.name : undefined;
   const words = rest.trim();
-  if (!words || /^help$/i.test(words)) return (sayAlone(here, t("remindHelp")), null);
-  if (/^(list|목록)$/i.test(words)) {
-    return at.current?.kind === "channel" ? listReminders(t, here, at.current.name) : (sayAlone(here, t("remindListHint")), null);
-  }
-  const [first = "", ...others] = words.split(/\s+/);
-  const body = others.join(" ");
-  // Someone else: Slack takes none for another person.
-  if (/^(<@[A-Z0-9]+(\|[^>]*)?>|@\S+)$/.test(first) && !/^@me$/i.test(first)) return (sayAlone(here, t("remindNotOthers")), null);
-  const channelID = /^<#([A-Z0-9]+)(?:\|[^>]*)?>$/.exec(first)?.[1]
-    ?? (first.startsWith("#") ? at.channels.find((one) => one.name === first.slice(1).toLowerCase())?.id : undefined);
-  const forMe = /^(me|나|나에게|@me)$/i.test(first);
-  if (!forMe && !channelID) return first.startsWith("#") ? "channel_not_found" : (sayAlone(here, t("remindHelp")), null);
-  const when = whenSaid(body);
-  if (!when || !when.what) return (sayAlone(here, t("remindNotUnderstood")), null);
-  const what = when.what.replace(/^(to|that)\s+/i, "").replace(/^["“](.*)["”]$/, "$1");
-  const args: Record<string, string> = { text: what, time: String(Math.floor(when.at.getTime() / 1000)) };
-  if (channelID) args.channel = channelID;
-  const answer = await callMethod("reminders.add", args);
-  if (!answer.ok) return answer.error;
-  const reminder = (answer.reminder as { id: string }).id;
-  const name = at.channels.find((one) => one.id === channelID)?.name ?? "";
-  const said = channelID ? t("remindSetChannel", { what, channel: name, when: dayAndTime(t, when.at) }) : t("remindSetMe", { what, when: dayAndTime(t, when.at) });
-  sayAlone(here, said, channelID ? { kind: "set", reminder, channel: channelID, name } : undefined);
-  return null;
+  if (/^(list|목록)$/i.test(words)) return listReminders(t, here, place);
+  const { whom, said } = aimed(words);
+  if (!said || /^help$/i.test(words)) return (sayAlone(here, t("remindHelp")), null);
+  // Someone else: none is taken for another person.
+  if (/^(?:<@|@)/.test(whom)) return (sayAlone(here, t("remindNotOthers")), null);
+  const to = /^<#([A-Z0-9]+)/.exec(whom)?.[1] ?? (whom ? at.channels.find((one) => one.name === whom.slice(1).toLowerCase())?.id : undefined);
+  if (whom && !to) return "channel_not_found";
+  const aim: Aim = { to, name: at.channels.find((one) => one.id === to)?.name, place };
+  // The box is empty before the words are read.
+  await new Promise((later) => setTimeout(later));
+  const plain = (what: string) => what.replace(/^(?:to|that)\s+/i, "").replace(/^["“](.*)["”]$/, "$1");
+  const when = whenSaid(said, new Date(), { clock: reminderClock(), names: () => dayNamesIn(SUPPORTED_LANGUAGES) });
+  if (!when || !plain(when.what)) return (sayAlone(here, t("remindNotUnderstood"), { kind: "when", channel: here, what: plain(said), ...aim }), null);
+  return setReminder(t, here, { ...when, what: plain(when.what) }, aim);
 }

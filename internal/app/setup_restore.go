@@ -46,6 +46,9 @@ type setupRestoreInput struct {
 	// TakeOver takes the replica over even from a server still sending to
 	// it (replica_restore_watch.go).
 	TakeOver bool `json:"takeOver"`
+	// WithoutMissing restores a replica without what it lacks
+	// (replica_restore_lacks.go).
+	WithoutMissing bool `json:"withoutMissing"`
 }
 
 type setupRestorePlace struct {
@@ -62,6 +65,9 @@ type setupRestoreResult struct {
 	// and the watch its screen follows it by (setup_restore_apart.go).
 	Watch    string                       `json:"watch,omitempty"`
 	Progress *administratorBackupProgress `json:"progress,omitempty"`
+	// A replica that isn't whole was not restored: what it lacks, for the
+	// screen to ask whether to go without.
+	Failure *setupRestoreFailure `json:"failure,omitempty"`
 }
 
 const setupRestoreChoiceReplica = "replica"
@@ -334,7 +340,7 @@ func stageSetupRestore(ctx context.Context, app core.App, input setupRestoreInpu
 	progress := startBackupProgress(app, backupProgressStoreKey, backupProgressKindRestore, "")
 	defer endBackupProgress(app, backupProgressStoreKey, progress)
 	if choice == setupRestoreChoiceReplica {
-		return stageSetupReplicaRestore(withBackupProgress(ctx, progress), app, store, place, input.secret(), input.TakeOver, work)
+		return stageSetupReplicaRestore(withBackupProgress(ctx, progress), app, store, place, input, work)
 	}
 	source, err := openScheduledBackupSnapshotWith(store, scheduledBackupRootName,
 		scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName, choice), "", input.secret())
@@ -369,11 +375,11 @@ func stageSetupRestore(ctx context.Context, app core.App, input setupRestoreInpu
 // — from a server still sending to it, only when asked to — and leaves the
 // note, as a replica restore asked for in the app does (replica_restore.go).
 func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduledBackupStore, place storedScheduledBackup,
-	secret scheduledBackupSecret, takeOver bool, work string) error {
+	input setupRestoreInput, work string) error {
 	if err := requireRestoreSwitch(app.DataDir()); err != nil {
 		return refuseSetupRestore(http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err)
 	}
-	source, err := readReplicaSource(store, secret)
+	source, err := readReplicaSource(store, input.secret())
 	if err != nil {
 		return refuseSetupRestore(http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't read the backup place.", nil)
 	}
@@ -384,7 +390,8 @@ func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduled
 		return refuseSetupRestore(http.StatusUnprocessableEntity, errorCodeReplicaUnavailable, "The backup password doesn't open this replica.", nil)
 	}
 	var watch *replicaPrimaryWatch
-	if !takeOver {
+	source.without = input.WithoutMissing
+	if !input.TakeOver {
 		watch = watchReplicaPrimary(ctx, source, "")
 	}
 	staged := filepath.Join(work, restoreStagedName)
@@ -393,6 +400,10 @@ func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduled
 	}
 	if _, _, err := source.assemble(ctx, app, staged); err != nil {
 		_ = dropRestoreFolder(staged)
+		var lacking errReplicaLacks
+		if errors.As(err, &lacking) {
+			return refuseSetupRestore(http.StatusUnprocessableEntity, errorCodeReplicaIncomplete, lacking.message(), err)
+		}
 		return setupRestoreAssembleRefusal(app, "replica-assemble", err, errorCodeReplicaUnavailable, restoreDamagedReplicaMessage)
 	}
 	backupProgressFrom(ctx).step(backupProgressStepFinishing, 0, 0)
@@ -423,6 +434,7 @@ func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduled
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: replicaRestoreName(now),
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true,
+		Without: source.lacks.project(), filesSettled: true,
 	}); err != nil {
 		_ = dropRestoreFolder(staged)
 		return refuseSetupRestore(http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err)

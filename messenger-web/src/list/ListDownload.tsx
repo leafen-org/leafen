@@ -1,7 +1,7 @@
-// A list's ⋮ › "다운로드", as Slack's window: its items put away taken too or
-// not, its items' threads and their files too or not — which a CSV has no
-// room for, so it waits for JSON then —, then JSON or CSV: the file the
-// server writes, downloaded.
+// A list's ⋮ › "다운로드", a window: its items put away taken too or not, its
+// items' threads and their files too or not — which a CSV has no room for, so
+// it waits for JSON then —, then JSON or CSV: the file the server writes,
+// downloaded.
 import { useState } from "react";
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 

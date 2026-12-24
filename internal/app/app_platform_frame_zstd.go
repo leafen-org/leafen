@@ -9,6 +9,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/keptzstd"
 )
 
@@ -55,7 +56,7 @@ func sendAppFrameKept(event *core.RequestEvent, file storedAppPackageFile, fileP
 	}
 	w, request := event.Response, event.Request
 	keptzstd.Serve(w, request, keptzstd.Kept{Open: open, Size: file.Size, Unpacked: unpacked}, file.ContentType, func(kept keptzstd.Kept) bool {
-		if !frameGzipWanted(w, request, file.ContentType, filePath) {
+		if !appframe.GzipWanted(w, request, file.ContentType, filePath) {
 			return false
 		}
 		if !file.inRow() {

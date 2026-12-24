@@ -512,7 +512,7 @@ func notionDataSourceMutationError(event *core.RequestEvent, err error) error {
 	if errors.As(err, &graphError) {
 		switch graphError.status {
 		case http.StatusBadRequest:
-			return notionPageValidationError(event, refusalMessage(graphError.message, graphError.reason))
+			return notionPageValidationError(event, refusalMessage(graphError.message, databaseSourcesWay(graphError, notionDatabaseSourcesWays)))
 		case http.StatusConflict:
 			return notionGraphConflictError(event, graphError)
 		}

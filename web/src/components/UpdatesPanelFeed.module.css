@@ -119,8 +119,13 @@
   list-style: none;
 }
 
-/* Each notification, a line below it. */
+/* Each notification, a line below it. What stands under its words — a
+   request's buttons, a run's "1개 보기", a decided line — starts where the
+   words start and ends short of the row's end, on a phone by its own two
+   (InboxRowTouch.module.css). */
 .row {
+  --words-start: 44px;
+  --words-end: 10px;
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid color-mix(in srgb, var(--border-default) 60%, var(--bg-app));
@@ -304,7 +309,7 @@
   display: flex;
   gap: 6px;
   padding-block: 0 10px;
-  padding-inline: 44px 8px;
+  padding-inline: var(--words-start) var(--words-end);
 }
 
 .requestAction {
@@ -320,7 +325,7 @@
 
 .requestAction[data-primary="true"] {
   border-color: transparent;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 
@@ -334,7 +339,7 @@
 .viewPagesActions {
   display: flex;
   padding-block: 8px 16px;
-  padding-inline: 44px 8px;
+  padding-inline: var(--words-start) var(--words-end);
 }
 
 .viewPages {
@@ -350,7 +355,7 @@
 
 .requestState {
   padding-block: 0 10px;
-  padding-inline: 44px 8px;
+  padding-inline: var(--words-start) var(--words-end);
   color: var(--text-secondary);
   font-size: 12px;
 }
@@ -361,6 +366,14 @@
   font-size: 12px;
 }
 
+/* What allowing a request opens: sentences, over its buttons. */
+.requestOpens {
+  margin-block-end: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 /* An access request under its sentence: 9px under the text, the warning box 4px round with 5/8px in,
    12/16px in the palette's yellow and 13px over the buttons; the buttons 24px,
    6px round and 6px apart, 14px/500 — the role and "승인" in a 1px line,
@@ -368,7 +381,7 @@
    the secondary color stands where the warning was. */
 .requestBlock {
   padding-block: 0 8px;
-  padding-inline: 44px 10px;
+  padding-inline: var(--words-start) var(--words-end);
 }
 
 .requestWarning {
@@ -394,6 +407,7 @@
 }
 
 .accessAction,
+.requestRole[data-access-request-role] > button,
 .requestRole [data-share-permission-root] > button {
   display: inline-flex;
   align-items: center;
@@ -413,12 +427,15 @@
   border: 1px solid var(--button-outline);
 }
 
-/* The name's trailing space and 1px keep the chevron 4px off. */
+/* The role choice, a phone's too, whose button stands here by itself as it
+   opens a sheet: the name's trailing space and 1px keep the chevron 4px off. */
+.requestRole[data-access-request-role] > button,
 .requestRole [data-share-permission-root] > button {
   gap: 1px;
   border: 1px solid var(--button-outline);
 }
 
+.requestRole[data-access-request-role] > button > svg,
 .requestRole [data-share-permission-root] > button > svg {
   width: 14px;
   height: 14px;
@@ -427,9 +444,8 @@
 
 .accessAction:hover,
 .accessAction:focus-visible,
-.requestRole [data-share-permission-root] > button:hover,
-.requestRole [data-share-permission-root] > button:focus-visible,
-.requestRole [data-share-permission-root] > button[aria-expanded="true"] {
+.requestRole[data-access-request-role] > button:is(:hover, :focus-visible, [aria-expanded="true"]),
+.requestRole [data-share-permission-root] > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: var(--bg-hover);
   color: var(--text-default);
   outline: none;
@@ -441,7 +457,7 @@
 
 .requestDecision {
   padding-block: 0 8px;
-  padding-inline: 44px 10px;
+  padding-inline: var(--words-start) var(--words-end);
   color: var(--text-secondary);
   font-size: 14px;
   line-height: 21px;

@@ -4,7 +4,9 @@
 // steps name, read once each.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { channelChoice } from "../channelMark";
 import { callMethod } from "../api";
+import type { FileInfoAnswer } from "../filesWire.generated";
 import type { Choice } from "../PeoplePicker";
 import { readFiles, type Filed } from "../readFiles";
 import { enabledGroups } from "../usergroups";
@@ -69,7 +71,7 @@ export function KnownHere(props: {
     if (!/^F[A-Z0-9]+$/.test(id) || askedFiles.current.has(id)) return;
     askedFiles.current.add(id);
     void callMethod("files.info", { file: id }).then((answer) => {
-      const file = answer.file as { title?: string; name?: string } | undefined;
+      const file = (answer as Partial<FileInfoAnswer>).file;
       if (answer.ok && file) setFileTitles((now) => ({ ...now, [id]: file.title || file.name || "" }));
       else askedFiles.current.delete(id);
     });
@@ -81,7 +83,7 @@ export function KnownHere(props: {
     asked.current.add(id);
     void callMethod("slackLists.info", { list_id: id }).then((answer) => {
       if (!answer.ok) return void asked.current.delete(id);
-      const schema = (answer.list as { list_metadata: { schema: ListColumn[] } }).list_metadata.schema;
+      const schema = answer.list.list_metadata.schema;
       setColumns((now) => ({ ...now, [id]: schema }));
     });
   }, []);
@@ -92,7 +94,7 @@ export function KnownHere(props: {
     language: props.language,
     names,
     people: [...props.people].sort((a, b) => a.name.localeCompare(b.name)),
-    channels: props.channels.map(({ id, name, placeName }) => ({ id, name: `#${name}`, place: placeName })),
+    channels: props.channels.map(({ placeName, ...one }) => ({ ...channelChoice(one), place: placeName })),
     groups: enabledGroups().map(({ id, handle }) => ({ id, name: `@${handle}` })),
     findFiles,
     fileTitles,

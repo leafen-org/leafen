@@ -1,4 +1,5 @@
 // What the preview asks of each kind's view, and what a view tells it.
+import type { HangulHeld } from "@leafen/shared-web/hangulShut";
 import { ApiError, type DriveFile } from "../api";
 import { saidOf } from "../refusals";
 
@@ -10,6 +11,8 @@ export type ViewerProps = {
   onDrawn: () => void;
   /** It can't be shown; nothing said is a kind with no view of it. */
   onFailed: (failure?: Failure) => void;
+  /** What whoever made the file holds back of it, saving it for distribution; null for nothing. */
+  onHeld?: (held: HangulHeld | null) => void;
 };
 
 /**

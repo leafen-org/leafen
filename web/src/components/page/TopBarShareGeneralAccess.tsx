@@ -24,6 +24,7 @@ import { useTeamspaceRowTips } from "./TopBarShareTeamspace";
 import { nameInitial } from "@/lib/nameInitial";
 import { usePeopleDatabaseName } from "@/lib/peopleDatabaseName";
 import { dimmedRowTip, type DimmedRowTip } from "@/lib/dimmedRowTips";
+import { labelled } from "@/lib/sentenceGap";
 
 /** A row of general access, and a choice in its menu. */
 type GeneralRow = "invited" | "workspace" | "web";
@@ -203,7 +204,7 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
       {rows.map(row =><div key={row} className={phoneCss.general} data-share-general-access={row}>
         {readOnly ? <span className={phoneCss.generalButton}>{tileOf(row)}{textOf(row, false)}</span>
           : <button type="button" className={phoneCss.generalButton} disabled={disabled} aria-haspopup="dialog" aria-expanded={choosing === row}
-            aria-label={`${t("generalAccessMenu")}: ${labelOf(row)}`} onClick={() => setChoosing(row)}>
+            aria-label={labelled(t("generalAccessMenu"), labelOf(row))} onClick={() => setChoosing(row)}>
             {tileOf(row)}{textOf(row, true)}
           </button>}
         {touchPickerOf(row)}
@@ -261,7 +262,7 @@ function GeneralAccessRow({ row, label, mark, readOnly, disabled, waitingNote, c
   return <div className={access.generalRow} data-share-tip-row data-share-general-access={row}>
     <span className={access.generalIcon}>{mark}</span>
     {readOnly ? <ShareTipped tip={tip}><span className={access.generalPlain}>{label}</span></ShareTipped>
-      : <ShareTipped tip={tip}><button {...buttonProps} ref={trigger} className={access.generalButton} aria-label={`${t("generalAccessMenu")}: ${label}`}
+      : <ShareTipped tip={tip}><button {...buttonProps} ref={trigger} className={access.generalButton} aria-label={labelled(t("generalAccessMenu"), label)}
         data-waiting-note={waitingNote}>
         <span>{label}</span><ChevronDown size="small" aria-hidden="true" />
       </button></ShareTipped>}

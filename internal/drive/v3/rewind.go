@@ -4,34 +4,77 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// Restoring file versions across My Drive, as the original's page of that
-// name: every change to the content of the person's files in the last 25
-// days, newest first and counted by the day, and a time picked in them to go
-// back to — each file that changed after it gets the version it had then as
-// its newest. Nothing is lost by it: what the files were just before stays
-// among their versions, and going back again is the same press. These are
-// Leafen's own addresses; Google's API has none for it.
+// Restoring file versions across the drive: every change of the last 25 days
+// that a person may take back, to a file's content or its name — their own to
+// any file they may edit, theirs, another's or a shared drive's, and others'
+// to the files of their My Drive —, newest first and counted by the day, and a
+// time picked in them to go back to: each file changed so since gets the
+// version it had then as its newest, and the name it had then, whoever else
+// changed it since. What only others changed in another's file or a shared
+// drive's isn't theirs to take back. Nothing is lost by it: what the files were
+// just before stays among their versions and in their history, and going back
+// again is the same press. These are Leafen's own addresses; the Drive API has
+// none for it.
 
 // rewindRoutes are the page's.
 func (api *API) rewindRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
 	handle(versionsListHTTPMethod+" "+versionsListPath, api.listChanged)
 	handle(versionsDaysHTTPMethod+" "+versionsDaysPath, api.countChanged)
+	handle(versionsReachHTTPMethod+" "+versionsReachPath, api.reachOfRestore)
 	handle(versionsRestoreHTTPMethod+" "+versionsRestorePath, api.restoreTo)
 }
 
 // rewindKept is how far back a person may go.
 const rewindKept = 25 * 24 * time.Hour
 
-// changedOfMine are the versions r that took another's place in the person's
-// (?1) files f of My Drive, from a time (?2) until another (?3): from their
-// files one did after the first, and each one's own versions between.
-const changedOfMine = ` FROM files f INDEXED BY files_owner_replaced CROSS JOIN revisions r INDEXED BY revisions_replacing ON r.file_id = f.id
-	WHERE f.owner_id = ?1 AND f.replaced_time >= ?2 AND f.drive_id IS NULL AND f.trashed = 0 AND r.replaces = 1 AND r.received_time >= ?2 AND r.received_time < ?3`
+// changesTaken are the changes a person (?1) may take back, from a time (?2)
+// until another (?3) — the one place that says which: the page lists and
+// counts them, and going back takes back the files they are to. Each is a
+// version that took another's place or a rename: its place among those of one
+// moment (n), the version, when, how it was made, the file with whose it is,
+// the name it had, or was given, by whom, and the name before a rename. First
+// theirs, found by who made them, but for files they may not edit now (?4,
+// notMine); then others' to the files of their My Drive, found from their
+// files changed lately.
+const changesTaken = `(SELECT ` + versionTaken + ` FROM revisions r INDEXED BY revisions_replacing_by CROSS JOIN files f ON f.id = r.file_id
+		WHERE r.last_modifying_user_id = ?1 AND r.replaces = 1 AND r.received_time >= ?2 AND r.received_time < ?3
+		AND f.trashed = 0 AND f.id NOT IN (SELECT value FROM json_each(?4))
+	UNION ALL SELECT ` + renameTaken + ` FROM activities a INDEXED BY activities_renames_by CROSS JOIN files f ON f.id = a.file_id
+		WHERE a.actor_id = ?1 AND a.action = 'rename' AND a.time >= ?2 AND a.time < ?3
+		AND f.trashed = 0 AND f.id NOT IN (SELECT value FROM json_each(?4))
+	UNION ALL SELECT ` + versionTaken + ` FROM files f INDEXED BY files_owner_replaced CROSS JOIN revisions r INDEXED BY revisions_replacing ON r.file_id = f.id
+		WHERE f.owner_id = ?1 AND f.replaced_time >= ?2 AND f.drive_id IS NULL AND f.trashed = 0
+		AND r.replaces = 1 AND r.received_time >= ?2 AND r.received_time < ?3 AND r.last_modifying_user_id IS NOT ?1
+	UNION ALL SELECT ` + renameTaken + ` FROM files f INDEXED BY files_owner_renamed CROSS JOIN activities a INDEXED BY activities_file ON a.file_id = f.id
+		WHERE f.owner_id = ?1 AND f.renamed_time >= ?2 AND f.drive_id IS NULL AND f.trashed = 0
+		AND a.action = 'rename' AND a.time >= ?2 AND a.time < ?3 AND a.actor_id IS NOT ?1)`
+
+const (
+	versionTaken = `r.rowid * 2 AS n, r.id AS version, r.received_time AS at, r.save_kind AS kind, f.id AS file_id, f.owner_id AS owner,
+		f.name AS name, f.mime_type AS mime_type, COALESCE(r.last_modifying_user_id, '') AS who, NULL AS was`
+	renameTaken = `a.id * 2 + 1 AS n, '' AS version, a.time AS at, '' AS kind, f.id AS file_id, f.owner_id AS owner,
+		COALESCE(json_extract(a.detail, '$.newTitle'), f.name) AS name, f.mime_type AS mime_type, COALESCE(a.actor_id, '') AS who,
+		COALESCE(json_extract(a.detail, '$.oldTitle'), '') AS was`
+)
+
+// notMine are the files the person changed from a time until another that
+// aren't theirs and that they may not edit now, as a list for changesTaken:
+// such a file is neither listed — its name may have changed since they could
+// see it — nor taken back.
+func (api *API) notMine(ctx context.Context, q querier, person member, from, until string) (string, error) {
+	others, err := idsOf(ctx, q, `SELECT DISTINCT file_id FROM `+changesTaken+` WHERE owner IS NOT ?1`, person.UserID, from, until, "[]")
+	if err != nil {
+		return "", err
+	}
+	shut, err := api.rolesOf(q, person).less(ctx, others, "writer")
+	return listed(shut), err
+}
 
 // rewindTime reads a time a request names, within the days kept.
 func rewindTime(text string, missing time.Time) (string, error) {
@@ -58,26 +101,45 @@ func (api *API) countChanged(response http.ResponseWriter, request *http.Request
 		writeInvalid(response, "Give 2 to 40 times, one after another from the newest.")
 		return
 	}
-	counts := []int{}
-	for at := 1; at < len(times); at++ {
-		until, err := rewindTime(times[at-1], time.Now())
-		from, failed := rewindTime(times[at], time.Now())
-		if err = errors.Join(err, failed); err != nil {
+	cuts := make([]string, len(times))
+	for at, given := range times {
+		cut, err := rewindTime(given, time.Now())
+		if err != nil {
 			writeFailure(response, err)
 			return
 		}
-		var count int
-		if err := api.store.DB().QueryRowContext(request.Context(), `SELECT COUNT(*)`+changedOfMine, person.UserID, from, until).Scan(&count); err != nil {
-			writeBackendError(response)
+		cuts[at] = cut
+	}
+	ctx, db := request.Context(), api.store.DB()
+	shut, err := api.notMine(ctx, db, person, slices.Min(cuts), slices.Max(cuts))
+	if err != nil {
+		writeBackendError(response, err)
+		return
+	}
+	counts := make([]int, len(cuts)-1)
+	for at := range counts {
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+changesTaken,
+			person.UserID, cuts[at+1], cuts[at], shut).Scan(&counts[at]); err != nil {
+			writeBackendError(response, err)
 			return
 		}
-		counts = append(counts, count)
 	}
-	writeJSON(response, http.StatusOK, written(versionCountsWire{Counts: counts}))
+	writeJSON(response, http.StatusOK, written(versionCountsWire{Counts: counts, Restoring: api.rewinds.since(person.UserID)}))
 }
 
+// changesBetween are the changes a person may take back between two times,
+// newest first from a page's start (?5, ?6) on and as many as asked (?7), each
+// with the file's name just after it and who made it. The name a version came
+// under is the one the first rename after it took away.
+const changesBetween = `SELECT c.n, c.version, c.at, c.kind, c.file_id,
+	CASE WHEN c.was IS NULL THEN COALESCE((SELECT json_extract(b.detail, '$.oldTitle') FROM activities b INDEXED BY activities_file
+		WHERE b.file_id = c.file_id AND b.action = 'rename' AND b.time > c.at ORDER BY b.time, b.id LIMIT 1), c.name) ELSE c.name END,
+	c.mime_type, c.who, COALESCE(m.display_name, ''), COALESCE(m.email_address, ''), COALESCE(c.was, '')
+	FROM (SELECT * FROM ` + changesTaken + ` WHERE ?5 = '' OR at < ?5 OR at = ?5 AND n < ?6 ORDER BY at DESC, n DESC LIMIT ?7) c
+	LEFT JOIN members m ON m.user_id = c.who ORDER BY c.at DESC, c.n DESC`
+
 // listChanged lists the changes between two times (from, until), newest
-// first: when, to which file and by whom.
+// first: when, to which file and by whom, and a rename's name before.
 func (api *API) listChanged(response http.ResponseWriter, request *http.Request, person member) {
 	size, ok := pageSizeOf(response, request, 100)
 	if !ok {
@@ -101,13 +163,14 @@ func (api *API) listChanged(response http.ResponseWriter, request *http.Request,
 		token = at
 	}
 	ctx := request.Context()
-	rows, err := api.store.DB().QueryContext(ctx, `SELECT r.rowid, r.id, r.received_time, r.save_kind, f.id, f.name, f.mime_type,
-		COALESCE(r.last_modifying_user_id, ''), COALESCE(m.display_name, ''), COALESCE(m.email_address, '')`+
-		strings.Replace(changedOfMine, "WHERE", "LEFT JOIN members m ON m.user_id = r.last_modifying_user_id WHERE", 1)+`
-		AND (?4 = '' OR r.received_time < ?4 OR r.received_time = ?4 AND r.rowid < ?5) ORDER BY r.received_time DESC, r.rowid DESC LIMIT ?6`,
-		person.UserID, from, until, token, row, size+1)
+	shut, err := api.notMine(ctx, api.store.DB(), person, from, until)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
+		return
+	}
+	rows, err := api.store.DB().QueryContext(ctx, changesBetween, person.UserID, from, until, shut, token, row, size+1)
+	if err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	defer rows.Close()
@@ -118,120 +181,18 @@ func (api *API) listChanged(response http.ResponseWriter, request *http.Request,
 			break
 		}
 		var number int64
-		var id, when, kind, fileID, name, mimeType, who, display, email string
-		if err := rows.Scan(&number, &id, &when, &kind, &fileID, &name, &mimeType, &who, &display, &email); err != nil {
-			writeBackendError(response)
+		var id, when, kind, fileID, name, mimeType, who, display, email, was string
+		if err := rows.Scan(&number, &id, &when, &kind, &fileID, &name, &mimeType, &who, &display, &email, &was); err != nil {
+			writeBackendError(response, err)
 			return
 		}
 		last = when + "|" + strconv.FormatInt(number, 10)
-		answer.Changes = append(answer.Changes, versionChangeWire{Time: when, RevisionID: id, SaveKind: kind,
+		answer.Changes = append(answer.Changes, versionChangeWire{Time: when, RevisionID: id, SaveKind: kind, RenamedFrom: was,
 			File: versionChangeFileWire{ID: fileID, Name: name, MimeType: mimeType}, User: user(who, display, email, person)})
 	}
-	if rows.Err() != nil {
-		writeBackendError(response)
+	if err := rows.Err(); err != nil {
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, written(answer))
-}
-
-// rewindTurn and rewindMost are how many files one write of a restore takes
-// back: the fewest while others wait for the drive, and the most alone.
-const (
-	rewindTurn = 20
-	rewindMost = 400
-)
-
-// restoreTo takes the person's files of My Drive back to a time: every one
-// whose content changed after it and that had a version then. One locked
-// stays as it is and is counted apart, as does one made after the time. The
-// answer's undoTime, gone back to in turn, puts back what each held.
-func (api *API) restoreTo(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted versionRestoreWire
-	if err := readJSON(request.Body, &wanted); err != nil {
-		writeUnreadJSON(response, err)
-		return
-	}
-	if wanted.Time == "" {
-		writeInvalid(response, "Give time, an RFC 3339 time within the last 25 days.")
-		return
-	}
-	at, err := rewindTime(wanted.Time, time.Time{})
-	if err != nil {
-		writeFailure(response, err)
-		return
-	}
-	ctx := request.Context()
-	if values, err := api.directory.SettingFor(ctx, person.UserID, fileRestoration); err != nil {
-		writeBackendError(response)
-		return
-	} else if !values.Flag("allowVersionRestore") {
-		writeForbidden(response, "domainPolicy", "The organization's administrator has turned off restoring file versions for this user.")
-		return
-	}
-	db := api.store.DB()
-	undo := Now()
-	ids, err := idsOf(ctx, db, `SELECT DISTINCT r.file_id`+changedOfMine+` ORDER BY r.file_id`, person.UserID, at, Now()+"~")
-	if err != nil {
-		writeBackendError(response)
-		return
-	}
-	restored, locked := 0, 0
-	turns := newPace(ctx, db, &api.requests, rewindTurn, rewindMost)
-	for start := 0; start < len(ids); {
-		if start > 0 {
-			if err := turns.next(ctx); err != nil {
-				return
-			}
-		}
-		end := min(start+turns.size(), len(ids))
-		back, kept, err := api.rewind(ctx, person, ids[start:end], at)
-		if err != nil {
-			writeFailure(response, err)
-			return
-		}
-		restored, locked, start = restored+back, locked+kept, end
-	}
-	writeJSON(response, http.StatusOK, written(versionRestoredWire{Restored: restored, Locked: locked, UndoTime: undo}))
-}
-
-// rewind gives files the version each had at a time as their newest, in one
-// write, and says how many it did and how many are locked.
-func (api *API) rewind(ctx context.Context, person member, ids []string, at string) (restored, locked int, err error) {
-	tx, err := api.store.DB().BeginTx(ctx, nil)
-	if err != nil {
-		return 0, 0, err
-	}
-	defer tx.Rollback()
-	for _, id := range ids {
-		item, role, err := api.find(ctx, tx, person, id, "writer")
-		if errors.Is(err, errNotFound) || errors.Is(err, errInsufficient) {
-			continue
-		}
-		if err != nil {
-			return 0, 0, err
-		}
-		if held, _ := item.locked(); held {
-			locked++
-			continue
-		}
-		then, err := idsOf(ctx, tx, `SELECT id FROM revisions WHERE file_id = ? AND received_time < ? ORDER BY received_time DESC, rowid DESC LIMIT 1`, id, at)
-		if err != nil {
-			return 0, 0, err
-		}
-		if len(then) == 0 || then[0] == item.HeadRevision.String {
-			continue
-		}
-		r, err := scanRevision(tx.QueryRowContext(ctx, revisionSelect+` WHERE r.id = ?`, then[0]))
-		if err != nil {
-			return 0, 0, err
-		}
-		_, same, err := api.saveFromEditor(ctx, tx, person, item, role, r.content(r.mimeType), r.mimeType, restoredKind)
-		if err != nil {
-			return 0, 0, err
-		}
-		if !same {
-			restored++
-		}
-	}
-	return restored, locked, tx.Commit()
 }

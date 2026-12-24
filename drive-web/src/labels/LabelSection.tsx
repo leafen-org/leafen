@@ -9,19 +9,22 @@ import { edited, fileEdits } from "../files/shown";
 import { initials } from "../format";
 import { language, t } from "../i18n";
 import { Icon } from "../icons";
+import { heldByNone } from "../shell/keyboardPlace";
 import { useDrive } from "../state";
-import { EditLabel, LabelWarning } from "./ApplyLabels";
+import { EditLabel, LabelWarning, putOn } from "./ApplyLabels";
 import { Badge } from "./chips";
 import { LabelPicker } from "./LabelPicker";
-import { fieldsShown, heldOf, kindOf, labelsApi, lacks, shownOf, toggleLabelSection, useLabels, useLabelSection, type Field, type FieldValues, type FileLabel, type Label } from "./labelsApi";
+import {
+  fieldsShown, heldOf, kindOf, labelSectionShown, labelsApi, lacks, shownOf, toggleLabelSection, useLabels, useLabelSection, type Field, type FieldValues, type FileLabel, type Label,
+} from "./labelsApi";
 
 export function LabelSection({ file }: { file: DriveFile }) {
   const labels = useLabels();
   const { open, asked } = useLabelSection();
   const box = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (asked) box.current?.scrollIntoView({ block: "start" });
-  }, [asked, file.id]);
+  const show = () => box.current?.scrollIntoView({ block: "start" });
+  const wanted = asked === file.id && Boolean(labels?.length);
+  useEffect(() => void (wanted && show()), [wanted]);
   if (!labels?.length) return null;
   return (
     <section className="detail-part" ref={box}>
@@ -32,7 +35,7 @@ export function LabelSection({ file }: { file: DriveFile }) {
       </button>
       {open && (
         <div className="detail-inside label-cards">
-          <LabelCards file={file} labels={labels} />
+          <LabelCards key={file.id} file={file} labels={labels} onRead={wanted ? () => (show(), labelSectionShown()) : undefined} />
         </div>
       )}
     </section>
@@ -50,15 +53,20 @@ export function LabelPanel({ file, onClose }: { file: DriveFile; onClose: () => 
           <Icon name="close" size={18} />
         </button>
       </div>
-      {labels && <LabelCards file={file} labels={labels} />}
+      {labels && <LabelCards key={file.id} file={file} labels={labels} />}
     </aside>
   );
 }
 
-function LabelCards({ file, labels }: { file: DriveFile; labels: Label[] }) {
-  const { openDialog, tick, refresh, fail } = useDrive();
+function LabelCards({ file, labels, onRead }: {
+  file: DriveFile; labels: Label[];
+  /** The section was asked for: once its labels are read the keyboard comes to the button that puts one on, and this is told. */
+  onRead?: () => void;
+}) {
+  const { dialog, openDialog, tick, refresh, fail } = useDrive();
   const [carried, setCarried] = useState<FileLabel[] | null>(null);
   const [adding, setAdding] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     let live = true;
     labelsApi.onFile(file.id).then((read) => live && setCarried(read), () => live && setCarried([]));
@@ -73,24 +81,42 @@ function LabelCards({ file, labels }: { file: DriveFile; labels: Label[] }) {
   const may = file.capabilities?.canModifyLabels === true;
   const shown = shownOf(carried ?? undefined, labels);
   const left = labels.filter((label) => label.appliedCapabilities.canApply && !shown.some((each) => each.label.id === label.id));
+  useEffect(() => {
+    if (!onRead || carried === null) return;
+    // Where none may be put on, the button takes no key: the section's head has it.
+    (button.current?.disabled === false ? button.current : button.current?.closest("section")?.querySelector<HTMLElement>(".detail-head"))?.focus({ preventScroll: true });
+    onRead();
+  }, [onRead, carried]);
+  // A label taken off takes the button that asked for it: once its question closes, the keyboard is on the one that puts one on.
+  const count = useRef(0);
+  const taken = useRef(false);
+  useEffect(() => {
+    taken.current ||= shown.length < count.current;
+    count.current = shown.length;
+    if (!taken.current || dialog) return;
+    taken.current = false;
+    window.setTimeout(() => heldByNone() && button.current?.focus({ preventScroll: true }));
+  }, [shown.length, dialog]);
   const add = async (label: Label) => {
     setAdding(false);
-    try {
-      const { modifiedLabels } = await labelsApi.modify(file.id, [{ labelId: label.id }]);
-      refresh();
-      if (fieldsShown(label).length) openDialog(<EditLabel file={file} label={label} on={modifiedLabels[0]} />);
-    } catch (error) {
-      fail(error);
-    }
+    const { done, failed } = await putOn([whole], label, [], {}, refresh);
+    if (failed.length) return fail(failed[0].error);
+    if (fieldsShown(label).length) openDialog(<EditLabel file={file} label={label} on={done[0].result.modifiedLabels[0]} />);
   };
   return (
     <>
       {adding ? (
         <LabelPicker labels={left} onPick={(label) => void add(label)} onLeave={() => setAdding(false)} />
       ) : (
-        <button className="outline-button label-add" disabled={!may || carried === null || !left.length} onClick={() => setAdding(true)}>
+        <button ref={button} className="outline-button label-add" disabled={!may || carried === null || !left.length} onClick={() => setAdding(true)}>
           <Icon name="plus" size={20} /> {t("labels.apply")}
         </button>
+      )}
+      {carried !== null && !shown.length && (
+        <p className="label-none">
+          {t("labels.noneYet")}
+          <span>{t("labels.whatFor")}</span>
+        </p>
       )}
       {shown.map(({ label, on }) => (
         <LabelCard key={label.id} file={whole} label={label} on={on} may={may} />
@@ -151,7 +177,7 @@ function RemoveLabel({ file, label }: { file: DriveFile; label: Label }) {
   const { refresh, fail } = useDrive();
   const without = { id: file.id, labelInfo: { labels: file.labelInfo?.labels.filter((each) => each.id !== label.id) ?? [] } };
   const remove = () => void eachShown([file], () => without, () => labelsApi.modify(file.id, [{ labelId: label.id, removeLabel: true }]), { refused: refresh })
-    .then(({ failed }) => (failed.length ? fail(failed[0].error) : refresh()));
+    .then(({ failed }) => failed.length && fail(failed[0].error));
   return (
     <ConfirmDialog danger title={t("labels.removeAsk", { name: label.properties.title })} action={t("labels.remove")} onConfirm={remove}>
       {t("labels.removeWhat")}
@@ -175,14 +201,17 @@ function ShownValue({ field, values }: { field: Field; values: FieldValues | und
     case "user":
       return (
         <>
-          {values?.user?.map((person) => (
-            <span key={person.emailAddress} className="label-person" title={person.emailAddress}>
-              <span className="avatar small" aria-hidden>
-                {initials(person.displayName || person.emailAddress)}
+          {values?.user?.map((person) => {
+            const name = person.displayName || person.emailAddress || t("people.unknown");
+            return (
+              <span key={person.permissionId} className="label-person" title={person.emailAddress || undefined}>
+                <span className="avatar small" aria-hidden>
+                  {initials(name)}
+                </span>
+                {name}
               </span>
-              {person.displayName || person.emailAddress}
-            </span>
-          ))}
+            );
+          })}
         </>
       );
     case "date":

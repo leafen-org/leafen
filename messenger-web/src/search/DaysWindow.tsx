@@ -1,8 +1,8 @@
-// The days a search or the Huddles view keeps to, put in by hand, as Slack's
-// window: the day typed in a field (an example of today's shape in it) over a
-// month that is always open — one day, those before or after it, or, two
-// fields over two months side by side, from one day to another. Days still to
-// come can't be picked, and for "after" only up to yesterday.
+// The days a search or the Huddles view keeps to, put in by hand, a window: the
+// day typed in a field (an example of today's shape in it) over a month that is
+// always open — one day, those before or after it, or, two fields over two
+// months side by side, from one day to another. Days still to come can't be
+// picked, and for "after" only up to yesterday.
 import { useState } from "react";
 
 import { MonthPicker, readDay, startOfDay } from "../Calendar";

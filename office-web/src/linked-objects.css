@@ -1,4 +1,4 @@
-/* Tools › Linked objects (LinkedObjects.tsx), as the original's side sheet: cards 72 high rounded 12, Update in blue, Update all at the foot. */
+/* Tools › Linked objects (LinkedObjects.tsx), a side sheet: cards 72 high rounded 12, Update in blue, Update all at the foot. */
 .linked-objects { display: flex; flex-direction: column; }
 .linked-list { display: grid; gap: 8px; align-content: start; }
 .linked-card { display: flex; align-items: center; gap: 12px; min-block-size: 72px; padding-block: 8px; padding-inline: 16px 8px; border-radius: 12px; background: var(--home-strip); cursor: pointer; }
@@ -14,3 +14,5 @@
 .linked-none h3 { margin: 0; color: var(--text); font-size: 16px; font-weight: 500; line-height: 24px; }
 .linked-none p { margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
 .linked-none a { margin-block-start: 24px; color: var(--accent); font-size: 14px; font-weight: 500; }
+/* A finding of the accessibility check (AccessPanel.tsx) is read whole. */
+.check-words { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }

@@ -1,16 +1,20 @@
-// A list's ⋮, as Slack's: saving it for later and making it a to-do; its
-// details, its link, a copy (opened at once), its versions, downloading it (its window), a
-// template of it, the items put away (the list turned to them, ListArchived.tsx); and deleting it.
+// A list's ⋮: its link, downloading it (its window) and its details; saving
+// it for later and making it a to-do; a copy (opened at once) and a template
+// of it, its versions, the items put away (the list turned to them,
+// ListArchived.tsx); and deleting it.
 // The windows these open, and sharing it, are ListWindows.
 import { useState } from "react";
 
-import { act, acted } from "../act";
-import { Confirm } from "../Confirm";
+import { acted } from "../act";
+import { GivenDeleteAsk } from "../canvas/DeleteAsk";
 import { GivenShare } from "../GivenShare";
+import { useFrontline } from "../guest";
 import * as I from "../icons";
 import { broadcast } from "../liveBus";
+import { MenuParts } from "../MenuParts";
 import { isFileSaved } from "../SavedFiles";
-import type { Word } from "../words";
+import { startFrom } from "../TemplateHead";
+import { asName, type Word } from "../words";
 import { useList } from "./Cell";
 import { ListDownload } from "./ListDownload";
 import { ListVersions } from "./ListVersions";
@@ -24,7 +28,7 @@ export function ListMenu(props: { data: ListData; edits: ListEdits; onWhat: (wha
   const list = useList();
   const { t } = list;
   const { info } = props.data;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), frontline = useFrontline();
   const template = info.list_metadata.is_template;
   const item = (word: Word, run: () => void, Icon?: typeof I.Plus, danger = false) => (
     <button type="button" role="menuitem" className={danger ? "m-danger" : undefined} onClick={() => (setOpen(false), run())}>
@@ -32,9 +36,9 @@ export function ListMenu(props: { data: ListData; edits: ListEdits; onWhat: (wha
       <span>{t(word)}</span>
     </button>
   );
-  // Slack's copy is made at once, its items with it, and opened.
+  // The copy is made at once, its items with it, and opened.
   const copy = async () => {
-    const made = await acted("slackLists.create", { name: t("copyOf", { name: info.title || t("untitled") }), copy_from_list_id: info.id, include_copied_list_records: "true" });
+    const made = await acted("slackLists.create", { name: asName(t("copyOf", { name: info.title || t("untitled") })), copy_from_list_id: info.id, include_copied_list_records: "true" });
     if (made.ok) broadcast({ type: "open_list", file: String(made.list_id) });
   };
   return (
@@ -44,23 +48,22 @@ export function ListMenu(props: { data: ListData; edits: ListEdits; onWhat: (wha
         <>
           <div className="m-menu-catch" role="presentation" onClick={() => setOpen(false)} />
           <div className="m-menu m-canvas-menu m-list-menu" role="menu">
-            {item(isFileSaved(props.data.info.id) ? "removeFromSaved" : "addToSaved", props.onSave, I.Bookmark)}
-            {item("addTodo", props.onTodo, I.CheckCircle)}
-            <div className="m-menu-line" role="separator" />
-            {item("detailsWord", props.onDetails)}
-            {item("copyListLink", () => broadcast({ type: "copy_list_link", file: info.id }))}
-            {item("makeCopy", () => void copy())}
-            {item("seeVersions", () => props.onWhat("versions"))}
-            {item("download", () => props.onWhat("download"))}
-            {list.writes && item(template ? "notTemplate" : "makeTemplate", () => void props.edits.edit({ template: String(!template) }))}
-            {item("seeArchived", () => props.onWhat("archived"))}
-            {/* Without the column that tracks it, task tracking is begun here. */}
-            {list.writes && !info.list_metadata.todo_mode && item("tasksOn", () => void props.edits.edit({ todo_mode: "true" }))}
-            {/* Slack's own part, its mark before it. */}
-            {props.onSplit && <div className="m-menu-line" role="separator" />}
-            {props.onSplit && item("openInSplit", props.onSplit, I.SidePane)}
-            {info.access === "owner" && <div className="m-menu-line" role="separator" />}
-            {info.access === "owner" && item("deleteList", () => props.onWhat("delete"), undefined, true)}
+            <MenuParts t={t} menu="given" rows={{
+              "copy-link": item("copyListLink", () => broadcast({ type: "copy_list_link", file: info.id })),
+              download: item("download", () => props.onWhat("download")),
+              details: item("detailsWord", props.onDetails),
+              split: props.onSplit && item("openInSplit", props.onSplit, I.SidePane),
+              save: item(isFileSaved(props.data.info.id) ? "removeFromSaved" : "addToSaved", props.onSave, I.Bookmark),
+              todo: item("addTodo", props.onTodo, I.CheckCircle),
+              // Without the column that tracks it, task tracking is begun here.
+              tasks: list.writes && !info.list_metadata.todo_mode && item("tasksOn", () => void props.edits.edit({ todo_mode: "true" })),
+              start: template && !frontline && item("useTemplate", () => void startFrom(t, "list", info.id)),
+              duplicate: item("makeCopy", () => void copy()),
+              template: list.writes && item(template ? "notTemplate" : "makeTemplate", () => void props.edits.edit({ template: String(!template) })),
+              versions: item("seeVersions", () => props.onWhat("versions")),
+              archived: item("seeArchived", () => props.onWhat("archived")),
+              delete: info.access === "owner" && item("deleteList", () => props.onWhat("delete"), undefined, true),
+            }} />
           </div>
         </>
       )}
@@ -93,7 +96,7 @@ export function ListWindows(props: { data: ListData; edits: ListEdits; what: Lis
     case "download":
       return <ListDownload id={info.id} title={info.title} onClose={props.onClose} />;
     case "delete":
-      return <Confirm t={t} title={t("deleteListConfirm")} help={t("deleteListHelp")} yes={t("delete")} danger onClose={props.onClose} onYes={() => (props.onClose(), void act("slackLists.delete", { list_id: info.id }))} />;
+      return <GivenDeleteAsk t={t} kind="list" id={info.id} title={info.title} owner={info.user ?? ""} created={info.created} me={list.me} names={list.named.users} onClose={props.onClose} />;
   }
   return null;
 }

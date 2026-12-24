@@ -1,12 +1,14 @@
 import type { NativeNotionMigration } from "../../notionImportWire.generated";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Session } from "../../types";
 import { NotionImportAgentFirst, type NotionEntryPhase } from "./NotionImportAgentFirst";
 import { NotionFailureLine } from "./NotionFailureLine";
 import { NotionMigrationApprove, NotionMigrationDraftView } from "./NotionMigrationDraftView";
+import { keepNotionTokenStep, letGoNotionTokenStep } from "./notionTokenStepKept";
 import { useNotionMigrationDraft } from "./useNotionMigrationDraft";
+import { notionMigrationHasRoot, notionMigrationRootNames, useNotionRootsMoved } from "./useNotionRootsMoved";
 import { useNotionTokenStoppedRun } from "./useNotionTokenStoppedRun";
 import { UploadProgressBar } from "./UploadProgressBar";
 import { NotionMigrationTimeLeft } from "./NotionMigrationTimeLeft";
@@ -16,7 +18,7 @@ import { notionMigrationRunProgress } from "../../lib/notionMigrationProgress";
 import { userErrorText } from "../../lib/settingsErrors";
 import {
   notionImportJobGoing,
-  type NotionImportArrival,
+  type NotionImportCame,
   type NotionImportController,
   type NotionImportStep,
 } from "./useNotionImportController";
@@ -33,15 +35,18 @@ type NotionImportPanelProps = {
    * How the window was come to: by the link an agent gives for the token
    * ("agent", `import_screen`), to put a new token in for a run Notion
    * stopped ("token"), back at the token's step by hand ("direct"), or from
-   * Leafen's own entries.
+   * Leafen's own entries; `again`, at the token's step it was left at.
    */
-  arrival?: NotionImportArrival;
+  came?: NotionImportCame;
 };
 
 // Notion's page for making a connection's token, its developer tools'
 // "Developer connections" (notion.so/profile/integrations goes there),
 // the page the guide's first scene opens.
 const notionTokenPageUrl = "https://app.notion.com/developers/connections";
+
+// Come to from Leafen's own entries.
+const ownEntry: NotionImportCame = { arrival: "", again: false };
 
 const steps: Array<{
   id: NotionImportStep;
@@ -63,9 +68,10 @@ const steps: Array<{
  * and the agent's link.
  */
 export function NotionImportPanel({
-  controller, session, workspaceId, arrival = "",
+  controller, session, workspaceId, came = ownEntry,
 }: NotionImportPanelProps) {
   const { t } = useTranslation(["importDialog", "common"]);
+  const { arrival, again } = came;
   const {
     busy,
     capabilities,
@@ -95,13 +101,30 @@ export function NotionImportPanel({
   const saved = connection ?? savedConnection;
   // A saved connection whose token Notion no longer takes asks for a new one in its place.
   const rejected = !connection && savedConnectionRejected;
-  // By hand ("직접 가져오기", small at the start's foot) or the agent's way.
-  const [direct, setDirect] = useState(arrival === "token" || arrival === "direct");
+  // At the start, which hands the move to an agent; at the token an agent
+  // asked for; or by hand ("직접 가져오기", small at the start's foot): as it
+  // was come to until the person chooses here. Opened again for a token that
+  // came another way meanwhile, it is at its start.
+  const [chosen, setChosen] = useState<"start" | "direct" | null>(null);
+  const tokenCame = again && !connection && Boolean(savedConnection) && !savedConnectionRejected;
+  const way = chosen ?? (arrival === "" || tokenCame ? "start" : arrival === "agent" ? "agent" : "direct");
+  const direct = way === "direct";
+  // An agent that asks while the window stands at its start brings the token's step.
+  useLayoutEffect(() => setChosen((now) => now === "direct" ? now : null), [came]);
   // The start's foot shows with the start (NotionImportAgentFirst).
   const [startShown, setStartShown] = useState(false);
   const phase: NotionEntryPhase | null = step !== "connect" ? null
-    : !direct && arrival !== "agent" ? "start"
+    : way === "start" ? "start"
     : !saved || rejected ? "token" : "saved";
+  // Closed at the token's step, the window opens at it again (notionTokenStepKept.ts).
+  const tokenArrival = way === "agent" ? "agent" : arrival === "token" ? "token" : "direct";
+  const connectionsRead = controller.connectionsRead;
+  const userId = session.user.id;
+  useEffect(() => {
+    if (step === "connect" && !connectionsRead) return;
+    if (phase === "token") keepNotionTokenStep(userId, workspaceId, tokenArrival);
+    else letGoNotionTokenStep(userId, workspaceId);
+  }, [connectionsRead, phase, step, tokenArrival, userId, workspaceId]);
   // The import runs as a migration of the chosen roots as they are; one going on
   // shows again when the screen opens, and on the agent's way as soon as the
   // agent starts it — whatever brought the agent the move's words: the window
@@ -113,7 +136,9 @@ export function NotionImportPanel({
   const draft = useNotionMigrationDraft({
     // An agent may change the plan over MCP while this shows; follow reads it as it changes.
     active: true, connectionId: connection?.id ?? "", follow: true, pick, roots: selectedRoots, session, workspaceId,
-    watch: step === "connect" && !direct,
+    // By hand too once the token is in: an agent waiting for it starts the
+    // move from here on. While a token is typed by hand the step stays.
+    watch: step === "connect" && !(direct && phase === "token"),
     onResume: () => setStep("apply"),
   });
   // A run going on has no step to go back to; a draft goes back as far as its
@@ -150,6 +175,7 @@ export function NotionImportPanel({
   useEffect(() => {
     setPressed("list");
     setStartFailed(false);
+    setAgentHasIt(false);
   }, [step]);
   const footError = phase === "token" || step === "scope" ? "" : notionError;
   // An import that isn't a migration's — one this browser remembered from
@@ -159,18 +185,15 @@ export function NotionImportPanel({
   // (notionMigrationRunProgress), not only that the server handles it.
   const jobGoing = job ? notionImportJobGoing(job) : false;
   const jobProgress = job && jobGoing && !draft.migration ? notionMigrationRunProgress(t, job) : null;
-  // What moved before, each with the way to bring what changed since: moving
-  // it anew would make a separate copy.
-  const [moved, setMoved] = useState<NativeNotionMigration[]>([]);
-  useEffect(() => {
-    if (step !== "scope") return;
-    const controller = new AbortController();
-    api.notionMigrations(session, workspaceId, { signal: controller.signal })
-      .then((list) => setMoved(list.items.filter((item) => !item.source && (item.everDone || item.runState === "done"))))
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [session, step, workspaceId]);
-  const movedOf = (rootId: string) => moved.find((migration) => migration.roots.some((root) => root.id.replaceAll("-", "") === rootId.replaceAll("-", "")));
+  // What moved before, each with the way to bring what changed since, and
+  // the move an agent has going: moving either anew would make a separate copy.
+  const { agentMove, movedOf } = useNotionRootsMoved({ active: step === "scope", session, workspaceId });
+  const [agentHasIt, setAgentHasIt] = useState(false);
+  const followAgent = () => {
+    if (!agentMove) return;
+    draft.show(agentMove);
+    setStep("apply");
+  };
   // Come to for a new token, the run Notion stopped goes on through it once
   // it is saved, from here (useNotionTokenStoppedRun).
   const stoppedRun = useNotionTokenStoppedRun({ active: arrival === "token", session, workspaceId });
@@ -223,12 +246,20 @@ export function NotionImportPanel({
 
       {phase ? (
         <NotionImportAgentFirst controller={controller} phase={phase} byAgent={!direct} session={session} workspaceId={workspaceId}
-          tokenArrival={!direct ? "agent" : arrival === "token" ? "token" : "direct"}
+          tokenArrival={tokenArrival}
           tokenPageUrl={notionTokenPageUrl} onStartShown={setStartShown} />
       ) : step === "scope" ? (
         <fieldset className={styles.scopeList}>
           {/* The heading says what the list shows: the top ones, or what words found. */}
           <legend>{t(listQuery ? "importDialog:rootSearchTitle" : "importDialog:rootPickerTitle")}</legend>
+          {agentMove ? (
+            <p className={agentFirst.scopeNotice} role="status" data-notion-agent-moving>
+              {t("importDialog:agentMoving", { name: notionMigrationRootNames(agentMove) })}{" "}
+              <button type="button" className={agentFirst.directLink} data-notion-follow-agent onClick={followAgent}>
+                {t("importDialog:followAgent")}
+              </button>
+            </p>
+          ) : null}
           <input type="search" className={styles.scopeSearch} value={query} placeholder={t("importDialog:rootSearch")}
             aria-label={t("importDialog:rootSearch")} onChange={(event) => { setPressed("list"); setQuery(event.target.value); }} data-notion-root-search />
           {pressed === "list" && scopeFailure?.at === "list" ? (
@@ -264,7 +295,8 @@ export function NotionImportPanel({
                 <strong>{root.title || untitledPageDisplayTitle(root.kind)}</strong>
                 <small>{root.kind === "database"
                   ? t("importDialog:rootKindDataSource")
-                  : t("importDialog:rootKindPage")}{movedOf(root.id) ? ` · ${t("importDialog:rootAlreadyMoved")}` : ""}</small>
+                  : t("importDialog:rootKindPage")}{notionMigrationHasRoot(agentMove, root.id) ? ` · ${t("importDialog:rootAgentMoving")}`
+                  : movedOf(root.id) ? ` · ${t("importDialog:rootAlreadyMoved")}` : ""}</small>
               </span>
               {movedOf(root.id) ? (
                 <span className={rowStyles.actions}>
@@ -289,7 +321,11 @@ export function NotionImportPanel({
             </button>
           ) : null}
           {pressed === "more" && scopeFailure?.at === "more" ? <NotionFailureLine text={scopeFailure.text} /> : null}
-          {pressed === "start" && startFailed ? <NotionFailureLine text={draft.error} /> : null}
+          {pressed !== "start" ? null : agentHasIt ? (
+            <NotionFailureLine text={t("importDialog:agentHasIt")}>
+              <button type="button" className={agentFirst.directLink} onClick={followAgent}>{t("importDialog:followAgent")}</button>
+            </NotionFailureLine>
+          ) : startFailed ? <NotionFailureLine text={draft.error} /> : null}
         </fieldset>
       ) : (
         <NotionMigrationDraftView draft={draft} agent={agentRun} session={session} workspaceId={workspaceId} />
@@ -321,18 +357,22 @@ export function NotionImportPanel({
       {phase === "start" ? !startShown ? null : (
         <footer className={styles.wizardFooter} data-notion-agent-way-footer>
           <span className={styles.wizardHint}>
-            <button type="button" className={agentFirst.directLink} data-notion-direct onClick={() => setDirect(true)}>
+            <button type="button" className={agentFirst.directLink} data-notion-direct onClick={() => setChosen("direct")}>
               {t("importDialog:handoff.direct")}
             </button>
           </span>
         </footer>
-      ) : controller.connectionsRead && (phase === "token" || (phase === "saved" && direct)) ? (
+      ) : connectionsRead && (phase === "token" || (phase === "saved" && direct)) ? (
         <footer className={styles.wizardFooter}>
           <span className={styles.wizardHint}>
-            {/* By hand, the agent's way stays a small step away. */}
-            {direct && arrival !== "token" ? (
-              <button type="button" className={agentFirst.directLink} data-notion-to-agent onClick={() => setDirect(false)}>
+            {/* By hand, the agent's way stays a small step away; so does the way by hand at an agent's token the person came back to. */}
+            {direct && (arrival !== "token" || again) ? (
+              <button type="button" className={agentFirst.directLink} data-notion-to-agent onClick={() => setChosen("start")}>
                 {t("importDialog:handoff.title")}
+              </button>
+            ) : way === "agent" && again ? (
+              <button type="button" className={agentFirst.directLink} data-notion-direct onClick={() => setChosen("direct")}>
+                {t("importDialog:handoff.direct")}
               </button>
             ) : null}
           </span>
@@ -375,6 +415,10 @@ export function NotionImportPanel({
               onClick={() => {
                 setPressed("start");
                 setStartFailed(false);
+                // What an agent is moving isn't started a second time.
+                const agents = selectedRoots.some((root) => notionMigrationHasRoot(agentMove, root.id));
+                setAgentHasIt(agents);
+                if (agents) return;
                 void draft.start().then((started) => { if (started) setStep("apply"); else setStartFailed(true); });
               }}
             >

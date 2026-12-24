@@ -2,321 +2,165 @@
  "document": [
   {
    "id": "proposal",
-   "category": "work",
-   "name": {
-    "ko": "프로젝트 제안",
-    "en": "Project proposal"
-   }
+   "category": "work"
   },
   {
    "id": "meeting-notes",
-   "category": "work",
-   "name": {
-    "ko": "회의록",
-    "en": "Meeting notes"
-   }
+   "category": "work"
   },
   {
    "id": "weekly-report",
-   "category": "work",
-   "name": {
-    "ko": "주간 업무 보고",
-    "en": "Weekly report"
-   }
+   "category": "work"
   },
   {
    "id": "onboarding",
-   "category": "work",
-   "name": {
-    "ko": "새 동료 안내",
-    "en": "Welcome guide"
-   }
+   "category": "work"
   },
   {
    "id": "newsletter",
-   "category": "work",
-   "name": {
-    "ko": "소식지",
-    "en": "Newsletter"
-   }
+   "category": "work"
   },
   {
    "id": "business-letter",
-   "category": "letters",
-   "name": {
-    "ko": "업무 편지",
-    "en": "Business letter"
-   }
+   "category": "letters"
   },
   {
    "id": "thank-you-letter",
-   "category": "letters",
-   "name": {
-    "ko": "감사 편지",
-    "en": "Thank-you letter"
-   }
+   "category": "letters"
   },
   {
    "id": "resume",
-   "category": "resume",
-   "name": {
-    "ko": "이력서",
-    "en": "Resume"
-   }
+   "category": "resume"
   },
   {
    "id": "cover-letter",
-   "category": "resume",
-   "name": {
-    "ko": "자기소개서",
-    "en": "Cover letter"
-   }
+   "category": "resume"
   },
   {
    "id": "recipe",
-   "category": "personal",
-   "name": {
-    "ko": "요리법",
-    "en": "Recipe"
-   }
+   "category": "personal"
   },
   {
    "id": "event-plan",
-   "category": "personal",
-   "name": {
-    "ko": "모임 준비",
-    "en": "Party plan"
-   }
+   "category": "personal"
   },
   {
    "id": "lesson-plan",
-   "category": "education",
-   "name": {
-    "ko": "수업 계획",
-    "en": "Lesson plan"
-   }
+   "category": "education"
   },
   {
    "id": "report",
-   "category": "education",
-   "name": {
-    "ko": "과제 보고서",
-    "en": "Essay"
-   }
+   "category": "education"
   }
  ],
  "spreadsheets": [
   {
    "id": "invoice",
-   "category": "work",
-   "name": {
-    "ko": "청구서",
-    "en": "Invoice"
-   }
+   "category": "work"
   },
   {
    "id": "purchase-order",
-   "category": "work",
-   "name": {
-    "ko": "구매 주문서",
-    "en": "Purchase order"
-   }
+   "category": "work"
   },
   {
    "id": "timesheet",
-   "category": "work",
-   "name": {
-    "ko": "근무 시간표",
-    "en": "Timesheet"
-   }
+   "category": "work"
   },
   {
    "id": "expenses",
-   "category": "work",
-   "name": {
-    "ko": "경비 보고서",
-    "en": "Expense report"
-   }
+   "category": "work"
   },
   {
    "id": "gantt",
-   "category": "work",
-   "name": {
-    "ko": "간트 차트",
-    "en": "Gantt chart"
-   }
+   "category": "work"
   },
   {
    "id": "todo",
-   "category": "personal",
-   "name": {
-    "ko": "할 일 목록",
-    "en": "To-do list"
-   }
+   "category": "personal"
   },
   {
    "id": "budget",
-   "category": "personal",
-   "name": {
-    "ko": "한 달 예산",
-    "en": "Monthly budget"
-   }
+   "category": "personal"
   },
   {
    "id": "week",
-   "category": "personal",
-   "name": {
-    "ko": "주간 일정",
-    "en": "Weekly schedule"
-   }
+   "category": "personal"
   },
   {
    "id": "travel",
-   "category": "personal",
-   "name": {
-    "ko": "여행 계획",
-    "en": "Trip planner"
-   }
+   "category": "personal"
   },
   {
    "id": "attendance",
-   "category": "education",
-   "name": {
-    "ko": "출석부",
-    "en": "Attendance"
-   }
+   "category": "education"
   },
   {
    "id": "grades",
-   "category": "education",
-   "name": {
-    "ko": "성적 기록부",
-    "en": "Grade book"
-   }
+   "category": "education"
   },
   {
    "id": "assignments",
-   "category": "education",
-   "name": {
-    "ko": "과제 챙기기",
-    "en": "Assignment tracker"
-   }
+   "category": "education"
   }
  ],
  "presentation": [
   {
    "id": "pitch",
-   "category": "work",
-   "name": {
-    "ko": "사업 소개",
-    "en": "Pitch"
-   }
+   "category": "work"
   },
   {
    "id": "status",
-   "category": "work",
-   "name": {
-    "ko": "프로젝트 현황",
-    "en": "Project status"
-   }
+   "category": "work"
   },
   {
    "id": "case-study",
-   "category": "work",
-   "name": {
-    "ko": "사례 소개",
-    "en": "Case study"
-   }
+   "category": "work"
   },
   {
    "id": "portfolio",
-   "category": "personal",
-   "name": {
-    "ko": "포트폴리오",
-    "en": "Portfolio"
-   }
+   "category": "personal"
   },
   {
    "id": "photo-album",
-   "category": "personal",
-   "name": {
-    "ko": "사진 앨범",
-    "en": "Photo album"
-   }
+   "category": "personal"
   },
   {
    "id": "lesson",
-   "category": "education",
-   "name": {
-    "ko": "수업 자료",
-    "en": "Lesson"
-   }
+   "category": "education"
   },
   {
    "id": "book-report",
-   "category": "education",
-   "name": {
-    "ko": "독서 기록",
-    "en": "Book report"
-   }
+   "category": "education"
   }
  ],
  "hwp": [
   {
    "id": "official-letter",
-   "category": "letters",
-   "name": {
-    "ko": "공문",
-    "en": "Official letter"
-   }
+   "category": "letters"
   },
   {
    "id": "draft",
-   "category": "work",
-   "name": {
-    "ko": "기안서",
-    "en": "Request for approval"
-   }
+   "category": "work"
   },
   {
    "id": "report",
-   "category": "work",
-   "name": {
-    "ko": "보고서",
-    "en": "Report"
-   }
+   "category": "work"
   },
   {
    "id": "minutes",
-   "category": "work",
-   "name": {
-    "ko": "회의록",
-    "en": "Minutes"
-   }
+   "category": "work"
   },
   {
    "id": "estimate",
-   "category": "work",
-   "name": {
-    "ko": "견적서",
-    "en": "Quotation"
-   }
+   "category": "work"
   },
   {
    "id": "resume",
-   "category": "resume",
-   "name": {
-    "ko": "이력서",
-    "en": "Resume"
-   }
+   "category": "resume"
   },
   {
    "id": "lesson-plan",
-   "category": "education",
-   "name": {
-    "ko": "교수·학습 과정안",
-    "en": "Lesson plan"
-   }
+   "category": "education"
   }
  ]
 }

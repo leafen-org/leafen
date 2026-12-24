@@ -1,15 +1,15 @@
 {
   "title": "Blok verplaatsen naar",
   "search": {
-    "label": "Verplaatsbestemmingen zoeken",
-    "placeholder": "Pagina verplaatsen naar..."
+    "label": "Bestemmingen zoeken",
+    "placeholder": "Verplaats pagina naar…"
   },
   "dialog": {
     "closeLabel": "Verplaatsvenster sluiten"
   },
   "results": {
     "empty": "Geen resultaten",
-    "suggested": "Voorgestelde",
+    "suggested": "Suggesties",
     "pages": "Pagina's",
     "teamspaces": "Teamspaces",
     "cannotEdit": "Je kunt deze pagina niet bewerken"

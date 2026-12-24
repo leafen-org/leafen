@@ -13,24 +13,24 @@
     "resolved": "Løst"
   },
   "anchor": {
-    "commentingOn": "Kommenterer på",
-    "commentingOnSelectedText": "Kommenterer på valgt tekst",
+    "commentingOn": "Kommentar til",
+    "commentingOnSelectedText": "Kommentar til merket tekst",
     "selectedBlock": "Valgt blokk",
-    "onSelectedText": "På valgt tekst",
+    "onSelectedText": "På merket tekst",
     "onSelectedBlock": "På valgt blokk",
     "onABlock": "På en blokk"
   },
   "composer": {
-    "addBlockComment": "Legg til en kommentar",
-    "addPageComment": "Legg til en kommentar",
-    "blockPlaceholder": "Legg til en kommentar",
-    "pagePlaceholder": "Legg til en kommentar …",
-    "submit": "Kommentar",
-    "pageInlinePlaceholder": "Legg til en kommentar"
+    "addBlockComment": "Legg til kommentar",
+    "addPageComment": "Legg til kommentar",
+    "blockPlaceholder": "Skriv en kommentar …",
+    "pagePlaceholder": "Skriv en kommentar …",
+    "submit": "Kommenter",
+    "pageInlinePlaceholder": "Skriv en kommentar …"
   },
   "mention": {
     "trigger": "Omtal personer",
-    "you": "Deg"
+    "you": "Du"
   },
   "list": {
     "threadsAria": "Kommentartråder",
@@ -43,15 +43,16 @@
     "commentAriaResolved": "Kommentar fra {{author}}, {{time}}, løst",
     "replyAria": "Svar fra {{author}}, {{time}}",
     "customAuthor": "{{name}} (via {{connection}})",
-    "repliesAria_one": "{{count}} svar",
-    "repliesAria_other": "{{count}} svar",
+    "repliesAria_one": "{{count}} svar",
+    "repliesAria_other": "{{count}} svar",
     "edited": "(redigert)",
     "emptyComment": "(tom kommentar)",
     "emptyReply": "(tomt svar)",
     "unread": "Ulest",
     "reactedSelf": "<name>Du</name> reagerte",
-    "reacted": "reagerte",
-    "newLine": "Ny",
+    "reactedBy_one": "<names/> reagerte",
+    "reactedBy_other": "<names/> reagerte",
+    "newLine": "Nye",
     "resolved": "Løst",
     "resolvedTitle": "Diskusjonen er løst",
     "resolvedNote": "Åpne den på nytt for å svare her igjen."
@@ -61,22 +62,22 @@
     "open": "Åpne",
     "reply": "Svar",
     "resolve": "Løs",
-    "reopen": "Åpne på nytt",
+    "reopen": "Gjenåpne",
     "accept": "Godta",
     "reject": "Avvis",
     "more": "Flere handlinger",
-    "closeMenu": "Lukk menyen"
+    "closeMenu": "Lukk meny"
   },
   "reply": {
-    "placeholder": "Svar …",
-    "addComment": "Legg til en kommentar",
+    "placeholder": "Svar …",
+    "addComment": "Skriv en kommentar …",
     "send": "Send kommentar",
     "discardConfirm": "Vil du forkaste svaret du var i ferd med å skrive?",
     "discard": "Forkast"
   },
   "edit": {
     "aria": "Rediger kommentar",
-    "cancel": "Avbryt redigeringskommentar",
+    "cancel": "Avbryt kommentarredigering",
     "save": "Oppdater kommentar",
     "discardConfirm": "Vil du forkaste endringene i denne kommentaren?",
     "discard": "Forkast"
@@ -93,7 +94,7 @@
     "replaceNew": "med: «{{text}}»",
     "bold": "Fet skrift: «{{text}}»",
     "italic": "Kursiv: «{{text}}»",
-    "underline": "Understrek: «{{text}}»",
+    "underline": "Understreking: «{{text}}»",
     "strikethrough": "Gjennomstreking: «{{text}}»",
     "code": "Kode: «{{text}}»",
     "format": "Format: «{{text}}»"
@@ -102,7 +103,7 @@
     "notAllowed": "Du kan ikke gjøre denne endringen i diskusjonen.",
     "changed": "Diskusjonen ble endret i mellomtiden. Prøv på nytt.",
     "gone": "Denne kommentaren eller diskusjonen ble slettet et annet sted i mellomtiden.",
-    "replyKeptInPageField": "Denne diskusjonen ble slettet et annet sted i mellomtiden, så svaret du var i ferd med å skrive, ble flyttet til feltet «Legg til en kommentar» på siden.",
+    "replyKeptInPageField": "Denne diskusjonen ble slettet et annet sted i mellomtiden, så svaret du var i ferd med å skrive, ble flyttet til feltet «Skriv en kommentar» på siden.",
     "resolvedMeanwhile": "Denne diskusjonen ble allerede løst et annet sted i mellomtiden.",
     "reopenedMeanwhile": "Denne diskusjonen ble allerede åpnet på nytt et annet sted i mellomtiden.",
     "failed": "Kunne ikke endre diskusjonen. Prøv på nytt.",
@@ -110,41 +111,42 @@
     "loadFailed": "Kunne ikke laste inn kommentarene. Prøv på nytt."
   },
   "reactions": {
-    "add": "Legg til reaksjon",
+    "add": "Reager",
     "chip": "Reaksjon med {{emoji}}, {{count}}",
     "customEmoji": "arbeidsområdeemoji",
     "resolve": "Løs",
     "sheetTitle": "Reaksjoner",
-    "tip": "{{names}} <dim>reagerte med</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>reagerte med</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>reagerte med</dim> <emoji/>"
   },
   "menu": {
-    "markUnread": "Marker som ulest",
-    "markRead": "Marker som lest",
+    "markUnread": "Merk som ulest",
+    "markRead": "Merk som lest",
     "edit": "Rediger",
     "copyLink": "Kopier lenke",
     "muteReplies": "Demp svar",
-    "unmuteReplies": "Slå av demping av svar",
+    "unmuteReplies": "Opphev demping",
     "delete": "Slett"
   },
   "toast": {
-    "linkCopied": "Kopierte lenken til utklippstavlen",
+    "linkCopied": "Lenken er kopiert",
     "linkCopyFailed": "Kunne ikke kopiere lenken",
-    "repliesMuted": "Svar på denne diskusjonen som er dempet",
-    "repliesUnmuted": "Svar på denne diskusjonen som ikke er dempet"
+    "repliesMuted": "Svar i denne diskusjonen er dempet",
+    "repliesUnmuted": "Svar i denne diskusjonen er ikke lenger dempet"
   },
   "discussions": {
     "title": "Diskusjoner",
     "all": "Alle diskusjoner",
-    "notifications": "Varslingsinnstillinger for side",
-    "viewAll": "Se alt",
+    "notifications": "Varselinnstillinger for siden",
+    "viewAll": "Vis alle",
     "newSection": "Ny",
     "earlierSection": "Tidligere",
-    "replyPrefix": "Svarte:",
-    "caughtUp": "Du er helt oppdatert",
-    "noOpen": "Det finnes ingen åpne diskusjoner",
+    "replied": "Svarte: {{words}}",
+    "caughtUp": "Ingenting nytt å lese",
+    "noOpen": "Det er ingen åpne diskusjoner",
     "noMatch": "Ingen diskusjoner samsvarer med filteret",
     "applyFilter": "Bruk filtre for å se diskusjoner",
-    "resolvedHere": "Det finnes løste tråder på denne siden",
+    "resolvedHere": "Det er løste tråder på denne siden",
     "filter": "Filtrer",
     "type": "Type",
     "comments": "Kommentarer",
@@ -158,7 +160,7 @@
     "everyone": "Alle",
     "today": "I dag",
     "yesterday": "I går",
-    "youMark": "(du)"
+    "youMark": "(deg)"
   },
   "attachments": {
     "attach": "Legg ved fil",
@@ -191,10 +193,10 @@
   },
   "thread": {
     "showReplies": "Vis svar",
-    "hideReplies": "Skjul svarene"
+    "hideReplies": "Skjul svar"
   },
   "draft": {
-    "unfinished": "Fullfør kommentarutkastet?",
+    "unfinished": "Fullføre kommentarutkastet?",
     "unfinishedDetail": "En ny kommentar erstatter utkastet du skrev, som slettes.",
     "back": "Tilbake til utkastet",
     "commentingEnded": "Du kan ikke lenger kommentere denne siden",

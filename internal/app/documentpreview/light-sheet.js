@@ -1,7 +1,7 @@
 // The light view of a sheet (light.js showLight): an Excel or CSV file drawn as a sheet.
 import { script } from "./light.js";
-import { bookLooks, markFormats, partText } from "./light-looks.js";
-import { digitWidth, readBook, sheetFormats, sheetParts, showUnreadable } from "./light-sheet-book.js";
+import { bookLooks, looksFromRight, markFormats, partText } from "./light-looks.js";
+import { bookOf, digitWidth, sheetFormats, sheetParts, showUnreadable } from "./light-sheet-book.js";
 import { afterFrame, sheetGrid } from "./light-sheet-grid.js";
 import { namesOf, rangeOf, rowsOf, sortedSheet } from "./light-sheet-tools.js";
 
@@ -12,12 +12,11 @@ import { namesOf, rangeOf, rowsOf, sortedSheet } from "./light-sheet-tools.js";
 // the sheet before and after, and the sheets. A CSV file, one sheet, has no bar. The sheet's zoom is the page's to
 // show (Leafen's preview window's head, the Office Editor's bar above the view), which sets it (zoomTo); an embed
 // stays at 100%.
-// A sheet the office or the drive shows (`office`, or the drive's root) is drawn as Google's are: its words and its
-// rows' heights (sheetGrid's google).
-// A page that shows a sheet as a drive's preview does (data-extent="used" on the root) has the grid end with the cells
-// the sheet uses, a formatted one among them, or with F and 20 where those end before, as Google Drive's viewer does,
-// its numbers and letters that viewer's sizes (light.css), and a column the file doesn't size its eight letters and
-// their margins, which Excel makes wider, to a round number of pixels.
+// A sheet the office or the drive shows (`office`, or the drive's root) is drawn the office's way: its words and
+// its rows' heights (sheetGrid's google). A page that shows a sheet as a drive's preview does (data-extent="used"
+// on the root) has the grid end with the cells the sheet uses, a formatted one among them, or with F and 20 where
+// those end before, its numbers and letters in a preview's sizes (light.css), and a column the file doesn't size
+// its eight letters and their margins, which Excel makes wider, to a round number of pixels.
 const USED_COLUMN_CHARS = 8;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 4;
@@ -33,10 +32,10 @@ const DEFAULT_ROW_POINTS = 15;
 // charsWide is the file width of a column that shows n digits, its cell margins (5px) included.
 const charsWide = (n, digit) => Math.trunc((n * digit + 5) / digit * 256) / 256;
 
-export async function showXLSX(data, say, root, tabs, csvName = null, office = false) {
+export async function showXLSX(data, say, root, tabs, csvName = null, office = false, region = null) {
   await script("xlsx-0.20.3/xlsx.full.min.js");
   const XLSX = globalThis.XLSX;
-  const book = readBook(XLSX, data, csvName !== null);
+  const book = await bookOf(XLSX, data, csvName !== null, region);
   // Reading the file is one long piece of work and drawing the sheet another: a frame is shown between the two.
   await afterFrame();
   const names = book ? book.SheetNames.filter((name, index) => !book.Workbook?.Sheets?.[index]?.Hidden) : [];
@@ -49,9 +48,9 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   const formats = sheetFormats(book, parts);
   // An Excel file's cells drawn in their formats (light-looks.js); a CSV file's in the sheet's own.
   const looks = book && csvName === null ? bookLooks(book) : null;
-  // A drive's preview sets a point of the file's letters as a pixel, as Google Drive's viewer does (light-sheet-rows.js).
+  // A drive's preview sets a point of the file's letters as a pixel (light-sheet-rows.js).
   if (looks && root.dataset.extent === "used") lettersAsPixels(looks);
-  const marked = new Set();
+  const marked = new Set(book?.marked);
   const sizes = (name) => ({
     digit,
     columnWidth: formats.get(name)?.columnWidth ?? charsWide(root.dataset.extent === "used" ? USED_COLUMN_CHARS : DEFAULT_COLUMN_CHARS, digit),
@@ -75,7 +74,9 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   const step = (text, by) => {
     const button = Object.assign(document.createElement("button"), { type: "button", className: "step", textContent: text });
     button.setAttribute("aria-label", by < 0 ? say.sheetsLeft : say.sheetsRight);
-    button.addEventListener("click", () => list.scrollBy({ left: by * list.clientWidth * 0.8, behavior: "smooth" }));
+    // The tabs run as the screen reads: from the right in Arabic, where they go on to the left.
+    const ahead = () => (getComputedStyle(list).direction === "rtl" ? -by : by);
+    button.addEventListener("click", () => list.scrollBy({ left: ahead() * list.clientWidth * 0.8, behavior: "smooth" }));
     return button;
   };
   const before = step("◀", -1);
@@ -110,10 +111,15 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
     // Each cell's format is read from its sheet's part the first time the sheet is drawn.
     if (looks && !marked.has(name) && book.Sheets[name]?.["!data"]) {
       marked.add(name);
-      markFormats(XLSX, book.Sheets[name]["!data"], partText(book, parts.get(name) ?? ""), book);
+      markFormats(XLSX, book.Sheets[name]["!data"], partText(book, parts.get(name) ?? ""), book, region);
     }
     shown = name;
-    view = sheetGrid(XLSX, sorted.get(name) ?? book.Sheets[name], say, grid, choose, sizes(name), looks, root.dataset.extent === "used", folding?.(name), office || root.dataset.extent === "used");
+    // A sheet the file has from the right: its first column and its rows' numbers at the right, whatever the screen reads.
+    const fromRight = Boolean(formats.get(name)?.fromRight);
+    if (fromRight) grid.dir = "rtl";
+    else grid.removeAttribute("dir");
+    const [sided, used] = [fromRight && looks ? looksFromRight(looks) : looks, root.dataset.extent === "used"];
+    view = sheetGrid(XLSX, sorted.get(name) ?? book.Sheets[name], say, grid, choose, sizes(name), sided, used, folding?.(name), office || used);
     // What a page asks of the sheet shown: the sheet is drawn only as far as it was scrolled, so the page looks in
     // what it holds (find, and holds: whether any cell has words), and has a cell drawn to show it (reach).
     root.sheetRead = { find: view.find, cell: view.cell, reach: view.reach, holds: view.holds, drawUsed: view.drawUsed, chosen: view.chosen };
@@ -159,7 +165,7 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   // A formula the file keeps no value of is worked out once the sheet is drawn, by what only such a workbook loads.
   if (book && csvName === null) void afterFrame().then(async () => {
     if (!book.SheetNames.some((name) => book.Sheets[name]?.["!data"]?.some((row) => row?.some((cell) => cell?.t === "z" && cell.f)))) return;
-    const given = await (await import("./light-sheet-formulas.js")).workOut(XLSX, book, parts, marked);
+    const given = await (await import("./light-sheet-formulas.js")).workOut(XLSX, book, parts, marked, region);
     if (given.size) view?.redraw?.(given);
   }).catch(() => undefined);
   return { zoomTo };

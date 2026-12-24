@@ -65,7 +65,8 @@ func fileTools() []agenttools.Tool {
 				"or `mimeType = 'application/vnd.google-apps.folder'`; without one, everything not in the trash. An Obsidian " +
 				"vault synced here is the folder that holds one named .obsidian, its notes Markdown files. `trashed = true` " +
 				"lists the trash, each item with its trashedTime. Besides Google's terms: `'FOLDER_ID' in ancestors` is everything in a " +
-				"folder at any depth, `awaitingMyApproval = true` and `approvalRequestedByMe = true` the approvals still open, " +
+				"folder at any depth, `'ADDRESS' in sharedTo` what the person themself shared straight with someone and `'ADDRESS' in sharedFrom` what someone " +
+				"shared with them, `awaitingMyApproval = true` and `approvalRequestedByMe = true` the approvals still open, " +
 				"`assignedToMe = true` the comments given to the person as tasks, `sharedOutside = true` what people outside the organization open, " +
 				"`suggestions = true` the files with suggested edits (tracked changes) the person may take or turn down, " +
 				"`unorganized = true` what went to its owner's My Drive as someone else took it out of their folder or deleted the folder, " +
@@ -179,12 +180,13 @@ func fileTools() []agenttools.Tool {
 		},
 		{
 			Name: "drive-create-file", Title: "Make a file", Top: true,
-			Description: "Makes a file in Leafen Drive with the text given as its content (plain text unless mimeType says otherwise, " +
-				"such as text/markdown or text/csv), in the folder parentId names or at the top of My Drive.",
+			Description: "Makes a text file in Leafen Drive with the text given as its content (plain text unless mimeType says otherwise, " +
+				"such as text/markdown or text/csv), in the folder parentId names or at the top of My Drive. Text makes no Word, Excel, " +
+				"PowerPoint, Hangul or PDF file, picture or archive: one named or typed so is refused.",
 			Input: schema(map[string]any{
 				"name":     text("The file's name, with its ending, such as notes.md."),
 				"content":  text("The file's content, as text."),
-				"mimeType": text("The content's type; text/plain by default."),
+				"mimeType": text("The content's type, a text one; text/plain by default."),
 				"parentId": text("The folder to make it in."),
 			}, "name", "content"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
@@ -203,18 +205,20 @@ func fileTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				query := url.Values{"uploadType": {"multipart"}, "fields": {toolFileFields}, "supportsAllDrives": {"true"}}
+				query := url.Values{"uploadType": {"multipart"}, "leafenWords": {"true"}, "fields": {toolFileFields}, "supportsAllDrives": {"true"}}
 				return toolRequest(ctx, http.MethodPost, v3.UploadAlias+"files", query, body, kind)
 			},
 		},
 		{
 			Name: "drive-write-file", Title: "Replace a file's content", Top: true,
-			Description: "Replaces a file's content in Leafen Drive with the text given, as the file's new version (its earlier " +
-				"versions stay in its version history). mimeType is the content's type; the file's own by default.",
+			Description: "Replaces a text file's content in Leafen Drive with the text given, as the file's new version (its earlier " +
+				"versions stay in its version history). Only a text file takes it, such as plain text, Markdown, CSV, HTML, JSON or code: " +
+				"a Word, Excel, PowerPoint, Hangul or PDF file, a picture or an archive would no longer open, so it is refused and stays " +
+				"as it is. mimeType is the content's type; the file's own by default.",
 			Input: schema(map[string]any{
 				"fileId":   text("The file's id."),
 				"content":  text("The file's new content, as text."),
-				"mimeType": text("The content's type."),
+				"mimeType": text("The content's type, a text one."),
 			}, "fileId", "content"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 				var in struct{ FileID, Content, MimeType string }
@@ -224,7 +228,7 @@ func fileTools() []agenttools.Tool {
 				if in.FileID == "" {
 					return nil, errors.New("give fileId, the file's id")
 				}
-				query := url.Values{"uploadType": {"media"}, "fields": {toolFileFields}, "supportsAllDrives": {"true"}}
+				query := url.Values{"uploadType": {"media"}, "leafenWords": {"true"}, "fields": {toolFileFields}, "supportsAllDrives": {"true"}}
 				// Bytes of no given type keep the file's own.
 				kind := in.MimeType
 				if kind == "" {
@@ -238,7 +242,7 @@ func fileTools() []agenttools.Tool {
 			Description: "Changes a file's or folder's details in Leafen Drive: its name, description or star, or the folder it is " +
 				"in: moveTo, a folder's id (a shared drive's for its top), with moveFrom, the folder it is in now (its parents " +
 				"from drive-get-file; the person's own item that shows none moves with moveTo alone); moveFrom alone takes an item someone else put in a folder the person edits out of it, to its " +
-				"owner's My Drive. removeFromView takes an item someone else shared out of the person's lists; it stays shared. " +
+				"owner's My Drive. Only a shared drive's managers move a folder into it, or anything out of it. removeFromView takes an item someone else shared out of the person's lists; it stays shared. " +
 				"formattedDescription is a description with bold, italic, underline, links or a bulleted list, in place of description " +
 				"and as drive-get-file's leafenDescription gives it. " +
 				"Give only what changes.",
@@ -253,7 +257,7 @@ func fileTools() []agenttools.Tool {
 							"type": "object", "required": []string{"text"}, "properties": map[string]any{"text": text("The words."), "bold": boolean("Bold."),
 								"italic": boolean("Italic."), "underline": boolean("Underlined."), "link": text("A web or mail address they link to.")}}}}}},
 				"starred":        boolean("Star it, or take its star off."),
-				"folderColor":    text("A folder's color, #rrggbb: the nearest of the drive's 24 is kept."),
+				"folderColor":    text("A folder's color as the person sees it, no one else, #rrggbb: the nearest of the drive's 24 is kept."),
 				"removeFromView": boolean("Take an item someone else shared out of Shared with me, Recent and Home, or put it back."),
 				"moveTo":         text("The folder to move it to."),
 				"moveFrom":       text("The folder it is in now."),
@@ -287,8 +291,8 @@ func fileTools() []agenttools.Tool {
 				if in.MoveTo != "" && in.MoveFrom == "" {
 					return nil, errors.New("give moveFrom with moveTo: the folder it is in now")
 				}
-				// A move names the folder it leaves, as Google's does: an item is
-				// in one folder.
+				// A move names the folder it leaves, as the Drive API asks: an
+				// item is in one folder.
 				set(query, "addParents", in.MoveTo)
 				set(query, "removeParents", in.MoveFrom)
 				return toolRequest(ctx, filesUpdateHTTPMethod, routed(filesUpdatePath, in.FileID), query, inOrder{body}, "")

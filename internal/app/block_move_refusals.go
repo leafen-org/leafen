@@ -1,8 +1,12 @@
 package app
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // What a refused block move or copy says to fix (request_refusal.go): the
@@ -12,6 +16,22 @@ import (
 // blockMoveRefused refuses a block move or copy for the reason given.
 func blockMoveRefused(format string, args ...any) error {
 	return refuse(errBlockMoveInvalid, format, args...)
+}
+
+// refuseMoveTurnsThatLose refuses a move whose own changes turn one of its
+// blocks into a kind that loses what the block holds, as a content change of
+// the page it leaves is refused (refuseBlockTurnsThatLose). A page turned
+// back into its line is the way back of the move that made it a page.
+func refuseMoveTurnsThatLose(app core.App, sourcePageID string, operations []graphOperation) error {
+	turned := slices.DeleteFunc(slices.Clone(operations), func(operation graphOperation) bool {
+		return operation.Block != nil && operation.Block.RestorePageConversion
+	})
+	err := refuseBlockTurnsThatLose(app, sourcePageID, turned)
+	var refusal *graphRequestError
+	if errors.As(err, &refusal) {
+		return blockMoveRefused("%s", refusal.reason)
+	}
+	return err
 }
 
 const (
@@ -37,10 +57,10 @@ func blockMoveRequestProblem(sourcePageID, blockID string, input blockMoveInput)
 		required    bool
 	}{
 		{"the page ID in the path", sourcePageID, maxWorkspacePermissionIdentifierLength, true},
-		{"the block ID in the path", blockID, maxGraphIdentifierLength, true},
+		{"the block ID in the path", blockID, maxGraphBlockIdentifierLength, true},
 		{"destinationPageId", input.DestinationPageID, maxWorkspacePermissionIdentifierLength, true},
-		{"placeAfter", input.PlaceAfter, maxGraphIdentifierLength, false},
-		{"placeParent", input.PlaceParent, maxGraphIdentifierLength, false},
+		{"placeAfter", input.PlaceAfter, maxGraphBlockIdentifierLength, false},
+		{"placeParent", input.PlaceParent, maxGraphBlockIdentifierLength, false},
 		{"dataSourceId", input.DataSourceID, maxGraphIdentifierLength, false},
 		{"checkedPropertyId", input.CheckedPropertyID, maxGraphIdentifierLength, false},
 	} {
@@ -55,7 +75,7 @@ func blockMoveRequestProblem(sourcePageID, blockID string, input blockMoveInput)
 // can't be read.
 func blockMoveFollowingProblem(sourcePageID, blockID string, input blockMoveInput) string {
 	for index, id := range input.FollowingBlockIDs {
-		if problem := identifierFieldProblem(fmt.Sprintf("followingBlockIds[%d]", index), strings.TrimSpace(id), maxGraphIdentifierLength, true); problem != "" {
+		if problem := identifierFieldProblem(fmt.Sprintf("followingBlockIds[%d]", index), strings.TrimSpace(id), maxGraphBlockIdentifierLength, true); problem != "" {
 			return problem
 		}
 	}

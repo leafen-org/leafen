@@ -11,12 +11,12 @@
   },
   "private": "Zasebno",
   "more": {
-    "loading": "Nalaganje povratnih povezav…"
+    "loading": "Nalaganje povratnih povezav …"
   },
   "fallback": {
     "linkedPageBlock": "Blok povezane strani",
     "linkedToPage": "Povezano s to stranjo",
-    "mentioned": "Omenitev te strani"
+    "mentioned": "Omemba te strani"
   },
   "popover": {
     "title": "Povezano s to stranjo"

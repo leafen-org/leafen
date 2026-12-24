@@ -189,7 +189,7 @@ func sourceNameSpansForPage(app core.App, sourceID, title string) []graphTextSpa
 // title, its formatting left out: a
 // full-page one's that its page's title is, a linked one's own, or the one
 // an inline one of two or more sources keeps, as its name is decided
-// everywhere (databaseContainerNames). None otherwise, or for one not named
+// everywhere (databaseNameFrom). None otherwise, or for one not named
 // yet. A linked or inline one's comes with the spans its block keeps for it
 // (none for plain words), which its reader reads it by; a full-page one's
 // with nil, its page's title read as its page's (page_name_mentions.go). Its
@@ -230,9 +230,9 @@ func databaseOwnName(app core.App, ownerID, pageID, blockID string, holder *core
 		return title, spans, true
 	}
 	if !fields.Linked {
-		names, err := databaseContainerNames(app, []string{blockID})
+		names, err := databaseContainerNamesFor(app, namedForEveryone, []string{blockID})
 		// dropped read: names only; unread, the database goes by its own title
-		if name := names[blockID]; err == nil && name.Several && strings.TrimSpace(name.Title) != "" {
+		if name := names[blockID]; err == nil && name.Kept && strings.TrimSpace(name.Title) != "" {
 			return name.Title, name.Spans, true
 		}
 	}

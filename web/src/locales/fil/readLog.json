@@ -1,16 +1,16 @@
 {
   "title": "Talaan ng pagbasa",
-  "keeping_one": "Ang bawat pagtingin dito ay naitatala · itinatago nang {{count}} araw",
-  "keeping_other": "Ang bawat pagtingin dito ay naitatala · itinatago nang {{count}} araw",
-  "keepingAlways": "Bawat pagtingin dito ay naitala at itinitago",
+  "keeping_one": "Naitatala ang bawat pagtingin dito · itinatabi nang {{count}} araw",
+  "keeping_other": "Naitatala ang bawat pagtingin dito · itinatabi nang {{count}} araw",
+  "keepingAlways": "Itinatala at itinatabi ang bawat pagtingin dito",
   "serverOff": "In-off ng mga administrator ng server na ito ang talaan ng pagbasa; ang nakatala lang bago nito ang makikita.",
   "readers": "Sino ang makakabasa ng talaang ito",
-  "readersFullAccess": "Lahat ng may full access",
+  "readersFullAccess": "Lahat ng may buong access",
   "readersCompliance": "Mga compliance administrator lang",
   "readersFrom": "Itinakda sa mga compliance administrator lang sa {{name}}",
   "empty": "Wala pang naitala",
   "more": "Mag-load pa",
-  "notAllowed": "Ang mga may full access lang ang makakakita ng talaan ng pagbasa nito.",
+  "notAllowed": "Ang mga may buong access lang ang makakakita ng talaan ng pagbasa nito.",
   "complianceOnly": "Ang mga compliance administrator lang ang makakakita ng talaan ng pagbasa na ito",
   "loadFailed": "Hindi ma-load ang talaan ng pagbasa",
   "shareLink": "Isang share link",
@@ -22,7 +22,7 @@
     "watchOn": "in-on ang pag-record",
     "watchOff": "in-off ang pag-record",
     "readersCompliance": "nilimitahan ang talaang ito sa mga compliance administrator",
-    "readersFullAccess": "pinayagan ang lahat ng may full access na makita ang talaang ito"
+    "readersFullAccess": "pinayagan ang lahat ng may buong access na makita ang talaang ito"
   },
   "via": {
     "appOpen": "Binuksan sa app",
@@ -31,8 +31,8 @@
     "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
-    "share": "Ibahagi ang link",
-    "export": "I-export",
+    "share": "Share link",
+    "export": "Export",
     "fileLink": "Link ng file",
     "app": "App"
   }

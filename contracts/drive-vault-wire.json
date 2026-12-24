@@ -114,7 +114,7 @@
     {
       "goName": "vaultQuery",
       "tsName": "VaultQuery",
-      "about": "What a matter searches, by the fields of Google's Query for Drive.",
+      "about": "What a matter searches, by the fields of the Vault API's Query for Drive.",
       "fields": [
         {"goName": "Corpus", "jsonName": "corpus", "goType": "string", "tsType": "\"DRIVE\"", "optional": true},
         {"goName": "DataScope", "jsonName": "dataScope", "goType": "string", "tsType": "\"ALL_DATA\" | \"HELD_DATA\"", "optional": true, "about": "HELD_DATA for what the matter's holds keep."},
@@ -172,7 +172,8 @@
       "fields": [
         {"goName": "Count", "jsonName": "count", "goType": "string", "tsType": "string", "optional": true, "about": "How many it finds in all, with the first page, but of what holds keep."},
         {"goName": "Files", "jsonName": "files", "goType": "[]foundFile", "tsType": "FoundFile[]"},
-        {"goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true}
+        {"goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "LeftOutApps", "jsonName": "leftOutApps", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Leafen's: the apps someone else manages now, whose files it doesn't find."}
       ]
     },
     {

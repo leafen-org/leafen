@@ -5,12 +5,12 @@
     "add": "<add>Thêm thuộc tính ngày</add> vào cơ sở dữ liệu để hiển thị dòng thời gian này."
   },
   "zoom": {
-    "ariaLabel": "Thu phóng Dòng thời gian",
+    "ariaLabel": "Thu phóng dòng thời gian",
     "hours": "Giờ",
     "day": "Ngày",
     "week": "Tuần",
     "month": "Tháng",
-    "bi_week": "Hai tuần một lần",
+    "bi_week": "2 tuần",
     "quarter": "Quý",
     "year": "Năm",
     "5_years": "5 năm"
@@ -23,12 +23,12 @@
     "today": "Hôm nay",
     "previousRange": "Phạm vi trước",
     "nextRange": "Phạm vi tiếp theo",
-    "showTable": "Hiển thị bảng tính",
-    "hideTable": "Ẩn bảng tính",
-    "createInCanvas": "Mới"
+    "showTable": "Hiển thị bảng",
+    "hideTable": "Ẩn bảng",
+    "createInCanvas": "Thêm"
   },
   "table": {
-    "ariaLabel": "Bảng biểu Dòng thời gian",
+    "ariaLabel": "Bảng của dòng thời gian",
     "nameHeader": "Tên"
   },
   "bar": {

@@ -1,15 +1,17 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { carryLanguageToAddedAccount } from "@/i18n";
+import { accountsNamed } from "@/lib/accountsNamed";
 import { loadSession } from "@/lib/authSessionStore";
+import { accountsToGive, listsSharedHere } from "@/lib/givenListKeys";
 import { isPackagedClient } from "@/lib/packagedClient";
 import { knownProfileAt } from "@/lib/addressChangeFollow";
-import { activeProfileId, addServerProfile, profileAt, reachedAt } from "@/lib/profileRegistry";
+import { activeProfileId, addServerProfile, profileAddress, profileAt, reachedAt } from "@/lib/profileRegistry";
 import { openProfile } from "@/lib/profileSwitch";
 import { beginAddingAccount, endAddingAccount } from "@/lib/serverAccounts";
 import { startServerConnect } from "@/lib/switcherLists";
 import { answeringServer, typedServerAddress, UNREADABLE_SERVER_ADDRESS } from "@/lib/typedServerAddress";
-import { isActiveServerOrigin, serverIdentity } from "@/lib/serverOrigin";
+import { isActiveServerOrigin, serverIdentity, serverOrigin } from "@/lib/serverOrigin";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { useClosedForLink } from "@/lib/productWindows";
@@ -29,10 +31,13 @@ import { styles } from "./sidebarStyles";
  * A link of this very server — an invitation to another of its workspaces —
  * opens here, where the account signed in takes it if it is theirs
  * (takeSignupInvitation.ts; 2026-12-02: the app had no other place to open one).
+ * In a browser it says which accounts here that server's page will list too,
+ * as that server's own question names the ones there (ServerConnectConsent.tsx).
  */
 export function AddServerAccountDialog({ onClose, returnFocusRef }: { onClose: () => void; returnFocusRef?: RefObject<HTMLElement | null> }) {
-  const { t } = useTranslation("sidebar");
+  const { t, i18n } = useTranslation("sidebar");
   const [address, setAddress] = useState("");
+  const [shares, setShares] = useState(!isPackagedClient());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -42,6 +47,11 @@ export function AddServerAccountDialog({ onClose, returnFocusRef }: { onClose: (
     returnFocusRef, onEscape: () => { if (!busy) onClose(); } });
   // A link going to a place here closes it as Escape does (closeWindowsForLink), unless it is busy.
   useClosedForLink(() => { if (!busy) onClose(); });
+  // The administrator turned the lists off: that server's page gets none.
+  useEffect(() => {
+    if (!isPackagedClient()) void listsSharedHere().then(setShares);
+  }, []);
+  const shown = shares ? accountsNamed(accountsToGive(typedServerAddress(address).origins[0] ?? ""), i18n.language) : "";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +87,9 @@ export function AddServerAccountDialog({ onClose, returnFocusRef }: { onClose: (
     const known = await knownProfileAt(found.origin);
     if (known && known === serverIdentity()) {
       onClose();
-      beginAddingAccount();
+      // This page's own server, which moved: the app's page starts again there, nothing answering it where it was.
+      if (isPackagedClient() && profileAddress(known) !== serverOrigin()) openProfile(known, "", "", false, true);
+      else beginAddingAccount();
       return;
     }
     // A server in the menu with an account on it (signed in there, or its
@@ -147,6 +159,7 @@ export function AddServerAccountDialog({ onClose, returnFocusRef }: { onClose: (
           aria-describedby={error ? "add-server-error" : undefined}
         />
         {error ? <p id="add-server-error" className={styles.addServerError} role="alert">{error}</p> : null}
+        {shown ? <p className={styles.addServerShares} data-add-server-shares>{t("profiles.addShares", { account: shown })}</p> : null}
         <div className={styles.pendingSignOutActions}>
           <button type="button" className={styles.pendingSignOutCancel} onClick={onClose} disabled={busy}>
             {t("profiles.cancel")}

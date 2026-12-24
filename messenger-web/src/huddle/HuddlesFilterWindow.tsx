@@ -1,7 +1,7 @@
 // The Huddles view's filters folded into one window where the view is too
-// narrow for them on a line, as Slack's 필터: which huddles (all or missed),
-// the channels and the people picked by name, the days in a menu, what the
-// huddle has — 필터 지우기 empties them, 적용 keeps them.
+// narrow for them on a line, "필터": which huddles (all or missed), the
+// channels and the people picked by name, the days in a menu, what the huddle
+// has — 필터 지우기 empties them, 적용 keeps them.
 import { useState, type ReactNode } from "react";
 
 import { Over } from "../Confirm";
@@ -27,7 +27,7 @@ export function HuddlesFilterWindow(props: {
   const [picking, setPicking] = useState<DaysKind | null>(null);
   const set = (change: Partial<HuddleFilters>) => setDraft((now) => ({ ...now, ...change }));
   const asPicked = (choices: Choice[]) => choices.map((one) => ({ id: one.id, name: one.label, icon: one.mark }));
-  // A field that opens a menu under it, as Slack's selects.
+  // A field that opens a menu under it.
   const select = (name: string, label: string, shown: ReactNode, empty: boolean, body: ReactNode) => (
     <>
       <span className="m-field-label">{label}</span>

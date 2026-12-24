@@ -32,8 +32,10 @@ import { templateMade } from "./templatesMadeHere";
  * changed of the template meanwhile stays, and of one part the later stays.
  * Changes go one after another for a template, those waiting together, by
  * the revision the server last gave; refused for one it moved past, the
- * template is read again and they are sent once more over it. What is kept,
- * and how many, is templateDraftsKept.ts's.
+ * template is read again and they are sent over it, a few times at once and
+ * then after a pause, for as long as others go on changing it: what a person
+ * typed is never let go for that. What is kept, and how many, is
+ * templateDraftsKept.ts's.
  */
 
 /** A template's parts shown over the settings as read: each until it is sent, or until they hold the `revision` it went with. */
@@ -160,7 +162,13 @@ async function sendTurn(session: Session, key: string) {
         known.delete(key);
         at = undefined;
         for (const draft of going) maybeBehind.add(templateDraftPartKey(userId, draft));
-        if (conflict(error) && tries > 1) continue;
+        if (conflict(error)) {
+          if (tries > 1) continue;
+          // Changed by others each time it went: it waits here, and goes again over what the template holds by then.
+          pacing.waited();
+          sendAfterPause();
+          return;
+        }
         // Out of reach, it waits here to go once the server answers.
         if (isServerUnreachable(error)) {
           pacing.waited();
@@ -194,13 +202,12 @@ function send(session: Session, key: string) {
 // Sent again as the server answers again, no sooner than the pause after a
 // send that found it out of reach (retryPacing.ts).
 const pacing = createRetryPacing();
+const sendAfterPause = () => pacing.request(() => { if (latest) sendKeptTemplateDrafts(latest); });
 let hearing = false;
 function hearServerAgain() {
   if (hearing) return;
   hearing = true;
-  onServerAnswersAgain(() => {
-    pacing.request(() => { if (latest) sendKeptTemplateDrafts(latest); });
-  });
+  onServerAnswersAgain(sendAfterPause);
 }
 
 /**

@@ -135,12 +135,15 @@ var accountDeletionWorkspaceInventory = []accountDeletionPersonTable{
 	{Table: "leafen_page_notification_preferences", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_page_permanent_delete_jobs", Key: "owner_id", Disposition: accountDeletionContentKey},
 	{Table: "leafen_page_permissions", Key: "principal_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_page_rule_closings", Key: "person_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_workspace_left_members", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_page_reactions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_page_share_access_pending", Key: "principal_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_page_share_access_receipts", Key: "principal_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_page_visits", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_pages", Key: "owner", Disposition: accountDeletionContentKey},
-	// People keeps a row for someone who left, as deactivated.
+	// People keeps a row for someone who left, as deactivated: the account's
+	// last step clears who they were from it.
 	{Table: "leafen_people_guests", Key: "user_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_row_page_analytics_recent_viewers", Key: "user_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_search_pages", Key: "owner_id", Disposition: accountDeletionContentKey},

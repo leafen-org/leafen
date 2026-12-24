@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "ਇਸ ਵਿੱਚ ਬਦਲੋ",
     "currentText": "ਸਧਾਰਨ ਟੈਕਸਟ",
-    "multipleTypes": "ਕਈ ਕਿਸਮਾਂ",
+    "multipleTypes": "ਮਿਸ਼ਰਤ ਕਿਸਮਾਂ",
     "options": {
       "text": "ਟੈਕਸਟ",
       "heading1": "ਸਿਰਲੇਖ 1",
@@ -17,13 +17,13 @@
       "numberedList": "ਨੰਬਰ ਵਾਲੀ ਸੂਚੀ",
       "toggleList": "ਟੌਗਲ ਸੂਚੀ",
       "quote": "ਹਵਾਲਾ",
-      "callout": "ਕਾਲਆਉਟ",
+      "callout": "ਕਾਲਆਊਟ",
       "code": "ਕੋਡ"
     }
   },
   "marks": {
     "bold": "ਬੋਲਡ",
-    "italic": "ਤਿਰਛਾ",
+    "italic": "ਇਟੈਲਿਕ",
     "underline": "ਅੰਡਰਲਾਈਨ",
     "strikethrough": "ਸਟ੍ਰਾਈਕਥਰੂ",
     "code": "ਕੋਡ",
@@ -33,7 +33,7 @@
   "tips": {
     "color": "ਟੈਕਸਟ ਰੰਗ",
     "bold": "ਬੋਲਡ",
-    "italic": "ਤਿਰਛਾ ਕਰੋ",
+    "italic": "ਇਟੈਲਿਕ ਕਰੋ",
     "underline": "ਅੰਡਰਲਾਈਨ",
     "link": "ਲਿੰਕ ਸ਼ਾਮਲ ਕਰੋ",
     "strikethrough": "ਸਟ੍ਰਾਈਕਥ੍ਰੂ",
@@ -43,7 +43,7 @@
     "suggest": "ਸੋਧਾਂ ਦਾ ਸੁਝਾਅ ਦਿਓ"
   },
   "comment": {
-    "label": "ਟਿੱਪਣੀ"
+    "label": "ਟਿੱਪਣੀ ਕਰੋ"
   },
   "reaction": "ਪ੍ਰਤੀਕਿਰਿਆ ਸ਼ਾਮਲ ਕਰੋ",
   "colorButton": {
@@ -81,7 +81,7 @@
   },
   "linkEditor": {
     "ariaLabel": "ਲਿੰਕ ਸੋਧੋ",
-    "placeholder": "ਲਿੰਕ ਪੇਸਟ ਕਰੋ ਜਾਂ ਪੰਨੇ ਖੋਜੋ",
+    "placeholder": "ਲਿੰਕ ਪੇਸਟ ਕਰੋ ਜਾਂ ਪੇਜ ਖੋਜੋ",
     "urlAriaLabel": "ਲਿੰਕ URL",
     "open": "ਲਿੰਕ ਖੋਲ੍ਹੋ",
     "copy": "ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
@@ -91,11 +91,11 @@
     "recentPages": "ਹਾਲੀਆ ਪੇਜ",
     "fullAddress": "ਲਿੰਕ ਕਰਨ ਲਈ ਪੂਰਾ URL ਲਿਖੋ",
     "edit": "ਸੋਧੋ",
-    "pageOrUrl": "ਪੰਨਾ ਜਾਂ URL",
-    "editPlaceholder": "ਲਿੰਕ ਸੋਧੋ ਜਾਂ ਪੰਨੇ ਖੋਜੋ",
+    "pageOrUrl": "ਪੇਜ ਜਾਂ URL",
+    "editPlaceholder": "ਲਿੰਕ ਸੋਧੋ ਜਾਂ ਪੇਜ ਖੋਜੋ",
     "title": "ਲਿੰਕ ਸਿਰਲੇਖ",
     "removeLink": "ਲਿੰਕ ਹਟਾਓ",
-    "webPageLink": "ਵੈੱਬ ਪੰਨੇ ਨਾਲ ਲਿੰਕ ਕਰੋ"
+    "webPageLink": "ਵੈੱਬ ਪੇਜ ਨਾਲ ਲਿੰਕ ਕਰੋ"
   },
   "clearFormatting": "ਫਾਰਮੈਟਿੰਗ ਸਾਫ਼ ਕਰੋ",
   "more": "ਹੋਰ",

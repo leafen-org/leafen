@@ -283,5 +283,98 @@ var steps = []string{`
 	-- first, by the app and their order.
 	CREATE INDEX hook_events_by_hook ON hook_events (app_id, hook, state, received_at);
 	DROP INDEX relay_calls_app;
-	CREATE INDEX relay_calls_by_app ON relay_calls (app_id);`,
+	CREATE INDEX relay_calls_by_app ON relay_calls (app_id);`, `
+	-- The requests to let an app take guests, one waiting an app at a time,
+	-- and who made each; and the server's switch that blocks the guest links
+	-- of every app, its one row there while it does.
+	CREATE TABLE guest_asks (
+		id TEXT PRIMARY KEY,
+		app_id TEXT NOT NULL,
+		asked_at TEXT NOT NULL,
+		answer TEXT NOT NULL DEFAULT '',
+		answered_by TEXT NOT NULL DEFAULT '',
+		answered_at TEXT NOT NULL DEFAULT ''
+	);
+	CREATE UNIQUE INDEX guest_asks_waiting ON guest_asks (app_id) WHERE answer = '';
+	CREATE TABLE guest_ask_people (
+		ask_id TEXT NOT NULL REFERENCES guest_asks(id) ON DELETE CASCADE,
+		user_id TEXT NOT NULL,
+		asked_at TEXT NOT NULL,
+		PRIMARY KEY (ask_id, user_id)
+	);
+	CREATE INDEX guest_ask_people_user ON guest_ask_people (user_id);
+	CREATE TABLE guests_blocked (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		set_by TEXT NOT NULL,
+		set_at TEXT NOT NULL
+	);`, `
+	-- What the administrator lets each app run of others' actions; the
+	-- changes made that way by their request's name, with whom each ran as;
+	-- who called an app, in the record of calls; and which other app a
+	-- request to the administrators is about, '' for one to take guests.
+	CREATE TABLE app_links (
+		caller_id TEXT NOT NULL,
+		callee_id TEXT NOT NULL,
+		action TEXT NOT NULL,
+		does TEXT NOT NULL,
+		let INTEGER NOT NULL,
+		bound INTEGER NOT NULL,
+		callee_key TEXT NOT NULL,
+		set_by TEXT NOT NULL,
+		set_at TEXT NOT NULL,
+		PRIMARY KEY (caller_id, callee_id, action)
+	);
+	CREATE INDEX app_links_callee ON app_links (callee_id);
+	CREATE TABLE app_requests (
+		caller_id TEXT NOT NULL,
+		callee_id TEXT NOT NULL,
+		request TEXT NOT NULL,
+		user_id TEXT NOT NULL,
+		action TEXT NOT NULL,
+		input TEXT NOT NULL,
+		state TEXT NOT NULL,
+		answer BLOB,
+		at TEXT NOT NULL,
+		PRIMARY KEY (caller_id, callee_id, request)
+	);
+	CREATE INDEX app_requests_at ON app_requests (at);
+	CREATE INDEX app_requests_caller ON app_requests (caller_id);
+	CREATE INDEX app_requests_user ON app_requests (user_id);
+	ALTER TABLE calls ADD COLUMN by_app TEXT NOT NULL DEFAULT '';
+	ALTER TABLE calls ADD COLUMN by_name TEXT NOT NULL DEFAULT '';
+	ALTER TABLE guest_asks ADD COLUMN about TEXT NOT NULL DEFAULT '';
+	DROP INDEX guest_asks_waiting;
+	CREATE UNIQUE INDEX guest_asks_waiting ON guest_asks (app_id, about) WHERE answer = '';`,
+	// What is remembered of each app's updates (self_update.go).
+	`ALTER TABLE apps ADD COLUMN updates TEXT NOT NULL DEFAULT '';`,
+	`
+	-- Whether the administrator lets an app be open to anyone with its own
+	-- address, beside its people's invite links (enabled); the guests'
+	-- visits by whom they are and by their app, for those; and how each open
+	-- room stands, for the people who come back to it after the server
+	-- starts again, with the start (run) that wrote it.
+	ALTER TABLE guest_policy ADD COLUMN by_address INTEGER NOT NULL DEFAULT 0;
+	CREATE INDEX guest_sessions_guest ON guest_sessions (guest);
+	CREATE INDEX guest_sessions_app ON guest_sessions (app_id, link_id);
+	CREATE INDEX guest_links_maker ON guest_links (made_by);
+	CREATE TABLE rooms_standing (
+		name TEXT PRIMARY KEY,
+		app_id TEXT NOT NULL,
+		room TEXT NOT NULL,
+		opener_person TEXT NOT NULL,
+		opener_guest TEXT NOT NULL,
+		by_guest INTEGER NOT NULL,
+		listed INTEGER NOT NULL,
+		about TEXT NOT NULL,
+		opened_at TEXT NOT NULL,
+		run TEXT NOT NULL
+	);`,
+	// What is opened to each app, and what it does with that (schema_opened.go).
+	stepAppDoors, stepGuestLinks, stepAppMail, stepAppManagers, stepRestored,
+	// The steps each app's own data took (app_steps.go).
+	stepAppSteps,
+	// Whether each person lets each app know where they are (location.go).
+	stepLocations,
+	// Whose account was deleted while each app's data was kept (takeout_people.go).
+	stepGonePeople,
 }

@@ -5,11 +5,14 @@
 .timelineOffRange {
   z-index: 3;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-end;
-  /* Centred in a 30px box 2px into the lane. */
-  padding-bottom: 2px;
+  /* Centred in a 30px box 2px into the lane, however high the lane is. */
+  padding-top: 2px;
   pointer-events: none;
+}
+.timelineOffRange[data-cut] {
+  padding-top: 9px;
 }
 .timelineOffRange[data-side="start"] {
   justify-content: flex-start;

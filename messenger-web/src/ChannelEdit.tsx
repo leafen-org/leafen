@@ -1,9 +1,11 @@
 // A channel's name, topic or description edited in a small dialog of its
-// own, as Slack's: the name as its rename dialog makes it while one types.
+// own: the name as the dialog makes it while one types, saved by Enter too;
+// a topic and a description of as many lines as are written.
 import { useEffect, useRef, useState } from "react";
 
 import { callMethod } from "./api";
 import { drawAbout, withAbout } from "./channelDrawn";
+import { AT, ChannelMark, ChannelWords } from "./channelMark";
 import type { ConversationObject } from "./conversationsWire.generated";
 import { Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
@@ -15,9 +17,10 @@ import type { Words } from "./words";
 export type Info = ConversationObject & { name: string };
 export type Editing = "name" | "topic" | "purpose" | null;
 
-// A name as Slack's rename dialog makes it while one types.
-function channelName(typed: string): string {
-  return typed.toLowerCase().replace(/\s/g, "-").slice(0, 80);
+// A name as the dialog makes it while one types: a code channel's as it is
+// written, any other's lower-case with no spaces.
+function channelName(typed: string, code: boolean): string {
+  return (code ? typed : typed.toLowerCase().replace(/\s/g, "-")).slice(0, 80);
 }
 
 export function EditDialog(props: { t: Words; info: Info; editing: Exclude<Editing, null>; onClose: () => void; onDrawn: (info: Info) => void; onSaved: (info: Info) => void }) {
@@ -26,6 +29,7 @@ export function EditDialog(props: { t: Words; info: Info; editing: Exclude<Editi
   const [value, setValue] = useState(start);
   const [refusal, setRefusal] = useState("");
   const method = ({ name: "conversations.rename", topic: "conversations.setTopic", purpose: "conversations.setPurpose" } as const)[editing];
+  const code = info.record_channel?.record_type === "agent_channel";
   // Saved, it is out of the way at once and the change drawn; refused, what
   // was there is drawn again and the dialog is back with what was written —
   // or, its window closed meanwhile, why is said over the screen.
@@ -56,7 +60,7 @@ export function EditDialog(props: { t: Words; info: Info; editing: Exclude<Editi
   return (
     <Over onClose={props.onClose}>
       <form
-        className="m-modal m-edit-dialog"
+        className={editing === "name" ? "m-modal m-edit-dialog m-edit-name" : "m-modal m-edit-dialog"}
         role="dialog"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
@@ -75,29 +79,33 @@ export function EditDialog(props: { t: Words; info: Info; editing: Exclude<Editi
           <>
             <label className="m-field-label" htmlFor="m-rename">{t("channelNameCard")}</label>
             <div className="m-name-field">
-              <span>#</span>
-              <input id="m-rename" autoFocus value={value} onChange={(event) => setValue(channelName(event.target.value))} />
+              {/* A private channel's lock in the "#"'s place. */}
+              {info.is_private ? <ChannelMark locked size={16} /> : <span>#</span>}
+              <input id="m-rename" autoFocus value={value} onChange={(event) => setValue(channelName(event.target.value, code))} />
               <span className="m-name-left">{80 - value.length}</span>
             </div>
-            <p className="m-field-help">{t("renameHelp")}</p>
+            <p className="m-field-help">{t(code ? "codeRenameHelp" : "renameHelp")}</p>
           </>
         ) : (
           <>
             <div className="m-name-field m-about-field">
-              <input
+              {/* As many lines as are written: Enter begins another, and it is saved by its button. */}
+              <textarea
                 autoFocus
+                rows={1}
                 value={value}
                 maxLength={250}
+                onFocus={(event) => event.target.setSelectionRange(value.length, value.length)}
                 placeholder={editing === "topic" ? t("addTopic") : t("addDescription")}
                 onChange={(event) => setValue(event.target.value)}
               />
             </div>
             <p className="m-field-help">
-              {editing === "topic"
-                ? t("topicHelp", { channel: "\u0000" })
-                    .split("\u0000")
-                    .flatMap((part, index) => (index === 0 ? [part] : [<strong key={index}>#{info.name}</strong>, part]))
-                : t("descriptionHelp")}
+              {editing === "topic" ? (
+                <ChannelWords said={t("topicHelp", { channel: AT })} name={info.name} locked={info.is_private} marking="always" bold />
+              ) : (
+                t("descriptionHelp")
+              )}
             </p>
           </>
         )}

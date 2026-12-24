@@ -30,6 +30,14 @@ func TestThreadsView(t *testing.T) {
 	}
 	// Reading one doesn't follow it; being named in it does, unless it was left.
 	last := say(admin, "More", others)
+	// What waits unread stands before what was replied in later.
+	if threads = view(admin); threads[0].(map[string]any)["root_msg"].(map[string]any)["text"] != "Mine" {
+		t.Fatalf("the unread thread isn't first: %v", threads)
+	}
+	ok(t, call(t, routes, admin, "conversations.markAll", nil), "all read")
+	if threads = view(admin); threads[0].(map[string]any)["root_msg"].(map[string]any)["text"] == "Mine" || threads[1].(map[string]any)["unread_count"] != 0.0 {
+		t.Fatalf("with everything read: %v", threads)
+	}
 	ok(t, call(t, routes, member, "subscriptions.thread.mark", map[string]string{"channel": plans, "thread_ts": others, "ts": last}), "mark")
 	if threads = view(member); len(threads) != 1 {
 		t.Fatalf("one only read: %v", threads)

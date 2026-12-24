@@ -5,7 +5,7 @@
     "count_values": "મૂલ્યોની ગણતરી",
     "sum": "સરવાળો",
     "average": "સરેરાશ",
-    "median": "મધ્યક",
+    "median": "મધ્યસ્થ",
     "min": "ન્યૂનતમ",
     "max": "મહત્તમ",
     "range": "શ્રેણી",
@@ -20,7 +20,8 @@
     "percent_unchecked": "ચેક ન કરેલાની ટકાવારી",
     "earliest_date": "સૌથી વહેલી તારીખ",
     "latest_date": "સૌથી મોડી તારીખ",
-    "date_range": "તારીખ શ્રેણી"
+    "date_range": "તારીખ શ્રેણી",
+    "value": "મૂલ્ય"
   },
   "chartAria": "{{name}} ચાર્ટ",
   "chartType": "ચાર્ટનો પ્રકાર",
@@ -37,27 +38,28 @@
   "monthLabel": "{{month}} {{year}}",
   "noData": "ડેટા નથી",
   "noDataInRange": "અક્ષની શ્રેણીને કારણે ડેટા નથી",
-  "noGroupProperty": "હજી ચાર્ટ કરવા માટે કંઈ નથી",
-  "noGroupPropertyDesc": "આ ચાર્ટને જૂથ કરવા માટે સિલેક્ટ, સ્ટેટસ, વ્યક્તિ, ચેકબોક્સ, તારીખ, સંખ્યા અથવા ટેક્સ્ટ પ્રોપર્ટી ઉમેરો.",
+  "noGroupProperty": "હજી ચાર્ટ બનાવવા માટે કંઈ નથી",
+  "noGroupPropertyDesc": "આ ચાર્ટમાં જૂથ બનાવવા માટે પસંદગી, સ્થિતિ, વ્યક્તિ, ચેકબોક્સ, તારીખ, સંખ્યા અથવા ટેક્સ્ટ પ્રોપર્ટી ઉમેરો.",
   "total": "કુલ",
   "donutCenterNames": {
     "sum": "{{property}}નો સરવાળો",
     "average": "{{property}}ની સરેરાશ",
-    "median": "{{property}}નો મધ્યક",
+    "median": "{{property}}નો મધ્યસ્થ",
     "min": "ન્યૂનતમ {{property}}",
     "max": "મહત્તમ {{property}}",
     "unique": "અનન્ય {{property}}"
   },
-  "unsupportedAggregateDesc": "{{property}} માંથી {{aggregate}} ગણી શકાય નહીં. સુસંગત પ્રોપર્ટી અથવા ગણતરી પસંદ કરો.",
+  "unsupportedAggregateDesc": "{{property}}માંથી {{aggregate}} ગણી શકાય નહીં. સુસંગત પ્રોપર્ટી અથવા ગણતરી પસંદ કરો.",
   "unsupportedAggregateTitle": "આ ચાર્ટની ગણતરી ઉપલબ્ધ નથી",
-  "untitledProperty": "શીર્ષક વગરનું",
+  "untitledProperty": "શીર્ષક વગર",
   "xAxis": "X અક્ષ",
   "yAxis": "Y અક્ષ",
+  "scale": "સ્કેલ",
   "showAs": "શું દર્શાવવું",
-  "sortBy": "આ મુજબ ગોઠવો",
+  "sortBy": "આના પ્રમાણે સૉર્ટ કરો",
   "omitZero": "શૂન્ય મૂલ્યો છોડો",
   "cumulative": "સંચિત",
-  "groupBy": "જૂથ કરો",
+  "groupBy": "આના પ્રમાણે જૂથ કરો",
   "range": "શ્રેણી",
   "rangeAuto": "ઓટો",
   "rangeCustom": "કસ્ટમ",
@@ -87,7 +89,7 @@
     "pink": "ગુલાબી",
     "red": "લાલ"
   },
-  "lineLimit": "ચાર્ટમાં 10 સુધી સંદર્ભ રેખા રહી શકે.",
+  "lineLimit": "ચાર્ટમાં વધુમાં વધુ 10 સંદર્ભ રેખાઓ રહી શકે.",
   "dashes": {
     "dash": "ડેશ",
     "solid": "સોલિડ"
@@ -99,7 +101,7 @@
     "orange": "નારંગી"
   },
   "themes": {
-    "auto": "સ્વચાલિત",
+    "auto": "ઓટો",
     "colorful": "રંગીન",
     "gray": "રંગહીન",
     "blue": "વાદળી",
@@ -122,7 +124,7 @@
   "groupStyles": {
     "normal": "સ્ટેક કરેલ",
     "percent": "ટકાવારી",
-    "side_by_side": "સ્ટેક કરેલ નથી"
+    "side_by_side": "સ્ટેક ન કરેલ"
   },
   "gridLines": "ગ્રિડ રેખા",
   "gridLineChoices": {
@@ -143,7 +145,7 @@
   "legendPositions": {
     "off": "બંધ",
     "bottom": "નીચે",
-    "side": "બાજુ"
+    "side": "બાજુમાં"
   },
   "dataLabels": "ડેટા લેબલ",
   "donutLabelChoices": {
@@ -153,25 +155,25 @@
     "name_and_value": "નામ અને મૂલ્ય (%)"
   },
   "caption": "કૅપ્શન",
-  "smoothLine": "સરળ રેખા",
+  "smoothLine": "સુંવાળી રેખા",
   "lineFill": "ગ્રેડિયન્ટ વિસ્તાર",
   "showValue": "મૂલ્ય બતાવો",
   "showValueLabel": "મૂલ્ય લેબલ બતાવો",
   "hideNegative": "ઋણ મૂલ્યો છુપાવો",
   "data": "ડેટા",
-  "splitBy": "દ્વારા વિભાજિત કરો",
+  "splitBy": "આના પ્રમાણે વિભાજિત કરો",
   "chartTitle": "ચાર્ટ શીર્ષક",
   "calculate": "ગણતરી કરો",
   "format": "ફોર્મેટ",
   "numberFormat": "સંખ્યા ફોર્મેટ",
-  "numberFormatFilter": "સંખ્યા ફોર્મેટ ફિલ્ટર કરો...",
+  "numberFormatFilter": "સંખ્યા ફોર્મેટ ફિલ્ટર કરો…",
   "decimals": "દશાંશ સ્થાનો",
-  "inherit": "વારસો",
+  "inherit": "પ્રોપર્ટી પ્રમાણે",
   "defaultSetting": "ડિફૉલ્ટ",
   "searchProperties": "પ્રોપર્ટીઝ શોધો",
   "custom": "કસ્ટમ",
   "none": "કોઈ નહીં",
-  "countAll": "બધું ગણો",
+  "countAll": "બધાની ગણતરી",
   "dynamicColor": "ગતિશીલ રંગ",
   "defaultColor": "ડિફૉલ્ટ",
   "ruleValue": "જો મૂલ્ય",
@@ -180,9 +182,9 @@
   "deleteRule": "નિયમ કાઢી નાખો",
   "moveRule": "નિયમ {{index}} ખસેડો",
   "operators": {
-    "greater": "કરતાં વધુ",
+    "greater": "થી વધુ",
     "greaterOrEqual": "કરતાં વધુ અથવા સમાન",
-    "less": "કરતાં ઓછું",
+    "less": "થી ઓછું",
     "lessOrEqual": "કરતાં ઓછું અથવા સમાન",
     "equal": "સમાન",
     "notEqual": "સમાન નથી"
@@ -203,7 +205,7 @@
   "hideGroup": "{{name}} છુપાવો",
   "saveAs": "ચાર્ટને આ નામે સાચવો…",
   "preview": "પૂર્વાવલોકન",
-  "background": "પૃષ્ઠભૂમિ",
+  "background": "બેકગ્રાઉન્ડ",
   "backgrounds": {
     "gradient": "ગ્રેડિયન્ટ",
     "blue": "વાદળી",
@@ -212,10 +214,9 @@
     "gray": "ગ્રે",
     "none": "કોઈ નહીં"
   },
-  "copyPng": "PNG તરીકે કૉપિ કરો",
+  "copyPng": "PNG તરીકે કૉપી કરો",
   "downloadPng": "PNG ડાઉનલોડ કરો",
   "downloadSvg": "SVG ડાઉનલોડ કરો",
-  "pictureCopied": "ચાર્ટ કૉપિ થયો",
   "pictureFailed": "ચાર્ટ સાચવી શકાયો નહીં",
   "pictureFileName": "ચાર્ટ",
   "editChart": "ચાર્ટ સંપાદિત કરો",

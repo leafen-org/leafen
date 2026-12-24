@@ -1,5 +1,5 @@
 {
-  "title": "Updates und Analysen",
+  "title": "Updates & Analysen",
   "close": "Updates und Analysen schließen",
   "tabs": {
     "updates": "Updates",
@@ -8,8 +8,8 @@
   "updates": {
     "description": "Sieh dir die detaillierten Bearbeitungen und Aktivitäten dieser Seite im Versionsverlauf an.",
     "now": "Jetzt",
-    "minutesAgo": "vor {{minutes}}m",
-    "hoursAgo": "vor {{hours}}h",
+    "minutesAgo": "vor {{minutes}} Min.",
+    "hoursAgo": "vor {{hours}} Std.",
     "daysAgo": "vor {{days}} T.",
     "me": "Du",
     "someone": "Jemand",
@@ -46,62 +46,47 @@
     "untrashedThroughByOne": "<who>{{name}}</who> hat <page>{{page}}</page> über {{connection}} wiederhergestellt",
     "titleLabel": "Titel",
     "loading": "Updates werden geladen …",
-    "loadError": "Die Updates dieser Seite konnten nicht geladen werden.",
+    "loadError": "Die Updates dieser Seite konnten nicht geladen werden",
     "empty": "Auf dieser Seite hat sich noch nichts geändert.",
     "viewVersion": "Version anzeigen",
     "commented": "Hat <page>{{page}}</page> kommentiert",
-    "reply": "Antworten",
-    "database": {
-      "self": "Du",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> hat die Seite <item>{{title}}</item> {{verb}}",
-      "view": "<actor>{{name}}</actor> hat die Ansicht <icon></icon> <item>{{title}}</item> in <db>{{database}}</db> {{verb}}",
-      "property": "<actor>{{name}}</actor> hat die Eigenschaft <icon></icon> <item>{{title}}</item> in <db>{{database}}</db> {{verb}}",
-      "dataSource": "<actor>{{name}}</actor> hat die Datenbank <db>{{database}}</db> {{verb}}",
-      "verbs": {
-        "create": "erstellt",
-        "edit": "bearbeitet",
-        "delete": "gelöscht",
-        "restore": "wiederhergestellt",
-        "move": "verschoben"
-      }
-    }
+    "reply": "Antworten"
   },
   "period": "Zeitraum",
   "ranges": {
     "7": "Letzte 7 Tage",
     "28": "Letzte 28 Tage",
     "90": "Letzte 90 Tage",
-    "365": "Gesamter Zeitraum"
+    "365": "Insgesamt"
   },
   "loading": "Analysen werden geladen …",
   "empty": {
-    "heading": "Noch keine Seitenanalyse vorhanden",
-    "description": "Es kann eine Weile dauern, bis Ansichten hier erscheinen."
+    "heading": "Noch keine Analysen",
+    "description": "Es kann eine Weile dauern, bis Aufrufe hier erscheinen."
   },
   "noRecentViewers": "Keine identifizierten Betrachter/-innen in diesem Zeitraum.",
-  "viewersHidden": "Deine Organisation zeigt nicht an, wer die Seite aufgerufen hat; es werden nur Ansichten gezählt.",
+  "viewersHidden": "Deine Organisation zeigt nicht an, wer die Seite aufgerufen hat; es werden nur Aufrufe gezählt.",
   "memberFallback": "Workspace-Mitglied",
   "anonymousSummary_one": "{{count}} anonymer eindeutiger Besuch ist ohne Betrachteridentität enthalten.",
   "anonymousSummary_other": "{{count}} anonyme eindeutige Besuche sind ohne Betrachteridentitäten enthalten.",
-  "pageIdentifiedHistory": "Deine Ansichtshistorie anzeigen",
+  "pageIdentifiedHistory": "Deinen Aufrufverlauf anzeigen",
   "pageIdentifiedHistoryDescription": "Personen, die diese Seite bearbeiten können, sehen, wann du sie angesehen hast.",
-  "views": "Ansichten",
-  "viewsTotal": "({{total}} insgesamt)",
+  "views": "Aufrufe",
+  "viewsTotal": "({{total}} gesamt)",
   "chart": {
     "label_one": "Aufrufe pro Tag, insgesamt {{count}}",
     "label_other": "Aufrufe pro Tag, insgesamt {{count}}",
     "on": "Am {{date}}",
     "total_one": "{{count}} Aufruf insgesamt",
     "total_other": "{{count}} Aufrufe insgesamt",
-    "unique_one": "{{count}} einmaliger Aufruf",
-    "unique_other": "{{count}} einmalige Aufrufe"
+    "unique_one": "{{count}} eindeutiger Aufruf",
+    "unique_other": "{{count}} eindeutige Aufrufe"
   },
   "viewers": "Betrachter/-innen",
-  "organizationShowsEveryone": "Deine Organisation zeigt allen, wer aufgerufen hat",
+  "organizationShowsEveryone": "Deine Organisation zeigt alle Personen an, die die Seite aufgerufen haben",
   "allow": "Zulassen",
   "deny": "Nicht zulassen",
-  "editors": "Redakteur/-innen",
+  "editors": "Bearbeiter/-innen",
   "createdBy": "Erstellt von",
-  "recentEditors": "Bearbeitet von"
+  "recentEditors": "Zuletzt bearbeitet von"
 }

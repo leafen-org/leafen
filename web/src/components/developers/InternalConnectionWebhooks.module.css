@@ -294,7 +294,7 @@
 }
 
 .primary {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 
@@ -384,7 +384,7 @@
   line-height: 16px;
 }
 
-/* The red mark over a subscription's delete question: its redIcoAccPri, as a token's (McpToken). */
+/* The mark over a subscription's delete question, red as a token's (McpToken). */
 .deleteMark {
   color: var(--danger-fill);
 }

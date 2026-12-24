@@ -1,7 +1,7 @@
 import type { GraphBlock } from "@/contentGraph";
 import { usePageMoveTip, type DimmedRowTip } from "@/lib/dimmedRowTips";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { childPageBlockPageId } from "./useBlockPageMenu";
+import { childPageBlockPageId } from "./pageBlock";
 
 /**
  * The block menu's "옮기기", and ⌘⇧P, for the blocks in hand: they go to

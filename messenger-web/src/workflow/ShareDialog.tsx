@@ -1,12 +1,13 @@
-// Sharing a workflow in a message, as Slack's window: whom it goes to — a
-// channel or a person, picked from a list that narrows as one types —, words
-// of one's own if one likes, and the card the message shows the workflow by.
-// It goes as a message with the workflow's link, under which every reader's
-// screen draws that card.
+// The window sharing a workflow in a message: whom it goes to — a channel or a
+// person, picked from a list that narrows as one types —, words of one's own if
+// one likes, and the card the message shows the workflow by. It goes as a
+// message with the workflow's link, under which every reader's screen draws
+// that card.
 import { useRef, useState, type MutableRefObject } from "react";
 
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
+import { MarkOf } from "../channelMark";
 import { Composer, type Taken } from "../Composer";
 import { Over } from "../Confirm";
 import * as I from "../icons";
@@ -22,7 +23,7 @@ export function ShareDialog(props: { workflow: Workflow; link: string; say: (tex
   const [to, setTo] = useState<string[]>([]);
   const [going, setGoing] = useState(false);
   const take: MutableRefObject<(() => Taken) | null> = useRef(null);
-  const choices = [...known.channels.map((one) => ({ ...one, icon: <I.Hash size={14} /> })), ...known.people];
+  const choices = [...known.channels.map((one) => ({ ...one, name: one.name.replace(/^#/, ""), icon: <MarkOf id={one.id} size={14} /> })), ...known.people];
   const send = async () => {
     const note = take.current?.();
     if (note === "refused") return;

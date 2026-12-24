@@ -15,7 +15,8 @@ export type SAMLRefusalClass =
   | "saml-identity-denied"
   | "saml-provider-not-found"
   | "saml-response-invalid"
-  | "provider-email-unverified";
+  | "provider-email-unverified"
+  | "login-ended";
 
 const RESPONSE_CODES: ReadonlySet<string> = new Set([
   enterpriseSAMLErrorCodes.responseInvalid, enterpriseSAMLErrorCodes.requestMismatch,
@@ -24,10 +25,15 @@ const RESPONSE_CODES: ReadonlySet<string> = new Set([
   enterpriseSAMLErrorCodes.assertionCardinalityInvalid, enterpriseSAMLErrorCodes.assertionReplayed,
 ]);
 
+const ENDED_CODES: ReadonlySet<string> = new Set([
+  enterpriseSAMLErrorCodes.completionInvalid, enterpriseSAMLErrorCodes.completionConsumed,
+  authErrorCodes.providerExchangeInvalid, authErrorCodes.providerExchangeConsumed, authErrorCodes.providerStateInvalid,
+]);
+
 export function samlRefusalClass(
   code: string,
   contextKey: string,
-): SAMLRefusalClass | "organization-sso-required" | "expired-auth" | "service-failure" | null {
+): SAMLRefusalClass | "organization-sso-required" | "service-failure" | null {
   const signIn = contextKey.startsWith("auth.");
   if (code === enterpriseSAMLErrorCodes.required) {
     return signIn || contextKey.startsWith("accountSecurity.") ? "organization-sso-required" : null;
@@ -49,9 +55,8 @@ export function samlRefusalClass(
   // unknown, sign in the same way again" with a reference).
   if (code === enterpriseSAMLErrorCodes.providerNotFound) return "saml-provider-not-found";
   if (code === enterpriseSAMLErrorCodes.configurationInvalid) return "saml-configuration-invalid";
-  // A completion already used, or not one the server made: the sign-in
-  // starts again, as a used sign-in link does (it read "check what you
-  // entered" and "a newer state prevented it").
-  if (code === enterpriseSAMLErrorCodes.completionInvalid || code === enterpriseSAMLErrorCodes.completionConsumed) return "expired-auth";
-  return null;
+  // A login through the company or a provider that took too long, was used
+  // already or was begun in another browser: it starts again. No link is
+  // asked for again, and the provider did its part.
+  return ENDED_CODES.has(code) ? "login-ended" : null;
 }

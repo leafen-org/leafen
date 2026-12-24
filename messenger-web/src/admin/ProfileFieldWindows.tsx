@@ -1,19 +1,23 @@
-// Profile configuration's windows, as Slack's: "데이터 요소 추가" — the kind
-// (short text, link text, date) and then its label, placeholder and who
-// fills it (the person, the API, or one of a few choices) —, the people
-// section's person added the same way, and a field's edit window (its
-// source shown, not changed). Also the names and kinds a field goes by.
+// Profile configuration's windows: "데이터 요소 추가" — the kind (short text,
+// link text, date) and then its label, placeholder and who fills it (the
+// person, the API, or one of a few choices) —, the people section's person
+// added the same way, and a field's edit window (its source shown, not
+// changed). Also the names and kinds a field goes by.
 import { useState } from "react";
 
 import { Over } from "../Confirm";
 import type { Word, Words } from "../words";
-import { fieldName, kindWord, type Field, type Section } from "../profileLayout";
+import { fieldName, type Field, type Section } from "../profileLayout";
 
 export { fieldName, kindWord, sectionID, SECTIONS } from "../profileLayout";
 
 export type { Field, Section };
 
 const KINDS: [string, Word, Word][] = [["text", "kindText", "kindTextAbout"], ["link", "kindLinkText", "kindLinkAbout"], ["date", "fieldDate", "kindDateAbout"]];
+
+// The window's name for each kind.
+const ADD: Record<string, Word> = { link: "profileAddLink", date: "profileAddDate", user: "profileAddPerson" };
+const EDIT: Record<string, Word> = { link: "profileEditLink", date: "profileEditDate", user: "profileEditPerson", long_text: "profileEditLong" };
 
 /** 데이터 요소 추가: its kind first, then what it is. */
 export function AddField({ t, section, onClose, onAdd }: { t: Words; section: Section; onClose: () => void; onAdd: (field: Field) => void }) {
@@ -42,14 +46,14 @@ export function AddField({ t, section, onClose, onAdd }: { t: Words; section: Se
     );
   }
   return (
-    <FieldWindow t={t} title={t("profileAddKind", { kind: t(kind === "link" ? "kindLinkText" : kindWord({ type: kind })) })} yes={t("profileCreate")} onClose={onClose}
+    <FieldWindow t={t} title={t(ADD[kind] ?? "profileAddText")} yes={t("profileCreate")} onClose={onClose}
       field={{ id: "", label: "", hint: "", type: kind, possible_values: [], is_hidden: false, source: "user" }} onSave={onAdd} />
   );
 }
 
 /** A field's edit window: who fills it is shown as it is. */
 export function EditField({ t, field, onClose, onSave }: { t: Words; field: Field; onClose: () => void; onSave: (field: Field) => void }) {
-  return <FieldWindow t={t} title={t("profileEditKind", { kind: t(kindWord(field)) })} yes={t("saveChanges")} field={field} kept onClose={onClose} onSave={onSave} />;
+  return <FieldWindow t={t} title={t(EDIT[field.type] ?? "profileEditText")} yes={t("saveChanges")} field={field} kept onClose={onClose} onSave={onSave} />;
 }
 
 function FieldWindow(o: { t: Words; title: string; yes: string; field: Field; kept?: boolean; onClose: () => void; onSave: (field: Field) => void }) {
@@ -58,7 +62,7 @@ function FieldWindow(o: { t: Words; title: string; yes: string; field: Field; ke
   const [hint, setHint] = useState(o.field.hint);
   const [source, setSource] = useState(o.field.source === "user" && o.field.type === "options_list" ? "options" : o.field.source ?? "user");
   const [options, setOptions] = useState((o.field.possible_values ?? []).join("\n"));
-  // Whether what a profile says in it finds its person (Slack's "검색에 표시"), whatever kind of field it is.
+  // Whether what a profile says in it finds its person ("검색에 표시"), whatever kind of field it is.
   const [searched, setSearched] = useState(Boolean(o.field.is_searchable));
   const sources: [string, Word, Word][] = o.field.source === "scim" ? [["scim", "sourceScim", "sourceScimAbout"]]
     : [["user", "sourceUserEdits", "sourceUserAbout"], ["api", "sourceApi", "sourceApiAbout"], ...(o.field.type === "text" || o.field.type === "options_list" ? [["options", "sourceOptions", "sourceOptionsAbout"]] as [string, Word, Word][] : [])];

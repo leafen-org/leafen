@@ -1,8 +1,7 @@
-// What a smart chip names, as the original's @ menu offers it: the
-// organization's people, the drive's files and the messenger's channels the
-// person is in. In an Office file a chip is a link, its words the name: a
-// person's is their address to write to, a file's and a channel's where
-// they open here.
+// What a smart chip names, as the @ menu offers it: the organization's people,
+// the drive's files and the messenger's channels the person is in. In an Office
+// file a chip is a link, its words the name: a person's is their address to
+// write to, a file's and a channel's where they open here.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { serverUrl } from "@leafen/shared-web/serverOrigin";
 import type { About } from "../aboutWire.generated";
@@ -14,11 +13,11 @@ export type ChipKind = "person" | "file" | "space";
 /** One to put in the file: its words, the link they go to, and what more the row shows. */
 export type Chip = { kind: ChipKind; name: string; url: string; detail?: string; email?: string; mimeType?: string; id?: string };
 
-/** How many the box shows at once, as the original's menu. */
+/** How many the box shows at once. */
 const most = 8;
 
 type Person = Pick<PersonRecord, "displayName" | "emailAddress">;
-/** The person themselves, whom the drive's suggestions leave out but the original's @ menu offers. */
+/** The person themselves, whom the drive's suggestions leave out but the @ menu offers. */
 let me: Promise<Person | null> | null = null;
 const myself = () => (me ??= fetchSignedIn("/drive/v3/about?fields=user(displayName,emailAddress)")
   .then(async (answer) => (answer.ok ? ((await answer.json()) as Pick<About, "user">).user : null), () => null));
@@ -46,12 +45,13 @@ export async function personOf(email: string): Promise<Chip | null> {
   return found ? personChip(found) : null;
 }
 
-/** The drive's files, the lately opened first or those named with what is typed. */
+/** The drive's files, the lately opened first — but shortcuts and what the person took out of their views — or those named with what is typed. */
 export async function filesLike(text: string, signal: AbortSignal): Promise<Chip[]> {
   const typed = text.trim().replace(/['\\]/gu, "\\$&");
+  const which = typed ? `name contains '${typed}'` : "removedByMe = false and mimeType != 'application/vnd.google-apps.shortcut'";
   const query = new URLSearchParams({
     pageSize: String(most), fields: "files(id,name,mimeType,webViewLink)", orderBy: "viewedByMeTime desc",
-    q: `trashed = false and mimeType != 'application/vnd.google-apps.folder'${typed ? ` and name contains '${typed}'` : ""}`,
+    q: `trashed = false and mimeType != 'application/vnd.google-apps.folder' and ${which}`,
   });
   const answer = await fetchSignedIn(`/drive/v3/files?${query}`, { signal }).catch(() => null);
   const { files = [] } = answer?.ok ? await officeJson<{ files?: Pick<FileResource, "id" | "name" | "mimeType" | "webViewLink">[] }>(answer) : {};

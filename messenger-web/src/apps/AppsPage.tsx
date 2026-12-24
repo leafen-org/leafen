@@ -8,9 +8,11 @@ import * as I from "../icons";
 import { whyWords } from "../FailedLine";
 import type { AppLine, Offers } from "../kit/useOffers";
 import type { Choice } from "../PeoplePicker";
+import type { Place } from "../sidebar";
 import type { Words } from "../words";
 import { useFrontline, useGuest } from "../guest";
-import { AppMark, AppPage } from "./AppPage";
+import { AppMark } from "./AppMark";
+import { AppPage } from "./AppPage";
 import { ConfigTokens } from "./ConfigTokens";
 import { NewApp } from "./NewApp";
 
@@ -20,6 +22,10 @@ export default function AppsPage(props: {
   offers: Offers;
   people: Choice[];
   channels: Choice[];
+  // The reader's workspaces an app may be made in, the one they are in, and its name.
+  places: Place[];
+  team: string;
+  place: string;
   // The app being set up, "" for the list.
   open: string;
   say: (text: string) => void;
@@ -41,7 +47,8 @@ export default function AppsPage(props: {
         <strong>{app.name}</strong>
         <small>{[app.description, app.is_installed ? "" : t("appNotInstalled")].filter(Boolean).join(" · ")}</small>
       </button>
-      {app.can_manage && <button type="button" className="m-plain m-small" onClick={() => props.onOpen(app.id)}>{t("appSetUp")}</button>}
+      {/* Whose settings are others' to open, it says so there, and whom to ask. */}
+      {(app.can_manage || app.settings_kept) && <button type="button" className="m-plain m-small" onClick={() => props.onOpen(app.id)}>{t("appSetUp")}</button>}
     </div>
   );
   return (
@@ -59,7 +66,8 @@ export default function AppsPage(props: {
         )}
       </div>
       {makes && <ConfigTokens t={t} />}
-      {making && <NewApp t={t} onClose={() => setMaking(false)} onMade={(id) => (setMaking(false), props.onOpen(id))} />}
+      {making && <NewApp t={t} team={props.team} places={props.places.length ? props.places : [{ id: props.team, name: props.place }]}
+        onClose={() => setMaking(false)} onMade={(id) => (setMaking(false), props.onOpen(id))} />}
     </div>
   );
 }

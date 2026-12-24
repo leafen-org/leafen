@@ -21,8 +21,9 @@ import type { StartLink } from "@/components/startScreen/startLinks";
  * window as the pages' workspace menu (WorkspaceMenuConnectRows.tsx). The
  * agent's window is made from the first of the account's workspaces, as the
  * first run's agent step is: the link stands from the first frame, pressed
- * only once that is read (`workspace` undefined until then), and goes where
- * the account has none (null). A service's own "AI 에이전트 연결" comes here
+ * only once that is read (`workspace` undefined until then); an account in
+ * none (null) connects one all the same, for the messenger, the drive and
+ * the apps. A service's own "AI 에이전트 연결" comes here
  * asking for it (shared-web agentConnect.ts, #connect-agent=<its place>):
  * the window opens as the account's workspaces are read, the address loses
  * the ask, and closing the window goes back to the service's place. The links
@@ -46,8 +47,7 @@ export function useChooserLinks({ session, workspace, known }: {
   useEffect(() => {
     if (!asked.current || workspace === undefined) return;
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
-    if (workspace) setOpen("agent");
-    else if (asked.current.from) window.location.assign(asked.current.from);
+    setOpen("agent");
   }, [workspace]);
   const closeAgent = () => {
     const back = asked.current?.from;
@@ -60,9 +60,9 @@ export function useChooserLinks({ session, workspace, known }: {
   const agent: StartLink = { key: "agent", label: t("sidebar:connectAgent"), count: agents > 0 ? t("desktopLanding:agentsConnected", { count: agents }) : undefined,
     disabled: workspace === undefined, run: () => setOpen("agent"), attributes: { "data-desktop-landing-agent": agents } };
   return {
-    links: !shown ? null : workspace === null ? [device] : [device, agent],
+    links: !shown ? null : [device, agent],
     dialog: open === "device" ? <DeviceSignInDialog session={session} onClose={() => setOpen(null)} />
-      : open === "agent" && workspace ? <AgentConnectDialog session={session} workspaceId={workspace.id} guest={workspace.guest} onClose={closeAgent} />
+      : open === "agent" && workspace !== undefined ? <AgentConnectDialog session={session} workspaceId={workspace?.id ?? null} guest={workspace?.guest} onClose={closeAgent} />
       : null,
   };
 }

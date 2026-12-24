@@ -2,7 +2,7 @@
   "trash": "휴지통",
   "searchTrash": "휴지통에서 페이지 검색",
   "deletedPages": "삭제된 페이지",
-  "noSearchMatches": "일치하는 결과 없음",
+  "noSearchMatches": "결과 없음",
   "noSearchMatchesHint": "오타가 있는지 확인해 보세요.",
   "clearSearch": "입력 값 지우기",
   "actions": {
@@ -18,7 +18,7 @@
     "legalHoldError": "활성 법적 보존이 이 페이지를 보호하고 있어 삭제할 수 없습니다. 보존이 해제되면 삭제할 수 있습니다.",
     "legalHoldErrorDatabase": "활성 법적 보존이 이 데이터베이스를 보호하고 있어 삭제할 수 없습니다. 보존이 해제되면 삭제할 수 있습니다.",
     "deletePage": "이 페이지를 완전히 삭제할까요?",
-    "restoreToPrivate": "페이지를 복원하시겠습니까?",
+    "restoreToPrivate": "페이지를 복원할까요?",
     "restoreToPrivateDetail": "상위 페이지가 삭제되었으므로 이 페이지는 개인 페이지로 가고, 원래 있던 권한은 사라집니다."
   },
   "toast": {
@@ -28,7 +28,8 @@
     "deletingAlready": "이 페이지를 이미 영구 삭제하는 중입니다. 끝나면 휴지통에서 사라집니다.",
     "restoredMeanwhile": "그사이 다른 곳에서 이 페이지를 복원해서, 영구 삭제하지 않았습니다.",
     "databaseGoneMeanwhile": "이 데이터베이스는 그사이 다른 곳에서 영구 삭제되었거나 더 이상 열 수 없습니다.",
-    "databaseRestoredMeanwhile": "그사이 다른 곳에서 이 데이터베이스를 복원해서, 영구 삭제하지 않았습니다."
+    "databaseRestoredMeanwhile": "그사이 다른 곳에서 이 데이터베이스를 복원해서, 영구 삭제하지 않았습니다.",
+    "tabsLeftOut_other": "다른 데이터베이스를 보여 주던 탭 {{count}}개는 돌아오지 않았습니다. 그 데이터베이스가 삭제되었거나 액세스 권한이 없습니다."
   },
   "rowBanner": {
     "movedToTrash": "{{when}} {{actor}} 님이 이 페이지를 휴지통에 넣었습니다.",
@@ -41,25 +42,25 @@
     },
     "keptByHold": "활성 법적 보존이 보호하고 있어 영구적으로 삭제되지 않습니다.",
     "restore": "페이지 복원",
-    "deleteForever": "영구 삭제하기"
+    "deleteForever": "영구 삭제"
   },
   "close": "휴지통 닫기",
   "filters": {
     "label": "휴지통 필터",
-    "editedBy": "최종 편집자",
-    "in": "검색 범위:",
+    "editedBy": "마지막 편집자",
+    "in": "위치",
     "teamspace": "팀스페이스",
     "me": "나",
-    "searchPeople": "사용자 검색",
+    "searchPeople": "사람 검색",
     "searchPages": "페이지 검색하기"
   },
   "retention": "휴지통에 30일 동안 있던 페이지는 자동으로 삭제됩니다.",
-  "retentionHeld": "— 다만 활성 법적 보존이 보호하는 페이지는 보존이 풀릴 때까지 남습니다.",
+  "retentionWithHeld": "휴지통에 30일 동안 있던 페이지는 자동으로 삭제됩니다. 다만 활성 법적 보존이 보호하는 페이지는 보존이 풀릴 때까지 남습니다.",
   "phone": {
     "nothingToShow": "표시할 결과 없음",
     "searchClear": "검색어 지우기",
-    "noResults": "검색 결과 없음",
-    "searchPages": "페이지 검색하기",
+    "noResults": "결과 없음",
+    "searchPages": "페이지 검색",
     "searchTeamspaces": "팀스페이스 검색",
     "meMark": "(나)",
     "removeChoice": "{{name}} 제거"

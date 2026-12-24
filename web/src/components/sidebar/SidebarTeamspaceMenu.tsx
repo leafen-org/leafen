@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ArchiveIcon, Copy, DotsHorizontal as DotsThree, LeaveIcon, PersonKeyIcon, Plus, Settings, SharePeopleIcon, UserPlusIcon } from "@/icons/leafen";
 import type { DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
-import { SidebarActionMenu, type SidebarMenuRow } from "./SidebarActionMenu";
+import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { styles } from "./sidebarStyles";
 import type { SidebarTeamspaceAction } from "./useSidebarTeamspaceActions";
 import { focusOpener } from "@/lib/overlayLayer";
@@ -68,7 +68,7 @@ export function teamspaceMenuRows({ t, teamspace, canCreate, privileged = false,
   privileged?: boolean;
   onManage(teamspaceId: string, invite: boolean): void; onAct(teamspace: DialogTeamspace, action: SidebarTeamspaceAction): void;
   close(restoreFocus?: boolean): void;
-}): SidebarMenuRow[] {
+}): SidebarOrderedRow[] {
   const teamOwner = teamspace.membershipRole === "owner";
   const member = teamspace.joined;
   // A restricted member adds no one, its owner or not (membersLocked, the server's decision).
@@ -82,12 +82,11 @@ export function teamspaceMenuRows({ t, teamspace, canCreate, privileged = false,
     return privilegedTeamspaceMenuRows({ t, teamspace, canCreate, canInvite, act, manage,
       invite: () => { close(false); onManage(teamspace.id, true); } });
   }
-  const rows: SidebarMenuRow[] = [];
+  const rows: SidebarOrderedRow[] = [];
   if (canInvite) {
     rows.push({ key: "invite", label: t("teamspaceDialog:sidebarAddMembers"), icon: <UserPlusIcon size="regular" aria-hidden="true" />,
       data: { "data-sidebar-teamspace-invite": "" }, run: () => { close(false); onManage(teamspace.id, true); } });
   }
-  const first = rows.length;
   if (!member && teamspace.canJoin) {
     rows.push({ key: "join", label: t("teamspaceDialog:sidebarJoin"), icon: <Plus size="regular" aria-hidden="true" />,
       data: { "data-sidebar-teamspace-join": "" }, run: () => act("join") });
@@ -127,16 +126,14 @@ export function teamspaceMenuRows({ t, teamspace, canCreate, privileged = false,
         : teamspace.archiveLock === "otherTeamspaces" ? t("teamspaceDialog:manageSection.archiveOtherTeamspaces") : undefined,
       data: { "data-sidebar-teamspace-archive": "" }, run: () => act("archive") });
   }
-  // A line parts "멤버 추가" from the rest.
-  if (first > 0 && rows.length > first) rows[first] = { ...rows[first], separatorBefore: true };
-  return rows;
+  return sidebarRowsInOrder(rows);
 }
 
 /** The workspace owner's Enterprise rows for a teamspace they don't own (teamspaceMenuRows). */
 function privilegedTeamspaceMenuRows({ t, teamspace, canCreate, canInvite, act, manage, invite }: {
   t: TFunction<["sidebar", "teamspaceDialog", "common"]>; teamspace: DialogTeamspace; canCreate: boolean; canInvite: boolean;
   act(action: SidebarTeamspaceAction): void; manage(): void; invite(): void;
-}): SidebarMenuRow[] {
+}): SidebarOrderedRow[] {
   const member = teamspace.joined;
   const rows = selfMembershipRows(t, teamspace, act);
   if (member) {
@@ -146,7 +143,7 @@ function privilegedTeamspaceMenuRows({ t, teamspace, canCreate, canInvite, act, 
   }
   rows.push({ key: "settings", label: t(member ? "teamspaceDialog:sidebarSettings" : "teamspaceDialog:sidebarViewMembers"),
     icon: member ? <Settings size="regular" aria-hidden="true" /> : <SharePeopleIcon size="regular" aria-hidden="true" />,
-    separatorBefore: true, data: { "data-sidebar-teamspace-settings": "" }, run: manage });
+    data: { "data-sidebar-teamspace-settings": "" }, run: manage });
   if (canInvite) {
     rows.push({ key: "invite", label: t("teamspaceDialog:sidebarAddMembers"), icon: <UserPlusIcon size="regular" aria-hidden="true" />,
       data: { "data-sidebar-teamspace-invite": "" }, run: invite });
@@ -157,7 +154,7 @@ function privilegedTeamspaceMenuRows({ t, teamspace, canCreate, canInvite, act, 
       title: teamspace.isDefault ? t("teamspaceDialog:sidebarDuplicateDefault") : undefined,
       data: { "data-sidebar-teamspace-duplicate": "" }, run: () => act("duplicate") });
   }
-  return rows;
+  return sidebarRowsInOrder(rows);
 }
 
 /**
@@ -167,15 +164,15 @@ function privilegedTeamspaceMenuRows({ t, teamspace, canCreate, canInvite, act, 
  * back too, which only its owners take (WorkspaceTeamspacesSection).
  */
 export function selfMembershipRows(t: TFunction<["sidebar", "teamspaceDialog", "common"]>, teamspace: DialogTeamspace,
-  act: (action: SidebarTeamspaceAction) => void): SidebarMenuRow[] {
+  act: (action: SidebarTeamspaceAction) => void): SidebarOrderedRow[] {
   const ownerMark = <PersonKeyIcon size="regular" aria-hidden="true" />;
   return teamspace.joined ? [
-    { key: "becomeOwner", label: t("teamspaceDialog:sidebarBecomeOwner"), icon: ownerMark,
+    { key: "become-owner", label: t("teamspaceDialog:sidebarBecomeOwner"), icon: ownerMark,
       data: { "data-sidebar-teamspace-become-owner": "" }, run: () => act("becomeOwner") },
   ] : [
     { key: "join", label: t("teamspaceDialog:sidebarJoinAsMember"), icon: <Plus size="regular" aria-hidden="true" />,
       data: { "data-sidebar-teamspace-join": "" }, run: () => act("joinAsMember") },
-    { key: "joinAsOwner", label: t("teamspaceDialog:sidebarJoinAsOwner"), icon: ownerMark,
+    { key: "join-as-owner", label: t("teamspaceDialog:sidebarJoinAsOwner"), icon: ownerMark,
       data: { "data-sidebar-teamspace-join-owner": "" }, run: () => act("joinAsOwner") },
   ];
 }

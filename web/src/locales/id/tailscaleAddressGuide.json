@@ -7,7 +7,7 @@
     },
     {
       "title": "Pindai dengan ponsel",
-      "caption": "Kamera ponsel Anda membaca kode QR, lalu Anda ketuk tautan login.tailscale.com yang muncul."
+      "caption": "Kamera ponsel Anda membaca kode QR, lalu Anda mengetuk tautan login.tailscale.com yang muncul."
     },
     {
       "title": "Masuk ke Tailscale",
@@ -15,11 +15,11 @@
     },
     {
       "title": "Izinkan alamat publik",
-      "caption": "Lalu Leafen menampilkan langkah untuk mengizinkan alamat publik; di browser, Anda menekan “Buka Tailscale” untuk membuka halamannya. Di ponsel, pindai kode QR baru."
+      "caption": "Lalu Leafen menampilkan langkah untuk mengizinkan alamat publik; di browser, Anda menekan “Buka Tailscale” untuk membuka halamannya. Di ponsel, Anda memindai kode QR baru."
     },
     {
       "title": "Aktifkan HTTPS dan Funnel",
-      "caption": "Dengan sertifikat HTTPS dan Funnel aktif, Anda ketuk tombol biru. Nama alamatnya tercatat di log sertifikat publik."
+      "caption": "Setelah sertifikat HTTPS dan Funnel aktif, Anda mengetuk tombol biru. Nama alamatnya tercatat di log sertifikat publik."
     },
     {
       "title": "Alamat publik Anda",

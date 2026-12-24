@@ -136,20 +136,23 @@ const (
 )
 
 // oidcIssuerToSave is the issuer a save of a connection's OIDC login keeps.
-// A new one, or one turned on, is the provider's own spelling of it
-// (publishedOIDCIssuer), or the save is refused. One already on is asked
-// again, as a provider that starts or stops ending its issuer in "/" lets
-// no one log in until the saved one follows; with no answer, or any other
-// difference, it stays as it was and the rest is saved. One that is off is
-// asked too, so a trial of it goes by the provider's own spelling, and kept
-// as typed when nothing usable answers; turning one off asks nothing, as its
-// provider may be what broke. The provider is asked where the save will
-// reach it (onNetwork, oidcServerNetworkToSave).
+// A new one, on or off, or one turned on, is the provider's own spelling of
+// it (publishedOIDCIssuer), or the save is refused: an issuer that answers
+// with nothing usable can neither be tried nor turned on, and an
+// administrator who saved one would learn it only then (2026-12-22: an
+// unreachable issuer was saved without a word while the login was off).
+// The one saved already is asked again, as a provider that starts or stops
+// ending its issuer in "/" lets no one log in until the saved one follows;
+// with no answer, or any other difference, it stays as it was and the rest
+// is saved. Turning a login off asks nothing, as its provider may be what
+// broke. The provider is asked where the save will reach it (onNetwork,
+// oidcServerNetworkToSave).
 func oidcIssuerToSave(ctx context.Context, current storedOIDCProvider, issuerTyped string, enabled, onNetwork bool) (string, error) {
 	if !enabled && current.Enabled == 1 {
 		return issuerTyped, nil
 	}
-	again, wait := !enabled || current.Enabled == 1 && current.Issuer == issuerTyped, oidcIssuerWait
+	again := current.Issuer != "" && current.Issuer == issuerTyped && (current.Enabled == 1 || !enabled)
+	wait := oidcIssuerWait
 	if again {
 		wait = oidcIssuerAgainWait
 	}

@@ -41,9 +41,10 @@ func authorizePageOrEditedDatabases(app core.App, principalID, pageID string) (p
 // authorizeExportedPageOrDatabase authorizes the page an export reads: the
 // page, a guest only with its full access (refuseGuestPageExport); or, for
 // an export of a database's own source, that database by its own shares, a
-// guest again only with its full access.
+// guest again only with its full access. An export only reads, though its
+// request and its turns are kept in transactions (pageAccessToRead).
 func authorizeExportedPageOrDatabase(app core.App, actorID, workspaceID, pageID string, scope workspaceExportScope) (pageAuthorization, error) {
-	page, err := authorizePageAccessRole(app, actorID, pageID, pageAccessRoleView)
+	page, err := pageAccessToRead(authorizePageAccessRole(app, actorID, pageID, pageAccessRoleView))
 	if err == nil && page.Workspace.WorkspaceID != workspaceID {
 		return pageAuthorization{}, permissionDenied()
 	}
@@ -59,7 +60,7 @@ func authorizeExportedPageOrDatabase(app core.App, actorID, workspaceID, pageID 
 	if lookupErr != nil || database.ContainerID == "" || database.PageID != pageID {
 		return pageAuthorization{}, cmp.Or(lookupErr, err)
 	}
-	shared, sharedErr := authorizeInlineDatabase(app, actorID, pageID, database.ContainerID, pageAccessRoleView)
+	shared, sharedErr := pageAccessToRead(authorizeInlineDatabase(app, actorID, pageID, database.ContainerID, pageAccessRoleView))
 	if sharedErr != nil {
 		return pageAuthorization{}, sharedErr
 	}
@@ -68,7 +69,7 @@ func authorizeExportedPageOrDatabase(app core.App, actorID, workspaceID, pageID 
 	}
 	if guest, guestErr := workspaceGuest(app, actorID, workspaceID); guestErr != nil {
 		return pageAuthorization{}, guestErr
-	} else if guest && shared.AccessRole < pageAccessRoleFullAccess {
+	} else if guest && shared.apartFromHold().AccessRole < pageAccessRoleFullAccess {
 		return pageAuthorization{}, permissionDenied()
 	}
 	return shared, nil
@@ -97,14 +98,12 @@ func bootstrapDatabasesSharedAlone(app core.App, principalID string, pageIDs []s
 		PageID      string `db:"page_id"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT DISTINCT [[share]].[[container_id]], [[share]].[[page_id]]
+		SELECT [[share]].[[container_id]], [[share]].[[page_id]]
 		FROM {{leafen_database_shares}} [[share]]
-		WHERE (([[share]].[[principal_type]] = 'user' AND [[share]].[[principal_id]] = {:principalId})
-			OR ([[share]].[[principal_type]] = 'group' AND [[share]].[[principal_id]] IN (
-				` + workspaceGroupsOfSQL("[[share]].[[workspace_id]]", "{:principalId}") + `))
-			OR ([[share]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[share]]", "principalId") + `))
+		WHERE [[share]].[[id]] IN (` + databaseSharesWithPersonSQL("principalId") + `)
 			AND ` + databaseSharedHereSQL("[[share]]") + ` AND ` + within + `
-		ORDER BY [[share]].[[created_at]], [[share]].[[container_id]]
+		GROUP BY [[share]].[[container_id]], [[share]].[[page_id]]
+		ORDER BY MIN([[share]].[[created_at]]), [[share]].[[container_id]]
 	`).Bind(params).All(&candidates); err != nil {
 		return nil, err
 	}
@@ -127,13 +126,9 @@ func bootstrapDatabasesSharedAlone(app core.App, principalID string, pageIDs []s
 	for _, database := range shown {
 		containers = append(containers, database.ContainerID)
 	}
-	names := databaseNamesAsRead(app, principalID, containers)
-	several, err := inlineDatabaseNamesOfSeveral(app, readerCloser(app, principalID), containers)
+	names, err := inlineDatabaseRowNames(app, principalID, containers)
 	if err != nil {
 		return nil, err
-	}
-	for containerID, name := range several {
-		names[containerID] = name
 	}
 	for index := range shown {
 		if name, read := names[shown[index].ContainerID]; read {
@@ -147,15 +142,20 @@ func bootstrapDatabasesSharedAlone(app core.App, principalID string, pageIDs []s
 // row draws it: its first source's name and icon, and the person's favorite.
 func databaseSharedAloneProjection(app core.App, principalID, containerID, pageID, workspaceID string) (databaseFavoriteProjection, error) {
 	projection := databaseFavoriteProjection{ContainerID: containerID, PageID: pageID, WorkspaceID: workspaceID, SharedAlone: true}
+	from := ""
 	err := app.DB().NewQuery(`
-		SELECT [[source]].[[title]], [[source]].[[icon]], [[source]].[[icon_type]]
+		SELECT [[source]].[[title]], [[source]].[[icon]], [[source]].[[icon_type]], [[place]].[[source_container_id]]
 		FROM {{leafen_database_container_sources}} [[place]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[place]].[[data_source_id]]
 		WHERE [[place]].[[container_id]] = {:containerId}
 		ORDER BY [[place]].[[position]], [[place]].[[data_source_id]] LIMIT 1
-	`).Bind(dbx.Params{"containerId": containerID}).Row(&projection.Title, &projection.Icon, &projection.IconType)
+	`).Bind(dbx.Params{"containerId": containerID}).Row(&projection.Title, &projection.Icon, &projection.IconType, &from)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return projection, err
+	}
+	// A linked view of a database closed to them says nothing of it.
+	if from != "" && !linkedSourceNamed(readerCloser(app, principalID), from) {
+		projection.Title, projection.Icon, projection.IconType = "", "", ""
 	}
 	err = app.DB().NewQuery(`
 		SELECT [[favorite]], [[revision]] FROM {{leafen_database_favorites}}
@@ -184,7 +184,7 @@ func authorizeDatabaseHistoryContents(app core.App, principalID, pageID, contain
 	if sharedErr != nil {
 		return pageAuthorization{}, sharedErr
 	}
-	if shared.AccessRole < pageAccessRoleComment {
+	if shared.apartFromHold().AccessRole < pageAccessRoleComment {
 		return pageAuthorization{}, errPageHistoryReadOnly
 	}
 	return shared, nil

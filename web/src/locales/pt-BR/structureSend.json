@@ -2,15 +2,15 @@
   "title": "Enviar",
   "untitled": "Sem título",
   "to": "Enviar para",
-  "search": "Pesquisar pessoas",
+  "search": "Buscar pessoas",
   "property": "Propriedade a atribuir",
-  "none": "Nenhuma pessoa encontrada",
+  "none": "Ninguém encontrado",
   "loadFailed": "Não foi possível carregar as pessoas para enviar",
   "message": "Mensagem",
   "send": "Enviar",
   "sent": "Enviado para {{name}}",
   "sendFailed": "Não foi possível enviar. Tente novamente.",
-  "cantSee": "Não é possível abrir",
+  "cantSee": "Não pode abrir",
   "willShare": "Ao enviar, você compartilha com {{name}}",
   "cantShare": "{{name}} não pode abrir isto, e somente alguém com acesso completo pode compartilhar. Peça a alguém com acesso completo para compartilhar."
 }

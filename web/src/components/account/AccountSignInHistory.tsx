@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
@@ -50,16 +50,25 @@ function signInDevice(event: AuthAuditEvent): string {
  * One's own sign-ins, beside the
  * devices: each attempt's way, whether it went in and why not, the device
  * and when, newest first (the server's auth_audit.go). It reads again when
- * the devices beside it do (2026-10-26: a device that joined showed in the
- * table and not here until the settings opened again).
+ * the devices beside it change (2026-10-26: a device that joined showed in
+ * the table and not here until the settings opened again) — `devices`, the
+ * ones the table shows: undefined while they are asked for, "" where they
+ * couldn't be read. Their first list, asked for as this was, tells of no
+ * sign-in since, and nothing is read again for it.
  */
-export function AccountSignInHistory({ session, devices }: { session: Session; devices?: unknown }) {
+export function AccountSignInHistory({ session, devices }: { session: Session; devices: string | undefined }) {
   const { t, i18n } = useTranslation("workspaceSettingsDialog");
   const [events, setEvents] = useState<AuthAuditEvent[]>([]);
   const [cursor, setCursor] = useState("");
   const [loaded, setLoaded] = useState(false);
   // A failed read, with the window it was for, said with a way to read it again.
   const [message, setMessage] = useState<{ text: string; after: string } | null>(null);
+  // The sign-in it is read with, whatever name its person goes by since; the
+  // devices it was first read beside, and what they have changed to since.
+  const signIn = `${session.user.id} ${session.sessionId ?? session.token}`;
+  const beside = useRef(devices);
+  beside.current ??= devices;
+  const changed = devices === undefined || devices === beside.current ? "" : devices;
 
   const load = (after: string, signal?: AbortSignal) => request<AuthAuditHistory>(
     `/account/auth-audit?${new URLSearchParams({ limit: String(SHOWN), ...(after ? { cursor: after } : {}) })}`, { signal }, session,
@@ -75,7 +84,7 @@ export function AccountSignInHistory({ session, devices }: { session: Session; d
     void load("", controller.signal);
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, devices]);
+  }, [signIn, changed]);
 
   return (
     <section className={styles.section} role="region" aria-label={t("signInHistory.title")} data-sign-in-history>

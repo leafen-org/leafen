@@ -4,7 +4,8 @@
 // these settings — no page text: each page's, row's and template's full
 // width, small text and font; each picture's, video's and PDF's size and
 // alignment, and a video's or embed's link's kind; each database's page layout (its properties' order and
-// visibility) and the title its block keeps apart from its sources' names;
+// visibility), the relation its sub-items nest by, the title its block keeps apart from its sources' names and
+// how its numbers show;
 // each view's groups as set by hand (their order, which are hidden, whether
 // empty ones hide, a board's column colors, whether they show their counts),
 // its wrap and a table's foot calculations, the order people put its rows in, its own default template and its
@@ -20,15 +21,12 @@
   const user = (document.cookie.match(/(?:^|; )notion_user_id=([^;]+)/) || [])[1];
   const headers = { "content-type": "application/json" };
   if (user) headers["x-notion-active-user-header"] = decodeURIComponent(user);
-  // Notion limits how fast one person asks it (seen 2026-11-18: three
-  // readers asking without a pause had some 380 asks in 30 seconds answered,
-  // then every ask refused with 429 for about ten minutes, the person's own
-  // Notion tabs included). So the three readers take turns, about three asks
-  // a second, and when Notion refuses one with 429 they all wait — as long as
-  // it says, else 30 seconds, twice as long each time it refuses again, up
-  // to five minutes — then go on where they were at half the pace. By
-  // `until`, before the key ends, they stop and hand in what they have; what
-  // they didn't reach is listed as not read.
+  // Notion limits how fast one person asks it (seen 2026-11-18: three readers asking without a pause had some 380
+  // asks in 30 seconds answered, then every ask refused with 429 for about ten minutes, the person's own Notion tabs
+  // included). So the three readers take turns, about three asks a second, and when Notion refuses one with 429 they
+  // all wait — as long as it says, else 30 seconds, twice as long each time it refuses again, up to five minutes —
+  // then go on where they were at half the pace. By `until`, before the key ends, they stop and hand in what they
+  // have; what they didn't reach is listed as not read.
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
   let gap = 340, nextAsk = 0, waitUntil = 0, waits = 0;
   const turn = async () => {
@@ -128,9 +126,8 @@
     out.pages[pageId] = style(page.format);
     readInside(pageId, blocks);
   };
-  // A database's templates, which its rows' query leaves out: each template
-  // page's width, small text and font when any is set, and what its body
-  // holds (notion_migration_formats_templates.go).
+  // A database's templates, which its rows' query leaves out: each template page's width, small text and font when
+  // any is set, and what its body holds (notion_migration_formats_templates.go).
   const readTemplates = async (collection, space, of) => {
     const ids = collection.template_pages || [];
     if (!ids.length) return;
@@ -142,11 +139,9 @@
       if (template && template.alive !== false) push("body", id, template, of);
     }
   };
-  // A form's title, description and questions, which Notion's API doesn't
-  // give: the view's form block, that block's layout and the layout's
-  // questions in order (seen 2026-11-16) — each one's name, whether it must
-  // be answered, its description and a checkbox's label, by the property it
-  // asks. The title is the block's collaborative text.
+  // A form's title, description and questions, which Notion's API doesn't give: the view's form block, that block's
+  // layout and the layout's questions in order (seen 2026-11-16) — each one's name, whether it must be answered, its
+  // description and a checkbox's label, by the property it asks. The title is the block's collaborative text.
   const text = (rich) => Array.isArray(rich) ? rich.map((part) => (Array.isArray(part) ? part[0] : "") || "").join("") : "";
   const shared = (crdt) => {
     const node = crdt && crdt.n && crdt.n[crdt.r];
@@ -193,10 +188,9 @@
       description: text(formConfig.description), questions, audience,
     };
   };
-  // The conditions a view's filter keeps on properties people deleted, which
-  // Notion's API leaves out of the view's filter: the view's own query keeps
-  // them, each naming the property, and the database keeps a deleted
-  // property's name among its deleted ones (seen 2026-11-16).
+  // The conditions a view's filter keeps on properties people deleted, which Notion's API leaves out of the view's
+  // filter: the view's own query keeps them, each naming the property, and the database keeps a deleted property's
+  // name among its deleted ones (seen 2026-11-16).
   const deletedFilters = (view, collection) => {
     const live = collection.schema || {}, deleted = collection.deleted_schema || {}, found = [];
     const walk = (node) => {
@@ -213,14 +207,19 @@
     walk(view.query2 && view.query2.filter);
     return found.length ? found : null;
   };
+  // How each property that can come to a number shows it: as a bar or a ring, with its color, what a full one stands for
+  // and whether the number stays beside it, its format and its decimal places, each undefined where none is set.
+  const numbers = ({ schema }) => Object.fromEntries(Object.entries(schema || {}).filter(([, property]) => property && /^(number|formula|rollup)$/.test(property.type))
+    .map(([id, { show_as: look, number_format: format, number_precision: places }]) => [id, { as: look?.type, color: look?.color, of: look?.maxValue, value: look?.showValue, format, places }]));
   const pointed = (format) => format && format.collection_pointer && format.collection_pointer.id;
+  const layout = ({ format }) => ({ order: ((format || {}).collection_page_properties || []).map((entry) => entry.property),
+    visibility: Object.fromEntries(((format || {}).property_visibility || []).map((entry) => [entry.property, entry.visibility])), subitems: (format || {}).subitem_property });
   const readDatabase = async (block) => {
     const viewIds = block.view_ids || [];
     const space = block.space_id;
-    // A database linked from many rows is asked once: what a chunk or an
-    // earlier answer carried isn't asked again (keepRecords). A linked view's
-    // block names no collection — its views do (seen 2026-11-23 on a row made
-    // from a template holding one) —, so its views come first.
+    // A database linked from many rows is asked once: what a chunk or an earlier answer carried isn't asked again
+    // (keepRecords). A linked view's block names no collection — its views do (seen 2026-11-23 on a row made from a
+    // template holding one) —, so its views come first.
     const ask = async (pointers) => {
       const asked = pointers.filter(([table, id]) => id && !known[table][id]);
       if (asked.length) {
@@ -229,25 +228,28 @@
     };
     const named = block.collection_id || pointed(block.format);
     await ask([["collection", named], ...viewIds.map((id) => ["collection_view", id])]);
-    const collectionId = named || viewIds.map((id) => pointed((value(known.collection_view[id]) || {}).format)).find(Boolean);
+    const shown = [...new Set([named, ...viewIds.map((id) => pointed((value(known.collection_view[id]) || {}).format))])].filter(Boolean);
+    const collectionId = shown[0];
     if (!collectionId) {
       out.unread.push({ kind: "database", id: block.id });
       return;
     }
-    await ask([["collection", collectionId]]);
+    await ask(shown.map((id) => ["collection", id]));
     const collection = value(known.collection[collectionId]);
     if (!collection) {
       out.unread.push({ kind: "database", id: block.id });
       return;
     }
-    const format = collection.format || {};
+    // A database's own data sources, not one it links, each with its page layout, numbers, templates and rows (a row's width, small text and font, when any is set).
+    const own = shown.map((id) => [id, value(known.collection[id])]).filter(([, source]) => source && source.parent_id === block.id);
     out.databases[block.id] = {
-      order: (format.collection_page_properties || []).map((entry) => entry.property),
-      visibility: Object.fromEntries((format.property_visibility || []).map((entry) => [entry.property, entry.visibility])),
+      ...layout(collection),
+      sources: own.length > 1 ? Object.fromEntries(own.map(([id, source]) => [id, layout(source)])) : undefined,
       // The title its block keeps of its own, apart from its sources' names
       // (seen 2026-11-21: none for one made inline, the name one made as a
       // full page was made with) — its collaborative text, or its title.
       title: shared(block.crdt_data && block.crdt_data.title) || text(block.properties && block.properties.title),
+      numbers: Object.fromEntries(own.map(([id, source]) => [id, numbers(source)])),
     };
     for (const viewId of viewIds) {
       const view = value(known.collection_view[viewId]);
@@ -285,15 +287,13 @@
           out.unread.push({ kind: "view", id: viewId, database: block.id, reason: "form " + String(error && error.message || error).slice(0, 60) }));
       }
     }
-    if (collection.parent_id === block.id) {
-      await readTemplates(collection, space, block.id);
-    }
-    // A database's own rows, read once: a row's width, small text and font,
-    // when any is set.
-    if (collection.parent_id === block.id && viewIds.length) {
+    for (const [id, source] of own) {
+      await readTemplates(source, space, block.id);
+      if (!viewIds.length) continue;
+      const through = viewIds.find((viewId) => pointed((value(known.collection_view[viewId]) || {}).format) === id) || viewIds[0];
       const rows = await api("queryCollection", {
-        source: { type: "collection", id: collectionId, spaceId: space },
-        collectionView: { id: viewIds[0], spaceId: space },
+        source: { type: "collection", id, spaceId: space },
+        collectionView: { id: through, spaceId: space },
         loader: { type: "reducer", reducers: { results: { type: "results", limit: 50000 } }, sort: [], searchQuery: "", userTimeZone: "UTC" },
       });
       for (const record of Object.values((rows.recordMap && rows.recordMap.block) || {})) {
@@ -364,12 +364,10 @@
     if (whole) out.discussions.bodies.push(pageId);
     countResolved(pageId, blocks);
   };
-  // How many of a body's discussions are resolved, by the block, row or page
-  // they are on: a discussion's own record says it (resolved), which a page's
-  // chunk carries and syncRecordValuesMain gives for the rest (seen
-  // 2026-11-16 — a block keeps its resolved discussions' ids). A chunk also
-  // carries the page's parents, so each discussion counts once, and only
-  // those on the body itself: the page or row and the blocks in it.
+  // How many of a body's discussions are resolved, by the block, row or page they are on: a discussion's own record
+  // says it (resolved), which a page's chunk carries and syncRecordValuesMain gives for the rest (seen 2026-11-16 — a
+  // block keeps its resolved discussions' ids). A chunk also carries the page's parents, so each discussion counts
+  // once, and only those on the body itself: the page or row and the blocks in it.
   const discussionRecords = {}, counted = new Set(), pending = [];
   // The collections and views the chunks and answers carried, as they are
   // (a chunk carries those of the databases in it, seen 2026-11-23).

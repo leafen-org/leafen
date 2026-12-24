@@ -34,7 +34,7 @@ func (w *web) functionSteps(ctx context.Context, call *slackapi.Call) (slackapi.
 	}
 	only := cmpOr(arg(call, "workflow_id"), arg(call, "workflow"))
 	type found struct {
-		step    map[string]any
+		step    functionStepWire
 		updated int64
 	}
 	steps := []found{}
@@ -50,14 +50,14 @@ func (w *web) functionSteps(ctx context.Context, call *slackapi.Call) (slackapi.
 					return
 				}
 				seen = append(seen, step.ID)
-				inputs := map[string]any{}
+				inputs := map[string]functionStepInputWire{}
 				for name, raw := range step.Inputs {
 					var value any
 					_ = json.Unmarshal(raw, &value)
-					inputs[name] = map[string]any{"value": value}
+					inputs[name] = functionStepInputWire{Value: value}
 				}
-				steps = append(steps, found{map[string]any{"title": one.function.Title, "workflow_id": workflow.ID, "step_id": step.ID, "is_deleted": at == 1,
-					"workflow_version_created": strconv.FormatInt(workflow.UpdatedAt, 10), "inputs": inputs}, workflow.UpdatedAt})
+				steps = append(steps, found{functionStepWire{Title: one.function.Title, WorkflowID: workflow.ID, StepID: step.ID, IsDeleted: at == 1,
+					WorkflowVersionCreated: strconv.FormatInt(workflow.UpdatedAt, 10), Inputs: inputs}, workflow.UpdatedAt})
 			})
 		}
 		return true, nil
@@ -85,11 +85,11 @@ func (w *web) functionSteps(ctx context.Context, call *slackapi.Call) (slackapi.
 	}
 	// The last changed first, as the workspace lists them.
 	slices.SortStableFunc(steps, func(a, b found) int { return cmp.Compare(b.updated, a.updated) })
-	said := make([]map[string]any, len(steps))
+	said := make([]functionStepWire, len(steps))
 	for at, one := range steps {
 		said[at] = one.step
 	}
-	return slackapi.Result{"steps_versions": said}, nil
+	return slackapi.Answer(functionStepsAnswer{StepsVersions: said}), nil
 }
 
 // errorsAs is a refusal by another code.

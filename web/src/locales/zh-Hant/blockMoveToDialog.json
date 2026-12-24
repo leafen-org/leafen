@@ -1,8 +1,8 @@
 {
-  "title": "移動區塊到",
+  "title": "將區塊移至",
   "search": {
     "label": "搜尋移動目的地",
-    "placeholder": "將頁面移動到..."
+    "placeholder": "將頁面移至…"
   },
   "dialog": {
     "closeLabel": "關閉移動對話方塊"

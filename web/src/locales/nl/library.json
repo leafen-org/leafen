@@ -10,16 +10,16 @@
     "documents": "Documenten"
   },
   "viewsLabel": "Bibliotheekweergaven",
-  "moreViews_one": "{{count}} meer...",
-  "moreViews_other": "{{count}} meer...",
-  "searchViews": "Weergaven zoeken...",
+  "moreViews_one": "Nog {{count}}…",
+  "moreViews_other": "Nog {{count}}…",
+  "searchViews": "Weergave zoeken…",
   "columns": {
     "name": "Paginanaam",
-    "creator": "Gemaakt door",
+    "creator": "Aangemaakt door",
     "source": "Bron",
     "edited": "Laatst bewerkt",
     "visited": "Laatst bezocht",
-    "created": "Gemaakt",
+    "created": "Aangemaakt",
     "lastEditor": "Laatst bewerkt door"
   },
   "sources": {
@@ -29,64 +29,63 @@
   "table": "Pagina's in {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Je favoriete pagina's verschijnen hier",
+      "title": "Nog geen favorieten",
       "body": "Maak een pagina favoriet om er overal in je workspace snel bij te kunnen"
     },
     "shared": {
-      "title": "Je gedeelde pagina's verschijnen hier",
-      "body": "Hier staan pagina’s die je met anderen in je workspace hebt gedeeld."
+      "title": "Nog geen gedeelde pagina's",
+      "body": "Hier staan pagina's die je met anderen in je workspace hebt gedeeld"
     },
     "recents": {
-      "title": "Je recent bezochte pagina's verschijnen hier",
-      "body": "Hier staan pagina’s die je opent, zodat je er snel terug bij bent."
+      "title": "Nog geen recente pagina's",
+      "body": "Hier staan pagina's die je opent, zodat je er snel naar terug kunt"
     },
     "private": {
-      "title": "Je privépagina's verschijnen hier",
-      "body": "Een privépagina in Leafen is alleen van jou tot je hem deelt."
+      "title": "Nog geen privépagina's",
+      "body": "Een privépagina in Leafen is alleen van jou tot je die deelt"
     },
     "createPage": "Nieuwe pagina maken"
   },
   "clearSearch": "Zoekopdracht wissen",
   "editFilters": "Filters bewerken",
   "noResults": "Geen resultaten",
-  "noResultsTip": "Deze weergave heeft niets te tonen en je toegang staat toevoegen niet toe.",
-  "showMore": "Meer weergeven",
-  "loadFailed": "Kon niet laden wie de pagina's heeft gemaakt en wanneer je ze hebt bezocht.",
+  "noResultsTip": "Deze weergave is leeg en met jouw toegang kun je geen items toevoegen.",
+  "showMore": "Meer tonen",
+  "loadFailed": "Kan niet laden wie de pagina's heeft gemaakt en wanneer je ze hebt bezocht.",
   "columnMenu": "Kolom {{name}}",
   "sort": "Sorteren",
-  "wrapContent": "Tekstterugloop voor content",
+  "wrapContent": "Tekstterugloop",
   "sortText": {
-    "ascending": "Sorteer A → Z",
-    "descending": "Sorteer Z → A"
+    "ascending": "A → Z sorteren",
+    "descending": "Z → A sorteren"
   },
   "sortTime": {
-    "ascending": "Sorteer oud → nieuw",
-    "descending": "Sorteer nieuw → oud"
+    "ascending": "Oud → nieuw sorteren",
+    "descending": "Nieuw → oud sorteren"
   },
   "hide": "Verbergen",
   "search": "Zoeken",
   "searchPlaceholder": "Typ om te zoeken…",
-  "closeSearch": "Zoekopdracht sluiten",
+  "closeSearch": "Zoeken sluiten",
   "settings": "Instellingen",
   "viewSettings": "Weergave-instellingen",
   "closeSettings": "Sluiten",
   "back": "Terug",
-  "propertyVisibility": "Zichtbaarheid van eigenschappen",
-  "searchProperties": "Zoek naar een eigenschap...",
-  "shownInTable": "Weergegeven in tabel",
+  "propertyVisibility": "Eigenschapszichtbaarheid",
+  "searchProperties": "Eigenschap zoeken…",
+  "shownInTable": "Getoond in tabel",
   "hiddenInTable": "Verborgen in tabel",
   "hideAll": "Alles verbergen",
-  "showAll": "Toon alle",
+  "showAll": "Alles tonen",
   "hideProperty": "{{name}} verbergen",
   "showProperty": "{{name}} tonen",
   "openRow": "{{title}} openen",
-  "addPageInside": "Een subpagina toevoegen",
+  "addPageInside": "Subpagina toevoegen",
   "filter": "Filter",
   "addFilter": "Filter toevoegen",
-  "closeFilterMenu": "Filter sluiten",
-  "group": "Groep",
+  "group": "Groeperen",
   "noGrouping": "Geen",
-  "includeArchived": "Gearchiveerde pagina’s opnemen",
+  "includeArchived": "Gearchiveerde pagina's meenemen",
   "editProperty": "Eigenschap bewerken",
   "teamspaceColumns": {
     "name": "Naam",
@@ -95,48 +94,48 @@
     "members": "Leden"
   },
   "teamspaceHandle": "Sleep om {{name}} te verplaatsen",
-  "rowHandle": "Sleep om te verplaatsen, klik om het menu te openen",
+  "rowHandle": "Sleep om te verplaatsen, klik voor menu",
   "manualSort": {
     "question": "Overschakelen naar handmatig sorteren?",
-    "yes": "Ja, gebruik handmatig sorteren.",
+    "yes": "Ja, handmatig sorteren.",
     "no": "Nee, blijf sorteren op laatst bewerkt."
   },
   "teamspaceSettings": "Instellingen en leden van {{name}}",
   "newTeamspace": "Nieuwe teamspace",
-  "openTeamspace": "Pagina's van {{name}} weergeven",
-  "addTeamspacePage": "Nieuwe toevoegen",
+  "openTeamspace": "Pagina's van {{name}} tonen",
+  "addTeamspacePage": "Nieuwe pagina toevoegen",
   "myTeamspaces": "Mijn teamspaces",
   "moreTeamspaces": "Meer teamspaces",
   "noJoinedTeamspaces": "Geen teamspaces waar je lid van bent",
-  "noTeamspacesToJoin": "Geen teamspacen om lid van te worden",
+  "noTeamspacesToJoin": "Geen teamspaces om lid van te worden",
   "moreTeamspaceSettings": "Lid worden, leden bekijken of {{name}} dupliceren",
   "moreClosedTeamspaceSettings": "Toegang vragen, leden bekijken of {{name}} dupliceren",
   "editView": "Weergave bewerken",
   "hideSidebarSection": "Sectie in zijbalk verbergen",
-  "showSidebarSection": "Sectie in zijbalk weergeven",
+  "showSidebarSection": "Sectie in zijbalk tonen",
   "viewOptions": "Weergaveopties voor {{name}}",
   "moveView": "Weergave {{name}} verplaatsen",
   "selection": {
     "count_one": "{{count}} geselecteerd",
     "count_other": "{{count}} geselecteerd",
-    "clear_one": "{{count}} geselecteerde wissen",
-    "clear_other": "{{count}} geselecteerde wissen",
+    "clear_one": "Selectie van {{count}} opheffen",
+    "clear_other": "Selectie van {{count}} opheffen",
     "more": "Meer acties voor de selectie",
-    "actions_one": "Acties voor {{count}} geselecteerde",
-    "actions_other": "Acties voor {{count}} geselecteerde",
-    "removeRecent": "Verwijderen uit Recent bezocht",
-    "copyLinks": "Links kopiëren naar alle",
-    "couldntRemoveRecent": "Kon niet uit Recent verwijderen",
+    "actions_one": "Acties voor {{count}} geselecteerd item",
+    "actions_other": "Acties voor {{count}} geselecteerde items",
+    "removeRecent": "Uit Recent verwijderen",
+    "copyLinks": "Alle links kopiëren",
+    "couldntRemoveRecent": "Kan niet uit Recent verwijderen",
     "select": "{{title}} selecteren",
     "selectAll": "Alles selecteren",
     "moveTeamspacesTop": "Bovenaan teamspaces zetten",
     "moveFavoritesTop": "Bovenaan Favorieten zetten",
     "movePrivateTop": "Bovenaan Privé zetten",
-    "searchActions": "Zoekacties..."
+    "searchActions": "Acties zoeken"
   },
   "documentList": {
     "partial": {
-      "length": "Alleen het begin is doorzoekbaar — de rest valt buiten de lengte die het zoeken dekt",
+      "length": "Alleen het begin is doorzoekbaar — de rest is te lang om te doorzoeken",
       "size": "Inhoud is niet doorzoekbaar — het bestand is groter dan 64 MB",
       "unread": "Inhoud is niet doorzoekbaar — het bestand kon niet worden gelezen"
     },
@@ -144,7 +143,7 @@
     "columns": {
       "name": "Naam",
       "page": "Pagina",
-      "creator": "Gemaakt door",
+      "creator": "Aangemaakt door",
       "edited": "Laatst bewerkt"
     },
     "kind": "Type",
@@ -161,17 +160,17 @@
       "recent": "Laatst bewerkt",
       "name": "Naam"
     },
-    "searchPlaceholder": "Zoek op namen en inhoud…",
+    "searchPlaceholder": "Namen en inhoud zoeken…",
     "empty": "Geen documentbestanden op de pagina's die je kunt zien.",
     "noMatch": "Geen documenten gevonden",
-    "loadFailed": "Kon de documenten niet laden",
+    "loadFailed": "Kan de documenten niet laden",
     "loading": "Documenten laden…",
     "open": "{{name}} openen",
     "newDocument": "Nieuw document",
     "where": "In",
     "homeTitle": "Documenten",
-    "choosePage": "Een pagina zoeken",
-    "createFailed": "Kon het document niet aanmaken",
+    "choosePage": "Pagina zoeken…",
+    "createFailed": "Kan het document niet aanmaken",
     "pageConflict": "Een document kan niet in die pagina worden aangemaakt",
     "pageLocked": "Die pagina is vergrendeld, dus er kan geen document in worden gestart. Ontgrendel de pagina eerst via ‘Vergrendeld’ bovenaan de pagina.",
     "untitled": {

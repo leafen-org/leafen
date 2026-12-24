@@ -19,6 +19,8 @@
 //   --copy-by-hand-text    the text
 //   --copy-by-hand-hint    the words under it
 
+import { readClipboard } from "./clipboardRead";
+
 export type CopyTextWays = {
   /** A way to copy after the page's own, such as the desktop app's clipboard; whether it copied. */
   further?: (text: string) => Promise<boolean>;
@@ -29,6 +31,13 @@ export type CopyTextWays = {
 };
 
 let ways: CopyTextWays = {};
+
+/**
+ * Where the box and the card here stand: in the browser's own dialog that is
+ * open over the page, where one is — the page under it takes no focus, so a
+ * box there copied nothing —, else in the page.
+ */
+const ground = (): HTMLElement => [...document.querySelectorAll<HTMLElement>("dialog[open]")].at(-1) ?? document.body;
 
 /** What an app adds to the one way, as it starts. */
 export function copyTextWith(added: CopyTextWays): void {
@@ -78,14 +87,14 @@ async function writeText(text: string): Promise<boolean> {
   box.style.insetBlockStart = "0";
   box.style.insetInlineStart = "-9999px";
   box.style.opacity = "0";
-  document.body.appendChild(box);
+  ground().append(box);
   box.select();
   try {
     return document.execCommand("copy");
   } catch {
     return false;
   } finally {
-    document.body.removeChild(box);
+    box.remove();
     previousFocus?.focus({ preventScroll: true });
   }
 }
@@ -167,7 +176,7 @@ export function showTextToCopy(text: string, opener: HTMLElement | null = null):
   shown = handle;
   document.addEventListener("keydown", onKey, true);
   document.addEventListener("pointerdown", onPress, true);
-  document.body.append(card);
+  ground().append(card);
   // The text comes selected: copying is one key away.
   field.focus({ preventScroll: true });
   field.select();
@@ -177,9 +186,6 @@ export function showTextToCopy(text: string, opener: HTMLElement | null = null):
  * "붙여넣기"); "" where the browser gives none — over plain http on the
  * local network, where it is missing, or where it is refused. */
 export async function clipboardText(): Promise<string> {
-  try {
-    return (await navigator.clipboard?.readText?.()) ?? "";
-  } catch {
-    return "";
-  }
+  if (typeof navigator === "undefined" || !navigator.clipboard?.readText) return "";
+  return readClipboard(() => navigator.clipboard.readText()).catch(() => "");
 }

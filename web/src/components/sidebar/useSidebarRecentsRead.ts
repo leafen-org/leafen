@@ -48,10 +48,10 @@ export function useSidebarRecentsRead(session: Session, workspaceId: string, ope
   }
   const visitsRead: PageVisitsRead = usePageVisitsRead(session, workspaceId, `home:${read.homeShows}`);
   // With the visits made here by the time it was asked for that the server
-  // may not have kept yet (lib/pageVisitsHere.ts): a page opened just before
-  // Home shows is in; one opened after waits for the next read.
+  // may not have kept when its answer was asked for (lib/pageVisitsHere.ts):
+  // a page opened just before Home shows is in; one opened after waits for the next read.
   const asked = visitsHereNow().filter((visit) => visit.at <= visitsRead.readAt);
-  const visits = withDatabaseVisits(withVisitsHere(visitsRead.list, visitsRead.readAt, session.user.id, workspaceId, asked), visitsRead.databases);
+  const visits = withDatabaseVisits(withVisitsHere(visitsRead.list, visitsRead.answerAt, session.user.id, workspaceId, asked), visitsRead.databases);
   const ids = visits.map((visit) => visit.pageId);
   const order = read.open ? [read.open, ...ids.filter((id) => id !== read.open)] : ids;
   const openedAlone = new Map(visits.flatMap((visit) => (visit.openedAlone ? [[visit.pageId, visit.openedAlone] as const] : [])));

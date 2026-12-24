@@ -12,7 +12,7 @@
   },
   "developerBar": {
     "label": "Barre développeur",
-    "user": "Utilisateur·rice",
+    "user": "Utilisateur",
     "workspace": "Espace de travail",
     "page": "Page",
     "copy": "Copier l’ID ({{id}})",

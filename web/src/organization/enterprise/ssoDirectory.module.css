@@ -133,3 +133,13 @@
   line-height: 16px;
   overflow-wrap: anywhere;
 }
+
+/* A login trial that failed, in its row's words' size: the error colour is
+   the alert's own (globals.css), as the mail settings' failed test message
+   reads. A paragraph, so the row's grey for what it says doesn't take it. */
+.trialFailed {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}

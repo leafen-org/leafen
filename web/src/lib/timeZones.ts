@@ -1,33 +1,9 @@
+import { CLDR_ZONE_KEYS, type ZoneCities } from "../../../shared-web/src/zoneNames";
 import { i18next } from "@/i18n";
 import { TIME_ZONES } from "@/lib/timeZoneList";
 import { listSearchScore } from "@/lib/listSearch";
 
-/** The zones' places in a language, as "Asia/Seoul": "서울" (dateTimeZones.ts loadZoneCities). */
-export type ZoneCities = Readonly<Record<string, string>>;
-
-// CLDR keeps a zone IANA has renamed under its older name, as browsers built on
-// ICU list it; a zone of the newer name finds its place under the older.
-const CLDR_ZONE_KEYS: Readonly<Record<string, string>> = {
-  "Africa/Asmara": "Africa/Asmera",
-  "America/Argentina/Buenos_Aires": "America/Buenos_Aires",
-  "America/Argentina/Catamarca": "America/Catamarca",
-  "America/Argentina/Cordoba": "America/Cordoba",
-  "America/Argentina/Jujuy": "America/Jujuy",
-  "America/Argentina/Mendoza": "America/Mendoza",
-  "America/Atikokan": "America/Coral_Harbour",
-  "America/Indiana/Indianapolis": "America/Indianapolis",
-  "America/Kentucky/Louisville": "America/Louisville",
-  "America/Nuuk": "America/Godthab",
-  "Asia/Ho_Chi_Minh": "Asia/Saigon",
-  "Asia/Kathmandu": "Asia/Katmandu",
-  "Asia/Kolkata": "Asia/Calcutta",
-  "Asia/Yangon": "Asia/Rangoon",
-  "Atlantic/Faroe": "Atlantic/Faeroe",
-  "Europe/Kyiv": "Europe/Kiev",
-  "Pacific/Chuuk": "Pacific/Truk",
-  "Pacific/Kanton": "Pacific/Enderbury",
-  "Pacific/Pohnpei": "Pacific/Ponape",
-};
+export type { ZoneCities };
 
 /**
  * A zone's place in the reader's language, as every zone list names it:

@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { Fragment, useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty, GraphView } from "@/contentGraph";
 import {
@@ -6,6 +6,7 @@ import {
   EyeSlashIcon, FlagIcon, NumberChartIcon, NumbersIcon, PaintBrushIcon, PaletteIcon, RisingBarsIcon, SlidersIcon, SortIcon, SplitRectangleIcon, TitlePropertyIcon,
 } from "@/icons/leafen";
 import { activeDateLocale } from "@/lib/i18n";
+import { chartSettingsInParts, type ChartSettingLine } from "@/lib/menuChoiceParts";
 import { popoverAnchorOf, type PopoverRect } from "@/lib/popoverPlacement";
 import type { DbProperty } from "@/lib/types";
 import { ChartGroupsMenu } from "./ChartGroupsMenu";
@@ -17,7 +18,7 @@ import { chartAxisSorts, chartOfferedSort, chartShownAxisSort, chartSortFamily, 
 import { ChartTypeIcon } from "./chartTypeIcons";
 import { isChartGroupableProperty } from "./chartViewBuckets";
 import {
-  chartAxisKind, chartDateAxis, chartFirstAxis, chartFormulaValueType, chartGroupChangePatch, chartStackChangePatch, chartStartedAxisPatch,
+  chartAxisKind, chartDateAxis, chartFirstAxis, chartFormulaValueType, chartGroupChangePatch, chartRowsPatch, chartStackChangePatch, chartStartedAxisPatch,
 } from "./chartGroupingConfiguration";
 import {
   CHART_AGGREGATES, CHART_HEIGHTS, CHART_TYPES, chartHeightOf, normalizedChartAggregate, normalizedChartType, notionChartAggregateRequiresProperty,
@@ -48,19 +49,23 @@ function chartMenuWidth(menu: Menu, type: ChartType, row: PopoverRect, dynamicCo
   return menu === "style" || menu === "lines" ? 280 : undefined;
 }
 
+type SettingRow = { line: ChartSettingLine; shown: ReactNode };
+
 /** The calculations a number on the Y axis offers, in order. */
 const Y_NUMBER_AGGREGATES = ["sum", "average", "min", "max", "median", "unique"] as const;
 
 /**
  * A chart view's own settings in its view's panel, between its layout and
  * its data source: the chart type's five buttons; for columns, bars and
- * lines "X축" (what it shows, its sort and groups, leaving out zeros) and
- * "Y축" (what it shows, the property it stacks by and that sort, its range,
- * reference lines); for a donut "데이터" (what it shows, what splits it, its
+ * lines "Y축" (what it counts, the property it stacks by and that sort),
+ * "X축" (what it splits that by, its sort and groups, leaving out zeros) and
+ * "눈금" (its range, reference lines), a horizontal bar's axes the other way
+ * round; for a donut "데이터" (what it counts, what splits it, its
  * sort); for a number its title and "데이터" (the property, its calculation and
  * format); then "스타일" (color and more options, or a number's color and
- * height). With sub-items on, "하위 항목 ›" follows a bar chart's range, a
- * donut's sort and a number's format. Each of these is a group of its own
+ * height). With sub-items on, "하위 항목 ›" ends what a chart counts, a
+ * number's after its format. The parts and their order are menuChoiceParts'
+ * (chartSettingsInParts). Each of these is a group of its own
  * under its name, the type's first under a line
  * (ChartSettingsPanel.module.css), and each row's mark is the one drawn
  * for it: an arrow turning down to the end for what the categories show
@@ -106,6 +111,10 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
   const valuesName = aggregateBy && aggregate === "unique" ? t("distinct") : aggregateName;
   const yName = aggregateBy && aggregate !== "count" ? t("propertyValue", { property: nameOf(aggregateBy), aggregate: valuesName }) : aggregateName;
   const valueProps = props.filter((prop) => CHART_AGGREGATES.some((item) => item !== "count" && notionChartAggregateSupportsProperty(item, prop.type)));
+  // The properties holding numbers, which the Y axis calculates; along the title each row's own value too.
+  const numeric = (prop: DbProperty) => prop.type === "number" || prop.type === "formula" && chartFormulaValueType(prop, props) === "number"
+    || prop.type === "rollup" && rollupGivesNumber(prop.config?.rollupFunction, { type: "number" }, prop.config);
+  const rowValues = groupProp?.type === "title";
 
   const update = (patch: Record<string, unknown>) => onUpdateView({ ...view, config: { ...view.config, ...patch } });
   const close = () => { setOpen(null); setYProperty(null); setUnitsOf(null); };
@@ -163,7 +172,8 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
     const keys = stacked ? { formula: "chartStackFormulaGroup", date: "chartStackDateBy", status: "chartStackStatusBy" }
       : { formula: "chartFormulaGroup", date: "chartDateBy", status: "chartStatusBy" };
     const changed = (property?: DbProperty): Record<string, unknown> => stacked ? chartStackChangePatch(property, props, config.chartGroupStyle)
-      : property ? chartGroupChangePatch(property, props, type) : {};
+      : property ? { ...chartGroupChangePatch(property, props, type), ...chartRowsPatch(property,
+        propertyChoices(props.filter((prop) => prop.id !== property.id && numeric(prop))).map((choice) => choice.value), aggregate) } : {};
     const nested = (property?: DbProperty) => chartDateAxis(property, props) || property?.type === "status";
     const prop = groupable.find((item) => item.id === unitsOf?.id);
     const choices = propertyChoices(groupable).map((choice) => nested(groupable.find((item) => item.id === choice.value)) ? { ...choice, next: true } : choice);
@@ -204,8 +214,6 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
   // calculation beside it — 합계 · 평균 · 최소 · 최대 · 중앙값 · 고유 값;
   // then the others, which count their distinct values, "분류 (개별)". The X axis's property is not listed.
   const yMenu = () => {
-    const numeric = (prop: DbProperty) => prop.type === "number" || prop.type === "formula" && chartFormulaValueType(prop, props) === "number"
-      || prop.type === "rollup" && rollupGivesNumber(prop.config?.rollupFunction, { type: "number" }, prop.config);
     const listed = props.filter((prop) => prop.id !== groupProp?.id && notionChartAggregateSupportsProperty("unique", prop.type));
     const numbers = propertyChoices(listed.filter(numeric)), others = propertyChoices(listed.filter((prop) => !numeric(prop)));
     const prop = props.find((item) => item.id === yProperty?.id);
@@ -225,7 +233,8 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
       {prop && yProperty && (
         <ChartPopover anchor={yProperty.anchor} beside label={nameOf(prop)} width={200} marker="y-calculation" onClose={() => setYProperty(null)}>
           <ChartChoiceList label={nameOf(prop)} marker="y-calculation" value={aggregateBy?.id === prop.id ? aggregate : undefined}
-            options={Y_NUMBER_AGGREGATES.map((item) => ({ value: item, label: item === "unique" ? t("uniqueValues") : t(`aggregates.${item}`) }))}
+            options={[...rowValues ? ["value" as const] : [], ...Y_NUMBER_AGGREGATES].map((item) => ({ value: item,
+              label: item === "unique" ? t("uniqueValues") : t(`aggregates.${item}`) }))}
             onPick={(item) => pickAggregate(item, prop)} />
         </ChartPopover>
       )}
@@ -316,6 +325,52 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
   };
 
   const yRowsDisabled = !groupProp;
+  // The rows of a chart but a number's, those its kind has, which stand in their parts (chartSettingsInParts).
+  const settingRows = () => {
+    const rows: SettingRow[] = [], add = (line: ChartSettingLine, shown: ReactNode) => { rows.push({ line, shown }); };
+    // "마감일 (주별)", "상태 (옵션)".
+    add("x", axes ? row("x", <ArrowTurnDownRightIcon size="regular" />, t("showAs"), unitName(groupProp, settings.dateBy, settings.statusBy))
+      : row("x", <ChartViewIcon size="regular" />, t("showAs"), nameOf(groupProp)));
+    add("y", axes ? row("y", <ArrowTurnLeftUpIcon size="regular" />, t("showAs"), yName, yRowsDisabled)
+      : row("y", <ChartPieCutoutIcon size="regular" />, t("splitBy"), yName, yRowsDisabled));
+    add("sort", row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), xSort && sortName(xSort)));
+    if (subitemsRow) add("subitems", subitemsRow);
+    add("color", row("color", <PaletteIcon size="regular" />, t("color"), t(`themes.${theme}`, { defaultValue: t(`editor:colors.${theme}`) })));
+    add("style", row("style", <PaintBrushIcon size="regular" />, t("moreStyle")));
+    if (!axes) return rows;
+    // By week, the day a week starts on, "한 주를 시작할 요일 › 일요일".
+    if (datedX && settings.dateBy === "week") add("weekStart", row("weekStart", <FlagIcon size="regular" />, t("databaseView:groupWeekStart"), weekday(settings.weekStart)));
+    // "0 값 생략" writes the chart's own and its X axis's, a chart or an axis that said nothing too.
+    add("omitZero", <ChartSwitchRow icon={<EyeSlashIcon size="regular" weight="regular" />} label={t("omitZero")} marker="omitZero" disabled={disabled}
+      checked={settings.hideEmptyGroups} onChange={(on) => update({ chartHideEmptyGroups: on || undefined, chartAxisHideEmptyGroups: on, chartEmptyGroupsUnsaid: undefined })} />);
+    // A calculation of numbers rounds to "소수점 이하 자리 › 기본 설정 · 0–5".
+    if (notionChartAggregateFamily(aggregate) === "number") add("decimals", row("decimals", <DecimalsIcon size="regular" />, t("decimals"),
+      settings.decimals === undefined ? t("defaultSetting") : String(settings.decimals)));
+    // "When (월별)", then by week "한 주를 시작할 요일 › 일요일", "Progress (그룹)". Drawing each row's value it stacks by nothing.
+    if (aggregate !== "value") {
+      add("stack", row("stack", <SplitRectangleIcon size="regular" />, t("groupBy"), stackProp ? unitName(stackProp, stackDateBy, settings.stackStatusBy) : t("none")));
+      if (datedStack && stackDateBy === "week") add("stackWeekStart", row("stackWeekStart", <FlagIcon size="regular" />, t("databaseView:groupWeekStart"), weekday(settings.stackWeekStart)));
+      if (stackProp) add("stackSort", row("stackSort", <SortIcon size="regular" />, t("sortBy"), stackSortName(stackSort)));
+    }
+    // "누적": each value adds those before it, offered while the groups go the X axis's ascending way and the chart counts or sums.
+    if (chartCumulativeOffered(settings.ownSort, aggregate)) add("cumulative", <ChartSwitchRow icon={<RisingBarsIcon size="regular" />} label={t("cumulative")}
+      marker="cumulative" disabled={disabled} checked={settings.cumulative} onChange={(on) => update({ chartCumulative: on })} />);
+    add("range", row("range", <ArrowsUpDownStackedIcon size="regular" className={type === "horizontal_bar" ? styles.sideways : undefined} />, t("range"),
+      settings.yMin !== undefined || settings.yMax !== undefined ? t("rangeCustom") : t("rangeAuto")));
+    add("lines", row("lines", <DottedLineIcon size="regular" />, t("referenceLines"), t("lineCount", { count: settings.referenceLines.length })));
+    return rows;
+  };
+  // An axis is the screen's: a horizontal bar chart's values run along its X axis. A donut has none, its values and what
+  // it splits them by one "데이터".
+  const settingGroups = () => {
+    const horizontal = type === "horizontal_bar", groups: { name: string; rows: SettingRow[] }[] = [];
+    const names = { values: t(horizontal ? "xAxis" : "yAxis"), groups: t(horizontal ? "yAxis" : "xAxis"), scale: t("scale"), style: t("style") };
+    for (const { title = "style", rows } of chartSettingsInParts(settingRows(), ({ line }) => line)) {
+      const name = axes || title === "style" ? names[title] : t("data");
+      if (groups.at(-1)?.name === name) groups.at(-1)!.rows.push(...rows); else groups.push({ name, rows });
+    }
+    return groups;
+  };
   return <div className={styles.settings} data-chart-settings>
     <div className={styles.group}>
       <div className={menuStyles.sectionLine} role="separator" />
@@ -358,57 +413,9 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
         {row("height", <ArrowsUpDownStackedIcon size="regular" />, t("height"), t(`heights.${height}`))}
       </div>
     </>}
-    {type === "donut" && <div className={styles.group}>
-      {head(t("data"))}
-      {row("x", <ChartViewIcon size="regular" />, t("showAs"), nameOf(groupProp))}
-      {row("y", <ChartPieCutoutIcon size="regular" />, t("splitBy"), yName, yRowsDisabled)}
-      {row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), xSort && sortName(xSort))}
-      {subitemsRow}
-    </div>}
-    {axes && (() => {
-      // The X axis is the screen's: a horizontal bar chart's is its values',
-      // so those come first under "X축".
-      const horizontal = type === "horizontal_bar";
-      const rangeMark = <ArrowsUpDownStackedIcon size="regular" className={horizontal ? styles.sideways : undefined} />;
-      const categoryRows = <>
-        {/* "마감일 (주별)", "상태 (옵션)". */}
-        {row("x", <ArrowTurnDownRightIcon size="regular" />, t("showAs"), unitName(groupProp, settings.dateBy, settings.statusBy))}
-        {/* By week, the day a week starts on, "한 주를 시작할 요일 › 일요일". */}
-        {datedX && settings.dateBy === "week" && row("weekStart", <FlagIcon size="regular" />, t("databaseView:groupWeekStart"), weekday(settings.weekStart))}
-        {row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), xSort && sortName(xSort))}
-        {/* "0 값 생략" writes the chart's own and its X axis's, a chart or an axis that said nothing too. */}
-        <ChartSwitchRow icon={<EyeSlashIcon size="regular" weight="regular" />} label={t("omitZero")} marker="omitZero" disabled={disabled}
-          checked={settings.hideEmptyGroups} onChange={(on) => update({ chartHideEmptyGroups: on || undefined, chartAxisHideEmptyGroups: on, chartEmptyGroupsUnsaid: undefined })} />
-      </>;
-      const valueRows = <>
-        {row("y", <ArrowTurnLeftUpIcon size="regular" />, t("showAs"), yName, yRowsDisabled)}
-        {/* A calculation of numbers rounds to "소수점 이하 자리 › 기본 설정 · 0–5". */}
-        {notionChartAggregateFamily(aggregate) === "number" && row("decimals", <DecimalsIcon size="regular" />, t("decimals"),
-          settings.decimals === undefined ? t("defaultSetting") : String(settings.decimals))}
-        {/* "When (월별)", then by week "한 주를 시작할 요일 › 일요일", "Progress (그룹)". */}
-        {row("stack", <SplitRectangleIcon size="regular" />, t("groupBy"), stackProp ? unitName(stackProp, stackDateBy, settings.stackStatusBy) : t("none"))}
-        {datedStack && stackDateBy === "week" && row("stackWeekStart", <FlagIcon size="regular" />, t("databaseView:groupWeekStart"), weekday(settings.stackWeekStart))}
-        {stackProp && row("stackSort", <SortIcon size="regular" />, t("sortBy"), stackSortName(stackSort))}
-        {/* "누적": each value adds those before it, offered while the groups go the X axis's
-            ascending way and the chart counts or sums. */}
-        {chartCumulativeOffered(settings.ownSort, aggregate) && (
-          <ChartSwitchRow icon={<RisingBarsIcon size="regular" />} label={t("cumulative")} marker="cumulative" disabled={disabled}
-            checked={settings.cumulative} onChange={(on) => update({ chartCumulative: on })} />
-        )}
-        {row("range", rangeMark, t("range"), settings.yMin !== undefined || settings.yMax !== undefined ? t("rangeCustom") : t("rangeAuto"))}
-        {subitemsRow}
-        {row("lines", <DottedLineIcon size="regular" />, t("referenceLines"), t("lineCount", { count: settings.referenceLines.length }))}
-      </>;
-      return <>
-        <div className={styles.group}>{head(t("xAxis"))}{horizontal ? valueRows : categoryRows}</div>
-        <div className={styles.group}>{head(t("yAxis"))}{horizontal ? categoryRows : valueRows}</div>
-      </>;
-    })()}
-    {type !== "number" && <div className={styles.group}>
-      {head(t("style"))}
-      {row("color", <PaletteIcon size="regular" />, t("color"), t(`themes.${theme}`, { defaultValue: t(`editor:colors.${theme}`) }))}
-      {row("style", <PaintBrushIcon size="regular" />, t("moreStyle"))}
-    </div>}
+    {type !== "number" && settingGroups().map(({ name, rows }) => <div key={name} className={styles.group}>
+      {head(name)}{rows.map(({ line, shown }) => <Fragment key={line}>{shown}</Fragment>)}
+    </div>)}
     {open && (
       <ChartPopover anchor={open.anchor} label={t("chartSettings")} marker={open.menu} onClose={close}
         tall={open.menu === "sort" || open.menu === "stackSort" || open.menu === "color" || open.menu === "height"}

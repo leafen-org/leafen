@@ -18,8 +18,8 @@ import { displayDateTime } from "@/lib/displayDate";
 /**
  * The newer-release notice only administrators see, from the signed release
  * manifest the server checks once a day, with the daily check's switch, and
- * under it the switch for the workspace menu's GitHub line, Leafen's one ask
- * in the app, so an app's owner turns that line off here too.
+ * under it the switch for the GitHub star card on the administrators' start
+ * screen, Leafen's one ask in the app, so an app's owner turns it off here too.
  * LEAFEN_SPONSOR_CREDIT=off wins over it for the whole deployment: the switch
  * then shows off, can't be turned on, and says why. The version line
  * links the open source notices and the source (2026-10-18: once a line on

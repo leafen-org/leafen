@@ -15,13 +15,13 @@ import (
 
 // Publishing to the web, the editors' File › Share › Publish to the web: a
 // document's version at an address of its own, which whoever has it reads with
-// no sign-in, or only the organization's people do. The API has it where
-// Google's does, on a version (published, publishAuto, publishedOutsideDomain,
+// no sign-in, or only the organization's people do. The API has it where the
+// Drive API does, on a version (published, publishAuto, publishedOutsideDomain,
 // publishedLink). It opens the file to the web, so it goes by all that sharing
-// with anyone who has the link does — who may share the file, its shared
-// drive, the organization's settings, the trust and the data protection rules
-// — and by those as they are each time it is read, not as they were when it
-// was published.
+// with anyone who has the link does — who may share the file, its shared drive,
+// the organization's settings, the trust and the data protection rules — and by
+// those as they are each time it is read, not as they were when it was
+// published.
 
 // PublishedPath is where a published file answers, under the drive's own
 // path and with no sign-in (published.get and the routes under it);
@@ -322,7 +322,7 @@ func (api *API) showPublished(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	shown := publishedFileWire{Kind: "drive#published", Name: item.Name, MimeType: r.mimeType, ModifiedTime: r.modified, RevisionID: r.id,
-		PublishAuto: p.revision == "", PublishedOutsideDomain: p.outside, Version: copyVersion(r.key, p.sheets)}
+		PublishAuto: p.revision == "", PublishedOutsideDomain: p.outside, Version: copyVersion(r.key, p.sheets), Locale: r.locale}
 	made, err := api.copyKept(request.Context(), r.key, p.sheets)
 	if err != nil {
 		writeFailure(response, err)

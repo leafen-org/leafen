@@ -10,6 +10,7 @@ import { pushRoute } from "@/lib/router";
 import type { Session } from "@/types";
 import { IdentitySSOArrivals } from "./IdentitySSOArrivals";
 import { readSSOSnapshot, serverSignInApi } from "./ssoConnectionsApi";
+import { listed } from "@/lib/sentenceGap";
 
 /** A place in the server management page's single sign-on section. */
 export type ServerSignInPart = "domains" | "saml" | "scim";
@@ -20,16 +21,18 @@ export function serverSignInHref(part?: ServerSignInPart) {
 }
 
 // Whether a person reaches the server's single sign-on — its administrator,
-// or an administrator of an SSO connection — asked once per sign-in. Only
-// the server's "not yours" answers no; a read that failed is no answer, kept
-// for no one, and the next ask reads again (2026-12-12: one failed read showed
-// a connection's administrator no page for the rest of the sign-in).
+// or an administrator of an SSO connection — asked once per sign-in, and
+// again (`again`) as the server's settings change: another administrator
+// gave them a connection or took it away. Only the server's "not yours"
+// answers no; a read that failed is no answer, kept for no one, and the next
+// ask reads again (2026-12-12: one failed read showed a connection's
+// administrator no page for the rest of the sign-in).
 const reach = new Map<string, Promise<boolean>>();
 
-/** Whether the person keeps any of the server's single sign-on, asked once per sign-in; a failed read rejects. */
-export function reachesServerSignIn(session: Session): Promise<boolean> {
+/** Whether the person keeps any of the server's single sign-on, asked once per sign-in or `again`; a failed read rejects. */
+export function reachesServerSignIn(session: Session, again = false): Promise<boolean> {
   const key = `${session.user.id}\u0000${session.sessionId ?? session.token}`;
-  let answer = reach.get(key);
+  let answer = again ? undefined : reach.get(key);
   if (!answer) {
     const asked: Promise<boolean> = readSSOSnapshot(session).then(() => true, (cause: unknown) => {
       if (errorField(cause, "code") === administratorErrorCodes.administratorNotFound) return false;
@@ -73,7 +76,7 @@ function useServerSignInState(session: Session | undefined, workspaceId: string 
 function stateWords(part: ServerSignInPart, state: ServerSignInState | null, t: (key: string, options?: Record<string, unknown>) => string) {
   if (part === "domains" || !state) return t("identityServerSignIn.domainsState");
   const on = state.domains.filter((domain) => (part === "saml" ? domain.sso : domain.scim)).map((domain) => domain.domain);
-  return on.length ? t(`identityServerSignIn.${part}On`, { domains: on.join(", ") }) : t(`identityServerSignIn.${part}Off`);
+  return on.length ? t(`identityServerSignIn.${part}On`, { domains: listed(on) }) : t(`identityServerSignIn.${part}Off`);
 }
 
 /**

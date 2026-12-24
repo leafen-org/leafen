@@ -103,7 +103,10 @@ func beginUpdateSteps(from, to int, step string, err *error) func() {
 			return
 		}
 		if *err != nil {
-			answer.fail(*err)
+			// Data a restore brought in goes out again (putBackRefusedRestore).
+			if !restoredDataOpening.Load() {
+				answer.fail(*err)
+			}
 			return
 		}
 		answer.setStep(updateStepStarting)
@@ -404,7 +407,9 @@ func writeMigrationAnswerPage(response http.ResponseWriter, request *http.Reques
 		`@media (prefers-color-scheme:dark){body{color:#d4d4d4;background:#191919}p{color:#9b9b9b}}</style></head><body>` +
 		`<h1 id="title">` + html.EscapeString(title) + `</h1><p id="body">` + html.EscapeString(body) + `</p>`
 	if failed && failure != nil {
-		page += `<p id="way">` + html.EscapeString(failure.wayBack(language)) + `</p>`
+		for _, part := range failure.wayBackParts(language) {
+			page += `<p class="way">` + html.EscapeString(part) + `</p>`
+		}
 		for _, line := range failure.whereWhy(language) {
 			page += `<p class="why">` + html.EscapeString(line) + `</p>`
 		}

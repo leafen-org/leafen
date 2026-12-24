@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { UndoHoldPlace, UndoHoldSplit } from "@/undoHoldApi";
-import { undoPartWords, undoPlaceName } from "@/lib/undoSplitWords";
+import { undoPartWords, undoPlaceName, undoPlaceSaid } from "@/lib/undoSplitWords";
 import styles from "./PageSplitBand.module.css";
 
 // Where a held way back's data stays split, in words: what is back where the
@@ -29,7 +29,7 @@ export function UndoSplitSides({ split }: { split: UndoHoldSplit }) {
     <span className={styles.sides}>
       {sides.map((side) => (
         <span key={side.side} className={styles.side} data-undo-split-side={side.side}>
-          {t(last(side) ? "splitBand.sideLast" : "splitBand.side", { place: undoPlaceName(t, side.at), parts: undoPartWords(t, side.parts) })}
+          {t(last(side) ? "splitBand.sideLast" : "splitBand.side", { ...undoPlaceSaid(t, side.at), parts: undoPartWords(t, side.parts) })}
         </span>
       ))}
     </span>

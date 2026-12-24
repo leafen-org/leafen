@@ -3,13 +3,15 @@
   "loading": "正在載入已分享頁面",
   "unavailable": "此已分享頁面無法使用",
   "tryAgain": "重新嘗試",
-  "viewSecretTitle": "此瀏覽模式連結需要祕密金鑰",
+  "viewSecretTitle": "此檢視連結需要祕密金鑰",
   "viewSecretHint": "請輸入與連結分開收到的祕密金鑰。請勿將其貼到對話中。",
-  "viewSecretLabel": "瀏覽模式祕密金鑰",
-  "viewSecretOpen": "打開",
+  "viewSecretLabel": "檢視連結的祕密金鑰",
+  "viewSecretOpen": "開啟",
   "viewSecretWrong": "這不是正確的祕密金鑰。再錯誤幾次，此連結就會關閉。",
   "pageNotFound": "找不到此頁面",
   "pageNotFoundBody": "請檢查連結。頁面可能已移動或刪除，或是你沒有存取權限。",
+  "serviceOff": "此伺服器已關閉這項服務",
+  "serviceOffBody": "伺服器的管理員已關閉 {{name}}，因此這個網址無法開啟。關閉服務不會刪除其中的任何內容，重新開啟後這個網址就能再次開啟。",
   "linkAccess": {
     "canEdit": "此頁面所屬組織的成員可以編輯此頁面。",
     "canComment": "此頁面所屬組織的成員可以在此頁面留言。",
@@ -18,6 +20,6 @@
     "signInToComment": "登入以留言",
     "signInToEdit": "登入以編輯",
     "notInOrganization": "只有此頁面所屬組織的成員可以透過此連結在此頁面工作。",
-    "failed": "無法在 Leafen 中打開頁面"
+    "failed": "無法在 Leafen 中開啟頁面"
   }
 }

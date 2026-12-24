@@ -3,31 +3,35 @@
   "steps": [
     {
       "title": "የቶከን ገጹን ከLeafen ይክፈቱ",
-      "caption": "በLeafen ውስጥ “የNotion ቶከን ገጽ ይክፈቱ” የሚለውን ሲጫኑ የNotion የገንቢ መሣሪያዎች በአዲስ ትር ይከፈታሉ።"
+      "caption": "በLeafen ውስጥ “የNotion ቶከን ገጽ ክፈት” የNotionን የገንቢ መሣሪያዎች በአዲስ ትር ይከፍታል።"
     },
     {
       "title": "ግንኙነት ይፍጠሩ",
-      "caption": "በ app.notion.com/developers/connections (በNotion የገንቢ መሣሪያዎች ውስጥ “የገንቢ ግንኙነቶች” የሚለው) ላይ “አዲስ ግንኙነት” የሚለውን ይጫኑ።"
+      "caption": "በapp.notion.com/developers/connections ላይ (በNotion የገንቢ መሣሪያዎች ውስጥ Developer connections) “New connection”ን ጠቅ ያደርጋሉ።"
     },
     {
-      "title": "ስም ስጡት እና ይፍጠሩት",
-      "caption": "በ“የግንኙነት ስም” ውስጥ እንደ Leafen ያለ ስም ያስገቡ፣ “API token” የሚለውን እንዳለ ይተዉና “ግንኙነት ፍጠር” የሚለውን ይጫኑ።"
+      "title": "ስም ሰጥተው ይፍጠሩት",
+      "caption": "በ“Connection name” ውስጥ እንደ Leafen ያለ ስም ይሰጡታል፣ “API token”ን እንዳለ ይተዋሉ፣ “Token expiration”ን በ“No expiration” ላይ ይተዋሉ እና “Create connection”ን ጠቅ ያደርጋሉ።"
     },
     {
       "title": "የሚዛወሩትን ገጾች ይምረጡ",
-      "caption": "በግንኙነቱ “የይዘት መዳረሻ” ውስጥ “መዳረሻ አርትዕ” የሚለውን ይጫኑ፣ የሚዛወሩትን የላይኛውን ገጾች ይምረጡና “አስቀምጥ” የሚለውን ይጫኑ።"
+      "caption": "በግንኙነቱ “Content access” ውስጥ “Edit access”ን ጠቅ ያደርጋሉ፣ ቡድኖቹን (የቡድን ቦታዎችዎን፣ የግል ገጾችዎን እና የመሳሰሉትን) ይከፍታሉ፣ የሚዛወሩትን የላይኛ ደረጃ ገጾች ምልክት ያደርጉባቸዋል እና “Save”ን ጠቅ ያደርጋሉ።"
+    },
+    {
+      "title": "ማንበብ የሚችለውን ይምረጡ",
+      "caption": "በ“Configuration” ውስጥ ወደ ታች፣ በ“Capabilities” ስር “Read content” እና “Read comments” ምልክት ተደርጎባቸዋል፣ “Read user information including email addresses” ተመርጧል።"
     },
     {
       "title": "የAPI ቶከኑን ይቅዱ",
-      "caption": "በ“ውቅር” ውስጥ “ይዘት አንብብ” መመረጡን ያረጋግጡ፣ ከዚያ በ“API token” ጎን ያለውን ቶከን (ntn_…) ይቅዱ።"
+      "caption": "በ“Configuration” አናት ላይ ከ“API token” አጠገብ ባለው የመቅጃ አዝራር ቶከኑን (ntn_…) ይቀዳሉ።"
     },
     {
       "title": "ቶከኑን ወደ Leafen ያስገቡ",
-      "caption": "ወደ Leafen ተመልሰው ቶከኑን በ“የNotion API ቶከን” መስክ ውስጥ ይለጥፉና “ቶከን አስቀምጥ” የሚለውን ይጫኑ።"
+      "caption": "ወደ Leafen ተመልሰው ቶከኑን በ“የNotion API ቶከን” መስክ ውስጥ ይለጥፋሉ እና “ቶከን አስቀምጥ”ን ጠቅ ያደርጋሉ።"
     },
     {
       "title": "የሚዛወረውን ይምረጡ",
-      "caption": "ግንኙነቱ ከሚደርስባቸው ገጾችና ዳታቤዞች መካከል የሚዛወሩትን ይምረጡ። ፍለጋ ጥልቅ የሆኑ ገጾችንም ያገኛል።"
+      "caption": "ግንኙነቱ ከሚደርስባቸው ውስጥ የሚዛወሩትን ገጾችና ዳታቤዞች ይመርጣሉ። ፍለጋ በጥልቀት ያሉ ገጾችንም ያገኛል።"
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "የገንቢ መሣሪያዎች",
-    "devConnections": "የገንቢ ግንኙነቶች",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "ጀምር",
-      "ወርከሮች",
-      "የገንቢ ግንኙነቶች",
-      "የግል መዳረሻ ቶከኖች",
-      "የMCP ቶከኖች"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "አዲስ",
-    "newConnection": "አዲስ ግንኙነት",
-    "columns": [
-      "ግንኙነት",
-      "የሚጫንበት",
-      "የማረጋገጫ ዓይነት",
-      "ባለቤት",
-      "የተፈጠረ"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "የእኔ የሥራ ቦታ",
-    "modalTitle": "አዲስ ግንኙነት",
-    "modalLead": "ግንኙነት መተግበሪያዎች፣ ኤጀንቶችና የሥራ ፍሰቶች ወደ Notion እንዲገቡ ያስችላል። አንድ ወይም ብዙ የሥራ ቦታዎችን ሊሸፍን ይችላል።",
-    "nameLabel": "የግንኙነት ስም",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "የማረጋገጫ ዘዴ",
-    "apiToken": "API ቶከን",
-    "apiTokenDesc": "ለአንድ የስራ ቦታ የሚሆን ቋሚ የAPI ቶከን ነው፤ ተባባሪዎች ይጋሩታል፣ የራሱም የመዳረሻ ቅንብሮች አሉት። በMarketplace ላይ ሊቀመጥ አይችልም።",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "ለእያንዳንዱ ተጠቃሚ OAuth 2.0፣ የገባው ተጠቃሚ የሚደርስበትን ብቻ ያገኛል። በተለያዩ የሥራ ቦታዎች ይሠራል፣ በMarketplace ላይም ሊቀመጥ ይችላል።",
-    "terms": "ግንኙነት መፍጠር የNotion የገንቢ ውሎችን መቀበል ማለት ነው።",
-    "createButton": "ግንኙነት ፍጠር",
-    "connectionTabs": [
-      "ውቅር",
-      "የይዘት መዳረሻ",
-      "የኤጀንት መዳረሻ",
-      "ዌብሁኮች",
-      "ባለቤቶች"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "ይህ ግንኙነት ሊጠቀምባቸው የሚችላቸው ገጾችና ዳታቤዞች",
-    "editAccess": "የማርትዕ መዳረሻ",
-    "contentSearch": "ገጾችን ወይም የቡድን ቦታዎችን ይፈልጉ",
-    "pageAccessTitle": "የገጽ መዳረሻ አስተዳደር",
-    "pageAccessDesc": "ይህ ግንኙነት የሚደርስባቸውን ገጾች ያቀናብሩ። ያልተገናኙ ገጾች በፍለጋ ሊጨመሩ ይችላሉ።",
-    "pagePick": "ገጾችን ይምረጡ",
-    "pageSearch": "ገጾችን ፈልግ",
-    "privatePages": "የግል",
-    "topPages": "የላይኛው ደረጃ ገጾች",
-    "selectAll": "ሁሉንም ይምረጡ",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "የቡድን ዊኪ",
-      "የስብሰባ ማስታወሻዎች"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "ይቅር",
-    "save": "አስቀምጥ",
-    "tokenSectionTitle": "የውህደት ቶከን",
-    "tokenSectionDesc": "ወደዚህ የሥራ ቦታ የሚላኩ የAPI ጥያቄዎች በዚህ ቶከን ይረጋገጣሉ። የያዘው ማንኛውም ሰው እንደዚህ ግንኙነት ሆኖ ሊሠራ ስለሚችል በምስጢር ይያዙት።",
-    "wsLabel": "የሚጫንበት",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "ችሎታዎች",
-    "capabilitiesDesc": "ይህ ግንኙነት በAPI ቶከኑ ሲጠራ ሊያደርጋቸው የሚችላቸው ነገሮች",
-    "contentCapabilities": "የይዘት ችሎታዎች",
-    "readContent": "ይዘት ማንበብ",
-    "readContentDesc": "ያሉ ገጾችንና የዳታቤዝ ግቤቶችን ይመልከቱ"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Notion ቶከን ማዘጋጀትና ለLeafen መስጠት"
 }

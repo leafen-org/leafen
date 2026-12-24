@@ -1,0 +1,253 @@
+diff --git a/crates/docx/src/read/story/blocks.rs b/crates/docx/src/read/story/blocks.rs
+index a786aeb..07f9c11 100644
+--- a/crates/docx/src/read/story/blocks.rs
++++ b/crates/docx/src/read/story/blocks.rs
+@@ -3,6 +3,7 @@ use super::{
+     Reader, Rels, RevisionKind, Row, Run, RunCtx, StoryCtx, Table, children_of_choice, clean_text, collect, last_para_mut, para_block,
+     placeholder_of, sectpr, tcpr, trpr,
+ };
++use craft_wordmodel::props::{CellMergeChange, MergeMark};
+ 
+ impl Reader<'_> {
+     /// Read a story's blocks from a container element (`w:body`, `w:hdr`, `w:tc`, `w:txbxContent`…).
+@@ -401,6 +402,15 @@ impl Reader<'_> {
+                     let old = ch.child("w:tcPr").map(|o| tcpr(&self.pc, o).0).unwrap_or_default();
+                     props.fmt_change = PropChange::boxed(self.revision(RevisionKind::Format, ch), old);
+                 }
++                // The cell itself put in, taken out, merged or split as a tracked change.
++                if let Some(p) = tc.child("w:tcPr") {
++                    props.ins = p.child("w:cellIns").map(|c| self.revision(RevisionKind::Insert, c));
++                    props.del = p.child("w:cellDel").map(|c| self.revision(RevisionKind::Delete, c));
++                    props.merge_change = p.child("w:cellMerge").map(|c| {
++                        let mark = |name| c.attr(name).and_then(MergeMark::from_ooxml);
++                        CellMergeChange { rev: self.revision(RevisionKind::Format, c), v_merge: mark("w:vMerge"), v_merge_orig: mark("w:vMergeOrig") }
++                    });
++                }
+                 if hcont && let Some(prev) = row.cells.last_mut() {
+                     prev.props.span = (prev.props.span + props.span.max(1)).min(63);
+                     continue;
+diff --git a/crates/docx/src/write/props.rs b/crates/docx/src/write/props.rs
+index 33ad19c..24dae66 100644
+--- a/crates/docx/src/write/props.rs
++++ b/crates/docx/src/write/props.rs
+@@ -696,10 +696,14 @@ fn trpr_inner(w: &mut W, r: &RowProps) {
+     }
+ }
+ 
+-/// `w:tcPr`, with a tracked change last as for [`tblpr`].
+-pub fn tcpr(w: &mut W, c: &CellProps, change: Option<&ChangeAttrs>) {
++/// `w:tcPr`, with the tracked change of the cell as a cell (`mark`: the element and its attributes) after its properties
++/// and a tracked change of them last as for [`tblpr`].
++pub fn tcpr(w: &mut W, c: &CellProps, mark: Option<&(&'static str, ChangeAttrs)>, change: Option<&ChangeAttrs>) {
+     w.open("w:tcPr", &[]);
+     tcpr_inner(w, c);
++    if let Some((tag, a)) = mark {
++        empty_change(w, tag, a);
++    }
+     if let (Some(a), Some(ch)) = (change, &c.fmt_change) {
+         change_el(w, "w:tcPrChange", "w:tcPr", a, |w| tcpr_inner(w, &ch.old));
+     }
+diff --git a/crates/docx/src/write/story/blocks.rs b/crates/docx/src/write/story/blocks.rs
+index 903450b..d2e68f1 100644
+--- a/crates/docx/src/write/story/blocks.rs
++++ b/crates/docx/src/write/story/blocks.rs
+@@ -1,5 +1,6 @@
+ use super::toc::written_toc_span;
+-use super::{Block, Blocks, CharProps, MAX_DEPTH, PartRels, Table, W, Writer, empty_change, tblpr, tcpr, trpr, twips};
++use super::{Block, Blocks, ChangeAttrs, CharProps, MAX_DEPTH, PartRels, Table, W, Writer, empty_change, tblpr, tcpr, trpr, twips};
++use craft_wordmodel::props::CellProps;
+ 
+ impl Writer<'_> {
+     fn write_trailing_para(&mut self, w: &mut W, depth: usize) {
+@@ -86,6 +87,19 @@ impl Writer<'_> {
+         }
+     }
+ 
++    /// The tracked change a cell has as a cell: that it was taken out, put in, or merged or split. The schema has one of them
++    /// at most (a choice, ECMA-376 Part 1 §17.4.69); a cell put in and then taken out is one taken out.
++    fn cell_mark(&mut self, c: &CellProps) -> Option<(&'static str, ChangeAttrs)> {
++        if let Some((tag, rev)) = c.del.map(|rev| ("w:cellDel", rev)).or(c.ins.map(|rev| ("w:cellIns", rev))) {
++            return Some((tag, self.change_attrs(rev)));
++        }
++        let m = c.merge_change?;
++        let mut a = self.change_attrs(m.rev);
++        let marks = [("w:vMerge", m.v_merge), ("w:vMergeOrig", m.v_merge_orig)];
++        a.extend(marks.into_iter().filter_map(|(name, mark)| Some((name, mark?.ooxml().to_string()))));
++        Some(("w:cellMerge", a))
++    }
++
+     fn table(&mut self, w: &mut W, t: &Table, rels: &mut PartRels, depth: usize) {
+         let rows: Vec<_> = t.rows.iter().filter(|r| !r.cells.is_empty()).collect();
+         if rows.is_empty() {
+@@ -122,7 +136,8 @@ impl Writer<'_> {
+                 }
+                 w.open("w:tc", &[]);
+                 let chg = c.props.fmt_change.as_ref().map(|c| self.change_attrs(c.rev));
+-                tcpr(w, &c.props, chg.as_ref());
++                let mark = self.cell_mark(&c.props);
++                tcpr(w, &c.props, mark.as_ref(), chg.as_ref());
+                 self.blocks(w, &c.blocks, rels, false, depth + 1);
+                 w.close("w:tc");
+                 let n = c.controls.close.min(open_cells);
+diff --git a/crates/docx/tests/it/row_revisions.rs b/crates/docx/tests/it/row_revisions.rs
+index 546c2bb..a62fa6d 100644
+--- a/crates/docx/tests/it/row_revisions.rs
++++ b/crates/docx/tests/it/row_revisions.rs
+@@ -1,5 +1,5 @@
+-//! Tracked insertion and deletion of whole table rows (`w:ins` and `w:del` in `w:trPr`, ECMA-376 Part 1 §17.13.5). The
+-//! fixture is hand-written from the spec.
++//! Tracked insertion and deletion of whole table rows (`w:ins` and `w:del` in `w:trPr`, ECMA-376 Part 1 §17.13.5) and of
++//! single cells (`w:cellIns`, `w:cellDel` and `w:cellMerge` in `w:tcPr`). The fixtures are hand-written from the spec.
+ 
+ use craft_wordmodel::RevisionKind;
+ 
+@@ -10,11 +10,8 @@ fn tracked_rows_round_trip() {
+     let mark = |tag: &str, id: u32| format!(r#"<w:{tag} w:id="{id}" w:author="Ada" w:date="2026-01-02T03:04:05Z"/>"#);
+     let row = |props: &str| format!(r#"<w:tr>{props}<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/></w:tcPr><w:p/></w:tc></w:tr>"#);
+     let change = r#"<w:trPrChange w:id="3" w:author="Ada" w:date="2026-01-02T03:04:05Z"><w:trPr/></w:trPrChange>"#;
+-    let rows = [
+-        row(""),
+-        row(&format!("<w:trPr>{}</w:trPr>", mark("ins", 1))),
+-        row(&format!("<w:trPr><w:cantSplit/>{}{change}</w:trPr>", mark("del", 2))),
+-    ];
++    let rows =
++        [row(""), row(&format!("<w:trPr>{}</w:trPr>", mark("ins", 1))), row(&format!("<w:trPr><w:cantSplit/>{}{change}</w:trPr>", mark("del", 2)))];
+     let body = format!(r#"<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid>{}</w:tbl><w:p/>"#, rows.concat());
+     let first = craft_docx::read(&crate::row_property_exceptions::docx(&body)).unwrap();
+     let out = craft_docx::write(&first).unwrap();
+@@ -28,3 +25,37 @@ fn tracked_rows_round_trip() {
+         assert_eq!(marks, [(None, None), (Some((RevisionKind::Insert, "Ada".into())), None), (None, Some((RevisionKind::Delete, "Ada".into())))]);
+     }
+ }
++
++/// So are those of single cells, and their merges and splits: after the cell's properties and before a tracked change of
++/// them. They were lost when the file was saved.
++#[test]
++fn tracked_cells_round_trip() {
++    use craft_wordmodel::props::MergeMark;
++    let mark = |tag: &str, id: u32, more: &str| format!(r#"<w:{tag} w:id="{id}" w:author="Ada" w:date="2026-01-02T03:04:05Z"{more}/>"#);
++    let cell = |marks: &str| format!(r#"<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/><w:vAlign w:val="center"/>{marks}</w:tcPr><w:p/></w:tc>"#);
++    let change = r#"<w:tcPrChange w:id="3" w:author="Ada" w:date="2026-01-02T03:04:05Z"><w:tcPr/></w:tcPrChange>"#;
++    let cells = [
++        cell(""),
++        cell(&mark("cellIns", 1, "")),
++        cell(&format!("{}{change}", mark("cellDel", 2, ""))),
++        cell(&mark("cellMerge", 4, r#" w:vMerge="cont" w:vMergeOrig="rest""#)),
++        cell(&mark("cellMerge", 5, r#" w:vMergeOrig="cont""#)),
++    ];
++    let grid = r#"<w:gridCol w:w="2000"/>"#.repeat(cells.len());
++    let body = format!(r#"<w:tbl><w:tblPr/><w:tblGrid>{grid}</w:tblGrid><w:tr>{}</w:tr></w:tbl><w:p/>"#, cells.concat());
++    let first = craft_docx::read(&crate::row_property_exceptions::docx(&body)).unwrap();
++    let out = craft_docx::write(&first).unwrap();
++    let xml = crate::row_property_exceptions::document_xml(&out);
++    let (at, then) = (xml.find("<w:cellDel ").unwrap(), xml.find("<w:tcPrChange ").unwrap());
++    assert!(at < then && xml[..at].rfind("<w:vAlign").unwrap() > xml[..at].rfind("<w:tc>").unwrap(), "{xml}");
++    for d in [first, craft_docx::read(&out).unwrap()] {
++        let kind = |rev: Option<u32>| rev.map(|r| (d.revisions[r as usize].kind, d.revisions[r as usize].author.as_str()));
++        let t = d.body.iter().find_map(|b| b.as_table()).unwrap();
++        let marks: Vec<_> =
++            t.rows[0].cells.iter().map(|c| (kind(c.props.ins), kind(c.props.del), kind(c.props.merge_change.map(|m| m.rev)))).collect();
++        let (ins, del, merge) = (Some((RevisionKind::Insert, "Ada")), Some((RevisionKind::Delete, "Ada")), Some((RevisionKind::Format, "Ada")));
++        assert_eq!(marks, [(None, None, None), (ins, None, None), (None, del, None), (None, None, merge), (None, None, merge)]);
++        let merges: Vec<_> = t.rows[0].cells.iter().filter_map(|c| c.props.merge_change).map(|m| (m.v_merge, m.v_merge_orig)).collect();
++        assert_eq!(merges, [(Some(MergeMark::Continue), Some(MergeMark::Restart)), (None, Some(MergeMark::Continue))]);
++    }
++}
+diff --git a/crates/wordmodel/src/edit.rs b/crates/wordmodel/src/edit.rs
+index c32f851..7afb3bb 100644
+--- a/crates/wordmodel/src/edit.rs
++++ b/crates/wordmodel/src/edit.rs
+@@ -397,6 +397,11 @@ impl Relink<'_> {
+                         }
+                         for cell in row.cells.iter_mut() {
+                             self.shift_change(&mut cell.props.fmt_change);
++                            for mark in [&mut cell.props.ins, &mut cell.props.del] {
++                                *mark = mark.and_then(|r| self.rev_id(r));
++                            }
++                            let merge = cell.props.merge_change;
++                            cell.props.merge_change = merge.and_then(|m| Some(crate::props::CellMergeChange { rev: self.rev_id(m.rev)?, ..m }));
+                             todo.extend(cell.blocks.iter_mut().map(Arc::make_mut));
+                         }
+                     }
+diff --git a/crates/wordmodel/src/props.rs b/crates/wordmodel/src/props.rs
+index 0165d6d..9c99b16 100644
+--- a/crates/wordmodel/src/props.rs
++++ b/crates/wordmodel/src/props.rs
+@@ -32,7 +32,7 @@ pub use para_props::{
+     TextAlignment, TextFrame,
+ };
+ pub use table_props::{
+-    CellPicture, CellProps, HeightRule, PictureRepeat, RowProps, TableFloat, TableLook, TableProps, TextDirection, TextVert, VAlign, VMerge,
++    CellMergeChange, CellPicture, CellProps, HeightRule, MergeMark, PictureRepeat, RowProps, TableFloat, TableLook, TableProps, TextDirection, TextVert, VAlign, VMerge,
+     anchor_ooxml, valign_from_anchor,
+ };
+ 
+diff --git a/crates/wordmodel/src/props/table_props.rs b/crates/wordmodel/src/props/table_props.rs
+index cda2cab..c12e147 100644
+--- a/crates/wordmodel/src/props/table_props.rs
++++ b/crates/wordmodel/src/props/table_props.rs
+@@ -306,12 +306,64 @@ pub struct CellProps {
+     /// Tracked formatting change (`w:tcPrChange`).
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub fmt_change: Option<Box<PropChange<CellProps>>>,
++    /// Tracked insertion of the cell (`w:cellIns`): index into `Document::revisions`.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub ins: Option<u32>,
++    /// Tracked deletion of the cell (`w:cellDel`): index into `Document::revisions`.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub del: Option<u32>,
++    /// Tracked vertical merge or split of the cell (`w:cellMerge`).
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub merge_change: Option<CellMergeChange>,
+     /// A picture behind the cell's content (an ODF cell's `style:background-image`; Word has
+     /// none).
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub picture: Option<Box<CellPicture>>,
+ }
+ 
++/// A tracked vertical merge or split of a table cell (ECMA-376 §17.13.5.3, `w:cellMerge`): the
++/// revision that made it, and the cell's vertical merge after it (`w:vMerge`) and before it
++/// (`w:vMergeOrig`). The table already shows the change. Word for Windows lists one with
++/// `w:vMerge` as merged cells and one without as split cells. Accepting or rejecting it drops
++/// only the record: the cells stay as they are.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
++#[serde(default, rename_all = "camelCase")]
++pub struct CellMergeChange {
++    /// Index into `Document::revisions`.
++    pub rev: u32,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub v_merge: Option<MergeMark>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub v_merge_orig: Option<MergeMark>,
++}
++
++/// A cell's vertical merge in a tracked merge or split (`ST_AnnotationVMerge`): it continues the
++/// merge from the cell above (`cont`) or starts one (`rest`).
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub enum MergeMark {
++    Continue,
++    Restart,
++}
++
++impl MergeMark {
++    pub fn ooxml(self) -> &'static str {
++        match self {
++            MergeMark::Continue => "cont",
++            MergeMark::Restart => "rest",
++        }
++    }
++
++    /// The value for `s`, `None` for one the schema doesn't have.
++    pub fn from_ooxml(s: &str) -> Option<MergeMark> {
++        match s {
++            "cont" => Some(MergeMark::Continue),
++            "rest" => Some(MergeMark::Restart),
++            _ => None,
++        }
++    }
++}
++
+ /// A cell's background picture: drawn at its own size where `align` puts it, tiled, or stretched
+ /// over the cell, and cut off at the cell's edges.
+ #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]

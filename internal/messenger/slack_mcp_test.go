@@ -5,26 +5,42 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
 
-// mcpPersonToken is a person's token of an app asking every scope Slack's
-// MCP server's tools need.
+// mcpPersonToken is a person's token of an app switched on for the MCP
+// server, asking every scope its tools need.
 func mcpPersonToken(t *testing.T, routes http.Handler, who string) string {
 	t.Helper()
-	scopes, _ := json.Marshal(slackMCPScopes)
-	manifest := `{"display_information":{"name":"Synthetic Agent"},"oauth_config":{"redirect_urls":["https://agent.test/back"],"scopes":{"user":` + string(scopes) + `}}}`
-	app := ok(t, call(t, routes, who, "apps.manifest.create", map[string]string{"manifest": manifest}), "create")["app_id"].(string)
+	token, _ := mcpTokenWith(t, routes, who, true, slackMCPScopes)
+	return token
+}
+
+// mcpTokenWith is a person's token of an app of its own, with some scopes, and
+// the app.
+func mcpTokenWith(t *testing.T, routes http.Handler, who string, on bool, asked []string) (token, app string) {
+	t.Helper()
+	scopes, _ := json.Marshal(asked)
+	manifest := `{"display_information":{"name":"Synthetic Agent"},"settings":{"is_mcp_enabled":` + strconv.FormatBool(on) + `},"oauth_config":{"redirect_urls":["https://agent.test/back"],"scopes":{"user":` + string(scopes) + `}}}`
+	app = ok(t, call(t, routes, who, "apps.manifest.create", map[string]string{"manifest": manifest}), "create")["app_id"].(string)
 	about := ok(t, call(t, routes, who, "apps.info", map[string]string{"app_id": app}), "info")["app"].(map[string]any)["credentials"].(map[string]any)
-	asks := map[string]string{"client_id": about["client_id"].(string), "user_scope": strings.Join(slackMCPScopes, ","), "redirect_uri": "https://agent.test/back"}
+	asks := map[string]string{"client_id": about["client_id"].(string), "user_scope": strings.Join(asked, ","), "redirect_uri": "https://agent.test/back"}
 	back, err := url.Parse(ok(t, call(t, routes, who, "oauth.v2.allow", asks), "allow")["redirect"].(string))
 	if err != nil {
 		t.Fatal(err)
 	}
 	given := ok(t, call(t, routes, "", "oauth.v2.user.access", map[string]string{"client_id": about["client_id"].(string), "client_secret": about["client_secret"].(string),
 		"code": back.Query().Get("code")}), "trade")
-	return given["access_token"].(string)
+	return given["access_token"].(string), app
+}
+
+// mcpRefused is why the server refused a request before any tool of it.
+func mcpRefused(answer map[string]any) string {
+	refusal, _ := answer["error"].(map[string]any)
+	why, _ := refusal["message"].(string)
+	return why
 }
 
 // mcpAsk sends one JSON-RPC request to /messenger/mcp.
@@ -65,7 +81,7 @@ func TestSlackMCP(t *testing.T) {
 	const admin, member = "admin00000000001", "member0000000002"
 	channel := channelOf(t, routes, admin, "plans")
 	ok(t, call(t, routes, member, "conversations.join", map[string]string{"channel": channel}), "join")
-	if code, answer := mcpAsk(t, routes, "", "tools/list", nil); code != http.StatusUnauthorized || answer["message"] != "missing_token" {
+	if code, answer := mcpAsk(t, routes, "", "tools/list", nil); code != http.StatusUnauthorized || mcpRefused(answer) != "missing_authorization_header" {
 		t.Fatalf("no token: %d %v", code, answer)
 	}
 	// Its discovery names whole addresses, even before any other call.
@@ -77,8 +93,8 @@ func TestSlackMCP(t *testing.T) {
 		}
 	}
 	_, bot, _ := installedBot(t, routes, admin)
-	if code, _ := mcpAsk(t, routes, bot, "tools/list", nil); code != http.StatusUnauthorized {
-		t.Fatalf("a bot's token: %d", code)
+	if code, answer := mcpAsk(t, routes, bot, "tools/list", nil); code != http.StatusUnauthorized || mcpRefused(answer) != "invalid_token_type" {
+		t.Fatalf("a bot's token: %d %v", code, answer)
 	}
 	token := mcpPersonToken(t, routes, member)
 	_, listed := mcpAsk(t, routes, token, "tools/list", map[string]any{})
@@ -111,23 +127,23 @@ func TestSlackMCP(t *testing.T) {
 		t.Fatalf("read: %s", read)
 	}
 	mcpTool(t, routes, token, "slack_add_reaction", map[string]any{"channel_id": channel, "message_ts": context.Context.TS, "emoji": "eyes"})
-	if got := mcpTool(t, routes, token, "slack_get_reactions", map[string]any{"channel_id": channel, "message_ts": context.Context.TS}); !strings.Contains(got, ":eyes: 1 — "+ids[member]) {
+	if got := mcpTool(t, routes, token, "slack_get_reactions", map[string]any{"channel_id": channel, "message_ts": context.Context.TS}); !strings.Contains(got, ":eyes: × 1 — ") || !strings.Contains(got, "("+ids[member]+")") {
 		t.Fatalf("reactions: %s", got)
 	}
 	secret := ok(t, call(t, routes, member, "conversations.create", map[string]string{"name": "hush", "is_private": "true"}), "private")["channel"].(map[string]any)["id"].(string)
 	ok(t, call(t, routes, member, "chat.postMessage", map[string]string{"channel": secret, "text": "Synthetic plan kept quiet"}), "post privately")
-	public := mcpTool(t, routes, token, "slack_search_public", map[string]any{"query": "plan"})
+	public := mcpTool(t, routes, token, "slack_search_public", map[string]any{"keywords": []string{"plan"}, "filters": "in:<#" + channel + ">"})
 	every := mcpTool(t, routes, token, "slack_search_public_and_private", map[string]any{"query": "plan"})
-	if !strings.Contains(public, "#plans ("+channel+")") || strings.Contains(public, "kept quiet") || !strings.Contains(every, "kept quiet") {
+	if !strings.Contains(public, "#plans (ID: "+channel+")") || strings.Contains(public, "kept quiet") || !strings.Contains(every, "kept quiet") {
 		t.Fatalf("search: public %s / all %s", public, every)
 	}
-	if got := mcpTool(t, routes, token, "slack_search_public", map[string]any{"query": "nothing-like-this"}); got != "No results found." {
+	if got := mcpTool(t, routes, token, "slack_search_public", map[string]any{"keywords": []string{"nothing-like-this"}}); !strings.Contains(got, "No results found.") {
 		t.Fatalf("no results: %s", got)
 	}
-	if got := mcpTool(t, routes, token, "slack_search_users", map[string]any{"query": "admin"}); !strings.Contains(got, ids[admin]) {
+	if got := mcpTool(t, routes, token, "slack_search_users", map[string]any{"keywords": []string{"admin"}}); !strings.Contains(got, ids[admin]) {
 		t.Fatalf("users: %s", got)
 	}
-	if got := mcpTool(t, routes, token, "slack_search_channels", map[string]any{"query": "plan"}); !strings.Contains(got, "#plans ("+channel+")") {
+	if got := mcpTool(t, routes, token, "slack_search_channels", map[string]any{"keywords": []string{"plan"}, "response_format": "concise"}); !strings.Contains(got, "#plans ("+channel+")") {
 		t.Fatalf("channels: %s", got)
 	}
 	if got := mcpTool(t, routes, token, "slack_read_user_profile", nil); !strings.Contains(got, "User ID: "+ids[member]) {
@@ -148,6 +164,51 @@ func TestSlackMCP(t *testing.T) {
 	mcpTool(t, routes, token, "slack_send_message", map[string]any{"channel_id": ids[admin], "message": "Synthetic hello"})
 	if got := mcpTool(t, routes, token, "slack_list_user_channels", nil); !strings.Contains(got, channel) {
 		t.Fatalf("own channels: %s", got)
+	}
+}
+
+// An app reaches the server once it is switched on for it, and no longer once
+// it is off, the token it holds with it; and its person's token is offered the
+// tools it has the scopes for, and refused any other.
+func TestSlackMCPSwitchAndScopes(t *testing.T) {
+	routes, _, _ := listServer(t)
+	const admin = "admin00000000001"
+	channel := channelOf(t, routes, admin, "plans")
+	token, app := mcpTokenWith(t, routes, admin, false, []string{"channels:history", "chat:write", "reactions:write", "search:read.public", "users:read"})
+	if code, answer := mcpAsk(t, routes, token, "tools/list", nil); code != http.StatusBadRequest || !strings.Contains(mcpRefused(answer), "/platform/apps/"+app) {
+		t.Fatalf("an app switched off: %d %v", code, answer)
+	}
+	turn := func(on bool) {
+		t.Helper()
+		manifest := ok(t, call(t, routes, admin, "apps.manifest.export", map[string]string{"app_id": app}), "export")["manifest"].(map[string]any)
+		manifest["settings"].(map[string]any)["is_mcp_enabled"] = on
+		said, _ := json.Marshal(manifest)
+		ok(t, call(t, routes, admin, "apps.manifest.update", map[string]string{"app_id": app, "manifest": string(said)}), "update")
+	}
+	turn(true)
+	_, listed := mcpAsk(t, routes, token, "tools/list", map[string]any{})
+	names := []string{}
+	for _, one := range listed["result"].(map[string]any)["tools"].([]any) {
+		if name := one.(map[string]any)["name"].(string); strings.HasPrefix(name, "slack_") {
+			names = append(names, name)
+		}
+	}
+	if got := strings.Join(names, " "); got != "slack_add_reaction slack_read_channel slack_read_thread slack_schedule_message slack_search_channels slack_search_public slack_send_message slack_send_message_draft" {
+		t.Fatalf("offered %s", got)
+	}
+	for tool, want := range map[string]string{"slack_create_canvas": "Failed to run tool: missing_scopes", "slack_nothing": "Failed to run tool: tool_not_found"} {
+		if _, answer := mcpAsk(t, routes, token, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{"title": "x", "content": "y"}}); !strings.HasPrefix(mcpRefused(answer), want) {
+			t.Errorf("%s: %v", tool, answer)
+		}
+	}
+	// What it reads names people and the channel without more scopes.
+	mcpTool(t, routes, token, "slack_send_message", map[string]any{"channel_id": channel, "message": "Synthetic words"})
+	if got := mcpTool(t, routes, token, "slack_read_channel", map[string]any{"channel_id": channel}); !strings.Contains(got, "Channel: #plans ("+channel+")") || !strings.Contains(got, "*Sent using* Synthetic Agent") {
+		t.Errorf("read: %s", got)
+	}
+	turn(false)
+	if code, _ := mcpAsk(t, routes, token, "tools/list", nil); code != http.StatusBadRequest {
+		t.Errorf("switched off again: %d", code)
 	}
 }
 

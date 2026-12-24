@@ -7,6 +7,7 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import doneStyles from "./ImportOutcome.module.css";
 import finishedStyles from "./ImportFinishedWindow.module.css";
 import styles from "./ImportKindWindow.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 /** The kind's mark the windows begin with: its files' own kind, or a page. */
 function KindMark({ names }: { names?: readonly string[] }) {
@@ -47,7 +48,7 @@ export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", m
   onRetry?: () => Promise<void>;
 }) {
   const { t } = useTranslation(["importDialog", "common"]);
-  const shown = missing.slice(0, MISSING_SHOWN).map(fileNameInLine).join(", ");
+  const shown = listed(missing.slice(0, MISSING_SHOWN).map(fileNameInLine));
   const files = missing.length
     ? t("importDialog:batch.filesMissing", {
       count: missing.length,

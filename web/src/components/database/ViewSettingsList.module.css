@@ -1,0 +1,11 @@
+/* Rows of a view's settings that stand in a part of their own, a chart's or
+   those behind "구조와 원본 ›": 1px apart, as the list's. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+/* On a phone's sheet the rows are one card, a line between them, as the list's. */
+:global([data-phone-settings]) .rows {
+  gap: 0;
+}

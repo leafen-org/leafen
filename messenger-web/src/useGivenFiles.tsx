@@ -28,18 +28,20 @@ export function useGivenFiles(o: {
   go: (address: Address) => void;
   openPerson: (id: string) => void;
   openChannel: (id: string, ts?: string) => void;
-  openCanvas: (id: string, section?: string) => void;
-  openList: (id: string, item?: string) => void;
+  // amongFiles: one just made, which opens among the Files.
+  openCanvas: (id: string, section?: string, amongFiles?: boolean) => void;
+  openList: (id: string, item?: string, amongFiles?: boolean) => void;
   say: (text: string) => void;
   // A file's details opening in the thread's place: the panes there close.
   onFileOpen: () => void;
 }) {
   const { t } = o;
-  const file = useFileOpening({ t, language: o.language, workspace: o.workspace, me: o.me, names: o.names, channelName: o.channelName, openPerson: o.openPerson,
-    openChannel: (id) => o.openChannel(id), onOpen: o.onFileOpen });
+  const file = useFileOpening({ t, language: o.language, team: o.team, workspace: o.workspace, me: o.me, names: o.names, channelName: o.channelName, openPerson: o.openPerson,
+    openChannel: (id) => o.openChannel(id), openMessage: (channel, ts, thread) => o.go({ kind: "message", channel, ts, thread }), onOpen: o.onFileOpen });
   useLive((event) => {
-    if (event.type === "open_canvas") o.openCanvas(String(event.file ?? ""), typeof event.comment === "string" ? event.comment : undefined);
-    if (event.type === "open_list") o.openList(String(event.file ?? ""), typeof event.item === "string" ? event.item : undefined);
+    const amongFiles = event.among === "files";
+    if (event.type === "open_canvas") o.openCanvas(String(event.file ?? ""), typeof event.comment === "string" ? event.comment : undefined, amongFiles);
+    if (event.type === "open_list") o.openList(String(event.file ?? ""), typeof event.item === "string" ? event.item : undefined, amongFiles);
     if (event.type !== "copy_canvas_link" && event.type !== "copy_list_link") return;
     const part = typeof event.section === "string" ? event.section : undefined;
     const path = (event.type === "copy_list_link" ? listPath : canvasPath)(o.team, String(event.file ?? ""), part);
@@ -51,16 +53,6 @@ export function useGivenFiles(o: {
     const link = `${linkOrigin()}${(view.startsWith("list:") ? listPath : canvasPath)(o.team, id)}`;
     const { language, workspace, say, names, channelName, openPerson, openChannel } = o;
     const shared = { t, language, workspace, link, say, id, names, channelName, openPerson, openChannel, onGone, alone };
-    if (view.startsWith("canvas:")) return <CanvasTab
-      {...shared}
-      onClose={onClose}
-      me={o.me}
-      channels={o.channels}
-      section={part?.startsWith("Fc") ? undefined : part}
-      comment={part?.startsWith("Fc") ? part : undefined}
-      openWorkflow={(workflow) => o.go({ kind: "tools", open: workflow })}
-      openCanvas={(other) => o.openCanvas(other)}
-    />;
     // An address of this server opens here, as a message's does.
     const openAddress = (address: string) => {
       const at = new URL(address, window.location.origin);
@@ -68,17 +60,16 @@ export function useGivenFiles(o: {
       if (named.kind === "none") window.open(address, "_blank", "noopener,noreferrer");
       else o.go(named);
     };
-    return <ListTab
+    const opens = { me: o.me, channels: o.channels, openAddress, openCanvas: (other: string) => o.openCanvas(other), openWorkflow: (workflow: string) => o.go({ kind: "tools", open: workflow }) };
+    if (view.startsWith("canvas:")) return <CanvasTab
       {...shared}
+      {...opens}
       onClose={onClose}
-      item={part}
-      me={o.me}
-      channels={o.channels}
-      openAddress={openAddress}
-      openCanvas={(other) => o.openCanvas(other)}
-      openWorkflow={(workflow) => o.go({ kind: "tools", open: workflow })}
-      say={o.say}
+      section={part?.startsWith("Fc") ? undefined : part}
+      comment={part?.startsWith("Fc") ? part : undefined}
+      drawList={(list, onTitle, onListGone) => <ListTab {...shared} {...opens} id={list} link={`${linkOrigin()}${listPath(o.team, list)}`} onGone={onListGone} alone={false} embedded onTitle={onTitle} />}
     />;
+    return <ListTab {...shared} {...opens} onClose={onClose} item={part} />;
   };
   return { pane, file };
 }

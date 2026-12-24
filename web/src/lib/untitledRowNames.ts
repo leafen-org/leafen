@@ -3,7 +3,7 @@ import { i18next } from "@/i18n";
 /**
  * What database rows without a title are called, by one rule, the server's
  * (databaseUntitledRowName and database_untitled_row_kind.go): the name their
- * database keeps for them ("신규 작업" in a task tracker), else its untitled
+ * database keeps for them ("새 작업" in a task tracker), else its untitled
  * default template's, else its kind's word (databaseKindRowName — "새 작업"
  * in a task database however it became one), else none, a new page. By data
  * source, from each read of a page's graph, its kind's word in the reader's
@@ -26,7 +26,7 @@ const rowNames = new Map<string, string>();
 
 /**
  * The names databases keep for their pages without a title, by data source
- * (a task tracker's "신규 작업"): they go before its templates, whichever
+ * (a task tracker's "새 작업"): they go before its templates, whichever
  * template is default.
  */
 const ownNames = new Map<string, string>();
@@ -35,7 +35,7 @@ const ownNames = new Map<string, string>();
  * A database's kind's word for its rows without a title, in the reader's
  * language, or "" — in the server's order (databaseUntitledRowKind): "새
  * 스프린트" in a Sprints database, "새 프로젝트" in one made as projects,
- * "신규 회의" in one made as meeting notes (its page title, window and path;
+ * "새 회의" in one made as meeting notes (its page title, window and path;
  * its table cell blank), "새 문서" in one from the docs hub, "새 목표" in one
  * from the goal tracker, "새 작업" in a task database — one turned into a
  * task database by hand calls an untitled row so in its title's place,

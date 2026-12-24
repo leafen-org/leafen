@@ -1,13 +1,14 @@
-// The list at the side of an editor's version history, the original's: the
-// versions shown — all, those with a name, those approvals are of — newest
-// first by day, each stretch of work folded under its newest, and on a card
-// the version's name or time, whether it is the current one, who saved it
-// and whether it is kept forever. The chosen card's name is written in place.
-import { useEffect, useMemo, useRef, useState } from "react";
+// The list at the side of an editor's version history: the versions shown —
+// all, those with a name, those approvals are of — newest first by day, each
+// stretch of work folded under its newest, and on a card the version's name or
+// time, whether it is the current one, who saved it and whether it is kept
+// forever. The chosen card's name is written in place.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CaretDownIcon, CaretRightIcon, MoreVerticalIcon } from "@leafen/shared-web/icons";
+import { fromStart } from "@leafen/shared-web/readingSides";
 import { entered } from "./entered";
 import { t, type MessageKey } from "./i18n";
-import { approvedVersions, dayOf, stretches, whenOf, type Version } from "./versions";
+import { approvedVersions, dayOf, stretches, versionNameLongest, whenOf, type Version } from "./versions";
 
 type Shown = "all" | "named" | "approvals";
 const choices: { shown: Shown; label: MessageKey }[] = [
@@ -93,7 +94,7 @@ export function VersionList({ fileId, versions, chosen, naming, language, highli
           {isChosen
             ? <NameField key={version.name ?? ""} name={version.name ?? ""} when={when} writing={naming === version.id} onDone={(name) => onName(version, name)} />
             : <strong>{version.name || when}</strong>}
-          <button className="round small" aria-label={t("home.more")} onClick={(event) => (event.stopPropagation(), onMenu(version, event.clientX - 200, event.clientY + 8))}>
+          <button className="round small" aria-label={t("home.more")} onClick={(event) => (event.stopPropagation(), onMenu(version, fromStart(fromStart(event.clientX) - 200), event.clientY + 8))}>
             <MoreVerticalIcon />
           </button>
         </div>
@@ -146,11 +147,21 @@ export function VersionList({ fileId, versions, chosen, naming, language, highli
   );
 }
 
-/** A version's name written in place of its time: Enter or leaving it names the version, Escape leaves it as it was. */
+/**
+ * A version's name written in place of its time, its lines as many as its words take: Enter or leaving it names the
+ * version, Escape leaves it as it was.
+ */
 function NameField({ name, when, writing, onDone }: { name: string; when: string; writing: boolean; onDone: (name: string | null) => void }) {
   const [text, setText] = useState(name || when);
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const left = useRef(false);
+  // As high as its lines: none of the name is hidden in the card.
+  useLayoutEffect(() => {
+    const box = field.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [text]);
   useEffect(() => {
     if (!writing) return;
     field.current?.focus();
@@ -164,10 +175,12 @@ function NameField({ name, when, writing, onDone }: { name: string; when: string
     onDone(written);
   };
   return (
-    <input ref={field} className="version-name" value={text} maxLength={200} aria-label={t("versions.name")}
-      onClick={(event) => event.stopPropagation()} onChange={(event) => setText(event.target.value)} onBlur={done}
+    <textarea ref={field} className="version-name" rows={1} value={text} maxLength={versionNameLongest} aria-label={t("versions.name")}
+      onClick={(event) => event.stopPropagation()} onChange={(event) => setText(event.target.value.replace(/\n/gu, " "))} onBlur={done}
       onKeyDown={(event) => {
         event.stopPropagation();
+        // A name is one line: Enter names the version, and puts none in.
+        if (event.key === "Enter") event.preventDefault();
         if (entered(event)) event.currentTarget.blur();
         if (event.key === "Escape") {
           left.current = true;

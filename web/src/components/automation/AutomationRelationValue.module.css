@@ -60,3 +60,40 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The page an earlier step adds: 45 high, its step's mark 5 and its two 16.8 lines 4 under its top, 2 apart, the
+   second in the third grey at 12px, and its tick beside the first. */
+.value .addedRow {
+  align-items: flex-start;
+  height: 45px;
+  padding-top: 5px;
+}
+
+.value .addedRow > svg {
+  margin-top: 2px;
+}
+
+.addedWords {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin-top: -0.3px;
+}
+
+.addedWords > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addedInto {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+/* On the blue tag the step's place is in a round of the tag's own blue. */
+.addedChip > span > [data-chip],
+.addedChip > [data-chip] {
+  background: var(--accent-blue);
+}

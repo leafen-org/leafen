@@ -1,6 +1,6 @@
 // A file its person may see and not take — not download, copy or print —
-// prints nothing by the keys, as the original's: the browser would print the
-// page it is read on. Its menus' Print is greyed for the same reason.
+// prints nothing by the keys: the browser would print the page it is read on.
+// Its menus' Print is greyed for the same reason.
 import { useEffect } from "react";
 import { pressed } from "./menus/keys";
 

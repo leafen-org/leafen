@@ -33,6 +33,8 @@ type interactiveAutomationFormulas struct {
 	// it writes, which its formulas name (interactive_automation_step_results.go).
 	addedPages map[string]string
 	rows       map[string]*plannedInteractiveAutomationRow
+	// writtenPages are those an earlier turn of the run added, as read once.
+	writtenPages map[string]*plannedInteractiveAutomationRow
 }
 
 func newInteractiveAutomationFormulas(
@@ -121,13 +123,14 @@ func (formulas *interactiveAutomationFormulas) load() error {
 		// An absent value at the event is absent, even if it was set later.
 		row.Values = snapshot
 	}
-	dependencies := map[string]storedDatabaseQueryRow{}
-	if _, dependencyIDs, boundErr := boundedDatabaseQueryRows([]storedDatabaseQueryRow{row}, context); boundErr == nil {
-		dependencies, err = loadDatabaseQueryRowsByID(formulas.app, owner, context.readablePages(pageID), dependencyIDs)
-		if err != nil {
-			formulas.err = err
-			return err
-		}
+	// Its formulas read every page the row's relations hold and the rows its
+	// own formulas and rollups read, however many, as its page reads them
+	// (loadDatabaseRowFormulaDependencyClosure): read up to a hundred, a
+	// formula over a relation of more read none of them and wrote 0.
+	dependencies, err := loadDatabaseRowFormulaDependencyClosure(formulas.app, owner, pageID, row, context)
+	if err != nil {
+		formulas.err = err
+		return err
 	}
 	// Its formulas read the row and its related rows as the person running
 	// it reads them, so what it writes names no page they can't open
@@ -184,7 +187,9 @@ func (formulas *interactiveAutomationFormulas) evaluateValue(
 		scope[name] = databaseFormulaInput(databaseQueryRawValue(value))
 		scope[automationVariableFormulaName(name)] = scope[name]
 	}
-	formulas.bindAddedPages(scope)
+	if err := formulas.bindAddedPages(scope); err != nil {
+		return nil, err
+	}
 	environment.related = formulas.addedPageField(environment.related, scope[interactiveAutomationFormulaExecutionActorName])
 	result, err := evaluateDatabaseFormulaInScope(expression, environment, scope)
 	if err != nil {

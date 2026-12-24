@@ -1,13 +1,13 @@
 package drive
 
-// A new Word file starts in the language its person reads Leafen in, as the
-// original's new documents do: the blank file's default language, in its
-// styles, is theirs where it isn't English. A new spreadsheet's first sheet is
-// named in it (시트1), as Google Sheets names it, and a new presentation's
-// empty boxes ask for a title and text in it (engine_template_prompts.go).
-// The office's home, its File › New, the drive's New menu and a device
-// keeping the blank file to start one without a connection all ask the server
-// for it, so it is decided here once.
+// A new Word file starts in the language its person reads Leafen in: the blank
+// file's default language, in its styles, is theirs where it isn't English, and
+// its paragraphs read from the right where the language does (Arabic, Hebrew). A
+// new spreadsheet's first sheet is named in it (시트1), and a new presentation's
+// empty boxes ask for a title and text in it (engine_template_prompts.go). The
+// office's home, its File › New, the drive's New menu and a device keeping the
+// blank file to start one without a connection all ask the server for it, so it
+// is decided here once.
 
 import (
 	"archive/zip"
@@ -24,10 +24,10 @@ const docxType = "application/vnd.openxmlformats-officedocument.wordprocessingml
 // xlsxType is the type a spreadsheet is kept as.
 const xlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-// firstSheetNames is a new spreadsheet's first sheet's name by language, as
-// Google Sheets names it; English keeps the blank file's Sheet1. The
-// spreadsheet engine names the sheets added after it the same way (its
-// catalog's "Sheet name|Sheet{n}", craft-patches/gridcraft/0003).
+// firstSheetNames is a new spreadsheet's first sheet's name by language;
+// English keeps the blank file's Sheet1. The spreadsheet engine names the
+// sheets added after it the same way (its catalog's "Sheet name|Sheet{n}",
+// craft-patches/gridcraft/0003).
 var firstSheetNames = map[string]string{"ko": "시트1"}
 
 // blankFirstSheet is the blank spreadsheet's one sheet in its workbook.
@@ -36,6 +36,20 @@ var blankFirstSheet = regexp.MustCompile(`<sheet name="Sheet1"`)
 // defaultLanguage is the first language a Word file's styles name: their
 // defaults', which every paragraph without its own takes.
 var defaultLanguage = regexp.MustCompile(`<w:lang\b[^>]*/>`)
+
+// paragraphDefaults is where a Word file's styles say what every paragraph
+// without its own starts as, up to where its direction stands among them.
+var paragraphDefaults = regexp.MustCompile(`<w:pPrDefault><w:pPr>(?:<w:widowControl/>)?`)
+
+// readsFromRight says whether a language's lines start at the right.
+func readsFromRight(code string) bool {
+	tag, err := language.Parse(code)
+	if err != nil {
+		return false
+	}
+	script, _ := tag.Script()
+	return script.String() == "Arab" || script.String() == "Hebr"
+}
 
 // wordLanguage is a Leafen language code ("ko", "zh-Hans") as Word names one,
 // with its region ("ko-KR", "zh-CN"), and whether it is written in East Asian
@@ -74,6 +88,19 @@ func blankInLanguage(name string, blank []byte, code string) []byte {
 		part, find, said = "word/styles.xml", defaultLanguage, `<w:lang w:val="`+tag+`"/>`
 		if eastAsian {
 			said = `<w:lang w:val="` + tag + `" w:eastAsia="` + tag + `"/>`
+		}
+		if readsFromRight(code) {
+			// A file of these languages names them as its complex-script language, and its paragraphs start at the right.
+			said = `<w:lang w:val="` + tag + `" w:bidi="` + tag + `"/>`
+			return rewriteParts(blank, func(name string, content []byte) ([]byte, bool) {
+				if name != part || !find.Match(content) || !paragraphDefaults.Match(content) {
+					return content, false
+				}
+				at := find.FindIndex(content)
+				next := append(append(append([]byte{}, content[:at[0]]...), said...), content[at[1]:]...)
+				at = paragraphDefaults.FindIndex(next)
+				return append(append(append([]byte{}, next[:at[1]]...), "<w:bidi/>"...), next[at[1]:]...), true
+			})
 		}
 	case "blank.xlsx":
 		tag, err := language.Parse(code)

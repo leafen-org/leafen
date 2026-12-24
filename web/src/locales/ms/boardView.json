@@ -1,15 +1,18 @@
 {
+  "empty": {
+    "title": "Tiada sifat kumpulan",
+    "description": "Papan menyusun halaman dalam kumpulan, jadi ia memerlukan sifat untuk mengumpulkannya.",
+    "add": "<add>Tambah sifat kumpulan</add> pada pangkalan data dan papan boleh menyusun halamannya."
+  },
   "deleteGroup": "Padam kumpulan",
   "deletedGroup": "{{groupName}} dipadamkan",
   "groupActions": "Tindakan kumpulan {{groupName}}",
   "addToGroup": "Tambah halaman ke {{groupName}}",
   "groupColor": "Warna kumpulan",
   "groupName": "Nama kumpulan",
-  "renameGroup": "Tukar nama kumpulan",
+  "renameGroup": "Namakan semula kumpulan",
   "groupOptions": "Pilihan kumpulan {{groupName}}",
   "groupSheetTitle": "Tindakan",
-  "groupThisBoard": "Kumpulkan papan ini",
-  "groupThisBoardDesc": "Tambah atau pilih sifat Pilihan, Status, Orang atau Pilihan berbilang untuk mencipta lajur.",
   "newGroup": "Kumpulan baharu",
   "moreGroups": "Muat lagi kumpulan",
   "none": "Tiada",

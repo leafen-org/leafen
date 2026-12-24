@@ -8,7 +8,8 @@ import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import { inlineStartKey } from "@/lib/readingDirection";
 import { placeAround, placeAtPoint, placeBeside, POPOVER_MARGIN, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, usePopoverPlacement,
   type PopoverSide } from "@/lib/popoverPlacement";
-import { BlockMenuSubmenu, type BlockSubmenu } from "./BlockMenuSubmenu";
+import { BlockMenuSubmenu, type BlockSubmenu, type BlockSubmenuEntry } from "./BlockMenuSubmenu";
+import { menuOrdered, type MenuLine } from "@/lib/menuOrder";
 import { blockMenuShape } from "./blockMenuShape";
 import { blockTurnChoices } from "./blockTurnInto";
 import styles from "./editorStyles.generated.module.css";
@@ -136,7 +137,7 @@ export function BlockActionMenu(props: BlockActionMenuProps & { emptyMedia?: Emp
   const keysNow = useOpenedFromKeyboard();
   const [openedFromKeys] = useState(keysNow);
   useBlockMenuShareKey(!own && !rehearsal, onClose);
-  const layer = useOverlayLayer(!own && !rehearsal, { kind: "menu", ref: menuRef, floats: false, onEscape: () => panel === "main" ? onClose() : setPanel("main"),
+  const layer = useOverlayLayer(!own && !rehearsal, { kind: "menu", searchKeys: pressed ? "closes" : "none", ref: menuRef, floats: false, onEscape: () => panel === "main" ? onClose() : setPanel("main"),
     onOutsidePress: onClose, restoreFocus: openedFromKeys, returnFocusRef });
   async function turnDatabase() {
     if (!onTurnDatabase) return;
@@ -195,7 +196,7 @@ export function BlockActionMenu(props: BlockActionMenuProps & { emptyMedia?: Emp
   ];
   const openWithEntries = (file?.openWith ?? []).map(app => ({ id: `open-with:${app.id}`, label: app.name, icon: <GridIcon size="regular" />, run: app.run }));
   // "추가 옵션": alt text (a panel of this menu), full screen, the original, the image's link.
-  const moreEntries = image ? imageMoreEntries(image, t, { close: () => more.state.close(), rect: () => moreMenuRef.current?.getBoundingClientRect() }, sheet)
+  const madeMore: BlockSubmenuEntry[] = image ? imageMoreEntries(image, t, { close: () => more.state.close(), rect: () => moreMenuRef.current?.getBoundingClientRect() }, sheet)
   : database ? database.rows.filter(row => row.place === "more").map(row => ({ ...row, icon: ACTION_ICONS[row.id], hint: row.shortcut ? blockMenuKeys(row.shortcut) : row.hint }))
   : fileMore && file ? [
     ...(fileCaptionInMore(file, captionVisible) ? [{ id: "caption", label: t("blockHandle:media.caption"), icon: ACTION_ICONS.caption, run: toggleCaption, hint: blockMenuKeys("toggleCaption") }] : []),
@@ -208,6 +209,8 @@ export function BlockActionMenu(props: BlockActionMenuProps & { emptyMedia?: Emp
     { id: "language", label: t("blockHandle:menu.codeLanguage"), icon: ACTION_ICONS.language, run: () => {}, opens: "language" as const },
     ...(code.onFormat ? [{ id: "code-format", label: t("blockHandle:menu.formatCode"), icon: ACTION_ICONS["code-format"], run: code.onFormat }] : []),
   ] : [];
+  // In the order of the menu's own rows (menuOrder).
+  const moreEntries = menuOrdered("block", madeMore, entry => entry.id as MenuLine);
   const initialColor = useRef(false), lastPanel = useRef<BlockMenuPanel | null>(null);
   useLayoutEffect(() => {
     if (!visible || own || rehearsal) return;

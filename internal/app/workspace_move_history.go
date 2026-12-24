@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -28,7 +29,9 @@ import (
 // them, while the versions before replay from the old checkpoints. The file
 // is read as it comes (workspace_move_history_read.go) and its columns
 // renamed as they are read (renameJSON, crdt.RewriteUpdateV1To), so what a
-// line holds is what it keeps, whatever the server's memory.
+// line holds is what it keeps, whatever the server's memory. All of it is
+// read once before the pages are shown (workspace_move_history_check.go), so
+// a history that doesn't read ends the move with nothing put in.
 
 const (
 	// workspaceMoveHistoryLineBytes is the longest line the file may have;
@@ -39,21 +42,31 @@ const (
 )
 
 // workspaceMoveHistorySource is a moved workspace's history file and how
-// far it is in: Offset the bytes read, Page the page whose lines are coming,
-// Skip when that page isn't here.
+// far it is in.
 type workspaceMoveHistorySource struct {
 	StorageKey string `json:"storageKey"`
 	SHA256     string `json:"sha256"`
 	Bytes      int64  `json:"bytes"`
 	Verified   bool   `json:"verified,omitempty"`
-	Offset     int64  `json:"offset,omitempty"`
-	Page       string `json:"page,omitempty"`
-	Skip       bool   `json:"skip,omitzero"`
-	Done       bool   `json:"done,omitempty"`
+	workspaceMoveHistoryPlace
+	Done bool `json:"done,omitempty"`
+	// Checking is how far it is read before the pages are shown, Checked
+	// once it is whole.
+	Checking workspaceMoveHistoryPlace `json:"checking,omitzero"`
+	Checked  bool                      `json:"checked,omitzero"`
 	// Files are those only the history names (workspace_move_history_files.go),
 	// put in before it, FilesDone once they are.
 	Files     []workspaceMoveHistoryFile `json:"files,omitempty"`
 	FilesDone bool                       `json:"filesDone,omitzero"`
+}
+
+// workspaceMoveHistoryPlace is how far a reading of the file is: Offset the
+// bytes read, Page the page whose lines are coming, Skip when that page
+// isn't here.
+type workspaceMoveHistoryPlace struct {
+	Offset int64  `json:"offset,omitempty"`
+	Page   string `json:"page,omitempty"`
+	Skip   bool   `json:"skip,omitzero"`
 }
 
 // workspaceMoveHistoryLine is one line of the file: a page's start, one of
@@ -129,20 +142,9 @@ type workspaceMoveHistoryBookmark struct {
 // history, once its pages are in.
 func (r *durableJobRunner) applyWorkspaceMoveHistoryTurn(job storedJob, payload workspaceImportJobPayload) error {
 	history := payload.History
-	path := filepath.Join(r.app.DataDir(), workspaceImportDirectory, history.StorageKey)
-	if filepath.Base(history.StorageKey) != history.StorageKey || history.StorageKey == "" {
-		return workspaceImportStateErrorAt("move-history-key")
-	}
-	if !history.Verified {
-		sum, size, err := workspaceMoveHistoryDigest(path)
-		if err != nil || sum != history.SHA256 || size != history.Bytes {
-			return workspaceImportInvalid("the moved workspace's history isn't the bytes the old server sent")
-		}
-		history.Verified = true
-	}
-	file, err := os.Open(path)
+	file, err := openWorkspaceMoveHistory(r.app, history)
 	if err != nil {
-		return workspaceImportStorageError(err)
+		return err
 	}
 	defer file.Close()
 	lines := newWorkspaceMoveHistoryReader(file, history.Offset)
@@ -161,25 +163,9 @@ func (r *durableJobRunner) applyWorkspaceMoveHistoryTurn(job storedJob, payload 
 				return err
 			}
 		}
-		read := int64(0)
-		for count := 0; count < workspaceMoveHistoryTurnLines && read < workspaceMoveHistoryTurnBytes; count++ {
-			entry, length, err := lines.next()
-			if errors.Is(err, io.EOF) {
-				if history.Page != "" {
-					return workspaceImportInvalid("the moved workspace's history ends inside a page")
-				}
-				history.Done = true
-				break
-			}
-			if err != nil {
-				return err
-			}
-			read += length
-			if err := takeWorkspaceMoveHistoryLine(txApp, current.WorkspaceID, history, people, entry); err != nil {
-				return err
-			}
+		if history.Done, err = takeWorkspaceMoveHistoryLines(txApp, current.WorkspaceID, &history.workspaceMoveHistoryPlace, people, lines, true); err != nil {
+			return err
 		}
-		history.Offset += read
 		payload.History = history
 		encoded, err := json.Marshal(payload)
 		if err != nil {
@@ -197,6 +183,27 @@ func (r *durableJobRunner) applyWorkspaceMoveHistoryTurn(job storedJob, payload 
 	})
 }
 
+// openWorkspaceMoveHistory opens the history's file, once it is the bytes
+// the old server sent.
+func openWorkspaceMoveHistory(app core.App, history *workspaceMoveHistorySource) (*os.File, error) {
+	path := filepath.Join(app.DataDir(), workspaceImportDirectory, history.StorageKey)
+	if filepath.Base(history.StorageKey) != history.StorageKey || history.StorageKey == "" {
+		return nil, workspaceImportStateErrorAt("move-history-key")
+	}
+	if !history.Verified {
+		sum, size, err := workspaceMoveHistoryDigest(path)
+		if err != nil || sum != history.SHA256 || size != history.Bytes {
+			return nil, workspaceImportInvalid("the moved workspace's history isn't the bytes the old server sent")
+		}
+		history.Verified = true
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, workspaceImportStorageError(err)
+	}
+	return file, nil
+}
+
 func workspaceMoveHistoryDigest(path string) (string, int64, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -208,138 +215,197 @@ func workspaceMoveHistoryDigest(path string) (string, int64, error) {
 	return hex.EncodeToString(digest.Sum(nil)), size, err
 }
 
-// takeWorkspaceMoveHistoryLine puts one line of the history in.
-func takeWorkspaceMoveHistoryLine(app core.App, workspaceID string, history *workspaceMoveHistorySource,
-	people workspaceMoveHistoryPeople, entry workspaceMoveHistoryLine) error {
+// takeWorkspaceMoveHistoryLines takes a turn of the history's lines from
+// where place is, and says whether they ended: each read with the people here
+// in it and, when puts, put in; else only read.
+func takeWorkspaceMoveHistoryLines(app core.App, workspaceID string, place *workspaceMoveHistoryPlace,
+	people workspaceMoveHistoryPeople, lines *workspaceMoveHistoryReader, puts bool) (bool, error) {
+	read := int64(0)
+	for count := 0; count < workspaceMoveHistoryTurnLines && read < workspaceMoveHistoryTurnBytes; count++ {
+		entry, length, err := lines.next()
+		if errors.Is(err, io.EOF) {
+			if place.Page != "" {
+				return false, workspaceImportInvalid("the moved workspace's history ends inside a page")
+			}
+			place.Offset += read
+			return true, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		read += length
+		if err := takeWorkspaceMoveHistoryLine(app, workspaceID, place, people, entry, puts); err != nil {
+			return false, err
+		}
+	}
+	place.Offset += read
+	return false, nil
+}
+
+// takeWorkspaceMoveHistoryLine reads one line of the history with the people
+// here in it, and puts it in when puts.
+func takeWorkspaceMoveHistoryLine(app core.App, workspaceID string, place *workspaceMoveHistoryPlace,
+	people workspaceMoveHistoryPeople, entry workspaceMoveHistoryLine, puts bool) error {
 	switch {
 	case entry.Page != "":
-		if history.Page != "" {
+		if place.Page != "" {
 			return workspaceImportInvalid("a page's history starts inside another's")
 		}
-		history.Page, history.Skip = entry.Page, true
 		var here int
 		if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_pages}} WHERE [[id]] = {:page} AND [[workspace]] = {:workspace}`).
 			Bind(dbx.Params{"page": entry.Page, "workspace": workspaceID}).Row(&here); err != nil {
 			return err
 		}
-		if here == 1 {
-			history.Skip = false
+		place.Page, place.Skip = entry.Page, here != 1
+		if puts && !place.Skip {
 			return clearWorkspaceMovedPageHistory(app, entry.Page)
 		}
 		return nil
 	case entry.End != "":
-		if entry.End != history.Page {
+		if entry.End != place.Page {
 			return workspaceImportInvalid("a page's history ends without starting")
 		}
-		page, skip := history.Page, history.Skip
-		history.Page, history.Skip = "", false
-		if skip {
-			return nil
+		page, settles := place.Page, puts && !place.Skip
+		place.Page, place.Skip = "", false
+		if settles {
+			return settleWorkspaceMovedPageHistory(app, workspaceID, page)
 		}
-		return settleWorkspaceMovedPageHistory(app, workspaceID, page)
-	case history.Page == "":
+		return nil
+	case place.Page == "":
 		return workspaceImportInvalid("a history row comes outside a page")
-	case history.Skip:
+	case place.Skip:
 		return nil
 	}
-	page := history.Page
+	if err := people.row(&entry); err != nil || !puts {
+		return err
+	}
+	return putWorkspaceMoveHistoryRow(app, workspaceID, place.Page, entry)
+}
+
+// row renames the people a line's row names, each column as its kind of row
+// keeps it, and says of one that doesn't read which it is.
+func (people workspaceMoveHistoryPeople) row(entry *workspaceMoveHistoryLine) error {
 	switch {
 	case entry.Version != nil:
-		row := entry.Version
-		_, err := app.DB().Insert("leafen_page_history_versions", dbx.Params{
-			"id": row.ID, "workspace_id": workspaceID, "page_id": page, "version_cursor": row.VersionCursor,
-			"actor_id": people.id(row.ActorID), "source": row.Source, "created_at": row.CreatedAt,
-			"connection_name": row.ConnectionName, "connection_id": "",
-		}).Execute()
-		return err
+		entry.Version.ActorID = people.id(entry.Version.ActorID)
 	case entry.Event != nil:
 		row := entry.Event
-		payload, err := people.event(row.Payload)
+		payload, err := people.event(row.Kind, row.Payload)
 		if err != nil {
-			return workspaceImportInvalid("an event of the moved workspace's history doesn't read")
+			return workspaceImportInvalid(fmt.Sprintf("an event of the moved workspace's history doesn't read (%.40q)", row.Kind))
 		}
-		_, err = app.DB().Insert("leafen_page_history_events", dbx.Params{
-			"workspace_id": workspaceID, "page_id": page, "version_cursor": row.VersionCursor,
-			"kind": row.Kind, "payload": payload, "created_at": row.CreatedAt,
-		}).Execute()
-		return err
+		row.Payload = payload
 	case entry.Checkpoint != nil:
-		return takeWorkspaceMoveHistoryCheckpoint(app, workspaceID, page, people, entry.Checkpoint)
+		if err := people.checkpoint(entry.Checkpoint); err != nil {
+			return workspaceImportInvalid("a checkpoint of the moved workspace's history doesn't read")
+		}
 	case entry.BlockSpan != nil:
-		row := entry.BlockSpan
-		content, err := people.json([]byte(row.Content))
+		content, err := people.json([]byte(entry.BlockSpan.Content))
 		if err != nil {
 			return workspaceImportInvalid("a block of the moved workspace's history doesn't read")
 		}
-		_, err = app.DB().Insert(pageHistoryBlockSpansTable, dbx.Params{
-			"workspace_id": workspaceID, "page_id": page, "block_id": row.BlockID, "valid_from": row.ValidFrom,
-			"valid_through": row.ValidThrough, "after_id": row.AfterID, "parent_id": row.ParentID, "type": row.Type,
-			"content": string(content), "created_at": row.CreatedAt, "updated_at": row.UpdatedAt,
-		}).Execute()
-		return err
+		entry.BlockSpan.Content = string(content)
 	case entry.TextSpan != nil:
-		row := entry.TextSpan
-		rich, err := people.json([]byte(row.RichText))
+		rich, err := people.json([]byte(entry.TextSpan.RichText))
 		if err != nil {
 			return workspaceImportInvalid("a text of the moved workspace's history doesn't read")
 		}
-		_, err = app.DB().Insert(pageHistoryTextSpansTable, dbx.Params{
-			"workspace_id": workspaceID, "page_id": page, "block_id": row.BlockID, "valid_from": row.ValidFrom,
-			"valid_through": row.ValidThrough, "plain_text": row.PlainText, "rich_text": string(rich),
-		}).Execute()
-		return err
+		entry.TextSpan.RichText = string(rich)
 	case entry.Bookmark != nil:
-		row := entry.Bookmark
-		_, err := app.DB().Insert("leafen_page_history_bookmarks", dbx.Params{
-			"id": row.ID, "page_id": page, "version_id": row.VersionID, "name": row.Name,
-			"author_id": people.id(row.AuthorID), "created_at": row.CreatedAt, "updated_at": row.UpdatedAt,
-		}).Execute()
-		return err
+		entry.Bookmark.AuthorID = people.id(entry.Bookmark.AuthorID)
+	default:
+		return workspaceImportInvalid("a line of the moved workspace's history holds nothing Leafen keeps")
 	}
-	return workspaceImportInvalid("a line of the moved workspace's history holds nothing Leafen keeps")
+	return nil
 }
 
-// takeWorkspaceMoveHistoryCheckpoint puts a checkpoint in, its columns
-// renamed one at a time, each as it was kept let go once it is renamed.
-func takeWorkspaceMoveHistoryCheckpoint(app core.App, workspaceID, page string, people workspaceMoveHistoryPeople,
-	row *workspaceMoveHistoryCheckpoint) error {
-	invalid := workspaceImportInvalid("a checkpoint of the moved workspace's history doesn't read")
-	text := func(column *[]byte) (any, error) {
-		renamed, err := people.storedText(*column)
-		*column = nil
-		return renamed, err
+// checkpoint renames the people in a checkpoint, its columns one at a time,
+// each as it was kept let go once it is renamed.
+func (people workspaceMoveHistoryPeople) checkpoint(row *workspaceMoveHistoryCheckpoint) error {
+	for _, column := range []struct {
+		kept *[]byte
+		as   func([]byte) ([]byte, error)
+	}{
+		{&row.PageJSON, people.storedJSON}, {&row.BlocksJSON, people.storedJSON}, {&row.DatabasesJSON, people.storedJSON},
+		{&row.StructuralState, people.storedYgo}, {&row.CollaborationState, people.storedYgo},
+	} {
+		renamed, err := column.as(*column.kept)
+		if err != nil {
+			return err
+		}
+		*column.kept = renamed
 	}
-	state := func(column *[]byte) ([]byte, error) {
-		renamed, err := people.storedYgo(*column)
-		*column = nil
-		return renamed, err
+	return nil
+}
+
+// putWorkspaceMoveHistoryRow puts a row of a page's history in, the people
+// here in it already.
+func putWorkspaceMoveHistoryRow(app core.App, workspaceID, page string, entry workspaceMoveHistoryLine) error {
+	table, values := "", dbx.Params{}
+	switch {
+	case entry.Version != nil:
+		row := entry.Version
+		table, values = "leafen_page_history_versions", dbx.Params{
+			"id": row.ID, "workspace_id": workspaceID, "page_id": page, "version_cursor": row.VersionCursor,
+			"actor_id": row.ActorID, "source": row.Source, "created_at": row.CreatedAt,
+			"connection_name": row.ConnectionName, "connection_id": "",
+		}
+	case entry.Event != nil:
+		row := entry.Event
+		table, values = "leafen_page_history_events", dbx.Params{
+			"workspace_id": workspaceID, "page_id": page, "version_cursor": row.VersionCursor,
+			"kind": row.Kind, "payload": row.Payload, "created_at": row.CreatedAt,
+		}
+	case entry.Checkpoint != nil:
+		row := entry.Checkpoint
+		table, values = "leafen_page_history_checkpoints", dbx.Params{
+			"workspace_id": workspaceID, "page_id": page, "version_cursor": row.VersionCursor,
+			"page_json": pageHistoryKeptText(row.PageJSON), "blocks_json": pageHistoryKeptText(row.BlocksJSON),
+			"structural_state": row.StructuralState, "collaboration_state": row.CollaborationState,
+			"databases_json": pageHistoryKeptText(row.DatabasesJSON), "created_at": row.CreatedAt,
+		}
+	case entry.BlockSpan != nil:
+		row := entry.BlockSpan
+		table, values = pageHistoryBlockSpansTable, dbx.Params{
+			"workspace_id": workspaceID, "page_id": page, "block_id": row.BlockID, "valid_from": row.ValidFrom,
+			"valid_through": row.ValidThrough, "after_id": row.AfterID, "parent_id": row.ParentID, "type": row.Type,
+			"content": row.Content, "created_at": row.CreatedAt, "updated_at": row.UpdatedAt,
+		}
+	case entry.TextSpan != nil:
+		row := entry.TextSpan
+		table, values = pageHistoryTextSpansTable, dbx.Params{
+			"workspace_id": workspaceID, "page_id": page, "block_id": row.BlockID, "valid_from": row.ValidFrom,
+			"valid_through": row.ValidThrough, "plain_text": row.PlainText, "rich_text": row.RichText,
+		}
+	case entry.Bookmark != nil:
+		row := entry.Bookmark
+		table, values = "leafen_page_history_bookmarks", dbx.Params{
+			"id": row.ID, "page_id": page, "version_id": row.VersionID, "name": row.Name,
+			"author_id": row.AuthorID, "created_at": row.CreatedAt, "updated_at": row.UpdatedAt,
+		}
 	}
-	pageJSON, err := text(&row.PageJSON)
-	if err != nil {
-		return invalid
+	if _, err := app.DB().Insert(table, values).Execute(); err != nil {
+		return err
 	}
-	blocksJSON, err := text(&row.BlocksJSON)
-	if err != nil {
-		return invalid
+	return holdWorkspaceMoveHistoryFiles(app, page, entry)
+}
+
+// holdWorkspaceMoveHistoryFiles holds the files the row names, which the
+// move brought: a body's by its block's own reference, the others here.
+func holdWorkspaceMoveHistoryFiles(app core.App, page string, entry workspaceMoveHistoryLine) error {
+	namings := pageHistoryNamings{}
+	switch {
+	case entry.Event != nil:
+		if err := namings.storedEvent(page, entry.Event.Payload); err != nil {
+			return err
+		}
+	case entry.Checkpoint != nil:
+		row := entry.Checkpoint
+		if err := namings.storedText(page, row.PageJSON, row.BlocksJSON, row.DatabasesJSON); err != nil {
+			return err
+		}
 	}
-	databasesJSON, err := text(&row.DatabasesJSON)
-	if err != nil {
-		return invalid
-	}
-	structural, err := state(&row.StructuralState)
-	if err != nil {
-		return invalid
-	}
-	collaboration, err := state(&row.CollaborationState)
-	if err != nil {
-		return invalid
-	}
-	_, err = app.DB().Insert("leafen_page_history_checkpoints", dbx.Params{
-		"workspace_id": workspaceID, "page_id": page, "version_cursor": row.VersionCursor,
-		"page_json": pageJSON, "blocks_json": blocksJSON, "structural_state": structural,
-		"collaboration_state": collaboration, "databases_json": databasesJSON, "created_at": row.CreatedAt,
-	}).Execute()
-	return err
+	return namings.hold(app)
 }
 
 // clearWorkspaceMovedPageHistory drops the history the import wrote for a
@@ -356,6 +422,7 @@ func clearWorkspaceMovedPageHistory(app core.App, page string) error {
 		DELETE FROM {{leafen_page_history_checkpoints}} WHERE [[page_id]] = {:page};
 		DELETE FROM {{leafen_page_history_restore_receipts}} WHERE [[page_id]] = {:page};
 		DELETE FROM {{leafen_page_history_versions}} WHERE [[page_id]] = {:page};
+		` + letGoOfPageHistoryFilesSQL("[[page_id]] = {:page}") + `;
 	`).Bind(dbx.Params{"page": page}).Execute()
 	return err
 }

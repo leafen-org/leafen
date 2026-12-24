@@ -1,0 +1,29 @@
+/* The page of the tries (tryApps.ts). */
+[data-tries], [data-tries] body { height: auto; min-height: 100%; }
+[data-tries] #place { display: block; }
+.tries { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; font-size: 14px; line-height: 1.5; box-sizing: border-box; }
+.tries h1 { font-size: 24px; margin: 0 0 8px; }
+.tries h2 { font-size: 16px; margin: 32px 0 8px; border-top: 1px solid var(--border); padding-top: 20px; }
+.tries h3 { font-size: 14px; margin: 16px 0 6px; overflow-wrap: anywhere; }
+.tries p { margin: 6px 0; }
+.tries .now { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.try-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.try-acts input { font: inherit; padding: 4px 8px; color: var(--text); background: var(--button); border: 1px solid var(--button-border); border-radius: 4px; margin-inline-start: 8px; }
+.runs { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.runs li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+.runs time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.runs .problem, .runs pre { flex-basis: 100%; }
+.sent-both { display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 20px; margin-top: 10px; }
+.sent-list { display: flex; flex-direction: column; gap: 4px; max-height: 720px; overflow-y: auto; }
+.sent-list button { display: flex; flex-direction: column; text-align: start; padding: 8px 10px; overflow-wrap: anywhere; }
+.sent-list .muted { font-size: 12px; }
+.sent-one { min-width: 0; }
+.sent-one iframe { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 6px; background: #ffffff; color-scheme: light; }
+.tries pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--hover); padding: 10px 12px; border-radius: 6px; margin: 8px 0; }
+.sent-one dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0; }
+.sent-one dt { color: var(--muted); }
+.sent-one dd { margin: 0; overflow-wrap: anywhere; }
+.sent-one a { color: var(--accent); }
+.as-guest { margin-inline-start: 12px; }
+.guest-row { display: flex; gap: 12px; align-items: center; }
+@media (max-width: 720px) { .sent-both { grid-template-columns: 1fr; } .try-acts input { margin-inline-start: 0; } }

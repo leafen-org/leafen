@@ -2,12 +2,14 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The check against Notion is a step of the run of its own, after
@@ -86,6 +88,7 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"reason:property_not_brought": "옮기지 않은 속성을 가리킵니다(계획에서 보고서로 보냈거나 리펜에 없는 유형)",
 		"reason:unexplained":          "까닭을 아직 모릅니다",
 		"reason:plan_changed":         "계획이 바꾼 것입니다 — 계획이 바꾼 속성(유형, 옵션 이름, 글로 남김, 보고서로 보냄, 다른 관계로 모음, 다른 관계를 모아 받는 관계, 합친 대상과 같이 쓰는 열)을 읽거나, 계획이 다른 속성의 행을 함께 담게 한 양방향 관계의 반대편입니다",
+		"reason:kept_as_changed":      "그 뒤 리펜에서 이 설정을 편집하셔서 그대로 두었습니다",
 		"reason:leafen_only":          "리펜에만 값이 있습니다(리펜에서 넣은 값이거나, Notion에서 비운 칸을 따라 비우지 않던 이전 버전의 실행이 남긴 값)",
 		"left:page":                   "페이지 너비·글꼴 %d", "left:database_page": "전체 페이지 데이터베이스 너비·글꼴 %d", "left:rows": "행 페이지 너비·글꼴 %d", "left:database": "행 페이지 레이아웃 %d",
 		"left:board": "보드 열 %d", "left:form": "폼 질문·응답 받기 %d", "left:row_order": "손으로 정한 행 순서 %d",
@@ -93,7 +96,10 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"left:view_template": "보기에만 정한 기본 템플릿 %d", "left:group_calculation": "보드 그룹 머리 계산 %d",
 		"left:calculations":      "표·타임라인 바닥 계산 %d",
 		"left:wrap+calculations": "표 줄바꿈·바닥 계산 %d",
+		"left:number_display":    "숫자 속성의 표시 %d",
+		"left:other":             "그 밖의 꾸밈 %d",
 		"untitled":               "제목 없음",
+		"again":                  "오지 않은 보기 설정은 리펜에서 그 보기를 열어 다시 정할 수 있습니다.",
 		"dropped":                " — Notion에 있고 오지 않은 것: %s",
 	},
 	accountLanguageEn: {
@@ -111,6 +117,7 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"reason:property_not_brought": "names a property that didn’t come (sent to the report by the plan, or of a type Leafen has none for)",
 		"reason:unexplained":          "no known reason yet",
 		"reason:plan_changed":         "the plan’s doing — it reads a property the plan changes (its type, option names, kept as text, sent to the report, a relation gathered into another or one others are gathered into, or a column shared with the merge target), or it is the other side of a two-way relation the plan has also hold another property’s rows",
+		"reason:kept_as_changed":      "this setting was changed in Leafen since, so it was left as it is",
 		"reason:leafen_only":          "only Leafen holds a value (put there in Leafen, or left by a run of an earlier version that didn’t empty what Notion emptied)",
 		"left:page":                   "pages’ width and font %d", "left:database_page": "full-page databases’ width and font %d", "left:rows": "row pages’ width and font %d", "left:database": "row page layouts %d",
 		"left:board": "board columns %d", "left:form": "form questions and who may answer %d", "left:row_order": "rows’ hand order %d",
@@ -118,7 +125,10 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"left:view_template": "views’ own default templates %d", "left:group_calculation": "board group heads’ calculation %d",
 		"left:calculations":      "table and timeline foot calculations %d",
 		"left:wrap+calculations": "tables’ wrap and foot calculations %d",
+		"left:number_display":    "number properties’ display %d",
+		"left:other":             "other looks %d",
 		"untitled":               "Untitled",
+		"again":                  "What didn’t come of a view’s settings can be set again in Leafen, in that view.",
 		"dropped":                " — in Notion and didn’t come: %s",
 	},
 }
@@ -157,23 +167,23 @@ func notionMigrationVerifyGroupsWith(verify *notionMigrationVerify, language, to
 		}
 		notion, leafen := words(cmpOr(difference.Notion, "-")), words(cmpOr(difference.Leafen, "-"))
 		key := notionMigrationVerifyGroupKey(difference.Kind, difference.Setting, difference.Reason)
-		// What of Notion's setting didn't come, as the person reads it and
-		// as Notion gives it (notion_import_view_dropped.go), its first part
-		// followed by … where it was shortened.
+		// What of Notion's setting didn't come, in the person's words
+		// (notion_import_view_dropped_words.go), its first part followed by …
+		// where it was shortened. What Notion gave, as JSON, is the agent's.
 		dropped := []string{}
 		for _, part := range difference.Dropped {
-			given := part.Notion
+			say := words(part.Say)
 			if part.Cut {
-				given += " …"
+				say += " …"
 			}
-			dropped = append(dropped, strings.TrimSpace(words(part.Say)+" ("+words(given)+")"))
+			dropped = append(dropped, say)
 		}
 		said := ""
 		if len(dropped) > 0 {
-			said = fmt.Sprintf(text["dropped"], strings.Join(dropped, "; "))
+			said = countwords.Sprintf(text["dropped"], strings.Join(dropped, "; "))
 		}
-		grouping.add(key, fmt.Sprintf(text["item"], title, notion, leafen)+said, 1)
-		lines[key] = fmt.Sprintf(text["line"], title, text["kind:"+difference.Kind], text["setting:"+difference.Setting],
+		grouping.add(key, countwords.Sprintf(text["item"], title, notion, leafen)+said, 1)
+		lines[key] = countwords.Sprintf(text["line"], title, text["kind:"+difference.Kind], text["setting:"+difference.Setting],
 			notion, leafen, why(difference.Reason)) + said
 	}
 	keys := []string{}
@@ -184,7 +194,7 @@ func notionMigrationVerifyGroupsWith(verify *notionMigrationVerify, language, to
 	}
 	return grouping.list(keys, func(group *notionMigrationReportGroup) {
 		parts := strings.SplitN(group.Key, "\x00", 3)
-		group.Say = fmt.Sprintf(text["group"], text["kind:"+parts[0]], text["setting:"+parts[1]], why(parts[2]), group.Count)
+		group.Say = countwords.Sprintf(text["group"], text["kind:"+parts[0]], text["setting:"+parts[1]], why(parts[2]), group.Count)
 		switch {
 		case len(group.Items) == 0:
 			group.One = group.Say
@@ -224,8 +234,8 @@ func renderNotionMigrationVerify(verify *notionMigrationVerify, language string,
 		if tool != "" {
 			break
 		}
-		// A kind with no words of its own here goes by its name.
-		format := cmpOr(text["left:"+kind.Kind], kind.Kind+" %d")
+		// A kind with no words of its own here goes as one of the others.
+		format := cmpOr(text["left:"+kind.Kind], text["left:other"])
 		left = append(left, strings.Replace(format, "%d", strconv.Itoa(kind.Count), 1))
 	}
 	compared := verify.Rows+verify.Templates+verify.Views+verify.LinkedViews > 0 || verify.RemainingTotal > 0
@@ -247,6 +257,9 @@ func renderNotionMigrationVerify(verify *notionMigrationVerify, language string,
 		// before it counted its groups says it once.
 		if more := verify.RemainingTotal - len(verify.Remaining); more > 0 && len(verify.RemainingGroups) == 0 {
 			line("\t- "+text["more"], more)
+		}
+		if slices.ContainsFunc(verify.Remaining, func(difference notionMigrationVerifyDifference) bool { return len(difference.Dropped) > 0 }) {
+			line("- %s", text["again"])
 		}
 	}
 	if len(left) > 0 {

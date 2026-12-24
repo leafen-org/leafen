@@ -27,6 +27,9 @@ func fillWorkspaceExportRowPageBlockText(app core.App, value map[string]any, doc
 	}
 	document, loaded := documents[rowID]
 	if !loaded {
+		if err := workspaceExportRowPageWithinReach(app, rowID); err != nil {
+			return err
+		}
 		var err error
 		if document, err = loadRowPageTextDocument(app, rowID); err != nil {
 			return err
@@ -38,4 +41,15 @@ func fillWorkspaceExportRowPageBlockText(app core.App, value map[string]any, doc
 		content["notionRichTextSpans"], content["text"] = graphTextSpansWithKeptPeople(spans, graphTextBlockKeptPeople(document, blockID)), plain
 	}
 	return nil
+}
+
+// workspaceExportRowPageWithinReach stops an export at a database page's or a
+// template's body whose text is more than the server takes whole on its own,
+// saying so, as a page's does (ygo_document_reach.go).
+func workspaceExportRowPageWithinReach(app core.App, rowID string) error {
+	beyond, err := ygoDocumentBeyondReach(app, ygoCollaborationStream, rowID)
+	if err == nil && beyond {
+		return newWorkspaceExportFailure(errorCodeWorkspaceExportDocumentTooLarge)
+	}
+	return err
 }

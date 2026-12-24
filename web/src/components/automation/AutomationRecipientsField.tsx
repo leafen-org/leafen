@@ -8,6 +8,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PropertyIcon } from "@/components/database/PropertyIcon";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { WorkspacePerson } from "@/lib/workspacePeopleChoices";
+import { languageIntlLocale } from "@/lib/i18n";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { automationPersonName } from "./automationPersonName";
 import type { DbProperty, SendNotificationAutomationAction } from "@/lib/types";
@@ -46,16 +47,18 @@ export function AutomationRecipientsField({ action, number, surface, properties,
   properties: DbProperty[];
   onChange: (action: SendNotificationAutomationAction) => void;
 }) {
-  const { t } = useTranslation(["databaseView"]);
+  const { t, i18n } = useTranslation(["databaseView"]);
   const load = useProductPages()?.workspacePeople;
   const [people, setPeople] = useState<WorkspacePerson[]>([]);
+  const [listed, setListed] = useState(false);
   const [picking, setPicking] = useState(false);
   const pickerButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     setPeople([]);
+    setListed(false);
     if (!load) return;
     const controller = new AbortController();
-    load(controller.signal).then(result => { if (!controller.signal.aborted) setPeople(result); }, () => {});
+    load(controller.signal).then(result => { if (!controller.signal.aborted) { setPeople(result); setListed(true); } }, () => {});
     return () => controller.abort();
   }, [load]);
   // What the field holds as it is now, for picks made while its window stays open.
@@ -73,6 +76,8 @@ export function AutomationRecipientsField({ action, number, surface, properties,
     if (source.kind === "execution_actor" && surface === "event_automation") return t("databaseView:recipientEventActor");
     return t(`databaseView:recipientSource_${source.kind}`);
   };
+  // Whom the notice passes over, unless a guest who opens the page: someone who left, or was invited and hasn't come in.
+  const outside = listed ? [...new Set(recipientIds.filter(id => !people.some(person => person.id === id)).map(name))] : [];
   const choices = people.filter(({ id }) => !recipientIds.includes(id));
   const personProperties: InteractiveAutomationRecipientSource[] = surface === "page_button" || surface === "schedule_automation" ? []
     : properties.filter(property => property.type === "person").map(property => ({ kind: "person_property" as const, propertyId: property.id }));
@@ -168,6 +173,8 @@ export function AutomationRecipientsField({ action, number, surface, properties,
       {recipientIds.length >= MAX_RECIPIENTS - 3 ? <p data-automation-recipients-capacity={recipientIds.length >= MAX_RECIPIENTS ? "full" : "near"}>
         {t(recipientIds.length >= MAX_RECIPIENTS ? "databaseView:recipientsPeopleFull" : "databaseView:recipientsPeopleNear",
           { count: Math.min(recipientIds.length, MAX_RECIPIENTS), limit: MAX_RECIPIENTS })}</p> : null}
+      {outside.length ? <p data-automation-recipients-outside>{t("databaseView:recipientsOutside", {
+        names: new Intl.ListFormat(languageIntlLocale(i18n.language), { type: "conjunction" }).format(outside) })}</p> : null}
       {warnEmpty && empty ? <p className={styles.actionWarning} data-automation-warning="recipients">
         {t("databaseView:noRecipients")}</p> : null}
     </div>

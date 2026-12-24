@@ -52,19 +52,25 @@ var administratorContentFilesSQL = workspaceContentStoredFilesSQL + `
 
 // workspaceContentFileOfMemberSQL is a file, aliased [[file]], that a page
 // shows which is another member's own private page
-// (workspaceContentMemberPrivateSQL).
+// (workspaceContentMemberPrivateSQL); one a page's versions only name counts
+// there while nothing shows the file.
 var workspaceContentFileOfMemberSQL = `EXISTS (SELECT 1 FROM {{leafen_file_references}} [[member_reference]]
 	JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = ` + productFileReferenceShownPageSQL("[[member_reference]]") + `
-	WHERE [[member_reference]].[[file_id]] = [[file]].[[id]] AND ` + workspaceContentMemberPrivateSQL + `)`
+	WHERE [[member_reference]].[[file_id]] = [[file]].[[id]] AND ` + workspaceContentMemberPrivateSQL + `
+		AND ([[member_reference]].[[owner_kind]] != '` + productFileReferenceOwnerPageHistoryNamed + `' OR NOT EXISTS (
+			SELECT 1 FROM {{leafen_file_references}} [[shown_reference]] WHERE [[shown_reference]].[[file_id]] = [[file]].[[id]]
+				AND [[shown_reference]].[[owner_kind]] != '` + productFileReferenceOwnerPageHistoryNamed + `')))`
 
 // administratorFilePageSQL is the one page a file's line names, its ID and
 // title from that same page: of the pages showing it
 // (productFileReferenceShownPageSQL — a database item's value or comment on
-// the item), the first by ID (two unordered picks named one page's ID beside
+// the item), one that shows it before one whose versions only name it, the
+// first by ID (two unordered picks named one page's ID beside
 // another's title).
 var administratorFilePageSQL = `SELECT ` + productFileReferenceShownPageSQL("[[reference]]") + ` AS [[shown_page_id]]
 	FROM {{leafen_file_references}} [[reference]]
-	WHERE [[reference]].[[file_id]] = [[file]].[[id]] ORDER BY [[shown_page_id]] LIMIT 1`
+	WHERE [[reference]].[[file_id]] = [[file]].[[id]]
+	ORDER BY [[reference]].[[owner_kind]] = '` + productFileReferenceOwnerPageHistoryNamed + `', [[shown_page_id]] LIMIT 1`
 
 func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 	actorID, workspace, ok := workspaceContentRequest(event)
@@ -291,13 +297,17 @@ func deleteAdministratorWorkspaceFile(event *core.RequestEvent) error {
 		return err
 	}
 	if !held {
+		if err := holdEveryFileVersionsName(event.Request.Context(), event.App); err != nil {
+			return administratorContentError(event, err, "file-history")
+		}
 		if err := event.App.RunInTransaction(func(txApp core.App) error {
 			live, err := findLiveProductFileReference(txApp, record.Id)
 			if err != nil || live {
 				return err
 			}
 			_, err = txApp.DB().Delete("leafen_file_references", dbx.HashExp{
-				"file_id": record.Id, "owner_kind": "page_history",
+				"file_id":    record.Id,
+				"owner_kind": []any{productFileReferenceOwnerPageHistory, productFileReferenceOwnerPageHistoryNamed},
 			}).Execute()
 			return err
 		}); err != nil {

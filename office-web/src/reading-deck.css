@@ -1,6 +1,6 @@
-/* A deck only read (ReadingDeck.tsx), as the original's viewer: a 220px filmstrip, the slide in the rest of the
-   stage 16px in from its sides, the speaker notes under it 16px in, and the grid and filmstrip buttons in the
-   bottom corner. Without the filmstrip the slide and the notes reach the stage's start. */
+/* A deck only read (ReadingDeck.tsx): a 220px filmstrip, the slide in the rest of the stage 16px in from its
+   sides, the speaker notes under it 16px in, and the grid and filmstrip buttons in the bottom corner. Without
+   the filmstrip the slide and the notes reach the stage's start. */
 .office-stage:has(> .deck-strip) { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
 .office-stage:has(> .deck-strip[hidden]) { grid-template-columns: 0 minmax(0, 1fr); }
 .office-stage > main.light.deck-read, .office-stage:has(> .deck-strip) > main.light { grid-column: 2; grid-row: 1; }

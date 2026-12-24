@@ -75,7 +75,8 @@ func TestAgentView(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin = "admin00000000001"
 	channel := channelOf(t, routes, admin, "planning")
-	bad := `{"display_information":{"name":"Synthetic Helper"},"features":{"bot_user":{"display_name":"helper"},"agent_view":{"agent_description":"` + strings.Repeat("a", 301) + `"}}}`
+	bad := `{"display_information":{"name":"Synthetic Helper"},"features":{"bot_user":{"display_name":"helper"},"agent_view":{"agent_description":"` + strings.Repeat("a", 301) +
+		`"}},"oauth_config":{"scopes":{"bot":["chat:write"]}}}`
 	if got := call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": bad}); got["error"] != "invalid_manifest" {
 		t.Fatalf("too long a description: %v", got)
 	}

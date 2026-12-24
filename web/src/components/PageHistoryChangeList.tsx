@@ -19,6 +19,7 @@ import { pagePresenceColor } from "@/lib/pagePresenceModel";
 import type { PageHistoryActorProfile, PageHistoryChange } from "@/pageHistoryWire.generated";
 import { pageHistoryRowAction } from "./PageHistoryBookmarks";
 import styles from "./PageHistoryChangeList.module.css";
+import { rangeArrow } from "@/components/database/dateShapes";
 
 type ChangeView = {
   group: PageHistoryGroup;
@@ -108,7 +109,7 @@ export function PageHistoryChangeList({
   // words, a mention closed to the reader as "@찾을 수 없음" (closedMentions.ts).
   // An open one's spans, kept with its words, say it "@" and its name.
   const rowValueText = (type: string, text: string, spans?: TextSpan[]) => !text ? "—"
-    : type === "date" ? text.split(" → ").map((part) => pageHistoryDateText(part, activeDateLocale())).join(" → ") : titleWithClosedMentions(text, spans);
+    : type === "date" ? text.split(" → ").map((part) => pageHistoryDateText(part, activeDateLocale())).join(` ${rangeArrow()} `) : titleWithClosedMentions(text, spans);
   // A change's maker, as the entry's authors are named: an integration alone.
   const makerName = (change: PageHistoryChange) => {
     const maker = pageHistoryAuthorOf(change);

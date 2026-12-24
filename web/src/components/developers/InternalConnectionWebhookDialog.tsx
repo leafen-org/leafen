@@ -13,8 +13,9 @@ import {
 } from "@/lib/internalConnections";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { usePromiseKeptOnReadAgain } from "@/lib/readAgainPromise";
-import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
+import { writeUncertainMark } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
+import { connectionErrorMessage } from "./connectionRefusal";
 import own from "./InternalConnectionWebhooks.module.css";
 import portal from "./DeveloperSelect.module.css";
 
@@ -89,7 +90,7 @@ export function InternalConnectionWebhookDialog({ session, workspaceId, connecti
         : await make(() => createInternalConnectionWebhook(session, workspaceId, connection.id, { url: url.trim(), apiVersion: version, eventTypes })));
     } catch (failure) {
       // A new subscription is found in the list read again once the server answers (useMadeWithoutAnswer); a change is not.
-      setError(settingsErrorMessage(failure, t("appFailed"), !webhook));
+      setError(connectionErrorMessage(failure, t, !webhook));
     } finally {
       setBusy(false);
     }

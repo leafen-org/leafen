@@ -78,14 +78,14 @@
   --surface-default: var(--bg-app);
   --surface-hover: var(--bg-hover);
 
-  /* Borders / dividers */
-  --border-default: #e6e5e3;
+  /* Borders / dividers, each in the tint of its ground (grounds.css); high contrast strengthens the lines alone (contrast.css). */
+  --border-default: var(--bg-line-tone);
   --border-strong: #d4d3cf;
-  --border-subtle: rgba(42, 28, 0, 0.07);
+  --border-subtle: var(--bg-subtle);
   /* A workspace's letter or mark sits on this; a teamspace's on iconPalette.css's. */
-  --letter-icon-bg: var(--border-subtle);
+  --letter-icon-bg: var(--bg-subtle);
   /* A round close's ground (the settings panel's). */
-  --round-close-bg: var(--border-subtle);
+  --round-close-bg: var(--bg-subtle);
   /* The orange dot on what the viewer changed and has not saved for everyone: the same in dark. */
   --unsaved-dot: rgb(213, 128, 59);
   /* A filter's search field and its options' boxes. */
@@ -279,19 +279,19 @@
   /* Its language, copy, wrap and "⋯". */
   --fg-code-toolbar: var(--text-gray-accent);
   --shadow-block-toolbar: rgba(25, 25, 25, 0.027) 0px 8px 12px 0px, rgba(25, 25, 25, 0.027) 0px 2px 6px 0px,
-    rgba(42, 28, 0, 0.07) 0px 0px 0px 1px;
+    var(--window-edge) 0px 0px 0px 1px;
   /* A synced block's frame while the caret is in it. */
   --synced-block-frame: rgb(243, 221, 203);
   --automation-chip-bg: rgba(84, 72, 49, 0.15);
   --automation-variable-chip-bg: rgba(0, 124, 215, 0.094);
-  --automation-variable-chip-text: rgb(39, 131, 222);
+  --automation-variable-chip-text: var(--accent-blue);
   --number-display-track: rgba(42, 28, 0, 0.07);
   /* A switch turned off, as the settings' switches. */
   --switch-off: rgba(135, 131, 120, 0.3);
   --switch-off-phone: rgba(28, 19, 1, 0.11);
   /* An outlined button's or box's 1px edge (high contrast in contrast.css), a white button's ground, a raised tool
      group's line, a page button's ground under the pointer, a choice tile's edge and a chosen one's blue, a form file question's bar. */
-  --button-outline: rgba(28, 19, 1, 0.11); --white-button-bg: var(--bg-elevated); --tool-group-line: var(--border-subtle); --form-file-bar-bg: rgba(0, 0, 0, 0.06);
+  --button-outline: var(--bg-outline-tint); --white-button-bg: var(--bg-elevated); --tool-group-line: var(--border-subtle); --form-file-bar-bg: rgba(0, 0, 0, 0.06);
   --button-outline-hover: rgb(239, 239, 238); --choice-tile-edge: var(--border-default); --choice-tile-chosen-edge: var(--accent-blue);
 
   /* The block, conditional color and callout backgrounds, a gray callout's lighter. */
@@ -317,11 +317,11 @@
   --c-bg-pink: rgb(250, 233, 241);
   --c-bg-red: rgb(252, 233, 231);
 
-  /* Shadows */
+  --window-edge: rgba(42, 28, 0, 0.07); /* Shadows: a window's edge, strong in high contrast (contrast.css) */
   /* A raised surface over the page: a peek, a cover's controls, a timeline's bar, a card's tools, a history change's author. */
-  --shadow-raised: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(42, 28, 0, 0.07) 0 0 0 1px;
+  --shadow-raised: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, var(--window-edge) 0 0 0 1px;
   --shadow-menu: 0px 20px 24px 0px rgba(25, 25, 25, 0.05), 0px 5px 8px 0px rgba(25, 25, 25, 0.027),
-    0px 0px 0px 1px rgba(42, 28, 0, 0.07);
+    0px 0px 0px 1px var(--window-edge);
   --shadow-sm: 0 1px 2px rgb(15 15 15 / 4%);
   --shadow-small: var(--shadow-sm);
   --shadow-popover: var(--shadow-menu);
@@ -334,7 +334,7 @@
   --modal-bg: #ffffff;
   --modal-radius: 12px;
   --shadow-modal: 0px 24px 48px 0px rgba(25, 25, 25, 0.24), 0px 4px 12px 0px rgba(25, 25, 25, 0.14),
-    0px 0px 0px 1px rgba(42, 28, 0, 0.07);
+    0px 0px 0px 1px var(--window-edge);
   --modal-shade: rgba(15, 15, 15, 0.6);
 
   /* Layout metrics */
@@ -459,10 +459,10 @@
   --bg-floating-control-hover: rgb(47, 47, 47);
   --bg-table-header: rgba(255, 255, 255, 0.03);
 
-  --border-default: #383836;
+  --border-default: var(--bg-line-tone);
   --border-strong: #5f5e59;
-  --border-subtle: rgba(255, 255, 243, 0.082);
-  --letter-icon-bg: var(--border-subtle);
+  --border-subtle: var(--bg-subtle);
+  --letter-icon-bg: var(--bg-subtle);
   --round-close-bg: rgba(255, 255, 235, 0.1);
   --filter-field-bg: rgba(252, 252, 252, 0.03);
   --filter-field-ring: none;
@@ -534,7 +534,7 @@
   --danger-soft-bg-active: rgba(255, 104, 92, 0.478);
   --today-circle-text: #000;
   --calendar-card-bg: rgb(47, 47, 47); --calendar-card-hover: rgb(55, 55, 55);
-  --shadow-outline-small: 0 0 0 1px rgb(56, 56, 54), 0 2px 4px rgba(25, 25, 25, 0.08); --calendar-card-shadow: var(--shadow-outline-small);
+  --shadow-outline-small: 0 0 0 1px var(--window-edge), 0 2px 4px rgba(25, 25, 25, 0.08); --calendar-card-shadow: var(--shadow-outline-small);
   /* The dark values of the same tokens. */
   --automation-field-bg: rgba(252, 252, 252, 0.03);
   --automation-mode-text: #5a5a5a;
@@ -565,15 +565,15 @@
   --board-col-bg-pink: rgba(255, 78, 149, 0.055);
   --board-col-bg-red: rgba(251, 107, 107, 0.047);
   --bg-code-block: rgba(252, 252, 252, 0.03);
-  --shadow-block-toolbar: rgb(56, 56, 54) 0px 0px 0px 1px, rgba(25, 25, 25, 0.08) 0px 4px 12px -2px;
+  --shadow-block-toolbar: var(--window-edge) 0px 0px 0px 1px, rgba(25, 25, 25, 0.08) 0px 4px 12px -2px;
   --synced-block-frame: #53361f;
   --automation-chip-bg: rgb(32, 32, 32);
   --automation-variable-chip-bg: rgba(67, 155, 255, 0.24);
-  --automation-variable-chip-text: rgb(39, 131, 222);
+  --automation-variable-chip-text: var(--accent-blue);
   --number-display-track: rgba(255, 255, 243, 0.082);
   --switch-off: rgba(202, 204, 206, 0.3);
   --switch-off-phone: rgba(202, 204, 206, 0.3);
-  --button-outline: rgba(255, 255, 235, 0.1); --white-button-bg: var(--bg-elevated); --tool-group-line: var(--border-subtle); --form-file-bar-bg: rgba(255, 255, 255, 0.03);
+  --button-outline: var(--bg-outline-tint); --white-button-bg: var(--bg-elevated); --tool-group-line: var(--border-subtle); --form-file-bar-bg: rgba(255, 255, 255, 0.03);
   --button-outline-hover: #2f2f2f; --choice-tile-edge: var(--border-default); --choice-tile-chosen-edge: var(--accent-blue);
   --c-callout-bg-gray: rgb(56, 56, 54);
   --c-bg-gray: rgb(56, 56, 54);
@@ -593,12 +593,12 @@
   --c-bg-pink: rgb(78, 43, 60);
   --c-bg-red: rgb(80, 44, 41);
 
-  --shadow-raised: rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-  --shadow-menu: 0px 0px 0px 1px #383836, 0px 14px 28px -6px rgba(25, 25, 25, 0.2),
+  --window-edge: #383836; --shadow-raised: var(--window-edge) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
+  --shadow-menu: 0px 0px 0px 1px var(--window-edge), 0px 14px 28px -6px rgba(25, 25, 25, 0.2),
     0px 2px 4px -1px rgba(25, 25, 25, 0.118);
   /* A window's ground is a step darker than the menus'. */
   --modal-bg: #202020;
-  --shadow-modal: 0px 0px 0px 1px #383836, 0px 24px 48px 0px rgba(25, 25, 25, 0.64),
+  --shadow-modal: 0px 0px 0px 1px var(--window-edge), 0px 24px 48px 0px rgba(25, 25, 25, 0.64),
     0px 4px 12px 0px rgba(25, 25, 25, 0.56);
   --modal-shade: rgba(15, 15, 15, 0.8);
   --shadow-sm: rgba(0, 0, 0, 0.16) 0px 0px 0px 1px,

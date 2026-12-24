@@ -280,18 +280,19 @@ func applyInteractiveAutomationPlanSaying(
 	if err != nil {
 		return false, graphChangedParts{}, err
 	}
-	operations := input.Operations
-	if len(operations) == 0 {
+	if len(input.Operations) == 0 {
 		return false, graphChangedParts{}, applyInteractiveAutomationRowPageWrites(app, authorization, plan)
 	}
 	if doc == nil {
 		// A run without a page's room (People's) writes no page of its own.
 		return false, graphChangedParts{}, errInteractiveAutomationUnavailable
 	}
-	if _, err := validateGraphMutation(app, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
-		authorization.Page.Id, operations, nil); err != nil {
+	settled, err := settleInteractiveAutomationRelations(app, authorization, input.Operations)
+	if err != nil {
 		return false, graphChangedParts{}, err
 	}
+	input.Operations = settled.operations
+	operations := input.Operations
 	before, err := interactiveAutomationGraphChangeBefore(app, authorization.Workspace.OwnerID, authorization.Page.Id, operations)
 	if err != nil {
 		return false, graphChangedParts{}, err
@@ -306,8 +307,11 @@ func applyInteractiveAutomationPlanSaying(
 		operations, false, starts, placed); err != nil {
 		return false, graphChangedParts{}, err
 	}
-	if err := applyDatabaseGraphMutation(app, doc, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
-		authorization.Page.Id, author, operations); err != nil {
+	if err := applyDatabaseGraphMutationWithOptions(app, doc, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
+		authorization.Page.Id, author, operations, nil, databaseRecordMutationOptions{PreserveEditStampsOf: relationMirrorRows(settled.own, operations)}); err != nil {
+		return false, graphChangedParts{}, err
+	}
+	if err := settled.admitPairWork(app, authorization); err != nil {
 		return false, graphChangedParts{}, err
 	}
 	if _, err := applyContentGraphTextUpdates(app, authorization.Page.Id, author,

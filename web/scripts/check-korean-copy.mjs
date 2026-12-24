@@ -29,32 +29,26 @@ const rules = [
 // A copy to the clipboard says "… 복사됨", as "링크 복사됨" does (2026-10-26:
 // "복사됨", "복사했습니다", "링크를 복사했습니다.", "복사함" and "복사 완료" for
 // the same thing); the import's finished line copies a workspace, not to the
-// clipboard, and the lines listed below keep "… 복사 완료": a property's copy
-// button's "속성 복사 완료", a block's "클립보드에 블록 링크 복사 완료" and
-// the chosen blocks' "링크 복사 완료", a code block's copy toast "코드 복사
-// 완료", the clipboard snackbars for a link and a page's contents, "링크 복사
-// 완료" and "페이지 내용 복사 완료", a view's "보기 링크 복사 완료", an MCP
-// token page's copy "클립보드에 토큰 복사 완료", a teamspace's "초대 링크
-// 복사" "링크 복사 완료", an image block's "이미지 복사" "클립보드에 이미지
-// 복사 완료", and a connection's share window's "링크 복사", whose snackbar is
-// the same "링크 복사 완료".
+// clipboard, and the lines listed below keep "… 복사 완료": a page's contents,
+// "페이지 내용 복사 완료", a view's "보기 링크 복사 완료", a teamspace's
+// "초대 링크 복사" "링크 복사 완료", an image block's "이미지 복사"
+// "클립보드에 이미지 복사 완료", and a connection's share window's "링크 복사",
+// whose snackbar is the same "링크 복사 완료".
 const copied = /복사(?:했습니다|함|\s?완료)(?=[.!]?(?:\s|$))/u
-const copiedElsewhere = new Set(['importDialog.archive.copied', 'propertyCell.valueCopied',
-  'blockHandle.menu.copiedBlockLink', 'blockHandle.notifications.copiedLinks', 'blockItem.code.copied',
-  'rowMenu.toast.copiedContents', 'commentsPanel.toast.linkCopied',
-  'topBar.copiedLink', 'publicSiteView.linkCopied', 'workspaceSettingsDialog.inviteLinkCopied',
-  'blockHandle.database.copiedLink', 'selectionToolbar.linkEditor.copiedLink',
-  'databaseView.dataSourceIdCopied', 'databaseView.copiedViewLink',
-  'workspaceSettingsDialog.developerTools.mcpToken.copied', 'teamspaceDialog.inviteDialog.linkCopied',
+const copiedElsewhere = new Set(['importDialog.archive.copied', 'rowMenu.toast.copiedContents',
+  'databaseView.copiedViewLink', 'teamspaceDialog.inviteDialog.linkCopied',
   'blockHandle.media.copiedImage', 'workspaceSettingsDialog.developerTools.internal.share.linkCopied'])
 // A path to a setting goes "설정 → 계정" (2026-10-26: "→" and "›" both stood
 // for it).
 const pathStep = / › /u
 
-// Values quoted " " in a short name, kept so (the "+" and "[[" menus'
-// "새 "자식" 페이지 추가", beside "새 “자식” 하위 페이지").
-const QUOTED_STRAIGHT = new Set(['blockItem.mention.addPageNamed'])
-const straightQuote = rules.find(([, advice]) => advice === 'quote a value with “ ”')[0]
+// Home's greeting, said as one person says it to another ("좋은 아침이에요"),
+// and so where the start screen's praise card says a press of it goes ("GitHub
+// 토론이 열려요", "GitHub 계정으로 글을 남겨요", "… 이 열려요"), the one thing Leafen
+// asks of a person for itself.
+const SPOKEN = new Set(['homeView.greetingMorning', 'homeView.greetingAfternoon', 'homeView.greetingEvening',
+  'desktopLanding.start.praise.opens', 'desktopLanding.start.praise.account', 'desktopLanding.start.star.opens'])
+const spokenEnding = rules.find(([, advice]) => advice.startsWith('end a statement in'))[0]
 // Values followed by one fixed particle (the block handle's tip
 // "클릭하거나⌘/로 메뉴 열기", its key always ending in "/"; the language change
 // question's "{language}로" and the version restore panel's "{version}으로
@@ -63,10 +57,9 @@ const PARTICLE_FIXED = new Set(['blockHandle.tip.menu',
   'workspaceSettingsDialog.languageChangeConfirm', 'updatesPanel.versions.restoreTo'])
 const particlePair = rules.find(([, advice]) => advice.startsWith('write the particle pair'))[0]
 // Lines that space a person's name from "님": the trashed page's band, the
-// share list's role tips, the personal task list's name, a person's pages
-// heading and its empty box's line. The version history's changes space it
-// too ("속성을 변경함" stays joined, as its pair is). The inbox's and the
-// updates' lines join it, the name's ending chosen by who it is
+// share list's role tips and the empty box of a person's pages. The version
+// history's changes space it too ("속성을 변경함" stays joined, as its pair
+// is). The inbox's and the updates' lines join it, the name's ending chosen by who it is
 // (koreanActorSubject). The question before a teamspace member is removed
 // spaces it too ("〈이름〉 님을 … 삭제하시겠습니까?").
 const NAME_SPACED = new Set([
@@ -74,7 +67,7 @@ const NAME_SPACED = new Set([
   'updatesPanel.versions.changes.rowRemoved', 'updatesPanel.versions.changes.edited', 'updatesPanel.versions.changes.editedBlock',
   'updatesPanel.versions.changes.pageEdited',
   'trashView.rowBanner.movedToTrash', 'topBar.rowTipFullAccess', 'topBar.rowTipEdit', 'topBar.rowTipComment', 'topBar.rowTipView',
-  'myTasks.personalDatabasePlaceholder', 'peopleProfiles.pagesOf', 'peopleProfiles.noPages',
+  'peopleProfiles.noPages',
   'teamspaceDialog.memberList.removeQuestion',
 ])
 const attachedName = rules.find(([, advice]) => advice === 'attach "님" to the name')[0]
@@ -92,7 +85,7 @@ function visit(value, path) {
     seen.set(path, value)
     const spacedScreen = NAME_SPACED_SCREENS.some((screen) => screen.test(path))
     for (const [pattern, advice] of rules) {
-      if (pattern === straightQuote && QUOTED_STRAIGHT.has(path)) continue
+      if (pattern === spokenEnding && SPOKEN.has(path)) continue
       if (pattern === particlePair && PARTICLE_FIXED.has(path)) continue
       if (pattern === attachedName && (NAME_SPACED.has(path) || spacedScreen)) continue
       if (pattern.test(value)) failures.push(`${path}: ${advice}: ${value.slice(0, 80)}`)
@@ -117,7 +110,7 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'
 // A line named above that is gone, or that no longer breaks the rule it is
 // let off, is taken off its list: left there, it would let a later line under
 // its name skip the rule unseen.
-for (const [names, pattern] of [[QUOTED_STRAIGHT, straightQuote], [PARTICLE_FIXED, particlePair],
+for (const [names, pattern] of [[SPOKEN, spokenEnding], [PARTICLE_FIXED, particlePair],
   [NAME_SPACED, attachedName], [copiedElsewhere, copied]]) {
   for (const path of names) {
     const value = seen.get(path)

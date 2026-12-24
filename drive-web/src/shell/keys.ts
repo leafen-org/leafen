@@ -1,18 +1,23 @@
-// The drive's keyboard, as the original's shortcuts dialog lists it: keys on
-// their own (/, ⌘/, ⇧⌘S), and pairs pressed one after the other (⌥G then N,
-// ⌥V then D, ^C then F, ^T then Q) — the first of a pair waits a moment for
-// the second, which then does nothing else.
+// The drive's keyboard, as the shortcuts dialog lists it: keys on their own (/,
+// ⌘/, ⇧⌘S), and pairs pressed one after the other (⌥G then N, ⌥V then D, ^C
+// then F, ^T then Q) — the first of a pair waits a moment for the second, which
+// then does nothing else.
 import { useEffect, useRef } from "react";
+import { detailsCover } from "../state";
 
 export const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** Where keys are the person's typing, or a dialog's or a menu's own, the drive's keys stay out. */
+/**
+ * Where keys are the person's typing, or a dialog's or a menu's own, the drive's keys stay out. So they do where the key has
+ * already taken what it was pressed on off the page: a folder's line opened in the folder picker, whose dialog is no longer around it.
+ */
 export function typingIn(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && !!target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role=dialog], .menu-layer");
+  return target instanceof HTMLElement &&
+    (!target.isConnected || !!target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role=dialog], .menu-layer"));
 }
 
-/** What the frame's keys ask of the list on the page. */
-export type ListCommand = "up" | "sort" | "more" | "folderMenu" | "items" | "filters";
+/** What the frame's keys ask of the list on the page; `back`, to take the keyboard where it last was in it. */
+export type ListCommand = "back" | "up" | "sort" | "more" | "folderMenu" | "items" | "filters";
 
 export function sendList(command: ListCommand): void {
   window.dispatchEvent(new CustomEvent<ListCommand>("drive:list", { detail: command }));
@@ -44,6 +49,8 @@ export type AppKeys = {
   create: (letter: string) => void;
   density: () => void;
   regions: (back: boolean) => void;
+  /** Escape in the details pane, which it closes. */
+  leaveDetails: () => void;
 };
 
 type Pair = "go" | "view" | "create" | "density";
@@ -80,6 +87,11 @@ export function useAppKeys(keys: AppKeys): void {
         return keys.regions(event.shiftKey);
       }
       if (typingIn(event.target)) return;
+      if (event.key === "Escape" && event.target instanceof Element && event.target.closest(".details") && !document.querySelector(".scrim, .menu-layer, .picks")) {
+        event.preventDefault();
+        event.stopPropagation();
+        return keys.leaveDetails();
+      }
       // ^ is the Control key, apart from ⌘ on a Mac.
       const control = event.ctrlKey && !(mac && event.metaKey);
       const start = (name: Pair) => {
@@ -120,21 +132,22 @@ export function useAppKeys(keys: AppKeys): void {
   }, []);
 }
 
-/** The page's parts ⌘F6 steps through: the search box, the places, the list, the details pane. */
+/** The page's parts ⌘F6 steps through: the search box, the places, the list, the details pane — by its title, not the button that closes it. */
 export function stepRegion(back: boolean): void {
   const regions = [".header .search input", ".nav", ".main", ".details"]
     .map((selector) => document.querySelector<HTMLElement>(selector))
-    .filter((region): region is HTMLElement => region !== null);
+    // Not the places folded away in a narrow window, nor the page where the details cover it.
+    .filter((region): region is HTMLElement => region?.checkVisibility() === true && !(region.matches(".main") && detailsCover() && document.querySelector(".details")));
   if (!regions.length) return;
   const at = regions.findIndex((region) => region.contains(document.activeElement));
   const next = regions[(at + (back ? regions.length - 1 : 1) + (at < 0 && back ? 1 : 0)) % regions.length];
-  focusIn(next);
+  focusIn(next.querySelector<HTMLElement>(":scope > .details-head .details-title") ?? next);
 }
 
 /** Puts the keyboard in a part of the page: its first button or field, or the part itself. */
 export function focusIn(region: HTMLElement | null): void {
   if (!region) return;
-  const first = region.matches("input, button") ? region : region.querySelector<HTMLElement>("button:not([disabled]), input, [tabindex='0'], [role=row][tabindex]");
+  const first = region.matches("input, button, .details-title") ? region : region.querySelector<HTMLElement>("button:not([disabled]), input, [tabindex='0'], [role=row][tabindex]");
   if (first) return first.focus();
   if (!region.hasAttribute("tabindex")) region.setAttribute("tabindex", "-1");
   region.focus();

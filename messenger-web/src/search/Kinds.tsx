@@ -1,14 +1,14 @@
 // What kind of results a search shows — messages, direct messages, files,
-// people, channels, canvases — with how many of each, as Slack's: a menu
-// first among the filters, or, as the reader chose (표시 옵션 › 왼쪽
-// 사이드바로 표시), a column at the results' left, kept for their next search.
+// people, channels, canvases — with how many of each: a menu first among the
+// filters, or, as the reader chose (표시 옵션 › 왼쪽 사이드바로 표시), a column
+// at the results' left, kept for their next search.
 import { useEffect, useState } from "react";
 
 import { callMethod } from "../api";
 import * as I from "../icons";
 import { keep, useKept } from "../kept";
 import { Under } from "../Under";
-import type { Word, Words } from "../words";
+import { formatNumber, type Word, type Words } from "../words";
 import { Dropping } from "./Filters";
 
 export type Tab = "messages" | "dms" | "files" | "people" | "channels" | "canvases";
@@ -19,7 +19,7 @@ export const tabWords: Record<Tab, Word> = {
 const TABS = Object.keys(tabWords) as Tab[];
 
 /** A line as one kind of result is asked for. */
-export const lineFor = (tab: Tab, line: string) => (tab === "dms" ? `${line} is:dm` : tab === "canvases" ? `${line} type:canvases` : line);
+export const lineFor = (tab: Tab, line: string) => (tab === "canvases" ? `${line} type:canvases` : line);
 
 const SIDE = "search-kinds-side";
 
@@ -41,15 +41,14 @@ function useCounts({ line, args, people, channels, onCounting }: Asked): Record<
     let alive = true;
     // quiet: the counts are only left off; the results below say why a search failed (useSearch.tsx).
     void callMethod("search.all", { query: line, kinds: "true", ...args }).then((answer) => {
-      const found = answer.ok ? (answer.kinds as Record<string, { total?: number; total_more?: boolean }> | undefined) : undefined;
-      if (alive && found)
-        setCounts(Object.fromEntries(COUNTED.filter((one) => found[one]).map((one) => [one, `${(found[one]!.total ?? 0).toLocaleString()}${found[one]!.total_more ? "+" : ""}`])));
+      const found = answer.ok && "kinds" in answer ? answer.kinds : undefined;
+      if (alive && found) setCounts(Object.fromEntries(COUNTED.map((one) => [one, `${formatNumber(found[one].total)}${found[one].total_more ? "+" : ""}`])));
     });
     return () => {
       alive = false;
     };
   }, [asked]);
-  return { messages: "", dms: "", files: "", canvases: "", ...counts, people: people.toLocaleString(), channels: channels === null ? "" : channels.toLocaleString() };
+  return { messages: "", dms: "", files: "", canvases: "", ...counts, people: formatNumber(people), channels: channels === null ? "" : formatNumber(channels) };
 }
 
 /** Where the kinds stand: the line of the menu, and of the column's ⋮. */
@@ -90,7 +89,7 @@ function KindsMenu(props: Asked & { onDone: () => void }) {
 /** The kinds as the first of the filters. */
 export function KindsChip(props: Asked) {
   return (
-    <Dropping label={props.t(tabWords[props.tab])} mark={<I.Search size={14} />} on={false}>
+    <Dropping label={props.t(tabWords[props.tab])} called={props.t("searchSource")} menu mark={<I.Search size={14} />} on={false}>
       {(shut) => <KindsMenu {...props} onPick={(next) => (shut(), props.onPick(next))} onDone={shut} />}
     </Dropping>
   );

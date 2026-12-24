@@ -5,64 +5,64 @@
     "recents": "Recentes",
     "favorites": "Favoritos",
     "shared": "Compartilhado",
-    "private": "Particular",
+    "private": "Privado",
     "teamspaces": "Espaços de equipe",
     "documents": "Documentos"
   },
-  "viewsLabel": "Visualizações",
-  "moreViews_one": "Mais {{count}}",
-  "moreViews_many": "Mais {{count}}",
-  "moreViews_other": "Mais {{count}}",
-  "searchViews": "Pesquisar visualizações...",
+  "viewsLabel": "Visualizações da biblioteca",
+  "moreViews_one": "Mais {{count}}…",
+  "moreViews_many": "Mais {{count}}…",
+  "moreViews_other": "Mais {{count}}…",
+  "searchViews": "Buscar visualizações…",
   "columns": {
     "name": "Nome da página",
     "creator": "Criado por",
-    "source": "Fonte",
+    "source": "Origem",
     "edited": "Última edição",
     "visited": "Última visita",
-    "created": "Criado",
-    "lastEditor": "Editado por último por"
+    "created": "Criada em",
+    "lastEditor": "Última edição por"
   },
   "sources": {
-    "private": "Particular",
+    "private": "Privado",
     "teamspace": "Espaço de equipe"
   },
   "table": "Páginas em {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Suas páginas favoritas aparecerão aqui",
+      "title": "Ainda sem favoritos",
       "body": "Adicione uma página aos favoritos para acessá-la de qualquer lugar do espaço de trabalho"
     },
     "shared": {
-      "title": "Suas páginas compartilhadas aparecerão aqui",
+      "title": "Ainda sem páginas compartilhadas",
       "body": "As páginas que você compartilhou no espaço de trabalho ficam aqui"
     },
     "recents": {
-      "title": "Suas páginas visitadas recentemente aparecerão aqui",
+      "title": "Ainda sem páginas recentes",
       "body": "As páginas que você abre ficam aqui, para voltar a elas com facilidade"
     },
     "private": {
-      "title": "Suas páginas particulares aparecerão aqui",
-      "body": "Uma página particular no Leafen é só sua até você compartilhá-la"
+      "title": "Ainda sem páginas privadas",
+      "body": "Uma página privada no Leafen é só sua até você compartilhá-la"
     },
-    "createPage": "Criar página"
+    "createPage": "Criar nova página"
   },
   "clearSearch": "Limpar busca",
   "editFilters": "Editar filtros",
   "noResults": "Nenhum resultado",
   "noResultsTip": "Esta visualização não tem nada a mostrar e seu acesso não permite adicionar itens.",
-  "showMore": "Mostrar mais",
+  "showMore": "Exibir mais",
   "loadFailed": "Não foi possível carregar quem criou as páginas e quando você as visitou.",
   "columnMenu": "Coluna {{name}}",
   "sort": "Ordenar",
-  "wrapContent": "Encapsular conteúdo",
+  "wrapContent": "Quebrar linhas",
   "sortText": {
     "ascending": "Ordenar A → Z",
     "descending": "Ordenar Z → A"
   },
   "sortTime": {
-    "ascending": "Ordenar antigo → novo",
-    "descending": "Ordenar novo → antigo"
+    "ascending": "Ordenar do mais antigo ao mais novo",
+    "descending": "Ordenar do mais novo ao mais antigo"
   },
   "hide": "Ocultar",
   "search": "Buscar",
@@ -72,21 +72,20 @@
   "viewSettings": "Configurações da visualização",
   "closeSettings": "Fechar",
   "back": "Voltar",
-  "propertyVisibility": "Visibilidade da propriedade",
-  "searchProperties": "Procurar uma propriedade...",
-  "shownInTable": "Mostradas na tabela",
+  "propertyVisibility": "Visibilidade das propriedades",
+  "searchProperties": "Buscar uma propriedade…",
+  "shownInTable": "Exibidas na tabela",
   "hiddenInTable": "Ocultas na tabela",
   "hideAll": "Ocultar tudo",
-  "showAll": "Mostrar tudo",
+  "showAll": "Exibir tudo",
   "hideProperty": "Ocultar {{name}}",
   "showProperty": "Exibir {{name}}",
   "openRow": "Abrir {{title}}",
-  "addPageInside": "Adicione uma página",
-  "filter": "Filtro",
+  "addPageInside": "Adicionar subpágina",
+  "filter": "Filtrar",
   "addFilter": "Adicionar filtro",
-  "closeFilterMenu": "Fechar filtro",
-  "group": "Agrupar",
-  "noGrouping": "Nenhum",
+  "group": "Grupo",
+  "noGrouping": "Sem agrupamento",
   "includeArchived": "Incluir páginas arquivadas",
   "editProperty": "Editar propriedade",
   "teamspaceColumns": {
@@ -104,11 +103,11 @@
   },
   "teamspaceSettings": "Configurações e membros de {{name}}",
   "newTeamspace": "Novo espaço de equipe",
-  "openTeamspace": "Mostrar páginas de {{name}}",
-  "addTeamspacePage": "Adicionar nova",
+  "openTeamspace": "Exibir páginas de {{name}}",
+  "addTeamspacePage": "Adicionar página",
   "myTeamspaces": "Meus espaços de equipe",
   "moreTeamspaces": "Mais espaços de equipe",
-  "noJoinedTeamspaces": "Você não ingressou em nenhum espaço de equipe",
+  "noJoinedTeamspaces": "Você não entrou em nenhum espaço de equipe",
   "noTeamspacesToJoin": "Nenhum espaço de equipe para entrar",
   "moreTeamspaceSettings": "Entrar, ver membros ou duplicar {{name}}",
   "moreClosedTeamspaceSettings": "Pedir para entrar, ver membros ou duplicar {{name}}",
@@ -128,15 +127,15 @@
     "actions_one": "Ações para {{count}} selecionado",
     "actions_many": "Ações para {{count}} selecionados",
     "actions_other": "Ações para {{count}} selecionados",
-    "removeRecent": "Remover de recentes",
-    "copyLinks": "Copiar links para todos",
+    "removeRecent": "Remover dos recentes",
+    "copyLinks": "Copiar links de todos",
     "couldntRemoveRecent": "Não foi possível remover dos recentes",
     "select": "Selecionar {{title}}",
     "selectAll": "Selecionar tudo",
     "moveTeamspacesTop": "Mover para o topo dos espaços de equipe",
     "moveFavoritesTop": "Mover para o topo dos Favoritos",
-    "movePrivateTop": "Mover para o topo de Particular",
-    "searchActions": "Pesquisar ações…"
+    "movePrivateTop": "Mover para o topo de Privado",
+    "searchActions": "Buscar ações"
   },
   "documentList": {
     "partial": {

@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -140,15 +142,20 @@ func (a *ygoRoomAuthorization) admit(request *http.Request) (ygowebsocket.Connec
 	if connection.ID != "" {
 		name += " connection " + connection.ID
 	}
+	writer := ygoPersistenceActor{ActorID: user.Id, Connection: connection}
 	config := ygowebsocket.ConnectionConfig{
 		ReadOnly:            access.ReadOnly,
 		ReadOnlyPresence:    access.ReadOnly,
-		PersistenceMetadata: ygoPersistenceActor{ActorID: user.Id, Connection: connection},
+		PersistenceMetadata: writer,
+		Identity:            writer,
 		OutboundUpdate:      collaborationReaderUpdates(a.app, user.Id),
 		Name:                name,
 		// What waits for their connections is bounded for them all together
 		// (collaboration_resource.go).
 		WriteQueueKey: user.Id,
+		// The server says who they are, and they move no cursor but their own.
+		OwnAwareness:   true,
+		AwarenessState: namedPresenceState(user),
 	}
 	if access.ViewOnly {
 		config.AwarenessState = readerPresenceState
@@ -303,6 +310,13 @@ func (a *ygoRoomAuthorization) OnFirstPeer(_ context.Context, roomID string) {
 	if exists {
 		announceGraphCursorOnRoomOpen(a.app, binding.workspaceID, roomID)
 	}
+}
+
+// openRoomsOf is the rooms of a workspace open now.
+func (a *ygoRoomAuthorization) openRoomsOf(workspaceID string) []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return slices.Sorted(maps.Keys(a.activeRooms[workspaceID]))
 }
 
 func (a *ygoRoomAuthorization) OnLastPeer(_ context.Context, roomID string) {

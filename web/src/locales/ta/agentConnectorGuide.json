@@ -1,85 +1,85 @@
 {
-  "region": "{{app}} இல் Leafen சேர்த்தல்",
+  "region": "{{app}}-இல் Leafen-ஐச் சேர்த்தல்",
   "appsLabel": "இதற்கான படிகளைக் காட்டு",
   "apps": {
     "claude": "Claude",
     "chatgpt": "ChatGPT"
   },
   "connectorName": "Leafen",
-  "workspace": "எனது பணியிடம்",
+  "workspace": "என் பணியிடம்",
   "steps": {
     "copy": {
       "title": "முகவரியை நகலெடு",
-      "caption": "Leafen இல், முகவரியை நகலெடு என்பதை அழுத்தவும். {{app}} இணைக்கும் முகவரி இதுவே."
+      "caption": "Leafen-இல் “முகவரியை நகலெடு” என்பதை அழுத்தவும். {{app}} இணையும் முகவரி இதுவே."
     },
     "signIn": {
-      "title": "Leafen-இல் உள்நுழைக",
+      "title": "Leafen-இல் உள்நுழை",
       "caption": "Leafen உள்நுழையச் சொன்னால், உள்நுழைந்த சாதனத்தில் பக்கப்பட்டியின் பணியிடப் பெயர் → சாதனத்தைச் சேர் என்பதில் உள்ள குறியீட்டை உள்ளிடவும்."
     },
     "allow": {
       "title": "இணைப்பை அனுமதி",
-      "caption": "{{app}} பயன்படுத்தக்கூடிய பணியிடங்களைத் தேர்ந்தெடுத்து, இணைப்பை அனுமதி என்பதை அழுத்தவும்."
+      "caption": "{{app}} பயன்படுத்தக்கூடிய பணியிடங்களைத் தேர்ந்தெடுத்து, “இணைப்பை அனுமதி” என்பதை அழுத்தவும்."
     }
   },
   "claude": {
     "steps": {
       "open": {
         "title": "தனிப்பயன் இணைப்பானைச் சேர்",
-        "caption": "Claude வலை அல்லது டெஸ்க்டாப் பதிப்பில், தனிப்பயனாக்கம் → இணைப்பான்கள் என்பதைத் திறந்து, பிறகு + சேர் → தனிப்பயன் இணைப்பானைச் சேர் என்பதை அழுத்தவும்."
+        "caption": "இணையத்தில் அல்லது டெஸ்க்டாப் செயலியில் Claude-ஐத் திறந்து, “Customize” → “Connectors” என்பதற்குச் சென்று, “+ Add” → “Add custom connector” என்பதை அழுத்தவும்."
       },
       "address": {
         "title": "பெயரும் முகவரியும்",
-        "caption": "ஒரு பெயரை உள்ளிட்டு, முகவரியை MCP சேவையக URL இல் ஒட்டி, தொடர் என்பதை அழுத்தவும்."
+        "caption": "ஒரு பெயரை உள்ளிட்டு, முகவரியை “MCP server URL” புலத்தில் ஒட்டி, “Continue” என்பதை அழுத்தவும்."
       },
       "auth": {
         "title": "உள்நுழைவு முறை",
-        "caption": "அங்கீகாரத்தில் “இப்போது உள்நுழை” என்பதை அப்படியே வைத்து, OAuth கிளையண்டில் “தானாகப் பதிவுசெய்” என்பதைத் தேர்ந்தெடுத்து, சேர் என்பதை அழுத்தவும்."
+        "caption": "“Authentication” என்பதில் “Sign in now” என்பதை அப்படியே வைத்து, “OAuth client” என்பதில் “Register automatically” என்பதைத் தேர்ந்தெடுத்து, “Add” என்பதை அழுத்தவும்."
       },
       "connect": {
         "title": "இணை",
-        "caption": "Leafen இப்போது பட்டியலில் உள்ளது. அதன் அருகிலுள்ள இணை என்பதை அழுத்தவும்."
+        "caption": "Leafen இப்போது பட்டியலில் உள்ளது. அதன் அருகிலுள்ள “Connect” என்பதை அழுத்தவும்."
       },
       "done": {
         "title": "இணைக்கப்பட்டது",
-        "caption": "Claude இப்போது உங்கள் அரட்டைகளில் Leafen ஐப் பயன்படுத்தலாம்."
+        "caption": "Claude இப்போது உங்கள் அரட்டைகளில் Leafen-ஐப் பயன்படுத்தலாம்."
       }
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "புதியது",
-      "search": "தேடல்",
-      "projects": "திட்டங்கள்",
-      "artifacts": "ஆர்ட்டிஃபாக்ட்ஸ்",
-      "customize": "தனிப்பயனாக்கம்",
-      "skills": "திறன்கள்",
-      "connectors": "இணைப்பான்கள்",
-      "plugins": "செருகுநிரல்கள்",
-      "yours": "உங்களுடையவை",
-      "discover": "கண்டறி",
-      "add": "சேர்",
-      "addCustom": "தனிப்பயன் இணைப்பானைச் சேர்",
-      "connector": "இணைப்பான்",
-      "type": "வகை",
-      "status": "நிலை",
-      "web": "வலை",
-      "connect": "இணை",
-      "intro": "Claude-ஐ உங்கள் தரவு மற்றும் கருவிகளுடன் இணைக்கவும்.",
-      "name": "பெயர்",
-      "nameHint": "இணைப்பான்கள் பட்டியலில் காட்டப்படும்.",
-      "url": "MCP சேவையக URL",
-      "urlHint": "சேவையகம் MCP கோரிக்கைகளை ஏற்கும் HTTPS முகவரி, எடுத்துக்காட்டு: https://mcp.example.com/mcp.",
-      "cancel": "ரத்துசெய்",
-      "continue": "தொடரவும்",
-      "authentication": "அங்கீகாரம்",
-      "signInNow": "இப்போது உள்நுழை",
-      "signInWhenNeeded": "தேவைப்படும்போது உள்நுழை",
-      "noSignIn": "உள்நுழைவு இல்லை",
-      "oauthClient": "OAuth கிளையண்ட்",
-      "publishedIdentity": "Claude வெளியிட்ட அடையாளத்தைப் பயன்படுத்து",
-      "recommended": "பரிந்துரைக்கப்பட்டது",
-      "registerAutomatically": "தானாகப் பதிவுசெய்",
-      "ownClient": "உங்கள் சொந்த OAuth கிளையண்டைப் பயன்படுத்து",
-      "connected": "{{name}} உடன் இணைக்கப்பட்டது."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -90,10 +90,10 @@
       },
       "address": {
         "title": "பெயரும் முகவரியும்",
-        "caption": "பெயரை உள்ளிடவும், இணைப்பின் கீழ் முகவரியை ஒட்டவும், OAuth-ஐத் தேர்ந்தெடுத்து, “புரிந்துகொண்டேன், தொடர விரும்புகிறேன்” என்பதைக் குறியிட்டு, பிறகு “செருகுநிரலாக உருவாக்கு” என்பதை அழுத்தவும்."
+        "caption": "பெயரை உள்ளிட்டு, “இணைப்பு” என்பதன் கீழ் முகவரியை ஒட்டி, OAuth-ஐத் தேர்ந்தெடுத்து, “புரிந்துகொண்டேன், தொடர விரும்புகிறேன்” என்பதைக் குறியிட்டு, பிறகு “செருகுநிரலாக உருவாக்கு” என்பதை அழுத்தவும்."
       },
       "done": {
-        "title": "அரட்டையில் பயன்படுத்துதல்",
+        "title": "அரட்டையில் பயன்படுத்து",
         "caption": "செருகுநிரலை நிறுவி, புதிய அரட்டையில் @ எனத் தட்டச்சு செய்து Leafen-ஐத் தேர்ந்தெடுக்கவும்."
       }
     },
@@ -115,5 +115,5 @@
     }
   },
   "shows": "{{app}}-இல் Leafen சேர்க்கப்படுகிறது",
-  "claudePort": "Claude-இன் இணைப்பான் {{port}} போர்ட்டில் உள்ள இந்த முகவரியுடன் இணைக்க முடியாது. அதை Claude-இல் சேர்ப்பதற்கான படிகள் 443 போர்ட்டில் உள்ள முகவரியில் காட்டப்படும்."
+  "claudePort": "Claude-இன் இணைப்பானால் {{port}} போர்ட்டில் உள்ள இந்த முகவரியுடன் இணைய முடியாது. அதை Claude-இல் சேர்ப்பதற்கான படிகள், 443 போர்ட்டில் உள்ள முகவரியில் திறக்கும்போது காட்டப்படும்."
 }

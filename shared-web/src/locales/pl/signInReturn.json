@@ -1,0 +1,12 @@
+{
+  "title": "Połącz konto",
+  "body": "Połącz swoje konto {service} z Leafen użytkownika {name}",
+  "app": "Z tego konta będzie korzystać aplikacja {app}.",
+  "help": "Wybierz „Połącz” tylko wtedy, gdy łączysz to konto z własnej inicjatywy. Jeśli to nie Twoje imię i nazwisko, wybierz „Anuluj”.",
+  "connect": "Połącz",
+  "cancel": "Anuluj",
+  "trialTitle": "Przetestuj logowanie",
+  "trialBody": "Pokaż użytkownikowi {name}, co {service} podaje o Tobie",
+  "trialHelp": "Wybierz „Pokaż” tylko wtedy, gdy samodzielnie testujesz to logowanie. Jeśli to nie Twoje imię i nazwisko, wybierz „Anuluj”.",
+  "trialConnect": "Pokaż"
+}

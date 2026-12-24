@@ -1,13 +1,13 @@
 package messenger
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io"
 	"net/url"
 	"os"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -63,12 +63,30 @@ func (line *slackLine) carrying(ctx context.Context, message slackexport.Message
 		}
 	}
 	if _, ok := carry.writer(message); !ok {
+		message.BotProfile.Name = cmp.Or(message.BotProfile.Name, message.Username, line.botName(ctx, message))
 		if err := w.imports.writers(ctx, line.data, store.Import{Org: line.workspace.Org, SourceTeam: line.link.Team}, []slackexport.Message{message}, carry); err != nil {
 			return nil, err
 		}
-		w.sendToWorkspace(ctx, line.me(store.User{}), realtime.Event{"type": "workspace_changed"})
+		w.sendToWorkspace(ctx, line.me(store.User{}), workspaceChanged(workspaceChangedEventWire{}))
 	}
 	return carry, nil
+}
+
+// botName is the name of the bot a message is from, as Slack has it, where
+// the message gives its ID alone; "" for none.
+func (line *slackLine) botName(ctx context.Context, message slackexport.Message) string {
+	if message.BotID == "" || message.User != "" || message.BotProfile.Name != "" || message.Username != "" {
+		return ""
+	}
+	answer := struct {
+		Bot struct {
+			Name string `json:"name"`
+		} `json:"bot"`
+	}{}
+	if line.slack.Call(ctx, "bots.info", map[string]any{"bot": message.BotID}, &answer) != nil {
+		return ""
+	}
+	return answer.Bot.Name
 }
 
 // person is who someone on Slack is here: who they were found to be before,
@@ -92,7 +110,8 @@ func (line *slackLine) person(ctx context.Context, id string) (store.User, error
 		if err != nil {
 			return user, err
 		}
-		if len(people) > 0 {
+		// Where several here have it, it isn't sure who they are.
+		if len(people) == 1 {
 			user = store.User{PK: people[0].PK, ID: people[0].ID}
 		}
 	}
@@ -106,42 +125,69 @@ func (line *slackLine) person(ctx context.Context, id string) (store.User, error
 		return writer.Bring(line.link.Team, id, "user", user.ID, "")
 	})
 	if err == nil {
-		line.bridges.web.sendToWorkspace(ctx, line.me(store.User{}), realtime.Event{"type": "workspace_changed"})
+		line.bridges.web.sendToWorkspace(ctx, line.me(store.User{}), workspaceChanged(workspaceChangedEventWire{}))
 	}
 	return user, err
 }
 
+// lateAfter is how long ago something was said on Slack for it to come
+// late: it takes its place at its own time, and calls on nobody away from the
+// screens — what a channel missed for a day isn't a day's notices at once.
+const lateAfter = 10 * time.Minute
+
 // messageIn says here what was said there.
 func (line *slackLine) messageIn(ctx context.Context, bridge store.Bridge, message slackexport.Message) error {
-	if line.ours(message) {
-		return nil
+	_, err := line.bring(ctx, bridge, message)
+	return err
+}
+
+// bring says here what was said there; among is whether it took its place
+// before something said here already.
+func (line *slackLine) bring(ctx context.Context, bridge store.Bridge, message slackexport.Message) (among bool, err error) {
+	at, ok := slackexport.Time(message.TS)
+	if !ok || line.ours(message) {
+		return false, nil
 	}
-	if known, _, err := line.data.LocalOf(ctx, bridge.ID, message.TS); err != nil || known != 0 {
-		return err
+	// One that came with an import is here too.
+	if known, err := line.data.BridgedTime(ctx, bridge, message.TS, at); err != nil || known != 0 {
+		return false, err
 	}
 	carry, err := line.carrying(ctx, message)
 	if err != nil {
-		return err
+		return false, err
 	}
 	old, ok := carry.message(bridge.Conversation, message)
 	// Who comes and goes there is nobody's news here.
-	if !ok || old.Subtype != "" && old.Subtype != "thread_broadcast" && old.Subtype != "me_message" {
-		return nil
+	if !ok || old.Subtype != "" && old.Subtype != "thread_broadcast" && old.Subtype != "me_message" && old.Subtype != "bot_message" {
+		return false, nil
 	}
 	channel, err := line.data.ChannelByPK(ctx, 0, bridge.Conversation)
-	if err != nil || channel.Archived {
-		return err
+	if err != nil {
+		return false, err
+	}
+	if channel.Archived {
+		// It comes once the channel here is brought back.
+		line.behind[bridge.ID] = true
+		return false, nil
+	}
+	late := line.bridges.web.now().Sub(time.UnixMicro(at)) > lateAfter
+	if late {
+		newest, err := line.data.LatestMessage(ctx, bridge.Conversation)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return false, err
+		}
+		among = at < newest.TS
 	}
 	said := store.Message{Conversation: bridge.Conversation, User: old.User, Bot: old.Bot, Subtype: old.Subtype, Text: old.Text, Blocks: old.Blocks,
 		Attachments: foreignCards(ctx, line.data, "", old.Attachments), Metadata: old.Metadata,
-		Broadcast: old.Broadcast, At: time.UnixMicro(old.TS)}
+		Broadcast: old.Broadcast, At: time.UnixMicro(old.TS), Exact: late, Come: late, Quiet: late}
 	if old.ThreadTS != 0 {
 		if said.ThreadTS, err = line.paired(ctx, bridge, message.ThreadTS, old.ThreadTS); err != nil {
-			return err
+			return false, err
 		}
 		if said.ThreadTS == 0 {
 			if said.ThreadTS, err = line.parentIn(ctx, bridge, message.ThreadTS); err != nil {
-				return err
+				return false, err
 			}
 		}
 	}
@@ -149,11 +195,19 @@ func (line *slackLine) messageIn(ctx context.Context, bridge store.Bridge, messa
 	files := map[int64]slackexport.File{}
 	if err := line.data.Write(ctx, func(writer *store.Writer) error {
 		var err error
+		for late && writer.HasMessage(bridge.Conversation, said.At.UnixMicro()) {
+			said.At = said.At.Add(time.Microsecond)
+		}
 		if ts, err = writer.Post(said); err != nil {
 			return err
 		}
 		if err := writer.PairMessage(bridge.ID, ts, message.TS, true); err != nil {
 			return err
+		}
+		if !line.behind[bridge.ID] {
+			if err := writer.HeardUpTo(bridge.ID, at); err != nil {
+				return err
+			}
 		}
 		for _, reaction := range old.Reactions {
 			for _, user := range reaction.Users {
@@ -174,18 +228,23 @@ func (line *slackLine) messageIn(ctx context.Context, bridge store.Bridge, messa
 		}
 		return nil
 	}); err != nil {
-		return err
+		return false, err
+	}
+	for pk, file := range files {
+		guard.Go("bridge file fetched", func() { line.fetch(ctx, channel, ts, pk, file) })
+	}
+	// One among what was said here already is read with the conversation's
+	// list anew (fill), not as something new said.
+	if among {
+		return true, nil
 	}
 	me := line.me(store.User{PK: old.User})
 	object, err := line.messageNow(ctx, me, channel, ts)
 	if err != nil {
-		return err
+		return false, err
 	}
 	line.bridges.web.sendMessage(ctx, me, channel, object)
-	for pk, file := range files {
-		guard.Go("bridge file fetched", func() { line.fetch(ctx, channel, ts, pk, file) })
-	}
-	return nil
+	return false, nil
 }
 
 // messageNow is a message as it stands, its files with it.
@@ -398,89 +457,4 @@ func (line *slackLine) fetch(ctx context.Context, channel store.Channel, ts, pk 
 func seekStart(file *os.File) error {
 	_, err := file.Seek(0, io.SeekStart)
 	return err
-}
-
-// threadsLookedOver is how old a thread's first message may be for its
-// replies missed while the line was down to be looked for.
-const threadsLookedOver = 7 * 24 * time.Hour
-
-// catchUp says here what was said there while the line was down.
-func (line *slackLine) catchUp(ctx context.Context) error {
-	for _, bridge := range line.channels(ctx) {
-		last, err := line.data.LastFromSlack(ctx, bridge.ID)
-		if err != nil {
-			return err
-		}
-		since := bridge.CreatedAt * 1_000_000
-		if at, ok := slackexport.Time(last); ok {
-			since = max(since, at)
-		}
-		if err := line.missed(ctx, bridge, since); err != nil && !slackline.Refused(err) {
-			return err
-		} else if err != nil {
-			line.trouble(ctx, whyOf(err))
-		}
-	}
-	return nil
-}
-
-func (line *slackLine) missed(ctx context.Context, bridge store.Bridge, since int64) error {
-	type reply struct {
-		slackexport.Message
-		Latest string `json:"latest_reply"`
-	}
-	page := struct {
-		Messages []reply `json:"messages"`
-		More     struct {
-			Cursor string `json:"next_cursor"`
-		} `json:"response_metadata"`
-	}{}
-	found := []slackexport.Message{}
-	read := func(method string, args map[string]any, each func(reply) error) error {
-		for cursor := ""; ; cursor = page.More.Cursor {
-			page.Messages, page.More.Cursor = nil, ""
-			args["channel"], args["limit"], args["cursor"] = bridge.Channel, 200, cursor
-			if err := line.slack.Call(ctx, method, args, &page); err != nil {
-				return err
-			}
-			for _, one := range page.Messages {
-				if err := each(one); err != nil {
-					return err
-				}
-			}
-			if page.More.Cursor == "" {
-				return nil
-			}
-		}
-	}
-	threads := []string{}
-	if err := read("conversations.history", map[string]any{"oldest": store.TS(since - threadsLookedOver.Microseconds())}, func(one reply) error {
-		if at, ok := slackexport.Time(one.TS); ok && at > since {
-			found = append(found, one.Message)
-		}
-		if at, ok := slackexport.Time(one.Latest); ok && at > since {
-			threads = append(threads, one.TS)
-		}
-		return nil
-	}); err != nil {
-		return err
-	}
-	for _, thread := range threads {
-		if err := read("conversations.replies", map[string]any{"ts": thread, "oldest": store.TS(since)}, func(one reply) error {
-			if at, ok := slackexport.Time(one.TS); ok && at > since && one.TS != thread {
-				found = append(found, one.Message)
-			}
-			return nil
-		}); err != nil {
-			return err
-		}
-	}
-	// In the order they were said, a reply after what it answers.
-	slices.SortFunc(found, func(a, b slackexport.Message) int { return strings.Compare(a.TS, b.TS) })
-	for _, message := range found {
-		if err := line.messageIn(ctx, bridge, message); err != nil {
-			return err
-		}
-	}
-	return nil
 }

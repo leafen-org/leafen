@@ -1,8 +1,9 @@
 // A workflow as the server keeps it (workflowdoc): what starts it, its steps
 // in order — some with steps of their own — and what each is told; what each
-// kind of step takes, in Slack's order and words; and the values a step may
-// use: what started the workflow and what the steps before it gave.
+// kind of step takes, in order; and the values a step may use: what started the
+// workflow and what the steps before it gave.
 import type { Word } from "../words";
+import type { FormQuestion, WorkflowObject, WorkflowProblem, WorkflowRun } from "../workflowsWire.generated";
 import { appKind } from "./appSteps";
 
 type Words = (word: Word, fill?: Record<string, string | number>) => string;
@@ -16,6 +17,8 @@ export type Trigger = {
   variables?: Variable[];
   channels?: string[];
   emoji?: string;
+  /** The others whose reactions start it, beside emoji. */
+  emojis?: string[];
   once?: boolean;
   groups?: string[][];
   list?: string;
@@ -25,67 +28,19 @@ export type Trigger = {
 };
 export type Condition = { variable: string; operator: string; value?: string };
 export type Branch = { id: string; name?: string; color?: string; any?: boolean; conditions?: Condition[]; steps?: Step[] };
-export type Question = { id: string; label: string; type: string; hint?: string; required?: boolean; options?: string[] };
+export type Question = FormQuestion;
 export type Button = { id: string; label: string; style?: string; url?: string };
 export type Step = { id: string; type: string; inputs?: Record<string, unknown>; branches?: Branch[]; steps?: Step[] };
 export type Definition = { trigger: Trigger; steps: Step[] };
 
-/** A workflow as a list shows it; its builder's fields for who manages it. */
-export type Workflow = {
-  id: string;
-  title: string;
-  description: string;
-  trigger?: string;
-  is_published: boolean;
-  is_changed?: boolean;
-  // Whether how it starts is fixed, as it was published once.
-  trigger_fixed?: boolean;
-  can_manage: boolean;
-  // The app that brought it: changed, copied and looked over by it alone.
-  app_id?: string;
-  created: number;
-  updated: number;
-  published?: number;
-  created_by?: string;
-  bot?: string;
-  image?: string;
-  link?: string;
-  definition?: Definition;
-  managers?: string[];
-  chosen?: string[];
-  usable?: "everyone" | "managers" | "chosen";
-  // Whether connected organizations find and run it too.
-  outside?: boolean;
-  copyable?: "everyone" | "managers";
-  webhook?: string;
-  // Its web request address no key opens, to be made anew.
-  webhook_unread?: boolean;
-  problem?: Problem | null;
-};
-export type Problem = { step: string; code: string; detail: string };
+/** A workflow as a list shows it; its builder's fields for who manages it,
+ * its definition as the builder reads it. */
+export type Workflow = Omit<WorkflowObject, "definition"> & { definition?: Definition };
+export type Problem = WorkflowProblem;
 
-/** A run as its person's screen shows it. */
-export type Run = {
-  id: string;
-  workflow_id: string;
-  title: string;
-  status: "running" | "waiting" | "completed" | "failed" | "canceled";
-  error?: string;
-  error_step?: string;
-  // Why an app couldn't do its step, in its own words.
-  said?: string;
-  started: number;
-  updated: number;
-  done: number;
-  steps: number;
-  user?: string;
-  how?: string;
-  log?: { step: string; at: number }[];
-  waiting_for?: { id: string; type: string };
-  // An app's form says more of itself: its words, its button's, and what its
-  // fields begin with.
-  form?: { step: string; title: string; questions: Question[]; description?: string; submit_label?: string; answers?: Record<string, unknown> };
-};
+/** A run as its person's screen shows it — one pressed that the server
+ * hasn't answered yet stands with what is known of it. */
+export type Run = Omit<WorkflowRun, "error" | "error_step" | "said"> & Partial<Pick<WorkflowRun, "error" | "error_step" | "said">>;
 
 // What a step's input is, for the field its window shows: words (a line or
 // more), a message, a person or some, a channel, a choice, a value before it
@@ -102,6 +57,8 @@ export type Field = {
   placeholder?: Word;
   choices?: [string, Word][];
   hint?: Word;
+  // What an empty field shows of an app's, in its own words.
+  example?: string;
   // What an app calls it and says of it, in its own words.
   label?: string;
   note?: string;
@@ -193,7 +150,7 @@ export const CATEGORIES: Category[] = [
     ],
   },
   {
-    // A row added to an office sheet of the drive, where Slack's step adds one to a Google sheet.
+    // A row added to an office sheet of the drive.
     key: "sheets", word: "wfSheets", kinds: [
       {
         type: "sheet_add_row", word: "wfSheetAddRow", about: "wfSheetAddRowAbout",
@@ -210,7 +167,7 @@ export const kindOf = (type: string) => KINDS.get(type) ?? appKind(type);
 /** What something of a step is called: an app's in its own words. */
 export const called = (t: Words, one: { word: Word; label?: string }) => one.label ?? t(one.word);
 
-// The kinds of question, in Slack's groups, with the kind of value each gives.
+// The kinds of question, in groups, with the kind of value each gives.
 export const QUESTIONS: [string, Word, string][][] = [
   [["short", "wfShort", "text"], ["long", "wfLong", "text"], ["rich_text", "wfRichText", "rich_text"]],
   [["select", "wfDropdown", "text"], ["multi_select", "wfMultiSelect", "texts"], ["checkboxes", "wfCheckboxes", "texts"], ["radio", "wfRadio", "text"]],
@@ -238,7 +195,7 @@ export function started(t: Words, trigger: Trigger, columns: Columns): Value[] {
   const time = give("time", "wfStartedAt", "time");
   switch (trigger.type) {
     case "link":
-      // As Slack's, in its order: where and when it was started, the workspace and the canvas it was started in, and by whom.
+      // In order: where and when it was started, the workspace and the canvas it was started in, and by whom.
       return [give("channel", "wfWhereUsed", "channel"), time, give("workspace", "wfStartedWorkspace", "text"), give("canvas", "wfRanCanvas", "canvas"), give("user", "wfWhoUsed", "user")];
     case "webhook":
       // A person's email that comes in stands for the person it is.
@@ -375,7 +332,10 @@ export const filled = (value: unknown) => (value && typeof value === "object" ? 
 
 /** Whether a step has all it can't do without. */
 export function whole(step: Step): boolean {
-  if (step.type === "branch") return (step.branches ?? []).some((branch) => (branch.conditions ?? []).length > 0);
+  if (step.type === "branch") {
+    const asked = (step.branches ?? []).flatMap((branch) => branch.conditions ?? []);
+    return asked.length > 0 && asked.every((one) => one.variable && one.operator);
+  }
   if (step.type === "repeat") return (filled(step.inputs?.items) || filled(step.inputs?.times)) && (step.steps ?? []).length > 0;
   return Boolean(kindOf(step.type)) && missingIn(step).length === 0;
 }

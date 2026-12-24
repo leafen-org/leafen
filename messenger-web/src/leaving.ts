@@ -4,6 +4,7 @@
 // the reader's only here registers how it is kept.
 import { inAppWindow } from "@leafen/shared-web/appWindow";
 import { signInEnded } from "@leafen/shared-web/commonSignIn";
+import { sendsWhatWaits } from "@leafen/shared-web/serverMoved";
 import { losesTab } from "@leafen/shared-web/tabRest";
 
 import { settled, waiting } from "./api";
@@ -52,6 +53,8 @@ export async function keepAll(): Promise<boolean> {
   return Promise.race([all, new Promise<boolean>((done) => window.setTimeout(() => done(false), LONGEST_MS))]);
 }
 
+sendsWhatWaits(keepAll);
+
 // Whether something asked to be kept, as the page was asked last, didn't get there.
 let unkept = false;
 
@@ -63,7 +66,8 @@ let unkept = false;
 // browser closing it asks nothing more of the reader than before. Gone to sign
 // in anew, its sign-in ended, nothing reaches the server: what this device
 // keeps is in its box once the same person is back, and only what is here
-// alone holds the page.
+// alone holds the page. The page asking so of itself, as it may open again by
+// itself (shared-web tabRest.ts mayOpenAnew), holds as the window's asking does.
 window.addEventListener("beforeunload", (event) => {
   if (signInEnded()) {
     if (inAppWindow() && hereAlone()) event.preventDefault();
@@ -77,5 +81,5 @@ window.addEventListener("beforeunload", (event) => {
     else if (kept !== true) sent.push(kept);
   }
   void Promise.all(sent).then((kept) => (unkept = !kept.every(Boolean)));
-  if (inAppWindow() && (holds || unkept || waiting())) event.preventDefault();
+  if ((inAppWindow() || !event.isTrusted) && (holds || unkept || waiting())) event.preventDefault();
 });

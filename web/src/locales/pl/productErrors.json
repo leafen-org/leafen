@@ -16,7 +16,7 @@
     },
     "accountLanguage": {
       "save": {
-        "operation": "Zapisz język konta",
+        "operation": "Zapisywanie języka konta",
         "deniedEffect": "Twój język nie został zapisany.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy Twój język został zapisany.",
         "stateCheckAction": "Naciśnij ponownie „Kontynuuj”."
@@ -76,9 +76,9 @@
         "stateCheckAction": "Wczytaj ponownie bezpieczeństwo konta przed decyzją o ponownym zastąpieniu kodów."
       },
       "sessionRevoke": {
-        "operation": "Unieważnianie sesji konta",
-        "deniedEffect": "Nie potwierdzono unieważnienia wybranej sesji; inne sesje nie zostały zmienione.",
-        "uncertainEffect": "Nie udało się potwierdzić, czy wybrana sesja została unieważniona.",
+        "operation": "Kończenie sesji konta",
+        "deniedEffect": "Nie potwierdzono zakończenia wybranej sesji; inne sesje nie zostały zmienione.",
+        "uncertainEffect": "Nie udało się potwierdzić, czy wybrana sesja została zakończona.",
         "stateCheckAction": "Odśwież listę sesji, zanim zdecydujesz, czy ponowić próbę."
       }
     },
@@ -130,19 +130,19 @@
     },
     "administratorScheduledBackup": {
       "read": {
-        "operation": "Wczytaj harmonogram kopii zapasowych",
+        "operation": "Wczytywanie harmonogramu kopii zapasowych",
         "deniedEffect": "Nie wczytano harmonogramu kopii zapasowych; nie zmieniono żadnego ustawienia.",
         "uncertainEffect": "Leafen nie może potwierdzić bieżącego harmonogramu kopii zapasowych.",
         "stateCheckAction": "Wczytaj ponownie harmonogram kopii zapasowych przed jego zmianą."
       },
       "restore": {
-        "operation": "Przywróć serwer z kopii zapasowej",
+        "operation": "Przywracanie serwera z kopii zapasowej",
         "deniedEffect": "Nie zmieniono danych serwera.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy przywracanie zostało skonfigurowane.",
-        "stateCheckAction": "Wczytaj ponownie ustawienia kopii zapasowych, aby sprawdzić, czy przed ponowną próbą oczekuje jakieś przywracanie."
+        "stateCheckAction": "Zanim spróbujesz ponownie, wczytaj ponownie ustawienia kopii zapasowych i sprawdź, czy jakieś przywracanie już czeka."
       },
       "save": {
-        "operation": "Zapisz harmonogram kopii zapasowych",
+        "operation": "Zapisywanie harmonogramu kopii zapasowych",
         "deniedEffect": "Nie zmieniono harmonogramu kopii zapasowych.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy harmonogram kopii zapasowych został zapisany.",
         "stateCheckAction": "Wczytaj ponownie harmonogram kopii zapasowych, aby przed ponownym zapisem zobaczyć obowiązujące ustawienia."
@@ -150,13 +150,13 @@
     },
     "administratorRequestLog": {
       "read": {
-        "operation": "Wczytaj ustawienia dziennika żądań",
+        "operation": "Wczytywanie ustawień dziennika żądań",
         "deniedEffect": "Nie wczytano ustawień dziennika żądań; nie zmieniono żadnego ustawienia.",
         "uncertainEffect": "Leafen nie może potwierdzić bieżących ustawień dziennika żądań.",
         "stateCheckAction": "Wczytaj ponownie ustawienia dziennika żądań przed ich zmianą."
       },
       "save": {
-        "operation": "Zapisz ustawienia dziennika żądań",
+        "operation": "Zapisywanie ustawień dziennika żądań",
         "deniedEffect": "Nie zmieniono ustawień dziennika żądań.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy ustawienia dziennika żądań zostały zapisane.",
         "stateCheckAction": "Wczytaj ponownie ustawienia dziennika żądań, aby przed ponownym zapisem zobaczyć obowiązujące ustawienia."
@@ -164,13 +164,13 @@
     },
     "administratorNetworkProxy": {
       "read": {
-        "operation": "Wczytaj proxy sieciowe",
+        "operation": "Wczytywanie proxy sieciowego",
         "deniedEffect": "Nie wczytano proxy sieciowego; nie zmieniono żadnego ustawienia.",
         "uncertainEffect": "Leafen nie może potwierdzić bieżącego proxy sieciowego.",
         "stateCheckAction": "Wczytaj ponownie proxy sieciowe przed zmianą."
       },
       "save": {
-        "operation": "Zapisz proxy sieciowe",
+        "operation": "Zapisywanie proxy sieciowego",
         "deniedEffect": "Nie zmieniono proxy sieciowego.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy proxy sieciowe zostało zapisane.",
         "stateCheckAction": "Wczytaj ponownie proxy sieciowe, aby przed ponownym zapisem zobaczyć obowiązujące ustawienia."
@@ -178,13 +178,13 @@
     },
     "administratorSettings": {
       "read": {
-        "operation": "Wczytaj ustawienia serwera",
+        "operation": "Wczytywanie ustawień serwera",
         "deniedEffect": "Nie wczytano ustawień, a zapisane ustawienia pozostały bez zmian.",
         "uncertainEffect": "Nie udało się potwierdzić bieżących ustawień serwera.",
         "stateCheckAction": "Odśwież ustawienia przed wprowadzeniem zmian."
       },
       "save": {
-        "operation": "Zapisz ustawienia serwera",
+        "operation": "Zapisywanie ustawień serwera",
         "deniedEffect": "Nowe ustawienia nie zostały przyjęte; wcześniej zapisane ustawienia pozostają w mocy.",
         "uncertainEffect": "Nie udało się potwierdzić, czy nowe ustawienia zostały zapisane.",
         "stateCheckAction": "Odśwież ustawienia i porównaj bieżące wartości, a następnie spróbuj ponownie."
@@ -192,67 +192,67 @@
     },
     "auth": {
       "bootstrap": {
-        "operation": "Sprawdź stan logowania",
+        "operation": "Sprawdzanie stanu logowania",
         "deniedEffect": "Sesja logowania nie została utworzona, a dane konta nie zostały zmienione.",
         "uncertainEffect": "Leafen nie mógł potwierdzić bieżącego stanu logowania.",
         "stateCheckAction": "Odśwież stronę i zaloguj się ponownie."
       },
       "deviceCode": {
-        "operation": "Zaloguj to urządzenie",
+        "operation": "Logowanie tego urządzenia",
         "deniedEffect": "Nie zalogowano się, a dane konta nie zostały zmienione.",
         "uncertainEffect": "Leafen nie mógł potwierdzić, czy to urządzenie zostało zalogowane.",
         "stateCheckAction": "Zaloguj się ponownie z nowym kodem."
       },
       "emailVerification": {
-        "operation": "Zweryfikuj adres e-mail",
+        "operation": "Weryfikowanie adresu e-mail",
         "deniedEffect": "Adres e-mail nie został zweryfikowany i nie zalogowano się na konto.",
         "uncertainEffect": "Nie udało się potwierdzić, czy weryfikacja adresu e-mail została ukończona.",
         "stateCheckAction": "Spróbuj się zalogować; jeśli to nie zadziała, otwórz ponownie link z e-maila."
       },
       "mfa": {
-        "operation": "Ukończ weryfikację dwuetapową",
+        "operation": "Weryfikacja dwuetapowa",
         "deniedEffect": "Nie zalogowano się, a weryfikacja MFA nie została ukończona.",
         "uncertainEffect": "Nie udało się potwierdzić, czy weryfikacja dwuetapowa została ukończona.",
         "stateCheckAction": "Zacznij logowanie od nowa."
       },
       "passwordResetConfirm": {
-        "operation": "Zmień hasło",
+        "operation": "Zmiana hasła",
         "deniedEffect": "Hasło nie zostało zmienione.",
         "uncertainEffect": "Nie udało się potwierdzić, czy hasło zostało zmienione.",
         "stateCheckAction": "Spróbuj zalogować się nowym hasłem; jeśli to nie zadziała, poproś o nowy link do resetowania."
       },
       "passwordResetRequest": {
-        "operation": "Poproś o reset hasła",
+        "operation": "Wysyłanie prośby o reset hasła",
         "deniedEffect": "Żadna wiadomość o resecie hasła nie została przyjęta do wysyłki.",
         "uncertainEffect": "Nie udało się potwierdzić, czy żądanie resetu zostało przyjęte.",
         "stateCheckAction": "Poczekaj na e-mail przed wysłaniem kolejnego żądania."
       },
       "providerExchange": {
-        "operation": "Zaloguj się przez konto zewnętrzne",
+        "operation": "Logowanie przez konto zewnętrzne",
         "deniedEffect": "Nie zalogowano się, a dane konta nie zostały zmienione.",
         "uncertainEffect": "Leafen nie mógł potwierdzić wyniku logowania przez konto zewnętrzne.",
         "stateCheckAction": "Zaloguj się ponownie w ten sam sposób."
       },
       "serverSetup": {
-        "operation": "Skonfiguruj serwer Leafen",
+        "operation": "Konfigurowanie serwera Leafen",
         "deniedEffect": "Konto administratora nie zostało utworzone.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy konfiguracja serwera została ukończona.",
         "stateCheckAction": "Odśwież stronę i sprawdź stan konfiguracji, a następnie spróbuj ponownie."
       },
       "signIn": {
-        "operation": "Zaloguj się",
+        "operation": "Logowanie",
         "deniedEffect": "Nie zalogowano się, a dane konta nie zostały zmienione.",
         "uncertainEffect": "Nie udało się potwierdzić, czy logowanie zostało ukończone.",
         "stateCheckAction": "Odśwież stronę i zaloguj się ponownie."
       },
       "signUp": {
-        "operation": "Utwórz konto",
+        "operation": "Tworzenie konta",
         "deniedEffect": "Nowe konto nie zostało utworzone.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy konto zostało utworzone.",
         "stateCheckAction": "Spróbuj się zalogować; jeśli to nie pomoże, zarejestruj się ponownie."
       },
       "passkey": {
-        "operation": "Zaloguj się kluczem dostępu",
+        "operation": "Logowanie kluczem dostępu",
         "deniedEffect": "Logowanie nie zostało zaakceptowane.",
         "uncertainEffect": "Nie udało się potwierdzić, czy logowanie zostało ukończone.",
         "stateCheckAction": "Zaloguj się ponownie kluczem dostępu."
@@ -260,13 +260,13 @@
     },
     "contentGraph": {
       "read": {
-        "operation": "Wczytaj zawartość strony",
+        "operation": "Wczytywanie zawartości strony",
         "deniedEffect": "Nie wczytano zawartości strony, a zapisana zawartość nie została zmieniona.",
         "uncertainEffect": "Leafen nie może potwierdzić bieżącej zawartości strony.",
         "stateCheckAction": "Odśwież stronę przed rozpoczęciem edycji."
       },
       "update": {
-        "operation": "Zapisz zawartość strony",
+        "operation": "Zapisywanie zawartości strony",
         "deniedEffect": "Zmiana nie została przyjęta; nadal obowiązuje najnowsza zawartość na serwerze.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy zawartość została zapisana.",
         "stateCheckAction": "Wczytaj ponownie najnowszą zawartość i porównaj ją, a następnie spróbuj ponownie."
@@ -274,7 +274,7 @@
     },
     "databaseAutomation": {
       "write": {
-        "operation": "Zapisz automatyzację bazy danych",
+        "operation": "Zapisywanie automatyzacji bazy danych",
         "deniedEffect": "Automatyzacja nie została zmieniona.",
         "uncertainEffect": "Nie udało się potwierdzić, czy zmiana automatyzacji bazy danych została zapisana.",
         "stateCheckAction": "Odśwież automatyzację przed ponowną próbą."
@@ -282,7 +282,7 @@
     },
     "enterpriseDlp": {
       "policyUpdate": {
-        "operation": "Zapisz zasady DLP",
+        "operation": "Zapisywanie zasad DLP",
         "deniedEffect": "Nowe zasady DLP nie zostały zapisane; poprzednie zasady nadal obowiązują.",
         "uncertainEffect": "Nie udało się potwierdzić, czy zasady DLP zostały zapisane.",
         "stateCheckAction": "Odśwież zasady DLP i historię audytu organizacji przed ponowną próbą."
@@ -290,7 +290,7 @@
     },
     "enterpriseSaml": {
       "domainVerification": {
-        "operation": "Zweryfikuj domenę SAML",
+        "operation": "Weryfikowanie domeny SAML",
         "deniedEffect": "Domena nadal oczekuje na weryfikację; konfiguracja SAML, historia audytu i sesje logowania nie zostały zmienione.",
         "uncertainEffect": "Nie udało się potwierdzić bieżącego stanu weryfikacji domeny SAML.",
         "stateCheckAction": "Odśwież stan domeny SAML przed ponowną próbą."
@@ -298,13 +298,13 @@
     },
     "file": {
       "delete": {
-        "operation": "Usuń plik",
+        "operation": "Usuwanie pliku",
         "deniedEffect": "Plik nie został usunięty ani zmieniony.",
         "uncertainEffect": "Nie udało się potwierdzić, czy plik został usunięty.",
         "stateCheckAction": "Odśwież plik i jego odwołania przed podjęciem decyzji o ponowieniu."
       },
       "upload": {
-        "operation": "Prześlij plik",
+        "operation": "Przesyłanie pliku",
         "deniedEffect": "Nowy plik nie został zapisany; istniejące pliki pozostały bez zmian.",
         "uncertainEffect": "Nie udało się potwierdzić, czy plik został zapisany.",
         "stateCheckAction": "Odśwież listę plików przed podjęciem decyzji o ponowieniu."
@@ -312,44 +312,44 @@
     },
     "importedPeople": {
       "apply": {
-        "operation": "Zastosuj mapowania osób",
-        "deniedEffect": "Nowe mapowania nie zostały zaakceptowane.",
-        "uncertainEffect": "Nie udało się potwierdzić, które mapowania zostały zastosowane.",
-        "stateCheckAction": "Odśwież wyniki mapowania przed ponownym zastosowaniem."
+        "operation": "Stosowanie przypisań osób",
+        "deniedEffect": "Nowe przypisania nie zostały zaakceptowane.",
+        "uncertainEffect": "Nie udało się potwierdzić, które przypisania zostały zastosowane.",
+        "stateCheckAction": "Odśwież wyniki przypisywania przed ponownym zastosowaniem."
       },
       "refresh": {
-        "operation": "Odśwież mapowania osób",
-        "deniedEffect": "Nie udało się wczytać najnowszych mapowań; zapisane mapowania pozostały bez zmian.",
-        "uncertainEffect": "Nie udało się potwierdzić bieżącego stanu mapowań.",
-        "stateCheckAction": "Odśwież panel mapowań przed kontynuowaniem."
+        "operation": "Odświeżanie przypisań osób",
+        "deniedEffect": "Nie udało się wczytać najnowszych przypisań; zapisane przypisania pozostały bez zmian.",
+        "uncertainEffect": "Nie udało się potwierdzić bieżącego stanu przypisań.",
+        "stateCheckAction": "Odśwież panel przypisań przed kontynuowaniem."
       },
       "scan": {
-        "operation": "Skanuj zaimportowane osoby",
-        "deniedEffect": "Nie udało się wyświetlić zaimportowanych osób, a istniejące mapowania pozostały bez zmian.",
+        "operation": "Wyszukiwanie zaimportowanych osób",
+        "deniedEffect": "Nie udało się wyświetlić zaimportowanych osób, a istniejące przypisania pozostały bez zmian.",
         "uncertainEffect": "Nie udało się potwierdzić bieżącej listy zaimportowanych osób.",
-        "stateCheckAction": "Odśwież panel mapowań przed wprowadzeniem zmian."
+        "stateCheckAction": "Odśwież panel przypisań przed wprowadzeniem zmian."
       }
     },
     "interactiveAutomation": {
       "execute": {
         "operation": "Uruchamianie automatyzacji przycisku",
-        "deniedEffect": "Działania przycisku nie zostały wykonane, a zawartość strony nie została zmieniona.",
+        "deniedEffect": "Akcje przycisku nie zostały wykonane, a zawartość strony nie została zmieniona.",
         "uncertainEffect": "Nie udało się potwierdzić, czy automatyzacja przycisku została wykonana.",
         "stateCheckAction": "Odśwież zawartość i stan wykonania, których to dotyczy, przed ponowną próbą."
       }
     },
     "notionAdmin": {
       "clipboard": {
-        "operation": "Kopiowanie tokena API organizacji",
-        "deniedEffect": "Nie potwierdzono obecności tokena w schowku; sam token nie został zmieniony.",
+        "operation": "Kopiowanie tokenu API organizacji",
+        "deniedEffect": "Nie potwierdzono obecności tokenu w schowku; sam token nie został zmieniony.",
         "uncertainEffect": "Nie udało się potwierdzić, czy zapis do schowka został zakończony.",
-        "stateCheckAction": "Sprawdź schowek przed ponownym skopiowaniem tokena."
+        "stateCheckAction": "Sprawdź schowek przed ponownym skopiowaniem tokenu."
       },
       "create": {
-        "operation": "Tworzenie tokena API organizacji",
-        "deniedEffect": "Nie potwierdzono utworzenia nowego tokena.",
+        "operation": "Tworzenie tokenu API organizacji",
+        "deniedEffect": "Nie potwierdzono utworzenia nowego tokenu.",
         "uncertainEffect": "Nie udało się potwierdzić, czy token został utworzony.",
-        "stateCheckAction": "Odśwież listę tokenów przed utworzeniem kolejnego tokena."
+        "stateCheckAction": "Odśwież listę tokenów przed utworzeniem kolejnego tokenu."
       },
       "list": {
         "operation": "Wczytywanie tokenów API organizacji",
@@ -358,8 +358,8 @@
         "stateCheckAction": "Odśwież listę tokenów przed wprowadzeniem zmian."
       },
       "revoke": {
-        "operation": "Unieważnianie tokena API organizacji",
-        "deniedEffect": "Nie potwierdzono unieważnienia tokena.",
+        "operation": "Unieważnianie tokenu API organizacji",
+        "deniedEffect": "Nie potwierdzono unieważnienia tokenu.",
         "uncertainEffect": "Nie udało się potwierdzić, czy token został unieważniony.",
         "stateCheckAction": "Odśwież listę tokenów przed ponowną próbą unieważnienia."
       }
@@ -388,25 +388,25 @@
     },
     "pageAnalytics": {
       "analyticsRead": {
-        "operation": "Wczytaj analitykę strony",
+        "operation": "Wczytywanie analityki strony",
         "deniedEffect": "Nie wczytano analityki, a dane strony nie zostały zmienione.",
         "uncertainEffect": "Nie udało się potwierdzić bieżącego stanu analityki.",
         "stateCheckAction": "Odśwież analitykę przed wyciągnięciem wniosków."
       },
       "policyUpdate": {
-        "operation": "Zapisz zasady analityki",
+        "operation": "Zapisywanie zasad analityki",
         "deniedEffect": "Nowe zasady analityki nie zostały przyjęte.",
         "uncertainEffect": "Nie udało się potwierdzić, czy zasady analityki zostały zapisane.",
         "stateCheckAction": "Odśwież zasady analityki i porównaj je przed ponowną próbą."
       },
       "preferencesRead": {
-        "operation": "Wczytaj preferencje analityki",
+        "operation": "Wczytywanie preferencji analityki",
         "deniedEffect": "Nie wczytano preferencji analityki, a zapisane ustawienia nie zostały zmienione.",
         "uncertainEffect": "Nie udało się potwierdzić bieżących preferencji analityki.",
         "stateCheckAction": "Odśwież preferencje przed ich edycją."
       },
       "preferencesUpdate": {
-        "operation": "Zapisz preferencje analityki",
+        "operation": "Zapisywanie preferencji analityki",
         "deniedEffect": "Nowe preferencje nie zostały przyjęte.",
         "uncertainEffect": "Nie udało się potwierdzić, czy preferencje zostały zapisane.",
         "stateCheckAction": "Odśwież preferencje i porównaj je przed ponowną próbą."
@@ -414,25 +414,25 @@
     },
     "pageMutation": {
       "admission": {
-        "operation": "Bezpiecznie zapisz zmianę offline",
+        "operation": "Bezpieczne zapisywanie zmiany offline",
         "deniedEffect": "Zmiana nie została zapisana na tym urządzeniu.",
-        "uncertainEffect": "Nie udało się potwierdzić, czy zmiana została zapisana na tym urządzeniu, czy na serwerze.",
+        "uncertainEffect": "Nie udało się potwierdzić, czy zmiana została zapisana na tym urządzeniu lub na serwerze.",
         "stateCheckAction": "Skopiuj edytowaną treść, następnie odśwież stronę i porównaj zapisany stan."
       },
       "legacy": {
-        "operation": "Przenieś zmiany offline",
+        "operation": "Przenoszenie zmian offline",
         "deniedEffect": "Starsze zmiany offline pozostają tam, gdzie były przechowywane, i nie zostały wysłane.",
         "uncertainEffect": "Nie udało się potwierdzić, które starsze zmiany offline zostały przeniesione.",
         "stateCheckAction": "Zostaw tę kartę otwartą i odśwież ją przed ponowną edycją."
       },
       "refresh": {
-        "operation": "Odśwież odzyskane zmiany",
+        "operation": "Ponowne wczytywanie odzyskanych zmian",
         "deniedEffect": "Nie pokazano odzyskanych zmian, a zapisane dane nie zostały zastąpione.",
         "uncertainEffect": "Nie udało się potwierdzić bieżącego stanu strony po odzyskaniu.",
         "stateCheckAction": "Odśwież stronę przed kolejną edycją."
       },
       "replay": {
-        "operation": "Wyślij zmiany offline",
+        "operation": "Wysyłanie zmian offline",
         "deniedEffect": "Zmiana w kolejce nadal oczekuje i nie została potwierdzona przez serwer.",
         "uncertainEffect": "Leafen nie może potwierdzić, które zmiany w kolejce dotarły do serwera.",
         "stateCheckAction": "Zostaw tę kartę otwartą, połącz się ponownie i odśwież stronę przed ponownym edytowaniem."
@@ -460,7 +460,7 @@
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Przywróć logowanie formularza",
+        "operation": "Przywracanie logowania w formularzu",
         "deniedEffect": "Nie otwarto formularza dla członków i nie przesłano odpowiedzi.",
         "uncertainEffect": "Nie udało się potwierdzić bieżącego stanu logowania w tym formularzu.",
         "stateCheckAction": "Odśwież formularz i zaloguj się ponownie."
@@ -478,7 +478,7 @@
         "stateCheckAction": "Odśwież formularz przed wprowadzeniem odpowiedzi."
       },
       "optionsRead": {
-        "operation": "Wczytaj opcje formularza",
+        "operation": "Wczytywanie opcji formularza",
         "deniedEffect": "Nie wczytano żądanych opcji i nie przesłano roboczej odpowiedzi.",
         "uncertainEffect": "Nie udało się potwierdzić bieżących opcji.",
         "stateCheckAction": "Odśwież opcje przed przesłaniem formularza."
@@ -570,7 +570,7 @@
       "job": {
         "operation": "Eksportowanie przestrzeni roboczej",
         "deniedEffect": "Archiwum nie zostało utworzone; źródłowa przestrzeń robocza nie została zmieniona.",
-        "uncertainEffect": "Nie udało się potwierdzić dostępności użytecznego archiwum dla tego zadania.",
+        "uncertainEffect": "Nie udało się potwierdzić, czy archiwum z tego zadania nadaje się do użytku.",
         "stateCheckAction": "Rozpocznij zastępczy eksport z bieżącej przestrzeni roboczej."
       },
       "poll": {
@@ -608,7 +608,7 @@
       "job": {
         "operation": "Importowanie pliku",
         "deniedEffect": "Nie utworzono żadnej strony; częściowo zaimportowana zawartość została usunięta.",
-        "uncertainEffect": "Nie udało się potwierdzić, czy dla tego importu istnieje użyteczna strona.",
+        "uncertainEffect": "Nie udało się potwierdzić, czy strona z tego importu nadaje się do użytku.",
         "stateCheckAction": "Zachowaj numer referencyjny diagnostyki i rozpocznij nowy import z pliku źródłowego."
       },
       "start": {
@@ -618,7 +618,7 @@
         "stateCheckAction": "Spróbuj ponownie z tym samym, niezmienionym plikiem, aby Leafen mógł połączyć się z tym samym żądaniem."
       },
       "status": {
-        "operation": "Wczytanie stanu importu",
+        "operation": "Wczytywanie stanu importu",
         "deniedEffect": "Nie wczytano najnowszego stanu importu; zadanie importu nie zostało zmienione.",
         "uncertainEffect": "Nie udało się potwierdzić bieżącego stanu importu.",
         "stateCheckAction": "Otwórz ponownie okno importu, aby połączyć się z zapisanym zadaniem, zanim wykonasz kolejną czynność."
@@ -626,10 +626,10 @@
     },
     "accountPasskeys": {
       "read": {
-        "operation": "Wczytanie kluczy dostępu konta",
+        "operation": "Wczytywanie kluczy dostępu konta",
         "deniedEffect": "Lista kluczy dostępu nie została wczytana; zapisane klucze nie zostały zmienione.",
         "uncertainEffect": "Nie udało się potwierdzić bieżącej listy kluczy dostępu.",
-        "stateCheckAction": "Połącz ponownie i odśwież listę kluczy dostępu przed wprowadzeniem zmian."
+        "stateCheckAction": "Połącz się ponownie i odśwież listę kluczy dostępu przed wprowadzeniem zmian."
       },
       "update": {
         "operation": "Zarządzanie kluczami dostępu konta",
@@ -640,29 +640,29 @@
     },
     "administratorOutwardConnections": {
       "read": {
-        "operation": "Wczytanie ustawienia połączeń zewnętrznych",
+        "operation": "Wczytywanie ustawienia połączeń zewnętrznych",
         "deniedEffect": "Ustawienie połączeń zewnętrznych nie zostało wczytane; nic nie zostało zmienione.",
         "uncertainEffect": "Leafen nie może potwierdzić, czy połączenia zewnętrzne są włączone.",
         "stateCheckAction": "Przed zmianą wczytaj ustawienie ponownie."
       },
       "save": {
-        "operation": "Włączenie lub wyłączenie połączeń zewnętrznych",
+        "operation": "Włączanie lub wyłączanie połączeń zewnętrznych",
         "deniedEffect": "Połączenia zewnętrzne pozostały bez zmian.",
-        "uncertainEffect": "Leafen nie może potwierdzić, czy zmiana została zapisana.",
+        "uncertainEffect": "Nie udało się potwierdzić, czy zmiana została zapisana.",
         "stateCheckAction": "Przed ponowną zmianą wczytaj ustawienie, aby sprawdzić, czy połączenia zewnętrzne są włączone."
       }
     },
     "administratorCommercialLicense": {
       "read": {
-        "operation": "Wczytaj licencję komercyjną",
+        "operation": "Wczytywanie licencji komercyjnej",
         "deniedEffect": "Licencja komercyjna nie została wczytana; niczego nie zmieniono.",
         "uncertainEffect": "Leafen nie może potwierdzić, który plik licencji znajduje się na tym serwerze.",
         "stateCheckAction": "Wczytaj licencję ponownie przed jej zmianą."
       },
       "save": {
-        "operation": "Dodaj, zamień, usuń lub sprawdź plik licencji",
+        "operation": "Dodawanie, zamiana, usuwanie lub sprawdzanie pliku licencji",
         "deniedEffect": "Plik licencji pozostał bez zmian.",
-        "uncertainEffect": "Leafen nie może potwierdzić, czy zmiana została zapisana.",
+        "uncertainEffect": "Nie udało się potwierdzić, czy zmiana została zapisana.",
         "stateCheckAction": "Wczytaj licencję ponownie, aby zobaczyć obecnie obowiązujący plik, zanim spróbujesz jeszcze raz."
       }
     }
@@ -672,7 +672,7 @@
     "currentPasswordNext": "Jeśli nie pamiętasz hasła, wyloguj się i zresetuj je na stronie logowania.",
     "code": "Kod jest nieprawidłowy lub został już użyty.",
     "codeNext": "Wpisz kod, który teraz wyświetla aplikacja uwierzytelniająca.",
-    "twoStepUnreadable": "Ten serwer nie może teraz sprawdzać kodów dwuetapowych: brakuje klucza ustawień serwera lub nie jest to klucz, którym zapisano te kody.",
+    "twoStepUnreadable": "Ten serwer nie może teraz sprawdzać kodów weryfikacji dwuetapowej: brakuje jego klucza ustawień lub jest to inny klucz niż ten, z którym je zapisano.",
     "twoStepUnreadableNext": "Zaloguj się za pomocą kodu odzyskiwania lub poinformuj administratora serwera — polecenie leafen lost-settings-key na serwerze mówi, co zrobić.",
     "recoveryCode": "Kod odzyskiwania jest nieprawidłowy lub został już użyty.",
     "recoveryCodeNext": "Wpisz kod odzyskiwania, którego jeszcze nie użyto.",
@@ -685,23 +685,25 @@
     "deviceCode": "Kod jest nieprawidłowy, został już użyty, wygasł lub okno, w którym go wyświetlono, zostało zamknięte.",
     "deviceCodeNext": "Uzyskaj nowy kod i wpisz go ponownie.",
     "setupCode": "Kod konfiguracji jest nieprawidłowy.",
-    "setupCodeNext": "Otwórz ponownie link konfiguracji wyświetlony przez serwer lub wpisz kod, z którym go uruchomiono.",
+    "setupCodeNext": "Otwórz ponownie link konfiguracyjny wyświetlony przez serwer lub wpisz kod, z którym go uruchomiono.",
     "setupCodeMissing": "Wpisz kod konfiguracji.",
     "setupCodeMissingNext": "Otwarcie linku konfiguracyjnego wypisanego przez serwer wypełni go; kod, z którym uruchomiono serwer, też zadziała.",
     "sessionCapacity": "To konto osiągnęło limit urządzeń.",
-    "sessionCapacityNext": "Wyloguj urządzenie, którego już nie używasz, w Ustawienia → Konto → Urządzenia, a następnie spróbuj ponownie.",
+    "sessionCapacityNext": "Jeśli to konto jest nadal zalogowane na urządzeniu, którego już nie używasz, wyloguj to urządzenie w Ustawieniach → Konto → Urządzenia i spróbuj ponownie.",
     "signInEnded": "Ta próba logowania zakończyła się: upłynął limit czasu lub kod został wpisany błędnie zbyt wiele razy.",
     "signInEndedNext": "Zaloguj się ponownie adresem e-mail i hasłem.",
+    "loginEnded": "Logowanie nie zostało zakończone: trwało zbyt długo albo zostało już użyte.",
+    "loginEndedNext": "Zaloguj się ponownie od początku.",
     "emailNotVerified": "Adres e-mail tego konta nie został jeszcze potwierdzony.",
     "emailNotVerifiedNext": "Otwórz link w e-mailu otrzymanym podczas rejestracji, a następnie się zaloguj.",
     "registrationFailed": "Nie udało się utworzyć konta.",
     "registrationFailedNext": "Spróbuj ponownie za chwilę. Jeśli problem będzie się powtarzać, poinformuj administratora tego serwera."
   },
   "labels": {
-    "reference": "Referencja"
+    "reference": "Numer referencyjny"
   },
   "meanings": {
-    "addressNotLeafen": "Ten adres nie dociera teraz do Leafen: w jego miejscu odpowiedziało coś innego.",
+    "addressNotLeafen": "Ten adres nie prowadzi teraz do Leafen: w jego miejscu odpowiedziało coś innego.",
     "temporaryAddressAskNew": "To tymczasowy adres, który zmienia się przy każdym ponownym uruchomieniu Leafen. Wpisz w pasku u góry nowy adres otrzymany od administratora, aby kontynuować pracę pod tym adresem.",
     "askLeafenAddressNow": "Sprawdź adres, a jeśli adres Leafen się zmienił, wpisz nowy w pasku u góry, aby kontynuować pracę pod tym adresem.",
     "safeRetryAtLeafenAddress": "Nic nie dotarło do Leafen, więc możesz bezpiecznie zrobić to ponownie pod adresem Leafen.",
@@ -716,7 +718,7 @@
     "samlConfigurationInvalid": "Ustawienia logowania firmowego tej organizacji zawierają wartość, której nie można użyć.",
     "samlSettingsCheckNext": "Poproś administratora swojej organizacji o sprawdzenie ustawień logowania firmowego.",
     "accountAlreadyExistsForEmailAddress": "Konto z tym adresem e-mail już istnieje.",
-    "accountEmailCouldNotAdmittedFor": "Nie udało się wysłać wiadomości e-mail do konta.",
+    "accountEmailCouldNotAdmittedFor": "Nie udało się wysłać wiadomości e-mail dotyczącej konta.",
     "administratorSettingsDoNotMeetServer": "Ustawienia administratora nie spełniają wymagań serwera.",
     "administratorSettingsNotAvailableCurrentAccount": "Ustawienia administratora nie są dostępne dla bieżącego konta.",
     "anotherAdministratorAlreadyCompletedServerSetup": "Inny administrator już zakończył konfigurację serwera.",
@@ -761,7 +763,7 @@
     "formStorageTemporarilyLockedByAnother": "Magazyn formularzy został tymczasowo zablokowany przez inną operację serwera.",
     "leafenArchiveLargerThanOneDirect": "To archiwum Leafen jest zbyt duże na pojedynczy import bezpośredni.",
     "leafenDidNotReceiveServerResponse": "Leafen nie otrzymał odpowiedzi serwera.",
-    "leafenRebuildingOrganizationStorageUsageState": "Leafen odbudowuje stan wykorzystania magazynu organizacji.",
+    "leafenRebuildingOrganizationStorageUsageState": "Leafen odbudowuje dane o wykorzystaniu miejsca w organizacji.",
     "leafenServiceCouldNotCompleteOperation": "Usługa Leafen nie mogła ukończyć operacji.",
     "isolatedRecordNotAppliedYourRequested": "Niekompletny rekord został odłożony, zmiana nie została zapisana, a zawartość strony pozostaje bez zmian.",
     "jobCannotRetriedStartReplacementExport": "Tego zadania nie można ponowić; rozpocznij eksport zastępczy.",
@@ -776,13 +778,16 @@
     "noNewSignInSessionCreated": "Nie utworzono nowej sesji logowania, a istniejące sesje nie zostały zmienione.",
     "notKnownWhetherRetryingSafeUntil": "Nie wiadomo, czy ponowna próba jest bezpieczna, dopóki nie sprawdzisz bieżącego stanu.",
     "organizationStorageAuthorityInconsistent": "Rekord wykorzystania miejsca w organizacji jest niespójny.",
-    "organizationDlpBlocksOperation": "Polityka zapobiegania utracie danych w Twojej organizacji blokuje tę operację.",
+    "organizationDlpBlocksOperation": "Zasady zapobiegania utracie danych w Twojej organizacji blokują tę operację.",
     "takeOutTermOrAskAboutDlp": "Usuń wszelkie wrażliwe terminy i spróbuj ponownie lub zapytaj administratora organizacji, jeśli nie masz pewności.",
     "organizationSettingsDoNotAllowOperation": "Ustawienia Twojej organizacji lub przestrzeni zespołu nie zezwalają na tę operację.",
     "organizationStorageLimitWouldExceeded": "Zostałby przekroczony limit miejsca w organizacji.",
     "serverDiskAlmostFull": "Dysk serwera jest prawie pełny.",
     "askServerAdministratorToFreeSpace": "Poproś administratora serwera o zwolnienie miejsca; gdy pojawi się wolne miejsce, wszystko znów będzie działać.",
     "safeRetryOnceServerHasRoom": "Tę samą czynność można bezpiecznie powtórzyć, gdy na serwerze pojawi się wolne miejsce.",
+    "serverStoppedInThisStep": "Serwer zatrzymał się trzy razy w trakcie tego kroku, najprawdopodobniej z powodu braku pamięci.",
+    "askServerAdministratorForMoreMemory": "Poproś administratora serwera o przydzielenie mu większej ilości pamięci; zadanie zakończy się powodzeniem, gdy serwer będzie miał więcej pamięci.",
+    "safeRetryOnceServerHasMoreMemory": "Gdy serwer będzie miał więcej pamięci, można bezpiecznie ponowić tę samą operację.",
     "serverDiskTooSmall": "Dysk serwera jest za mały, aby to pomieścić.",
     "askServerAdministratorForLargerDisk": "Poproś administratora serwera o większy dysk.",
     "freeServerDiskOrMoveDataFolder": "Zwolnij miejsce na dysku serwera albo przenieś folder danych na większy dysk; wszystko znów zadziała, gdy pojawi się miejsce.",
@@ -790,13 +795,13 @@
     "railwayVolumeAlmostFull": "Wolumen Railway serwera jest prawie pełny.",
     "railwayVolumeTooSmall": "Wolumen Railway serwera jest za mały, aby to pomieścić.",
     "growRailwayVolume": "W projekcie Railway otwórz wolumen przypięty do usługi i wybierz Live Resize. Wolumeny można powiększać w planach Hobby i Pro; wolumen w planie Trial lub Free pozostaje na poziomie 0,5 GB.",
-    "storedFilesDiskAway": "Dysk, na którym serwer przechowuje pliki, nie jest połączony.",
+    "storedFilesDiskAway": "Dysk, na którym serwer przechowuje pliki, nie jest podłączony.",
     "askServerAdministratorToConnectDisk": "Poproś administratora serwera o ponowne podłączenie dysku. Gdy znów będzie podłączony, wszystko zacznie działać.",
     "connectStoredFilesDisk": "Podłącz dysk ponownie (storage w folderze danych serwera). Gdy znów będzie podłączony, wszystko zacznie działać.",
     "readDoesNotChangeSavedData": "Ten odczyt nie zmienia zapisanych danych, więc można bezpiecznie spróbować ponownie.",
-    "reloadCurrentBackupBeforeChoosingAnother": "Załaduj ponownie bieżącą kopię zapasową, zanim wybierzesz inną akcję.",
-    "reloadCurrentBackupStateBeforeContinuing": "Załaduj ponownie bieżący stan kopii zapasowej przed kontynuowaniem.",
-    "reloadCurrentStateBeforeDecidingWhether": "Załaduj ponownie bieżący stan, zanim zdecydujesz, czy ponowić próbę.",
+    "reloadCurrentBackupBeforeChoosingAnother": "Wczytaj ponownie bieżącą kopię zapasową, zanim wybierzesz inną akcję.",
+    "reloadCurrentBackupStateBeforeContinuing": "Wczytaj ponownie bieżący stan kopii zapasowej, zanim przejdziesz dalej.",
+    "reloadCurrentStateBeforeDecidingWhether": "Wczytaj ponownie bieżący stan, zanim zdecydujesz, czy ponowić próbę.",
     "reloadSignInPageAndStart": "Odśwież stronę logowania i zaloguj się ponownie.",
     "removeUnneededFilesOrAskOrganization": "Usuń niepotrzebne pliki lub poproś administratora rozliczeń organizacji o podniesienie limitu.",
     "reportChangedAfterScreenLoaded": "Raport zmienił się po wczytaniu tego ekranu.",
@@ -804,47 +809,47 @@
     "requestIdentifierBelongsDifferentReportRefresh": "To żądanie zostało już użyte do innego odświeżenia raportu.",
     "requestedItemNoLongerExistsOr": "Żądany element już nie istnieje lub nie jest widoczny dla tego konta.",
     "retryExportAfterOtherServerOperation": "Ponów ten eksport po zakończeniu innej operacji serwera.",
-    "retryExportJobAfterServerStorage": "Ponów to zadanie eksportu po odzyskaniu pamięci serwera.",
-    "retryOnlyAfterAccountOrPermission": "Ponów dopiero po zmianie konta lub uprawnień.",
-    "retryOnlyAfterOrganizationSettingChanges": "Ponów dopiero po zmianie tego ustawienia.",
+    "retryExportJobAfterServerStorage": "Ponów to zadanie eksportu po przywróceniu działania magazynu serwera.",
+    "retryOnlyAfterAccountOrPermission": "Spróbuj ponownie dopiero po zmianie konta lub uprawnień.",
+    "retryOnlyAfterOrganizationSettingChanges": "Spróbuj ponownie dopiero po zmianie tego ustawienia.",
     "retrySameContentChangeAfterOther": "Ponów tę samą zmianę treści po zakończeniu innej operacji serwera.",
-    "retrySameContentChangeAfterServer": "Ponów tę samą zmianę treści po odzyskaniu pamięci serwera.",
+    "retrySameContentChangeAfterServer": "Ponów tę samą zmianę treści po przywróceniu działania magazynu serwera.",
     "retrySameContentChangeNow": "Ponów teraz tę samą zmianę treści.",
     "changeTooLargeForOneChange": "Ta zmiana jest zbyt duża, aby wprowadzić ją naraz. Jedna zmiana może obejmować do 64 MB, w tym tekst.",
     "pageKeepsWhatItHadBefore": "Strona pozostaje w stanie sprzed zmiany.",
-    "makeTheChangeInParts": "Wykonaj tę zmianę etapami: najpierw usuń etapami bloki wewnątrz dużego przełącznika lub sekcji, a długi tekst wklejaj etapami.",
+    "makeTheChangeInParts": "Wykonaj tę zmianę etapami: najpierw usuń częściami bloki wewnątrz dużej listy rozwijanej lub sekcji, a długi tekst wklejaj po kawałku.",
     "sameSizeIsRefusedAgain": "Ten sam rozmiar zostanie ponownie odrzucony; po podzieleniu można bezpiecznie spróbować ponownie.",
-    "linkCannotBeKeptHere": "Ta zmiana łączy stronę lub blok, których nie można połączyć w tym miejscu.",
+    "linkCannotBeKeptHere": "Ta zmiana odwołuje się do strony lub bloku, do których nie można się tu odwołać.",
     "chooseAnotherPageOrRefresh": "Wybierz inną stronę albo odśwież stronę i spróbuj ponownie.",
-    "sameLinkIsRefusedAgain": "Połączenie tego samego elementu po raz kolejny zostanie odrzucone.",
+    "sameLinkIsRefusedAgain": "Ponowne odwołanie do tego samego elementu też zostanie odrzucone.",
     "retrySameDomainVerificationAfterDns": "Ponów tę samą weryfikację domeny po przywróceniu działania usługi weryfikacji DNS.",
     "retrySameFileOperationAfterOther": "Ponów tę samą operację na pliku po zakończeniu innej operacji serwera.",
-    "retrySameFileOperationAfterServer": "Ponów tę samą operację na pliku po przywróceniu działania pamięci masowej serwera.",
+    "retrySameFileOperationAfterServer": "Ponów tę samą operację na pliku po przywróceniu działania magazynu serwera.",
     "retrySameFormOperationAfterOther": "Ponów tę samą operację na formularzu po zakończeniu innej operacji serwera.",
-    "retrySameFormOperationAfterServer": "Ponów tę samą operację na formularzu po przywróceniu działania pamięci masowej serwera.",
+    "retrySameFormOperationAfterServer": "Ponów tę samą operację na formularzu po przywróceniu działania magazynu serwera.",
     "retrySameOperationAfterOtherServer": "Ponów tę samą operację po zakończeniu innej operacji serwera.",
-    "retrySameOperationAfterServerStorage": "Ponów tę samą operację po przywróceniu działania pamięci masowej serwera.",
+    "retrySameOperationAfterServerStorage": "Ponów tę samą operację po przywróceniu działania magazynu serwera.",
     "returnSignInWithExistingAccount": "Wróć do logowania za pomocą istniejącego konta.",
     "reviewAndCorrectEnteredServerSettings": "Sprawdź i popraw wprowadzone ustawienia serwera.",
     "reviewEnteredValuesAndCorrectHighlighted": "Sprawdź wprowadzone wartości i popraw wyróżnione informacje.",
     "safeRetryAfterEmailDeliveryRestored": "Po przywróceniu dostarczania wiadomości e-mail można bezpiecznie spróbować ponownie.",
-    "safeRetryAfterServerResourceChecks": "Po przywróceniu kontroli zasobów serwera można bezpiecznie spróbować ponownie.",
+    "safeRetryAfterServerResourceChecks": "Gdy sprawdzanie zasobów serwera znów zacznie działać, można bezpiecznie spróbować ponownie.",
     "safeRetryAfterTemporaryLockClears": "Po ustąpieniu tymczasowej blokady można bezpiecznie spróbować ponownie.",
     "safeRetryRead": "Ten odczyt można bezpiecznie ponowić.",
-    "safeRetrySameAuthenticationOperationAfter": "Po przywróceniu działania pamięci masowej można bezpiecznie ponowić tę samą operację uwierzytelniania.",
+    "safeRetrySameAuthenticationOperationAfter": "Po przywróceniu działania magazynu można bezpiecznie ponowić tę samą operację uwierzytelniania.",
     "safeRetrySameContentChangeAfter": "Po ustąpieniu tymczasowej blokady można bezpiecznie ponowić tę samą zmianę treści.",
-    "safeRetrySameContentChangeAfter2": "Po przywróceniu działania pamięci masowej można bezpiecznie ponowić tę samą zmianę treści.",
-    "safeRetrySameDlpPolicySave": "Po przywróceniu działania pamięci masowej można bezpiecznie ponowić zapis tej samej polityki DLP.",
-    "safeRetrySameDlpPolicySave2": "Po ustąpieniu tymczasowej blokady można bezpiecznie ponowić zapis tej samej polityki DLP.",
+    "safeRetrySameContentChangeAfter2": "Po przywróceniu działania magazynu można bezpiecznie ponowić tę samą zmianę treści.",
+    "safeRetrySameDlpPolicySave": "Po przywróceniu działania magazynu można bezpiecznie ponowić zapis tych samych zasad DLP.",
+    "safeRetrySameDlpPolicySave2": "Po ustąpieniu tymczasowej blokady można bezpiecznie ponowić zapis tych samych zasad DLP.",
     "safeRetrySameDomainVerificationAfter": "Po przywróceniu działania usługi można bezpiecznie ponowić tę samą weryfikację domeny.",
-    "safeRetrySameFileOperationAfter": "Gdy pamięć masowa będzie dostępna, można bezpiecznie ponowić tę samą operację na pliku.",
-    "safeRetrySameFileOperationAfter2": "Po przywróceniu działania pamięci masowej można bezpiecznie ponowić tę samą operację na pliku.",
+    "safeRetrySameFileOperationAfter": "Gdy magazyn będzie dostępny, można bezpiecznie ponowić tę samą operację na pliku.",
+    "safeRetrySameFileOperationAfter2": "Po przywróceniu działania magazynu można bezpiecznie ponowić tę samą operację na pliku.",
     "safeRetrySameFileOperationAfter3": "Po ustąpieniu tymczasowej blokady można bezpiecznie ponowić tę samą operację na pliku.",
-    "safeRetrySameFormOperationAfter": "Po przywróceniu działania pamięci masowej można bezpiecznie ponowić tę samą operację na formularzu.",
+    "safeRetrySameFormOperationAfter": "Po przywróceniu działania magazynu można bezpiecznie ponowić tę samą operację na formularzu.",
     "safeRetrySameFormOperationAfter2": "Po ustąpieniu tymczasowej blokady można bezpiecznie ponowić tę samą operację na formularzu.",
     "safeRetrySameOperationAfterStorage": "Po przywróceniu działania magazynu można bezpiecznie ponowić tę samą operację.",
     "safeRetrySameOperationAfterTemporary": "Po ustąpieniu tymczasowej blokady można bezpiecznie ponowić tę samą operację.",
-    "safeRetrySameSettingsAfterSecret": "Po przywróceniu działania magazynu danych poufnych można bezpiecznie ponowić operację na tych samych ustawieniach.",
+    "safeRetrySameSettingsAfterSecret": "Po przywróceniu działania magazynu sekretów można bezpiecznie ponowić zapis tych samych ustawień.",
     "safeRetrySameSettingsSaveAfter": "Po poprawieniu nieprawidłowych wartości można bezpiecznie ponowić zapis tych samych ustawień.",
     "safeRetryWithSameJobIdentifier": "Można bezpiecznie ponowić to samo zadanie.",
     "safeRetryWithSameJobIdentity": "Można bezpiecznie ponowić to samo zadanie.",
@@ -857,11 +862,11 @@
     "serverDataMovedElsewhere": "Dane tego serwera zostały przeniesione na inny serwer.",
     "doItOnNewServer": "Zrób to na nowym serwerze.",
     "serverDataMovedNoRetry": "Ponowna próba tutaj nie zapisze zmian.",
-    "serverIsStandby": "Ten serwer jest serwerem rezerwowym: podąża za serwerem głównym i nie przyjmuje własnych zmian.",
+    "serverIsStandby": "Ten serwer jest serwerem zapasowym: podąża za serwerem głównym i nie przyjmuje własnych zmian.",
     "doItOnPrimary": "Zrób to na serwerze głównym.",
     "sameRequestIdentityCanRetriedSafely": "To samo żądanie można bezpiecznie ponowić po krótkim odczekaniu.",
-    "saveSameDlpPolicyAgainAfter": "Po przywróceniu działania magazynu serwera zapisz ponownie tę samą politykę DLP.",
-    "saveSameDlpPolicyAgainAfter2": "Po zakończeniu innej operacji serwera zapisz ponownie tę samą politykę DLP.",
+    "saveSameDlpPolicyAgainAfter": "Po przywróceniu działania magazynu serwera zapisz ponownie te same zasady DLP.",
+    "saveSameDlpPolicyAgainAfter2": "Po zakończeniu innej operacji serwera zapisz ponownie te same zasady DLP.",
     "serverAccountStorageTemporarilyUnavailable": "Magazyn kont serwera jest tymczasowo niedostępny.",
     "serverCannotCurrentlyConfirmResourceState": "Serwer nie może obecnie potwierdzić stanu swoich zasobów.",
     "serverCouldNotCompleteAdministratorSettings": "Serwer nie mógł ukończyć zapisu ustawień administratora.",
@@ -873,25 +878,25 @@
     "serverCouldNotReadOneExact": "Serwer nie mógł odczytać spójnego zrzutu raportu.",
     "serverDetectedAndIsolatedIncompleteContent": "Serwer wykrył niekompletny rekord treści i odizolował go.",
     "serverFileStorageTemporarilyUnavailable": "Magazyn plików serwera jest tymczasowo niedostępny.",
-    "serverFormStorageTemporarilyUnavailable": "Pamięć masowa formularzy na serwerze jest tymczasowo niedostępna.",
-    "serverPageContentStorageTemporarilyUnavailable": "Pamięć masowa zawartości stron na serwerze jest tymczasowo niedostępna.",
+    "serverFormStorageTemporarilyUnavailable": "Magazyn formularzy na serwerze jest tymczasowo niedostępny.",
+    "serverPageContentStorageTemporarilyUnavailable": "Magazyn zawartości stron na serwerze jest tymczasowo niedostępny.",
     "serverSettingsChangedAfterScreenLoaded": "Ustawienia serwera zmieniły się po wczytaniu tego ekranu.",
-    "serverStorageTemporarilyUnavailable": "Pamięć masowa serwera jest tymczasowo niedostępna.",
-    "serverStorageTemporarilyUnavailableSoArchive": "Pamięć masowa serwera była tymczasowo niedostępna, więc nie udało się utworzyć archiwum.",
-    "serverStorageTemporarilyUnavailableSoDlp": "Pamięć masowa serwera jest tymczasowo niedostępna, więc nie udało się zapisać zasady DLP.",
+    "serverStorageTemporarilyUnavailable": "Magazyn serwera jest tymczasowo niedostępny.",
+    "serverStorageTemporarilyUnavailableSoArchive": "Magazyn serwera był tymczasowo niedostępny, więc nie udało się utworzyć archiwum.",
+    "serverStorageTemporarilyUnavailableSoDlp": "Magazyn serwera jest tymczasowo niedostępny, więc nie udało się zapisać zasad DLP.",
     "signInAttemptIdentifierAlreadyBelongs": "Ta próba logowania została już wykorzystana z innymi danymi.",
     "signInOrAccountActionLink": "Link do logowania lub operacji na koncie nie jest już ważny.",
     "signInWithAuthorizedAccountOr": "Zaloguj się na konto z uprawnieniami lub poproś administratora o dostęp.",
     "signInWithExistingAdministratorAccount": "Zaloguj się na istniejące konto administratora.",
     "signInWithServerAdministratorAccount": "Zaloguj się na konto administratora serwera lub poproś innego administratora o dostęp.",
     "startAccountActionAgainGetNew": "Rozpocznij ponownie działanie na koncie, aby otrzymać nowy link.",
-    "startReplacementExportFromLatestWorkspace": "Rozpocznij eksport zastępczy z najnowszej przestrzeni roboczej.",
+    "startReplacementExportFromLatestWorkspace": "Rozpocznij eksport zastępczy z najnowszego stanu przestrzeni roboczej.",
     "storedBackupDidNotMatchVerified": "Zapisana kopia zapasowa nie była zgodna ze zweryfikowanym plikiem.",
     "submittedInformationDidNotMeetOperation": "Przesłane informacje nie spełniały wymagań operacji.",
     "tooManyRequestsLimited": "Wysłano zbyt wiele żądań, więc ta operacja jest ograniczona.",
     "tooManyRequestsMadeSoOperation": "Wysłano zbyt wiele żądań, więc ta operacja jest tymczasowo ograniczona.",
     "tooManyWrongProofs": "Potwierdzanie tożsamości nie powiodło się zbyt wiele razy, dlatego zostało na chwilę wstrzymane.",
-    "tryAgainAfterServerStorageRecovers": "Spróbuj ponownie po przywróceniu pamięci masowej serwera.",
+    "tryAgainAfterServerStorageRecovers": "Spróbuj ponownie po przywróceniu działania magazynu serwera.",
     "tryAgainInHours_one": "Spróbuj ponownie za około godzinę.",
     "tryAgainInHours_few": "Spróbuj ponownie za około {{count}} godziny.",
     "tryAgainInHours_many": "Spróbuj ponownie za około {{count}} godzin.",
@@ -909,10 +914,10 @@
     "useResumableUploadSoProgressCan": "Użyj wznawialnego przesyłania, aby można było kontynuować od zapisanego stanu.",
     "waitForCompletionThenRetryDownload": "Poczekaj na zakończenie, a następnie ponów pobieranie.",
     "waitForOtherServerOperationFinish": "Poczekaj na zakończenie innej operacji serwera, a następnie spróbuj ponownie.",
-    "waitForStorageReconciliationAdvanceThen": "Poczekaj chwilę, aż pamięć masowa się zsynchronizuje, a następnie ponów tę samą operację.",
+    "waitForStorageReconciliationAdvanceThen": "Poczekaj chwilę, aż dane o wykorzystaniu miejsca się zaktualizują, a następnie ponów tę samą operację.",
     "waitMomentBeforeTryingAgain": "Poczekaj chwilę przed ponowną próbą.",
     "workspaceChangedWhileExportRunning": "Przestrzeń robocza zmieniła się podczas eksportu.",
-    "youNotSignedInAndNo": "Sesja logowania nie została nawiązana, a dane konta nie zostały zmienione.",
+    "youNotSignedInAndNo": "Nie zalogowano się, a dane konta nie zostały zmienione.",
     "pageIsLocked": "Strona jest zablokowana, więc nie można wprowadzać zmian.",
     "unlockPageThenTryAgain": "Odblokuj stronę tylko dla siebie lub dla wszystkich w menu strony, a następnie spróbuj ponownie.",
     "safeToRetryAfterUnlocking": "Po odblokowaniu strony można bezpiecznie spróbować ponownie.",
@@ -951,22 +956,25 @@
     "sameFileRefusedAgain": "Ponowne zaimportowanie tego samego pliku nie zadziała.",
     "pageBusyWithAnotherChange": "Ta strona jest zajęta inną zmianą, więc przez chwilę nie można jej edytować.",
     "tryAgainOnceThatChangeIsDone": "Spróbuj ponownie, gdy ta zmiana zostanie zakończona.",
-    "importPageInTrash": "Strona docelowa jest w Koszu, więc nic nie zostało zaimportowane.",
-    "restorePageThenImportAgain": "Przywróć stronę z Kosza, a następnie zaimportuj ponownie.",
+    "importPageInTrash": "Strona docelowa jest w koszu, więc nic nie zostało zaimportowane.",
+    "restorePageThenImportAgain": "Przywróć stronę z kosza, a następnie zaimportuj ponownie.",
     "importPageDeletedForGood": "Strona docelowa została trwale usunięta, więc nic nie zostało zaimportowane.",
-    "ownerBringsDeletedPageBack": "W ciągu 30 dni właściciel przestrzeni roboczej może przywrócić stronę w sekcji Bezpieczeństwo → Przechowywanie danych; następnie przywróć ją z Kosza i zaimportuj ponownie.",
-    "importAgainOnceRestored": "Ponowna próba nie zaimportuje strony, dopóki nie zostanie ona przywrócona.",
-    "pageInTrashCantChange": "Nie można zmienić strony w Koszu, dopóki nie zostanie przywrócona.",
-    "restorePageThenTryAgain": "Przywróć stronę z Kosza, a następnie spróbuj ponownie.",
+    "ownerBringsDeletedPageBack": "W ciągu 30 dni właściciel przestrzeni roboczej może przywrócić stronę w sekcji Bezpieczeństwo → Przechowywanie danych; następnie przywróć ją z kosza i zaimportuj ponownie.",
+    "importAgainOnceRestored": "Ponowna próba importu nie powiedzie się, dopóki strona nie zostanie przywrócona.",
+    "pageInTrashCantChange": "Nie można zmienić strony w koszu, dopóki nie zostanie przywrócona.",
+    "restorePageThenTryAgain": "Przywróć stronę z kosza, a następnie spróbuj ponownie.",
     "tryAgainOnceRestored": "Ponowna próba nie zadziała, dopóki strona nie zostanie przywrócona.",
-    "databaseItemInTrashCantChange": "Element bazy danych w Koszu można zmienić dopiero po przywróceniu.",
-    "restoreDatabaseItemThenTryAgain": "Przywróć element z Kosza i spróbuj ponownie.",
+    "databaseItemInTrashCantChange": "Element bazy danych w koszu można zmienić dopiero po przywróceniu.",
+    "restoreDatabaseItemThenTryAgain": "Przywróć element z kosza i spróbuj ponownie.",
     "lockChangedSince": "W międzyczasie strona została zablokowana lub odblokowana w innym miejscu, więc zmiana blokady wprowadzona tutaj nie została zastosowana.",
     "archiveChangedSince": "W międzyczasie strona została zarchiwizowana lub przywrócona z archiwum w innym miejscu, więc zmiana wprowadzona tutaj nie została zastosowana.",
     "placeChangedSince": "W międzyczasie strona została przeniesiona w inne miejsce, więc przeniesienie wykonane tutaj nie zostało zastosowane.",
     "trashChangedSince": "W międzyczasie strona została przeniesiona do kosza lub przywrócona w innym miejscu, więc zmiana wprowadzona tutaj nie została zastosowana.",
     "viewChangedSince": "W międzyczasie ten widok został usunięty lub zmieniono to samo ustawienie w innym miejscu, więc zmiana wprowadzona tutaj nie została zastosowana.",
     "databaseItemGoneSince": "W międzyczasie ten element bazy danych został gdzie indziej trwale usunięty lub nie masz już do niego dostępu, więc zmiana wprowadzona tutaj nie została zastosowana.",
+    "blockKindKept": "Blok, który jest pokazywany w zsynchronizowanych kopiach albo zawiera plik lub bazę danych, po zmianie na inny rodzaj bloku straciłby tę zawartość, dlatego pozostał bez zmian.",
+    "addBlockBelowInstead": "Jeśli potrzebujesz tam tekstu, dodaj nowy blok poniżej.",
+    "sameTurnIsRefusedAgain": "Ponowna próba z tym samym blokiem niczego nie zmieni.",
     "changeAgainAsItStands": "Sprawdź bieżący stan i zmień to ponownie, jeśli nadal tego chcesz.",
     "tryAgainAsItStands": "Możesz bezpiecznie zmienić to ponownie, zaczynając od bieżącego stanu.",
     "tryAgainOnceDatabaseItemRestored": "Ponowna próba nie zadziała, dopóki element nie zostanie przywrócony.",

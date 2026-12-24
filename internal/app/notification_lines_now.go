@@ -35,7 +35,7 @@ func notificationInboxItemsNow(app core.App, readerID, workspaceID string, items
 		notices[index] = noticeNow{WorkspaceID: workspaceID, Kind: item.Kind, ActivityKey: item.ActivityKey, PageID: item.PageID, BlockID: item.BlockID,
 			CommentID: item.CommentID, Target: item.Target, Title: &item.Title, Preview: &item.Preview, Spans: &spans[index], ItemID: &item.ItemID}
 	}
-	noticesNow(app, notices)
+	noticesNow(app, readerCloser(app, readerID), notices)
 	automationNoticeItemsNow(app, items)
 	for index := range items {
 		if spans[index] != "" {
@@ -73,7 +73,7 @@ func notificationInboxItemKinds(app core.App, readerID string, items []notificat
 			items[index].PageKind, items[index].ViewBlock, items[index].SourceTitles = kind.Kind, kind.ViewBlock, kind.SourceTitles
 		}
 	}
-	notificationInboxDatabaseKinds(app, items)
+	notificationInboxDatabaseKinds(app, readerCloser(app, readerID), items)
 }
 
 // notificationInboxDatabaseKinds says of each notice naming a database in a
@@ -84,14 +84,14 @@ func notificationInboxItemKinds(app core.App, readerID string, items []notificat
 // title but its sources' names that name it, as the sidebar names it
 // ("새 데이터베이스", "A 및 B"): the reader's list holds no page for it to be
 // named or drawn by.
-func notificationInboxDatabaseKinds(app core.App, items []notificationInboxRecord) {
+func notificationInboxDatabaseKinds(app core.App, closer func() searchMentionCloser, items []notificationInboxRecord) {
 	ids := []string{}
 	for _, item := range items {
 		if item.ItemID != "" && item.PageKind == "" {
 			ids = append(ids, item.ItemID)
 		}
 	}
-	names, err := databaseContainerNames(app, ids)
+	names, err := databaseContainerNamesFor(app, closer, ids)
 	// dropped read: marks of a notice only; unread, the notice is named as a page
 	if err != nil || len(names) == 0 {
 		return
@@ -124,23 +124,23 @@ func notificationInboxDatabaseKinds(app core.App, items []notificationInboxRecor
 
 // mcpInboxNoticesNow puts an agent's notices as the app's inbox puts them
 // now (noticesNow); the agent's reader rule follows (mcpInboxNoticesAsRead).
-func mcpInboxNoticesNow(app core.App, items []mcpInboxNotice) {
+func mcpInboxNoticesNow(app core.App, authority mcpAuthority, items []mcpInboxNotice) {
 	notices := make([]noticeNow, len(items))
 	for index := range items {
 		item := &items[index]
 		notices[index] = noticeNow{WorkspaceID: item.WorkspaceID, Kind: item.Kind, ActivityKey: item.ActivityKey, PageID: item.PageID, BlockID: item.BlockID,
 			CommentID: item.CommentID, Target: item.Target, Title: &item.Title, Preview: &item.Preview, Spans: &item.PreviewSpans, ItemID: &item.ItemID}
 	}
-	noticesNow(app, notices)
+	noticesNow(app, mcpReaderCloser(app, authority), notices)
 }
 
 // noticesNow names each notice's database item as it is called now
-// (noticeItemsNow), reads its line as it stands now (noticeLinesNow) and
+// (noticeItemsNow), as the closer's reader has its name, reads its line as it stands now (noticeLinesNow) and
 // names the people mentioned in it as they are called now
 // (noticePersonNamesNow); an invitation keeps its inviter's words while its
 // share stands (inviteMessagesNow).
-func noticesNow(app core.App, notices []noticeNow) {
-	noticeItemsNow(app, notices)
+func noticesNow(app core.App, closer func() searchMentionCloser, notices []noticeNow) {
+	noticeItemsNow(app, closer, notices)
 	noticeLinesNow(app, notices)
 	noticePersonNamesNow(app, notices)
 	inviteMessagesNow(app, notices)
@@ -183,7 +183,13 @@ func noticeLinesNow(app core.App, lines []noticeNow) {
 	for _, block := range blocks {
 		doc, read := docs[block.PageID]
 		if !read {
-			loaded, found, err := loadYgoDoc(app, block.PageID)
+			// A page's text more than the server reads on its own isn't read
+			// either (ygo_document_reach.go).
+			beyond, err := ygoDocumentBeyondReach(app, ygoCollaborationStream, block.PageID)
+			loaded, found := (*crdt.Doc)(nil), false
+			if err == nil && !beyond {
+				loaded, found, err = loadYgoDoc(app, block.PageID)
+			}
 			// dropped read: words of a notice only; unread, the line is shown as it was kept
 			if err != nil || !found {
 				loaded = nil

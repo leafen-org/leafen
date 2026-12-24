@@ -14,8 +14,8 @@
   padding: 52px 0 96px;
   container-type: inline-size;
 }
-/* Slack's column: up to 800 wide, 96 before it and 94 after it; a narrow
-   pane keeps 96 before it and 51 after. */
+/* The column: up to 800 wide, 96 before it and 94 after it; a narrow pane keeps 96 before it and 51
+   after. */
 .m-canvas-page > * {
   flex: none;
   width: min(100% - 190px, 800px);
@@ -27,8 +27,8 @@
     margin-inline: 96px 51px;
   }
 }
-/* The cover, as Slack's: across the whole pane at its very top, 200 high,
-   square-cornered, the title 24 under it. */
+/* The cover: across the whole pane at its very top, 200 high, square-cornered, the title 24 under
+   it. */
 .m-canvas-page > .m-canvas-cover {
   width: 100%;
   height: 200px;
@@ -36,7 +36,7 @@
   object-fit: cover;
   background: var(--m-hover);
 }
-/* Over the title while the pointer is on it, as Slack's: an outlined button. */
+/* Over the title while the pointer is on it: an outlined button. */
 .m-canvas-page > .m-canvas-cover-add {
   display: inline-flex;
   align-self: flex-start;
@@ -80,7 +80,7 @@
 .m-canvas-words blockquote > * + * {
   margin-top: 4px;
 }
-/* Slack's sizes: title 28, headings 22 · 18 · 15, words 15. */
+/* The sizes: title 28, headings 22 · 18 · 15, words 15. */
 .m-canvas-words h1[data-title] {
   margin: 0 0 20px;
   font: 900 28px / 34px var(--m-font);
@@ -99,7 +99,7 @@
 }
 .m-canvas-words .m-blank::before {
   content: attr(data-placeholder);
-  float: left;
+  float: inline-start;
   height: 0;
   color: var(--m-text-faint);
   pointer-events: none;
@@ -107,7 +107,7 @@
 .m-canvas-words ul,
 .m-canvas-words ol {
   margin: 0;
-  padding-left: 26px;
+  padding-inline-start: 26px;
 }
 .m-canvas-words ul {
   list-style: disc;
@@ -117,7 +117,7 @@
 }
 .m-canvas-words ul[data-type="taskList"] {
   list-style: none;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 .m-canvas-words ul[data-type="taskList"] li {
   display: flex;
@@ -136,21 +136,32 @@
   text-decoration: line-through;
 }
 .m-canvas-words blockquote {
-  padding-left: 14px;
-  border-left: 4px solid var(--m-line);
+  padding-inline-start: 14px;
+  border-inline-start: 4px solid var(--m-line);
 }
 .m-canvas-words [data-callout] {
   padding: 14px 16px;
   border-radius: 10px;
   background: var(--m-link-soft);
 }
-.m-canvas-words pre {
+.m-canvas-words pre,
+.m-canvas-words p[data-code] {
   padding: 12px;
   border: 1px solid var(--m-line);
   border-radius: 8px;
   background: var(--m-hover);
   font: 400 13px / 1.5 Monaco, Menlo, Consolas, "Courier New", monospace;
   white-space: pre-wrap;
+}
+.m-canvas-words p[data-code] :is(.m-mention, .m-canvas-emoji) {
+  font: inherit;
+}
+.m-canvas-words .m-canvas-emoji-name,
+.m-canvas-words p[data-code] .m-canvas-emoji-face {
+  display: none;
+}
+.m-canvas-words p[data-code] .m-canvas-emoji-name {
+  display: inline;
 }
 .m-canvas-words :not(pre) > code {
   padding: 2px 4px;
@@ -188,7 +199,7 @@
   min-width: 60px;
   padding: 8px 10px;
   border: 1px solid var(--m-line);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 .m-canvas-words th {
@@ -206,7 +217,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  right: -2px;
+  inset-inline-end: -2px;
   width: 4px;
   background: var(--m-link);
   pointer-events: none;
@@ -214,18 +225,16 @@
 .m-canvas-words.resize-cursor {
   cursor: col-resize;
 }
-/* What someone else just changed, until it is said to be seen. */
-.m-canvas-words .m-canvas-edited {
-  border-radius: 4px;
-  background: var(--m-saved);
-}
 
-/* Words a comment is on: pressed, its thread. */
+/* Words a comment is on: pressed, its thread; lit while that is open. */
 .m-canvas-words .m-canvas-said {
   padding-bottom: 1px;
   border-bottom: 2px solid var(--m-mention-me);
   background: var(--m-choice-yellow);
   cursor: pointer;
+}
+.m-canvas-words .m-canvas-said-rest {
+  background: none;
 }
 
 .m-canvas-words .m-canvas-reacted {
@@ -265,18 +274,6 @@
 .m-canvas-emoji {
   font-size: 1.15em;
 }
-.m-canvas-date > label {
-  position: relative;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--m-hover);
-}
-.m-canvas-date input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
 .m-mention-off {
   opacity: 0.7;
 }
@@ -284,8 +281,9 @@
 /* The ⠿ beside a block. */
 .m-canvas-page > .m-canvas-handle {
   position: absolute;
-  left: max(8px, calc(50% - 360px - 40px));
-  width: 28px;
+  /* Right before the words: its dots 15 from them. */
+  inset-inline-start: max(67px, calc(50% - 428px));
+  width: 24px;
   margin: 0;
 }
 .m-canvas-handle > button {
@@ -298,13 +296,8 @@
 .m-canvas-handle > button:hover {
   background: var(--m-hover);
 }
-.m-canvas-handle > .m-menu {
-  top: 28px;
-  left: 0;
-  min-width: 220px;
-}
 .m-canvas-sub {
-  padding-left: 32px;
+  padding-inline-start: 32px;
 }
 .m-menu-note {
   padding: 8px 16px 4px;
@@ -315,9 +308,9 @@
 /* The bars. */
 .m-canvas-bar {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 20px;
-  left: 0;
+  inset-inline-start: 0;
   /* Not moved by a transform: what closes its menu covers the whole screen. */
   width: max-content;
   margin: 0 auto;
@@ -332,6 +325,11 @@
   box-shadow: 0 4px 12px var(--m-shadow);
 }
 .m-canvas-bar > button:first-child {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
   background: var(--m-send);
   color: var(--m-on-accent);
 }
@@ -350,6 +348,10 @@
   background: var(--m-view);
   box-shadow: 0 4px 12px var(--m-shadow);
 }
+.m-canvas-tools .m-icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 .m-canvas-kind {
   display: inline-flex;
   align-items: center;
@@ -360,34 +362,31 @@
 }
 .m-canvas-tools .m-menu {
   top: 34px;
-  left: 0;
+  inset-inline-start: 0;
 }
 .m-canvas-link {
   display: flex;
-  gap: 6px;
-  padding: 2px;
+  align-items: center;
+  margin: -1px;
+  padding-inline-end: 9px;
 }
 .m-canvas-link input {
-  width: 240px;
+  box-sizing: border-box;
+  width: 255px;
+  height: 38px;
+  margin-inline-end: 8px;
 }
-.m-canvas-insert {
-  position: fixed;
-  width: 260px;
-  max-height: 320px;
-  overflow-y: auto;
+::highlight(m-linking) {
+  color: var(--m-link);
+  text-decoration: underline;
 }
-.m-canvas-insert [aria-selected="true"] {
-  background: var(--m-link);
-  color: var(--m-on-accent);
-}
-
 /* Its comments: how many at a block's right end, and the thread beside it. */
 .m-canvas-talk {
   display: flex;
   align-items: center;
   gap: 4px;
   height: 26px;
-  padding: 0 6px;
+  padding: 0 3px;
   border-radius: 6px;
   color: var(--m-icon);
   font-size: 13px;
@@ -398,36 +397,42 @@
 .m-canvas-talks {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   z-index: 6;
   display: flex;
   flex-direction: column;
   width: min(360px, 100%);
   padding: 16px 20px;
-  border-left: 1px solid var(--m-line);
+  border-inline-start: 1px solid var(--m-line);
   background: var(--m-view);
   box-sizing: border-box;
 }
 /* The canvas goes on beside its comments, not under them. */
 @media (min-width: 768px) {
-  .m-canvas:has(> .m-canvas-talks) > .m-canvas-page {
-    margin-right: 360px;
+  .m-canvas:has(> .m-canvas-talks:not([hidden])) > .m-canvas-page {
+    margin-inline-end: 360px;
   }
-  .m-canvas:has(> .m-canvas-talks) > :is(.m-canvas-bar, .m-canvas-top) {
-    right: 360px;
+  .m-canvas:has(> .m-canvas-talks:not([hidden])) > :is(.m-canvas-bar, .m-canvas-top) {
+    inset-inline-end: 360px;
   }
+}
+.m-canvas-talks[hidden] {
+  display: none;
 }
 .m-canvas-talks .m-dialog-head h2 {
   flex: 1;
   margin: 0;
-  font: 900 18px/26px var(--m-font);
+  font: 900 15px / 22.5px var(--m-font);
 }
 .m-canvas-talks-body {
   flex: 1;
   min-height: 0;
   padding-top: 12px;
   overflow-y: auto;
+}
+.m-canvas-talks-body > .m-talk-quote {
+  margin-block-end: 20px;
 }
 .m-talk-line {
   display: flex;
@@ -438,7 +443,7 @@
   padding: 10px 8px;
   border-radius: 8px;
   color: var(--m-text);
-  text-align: left;
+  text-align: start;
 }
 .m-talk-line:hover {
   background: var(--m-hover-faint);
@@ -458,14 +463,23 @@
   font-style: normal;
 }
 .m-canvas-page > .m-canvas-margin {
+  inset-inline: calc(min(100% - 95px, 50% + 400px) + 8px) auto;
   width: auto;
   margin: 0;
 }
+@container (max-width: 480px) {
+  .m-canvas-page > .m-canvas-margin {
+    inset-inline-start: calc(100% - 47px);
+  }
+}
 .m-menu.m-canvas-names {
   position: fixed;
-  right: auto;
+  inset-inline-end: auto;
   z-index: 41;
   width: 260px;
+}
+.m-menu.m-canvas-names button {
+  justify-content: flex-start;
 }
 .m-canvas-names [aria-selected="true"] {
   background: var(--m-link-soft);

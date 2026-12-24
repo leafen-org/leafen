@@ -123,7 +123,7 @@ func quickCheck(ctx context.Context, path string) ([]string, error) {
 	// What SQLite refuses to read on as damaged, as it opens the file or in the
 	// check, is found as well: past what was found before it, it is all there is
 	// to say.
-	if err != nil && damageError(err) {
+	if err != nil && DamageError(err) {
 		found, err = append(found, err.Error()), nil
 	}
 	if err != nil {
@@ -148,9 +148,9 @@ func foundLines(line string) []string {
 	return found
 }
 
-// damageError says whether SQLite refused a file as damaged, or as not a
+// DamageError says whether SQLite refused a file as damaged, or as not a
 // database at all.
-func damageError(err error) bool {
+func DamageError(err error) bool {
 	var refused *sqlite.Error
 	if !errors.As(err, &refused) {
 		return false

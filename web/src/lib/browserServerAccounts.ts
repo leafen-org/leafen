@@ -1,13 +1,17 @@
-import type { SwitcherList } from "@/authWire.generated";
+import { authErrorCodes, type SwitcherList } from "@/authWire.generated";
 import { loadSession, otherSessions } from "./authSessionStore";
 import { givenKeysFor } from "./givenListKeys";
-import { accountKeysOf, dropHeldKeys, heldAccountKeys, heldKeyOf, heldKeysOf, keepHeldKeys, type AccountKeyEntry } from "./heldAccountKeys";
+import {
+  accountKeysOf, dropHeldKeys, heldAccountKeys, heldKeyOf, heldKeysFor, heldKeysOf, keepHandedKeys, keepHeldKeys, keepReadKey, type AccountKeyEntry,
+  type HeldKey,
+} from "./heldAccountKeys";
 import { ownAccountOn } from "./otherServerAccounts";
 import {
   appOf,
   applyProfileList,
   forgetProfile,
   listProfiles,
+  markProfileList,
   profileAt,
   reachedAt,
   restoreProfile,
@@ -73,13 +77,14 @@ export function accountKeysFor(target: string): AccountKeyEntry[] {
   const ids = new Set([serverProfileId(target), there?.id ?? "", there ? reachedAt(there) : ""].filter(Boolean));
   return [
     ...givenKeysFor(there?.id ?? target).map(({ user, key }) => ({ server: self, user, key })),
-    ...heldAccountKeys().filter((entry) => !ids.has(entry.server) && entry.server !== self),
+    ...heldAccountKeys().filter((entry) => !ids.has(entry.server) && entry.server !== self).map(({ server, user, key }) => ({ server, user, key })),
   ];
 }
 
-// A server's group now shows another of its accounts: its profile reads that one's list, as last read.
+// A server's group now shows another of its accounts: its profile reads that one's list, as last read; one whose key
+// was taken back (no `key`) offers to connect again there.
 function showAccount(server: string, user: string, key: string): void {
-  setProfileListKey(server, key);
+  if (key) setProfileListKey(server, key);
   const account = serverAccountsOf(server).find((known) => known.userId === user);
   if (!account) return;
   applyProfileList(server, {
@@ -87,21 +92,57 @@ function showAccount(server: string, user: string, key: string): void {
     workspaces: account.workspaces.map((item) => ({ ...item, ...(account.unread.includes(item.id) ? { unread: true } : {}) })),
     apps: account.apps,
   });
+  if (!key) markProfileList(server, "unknown");
 }
 
 /**
- * Takes the account keys another server's page handed over, and which
+ * Takes a server's list key the page of the server at `giver` handed over:
+ * its own server's, given to this page, is read with from then on; another's
+ * where this page holds none (heldAccountKeys.ts).
+ */
+export function absorbListKey(server: string, key: string, giver: string): void {
+  const profile = listProfiles().find((known) => known.id === server);
+  if (profile?.listKey && server !== giver) return;
+  // The key its group read with ended; one an earlier build left held for its account ended with it.
+  if (profile?.listState === "unknown") dropShownKey(profile);
+  setProfileListKey(server, key);
+}
+
+/** Forgets the key of the account a server's group shows, as it reads nothing more. */
+export function dropShownKey(profile: ServerProfile): void {
+  const shown = ownAccountOn(profile)?.userId;
+  if (shown) dropHeldKeys(profile.id, (user) => user !== shown);
+}
+
+/** The keys to read the account a server's group shows with, once its profile's reads nothing more. */
+export function otherShownKeys(profile: ServerProfile): string[] {
+  const shown = ownAccountOn(profile)?.userId;
+  return shown ? heldKeysFor(profile.id, shown).filter((key) => key !== profile.listKey) : [];
+}
+
+/** Keeps the key a server's list was just read with for its group and its account. */
+export function keepShownKey(profile: ServerProfile, list: SwitcherList, key: string): void {
+  if (key !== profile.listKey) setProfileListKey(profile.id, key);
+  if (list.account.id) keepReadKey(profile.id, list.account.id, key);
+}
+
+/**
+ * Takes the account keys the page of the server at `giver` handed over, and which
  * accounts are signed in on that server now: those signed out there leave
  * this page's switcher, and a server whose group showed one shows the
  * account used there instead. A list that may leave some out (an earlier
  * build's, cut) tells no sign-out: an account signed out there leaves as its
- * key is refused (refreshHeldAccountsOn).
+ * key is refused (refreshHeldAccountsOn). The key that server gives now for
+ * the account its group shows is the one read with from then on: the one
+ * before may have ended there, as a sign-in ended from another device ends
+ * its keys, and the group is taken up again without asking.
  */
-export function absorbAccountKeys(entries: unknown, signedIn: unknown): void {
+export function absorbAccountKeys(entries: unknown, signedIn: unknown, giver: string): void {
   const self = serverIdentity();
   // Only servers this page lists: one the person took out of it stays out.
   const listed = new Set(listProfiles().map((profile) => profile.id));
-  keepHeldKeys(accountKeysOf(entries).filter((entry) => entry.server !== self && listed.has(entry.server)));
+  const taken = accountKeysOf(entries).filter((entry) => entry.server !== self && listed.has(entry.server));
+  keepHandedKeys(taken, giver);
   const there = signedInOf(signedIn);
   if (!there || there.server === self || !listed.has(there.server)) return;
   const users = new Set(there.users);
@@ -113,28 +154,62 @@ export function absorbAccountKeys(entries: unknown, signedIn: unknown): void {
   if (accounts.some((account) => !stays(account.userId))) {
     keepServerAccountsOf(there.server, accounts.filter((account) => stays(account.userId)));
   }
-  if (profile?.listKey && (!shown || stays(shown.userId))) return;
+  // A group whose list was never read shows the account used there.
+  const own = !shown ? there.active : stays(shown.userId) ? shown.userId : "";
+  const given = own ? taken.find((entry) => entry.server === there.server && entry.user === own)?.key : "";
+  if (profile && given && given !== profile.listKey) setProfileListKey(there.server, given);
+  if (given || (profile?.listKey && (!shown || stays(shown.userId)))) return;
   const next = [there.active, ...there.users].find((user) => heldKeyOf(there.server, user));
   if (next) showAccount(there.server, next, heldKeyOf(there.server, next));
 }
 
-type ListRead = SwitcherList | "gone" | null;
+/**
+ * What a list key a server refused says of its account: "gone", signed out
+ * of that server's own page or closed there, so it leaves every page's
+ * switcher; or "ended", its key taken back otherwise — the person withdrew
+ * it, its login was ended from elsewhere, an administrator turned the account
+ * off — so its group stays and offers to connect again. An account is told
+ * so whether its server's group shows it or it stands beside that one. None
+ * for an answer that is no refusal of the key.
+ */
+export function keyRefused(status: number, body: string): "gone" | "ended" | null {
+  if (status !== 401) return null;
+  try {
+    return (JSON.parse(body) as { error?: { code?: unknown } }).error?.code === authErrorCodes.switcherKeySignedOut ? "gone" : "ended";
+  } catch {
+    return "ended";
+  }
+}
+
+type ListRead = SwitcherList | "gone" | "ended" | null;
 
 async function readWith(profile: ServerProfile, key: string): Promise<ListRead> {
   try {
     const response = await fetch(new URL("/api/leafen/v1/switcher/list", reachedAt(profile)), {
       headers: { authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(LIST_WAIT_MS),
     });
-    if (response.status === 401) return "gone";
+    if (response.status === 401) return keyRefused(response.status, await response.text().catch(() => ""));
     return response.ok ? await response.json() as SwitcherList : null;
   } catch {
     return null;
   }
 }
 
+// Reads an account's list with the key held for it, or with its spare where that one reads nothing more.
+async function readHeld(profile: ServerProfile, entry: HeldKey): Promise<ListRead> {
+  let key = entry.key;
+  let read = await readWith(profile, key);
+  if (entry.spare && (read === "gone" || read === "ended")) {
+    key = entry.spare;
+    read = await readWith(profile, key);
+  }
+  if (read && read !== "gone" && read !== "ended") keepReadKey(profile.id, entry.user, key);
+  return read;
+}
+
 function accountFrom(before: ServerAccount | undefined, userId: string, list: SwitcherList, addedAt: number): ServerAccount {
   return {
-    ...(before ?? { lastPath: "", addedAt }),
+    lastPath: before?.lastPath ?? "", addedAt: before?.addedAt ?? addedAt,
     userId, email: list.account.email, name: list.account.name,
     workspaces: list.workspaces.flatMap((item) => workspaceOf(item) ?? []),
     apps: list.apps.flatMap((app) => appOf(app) ?? []),
@@ -144,38 +219,51 @@ function accountFrom(before: ServerAccount | undefined, userId: string, list: Sw
 
 /**
  * Brings what this page keeps of another server's accounts up to date: the
- * one its profile's key read (`list`), and each other one this page holds a
+ * one its profile's key read (`list`, null where that key reads nothing any
+ * more, its group staying as it was), and each other one this page holds a
  * key of, as its list answers now. One whose list isn't read keeps what it
- * showed; one whose key is taken back leaves the switcher.
+ * showed, and so does one whose key was taken back, offering to connect
+ * again (keyRefused); one signed out or closed there leaves the switcher.
  */
-export async function refreshHeldAccountsOn(profile: ServerProfile, list: SwitcherList): Promise<void> {
-  const own = list.account.id ?? "";
+export async function refreshHeldAccountsOn(profile: ServerProfile, list: SwitcherList | null): Promise<void> {
+  const own = (list ? list.account.id : ownAccountOn(profile)?.userId) ?? "";
   const known = serverAccountsOf(profile.id);
   const held = heldKeysOf(profile.id).filter((entry) => entry.user !== own && entry.key !== profile.listKey);
-  const lists = await Promise.all(held.map((entry) => readWith(profile, entry.key)));
+  const lists = await Promise.all(held.map((entry) => readHeld(profile, entry)));
   const next: ServerAccount[] = [];
-  if (own) next.push(accountFrom(known.find((account) => account.userId === own), own, list, known.length ? Date.now() : profile.addedAt));
+  const before = known.find((account) => account.userId === own);
+  if (own && list) next.push(accountFrom(before, own, list, known.length ? Date.now() : profile.addedAt));
+  else if (before) next.push(before);
   held.forEach((entry, index) => {
     const read = lists[index];
     const before = known.find((account) => account.userId === entry.user);
-    if (read === "gone") dropHeldKeys(profile.id, (user) => user !== entry.user);
-    else if (read) next.push(accountFrom(before, entry.user, read, Date.now() + index + 1));
+    if (read === "gone" || read === "ended") {
+      dropHeldKeys(profile.id, (user) => user !== entry.user);
+      if (before && read === "ended") next.push({ ...before, listEnded: true });
+    } else if (read) next.push(accountFrom(before, entry.user, read, Date.now() + index + 1));
     else if (before) next.push(before);
   });
+  // One whose key was taken back before stays too, until it is connected again, signed out there or taken off the list.
+  next.push(...known.filter((account) => account.listEnded && !next.some((kept) => kept.userId === account.userId)
+    && !held.some((entry) => entry.user === account.userId)));
   next.sort((left, right) => left.addedAt - right.addedAt);
   if (JSON.stringify(next) !== JSON.stringify(known)) keepServerAccountsOf(profile.id, next);
+  // The key ended before its account was ever read: the group shows one that reads.
+  const first = list || own ? undefined : next.find((account) => heldKeyOf(profile.id, account.userId));
+  if (first) showAccount(profile.id, first.userId, heldKeyOf(profile.id, first.userId));
 }
 
-/** The key a sign-out there goes with: the account's own, or the profile's where it is the account its group shows. */
-export function signOutKeyOf(server: string, user = ""): string {
+/** The keys a sign-out there may go with, in turn: the account's own, and the profile's where it is the account its group shows. */
+export function signOutKeysOf(server: string, user = ""): string[] {
   const profile = listProfiles().find((known) => known.id === server);
-  if (!user) return profile?.listKey ?? "";
-  const own = profile ? ownAccountOn(profile) : undefined;
-  return heldKeyOf(server, user) || (own?.userId === user ? profile?.listKey ?? "" : "");
+  const shown = profile ? ownAccountOn(profile)?.userId ?? "" : "";
+  const group = profile?.listKey && (!user || user === shown) ? [profile.listKey] : [];
+  const held = heldKeysFor(server, user || shown);
+  return [...new Set(user ? [...held, ...group] : [...group, ...held])];
 }
 
 /** What a sign-out took from this page's switcher, put back if that server refuses it. */
-export type LeftAccount = { server: string; profile?: ServerProfile; accounts: ServerAccount[]; held: AccountKeyEntry[] };
+export type LeftAccount = { server: string; profile?: ServerProfile; accounts: ServerAccount[]; held: HeldKey[] };
 
 /**
  * Takes an account of another server out of this page's switcher as the
@@ -195,7 +283,7 @@ export function leaveAccountOn(server: string, user = ""): LeftAccount {
   }
   // Another account leaves its own group; the group's own gives way to the next, or the server leaves with it.
   if (user && shown?.userId !== user) return left;
-  const next = leaving ? rest.find((account) => heldKeyOf(server, account.userId)) : undefined;
+  const next = leaving ? rest.find((account) => heldKeyOf(server, account.userId)) ?? rest.find((account) => account.listEnded) : undefined;
   if (next) showAccount(server, next.userId, heldKeyOf(server, next.userId));
   else {
     dropHeldKeys(server);

@@ -14,7 +14,9 @@ import { sidebarPickerSearchFirst, useSidebarPickerOpened, type SidebarPickerSea
 import { styles } from "./sidebarStyles";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { Backdrop } from "@/lib/overlayLayer";
+import { menuParted, type MenuLine } from "@/lib/menuOrder";
 import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
+import { appReadsFromRight } from "@/lib/textDirection";
 
 export type SidebarMenuChoice = {
   key: string; label: string; icon?: ReactNode; checked?: boolean; disabled?: boolean;
@@ -47,6 +49,12 @@ export type SidebarMenuRow = {
   /** A quiet word right after the label, set off by a dash. */
   note?: string;
 };
+/** A row named by its line among the menus' (menuOrder), which places it. */
+export type SidebarOrderedRow = SidebarMenuRow & { key: MenuLine };
+/** Rows as the sidebar's own menus list them, a section's, a shortcut's, a teamspace's: the menus' order, a line between the parts. */
+export function sidebarRowsInOrder(rows: readonly SidebarOrderedRow[]): SidebarOrderedRow[] {
+  return menuParted("section", rows, (row) => row.key, (row, separatorBefore) => ({ ...row, separatorBefore }));
+}
 /** Where a submenu opens beside its row; `byKeys`, opened from the keyboard rather than by the pointer. */
 export type SidebarBesidePlace = { main: RefObject<HTMLDivElement | null>; trigger: RefObject<HTMLButtonElement | null>; back(): void; byKeys: boolean };
 
@@ -89,7 +97,7 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
    * on a row's line once no row is left (without it the menu ends under its search);
    * `clears`, "입력 값 지우기" at the field's end while it holds words (a page search's). */
   search?: { label: string; query: string; onQuery(query: string): void; empty?: string; clears?: boolean };
-  /** How far left of the button the menu starts, so "더 보기" lines its rows' icons up with the button's. */
+  /** How far before the button's start the menu starts, so "더 보기" lines its rows' icons up with the button's. */
   shift?: number;
   /** How far from the button it opens: 4px, as the menus; its "더 보기" stands 6px over it. */
   gap?: number;
@@ -111,11 +119,14 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
     if (pressedAt) return placeAtPoint(pressedAt, size, viewport, { cap });
     const at = popoverRectOf(button.current)!;
     // In a window (the settings window's tables) the menu stays inside it:
-    // where it would run past the window's right edge it ends at the
-    // button's right instead, as that window's other menus do.
+    // where it would run past the window's far edge it ends at the
+    // button's end instead, as that window's other menus do.
     const holder = button.current?.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]')?.getBoundingClientRect();
-    const align = !pastWindow && holder && at.left - shift + size.width > holder.right - 8 ? "end" : "start";
-    return placeAround({ ...at, left: at.left - shift, right: at.right - (align === "end" ? 0 : shift) }, size, viewport, { gap, align, cap });
+    const rtl = appReadsFromRight();
+    const past = holder && (rtl ? at.right + shift - size.width < holder.left + 8 : at.left - shift + size.width > holder.right - 8);
+    const align = !pastWindow && past ? "end" : "start", ends = align === "end" ? 0 : shift;
+    return placeAround({ ...at, ...(rtl ? { left: at.left + ends, right: at.right + shift } : { left: at.left - shift, right: at.right - ends }) },
+      size, viewport, { gap, align, cap });
   }, [gap, pastWindow, pressedAt, searching], undefined, { kind: "menu", restoreFocus: false, modalOwned: () => [shade.current] });
   // The open menu takes focus, so what is typed goes to it
   // and not to the page behind (2026-10-16: typing with the new-page menu open

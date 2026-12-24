@@ -72,7 +72,7 @@ func mcpPlaceDiscussions(app core.App, room string, roots []commentRecord) mcpDi
 			ids = nil
 		}
 		// dropped read: places discussions in the text only; unread, they are listed without their places
-		if document, found, err := loadYgoDoc(app, room); err == nil && found {
+		if document, found, err := readPageText(app, room); err == nil && found {
 			for _, id := range ids {
 				for _, part := range document.GetText(ygoBlockTextRootPrefix + id).ToDelta() {
 					threads, _ := part.Attributes["commentId"].(string)

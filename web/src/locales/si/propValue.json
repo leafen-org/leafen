@@ -1,7 +1,7 @@
 {
   "relationLoading": "සම්බන්ධතා අයිතම පූරණය වෙමින්",
-  "relationUnavailable": "සම්බන්ධතා අයිතම නොමැත",
-  "unavailable": "නොමැත",
+  "relationUnavailable": "සම්බන්ධතා අයිතම ලබා ගත නොහැක",
+  "unavailable": "ලබා ගත නොහැක",
   "checkbox": {
     "checked": "සලකුණු කළ",
     "unchecked": "සලකුණු නොකළ"

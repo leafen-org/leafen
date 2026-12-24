@@ -9,9 +9,9 @@ import {
   addInternalConnectionSigningKey, revokeInternalConnectionSigningKey, type InternalConnection,
 } from "@/lib/internalConnections";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import dialogStyles from "@/components/settings/DeveloperSettings.module.css";
+import { connectionErrorMessage } from "./connectionRefusal";
 import { NewMark } from "./InternalConnectionTokenCard";
 import styles from "./DeveloperTools.module.css";
 import own from "./InternalConnection.module.css";
@@ -41,7 +41,7 @@ export function InternalConnectionSigningKeys({ session, workspaceId, connection
     try {
       onConnection(await revokeInternalConnectionSigningKey(session, workspaceId, connection.id, id));
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("appFailed")));
+      setError(connectionErrorMessage(failure, t));
     }
   }
   return (
@@ -105,7 +105,7 @@ function SigningKeyDialog({ session, workspaceId, connection, onAdded, onClose }
       onAdded(await addInternalConnectionSigningKey(session, workspaceId, connection.id, publicKey.trim(), keyId.trim()));
       onClose();
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("appFailed")));
+      setError(connectionErrorMessage(failure, t));
     } finally {
       setBusy(false);
     }

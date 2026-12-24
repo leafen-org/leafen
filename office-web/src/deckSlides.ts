@@ -15,7 +15,7 @@ const resolved = (folder: string, target: string) => {
   return path.join("/");
 };
 
-/** The slides a show has, by their places in the file from 0: all but those hidden in it (skipped, as the original says). */
+/** The slides a show has, by their places in the file from 0: all but those hidden in it (skipped). */
 export async function slidesShown(bytes: Uint8Array): Promise<number[]> {
   const entries = new Map((entriesOf(bytes) ?? []).map((entry) => [entry.name, entry]));
   const part = async (name: string) => {

@@ -49,12 +49,12 @@ func scheduleWikiMutationFailure(
 		}).Execute()
 		return true, err
 	}
-	return true, turnWikiMutationToCleaning(app, jobID, reference)
+	return true, turnWikiMutationToCleaning(app, jobID, jobStoppedCode(applyErr, errorCodeWikiConflict), reference)
 }
 
 // turnWikiMutationToCleaning has a wiki change going forward begin taking
-// back what it did.
-func turnWikiMutationToCleaning(app core.App, jobID, reference string) error {
+// back what it did, saying why with code.
+func turnWikiMutationToCleaning(app core.App, jobID, code, reference string) error {
 	return app.RunInTransaction(func(txApp core.App) error {
 		detail, err := loadWikiMutationByID(txApp, jobID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && detail.Status != durableJobStatusQueued) {
@@ -70,7 +70,7 @@ func turnWikiMutationToCleaning(app core.App, jobID, reference string) error {
 				[[revision]]=[[revision]]+1,[[updated_at]]={:now}
 			WHERE [[job_id]]={:jobId} AND [[phase]] NOT IN ('completed','failed')
 		`).Bind(dbx.Params{
-			"errorCode": errorCodeWikiConflict, "now": now, "jobId": jobID,
+			"errorCode": code, "now": now, "jobId": jobID,
 		}).Execute(); err != nil {
 			return err
 		}
@@ -81,7 +81,7 @@ func turnWikiMutationToCleaning(app core.App, jobID, reference string) error {
 				[[not_before]]={:now},[[updated]]={:now}
 			WHERE [[id]]={:jobId} AND [[status]]='queued'
 		`).Bind(dbx.Params{
-			"errorCode": errorCodeWikiConflict, "reference": reference,
+			"errorCode": code, "reference": reference,
 			"now": now, "jobId": jobID,
 		}).Execute()
 		return err

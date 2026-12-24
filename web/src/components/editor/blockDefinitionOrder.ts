@@ -2,7 +2,8 @@ import { blockSpec, isBlockType } from "@/lib/blockSemantics";
 import type { BlockType } from "@/lib/types";
 import { BLOCK_DEFS, blockDefKey, type BlockDef } from "./blockDefinitions";
 
-// The slash menu's order, group by group. The items
+// The order a search in "/" lists equal matches in, group by group; untyped, the
+// menu stands in its parts (slashMenuParts). The items
 // that act on the line (slashCommandDefinitions) keep their own order after
 // these.
 const SLASH_ORDER_KEYS = [
@@ -84,6 +85,8 @@ const SLASH_ORDER_KEYS = [
   "embed_codepen",
   "embed_replit",
 ] as const;
+/** A block "/" makes, by its key. */
+export type SlashOrderKey = typeof SLASH_ORDER_KEYS[number];
 
 const SLASH_ORDER = new Map<string, number>(
   SLASH_ORDER_KEYS.map((key, index) => [key, index])

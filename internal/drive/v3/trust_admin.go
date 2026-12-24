@@ -30,7 +30,7 @@ func (api *API) trustRoutes(handle func(string, func(http.ResponseWriter, *http.
 func (api *API) listTrust(response http.ResponseWriter, request *http.Request, _ member) {
 	rules, on, err := api.trustRules(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, trustRulesWire{Enabled: on, Rules: rules})
@@ -63,7 +63,7 @@ func (api *API) saveTrust(response http.ResponseWriter, request *http.Request, _
 	ctx := request.Context()
 	rules, on, err := api.trustRules(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if !on {
@@ -160,7 +160,7 @@ func (api *API) turnTrust(response http.ResponseWriter, request *http.Request, p
 		}
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.listTrust(response, request, person)
@@ -218,9 +218,9 @@ func (api *API) trustOfSettings(ctx context.Context, names map[string]string) ([
 		}
 	}
 	rules := []*trustRule{
-		{Standard: "INSIDE", Name: "[Default] Users in my organization can share and receive within the organization", State: ruleActive, Scope: protectionScope{Everyone: true},
+		{Standard: "INSIDE", Name: "[Default] Sharing and receiving inside my organization", State: ruleActive, Scope: protectionScope{Everyone: true},
 			Sharing: true, Receiving: true, Conditions: []trustCondition{{Type: trustOrganization}}, Action: trustAllows},
-		{Standard: "ACCOUNTS", Name: "[Default] Users in my organization can share with anyone who has an account", State: ruleInactive, Scope: protectionScope{Everyone: true},
+		{Standard: "ACCOUNTS", Name: "[Default] Sharing from my organization to anyone with an account", State: ruleInactive, Scope: protectionScope{Everyone: true},
 			Sharing: true, Receiving: true, Conditions: []trustCondition{{Type: trustAccounts, Visitors: true}}, Action: trustAllows},
 	}
 	rules = append(rules, trustOfValues(names, "", everyone, top)...)
@@ -294,7 +294,7 @@ func trustOfValues(names map[string]string, place string, scope protectionScope,
 	return rules
 }
 
-// trustConditionsMost is how many conditions a rule has, as Google's.
+// trustConditionsMost is how many conditions a rule has.
 const trustConditionsMost = 150
 
 // checkTrust says what is wrong with a rule as it is sent.

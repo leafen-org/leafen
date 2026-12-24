@@ -1,16 +1,16 @@
 // A small menu at a point, or under the button that opened it (`under`) with their middles
-// in line, as the original's: above it where there is no room below. Closed by a press
-// outside it or Escape.
+// in line: above it where there is no room below. Closed by a press outside it or Escape.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CheckIcon } from "@leafen/shared-web/icons";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 
 /**
  * `why` says, under a line that is off, what turned it off; a `toggle` line is turned on and off by a switch at its end,
- * as the original's, `checked` saying which, and tells it when its pointer rests on it.
+ * `checked` saying which, and tells it when its pointer rests on it.
  */
 export type MenuItem = { label: string; onSelect: () => void; icon?: ReactNode; checked?: boolean; toggle?: boolean; disabled?: boolean; why?: string } | "separator";
 
-/** `look` names the menu's own: a file's ("files") is the original's 242 wide with its marks 24. */
+/** `look` names the menu's own: a file's ("files") is 242 wide with its marks 24. */
 export function Menu({ items, x = 0, y = 0, under, look, onClose }: { items: MenuItem[]; x?: number; y?: number; under?: DOMRect; look?: "files"; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -27,13 +27,13 @@ export function Menu({ items, x = 0, y = 0, under, look, onClose }: { items: Men
     };
   }, [onClose]);
   // Kept in the window, a little in from its edges.
-  const [place, setPlace] = useState({ left: under?.left ?? x, top: under ? under.bottom + 4 : y });
+  const [place, setPlace] = useState({ insetInlineStart: under ? sidesOf(under).start : fromStart(x), top: under ? under.bottom + 4 : y });
   useLayoutEffect(() => {
     const { offsetWidth: width = 0, offsetHeight: height = 0 } = box.current ?? {};
     const below = under ? under.bottom + 4 : y;
     const top = under && below + height > window.innerHeight - 8 && under.top - 4 - height >= 8 ? under.top - 4 - height : below;
-    const left = under ? (under.left + under.right - width) / 2 : x;
-    setPlace({ left: Math.max(8, Math.min(left, window.innerWidth - width - 8)), top: Math.max(8, Math.min(top, window.innerHeight - height - 8)) });
+    const start = under ? (sidesOf(under).start + sidesOf(under).end - width) / 2 : fromStart(x);
+    setPlace({ insetInlineStart: Math.max(8, Math.min(start, window.innerWidth - width - 8)), top: Math.max(8, Math.min(top, window.innerHeight - height - 8)) });
   }, [x, y, under, items.length]);
   // A menu of plain lines leaves no room for ticks and pictures.
   const marked = items.some((item) => item !== "separator" && ((item.checked !== undefined && !item.toggle) || item.icon));

@@ -56,6 +56,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("DELETE", "/admin/backups/schedule/restore", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/backups/schedule/restore", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/backups/schedule/restore/undo", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
+	userKeyRoute("DELETE", "/admin/backups/schedule/restore/kept/{folder}", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/backups/schedule/restore/service", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/backups/schedule/run", userKeyScopeAdmin, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/admin/backups/{jobId}/cancel", userKeyScopeAdmin, userKeyPlacePerson, ""),
@@ -253,7 +254,10 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/workspaces/{workspaceId}/file-usage-report", userKeyScopeRead, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/guests/remove", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").askedWhereItActs(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/apply", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/openings", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/scan", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/waits", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/left-people/pages", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imports", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").reaching("parentPageId", "teamspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imports/archive", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imports/bundle-sources", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId").neverApps().reaching("stagingWorkspaceId"),
@@ -399,6 +403,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST DELETE", "/workspaces/{workspaceId}/move-in", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/move-out/check", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/move-out", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/move-out/where", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	// Passing an item to someone, as its menu's Send does: a person property
 	// filled, the word left as a comment, a share where they can't open it,
 	// and the task in a database of the item's workspace.

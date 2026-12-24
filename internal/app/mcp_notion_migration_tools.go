@@ -37,7 +37,7 @@ type leafenMCPNotionMigrationSourcesInput struct {
 	ConnectionID string `json:"connection_id,omitempty" jsonschema:"A Notion connection from the list: its pages and databases to choose roots from"`
 	Cursor       string `json:"start_cursor,omitempty" jsonschema:"next_cursor from the last call, for the next connections or roots"`
 	Query        string `json:"query,omitempty" jsonschema:"Words in the title of a Notion page or database to find at any depth; without them the roots are what the connection reaches at the top"`
-	WaitSeconds  int    `json:"wait_seconds,omitzero" jsonschema:"Without connection_id while there is no connection yet, only when the person puts the token in Leafen's import screen instead of pasting it here: wait up to this many seconds (at most 45), answering as soon as one is there; in the Leafen app, the app opens that screen in their browser, logged in"`
+	WaitSeconds  int    `json:"wait_seconds,omitzero" jsonschema:"Without connection_id while there is no connection yet, only when the person puts the token in Leafen's import screen instead of pasting it here: wait up to this many seconds (at most 45), answering as soon as one is there; in the Leafen app, the app opens that screen in a tab of its window, logged in"`
 }
 
 type leafenMCPNotionConnection struct {
@@ -219,6 +219,8 @@ type leafenMCPNotionMigrationRunInput struct {
 	PlanRevision int    `json:"plan_revision" jsonschema:"The plan revision the person agreed to, from leafen_notion_migration_plan"`
 	Resume       bool   `json:"resume,omitzero" jsonschema:"After a run stopped: go on from the step it stopped at instead of reading all of Notion again"`
 	SecondCopy   bool   `json:"second_copy,omitzero" jsonschema:"Only when the person chose a second, separate copy of what another move of theirs brought here"`
+	// The pages and databases a run after the first takes too (notion_migration_added_roots.go).
+	AddRoots []leafenMCPNotionMigrationRoot `json:"add_roots,omitempty" jsonschema:"For a run after the first: more pages and databases to move with it, beside the migration's own roots, as leafen_notion_migration_start takes them, each with its title, as no scan reads it"`
 }
 
 func registerMCPNotionMigrationRunTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
@@ -238,7 +240,8 @@ func registerMCPNotionMigrationRunTools(server *mcp.Server, app core.App, readOn
 			migration, err = resumeNotionMigrationRun(ctx, app, authority.owner(), workspace.WorkspaceID, input.MigrationID)
 		} else {
 			migration, err = runNotionMigration(ctx, app, authority.owner(), workspace.WorkspaceID, input.MigrationID,
-				notionMigrationRunInput{RequestID: mcpCallSeed(), PlanRevision: input.PlanRevision, SecondCopy: input.SecondCopy})
+				notionMigrationRunInput{RequestID: mcpCallSeed(), PlanRevision: input.PlanRevision, SecondCopy: input.SecondCopy,
+					AddRoots: notionMigrationRootsNamed(input.AddRoots)})
 		}
 		switch {
 		case errors.Is(err, errNotionMigrationNothingToResume):
@@ -394,28 +397,7 @@ func listMCPNotionMigrationSources(
 		reason := notionProviderFailureReason(err, client.admission.askedToWaitSince(connection.ID, started))
 		return nil, leafenMCPNotionMigrationSourcesOutput{}, fmt.Errorf("%w: %s", errMCPToolFailed, reason)
 	}
-	next := "These are what the connection reaches at the top, the pages the person gave it in Notion: leafen_notion_migration_start takes all of them, and the one confirmation later names what moves. " +
-		"When the person named only some pages or databases, those are the roots instead, which a query finds at any depth: the scan reads only them, and the page above them doesn't come, nor its body."
-	query := strings.TrimSpace(input.Query)
-	switch {
-	case notionScopeUnmatched(scope.Items, query) || query != "" && input.Cursor == "" && len(scope.Items) == 0:
-		// None, or other pages of the person's, none named: why, and the ways
-		// on (notion_import_scope_query.go).
-		scope.Items = nil
-		next = notionScopeUnmatchedNext
-	case query != "" && len(scope.Items) == 0:
-		next = "No title holds these words in what this call read."
-	case query != "" || input.Cursor != "":
-		next = "These match the query at any depth. Start leafen_notion_migration_start with the ones the person named."
-	}
-	// A search reads Notion's results to their end, or as far as one answer
-	// may (searchRootsMatching): what is left may hold no matching title.
-	if scope.HasMore && query != "" {
-		next += " Notion's search goes on past what this call read, its results holding other titles too: call again with the same query " +
-			"and start_cursor set to next_cursor to read on; it gives only titles holding the words, maybe none."
-	} else if scope.HasMore {
-		next = "More follow: call again with start_cursor set to next_cursor, or choose from these."
-	}
+	next := notionScopeSourcesNext(&scope, strings.TrimSpace(input.Query), strings.TrimSpace(input.Cursor))
 	// No stage of a move goes yet: the scan's line comes with start's answer,
 	// as the scan starts (notionMigrationStageLineIn).
 	return nil, leafenMCPNotionMigrationSourcesOutput{Roots: notionMigrationRootsShown(scope.Items), NextCursor: scope.NextCursor,

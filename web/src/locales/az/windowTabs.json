@@ -7,12 +7,12 @@
   "noneFound": "Uyğun tab yoxdur",
   "pin": "Bərkit",
   "unpin": "Bərkitməni ləğv et",
-  "duplicate": "Dublikat et",
+  "duplicate": "Dublikat yarat",
   "openOnWeb": "Vebdə aç",
   "close": "Bağla",
   "closeOthers": "Bütün digər tabları bağla",
   "reopen": "Bağlanmış tabı yenidən aç",
-  "closeName": "{{name}} bağla",
+  "closeName": "Bağla: {{name}}",
   "menuOf": "{{name}} tabının menyusu",
   "pinnedName": "{{name}}, bərkidilib",
   "saving": "Yadda saxlanılır",
@@ -25,7 +25,7 @@
     "keep": "Açıq saxla",
     "call": {
       "title": "Zəngdəsiniz",
-      "detail": "Vərəqi bağlasanız, zəng bitər.",
+      "detail": "Tabı bağlasanız, zəng bitəcək.",
       "close": "Bitir və bağla"
     },
     "upload": {
@@ -35,13 +35,13 @@
     },
     "unsaved": {
       "title": "Burada nəsə yadda saxlanmayıb",
-      "detail": "Vərəqi bağlasanız, itəcək.",
-      "close": "Sil və bağla"
+      "detail": "Tabı bağlasanız, itəcək.",
+      "close": "Yadda saxlamadan bağla"
     },
     "ending": {
       "title": "Burada nəsə yadda saxlanmayıb",
       "detail": "Tətbiqdən çıxsanız, itəcək.",
-      "close": "Sil və çıx"
+      "close": "Yadda saxlamadan çıx"
     }
   }
 }

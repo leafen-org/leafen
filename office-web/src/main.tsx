@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { watchServiceAppFiles } from "@leafen/shared-web/appFiles";
 import "@leafen/shared-web/tabKeyNamed";
+import "@leafen/shared-web/typingKept";
 import { sayNewBuild } from "@leafen/shared-web/newBuildCard";
 import { sayWhoseSignIn } from "@leafen/shared-web/signedInByLink";
 import { ScreenFault } from "@leafen/shared-web/reportIssue";
@@ -9,8 +10,13 @@ import { copyTextWith } from "@leafen/shared-web/copyText";
 import { loadPublishedAddress } from "@leafen/shared-web/serverOrigin";
 import { loadSession, signInsRead } from "@leafen/shared-web/authSessionStore";
 import { answersTabRests } from "@leafen/shared-web/tabRest";
+import { watchOverflowTitles } from "@leafen/shared-web/overflowTitles";
 // The office's own styles before the screens' (App's): a screen's rule that says otherwise for its part, at a phone's
 // width or where its head is narrow, comes after the rule it changes, as each was written to.
+import "@leafen/shared-web/readingSides.css";
+import "@leafen/shared-web/boxWords.css";
+import "@leafen/shared-web/choiceMarks";
+import "./own-words.css";
 import "./styles-palette.css";
 import "./styles.css";
 import "./drawer.css";
@@ -20,6 +26,7 @@ import "./home-list.css";
 import "./home-bars.css";
 import "./open-file.css";
 import "./copy.css";
+import "./editor-dialogs.css";
 import "./motion.css";
 import { App, signInAnew } from "./App";
 // Printed, last: what the screens' sheets show on the screen they don't show on paper.
@@ -36,8 +43,10 @@ sayNewBuild(import.meta.env.BASE_URL);
 // What is copied goes the one way (shared-web copyText), and links others open are made at the server's public address.
 copyTextWith({ hint: () => t("copy.byHand") });
 void loadPublishedAddress();
-// Dialogs, toasts and the home's drawer play their way out as the original's (motion.ts).
+// Dialogs, toasts and the home's drawer play their way out (motion.ts).
 watchLeaving();
+// A name or a line cut short says the whole of itself as the pointer rests on it.
+watchOverflowTitles();
 // Its tab in the Leafen app's window may rest while nothing here waits to be saved.
 answersTabRests();
 // The keys go back to the document, or to the button pressed, once what was over the page goes (keysBack.ts).

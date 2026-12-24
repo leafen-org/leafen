@@ -2,15 +2,15 @@
   "title": "Invia",
   "untitled": "Senza titolo",
   "to": "Invia a",
-  "search": "Cerca utenti",
+  "search": "Cerca persone",
   "property": "Proprietà da assegnare",
-  "none": "Nessuna persona trovata",
+  "none": "Nessuna persona",
   "loadFailed": "Impossibile caricare le persone a cui inviare",
   "message": "Messaggio",
   "send": "Invia",
   "sent": "Inviato a {{name}}",
   "sendFailed": "Impossibile inviare. Riprova.",
-  "cantSee": "Impossibile aprire",
+  "cantSee": "Non può aprirlo",
   "willShare": "Se lo invii, lo condividi con {{name}}",
   "cantShare": "{{name}} non può aprire questo elemento e solo chi ha accesso completo può condividerlo. Chiedi a chi ha accesso completo di condividerlo."
 }

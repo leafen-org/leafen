@@ -5,7 +5,7 @@ import "testing"
 // A message keeps the rich text blocks it was sent with and answers them
 // in its history; with blocks and no text its text is their words. An edit
 // without blocks keeps them, an empty array removes them, and blocks that
-// aren't Slack's array of typed objects are refused.
+// aren't an array of typed objects are refused.
 func TestRichTextBlocks(t *testing.T) {
 	routes := server(t)
 	const admin = "admin00000000001"

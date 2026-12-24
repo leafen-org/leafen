@@ -6,6 +6,7 @@ import { nativeNotionImportErrorCodes } from "@/notionImportWire.generated";
 import { databaseAutomationErrorCodes } from "@/databaseAutomationWire.generated";
 import { organizationErrorCodes } from "@/organizationWire.generated";
 import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
+import { pageHistoryErrorCodes } from "@/pageHistoryWire.generated";
 import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
 import { limitWithWait } from "./retryWait";
 import { isRefusedForNow } from "./serverBusy";
@@ -14,10 +15,12 @@ import { isDiagnosticReference, messageWithDiagnosticReference } from "./diagnos
 import { isSignedOutResponse } from "@/lib/signedOutResponse";
 import { isPageBusyRefusal, pageBusyNoticeKey } from "./pageBusy";
 import { optionRefusalText } from "./productErrorOptionMeaning";
+import { databaseSourcesRefusalText } from "./databaseSourcesRefusal";
 import { heldRefusalText } from "./productErrorHeldMeaning";
 import { serverDiskRefusalText } from "./serverDiskRefusal";
 import { errorField } from "./errorField";
 import { dlpRuleRefusal } from "./dlpRuleRefusal";
+import { joinSentences } from "./sentenceGap";
 
 // Well-known backend error messages (thrown as plain Errors by
 // backend/functions/workspace-mutation.ts and collaboration-mutation.ts)
@@ -48,6 +51,8 @@ const KNOWN_BACKEND_ERROR_KEYS: Record<string, string> = {
 // settingsErrors:backend, or another catalog's with its name before ":".
 const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   LEAFEN_MCP_CONNECTION_CAPACITY: "mcpConnectionsFull",
+  // The page is the version's already: said, not that the restore failed.
+  [pageHistoryErrorCodes.restoredInPart]: "updatesPanel:versions.restoredInPart",
   // An organization group's name another of its groups has, a SCIM one too, and a workspace group's another of its groups has.
   LEAFEN_ORGANIZATION_SETTINGS_GROUP_CONFLICT: "groupNameTaken",
   LEAFEN_WORKSPACE_GROUP_NAME_TAKEN: "groupNameTaken",
@@ -112,6 +117,10 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   [databaseAutomationErrorCodes.emailOff]: "automationEmailOff",
   // Who is an administrator, and the owner's own account, are the server owner's (internal/app/administrator_account_role.go).
   LEAFEN_ADMINISTRATOR_SERVER_OWNER_ONLY: "serverOwnerOnly",
+  LEAFEN_ADMINISTRATOR_WORKSPACE_NOT_FOUND: "serviceWorkspaceGone",
+  LEAFEN_ADMINISTRATOR_WORKSPACE_HEIR_REFUSED: "serviceWorkspaceHeir",
+  LEAFEN_ADMINISTRATOR_WORKSPACE_OTHER_HEIRS: "serviceWorkspaceOthers",
+  LEAFEN_REAUTH_REQUIRED: "reauthRequired",
   LEAFEN_ADMINISTRATOR_ACCOUNT_SERVER_OWNER: "serverOwnerAccount",
   LEAFEN_ADMINISTRATOR_SERVER_OWNER_NEEDS_ADMINISTRATOR: "serverOwnerNeedsAdministrator",
 };
@@ -188,6 +197,9 @@ function knownErrorText(error: unknown, readsAgain = false): string | null {
   // A refused change of a column's options says why, as the product's errors say it.
   const optionRefusal = optionRefusalText(code);
   if (optionRefusal) return optionRefusal;
+  // A source moved to a database that takes none of its own says where it can go instead.
+  const sources = databaseSourcesRefusalText(code);
+  if (sources) return sources;
   // What it changes is in the trash or locked: restore or unlock it, then try again (productErrorHeldMeaning.ts).
   const held = heldRefusalText(code);
   if (held) return held;
@@ -249,9 +261,11 @@ export function settingsNoAnswerText(error: unknown, t: TFunction = i18next.t, r
 
 /**
  * userErrorText with the diagnostic reference only for a failure no one
- * foresaw: no answer, a server fault, a refusal with no known reason. A
- * refusal the server answered with one (a policy, a right, a value) reads as
- * that reason alone, as the product's error presentation does (2026-11-05).
+ * foresaw: a server fault, a refusal with no known reason. A refusal the
+ * server answered with one (a policy, a right, a value) reads as that reason
+ * alone, as the product's error presentation does (2026-11-05), and so does a
+ * request that never reached the server, whose log holds nothing to look up
+ * by it (2026-12-22: the teamspaces' settings alone said one).
  */
 export function userFailureText(
   error: unknown,
@@ -267,7 +281,7 @@ export function userFailureText(
   // A change whose outcome isn't known is no failure to look up: it says so
   // in the secondary colour, which only its own words carry (2026-11-06: a
   // teamspace's said it in red with a reference).
-  const foreseen = isUncertainWrite(error) || (status !== undefined && status < 500 && knownErrorText(error) !== null);
+  const foreseen = isUncertainWrite(error) || isServerUnreachable(error) || (status !== undefined && status < 500 && knownErrorText(error) !== null);
   if (!isDiagnosticReference(reference) || foreseen) return text;
   return messageWithDiagnosticReference(text, reference, referenceLabel);
 }
@@ -286,7 +300,7 @@ export function userFailureText(
 export function dlpWriteRefusal(error: unknown): string | null {
   if (errorField(error, "code") !== enterpriseDLPErrorCodes.policyBlocked) return null;
   return dlpRuleRefusal(error)
-    ?? `${i18next.t("productErrors:meanings.organizationDlpBlocksOperation")} ${i18next.t("productErrors:meanings.takeOutTermOrAskAboutDlp")}`;
+    ?? joinSentences([i18next.t("productErrors:meanings.organizationDlpBlocksOperation"), i18next.t("productErrors:meanings.takeOutTermOrAskAboutDlp")]);
 }
 
 

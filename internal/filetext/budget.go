@@ -30,6 +30,9 @@ type textCollector struct {
 	builder strings.Builder
 	runes   int
 	cut     bool
+	// most is how many characters are kept where that is fewer than
+	// MaxRunes, as of what a ZIP holds.
+	most int
 	// decoded counts what the readers took in; deadline is when reading
 	// gives up; over says the budget ran out.
 	decoded  int64
@@ -64,7 +67,7 @@ func (collector *textCollector) add(text string) {
 			collector.builder.WriteByte('\n')
 			collector.runes++
 		}
-		if room := MaxRunes - collector.runes; utf8.RuneCountInString(line) > room {
+		if room := collector.limit() - collector.runes; utf8.RuneCountInString(line) > room {
 			line = string([]rune(line)[:room])
 			collector.cut = true
 		}
@@ -73,7 +76,14 @@ func (collector *textCollector) add(text string) {
 	}
 }
 
-func (collector *textCollector) full() bool { return collector.runes >= MaxRunes }
+func (collector *textCollector) full() bool { return collector.runes >= collector.limit() }
+
+func (collector *textCollector) limit() int {
+	if collector.most > 0 {
+		return collector.most
+	}
+	return MaxRunes
+}
 
 func (collector *textCollector) String() string { return collector.builder.String() }
 

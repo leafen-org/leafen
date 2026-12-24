@@ -1,5 +1,5 @@
 {
-  "phoneLinkedView": "लिंक केलेले व्ह्यू",
+  "phoneLinkedView": "लिंक केलेले दृश्य",
   "blockCommands": "ब्लॉक कमांड्स",
   "closeBlockCommands": "ब्लॉक कमांड्स बंद करा",
   "closeMenu": "मेनू बंद करा",
@@ -11,7 +11,7 @@
     "Inline": "इनलाइन",
     "Embed": "एम्बेड",
     "Import": "आयात",
-    "TurnInto": "मध्ये रूपांतरित करा",
+    "TurnInto": "यामध्ये बदला",
     "Actions": "क्रिया",
     "TextColor": "मजकूर रंग",
     "BackgroundColor": "पार्श्वभूमी रंग",
@@ -30,7 +30,7 @@
   "appMark": "ॲप · {{app}}",
   "pluginMark": "पृष्ठ प्लगइन · {{app}}",
   "appBlockDescription": "{{app}} ॲपने स्वतःच्या फ्रेममध्ये दाखवलेला ब्लॉक.",
-  "pluginBlockDescription": "{{app}} ॲपने स्वतःच्या फ्रेममध्ये दाखवलेला ब्लॉक.",
+  "pluginBlockDescription": "{{app}} प्लगइनने स्वतःच्या फ्रेममध्ये दाखवलेला ब्लॉक.",
   "appActionDescription": "{{app}} ची क्रिया येथे चालवते.",
   "pluginActionDescription": "{{app}} ची क्रिया येथे चालवते.",
   "betaMark": "बीटा"

@@ -4,7 +4,7 @@
   "editedMinutesAgo": "{{minutes}}મિ પહેલાં સંપાદિત",
   "editedHoursAgo": "{{hours}}ક પહેલાં સંપાદિત",
   "editedDaysAgo": "{{days}}દિ પહેલાં સંપાદિત",
-  "editedOn": "{{date}} સંપાદિત",
+  "editedOn": "{{date}}ના રોજ સંપાદિત",
   "noEditsYet": "હજી કોઈ સંપાદન નથી",
   "todayAt": "આજે {{time}} વાગ્યે",
   "yesterdayAt": "ગઈકાલે {{time}} વાગ્યે",

@@ -4,6 +4,8 @@ package app
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -137,13 +139,14 @@ func appPlatformInstalls(ctx context.Context) (map[string]string, bool) {
 // their digest, as the platform stops what is installed —, with whether this
 // server is new enough.
 func appCatalogServiceEntries(catalog storedAppCatalog, index appCatalogIndex, installed map[string]string,
-	revoked account.AppRevocations) []appCatalogEntryWire {
+	revoked account.AppRevocations, updates appSelfUpdates) []appCatalogEntryWire {
 	featured := map[string]bool{}
 	for _, id := range index.Featured {
 		featured[id] = true
 	}
 	entries := []appCatalogEntryWire{}
 	for _, entry := range index.ServiceApps {
+		entry = entry.over(installed[entry.ID])
 		if appCatalogIndexRetires(index, entry.ID) && installed[entry.ID] == "" || revoked.Revoked(entry.KeyFingerprint, entry.Digest) != "" {
 			continue
 		}
@@ -151,7 +154,7 @@ func appCatalogServiceEntries(catalog storedAppCatalog, index appCatalogIndex, i
 		for _, use := range entry.Uses {
 			uses = append(uses, appCatalogServiceUseWire{Service: use.Service, May: use.May})
 		}
-		needs := appNeedsLeafen(appManifest{MinLeafen: entry.MinLeafen})
+		needs := leafenNeeded(entry.MinLeafen)
 		// An app on the app platform reaches outside only through Leafen, by
 		// the addresses its entry names (network.relay): its screen asks no
 		// address, its worker only the platform (platform-apps).
@@ -163,7 +166,8 @@ func appCatalogServiceEntries(catalog storedAppCatalog, index appCatalogIndex, i
 			Featured: featured[entry.ID], Example: entry.Example, InstalledVersion: installed[entry.ID],
 			InstalledChange: appInstalledChange(installed[entry.ID], entry.Version), Kind: appCatalogKindServiceApp,
 			MinLeafen: entry.MinLeafen, Fits: needs == "", KeyFingerprint: entry.KeyFingerprint, Uses: uses, Agent: entry.Agent,
-			Schedules: entry.Schedules, Reaches: entry.Reaches}
+			Schedules: entry.Schedules, Reaches: entry.Reaches, Newer: entry.newer()}
+		wire.SelfUpdate = updates.says(context.Background(), listedVersion(catalog.ID, entry), wire.InstalledChange, appCatalogKindServiceApp)
 		if wire.Tags == nil {
 			wire.Tags = []string{}
 		}
@@ -175,16 +179,15 @@ func appCatalogServiceEntries(catalog storedAppCatalog, index appCatalogIndex, i
 	return entries
 }
 
-// appCatalogKindsFilled marks Browse's page plugins as such — installed on
-// any Leafen that lists them, reaching nothing as the platform's apps do —
-// keeps to one kind when one is asked for, and counts each catalog's apps as
+// appCatalogKindsFilled marks Browse's page plugins as such — reaching
+// nothing as the platform's apps do —, keeps to one kind when one is asked for, and counts each catalog's apps as
 // Browse offers them.
 func appCatalogKindsFilled(catalogs []appCatalogSourceWire, apps []appCatalogEntryWire, kind string) ([]appCatalogSourceWire, []appCatalogEntryWire) {
 	offered := map[string]int{}
 	kept := apps[:0]
 	for position := range apps {
 		if apps[position].Kind == "" {
-			apps[position].Kind, apps[position].Fits = appCatalogKindPagePlugin, true
+			apps[position].Kind = appCatalogKindPagePlugin
 		}
 		if kind != "" && apps[position].Kind != kind {
 			continue
@@ -203,37 +206,59 @@ func appCatalogKindsFilled(catalogs []appCatalogSourceWire, apps []appCatalogEnt
 	return catalogs, apps
 }
 
-// catalogServicePackage is an app on the app platform a trusted catalog
-// lists, its package downloaded and checked against the entry's SHA-256
-// (account.Checks.CatalogPackage).
-func catalogServicePackage(ctx context.Context, app core.App, catalogID, appID string) (account.CatalogPackage, error) {
+// catalogServiceEntry is a trusted catalog's entry for an app on the app
+// platform, refused where the server can't install it: too old for it, or
+// the catalog retired the app and it isn't here.
+func catalogServiceEntry(ctx context.Context, app core.App, catalogID, appID string) (storedAppCatalog, appCatalogApp, error) {
 	catalog, err := loadAppCatalog(app, catalogID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return catalog, appCatalogApp{}, fmt.Errorf("no catalog %q is trusted here", catalogID)
+	}
 	if err != nil {
-		return account.CatalogPackage{}, fmt.Errorf("no catalog %q is trusted here", catalogID)
+		return catalog, appCatalogApp{}, err
 	}
 	index, ok := readAppCatalogIndex(catalog)
 	if !ok {
-		return account.CatalogPackage{}, fmt.Errorf("the catalog %q hasn't been read yet", catalog.Name)
+		return catalog, appCatalogApp{}, fmt.Errorf("the catalog %q hasn't been read yet", catalog.Name)
 	}
 	for _, entry := range index.ServiceApps {
 		if entry.ID != appID {
 			continue
 		}
-		if needs := appNeedsLeafen(appManifest{MinLeafen: entry.MinLeafen}); needs != "" {
-			return account.CatalogPackage{}, fmt.Errorf("%s needs Leafen %s or later", entry.ID, needs)
+		entry = entry.over(appServiceAppsInstalled(ctx)[entry.ID])
+		if refusal := needsLeafen(entry.MinLeafen); refusal != nil {
+			return catalog, entry, refusal
 		}
 		// A retired app goes on where it is installed, its new versions too, and is installed nowhere else (app_platform_catalog_retired.go).
 		if appCatalogIndexRetires(index, entry.ID) && appServiceAppsInstalled(ctx)[entry.ID] == "" {
-			return account.CatalogPackage{}, fmt.Errorf("the catalog %q retired %s: only a server that installed it takes its new versions", catalog.Name, entry.ID)
+			return catalog, entry, fmt.Errorf("the catalog %q retired %s: only a server that installed it takes its new versions", catalog.Name, entry.ID)
 		}
-		data, err := downloadCatalogServicePackage(ctx, app, catalog, entry)
-		if err != nil {
-			return account.CatalogPackage{}, err
-		}
-		return account.CatalogPackage{Data: data, ID: entry.ID, Version: entry.Version, KeyFingerprint: entry.KeyFingerprint,
-			Digest: entry.Digest, Catalog: catalog.Name, Official: catalog.Kind == "official"}, nil
+		return catalog, entry, nil
 	}
-	return account.CatalogPackage{}, fmt.Errorf("the catalog %q lists no app %q on the app platform", catalog.Name, appID)
+	return catalog, appCatalogApp{}, fmt.Errorf("the catalog %q lists no app %q on the app platform", catalog.Name, appID)
+}
+
+// catalogServicePackage is an app on the app platform a trusted catalog
+// lists, its package downloaded and checked against the entry's SHA-256
+// (account.Checks.CatalogPackage); without download, what the entry says of
+// it alone (CatalogListed).
+func catalogServicePackage(ctx context.Context, app core.App, catalogID, appID string, download bool) (account.CatalogPackage, error) {
+	catalog, entry, err := catalogServiceEntry(ctx, app, catalogID, appID)
+	if err != nil {
+		return account.CatalogPackage{}, err
+	}
+	listed := account.CatalogPackage{ID: entry.ID, Version: entry.Version, KeyFingerprint: entry.KeyFingerprint, Digest: entry.Digest,
+		SHA256: entry.Package.SHA256, Catalog: catalog.Name, Official: catalog.Kind == "official"}
+	if entry.newest != nil {
+		listed.NewerVersion, listed.NewerNeeds = entry.newest.Version, entry.newest.MinLeafen
+	}
+	if !download {
+		return listed, nil
+	}
+	if listed.Data, err = downloadCatalogServicePackage(ctx, app, catalog, entry); err != nil {
+		return account.CatalogPackage{}, err
+	}
+	return listed, nil
 }
 
 // downloadCatalogServicePackage downloads an entry's package as the page

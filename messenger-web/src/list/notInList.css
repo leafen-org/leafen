@@ -1,0 +1,45 @@
+/* Those who can't open a list: in its cells, among who is offered, and where it is shared with them. Colors only by
+   the palette's names (palettes.css). */
+/* One who can't open the list has a lock on their picture. */
+.m-cell-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.m-cell-shut {
+  position: absolute;
+  inset-block-end: -4px;
+  inset-inline-end: -5px;
+  display: grid;
+  place-items: center;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+}
+.m-cell-lacking {
+  margin-inline-start: auto;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+/* Sharing the list with those just put in an item: each with what they may do, its buttons at the window's two sides. */
+.m-share-named ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.m-share-named li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 44px;
+}
+.m-share-named li > strong {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.m-share-named > .m-modal-buttons {
+  justify-content: space-between;
+}

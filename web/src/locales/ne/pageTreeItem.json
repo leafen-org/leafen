@@ -19,16 +19,16 @@
   "couldntMoveBlocks": "ब्लकहरू सार्न सकिएन",
   "lockedName": "{{title}} (लक गरिएको)",
   "dragToMove": "{{title}} तानेर सार्नुहोस्",
-  "collapse": "{{title}} संकुचित गर्नुहोस्",
+  "collapse": "{{title}} सङ्कुचित गर्नुहोस्",
   "expand": "{{title}} विस्तार गर्नुहोस्",
   "showInside": "खोल्नुहोस्",
   "hideInside": "बन्द गर्नुहोस्",
-  "actionsTitle": "मेट्ने, डुप्लिकेट गर्ने, र थप…",
+  "actionsTitle": "मेटाउने, डुप्लिकेट गर्ने, र थप…",
   "favoriteActionsTitle": "हटाउने, नाम बदल्ने, र थप…",
   "openActions": "{{title}} का लागि पृष्ठ कार्यहरू खोल्नुहोस्",
   "addInsideTitle": "भित्र पृष्ठ थप्नुहोस्",
   "addInside": "{{title}} भित्र पृष्ठ थप्नुहोस्",
-  "subpages": "{{title}} का उपपृष्ठहरू",
-  "archived": "अभिलेखित",
-  "archivedPage": "अभिलेखित पृष्ठ"
+  "subpages": "{{title}} का उप-पृष्ठहरू",
+  "archived": "आर्काइभ गरिएको",
+  "archivedPage": "आर्काइभ गरिएको पृष्ठ"
 }

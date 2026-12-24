@@ -1,6 +1,6 @@
-/* The theme builder's band over the engine's canvas (ThemeBand.tsx), as the original's: 36 high and dark in light and
-   dark alike, over the list of layouts the theme's name at 15 in, over the slide what is edited at 15 in, 14/400 and its
-   use 13/400 beside it, Rename a 23-high button of 14/500, and the close 23 square 15 from the end. */
+/* The theme builder's band over the engine's canvas (ThemeBand.tsx): 36 high and dark in light and dark alike, over the
+   list of layouts the theme's name at 15 in, over the slide what is edited at 15 in, 14/400 and its use 13/400 beside
+   it, Rename a 23-high button of 14/500, and the close 23 square 15 from the end. */
 .theme-band {
   position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 2; box-sizing: border-box;
   display: flex; block-size: var(--theme-band); background: var(--builder-band); color: var(--builder-ink);

@@ -57,7 +57,7 @@ export const TabItem = memo(function TabItem({ tab, shown, presses }: { tab: Win
       onPointerDown={(event) => presses.hold(tab.id, event)}
       onAuxClick={(event) => { if (event.button === 1) presses.close(tab.id); }}
       onContextMenu={openMenu} onKeyDown={(event) => presses.key(tab.id, event)}>
-      {tab.icon ? <TabIcon className={css.icon} src={tab.icon} /> : null}
+      <TabIcon className={css.icon} tab={tab} />
       {tab.pinned ? null : <span className={css.name} {...ownWords()}>{name}</span>}
       <TabMark tab={tab} />
       {tab.pinned ? null : (

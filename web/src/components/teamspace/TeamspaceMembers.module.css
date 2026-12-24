@@ -16,7 +16,7 @@
 .search:focus-within { box-shadow: var(--name-field-ring-focus); }
 
 .addButton, .invite {
-  flex: 0 0 auto; height: 32px; padding: 0 11px; border-radius: 6px; background: var(--accent-blue); color: var(--accent-blue-text);
+  flex: 0 0 auto; height: 32px; padding: 0 11px; border-radius: 6px; background: var(--accent-blue-ground); color: var(--accent-blue-text);
   font-size: 14px; font-weight: 500; white-space: nowrap;
 }
 
@@ -152,6 +152,7 @@
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--modal-shade); }
 
 .inviteDialog {
+  composes: inShade from "../VerticalScroller.module.css";
   position: relative; display: flex; flex-direction: column; gap: 18px; width: min(500px, 100%); padding: 22px;
   border-radius: var(--modal-radius); background: var(--modal-bg); box-shadow: var(--shadow-modal);
 }
@@ -229,7 +230,7 @@
   background: none; color: var(--accent-blue); font-size: 14px;
 }
 
-.copyInviteLink:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.copyInviteLink:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-blue-ground) 12%, transparent); }
 
 .inviteFoot .invite { height: 32px; padding: 0 8px; }
 

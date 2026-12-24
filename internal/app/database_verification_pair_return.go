@@ -172,7 +172,7 @@ func bringVerificationPairBack(app core.App, link verificationSourceLink, actorI
 		INSERT INTO {{leafen_database_row_values}}
 			([[owner]], [[workspace_id]], [[page_id]], [[row_id]], [[property_id]], [[type]], [[value]], [[created]], [[updated]], [[spans]])
 		SELECT [[owner]], [[workspace_id]], [[page_id]], [[row_id]], {:verification}, [[type]], [[value]], [[created]], {:now}, [[spans]]
-		FROM {{leafen_database_row_values}} WHERE [[property_id]] = {:replaced}
+		FROM {{leafen_database_row_values}} AS [[cell]] WHERE ` + databasePropertyValuesSQL("[[cell]]", "{:replaced}") + `
 		ON CONFLICT ([[row_id]], [[property_id]]) DO NOTHING
 	`).Bind(dbx.Params{
 		"verification": link.verification, "replaced": link.replaces.ID, "now": time.Now().UnixMilli(),

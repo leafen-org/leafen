@@ -47,7 +47,7 @@ var mcpConnectionSettingsAskEffects = map[string]mcpWords{
 		"Turned on, your agents may approve the code on Leafen’s login screen, logging that browser in as you. It can be turned off again " +
 			"anytime, on the account security screen or in the conversation, without asking."},
 	"PATCH /mcp-services/tools/{serviceId}/{tool}": {
-		"이 외부 서비스 도구를 에이전트가 쓸 때 더는 묻지 않습니다. 연결 화면이나 대화에서 다시 ‘항상 묻기’로 바꿀 수 있고, 그때는 묻지 않습니다.",
+		"이 외부 서비스 도구를 에이전트가 쓸 때 더는 묻지 않습니다. 연결 화면이나 대화에서 다시 ‘항상 확인’으로 바꿀 수 있고, 그때는 묻지 않습니다.",
 		"Agents use this external service’s tool without asking again. It can be set back to asking first, on the connections screen or " +
 			"in the conversation, without asking."},
 	"PATCH /mcp-services/{serviceId}": {

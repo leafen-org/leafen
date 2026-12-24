@@ -1,5 +1,5 @@
 /* The card for an embed that can't be previewed:
-   the frame's whole box on its element ground (--c-bacEle), 24px in, a
+   the frame's whole box on its element ground, 24px in, a
    column in its middle — the mark, 16px, the two lines 6px apart, 16px,
    the button — each line centred. */
 .card {

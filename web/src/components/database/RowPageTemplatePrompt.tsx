@@ -9,6 +9,7 @@ import touchStyles from "./rowPageTemplateTouch.module.css";
 import { RowPageTemplateMenu } from "./RowPageTemplateMenu";
 import { TemplateIconGlyph, templateBodyPlaceholder } from "./databaseViewShared";
 import { useDatabaseUntitledName } from "./untitledRowName";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
@@ -89,6 +90,9 @@ export function RowPageTemplatePrompt({ dataSourceId, untitledName, templates, h
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [choices, templates.length, active.engaged, listed]);
+  // A template pressed on a touch screen wider than a phone's leaves the caret where it was, in the page's title: the
+  // editing tools stay under it, their "↶" lit, to take the template back. A phone's goes, and its keyboard and strip.
+  const keepCaret = touch && !phone ? (event: { preventDefault(): void }) => event.preventDefault() : undefined;
   // A press on the words, not on what they offer, starts the writing.
   const write = {
     onMouseDown: (event: React.MouseEvent) => { if (!(event.target as HTMLElement).closest("button")) event.preventDefault(); },
@@ -104,9 +108,8 @@ export function RowPageTemplatePrompt({ dataSourceId, untitledName, templates, h
     return (
       // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- Enter in the body does the same.
       <p className={`${styles.templatePrompt} ${touch ? touchStyles.touchLead : ""}`} data-row-page-template-prompt {...write}>
-        {t(touch ? "templatePromptTapLead" : "templatePromptLead")}
-        <button type="button" className={styles.templatePromptAction} onClick={onCreate}>{t("templatePromptAction")}</button>
-        {touch ? null : t("templatePromptEnd")}
+        {sentencePlaces({ create: <button type="button" className={styles.templatePromptAction} onClick={onCreate}>{t("templatePromptAction")}</button> },
+          (at) => t(touch ? "templatePromptTap" : "templatePrompt", at))}
       </p>
     );
   }
@@ -130,7 +133,7 @@ export function RowPageTemplatePrompt({ dataSourceId, untitledName, templates, h
         {templates.map((template, index) => (
           <Fragment key={template.id}>
             <button type="button" role="option" aria-selected={active.engaged && active.index === index} className={styles.templateRow}
-              data-row-page-template={template.id} onClick={() => onApply(template.id)}>
+              data-row-page-template={template.id} onPointerDown={keepCaret} onMouseDown={keepCaret} onClick={() => onApply(template.id)}>
               <span className={styles.templateRowIcon} aria-hidden="true"><TemplateIconGlyph icon={template.icon} empty={!template.hasContent} /></span>
               <span>{template.name || untitled}</span>
             </button>

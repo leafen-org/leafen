@@ -34,7 +34,7 @@ export function SignatureBand({ signature, onChange, onSign, onDone, doneReady =
   const mine = signature.signers?.some((signer) => signer.me && signer.status === "SIGNED");
   return (
     <div className={`sign-band ${signature.status.toLowerCase()}`} role="status">
-      <Icon name="signature" size={22} />
+      <Icon name="signature" size={24} />
       <span className="sign-band-said">{t(signature.status === "PENDING" && mine ? "sign.othersWaiting" : states[signature.status])}</span>
       {may.canSign && onSign && <button className="sign-band-main" onClick={onSign}>{t("sign.sign")}</button>}
       {may.canSign && onDone && <button className={`sign-band-main${doneReady ? "" : " soft"}`} onClick={onDone}>{t("sign.markDone")}</button>}

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/meant"
 )
 
 // What an administrator is asked before their agent changes what the
@@ -17,7 +18,7 @@ import (
 
 // organizationAsk is a route of the organization's as a question says it.
 type organizationAsk struct {
-	// word is what the route does (askWords), and named the query that
+	// word is what the route does (organizationWords), and named the query that
 	// reads what the thing it names is called, by its ID; what the directory
 	// keeps is named by it (organizationNamed).
 	word, named string
@@ -136,8 +137,8 @@ func (ask organizationAsk) of(asking *asking, request *http.Request) error {
 		if err != nil {
 			return err
 		}
-		asking.title(ask.word, "")
-		asking.more("fromTo2", asking.api.addressOf(ctx, old), receiver.Email)
+		asking.title(asking.organization(ask.word), "")
+		asking.more(meant.Plain(meant.OneLine(asking.api.addressOf(ctx, old), 120) + " → " + meant.OneLine(receiver.Email, 120)))
 		return nil
 	case "org.deletesRetention", "org.savesRetention":
 		scope, unit := "", ""
@@ -153,8 +154,8 @@ func (ask organizationAsk) of(asking *asking, request *http.Request) error {
 		if err := asking.api.movableToUnit(ctx, asking.person, drive, unit); err != nil {
 			return err
 		}
-		asking.title(ask.word, asking.api.driveName(ctx, drive))
-		asking.more("person", asking.api.unitPath(ctx, unit))
+		asking.title(asking.organization(ask.word), asking.api.driveName(ctx, drive))
+		asking.more(meant.Only(meant.Name(asking.api.unitPath(ctx, unit))))
 		return nil
 	case "org.turnsMatter":
 		before, action, _ := strings.Cut(id, ":")
@@ -169,12 +170,12 @@ func (ask organizationAsk) of(asking *asking, request *http.Request) error {
 	} else if id != "" {
 		id = asking.api.organizationNamed(ctx, asking.person.UserID, ask.word, id)
 	}
-	asking.title(ask.word, id)
+	asking.title(asking.organization(ask.word), id)
 	final := ask.final || ask.finalWhen != nil && ask.finalWhen(sent)
 	asking.question.Final, asking.question.Always = final, final
-	asking.question.Details = append(asking.question.Details, sentLines(sent, func(at, value string) string {
-		return asking.api.sentNamed(ctx, at, value)
-	})...)
+	for _, line := range sentLines(sent, func(at, value string) string { return asking.api.sentNamed(ctx, at, value) }) {
+		asking.more(meant.Plain(line))
+	}
 	return nil
 }
 
@@ -203,10 +204,10 @@ func sentLines(sent sentBody, said func(at, value string) string) []string {
 				}
 				simple = append(simple, said(at, fmt.Sprint(each)))
 			}
-			lines = append(lines, at+": "+oneLine(strings.Join(simple, ", ")))
+			lines = append(lines, at+": "+meant.OneLine(strings.Join(simple, ", "), 120))
 		case nil:
 		default:
-			lines = append(lines, at+": "+oneLine(said(at, fmt.Sprint(value))))
+			lines = append(lines, at+": "+meant.OneLine(said(at, fmt.Sprint(value)), 120))
 		}
 	}
 	walk("", map[string]any(sent))

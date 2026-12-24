@@ -262,7 +262,7 @@ func (service *Service) pagesAppOf(ctx context.Context, app *installed, person a
 	}
 	shown := pagesApp{ID: manifest.ID, Slug: manifest.Slug, Name: manifest.NameIn(language), Version: manifest.Version,
 		Icon:    service.screenAddress(manifest.Slug, person.UserID, manifest.Icon),
-		Allowed: held.Covers(asking(service.uses(ctx, manifest.Uses, ""))), SidePanel: pages.SidePanel != nil,
+		Allowed: held.Covers(service.asked(ctx, manifest)), SidePanel: pages.SidePanel != nil,
 		Blocks: []pagesBlockOf{}, SlashItems: []pagesSlashOf{}, MenuActions: []pagesActionOf{}, PropertyEditors: []pagesEditorOf{}}
 	for _, editor := range pages.PropertyEditors {
 		height := editor.Height

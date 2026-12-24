@@ -10,11 +10,11 @@
     "documents": "Dokumenty"
   },
   "viewsLabel": "Zobrazenia knižnice",
-  "moreViews_one": "{{count}} ďalší…",
+  "moreViews_one": "{{count}} ďalšie…",
   "moreViews_few": "{{count}} ďalšie…",
   "moreViews_many": "{{count}} ďalšieho…",
   "moreViews_other": "{{count}} ďalších…",
-  "searchViews": "Hľadať zobrazenia…",
+  "searchViews": "Hľadať zobrazenie…",
   "columns": {
     "name": "Názov stránky",
     "creator": "Vytvoril",
@@ -31,19 +31,19 @@
   "table": "Stránky v zobrazení {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Tu sa zobrazia vaše obľúbené stránky",
+      "title": "Žiadne obľúbené",
       "body": "Pridajte stránku k obľúbeným a majte ju poruke odkiaľkoľvek v pracovnom priestore"
     },
     "shared": {
-      "title": "Tu sa zobrazia vaše zdieľané stránky",
+      "title": "Žiadne zdieľané stránky",
       "body": "Tu sa zobrazujú stránky, ktoré ste s ostatnými v pracovnom priestore zdieľali"
     },
     "recents": {
-      "title": "Tu sa zobrazia stránky, ktoré ste nedávno navštívili",
+      "title": "Žiadne nedávne stránky",
       "body": "Tu sa zobrazujú stránky, ktoré otvoríte, takže sa k nim ľahko vrátite"
     },
     "private": {
-      "title": "Tu sa zobrazia vaše súkromné stránky",
+      "title": "Žiadne súkromné stránky",
       "body": "Súkromná stránka v Leafene je len vaša, kým ju nezdieľate"
     },
     "createPage": "Vytvoriť novú stránku"
@@ -51,12 +51,12 @@
   "clearSearch": "Vymazať vyhľadávanie",
   "editFilters": "Upraviť filtre",
   "noResults": "Žiadne výsledky",
-  "noResultsTip": "Toto zobrazenie nemá čo zobraziť a vaše oprávnenie neumožňuje pridávať položky.",
+  "noResultsTip": "Toto zobrazenie nemá čo zobraziť a váš prístup neumožňuje pridávať položky.",
   "showMore": "Zobraziť viac",
   "loadFailed": "Nepodarilo sa načítať, kto stránky vytvoril a kedy ste ich navštívili.",
   "columnMenu": "Stĺpec {{name}}",
   "sort": "Zoradiť",
-  "wrapContent": "Zalomiť obsah",
+  "wrapContent": "Zalamovať obsah",
   "sortText": {
     "ascending": "Zoradiť A → Z",
     "descending": "Zoradiť Z → A"
@@ -85,7 +85,6 @@
   "addPageInside": "Pridať podstránku",
   "filter": "Filter",
   "addFilter": "Pridať filter",
-  "closeFilterMenu": "Zavrieť filter",
   "group": "Zoskupiť",
   "noGrouping": "Žiadne",
   "includeArchived": "Zahrnúť archivované stránky",
@@ -97,7 +96,7 @@
     "members": "Členovia"
   },
   "teamspaceHandle": "Potiahnutím presunúť {{name}}",
-  "rowHandle": "Potiahnutím presunúť, kliknutím otvoriť ponuku",
+  "rowHandle": "Potiahnutím presuniete, kliknutím otvoríte ponuku",
   "manualSort": {
     "question": "Prepnúť na ručné zoradenie?",
     "yes": "Áno, použiť ručné zoradenie.",
@@ -109,7 +108,7 @@
   "addTeamspacePage": "Pridať stránku",
   "myTeamspaces": "Moje tímové priestory",
   "moreTeamspaces": "Ďalšie tímové priestory",
-  "noJoinedTeamspaces": "Žiadne pripojené tímové priestory",
+  "noJoinedTeamspaces": "Nie ste v žiadnom tímovom priestore",
   "noTeamspacesToJoin": "Žiadne tímové priestory na pripojenie",
   "moreTeamspaceSettings": "Pripojiť sa, zobraziť členov alebo duplikovať {{name}}",
   "moreClosedTeamspaceSettings": "Požiadať o vstup, zobraziť členov, duplikovať {{name}}",
@@ -119,10 +118,10 @@
   "viewOptions": "Možnosti zobrazenia {{name}}",
   "moveView": "Presunúť zobrazenie {{name}}",
   "selection": {
-    "count_one": "{{count}} vybraná",
-    "count_few": "{{count}} vybrané",
-    "count_many": "{{count}} vybranej",
-    "count_other": "{{count}} vybraných",
+    "count_one": "Vybrané: {{count}}",
+    "count_few": "Vybrané: {{count}}",
+    "count_many": "Vybrané: {{count}}",
+    "count_other": "Vybrané: {{count}}",
     "clear_one": "Zrušiť výber ({{count}})",
     "clear_few": "Zrušiť výber ({{count}})",
     "clear_many": "Zrušiť výber ({{count}})",
@@ -132,9 +131,9 @@
     "actions_few": "Akcie pre vybrané ({{count}})",
     "actions_many": "Akcie pre vybrané ({{count}})",
     "actions_other": "Akcie pre vybrané ({{count}})",
-    "removeRecent": "Odstrániť z nedávnych",
+    "removeRecent": "Odobrať z nedávnych",
     "copyLinks": "Kopírovať odkazy na všetky",
-    "couldntRemoveRecent": "Nepodarilo sa odstrániť z nedávnych",
+    "couldntRemoveRecent": "Nepodarilo sa odobrať z nedávnych",
     "select": "Vybrať {{title}}",
     "selectAll": "Vybrať všetko",
     "moveTeamspacesTop": "Presunúť na začiatok tímových priestorov",
@@ -144,9 +143,9 @@
   },
   "documentList": {
     "partial": {
-      "length": "Prehľadáva sa iba začiatok — zvyšok presahuje dĺžku, ktorú vyhľadávanie pokrýva",
-      "size": "Obsah sa nedá prehľadať — súbor je väčší ako 64 MB",
-      "unread": "Obsah nie je možné vyhľadať — súbor sa nepodarilo prečítať"
+      "length": "Prehľadáva sa iba začiatok – zvyšok presahuje dĺžku, ktorú vyhľadávanie pokrýva",
+      "size": "Obsah sa nedá prehľadať – súbor je väčší ako 64 MB",
+      "unread": "V obsahu sa nedá vyhľadávať – súbor sa nepodarilo prečítať"
     },
     "table": "Dokumenty",
     "columns": {
@@ -180,7 +179,7 @@
     "homeTitle": "Dokumenty",
     "choosePage": "Hľadať stránku…",
     "createFailed": "Dokument sa nepodarilo vytvoriť",
-    "pageConflict": "V tejto stránke nie je možné vytvoriť dokument",
+    "pageConflict": "Na tejto stránke nemožno vytvoriť dokument",
     "pageLocked": "Tá stránka je uzamknutá, takže v nej nie je možné začať dokument. Najprv ju odomknite cez „Uzamknuté“ v hornej časti stránky.",
     "untitled": {
       "docx": "Dokument bez názvu",

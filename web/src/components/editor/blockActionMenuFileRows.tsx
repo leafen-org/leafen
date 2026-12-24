@@ -1,23 +1,20 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { GraphBlockType } from "@/contentGraph";
 import type { KeyboardShortcutId } from "@/lib/keyboardShortcuts";
+import type { MenuLine } from "@/lib/menuOrder";
 import type { BlockSubmenu, BlockSubmenuEntry } from "./BlockMenuSubmenu";
 import type { BlockMenuFile } from "./useBlockFileMenu";
 import styles from "./editorStyles.generated.module.css";
 
-type Row = { before?: ReactNode };
-
 /** What the block menu (BlockActionMenu) lends a file block's rows to list them. */
-export type FileMenuRowsMenu<A extends Row> = {
-  add(id: string, label: string, run: () => void, attributes?: HTMLAttributes<HTMLButtonElement> & Record<string, unknown>, hint?: string): A;
+export type FileMenuRowsMenu<A> = {
+  add(id: MenuLine, label: string, run: () => void, attributes?: HTMLAttributes<HTMLButtonElement> & Record<string, unknown>, hint?: string): A;
   child(id: BlockSubmenu, title: string): A;
   keyed(action: A, id: KeyboardShortcutId): A;
   keysFor(id: KeyboardShortcutId): string | undefined;
-  /** "여기에서 발표" on its own after the comments. */
+  /** "여기에서 발표". */
   presentHere(): void;
   t(key: string): string;
-  head: ReactNode;
-  divider: ReactNode;
 };
 
 export type FileMenuRowsBlock = {
@@ -86,26 +83,23 @@ export function fileMoreEntries(file: BlockMenuFile, activeType: string, sheet: 
 
 /** "Drive에 사본 저장" as a reader's menu and the menu's search list it, where the file has it. */
 export function fileCopyRow(file: BlockMenuFile | undefined, t: (key: string) => string) {
-  return file?.onSaveCopyToDrive ? { id: "save-copy-to-drive", title: t("blockItem:file.saveCopyToDrive"), en: "save a copy to drive",
+  return file?.onSaveCopyToDrive ? { id: "save-copy-to-drive" as const, title: t("blockItem:file.saveCopyToDrive"), en: "save a copy to drive",
     run: file.onSaveCopyToDrive, hint: undefined } : null;
 }
 
 /**
- * A file, PDF, video, audio or embed block's own menu: turn and color,
- * replace, download, its copy into the person's drive, caption, fit and
- * "추가 옵션" ›, the apps that open it; then the block's links, duplicate, move
- * and delete; then comment and suggest.
+ * A file, PDF, video, audio or embed block's own rows — replace, download, its
+ * copy into the person's drive, caption, fit and "추가 옵션" ›, the apps that
+ * open it — with those every block has.
  */
-export function addFileMenuRows<A extends Row>(menu: FileMenuRowsMenu<A>, block: FileMenuRowsBlock, actions: readonly A[]) {
-  const { add, child, keyed, keysFor, t, divider } = menu;
+export function addFileMenuRows<A>(menu: FileMenuRowsMenu<A>, block: FileMenuRowsBlock) {
+  const { add, child, keyed, keysFor, t } = menu;
   const { file, activeType, fileMore } = block;
-  const start = actions.length;
   if (block.turns) child("turn", t("blockHandle:menu.turnInto"));
   if (activeType === "file") child("color", t("blockHandle:menu.color"));
   // A touch screen's file or PDF has it next.
   if (block.insertBelow) add("insert-below", t("blockHandle:menu.insertBelow"), block.insertBelow);
   add("replace", t("blockHandle:media.replace"), file.onReplace);
-  actions[start].before = menu.head;
   // A link's block downloads only a PDF, and shows a PDF's full screen and
   // original in the menu itself.
   const linked = Boolean(file.onCopySource);
@@ -137,18 +131,15 @@ export function addFileMenuRows<A extends Row>(menu: FileMenuRowsMenu<A>, block:
   // A document's block leads to every document, in the library.
   if (file.onAllDocuments) add("all-documents", t("blockHandle:media.allDocuments"), file.onAllDocuments);
   if (file.onRename && !fileMore) keyed(add("rename", t("blockHandle:media.rename"), file.onRename), "renamePage");
-  // The link rows together, as an image's: its source's, then the block's.
-  const firstCommon = actions.length;
   if (file.onCopySource) add("copy-source", t("blockHandle:media.copySourceLink"), file.onCopySource);
   if (block.onCopyLink) add("copy-link", t("blockHandle:menu.copyLinkToBlock"), block.onCopyLink, undefined, keysFor("copyBlockLink"));
   add("duplicate", t("blockHandle:menu.duplicate"), block.onDuplicate, undefined, keysFor("duplicateBlock"));
   add("move", t("blockHandle:menu.moveTo"), block.onMove, undefined, keysFor("moveBlock"));
   add("delete", t("blockHandle:menu.delete"), block.onDelete, { className: `${styles.menuItem} ${styles.menuItemDanger}` }, keysFor("deleteBlock"));
-  actions[firstCommon].before = divider;
-  // Comment, suggest and present here close every file's menu, a linked
+  // Comment, suggest and present here are in every file's menu, a linked
   // file's too, on a computer and a phone alike (⌘⇧M opens its comment box
   // as well).
-  if (block.onComment) add("comment", t("blockHandle:menu.comment"), block.onComment, undefined, keysFor("addComment")).before = divider;
+  if (block.onComment) add("comment", t("blockHandle:menu.comment"), block.onComment, undefined, keysFor("addComment"));
   if (block.onSuggest) add("suggest", t("blockHandle:menu.suggestEdits"), block.onSuggest, undefined, keysFor("suggestEdits"));
   menu.presentHere();
 }

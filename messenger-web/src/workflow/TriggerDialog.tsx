@@ -1,22 +1,28 @@
-// What starts a workflow ("이벤트 선택"), as Slack's window: the kinds, then
-// what the one chosen asks — when, where, by which emoji, words or list. A
-// start the workflow had is kept with "저장", "트리거 변경" beside it (dim
-// once the workflow was published); closed changed, it asks first.
+// The window of what starts a workflow ("이벤트 선택"): the kinds, then what
+// the one chosen asks — when, where, by which emoji, words or list. A start the
+// workflow had is kept with "저장", "트리거 변경" beside it (dim once the
+// workflow was published); closed changed, it asks first.
 import { useId, useState } from "react";
+import { endsValue, pasteAsValues, takesValues, typedValues, valuesSoFar } from "@leafen/shared-web/typedValues";
 
+import { DateField, TimeField } from "../Calendar";
+import { useChipPick } from "../chipPick";
 import { Confirm, Over } from "../Confirm";
+import { EmojiFace } from "../EmojiFace";
 import { GuideLink } from "../guide";
 import * as I from "../icons";
-import type { Word, Words } from "../words";
+import { sentences, type Word, type Words } from "../words";
 import { useKnown } from "./context";
 import { EmojiField, FilePick } from "./fields";
 import { PeoplePicker } from "../PeoplePicker";
-import { zoneChoices } from "../zoneList";
+import { useZoneChoices } from "../zoneList";
 import type { Trigger } from "./model";
+import { emojisOf, firstStart } from "./startWords";
+import { EVERY } from "./triggers";
 import { RequiredHere, Said, useMark, useRequired } from "./required";
 import { WebhookAsks } from "./WebhookAsks";
 
-// The kinds, with Slack's line under those it says one of in its list.
+// The kinds, with a line under those that have one in the list.
 export const STARTS: [NonNullable<Trigger["type"]>, Word, Word | null, typeof I.Thread][] = [
   ["list_item", "wfStartList", null, I.ListTable],
   ["joined", "wfStartJoined", null, I.PersonPlus],
@@ -26,23 +32,25 @@ export const STARTS: [NonNullable<Trigger["type"]>, Word, Word | null, typeof I.
   ["keyword", "wfStartKeyword", "wfStartKeywordAbout", I.Thread],
   ["link", "wfStartLink", "wfStartLinkAbout", I.Play],
 ];
-/** The kinds as Slack's list shows them: by their names, in the order of
- * the screen's language — the link's last in Korean, where Slack's name for
- * it begins with the service's own (Latin letters come after Hangul). */
+/** The kinds as the list shows them: by their names, in the order of the screen's language — the
+ * link's last in Korean, where its name begins with the service's own (Latin letters come after
+ * Hangul). */
 export function startsListed(t: Words, language: string): typeof STARTS {
   const order = new Intl.Collator(language || undefined);
   const sorted = [...STARTS].sort(([, one], [, other]) => order.compare(t(one), t(other)));
   return language.startsWith("ko") ? [...sorted.filter(([type]) => type !== "link"), ...sorted.filter(([type]) => type === "link")] : sorted;
 }
-// What a kind's own window says over what it asks, where Slack's says
-// something: the others go straight to their fields.
+// What a kind's own window says over what it asks, where it says something: the
+// others go straight to their fields.
 const HEADS: Partial<Record<NonNullable<Trigger["type"]>, Word>> = { webhook: "wfStartWebhookHead", schedule: "wfStartScheduleHead", keyword: "wfStartKeywordHead" };
-export const EVERY: [string, Word][] = [["once", "wfOnce"], ["daily", "wfDaily"], ["weekdays", "wfWeekdays"], ["weekly", "wfWeekly"], ["monthly", "wfMonthly"], ["yearly", "wfYearly"]];
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
+const two = (part: number) => String(part).padStart(2, "0");
+/** A day and a clock as a start keeps them, by the clock of its own time zone. */
+const startsAt = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`;
 const tomorrow = () => {
   const at = new Date(Date.now() + 86400000);
-  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}T08:00`;
+  return startsAt(new Date(at.getFullYear(), at.getMonth(), at.getDate(), 8, 0));
 };
 const begun = (type: Trigger["type"]): Trigger => ({
   type,
@@ -90,7 +98,7 @@ export function TriggerDialog(props: {
   const { t, language } = useKnown();
   const [trigger, setTrigger] = useState<Trigger>(props.trigger);
   const [find, setFind] = useState("");
-  // Closing what was changed asks first, as Slack's window (and a step's) does; going back to the kinds doesn't.
+  // Closing what was changed asks first, as a step's window does; going back to the kinds doesn't.
   const [leaving, setLeaving] = useState(false);
   // A web request's variable being set up and not yet kept holds the window's button.
   const [held, setHeld] = useState(false);
@@ -108,7 +116,7 @@ export function TriggerDialog(props: {
   return (
     <>
       <Over onClose={close}>
-        <div className={kind ? `m-modal m-wf-step${trigger.type === "webhook" ? " m-wf-step-hook" : ""}` : "m-modal m-wf-steps"} role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <div className={kind ? "m-modal m-wf-step" : "m-modal m-wf-steps"} role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
           <div className="m-dialog-head">
             {kind && !kept && <button type="button" className="m-icon-button" aria-label={t("stepBack")} title={t("stepBack")} onClick={() => setTrigger({})}><I.CaretLeft size={20} /></button>}
             <h2>{title}</h2>
@@ -118,7 +126,7 @@ export function TriggerDialog(props: {
             <div className="m-wf-kinds m-wf-starts">
               <input autoFocus value={find} placeholder={t("wfFindStart")} aria-label={t("wfFindStart")} onChange={(event) => setFind(event.target.value)} />
               {startsListed(t, language).filter(([, word]) => t(word).toLowerCase().includes(wanted)).map(([type, word, about, Icon]) => {
-                // The kind it starts by now, checked and not chosen again (Slack's).
+                // The kind it starts by now, checked and not chosen again.
                 const now = type === props.trigger.type;
                 return (
                   <button key={type} type="button" aria-disabled={now || undefined} onClick={() => !now && setTrigger(begun(type))}>
@@ -164,8 +172,8 @@ export function TriggerDialog(props: {
   );
 }
 
-/** Slack's "트리거 변경" at the left of the buttons, back to the kinds without asking; once the
- * workflow was published it is dim, and says why over it as the pointer or focus comes. */
+/** "트리거 변경" at the left of the buttons, back to the kinds without asking; once the workflow
+ * was published it is dim, and says why over it as the pointer or focus comes. */
 function ChangeStart(props: { t: Words; fixed?: boolean; onChange: () => void }) {
   const why = useId();
   return (
@@ -185,7 +193,8 @@ export function Asks(props: {
   const known = useKnown();
   const { t } = known;
   const { trigger, set } = props;
-  // Each field it can't do without, marked where it stands (an emoji marked by nothing said, as Slack's).
+  const zones = useZoneChoices(trigger.tz ?? "UTC", known.language);
+  // Each field it can't do without, marked where it stands (an emoji marked by nothing said).
   const empty = missingOf(trigger);
   const marks = { channels: useMark("channels", empty.includes("channels")), start: useMark("start", empty.includes("start")),
     groups: useMark("groups", empty.includes("groups")), list: useMark("list", empty.includes("list")) };
@@ -201,20 +210,23 @@ export function Asks(props: {
   );
   switch (trigger.type) {
     case "schedule": {
-      const [day = "", clock = "08:00"] = (trigger.start ?? "").split("T");
+      const at = firstStart(trigger) ?? new Date(tomorrow());
       return (
         <>
-          <div className="m-wf-row">
-            <label className="m-wf-field" {...marked("start")}>
-              <span>{t("wfStartTime")}</span><input type="date" value={day} onChange={(event) => set({ start: event.target.value ? `${event.target.value}T${clock}` : "" })} />{said("start")}
-            </label>
-            <label className="m-wf-field"><span>{t("timeWord")}</span><input type="time" value={clock} onChange={(event) => set({ start: `${day}T${event.target.value || "08:00"}` })} /></label>
+          <div className="m-wf-field" {...marked("start")}>
+            <span>{t("wfStartTime")}</span>
+            <div className="m-wf-row m-wf-when">
+              <DateField t={t} language={known.language} label={t("wfStartTime")} icon value={at}
+                onPick={(day) => set({ start: startsAt(new Date(day.getFullYear(), day.getMonth(), day.getDate(), at.getHours(), at.getMinutes())) })} />
+              <TimeField t={t} language={known.language} label={t("timeWord")} value={at} step={15} typed onPick={(next) => set({ start: startsAt(next) })} />
+            </div>
+            {said("start")}
           </div>
           <label className="m-wf-field">
             <span>{t("timeZone")}</span>
-            {/* Slack's names of them, by their offsets, as a profile's time zone lists them. */}
+            {/* The names of them, by their offsets, as a profile's time zone lists them. */}
             <select value={trigger.tz} onChange={(event) => set({ tz: event.target.value })}>
-              {zoneChoices(trigger.tz ?? "UTC", known.language).map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}
+              {zones.map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}
             </select>
           </label>
           <label className="m-wf-field">
@@ -246,11 +258,11 @@ export function Asks(props: {
     case "reaction":
       return (
         <>
-          <div className="m-wf-field"><span>{t("wfReactionWord")}</span><EmojiField label={t("wfReactionWord")} value={trigger.emoji ?? ""} onPick={(emoji) => set({ emoji })} /></div>
+          <ReactionEmojis emojis={emojisOf(trigger)} onChange={([emoji = "", ...emojis]) => set({ emoji, emojis: emojis.length ? emojis : undefined })} />
           {channels}
-          <label className="m-wf-check">
-            <input type="checkbox" checked={trigger.once ?? false} onChange={(event) => set({ once: event.target.checked || undefined })} />
+          <label className="m-wf-once">
             <span>{t("wfOnceAMessage")}<small>{t("wfOnceAMessageHelp")}</small></span>
+            <span className="m-big-switch"><input type="checkbox" role="switch" checked={trigger.once ?? false} onChange={(event) => set({ once: event.target.checked || undefined })} /></span>
           </label>
         </>
       );
@@ -328,38 +340,71 @@ export function Asks(props: {
         <div className="m-wf-field">
           <span>{t(props.link ? "wfLinkWord" : "wfLinkSample")}</span>
           <input readOnly value={props.link ?? `${window.location.origin}/messenger/shortcuts/Ft…`} onFocus={(event) => event.target.select()} />
-          <small className="m-dim">{t("wfLinkHelp")}</small>
+          {!props.link && <small className="m-dim">{t("wfLinkComes")}</small>}
+          <small className="m-dim">{sentences(t, [t("wfLinkHelp"), t("wfLinkFound")])}</small>
         </div>
       );
   }
   return null;
 }
 
+// The most emojis whose reactions start one (the server's MostEmojis).
+const MOST_EMOJIS = 20;
+
+/** The emojis whose reactions start it, each on its line with its name and a way to take it out, and one more added under them. */
+function ReactionEmojis(props: { emojis: string[]; onChange: (emojis: string[]) => void }) {
+  const { t } = useKnown();
+  const { emojis } = props;
+  return (
+    <div className="m-wf-field">
+      <span>{t("wfReactionWord")}</span>
+      {emojis.map((name) => (
+        <span key={name} className="m-wf-emoji-line">
+          <EmojiFace name={name} /> <span>:{name}:</span>
+          <button type="button" className="m-icon-button" aria-label={t("removeOne", { name: `:${name}:` })} onClick={() => props.onChange(emojis.filter((one) => one !== name))}><I.Trash size={16} /></button>
+        </span>
+      ))}
+      {emojis.length < MOST_EMOJIS && <EmojiField label={t("wfReactionWord")} value="" onPick={(name) => !emojis.includes(name) && props.onChange([...emojis, name])} />}
+    </div>
+  );
+}
+
 function Keywords(props: { words: string[]; onChange: (words: string[]) => void; onRemove?: () => void }) {
   const { t } = useKnown();
   const [typed, setTyped] = useState("");
-  const add = () => {
-    const word = typed.trim();
-    if (word && !props.words.includes(word)) props.onChange([...props.words, word]);
-    setTyped("");
+  const keep = (words: string[]) => {
+    const fresh = words.filter((word, at) => !props.words.includes(word) && words.indexOf(word) === at);
+    if (fresh.length) props.onChange([...props.words, ...fresh]);
   };
+  // A comma ends a keyword, typed or among those pasted.
+  const type = (text: string) => {
+    if (!endsValue(text)) return setTyped(text);
+    const { ended, typing } = valuesSoFar(text);
+    keep(ended);
+    setTyped(typing);
+  };
+  const add = () => (keep(typedValues(typed)), setTyped(""));
+  const chips = useChipPick(props.words.length, (at) => props.onChange(props.words.filter((_, other) => other !== at)));
   return (
     <div className="m-picker-box m-wf-keywords">
-      {props.words.map((word) => (
-        <span key={word} className="m-chip">{word}<button type="button" aria-label={t("removeOne", { name: word })} onClick={() => props.onChange(props.words.filter((one) => one !== word))}><I.Close size={12} /></button></span>
+      {props.words.map((word, at) => (
+        <span key={word} className="m-chip" {...chips.chip(at)}>
+          {word}
+          <button type="button" aria-label={t("removeOne", { name: word })} onClick={() => props.onChange(props.words.filter((one) => one !== word))}><I.Close size={12} /></button>
+        </span>
       ))}
       <input
         value={typed}
         aria-label={t("wfKeyword")}
         placeholder={props.words.length ? "" : t("wfKeywordPlaceholder")}
-        onChange={(event) => setTyped(event.target.value)}
-        onBlur={add}
+        {...takesValues(type, setTyped)}
+        onPaste={pasteAsValues}
+        {...chips.words}
+        onBlur={() => (chips.leave(), add())}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return;
-          if (event.key === "Enter" || event.key === ",") {
-            event.preventDefault();
-            add();
-          } else if (event.key === "Backspace" && !typed) props.onChange(props.words.slice(0, -1));
+          if (chips.keys(event) || event.nativeEvent.isComposing || event.key !== "Enter") return;
+          event.preventDefault();
+          add();
         }}
       />
       {props.onRemove && <button type="button" className="m-icon-button" aria-label={t("delete")} onClick={props.onRemove}><I.Close size={14} /></button>}

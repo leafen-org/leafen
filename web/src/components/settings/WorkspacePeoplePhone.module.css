@@ -90,6 +90,10 @@
 
 /* A wider touch screen's search and add, in a line of their own at the end
    over the list (WorkspacePeopleSection): its four tabs leave them no room. */
+.touchManage {
+  margin-top: 24px;
+}
+
 .touchActions {
   display: flex;
   align-items: center;

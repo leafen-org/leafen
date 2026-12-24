@@ -1,5 +1,5 @@
 // Block Kit as an app writes it: blocks, the elements in them people press,
-// choose and write in, and what those hold (state), as Slack's apps are told.
+// choose and write in, and what those hold (state).
 import { richBlocks } from "../richtext";
 import type { Word } from "../words";
 
@@ -77,8 +77,8 @@ export type Block = {
   tasks?: Block[];
 };
 export type Cell = { type?: string; text?: string; elements?: unknown };
-/** What an element holds, as Slack tells an app: its type, and what is
- * written or chosen in it under the name of its kind. */
+/** What an element holds, as an app is told: its type, and what is written or chosen in it under
+ * the name of its kind. */
 export type Held = { type: string; [name: string]: unknown };
 export type State = Record<string, Record<string, Held>>;
 

@@ -1,3 +1,4 @@
+import { rollupClosed } from "@/lib/closedDatabase";
 import type { DbProperty, Page } from "@/lib/types";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { evaluateFormulaRun, evaluateRollupCheckboxes, evaluateRollupWithComputedDisplay, formulaDisplay, type FormulaBounds } from "./formula";
@@ -53,8 +54,10 @@ function rollupShowsNothing(row: Page, prop: DbProperty, context: ComputedValueC
   const pagesById = context.pagesById as Record<string, Page>;
   const propsByDb = context.propsByDatabaseId as Record<string, DbProperty[]>;
   const relationProp = sourceProps.find((item) => item.id === prop.config?.rollupRelationPropertyId);
-  // A rollup whose relation is gone says so, and one reaching pages its reader can't open says that.
+  // A rollup whose relation is gone says so, and one reaching pages out of its reader's sight says that; one through a
+  // database closed to them holds no value.
   if (!relationProp) return false;
+  if (rollupClosed(prop, propsByDb, sourceProps)) return true;
   const targetDbId = relationProp.config?.relationDatabaseId ?? relationProp.databaseId;
   const targetProps = propsByDb[targetDbId];
   const target = targetProps?.find((property) => property.id === prop.config?.rollupTargetPropertyId);

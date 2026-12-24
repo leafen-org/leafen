@@ -9,11 +9,17 @@ package platformmount
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
+	"time"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/agenttools"
+	"leafen.org/leafen/internal/appfiles"
+	"leafen.org/leafen/internal/appupdate"
 	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/directory"
 )
 
 // Service is the platform as a program registers it (app.Service): its
@@ -38,6 +44,9 @@ type Service struct {
 	// FrameRoutes are where an app's screen, with no origin of its own,
 	// reads its files and opens its rooms (platform.FrameRoutes).
 	FrameRoutes []string
+	// BodyLimits are the routes that take a larger request than the server's
+	// others, by the most bytes each holds (platform.BodyLimits).
+	BodyLimits map[string]int64
 	// BuildFiles is the folder its screens' build is answered from, and Guest names
 	// the guest a request comes from (platform.BuildFiles, platform.Service's
 	// Guest): the program hands both to the server's request limits.
@@ -47,6 +56,23 @@ type Service struct {
 	// all every one that opens files in it or uses it, for its administrator
 	// (platform.Service's DriveApps): the program hands them to the drive.
 	DriveApps func(ctx context.Context, userID string, all bool) ([]DriveApp, error)
+	// UseDrive hands the apps the drive they keep their files in, and UsesApp
+	// and ManagesApp tell the drive who may use and who manages an app
+	// (platform's app_files.go).
+	UseDrive func(AppDrive)
+	// LargestApps are the installed apps that take most of the server's disk
+	// (platform.Service's): the notice of a disk almost full names them.
+	LargestApps         func(ctx context.Context, userID string, most int) []AppUse
+	UsesApp, ManagesApp func(ctx context.Context, appID, userID string) (bool, error)
+	// HandedApps are the apps the administrators passed on to someone else, named for a reader (platform's managers.go).
+	HandedApps func(ctx context.Context, reader string) (map[string]string, error)
+	// AboutApp is an app as the drive tells a person of it (platform.Service's).
+	AboutApp func(ctx context.Context, appID, userID string) (name, path, icon string)
+	// TakesFiles says whether an app may take now what people sent it.
+	TakesFiles func(appID string) bool
+	// UseDirectory hands the apps' platform whom people here find, and whether
+	// the drive is on (platform.Service's).
+	UseDirectory func(shared *directory.Directory, driveOn func(context.Context) bool)
 	// PagesApps are the installed apps that show in Leafen's pages: a
 	// person's, or with all every one, for an organization's administrator
 	// to turn off in its pages (platform.Service's PagesListed).
@@ -55,6 +81,12 @@ type Service struct {
 	// versions (platform.Service's): the program hands them to the server's
 	// one list of apps (app.Service.AppsInstalled).
 	AppsInstalled func(ctx context.Context) map[string]string
+	// UpdateApp brings one of them to the version Leafen's list has, where it
+	// may come by itself (platform.Service's): the server's look for new
+	// versions asks it (app.Service.UpdateApp).
+	UpdateApp func(ctx context.Context, listed appupdate.Listed) appupdate.Outcome
+	// UpdateWaits says why that version waits for the administrator (platform.Service's; app.Service.UpdateWaits).
+	UpdateWaits func(ctx context.Context, listed appupdate.Listed) appupdate.Wait
 	// AppNames are the installed apps by their manifest id, named in a
 	// person's language (platform.Service's): the program hands them to the
 	// person's list of apps working as them (app.Service.AppNames).
@@ -116,4 +148,60 @@ type Line struct {
 // AppPasswordPath is where a program logs in by a name and a password, and what it reaches there.
 type AppPasswordPath struct {
 	Path, Name string
+}
+
+// AppDrive is the drive as the apps that keep files have it, DriveRun a run of
+// an app that asks it, and DriveUse what an app's files take (platform's
+// AppDrive, DriveRun and DriveUse).
+type AppDrive struct {
+	On      func(ctx context.Context) bool
+	Route   func(request *http.Request, guest bool) bool
+	Serve   func(response http.ResponseWriter, request *http.Request, run DriveRun)
+	Keep    func(ctx context.Context, run DriveRun, sent DriveSent) (id string, err error)
+	Uses    func(ctx context.Context) (map[string]DriveUse, error)
+	Take    func(ctx context.Context, appID, userID string, since time.Time) ([]DriveFile, error)
+	Clear   func(ctx context.Context, appID string) (kept int, err error)
+	Restore func(ctx context.Context, appID string, since time.Time) (int, error)
+	Files   appfiles.Drive
+	// GuestBytes is what the files people with no account sent an app take.
+	GuestBytes func(ctx context.Context, appID string) (int64, error)
+	// ForgetGuests lets go of what of theirs no app took in a day.
+	ForgetGuests func(ctx context.Context) error
+}
+
+// ErrDriveFull is Keep's where the server's disk hasn't the room (platform.ErrDriveFull).
+var ErrDriveFull = errors.New("the server's disk hasn't the room for the file")
+
+type DriveSent struct {
+	Name, Type string
+	Size       int64
+	Content    io.Reader
+}
+
+type DriveRun struct {
+	AppID, AppName string
+	Person         string
+	Guest          bool
+	Visit, Open    string
+}
+
+type DriveUse struct{ Bytes, TrashBytes, Files int64 }
+
+// DriveFile is one of an app's files as it is taken out with the rest of its
+// data (platform's).
+type DriveFile struct {
+	ID, Path        string
+	Folder          bool
+	Size            int64
+	Left            string
+	Person, Visit   string
+	Added, Modified time.Time
+	Packed          bool
+	Open            func(ctx context.Context) (io.ReadCloser, error)
+}
+
+// AppUse is an app and all it takes of the disk (platform's AppUse).
+type AppUse struct {
+	Name  string
+	Bytes int64
 }

@@ -1,10 +1,10 @@
 {
-  "addPin": "පින් එක් කිරීමේ මාදිලිය සක්‍රීය කරන්න",
-  "cancelAddPin": "පින් එක් කිරීමේ මාදිලිය අවලංගු කරන්න",
+  "addPin": "සලකුණු එක් කිරීමේ මාදිලිය සක්‍රිය කරන්න",
+  "cancelAddPin": "සලකුණු එක් කිරීමේ මාදිලිය අවලංගු කරන්න",
   "roleDescription": "සිතියම",
   "zoomIn": "විශාල කරන්න",
   "zoomOut": "කුඩා කරන්න",
   "pinLimit_one": "ස්ථාන {{count}}කින් පළමු {{shown}} පෙන්වයි",
   "pinLimit_other": "ස්ථාන {{count}}කින් පළමු {{shown}} පෙන්වයි",
-  "naturalEarth": "ස්වාභාවික පෘථිවිය"
+  "naturalEarth": "Natural Earth"
 }

@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"slices"
 	"strconv"
@@ -12,13 +13,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Who may use an app's function as a step of their workflows, as Slack's
-// apps' makers say it (functions.distributions.permissions.*, by a
-// configuration token of someone who looks after the app) and its
-// organization's administrators over them (admin.functions.*): everyone,
-// those who look after the app, people, workspaces and organizations named,
-// or, by an administrator, no one. Workflow Builder lists a function only to
-// those both let; a function nobody spoke of is everyone's.
+// Who may use an app's function as a step of their workflows, as an app's
+// makers say it (functions.distributions.permissions.*, by a configuration
+// token of someone who looks after the app) and its organization's
+// administrators over them (admin.functions.*): everyone, those who look after
+// the app, people, workspaces and organizations named, or, by an administrator,
+// no one. Workflow Builder lists a function only to those both let; a function
+// nobody spoke of is everyone's.
 
 func (w *web) registerFunctionAccess(api *slackapi.API) {
 	api.Handle("functions.distributions.permissions.list", reading(w.distributionList))
@@ -28,8 +29,8 @@ func (w *web) registerFunctionAccess(api *slackapi.API) {
 	api.Handle("admin.functions.list", reading(w.adminFunctions))
 	api.Handle("admin.functions.permissions.lookup", reading(w.adminFunctionAccess))
 	api.Handle("admin.functions.permissions.set", changing(w.adminFunctionAccessSet))
-	api.Handle("functions.workflows.steps.list", reading(w.functionSteps))
-	api.Handle("functions.workflows.steps.responses.export", changing(w.functionResponses))
+	api.Handle(functionsWorkflowsStepsListMethod, reading(w.functionSteps))
+	api.Handle(functionsWorkflowsStepsResponsesExportMethod, changing(w.functionResponses))
 }
 
 // whom is whom something reaches.
@@ -56,7 +57,22 @@ type aFunction struct {
 	access   functionAccess
 }
 
-func functionID(app, callback string) string { return "Fn" + strings.TrimPrefix(app, "A") + callback }
+// functionID is the ID of an app's function or workflow, as the Web API names
+// one: Fn and ten letters and digits, the same for as long as the app has it.
+func functionID(app, callback string) string { return hashedID("Fn", 10, app, callback) }
+
+// hashedID is an ID in Slack's shape that what it is of always gives the same:
+// a prefix and as many letters and digits as asked, of at most 32.
+func hashedID(prefix string, length int, of ...string) string {
+	sum := sha256.Sum256([]byte(strings.Join(of, "\x00")))
+	id := []byte(prefix)
+	for _, b := range sum[:length] {
+		id = append(id, idLetters[int(b)%len(idLetters)])
+	}
+	return string(id)
+}
+
+const idLetters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 func (one aFunction) id() string { return functionID(one.app.ID, one.callback) }
 
@@ -157,10 +173,10 @@ func (w *web) usableStep(ctx context.Context, me caller, app store.App, callback
 	return w.usable(ctx, me, one)
 }
 
-// looksAfter is the function a makers' call names, by someone who looks
-// after its app (or an administrator).
+// looksAfter is the function a makers' call names, by someone who may change
+// its app (mayTend).
 func (w *web) looksAfter(ctx context.Context, call *slackapi.Call) (caller, aFunction, error) {
-	me, admin, err := w.appMaker(ctx, call)
+	me, _, err := w.appMaker(ctx, call)
 	if err != nil {
 		return me, aFunction{}, err
 	}
@@ -168,18 +184,14 @@ func (w *web) looksAfter(ctx context.Context, call *slackapi.Call) (caller, aFun
 	if err != nil {
 		return me, one, err
 	}
-	look, err := me.data.Collaborators(ctx, one.app.ID)
-	if err != nil {
-		return me, one, err
-	}
-	if !admin && !slices.Contains(look, me.user.PK) {
-		return me, one, slackapi.Refuse("access_denied")
+	if err := mayTend(me.data.Standings(ctx, one.app.ID, me.user.PK)); err != nil {
+		return me, one, errorsAs(err, "no_permission", "access_denied")
 	}
 	return me, one, nil
 }
 
 // reachObject answers whom a function's makers let use it, with each person
-// named as Slack names them.
+// named as the Web API names them.
 func (w *web) reachObject(ctx context.Context, me caller, one aFunction) (slackapi.Result, error) {
 	said := one.distribution()
 	var pks []int64
@@ -328,6 +340,11 @@ func (w *web) adminFunctions(ctx context.Context, call *slackapi.Call) (slackapi
 		if err != nil || app.Deleted || app.Org != me.workspace.Org {
 			continue
 		}
+		if sees, err := administers(ctx, me, app.ID); err != nil {
+			return nil, err
+		} else if !sees {
+			continue
+		}
 		list, err := functionsOf(ctx, me.data, app)
 		if err != nil {
 			return nil, err
@@ -365,6 +382,13 @@ func (w *web) adminFunctionAccess(ctx context.Context, call *slackapi.Call) (sla
 	permissions, wrong := map[string]any{}, map[string]any{}
 	for _, id := range asked {
 		one, err := w.functionNamed(ctx, me, &slackapi.Call{Args: map[string]any{"function_id": id}}, "function_id", "", "")
+		if err == nil {
+			if sees, unread := administers(ctx, me, one.app.ID); unread != nil {
+				return nil, unread
+			} else if !sees {
+				err = slackapi.Refuse("function_not_found")
+			}
+		}
 		if err != nil {
 			wrong[id] = "function_not_found"
 			continue
@@ -410,6 +434,10 @@ func (w *web) adminFunctionAccessSet(ctx context.Context, call *slackapi.Call) (
 		return nil, err
 	}
 	one, allowed, err := w.adminAccessGiven(ctx, me, call)
+	if err == nil {
+		// Said once for every workspace the app is in.
+		err = maySayForAll(ctx, me, one.app)
+	}
 	if err != nil {
 		return nil, err
 	}

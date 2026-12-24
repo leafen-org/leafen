@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Pridať vlastný konektor",
-        "caption": "V Claude na webe alebo v počítači otvorte Prispôsobiť → Konektory, potom + Pridať → Pridať vlastný konektor."
+        "caption": "V Claude na webe alebo v počítači otvorte Customize → Connectors, potom + Add → Add custom connector."
       },
       "address": {
         "title": "Názov a adresa",
-        "caption": "Zadajte názov, vložte adresu do poľa URL servera MCP a kliknite na „Pokračovať“."
+        "caption": "Zadajte názov, vložte adresu do poľa MCP server URL a kliknite na „Continue“."
       },
       "auth": {
         "title": "Ako sa prihlasuje",
-        "caption": "V časti Overenie ponechajte „Prihlásiť sa teraz“, v časti Klient OAuth vyberte „Registrovať automaticky“. Kliknite na „Pridať“."
+        "caption": "V časti Authentication ponechajte „Sign in now“, v časti OAuth client vyberte „Register automatically“. Kliknite na „Add“."
       },
       "connect": {
         "title": "Pripojiť",
-        "caption": "Leafen sa už zobrazuje v zozname. Kliknite na „Pripojiť“ vedľa neho."
+        "caption": "Leafen sa už zobrazuje v zozname. Kliknite na „Connect“ vedľa neho."
       },
       "done": {
         "title": "Pripojené",
@@ -46,51 +46,51 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Nové",
-      "search": "Hľadať",
-      "projects": "Projekty",
-      "artifacts": "Artefakty",
-      "customize": "Prispôsobiť",
-      "skills": "Zručnosti",
-      "connectors": "Konektory",
-      "plugins": "Doplnky",
-      "yours": "Vaše",
-      "discover": "Objaviť",
-      "add": "Pridať",
-      "addCustom": "Pridať vlastný konektor",
-      "connector": "Konektor",
-      "type": "Typ",
-      "status": "Stav",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
       "web": "Web",
-      "connect": "Pripojiť",
-      "intro": "Pripojte Claude k svojim údajom a nástrojom.",
-      "name": "Názov",
-      "nameHint": "Zobrazuje sa v zozname konektorov.",
-      "url": "URL servera MCP",
-      "urlHint": "Adresa HTTPS, na ktorej server prijíma požiadavky MCP, napríklad https://mcp.example.com/mcp.",
-      "cancel": "Zrušiť",
-      "continue": "Pokračovať",
-      "authentication": "Overenie",
-      "signInNow": "Prihlásiť sa teraz",
-      "signInWhenNeeded": "Prihlásiť sa podľa potreby",
-      "noSignIn": "Bez prihlásenia",
-      "oauthClient": "Klient OAuth",
-      "publishedIdentity": "Použiť zverejnenú identitu Claude",
-      "recommended": "Odporúčané",
-      "registerAutomatically": "Registrovať automaticky",
-      "ownClient": "Použiť vlastný klient OAuth",
-      "connected": "Pripojené k {{name}}."
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "Pridať vlastný server MCP",
-        "caption": "V ChatGPT vo webovom rozhraní otvorte Doplnky, stlačte + a vyberte Pridať vlastný server MCP. Zobrazí sa, keď to umožňuje váš plán a pracovný priestor."
+        "title": "Pridať vlastný MCP server",
+        "caption": "V ChatGPT na webe otvorte Pluginy, kliknite na + a vyberte „Pridať vlastný MCP server“. Možnosť sa zobrazí, ak ju umožňuje váš plán a pracovný priestor."
       },
       "address": {
         "title": "Názov a adresa",
-        "caption": "Zadajte názov, vložte adresu do poľa Pripojenie, vyberte OAuth, začiarknite „Rozumiem a chcem pokračovať“ a potom stlačte „Vytvoriť ako plugin“."
+        "caption": "Zadajte názov, vložte adresu do poľa Pripojenie, vyberte OAuth, začiarknite „Rozumiem a chcem pokračovať“ a potom kliknite na „Vytvoriť ako plugin“."
       },
       "done": {
         "title": "Použitie v chate",
@@ -107,7 +107,7 @@
       "addServer": "Pridať vlastný MCP server",
       "name": "Názov",
       "connection": "Pripojenie",
-      "url": "URL servera MCP",
+      "url": "URL MCP servera",
       "authentication": "Overenie",
       "oauth": "OAuth",
       "understand": "Rozumiem a chcem pokračovať",

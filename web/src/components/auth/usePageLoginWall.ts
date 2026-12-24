@@ -18,22 +18,68 @@ class PageWorkspaceUnread extends Error {
   }
 }
 
+// What the server answers someone signed out about a page's address
+// (page_login_wall.go): its status, the wait it named, and its body —
+// undefined where the body wasn't JSON.
+type WallAnswer = { status: number; waitMs?: number; body: unknown };
+
+// A start at a page's address signed out asks it twice — whether there is
+// such a page at all (App.tsx) and, as the sign-in screen opens, the page's
+// workspace — a moment apart, the second as the first was answered
+// (2026-12-22: 110–140 ms apart on a NAS-class server). One answer serves
+// both: read once, it is taken by whoever asks for it while it is out and
+// for a while after, as the start read it a moment ago (the gates' standing
+// read, AuthenticatedAccountGates.tsx). An answer that says nothing of the
+// page — turned away, failed, unreadable — isn't kept.
+const WALL_READ_WITHIN_MS = 15_000;
+const wallReads = new Map<string, { at: number; answer: Promise<WallAnswer> }>();
+
+function answersOfPage(read: WallAnswer): boolean {
+  return read.status === 404 || (read.status >= 200 && read.status < 300 && read.body !== undefined);
+}
+
+async function askWall(pageId: string): Promise<WallAnswer> {
+  const response = await fetch(serverPath(`/api/leafen/v1/page-login-wall/${encodeURIComponent(pageId)}`));
+  const seconds = Number(response.headers.get("Retry-After"));
+  const body: unknown = await response.json().catch(() => undefined);
+  return { status: response.status, ...(Number.isFinite(seconds) && seconds > 0 ? { waitMs: seconds * 1000 } : {}), body };
+}
+
+// The page's answer, read for every asker of this start at once; an asker
+// that stops stops only its own wait.
+function readLoginWall(pageId: string, signal?: AbortSignal | null): Promise<WallAnswer> {
+  let kept = wallReads.get(pageId);
+  if (!kept || Date.now() - kept.at >= WALL_READ_WITHIN_MS) {
+    const asked = { at: Date.now(), answer: askWall(pageId) };
+    const drop = () => { if (wallReads.get(pageId) === asked) wallReads.delete(pageId); };
+    asked.answer.then((read) => { if (!answersOfPage(read)) drop(); }, drop);
+    wallReads.set(pageId, asked);
+    kept = asked;
+  }
+  const { answer } = kept;
+  if (!signal) return answer;
+  return new Promise<WallAnswer>((resolve, reject) => {
+    const stop = () => reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    if (signal.aborted) return stop();
+    signal.addEventListener("abort", stop, { once: true });
+    void answer.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+  });
+}
+
 // A page made on this device is asked about once the server made it
 // (pagesNotYetMade). Only the server's answer about the address says the page
 // isn't there; a read turned away or failed says nothing of it (2026-12-06: a
 // guest on a busy server was told an existing page couldn't be found).
 async function readPageWorkspace(pageId: string, signal: AbortSignal): Promise<PageWorkspace> {
   await afterPageMade(pageId, signal);
-  const response = await fetch(serverPath(`/api/leafen/v1/page-login-wall/${encodeURIComponent(pageId)}`), { signal })
-    .catch((error: unknown) => {
-      if (signal.aborted) throw error;
-      throw new PageWorkspaceUnread();
-    });
-  if (response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500) {
-    const seconds = Number(response.headers.get("Retry-After"));
-    throw new PageWorkspaceUnread(Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : undefined);
-  }
-  const answer = response.ok ? await response.json().catch(() => { throw new PageWorkspaceUnread(); }) as LoginWallAnswer : null;
+  const read = await readLoginWall(pageId, signal).catch((error: unknown) => {
+    if (signal.aborted) throw error;
+    throw new PageWorkspaceUnread();
+  });
+  if (read.status === 408 || read.status === 425 || read.status === 429 || read.status >= 500) throw new PageWorkspaceUnread(read.waitMs);
+  const ok = read.status >= 200 && read.status < 300;
+  if (ok && read.body === undefined) throw new PageWorkspaceUnread();
+  const answer = ok ? read.body as LoginWallAnswer : null;
   return { ...workspaceOf(answer), ...(answer?.appSlug ? { appSlug: answer.appSlug, ...(answer.appPlatform === true ? { appPlatform: true } : {}) } : {}) };
 }
 
@@ -113,10 +159,9 @@ const PAGE_ID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{1
 export async function pageMissingSignedOut(pageId: string, signal?: AbortSignal): Promise<boolean> {
   if (!PAGE_ID.test(pageId)) return false;
   await afterPageMade(pageId, signal);
-  const response = await fetch(serverPath(`/api/leafen/v1/page-login-wall/${encodeURIComponent(pageId)}`), { signal });
-  if (response.status !== 404) return false;
-  const answer = await response.json().catch(() => null) as { error?: { code?: string } } | null;
-  return answer?.error?.code === "LEAFEN_PAGE_NOT_FOUND";
+  const read = await readLoginWall(pageId, signal);
+  if (read.status !== 404) return false;
+  return (read.body as { error?: { code?: string } } | null | undefined)?.error?.code === "LEAFEN_PAGE_NOT_FOUND";
 }
 
 /**

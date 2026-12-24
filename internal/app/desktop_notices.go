@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -66,6 +67,7 @@ const desktopNoticesAbout = "notices are the unread personal notifications that 
 	"a comment's notice has reply, the comments path a reply goes to with parentId. " +
 	"With services=1 the other services' notices come too (the messenger's, the drive's, installed apps'), as their pushes read, " +
 	"the newest 20 and a more- notice; they have no workspaceId, and url opens their place in the service. " +
+	"So do those of the inbox of someone in no workspace, with workspaceId own. " +
 	"unreadCount then holds what waits unread in those services too, as each badges it (the messenger's Activity, installed apps' cards)."
 
 func registerDesktopNoticeRoutes(event *core.ServeEvent) {
@@ -106,8 +108,13 @@ func listDesktopNoticesRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return err
 	}
-	now := time.Now()
-	response, err := readDesktopNotices(event.App, user.Id, language, workspaceIDs, after, now)
+	now, inboxes := time.Now(), workspaceIDs
+	settledOwnNotices(event.App, user.Id)
+	if services {
+		// The person's own inbox is no workspace's to name (notification_own_inbox.go).
+		inboxes = append(slices.Clone(workspaceIDs), ownNoticeInbox)
+	}
+	response, err := readDesktopNotices(event.App, user.Id, language, inboxes, after, now)
 	if err != nil {
 		return notificationInboxAPIError(event, err)
 	}
@@ -200,7 +207,7 @@ func readDesktopNotices(
 		notice := desktopNotice{
 			ID:          item.ID,
 			Title:       notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)),
-			Body:        inviteMessageQuoted(item.Kind, notificationEmailLine(notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now), notificationEmailPreviewRunes)),
+			Body:        noticeBody(item, language, location, now),
 			URL:         pagesAddressForApps(item.Target),
 			OccurredAt:  item.OccurredAt,
 			WorkspaceID: workspaceOf[item.ID],
@@ -233,7 +240,7 @@ func desktopNoticesMore(language string, past desktopNoticesPast) desktopNotice 
 	notice := desktopNotice{ID: "more-" + past.newest.ID, Title: count + " more new notifications",
 		Body: "See them in your inbox.", URL: "/", OccurredAt: past.newest.OccurredAt}
 	if language == accountLanguageKo {
-		notice.Title, notice.Body = korean, "받은 편지함에서 볼 수 있습니다."
+		notice.Title, notice.Body = korean, "받은편지함에서 볼 수 있습니다."
 	}
 	return notice
 }

@@ -1,0 +1,163 @@
+/* The menu "/" opens at a canvas's line: 320 wide, 264 of it shown, its groups parted by a line
+   under a small heading, each line 38 high, the one the keys are on saying Enter. */
+.m-menu.m-canvas-insert {
+  position: fixed;
+  top: auto;
+  inset-inline-end: auto;
+  z-index: 41;
+  box-sizing: border-box;
+  width: min(322px, calc(100vw - 16px));
+  max-height: 266px;
+  padding: 0;
+  overflow-y: auto;
+}
+.m-canvas-insert > [role="group"] {
+  padding: 4px 0 8px;
+}
+.m-canvas-insert > [role="group"] + [role="group"] {
+  border-block-start: 1px solid var(--m-line);
+}
+.m-canvas-insert-head {
+  padding: 8px 20px 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 18px;
+}
+.m-menu.m-canvas-insert button[role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding-block: 0; padding-inline: 20px 16px;
+  border-radius: 0;
+  color: var(--m-text);
+  font-size: 15px;
+  text-align: start;
+}
+/* One line is lit at a time: where the pointer rests isn't chosen until it moves. */
+.m-menu.m-canvas-insert button[role="option"]:not([aria-selected="true"]) {
+  background: none;
+}
+.m-menu.m-canvas-insert button[aria-selected="true"] {
+  background: var(--m-hover);
+}
+.m-menu.m-canvas-insert button[data-lit] {
+  background: var(--m-selected);
+  color: var(--m-on-accent);
+}
+.m-canvas-insert button > svg {
+  flex: none;
+}
+.m-canvas-insert button > span {
+  flex: 1;
+  min-width: 0;
+}
+.m-menu.m-canvas-insert kbd {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-hover);
+  color: var(--m-text-bright);
+  font: 13px / 20px var(--m-font);
+}
+
+/* The bar's + menu, standing on the bar. */
+.m-menu.m-canvas-add {
+  position: fixed;
+  top: auto;
+  inset-inline-end: auto;
+  box-sizing: border-box;
+  width: min(302px, calc(100vw - 16px));
+  max-height: calc(100vh - 100px);
+  padding: 8px 0;
+  overflow-y: auto;
+}
+.m-canvas-add button {
+  gap: 9px;
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+/* The menu beside it stands out of it; in a narrow window that one is drawn inside, and it scrolls. */
+@media (min-width: 768px) {
+  .m-menu.m-canvas-add:has(.m-submenu) {
+    overflow: visible;
+  }
+}
+.m-canvas-bar > button[aria-expanded="true"]:first-child {
+  background: var(--m-hover-strong);
+  color: var(--m-text-bright);
+}
+
+/* "리스트 첨부": 650 wide, its search across it, its lists in a fixed height between the ruled head and foot. */
+.m-modal.m-canvas-pick.m-list-attach {
+  box-sizing: border-box;
+  width: min(650px, calc(100% - 40px));
+  padding: 0;
+}
+.m-list-attach > .m-dialog-head {
+  padding: 21px 28px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-list-attach > .m-dms-find {
+  height: 36px;
+  margin: 9px 16px 0;
+  padding: 0 12px;
+  gap: 14px;
+}
+.m-list-attach > .m-dms-find input {
+  font-size: 15px;
+}
+.m-list-attach-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* In a narrow window they stand in one line all the same, moved along. */
+.m-list-attach-bar .m-activity-chip {
+  flex: none;
+  white-space: nowrap;
+}
+.m-list-attach-bar > .m-menu-holder {
+  flex: none;
+  margin-inline-start: auto;
+}
+.m-list-attach > .m-canvas-pick-list {
+  height: min(356px, calc(100vh - 330px));
+  max-height: none;
+}
+.m-list-attach > .m-canvas-pick-list > button {
+  min-height: 60px;
+  padding: 0 28px;
+  border-radius: 0;
+}
+.m-list-attach > .m-canvas-pick-list > button[aria-selected="true"] :is(strong, small) {
+  color: var(--m-on-accent);
+}
+.m-list-attach .m-file-mark {
+  width: 36px;
+  height: 36px;
+}
+.m-list-attach .m-empty {
+  padding: 0 28px;
+}
+.m-list-attach > .m-modal-buttons {
+  margin: 0;
+  padding: 24px 28px;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-list-attach > .m-modal-buttons > button:first-child {
+  margin-inline-end: auto;
+}
+
+/* Whose profile is put in. */
+.m-person-ask .m-select > input {
+  height: 38px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-person-ask > .m-confirm-in {
+  padding-block-end: 13px;
+}

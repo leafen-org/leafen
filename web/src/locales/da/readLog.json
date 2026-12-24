@@ -6,14 +6,14 @@
   "serverOff": "Serverens administratorer har slået læselogen fra; kun det, der blev registreret før, vises.",
   "readers": "Hvem læser denne log",
   "readersFullAccess": "Alle med fuld adgang",
-  "readersCompliance": "Kun overholdelsesadministratorer",
-  "readersFrom": "Indstillet til kun overholdelsesadministratorer på {{name}}",
+  "readersCompliance": "Kun compliance-administratorer",
+  "readersFrom": "Begrænset til compliance-administratorer på {{name}}",
   "empty": "Intet registreret endnu",
   "more": "Indlæs flere",
   "notAllowed": "Kun personer med fuld adgang kan se dens læselog.",
-  "complianceOnly": "Kun overholdelsesadministratorer kan se denne læselog",
+  "complianceOnly": "Kun compliance-administratorer kan se denne læselog",
   "loadFailed": "Kunne ikke indlæse læselogen",
-  "shareLink": "Delt link",
+  "shareLink": "Et delingslink",
   "someone": "Nogen",
   "untitled": "Ikke navngivet",
   "wholeWorkspace": "Hele arbejdsområdet",
@@ -21,7 +21,7 @@
     "viewedLog": "læste læselogen",
     "watchOn": "slog registreringen til",
     "watchOff": "slog registreringen fra",
-    "readersCompliance": "begrænsede denne log til overholdelsesadministratorer",
+    "readersCompliance": "begrænsede denne log til compliance-administratorer",
     "readersFullAccess": "lod alle med fuld adgang se denne log"
   },
   "via": {
@@ -32,7 +32,7 @@
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Delt link",
-    "export": "Eksportér",
+    "export": "Eksport",
     "fileLink": "Fillink",
     "app": "App"
   }

@@ -1,10 +1,10 @@
 {
   "title": "Nettverksproxy",
-  "serverMeta": "Proxyen denne serveren bruker for utgående forespørsler: forhåndsvisning av lenker, webhooker, importeringer og tilkoblede tjenester.",
-  "computerMeta": "Proxyen denne datamaskinens Leafen bruker for utgående tilkoblinger: appen og dens egen server.",
+  "serverMeta": "Proxyen denne serveren bruker for utgående forespørsler: forhåndsvisning av lenker, webhooker, importer og tilkoblede tjenester.",
+  "computerMeta": "Proxyen Leafen på denne datamaskinen bruker for utgående tilkoblinger: appen og dens egen server.",
   "inForce": {
     "system": "Bruker systemets proxy, {{address}}.",
-    "environment": "Bruker miljøets proxy (HTTPS_PROXY), {{address}}.",
+    "environment": "Bruker proxyen fra miljøvariablene (HTTPS_PROXY), {{address}}.",
     "leafen": "Bruker proxyen som er angitt her, {{address}}.",
     "autoconfig": "Bruker systemets automatiske konfigurasjonsskript, {{address}}.",
     "autodiscover": "Bruker det automatiske konfigurasjonsskriptet som nettverket oppgir.",

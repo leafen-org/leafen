@@ -43,33 +43,18 @@
     "trashedByIntegration": "<who>{{name}}</who> smazal(a) stránku <page>{{page}}</page>",
     "trashedThroughBySelf": "Smazali jste stránku <page>{{page}}</page> přes {{connection}}",
     "trashedThroughByOne": "<who>{{name}}</who> smazal(a) stránku <page>{{page}}</page> přes {{connection}}",
-    "untrashedBySelf": "Obnovili jste <page>{{page}}</page>",
-    "untrashedByOne": "<who>{{name}}</who> obnovil(a) <page>{{page}}</page>",
-    "untrashedByIntegration": "<who>{{name}}</who> obnovil(a) <page>{{page}}</page>",
-    "untrashedThroughBySelf": "Obnovili jste <page>{{page}}</page> přes {{connection}}",
-    "untrashedThroughByOne": "<who>{{name}}</who> obnovil(a) <page>{{page}}</page> přes {{connection}}",
+    "untrashedBySelf": "Obnovili jste stránku <page>{{page}}</page>",
+    "untrashedByOne": "<who>{{name}}</who> obnovil(a) stránku <page>{{page}}</page>",
+    "untrashedByIntegration": "<who>{{name}}</who> obnovil(a) stránku <page>{{page}}</page>",
+    "untrashedThroughBySelf": "Obnovili jste stránku <page>{{page}}</page> přes {{connection}}",
+    "untrashedThroughByOne": "<who>{{name}}</who> obnovil(a) stránku <page>{{page}}</page> přes {{connection}}",
     "titleLabel": "Název",
     "loading": "Načítání aktualizací…",
     "loadError": "Nepodařilo se načíst aktualizace této stránky",
     "empty": "Na této stránce se zatím nic nezměnilo.",
     "viewVersion": "Zobrazit verzi",
-    "commented": "Přidán komentář k <page>{{page}}</page>",
-    "reply": "Odpovědět",
-    "database": {
-      "self": "Vy jste",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} stránku <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} zobrazení <icon></icon> <item>{{title}}</item> v databázi <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} vlastnost <icon></icon> <item>{{title}}</item> v databázi <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} kolekci <db>{{database}}</db>",
-      "verbs": {
-        "create": "vytvořil(a)",
-        "edit": "upravil(a)",
-        "delete": "smazal(a)",
-        "restore": "obnovil(a)",
-        "move": "přesunul(a)"
-      }
-    }
+    "commented": "Přidán komentář ke stránce <page>{{page}}</page>",
+    "reply": "Odpovědět"
   },
   "period": "Období",
   "ranges": {

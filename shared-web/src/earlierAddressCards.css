@@ -1,0 +1,28 @@
+/* The cards about a server's earlier address (earlierAddressCards.ts), in the
+   new-version card's look (newBuildCard.css): a longer line, its presses in a
+   row of their own under it. */
+
+.leafen-earlier-address-card {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  width: 380px;
+  padding-block: 12px;
+  padding-inline: 16px 12px;
+}
+
+.leafen-earlier-address-card .leafen-new-version-line {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.leafen-earlier-address-card .leafen-new-version-close {
+  margin-block: -4px;
+}
+
+.leafen-earlier-address-presses {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}

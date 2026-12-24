@@ -166,21 +166,19 @@ func main() {
 	// pages. A Mac's waits for the app to finish launching,
 	// which says whether macOS opened it at login. Where the person chose the
 	// pages as the app starts, a start of theirs — not at login, not a new
-	// version taking over, the first screen behind them — opens them on the
-	// web, the window left hidden on its start screen, which opens them
-	// (pages_at_launch.go).
-	pagesFirst := func() bool {
-		return pagesAtLaunchHides(!handOff && !openedAtLogin() && firstRun.idleState() != "first-run")
+	// version taking over, the first screen behind them — opens them in a
+	// tab of the window, which shows with them (pages_at_launch.go).
+	pagesAtLaunch := func() {
+		openPagesAtLaunch(!handOff && !openedAtLogin() && firstRun.idleState() != "first-run")
 	}
 	// The window has its own page at its start screen, the row of tabs opening
 	// what was open (window_tabs_kept.go); a phone's opens its pages there.
 	options := appWindowOptions("/")
-	openPagesFirst := !windowWaitsForLaunch && pagesFirst()
-	options.Hidden = windowWaitsForLaunch || openedAtLogin() || openPagesFirst
-	window := newAppWindow(desktop, options)
-	if openPagesFirst {
-		askPagesAtLaunch(window)
+	options.Hidden = windowWaitsForLaunch || openedAtLogin()
+	if !windowWaitsForLaunch {
+		pagesAtLaunch()
 	}
+	window := newAppWindow(desktop, options)
 	// What its page asks to open in a new window or tab goes by the app's
 	// rule (new_window.go).
 	routeNewWindows(window)
@@ -201,14 +199,11 @@ func main() {
 			}
 		}
 		if windowWaitsForLaunch && !openedAtLogin() {
-			if pagesFirst() {
-				askPagesAtLaunch(window)
-			} else {
-				application.InvokeAsync(func() {
-					dressForTabs(window)
-					window.Show()
-				})
-			}
+			pagesAtLaunch()
+			application.InvokeAsync(func() {
+				dressForTabs(window)
+				window.Show()
+			})
 		}
 	})
 	startBackground(desktop, window, local, openedAtLogin)

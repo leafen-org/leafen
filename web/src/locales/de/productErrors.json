@@ -11,7 +11,7 @@
         "operation": "E-Mail-Adressen des Kontos verwalten",
         "deniedEffect": "Die E-Mail-Anfrage wurde nicht angenommen; die gespeicherten Adressen wurden nicht geändert.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob die E-Mail-Anfrage abgeschlossen wurde.",
-        "stateCheckAction": "Aktualisiere die E-Mail-Liste und überprüfe die Bestätigungsnachricht, bevor du es erneut versuchst."
+        "stateCheckAction": "Aktualisiere die E-Mail-Liste und sieh nach, ob die Bestätigungsnachricht angekommen ist, bevor du es erneut versuchst."
       }
     },
     "accountLanguage": {
@@ -19,7 +19,7 @@
         "operation": "Kontosprache speichern",
         "deniedEffect": "Deine Sprache wurde nicht gespeichert.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob deine Sprache gespeichert wurde.",
-        "stateCheckAction": "Drücke erneut auf „Weiter“."
+        "stateCheckAction": "Klicke erneut auf „Weiter“."
       }
     },
     "accountNotifications": {
@@ -47,7 +47,7 @@
         "operation": "Kontoprofil speichern",
         "deniedEffect": "Dein Profil wurde nicht geändert.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob das Kontoprofil gespeichert wurde.",
-        "stateCheckAction": "Lade das Kontoprofil und den Audit-Verlauf neu, bevor du es erneut versuchst."
+        "stateCheckAction": "Lade das Kontoprofil und das Audit-Protokoll neu, bevor du es erneut versuchst."
       }
     },
     "accountSecurity": {
@@ -102,7 +102,7 @@
         "stateCheckAction": "Prüfe den Status des abgeschlossenen Backups, bevor du es erneut herunterlädst."
       },
       "retry": {
-        "operation": "Server-Backup wiederholen",
+        "operation": "Server-Backup erneut versuchen",
         "deniedEffect": "Das fehlgeschlagene Backup wurde nicht neu gestartet.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob das Backup neu gestartet wurde.",
         "stateCheckAction": "Überprüfe den aktuellen Backup-Status, bevor du es erneut versuchst."
@@ -164,16 +164,16 @@
     },
     "administratorNetworkProxy": {
       "read": {
-        "operation": "Netzwerkproxy laden",
-        "deniedEffect": "Der Netzwerkproxy wurde nicht geladen; es wurde keine Einstellung geändert.",
-        "uncertainEffect": "Leafen konnte nicht bestätigen, welcher Netzwerkproxy aktuell gilt.",
-        "stateCheckAction": "Lade den Netzwerkproxy neu, bevor du ihn änderst."
+        "operation": "Netzwerk-Proxy laden",
+        "deniedEffect": "Der Netzwerk-Proxy wurde nicht geladen; es wurde keine Einstellung geändert.",
+        "uncertainEffect": "Leafen konnte nicht bestätigen, welcher Netzwerk-Proxy aktuell gilt.",
+        "stateCheckAction": "Lade den Netzwerk-Proxy neu, bevor du ihn änderst."
       },
       "save": {
-        "operation": "Netzwerkproxy speichern",
-        "deniedEffect": "Der Netzwerkproxy wurde nicht geändert.",
-        "uncertainEffect": "Leafen konnte nicht bestätigen, ob der Netzwerkproxy gespeichert wurde.",
-        "stateCheckAction": "Lade den Netzwerkproxy neu, um den derzeit geltenden Proxy zu sehen, bevor du erneut speicherst."
+        "operation": "Netzwerk-Proxy speichern",
+        "deniedEffect": "Der Netzwerk-Proxy wurde nicht geändert.",
+        "uncertainEffect": "Leafen konnte nicht bestätigen, ob der Netzwerk-Proxy gespeichert wurde.",
+        "stateCheckAction": "Lade den Netzwerk-Proxy neu, um den derzeit geltenden Proxy zu sehen, bevor du erneut speicherst."
       }
     },
     "administratorSettings": {
@@ -204,10 +204,10 @@
         "stateCheckAction": "Melde dich mit einem neuen Code erneut an."
       },
       "emailVerification": {
-        "operation": "E-Mail-Adresse verifizieren",
-        "deniedEffect": "Die E-Mail-Adresse wurde nicht verifiziert, und das Konto wurde nicht angemeldet.",
-        "uncertainEffect": "Leafen konnte nicht bestätigen, ob die Verifizierung der E-Mail-Adresse abgeschlossen wurde.",
-        "stateCheckAction": "Versuche dich anzumelden; wenn das nicht klappt, öffne den Link in der E-Mail erneut."
+        "operation": "E-Mail-Adresse bestätigen",
+        "deniedEffect": "Die E-Mail-Adresse wurde nicht bestätigt, und das Konto wurde nicht angemeldet.",
+        "uncertainEffect": "Leafen konnte nicht bestätigen, ob die Bestätigung der E-Mail-Adresse abgeschlossen wurde.",
+        "stateCheckAction": "Versuche, dich anzumelden; wenn das nicht klappt, öffne den Link in der E-Mail erneut."
       },
       "mfa": {
         "operation": "Zwei-Faktor-Authentifizierung abschließen",
@@ -219,7 +219,7 @@
         "operation": "Passwort ändern",
         "deniedEffect": "Das Passwort wurde nicht geändert.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob das Passwort geändert wurde.",
-        "stateCheckAction": "Versuche dich mit dem neuen Passwort anzumelden; wenn das nicht klappt, fordere einen neuen Link zum Zurücksetzen des Passworts an."
+        "stateCheckAction": "Versuche, dich mit dem neuen Passwort anzumelden; wenn das nicht klappt, fordere einen neuen Link zum Zurücksetzen des Passworts an."
       },
       "passwordResetRequest": {
         "operation": "Passwort-Reset anfordern",
@@ -249,7 +249,7 @@
         "operation": "Konto erstellen",
         "deniedEffect": "Es wurde kein neues Konto erstellt.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob das Konto erstellt wurde.",
-        "stateCheckAction": "Versuche dich anzumelden; falls das nicht funktioniert, registriere dich erneut."
+        "stateCheckAction": "Versuche, dich anzumelden; falls das nicht funktioniert, registriere dich erneut."
       },
       "passkey": {
         "operation": "Mit Passkey anmelden",
@@ -285,7 +285,7 @@
         "operation": "DLP-Richtlinie speichern",
         "deniedEffect": "Die neue DLP-Richtlinie wurde nicht gespeichert; die vorherige Richtlinie bleibt in Kraft.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob die DLP-Richtlinie gespeichert wurde.",
-        "stateCheckAction": "Lade die DLP-Richtlinie und den Audit-Verlauf der Organisation neu, bevor du es erneut versuchst."
+        "stateCheckAction": "Lade die DLP-Richtlinie und das Audit-Protokoll der Organisation neu, bevor du es erneut versuchst."
       }
     },
     "enterpriseSaml": {
@@ -400,13 +400,13 @@
         "stateCheckAction": "Lade die Richtlinie neu und vergleiche sie, bevor du es erneut versuchst."
       },
       "preferencesRead": {
-        "operation": "Analyseeinstellungen laden",
+        "operation": "Analyse-Einstellungen laden",
         "deniedEffect": "Die Analyse-Einstellungen wurden nicht geladen; die gespeicherten Einstellungen blieben unverändert.",
         "uncertainEffect": "Leafen konnte die aktuellen Analyse-Einstellungen nicht bestätigen.",
         "stateCheckAction": "Lade die Einstellungen neu, bevor du sie bearbeitest."
       },
       "preferencesUpdate": {
-        "operation": "Analyseeinstellungen speichern",
+        "operation": "Analyse-Einstellungen speichern",
         "deniedEffect": "Die neuen Analyse-Einstellungen wurden nicht übernommen.",
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob die Analyse-Einstellungen gespeichert wurden.",
         "stateCheckAction": "Lade die Analyse-Einstellungen neu und vergleiche sie, bevor du es erneut versuchst."
@@ -440,10 +440,10 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Öffentliche Seite durchsuchen",
+        "operation": "Öffentliche Website durchsuchen",
         "deniedEffect": "Suchergebnisse wurden nicht geladen und veröffentlichte Inhalte wurden nicht geändert.",
         "uncertainEffect": "Leafen konnte die aktuellen Suchergebnisse nicht bestätigen.",
-        "stateCheckAction": "Überprüfe den Status der Seite, bevor du erneut suchst."
+        "stateCheckAction": "Überprüfe den Status der Website, bevor du erneut suchst."
       },
       "sharedPage": {
         "operation": "Geteilte Seite laden",
@@ -452,15 +452,15 @@
         "stateCheckAction": "Überprüfe den Freigabelink, bevor du es erneut versuchst."
       },
       "site": {
-        "operation": "Öffentliche Seite laden",
-        "deniedEffect": "Die öffentliche Seite wurde nicht geladen und veröffentlichte Inhalte wurden nicht geändert.",
-        "uncertainEffect": "Leafen konnte die aktuelle öffentliche Seite nicht bestätigen.",
-        "stateCheckAction": "Überprüfe die Adresse der Seite, bevor du es erneut versuchst."
+        "operation": "Öffentliche Website laden",
+        "deniedEffect": "Die öffentliche Website wurde nicht geladen, und veröffentlichte Inhalte wurden nicht geändert.",
+        "uncertainEffect": "Leafen konnte die aktuelle öffentliche Website nicht bestätigen.",
+        "stateCheckAction": "Überprüfe die Adresse der Website, bevor du es erneut versuchst."
       }
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Formular-Login wiederherstellen",
+        "operation": "Formularanmeldung wiederherstellen",
         "deniedEffect": "Das Mitgliederformular wurde nicht geöffnet und es wurde keine Antwort übermittelt.",
         "uncertainEffect": "Leafen konnte den aktuellen Anmeldestatus für dieses Formular nicht bestätigen.",
         "stateCheckAction": "Lade das Formular neu und melde dich erneut an."
@@ -512,7 +512,7 @@
         "stateCheckAction": "Lass diesen Tab geöffnet und prüfe den Synchronisierungsstatus erneut."
       },
       "retry": {
-        "operation": "Synchronisierung wiederholen",
+        "operation": "Synchronisierung erneut versuchen",
         "deniedEffect": "Die Synchronisierung wurde nicht bestätigt; ausstehende Änderungen bleiben in der Warteschlange.",
         "uncertainEffect": "Leafen konnte das Ergebnis der letzten Synchronisierung nicht bestätigen.",
         "stateCheckAction": "Überprüfe den gespeicherten Status und die Verbindung, bevor du es erneut versuchst."
@@ -536,13 +536,13 @@
           "operation": "Workspace-Mitglied hinzufügen",
           "deniedEffect": "Das Mitglied wurde nicht hinzugefügt, und es wurde nichts geändert.",
           "uncertainEffect": "Leafen konnte nicht bestätigen, ob das Workspace-Mitglied hinzugefügt wurde.",
-          "stateCheckAction": "Lade Mitglieder, Aktivität und Audit-Verlauf neu, bevor du es erneut versuchst."
+          "stateCheckAction": "Lade Mitglieder, Aktivität und Audit-Protokoll neu, bevor du es erneut versuchst."
         },
         "revoke": {
           "operation": "Workspace-Mitglied entfernen",
           "deniedEffect": "Das Mitglied wurde nicht entfernt, und es wurde nichts geändert.",
           "uncertainEffect": "Leafen konnte nicht bestätigen, ob das Workspace-Mitglied entfernt wurde.",
-          "stateCheckAction": "Lade Mitglieder, Aktivität und Audit-Verlauf neu, bevor du es erneut versuchst."
+          "stateCheckAction": "Lade Mitglieder, Aktivität und Audit-Protokoll neu, bevor du es erneut versuchst."
         }
       },
       "settings": {
@@ -550,7 +550,7 @@
           "operation": "Workspace-Einstellungen speichern",
           "deniedEffect": "Die Einstellungsänderung wurde nicht gespeichert; die vorherigen Einstellungen bleiben wirksam.",
           "uncertainEffect": "Leafen konnte nicht bestätigen, ob die Workspace-Einstellungen gespeichert wurden.",
-          "stateCheckAction": "Lade die Workspace-Einstellungen, Aktivität und Audit-Verlauf neu, bevor du es erneut versuchst."
+          "stateCheckAction": "Lade die Workspace-Einstellungen, die Aktivität und das Audit-Protokoll neu, bevor du es erneut versuchst."
         }
       }
     },
@@ -672,7 +672,7 @@
     "currentPasswordNext": "Wenn du es vergessen hast, melde dich ab und setze es auf der Anmeldeseite zurück.",
     "code": "Der Code ist falsch oder wurde bereits verwendet.",
     "codeNext": "Gib den Code ein, den deine Authenticator-App jetzt anzeigt.",
-    "twoStepUnreadable": "Dieser Server kann derzeit keine 2-Schritt-Codes prüfen: Sein Einstellungsschlüssel fehlt oder ist nicht der Schlüssel, mit dem sie gespeichert wurden.",
+    "twoStepUnreadable": "Dieser Server kann derzeit keine Codes der Zwei-Faktor-Authentifizierung prüfen: Sein Einstellungsschlüssel fehlt oder ist nicht der Schlüssel, mit dem sie gespeichert wurden.",
     "twoStepUnreadableNext": "Melde dich mit einem Wiederherstellungscode an oder wende dich an die Serveradministration – auf dem Server sagt der Befehl „leafen lost-settings-key“, was zu tun ist.",
     "recoveryCode": "Der Wiederherstellungscode ist falsch oder wurde bereits verwendet.",
     "recoveryCodeNext": "Gib einen Wiederherstellungscode ein, den du noch nicht verwendet hast.",
@@ -680,18 +680,20 @@
     "accountDeactivatedNext": "Bitte den Admin, es wieder zu aktivieren.",
     "organizationSSO": "Diese Organisation erlaubt die Anmeldung nur über Single Sign-On (SSO).",
     "organizationSSONext": "Melde dich stattdessen mit deinem Unternehmenskonto an.",
-    "organizationPasswordTwoStep": "Deine Organisation erfordert die Anmeldung mit Passwort und 2-stufiger Verifizierung, nicht mit einem Gerätecode.",
+    "organizationPasswordTwoStep": "Deine Organisation erfordert die Anmeldung mit Passwort und Zwei-Faktor-Authentifizierung, nicht mit einem Gerätecode.",
     "organizationPasswordTwoStepNext": "Melde dich mit deiner E-Mail-Adresse und deinem Passwort an; wenn du kein Passwort hast, bitte einen Admin um ein Einmalpasswort.",
     "deviceCode": "Der Code ist falsch, wurde bereits verwendet, ist abgelaufen oder das Fenster, das ihn angezeigt hat, wurde geschlossen.",
     "deviceCodeNext": "Fordere einen neuen Code an und gib ihn erneut ein.",
     "setupCode": "Der Einrichtungscode ist falsch.",
     "setupCodeNext": "Öffne den Einrichtungslink, den der Server ausgegeben hat, erneut, oder gib den Code ein, mit dem er gestartet wurde.",
     "setupCodeMissing": "Gib den Einrichtungscode ein.",
-    "setupCodeMissingNext": "Wenn du den Einrichtungs-Link öffnest, den der Server ausgegeben hat, wird er automatisch eingetragen; auch der Code, mit dem der Server gestartet wurde, funktioniert.",
+    "setupCodeMissingNext": "Wenn du den Einrichtungslink öffnest, den der Server ausgegeben hat, wird der Code automatisch eingetragen; auch der Code, mit dem der Server gestartet wurde, funktioniert.",
     "sessionCapacity": "Dieses Konto hat sein Gerätelimit erreicht.",
-    "sessionCapacityNext": "Melde ein Gerät, das du nicht mehr verwendest, unter Einstellungen → Konto → Geräte ab und versuche es dann erneut.",
+    "sessionCapacityNext": "Melde auf einem Gerät, auf dem dieses Konto noch angemeldet ist, unter Einstellungen → Konto → Geräte ein Gerät ab, das du nicht mehr verwendest, und versuche es dann erneut.",
     "signInEnded": "Diese Anmeldeanfrage wurde beendet: Sie ist abgelaufen, oder der Code wurde zu oft falsch eingegeben.",
     "signInEndedNext": "Melde dich erneut mit deiner E-Mail-Adresse und deinem Passwort an.",
+    "loginEnded": "Die Anmeldung wurde nicht abgeschlossen: Sie hat zu lange gedauert oder wurde bereits verwendet.",
+    "loginEndedNext": "Melde dich noch einmal von vorn an.",
     "emailNotVerified": "Die E-Mail-Adresse dieses Kontos ist noch nicht bestätigt.",
     "emailNotVerifiedNext": "Öffne den Link in der E-Mail, die du bei der Registrierung erhalten hast, und melde dich dann an.",
     "registrationFailed": "Das Konto konnte nicht erstellt werden.",
@@ -701,20 +703,20 @@
     "reference": "Referenz"
   },
   "meanings": {
-    "addressNotLeafen": "Diese Adresse erreicht Leafen gerade nicht: An ihrer Stelle hat etwas anderes geantwortet.",
-    "temporaryAddressAskNew": "Es ist eine temporäre Adresse, die sich bei jedem Neustart von Leafen ändert. Gib die neue Adresse, die dir ein Administrator gibt, oben in der Leiste ein, um dort fortzufahren.",
+    "addressNotLeafen": "Diese Adresse erreicht Leafen gerade nicht: Stattdessen hat etwas anderes geantwortet.",
+    "temporaryAddressAskNew": "Es ist eine temporäre Adresse, die sich bei jedem Neustart von Leafen ändert. Gib die neue Adresse, die dir ein Admin gibt, oben in der Leiste ein, um dort fortzufahren.",
     "askLeafenAddressNow": "Prüfe die Adresse, oder gib, falls sich die Adresse von Leafen geändert hat, die neue oben in der Leiste ein, um dort fortzufahren.",
     "safeRetryAtLeafenAddress": "Bei Leafen ist nichts angekommen, du kannst es also unter Leafens Adresse bedenkenlos erneut versuchen.",
-    "samlAccountCreationOff": "Diese Organisation erstellt beim Unternehmens-Login keine neuen Konten.",
+    "samlAccountCreationOff": "Diese Organisation erstellt bei der Unternehmensanmeldung keine neuen Konten.",
     "samlAccountCreationOffNext": "Bitte den Admin deiner Organisation, dich einzuladen.",
     "samlRetryAfterInvite": "Melde dich erneut an, sobald du eingeladen wurdest.",
-    "samlIdentityDenied": "Diese E-Mail-Adresse kann den Unternehmens-Login dieser Organisation nicht verwenden.",
+    "samlIdentityDenied": "Diese E-Mail-Adresse kann die Unternehmensanmeldung dieser Organisation nicht verwenden.",
     "samlIdentityDeniedNext": "Bitte den Admin deiner Organisation, die E-Mail-Domain und deine Mitgliedschaft zu prüfen.",
     "samlRetryAfterAdministrator": "Melde dich erneut an, sobald der Admin es geprüft hat.",
-    "samlResponseInvalid": "Die Antwort des Unternehmens-Logins konnte nicht verifiziert werden.",
+    "samlResponseInvalid": "Die Antwort der Unternehmensanmeldung konnte nicht überprüft werden.",
     "samlResponseInvalidNext": "Starte die Anmeldung erneut. Wenn es weiterhin auftritt, bitte den Admin deiner Organisation, die SAML-Einstellungen zu überprüfen.",
-    "samlConfigurationInvalid": "In den Anmeldeeinstellungen des Unternehmens für diese Organisation ist ein Wert hinterlegt, der nicht verwendet werden kann.",
-    "samlSettingsCheckNext": "Bitte den Administrator deiner Organisation, die Anmeldeeinstellungen des Unternehmens zu überprüfen.",
+    "samlConfigurationInvalid": "In den Einstellungen für die Unternehmensanmeldung dieser Organisation steht ein Wert, der nicht verwendet werden kann.",
+    "samlSettingsCheckNext": "Bitte den Admin deiner Organisation, die Einstellungen für die Unternehmensanmeldung zu überprüfen.",
     "accountAlreadyExistsForEmailAddress": "Es existiert bereits ein Konto mit dieser E-Mail-Adresse.",
     "accountEmailCouldNotAdmittedFor": "Die Konto-E-Mail konnte nicht gesendet werden.",
     "administratorSettingsDoNotMeetServer": "Die Admin-Einstellungen erfüllen die Serveranforderungen nicht.",
@@ -726,7 +728,7 @@
     "anotherServerOperationTemporarilyLockedFile": "Ein anderer Servervorgang hat den Dateispeicher vorübergehend gesperrt.",
     "anotherServerOperationTemporarilyLockedPage": "Ein anderer Servervorgang hat den Speicher für Seiteninhalte vorübergehend gesperrt.",
     "anotherServerOperationTemporarilyLockedProduct": "Ein anderer Servervorgang hat den Produktspeicher vorübergehend gesperrt.",
-    "askOrganizationAdministratorToAllow": "Bitte einen Organisationsadmin oder die Besitzer/-in des Teamspaces, dies zu erlauben.",
+    "askOrganizationAdministratorToAllow": "Bitte einen Admin der Organisation oder Besitzer/-innen des Teamspaces, dies zu erlauben.",
     "askServerAdministratorCheckEmailDelivery": "Bitte den Serveradmin, die E-Mail-Zustellung zu prüfen, und versuche es dann erneut.",
     "backupArtifactNotCompleteYet": "Die Backup-Datei ist noch nicht vollständig.",
     "backupStateNoLongerPermitsControl": "Der aktuelle Status des Backups erlaubt diese Aktion nicht mehr.",
@@ -734,29 +736,29 @@
     "changeSaveReceiptAndSynchronizationState": "Die Änderung wurde nicht gespeichert, und der Seiteninhalt ist unverändert.",
     "checkCurrentBackupBeforeRetrying": "Überprüfe das aktuelle Backup, bevor du es erneut versuchst.",
     "checkCurrentJobStateBeforeDeciding": "Überprüfe den aktuellen Jobstatus, bevor du entscheidest, ob du es erneut versuchst.",
-    "checkCurrentListBeforeTryingDifferent": "Überprüfe die aktuelle Liste, bevor du ein anderes Element versuchst.",
+    "checkCurrentListBeforeTryingDifferent": "Überprüfe die aktuelle Liste, bevor du es mit einem anderen Element versuchst.",
     "checkCurrentServerSettingsBeforeTrying": "Überprüfe die aktuellen Servereinstellungen, bevor du es erneut versuchst.",
     "checkCurrentServerSetupStateBefore": "Überprüfe den aktuellen Status der Servereinrichtung, bevor du es erneut versuchst.",
     "checkCurrentStateAndUseNew": "Überprüfe den aktuellen Status und starte nur dann ein neues Backup, wenn du eines brauchst.",
     "checkEmailAndPassword": "Überprüfe E-Mail-Adresse und Passwort.",
-    "checkServerSecretStorageThenSave": "Überprüfe den Secret-Speicher des Servers und speichere die gleichen Einstellungen dann erneut.",
+    "checkServerSecretStorageThenSave": "Überprüfe den Speicher für Geheimnisse auf dem Server und speichere die gleichen Einstellungen dann erneut.",
     "checkServerStateThenLoadSettings": "Überprüfe den Serverstatus und lade die Einstellungen dann erneut.",
     "createNewBackupAndInspectServer": "Erstelle ein neues Backup und prüfe den Serverspeicher, wenn der Fehler erneut auftritt.",
     "currentAccountNotAuthorizedForOperation": "Das aktuelle Konto ist für diesen Vorgang nicht autorisiert.",
     "currentStateMustCheckedBeforeRetry": "Der aktuelle Status muss überprüft werden, bevor ein erneuter Versuch als sicher gelten kann.",
     "currentStateMustCheckedBeforeRetrying": "Der aktuelle Status muss überprüft werden, bevor du es erneut versuchst.",
-    "dnsVerificationServiceTemporarilyUnavailable": "Der DNS-Verifikationsdienst ist vorübergehend nicht verfügbar.",
+    "dnsVerificationServiceTemporarilyUnavailable": "Der DNS-Verifizierungsdienst ist vorübergehend nicht verfügbar.",
     "doNotAssumeUnchangedRetrySafe": "Gehe nicht davon aus, dass ein erneuter Versuch sicher ist, bevor der Serverspeicher repariert ist.",
     "doNotKeepRetryingIdentifierNew": "Versuche diese Anfrage nicht immer wieder; lade zuerst neu, dann ist ein neuer Versuch sicher.",
     "doNotResumeFailedJobStart": "Setze den fehlgeschlagenen Job nicht fort, sondern starte einen neuen Export.",
     "doNotRetryBeforeLoadingLatest": "Versuche es nicht erneut, bevor du die neuesten Servereinstellungen geladen hast.",
     "doNotRetryDirectRequestUnchanged": "Versuche diesen Upload nicht unverändert erneut; nutze den fortsetzbaren Upload.",
     "doNotRetryDirectRequestUnchanged2": "Versuche diesen Upload nicht unverändert erneut; nutze den fortsetzbaren Archiv-Upload.",
-    "doNotRetrySetupRequestSign": "Versuche diese Einrichtungsanfrage nicht erneut; melde dich mit dem bestehenden Administratorkonto an.",
+    "doNotRetrySetupRequestSign": "Sende diese Einrichtungsanfrage nicht erneut; melde dich mit dem bestehenden Admin-Konto an.",
     "doNotReuseInvalidArtifactCreate": "Verwende die ungültige Backup-Datei nicht erneut; erstelle ein neues Backup.",
     "doNotReuseLinkNewAction": "Verwende diesen Link nicht erneut; eine neue Aktion ist sicher.",
-    "emailOrPasswordDidNotMatch": "E-Mail-Adresse oder Passwort stimmt nicht überein.",
-    "externalSignInProviderCouldNot": "Der externe Login-Anbieter konnte die Anfrage nicht abschließen.",
+    "emailOrPasswordDidNotMatch": "E-Mail-Adresse oder Passwort stimmt nicht.",
+    "externalSignInProviderCouldNot": "Der externe Anmeldeanbieter konnte die Anfrage nicht abschließen.",
     "fileLargerThanOneDirectUpload": "Diese Datei ist zu groß für einen einzelnen direkten Upload.",
     "formStorageTemporarilyLockedByAnother": "Der Formularspeicher wurde vorübergehend durch einen anderen Servervorgang gesperrt.",
     "leafenArchiveLargerThanOneDirect": "Dieses Leafen-Archiv ist zu groß für einen einzelnen direkten Import.",
@@ -776,29 +778,32 @@
     "noNewSignInSessionCreated": "Es wurde keine neue Anmeldesitzung erstellt, und bestehende Sitzungen wurden nicht geändert.",
     "notKnownWhetherRetryingSafeUntil": "Ob ein erneuter Versuch sicher ist, lässt sich erst sagen, wenn der aktuelle Status geprüft wurde.",
     "organizationStorageAuthorityInconsistent": "Der Datensatz zur Speicherplatznutzung der Organisation ist inkonsistent.",
-    "organizationDlpBlocksOperation": "Die DLP-Richtlinie deiner Organisation blockiert dies.",
-    "takeOutTermOrAskAboutDlp": "Entferne alle sensiblen Begriffe und versuche es erneut oder frage eine/n Organisationsadministrator/-in, wenn du unsicher bist.",
+    "organizationDlpBlocksOperation": "Die Richtlinie deiner Organisation zur Datenverlustprävention blockiert dies.",
+    "takeOutTermOrAskAboutDlp": "Entferne alle sensiblen Begriffe und versuche es erneut, oder frage einen Admin der Organisation, wenn du unsicher bist.",
     "organizationSettingsDoNotAllowOperation": "Die Einstellungen deiner Organisation oder deines Teamspaces erlauben dies nicht.",
     "organizationStorageLimitWouldExceeded": "Das Speicherplatzlimit der Organisation würde überschritten werden.",
     "serverDiskAlmostFull": "Die Festplatte des Servers ist fast voll.",
-    "askServerAdministratorToFreeSpace": "Bitte den Admin des Servers, Speicherplatz freizugeben; sobald wieder Platz ist, funktioniert es erneut.",
+    "askServerAdministratorToFreeSpace": "Bitte den Admin des Servers, Speicherplatz freizugeben; sobald wieder Platz ist, funktioniert es wieder.",
     "safeRetryOnceServerHasRoom": "Sobald der Server wieder Platz hat, kannst du dasselbe bedenkenlos erneut versuchen.",
+    "serverStoppedInThisStep": "Der Server ist mitten in diesem Schritt dreimal stehen geblieben, höchstwahrscheinlich aus Mangel an Arbeitsspeicher.",
+    "askServerAdministratorForMoreMemory": "Bitte die Serveradministration, ihm mehr Arbeitsspeicher zu geben; sobald der Server mehr hat, klappt es.",
+    "safeRetryOnceServerHasMoreMemory": "Du kannst dasselbe bedenkenlos erneut versuchen, sobald der Server mehr Arbeitsspeicher hat.",
     "serverDiskTooSmall": "Die Festplatte des Servers ist zu klein, um das zu speichern.",
-    "askServerAdministratorForLargerDisk": "Bitte die Server-Administration um eine größere Festplatte.",
+    "askServerAdministratorForLargerDisk": "Bitte die Serveradministration um eine größere Festplatte.",
     "freeServerDiskOrMoveDataFolder": "Schaffe Platz auf der Festplatte oder verschiebe den Datenordner auf eine größere Festplatte; sobald Platz da ist, funktioniert es wieder.",
     "moveDataFolderToLargerDisk": "Verschiebe den Datenordner auf eine größere Festplatte.",
-    "railwayVolumeAlmostFull": "Das Railway-Volumen des Servers ist fast voll.",
-    "railwayVolumeTooSmall": "Das Railway-Volumen des Servers ist zu klein, um das zu speichern.",
+    "railwayVolumeAlmostFull": "Das Railway-Volume des Servers ist fast voll.",
+    "railwayVolumeTooSmall": "Das Railway-Volume des Servers ist zu klein, um das zu speichern.",
     "growRailwayVolume": "Öffne im Railway-Projekt das dem Service zugeordnete Volume und wähle Live Resize. Volumes lassen sich in den Plänen Hobby und Pro vergrößern; in einem Trial- oder Free-Plan bleibt das Volume bei 0,5 GB.",
     "storedFilesDiskAway": "Die Festplatte, auf der dieser Server seine Dateien speichert, ist nicht verbunden.",
-    "askServerAdministratorToConnectDisk": "Bitte die Administration des Servers, sie wieder zu verbinden; sobald sie wieder verbunden ist, funktioniert es wieder.",
-    "connectStoredFilesDisk": "Verbinde die Festplatte wieder (Speicherung im Datenordner des Servers); sobald sie wieder da ist, funktioniert es wieder.",
+    "askServerAdministratorToConnectDisk": "Bitte die Serveradministration, sie wieder zu verbinden; sobald sie wieder da ist, funktioniert es wieder.",
+    "connectStoredFilesDisk": "Verbinde die Festplatte wieder (Ordner „storage“ im Datenordner des Servers); sobald sie wieder da ist, funktioniert es wieder.",
     "readDoesNotChangeSavedData": "Dieser Lesevorgang ändert keine gespeicherten Daten, daher ist ein erneuter Versuch sicher.",
     "reloadCurrentBackupBeforeChoosingAnother": "Lade das aktuelle Backup neu, bevor du eine andere Aktion auswählst.",
     "reloadCurrentBackupStateBeforeContinuing": "Lade den aktuellen Backup-Status neu, bevor du fortfährst.",
     "reloadCurrentStateBeforeDecidingWhether": "Lade den aktuellen Status neu, bevor du entscheidest, ob du es erneut versuchst.",
     "reloadSignInPageAndStart": "Aktualisiere die Anmeldeseite und melde dich erneut an.",
-    "removeUnneededFilesOrAskOrganization": "Entferne nicht benötigte Dateien oder bitte eine/n Abrechnungsadministrator/-in der Organisation, das Limit zu erhöhen.",
+    "removeUnneededFilesOrAskOrganization": "Entferne nicht benötigte Dateien oder bitte einen Abrechnungs-Admin der Organisation, das Limit zu erhöhen.",
     "reportChangedAfterScreenLoaded": "Der Bericht hat sich geändert, nachdem dieser Bildschirm geladen wurde.",
     "requestIdentifierBelongsDifferentOperation": "Diese Anfrage wurde bereits für eine andere Aktion verwendet.",
     "requestIdentifierBelongsDifferentReportRefresh": "Diese Anfrage wurde bereits für eine andere Berichtsaktualisierung verwendet.",
@@ -812,11 +817,11 @@
     "retrySameContentChangeNow": "Versuche dieselbe Inhaltsänderung jetzt erneut.",
     "changeTooLargeForOneChange": "Das ist zu groß, um es auf einmal zu ändern. Eine Änderung umfasst bis zu 64 MB, Text inklusive.",
     "pageKeepsWhatItHadBefore": "Die Seite ist so wie vor der Änderung.",
-    "makeTheChangeInParts": "Teile es auf: Lösche die Blöcke in einem großen Toggle oder Abschnitt zuerst in Teilen und füge langen Text in Teilen ein.",
+    "makeTheChangeInParts": "Teile die Änderung auf: Lösche die Blöcke in einem großen aufklappbaren Block oder Abschnitt zuerst in Teilen und füge langen Text in Teilen ein.",
     "sameSizeIsRefusedAgain": "Dieselbe Größe wird erneut abgelehnt. Nach dem Aufteilen kannst du es gefahrlos erneut versuchen.",
-    "linkCannotBeKeptHere": "Diese Änderung verknüpft eine Seite oder einen Block, die sich hier nicht verknüpfen lassen.",
+    "linkCannotBeKeptHere": "Diese Änderung verlinkt eine Seite oder einen Block, die sich hier nicht verlinken lassen.",
     "chooseAnotherPageOrRefresh": "Wähle eine andere Seite oder aktualisiere die Seite und versuche es erneut.",
-    "sameLinkIsRefusedAgain": "Dasselbe Element erneut zu verknüpfen, wird wieder abgelehnt.",
+    "sameLinkIsRefusedAgain": "Dasselbe Element erneut zu verlinken, wird wieder abgelehnt.",
     "retrySameDomainVerificationAfterDns": "Versuche dieselbe Domain-Verifizierung erneut, nachdem der DNS-Verifizierungsdienst wieder verfügbar ist.",
     "retrySameFileOperationAfterOther": "Versuche denselben Dateivorgang erneut, nachdem der andere Servervorgang abgeschlossen ist.",
     "retrySameFileOperationAfterServer": "Versuche denselben Dateivorgang erneut, nachdem der Serverspeicher wiederhergestellt ist.",
@@ -837,14 +842,14 @@
     "safeRetrySameDlpPolicySave": "Nachdem der Speicher wiederhergestellt ist, kannst du die DLP-Richtlinie gefahrlos erneut speichern.",
     "safeRetrySameDlpPolicySave2": "Du kannst dieselbe DLP-Richtlinie bedenkenlos erneut speichern, sobald die vorübergehende Sperre aufgehoben ist.",
     "safeRetrySameDomainVerificationAfter": "Du kannst dieselbe Domain-Verifizierung bedenkenlos erneut versuchen, sobald der Dienst wieder verfügbar ist.",
-    "safeRetrySameFileOperationAfter": "Du kannst denselben Dateivorgang bedenkenlos erneut versuchen, sobald Speicherplatz verfügbar ist.",
-    "safeRetrySameFileOperationAfter2": "Du kannst denselben Dateivorgang bedenkenlos erneut versuchen, sobald der Speicherplatz wieder verfügbar ist.",
+    "safeRetrySameFileOperationAfter": "Du kannst denselben Dateivorgang bedenkenlos erneut versuchen, sobald der Speicher verfügbar ist.",
+    "safeRetrySameFileOperationAfter2": "Du kannst denselben Dateivorgang bedenkenlos erneut versuchen, sobald der Speicher wieder verfügbar ist.",
     "safeRetrySameFileOperationAfter3": "Du kannst denselben Dateivorgang bedenkenlos erneut versuchen, sobald die vorübergehende Sperre aufgehoben ist.",
-    "safeRetrySameFormOperationAfter": "Du kannst denselben Formularvorgang bedenkenlos erneut versuchen, sobald der Speicherplatz wieder verfügbar ist.",
+    "safeRetrySameFormOperationAfter": "Du kannst denselben Formularvorgang bedenkenlos erneut versuchen, sobald der Speicher wieder verfügbar ist.",
     "safeRetrySameFormOperationAfter2": "Du kannst denselben Formularvorgang bedenkenlos erneut versuchen, sobald die vorübergehende Sperre aufgehoben ist.",
-    "safeRetrySameOperationAfterStorage": "Du kannst denselben Vorgang bedenkenlos erneut versuchen, sobald der Speicherplatz wieder verfügbar ist.",
+    "safeRetrySameOperationAfterStorage": "Du kannst denselben Vorgang bedenkenlos erneut versuchen, sobald der Speicher wieder verfügbar ist.",
     "safeRetrySameOperationAfterTemporary": "Du kannst denselben Vorgang bedenkenlos erneut versuchen, sobald die vorübergehende Sperre aufgehoben ist.",
-    "safeRetrySameSettingsAfterSecret": "Du kannst es mit denselben Einstellungen bedenkenlos erneut versuchen, sobald der geheime Speicher wieder verfügbar ist.",
+    "safeRetrySameSettingsAfterSecret": "Du kannst es mit denselben Einstellungen bedenkenlos erneut versuchen, sobald der Speicher für Geheimnisse wieder verfügbar ist.",
     "safeRetrySameSettingsSaveAfter": "Du kannst dieselben Einstellungen bedenkenlos erneut speichern, nachdem du die ungültigen Werte korrigiert hast.",
     "safeRetryWithSameJobIdentifier": "Du kannst denselben Job bedenkenlos erneut ausführen.",
     "safeRetryWithSameJobIdentity": "Du kannst denselben Job bedenkenlos erneut ausführen.",
@@ -860,7 +865,7 @@
     "serverIsStandby": "Dieser Server ist ein Standby-Server: Er folgt seinem Primärserver und nimmt keine eigenen Änderungen an.",
     "doItOnPrimary": "Führe es auf dem Primärserver aus.",
     "sameRequestIdentityCanRetriedSafely": "Du kannst dieselbe Anfrage nach kurzer Wartezeit bedenkenlos erneut versuchen.",
-    "saveSameDlpPolicyAgainAfter": "Speichere dieselbe DLP-Richtlinie erneut, sobald der Server-Speicher wieder verfügbar ist.",
+    "saveSameDlpPolicyAgainAfter": "Speichere dieselbe DLP-Richtlinie erneut, sobald der Serverspeicher wieder verfügbar ist.",
     "saveSameDlpPolicyAgainAfter2": "Speichere dieselbe DLP-Richtlinie erneut, sobald der andere Servervorgang abgeschlossen ist.",
     "serverAccountStorageTemporarilyUnavailable": "Der Kontospeicher des Servers ist vorübergehend nicht verfügbar.",
     "serverCannotCurrentlyConfirmResourceState": "Der Server kann seinen Ressourcenstatus derzeit nicht bestätigen.",
@@ -881,9 +886,9 @@
     "serverStorageTemporarilyUnavailableSoDlp": "Der Serverspeicher ist vorübergehend nicht verfügbar, deshalb konnte die DLP-Richtlinie nicht gespeichert werden.",
     "signInAttemptIdentifierAlreadyBelongs": "Dieser Anmeldeversuch wurde bereits mit anderen Angaben verwendet.",
     "signInOrAccountActionLink": "Der Anmelde- oder Kontoaktionslink ist nicht mehr gültig.",
-    "signInWithAuthorizedAccountOr": "Melde dich mit einem autorisierten Konto an oder bitte einen Administrator um Zugriff.",
-    "signInWithExistingAdministratorAccount": "Melde dich mit dem bestehenden Administratorkonto an.",
-    "signInWithServerAdministratorAccount": "Melde dich mit einem Server-Administratorkonto an oder bitte einen anderen Administrator um Zugriff.",
+    "signInWithAuthorizedAccountOr": "Melde dich mit einem autorisierten Konto an oder bitte einen Admin um Zugriff.",
+    "signInWithExistingAdministratorAccount": "Melde dich mit dem bestehenden Admin-Konto an.",
+    "signInWithServerAdministratorAccount": "Melde dich mit einem Server-Admin-Konto an oder bitte einen anderen Admin um Zugriff.",
     "startAccountActionAgainGetNew": "Starte die Kontoaktion erneut, um einen neuen Link zu erhalten.",
     "startReplacementExportFromLatestWorkspace": "Starte einen Ersatzexport aus dem neuesten Workspace.",
     "storedBackupDidNotMatchVerified": "Das gespeicherte Backup stimmte nicht mit der verifizierten Datei überein.",
@@ -898,7 +903,7 @@
     "tryAgainInMinutes_other": "Versuche es in etwa {{count}} Minuten erneut.",
     "tryAgainInSeconds_one": "Versuche es in etwa {{count}} Sekunde erneut.",
     "tryAgainInSeconds_other": "Versuche es in etwa {{count}} Sekunden erneut.",
-    "useAnotherSignInMethodOr": "Verwende eine andere Anmelde-Methode oder versuche es mit diesem Anbieter später erneut.",
+    "useAnotherSignInMethodOr": "Verwende eine andere Anmeldemethode oder versuche es mit diesem Anbieter später erneut.",
     "useResumableArchiveUploadSoProgress": "Verwende einen fortsetzbaren Archiv-Upload, damit ab dem gespeicherten Stand fortgefahren werden kann.",
     "useResumableUploadSoProgressCan": "Verwende einen fortsetzbaren Upload, damit ab dem gespeicherten Stand fortgefahren werden kann.",
     "waitForCompletionThenRetryDownload": "Warte, bis der Vorgang abgeschlossen ist, und versuche dann den Download erneut.",
@@ -906,7 +911,7 @@
     "waitForStorageReconciliationAdvanceThen": "Warte einen Moment, bis der Speicher auf dem neuesten Stand ist, und versuche dann denselben Vorgang erneut.",
     "waitMomentBeforeTryingAgain": "Warte einen Moment, bevor du es erneut versuchst.",
     "workspaceChangedWhileExportRunning": "Der Workspace hat sich während des Exports geändert.",
-    "youNotSignedInAndNo": "Du warst nicht angemeldet, und es wurden keine Kontodaten geändert.",
+    "youNotSignedInAndNo": "Du wurdest nicht angemeldet, und es wurden keine Kontodaten geändert.",
     "pageIsLocked": "Die Seite ist gesperrt, daher können keine Änderungen vorgenommen werden.",
     "unlockPageThenTryAgain": "Entsperre die Seite im Seitenmenü für dich oder für alle und versuche es dann erneut.",
     "safeToRetryAfterUnlocking": "Nach dem Entsperren der Seite kannst du es bedenkenlos erneut versuchen.",
@@ -918,9 +923,9 @@
     "askFullAccessHolderToMoveIt": "Bitte jemanden mit Vollzugriff, es zu verschieben, oder wähle einen Ort aus, den du bearbeiten kannst.",
     "rowMoveRefusedUntilAccess": "Das Verschieben wird erneut abgelehnt, bis du diesen Zugriff hast.",
     "otherWorkspaceCantMoveOrLink": "Inhalte können nicht zwischen Workspaces verschoben oder verknüpft werden.",
-    "makeItAnewInThatWorkspace": "Erstelle es in diesem Workspace und kopiere den Inhalt hinüber. Eine ganze Seite wird über „Verschieben nach“ dorthin verschoben oder kopiert, indem du den Workspace auswählst.",
+    "makeItAnewInThatWorkspace": "Erstelle es im anderen Workspace und kopiere den Inhalt hinüber. Eine ganze Seite verschiebst oder kopierst du über „Verschieben nach“ dorthin, indem du den Workspace auswählst.",
     "otherWorkspaceRefusedAgain": "Ein erneuter Versuch wird aus demselben Grund abgelehnt.",
-    "destinationReadOnly": "Die Zielseite erlaubt nur Anzeigen oder Kommentieren, daher kann sie nicht bearbeitet werden.",
+    "destinationReadOnly": "Die Zielseite kannst du nur ansehen oder kommentieren, daher kann sie nicht bearbeitet werden.",
     "chooseEditablePlaceOrAskEdit": "Wähle einen Ort, den du bearbeiten kannst, oder bitte um Bearbeitungszugriff auf diese Seite.",
     "destinationReadOnlyRefusedAgain": "Ein erneuter Versuch wird abgelehnt, bis du diese Seite bearbeiten kannst.",
     "signInEndedForThisBrowser": "Die Anmeldung in diesem Browser ist abgelaufen oder wurde beendet.",
@@ -937,7 +942,7 @@
     "workspaceAlreadyHasContentForArchive": "Dieser Workspace enthält bereits Inhalte, daher kann ein Leafen-Archiv nicht dorthin importiert werden.",
     "makeNewWorkspaceToImportArchive": "Erstelle einen neuen Workspace und importiere dieses Archiv dort.",
     "retryInNewWorkspace": "In einem neuen Workspace kannst du es erneut importieren.",
-    "workspaceMoveLargerThanServerTakes": "Der neue Server hat den letzten Schritt der Verschiebung abgelehnt, weil er größer ist, als er aufnehmen kann: Der Workspace enthält mehr Personen zum Zuordnen, als ein Verschiebevorgang mitführt.",
+    "workspaceMoveLargerThanServerTakes": "Der neue Server hat den letzten Schritt der Verschiebung abgelehnt, weil dieser mehr umfasst, als der Server annimmt: Im Workspace sind mehr Personen zuzuordnen, als in eine Verschiebung passen.",
     "askNewServerAboutMoveSize": "Der Workspace bleibt hier, wie er war. Frage die Betreiber/-innen des neuen Servers, wie viel eine Anfrage dort umfassen darf.",
     "sameMoveStopsAgain": "Wird derselbe Workspace erneut verschoben, bleibt es am selben Schritt hängen.",
     "importFileDoesNotFitFormat": "Die Datei entspricht nicht dem Format, das Leafen liest, daher wurde nichts importiert.",
@@ -948,7 +953,7 @@
     "importPageInTrash": "Die Seite, in die importiert werden soll, befindet sich im Papierkorb, daher wurde nichts importiert.",
     "restorePageThenImportAgain": "Stelle die Seite aus dem Papierkorb wieder her und importiere dann erneut.",
     "importPageDeletedForGood": "Die Seite, in die importiert werden soll, wurde endgültig gelöscht, daher wurde nichts importiert.",
-    "ownerBringsDeletedPageBack": "Innerhalb von 30 Tagen kann die Besitzer/-in des Workspaces sie unter Sicherheit → Datenaufbewahrung wiederherstellen; stelle sie danach aus dem Papierkorb wieder her und importiere erneut.",
+    "ownerBringsDeletedPageBack": "Innerhalb von 30 Tagen können Workspace-Besitzer/-innen sie unter Sicherheit → Datenaufbewahrung wiederherstellen; stelle sie danach aus dem Papierkorb wieder her und importiere erneut.",
     "importAgainOnceRestored": "Ein erneuter Versuch importiert nichts, solange die Seite nicht wiederhergestellt ist.",
     "pageInTrashCantChange": "Eine Seite im Papierkorb kann nicht geändert werden, bis sie wiederhergestellt ist.",
     "restorePageThenTryAgain": "Stelle die Seite aus dem Papierkorb wieder her und versuche es dann erneut.",
@@ -956,11 +961,14 @@
     "databaseItemInTrashCantChange": "Ein Datenbankeintrag im Papierkorb kann erst nach der Wiederherstellung geändert werden.",
     "restoreDatabaseItemThenTryAgain": "Stelle den Eintrag aus dem Papierkorb wieder her und versuche es dann erneut.",
     "lockChangedSince": "Die Seite wurde in der Zwischenzeit an anderer Stelle gesperrt oder entsperrt, daher wurde die hier vorgenommene Änderung der Sperre nicht übernommen.",
-    "archiveChangedSince": "Die Seite wurde in der Zwischenzeit an anderer Stelle archiviert oder aus dem Archiv entfernt, daher wurde die hier vorgenommene Änderung nicht übernommen.",
+    "archiveChangedSince": "Die Seite wurde in der Zwischenzeit an anderer Stelle archiviert oder reaktiviert, daher wurde die hier vorgenommene Änderung nicht übernommen.",
     "placeChangedSince": "Die Seite wurde in der Zwischenzeit an eine andere Stelle verschoben, daher wurde die hier vorgenommene Verschiebung nicht übernommen.",
     "trashChangedSince": "Die Seite wurde in der Zwischenzeit an anderer Stelle in den Papierkorb verschoben oder wiederhergestellt, daher wurde die hier vorgenommene Änderung nicht übernommen.",
     "viewChangedSince": "Diese Ansicht wurde gelöscht oder dieselbe Einstellung wurde in der Zwischenzeit an anderer Stelle geändert, daher wurde die hier vorgenommene Änderung nicht übernommen.",
-    "databaseItemGoneSince": "Dieses Datenbankelement wurde in der Zwischenzeit anderswo endgültig gelöscht oder du hast keinen Zugriff mehr darauf, daher wurde die hier vorgenommene Änderung nicht übernommen.",
+    "databaseItemGoneSince": "Dieser Datenbankeintrag wurde in der Zwischenzeit anderswo endgültig gelöscht oder du hast keinen Zugriff mehr darauf, daher wurde die hier vorgenommene Änderung nicht übernommen.",
+    "blockKindKept": "Ein Block, den synchronisierte Kopien anzeigen oder der eine Datei oder eine Datenbank enthält, würde als andere Blockart diesen Inhalt verlieren und wurde deshalb unverändert gelassen.",
+    "addBlockBelowInstead": "Wenn du dort Text brauchst, füge darunter einen neuen Block hinzu.",
+    "sameTurnIsRefusedAgain": "Ein erneuter Versuch mit demselben Block ändert daran nichts.",
     "changeAgainAsItStands": "Prüfe, wie es jetzt ist, und ändere es erneut, wenn du es noch möchtest.",
     "tryAgainAsItStands": "Du kannst es bedenkenlos vom aktuellen Stand aus erneut ändern.",
     "tryAgainOnceDatabaseItemRestored": "Ein erneuter Versuch ist erst möglich, wenn der Eintrag wiederhergestellt ist.",
@@ -973,6 +981,6 @@
     "keepOptionsOrDeleteOneByOne": "Behalte diese Optionen, oder lösche sie einzeln über das Menü der jeweiligen Option.",
     "optionsRefusedUntilKeptOrDeleted": "Ein erneuter Versuch ohne Änderung wird aus demselben Grund abgelehnt.",
     "providerEmailUnverified": "Der Anmeldeanbieter gibt nicht an, dass diese E-Mail-Adresse verifiziert ist.",
-    "providerEmailUnverifiedNext": "Bitte deine Administrator/-in, den Anbieter zu veranlassen, die Adresse als verifiziert zu senden, oder dich über das Unternehmensverzeichnis hinzuzufügen."
+    "providerEmailUnverifiedNext": "Bitte deinen Admin, dafür zu sorgen, dass der Anbieter sie als verifiziert sendet, oder dich über das Unternehmensverzeichnis hinzuzufügen."
   }
 }

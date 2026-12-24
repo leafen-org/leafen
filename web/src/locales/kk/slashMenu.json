@@ -32,6 +32,6 @@
   "appBlockDescription": "{{app}} қолданбасы өз фреймінде көрсететін блок.",
   "pluginBlockDescription": "{{app}} плагині өз фреймінде көрсететін блок.",
   "appActionDescription": "{{app}} қолданбасының әрекетін осында орындайды.",
-  "pluginActionDescription": "{{app}} қолданбасының әрекетін осында орындайды.",
+  "pluginActionDescription": "{{app}} плагинінің әрекетін осында орындайды.",
   "betaMark": "Бета"
 }

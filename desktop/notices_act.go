@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -88,8 +87,7 @@ func noticeNotSentWhy(err error) string {
 
 // actOnNotice does one of a notification's buttons on its server.
 func actOnNotice(ctx context.Context, watch noticeWatch, token string, notice phoneNotice, action, text string) error {
-	profile, err := profileOrigin(watch.Profile)
-	if err != nil || token == "" || notice.ID == "" || strings.HasPrefix(notice.ID, "more-") {
+	if _, err := profileOrigin(watch.Profile); err != nil || token == "" || notice.ID == "" || strings.HasPrefix(notice.ID, "more-") {
 		return errNoticeAction
 	}
 	var path string
@@ -120,13 +118,7 @@ func actOnNotice(ctx context.Context, watch noticeWatch, token string, notice ph
 	if err != nil {
 		return err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, profile+path, bytes.NewReader(data))
-	if err != nil {
-		return err
-	}
-	request.Header.Set("Authorization", "Bearer "+token)
-	request.Header.Set("Content-Type", "application/json")
-	response, err := askServer(profile, watch.Identity, request)
+	response, err := watch.asks(ctx, http.MethodPost, path, token, data)
 	if err != nil {
 		return err
 	}

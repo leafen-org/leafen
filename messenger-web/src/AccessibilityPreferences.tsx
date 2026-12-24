@@ -1,9 +1,10 @@
-// 환경설정 › 접근성, as Slack's: the simplified layout, turned on and off, and
-// how a message's tools show in it; the reminder to describe a picture as it
-// is uploaded (the workspace may ask it of everyone); other display options
-// — links underlined, animation; the keyboard — what ↑ does in a message
-// field, and how a list's keys move; what a screen reader says of a message
-// and is told as it comes, a huddle's emoji read and heard.
+// 환경설정 › 접근성: the simplified layout, turned on and off, and how a
+// message's tools show in it; the reminder to describe a picture as it is
+// uploaded (the workspace may ask it of everyone); other display options —
+// links underlined, animation; the keyboard — what ↑ does in a message field,
+// and how a list's keys move; what a screen reader says of a message and is
+// told as it comes, a huddle's emoji read and heard.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { setMyPref, useMyPref } from "./myPrefs";
 import { PrefRadios, PrefTick } from "./prefParts";
 import { useNameRules } from "./quick";
@@ -21,13 +22,14 @@ function openShortcuts(close: () => void) {
   broadcast({ type: "open_shortcuts" });
 }
 
+// What is said of a choice beside its name.
+const plain = (said: string) => <span className="m-pref-plain">{said}</span>;
+
 export function AccessibilityPreferences({ t, language, onNotifications, onClose }: { t: Words; language: string; onNotifications: () => void; onClose: () => void }) {
   // The workspace asks everyone for a picture's words (admin › settings).
   const forcedAlt = useNameRules().altReminder === "always";
   const alt = useMyPref("alt_text_reminder") === "true";
   const simple = useSimple();
-  const [lead, tail = ""] = t("a11yKeysLearn", { link: "\u0000" }).split("\u0000");
-  const [press, after = ""] = t("a11yUpPress", { key: "\u0000" }).split("\u0000");
   return (
     <section>
       <h3 className="m-pref-title">{t("a11yDisplay")}</h3>
@@ -60,20 +62,22 @@ export function AccessibilityPreferences({ t, language, onNotifications, onClose
       <hr className="m-preferences-line" />
       <h3 className="m-pref-title">{t("a11yKeyboard")}</h3>
       <p className="m-pref-about">
-        {lead}<button type="button" className="m-link-button" onClick={() => openShortcuts(onClose)}>{t("a11yKeysLink")}</button>{tail}
+        {sentencePlaces({
+          link: <button type="button" className="m-link-button" onClick={() => openShortcuts(onClose)}>{t("a11yKeysLink")}</button>,
+        }, (at) => t("a11yKeysLearn", at))}
       </p>
-      <h4>{press}<kbd>↑</kbd>{after}</h4>
+      <h4>{sentencePlaces({ key: <kbd>↑</kbd> }, (at) => t("a11yUpPress", at))}</h4>
       <PrefRadios name="empty_up" choices={[
         ["list", t("a11yUpList"), t("a11yUpListHint")],
         ["", t("a11yUpEmpty"), t("a11yUpListHint")],
         ["edit", t("a11yUpEdit"), t("a11yUpEditHint")],
       ]} />
-      <p className="m-preferences-note">{t("a11yUpNote")}<kbd>{MAC ? "⌘" : "Ctrl"}</kbd> + <kbd>↑</kbd> {t("a11yUpNoteEnd")}</p>
+      <p className="m-preferences-note">{sentencePlaces({ keys: <><kbd>{MAC ? "⌘" : "Ctrl"}</kbd> + <kbd>↑</kbd></> }, (at) => t("a11yUpAlways", at))}</p>
       <h4>{t("a11yListKeys")}</h4>
       <p className="m-pref-about">{t("a11yListKeysHint")}</p>
       <PrefRadios name="list_keyboard" choices={[
-        ["", <>{t("a11yListEntry")}<span className="m-pref-plain">{t("a11yDefault")}</span></>, <span className="m-pref-about-line">{t("a11yListEntryHint")}</span>],
-        ["full", <>{t("a11yListFull")}<span className="m-pref-plain">{t("a11yForAssistive")}</span></>, <span className="m-pref-about-line">{t("a11yListFullHint")}</span>],
+        ["", sentencePlaces({ mode: t("a11yListEntry") }, (at) => t("a11yDefaultMode", at), plain), <span className="m-pref-about-line">{t("a11yListEntryHint")}</span>],
+        ["full", sentencePlaces({ mode: t("a11yListFull") }, (at) => t("a11yAssistiveMode", at), plain), <span className="m-pref-about-line">{t("a11yListFullHint")}</span>],
       ]} />
       <hr className="m-preferences-line" />
       <h3 className="m-pref-title">{t("a11yReader")}</h3>
@@ -84,7 +88,9 @@ export function AccessibilityPreferences({ t, language, onNotifications, onClose
       <PrefTick name="reader_huddle_reactions" byDefault words={t("a11yReadHuddleReactions")} />
       <PrefTick name="reader_huddle_sounds" byDefault words={t("a11yHuddleSounds")} />
       <p>
-        {t("a11ySoundsLead")}<button type="button" className="m-link-button" onClick={onNotifications}>{t("notifications")}</button>{t("a11ySoundsTail")}
+        {sentencePlaces({
+          notifications: <button type="button" className="m-link-button" onClick={onNotifications}>{t("notifications")}</button>,
+        }, (at) => t("a11ySoundsGo", at))}
       </p>
     </section>
   );

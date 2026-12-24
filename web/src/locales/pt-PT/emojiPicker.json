@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Fechar seletor de ícones",
     "label": "Selecionar ícone"
   },
   "tabs": {
@@ -20,7 +19,6 @@
     "gridLabel": "Emoji",
     "noResults": "Nenhum ícone corresponde a «{{query}}». Experimente outra palavra ou limpe o filtro.",
     "noMatches": "Sem resultados",
-    "clearFilter": "Limpar entrada",
     "skinTone": "Selecionar tom de pele",
     "tones": {
       "0": "Predefinido",
@@ -59,7 +57,7 @@
     "gridLabel": "Ícones",
     "colors": {
       "gray": "Predefinido",
-      "lightgray": "Cinza-claro",
+      "lightgray": "Cinzento-claro",
       "brown": "Castanho",
       "yellow": "Amarelo",
       "orange": "Laranja",
@@ -85,13 +83,13 @@
     }
   },
   "custom": {
-    "uploadFailed": "Não foi possível carregar essa imagem.",
+    "uploadFailed": "Não foi possível carregar essa imagem",
     "added": "{{name}} foi adicionado ao seu espaço de trabalho",
     "addToLibrary": "Adicionar à biblioteca de emojis do espaço de trabalho",
     "back": "Voltar",
     "link": {
       "or": "ou",
-      "placeholder": "Cole um link de imagem…",
+      "placeholder": "Cole o link de uma imagem…",
       "next": "Seguinte",
       "noImage": "Nenhuma imagem encontrada neste link.",
       "pasteAnother": "Tente outro link com {{mod}}+V."
@@ -101,10 +99,10 @@
     "add": {
       "button": "Adicionar emoji",
       "title": "Adicionar emoji personalizado",
-      "hint": "Qualquer pessoa no espaço de trabalho pode usar o emoji que adicionar.",
+      "hint": "Qualquer pessoa no espaço de trabalho pode usar o emoji que adicionar",
       "upload": "Carregar uma imagem",
       "name": "Nome do emoji",
-      "namePlaceholder": "diverte-te",
+      "namePlaceholder": "folhinha-feliz",
       "cancel": "Cancelar",
       "save": "Guardar",
       "preview": "Pré-visualização",

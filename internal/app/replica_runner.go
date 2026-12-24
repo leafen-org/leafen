@@ -105,16 +105,32 @@ type replicationStatus struct {
 	// Paused is a paired primary that can't raise its beat: it takes no
 	// changes until it can, as its standby may take over.
 	Paused bool
+	// Holds is whether what the replica says it holds is there.
+	Holds replicaHolds
+	// Left is what a replica that starts hasn't got yet.
+	Left replicaLeft
+}
+
+// replicaHolds is what the comparing of a replica with its place
+// (replica_files_compare.go) says of it: whether it still goes on, how much of
+// a hundred it has gone through, the files the place turned out to lack that
+// go again, and those neither it nor this server has any more.
+type replicaHolds struct {
+	Checking               bool
+	Percent, Lacking, Lost int
 }
 
 type replicationRunner struct {
-	app     core.App
-	wake    chan struct{}
-	moved   chan errReplicaMoved
-	mu      sync.Mutex
-	cancel  context.CancelFunc
-	done    chan struct{}
-	status  replicationStatus
+	app    core.App
+	wake   chan struct{}
+	moved  chan errReplicaMoved
+	mu     sync.Mutex
+	cancel context.CancelFunc
+	done   chan struct{}
+	status replicationStatus
+	// sending is the going session's files, for one just put in
+	// (replica_files_came.go), nil with none going.
+	sending atomic.Pointer[replicaFilesSending]
 	lease   primaryLease
 	started time.Time
 	// paused is read by every change the server takes, and hold has those of
@@ -306,7 +322,12 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 			}
 			runner.noteStandby(standby, stored, err)
 			// What is on its way comes first (replica_standby_files.go).
-			ready := standby.takesOver()
+			// Without what the replica lacks, or on one older than what is
+			// here, it goes only as asked to (replica_standby_older.go).
+			ready := false
+			if err == nil {
+				ready, err = runner.readyToTakeOver(ctx, standby, gone && stored.StandbyAutoTakeover)
+			}
 			asked := ready && err == nil && runner.takeoverAsked()
 			// A primary that still answers directly that it takes changes,
 			// or asked lately saying so, isn't taken over by itself
@@ -366,7 +387,7 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 			var moved errReplicaMoved
 			switch {
 			case errors.As(err, &moved):
-				runner.becomeMoved(moved)
+				runner.becomeMoved(moved, false)
 				wait = 0
 			case errors.Is(err, errReplicaPlaceAnew) && ctx.Err() == nil:
 				wait = 0
@@ -389,24 +410,14 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 			var moved errReplicaMoved
 			switch {
 			case errors.As(err, &moved):
+				handed := session.handedOver
 				stop()
-				runner.becomeMoved(moved)
+				runner.becomeMoved(moved, handed)
 				wait = 0
 			case errors.Is(err, errReplicaPlaceAnew):
 				// Another session asks anew (replica_place_silent.go).
 				stop()
 				wait = 0
-			case errors.Is(err, errReplicaWentBack):
-				// The place lost what was sent: the replica goes again from
-				// the start, database and files.
-				runner.app.Logger().Warn("replica: the place went back to an older copy of the replica; sending it again from the start")
-				stop()
-				if err := runner.resetPlaceReplica(ctx, stored); err != nil {
-					runner.failed(err)
-					wait = replicaRetryDelay
-				} else {
-					wait = 0
-				}
 			default:
 				runner.observe(session, err)
 			}
@@ -418,7 +429,7 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 		// A session read it as it began (startSession); none asks where nothing is sent.
 		if fence != nil || (err == nil && (stored.StandbyEnabled || (!replicationWanted(stored) && !unsettled && !runner.hasLeftStandby(stored)))) {
 			runner.ownerKnown()
-			releaseReplicaLog(runner.app)
+			releaseReplicaLog(runner.app, false)
 		}
 		// One that will pause unless its place answers looks at itself sooner than it tries again.
 		pausing, next := runner.notePauseAt(session, unsettled), time.Now().Add(wait)
@@ -431,8 +442,9 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 			case <-ctx.Done():
 				return
 			case moved := <-runner.moved:
+				handed := session != nil && session.handedOver
 				stop()
-				runner.becomeMoved(moved)
+				runner.becomeMoved(moved, handed)
 				waiting = false
 			case <-runner.wake:
 				waiting = false
@@ -443,17 +455,6 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 			}
 		}
 	}
-}
-
-// resetPlaceReplica clears the place's replica and what this server kept of
-// it, keeping the owner, so the next session sends everything again.
-func (runner *replicationRunner) resetPlaceReplica(ctx context.Context, stored storedScheduledBackup) error {
-	store, err := openScheduledBackupStore(ctx, runner.app, stored)
-	if err != nil {
-		return err
-	}
-	defer closeScheduledBackupStore(store)
-	return resetReplica(runner.app, store)
 }
 
 // notePause keeps whether a paired primary must pause: from its session's

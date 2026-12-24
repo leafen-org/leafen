@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // A migration's report page: the run's last step writes, under the import's
@@ -65,8 +67,10 @@ var notionMigrationReportText = map[string]map[string]string{
 		"changedMeanwhile":                   "실행하는 동안 휴지통으로 옮기거나 지운 것 %d개(페이지·행·데이터베이스와 그 댓글·템플릿)는 옮겨 둔 그대로 두고 건너뛰었습니다. 복원했다면 다시 실행하면 이어서 옮깁니다.",
 		"afterScan":                          "스캔을 시작한 뒤 Notion에 생겨 계획에 없던 페이지·데이터베이스 %d개는 Notion에 그대로 두었습니다: %s. 바뀐 것 다시 가져오기를 하면 함께 옮깁니다.",
 		"commentsPageOnly":                   "댓글: 블록에 단 댓글은 그 블록에 붙지만, Notion이 댓글이 가리키던 글 부분을 주지 않아 블록 전체에 붙습니다.",
-		"viewsStay":                          "보기: 다시 가져올 때는 처음 옮긴 보기를 그대로 둡니다. Notion에서 바꾼 보기는 따라오지 않으니 필요하면 리펜에서 편집하세요.",
+		"viewsStay":                          "보기: Notion에서 바뀐 보기는 Notion의 설정을 다시 받았습니다. 그 보기를 리펜에서도 편집하셨다면 다시 정해야 할 수 있습니다. 바뀌지 않은 보기는 리펜에서 편집하신 그대로입니다.",
 		"people":                             "사람 매핑을 끝내지 못했습니다(%s). " + notionMigrationPeoplePlaceLink(accountLanguageKo) + "에서 다시 이으세요.",
+		"peopleDenied":                       "권한이 없어서",
+		"peopleFailed":                       "리펜에서 오류가 나서",
 		"peopleDone":                         "Notion 사람 %d명을 워크스페이스 멤버로 매핑했습니다.",
 		"peopleSkipped":                      "볼 수 없는 페이지 %d개에 있는 Notion 사람은 그대로 두었습니다.",
 		"views":                              "다시 만들 보기",
@@ -110,23 +114,25 @@ var notionMigrationReportText = map[string]map[string]string{
 		"preservedRow":                       "%s · %s → text property %s",
 		"reported":                           "Properties moved aside for having no place",
 		"more":                               "and %d more",
-		"keptDeleted":                        "All %d values stay in the database’s Deleted properties and come back on restore.",
+		"keptDeleted":                        "Its values (%d) stay in the database’s Deleted properties and come back on restore.",
 		"keptProperty":                       "A view groups or dates by it, so it stays where it was (%d values).",
 		"keptFormula":                        "The formula stays in the database’s Deleted properties and computes again on restore.",
 		"computed":                           "Formula: %s",
 		"computedEmpty":                      "The formula was empty.",
 		"notMoved":                           "What didn’t move",
 		"importIssues":                       "Not fully imported: blocks %d · properties %d · %s (which pages, folded under each why)",
-		"importerAuthored":                   "%d pages and rows were made or last changed by a Notion person matched to no member (an integration among them). The person who ran this migration stays as their account, and their Notion name (an integration’s as a connection) shows in its place. When they were last changed stays as in Notion. Notion people in person properties and mentions can be matched to members in " + notionMigrationPeoplePlaceLink(accountLanguageEn) + ".",
-		"importerAuthoredTool":               "%d pages and rows show the person who ran this migration as who made and last changed them.",
+		"importerAuthored":                   "Made or last changed by a Notion person matched to no member (an integration among them): %d pages and rows. The person who ran this migration stays as their account, and their Notion name (an integration’s as a connection) shows in its place. When they were last changed stays as in Notion. Notion people in person properties and mentions can be matched to members in " + notionMigrationPeoplePlaceLink(accountLanguageEn) + ".",
+		"importerAuthoredTool":               "Shown as made and last changed by the person who ran this migration: %d pages and rows.",
 		"comments":                           "Comments: Notion didn’t give this connection the comments, so they weren’t moved.",
 		"commentsDone":                       "%d comments moved (each says who wrote it and when on its first line).",
 		"commentsUnreadable":                 "Comments: Notion didn’t give the comments of %d pages or blocks, so those weren’t moved. Check them in Notion.",
-		"changedMeanwhile":                   "%d things moved to the trash or deleted while the run went on (pages, rows, databases and their comments or templates) were left as they were and passed by. If you restored them, run it again to move them.",
-		"afterScan":                          "%d pages and databases made in Notion after the scan began weren’t in the plan, so they stayed in Notion: %s. Running the move again brings them too.",
+		"changedMeanwhile":                   "Passed by, as they went to the trash or were deleted while the run went on (pages, rows, databases and their comments or templates): %d. If you restored them, run it again to move them.",
+		"afterScan":                          "Made in Notion after the scan began, so not in the plan and still in Notion: %d pages and databases — %s. Running the move again brings them too.",
 		"commentsPageOnly":                   "Comments: a comment on a block comes on that block as a whole, as Notion doesn’t give the text it pointed at.",
-		"viewsStay":                          "Views: a run again leaves the views it moved as they are. Views changed in Notion don’t follow, so change them in Leafen if you need to.",
+		"viewsStay":                          "Views: a view changed in Notion took its Notion settings again, so what you had changed of it in Leafen may need setting again. One that didn’t change is as you left it in Leafen.",
 		"people":                             "Mapping people didn’t finish (%s). Match them again in " + notionMigrationPeoplePlaceLink(accountLanguageEn) + ".",
+		"peopleDenied":                       "you don’t have permission for it",
+		"peopleFailed":                       "an error in Leafen stopped it",
 		"peopleDone":                         "%d Notion people mapped to workspace members.",
 		"peopleSkipped":                      "Notion people on pages you can’t open (%d) were left as they were.",
 		"views":                              "Views to rebuild",
@@ -189,7 +195,7 @@ func renderNotionMigrationReport(
 		return notionMigrationReportWords(title)
 	}
 	var out strings.Builder
-	line := func(format string, args ...any) { fmt.Fprintf(&out, format+"\n", args...) }
+	line := func(format string, args ...any) { out.WriteString(countwords.Sprintf(format, args...) + "\n") }
 	// A run that stopped says so first (notion_migration_failure.go).
 	if stop := report.Failure; stop != nil && job.Status == durableJobStatusFailed {
 		line(`<callout icon="⚠️" color="red_bg">%s</callout>`, notionMigrationFailureCallout(language, *stop))
@@ -242,10 +248,10 @@ func renderNotionMigrationReport(
 			skippedDatabases++
 			continue
 		case "merge":
-			structure = append(structure, fmt.Sprintf(text["merged"], name(source.Title), name(databases[notionMigrationSourceKey(planned.Into)].Title)))
+			structure = append(structure, countwords.Sprintf(text["merged"], name(source.Title), name(databases[notionMigrationSourceKey(planned.Into)].Title)))
 		}
 		if title := strings.TrimSpace(planned.Title); title != "" && title != source.Title {
-			structure = append(structure, fmt.Sprintf(text["renamed"], name(source.Title), name(title)))
+			structure = append(structure, countwords.Sprintf(text["renamed"], name(source.Title), name(title)))
 		}
 		if strings.TrimSpace(planned.ParentSourceID) != "" {
 			moved++
@@ -255,12 +261,12 @@ func renderNotionMigrationReport(
 			words := notionMigrationReportWords
 			switch entry.Action {
 			case "preserve":
-				preserved = append(preserved, fmt.Sprintf(text["preservedRow"], name(source.Title), words(property.Name), words(cmpOr(entry.Name, property.Name))))
+				preserved = append(preserved, countwords.Sprintf(text["preservedRow"], name(source.Title), words(property.Name), words(cmpOr(entry.Name, property.Name))))
 			case "map":
 				target := cmpOr(strings.TrimSpace(entry.Name), property.Name)
 				kind := cmpOr(strings.TrimSpace(entry.Type), property.LeafenType)
 				if target != property.Name || kind != property.LeafenType {
-					structure = append(structure, fmt.Sprintf(text["property"], name(source.Title),
+					structure = append(structure, countwords.Sprintf(text["property"], name(source.Title),
 						words(property.Name)+" ("+notionMigrationTypeName(language, property.LeafenType)+")", words(target)+" ("+notionMigrationTypeName(language, kind)+")"))
 				}
 			}
@@ -269,13 +275,13 @@ func renderNotionMigrationReport(
 	structure = append(structure, notionMigrationOptionMergeLines(language, plan, summary, name)...)
 	structure = append(structure, notionMigrationComputedBesideLines(language, summary, name)...)
 	if skippedPages > 0 {
-		structure = append([]string{fmt.Sprintf(text["skippedPages"], skippedPages)}, structure...)
+		structure = append([]string{countwords.Sprintf(text["skippedPages"], skippedPages)}, structure...)
 	}
 	if skippedDatabases > 0 {
-		structure = append([]string{fmt.Sprintf(text["skippedDbs"], skippedDatabases)}, structure...)
+		structure = append([]string{countwords.Sprintf(text["skippedDbs"], skippedDatabases)}, structure...)
 	}
 	if moved > 0 {
-		structure = append(structure, fmt.Sprintf(text["movedItems"], moved))
+		structure = append(structure, countwords.Sprintf(text["movedItems"], moved))
 	}
 	// Each list cut, the rest counted (notion_migration_report_budget.go).
 	if len(structure) > 0 {
@@ -305,9 +311,9 @@ func renderNotionMigrationReport(
 		line("")
 		line("## %s", text["views"])
 		writeNotionMigrationReportGroups(line, language, 0, views.list(nil, func(group *notionMigrationReportGroup) {
-			group.Say = fmt.Sprintf(text["viewUnknownGroup"], group.Count)
+			group.Say = countwords.Sprintf(text["viewUnknownGroup"], group.Count)
 			if group.Total == 1 {
-				group.One = fmt.Sprintf(text["viewUnknown"], group.Items[0])
+				group.One = countwords.Sprintf(text["viewUnknown"], group.Items[0])
 			}
 		}))
 		line("")
@@ -439,7 +445,10 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 	// What moved, as the report counts it, is what Leafen's import window
 	// says at the end and an agent's status carries (runReport.moved).
 	_, planned := notionMigrationPlannedCounts(summary, details.Expected)
-	moved := notionMigrationMovedOf(details.Counts, &planned)
+	if details.BeyondScan, err = notionMigrationBeyondScan(r.app, stored.ID, roots); err != nil {
+		return err
+	}
+	moved := notionMigrationMovedOf(details.Counts, &planned, details.BeyondScan)
 	if err := updateNotionMigrationRunReport(r.app, stored.ID, func(kept *notionMigrationRunReport) {
 		kept.Moved = &moved
 	}); err != nil {

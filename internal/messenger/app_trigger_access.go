@@ -68,20 +68,20 @@ func (w *web) triggerReachList(ctx context.Context, call *slackapi.Call) (slacka
 func (w *web) triggerReach(ctx context.Context, me caller, workflow store.Workflow) (slackapi.Result, error) {
 	switch workflow.Usable {
 	case "everyone":
-		return slackapi.Result{"permission_type": "everyone"}, nil
+		return slackapi.Answer(triggerPermissionsAnswer{PermissionType: "everyone"}), nil
 	case "managers":
 		look, err := me.data.Collaborators(ctx, workflow.App)
 		if err != nil {
 			return nil, err
 		}
-		return slackapi.Result{"permission_type": "app_collaborators", "user_ids": w.workflowPeopleIDs(ctx, me, look)}, nil
+		return slackapi.Answer(triggerPermissionsAnswer{PermissionType: "app_collaborators", UserIDs: w.workflowPeopleIDs(ctx, me, look)}), nil
 	}
 	reach := store.Reach{}
 	if err := json.Unmarshal([]byte(workflow.Reach), &reach); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"permission_type": "named_entities", "user_ids": cmpList(reach.Users), "channel_ids": cmpList(reach.Channels),
-		"team_ids": cmpList(reach.Teams), "org_ids": cmpList(reach.Orgs)}, nil
+	return slackapi.Answer(triggerPermissionsAnswer{PermissionType: "named_entities", UserIDs: cmpList(reach.Users), ChannelIDs: cmpList(reach.Channels),
+		TeamIDs: cmpList(reach.Teams), OrgIDs: cmpList(reach.Orgs)}), nil
 }
 
 func (w *web) triggerReachChange(how string) func(context.Context, *slackapi.Call) (slackapi.Result, error) {

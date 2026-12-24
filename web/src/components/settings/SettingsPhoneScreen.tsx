@@ -11,7 +11,7 @@ import { useWorkspaceSettingsOverview } from "./useWorkspaceSettingsOverview";
 import { WorkspaceDeleteRow } from "./WorkspaceDeleteRow";
 import { WorkspaceLeaveRow } from "./WorkspaceLeaveRow";
 import { canManageWorkspace } from "./workspaceSettingsPageModel";
-import type { SettingsGroup, SettingsSection } from "./settingsWindowModel";
+import { settingsGroups, type SettingsAccess, type SettingsGroup, type SettingsSection } from "./settingsWindowModel";
 import { SERVER_ADMIN_LINE } from "@/components/serverAdmin/serverAdminModel";
 import phoneStyles from "./SettingsPhone.module.css";
 import styles from "./SettingsWindow.module.css";
@@ -21,15 +21,14 @@ import styles from "./SettingsWindow.module.css";
  * a whole screen under a 44px head — "‹" at its left, which leaves it, and
  * "설정" on the head's top line in its middle, over a hairline — and under it
  * one long screen of the person's own settings, a section after another,
- * each under its 20px title, "알림" first, the password and passkeys at the
- * top of "기본 설정". Leafen's account and its servers follow them, then
+ * each under its 20px title in the order of the window's list, the password
+ * and passkeys at the top of "기본 설정", then
  * "위험 구역" with leaving the workspace and the workspace's and the
- * account's deletion; the
- * workspace's, the features', the administration's and the server's
- * sections are rows at its end, each
+ * account's deletion; the other sections are rows at its end, in the parts
+ * of the window's list (phoneMoreGroups), each
  * opening a screen of its own whose "‹" comes back to them.
  */
-export const PHONE_SETTINGS_SECTIONS: readonly AccountSettingsSection[] = ["notifications", "preferences", "account", "servers"];
+export const PHONE_SETTINGS_SECTIONS: readonly AccountSettingsSection[] = ["account", "preferences", "notifications", "servers"];
 
 /**
  * The phone settings' head; a screen that stands alone has "완료" at its
@@ -130,7 +129,14 @@ function SettingsPhoneWorkspaceDelete({ session, workspace, owned: { workspaces,
   return <WorkspaceDeleteRow session={session} workspace={workspace} workspaces={workspaces} overview={overview} classes={accountStyles} />;
 }
 
-/** The sections past the person's own, as rows under their groups' names. */
+/** The window's parts less what the phone's long screen shows whole. */
+export function phoneMoreGroups(access: SettingsAccess): SettingsGroup[] {
+  const shown = new Set<SettingsSection>(PHONE_SETTINGS_SECTIONS);
+  return settingsGroups(access).map((group) => ({ ...group, sections: group.sections.filter((section) => !shown.has(section)) }))
+    .filter((group) => group.sections.length > 0);
+}
+
+/** The sections past the person's own, as rows under their parts' names. */
 export function SettingsPhoneMore({ groups, newVersion, onOpen }: {
   groups: SettingsGroup[];
   /** A newer version marks the server management page's row, as it does the list's item (updatesSeen.ts). */

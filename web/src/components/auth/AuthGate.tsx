@@ -18,7 +18,6 @@ import { isPackagedClient } from "@/lib/packagedClient";
 import { isComputerApp } from "@/lib/packagedOrigins";
 import { activeProfileId, LOCAL_PROFILE_ID } from "@/lib/profileRegistry";
 import { useWayBackToDevice } from "./useWayBackToDevice";
-import { packagedAppName, signInThroughApp } from "@/lib/appSignIn";
 import { onBrowserSignInAsked, openInAppLink, takeBrowserSignIn } from "@/lib/openInApp";
 import { PackagedLinkOpener } from "@/components/sidebar/PackagedLinkOpener";
 import { signInReturnPath } from "@/lib/reauthReturnPath";
@@ -32,7 +31,7 @@ import { useInvitationJoin } from "./useInvitationJoin";
 import { useSignupAddress } from "./signupAddress";
 import { usePasskeyAuthentication } from "./usePasskeyAuthentication";
 import { browserPasskeysAvailable } from "@/lib/passkeys";
-import { serverIdentity, serverOrigin } from "@/lib/serverOrigin";
+import { serverIdentity } from "@/lib/serverOrigin";
 import { holdSignInPassword } from "@/lib/signInPasswordHandoff";
 import { administratorErrorCodes } from "@/administratorWire.generated";
 import { BrowserQrScanner } from "./BrowserQrScanner";
@@ -43,9 +42,10 @@ import { type AuthGateControllerStep, startAuthGate } from "./authGateStart";
 import { tellSetUp } from "@/lib/agentStartRequest";
 import { passwordAcceptable } from "@/lib/passwordRule";
 import { claimInput, type ClaimedSession, startFirstAdministrator } from "@/lib/firstAdministratorStart";
-import { authFailureCode, deadResetLink, EMAIL_RE, isMFAChallenge, isSessionCapacity, signInThroughBrowserRound } from "./authGateRounds";
+import { authFailureCode, deadResetLink, EMAIL_RE, isMFAChallenge, isSessionCapacity } from "./authGateRounds";
 import { passkeyUnavailableKey } from "@/lib/passkeyUnavailable";
 import { useProviderSignIn } from "./useProviderSignIn";
+import { useLoginMail } from "./useLoginMail";
 import { ProviderChoiceScreen } from "./ProviderChoiceScreen";
 import { EndedSignInShown, type SessionEndedBy } from "./EndedSignInPlace";
 
@@ -119,7 +119,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   const passkeys = usePasskeyAuthentication({ step, otherServer, origin: passkeyCapability?.origin ?? "", run, acceptSession, setNotice, setError, offerCapacity: offerSessionReplacement });
   // The server's sign-in providers, and the choice their and the organization's SSO's sign-ins may ask for (useProviderSignIn.ts).
   const provider = useProviderSignIn({ inApp: isPackagedClient(), retire: () => operationLane.current.retire(), run, acceptSession,
-    askSecondStep: finishPasswordAuthentication, switchStep, setBusy, setEmail, setError, setNotice });
+    askSecondStep: finishPasswordAuthentication, offerCapacity: offerSessionReplacement, switchStep, setBusy, setEmail, setError, setNotice });
   const { browserScanning, startScan, endBrowserScan, takeScanned } = useDeviceCodeScan({
     setError, onCode: (code) => { setDeviceCode(code); void joinWithCode(code); },
   });
@@ -131,7 +131,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   // A link that opened the app here, or came while this shows, asked to sign in through the browser.
   useEffect(() => {
     if (!otherServer) return undefined;
-    const asked = () => { if (takeBrowserSignIn(serverIdentity())) startBrowserSignIn(); };
+    const asked = () => { if (takeBrowserSignIn(serverIdentity())) provider.startInBrowser(); };
     asked();
     return onBrowserSignInAsked(asked);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the screen opens
@@ -150,8 +150,8 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
 
   useEffect(() => startAuthGate({
     onReturn, signedOut: !signedInAs && !addingAccount, saysAdministratorCode: !inWindow && !onReturn && !loadSession() && !deviceOwner.local,
-    invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication: provider.finish, setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
-    setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
+    invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication: provider.finish, providerAtCapacity: provider.held,
+    setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded, setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the screen opens
   }), []);
@@ -196,13 +196,12 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     }
   }
 
-  // A field typed in again puts away what the last try said about it, but not
-  // what doesn't hang on it (`standing`), and a closed server's sign-up line
-  // comes back.
+  // A field typed in again puts away what the last try said about it, but not what doesn't
+  // hang on it (`standing`); a closed server's sign-up line its refusal replaced stays away till
+  // the step opens again (put back over the fields, it would move them under the typing hand).
   function typedAgain(field: "name" | "email" | "password" | "confirm") {
     if (standing.current && error === standing.current && field !== "email") return;
     setError("");
-    if (step === "signup" && signupPolicy.closed && !signupInvitation) setNotice(authLine((say) => signupClosedStepNotice(say, signupPolicy.contact, signupPolicy.mail)));
   }
 
   function validEmail() {
@@ -230,7 +229,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
       mfaPassword.current = "";
     }
     if (next === "signup" && signupPolicy.closed && !signupInvitation) setNotice(authLine((say) => signupClosedStepNotice(say, signupPolicy.contact, signupPolicy.mail)));
-    if (next === "password-reset-request") backTo.current = step === "email" ? "email" : "signin";
+    if (next === "password-reset-request" && step !== next) backTo.current = step === "email" ? "email" : "signin";
     // With an invitation, making an account is giving a name; one that ended is gone (useSignupInvitation.ts).
     setStep(next === "signup" && signupInvitation ? "invitation" : next);
   }
@@ -302,11 +301,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
           if ("token" in result) {
             invitation.leaveAddress();
             await acceptSession(result, Boolean(signupInvitation));
-          } else {
-            // The account waits for its address to be proven: the mail's link finishes it.
-            setNotice(authWords("authGate:signupConfirmationSent", { email: email.trim().toLowerCase() }));
-            setStep("verification-sent");
-          }
+          } else loginMail.confirmationAsked();
         },
         "auth.signUp",
         (caught) => {
@@ -329,7 +324,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
       () => api.login(email.trim().toLowerCase(), password, { requestId: loginRequestId.current }),
       (result) => { holdPasswordFor(result); return finishPasswordAuthentication(result); },
       "auth.signIn",
-      (caught) => offerSessionReplacement(caught) || company.takeOver(caught, email),
+      (caught) => offerSessionReplacement(caught) || company.takeOver(caught, email) || (emailRecoveryAvailable && loginMail.takeUnconfirmed(caught)),
     );
   }
 
@@ -350,14 +345,14 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   }
 
   function offerSessionReplacement(caught: unknown) {
-    if (!isSessionCapacity(caught)) return false;
-    setSessionCapacityOffered(true);
-    setError("");
-    return true;
+    const offered = isSessionCapacity(caught);
+    if (offered) { provider.forgetCapacity(); setSessionCapacityOffered(true); setError(""); }
+    return offered;
   }
 
   async function replaceOldestSessionAndSignIn() {
     if (step === "device-code") { await joinWithCode(deviceCode.trim(), true); return; }
+    if (await provider.replaceOldest()) return;
     if (passkeys.hasPending()) { await passkeys.start(true); return; }
     if (!validEmail()) return;
     await run(
@@ -403,16 +398,6 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     );
   }
 
-  async function submitPasswordResetRequest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!validEmail()) return;
-    await run(
-      () => api.requestPasswordReset(email.trim().toLowerCase()),
-      () => setNotice(authWords("authGate:passwordResetSent")),
-      "auth.passwordResetRequest",
-    );
-  }
-
   async function submitPasswordReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!longEnough(password)) return;
@@ -440,27 +425,15 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     );
   }
 
+  const loginMail = useLoginMail({ email, validEmail, run, setNotice, setStep });
   // "회사 계정으로 로그인" (CompanySignIn.tsx).
   const company = useCompanySignIn({
-    inApp: isPackagedClient(), setBusy, setError, setNotice, finish: provider.finish, open: () => switchStep("company"),
+    inApp: isPackagedClient(), setBusy, setError, setNotice, finish: provider.finish, held: provider.held, open: () => switchStep("company"),
     failure: (caught) => authErrorLine(caught, "auth.providerExchange"),
   });
 
   const invited = useInvitationJoin({ invitation, name: displayName.trim() || suggestedName, run, accept: acceptSession,
     toCompany: (caught) => company.takeOver(caught, invitation.email), toEmailSignIn: () => switchStep("email"), setNotice, setError });
-
-  // The app signs in through the system's browser signed in to this server
-  // (app_sign_in.go): one press of "register" there.
-  function startBrowserSignIn() {
-    operationLane.current.retire();
-    setError("");
-    setNotice(authWords("authGate:appSignIn.browserHint"));
-    void signInThroughBrowserRound({
-      open: () => signInThroughApp(`${serverOrigin()}/auth/app?app_name=${encodeURIComponent(packagedAppName())}`, "appSignIn"),
-      exchange: (code, verifier) => completeAuthenticationOnce(`app:${code}`, () => api.exchangeAppSignIn(code, verifier)),
-      finish: acceptSession, setBusy, setNotice, fail: (caught) => setError(authErrorLine(caught, "auth.deviceCode")),
-    });
-  }
 
   if (provider.offered) return <ProviderChoiceScreen offer={provider.offered} busy={busy} inWindow={inWindow} error={sayAuthLine(provider.offered.error || error)}
     chooseAccount={provider.chooseAccount} chooseNewAccount={provider.chooseNewAccount} leave={provider.leave} />;
@@ -498,7 +471,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
       submitDeviceCode={(event) => void submitDeviceCode(event)}
       acceptAgentSignIn={(session) => void acceptSession(session)}
       scanAvailable={scanAvailable} startScan={() => void startScan()}
-      browserSignIn={otherServer ? startBrowserSignIn : undefined}
+      browserSignIn={otherServer ? provider.startInBrowser : undefined}
       // A browser offers the app. The page's own address is cleared of its code once read: the
       // link carries it again, on the page an invitation was to (2026-10-26: a page invite's link
       // opened the app's home).
@@ -520,7 +493,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
       submitInvitationJoin={(event) => { event.preventDefault(); void invited.join(); }} joinInvitationAsNew={invited.joinAsNew}
       submitPassword={(event) => void submitPassword(event)}
       submitMfa={(event) => void submitMfa(event)}
-      submitPasswordResetRequest={(event) => void submitPasswordResetRequest(event)}
+      loginMail={loginMail}
       submitPasswordReset={(event) => void submitPasswordReset(event)}
       replaceOldestSessionAndSignIn={() => void replaceOldestSessionAndSignIn()}
       startOAuth={provider.start} providerChoiceWaiting={provider.waiting}

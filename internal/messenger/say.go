@@ -60,11 +60,9 @@ func (w *web) maySay(ctx context.Context, me caller, channel store.Channel, said
 	}
 	// What it says as it is kept: its blocks' words where it gave none; a
 	// call its writer may not make there stays as its words (calls_plain.go).
-	text, blocks, err := w.uncalled(ctx, me, channel, said.text, said.blocks)
-	if err != nil {
+	if err := w.uncalled(ctx, me, channel, said); err != nil {
 		return caught{}, err
 	}
-	said.text, said.blocks = text, blocks
 	return w.looked(ctx, me, channel, *said)
 }
 
@@ -95,8 +93,8 @@ var callsEveryone = regexp.MustCompile(`<!(?:here|channel|everyone)(?:\|[^>]*)?>
 var callsAll = regexp.MustCompile(`<!everyone(?:\|[^>]*)?>`)
 
 // mayCallEveryone refuses @channel, @here and @everyone from whoever the
-// workspace doesn't have call them, and @everyone from a guest, as Slack's
-// permissions by role keep it from them.
+// workspace doesn't have call them, and @everyone from a guest, by the
+// permissions by role.
 func (w *web) mayCallEveryone(ctx context.Context, me caller, text string) error {
 	person, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
 	if err != nil {
@@ -134,6 +132,28 @@ func (w *web) refuseCaught(ctx context.Context, me caller, found caught) error {
 	}
 	w.tellCaught(ctx, me, found)
 	return slackapi.Refuse("message_caught")
+}
+
+// followSaid is what comes of what a message says once it stands, whichever
+// way it was sent — written, with files, forwarding something, at its time —:
+// a keyword the workspace answers is answered (automated.go), before the call
+// is; then its links unfold, unless it was asked plain. A conversation another
+// server keeps has both done there.
+func (w *web) followSaid(ctx context.Context, me caller, channel store.Channel, posted store.Stored, plain bool) {
+	if _, elsewhere := w.hostElsewhere(ctx, me.data, channel); elsewhere {
+		return
+	}
+	w.answerAutomatically(ctx, me, channel, posted)
+	if !plain {
+		w.unfurlLater(me, channel, posted.TS, posted.Text, posted.Blocks, false)
+	}
+}
+
+// keepsLinks says whether a message's links stay as they are: asked so
+// (unfurl_links false), or by an app — nothing an installed app does has the
+// server go out to an address.
+func keepsLinks(call *slackapi.Call) bool {
+	return call.Person.App.ID != "" || call.Args["unfurl_links"] != nil && !flag(call, "unfurl_links")
 }
 
 // say has something said in a conversation: looked over, kept — with what
@@ -189,7 +209,7 @@ func (w *web) say(ctx context.Context, me caller, channel store.Channel, said sa
 	}
 	w.sendMessage(ctx, me, channel, slackapi.Fields(told))
 	w.tellCaught(ctx, me, seen)
-	told.goesOut()
+	told.goesOut(me.app != "")
 	return stands, told, nil
 }
 
@@ -252,6 +272,6 @@ func (w *web) saidAlready(ctx context.Context, me caller, channel store.Channel,
 	if err != nil {
 		return nil, err
 	}
-	object.goesOut()
+	object.goesOut(me.app != "")
 	return slackapi.Answer(chatPostMessageAnswer{Channel: channel.ID, TS: store.TS(stands.TS), Message: object}), nil
 }

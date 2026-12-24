@@ -64,7 +64,7 @@ func notionImportStage(app core.App, job storedJob, payload notionImportJobPaylo
 			return "ledger"
 		case notionMigrationStepVerify:
 			return "verify"
-		case notionMigrationStepFormats:
+		case notionMigrationStepFormats, notionMigrationStepBundleSettings:
 			return "formats"
 		case notionMigrationStepReportPage:
 			return "report"
@@ -99,7 +99,7 @@ func notionImportStageName(language, stage string) string {
 	if names == nil {
 		names = notionImportStageNames[accountLanguageEn]
 	}
-	return cmpOr(names[stage], stage)
+	return cmpOr(names[stage], names["make"])
 }
 
 // notionImportFailureCauseReason says in words what a cause the job's own
@@ -294,7 +294,7 @@ func notionMigrationFailureReasonKo(failure notionMigrationRunFailure) string {
 	case errorCodeNotionImportProviderBlocked:
 		return "Notion이 이 연결의 API 접근을 막았습니다 — 다시 시도해도 풀리지 않으니 Notion 지원팀에 문의하세요"
 	case errorCodeNotionImportTokenRejected:
-		return "Notion이 연결의 토큰을 더 이상 받지 않습니다 — 가져오기 화면에서 다시 연결하세요"
+		return "Notion이 연결의 토큰을 더 이상 받지 않습니다(토큰이 만료되었거나 Notion에서 새로 만들어졌을 수 있습니다) — 가져오기 화면에서 다시 연결하세요"
 	case errorCodeNotionImportConnectionFailed, errorCodeNotionImportConnectionNotFound:
 		return "Notion 연결을 쓸 수 없습니다 — 다시 연결하세요"
 	case errorCodeNotionImportScopeFailed:

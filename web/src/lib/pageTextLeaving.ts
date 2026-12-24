@@ -181,7 +181,8 @@ function keepWrittenDown(userId: string, pageId: string): Promise<boolean> {
       if (text === undefined) notWhole.add(name);
       const bytes = text === undefined ? null
         : writtenDownSealed(text) ? await openWrittenDown(userId, sealedTo(userId, pageId), text) : bytesOf(text);
-      if (bytes) await appendYgoRecoveryUpdate(userId, pageId, bytes, true);
+      // A tab's own text alone is written down: whoever wrote in it is of this device.
+      if (bytes) await appendYgoRecoveryUpdate(userId, pageId, bytes, true, [...(await import("yjs")).parseUpdateMeta(bytes).from.keys()]);
       else unopened.push(entry);
     }
     // A copy kept elsewhere goes, unread, once the page's texts in the list went: in the copy here, it is there already.

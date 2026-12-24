@@ -1,9 +1,9 @@
-// Who is active, as Slack's clients keep it: the line to the server is told
-// whose marks are on the screen (presence_sub) and hears when one of them
-// becomes active or away (presence_change); whether their notifications are
-// paused comes with it (dnd.teamInfo, dnd_updated_user). The reader's own
-// hands are told to it too (a "tickle", at most one a minute), which is how
-// the server knows they are here.
+// Who is active: the line to the server is told whose marks are on the screen
+// (presence_sub) and hears when one of them becomes active or away
+// (presence_change); whether their notifications are paused comes with it
+// (dnd.teamInfo, dnd_updated_user). The reader's own hands are told to it too
+// (a "tickle", at most one a minute), which is how the server knows they are
+// here.
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { callMethod } from "./api";

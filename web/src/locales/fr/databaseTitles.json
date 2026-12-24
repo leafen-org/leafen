@@ -1,6 +1,5 @@
 {
-  "inlineDatabasePlaceholder": "Nouvelle base de données",
-  "sourcesAnd": " et ",
+  "inlineDatabasePlaceholder": "Nouvelle base",
   "sourcesMore_one": "{{names}} et {{count}} de plus",
   "sourcesMore_many": "{{names}} et {{count}} de plus",
   "sourcesMore_other": "{{names}} et {{count}} de plus",

@@ -113,7 +113,7 @@ func mcpConfiguredViewSettings(
 	if err != nil {
 		return nil, form, nil, failedBecause(errMCPToolFailed, err)
 	}
-	audience := nextNotionViewFormAudience(link, found, form)
+	audience := nextNotionViewFormAudience(formAudienceNow(link, found, view.Config), form)
 	formLocation := notionViewLocation{
 		ID: view.ID, OwnerID: view.OwnerID, WorkspaceID: view.WorkspaceID, PageID: view.PageID,
 		DataSourceID: view.DataSourceID, Type: view.Type, Config: string(encoded),
@@ -136,8 +136,8 @@ func mcpSaveViewFormSettings(
 	}
 	return saveNotionViewFormAudience(app, current.Workspace, authority.PrincipalID, notionViewLocation{
 		ID: view.ID, OwnerID: view.OwnerID, WorkspaceID: view.WorkspaceID, PageID: view.PageID,
-		DataSourceID: view.DataSourceID, Type: view.Type,
-	}, nextNotionViewFormAudience(link, found, form), form.access)
+		DataSourceID: view.DataSourceID, Type: view.Type, Config: view.Config,
+	}, nextNotionViewFormAudience(formAudienceNow(link, found, view.Config), form), form.access)
 }
 
 func mcpViewReaderScope(app core.App, source mcpDataSourceLocation, principalID string) (notionViewFilterScope, error) {
@@ -195,7 +195,7 @@ func createMCPLinkedView(
 	authorize := func(txApp core.App) (pageAuthorization, error) {
 		page, err := authorizePageBody(txApp, authority.PrincipalID, pageID, permissionWorkspaceWrite)
 		if err != nil || page.Workspace.WorkspaceID != workspace.WorkspaceID || page.Workspace.OwnerID != location.OwnerID {
-			return pageAuthorization{}, mcpRefusedUnlessStorage(errMCPCantChange, err)
+			return pageAuthorization{}, mcpCantChange(txApp, authority, pageID, err)
 		}
 		return page, nil
 	}

@@ -13,7 +13,7 @@
     {
       "goName": "settingsWire",
       "tsName": "Settings",
-      "about": "A person's drive settings, Leafen's resource beside Google's for what\nGoogle Drive's settings page keeps (Google keeps them outside its API), with\nwhat the organization lets the person do. It is answered with every field\nwhen no fields are asked for.",
+      "about": "A person's drive settings, a resource of Leafen's own, as the Drive API\nhas none, with what the organization lets the person do. It is answered with\nevery field when no fields are asked for.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#settings\"" },
         { "goName": "Organization", "jsonName": "organization", "goType": "organizationLetsWire", "tsType": "OrganizationLets", "about": "What the organization lets the person do (the admin console's settings):\nthe screens offer nothing else." },

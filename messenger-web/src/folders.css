@@ -22,12 +22,12 @@
   display: grid;
   place-items: center;
   width: 32px;
-  height: 32px;
+  min-height: 32px;
   border-radius: 8px;
 }
 .m-green.m-folder-add {
   display: grid;
-  height: 32px;
+  min-height: 32px;
   padding: 0;
   border-radius: 8px;
 }

@@ -11,12 +11,12 @@ import (
 )
 
 // filesShare sends a file that is here already on a message of the caller's
-// own to another conversation, with words of theirs or none, as the "이 파일
-// 공유" window of Slack's client does (its own name for it isn't among
-// Slack's methods): the file itself, not a copy, so it reads there as it does
-// where it was first. Who may read the file may share it where they may post,
-// as any message goes (say.go) — a conversation another server keeps is given
-// a copy of its own. A canvas or a list is shared by its link.
+// own to another conversation, with words of theirs or none, as the screens'
+// "이 파일 공유" window does (the Web API has no method for it): the file
+// itself, not a copy, so it reads there as it does where it was first. Who may
+// read the file may share it where they may post, as any message goes (say.go)
+// — a conversation another server keeps is given a copy of its own. A canvas or
+// a list is shared by its link.
 func (w *web) filesShare(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -41,10 +41,8 @@ func (w *web) filesShare(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if !channel.IsMember {
 		return nil, slackapi.Refuse("not_in_channel")
 	}
-	if channel.ExtShared {
-		if err := w.refuseAcross(ctx, me, me.workspace.ID, "files"); err != nil {
-			return nil, err
-		}
+	if err := w.mayCarry(ctx, me, channel); err != nil {
+		return nil, err
 	}
 	blocks, _, err := blocksArg(call)
 	if err != nil {
@@ -65,5 +63,6 @@ func (w *web) filesShare(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		return nil, err
 	}
 	w.tellFileShared(ctx, me, channel, file.ID, me.user.ID)
+	w.followSaid(ctx, me, channel, posted, keepsLinks(call))
 	return slackapi.Answer(chatPostMessageAnswer{Channel: channel.ID, TS: store.TS(posted.TS), Message: object}), nil
 }

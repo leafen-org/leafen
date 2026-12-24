@@ -6,8 +6,8 @@
     "system": "Koristi se proxy sustava, {{address}}.",
     "environment": "Koristi se proxy iz varijable okruženja (HTTPS_PROXY), {{address}}.",
     "leafen": "Koristi se proxy postavljen ovdje, {{address}}.",
-    "autoconfig": "Koristi se skriptom za automatsku konfiguraciju sustava, {{address}}.",
-    "autodiscover": "Koristi se skriptom za automatsku konfiguraciju koju nudi mreža.",
+    "autoconfig": "Koristi se skripta za automatsku konfiguraciju sustava, {{address}}.",
+    "autodiscover": "Koristi se skripta za automatsku konfiguraciju koju nudi mreža.",
     "none": "Veza je izravna; sustav ne navodi proxy."
   },
   "unfollowed": {
@@ -15,7 +15,7 @@
     "socks": "Sustav navodi SOCKS proxy, koji Leafen ne upotrebljava. Ovdje postavite adresu HTTP proxyja ako odlazni zahtjevi ne uspiju."
   },
   "mode": "Proxy",
-  "system": "Slijedi sustavske postavke",
+  "system": "Slijedi postavke sustava",
   "manual": "Postavi ovdje",
   "address": "Adresa",
   "noProxy": "Izravno povezivanje",
@@ -23,12 +23,12 @@
   "password": "Lozinka",
   "unchanged": "Nepromijenjeno",
   "clearPassword": "Zaboravi lozinku",
-  "help": "Hostovi koji se povezuju izravno odvajaju se zarezima: imena (.corp.example za poddomene), adrese i rasponi kao što je 10.0.0.0/8. Adrese ovog računala uvijek se povezuju izravno. Lozinka se pohranjuje šifrirana i više se nikad ne prikazuje.",
+  "help": "Hostovi kojima se pristupa izravno odvajaju se zarezima: nazivi (.corp.example za poddomene), adrese i rasponi kao što je 10.0.0.0/8. Adresama ovog računala uvijek se pristupa izravno. Lozinka se pohranjuje šifrirana i više se nikad ne prikazuje.",
   "invalid": "Unesite adresu http:// ili https:// s portom.",
   "save": "Spremi proxy",
   "saved": "Proxy je spremljen i u upotrebi",
   "loading": "Učitavanje mrežnog proxyja…",
-  "managedByApp": "Ovaj poslužitelj pripada samoj desktop aplikaciji: njezin proxy postavlja se u postavkama aplikacije, Ovaj uređaj → Mrežni proxy.",
+  "managedByApp": "Ovo je vlastiti poslužitelj aplikacije za računalo: njegov proxy postavlja se u postavkama aplikacije, Ovaj uređaj → Mrežni proxy.",
   "readFailed": "Mrežni proxy nije bilo moguće pročitati",
   "saveFailed": "Mrežni proxy nije bilo moguće spremiti"
 }

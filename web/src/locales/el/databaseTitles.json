@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Νέα βάση δεδομένων",
-  "sourcesAnd": " και ",
   "sourcesMore_one": "{{names}} και {{count}} ακόμη",
   "sourcesMore_other": "{{names}} και {{count}} ακόμη",
   "dashboardTitle": "Νέος πίνακας ελέγχου"

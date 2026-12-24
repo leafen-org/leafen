@@ -29,6 +29,7 @@ import { BoardLanes } from "./BoardLanes";
 import { ViewGroupAdd } from "./ViewGroupAdd";
 import { useViewAddsGroups, viewGroupAddedKey, viewGroupAddKind } from "./viewGroupAddKind";
 import { viewShowsPageIcons } from "./CardTitleIcon";
+import { ViewPropertyMissing } from "./ViewPropertyMissing";
 import { GroupOptionsMenu } from "./GroupOptionsMenu";
 import { BoardGroupMenu } from "./BoardGroupMenu";
 import { BoardGroupChipWindow, chipPerson, givePersonGroup } from "./BoardGroupChipWindow";
@@ -138,9 +139,10 @@ export type BoardCardChange = { propertyId: string; value: unknown; beforeId: st
 export interface BoardViewOperations extends ViewRowsWrite<BoardViewOperationContext>, Pick<ViewNoResultsCommands, "clearSearch" | "closeSearch"> {
   openGroupSettings?(trigger: HTMLElement, subgroup?: boolean): void;
   openFilterSettings?(trigger: HTMLElement): void;
+  /** The view settings' properties, where a board with none to group by is given one. */
+  openProperties?(): void;
   trashRows?(rowIds: readonly string[], context: BoardViewOperationContext, going?: () => void): Promise<void>;
   duplicateRows?(rowIds: readonly string[], context: BoardViewOperationContext, place?: CopiesPlace): Promise<readonly string[] | void>;
-  createGroupProperty(type: "select" | "status", context: BoardViewOperationContext): Promise<GraphProperty | null>;
   setRowProperty(rowId: string, propertyId: string, value: unknown, context: BoardViewOperationContext): Promise<void>;
   createRowInGroup(propertyId: string, value: unknown,
     seeds: { title?: string; properties: Record<string, unknown>; beforeRowId?: string },
@@ -168,10 +170,9 @@ const BOARD_GROUP_STEP = 10;
 // A board's cards show their content's preview as of its revision.
 const BOARD_PAGES = { previews: true };
 /**
- * A board with no property to group by asks for one; given one, it draws its
- * columns. The two are drawn apart, so making the property (its "상태" or
- * "선택") starts the columns afresh rather than adding their hooks to the
- * prompt's.
+ * A board with no property to group by says so (ViewPropertyMissing); given
+ * one, it draws its columns. The two are drawn apart, so making the property
+ * starts the columns afresh rather than adding their hooks to the notice's.
  */
 export function BoardView(props: { snapshot: BoardViewSnapshot; operations: BoardViewOperations; readOnly?: boolean }) {
   const id = boardGroupPropertyId(props.snapshot.view.config, props.snapshot.properties);
@@ -275,32 +276,8 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const groupProperty = isBoardMainGroupProperty(shownGroupProperty) || isBoardValueGroupProperty(shownGroupProperty)
     ? shownGroupProperty as BoardMainGroupProperty : undefined;
 
-  async function createGroupProperty(type: "select" | "status") {
-    await runMaking(`schema-view:${snapshot.dataSource.id}`, async (context) => {
-      return operations.createGroupProperty(type, context);
-    });
-  }
-
   if (!groupProperty) {
-    return (
-      <div className={styles.viewEmpty}>
-        <div className={styles.viewEmptyTitle}>{t("boardView:groupThisBoard")}</div>
-        <div className={styles.viewEmptyDesc}>{t("boardView:groupThisBoardDesc")}</div>
-        {!readOnly && !structureLocked &&
-          <div>
-            <button type="button" className={styles.viewEmptyAction}
-              disabled={pendingMutationKeys.has(`schema-view:${snapshot.dataSource.id}`)}
-              onClick={() => void createGroupProperty("status")}>
-            {t("propertyTypes:labels.status")}
-            </button>
-            <button type="button" className={styles.viewEmptyAction}
-              disabled={pendingMutationKeys.has(`schema-view:${snapshot.dataSource.id}`)}
-              onClick={() => void createGroupProperty("select")}>
-            {t("propertyTypes:labels.select")}
-            </button>
-          </div>}
-      </div>
-    );
+    return <ViewPropertyMissing view="boardView" onAdd={!readOnly && !structureLocked ? operations.openProperties : undefined} />;
   }
 
   const activeGroupProperty = groupProperty;

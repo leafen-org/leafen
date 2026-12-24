@@ -19,6 +19,7 @@ import type {
   AdministratorInstanceReportInput,
   AdministratorInstanceReportResult,
   AdministratorReplicaRestoreInput,
+  AdministratorStandbyTakeoverInput,
   AdministratorReplicaResult,
   AdministratorServerMoveIn,
   AdministratorServerMoveOut,
@@ -42,7 +43,9 @@ import type {
   AdministratorSMTPTestInput,
   AdministratorSMTPTestResult,
   AdministratorServerWorkspaceList,
+  AdministratorServiceHeirList,
   AdministratorServiceList,
+  AdministratorServiceWorkspaceList,
   AdministratorSetupInput,
   AdministratorSetupStatus,
 } from "./administratorWire.generated";
@@ -55,6 +58,7 @@ import type {
 import type { AccountDeviceCode } from "./authWire.generated";
 import { organizationOperations } from "./organizationWire.generated";
 import { newId } from "./lib/ids";
+import { REAUTH_HEADER } from "../../shared-web/src/reauth";
 import type { Session } from "./types";
 
 type JsonRequest = <T>(
@@ -150,6 +154,17 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
     /** Turns a service on or off for the whole server; the server starts again on it by itself, or when the app's own is started again. */
     switchAdministratorService: (session: Session, service: string, on: boolean) =>
       request<AdministratorServiceList>(`/admin/services/${encodeURIComponent(service)}`, { method: "PUT", body: JSON.stringify({ on }) }, session),
+    /** A service's workspaces, each with its primary owner, for the server's owner alone. */
+    administratorServiceWorkspaces: (session: Session, service: string, signal?: AbortSignal) =>
+      request<AdministratorServiceWorkspaceList>(`/admin/services/${encodeURIComponent(service)}/workspaces`, { signal }, session),
+    /** Who one of them may be handed on to, by name. */
+    administratorServiceHeirs: (session: Session, service: string, workspace: string, query: string, signal?: AbortSignal) =>
+      request<AdministratorServiceHeirList>(
+        `/admin/services/${encodeURIComponent(service)}/workspaces/${encodeURIComponent(workspace)}/heirs${query ? `?${new URLSearchParams({ query })}` : ""}`, { signal }, session),
+    /** Makes one of them its primary owner, the person having shown again it is them (shared-web/src/reauth.ts). */
+    handOnServiceWorkspace: (session: Session, service: string, workspace: string, newOwnerId: string, proof: string) =>
+      request<AdministratorServiceWorkspaceList>(`/admin/services/${encodeURIComponent(service)}/workspaces/${encodeURIComponent(workspace)}/owner`,
+        { method: "PUT", body: JSON.stringify({ newOwnerId }), headers: { [REAUTH_HEADER]: proof } }, session),
     /** Starts the server again where a service's switch waits for it. */
     restartForServiceSwitches: (session: Session) =>
       request<{ restarting: boolean }>("/admin/services/restart", { method: "POST", body: "{}" }, session),
@@ -353,6 +368,10 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       request<AdministratorScheduledBackupResult>(
         `${administratorBackupPath}/schedule/restore/undo`, { method: "POST", body: "{}", signal }, session,
       ),
+    deleteRestoreKept: (session: Session, folder: string, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>(
+        `${administratorBackupPath}/schedule/restore/kept/${encodeURIComponent(folder)}`, { method: "DELETE", signal }, session,
+      ),
     restartForScheduledBackupRestore: (session: Session, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(
         `${administratorBackupPath}/schedule/restore/restart`, { method: "POST", body: "{}", signal }, session,
@@ -403,8 +422,8 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       request<AdministratorScheduledBackupResult>(
         `${administratorBackupPath}/standby/auto`, { method: "PUT", body: JSON.stringify({ enabled }), signal }, session,
       ),
-    takeOverNow: (session: Session, signal?: AbortSignal) =>
-      request<AdministratorScheduledBackupResult>(`${administratorBackupPath}/standby/takeover`, { method: "POST", body: "{}", signal }, session),
+    takeOverNow: (session: Session, input: AdministratorStandbyTakeoverInput = {}, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>(`${administratorBackupPath}/standby/takeover`, { method: "POST", body: JSON.stringify(input), signal }, session),
     // Moving a whole server to another (server_move.go).
     serverMoveIn: (session: Session, signal?: AbortSignal) =>
       request<AdministratorServerMoveIn>("/admin/server-move/in", { method: "GET", signal }, session),
@@ -416,9 +435,9 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       request<AdministratorServerMoveOut>("/admin/server-move/out", { method: "GET", signal }, session),
     startServerMoveOut: (session: Session, code: string) =>
       request<AdministratorServerMoveOut>("/admin/server-move/out", { method: "POST", body: JSON.stringify({ code }) }, session),
-    restoreReplica: (session: Session, takeOver = false, signal?: AbortSignal) =>
+    restoreReplica: (session: Session, input: AdministratorReplicaRestoreInput = {}, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(`${administratorBackupPath}/replica/restore`,
-        { method: "POST", body: JSON.stringify(takeOver ? { takeOver } satisfies AdministratorReplicaRestoreInput : {}), signal }, session),
+        { method: "POST", body: JSON.stringify(input), signal }, session),
     serverReset: (session: Session, signal?: AbortSignal) =>
       request<AdministratorServerResetState>("/admin/server-reset", { signal }, session),
     beginServerResetPasskey: (session: Session, signal?: AbortSignal) =>

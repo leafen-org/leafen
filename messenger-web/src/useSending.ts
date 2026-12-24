@@ -4,11 +4,12 @@
 import { useEffect, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 
 import { sayWhy } from "./act";
-import { callMethod, failure, type Contracted } from "./api";
+import { failure, type Contracted } from "./api";
 import type { Conversation, Person, ShownMessage } from "./Frame";
 import type { useLeftSends } from "./leftSends";
 import { newestThere, useOutgoing, whyNotSent, withWaiting } from "./outgoing";
 import type { RawMessage, Thread } from "./raw";
+import { scheduleAt, type Said, type To } from "./scheduled";
 import { onFilesPosted } from "./sendFiles";
 import type { useDrafts } from "./useDrafts";
 import type { useHistory } from "./useHistory";
@@ -24,7 +25,7 @@ export function useSending(o: {
   history: ReturnType<typeof useHistory>;
   shown: (raw: RawMessage) => ShownMessage;
   unsender: ReturnType<typeof useUnsend>;
-  loadScheduled: (channel: string) => unknown;
+  loadScheduled: () => unknown;
   // What an earlier page left on its way, and the drafts, whose words it may be.
   sends: ReturnType<typeof useLeftSends>;
   drafts: ReturnType<typeof useDrafts>;
@@ -46,7 +47,6 @@ export function useSending(o: {
   useEffect(() => {
     if (drafts.known) void sends.run();
   }, [drafts.known, sends.run]);
-  const written = (text: string, blocks?: string) => ({ text, ...(blocks ? { blocks } : {}) });
   // Read on from further back than the newest, the list ends before what is sent now.
   const messages = useMemo(
     () => (history.behind ? history.messages : withWaiting(history.messages, waiting.filter((one) => one.channel === current?.id && (!one.thread || one.broadcast)))),
@@ -63,19 +63,24 @@ export function useSending(o: {
     send: async (text: string, blocks?: string): Promise<string | null> => {
       const open = currentRef.current;
       if (!open) return "channel_not_found";
-      return whyNotSent(
-        await outgoing.send({ channel: open.id }, text, blocks, (answer) => {
-          o.unsender.sent({ channel: open.id, ts: answer.ts, text, blocks, at: Date.now(), name: o.me?.name ?? "" });
-          // Sent from further back than the newest, the newest page comes, as
-          // Slack's does; another conversation open by now reads it as it opens.
-          if (history.behind && currentRef.current?.id === open.id) void history.first(open.id);
-          else posted({ channel: open.id }, answer);
-        }),
-      );
+      // ⌘Z in the empty box unsends this one from the press on.
+      const unsendable = o.unsender.sending({ channel: open.id, text, blocks, at: Date.now() });
+      const told = await outgoing.send({ channel: open.id }, text, blocks, (answer) => {
+        unsendable(answer.ts);
+        // Sent from further back than the newest, the newest page comes;
+        // another conversation open by now reads it as it opens.
+        if (history.behind && currentRef.current?.id === open.id) void history.first(open.id);
+        else posted({ channel: open.id }, answer);
+      });
+      if (!told.ok) unsendable(null);
+      return whyNotSent(told);
     },
     /** Sends to a conversation being opened; refused (said), its words are the draft there. */
     sendIn: async (channel: string, text: string, blocks?: string) => {
-      const why = whyNotSent(await outgoing.send({ channel }, text, blocks, (answer) => posted({ channel }, answer)));
+      const unsendable = o.unsender.sending({ channel, text, blocks, at: Date.now() });
+      const told = await outgoing.send({ channel }, text, blocks, (answer) => (unsendable(answer.ts), posted({ channel }, answer)));
+      if (!told.ok) unsendable(null);
+      const why = whyNotSent(told);
       if (!why) return;
       sayWhy(why);
       await drafts.save(channel, "", text, blocks ?? "", true);
@@ -87,15 +92,10 @@ export function useSending(o: {
       const to = { channel: open.id, thread: parent.ts, broadcast: alsoChannel };
       return whyNotSent(await outgoing.send(to, text, blocks, (answer) => posted(to, answer)));
     },
-    schedule: async (text: string, at: Date, blocks?: string): Promise<string | null> => {
-      const open = currentRef.current;
-      if (!open) return "channel_not_found";
-      const answer = await callMethod("chat.scheduleMessage", {
-        channel: open.id,
-        ...written(text, blocks),
-        post_at: String(Math.floor(at.getTime() / 1000)),
-      });
-      void o.loadScheduled(open.id);
+    /** Has a message sent later, in whichever conversation or thread is shown. */
+    schedule: async (to: To, said: Said, at: Date): Promise<string | null> => {
+      const answer = await scheduleAt(to, said, at);
+      void o.loadScheduled();
       return failure(answer);
     },
   };

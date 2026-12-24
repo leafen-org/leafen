@@ -7,8 +7,8 @@
       "caption": "Sa ngayon, ang computer na ito lang ang nakakabukas ng Leafen. Hindi ito maa-access sa telepono."
     },
     {
-      "title": "Mag-sign in sa Tailscale",
-      "caption": "Mag-sign in gamit ang libreng Tailscale account at payagan ito. Walang kailangang i-install."
+      "title": "Mag-log in sa Tailscale",
+      "caption": "Mag-log in gamit ang libreng Tailscale account at payagan ito. Walang kailangang i-install."
     },
     {
       "title": "Sarili nitong address",
@@ -16,7 +16,7 @@
     },
     {
       "title": "Buksan mula sa kahit saan",
-      "caption": "Binubuksan ng telepono mo, ng mga taong kasama mo sa trabaho, at ng mga AI app tulad ng Claude ang Leafen sa address na iyon."
+      "caption": "Binubuksan ng telepono mo, ng mga taong kasama mo sa trabaho, at ng mga AI app ang Leafen sa address na iyon."
     }
   ],
   "networkScene": {
@@ -27,7 +27,7 @@
     "pageTitle": "Pagsisimula",
     "unreachable": "Hindi maabot ang site na ito",
     "chatApp": "AI app",
-    "chatAsk": "Hanapin sa Leafen ang meeting notes noong nakaraang linggo",
-    "chatAnswer": "Natagpuan ang mga ito sa “Meeting notes” ng Leafen"
+    "chatAsk": "Hanapin sa Leafen ang mga tala ng pulong noong nakaraang linggo",
+    "chatAnswer": "Natagpuan ang mga ito sa “Mga tala ng pulong” ng Leafen"
   }
 }

@@ -20,8 +20,10 @@ web/src/locales/en/library.json
 This chapter shows how to reach the files kept in Leafen from other programs,
 such as Finder, Windows Explorer, Office or a sync tool, over WebDAV, and how
 the office's editors and Leafen's document apps open Word, Excel, PowerPoint,
-PDF and Hangul files on pages. It is for everyone. How apps are built, and how an app offers an
-endpoint like WebDAV, is in [Building Leafen apps](../apps.md); installing apps
+PDF and Hangul files on pages. It is for everyone. How an app is built, and
+how it offers an endpoint like WebDAV, is in
+[Building an app for Leafen's app platform](../platform-apps.md) — for a
+page plugin, in [Page plugins](../apps.md); installing apps
 on a server is for its administrators, as the
 [Organizations and audit](organization-and-audit.md) chapter notes.
 
@@ -44,6 +46,9 @@ read. An Excel cell with formatting on part of its text (one word bold or red)
 shows, prints and saves as it is; where you change that cell's text, which
 loses that formatting, the editor asks before saving: **Save as a copy**, the
 choice Enter takes, leaves the original as it is.
+
+A Hangul file saved for distribution opens to read, with copying and printing
+held back as whoever made it chose ([the office](office.md)).
 
 The window's head goes back to the page by its name, at its start, or closes
 with ×, and beside it stands the file's name; **Download file** at its other
@@ -94,7 +99,8 @@ app, and **New document** starts a Word, Excel, PowerPoint or Hangul file there.
 
 Without an editor or a document app, a Word, Excel, PowerPoint or PDF file opens in
 Leafen's own preview, to read; a Word, Excel or PowerPoint file's head names
-it, and **Download file** saves it.
+it, and **Download file** saves it. One protected by a password asks for it
+there, as a PDF on a page does.
 
 ## Open Leafen as a drive (WebDAV)
 
@@ -173,7 +179,8 @@ password, not for agents.
 
 ## Related chapters
 
-- [Building Leafen apps](../apps.md)
+- [Building an app for Leafen's app platform](../platform-apps.md)
+- [Page plugins](../apps.md)
 - [Outside address](outside-address.md)
 - [Exporting](exporting.md)
 - [Agents](agents.md)

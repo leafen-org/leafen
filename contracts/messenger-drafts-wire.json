@@ -23,13 +23,25 @@
       ]
     },
     {
+      "goName": "waitingForwardWire",
+      "tsName": "WaitingForward",
+      "about": "A message a draft or a scheduled message is to forward: where it stands,\nand the card it goes as.",
+      "fields": [
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "Attachments", "jsonName": "attachments", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]", "optional": true, "about": "Its card, a share attachment: a draft's as its writer reads the message now, a scheduled message's as it was when it was scheduled." },
+        { "goName": "Gone", "jsonName": "gone", "goType": "bool", "tsType": "boolean", "optional": true, "about": "It was deleted since, or its writer may no longer read it: it can't be sent." }
+      ]
+    },
+    {
       "goName": "draftWire",
       "tsName": "DraftObject",
-      "about": "A draft as Slack's own client keeps one (drafts.list and the rest): its\nplace, its words as rich text blocks and the uploads waiting in its box.\nIts fields in name order, as a map's.",
+      "about": "A draft (drafts.list and the rest): its place, its words as rich text\nblocks, and the files and the messages to forward waiting in its box. Its fields in name order, as a map's.",
       "fields": [
         { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown[]", "about": "Rich text blocks; words kept as text alone come as the rich text they say." },
         { "goName": "Destinations", "jsonName": "destinations", "goType": "[]draftDestinationWire", "tsType": "DraftDestination[]", "about": "One place." },
-        { "goName": "Files", "jsonName": "files", "goType": "json.RawMessage", "tsType": "unknown[]", "optional": true, "about": "The uploads waiting in its box, each its upload and what its card says; none when there are none." },
+        { "goName": "Files", "jsonName": "files", "goType": "json.RawMessage", "tsType": "unknown[]", "optional": true, "about": "The files waiting in its box, each its upload or its file, a canvas or a list among them, and what its card says; none when there are none." },
+        { "goName": "Forwards", "jsonName": "forwards", "goType": "[]waitingForwardWire", "tsType": "WaitingForward[]", "optional": true, "about": "The messages it is to forward; none when there are none." },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "IsDeleted", "jsonName": "is_deleted", "goType": "bool", "tsType": "false" },
         { "goName": "IsSent", "jsonName": "is_sent", "goType": "bool", "tsType": "false" },

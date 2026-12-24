@@ -3,10 +3,11 @@
 // edit the file has it open or sees it in the drive (PicturePage.tsx). The
 // drive asks for them on the file (leafenPagesWanted) and keeps them for the
 // version they were made of.
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { pdfOfPictures, type PicturedPage } from "./picturePdf";
 import type { SheetPages } from "./sheetPages";
-import { drawnImage, onceRested, type Pictures } from "./pictures";
+import { drawnPage, onceRested, type Pictures } from "./pictures";
 import type { HangulFile } from "./read";
 import type { FileResource } from "./filesWire.generated";
 import type { PagesGiven } from "./previewWire.generated";
@@ -24,7 +25,7 @@ const pagesMost = 5000;
 /** A page of a Hangul file drawn at a scale, as a picture of that JPEG quality. */
 async function pageOf(file: HangulFile, at: number, scale: number, quality: number, canvas: HTMLCanvasElement): Promise<PicturedPage> {
   const context = canvas.getContext("2d")!;
-  const page = await drawnImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(file.renderPageSvg(at))}`);
+  const page = await drawnPage(file.renderPageSvg(at));
   canvas.width = Math.round(page.width * scale);
   canvas.height = Math.round(page.height * scale);
   context.fillStyle = "white"; // check-colors: data — the file's own page
@@ -73,7 +74,7 @@ export type Paged = { pdf: Uint8Array } & PagesGiven & { sheets?: SheetPages[]; 
 /** What a version's pages are sent as: the PDF alone, or after what they are of, which can be more than an address carries on its way. */
 function bodyOf({ pdf, sheets, cut }: Paged): { type: string; body: Blob } {
   if (!sheets && !cut) return { type: "application/pdf", body: new Blob([pdf as BlobPart]) };
-  const between = `leafen-${crypto.randomUUID()}`;
+  const between = `leafen-${randomUUID()}`;
   return {
     type: `multipart/related; boundary=${between}`,
     body: new Blob([`--${between}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ sheets, cut })}\r\n--${between}\r\nContent-Type: application/pdf\r\n\r\n`,

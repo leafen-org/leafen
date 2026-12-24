@@ -1,9 +1,9 @@
-// Tools › Accessibility, as the original's: with screen reader support turned on, where the person is
-// in a file is written where a screen reader reads it — the engines draw their files on a canvas, which
-// says nothing to one. Each kind of file has it on or off apart, as the original keeps it for each of
-// its editors, in this browser. Off, nothing is watched or read. On, a region beside the page holds
-// what is there (the paragraph, the cell, the slide), and a live one says what changed once a key or a
-// press has been drawn; neither takes the keys, which stay the engine's.
+// Tools › Accessibility: with screen reader support turned on, where the person is in a file is
+// written where a screen reader reads it — the engines draw their files on a canvas, which says
+// nothing to one. Each kind of file has it on or off apart, in this browser. Off, nothing is watched
+// or read. On, a region beside the page holds what is there (the paragraph, the cell, the slide), and
+// a live one says what changed once a key or a press has been drawn; neither takes the keys, which
+// stay the engine's.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { Kind } from "./engine";
 import { t } from "./i18n";
@@ -15,7 +15,7 @@ export type ReadKind = Kind | "hwp";
 const keptAt = (kind: ReadKind) => `leafen:office:screenReader:${kind}`;
 const watching = new Set<() => void>();
 
-/** Whether screen reader support is on for a kind of file: off till it is turned on, as the original starts. */
+/** Whether screen reader support is on for a kind of file: off till it is turned on. */
 export function screenReaderOn(kind: ReadKind): boolean {
   try {
     return window.localStorage.getItem(keptAt(kind)) === "1";

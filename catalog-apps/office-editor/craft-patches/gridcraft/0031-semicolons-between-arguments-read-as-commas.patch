@@ -1,0 +1,233 @@
+diff --git a/crates/engine/src/cmd/edit/cell.rs b/crates/engine/src/cmd/edit/cell.rs
+index 7f4731c..7ecaca5 100644
+--- a/crates/engine/src/cmd/edit/cell.rs
++++ b/crates/engine/src/cmd/edit/cell.rs
+@@ -158,13 +158,47 @@ pub(super) fn entered_cell(
+ }
+ 
+ /// Parses a formula as it is typed (without the `=`). Excel closes missing parentheses for you,
+-/// and refuses a formula that still doesn't parse.
++/// and refuses a formula that still doesn't parse. One that parses only with its semicolons
++/// outside an array read as commas is taken so (`SUM(1,5;2)` is `SUM(1,5,2)`), as Google Sheets
++/// takes the other separator of arguments where its own is a comma.
+ pub(crate) fn parse_typed_formula(body: &str) -> Result<gridcraft_formula::Expr> {
+     // Excel closes missing parentheses for you.
+     let parsed = gridcraft_formula::parse_closing_parens(body, gridcraft_formula::parse);
++    let parsed = match (parsed, semicolons_as_commas(body)) {
++        (Err(e), Some(commas)) => gridcraft_formula::parse_closing_parens(&commas, gridcraft_formula::parse).map_err(|_| e),
++        (parsed, _) => parsed,
++    };
+     parsed.map_err(|e| EngineError::Other(format!("There's a problem with this formula: {e}")))
+ }
+ 
++/// `body` with each semicolon between arguments written as a comma: one outside text, a quoted
++/// sheet name, a table's brackets and an array's braces, where a semicolon ends a row. None when
++/// it has none.
++fn semicolons_as_commas(body: &str) -> Option<String> {
++    let (mut text, mut quoted, mut brackets, mut braces, mut changed) = (false, false, 0usize, 0usize, false);
++    let out = body
++        .chars()
++        .map(|c| {
++            match c {
++                '"' if !quoted => text = !text,
++                '\'' if !text => quoted = !quoted,
++                _ if text || quoted => {}
++                '[' => brackets += 1,
++                ']' => brackets = brackets.saturating_sub(1),
++                '{' if brackets == 0 => braces += 1,
++                '}' if brackets == 0 => braces = braces.saturating_sub(1),
++                ';' if brackets == 0 && braces == 0 => {
++                    changed = true;
++                    return ',';
++                }
++                _ => {}
++            }
++            c
++        })
++        .collect();
++    changed.then_some(out)
++}
++
+ /// Like Excel, a formula that calls a built-in function with too few or too many arguments is
+ /// refused when it's entered, rather than stored to show `#VALUE!`. Functions the registry doesn't
+ /// hold (special forms like LET, LAMBDA, OFFSET, INDIRECT, SUBTOTAL), defined LAMBDA names and
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 5ddd102..4d3b411 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -463,12 +463,14 @@ fn formulas_with_the_wrong_argument_count_are_refused_on_entry() {
+ #[test]
+ fn evaluate_refuses_what_entry_refuses_and_says_why() {
+     // `formulas.evaluate` (the CLI's `eval`, MCP's evaluate_formula) gave #NAME? for any formula
+-    // that didn't parse, which hid the cause: `=SUM(1;2)`, with the `;` a French or German Excel
+-    // uses, looked like an unknown function.
++    // that didn't parse, which hid the cause: `=SUM(1+)` looked like an unknown function.
+     let mut s = s();
+     let eval = |s: &mut Session, f: &str| s.execute("formulas.evaluate", json!({"formula": f}));
+-    let e = eval(&mut s, "=SUM(1;2)").unwrap_err().to_string();
+-    assert!(e.contains("There's a problem with this formula") && e.contains("expected `,`"), "{e}");
++    let e = eval(&mut s, "=SUM(1+)").unwrap_err().to_string();
++    assert!(e.contains("There's a problem with this formula"), "{e}");
++    // The `;` a French or German Excel puts between arguments is taken as a comma, as Google
++    // Sheets takes it where its own is a comma.
++    assert_eq!(eval(&mut s, "=SUM(1;2)").unwrap(), json!(3.0));
+     let e = eval(&mut s, "=DATEDIF(1,2)").unwrap_err().to_string();
+     assert!(e.contains("too few arguments"), "{e}");
+     // What entry accepts evaluates: an unknown function is #NAME?, as in Excel, missing closing
+@@ -7459,6 +7461,7 @@ mod region_display;
+ mod region_input;
+ mod region_lists;
+ mod rich_text;
++mod semicolon_arguments;
+ 
+ #[test]
+ fn text_to_columns_keeps_a_mid_field_quote() {
+diff --git a/crates/engine/src/tests/kept_formulas.rs b/crates/engine/src/tests/kept_formulas.rs
+index dba9489..0fe3848 100644
+--- a/crates/engine/src/tests/kept_formulas.rs
++++ b/crates/engine/src/tests/kept_formulas.rs
+@@ -55,7 +55,7 @@ fn a_formula_that_does_not_parse_is_kept_and_shows_error() {
+ #[test]
+ fn a_kept_formula_is_saved_as_google_sheets_saves_it_and_reads_back() {
+     let mut s = s();
+-    keep(&mut s, "A1", "=SUM(\"a\";1");
++    keep(&mut s, "A1", "=SUM(\"a\";1+");
+     keep(&mut s, "A2", "==SUM(1.5,2)");
+     keep(&mut s, "A3", "=1+");
+     let r = s.execute("file.saveBytes", json!({"format": "xlsx"})).unwrap();
+@@ -75,7 +75,7 @@ fn a_kept_formula_is_saved_as_google_sheets_saves_it_and_reads_back() {
+     assert!(cell("A2").contains("<f>IFERROR(__xludf.DUMMYFUNCTION(") && cell("A2").contains("SUM(1.5,2)"), "{}", cell("A2"));
+     assert!(gridcraft_formula::parse(r##"IFERROR(__xludf.DUMMYFUNCTION("SUM(1.5,2)"),"#ERROR!")"##).is_ok());
+     super::reopen(&mut s);
+-    assert_eq!(input(&s, "A1"), "=SUM(\"a\";1");
++    assert_eq!(input(&s, "A1"), "=SUM(\"a\";1+");
+     assert_eq!(input(&s, "A2"), "==SUM(1.5,2)");
+     assert_eq!(input(&s, "A3"), "=1+");
+     for at in ["A1", "A2", "A3"] {
+diff --git a/crates/engine/src/tests/semicolon_arguments.rs b/crates/engine/src/tests/semicolon_arguments.rs
+new file mode 100644
+index 0000000..b0415fc
+--- /dev/null
++++ b/crates/engine/src/tests/semicolon_arguments.rs
+@@ -0,0 +1,42 @@
++//! A formula typed or pasted with semicolons between its arguments where the region writes commas
++//! is taken with commas (`=SUM(1,5;2)` is `=SUM(1,5,2)`, 8), as Google Sheets takes it; a
++//! semicolon in an array ends a row, and one in text or a sheet's name stays.
++
++use gridcraft_core::{CellRef, Value};
++use serde_json::json;
++
++use super::s;
++use crate::Session;
++
++fn value(s: &Session, cell: &str) -> Value {
++    s.doc().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap())
++}
++
++fn input(s: &Session, cell: &str) -> String {
++    s.doc().unwrap().wb.active().unwrap().input_text(CellRef::parse(cell).unwrap())
++}
++
++#[test]
++fn semicolons_between_arguments_are_commas_where_the_region_writes_commas() {
++    let mut s = s();
++    for region in ["en-US", "ko-KR"] {
++        s.execute("cell.set", json!({"cell": "A1", "input": "=SUM(1,5;2)", "region": region})).unwrap();
++        assert_eq!(input(&s, "A1"), "=SUM(1,5,2)", "{region}");
++        assert_eq!(value(&s, "A1"), Value::Number(8.0), "{region}");
++    }
++    s.execute("cell.set", json!({"cell": "A2", "input": "=IF(1>0;\"a\";\"b\")"})).unwrap();
++    assert_eq!(input(&s, "A2"), "=IF(1>0,\"a\",\"b\")");
++    assert_eq!(value(&s, "A2"), Value::text("a"));
++    // In an array a semicolon ends a row; in text it stays.
++    s.execute("cell.set", json!({"cell": "A3", "input": "=SUM({1,2;3,4})"})).unwrap();
++    assert_eq!(value(&s, "A3"), Value::Number(10.0));
++    s.execute("cell.set", json!({"cell": "A4", "input": "=LEN(\"a;b\")"})).unwrap();
++    assert_eq!(value(&s, "A4"), Value::Number(3.0));
++    // A semicolon in a sheet's name stays part of it.
++    s.execute("home.insertSheet", json!({"name": "x;y"})).unwrap();
++    s.execute("cell.set", json!({"sheet": "x;y", "cell": "A1", "input": "7"})).unwrap();
++    s.execute("cell.set", json!({"cell": "A5", "input": "=SUM('x;y'!A1;1)"})).unwrap();
++    assert_eq!(value(&s, "A5"), Value::Number(8.0));
++    // One that reads neither way is refused as before.
++    assert!(s.execute("cell.set", json!({"cell": "A6", "input": "=1+;2"})).is_err());
++}
+diff --git a/crates/ui-egui/tests/it/formula_locale.rs b/crates/ui-egui/tests/it/formula_locale.rs
+index b452e4a..864c514 100644
+--- a/crates/ui-egui/tests/it/formula_locale.rs
++++ b/crates/ui-egui/tests/it/formula_locale.rs
+@@ -20,6 +20,10 @@ fn enter(app: &mut SheetApp, text: &str) -> bool {
+     app.begin_edit(Some(text.into()), false);
+     app.commit_edit(0, 0, false, false)
+ }
++/// Whether A1 holds a call to a function the workbook doesn't know (#NAME?).
++fn unknown(app: &SheetApp) -> bool {
++    app.session.active().unwrap().wb.active().unwrap().value(CellRef::new(0, 0)) == Value::Error(CellError::Name)
++}
+ /// Whether A1 holds a formula kept as typed because it doesn't parse (#ERROR!).
+ fn kept(app: &SheetApp) -> bool {
+     app.session.active().unwrap().wb.active().unwrap().value(CellRef::new(0, 0)) == Value::Error(CellError::Parse)
+@@ -28,7 +32,7 @@ fn kept(app: &SheetApp) -> bool {
+ #[test]
+ fn language_controls_entry_display_persistence_and_xlsx_roundtrip() {
+     let mut app = app();
+-    assert!(enter(&mut app, "=SUM(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
++    assert!(enter(&mut app, "=SUM(1;+)") && kept(&app), "a formula that doesn't parse is kept as typed");
+     app.run("app.language.set", json!({"language":"es"})).unwrap();
+     assert!(enter(&mut app, "=SI(VERDADERO;SUMA(1,5;2,25);0)"));
+     assert_eq!(formula(&app), "IF(TRUE,SUM(1.5,2.25),0)");
+@@ -50,7 +54,10 @@ fn language_does_not_change_api_syntax_or_an_edit_already_in_progress() {
+     let mut app = app();
+     app.run("app.language.set", json!({"language":"es"})).unwrap();
+     assert!(app.run("cell.set", json!({"cell":"A1","input":"=SUM(1,2)"})).is_ok());
+-    assert!(app.run("cell.set", json!({"cell":"A2","input":"=SUMA(1;2)"})).is_err());
++    // A Spanish name is no function there: its semicolons read as commas, as Google Sheets reads them
++    // where its own separator is a comma, and SUMA is unknown.
++    app.run("cell.set", json!({"cell":"A2","input":"=SUMA(1;2)"})).unwrap();
++    assert_eq!(app.session.active().unwrap().wb.active().unwrap().value(CellRef::new(1, 0)), Value::Error(CellError::Name));
+     app.begin_edit(Some("=SUMA(1,5;2)".into()), false);
+     app.run("app.language.set", json!({"language":"en"})).unwrap();
+     assert!(app.commit_edit(0, 0, false, false));
+@@ -194,7 +201,8 @@ fn portuguese_interface_retains_its_canonical_formula_fallback() {
+     assert!(enter(&mut app, "=SUM(1.5,2.25)"));
+     app.begin_edit(None, true);
+     assert_eq!(app.editor.as_ref().unwrap().text, "=SUM(1.5,2.25)");
+-    assert!(enter(&mut app, "=SUMA(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
++    // The language's own function name is no function here (its semicolons read as commas).
++    assert!(enter(&mut app, "=SUMA(1;2)") && unknown(&app), "not its own syntax");
+     let restored: UiState = serde_json::from_str(&serde_json::to_string(&app.ui).unwrap()).unwrap();
+     assert_eq!(restored.language, Language::PtBr);
+ }
+@@ -209,7 +217,8 @@ fn czech_interface_retains_its_canonical_formula_fallback() {
+     assert!(enter(&mut app, "=SUM(1.5,2.25)"));
+     app.begin_edit(None, true);
+     assert_eq!(app.editor.as_ref().unwrap().text, "=SUM(1.5,2.25)");
+-    assert!(enter(&mut app, "=SUMA(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
++    // The language's own function name is no function here (its semicolons read as commas).
++    assert!(enter(&mut app, "=SUMA(1;2)") && unknown(&app), "not its own syntax");
+     let restored: UiState = serde_json::from_str(&serde_json::to_string(&app.ui).unwrap()).unwrap();
+     assert_eq!(restored.language, Language::Cs);
+ }
+@@ -240,7 +249,8 @@ fn turkish_interface_retains_its_canonical_formula_fallback() {
+     assert!(enter(&mut app, "=SUM(1.5,2.25)"));
+     app.begin_edit(None, true);
+     assert_eq!(app.editor.as_ref().unwrap().text, "=SUM(1.5,2.25)");
+-    assert!(enter(&mut app, "=TOPLA(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
++    // The language's own function name is no function here (its semicolons read as commas).
++    assert!(enter(&mut app, "=TOPLA(1;2)") && unknown(&app), "not its own syntax");
+     let restored: UiState = serde_json::from_str(&serde_json::to_string(&app.ui).unwrap()).unwrap();
+     assert_eq!(restored.language, Language::Tr);
+ }
+diff --git a/crates/ui-egui/tests/it/kept_formulas.rs b/crates/ui-egui/tests/it/kept_formulas.rs
+index 5e5b7c7..93ac51e 100644
+--- a/crates/ui-egui/tests/it/kept_formulas.rs
++++ b/crates/ui-egui/tests/it/kept_formulas.rs
+@@ -32,7 +32,7 @@ fn editing(app: &mut SheetApp) -> String {
+ 
+ #[test]
+ fn a_formula_that_does_not_parse_is_entered_as_typed() {
+-    for (region, typed) in [("en-US", "=1+"), ("en-US", "=SUM(1;2)"), ("de-DE", "=SUM(1.5,2)"), ("de-DE", "=1+")] {
++    for (region, typed) in [("en-US", "=1+"), ("en-US", "=SUM(1;+)"), ("de-DE", "=SUM(1.5,2)"), ("de-DE", "=1+")] {
+         let mut app = app(region);
+         assert!(enter(&mut app, typed), "{region} {typed}");
+         assert!(app.message.is_none(), "{region} {typed}: no message stops the edit");

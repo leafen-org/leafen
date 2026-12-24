@@ -9,7 +9,7 @@
   inset-inline-end: 0;
   overflow: hidden;
   border-radius: 6px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   user-select: none;
   transition: opacity 300ms ease-in, visibility 300ms ease-in;

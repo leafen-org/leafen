@@ -1,0 +1,181 @@
+/* A workflow's windows and cards: what it says in a line, an emoji's line, a
+   branch's rule, a message's words on its step's card. */
+.m-wf-note > svg {
+  flex: none;
+  margin-block-start: 3px;
+}
+.m-wf-publish-part {
+  margin: 20px 0 8px;
+  color: var(--m-text-bright);
+  font: 900 18px/24px var(--m-font);
+}
+.m-wf-line-emojis {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.m-wf-emoji-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+}
+.m-wf-emoji-line > .m-icon-button {
+  margin-inline-start: auto;
+}
+.m-wf-once {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block: 16px;
+}
+.m-wf-once small {
+  display: block;
+  color: var(--m-text-dim);
+}
+.m-wf-when > * {
+  flex: 1;
+}
+.m-wf-add-there {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+/* A question's lines: no box, its tools as the pointer or the keys are on it. */
+.m-wf-questions li {
+  margin: 0;
+  padding-inline: 0 8px;
+  border: 0;
+}
+.m-wf-questions li small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-wf-questions li:hover {
+  background: var(--m-hover-faint);
+}
+.m-wf-questions .m-link-button:disabled {
+  color: var(--m-text-dim);
+  cursor: default;
+}
+.m-wf-question-tools {
+  display: flex;
+  opacity: 0;
+}
+.m-wf-questions li:is(:hover, :focus-within) .m-wf-question-tools {
+  opacity: 1;
+}
+@media (hover: none) {
+  .m-wf-question-tools {
+    opacity: 1;
+  }
+}
+/* A question is written in its form's window's place, which waits out of sight under it. */
+.m-wf-step:has(.m-wf-question) {
+  visibility: hidden;
+}
+.m-wf-step .m-wf-question {
+  visibility: visible;
+}
+.m-wf-step .m-modal-back:has(> .m-wf-question) {
+  background: none;
+}
+.m-wf-branch-if {
+  margin: 0 0 8px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-wf-branch[data-color="none"],
+.m-wf-colors [data-color="none"] {
+  --branch: var(--m-line);
+}
+.m-wf-colors [data-color="none"] {
+  background: linear-gradient(to top right, transparent 46%, var(--m-danger) 46% 54%, transparent 54%);
+}
+.m-wf-add-branch {
+  margin-block: 12px 0;
+  margin-inline: 24px 0;
+  inline-size: auto;
+  padding-inline: 16px;
+}
+.m-wf-message-says {
+  flex-direction: row;
+  gap: 8px;
+}
+.m-wf-message-says > span:last-child {
+  display: grid;
+  min-inline-size: 0;
+}
+.m-wf-message-says strong > .m-bot-word {
+  display: inline-block;
+}
+.m-wf-message-says bdi {
+  max-block-size: 88px;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.m-wf-collections {
+  margin-block-end: 16px;
+}
+.m-wf-app-mark {
+  object-fit: cover;
+}
+.m-wf-changes {
+  min-inline-size: 18px;
+  margin-inline-start: 6px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 700 12px/18px var(--m-font);
+  box-sizing: border-box;
+}
+.m-wf-branch-name > .m-menu-holder {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+}
+/* Published: bits of paper fall over the screen once. */
+.m-wf-confetti {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.m-wf-confetti > span {
+  position: absolute;
+  inset-block-start: -12px;
+  inline-size: 6px;
+  block-size: 10px;
+  opacity: 0;
+  background: var(--m-choice-blue);
+  animation: m-wf-confetti 2.4s ease-in forwards;
+}
+.m-wf-confetti > span:nth-child(5n + 2) { background: var(--m-choice-green); }
+.m-wf-confetti > span:nth-child(5n + 3) { background: var(--m-choice-yellow); }
+.m-wf-confetti > span:nth-child(5n + 4) { background: var(--m-choice-orange); }
+.m-wf-confetti > span:nth-child(5n) { background: var(--m-choice-red); }
+@keyframes m-wf-confetti {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(90vh) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-wf-confetti {
+    display: none;
+  }
+}
+.m-wf-next {
+  margin: 0;
+  font-size: 13px;
+}
+.m-wf-more-permissions {
+  align-self: flex-start;
+  margin-block: 12px 0;
+}
+.m-wf-line strong > .m-bot-word {
+  margin-inline-start: 6px;
+}

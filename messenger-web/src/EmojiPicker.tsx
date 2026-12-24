@@ -1,10 +1,11 @@
-// Picking an emoji, as Slack's picker: the category row (search first), a
-// search field that has the focus, the reader's frequently used ones, every
-// category in a grid of nine, and the pointed-at emoji with its name below,
-// beside the skin tone button. The arrow keys move through the grids (↓ from
-// the search field to the first, a column kept from one grid to the next, ↑
-// from the first row back to the field) and Enter picks.
+// Picking an emoji: the category row (search first), a search field that has
+// the focus, the reader's frequently used ones, every category in a grid of
+// nine, and the pointed-at emoji with its name below, beside the skin tone
+// button. The arrow keys move through the grids (↓ from the search field to the
+// first, a column kept from one grid to the next, ↑ from the first row back to
+// the field) and Enter picks.
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { aheadKey, backKey } from "@leafen/shared-web/readingSides";
 
 import { CATEGORIES, emojiTitle, findEmoji, frequentlyUsed, noteUsed, ownEmojis, skinTone, setSkinTone, tonedChar, tonedName, TONES, useEmojiNames, type Emoji } from "./emoji";
 import { EmojiFace } from "./EmojiFace";
@@ -30,8 +31,8 @@ const COLUMNS = 9;
 function moved(grids: HTMLElement[][], at: [number, number], key: string): [number, number] | "search" | null {
   const [g, i] = at;
   const cells = grids[g];
-  if (key === "ArrowRight") return i + 1 < cells.length ? [g, i + 1] : g + 1 < grids.length ? [g + 1, 0] : null;
-  if (key === "ArrowLeft") return i > 0 ? [g, i - 1] : g > 0 ? [g - 1, grids[g - 1].length - 1] : "search";
+  if (key === aheadKey()) return i + 1 < cells.length ? [g, i + 1] : g + 1 < grids.length ? [g + 1, 0] : null;
+  if (key === backKey()) return i > 0 ? [g, i - 1] : g > 0 ? [g - 1, grids[g - 1].length - 1] : "search";
   const column = i % COLUMNS;
   if (key === "ArrowDown") {
     if (Math.floor(i / COLUMNS) < Math.floor((cells.length - 1) / COLUMNS)) return [g, Math.min(i + COLUMNS, cells.length - 1)];
@@ -46,7 +47,8 @@ function moved(grids: HTMLElement[][], at: [number, number], key: string): [numb
   return null;
 }
 
-export function EmojiPicker(props: { t: Words; style?: CSSProperties; onPick: (name: string) => void; onClose: () => void }) {
+/** says: what one does beside being put there, under its name at the foot. */
+export function EmojiPicker(props: { t: Words; style?: CSSProperties; says?: (name: string) => string; onPick: (name: string) => void; onClose: () => void }) {
   useEmojiNames();
   const { t } = props;
   // Wherever it opens, it stands whole in the window.
@@ -67,6 +69,8 @@ export function EmojiPicker(props: { t: Words; style?: CSSProperties; onPick: (n
   };
   const gridsNow = () => [...(body.current?.querySelectorAll<HTMLElement>(".m-emoji-grid") ?? [])].map((grid) => [...grid.querySelectorAll<HTMLElement>(".m-emoji")]);
   const arrow = (event: KeyboardEvent, from: [number, number] | "search") => {
+    // Tab and the rest are not the grids'.
+    if (!event.key.startsWith("Arrow")) return;
     const grids = gridsNow();
     const to = from === "search" ? (event.key === "ArrowDown" && grids[0]?.length ? ([0, 0] as [number, number]) : null) : moved(grids, from, event.key);
     if (from === "search" && !to) return;
@@ -81,7 +85,7 @@ export function EmojiPicker(props: { t: Words; style?: CSSProperties; onPick: (n
           key={emoji.name}
           type="button"
           className={`m-emoji${first && index === 0 ? " m-emoji-chosen" : ""}`}
-          aria-label={emoji.name}
+          aria-label={emojiTitle(emoji.name)}
           onMouseEnter={() => setPointed(emoji)}
           onFocus={() => setPointed(emoji)}
           onClick={() => pick(emoji)}
@@ -102,8 +106,8 @@ export function EmojiPicker(props: { t: Words; style?: CSSProperties; onPick: (n
     </div>
   );
   const shown = pointed ?? found[0];
-  // The row of hands, as Slack's: none chosen yet, the six in order; once
-  // one is, the other five and then it, marked.
+  // The row of hands: none chosen yet, the six in order; once one is, the other
+  // five and then it, marked.
   const order = tone.chosen ? [...TONES.filter((one) => one !== tone.tone), tone.tone] : TONES;
   return (
     <div ref={whole.ref} className="m-emoji-picker" role="dialog" aria-label={t("emoji")} style={{ ...props.style, ...whole.style }} onClick={(event) => event.stopPropagation()}>
@@ -147,7 +151,7 @@ export function EmojiPicker(props: { t: Words; style?: CSSProperties; onPick: (n
         value={query}
         placeholder={t("searchEmoji")}
         onChange={(event) => {
-          // The foot shows the first found, as Slack's, until another is pointed at.
+          // The foot shows the first found, until another is pointed at.
           setQuery(event.target.value);
           setPointed(null);
         }}
@@ -197,7 +201,7 @@ export function EmojiPicker(props: { t: Words; style?: CSSProperties; onPick: (n
             <span className="m-emoji-big">{shown.picture ? <EmojiFace name={shown.name} /> : tonedChar(shown, tone.tone)}</span>
             <span className="m-emoji-name">
               <strong>{emojiTitle(shown.name)}</strong>
-              <span>:{emojiTitle(shown.name)}:</span>
+              <span>:{emojiTitle(shown.name)}:{props.says?.(shown.name) && ` — ${props.says(shown.name)}`}</span>
             </span>
           </>
         )}

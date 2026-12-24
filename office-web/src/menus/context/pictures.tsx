@@ -1,5 +1,5 @@
-// The pictures beside the right-click menu's lines, as the original's: the shared ones where there are, and those
-// the shared set hasn't, drawn in the toolbar's strokes.
+// The pictures beside the right-click menu's lines: the shared ones where there are, and those the shared set
+// hasn't, drawn in the toolbar's strokes.
 import type { ReactNode } from "react";
 import {
   ComposeIcon, CopyIcon, EditIcon, EyeSlashIcon, FilesIcon, FilterIcon, FormattingIcon, GridIcon, LinkIcon, ListTableIcon, MoreVerticalIcon, OpenInNewIcon,

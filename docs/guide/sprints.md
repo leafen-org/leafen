@@ -24,7 +24,7 @@ MCP with `database_type` `tasks`, is one already.
 
 To turn another database into one:
 
-1. Open **Settings** › **Turn into** › **Turn into Tasks database**.
+1. Open **Settings** › **Structure and source** › **Turn into** › **Turn into a task database**.
 2. The window explains that "A task database needs three properties:
    status, assignee and due date." Choose the property for each: **Status**,
    **Assignee** and **Due date** ("Select…", or **New** to add one). A Select
@@ -35,14 +35,14 @@ To turn another database into one:
    databases**, under the button, opens this section in a new tab.
 
 While it is a task database, those three properties keep their types
-("Tasks need this property"). **Settings** › **Undo Task database** asks
-"Undo Task Database?" ("My tasks and Sprints will stop using the tasks in
+("Tasks need this property"). **Settings** › **Structure and source** › **Undo the task database** asks
+"Undo the task database?" ("My tasks and Sprints will stop using the tasks in
 this database.") and, with **Remove**, makes it an ordinary database;
 sprints must be turned off first.
 
 ## Turn on sprints
 
-1. In the task database, open **Settings** › **More settings** › **Sprints**.
+1. In the task database, open **Settings** › **Structure and source** › **More settings** › **Sprints**.
    **Set up sprints** explains what is added "to your teamspace":
    - **Sprint board**, a page "To manage tasks and plan your work";
    - **Sprints database**, "A record of what got done in each past
@@ -68,7 +68,7 @@ sprint is named with its number, "Sprint 4" and on.
 
 ## Sprint settings
 
-**Settings** › **More settings** › **Sprints** on the task database or the
+**Settings** › **Structure and source** › **More settings** › **Sprints** on the task database or the
 Sprint board shows "Next sprint starts in 〈n〉 days (〈date〉)" and:
 
 | Setting | Choices | Default |
@@ -107,7 +107,7 @@ itself before the next sprint starts, unfinished tasks going where
 
 ## Turn off sprints
 
-**Settings** › **More settings** › **Sprints** › **Turn off sprints** asks
+**Settings** › **Structure and source** › **More settings** › **Sprints** › **Turn off sprints** asks
 "Turn off sprints?": "The Sprint board and Sprints database are permanently
 deleted and tasks lose their Sprint property. This can't be undone. Turning
 sprints on again starts fresh." **Turn off and delete** does it. While a

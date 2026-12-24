@@ -28,7 +28,7 @@ export type Setup = {
 /** The sheets printed: the one shown, all of them, or the cells chosen. */
 export type Printed = "active" | "all" | "range";
 
-/** The papers offered, in the original's order, as the engine names them, with their sides in centimetres. */
+/** The papers offered, in their order, as the engine names them, with their sides in centimetres. */
 export const papers: { paper: string; name: string; wide: number; tall: number }[] = [
   { paper: "Letter", name: "Letter", wide: 21.6, tall: 27.9 }, { paper: "Tabloid", name: "Tabloid", wide: 27.9, tall: 43.2 },
   { paper: "Legal", name: "Legal", wide: 21.6, tall: 35.6 }, { paper: "Statement", name: "Statement", wide: 14, tall: 21.6 },

@@ -11,8 +11,8 @@ import (
 )
 
 // joinUntil reads conversations.join's until (unix seconds): joining for a
-// while, as Slack's "참여…" menu — today only, 48 hours, a week. It must be
-// later than now and within eight days; none joins for good.
+// while — today only, 48 hours, a week. It must be later than now and within
+// eight days; none joins for good.
 func joinUntil(call *slackapi.Call, now time.Time) (int64, error) {
 	raw := arg(call, "until")
 	if raw == "" {
@@ -25,8 +25,8 @@ func joinUntil(call *slackapi.Call, now time.Time) (int64, error) {
 	return until, nil
 }
 
-// keepMembership makes a temporary member one for good, as Slack's "계속
-// 이용하시겠어요?": at once, with no line in the channel.
+// keepMembership makes a temporary member one for good: at once, with no line
+// in the channel.
 func (w *web) keepMembership(ctx context.Context, me caller, channel store.Channel) (slackapi.Result, error) {
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetLeaveAt(channel.PK, me.user.PK, 0) }); err != nil {
 		return nil, err

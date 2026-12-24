@@ -1,5 +1,5 @@
 {
-  "label": "Prikazujete {{title}}",
+  "label": "Prezentacija: {{title}}",
   "previous": "Prethodni slajd",
   "next": "Sljedeći slajd",
   "count": "{{current}} od {{total}}",

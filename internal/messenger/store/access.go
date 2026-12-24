@@ -38,13 +38,24 @@ func (store *Store) FileGrants(ctx context.Context, file int64) ([]FileGrant, er
 }
 
 // GrantFile lets a person, or a conversation's members, open a canvas or a
-// list; an access of "" takes it back.
+// list; an access of "" takes it back — from a conversation whose own canvas it
+// was, that too: it is then its owner's, and the conversation may begin another.
 func (w *Writer) GrantFile(file int64, grant FileGrant) error {
+	if err := w.noticeFile(file); err != nil {
+		return err
+	}
 	column, whom := "user", grant.User
 	if grant.Conversation != 0 {
 		column, whom = "conversation", grant.Conversation
 	}
-	if _, err := w.exec(`DELETE FROM file_access WHERE file = ? AND `+column+` = ?`, file, whom); err != nil || grant.Access == "" {
+	if _, err := w.exec(`DELETE FROM file_access WHERE file = ? AND `+column+` = ?`, file, whom); err != nil {
+		return err
+	}
+	if grant.Access == "" {
+		if grant.Conversation == 0 {
+			return nil
+		}
+		_, err := w.exec(`UPDATE files SET home = NULL WHERE pk = ? AND home = ?`, file, grant.Conversation)
 		return err
 	}
 	if _, err := w.exec(`INSERT INTO file_access (file, `+column+`, access, comments) VALUES (?, ?, ?, ?)`, file, whom, grant.Access, grant.Comments); err != nil {
@@ -56,6 +67,9 @@ func (w *Writer) GrantFile(file int64, grant FileGrant) error {
 // SetFileEveryone sets what everyone with its link may do, and whether who
 // reads it so may comment on it.
 func (w *Writer) SetFileEveryone(file int64, access string, comments bool) error {
+	if err := w.noticeFile(file); err != nil {
+		return err
+	}
 	if _, err := w.exec(`UPDATE files SET everyone = ?, everyone_comments = ? WHERE pk = ?`, access, comments, file); err != nil || access == "" {
 		return err
 	}
@@ -95,22 +109,35 @@ func (store *Store) FileAccess(ctx context.Context, viewer, file int64) (string,
 	return []string{"", "read", "write", "owner"}[most], err
 }
 
-// fileAccessQuery is FileAccess's question, of the conversations read from
+// OpensFile says whether a person may open a file, as this write leaves it.
+func (w *Writer) OpensFile(viewer, file int64) (bool, error) {
+	var most int
+	err := w.row(w.store.fileAccessQuery(), file, viewer).Scan(&most)
+	return most > 0, err
+}
+
+// fileAccessQuery is FileAccess's question.
+func (store *Store) fileAccessQuery() string {
+	return `SELECT ` + store.fileLevel("?1", "?2")
+}
+
+// fileLevel is what a person at viewer may do with the file at file: 0
+// nothing, 1 read, 2 write, 3 its owner's, of the conversations read from
 // where the file is read (readableHere). A deleted one, kept by a hold or a
 // rule, opens for nobody.
-func (store *Store) fileAccessQuery() string {
-	return `SELECT max(level) * ifnull((SELECT deleted_at IS NULL AND hidden = 0 FROM files WHERE pk = ?1), 0) FROM (
-	SELECT 3 AS level FROM files AS o WHERE o.pk = ?1 AND ` + store.ownedHere("?2", "o") + `
-	UNION ALL SELECT iif(access = 'write', 2, 1) FROM file_access WHERE file = ?1 AND user = ?2
+func (store *Store) fileLevel(file, viewer string) string {
+	return `(SELECT max(level) * ifnull((SELECT deleted_at IS NULL AND hidden = 0 FROM files WHERE pk = ` + file + `), 0) FROM (
+	SELECT 3 AS level FROM files AS o WHERE o.pk = ` + file + ` AND ` + store.ownedHere(viewer, "o") + `
+	UNION ALL SELECT iif(access = 'write', 2, 1) FROM file_access WHERE file = ` + file + ` AND user = ` + viewer + `
 	UNION ALL SELECT iif(a.access = 'write' AND m.user IS NOT NULL, 2, 1) FROM file_access AS a JOIN conversations AS c ON c.pk = a.conversation
-		LEFT JOIN conversation_members AS m ON m.conversation = c.pk AND m.user = ?2
-		WHERE a.file = ?1 AND ` + store.readableHere("?2") + `
+		LEFT JOIN conversation_members AS m ON m.conversation = c.pk AND m.user = ` + viewer + `
+		WHERE a.file = ` + file + ` AND ` + store.readableHere(viewer) + `
 	UNION ALL SELECT iif(m.user IS NOT NULL, 2, 1) FROM files AS k JOIN conversations AS c ON c.pk = k.home
-		LEFT JOIN conversation_members AS m ON m.conversation = c.pk AND m.user = ?2
-		WHERE k.pk = ?1 AND ` + store.readableHere("?2") + `
+		LEFT JOIN conversation_members AS m ON m.conversation = c.pk AND m.user = ` + viewer + `
+		WHERE k.pk = ` + file + ` AND ` + store.readableHere(viewer) + `
 	UNION ALL SELECT iif(k.everyone = 'write', 2, 1) FROM files AS k
-		JOIN org_members AS om ON om.org = k.org AND om.user = ?2 AND om.deactivated_at IS NULL WHERE k.pk = ?1 AND k.everyone != ''
-	UNION ALL SELECT 0)`
+		JOIN org_members AS om ON om.org = k.org AND om.user = ` + viewer + ` AND om.deactivated_at IS NULL WHERE k.pk = ` + file + ` AND k.everyone != ''
+	UNION ALL SELECT 0))`
 }
 
 // Given says whether a file is one given to people and conversations — a
@@ -141,8 +168,8 @@ func (store *Store) fileReadable(viewer string) string {
 }
 
 // MayReadFile says whether a person reads a file: one they find
-// (fileReadable), one that stands in a canvas they may open, or a canvas
-// they open by its link.
+// (fileReadable), one that stands in a canvas or a list they may open or in a
+// comment on it, or a canvas they open by its link.
 func (store *Store) MayReadFile(ctx context.Context, viewer int64, file File) (bool, error) {
 	if file.Hidden {
 		return false, nil
@@ -156,18 +183,20 @@ func (store *Store) MayReadFile(ctx context.Context, viewer int64, file File) (b
 	if err != nil || may {
 		return may, err
 	}
-	// One that stands in a canvas or a list is read by whoever opens that.
-	canvases, err := store.canvasesHolding(ctx, file.PK)
-	if err != nil {
-		return false, err
-	}
-	lists, err := store.listsHolding(ctx, file.PK)
-	for _, holder := range append(canvases, lists...) {
-		if access, err := store.FileAccess(ctx, viewer, holder); err != nil || access != "" {
-			return access != "", err
+	// One that stands in a canvas or a list, or in what is said of it, is read
+	// by whoever opens that.
+	for _, holding := range store.holdings() {
+		holders, err := holding(ctx, file.PK)
+		if err != nil {
+			return false, err
+		}
+		for _, holder := range holders {
+			if access, err := store.FileAccess(ctx, viewer, holder); err != nil || access != "" {
+				return access != "", err
+			}
 		}
 	}
-	return false, err
+	return false, nil
 }
 
 // ReadersAmong are the accounts, of those named, whose people may open a

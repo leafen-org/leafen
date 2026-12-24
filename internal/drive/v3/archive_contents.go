@@ -10,23 +10,20 @@ import (
 	"io"
 	"net/http"
 	"path"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"golang.org/x/text/encoding/korean"
-	"golang.org/x/text/unicode/norm"
-	"unicode/utf8"
+	"leafen.org/leafen/internal/composed"
+	"leafen.org/leafen/internal/filetext"
 )
 
-// What an archive holds, for the preview to list as Google's lists it: the
-// names, sizes and times of a ZIP's entries, read from its directory alone —
-// a ZIP of any size is not read through — or of a tar's, plain or gzipped,
-// which has no directory and is read from its start, so far. Nothing in it
-// is unpacked, kept or given out; what the list holds is its entries' names,
-// at most as much of them as a ZIP's directory read for it is, whatever
-// the server's memory.
+// What an archive holds, for the preview to list: the names, sizes and times of
+// a ZIP's entries, read from its directory alone — a ZIP of any size is not
+// read through — or of a tar's, plain or gzipped, which has no directory and is
+// read from its start, so far. Nothing in it is unpacked, kept or given out;
+// what the list holds is its entries' names, at most as much of them as a ZIP's
+// directory read for it is, whatever the server's memory.
 
 const (
 	// archiveReadMost is how much of a ZIP is read to list it: its directory,
@@ -77,11 +74,12 @@ func (api *API) listArchive(response http.ResponseWriter, request *http.Request,
 	}
 	var blob string
 	if err := api.store.DB().QueryRowContext(ctx, `SELECT blob FROM revisions WHERE id = ?`, item.HeadRevision.String).Scan(&blob); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	source, err := api.openContent(ctx, blob)
 	if err != nil {
+		noteFailure(err)
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 		return
 	}
@@ -92,6 +90,7 @@ func (api *API) listArchive(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	if err != nil {
+		noteFailure(err)
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 		return
 	}
@@ -154,13 +153,13 @@ func readZip(source io.ReadSeekCloser, size int64) ([]archiveEntry, bool, error)
 		return nil, false, errNotArchive
 	}
 	var entries []archiveEntry
-	inKorean := namedInKorean(read)
+	inKorean := filetext.NamedInKorean(read)
 	for _, entry := range read.File {
 		if len(entries) == archiveEntriesMost {
 			return entries, true, nil
 		}
-		name, ok := archivePath(entry.Name, inKorean && entry.NonUTF8)
-		if !ok {
+		name := archivedName(entry.Name, inKorean && entry.NonUTF8)
+		if name == "" {
 			continue
 		}
 		entries = append(entries, archiveEntry{path: name, folder: entry.FileInfo().IsDir(), size: int64(entry.UncompressedSize64),
@@ -199,8 +198,8 @@ func readGzip(ctx context.Context, source io.Reader, name string) ([]archiveEntr
 	if head, _ := ahead.Peek(512); len(head) > 262 && string(head[257:262]) == "ustar" {
 		return readTar(ctx, ahead)
 	}
-	inner, ok := archivePath(path.Base(unpacked.Name), false)
-	if !ok || inner == "." {
+	inner := archivedName(path.Base(unpacked.Name), false)
+	if inner == "" || inner == "." {
 		inner = strings.TrimSuffix(name, path.Ext(name))
 	}
 	// Its size unpacked isn't known without unpacking it.
@@ -231,8 +230,8 @@ func readTar(ctx context.Context, source io.Reader) ([]archiveEntry, bool, error
 		if names += len(entry.Name); names > tarNamesMost {
 			continue
 		}
-		name, ok := archivePath(entry.Name, false)
-		if !ok {
+		name := archivedName(entry.Name, false)
+		if name == "" {
 			continue
 		}
 		entries = append(entries, archiveEntry{path: name, folder: entry.Typeflag == tar.TypeDir, size: entry.Size, modified: entry.ModTime,
@@ -240,29 +239,7 @@ func readTar(ctx context.Context, source io.Reader) ([]archiveEntry, bool, error
 	}
 }
 
-// archivePath is an entry's path as it is shown: within the archive, its
-// folders parted by /.
-func archivePath(name string, inKorean bool) (string, bool) {
-	name = strings.TrimPrefix(path.Clean("/"+strings.ReplaceAll(archiveText(name, inKorean), `\`, "/")), "/")
-	return name, name != ""
-}
-
-// archiveText is a name in an archive as text, its letters composed: one in
-// no said encoding is read as UTF-8 where it is, else, or where the archive's
-// names are in it, in the Korean code page (949) that archives made on a
-// Korean Windows name their files in.
-func archiveText(name string, inKorean bool) string {
-	if inKorean || !utf8.ValidString(name) {
-		if read, err := korean.EUCKR.NewDecoder().String(name); err == nil && !strings.ContainsRune(read, utf8.RuneError) {
-			name = read
-		}
-	}
-	return norm.NFC.String(strings.ToValidUTF8(name, "\uFFFD"))
-}
-
-// namedInKorean says whether a ZIP's names that say no encoding are in the
-// Korean code page: one of them isn't UTF-8, so the others aren't either,
-// though a short one may read as it.
-func namedInKorean(zipped *zip.Reader) bool {
-	return slices.ContainsFunc(zipped.File, func(entry *zip.File) bool { return entry.NonUTF8 && !utf8.ValidString(entry.Name) })
+// archivedName is a file's path in an archive as it is shown, spelled as names here are kept.
+func archivedName(name string, inKorean bool) string {
+	return composed.Text(filetext.ArchiveName(name, inKorean))
 }

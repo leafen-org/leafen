@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { serverComputerContext } from "@/lib/serverComputer";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 /**
  * What an own domain's DNS record and port forward take, as the server
@@ -47,7 +48,7 @@ export function ownDomainSteps(t: TFunction, facts: OwnDomainFacts | undefined, 
   // A port other than 443 goes into set_address; a container's own published one is its default.
   // The server's computer is "this computer" only to someone on it.
   const context = serverComputerContext();
-  const portGiven = port !== 443 && !facts?.container ? t("serverConsole:remoteChoice.prompt.ownDomain.checkPort", { port }) : "";
+  const portGiven = port !== 443 && !facts?.container;
   return [
     t("serverConsole:remoteChoice.prompt.ownDomain.title"),
     t("serverConsole:remoteChoice.prompt.ownDomain.goal", { address, issuer: options.issuer || "Let's Encrypt", copied: true }),
@@ -64,7 +65,7 @@ export function ownDomainSteps(t: TFunction, facts: OwnDomainFacts | undefined, 
     t("serverConsole:remoteChoice.prompt.ownDomain.dns"),
     t("serverConsole:remoteChoice.prompt.ownDomain.forward"),
     t("serverConsole:remoteChoice.prompt.ownDomain.keep"),
-    t("serverConsole:remoteChoice.prompt.ownDomain.check", { address, port: portGiven, copied: true }),
+    t(portGiven ? "serverConsole:remoteChoice.prompt.ownDomain.checkWithPort" : "serverConsole:remoteChoice.prompt.ownDomain.checkAddress", { address, port, copied: true }),
     t("serverConsole:remoteChoice.prompt.ownDomain.stuck"),
     t("serverConsole:remoteChoice.prompt.ownDomain.caseOneRouter"),
     t("serverConsole:remoteChoice.prompt.ownDomain.caseDoubleNat"),
@@ -83,7 +84,8 @@ export function ownDomainSteps(t: TFunction, facts: OwnDomainFacts | undefined, 
  */
 export function ownDomainPrompt(t: TFunction, facts: OwnDomainFacts | undefined, options: { domain?: string; issuer?: string } = {}): string {
   const domain = (options.domain ?? facts?.domain ?? "").replace(/^https:\/\//u, "").replace(/\/.*$/u, "");
-  return [
+  // Sent on, it holds no marks of how a screen reads its lines.
+  return asName([
     t("serverConsole:remoteChoice.prompt.ownDomain.intro", {
       address: domain ? `https://${domain}` : t("serverConsole:remoteChoice.prompt.ownDomain.addressAsk"), copied: true,
     }),
@@ -93,5 +95,5 @@ export function ownDomainPrompt(t: TFunction, facts: OwnDomainFacts | undefined,
     t("serverConsole:remoteChoice.prompt.consult"),
     "",
     t("serverConsole:remoteChoice.prompt.safety"),
-  ].join("\n");
+  ].join("\n"));
 }

@@ -1,5 +1,5 @@
-// The console's administrators' log, as the original's admin log events:
-// what was changed in the console, when, by whom and through what.
+// The console's administrators' log: what was changed in the console, when, by
+// whom and through what.
 import { t } from "../i18n";
 import { adminApi, type AdminAct, type AdminActivity } from "./adminApi";
 import { useDefaultLabelsSaid } from "./labels/DefaultLabels";

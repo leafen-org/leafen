@@ -89,13 +89,23 @@ func authorizeRowPageRecord(
 		return pageAuthorization{}, permissionDenied()
 	}
 	authorization, byAbove, err := decideRowPageRole(app, principalID, rowPage, minimum)
-	if err != nil || byAbove {
+	if err != nil {
 		return authorization, err
 	}
-	if gone, err := rowPageGoneThroughOwnRole(app, rowPage); err != nil || gone {
-		return pageAuthorization{}, cmp.Or(err, permissionDenied())
+	if !byAbove {
+		if gone, err := rowPageGoneThroughOwnRole(app, rowPage); err != nil || gone {
+			return pageAuthorization{}, cmp.Or(err, permissionDenied())
+		}
 	}
-	return authorization, nil
+	// A move that holds the page above holds a database's items with it,
+	// whoever gives the role — that page, the item's own shares, or both, as a
+	// share of the page reaches its items too: a value or a line added
+	// meanwhile would be left behind (heldAbove).
+	busy, err := heldAbove(app, rowPage)
+	if err != nil {
+		return pageAuthorization{}, err
+	}
+	return decisionUnderHold(app, busy, minimum, authorization, nil)
 }
 
 // authorizeRowPageRole authorizes a row page by the higher of the role the
@@ -144,7 +154,7 @@ func decideRowPageRole(
 	}
 	// The page above held a while gives its role as held (page_access_hold.go).
 	decided, err := authorizePageAccessRole(app, principalID, containerID, pageAccessRoleView)
-	containerHeld := pageAccessHeld(err)
+	containerHeld := cmp.Or(pageAccessHeld(err), decided.HeldBy)
 	container, err := pageAccessDespiteHold(decided, err)
 	if err != nil && !isPermissionDenied(err) {
 		return pageAuthorization{}, false, err
@@ -161,7 +171,9 @@ func decideRowPageRole(
 			return pageAuthorization{}, false, err
 		}
 		if database.ContainerID != "" {
-			shared, err := authorizeInlineDatabase(app, principalID, containerID, database.ContainerID, pageAccessRoleView)
+			shared, err := authorizeInlineDatabase(app, principalID, database.PageID, database.ContainerID, pageAccessRoleView)
+			containerHeld = cmp.Or(containerHeld, pageAccessHeld(err), shared.HeldBy)
+			shared, err = pageAccessDespiteHold(shared, err)
 			if err != nil && !isPermissionDenied(err) {
 				return pageAuthorization{}, false, err
 			}
@@ -195,7 +207,7 @@ func decideRowPageRole(
 	}
 	authorization := pageAuthorization{Workspace: workspace, Page: rowPage, AccessRole: role}
 	if grantRole < minimum {
-		decided, err := heldDecision(containerHeld, authorization, nil)
+		decided, err := decisionUnderHold(app, containerHeld, minimum, authorization, nil)
 		return decided, true, err
 	}
 	return authorization, containerRole >= minimum, nil

@@ -1,10 +1,10 @@
-// "사용자 지정 테마", as Slack's 환경설정 › 모양 has it: "테마 색상" with
-// Share (the four colors copied at once), Import (a window to paste them in)
-// and a surprise; the four colors, each a pill of its color, its #RRGGBB
-// written in place and its pencil opening a picker; the window's gradient,
-// and in the light mode the darker sidebar. Shown first are the colors of
-// the theme drawn; a color changed makes the theme the reader's own, drawn
-// at once and kept on their account (ownColors.ts, palette.ts).
+// "사용자 지정 테마", in 환경설정 › 모양: "테마 색상" with Share (the four
+// colors copied at once), Import (a window to paste them in) and a surprise;
+// the four colors, each a pill of its color, its #RRGGBB written in place and
+// its pencil opening a picker; the window's gradient, and in the light mode the
+// darker sidebar. Shown first are the colors of the theme drawn; a color
+// changed makes the theme the reader's own, drawn at once and kept on their
+// account (ownColors.ts, palette.ts).
 import { useEffect, useState, type CSSProperties } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 
@@ -20,7 +20,7 @@ import "./ownTheme.css";
 
 const PARTS: Word[] = ["themeNav", "themeChosen", "themePresence", "themeNotices"];
 
-/** The four colors of the theme drawn now, as Slack shows a theme's own on this tab: its sidebar's, its chosen row's, the presence dot's and the counts'. */
+/** The four colors of the theme drawn now, shown on this tab: its sidebar's, its chosen row's, the presence dot's and the counts'. */
 function drawnColors(): Custom["colors"] {
   const read = (name: string) => {
     const probe = document.body.appendChild(document.createElement("i"));
@@ -109,7 +109,7 @@ function Field(o: { t: Words; label: string; hex: string; picking: boolean; onPi
   );
 }
 
-/** "테마 가져오기": four colors pasted as Slack's theme strings have them, applied. */
+/** "테마 가져오기": four colors pasted as a theme's string has them, applied. */
 function ImportTheme({ t, onClose, onColors }: { t: Words; onClose: () => void; onColors: (colors: Custom["colors"]) => void }) {
   const [words, setWords] = useState("");
   const [wrong, setWrong] = useState(false);

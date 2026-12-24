@@ -1,9 +1,9 @@
-// Tools › Notification settings, as the original's window: which of the
-// file's comments the person is told of — all, those that concern them, or
-// none —, the drive's choice for them on this file (commentNotifications);
-// and in a document, as the original's, whether they are told when its
-// content is added or removed (editNotifications). A presentation's and a
-// spreadsheet's comment notifications have the comments alone.
+// The window of Tools › Notification settings: which of the file's comments the
+// person is told of — all, those that concern them, or none —, the drive's
+// choice for them on this file (commentNotifications); and in a document,
+// whether they are told when its content is added or removed
+// (editNotifications). A presentation's and a spreadsheet's comment
+// notifications have the comments alone.
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";

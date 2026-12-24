@@ -232,7 +232,9 @@ func updateDatabaseToolbarTemplate(
 			return err
 		}
 		// Those it no longer presets can be given back for a while.
-		noteReleasedFiles(app, authority.PageID, templateValueFileIDs(template.Properties)...)
+		if err := noteReleasedFiles(app, authority.PageID, templateValueFileIDs(template.Properties)...); err != nil {
+			return err
+		}
 	}
 	textProperties, err := databaseTemplateTextProperties(app, authority)
 	if err != nil {

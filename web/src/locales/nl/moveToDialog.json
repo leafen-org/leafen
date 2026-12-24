@@ -9,8 +9,8 @@
   },
   "search": {
     "label": "Bestemmingen zoeken",
-    "placeholder": "Pagina verplaatsen naar...",
-    "addToPlaceholder": "Zoek pagina om toe te voegen aan..."
+    "placeholder": "Verplaats pagina naar…",
+    "addToPlaceholder": "Pagina zoeken om aan toe te voegen…"
   },
   "dialog": {
     "closeLabel": "Verplaatsvenster sluiten"
@@ -18,7 +18,7 @@
   "results": {
     "empty": "Geen resultaten",
     "loadMore": "Meer laden",
-    "suggested": "Voorgestelde",
+    "suggested": "Suggesties",
     "pages": "Pagina's",
     "teamspaces": "Teamspaces"
   },
@@ -32,36 +32,41 @@
     "moveFailed": "Kan pagina niet verplaatsen",
     "moveClosedPages": "Pagina's onder deze pagina zijn voor jou gesloten, dus deze kan niet worden verplaatst",
     "copied": "{{title}} gedupliceerd naar {{workspace}}",
+    "copiedCount_one": "{{count}} pagina naar {{workspace}} gedupliceerd",
+    "copiedCount_other": "{{count}} pagina's naar {{workspace}} gedupliceerd",
     "copyFailed": "Kan de pagina niet dupliceren",
-    "copyBlockedByOrganization": "De beveiligingsinstellingen van deze werkruimte verhinderen dat de pagina's naar andere werkruimten worden verplaatst of gedupliceerd.",
+    "copyBlockedByOrganization": "De beveiligingsinstellingen van deze workspace verhinderen dat de pagina's naar andere workspaces worden verplaatst of gedupliceerd",
     "movedCountTo_one": "{{count}} pagina verplaatst naar {{place}}",
     "movedCountTo_other": "{{count}} pagina's verplaatst naar {{place}}",
     "movedTo": "{{title}} verplaatst naar {{place}}",
     "movedOne": "{{title}} verplaatst",
     "movedCount_one": "{{count}} pagina verplaatst",
     "movedCount_other": "{{count}} pagina's verplaatst",
-    "go": "Bezoek",
+    "go": "Bekijken",
     "undo": "Ongedaan maken"
   },
   "privateConfirm": "Deze pagina privé maken?",
   "privateConfirmDetail": "Alleen jij kunt deze pagina openen.",
   "intoTeamspaceConfirm": "Deze pagina naar {{teamspace}} verplaatsen?",
+  "intoTeamspaceConfirm_unnamed": "Deze pagina naar deze teamspace verplaatsen?",
   "intoTeamspaceConfirmDetail": "De eigen deelinstellingen wijken voor de toegang van de leden van {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "De eigen deelinstellingen wijken voor de toegang van de leden van de teamspace.",
   "intoTeamspaceConfirmAction": "Verplaatsen",
-  "intoTeamspaceFallback": "deze teamspace",
   "tree": {
-    "expand": "Uitvouwen",
-    "collapse": "Samenvouwen",
-    "empty": "Bevat geen pagina's"
+    "expand": "Uitklappen",
+    "collapse": "Inklappen",
+    "empty": "Geen pagina's"
   },
   "copy": {
-    "notice": "Pagina’s kunnen niet tussen workspaces worden verplaatst, maar je kunt ze dupliceren.",
-    "searchPlaceholder": "Pagina dupliceren...",
+    "notice": "Pagina's kunnen niet tussen workspaces worden verplaatst, maar je kunt ze dupliceren.",
+    "searchPlaceholder": "Pagina dupliceren…",
     "title": "Pagina wordt gedupliceerd, niet verplaatst",
     "stays": "Het origineel blijft hier ongewijzigd staan; er wordt een kopie gemaakt in de workspace die je hebt gekozen.",
+    "titleMany": "Pagina's worden gedupliceerd, niet verplaatst",
+    "staysMany": "De originelen blijven hier ongewijzigd staan; er worden kopieën gemaakt in de workspace die je hebt gekozen.",
     "mayDiffer": "De kopie neemt mogelijk niet alles mee: links, relaties, machtigingen, versiegeschiedenis en andere onderdelen kunnen beschadigd raken.",
     "confirmAction": "Dupliceren",
-    "progress": "Pagina dupliceren...",
+    "progress": "Pagina dupliceren",
     "dismiss": "Sluiten"
   },
   "move": {
@@ -70,8 +75,9 @@
     "chooseTitle": "Pagina dupliceren of verplaatsen naar {{workspace}}",
     "closedPages_one": "{{count}} pagina onder deze pagina is voor jou gesloten, dus deze kan niet worden verplaatst. Dupliceren neemt alleen de pagina's mee die je kunt openen.",
     "closedPages_other": "{{count}} pagina's onder deze pagina zijn voor jou gesloten, dus deze kan niet worden verplaatst. Dupliceren neemt alleen de pagina's mee die je kunt openen.",
-    "duplicateNote": "Dupliceren laat het origineel hier ongemoeid en maakt een kopie op een nieuw adres in de werkruimte die je hebt gekozen. De kopie neemt mogelijk niet alles mee: links, relaties, machtigingen, versiegeschiedenis en andere onderdelen kunnen beschadigd raken.",
-    "moveNote": "Verplaatsen neemt het mee met de subpagina's en databases, met behoud van hun adressen, samen met de opmerkingen, versiegeschiedenis en favorieten, en laat hier niets achter. Verplaatsen verbreekt wat erop volgt.",
+    "duplicateNote": "Dupliceren laat het origineel hier ongemoeid en maakt een kopie op een nieuw adres in de workspace die je hebt gekozen. De kopie neemt mogelijk niet alles mee: links, relaties, machtigingen, versiegeschiedenis en andere onderdelen kunnen beschadigd raken.",
+    "moveNote": "Verplaatsen neemt het mee met de subpagina's en databases, met behoud van hun adressen, samen met de opmerkingen, versiegeschiedenis en favorieten, en laat hier niets achter.",
+    "cutsFollow": "Door het verplaatsen wordt het volgende verbroken.",
     "nothingCut": "Er worden geen relaties of gedeelde toegang verbroken.",
     "cutRelations_one": "{{count}} relatie met een database die hier blijft ({{valuesText}}) wordt verbroken en gaat naar verwijderde eigenschappen.",
     "cutRelations_other": "{{count}} relaties met databases die hier blijven ({{valuesText}}) worden verbroken en gaan naar verwijderde eigenschappen.",
@@ -81,27 +87,27 @@
     "cutPeople_other": "{{count}} personen die deze pagina nu kunnen openen, kunnen dat niet meer.",
     "cutPeopleAtLeast_one": "{{count}} of meer personen die deze pagina nu kunnen openen, kunnen dat straks niet meer.",
     "cutPeopleAtLeast_other": "{{count}} of meer personen die deze pagina nu kunnen openen, kunnen dat straks niet meer.",
-    "cutShares_one": "{{count}} gedeelde toegang vervalt.",
-    "cutShares_other": "{{count}} gedeelde toegangen vervallen.",
-    "cutLinks_one": "{{count}} openbare of uitnodigingslink vervalt.",
-    "cutLinks_other": "{{count}} openbare of uitnodigingslinks vervallen.",
+    "cutShares_one": "{{count}} toegangsrecht vervalt.",
+    "cutShares_other": "{{count}} toegangsrechten vervallen.",
+    "cutLinks_one": "{{count}} openbare link of uitnodigingslink vervalt.",
+    "cutLinks_other": "{{count}} openbare links of uitnodigingslinks vervallen.",
     "cutFavorites_one": "{{count}} favoriet van anderen wordt verwijderd.",
     "cutFavorites_other": "{{count}} favorieten van anderen worden verwijderd.",
     "across_one": "{{count}} vermelding of link tussen deze pagina en pagina's die hier blijven, is alleen te openen voor mensen die beide workspaces kunnen openen.",
     "across_other": "{{count}} vermeldingen en links tussen deze pagina en pagina's die hier blijven, zijn alleen te openen voor mensen die beide workspaces kunnen openen.",
-    "acrossSynced_one": "{{count}} gesynchroniseerd blok waarvan het origineel en de kopie in verschillende werkruimten terechtkomen, toont de inhoud alleen aan mensen die beide kunnen openen.",
-    "acrossSynced_other": "{{count}} gesynchroniseerde blokken waarvan het origineel en de kopie in verschillende werkruimten terechtkomen, tonen de inhoud alleen aan mensen die beide kunnen openen.",
-    "cutLinkedViews_one": "{{count}} gekoppelde database die een database in de twee workspaces toont, verliest de gegevensbron.",
-    "cutLinkedViews_other": "{{count}} gekoppelde databases die een database in de twee workspaces tonen, verliezen de gegevensbron.",
+    "acrossSynced_one": "{{count}} gesynchroniseerd blok waarvan het origineel en de kopie in verschillende workspaces terechtkomen, toont de inhoud alleen aan mensen die beide kunnen openen.",
+    "acrossSynced_other": "{{count}} gesynchroniseerde blokken waarvan het origineel en de kopie in verschillende workspaces terechtkomen, tonen de inhoud alleen aan mensen die beide kunnen openen.",
+    "cutLinkedViews_one": "{{count}} gekoppelde database die een database uit de andere workspace toont, verliest de gegevensbron.",
+    "cutLinkedViews_other": "{{count}} gekoppelde databases die een database uit de andere workspace tonen, verliezen de gegevensbron.",
     "sharedFiles_one": "{{count}} bestand dat andere pagina's ook gebruiken, blijft in deze workspace.",
     "sharedFiles_other": "{{count}} bestanden die andere pagina's ook gebruiken, blijven in deze workspace.",
     "confirmAction": "Verplaatsen",
-    "progress": "Pagina verplaatsen..."
+    "progress": "Pagina wordt verplaatst"
   },
   "workspace": {
-    "label": "Werkruimte: {{name}}",
-    "menuLabel": "Werkruimten",
-    "pagesStayIn": "De beveiligingsinstellingen van deze werkruimte verhinderen dat de pagina's naar andere werkruimten worden verplaatst of gedupliceerd."
+    "label": "Workspace: {{name}}",
+    "menuLabel": "Workspaces",
+    "pagesStayIn": "De beveiligingsinstellingen van deze workspace verhinderen dat de pagina's naar andere workspaces worden verplaatst of gedupliceerd."
   },
   "privateConfirmAction": "Verplaatsen naar Privé"
 }

@@ -95,7 +95,7 @@ func authProviderNetworkDial(
 		return nil, fmt.Errorf("%w: no resolved address", errOutboundUnsafeDestination)
 	}
 	for _, candidate := range addresses {
-		if reason := outbound.Unreachable(candidate); reason != "" && !candidate.Unmap().IsLoopback() {
+		if reason := outbound.Unreachable(candidate); reason != "" && !candidate.Unmap().IsLoopback() && !outbound.Translated(candidate) {
 			return nil, &outbound.UnreachableError{Reason: reason}
 		}
 	}

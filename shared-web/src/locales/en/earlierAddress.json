@@ -1,0 +1,13 @@
+{
+  "stays": "Leafen's address changed. This browser still has changes here that haven't been sent, so it stays at the old address until they have.",
+  "opens": "Open {{part}}",
+  "pages": "Pages",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Go without them",
+  "left": "This browser still has unsent changes at Leafen's old address, {{address}}. Open it there to send them.",
+  "openEarlier": "Open the old address",
+  "leftInApp": "Some of what you wrote at Leafen's old address, {{address}}, couldn't be moved here yet. The app tries again the next time it starts.",
+  "dismiss": "Dismiss"
+}

@@ -1,0 +1,12 @@
+{
+  "pickCell": "Seleziona una cella per vederne il valore",
+  "sheetsLeft": "Scorri i fogli a sinistra",
+  "sheetsRight": "Scorri i fogli a destra",
+  "unreadable": "Non è possibile mostrare questo foglio qui.",
+  "unreadableWhy": "Il file è danneggiato o non è una cartella di lavoro Excel.",
+  "noSlides": "Questa presentazione non ha diapositive da mostrare.",
+  "heldChanging": "Questo documento è stato salvato per la distribuzione, quindi non è possibile modificarlo.",
+  "heldCopying": "Questo documento è stato salvato per la distribuzione, quindi non è possibile modificarlo né copiarne il contenuto.",
+  "heldPrinting": "Questo documento è stato salvato per la distribuzione, quindi non è possibile modificarlo né stamparlo.",
+  "heldBoth": "Questo documento è stato salvato per la distribuzione, quindi non è possibile modificarlo, copiarne il contenuto né stamparlo."
+}

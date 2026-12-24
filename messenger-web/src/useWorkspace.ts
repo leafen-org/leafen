@@ -9,9 +9,14 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { callMethod } from "./api";
 import { keepChannelNames } from "./channelNames";
+import { keepCodeStates } from "./codeStates";
+import { keepOrg } from "./orgHere";
+import { inviteesGone, withWhoCame } from "./invitees";
+import { useLive } from "./liveBus";
 import type { Counts, RawChannel } from "./raw";
 import type { Place } from "./sidebar";
 import type { TeamInfo } from "./teamWire.generated";
+import type { UserObject } from "./usersWire.generated";
 import { useChannelRefresh } from "./useChannelRefresh";
 import { readCounts, readWorkspace, type Gone } from "./workspace";
 
@@ -34,10 +39,13 @@ export function useWorkspace(o: {
   // The workspace's ID, which the address names it by.
   const [teamID, setTeamID] = useState("");
   // The organization and the workspaces of it the reader is in: more than
-  // one, and the sidebar is the organization's (Slack's Grid).
+  // one, and the sidebar is the organization's.
   const [org, setOrg] = useState("");
+  const [orgID, setOrgID] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
   const [channels, setChannels] = useState<RawChannel[]>([]);
+  // Everyone, as last read with the rest of it (usePeople.tsx keeps them as they change).
+  const [people, setPeople] = useState<UserObject[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   // Who has left the workspace (or is a bot): named on their messages, not
   // offered to pick, add or message.
@@ -47,7 +55,8 @@ export function useWorkspace(o: {
   const channelsRef = useRef(channels);
   channelsRef.current = channels;
   // What messages call them by, however they came to change.
-  useLayoutEffect(() => keepChannelNames(channels), [channels]);
+  useLayoutEffect(() => (keepChannelNames(channels), keepCodeStates(channels)), [channels]);
+  useLayoutEffect(() => keepOrg(orgID, org, places), [orgID, org, places]);
   const onRead = useRef(o.onRead);
   onRead.current = o.onRead;
 
@@ -70,10 +79,10 @@ export function useWorkspace(o: {
     setIcon(info.icon?.image_132 ?? "");
     setTeamID(info.id ?? "");
     setOrg(info.enterprise_name ?? "");
+    setOrgID(info.enterprise_id ?? "");
     const teams = await callMethod("client.teams", { include_icon: "true" });
     if (teams.ok) {
-      const listed = (teams.teams as { id: string; name: string; domain?: string; icon?: { image_132?: string } }[]) ?? [];
-      setPlaces(listed.map((one) => ({ id: one.id, name: one.name, domain: one.domain, icon: one.icon?.image_132 })));
+      setPlaces(teams.teams.map((one) => ({ id: one.id, name: one.name, domain: one.domain, icon: one.icon?.image_132 })));
     }
     const read = await readWorkspace();
     if (!read) {
@@ -81,6 +90,7 @@ export function useWorkspace(o: {
       return;
     }
     readOnce.current = true;
+    setPeople(read.people);
     setNames(read.names);
     setGone(read.gone);
     setChannels(read.channels);
@@ -121,5 +131,17 @@ export function useWorkspace(o: {
     });
   }, []);
 
-  return { phase, setPhase, workspace, icon, ownDomain, teamID, org, places, channels, channelsRef, names, gone, unread, setUnread, mentioned, setMentioned, load, recount, refresh, rename };
+  // Someone only invited is there no more: their direct messages are with who
+  // came in their place, whom usePeople names. Taken back, they left: their
+  // direct messages and what names them call them by the name they had.
+  useLive((event) => {
+    const gone = inviteesGone(event);
+    if (!gone) return;
+    const isGone = (id: string) => gone.ids.includes(id);
+    if (gone.came) setChannels((now) => now.map((one) => (one.is_im || one.is_mpim ? withWhoCame(one, gone) : one)));
+    if (gone.came) setNames((now) => Object.fromEntries(Object.entries(now).filter(([id]) => !isGone(id))));
+    else setGone((now) => new Map([...now, ...gone.ids.map((id) => [id, "left"] as const)]));
+  });
+
+  return { phase, setPhase, people, workspace, icon, ownDomain, teamID, org, places, channels, channelsRef, names, gone, unread, setUnread, mentioned, setMentioned, load, recount, refresh, rename };
 }

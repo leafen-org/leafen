@@ -2,10 +2,10 @@
   "title": "Bloğu şuraya taşı",
   "search": {
     "label": "Taşıma hedeflerini ara",
-    "placeholder": "Sayfayı taşı…"
+    "placeholder": "Sayfayı şuraya taşı…"
   },
   "dialog": {
-    "closeLabel": "Taşıma iletişim kutusunu kapat"
+    "closeLabel": "Taşıma penceresini kapat"
   },
   "results": {
     "empty": "Sonuç yok",

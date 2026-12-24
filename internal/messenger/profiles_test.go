@@ -50,8 +50,8 @@ func TestProfiles(t *testing.T) {
 			t.Fatalf("%s: %v, want %s", args, answer, want)
 		}
 	}
-	// An owner changes a member's profile, as Slack's administrators do from
-	// the member table; a member changes nobody else's.
+	// An owner changes a member's profile from the member table; a member
+	// changes nobody else's.
 	if changed := ok(t, call(t, routes, admin, "users.profile.set", map[string]string{"user": memberID, "name": "title", "value": "x"}), "another's")["profile"].(map[string]any); changed["title"] != "x" {
 		t.Fatalf("changing another's profile: %v", changed)
 	}

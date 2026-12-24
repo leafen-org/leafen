@@ -1,0 +1,12 @@
+{
+  "pickCell": "Değerini görmek için bir hücre seçin",
+  "sheetsLeft": "Sayfaları sola kaydır",
+  "sheetsRight": "Sayfaları sağa kaydır",
+  "unreadable": "Bu çalışma sayfası burada gösterilemiyor.",
+  "unreadableWhy": "Dosya hasarlı veya bir Excel çalışma kitabı değil.",
+  "noSlides": "Bu sunumda gösterilecek slayt yok.",
+  "heldChanging": "Bu belge dağıtım için kaydedilmiş, bu yüzden düzenlenemez.",
+  "heldCopying": "Bu belge dağıtım için kaydedilmiş, bu yüzden düzenlenemez ve içinden kopyalama yapılamaz.",
+  "heldPrinting": "Bu belge dağıtım için kaydedilmiş, bu yüzden düzenlenemez ve yazdırılamaz.",
+  "heldBoth": "Bu belge dağıtım için kaydedilmiş, bu yüzden düzenlenemez, içinden kopyalama yapılamaz ve yazdırılamaz."
+}

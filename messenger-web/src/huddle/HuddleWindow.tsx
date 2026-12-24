@@ -1,8 +1,10 @@
-// The huddle itself, as Slack's window: its people as tiles — who speaks,
-// who is muted, their cameras and the screen someone shares —, the tools
-// along its foot, and its thread a press away.
+// The huddle itself, its window: its people as tiles — who speaks, who is
+// muted, their cameras and the screen someone shares —, the tools along its
+// foot, and its thread a press away.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { PlaceTitle } from "./PlaceTitle";
+import { AT, ChannelWordsOf } from "../channelMark";
 import { act } from "../act";
 import { callMethod, list } from "../api";
 import { useCopied } from "../copy";
@@ -26,7 +28,8 @@ import { ThemePick } from "./ThemePick";
 import { WaitingMusic } from "./Waiting";
 
 const STICKERS: [string, Word][] = [["raised_hand", "stickerHand"], ["coffee", "stickerAway"], ["+1", "stickerYes"], ["-1", "stickerNo"], ["white_check_mark", "stickerDone"]];
-const WHY: Record<string, Word> = { mic_refused: "huddleMicRefused", mic_none: "huddleMicNone", mic_failed: "huddleMicFailed", camera_refused: "huddleCameraRefused", camera_none: "huddleCameraNone", camera_failed: "huddleCameraNone", screen_failed: "huddleScreenFailed", screen_none: "huddleScreenFailed" };
+const WHY: Record<string, Word> = { mic_refused: "huddleMicRefused", mic_none: "huddleMicNone", mic_failed: "huddleMicFailed", camera_refused: "huddleCameraRefused", camera_none: "huddleCameraNone", camera_failed: "huddleCameraNone", screen_failed: "huddleScreenFailed", screen_none: "huddleScreenFailed",
+  address: "huddleNeedsHttps", sound_address: "huddleSoundNeedsHttps", sound_old: "huddleOldBrowser" };
 
 /** Someone's picture as it comes. */
 function Picture({ call, from, kind, className }: { call: Call; from: number; kind: typeof CAMERA | typeof SCREEN; className?: string }) {
@@ -110,7 +113,7 @@ export function HuddleWindow(props: {
       )}
       <header>
         <I.Headphones size={16} />
-        <strong>{title}</strong>
+        <strong><PlaceTitle place={props.place} words={(place) => huddleTitle(t, place)} /></strong>
         {call.room.name && <span className="m-dim">{call.room.name}</span>}
         <span className="m-huddle-corner">
           <button type="button" className="m-icon-button" aria-label={t(large ? "huddleSmaller" : "huddleLarger")} title={t(large ? "huddleSmaller" : "huddleLarger")} onClick={() => setLarge(!large)}>{large ? <I.Shrink size={16} /> : <I.Expand size={16} />}</button>
@@ -162,7 +165,7 @@ export function HuddleWindow(props: {
         <span className="m-menu-holder">
           {tool("addReaction", <I.Smile size={20} />, () => toggle("reactions"), undefined, "reactions")}
           {menu === "reactions" && <Catch onClose={() => setMenu("")} />}
-          {menu === "reactions" && <EmojiPicker t={t} style={{ position: "fixed", bottom: 80, right: 24 }} onClose={() => setMenu("")} onPick={(name) => (setMenu(""), call.react(name))} />}
+          {menu === "reactions" && <EmojiPicker t={t} style={{ position: "fixed", bottom: 80, insetInlineEnd: 24 }} onClose={() => setMenu("")} onPick={(name) => (setMenu(""), call.react(name))} />}
         </span>
         {props.thread
           ? tool(threadOpen ? "huddleThreadHide" : "huddleThreadShow", <I.Thread size={20} />, () => setThreadOpen(!threadOpen), threadOpen)
@@ -174,7 +177,7 @@ export function HuddleWindow(props: {
               <button type="button" role="menuitem" onClick={() => setMenu("invite")}><span>{t("invitePeople")}</span></button>
               <button type="button" role="menuitem" onClick={() => (setMenu(""), void copy("link", link))}><span>{t("huddleCopyLink")}</span></button>
               <button type="button" role="menuitem" onClick={() => (setMenu(""), broadcast({ type: "open_message", channel: call.channel, ts: "" }))}>
-                <span>{props.place?.channel ? t("huddleGoChannel", { channel: props.place.name }) : t("huddleGoThere")}</span>
+                <span>{props.place?.channel ? <ChannelWordsOf id={call.channel} said={t("huddleGoChannel", { channel: AT })} name={props.place.name} /> : t("huddleGoThere")}</span>
               </button>
               <div className="m-menu-line" role="separator" />
               <button type="button" role="menuitem" onClick={() => setMenu("topic")}><span>{t("huddleTopic")}</span></button>

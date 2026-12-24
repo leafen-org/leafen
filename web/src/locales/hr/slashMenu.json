@@ -31,8 +31,8 @@
   "appMark": "Aplikacija · {{app}}",
   "pluginMark": "Dodatak za stranice · {{app}}",
   "appBlockDescription": "Blok koji aplikacija {{app}} prikazuje u vlastitom okviru.",
-  "pluginBlockDescription": "Blok koji aplikacija {{app}} prikazuje u vlastitom okviru.",
+  "pluginBlockDescription": "Blok koji dodatak {{app}} prikazuje u vlastitom okviru.",
   "appActionDescription": "Ovdje pokreće radnju aplikacije {{app}}.",
-  "pluginActionDescription": "Ovdje pokreće radnju aplikacije {{app}}.",
+  "pluginActionDescription": "Ovdje pokreće radnju dodatka {{app}}.",
   "betaMark": "Beta"
 }

@@ -1,8 +1,8 @@
 {
   "empty": {
     "title": "Geen datumeigenschap",
-    "description": "Een tijdlijn rangschikt pagina's op datum en heeft daarom een datum-eigenschap nodig.",
-    "add": "<add>Voeg een datum-eigenschap toe</add> aan de database om deze tijdlijn te tonen."
+    "description": "Een tijdlijn rangschikt pagina's op datum en heeft daarom een datumeigenschap nodig.",
+    "add": "<add>Voeg een datumeigenschap toe</add> aan de database om deze tijdlijn te tonen."
   },
   "zoom": {
     "ariaLabel": "Tijdlijnzoom",
@@ -10,7 +10,7 @@
     "day": "Dag",
     "week": "Week",
     "month": "Maand",
-    "bi_week": "Twee weken",
+    "bi_week": "2 weken",
     "quarter": "Kwartaal",
     "year": "Jaar",
     "5_years": "5 jaar"
@@ -23,7 +23,7 @@
     "today": "Vandaag",
     "previousRange": "Vorig bereik",
     "nextRange": "Volgend bereik",
-    "showTable": "Toon tabel",
+    "showTable": "Tabel tonen",
     "hideTable": "Tabel verbergen",
     "createInCanvas": "Nieuw"
   },

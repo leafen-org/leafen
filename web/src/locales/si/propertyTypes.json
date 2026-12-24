@@ -19,12 +19,12 @@
     "created_time": "නිර්මාණය කළ වේලාව",
     "created_by": "නිර්මාණය කළේ",
     "last_edited_time": "අවසන් සංස්කරණ වේලාව",
-    "last_edited_by": "අවසන් සංස්කරණය කළේ",
+    "last_edited_by": "අවසන් වරට සංස්කරණය කළේ",
     "unique_id": "ID",
     "button": "බොත්තම",
     "location": "ස්ථානය",
     "verification": "සත්‍යාපනය",
-    "last_visited_time": "අවසන් පිවිසුම් වේලාව",
-    "place": "තැන"
+    "last_visited_time": "අවසන් වරට බැලූ වේලාව",
+    "place": "ස්ථානය"
   }
 }

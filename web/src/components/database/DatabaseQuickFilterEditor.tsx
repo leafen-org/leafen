@@ -183,7 +183,7 @@ export function QuickFilterValue({ filter, property: sourceProperty, properties,
   } else if (property.type === "relation" || filtersByPeople(property)) {
     // As many people or pages as wanted.
     const { leads, picks } = property.type === "relation" ? pages : people;
-    value = <FilterPicks label={labels.filterValueFor(property.name)} leads={leads} picks={picks} value={filter.value} pages={property.type === "relation"}
+    value = <FilterPicks label={labels.filterValueFor(property.name)} leads={leads} picks={picks} others={pages.others} empty={pages.empty} value={filter.value} pages={property.type === "relation"}
       maker={maker} placeholder={property.type === "relation" ? labels.sheetSearchPages : labels.sheetSearchPeople}
       onChange={(next) => onChange({ operator, value: next })} onCleared={closeOnClear ? onClose : undefined} />;
   } else {

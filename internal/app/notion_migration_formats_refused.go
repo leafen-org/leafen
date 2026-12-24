@@ -3,6 +3,8 @@ package app
 import (
 	"fmt"
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // A reading past Leafen's size or count for one reading is refused where it
@@ -58,7 +60,7 @@ func notionMigrationFormatsPartsWords(parts []notionMigrationFormatsPart, langua
 		words := name + " " + notionMigrationFormatsSizeWords(part.Sent)
 		if part.Read > part.Sent {
 			words += [2]string{", %s unpacked", ", 압축 전 %s"}[language]
-			words = fmt.Sprintf(words, notionMigrationFormatsSizeWords(part.Read))
+			words = countwords.Sprintf(words, notionMigrationFormatsSizeWords(part.Read))
 		}
 		said = append(said, words)
 	}

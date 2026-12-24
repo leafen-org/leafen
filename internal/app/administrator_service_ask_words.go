@@ -11,7 +11,6 @@ const administratorServiceSwitchOperation = "PUT /admin/services/{service}"
 
 func init() {
 	mcpActionNames[administratorServiceSwitchOperation] = mcpWords{"서버의 모두에게 서비스 켜기·끄기", "Turn a service on or off for everyone on the server"}
-	mcpActionKindNames["service"] = mcpWords{"서비스", "Service"}
 	mcpActionFieldNames["serviceOn"] = mcpWords{"켜기", "On"}
 	mcpActionFieldAliases[administratorServiceSwitchOperation] = map[string]string{"on": "serviceOn"}
 	mcpActionAskEffects[administratorServiceSwitchOperation] = mcpWords{

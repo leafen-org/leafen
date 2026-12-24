@@ -1,15 +1,15 @@
 {
-  "archivedBy": "{{actor}} архивира тази страница на {{date}}.",
+  "archivedBy": "{{actor}} архивира тази страница ({{date}}).",
   "automationActor": "Автоматизация",
   "archivedWithParent": "Архивирано с „{{title}}“ от {{actor}} · {{date}}",
-  "unarchive": "Разархивиране",
-  "unarchived": "Страницата е разархивирана",
-  "couldntUnarchive": "Страницата не можа да се разархивира",
+  "unarchive": "Изваждане от архива",
+  "unarchived": "Страницата е извадена от архива",
+  "couldntUnarchive": "Страницата не можа да бъде извадена от архива",
   "inArchivedTeamspace": "Тя е архивирана заедно с <name>{{name}}</name>, архивираното екипно пространство, към което принадлежи.",
   "viewArchivedPages": "Преглед на архивирани страници",
   "exitViewingArchivedPages": "Изход от архива",
   "viewingArchivedPages": "Преглеждане на архивирани страници",
   "exitArchivedPages": "Изход",
   "archivedPage": "Архивирана страница",
-  "archivedPages": "Архивирани страници"
+  "archivedPages": "Страниците са архивирани"
 }

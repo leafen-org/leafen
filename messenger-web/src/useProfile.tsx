@@ -5,18 +5,19 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 import { EditProfile } from "./ProfileEdit";
+import { calledName } from "./personName";
 import { PersonMenu } from "./PersonMenu";
 import { ProfileCard, ProfilePane } from "./ProfilePane";
 import { usePhotoWindows } from "./ProfilePhoto";
 import { broadcast, useLive } from "./liveBus";
 import { clearStatus } from "./myStatus";
 import { narrow } from "./phone";
+import type { RawChannel } from "./raw";
+import { talkWith } from "./RecentTalks";
 import { StatusDialog } from "./StatusDialog";
 import { Catch } from "./Under";
 import type { User } from "./usePeople";
 import type { Words } from "./words";
-
-const nameOf = (user: User) => user.profile?.display_name || user.profile?.real_name || user.real_name || user.name || user.id;
 
 /** Away by the reader's own word, or following what they do again. */
 export function setPresence(away: boolean) {
@@ -28,8 +29,11 @@ export function useProfile(o: {
   language: string;
   me: string;
   users: Record<string, User>;
+  channels: RawChannel[];
   reload: () => void;
   onMessage: (id: string) => void;
+  // A conversation, by its ID.
+  onOpen: (channel: string) => void;
   onFiles: (id: string) => void;
   onCopy: (text: string, said: string) => void;
   workspace: string;
@@ -56,14 +60,21 @@ export function useProfile(o: {
     setCard({ id, anchor, pressed: true });
   };
   const meUser = o.users[o.me];
-  const photo = usePhotoWindows({ t, language: o.language, me: o.me, name: meUser ? nameOf(meUser) : "", reload: o.reload });
+  // With one whose account is deactivated no conversation is begun: what was
+  // said before is opened, where they had one.
+  const message = (id: string) => {
+    if (!o.users[id]?.deleted) return o.onMessage(id);
+    const talk = talkWith(o.channels, id);
+    if (talk) o.onOpen(talk);
+  };
+  const photo = usePhotoWindows({ t, language: o.language, me: o.me, name: meUser ? calledName(meUser) : "", reload: o.reload });
   const choosePhoto = () => photo.add();
   useLive((event) => {
     if (event.type === "open_profile" && typeof event.user === "string") setOpen(event.user);
     // A direct message with someone, as their profile's 메시지 opens it (a card of their contact asks).
-    if (event.type === "message_person" && typeof event.user === "string") o.onMessage(event.user);
-    // A mention pressed: the card at it; on a narrow screen, as Slack's,
-    // the profile itself.
+    if (event.type === "message_person" && typeof event.user === "string") message(event.user);
+    // A mention pressed: the card at it; on a narrow screen, the profile
+    // itself.
     if (event.type === "open_card" && typeof event.user === "string" && event.anchor instanceof DOMRect) {
       if (narrow()) setOpen(event.user);
       else press(event.user, event.anchor);
@@ -81,10 +92,12 @@ export function useProfile(o: {
       {...shown}
       user={user}
       workspace={o.workspace}
+      channels={o.channels}
       onClose={() => setOpen(null)}
+      onOpen={o.onOpen}
       onEdit={setEditing}
       onPhoto={choosePhoto}
-      onMessage={(id) => (setOpen(null), o.onMessage(id))}
+      onMessage={(id) => (setOpen(null), message(id))}
       onStatus={() => setStatus(true)}
       onClearStatus={() => void clearStatus(user)}
       onAway={(away) => void setPresence(away)}
@@ -96,19 +109,22 @@ export function useProfile(o: {
   const layer: ReactNode = (
     <>
       {photo.layer}
-      <PersonMenu t={t} me={o.me} users={o.users} onProfile={(id) => (setCard(null), setOpen(id))} onMessage={o.onMessage} onCopy={o.onCopy} />
+      <PersonMenu t={t} me={o.me} users={o.users} talked={(id) => Boolean(talkWith(o.channels, id))} onProfile={(id) => (setCard(null), setOpen(id))} onMessage={message} onCopy={o.onCopy} />
       {cardUser && card?.pressed && <Catch onClose={() => ((kept.current = false), setCard(null))} />}
       {cardUser && card && (
         <ProfileCard
           {...shown}
           user={cardUser}
+          channels={o.channels}
           anchor={card.anchor}
           onKeep={(keep) => {
             kept.current = keep;
             if (!keep) hover(null);
           }}
           onOpen={(id) => (setCard(null), setOpen(id))}
-          onMessage={(id) => (setCard(null), o.onMessage(id))}
+          onMessage={(id) => (setCard(null), message(id))}
+          onCopy={o.onCopy}
+          onCalled={() => setCard(null)}
           onPhoto={() => (setCard(null), choosePhoto())}
           onStatus={() => (setCard(null), setStatus(true))}
         />

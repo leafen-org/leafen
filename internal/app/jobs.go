@@ -82,6 +82,11 @@ type durableJobRunner struct {
 	// databaseBlocksRequested has the runner look for databases an archive
 	// import brought with no block (database_block_backfill.go).
 	databaseBlocksRequested atomic.Bool
+	// windows marks each window under way (jobs_window_marks.go).
+	windows *durableJobWindowMarks
+	// storeRetries is when each job's turns began finding the store busy or
+	// unavailable one after another (jobs_settle_bounds.go).
+	storeRetries sync.Map
 }
 
 func newDurableJobRunner(app core.App) *durableJobRunner {
@@ -116,6 +121,7 @@ func (r *durableJobRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel = cancel
 	r.done = make(chan struct{})
+	r.windows = serverWindowMarks(r.app)
 	// A defect in the loop past any job's turn starts it again (panic_guard.go).
 	go runGuardedLoop(ctx, r.app, "durable job runner", r.done, r.run)
 }
@@ -173,6 +179,11 @@ func (r *durableJobRunner) applyKind(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	ended, err := r.windows.begin(r.app, job)
+	if err != nil {
+		return err
+	}
+	defer ended()
 	if handled, err := r.applyAdministratorScheduledJob(ctx, job); handled {
 		return err
 	}

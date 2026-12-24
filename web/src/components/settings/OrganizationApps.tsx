@@ -23,6 +23,8 @@ import { EmptyLineReadFailed } from "./SettingsRowNotice";
 import own from "./OrganizationApps.module.css";
 import rows from "./SettingsRows.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
+import { listed } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 const OFF: OrganizationAppGrant = { everyone: false, userIds: [], groupIds: [] };
 const EVERYONE: OrganizationAppGrant = { everyone: true, userIds: [], groupIds: [] };
@@ -155,7 +157,7 @@ export function OrganizationApps({ session, organizationId, organizationName, ap
     if (app.status !== "active") lines.push(t(`serverConsole:apps.status.${app.status}`));
     lines.push(app.on ? t(app.byDefault ? "organizationApps.onByDefault" : "organizationApps.on") : t("organizationApps.off"));
     if (app.users > 0) {
-      const names = app.usedBy.slice(0, 3).map((user) => user.name || user.email).join(", ");
+      const names = listed(app.usedBy.slice(0, 3).map((user) => user.name || user.email));
       lines.push(app.users > 3 ? t("organizationApps.usedByMore", { names, count: app.users - 3 }) : t("organizationApps.usedBy", { names, count: app.users }));
     } else lines.push(t("organizationApps.usedByNone"));
     return lines.join(" · ");
@@ -180,7 +182,7 @@ export function OrganizationApps({ session, organizationId, organizationName, ap
             data-lit={lit || undefined} data-on={app.on ? "true" : "false"}>
             <AppRowIcon className={own.icon} name={name} iconUrl={app.iconUrl} />
             <span className={own.text}>
-              <span className={own.name}>{name}</span>
+              <span className={own.name} {...ownWords()}>{name}</span>
               <span className={own.facts}>{facts(app)}</span>
             </span>
             <button type="button" role="switch" className={own.switch} aria-checked={app.on} aria-label={t("organizationApps.switch", { name })}

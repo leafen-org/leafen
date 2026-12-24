@@ -1,15 +1,15 @@
 {
   "empty": {
-    "title": "Nessuna proprietà data",
-    "description": "Una vista calendario ha bisogno di una proprietà data per mostrare qualcosa.",
-    "add": "<add>Aggiungi una proprietà data</add> al database e la vista calendario potrà mostrarla."
+    "title": "Nessuna proprietà Data",
+    "description": "Una vista calendario ha bisogno di una proprietà Data per mostrare qualcosa.",
+    "add": "<add>Aggiungi una proprietà Data</add> al database e la vista calendario potrà mostrarla."
   },
   "toolbar": {
     "today": "Oggi",
     "previousWeek": "Settimana precedente",
     "previousMonth": "Mese precedente",
-    "nextWeek": "Prossima settimana",
-    "nextMonth": "Prossimo mese"
+    "nextWeek": "Settimana successiva",
+    "nextMonth": "Mese successivo"
   },
   "gridAriaLabel": "Calendario {{title}}",
   "cell": {
@@ -27,6 +27,6 @@
   "phone": {
     "previousDay": "Vai al giorno precedente",
     "nextDay": "Vai al giorno successivo",
-    "newItem": "Nuovo elemento"
+    "newItem": "Aggiungi"
   }
 }

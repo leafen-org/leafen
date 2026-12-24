@@ -1,6 +1,6 @@
 /* The windows that ask of people added by an email no one here has
-   (OutsideSteps.tsx), as Slack's: 600 wide, a title bar with the close button
-   at its end, the addresses under a line, the choices, and Back and Next. */
+   (OutsideSteps.tsx): 600 wide, a title bar with the close button at its end, the addresses under a
+   line, the choices, and Back and Next. */
 /* One class, so a phone's window width (phone.css) still holds. */
 .m-steps {
   position: relative;
@@ -11,7 +11,7 @@
   overflow: auto;
 }
 .m-steps-head {
-  padding: 20px 76px 16px 24px;
+  padding-block: 20px 16px; padding-inline: 24px 76px;
 }
 .m-steps-head h2 {
   margin: 0;
@@ -121,7 +121,7 @@
   display: block;
   width: 100%;
   height: 104px;
-  padding: 8px 46px 4px 12px;
+  padding-block: 8px 4px; padding-inline: 12px 46px;
   border: 1px solid var(--m-line);
   border-radius: 8px;
   background: none;
@@ -207,8 +207,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The directory's "외부" tab, as Slack's: what working with other
-   organizations is, two ways to begin, the settings, and how it goes. */
+/* The directory's "외부" tab: what working with other organizations is, two ways to begin, the
+   settings, and how it goes. */
 .m-outside-hero {
   padding: 48px 54px 40px;
   border-top: 1px solid var(--m-line);
@@ -369,8 +369,8 @@
   color: var(--m-text-dim);
   font: 15px/22.5px var(--m-font);
 }
-/* A share link's card, as Slack's: the link blue while it lets people in,
-   its end under the channel, and its ⊘ at the right on hover. */
+/* A share link's card: the link blue while it lets people in, its end under the channel, and its ⊘
+   at the right on hover. */
 .m-dir-invite-live {
   background: var(--m-link-soft);
   color: var(--m-link);
@@ -392,7 +392,7 @@
 .m-dir-invite-tools:focus-within {
   opacity: 1;
 }
-/* The share link window's Copy link at the right, Slack's "복사되었습니다!" over it a moment. */
+/* The share link window's Copy link at the right, "복사되었습니다!" over it a moment. */
 .m-share-link .m-modal-buttons {
   justify-content: flex-end;
 }
@@ -416,7 +416,7 @@
   font-weight: 700;
   white-space: nowrap;
 }
-/* Slack's band above the box once a share link is made. */
+/* The band above the box once a share link is made. */
 .m-share-band {
   display: flex;
   align-items: center;
@@ -432,7 +432,7 @@
 .m-share-band > span {
   flex: 1;
 }
-/* Slack's chip in the empty box while the band shows (ShareGreeting). */
+/* The chip in the empty box while the band shows (ShareGreeting). */
 .m-share-greet {
   display: flex;
   align-items: center;

@@ -2,8 +2,9 @@
 // items are in or who has access to each of those picked: what is asked for in
 // the same moment goes as the API's batches, a hundred in each, and is
 // answered one by one, so a list of any length is a few requests.
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
-import { answer, call } from "./api";
+import { answer, asScreen, call } from "./api";
 
 /** How many the API takes in a batch, under how many each goes on its own, and how many requests are under way at once. */
 const BATCH_MOST = 100;
@@ -46,8 +47,8 @@ async function atMost<T>(items: T[], work: (item: T) => Promise<void>): Promise<
 
 /** The answers to some reads, in their order, asked for in one request. */
 async function ask(paths: string[]): Promise<Response[] | null> {
-  const mark = `together-${crypto.randomUUID()}`;
-  const body = paths.map((path) => `--${mark}\r\nContent-Type: application/http\r\n\r\nGET ${path} HTTP/1.1\r\n\r\n\r\n`).join("") + `--${mark}--\r\n`;
+  const mark = `together-${randomUUID()}`;
+  const body = paths.map((path) => `--${mark}\r\nContent-Type: application/http\r\n\r\nGET ${asScreen(path)} HTTP/1.1\r\n\r\n\r\n`).join("") + `--${mark}--\r\n`;
   const response = await fetchSignedIn("/drive/batch/v3", { method: "POST", headers: { "Content-Type": `multipart/mixed; boundary=${mark}` }, body });
   const between = /boundary="?([^";]+)/.exec(response.headers.get("Content-Type") ?? "")?.[1];
   if (!response.ok || !between) return null;

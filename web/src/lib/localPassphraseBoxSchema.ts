@@ -1,3 +1,5 @@
+import { opensInTime } from "./storeOpensInTime";
+
 export const LOCAL_PASSPHRASE_BOX_KEY_STORE = "keys";
 export const LOCAL_PASSPHRASE_BOX_WRAPPED_KEY = "wrapped";
 export const LOCAL_PASSPHRASE_BOX_SCHEMA_VERSION = 1;
@@ -44,7 +46,7 @@ export function openLocalPassphraseBoxDatabase(
   if (!factory || !name) {
     return Promise.reject(new Error("IndexedDB passphrase storage is unavailable."));
   }
-  return new Promise((resolve, reject) => {
+  return opensInTime(new Promise((resolve, reject) => {
     let settled = false;
     let upgradeError: unknown = null;
     const request = factory.open(name, LOCAL_PASSPHRASE_BOX_SCHEMA_VERSION);
@@ -85,5 +87,5 @@ export function openLocalPassphraseBoxDatabase(
       settled = true;
       reject(new Error("Passphrase-box schema upgrade was blocked."));
     };
-  });
+  }));
 }

@@ -20,7 +20,10 @@ import type { DatabaseViewOpenMode } from "./DatabaseView";
 import { DatabasePagelessRowsContext } from "./databasePagelessRows";
 import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
 import { galleryPresentationPage } from "./galleryViewModel";
+import type { DatabaseRowMoveTarget } from "./DatabaseRowMenu";
 import { rowValuesReadOnly } from "./rowValuesLocked";
+import { moveRowPageAsking } from "./rowPagesMove";
+import { selectedRowsWithValue } from "./tableInteractionModel";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { useDatabaseRowActions } from "./useDatabaseRowActions";
 import { useRowPageDockedPanel } from "./useRowPageDockedPanel";
@@ -165,6 +168,15 @@ export function useViewMountRowMenu({
       rowIds.every((rowId) => !rowValuesReadOnly(true, rows[viewRowAt(rowId)], type))) : undefined } : undefined;
   const viewSettings: RowContextMenuOptions["viewSettings"] = !rowsReadOnly && !structureLocked && ["board", "gallery"].includes(activeView.type)
     ? (screen) => toolbarCommands.current?.openViewSettings(screen) : undefined;
+  const moveRow = (rowId: string, target: DatabaseRowMoveTarget) => runRowAction(
+    async () => {
+      if (!await moveRowPageAsking(menuService, rowId, target)) return;
+      notify(t("pageTreeItem:movedPage"), "success");
+      // A row moved out as a page leaves the views.
+      if (target.kind === "page" || tasks) await rowsReread();
+    },
+    null, (error) => moveRefusalWords(error, t("pageTreeItem:couldntMovePage")),
+  );
   const rowMenuOptions: RowContextMenuOptions = pageless ? {
     busy: rowActions.busy, moveTargets: [], readOnly: !menuWritable, rowId: selectedRowId, rowTitle, snapshot: menuSnapshot, snapshotOf, viewRowPage,
     onWarm: (rowId) => warmRowPage(menuService, rowId),
@@ -211,19 +223,13 @@ export function useViewMountRowMenu({
         const copyId = here ? (await tableAdapter.duplicateRows([rowId], () => true, activeView))[0] : (await menuService?.duplicate(rowId))?.rowId;
         if (tasks) tableAdapter?.rowsChanged?.();
         if (opens && copyId && rowPageMode) openRow(copyId, rowPageMode);
-      }, null, t("toast.couldntDuplicatePage"),
+      }, null, (error) => moveRefusalWords(error, t("toast.couldntDuplicatePage")),
     ); },
-    onMove: async (rowId, target, accepted) => { await runRowAction(
-      async () => {
-        await menuService?.move(rowId, { kind: target.kind ?? "database", id: target.id }, accepted);
-        // A row moved out as a page leaves the views.
-        if (target.kind === "page" || tasks) await rowsReread();
-      },
-      t("pageTreeItem:movedPage"), (error) => moveRefusalWords(error, t("pageTreeItem:couldntMovePage")),
-    ); },
-    onPreviewMove: menuService
-      ? (rowId, target) => menuService.previewMove(rowId, { kind: target.kind ?? "database", id: target.id })
-      : undefined,
+    onMove: async (rowId, target) => { await moveRow(rowId, target); },
+    onRowsValue: tableAdapter && !rowsReadOnly ? (rowIds, property, value, spans) => {
+      const changes = selectedRowsWithValue(rowIds.flatMap((rowId) => rows[viewRowAt(rowId)] ?? []), property, value, spans);
+      if (changes.length) void tableAdapter.commitRows(changes, () => true);
+    } : undefined,
     // Its page slides out at the press and the row leaves the views right after that frame; one the server refuses comes back.
     // A row taking sub-items with it asks first, its page still open behind the question, which keeps it when kept.
     // A task leaves "내 작업" as its own Delete takes it, its sub-items counted there (MyTasksDatabaseView).

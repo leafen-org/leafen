@@ -18,7 +18,7 @@
     },
     "allow": {
       "title": "Consenti la connessione",
-      "caption": "Scegli gli spazi di lavoro che {{app}} può usare e premi Consenti la connessione."
+      "caption": "Scegli gli spazi di lavoro che {{app}} può usare e premi Consenti connessione."
     }
   },
   "claude": {
@@ -66,14 +66,14 @@
       "intro": "Connetti Claude ai tuoi dati e ai tuoi strumenti.",
       "name": "Nome",
       "nameHint": "Mostrato nell'elenco dei connettori.",
-      "url": "URL del server MCP",
+      "url": "URL server MCP",
       "urlHint": "L'indirizzo HTTPS in cui il server accetta le richieste MCP, ad esempio https://mcp.example.com/mcp.",
       "cancel": "Annulla",
       "continue": "Continua",
       "authentication": "Autenticazione",
       "signInNow": "Accedi ora",
       "signInWhenNeeded": "Accedi quando necessario",
-      "noSignIn": "Nessun accesso",
+      "noSignIn": "Senza autenticazione",
       "oauthClient": "Client OAuth",
       "publishedIdentity": "Usa l'identità pubblicata di Claude",
       "recommended": "Consigliato",
@@ -107,7 +107,7 @@
       "addServer": "Aggiungi server MCP personalizzato",
       "name": "Nome",
       "connection": "Connessione",
-      "url": "URL del server MCP",
+      "url": "URL server MCP",
       "authentication": "Autenticazione",
       "oauth": "OAuth",
       "understand": "Ho capito e voglio continuare",

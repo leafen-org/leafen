@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AuthenticatedAccountGateTransport } from "@/lib/authenticatedAccountGateState";
 import { hearTabs, tellTabs } from "@/lib/followAcrossTabs";
+import { endSharedReads } from "@/lib/sameTaskReads";
 import type { Session } from "@/types";
 
 /** A step the server holds an account to, which shows over what it opens. */
@@ -40,6 +41,9 @@ export function useStepTakenElsewhere(step: HeldStep | null, transport: Authenti
       }
       const controller = new AbortController();
       asking = controller;
+      // Told a step was taken, or seen again: the account's state is read
+      // anew, not from an answer given before (lib/sameTaskReads.ts).
+      endSharedReads();
       void stepTaken(step, asked.current.transport, asked.current.session, controller.signal).then((done) => {
         if (done && !controller.signal.aborted) setCount((before) => before + 1);
         return done;

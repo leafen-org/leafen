@@ -17,8 +17,9 @@ import (
 // — and its "names" say what a written name becomes in each other language.
 // What an organization shares is made in its owner's language and a
 // person's own data in theirs, as the app's name is (app_platform_names.go);
-// a language without names takes the English ones, else the steps as
-// written. The app keeps reading and writing its data by the names it wrote:
+// a language without names takes, for an app of Leafen's own, the ones
+// Leafen's translations give (appDataOwnWords), else the English ones, else
+// the steps as written. The app keeps reading and writing its data by the names it wrote:
 // GET /app-data answers with them, an option a query's condition names and
 // the names a data event waits for are read as written. The people's
 // consent lines name the data in each language.
@@ -27,6 +28,9 @@ import (
 type appDataWords struct {
 	Language string
 	Names    map[string]map[string]string
+	// own are the names of an app of Leafen's own in the languages its file
+	// doesn't name, by language and English name.
+	own map[string]map[string]string
 }
 
 // appDataMade is what a workspace's data was made from, kept with it: the
@@ -87,7 +91,8 @@ func appDataSortedKeys[T any](values map[string]T) []string {
 
 // appDataNamesIn is what a step's written names become in a language, and
 // the language they are: none in the steps' own, else that language's
-// names (or its primary language's), else the English ones.
+// names (or its primary language's), the app's own words' where its file has
+// none, else the English ones.
 func appDataNamesIn(words *appDataWords, language string) (map[string]string, string) {
 	want := strings.ToLower(strings.TrimSpace(language))
 	if words == nil || len(words.Names) == 0 || want == "" {
@@ -109,6 +114,9 @@ func appDataNamesIn(words *appDataWords, language string) (map[string]string, st
 			if strings.ToLower(tag) == candidate {
 				return names, candidate
 			}
+		}
+		if names := words.translated(candidate); names != nil {
+			return names, candidate
 		}
 	}
 	return nil, ""
@@ -236,9 +244,17 @@ func appDataStepNames(step appDataStep) map[string]string {
 		return map[string]string{"en": name}
 	}
 	names := map[string]string{strings.ToLower(step.words.Language): name}
-	for language, table := range step.words.Names {
+	named := func(language string, table map[string]string) {
 		args, _ := appDataNamed(step.Args, table)
 		names[strings.ToLower(language)] = appDataStepName(appDataStep{Key: step.Key, Tool: step.Tool, Args: args})
+	}
+	for language := range step.words.own {
+		if table := step.words.translated(language); table != nil {
+			named(language, table)
+		}
+	}
+	for language, table := range step.words.Names {
+		named(language, table)
 	}
 	return names
 }

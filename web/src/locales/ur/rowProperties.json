@@ -6,10 +6,9 @@
   "moreProperties_one": "{{count}} مزید پراپرٹی",
   "moreProperties_other": "{{count}} مزید پراپرٹیز",
   "newPropertyType": "نئی پراپرٹی کی قسم",
-  "noPropertyTypesFound": "کوئی پراپرٹی کی قسم نہیں ملی",
   "properties": "پراپرٹیز",
   "searchPropertyTypes": "پراپرٹی کی اقسام تلاش کریں",
-  "propertyOptions": "{{name}} پراپرٹی کے اختیارات",
+  "propertyOptions": "{{name}} پراپرٹی کے آپشنز",
   "type": "قسم",
   "duplicateProperty": "پراپرٹی کی نقل بنائیں",
   "rowTitle": "صفحے کا عنوان",
@@ -33,12 +32,12 @@
   "pageInfo": "صفحے کی تفصیلات",
   "topBarDetailsHide": "تفصیلات چھپائیں",
   "layoutContentTab": "مواد",
-  "layoutTabLinkExisting": "موجودہ لنک کریں",
-  "layoutTabLinkExistingEmpty": "موجودہ لنک کریں",
+  "layoutTabLinkExisting": "موجودہ صفحہ لنک کریں",
+  "layoutTabLinkExistingEmpty": "موجودہ صفحہ لنک کریں",
   "layoutTabLinkSearch": "صفحہ تلاش کریں…",
   "layoutTabLinkNone": "لنک کرنے کے لیے کوئی صفحہ نہیں",
   "layoutTabs": "صفحے کے ٹیبز",
   "layoutTabUnreadable": "آپ اس ڈیٹا سورس کو نہیں دیکھ سکتے",
   "untitledPage": "بلا عنوان",
-  "customizeLayout": "لے آؤٹ حسب ضرورت بنائیں"
+  "customizeLayout": "لے آؤٹ حسبِ ضرورت بنائیں"
 }

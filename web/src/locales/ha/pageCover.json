@@ -11,20 +11,20 @@
   "tabs": {
     "gallery": "Galeri",
     "upload": "Loda",
-    "link": "Haɗi",
+    "link": "Hanyar haɗi",
     "unsplash": "Unsplash"
   },
   "link": {
     "placeholder": "Manna hanyar haɗin hoto…",
-    "hint": "Manna adireshin kowane hoto na yanar gizo.",
+    "hint": "Ku manna adireshin kowane hoto na yanar gizo.",
     "unavailable": "Wannan ba ya kama da hanyar haɗin hoto.",
     "checking": "Ana duba hoto…",
-    "acknowledge": "Ok"
+    "acknowledge": "OK"
   },
   "upload": {
     "error": "Ba a iya loda wannan hoton ba",
     "defaultFileName": "Hoton murfi",
-    "idealSize": "Don murfi mai haske, yi amfani da hoto mai faɗin aƙalla pixels 1500.",
+    "idealSize": "Don murfi ya fito sarai, ku yi amfani da hoto mai faɗin aƙalla pixels 1500.",
     "invalid": "Zaɓi fayil ɗin hoto"
   },
   "reposition": {
@@ -37,7 +37,7 @@
     "uploading": "Ana lodawa"
   },
   "toast": {
-    "downloadFailed": "Ba a iya zazzage hoton murfin ba."
+    "downloadFailed": "Ba a iya zazzage hoton murfin ba"
   },
   "aria": {
     "pageCover": "Murfin shafi",
@@ -45,7 +45,7 @@
     "positionFromTop": "{{position}}% daga sama",
     "closeCoverMenu": "Rufe menu na murfi",
     "changePageCover": "Sabunta hoton murfin shafi",
-    "repositionPageCover": "Sake matsayin hoton murfi",
+    "repositionPageCover": "Canza matsayin hoton murfi",
     "removePageCover": "Cire murfin shafi",
     "changeCoverDialog": "Canza murfi",
     "coverSource": "Tushen murfi",
@@ -55,12 +55,12 @@
     "downloadCoverImage": "Zazzage hoton murfi"
   },
   "credit": {
-    "photoBy": "Hoto ta"
+    "photoBy": "Hoton"
   },
   "gallery": {
-    "colors": "Launi da gradient",
+    "colors": "Launuka da canjin launi",
     "landscapes": "Yanayin ƙasar Leafen",
-    "textures": "Tsarin Leafen",
+    "textures": "Zane-zanen Leafen",
     "space": "Sararin Leafen",
     "color1": "Ja",
     "color2": "Rawaya",
@@ -80,15 +80,15 @@
     "gradient12": "Gradient 12",
     "landscapes1": "Tsaunukan dare",
     "landscapes2": "Maraice mai ɗumi",
-    "landscapes3": "Koren tuddai",
-    "landscapes4": "Bakin teku shiru",
+    "landscapes3": "Korayen tuddai",
+    "landscapes4": "Bakin teku mai shiru",
     "textures1": "Lu'ulu'un indigo",
     "textures2": "Da'irai masu laushi",
     "textures3": "Raƙuman ruwa saƙaƙƙe",
     "textures4": "Layukan terracotta",
-    "space1": "Duniya mai shuɗi",
+    "space1": "Shuɗiyar duniya",
     "space2": "Duniya mai amber",
-    "space3": "Kewayen kore",
+    "space3": "Koren kewaye",
     "space4": "Kewayen ruwan hoda"
   },
   "unsplash": {
@@ -96,9 +96,9 @@
     "select": "Zaɓi hoton {{author}}: {{description}}",
     "loading": "Ana loda hotuna…",
     "applying": "Ana sanya murfi…",
-    "empty": "Ba a sami hotuna ba. Gwada wani bincike.",
-    "error": "An kasa loda hotuna. Sake gwadawa.",
-    "rateLimited": "Binciken hotuna ya kai iyakarsa. Sake gwadawa daga baya.",
+    "empty": "Ba a sami hotuna ba. Ku gwada wani bincike.",
+    "error": "An kasa loda hotuna. Ku sake gwadawa.",
+    "rateLimited": "Binciken hotuna ya kai iyakarsa. Ku sake gwadawa daga baya.",
     "retry": "Sake gwadawa",
     "more": "Loda ƙari",
     "previous": "Hotunan baya"

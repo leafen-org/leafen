@@ -21,9 +21,9 @@ export function NotionMigrationFormatsLeft({ migration, session, workspaceId }: 
 }) {
   const { t, i18n } = useTranslation("importDialog");
   const kinds = migration.formatsLeft ?? [];
-  // A kind with no words of its own here still shows, by its name.
+  // A kind with no words of its own here still shows, as one of the others.
   const said = (kind: string, count: number) => i18n.exists(`importDialog:finish.kinds.${kind}`, { count })
-    ? t(`finish.kinds.${kind}`, { count }) : t("finish.otherKind", { count, name: kind });
+    ? t(`finish.kinds.${kind}`, { count }) : t("finish.otherKind", { count });
   if (!kinds.length) return null;
   return (
     <div className={styles.omissionNotice} data-notion-formats-left>

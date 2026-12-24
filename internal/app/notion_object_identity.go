@@ -35,7 +35,7 @@ func notionCompatibleObjectID(objectKind, workspaceID, internalID string) (strin
 	workspaceID = strings.TrimSpace(workspaceID)
 	internalID = strings.TrimSpace(internalID)
 	if !validNotionObjectIdentityKind(objectKind) || workspaceID == "" || internalID == "" ||
-		len(workspaceID) > maxGraphIdentifierLength || len(internalID) > maxGraphIdentifierLength {
+		len(workspaceID) > maxGraphIdentifierLength || len(internalID) > maxGraphBlockIdentifierLength {
 		return "", errInvalidNotionObjectIdentity
 	}
 	digest := sha256.Sum256([]byte(

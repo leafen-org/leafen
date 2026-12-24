@@ -1,18 +1,18 @@
 {
-  "unknown": "משתמש/ת לא ידוע/ה",
+  "unknown": "משתמש לא ידוע",
   "notionUser": "משתמש/ת Notion {{identifier}}",
   "you": "אתם",
   "youSuffix": "אתם",
   "roles": {
     "owner": "בעלים",
-    "admin": "מנהל/ת מערכת",
+    "admin": "מנהל/ת",
     "security_admin": "מנהל/ת אבטחה",
-    "billing_admin": "מנהל/ת חיוב",
+    "billing_admin": "מנהל/ת חיובים",
     "member": "חבר/ה",
     "guest": "אורח/ת"
   },
   "statuses": {
-    "deactivated": "מושבת"
+    "deactivated": "מושבת/ת"
   },
   "avatarIcons": {
     "cat": "חתול",

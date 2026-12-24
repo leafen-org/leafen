@@ -3,7 +3,7 @@
   "steps": [
     {
       "title": "Kopiraj besedilo",
-      "caption": "„Kopiraj besedilo“ kopira besedilo, ki ga pošljete agentu. Ni ga treba brati."
+      "caption": "»Kopiraj besedilo« kopira besedilo, ki ga pošljete agentu. Ni ga treba brati."
     },
     {
       "title": "Prilepi v klepet",
@@ -11,11 +11,11 @@
     },
     {
       "title": "Dovoli",
-      "caption": "Ko agent vpraša, ali sme, mu dovolite. Nekatere aplikacije tam rečejo „Da“."
+      "caption": "Ko agent vpraša, ali sme, mu dovolite. Nekatere aplikacije tam rečejo »Da«."
     },
     {
       "title": "Povezano",
-      "caption": "Ko Leafen skupaj z imenom vašega agenta prikaže „Povezano“, ste končali."
+      "caption": "Ko Leafen skupaj z imenom vašega agenta prikaže »Povezano«, ste končali."
     }
   ],
   "mock": {
@@ -24,7 +24,7 @@
     "agentGreeting": "S čim lahko pomagam?",
     "writeHint": "Napišite sporočilo",
     "paste": "Prilepi",
-    "pasted": "Povežite se z mojim Leafenom.",
+    "pasted": "Poveži se z mojim Leafenom.",
     "agentBegins": "Povezal se bom z Leafenom.",
     "agentAsks": "Ali lahko dodam Leafen?",
     "allow": "Dovoli",
@@ -34,7 +34,7 @@
   "shows": "Ko besedilo prilepite v agenta, se poveže takole",
   "tried": "Preizkušeno z aplikacijo Claude (njen zavihek Code), Claude Code in Codex.",
   "chatOnly": {
-    "otherWays": "Aplikacija, ki samo klepeta, se ne more povezati sama: povežite jo pod <way>„{{ways}}“</way>.",
+    "otherWays": "Aplikacija, ki samo klepeta, se ne more povezati sama: povežite jo pod <way>»{{ways}}«</way>.",
     "publicAddress": "Aplikacija, ki samo klepeta, se ne more povezati sama: najprej potrebuje <way>javni naslov</way>."
   }
 }

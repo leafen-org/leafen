@@ -1,8 +1,7 @@
-// The directory's "외부" tab, as Slack's: the people of other organizations
-// one works with, as the people tab shows its own; while there are none,
-// what working with them is and where to begin — a channel with them, a
-// direct message, and for administrators the settings that keep it safe.
-// Slack's pictures and its customers' words are its own and not shown.
+// The directory's "외부" tab: the people of other organizations one works with,
+// as the people tab shows its own; while there are none, what working with them
+// is and where to begin — a channel with them, a direct message, and for
+// administrators the settings that keep it safe.
 import { useContext, useEffect, useState } from "react";
 
 import { readIncoming } from "./ConnectWindows";
@@ -94,8 +93,8 @@ export function DirectoryOutside(props: {
   );
 }
 
-// The invitations other organizations sent the reader, over the tab's people,
-// as Slack's: read as the tab opens and as one comes; nothing while none wait.
+// The invitations other organizations sent the reader, over the tab's people:
+// read as the tab opens and as one comes; nothing while none wait.
 function Waiting({ t }: { t: Words }) {
   const [list, setList] = useState<Incoming[]>([]);
   const read = async () => {
@@ -109,8 +108,8 @@ function Waiting({ t }: { t: Words }) {
   return <div className="m-outside-waiting"><ReceivedInvites t={t} list={list} changed={() => void read()} /></div>;
 }
 
-/** The "외부" tab's gear, as Slack's: to the settings, the connections, the
- * channels and the invitations — the administration pages. */
+/** The "외부" tab's gear: to the settings, the connections, the channels and the invitations — the
+ * administration pages. */
 export function OutsideGear(props: { t: Words }) {
   const { t } = props;
   const [open, setOpen] = useState(false);

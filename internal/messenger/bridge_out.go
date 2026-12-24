@@ -273,8 +273,9 @@ type bridgeJob struct {
 	Name   string `json:"name,omitempty"`
 }
 
-// target is where a line's changes wait in the outbox.
-func (line *slackLine) target() string { return "slack:" + line.link.ID }
+// bridgeTarget is where a joined channel's changes wait in the outbox, apart
+// from every other's: one that has stopped holds back no other.
+func bridgeTarget(bridge string) string { return "slack:" + bridge }
 
 // do does a change there.
 func (line *slackLine) do(ctx context.Context, bridge store.Bridge, job bridgeJob) error {
@@ -289,38 +290,23 @@ func (line *slackLine) do(ctx context.Context, bridge store.Bridge, job bridgeJo
 	return nil
 }
 
-// sendKept does the changes written down for the line, in their order: one
-// that went, or that Slack refused (said to the administrators), is let go;
-// one whose way failed is tried again later, and those after it wait.
-func (line *slackLine) sendKept(ctx context.Context) error {
+// sendKept does the changes written down for a channel, in their order: one
+// that went, or that Slack refuses for itself (its message is gone there, an
+// emoji isn't there), is let go; one whose way failed, or whose channel Slack
+// refuses, is tried again later, and those after it wait.
+func (line *slackLine) sendKept(ctx context.Context, bridge store.Bridge) error {
 	for {
-		kept, err := line.data.OutgoingTo(ctx, line.target(), 100)
+		kept, err := line.data.OutgoingTo(ctx, bridgeTarget(bridge.ID), 100)
 		if err != nil || len(kept) == 0 {
 			return err
 		}
-		bridges := map[string]store.Bridge{}
-		for _, bridge := range line.channels(ctx) {
-			bridges[bridge.ID] = bridge
-		}
-		// A change of what is yet to be said waits for it to be.
-		_ = line.sayAll(ctx)
 		for _, one := range kept {
 			job := bridgeJob{}
 			_ = json.Unmarshal([]byte(one.Job), &job)
-			bridge, joined := bridges[job.Bridge]
-			err := error(nil)
-			if joined {
-				err = line.do(ctx, bridge, job)
-			}
-			if err != nil && !slackline.Refused(err) {
+			err := line.do(ctx, bridge, job)
+			if err != nil && (!slackline.Refused(err) || slackline.Refused(err, outOfIt...) || slackline.Refused(err, tokenRefused...)) {
 				_ = line.data.Write(ctx, func(writer *store.Writer) error { return writer.FailedOutgoing(one.Seq, whyOf(err)) })
-				if one.Tries+1 >= tries {
-					line.trouble(ctx, whyOf(err))
-				}
 				return err
-			}
-			if err != nil {
-				line.trouble(ctx, whyOf(err))
 			}
 			if err := line.data.Write(ctx, func(writer *store.Writer) error { return writer.SentOutgoing(one.Seq) }); err != nil {
 				return err

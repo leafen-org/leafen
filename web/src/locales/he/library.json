@@ -1,10 +1,10 @@
 {
   "title": "ספרייה",
-  "newPage": "דף חדש",
+  "newPage": "הוספת דף",
   "views": {
-    "recents": "מהזמן האחרון",
+    "recents": "אחרונים",
     "favorites": "מועדפים",
-    "shared": "משותף",
+    "shared": "משותפים",
     "private": "פרטי",
     "teamspaces": "מרחבי צוות",
     "documents": "מסמכים"
@@ -13,12 +13,12 @@
   "moreViews_one": "עוד {{count}}…",
   "moreViews_two": "עוד {{count}}…",
   "moreViews_other": "עוד {{count}}…",
-  "searchViews": "חיפוש תצוגות...",
+  "searchViews": "חיפוש תצוגה…",
   "columns": {
     "name": "שם הדף",
     "creator": "נוצר על ידי",
     "source": "מקור",
-    "edited": "נערך לאחרונה",
+    "edited": "עריכה אחרונה",
     "visited": "נצפה לאחרונה",
     "created": "נוצר",
     "lastEditor": "נערך לאחרונה על ידי"
@@ -30,19 +30,19 @@
   "table": "דפים ב-{{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "הדפים המועדפים שלכם יופיעו כאן",
+      "title": "אין מועדפים עדיין",
       "body": "הוספת דף למועדפים מאפשרת לפתוח אותו מכל מקום בסביבת העבודה"
     },
     "shared": {
-      "title": "הדפים המשותפים שלכם יופיעו כאן",
+      "title": "אין דפים משותפים עדיין",
       "body": "הדפים ששיתפתם עם אחרים בסביבת העבודה שלכם מופיעים כאן"
     },
     "recents": {
-      "title": "הדפים שביקרתם בהם לאחרונה יופיעו כאן",
+      "title": "אין דפים אחרונים עדיין",
       "body": "הדפים שפתחתם מופיעים כאן, כך שקל לחזור אליהם"
     },
     "private": {
-      "title": "הדפים הפרטיים שלכם יופיעו כאן",
+      "title": "אין דפים פרטיים עדיין",
       "body": "דף פרטי ב-Leafen הוא שלכם בלבד עד שתשתפו אותו"
     },
     "createPage": "יצירת דף חדש"
@@ -51,14 +51,14 @@
   "editFilters": "עריכת מסננים",
   "noResults": "אין תוצאות",
   "noResultsTip": "בתצוגה הזו אין מה להציג, והגישה שלכם לא מאפשרת להוסיף פריטים.",
-  "showMore": "להציג יותר",
+  "showMore": "הצגת עוד",
   "loadFailed": "לא ניתן היה לטעון מי יצר את הדפים ומתי ביקרתם בהם.",
   "columnMenu": "עמודת {{name}}",
   "sort": "מיון",
   "wrapContent": "גלישת תוכן",
   "sortText": {
-    "ascending": "מיון א' ← ת'",
-    "descending": "מיון ת' ← א'"
+    "ascending": "מיון א ← ת",
+    "descending": "מיון ת ← א"
   },
   "sortTime": {
     "ascending": "מיון ישן ← חדש",
@@ -66,28 +66,27 @@
   },
   "hide": "הסתרה",
   "search": "חיפוש",
-  "searchPlaceholder": "יש להקליד כדי לחפש...",
+  "searchPlaceholder": "הקלידו לחיפוש…",
   "closeSearch": "סגירת החיפוש",
   "settings": "הגדרות",
   "viewSettings": "הגדרות תצוגה",
   "closeSettings": "סגירה",
-  "back": "אחורה",
-  "propertyVisibility": "נראות המאפיין",
+  "back": "חזרה",
+  "propertyVisibility": "נראות מאפיינים",
   "searchProperties": "חיפוש מאפיין…",
-  "shownInTable": "מוצג בטבלה",
-  "hiddenInTable": "מוסתר בטבלה",
+  "shownInTable": "מוצגים בטבלה",
+  "hiddenInTable": "מוסתרים בטבלה",
   "hideAll": "הסתרת הכול",
   "showAll": "הצגת הכול",
   "hideProperty": "הסתרת {{name}}",
   "showProperty": "הצגת {{name}}",
   "openRow": "פתיחת {{title}}",
-  "addPageInside": "הוספת דף בתוך",
+  "addPageInside": "הוספת דף משנה",
   "filter": "סינון",
   "addFilter": "הוספת מסנן",
-  "closeFilterMenu": "סגירת הסינון",
-  "group": "קבוצה",
+  "group": "קיבוץ",
   "noGrouping": "ללא",
-  "includeArchived": "לכלול דפים שהועברו לארכיון",
+  "includeArchived": "הכללת דפים בארכיון",
   "editProperty": "עריכת מאפיין",
   "teamspaceColumns": {
     "name": "שם",
@@ -96,18 +95,18 @@
     "members": "חברים"
   },
   "teamspaceHandle": "יש לגרור כדי להזיז את {{name}}",
-  "rowHandle": "יש לגרור כדי להזיז, וללחוץ כדי לפתוח את התפריט",
+  "rowHandle": "גררו להזזה, לחצו לפתיחת תפריט",
   "manualSort": {
     "question": "לעבור למיון ידני?",
     "yes": "כן, להשתמש במיון ידני.",
     "no": "לא, להמשיך למיין לפי עריכה אחרונה."
   },
   "teamspaceSettings": "הגדרות וחברים של {{name}}",
-  "newTeamspace": "מרחב צוות חדש",
+  "newTeamspace": "יצירת מרחב צוות",
   "openTeamspace": "הצגת הדפים של {{name}}",
-  "addTeamspacePage": "הוספת חדש",
+  "addTeamspacePage": "הוספת דף חדש",
   "myTeamspaces": "מרחבי הצוות שלי",
-  "moreTeamspaces": "מרחבי צוות נוספים",
+  "moreTeamspaces": "עוד מרחבי צוות",
   "noJoinedTeamspaces": "לא הצטרפתם למרחבי צוות",
   "noTeamspacesToJoin": "אין מרחבי צוות שאפשר להצטרף אליהם",
   "moreTeamspaceSettings": "הצטרפות, צפייה בחברים או שכפול {{name}}",
@@ -115,28 +114,28 @@
   "editView": "עריכת תצוגה",
   "hideSidebarSection": "הסתרת קטע בסרגל הצד",
   "showSidebarSection": "הצגת קטע בסרגל הצד",
-  "viewOptions": "אפשרויות הצגה של {{name}}",
+  "viewOptions": "אפשרויות התצוגה {{name}}",
   "moveView": "העברת התצוגה {{name}}",
   "selection": {
     "count_one": "{{count}} נבחר",
     "count_two": "{{count}} נבחרו",
     "count_other": "{{count}} נבחרו",
-    "clear_one": "ניקוי {{count}} הנבחר",
-    "clear_two": "ניקוי {{count}} הנבחרים",
-    "clear_other": "ניקוי {{count}} הנבחרים",
+    "clear_one": "ניקוי הבחירה ({{count}})",
+    "clear_two": "ניקוי הבחירה ({{count}})",
+    "clear_other": "ניקוי הבחירה ({{count}})",
     "more": "פעולות נוספות עבור הפריטים שנבחרו",
     "actions_one": "פעולות עבור {{count}} נבחר",
     "actions_two": "פעולות עבור {{count}} נבחרים",
     "actions_other": "פעולות עבור {{count}} נבחרים",
-    "removeRecent": "הסרה מהדפים האחרונים",
-    "copyLinks": "העתקת קישורים לכולם",
+    "removeRecent": "הסרה מהאחרונים",
+    "copyLinks": "העתקת הקישורים לכל הנבחרים",
     "couldntRemoveRecent": "לא ניתן היה להסיר מהדפים האחרונים",
-    "select": "לבחור ב-{{title}}",
-    "selectAll": "לבחור הכול",
-    "moveTeamspacesTop": "העברה להתחלה של מרחבי הצוות",
-    "moveFavoritesTop": "העברה להתחלה של מועדפים",
-    "movePrivateTop": "העברה להתחלה של פרטי",
-    "searchActions": "חיפוש פעולות…"
+    "select": "בחירת {{title}}",
+    "selectAll": "בחירת הכול",
+    "moveTeamspacesTop": "העברה לראש מרחבי הצוות",
+    "moveFavoritesTop": "העברה לראש המועדפים",
+    "movePrivateTop": "העברה לראש הקטע \"פרטי\"",
+    "searchActions": "חיפוש פעולות"
   },
   "documentList": {
     "partial": {
@@ -149,7 +148,7 @@
       "name": "שם",
       "page": "דף",
       "creator": "נוצר על ידי",
-      "edited": "נערך לאחרונה"
+      "edited": "עריכה אחרונה"
     },
     "kind": "סוג",
     "kinds": {
@@ -162,19 +161,19 @@
     },
     "sort": "מיון",
     "sorts": {
-      "recent": "נערך לאחרונה",
+      "recent": "עריכה אחרונה",
       "name": "שם"
     },
-    "searchPlaceholder": "חיפוש שמות ותוכן...",
+    "searchPlaceholder": "חיפוש שמות ותוכן…",
     "empty": "אין קבצי מסמכים בדפים שאתם יכולים לראות.",
     "noMatch": "לא נמצאו מסמכים",
     "loadFailed": "לא ניתן היה לטעון את המסמכים",
     "loading": "טוען מסמכים…",
     "open": "פתיחת {{name}}",
     "newDocument": "מסמך חדש",
-    "where": "ב",
+    "where": "ב-",
     "homeTitle": "מסמכים",
-    "choosePage": "חיפוש דף...",
+    "choosePage": "חיפוש דף…",
     "createFailed": "לא ניתן היה להתחיל את המסמך",
     "pageConflict": "לא ניתן להתחיל מסמך בדף הזה",
     "pageLocked": "הדף הזה נעול, לכן לא ניתן ליצור בו מסמך. תחילה יש לפתוח את הנעילה דרך \"נעול\" שבראש הדף.",

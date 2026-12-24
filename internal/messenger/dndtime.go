@@ -7,11 +7,11 @@ import (
 	"time"
 )
 
-// dndSchedule is when a person takes notifications, as Slack's working
-// hours keep it (users.prefs): enabled or not; the days it holds — every
-// day, or weekdays with Saturday and Sunday paused all day (Slack's
-// default); notifications paused from Start to End each day ("17:00" to
-// "09:00" by default: allowed 9 to 5), in their time zone.
+// dndSchedule is when a person takes notifications, as users.prefs keeps their
+// working hours: enabled or not; the days it holds — every day, or weekdays
+// with Saturday and Sunday paused all day (the default); notifications paused
+// from Start to End each day ("17:00" to "09:00" by default: allowed 9 to 5),
+// in their time zone.
 type dndSchedule struct {
 	Enabled    bool
 	Weekdays   bool
@@ -19,8 +19,8 @@ type dndSchedule struct {
 	Location   *time.Location
 }
 
-// scheduleFrom reads a person's schedule from their prefs, Slack's defaults
-// where they set nothing.
+// scheduleFrom reads a person's schedule from their prefs, the defaults where
+// they set nothing.
 func scheduleFrom(prefs map[string]string) dndSchedule {
 	schedule := dndSchedule{Enabled: prefs["dnd_enabled"] != "false", Weekdays: prefs["dnd_days"] != "every_day",
 		Start: 17 * 60, End: 9 * 60, Location: personZone(prefs, time.UTC)}

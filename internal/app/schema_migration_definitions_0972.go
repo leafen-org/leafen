@@ -149,6 +149,100 @@ var productMigrationsFrom0972 = []productMigration{
 	{version: 1019, name: "native_search_file_names_shown", checksum: nativeSearchFileNamesShownChecksum,
 		impact:  schemaMigrationImpact("BPR-022", "instance-product-export"),
 		content: requeueSearchFileNamesShown, validate: validateSearchFileNamesShownRequeued},
+	{version: 1020, name: "native_page_title_spans_mended", checksum: nativePageTitleSpansMendedChecksum,
+		impact:  schemaMigrationImpact("BPR-002,BPR-008,BPR-012", "instance-product-export"),
+		content: mendBrokenPageTitleSpans, validate: validatePageTitleSpansMended},
+	{version: 1021, name: "native_app_catalog_package_parts", checksum: nativeAppCatalogPackagePartsChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeAppCatalogPackagePartsSchema, validate: validateNativeAppCatalogPackagePartsSchema},
+	{version: 1022, name: "native_database_row_made_times_mended", checksum: nativeDatabaseRowMadeTimesMendedChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     mendDatabaseRowMadeTimes, validate: validateDatabaseRowMadeTimesMended},
+	{version: 1023, name: "native_page_history_naming", checksum: nativePageHistoryNamingChecksum,
+		impact: schemaMigrationImpact("BPR-008,BPR-014", "instance-product-export"),
+		up:     ensureNativePageHistoryNamingSchema, validate: validateNativePageHistoryNamingSchema},
+	{version: 1024, name: "native_page_anchor_block_length", checksum: nativePageAnchorBlockLengthChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativePageAnchorBlockLengthSchema, validate: validateNativePageAnchorBlockLengthSchema},
+	{version: 1025, name: "native_deleted_database_linked_views", checksum: nativeDeletedDatabaseLinkedViewsChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     ensureNativeDeletedDatabaseLinkedViewsSchema, validate: validateNativeDeletedDatabaseLinkedViewsSchema},
+	{version: 1026, name: "native_settings_file_references", checksum: nativeSettingsFileReferencesChecksum,
+		impact: schemaMigrationImpact("BPR-008,BPR-014", "instance-product-export"),
+		up:     ensureNativeSettingsFileReferencesSchema, content: referenceSettingsFilesKept,
+		validate: validateNativeSettingsFileReferencesSchema},
+	{version: 1027, name: "native_app_updates_kept", checksum: nativeAppUpdatesKeptChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeAppUpdatesKeptSchema, validate: validateNativeAppUpdatesKeptSchema},
+	{version: 1028, name: "native_left_comments_brought_home", checksum: nativeLeftCommentsBroughtHomeChecksum,
+		impact:  schemaMigrationImpact("BPR-010,BPR-021", "instance-product-export"),
+		content: bringLeftCommentsHome, validate: validateLeftCommentsBroughtHome},
+	{version: 1029, name: "native_page_backlinks_new_blocks", checksum: nativePageBacklinksNewBlocksChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     ensureNativePageBacklinksNewBlocksSchema, validate: validateNativePageBacklinksNewBlocksSchema},
+	{version: 1030, name: "native_sub_page_line_comments", checksum: nativeSubPageLineCommentsChecksum,
+		impact: schemaMigrationImpact("BPR-010,BPR-021", "instance-product-export"),
+		up:     ensureNativeCommentsWaitingSchema, content: settleSubPageLineComments, validate: validateSubPageLineCommentsSettled},
+	{version: 1031, name: "native_search_linked_source_names", checksum: nativeSearchLinkedSourceNamesChecksum,
+		impact: schemaMigrationImpact("BPR-022", "instance-product-export"), content: requeueSearchLinkedSourceNames,
+		validate: validateSearchLinkedSourceNamesRequeued},
+	{version: 1032, name: "native_company_made_accounts", checksum: nativeCompanyMadeAccountsChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeCompanyMadeAccountsSchema, validate: validateNativeCompanyMadeAccountsSchema},
+	{version: 1033, name: "native_databases_standing_on_their_pages", checksum: nativeDatabasesStandingOnTheirPagesChecksum,
+		impact:  schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		content: standHalfBackDatabases, validate: validateHalfBackDatabasesStand},
+	{version: 1034, name: "native_sign_in_proved", checksum: nativeSignInProvedChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeSignInProvedSchema, validate: validateNativeSignInProvedSchema},
+	{version: 1035, name: "native_auth_mail_failure", checksum: nativeAuthMailFailureChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeAuthMailFailureSchema, validate: validateNativeAuthMailFailureSchema},
+	{version: 1036, name: "native_hangul_words_read_again", checksum: nativeHangulWordsReadAgainChecksum,
+		impact:  schemaMigrationImpact("BPR-022", "instance-product-export"),
+		content: rereadHangulWithoutWords, validate: validateHangulWithoutWordsReread},
+	{version: 1037, name: "native_auth_mails_apart", checksum: nativeAuthMailsApartChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeAuthMailsApartSchema, validate: validateNativeAuthMailsApartSchema},
+	{version: 1038, name: "native_joined_invitees_named_throughout", checksum: nativeJoinedInviteesNamedChecksum,
+		impact:  schemaMigrationImpact("BPR-004,BPR-018", "instance-product-export"),
+		content: goOverJoinedInviteesAgain, validate: validateJoinedInviteesGoneOver},
+	{version: 1039, name: "native_switcher_key_logins", checksum: nativeSwitcherKeyLoginsChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeSwitcherKeyLoginsSchema, validate: validateNativeSwitcherKeyLoginsSchema},
+	{version: 1040, name: "native_people_rule_waits", checksum: nativePeopleRuleWaitsChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-018", "instance-product-export"),
+		up:     ensureNativePeopleRuleWaitsSchema, content: pairPeopleInvitedByPlans, validate: validateNativePeopleRuleWaitsSchema},
+	{version: 1041, name: "native_company_made_oidc_accounts", checksum: nativeCompanyMadeOIDCChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeCompanyMadeOIDCAccountsSchema, validate: validateNativeCompanyMadeOIDCAccountsSchema},
+	{version: 1042, name: "native_wiki_databases_standing", checksum: nativeWikiDatabasesStandingChecksum,
+		impact:  schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		content: standLostWikiDatabases, validate: validateLostWikiDatabasesStand},
+	{version: 1043, name: "native_company_domain_gone", checksum: nativeCompanyDomainGoneChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeCompanyDomainGoneSchema, validate: validateNativeCompanyDomainGoneSchema},
+	{version: 1044, name: "native_workspace_left_members", checksum: nativeWorkspaceLeftMembersChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-018", "instance-product-export"),
+		up:     ensureNativeWorkspaceLeftMembersSchema, content: closeWhatLeftPeopleHeld, validate: validateNativeWorkspaceLeftMembersSchema},
+	{version: 1045, name: "native_former_people_names", checksum: nativeFormerPeopleNamesChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-018", "instance-product-export"),
+		up:     ensureFormerPeopleNamesSchema, validate: validateFormerPeopleNamesSchema},
+	{version: 1046, name: "native_placeless_deliveries", checksum: nativePlacelessDeliveriesChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-018", "instance-product-export"),
+		up:     ensureNativePlacelessDeliveriesSchema, validate: validateNativePlacelessDeliveriesSchema},
+	{version: 1047, name: "native_server_audit_details", checksum: nativeServerAuditDetailsChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeServerAuditDetailsSchema, validate: validateNativeServerAuditDetailsSchema},
+	{version: 1048, name: "native_account_audit_details", checksum: nativeAccountAuditDetailsChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeAccountAuditDetailsSchema, validate: validateNativeAccountAuditDetailsSchema},
+	{version: 1049, name: "native_app_locations", checksum: nativeAppLocationsChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeAppLocationsSchema, validate: validateNativeAppLocationsSchema},
+	{version: 1050, name: "native_database_row_kept_values_property_index", checksum: nativeKeptValuesPropertyIndexChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     ensureNativeDatabaseRowKeptValuesPropertyIndex, validate: validateNativeDatabaseRowKeptValuesPropertyIndex},
 }
 
 const (
@@ -190,4 +284,35 @@ const (
 	nativeDatabaseRowTitleIndexChecksum             = "a4d552f0c0fcdf2a4c31fa4a118a9a30c80e123ff3c9dc7146f51ea8e4d16651"
 	nativeRelationBacklinksTwoWayChecksum           = "bdb4a03463cf3b958599da0e4aaf1bf47de398b723f39bb8901216c14449dad5"
 	nativeSearchFileNamesShownChecksum              = "6413f1e1fcbbbbbe863fc7aa718f2a05eeef0647c35ac5fadfbf3964ce362e69"
+	nativePageTitleSpansMendedChecksum              = "202823c9ec425777cc93e9dde8f35d203f287b3b2309274e866f5bda1226c064"
+	nativeAppCatalogPackagePartsChecksum            = "824e0760d29f43ad42b70a7b68e0141519dfc393a14ceac3fc9aa88b6b4fbe3a"
+	nativeDatabaseRowMadeTimesMendedChecksum        = "96c9681128b8bc5cebfc81bd678619b19fc2bba9ebaef9348add05a70c4e2a48"
+	nativePageHistoryNamingChecksum                 = "92abbfe8987a0139c4dd39aa0cb836b7afccdb4c844de55847de20ac26ea2380"
+	nativePageAnchorBlockLengthChecksum             = "0f17e078c90c0a6e9fc391c6bce7b8a45063261c2a5ef8abf0bc0836a2fcdf1a"
+	nativeDeletedDatabaseLinkedViewsChecksum        = "b3861d5ed4dc84656320cde9428347f09383606e2867aa03c79cc24452f9ea01"
+	nativeSettingsFileReferencesChecksum            = "50686e3b2344c1691d662fa1030ef0fcaa17693b7a25ff8ba6dc80343320310b"
+	nativeAppUpdatesKeptChecksum                    = "1519a931cd1b4a80ba636f66738cdda10b9f60851c44241383649d9e8d1fe68b"
+	nativeLeftCommentsBroughtHomeChecksum           = "12ca46d3290ea6267d70e0b9527a9c78c6685c0d5d56a0323549fd4eec7978cd"
+	nativePageBacklinksNewBlocksChecksum            = "172eec2860eb6201c9ef418f1590ec723772e2ded945114491189a84880419f6"
+	nativeSubPageLineCommentsChecksum               = "5db76e92a47df5862d3d4bddbc85ec678819b51d3eea4adafbff900e1426cd9f"
+	nativeSearchLinkedSourceNamesChecksum           = "befe1b5fedcc2baae01ca939106c943e4e5a9671d5325ef77d83ac7a31cca373"
+	nativeCompanyMadeAccountsChecksum               = "533493128c611687e1c1dee5725449341263238c55fc8f441aa9c4205384dd4d"
+	nativeDatabasesStandingOnTheirPagesChecksum     = "538ed19c7582890b2cf43a7c60f6030bdc5d38adf457e4ff8d9ea5dc2c0878b4"
+	nativeSignInProvedChecksum                      = "724da47cd483c740770ffca423754b03706ec1c6f96fdf0c44852f8506d08429"
+	nativeAuthMailFailureChecksum                   = "afa5133a01fe4f522eef511d23dff6c36b667d1c7c528637ecef98e68938afc0"
+	nativeHangulWordsReadAgainChecksum              = "3cbfaf22ea52bbd71ef216db02efcbb19916126535e674823f2156a28a9d8877"
+	nativeAuthMailsApartChecksum                    = "6e09ffd86496b41049a053b95439645aceaa18562b7b26d8117d0091d87a13f5"
+	nativeJoinedInviteesNamedChecksum               = "261a2e94f185fbe583f08e0835e020dc7ce29720268e0a57cd266614b1bdfd30"
+	nativeSwitcherKeyLoginsChecksum                 = "8eb2900294c3b82acebb5bf98c53c07086b25d18d529d6f4c6b0eb5f6c948c68"
+	nativePeopleRuleWaitsChecksum                   = "d04b4859cb556cf039d17c09c86584141c328761e41278d58693da8575ba7771"
+	nativeCompanyMadeOIDCChecksum                   = "d97301e7e6e73bec612137af92ab58a25f909e56f214dfb2aca38af4dae52d75"
+	nativeWikiDatabasesStandingChecksum             = "a3f913972bbdca1b575e0e556c81df8d3acbf1b01dfd893e260b191679cfe334"
+	nativeCompanyDomainGoneChecksum                 = "c8df1f358365ba62999b6fafe3fe656729f0d9c0f7b205e21c98d7279bf9c5bb"
+	nativeWorkspaceLeftMembersChecksum              = "7365cc47d7c5a4c3e3f01fcd8c51fa1b578ca43ea380101154283f169e60a1b9"
+	nativeFormerPeopleNamesChecksum                 = "d5fdac95f0c5a0880e3adf0772446b12f041d8e538aa3543e9a6bee974bb9c13"
+	nativePlacelessDeliveriesChecksum               = "404a72e2b69585dc62aca1fe122c9296f19fdfcd71ba818d28435521e252b566"
+	nativeServerAuditDetailsChecksum                = "f6852a4b6683f413c46d1f599ee2455ace388ca91f7f7187c334adbbbf0f3b6e"
+	nativeAccountAuditDetailsChecksum               = "893f7b8dfb101f5b53606873e7b2916e8c8c0da8312b942d295372be8f2c09c8"
+	nativeAppLocationsChecksum                      = "dd03c616299a9d8413211281afa621ae06c45d7521c331a29074f9b6169b701f"
+	nativeKeptValuesPropertyIndexChecksum           = "f58b820a790a1f83ef10a55c14b6b54898784b74c2b98c286d9ac81b77b4c6ba"
 )

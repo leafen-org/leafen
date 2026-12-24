@@ -1,4 +1,4 @@
-/* The custom colour picker (ColourPicker.tsx), as the original's: a 48 mark and a 48 dropper beside a 204×108 square rounded 8, a 12-high strip of hues under them. */
+/* The custom colour picker (ColourPicker.tsx): a 48 mark and a 48 dropper beside a 204×108 square rounded 8, a 12-high strip of hues under them. */
 .colour-picker { display: grid; grid-template-columns: 48px 1fr; gap: 12px; }
 .colour-picker-marks { display: grid; align-content: start; gap: 12px; }
 .colour-picker-mark { display: grid; place-items: center; box-sizing: border-box; inline-size: 48px; block-size: 48px; padding: 0; border-radius: 50%; color: var(--picker-black); font-size: 24px; }

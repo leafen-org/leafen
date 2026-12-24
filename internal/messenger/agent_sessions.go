@@ -6,7 +6,6 @@ import (
 	"errors"
 	"maps"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/messenger/realtime"
@@ -14,12 +13,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Agents' sessions, as Slack's (agents.sessions.*): a thread agents work in,
+// Agents' sessions (the Web API's agents.sessions.*): a thread agents work in,
 // or a whole code channel, with a title and each agent's status — active,
 // processing (a working line with a stop button, for an hour unless said
-// again), suspended (waiting on the person) or closed — which everyone in
-// the conversation sees and may rename. A person's stop and rename reach the
-// agents as agent_session_stopped and agent_session_title_changed.
+// again), suspended (waiting on the person) or closed — which everyone in the
+// conversation sees and may rename. A person's stop and rename reach the agents
+// as agent_session_stopped and agent_session_title_changed.
 
 var sessionStatuses = map[string]int{"suspended": 4, "processing": 3, "active": 2, "closed": 1}
 
@@ -28,9 +27,11 @@ const processingLasts = 3600
 func (w *web) registerAgentSessions(api *slackapi.API) {
 	api.Handle("agents.sessions.setStatus", changing(w.sessionSetStatus))
 	api.Handle("agents.sessions.rename", changing(w.sessionRename))
-	// The messenger's own, for its screens: what a session is, a person's
-	// renaming of it (Slack's method is the agent's alone), and their stop.
+	// The messenger's own, for its screens: what a session is, a page of them
+	// (agent_session_list.go), a person's renaming of one (the Web API's method
+	// is the agent's alone), and their stop.
 	api.Handle("agents.sessions.info", reading(w.sessionInfo))
+	api.Handle("agents.sessions.list", reading(w.sessionsAll))
 	api.Handle("agents.sessions.setTitle", changing(w.sessionRename))
 	api.Handle("agents.sessions.stop", changing(w.sessionStop))
 }
@@ -108,6 +109,12 @@ func (w *web) sessionObject(ctx context.Context, me caller, channel store.Channe
 		}
 	}
 	object := map[string]any{"channel": channel.ID, "title": one.Title, "status": status, "agents": agents, "stoppable": stoppable}
+	for _, state := range one.Agents {
+		if status == "processing" && state.Status == status {
+			until, _ := object["date_status_processing_expire"].(int64)
+			object["date_status_processing_expire"] = max(until, state.Until)
+		}
+	}
 	if one.Thread != 0 {
 		object["thread_ts"] = store.TS(one.Thread)
 	}
@@ -119,19 +126,19 @@ func (w *web) sessionObject(ctx context.Context, me caller, channel store.Channe
 	return object
 }
 
-// tellSession has everyone in the conversation see the session as it is.
+// tellSession has everyone in the conversation, and whoever else sees a code
+// channel's state, see the session as it is.
 func (w *web) tellSession(ctx context.Context, me caller, channel store.Channel, thread int64) {
 	one, err := me.data.AgentSessionOf(ctx, channel.PK, thread)
 	if err != nil {
 		return
 	}
-	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		event := realtime.Event{"type": "agent_session"}
-		for name, value := range w.sessionObject(ctx, me, channel, one) {
-			event[name] = value
-		}
-		w.live.Send(accounts, event)
+	event := realtime.Event{"type": "agent_session"}
+	for name, value := range w.sessionObject(ctx, me, channel, one) {
+		event[name] = value
 	}
+	coded, _ := me.data.AgentChannelOf(ctx, channel.PK)
+	w.tellCodeWatchers(ctx, me, channel, coded, event)
 }
 
 func (w *web) sessionSetStatus(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -227,11 +234,7 @@ func (w *web) sessionRename(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, found(err, "session_not_found")
 	}
 	if thread == 0 {
-		name := nameOfTitle(title)
-		if !channelNameRule.MatchString(name) {
-			return nil, slackapi.Refuse("invalid_name")
-		}
-		if _, err := w.renameChannel(ctx, me, channel, name); err != nil {
+		if err := w.renameCodeChannel(ctx, me, channel, title); err != nil {
 			return nil, err
 		}
 	}
@@ -289,8 +292,10 @@ func (w *web) sessionInfo(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	return slackapi.Result{"session": w.sessionObject(ctx, me, channel, one)}, nil
 }
 
-// sessionStop is a person's stop: the agents processing there hear of it
-// and say themselves when they stopped, as Slack's.
+// sessionStop is a person's stop: the agents processing there hear of it. In
+// a thread or a direct message they say themselves when they stopped; in a
+// code channel, where an agent once stopped says nothing more (the Web API's
+// rule), their work is over as the stop is pressed.
 func (w *web) sessionStop(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -314,6 +319,21 @@ func (w *web) sessionStop(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if thread != 0 {
 		event["thread_ts"] = store.TS(thread)
 	}
+	_, coded := me.data.AgentChannelOf(ctx, channel.PK)
+	if coded == nil && len(working.Agents) > 0 {
+		if err := me.data.Write(ctx, func(writer *store.Writer) error {
+			for _, state := range working.Agents {
+				state.Status, state.Until = "active", 0
+				if err := writer.SetAgentState(channel.PK, thread, state); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+		w.tellSession(ctx, me, channel, thread)
+	}
 	w.tellAgents(ctx, me.workspace.ID, working, event)
 	return slackapi.Result{}, nil
 }
@@ -331,25 +351,8 @@ func (w *web) streamingIn(channel store.Channel, thread int64) []string {
 	return found
 }
 
-// nameOfTitle is a code channel's name for its session's title: lower-case,
-// words joined by hyphens, at most 80.
-func nameOfTitle(title string) string {
-	name := strings.Join(strings.Fields(strings.ToLower(title)), "-")
-	name = strings.Map(func(letter rune) rune {
-		if letter == '-' || letter == '_' || unicode.IsLetter(letter) || unicode.IsDigit(letter) {
-			return letter
-		}
-		return -1
-	}, name)
-	name = strings.Trim(name, "-")
-	if runes := []rune(name); len(runes) > 80 {
-		name = string(runes[:80])
-	}
-	return name
-}
-
 // streamSession has a stream begin its thread's session, working, and its
-// end leave it active, as Slack's: the one whose thread it is began it.
+// end leave it active: the one whose thread it is began it.
 func (w *web) streamSession(ctx context.Context, me caller, channel store.Channel, thread int64, status string) {
 	if thread == 0 {
 		return

@@ -22,6 +22,7 @@ import type { Session } from "@/types";
 import { usePageTreeContext } from "./pageTreeContext";
 import { SidebarViewRowMenu } from "./SidebarViewRowMenu";
 import { databaseRowMoveSubject } from "@/components/database/DatabaseRowMovePopover";
+import { moveRowPageAsking } from "@/components/database/rowPagesMove";
 import { useAccessHold, usePageActionAccess } from "@/lib/pageActionAccessContext";
 import { knownPathAboveId, rememberDrawnRowPiece, rowPiecePage } from "@/lib/pagePathPieces";
 import { readPagePathAhead } from "@/lib/usePagePathsAbove";
@@ -98,7 +99,9 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
     const release = leaves ? holdRowsGone(store, leaves.drawn) : () => undefined;
     if (success) notify(success, "success", undo);
     return action().then((done) => {
-      release(done === "kept" ? "kept" : false);
+      // Kept where it is by its person's answer (moveRowPageAsking), it is back, with nothing said.
+      release(done === "kept" ? "kept" : done === false);
+      if (done === false && success) dismissMessage(success);
       onChanged();
       return true;
     }, (error: unknown) => {
@@ -161,13 +164,13 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
       }}
       onDuplicate={() => void run(
         () => copyRowPageAsStep({ session, rowId, store, settled: onChanged, refused: trashRefused }, writer().duplicate(rowId)), null,
-        t("rowMenu:toast.couldntDuplicatePage"),
+        (error) => moveRefusalWords(error, t("rowMenu:toast.couldntDuplicatePage")),
       )}
       onFavorite={(favorite) => void run(
         () => writer().setFavorite(rowId, favorite), null, t("rowMenu:toast.couldntUpdateFavorites"),
       )}
-      onMove={(destination, accepted) => run(
-        () => writer().move(rowId, { kind: destination.kind ?? "database", id: destination.id }, accepted),
+      onMove={(destination) => run(
+        () => moveRowPageAsking(writer(), rowId, destination),
         t("pageTreeItem:movedPage"), (error) => moveRefusalWords(error, t("pageTreeItem:couldntMovePage")), undefined, { drawn: rowsDrawn(store, [rowId]) },
       ).then(() => undefined)}
       onOpenInNewTab={() => {
@@ -178,7 +181,6 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
         close(false);
         openPagePeek(rowId);
       }}
-      onPreviewMove={(destination) => service.previewMove(rowId, { kind: destination.kind ?? "database", id: destination.id })}
       moveSubject={row ? databaseRowMoveSubject(row, rowTitle(rowId)) : undefined}
       moveTip={moveTip}
       onMoved={onChanged}

@@ -66,8 +66,11 @@ type notionMigrationFormatsMatcher struct {
 	batches map[string]*structuralMutationBatch
 	// The forms whose answering the reading set (notion_migration_formats_form.go).
 	forms []notionMigrationFormOpen
+	// The run's properties that can come to a number, by their data source (notion_migration_formats_numbers.go).
+	numbered map[string][]notionMigrationNumberProperty
 	// The rows' orders the reading kept once, as read (notion_migration_formats_row_orders.go).
 	orders map[string][]string
+	linker *notionImportLinker // notion_migration_formats_subitems.go
 }
 
 // applyNotionMigrationFormats matches the migration's reading, once a reading.
@@ -107,7 +110,7 @@ func applyNotionMigrationFormats(app core.App, job storedJob, payload notionImpo
 			if err := json.Unmarshal([]byte(item.Value), &database); err != nil {
 				return err
 			}
-			if database.Matched, err = matcher.database(item.NotionID, database); err != nil {
+			if err := matcher.layouts(item.NotionID, &database); err != nil {
 				return err
 			}
 			// And its block's own title (notion_migration_formats_database_title.go).
@@ -116,6 +119,11 @@ func applyNotionMigrationFormats(app core.App, job storedJob, payload notionImpo
 				if err != nil {
 					return err
 				}
+			}
+			if err := matcher.numbers(item.NotionID, &database); err != nil {
+				return err
+			} else if err := matcher.subitems(item.NotionID, database); err != nil { // notion_migration_formats_subitems.go
+				return err
 			}
 			value = database
 		case "view":
@@ -215,7 +223,8 @@ func ignoreNotionMigrationFormatConflict(err error) error {
 	return err
 }
 
-// properties are the database's imported properties by their Notion ids.
+// properties are a data source's imported properties by their Notion ids, by
+// the key the import staged it under: the database's own for its first.
 func (matcher *notionMigrationFormatsMatcher) properties(databaseID string) (map[string]string, error) {
 	rows := []struct {
 		SourceID string `db:"source_id"`
@@ -238,11 +247,12 @@ func (matcher *notionMigrationFormatsMatcher) properties(databaseID string) (map
 	return properties, nil
 }
 
-// database lays out a database's pages as Notion does: the property group
-// in Notion's order, the ones it doesn't list after in theirs, and each
-// property shown, hidden or hidden when empty.
-func (matcher *notionMigrationFormatsMatcher) database(notionID string, format notionMigrationDatabaseFormat) (bool, error) {
-	dataSourceID, err := matcher.mapped(notionID, "data_source")
+// layout lays out the pages of a data source, by the key the import staged
+// it under, as Notion does: the property group in Notion's order, the ones it
+// doesn't list after in theirs, and each property shown, hidden or hidden
+// when empty.
+func (matcher *notionMigrationFormatsMatcher) layout(source string, format notionMigrationSourceFormat) (bool, error) {
+	dataSourceID, err := matcher.mapped(source, "data_source")
 	if err != nil || dataSourceID == "" {
 		return false, err
 	}
@@ -250,7 +260,7 @@ func (matcher *notionMigrationFormatsMatcher) database(notionID string, format n
 	if err != nil || pageID == "" {
 		return false, err
 	}
-	byNotion, err := matcher.properties(notionID)
+	byNotion, err := matcher.properties(source)
 	if err != nil {
 		return false, err
 	}
@@ -341,19 +351,6 @@ func (matcher *notionMigrationFormatsMatcher) database(notionID string, format n
 	return true, nil
 }
 
-func (matcher *notionMigrationFormatsMatcher) apply(pageID string, operations []graphOperation) error {
-	batch, err := loadStructuralMutationBatch(matcher.app, pageID, matcher.batches)
-	if err != nil {
-		return err
-	}
-	references, err := matcher.changeReferences(pageID, operations)
-	if err != nil {
-		return err
-	}
-	return applyNotionGraphOperationsWith(matcher.app, batch, matcher.payload.AuthorityOwnerID, matcher.job.WorkspaceID,
-		pageID, matcher.job.Owner, operations, references)
-}
-
 // view gives a view Notion's groups and their counts, wrap, a table's foot
 // calculations and rows' order, and a form its questions.
 func (matcher *notionMigrationFormatsMatcher) view(notionID string, format *notionMigrationViewFormat) error {
@@ -404,7 +401,7 @@ func (matcher *notionMigrationFormatsMatcher) view(notionID string, format *noti
 	if err := matcher.viewDefaultTemplate(*format, config); err != nil {
 		return err
 	}
-	if err := matcher.viewRows(view.Type, format, config); err != nil {
+	if err := matcher.viewRows(view, format, config); err != nil {
 		return err
 	}
 	encoded, err := json.Marshal(config)

@@ -7,7 +7,7 @@ walks through the pieces; [MCP.md](../MCP.md) is the reference for each, and
 [the meeting notes connector](../examples/meeting-notes-connector/) puts them
 together. Apps that run inside Leafen — screens in Leafen and workers on the
 server, which an administrator installs — are covered in
-[Building Leafen apps](platform-apps.md), and plugins inside an organization's
+[Building an app for Leafen's app platform](platform-apps.md), and plugins inside an organization's
 pages in [Page plugins](apps.md); a build without the app platform
 (`leafen_noapps`) runs no third-party code. The Mac App Store edition is built
 so: apps run on an always-on server. The phone apps run no server of their own
@@ -61,7 +61,7 @@ nothing was made, or that the server couldn't tell.
 
 | You are building | Use | It acts as |
 | --- | --- | --- |
-| A script or agent for yourself | An **MCP token**: Settings → Features → **Agents** → **MCP address and keys** → **Create key**, for the open workspace (or **New MCP token** under the developer tools' **MCP tokens**; `POST /api/leafen/v1/mcp/connections` with one workspace) — or an **agent connection**, as an agent connects (Settings → Features → **Agents**, `leafen connect`) | You: an MCP token in its one workspace with the tools its page leaves on, as Notion's; an agent connection with everything you may in all your workspaces |
+| A script or agent for yourself | An **MCP token**: Settings → **Agents** → **MCP address and keys** → **Create key**, for the open workspace (or **New MCP token** under the developer tools' **MCP tokens**; `POST /api/leafen/v1/mcp/connections` with one workspace) — or an **agent connection**, as an agent connects (Settings → **Agents**, `leafen connect`) | You: an MCP token in its one workspace with the tools its page leaves on, as Notion's; an agent connection with everything you may in all your workspaces |
 | An app other people connect | A **registered app** that acts as the person: the developer tools' **Connections** → **New connection** → **OAuth**, then OAuth | Each person who allows it, "〈person〉 via 〈app〉" |
 | A bot for a team | A **registered app with its own account**, installed by a workspace owner | The app's own account — a guest given pages, or a member |
 | An agent that speaks MCP | The native MCP endpoint with a key or OAuth | As above; `leafen_operations` and `leafen_call` reach every operation |
@@ -374,7 +374,7 @@ happened, and only for pages its maker can still read.
    /api/leafen/v1/mcp/connections/current/workspaces` with the access token
    names the workspaces the person chose.
 
-People remove an app's connection in Settings → Features → **Agents** (**Connected
+People remove an app's connection in Settings → **Agents** (**Connected
 agents**, its menu → **Disconnect**) or on its page under the developer tools'
 **MCP tokens**; deleting the app (its page → **Delete**) ends every connection
 made with it.

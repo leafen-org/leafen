@@ -9,8 +9,10 @@ import (
 // A workspace moved here from another Leafen server comes with its people
 // and the accounts here each was paired with (the workspace move,
 // workspace_move*.go), beside a bundle whose people are the old server's
-// IDs. A mention, a person value, a comment's author and its reactions, and
-// who made and last changed a page then name the account paired. A person
+// IDs. A mention, a person value, a comment's author and its reactions, who
+// made and last changed a page, and all that a button, an automation, a
+// view, a formula, a to-do or a template names someone for
+// (workspaceImportArchiveNamed) then name the account paired. A person
 // not paired becomes a stand-in, `leafen-user:<their ID>` with their name and
 // email, which Settings › People › Imported people pairs once they have an
 // account here, as it pairs Notion's people (imported_people_mapping_*.go). An import that isn't
@@ -35,6 +37,13 @@ type workspaceImportPerson struct {
 	// Guest is set for one the moved workspace's pages were shared with
 	// who wasn't its member (workspace_move_guests.go).
 	Guest bool `json:"guest,omitempty"`
+	// Former is set for one the moved workspace names who is in it no more
+	// (workspace_move_former_people.go).
+	Former bool `json:"former,omitempty"`
+	// Invitee is set for one the moved workspace invited who isn't in it yet,
+	// TargetID then being their ID in this one's register, no account's
+	// (workspace_move_invitees.go).
+	Invitee bool `json:"invitee,omitempty"`
 }
 
 const workspaceImportArchivePeopleTable = `
@@ -121,6 +130,7 @@ func workspaceImportArchivePersonValue(db workspaceImportArchiveQueryer, value a
 	if !ok {
 		return value, nil
 	}
+	renamed := false
 	for index, item := range people {
 		sourceID, _ := item.(string)
 		target, standIn, known, err := workspaceImportArchivePerson(db, sourceID)
@@ -131,6 +141,7 @@ func workspaceImportArchivePersonValue(db workspaceImportArchiveQueryer, value a
 		if !known || target == sourceID {
 			continue
 		}
+		renamed = true
 		if standIn == nil {
 			people[index] = target
 			continue
@@ -138,7 +149,11 @@ func workspaceImportArchivePersonValue(db workspaceImportArchiveQueryer, value a
 		standIn["id"], standIn["userId"] = target, target
 		people[index] = standIn
 	}
-	return people, nil
+	if !renamed {
+		return people, nil
+	}
+	// Two people paired with one account are that account once.
+	return namedOnce(people), nil
 }
 
 // workspaceImportArchiveAccount is the account here a person the bundle names

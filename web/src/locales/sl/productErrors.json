@@ -5,7 +5,7 @@
         "operation": "Nalaganje e-poštnih naslovov računa",
         "deniedEffect": "E-poštni naslovi niso bili naloženi; shranjeni naslovi se niso spremenili.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnih e-poštnih naslovov.",
-        "stateCheckAction": "Ponovno se povežite in osvežite seznam e-poštnih naslovov, preden kaj spremenite."
+        "stateCheckAction": "Znova se povežite in osvežite seznam e-poštnih naslovov, preden kaj spremenite."
       },
       "update": {
         "operation": "Upravljanje e-poštnih naslovov računa",
@@ -47,7 +47,7 @@
         "operation": "Shranjevanje profila računa",
         "deniedEffect": "Vaš profil ni bil spremenjen.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil profil računa shranjen.",
-        "stateCheckAction": "Znova naložite profil računa in zgodovino revizij, preden poskusite znova."
+        "stateCheckAction": "Znova naložite profil računa in revizijski dnevnik, preden poskusite znova."
       }
     },
     "accountSecurity": {
@@ -61,7 +61,7 @@
         "operation": "Spreminjanje gesla računa",
         "deniedEffect": "Geslo ni bilo spremenjeno in trenutne seje ostajajo veljavne.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bilo geslo spremenjeno in so bile druge seje končane.",
-        "stateCheckAction": "Ponovno naložite varnost računa in se znova prijavite, če trenutna seja ne deluje več."
+        "stateCheckAction": "Znova naložite varnost računa in se znova prijavite, če trenutna seja ne deluje več."
       },
       "read": {
         "operation": "Nalaganje varnosti računa",
@@ -98,7 +98,7 @@
       "download": {
         "operation": "Prenos varnostne kopije strežnika",
         "deniedEffect": "Nobena preverjena datoteka varnostne kopije ni bila prenesena.",
-        "uncertainEffect": "Leafen ni mogel preveriti ali pretakati datoteke varnostne kopije.",
+        "uncertainEffect": "Leafen ni mogel preveriti ali prenesti datoteke varnostne kopije.",
         "stateCheckAction": "Preden znova prenesete, preverite stanje dokončane varnostne kopije."
       },
       "retry": {
@@ -164,16 +164,16 @@
     },
     "administratorNetworkProxy": {
       "read": {
-        "operation": "Nalaganje omrežnega posrednika",
-        "deniedEffect": "Omrežni posrednik ni bil naložen; nobena nastavitev ni bila spremenjena.",
-        "uncertainEffect": "Leafen ni mogel potrditi trenutnega omrežnega posrednika.",
-        "stateCheckAction": "Znova naložite omrežni posrednik, preden ga spremenite."
+        "operation": "Nalaganje omrežnega proxyja",
+        "deniedEffect": "Omrežni proxy ni bil naložen; nobena nastavitev ni bila spremenjena.",
+        "uncertainEffect": "Leafen ni mogel potrditi trenutnega omrežnega proxyja.",
+        "stateCheckAction": "Znova naložite omrežni proxy, preden ga spremenite."
       },
       "save": {
-        "operation": "Shranjevanje omrežnega posrednika",
-        "deniedEffect": "Omrežni posrednik ni bil spremenjen.",
-        "uncertainEffect": "Leafen ni mogel potrditi, ali je bil omrežni posrednik shranjen.",
-        "stateCheckAction": "Znova naložite omrežni posrednik, da pred ponovnim shranjevanjem vidite, kateri je v veljavi."
+        "operation": "Shranjevanje omrežnega proxyja",
+        "deniedEffect": "Omrežni proxy ni bil spremenjen.",
+        "uncertainEffect": "Leafen ni mogel potrditi, ali je bil omrežni proxy shranjen.",
+        "stateCheckAction": "Znova naložite omrežni proxy, da pred ponovnim shranjevanjem vidite, kateri je v veljavi."
       }
     },
     "administratorSettings": {
@@ -181,13 +181,13 @@
         "operation": "Nalaganje nastavitev strežnika",
         "deniedEffect": "Nastavitve niso bile naložene, shranjene nastavitve pa niso bile spremenjene.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnih nastavitev strežnika.",
-        "stateCheckAction": "Ponovno naložite nastavitve, preden jih spremenite."
+        "stateCheckAction": "Znova naložite nastavitve, preden jih spremenite."
       },
       "save": {
         "operation": "Shranjevanje nastavitev strežnika",
         "deniedEffect": "Nove nastavitve niso bile sprejete; prej shranjene nastavitve ostajajo v veljavi.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali so bile nove nastavitve shranjene.",
-        "stateCheckAction": "Ponovno naložite nastavitve in primerjajte trenutne vrednosti, preden poskusite znova."
+        "stateCheckAction": "Znova naložite nastavitve in primerjajte trenutne vrednosti, preden poskusite znova."
       }
     },
     "auth": {
@@ -195,7 +195,7 @@
         "operation": "Preverjanje stanja prijave",
         "deniedEffect": "Prijavna seja ni bila vzpostavljena in podatki računa niso bili spremenjeni.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnega stanja prijave.",
-        "stateCheckAction": "Ponovno naložite stran in se nato znova prijavite."
+        "stateCheckAction": "Znova naložite stran in se nato prijavite."
       },
       "deviceCode": {
         "operation": "Prijava te naprave",
@@ -204,14 +204,14 @@
         "stateCheckAction": "Znova se prijavite z novo kodo."
       },
       "emailVerification": {
-        "operation": "Preverjanje e-naslova",
+        "operation": "Potrditev e-poštnega naslova",
         "deniedEffect": "E-poštni naslov ni bil potrjen in v račun niste bili prijavljeni.",
-        "uncertainEffect": "Leafen ni mogel potrditi, ali je bilo preverjanje e-naslova dokončano.",
+        "uncertainEffect": "Leafen ni mogel potrditi, ali je bilo preverjanje e-poštnega naslova dokončano.",
         "stateCheckAction": "Poskusite se prijaviti; če ne uspe, znova odprite povezavo v e-pošti."
       },
       "mfa": {
         "operation": "Dokončanje dvostopenjskega preverjanja",
-        "deniedEffect": "Niste bili prijavljeni in MFA izziv ostaja nedokončan.",
+        "deniedEffect": "Niste bili prijavljeni in dvostopenjsko preverjanje ostaja nedokončano.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bilo dvostopenjsko preverjanje dokončano.",
         "stateCheckAction": "Znova začnite prijavo."
       },
@@ -237,7 +237,7 @@
         "operation": "Nastavitev strežnika Leafen",
         "deniedEffect": "Skrbniški račun ni bil ustvarjen.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bila nastavitev strežnika končana.",
-        "stateCheckAction": "Ponovno naložite stran in preverite stanje nastavitve, preden poskusite znova."
+        "stateCheckAction": "Znova naložite stran in preverite stanje nastavitve, preden poskusite znova."
       },
       "signIn": {
         "operation": "Prijava",
@@ -252,10 +252,10 @@
         "stateCheckAction": "Poskusite se prijaviti; če ne uspe, se znova registrirajte."
       },
       "passkey": {
-        "operation": "Prijava s preglednim ključem",
+        "operation": "Prijava s ključem za dostop",
         "deniedEffect": "Prijava ni bila sprejeta.",
         "uncertainEffect": "Leafenu ni uspelo potrditi, ali je bila prijava dokončana.",
-        "stateCheckAction": "Znova se prijavite s preglednim ključem."
+        "stateCheckAction": "Znova se prijavite s ključem za dostop."
       }
     },
     "contentGraph": {
@@ -263,20 +263,20 @@
         "operation": "Nalaganje vsebine strani",
         "deniedEffect": "Vsebina strani ni bila naložena in shranjena vsebina ni bila spremenjena.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutne vsebine strani.",
-        "stateCheckAction": "Ponovno naložite stran pred urejanjem."
+        "stateCheckAction": "Znova naložite stran pred urejanjem."
       },
       "update": {
         "operation": "Shranjevanje vsebine strani",
         "deniedEffect": "Sprememba ni bila sprejeta; najnovejša vsebina na strežniku ostaja v veljavi.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bila vsebina shranjena.",
-        "stateCheckAction": "Ponovno naložite najnovejšo vsebino in jo primerjajte, preden poskusite znova."
+        "stateCheckAction": "Znova naložite najnovejšo vsebino in jo primerjajte, preden poskusite znova."
       }
     },
     "databaseAutomation": {
       "write": {
         "operation": "Shranjevanje avtomatizacije zbirke podatkov",
         "deniedEffect": "Avtomatizacija ni bila spremenjena.",
-        "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba avtomatizacije podatkovne zbirke shranjena.",
+        "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba avtomatizacije zbirke podatkov shranjena.",
         "stateCheckAction": "Znova naložite avtomatizacijo, preden poskusite znova."
       }
     },
@@ -285,13 +285,13 @@
         "operation": "Shranjevanje pravilnika DLP",
         "deniedEffect": "Novi pravilnik DLP ni bil shranjen; prejšnji pravilnik ostaja v veljavi.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil pravilnik DLP shranjen.",
-        "stateCheckAction": "Znova naložite pravilnik DLP in zgodovino revizij organizacije, preden poskusite znova."
+        "stateCheckAction": "Znova naložite pravilnik DLP in revizijski dnevnik organizacije, preden poskusite znova."
       }
     },
     "enterpriseSaml": {
       "domainVerification": {
         "operation": "Preverjanje domene SAML",
-        "deniedEffect": "Domena ostaja v čakanju; konfiguracija SAML, zgodovina revizij in prijavne seje niso bile spremenjene.",
+        "deniedEffect": "Domena ostaja v čakanju; konfiguracija SAML, revizijski dnevnik in prijavne seje niso bili spremenjeni.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnega stanja preverjanja domene SAML.",
         "stateCheckAction": "Znova naložite stanje domene SAML, preden poskusite znova."
       }
@@ -332,33 +332,33 @@
     },
     "interactiveAutomation": {
       "execute": {
-        "operation": "Izvedi avtomatizacijo gumbov",
+        "operation": "Izvajanje avtomatizacije gumba",
         "deniedEffect": "Dejanja gumba se niso izvedla in vsebina strani se ni spremenila.",
-        "uncertainEffect": "Leafen ni mogel potrditi, ali se je avtomatizacija gumbov izvedla.",
+        "uncertainEffect": "Leafen ni mogel potrditi, ali se je avtomatizacija gumba izvedla.",
         "stateCheckAction": "Preden poskusite znova, znova naložite prizadeto vsebino in stanje izvajanja."
       }
     },
     "notionAdmin": {
       "clipboard": {
-        "operation": "Kopiraj žeton API organizacije",
-        "deniedEffect": "Žeton ni bil potrjen v odložišču; sam žeton se ni spremenil.",
+        "operation": "Kopiranje žetona API organizacije",
+        "deniedEffect": "Ni bilo potrjeno, da je žeton v odložišču; sam žeton se ni spremenil.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bilo kopiranje v odložišče dokončano.",
         "stateCheckAction": "Preden znova kopirate žeton, preverite odložišče."
       },
       "create": {
-        "operation": "Ustvari žeton API organizacije",
+        "operation": "Ustvarjanje žetona API organizacije",
         "deniedEffect": "Nov žeton ni bil potrjen.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil žeton ustvarjen.",
         "stateCheckAction": "Preden ustvarite nov žeton, znova naložite seznam žetonov."
       },
       "list": {
-        "operation": "Naloži žetone API organizacije",
+        "operation": "Nalaganje žetonov API organizacije",
         "deniedEffect": "Žetoni niso bili naloženi in obstoječi žetoni se niso spremenili.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnega seznama žetonov.",
         "stateCheckAction": "Preden naredite spremembe, znova naložite seznam žetonov."
       },
       "revoke": {
-        "operation": "Prekliči žeton API organizacije",
+        "operation": "Preklic žetona API organizacije",
         "deniedEffect": "Preklic žetona ni bil potrjen.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil žeton preklican.",
         "stateCheckAction": "Preden poskusite še en preklic, znova naložite seznam žetonov."
@@ -372,17 +372,17 @@
         "stateCheckAction": "Preden urejate, znova naložite delovni prostor."
       },
       "create": {
-        "operation": "Ustvari stran",
+        "operation": "Ustvarjanje strani",
         "deniedEffect": "Nova stran ni bila ustvarjena in obstoječe strani se niso spremenile.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bila stran ustvarjena.",
         "stateCheckAction": "Preden poskusite znova, znova naložite seznam strani in preverite, ali je nova stran na seznamu."
       },
       "title": {
         "update": {
-          "operation": "Shrani naslov strani",
+          "operation": "Shranjevanje naslova strani",
           "deniedEffect": "Sprememba naslova ni bila sprejeta; shranjeni naslov ostaja v veljavi.",
           "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba shranjena.",
-          "stateCheckAction": "Ponovno naložite stran in preverite trenutni naslov."
+          "stateCheckAction": "Znova naložite stran in preverite trenutni naslov."
         }
       }
     },
@@ -391,25 +391,25 @@
         "operation": "Nalaganje analitike strani",
         "deniedEffect": "Analitika ni bila naložena in podatki strani niso bili spremenjeni.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutne analitike.",
-        "stateCheckAction": "Ponovno naložite analitiko, preden oblikujete sklepe."
+        "stateCheckAction": "Znova naložite analitiko, preden oblikujete sklepe."
       },
       "policyUpdate": {
         "operation": "Shranjevanje pravilnika analitike",
         "deniedEffect": "Novi pravilnik analitike ni bil sprejet.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil pravilnik shranjen.",
-        "stateCheckAction": "Ponovno naložite pravilnik in ga primerjajte, preden poskusite znova."
+        "stateCheckAction": "Znova naložite pravilnik in ga primerjajte, preden poskusite znova."
       },
       "preferencesRead": {
         "operation": "Nalaganje nastavitev analitike",
         "deniedEffect": "Nastavitve analitike niso bile naložene, shranjene nastavitve pa niso bile spremenjene.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnih nastavitev analitike.",
-        "stateCheckAction": "Ponovno naložite nastavitve, preden jih urejate."
+        "stateCheckAction": "Znova naložite nastavitve, preden jih urejate."
       },
       "preferencesUpdate": {
         "operation": "Shranjevanje nastavitev analitike",
         "deniedEffect": "Nove nastavitve niso bile sprejete.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali so bile nastavitve shranjene.",
-        "stateCheckAction": "Ponovno naložite nastavitve in jih primerjajte, preden poskusite znova."
+        "stateCheckAction": "Znova naložite nastavitve in jih primerjajte, preden poskusite znova."
       }
     },
     "pageMutation": {
@@ -417,50 +417,50 @@
         "operation": "Varno shranjevanje spremembe brez povezave",
         "deniedEffect": "Sprememba ni bila shranjena na tej napravi.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba shranjena na tej napravi ali na strežniku.",
-        "stateCheckAction": "Kopirajte urejeno vsebino, nato ponovno naložite stran in primerjajte shranjeno stanje."
+        "stateCheckAction": "Kopirajte urejeno vsebino, nato znova naložite stran in primerjajte shranjeno stanje."
       },
       "legacy": {
         "operation": "Migracija sprememb brez povezave",
         "deniedEffect": "Starejše spremembe brez povezave ostajajo tam, kjer so bile shranjene, in niso bile poslane.",
         "uncertainEffect": "Leafen ni mogel potrditi, katere starejše spremembe brez povezave so bile migrirane.",
-        "stateCheckAction": "Pustite ta zavihek odprt in ponovno naložite stran, preden znova urejate."
+        "stateCheckAction": "Pustite ta zavihek odprt in znova naložite stran, preden znova urejate."
       },
       "refresh": {
         "operation": "Ponovno nalaganje obnovljenih sprememb",
         "deniedEffect": "Obnovljene spremembe niso bile prikazane in shranjeni podatki niso bili zamenjani.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnega stanja strani po obnovitvi.",
-        "stateCheckAction": "Ponovno naložite stran, preden znova urejate."
+        "stateCheckAction": "Znova naložite stran, preden znova urejate."
       },
       "replay": {
         "operation": "Pošiljanje sprememb brez povezave",
-        "deniedEffect": "Čakajoča sprememba ostaja nepotrjena; strežnik je ni potrdil.",
+        "deniedEffect": "Sprememba ostaja v čakalni vrsti; strežnik je ni potrdil.",
         "uncertainEffect": "Leafen ni mogel potrditi, katere čakajoče spremembe so dosegle strežnik.",
         "stateCheckAction": "Pustite ta zavihek odprt, znova vzpostavite povezavo in osvežite stran, preden znova urejate."
       }
     },
     "publicContent": {
       "search": {
-        "operation": "Iskanje po javnem spletišču",
+        "operation": "Iskanje po javnem spletnem mestu",
         "deniedEffect": "Rezultati iskanja niso bili naloženi in objavljena vsebina ni bila spremenjena.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnih rezultatov iskanja.",
-        "stateCheckAction": "Preverite stanje spletišča, preden znova iščete."
+        "stateCheckAction": "Preverite stanje spletnega mesta, preden znova iščete."
       },
       "sharedPage": {
-        "operation": "Nalaganje skupne strani",
-        "deniedEffect": "Skupna stran ni bila naložena in objavljena vsebina ni bila spremenjena.",
-        "uncertainEffect": "Leafen ni mogel potrditi trenutne skupne strani.",
+        "operation": "Nalaganje deljene strani",
+        "deniedEffect": "Deljena stran ni bila naložena in objavljena vsebina ni bila spremenjena.",
+        "uncertainEffect": "Leafen ni mogel potrditi trenutne deljene strani.",
         "stateCheckAction": "Preverite povezavo za deljenje, preden poskusite znova."
       },
       "site": {
-        "operation": "Nalaganje javnega spletišča",
-        "deniedEffect": "Javno spletišče ni bilo naloženo in objavljena vsebina ni bila spremenjena.",
-        "uncertainEffect": "Leafen ni mogel potrditi trenutnega javnega spletišča.",
-        "stateCheckAction": "Preverite naslov spletišča, preden poskusite znova."
+        "operation": "Nalaganje javnega spletnega mesta",
+        "deniedEffect": "Javno spletno mesto ni bilo naloženo in objavljena vsebina ni bila spremenjena.",
+        "uncertainEffect": "Leafen ni mogel potrditi trenutnega javnega spletnega mesta.",
+        "stateCheckAction": "Preverite naslov spletnega mesta, preden poskusite znova."
       }
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Obnovi prijavo v obrazec",
+        "operation": "Obnovitev prijave v obrazec",
         "deniedEffect": "Obrazec za člane ni bil odprt in noben odgovor ni bil oddan.",
         "uncertainEffect": "Leafenu ni uspelo potrditi trenutnega stanja prijave za ta obrazec.",
         "stateCheckAction": "Osvežite obrazec in se znova prijavite."
@@ -480,8 +480,8 @@
       "optionsRead": {
         "operation": "Nalaganje možnosti obrazca",
         "deniedEffect": "Zahtevane možnosti niso bile naložene in osnutek odgovora ni bil oddan.",
-        "uncertainEffect": "Leafen ni mogel potrditi trenutnih izbir.",
-        "stateCheckAction": "Znova naložite izbire, preden pošljete obrazec."
+        "uncertainEffect": "Leafen ni mogel potrditi trenutnih možnosti.",
+        "stateCheckAction": "Znova naložite možnosti, preden pošljete obrazec."
       },
       "responseSubmit": {
         "operation": "Oddaja odgovora obrazca",
@@ -533,16 +533,16 @@
       },
       "member": {
         "add": {
-          "operation": "Dodaj člana delovnega prostora",
+          "operation": "Dodajanje člana delovnega prostora",
           "deniedEffect": "Član ni bil dodan in nič ni bilo spremenjeno.",
           "uncertainEffect": "Leafen ni mogel potrditi, ali je bil član delovnega prostora dodan.",
-          "stateCheckAction": "Pred ponovnim poskusom znova naložite člane, dejavnost in revizijsko zgodovino."
+          "stateCheckAction": "Pred ponovnim poskusom znova naložite člane, dejavnost in revizijski dnevnik."
         },
         "revoke": {
-          "operation": "Odstrani člana delovnega prostora",
+          "operation": "Odstranjevanje člana delovnega prostora",
           "deniedEffect": "Član ni bil odstranjen in nič ni bilo spremenjeno.",
           "uncertainEffect": "Leafen ni mogel potrditi, ali je bil član delovnega prostora odstranjen.",
-          "stateCheckAction": "Pred ponovnim poskusom znova naložite člane, dejavnost in revizijsko zgodovino."
+          "stateCheckAction": "Pred ponovnim poskusom znova naložite člane, dejavnost in revizijski dnevnik."
         }
       },
       "settings": {
@@ -550,49 +550,49 @@
           "operation": "Shranjevanje nastavitev delovnega prostora",
           "deniedEffect": "Sprememba nastavitev ni bila shranjena; prejšnje nastavitve ostajajo v veljavi.",
           "uncertainEffect": "Leafen ni mogel potrditi, ali so bile nastavitve delovnega prostora shranjene.",
-          "stateCheckAction": "Pred ponovnim poskusom znova naložite nastavitve delovnega prostora, dejavnost in revizijsko zgodovino."
+          "stateCheckAction": "Pred ponovnim poskusom znova naložite nastavitve delovnega prostora, dejavnost in revizijski dnevnik."
         }
       }
     },
     "workspaceExport": {
       "cancel": {
-        "operation": "Prekliči izvoz delovnega prostora",
+        "operation": "Preklic izvoza delovnega prostora",
         "deniedEffect": "Izvoz ni bil preklican in morda še vedno poteka.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil izvoz preklican.",
         "stateCheckAction": "Pred ponovnim preklicem osvežite stanje izvoza."
       },
       "download": {
-        "operation": "Prenesi izvoz delovnega prostora",
+        "operation": "Prenos izvoza delovnega prostora",
         "deniedEffect": "Arhiv ni bil prenesen; izvoz na strežniku ni bil spremenjen.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil prenos arhiva dokončan.",
         "stateCheckAction": "Pred ponovnim prenosom preverite seznam prenosov."
       },
       "job": {
-        "operation": "Izvozi delovni prostor",
+        "operation": "Izvoz delovnega prostora",
         "deniedEffect": "Arhiv ni bil ustvarjen; izvorni delovni prostor ni bil spremenjen.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je arhiv za to opravilo uporaben.",
         "stateCheckAction": "Zaženite nadomestni izvoz iz trenutnega delovnega prostora."
       },
       "poll": {
-        "operation": "Počakaj na izvoz delovnega prostora",
+        "operation": "Čakanje na izvoz delovnega prostora",
         "deniedEffect": "Najnovejše stanje izvoza ni bilo naloženo; opravilo izvoza ni bilo spremenjeno.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnega stanja izvoza.",
         "stateCheckAction": "Preden izvedete drugo dejanje, osvežite stanje izvoza."
       },
       "retry": {
-        "operation": "Ponovi izvoz delovnega prostora",
+        "operation": "Ponovni poskus izvoza delovnega prostora",
         "deniedEffect": "Ponovni poskus ni bil sprejet; obstoječe opravilo izvoza ni bilo spremenjeno.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil ponovni poskus sprejet.",
         "stateCheckAction": "Osvežite stanje izvoza, preden znova poskusite."
       },
       "start": {
-        "operation": "Začni izvoz delovnega prostora",
+        "operation": "Začetek izvoza delovnega prostora",
         "deniedEffect": "Novo opravilo izvoza ni bilo sprejeto; delovni prostor ni bil spremenjen.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bilo opravilo izvoza sprejeto.",
         "stateCheckAction": "Osvežite najnovejše stanje izvoza, preden začnete z drugim opravilom."
       },
       "status": {
-        "operation": "Naloži stanje izvoza delovnega prostora",
+        "operation": "Nalaganje stanja izvoza delovnega prostora",
         "deniedEffect": "Najnovejše stanje izvoza ni bilo naloženo; opravilo izvoza ni bilo spremenjeno.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnega stanja izvoza.",
         "stateCheckAction": "Znova naložite pogovorno okno za izvoz, preden izvedete drugo dejanje."
@@ -600,25 +600,25 @@
     },
     "workspaceImport": {
       "cancel": {
-        "operation": "Prekliči uvoz",
+        "operation": "Preklic uvoza",
         "deniedEffect": "Uvoz ni bil preklican in morda še vedno poteka.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil uvoz preklican.",
         "stateCheckAction": "Osvežite stanje uvoza, preden znova prekličete."
       },
       "job": {
-        "operation": "Uvozi datoteko",
+        "operation": "Uvoz datoteke",
         "deniedEffect": "Nobena stran ni bila ustvarjena; delno uvožena vsebina je bila odstranjena.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je za ta uvoz na voljo uporabna stran.",
         "stateCheckAction": "Obdržite diagnostično referenco in začnite nov uvoz iz izvorne datoteke."
       },
       "start": {
-        "operation": "Začni uvoz",
+        "operation": "Začetek uvoza",
         "deniedEffect": "Nov uvoz ni bil sprejet in nobena stran ni bila ustvarjena.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bil uvoz sprejet.",
         "stateCheckAction": "Poskusite znova z isto datoteko, ne da bi jo spremenili, da se bo Leafen lahko znova povezal z isto zahtevo."
       },
       "status": {
-        "operation": "Naloži stanje uvoza",
+        "operation": "Nalaganje stanja uvoza",
         "deniedEffect": "Najnovejše stanje uvoza ni bilo naloženo; opravilo uvoza ni bilo spremenjeno.",
         "uncertainEffect": "Leafen ni mogel potrditi trenutnega stanja uvoza.",
         "stateCheckAction": "Znova odprite pogovorno okno za uvoz, da se znova povežete s shranjenim opravilom, preden izvedete drugo dejanje."
@@ -632,10 +632,10 @@
         "stateCheckAction": "Znova se povežite in osvežite seznam ključev za dostop, preden kaj spremenite."
       },
       "update": {
-        "operation": "Upravljanje pristopnih ključev",
-        "deniedEffect": "Strežnik ni spremenil shranjenih pristopnih ključev.",
-        "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba pristopnega ključa dokončana.",
-        "stateCheckAction": "Osvežite seznam pristopnih ključev, preden poskusite znova. Če je bil nov ključ ustvarjen, vendar tukaj ni shranjen, preverite upravitelja ključev naprave."
+        "operation": "Upravljanje ključev za dostop",
+        "deniedEffect": "Strežnik ni spremenil shranjenih ključev za dostop.",
+        "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba ključa za dostop dokončana.",
+        "stateCheckAction": "Osvežite seznam ključev za dostop, preden poskusite znova. Če je bil nov ključ ustvarjen, vendar tukaj ni shranjen, preverite upravitelja ključev naprave."
       }
     },
     "administratorOutwardConnections": {
@@ -657,13 +657,13 @@
         "operation": "Nalaganje komercialne licence",
         "deniedEffect": "Komercialna licenca ni bila naložena; nič ni bilo spremenjeno.",
         "uncertainEffect": "Leafen ni mogel potrditi, katero licenčno datoteko ima ta strežnik.",
-        "stateCheckAction": "Ponovno naložite licenco, preden jo spremenite."
+        "stateCheckAction": "Znova naložite licenco, preden jo spremenite."
       },
       "save": {
         "operation": "Dodajanje, zamenjava, odstranjevanje ali preverjanje licenčne datoteke",
         "deniedEffect": "Licenčna datoteka je ostala nespremenjena.",
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba shranjena.",
-        "stateCheckAction": "Ponovno naložite licenco, da pred ponovnim poskusom vidite, katera datoteka je v veljavi."
+        "stateCheckAction": "Znova naložite licenco, da pred ponovnim poskusom vidite, katera datoteka je v veljavi."
       }
     }
   },
@@ -673,7 +673,7 @@
     "code": "Koda je napačna ali je bila že uporabljena.",
     "codeNext": "Vnesite kodo, ki jo zdaj prikazuje vaša aplikacija za preverjanje pristnosti.",
     "twoStepUnreadable": "Ta strežnik zdaj ne more preverjati kod za dvostopenjsko preverjanje: njegov ključ za nastavitve manjka ali pa ni tisti, s katerim so bile shranjene.",
-    "twoStepUnreadableNext": "Prijavite se z obnovitveno kodo ali sporočite skrbniku strežnika — ukaz leafen lost-settings-key na strežniku pove, kaj storiti.",
+    "twoStepUnreadableNext": "Prijavite se s kodo za obnovitev ali sporočite skrbniku strežnika – ukaz leafen lost-settings-key na strežniku pove, kaj storiti.",
     "recoveryCode": "Koda za obnovitev je napačna ali je bila že uporabljena.",
     "recoveryCodeNext": "Vnesite kodo za obnovitev, ki je še niste uporabili.",
     "accountDeactivated": "Skrbnik strežnika je onemogočil ta račun.",
@@ -681,7 +681,7 @@
     "organizationSSO": "Ta organizacija dovoljuje prijavo samo prek enotne prijave (SSO).",
     "organizationSSONext": "Namesto tega se prijavite s službenim računom.",
     "organizationPasswordTwoStep": "Vaša organizacija zahteva prijavo z geslom in dvostopenjskim preverjanjem, ne s kodo naprave.",
-    "organizationPasswordTwoStepNext": "Prijavite se z e-pošto in geslom; če gesla nimate, prosite administratorja za enkratno geslo.",
+    "organizationPasswordTwoStepNext": "Prijavite se z e-pošto in geslom; če gesla nimate, prosite skrbnika za enkratno geslo.",
     "deviceCode": "Koda je napačna, je bila že uporabljena, je potekla ali pa je bilo okno, ki jo je prikazovalo, zaprto.",
     "deviceCodeNext": "Pridobite novo kodo in jo znova vnesite.",
     "setupCode": "Koda za nastavitev ni pravilna.",
@@ -689,9 +689,11 @@
     "setupCodeMissing": "Vnesite kodo za nastavitev.",
     "setupCodeMissingNext": "Če odprete povezavo za nastavitev, ki jo je izpisal strežnik, se koda vnese; deluje tudi koda, s katero je bil strežnik zagnan.",
     "sessionCapacity": "Ta račun je dosegel omejitev števila naprav.",
-    "sessionCapacityNext": "Odjavite napravo, ki je ne uporabljate več (Nastavitve → Račun → Naprave), in poskusite znova.",
+    "sessionCapacityNext": "V napravi, v kateri je ta račun še prijavljen, pod Nastavitve → Račun → Naprave odjavite tisto, ki je ne uporabljate več, in poskusite znova.",
     "signInEnded": "Ta zahteva za prijavo se je končala: potekel je čas ali je bila koda prevečkrat napačna.",
     "signInEndedNext": "Znova se prijavite z e-pošto in geslom.",
+    "loginEnded": "Prijava ni bila dokončana: trajala je predolgo ali pa je bila že uporabljena.",
+    "loginEndedNext": "Znova se prijavite od začetka.",
     "emailNotVerified": "E-pošta tega računa še ni potrjena.",
     "emailNotVerifiedNext": "Odprite povezavo v e-pošti, ki ste jo prejeli ob registraciji, in se nato prijavite.",
     "registrationFailed": "Računa ni bilo mogoče ustvariti.",
@@ -701,20 +703,20 @@
     "reference": "Referenca"
   },
   "meanings": {
-    "addressNotLeafen": "Ta naslov zdaj ne vodi do Leafna: na njem se je odzvalo nekaj drugega.",
+    "addressNotLeafen": "Ta naslov zdaj ne vodi do Leafena: na njem se je odzvalo nekaj drugega.",
     "temporaryAddressAskNew": "To je začasen naslov, ki se spremeni vsakič, ko se Leafen znova zažene. Vnesite novega, ki vam ga da skrbnik, v vrstico na vrhu, da boste tam nadaljevali.",
     "askLeafenAddressNow": "Preverite naslov; če se je naslov programa Leafen spremenil, vnesite novega v vrstico na vrhu, da boste tam nadaljevali.",
-    "safeRetryAtLeafenAddress": "Nič ni prišlo do Leafna, zato lahko to varno ponovite na Leafenovem naslovu.",
+    "safeRetryAtLeafenAddress": "Nič ni prišlo do Leafena, zato lahko to varno ponovite na Leafenovem naslovu.",
     "samlAccountCreationOff": "Ta organizacija ob prijavi s službenim računom ne ustvarja novih računov.",
     "samlAccountCreationOffNext": "Prosite skrbnika svoje organizacije, da vas povabi.",
     "samlRetryAfterInvite": "Znova se prijavite, ko prejmete povabilo.",
     "samlIdentityDenied": "Ta e-poštni naslov ne more uporabljati prijave s službenim računom te organizacije.",
     "samlIdentityDeniedNext": "Prosite skrbnika svoje organizacije, da preveri e-poštno domeno in vaše članstvo.",
-    "samlRetryAfterAdministrator": "Znova se prijavite, ko bo administrator preveril.",
+    "samlRetryAfterAdministrator": "Znova se prijavite, ko bo skrbnik preveril.",
     "samlResponseInvalid": "Odgovora na prijavo s službenim računom ni bilo mogoče preveriti.",
-    "samlResponseInvalidNext": "Znova začnite s prijavo. Če se to ponavlja, prosite administratorja svoje organizacije, naj preveri nastavitve SAML.",
-    "samlConfigurationInvalid": "Nastavitve prijave v podjetje te organizacije vsebujejo vrednost, ki je ni mogoče uporabiti.",
-    "samlSettingsCheckNext": "Prosite skrbnika vaše organizacije, naj preveri nastavitve prijave v podjetje.",
+    "samlResponseInvalidNext": "Znova začnite s prijavo. Če se to ponavlja, prosite skrbnika svoje organizacije, naj preveri nastavitve SAML.",
+    "samlConfigurationInvalid": "Nastavitve prijave s službenim računom te organizacije vsebujejo vrednost, ki je ni mogoče uporabiti.",
+    "samlSettingsCheckNext": "Prosite skrbnika svoje organizacije, naj preveri nastavitve prijave s službenim računom.",
     "accountAlreadyExistsForEmailAddress": "Za ta e-poštni naslov že obstaja račun.",
     "accountEmailCouldNotAdmittedFor": "E-poštnega sporočila o računu ni bilo mogoče poslati.",
     "administratorSettingsDoNotMeetServer": "Nastavitve skrbnika ne izpolnjujejo zahtev strežnika.",
@@ -725,7 +727,7 @@
     "anotherServerOperationTemporarilyLockedDlp": "Drugo strežniško opravilo je začasno zaklenilo shrambo pravilnika DLP.",
     "anotherServerOperationTemporarilyLockedFile": "Drugo strežniško opravilo je začasno zaklenilo shrambo datotek.",
     "anotherServerOperationTemporarilyLockedPage": "Drugo strežniško opravilo je začasno zaklenilo shrambo vsebine strani.",
-    "anotherServerOperationTemporarilyLockedProduct": "Drugo strežniško opravilo je začasno zaklenilo shrambo izdelka.",
+    "anotherServerOperationTemporarilyLockedProduct": "Drugo strežniško opravilo je začasno zaklenilo shrambo Leafena.",
     "askOrganizationAdministratorToAllow": "Prosite skrbnika organizacije ali lastnika ekipnega prostora, da to dovoli.",
     "askServerAdministratorCheckEmailDelivery": "Prosite skrbnika strežnika, da preveri dostavo e-pošte, nato poskusite znova.",
     "backupArtifactNotCompleteYet": "Datoteka varnostne kopije še ni dokončana.",
@@ -751,8 +753,8 @@
     "doNotResumeFailedJobStart": "Ne nadaljujte neuspešnega opravila; namesto tega začnite nov izvoz.",
     "doNotRetryBeforeLoadingLatest": "Ne poskušajte znova, preden naložite najnovejše nastavitve strežnika.",
     "doNotRetryDirectRequestUnchanged": "Ne poskušajte tega nalaganja znova brez sprememb; uporabite nadaljevalno nalaganje.",
-    "doNotRetryDirectRequestUnchanged2": "Ne poskušajte tega nalaganja znova brez sprememb; uporabite nadaljevalno nalaganje arhiva.",
-    "doNotRetrySetupRequestSign": "Te zahteve za nastavitev ne poskušajte znova; prijavite se z obstoječim administratorskim računom.",
+    "doNotRetryDirectRequestUnchanged2": "Ne poskušajte tega nalaganja znova brez sprememb; uporabite nalaganje arhiva z možnostjo nadaljevanja.",
+    "doNotRetrySetupRequestSign": "Te zahteve za nastavitev ne poskušajte znova; prijavite se z obstoječim skrbniškim računom.",
     "doNotReuseInvalidArtifactCreate": "Ne uporabite znova neveljavne datoteke varnostne kopije; ustvarite novo varnostno kopijo.",
     "doNotReuseLinkNewAction": "Te povezave ne uporabljajte znova; varno je začeti novo dejanje.",
     "emailOrPasswordDidNotMatch": "E-poštni naslov ali geslo se ne ujemata.",
@@ -776,23 +778,26 @@
     "noNewSignInSessionCreated": "Nova prijavna seja ni bila ustvarjena in obstoječe seje niso bile spremenjene.",
     "notKnownWhetherRetryingSafeUntil": "Dokler trenutno stanje ni preverjeno, ni znano, ali je ponovni poskus varen.",
     "organizationStorageAuthorityInconsistent": "Zapis o uporabi shrambe organizacije je nedosleden.",
-    "organizationDlpBlocksOperation": "Pravilnik vaše organizacije o preprečevanju izgube podatkov to preprečuje.",
+    "organizationDlpBlocksOperation": "Pravilnik vaše organizacije o preprečevanju izgube podatkov to blokira.",
     "takeOutTermOrAskAboutDlp": "Odstranite morebitni občutljivi izraz in poskusite znova ali pa vprašajte skrbnika organizacije, če niste prepričani.",
-    "organizationSettingsDoNotAllowOperation": "Nastavitve vaše organizacije ali timskega prostora tega ne dovoljujejo.",
+    "organizationSettingsDoNotAllowOperation": "Nastavitve vaše organizacije ali ekipnega prostora tega ne dovoljujejo.",
     "organizationStorageLimitWouldExceeded": "Omejitev shrambe organizacije bi bila presežena.",
     "serverDiskAlmostFull": "Disk strežnika je skoraj poln.",
     "askServerAdministratorToFreeSpace": "Skrbnika strežnika prosite, naj sprosti prostor; ko bo dovolj prostora, bo spet delovalo.",
     "safeRetryOnceServerHasRoom": "Ko bo na strežniku dovolj prostora, lahko isto stvar varno poskusite znova.",
+    "serverStoppedInThisStep": "Strežnik se je med tem korakom trikrat ustavil, najverjetneje zaradi pomanjkanja pomnilnika.",
+    "askServerAdministratorForMoreMemory": "Prosite skrbnika strežnika, naj mu dodeli več pomnilnika; ko ga bo imel dovolj, bo postopek uspel.",
+    "safeRetryOnceServerHasMoreMemory": "Ko bo strežnik imel več pomnilnika, lahko isto varno poskusite znova.",
     "serverDiskTooSmall": "Disk strežnika je premajhen, da bi to shranil.",
     "askServerAdministratorForLargerDisk": "Prosite skrbnika strežnika za večji disk.",
     "freeServerDiskOrMoveDataFolder": "Sprostite prostor na njegovem disku ali premaknite mapo s podatki na večji disk; ko bo prostor, bo spet delovalo.",
     "moveDataFolderToLargerDisk": "Premaknite mapo s podatki na večji disk.",
     "railwayVolumeAlmostFull": "Volumen Railway na strežniku je skoraj poln.",
     "railwayVolumeTooSmall": "Volumen Railway na strežniku je premajhen, da bi to shranil.",
-    "growRailwayVolume": "V projektu Railway odprite volumen, pritrjen na storitev, in izberite Live Resize. Volumni se povečajo v načrtih Hobby in Pro; volumen v načrtu Trial ali Free ostane pri 0,5 GB.",
+    "growRailwayVolume": "V projektu Railway odprite volumen, pritrjen na storitev, in izberite Live Resize. Volumne je mogoče povečati v paketih Hobby in Pro; v paketu Trial ali Free volumen ostane pri 0,5 GB.",
     "storedFilesDiskAway": "Disk, na katerem ta strežnik hrani datoteke, ni povezan.",
     "askServerAdministratorToConnectDisk": "Prosite skrbnika strežnika, naj ga poveže; ko bo znova povezan, bo spet delovalo.",
-    "connectStoredFilesDisk": "Ponovno povežite disk (mapa »storage« v podatkovni mapi strežnika); ko bo znova povezan, bo spet delovalo.",
+    "connectStoredFilesDisk": "Znova povežite disk (mapa »storage« v podatkovni mapi strežnika); ko bo povezan, bo spet delovalo.",
     "readDoesNotChangeSavedData": "To branje ne spremeni shranjenih podatkov, zato je ponovni poskus varen.",
     "reloadCurrentBackupBeforeChoosingAnother": "Znova naložite trenutno varnostno kopijo, preden izberete drugo dejanje.",
     "reloadCurrentBackupStateBeforeContinuing": "Znova naložite trenutno stanje varnostne kopije, preden nadaljujete.",
@@ -812,11 +817,11 @@
     "retrySameContentChangeNow": "Enako spremembo vsebine poskusite znova zdaj.",
     "changeTooLargeForOneChange": "To je preveliko, da bi spremenili naenkrat. Ena sprememba lahko obsega do 64 MB, vključno z besedilom.",
     "pageKeepsWhatItHadBefore": "Stran je takšna, kot je bila prej.",
-    "makeTheChangeInParts": "Spremembo izvedite po delih: najprej po delih izbrišite bloke znotraj velikega preklopa ali razdelka, dolgo besedilo pa prilepite po delih.",
-    "sameSizeIsRefusedAgain": "Ista velikost je znova zavrnjena; ko je enkrat razdeljena, je varno poskusiti znova.",
-    "linkCannotBeKeptHere": "Ta sprememba poveže stran ali blok, ki ju tukaj ni mogoče povezati.",
+    "makeTheChangeInParts": "Spremembo izvedite po delih: najprej po delih izbrišite bloke znotraj velikega zložljivega bloka ali razdelka, dolgo besedilo pa prilepite po delih.",
+    "sameSizeIsRefusedAgain": "Enako velika sprememba bo znova zavrnjena; ko jo razdelite, lahko varno poskusite znova.",
+    "linkCannotBeKeptHere": "Ta sprememba dodaja povezavo do strani ali bloka, ki ga tukaj ni mogoče povezati.",
     "chooseAnotherPageOrRefresh": "Izberite drugo stran ali osvežite stran in poskusite znova.",
-    "sameLinkIsRefusedAgain": "Povezovanje istega elementa je znova zavrnjeno.",
+    "sameLinkIsRefusedAgain": "Ponovno povezovanje istega elementa bo spet zavrnjeno.",
     "retrySameDomainVerificationAfterDns": "Ko se storitev za preverjanje DNS obnovi, znova poskusite z istim preverjanjem domene.",
     "retrySameFileOperationAfterOther": "Ko se drugi strežniški postopek konča, znova poskusite z istim postopkom z datoteko.",
     "retrySameFileOperationAfterServer": "Ko se strežniška shramba obnovi, znova poskusite z istim postopkom z datoteko.",
@@ -842,7 +847,7 @@
     "safeRetrySameFileOperationAfter3": "Ko se začasna zaklenitev odpravi, lahko varno znova poskusite z istim postopkom z datoteko.",
     "safeRetrySameFormOperationAfter": "Ko se shramba obnovi, lahko varno znova poskusite z istim postopkom z obrazcem.",
     "safeRetrySameFormOperationAfter2": "Ko se začasna zaklenitev odpravi, lahko varno znova poskusite isti postopek z obrazcem.",
-    "safeRetrySameOperationAfterStorage": "Ko se shramba obnovi, lahko varno znova poskusite isto operacijo.",
+    "safeRetrySameOperationAfterStorage": "Ko se shramba obnovi, lahko varno znova poskusite isti postopek.",
     "safeRetrySameOperationAfterTemporary": "Ko se začasna zaklenitev odpravi, lahko varno znova poskusite isti postopek.",
     "safeRetrySameSettingsAfterSecret": "Ko se shramba skrivnosti obnovi, lahko varno znova poskusite iste nastavitve.",
     "safeRetrySameSettingsSaveAfter": "Ko popravite neveljavne vrednosti, lahko varno znova poskusite shraniti iste nastavitve.",
@@ -853,7 +858,7 @@
     "safeTryAgainAfterCorrectingDetails": "Ko popravite podatke, lahko varno znova poskusite.",
     "safeTryAgainAfterCorrectingInput": "Ko popravite vnos, lahko varno znova poskusite.",
     "safeTryAgainAfterWait": "Po čakanju lahko varno znova poskusite.",
-    "serverTakesNoChangesNow": "Ta strežnik ne more doseči mesta za varnostno kopijo, zato trenutno ne sprejema sprememb.",
+    "serverTakesNoChangesNow": "Ta strežnik ne more doseči mesta varnostnih kopij, zato trenutno ne sprejema sprememb.",
     "serverDataMovedElsewhere": "Podatki tega strežnika so se preselili na drug strežnik.",
     "doItOnNewServer": "To storite na novem strežniku.",
     "serverDataMovedNoRetry": "Če tukaj znova poskusite, se ne bo shranilo.",
@@ -883,7 +888,7 @@
     "signInOrAccountActionLink": "Povezava za prijavo ali dejanje v računu ni več veljavna.",
     "signInWithAuthorizedAccountOr": "Prijavite se z avtoriziranim računom ali prosite skrbnika za dostop.",
     "signInWithExistingAdministratorAccount": "Prijavite se z obstoječim skrbniškim računom.",
-    "signInWithServerAdministratorAccount": "Prijavite se z računom strežniškega skrbnika ali prosite drugega skrbnika za dostop.",
+    "signInWithServerAdministratorAccount": "Prijavite se z računom skrbnika strežnika ali prosite drugega skrbnika za dostop.",
     "startAccountActionAgainGetNew": "Znova začnite dejanje z računom, da prejmete novo povezavo.",
     "startReplacementExportFromLatestWorkspace": "Zaženite nadomestni izvoz iz najnovejšega delovnega prostora.",
     "storedBackupDidNotMatchVerified": "Shranjena varnostna kopija se ni ujemala s preverjeno datoteko.",
@@ -892,11 +897,11 @@
     "tooManyRequestsMadeSoOperation": "Preveč je bilo zahtev, zato je to dejanje začasno omejeno.",
     "tooManyWrongProofs": "Preverjanje vaše identitete je prevečkrat spodletelo, zato je za nekaj časa zaustavljeno.",
     "tryAgainAfterServerStorageRecovers": "Poskusite znova, ko se strežniška shramba obnovi.",
-    "tryAgainInHours_one": "Poskusite znova čez približno eno uro.",
+    "tryAgainInHours_one": "Poskusite znova čez približno {{count}} uro.",
     "tryAgainInHours_two": "Poskusite znova čez približno {{count}} uri.",
     "tryAgainInHours_few": "Poskusite znova čez približno {{count}} ure.",
     "tryAgainInHours_other": "Poskusite znova čez približno {{count}} ur.",
-    "tryAgainInMinutes_one": "Poskusite znova čez približno eno minuto.",
+    "tryAgainInMinutes_one": "Poskusite znova čez približno {{count}} minuto.",
     "tryAgainInMinutes_two": "Poskusite znova čez približno {{count}} minuti.",
     "tryAgainInMinutes_few": "Poskusite znova čez približno {{count}} minute.",
     "tryAgainInMinutes_other": "Poskusite znova čez približno {{count}} minut.",
@@ -917,14 +922,14 @@
     "unlockPageThenTryAgain": "Odklenite stran zase ali za vse v meniju strani, nato poskusite znova.",
     "safeToRetryAfterUnlocking": "Po odklepu strani lahko varno poskusite znova.",
     "databaseIsLocked": "Zbirka podatkov je zaklenjena, zato njenih lastnosti in pogledov ni mogoče spreminjati.",
-    "unlockDatabaseThenTryAgain": "Odklenite zbirko podatkov zase ali za vse s klikom na gumb „Zaklenjeno“, nato poskusite znova.",
+    "unlockDatabaseThenTryAgain": "Odklenite zbirko podatkov zase ali za vse s klikom na gumb »Zaklenjeno«, nato poskusite znova.",
     "databaseEditorsCanUnlock": "Zbirko podatkov lahko odklene samo nekdo, ki jo lahko ureja.",
     "safeToRetryAfterDatabaseUnlocked": "Ko je zbirka podatkov odklenjena, lahko varno poskusite znova.",
     "rowMoveNeedsFullAccess": "Premikanje zahteva polni dostop do tega elementa in pravico do urejanja na ciljnem mestu.",
-    "askFullAccessHolderToMoveIt": "Prosite nekoga s polnim dostopom, da ga premakne, ali izberite mesto, ki ga lahko urejate.",
+    "askFullAccessHolderToMoveIt": "Prosite nekoga s polnim dostopom, naj jo premakne, ali izberite mesto, ki ga lahko urejate.",
     "rowMoveRefusedUntilAccess": "Premikanje bo znova zavrnjeno, dokler ne boste imeli tega dostopa.",
     "otherWorkspaceCantMoveOrLink": "Elementov med delovnimi prostori ni mogoče premikati ali povezovati.",
-    "makeItAnewInThatWorkspace": "Ustvarite ga v tem delovnem prostoru in prekopirajte njegovo vsebino. Cela stran se tja premakne ali prekopira iz »Premakni v« z izbiro delovnega prostora.",
+    "makeItAnewInThatWorkspace": "Ustvarite ga v tistem delovnem prostoru in prekopirajte njegovo vsebino. Cela stran se tja premakne ali prekopira iz »Premakni v« z izbiro delovnega prostora.",
     "otherWorkspaceRefusedAgain": "Ponovni poskus je zavrnjen iz istega razloga.",
     "destinationReadOnly": "Ciljna stran omogoča samo ogled in komentiranje, zato je ni mogoče urejati.",
     "chooseEditablePlaceOrAskEdit": "Izberite mesto, ki ga lahko urejate, ali zaprosite za dostop za urejanje te strani.",
@@ -947,19 +952,19 @@
     "askNewServerAboutMoveSize": "Delovni prostor ostane tukaj tak, kot je bil. Vprašajte tistega, ki upravlja novi strežnik, koliko lahko tam sprejme ena zahteva.",
     "sameMoveStopsAgain": "Če isti delovni prostor preselite znova, se ustavi pri istem koraku.",
     "importFileDoesNotFitFormat": "Datoteka ne ustreza obliki, ki jo bere Leafen, zato ni bilo uvoženo nič.",
-    "exportFileAgainToImport": "Datoteko znova izvozite iz mesta, kjer je bila ustvarjena, nato pa jo uvozite.",
+    "exportFileAgainToImport": "Datoteko znova izvozite tam, kjer je bila ustvarjena, nato pa jo uvozite.",
     "sameFileRefusedAgain": "Ponovni uvoz iste datoteke ne bo uspel.",
     "pageBusyWithAnotherChange": "Ta stran je zaradi druge spremembe zasedena, zato je za trenutek ni mogoče urejati.",
     "tryAgainOnceThatChangeIsDone": "Poskusite znova, ko bo ta sprememba končana.",
     "importPageInTrash": "Stran, v katero naj bi se uvozilo, je v smeteh, zato ni bilo uvoženo nič.",
     "restorePageThenImportAgain": "Obnovite stran iz smeti in nato znova uvozite.",
-    "importPageDeletedForGood": "Stran, v katero naj bi se uvozilo, je bila dokončno izbrisana, zato ni bilo uvoženo nič.",
+    "importPageDeletedForGood": "Stran, v katero naj bi se uvozilo, je bila trajno izbrisana, zato ni bilo uvoženo nič.",
     "ownerBringsDeletedPageBack": "V 30 dneh jo lahko lastnik delovnega prostora obnovi v razdelku Varnost → Hramba podatkov; nato jo obnovite iz smeti in znova uvozite.",
     "importAgainOnceRestored": "Če poskusite znova, uvoz ne bo uspel, dokler stran ne bo obnovljena.",
     "pageInTrashCantChange": "Strani v smeteh ni mogoče spreminjati, dokler ni obnovljena.",
     "restorePageThenTryAgain": "Obnovite stran iz smeti in poskusite znova.",
     "tryAgainOnceRestored": "Če poskusite znova, ne bo uspelo, dokler stran ne bo obnovljena.",
-    "databaseItemInTrashCantChange": "Elementa podatkovne baze v smeteh ni mogoče spremeniti, dokler ni obnovljen.",
+    "databaseItemInTrashCantChange": "Elementa zbirke podatkov v smeteh ni mogoče spremeniti, dokler ni obnovljen.",
     "restoreDatabaseItemThenTryAgain": "Element obnovite iz smeti, nato poskusite znova.",
     "lockChangedSince": "Stran je bila medtem drugje zaklenjena ali odklenjena, zato sprememba zaklepa od tukaj ni bila uveljavljena.",
     "archiveChangedSince": "Stran je bila medtem drugje arhivirana ali vrnjena iz arhiva, zato sprememba od tukaj ni bila uveljavljena.",
@@ -967,6 +972,9 @@
     "trashChangedSince": "Stran je bila medtem drugje premaknjena v smeti ali obnovljena, zato sprememba od tukaj ni bila uveljavljena.",
     "viewChangedSince": "Ta pogled je bil medtem drugje izbrisan ali pa je bila enaka nastavitev spremenjena, zato sprememba od tukaj ni bila uveljavljena.",
     "databaseItemGoneSince": "Ta element zbirke podatkov je bil medtem drugje dokončno izbrisan ali vam ni več dostopen, zato sprememba od tukaj ni bila uveljavljena.",
+    "blockKindKept": "Blok, ki ga prikazujejo sinhronizirane kopije ali ki vsebuje datoteko ali zbirko podatkov, bi kot druga vrsta bloka izgubil to vsebino, zato je ostal nespremenjen.",
+    "addBlockBelowInstead": "Če tam potrebujete besedilo, pod njim dodajte nov blok.",
+    "sameTurnIsRefusedAgain": "Vnovični poskus z istim blokom tega ne bo spremenil.",
     "changeAgainAsItStands": "Preverite, kako je zdaj, in ga po želji znova spremenite.",
     "tryAgainAsItStands": "Varno ga je znova spremeniti glede na trenutno stanje.",
     "tryAgainOnceDatabaseItemRestored": "Ponovni poskus ne bo uspel, dokler element ni obnovljen.",

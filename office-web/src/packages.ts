@@ -25,3 +25,8 @@ export const hangulBase = () => packageBase("/office/engine/info?for=hwp");
 /** Where a package's files are for a file published to the web, named by its token, whoever reads it; null where it can't be read so. */
 export const publishedBase = (pack: "office" | "hwp", token: string, ask: (path: string) => Promise<Response>) =>
   packageBase(`/office/engine/info?for=${pack}&published=${encodeURIComponent(token)}`, ask);
+
+/** An Office file as its engine is to read it (the package's date-pictures.js), or null where that is as it is. */
+export const forEngine = (base: string, kind: string, bytes: Uint8Array) =>
+  (import(/* @vite-ignore */ `${base}date-pictures.js`) as Promise<{ forEngine: (kind: string, bytes: Uint8Array) => Promise<Uint8Array | null> }>)
+    .then((made) => made.forEngine(kind, bytes)).catch(() => null);

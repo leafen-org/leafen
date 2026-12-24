@@ -12,17 +12,40 @@ import (
 // back to a database it left finds its two-way relations as their other
 // sides kept them: moved back, the row's own side of a two-way relation
 // names the rows again. Its one-way
-// relations, which no other side keeps, stay behind with the database it left.
+// relations, which no other side keeps, wait for it with the database it left,
+// and so do its parent and its dependencies (database_row_page_move_kept.go).
+
+// databaseRowPlaceRelation is what a place relation says of a row: the item it
+// is under, the items under it, or a link to other rows — what blocks it and
+// what it blocks, a wiki's Parent page and Sub-pages.
+type databaseRowPlaceRelation int
+
+const (
+	databaseRowPlaceParent databaseRowPlaceRelation = iota + 1
+	databaseRowPlaceSubitems
+	databaseRowPlaceLink
+)
 
 // databaseRowPlaceRelations are the relations of a data source that a row's
 // place in it makes rather than its values: Parent item and Sub-items (a
 // wiki's Parent page and Sub-pages), which follow the rows' nesting, and
 // Blocked by and Blocking, which follow its dependency edges. A move lets
-// these go, as it takes the row out of its parent and its edges.
-func databaseRowPlaceRelations(app core.App, dataSourceID string) (map[string]struct{}, error) {
-	place := map[string]struct{}{}
-	for _, pair := range []databaseSubitemPair{databaseSubitemPairIDs(dataSourceID), wikiSubpagePairIDs(dataSourceID)} {
-		place[pair.Parent], place[pair.Children] = struct{}{}, struct{}{}
+// these go, as it takes the row out of its parent and its edges. Each is told
+// by what it says of the row.
+func databaseRowPlaceRelations(app core.App, dataSourceID string) (map[string]databaseRowPlaceRelation, error) {
+	place := map[string]databaseRowPlaceRelation{}
+	pages := wikiSubpagePairIDs(dataSourceID)
+	place[pages.Parent], place[pages.Children] = databaseRowPlaceLink, databaseRowPlaceLink
+	// The pair rows nest by is the one the sub-item settings name, an imported
+	// database's or one chosen through the API under IDs of its own.
+	nesting, err := loadDatabaseSubitemPairs(app, []string{dataSourceID})
+	if err != nil {
+		return nil, err
+	}
+	for _, pair := range []databaseSubitemPair{databaseSubitemPairIDs(dataSourceID), nesting[dataSourceID]} {
+		if pair.Parent != "" {
+			place[pair.Parent], place[pair.Children] = databaseRowPlaceParent, databaseRowPlaceSubitems
+		}
 	}
 	bindings := []struct {
 		Predecessor string `db:"predecessor_property_id"`
@@ -35,7 +58,7 @@ func databaseRowPlaceRelations(app core.App, dataSourceID string) (map[string]st
 		return nil, err
 	}
 	for _, binding := range bindings {
-		place[binding.Predecessor], place[binding.Successor] = struct{}{}, struct{}{}
+		place[binding.Predecessor], place[binding.Successor] = databaseRowPlaceLink, databaseRowPlaceLink
 	}
 	return place, nil
 }

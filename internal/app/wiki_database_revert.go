@@ -34,7 +34,7 @@ func (p *pocketBaseYgoPersistence) revertWikiDatabaseWindow(
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_row_trash}} AS [[deleting]]
 				WHERE [[deleting]].[[row_id]] = [[row]].[[id]] AND [[deleting]].[[deleting]] = 1)
 		ORDER BY [[row]].[[position]], [[row]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"sourceId": sourceID, "limit": maxWikiMutationItemsPerTurn}).Column(&rows); err != nil {
+	`).Bind(dbx.Params{"sourceId": sourceID, "limit": wikiReversionSteps.next(maxWikiMutationItemsPerTurn)}).Column(&rows); err != nil {
 		return err
 	}
 	if len(rows) == 0 {
@@ -54,12 +54,14 @@ func (p *pocketBaseYgoPersistence) revertWikiDatabaseWindow(
 	digest := sha256.Sum256([]byte("wiki-revert\x00" + job.ID + "\x00" + strings.Join(rows, "\x00")))
 	authorities := []databaseRowPageAuthority{}
 	pairWork := []databaseRelationPairWork{}
+	began := time.Now()
 	_, err := p.applyContentGraphMutationContext(ctx, job.ActorID, job.TargetPageID,
 		graphMutationInput{MutationID: "wiki-revert:" + job.ID + ":" + rows[0]},
 		contentGraphMutationHooks{
-			Authorize:                wikiJobAuthorization(job),
+			Authorize:                wikiStepAuthorization(job, &began),
 			SuppressAutomationEvents: true,
 			SuppressNotifications:    true,
+			LeafenOwn:                job.LeafenOwn,
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 				return hex.EncodeToString(digest[:]), nil
 			},
@@ -157,6 +159,9 @@ func (p *pocketBaseYgoPersistence) revertWikiDatabaseWindow(
 				return rescheduleWikiMutation(txApp, job.ID, job.Phase)
 			},
 		})
+	if err == nil {
+		wikiReversionSteps.took(len(authorities), time.Since(began))
+	}
 	return err
 }
 
@@ -180,7 +185,7 @@ func turnWikiRowIntoPage(app core.App, authority databaseRowPageAuthority, wikiP
 		UPDATE {{leafen_pages}}
 		SET [[data_source_id]] = '', [[parent_id]] = {:parentId}, [[in_trash]] = {:inTrash},
 			[[trashed_at]] = {:trashedAt}, [[archived_at]] = {:archivedAt}, [[archived_by]] = {:archivedBy},
-			[[updated]] = {:now}, [[title_spans]] = {:titleSpans}
+			[[updated]] = {:now}, [[title_spans]] = {:titleSpans}, ` + pageLookDefaultsSQL + `
 		WHERE [[id]] = {:id} AND [[data_source_id]] = {:sourceId}
 	`).Bind(dbx.Params{
 		"id": authority.RowID, "sourceId": authority.DataSourceID, "parentId": parentID,
@@ -211,6 +216,7 @@ func (p *pocketBaseYgoPersistence) removeWikiDatabase(
 		contentGraphMutationHooks{
 			Authorize:  wikiJobAuthorization(job),
 			RemoveWiki: true,
+			LeafenOwn:  job.LeafenOwn,
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 				return hex.EncodeToString(digest[:]), nil
 			},

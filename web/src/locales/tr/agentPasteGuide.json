@@ -24,14 +24,14 @@
     "agentGreeting": "Neye yardımcı olabilirim?",
     "writeHint": "Mesaj yazın",
     "paste": "Yapıştır",
-    "pasted": "Kendini Leafen'ime bağla.",
+    "pasted": "Kendinizi Leafen'ime bağlayın.",
     "agentBegins": "Leafen'e bağlanacağım.",
     "agentAsks": "Leafen'i ekleyebilir miyim?",
     "allow": "İzin ver",
     "allowed": "İzin verildi",
     "agentConnected": "Leafen'e bağlandı."
   },
-  "shows": "Metni bir ajana yapıştırdığınızda bağlantı böyle kurulur.",
+  "shows": "Metni bir ajana yapıştırdığınızda bağlantı böyle kurulur",
   "tried": "Claude uygulaması (Code sekmesi), Claude Code ve Codex ile denendi.",
   "chatOnly": {
     "otherWays": "Yalnızca sohbet eden bir uygulama kendini bağlayamaz: <way>“{{ways}}”</way> seçeneğinden bağlayın.",

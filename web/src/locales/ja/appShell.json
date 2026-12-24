@@ -6,9 +6,9 @@
     "trash": "ゴミ箱",
     "settings": "設定",
     "apps": "ページプラグイン",
-    "people": "ユーザー",
+    "people": "メンバー",
     "noAccess": "アクセス権限のないページ",
-    "notFound": "ページが見つかりません"
+    "notFound": "見つからないページ"
   },
   "developerBar": {
     "label": "開発者バー",

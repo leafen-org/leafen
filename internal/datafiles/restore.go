@@ -31,6 +31,10 @@ func StageRestore(ctx context.Context, dataDir, service, copy string) (string, i
 	if err != nil {
 		return "", 0, err
 	}
+	// What one stopped as it was written to left beside it is that copy's alone.
+	if err := DropStagedRestore(dataDir, file); err != nil {
+		return "", 0, err
+	}
 	staged := stagedRestore(dataDir, file)
 	if err := copyWhole(copy, staged); err != nil {
 		return "", 0, errors.Join(err, removeIfThere(staged))
@@ -38,10 +42,60 @@ func StageRestore(ctx context.Context, dataDir, service, copy string) (string, i
 	return staged, version, nil
 }
 
+// Staying is what a service hears of the restore as it is asked what stays
+// (File.Stays).
+type Staying struct {
+	// Later says the copy is no backup but a replica being taken over, whose
+	// server may have gone on since: the last that was set stays.
+	Later bool
+	// Alone says the service's data comes back by itself, the rest of the
+	// server's staying where it is.
+	Alone bool
+	// Noted reads the lines of a kind the server's audit log in place has about
+	// apps, the oldest first: what is left to go by where the service's own file
+	// can't be read. None where there is no log to read, or it is damaged too.
+	Noted func(ctx context.Context, kind string) ([]Noted, error)
+}
+
+// Noted is one of those lines: the app by the id its maker gave it, its names
+// by language, and how it stood before and after (account.Administered).
+type Noted struct {
+	App      string
+	Names    map[string]string
+	From, To string
+	At       time.Time
+}
+
+// Stay has the copy of a service's file at coming, which is about to take the
+// file's place in the data folder, hold what a restore doesn't take back
+// (File.Stays): who manages each app, say, is as it was right before the
+// restore. It is written into the copy before anything is switched, so that a
+// restore cut off at any step brings in a copy that has it, or none; done
+// again, it leaves the same. Neither file is open meanwhile. An error is a
+// restore that isn't to go on.
+func Stay(ctx context.Context, dataDir string, file File, coming string, staying Staying) error {
+	if file.Stays == nil {
+		return nil
+	}
+	if _, err := os.Stat(coming); errors.Is(err, os.ErrNotExist) {
+		return nil // the backup is from before the service kept any
+	} else if err != nil {
+		return err
+	}
+	if err := file.Stays(ctx, filepath.Join(dataDir, file.Name), coming, staying); err != nil {
+		return fmt.Errorf("what of %s's data stays as it is now couldn't be kept: %w", file.Service, err)
+	}
+	return syncWhole(coming)
+}
+
 // DropStagedRestore takes away a copy StageRestore left that is never
 // switched in: a restore given up, or stopped before its switch.
 func DropStagedRestore(dataDir string, file File) error {
-	return removeIfThere(stagedRestore(dataDir, file))
+	failures := []error{}
+	for _, suffix := range append([]string{""}, sidecars...) {
+		failures = append(failures, removeIfThere(stagedRestore(dataDir, file)+suffix))
+	}
+	return errors.Join(failures...)
 }
 
 func stagedRestore(dataDir string, file File) string {

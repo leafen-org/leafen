@@ -29,9 +29,10 @@ func authorizeReferencedProductFileRead(app core.App, principalID, workspaceID, 
 }
 
 // authorizeReferencedProductFileReadAt finds a page showing the file that the
-// person may read; wide, for a workspace's member (product_file_member_read.
-// go), its pages' history, trash and templates count too. A page in the trash
-// still shows its files to whoever can open it.
+// person may read, or one whose versions, which name it, they may read;
+// wide, for a workspace's member (product_file_member_read.go), its trash and
+// templates count too. A page in the trash still shows its files to whoever
+// can open it.
 func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID, fileID string, wide bool) (workspaceAuthorization, error) {
 	if _, err := authorizeWorkspaceReader(app, principalID, workspaceID); err != nil {
 		return workspaceAuthorization{}, err
@@ -61,10 +62,11 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 		if err != nil {
 			return workspaceAuthorization{}, err
 		}
-		deniedPages := map[string]bool{}
+		deniedPages, closedHistories := map[string]bool{}, map[string]bool{}
 		for _, reference := range rows {
 			pageID := referencedProductFileReadPage(reference, wide)
-			if pageID == "" || deniedPages[pageID] {
+			history := reference.Kind == productFileReferenceOwnerPageHistory
+			if pageID == "" || deniedPages[pageID] || history && closedHistories[pageID] {
 				continue
 			}
 			if reference.Kind == productFileReferenceOwnerComment {
@@ -81,6 +83,19 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 			}
 			if err != nil {
 				return workspaceAuthorization{}, err
+			}
+			// What a page's versions hold opens to whoever may read them
+			// (page_history_contents_access.go), not to its every reader.
+			if history && authorization.AccessRole < pageAccessRoleComment {
+				closedHistories[pageID] = true
+				continue
+			}
+			if reference.Kind == productFileReferenceOwnerDatabaseProperty {
+				if shown, err := recordPropertyShown(app, principalID, reference.OwnerID); err != nil {
+					return workspaceAuthorization{}, err
+				} else if !shown {
+					continue
+				}
 			}
 			if authorization.Workspace.WorkspaceID == workspaceID {
 				return authorization.Workspace, nil
@@ -124,12 +139,18 @@ func authorizeReferencedFilePage(app core.App, principalID, pageID string) (page
 
 func referencedProductFileReadPage(reference readableProductFileReference, wide bool) string {
 	switch reference.Kind {
-	case productFileReferenceOwnerBlockTrash, productFileReferenceOwnerPageHistory, productFileReferenceOwnerTemplate:
+	case productFileReferenceOwnerBlockTrash, productFileReferenceOwnerTemplate:
 		if wide {
 			return reference.PageID
 		}
+	case productFileReferenceOwnerPageHistory:
+		// To one who may read the page's versions alone, a guest too. A file
+		// they only name (productFileReferenceOwnerPageHistoryNamed) opens to
+		// nobody by it.
+		return reference.PageID
 	case productFileReferenceOwnerBlock, productFileReferenceOwnerPageIcon, productFileReferenceOwnerPageCover,
-		productFileReferenceOwnerDataSourceIcon, productFileReferenceOwnerDataSourceCover:
+		productFileReferenceOwnerDataSourceIcon, productFileReferenceOwnerDataSourceCover,
+		productFileReferenceOwnerDatabaseView, productFileReferenceOwnerDatabaseProperty:
 		return reference.PageID
 	case productFileReferenceOwnerRow, productFileReferenceOwnerDatabaseRowPageIcon:
 		return reference.OwnerID

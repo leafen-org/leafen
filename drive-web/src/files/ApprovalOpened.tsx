@@ -1,18 +1,22 @@
-// One approval in its pane, as the original's: how it stands and by when,
-// a reviewer's answer, whom it waits for, and what was said and done. What is
-// asked before an answer, a due time or a cancelling is a card over it; those
-// added, or put in another's place, are picked on a page of the pane.
-import { useState } from "react";
+// One approval in its pane: how it stands and by when, a reviewer's answer,
+// whom it waits for, and what was said and done. What is asked before an
+// answer, a due time or a cancelling is a card over it; those added, or put in
+// another's place, are picked on a page of the pane.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { giveWordsBack } from "@leafen/shared-web/wordsBack";
 import { useDialogKeyboard } from "../dialogs/dialogKeyboard";
-import type { Approval, DriveUser } from "../api";
+import { ApiError, type Approval, type DriveFile, type DriveUser } from "../api";
+import type { Asked } from "./approvalBand";
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { Field, MessageField, PickButton, useEscape } from "../share/parts";
 import { keyOf, PeopleField, type Chip } from "../share/PeopleField";
 import { useDrive } from "../state";
+import { ApprovalAccess } from "./ApprovalAccess";
 import { DueButton, named, numbered, Reviewer, stepped, toneOf, writtenDue } from "./approvalParts";
+import { listed, namesTogether } from "../i18n/joined";
 
 export type Act = "approve" | "decline" | "cancel" | "comment" | "reassign" | "due";
 /** The places in the pane's head before its title and after it. */
@@ -21,26 +25,38 @@ type Asking = { kind: "approve" | "decline" | "cancel" | "dueGone" } | { kind: "
 
 const answered = { APPROVED: "APPROVE", DECLINED: "DECLINE" } as const;
 
-export function ApprovalOpened({ approval, writer, head, onBack, onNew, onAct }: {
-  approval: Approval; writer: boolean; head: Head; onBack: () => void; /** A new request, where one may be made now. */ onNew?: () => void;
-  /** Whether it was done. */ onAct: (method: Act, message?: string, more?: object) => Promise<boolean>;
+export function ApprovalOpened({ file, approval, writer, head, onBack, onNew, onAct, asked }: {
+  file: DriveFile; approval: Approval; writer: boolean; head: Head; onBack: () => void; /** A new request, where one may be made now. */ onNew?: () => void;
+  /** The answer asked first, as the band over the file opens it here with its own. */ asked?: Asked | null;
+  /** Whether it was done, or the refusal of reviewers who can't comment on the file. */ onAct: (method: Act, message?: string, more?: object) => Promise<boolean | ApiError>;
 }) {
   const { about } = useDrive();
   const [asking, setAsking] = useState<Asking | null>(null);
   const [replacing, setReplacing] = useState<DriveUser | "new" | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => void (asked?.kind && setAsking({ kind: asked.kind })), [asked]);
   const running = approval.status === "IN_PROGRESS";
   const isMe = (person: DriveUser) => person.me || person.permissionId === about.user.permissionId;
   const mine = approval.reviewerResponses.find(({ reviewer }) => isMe(reviewer));
   const may = running && (writer || approval.initiator.me);
+  // Reviewers added who can't comment on the file, as the request asks of them: how they will, before they are asked.
+  const [shut, setShut] = useState<{ chips: Chip[]; message: string; more: object } | null>(null);
   const run = async (method: Act, words = "", more: object = {}) => {
     setBusy(true);
     const done = await onAct(method, words, more);
     setBusy(false);
     setAsking(null);
     setReplacing(null);
-    return done;
+    return done === true;
+  };
+  const reassign = async (chips: Chip[], message: string, more: object, without = false) => {
+    setBusy(true);
+    const done = await onAct("reassign", message, without ? { ...more, leafenWithoutAccess: true } : more);
+    setBusy(false);
+    if (done instanceof ApiError) return setShut({ chips: chips.filter((chip) => done.about.includes(keyOf(chip))), message, more });
+    setShut(null);
+    if (done) setReplacing(null);
   };
   const lead = (back: () => void) => head.lead && createPortal(
     <button className="icon-button small" aria-label={t("share.back")} onClick={back}><Icon name="back" size={20} /></button>, head.lead);
@@ -52,9 +68,12 @@ export function ApprovalOpened({ approval, writer, head, onBack, onNew, onAct }:
           title={t(replacing === "new" ? "approval.add" : "approval.replace")} most={replacing === "new" ? undefined : 1} busy={busy} onClose={() => setReplacing(null)}
           onPick={(chips, message) => {
             const added = chips.map((chip) => ({ addedReviewerEmail: keyOf(chip) }));
-            void run("reassign", message, replacing === "new" ? { addReviewers: added } : { replaceReviewers: [{ ...added[0], removedReviewerEmail: replacing.permissionId }] });
+            void reassign(chips, message, replacing === "new" ? { addReviewers: added } : { replaceReviewers: [{ ...added[0], removedReviewerEmail: replacing.permissionId }] });
           }}
         />
+        {shut && (
+          <ApprovalAccess file={file} people={shut.chips} busy={busy} onBack={() => setShut(null)} onSend={(without) => reassign(shut.chips, shut.message, shut.more, without)} />
+        )}
       </>
     );
   }
@@ -147,19 +166,20 @@ export function ApprovalOpened({ approval, writer, head, onBack, onNew, onAct }:
 /** A step of the approval: who took it and what it was, when, and under them what came with it. */
 function Step({ entry }: { entry: Approval["log"][number] }) {
   const response = entry.kind === "APPROVE" ? "APPROVED" : entry.kind === "DECLINE" ? "DECLINED" : null;
-  const names = (entry.reviewers ?? []).map(named).join(", ");
+  const names = (entry.reviewers ?? []).map(named);
   // Asked before whom it asked was kept, a request says only that it was made.
-  const did = entry.kind === "START" && !names ? "approval.title" : entry.kind === "COMMENT" ? null : (`approval.did.${entry.kind}` as MessageKey);
+  const did = (entry.kind === "COMMENT" ? null : `approval.told.${entry.kind === "START" && !names.length ? "ASKED" : entry.kind}`) as MessageKey | null;
   return (
     <li>
       <div className="approval-step">
         <Reviewer person={entry.user} response={response} />
         <div>
-          <span><b>{named(entry.user)}</b> {did && <span className={response ? toneOf(response) : undefined}>{t(did, { names, count: entry.reviewers?.length ?? 1 })}</span>}</span>
+          <span>{did ? sentencePlaces({ who: <b>{named(entry.user)}</b> }, (at) => t(did, { names: namesTogether(names), count: entry.reviewers?.length ?? 1, ...at }),
+            (said) => <span className={response ? toneOf(response) : undefined}>{said}</span>) : <b>{named(entry.user)}</b>}</span>
           <span className="share-under">{stepped(entry.time)}</span>
         </div>
       </div>
-      {(entry.kind === "ADD" || entry.kind === "REASSIGN") && names && <p>{names}</p>}
+      {(entry.kind === "ADD" || entry.kind === "REASSIGN") && names.length > 0 && <p>{listed(names)}</p>}
       {entry.dueTime && (
         <p className={entry.kind === "DUE_GONE" ? "approval-when gone" : "approval-when"}>
           <span><Icon name="clock" size={14} /> {t("approval.dueTitle")}</span> <span>{writtenDue(entry.dueTime, ", ")}</span>
@@ -170,7 +190,7 @@ function Step({ entry }: { entry: Approval["log"][number] }) {
   );
 }
 
-/** What is asked before something is done with the approval, with a message where the original takes one. */
+/** What is asked before something is done with the approval, with a message where it takes one. */
 function AskCard({ asking, busy, onYes, onNo }: { asking: Asking; busy: boolean; onYes: (message: string) => void; onNo: () => void }) {
   const [message, setMessage] = useState("");
   useEscape(onNo);
@@ -178,7 +198,7 @@ function AskCard({ asking, busy, onYes, onNo }: { asking: Asking; busy: boolean;
   const { kind } = asking;
   const dated = kind === "due" || kind === "dueGone";
   const title = t(`approval.ask.${kind}` as MessageKey);
-  const words = { approve: "approval.approve", decline: "approval.decline", due: "approval.dueAdd", dueGone: "approval.dueDelete", cancel: "dialog.ok" } as const;
+  const words = { approve: "approval.approve", decline: "approval.decline", due: "approval.dueAdd", dueGone: "approval.dueDelete", cancel: "approval.cancel" } as const;
   return (
     <>
       <div className="scrim clear" onMouseDown={onNo} />

@@ -56,7 +56,7 @@ func viewMCPDatabaseVersion(
 		if err != nil {
 			return err
 		}
-		ids, sources, err := mcpVersionRowIDs(txApp, authority.PrincipalID, state, at)
+		ids, sources, err := mcpVersionRowIDs(txApp, authority.PrincipalID, state, &pageHistoryThen{PageID: target.PageID, Cursor: versionCursor, At: at})
 		if err != nil {
 			return err
 		}
@@ -157,19 +157,15 @@ func readMCPVersionDatabase(app core.App, authority mcpAuthority, target mcpHist
 			state.Name = held.Source.Title
 		}
 	}
-	// A linked database is named as the data source it shows.
-	if database.Inline && len(database.SourceIDs) == 0 {
-		if members, err := loadMCPDatabaseContainerMemberships(app, database.ContainerID); err == nil && len(members) > 0 { // dropped read: names only; unread, the database goes by its own name
-			state.Name = ""
-			_, _ = queryRow(app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
-				Bind(dbx.Params{"id": members[0].DataSourceID}), &state.Name) // dropped read: words only; unread, it goes unnamed
-		}
+	databases, err := state.withoutClosed(app, authority, database, materialized.Databases)
+	if err != nil {
+		return mcpVersionDatabaseState{}, err
 	}
 	order, err := mcpDatabaseTabOrder(app, database.ContainerID)
 	if err != nil {
 		return mcpVersionDatabaseState{}, err
 	}
-	for sourceID, held := range materialized.Databases {
+	for sourceID, held := range databases {
 		_, own := state.source(sourceID)
 		for _, view := range held.Views {
 			if view.ContainerID != database.ContainerID && (!own || view.ContainerID != "") {
@@ -323,7 +319,7 @@ func (state mcpVersionDatabaseState) viewState(app core.App, authority mcpAuthor
 		}
 		_, properties = mcpVersionPropertiesOf(current)
 	}
-	config, err := mcpFetchedViewConfig(app, authority.PrincipalID, view.notionMCPDataSourceView, view.DataSourceID, properties)
+	config, err := mcpFetchedViewConfig(app, authority, view.notionMCPDataSourceView, view.DataSourceID, properties, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -378,22 +374,24 @@ func (state mcpVersionDatabaseState) configuration(app core.App, authority mcpAu
 	})
 }
 
-// mcpVersionRowIDs are the rows a database's own data sources held at a
-// time that the reader may see, in their order: read in that order from the
-// row index, their creation time after (+), as a version's preview reads
-// them (page_history_database_preview.go).
-func mcpVersionRowIDs(app core.App, principalID string, state mcpVersionDatabaseState, at int64) ([]string, map[string]string, error) {
+// mcpVersionRowIDs are the rows a database's own data sources held then that
+// the reader may see, in their order, as a version's preview reads them.
+func mcpVersionRowIDs(app core.App, principalID string, state mcpVersionDatabaseState, then *pageHistoryThen) ([]string, map[string]string, error) {
 	ids, sources := []string{}, map[string]string{}
 	for _, source := range state.Sources {
+		held, err := then.rowsOf(app, source.ID)
+		if err != nil {
+			return nil, nil, err
+		}
 		listed := []string{}
 		if err := app.DB().NewQuery(`
 			SELECT [[row]].[[id]] FROM {{leafen_database_rows}} AS [[row]]
 			LEFT JOIN {{leafen_database_row_trash}} AS [[trash]] ON [[trash]].[[row_id]] = [[row]].[[id]]
-			WHERE ` + databaseSourceRowsSQL("[[row]]", "{:sourceId}") + ` AND +[[row]].[[created]] <= {:at}
-				AND ([[trash]].[[row_id]] IS NULL OR [[trash]].[[trashed_at]] > {:at})
+			WHERE ` + databaseSourceRowsSQL("[[row]]", "{:sourceId}") + ` AND ` + pageHistoryRowMadeThenSQL("[[row]]") + `
+				AND NOT ` + pageHistoryRowInTrashThenSQL("[[trash]]") + `
 				AND NOT ` + databaseRowAwayAtSQL("[[row]].[[id]]") + `
 			ORDER BY [[row]].[[position]], [[row]].[[id]]
-		`).Bind(dbx.Params{"sourceId": source.ID, "at": at}).Column(&listed); err != nil {
+		`).Bind(held.params(dbx.Params{"sourceId": source.ID})).Column(&listed); err != nil {
 			return nil, nil, err
 		}
 		for _, id := range listed {

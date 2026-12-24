@@ -28,8 +28,9 @@ export async function mayGive(fileId: string): Promise<Pick<FileCapabilities, "c
 }
 
 /** Puts a file in the gallery, or a copy of it: everyone in the organization may open it from then on. */
-export async function submitTemplate(fileId: string, categoryId: string, copy: boolean): Promise<void> {
-  await answer(await fetchSignedIn(root, json("POST", { fileId, categoryId, copy } satisfies TemplateChange)));
+/** Puts a file in the gallery, or a copy of it, named `name` where one is written for it. */
+export async function submitTemplate(fileId: string, categoryId: string, copy: boolean, name?: string): Promise<void> {
+  await answer(await fetchSignedIn(root, json("POST", { fileId, categoryId, copy, ...(copy && name && { name }) } satisfies TemplateChange)));
 }
 
 export async function updateTemplate(fileId: string, change: Pick<TemplateChange, "categoryId" | "status">): Promise<void> {

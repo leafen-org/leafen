@@ -121,6 +121,8 @@ func (p *pocketBaseYgoPersistence) runOperationTransaction(asked, stop context.C
 		defer interruptWriteStatementsOn(p.app, stop)()
 		// The pair work it records is its mutation's to wait for (database_relation_pair_settle.go).
 		defer holdDatabaseRelationPairSettlement(txApp, asked)()
+		// A run asked for reads related rows ahead of it (database_row_closure_ahead.go).
+		defer holdDatabaseClosureAhead(txApp, asked)()
 		// It holds the room: a page change it makes settles once it lets go (page_metadata_settle.go).
 		defer holdRoomTransaction(txApp)()
 		return write(txApp)

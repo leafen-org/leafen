@@ -1,7 +1,7 @@
 {
   "title": "Hálózati proxy",
-  "serverMeta": "A proxy, amelyet ez a szerver a kimenő kérésekhez használ: hivatkozás-előnézetek, webhookok, importálás és csatlakoztatott szolgáltatások.",
-  "computerMeta": "A proxy, amelyet a számítógépen futó Leafen a kimenő kapcsolatokhoz használ: az alkalmazás és a saját szervere.",
+  "serverMeta": "A proxy, amelyet ez a szerver a kimenő kérésekhez használ: linkelőnézetek, webhookok, importálás és csatlakoztatott szolgáltatások.",
+  "computerMeta": "A proxy, amelyet az ezen a számítógépen futó Leafen a kimenő kapcsolatokhoz használ: az alkalmazás és a saját szervere.",
   "inForce": {
     "system": "A rendszer proxyját használja: {{address}}.",
     "environment": "A környezetben beállított proxyt (HTTPS_PROXY) használja: {{address}}.",
@@ -11,15 +11,15 @@
     "none": "Közvetlenül csatlakozik; a rendszer nem ad meg proxyt."
   },
   "unfollowed": {
-    "autoconfig": "A rendszer automatikus konfigurációs szkriptet (PAC) használ, amelyet a Leafen ezen verziója nem olvas. Ha a kimenő kérések meghiúsulnak, itt adja meg a proxy címét.",
-    "socks": "A rendszer SOCKS-proxyt ad meg, amelyet a Leafen nem használ. Ha a kimenő kérések meghiúsulnak, itt adja meg egy HTTP-proxy címét."
+    "autoconfig": "A rendszer automatikus konfigurációs szkriptet (PAC) használ, amelyet a Leafen ezen verziója nem olvas. Ha a kimenő kérések meghiúsulnak, add meg itt a proxy címét.",
+    "socks": "A rendszer SOCKS-proxyt ad meg, amelyet a Leafen nem használ. Ha a kimenő kérések meghiúsulnak, add meg itt egy HTTP-proxy címét."
   },
   "mode": "Proxy",
   "system": "Rendszerbeállítások követése",
   "manual": "Kézi beállítás",
   "address": "Cím",
   "noProxy": "Közvetlen elérés",
-  "username": "Felhasználónév (opcionális)",
+  "username": "Felhasználónév (nem kötelező)",
   "password": "Jelszó",
   "unchanged": "Változatlan",
   "clearPassword": "Jelszó elfelejtése",

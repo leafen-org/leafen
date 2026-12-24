@@ -87,7 +87,9 @@ func suggestionBodyInTrash(app core.App, authorization commentAuthorization) (bo
 }
 
 // refuseSuggestionBody refuses suggestion work on a body in Trash, or under
-// a page in Trash, or locked for the person.
+// a page in Trash, or locked for the person, or whose content is being
+// replaced: a suggestion made, accepted or rejected then would go with the
+// text it is in (page_replacing_refusal.go).
 func refuseSuggestionBody(app core.App, authorization commentAuthorization, actorID string) error {
 	if trashed, err := suggestionBodyInTrash(app, authorization); err != nil {
 		return err
@@ -101,7 +103,7 @@ func refuseSuggestionBody(app core.App, authorization commentAuthorization, acto
 	if locked {
 		return pageLockedError()
 	}
-	return nil
+	return refuseWhileWorkspaceMarkdownReplaces(app, authorization.Target.ID, "")
 }
 
 // checkSuggestionBlock checks that a suggestion's block is a text block on

@@ -7,7 +7,7 @@
   "toolbar": {
     "today": "오늘",
     "previousWeek": "이전 주",
-    "previousMonth": "지난 달",
+    "previousMonth": "이전 달",
     "nextWeek": "다음 주",
     "nextMonth": "다음 달"
   },
@@ -23,8 +23,8 @@
     "dateDefaultName": "날짜"
   },
   "phone": {
-    "previousDay": "이전 날짜로 이동",
-    "nextDay": "다음 날짜로 이동",
+    "previousDay": "이전 날로 이동",
+    "nextDay": "다음 날로 이동",
     "newItem": "새 항목"
   }
 }

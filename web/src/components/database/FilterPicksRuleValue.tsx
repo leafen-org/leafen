@@ -26,10 +26,13 @@ import ownStyles from "./FilterPicksRuleValue.module.css";
  * list open, closes the list; ⌘, Ctrl or ⇧ leaves it to the browser. The rest
  * of the button opens and closes the list.
  */
-export function FilterPicksRuleValue({ label, leads, picks, value, pages, maker, onChange }: {
+export function FilterPicksRuleValue({ label, leads, picks, others, empty, value, pages, maker, onChange }: {
   label: string;
   leads: readonly FilterPick[];
   picks: readonly FilterPick[];
+  others?: readonly FilterPick[];
+  /** There is none to offer (useFilterPages). */
+  empty?: boolean;
   /** Pages, found where words start; people anywhere in a name. */
   pages?: boolean;
   maker?: FilterPageMaker | null;
@@ -46,7 +49,7 @@ export function FilterPicksRuleValue({ label, leads, picks, value, pages, maker,
     : null, [open], undefined, { kind: "menu", restoreFocus: false, onEscape: () => { setOpen(false); buttonRef.current?.focus({ preventScroll: true }); },
     onOutsidePress: () => setOpen(false), inside: () => [buttonRef.current] });
   const all = useMemo(() => [...leads, ...picks], [leads, picks]);
-  const named = useChosenPicks(all, chosenFilterPicks(value));
+  const named = useChosenPicks(all, chosenFilterPicks(value), others);
   useEffect(() => { if (open) panelRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true }); }, [open]);
   // A button of its own, not a <button>: a chosen page in it is a link.
   const key = (event: KeyboardEvent<HTMLSpanElement>) => {
@@ -90,7 +93,7 @@ export function FilterPicksRuleValue({ label, leads, picks, value, pages, maker,
       {open && createPortal(
         <div ref={panelRef} className={`${styles.popover} ${styles.rulePopover}`} data-filter-rule-options-list=""
           style={{ position: "fixed", ...popoverPlacementStyle(place) }}>
-          <FilterPicks label={labels.filterValueFor(label)} leads={leads} picks={picks} value={value} pages={pages} maker={maker}
+          <FilterPicks label={labels.filterValueFor(label)} leads={leads} picks={picks} others={others} empty={empty} value={value} pages={pages} maker={maker}
             placeholder={pages ? labels.sheetSearchPages : labels.sheetSearchPeople} onChange={onChange} onCleared={() => setOpen(false)} />
         </div>, document.body,
       )}

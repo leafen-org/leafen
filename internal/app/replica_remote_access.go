@@ -115,9 +115,9 @@ func remoteAccessHeldBack(app core.App) bool {
 }
 
 // becomeMoved keeps that this server's data went elsewhere: it sends and
-// takes no more changes.
-func (runner *replicationRunner) becomeMoved(moved errReplicaMoved) {
-	fence := replicaFence{MovedTo: moved.origin, At: time.Now().UnixMilli()}
+// takes no more changes; handed is that all it held had been sent by then.
+func (runner *replicationRunner) becomeMoved(moved errReplicaMoved, handed bool) {
+	fence := replicaFence{MovedTo: moved.origin, At: time.Now().UnixMilli(), Handed: handed}
 	if err := writeRestoreFile(runner.app.DataDir(), replicaFencedName, fence); err != nil {
 		runner.app.Logger().Error("replica: couldn't keep that the server moved", "error", err)
 	}

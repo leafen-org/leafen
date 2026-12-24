@@ -31,7 +31,7 @@ func loadWorkspaceExportScopedCommentWindow(
 	}
 	return queryWorkspaceExportStage(app, `
 		SELECT 'comment' AS [[kind]],
-			'14:' || [[items]].[[created_at]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'14:' || json_array([[items]].[[created_at]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportCommentPayloadSQL+` AS [[payload]]
 		FROM {{leafen_comments}} AS [[items]]
 		JOIN {{leafen_workspace_export_scope_pages}} AS [[scope]]

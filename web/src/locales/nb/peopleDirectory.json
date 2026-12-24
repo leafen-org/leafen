@@ -1,15 +1,15 @@
 {
   "unknown": "Ukjent bruker",
-  "notionUser": "Notion {{identifier}}-bruker",
-  "you": "Deg",
-  "youSuffix": "Deg",
+  "notionUser": "Notion-bruker {{identifier}}",
+  "you": "Du",
+  "youSuffix": "deg",
   "roles": {
     "owner": "eier",
-    "admin": "Administrator",
+    "admin": "admin",
     "security_admin": "Sikkerhetsadministrator",
-    "billing_admin": "Faktureringsadministrator",
-    "member": "Medlem",
-    "guest": "Gjest"
+    "billing_admin": "faktureringsadmin",
+    "member": "medlem",
+    "guest": "gjest"
   },
   "statuses": {
     "deactivated": "Deaktivert"
@@ -41,14 +41,14 @@
     "carrot": "Gulrot",
     "egg": "Egg",
     "orange": "Appelsin",
-    "cherry": "Cherries",
+    "cherry": "Kirsebær",
     "cookie": "Kjeks",
     "pizza": "Pizza",
     "cake": "Kake",
     "avocado": "Avokado",
     "popcorn": "Popcorn",
     "guitar": "Gitar",
-    "note": "Musikknotat",
+    "note": "Musikknote",
     "microphone": "Mikrofon",
     "headphones": "Hodetelefoner",
     "bell": "Bjelle",

@@ -1,13 +1,13 @@
 {
-  "title": "所有更新和数据分析",
-  "close": "关闭更新和数据分析",
+  "title": "更新与分析",
+  "close": "关闭更新与分析",
   "tabs": {
     "updates": "更新",
     "analytics": "分析"
   },
   "updates": {
     "description": "在版本历史中查看此页面的详细编辑记录和活动。",
-    "now": "现在",
+    "now": "刚刚",
     "minutesAgo": "{{minutes}} 分钟前",
     "hoursAgo": "{{hours}} 小时前",
     "daysAgo": "{{days}} 天前",
@@ -48,33 +48,18 @@
     "empty": "此页面尚无任何变化。",
     "viewVersion": "查看版本",
     "commented": "评论了 <page>{{page}}</page>",
-    "reply": "回复",
-    "database": {
-      "self": "你",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}}了页面 <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}}了 <db>{{database}}</db> 中的视图 <icon></icon> <item>{{title}}</item>",
-      "property": "<actor>{{name}}</actor> {{verb}}了 <db>{{database}}</db> 中的属性 <icon></icon> <item>{{title}}</item>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}}了合集 <db>{{database}}</db>",
-      "verbs": {
-        "create": "创建",
-        "edit": "编辑",
-        "delete": "删除",
-        "restore": "恢复",
-        "move": "移动"
-      }
-    }
+    "reply": "回复"
   },
-  "period": "周期",
+  "period": "时间范围",
   "ranges": {
-    "7": "过去 7 天",
-    "28": "过去 28 天",
-    "90": "过去 90 天",
-    "365": "所有时间"
+    "7": "最近 7 天",
+    "28": "最近 28 天",
+    "90": "最近 90 天",
+    "365": "全部时间"
   },
   "loading": "正在加载数据分析…",
   "empty": {
-    "heading": "还没有页面分析",
+    "heading": "暂无页面分析",
     "description": "浏览量可能需要一段时间才会显示在这里。"
   },
   "noRecentViewers": "此时间段内没有已识别的查看者。",
@@ -84,7 +69,7 @@
   "pageIdentifiedHistory": "显示你的浏览历史",
   "pageIdentifiedHistoryDescription": "可以编辑此页面的人能看到你查看了它的时间。",
   "views": "浏览量",
-  "viewsTotal": "（总计 {{total}} 次）",
+  "viewsTotal": "（共 {{total}}）",
   "chart": {
     "label_other": "每日浏览量，共 {{count}} 次",
     "on": "{{date}}",

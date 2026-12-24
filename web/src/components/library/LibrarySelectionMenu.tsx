@@ -1,5 +1,6 @@
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { arrangeMenu, type MenuLine } from "@/lib/menuOrder";
 import {
   ArchiveIcon, ComposeIcon, EyeSlashIcon, LinkIcon, MoveIcon, MoveToTopIcon, OpenInNew, SidePeekIcon, SmileIcon, Star, StarSlashIcon, Trash,
 } from "@/icons/leafen";
@@ -22,6 +23,10 @@ export type LibrarySelectionMenuAction =
 
 type Entry = { key: LibrarySelectionMenuAction; icon: ReactNode; label: string; hint?: string };
 
+/** Each action's line among the menus' (menuOrder). */
+const LINE_OF: Record<LibrarySelectionMenuAction, MenuLine> = { favorite: "favorite", moveTop: "move-top", removeRecent: "remove-recent", icon: "icon", rename: "rename",
+  newTab: "new-tab", sidePeek: "side-peek", copyLink: "copy-link", move: "move", archive: "archive", trash: "trash" };
+
 /** What the chosen rows are: pages, databases, or both. */
 export type LibrarySelectionKind = "page" | "database" | "mixed";
 
@@ -29,14 +34,15 @@ const NO_PAGE = { id: "", updatedAt: "", lastEditedBy: "" };
 
 /**
  * The chosen rows' "…": a search
- * field, then under "페이지" — for one page: "즐겨찾기에 추가" or, a
- * favorite, "즐겨찾기 해제" under a struck star, "즐겨찾기 상단으로 이동" or
- * "개인 페이지 상단으로 이동" where the menu was opened from the row itself
- * (its handle or a right click — the bar's "…" leaves it to the bar's own
- * button), "최근 항목에서 제거" (in 최근), edit icon, rename | open in a new tab, in side peek | copy link,
- * move, archive, trash, over the foot a sidebar row's menu has — "최종 편집 일시", the
+ * field, then under "페이지" its rows in the menus' order (menuOrder's "row") —
+ * for one page: copy link | "즐겨찾기에 추가" or, a favorite, "즐겨찾기 해제"
+ * under a struck star, open in a new tab, in side peek | edit icon, rename |
+ * move, "즐겨찾기 상단으로 이동" or "개인 페이지 상단으로 이동" where the menu was
+ * opened from the row itself (its handle or a right click — the bar's "…"
+ * leaves it to the bar's own button) | "최근 항목에서 제거" (in 최근), archive,
+ * trash, over the foot a sidebar row's menu has — "최종 편집 일시", the
  * editor's face and name, when — and its title's words and characters; for
- * several: "최근 항목에서 제거", edit icon | copy every link, move, archive, trash,
+ * several: copy every link | edit icon | move | "최근 항목에서 제거", archive, trash,
  * over their titles' words (LibrarySelectionBar counts them). A database
  * chosen alone — full-page, or a page's own opened alone — has the same rows
  * headed "데이터베이스", over the same foot without words; several are
@@ -131,8 +137,9 @@ export function LibrarySelectionMenu({
     [copyLinks, ...places],
   ];
   const needle = query.trim().toLowerCase();
-  const shown = groups.map((group) => group.filter((entry) => !needle || entry.label.toLowerCase().includes(needle)))
-    .filter((group) => group.length > 0);
+  // The menus' order (menuOrder's "row"); a search keeps what it finds in the groups they are made in.
+  const shown = !needle ? arrangeMenu("row", groups.flat(), (entry) => LINE_OF[entry.key]).map((part) => part.rows)
+    : groups.map((group) => group.filter((entry) => entry.label.toLowerCase().includes(needle))).filter((group) => group.length > 0);
   const style = { ...popoverPlacementStyle(place), zIndex, "--menu-x": `${anchor.x}px`, "--menu-y": `${anchor.y}px` } as CSSProperties;
 
   return (

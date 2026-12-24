@@ -4,8 +4,8 @@
   },
   "turnInto": {
     "label": "Turn into",
-    "currentText": "Normal Text",
-    "multipleTypes": "Multiple Types",
+    "currentText": "Normal text",
+    "multipleTypes": "Mixed types",
     "options": {
       "text": "Text",
       "heading1": "Heading 1",

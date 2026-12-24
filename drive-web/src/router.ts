@@ -12,6 +12,7 @@ export type Route =
   | { page: "shared-with-me" }
   | { page: "workspaces" }
   | { page: "shared-drives"; hidden: boolean }
+  | { page: "app-files"; text: string }
   | { page: "trash"; driveId?: string }
   | { page: "workspace"; id: string }
   | { page: "settings" }
@@ -50,6 +51,9 @@ export function readRoute(address: string): Route {
       return second === "d" && third ? { page: fourth === "sign" ? "sign" : "file", id: third } : { page: "my-drive" };
     case "shared-drives":
       return { page: "shared-drives", hidden: false };
+    // Installed apps' files, and a search among them.
+    case "apps":
+      return { page: "app-files", text: new URLSearchParams(address.split("?")[1] ?? "").get("q") ?? "" };
     case "shared-drives-hidden":
       return { page: "shared-drives", hidden: true };
     case "trash":
@@ -60,7 +64,7 @@ export function readRoute(address: string): Route {
       return { page: "admin", section: parts.slice(2).join("/") };
     case "restore":
       return { page: "restore" };
-    // A film's caption tracks, on a page of their own as the original's (/video/captions/edit?id=…).
+    // A film's caption tracks, on a page of their own (/video/captions/edit?id=…).
     case "video":
       return second === "captions" ? { page: "captions", id: new URLSearchParams(address.split("?")[1] ?? "").get("id") ?? "" } : { page: "my-drive" };
     case "storage":

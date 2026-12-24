@@ -15,7 +15,7 @@
     "cannotEdit": "Jy kan nie hierdie bladsy wysig nie"
   },
   "toast": {
-    "locked": "Bladsy is gesluit",
+    "locked": "Bladsy is vergrendel",
     "moveFailed": "Kon nie die blok skuif nie"
   }
 }

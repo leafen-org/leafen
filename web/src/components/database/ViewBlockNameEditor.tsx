@@ -2,10 +2,11 @@ import { useMemo } from "react";
 import type { GraphDataSource } from "@/contentGraph";
 import { i18next } from "@/i18n";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
+import { inlineStartX, readsRightToLeft } from "@/lib/readingDirection";
 import type { Page } from "@/types";
 import type { TextSpan } from "@/lib/types";
 import { AnchoredIconPicker, PICKER_WIDTH } from "../page/AnchoredEmojiPicker";
-import { PageRenamePopover } from "../page/PageRenamePopover";
+import { PageRenamePopover, RENAME_WIDTH } from "../page/PageRenamePopover";
 
 type IconType = NonNullable<GraphDataSource["iconType"]>;
 
@@ -16,8 +17,9 @@ type IconType = NonNullable<GraphDataSource["iconType"]>;
  * handle, 42 before the block — for a dashboard and an inline or
  * linked database alike.
  */
-export function viewBlockNameAt(blockLeft: number, tabsBottom: number, margin: number) {
-  return { top: tabsBottom - 4, left: Math.max(margin, blockLeft - 42) };
+export function viewBlockNameAt(block: { left: number; right: number }, tabsBottom: number, margin: number) {
+  const start = inlineStartX(block, -42);
+  return { top: tabsBottom - 4, left: readsRightToLeft() ? Math.min(window.innerWidth - margin, start) - RENAME_WIDTH : Math.max(margin, start) };
 }
 
 /**
@@ -29,7 +31,7 @@ export function viewBlockNameAt(blockLeft: number, tabsBottom: number, margin: n
  */
 function viewBlockIconAnchor(at: { top: number; left: number }) {
   const width = Math.min(PICKER_WIDTH, window.innerWidth - 2 * POPOVER_MARGIN);
-  return { top: at.top - 28, bottom: at.top - 8, left: at.left + 9 - width / 2 };
+  return { top: at.top - 28, bottom: at.top - 8, left: inlineStartX({ left: at.left, right: at.left + RENAME_WIDTH }, 9) - width / 2 };
 }
 
 /**

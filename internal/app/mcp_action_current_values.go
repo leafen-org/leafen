@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"leafen.org/leafen/internal/meant"
 )
 
 // What a setting holds now, for the question that asks to change it
@@ -131,14 +133,27 @@ func mcpActionListItem(list any, field string, value any) map[string]any {
 	return nil
 }
 
+// mcpActionTaken is what such a request changes that its body doesn't name.
+type mcpActionTaken struct{ Field, Before, After string }
+
+// change is it as the question's own changes are (describeMCPAction).
+func (taken mcpActionTaken) change() mcpActionChange {
+	change := mcpActionChange{Field: meant.Plain(taken.Field), Named: true, After: meant.PlainWords(taken.After)}
+	if taken.Before != "" {
+		before := meant.PlainWords(taken.Before)
+		change.Before = &before
+	}
+	return change
+}
+
 // mcpActionTakenAway are what a request loosening the person's own sign-in
 // or deleting their account takes away that its body doesn't name, as it is
 // now → after it: their 2-step verification, the recovery codes they saved,
 // their sign-in emails, and the workspaces their account's deletion deletes
 // and leaves (user_key_account_routes.go).
-var mcpActionTakenAway = map[string]func(read func(string) map[string]any, body map[string]any, language string) []mcpActionChange{
-	"DELETE /account/mfa/totp": func(read func(string) map[string]any, _ map[string]any, language string) []mcpActionChange {
-		change := mcpActionChange{Field: mcpWordsTwoStep.in(language), After: mcpWordsOff.in(language)}
+var mcpActionTakenAway = map[string]func(read func(string) map[string]any, body map[string]any, language string) []mcpActionTaken{
+	"DELETE /account/mfa/totp": func(read func(string) map[string]any, _ map[string]any, language string) []mcpActionTaken {
+		change := mcpActionTaken{Field: mcpWordsTwoStep.in(language), After: mcpWordsOff.in(language)}
 		if factors, known := read("/account/mfa")["factors"].([]any); known {
 			change.Before = mcpWordsOff.in(language)
 			for _, factor := range factors {
@@ -147,25 +162,25 @@ var mcpActionTakenAway = map[string]func(read func(string) map[string]any, body 
 				}
 			}
 		}
-		return []mcpActionChange{change}
+		return []mcpActionTaken{change}
 	},
-	"POST /account/mfa/recovery-codes": func(read func(string) map[string]any, _ map[string]any, language string) []mcpActionChange {
-		change := mcpActionChange{Field: mcpWordsRecoveryCodes.in(language), After: mcpWordsNewRecoveryCodes.in(language)}
+	"POST /account/mfa/recovery-codes": func(read func(string) map[string]any, _ map[string]any, language string) []mcpActionTaken {
+		change := mcpActionTaken{Field: mcpWordsRecoveryCodes.in(language), After: mcpWordsNewRecoveryCodes.in(language)}
 		if remaining, known := read("/account/mfa")["recoveryCodesRemaining"].(float64); known {
 			change.Before = fmt.Sprintf(mcpWordsCount.in(language), int(remaining))
 		}
-		return []mcpActionChange{change}
+		return []mcpActionTaken{change}
 	},
-	"DELETE /account/emails": func(read func(string) map[string]any, body map[string]any, language string) []mcpActionChange {
+	"DELETE /account/emails": func(read func(string) map[string]any, body map[string]any, language string) []mcpActionTaken {
 		email, _ := body["email"].(string)
 		return mcpActionOneFewer(read("/account/emails")["emails"], "email", strings.ToLower(strings.TrimSpace(email)), mcpWordsSignInEmails, language)
 	},
-	"POST /account/deletion": func(read func(string) map[string]any, _ map[string]any, language string) []mcpActionChange {
+	"POST /account/deletion": func(read func(string) map[string]any, _ map[string]any, language string) []mcpActionTaken {
 		preview := read("/account/deletion")
 		if preview == nil {
 			return nil
 		}
-		return []mcpActionChange{
+		return []mcpActionTaken{
 			{Field: mcpWordsDeletedWorkspaces.in(language), After: mcpActionWorkspaceList(preview["deletedWorkspaces"], preview["deletedWorkspaceCount"], true, language)},
 			{Field: mcpWordsLeftWorkspaces.in(language), After: mcpActionWorkspaceList(preview["leftWorkspaces"], preview["leftWorkspaceCount"], false, language)},
 		}
@@ -204,7 +219,7 @@ func mcpActionWorkspaceList(list any, total any, members bool, language string) 
 		count = float64(len(items))
 	}
 	if count == 0 {
-		return mcpWordsNothing.in(language)
+		return meant.Nothing.In(language)
 	}
 	names := []string{}
 	for _, item := range items {
@@ -230,11 +245,11 @@ func mcpActionWorkspaceList(list any, total any, members bool, language string) 
 
 // mcpActionOneFewer is a list one of whose items a request takes away, by
 // how many it holds now and after; nothing where the item isn't in it.
-func mcpActionOneFewer(list any, field string, value any, words mcpWords, language string) []mcpActionChange {
+func mcpActionOneFewer(list any, field string, value any, words mcpWords, language string) []mcpActionTaken {
 	items, _ := list.([]any)
 	if mcpActionListItem(list, field, value) == nil {
 		return nil
 	}
-	return []mcpActionChange{{Field: words.in(language), Before: fmt.Sprintf(mcpWordsCount.in(language), len(items)),
+	return []mcpActionTaken{{Field: words.in(language), Before: fmt.Sprintf(mcpWordsCount.in(language), len(items)),
 		After: fmt.Sprintf(mcpWordsCount.in(language), len(items)-1)}}
 }

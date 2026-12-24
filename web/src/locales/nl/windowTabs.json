@@ -5,7 +5,7 @@
   "allTabs": "Alle tabbladen",
   "find": "Tabblad zoeken",
   "noneFound": "Geen overeenkomsten",
-  "pin": "Vastmaken",
+  "pin": "Vastzetten",
   "unpin": "Losmaken",
   "duplicate": "Dupliceren",
   "openOnWeb": "Op het web openen",
@@ -14,13 +14,13 @@
   "reopen": "Tabblad opnieuw openen",
   "closeName": "{{name}} sluiten",
   "menuOf": "Menu van het tabblad {{name}}",
-  "pinnedName": "{{name}}, vastgemaakt",
-  "saving": "Opslaan...",
+  "pinnedName": "{{name}}, vastgezet",
+  "saving": "Opslaan…",
   "unread_one": "{{count}} ongelezen",
   "unread_other": "{{count}} ongelezen",
   "offline": "Offline · Wat je hebt geschreven staat op deze computer",
   "failed": "Kan geen verbinding maken met de server",
-  "again": "Probeer het opnieuw",
+  "again": "Opnieuw proberen",
   "asks": {
     "keep": "Openhouden",
     "call": {
@@ -36,12 +36,12 @@
     "unsaved": {
       "title": "Er is hier iets niet opgeslagen",
       "detail": "Het gaat verloren als je het tabblad sluit.",
-      "close": "Verwijderen en sluiten"
+      "close": "Verwerpen en sluiten"
     },
     "ending": {
       "title": "Er is hier iets niet opgeslagen",
       "detail": "Het gaat verloren als je de app afsluit.",
-      "close": "Verwijderen en afsluiten"
+      "close": "Verwerpen en afsluiten"
     }
   }
 }

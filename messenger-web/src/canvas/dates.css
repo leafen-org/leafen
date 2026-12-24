@@ -1,0 +1,143 @@
+/* A day in a canvas's line: a chip with the calendar's sign, or the clock's in a link's colors
+   where the reader has a reminder on it, red once that is past. */
+.m-canvas-date > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 2px 1px;
+  border-radius: 3px;
+  background: var(--m-hover);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.m-canvas-date > button > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.m-canvas-date > button.m-day-reminds {
+  background: var(--m-mention-bg);
+  color: var(--m-mention);
+}
+.m-canvas-date > button.m-day-past {
+  background: var(--m-badge);
+  color: var(--m-on-accent);
+}
+
+/* Its card under the pointer. */
+.m-day-card {
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 324px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  color: var(--m-text-bright);
+  font: 14px / 20px var(--m-font);
+}
+.m-day-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.m-day-card-head > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-selected);
+  color: var(--m-on-accent);
+}
+.m-day-card > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-block-start: 13px;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-day-card-tools {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 24px;
+}
+.m-day-card > p + .m-day-card-tools {
+  margin-block-start: 15px;
+}
+.m-day-card-tools > button {
+  flex: 1;
+  min-height: 28px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 4px;
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
+}
+.m-day-card-tools > button:hover {
+  background: var(--m-hover);
+}
+.m-day-card > .m-day-remind {
+  margin: 12px 8px 0;
+}
+
+/* The month a chip opens, in the middle of the window. */
+.m-menu-catch.m-day-catch {
+  z-index: 9;
+}
+.m-day-pick {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 334px;
+  height: fit-content;
+  margin: auto;
+  padding: 8px 16px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+}
+.m-day-pick > .m-menu.m-month {
+  position: static;
+  width: 302px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.m-day-pick .m-month-head {
+  margin-block-end: 14px;
+}
+.m-day-pick .m-month-name {
+  padding: 8px 0 9px;
+}
+.m-day-remind .m-select > button {
+  height: 36px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-day-remind {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 17px;
+}
+.m-day-remind > strong {
+  color: var(--m-text-bright);
+  font: 700 15px / 22px var(--m-font);
+}
+.m-day-pick > .m-modal-buttons {
+  margin-block-start: 24px;
+}
+.m-day-pick > .m-modal-buttons > button {
+  width: auto;
+  min-width: 80px;
+  min-height: 36px;
+}

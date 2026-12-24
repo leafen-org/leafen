@@ -2,10 +2,10 @@
 // the messenger opens and as an administrator changes them.
 import { useMemo, useSyncExternalStore } from "react";
 
-import { callMethod } from "./api";
 import { frequentlyUsed } from "./emoji";
 import { prefNow, useMyPref } from "./myPrefs";
 import { keepNames } from "./peopleNames";
+import type { TeamPrefs } from "./teamWire.generated";
 
 let quick: string[] = ["white_check_mark", "eyes", "raised_hands"];
 const watching = new Set<() => void>();
@@ -16,11 +16,9 @@ export function setQuick(names: unknown) {
   watching.forEach((look) => look());
 }
 
-export async function loadQuick() {
-  const answer = await callMethod("team.prefs.get");
-  // quiet: the usual quick reactions stay until the workspace's are read.
-  if (!answer.ok) return;
-  const prefs = answer.prefs as { quick_reactions?: string[]; disallow_public_file_urls?: boolean };
+/** What the workspace set, as it is read with it (workspace.ts): until then
+ * the usual quick reactions stand. */
+export function keepTeamPrefs(prefs: TeamPrefs) {
   setQuick(prefs.quick_reactions);
   setPublicFiles(!prefs.disallow_public_file_urls);
   setNameRules(prefs);
@@ -62,6 +60,8 @@ export type NameRules = {
   profileHidden: string;
   // The channels the sign-up made, as JSON: "first" and "social".
   starters: string;
+  // Which lists it began with: "own", or "" made before those.
+  firstLists: string;
   // Whether a group with people of other organizations may be made a private channel.
   externalGroupsPrivate: boolean;
   // Whether a workflow's builder may let connected organizations run it.
@@ -70,7 +70,7 @@ export type NameRules = {
 let nameRules: NameRules = {
   realNames: false, realNamesInMentions: false, emails: "everyone", pronouns: false, guidelines: "", statsAdminsOnly: false, workflowExport: true, answers: true,
   canvasVersions: true, canvasPrinting: true, canvasOwnerShares: false, listsMade: true, listOwnerShares: false, startChannel: "", altReminder: "user",
-  theme: null, guestPrivate: true, profileHidden: "", starters: "", externalGroupsPrivate: true, workflowsOutside: true,
+  theme: null, guestPrivate: true, profileHidden: "", starters: "", firstLists: "", externalGroupsPrivate: true, workflowsOutside: true,
 };
 const watchingNames = new Set<() => void>();
 const NAME_PREFS: Record<string, keyof NameRules> = {
@@ -93,6 +93,7 @@ const NAME_PREFS: Record<string, keyof NameRules> = {
   guests_create_private_channels: "guestPrivate",
   profile_hidden: "profileHidden",
   starter_channels: "starters",
+  first_lists: "firstLists",
   external_group_to_private: "externalGroupsPrivate",
   workflows_outside: "workflowsOutside",
 };
@@ -118,8 +119,7 @@ export const useNameRules = () =>
 type Named = { id: string; name?: string; real_name?: string; is_bot?: boolean };
 
 /** A person's name as the workspace shows an author's, or a mention's; an
- * app's bot by its display name (its real name), as Slack shows one — its
- * name is the username its answers give. */
+ * app's bot by its display name (its real name)— its name is the username its answers give. */
 export function shownName(user: Named, mention = false): string {
   if (user.is_bot) return user.real_name || user.name || user.id;
   // The reader's own choice (환경설정 › 메시지 및 미디어 › 이름) over the workspace's.

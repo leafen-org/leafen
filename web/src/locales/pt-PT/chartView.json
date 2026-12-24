@@ -20,7 +20,8 @@
     "percent_unchecked": "% não marcados",
     "earliest_date": "Data mais antiga",
     "latest_date": "Data mais recente",
-    "date_range": "Intervalo de datas"
+    "date_range": "Intervalo de datas",
+    "value": "Valor"
   },
   "chartAria": "Gráfico {{name}}",
   "chartType": "Tipo de gráfico",
@@ -53,6 +54,7 @@
   "untitledProperty": "Sem título",
   "xAxis": "Eixo X",
   "yAxis": "Eixo Y",
+  "scale": "Escala",
   "showAs": "O que mostrar",
   "sortBy": "Ordenar por",
   "omitZero": "Omitir valores zero",
@@ -114,8 +116,8 @@
   },
   "height": "Altura",
   "heights": {
-    "small": "Pequeno",
-    "medium": "Médio",
+    "small": "Pequena",
+    "medium": "Média",
     "large": "Grande",
     "extra_large": "Muito grande"
   },
@@ -165,7 +167,7 @@
   "calculate": "Calcular",
   "format": "Formato",
   "numberFormat": "Formato de número",
-  "numberFormatFilter": "Filtrar formatos de número...",
+  "numberFormatFilter": "Filtrar formatos de número…",
   "decimals": "Casas decimais",
   "inherit": "Herdar",
   "defaultSetting": "Predefinido",
@@ -185,8 +187,8 @@
     "greaterOrEqual": "Maior ou igual a",
     "less": "Menor que",
     "lessOrEqual": "Menor ou igual a",
-    "equal": "Igual",
-    "notEqual": "Diferente"
+    "equal": "Igual a",
+    "notEqual": "Diferente de"
   },
   "manual": "Manual",
   "ascending": "{{name}} crescente",
@@ -216,7 +218,6 @@
   "copyPng": "Copiar como PNG",
   "downloadPng": "Transferir PNG",
   "downloadSvg": "Transferir SVG",
-  "pictureCopied": "Gráfico copiado",
   "pictureFailed": "Não foi possível guardar o gráfico",
   "pictureFileName": "Gráfico",
   "editChart": "Editar gráfico",

@@ -1,7 +1,7 @@
-// "외부 사람들에게 표시되는 프로필 사진" in "내 프로필 편집", as Slack's: ticked,
-// people of other organizations are shown a photo of its own, put there by
-// the photo's window; until there is one they are shown the profile's. One
-// in no conversation with another organization is told so under it.
+// "외부 사람들에게 표시되는 프로필 사진" in "내 프로필 편집": ticked, people of
+// other organizations are shown a photo of its own, put there by the photo's
+// window; until there is one they are shown the profile's. One in no
+// conversation with another organization is told so under it.
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./api";
@@ -48,9 +48,9 @@ function useOutsideTalks(on: boolean): boolean | null {
       for (let page = 0; page < 20; page++) {
         const answer = await callMethod("users.conversations", { types: KINDS, exclude_archived: "true", limit: "999", ...(cursor ? { cursor } : {}) });
         if (!alive || !answer.ok) return;
-        const channels = (answer.channels ?? []) as { is_ext_shared?: boolean }[];
+        const channels = answer.channels ?? [];
         if (channels.some((one) => one.is_ext_shared)) return setTalks(true);
-        cursor = (answer.response_metadata as { next_cursor?: string } | undefined)?.next_cursor ?? "";
+        cursor = answer.response_metadata?.next_cursor ?? "";
         if (!cursor) return setTalks(false);
       }
     })();

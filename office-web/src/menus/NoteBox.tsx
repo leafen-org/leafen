@@ -1,9 +1,9 @@
-// A sheet's Insert › Note and ⇧F2, as the original's: a box by the cell
-// chosen, its words written in place ("Type here" before any), kept as the
-// cell's note when the box is left — by a click away or Esc — and taken away
-// when its words are all cleared. The note is the spreadsheet's own: where it
-// won't have one, on a protected sheet say, the box stays with what was
-// written and says so, and goes when it is left again.
+// A sheet's Insert › Note and ⇧F2: a box by the cell chosen, its words written
+// in place ("Type here" before any), kept as the cell's note when the box is
+// left — by a click away or Esc — and taken away when its words are all
+// cleared. The note is the spreadsheet's own: where it won't have one, on a
+// protected sheet say, the box stays with what was written and says so, and
+// goes when it is left again.
 import { useEffect, useRef, useState } from "react";
 import { t, type MessageKey } from "../i18n";
 import { whyNot } from "../protectedSheet";
@@ -47,7 +47,7 @@ export function NoteBox({ control, at, onClose, onNotHere }: {
       window.setTimeout(() => field.current?.focus());
     });
   };
-  // Kept on the screen: to the cell's right, as the original's, or to its left near the edge.
+  // Kept on the screen: to the cell's right, or to its left near the edge.
   const left = Math.min(at.x, window.innerWidth - 234);
   const top = Math.min(at.y, window.innerHeight - 110);
   return (

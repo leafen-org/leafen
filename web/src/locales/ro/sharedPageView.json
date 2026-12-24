@@ -9,7 +9,9 @@
   "viewSecretOpen": "Deschide",
   "viewSecretWrong": "Acesta nu este secretul. Încă câteva încercări greșite vor închide acest link.",
   "pageNotFound": "Pagina nu a putut fi găsită",
-  "pageNotFoundBody": "Verifică linkul. Pagina poate fi mutată sau ștearsă ori nu ai acces.",
+  "pageNotFoundBody": "Verifică linkul. Este posibil ca pagina să fi fost mutată sau ștearsă ori să nu ai acces la ea.",
+  "serviceOff": "Acest serviciu este oprit pe acest server",
+  "serviceOffBody": "Administratorul serverului a oprit {{name}}, așa că această adresă nu se poate deschide. Oprirea unui serviciu nu șterge nimic din el, iar adresa se deschide din nou odată ce este pornit.",
   "linkAccess": {
     "canEdit": "Membrii organizației acestei pagini pot edita această pagină.",
     "canComment": "Membrii organizației acestei pagini pot lăsa comentarii pe această pagină.",
@@ -18,6 +20,6 @@
     "signInToComment": "Conectează-te pentru a comenta",
     "signInToEdit": "Conectează-te pentru a edita",
     "notInOrganization": "Doar membrii organizației acestei pagini pot lucra în ea prin acest link.",
-    "failed": "Pagina nu a putut fi deschisă în Leafen."
+    "failed": "Pagina nu a putut fi deschisă în Leafen"
   }
 }

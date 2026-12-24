@@ -4,7 +4,6 @@ import { useFilterThisPage } from "./filterThisPage";
 import type { GraphProperty, GraphView } from "@/contentGraph";
 import { CountChevronDown, Plus, SplitChevronDown, X } from "@/icons/leafen";
 import type { DbProperty, FilterGroup, ViewFilter } from "@/lib/types";
-import { usePageNames } from "@/lib/pageNames";
 import { ownWords } from "@/lib/textDirection";
 import { QuickFilterEditor } from "./DatabaseQuickFilterEditor";
 import { QuickFilterSheet } from "./DatabaseQuickFilterSheet";
@@ -22,6 +21,7 @@ import { filterValueText as valueText } from "./databaseFilterValueText";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { i18next } from "@/i18n";
 import { propertyPickerOrder, toolbarListFit, viewWithQuickFilterInAdvanced, viewWithQuickFiltersInAdvanced } from "./databaseToolbarModel";
+import { useFilterPageNames } from "./filterPickLists";
 import { filterAwaitsValue } from "@/shared/database/queryFilterPolicy";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { keyCameLast, keysLedToLastPress } from "@/lib/lastPress";
@@ -124,7 +124,7 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
   /** Moves it into the view's advanced filter, from its editor's "⋯". */
   onToAdvanced?(): void;
 }) {
-  const labels = databaseViewLabels(), pageNames = usePageNames();
+  const labels = databaseViewLabels();
   const { phone, touch } = useSidebarLayout(true);
   // A touch screen wider than a phone edits it as a phone does, in the window in its middle (below).
   const sheet = phone || touch;
@@ -146,8 +146,9 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
     focusQuickFilterEditor(editorRef.current, sheet);
   }, [open, sheet]);
   const property = properties.find(({ id }) => id === filter.propertyId);
+  const pageName = useFilterPageNames([{ property: property && filterPropertyForComparison(property, properties), value: filter.value }], snapshot);
   if (!property) return null;
-  if (filter.locked) return <LockedQuickFilterPill filter={filter} property={property} summary={quickFilterSummary(filter, property, properties)} />;
+  if (filter.locked) return <LockedQuickFilterPill filter={filter} property={property} summary={quickFilterSummary(filter, property, properties, pageName)} />;
   return (
     <span ref={wrapRef} className={styles.pillWrap} data-quick-filter-box>
       <button ref={pillRef} type="button" className={styles.pill} data-quick-filter={filter.propertyId}
@@ -158,10 +159,11 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
         {/* Its property's mark first, the filter list's own drawn 1.2 times. */}
         <PropertyIcon property={property} size="small" />
         {/* Its property's name in 500 and its value in 400. */}
-        <span><span className={styles.pillName} {...ownWords()}>{property.name}</span>{filterAwaitsValue(filter) ? "" : quickFilterSummary(filter, property, properties, (id) => {
-          const page = snapshot.pagesById[id];
-          return page ? pageNames.title(page) : "";
-        }, thisPage && (property.config?.relationDatabaseId ?? property.databaseId) === thisPage.dataSourceId ? thisPage.name : undefined)}</span>
+        <span>
+          <span className={styles.pillName} {...ownWords()}>{property.name}</span>
+          {filterAwaitsValue(filter) ? "" : quickFilterSummary(filter, property, properties, pageName,
+            thisPage && (property.config?.relationDatabaseId ?? property.databaseId) === thisPage.dataSourceId ? thisPage.name : undefined)}
+        </span>
         <CountChevronDown size="tiny" trim className={styles.pillChevron} aria-hidden="true" />
         {unsaved ? <span className={styles.unsaved} aria-hidden="true" data-unsaved /> : null}
       </button>

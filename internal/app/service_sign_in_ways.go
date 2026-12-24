@@ -46,10 +46,10 @@ func serviceSignInWays(ctx context.Context, app core.App, userIDs []string) (map
 				ORDER BY [[session]].[[created_at]] DESC, [[session]].[[id]] DESC LIMIT 1), '') AS [[method]],
 			EXISTS (SELECT 1 FROM {{leafen_auth_sessions}} [[session]]
 				WHERE ` + live + ` AND ` + authSessionWithoutSecondFactorSQL + `) AS [[bare]],
-			EXISTS (SELECT 1 FROM {{leafen_account_unknown_passwords}} [[unknown]]
-				WHERE [[unknown]].[[owner_id]] = [[person]].[[value]]) AS [[unchosen]],
+			` + accountPasswordUnknownSQL("[[person]].[[value]]") + ` AS [[unchosen]],
 			EXISTS (SELECT 1 FROM {{leafen_auth_provider_identities}} [[identity]] WHERE [[identity]].[[user_id]] = [[person]].[[value]])
-				OR EXISTS (SELECT 1 FROM {{leafen_sso_people}} [[managed]] WHERE [[managed]].[[user_id]] = [[person]].[[value]]) AS [[linked]]
+				OR EXISTS (SELECT 1 FROM {{leafen_sso_people}} [[managed]] WHERE [[managed]].[[user_id]] = [[person]].[[value]])
+				OR ` + accountCompanyMadeSQL("[[person]].[[value]]") + ` AS [[linked]]
 		FROM json_each({:people}) [[person]]
 	`).WithContext(ctx).Bind(dbx.Params{
 		"people": string(people), "now": time.Now().UTC().UnixMilli(),

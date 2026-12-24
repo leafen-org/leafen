@@ -6,39 +6,36 @@ import (
 	"regexp"
 	"strings"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// A workflow's step that adds a row to an office sheet ("시트에 행 추가"),
-// where Slack's suggests one to a Google sheet: the server's drive keeps the
-// spreadsheet, and the messenger asks it as the person the run acts for —
-// who published the workflow — so the row goes only where they may write.
-// The builder lists the spreadsheets they may change and a sheet's named
-// columns (workflows.sheets.list, workflows.sheets.info, the messenger's own
-// methods); the step gives each column its words, the run's values in their
-// places, a person by name and a channel by #name.
+// A workflow's step that adds a row to an office sheet ("시트에 행 추가"): the
+// server's drive keeps the spreadsheet, and the messenger asks it as the person
+// the run acts for — who published the workflow — so the row goes only where
+// they may write. The builder lists the spreadsheets they may change and a
+// sheet's named columns (workflows.sheets.list, workflows.sheets.info, the
+// messenger's own methods); the step gives each column its words, the run's
+// values in their places, a person by name and a channel by #name.
 
 // Sheets is the drive's office sheets as the server hands them to the
-// messenger: each asked as an account (userID). Files says too whether there
-// may be more the account may change than it gives.
+// messenger: each asked as an account, a builder's list and columns as the one
+// signed in, which the drive may meet for the first time. Files says too
+// whether there may be more the account may change than it gives.
 type Sheets struct {
-	Files  func(ctx context.Context, userID, words string) (files []SheetFile, incomplete bool, err error)
-	Tabs   func(ctx context.Context, userID, fileID string) ([]SheetTab, error)
+	Files  func(ctx context.Context, who account.Identity, words string) (files []SheetFile, incomplete bool, err error)
+	Tabs   func(ctx context.Context, who account.Identity, fileID string) ([]SheetTab, error)
 	Append func(ctx context.Context, userID, fileID, sheet string, values map[string]string) error
 }
 
-// SheetFile is a spreadsheet a person may add rows to.
-type SheetFile struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-}
+// SheetFile is a spreadsheet a person may add rows to, as the workflows
+// contract writes one (contracts/messenger-workflows-wire.json).
+type SheetFile = sheetFileWire
 
-// SheetTab is a sheet of a spreadsheet, with the names its first row gives its columns.
-type SheetTab struct {
-	Name    string   `json:"name"`
-	Columns []string `json:"columns"`
-}
+// SheetTab is a sheet of a spreadsheet, with the names its first row gives
+// its columns, as the workflows contract writes one.
+type SheetTab = sheetTabWire
 
 // SheetRefusal is why the drive adds no row, as a step's error says it:
 // sheet_not_found, sheet_not_allowed, sheet_in_use (someone has it open in
@@ -63,8 +60,8 @@ func (service *Service) sheetsHere() *Sheets {
 }
 
 func (w *web) registerSheets(api *slackapi.API) {
-	api.Handle("workflows.sheets.list", reading(w.sheetsList))
-	api.Handle("workflows.sheets.info", reading(w.sheetsInfo))
+	api.Handle(workflowsSheetsListMethod, reading(w.sheetsList))
+	api.Handle(workflowsSheetsInfoMethod, reading(w.sheetsInfo))
 }
 
 // refusedSheet is a drive's refusal as the messenger answers it.
@@ -87,11 +84,11 @@ func (w *web) sheetsList(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if sheets == nil || me.account.UserID == "" {
 		return nil, slackapi.Refuse("drive_off")
 	}
-	files, incomplete, err := sheets.Files(ctx, me.account.UserID, arg(call, "query"))
+	files, incomplete, err := sheets.Files(ctx, me.account, arg(call, "query"))
 	if err != nil {
 		return nil, refusedSheet(err)
 	}
-	return slackapi.Result{"files": files, "incomplete": incomplete}, nil
+	return slackapi.Answer(sheetsListAnswer{Files: files, Incomplete: incomplete}), nil
 }
 
 // sheetsInfo answers a spreadsheet's sheets with their named columns, for one the caller may change.
@@ -108,11 +105,11 @@ func (w *web) sheetsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if file == "" {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	tabs, err := sheets.Tabs(ctx, me.account.UserID, file)
+	tabs, err := sheets.Tabs(ctx, me.account, file)
 	if err != nil {
 		return nil, refusedSheet(err)
 	}
-	return slackapi.Result{"file": file, "sheets": tabs}, nil
+	return slackapi.Answer(sheetsInfoAnswer{File: file, Sheets: tabs}), nil
 }
 
 // sheet adds the step's row to its sheet, as the run's person.

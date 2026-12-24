@@ -16,20 +16,20 @@
     "favorites": "Favorit",
     "results": "Hasil"
   },
-  "searchingDetail": "Mencari...",
-  "searchingPageContent": "Mencari konten halaman...",
+  "searchingDetail": "Mencari…",
+  "searchingPageContent": "Mencari di konten halaman…",
   "indexBacklog": "Beberapa perubahan terbaru masih diindeks dan mungkin belum muncul.",
   "noPagesFound": "Tidak ada halaman yang ditemukan",
   "contentState": {
     "label": "Konten",
-    "active": "Semua halaman (tidak termasuk yang diarsipkan)",
-    "archived": "Hanya halaman yang diarsipkan",
-    "all": "Semua halaman (termasuk yang diarsipkan)",
-    "verified": "Hanya halaman terverifikasi"
+    "active": "Semua halaman (kecuali arsip)",
+    "archived": "Hanya halaman arsip",
+    "all": "Semua halaman (termasuk arsip)",
+    "verified": "Hanya terverifikasi"
   },
   "filters": {
     "label": "Filter pencarian",
-    "titleOnly": "Judul saja",
+    "titleOnly": "Hanya judul",
     "createdBy": "Dibuat oleh",
     "teamspace": "Ruang tim",
     "in": "Di",
@@ -63,23 +63,23 @@
   },
   "sort": {
     "best": "Paling cocok",
-    "edited_desc": "Terakhir diedit: Dari yang terbaru",
-    "edited_asc": "Terakhir diedit: Dari yang terlama",
-    "created_desc": "Dibuat: Dari yang terbaru",
-    "created_asc": "Dibuat: Dari yang terlama"
+    "edited_desc": "Terakhir diedit: Terbaru dulu",
+    "edited_asc": "Terakhir diedit: Terlama dulu",
+    "created_desc": "Dibuat: Terbaru dulu",
+    "created_asc": "Dibuat: Terlama dulu"
   },
   "databaseBadge": "Database",
   "templateBadge": "Templat",
-  "currentPage": "Halaman saat ini",
+  "currentPage": "Halaman ini",
   "resultsHead": "Hasil pencarian",
   "resultsCount": "Hasil pencarian ({{count}})",
   "resultsCountMore": "Hasil pencarian ({{count}}+)",
   "editedAt": "Diedit {{time}}",
   "editedTime": {
     "now": "baru saja",
-    "minutes": "{{minutes}}m lalu",
-    "hours": "{{hours}}j lalu",
-    "days": "{{days}}h lalu"
+    "minutes": "{{minutes}} mnt lalu",
+    "hours": "{{hours}} jam lalu",
+    "days": "{{days}} hari lalu"
   },
   "highlights": {
     "label": "Sorotan",
@@ -98,7 +98,7 @@
   },
   "settings": {
     "label": "Pengaturan pencarian",
-    "keepFilters": "Terapkan filter di seluruh sesi"
+    "keepFilters": "Pertahankan filter lintas sesi"
   },
   "noResults": {
     "title": "Tidak ada hasil",
@@ -120,7 +120,7 @@
     "audio": "Audio",
     "video": "Video",
     "bookmark": "Bookmark",
-    "embed": "Sematkan",
+    "embed": "Sematan",
     "table": "Tabel",
     "database": "Database",
     "databasePage": "Database"

@@ -1,9 +1,9 @@
-// A folder's tab at a conversation's top, as Slack's: its name, + for a file
-// or a link and ⋮ (rename it, delete it), and what it holds in one box: a
-// link with its emoji, its name and where it leads, opened when pressed, its
-// own ⋮ to copy, edit, move or delete it; a file (FolderFileLine.tsx), which
-// moves the same way and is taken out. Either moves to a folder made for it
-// too. An empty one says what it is for.
+// A folder's tab at a conversation's top: its name, + for a file or a link and
+// ⋮ (rename it, delete it), and what it holds in one box: a link with its
+// emoji, its name and where it leads, opened when pressed, its own ⋮ to copy,
+// edit, move or delete it; a file (FolderFileLine.tsx), which moves the same
+// way and is taken out. Either moves to a folder made for it too. An empty one
+// says what it is for.
 import { copyText } from "@leafen/shared-web/copyText";
 import { useEffect, useRef, useState } from "react";
 
@@ -95,15 +95,14 @@ export function FolderPane(o: { t: Words; language: string; me: string; names: R
         <div className="m-files-list">
           {folder.bookmarks.map((one) => one.file ? (
             <FolderFileLine key={one.id} t={t} language={o.language} me={o.me} names={o.names} file={one.file}
-              ends={(close) => o.changes && (
-                <>
-                  {moves(one, close)}
-                  <div className="m-menu-line" role="separator" />
+              ends={(close) => o.changes ? {
+                move: moves(one, close),
+                remove: (
                   <button type="button" role="menuitem" className="m-danger-item" onClick={() => (close(), ask("remove", one))}>
                     <span>{t("folderFileRemove")}</span>
                   </button>
-                </>
-              )} />
+                ),
+              } : {}} />
           ) : (
             <div key={one.id} className="m-files-line m-folder-line">
               <a href={one.link || undefined} target="_blank" rel="noreferrer noopener">

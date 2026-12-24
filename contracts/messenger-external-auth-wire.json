@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-external-auth",
+  "methods": [
+    { "goName": "appsAuthExternalClientSecretAdd", "tsName": "clientSecretAdd", "name": "apps.auth.external.clientSecret.add" },
+    { "goName": "appsAuthExternalStart", "tsName": "start", "name": "apps.auth.external.start", "answer": "ExternalAuthStarted" },
+    { "goName": "appsAuthExternalList", "tsName": "list", "name": "apps.auth.external.list", "answer": "ExternalAuthList" },
+    { "goName": "appsAuthExternalAuthMappingUpdate", "tsName": "authMappingUpdate", "name": "apps.auth.external.authMapping.update" },
+    { "goName": "appsAuthExternalGet", "tsName": "get", "name": "apps.auth.external.get", "answer": "ExternalTokenAnswer" },
+    { "goName": "appsAuthExternalDelete", "tsName": "delete", "name": "apps.auth.external.delete" }
+  ],
+  "records": [
+    {
+      "goName": "externalAuthStarted",
+      "tsName": "ExternalAuthStarted",
+      "about": "The service's own page to say yes on, for someone who looks after the\napp: what comes back is kept as theirs.",
+      "fields": [
+        { "goName": "AuthorizationURL", "jsonName": "authorization_url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "externalTokenWire",
+      "tsName": "ExternalToken",
+      "about": "One of the caller's own accounts at a service. Its fields in the order\ntheir names sort, as the answer writes them.",
+      "fields": [
+        { "goName": "DateUpdated", "jsonName": "date_updated", "goType": "int64", "tsType": "number" },
+        { "goName": "ExternalTokenID", "jsonName": "external_token_id", "goType": "string", "tsType": "string" },
+        { "goName": "ExternalUserID", "jsonName": "external_user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "externalAuthProviderWire",
+      "tsName": "ExternalAuthProvider",
+      "about": "A service an app's manifest describes (external_auth_providers): whether\nits secret is given, and the caller's own accounts at it. Its fields in\nthe order their names sort, as the answer writes them.",
+      "fields": [
+        { "goName": "ClientID", "jsonName": "client_id", "goType": "string", "tsType": "string" },
+        { "goName": "ClientSecretExists", "jsonName": "client_secret_exists", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ExternalTokenIDs", "jsonName": "external_token_ids", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "ExternalTokens", "jsonName": "external_tokens", "goType": "[]externalTokenWire", "tsType": "ExternalToken[]" },
+        { "goName": "ProviderKey", "jsonName": "provider_key", "goType": "string", "tsType": "string" },
+        { "goName": "ProviderName", "jsonName": "provider_name", "goType": "string", "tsType": "string" },
+        { "goName": "ValidTokenExists", "jsonName": "valid_token_exists", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "externalAuthPickWire",
+      "tsName": "ExternalAuthPick",
+      "about": "The account picked for a workflow's steps at a service.",
+      "fields": [
+        { "goName": "ExternalTokenID", "jsonName": "external_token_id", "goType": "string", "tsType": "string" },
+        { "goName": "ExternalUserID", "jsonName": "external_user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "externalAuthUseWire",
+      "tsName": "ExternalAuthUse",
+      "about": "A service some of a workflow's steps are given the token of the account\npicked for it at (DEVELOPER), and the one picked, where there is one.",
+      "fields": [
+        { "goName": "ProviderKey", "jsonName": "provider_key", "goType": "string", "tsType": "string" },
+        { "goName": "ProviderName", "jsonName": "provider_name", "goType": "string", "tsType": "string" },
+        { "goName": "SelectedAuth", "jsonName": "selected_auth", "goType": "*externalAuthPickWire", "tsType": "ExternalAuthPick", "optional": true }
+      ]
+    },
+    {
+      "goName": "externalAuthWorkflowWire",
+      "tsName": "ExternalAuthWorkflow",
+      "about": "A workflow of the app's with services its steps are given an account\npicked for it at. Its fields in the order their names sort.",
+      "fields": [
+        { "goName": "CallbackID", "jsonName": "callback_id", "goType": "string", "tsType": "string" },
+        { "goName": "Providers", "jsonName": "providers", "goType": "[]externalAuthUseWire", "tsType": "ExternalAuthUse[]" },
+        { "goName": "WorkflowID", "jsonName": "workflow_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "externalAuthList",
+      "tsName": "ExternalAuthList",
+      "about": "An app's services, by their keys, and, asked (include_workflows), its\nworkflows that use an account picked at one, by their callbacks.",
+      "fields": [
+        { "goName": "Authorizations", "jsonName": "authorizations", "goType": "[]externalAuthProviderWire", "tsType": "ExternalAuthProvider[]" },
+        { "goName": "Workflows", "jsonName": "workflows", "goType": "[]externalAuthWorkflowWire", "tsType": "ExternalAuthWorkflow[]", "optional": true, "keepsEmpty": true }
+      ]
+    },
+    {
+      "goName": "externalTokenAnswer",
+      "tsName": "ExternalTokenAnswer",
+      "about": "The token an app's ID of one names, got anew from its service where its\ntime passed or the app asked.",
+      "fields": [
+        { "goName": "ExternalToken", "jsonName": "external_token", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

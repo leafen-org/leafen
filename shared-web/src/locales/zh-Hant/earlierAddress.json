@@ -1,0 +1,13 @@
+{
+  "stays": "Leafen 的位址已變更。此瀏覽器在這裡仍有尚未傳送的變更，因此在全部傳送之前會留在舊位址。",
+  "opens": "開啟{{part}}",
+  "pages": "頁面",
+  "messenger": "即時通訊",
+  "drive": "雲端硬碟",
+  "office": "Office",
+  "goOn": "不帶這些變更前往",
+  "left": "此瀏覽器在 Leafen 的舊位址 {{address}} 仍有尚未傳送的變更。請在該位址開啟 Leafen 以傳送這些變更。",
+  "openEarlier": "開啟舊位址",
+  "leftInApp": "你在 Leafen 的舊位址 {{address}} 撰寫的部分內容尚無法移動到這裡。應用程式會在下次啟動時再次嘗試。",
+  "dismiss": "關閉"
+}

@@ -297,7 +297,7 @@ func linkedValuePart(text string) workspaceExportCellPart {
 func (document *workspaceExportDocument) relatedPart(id string) (workspaceExportCellPart, bool) {
 	related := document.RowByID[id]
 	if related == nil {
-		return workspaceExportCellPart{}, false
+		return document.relatedPartAlone(id)
 	}
 	return workspaceExportCellPart{Text: workspaceExportTitle(related.Title, document.untitled()), RowID: id, Related: true}, true
 }

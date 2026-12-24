@@ -13,10 +13,10 @@ import (
 	"leafen.org/leafen/internal/drive/store"
 )
 
-// insertTransfer moves all of a person's files in My Drive to another
-// person, as Google's admin console does: the files the old owner kept at
-// the top of their My Drive go into a folder named for them in the new
-// owner's, the rest stay where they are; the old owner keeps editing them.
+// insertTransfer moves all of a person's files in My Drive to another person:
+// the files the old owner kept at the top of their My Drive go into a folder
+// named for them in the new owner's, the rest stay where they are; the old
+// owner keeps editing them.
 func (api *API) insertTransfer(response http.ResponseWriter, request *http.Request, person member) {
 	var wanted dataTransferInsertWire
 	if err := readJSON(request.Body, &wanted); err != nil {
@@ -39,7 +39,7 @@ func (api *API) insertTransfer(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(ctx, "TRANSFER_DOCUMENT_OWNERSHIP", "USER_EMAIL", api.addressOf(ctx, wanted.OldOwnerUserID), "NEW_VALUE", receiver.Email)

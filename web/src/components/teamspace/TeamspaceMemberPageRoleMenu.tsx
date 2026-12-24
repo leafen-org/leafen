@@ -164,13 +164,13 @@ export function teamspacePageRoleQuestion(name: string) {
 /**
  * The question before the members' role goes above roles members have
  * of their own: one line saying raising it takes some of
- * those away, asking whether to go on, over a red-filled "확인" and "취소";
+ * those away, asking whether to go on, over a red-filled button that says so and "취소";
  * none where it only meets them or goes down.
  */
 export function teamspacePageRoleRaiseQuestion() {
   return {
     message: i18next.t("teamspaceDialog:pageRoleRaise"),
-    confirmLabel: i18next.t("teamspaceDialog:securityChange.confirm"), danger: "filled" as const,
+    confirmLabel: i18next.t("teamspaceDialog:memberList.dropOwnConfirmLabel"), danger: "filled" as const,
   };
 }
 

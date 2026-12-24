@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { runDirectly } from '../../scripts/run-directly.mjs'
 
 // The crates raised above the tag's lockfile, each to a release that fixes
 // what the pinned one has: serde_json 1.0.154 has RUSTSEC-2026-0649,
@@ -75,7 +75,7 @@ export function buildWasm(source, publishedGlue) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (runDirectly(import.meta.url)) {
   if (!process.argv[2]) throw new Error('Name the rhwp source.')
   buildWasm(process.argv[2], process.argv[3])
 }

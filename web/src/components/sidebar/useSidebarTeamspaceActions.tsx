@@ -12,6 +12,7 @@ import { useProductToast } from "@/lib/productToast";
 import { createTeamspaceApi } from "@/teamspaceApi";
 import type { TeamspaceMutationInput, TeamspaceMutationResponse } from "@/teamspaceWire.generated";
 import type { Session, Workspace } from "@/types";
+import { listed, quoted } from "@/lib/sentenceGap";
 
 export type SidebarTeamspaceAction = "join" | "request" | "joinAsMember" | "joinAsOwner" | "becomeOwner" | "duplicate" | "leave" | "archive";
 
@@ -91,7 +92,7 @@ export function useSidebarTeamspaceActions({ session, workspace, teamspaces, onC
     // The groups are named, each in quotes.
     const groups = teamspaceLeaveGroups(teamspace);
     if (groups.length) {
-      await confirmAction({ message: t("leave.groupMember", { groupNames: groups.map((name) => `"${name}"`).join(", ") }),
+      await confirmAction({ message: t("leave.groupMember", { groupNames: listed(groups.map(quoted)) }),
         confirmLabel: t("leave.ok"), cancelLabel: null });
       return;
     }

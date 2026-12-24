@@ -19,20 +19,20 @@
   "wholeWorkspace": "Koko työtila",
   "kinds": {
     "viewedLog": "luki lukulokin",
-    "watchOn": "kytki tallennuksen päälle",
-    "watchOff": "kytki tallennuksen pois",
+    "watchOn": "otti kirjaamisen käyttöön",
+    "watchOff": "poisti kirjaamisen käytöstä",
     "readersCompliance": "rajoitti lukulokin vaatimustenmukaisuuden ylläpitäjiin",
-    "readersFullAccess": "salli kaikkien täydet käyttöoikeudet omaavien nähdä lukulokin"
+    "readersFullAccess": "salli kaikkien, joilla on täydet käyttöoikeudet, nähdä lukulokin"
   },
   "via": {
     "appOpen": "Avattu sovelluksessa",
     "appList": "Näytetty sovelluksen luettelossa",
     "api": "API",
     "apiClient": "API · {{client}}",
-    "mcp": "Palvelija",
-    "mcpClient": "Palvelija · {{client}}",
+    "mcp": "Agentti",
+    "mcpClient": "Agentti · {{client}}",
     "share": "Jakolinkki",
-    "export": "Vie",
+    "export": "Vienti",
     "fileLink": "Tiedostolinkki",
     "app": "Sovellus"
   }

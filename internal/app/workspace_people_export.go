@@ -13,9 +13,11 @@ import (
 
 // A workspace's members and guests as a CSV file, as 설정 → 일반 → 내보내기
 // offers to its owner: email, name, role, permission groups and user ID.
-// Leafen keeps one name, so the file has one name column. Its owner, then its
-// members, then its guests — the people outside it whom its pages are
-// shared with, an address no account has verified having no name or ID.
+// Leafen keeps one name, so the file has one name column. The owner it names,
+// then the members who own it too, each with the role the member list gives
+// them (workspaceMemberRoleSQL), then its other members, then its guests — the
+// people outside it whom its pages are shared with, an address no account has
+// verified having no name or ID.
 // A value a spreadsheet would read as a formula is written as text.
 
 type storedWorkspacePerson struct {
@@ -103,8 +105,9 @@ func loadWorkspacePeopleForExport(app core.App, workspaceID string) ([]storedWor
 			LEFT JOIN [[groups]] ON [[groups]].[[user_id]]=[[user]].[[id]]
 			WHERE [[workspace]].[[id]]={:workspaceId}
 			UNION ALL
-			SELECT [[user]].[[id]], [[user]].[[email]], trim([[user]].[[name]]), [[membership]].[[role]],
-				COALESCE([[groups]].[[names]], ''), 1
+			SELECT [[user]].[[id]], [[user]].[[email]], trim([[user]].[[name]]), ` + workspaceMemberRoleSQL + `,
+				COALESCE([[groups]].[[names]], ''),
+				CASE WHEN ` + workspaceOwnerMemberSQL("[[membership]].[[workspace_id]]", "[[membership]].[[user_id]]") + ` THEN 1 ELSE 2 END
 			FROM {{leafen_workspace_memberships}} [[membership]]
 			JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]=[[membership]].[[workspace_id]]
 			JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user_id]]
@@ -114,7 +117,7 @@ func loadWorkspacePeopleForExport(app core.App, workspaceID string) ([]storedWor
 			UNION ALL
 			SELECT COALESCE(MAX([[guest_share]].[[account_id]]), ''),
 				COALESCE(MAX([[user]].[[email]]), MAX([[guest_share]].[[principal_id]])),
-				COALESCE(trim(MAX([[user]].[[name]])), ''), 'guest', '', 2
+				COALESCE(trim(MAX([[user]].[[name]])), ''), 'guest', '', 3
 			FROM [[guest_share]]
 			LEFT JOIN {{users}} [[user]] ON [[user]].[[id]]=[[guest_share]].[[account_id]]
 			GROUP BY [[guest_share]].[[guest_key]]

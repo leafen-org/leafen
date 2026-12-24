@@ -3,6 +3,7 @@ package messenger
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -30,6 +31,35 @@ var (
 // much of the message read as the line shows.
 func (service *Service) line(ctx context.Context, data *store.Store, org, text string, to reader) string {
 	return asLine(service.plain(ctx, data, org, shownPart(text, mostNotice+1), to))
+}
+
+// said is a whole message as a notice's line: its words (line), or what it
+// holds where it has none — a file, a card — which no one is told of as an
+// empty line.
+func (service *Service) said(ctx context.Context, data *store.Store, org string, message store.Stored, to reader) string {
+	if text := service.line(ctx, data, org, message.Text, to); text != "" {
+		return text
+	}
+	found, err := data.Held(ctx, []store.Stored{message})
+	held, ok := found[message.ID]
+	if err != nil || !ok {
+		return ""
+	}
+	words := heldWords[to.language]
+	if words == nil {
+		words = heldWords[delivery.English]
+	}
+	if held.Count > 1 {
+		return fmt.Sprintf(words["files"], held.Count)
+	}
+	return asLine(strings.ReplaceAll(words[held.Kind], "{name}", held.Name))
+}
+
+// heldWords say what a message without words holds, as the screens say it
+// (messageHeld.ts).
+var heldWords = map[string]map[string]string{
+	delivery.English: {"file": "Shared {name}", "files": "Shared %d files", "section": "Shared the section {name}", "contact": "Shared {name}’s contact", "forward": "Forwarded a message"},
+	delivery.Korean:  {"file": "{name} 공유함", "files": "파일 %d개 공유함", "section": "{name} 섹션 공유함", "contact": "{name} 연락처 공유함", "forward": "메시지 전달함"},
 }
 
 // shownPart is the start of a message's text that has so many of what reads

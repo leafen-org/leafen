@@ -11,11 +11,14 @@ web/src/components/appMarket/AppMarketGitHub.tsx
 web/src/components/appMarket/AppMarketAgent.tsx
 web/src/components/appMarket/AppMarketParts.tsx
 web/src/components/admin/PlatformAppAbout.tsx
+web/src/components/admin/PlatformAppExportDialog.tsx
 web/src/components/admin/PlatformAppReviewDialog.tsx
+web/src/components/admin/PlatformGuestLinksPolicy.tsx
 web/src/locales/en/serverConsole.json
 platform-web/src/main.ts
 platform-web/src/allow.ts
 platform-web/src/asks.ts
+platform-web/src/guestAsk.ts
 platform-web/src/seat.ts
 platform-web/src/newVersion.ts
 platform-web/src/locales/en/platform.json
@@ -65,13 +68,34 @@ it uses, and why**, **What's new in this version**, its license, and whether
 Leafen reviewed this version (**Reviewed by Leafen**) or not (**Not
 reviewed**).
 
-**Install** shows what the app is before anything is installed: its maker
-and version, whether it is signed, its license, what it uses as each
-person, what it reaches outside Leafen through the server, and who can use
-it. An app from
-outside Leafen's list says it is not reviewed; an unsigned one installs only
-once you check that you trust its maker. Choose **Install**: the app's icon
-is on the start screen for the people who may use it.
+**Install** shows what the app is before anything is installed: whether
+Leafen reviewed it, its maker and version, then in Leafen's own words, whatever
+the app says of itself:
+
+- **What's in Leafen** — which of your pages, conversations, files and names it
+  reads.
+- **What goes out** — to where it sends anything out of the server, what reaches
+  furthest first.
+- **People with no account** — whether any may come in.
+- **This app's files**, where it keeps some.
+
+**Details** has every other line, what the app's maker says it uses each thing
+for, its license and whether it is signed. Under them you choose who can use the
+app ([below](#who-may-use-an-app)): everyone but guests, **Only me for now** to
+try it first, or **Chosen people and groups**.
+
+An app from outside Leafen's list says it is not reviewed. Where such an app
+reads what is in Leafen and could send it anywhere — to any internet address, any
+mail address, an address you are to give, or through another app it works with —,
+each of those ways has a box of its own, which starts empty. Whatever you leave
+empty stays off and the app is installed all the same; you can turn it on later in
+the app's details. At the end the window names what you give the app once it is
+installed, such as an address or an account, and what of it wouldn't work on this
+server yet, with the way there. An unsigned app installs only
+once you check that you trust its maker. An app that can make invite links has
+**Allow invite links** there, and one that opens to anyone with its address
+**Let in people without an account** ([below](#invite-links-to-an-app)). Choose **Install**: the app's
+icon is on the start screen for the people who may use it.
 
 Before **Add app**, the start screen shows the server's administrators the
 app Leafen's list features while it isn't installed here, faded, with
@@ -106,46 +130,254 @@ to you, on every device.
 - **Browse**: the app market.
 - **Updates**: the apps with a newer version.
 
+Over the lists it says when your server last read the lists of apps, and whether
+apps update themselves, which leads to the switch. **Check for updates** reads
+the lists again now: the apps that update themselves do so, one that waits says
+why beside its version, and with nothing left it says **Every app is up to
+date**. A list that couldn't be read says why, and shows as it was read last.
+Opening **Manage apps** more than an hour after the last reading checks once by
+itself. Only the server's administrators see any of it.
+
 The menu of an icon on the start screen has the same for that app: **App
 details and permissions**, **Update**, and **Remove from this server…** or
 **Turn off on this server…**.
 
 **Remove** asks first: from how many people the app goes, and what goes with
 it and is set up again if you install it again — its outside logins, the
-secrets you gave it, its webhooks, its set times, its guest links and what
-people allowed it. Its data stays, and the same app installed again picks it
+secrets you gave it, its webhooks, its set times, its invite links, its
+connections with other apps and what people allowed it. Its data stays, and the same app installed again picks it
 up, unless you check **Delete the app’s data too**, which can't be undone.
-Data left behind can be deleted later, in **Manage apps**. Hiding an app from
+Data left behind can be deleted later, in **Manage apps**. Before either, **Export
+it first** beside the question takes the data out
+([Exporting an app's data](#exporting-an-apps-data)). Hiding an app from
 your own start screen is another thing: it changes nothing for anyone else
 ([Arranging the start screen](desktop-and-phone-apps.md#arranging-the-start-screen)).
+
+## Exporting an app's data
+
+**Export data**, in the **⋯** menu of an app's details in **Manage apps** and on
+the line of a removed app's data, puts everything the app keeps in one bundle
+for you to download: its tables, each as a CSV file and all of them in one
+SQLite file, its files in their folders, the documents of the rooms it keeps,
+and `people.csv` with the names and emails of the people the app has. It needs
+nothing from the app, so it works for one that is stopped, that its maker gave
+up, or that you removed and kept the data of. The app goes on meanwhile and
+isn't told.
+
+An app that was passed on is exported by the people who manage it alone: under
+**Export data** in the window **Manage the app** opens, or, once an administrator
+removed it, in the window the notice of that opens. An administrator manages it
+again first. Whatever someone exported is deleted as soon as the app is no longer
+theirs to manage.
+
+The server makes the bundle while you do something else, and the window says how
+far it is; close it, and open it again to download, or press the notice your
+inbox gets once one that took more than ten seconds is ready. More than 2 GB
+comes in parts, which unpacked in the same place make one folder. Only you can
+download it, in the desktop and phone apps through your browser. It is deleted
+after a day, or an hour after you downloaded all of it, and is in no backup.
+When the server starts again in the middle of one, it is made again by itself.
+
+- It takes room on the server's disk until it is deleted: up to three times the
+  app's data and once its files. With less than that free, the window says so
+  before it starts.
+- While the drive is off, the app's files aren't in it. What the app put in the
+  trash isn't either, nor a file a data protection rule of the drive keeps from
+  you or from being downloaded, which the window counts, nor one someone sent
+  the app that it hasn't put away yet: `files.csv` lists these last two with
+  why (`left_out`). A legal hold keeps files from being deleted, not from being
+  exported.
+- `people.csv` has an account deleted since by its ID alone, as `deleted`:
+  Leafen keeps no name or email of it.
+- A number with a 0 before it — `00123`, a phone number — loses the 0 when a
+  spreadsheet opens a CSV file. The SQLite file has it as it was.
+- The window lists the last times the app's data was exported and downloaded,
+  and by whom.
+- An app's data can't be deleted while it is being exported. Once deleted, a
+  bundle exported before can still be downloaded until it goes: under **Exported
+  data** in **Manage apps**, or in the window **Manage the app** opens for an app
+  that was passed on. Before you delete the data, Leafen says if a bundle wasn't
+  downloaded yet.
+
+What each file holds, and how a value is written in the CSV files, is in [The
+data taken out](../platform-apps.md#the-data-taken-out).
 
 ## Who may use an app
 
 Press an app's line in **Manage apps**, or choose **App details and
 permissions** in its icon's menu. It shows:
 
-- **Uses**: what it does as the person using it.
-- **Who can use it**: **Every account but guests**, as an app starts;
-  **Every account, guests too**; or **People in chosen company groups**,
-  which takes the groups the server's login connections (SSO) keep.
+- **Uses**: what it does as the person using it. **See everything it does** has
+  every line you read as you installed it, with what is off now marked.
+- **Other apps**: the apps it works in and those that work in it, where there
+  are any ([below](#apps-that-work-in-each-other)).
+- **Who can use it**: **Every account but guests**, as an app starts unless you
+  chose otherwise while installing it; **Every account, guests too**; or
+  **Chosen people and groups**, people you find by name or email and the company
+  groups the server's login connections (SSO) keep. It says so when nobody is
+  left of those you chose. Someone you take the app from has it closed at once:
+  its open page answers no more, and they leave its rooms.
+- **Turned on and off apart**: the parts of the app that are off, each with
+  **Turn on** and **Keep off**, and those that are on, with **Turn off**: the
+  parts it can do without, and the ways out to anywhere you turned on. Turning a
+  part on leaves off what you kept off within it, such as screens connecting
+  straight to each other in live rooms. The app's line in **Installed** says how
+  many parts wait for you.
 - **On** or **Stopped**. A stopped app runs nothing; its data and who may use
   it stay.
 - **⋯**: **Open**, **Calls** (its latest requests), **Reaching outside and
   secrets** where it reaches outside, and **Remove**.
 
-**App policies** under the apps in **Manage apps** hold for every app: **Apps connect only
+**App policies** under the apps in **Manage apps** hold for every app: **Update apps
+automatically** ([below](#updates)), **Apps connect only
 through this server**, **Home screen apps** (people add an open app to their
-home screen or desktop with its name and icon), **Allow unsigned app files**
-and **Largest app file**.
+home screen or desktop with its name and icon), **Keep people without an account out of every app**,
+**Allow unsigned app files** and **Largest app file**.
 
-Someone the app isn't open to sees no icon for it, and its address tells them
-the server's administrator chooses who may use it.
+Someone the app isn't open to sees no icon for it. Its address tells them the
+server's administrator chooses who may use it, with **Ask the administrator**.
+The administrators get one request for an app however many ask: it names
+everyone who asked, and **Allow** gives the app to those people. Someone
+declined can't ask for the same app again for a month.
+
+## Who manages an app
+
+The server's administrators manage every app at first, and see all the files an
+app keeps in the drive. An app whose files are someone else's to see — payroll,
+say — can be passed on: in the app's details, **Managed by** › **Pass to someone
+else**, choose the people. Two or more are better, so that one leaving leaves
+someone. An update passes nothing on by itself.
+
+From then on, only the people you chose see all of the app's files and their
+trash, enter its secrets and [export its data](#exporting-an-apps-data). They and
+the administrators choose who may use it.
+Installing, updating, stopping and removing the app, restoring and deleting its
+data, the addresses it reaches, invite links and its connections with other apps
+stay the administrators'. The admin console's searches and exports leave out the
+files of an app that was passed on, and the search says which app. Legal holds
+and retention rules still keep its files.
+
+An administrator sees the files again only by managing the app again: **Manage it
+again**, in the same place. The people who managed it are told, and it is written in
+the **History** there, which both sides read: who passed it on, to whom and when,
+and what was done with the app since. The server's audit log, which only administrators
+read, has its own lines of the same, with how many people manage the app and not who.
+Two things this can't stop. Whoever can open
+the server's own disk or its backup files can still read what is there. And an
+administrator who resets the password of someone who manages the app, or makes a
+device code for them, can log in as them; that is written in the server's audit
+log, not in the app's history.
+
+Restoring a backup doesn't change who manages an app. Whether the whole server
+goes back, one service's data does or a restore is undone, whoever managed the
+app right before still does, and its history says it was restored. Only where
+nothing on the server says who that was, as when a backup is restored on a new
+server, do the people from the backup manage it again; the history says so, and
+they are told. Where the data about the apps was damaged, the server's audit log
+still says which apps were passed on since the backup, but not to whom: no one
+manages those, and the administrators are told, until one of them manages the
+app again or passes it on.
+
+If an app was passed on to you, **Manage the app** in its icon's menu opens its
+window: who can use it, its secrets, what it keeps with a way to its files in the
+drive, an export of all of it, and its history. **Pass to someone else** gives your part to another
+person, and **Stop managing** ends it; the last one gives the app back to the
+administrators.
+
+Turning off or deleting the account of the only person who manages an app asks
+who does next: someone else, the administrators, or no one yet. Where there was
+nobody to ask — a login connection turned the account off, say — the
+administrators are told that no one manages the app. Until one of them manages
+it again or passes it on, nobody sees all of its files; the app itself keeps
+working.
+
+## Apps that work in each other
+
+An app can use what another app on the server offers other apps — a quote takes
+its goods out of stock. It never reads the other app's data itself: it does
+there what that app offers, as the person using it, and no more than they may
+do there.
+
+- **As you install either app**, its review lists what the one does in the
+  other, each marked **reads** or **makes changes**, and installing allows it.
+  What can't be undone stays off unless you check it there. A review says
+  so where what an app reads in other apps could go out of the server. An app that isn't
+  installed yet is connected as you install it, and an update's review says
+  what other apps use that it no longer offers.
+- **In the app's details**, **Other apps** says what works now, and **Cut off**
+  ends it at once; **Allow** lets it again. What can't be undone is turned on
+  only in a review.
+- **Each person** allows it once more for themselves, in the window that asks
+  for everything the app does as them, and may cut one app off there with
+  **What it may do**.
+
+Where an app needs another that isn't installed, isn't allowed, isn't open to
+someone or is paused, Leafen says so over the app, with **Ask the
+administrator**: the request comes to the administrators' notifications, to
+allow or decline there, and whoever asked hears the answer. **Calls** in the
+menu of either app shows what one did in the other.
+
+## Invite links to an app
+
+Some apps — the games on Leafen's list and **Team Quiz** among them — let the
+people who use them invite someone with no account: the app makes an invite
+link, and whoever opens it is in that one room of the app for a while.
+They see none of Leafen's data, and nothing else of the app.
+
+Send the link the app made, not the app's own address: without an account the
+address opens the login screen, which says to ask you for an invite link. Someone
+who loads the page again in the same tab is in the room still, until
+their time is over; after that, or in another tab, the link they were sent
+opens it again.
+
+Some games open by their address alone. Once an administrator allows it, send
+the app's address: whoever opens it sees the app's first screen with no account,
+and joins and opens rooms there. **Anyone who knows the address can come in**, so
+allow it for an app you would let strangers play. An app only some people may
+use never opens this way. If you have an account and are logged out, you come in
+without it too: log in with the app's own button for it, and your records are
+there.
+
+Whether an app may make invite links is the server's administrator's to say:
+
+- **As it is installed.** The review has **Allow invite links**. It
+  is checked already for an app on Leafen's list, reviewed, that does no more
+  than play in its own rooms; for any other app — one from a file or GitHub,
+  or one that uses the other services or reaches outside — it waits for you to
+  check it. An app an agent installs has its links off. For an app that opens by
+  its address the line is **Let in people without an account**, checked by the same rule, with who
+  can come in written beside it.
+- **Where it was asked for.** Press the app's own invite button while its
+  links are off, and Leafen asks over the app: an administrator chooses
+  **Allow and make the link**, and the link is there at once, to copy. Anyone else
+  chooses **Send request**. The administrators get it in their notifications,
+  with **Allow** and **Decline** there, and you are told what they answered.
+  An app has one request waiting at a time, whoever asks. Told no, you can ask
+  for the same again after a month; the administrator can allow it any time.
+- **In Manage apps.** An app that can take them says so in its line: **people
+  without an account: not let in**, **by link**, **anyone** or **blocked**.
+  Press the line: **People without an account** there is **Anyone with the app’s
+  address**, **Only with a link** or **Not let in**, and under it stands what they
+  can do in the app. Not let in, everyone who came so leaves at once; without
+  the address, those who came by it do. Reminders and other work already set still run.
+
+An update leaves it as it is, but asks again, in its review, where the new
+version isn't reviewed by Leafen or does more than play in its own rooms. A
+version that is the first to open by its address asks that too, checked if the app
+lets people in by links now. Until you install it there, they come by invite links alone.
+
+**Keep people without an account out of every app**, under **App policies** in **Manage apps**,
+shuts every app to them, by links and by its address: those in one leave at once and no link opens. Each
+app keeps its own setting, which holds again once you turn this off. Page
+plugins' invite links are set in each plugin.
 
 ## The first time you open an app
 
-An app that works with the other services as you asks first, before its page
-opens: "… asks to use these as you", with what it reads, or reads and
-changes, in **Pages**, **Messenger**, **Drive** and **Office**, and why. It
+An app that works with the other services as you, or in another app, asks
+first, before its page opens: "… asks to use these as you", with what it reads,
+or reads and changes, in **Pages**, **Messenger**, **Drive**, **Office** and
+each other app, and why, and one line on where what it sees could go out of the
+server. It
 sees only what you can see, and what it changes carries your name; it can't
 reach your login, your keys, or the administration of the server or your
 organization.
@@ -156,8 +388,9 @@ organization.
 
 You can revoke it any time with **What it may do** in the menu of the app's
 icon on the start screen, which opens the app with what it does as you over
-it, its notifications and what it does at set times beside; or in the pages'
-Settings › Features › Agents › Apps working as you. The app asks again the
+it, its notifications and what it does at set times beside — **Cut off** there
+ends its work in one other app alone —; or in the pages'
+Settings › Agents › Apps working as you. The app asks again the
 next time you open it. Deleting for good, sharing and
 publishing that the app would do as you go ahead only with your yes, asked
 each time: **Allow** or **Decline**. An app that uses nothing beyond its own
@@ -165,28 +398,56 @@ data, such as **Team Quiz**, opens at once.
 
 ## Updates
 
-A newer version of an app from Leafen's list or a trusted catalog shows as a
+The apps, games and page plugins from Leafen's own list update themselves: once
+the list has a newer version, which your server looks for every few hours, it is
+installed at a moment the app is doing nothing, and the server's administrators
+read in their inbox which ones came. Several that came together are one line. It is on
+from the start; **Update apps automatically**, first under **App policies** in
+**Manage apps**, turns it off.
+
+Some versions wait for an administrator instead:
+
+- one that asks for more than you allowed: a service, another app, an outside
+  address, a set time, or anything else its review would mark as new;
+- one that changes what the app or plugin keeps in your pages;
+- one that drops something another app here uses, or has it do more;
+- a version you went back from, until a later one comes;
+- an app from GitHub, a file or another catalog, always.
+
+An app you stopped stays stopped with its new version. A version that couldn't
+be installed leaves the one before as it was, with its data, and says so once.
+Nothing updates by itself while the server's outside connections are off, while
+a backup runs, or on a standby server.
+
+A version that waits shows as a
 blue dot on its icon, as a number on **Manage apps**, and there first in the
-list and under **Updates**, with **Update**. Updating shows the same review as installing, what
-the new version adds marked as new, before you confirm.
+list and under **Updates**, with **Update**; so does every new version while
+**Update apps automatically** is off. Updating shows the same review as installing, what
+the new version adds marked as new, before you confirm. Where a version changed
+how the app keeps its data, the version before no longer reads it: going back
+takes the app's data from before the update too, which **Restore and move**
+brings back alone from a backup ([One service's data](backups.md#one-services-data)).
 An app from GitHub has **Check for a new version**, which reads the
 repository's newest release; one from a file takes a new version when you
 install its new file.
+
+A new version may need a newer Leafen than your server runs. It then shows no
+dot and no **Update**: the app's line says which Leafen the version needs, and
+the version installed goes on. Update Leafen, and the version is offered.
 
 A page of the app left open while a new version is installed says, within a
 minute of being in sight, "A new version of the app is available", with
 **Refresh**. It doesn't open anew by itself, so nothing you were writing in it
 is lost.
 
-## The sample apps
+## The sample app
 
 Leafen's list has File Collection, every file in your pages in one place,
-three games — Aervoltis, VECTRAIL and Wolha — and two sample apps, **Snake**
-and **Team Quiz**, made on the app platform to show how an app is built. Each
-sample has **Sample** beside its name
-in **Browse** and in its details, and its page links to its
-source (**View the source on GitHub**), to start an app of your own from.
-They install and work as any app does.
+four games — Aervoltis, VECTRAIL, Wolha and Snake — and a sample app, **Team
+Quiz**, made on the app platform to try and to build from. A sample has
+**Sample** beside its name in **Browse** and in its details, and its page
+links to its source (**View the source on GitHub**), to start an app of your
+own from. It installs and works as any app does.
 
 ## Having an agent make an app
 
@@ -225,16 +486,28 @@ app](../platform-apps.md#listing-your-app).
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
-| **Who can use it** | **Every account but guests** | As an app starts; guests too, or chosen company groups. |
+| **Who can use it** | **Every account but guests** | As an app starts; guests too, only you, or chosen people (up to 500) and company groups. |
+| **Managed by** | The server's administrators | Or up to 20 people an administrator passes the app on to. |
+| A way out to anywhere, in an app that isn't reviewed and reads what is in Leafen | Off | Yours to check as you install it, or to turn on later. |
 | **Largest app file** | 2 GiB | An administrator may set less. |
 | A new version's notice | Within a minute of being in sight | Then **Refresh**. |
+| **Allow invite links** | Checked for a reviewed game or quiz on Leafen's list | Otherwise yours to check; off for an app an agent installs. |
+| **Let in people without an account** | Checked by the same rule | In place of the line above, for an app that opens to anyone with its address. |
+| **Export data** | Parts of 2 GB, there for a day | An hour once all of it is downloaded. |
 | Who adds apps | The server's administrators | Anyone else is told so in **Add app**. |
 
 ## For agents and the API
 
 An agent connected as the server's administrator installs an app's package
 with `platform-admin-install-app`, which asks the administrator once before
-it installs. An agent working as a person reaches an app's actions as that
+it installs, with everything the app asks as its review on the screen lists it;
+with `only_me` it keeps a new app to that administrator until they open it to
+others. With `platform-admin-set-managers` it passes an app on or takes it back,
+asking the administrator each time. The app's invite links, and the ways out to anywhere that have a box of
+their own in the review, stay off until the administrator turns them on
+on a Leafen screen themself. The agent of someone who manages an app reads its
+management, and changes who may use it with their yes; the app's secrets, and
+passing the app on, are theirs alone, on a Leafen screen. An agent working as a person reaches an app's actions as that
 person, as [For a person's agent](../platform-apps.md#for-a-persons-agent)
 says. Every part of an app — its manifest, worker, screen and data — is in
 [Building an app for Leafen's app platform](../platform-apps.md).

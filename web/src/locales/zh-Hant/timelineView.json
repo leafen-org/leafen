@@ -7,7 +7,7 @@
   "zoom": {
     "ariaLabel": "時間軸縮放",
     "hours": "小時",
-    "day": "天",
+    "day": "日",
     "week": "週",
     "month": "月",
     "bi_week": "雙週",
@@ -32,7 +32,7 @@
     "nameHeader": "名稱"
   },
   "bar": {
-    "openAriaLabelWithDates": "打開 {{title}}，{{start}} 至 {{end}}",
+    "openAriaLabelWithDates": "開啟 {{title}}，{{start}} 至 {{end}}",
     "newTitle": "輸入名稱"
   },
   "lanes": {

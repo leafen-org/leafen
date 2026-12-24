@@ -1,7 +1,7 @@
 {
   "loading": "Dəvət yoxlanılır…",
   "invalidTitle": "Bu dəvət linki açıla bilmir",
-  "invalidBody": "Keçid söndürülüb və ya yenisi ilə əvəz olunub. Yeni keçid üçün iş sahəsinin sahibindən xahiş edin.",
+  "invalidBody": "Link deaktiv edilib və ya yenisi ilə əvəz olunub. Yeni link üçün iş sahəsinin sahibinə müraciət edin.",
   "failed": "Dəvət yoxlanıla bilmədi. Bir az sonra yenidən cəhd edin.",
   "joinFailed": "Qoşulmaq mümkün olmadı. Bir az sonra yenidən cəhd edin.",
   "requestFailed": "Sorğu göndərmək mümkün olmadı. Bir az sonra yenidən cəhd edin.",
@@ -17,7 +17,7 @@
   "openTeamspace": "Komanda sahəsini aç",
   "untitledWorkspace": "Adsız iş sahəsi",
   "body": "Qoşulmaqla bu iş sahəsinin üzvü olursunuz.",
-  "request": "Giriş tələb et",
+  "request": "Giriş icazəsi istə",
   "join": "Qoşul",
   "pending": "Qoşulmaq üçün sorğu göndərdiniz. İş sahəsinin sahibi təsdiqlədikdən sonra daxil ola bilərsiniz.",
   "alreadyMember": "Siz artıq bu iş sahəsinin üzvüsünüz.",

@@ -13,8 +13,8 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A workspace's domain, the name of its address (/messenger/<domain>) as
-// Slack's workspace URL: changed by its administrators, taken there.
+// A workspace's domain, the name of its address (/messenger/<domain>): changed
+// by its administrators, taken there.
 
 // reservedDomains are names a workspace's domain can't take: the messenger's
 // own addresses under /messenger/ (messenger.go, the screens' address.ts),
@@ -24,8 +24,8 @@ var reservedDomains = []string{"actions", "admin", "api", "app", "apps", "archiv
 	"triggers", "upload", "workflow-answers", "workspace-exports"}
 
 // domainSet gives a workspace a new domain, the name of its address
-// (/messenger/<domain>, workspaceAddress) as Slack's workspace URL: the old
-// one leads to it while no other workspace takes it.
+// (/messenger/<domain>, workspaceAddress): the old one leads to it while no
+// other workspace takes it.
 func (w *web) domainSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminOf(ctx, call)
 	if err != nil {
@@ -65,8 +65,8 @@ func (w *web) workspaceURL(domain string) string {
 }
 
 // serveDomain takes a workspace's address, /messenger/<domain>, to the
-// workspace, as Slack's workspace URL opens it — its old domain too, while no
-// other has taken it; what is not a domain's is the screens' (next).
+// workspace — by its old domain too, while no other has taken it; what is not a
+// domain's is the screens' (next).
 func (w *web) serveDomain(next http.Handler) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		domain, data := request.PathValue("domain"), w.service.Data()

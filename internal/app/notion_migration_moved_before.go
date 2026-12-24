@@ -18,7 +18,8 @@ import (
 // a second time (2026-11-26: told to move from Notion again after a finished
 // move, an agent started a new one and the workspace held two of everything).
 // So a start whose roots an earlier move of the person's into the workspace
-// brought — as one of its roots, or as what its runs made inside one — is
+// brought — as one of its roots, or as what its runs made, or are making,
+// inside one — is
 // refused, naming that move and the way on: run it again for what changed in
 // Notion since; after its run stopped, run it again to go on from what it
 // made; while it runs, follow it. Only a start the person chose as a second,
@@ -42,9 +43,11 @@ type notionMigrationMovedBefore struct {
 	earlier storedNotionMigration
 	// atRun: refused at a first run. byRoot: one of its roots is one of the
 	// earlier move's; else byLedger: the earlier move brought one inside its
-	// own roots; else the run's scan holds the earlier move's roots.
+	// own roots; else the run's scan holds the earlier move's roots, but for:
 	atRun, byRoot, byLedger bool
-	refusal                 error
+	// coming: the earlier move is bringing one inside its own roots now.
+	coming  bool
+	refusal error
 }
 
 func (moved *notionMigrationMovedBefore) Error() string { return errorCodeNotionMigrationMovedBefore }
@@ -149,8 +152,12 @@ func notionMigrationMovedBeforeOf(app core.App, ownerID, workspaceID, self strin
 	`).Bind(dbx.Params{
 		"workspace": workspaceID, "owner": ownerID, "self": self, "ids": string(idsJSON), "sources": string(sourcesJSON),
 	}).One(&found)
+	coming := false
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+		if found.ID, err = notionMigrationBringingNow(app, ownerID, workspaceID, self, ids, sources); err == nil && found.ID == "" {
+			return nil
+		}
+		coming = true
 	}
 	if err != nil {
 		return err
@@ -159,10 +166,106 @@ func notionMigrationMovedBeforeOf(app core.App, ownerID, workspaceID, self strin
 	if err != nil {
 		return err
 	}
-	moved := &notionMigrationMovedBefore{earlier: earlier, atRun: atRun, byRoot: found.ByRoot, byLedger: found.ByLedger}
+	moved := &notionMigrationMovedBefore{earlier: earlier, atRun: atRun, byRoot: found.ByRoot, byLedger: found.ByLedger, coming: coming}
 	moved.refusal = refusedFor(http.StatusConflict, errorCodeNotionMigrationMovedBefore, moved.words(false),
 		apiErrorField{Name: "roots", Problem: "already moved here"})
 	return moved
+}
+
+// notionMigrationBringingNow is the person's move into the workspace, other
+// than self, whose run is going and brings one of roots inside its own: its
+// ledger says what it made only once it ends, so until then a page under its
+// root, moved on its own, came a second time. What it brings is what its run
+// has read, and what its scan found there and its plan doesn't leave out.
+func notionMigrationBringingNow(app core.App, ownerID, workspaceID, self string, roots, sources []string) (string, error) {
+	rootKeys := make([]string, 0, len(roots))
+	for _, id := range roots {
+		rootKeys = append(rootKeys, notionMigrationSourceKey(id))
+	}
+	keysJSON, err := json.Marshal(rootKeys)
+	if err != nil {
+		return "", err
+	}
+	sourcesJSON, err := json.Marshal(sources)
+	if err != nil {
+		return "", err
+	}
+	going := []struct {
+		ID    string `db:"id"`
+		Plan  string `db:"plan_json"`
+		Read  bool   `db:"read"`
+		Found string `db:"found"`
+	}{}
+	if err := app.DB().NewQuery(`
+		SELECT [[going]].[[id]], [[going]].[[plan_json]],
+			EXISTS (SELECT 1 FROM {{leafen_notion_import_sources}} AS [[staged]] WHERE [[staged]].[[job_id]] = [[going]].[[import_job_id]]
+				AND [[staged]].[[source_id]] IN (SELECT [[value]] FROM json_each({:sources})) AND [[staged]].[[kind]] IN ('page', 'database', 'row')) AS [[read]],
+			COALESCE((SELECT json_group_array([[scanned]].[[item_key]]) FROM {{leafen_notion_migration_scan_items}} AS [[scanned]]
+				WHERE [[scanned]].[[migration_id]] = [[going]].[[id]] AND [[scanned]].[[kind]] IN ('page', 'database')
+					AND [[scanned]].[[item_key]] IN (SELECT [[value]] FROM json_each({:keys}))), '[]') AS [[found]]
+		FROM {{leafen_notion_migrations}} AS [[going]] INDEXED BY [[idx_leafen_notion_migrations_owner]]
+		WHERE [[going]].[[workspace_id]] = {:workspace} AND [[going]].[[owner]] = {:owner} AND [[going]].[[id]] != {:self} AND [[going]].[[run_state]] = {:running}
+		ORDER BY [[going]].[[run_started_at]] DESC
+	`).Bind(dbx.Params{
+		"workspace": workspaceID, "owner": ownerID, "self": self, "running": notionMigrationRunRunning,
+		"sources": string(sourcesJSON), "keys": string(keysJSON),
+	}).All(&going); err != nil {
+		return "", err
+	}
+	for _, migration := range going {
+		found := []string{}
+		if migration.Read {
+			return migration.ID, nil
+		}
+		if json.Unmarshal([]byte(migration.Found), &found) != nil || len(found) == 0 {
+			continue
+		}
+		plan := notionMigrationPlan{}
+		if err := json.Unmarshal([]byte(migration.Plan), &plan); err != nil {
+			return "", err
+		}
+		skipped := map[string]bool{}
+		for _, page := range plan.Pages {
+			skipped[notionMigrationSourceKey(page.SourceID)] = page.Action == "skip"
+		}
+		for _, database := range plan.Databases {
+			skipped[notionMigrationSourceKey(database.SourceID)] = database.Action == "skip"
+		}
+		scan := notionMigrationScanStore{app: app, migrationID: migration.ID, workspaceID: workspaceID}
+		for _, key := range found {
+			if left, err := scan.leftOut(key, skipped); err != nil {
+				return "", err
+			} else if !left {
+				return migration.ID, nil
+			}
+		}
+	}
+	return "", nil
+}
+
+// leftOut says whether a plan leaves out a scanned page or database, or one
+// it is under.
+func (store notionMigrationScanStore) leftOut(id string, skipped map[string]bool) (bool, error) {
+	for seen := map[string]bool{}; id != "" && !seen[id]; {
+		if skipped[id] {
+			return true, nil
+		}
+		seen[id] = true
+		page, found, err := store.page(id)
+		if err != nil {
+			return false, err
+		}
+		parent := page.ParentID
+		if !found {
+			database, _, err := store.database(id)
+			if err != nil {
+				return false, err
+			}
+			parent = database.ParentID
+		}
+		id = notionMigrationSourceKey(parent)
+	}
+	return false, nil
 }
 
 // names are the earlier move's roots, by their titles where the scan read them.
@@ -192,6 +295,10 @@ func (moved *notionMigrationMovedBefore) words(tools bool) string {
 	}
 	if !moved.byRoot && !moved.byLedger {
 		why = field + "its scan holds " + moved.names() + ", which came into this workspace with migration " + earlier.ID +
+			", so " + made + " those pages a second time."
+	}
+	if moved.coming {
+		why = field + named + " is coming into this workspace inside " + moved.names() + " with migration " + earlier.ID +
 			", so " + made + " those pages a second time."
 	}
 	run := notionMigrationRunCall(earlier.ID, earlier.PlanRevision, tools)

@@ -1,10 +1,10 @@
 {
   "unsupportedTitle": "Den här typen kan inte ändras utan risk",
-  "unsupportedMessage": "Leafen kan inte konvertera den här egenskapen till {{typeLabel}} på ett säkert sätt utan att värdena migreras på servern. Skapa en {{typeLabel}}-egenskap och flytta värdena från ”{{propName}}” i stället.",
+  "unsupportedMessage": "Leafen kan inte konvertera den här egenskapen till {{typeLabel}} på ett säkert sätt utan att värdena migreras på servern. Skapa en egenskap av typen {{typeLabel}} och flytta värdena från ”{{propName}}” i stället.",
   "linksGo": "Varje rad förlorar de sidor som är länkade i den här egenskapen",
   "linksComeBack": "Ändra tillbaka den till en relation till samma databas inom 30 dagar så kommer länkarna tillbaka.",
   "twoWayEnds": "Den relaterade databasen slutar också synkronisera relationen åt båda hållen",
-  "twoWayContinue": "Fortsätt",
+  "twoWayContinue": "Byt typ",
   "changedToast": "Egenskapstypen har ändrats",
   "undo": "Ångra",
   "restoredToast": "Egenskapstypen har återställts",

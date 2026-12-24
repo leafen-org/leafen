@@ -169,6 +169,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 	collaboration.OnFirstPeer = roomAuthorization.OnFirstPeer
 	collaboration.OnLastPeer = roomAuthorization.OnLastPeer
 	collaboration.OnPeerUpdate = roomAuthorization.OnPeerUpdate
+	collaboration.OnUnloadDocument = func(_ context.Context, room string) { lettersInRooms.closed(room) }
 
 	// The app platform's background work, stopped before the database closes.
 	appPlatformShutdown := func(context.Context) error { return nil }
@@ -180,6 +181,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		noteServerBuildStart(event.App)
 		letGoOfPassedMigrationRecoveryPoints(event.App)
 		warnUnenforcedOrganizationPolicies(event.App)
+		warnServicesSettingMistakes(event.App)
 		warnBackupsOff(event.App)
 		settleEarlierOwnerElsewhere(event.App)
 		if err := registerMemoryPressure(event); err != nil {
@@ -244,6 +246,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerDatabaseDataSourceRoutes(event, ygoPersistence)
 		registerDeletedDatabaseRoutes(event)
 		registerDataSourceMentionPreviewRoute(event)
+		registerDataSourcePageNamesRoute(event)
 		registerWorkspacePermissionGroupRoutes(event)
 		registerWorkspacePermissionGroupDetailRoutes(event)
 		registerDatabaseStarterRoutes(event, ygoPersistence)
@@ -283,6 +286,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		}
 		// The pages' doors in front of the routes just built (pages_compatibility_doors.go).
 		servePagesCompatibilityDoors(event)
+		markTryingPages(event)
 		// Every route is registered by now.
 		if err := checkRouteClasses(event.App, event.Router); err != nil {
 			return err

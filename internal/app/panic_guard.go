@@ -104,11 +104,17 @@ func (defect *recoveredPanic) Error() string {
 }
 
 // panicReference is the reference the panic within err was logged under,
-// "" when no panic stopped it.
+// "" when no panic stopped it. An item held for ending the server again
+// and again (runner_item_window_marks.go) is stopped as by a defect, under
+// its hold's.
 func panicReference(err error) string {
 	var defect *recoveredPanic
 	if errors.As(err, &defect) {
 		return defect.reference
+	}
+	var held *heldItemError
+	if errors.As(err, &held) {
+		return held.reference
 	}
 	return ""
 }
@@ -159,8 +165,12 @@ const (
 
 // restAfterDefect is how long an item whose turn failed rests before its
 // next: rest, its runner's own, or a runner's rest when a defect stopped it,
-// which isn't gone a moment later.
+// which isn't gone a moment later — the longest for an item held, which
+// stays so while it doesn't change.
 func restAfterDefect(err error, rest time.Duration) time.Duration {
+	if itemHeld(err) {
+		return max(rest, runnerDefectRestMost)
+	}
 	if panicReference(err) != "" {
 		return max(rest, runnerDefectRest)
 	}

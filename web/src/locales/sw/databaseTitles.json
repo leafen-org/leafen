@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Hifadhidata mpya",
-  "sourcesAnd": " na ",
   "sourcesMore_one": "{{names}} na {{count}} zaidi",
   "sourcesMore_other": "{{names}} na {{count}} zaidi",
   "dashboardTitle": "Dashibodi mpya"

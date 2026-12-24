@@ -154,6 +154,13 @@ export function meaningFor(
     "safe-after-action",
     { key: "meanings.safeTryAgainAfterCorrectingDetails" },
   );
+  if (classification === "login-ended") return result(
+    { key: "correctable.loginEnded" },
+    deniedEffect,
+    { key: "correctable.loginEndedNext" },
+    "safe-after-action",
+    { key: "meanings.safeTryAgainAfterCorrectingDetails" },
+  );
   if (classification === "email-not-verified") return result(
     { key: "correctable.emailNotVerified" },
     deniedEffect,

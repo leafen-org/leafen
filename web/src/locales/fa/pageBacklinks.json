@@ -12,7 +12,7 @@
   "fallback": {
     "linkedPageBlock": "بلوک صفحهٔ پیوندشده",
     "linkedToPage": "پیوندشده به این صفحه",
-    "mentioned": "به این صفحه اشاره شده"
+    "mentioned": "این صفحه را منشن کرده است"
   },
   "popover": {
     "title": "پیوندشده به این صفحه"

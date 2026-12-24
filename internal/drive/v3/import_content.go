@@ -278,6 +278,7 @@ func (api *API) serveDoorDav(response http.ResponseWriter, request *http.Request
 		case errors.Is(err, errImportEnded):
 			status = http.StatusConflict
 		default:
+			noteFailure(err)
 			err = errors.New("The drive couldn't do that now.")
 		}
 		http.Error(response, err.Error(), status)
@@ -344,6 +345,7 @@ func (api *API) doorFind(response http.ResponseWriter, request *http.Request, ru
 			}
 		}
 		if err != nil {
+			noteFailure(err)
 			http.Error(response, "The drive couldn't do that now.", http.StatusInternalServerError)
 			return
 		}

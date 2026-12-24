@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Teks",
-      "description": "Mulai dengan menulis teks biasa",
+      "description": "Tulis paragraf teks biasa",
       "placeholder": "Tekan / untuk menyisipkan blok"
     },
     "child_page": {
       "label": "Halaman",
-      "description": "Sematkan sub-halaman di dalam halaman ini"
+      "description": "Buat halaman baru di dalam halaman ini"
     },
     "link_to_page": {
       "label": "Tautan ke halaman",
-      "description": "Tautkan ke halaman yang ada"
+      "description": "Tautkan ke halaman yang sudah Anda miliki"
     },
     "heading_1": {
       "label": "Judul 1",
-      "description": "Judul bagian besar",
+      "description": "Untuk bagian utama halaman",
       "placeholder": "Judul 1"
     },
     "toggle_heading_1": {
-      "label": "Toggle judul 1",
-      "description": "Sembunyikan konten di dalam judul besar",
+      "label": "Judul lipat 1",
+      "description": "Judul tingkat 1 yang melipat isi di bawahnya",
       "placeholder": "Judul 1"
     },
     "heading_2": {
       "label": "Judul 2",
-      "description": "Judul bagian sedang",
+      "description": "Untuk bagian di dalam bagian utama",
       "placeholder": "Judul 2"
     },
     "toggle_heading_2": {
-      "label": "Toggle judul 2",
-      "description": "Sembunyikan konten di dalam judul sedang",
+      "label": "Judul lipat 2",
+      "description": "Judul tingkat 2 yang melipat isi di bawahnya",
       "placeholder": "Judul 2"
     },
     "heading_3": {
       "label": "Judul 3",
-      "description": "Judul bagian kecil",
+      "description": "Untuk topik di dalam bagian",
       "placeholder": "Judul 3"
     },
     "toggle_heading_3": {
-      "label": "Toggle judul 3",
-      "description": "Sembunyikan konten di dalam judul kecil",
+      "label": "Judul lipat 3",
+      "description": "Judul tingkat 3 yang melipat isi di bawahnya",
       "placeholder": "Judul 3"
     },
     "heading_4": {
       "label": "Judul 4",
-      "description": "Judul bagian yang lebih kecil",
+      "description": "Untuk poin di dalam topik",
       "placeholder": "Judul 4"
     },
     "toggle_heading_4": {
-      "label": "Toggle judul 4",
-      "description": "Sembunyikan konten di dalam judul yang lebih kecil",
+      "label": "Judul lipat 4",
+      "description": "Judul tingkat 4 yang melipat isi di bawahnya",
       "placeholder": "Judul 4"
     },
     "to_do": {
       "label": "Daftar tugas",
-      "description": "Pantau tugas dengan daftar tugas",
-      "placeholder": "Daftar tugas"
+      "description": "Item yang dapat Anda centang",
+      "placeholder": "Tugas"
     },
     "bulleted_list_item": {
       "label": "Daftar berpoin",
-      "description": "Buat daftar berpoin yang sederhana",
+      "description": "Buat daftar item tanpa urutan tertentu",
       "placeholder": "Daftar"
     },
     "numbered_list_item": {
       "label": "Daftar bernomor",
-      "description": "Buat daftar bernomor",
+      "description": "Daftar yang bernomor otomatis",
       "placeholder": "Daftar"
     },
     "toggle": {
-      "label": "Toggle daftar",
-      "description": "Toggle dapat menyembunyikan dan menampilkan konten di dalamnya",
-      "placeholder": "Tombol"
+      "label": "Daftar lipat",
+      "description": "Lipat detail sampai diperlukan",
+      "placeholder": "Lipatan"
     },
     "quote": {
       "label": "Kutipan",
-      "description": "Buat kutipan",
+      "description": "Pisahkan perkataan seseorang sebagai kutipan",
       "placeholder": "Kutipan kosong"
     },
     "callout": {
       "label": "Callout",
-      "description": "Buat tulisan terlihat menonjol",
+      "description": "Letakkan catatan dalam kotak berwarna",
       "placeholder": "Ketik sesuatu…"
     },
     "divider": {
-      "label": "Divider",
-      "description": "Bagi blok secara visual"
+      "label": "Pemisah",
+      "description": "Buat garis di antara blok"
     },
     "code": {
       "label": "Kode",
-      "description": "Buat snippet kode"
+      "description": "Tampilkan kode dengan penyorotan sintaks"
     },
     "equation": {
-      "label": "Persamaan blok",
-      "description": "Tampilkan persamaan matematika tunggal"
+      "label": "Blok persamaan",
+      "description": "Susun rumus matematika di baris tersendiri"
     },
     "table_of_contents": {
       "label": "Daftar isi",
-      "description": "Tampilkan garis besar halaman Anda"
+      "description": "Tampilkan judul halaman ini sebagai tautan"
     },
     "synced_block": {
-      "label": "Blok disinkronkan",
-      "description": "Sinkronkan konten di seluruh halaman"
+      "label": "Blok tersinkron",
+      "description": "Tampilkan konten yang sama di beberapa tempat"
     },
     "button": {
       "label": "Tombol",
-      "description": "Jalankan automasi kustom dengan satu klik"
+      "description": "Jalankan beberapa langkah dengan sekali klik"
     },
     "tab": {
       "label": "Tab",
-      "description": "Atur konten di tab",
+      "description": "Bagi konten ke dalam tab",
       "placeholder": "Tab"
     },
     "breadcrumb": {
       "label": "Breadcrumb",
-      "description": "Tampilkan lokasi halaman saat ini"
+      "description": "Tampilkan halaman induk halaman ini"
     },
     "action_copy_link": {
       "label": "Salin tautan ke blok",
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "Presentasikan dari sini",
+      "label": "Tayangkan dari sini",
       "description": ""
     },
     "action_delete": {
@@ -137,99 +137,99 @@
     },
     "simple_table": {
       "label": "Tabel",
-      "description": "Tambahkan konten tabel sederhana ke halaman Anda"
+      "description": "Baris dan kolom teks, tanpa database"
     },
     "column_list_2": {
       "label": "2 kolom",
-      "description": "Buat 2 kolom blok"
+      "description": "Susun blok dalam 2 kolom"
     },
     "column_list_3": {
       "label": "3 kolom",
-      "description": "Buat 3 kolom blok"
+      "description": "Susun blok dalam 3 kolom"
     },
     "column_list_4": {
       "label": "4 kolom",
-      "description": "Buat 4 kolom blok"
+      "description": "Susun blok dalam 4 kolom"
     },
     "column_list_5": {
       "label": "5 kolom",
-      "description": "Buat 5 kolom blok"
+      "description": "Susun blok dalam 5 kolom"
     },
     "code_mermaid": {
       "label": "Kode - Mermaid",
-      "description": "Buat diagram dengan menulis kode"
+      "description": "Buat diagram dari kode Mermaid"
     },
     "image": {
       "label": "Gambar",
-      "description": "Unggah atau sematkan dengan tautan"
+      "description": "Tambahkan gambar dari perangkat Anda atau tautan"
     },
     "video": {
       "label": "Video",
-      "description": "Sematkan dari YouTube, Vimeo…"
+      "description": "Putar video yang diunggah atau tautan YouTube"
     },
     "audio": {
       "label": "Audio",
-      "description": "Sematkan dari SoundCloud, Spotify…"
+      "description": "Putar file audio yang diunggah atau tautan Spotify"
     },
     "bookmark": {
       "label": "Bookmark web",
-      "description": "Simpan tautan sebagai bookmark visual"
+      "description": "Tampilkan tautan sebagai kartu dengan pratinjau"
     },
     "embed": {
-      "label": "Sematkan",
-      "description": "Untuk PDF, Google Maps, dan lainnya"
+      "label": "Sematan",
+      "description": "Tampilkan konten situs lain di halaman"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Unggah atau tautkan file HTML"
+      "description": "Tampilkan file HTML yang Anda unggah atau tautkan"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Sematkan Google Doc, Google Sheet…"
+      "description": "Tampilkan file dari Google Drive"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Sematkan Google Map"
+      "description": "Tampilkan tempat di Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Sematkan file Figma"
+      "description": "Tampilkan desain Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Sematkan papan Miro"
+      "description": "Tampilkan papan Miro di halaman"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Sematkan whiteboard Excalidraw"
+      "description": "Tampilkan gambar Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Sematkan rekaman Loom"
+      "description": "Putar video Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Sematkan Typeform"
+      "description": "Biarkan orang mengisi Typeform di sini"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Sematkan CodePen"
+      "description": "Jalankan CodePen di halaman"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Sematkan repl"
+      "description": "Tampilkan proyek Replit"
     },
     "file": {
       "label": "File",
       "insertLabel": "File",
-      "description": "Unggah atau sematkan dengan tautan"
+      "description": "Lampirkan file dari perangkat Anda atau tautan"
     },
     "child_database": {
-      "label": "Database - Halaman penuh",
-      "description": "Tambahkan database baru sebagai sub-halaman"
+      "label": "Database halaman penuh",
+      "description": "Buat database di halaman tersendiri"
     },
     "inline_database": {
-      "label": "Database - Inline",
+      "label": "Database inline",
       "description": "Letakkan database baru langsung di dalam halaman ini"
     },
     "inline_database_table": {
@@ -238,62 +238,62 @@
     },
     "inline_database_board": {
       "label": "Tampilan papan",
-      "description": "Buat tampilan database papan kanban"
+      "description": "Lihat halaman sebagai kartu yang Anda pindahkan antarkolom"
     },
     "inline_database_list": {
       "label": "Tampilan daftar",
-      "description": "Buat tampilan database daftar"
+      "description": "Lihat halaman sebagai daftar biasa"
     },
     "inline_database_timeline": {
       "label": "Tampilan lini masa",
-      "description": "Buat tampilan database lini masa"
+      "description": "Lihat halaman sebagai batang dari tanggal mulai hingga selesai"
     },
     "inline_database_calendar": {
       "label": "Tampilan kalender",
-      "description": "Buat tampilan database kalender"
+      "description": "Lihat halaman berdasarkan tanggal di kalender"
     },
     "inline_database_gallery": {
       "label": "Tampilan galeri",
-      "description": "Buat tampilan database galeri"
+      "description": "Telusuri halaman sebagai kartu bergambar"
     },
     "inline_database_feed": {
       "label": "Tampilan feed",
-      "description": "Buat tampilan database feed"
+      "description": "Baca halaman secara berurutan"
     },
     "inline_database_dashboard": {
       "label": "Tampilan dasbor",
-      "description": "Buat tampilan database dasbor"
+      "description": "Tampilkan beberapa bagan dan tampilan di satu layar"
     },
     "inline_database_map": {
       "label": "Tampilan peta",
-      "description": "Buat tampilan database peta"
+      "description": "Lihat halaman di peta, berdasarkan tempat"
     },
     "chart_bar": {
-      "label": "Diagram batang vertikal",
+      "label": "Bagan batang vertikal",
       "description": "Tampilkan nilai database sebagai batang vertikal"
     },
     "chart_horizontal_bar": {
-      "label": "Diagram batang horizontal",
+      "label": "Bagan batang horizontal",
       "description": "Tampilkan nilai database sebagai batang horizontal"
     },
     "chart_line": {
-      "label": "Diagram garis",
-      "description": "Buat diagram garis dari database"
+      "label": "Bagan garis",
+      "description": "Tampilkan nilai database sebagai garis"
     },
     "chart_donut": {
       "label": "Bagan donat",
-      "description": "Buat bagan donat dari database"
+      "description": "Tampilkan bagaimana total terbagi sebagai cincin"
     },
     "chart_number": {
-      "label": "Diagram angka",
-      "description": "Buat diagram angka dari database"
+      "label": "Bagan angka",
+      "description": "Tampilkan jumlah, total, atau rata-rata sebagai satu angka"
     },
     "inline_database_form": {
       "label": "Formulir",
-      "description": "Buat formulir dari awal"
+      "description": "Kumpulkan jawaban di database"
     },
     "inline_database_linked": {
-      "label": "Tampilan sumber data tertaut",
+      "label": "Tampilan tertaut dari sumber data",
       "description": "Tampilkan sumber data yang sudah Anda miliki di halaman ini"
     },
     "color_default": {
@@ -329,7 +329,7 @@
       "description": ""
     },
     "color_pink": {
-      "label": "Teks merah muda",
+      "label": "Teks pink",
       "description": ""
     },
     "color_red": {
@@ -369,7 +369,7 @@
       "description": ""
     },
     "color_pink_background": {
-      "label": "Latar belakang merah muda",
+      "label": "Latar belakang pink",
       "description": ""
     },
     "color_red_background": {
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Sematkan PDF"
+      "description": "Baca PDF langsung di halaman"
     },
     "inline_person": {
-      "label": "Sebut orang",
-      "description": "Ping seseorang agar dia mendapatkan notifikasi"
+      "label": "Sebutan orang",
+      "description": "Sebut seseorang agar orang itu mendapat notifikasi"
     },
     "inline_page": {
-      "label": "Sebut halaman atau sumber data",
+      "label": "Sebutan halaman atau sumber data",
       "description": "Masukkan tautan ke halaman atau sumber data dalam teks Anda"
     },
     "inline_date": {
-      "label": "Tanggal atau pengingat",
-      "description": "Sisipkan tanggal atau pengingat dalam teks"
+      "label": "Tanggal/pengingat",
+      "description": "Tambahkan tanggal, dengan pengingat jika diinginkan"
     },
     "inline_emoji": {
       "label": "Emoji",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Persamaan inline",
-      "description": "Sisipkan simbol matematika dalam teks"
+      "description": "Susun rumus matematika dalam sebuah kalimat"
     },
     "turn_into": {
       "label": "Ubah menjadi",
@@ -406,7 +406,7 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Masukkan data dari CSV ke Leafen"
+      "description": "Impor data dari CSV ke Leafen"
     },
     "import_markdown": {
       "label": "Teks dan Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "Masukkan dokumen dari Microsoft Word ke Leafen"
+      "description": "Impor dokumen dari Microsoft Word ke Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Masukkan data dari alat lain ke Leafen"
+      "description": "Impor data dari aplikasi lain ke Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Masukkan data dari PDF ke Leafen"
+      "description": "Impor data dari PDF ke Leafen"
     }
   }
 }

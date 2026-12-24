@@ -20,6 +20,7 @@ import type {
 import { EnterpriseActionFeedback, type EnterpriseActionResult } from "./EnterpriseActionFeedback";
 import own from "./EnterpriseLegalHolds.module.css";
 import { EnterpriseScopePicker, type EnterpriseScopeChoice } from "./EnterpriseScopePicker";
+import { listed } from "@/lib/sentenceGap";
 
 /** "법적 보존": what is held, and making and ending a hold. */
 export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, service, snapshot }: {
@@ -41,7 +42,7 @@ export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, 
   // What a hold covers, said under its reason: the whole organization, the
   // workspaces by name, or how many people or pages.
   const scopeText = ({ scope }: LegalHold) => scope.all ? t("enterpriseEntireOrganization") : [
-    scope.workspaceIds.length ? scope.workspaceIds.map((id) => workspaceNames.get(id) ?? t("enterpriseHoldScopeOtherWorkspace")).join(", ") : "",
+    scope.workspaceIds.length ? listed(scope.workspaceIds.map((id) => workspaceNames.get(id) ?? t("enterpriseHoldScopeOtherWorkspace"))) : "",
     scope.userIds.length ? t("enterpriseHoldScopePeople", { count: scope.userIds.length }) : "",
     scope.pageIds.length ? t("enterpriseHoldScopePages", { count: scope.pageIds.length }) : "",
   ].filter(Boolean).join(" · ");

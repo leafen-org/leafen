@@ -6,8 +6,8 @@ import { activeDateLocale, shortTimeFields } from "./i18n";
 export { inviteMail, type InviteMail } from "./serverFacts";
 
 /** When a mail waiting its turn goes, as its row and notice say it: the time of day, after the day where that isn't today. */
-export function inviteMailTime(at: number): string {
+export function inviteMailTime(at: number): { time: string; context?: "onDay" } {
   const locale = activeDateLocale(), date = new Date(at);
-  const day = date.toDateString() === new Date().toDateString() ? {} : { month: "long", day: "numeric" } as const;
-  return new Intl.DateTimeFormat(locale, { ...day, ...shortTimeFields(locale) }).format(date);
+  if (date.toDateString() === new Date().toDateString()) return { time: new Intl.DateTimeFormat(locale, shortTimeFields(locale)).format(date) };
+  return { time: new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", ...shortTimeFields(locale) }).format(date), context: "onDay" };
 }

@@ -37,7 +37,7 @@ func clearNotionImportTemplateRowBody(app core.App, job storedJob, payload notio
 	}
 	params := dbx.Params{
 		"jobId": job.ID, "rowId": rowID, "sourceId": sourceID, "migrationId": payload.MigrationID, "template": notionMigrationLedgerTemplate,
-		"templateBody": notionMigrationLedgerTemplateBody, "templateId": templateID, "copy": templateID + ":",
+		"templateBody": notionMigrationLedgerTemplateBody, "templateId": templateID,
 	}
 	// Its row, the blocks of its body and the views of its linked databases;
 	// the template's own entries stay (notion_import_counted.go).
@@ -53,12 +53,21 @@ func clearNotionImportTemplateRowBody(app core.App, job storedJob, payload notio
 	}
 	// The ledger forgets it, as the template is made again from the row a run
 	// again makes; this run's matching takes the copy.
-	if _, err := app.DB().NewQuery(`
-		UPDATE {{leafen_notion_import_mappings}} SET [[native_id]]={:copy} || [[native_id]]
-		WHERE [[job_id]]={:jobId} AND [[kind]]='view' AND [[native_id]] IN (SELECT [[id]] FROM {{leafen_database_views}} WHERE [[page_id]]={:rowId})
-			AND {:copy} || [[native_id]] IN (SELECT [[id]] FROM {{leafen_database_views}} WHERE [[page_id]]={:templateId})
-	`).Bind(params).Execute(); err != nil {
+	views := []string{}
+	if err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_database_views}} WHERE [[page_id]]={:rowId}`).
+		Bind(dbx.Params{"rowId": rowID}).Column(&views); err != nil {
 		return err
+	}
+	for _, view := range views {
+		if _, err := app.DB().NewQuery(`
+			UPDATE {{leafen_notion_import_mappings}} SET [[native_id]]={:copy}
+			WHERE [[job_id]]={:jobId} AND [[kind]]='view' AND [[native_id]]={:view}
+				AND EXISTS (SELECT 1 FROM {{leafen_database_views}} WHERE [[id]]={:copy} AND [[page_id]]={:templateId})
+		`).Bind(dbx.Params{
+			"jobId": job.ID, "view": view, "copy": rowPageBodyCopyID(templateID, view), "templateId": templateID,
+		}).Execute(); err != nil {
+			return err
+		}
 	}
 	if _, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_notion_import_mappings}} WHERE [[job_id]]={:jobId} AND (

@@ -6,12 +6,15 @@ import { useMenuTriggerState } from "react-stately";
 import type { GraphViewType } from "@/contentGraph";
 import { DotsHorizontal, ImportIcon } from "@/icons/leafen";
 import { ViewTypeIcon } from "@/components/database/databaseViewShared";
+import { viewTypesInParts } from "@/lib/menuChoiceParts";
+import type { ViewType } from "@/lib/types";
 import { NativeActionMenu, NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMenu";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import rowMenuStyles from "@/components/RowMenu.module.css";
 import styles from "./editorStyles.generated.module.css";
 
-const VIEWS = ["table", "board", "list", "timeline", "calendar", "gallery"] as const satisfies readonly GraphViewType[];
+/** In the order the shapes of a view are listed everywhere (viewTypesInParts). */
+const VIEWS = viewTypesInParts<GraphViewType & ViewType>(["table", "board", "list", "gallery", "calendar", "timeline"]).flatMap((part) => part.rows);
 
 /** A pill of the starter's row before "⋯". */
 export type StarterPill = { id: string; label: string; icon: ReactNode; disabled: boolean; onPress(): void };

@@ -1,17 +1,18 @@
-// A spreadsheet's File › Import, as the original's: a file of the drive
-// picked, then where its data goes. A CSV or a tab-separated file's rows go in
-// a new sheet, over the sheet shown, after its rows or from the cell chosen,
-// split as asked and its text read as numbers, dates and formulas or kept as
-// written. A workbook makes a new spreadsheet of itself, its sheets kept whole
-// as they are; the engine can't copy a sheet in from another workbook with
-// its formatting, so its sheets aren't put in this one. The window stays at
-// work till the rows are in, as the original's. Rows that would go past the
-// sheet's last row or column aren't put in, and the person is told why.
+// A spreadsheet's File › Import: a file of the drive picked, then where its
+// data goes. A CSV or a tab-separated file's rows go in a new sheet, over the
+// sheet shown, after its rows or from the cell chosen, split as asked and its
+// text read as numbers, dates and formulas or kept as written. A workbook makes
+// a new spreadsheet of itself, its sheets kept whole as they are; the engine
+// can't copy a sheet in from another workbook with its formatting, so its
+// sheets aren't put in this one. The window stays at work till the rows are in.
+// Rows that would go past the sheet's last row or column aren't put in, and the
+// person is told why.
 import { together, type Call } from "../engineCalls";
 import { t } from "../i18n";
 import { Said } from "../refusals";
 import { place } from "./smartChips";
 import type { Choice, DriveFile, Doing, Line } from "./types";
+import { wordsRead } from "./wordsRead";
 import type { FileChange, FileResource } from "../filesWire.generated";
 
 const xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -41,7 +42,7 @@ export function rowsOf(text: string, separator: string): string[][] {
   return rows;
 }
 
-/** The separator the original finds by itself: a tab where the first line has one, else a semicolon where it has more of them than commas. */
+/** The separator found by itself: a tab where the first line has one, else a semicolon where it has more of them than commas. */
 const detected = (text: string) => {
   const first = text.split(/\r?\n/u, 1)[0] ?? "";
   if (first.includes("\t")) return "\t";
@@ -59,7 +60,7 @@ type Inspected = { activeSheet?: number; activeCell?: string; sheets?: { name: s
 const lastRow = 1_048_576;
 const lastColumn = 16_384;
 
-/** Puts the rows where the person chose, as the original's Import location says. */
+/** Puts the rows where the person chose, as the Import location says. */
 async function putRows(doing: Doing, rows: string[][], where: string, name: string, parse: boolean) {
   // Counted a row at a time: a file has more rows than a call takes arguments.
   const wide = rows.reduce((most, row) => Math.max(most, row.length), 0);
@@ -82,10 +83,11 @@ async function putRows(doing: Doing, rows: string[][], where: string, name: stri
   // Said before anything is changed: none of the file goes in rather than the part of it that fits.
   const [column, row] = place(start);
   if (row + rows.length - 1 > lastRow || column + wide - 1 > lastColumn) {
-    throw new Said(t("import.pastEnd", { rows: lastRow.toLocaleString(), columns: lastColumn.toLocaleString() }));
+    throw new Said(t("import.pastEnd", { rows: lastRow, columns: lastColumn }));
   }
   const values = rows.map((row) => [...row, ...Array<string>(wide - row.length).fill("")]);
-  const answers = await together({ execute: doing.run }, [...calls, ["range.setValues", { sheet, range: start, values, parse }]]);
+  const read = parse ? await wordsRead({ execute: doing.run }) : {};
+  const answers = await together({ execute: doing.run }, [...calls, ["range.setValues", { sheet, range: start, values, parse, ...read }]]);
   // The rows refused (and said so), the sheet they were to replace has what it had again.
   if (where === "replaceSheet" && answers.at(-1) === undefined && answers[0] !== undefined) await doing.run("edit.undo");
 }

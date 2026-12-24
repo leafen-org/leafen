@@ -9,11 +9,11 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// registerPermalink adds message links, as Slack's chat.getPermalink: the
-// address that opens a message in its conversation for someone who reads
-// it — <server>/messenger/archives/<channel>/p<its time without the dot>,
-// a reply kept in its thread with the thread and its channel after it
-// (?thread_ts=…&cid=…), as Slack's links are.
+// registerPermalink adds message links, the Web API's chat.getPermalink: the
+// address that opens a message in its conversation for someone who reads it —
+// <server>/messenger/archives/<channel>/p<its time without the dot>, a reply
+// kept in its thread with the thread and its channel after it
+// (?thread_ts=…&cid=…).
 func (w *web) registerPermalink(api *slackapi.API) {
 	api.Handle(chatGetPermalinkMethod, slackapi.Method{Authed: true, Effect: slackapi.Reading, Run: func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 		return w.permalink(ctx, api, call)

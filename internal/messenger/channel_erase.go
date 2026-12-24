@@ -14,7 +14,7 @@ func (w *web) eraseChannel(ctx context.Context, me caller, channel store.Channel
 	if channel.General {
 		return slackapi.Refuse("cant_delete_general")
 	}
-	accounts, err := me.data.MemberAccounts(ctx, channel.PK)
+	readers, err := me.data.Readers(ctx, channel.PK)
 	if err != nil {
 		return err
 	}
@@ -34,11 +34,9 @@ func (w *web) eraseChannel(ctx context.Context, me caller, channel store.Channel
 		places = []string{me.workspace.ID}
 	}
 	event := realtime.Event{"type": "channel_deleted", "channel": channel.ID, "user": me.user.ID, placesKey: places}
-	if channel.Kind == "public" {
-		w.sendToPlaces(ctx, me, channel, event)
-	} else {
+	if channel.Kind != "public" {
 		event["type"], event[membersKey] = "group_deleted", members
-		w.live.Send(accounts, event)
 	}
+	w.live.Send(readers, event)
 	return nil
 }

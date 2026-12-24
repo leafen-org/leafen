@@ -19,17 +19,21 @@ import (
 // name, as their covers and bodies do (duplicatePageDuplicationRowPages), so
 // it makes no copies of those either. Before, every file a page referred to
 // was copied, and the ones nothing in the copy named stayed until the
-// cleanup of unused files took them. A kind of reference not named here
-// comes, as what holds it does.
+// cleanup of unused files took them. What a view's and a property's settings
+// and a button's steps name comes as their text is written
+// (page_duplication_named_files.go), but for a form's pictures a published
+// site shows. A kind of reference not named here comes, as what holds it does.
 
 // pageDuplicationCarriedFileReferences are the references among references
 // whose files what the copy carries names.
 func pageDuplicationCarriedFileReferences(
 	app core.App, job storedPageDuplicationJob, references []pageDuplicationFileReference,
 ) ([]pageDuplicationFileReference, error) {
-	rowIDs, sourceIDs, propertyIDs := []string{}, []string{}, []string{}
+	rowIDs, sourceIDs, propertyIDs, blockIDs := []string{}, []string{}, []string{}, []string{}
 	for _, reference := range references {
 		switch reference.OwnerKind {
+		case productFileReferenceOwnerBlock:
+			blockIDs = append(blockIDs, reference.OwnerID)
 		case productFileReferenceOwnerRow, productFileReferenceOwnerDatabaseRowPageIcon:
 			rowIDs = append(rowIDs, reference.OwnerID)
 			propertyIDs = append(propertyIDs, reference.PropertyID)
@@ -49,15 +53,24 @@ func pageDuplicationCarriedFileReferences(
 	if err != nil {
 		return nil, err
 	}
+	buttons, err := buttonBlockIDs(app, blockIDs)
+	if err != nil {
+		return nil, err
+	}
 	isRow, isSource, isDeleted := pageDuplicationIDSet(rows), pageDuplicationIDSet(sources), pageDuplicationIDSet(deleted)
+	isButton := pageDuplicationIDSet(buttons)
 	carried := make([]pageDuplicationFileReference, 0, len(references))
 	for _, reference := range references {
 		comes := true
 		switch reference.OwnerKind {
-		case productFileReferenceOwnerComment, productFileReferenceOwnerPageHistory,
+		case productFileReferenceOwnerComment, productFileReferenceOwnerPageHistory, productFileReferenceOwnerPageHistoryNamed,
 			productFileReferenceOwnerBlockTrash, productFileReferenceOwnerSitePreviewImage,
-			productFileReferenceOwnerSiteFavicon, productFileReferenceOwnerTemplate:
+			productFileReferenceOwnerSiteFavicon, productFileReferenceOwnerTemplate, productFileReferenceOwnerDatabaseProperty:
 			comes = false
+		case productFileReferenceOwnerDatabaseView:
+			comes = !pageDuplicationReadsAsActor(job)
+		case productFileReferenceOwnerBlock:
+			comes = !isButton[reference.OwnerID]
 		case productFileReferenceOwnerRow:
 			comes = isRow[reference.OwnerID] && !isDeleted[reference.PropertyID]
 		case productFileReferenceOwnerDatabaseRowPageIcon:
@@ -70,6 +83,22 @@ func pageDuplicationCarriedFileReferences(
 		}
 	}
 	return carried, nil
+}
+
+// buttonBlockIDs are the buttons among blockIDs.
+func buttonBlockIDs(app core.App, blockIDs []string) ([]string, error) {
+	buttons := []string{}
+	if len(blockIDs) == 0 {
+		return buttons, nil
+	}
+	encoded, err := json.Marshal(blockIDs)
+	if err != nil {
+		return nil, err
+	}
+	err = app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_blocks}}
+		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[type]] = {:type}`).
+		Bind(dbx.Params{"ids": string(encoded), "type": graphBlockTypeButton}).Column(&buttons)
+	return buttons, err
 }
 
 // pageDuplicationIDSet holds ids for a window's references to be looked up

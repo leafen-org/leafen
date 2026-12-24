@@ -1,0 +1,61 @@
+/* What the side sheets of a sheet's charts, theme and rules are made of (PanelParts.tsx): 12 between their boxes, which are 40 high. */
+.part-head { min-height: 40px; }
+.part-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-inline: -16px; border-block-end: 1px solid var(--line); }
+.part-tabs button { justify-self: center; padding: 10px 6px; border-block-end: 3px solid transparent; font-size: 14px; }
+.part-tabs button[aria-selected="true"] { border-color: var(--ok); color: var(--ok); font-weight: 500; }
+.part-field { display: grid; gap: 6px; min-inline-size: 0; font-size: 14px; }
+.part-field > label, .part-field > span:first-child { color: var(--muted); font-size: 12px; }
+.part-field input, .part-field select, .part-point input, .part-point select {
+  box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
+  block-size: 40px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+.part-still { overflow-wrap: anywhere; text-align: start; }
+.part-row { display: flex; align-items: center; }
+.part-row > span:first-child { flex: 1; color: var(--text); font-size: 14px; }
+.part-range { position: relative; display: block; }
+.part-range input { padding-inline-end: 44px; text-align: start; }
+.part-range button { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; display: grid; place-items: center;
+  inline-size: 32px; block-size: 32px; border-radius: 4px; color: var(--muted); }
+.part-range button:hover { background: var(--home-strip); }
+.part-check { display: flex; align-items: center; gap: 10px; min-block-size: 32px; font-size: 14px; }
+.part-opens { position: relative; display: inline-flex; }
+.part-opens > button { display: inline-flex; align-items: center; justify-content: space-between; gap: 4px;
+  min-block-size: 36px; padding-inline: 8px; border: 1px solid var(--line); border-radius: 4px; }
+.part-opens > button:hover { background: var(--home-strip); }
+.part-over { position: absolute; z-index: 6; inset-block-start: calc(100% + 4px); inset-inline-end: 0; max-block-size: 60vh;
+  overflow: auto; padding: 12px; border-radius: 8px; background: var(--panel);
+  box-shadow: 0 2px 6px 2px var(--shade-15), 0 1px 2px var(--shade-30); }
+.part-wide { display: flex; }
+.part-wide > button { flex: 1; min-inline-size: 0; padding-inline: 0 8px; overflow: hidden; }
+.part-wide .part-over { inset-inline: 0; }
+.part-colour i { display: block; inline-size: 20px; block-size: 20px; border: 1px solid var(--line); border-radius: 50%; }
+.part-values { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.part-ends { display: flex; justify-content: flex-end; gap: 12px; padding-block-end: 12px; border-block-end: 1px solid var(--line); }
+.part-add { display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; min-block-size: 36px; color: var(--ok); font-size: 14px; font-weight: 500; text-align: start; }
+.part-add.quiet { color: var(--muted); font-weight: 400; }
+.part-samples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.part-samples button { min-block-size: 34px; border: 1px solid var(--line); font-size: 14px; }
+.part-samples button[aria-pressed="true"] { outline: 2px solid var(--ok); outline-offset: 2px; }
+.part-point { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+.part-held { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.part-held:disabled { opacity: .4; }
+.part-point legend { margin-block-end: 6px; padding: 0; color: var(--muted); font-size: 12px; }
+.part-point input:disabled { background: var(--home-strip); }
+/* The rules: each a look on a square of 44, what it says, and what is done to it; one being written. */
+.rule-list { display: grid; margin: 0 -16px; padding: 0; list-style: none; }
+.rule-list li { display: flex; align-items: center; border-block-end: 1px solid var(--line); }
+.rule-list li:hover, .rule-list li:focus-within { background: var(--home-strip); }
+.rule-open { display: flex; flex: 1; align-items: center; gap: 12px; min-inline-size: 0; padding-block: 10px; padding-inline: 12px 4px; text-align: start; }
+.rule-face { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border: 1px solid var(--line); background: var(--paper); color: var(--paper-ink); font-size: 13px; }
+.rule-face.bars { justify-items: start; }
+.rule-face.bars i { inline-size: 70%; block-size: 24px; }
+.rule-said { display: grid; gap: 2px; min-inline-size: 0; font-size: 13px; overflow-wrap: anywhere; }
+.rule-said small { color: var(--muted); font-size: 12px; text-align: start; }
+.rule-acts { display: flex; padding-inline-end: 8px; }
+.rule-acts button:disabled { visibility: hidden; }
+.look-face { flex: 1; align-self: stretch; display: flex; align-items: center; min-block-size: 34px; padding-inline: 10px; color: var(--paper-ink); }
+.look-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.look-tools > button { display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 4px; }
+.look-tools > button[aria-pressed="true"] { background: var(--accent-soft); }
+.look-tools .part-opens > button { border-color: transparent; padding-inline: 4px; }
+.look-colour { display: grid; justify-items: center; gap: 1px; }
+.look-tools .look-colour i { inline-size: 18px; block-size: 4px; border-radius: 0; }

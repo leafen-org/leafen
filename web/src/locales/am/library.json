@@ -17,10 +17,10 @@
     "name": "የገጽ ስም",
     "creator": "የፈጠረው",
     "source": "ምንጭ",
-    "edited": "መጨረሻ የተቀየረ",
+    "edited": "የመጨረሻ አርትዖት",
     "visited": "የመጨረሻ ጉብኝት",
-    "created": "የተፈጠረ",
-    "lastEditor": "መጨረሻ የቀየረው"
+    "created": "የተፈጠረበት",
+    "lastEditor": "የመጨረሻ አርታዒ"
   },
   "sources": {
     "private": "የግል",
@@ -29,32 +29,32 @@
   "table": "በ{{view}} ውስጥ ያሉ ገጾች",
   "emptyViews": {
     "favorites": {
-      "title": "ተወዳጅ ገጾች እዚህ ይታያሉ",
-      "body": "ከስራ ቦታዎ ማንኛውም ቦታ በፍጥነት ለመድረስ ገጽ ወደ ተወዳጆች ያክሉ"
+      "title": "ገና ተወዳጆች የሉም",
+      "body": "ገጽን ከየትኛውም የስራ ቦታዎ ክፍል በፍጥነት ለማግኘት ወደ ተወዳጆች ያክሉት"
     },
     "shared": {
-      "title": "የተጋሩ ገጾች እዚህ ይታያሉ",
-      "body": "በስራ ቦታዎ ውስጥ ለሌሎች ያጋሩት ገጾች እዚህ ይዘረዘራሉ።"
+      "title": "ገና የተጋሩ ገጾች የሉም",
+      "body": "በስራ ቦታዎ ውስጥ ለሌሎች ያጋሩት ገጾች እዚህ ይዘረዘራሉ"
     },
     "recents": {
-      "title": "በቅርቡ የተጎበኙ ገጾች እዚህ ይታያሉ",
-      "body": "የከፈቷቸው ገጾች እዚህ ይዘረዘራሉ፣ ስለዚህ ወደነሱ መመለስ ቀላል ነው።"
+      "title": "ገና የቅርብ ጊዜ ገጾች የሉም",
+      "body": "የከፈቷቸው ገጾች እዚህ ይዘረዘራሉ፣ ስለዚህ ወደነሱ መመለስ ቀላል ነው"
     },
     "private": {
-      "title": "የግል ገጾች እዚህ ይታያሉ",
-      "body": "በLeafen ውስጥ ያለ የግል ገጽ እስኪያጋሩት ድረስ የእርስዎ ብቻ ነው።"
+      "title": "ገና የግል ገጾች የሉም",
+      "body": "በLeafen ውስጥ ያለ የግል ገጽ እስኪያጋሩት ድረስ የእርስዎ ብቻ ነው"
     },
     "createPage": "አዲስ ገጽ ፍጠር"
   },
   "clearSearch": "ፍለጋን አጽዳ",
   "editFilters": "ማጣሪያዎችን አርትዕ",
   "noResults": "ውጤት የለም",
-  "noResultsTip": "ይህ እይታ ምንም የሚያሳይ ነገር የለውም፣ መዳረሻዎም እቃ ማከል አይፈቅድም።",
+  "noResultsTip": "ይህ እይታ ምንም የሚያሳይ ነገር የለውም፣ መዳረሻዎም ንጥሎች ማከል አይፈቅድልዎትም።",
   "showMore": "ተጨማሪ አሳይ",
   "loadFailed": "ገጾቹን የፈጠረውን ሰው እና እርስዎ የጎበኟቸውን ጊዜ መጫን አልተቻለም።",
   "columnMenu": "{{name}} አምድ",
   "sort": "ደርድር",
-  "wrapContent": "ይዘትን ጠቅልል",
+  "wrapContent": "ይዘትን እጠፍ",
   "sortText": {
     "ascending": "ከA ወደ Z ደርድር",
     "descending": "ከZ ወደ A ደርድር"
@@ -80,10 +80,9 @@
   "hideProperty": "{{name}}ን ደብቅ",
   "showProperty": "{{name}}ን አሳይ",
   "openRow": "{{title}}ን ክፈት",
-  "addPageInside": "በውስጡ ገጽ ጨምር",
+  "addPageInside": "በውስጡ ገጽ አክል",
   "filter": "ማጣሪያ",
-  "addFilter": "ማጣሪያ ጨምር",
-  "closeFilterMenu": "ማጣሪያን ዝጋ",
+  "addFilter": "ማጣሪያ አክል",
   "group": "ቡድን",
   "noGrouping": "ምንም",
   "includeArchived": "በማህደር የተቀመጡ ገጾችን አካትት",
@@ -94,50 +93,50 @@
     "security": "መዳረሻ",
     "members": "አባላት"
   },
-  "teamspaceHandle": "{{name}}ን ለማንቀሳቀስ ጎትት",
-  "rowHandle": "ለማንቀሳቀስ ይጎትቱ፣ ምናሌውን ለመክፈት ጠቅ ያድርጉ",
+  "teamspaceHandle": "{{name}}ን ለማንቀሳቀስ ይጎትቱ",
+  "rowHandle": "ለማንቀሳቀስ ይጎትቱ፤ ምናሌ ለመክፈት ይጫኑ",
   "manualSort": {
-    "question": "ወደ በእጅ መደርደር ይቀየር?",
-    "yes": "አዎ፣ በእጅ መደርደርን ይጠቀሙ።",
-    "no": "አይ፣ በመጨረሻ በተቀየረበት ጊዜ መደርደርን ይቀጥሉ።"
+    "question": "በእጅ ወደ መደርደር ይቀየር?",
+    "yes": "አዎ፣ በእጅ ደርድር።",
+    "no": "አይ፣ በመጨረሻ በተቀየረበት ጊዜ መደርደርን ቀጥል።"
   },
   "teamspaceSettings": "የ{{name}} ቅንብሮች እና አባላት",
   "newTeamspace": "አዲስ የቡድን ቦታ",
-  "openTeamspace": "የ{{name}} ገጾችን ያሳዩ",
-  "addTeamspacePage": "አዲስ ጨምር",
+  "openTeamspace": "የ{{name}} ገጾችን አሳይ",
+  "addTeamspacePage": "አዲስ አክል",
   "myTeamspaces": "የእኔ የቡድን ቦታዎች",
   "moreTeamspaces": "ተጨማሪ የቡድን ቦታዎች",
   "noJoinedTeamspaces": "የተቀላቀሉ የቡድን ቦታዎች የሉም",
   "noTeamspacesToJoin": "ለመቀላቀል የቡድን ቦታዎች የሉም",
-  "moreTeamspaceSettings": "ይቀላቀሉ፣ አባላትን ይመልከቱ ወይም {{name}}ን ያባዙ",
-  "moreClosedTeamspaceSettings": "ለመቀላቀል ይጠይቁ፣ አባላትን ይመልከቱ ወይም {{name}}ን ያባዙ",
+  "moreTeamspaceSettings": "ተቀላቀል፣ አባላትን ተመልከት ወይም {{name}}ን አባዛ",
+  "moreClosedTeamspaceSettings": "ለመቀላቀል ጠይቅ፣ አባላትን ተመልከት ወይም {{name}}ን አባዛ",
   "editView": "እይታን አርትዕ",
-  "hideSidebarSection": "ክፍሉን በጎን አሞሌ ውስጥ ይደብቁ",
-  "showSidebarSection": "ክፍሉን በጎን አሞሌ ውስጥ ያሳዩ",
+  "hideSidebarSection": "ክፍሉን በጎን አሞሌ ውስጥ ደብቅ",
+  "showSidebarSection": "ክፍሉን በጎን አሞሌ ውስጥ አሳይ",
   "viewOptions": "የ{{name}} እይታ አማራጮች",
-  "moveView": "የ{{name}} እይታን ያንቀሳቅሱ",
+  "moveView": "የ{{name}} እይታን አንቀሳቅስ",
   "selection": {
     "count_one": "{{count}} ተመርጧል",
     "count_other": "{{count}} ተመርጠዋል",
-    "clear_one": "የተመረጠውን {{count}} ያጽዱ",
-    "clear_other": "የተመረጡትን {{count}} ያጽዱ",
+    "clear_one": "ምርጫውን አጽዳ ({{count}})",
+    "clear_other": "ምርጫውን አጽዳ ({{count}})",
     "more": "ለተመረጡት ተጨማሪ እርምጃዎች",
     "actions_one": "ለተመረጠው {{count}} እርምጃዎች",
     "actions_other": "ለተመረጡት {{count}} እርምጃዎች",
-    "removeRecent": "ከቅርብ ጊዜዎች ያስወግዱ",
+    "removeRecent": "ከ“የቅርብ ጊዜ” አስወግድ",
     "copyLinks": "ሁሉንም አገናኞች ቅዳ",
-    "couldntRemoveRecent": "ከቅርብ ጊዜዎች ማስወገድ አልተቻለም",
-    "select": "{{title}}ን ይምረጡ",
-    "selectAll": "ሁሉንም ይምረጡ",
-    "moveTeamspacesTop": "ወደ የቡድን ቦታዎች አናት ያንቀሳቅሱ",
-    "moveFavoritesTop": "ወደ ተወዳጆች አናት ያንቀሳቅሱ",
-    "movePrivateTop": "ወደ የግል አናት ያንቀሳቅሱ",
-    "searchActions": "ተግባራትን ፈልግ"
+    "couldntRemoveRecent": "ከ“የቅርብ ጊዜ” ማስወገድ አልተቻለም",
+    "select": "{{title}}ን ምረጥ",
+    "selectAll": "ሁሉንም ምረጥ",
+    "moveTeamspacesTop": "ወደ ቡድን ቦታዎች አናት አንቀሳቅስ",
+    "moveFavoritesTop": "ወደ ተወዳጆች አናት አንቀሳቅስ",
+    "movePrivateTop": "ወደ “የግል” አናት አንቀሳቅስ",
+    "searchActions": "እርምጃዎችን ፈልግ"
   },
   "documentList": {
     "partial": {
-      "length": "የመጀመሪያው ክፍል ብቻ ሊፈለግ ይችላል — ቀሪው ፍለጋ ከሚሸፍነው ርዝመት በላይ ነው።",
-      "size": "ይዘቱ ሊፈለግ አይችልም — ፋይሉ ከ64 MB ይበልጣል።",
+      "length": "የመጀመሪያው ክፍል ብቻ ሊፈለግ ይችላል — ቀሪው ፍለጋ ከሚሸፍነው ርዝመት በላይ ነው",
+      "size": "ይዘቱ ሊፈለግ አይችልም — ፋይሉ ከ64 MB ይበልጣል",
       "unread": "ይዘቱ ሊፈለግ አይችልም — ፋይሉን ማንበብ አልተቻለም"
     },
     "table": "ሰነዶች",
@@ -145,40 +144,40 @@
       "name": "ስም",
       "page": "ገጽ",
       "creator": "የፈጠረው",
-      "edited": "መጨረሻ የተቀየረ"
+      "edited": "የመጨረሻ አርትዖት"
     },
-    "kind": "አይነት",
+    "kind": "ዓይነት",
     "kinds": {
       "all": "ሁሉም ዓይነቶች",
       "docx": "Word",
-      "xlsx": "ኤክሴል",
-      "pptx": "ፓወርፖይንት",
+      "xlsx": "Excel",
+      "pptx": "PowerPoint",
       "pdf": "PDF",
-      "hangul": "ሃንጉል"
+      "hangul": "Hangul"
     },
     "sort": "ደርድር",
     "sorts": {
-      "recent": "መጨረሻ የተቀየረ",
+      "recent": "የመጨረሻ አርትዖት",
       "name": "ስም"
     },
     "searchPlaceholder": "ስሞችንና ይዘቶችን ፈልግ…",
-    "empty": "በሚያዩት ገጾች ላይ የሰነድ ፋይሎች የሉም።",
-    "noMatch": "ምንም ሰነድ አልተገኘም።",
-    "loadFailed": "ሰነዶቹን መጫን አልተቻለም።",
+    "empty": "በሚያዩዋቸው ገጾች ላይ የሰነድ ፋይሎች የሉም።",
+    "noMatch": "ምንም ሰነድ አልተገኘም",
+    "loadFailed": "ሰነዶቹን መጫን አልተቻለም",
     "loading": "ሰነዶች በመጫን ላይ…",
-    "open": "{{name}} ክፈት",
+    "open": "{{name}}ን ክፈት",
     "newDocument": "አዲስ ሰነድ",
-    "where": "ውስጥ",
+    "where": "ቦታ",
     "homeTitle": "ሰነዶች",
     "choosePage": "ገጽ ፈልግ…",
-    "createFailed": "ሰነዱን መጀመር አልተቻለም።",
-    "pageConflict": "በዚያ ገጽ ውስጥ ሰነድ መጀመር አይቻልም።",
+    "createFailed": "ሰነዱን መጀመር አልተቻለም",
+    "pageConflict": "በዚያ ገጽ ውስጥ ሰነድ መጀመር አይቻልም",
     "pageLocked": "ያ ገጽ ተቆልፏል፣ ስለዚህ በውስጡ ሰነድ መጀመር አይቻልም። መጀመሪያ በገጹ አናት ላይ ያለውን “ተቆልፏል” በመጫን ቆልፉን ይክፈቱ።",
     "untitled": {
       "docx": "ርዕስ የሌለው ሰነድ",
-      "xlsx": "ርዕስ የሌለው ሰንጠረዥ",
+      "xlsx": "ርዕስ የሌለው የተመን ሉህ",
       "pptx": "ርዕስ የሌለው አቀራረብ",
-      "hwpx": "ርዕስ የሌለው የሃንጉል ሰነድ"
+      "hwpx": "ርዕስ የሌለው የHangul ሰነድ"
     }
   }
 }

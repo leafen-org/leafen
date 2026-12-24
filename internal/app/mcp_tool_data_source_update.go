@@ -30,7 +30,7 @@ const (
 type notionMCPUpdateDataSourceInput struct {
 	DataSourceID string `json:"data_source_id" jsonschema:"The data source's collection:// URL or ID"`
 	Title        string `json:"title,omitempty" jsonschema:"New data source title, not empty"`
-	Statements   string `json:"statements,omitempty" jsonschema:"Semicolon-separated statements, names in double quotes, a type's options and other text in single quotes: ADD COLUMN \"Priority\" SELECT('High':red, 'Medium':yellow, 'Low') (types as notion-create-database's schema writes them); DROP COLUMN \"Name\" (to Deleted properties); RENAME COLUMN \"Old\" TO \"New\"; ALTER COLUMN \"Name\" SET <type> to change its type or options. For SELECT, MULTI_SELECT and STATUS, SET lists the options to keep: leaving out one pages hold is refused. ALTER COLUMN \"Name\" ADD OPTION 'New':blue adds one option without the others (a status's 'New':blue:in_progress), and ALTER COLUMN \"Name\" DROP OPTION 'Old' deletes one, clearing it from its pages. An option listed again keeps its id, takes the color given (default without one) and, in a STATUS, keeps its group when none is given"`
+	Statements   string `json:"statements,omitempty" jsonschema:"Semicolon-separated statements, names in double quotes, a type's options and other text in single quotes: ADD COLUMN \"Priority\" SELECT('High':red, 'Medium':yellow, 'Low') (types as notion-create-database's schema writes them); DROP COLUMN \"Name\" (to Deleted properties); RENAME COLUMN \"Old\" TO \"New\"; ALTER COLUMN \"Name\" SET <type> to change its type or options; SET NUMBER FORMAT 'dollar' on a formula or rollup sets its format alone. For SELECT, MULTI_SELECT and STATUS, SET lists the options to keep: leaving out one pages hold is refused. ALTER COLUMN \"Name\" ADD OPTION 'New':blue adds one option without the others (a status's 'New':blue:in_progress), and ALTER COLUMN \"Name\" DROP OPTION 'Old' deletes one, clearing it from its pages. An option listed again keeps its id, takes the color given (default without one) and, in a STATUS, keeps its group when none is given"`
 	// PageLayout is Notion's page_layout (mcp_data_source_page_layout.go).
 	PageLayout *notionMCPPageLayout `json:"page_layout,omitempty" jsonschema:"Not with statements, which go in a call before it. Replaces the layout every page in the data source uses. Fetch the data source first for its current layout (<page-layout>, none meaning the original one), then edit it; refer to properties by name. Example: {\"main\":[{\"type\":\"title\",\"pinnedProperties\":[\"Status\"]},{\"type\":\"properties\"},{\"type\":\"discussions\"},{\"type\":\"editor\"}],\"sidebar\":[{\"type\":\"property\",\"property\":\"Owner\"}]}"`
 	// IsInline turns the database holding it (mcp_data_source_inline.go).
@@ -202,7 +202,7 @@ func applyMCPDataSourceStatements(
 				)
 				if err != nil || authorized.Workspace.WorkspaceID != location.WorkspaceID ||
 					authorized.Workspace.OwnerID != location.OwnerID {
-					return pageAuthorization{}, mcpRefusedUnlessStorage(errMCPCantChange, err)
+					return pageAuthorization{}, mcpCantChange(txApp, authority, location.PageID, err)
 				}
 				current, err := selectMCPWorkspace(txApp, authority, mcpWorkspaceInput{PageChecked: true,
 					WorkspaceID: location.WorkspaceID,

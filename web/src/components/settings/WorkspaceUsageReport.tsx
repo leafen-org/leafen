@@ -19,6 +19,7 @@ import { ListNotice } from "./SettingsRowNotice";
 import { ReadAgain } from "@/components/ReadFailed";
 import { isDiagnosticReference, messageWithDiagnosticReference } from "@/lib/diagnosticTrace";
 import { joinSentences } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 /** A size in the one way the app writes sizes (files.ts: KiB, MiB). */
 function formatBytes(bytes: number | undefined) {
@@ -177,7 +178,7 @@ export function WorkspaceUsageReport({
               <tbody>
                 {topWorkspaces.map((item) => (
                   <tr key={item.workspaceId}>
-                    <td>{item.name || item.domain || t("untitledWorkspace")}</td>
+                    <td {...ownWords()}>{item.name || item.domain || t("untitledWorkspace")}</td>
                     <td>{item.totals.files}</td>
                     <td>{formatBytes(item.totals.activeStorageBytes)}</td>
                   </tr>

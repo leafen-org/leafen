@@ -45,7 +45,9 @@ func withoutStartScreenUnread(here []accountStartScreenPlace) {
 // pagesUnread is how many personal notices wait unread in the inboxes of the
 // person's workspaces, as each inbox counts them (notificationUnreadCount),
 // counted only where one may wait (workspacesWithUnreadNotices).
+// A person's own inbox counts among them, for someone in no workspace.
 func pagesUnread(app core.App, userID string) (int, error) {
+	settledOwnNotices(app, userID)
 	members, guests, err := loadSwitcherWorkspaces(app, userID)
 	if err != nil {
 		return 0, err
@@ -57,7 +59,7 @@ func pagesUnread(app core.App, userID string) (int, error) {
 			ids = append(ids, row.ID)
 		}
 	}
-	waiting, err := workspacesWithUnreadNotices(app, userID, ids)
+	waiting, err := workspacesWithUnreadNotices(app, userID, append(ids, ownNoticeInbox))
 	if err != nil {
 		return 0, err
 	}

@@ -1,6 +1,6 @@
-/* A template set up, as Slack's window: its mark and name at the top, what
-   it does in rows (52 high, 8 apart, an arrow after its start), its sentence
-   over the step being set, and a foot that goes step by step. */
+/* A template set up, a window: its mark and name at the top, what it does in rows (52 high, 8
+   apart, an arrow after its start), its sentence over the step being set, and a foot that goes step
+   by step. */
 .m-wf-setup-head {
   display: flex;
   align-items: center;

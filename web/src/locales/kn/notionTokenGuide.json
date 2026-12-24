@@ -3,31 +3,35 @@
   "steps": [
     {
       "title": "Leafen ನಿಂದ ಟೋಕನ್ ಪುಟ ತೆರೆಯಿರಿ",
-      "caption": "Leafen ನಲ್ಲಿ “Notion ಟೋಕನ್ ಪುಟ ತೆರೆಯಿರಿ” ಎಂಬುದು Notion ನ ಡೆವಲಪರ್ ಟೂಲ್ಗಳನ್ನು ಹೊಸ ಟ್ಯಾಬ್ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ."
+      "caption": "Leafen ನಲ್ಲಿ “Notion ಟೋಕನ್ ಪುಟ ತೆರೆಯಿರಿ” ಒತ್ತಿದರೆ Notion ನ ಡೆವಲಪರ್ ಪರಿಕರಗಳು ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತವೆ."
     },
     {
-      "title": "ಸಂಪರ್ಕ ರಚಿಸಿ",
-      "caption": "app.notion.com/developers/connections ನಲ್ಲಿ (Notion ನ ಡೆವಲಪರ್ ಟೂಲ್ಗಳಲ್ಲಿನ ಡೆವಲಪರ್ ಸಂಪರ್ಕಗಳು), “ಹೊಸ ಸಂಪರ್ಕ” ಕ್ಲಿಕ್ ಮಾಡಿ."
+      "title": "ಸಂಪರ್ಕವನ್ನು ರಚಿಸಿ",
+      "caption": "app.notion.com/developers/connections ನಲ್ಲಿ (Notion ನ ಡೆವಲಪರ್ ಪರಿಕರಗಳಲ್ಲಿ “Developer connections”) “New connection” ಕ್ಲಿಕ್ ಮಾಡಿ."
     },
     {
-      "title": "ಹೆಸರು ನೀಡಿ ರಚಿಸಿ",
-      "caption": "“ಸಂಪರ್ಕ ಹೆಸರು” ನಲ್ಲಿ Leafen ನಂತಹ ಹೆಸರು ನೀಡಿ, “API ಟೋಕನ್” ಹಾಗೆಯೇ ಇಟ್ಟು, “ಸಂಪರ್ಕ ರಚಿಸಿ” ಕ್ಲಿಕ್ ಮಾಡಿ."
+      "title": "ಹೆಸರಿಟ್ಟು ರಚಿಸಿ",
+      "caption": "“Connection name” ನಲ್ಲಿ Leafen ನಂತಹ ಹೆಸರು ನಮೂದಿಸಿ, “API token” ಅನ್ನು ಹಾಗೆಯೇ ಬಿಡಿ, “Token expiration” ಅನ್ನು “No expiration” ನಲ್ಲೇ ಇರಿಸಿ ಮತ್ತು “Create connection” ಕ್ಲಿಕ್ ಮಾಡಿ."
     },
     {
-      "title": "ಸರಿಸಲು ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-      "caption": "ಸಂಪರ್ಕದ “ವಿಷಯ ಪ್ರವೇಶ” ನಲ್ಲಿ “ಪ್ರವೇಶ ಸಂಪಾದಿಸಿ” ಕ್ಲಿಕ್ ಮಾಡಿ, ಸರಿಸಬೇಕಾದ ಮೇಲಿನ ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ, “ಉಳಿಸಿ” ಕ್ಲಿಕ್ ಮಾಡಿ."
+      "title": "ಸ್ಥಳಾಂತರಿಸಬೇಕಾದ ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+      "caption": "ಸಂಪರ್ಕದ “Content access” ನಲ್ಲಿ “Edit access” ಕ್ಲಿಕ್ ಮಾಡಿ, ಗುಂಪುಗಳನ್ನು (ನಿಮ್ಮ ಟೀಮ್‌ಸ್ಪೇಸ್‌ಗಳು, ಖಾಸಗಿ ಪುಟಗಳು ಮುಂತಾದವು) ತೆರೆದು, ಸ್ಥಳಾಂತರಿಸಬೇಕಾದ ಮೇಲ್ಮಟ್ಟದ ಪುಟಗಳಿಗೆ ಟಿಕ್ ಹಾಕಿ, ನಂತರ “Save” ಕ್ಲಿಕ್ ಮಾಡಿ."
+    },
+    {
+      "title": "ಅದು ಏನನ್ನು ಓದಬಹುದು ಎಂಬುದನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+      "caption": "“Configuration” ನಲ್ಲಿ ಕೆಳಗೆ, “Capabilities” ಅಡಿಯಲ್ಲಿ “Read content” ಮತ್ತು “Read comments” ಗೆ ಟಿಕ್ ಹಾಕಲಾಗಿರುತ್ತದೆ, ಮತ್ತು “Read user information including email addresses” ಆಯ್ಕೆಯಾಗಿರುತ್ತದೆ."
     },
     {
       "title": "API ಟೋಕನ್ ನಕಲಿಸಿ",
-      "caption": "“ಸಂರಚನೆ” ನಲ್ಲಿ “ವಿಷಯ ಓದಿ” ಟಿಕ್ ಆಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ, “API ಟೋಕನ್” ಪಕ್ಕದಲ್ಲಿರುವ ಟೋಕನ್ (ntn_…) ನಕಲಿಸಿ."
+      "caption": "“Configuration” ನ ಮೇಲ್ಭಾಗದಲ್ಲಿ “API token” ಪಕ್ಕದ ನಕಲಿಸುವ ಬಟನ್ ಬಳಸಿ ಟೋಕನ್ (ntn_…) ಅನ್ನು ನಕಲಿಸಿ."
     },
     {
-      "title": "Leafen ಗೆ ಟೋಕನ್ ಸೇರಿಸಿ",
-      "caption": "Leafen ಗೆ ಹಿಂತಿರುಗಿ, “Notion API ಟೋಕನ್” ಕ್ಷೇತ್ರದಲ್ಲಿ ಟೋಕನ್ ಅಂಟಿಸಿ, “ಟೋಕನ್ ಉಳಿಸಿ” ಕ್ಲಿಕ್ ಮಾಡಿ."
+      "title": "ಟೋಕನ್ ಅನ್ನು Leafen ಗೆ ಹಾಕಿ",
+      "caption": "ಮತ್ತೆ Leafen ಗೆ ಬಂದು, “Notion API ಟೋಕನ್” ಕ್ಷೇತ್ರದಲ್ಲಿ ಟೋಕನ್ ಅನ್ನು ಅಂಟಿಸಿ ಮತ್ತು “ಟೋಕನ್ ಉಳಿಸಿ” ಒತ್ತಿ."
     },
     {
-      "title": "ಸರಿಸಬೇಕಾದುದನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-      "caption": "ಸಂಪರ್ಕವು ತಲುಪುವ ಪುಟಗಳು ಮತ್ತು ಡೇಟಾಬೇಸ್ಗಳಿಂದ ಸರಿಸಬೇಕಾದವನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಹುಡುಕಾಟವು ಆಳವಾದ ಪುಟಗಳನ್ನೂ ಹುಡುಕುತ್ತದೆ."
+      "title": "ಏನನ್ನು ಸ್ಥಳಾಂತರಿಸಬೇಕೆಂದು ಆಯ್ಕೆಮಾಡಿ",
+      "caption": "ಸಂಪರ್ಕ ತಲುಪುವ ಪುಟಗಳು ಮತ್ತು ಡೇಟಾಬೇಸ್‌ಗಳಿಂದ ಸ್ಥಳಾಂತರಿಸಬೇಕಾದವನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಹುಡುಕಾಟವು ಆಳದಲ್ಲಿರುವ ಪುಟಗಳನ್ನೂ ಕಂಡುಕೊಳ್ಳುತ್ತದೆ."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "ಡೆವಲಪರ್ ಪರಿಕರಗಳು",
-    "devConnections": "ಡೆವಲಪರ್ ಸಂಪರ್ಕಗಳು",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "ಪ್ರಾರಂಭಿಸಿ",
-      "ವರ್ಕರ್ಗಳು",
-      "ಡೆವಲಪರ್ ಸಂಪರ್ಕಗಳು",
-      "ವೈಯಕ್ತಿಕ ಪ್ರವೇಶ ಟೋಕನ್ಗಳು",
-      "MCP ಟೋಕನ್ಗಳು"
+      "Get started",
+      "Workers",
+      "Developer connections",
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "ಹೊಸ",
-    "newConnection": "ಹೊಸ ಸಂಪರ್ಕ",
-    "columns": [
-      "ಸಂಪರ್ಕ",
-      "ಸ್ಥಾಪಿಸಬಹುದಾದ ವರ್ಕ್ಸ್ಪೇಸ್",
-      "ಪ್ರಮಾಣೀಕರಣ ಪ್ರಕಾರ",
-      "ಮಾಲೀಕ",
-      "ರಚಿಸಲಾಗಿದೆ"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "ನನ್ನ ವರ್ಕ್ಸ್ಪೇಸ್",
-    "modalTitle": "ಹೊಸ ಸಂಪರ್ಕ",
-    "modalLead": "ಸಂಪರ್ಕವೊಂದು ಅಪ್ಲಿಕೇಶನ್‌ಗಳು, ಏಜೆಂಟ್‌ಗಳು ಮತ್ತು ವರ್ಕ್‌ಫ್ಲೋಗಳು Notion‌ಗೆ ಲಾಗಿನ್ ಆಗಲು ಅನುಮತಿಸುತ್ತದೆ. ಇದು ಒಂದು ಅಥವಾ ಹಲವು ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗಳನ್ನು ಒಳಗೊಳ್ಳಬಹುದು.",
-    "nameLabel": "ಸಂಪರ್ಕದ ಹೆಸರು",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "ಪ್ರಮಾಣೀಕರಣ ವಿಧಾನ",
-    "apiToken": "API ಟೋಕನ್",
-    "apiTokenDesc": "ಒಂದು ವರ್ಕ್ಸ್ಪೇಸ್ಗಾಗಿ ಸಹಕರ್ತರು ಹಂಚಿಕೊಳ್ಳುವ ಸ್ಥಿರ API ಟೋಕನ್, ಇದಕ್ಕೆ ತನ್ನದೇ ಆದ ಪ್ರವೇಶ ಸೆಟ್ಟಿಂಗ್ಗಳಿರುತ್ತವೆ. ಇದನ್ನು Marketplaceನಲ್ಲಿ ಪ್ರಕಟಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "ಪ್ರತಿ ಬಳಕೆದಾರರಿಗೂ OAuth 2.0, ಲಾಗಿನ್ ಆಗಿರುವ ಬಳಕೆದಾರರು ಪ್ರವೇಶಿಸಬಹುದಾದದ್ದನ್ನು ಮಾತ್ರ ತಲುಪುತ್ತದೆ. ಇದು ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗಳಾದ್ಯಂತ ಕೆಲಸ ಮಾಡುತ್ತದೆ ಮತ್ತು Marketplaceನಲ್ಲೂ ಇರಬಹುದು.",
-    "terms": "ಸಂಪರ್ಕವನ್ನು ರಚಿಸುವುದು Notionನ ಡೆವಲಪರ್ ನಿಯಮಗಳನ್ನು ಒಪ್ಪಿಕೊಳ್ಳುವುದನ್ನು ಸೂಚಿಸುತ್ತದೆ.",
-    "createButton": "ಸಂಪರ್ಕ ರಚಿಸಿ",
-    "connectionTabs": [
-      "ಸಂರಚನೆ",
-      "ವಿಷಯ ಪ್ರವೇಶ",
-      "ಏಜೆಂಟ್ ಪ್ರವೇಶ",
-      "ವೆಬ್ಹುಕ್ಗಳು",
-      "ಮಾಲೀಕರು"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "ಈ ಸಂಪರ್ಕವು ಬಳಸಬಹುದಾದ ಪುಟಗಳು ಮತ್ತು ಡೇಟಾಬೇಸ್ಗಳು",
-    "editAccess": "ಸಂಪಾದನೆ ಪ್ರವೇಶ",
-    "contentSearch": "ಪುಟಗಳು ಅಥವಾ ಟೀಮ್ಸ್ಪೇಸ್ಗಳನ್ನು ಹುಡುಕಿ",
-    "pageAccessTitle": "ಪುಟ ಪ್ರವೇಶ ನಿರ್ವಹಣೆ",
-    "pageAccessDesc": "ಈ ಸಂಪರ್ಕವು ಯಾವ ಪುಟಗಳನ್ನು ತಲುಪಬಹುದೆಂದು ಹೊಂದಿಸಿ. ಲಿಂಕ್ ಮಾಡದ ಪುಟಗಳನ್ನು ಹುಡುಕಾಟದ ಮೂಲಕ ಸೇರಿಸಬಹುದು.",
-    "pagePick": "ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-    "pageSearch": "ಪುಟಗಳನ್ನು ಹುಡುಕಿ",
-    "privatePages": "ಖಾಸಗಿ",
-    "topPages": "ಮೇಲ್ಮಟ್ಟದ ಪುಟಗಳು",
-    "selectAll": "ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "ಟೀಮ್ ವಿಕಿ",
-      "ಸಭೆಯ ಟಿಪ್ಪಣಿಗಳು"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "ರದ್ದುಮಾಡಿ",
-    "save": "ಉಳಿಸಿ",
-    "tokenSectionTitle": "ಇಂಟಿಗ್ರೇಶನ್ ಟೋಕನ್",
-    "tokenSectionDesc": "ಈ ವರ್ಕ್ಸ್ಪೇಸ್ಗೆ ಕಳುಹಿಸುವ API ವಿನಂತಿಗಳು ಈ ಟೋಕನ್ ಮೂಲಕ ದೃಢೀಕರಿಸಲ್ಪಡುತ್ತವೆ. ಇದನ್ನು ಹೊಂದಿರುವ ಯಾರಾದರೂ ಈ ಸಂಪರ್ಕದಂತೆ ಕಾರ್ಯನಿರ್ವಹಿಸಬಹುದು, ಆದ್ದರಿಂದ ಇದನ್ನು ಗುಟ್ಟಾಗಿ ಇರಿಸಿ.",
-    "wsLabel": "ಸ್ಥಾಪಿಸಬಹುದಾದ ವರ್ಕ್ಸ್ಪೇಸ್",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "ಸಾಮರ್ಥ್ಯಗಳು",
-    "capabilitiesDesc": "ಈ ಸಂಪರ್ಕವು ತನ್ನ API ಟೋಕನ್ ಮೂಲಕ ಕರೆಯಲ್ಪಟ್ಟಾಗ ಏನು ಮಾಡಬಹುದು",
-    "contentCapabilities": "ವಿಷಯ ಸಾಮರ್ಥ್ಯಗಳು",
-    "readContent": "ವಿಷಯ ಓದುವಿಕೆ",
-    "readContentDesc": "ಇರುವ ಪುಟಗಳು ಮತ್ತು ಡೇಟಾಬೇಸ್ ನಮೂದುಗಳನ್ನು ವೀಕ್ಷಿಸಿ"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Notion ಟೋಕನ್ ರಚಿಸಿ ಅದನ್ನು Leafen ಗೆ ನೀಡುವುದು"
 }

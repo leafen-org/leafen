@@ -1,7 +1,7 @@
 /* Messages, continued (after message.css): how their words and lines look —
    big emoji, the line over what is new, colors, the compact theme. */
 
-/* Emoji alone in a message, drawn big (Slack's jumbo emoji). */
+/* Emoji alone in a message, drawn big (jumbo emoji). */
 .m-jumbo {
   font-size: 32px;
   line-height: 40px;
@@ -10,8 +10,7 @@
   width: 32px;
   height: 32px;
 }
-/* Slack's "새 항목" line over what the reader hasn't read: 1px across, its
-   words at its right end. */
+/* The "새 항목" line over what the reader hasn't read: 1px across, its words at its right end. */
 .m-new-line {
   position: relative;
   /* Never pressed flat by a list longer than the screen. */
@@ -22,9 +21,9 @@
 }
 .m-new-line > span {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: -10px;
-  padding-left: 6px;
+  padding-inline-start: 6px;
   background: var(--m-view);
   color: var(--m-new-line);
   font-size: 13px;
@@ -36,22 +35,24 @@
   display: inline-block;
   width: 12px;
   height: 12px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   border-radius: 2px;
   vertical-align: -1px;
 }
-/* 테마 › 컴팩트, as Slack's: no pictures; a message one line — its time
-   right-aligned in a 56px gutter, then the name and the words in one flow,
-   whose wrapped lines start under the name — and what it carries (files,
-   cards, an app's blocks) under it from the name; a message under the one
-   before it has its words 8px further in, its time in the gutter while the
-   pointer is on it. The tools show only then, as in the other theme: the
-   rules here name the message's body alone, never its tools or the line
-   over it. */
+/* The half of the day beside the hour of a message under another: said in the compact theme alone. */
+.m-follow-time > span {
+  display: none;
+}
+/* 테마 › 컴팩트: no pictures; a message one line — its time right-aligned in a 56px gutter, then
+   the name and the words in one flow, whose wrapped lines start under the name — and what it
+   carries (files, cards, an app's blocks, who answered) under it, 8px further in; so are the words of a
+   message under the one before it, its time in the gutter while the pointer is on it. The tools show
+   only then, as in the other theme: the rules here name the message's body alone, never its tools
+   or the line over it. */
 .m-compact-theme .m-message {
   grid-template-columns: 56px minmax(0, 1fr);
   column-gap: 16px;
-  padding-block: 4px 5px;
+  padding-block: 4px;
 }
 .m-compact-theme .m-message > .m-avatar {
   display: none;
@@ -70,13 +71,81 @@
   line-height: 22px;
   text-align: end;
 }
+/* A person's name in their own color (nameColors.ts); an app's keeps the words' color. */
+.m-compact-theme .m-message .m-sender {
+  color: var(--sender-color, var(--m-text-bright));
+}
 .m-compact-theme .m-message:not(.m-follow) > div > .m-text {
   display: inline;
   margin-inline-start: 4px;
 }
+/* Words written in the box (rich text) begin on the name's line too: their
+   first section runs on from it, the sections after it below. */
+.m-compact-theme .m-message:not(.m-follow) > div > .m-text > .m-rt,
+.m-compact-theme .m-message:not(.m-follow) > div > .m-text > .m-rt > .m-rt-section:first-child {
+  display: inline;
+}
+.m-compact-theme .m-message:not(.m-follow) > div > .m-time ~ :not(.m-text, .m-broadcast) {
+  margin-inline-start: 8px;
+}
+/* Its faces stand there, not the ground it has under the pointer. */
+.m-compact-theme .m-message:not(.m-follow) > div > .m-time ~ .m-thread-link {
+  margin-inline-start: 4px;
+}
 .m-compact-theme .m-follow-time {
   width: 56px;
+  white-space: nowrap;
+}
+.m-compact-theme .m-follow-time > span {
+  display: inline;
+}
+/* The messenger's own lines are lines like the others: their time in the gutter, in their icon's place. */
+.m-compact-theme .m-system {
+  padding-block: 6px 8px;
+  padding-inline-start: calc(var(--row-side, 20px) + 72px);
+}
+.m-compact-theme .m-system > .m-system-icon {
+  display: none;
+}
+.m-compact-theme .m-system .m-time {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-start: var(--row-side, 20px);
+  width: 56px;
+  margin-inline-start: 0;
+  text-align: end;
 }
 .m-compact-theme .m-marker-row {
-  margin-inline-start: 72px;
+  margin-block-start: 0;
+  margin-inline-start: 55px;
+}
+.m-compact-theme .m-message > .m-avatar + div {
+  margin-top: 0;
+}
+/* In a thread's pane, too narrow for the gutter: the name with the time after it, the words and what they
+   carry under them, 8px further in; every answer has its own name. */
+.m-compact-pane .m-message {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 4px;
+  padding-inline: 16px;
+}
+.m-compact-pane .m-message > .m-avatar {
+  display: none;
+}
+.m-compact-pane .m-message > .m-avatar + div {
+  margin-top: 0;
+}
+.m-compact-pane .m-message .m-sender {
+  color: var(--sender-color, var(--m-text-bright));
+}
+.m-compact-pane .m-message > div > .m-time ~ * {
+  margin-inline-start: 8px;
+}
+.m-compact-pane .m-marker-row {
+  margin-inline-start: 0;
+}
+/* Among the threads one follows, a thread's first message has its words under its name; its answers are lines. */
+.m-compact-theme .m-threads-card > .m-message > div > .m-text {
+  display: block;
+  margin-inline-start: 8px;
 }

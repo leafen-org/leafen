@@ -36,6 +36,7 @@ type notionImportPresentation struct {
 	Anchor string `json:"anchor,omitempty"`
 	// History is a page's Notion times and people, or a database's times (notion_import_*_stamps.go).
 	History *notionImportPageHistory `json:"history,omitempty"`
+	notionImportWikiMark
 }
 
 // notionImportObjectPresentation is what a Notion page or database carries
@@ -81,7 +82,7 @@ func notionImportObjectPresentation(object notionProviderObject, withCover bool)
 // "" for none.
 func encodeNotionImportPresentation(presentation notionImportPresentation) string {
 	if presentation.Icon == nil && presentation.Cover == nil && !presentation.Archived && presentation.Description == "" &&
-		len(presentation.TitleSpans) == 0 && presentation.Anchor == "" && presentation.History == nil {
+		len(presentation.TitleSpans) == 0 && presentation.Anchor == "" && presentation.History == nil && !presentation.Wiki {
 		return ""
 	}
 	encoded, err := json.Marshal(presentation)

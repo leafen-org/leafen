@@ -19,7 +19,7 @@ ALTER TABLE activity ADD COLUMN cleared_at INTEGER;
 CREATE UNIQUE INDEX activity_key ON activity(user, key) WHERE key != '';
 `
 
-// What an activity item is about, by Slack's names for them.
+// What an activity item is about, by the Web API's names for them.
 const (
 	ActivityMention  = "at_user"
 	ActivityChannel  = "at_channel"
@@ -34,6 +34,9 @@ const (
 	ActivityListItem = "list_record_assigned"
 	ActivityComment  = "file_comment"
 	ActivityCanvas   = "canvas_mention"
+	// What an app says to someone directly: a direct message's item, picked
+	// apart from people's (ActivityQuery).
+	ActivityApp = "app"
 )
 
 // Activity is one item of a person's activity. At, its place in the list,
@@ -51,10 +54,14 @@ type Activity struct {
 }
 
 // ActivityQuery picks a page of a person's activity: of some kinds (all
-// when none), unread alone or not, the cleared ones instead of the rest,
-// older than the cursor (an At and an ID) when it has one.
+// when none), of people or apps alone ("people", "apps"), of their VIPs, in
+// some conversations by their IDs, unread alone or not, the cleared ones
+// instead of the rest, older than the cursor (an At and an ID) when it has one.
 type ActivityQuery struct {
 	Kinds      []string
+	From       string
+	VIPs       bool
+	Channels   []string
 	UnreadOnly bool
 	Cleared    bool
 	BeforeAt   int64
@@ -126,10 +133,10 @@ func (w *Writer) putActivity(user int64, item Activity) error {
 	return nil
 }
 
-// noteActivity gives a posted message's people their activity, as Slack's:
-// whom it calls on by name, or everyone; a reply, the thread's other people;
-// a direct message, its other people; a join someone else made, the joined
-// person's invitation. A message brought over with its time gives none.
+// noteActivity gives a posted message's people their activity: whom it calls on
+// by name, or everyone; a reply, the thread's other people; a direct message,
+// its other people; a join someone else made, the joined person's invitation. A
+// message brought over with its time gives none.
 func (w *Writer) noteActivity(message Message, ts int64) error {
 	if message.Exact && !message.Come || message.User == 0 {
 		return nil
@@ -164,7 +171,7 @@ func (w *Writer) noteActivity(message Message, ts int64) error {
 	var members map[int64]bool
 	if len(specials) > 0 || direct {
 		var err error
-		if members, err = w.members(message.Conversation); err != nil {
+		if members, err = w.members(message.Conversation, "1"); err != nil {
 			return err
 		}
 		delete(members, message.User)
@@ -207,13 +214,19 @@ func (w *Writer) noteActivity(message Message, ts int64) error {
 			called[user] = ActivityMention
 		}
 	}
+	uncalled := map[int64]bool{}
+	if len(specials) > 0 {
+		if uncalled, err = w.members(message.Conversation, "broadcasts = 0"); err != nil {
+			return err
+		}
+	}
 	for _, found := range specials {
 		everyone := ActivityChannel
 		if found[1] == "everyone" {
 			everyone = ActivityEveryone
 		}
 		for user := range members {
-			if called[user] == "" || called[user] == ActivityChannel {
+			if !uncalled[user] && (called[user] == "" || called[user] == ActivityChannel) {
 				called[user] = everyone
 			}
 		}
@@ -248,6 +261,11 @@ func (w *Writer) noteActivity(message Message, ts int64) error {
 	// Whom it may notify away from the screens: those it called on, and (in
 	// a channel's view) whoever hears of every post.
 	candidate := PushCandidate{Conversation: message.Conversation, TS: ts, Author: message.User}
+	if message.Quiet {
+		// What is noted is kept, and pushed to nobody.
+		waiting := len(w.pushes)
+		defer func() { w.pushes = w.pushes[:waiting] }()
+	}
 	for user := range called {
 		one := candidate
 		one.User = user
@@ -265,6 +283,9 @@ func (w *Writer) noteActivity(message Message, ts int64) error {
 	}
 	switch {
 	case reply:
+		if err := w.followEveryThread(message.Conversation, message.ThreadTS, message.User, time.Now()); err != nil {
+			return err
+		}
 		people, err := w.threadPeople(message.Conversation, message.ThreadTS)
 		if err != nil {
 			return err
@@ -318,24 +339,6 @@ func (w *Writer) noteActivity(message Message, ts int64) error {
 			one := candidate
 			one.User = user
 			w.pushTo(one)
-		}
-	}
-	// A channel someone set to every new post: its newest post, one item for
-	// the channel.
-	if !direct && (!reply || message.Broadcast) {
-		listeners, err := w.allPostsListeners(message.Conversation, message.User, now)
-		if err != nil {
-			return err
-		}
-		key := fmt.Sprintf("c:%d", message.Conversation)
-		for _, user := range listeners {
-			if called[user] != "" {
-				continue
-			}
-			if err := w.putActivity(user, Activity{Key: key, Kind: ActivityAllPosts, Conversation: message.Conversation, TS: ts,
-				Actor: message.User, At: at}); err != nil {
-				return err
-			}
 		}
 	}
 	return nil

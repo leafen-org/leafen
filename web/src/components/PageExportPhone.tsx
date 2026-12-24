@@ -20,7 +20,7 @@ import styles from "./PageExportPhone.module.css";
  * screen's foot being the connection notice's.
  */
 export function PageExportPhone({
-  titleId, choice, formats, busy, turnedOff, error, onFormat, update, onClose, onExport,
+  titleId, choice, formats, busy, turnedOff, error, outside, onFormat, update, onClose, onExport,
 }: {
   titleId: string;
   choice: PageExportChoice;
@@ -28,6 +28,8 @@ export function PageExportPhone({
   busy: boolean;
   turnedOff: boolean;
   error: string;
+  /** What an archive that leads to databases outside its page says; it goes with them next. */
+  outside: string;
   onFormat(format: PageExportFormat): void;
   update(change: Partial<PageExportChoice>): void;
   onClose(): void;
@@ -65,14 +67,15 @@ export function PageExportPhone({
           )}
         </div>
         {note ? <p className={styles.note}>{note}</p> : null}
-        {turnedOff || error ? <p className={styles.error} role="alert">{turnedOff ? t("pageExport:turnedOff") : error}</p> : null}
+        {turnedOff || error ? <p className={styles.error} role="alert">{turnedOff ? t("pageExport:turnedOff") : error}</p>
+          : outside ? <p className={styles.note} role="alert" data-page-export-outside>{outside}</p> : null}
       </div>
       <div className={styles.section}>
         <div className={styles.rows}>
           <button type="button" className={`${styles.row} ${styles.action}`} data-off={turnedOff ? "true" : undefined} onClick={onExport}>
             {busy ? <span className={styles.progress} role="status" data-page-export-progress>
               {t("pageExport:exporting")}<span className={desktop.spinner} aria-hidden="true" />
-            </span> : t("pageExport:export")}
+            </span> : t(outside ? "pageExport:exportTogether" : "pageExport:export")}
           </button>
         </div>
       </div>

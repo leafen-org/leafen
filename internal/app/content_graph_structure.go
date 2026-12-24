@@ -179,55 +179,6 @@ func structuralIndex(values []string, id string) int {
 	return -1
 }
 
-func moveStructuralID(doc *crdt.Doc, blockID, oldParent, newParent string, afterID *string) error {
-	oldOrder, err := structuralOrder(doc, oldParent)
-	if err != nil {
-		return err
-	}
-	from := structuralIndex(oldOrder, blockID)
-	if from < 0 {
-		return graphStructureAuthorityError()
-	}
-	if oldParent == newParent {
-		remaining := append([]string(nil), oldOrder[:from]...)
-		remaining = append(remaining, oldOrder[from+1:]...)
-		to := 0
-		if afterID != nil {
-			after := structuralIndex(remaining, *afterID)
-			if after < 0 || *afterID == blockID {
-				return graphInputError(errorCodeGraphReferenceInvalid, "Block order anchor not found.")
-			}
-			to = after + 1
-		}
-		next := append(remaining, "")
-		copy(next[to+1:], next[to:])
-		next[to] = blockID
-		doc.Transact(func(txn *crdt.Transaction) {
-			order := txn.GetArray(blockOrderRoot(oldParent))
-			order.Delete(txn, 0, len(oldOrder))
-			order.Insert(txn, 0, stringsToAny(next))
-		})
-		return nil
-	}
-	newOrder, err := structuralOrder(doc, newParent)
-	if err != nil {
-		return err
-	}
-	insertAt := 0
-	if afterID != nil {
-		after := structuralIndex(newOrder, *afterID)
-		if after < 0 {
-			return graphInputError(errorCodeGraphReferenceInvalid, "Block order anchor not found.")
-		}
-		insertAt = after + 1
-	}
-	doc.Transact(func(txn *crdt.Transaction) {
-		txn.GetArray(blockOrderRoot(oldParent)).Delete(txn, from, 1)
-		txn.GetArray(blockOrderRoot(newParent)).Insert(txn, insertAt, []any{blockID})
-	})
-	return nil
-}
-
 func stringsToAny(values []string) []any {
 	result := make([]any, len(values))
 	for index, value := range values {
@@ -255,109 +206,6 @@ func insertStructuralID(doc *crdt.Doc, blockID, parentID string, afterID *string
 	return nil
 }
 
-// structuralOrderView keeps the block order of each parent a change works
-// in: read from the document and checked once, then kept as the change
-// inserts and deletes there (2026-10-15: read and checked again for every
-// block an agent's 500-block batch added, each batch slower as the page
-// grew, holding the one write connection). A parent whose order changes
-// any other way is read again.
-type structuralOrderView struct {
-	doc    *crdt.Doc
-	orders map[string]*structuralOrderEntry
-}
-
-type structuralOrderEntry struct {
-	ids  []string
-	seen map[string]struct{}
-}
-
-func newStructuralOrderView(doc *crdt.Doc) *structuralOrderView {
-	return &structuralOrderView{doc: doc, orders: map[string]*structuralOrderEntry{}}
-}
-
-func (view *structuralOrderView) entry(parentID string) (*structuralOrderEntry, error) {
-	if entry := view.orders[parentID]; entry != nil {
-		return entry, nil
-	}
-	ids, err := structuralOrder(view.doc, parentID)
-	if err != nil {
-		return nil, err
-	}
-	entry := &structuralOrderEntry{ids: ids, seen: make(map[string]struct{}, len(ids))}
-	for _, id := range ids {
-		entry.seen[id] = struct{}{}
-	}
-	view.orders[parentID] = entry
-	return entry, nil
-}
-
-// indexOf is where a block stands in its parent's order; -1 when it isn't
-// there. An anchor is most often near the end (blocks appended), so the
-// order is searched from there.
-func (view *structuralOrderView) indexOf(parentID, blockID string) (int, error) {
-	entry, err := view.entry(parentID)
-	if err != nil {
-		return -1, err
-	}
-	if _, found := entry.seen[blockID]; !found {
-		return -1, nil
-	}
-	for index := len(entry.ids) - 1; index >= 0; index-- {
-		if entry.ids[index] == blockID {
-			return index, nil
-		}
-	}
-	return -1, nil
-}
-
-// insert puts a new block into its parent's order after another, or first.
-func (view *structuralOrderView) insert(blockID, parentID string, afterID *string) error {
-	entry, err := view.entry(parentID)
-	if err != nil {
-		return err
-	}
-	if _, duplicate := entry.seen[blockID]; duplicate {
-		return graphStructureAuthorityError()
-	}
-	insertAt := 0
-	if afterID != nil {
-		after, err := view.indexOf(parentID, *afterID)
-		if err != nil {
-			return err
-		}
-		if after < 0 {
-			return graphInputError(errorCodeGraphReferenceInvalid, "Block order anchor not found.")
-		}
-		insertAt = after + 1
-	}
-	view.doc.Transact(func(txn *crdt.Transaction) {
-		txn.GetArray(blockOrderRoot(parentID)).Insert(txn, insertAt, []any{blockID})
-	})
-	entry.ids = append(entry.ids, "")
-	copy(entry.ids[insertAt+1:], entry.ids[insertAt:])
-	entry.ids[insertAt] = blockID
-	entry.seen[blockID] = struct{}{}
-	return nil
-}
-
-// removed says the block at an index left its parent's order.
-func (view *structuralOrderView) removed(parentID string, index int) {
-	entry := view.orders[parentID]
-	if entry == nil || index < 0 || index >= len(entry.ids) {
-		delete(view.orders, parentID)
-		return
-	}
-	delete(entry.seen, entry.ids[index])
-	entry.ids = append(entry.ids[:index], entry.ids[index+1:]...)
-}
-
-// forget has the parents' orders read again when next asked.
-func (view *structuralOrderView) forget(parentIDs ...string) {
-	for _, parentID := range parentIDs {
-		delete(view.orders, parentID)
-	}
-}
-
 func applyStructuralGraphMutation(
 	app core.App,
 	doc *crdt.Doc,
@@ -378,7 +226,19 @@ func applyStructuralGraphMutation(
 	metadata := newStructuralMetadataView(doc)
 	orders := newStructuralOrderView(doc)
 	operations = byPositionPlaces.countedInPositionOrder(operations, explicitStartBlockIDs, metadata) // content_graph_position_place.go
+	deletions := newStructuralDeletions(app, doc, metadata, orders, owner, workspaceID, pageID, actorID, viewsDeletedIn(operations))
+	newBlocks := newStructuralNewBlocks(app, owner, workspaceID, pageID, actorID)
 	for _, operation := range operations {
+		if operation.Kind == graphOperationKindUpsertBlock || operation.Kind == graphOperationKindMoveBlock {
+			if err := deletions.settle(); err != nil {
+				return 0, err
+			}
+		}
+		if operation.Kind != graphOperationKindUpsertBlock {
+			if err := newBlocks.settle(); err != nil {
+				return 0, err
+			}
+		}
 		switch operation.Kind {
 		case graphOperationKindUpsertBlock:
 			block := operation.Block
@@ -394,6 +254,9 @@ func applyStructuralGraphMutation(
 			_, explicitStart := explicitStartBlockIDs[block.ID]
 			if !exists && afterID == nil && !explicitStart {
 				// Where a position alone puts it (content_graph_position_place.go).
+				if err := newBlocks.settleUnder(parentID); err != nil {
+					return 0, err
+				}
 				afterID, kept, err = byPositionPlaces.put(app, orders, owner, pageID, parentID, block, deletedInBatch)
 				if err != nil {
 					return 0, err
@@ -405,6 +268,11 @@ func applyStructuralGraphMutation(
 			projectionPosition := ""
 			appended := false
 			if !exists {
+				if appendProjection.readsStored(parentID) {
+					if err := newBlocks.settleUnder(parentID); err != nil {
+						return 0, err
+					}
+				}
 				projectionPosition, appended, err = appendProjection.insert(
 					app, doc, owner, pageID, block.ID, parentID, afterID, kept,
 				)
@@ -427,10 +295,9 @@ func applyStructuralGraphMutation(
 				// A block just appended already stands after the block it
 				// follows (2026-10-14: moved there again, every appended block
 				// rewrote its parent's whole order).
-				if err := moveStructuralID(doc, block.ID, existing.ParentID, parentID, afterID); err != nil {
+				if err := orders.move(block.ID, existing.ParentID, parentID, afterID); err != nil {
 					return 0, err
 				}
-				orders.forget(existing.ParentID, parentID)
 				affectedParents[existing.ParentID] = struct{}{}
 			}
 			var content map[string]any
@@ -457,6 +324,18 @@ func applyStructuralGraphMutation(
 				})
 			})
 			metadata.set(block.ID, structuralBlockMetadata{ParentID: parentID, Type: block.Type, Content: content})
+			if !exists && newBlocks.takes(block) {
+				if err := newBlocks.put(block, parentID, projectionPosition); err != nil {
+					return 0, err
+				}
+				if !appended {
+					affectedParents[parentID] = struct{}{}
+				}
+				continue
+			}
+			if err := newBlocks.settle(); err != nil {
+				return 0, err
+			}
 			if err := upsertStructuralBlockProjectionAt(
 				app, owner, workspaceID, pageID, actorID, block, parentID, projectionPosition,
 			); err != nil {
@@ -472,7 +351,7 @@ func applyStructuralGraphMutation(
 			// A database appended takes its place from its block below, as one
 			// whose parent's order is published does.
 			containerAppended = containerAppended || (appended && block.Type == graphBlockTypeInlineDatabase)
-			if err := replaceProductFileBlockReference(app, workspaceID, pageID, block); err != nil {
+			if err := replaceProductFileBlockReference(app, workspaceID, pageID, block, recordFileWriter{ActorID: actorID}); err != nil {
 				return 0, err
 			}
 			if !appended {
@@ -489,10 +368,9 @@ func applyStructuralGraphMutation(
 			if move.ParentID != nil {
 				parentID = *move.ParentID
 			}
-			if err := moveStructuralID(doc, move.BlockID, existing.ParentID, parentID, move.AfterID); err != nil {
+			if err := orders.move(move.BlockID, existing.ParentID, parentID, move.AfterID); err != nil {
 				return 0, err
 			}
-			orders.forget(existing.ParentID, parentID)
 			existing.ParentID = parentID
 			doc.Transact(func(txn *crdt.Transaction) {
 				txn.GetMap(ygoBlockMetadataRoot).Set(txn, move.BlockID, map[string]any{
@@ -522,52 +400,18 @@ func applyStructuralGraphMutation(
 					continue
 				}
 			}
-			whole, err := metadata.all()
+			taken, err := deletions.take(operation.Deletion.BlockID, deletedInBatch)
 			if err != nil {
 				return 0, err
 			}
-			ids, err := metadata.subtree(operation.Deletion.BlockID)
-			if err != nil {
-				return 0, err
-			}
-			// Read before the view lets the blocks go (structuralMetadataView.remove).
-			if err := rememberUnavailableDatabaseBlocks(app, workspaceID, pageID, whole, ids); err != nil {
-				return 0, err
-			}
-			for _, id := range ids {
-				entry := whole[id]
-				index, err := orders.indexOf(entry.ParentID, id)
-				if err != nil {
-					return 0, err
-				}
-				if index < 0 {
-					return 0, graphStructureAuthorityError()
-				}
-				textLength := doc.GetText(ygoBlockTextRootPrefix + id).Len()
-				doc.Transact(func(txn *crdt.Transaction) {
-					txn.GetArray(blockOrderRoot(entry.ParentID)).Delete(txn, index, 1)
-					txn.GetMap(ygoBlockMetadataRoot).Delete(txn, id)
-					if textLength > 0 {
-						txn.GetText(ygoBlockTextRootPrefix+id).Delete(txn, 0, textLength)
-					}
-				})
-				orders.removed(entry.ParentID, index)
-				deletedInBatch[id] = struct{}{}
-			}
-			for _, id := range ids {
-				metadata.remove(id)
-			}
-			if err := deleteProductFileBlockReferences(app, workspaceID, pageID, ids); err != nil {
-				return 0, err
-			}
-			if err := deleteDatabaseContainerBlocks(app, ids, actorID); err != nil {
-				return 0, err
-			}
-			if err := deleteStructuralBlockProjections(app, owner, pageID, ids); err != nil {
-				return 0, err
-			}
-			deletedCount += len(ids)
+			deletedCount += taken
 		}
+	}
+	if err := newBlocks.settle(); err != nil {
+		return 0, err
+	}
+	if err := deletions.settle(); err != nil {
+		return 0, err
 	}
 	if err := publishStructuralOrderProjections(app, doc, owner, pageID, affectedParents, placed); err != nil {
 		return 0, err

@@ -9,8 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/zipentry"
 )
 
 // A backup file is a zip of the data folder: its list first
@@ -19,37 +21,39 @@ import (
 // SQLite file, as packBackupArchive packed them (backup_archive_pack.go).
 
 // writeVersionedBackupArchive writes the backup file from the zip at
-// packedPath, which packBackupArchive packed and listed.
-func writeVersionedBackupArchive(packedPath string, entries []datafiles.Entry, output io.Writer) error {
-	reader, err := zip.OpenReader(packedPath)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
+// packedPath, which packBackupArchive packed and listed from the moment made,
+// the time the zip gives its list.
+func writeVersionedBackupArchive(packedPath string, entries []datafiles.Entry, made time.Time, output io.Writer) error {
 	manifest, err := datafiles.NewManifest(leafenReleaseVersion, entries).Encode()
 	if err != nil {
 		return err
 	}
-	writer := zip.NewWriter(output)
-	manifestWriter, writeErr := writer.CreateHeader(&zip.FileHeader{Name: datafiles.ManifestPath, Method: zip.Store})
-	if writeErr == nil {
-		_, writeErr = manifestWriter.Write(manifest)
+	writer, err := newBackupZipWriter(output, filepath.Dir(packedPath))
+	if err != nil {
+		return err
 	}
-	for _, file := range reader.File {
-		if writeErr != nil {
-			break
-		}
+	defer writer.drop()
+	manifestHeader := zipentry.File(datafiles.ManifestPath, zip.Store)
+	manifestHeader.Modified = made.UTC()
+	manifestWriter, err := writer.create(manifestHeader)
+	if err != nil {
+		return err
+	}
+	if _, err := manifestWriter.Write(manifest); err != nil {
+		return err
+	}
+	if err := eachBackupZipFile(packedPath, func(file *zip.File) error {
 		if err := validateBackupArchiveEntry(file); err != nil {
-			writeErr = err
-			break
+			return err
 		}
 		if filepath.ToSlash(file.Name) == datafiles.ManifestPath {
-			writeErr = errors.New("source backup contains the reserved manifest path")
-			break
+			return errors.New("source backup contains the reserved manifest path")
 		}
-		writeErr = writer.Copy(file)
+		return writer.copy(file)
+	}); err != nil {
+		return err
 	}
-	return errors.Join(writeErr, writer.Close())
+	return writer.close()
 }
 
 // contextWriter writes until ctx ends.
@@ -66,43 +70,58 @@ func (writer contextWriter) Write(buffer []byte) (int, error) {
 }
 
 // extractBackupArchive puts a backup file's folders and files, its entries
-// checked already (readBackupArchive), under target, until ctx ends.
+// checked already (readBackupArchive), under target, until ctx ends, and has
+// the disk hold the stored files (restoredFiles).
 func extractBackupArchive(ctx context.Context, archivePath, target string) error {
-	reader, err := zip.OpenReader(archivePath)
-	if err != nil {
+	progress, files, bytes := backupProgressFrom(ctx), 0, int64(0)
+	if err := eachBackupZipFile(archivePath, func(entry *zip.File) error {
+		if !entry.FileInfo().IsDir() {
+			files, bytes = files+1, bytes+int64(entry.UncompressedSize64)
+		}
+		return ctx.Err()
+	}); err != nil {
 		return err
 	}
-	defer reader.Close()
-	for _, entry := range reader.File {
-		if err := extractBackupArchiveEntry(ctx, entry, target); err != nil {
-			return err
-		}
+	progress.step(backupProgressStepFiles, bytes, files)
+	stored := restoredStoredFiles(target)
+	defer stored.close()
+	if err := eachBackupZipFile(archivePath, func(entry *zip.File) error {
+		return extractBackupArchiveEntry(ctx, entry, target, stored, progress)
+	}); err != nil {
+		return err
 	}
-	return nil
+	return stored.finish()
 }
 
-func extractBackupArchiveEntry(ctx context.Context, entry *zip.File, target string) error {
+func extractBackupArchiveEntry(ctx context.Context, entry *zip.File, target string, stored *restoredFiles, progress *backupProgress) error {
 	path := filepath.Join(target, filepath.FromSlash(entry.Name))
 	if !pathWithin(target, path) {
 		return errors.New("backup contains an invalid path")
 	}
 	if entry.FileInfo().IsDir() {
-		return os.MkdirAll(path, os.ModePerm)
-	}
-	if err := os.MkdirAll(filepath.Dir(path), os.ModePerm); err != nil {
-		return err
+		if path != stored.folder && pathWithin(stored.folder, path) {
+			return stored.makeFolder(path)
+		}
+		return os.MkdirAll(path, 0o700)
 	}
 	source, err := entry.Open()
 	if err != nil {
 		return err
 	}
 	defer source.Close()
-	output, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, entry.Mode())
+	err = stored.putInDataFolder(target, entry.Name, int64(entry.UncompressedSize64), func(path string) error {
+		output, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, entry.Mode())
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(output, progress.reader(pacedRestoredFile(contextReader{ctx: ctx, source: source}, path)))
+		return errors.Join(err, output.Close())
+	})
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(output, contextReader{ctx: ctx, source: source})
-	return errors.Join(err, output.Close())
+	progress.done(0, 1)
+	return nil
 }
 
 // serviceDataFileEntry says whether a top-level entry of the data folder is
@@ -125,25 +144,27 @@ func validateBackupArchive(path string) error {
 // readBackupArchive checks a backup file whole and reads its list: one root
 // data.db, the list once, and each file the list names once.
 func readBackupArchive(path string) (datafiles.Manifest, error) {
-	reader, err := zip.OpenReader(path)
-	if err != nil {
-		return datafiles.Manifest{}, err
-	}
-	defer reader.Close()
+	// The names counted are those a list may name: what lies at the top.
 	held := map[string]int{}
-	var manifestFile *zip.File
-	for _, file := range reader.File {
+	var manifest datafiles.Manifest
+	var manifestErr error
+	if err := eachBackupZipFile(path, func(file *zip.File) error {
 		if err := validateBackupArchiveEntry(file); err != nil {
-			return datafiles.Manifest{}, err
+			return err
 		}
 		name := filepath.ToSlash(file.Name)
 		if isRetiredProductArchiveEntry(name) {
-			return datafiles.Manifest{}, errRetiredProductData
+			return errRetiredProductData
 		}
-		held[name]++
+		if !strings.Contains(name, "/") || name == datafiles.ManifestPath {
+			held[name]++
+		}
 		if name == datafiles.ManifestPath {
-			manifestFile = file
+			manifest, manifestErr = readBackupManifest(file)
 		}
+		return nil
+	}); err != nil {
+		return datafiles.Manifest{}, err
 	}
 	if held[datafiles.DocumentsFile] != 1 {
 		return datafiles.Manifest{}, errors.New("backup must contain one root data.db")
@@ -151,9 +172,8 @@ func readBackupArchive(path string) (datafiles.Manifest, error) {
 	if held[datafiles.ManifestPath] != 1 {
 		return datafiles.Manifest{}, errors.New("backup must contain one Leafen format manifest")
 	}
-	manifest, err := readBackupManifest(manifestFile)
-	if err != nil {
-		return datafiles.Manifest{}, err
+	if manifestErr != nil {
+		return datafiles.Manifest{}, manifestErr
 	}
 	return manifest, manifest.CheckHeld(func(name string) int { return held[name] })
 }
@@ -181,6 +201,10 @@ func readBackupManifest(file *zip.File) (datafiles.Manifest, error) {
 	manifest, err := datafiles.ReadManifest(reader, file.UncompressedSize64)
 	if isRetiredProductFormat(manifest.Format) {
 		return datafiles.Manifest{}, errRetiredProductData
+	}
+	// A zip that gives its list no time reads as 1979.
+	if file.Modified.Year() >= 1980 {
+		manifest.Made = file.Modified
 	}
 	return manifest, err
 }

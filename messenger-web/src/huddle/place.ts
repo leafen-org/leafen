@@ -1,4 +1,4 @@
-// Where a huddle goes on, as its words name it — Slack's "Huddle in
+// Where a huddle goes on, as its words name it — "Huddle in
 // #plans" for a channel, "Huddle with Ada" for a direct message — and the
 // keys that begin, leave and mute one from anywhere.
 import type { Words } from "../words";
@@ -6,7 +6,7 @@ import type { Words } from "../words";
 /** A huddle's conversation: a channel by its name, a direct message by its
  * people's names; whether a huddle may be begun there (not with oneself or
  * an app). */
-export type HuddlePlace = { name: string; channel: boolean; able: boolean };
+export type HuddlePlace = { id: string; name: string; channel: boolean; able: boolean };
 
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 

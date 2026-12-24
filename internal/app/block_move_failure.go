@@ -57,7 +57,7 @@ func scheduleBlockMoveFailure(
 	if err != nil {
 		return true, err
 	}
-	diagnosticCode := errorCodeBlockMoveUnavailable
+	diagnosticCode := jobStoppedCode(applyErr, errorCodeBlockMoveUnavailable)
 	if selection, ok := persistentWriteStorageErrorSelection(
 		applyErr, persistentWriteBlockMove,
 	); ok {

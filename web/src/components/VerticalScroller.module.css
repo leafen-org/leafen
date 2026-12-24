@@ -26,6 +26,30 @@
   scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
 }
+/* Focused so that a key scrolls it (lib/windowScreenKeys.ts), it shows no ring. */
+main:is(.window, .scroller):focus {
+  outline: none;
+}
+
+/* One with parts at the window's edges — a bar over it, a name in its
+   corner — keeps no room for the bar beside them. */
+.windowToEdges {
+  composes: window;
+  scrollbar-gutter: auto;
+}
+
+/* A window standing in its shade's middle is no taller than the shade's
+   inside, less the room it asks for (--shade-room): what is longer scrolls
+   in it, its parts at their own heights. */
+.inShade {
+  max-height: calc(100% - var(--shade-room, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.inShade > * {
+  flex-shrink: 0;
+}
 
 /* A block centred in a scroller, any scroller, stands there by margins of
    half the room beside it — max(0px, calc((100% - <its width>) / 2)) — not

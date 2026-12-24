@@ -19,10 +19,10 @@
     "linkedTitle": "Vizualizare {{title}}",
     "formDefaults": {
       "newForm": "Formular nou",
-      "builder": "Constructor de formulare",
+      "builder": "Generator de formulare",
       "responses": "Răspunsuri",
-      "question": "Întrebare {{count}}",
-      "option": "Opțiune {{count}}",
+      "question": "Întrebarea {{count}}",
+      "option": "Opțiunea {{count}}",
       "respondent": "Respondent",
       "submittedAt": "Ora trimiterii"
     },

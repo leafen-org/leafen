@@ -1,7 +1,7 @@
 {
   "title": "Hamisha hadi",
   "private": {
-    "label": "Binafsi",
+    "label": "Faragha",
     "path": "Kurasa hizi zinaonekana kwako pekee"
   },
   "teamspace": {
@@ -9,7 +9,7 @@
   },
   "search": {
     "label": "Tafuta mahali pa kuhamishia",
-    "placeholder": "Hamisha ukurasa kwenda…",
+    "placeholder": "Hamisha ukurasa hadi…",
     "addToPlaceholder": "Tafuta ukurasa wa kuongezea…"
   },
   "dialog": {
@@ -18,22 +18,24 @@
   "results": {
     "empty": "Hakuna matokeo",
     "loadMore": "Pakia zaidi",
-    "suggested": "Pendekezwa",
+    "suggested": "Mapendekezo",
     "pages": "Kurasa",
     "teamspaces": "Nafasi za timu"
   },
   "locked": {
-    "parent": "Mzazi aliyefungwa"
+    "parent": "Ukurasa mzazi uliofungwa"
   },
   "toast": {
-    "lockedParent": "Ukurasa uko ndani ya mzazi aliyefungwa",
-    "locked": "Ukurasa umefungwa",
+    "lockedParent": "Ukurasa uko ndani ya ukurasa mzazi uliofungwa kwa kufuli",
+    "locked": "Ukurasa umefungwa kwa kufuli",
     "moved": "Ukurasa umehamishwa",
     "moveFailed": "Imeshindwa kuhamisha ukurasa",
-    "moveClosedPages": "Kurasa zilizo chini ya ukurasa huu zimefungwa kwako, kwa hivyo ukurasa huu hauwezi kuhamishwa.",
-    "copied": "{{title}} umenakiliwa kwenye {{workspace}}",
-    "copyFailed": "Imeshindwa kunakili ukurasa",
-    "copyBlockedByOrganization": "Mipangilio ya usalama ya nafasi hii ya kazi huzuia kurasa zake kuhamishwa au kunakiliwa kwenda nafasi nyingine za kazi",
+    "moveClosedPages": "Kurasa zilizo chini ya ukurasa huu zimefungwa kwako, kwa hivyo ukurasa huu hauwezi kuhamishwa",
+    "copied": "{{title}} umerudufishwa kwenye {{workspace}}",
+    "copiedCount_one": "Ukurasa {{count}} umerudufishwa hadi {{workspace}}",
+    "copiedCount_other": "Kurasa {{count}} zimerudufishwa hadi {{workspace}}",
+    "copyFailed": "Imeshindwa kurudufisha ukurasa",
+    "copyBlockedByOrganization": "Mipangilio ya usalama ya nafasi hii ya kazi huzuia kurasa zake kuhamishwa au kurudufishwa kwenda nafasi nyingine za kazi",
     "movedCountTo_one": "Ukurasa {{count}} umehamishwa hadi {{place}}",
     "movedCountTo_other": "Kurasa {{count}} zimehamishwa hadi {{place}}",
     "movedTo": "{{title}} umehamishwa hadi {{place}}",
@@ -43,36 +45,40 @@
     "go": "Fungua",
     "undo": "Tendua"
   },
-  "privateConfirm": "Ungependa kufanya ukurasa huu uwe wa kibinafsi?",
+  "privateConfirm": "Ungependa kufanya ukurasa huu uwe wa faragha?",
   "privateConfirmDetail": "Hakuna mtu isipokuwa wewe atakayeweza kufungua ukurasa huu.",
-  "intoTeamspaceConfirm": "Uhamishe ukurasa huu hadi {{teamspace}}?",
+  "intoTeamspaceConfirm": "Hamisha ukurasa huu hadi {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "Hamisha ukurasa huu hadi nafasi hii ya timu?",
   "intoTeamspaceConfirmDetail": "Mipangilio yake ya kushiriki inabadilishwa na ufikiaji wa wanachama wa {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "Mipangilio yake ya kushiriki inabadilishwa na ufikiaji wa wanachama wa nafasi hiyo ya timu.",
   "intoTeamspaceConfirmAction": "Hamisha",
-  "intoTeamspaceFallback": "nafasi hii ya timu",
   "tree": {
     "expand": "Panua",
     "collapse": "Kunja",
     "empty": "Hakuna kurasa ndani"
   },
   "copy": {
-    "notice": "Kurasa haziwezi kuhamia kati ya nafasi za kazi, lakini unaweza kuzinakili.",
-    "searchPlaceholder": "Nakili ukurasa…",
-    "title": "Ukurasa utanakiliwa, hautahemishwa",
+    "notice": "Kurasa haziwezi kuhamia kati ya nafasi za kazi, lakini unaweza kuzirudufisha.",
+    "searchPlaceholder": "Rudufisha ukurasa…",
+    "title": "Ukurasa utarudufishwa, hautahamishwa",
     "stays": "Ukurasa wa awali unabaki hapa bila kubadilika; nakala huundwa katika nafasi ya kazi uliyochagua.",
-    "mayDiffer": "Huenda nakala isihamishi kila kitu: viungo, mahusiano, ruhusa, historia ya matoleo na sehemu nyingine zinaweza kuharibika.",
-    "confirmAction": "Nakili",
-    "progress": "Inanakili ukurasa",
-    "dismiss": "Ondoa"
+    "titleMany": "Kurasa zitarudufishwa, hazitahamishwa",
+    "staysMany": "Kurasa za awali zinabaki hapa bila kubadilika; nakala huundwa katika nafasi ya kazi uliyochagua.",
+    "mayDiffer": "Huenda nakala isihamishe kila kitu: viungo, mahusiano, ruhusa, historia ya matoleo na sehemu nyingine zinaweza kuharibika.",
+    "confirmAction": "Rudufisha",
+    "progress": "Inarudufisha ukurasa",
+    "dismiss": "Puuza"
   },
   "move": {
-    "notice": "Unaweza kuihamisha au kuinakili kwenda nafasi nyingine ya kazi. Kuihamisha hukomesha kushiriki katika nafasi hii ya kazi na mahusiano na hifadhidata zinazobaki hapa.",
+    "notice": "Unaweza kuuhamisha au kuurudufisha kwenda nafasi nyingine ya kazi. Kuuhamisha hukomesha ushirikishaji wa nafasi hii ya kazi na mahusiano na hifadhidata zinazobaki hapa.",
     "preparing": "Inakagua kinachohamishwa…",
-    "chooseTitle": "Kunakili au kuhamisha ukurasa hadi {{workspace}}",
-    "closedPages_one": "Ukurasa {{count}} ulio chini ya ukurasa huu umefungwa kwako, kwa hivyo ukurasa huu hauwezi kuhamishwa. Kunakili kunaleta tu kurasa unazoweza kufungua.",
-    "closedPages_other": "Kurasa {{count}} zilizo chini ya ukurasa huu zimefungwa kwako, kwa hivyo ukurasa huu hauwezi kuhamishwa. Kunakili kunaleta tu kurasa unazoweza kufungua.",
-    "duplicateNote": "Kufanya nakala huacha ukurasa asili hapa bila kubadilika na hufanya nakala kwenye anwani mpya katika nafasi ya kazi uliyochagua. Nakala huenda isihamishi kila kitu: viungo, mahusiano, ruhusa, historia ya matoleo na sehemu nyingine zinaweza kuharibika.",
-    "moveNote": "Kuhamisha huchukua pamoja nayo kurasa zake ndogo na hifadhidata, zikihifadhi anwani zao, pamoja na maoni yake, historia ya matoleo na vipendwa, na hakuachi chochote hapa. Kuhamisha hukata yanayofuata.",
-    "nothingCut": "Hakuna uhusiano au shiriki inayokatwa.",
+    "chooseTitle": "Kurudufisha au kuhamisha ukurasa hadi {{workspace}}",
+    "closedPages_one": "Ukurasa {{count}} ulio chini ya ukurasa huu umefungwa kwako, kwa hivyo ukurasa huu hauwezi kuhamishwa. Kurudufisha huleta tu kurasa unazoweza kufungua.",
+    "closedPages_other": "Kurasa {{count}} zilizo chini ya ukurasa huu zimefungwa kwako, kwa hivyo ukurasa huu hauwezi kuhamishwa. Kurudufisha huleta tu kurasa unazoweza kufungua.",
+    "duplicateNote": "Kurudufisha huacha ukurasa asili hapa bila kubadilika na hutengeneza nakala kwenye anwani mpya katika nafasi ya kazi uliyochagua. Huenda nakala isihamishe kila kitu: viungo, mahusiano, ruhusa, historia ya matoleo na sehemu nyingine zinaweza kuharibika.",
+    "moveNote": "Kuhamisha huchukua ukurasa pamoja na kurasa zake ndogo na hifadhidata, zikihifadhi anwani zao, pamoja na maoni yake, historia ya matoleo na vipendwa, na hakuachi chochote hapa.",
+    "cutsFollow": "Kuhamisha hukata yanayofuata.",
+    "nothingCut": "Hakuna mahusiano wala ushirikishaji unaokatwa.",
     "cutRelations_one": "Uhusiano {{count}} na hifadhidata inayobaki hapa ({{valuesText}}) unakatwa na kuwekwa kwenye sifa zilizofutwa.",
     "cutRelations_other": "Mahusiano {{count}} na hifadhidata zinazobaki hapa ({{valuesText}}) yanakatwa na kuwekwa kwenye sifa zilizofutwa.",
     "cutRelationValues_one": "thamani {{count}}",
@@ -81,14 +87,14 @@
     "cutPeople_other": "Watu {{count}} wanaoweza kufungua ukurasa huu sasa hawataweza.",
     "cutPeopleAtLeast_one": "Watu {{count}} au zaidi ambao sasa wanaweza kufungua ukurasa huu hawataweza tena.",
     "cutPeopleAtLeast_other": "Watu {{count}} au zaidi ambao sasa wanaweza kufungua ukurasa huu hawataweza tena.",
-    "cutShares_one": "Shiriki {{count}} inaisha.",
-    "cutShares_other": "Shiriki {{count}} zinaisha.",
+    "cutShares_one": "Ushirikishaji {{count}} unaisha.",
+    "cutShares_other": "Ushirikishaji {{count}} unaisha.",
     "cutLinks_one": "Kiungo {{count}} cha umma au cha mwaliko kinaisha.",
     "cutLinks_other": "Viungo {{count}} vya umma au vya mwaliko vinaisha.",
     "cutFavorites_one": "Kipendwa {{count}} cha watu wengine kinaondolewa.",
     "cutFavorites_other": "Vipendwa {{count}} vya watu wengine vinaondolewa.",
-    "across_one": "Tajo au kiungo {{count}} kati yake na kurasa zinazobaki hapa hufungukia tu watu wanaoweza kufungua nafasi zote mbili za kazi.",
-    "across_other": "Matajo na viungo {{count}} kati yake na kurasa zinazobaki hapa hufungukia tu watu wanaoweza kufungua nafasi zote mbili za kazi.",
+    "across_one": "Mtajo au kiungo {{count}} kati yake na kurasa zinazobaki hapa hufungukia tu watu wanaoweza kufungua nafasi zote mbili za kazi.",
+    "across_other": "Mitajo na viungo {{count}} kati yake na kurasa zinazobaki hapa hufungukia tu watu wanaoweza kufungua nafasi zote mbili za kazi.",
     "acrossSynced_one": "Bloku {{count}} iliyosawazishwa ambayo asili na nakala yake huishia katika nafasi tofauti za kazi huonyesha maudhui yake tu kwa watu wanaoweza kufungua zote mbili.",
     "acrossSynced_other": "Bloku {{count}} zilizosawazishwa ambazo asili na nakala zake huishia katika nafasi tofauti za kazi huonyesha maudhui yake tu kwa watu wanaoweza kufungua zote mbili.",
     "cutLinkedViews_one": "Hifadhidata iliyounganishwa {{count}} inayoonyesha hifadhidata kati ya nafasi hizi mbili za kazi inapoteza chanzo chake cha data.",
@@ -101,7 +107,7 @@
   "workspace": {
     "label": "Nafasi ya kazi: {{name}}",
     "menuLabel": "Nafasi za kazi",
-    "pagesStayIn": "Mipangilio ya usalama ya nafasi hii ya kazi huzuia kurasa zake kuhamishwa au kunakiliwa kwenda nafasi nyingine za kazi."
+    "pagesStayIn": "Mipangilio ya usalama ya nafasi hii ya kazi huzuia kurasa zake kuhamishwa au kurudufishwa kwenda nafasi nyingine za kazi."
   },
-  "privateConfirmAction": "Hamishia Binafsi"
+  "privateConfirmAction": "Hamishia kwenye Faragha"
 }

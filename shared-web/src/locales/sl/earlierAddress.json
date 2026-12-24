@@ -1,0 +1,13 @@
+{
+  "stays": "Naslov Leafena se je spremenil. Ta brskalnik ima tukaj še spremembe, ki niso bile poslane, zato ostane na starem naslovu, dokler se ne pošljejo.",
+  "opens": "Odpri {{part}}",
+  "pages": "Strani",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Nadaljuj brez njih",
+  "left": "Ta brskalnik ima na starem naslovu Leafena, {{address}}, še neposlane spremembe. Da jih pošljete, odprite Leafen tam.",
+  "openEarlier": "Odpri stari naslov",
+  "leftInApp": "Dela tega, kar ste napisali na starem naslovu Leafena, {{address}}, še ni bilo mogoče prenesti sem. Aplikacija poskusi znova ob naslednjem zagonu.",
+  "dismiss": "Zapri"
+}

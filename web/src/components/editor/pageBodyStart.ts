@@ -1,7 +1,9 @@
 import { i18next } from "@/i18n";
 import { EDITOR_PASTE_BOUNDS } from "./editorClipboardPolicy";
+import { getEditable, placeCaret } from "./focus";
 import { parseInternalPastedBlocks, parsePastedHtml, parsePastedMarkdown, type PastedBlock } from "./markdownPaste";
 import { admitNativeTiptapClipboard } from "./nativeTiptapPasteBudget";
+import { independentTiptapSelection } from "./nativeTiptapFocus";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
 import { pasteRefusal } from "./pasteSizeLimit";
 import type { ToastAction } from "@/lib/toastStackView";
@@ -15,7 +17,9 @@ const pasteEvent = "leafen:page-body-start-paste";
 const WAIT_MS = 5_000;
 const RETRY_MS = 100;
 
-type PasteDetail = { pageId: string; blocks: readonly PastedBlock[]; from: Element; handled: boolean };
+type PasteDetail = { pageId: string; blocks: readonly PastedBlock[]; from: Element; titleStep: TitleStep; handled: boolean };
+/** What an Undo of the paste (`forward` its Redo) does in the title it came from. */
+type TitleStep = (forward: boolean) => void;
 
 /** The window a title or body stands in: a peek, or none (the page itself). */
 const windowOf = (element: Element) => element.closest("[data-page-peek],[data-row-peek-panel]");
@@ -37,9 +41,11 @@ function pastedBlocks(data: DataTransfer) {
 /**
  * Hands a title's paste to the body of this page, in the window of the title
  * it came from. What goes wrong is said through notify. The clipboard is read
- * here: it can't be read once the paste's event is over.
+ * here: it can't be read once the paste's event is over. So is the title's
+ * caret: the paste's Undo puts it back where it was, what is typed next going
+ * on there, and its Redo takes it away again, the blocks chosen as they were.
  */
-export function pasteAtBodyStart(pageId: string, data: DataTransfer, from: Element, notify: (message: string, action?: ToastAction) => void) {
+export function pasteAtBodyStart(pageId: string, data: DataTransfer, from: HTMLElement, notify: (message: string, action?: ToastAction) => void) {
   let blocks: PastedBlock[];
   try { blocks = pastedBlocks(data); }
   catch (error) {
@@ -49,9 +55,16 @@ export function pasteAtBodyStart(pageId: string, data: DataTransfer, from: Eleme
     return;
   }
   if (!blocks.length) return;
+  const caret = independentTiptapSelection(from)?.end ?? "end";
+  const titleStep: TitleStep = (forward) => {
+    // Drawn again since, its page left and come back to, the title is found by its page.
+    const title = from.isConnected ? from : getEditable(`title:${pageId}`), active = document.activeElement;
+    if (!forward) { if (title) placeCaret(title, caret); }
+    else if (active instanceof HTMLElement && title?.contains(active)) active.blur();
+  };
   const started = Date.now();
   const ask = () => {
-    const detail: PasteDetail = { pageId, blocks, from, handled: false };
+    const detail: PasteDetail = { pageId, blocks, from, titleStep, handled: false };
     document.dispatchEvent(new CustomEvent<PasteDetail>(pasteEvent, { detail }));
     if (detail.handled) return;
     if (Date.now() - started >= WAIT_MS) notify(i18next.t("syncStatusBadge:status.retryAfterBodySync"));
@@ -60,13 +73,14 @@ export function pasteAtBodyStart(pageId: string, data: DataTransfer, from: Eleme
   ask();
 }
 
-/** Takes the page's pastes while listening; paste answers whether it could. */
-export function listenForBodyStartPaste(pageId: string, root: () => Element | null, paste: (blocks: readonly PastedBlock[]) => boolean) {
+/** Takes the page's pastes while listening; paste answers whether it could, and has the title take its part in the paste's Undo and Redo. */
+export function listenForBodyStartPaste(pageId: string, root: () => Element | null,
+  paste: (blocks: readonly PastedBlock[], titleStep: TitleStep) => boolean) {
   const listener = (event: Event) => {
     const detail = (event as CustomEvent<PasteDetail>).detail;
     const element = root();
     if (detail.handled || detail.pageId !== pageId || !element || windowOf(element) !== windowOf(detail.from)) return;
-    detail.handled = paste(detail.blocks);
+    detail.handled = paste(detail.blocks, detail.titleStep);
   };
   document.addEventListener(pasteEvent, listener);
   return () => document.removeEventListener(pasteEvent, listener);

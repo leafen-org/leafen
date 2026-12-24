@@ -1,21 +1,21 @@
 {
   "actions": {
     "changeCover": "変更",
-    "reposition": "表示位置を変更",
+    "reposition": "位置を調整",
     "remove": "削除",
     "uploadFile": "ファイルをアップロード",
-    "uploading": "アップロード中...",
-    "submit": "確定",
-    "savePosition": "表示域を保存"
+    "uploading": "アップロード中…",
+    "submit": "適用",
+    "savePosition": "位置を保存"
   },
   "tabs": {
     "gallery": "ギャラリー",
     "upload": "アップロード",
-    "link": "URLリンク",
+    "link": "リンク",
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "画像リンクを貼り付ける...",
+    "placeholder": "画像のリンクを貼り付け…",
     "hint": "インターネット上の画像のアドレスを貼り付けてください。",
     "unavailable": "画像リンクではないようです。",
     "checking": "画像を確認中…",
@@ -28,11 +28,11 @@
     "invalid": "画像ファイルを選択してください"
   },
   "reposition": {
-    "hint": "画像をドラッグして表示位置を変更"
+    "hint": "画像をドラッグして位置を調整"
   },
   "progress": {
-    "preparing": "準備中...",
-    "finalizing": "最終処理中",
+    "preparing": "準備中…",
+    "finalizing": "完了処理中",
     "complete": "完了",
     "uploading": "アップロード中"
   },
@@ -40,12 +40,12 @@
     "downloadFailed": "カバー画像をダウンロードできませんでした"
   },
   "aria": {
-    "pageCover": "ページカバー",
+    "pageCover": "ページのカバー画像",
     "coverVerticalPosition": "カバー画像の縦位置",
     "positionFromTop": "上から{{position}}%",
     "closeCoverMenu": "カバーメニューを閉じる",
-    "changePageCover": "ページのカバー画像を更新",
-    "repositionPageCover": "カバー画像の表示域の変更",
+    "changePageCover": "ページのカバー画像を変更",
+    "repositionPageCover": "カバー画像の位置を調整",
     "removePageCover": "ページカバー画像を削除",
     "changeCoverDialog": "カバー画像を変更",
     "coverSource": "カバー画像のソース",
@@ -58,12 +58,12 @@
     "photoBy": "撮影："
   },
   "gallery": {
-    "colors": "カラーとグラデーション",
+    "colors": "色とグラデーション",
     "landscapes": "Leafenの風景",
     "textures": "Leafenのパターン",
     "space": "Leafenの宇宙",
     "color1": "赤",
-    "color2": "黄",
+    "color2": "黄色",
     "color3": "青",
     "color4": "ベージュ",
     "gradient1": "グラデーション1",
@@ -92,18 +92,18 @@
     "space4": "ローズ色の軌道"
   },
   "unsplash": {
-    "search": "画像を検索する...",
+    "search": "画像を検索…",
     "select": "{{author}}の写真を選択：{{description}}",
     "loading": "写真を読み込み中…",
     "applying": "カバー画像を適用中…",
     "empty": "画像が見つかりませんでした。別のキーワードで検索してください。",
     "error": "写真を読み込めませんでした。もう一度お試しください。",
     "rateLimited": "画像検索の上限に達しました。時間をおいて再度お試しください。",
-    "retry": "やり直す",
+    "retry": "もう一度試す",
     "more": "さらに読み込む",
     "previous": "前の写真"
   },
   "picker": {
-    "title": "ページカバー"
+    "title": "ページのカバー画像"
   }
 }

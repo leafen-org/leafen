@@ -1,12 +1,12 @@
 // The one way a service leads the server's administrator to the server's
 // management page (/server), the pages' own: a line in the service's menu,
-// where the original keeps its administration, shown to that person alone.
-// Who administers the server is the server's one answer every app reads —
-// the account's state (GET /account/state, internal/app/account_password_state.go),
-// by the same check the page's own routes make — never a service's own
-// administrators (a workspace's, an organization's). The line goes in the
-// same tab, in a browser or the Leafen app's window, to the page's address
-// that names where it was come from (web/src/components/settings/settingsWindowModel.ts
+// where its administration stands, shown to that person alone. Who administers
+// the server is the server's one answer every app reads — the account's state
+// (GET /account/state, internal/app/account_password_state.go), by the same
+// check the page's own routes make — never a service's own administrators (a
+// workspace's, an organization's). The line goes in the same tab, in a browser
+// or the Leafen app's window, to the page's address that names where it was
+// come from (web/src/components/settings/settingsWindowModel.ts
 // legacyServerAdminAddress), so the page's own way back returns to the
 // service's place, as the browser's back does. Services link to no other
 // service from it.

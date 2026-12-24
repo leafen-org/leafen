@@ -1,12 +1,6 @@
 package app
 
-import (
-	"encoding/json"
-	"time"
-
-	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
-)
+import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // The app list a person adds apps from — the server's app market, which the
 // start screen's "앱 추가" opens, and an organization's page plugins — shows
@@ -20,26 +14,10 @@ import (
 // startScreenShowsEnglishApps reads the choice from the start screen the
 // account keeps; off where it keeps none or can't be read.
 func startScreenShowsEnglishApps(stored string) bool {
-	kept := keptStartScreen{}
-	return stored != "" && json.Unmarshal([]byte(stored), &kept) == nil && kept.EnglishApps
+	return startScreenKeptIn(stored).EnglishApps
 }
 
-// keepEnglishAppsShown keeps the choice beside the start screen's order and
-// hidden places, which stay as they are. The person's row of display
-// preferences is there already: the change is saved with them.
+// keepEnglishAppsShown keeps the choice with the start screen.
 func keepEnglishAppsShown(app core.App, userID string, on bool) error {
-	kept, err := loadKeptStartScreen(app, userID)
-	if err != nil {
-		return err
-	}
-	kept.EnglishApps = on
-	stored, err := json.Marshal(kept)
-	if err != nil {
-		return err
-	}
-	_, err = app.DB().NewQuery(`
-		UPDATE {{leafen_account_display_preferences}} SET [[start_screen]] = {:startScreen}, [[updated_at]] = {:updatedAt}
-		WHERE [[owner_id]] = {:ownerId}
-	`).Bind(dbx.Params{"ownerId": userID, "startScreen": string(stored), "updatedAt": time.Now().UnixMilli()}).Execute()
-	return err
+	return keepInStartScreen(app, userID, func(kept *keptStartScreen) { kept.EnglishApps = on })
 }

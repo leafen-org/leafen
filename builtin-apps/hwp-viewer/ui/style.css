@@ -16,10 +16,17 @@
 @font-face { font-family: "Pretendard"; src: url("./vendor/rhwp-studio-0.9.2/fonts/Pretendard-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Gowun Batang"; src: url("./vendor/rhwp-studio-0.9.2/fonts/GowunBatang-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Gowun Dodum"; src: url("./vendor/rhwp-studio-0.9.2/fonts/GowunDodum-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-:root { color-scheme: light; --ink: #191919; --muted: #6b6b6b; --line: #e3e2e0; --back: #f1f1ef; --bar: rgba(247, 247, 245, .94); }
-:root[data-theme="dark"] { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --bar: rgba(37, 37, 37, .94); }
+/* Hancom's formula fonts and Latin Modern Math, which rhwp writes formulas in: Leafen's, made from the latter (GUST Font License). */
+@font-face { font-family: "HyhwpEQ"; src: url("./vendor/rhwp-studio-0.9.2/fonts/LeafenFormula.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "HancomEQN"; src: url("./vendor/rhwp-studio-0.9.2/fonts/LeafenFormula.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "RHWP Hancom Legacy Equation"; src: url("./vendor/rhwp-studio-0.9.2/fonts/LeafenFormula.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Latin Modern Math"; src: url("./vendor/rhwp-studio-0.9.2/fonts/LeafenFormula.woff2") format("woff2"); font-display: block; }
+:root { color-scheme: light; --ink: #191919; --muted: #6b6b6b; --line: #e3e2e0; --back: #f1f1ef; --field: #fff; --bar: rgba(247, 247, 245, .94); }
+:root[data-theme="dark"] { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --field: #191919; --bar: rgba(37, 37, 37, .94); }
 /* The theme arrives once the app connects; until then the system's, so a dark window doesn't flash white. */
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --bar: rgba(37, 37, 37, .94); } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --field: #191919; --bar: rgba(37, 37, 37, .94); }
+}
 html, body { margin: 0; height: 100%; background: var(--back); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
 body { display: flex; flex-direction: column; }
 .state { color: var(--muted); font-size: 14px; text-align: center; margin: 40px 0; }
@@ -34,10 +41,26 @@ body { display: flex; flex-direction: column; }
 .note { color: var(--muted); }
 .save { font: inherit; font-size: 13px; color: #fff; background: #2383e2; border: 0; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
 .save:disabled { opacity: .6; cursor: default; }
+/* A file kept shut by a password: it is asked for in place of its pages, in the box the office's editor asks with. */
+.shut {
+  box-sizing: border-box; min-height: calc(100vh - 72px); display: grid; align-content: center; justify-items: center; gap: 12px;
+  text-align: center; color: var(--muted); font-size: 14px;
+}
+.shut h2 { margin: 0; color: var(--ink); font-size: 22px; font-weight: 400; }
+.shut p { margin: 0; }
+.shut input {
+  box-sizing: border-box; width: min(320px, 100%); height: 40px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--field); color: var(--ink); font: inherit;
+}
+.shut input:focus { padding: 0 11px; border: 2px solid #2383e2; outline: none; }
+.shut .save { padding: 8px 16px; border-radius: 20px; font-size: 14px; }
 #document { flex: 1 1 auto; padding: 24px 16px 48px; }
 /* Pages as rhwp draws them, as wide as the frame allows up to their own size. */
 #document.pages .page { max-width: 794px; min-height: 200px; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
 #document.pages .page svg { display: block; width: 100%; height: auto; }
+/* What whoever made the file holds back of it, saving it for distribution (held-back.js). */
+#document[data-held~="copying"], #document[data-held~="copying"] * { -webkit-user-select: none; user-select: none; }
+@media print { #document:is([data-held~="copying"], [data-held~="printing"]) { display: none; } }
 .editor { flex: 1 1 auto; min-height: 0; }
 .editor iframe { display: block; border: 0; }
 @media (max-width: 640px) { #document { padding: 8px 0 24px; } #document.pages .page { margin-bottom: 8px; } }

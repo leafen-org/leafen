@@ -2,6 +2,8 @@ import { NativeActionMenu, NativeActionMenuItem, NativeMenuSeparator } from "@/l
 import { useSubmenuHover } from "./PageMenu";
 import { RowMenuBesideSubmenu, RowMenuSubmenuRow } from "./RowMenuSubmenus";
 import { type ReactNode, useState } from "react";
+import type { MenuLine } from "@/lib/menuOrder";
+import { menuRowsInOrder } from "./menuRowsInOrder";
 import { useTranslation } from "react-i18next";
 import { ArchiveIcon, ComposeIcon, Copy, EyeSlashIcon, LinkIcon, LogOutIcon, MoveIcon, OpenInNew, RepeatIcon, SidePeekIcon, Star, StarFilled, Trash } from "@/icons/leafen";
 import type { Page } from "@/types";
@@ -20,14 +22,15 @@ import { type DimmedRowTip, type PageMoveRow, usePageMenuDimmedTips } from "@/li
 import { useRecentPageRemoval } from "./sidebar/useRecentsRemoval";
 
 /**
- * A sidebar page's own short menu: headed "페이지" — favorite; copy link,
- * duplicate, rename, move, archive, trash; wiki; open in a new
- * tab and open in side peek (⌥Click) — over who edited the page last and when, with the keys
+ * A sidebar page's own short menu, headed "페이지", its rows in the menus'
+ * order (menuOrder's "row") — copy link | favorite, open in a new tab and in
+ * side peek (⌥Click) | rename, wiki | duplicate, move | archive, trash — over
+ * who edited the page last and when, with the keys
  * Leafen has: ⌘⇧R renames from a page's title and ⌘⇧↵ opens a focused row in
  * a new tab. Its rename, opens and keys are a pointer's screen's alone
  * (pageMenuForPointer). A favorite's row in the
  * favorites lists leaves out duplicate and trash but keeps archive. A row
- * among the recent pages has "최근 항목에서 제거" under favorite. Someone who can't edit the
+ * among the recent pages has "최근 항목에서 제거" over archive. Someone who can't edit the
  * page sees only favorite, copy link and the two opens, over a line saying so.
  * A locked page's
  * keeps favorite, copy link, a dimmed trash and the opens; Leafen's archive dims with the trash. A database's is headed
@@ -37,7 +40,7 @@ import { useRecentPageRemoval } from "./sidebar/useRecentsRemoval";
  * and a lit trash only under a page above they edit, "옮기기" always dimmed,
  * no archive nor wiki. The
  * page topping what is shared with a guest, and a page heading a member's
- * Shared section, has "나가기" under favorite (useGuestRowMenu). A guest's other
+ * Shared section, has "나가기" there (useGuestRowMenu). A guest's other
  * rows follow their access (GuestSidebarRows): over none they edit "복제
  * 대상 ›" beside its row, their own workspaces, 220 wide. Anyone's "옮기기" —
  * a member's given edit too — is the page's "⋯"'s, lit or dimmed with the
@@ -135,7 +138,7 @@ export function RowMenuSidebarActions({
   // A touch screen's menu has no rename, opens nor keys (pageMenuForPointer).
   const pointer = pageMenuForPointer(touchScreen());
   const keys = (mac: string) => (pointer ? menuKeyHint(mac) : undefined);
-  const item = (key: string, icon: ReactNode, label: string, onClick: () => void, hint?: string, disabled = false, tip?: DimmedRowTip) => (
+  const item = (key: MenuLine, icon: ReactNode, label: string, onClick: () => void, hint?: string, disabled = false, tip?: DimmedRowTip) => (
     <NativeActionMenuItem key={key} type="button" className={styles.item} data-menu-item
       data-sidebar-page-action={key} role="menuitem" disabled={busy || disabled} onClick={onClick} {...(disabled ? tip : undefined)}>
       {icon}
@@ -144,55 +147,49 @@ export function RowMenuSidebarActions({
     </NativeActionMenuItem>
   );
   const divider = <NativeMenuSeparator className={styles.divider} />;
+  const rows: ReactNode[] = [
+    item("favorite", favorite ? <StarFilled size="regular" aria-hidden="true" /> : <Star size="regular" aria-hidden="true" />,
+      favorite ? t("rowMenu:actions.unfavorite") : t("rowMenu:actions.addToFavorites"), onFavorite),
+    removeRecent ? item("remove-recent", <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, t("library:selection.removeRecent"), removeRecent) : null,
+    onLeave ? item("leave", <LogOutIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.leave"), onLeave) : null,
+    item("copy-link", <LinkIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.copyLink"), onCopyLink),
+    canEdit && !favoritesList && !lockedForMe && (guestRows?.duplicate ?? true)
+      ? duplicatesToPrivate(guest, aboveClosed, sharedHead) ? item("duplicate-private", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicateToPrivate"), onDuplicate)
+        : database && onDuplicateWithoutContent
+          ? <RowMenuSubmenuRow key="duplicate-menu" kind="duplicate" icon={<Copy size="regular" aria-hidden="true" />} label={t("rowMenu:actions.duplicate")}
+            value="" open={duplicateRow !== null} disabled={busy} onOpen={(row) => setBeside({ kind: "duplicate", row })} data={{ "data-sidebar-page-action": "duplicate-menu" }} />
+          : item("duplicate", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicate"), onDuplicate, keys("⌘D"))
+      : null,
+    pointer && onRename && canEdit && !lockedForMe
+      ? item("rename", <ComposeIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.rename"), onRename, keys("⌘⇧R"))
+      : null,
+    canEdit && onMove && !lockedForMe ? item("move", <MoveIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.moveTo"), onMove, keys("⌘⇧P"),
+      move ? !move.moves : false, move?.tip) : null,
+    canEdit && onArchive && archiveState !== "inherited" && archivesPages(guest)
+      ? item("archive", <ArchiveIcon size="regular" aria-hidden="true" />,
+        t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onArchive, undefined, lockedForMe)
+      : null,
+    canEdit && !favoritesList
+      ? item("trash", <Trash size="regular" aria-hidden="true" />, t("rowMenu:actions.moveToTrash"), onTrash, undefined, lockedForMe || aboveClosed || (guestRows ? !guestRows.trash : false),
+        lockedForMe ? undefined : dimmedTips.trash)
+      : null,
+    // Undoing a wiki asks over the closed menu (confirmWikiUndo).
+    onWiki && canEdit && !lockedForMe && !database ? onTeamspace
+      ? <RowMenuSubmenuRow key="convert-menu" kind="convert" icon={<RepeatIcon size="regular" aria-hidden="true" />} label={t("blockHandle:menu.turnInto")}
+        value="" open={convertRow !== null} disabled={busy} onOpen={(row) => setBeside({ kind: "convert", row })} data={{ "data-sidebar-page-action": "convert-menu" }} />
+      : item("wiki", <RepeatIcon size="regular" aria-hidden="true" />, wikiRoot ? t("topBar:undoWiki") : t("topBar:turnIntoWiki"), onWiki) : null,
+    pointer ? item("new-tab", <OpenInNew size="regular" aria-hidden="true" />, t("rowMenu:actions.openInNewTab"), onOpenInNewTab, keys("⌘⇧↵")) : null,
+    pointer && onOpenInSidePeek
+      ? item("side-peek", <SidePeekIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.openInSidePeek"), onOpenInSidePeek, keys("⌥Click"))
+      : null,
+  ];
   return (
     <>
       <div className={styles.sectionLabel}>{database ? t("blockHandle:database.title") : t("rowMenu:sections.page")}</div>
       {heldBy ? <div className={styles.submenuNote} data-row-menu-held>{heldBy}</div> : null}
       <span className={styles.submenuHost} onPointerMove={database || onTeamspace ? besideHover.onPointerMove : undefined}>
       <NativeActionMenu aria-label={t("rowMenu:aria.pageActionsFor", { title: titleWithClosedMentions(page.title, page.titleSpans) || untitledPageDisplayTitle(page) })} autoFocus>
-      {item("favorite", favorite ? <StarFilled size="regular" aria-hidden="true" /> : <Star size="regular" aria-hidden="true" />,
-        favorite ? t("rowMenu:actions.unfavorite") : t("rowMenu:actions.addToFavorites"), onFavorite)}
-      {removeRecent ? item("remove-recent", <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, t("library:selection.removeRecent"), removeRecent) : null}
-      {onLeave ? item("leave", <LogOutIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.leave"), onLeave) : null}
-      {divider}
-      {item("copy-link", <LinkIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.copyLink"), onCopyLink)}
-      {canEdit && !favoritesList && !lockedForMe && (guestRows?.duplicate ?? true)
-        ? duplicatesToPrivate(guest, aboveClosed, sharedHead) ? item("duplicate-private", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicateToPrivate"), onDuplicate)
-        : database && onDuplicateWithoutContent
-          ? <RowMenuSubmenuRow key="duplicate-menu" kind="duplicate" icon={<Copy size="regular" aria-hidden="true" />} label={t("rowMenu:actions.duplicate")}
-            value="" open={duplicateRow !== null} disabled={busy} onOpen={(row) => setBeside({ kind: "duplicate", row })} data={{ "data-sidebar-page-action": "duplicate-menu" }} />
-          : item("duplicate", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicate"), onDuplicate, keys("⌘D"))
-        : null}
-      {pointer && onRename && canEdit && !lockedForMe
-        ? item("rename", <ComposeIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.rename"), onRename, keys("⌘⇧R"))
-        : null}
-      {canEdit && onMove && !lockedForMe ? item("move", <MoveIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.moveTo"), onMove, keys("⌘⇧P"),
-        move ? !move.moves : false, move?.tip) : null}
-      {canEdit && onArchive && archiveState !== "inherited" && archivesPages(guest)
-        ? item("archive", <ArchiveIcon size="regular" aria-hidden="true" />,
-          t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onArchive, undefined, lockedForMe)
-        : null}
-      {canEdit && !favoritesList
-        ? item("trash", <Trash size="regular" aria-hidden="true" />, t("rowMenu:actions.moveToTrash"), onTrash, undefined, lockedForMe || aboveClosed || (guestRows ? !guestRows.trash : false),
-          lockedForMe ? undefined : dimmedTips.trash)
-        : null}
-      {onWiki && canEdit && !lockedForMe && !database ? (
-        <>
-          {divider}
-          {/* Undoing a wiki asks over the closed menu (confirmWikiUndo). */}
-          {onTeamspace
-            ? <RowMenuSubmenuRow key="convert-menu" kind="convert" icon={<RepeatIcon size="regular" aria-hidden="true" />} label={t("blockHandle:menu.turnInto")}
-              value="" open={convertRow !== null} disabled={busy} onOpen={(row) => setBeside({ kind: "convert", row })} data={{ "data-sidebar-page-action": "convert-menu" }} />
-            : item("wiki", <RepeatIcon size="regular" aria-hidden="true" />, wikiRoot ? t("topBar:undoWiki") : t("topBar:turnIntoWiki"), onWiki)}
-        </>
-      ) : null}
-      {pointer ? <>
-        {divider}
-        {item("new-tab", <OpenInNew size="regular" aria-hidden="true" />, t("rowMenu:actions.openInNewTab"), onOpenInNewTab, keys("⌘⇧↵"))}
-        {onOpenInSidePeek
-          ? item("side-peek", <SidePeekIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.openInSidePeek"), onOpenInSidePeek, keys("⌥Click"))
-          : null}
-      </> : null}
+      {menuRowsInOrder("row", rows)}
       </NativeActionMenu>
       </span>
       {duplicateRow && onDuplicateWithoutContent ? (

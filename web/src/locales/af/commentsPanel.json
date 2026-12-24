@@ -23,13 +23,13 @@
   "composer": {
     "addBlockComment": "Voeg kommentaar by",
     "addPageComment": "Voeg kommentaar by",
-    "blockPlaceholder": "Voeg 'n kommentaar by…",
-    "pagePlaceholder": "Voeg 'n kommentaar by…",
-    "submit": "Kommentaar lewer",
-    "pageInlinePlaceholder": "Voeg 'n kommentaar by…"
+    "blockPlaceholder": "Voeg kommentaar by…",
+    "pagePlaceholder": "Voeg kommentaar by…",
+    "submit": "Lewer kommentaar",
+    "pageInlinePlaceholder": "Voeg kommentaar by…"
   },
   "mention": {
-    "trigger": "Noem mense",
+    "trigger": "Vermeld mense",
     "you": "Jy"
   },
   "list": {
@@ -50,7 +50,8 @@
     "emptyReply": "(leë antwoord)",
     "unread": "Ongelees",
     "reactedSelf": "<name>Jy</name> het gereageer",
-    "reacted": "het gereageer",
+    "reactedBy_one": "<names/> het gereageer",
+    "reactedBy_other": "<names/> het gereageer",
     "newLine": "Nuut",
     "resolved": "Opgelos",
     "resolvedTitle": "Opgeloste bespreking",
@@ -58,27 +59,27 @@
   },
   "actions": {
     "showInPage": "Wys in bladsy",
-    "open": "Open",
+    "open": "Maak oop",
     "reply": "Antwoord",
     "resolve": "Los op",
     "reopen": "Heropen",
     "accept": "Aanvaar",
-    "reject": "Verwerp",
+    "reject": "Keur af",
     "more": "Meer aksies",
     "closeMenu": "Sluit kieslys"
   },
   "reply": {
     "placeholder": "Antwoord…",
-    "addComment": "Voeg 'n kommentaar by…",
+    "addComment": "Voeg kommentaar by…",
     "send": "Stuur kommentaar",
-    "discardConfirm": "Gooi die antwoord wat jy geskryf het weg?",
+    "discardConfirm": "Verwerp die antwoord wat jy besig was om te skryf?",
     "discard": "Verwerp"
   },
   "edit": {
     "aria": "Wysig kommentaar",
-    "cancel": "Kanselleer wysiging",
+    "cancel": "Kanselleer wysiging van kommentaar",
     "save": "Dateer kommentaar op",
-    "discardConfirm": "Wil jy jou wysigings aan hierdie opmerking verwerp?",
+    "discardConfirm": "Wil jy jou wysigings aan hierdie kommentaar verwerp?",
     "discard": "Verwerp"
   },
   "delete": {
@@ -88,7 +89,7 @@
     "insert": "Voeg by: “{{text}}”",
     "lineBreak": "Voeg by: reëleinde",
     "block": "Voeg by: blok",
-    "delete": "Verwyder: “{{text}}”",
+    "delete": "Vee uit: “{{text}}”",
     "replaceOld": "Vervang: “{{text}}”",
     "replaceNew": "met: “{{text}}”",
     "bold": "Vet: “{{text}}”",
@@ -101,8 +102,8 @@
   "errors": {
     "notAllowed": "Jy kan nie hierdie verandering aan die bespreking maak nie.",
     "changed": "Die bespreking het intussen verander. Probeer weer.",
-    "gone": "Hierdie opmerking of bespreking is intussen elders uitgevee.",
-    "replyKeptInPageField": "Hierdie bespreking is intussen elders uitgevee, so die antwoord waarmee jy besig was, is na die bladsy se “Voeg 'n opmerking by”-veld geskuif.",
+    "gone": "Hierdie kommentaar of bespreking is intussen elders uitgevee.",
+    "replyKeptInPageField": "Hierdie bespreking is intussen elders uitgevee, so die antwoord waarmee jy besig was, is na die bladsy se “Voeg kommentaar by”-veld geskuif.",
     "resolvedMeanwhile": "Hierdie bespreking is intussen al elders opgelos.",
     "reopenedMeanwhile": "Hierdie bespreking is intussen al elders heropen.",
     "failed": "Kon nie die bespreking verander nie. Probeer weer.",
@@ -111,11 +112,12 @@
   },
   "reactions": {
     "add": "Voeg reaksie by",
-    "chip": "{{emoji}} reaksie, {{count}}",
+    "chip": "{{emoji}}-reaksie, {{count}}",
     "customEmoji": "werkruimte-emoji",
     "resolve": "Los op",
     "sheetTitle": "Reaksies",
-    "tip": "{{names}} <dim>het gereageer met</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>het gereageer met</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>het gereageer met</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Merk as ongelees",
@@ -124,7 +126,7 @@
     "copyLink": "Kopieer skakel",
     "muteReplies": "Demp antwoorde",
     "unmuteReplies": "Ontdemp antwoorde",
-    "delete": "Verwyder"
+    "delete": "Vee uit"
   },
   "toast": {
     "linkCopied": "Skakel na knipbord gekopieer",
@@ -135,12 +137,12 @@
   "discussions": {
     "title": "Besprekings",
     "all": "Alle besprekings",
-    "notifications": "Bladsy-kennisgewinginstellings",
+    "notifications": "Kennisgewinginstellings vir bladsy",
     "viewAll": "Wys alles",
     "newSection": "Nuut",
     "earlierSection": "Vroeër",
-    "replyPrefix": "Geantwoord:",
-    "caughtUp": "Jy is op hoogte",
+    "replied": "Antwoord: {{words}}",
+    "caughtUp": "Niks nuuts om te lees nie",
     "noOpen": "Daar is geen oop besprekings nie",
     "noMatch": "Geen besprekings pas by die filter nie",
     "applyFilter": "Pas filters toe om besprekings te sien",
@@ -162,30 +164,30 @@
   },
   "attachments": {
     "attach": "Heg lêer aan",
-    "uploading": "Laai {{name}} op…",
+    "uploading": "Laai tans {{name}} op…",
     "remove": "Verwyder lêer",
     "slideBack": "Wys vroeëre lêers",
     "slideOn": "Wys meer lêers",
     "uploadFailed": "Kon nie {{name}} oplaai nie",
     "failed": "Kon nie oplaai nie",
-    "limit_one": "'n Kommentaar kan tot {{count}} lêer bevat.",
-    "limit_other": "'n Kommentaar kan tot {{count}} lêers bevat.",
+    "limit_one": "Kommentaar kan tot {{count}} lêer bevat",
+    "limit_other": "Kommentaar kan tot {{count}} lêers bevat",
     "limitOk": "OK",
     "file": "Lêer",
     "image": "Beeld",
-    "delete": "Verwyder",
+    "delete": "Vee uit",
     "viewOriginal": "Bekyk oorspronklike",
     "downloadItem": "Laai af",
     "download": "Laai {{name}} af",
     "more": "Meer vir {{name}}",
-    "morePictures_one": "{{count}} meer prentjie",
-    "morePictures_other": "{{count}} meer prentjies"
+    "morePictures_one": "nog {{count}} prent",
+    "morePictures_other": "nog {{count}} prente"
   },
   "margin": {
     "label": "Besprekings langs die bladsy",
     "open": "Open {{author}} se bespreking",
     "more": "Sien meer",
-    "unfold": "Brei uit",
+    "unfold": "Vou uit",
     "moreReplies_one": "Wys {{count}} antwoord",
     "moreReplies_other": "Wys {{count}} antwoorde"
   },
@@ -195,9 +197,9 @@
   },
   "draft": {
     "unfinished": "Voltooi jou kommentaarkonsep?",
-    "unfinishedDetail": "’n Nuwe kommentaar vervang die konsep wat jy geskryf het, en dié word uitgevee.",
+    "unfinishedDetail": "Nuwe kommentaar vervang die konsep wat jy geskryf het, en dié word uitgevee.",
     "back": "Terug na konsep",
-    "commentingEnded": "Jy kan nie meer op hierdie bladsy kommentaar lewer nie.",
+    "commentingEnded": "Jy kan nie meer op hierdie bladsy kommentaar lewer nie",
     "copyWords": "Kopieer wat jy geskryf het"
   },
   "property": {

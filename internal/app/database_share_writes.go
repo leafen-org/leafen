@@ -270,7 +270,8 @@ func authorizeRowDatabase(
 
 // databaseLockOnlyChange reports whether a block written by someone editing
 // its database alone is that database's block as it stands, its lock aside:
-// the same page, place, kind and content but for "locked".
+// the same page, place, kind and content but for "locked" and what the
+// database held (databaseSourceHistoryField).
 func databaseLockOnlyChange(app core.App, pageID string, block graphBlock) (bool, error) {
 	stored := struct {
 		ParentID string `db:"parent_id"`
@@ -296,5 +297,8 @@ func databaseLockOnlyChange(app core.App, pageID string, block graphBlock) (bool
 	}
 	delete(before, "locked")
 	delete(after, "locked")
+	// What it held is the server's own to say, whatever a screen read before it was kept.
+	delete(before, databaseSourceHistoryField)
+	delete(after, databaseSourceHistoryField)
 	return reflect.DeepEqual(before, after), nil
 }

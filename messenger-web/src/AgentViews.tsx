@@ -1,16 +1,26 @@
-// A code channel's tabs its agents set, as Slack's: a page of HTML, shown
-// apart and kept to the addresses its agent named; a diff (the Code tab);
-// blocks; a pull request's link. A canvas or a list opens as itself.
+// A code channel's tabs its agents set: a page of HTML, shown apart and kept to
+// the addresses its agent named; a diff (the Code tab); blocks; a pull
+// request's link. A canvas or a list opens as itself.
 import { useEffect, useRef, useState } from "react";
 
 import { callMethod } from "./api";
+import * as I from "./icons";
 import { useLive } from "./liveBus";
 import { Blocks } from "./kit/Blocks";
-import type { Words } from "./words";
 import { linkTarget } from "./mrkdwn";
+import { unheard } from "./unheard";
+import type { LiveEvent } from "./live";
+import type { Words } from "./words";
 
 export type AgentView = { view_id: string; type: string; view_key?: string; name?: string; canvas_id?: string; list_id?: string; pr_url?: string };
 type Shown = AgentView & { content?: string; csp?: string[]; blocks?: unknown; base_branch?: string; head_branch?: string };
+
+// What may change a channel's tabs, or what the reader is shown of them: the
+// tabs themselves, a file deleted, a channel left — a page may be a file read
+// there alone —, or any of it unheard while the line was down.
+const TOLD = /^(agent_views_|file_|channel_left$|group_left$)/;
+const changes = (event: LiveEvent, channel?: string) =>
+  event.type === "agent_views_changed" ? event.channel_id === channel : /^(file_deleted|channel_left|group_left)$/.test(event.type) || unheard(event, TOLD);
 
 /** A code channel's tabs, read and kept as they change. */
 export function useAgentViews(channel?: string): AgentView[] {
@@ -33,7 +43,7 @@ export function useAgentViews(channel?: string): AgentView[] {
     return () => window.clearTimeout(asked.current.again);
   }, [channel]);
   useLive((event) => {
-    if (event.type === "agent_views_changed" && event.channel_id === channel) read();
+    if (changes(event, channel)) read();
   });
   return views;
 }
@@ -43,6 +53,25 @@ export function viewWords(t: Words, view: AgentView): string {
   if (view.view_id === "code") return t("agentCodeTab");
   return view.name || view.view_key || t(view.type === "pull_request" ? "agentPRTab" : view.type === "diff" ? "agentDiffTab" : "agentPageTab");
 }
+
+/** A tab's mark, by what it is. */
+export const viewMark = (type: string) =>
+  type === "canvas" ? I.Canvas : type === "list" ? I.ListTable : type === "html" ? I.Eye : type === "pull_request" ? I.PullRequest : I.Code;
+
+/** Leads whoever looks at a page to the one that took its place: one made of another file is another tab, under the same key. */
+export function useReplacedView(views: AgentView[], view: string | undefined, open?: (place: ReturnType<typeof viewPlace>) => void) {
+  const known = useRef<AgentView[]>([]);
+  useEffect(() => {
+    const was = known.current.find((one) => view === `agent:${one.view_id}`);
+    known.current = views;
+    const now = was?.view_key && !views.some((one) => one.view_id === was.view_id) && views.find((one) => one.view_key === was.view_key && one.type === was.type);
+    if (now) open?.(viewPlace(now));
+  }, [views]);
+}
+
+/** Where a tab is opened, as the conversation's screen names its places. */
+export const viewPlace = (view: AgentView) =>
+  view.type === "canvas" && view.canvas_id ? `canvas:${view.canvas_id}` as const : view.type === "list" && view.list_id ? `list:${view.list_id}` as const : `agent:${view.view_id}` as const;
 
 /** A page's own walls: nothing of the messenger's, and only the addresses its agent named. */
 function walled(content: string, csp: string[]): string {
@@ -73,7 +102,7 @@ export function AgentViewPane({ t, channel, view }: { t: Words; channel: string;
       answer.ok ? (setShown(answer.view as Shown), setWhy("")) : setWhy(answer.error));
   useEffect(read, [channel, view]);
   useLive((event) => {
-    if (event.type === "agent_views_changed" && event.channel_id === channel) read();
+    if (changes(event, channel)) read();
   });
   if (why) return <p className="m-empty">{t("agentViewGone")}</p>;
   if (!shown) return <p className="m-kit-none m-dim" role="status">{t("kitLoading")}</p>;

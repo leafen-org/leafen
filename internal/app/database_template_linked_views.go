@@ -79,8 +79,13 @@ func copiedLinkedDatabaseViews(
 			}
 			madeOfPage = made
 		}
-		views := []graphDatabaseView{}
+		places := make([]string, 0, len(stored))
 		for _, view := range stored {
+			places = append(places, view.Position)
+		}
+		places = copiedPlaces(places)
+		views := []graphDatabaseView{}
+		for at, view := range stored {
 			config := map[string]any{}
 			if err := json.Unmarshal([]byte(view.Config), &config); err != nil {
 				return nil, err
@@ -102,7 +107,7 @@ func copiedLinkedDatabaseViews(
 			}
 			taken := graphDatabaseView{
 				ID: viewID(view.ID), DataSourceID: view.DataSourceID, ContainerID: block.ID,
-				Type: view.Type, Name: view.Name, Position: view.Position, Config: encoded,
+				Type: view.Type, Name: view.Name, Position: places[at], Config: encoded,
 			}
 			if block.LinkedViews != nil {
 				if taken, err = block.LinkedViews(taken); err != nil {

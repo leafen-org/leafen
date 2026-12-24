@@ -81,7 +81,7 @@ export function GroupDetail({ data, notify, open, id }: ScreenProps & { id: stri
         <aside className="ac-side ac-who">
           <div className="ac-who-head">
             <Photo name={group.name} size={50} />
-            <div><h2>{group.name}</h2><p className="muted">{t("admin.groups.memberCount", { count: group.directMembersCount })}</p></div>
+            <div><h2>{group.name}</h2><p className="muted">{t("admin.groups.memberCount", { count: Number(group.directMembersCount) })}</p></div>
           </div>
           <label className="ac-choice ac-who-unit">
             <input type="checkbox" checked={group.includeInGlobalAddressList}

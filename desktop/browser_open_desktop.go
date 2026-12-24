@@ -155,7 +155,8 @@ func deviceCodeOrRefused(ctx context.Context, origin, identity, token string) (c
 		Code string `json:"code"`
 	}{}
 	if response.StatusCode != http.StatusCreated || json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&made) != nil {
-		return "", response.StatusCode == http.StatusUnauthorized
+		// Sent on to another address, it wasn't taken at this one either.
+		return "", response.StatusCode == http.StatusUnauthorized || sentOnTo(response, origin) != ""
 	}
 	return made.Code, false
 }

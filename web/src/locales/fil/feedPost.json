@@ -13,9 +13,9 @@
   "viewers_other": "{{count}} taong tumingin",
   "recentViewers": "Mga kamakailang tumingin",
   "edited": "(na-edit)",
-  "replyCount_one": "{{count}} tugon",
-  "replyCount_other": "{{count}} tugon",
+  "replyCount_one": "{{count}} sagot",
+  "replyCount_other": "{{count}} na sagot",
   "replyCountMore_one": "{{count}}+ sagot",
   "replyCountMore_other": "{{count}}+ sagot",
-  "discussion": "Diskusyon"
+  "discussion": "Talakayan"
 }

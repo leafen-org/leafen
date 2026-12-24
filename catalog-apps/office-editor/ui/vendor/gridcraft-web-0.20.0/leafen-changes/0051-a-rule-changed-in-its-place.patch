@@ -1,0 +1,107 @@
+diff --git a/crates/engine/src/cmd/insert.rs b/crates/engine/src/cmd/insert.rs
+index c84d4ce..4b79f72 100644
+--- a/crates/engine/src/cmd/insert.rs
++++ b/crates/engine/src/cmd/insert.rs
+@@ -227,7 +227,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Manage Rules…",
+             ["Home", "Styles", "Conditional Formatting"],
+             None,
+-            "{delete?: index, moveUp?: index, moveDown?: index, edit?: index, rule?: {...} (with edit)}",
++            "{delete?: index, moveUp?: index, moveDown?: index, edit?: index, rule?: {...} (with edit), range?: \"A1:A9,C1\" (with edit: the cells the rule is of from now)}",
+             has_doc,
+             manage_cf
+         ),
+@@ -451,6 +451,32 @@ mod tests {
+         assert_eq!(rules["rules"].as_array().map(Vec::len), Some(0));
+     }
+ 
++    #[test]
++    fn an_edited_rule_keeps_its_place_and_what_was_told_of_it() {
++        let mut s = Session::new();
++        s.new_workbook();
++        for v in ["1", "2"] {
++            let rule = json!({"type": "cellIs", "operator": "greater", "value": v, "style": {"font": {"bold": true, "color": "#102030"}, "fill": "#FFEB9C"}});
++            s.execute("home.conditionalFormat", json!({"range": "A1:A3", "rule": rule})).unwrap();
++        }
++        let told = |s: &mut Session| s.execute("home.manageRules", json!({})).unwrap()["rules"].clone();
++        let first = told(&mut s);
++        let style = first[1]["rule"]["CellIs"]["style"].clone();
++        let rule = json!({"type": "cellIs", "operator": "less", "value": 7, "style": style});
++        s.execute("home.manageRules", json!({"edit": 1, "range": "B2:B9,D1", "rule": rule})).unwrap();
++        let after = told(&mut s);
++        assert_eq!(after[0], first[0]);
++        assert_eq!((&after[1]["ranges"], &after[1]["rule"]["CellIs"]["a"], &after[1]["stopIfTrue"]), (&json!(["B2:B9", "D1"]), &json!("7"), &json!(false)));
++        assert_eq!(after[1]["rule"]["CellIs"]["style"], first[1]["rule"]["CellIs"]["style"]);
++        // Without `range` it stays on its cells, and one undo takes each back.
++        s.execute("home.manageRules", json!({"edit": 1, "rule": {"type": "blanks"}})).unwrap();
++        assert_eq!(told(&mut s)[1]["ranges"], json!(["B2:B9", "D1"]));
++        s.execute("edit.undo", json!({})).unwrap();
++        s.execute("edit.undo", json!({})).unwrap();
++        assert_eq!(told(&mut s), first);
++        assert!(s.execute("home.manageRules", json!({"edit": 1, "range": "nowhere", "rule": {"type": "blanks"}})).is_err());
++    }
++
+     #[test]
+     fn table_without_header_keeps_outside_references() {
+         // #1030: the data moved down for the new header row, but formulas outside kept the old addresses.
+diff --git a/crates/engine/src/cmd/insert/cond_format.rs b/crates/engine/src/cmd/insert/cond_format.rs
+index 4536030..11b0718 100644
+--- a/crates/engine/src/cmd/insert/cond_format.rs
++++ b/crates/engine/src/cmd/insert/cond_format.rs
+@@ -42,16 +42,18 @@ fn is_string_literal(v: &str) -> bool {
+ }
+ 
+ /// A conditional format's `style` as the model's `Style` JSON (`font`, `fill`, `borders`, `align`,
+-/// `num_fmt`, `protection`, merged over the default by the caller), where a colour may also be
++/// `num_fmt`, `protection`, merged over the default by the caller; `dxf_stated` and `phonetic` too, so
++/// that a style `home.manageRules` told is taken back whole), where a colour may also be
+ /// written as `format_range` takes it (`"#RRGGBB"`, `{theme, tint}`, `"auto"`) and `fill` may be a
+ /// colour alone (a solid fill) or `"none"` (no fill). An unknown key is an error rather than
+ /// dropped: dropped, it left a rule with an empty format that matches and shows nothing.
+ fn cf_style_json(st: &Json, cmd: &str) -> Result<Json> {
+     const KEYS: [&str; 6] = ["font", "fill", "borders", "align", "num_fmt", "protection"];
++    const TOLD: [&str; 2] = ["dxf_stated", "phonetic"];
+     let err = |m: String| bad(cmd, m);
+     let Some(obj) = st.as_object() else { return Err(err("`style` must be an object, e.g. {\"fill\": \"#FFC7CE\"}".into())) };
+     let mut st = obj.clone();
+-    if let Some(k) = st.keys().find(|k| !KEYS.contains(&k.as_str())) {
++    if let Some(k) = st.keys().find(|k| !KEYS.contains(&k.as_str()) && !TOLD.contains(&k.as_str())) {
+         let hint = if k == "preset" { "; a preset goes in `rule.preset`" } else { "" };
+         return Err(err(format!("unknown key `{k}` in `style` (known: {}){hint}", KEYS.join(", "))));
+     }
+@@ -361,7 +363,9 @@ pub(super) fn manage_cf(s: &mut Session, p: &Json) -> Result<Json> {
+             .map(|sh| {
+                 sh.cond_formats
+                     .iter()
+-                    .map(|c| json!({"ranges": c.ranges.iter().map(|r| r.a1()).collect::<Vec<_>>(), "rule": c.rule, "priority": c.priority}))
++                    .map(|c| {
++                        json!({"ranges": c.ranges.iter().map(|r| r.a1()).collect::<Vec<_>>(), "rule": c.rule, "priority": c.priority, "stopIfTrue": c.stop_if_true})
++                    })
+                     .collect()
+             })
+             .unwrap_or_default();
+@@ -378,7 +382,9 @@ pub(super) fn manage_cf(s: &mut Session, p: &Json) -> Result<Json> {
+             let i = usize::try_from(i).map_err(|_| bad("home.manageRules", format!("no conditional format at index {i}")))?;
+             let rule = cf_rule(rule, "home.manageRules", typed)?;
+             check_cf_rule("home.manageRules", &rule)?;
+-            Some((i, rule))
++            // The cells it is of, where they change; its place in the list and Stop If True stay.
++            let ranges = str_param(p, "range").map(|_| target_ranges(s, p)).transpose()?;
++            Some((i, rule, ranges))
+         }
+     };
+     edit(s, |cx| {
+@@ -389,9 +395,12 @@ pub(super) fn manage_cf(s: &mut Session, p: &Json) -> Result<Json> {
+         {
+             sh.cond_formats.remove(i);
+         }
+-        if let Some((i, rule)) = edited {
++        if let Some((i, rule, ranges)) = edited {
+             let cf = sh.cond_formats.get_mut(i).ok_or_else(|| bad("home.manageRules", format!("no conditional format at index {i}")))?;
+             cf.rule = rule;
++            if let Some(ranges) = ranges {
++                cf.ranges = ranges;
++            }
+         }
+         if let Some(i) = u32_param(p, "moveUp").map(|v| v as usize)
+             && i > 0

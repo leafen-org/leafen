@@ -52,22 +52,7 @@
     "empty": "Ainda não houve alterações nesta página.",
     "viewVersion": "Ver versão",
     "commented": "Comentou em <page>{{page}}</page>",
-    "reply": "Responder",
-    "database": {
-      "self": "Você",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} a página <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} a vista <icon></icon> <item>{{title}}</item> em <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} a propriedade <icon></icon> <item>{{title}}</item> em <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} a coleção <db>{{database}}</db>",
-      "verbs": {
-        "create": "criou",
-        "edit": "editou",
-        "delete": "eliminou",
-        "restore": "restaurou",
-        "move": "moveu"
-      }
-    }
+    "reply": "Responder"
   },
   "period": "Período",
   "ranges": {
@@ -87,7 +72,7 @@
   "anonymousSummary_one": "{{count}} visita única anónima está incluída sem identidade de visualizador.",
   "anonymousSummary_many": "{{count}} visitas únicas anónimas estão incluídas sem identidade de visualizador.",
   "anonymousSummary_other": "{{count}} visitas únicas anónimas estão incluídas sem identidade de visualizador.",
-  "pageIdentifiedHistory": "Mostrar o seu histórico de visualizações",
+  "pageIdentifiedHistory": "Mostrar o seu histórico de visualização",
   "pageIdentifiedHistoryDescription": "As pessoas que podem editar esta página veem quando a consultou.",
   "views": "Visualizações",
   "viewsTotal": "({{total}} no total)",

@@ -50,9 +50,17 @@ func projectReplication(app core.App, stored storedScheduledBackup) administrato
 	projected := administratorReplication{
 		Enabled: stored.ReplicationEnabled, SetByEnvironment: environmentSet, State: status.State,
 		ErrorCode: status.ErrorCode, MovedTo: status.MovedTo,
+		Checking: status.Holds.Checking, CheckedPercent: status.Holds.Percent, MissingFiles: status.Holds.Lacking, LostFiles: status.Holds.Lost,
 	}
 	if environmentSet {
 		projected.Enabled = environmentOn
+	}
+	if left := status.Left; len(left.databases) > 0 || left.files.Files > 0 {
+		projected.Left = &administratorReplicaLeft{Files: left.files.Files, Bytes: left.files.Bytes, Databases: []administratorReplicaDatabaseLeft{}}
+		for _, database := range left.databases {
+			projected.Left.Databases = append(projected.Left.Databases,
+				administratorReplicaDatabaseLeft{Service: replicaDatabaseService(database.name), Bytes: database.bytes, Percent: database.percent})
+		}
 	}
 	if !status.LastSyncAt.IsZero() {
 		projected.LastSyncAt = status.LastSyncAt.UTC().Format(time.RFC3339)

@@ -77,10 +77,15 @@ func workspaceImportArchiveTemplateItem(
 	if err != nil {
 		return workspaceImportStagedItem{}, err
 	}
+	subPages, err := workspaceImportArchiveRowSubPages(db, value.ID)
+	if err != nil {
+		return workspaceImportStagedItem{}, err
+	}
 	return workspaceImportStagedItem{
 		PageID: pageID,
 		Template: &workspaceImportStagedTemplate{
-			ID: id, PageID: pageID, DataSourceID: dataSourceID,
+			SubPageIDs: subPages,
+			ID:         id, PageID: pageID, DataSourceID: dataSourceID,
 			Name: value.Name, Icon: icon, Title: value.Title,
 			Properties: properties, PropertySpans: spans, Blocks: blocks, IsDefault: value.IsDefault,
 			Position: value.Position, CreatedAt: value.CreatedAt, workspaceImportStagedPageLook: look,
@@ -148,7 +153,16 @@ func rewriteWorkspaceImportArchiveTemplateSpans(db *sql.DB, raw json.RawMessage)
 		if err != nil {
 			continue
 		}
-		targetValue, err := rewriteWorkspaceImportArchiveJSON(db, value)
+		// Read as a cell's formatting is, its mentions of people, pages and
+		// databases too.
+		formatted := []graphTextSpan{}
+		if json.Unmarshal(value, &formatted) != nil {
+			return nil, workspaceImportInputError()
+		}
+		if formatted, err = rewriteWorkspaceImportArchiveSpans(db, formatted); err != nil {
+			return nil, err
+		}
+		targetValue, err := json.Marshal(formatted)
 		if err != nil {
 			return nil, err
 		}
@@ -179,7 +193,20 @@ func rewriteWorkspaceImportArchiveTemplateProperties(
 		if err != nil {
 			continue
 		}
-		targetValue, err := rewriteWorkspaceImportArchiveJSON(db, value)
+		// A person not paired yet stands in the value as in a row's; the
+		// value has no type beside it, so a relation's pages are known by
+		// their IDs.
+		people := any(nil)
+		if json.Unmarshal(value, &people) != nil {
+			return nil, workspaceImportInputError()
+		}
+		if people, err = workspaceImportArchivePersonValue(db, people); err != nil {
+			return nil, err
+		}
+		if value, err = json.Marshal(people); err != nil {
+			return nil, workspaceImportInputError()
+		}
+		targetValue, err := rewriteWorkspaceImportArchiveFieldJSON(db, "value", value)
 		if err != nil {
 			return nil, err
 		}

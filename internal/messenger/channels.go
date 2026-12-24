@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"strings"
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/messenger/realtime"
@@ -19,11 +18,11 @@ const (
 	purposeSet = "set the channel description: "
 )
 
-// maxTopic is how long a channel's topic or description may be, as Slack's.
+// maxTopic is how long a channel's topic or description may be.
 const maxTopic = 250
 
 // maxGroup is how many people a group direct message may have besides the
-// one who opens it, as Slack's (nine in all).
+// one who opens it (nine in all).
 const maxGroup = 8
 
 func (w *web) registerChannels(api *slackapi.API) {
@@ -37,8 +36,8 @@ func (w *web) registerChannels(api *slackapi.API) {
 }
 
 // mayManage says whether the caller may manage a channel's people: a
-// workspace admin or owner, or one of its channel managers — who on Slack
-// remove people and make channel managers.
+// workspace admin or owner, or one of its channel managers, who remove people
+// and make channel managers.
 func (w *web) mayManage(ctx context.Context, me caller, channel store.Channel) (bool, error) {
 	self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
 	if err != nil {
@@ -51,42 +50,60 @@ func (w *web) mayManage(ctx context.Context, me caller, channel store.Channel) (
 	return slices.Contains(managers, me.user.ID), err
 }
 
-// conversationsKick takes someone else out of a channel. As on Slack, a line
-// says they left where leaving says one (store.JoinLineSaid); they and its
-// people hear of it on the live line.
+// conversationsKick takes someone else out of a channel. A line says they left
+// where leaving says one (store.JoinLineSaid); they and its people hear of it
+// on the live line.
 func (w *web) conversationsKick(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
+	me, channel, target, err := w.kicked(ctx, call)
 	if err != nil {
 		return nil, err
-	}
-	channel, err := w.channelOf(ctx, me, call)
-	if err != nil {
-		return nil, err
-	}
-	if channel.General {
-		return nil, slackapi.Refuse("cant_kick_from_general")
-	}
-	target, err := me.data.PersonByID(ctx, me.workspace, arg(call, "user"))
-	if errors.Is(err, store.ErrNotFound) {
-		return nil, slackapi.Refuse("user_not_found")
-	} else if err != nil {
-		return nil, err
-	}
-	if target.PK == me.user.PK {
-		return nil, slackapi.Refuse("cant_kick_self")
-	}
-	// Anyone of a private channel takes people out of it, as Slack's account
-	// types have it (a guest never: guests.go); a public channel's people,
-	// its managers and the workspace's administrators.
-	if channel.Kind == "private" && channel.IsMember {
-		return slackapi.Result{}, w.takeOut(ctx, me, channel, target)
-	}
-	if may, err := w.mayManage(ctx, me, channel); err != nil {
-		return nil, err
-	} else if !may {
-		return nil, slackapi.Refuse("restricted_action")
 	}
 	return slackapi.Result{}, w.takeOut(ctx, me, channel, target)
+}
+
+// kicked is whom a conversations.kick takes out of which channel; a refusal
+// where it can't.
+func (w *web) kicked(ctx context.Context, call *slackapi.Call) (me caller, channel store.Channel, target store.Person, err error) {
+	if me, err = w.people.member(ctx, call); err != nil {
+		return me, channel, target, err
+	}
+	if channel, err = w.channelOf(ctx, me, call); err != nil {
+		return me, channel, target, err
+	}
+	if channel.General {
+		return me, channel, target, slackapi.Refuse("cant_kick_from_general")
+	}
+	target, err = me.data.PersonByID(ctx, me.workspace, arg(call, "user"))
+	if errors.Is(err, store.ErrNotFound) {
+		return me, channel, target, slackapi.Refuse("user_not_found")
+	} else if err != nil {
+		return me, channel, target, err
+	}
+	if target.PK == me.user.PK {
+		return me, channel, target, slackapi.Refuse("cant_kick_self")
+	}
+	// Anyone of a private channel takes people out of it (a guest never:
+	// guests.go); a public channel's people, its managers and the workspace's
+	// administrators.
+	if channel.Kind != "private" {
+		if may, err := w.mayManage(ctx, me, channel); err != nil {
+			return me, channel, target, err
+		} else if !may {
+			return me, channel, target, slackapi.Refuse("restricted_action")
+		}
+	}
+	// One taken out of the workspace meanwhile has a place in it kept: taken
+	// out of the channel too, they aren't in it when they are back.
+	in, err := me.data.IsMember(ctx, channel.PK, target.PK)
+	if err == nil && !in {
+		in, err = me.data.Aside(ctx, channel.PK, target.PK)
+	}
+	if err != nil {
+		return me, channel, target, err
+	} else if !in {
+		return me, channel, target, slackapi.Refuse("not_in_channel")
+	}
+	return me, channel, target, nil
 }
 
 // takeOut takes someone out of a channel; they and its people hear of it,
@@ -172,9 +189,10 @@ func (w *web) conversationsOpen(ctx context.Context, call *slackapi.Call) (slack
 		return opened(found.ID, true), nil
 	}
 	// One person of another server: direct messages shared with it.
-	if one := strings.TrimSpace(arg(call, "users")); one != "" && !strings.Contains(one, ",") {
-		if pk, kind, err := me.data.UserPK(ctx, one); err == nil && kind == "remote" {
-			server, theirs, err := me.data.RemotePerson(ctx, one)
+	named := listed(call, "users")
+	if len(named) == 1 {
+		if pk, kind, err := me.data.UserPK(ctx, named[0]); err == nil && kind == "remote" {
+			server, theirs, err := me.data.RemotePerson(ctx, named[0])
 			if err != nil {
 				return nil, slackapi.Refuse("user_not_found")
 			}
@@ -182,14 +200,11 @@ func (w *web) conversationsOpen(ctx context.Context, call *slackapi.Call) (slack
 		}
 	}
 	// Some of them of other servers: a group shared with theirs.
-	if named := strings.Split(arg(call, "users"), ","); len(named) > 1 && remoteInGroup(ctx, me.data, named) {
+	if len(named) > 1 && remoteInGroup(ctx, me.data, named) {
 		return w.openRemoteGroup(ctx, me, named, call)
 	}
 	others := []int64{}
-	for _, id := range strings.Split(arg(call, "users"), ",") {
-		if id = strings.TrimSpace(id); id == "" {
-			continue
-		}
+	for _, id := range named {
 		person, err := me.data.PersonByID(ctx, me.workspace, id)
 		if errors.Is(err, store.ErrNotFound) || (err == nil && !person.Here()) {
 			return nil, slackapi.Refuse("user_not_found")
@@ -198,7 +213,7 @@ func (w *web) conversationsOpen(ctx context.Context, call *slackapi.Call) (slack
 			return nil, err
 		}
 		// One who has left — their account deleted or switched off, or gone
-		// from the workspace — takes no new conversation, as Slack's.
+		// from the workspace — takes no new conversation.
 		if person.Deactivated {
 			return nil, slackapi.Refuse("user_disabled")
 		}
@@ -206,8 +221,8 @@ func (w *web) conversationsOpen(ctx context.Context, call *slackapi.Call) (slack
 			others = append(others, person.PK)
 		}
 	}
-	// Neither a conversation nor anyone named: none is found, as Slack's.
-	if len(others) == 0 && !strings.Contains(arg(call, "users"), me.user.ID) {
+	// Neither a conversation nor anyone named: none is found.
+	if len(others) == 0 && !slices.Contains(named, me.user.ID) {
 		return nil, slackapi.Refuse("channel_not_found")
 	}
 	if len(others) > maxGroup {
@@ -235,8 +250,8 @@ func (w *web) conversationsOpen(ctx context.Context, call *slackapi.Call) (slack
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, err
 	}
-	// prevent_creation only asks whether it is there, as Slack's (its
-	// new-message screen showing a conversation so far before anything is sent).
+	// prevent_creation only asks whether it is there (the new-message screen
+	// showing a conversation so far before anything is sent).
 	if arg(call, "prevent_creation") == "true" || arg(call, "prevent_creation") == "1" {
 		return slackapi.Answer(conversationsOpenAnswer{NoOp: true}), nil
 	}
@@ -295,8 +310,6 @@ func (w *web) conversationsLeave(ctx context.Context, call *slackapi.Call) (slac
 		return nil, slackapi.Refuse("method_not_supported_for_channel_type")
 	case channel.General:
 		return nil, slackapi.Refuse("cant_leave_general")
-	case channel.Archived:
-		return nil, slackapi.Refuse("is_archived")
 	case !channel.IsMember:
 		return slackapi.Answer(conversationsLeaveAnswer{NotInChannel: true}), nil
 	}
@@ -304,13 +317,14 @@ func (w *web) conversationsLeave(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
-	// A line says so, where one does (store.JoinLineSaid).
+	// A line says so, where one does (store.JoinLineSaid) — never in an
+	// archived channel, which takes no more (channel_archived.go).
 	var line int64
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
 		if _, err := writer.Leave(channel.PK, me.user.PK); err != nil {
 			return err
 		}
-		if said, err := writer.JoinLineSaid(channel.PK, false, shown); err != nil || !said {
+		if said, err := writer.JoinLineSaid(channel.PK, false, shown); err != nil || !said || channel.Archived {
 			return err
 		}
 		line, err = writer.Post(store.Message{Conversation: channel.PK, User: me.user.PK, Subtype: "channel_leave", At: w.now()})
@@ -336,62 +350,6 @@ func (w *web) conversationsLeave(ctx context.Context, call *slackapi.Call) (slac
 	return slackapi.Result{}, nil
 }
 
-// conversationsRename gives a channel a new name, under the rule a new
-// channel's name follows; the workspace's general channel is renamed by its
-// admins alone.
-func (w *web) conversationsRename(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	if group, err := w.conversation(ctx, me, call); err == nil && group.Kind == "mpim" {
-		return w.nameGroup(ctx, me, call, group)
-	}
-	channel, err := w.channelOf(ctx, me, call)
-	if err != nil {
-		return nil, err
-	}
-	name, err := channelName(call)
-	if err != nil {
-		return nil, err
-	}
-	if channel.General {
-		self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
-		if err != nil {
-			return nil, err
-		}
-		if self.Role != "primary_owner" && self.Role != "owner" && self.Role != "admin" {
-			return nil, slackapi.Refuse("not_authorized")
-		}
-	}
-	return w.renameChannel(ctx, me, channel, name)
-}
-
-// renameChannel gives a channel another name and tells whoever sees it.
-func (w *web) renameChannel(ctx context.Context, me caller, channel store.Channel, name string) (slackapi.Result, error) {
-	if name == channel.Name {
-		return slackapi.Answer(conversationsChannelAnswer{Channel: conversationObject(me, channel, nil)}), nil
-	}
-	if taken, err := me.data.NameTakenIn(ctx, me.workspace.Org, name, w.channelPlaces(ctx, me, channel), channel.PK); err != nil {
-		return nil, err
-	} else if taken {
-		return nil, slackapi.Refuse("name_taken")
-	}
-	said, err := w.saySet(ctx, me, channel, func(writer *store.Writer) error { return writer.Rename(channel.PK, name) },
-		"channel_name", "renamed the channel from \""+channel.Name+"\" to \""+name+"\"",
-		map[string]string{"old_name": channel.Name, "name": name})
-	if err != nil {
-		return nil, err
-	}
-	renamed := map[string]any{"id": channel.ID, "name": name, "created": channel.CreatedAt}
-	if channel.Kind == "public" {
-		w.sendToPlaces(ctx, me, channel, realtime.Event{"type": "channel_rename", "channel": renamed})
-	} else if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, realtime.Event{"type": "group_rename", "channel": renamed})
-	}
-	return slackapi.Answer(conversationsChannelAnswer{Channel: conversationObject(me, said, nil)}), nil
-}
-
 func (w *web) conversationsSetTopic(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	return w.setAbout(ctx, call, "topic")
 }
@@ -400,14 +358,14 @@ func (w *web) conversationsSetPurpose(ctx context.Context, call *slackapi.Call) 
 	return w.setAbout(ctx, call, "purpose")
 }
 
-// setAbout sets a channel's topic or purpose — anyone in the channel may —
-// and says so in it, as Slack does.
+// setAbout sets a channel's topic or purpose — anyone in the channel may, or
+// who manages it alone by its rules — and says so in it.
 func (w *web) setAbout(ctx context.Context, call *slackapi.Call, field string) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
 		return nil, err
 	}
-	// A group direct message has a topic too, as Slack's (its details' "주제").
+	// A group direct message has a topic too.
 	var channel store.Channel
 	if group, err := w.conversation(ctx, me, call); err == nil && group.Kind == "mpim" && field == "topic" {
 		if !group.IsMember {
@@ -415,6 +373,9 @@ func (w *web) setAbout(ctx context.Context, call *slackapi.Call, field string) (
 		}
 		channel = group
 	} else if channel, err = w.channelOf(ctx, me, call); err != nil {
+		return nil, err
+	}
+	if err := w.refuseAct(ctx, me, channel, "can_set_"+field); err != nil {
 		return nil, err
 	}
 	value, _ := call.Args[field].(string)

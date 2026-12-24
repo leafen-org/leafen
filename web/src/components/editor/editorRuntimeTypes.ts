@@ -151,12 +151,15 @@ export type NativeEditorGraphAdapter = {
   /**
    * With openPage, a block turned into a page opens that page once it is
    * made; with database, the page is made a full-page database first, shown
-   * as the chosen view.
+   * as the chosen view. Blocks "전환" doesn't turn stay as they are
+   * (blockTurnRule.ts), but for `ownTurn`: a change of kind that keeps what
+   * the block holds another way — a bookmark's link in a mention — or that a
+   * move makes of its own blocks.
    */
   changeType(
     blockIds: readonly string[],
     type: GraphBlockType,
-    options?: { openPage?: boolean; database?: { view?: GraphViewType }; omit?: string },
+    options?: { openPage?: boolean; database?: { view?: GraphViewType }; omit?: string; ownTurn?: boolean },
   ): readonly string[];
   insertAfter(afterId: string | null, type?: GraphBlockType, content?: Record<string, unknown>): GraphBlock | null;
   /** A new block last in a container (null: the page's own lines), or right after `after` there (null: first). */
@@ -220,11 +223,10 @@ export type EditorDatabaseStartActions = {
   applyTemplate(blockId: string, selection: import("@/lib/databaseStarterCatalog").DatabaseStarterSelection, signal: AbortSignal, dataSourceId?: string): Promise<boolean>;
   /**
    * Makes the new, still empty database a linked view of an existing source,
-   * which then chooses its view, or, with a data source, links the source in
-   * place of that new empty one; with a view waiting for its source
+   * which then chooses its view; with a view waiting for its source
    * (`viewId`), that view alone (linkViewInPlaceOperations).
    */
-  linkSource(blockId: string, source: DatabaseContainerSource, dataSourceId?: string, viewId?: string): Promise<boolean>;
+  linkSource(blockId: string, source: DatabaseContainerSource, viewId?: string): Promise<boolean>;
   /**
    * A database just made that linked a source in its place, back from its
    * "새 보기": a new empty database of its own in the block again, shown at

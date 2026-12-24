@@ -1,5 +1,5 @@
 {
-  "archivedBy": "{{actor}}: страница отправлена в архив {{date}}.",
+  "archivedBy": "{{actor}}: {{date}} страница отправлена в архив.",
   "automationActor": "Автоматизация",
   "archivedWithParent": "В архиве вместе с «{{title}}» · {{actor}} · {{date}}",
   "unarchive": "Разархивировать",
@@ -11,5 +11,5 @@
   "viewingArchivedPages": "Просмотр архивных страниц",
   "exitArchivedPages": "Выйти",
   "archivedPage": "Архивная страница",
-  "archivedPages": "Архивные страницы"
+  "archivedPages": "Страницы отправлены в архив"
 }

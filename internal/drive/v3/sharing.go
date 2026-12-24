@@ -20,7 +20,7 @@ func (api *API) updatePermission(response http.ResponseWriter, request *http.Req
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -29,7 +29,7 @@ func (api *API) updatePermission(response http.ResponseWriter, request *http.Req
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerPermission(response, request, person, perm)
@@ -76,7 +76,7 @@ func (api *API) change(ctx context.Context, q querier, person member, item *file
 	if perm.role == "owner" {
 		return permission{}, forbidden("cannotChangeOwnerRole", "The owner's role can't be changed; transfer the ownership instead.")
 	}
-	if wanted.Role != "" && !(membership && driveRoles[wanted.Role] || !membership && grantable[wanted.Role]) {
+	if wanted.Role != "" && !mayHold(item, perm.kind, wanted.Role) {
 		return permission{}, invalid("Invalid value for role: " + wanted.Role)
 	}
 	if membership && wanted.ExpirationTime != nil {
@@ -120,12 +120,16 @@ func (api *API) change(ctx context.Context, q querier, person member, item *file
 }
 
 // sharingModified writes a change of who may open an item as the item's last
-// one, as the original shows it: when, and by whom. A shared drive's members
-// are no change of an item.
+// one: when, and by whom. A shared drive's members are no change of an item.
 func sharingModified(ctx context.Context, q querier, person member, item *file) error {
 	if item.isDriveTop() {
 		return nil
 	}
+	return modifiedNow(ctx, q, person, item)
+}
+
+// modifiedNow writes a change to an item as its last one: when, and by whom.
+func modifiedNow(ctx context.Context, q querier, person member, item *file) error {
 	now := Now()
 	if _, err := q.ExecContext(ctx, `UPDATE files SET modified_time = ?, last_modifying_user_id = ? WHERE id = ?`, now, person.UserID, item.ID); err != nil {
 		return err
@@ -141,63 +145,91 @@ func nilIfEmpty(text string) any {
 }
 
 func (api *API) deletePermission(response http.ResponseWriter, request *http.Request, person member) {
+	if person.run != nil {
+		api.takeViewer(response, request, person, request.PathValue("fileId"), request.PathValue("permissionId"))
+		return
+	}
 	id := request.PathValue("fileId")
 	ctx := request.Context()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
-	if !api.answerRefused(response, id, api.revokeOn(ctx, tx, person, id, request.PathValue("permissionId"))) {
+	taken, err := api.revokeOn(ctx, tx, person, id, request.PathValue("permissionId"))
+	if !api.answerRefused(response, id, err) {
 		return
 	}
+	var left permissionLeftWire
+	if request.URL.Query().Get("leafenStillHas") == "true" {
+		if left, err = api.leftWire(ctx, tx, person, id, request.PathValue("permissionId"), taken); err != nil {
+			writeBackendError(response, err)
+			return
+		}
+	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
+		return
+	}
+	if left != (permissionLeftWire{}) {
+		writeJSON(response, http.StatusOK, left)
 		return
 	}
 	response.WriteHeader(http.StatusNoContent)
 }
 
+// takenOff is a permission taken off, and what it was on.
+type takenOff struct {
+	item *file
+	perm permission
+}
+
 // revokeOn takes a permission off the item id names, as the person sees it:
-// whoever may share it takes off anyone's, anyone their own.
-func (api *API) revokeOn(ctx context.Context, q querier, person member, id, permissionID string) error {
+// whoever may share it takes off anyone's, anyone their own. Off a shared
+// drive, it takes a member out, with what was shared with them in it.
+func (api *API) revokeOn(ctx context.Context, q querier, person member, id, permissionID string) (takenOff, error) {
 	item, role, err := api.find(ctx, q, person, id, "reader")
 	if err != nil {
-		return err
+		return takenOff{}, err
 	}
 	perm, err := api.permissionByID(ctx, q, item, permissionID)
 	if err != nil {
-		return err
+		return takenOff{}, err
 	}
 	switch {
 	case perm.role == "owner":
-		return forbidden("cannotDeletePermission", "The owner's permission can't be removed.")
+		return takenOff{}, forbidden("cannotDeletePermission", "The owner's permission can't be removed.")
 	case perm.inheritedFrom != "":
-		return forbidden("cannotDeletePermission", "A permission an item takes from a folder above is removed on that folder.")
+		return takenOff{}, forbidden("cannotDeletePermission", "A permission an item takes from a folder above is removed on that folder.")
 	case !mayGrant(item, role) && perm.userID != person.UserID:
-		return forbidden("insufficientFilePermissions", "The user does not have sufficient permissions for this file.")
+		return takenOff{}, forbidden("insufficientFilePermissions", "The user does not have sufficient permissions for this file.")
 	}
 	if _, err := q.ExecContext(ctx, `DELETE FROM permissions WHERE id = ?`, perm.rowID); err != nil {
-		return err
+		return takenOff{}, err
 	}
 	if err := api.recordPermission(ctx, q, person, item, nil, &perm); err != nil {
-		return err
+		return takenOff{}, err
+	}
+	if item.isDriveTop() {
+		if err := api.takeWithin(ctx, q, person, item, perm); err != nil {
+			return takenOff{}, err
+		}
 	}
 	// One who leaves what was shared with them changes nothing of it.
 	if perm.userID != person.UserID {
 		if err := sharingModified(ctx, q, person, item); err != nil {
-			return err
+			return takenOff{}, err
 		}
 	}
-	return noteChangeTaking(ctx, q, item.ID, perm)
+	return takenOff{item, perm}, noteChangeTaking(ctx, q, item.ID, perm)
 }
 
 // Where an item goes as it changes owners. The API leaves it where it is, or
 // moves it to the top of the new owner's My Drive (moveToNewOwnersRoot). The
-// original's screens leave it only where the new owner sees the folder it is
-// in; else it moves to their My Drive, with a shortcut to it left in its
-// place (leafenLeaveShortcut).
+// drive's screens leave it only where the new owner sees the folder it is in;
+// else it moves to their My Drive, with a shortcut to it left in its place
+// (leafenLeaveShortcut).
 type transferPlace int
 
 const (
@@ -206,9 +238,9 @@ const (
 	whereTheyFindIt
 )
 
-// transfer makes another member of the organization an item's owner, at
-// once, as Google does inside an organization: the owner before keeps it as
-// an editor, and the new owner finds it in their My Drive.
+// transfer makes another member of the organization an item's owner, at once:
+// the owner before keeps it as an editor, and the new owner finds it in their
+// My Drive.
 func (api *API) transfer(ctx context.Context, q querier, person member, item *file, role, newOwner string, place transferPlace) (permission, error) {
 	if role != "owner" {
 		return permission{}, forbidden("insufficientFilePermissions", "Only the owner can transfer the ownership.")
@@ -344,6 +376,19 @@ func (api *API) userKey(ctx context.Context, key string) (string, error) {
 	return id, nil
 }
 
+// namedPerson is whom a person names where the name is kept but gives the
+// one named nothing — someone a label's person field holds —: anyone the
+// drive suggests to them, by the account's ID (personFor) or by the address
+// the directory shows it by (seenAs), proven or not, or the account of an
+// address the server has proven. An ID they don't find names no one.
+func (api *API) namedPerson(ctx context.Context, person member, key string) (string, bool, error) {
+	if key = strings.TrimSpace(key); !strings.Contains(key, "@") {
+		return api.personFor(ctx, person, key)
+	}
+	id, err := api.seenAs(ctx, person, key)
+	return id, err == nil && id != "", err
+}
+
 // seenAs is whom an address, or an ID, names to a person where naming them
 // gives them nothing — a query's owner, someone a comment calls or is given
 // to, who has to open the file already: the account the server has proven
@@ -422,58 +467,4 @@ func (api *API) giveWaiting(ctx context.Context, q querier, which, value, userID
 		}
 	}
 	return nil
-}
-
-// people answers people.list (contracts/drive-people-wire.json): the people
-// a person may share with, by the beginning of a word of their name or of an
-// address: Leafen's resource beside Google's, for the share dialog's
-// suggestions — those of the organization the person finds
-// (directory.Visible), whether or not they have opened the drive.
-func (api *API) people(response http.ResponseWriter, request *http.Request, person member) {
-	ctx := request.Context()
-	sight, err := api.directory.Visible(ctx, person.UserID)
-	if err != nil {
-		writeBackendError(response)
-		return
-	}
-	if strings.TrimSpace(request.URL.Query().Get("query")) == "" {
-		// Before anything is typed these are suggestions, the organization's to turn off.
-		suggests, err := api.suggestsPeople(ctx, person.UserID)
-		if err != nil {
-			writeBackendError(response)
-			return
-		}
-		if !suggests {
-			writeFields(response, "*", personListWire{Kind: "drive#personList", People: []personWire{}})
-			return
-		}
-	}
-	// One more than shown, as the person themselves may be among them.
-	found, err := sight.Find(ctx, request.URL.Query().Get("query"), 9)
-	if err != nil {
-		writeBackendError(response)
-		return
-	}
-	list := []personWire{}
-	for _, each := range found {
-		// Someone with no address is picked by their account, as anyone is.
-		if each.ID == person.UserID || len(list) == 8 {
-			continue
-		}
-		list = append(list, personWire{Kind: "drive#person", PermissionID: each.ID, DisplayName: each.Name, EmailAddress: each.Email, PhotoLink: each.Photo})
-	}
-	// The company's groups come beside them, by name, once something is
-	// typed: a share with one names it by its ID.
-	named := []groupWire{}
-	if text := request.URL.Query().Get("query"); strings.TrimSpace(text) != "" {
-		groups, err := sight.Groups(ctx, text, 5)
-		if err != nil {
-			writeBackendError(response)
-			return
-		}
-		for _, group := range groups {
-			named = append(named, groupWire{Kind: "drive#group", GroupID: group.ID, DisplayName: group.Name, MemberCount: group.Members})
-		}
-	}
-	writeFields(response, "*", personListWire{Kind: "drive#personList", People: list, Groups: named})
 }

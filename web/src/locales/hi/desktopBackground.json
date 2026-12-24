@@ -2,7 +2,7 @@
   "title": "यह कंप्यूटर",
   "statusServing": "यह वर्कस्पेस अन्य डिवाइस पर उपलब्ध कराया जा रहा है",
   "statusAwake": "कंप्यूटर को जगाए रखा जा रहा है",
-  "statusIdle": "अभी उपलब्ध नहीं: विंडो बंद करने पर Leafen बंद हो जाएगा।",
+  "statusIdle": "अभी उपलब्ध नहीं: विंडो बंद करने पर Leafen बंद हो जाएगा",
   "statusNothingServed": "अभी उपलब्ध नहीं",
   "keepRunning": "बैकग्राउंड में रखें",
   "keepRunningHelp": "आखिरी विंडो बंद करने पर Leafen को बंद करने के बजाय छिपाएँ, ताकि कमांड खोज और उपलब्ध कराना जारी रहे।",
@@ -19,9 +19,9 @@
   "commandSearchShortcut": "कमांड खोज शॉर्टकट",
   "commandSearchShortcutHelp": "कमांड खोज खोलने वाला शॉर्टकट सेट करें।",
   "commandSearchShortcutShared": "अगर कोई दूसरा ऐप (जैसे Notion) वही शॉर्टकट इस्तेमाल करता है, तो वह शॉर्टकट उस ऐप को मिलता है — अगर दोनों टकराएँ, तो कोई दूसरा शॉर्टकट चुनें।",
-  "menuBarIcon": "मेनू बार में Leafen दिखाएँ",
+  "menuBarIcon": "मेन्यू बार में Leafen दिखाएँ",
   "menuBarIconHelp": "स्क्रीन के ऊपर दाईं ओर का आइकन आपको जल्दी Leafen तक पहुँचाता है।",
-  "shortcutModifierMac": "शॉर्टकट में Option, Control या Command में से कोई एक शामिल होना चाहिए।",
+  "shortcutModifierMac": "शॉर्टकट में Option, Control या Command में से कोई एक शामिल होना चाहिए",
   "shortcutModifierWindows": "शॉर्टकट में Control या Alt होना चाहिए",
   "shortcutTaken": "{{shortcut}} पहले से उपयोग में है",
   "shortcutRefusedLinux": "{{shortcut}} का उपयोग नहीं हो सकता: यह किसी दूसरे ऐप के पास है, या इस डेस्कटॉप ने इसे Leafen को नहीं दिया है। कोई दूसरा शॉर्टकट चुनें, या ट्रे में Leafen के आइकन से खोज खोलें।",
@@ -30,7 +30,7 @@
   "finishSkippedSection": "इंस्टॉल",
   "finishSkippedSteps": "छोड़े गए: {{steps}}",
   "finishSkippedStep": {
-    "address": "बाहर से एक्सेस",
+    "address": "बाहर से पहुँच",
     "agents": "AI एजेंट कनेक्ट करें"
   },
   "finishSkippedButton": "पूरा करें"

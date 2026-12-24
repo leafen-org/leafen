@@ -29,19 +29,19 @@
   "table": "Oldalak: {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Kedvenc oldalai itt jelennek meg",
-      "body": "Tegyen egy oldalt kedvencnek, hogy a munkaterület bármely pontjáról gyorsan elérje"
+      "title": "Még nincs kedvenc",
+      "body": "Vegyél fel egy oldalt a kedvencek közé, hogy a munkaterület bármely pontjáról gyorsan elérd"
     },
     "shared": {
-      "title": "A megosztott oldalak itt jelennek meg",
-      "body": "A munkaterületén másokkal megosztott oldalak itt jelennek meg."
+      "title": "Még nincs megosztott oldal",
+      "body": "A munkaterületeden másokkal megosztott oldalak itt jelennek meg"
     },
     "recents": {
-      "title": "A nemrég meglátogatott oldalak itt jelennek meg",
-      "body": "A megnyitott oldalak itt láthatók, így könnyen visszatérhet hozzájuk."
+      "title": "Még nincs legutóbbi oldal",
+      "body": "A megnyitott oldalak itt láthatók, így könnyen visszatérhetsz hozzájuk"
     },
     "private": {
-      "title": "A privát oldalak itt jelennek meg",
+      "title": "Még nincs privát oldal",
       "body": "A Leafenben a privát oldal csak a tiéd, amíg meg nem osztod"
     },
     "createPage": "Új oldal létrehozása"
@@ -49,9 +49,9 @@
   "clearSearch": "Keresés törlése",
   "editFilters": "Szűrők szerkesztése",
   "noResults": "Nincs találat",
-  "noResultsTip": "Ebben a nézetben nincs megjeleníthető elem, és a jogosultsága nem teszi lehetővé elemek hozzáadását.",
+  "noResultsTip": "Ebben a nézetben nincs megjeleníthető elem, és a jogosultságod nem teszi lehetővé elemek hozzáadását.",
   "showMore": "Továbbiak",
-  "loadFailed": "Nem sikerült betölteni, hogy ki készítette az oldalakat, és mikor látogatta meg őket.",
+  "loadFailed": "Nem sikerült betölteni, hogy ki készítette az oldalakat, és mikor nyitottad meg őket.",
   "columnMenu": "{{name}} oszlop",
   "sort": "Rendezés",
   "wrapContent": "Tartalom tördelése",
@@ -65,7 +65,7 @@
   },
   "hide": "Elrejtés",
   "search": "Keresés",
-  "searchPlaceholder": "Kereséshez gépeljen…",
+  "searchPlaceholder": "Írj a kereséshez…",
   "closeSearch": "Keresés bezárása",
   "settings": "Beállítások",
   "viewSettings": "Nézet beállításai",
@@ -80,10 +80,9 @@
   "hideProperty": "{{name}} elrejtése",
   "showProperty": "{{name}} megjelenítése",
   "openRow": "{{title}} megnyitása",
-  "addPageInside": "Oldal hozzáadása",
+  "addPageInside": "Oldal hozzáadása ide",
   "filter": "Szűrő",
   "addFilter": "Szűrő hozzáadása",
-  "closeFilterMenu": "Szűrő bezárása",
   "group": "Csoportosítás",
   "noGrouping": "Nincs",
   "includeArchived": "Archivált oldalak belefoglalása",
@@ -95,11 +94,11 @@
     "members": "Tagok"
   },
   "teamspaceHandle": "{{name}} áthelyezése húzással",
-  "rowHandle": "Húzd át az áthelyezéshez, kattints a menü megnyitásához",
+  "rowHandle": "Húzd az áthelyezéshez, kattints a menü megnyitásához",
   "manualSort": {
-    "question": "Átvált manuális rendezésre?",
-    "yes": "Igen, manuális rendezést használok.",
-    "no": "Nem, marad a legutóbbi szerkesztés szerinti rendezés."
+    "question": "Átváltasz kézi rendezésre?",
+    "yes": "Igen, legyen kézi rendezés.",
+    "no": "Nem, maradjon a legutóbbi szerkesztés szerinti rendezés."
   },
   "teamspaceSettings": "{{name}} beállításai és tagjai",
   "newTeamspace": "Új csapattér",
@@ -107,8 +106,8 @@
   "addTeamspacePage": "Új hozzáadása",
   "myTeamspaces": "Csapattereim",
   "moreTeamspaces": "További csapatterek",
-  "noJoinedTeamspaces": "Nincs csatlakozott csapattér",
-  "noTeamspacesToJoin": "Nincs csatlakozható csapattér",
+  "noJoinedTeamspaces": "Még egy csapattérhez sem csatlakoztál",
+  "noTeamspacesToJoin": "Nincs csapattér, amelyhez csatlakozhatnál",
   "moreTeamspaceSettings": "Csatlakozás, tagok megtekintése vagy {{name}} duplikálása",
   "moreClosedTeamspaceSettings": "Csatlakozási kérés, tagok megtekintése, {{name}} másolása",
   "editView": "Nézet szerkesztése",
@@ -119,16 +118,16 @@
   "selection": {
     "count_one": "{{count}} kijelölve",
     "count_other": "{{count}} kijelölve",
-    "clear_one": "A {{count}} kijelölt törlése",
-    "clear_other": "A {{count}} kijelölt törlése",
-    "more": "További műveletek a kiválasztottakhoz",
+    "clear_one": "A {{count}} elem kijelölésének megszüntetése",
+    "clear_other": "A {{count}} elem kijelölésének megszüntetése",
+    "more": "További műveletek a kijelöltekhez",
     "actions_one": "Műveletek {{count}} kijelölt elemhez",
     "actions_other": "Műveletek {{count}} kijelölt elemhez",
     "removeRecent": "Eltávolítás a legutóbbiakból",
-    "copyLinks": "Összes hivatkozás másolása",
+    "copyLinks": "Összes link másolása",
     "couldntRemoveRecent": "Nem sikerült eltávolítani a legutóbbiakból",
-    "select": "{{title}} kiválasztása",
-    "selectAll": "Összes kiválasztása",
+    "select": "{{title}} kijelölése",
+    "selectAll": "Összes kijelölése",
     "moveTeamspacesTop": "Áthelyezés a csapatterek tetejére",
     "moveFavoritesTop": "Áthelyezés a Kedvencek tetejére",
     "movePrivateTop": "Áthelyezés a Privát tetejére",
@@ -138,7 +137,7 @@
     "partial": {
       "length": "Csak az eleje kereshető – a többi meghaladja a keresés által lefedett hosszt",
       "size": "A tartalom nem kereshető – a fájl nagyobb, mint 64 MB",
-      "unread": "A tartalom nem kereshető — a fájlt nem sikerült beolvasni"
+      "unread": "A tartalom nem kereshető – a fájlt nem sikerült beolvasni"
     },
     "table": "Dokumentumok",
     "columns": {
@@ -172,13 +171,13 @@
     "homeTitle": "Dokumentumok",
     "choosePage": "Oldal keresése…",
     "createFailed": "Nem sikerült létrehozni a dokumentumot",
-    "pageConflict": "Ezen az oldalon nem hozható létre dokumentum.",
-    "pageLocked": "Az az oldal zárolva van, ezért nem lehet dokumentumot létrehozni benne. Előbb oldja fel a zárolást az oldal tetején lévő „Zárolt” elemmel.",
+    "pageConflict": "Ezen az oldalon nem hozható létre dokumentum",
+    "pageLocked": "Az az oldal zárolva van, ezért nem lehet dokumentumot létrehozni benne. Előbb oldd fel a zárolást az oldal tetején lévő „Zárolva” elemmel.",
     "untitled": {
-      "docx": "Cím nélküli dokumentum",
-      "xlsx": "Cím nélküli táblázat",
-      "pptx": "Cím nélküli bemutató",
-      "hwpx": "Cím nélküli Hangul-dokumentum"
+      "docx": "Névtelen dokumentum",
+      "xlsx": "Névtelen táblázat",
+      "pptx": "Névtelen bemutató",
+      "hwpx": "Névtelen Hangul-dokumentum"
     }
   }
 }

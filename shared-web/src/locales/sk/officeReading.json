@@ -1,0 +1,12 @@
+{
+  "pickCell": "Vyberte bunku, aby ste videli jej hodnotu",
+  "sheetsLeft": "Posunúť hárky doľava",
+  "sheetsRight": "Posunúť hárky doprava",
+  "unreadable": "Tento hárok sa tu nedá zobraziť.",
+  "unreadableWhy": "Súbor je poškodený alebo to nie je zošit programu Excel.",
+  "noSlides": "Táto prezentácia neobsahuje žiadne snímky na zobrazenie.",
+  "heldChanging": "Tento dokument bol uložený na distribúciu, preto sa nedá upravovať.",
+  "heldCopying": "Tento dokument bol uložený na distribúciu, preto sa nedá upravovať ani z neho kopírovať.",
+  "heldPrinting": "Tento dokument bol uložený na distribúciu, preto sa nedá upravovať ani tlačiť.",
+  "heldBoth": "Tento dokument bol uložený na distribúciu, preto sa nedá upravovať, tlačiť ani z neho kopírovať."
+}

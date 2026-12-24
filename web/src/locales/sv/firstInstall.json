@@ -5,7 +5,7 @@
   "phoneConnectBody": "Logga in på en Leafen som du redan använder – på en företags- eller teamserver eller en annan enhet.",
   "address": "Inbjudningslänk eller Leafen-adress",
   "addressPlaceholder": "https://wiki.example.com",
-  "addressHelp": "Klistra in inbjudningslänken du fick eller den Leafens adress; sedan följer dess egen inloggning.",
+  "addressHelp": "Klistra in inbjudningslänken du fick eller adressen till den Leafen; sedan följer dess egen inloggning.",
   "addressThisComputer": "Ange 127.0.0.1:port för en Leafen som körs separat på den här datorn.",
   "connect": "Fortsätt",
   "scanCode": "Skanna QR-kod",
@@ -27,5 +27,5 @@
   "phoneLeftData": "Den här telefonen har fortfarande kvar Leafen-data från en tidigare version av appen som kördes lokalt på telefonen. Nu loggar appen in mot en server, och det som fanns kvar ligger orört kvar på telefonen.",
   "phoneNoLeafenYet": "Har du inte Leafen än?",
   "otherConnect": "Logga in",
-  "otherConnectNote": "Om du redan använder Leafen – på en företags- eller teamserver, en annan enhet, eller kör separat på den här datorn"
+  "otherConnectNote": "Om du redan använder Leafen – på en företags- eller teamserver, på en annan enhet eller som en separat server på den här datorn"
 }

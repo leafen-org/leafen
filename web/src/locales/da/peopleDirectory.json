@@ -1,13 +1,13 @@
 {
   "unknown": "Ukendt bruger",
-  "notionUser": "Notion {{identifier}}-bruger",
-  "you": "Dig",
-  "youSuffix": "Dig",
+  "notionUser": "Notion-bruger {{identifier}}",
+  "you": "Du",
+  "youSuffix": "dig",
   "roles": {
     "owner": "Ejer",
-    "admin": "Administrator",
-    "security_admin": "Sikkerhedsadministrator",
-    "billing_admin": "Faktureringsadministrator",
+    "admin": "Admin",
+    "security_admin": "Sikkerhedsadmin",
+    "billing_admin": "Faktureringsadmin",
     "member": "Medlem",
     "guest": "Gæst"
   },

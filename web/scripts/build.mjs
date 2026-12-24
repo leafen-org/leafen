@@ -56,6 +56,8 @@ export const buildChecks = [
   { command: "go", args: ["run", "./scripts/check-answer-zero-tags"], cwd: ".." },
   // The documents and the services beside them reach each other only through the account package and their APIs.
   { command: "go", args: ["run", "./scripts/check-service-boundaries"], cwd: ".." },
+  // The app platform's guide, what a manifest and a worker's calls may hold, and the SDK say the same.
+  { command: "go", args: ["run", "./scripts/check-app-guide"], cwd: ".." },
   // The documents' screens, the other apps' and the thin layer they share (shared-web) keep apart.
   ["../scripts/check-web-app-boundaries.mjs"],
   ["../scripts/check-screen-words.mjs"],
@@ -72,6 +74,11 @@ export const buildChecks = [
   ["scripts/check-raw-error-text.mjs"],
   // Two translated sentences meet with the gap their language calls for (src/lib/sentenceGap.ts).
   ["scripts/check-sentence-joins.mjs"],
+  ["scripts/check-word-pieces.mjs"],
+  // A button, a menu or a settings section is called by the name it has now, in every service's lines.
+  ["scripts/check-named-places.mjs"],
+  // What a program reads (a date's picture) isn't among the words, which are translated.
+  ["scripts/check-program-words.mjs"],
   // A failure's fields are read so that reading them can't fail (src/lib/errorField.ts).
   ["scripts/check-error-field-reads.mjs"],
   ["scripts/check-menu-edges.mjs"],
@@ -117,6 +124,7 @@ export const buildChecks = [
   ["../scripts/generate-emoji-catalog.mjs", "--check"],
   ["../scripts/generate-emoji-names.mjs", "--check"],
   ["../scripts/generate-zone-city-names.mjs", "--check"],
+  ["../scripts/generate-language-writing.mjs", "--check"],
   ["../scripts/generate-native-icon-catalog.mjs", "--check"],
   ["../scripts/generate-avatar-icons.mjs", "--check"],
   ["../scripts/generate-database-property-conversion-wire.mjs", "--check"],
@@ -168,6 +176,10 @@ export const buildChecks = [
   ["../scripts/generate-event-webhook-wire.mjs", "--check"],
   ["../scripts/generate-app-registration-wire.mjs", "--check"],
   ["../scripts/generate-app-platform-wire.mjs", "--check"],
+  // Every part of an app's manifest that counts is told before it is installed, on the screen and to an agent's person alike.
+  ["../scripts/generate-app-asks.mjs", "--check"],
+  // What a person is asked for their yes says one thing in the server's sentence and on the screen, in words the screens have.
+  ["../scripts/generate-asked-words.mjs", "--check"],
   ["../scripts/generate-app-store-commands.mjs", "--check"],
   ["../scripts/generate-app-sdk.mjs", "--check"],
   ["../scripts/generate-database-starter-wire.mjs", "--check"],

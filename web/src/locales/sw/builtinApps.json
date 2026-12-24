@@ -1,7 +1,7 @@
 {
   "web-clip": {
     "name": "Klipu za Wavuti",
-    "description": "Huhifadhi kurasa za wavuti zinazotumwa na zana yako ya klipu — MarkSnip au zana yoyote inayoweka kwenye webhook — kama kurasa katika hifadhidata yako ya Klipu za Wavuti.",
+    "description": "Huhifadhi kurasa za wavuti zinazotumwa na zana yako ya klipu — MarkSnip au zana yoyote inayotuma kwenye webhook — kama kurasa katika hifadhidata yako ya Klipu za Wavuti.",
     "endpoints": {
       "clip": {
         "name": "Anwani ya kupokea klipu"
@@ -16,31 +16,42 @@
           "limit": "Ngapi"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Klipu za Wavuti",
+      "title": "Kichwa",
+      "uRL": "URL",
+      "excerpt": "Dondoo",
+      "byline": "Mwandishi",
+      "keywords": "Maneno muhimu",
+      "note": "Dokezo",
+      "sentFrom": "Imetumwa kutoka",
+      "received": "Ilipokelewa"
     }
   },
   "document-viewer": {
-    "name": "Nyaraka za PDF",
+    "name": "Hati za PDF",
     "description": "Hufungua faili za PDF zilizo kwenye kurasa ili kuzisoma, kujaza fomu zake na kuongeza maandishi, michoro na uangaziaji, na kuzihifadhi tena kama PDF.",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "Nyaraka za PDF"
+          "name": "Hati za PDF"
         }
       }
     }
   },
   "import-toolbox": {
     "name": "Zana za Uingizaji",
-    "description": "Huhamisha nafasi na noti kutoka zana nyingine kwenda Leafen kupitia mpango na ripoti ya uhamishaji: Confluence, Evernote, Logseq, SiYuan, hifadhi za Obsidian na matoleo ya Markdown.",
+    "description": "Huhamisha nafasi na noti kutoka zana nyingine kwenda Leafen kupitia mpango na ripoti ya uhamishaji: Confluence, Evernote, Logseq, SiYuan, hazina za Obsidian na mahamisho ya Markdown.",
     "surfaces": {
       "importSources": {
         "confluence": {
           "name": "Confluence",
-          "description": "Nafasi kutoka akaunti yako au faili yake ya HTML iliyohamishwa nje"
+          "description": "Nafasi kutoka akaunti yako au hamisho lake la HTML"
         },
         "evernote": {
           "name": "Evernote",
-          "description": "Madaftari kutoka faili yao ya ENEX iliyohamishwa nje"
+          "description": "Madaftari kutoka hamisho lao la ENEX"
         },
         "logseq": {
           "name": "Logseq",
@@ -48,11 +59,11 @@
         },
         "siyuan": {
           "name": "SiYuan",
-          "description": "Folda ya data au faili ya .sy.zip ya daftari iliyohamishwa nje"
+          "description": "Folda ya data au hamisho la .sy.zip la daftari"
         },
         "markdown": {
           "name": "Zana za Markdown",
-          "description": "Hifadhi ya Obsidian, au matoleo ya Markdown ya Bear, Joplin, Craft au Roam"
+          "description": "Hazina ya Obsidian, au hamisho la Markdown la Bear, Joplin, Craft au Roam"
         }
       }
     },
@@ -72,12 +83,12 @@
     }
   },
   "hwp-viewer": {
-    "name": "Nyaraka za Hangul",
-    "description": "Hufungua nyaraka za Hangul (HWP na HWPX) zilizo kwenye kurasa ili kuzisoma na kuzihariri bila Hancom Office, na kuzihifadhi katika muundo wao wenyewe.",
+    "name": "Hati za Hangul",
+    "description": "Hufungua hati za Hangul (HWP na HWPX) zilizo kwenye kurasa ili kuzisoma na kuzihariri bila Hancom Office, na kuzihifadhi katika muundo wao wenyewe.",
     "surfaces": {
       "fileOpeners": {
         "open": {
-          "name": "Nyaraka za Hangul",
+          "name": "Hati za Hangul",
           "newFiles": {
             "0": {
               "name": "Hati ya Hangul"
@@ -88,28 +99,28 @@
     }
   },
   "approvals": {
-    "name": "Uidhinishaji",
-    "description": "Omba uidhinishaji, amua kile kinachokusubiri na uone hali ya kila ombi.",
+    "name": "Idhini",
+    "description": "Omba idhini, toa maamuzi kuhusu yanayokusubiri, na uone hali ya kila ombi.",
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "Muhtasari wa uidhinishaji"
+          "name": "Muhtasari wa idhini"
         }
       }
     },
     "schedules": {
       "morning": {
-        "name": "Ukumbusho wa siku za kazi kuhusu uidhinishaji unaosubiri"
+        "name": "Kikumbusho cha siku za kazi kuhusu idhini zinazosubiri"
       }
     },
     "actions": {
       "submit": {
-        "name": "Omba uidhinishaji",
+        "name": "Omba idhini",
         "description": "Hutuma ombi kwa mtu anayeidhinisha.",
         "inputLabels": {
           "requestId": "Ombi",
           "title": "Kichwa",
-          "approver": "Muidhinishaji",
+          "approver": "Mwidhinishaji",
           "amount": "Kiasi",
           "reason": "Sababu",
           "pageId": "Ukurasa"
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Omba idhini"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Maombi ya idhini",
+      "title": "Kichwa",
+      "status": "Hali",
+      "draft": "Rasimu",
+      "waiting": "Inasubiri",
+      "approved": "Imeidhinishwa",
+      "rejected": "Imekataliwa",
+      "requester": "Mwombaji",
+      "approver": "Mwidhinishaji",
+      "amount": "Kiasi",
+      "reason": "Sababu",
+      "relatedPage": "Ukurasa husika",
+      "decisionNote": "Dokezo la uamuzi",
+      "decided": "Iliamuliwa"
     }
   },
   "briefing": {
-    "name": "Taarifa ya Kila Siku",
-    "description": "Kazi zako ambazo hazijakamilika, zilizochelewa, zinazotakiwa leo na wiki hii, na taarifa za kutajwa ambazo hujasoma — pamoja na arifa ya asubuhi kwa saa unayoichagua.",
+    "name": "Muhtasari wa Siku",
+    "description": "Kazi zako ambazo hazijakamilika — zilizochelewa, za leo na za wiki hii — na mitajo ambayo hujasoma, pamoja na arifa ya asubuhi kwa saa unayochagua.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -173,19 +200,19 @@
     },
     "schedules": {
       "hourly": {
-        "name": "Taarifa ya kila siku kwa saa unayoichagua"
+        "name": "Muhtasari wa siku kwa saa uliyochagua"
       }
     },
     "actions": {
       "today": {
-        "name": "Taarifa ya leo",
-        "description": "Kazi zako ambazo hazijakamilika kwa tarehe ya mwisho na taarifa za kutajwa kwako ambazo hujasoma."
+        "name": "Muhtasari wa leo",
+        "description": "Kazi za mtu ambazo hazijakamilika kwa mpangilio wa tarehe ya mwisho, na mitajo yake ambayo haijasomwa."
       }
     }
   },
   "mail": {
     "name": "Barua pepe",
-    "description": "Sanduku lako la barua kwenye seva ya barua ya shirika lako au kwenye Gmail: sanduku la pamoja na folda zako nyingine, kila ujumbe, na barua unazotuma baada ya kuidhinisha — pamoja na taarifa barua mpya inapofika.",
+    "description": "Sanduku lako la barua kwenye seva ya barua ya shirika lako au kwenye Gmail: kikasha na folda zako nyingine, kila ujumbe, na barua unazotuma baada ya kuziidhinisha — pamoja na arifa barua mpya inapofika.",
     "settings": {
       "imap": {
         "name": "Seva ya kupokea barua pepe (IMAP)",
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "Gmail kwa nenosiri la programu",
-        "help": "Anwani yako ya Gmail na nenosiri la programu unalounda katika akaunti yako ya Google (Usalama → Uthibitishaji wa Hatua 2 → Nenosiri za programu, kwenye myaccount.google.com/apppasswords) — si nenosiri lako la Google.",
+        "help": "Anwani yako ya Gmail na nenosiri la programu unalounda katika akaunti yako ya Google (Usalama → Uthibitishaji wa hatua 2 → Manenosiri ya programu, kwenye myaccount.google.com/apppasswords) — si nenosiri lako la Google.",
         "fields": {
           "address": {
             "name": "Anwani ya Gmail"
@@ -233,18 +260,18 @@
     "actions": {
       "inbox": {
         "name": "Kikasha",
-        "description": "Ujumbe mpya zaidi katika sanduku la pamoja la mtu, au katika folda nyingine yake."
+        "description": "Ujumbe mpya zaidi katika kikasha cha mtu, au katika folda nyingine yake."
       },
       "folders": {
         "name": "Folda",
-        "description": "Folda za barua za mtu — sanduku la pamoja, barua zilizotumwa, rasimu, barua taka, tupio, folda zake mwenyewe na lebo za Gmail — kila moja na matumizi yake mahususi na id ambayo inbox na read huchukua kama folder; jibu lenye next lina sehemu tu: rudisha next kama cursor kwa zilizosalia."
+        "description": "Folda za barua za mtu — kikasha, barua zilizotumwa, rasimu, barua taka, Tupio, folda zake mwenyewe na lebo za Gmail — kila moja na matumizi yake mahususi na id ambayo inbox na read huchukua kama folder; jibu lenye next lina sehemu tu: rudisha next kama cursor kwa zilizosalia."
       },
       "read": {
         "name": "Soma ujumbe",
-        "description": "Maandishi ya ujumbe mmoja kutoka sanduku la pamoja au folda nyingine, na kuwekwa alama ya kusomwa."
+        "description": "Maandishi ya ujumbe mmoja kutoka kikasha au folda nyingine, na kuwekwa alama ya kusomwa."
       },
       "send": {
-        "name": "Tuma barua",
+        "name": "Tuma barua pepe",
         "description": "Inatuma ujumbe kutoka akaunti ya barua ya mtu.",
         "inputLabels": {
           "to": "Kwa",
@@ -257,12 +284,12 @@
     }
   },
   "office-editor": {
-    "name": "Kihariri cha Ofisi",
-    "description": "Hufungua faili za Word, Excel na PowerPoint (docx, xlsx, pptx) zilizo kwenye kurasa ili kuzihariri kwenye kivinjari kwa WordCraft, GridCraft na DeckCraft, na kuzihifadhi katika fomati yao halisi.",
+    "name": "Kihariri cha Office",
+    "description": "Hufungua faili za Word, Excel na PowerPoint (docx, xlsx, pptx) zilizo kwenye kurasa ili kuzihariri kwenye kivinjari kwa WordCraft, GridCraft na DeckCraft, na kuzihifadhi katika muundo wao wenyewe.",
     "surfaces": {
       "fileOpeners": {
         "docx": {
-          "name": "Kihariri cha Ofisi",
+          "name": "Kihariri cha Office",
           "newFiles": {
             "0": {
               "name": "Hati ya Word"
@@ -270,15 +297,15 @@
           }
         },
         "xlsx": {
-          "name": "Kihariri cha Ofisi",
+          "name": "Kihariri cha Office",
           "newFiles": {
             "0": {
-              "name": "Lahajedwali ya Excel"
+              "name": "Lahajedwali la Excel"
             }
           }
         },
         "pptx": {
-          "name": "Kihariri cha Ofisi",
+          "name": "Kihariri cha Office",
           "newFiles": {
             "0": {
               "name": "Wasilisho la PowerPoint"
@@ -289,8 +316,8 @@
     }
   },
   "team-quiz": {
-    "name": "Maswali ya Timu",
-    "description": "Shindano la maswali kwenye meza kwa timu na wageni wake, likitumia maswali ambayo timu huongeza.",
+    "name": "Chemsha Bongo ya Timu",
+    "description": "Chemsha bongo kwenye meza kwa timu na wageni wake, kwa maswali ambayo timu huongeza.",
     "guests": {
       "names": {
         "table-1": "Meza 1",
@@ -298,11 +325,41 @@
         "table-3": "Meza 3",
         "table-4": "Meza 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Maswali ya chemsha bongo",
+      "question": "Swali",
+      "choice1": "Chaguo 1",
+      "choice2": "Chaguo 2",
+      "choice3": "Chaguo 3",
+      "choice4": "Chaguo 4",
+      "answer": "Jibu",
+      "theRightChoiceSNumber1": "Nambari ya chaguo sahihi (1-4)",
+      "whatOpensWhenYouTypeOn": "Ni kitu gani hufunguka unapoandika '/' kwenye mstari mpya?",
+      "search": "Utafutaji",
+      "theBlockMenu": "Menyu ya bloku",
+      "settings": "Mipangilio",
+      "trash": "Tupio",
+      "howManyDaysAreInA": "Siku ngapi ziko katika wiki moja?",
+      "5Days": "Siku 5",
+      "6Days": "Siku 6",
+      "7Days": "Siku 7",
+      "8Days": "Siku 8",
+      "howManyColorsIsARainbow": "Upinde wa mvua kwa kawaida husemwa kuwa na rangi ngapi?",
+      "seven": "Saba",
+      "five": "Tano",
+      "nine": "Tisa",
+      "three": "Tatu",
+      "quizResults": "Matokeo ya chemsha bongo",
+      "table": "Meza",
+      "ended": "Imeisha",
+      "ranking": "Msimamo",
+      "questions": "Maswali"
     }
   },
   "vault": {
-    "name": "Ghala",
-    "description": "Ghala la nenosiri ambalo programu za Bitwarden hutumia kama seva yao: limesimbwa kwenye vifaa vyako, hivyo hata Leafen haiwezi kulisoma. Maghala ya pamoja (beta) hufuata makundi ya shirika lako.",
+    "name": "Hazina",
+    "description": "Hazina ya manenosiri ambayo programu za Bitwarden hutumia kama seva yao: imesimbwa kwenye vifaa vyako, hivyo hata Leafen haiwezi kuisoma. Hazina za pamoja (beta) hufuata vikundi vya shirika lako.",
     "endpoints": {
       "bw": {
         "name": "Seva ya programu za Bitwarden"
@@ -310,18 +367,18 @@
     },
     "schedules": {
       "tidy": {
-        "name": "Usafi wa kila usiku wa maghala yaliyofungwa na yasiyotumika"
+        "name": "Usafi wa kila usiku wa hazina zilizofungwa na zisizotumika"
       },
       "follow": {
-        "name": "Maghala ya pamoja hufuata makundi yao"
+        "name": "Hazina za pamoja hufuata vikundi vyake"
       }
     },
     "actions": {
       "status": {
-        "name": "Ghala langu"
+        "name": "Hazina yangu"
       },
       "prepare": {
-        "name": "Andaa ghala langu",
+        "name": "Andaa hazina yangu",
         "inputLabels": {
           "email": "Barua pepe ya Bitwarden"
         }
@@ -330,56 +387,111 @@
         "name": "Toka kwenye kila kifaa"
       },
       "reset": {
-        "name": "Futa ghala langu na uanze upya"
+        "name": "Futa hazina yangu na uanze upya"
       },
       "shared": {
-        "name": "Maghala yangu ya pamoja"
+        "name": "Hazina zangu za pamoja"
       },
       "orgVaults": {
-        "name": "Maghala ya pamoja ya shirika"
+        "name": "Hazina za pamoja za shirika"
       },
       "link": {
-        "name": "Unganisha kundi na ghala la pamoja",
+        "name": "Unganisha kikundi na hazina ya pamoja",
         "inputLabels": {
-          "vault": "Ghala la pamoja",
-          "group": "Kundi"
+          "vault": "Hazina ya pamoja",
+          "group": "Kikundi"
         }
       },
       "unlink": {
-        "name": "Tenganisha kundi na ghala la pamoja",
+        "name": "Tenganisha kikundi na hazina ya pamoja",
         "inputLabels": {
-          "vault": "Ghala ya pamoja",
+          "vault": "Hazina ya pamoja",
           "link": "Kikundi"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Akaunti za Hazina",
+      "vaultDevices": "Vifaa vya Hazina",
+      "vaultFolders": "Folda za Hazina",
+      "vaultSharedVaults": "Hazina za pamoja",
+      "vaultSharedVaultMembers": "Wanachama wa hazina za pamoja",
+      "vaultCollections": "Mikusanyiko ya Hazina",
+      "vaultItems": "Vipengee vya Hazina",
+      "vaultSettings": "Mipangilio ya Hazina",
+      "email": "Barua pepe",
+      "person": "Mtu",
+      "status": "Hali",
+      "pending": "inasubiri",
+      "active": "hai",
+      "closed": "imefungwa",
+      "invited": "amealikwa",
+      "accepted": "amekubali",
+      "confirmed": "amethibitishwa",
+      "revoked": "imebatilishwa",
+      "name": "Jina",
+      "hint": "Kidokezo",
+      "key": "Ufunguo",
+      "publicKey": "Ufunguo wa umma",
+      "privateKey": "Ufunguo wa faragha",
+      "stamp": "Muhuri",
+      "hash": "Heshi",
+      "salt": "Salt",
+      "kdf": "Kdf",
+      "iterations": "Marudio",
+      "memory": "Kumbukumbu",
+      "parallelism": "Usambamba",
+      "created": "Iliundwa",
+      "revision": "Marekebisho",
+      "expires": "Inaisha",
+      "identifier": "Kitambulisho",
+      "account": "Akaunti",
+      "type": "Aina",
+      "refresh": "Tokeni ya kuhuisha",
+      "seen": "Imeonekana",
+      "billingEmail": "Barua pepe ya malipo",
+      "groups": "Vikundi",
+      "organization": "Shirika",
+      "role": "Jukumu",
+      "source": "Chanzo",
+      "accessAll": "Ufikiaji wa yote",
+      "collections": "Mikusanyiko",
+      "externalId": "ID ya nje",
+      "kind": "Aina",
+      "folder": "Folda",
+      "favorite": "Kipendwa",
+      "data": "Data",
+      "deleted": "Imefutwa",
+      "places": "Mahali",
+      "value": "Thamani"
     }
   },
   "webdav": {
-    "name": "Hifadhi ya WebDAV",
+    "name": "Drive ya WebDAV",
     "description": "Hufungua kurasa na faili za Leafen kama folda katika Finder, Windows Explorer na Office kupitia WebDAV, pamoja na mahali pa faili zako na zilizoshirikiwa.",
     "surfaces": {
       "importSources": {
         "obsidian": {
           "name": "Obsidian",
-          "description": "Ghala lililosawazishwa na hifadhi, au ZIP ya ghala"
+          "description": "Hazina iliyosawazishwa na Drive, au ZIP ya hazina"
         }
       }
     },
     "endpoints": {
       "dav": {
-        "name": "Hifadhi ya WebDAV"
+        "name": "Drive ya WebDAV"
       }
     },
     "actions": {
       "vaults": {
-        "name": "Ghala za Obsidian",
-        "description": "Ghala za Obsidian za mtu zilizosawazishwa katika folda za hifadhi."
+        "name": "Hazina za Obsidian",
+        "description": "Hazina za Obsidian za mtu zilizosawazishwa katika folda za Drive."
       },
       "notes": {
         "name": "Tafuta noti",
-        "description": "Noti zilizo katika ghala kwa maneno ya majina yake, au ya maandishi yake.",
+        "description": "Noti zilizo katika hazina kwa maneno ya majina yake, au ya maandishi yake.",
         "inputLabels": {
-          "vault": "Ghala",
+          "vault": "Hazina",
           "query": "Maneno ya jina",
           "text": "Maneno ya maandishi",
           "limit": "Ngapi"
@@ -392,6 +504,10 @@
           "path": "Njia"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Faili zangu",
+      "sharedFiles": "Faili zilizoshirikiwa"
     }
   }
 }

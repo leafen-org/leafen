@@ -24,22 +24,22 @@ type workspaceExportJobPayload struct {
 	Options          workspaceExportOptions `json:"options"`
 	Scope            workspaceExportScope   `json:"scope"`
 	SourceRevision   string                 `json:"sourceRevision"`
-	// SourceItems is the count the source revision was taken over when the
-	// export was asked for: an archive's run counts the same way again to
-	// know whether pages came or went (the job's total later counts its parts).
-	SourceItems     int                                `json:"sourceItems,omitzero"`
-	Phase           string                             `json:"phase"`
-	ScopeCursor     string                             `json:"scopeCursor,omitempty"`
-	InventoryCursor string                             `json:"inventoryCursor"`
-	PagesExported   int                                `json:"pagesExported,omitzero"`
-	RowsExported    int                                `json:"rowsExported,omitzero"`
-	CreatedAt       string                             `json:"createdAt"`
-	NotionAdmin     *notionAdminSpaceExportJobMetadata `json:"notionAdmin,omitempty"`
+	Phase            string                 `json:"phase"`
+	ScopeCursor      string                 `json:"scopeCursor,omitempty"`
+	InventoryCursor  string                 `json:"inventoryCursor"`
+	PagesExported    int                    `json:"pagesExported,omitzero"`
+	RowsExported     int                    `json:"rowsExported,omitzero"`
+	// Taken is what its windows took, from its first (workspace_export_whole.go).
+	Taken       *workspaceExportTaken              `json:"taken,omitempty"`
+	CreatedAt   string                             `json:"createdAt"`
+	NotionAdmin *notionAdminSpaceExportJobMetadata `json:"notionAdmin,omitempty"`
 	// OmittedPages counts the database pages shared on their own that a
 	// workspace archive leaves out.
 	OmittedPages int `json:"omittedPages,omitzero"`
 	// OmittedFiles counts the files named by its pages that were still arriving or gone.
-	OmittedFiles int `json:"omittedFiles,omitzero"`
+	// OmittedFilePages are the first of those pages.
+	OmittedFiles     int      `json:"omittedFiles,omitzero"`
+	OmittedFilePages []string `json:"omittedFilePages,omitempty"`
 	// Language is the one its person asked in, for the dates it writes.
 	Language string `json:"language,omitempty"`
 	// LinkedView is the linked database a database export was asked for by
@@ -49,6 +49,11 @@ type workspaceExportJobPayload struct {
 	// bundle carries to their accounts there; such a bundle goes only from
 	// server to server, never to its owner (workspaceExportResponse).
 	CarriedPrivateOf []string `json:"carriedPrivateOf,omitempty"`
+	// Outside are the databases an archive leads to outside the page or
+	// database it is of, and OutsideStays whether one can't come along
+	// (workspace_export_outside.go).
+	Outside      []workspaceExportOutsideDatabase `json:"outside,omitempty"`
+	OutsideStays bool                             `json:"outsideStays,omitempty"`
 	// TellWhenEnded marks the export a person asked for, whose end their inbox hears of (job_end_notices.go).
 	TellWhenEnded bool `json:"tellWhenEnded,omitzero"`
 }
@@ -244,8 +249,7 @@ func admitWorkspaceExportInTransaction(
 		AuthorityOwnerID: authorization.OwnerID,
 		WorkspaceName:    authorization.Workspace.GetString("name"),
 		Format:           input.Format, Scope: scope, Options: input.Options, SourceRevision: sourceRevision,
-		SourceItems: totalItems,
-		Phase:       workspaceExportPhaseScope, CreatedAt: now.Format(time.RFC3339Nano),
+		Phase: workspaceExportPhaseScope, CreatedAt: now.Format(time.RFC3339Nano),
 		NotionAdmin: input.NotionAdmin, Language: input.Language, LinkedView: linkedView, CarriedPrivateOf: input.CarriedPrivateOf,
 		TellWhenEnded: input.TellWhenEnded,
 	})
@@ -372,6 +376,8 @@ func workspaceExportRequestHash(workspaceID, requestID, format string, scope wor
 		DefaultDatabaseViews bool `json:"defaultDatabaseViews,omitempty"`
 		// LeavePrivatePagesOut keeps a workspace export to its teamspaces.
 		LeavePrivatePagesOut bool `json:"leavePrivatePagesOut,omitempty"`
+		// IncludeLinkedDatabases has an archive take the databases it leads to.
+		IncludeLinkedDatabases bool `json:"includeLinkedDatabases,omitempty"`
 	}(options))
 	digest := sha256.Sum256([]byte(workspaceID + "\x00" + requestID + "\x00" + format + "\x00" + string(encodedScope) + "\x00" + string(encoded) + "\x00" + admittedRevision))
 	return hex.EncodeToString(digest[:])
@@ -392,29 +398,6 @@ func workspaceExportSameRequest(existing storedJob, requestHash string, admitted
 		return false
 	}
 	return existing.RequestHash == admittedHash(payload.SourceRevision)
-}
-
-func workspaceExportSourceRevision(app core.App, authorization workspaceAuthorization) (string, int, error) {
-	revision, total, err := workspaceExportRevision(app, authorization.WorkspaceID)
-	if err != nil {
-		return "", 0, err
-	}
-	digest := sha256.Sum256([]byte(
-		authorization.WorkspaceID + "\x00" + authorization.OwnerID + "\x00" +
-			authorization.Workspace.GetString("name") + "\x00" + authorization.Workspace.GetString("updated") + "\x00" +
-			jsonNumber64(revision) + "\x00" + jsonNumber(total),
-	))
-	return hex.EncodeToString(digest[:]), total, nil
-}
-
-func jsonNumber(value int) string {
-	encoded, _ := json.Marshal(value)
-	return string(encoded)
-}
-
-func jsonNumber64(value int64) string {
-	encoded, _ := json.Marshal(value)
-	return string(encoded)
 }
 
 func (r *durableJobRunner) workspaceExportResponse(id, owner, workspaceID string) (workspaceExportJob, error) {
@@ -461,14 +444,23 @@ func (r *durableJobRunner) workspaceExportResponse(id, owner, workspaceID string
 		value := time.UnixMilli(artifact.Created).UTC().Format(time.RFC3339Nano)
 		completedAt = &value
 	}
+	omittedFilePages, err := workspaceFilePages(r.app, owner, workspaceID, payload.OmittedFilePages)
+	if err != nil {
+		return workspaceExportJob{}, err
+	}
+	outside, canInclude, err := workspaceExportOutsideNames(r.app, job, payload)
+	if err != nil {
+		return workspaceExportJob{}, err
+	}
 	return workspaceExportJob{
+		OutsideDatabases: outside, CanIncludeOutside: canInclude,
 		ID: job.ID, WorkspaceID: job.WorkspaceID, ActorID: job.Owner, RequestID: job.RequestID,
 		Format: payload.Format, Scope: payload.Scope, Options: payload.Options, SourceRevision: payload.SourceRevision,
 		Status: status, Phase: payload.Phase, Cursor: job.Cursor, PartCount: job.ChunkCount,
 		// Its size is its pages and database pages, as its import's card says
 		// the bundle's (workspaceImportArchivePages).
 		ItemCount: job.Total, PageCount: payload.PagesExported + payload.RowsExported,
-		OmittedPageCount: payload.OmittedPages, OmittedFileCount: payload.OmittedFiles,
+		OmittedPageCount: payload.OmittedPages, OmittedFileCount: payload.OmittedFiles, OmittedFilePages: omittedFilePages,
 		ArtifactBytes: artifact.Bytes, ArtifactSHA256: artifact.SHA256,
 		ErrorCode: job.ErrorCode, DiagnosticReference: job.DiagnosticReference,
 		Attempts: job.Attempt, MaxAttempts: job.MaxAttempts,

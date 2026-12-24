@@ -13,9 +13,11 @@ import (
 // and what it was given, and done again when the server starts: read, taken
 // out, and started as a request would start it. Work done twice changes
 // nothing a second time — it reads again what it brings up to date — but
-// a security notice, sent again only when its sending had not ended. A row lives only from a stop to the next start; what it holds — the
-// ids work names, a renamed person's former name, a notice's addresses — is
-// the server's own and goes in no export.
+// a security notice, sent again only when its sending had not ended, and a
+// mail asked for at the login screen, which its own record sends once
+// (auth_messages.go). A row lives only from a stop to the next start; what
+// it holds — the ids work names, a renamed person's former name, a notice's
+// or a mail's addresses — is the server's own and goes in no export.
 
 const productAfterworkLeftTable = "leafen_product_afterwork_left"
 
@@ -37,6 +39,7 @@ var keptAfterworkKinds = map[string]func(app core.App, input []string){
 	afterworkPeopleRenamed:  func(app core.App, input []string) { admitPeopleRenamedSoon(app, input[0]) },
 	afterworkPeopleDatabase: func(app core.App, input []string) { syncPeopleDatabaseSoon(app, input[0]) },
 	afterworkSecurityNotice: func(app core.App, input []string) { resumeAccountSecurityNotice(app, input[0]) },
+	afterworkAuthMail:       resumeAuthMail,
 	// What an operation left to write that the stop cut (ygo_persistence_follow_ups.go).
 	followUpDatabasePageLeft: resumeDatabasePageLeft,
 	followUpWikiPageLinkKept: resumeWikiPageLinkKept,
@@ -46,7 +49,7 @@ var keptAfterworkKinds = map[string]func(app core.App, input []string){
 // keptAfterworkSizes are how many values each kind's input has.
 var keptAfterworkSizes = map[string]int{
 	afterworkPersonMentionNames: 2, afterworkBotMentionNames: 3,
-	afterworkPeopleRenamed: 1, afterworkPeopleDatabase: 1, afterworkSecurityNotice: 1,
+	afterworkPeopleRenamed: 1, afterworkPeopleDatabase: 1, afterworkSecurityNotice: 1, afterworkAuthMail: 5,
 	followUpDatabasePageLeft: 5, followUpWikiPageLinkKept: 2, followUpMentionAnchors: 4,
 }
 
@@ -56,6 +59,7 @@ const (
 	afterworkPeopleRenamed      = "leafen people automations rename"
 	afterworkPeopleDatabase     = "leafen people database"
 	afterworkSecurityNotice     = "leafen account security notice"
+	afterworkAuthMail           = "leafen login screen mail"
 )
 
 // afterworkInput is what a work is given, as its kind reads it again.

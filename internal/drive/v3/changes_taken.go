@@ -8,10 +8,10 @@ import (
 )
 
 // Who a change takes an item, or a shared drive, from hears of it as removed,
-// as the original's open screens empty within seconds of it: the change log
-// keeps with a permission taken off an item whom it reached, and a shared
-// drive deleted keeps its members till it goes for good. Only that something
-// changed is told (screens_tell.go); the item's name never is.
+// so their open screens empty within seconds of it: the change log keeps with a
+// permission taken off an item whom it reached, and a shared drive deleted
+// keeps its members till it goes for good. Only that something changed is told
+// (screens_tell.go); the item's name never is.
 
 // takenFrom is whom a permission reached, as the change log keeps it: a
 // person, a group or a domain and its key; "" for one that reached no one in

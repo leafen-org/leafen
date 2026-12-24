@@ -6,7 +6,7 @@
   "keysFor": "Toetse vir {{action}}",
   "more": "meer…",
   "search": "Soek…",
-  "clearSearch": "Vee invoer uit",
+  "clearSearch": "Maak veld leeg",
   "noResults": "Geen resultate gevind nie",
   "noResultsHint": "Soek met ’n ander woord of blaai deur die kategorieë hierbo.",
   "tabs": {
@@ -44,7 +44,7 @@
       "navigateForward": "Gaan een bladsy vorentoe",
       "peekAbove": "Loer na inhoud hierbo",
       "peekBelow": "Loer na inhoud hieronder",
-      "toggleTheme": "Wissel donkermodus",
+      "toggleTheme": "Skakel donkermodus aan/af",
       "toggleHighContrast": "Skakel hoëkontrasmodus aan/af"
     },
     "createStyle": {
@@ -57,10 +57,10 @@
       "strikethrough": "Deurstreep geselekteerde teks",
       "addLink": "Voeg skakel by geselekteerde teks",
       "inlineCode": "Skep inlynkode",
-      "clearFormatting": "Vee geselekteerde teks se formatering uit",
-      "indent": "Kee inhoud in",
-      "unindent": "Kee inhoud uit",
-      "turnInto": "Verander blok na ’n ander tipe",
+      "clearFormatting": "Verwyder formatering van geselekteerde teks",
+      "indent": "Vergroot inspringing van inhoud",
+      "unindent": "Verklein inspringing van inhoud",
+      "turnInto": "Skakel blok om na ’n ander tipe",
       "zoomIn": "Zoem in",
       "zoomOut": "Zoem uit",
       "openParentPage": "Gaan na ouerbladsy",
@@ -81,8 +81,8 @@
       "editBlock": "Wysig/verander geselekteerde blokke",
       "moveBlockUp": "Skuif geselekteerde blok op",
       "moveBlockDown": "Skuif geselekteerde blok af",
-      "toggleAllToggles": "Vou alle wisselaars oop/toe",
-      "highlight": "Beklemtoon geselekteerde teks"
+      "toggleAllToggles": "Vou alle invoubare lyste uit/in",
+      "highlight": "Lig geselekteerde teks uit"
     },
     "markdown": {
       "bold": "Vetgedrukte teks (omring met **)",
@@ -95,7 +95,7 @@
       "bulleted": "Skep kolpuntlys",
       "numbered": "Skep genommerde lys",
       "todo": "Skep taakmerkblokkie",
-      "toggle": "Skep wissellys",
+      "toggle": "Skep invoubare lys",
       "quote": "Skep aanhalingsblok"
     },
     "commands": {
@@ -112,9 +112,9 @@
       "page": "Skep nuwe bladsy",
       "bulleted": "Skep kolpuntlys",
       "numbered": "Skep genommerde lys",
-      "todo": "Skep take-lys",
-      "toggle": "Skep wissellys",
-      "divider": "Skep skeier",
+      "todo": "Skep taaklys",
+      "toggle": "Skep invoubare lys",
+      "divider": "Skep skeidingslyn",
       "quote": "Skep aanhalingsblok",
       "heading1": "Skep H1-opskrif",
       "heading2": "Skep H2-opskrif",
@@ -136,8 +136,8 @@
       "moveTo": "Skuif blok na ander bladsy",
       "delete": "Vee huidige blok uit",
       "toc": "Skep inhoudsopgawe",
-      "button": "Skep sjabloonknop",
-      "breadcrumb": "Voeg broodkrummelmenu in",
+      "button": "Skep sjabloonknoppie",
+      "breadcrumb": "Voeg broodkrummelkieslys in",
       "math": "Voeg wiskundevergelyking by"
     }
   },
@@ -145,7 +145,7 @@
     "toggleTheme": "tema lig donker voorkoms"
   },
   "actions": {
-    "openKeyboardShortcuts": "Open sleutelbordkortpaaie",
+    "openKeyboardShortcuts": "Maak sneltoetse oop",
     "newPage": "Nuwe bladsy",
     "quickFind": "Soek, of gaan terug na ’n bladsy wat jy onlangs gesien het",
     "findInPage": "Soek in huidige bladsy",
@@ -153,11 +153,11 @@
     "sharePage": "Open deelkieslys",
     "navigateBack": "Gaan een bladsy terug",
     "navigateForward": "Gaan een bladsy vorentoe",
-    "toggleTheme": "Wissel donkermodus",
+    "toggleTheme": "Skakel donkermodus aan/af",
     "openParentPage": "Open ouerbladsy",
     "movePage": "Skuif huidige bladsy",
     "renamePage": "Hernoem huidige bladsy",
-    "toggleSidebar": "Wissel sybalk",
+    "toggleSidebar": "Wys of versteek sybalk",
     "openInbox": "Open inkassie",
     "closeSidePanel": "Sluit paneel",
     "previousPeekPage": "Vorige bladsy",
@@ -178,17 +178,17 @@
     "moveBlockDown": "Skuif geselekteerde blok af",
     "blockColor": "Pas laas gebruikte kleur toe",
     "openBlockMenu": "Open blokaksies",
-    "toggleAllToggles": "Vou alle wisselaars oop/toe",
+    "toggleAllToggles": "Vou alle invoubare lyste uit/in",
     "suggestEdits": "Stel wysigings voor",
-    "inlineEquation": "Inlyn-vergelyking",
-    "clearFormatting": "Vee formatering uit",
+    "inlineEquation": "Inlynvergelyking",
+    "clearFormatting": "Verwyder formatering",
     "openInNewTab": "Open in nuwe oortjie",
     "presentPage": "Begin aanbieding",
     "toggleCaption": "Byskrif",
     "imageLink": "Beeldskakel",
     "fullScreen": "Volskerm",
-    "unsyncAllSynced": "Ontsinkroniseer alles",
-    "turnInto": "Verander blok na ’n ander tipe",
+    "unsyncAllSynced": "Stop alle sinkronisering",
+    "turnInto": "Skakel blok om na ’n ander tipe",
     "toggleHighContrast": "Skakel hoëkontrasmodus aan/af",
     "switchWorkspace": "Wissel tussen werkruimtes"
   }

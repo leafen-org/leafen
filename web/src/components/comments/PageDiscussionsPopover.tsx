@@ -25,6 +25,7 @@ import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell"
 import { PhoneSheet } from "@/components/shell/PhoneSheet";
 import styles from "./PageDiscussions.module.css";
 import sheetStyles from "./PhoneDiscussionsSheet.module.css";
+import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 
 // The top bar's windows open 8px under their 28px button.
 const GAP = 8;
@@ -240,7 +241,7 @@ function LatestLine({ root, latest }: { root: NativeComment; latest?: NativeComm
     return <>{first}<LineFile comment={root} afterWords={Boolean(first)} /></>;
   }
   const line = <>{words}<LineFile comment={latest} afterWords={Boolean(words)} /></>;
-  return root.blockId || commentPropertyId(root.body) ? line : <><span data-reply-prefix>{t("discussions.replyPrefix")}</span> {line}</>;
+  return root.blockId || commentPropertyId(root.body) ? line : sentencePlaces({ words: line }, (at) => t("discussions.replied", at), (said) => <span data-reply-prefix>{said}</span>);
 }
 
 /**

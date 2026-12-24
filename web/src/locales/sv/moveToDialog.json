@@ -1,7 +1,7 @@
 {
   "title": "Flytta till",
   "private": {
-    "label": "Privata",
+    "label": "Privat",
     "path": "Endast du kan se de här sidorna"
   },
   "teamspace": {
@@ -10,14 +10,14 @@
   "search": {
     "label": "Sök efter flyttmål",
     "placeholder": "Flytta sida till …",
-    "addToPlaceholder": "Sök sida att lägga till i…"
+    "addToPlaceholder": "Sök sida att lägga till i …"
   },
   "dialog": {
     "closeLabel": "Stäng flyttdialogen"
   },
   "results": {
     "empty": "Inga resultat",
-    "loadMore": "Läs in fler",
+    "loadMore": "Visa fler",
     "suggested": "Förslag",
     "pages": "Sidor",
     "teamspaces": "Teamutrymmen"
@@ -32,46 +32,52 @@
     "moveFailed": "Det gick inte att flytta sidan",
     "moveClosedPages": "Sidor under den här sidan är stängda för dig, så den kan inte flyttas",
     "copied": "Duplicerade {{title}} till {{workspace}}",
+    "copiedCount_one": "Duplicerade {{count}} sida till {{workspace}}",
+    "copiedCount_other": "Duplicerade {{count}} sidor till {{workspace}}",
     "copyFailed": "Det gick inte att duplicera sidan",
     "copyBlockedByOrganization": "Den här arbetsytans säkerhetsinställningar hindrar dess sidor från att flyttas eller kopieras till andra arbetsytor.",
-    "movedCountTo_one": "Flyttade {{count}} sida till {{place}}",
-    "movedCountTo_other": "Flyttade {{count}} sidor till {{place}}",
+    "movedCountTo_one": "{{count}} sida har flyttats till {{place}}",
+    "movedCountTo_other": "{{count}} sidor har flyttats till {{place}}",
     "movedTo": "Flyttade {{title}} till {{place}}",
     "movedOne": "Flyttade {{title}}",
     "movedCount_one": "Flyttade {{count}} sida",
     "movedCount_other": "Flyttade {{count}} sidor",
-    "go": "Besök",
+    "go": "Gå till",
     "undo": "Ångra"
   },
   "privateConfirm": "Vill du göra den här sidan privat?",
   "privateConfirmDetail": "Ingen utom du kommer att kunna öppna den här sidan.",
   "intoTeamspaceConfirm": "Vill du flytta den här sidan till {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "Vill du flytta den här sidan till det här teamutrymmet?",
   "intoTeamspaceConfirmDetail": "Sidans egen delning ersätts av den åtkomst som medlemmarna i {{teamspace}} har.",
+  "intoTeamspaceConfirmDetail_unnamed": "Sidans egen delning ersätts av den åtkomst som teamutrymmets medlemmar har.",
   "intoTeamspaceConfirmAction": "Flytta",
-  "intoTeamspaceFallback": "det här teamutrymmet",
   "tree": {
-    "expand": "Expandera",
-    "collapse": "Dölj",
-    "empty": "Inga sidor inuti"
+    "expand": "Fäll ut",
+    "collapse": "Fäll ihop",
+    "empty": "Inga sidor här"
   },
   "copy": {
     "notice": "Sidor kan inte flyttas mellan arbetsytor, men du kan duplicera dem.",
-    "searchPlaceholder": "Duplicera sida …",
+    "searchPlaceholder": "Duplicera sida …",
     "title": "Sidan kommer att dupliceras, inte flyttas",
     "stays": "Originalsidan ligger kvar här orörd, och en kopia skapas i arbetsytan du valde.",
+    "titleMany": "Sidorna kommer att dupliceras, inte flyttas",
+    "staysMany": "Originalsidorna ligger kvar här orörda, och kopior skapas i arbetsytan du valde.",
     "mayDiffer": "Kopian tar kanske inte med allt: länkar, relationer, behörigheter, versionshistorik och andra delar kan gå sönder.",
     "confirmAction": "Duplicera",
-    "progress": "Duplicerar sida",
-    "dismiss": "Avfärda"
+    "progress": "Duplicerar sidan",
+    "dismiss": "Stäng"
   },
   "move": {
     "notice": "Du kan flytta eller duplicera den till en annan arbetsyta. Om du flyttar den avslutas delningarna från den här arbetsytan och relationerna till databaser som stannar här.",
     "preparing": "Kontrollerar vad som flyttas …",
     "chooseTitle": "Duplicera eller flytta sidan till {{workspace}}",
-    "closedPages_one": "{{count}} sida under den här sidan är stängd för dig, så den kan inte flyttas. Kopiera tar bara med de sidor du kan öppna.",
-    "closedPages_other": "{{count}} sidor under den här sidan är stängda för dig, så den kan inte flyttas. Kopiera tar bara med de sidor du kan öppna.",
+    "closedPages_one": "{{count}} sida under den här sidan är stängd för dig, så den kan inte flyttas. Duplicera tar bara med de sidor du kan öppna.",
+    "closedPages_other": "{{count}} sidor under den här sidan är stängda för dig, så den kan inte flyttas. Duplicera tar bara med de sidor du kan öppna.",
     "duplicateNote": "Duplicera lämnar originalet här orört och skapar en kopia på en ny adress i arbetsytan du valde. Kopian tar kanske inte med allt: länkar, relationer, behörigheter, versionshistorik och andra delar kan gå sönder.",
-    "moveNote": "Flytta tar med sidan, dess undersidor och databaser med bevarade adresser, samt kommentarer, versionshistorik och favoriter, och lämnar inget kvar här. Flytten bryter det som följer.",
+    "moveNote": "Flytta tar med sidan, dess undersidor och databaser med bevarade adresser, samt kommentarer, versionshistorik och favoriter, och lämnar inget kvar här.",
+    "cutsFollow": "Flytten bryter det som följer.",
     "nothingCut": "Inga relationer eller delningar bryts.",
     "cutRelations_one": "{{count}} relation till en databas som stannar här ({{valuesText}}) klipps av och flyttas till raderade egenskaper.",
     "cutRelations_other": "{{count}} relationer till databaser som stannar här ({{valuesText}}) klipps av och flyttas till raderade egenskaper.",

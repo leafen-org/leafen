@@ -91,7 +91,7 @@ func (api *API) newDoor(response http.ResponseWriter, request *http.Request, per
 	}
 	answer, err := openDoor(request.Context(), api.store.DB(), person, id)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.answerImportWith(response, request, person, id, answer)
@@ -106,7 +106,7 @@ func (api *API) door(method func(http.ResponseWriter, *http.Request, *importRun,
 		name, secret, _ := request.BasicAuth()
 		one, err := scanImport(api.store.DB().QueryRowContext(ctx, importSelect+` WHERE i.id = ?`, request.PathValue("importId")))
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if err != nil || name != one.id || one.mark == "" || subtle.ConstantTimeCompare([]byte(one.mark), []byte(doorMark(secret))) != 1 {
@@ -126,7 +126,7 @@ func (api *API) door(method func(http.ResponseWriter, *http.Request, *importRun,
 				writeError(response, http.StatusForbidden, "forbidden", stop.Error())
 				return
 			}
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if err := api.serviceAllows(ctx, run.userID, true); err != nil {
@@ -153,7 +153,7 @@ func (api *API) archiveHeld(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	response.Header().Set("Content-Type", "text/plain; charset=utf-8")

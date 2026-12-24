@@ -1,5 +1,5 @@
 {
-  "region": "Exempel på att öppna Leafen var som helst",
+  "region": "Exempel på att öppna Leafen varifrån som helst",
   "shows": "Vad en egen adress gör",
   "scenes": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "title": "Öppna varifrån som helst",
-      "caption": "Din telefon, personer du arbetar med och AI-appar som Claude öppnar Leafen på den adressen."
+      "caption": "Din telefon, personer du arbetar med och AI-appar öppnar Leafen på den adressen."
     }
   ],
   "networkScene": {

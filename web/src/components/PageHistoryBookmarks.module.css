@@ -229,7 +229,7 @@
   font-weight: 500;
 }
 .primary {
-  background: rgb(39, 131, 222);
+  background: var(--accent-blue-ground);
   color: #fff;
 }
 .quiet {

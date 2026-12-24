@@ -321,6 +321,12 @@ func databaseRowPageValuesError(event *core.RequestEvent, err error) error {
 }
 
 func databaseRowPageValuesErrorAt(event *core.RequestEvent, err error, at string) error {
+	if pageID, busy := namedPageHeld(event, err); busy != "" {
+		return answerPageHeld(event, pageID, busy)
+	}
+	if held, answer := answerNamedPageHeld(event, err); held {
+		return answer
+	}
 	switch {
 	case errors.Is(err, errDatabaseRowPageReadOnly):
 		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You can view this database row but not change it.")

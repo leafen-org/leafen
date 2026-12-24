@@ -4,7 +4,7 @@
     "app": {
       "about": "Leafen haqqında",
       "preferences": "Parametrlər…",
-      "restartToUpdate": "Yeniləməni tətbiq etmək üçün yenidən başlat",
+      "restartToUpdate": "Yenidən başlat və yenilə",
       "checkForUpdates": "Yeniləmələri yoxla…",
       "downloadingUpdate": "Yeniləmə endirilir ({{percent}}%)",
       "services": "Xidmətlər",
@@ -25,8 +25,8 @@
     },
     "edit": {
       "title": "Redaktə",
-      "undo": "Geri qaytar",
-      "redo": "Təkrarla",
+      "undo": "Geri al",
+      "redo": "Təkrar et",
       "cut": "Kəs",
       "copy": "Kopyala",
       "paste": "Yapışdır",
@@ -65,7 +65,7 @@
       "troubleshooting": "Nasazlıqların həlli",
       "showLogsInFinder": "Jurnalları Finder-də göstər",
       "showLogsInExplorer": "Jurnalları Explorer-də göstər",
-      "showLogsInFiles": "Jurnalları fayl menecerində göstərin",
+      "showLogsInFiles": "Jurnalları fayl menecerində göstər",
       "openConsole": "Konsolu aç",
       "documentation": "Kömək və sənədləri aç",
       "whatsNewMac": "macOS üçün Leafen yeniliklərini aç"
@@ -75,24 +75,24 @@
     "noConnection": "Yeniləmə serverinə çatmaq mümkün olmadı. İnternet bağlantısını yoxlayın və bir az sonra yenidən cəhd edin.",
     "checkFailed": "Yeni versiyanı yoxlaya bilmədik. Yeniləmə serveri bu tətbiqin istifadə edə biləcəyi cavab göndərmədi. Bir az sonra yenidən cəhd edin.",
     "latest": "Leafen-in bu nüsxəsi ən yeni versiyadır.",
-    "downloading": "Daha yeni Leafen arxa planda yüklənir. Hazır olduqda, tətbiq menyusu onunla yenidən başlatmağı təklif edir.",
-    "moveToApplications": "Disk obrazından və ya yüklədiyi yerdən açılan Leafen özünü yeniləyə bilməz. Onu Proqramlar qovluğuna köçürün və yenidən açın.",
-    "insideZip": "Zip faylının içindən açılan Leafen özünü yeniləyə bilmir. Zip faylını çıxarın, sonra Leafen-i çıxarılmış qovluqdan açın.",
-    "folderLocked": "Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, ona görə tətbiq özünü yeniləyə bilmir. Yeni versiyanı endirin və Proqramlar qovluğundakı Leafen-i onunla əvəz edin.",
+    "downloading": "Daha yeni Leafen arxa planda endirilir. Hazır olanda tətbiq menyusunda onunla yenidən başlatmaq təklif olunur.",
+    "moveToApplications": "Disk obrazından və ya endirildiyi yerdən açılan Leafen özünü yeniləyə bilmir. Onu “Applications” qovluğuna köçürün və yenidən açın.",
+    "insideZip": "Zip faylının içindən açılan Leafen özünü yeniləyə bilmir. Zip-i bir qovluğa çıxarın, sonra Leafen-i həmin qovluqdan açın.",
+    "folderLocked": "Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, ona görə tətbiq özünü yeniləyə bilmir. Yeni versiyanı endirin və “Applications” qovluğundakı Leafen-i onunla əvəz edin.",
     "folderLockedWindows": "Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, buna görə tətbiq özünü yeniləyə bilmir. Yeni zip faylını endirin və onun qovluğunu Leafen-in qovluğunun yerinə qoyun.",
-    "byHand": "Leafen-in daha yeni versiyası çıxıb. Onu yükləmə səhifəsindən alıb quraşdırın.",
-    "openDownload": "Yükləmə səhifəsini açın"
+    "byHand": "Leafen-in daha yeni versiyası çıxıb. Onu endirmə səhifəsindən endirib quraşdırın.",
+    "openDownload": "Endirmə səhifəsini aç"
   },
   "tray": {
     "serving": "Bu iş sahəsi təqdim edilir",
     "open": "Leafen-i aç",
-    "toggleCommandSearch": "Əmr axtarışını dəyişdir",
-    "changeCommandSearchKey": "Əmr axtarışı qısayolunu dəyişdir",
+    "toggleCommandSearch": "Əmr axtarışını aç/bağla",
+    "changeCommandSearchKey": "Əmr axtarışı qısayolunu dəyiş",
     "menuBarIcon": "Leafen-i menyu çubuğunda göstər",
     "quit": "Leafen-dən çıx",
-    "launch": "Tənzimləmələri aç",
+    "launch": "Başlatma parametrləri",
     "openAtLogin": "Girişdə Leafen-i aç",
-    "quickSearch": "Sürətli axtarışı aç",
+    "quickSearch": "Sürətli axtarışı aktivləşdir",
     "keepInBackground": "Arxa planda saxla",
     "showImmediately": "Dərhal göstər"
   },
@@ -105,7 +105,7 @@
   "text": {
     "menu": "Mətn menyusu",
     "addToDictionary": "Lüğətə əlavə et",
-    "disableSpellCheck": "Orfoqrafiya yoxlamasını deaktivləşdir",
+    "disableSpellCheck": "Orfoqrafiya yoxlamasını deaktiv et",
     "enableSpellCheck": "Orfoqrafiya yoxlamasını aktivləşdir",
     "openLinkInBrowser": "Linki brauzerdə aç",
     "copyEmail": "E-poçt ünvanını kopyala",
@@ -132,25 +132,30 @@
     "useMicrophone": "{{site}} mikrofonunuzu istifadə etsin?",
     "useCameraAndMicrophone": "{{site}} kameranızı və mikrofonunuzu istifadə etsin?",
     "shareScreen": "{{site}} ekranınızı paylaşsın?",
+    "useLocation": "{{site}} məkanınızdan istifadə etsin?",
     "allow": "İcazə ver",
-    "dontAllow": "İcazə vermə"
+    "dontAllow": "İcazə verməyin",
+    "notOnWebYet": "Bu hələ vebdə açıla bilmir",
+    "notOnWebYetWhy": "Bu tabda dəyişdiyiniz hər şey serverə çatandan sonra onu açmaq mümkün olacaq. Bir azdan yenidən cəhd edin.",
+    "tryAgain": "Yenidən cəhd et",
+    "cancel": "Ləğv et"
   },
   "fatal": {
     "windowFailed": "Leafen pəncərəsini aça bilmədi: {{error}}",
     "webviewMissing": "Leafen pəncərəsini açmaq üçün Microsoft Edge WebView2 Runtime tələb olunur. Onu təklif edən səhifəni açmaq üçün OK düyməsini seçin, onu quraşdırın və Leafen-i yenidən açın.",
     "sandboxTitle": "Leafen burada pəncərəsini aça bilmir",
-    "sandboxWhy": "Leafen pəncərəsi veb səhifələr göstərir — məsələn, yerləşdirdiyiniz saytlar və başqalarının yaratdığı proqramlar. Leafen onları fayllarınızdan uzaqda, sandbox-da saxlayır. Bu kompüter Leafen-ə həmin sandbox-u yaratmağa imkan vermir, ona görə də Leafen açılmadı.",
-    "sandboxDeb": "Əvəzində yükləmə səhifəsindən .deb faylını quraşdırın. O, sandbox-u qurur. Leafen məlumatlarınız olduğu kimi qalır.",
+    "sandboxWhy": "Leafen pəncərəsi veb səhifələr göstərir — məsələn, yerləşdirdiyiniz saytlar və başqalarının yaratdığı tətbiqlər. Leafen onları fayllarınızdan uzaqda, sandbox-da saxlayır. Bu kompüter Leafen-ə həmin sandbox-u yaratmağa imkan vermir, ona görə də Leafen açılmadı.",
+    "sandboxDeb": "Əvəzində endirmə səhifəsindən .deb faylını quraşdırın. O, sandbox-u qurur. Leafen məlumatlarınız olduğu kimi qalır.",
     "sandboxGuide": "Quraşdırma təlimatında bu sistemdə nə etmək lazım olduğu yazılıb.",
-    "sandboxMissing": "Leafen pəncərəsi veb səhifələr göstərir — məsələn, yerləşdirdiyiniz saytlar və başqalarının yaratdığı proqramlar. Leafen onları fayllarınızdan uzaqda, sandbox-da saxlayır. Sandbox üçün {{programs}} lazımdır, bu kompüterdə isə onlar yoxdur, ona görə də Leafen açılmadı.",
-    "sandboxInstall": "{{programs}} bu sistemin paket meneceri ilə quraşdırın, sonra Leafen-i yenidən açın.",
-    "openInstallGuide": "Quraşdırma təlimatını açın"
+    "sandboxMissing": "Leafen pəncərəsi veb səhifələr göstərir — məsələn, yerləşdirdiyiniz saytlar və başqalarının yaratdığı tətbiqlər. Leafen onları fayllarınızdan uzaqda, sandbox-da saxlayır. Sandbox üçün {{programs}} lazımdır, bu kompüterdə isə onlar yoxdur, ona görə də Leafen açılmadı.",
+    "sandboxInstall": "Bu sistemin paket meneceri ilə bunları quraşdırın: {{programs}}. Sonra Leafen-i yenidən açın.",
+    "openInstallGuide": "Quraşdırma təlimatını aç"
   },
   "systemAsk": {
     "location": "Leafen məkanınızdan yalnız bir yer üçün “Cari məkan” seçdiyiniz zaman istifadə edir.",
     "camera": "Leafen kameradan yalnız serverin QR kodunu skan etməyi seçdiyiniz zaman istifadə edir.",
-    "microphone": "Leafen mikrofonu yalnız istifadə etdiyiniz ekran bunu istədikdə işlədir: məsələn, messencerdə klip və ya huddle, yaxud səs yazan tətbiq.",
-    "computerCamera": "Leafen kameranı yalnız istifadə etdiyiniz ekran bunu istədikdə işlədir: məsələn, messencerdə video klip və ya huddle, yaxud kameradan istifadə edən tətbiq."
+    "microphone": "Leafen mikrofondan yalnız istifadə etdiyiniz ekran bunu istəyəndə istifadə edir: məsələn, messencerdə klip və ya zəng, yaxud səs yazan tətbiq.",
+    "computerCamera": "Leafen kameradan yalnız istifadə etdiyiniz ekran bunu istəyəndə istifadə edir: məsələn, messencerdə video klip və ya zəng, yaxud kamera ilə işləyən tətbiq."
   },
   "phonePush": {
     "newNotice": "Yeni bildiriş"

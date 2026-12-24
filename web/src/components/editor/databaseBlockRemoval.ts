@@ -10,7 +10,8 @@ import type { Page, Session } from "@/types";
 import { confirmAction, confirmActions } from "../ConfirmActionDialog";
 import type { useOptionalProductToast } from "@/lib/productToast";
 import type { EditorPageMenu, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { childPageBlockPageId } from "./useBlockPageMenu";
+import { editorBlockById } from "./editorBlockIndex";
+import { childPageBlockPageId } from "./pageBlock";
 import { insertBoxRemoval } from "./insertBoxRemoval";
 import { confirmSyncedOriginalsRemoval, takeSyncedCopiesAgreed } from "./syncedBlockAsks";
 import { pageMapOf } from "@/lib/pageIndex";
@@ -121,11 +122,15 @@ export function announcePagesTrashed(
  * (announcePagesTrashed) — from the block menu, the Delete key and ⌘X alike.
  * A button's insert box keeps a block, emptied (insertBoxRemoval). A synced
  * original whose reader just agreed that its copies go takes them along
- * (takeSyncedCopiesAgreed).
+ * (takeSyncedCopiesAgreed). A block that left the page while its removal was
+ * asked about — ⌘Z took back what made it, or someone else removed it — is
+ * gone already: nothing is written or said for it.
  */
 export function removeBlocksAnnounced(adapter: Pick<NativeEditorGraphAdapter, "graph" | "remove" | "moveContext">
-  & Partial<Pick<NativeEditorGraphAdapter, "changeText" | "insertChild">>, ids: readonly string[],
+  & Partial<Pick<NativeEditorGraphAdapter, "changeText" | "insertChild">>, asked: readonly string[],
   run: (step: () => void) => void, toast: ReturnType<typeof useOptionalProductToast>) {
+  const ids = asked.filter((id) => editorBlockById(adapter.graph, id));
+  if (!ids.length) return;
   const pages = removedPages(adapter.graph, ids, adapter.moveContext?.pages ?? []);
   const { remove, emptied, refilled } = insertBoxRemoval(adapter.graph, ids);
   const syncedCopiesGo = takeSyncedCopiesAgreed(ids);

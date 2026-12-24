@@ -8,13 +8,12 @@ import (
 	"time"
 )
 
-// An app's app-level tokens, as Slack's Basic Information lists them: each
-// with the name it was given, the scopes it was given, who made it and
-// when. A token of an app that rotates its app-level tokens is a family: its
-// access tokens, each expiring, and the refresh token for the next, all
-// kept under the hash of the first (family), so the family is listed once
-// and revoked as one. What made a token is kept in its user column, which
-// an app-level token has no other use for.
+// An app's app-level tokens: each with the name it was given, the scopes it was
+// given, who made it and when. A token of an app that rotates its app-level
+// tokens is a family: its access tokens, each expiring, and the refresh token
+// for the next, all kept under the hash of the first (family), so the family is
+// listed once and revoked as one. What made a token is kept in its user column,
+// which an app-level token has no other use for.
 
 // stepAppLevelTokenNames keeps the name and family of an app's app-level
 // tokens, and whether an app's missed events are tried again for a day.
@@ -25,8 +24,7 @@ ALTER TABLE apps ADD COLUMN delayed_events INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX tokens_app ON tokens(app, kind) WHERE app IS NOT NULL;
 `
 
-// MostAppLevelTokens is how many app-level tokens an app may hold at once,
-// as Slack's.
+// MostAppLevelTokens is how many app-level tokens an app may hold at once.
 const MostAppLevelTokens = 10
 
 // AppLevelToken is one of an app's app-level tokens as its settings list it.
@@ -42,9 +40,12 @@ type AppLevelToken struct {
 	Rotating bool
 }
 
+// appLevel is what an app-level token and the refresh token for the next are
+// among the kept tokens.
+const appLevel = `(kind = 'app' OR kind = 'refresh' AND (scopes = '@app' OR scopes LIKE '@app,%'))`
+
 // appLevelLive are an app's app-level tokens and refresh tokens that stand.
-const appLevelLive = `app = ?1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?2)
-	AND (kind = 'app' OR kind = 'refresh' AND (scopes = '@app' OR scopes LIKE '@app,%'))`
+const appLevelLive = `app = ?1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?2) AND ` + appLevel
 
 // AppLevelTokens are an app's app-level tokens that stand, the oldest first.
 func (store *Store) AppLevelTokens(ctx context.Context, app string, now time.Time) ([]AppLevelToken, error) {
@@ -112,8 +113,7 @@ func (w *Writer) RevokeAppLevelToken(app, id string, at time.Time) (bool, error)
 	if len(id) != 16 {
 		return false, nil
 	}
-	result, err := w.exec(`UPDATE tokens SET revoked_at = ?3 WHERE app = ?1 AND revoked_at IS NULL
-		AND (kind = 'app' OR kind = 'refresh' AND (scopes = '@app' OR scopes LIKE '@app,%'))
+	result, err := w.exec(`UPDATE tokens SET revoked_at = ?3 WHERE app = ?1 AND revoked_at IS NULL AND `+appLevel+`
 		AND (substr(hash, 1, 16) = ?2 AND family IS NULL OR substr(family, 1, 16) = ?2)`, app, id, at.Unix())
 	if err != nil {
 		return false, err
@@ -133,8 +133,8 @@ func (store *Store) AuthedUsers(ctx context.Context, app string) (int, error) {
 }
 
 // RevokeAppOAuthTokens ends every OAuth token of an app's installations —
-// its bots', the people's it acts for, and their refresh tokens — as
-// Slack's Revoke All OAuth Tokens; the installations whose tokens went.
+// its bots', the people's it acts for, and their refresh tokens — and answers
+// the installations whose tokens went.
 func (w *Writer) RevokeAppOAuthTokens(app string, at time.Time) ([]string, error) {
 	rows, err := w.tx.QueryContext(w.ctx, `SELECT DISTINCT installation FROM tokens WHERE app = ? AND installation IS NOT NULL AND kind IN ('bot', 'user', 'refresh')
 		AND function_run IS NULL AND revoked_at IS NULL ORDER BY installation`, app)
@@ -159,7 +159,7 @@ func (w *Writer) RevokeAppOAuthTokens(app string, at time.Time) ([]string, error
 }
 
 // DelayedEvents says whether an app's missed events are tried again
-// hourly for a day after its first tries, as Slack's Delayed Events.
+// hourly for a day after its first tries (Delayed Events).
 func (store *Store) DelayedEvents(ctx context.Context, app string) (bool, error) {
 	on := false
 	err := store.db.QueryRowContext(ctx, `SELECT delayed_events FROM apps WHERE id = ?`, app).Scan(&on)

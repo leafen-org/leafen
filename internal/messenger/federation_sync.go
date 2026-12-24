@@ -23,7 +23,7 @@ const serverTarget = "server:"
 
 // federationKinds are the events that go to the servers a channel is shared with.
 var federationKinds = map[string]bool{"message": true, "reaction_added": true, "reaction_removed": true, "member_joined_channel": true, "member_left_channel": true,
-	"conversation_tabs_changed": true, "pin_added": true, "pin_removed": true, "group_converted_to_channel": true, "channel_rules_changed": true}
+	conversationTabsChangedEvent: true, "pin_added": true, "pin_removed": true, "group_converted_to_channel": true, channelRulesChangedEvent: true}
 
 type federation struct {
 	web     *web
@@ -125,9 +125,21 @@ func (f *federation) hear(event realtime.Event) {
 		job["workflows"] = map[string]any{id: f.web.runsOfPerson(context.Background(), channel, id)}
 	}
 	for _, server := range servers {
-		f.web.outbox.put(serverTarget+server, job)
+		told, err := f.named(context.Background(), server, event)
+		if err != nil {
+			continue
+		}
+		theirs := maps.Clone(job)
+		theirs["event"] = told
+		f.web.outbox.put(serverTarget+server, theirs)
 		f.send(server)
 	}
+}
+
+// named is what carries messages as another server is sent it: it names none
+// of this server's channels but those shared with that one.
+func (f *federation) named(ctx context.Context, server string, value map[string]any) (map[string]any, error) {
+	return namedAmong(value, func(channel string) bool { return slices.Contains(f.serversOf(ctx, channel), server) })
 }
 
 // asList is a list of IDs written with commas, as a value.

@@ -55,13 +55,15 @@ func (writers scheduledBackupWriters) has(writer string) bool {
 }
 
 // readScheduledBackupWriter is the server a snapshot names as its writer,
-// "" for one written before snapshots named it.
-func readScheduledBackupWriter(store scheduledBackupStore, snapshot string) string {
+// "" for one written before snapshots named it. An error is one that names a
+// server the place didn't give: whose it is can't be told, which is apart
+// from naming none, so no one takes it for this server's.
+func readScheduledBackupWriter(store scheduledBackupStore, snapshot string) (string, error) {
 	raw, err := scheduledBackupStoreReadAll(store, scheduledBackupStoreJoin(snapshot, scheduledBackupWriterName))
-	if err != nil {
-		return ""
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
 	}
-	return strings.TrimSpace(string(raw))
+	return strings.TrimSpace(string(raw)), err
 }
 
 func writeScheduledBackupWriter(store scheduledBackupStore, snapshot, writer string) error {
@@ -122,25 +124,41 @@ func (ownership scheduledBackupOwnership) own(name, writer string) bool {
 	return ownership.writers.has(writer)
 }
 
+// scheduledBackupSnapshotsParted are a place's whole snapshots by the server
+// that wrote them: this server's, the oldest first, how many are other
+// servers', and how many can't be told, with why the first can't. Those may
+// be another server's, so a run leaves them as they are, as it does others'.
+type scheduledBackupSnapshotsParted struct {
+	own       []string
+	others    int
+	unread    int
+	unreadWhy error
+}
+
 // scheduledBackupSnapshotsOf parts a place's whole snapshots, the oldest
-// first, into this server's and how many other servers' are there. A run
-// names as this server's its own that named no writer, so they stay its own
-// once its schedule's last snapshot is a newer one.
-func scheduledBackupSnapshotsOf(store scheduledBackupStore, root string, names []string, ownership scheduledBackupOwnership, run bool) ([]string, int) {
+// first. A run names as this server's its own that named no writer, so they
+// stay its own once its schedule's last snapshot is a newer one.
+func scheduledBackupSnapshotsOf(store scheduledBackupStore, root string, names []string, ownership scheduledBackupOwnership, run bool) scheduledBackupSnapshotsParted {
 	snapshots := scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName)
-	own, others := []string{}, 0
+	parted := scheduledBackupSnapshotsParted{own: []string{}}
 	for _, name := range names {
-		writer := readScheduledBackupWriter(store, scheduledBackupStoreJoin(snapshots, name))
+		writer, err := readScheduledBackupWriter(store, scheduledBackupStoreJoin(snapshots, name))
+		if err != nil {
+			if parted.unread++; parted.unreadWhy == nil {
+				parted.unreadWhy = err
+			}
+			continue
+		}
 		if !ownership.own(name, writer) {
-			others++
+			parted.others++
 			continue
 		}
 		if writer == "" && run {
 			_ = writeScheduledBackupWriter(store, scheduledBackupStoreJoin(snapshots, name), ownership.writers.own)
 		}
-		own = append(own, name)
+		parted.own = append(parted.own, name)
 	}
-	return own, others
+	return parted
 }
 
 // folderSnapshotsOf counts the whole backups a folder target holds now, as
@@ -172,14 +190,14 @@ func countFolderSnapshotsOf(app core.App, folder string) *[2]int {
 	if err != nil {
 		return nil
 	}
-	mine, others := scheduledBackupSnapshotsOf(store, scheduledBackupRootName, names, ownership, false)
-	return &[2]int{len(mine), others}
+	parted := scheduledBackupSnapshotsOf(store, scheduledBackupRootName, names, ownership, false)
+	return &[2]int{len(parted.own), parted.others}
 }
 
 // markOtherServerSnapshots marks the snapshots of a place's list another
-// server wrote, by the writer each names: the restore list shows them apart
-// from this server's, so another server's backup isn't taken for one of its
-// own.
+// server wrote, by the writer each names, and those whose writer can't be
+// read: the restore list shows them apart from this server's, so another
+// server's backup isn't taken for one of its own.
 func markOtherServerSnapshots(app core.App, store scheduledBackupStore, snapshots []administratorScheduledBackupSnapshot) error {
 	ownership, err := scheduledBackupOwnershipOf(app, store, scheduledBackupRootName)
 	if err != nil {
@@ -188,7 +206,8 @@ func markOtherServerSnapshots(app core.App, store scheduledBackupStore, snapshot
 	root := scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName)
 	for index := range snapshots {
 		name := snapshots[index].Name
-		snapshots[index].OtherServer = !ownership.own(name, readScheduledBackupWriter(store, scheduledBackupStoreJoin(root, name)))
+		writer, err := readScheduledBackupWriter(store, scheduledBackupStoreJoin(root, name))
+		snapshots[index].OtherServer = err != nil || !ownership.own(name, writer)
 	}
 	return nil
 }

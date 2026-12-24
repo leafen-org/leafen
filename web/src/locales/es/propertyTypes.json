@@ -3,11 +3,11 @@
     "title": "Título",
     "rich_text": "Texto",
     "number": "Número",
-    "select": "Seleccionar",
+    "select": "Selección",
     "multi_select": "Selección múltiple",
     "status": "Estado",
     "date": "Fecha",
-    "person": "Personas",
+    "person": "Persona",
     "files": "Archivos y multimedia",
     "checkbox": "Casilla",
     "url": "URL",
@@ -24,7 +24,7 @@
     "button": "Botón",
     "location": "Ubicación",
     "verification": "Verificación",
-    "last_visited_time": "Fecha de la última visita",
+    "last_visited_time": "Última visita",
     "place": "Lugar"
   }
 }

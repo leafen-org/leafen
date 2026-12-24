@@ -7,11 +7,6 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-const (
-	databasePropertyMetaRoot = "leafen:database:property-meta"
-	databaseRowMetaRoot      = "leafen:database:row-meta"
-)
-
 func applyDatabaseGraphMutation(
 	app core.App,
 	doc *crdt.Doc,

@@ -18,15 +18,15 @@
   "holderWorkspace": "Alle werkruimtelede",
   "holderTeamspaceMembers": "Spanruimtelede",
   "holderTeamspaceOwners": "Spanruimte-eienaars",
-  "holdersMore_one": "{{count}} meer",
-  "holdersMore_other": "{{count}} meer",
+  "holdersMore_one": "nog {{count}}",
+  "holdersMore_other": "nog {{count}}",
   "addException": "Voeg 'n persoon, groep of persooneienskap by",
   "searchPrincipals": "Soek mense of groepe",
   "pageCreator": "Bladsyskepper",
   "unknownGroup": "Verwyderde groep",
   "unknownProperty": "Verwyderde eienskap",
   "unknownPerson": "Onbekende persoon",
-  "reset": "Vee uit",
+  "reset": "Maak leeg",
   "save": "Stoor",
   "saved": "Toegangsreëls gestoor vir {{name}}",
   "saveFailed": "Kon nie die reëls stoor nie",
@@ -34,12 +34,12 @@
   "discardTitle": "Verwerp wysigings?",
   "discardBody": "Jou wysigings aan hierdie reël is nog nie gestoor nie. As jy nou sluit, gaan dit verlore.",
   "discard": "Verwerp wysigings",
-  "keepEditing": "Wysig verder",
+  "keepEditing": "Hou aan wysig",
   "previewAs": "Voorskou as",
   "previewSearch": "Soek mense",
   "previewNoPeople": "Geen mense gevind nie",
-  "inheritedNote": "Oorgeërf van databasistoegang",
-  "cannotSeeProperty": "Eienskap onsigbaar",
+  "inheritedNote": "Geërf van databasistoegang",
+  "cannotSeeProperty": "Kan nie eienskap sien nie",
   "previewReason": {
     "noDatabaseAccess": "Het nie toegang tot hierdie databasis nie",
     "personException": "Deur 'n uitsondering vir hierdie persoon",
@@ -56,7 +56,7 @@
   },
   "previewCondition": {
     "mentioned": "Wanneer in {{property}} gekies",
-    "pageCreator": "Wanneer hulle die bladsy geskep het",
+    "pageCreator": "As die persoon die bladsy geskep het",
     "highestWins": "Wanneer verskeie van hierdie op een bladsy van toepassing is, geld die hoogste toegang."
   },
   "selfName": "{{name}} (Jy)",
@@ -85,6 +85,8 @@
     "nonePersonProperty": "Geen toegang",
     "nonePersonPropertyDescription": "Kan nie die eienskap se waardes sien nie"
   },
-  "principalsLoadFailed": "Kon nie die groepe en programme laai nie",
-  "previewFailed": "Kon nie die voorskou laai nie."
+  "principalsLoadFailed": "Kon nie die groepe en apps laai nie",
+  "previewFailed": "Kon nie die voorskou laai nie.",
+  "holdersNamedMore_one": "{{names}} en nog {{count}}",
+  "holdersNamedMore_other": "{{names}} en nog {{count}}"
 }

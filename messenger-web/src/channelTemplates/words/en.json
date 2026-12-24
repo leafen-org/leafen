@@ -8,6 +8,9 @@
     "high": "High",
     "middle": "Medium",
     "low": "Low",
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large",
     "reviewing": "Under review",
     "planned": "Planned",
     "closed": "Closed",
@@ -130,12 +133,13 @@
         "priorities": {
           "title": "Team priorities",
           "about": "What the team is working on now, and who leads each.",
-          "columns": { "priority": "Priority", "status": "Status", "owner": "Owner", "due": "Due date" },
+          "columns": { "project": "Project", "owner": "Owner", "priority": "Priority", "effort": "Effort", "status": "Status", "channel": "Channel", "due": "Due date" },
           "items": [
-            { "priority": "Plan next quarter", "status": "doing" },
-            { "priority": "Tidy the shared folders", "status": "todo" },
-            { "priority": "Welcome the new teammates", "status": "done" }
-          ]
+            { "project": "Plan next quarter", "priority": "3", "effort": "large", "status": "doing", "owner": "me" },
+            { "project": "Welcome the new teammates", "priority": "2", "effort": "medium", "status": "doing", "owner": "me" },
+            { "project": "Tidy the shared folders", "priority": "1", "effort": "small", "status": "todo", "owner": "me" }
+          ],
+          "views": { "mine": "My projects", "byOwner": "By owner", "byPriority": "By priority" }
         }
       },
       "flows": {
@@ -243,12 +247,13 @@
         "deals": {
           "title": "Deal tracker",
           "about": "Deals in progress, their size and who has them.",
-          "columns": { "deal": "Deal", "status": "Stage", "amount": "Amount", "owner": "Owner", "close": "Close date" },
+          "columns": { "deal": "Deal", "amount": "Deal size", "priority": "Priority", "status": "Stage", "channel": "Channel", "next": "Next step", "contact": "Main contact", "phone": "Phone", "email": "Email", "owner": "Owner" },
           "items": [
-            { "deal": "Northwind renewal", "status": "proposal", "amount": "12000" },
-            { "deal": "Contoso pilot", "status": "talks", "amount": "4500" },
-            { "deal": "Fabrikam expansion", "status": "lead", "amount": "20000" }
-          ]
+            { "deal": "Northwind renewal", "amount": "12000", "priority": "3", "status": "proposal", "next": "Send the draft contract", "contact": "Ada Sky", "phone": "555-0101", "email": "email@example.com" },
+            { "deal": "Contoso pilot", "amount": "4500", "priority": "2", "status": "talks", "next": "Go through the plans", "contact": "Ben Shore", "phone": "555-0102", "email": "email@example.com" },
+            { "deal": "Fabrikam expansion", "amount": "20000", "priority": "1", "status": "lead", "next": "Write again next month", "contact": "Cleo Wood", "phone": "555-0103", "email": "email@example.com" }
+          ],
+          "views": { "mine": "My deals", "newLeads": "New leads", "top": "Top deals", "pipeline": "Pipeline" }
         }
       },
       "flows": {

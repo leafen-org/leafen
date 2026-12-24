@@ -1,6 +1,6 @@
 {
   "empty": {
-    "title": "Žádná vlastnost data",
+    "title": "Žádná vlastnost Datum",
     "description": "Kalendářové zobrazení potřebuje vlastnost Datum, aby vůbec něco zobrazilo.",
     "add": "<add>Přidejte vlastnost Datum</add> do databáze a kalendářové zobrazení může zobrazovat její obsah."
   },

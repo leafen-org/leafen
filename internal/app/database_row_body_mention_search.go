@@ -119,8 +119,8 @@ func readDatabaseRowBodyMentionHolders(
 		params[key] = value
 	}
 	holders := []databaseRowBodyMentionHolder{}
-	// The read starts from the databases and finds each one's row page by
-	// id; the page's owner and workspace are read after (+), or SQLite,
+	// The read starts from the workspace's databases and finds each one's row page
+	// by id; the page's owner and workspace are read after (+), or SQLite,
 	// which keeps no statistics, reads the workspace's every row page.
 	err := app.DB().NewQuery(`
 		SELECT DISTINCT [[row_page]].[[row_id]], [[row_page]].[[updated]]
@@ -128,9 +128,8 @@ func readDatabaseRowBodyMentionHolders(
 		JOIN {{leafen_database_row_pages}} [[row_page]] ON [[row_page]].[[row_id]] = [[container]].[[page_id]]
 		JOIN {{leafen_database_container_sources}} [[place]] ON [[place]].[[container_id]] = [[container]].[[id]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[place]].[[data_source_id]]
-		WHERE [[container]].[[kind]] = 'source' AND +[[row_page]].[[owner]] = {:owner} AND +[[row_page]].[[workspace_id]] = {:workspaceId}
+		WHERE [[container]].[[workspace_id]] = {:workspaceId} AND [[container]].[[kind]] = 'source' AND +[[row_page]].[[owner]] = {:owner} AND +[[row_page]].[[workspace_id]] = {:workspaceId}
 			AND ` + databaseSourceNotTrashedSQL("[[row_page]].[[data_source_id]]") + `
-			AND ` + searchSourceNotDeletedSQL("[[row_page]].[[workspace_id]]", "[[row_page]].[[data_source_id]]") + `
 			AND ` + databaseRowNotTrashedSQL("[[row_page]].[[row_id]]") + `
 			AND ` + mentionTierSQL("[[source]].[[title]]", query, tier, params) + `
 			AND ` + windowFillAfterNewestSQL("+[[row_page]].[[updated]]", "[[row_page]].[[row_id]]") + `

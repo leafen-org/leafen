@@ -16,7 +16,7 @@
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 18px;
   font-weight: 600;

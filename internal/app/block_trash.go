@@ -195,7 +195,7 @@ func persistRecoverableBlockTrash(
 		`).Bind(dbx.Params{"rootBlockId": rootBlockID, "deletedAt": deletedAt}).Execute()
 	}
 	if err == nil {
-		files, fileErr := recoverableBlockTrashManagedFiles(app, authorization.Workspace.WorkspaceID, snapshot)
+		files, fileErr := recoverableBlockTrashManagedFiles(app, authorization.Workspace.WorkspaceID, authorization.Page.Id, snapshot)
 		if fileErr != nil {
 			return fileErr
 		}

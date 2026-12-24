@@ -1,0 +1,12 @@
+{
+  "pickCell": "Valitse solu nähdäksesi sen arvon",
+  "sheetsLeft": "Vieritä taulukoita vasemmalle",
+  "sheetsRight": "Vieritä taulukoita oikealle",
+  "unreadable": "Tätä taulukkoa ei voi näyttää tässä.",
+  "unreadableWhy": "Tiedosto on vahingoittunut tai se ei ole Excel-työkirja.",
+  "noSlides": "Tässä esityksessä ei ole näytettäviä dioja.",
+  "heldChanging": "Tämä asiakirja on tallennettu jakelua varten, joten sitä ei voi muokata.",
+  "heldCopying": "Tämä asiakirja on tallennettu jakelua varten, joten sitä ei voi muokata eikä siitä voi kopioida tekstiä.",
+  "heldPrinting": "Tämä asiakirja on tallennettu jakelua varten, joten sitä ei voi muokata eikä tulostaa.",
+  "heldBoth": "Tämä asiakirja on tallennettu jakelua varten, joten sitä ei voi muokata, siitä ei voi kopioida tekstiä eikä sitä voi tulostaa."
+}

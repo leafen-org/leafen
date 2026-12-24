@@ -1,7 +1,7 @@
-// What one who only reads a workbook does with its Data menu, as the original's viewer lets them, the file
-// left as it is (the light view's bookRead, light-sheet-tools.js): Sort sheet by the chosen cell's column, on
-// their screen alone; Named ranges, a side panel listing the workbook's names, each going to and choosing its
-// range; Column stats, the editors' side panel (SheetPanels.tsx), its cells read from the sheet as it is drawn.
+// What one who only reads a workbook does with its Data menu, the file left as it is (the light view's
+// bookRead, light-sheet-tools.js): Sort sheet by the chosen cell's column, on their screen alone; Named
+// ranges, a side panel listing the workbook's names, each going to and choosing its range; Column stats, the
+// editors' side panel (SheetPanels.tsx), its cells read from the sheet as it is drawn.
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "../i18n";
 import { ColumnStats } from "../SheetPanels";
@@ -30,7 +30,7 @@ export type SheetPanel = "names" | "stats";
 export function readingSheetLines(open: (panel: SheetPanel) => void, ask: () => (asked: Ask) => void): { sort: Line; names: Line; stats: Line } {
   const sort = (descending: boolean): Line => ({
     label: descending ? "reading.sortDown" : "reading.sortUp", textAt: () => t(descending ? "reading.sortDown" : "reading.sortUp", { column: letters(chosenColumn()) }),
-    // The column's name in bold, as the original's.
+    // The column's name in bold.
     strong: () => t("menu.columnNamed", { column: letters(chosenColumn()) }),
     // The menu goes at the press; the rows are put in order after the next frame.
     do: () => void window.requestAnimationFrame(() => window.setTimeout(() => {

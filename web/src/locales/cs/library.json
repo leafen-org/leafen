@@ -12,7 +12,7 @@
   "viewsLabel": "Zobrazení knihovny",
   "moreViews_one": "{{count}} další…",
   "moreViews_few": "{{count}} další…",
-  "moreViews_many": "{{count}} dalších…",
+  "moreViews_many": "{{count}} dalšího…",
   "moreViews_other": "{{count}} dalších…",
   "searchViews": "Hledat zobrazení…",
   "columns": {
@@ -31,19 +31,19 @@
   "table": "Stránky v zobrazení {{view}}",
   "emptyViews": {
     "favorites": {
-      "title": "Vaše oblíbené stránky se zobrazí zde",
-      "body": "Přidejte stránku do oblíbených a mějte ji rychle po ruce odkudkoli v pracovním prostoru."
+      "title": "Zatím žádné oblíbené",
+      "body": "Přidejte stránku do oblíbených a mějte ji rychle po ruce odkudkoli v pracovním prostoru"
     },
     "shared": {
-      "title": "Vaše sdílené stránky se zobrazí zde",
+      "title": "Zatím žádné sdílené stránky",
       "body": "Zde najdete stránky, které jste nasdíleli ostatním ve svém pracovním prostoru"
     },
     "recents": {
-      "title": "Vaše nedávno navštívené stránky se zobrazí zde",
+      "title": "Zatím žádné nedávné stránky",
       "body": "Zde najdete stránky, které jste otevřeli, takže se k nim snadno vrátíte"
     },
     "private": {
-      "title": "Vaše soukromé stránky se zobrazí zde",
+      "title": "Zatím žádné soukromé stránky",
       "body": "Soukromá stránka v Leafenu je jen vaše, dokud ji nenasdílíte"
     },
     "createPage": "Vytvořit novou stránku"
@@ -56,13 +56,13 @@
   "loadFailed": "Nepodařilo se načíst, kdo stránky vytvořil a kdy jste je navštívili.",
   "columnMenu": "Sloupec {{name}}",
   "sort": "Seřadit",
-  "wrapContent": "Zalomit obsah",
+  "wrapContent": "Zalamovat obsah",
   "sortText": {
     "ascending": "Seřadit A → Z",
     "descending": "Seřadit Z → A"
   },
   "sortTime": {
-    "ascending": "Seřadit od nejstaršího po nejnovější",
+    "ascending": "Seřadit od nejstaršího k nejnovějšímu",
     "descending": "Seřadit od nejnovějšího k nejstaršímu"
   },
   "hide": "Skrýt",
@@ -85,7 +85,6 @@
   "addPageInside": "Přidat stránku dovnitř",
   "filter": "Filtr",
   "addFilter": "Přidat filtr",
-  "closeFilterMenu": "Zavřít filtr",
   "group": "Seskupit",
   "noGrouping": "Žádné",
   "includeArchived": "Zahrnout archivované stránky",
@@ -96,8 +95,8 @@
     "security": "Přístup",
     "members": "Členové"
   },
-  "teamspaceHandle": "Přetažením přesunout {{name}}",
-  "rowHandle": "Přetažením přesunout, kliknutím otevřít nabídku",
+  "teamspaceHandle": "Přetažením přesunete {{name}}",
+  "rowHandle": "Přetažením přesunete, kliknutím otevřete nabídku",
   "manualSort": {
     "question": "Přepnout na ruční řazení?",
     "yes": "Ano, použít ruční řazení.",
@@ -105,7 +104,7 @@
   },
   "teamspaceSettings": "Nastavení a členové {{name}}",
   "newTeamspace": "Nový týmový prostor",
-  "openTeamspace": "Zobrazit stránky {{name}}",
+  "openTeamspace": "Zobrazit stránky týmového prostoru {{name}}",
   "addTeamspacePage": "Přidat novou",
   "myTeamspaces": "Moje týmové prostory",
   "moreTeamspaces": "Další týmové prostory",
@@ -114,8 +113,8 @@
   "moreTeamspaceSettings": "Připojit se, zobrazit členy nebo duplikovat {{name}}",
   "moreClosedTeamspaceSettings": "Požádat o připojení, zobrazit členy, duplikovat {{name}}",
   "editView": "Upravit zobrazení",
-  "hideSidebarSection": "Skrýt sekci na postranním panelu",
-  "showSidebarSection": "Zobrazit sekci na postranním panelu",
+  "hideSidebarSection": "Skrýt sekci v postranním panelu",
+  "showSidebarSection": "Zobrazit sekci v postranním panelu",
   "viewOptions": "Možnosti zobrazení {{name}}",
   "moveView": "Přesunout zobrazení {{name}}",
   "selection": {
@@ -144,9 +143,9 @@
   },
   "documentList": {
     "partial": {
-      "length": "Prohledávat lze pouze začátek — zbytek přesahuje délku, kterou vyhledávání pokrývá",
-      "size": "Obsah není prohledávatelný — soubor je větší než 64 MB",
-      "unread": "Obsah nelze prohledávat — soubor se nepodařilo přečíst"
+      "length": "Prohledávat lze pouze začátek – zbytek přesahuje délku, kterou vyhledávání pokrývá",
+      "size": "Obsah není prohledávatelný – soubor je větší než 64 MB",
+      "unread": "Obsah nelze prohledávat – soubor se nepodařilo přečíst"
     },
     "table": "Dokumenty",
     "columns": {
@@ -172,16 +171,16 @@
     "searchPlaceholder": "Hledat názvy a obsah…",
     "empty": "Na stránkách, které vidíte, nejsou žádné dokumenty.",
     "noMatch": "Nenalezeny žádné dokumenty",
-    "loadFailed": "Dokumenty se nepodařilo načíst.",
+    "loadFailed": "Dokumenty se nepodařilo načíst",
     "loading": "Načítání dokumentů…",
     "open": "Otevřít {{name}}",
     "newDocument": "Nový dokument",
-    "where": "V",
+    "where": "V:",
     "homeTitle": "Dokumenty",
     "choosePage": "Hledat stránku…",
-    "createFailed": "Dokument se nepodařilo vytvořit.",
-    "pageConflict": "Na této stránce nelze dokument vytvořit.",
-    "pageLocked": "Tato stránka je zamčená, takže v ní nelze vytvořit dokument. Nejprve ji odemkněte v části „Zamčeno“ v horní části stránky.",
+    "createFailed": "Dokument se nepodařilo vytvořit",
+    "pageConflict": "Na této stránce nelze dokument vytvořit",
+    "pageLocked": "Tato stránka je uzamčená, takže v ní nelze vytvořit dokument. Nejprve ji odemkněte pomocí „Uzamčeno“ v horní části stránky.",
     "untitled": {
       "docx": "Dokument bez názvu",
       "xlsx": "Tabulka bez názvu",

@@ -14,7 +14,7 @@
     {
       "goName": "reportWire",
       "tsName": "Report",
-      "about": "What an item someone outside the organization shared is reported for, as\nGoogle's window asks, and whether its owner is blocked too: Leafen's\nresource beside Google's, whose API doesn't have it. Reported, it goes in\nthe reporter's spam.",
+      "about": "What an item someone outside the organization shared is reported for, and\nwhether its owner is blocked too: a resource of Leafen's own, as the Drive API\nhas none. Reported, it goes in the reporter's spam.",
       "fields": [
         { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "\"spam\" | \"intimate\" | \"offensive\" | \"harmful\" | \"illegal\"" },
         { "goName": "Block", "jsonName": "block", "goType": "bool", "tsType": "boolean", "optional": true }

@@ -18,6 +18,13 @@ const (
 	// errorCodeWorkspaceMoveSameServer refuses a code this server made: the
 	// workspace already lives here, so its pages can't come here again.
 	errorCodeWorkspaceMoveSameServer = "LEAFEN_WORKSPACE_MOVE_SAME_SERVER"
+	// errorCodeWorkspaceMoveAlreadyMoved is a workspace asked to move that
+	// moved to another server already (refuseMovedWorkspaceMove).
+	errorCodeWorkspaceMoveAlreadyMoved = "LEAFEN_WORKSPACE_MOVE_ALREADY_MOVED"
+	// errorCodeWorkspaceMoveVersionOlder is a new server of an older version,
+	// whose data couldn't hold what this one sends (errWorkspaceMoveOlder): it
+	// answered, so its owner is told to update it, not to check its address.
+	errorCodeWorkspaceMoveVersionOlder = "LEAFEN_WORKSPACE_MOVE_VERSION_OLDER"
 )
 
 // madeHere reports whether this server made a move code, for one of its own

@@ -230,6 +230,11 @@ func projectPagePersonMentions(
 			}).Execute(); err != nil {
 				return err
 			}
+			if peopleValueInviteeIDShape(userID) {
+				if err := turnInviteesNamedAgain(app, workspaceID, userID); err != nil {
+					return err
+				}
+			}
 			if userID == block.Editor || unreachable {
 				continue
 			}

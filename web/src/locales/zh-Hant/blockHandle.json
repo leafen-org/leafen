@@ -1,70 +1,68 @@
 {
   "buttons": {
     "addBlockBelow": "點擊即可在下方新增區塊，按住 {{key}} 鍵並點擊則在上方新增",
-    "dragHint": "拖曳以移動，點擊以打開選單",
-    "clickHint": "點擊以打開選單",
-    "closeBlockActions": "關閉區塊動作"
+    "dragHint": "拖曳移動，點選開啟選單",
+    "clickHint": "點擊開啟選單"
   },
   "menu": {
     "ariaLabel": "區塊動作",
     "phoneTitle": "動作",
     "insertBelow": "在下方插入",
-    "duplicate": "建立複本",
-    "turnInto": "轉換成",
-    "turnIntoMention": "轉換成提及",
+    "duplicate": "建立副本",
+    "turnInto": "轉換為",
+    "turnIntoMention": "轉換為提及",
     "copyCode": "複製程式碼",
-    "wrapCode": "程式換行",
+    "wrapCode": "程式碼自動換行",
     "codeLanguage": "語言",
-    "formatCode": "格式代碼",
+    "formatCode": "格式化程式碼",
     "copyLinkToBlock": "複製區塊連結",
     "copiedBlockLink": "已將區塊連結複製到剪貼簿",
-    "copyAllLinks": "拷貝全部連結",
-    "moveTo": "移動到",
-    "comment": "評論",
+    "copyAllLinks": "複製所有連結",
+    "moveTo": "移至",
+    "comment": "留言",
     "unsyncSyncedBlock": "取消同步",
     "unsyncAllSyncedBlocks": "全部取消同步",
     "color": "顏色",
     "phoneColorTitle": "區塊顏色",
     "delete": "刪除",
-    "duplicateWithContent": "建立有內容的複本",
-    "duplicateWithoutContent": "建立無內容的複本",
+    "duplicateWithContent": "建立副本（含內容）",
+    "duplicateWithoutContent": "建立副本（不含內容）",
     "listFormat": "清單格式",
     "formatDefault": "預設",
     "bullet": {
-      "disc": "碟形",
-      "circle": "圓形",
-      "square": "正方形"
+      "disc": "實心圓",
+      "circle": "空心圓",
+      "square": "方形"
     },
     "numbered": {
       "numbers": "數字",
       "letters": "字母",
       "roman": "羅馬數字"
     },
-    "quoteSize": "引文大小",
+    "quoteSize": "引用大小",
     "quoteLarge": "大",
     "clickEffect": "點擊效果",
     "clickEffects": {
-      "confetti": "五彩碎紙",
+      "confetti": "彩紙",
       "none": "無"
     },
-    "turnIntoPage": "轉換成頁面",
-    "turnIntoInline": "轉換成行內資料庫",
-    "turnIntoDatabase": "轉換成資料庫",
+    "turnIntoPage": "轉換為頁面",
+    "turnIntoInline": "轉換為內嵌資料庫",
+    "turnIntoDatabase": "轉換為資料庫",
     "searchActions": "搜尋動作…",
-    "textColorNamed": "{{color}}文字",
     "textDirection": "文字方向",
-    "suggestEdits": "編輯建議",
-    "headerRow": "頁首列",
-    "headerColumn": "頁首欄",
-    "fitWidth": "調整至相同寬度",
-    "presentHere": "簡報將從這裡開始",
+    "suggestEdits": "提出編輯建議",
+    "headerRow": "標題列",
+    "headerColumn": "標題欄",
+    "fitWidth": "符合寬度",
+    "presentHere": "從這裡簡報",
     "beta": "測試版",
     "blockCount_other": "{{count}} 個區塊",
     "blockCountView_other": "{{count}} 個區塊 · {{view}}"
   },
   "turnMenu": {
-    "columns": "欄",
-    "pageIn": "頁面"
+    "columns": "分欄",
+    "pageIn": "移入頁面"
   },
   "turnPageIn": {
     "title": "頁面的放置位置",
@@ -73,14 +71,14 @@
   },
   "media": {
     "download": "下載",
-    "viewOriginal": "查看原始內容",
-    "openLink": "打開連結",
-    "copySourceLink": "拷貝原始連結",
+    "viewOriginal": "查看原始檔",
+    "openLink": "開啟連結",
+    "copySourceLink": "複製原始連結",
     "fullScreen": "全螢幕",
-    "addImageLink": "新增圖片連結",
+    "addImageLink": "為圖片新增連結",
     "editImageLink": "編輯圖片連結",
-    "altText": "Alt 文字",
-    "replace": "替換",
+    "altText": "替代文字",
+    "replace": "更換",
     "copyImage": "複製圖片",
     "caption": "說明",
     "moreOptions": "更多選項",
@@ -90,7 +88,7 @@
     "crop": "裁切圖片",
     "fit": "對齊",
     "rename": "重新命名",
-    "openWith": "打開方式",
+    "openWith": "開啟方式",
     "allDocuments": "所有文件"
   },
   "align": {
@@ -100,25 +98,25 @@
     "right": "靠右"
   },
   "altText": {
-    "title": "Alt 文字",
-    "badgeHint": "點擊以查看並編輯替代文字",
-    "windowHelp": "alt 文字會為失明或低視力的人描述圖片，讓他們也能使用頁面。",
-    "windowPlaceholder": "新增 alt 文字",
-    "add": "新增 alt 文字",
+    "title": "替代文字",
+    "badgeHint": "點選即可檢視並編輯替代文字",
+    "windowHelp": "替代文字會為失明或低視力的人描述圖片，讓他們也能使用頁面。",
+    "windowPlaceholder": "新增替代文字",
+    "add": "新增替代文字",
     "addShort": "ALT"
   },
   "footer": {
-    "editedBy": "最後編輯者：{{name}}",
-    "lastEdited": "最後編輯時間",
+    "editedBy": "上次由 {{name}} 編輯",
+    "lastEdited": "上次編輯",
     "via": "透過 {{name}}",
     "counts": "{{wordsText}}, {{charactersText}}",
-    "words_other": "{{count}} 個字",
+    "words_other": "{{count}} 個字詞",
     "characters_other": "{{count}} 個字元",
     "activity": "活動",
     "activityEditor": "編輯者",
     "activityCreator": "建立者",
-    "timeToday": "今天{{time}}",
-    "timeYesterday": "昨天{{time}}"
+    "timeToday": "今天 {{time}}",
+    "timeYesterday": "昨天 {{time}}"
   },
   "colorMenu": {
     "recent": "最近使用",
@@ -130,12 +128,12 @@
     "default": "預設",
     "gray": "灰色",
     "brown": "棕色",
-    "orange": "橙色",
+    "orange": "橘色",
     "yellow": "黃色",
     "green": "綠色",
     "blue": "藍色",
     "purple": "紫色",
-    "pink": "粉色",
+    "pink": "粉紅色",
     "red": "紅色",
     "gray_background": "灰色背景",
     "brown_background": "棕色背景",
@@ -144,7 +142,7 @@
     "green_background": "綠色背景",
     "blue_background": "藍色背景",
     "purple_background": "紫色背景",
-    "pink_background": "粉色背景",
+    "pink_background": "粉紅色背景",
     "red_background": "紅色背景"
   },
   "notifications": {
@@ -152,34 +150,34 @@
     "copiedToClipboard": "已複製到剪貼簿",
     "couldNotCopy": "無法複製",
     "couldNotCopyLink": "無法複製連結",
-    "copiedLinks": "已將連結拷貝到剪貼簿"
+    "copiedLinks": "已複製連結到剪貼簿"
   },
   "turnInline": {
-    "title": "轉換成行內",
+    "title": "轉換為內嵌",
     "links": "連至此頁面的連結仍會指向資料庫。",
-    "shares_other": "僅授予此頁面的 {{count}} 個共用設定會留在舊頁面，不會套用到資料庫。",
+    "shares_other": "僅對此頁面設定的 {{count}} 項分享會留在舊頁面，不會套用到資料庫。",
     "comments_other": "{{count}} 則頁面留言會留在舊頁面。",
-    "confirm": "轉換成行內"
+    "confirm": "轉換為內嵌"
   },
   "pageInPicker": {
-    "label": "頁面",
+    "label": "移入頁面",
     "suggested": "建議",
     "expand": "展開",
-    "collapse": "收起",
+    "collapse": "收合",
     "empty": "找不到頁面",
     "private": "{{name}} 的私人頁面"
   },
   "direction": {
     "auto": "自動偵測",
-    "ltr": "從左到右",
-    "rtl": "從右到左"
+    "ltr": "由左至右",
+    "rtl": "由右至左"
   },
   "crop": {
     "ratio": "長寬比",
-    "free": "自由形狀",
+    "free": "自由比例",
     "circle": "圓形",
     "square": "正方形",
-    "original": "待編輯原圖片",
+    "original": "原始圖片",
     "move": "使用方向鍵移動裁切選取區域",
     "handles": {
       "nw": "使用方向鍵移動左上裁切控點",
@@ -199,27 +197,39 @@
     "title": "資料庫",
     "header": "資料庫 · {{view}}",
     "editIcon": "編輯圖示",
-    "mergeCSV": "與 CSV 合併",
-    "openAsPage": "以頁面打開",
-    "openInNewTab": "在新分頁中打開",
+    "mergeCSV": "合併 CSV",
+    "openAsPage": "以頁面開啟",
+    "openInNewTab": "在新分頁中開啟",
     "copyLink": "複製連結",
     "copiedLink": "已將區塊連結複製到剪貼簿",
     "moveToTrash": "移至垃圾桶",
     "archive": "封存",
-    "openInSidePeek": "以側邊預覽打開",
-    "turnIntoSimpleTable": "轉換成簡單的表格",
-    "simpleTableNeedsFullAccess": "只有具備完整存取權限的人員才能將其變更為簡易表格。",
+    "openInSidePeek": "在側邊預覽中開啟",
+    "turnIntoSimpleTable": "轉換為簡單表格",
+    "simpleTableNeedsFullAccess": "只有具備全部權限的人員才能將其變更為簡易表格。",
     "tableTitleColumn": "標題",
-    "tableColumn": "欄 {{count}}",
+    "tableColumn": "第 {{count}} 欄",
     "tooLargeToTurn": "資料庫過大，無法一次轉換。"
   },
   "tip": {
     "click": "點擊",
     "below": "即可在下方新增",
     "optionClick": "{{key}}+點擊",
-    "optionKey": "選項",
+    "optionKey": "Option",
     "above": "即可在上方新增",
     "drag": "拖曳<note>以移動</note>",
-    "menu": "點擊<note>或按下</note> <kbd>{{key}}</kbd> <note>即可打開選單</note>"
+    "menu": "點擊<note>或按下</note> <kbd>{{key}}</kbd> <note>即可開啟選單</note>"
+  },
+  "textColors": {
+    "default": "預設文字",
+    "gray": "灰色文字",
+    "brown": "棕色文字",
+    "orange": "橘色文字",
+    "yellow": "黃色文字",
+    "green": "綠色文字",
+    "blue": "藍色文字",
+    "purple": "紫色文字",
+    "pink": "粉紅色文字",
+    "red": "紅色文字"
   }
 }

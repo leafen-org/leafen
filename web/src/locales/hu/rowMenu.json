@@ -11,8 +11,6 @@
     "style": "Stílus"
   },
   "aria": {
-    "closeDatabaseRowActions": "Adatbázissor-műveletek bezárása",
-    "closePageActions": "Oldalműveletek bezárása",
     "databaseRowActionsFor": "{{title}} adatbázissor-műveletei",
     "pageActionsFor": "{{title}} oldalműveletei",
     "pageFont": "Oldal betűtípusa"
@@ -28,27 +26,26 @@
     "newTab": "Új lap",
     "openInNewTab": "Megnyitás új lapon",
     "openInSidePeek": "Megnyitás oldalsó előnézetben",
-    "copyLink": "Hivatkozás másolása",
-    "copyAllLinks": "Összes hivatkozás másolása",
+    "copyLink": "Link másolása",
+    "copyAllLinks": "Összes link másolása",
     "duplicate": "Duplikálás",
     "moveTo": "Áthelyezés",
     "moveToTrash": "Áthelyezés a kukába",
     "rename": "Átnevezés",
     "import": "Importálás",
     "mergeCSV": "Egyesítés CSV-vel",
-    "unlockPage": "Oldal feloldása",
+    "unlockPage": "Oldal zárolásának feloldása",
     "lockPage": "Oldal zárolása",
-    "pageHistory": "Verziótörténet",
+    "pageHistory": "Verzióelőzmények",
     "undo": "Visszavonás",
     "archive": "Archiválás",
     "unarchive": "Archiválás visszavonása",
     "export": "Exportálás",
     "duplicateWithContent": "Duplikálás tartalommal",
     "duplicateWithoutContent": "Duplikálás tartalom nélkül",
-    "duplicateToPrivate": "Duplikálás a Privátba",
+    "duplicateToPrivate": "Duplikálás a privát oldalak közé",
     "unlockForMe": "Feloldás számomra",
-    "lockForMeAgain": "Visszazárolás számomra",
-    "suggestEdits": "Szerkesztési javaslatok",
+    "suggestEdits": "Módosítások javasolása",
     "stopSuggesting": "Leállítás",
     "connections": "Kapcsolatok",
     "copyContents": "Oldal tartalmának másolása",
@@ -59,22 +56,22 @@
     "customizeLayout": "Elrendezés testreszabása",
     "presentationMode": "Bemutatás",
     "beta": "Béta",
-    "readLog": "Megtekintési napló",
+    "readLog": "Olvasási napló",
     "send": "Küldés"
   },
   "dimmed": {
     "copyContents": "Teljes hozzáférés nélkül a vendég nem másolhatja az oldal tartalmát.",
     "export": "Teljes hozzáférés nélkül a vendég nem exportálhatja ezt az oldalt.",
-    "copyContentsOff": "A szervezet vagy az oldal csapatmunkaterülete kikapcsolta az exportálást, ezért a tartalma sem másolható.",
+    "copyContentsOff": "Az exportálást a szervezet vagy az oldal csapattere kikapcsolta, ezért a tartalma sem másolható.",
     "exportsOff": "Az exportálást a szervezet vagy az oldal csapattere kikapcsolta.",
     "move": "Az oldal áthelyezéséhez teljes hozzáférés szükséges.",
     "moveAbove": "Az oldal áthelyezéséhez szerkesztési hozzáférés kell a felette lévő oldalhoz.",
-    "trash": "Az oldal kukába helyezéséhez a felette lévő oldal szerkesztési jogosultsága szükséges."
+    "trash": "Az oldal kukába helyezéséhez szerkesztési hozzáférés kell a felette lévő oldalhoz."
   },
   "customize": {
     "pageComments": "Oldalbeszélgetések",
     "tableOfContents": "Tartalomjegyzék",
-    "inlineComments": "Beágyazott megjegyzések",
+    "inlineComments": "Sorközi megjegyzések",
     "inlineDefault": "Alap",
     "inlineMinimal": "Minimális"
   },
@@ -93,13 +90,13 @@
     "cannotEdit": "Ez az oldal korlátozott, ezért nem szerkeszthető."
   },
   "toast": {
-    "subscribedAllComments": "Feliratkozott az összes megjegyzésre",
-    "subscribedRepliesAndMentions": "Feliratkozott a válaszokra és az @említésekre",
-    "copiedLink": "Az oldal hivatkozása a vágólapra másolva",
+    "subscribedAllComments": "Feliratkoztál az összes megjegyzésre",
+    "subscribedRepliesAndMentions": "Feliratkoztál a válaszokra és az @említésekre",
+    "copiedLink": "Az oldal linkje a vágólapra másolva",
     "couldntChangeIcon": "Nem sikerült módosítani az ikont",
     "couldntChangeCover": "Nem sikerült megváltoztatni a borítót",
     "couldntChangePageStyle": "Nem sikerült megváltoztatni az oldal stílusát",
-    "couldntCopyLink": "Nem sikerült másolni a hivatkozást",
+    "couldntCopyLink": "Nem sikerült másolni a linket",
     "couldntUpdateFavorites": "Nem sikerült frissíteni a kedvenceket",
     "couldntDuplicatePage": "Nem sikerült duplikálni az oldalt",
     "cantDuplicateIntoLockedPage": "Nem lehet duplikálni egy zárolt oldalba",
@@ -112,12 +109,12 @@
     "couldntUnarchivePage": "Nem sikerült visszavonni az oldal archiválását",
     "couldntUpdateNotifications": "Nem sikerült frissíteni az értesítéseket",
     "deletedPageForever": "Véglegesen törölve",
-    "legalHoldKeepsPage": "Egy aktív jogi zárolás védi ezt az oldalt, ezért nem törölhető. A zárolás feloldása után törölhető.",
+    "legalHoldKeepsPage": "Egy aktív jogi visszatartás védi ezt az oldalt, ezért nem törölhető. A visszatartás feloldása után törölhető.",
     "couldntDeletePageForever": "Nem sikerült törölni az oldalt",
     "pageGoneMeanwhile": "Ezt az oldalt közben máshol véglegesen törölték, vagy már nem tudod megnyitni.",
     "destinationGoneMeanwhile": "Az az oldal, ahová áthelyezed, közben véglegesen törlődött, vagy már nem tudod megnyitni.",
     "couldntChangePageLock": "Nem sikerült módosítani az oldal zárolását",
-    "couldntChangeLockForMe": "Nem sikerült módosítani az oldal zárolását a te számodra",
+    "couldntChangeLockForMe": "Nem sikerült módosítani az oldal zárolását számodra",
     "copiedContents": "Oldal tartalma másolva",
     "couldntCopyContents": "Nem sikerült másolni az oldal tartalmát",
     "nothingToCopy": "Ezen az oldalon nincs másolható tartalom",
@@ -129,7 +126,7 @@
     "ok": "OK"
   },
   "notify": {
-    "label": "Értesítsen",
+    "label": "Értesítések",
     "allComments": "Minden megjegyzés",
     "repliesAndMentions": "Válaszok és @említések",
     "allUpdates": "Minden frissítés",
@@ -139,34 +136,32 @@
     "allUpdatesHint": "Minden megjegyzés és tulajdonságmódosítás",
     "importantUpdates": "Fontos frissítések",
     "shortImportant": "Fontos",
-    "importantUpdatesHint": "Minden hozzászólás, valamint az állapot, a felelős és a határidő változásai",
+    "importantUpdatesHint": "Minden megjegyzés, valamint az állapot, a felelős és a határidő változásai",
     "loadFailed": "Nem sikerült betölteni"
   },
   "moveConfirm": {
-    "title": "Áthelyezés megerősítése",
     "body": "Ezek az értékek nem vihetők át ide: {{title}}, ezért eltávolítjuk őket:",
-    "confirm": "Áthelyezés mindenképpen",
-    "cancel": "Mégse",
-    "checkFailed": "Nem sikerült ellenőrizni az áthelyezést"
+    "staysGone": "Az áthelyezés visszavonása ezeket nem hozza vissza: {{names}}.",
+    "confirm": "Áthelyezés mindenképpen"
   },
   "moveSearch": "Oldalak és adatbázisok keresése",
   "moveTopLevel": "Munkaterület gyökere",
   "developer": {
     "label": "Fejlesztő",
-    "copyPageId": "Oldal ID másolása",
+    "copyPageId": "Oldalazonosító másolása",
     "toggleBar": "Fejlesztői sáv be-/kikapcsolása",
-    "copiedPageId": "Oldal ID másolva",
-    "couldntCopyPageId": "Nem sikerült másolni az oldal ID-t"
+    "copiedPageId": "Oldalazonosító másolva",
+    "couldntCopyPageId": "Nem sikerült másolni az oldalazonosítót"
   },
   "connections": {
     "empty": "Nincs vendégként telepített alkalmazás. A munkaterület tulajdonosa akkor telepíthet alkalmazást, amikor egy alkalmazás kéri.",
     "appName": "{{name}} (alkalmazás)",
     "loadFailed": "Nem sikerült betölteni a kapcsolatokat",
-    "failed": "Nem sikerült módosítani a kapcsolatot.",
+    "failed": "Nem sikerült módosítani a kapcsolatot",
     "none": "Nincs",
     "search": "Kapcsolatok keresése",
     "manage": "Kapcsolatok kezelése",
-    "fullAccessOnly": "Ide csak teljes hozzáféréssel rendelkező személyek kapcsolhatnak alkalmazásokat.",
+    "fullAccessOnly": "Itt csak teljes hozzáféréssel rendelkező személyek csatlakoztathatnak alkalmazásokat.",
     "fromParent": "Felsőbb oldalon keresztül csatlakoztatva",
     "active": "Aktív kapcsolatok",
     "creator": "Létrehozta: {{name}}",
@@ -176,13 +171,13 @@
     "developerPortal": "Fejlesztői portál",
     "source": "Kapcsolat forrása",
     "capabilities": "Képességek",
-    "disconnect": "Kapcsolat bontása",
+    "disconnect": "Leválasztás",
     "removeTitle": "{{name}} eltávolítása",
-    "removeDetail": "{{name}} le lesz választva erről az oldalról. Folytatod?",
-    "removeConfirm": "Megerősítés",
+    "removeDetail": "{{name}} le lesz választva erről az oldalról.",
+    "removeConfirm": "Leválasztás",
     "added": "{{name}} mostantól eléri ezt az oldalt és az alatta lévő oldalakat.",
     "unlinkInheritedTitle": "Leválasztod a(z) {{name}} kapcsolatot, és megszünteted a szülőoldal megosztásának követését?",
-    "unlinkInheritedDetail": "Ez az oldal többé nem követi a szülőoldal megosztási beállításait, és megtartja a sajátjait. Az adminisztrátor később még visszaállíthatja a szülőoldal beállításait.",
+    "unlinkInheritedDetail": "Ez az oldal többé nem követi a szülőoldal megosztási beállításait, és megtartja a sajátjait. Egy rendszergazda később még visszaállíthatja a szülőoldal beállításait.",
     "unlinkInheritedConfirm": "Leválasztás és öröklés megszüntetése",
     "capability": {
       "read_content": {
@@ -198,8 +193,8 @@
         "no": "Nem frissíthet tartalmat"
       },
       "insert_comments": {
-        "yes": "Megjegyzést szúrhat be",
-        "no": "Nem szúrhat be megjegyzést"
+        "yes": "Megjegyzést írhat",
+        "no": "Nem írhat megjegyzést"
       },
       "read_comments": {
         "yes": "Megjegyzést olvashat",
@@ -211,24 +206,24 @@
     "openBeside": "{{app}} megnyitása az oldal mellett"
   },
   "trashDatabase": {
-    "title": "Áthelyezi az adatbázist a kukába?",
+    "title": "Áthelyezed az adatbázist a kukába?",
     "detail": "Minden oldal a kukába kerül",
-    "detailSources_one": "Az adatbázis {{count}} adatforrása a benne lévő összes oldallal együtt a kukába kerül.",
-    "detailSources_other": "Az adatbázis {{count}} adatforrása a bennük lévő összes oldallal együtt a kukába kerül.",
+    "detailSources_one": "Az adatbázis {{count}} adatforrása a benne lévő összes oldallal együtt a kukába kerül",
+    "detailSources_other": "Az adatbázis {{count}} adatforrása a bennük lévő összes oldallal együtt a kukába kerül",
     "restore": "Visszaállítás",
-    "sprintsTitle": "Törli a(z) {{name}} elemet?",
-    "sprintsDetail": "A {{name}} sprintek csatlakoztatva vannak. Ha itt hagyja őket, a szétválás után problémák adódhatnak.",
+    "sprintsTitle": "Törlöd: {{name}}?",
+    "sprintsDetail": "„{{name}}” sprintjei ehhez kapcsolódnak. Ha itt hagyod őket, a szétválás után problémák adódhatnak.",
     "sprintsAlone": "Csak {{name}} törlése",
-    "sprintsBoth": "{{name}} sprintek törlése is"
+    "sprintsBoth": "{{name}} és sprintjeinek törlése"
   },
   "trashRows": {
-    "titleOne": "Áthelyezed ezt az elemet a Kukába?",
-    "titleMany": "Áthelyezed ezeket az elemeket a Kukába?",
-    "detailOne_one": "A hozzá tartozó {{count}} alelem is a Kukába kerül",
-    "detailOne_other": "A hozzá tartozó {{count}} alelem is a Kukába kerül",
-    "detailMany_one": "A hozzájuk tartozó {{count}} alelem is a Kukába kerül",
-    "detailMany_other": "A hozzájuk tartozó {{count}} alelem is a Kukába kerül",
-    "detailUncounted": "A hozzá tartozó alelemek is a Kukába kerülnek"
+    "titleOne": "Áthelyezed ezt az elemet a kukába?",
+    "titleMany": "Áthelyezed ezeket az elemeket a kukába?",
+    "detailOne_one": "A hozzá tartozó {{count}} alelem is a kukába kerül",
+    "detailOne_other": "A hozzá tartozó {{count}} alelem is a kukába kerül",
+    "detailMany_one": "A hozzájuk tartozó {{count}} alelem is a kukába kerül",
+    "detailMany_other": "A hozzájuk tartozó {{count}} alelem is a kukába kerül",
+    "detailUncounted": "A hozzá tartozó alelemek is a kukába kerülnek"
   },
   "phone": {
     "page": "Oldal",

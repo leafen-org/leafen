@@ -56,7 +56,7 @@ func newReplicaStore(databases []*litestream.DB, logger *slog.Logger) *litestrea
 // carries the server's log named by that file: without one, what Litestream
 // notes goes to the process's default output, past the server's log. Why a
 // restore failed comes back as its error, which the restore itself notes.
-func readingReplica(app core.App, client *replicaStoreClient, name string) *litestream.Replica {
+func readingReplica(app core.App, client litestream.ReplicaClient, name string) *litestream.Replica {
 	carrier := litestream.NewDB(filepath.Join(leafenTempDir(app.DataDir()), "replica-reading.db"))
 	carrier.SetLogger(replicaLogger(app).With(litestream.LogKeyDB, name))
 	return litestream.NewReplicaWithClient(carrier, client)

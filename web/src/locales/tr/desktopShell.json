@@ -8,7 +8,7 @@
       "checkForUpdates": "Güncellemeleri Kontrol Et…",
       "downloadingUpdate": "Güncelleme İndiriliyor (%{{percent}})",
       "services": "Servisler",
-      "hide": "Leafen'ı Gizle",
+      "hide": "Leafen'i Gizle",
       "hideOthers": "Diğerlerini Gizle",
       "showAll": "Tümünü Göster",
       "quit": "Çık"
@@ -19,8 +19,8 @@
       "reopenTab": "Kapatılan Sekmeyi Yeniden Aç",
       "closeTab": "Sekmeyi Kapat",
       "closeWindow": "Pencereyi Kapat",
-      "switchService": "Hizmet değiştir",
-      "openOnWeb": "Web'de aç",
+      "switchService": "Hizmet Değiştir",
+      "openOnWeb": "Web'de Aç",
       "print": "Yazdır…"
     },
     "edit": {
@@ -72,7 +72,7 @@
     }
   },
   "update": {
-    "noConnection": "Güncelleme sunucusuna ulaşılamadı. İnternet bağlantınızı denetleyip biraz sonra yeniden deneyin.",
+    "noConnection": "Güncelleme sunucusuna ulaşılamadı. İnternet bağlantınızı denetleyip biraz sonra tekrar deneyin.",
     "checkFailed": "Yeni sürüm kontrol edilemedi. Güncelleme sunucusu bu uygulamanın kullanabileceği bir yanıt göndermedi. Biraz sonra tekrar deneyin.",
     "latest": "Kullandığınız Leafen en yeni sürüm.",
     "downloading": "Arka planda daha yeni bir Leafen sürümü indiriliyor. Hazır olduğunda uygulama menüsü yeni sürümle yeniden başlatmayı önerir.",
@@ -80,7 +80,7 @@
     "insideZip": "Zip dosyasının içinden açılan Leafen kendini güncelleyemez. Zip dosyasını çıkarın, ardından Leafen'i çıkarılan klasörden açın.",
     "folderLocked": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni sürümü indirin ve Uygulamalar klasöründeki Leafen'i onunla değiştirin.",
     "folderLockedWindows": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni zip dosyasını indirin ve klasörünü Leafen'in klasörünün yerine koyun.",
-    "byHand": "Daha yeni bir Leafen çıktı. İndirme sayfasından indirip yükleyin.",
+    "byHand": "Daha yeni bir Leafen çıktı. İndirme sayfasından indirip kurun.",
     "openDownload": "İndirme sayfasını aç"
   },
   "tray": {
@@ -88,10 +88,10 @@
     "open": "Leafen'i Aç",
     "toggleCommandSearch": "Komut Aramayı Aç/Kapat",
     "changeCommandSearchKey": "Komut Arama Kısayolunu Değiştir",
-    "menuBarIcon": "Leafen'ı menü çubuğunda göster",
-    "quit": "Leafen'dan Çık",
-    "launch": "Başlangıç Ayarları",
-    "openAtLogin": "Oturum açılışında Leafen'ı aç",
+    "menuBarIcon": "Leafen'i menü çubuğunda göster",
+    "quit": "Leafen'den Çık",
+    "launch": "Başlangıç Tercihleri",
+    "openAtLogin": "Oturum Açıldığında Leafen'i Aç",
     "quickSearch": "Hızlı Aramayı Etkinleştir",
     "keepInBackground": "Arka Planda Çalıştır",
     "showImmediately": "Hemen Göster"
@@ -110,13 +110,13 @@
     "openLinkInBrowser": "Bağlantıyı tarayıcıda aç",
     "copyEmail": "E-posta adresini kopyala",
     "copyLink": "Bağlantıyı kopyala",
-    "copyImage": "Resmi kopyala",
-    "copyImageAddress": "Resim adresini kopyala",
+    "copyImage": "Görseli kopyala",
+    "copyImageAddress": "Görsel adresini kopyala",
     "lookUp": "“{{text}}” öğesini sözlükte ara",
     "searchWithGoogle": "Google'da ara"
   },
   "panel": {
-    "imageFiles": "Resim Dosyaları",
+    "imageFiles": "Görsel Dosyaları",
     "audioFiles": "Ses Dosyaları",
     "videoFiles": "Video Dosyaları",
     "customFiles": "Özel Dosyalar",
@@ -132,12 +132,17 @@
     "useMicrophone": "{{site}} sitesinin mikrofonunuzu kullanmasına izin verilsin mi?",
     "useCameraAndMicrophone": "{{site}} sitesinin kameranızı ve mikrofonunuzu kullanmasına izin verilsin mi?",
     "shareScreen": "{{site}} sitesinin ekranınızı paylaşmasına izin verilsin mi?",
+    "useLocation": "{{site}} sitesinin konumunuzu kullanmasına izin verilsin mi?",
     "allow": "İzin ver",
-    "dontAllow": "İzin verme"
+    "dontAllow": "İzin verme",
+    "notOnWebYet": "Bu henüz web'de açılamıyor",
+    "notOnWebYetWhy": "Sunucu, bu sekmede değiştirdiğiniz her şeyi aldığında açılabilir. Biraz sonra tekrar deneyin.",
+    "tryAgain": "Tekrar dene",
+    "cancel": "İptal"
   },
   "fatal": {
     "windowFailed": "Leafen penceresini açamadı: {{error}}",
-    "webviewMissing": "Leafen penceresini açmak için Microsoft Edge WebView2 Çalışma Zamanı gerekiyor. Sunulan sayfayı açmak için Tamam'ı seçin, yükleyin ve Leafen'i yeniden açın.",
+    "webviewMissing": "Leafen penceresini açmak için Microsoft Edge WebView2 Çalışma Zamanı gerekiyor. Bunu sunan sayfayı açmak için Tamam'ı seçin, kurun ve Leafen'i yeniden açın.",
     "sandboxTitle": "Leafen burada penceresini açamıyor",
     "sandboxWhy": "Leafen penceresi, gömdüğünüz siteler ve başkalarının yaptığı uygulamalar gibi web sayfalarını gösterir. Bu sayfaları dosyalarınızdan uzak tutmak için korumalı alanda tutar. Bu bilgisayar Leafen'in bu korumalı alanı oluşturmasına izin vermediğinden Leafen açılmadı.",
     "sandboxDeb": "Bunun yerine indirme sayfasından .deb paketini kurun. Korumalı alanı o kurar. Leafen verileriniz olduğu gibi kalır.",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen konumunuzu yalnızca bir yer için “Mevcut konum”u seçtiğinizde kullanır.",
     "camera": "Leafen kamerayı yalnızca bir sunucunun QR kodunu taramayı seçtiğinizde kullanır.",
-    "microphone": "Leafen, mikrofonu yalnızca kullandığınız ekran bunu istediğinde kullanır; örneğin mesajlaşma uygulamasındaki bir klip veya toplu görüşme ya da ses kaydeden bir uygulama.",
-    "computerCamera": "Leafen, kamerayı yalnızca kullandığınız ekran bunu istediğinde kullanır; örneğin mesajlaşma uygulamasındaki bir video klip veya toplu görüşme ya da kamerayı kullanan bir uygulama."
+    "microphone": "Leafen, mikrofonu yalnızca kullandığınız ekran bunu istediğinde kullanır; örneğin mesajlaşma uygulamasındaki bir klip veya görüşme ya da ses kaydeden bir uygulama.",
+    "computerCamera": "Leafen, kamerayı yalnızca kullandığınız ekran bunu istediğinde kullanır; örneğin mesajlaşma uygulamasındaki bir video klip veya görüşme ya da kamerayı kullanan bir uygulama."
   },
   "phonePush": {
     "newNotice": "Yeni bildirim"

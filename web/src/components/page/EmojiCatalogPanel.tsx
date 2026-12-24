@@ -11,11 +11,11 @@ import { useOverlayLayer } from "@/lib/overlayLayer";
 import { GridCellTip, IconTipButton } from "@/components/IconTipButton";
 import { GROUP_BAR_TIP } from "@/lib/tipPlacement";
 import { foldNfcText } from "@/shared/database/natural-order.mjs";
-import { loadEmojiCatalog, loadedEmojiCatalog } from "./emojiCatalogLoad";
+import { loadEmojiCatalog, loadedEmojiCatalog } from "../../../../shared-web/src/emojiCatalogLoad";
 import {
   EMOJI_GROUPS, SKIN_TONE_STORAGE_KEY, emojiMatchRank, emojiName, emojiSearchText, emojiSections, skinToneFrom,
   type EmojiCatalog, type EmojiSection, type EmojiSectionKey,
-} from "./emojiCatalogModel";
+} from "../../../../shared-web/src/emojiCatalogModel";
 import { emojiUseBonus, frequentEmojis, readEmojiUse, recordEmojiUse } from "./emojiUse";
 import { CustomEmojiImage } from "./CustomEmojiImage";
 import { useWorkspaceCustomEmojis } from "./useWorkspaceCustomEmojis";

@@ -56,9 +56,9 @@
     "duplicated": "Tímový priestor bol duplikovaný"
   },
   "error": {
-    "load": "Nepodarilo sa načítať podrobnosti tímového priestoru.",
+    "load": "Nepodarilo sa načítať podrobnosti tímového priestoru",
     "action": "Nepodarilo sa dokončiť túto akciu s tímovým priestorom.",
-    "membershipRequest": "Nepodarilo sa požiadať o členstvo.",
+    "membershipRequest": "Nepodarilo sa požiadať o členstvo",
     "privateDefault": "Súkromný tímový priestor nemôže byť predvoleným tímovým priestorom, ktorý zahŕňa všetkých členov.",
     "defaultMember": "Všetci v pracovnom priestore patria do predvoleného tímového priestoru, preto z neho nikoho nemožno odstrániť.",
     "lastOwner": "Tímový priestor musí mať aspoň jedného vlastníka. Najprv niekoho iného nastavte ako vlastníka.",
@@ -84,7 +84,7 @@
     "memberRoleDescription": "Otvára stránky tímového priestoru, ale nemôže meniť jeho nastavenia.",
     "remove": "Odstrániť",
     "removeDefault": "Členov nemožno odstrániť z predvoleného tímového priestoru.",
-    "demoteOnlyOwner": "Aby ste mohli prejsť na člena, najprv urobte niekoho iného vlastníkom.",
+    "demoteOnlyOwner": "Skôr než sa z vlastníka stanete členom, urobte vlastníkom niekoho iného",
     "pageRole": "Prístup k stránkam",
     "pageRoleTip": "Určuje, čo môže táto osoba robiť na každej stránke tímového priestoru.",
     "pageRoleMenu": "Prístup k stránkam",
@@ -117,7 +117,7 @@
     "skip": "Preskočiť",
     "copyLink": "Kopírovať pozývací odkaz",
     "linkCopied": "Odkaz bol skopírovaný do schránky",
-    "linkCopyFailed": "Nepodarilo sa skopírovať odkaz na pozvánku"
+    "linkCopyFailed": "Nepodarilo sa skopírovať pozývací odkaz"
   },
   "sidebarAddMembers": "Pridať členov",
   "sidebarSettings": "Nastavenia tímového priestoru",
@@ -130,14 +130,14 @@
   "sidebarBecomeOwner": "Stať sa vlastníkom",
   "privileged": {
     "title": "Ide o privilegovanú akciu",
-    "becomeOwner": "Ak sa stanete vlastníkom tímového priestoru, ide o privilegovanú akciu, ktorá sa zapíše do auditného denníka pracovného priestoru.",
-    "join": "Ak sa takto pripojíte k súkromnému alebo uzavretému tímovému priestoru, ide o privilegovanú akciu, ktorá sa zapíše do auditného denníka pracovného priestoru.",
+    "becomeOwner": "Stať sa vlastníkom tímového priestoru je privilegovaná akcia a zapíše sa do protokolu auditu pracovného priestoru.",
+    "join": "Pripojiť sa takto k súkromnému alebo uzavretému tímovému priestoru je privilegovaná akcia a zapíše sa do protokolu auditu pracovného priestoru.",
     "continue": "Pokračovať aj tak"
   },
   "settingsTabs": {
     "settings": "Nastavenia",
     "members": "Členovia",
-    "security": "Bezpečnosť"
+    "security": "Zabezpečenie"
   },
   "head": {
     "memberCount_one": "{{count}} člen",
@@ -160,10 +160,10 @@
     "open": "Otvorený",
     "openDescription": "Ktokoľvek môže tento tímový priestor vidieť a pripojiť sa k nemu",
     "closed": "Uzavretý",
-    "closedDescription": "Ktokoľvek ho môže nájsť, ale na pripojenie treba pozvanie",
+    "closedDescription": "Ktokoľvek ho môže nájsť, ale na pripojenie treba pozvánku",
     "private": "Súkromný",
     "privateDescription": "Skrytý pre všetkých okrem členov",
-    "onlyDefaultLocked": "Oprávnenia tímového priestoru sa dajú zmeniť, keď bude predvolený aj ďalší tímový priestor",
+    "onlyDefaultLocked": "Povolenia tímového priestoru sa dajú zmeniť, keď bude predvolený aj ďalší tímový priestor",
     "notAdminLocked": "Toto nastavenie môžu meniť len správcovia pracovného priestoru"
   },
   "securityChange": {
@@ -173,12 +173,12 @@
     "privateTitle": "Nastaviť {{name}} ako súkromný?",
     "defaultDescription": "Všetci súčasní aj budúci členovia pracovného priestoru sa automaticky pridajú do tohto tímového priestoru.",
     "openDescription": "Ktokoľvek z členov pracovného priestoru môže otvoriť tento tímový priestor a všetko v ňom.",
-    "closedDescription": "Ľudia môžu tímový priestor stále nájsť, ale pridajú sa len na pozvanie.",
+    "closedDescription": "Ľudia môžu tímový priestor stále nájsť, ale pripoja sa len s pozvánkou.",
     "privateDescription": "Tímový priestor a všetko v ňom je skryté pred nečlenmi.",
     "noLongerDefault": "{{name}} už tiež nebude predvoleným tímovým priestorom, takže členovia pracovného priestoru doň nebudú pridávaní automaticky.",
     "ownersOnlyCreateTitle": "Povoliť vytváranie tímových priestorov len vlastníkom pracovného priestoru?",
     "everyoneCreateTitle": "Povoliť vytváranie tímových priestorov všetkým členom pracovného priestoru?",
-    "confirm": "Potvrdiť"
+    "confirm": "Zmeniť"
   },
   "pageRoleRaise": "Zvýšením prístupu členov sa zruší samostatný prístup tým členom, ktorých sa zvýšenie dotkne. Pokračovať?",
   "roleRows": {
@@ -194,11 +194,11 @@
     "editDescription": "Upravovať, navrhovať a komentovať",
     "comment": "Môže komentovať",
     "commentDescription": "Navrhovať a komentovať",
-    "view": "Môže zobraziť",
+    "view": "Môže zobrazovať",
     "none": "Bez prístupu"
   },
   "manageSection": {
-    "title": "Spravovať tímový priestor",
+    "title": "Správa tímového priestoru",
     "leave": "Opustiť tímový priestor",
     "leaveDescription": "Odstráni tímový priestor z vášho bočného panela",
     "leaveTip": "Kliknutím opustíte tímový priestor",
@@ -223,20 +223,20 @@
     "title": "Zabezpečenie tímového priestoru",
     "invite": "Kto môže pozývať alebo odstraňovať členov tímového priestoru",
     "sidebar": "Kto môže upravovať bočný panel tímového priestoru",
-    "sidebarDescription": "Pridávanie, odstraňovanie alebo zmena poradia stránok v bočnom paneli",
+    "sidebarDescription": "Pridať, odstrániť alebo zmeniť poradie stránok v bočnom paneli",
     "ownersOnly": "Iba vlastníci tímového priestoru",
     "everyMember": "Ktorýkoľvek člen tímového priestoru",
     "inviteLink": "Pozývací odkaz",
-    "inviteLinkDescription": "Odkaz na pozvanie sa zobrazuje len ľuďom, ktorí môžu pozývať členov",
-    "pageSecurity": "Zabezpečenie stránok",
-    "disablePublishing": "Vypnúť publikovanie webov, formulárov a verejných odkazov",
-    "disablePublishingDescription": "Členovia nemôžu publikovať stránky tohto tímového priestoru na webe.",
-    "disableGuests": "Vypnúť hostí",
+    "inviteLinkDescription": "Pozývací odkaz sa zobrazuje len ľuďom, ktorí môžu pozývať členov",
+    "pageSecurity": "Zabezpečenie stránky",
+    "disablePublishing": "Zakázať zverejňovanie webov, formulárov a verejných odkazov",
+    "disablePublishingDescription": "Členovia nemôžu zverejňovať stránky tohto tímového priestoru na webe.",
+    "disableGuests": "Zakázať hostí",
     "disableGuestsDescription": "Stránky tohto tímového priestoru sa nedajú zdieľať s ľuďmi mimo pracovného priestoru.",
-    "disableExport": "Vypnúť export stránok",
+    "disableExport": "Zakázať export stránok",
     "disableExportDescription": "Členovia nemôžu exportovať stránky tohto tímového priestoru.",
-    "inviteLinkLoadFailed": "Odkaz na pozvanie sa nepodarilo načítať.",
-    "inviteLinkChangeFailed": "Odkaz na pozvanie sa nepodarilo zmeniť. Skúste to znova."
+    "inviteLinkLoadFailed": "Pozývací odkaz sa nepodarilo načítať.",
+    "inviteLinkChangeFailed": "Pozývací odkaz sa nepodarilo zmeniť. Skúste to znova."
   },
   "archiveConfirm": {
     "title": "Archivovať tento tímový priestor?",
@@ -247,23 +247,23 @@
   },
   "sidebarDuplicate": "Duplikovať tímový priestor",
   "sidebarDuplicateDescription": "Skopíruje len povolenia a nastavenia – bez stránok a členov",
-  "sidebarDuplicateDefault": "Predvolený tímový priestor nie je možné duplikovať.",
-  "sidebarLeaveDefault": "Z predvoleného tímového priestoru nie je možné odísť.",
+  "sidebarDuplicateDefault": "Predvolený tímový priestor nie je možné duplikovať",
+  "sidebarLeaveDefault": "Z predvoleného tímového priestoru nie je možné odísť",
   "createPanel": {
     "title": "Vytvoriť tímový priestor",
     "subtitle": "Tímový priestor spája stránky, členov a povolenia jedného tímu",
     "iconAndName": "Ikona a názov",
     "namePlaceholder": "napr. Vývoj",
     "descriptionPlaceholder": "Popíšte, na čo tím tento priestor používa",
-    "security": "Bezpečnosť",
+    "security": "Zabezpečenie",
     "submit": "Vytvoriť tímový priestor",
     "fromGroup": {
       "access": "Prístup k pracovnému priestoru",
-      "role": "Rola v skupine",
+      "role": "Rola skupiny",
       "member": "Člen",
-      "memberDescription": "Členovia skupiny majú prístup k tímovému priestoru.",
+      "memberDescription": "Členovia skupiny majú prístup k tímovému priestoru",
       "owner": "Vlastník",
-      "ownerDescription": "Členovia skupiny môžu spravovať tímový priestor.",
+      "ownerDescription": "Členovia skupiny môžu spravovať tímový priestor",
       "submit": "Vytvoriť tímový priestor"
     }
   }

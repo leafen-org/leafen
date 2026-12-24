@@ -1,0 +1,99 @@
+diff --git a/locales/ko/common.tsv b/locales/ko/common.tsv
+index 372dc5e..f9fe70e 100644
+--- a/locales/ko/common.tsv
++++ b/locales/ko/common.tsv
+@@ -1324,3 +1324,94 @@ theme	Appearance	외관
+ @plural	{n} year ago|{n} years ago	{n}년 전
+ @plural	{n} min ago|{n} min ago	{n}분 전
+ @plural	{n} h ago|{n} h ago	{n}시간 전
++# Leafen: the shared font picker's words (craft-libs font-manager, ids fontPicker.*), which this
++# catalog had no rows for: the Font window's font boxes said Loading fonts… and the rest in English.
++@id	fontPicker.search	글꼴 검색 및 선택
++@id	fontPicker.collapseClasses	분류와 태그 목록 접기
++@id	fontPicker.variableTip	가변 글꼴 보기
++@id	fontPicker.recent	최근
++@id	fontPicker.recentlyUsed	최근 사용한 글꼴
++@id	fontPicker.allFonts	모든 글꼴
++@id	fontPicker.favorites	즐겨찾는 글꼴 보기
++@id	fontPicker.similar	비슷한 글꼴 보기
++@id	fontPicker.variable	가변 글꼴 보기
++@id	fontPicker.classes	분류로 거르기
++@id	fontPicker.allClasses	모든 분류
++@id	fontPicker.clearAll	모두 지우기
++@id	fontPicker.filtering	거르는 중: {filters}
++@id	fontPicker.filteringVariable	가변 글꼴
++@id	fontPicker.filteringFavorites	즐겨찾기
++@id	fontPicker.filteringSimilar	비슷한 글꼴
++@id	fontPicker.sample	보기
++@id	fontPicker.previewOf	글꼴 미리 보기: {family}
++@id	fontPicker.noMatch	찾은 것이 없습니다.
++@id	fontPicker.favorite	{row} 즐겨찾기
++@id	fontPicker.list	글꼴
++@id	fontPicker.hideClasses	글꼴 분류 숨기기
++@id	fontPicker.showClasses	글꼴 분류 보기
++@id	fontPicker.noSimilar	비슷한 글꼴 없음: 지금 글꼴은 어떻게 생겼는지 알려 주지 않습니다.
++@id	fontPicker.noFavorites	아직 즐겨찾는 글꼴이 없습니다. 글꼴 옆의 별을 누르면 더해집니다.
++@id	fontPicker.noMatchFilters	찾은 것이 없습니다.
++@id	fontPicker.informationLoading	글꼴 정보를 불러오는 중입니다.
++@id	fontPicker.listReady	글꼴 목록이 준비되었습니다.
++@id	fontPicker.classSerif	세리프
++@id	fontPicker.classSlabSerif	슬랩 세리프
++@id	fontPicker.classSansSerif	산세리프
++@id	fontPicker.classScript	필기체
++@id	fontPicker.classMonospace	고정폭
++@id	fontPicker.classHandwritten	손글씨
++@id	fontPicker.classBlackletter	블랙레터
++@id	fontPicker.classDecorative	장식체
++@id	fontPicker.showStyles	스타일 보기
++@id	fontPicker.hideStyles	스타일 숨기기
++@id	fontPicker.formatOpenType	OpenType
++@id	fontPicker.formatTrueType	TrueType
++@id	fontPicker.formatVariable	가변
++@id	fontPicker.served	설치되지 않음
++@id	fontPicker.allScripts	모든 문자
++@id	fontPicker.scriptFilter	문자
++@id	fontPicker.scriptLatin	라틴 문자
++@id	fontPicker.scriptEastAsian	동아시아 문자
++@id	fontPicker.scriptJapanese	일본어
++@id	fontPicker.scriptThai	타이 문자
++@id	fontPicker.scriptDevanagari	데바나가리 문자
++@id	fontPicker.scriptBengali	벵골 문자
++@id	fontPicker.scriptGurmukhi	구르무키 문자
++@id	fontPicker.scriptGujarati	구자라트 문자
++@id	fontPicker.scriptOdia	오리야 문자
++@id	fontPicker.scriptTamil	타밀 문자
++@id	fontPicker.scriptTelugu	텔루구 문자
++@id	fontPicker.scriptKannada	칸나다 문자
++@id	fontPicker.scriptMalayalam	말라얄람 문자
++@id	fontPicker.anyKind	모든 종류
++@id	fontPicker.fontTechnology	글꼴 기술
++@id	fontPicker.previewSize	글꼴 미리 보기 크기
++@id	fontPicker.previewSmall	작게
++@id	fontPicker.previewMedium	보통
++@id	fontPicker.previewLarge	크게
++@id	fontPicker.sampleText	보기 글
++@id	fontPicker.appearance	모양
++@id	fontPicker.anyProperty	전부
++@id	fontPicker.weight	굵기
++@id	fontPicker.weightLight	가늘게
++@id	fontPicker.weightRegular	보통
++@id	fontPicker.weightHeavy	굵게
++@id	fontPicker.width	너비
++@id	fontPicker.widthNarrow	좁게
++@id	fontPicker.widthNormal	보통
++@id	fontPicker.widthWide	넓게
++@id	fontPicker.height	높이
++@id	fontPicker.contrast	대비
++@id	fontPicker.gradeLow	낮음
++@id	fontPicker.gradeMedium	보통
++@id	fontPicker.gradeHigh	높음
++@id	fontPicker.case	대소문자
++@id	fontPicker.caseStandard	표준
++@id	fontPicker.caseCapsOnly	대문자만
++@id	fontPicker.figures	숫자
++@id	fontPicker.figuresLining	라이닝
++@id	fontPicker.figuresOldstyle	올드스타일
++@id	fontPicker.similarTo	≈ {family}
++@id	fontPicker.clearSimilar	비슷한 글꼴 지우기
++@id	fontPicker.showSimilar	{row}와(과) 비슷한 글꼴 보기
++@id	fontPicker.loading	글꼴 불러오는 중…

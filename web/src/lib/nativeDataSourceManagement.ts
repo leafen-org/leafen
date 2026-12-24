@@ -9,6 +9,8 @@ import { isDashboardWidget } from "@/lib/dashboardLayout";
 import { configKeepingTitle, newViewTitleConfig } from "@/lib/databaseTitleSetting";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { newViewDefaults, switchedTableColumns } from "@/components/database/viewLayoutDefaults";
+import { databaseMadeWith } from "@/lib/databaseMadeWith";
+import { databaseTakesLinkedSources, sourceHistoryAfter } from "@/lib/databaseSourceHistory";
 
 // A database block lists the sources it owns first and the sources it links
 // from other databases after them. These helpers rewrite that membership the
@@ -92,9 +94,9 @@ export function databaseSourceInTrash(block: GraphBlock, source: { id: string; s
  * (`databaseTitle`), which its one source shares (the server keeps the two
  * one value, full_page_database_name.go).
  */
-export function databaseBlockSourceName(block: GraphBlock, source: { title: string }, databaseTitle?: string) {
+export function databaseBlockSourceName(block: GraphBlock, source: { title: string; titleSpans?: readonly unknown[] }, databaseTitle?: string) {
   const sources = databaseNamingSourceIds(block).length;
-  return (sources < 2 && databaseTitle?.trim()) || dataSourceDisplayTitle(source.title, sources);
+  return (sources < 2 && databaseTitle?.trim()) || dataSourceDisplayTitle(source, sources);
 }
 
 /**
@@ -150,15 +152,23 @@ export function databaseLinksSource(block: GraphBlock, dataSourceId: string) {
   return databaseBlockMembers(block).linked.some((member) => member.dataSourceId === dataSourceId);
 }
 
+/** Whether the database takes a new view of the source: of its own always, of another's while it takes any (databaseSourceHistory.ts). */
+export function databaseTakesViewOf(block: GraphBlock, dataSourceId: string) {
+  const members = databaseBlockMembers(block);
+  return members.own.includes(dataSourceId) || databaseTakesLinkedSources(block, members);
+}
+
 // A database left without own sources becomes a linked database of its first
-// linked member, as on the server.
+// linked member, and keeps which kinds of source it held, as on the server.
 export function withDatabaseBlockMembers(
   block: GraphBlock, own: readonly string[], linked: readonly DatabaseLinkedMember[], viewId?: string,
 ): GraphBlock {
   const content: Record<string, unknown> = { ...block.content };
-  for (const key of ["dataSourceId", "additionalDataSourceIds", "linkedDatabaseSource", "sourceContainerId", "linkedMembers"]) {
+  for (const key of ["dataSourceId", "additionalDataSourceIds", "linkedDatabaseSource", "sourceContainerId", "linkedMembers", "sourceHistory"]) {
     delete content[key];
   }
+  const history = sourceHistoryAfter(block, databaseBlockMembers(block), { own, linked });
+  if (history) content.sourceHistory = history;
   let remaining = [...linked];
   if (own.length) {
     content.dataSourceId = own[0];
@@ -249,7 +259,8 @@ export function linkDataSourceOperations(
  * its "새 보기", becoming a linked view of the chosen source in place, as the
  * start panel links it: the same block, so one opened alone or in a side
  * peek stays where it is, with a new view that then asks which of the source's views to
- * take. Its own empty sources and the views it owned go. The layout it was
+ * take. Its own empty sources and the views it owned go, the server keeping
+ * a source that holds more than it was made with (databaseMadeWith). The layout it was
  * made in stays, with the settings no property names: "/캘린더 보기" asks in
  * "새 보기" as a calendar ("+ 새 캘린더 보기"), and a chart ("/세로 막대
  * 차트", "/도넛 차트") stays that chart, named as it was, asking nothing —
@@ -276,7 +287,8 @@ export function linkSourceInPlaceOperations(
     { kind: "upsertView", view },
     {
       kind: "upsertBlock",
-      block: blockInPlace(withDatabaseBlockMembers(block, [], [{ dataSourceId: candidate.dataSourceId, sourceContainerId: candidate.id }], view.id)),
+      block: { ...blockInPlace(withDatabaseBlockMembers(block, [], [{ dataSourceId: candidate.dataSourceId, sourceContainerId: candidate.id }], view.id)),
+        madeWith: databaseMadeWith(own) },
     },
     ...graph.views.filter((owned) => owned.containerId === block.id)
       .map(({ id }): GraphOperation => ({ kind: "deleteView", viewDeletion: { id } })),
@@ -319,7 +331,8 @@ export function linkViewInPlaceOperations(
   return [
     { kind: "upsertView", view: { ...onCandidate(view, configKeepingTitle(view, linkedStarterViewConfig(candidate, view.type))), name: "" } },
     ...waiting.map((other): GraphOperation => ({ kind: "upsertView", view: onCandidate(other, { ...sourceFreeViewConfig(other), linkPending: true }) })),
-    { kind: "upsertBlock", block: blockInPlace(withDatabaseBlockMembers(block, keepsOwn ? own : [], members, view.id)) },
+    { kind: "upsertBlock", block: { ...blockInPlace(withDatabaseBlockMembers(block, keepsOwn ? own : [], members, view.id)),
+      ...(keepsOwn || !own.length ? {} : { madeWith: [...databaseMadeWith(own), view.id, ...waiting.map(({ id }) => id)] }) } },
     ...(keepsOwn ? [] : own.map((id): GraphOperation => ({ kind: "deleteDataSource", dataSourceDeletion: { id } }))),
   ];
 }
@@ -378,7 +391,7 @@ export function switchViewDataSourceOperations(
 /**
  * A view takes after one of its source's views in that source's own
  * database — layout, name and settings (viewTakenAfter) — as a new view does
- * from "〈소스〉의 조회수".
+ * from "〈소스〉의 보기".
  */
 export function adoptSourceViewOperations(graph: ContentGraph, viewId: string, saved: GraphView): GraphOperation[] | null {
   const view = graph.views.find(({ id }) => id === viewId);

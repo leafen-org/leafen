@@ -53,7 +53,7 @@
 }
 
 .modeButton[aria-pressed="true"] {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   box-shadow: none;
   color: var(--accent-blue-text);
 }
@@ -538,7 +538,7 @@ button.title[aria-expanded="true"] {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--icon-secondary);
 }
 
@@ -605,12 +605,12 @@ button.title[aria-expanded="true"] {
 }
 .rowInsert:hover .rowInsertLine,
 .rowInsert:focus-visible .rowInsertLine {
-  background: color-mix(in srgb, var(--accent-blue) 18%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 18%, transparent);
 }
 .rowInsert:hover .rowInsertPlus,
 .rowInsert:focus-visible .rowInsertPlus {
   opacity: 1;
-  background: color-mix(in srgb, var(--accent-blue) 18%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 18%, transparent);
 }
 .rowInsert:focus-visible {
   outline: none;

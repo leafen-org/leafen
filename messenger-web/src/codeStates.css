@@ -1,0 +1,83 @@
+/* An agent's code channel's state (CodeStateMark.tsx): its mark beside its name — turning while the
+   agent works —, its label, and the channel named in a message as a link with both its marks. Colors
+   only by the palette's names (palettes.css). */
+.m-code-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.m-code-working > svg {
+  animation: m-code-turn 1s linear infinite;
+}
+@keyframes m-code-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-code-working > svg {
+    animation-duration: 6s;
+  }
+}
+.m-code-label {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-mention-bg);
+  color: var(--m-mention);
+  font: 400 12px/20px var(--m-font);
+  white-space: nowrap;
+}
+.m-code-label-waiting,
+.m-code-label-blocked {
+  background: var(--m-mention-me-bg);
+  color: var(--m-mention-me);
+}
+.m-code-label-done,
+.m-code-label-merged {
+  background: var(--m-choice-green);
+  color: var(--m-text-bright);
+}
+.m-code-label-draft,
+.m-code-label-shut,
+.m-code-label-archived {
+  background: var(--m-hover);
+  color: var(--m-text-dim);
+}
+/* The sidebar's row that shows the rest of its code channels, or fewer. */
+.m-row.m-row-rest {
+  font-size: 13px;
+}
+.m-code-mention {
+  padding: 1px 2px;
+  text-decoration: none;
+}
+.m-code-mention.m-code-put-away {
+  background: var(--m-hover);
+  color: var(--m-text-bright);
+}
+.m-code-mention > svg,
+.m-code-mention > .m-code-mark {
+  vertical-align: -3px;
+}
+.m-code-mention > svg {
+  margin-inline-end: 4px;
+}
+.m-code-mention > .m-code-mark {
+  margin-inline-start: 2px;
+}
+/* What a row in the sidebar or a name in a message shows of its code channel while the pointer rests
+   on it: the channel's card, over everything. */
+.m-code-card.m-code-hover {
+  position: fixed;
+  z-index: 60;
+  width: 340px;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--m-modal-shadow);
+  pointer-events: none;
+}
+/* Beside a row it has the room of the page. */
+.m-code-hover.m-code-hover-after {
+  width: 428px;
+  max-width: calc(100vw - 16px);
+}

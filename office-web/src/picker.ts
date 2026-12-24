@@ -53,6 +53,8 @@ export async function pickPage({ tab, folder, words, filters, types }: {
   } else if (inside) {
     terms.push(`${quoted(inside)} in parents`);
   } else if (tab === "recent") {
+    // What the person took out of their views is found by its name, not among the recent.
+    terms.push("removedByMe = false");
     order = "viewedByMeTime desc,modifiedTime desc";
   } else if (tab === "sharedWithMe") {
     // What was shared itself: its folders are gone into, as the drive's own list does.

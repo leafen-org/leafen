@@ -1,9 +1,8 @@
 {
   "buttons": {
-    "addBlockBelow": "Kattints, hogy alulra blokkot adj hozzá; {{key}} + kattintással felülre adhatsz hozzá egyet.",
-    "dragHint": "Húzd a mozgatáshoz, kattints a menü megnyitásához",
-    "clickHint": "Kattints a menü megnyitásához",
-    "closeBlockActions": "Blokkműveletek bezárása"
+    "addBlockBelow": "Kattintással alá, {{key}} + kattintással fölé szúrhatsz be blokkot",
+    "dragHint": "Húzd az áthelyezéshez, kattints a menü megnyitásához",
+    "clickHint": "Kattints a menü megnyitásához"
   },
   "menu": {
     "ariaLabel": "Blokkműveletek",
@@ -11,18 +10,18 @@
     "insertBelow": "Beszúrás alá",
     "duplicate": "Duplikálás",
     "turnInto": "Átalakítás",
-    "turnIntoMention": "Megemlítéssé alakítás",
+    "turnIntoMention": "Említéssé alakítás",
     "copyCode": "Kód másolása",
     "wrapCode": "Kód tördelése",
     "codeLanguage": "Nyelv",
     "formatCode": "Kód formázása",
-    "copyLinkToBlock": "Blokk hivatkozásának másolása",
-    "copiedBlockLink": "Blokkhivatkozás a vágólapra másolva",
-    "copyAllLinks": "Összes hivatkozás másolása",
+    "copyLinkToBlock": "Blokk linkjének másolása",
+    "copiedBlockLink": "Blokk linkje a vágólapra másolva",
+    "copyAllLinks": "Összes link másolása",
     "moveTo": "Áthelyezés",
     "comment": "Megjegyzés",
-    "unsyncSyncedBlock": "Szinkron bontása",
-    "unsyncAllSyncedBlocks": "Összes szinkron bontása",
+    "unsyncSyncedBlock": "Szinkronizálás feloldása",
+    "unsyncAllSyncedBlocks": "Minden szinkronizálás feloldása",
     "color": "Szín",
     "phoneColorTitle": "Blokk színe",
     "delete": "Törlés",
@@ -51,9 +50,8 @@
     "turnIntoInline": "Beágyazott adatbázissá alakítás",
     "turnIntoDatabase": "Adatbázissá alakítás",
     "searchActions": "Műveletek keresése…",
-    "textColorNamed": "{{color}} szöveg",
     "textDirection": "Szövegirány",
-    "suggestEdits": "Szerkesztési javaslatok",
+    "suggestEdits": "Módosítások javasolása",
     "headerRow": "Fejlécsor",
     "headerColumn": "Fejlécoszlop",
     "fitWidth": "Szélességhez igazítás",
@@ -66,30 +64,30 @@
   },
   "turnMenu": {
     "columns": "Oszlopok",
-    "pageIn": "Oldal helye"
+    "pageIn": "Oldal másik helyen"
   },
   "turnPageIn": {
     "title": "Hová kerüljön az oldal",
     "failed": "Nem sikerült elhelyezni azon az oldalon",
-    "unavailable": "Az oldalak nem helyezhetők át másik csapattérre, wikibe vagy adatbázisba"
+    "unavailable": "Az oldalak nem helyezhetők át másik csapattérbe, wikibe vagy adatbázisba"
   },
   "media": {
     "download": "Letöltés",
     "viewOriginal": "Eredeti megtekintése",
-    "openLink": "Hivatkozás megnyitása",
-    "copySourceLink": "Eredeti hivatkozásának másolása",
+    "openLink": "Link megnyitása",
+    "copySourceLink": "Eredeti linkjének másolása",
     "fullScreen": "Teljes képernyő",
     "addImageLink": "Link hozzáadása a képhez",
-    "editImageLink": "Kép hivatkozásának szerkesztése",
-    "altText": "Alt szöveg",
+    "editImageLink": "Kép linkjének szerkesztése",
+    "altText": "Alternatív szöveg",
     "replace": "Csere",
     "copyImage": "Kép másolása",
     "caption": "Felirat",
     "moreOptions": "További lehetőségek",
-    "copyingImage": "Másolás...",
+    "copyingImage": "Másolás…",
     "copiedImage": "A kép a vágólapra másolva",
     "couldNotCopyImage": "Nem sikerült a képet a vágólapra másolni",
-    "crop": "Kép kivágása",
+    "crop": "Kép körbevágása",
     "fit": "Igazítás",
     "rename": "Átnevezés",
     "openWith": "Megnyitás ezzel",
@@ -103,10 +101,10 @@
   },
   "altText": {
     "title": "Alternatív szöveg",
-    "badgeHint": "Kattints az alt szöveg megtekintéséhez és szerkesztéséhez",
+    "badgeHint": "Kattints az alternatív szöveg megtekintéséhez és szerkesztéséhez",
     "windowHelp": "Az alternatív szöveg leírja a képet a vak vagy gyengén látó embereknek, hogy ők is használhassák az oldalt.",
-    "windowPlaceholder": "Alt szöveg hozzáadása",
-    "add": "Alt szöveg hozzáadása",
+    "windowPlaceholder": "Alternatív szöveg hozzáadása",
+    "add": "Alternatív szöveg hozzáadása",
     "addShort": "ALT"
   },
   "footer": {
@@ -155,12 +153,12 @@
     "couldNotFormatCode": "Nem sikerült formázni a kódot",
     "copiedToClipboard": "Vágólapra másolva",
     "couldNotCopy": "Nem sikerült másolni",
-    "couldNotCopyLink": "Nem sikerült másolni a hivatkozást",
-    "copiedLinks": "Hivatkozások a vágólapra másolva"
+    "couldNotCopyLink": "Nem sikerült másolni a linket",
+    "copiedLinks": "Linkek a vágólapra másolva"
   },
   "turnInline": {
     "title": "Beágyazottá alakítás",
-    "links": "Az erre az oldalra mutató hivatkozások továbbra is az adatbázishoz vezetnek.",
+    "links": "Az erre az oldalra mutató linkek továbbra is az adatbázishoz vezetnek.",
     "shares_one": "A csak ehhez az oldalhoz tartozó {{count}} megosztás a régi oldalon marad, és nem vonatkozik az adatbázisra.",
     "shares_other": "A csak ehhez az oldalhoz tartozó {{count}} megosztás a régi oldalon marad, és nem vonatkozik az adatbázisra.",
     "comments_one": "Az oldalhoz tartozó {{count}} megjegyzés a régi oldalon marad.",
@@ -168,7 +166,7 @@
     "confirm": "Beágyazottá alakítás"
   },
   "pageInPicker": {
-    "label": "Oldal helye",
+    "label": "Oldal másik helyen",
     "suggested": "Javasolt",
     "expand": "Kibontás",
     "collapse": "Összecsukás",
@@ -208,8 +206,8 @@
     "mergeCSV": "Egyesítés CSV-vel",
     "openAsPage": "Megnyitás oldalként",
     "openInNewTab": "Megnyitás új lapon",
-    "copyLink": "Hivatkozás másolása",
-    "copiedLink": "Blokkhivatkozás a vágólapra másolva",
+    "copyLink": "Link másolása",
+    "copiedLink": "Blokk linkje a vágólapra másolva",
     "moveToTrash": "Áthelyezés a kukába",
     "archive": "Archiválás",
     "openInSidePeek": "Megnyitás oldalsó előnézetben",
@@ -220,12 +218,24 @@
     "tooLargeToTurn": "Túl nagy az egyszerre történő átalakításhoz."
   },
   "tip": {
-    "click": "Kattints",
-    "below": "az alábbi hozzáadásához",
-    "optionClick": "{{key}}-kattintás",
+    "click": "Kattintással",
+    "below": "alá szúrhatsz be",
+    "optionClick": "{{key}}-kattintással",
     "optionKey": "Option",
-    "above": "a fenti hozzáadásához",
+    "above": "fölé szúrhatsz be",
     "drag": "Húzd <note>a mozgatáshoz</note>",
     "menu": "Kattints <note>vagy</note> nyomd meg a <kbd>{{key}}</kbd> billentyűt <note>a menü megnyitásához</note>"
+  },
+  "textColors": {
+    "default": "Alapértelmezett szöveg",
+    "gray": "Szürke szöveg",
+    "brown": "Barna szöveg",
+    "orange": "Narancssárga szöveg",
+    "yellow": "Sárga szöveg",
+    "green": "Zöld szöveg",
+    "blue": "Kék szöveg",
+    "purple": "Lila szöveg",
+    "pink": "Rózsaszín szöveg",
+    "red": "Piros szöveg"
   }
 }

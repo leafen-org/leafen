@@ -1,10 +1,11 @@
-// Setting up a workflow from a template, as Slack's: what it will do (its start
-// and steps, "설정"); the channel it starts in first, where its start watches
-// one and has none; then a window of its steps one by one — its own sentence
-// over them, the part being set marked, a part left unset dashed —, published
-// from there ("워크플로 게시", dim until all is set). Closed before, it asks
-// first, and nothing is kept. Published, it says so with what it does.
-import { useMemo, useState, type ReactNode } from "react";
+// Setting up a workflow from a template: what it will do (its start and steps,
+// "설정"); the channel it starts in first, where its start watches one and has
+// none; then a window of its steps one by one — its own sentence over them, the
+// part being set marked, a part left unset dashed —, published from there
+// ("워크플로 게시", dim until all is set). Closed before, it asks first, and
+// nothing is kept. Published, it says so with what it does.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 
 import { acted } from "../act";
 import { callMethod } from "../api";
@@ -187,11 +188,14 @@ function Does(props: { definition: Definition }) {
   const { t } = known;
   const { trigger } = props.definition;
   const start = STARTS.find(([type]) => type === trigger.type);
-  const where = (trigger.channels ?? []).map((id) => known.channels.find((one) => one.id === id)?.name).filter(Boolean).map((name) => (name!.startsWith("#") ? name : `#${name}`)).join(", ");
+  const where = (trigger.channels ?? []).flatMap((id) => known.channels.filter((one) => one.id === id));
   const Start = start?.[3] ?? I.Workflow;
   return (
     <div className="m-wf-does">
-      <div className="m-wf-does-row"><span className="m-wf-mark"><Start size={18} /></span><strong>{t(start?.[1] ?? "wfPickEvent")}{where && <small> · {where}</small>}</strong></div>
+      <div className="m-wf-does-row"><span className="m-wf-mark"><Start size={18} /></span><strong>
+        {t(start?.[1] ?? "wfPickEvent")}
+        {where.length > 0 && <small> · {where.map((one, at) => <Fragment key={one.id}>{at > 0 && ", "}{one.icon} {one.name}</Fragment>)}</small>}
+      </strong></div>
       <span className="m-wf-does-then" aria-hidden="true"><I.ArrowDown size={16} /></span>
       {props.definition.steps.map((step) => {
         const Mark = stepIcon(step.type);
@@ -203,6 +207,6 @@ function Does(props: { definition: Definition }) {
 
 // "워크플로가 게시되었습니다! 자동화에서 관리할 수 있습니다." — its 자동화 going to the workflows one manages.
 function Published(props: { t: Words; onManage: () => void }) {
-  const [before, after = ""] = props.t("wfTplPublished").split("{link}");
-  return <>{before}<button type="button" className="m-link-button" onClick={props.onManage}>{props.t("wfTplAutomations")}</button>{after}</>;
+  const { t, onManage } = props;
+  return <>{sentencePlaces({ link: <button type="button" className="m-link-button" onClick={onManage}>{t("wfTplAutomations")}</button> }, (at) => t("wfTplPublished", at))}</>;
 }

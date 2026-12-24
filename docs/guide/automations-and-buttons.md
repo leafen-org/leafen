@@ -54,8 +54,8 @@ create automations." A database in the trash takes no automations.
 | Trigger | Runs when |
 | --- | --- |
 | **Page added** | a row is added to the watched rows |
-| **Any property edited** | any property of a watched row changes; adding it replaces the property triggers ("Replace other triggers?") |
 | A property, under **Property** | that property changes as the condition says |
+| **Any property edited** | any property of a watched row changes; adding it replaces the property triggers ("Replace other triggers?") |
 | **Every…** | on a schedule |
 
 **Page added** waits about four seconds after the row is made, then runs with
@@ -101,18 +101,30 @@ from it starts the schedule afresh), and **Enable** waits until it can run.
 
 ## Actions
 
+The list starts with telling someone (**Tell someone**), then changing and
+adding pages (**Change or add**), and archiving comes last. A button's list
+goes in the same order, with what only a button does in the middle.
+
 | Action | Does |
 | --- | --- |
-| **Edit property…** | sets a property of the row that triggered it: a value, empty, or a **Custom formula**; a Person property can **Replace with…**, **Add…**, **Remove…** or **Toggle…** people |
-| **Add page to…** | adds a row to a database (this one or another), with property values and optionally a template |
-| **Edit pages in…** | changes rows of a database: all of them, or those matching a filter |
-| **Archive pages…** | archives rows of a database, all or matching a filter |
 | **Send notification to…** | sends a notification in Leafen's inbox to people: specific people (up to 20 by name), the people in a Person property, or a **Custom formula**; with a **Message**. Under the message the inbox names the row it ran for, which a press opens |
 | **Send mail…** | sends an email, with a subject and body, from the server |
-| **Send webhook** | sends the row's properties checked under **Content** as JSON to an address, with custom headers |
 | **Send Slack notification to…** | posts a message to a Slack channel |
+| **Edit property…** | sets a property of the row that triggered it: a value, empty, or a **Custom formula**; a Person property can **Replace with…**, **Add…**, **Remove…** or **Toggle…** people |
+| **Edit pages in…** | changes rows of a database: all of them, or those matching a filter |
+| **Add page to…** | adds a row to a database (this one or another), with property values and optionally a template |
+| **Edit page icon…** | sets the icon of the row that triggered it |
 | **Define variables** | names values (text, or a formula) that later actions use |
+| **Send webhook** | sends the row's properties checked under **Content** as JSON to an address, with custom headers |
 | **Run plugin action** | runs an action of an installed page plugin, where a plugin offers one |
+| **Archive pages…** | archives rows of a database, all or matching a filter |
+
+A notification reaches the workspace's owners and members, and a guest who can
+open the page it is about. Anyone else it names is passed over — someone who
+left the workspace, was invited and hasn't come in, had their invitation taken
+back or deleted their account — and everyone left gets it; with no one left,
+nothing is sent and the run goes on. The action names those of its people who
+aren't members under the field where it picks them.
 
 Messages, values and variables can mention the row's properties and these
 names: **Whoever triggered** (the person whose edit ran it), **Page creator**,
@@ -151,21 +163,24 @@ access of whoever last saved or turned it on; if that person can no longer
 edit the database, it pauses until someone who can turns it back on. One
 whose email step finds the server's email turned off pauses at once with
 that reason. Whoever last saved or turned on a paused automation gets a
-notice in their inbox naming it, its database and the reason.
+notice in their inbox naming it, its database and the reason. One that adds to
+or edits a database on another page that can't take changes for a while — its
+database is being moved, or its page copied — isn't paused: it waits, and runs
+once the page takes changes again.
 
 ## Buttons
 
 ### The Button block
 
-1. On a page, type `/button` and choose **Button** ("Run custom
-   automations with a click").
+1. On a page, type `/button` and choose **Button** ("Run several
+   steps with one click").
 2. Name it (it shows "New button" until you do) and choose its icon.
 3. Under **Actions**, press **New action**. A Button block offers
-   **Insert blocks**, **Add page to…**, **Edit pages in…**,
-   **Send notification to…**, **Send mail…**, **Send webhook**,
-   **Archive pages…**, **Show confirmation**, **Open page, form, or URL**,
-   **Send Slack notification to…** and **Define variables**. The three it has
-   that automations don't:
+   **Send notification to…**, **Send mail…**,
+   **Send Slack notification to…**, **Edit pages in…**, **Insert blocks**,
+   **Add page to…**, **Open page, form, or URL**, **Show confirmation**,
+   **Define variables**, **Send webhook** and **Archive pages…**. The three
+   it has that automations don't:
    - **Insert blocks**: adds blocks you write **Above button**,
      **Below button**, **At top of page** or **At bottom of page**;
    - **Show confirmation**: asks before the next actions run, with a

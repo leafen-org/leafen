@@ -246,6 +246,7 @@ func planDatabaseNewPropertyHiding(
 			Type   string `db:"type"`
 			Config string `db:"config"`
 		}{}
+		// reads every one: a view of the source may stand on any page.
 		if err := app.DB().NewQuery(`SELECT [[page_id]], [[type]], [[config]] FROM {{leafen_database_views}}
 			WHERE [[owner]]={:owner} AND [[data_source_id]]={:source} AND [[page_id]]<>{:page}
 			ORDER BY [[page_id]], [[id]]`).Bind(dbx.Params{

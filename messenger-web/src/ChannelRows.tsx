@@ -1,8 +1,9 @@
-// Channels as a list to find one in, as Slack's: the directory's and a
-// search's alike — which of them to keep to (those one is in or not, their
-// kind, the workspace, the organization), in what order, and a row each: its
-// mark, name, whether one is in it, how many are and what it is for, and, as
-// the pointer comes, opening it, joining and leaving.
+// Channels as a list to find one in: the directory's and a search's alike —
+// which of them to keep to (those one is in or not, their kind, the workspace,
+// the organization), in what order, and a row each: its mark, name, whether one
+// is in it, how many are and what it is for, and, as the pointer comes, opening
+// it, joining and leaving.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
@@ -12,9 +13,11 @@ import { FindPick } from "./FindPick";
 import { mayAddAndLeave, useFrontline, useGuest } from "./guest";
 import * as I from "./icons";
 import { JoinSplit } from "./JoinFor";
+import { askLeave } from "./LeaveAsk";
 import { Pick } from "./Pick";
 import { inPlace, placesOf, type Place } from "./sidebar";
 import type { Word, Words } from "./words";
+import { listed } from "./namesSaid";
 
 // A channel as conversations.list and .info answer it.
 export type Listed = ConversationObject;
@@ -57,6 +60,7 @@ export function useListedChannels(on: boolean, onChanged: () => void) {
     if (on) void load();
   }, [on]);
   async function joinOrLeave(channel: Listed, join: boolean, until?: number) {
+    if (!join && !(await askLeave(channel.id))) return;
     setWhy("");
     const answer = await callMethod(join ? "conversations.join" : "conversations.leave", { channel: channel.id, ...(until ? { until: String(until) } : {}) });
     if (!answer.ok) setWhy(answer.error);
@@ -75,7 +79,7 @@ export function useChannelFilters(o: { t: Words; language: string; channels: Lis
   const [sort, setSort] = useState<ChannelSort>("recommended");
   const several = (places?.length ?? 0) > 1;
   const [place, setPlace] = useState("");
-  // The other organizations the channels are shared with, by name (Slack's "조직" filter).
+  // The other organizations the channels are shared with, by name (the "조직" filter).
   const [org, setOrg] = useState("");
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
   const connected = [...new Set(channels.flatMap((channel) => channel.connected_team_ids ?? []))];
@@ -84,7 +88,7 @@ export function useChannelFilters(o: { t: Words; language: string; channels: Lis
     void callMethod("team.externalTeams.list").then((answer) => {
       // quiet: the organizations go by their IDs until their names are read.
       if (!answer.ok) return;
-      const known = (answer.organizations as { team_id: string; team_name: string }[] | undefined) ?? [];
+      const known = answer.organizations ?? [];
       setOrgNames(Object.fromEntries(known.map((one) => [one.team_id, one.team_name])));
     });
   }, [connected.join()]);
@@ -105,9 +109,9 @@ export function useChannelFilters(o: { t: Words; language: string; channels: Lis
     );
     const byName = (a: Listed, b: Listed) => (a.name ?? "").localeCompare(b.name ?? "", language);
     const order: Record<ChannelSort, (a: Listed, b: Listed) => number> = {
-      // Slack's "most recommended" order is its own; the newest talk first
-      // is what this list reads as it.
-      recommended: (a, b) => latest(b) - latest(a) || byName(a, b),
+      // "Most recommended" is, in this list, the newest talk first, archived
+      // ones after the rest.
+      recommended: (a, b) => Number(Boolean(a.is_archived)) - Number(Boolean(b.is_archived)) || latest(b) - latest(a) || byName(a, b),
       az: byName,
       za: (a, b) => byName(b, a),
       newest: (a, b) => (b.created ?? 0) - (a.created ?? 0),
@@ -125,8 +129,8 @@ export function useChannelFilters(o: { t: Words; language: string; channels: Lis
         onPick={setKind}
         items={[["all", t("allTypes")], ["public", t("typePublic")], ["private", t("typePrivate")], ["archived", t("typeArchived")]]}
       />
-      {/* With one workspace, Slack's: "모든 워크스페이스"; in an organization of
-          several, Grid's: the organization's (its default) and each one's. */}
+      {/* With one workspace: "모든 워크스페이스"; in an organization of several: the organization's
+          (its default) and each one's. */}
       <FindPick
         t={t}
         label={t("workspacesFilter")}
@@ -173,29 +177,29 @@ export function ChannelRow(props: {
   const draw = props.name ?? ((text: string) => text);
   const about = props.purpose ?? ((text: string) => text);
   const several = (props.places?.length ?? 0) > 1;
-  const placeName = placesOf(channel)
+  const placeName = listed(placesOf(channel)
     .map((id) => props.places?.find((one) => one.id === id)?.name)
-    .filter(Boolean)
-    .join(", ");
-  const [before = "", after = ""] = channel.is_archived ? t("archivedName", { channel: "\u0000" }).split("\u0000") : [];
+    .filter(Boolean));
   return (
     <div role="listitem" className={`m-channel-item${channel.is_archived ? " m-archived" : ""}`} aria-current={props.open || undefined} onClick={props.onOpen}>
       <div className="m-channel-item-text">
         <div className="m-channel-item-name">
           {channel.is_archived ? <I.Archive size={14} /> : channel.is_private ? <I.Lock size={14} /> : <I.Hash size={14} />}
-          <strong>{before}{draw(channel.name ?? "")}{after}</strong>
+          <strong>{channel.is_archived ? sentencePlaces({ channel: draw(channel.name ?? "") }, (at) => t("archivedName", at)) : draw(channel.name ?? "")}</strong>
           {!channel.is_archived && <span className="m-channel-item-view">{t("viewChannel")}</span>}
         </div>
         <div className="m-channel-item-facts">
-          {channel.is_member && (
+          {/* An archived one says nothing of who is in it but how many. */}
+          {channel.is_member && !channel.is_archived && (
             <span className="m-joined">
               <I.Check size={12} />
               {t("joinedMark")}
             </span>
           )}
-          {several && placesOf(channel).length === 1 && placeName && <span>{placeName}</span>}
+          {several && !channel.is_archived && placesOf(channel).length === 1 && placeName && <span>{placeName}</span>}
           <span>{t("memberCount", { count: channel.num_members ?? 0 })}</span>
           {channel.purpose?.value && <span>{about(channel.purpose.value)}</span>}
+          {channel.is_archived && <span className="m-said-aloud">{t("typeArchived")}</span>}
         </div>
       </div>
       {!channel.is_archived && props.onHome && (

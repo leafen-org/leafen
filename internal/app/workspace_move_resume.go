@@ -7,6 +7,10 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -65,9 +69,9 @@ func (out *workspaceMoveOut) resume(context.Context) {
 	}
 	for _, row := range rows {
 		code := serverMoveCode{}
-		if row.Step != "bring-in" || !row.Code.Valid || !row.Origin.Valid || json.Unmarshal([]byte(row.Code.String), &code) != nil {
+		if row.Step != workspaceMoveStepBringIn && row.Step != workspaceMoveStepUnheard || !row.Code.Valid || !row.Origin.Valid || json.Unmarshal([]byte(row.Code.String), &code) != nil {
 			app.Logger().Warn("workspace move: it stopped as this server did", "workspaceId", row.WorkspaceID, "step", row.Step)
-			_ = setWorkspaceMove(app, row.WorkspaceID, row.ActorID, row.MovedTo, workspaceMoveFailed, row.Step, errorCodeWorkspaceMoveFailed, nil)
+			failWorkspaceMove(app, row.WorkspaceID, row.ActorID, row.MovedTo, row.Step, errorCodeWorkspaceMoveFailed)
 			continue
 		}
 		out.mu.Lock()
@@ -95,7 +99,7 @@ func (slot *workspaceMoveInSlot) holdsSecret(secret string) bool {
 
 // keepWorkspaceMoveInSlot keeps a move this server brings in.
 func keepWorkspaceMoveInSlot(app core.App, slot *workspaceMoveInSlot) error {
-	spaces, err := json.Marshal(workspaceMoveInKept{Made: slot.made})
+	spaces, err := json.Marshal(workspaceMoveInKept{Made: slot.made, From: slot.from, Heard: slot.heard.Load(), Kept: slot.kept.Load()})
 	if err != nil {
 		return err
 	}
@@ -133,7 +137,41 @@ func (in *workspaceMoveIn) restore() {
 	defer in.mu.Unlock()
 	for _, row := range rows {
 		kept := readWorkspaceMoveInKept(row.Spaces)
-		in.slots[row.WorkspaceID] = &workspaceMoveInSlot{code: serverMoveCode{ID: row.CodeID, Expires: row.Expires}, secretSHA256: row.Secret,
-			workspaceID: row.WorkspaceID, ownerID: row.OwnerID, state: workspaceMoveInImporting, jobID: row.JobID, made: kept.Made}
+		slot := &workspaceMoveInSlot{code: serverMoveCode{ID: row.CodeID, Expires: row.Expires}, secretSHA256: row.Secret,
+			workspaceID: row.WorkspaceID, ownerID: row.OwnerID, state: workspaceMoveInImporting, jobID: row.JobID, made: kept.Made, from: kept.From}
+		slot.heard.Store(kept.Heard)
+		slot.kept.Store(kept.Kept)
+		in.slots[row.WorkspaceID] = slot
+	}
+	// The codes that waited when it stopped wait again in their hour
+	// (move_code_kept.go), what each was taking in let go of: the old server
+	// sends it again from the start. One handed over meanwhile is the move
+	// above.
+	waiting := keptMoveCodes(in.app, workspaceMoveCodeKept, workspaceMoveCodePrefix, time.Now(), func(id string) { dropWorkspaceMoveTaken(in.app, id) })
+	for name, kept := range waiting {
+		workspaceID := strings.TrimPrefix(name, workspaceMoveCodeKept)
+		if _, err := in.app.FindRecordById(workspacesCollection, workspaceID); errors.Is(err, sql.ErrNoRows) || in.slots[workspaceID] != nil {
+			forgetMoveCode(in.app, name)
+			continue
+		}
+		dropWorkspaceMoveTaken(in.app, kept.code.ID)
+		in.slots[workspaceID] = &workspaceMoveInSlot{code: kept.code, encoded: kept.encoded, secretSHA256: workspaceMoveSecretSHA256(kept.code.Secret),
+			workspaceID: workspaceID, ownerID: kept.ownerID, state: workspaceMoveInWaiting}
+	}
+}
+
+// dropWorkspaceMoveTaken lets go of what a move's code took in before the
+// server stopped: its bundle, history, files and who could open what, all
+// named by the code (workspace_move_in.go).
+func dropWorkspaceMoveTaken(app core.App, codeID string) {
+	directory := filepath.Join(app.DataDir(), workspaceImportDirectory)
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if name := entry.Name(); strings.HasPrefix(name, "workspace-move-"+codeID+".") || strings.HasPrefix(name, "workspace-move-"+codeID+"-file-") {
+			_ = os.Remove(filepath.Join(directory, name))
+		}
 	}
 }

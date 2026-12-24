@@ -112,7 +112,7 @@ export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArriva
           {t("savedTokenRejected")}
         </p>
       ) : byAgent ? <p className={own.head} data-notion-token-stays>{t("handoff.tokenStays")}</p> : null}
-      <div className={styles.notionForm} data-notion-steps>
+      <div className={own.notionForm} data-notion-steps>
         <div className={styles.tokenIntro}>
           <strong>{t("notionSteps.title")}</strong>
           {/* Opened in this same tab by a browser that gives no new one, the way back opens this step again. */}

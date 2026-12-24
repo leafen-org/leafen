@@ -138,13 +138,13 @@ func (api *API) listOutsideEditors(response http.ResponseWriter, request *http.R
 	ctx := request.Context()
 	list, err := api.outsideEditors(ctx, api.store.DB())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	administrator := false
 	if api.checks.Administrator != nil {
 		if administrator, err = api.checks.Administrator(ctx, person.UserID); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -225,7 +225,7 @@ func (api *API) keepOutsideEditor(response http.ResponseWriter, request *http.Re
 	}
 	values := append([]any{one.Name, one.Address, one.ServerAddress, strings.Join(one.Kinds, ","), one.ID}, more...)
 	if _, err := api.store.DB().ExecContext(ctx, statement, values...); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(ctx, act, "EDITOR_NAME", one.Name, "NEW_VALUE", one.Address)
@@ -243,18 +243,18 @@ func (api *API) deleteOutsideEditor(response http.ResponseWriter, request *http.
 	}
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
 	for _, statement := range []string{`DELETE FROM outside_editors WHERE id = ?`, `DELETE FROM editor_tokens WHERE outside = ?`, `DELETE FROM editor_locks WHERE outside = ?`} {
 		if _, err := tx.ExecContext(ctx, statement, id); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(ctx, "DELETE_OUTSIDE_EDITOR", "EDITOR_NAME", one.Name)
@@ -323,7 +323,8 @@ func outsideEditorPage(editorID, fileID string) string {
 // tokenGivenTo is whom an editor's token was given to.
 func (api *API) tokenGivenTo(ctx context.Context, q querier, token string) (tokenOf, error) {
 	var of tokenOf
-	err := q.QueryRowContext(ctx, `SELECT outside, origin, sign_in FROM editor_tokens WHERE token_hash = ?`, hashToken(token)).Scan(&of.outside, &of.origin, &of.signIn)
+	err := q.QueryRowContext(ctx, `SELECT outside, origin, sign_in, page FROM editor_tokens WHERE token_hash = ?`, hashToken(token)).
+		Scan(&of.outside, &of.origin, &of.signIn, &of.page)
 	if errors.Is(err, sql.ErrNoRows) {
 		return tokenOf{}, wopi.ErrToken
 	}

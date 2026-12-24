@@ -16,8 +16,8 @@
     "favorites": "Favorites",
     "results": "Results"
   },
-  "searchingDetail": "Searching...",
-  "searchingPageContent": "Searching page content...",
+  "searchingDetail": "Searching…",
+  "searchingPageContent": "Searching page content…",
   "indexBacklog": "Some recent changes are still being indexed and may not show yet.",
   "noPagesFound": "No pages found",
   "contentState": {

@@ -1,7 +1,7 @@
 // Package blockkit is what an app draws in the messenger, the same as
-// Slack's Block Kit: blocks and the elements in them, checked against
-// Slack's own limits, each given the block_id and action_id its presses are
-// named by where its app gave none.
+// Slack's Block Kit: blocks and the elements in them, checked against Block
+// Kit's own limits, each given the block_id and action_id its presses are named
+// by where its app gave none.
 package blockkit
 
 import (
@@ -104,7 +104,7 @@ func (check *checker) id(pointer string, thing Block, name string, taken map[str
 	taken[id] = true
 }
 
-// text checks a text object: plain alone, or Slack's format too.
+// text checks a text object: plain alone, or mrkdwn too.
 func (check *checker) text(pointer string, given any, plain bool, most int, must bool) {
 	if given == nil {
 		if must {

@@ -86,7 +86,7 @@
   display: inline-flex;
   overflow: hidden;
   border-radius: 6px;
-  background: var(--c-accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 
@@ -196,7 +196,7 @@
   margin-top: 12px;
   padding: 0 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+  background: color-mix(in srgb, var(--accent-blue-ground) 14%, transparent);
   color: var(--accent-blue);
   font-size: 14px;
   font-weight: 500;

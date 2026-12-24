@@ -11,15 +11,19 @@
     },
     {
       "title": "Benennen und erstellen",
-      "caption": "Du gibst unter „Verbindungsname“ einen Namen wie Leafen ein, lässt „API-Token“ stehen und klickst auf „Verbindung erstellen“."
+      "caption": "Du gibst unter „Verbindungsname“ einen Namen wie Leafen ein, behältst „API-Token“ bei, lässt „Token-Ablauf“ auf „Unbefristet“ und klickst auf „Verbindung erstellen“."
     },
     {
       "title": "Seiten zum Verschieben auswählen",
-      "caption": "Unter „Inhaltszugriff“ der Verbindung klickst du auf „Zugriff bearbeiten“, wählst die obersten Seiten zum Verschieben aus und klickst auf „Speichern“."
+      "caption": "Unter „Inhaltszugriff“ der Verbindung klickst du auf „Zugriff bearbeiten“, öffnest die Gruppen (deine Teamspaces, private Seiten usw.), setzt Häkchen bei den obersten Seiten, die verschoben werden sollen, und klickst auf „Speichern“."
+    },
+    {
+      "title": "Auswählen, was gelesen werden darf",
+      "caption": "Weiter unten in „Konfiguration“ sind unter „Berechtigungen“ „Inhalte lesen“ und „Kommentare lesen“ angehakt, und „Nutzerinformationen einschließlich E-Mail-Adressen lesen“ ist ausgewählt."
     },
     {
       "title": "API-Token kopieren",
-      "caption": "Unter „Konfiguration“ prüfst du, ob „Inhalte lesen“ angehakt ist, und kopierst das Token (ntn_…) neben „API-Token“."
+      "caption": "Oben in „Konfiguration“ kopierst du das Token (ntn_…) mit der Kopierschaltfläche neben „API-Token“."
     },
     {
       "title": "Token in Leafen einfügen",
@@ -44,33 +48,39 @@
       "Persönliche Zugriffstoken",
       "MCP-Token"
     ],
-    "navNew": "Neu",
+    "workersBadge": "Beta",
     "newConnection": "Neue Verbindung",
-    "columns": [
+    "oauthNote": "OAuth-Verbindungen werden nur in dem Workspace aufgeführt, in dem sie erstellt wurden",
+    "oauthNoteMore": "Fehlt eine? Wechsle in der Seitenleiste zu ihrem Workspace.",
+    "listColumns": [
       "Verbindung",
-      "Installierbar in",
-      "Authentifizierungstyp",
+      "Auth-Typ",
       "Besitzer/-in",
       "Erstellt"
     ],
     "workspaceName": "Mein Workspace",
     "modalTitle": "Neue Verbindung",
-    "modalLead": "Mit einer Verbindung können sich Apps, Agents und Workflows bei Notion anmelden. Sie kann einen oder mehrere Workspaces umfassen.",
+    "modalLead": "Mit einer Verbindung können sich Apps, Agenten und Workflows bei Notion anmelden. Sie kann einen oder mehrere Workspaces umfassen.",
     "nameLabel": "Verbindungsname",
     "integrationName": "Leafen",
+    "devWorkspace": "Entwicklungs-Workspace",
+    "devWorkspaceNote": "Die Verbindung wird in diesem Workspace erstellt und bleibt dauerhaft dort.",
     "authMethod": "Authentifizierungsmethode",
     "apiToken": "API-Token",
     "apiTokenDesc": "Ein festes API-Token für einen Workspace, das von mehreren Personen gemeinsam genutzt wird und eigene Zugriffseinstellungen hat. Es kann nicht im Marketplace veröffentlicht werden.",
     "oauth": "OAuth",
     "oauthDesc": "OAuth 2.0 pro Nutzer/-in: greift nur auf das zu, worauf die angemeldete Person Zugriff hat. Funktioniert workspaceübergreifend und kann im Marketplace veröffentlicht werden.",
+    "tokenExpiry": "Token-Ablauf",
+    "newBadge": "Neu",
+    "tokenExpiryDesc": "Wie lange die API-Token gültig bleiben",
+    "noExpiration": "Unbefristet",
     "terms": "Mit dem Erstellen einer Verbindung akzeptierst du die Notion-Entwicklerbedingungen.",
     "createButton": "Verbindung erstellen",
-    "connectionTabs": [
+    "pageTabs": [
       "Konfiguration",
       "Inhaltszugriff",
       "Agentenzugriff",
-      "Webhooks",
-      "Besitzer/-innen"
+      "Webhooks"
     ],
     "contentAccessDesc": "Seiten und Datenbanken, die diese Verbindung verwenden kann",
     "editAccess": "Zugriff bearbeiten",
@@ -79,8 +89,13 @@
     "pageAccessDesc": "Lege fest, auf welche Seiten diese Verbindung zugreifen darf. Nicht verknüpfte Seiten kannst du über die Suche hinzufügen.",
     "pagePick": "Seiten auswählen",
     "pageSearch": "Seiten suchen",
-    "privatePages": "Privat",
-    "topPages": "Seiten auf der obersten Ebene",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Geteilt",
+      "Privat"
+    ],
+    "topPages": "Seiten der obersten Ebene",
     "selectAll": "Alle auswählen",
     "pageNames": [
       "Team-Wiki",
@@ -88,15 +103,28 @@
     ],
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "tokenSectionTitle": "Integrationstoken",
+    "displayInfo": "Anzeigeinformationen",
+    "tokenSectionTitle": "Integrations-Token",
     "tokenSectionDesc": "API-Anfragen an diesen Workspace werden mit diesem Token authentifiziert. Wer es besitzt, kann als diese Verbindung handeln – halte es daher geheim.",
     "wsLabel": "Installierbar in",
+    "clientId": "Client-ID",
+    "newTokenExpiry": "Ablaufdatum neuer Token",
+    "tokenRotation": "Programmatische Token-Rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
     "capabilitiesTitle": "Berechtigungen",
     "capabilitiesDesc": "Was diese Verbindung mit ihrem API-Token tun darf",
-    "contentCapabilities": "Inhaltsberechtigungen",
-    "readContent": "Inhalt lesen",
-    "readContentDesc": "Bestehende Seiten und Datenbankeinträge anzeigen"
+    "contentCapabilities": "Inhaltsfunktionen",
+    "readContent": "Inhalte lesen",
+    "updateContent": "Inhalte aktualisieren",
+    "insertContent": "Inhalte einfügen",
+    "commentCapabilities": "Kommentarfunktionen",
+    "readComments": "Kommentare lesen",
+    "insertComments": "Kommentare einfügen",
+    "userCapabilities": "Nutzerfunktionen",
+    "noUserInfo": "Keine Nutzerinformationen",
+    "userInfoNoEmail": "Nutzerinformationen ohne E-Mail-Adressen lesen",
+    "userInfoEmail": "Nutzerinformationen einschließlich E-Mail-Adressen lesen",
+    "agentCapabilities": "Agentenfunktionen"
   },
   "shows": "Ein Notion-Token erstellen und an Leafen übergeben"
 }

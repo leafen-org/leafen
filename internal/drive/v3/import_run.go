@@ -111,6 +111,9 @@ type importRun struct {
 	// folders are the import's folders met in this turn, by their path: the
 	// item each is, or that it was deleted here.
 	folders map[string]importFolder
+	// names are the names the source spells otherwise than the paths they end
+	// (spell), by those paths.
+	names map[string]string
 	// ahead are the archive's entries read ahead, from start on.
 	ahead struct {
 		start   int

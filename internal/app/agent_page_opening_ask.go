@@ -65,7 +65,7 @@ func askBeforeOpening(event *core.RequestEvent, opening func() (pageOpening, err
 	}
 	digest := sha256.Sum256(append([]byte(event.Request.Method+" "+event.Request.URL.RequestURI()+"\x00"), pending.body...))
 	return requireMCPActionApprovalSaying(event, pending.authority, pending.rule, hex.EncodeToString(digest[:]), pending.body,
-		func(language string) []string { return opened.lines(language) })
+		opened.lines())
 }
 
 // mcpOpeningAskedKey marks a tool call whose person said yes to what its
@@ -108,7 +108,7 @@ func askToolBeforeOpening(
 		language = accountLanguageEn
 	}
 	// What a move opens is sharing, which a move back sets back.
-	ask := personAsk{Question: strings.Join(append([]string{mcpActionAskDo.in(language) + what.in(language)}, opening.lines(language)...), "\n"),
+	ask := personAsk{Question: strings.Join(append([]string{mcpActionAskDo.in(language) + what.in(language)}, sentences(opening.lines(), language)...), "\n"),
 		Effect: mcpActionAskEffect(tool, "sharing", nil, false, authority.Agent, language), Input: tool + " " + string(encoded),
 		ForHour: mcpActionAskForHour.in(language), Language: language}
 	outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, tool: tool, inputHash: hex.EncodeToString(digest[:]),

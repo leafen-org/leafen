@@ -5,7 +5,7 @@
     "count_values": "Idadi ya thamani",
     "sum": "Jumla",
     "average": "Wastani",
-    "median": "Wastani wa kati",
+    "median": "Mediani",
     "min": "Kima cha chini",
     "max": "Kima cha juu",
     "range": "Masafa",
@@ -19,8 +19,9 @@
     "percent_checked": "Asilimia ya zilizotiwa tiki",
     "percent_unchecked": "Asilimia ya zisizotiwa tiki",
     "earliest_date": "Tarehe ya mapema zaidi",
-    "latest_date": "Tarehe ya hivi punde",
-    "date_range": "Kipindi cha tarehe"
+    "latest_date": "Tarehe ya baadaye zaidi",
+    "date_range": "Kipindi cha tarehe",
+    "value": "Thamani"
   },
   "chartAria": "Chati ya {{name}}",
   "chartType": "Aina ya chati",
@@ -43,16 +44,17 @@
   "donutCenterNames": {
     "sum": "Jumla ya {{property}}",
     "average": "Wastani wa {{property}}",
-    "median": "Wasawazi wa {{property}}",
+    "median": "Mediani ya {{property}}",
     "min": "Kiwango cha chini cha {{property}}",
     "max": "Kiwango cha juu cha {{property}}",
-    "unique": "Idadi ya kipekee ya {{property}}"
+    "unique": "Thamani za kipekee za {{property}}"
   },
   "unsupportedAggregateDesc": "Haiwezekani kukokotoa {{aggregate}} kutoka kwa {{property}}. Chagua sifa au hesabu inayolingana.",
   "unsupportedAggregateTitle": "Hesabu hii ya chati haipatikani",
   "untitledProperty": "Bila jina",
   "xAxis": "Mhimili X",
   "yAxis": "Mhimili Y",
+  "scale": "Skeli",
   "showAs": "Cha kuonyesha",
   "sortBy": "Panga kwa",
   "omitZero": "Ondoa thamani za sifuri",
@@ -68,7 +70,7 @@
   "referenceLines": "Mstari wa marejeleo",
   "lineCount_one": "Mstari {{count}}",
   "lineCount_other": "Mistari {{count}}",
-  "referenceIntro": "Mstari wa rejeleo huonyesha lengo au kikomo kwenye chati, ili iwe rahisi kuielewa kwa mtazamo mmoja.",
+  "referenceIntro": "Mstari wa marejeleo huonyesha lengo au kikomo kwenye chati, ili ieleweke kwa mtazamo mmoja.",
   "addReferenceLine": "Ongeza mstari wa marejeleo",
   "lineValue": "Thamani",
   "lineLabel": "Lebo",
@@ -87,10 +89,10 @@
     "pink": "Waridi",
     "red": "Nyekundu"
   },
-  "lineLimit": "Chati hubeba hadi mistari 10 ya rejeleo.",
+  "lineLimit": "Chati hubeba hadi mistari 10 ya marejeleo.",
   "dashes": {
     "dash": "Kistari",
-    "solid": "Imara"
+    "solid": "Usiokatika"
   },
   "style": "Mtindo",
   "color": "Rangi",
@@ -129,14 +131,14 @@
     "none": "Hakuna",
     "horizontal": "Mlalo",
     "vertical": "Wima",
-    "both": "Zote mbili"
+    "both": "Yote miwili"
   },
   "axisNames": "Jina la mhimili",
   "axisNameChoices": {
     "none": "Hakuna",
     "x_axis": "Mhimili X",
     "y_axis": "Mhimili Y",
-    "both": "Zote mbili"
+    "both": "Yote miwili"
   },
   "colorByValue": "Rangi kwa thamani",
   "legendOption": "Kielelezo",
@@ -164,7 +166,7 @@
   "calculate": "Hesabu",
   "format": "Muundo",
   "numberFormat": "Muundo wa nambari",
-  "numberFormatFilter": "Chuja miundo ya nambari...",
+  "numberFormatFilter": "Chuja miundo ya nambari…",
   "decimals": "Nafasi za desimali",
   "inherit": "Rithi",
   "defaultSetting": "Kawaida",
@@ -176,8 +178,8 @@
   "defaultColor": "Kawaida",
   "ruleValue": "Ikiwa thamani",
   "ruleValuePlaceholder": "Thamani",
-  "addRule": "Ongeza sheria",
-  "deleteRule": "Futa sheria",
+  "addRule": "Ongeza kanuni",
+  "deleteRule": "Futa kanuni",
   "moveRule": "Sogeza kanuni {{index}}",
   "operators": {
     "greater": "Kubwa kuliko",
@@ -197,7 +199,7 @@
   "alphaAscending": "{{name}} A → Z",
   "alphaDescending": "{{name}} Z → A",
   "groups": "Vikundi",
-  "hideAll": "Ficha zote",
+  "hideAll": "Ficha vyote",
   "showAll": "Onyesha vyote",
   "showGroup": "Onyesha {{name}}",
   "hideGroup": "Ficha {{name}}",
@@ -215,7 +217,6 @@
   "copyPng": "Nakili kama PNG",
   "downloadPng": "Pakua PNG",
   "downloadSvg": "Pakua SVG",
-  "pictureCopied": "Chati imenakiliwa",
   "pictureFailed": "Imeshindwa kuhifadhi chati",
   "pictureFileName": "Chati",
   "editChart": "Hariri chati",
@@ -223,7 +224,7 @@
   "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} ya {{property}}",
   "dateBy": {
-    "relative": "Husiana",
+    "relative": "Kulingana na leo",
     "day": "Siku",
     "week": "Wiki",
     "month": "Mwezi",
@@ -232,6 +233,6 @@
   "propertyByDate": "{{property}} ({{unit}})",
   "clickToView": "Bofya ili kuona data.",
   "propertyValue": "{{property}} ({{aggregate}})",
-  "distinct": "Tofauti",
+  "distinct": "Za kipekee",
   "uniqueValues": "Thamani za kipekee"
 }

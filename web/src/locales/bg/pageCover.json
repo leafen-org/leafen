@@ -1,12 +1,12 @@
 {
   "actions": {
-    "changeCover": "Промени",
-    "reposition": "Промени позицията",
+    "changeCover": "Промяна",
+    "reposition": "Промяна на позицията",
     "remove": "Премахване",
     "uploadFile": "Качване на файл",
     "uploading": "Качване…",
-    "submit": "Потвърди",
-    "savePosition": "Запази позицията"
+    "submit": "Потвърждаване",
+    "savePosition": "Запазване на позицията"
   },
   "tabs": {
     "gallery": "Галерия",
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Постави връзка към изображение…",
+    "placeholder": "Поставете връзка към изображение…",
     "hint": "Поставете адреса на изображение от интернет.",
     "unavailable": "Това не изглежда като връзка към изображение.",
     "checking": "Проверка на изображението…",
@@ -25,15 +25,15 @@
     "error": "Изображението не можа да бъде качено",
     "defaultFileName": "Изображение за корица",
     "idealSize": "За ясна корица използвайте изображение с ширина поне 1500 пиксела.",
-    "invalid": "Избери файл с изображение"
+    "invalid": "Изберете файл с изображение"
   },
   "reposition": {
-    "hint": "Плъзни изображението, за да промениш позицията"
+    "hint": "Плъзнете изображението, за да промените позицията"
   },
   "progress": {
     "preparing": "Подготовка…",
     "finalizing": "Финализиране",
-    "complete": "Готово",
+    "complete": "Завършено",
     "uploading": "Качване"
   },
   "toast": {
@@ -43,22 +43,22 @@
     "pageCover": "Корица на страницата",
     "coverVerticalPosition": "Вертикална позиция на корицата",
     "positionFromTop": "{{position}}% отгоре",
-    "closeCoverMenu": "Затвори менюто на корицата",
-    "changePageCover": "Обнови изображението на корицата",
-    "repositionPageCover": "Промени позицията на изображението на корицата",
-    "removePageCover": "Премахни корицата на страницата",
-    "changeCoverDialog": "Смени корицата",
+    "closeCoverMenu": "Затваряне на менюто на корицата",
+    "changePageCover": "Смяна на изображението на корицата",
+    "repositionPageCover": "Промяна на позицията на корицата",
+    "removePageCover": "Премахване на корицата на страницата",
+    "changeCoverDialog": "Смяна на корицата",
     "coverSource": "Източник на корицата",
-    "uploadFromDevice": "Качи изображение за корица от това устройство",
+    "uploadFromDevice": "Качване на изображение за корица от това устройство",
     "uploadingFile": "Качване на {{fileName}}",
     "coverImageLink": "Връзка към корицата",
-    "downloadCoverImage": "Изтегли изображението на корицата"
+    "downloadCoverImage": "Изтегляне на изображението на корицата"
   },
   "credit": {
     "photoBy": "Снимка от"
   },
   "gallery": {
-    "colors": "Цвят и градиент",
+    "colors": "Цветове и градиенти",
     "landscapes": "Пейзажи на Leafen",
     "textures": "Шарки на Leafen",
     "space": "Космос на Leafen",

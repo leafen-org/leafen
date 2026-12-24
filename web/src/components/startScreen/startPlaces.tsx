@@ -23,6 +23,8 @@ export type StartPlace = {
   early?: string;
   /** The installed app it is, by its slug; none for a service. */
   app?: string;
+  /** The person was given the app to manage. */
+  manages?: boolean;
   /** A service an older server doesn't run yet: what is said over its icon, and once it is pressed. */
   building?: { badge: string; line: string };
 };
@@ -66,7 +68,7 @@ export function useStartPlaces({ answering, messengerOff, apps }: {
         ? [{ ...place, building: { badge: t("building"), line: t("messengerBuilding") } }] : [];
     });
     return [...services, ...apps.map((app): StartPlace => ({
-      id: `app:${app.slug}`, name: app.name, path: app.path, app: app.slug,
+      id: `app:${app.slug}`, name: app.name, path: app.path, app: app.slug, manages: app.manages,
       icon: <img src={serverPath(app.icon)} alt="" width={ICON} height={ICON} draggable={false} />,
     }))];
   }, [answering, apps, language, messengerOff, t]);

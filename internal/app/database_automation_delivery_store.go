@@ -32,6 +32,7 @@ type storedDatabaseAutomationDelivery struct {
 	TriggerType        string `db:"trigger_type"`
 	DefinitionStatus   string `db:"definition_status"`
 	CurrentRevision    int    `db:"current_revision"`
+	LastError          string `db:"last_error"`
 }
 
 type databaseAutomationDeliverySettlement struct {
@@ -39,6 +40,8 @@ type databaseAutomationDeliverySettlement struct {
 	Result   databaseAutomationDeliveryProviderResult
 	RetryAt  int64
 	Terminal bool
+	// Unspent is one that stopped short: the try its claim counted isn't one.
+	Unspent int
 }
 
 const databaseAutomationDeliveryEffectiveDueSQL = "CASE WHEN [[state]]='claimed' THEN [[lease_until]] ELSE [[next_attempt_at]] END"
@@ -50,6 +53,8 @@ func claimDatabaseAutomationDeliveries(
 	hasMore := false
 	err := app.RunInTransaction(func(txApp core.App) error {
 		candidates := []storedDatabaseAutomationDelivery{}
+		// Its automation by its ID and database, whose page may be another for
+		// the moment they move (database_automation_delivery_page.go).
 		err := txApp.DB().NewQuery(`
 			SELECT [[delivery]].[[id]], [[delivery]].[[owner]], [[delivery]].[[workspace_id]],
 				[[delivery]].[[page_id]], [[delivery]].[[database_id]], [[delivery]].[[event_id]],
@@ -60,14 +65,14 @@ func claimDatabaseAutomationDeliveries(
 				[[delivery]].[[lease_token]], [[delivery]].[[lease_until]],
 				COALESCE([[definition]].[[trigger_type]], '') AS [[trigger_type]],
 				COALESCE([[definition]].[[status]], '') AS [[definition_status]],
-				COALESCE([[definition]].[[revision]], 0) AS [[current_revision]]
+				COALESCE([[definition]].[[revision]], 0) AS [[current_revision]],
+				[[delivery]].[[last_error]]
 			FROM {{leafen_database_automation_deliveries}} [[delivery]]
 				INDEXED BY [[idx_leafen_database_automation_deliveries_ready]]
 			LEFT JOIN {{leafen_database_automation_definitions}} [[definition]]
 				ON [[definition]].[[id]] = [[delivery]].[[definition_id]]
 				AND [[definition]].[[owner]] = [[delivery]].[[owner]]
 				AND [[definition]].[[workspace_id]] = [[delivery]].[[workspace_id]]
-				AND [[definition]].[[page_id]] = [[delivery]].[[page_id]]
 				AND [[definition]].[[database_id]] = [[delivery]].[[database_id]]
 			WHERE [[delivery]].[[state]] IN ('pending', 'retrying', 'claimed')
 				AND ` + databaseAutomationDeliveryEffectiveDueSQL + ` <= {:now}
@@ -151,13 +156,13 @@ func settleDatabaseAutomationDeliveries(
 			result, err := txApp.DB().NewQuery(`
 				UPDATE {{leafen_database_automation_deliveries}}
 				SET [[state]]={:state}, [[next_attempt_at]]={:retryAt}, [[lease_token]]='', [[lease_until]]=0,
-					[[provider_id]]={:providerId}, [[last_error]]={:errorCode},
+					[[attempts]]=[[attempts]]-{:unspent}, [[provider_id]]={:providerId}, [[last_error]]={:errorCode},
 					[[delivered_at]]={:deliveredAt}, [[failed_at]]={:failedAt}, [[updated]]={:updated}
 				WHERE [[id]]={:id} AND [[state]]='claimed' AND [[lease_token]]={:leaseToken}
 			`).Bind(dbx.Params{
 				"state": state, "retryAt": retryAt, "providerId": providerID, "errorCode": errorCode,
 				"deliveredAt": deliveredAt, "failedAt": failedAt, "updated": now.UnixMilli(),
-				"id": delivery.ID, "leaseToken": delivery.LeaseToken,
+				"id": delivery.ID, "leaseToken": delivery.LeaseToken, "unspent": settlement.Unspent,
 			}).Execute()
 			if err != nil {
 				return err
@@ -169,9 +174,14 @@ func settleDatabaseAutomationDeliveries(
 				}
 				continue
 			}
+			// Its database may have moved while it was being sent.
+			pageID, err := dataSourcePageNow(txApp, delivery.DatabaseID, delivery.PageID)
+			if err != nil {
+				return err
+			}
 			candidate := databaseAutomationEvaluationCandidate{
 				OwnerID: delivery.OwnerID, WorkspaceID: delivery.WorkspaceID,
-				PageID: delivery.PageID, DatabaseID: delivery.DatabaseID,
+				PageID: pageID, DatabaseID: delivery.DatabaseID,
 				DefinitionID: delivery.DefinitionID, DefinitionRevision: delivery.DefinitionRevision,
 				TriggerType: delivery.TriggerType,
 			}

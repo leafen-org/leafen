@@ -10,7 +10,7 @@
   "status": {
     "aria": "Şərh statusu",
     "open": "Açıq",
-    "resolved": "Həll edildi"
+    "resolved": "Həll edilib"
   },
   "anchor": {
     "commentingOn": "Şərh yazılır",
@@ -33,15 +33,15 @@
     "you": "Siz"
   },
   "list": {
-    "threadsAria": "Şərh mövzuları",
+    "threadsAria": "Şərh müzakirələri",
     "empty": "Hələ şərh yoxdur",
     "noOpen": "Açıq şərh yoxdur",
     "noResolved": "Həll edilmiş şərh yoxdur."
   },
   "card": {
-    "commentAria": "{{author}} şərhi, {{time}}",
-    "commentAriaResolved": "{{author}} şərhi, {{time}}, həll edilib",
-    "replyAria": "{{author}} cavabı, {{time}}",
+    "commentAria": "Şərh: {{author}}, {{time}}",
+    "commentAriaResolved": "Şərh: {{author}}, {{time}}, həll edilib",
+    "replyAria": "Cavab: {{author}}, {{time}}",
     "customAuthor": "{{name}} ({{connection}} ilə)",
     "repliesAria_one": "{{count}} cavab",
     "repliesAria_other": "{{count}} cavab",
@@ -50,9 +50,10 @@
     "emptyReply": "(boş cavab)",
     "unread": "Oxunmamış",
     "reactedSelf": "<name>Siz</name> reaksiya verdiniz",
-    "reacted": "reaksiya verdi",
+    "reactedBy_one": "Reaksiya verən: <names/>",
+    "reactedBy_other": "Reaksiya verənlər: <names/>",
     "newLine": "Yeni",
-    "resolved": "Həll edildi",
+    "resolved": "Həll edilib",
     "resolvedTitle": "Həll edilmiş müzakirə",
     "resolvedNote": "Burada cavab vermək üçün yenidən açın."
   },
@@ -71,15 +72,15 @@
     "placeholder": "Cavab ver…",
     "addComment": "Şərh əlavə et…",
     "send": "Şərh göndər",
-    "discardConfirm": "Yazdığınız cavabı ləğv etmək istəyirsiniz?",
+    "discardConfirm": "Yazdığınız cavabdan imtina edilsin?",
     "discard": "İmtina et"
   },
   "edit": {
     "aria": "Şərhi redaktə et",
     "cancel": "Şərh redaktəsini ləğv et",
     "save": "Şərhi yenilə",
-    "discardConfirm": "Bu şərhə etdiyiniz dəyişiklikləri ləğv etmək istəyirsiniz?",
-    "discard": "Ləğv edin"
+    "discardConfirm": "Bu şərhdəki dəyişikliklərdən imtina edilsin?",
+    "discard": "İmtina et"
   },
   "delete": {
     "commentConfirm": "Bu şərh silinsin?"
@@ -115,32 +116,33 @@
     "customEmoji": "iş sahəsi emojisi",
     "resolve": "Həll et",
     "sheetTitle": "Reaksiyalar",
-    "tip": "{{names}} <emoji/> <dim>ilə reaksiya verdi</dim>"
+    "tip_one": "{{names}} <dim>bu reaksiyanı verdi:</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>bu reaksiyanı verdi:</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Oxunmamış kimi işarələ",
     "markRead": "Oxunmuş kimi işarələ",
     "edit": "Redaktə et",
     "copyLink": "Linki kopyala",
-    "muteReplies": "Cavabları səssizə al",
-    "unmuteReplies": "Cavabları səssizdən çıxar",
+    "muteReplies": "Cavabları səssiz et",
+    "unmuteReplies": "Cavabların səsini aç",
     "delete": "Sil"
   },
   "toast": {
     "linkCopied": "Link mübadilə buferinə kopyalandı",
     "linkCopyFailed": "Linki kopyalamaq mümkün olmadı",
-    "repliesMuted": "Bu müzakirəyə cavablar səssizə alındı",
+    "repliesMuted": "Bu müzakirəyə cavablar səssiz edildi",
     "repliesUnmuted": "Bu müzakirəyə cavabların səsi açıldı"
   },
   "discussions": {
     "title": "Müzakirələr",
     "all": "Bütün müzakirələr",
-    "notifications": "Səhifə bildiriş ayarları",
+    "notifications": "Səhifənin bildiriş parametrləri",
     "viewAll": "Hamısına bax",
     "newSection": "Yeni",
     "earlierSection": "Daha əvvəl",
-    "replyPrefix": "Cavab:",
-    "caughtUp": "Hər şeyi oxumusunuz",
+    "replied": "Cavab: {{words}}",
+    "caughtUp": "Yeni oxunacaq heç nə yoxdur",
     "noOpen": "Açıq müzakirələr yoxdur",
     "noMatch": "Filtrə uyğun müzakirələr yoxdur",
     "applyFilter": "Müzakirələri görmək üçün filtrləri tətbiq edin",
@@ -153,10 +155,10 @@
     "open": "Açıq",
     "unread": "Oxunmamış",
     "read": "Oxunmuş",
-    "resolved": "Həll edildi",
+    "resolved": "Həll edilib",
     "people": "İnsanlar",
     "everyone": "Hamı",
-    "today": "Bugün",
+    "today": "Bu gün",
     "yesterday": "Dünən",
     "youMark": "(Siz)"
   },
@@ -168,15 +170,15 @@
     "slideOn": "Daha çox fayl göstər",
     "uploadFailed": "{{name}} yüklənmədi",
     "failed": "Yüklənmədi",
-    "limit_one": "Bir şərhə ən çoxu {{count}} fayl əlavə edilə bilər.",
-    "limit_other": "Bir şərhə ən çoxu {{count}} fayl əlavə edilə bilər.",
+    "limit_one": "Bir şərhə ən çox {{count}} fayl əlavə etmək olar",
+    "limit_other": "Bir şərhə ən çox {{count}} fayl əlavə etmək olar",
     "limitOk": "OK",
     "file": "Fayl",
     "image": "Şəkil",
     "delete": "Sil",
     "viewOriginal": "Orijinala bax",
     "downloadItem": "Endir",
-    "download": "{{name}} yüklə",
+    "download": "{{name}} faylını endir",
     "more": "{{name}} üçün daha çox",
     "morePictures_one": "Daha {{count}} şəkil",
     "morePictures_other": "Daha {{count}} şəkil"
@@ -185,7 +187,7 @@
     "label": "Səhifənin yanındakı müzakirələr",
     "open": "{{author}} müzakirəsini aç",
     "more": "Daha çox",
-    "unfold": "Genişləndirin",
+    "unfold": "Genişləndir",
     "moreReplies_one": "{{count}} cavabı göstər",
     "moreReplies_other": "{{count}} cavabı göstər"
   },
@@ -197,8 +199,8 @@
     "unfinished": "Şərh qaralamanızı tamamlamaq istəyirsiniz?",
     "unfinishedDetail": "Yeni şərh yazdığınız qaralamanı əvəz edir, qaralama isə silinir.",
     "back": "Qaralamaya qayıt",
-    "commentingEnded": "Artıq bu səhifəyə şərh yaza bilməzsiniz.",
-    "copyWords": "Yazdığınızı kopyalayın."
+    "commentingEnded": "Artıq bu səhifəyə şərh yaza bilməzsiniz",
+    "copyWords": "Yazdığınızı kopyala"
   },
   "property": {
     "title": "{{name}} üzrə şərhlər"

@@ -10,11 +10,11 @@
     "loading": "Ladataan paluulinkkejä…"
   },
   "fallback": {
-    "linkedPageBlock": "Linkki sivulohkoon",
-    "linkedToPage": "Linkitetty tähän sivuun",
+    "linkedPageBlock": "Linkitetty sivulohko",
+    "linkedToPage": "Linkitetty tälle sivulle",
     "mentioned": "Maininta tästä sivusta"
   },
   "popover": {
-    "title": "Linkitetty tähän sivuun"
+    "title": "Linkitetty tälle sivulle"
   }
 }

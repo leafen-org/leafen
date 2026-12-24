@@ -1,0 +1,78 @@
+/* A conversation's details' tabs (TabsManager.tsx): each a row 46 high, the one pointed at grey, its
+   tools in a frame of their own at its end; one hidden dim, and said so there till it is pointed at. */
+.m-tabs-manager {
+  padding: 16px 20px;
+}
+.m-tabs-manager > p {
+  margin: 0 0 8px;
+}
+.m-tabs-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 46px;
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+.m-tabs-manager-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-tabs-manager-off,
+.m-tabs-manager-said {
+  color: var(--m-text-dim);
+}
+.m-tabs-manager-said {
+  margin-inline-end: 4px;
+}
+.m-tabs-manager-tools {
+  display: flex;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 4px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+  color: var(--m-icon);
+}
+.m-tabs-manager-tools > .m-icon-button {
+  width: 28px;
+  height: 28px;
+}
+.m-tabs-manager-tools > .m-icon-button:disabled {
+  opacity: 0.4;
+}
+.m-tabs-manager-row:is(:hover, :focus-within) {
+  background: var(--m-hover-faint);
+}
+/* Kept in the row for the keys to reach, unseen. */
+.m-tabs-manager-row:not(:hover, :focus-within) > .m-tabs-manager-tools {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.m-tabs-manager-row:is(:hover, :focus-within) > .m-tabs-manager-tools ~ .m-tabs-manager-said,
+.m-tabs-manager-row:is(:hover, :focus-within) > .m-tabs-manager-said:has(+ .m-tabs-manager-tools) {
+  display: none;
+}
+.m-tabs-manager-new {
+  display: inline-block;
+  margin-top: 8px;
+}
+.m-tabs-manager-new > .m-plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+}
+/* The name asked in the details' place: they are not seen meanwhile. */
+.m-modal:has(.m-tabs-manager-naming) {
+  visibility: hidden;
+}
+.m-tabs-manager-naming {
+  visibility: visible;
+}

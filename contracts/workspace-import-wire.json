@@ -299,8 +299,12 @@
         { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Warning", "jsonName": "warning", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "UnreadCells", "jsonName": "unreadCells", "goType": "[]workspaceImportUnreadColumn", "tsType": "WorkspaceImportUnreadColumn[]", "optional": true },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "*workspaceImportLeftOutSaid", "tsType": "WorkspaceImportLeftOutSaid", "optional": true },
+        { "goName": "MissingFiles", "jsonName": "missingFiles", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "MissingFilePages", "jsonName": "missingFilePages", "goType": "[]workspaceImportMissingFilePage", "tsType": "WorkspaceImportMissingFilePage[]", "optional": true },
         { "goName": "Resumable", "jsonName": "resumable", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "FailedReason", "jsonName": "failedReason", "goType": "*workspaceImportBatchFailure", "tsType": "WorkspaceImportBatchFailure", "optional": true }
+        { "goName": "FailedReason", "jsonName": "failedReason", "goType": "*workspaceImportBatchFailure", "tsType": "WorkspaceImportBatchFailure", "optional": true },
+        { "goName": "Into", "jsonName": "into", "goType": "string", "tsType": "\"page\" | \"database\"", "optional": true }
       ]
     },
     {
@@ -309,6 +313,32 @@
       "fields": [
         { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "workspaceImportLeftOutSaid",
+      "tsName": "WorkspaceImportLeftOutSaid",
+      "fields": [
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Places", "jsonName": "places", "goType": "[]workspaceImportLeftOutPlace", "tsType": "WorkspaceImportLeftOutPlace[]" }
+      ]
+    },
+    {
+      "goName": "workspaceImportLeftOutPlace",
+      "tsName": "WorkspaceImportLeftOutPlace",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "PageTitle", "jsonName": "pageTitle", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "What", "jsonName": "what", "goType": "string", "tsType": "string" },
+        { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "workspaceImportMissingFilePage",
+      "tsName": "WorkspaceImportMissingFilePage",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
       ]
     },
     {

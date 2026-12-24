@@ -32,8 +32,8 @@ var pluralForm = regexp.MustCompile(`_(zero|one|two|few|many|other)$`)
 // languageTag is how a field's keys look when it is given by language.
 var languageTag = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
-// Notes say what an app's words lack: languages, words a language hasn't of
-// English's, files no one reads, and the fields of its manifest (named
+// Notes say what is wrong with an app's words: words a language hasn't of
+// English's, files and names no one reads, and the fields of its manifest (named
 // manifestName) given by language in fewer languages than the screen's
 // words. Nothing for an app whose screen keeps no words in ui/locales.
 func Notes(folder, manifestName string, manifest map[string]any) []string {
@@ -64,21 +64,14 @@ func Notes(folder, manifestName string, manifest map[string]any) []string {
 			notes = append(notes, fmt.Sprintf("ui/locales/%s doesn't read as a JSON object (%v), so %s reads English", name, err, code))
 			continue
 		}
+		if note := dottedNote("ui/locales/"+name, table); note != "" {
+			notes = append(notes, note)
+		}
 		tables[code] = wordKeys(table)
 	}
 	english, hasEnglish := tables["en"]
 	if !hasEnglish {
 		notes = append(notes, "ui/locales/en.json is missing: English's words are what every other language falls back to")
-	}
-	missing := []string{}
-	for _, code := range Languages {
-		if _, held := tables[code]; !held {
-			missing = append(missing, code)
-		}
-	}
-	if len(missing) > 0 {
-		notes = append(notes, fmt.Sprintf("ui/locales has %d of the %d languages Leafen speaks; the screen reads English in %s. An app for Leafen's list of apps has them all",
-			len(Languages)-len(missing), len(Languages), listed(missing, 8)))
 	}
 	for _, code := range Languages {
 		keys, held := tables[code]
@@ -97,6 +90,22 @@ func Notes(folder, manifestName string, manifest map[string]any) []string {
 		}
 	}
 	return append(notes, manifestLanguageNotes(manifestName, manifest, tables)...)
+}
+
+// Spoken says how many of Leafen's languages an app's screen has words in,
+// where it hasn't them all; "" for one that has, or keeps none.
+func Spoken(folder string) string {
+	missing := []string{}
+	for _, code := range Languages {
+		if info, err := os.Stat(filepath.Join(folder, "ui", "locales", code+".json")); err != nil || info.IsDir() {
+			missing = append(missing, code)
+		}
+	}
+	if len(missing) == 0 || len(missing) == len(Languages) {
+		return ""
+	}
+	return fmt.Sprintf("ui/locales has %d of the %d languages Leafen speaks; the screen reads English in %s. An app for Leafen's list of apps has them all.",
+		len(Languages)-len(missing), len(Languages), listed(missing, 8))
 }
 
 // wordKeys are a table's words by their keys, a table within it by dots

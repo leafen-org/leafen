@@ -62,6 +62,15 @@ func (r *durableJobRunner) applyInteractiveAutomationTemplateRowJob(ctx context.
 	if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil {
 		return err
 	}
+	// A row still to be written, or one whose database's page is held, is filled once it is there to fill (job_page_held.go).
+	if awaited, err := interactiveAutomationRowAwaited(r.app, job.WorkspaceID, payload.Row.RowID); err != nil {
+		return err
+	} else if awaited {
+		return putOffJob(r.app, job.ID, heldJobLook)
+	}
+	if waits, err := waitsOutPageHold(r.app, job.ID, payload.Row.RowID); err != nil || waits {
+		return err
+	}
 	if err := r.ygo.fillDatabaseRowFromTemplate(ctx, r.app, payload.PrincipalID, payload.Row.RowID, payload.Row.TemplateID, "", false); err != nil {
 		return err
 	}

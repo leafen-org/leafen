@@ -57,7 +57,7 @@ func (run *notionMigrationRunPlan) finalOptionNames(propertySource string, plan 
 		if databaseID, propertyID, found := strings.Cut(propertySource, ":property:"); found {
 			for _, value := range run.columns[notionMigrationSourceKey(databaseID)][notionMigrationPropertyKey(propertyID)].Values {
 				if to := strings.TrimSpace(value.To); to != "" {
-					renamed[value.From] = to
+					renamed[comparedText(value.From)] = to
 				}
 			}
 		}
@@ -68,7 +68,7 @@ func (run *notionMigrationRunPlan) finalOptionNames(propertySource string, plan 
 		fields, _ := option.(map[string]any)
 		id, _ := fields["id"].(string)
 		name, _ := fields["name"].(string)
-		if to, ok := renamed[name]; ok {
+		if to, ok := renamed[comparedText(name)]; ok {
 			name = to
 		}
 		names[id] = name

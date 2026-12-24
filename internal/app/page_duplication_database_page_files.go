@@ -172,14 +172,21 @@ func takePageDuplicationDatabasePageFiles(
 // copy has no copy of ends it, as a page's body's does
 // (remapPageDuplicationBlockFiles).
 func namePageDuplicationBodyFiles(app core.App, jobID string, body []newRowPageBlock) error {
-	fileIDs := map[string]struct{}{}
+	fileIDs, buttons := map[string]struct{}{}, []map[string]any{}
 	for _, block := range body {
+		if block.Type == graphBlockTypeButton {
+			buttons = append(buttons, block.Content)
+		}
 		if id := pageDuplicationBodyFileID(block); id != "" {
 			fileIDs[id] = struct{}{}
 		}
 		for _, id := range graphDatabaseBlockIconFiles(block.Type, block.Content) {
 			fileIDs[id] = struct{}{}
 		}
+	}
+	// What its buttons put in is met here (page_duplication_named_files.go).
+	if err := nameCopiedRecordFiles(app, jobID, buttons); err != nil {
+		return err
 	}
 	if len(fileIDs) == 0 {
 		return nil

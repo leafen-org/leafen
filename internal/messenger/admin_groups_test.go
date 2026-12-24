@@ -34,7 +34,7 @@ func TestAdminGroups(t *testing.T) {
 	}
 
 	app := ok(t, call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": `{"display_information":{"name":"Docs"}}`}), "an app")["app_id"].(string)
-	// Slack's one-at-a-time methods are a configuration token's (or a
+	// The Web API's one-at-a-time methods are a configuration token's (or a
 	// manager app's), not a person's own sign-in.
 	if got := call(t, routes, admin, "apps.collaborators.add", map[string]string{"app_id": app, "user_id": ids[member]}); got["error"] != "not_allowed_token_type" {
 		t.Fatalf("a person's own call: %v", got)

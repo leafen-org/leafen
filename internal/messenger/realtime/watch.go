@@ -43,17 +43,8 @@ func (hub *Hub) SendWatching(file string, accounts []string, event Event) {
 	own := hub.shown(accounts, event)
 	hub.mu.Lock()
 	defer hub.mu.Unlock()
-	var to []*connection
-	for _, account := range accounts {
-		if theirs, ok := own[account]; ok {
-			hub.sendOwn(account, theirs, file)
-			continue
-		}
-		for conn := range hub.connections[account] {
-			if _, watches := conn.watches[file]; watches {
-				to = append(to, conn)
-			}
-		}
-	}
-	sendTo(to, event)
+	hub.sendEach(accounts, event, own, func(conn *connection) bool {
+		_, watches := conn.watches[file]
+		return watches
+	})
 }

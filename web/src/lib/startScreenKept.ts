@@ -12,7 +12,8 @@ import { loadSession } from "./authSessionStore";
 // away or an administrator's page opened from here is refused by the server.
 
 /** An app the platform installed, as the start screen's card shows it. */
-export type KeptApp = { id?: string; slug: string; name: string; path: string; icon: string };
+/** An installed app as the start screen has it; `manages`, the person was given it to manage. */
+export type KeptApp = { id?: string; slug: string; name: string; path: string; icon: string; manages?: boolean };
 
 export type StartScreen = {
   /** Whether the server's platform answers, and the installed apps the person may open. */

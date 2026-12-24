@@ -10,14 +10,20 @@ import (
 )
 
 // Leave takes a person out of a conversation; false when they weren't in
-// it. What they saved or pinned there stays, as in Slack.
+// it. What they saved or pinned there stays; what waited for them there, or in
+// what they opened by it, counts no more.
 func (w *Writer) Leave(conversation, user int64) (bool, error) {
+	w.noticeTo(user)
+	aside, err := w.dropAside(conversation, user)
+	if err != nil {
+		return false, err
+	}
 	result, err := w.exec(`DELETE FROM conversation_members WHERE conversation = ? AND user = ?`, conversation, user)
 	if err != nil {
 		return false, err
 	}
 	left, err := result.RowsAffected()
-	return left > 0, err
+	return left > 0 || aside, err
 }
 
 // Rename gives a channel a new name, keeping the one it had among its
@@ -53,10 +59,9 @@ func (w *Writer) SetArchived(conversation int64, archived bool, at time.Time) er
 	return err
 }
 
-// stepGroupNames gives a group direct message a name its people may set,
-// as Slack's: none until someone names it, and named it shows by that name
-// before its people's. A channel's name stays in name, which a group
-// direct message never has.
+// stepGroupNames gives a group direct message a name its people may set: none
+// until someone names it, and named it shows by that name before its people's.
+// A channel's name stays in name, which a group direct message never has.
 const stepGroupNames = `
 ALTER TABLE conversations ADD COLUMN group_name TEXT NOT NULL DEFAULT '';
 `
@@ -81,8 +86,8 @@ func (w *Writer) SetTopic(conversation int64, topic string, by int64, at time.Ti
 	return err
 }
 
-// SetPurpose sets a channel's purpose — its description on Slack's
-// screens — and who set it when.
+// SetPurpose sets a channel's purpose — its description on the screens — and
+// who set it when.
 func (w *Writer) SetPurpose(conversation int64, purpose string, by int64, at time.Time) error {
 	_, err := w.exec(`UPDATE conversations SET purpose = ?, purpose_by = nullif(?, 0), purpose_at = ? WHERE pk = ?`,
 		purpose, by, seconds(at), conversation)
@@ -113,8 +118,14 @@ CREATE INDEX conversation_members_managers ON conversation_members(conversation,
 `
 
 // SetManager makes a channel's member one of its channel managers at now,
-// or no longer one. Leaving a channel ends it, as in Slack.
+// or no longer one. Leaving a channel ends it. One whose place is put aside
+// is no longer one when they are back either.
 func (w *Writer) SetManager(conversation, user int64, manager bool, now int64) error {
+	if !manager {
+		if _, err := w.exec(`UPDATE conversation_members_aside SET channel_manager = 0, manager_since = NULL WHERE conversation = ? AND user = ?`, conversation, user); err != nil {
+			return err
+		}
+	}
 	_, err := w.exec(`UPDATE conversation_members SET channel_manager = ?1,
 		manager_since = CASE WHEN ?1 THEN ifnull(manager_since, ?4) END WHERE conversation = ?2 AND user = ?3`,
 		manager, conversation, user, now)

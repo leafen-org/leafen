@@ -1,7 +1,7 @@
-// The channels a search finds, as Slack's: by their name or what they are
-// for, archived ones among them, with the filters and orders the directory
-// has, and the words searched lit. Pressed, one opens beside the results;
-// "홈에서 열기" at home, the search left.
+// The channels a search finds: by their name or what they are for, archived
+// ones among them, with the filters and orders the directory has, and the words
+// searched lit. Pressed, one opens beside the results; "홈에서 열기" at home,
+// the search left.
 import { ReadFailed, whyWords } from "../FailedLine";
 import { ChannelRow, useChannelFilters, type ChannelSort, type Listed, type useListedChannels } from "../ChannelRows";
 import type { Place } from "../sidebar";
@@ -39,7 +39,7 @@ export function useChannelResults(o: {
       <Sorting t={t} orders={ORDERS} order={sort} onOrder={setSort} />
       {listed.why && <p className="m-start-error" role="alert">{whyWords(t, listed.why)}</p>}
       {listed.readWhy && <ReadFailed t={t} why={listed.readWhy} words={t("listFailed")} onRetry={() => void listed.load()} />}
-      <Counted t={t} language={o.language} total={shown.length} />
+      <Counted t={t} total={shown.length} />
       {shown.length > 0 && (
         <div className="m-channel-list" role="list">
           {shown.map((channel) => (

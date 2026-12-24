@@ -52,14 +52,12 @@ function DocumentKindIcon({ kind }: { kind: WorkspaceDocumentKind }) {
 /**
  * The library's "문서":
  * the docx, xlsx, pptx, PDF, HWP and HWPX files on the pages the reader can
- * see, as a Google Docs list in the library's table — each file's kind and
- * name over the start of its words, its page, who put it there and when it
- * last changed — latest change or name first, one kind at a time, found by
- * name or words from "검색" — on a phone "검색", then "형식" and "정렬" as
- * the row's marks, their choices on a sheet. A file opens straight in the app that opens its
- * kind, editing as the reader may edit its page; without one, its page
- * opens. Reads to the end with "더 보기". "새 문서" starts one of the kinds
- * the reader's apps start in their own "문서" page or one they choose, and
+ * see, as a list in the library's table — each file's kind and name over the start of its words,
+ * its page, who put it there and when it last changed — latest change or name first, one kind at a
+ * time, found by name or words from "검색" — on a phone "검색", then "형식" and "정렬" as the row's marks,
+ * their choices on a sheet. A file opens straight in the app that opens its kind, editing as the
+ * reader may edit its page; without one, its page opens. Reads to the end with "더 보기". "새 문서"
+ * starts one of the kinds the reader's apps start in their own "문서" page or one they choose, and
  * opens it in its app — not on a phone, which only reads documents.
  */
 export function LibraryDocuments({ session, workspace, pages, views, list, canCreatePage, onCreatePage }: {

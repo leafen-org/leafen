@@ -101,7 +101,7 @@ func pageMentionBlockWords(app core.App, block storedNotionBlock, say func(graph
 		expression, _ := content["expression"].(string)
 		return expression
 	}
-	document, found, err := loadYgoDoc(app, block.PageID)
+	document, found, err := readPageText(app, block.PageID)
 	// dropped read: words only; unread, the block's mention reads by its written words
 	if err != nil || !found {
 		return ""

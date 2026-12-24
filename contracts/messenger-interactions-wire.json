@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-interactions",
+  "methods": [
+    { "goName": "appsConnectionsOpen", "tsName": "connectionsOpen", "name": "apps.connections.open", "answer": "ConnectionsOpenAnswer" },
+    { "goName": "appsActionsRun", "tsName": "actionsRun", "name": "apps.actions.run" },
+    { "goName": "appsOptionsLoad", "tsName": "optionsLoad", "name": "apps.options.load", "answer": "OptionsLoadAnswer" },
+    { "goName": "appsViewsSubmit", "tsName": "viewsSubmit", "name": "apps.views.submit", "answer": "ViewSubmitAnswer" },
+    { "goName": "appsViewsClose", "tsName": "viewsClose", "name": "apps.views.close" },
+    { "goName": "appsCommandsRun", "tsName": "commandsRun", "name": "apps.commands.run" },
+    { "goName": "appsShortcutsRun", "tsName": "shortcutsRun", "name": "apps.shortcuts.run" },
+    { "goName": "appsHomeOpen", "tsName": "homeOpen", "name": "apps.home.open", "answer": "HomeOpenAnswer" },
+    { "goName": "appsEventsVerify", "tsName": "eventsVerify", "name": "apps.events.verify" },
+    { "goName": "dialogOpen", "tsName": "dialogOpen", "name": "dialog.open" },
+    { "goName": "appsDialogsSubmit", "tsName": "dialogsSubmit", "name": "apps.dialogs.submit", "answer": "DialogSubmitAnswer" },
+    { "goName": "appsDialogsCancel", "tsName": "dialogsCancel", "name": "apps.dialogs.cancel" },
+    { "goName": "windowsHandOver", "tsName": "windowsHandOver", "name": "windows.handOver" },
+    { "goName": "windowsTake", "tsName": "windowsTake", "name": "windows.take", "answer": "WindowTakenAnswer" },
+    { "goName": "windowsTakeBack", "tsName": "windowsTakeBack", "name": "windows.takeBack" }
+  ],
+  "events": [
+    { "goName": "dialogOpen", "type": "dialog_open", "record": "DialogOpenEvent" },
+    { "goName": "windowTaken", "type": "window_taken", "record": "WindowTakenEvent" }
+  ],
+  "records": [
+    {
+      "goName": "windowTakenAnswer",
+      "tsName": "WindowTakenAnswer",
+      "about": "What a window of its own takes from the page it was taken out of, once: an\napp's windows as they stand, the ones under it first, each with what is\nwritten in it; or a workflow's run, whose form waits, with what the page kept of\nits answers.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "about": "The conversation the page was at, \"\" for none." },
+        { "goName": "Views", "jsonName": "views", "goType": "[]windowViewWire", "tsType": "WindowView[]" },
+        { "goName": "RunID", "jsonName": "run_id", "goType": "string", "tsType": "string", "about": "The run, \"\" for an app's windows." },
+        { "goName": "Answers", "jsonName": "answers", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true }
+      ]
+    },
+    {
+      "goName": "windowViewWire",
+      "tsName": "WindowView",
+      "fields": [
+        { "goName": "View", "jsonName": "view", "goType": "map[string]any", "tsType": "Record<string, unknown>", "about": "The view object, as views.open answers it." },
+        { "goName": "State", "jsonName": "state", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true }
+      ]
+    },
+    {
+      "goName": "windowTakenEventWire",
+      "tsName": "WindowTakenEvent",
+      "about": "A window handed over was taken by the browser window opened for it: told to\nevery screen of the person's, by the key the page that handed it over made.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"window_taken\"" },
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectionsOpenAnswer",
+      "tsName": "ConnectionsOpenAnswer",
+      "about": "Where an app in Socket Mode opens its connection, as Slack's\napps.connections.open answers: a WebSocket address that takes one\nconnection, a little while.",
+      "fields": [
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "optionsLoadAnswer",
+      "tsName": "OptionsLoadAnswer",
+      "about": "What an app offers in a menu of its for what is typed (its\nblock_suggestion answer): Block Kit options, or groups of them, as the\napp wrote them.",
+      "fields": [
+        { "goName": "Options", "jsonName": "options", "goType": "[]any", "tsType": "unknown[]" },
+        { "goName": "OptionGroups", "jsonName": "option_groups", "goType": "[]any", "tsType": "unknown[]" }
+      ]
+    },
+    {
+      "goName": "viewSubmitAnswer",
+      "tsName": "ViewSubmitAnswer",
+      "about": "What became of a window sent in, as its app said (response_action):\nwhat is wrong in it, by its blocks, and it stays open; closed, and the\nwhole stack of them where the app cleared it; or nothing, where the app\ndrew it anew or pushed another over it.",
+      "fields": [
+        { "goName": "Errors", "jsonName": "errors", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
+        { "goName": "Closed", "jsonName": "closed", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Cleared", "jsonName": "cleared", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "homeOpenAnswer",
+      "tsName": "HomeOpenAnswer",
+      "about": "An app's home as someone opens it: what the app drew there last for\nthem, none where it drew nothing yet.",
+      "fields": [
+        { "goName": "View", "jsonName": "view", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true, "about": "The view object, as views.publish answers it." }
+      ]
+    },
+    {
+      "goName": "dialogSubmitAnswer",
+      "tsName": "DialogSubmitAnswer",
+      "about": "What the app found wrong in a dialog sent in, by the elements' names, as\nit answered dialog_submission; nothing where it took it, and the dialog\ncloses.",
+      "fields": [
+        { "goName": "Errors", "jsonName": "errors", "goType": "[]map[string]any", "tsType": "{ name: string; error: string }[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "dialogOpenEventWire",
+      "tsName": "DialogOpenEvent",
+      "about": "The live line's word to the person who pressed that an app opened a\ndialog for them (dialog.open): the dialog as the app gave it.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"dialog_open\"" },
+        { "goName": "DialogID", "jsonName": "dialog_id", "goType": "string", "tsType": "string" },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "Dialog", "jsonName": "dialog", "goType": "map[string]any", "about": "The Web API's dialog: its title, callback, submit label and up to ten\nelements.",
+          "tsType": "{ title: string; callback_id: string; submit_label?: string; notify_on_cancel?: boolean; state?: string; elements: { type: \"text\" | \"textarea\" | \"select\"; label: string; name: string; optional?: boolean; placeholder?: string; value?: string; hint?: string; subtype?: \"email\" | \"number\" | \"tel\" | \"url\"; max_length?: number; min_length?: number; options?: { label: string; value: string }[]; option_groups?: { label: string; options: { label: string; value: string }[] }[]; data_source?: \"static\" | \"users\" | \"channels\" | \"conversations\" | \"external\" }[] }" }
+      ]
+    }
+  ]
+}

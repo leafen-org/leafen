@@ -262,7 +262,7 @@ export function BlockMoveToDialog({
 
   // A modal layer: Escape closes it once nothing opened over it takes the key.
   const { zIndex } = useOverlayLayer(Boolean(workspaceId), {
-    kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: () => close(),
+    kind: "dialog", searchKeys: "p-over", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: () => close(),
     initialFocus: inputRef, shouldRestoreFocus: () => restoreOnClose.current,
   });
 

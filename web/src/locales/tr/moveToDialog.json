@@ -9,7 +9,7 @@
   },
   "search": {
     "label": "Taşıma hedeflerini ara",
-    "placeholder": "Sayfayı taşı…",
+    "placeholder": "Sayfayı şuraya taşı…",
     "addToPlaceholder": "Ekleneceği sayfayı ara…"
   },
   "dialog": {
@@ -31,7 +31,9 @@
     "moved": "Sayfa taşındı",
     "moveFailed": "Sayfa taşınamadı",
     "moveClosedPages": "Bu sayfanın altındaki sayfalar size kapalı olduğu için taşınamıyor",
-    "copied": "{{title}}, {{workspace}} konumuna çoğaltıldı",
+    "copied": "{{title}}, {{workspace}} çalışma alanına çoğaltıldı",
+    "copiedCount_one": "{{count}} sayfa {{workspace}} çalışma alanına çoğaltıldı",
+    "copiedCount_other": "{{count}} sayfa {{workspace}} çalışma alanına çoğaltıldı",
     "copyFailed": "Sayfa çoğaltılamadı",
     "copyBlockedByOrganization": "Bu çalışma alanının güvenlik ayarları, sayfalarının başka çalışma alanlarına taşınmasını veya çoğaltılmasını engelliyor",
     "movedCountTo_one": "{{count}} sayfa {{place}} konumuna taşındı",
@@ -46,9 +48,10 @@
   "privateConfirm": "Bu sayfa özel yapılsın mı?",
   "privateConfirmDetail": "Bu sayfayı sizden başka kimse açamayacak.",
   "intoTeamspaceConfirm": "Bu sayfa {{teamspace}} içine taşınsın mı?",
+  "intoTeamspaceConfirm_unnamed": "Bu sayfa bu ekip alanına taşınsın mı?",
   "intoTeamspaceConfirmDetail": "Bu sayfanın kendi paylaşımı, yerini {{teamspace}} üyelerinin erişimine bırakır.",
+  "intoTeamspaceConfirmDetail_unnamed": "Bu sayfanın kendi paylaşımı, yerini ekip alanı üyelerinin erişimine bırakır.",
   "intoTeamspaceConfirmAction": "Taşı",
-  "intoTeamspaceFallback": "bu ekip alanı",
   "tree": {
     "expand": "Genişlet",
     "collapse": "Daralt",
@@ -59,6 +62,8 @@
     "searchPlaceholder": "Sayfayı çoğalt…",
     "title": "Sayfa taşınmayacak, çoğaltılacak",
     "stays": "Orijinal sayfa burada değişmeden kalır; seçtiğiniz çalışma alanında bir kopya oluşturulur.",
+    "titleMany": "Sayfalar taşınmayacak, çoğaltılacak",
+    "staysMany": "Orijinal sayfalar burada değişmeden kalır; seçtiğiniz çalışma alanında kopyaları oluşturulur.",
     "mayDiffer": "Kopya her şeyi taşımayabilir: bağlantılar, ilişkiler, izinler, sürüm geçmişi ve diğer parçalar bozulabilir.",
     "confirmAction": "Çoğalt",
     "progress": "Sayfa çoğaltılıyor",
@@ -70,8 +75,9 @@
     "chooseTitle": "Sayfayı {{workspace}} çalışma alanına çoğaltın veya taşıyın",
     "closedPages_one": "Bu sayfanın altında size kapalı {{count}} sayfa olduğu için taşınamıyor. Çoğaltma yalnızca açabildiğiniz sayfaları getirir.",
     "closedPages_other": "Bu sayfanın altında size kapalı {{count}} sayfa olduğu için taşınamıyor. Çoğaltma yalnızca açabildiğiniz sayfaları getirir.",
-    "duplicateNote": "Çoğalt, özgün sayfayı burada olduğu gibi bırakır ve seçtiğiniz çalışma alanında yeni bir adreste kopya oluşturur. Kopya her şeyi taşımayabilir: bağlantılar, ilişkiler, izinler, sürüm geçmişi ve diğer parçalar bozulabilir.",
-    "moveNote": "Taşı, alt sayfaları ve veritabanlarıyla birlikte adreslerini koruyarak taşır; yorumlarını, sürüm geçmişini ve sık kullanılanları da birlikte götürür ve burada hiçbir şey bırakmaz. Taşımak, aşağıdaki bağlantıları koparır.",
+    "duplicateNote": "Çoğalt, orijinal sayfayı burada olduğu gibi bırakır ve seçtiğiniz çalışma alanında yeni bir adreste kopya oluşturur. Kopya her şeyi taşımayabilir: bağlantılar, ilişkiler, izinler, sürüm geçmişi ve diğer parçalar bozulabilir.",
+    "moveNote": "Taşı, sayfayı alt sayfaları ve veritabanlarıyla birlikte, adreslerini koruyarak taşır; yorumlarını, sürüm geçmişini ve favorilerini de birlikte götürür ve burada hiçbir şey bırakmaz.",
+    "cutsFollow": "Sayfa taşındığında şunlar kesilir.",
     "nothingCut": "Hiçbir ilişki veya paylaşım kesilmez.",
     "cutRelations_one": "Burada kalan bir veritabanına ait {{count}} ilişki ({{valuesText}}) kesilecek ve silinen özelliklere taşınacak.",
     "cutRelations_other": "Burada kalan veritabanlarına ait {{count}} ilişki ({{valuesText}}) kesilecek ve silinen özelliklere taşınacak.",
@@ -89,8 +95,8 @@
     "cutFavorites_other": "Diğer kişilerin favorilerinden {{count}} tanesi kaldırılır.",
     "across_one": "Onunla burada kalan sayfalar arasındaki {{count}} bahsetme veya bağlantı yalnızca iki çalışma alanını da açabilen kişilere açılır.",
     "across_other": "Onunla burada kalan sayfalar arasındaki {{count}} bahsetme ve bağlantı yalnızca iki çalışma alanını da açabilen kişilere açılır.",
-    "acrossSynced_one": "Orijinali ve kopyası farklı çalışma alanlarına düşen {{count}} eşitlenmiş blok, içeriğini yalnızca ikisini de açabilen kişilere gösterir.",
-    "acrossSynced_other": "Orijinali ve kopyası farklı çalışma alanlarına düşen {{count}} eşitlenmiş blok, içeriğini yalnızca ikisini de açabilen kişilere gösterir.",
+    "acrossSynced_one": "Orijinali ve kopyası farklı çalışma alanlarına düşen {{count}} senkronize blok, içeriğini yalnızca ikisini de açabilen kişilere gösterir.",
+    "acrossSynced_other": "Orijinali ve kopyası farklı çalışma alanlarına düşen {{count}} senkronize blok, içeriğini yalnızca ikisini de açabilen kişilere gösterir.",
     "cutLinkedViews_one": "İki çalışma alanı arasında bir veritabanını gösteren {{count}} bağlantılı veritabanı veri kaynağını kaybeder.",
     "cutLinkedViews_other": "İki çalışma alanı arasında bir veritabanını gösteren {{count}} bağlantılı veritabanı veri kaynağını kaybeder.",
     "sharedFiles_one": "Diğer sayfaların da kullandığı {{count}} dosya bu çalışma alanında kalır.",
@@ -103,5 +109,5 @@
     "menuLabel": "Çalışma alanları",
     "pagesStayIn": "Bu çalışma alanının güvenlik ayarları, sayfalarının başka çalışma alanlarına taşınmasını veya çoğaltılmasını engeller."
   },
-  "privateConfirmAction": "Özele taşı"
+  "privateConfirmAction": "Özel'e taşı"
 }

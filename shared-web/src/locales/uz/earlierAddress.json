@@ -1,0 +1,13 @@
+{
+  "stays": "Leafen manzili o‘zgardi. Bu yerda, shu brauzerda hali yuborilmagan o‘zgarishlar bor, shuning uchun ular yuborilmaguncha brauzer eski manzilda qoladi.",
+  "opens": "{{part}}ni ochish",
+  "pages": "Sahifalar",
+  "messenger": "Messenjer",
+  "drive": "Disk",
+  "office": "Ofis",
+  "goOn": "Ularsiz o‘tish",
+  "left": "Leafen’ning eski manzili {{address}} ostida bu brauzerda hali yuborilmagan o‘zgarishlar saqlanib turibdi. Ularni yuborish uchun Leafen’ni o‘sha manzilda oching.",
+  "openEarlier": "Eski manzilni ochish",
+  "leftInApp": "Leafen’ning eski manzilida ({{address}}) yozganlaringizning bir qismini hali bu yerga ko‘chirib bo‘lmadi. Ilova keyingi safar ishga tushganda yana urinadi.",
+  "dismiss": "Yopish"
+}

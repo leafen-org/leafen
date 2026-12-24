@@ -82,8 +82,8 @@ input.typedInput {
 }
 
 .checkboxValue[data-checked="true"] {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
 }
 
 /* A select's chosen options in its value row, their pills side by side. */

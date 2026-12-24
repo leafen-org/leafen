@@ -7,7 +7,7 @@
   "noneFound": "Tiada tab sepadan",
   "pin": "Sematkan",
   "unpin": "Nyahsemat",
-  "duplicate": "Pendua",
+  "duplicate": "Duplikasi",
   "openOnWeb": "Buka di web",
   "close": "Tutup",
   "closeOthers": "Tutup semua tab lain",
@@ -39,7 +39,7 @@
     },
     "ending": {
       "title": "Ada sesuatu di sini yang belum disimpan",
-      "detail": "Ia akan hilang jika anda keluar dari apl.",
+      "detail": "Ia akan hilang jika anda keluar dari aplikasi.",
       "close": "Buang dan keluar"
     }
   }

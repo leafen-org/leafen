@@ -2,6 +2,9 @@ import { useTranslation } from "react-i18next";
 import type { AppAgentChange } from "@/appPlatformWire.generated";
 import styles from "./AdministratorApps.module.css";
 import reviewStyles from "./AppPackageReviewDialog.module.css";
+import { listed } from "@/lib/sentenceGap";
+import { rangeArrow } from "@/components/database/dateShapes";
+import { ownWords } from "@/lib/textDirection";
 
 // Texts that read as a sentence or more stand on lines of their own; a
 // name's before and after stay on one line.
@@ -25,9 +28,9 @@ export function AppAgentChanges({ changes }: { changes: readonly AppAgentChange[
     return t(`apps.agentWords.${change.part}.${change.change === "change" ? change.field ?? "name" : change.change}`, values);
   };
   const input = (change: AppAgentChange) => [
-    change.inputAdded?.length ? t("apps.agentWords.input.added", { names: change.inputAdded.join(", ") }) : "",
-    change.inputChanged?.length ? t("apps.agentWords.input.changed", { names: change.inputChanged.join(", ") }) : "",
-    change.inputRemoved?.length ? t("apps.agentWords.input.removed", { names: change.inputRemoved.join(", ") }) : "",
+    change.inputAdded?.length ? t("apps.agentWords.input.added", { names: listed(change.inputAdded) }) : "",
+    change.inputChanged?.length ? t("apps.agentWords.input.changed", { names: listed(change.inputChanged) }) : "",
+    change.inputRemoved?.length ? t("apps.agentWords.input.removed", { names: listed(change.inputRemoved) }) : "",
   ].filter(Boolean).join(" · ") || t("apps.agentWords.input.form");
   const long = (change: AppAgentChange) => change.part === "summary" || change.part === "instructions" || longFields.has(change.field ?? "") ||
     change.change === "add";
@@ -51,9 +54,9 @@ export function AppAgentChanges({ changes }: { changes: readonly AppAgentChange[
             ) : change.before || change.after ? (
               <span>
                 {": "}
-                {change.before ? <span className={reviewStyles.dropped} data-app-agent-before>{change.before}</span> : null}
-                {change.before && change.after ? " → " : null}
-                {change.after ? <span data-app-agent-after>{change.after}</span> : null}
+                {change.before ? <span className={reviewStyles.dropped} {...ownWords()} data-app-agent-before>{change.before}</span> : null}
+                {change.before && change.after ? ` ${rangeArrow()} ` : null}
+                {change.after ? <span {...ownWords()} data-app-agent-after>{change.after}</span> : null}
               </span>
             ) : null}
           </li>

@@ -83,21 +83,7 @@ func admitPageCreationTransactionWithLock(
 	input pageCreationAdmissionInput,
 	lock pageLockMode,
 ) (pageCreateResponse, pageCreationAdmissionStatus, error) {
-	authorization, err := authorizeWorkspace(app, principalID, input.WorkspaceID, permissionWorkspaceWrite)
-	if isPermissionDenied(err) && input.TeamspaceID == "" {
-		// A guest waiting to be a member makes private pages meanwhile
-		// (pending_guest_private_pages.go); a sub-page still needs its parent.
-		authorization, err = pendingGuestPageCreationWorkspace(app, principalID, input.WorkspaceID)
-	}
-	if isPermissionDenied(err) && input.ParentID != "" {
-		// A guest who may edit a page adds sub-pages to it (2026-11-06: "/페이지"
-		// in a shared page failed for one); the parent's own check below holds
-		// them to it.
-		authorization, err = pageGrantCreationWorkspace(app, principalID, input.WorkspaceID)
-	}
-	if isPermissionDenied(err) && input.AwaitsRow != "" {
-		authorization, err = authorizeWorkspaceImportWriter(app, principalID, input.WorkspaceID, input.AwaitsRow)
-	}
+	authorization, err := pageCreationWorkspace(app, principalID, input)
 	if isPermissionDenied(err) {
 		return pageCreateResponse{}, pageCreationWorkspaceMissing, nil
 	}
@@ -133,62 +119,9 @@ func admitPageCreationTransactionWithLock(
 			Page: pageResponse, RequestID: input.RequestID, Duplicate: true,
 		}, pageCreationApplied, nil
 	}
-	teamspaceID := input.TeamspaceID
-	if input.ParentID == "" && teamspaceID == "" && input.AwaitsRow == "" {
-		// A private page, which a restricted member makes only while the
-		// organization lets them (organization_request_controls.go).
-		if refused, err := restrictedPrivatePagesRefused(app, authorization); err != nil || refused {
-			return pageCreateResponse{}, pageCreationParentDenied, err
-		}
-	}
-	if input.ParentID != "" {
-		// A sub-page is part of its parent's body, a database page's included.
-		parent, err := authorizePageBody(app, principalID, input.ParentID, permissionWorkspaceWrite)
-		if err == nil && parent.Workspace.WorkspaceID != authorization.WorkspaceID {
-			return pageCreateResponse{}, pageCreationParentConflict, nil
-		}
-		// Never inside the trash, the parent's or a page's above it.
-		if trashed, trashErr := pageCreationParentTrashed(
-			app, principalID, authorization.WorkspaceID, input.ParentID, err,
-		); trashErr != nil {
-			return pageCreateResponse{}, pageCreationApplied, trashErr
-		} else if trashed {
-			return pageCreateResponse{}, pageCreationParentInTrash, nil
-		}
-		if isPermissionDenied(err) || isPageInTrashRefusal(err) {
-			return pageCreateResponse{}, pageCreationParentRefusal(app, principalID, input.ParentID), nil
-		}
-		if err != nil {
-			return pageCreateResponse{}, pageCreationApplied, err
-		}
-		fenced, err := wikiMutationFenceActive(app, input.ParentID)
-		if err != nil {
-			return pageCreateResponse{}, pageCreationApplied, err
-		}
-		// A locked page still takes new sub-pages from the sidebar's "+"; its lock
-		// guards its own body and title. A
-		// full-page database holds only its database; its pages are rows.
-		if fenced || isFullPageDatabase(parent.Page) {
-			return pageCreateResponse{}, pageCreationParentConflict, nil
-		}
-		parentTeamspaceID := parent.Page.GetString("teamspace_id")
-		if teamspaceID != "" && teamspaceID != parentTeamspaceID {
-			return pageCreateResponse{}, pageCreationParentConflict, nil
-		}
-		teamspaceID = parentTeamspaceID
-	} else if teamspaceID != "" {
-		teamspaceWorkspace, role, err := effectiveTeamspacePageAccessRole(
-			app, principalID, authorization.WorkspaceID, teamspaceID,
-		)
-		if err != nil && !isPermissionDenied(err) {
-			return pageCreateResponse{}, pageCreationApplied, err
-		}
-		if err != nil || role < pageAccessRoleEdit {
-			return pageCreateResponse{}, pageCreationParentDenied, nil
-		}
-		if teamspaceWorkspace.WorkspaceID != authorization.WorkspaceID {
-			return pageCreateResponse{}, pageCreationParentConflict, nil
-		}
+	teamspaceID, status, err := pageCreationPlace(app, principalID, authorization, input)
+	if err != nil || status != pageCreationApplied {
+		return pageCreateResponse{}, status, err
 	}
 	if err := enforceOrganizationDLPContent(
 		app, authorization.Organization.OrganizationID,
@@ -247,6 +180,7 @@ func admitPageCreationTransactionWithLock(
 	if input.AnchorBlockID != "" {
 		page.Set(pageAnchorBlockField, input.AnchorBlockID)
 	}
+	page.Set("notion_import_staging", input.Unseen)
 	page.Set("kind", pageKindPage)
 	if input.Kind == pageKindDatabase {
 		page.Set("kind", pageKindDatabase)
@@ -297,7 +231,12 @@ func admitPageCreationTransactionWithLock(
 			return pageCreateResponse{}, pageCreationApplied, err
 		}
 	}
-	if err := ensureCreatedPageHistoryBaseline(app, page.Id); err != nil {
+	if input.Unseen {
+		err = ensurePageHistoryBaselineAs(app, page.Id, pageHistoryConnectionOf(app))
+	} else {
+		err = ensureCreatedPageHistoryBaseline(app, page.Id)
+	}
+	if err != nil {
 		return pageCreateResponse{}, pageCreationApplied, err
 	}
 	if !input.Imported {
@@ -305,28 +244,11 @@ func admitPageCreationTransactionWithLock(
 			return pageCreateResponse{}, pageCreationApplied, err
 		}
 	}
-	// A draft is told in the workspace's activity once something is put in
-	// it, a page made inside it among them (page_drafts.go).
-	if input.ParentID != "" {
-		if _, err := keepPageDraft(app, input.ParentID); err != nil {
+	// One made unseen is told of as it is shown (page_creation_unseen.go).
+	if !input.Unseen {
+		if err := tellPageCreated(app, authorization, page, principalID, input, createdAt); err != nil {
 			return pageCreateResponse{}, pageCreationApplied, err
 		}
-	}
-	if draft, err := recordPageDraft(app, page, principalID, input, createdAt); err != nil {
-		return pageCreateResponse{}, pageCreationApplied, err
-	} else if !draft {
-		if err := recordWorkspacePageCreated(app, page, principalID, createdAt); err != nil {
-			return pageCreateResponse{}, pageCreationApplied, err
-		}
-	}
-	if err := recordNotionAdminLegalHoldPageInteraction(app, pageCreatedInteraction(
-		authorization.Organization.OrganizationID,
-		authorization.WorkspaceID, page.Id, principalID, createdAt,
-	)); err != nil {
-		return pageCreateResponse{}, pageCreationApplied, err
-	}
-	if err := markSearchDirty(app, page); err != nil {
-		return pageCreateResponse{}, pageCreationApplied, err
 	}
 	receiptCollection, err := app.FindCollectionByNameOrId(receiptsCollection)
 	if err != nil {

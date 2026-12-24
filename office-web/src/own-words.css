@@ -1,0 +1,12 @@
+/* Names people gave — a file's, a sheet's, a channel's, a person's — under a screen read from the right: each reads its own
+   way and is cut at its own end, lined up with the screen's start while it fits: an English name is "a very long na…"
+   there too, not its last letters after a "…" (shared-web/src/readingSides.css has the rule for what is written anywhere).
+   Under a screen read from the left they read as its lines do. */
+:root[dir="rtl"] :is(
+  .card-name, .row-words, .start-name, .file-title, .versions-when, .pick-name > span, .pick-folder > span, .link-row > span,
+  .chip-words > *, .keys-row > span, .chart-import-file, .reading-sheet-name
+) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}

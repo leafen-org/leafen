@@ -2,7 +2,7 @@
   "title": "Pindahkan blok ke",
   "search": {
     "label": "Cari tujuan pemindahan",
-    "placeholder": "Pindahkan halaman ke..."
+    "placeholder": "Pindahkan halaman ke…"
   },
   "dialog": {
     "closeLabel": "Tutup dialog pemindahan"
@@ -15,7 +15,7 @@
     "cannotEdit": "Anda tidak dapat mengedit halaman ini"
   },
   "toast": {
-    "locked": "Halaman dikunci",
+    "locked": "Halaman terkunci",
     "moveFailed": "Tidak dapat memindahkan blok"
   }
 }

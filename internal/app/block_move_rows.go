@@ -132,6 +132,13 @@ func (rows *blockMoveRows) admit(app core.App, actorID, sourcePageID, destinatio
 	if err := refuseBlocksLeavingPage(app, actorID, made, sourcePageID, destinationPageID, blockMoveOperationMove); err != nil {
 		return err
 	}
+	turned := []graphOperation{}
+	for _, row := range rows.Blocks {
+		turned = append(turned, row.Made...)
+	}
+	if err := refuseMoveTurnsThatLose(app, sourcePageID, turned); err != nil {
+		return err
+	}
 	for index := range rows.Blocks {
 		row := &rows.Blocks[index]
 		stored := struct {

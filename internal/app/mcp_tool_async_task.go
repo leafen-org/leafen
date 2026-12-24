@@ -12,11 +12,11 @@ import (
 )
 
 type notionMCPGetAsyncTaskInput struct {
-	TaskID string `json:"task_id" jsonschema:"The copy's page_id notion-duplicate-page answered, or a task's ID"`
+	TaskID string `json:"task_id" jsonschema:"The copy's page_id or page_url notion-duplicate-page answered, or a task's ID"`
 }
 
 type notionMCPAsyncTaskResult struct {
-	SourcePageID string `json:"source_page_id"`
+	SourcePageID string `json:"source_page_id,omitempty"`
 	PageID       string `json:"page_id"`
 	URL          string `json:"url"`
 }
@@ -65,17 +65,21 @@ func getMCPAsyncTask(
 		return nil, notionMCPGetAsyncTaskOutput{}, mcpInvalid("task_id is the ID a tool gave for its task")
 	}
 	job, err := loadPageDuplicationJobByID(app, taskID, authority.PrincipalID)
+	copyID := ""
 	if errors.Is(err, sql.ErrNoRows) {
-		job, err = loadPageDuplicationJobByCopy(app, mcpLocalID(app, taskID), authority.PrincipalID)
+		if copyID, err = mcpCopiedPageID(app, taskID); err == nil {
+			job, err = loadPageDuplicationJobByCopy(app, copyID, authority.PrincipalID)
+		}
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		output, err := mcpCopyWithoutTask(app, authority, taskID, copyID)
+		return nil, output, err
 	}
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) || isPermissionDenied(err) {
-			return nil, notionMCPGetAsyncTaskOutput{}, mcpDenied("no task of that ID is this account's")
-		}
 		return nil, notionMCPGetAsyncTaskOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	if !strings.HasPrefix(job.RequestID, mcpPageDuplicationRequestPrefix(authority.ConnectionID)) {
-		return nil, notionMCPGetAsyncTaskOutput{}, mcpDenied("that task isn't this connection's")
+		return nil, notionMCPGetAsyncTaskOutput{}, mcpDenied("that copy was started by another connection, or in Leafen itself: notion-fetch its page to see it")
 	}
 	workspace, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{PageChecked: true,
 		WorkspaceID: job.WorkspaceID,

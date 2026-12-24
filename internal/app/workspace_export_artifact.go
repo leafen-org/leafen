@@ -14,6 +14,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/zipentry"
 )
 
 const (
@@ -247,7 +249,7 @@ func writeWorkspaceExportZipEntry(archive *zip.Writer, name string, data []byte,
 }
 
 func workspaceExportZipHeader(name string, modified time.Time) *zip.FileHeader {
-	header := &zip.FileHeader{Name: name, Method: zip.Store, Flags: 0x0800}
+	header := zipentry.File(name, zip.Store)
 	header.SetModTime(modified)
 	return header
 }

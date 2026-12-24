@@ -1,0 +1,121 @@
+diff --git a/crates/docx/src/read/meta.rs b/crates/docx/src/read/meta.rs
+index 70c1886..978338e 100644
+--- a/crates/docx/src/read/meta.rs
++++ b/crates/docx/src/read/meta.rs
+@@ -53,6 +53,10 @@ impl Reader<'_> {
+                     s.sum_paragraph_spacing = k.children("w:doNotUseHTMLParagraphAutoSpacing").any(on_off);
+                     s.do_not_expand_shift_return = k.children("w:doNotExpandShiftReturn").any(on_off);
+                 }
++                "w:docVars" => {
++                    let name = craft_wordmodel::Settings::LINE_HEIGHT_VARIABLE;
++                    s.line_height_from_run_font = k.children("w:docVar").any(|v| v.attr("w:name") == Some(name) && v.attr("w:val") == Some("1"));
++                }
+                 "w:trackRevisions" => s.track_changes = on_off(k),
+                 "w:doNotTrackMoves" => s.track_moves = !on_off(k),
+                 "w:defaultTabStop" => {
+diff --git a/crates/docx/src/write/settings.rs b/crates/docx/src/write/settings.rs
+index b9e67c3..fd3a282 100644
+--- a/crates/docx/src/write/settings.rs
++++ b/crates/docx/src/write/settings.rs
+@@ -120,6 +120,11 @@ pub(super) fn settings_xml(doc: &Document, footnotes: bool, endnotes: bool, temp
+     w.val("w:characterSpacingControl", "doNotCompress");
+     write_note_settings(&mut w, s, s_notes, footnotes, endnotes);
+     write_compatibility_settings(&mut w, doc);
++    if s.line_height_from_run_font {
++        w.open("w:docVars", &[]);
++        w.empty("w:docVar", &[("w:name", craft_wordmodel::Settings::LINE_HEIGHT_VARIABLE), ("w:val", "1")]);
++        w.close("w:docVars");
++    }
+     if let Some(m) = &s.math {
+         math::math_pr(&mut w, m);
+     }
+diff --git a/crates/docx/tests/it/fixtures.rs b/crates/docx/tests/it/fixtures.rs
+index 0240da0..2759d3b 100644
+--- a/crates/docx/tests/it/fixtures.rs
++++ b/crates/docx/tests/it/fixtures.rs
+@@ -1292,6 +1292,31 @@ fn table_contextual_spacing_compatibility_flag_is_read() {
+     }
+ }
+ 
++/// A document says that its lines are as tall as the fonts its runs name by a document variable: read, kept, and written
++/// once, whatever other variables and settings it has.
++#[test]
++fn the_variable_of_the_lines_height_is_read_and_kept() {
++    let of = |name: &str, val: &str| format!(r#"<w:docVar w:name="{name}" w:val="{val}"/>"#);
++    let name = craft_wordmodel::Settings::LINE_HEIGHT_VARIABLE;
++    assert!(!with_settings(None).settings.line_height_from_run_font);
++    for (variables, expected) in [(of(name, "1"), true), (of("Other", "1") + &of(name, "1"), true), (of(name, "0"), false), (of("Other", "1"), false)]
++    {
++        for more in ["", r#"<w:proofState w:spelling="clean"/>"#] {
++            let d = with_settings(Some(&format!("{more}<w:docVars>{variables}</w:docVars>")));
++            assert_eq!(d.settings.line_height_from_run_font, expected, "{variables}");
++            let part = crate::row_property_exceptions::part_xml(&craft_docx::write(&d).unwrap(), "word/settings.xml");
++            assert_eq!(part.matches(&format!("<w:docVars>{variables}</w:docVars>")).count(), 1, "{part}");
++        }
++    }
++    // And of a document that wasn't read from a file: among the settings where the schema has it.
++    let mut d = with_settings(None);
++    d.settings.line_height_from_run_font = true;
++    let out = craft_docx::write(&d).unwrap();
++    let part = crate::row_property_exceptions::part_xml(&out, "word/settings.xml");
++    assert!(part.find("<w:docVars>").unwrap() > part.find("<w:endnotePr>").unwrap(), "{part}");
++    assert!(craft_docx::read(&out).unwrap().settings.line_height_from_run_font);
++}
++
+ #[test]
+ fn compatibility_mode_is_read_and_defaults_to_word_2007() {
+     let compat = |v: &str| {
+diff --git a/crates/docx/tests/it/row_property_exceptions.rs b/crates/docx/tests/it/row_property_exceptions.rs
+index 591b0e2..838dfe0 100644
+--- a/crates/docx/tests/it/row_property_exceptions.rs
++++ b/crates/docx/tests/it/row_property_exceptions.rs
+@@ -17,9 +17,13 @@ pub fn docx(body: &str) -> Vec<u8> {
+ }
+ 
+ pub fn document_xml(bytes: &[u8]) -> String {
++    part_xml(bytes, "word/document.xml")
++}
++
++pub fn part_xml(bytes: &[u8], name: &str) -> String {
+     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+     let mut s = String::new();
+-    z.by_name("word/document.xml").unwrap().read_to_string(&mut s).unwrap();
++    z.by_name(name).unwrap().read_to_string(&mut s).unwrap();
+     s
+ }
+ 
+diff --git a/crates/wordmodel/src/settings.rs b/crates/wordmodel/src/settings.rs
+index 6a2ba92..b2f7418 100644
+--- a/crates/wordmodel/src/settings.rs
++++ b/crates/wordmodel/src/settings.rs
+@@ -146,6 +146,11 @@ pub struct Settings {
+     /// Keep contextual paragraph spacing inside legacy table cells (`allowSpaceOfSameStyleInTable`).
+     /// Word ignores the layout override in compatibility mode 15, but the flag still round-trips.
+     pub allow_space_of_same_style_in_table: bool,
++    /// East Asian letters drawn in another font than the one their run names (its East Asian one, or one that has them) leave
++    /// their line as tall as the named one makes it. Said by a document variable (`w:docVar` `LeafenLineHeightFromRunFont`),
++    /// which documents made new have: without it a line grows to the font it is drawn in.
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub line_height_from_run_font: bool,
+     /// Drawing grid spacing in points, across and down (View › Gridlines); ECMA-376's default is 1/8 inch.
+     pub grid_h: f32,
+     pub grid_v: f32,
+@@ -337,6 +342,7 @@ impl Default for Settings {
+             sum_paragraph_spacing: false,
+             do_not_expand_shift_return: false,
+             allow_space_of_same_style_in_table: false,
++            line_height_from_run_font: false,
+             grid_h: DEFAULT_GRID,
+             grid_v: DEFAULT_GRID,
+             math: None,
+@@ -354,6 +360,10 @@ impl Default for Settings {
+ }
+ 
+ impl Settings {
++    /// The document variable (`w:docVar`, ECMA-376 Part 1 §17.15.1.31) a file has, `1`, for
++    /// [`Settings::line_height_from_run_font`]. Others keep a variable they don't know with the document.
++    pub const LINE_HEIGHT_VARIABLE: &'static str = "LeafenLineHeightFromRunFont";
++
+     /// The effective compatibility mode: the authored mode, or Word 2007 (`LEGACY_COMPAT_MODE` = 12)
+     /// when omitted from the file.
+     pub fn effective_compat_mode(&self) -> u32 {

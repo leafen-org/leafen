@@ -216,7 +216,7 @@ func formResponseCopyContent(app core.App, source formSource, rowID, language st
 	title := strings.TrimSpace(source.Form.Title)
 	korean := language == accountLanguageKo
 	if title == "" {
-		title = map[bool]string{true: "양식", false: "Form"}[korean]
+		title = map[bool]string{true: "폼", false: "Form"}[korean]
 	}
 	subject := map[bool]string{true: title + " 응답 사본", false: "Your response to " + title}[korean]
 	properties := make(map[string]storedFormProperty, len(source.Properties))

@@ -4,13 +4,13 @@
     "create": "Nov ekipni prostor",
     "archived": "Arhivirano"
   },
-  "noneJoined": "Niste še član nobenega ekipnega prostora.",
+  "noneJoined": "Niste še član nobenega ekipnega prostora",
   "create": "Ustvari ekipni prostor",
   "members": "Člani",
   "requests": "Zahteve za dostop",
   "requestWindow": {
     "title": "Zahtevaj dostop do <icon></icon> {{name}}",
-    "caption": "Lastnik ekipnega prostora bo pregledal vašo prošnjo in jo odobril ali zavrnil.",
+    "caption": "Lastnik ekipnega prostora bo pregledal vašo zahtevo in jo odobril ali zavrnil.",
     "send": "Pošlji zahtevo",
     "message": "Sporočilo (neobvezno)"
   },
@@ -24,7 +24,7 @@
   "archive": "Arhiviraj ekipni prostor",
   "restore": "Obnovi",
   "restoreTeamspace": "Obnovi ekipni prostor",
-  "restoreNoDefault": "Za obnovitev tega timskega prostora potrebujete privzeti timski prostor, ki ni arhiviran. Najprej v Nastavitve → Timski prostori nastavite drug timski prostor za privzetega, in če ga ni, ga ustvarite.",
+  "restoreNoDefault": "Za obnovitev tega ekipnega prostora potrebujete privzeti ekipni prostor, ki ni arhiviran. Najprej pod Nastavitve → Ekipni prostori nastavite drug ekipni prostor za privzetega, in če ga ni, ga ustvarite.",
   "restoreNotOwner": "Arhivirani ekipni prostor lahko obnovijo le njegovi lastniki",
   "loadMore": "Naloži več",
   "fields": {
@@ -38,21 +38,21 @@
   },
   "notice": {
     "created": "Ekipni prostor je ustvarjen",
-    "membershipRequested": "Članstvo je uspešno zahtevano",
+    "membershipRequested": "Zahteva za članstvo je poslana",
     "saved": "Ekipni prostor je posodobljen",
     "memberAdded": "Član je dodan",
     "memberUpdated": "Vloga člana je posodobljena",
     "memberRemoved": "Član je odstranjen.",
     "approved": "Zahteva je odobrena",
     "denied": "Zahteva je zavrnjena",
-    "policySaved": "Pravilnik o ustvarjanju ekipnih prostorov je posodobljen.",
+    "policySaved": "Pravilnik o ustvarjanju ekipnih prostorov je posodobljen",
     "defaultSet": "Privzeti ekipni prostor je posodobljen",
     "archived": "Arhivirano: {{name}}",
     "restored": "Obnovljeno: {{name}}",
     "left": "Zapustili ste ekipni prostor",
     "joinedName": "Pridružili ste se: {{name}}",
     "leftName": "Zapustili ste: {{name}}",
-    "leftKeptByGroups": "Še vedno ste v {{name}} prek skupine {{groupNames}}.",
+    "leftKeptByGroups": "Še vedno ste v ekipnem prostoru {{name}} prek skupine {{groupNames}}.",
     "duplicated": "Ekipni prostor je podvojen"
   },
   "error": {
@@ -83,20 +83,20 @@
     "memberRole": "Član ekipnega prostora",
     "memberRoleDescription": "Odpira strani ekipnega prostora, a ne more spreminjati nastavitev.",
     "remove": "Odstrani",
-    "removeDefault": "Članov ni mogoče odstraniti iz privzetega timskega prostora.",
-    "demoteOnlyOwner": "Preden se spustite na člana, nastavite nekoga drugega za lastnika.",
+    "removeDefault": "Članov ni mogoče odstraniti iz privzetega ekipnega prostora.",
+    "demoteOnlyOwner": "Preden postanete član, nastavite nekoga drugega za lastnika",
     "pageRole": "Dostop do strani",
-    "pageRoleTip": "Določa, kaj lahko ta oseba počne na vsaki strani timskega prostora.",
+    "pageRoleTip": "Določa, kaj lahko ta oseba počne na vsaki strani ekipnega prostora.",
     "pageRoleMenu": "Dostop člana do strani",
     "pageRoleDefault": "Privzeto",
-    "pageRoleBelow": "Noben član ne more imeti manjšega dostopa od članov timskega prostora. Če želite to dodeliti, najprej znižajte dostop članov.",
+    "pageRoleBelow": "Noben član ne more imeti manjšega dostopa od članov ekipnega prostora. Če želite to dodeliti, najprej znižajte dostop članov.",
     "customRole": "Po meri",
-    "pageRoleQuestion": "Ali naj spremenim dostop osebe {{name}} do strani timskega prostora?",
-    "removeQuestion": "Ali želite odstraniti {{name}} iz {{teamspace}}?",
-    "removeQuestionDetail": "Strani v ekipnem prostoru, katerih deljenje ni povezano, obdržijo svoje nastavitve.",
+    "pageRoleQuestion": "Želite spremeniti dostop osebe {{name}} do strani ekipnega prostora?",
+    "removeQuestion": "Želite odstraniti {{name}} iz ekipnega prostora {{teamspace}}?",
+    "removeQuestionDetail": "Strani v ekipnem prostoru z ločenimi nastavitvami skupne rabe obdržijo svoje nastavitve.",
     "dropOwnConfirm": "Želite prenehati biti lastnik tega ekipnega prostora? Po tem ne boste mogli urejati njegovih nastavitev ali dovoljenj.",
     "dropOwnConfirmLabel": "Spremeni dostop",
-    "roleMenu": "Vloga {{name}}",
+    "roleMenu": "Vloga: {{name}}",
     "noMatch": "Ni najdenih članov ali skupin",
     "youMark": "(vi)",
     "workspaceOwner": "Lastnik delovnega prostora",
@@ -110,10 +110,10 @@
     "removeChip": "Odstrani {{name}}",
     "close": "Zapri",
     "noMatch": "Ni ustreznih oseb",
-    "added_one": "V {{teamspace}} je bila dodana {{count}} oseba.",
-    "added_two": "V {{teamspace}} sta bili dodani {{count}} osebi.",
-    "added_few": "V {{teamspace}} so bile dodane {{count}} osebe.",
-    "added_other": "V {{teamspace}} je bilo dodanih {{count}} oseb.",
+    "added_one": "V ekipni prostor {{teamspace}} je bila dodana {{count}} oseba",
+    "added_two": "V ekipni prostor {{teamspace}} sta bili dodani {{count}} osebi",
+    "added_few": "V ekipni prostor {{teamspace}} so bile dodane {{count}} osebe",
+    "added_other": "V ekipni prostor {{teamspace}} je bilo dodanih {{count}} oseb",
     "skip": "Preskoči",
     "copyLink": "Kopiraj povezavo za povabilo",
     "linkCopied": "Povezava je kopirana v odložišče",
@@ -130,8 +130,8 @@
   "sidebarBecomeOwner": "Postani lastnik",
   "privileged": {
     "title": "To dejanje zahteva posebne pravice",
-    "becomeOwner": "To, da se sami postavite za lastnika ekipnega prostora, je privilegirano dejanje in se zapiše v revizijski dnevnik delovnega prostora.",
-    "join": "Če se na ta način pridružite zasebnemu ali zaprtemu ekipnemu prostoru, je to privilegirano dejanje in se zapiše v revizijski dnevnik delovnega prostora.",
+    "becomeOwner": "Če se sami določite za lastnika ekipnega prostora, je to dejanje s posebnimi pravicami in se zapiše v revizijski dnevnik delovnega prostora.",
+    "join": "Če se na ta način pridružite zasebnemu ali zaprtemu ekipnemu prostoru, je to dejanje s posebnimi pravicami in se zapiše v revizijski dnevnik delovnega prostora.",
     "continue": "Vseeno nadaljuj"
   },
   "settingsTabs": {
@@ -144,11 +144,11 @@
     "memberCount_two": "{{count}} člana",
     "memberCount_few": "{{count}} člani",
     "memberCount_other": "{{count}} članov",
-    "joined": "Pridružen",
+    "joined": "Ste član",
     "rename": "Preimenuj",
     "changeIcon": "Spremeni ikono",
     "closedTip": "Pridružitev zasebnemu ekipnemu prostoru zahteva odobritev.",
-    "privateTip": "Zasebni timski prostor lahko vidijo ali se mu pridružijo samo povabljeni."
+    "privateTip": "Zasebni ekipni prostor lahko vidijo ali se mu pridružijo samo povabljeni."
   },
   "general": {
     "descriptionEmpty": "Ni opisa"
@@ -156,7 +156,7 @@
   "security": {
     "menu": "Varnost ekipnega prostora",
     "default": "Privzeto",
-    "defaultDescription": "Vsi v {{workspace}} morajo biti člani",
+    "defaultDescription": "Vsi v delovnem prostoru {{workspace}} morajo biti člani",
     "open": "Odprt",
     "openDescription": "Vsak lahko vidi ta ekipni prostor in se mu pridruži",
     "closed": "Zaprt",
@@ -167,24 +167,24 @@
     "notAdminLocked": "To nastavitev lahko spremenijo le skrbniki delovnega prostora"
   },
   "securityChange": {
-    "defaultTitle": "Ali želite {{name}} nastaviti kot privzeti ekipni prostor?",
-    "openTitle": "Naj bo {{name}} odprt?",
-    "closedTitle": "Ali naj bo {{name}} zaprt?",
-    "privateTitle": "Ali naj bo {{name}} zaseben?",
+    "defaultTitle": "Želite ekipni prostor {{name}} nastaviti kot privzeti?",
+    "openTitle": "Želite, da je ekipni prostor {{name}} odprt?",
+    "closedTitle": "Želite, da je ekipni prostor {{name}} zaprt?",
+    "privateTitle": "Želite, da je ekipni prostor {{name}} zaseben?",
     "defaultDescription": "Vsi trenutni in prihodnji člani delovnega prostora se samodejno pridružijo temu ekipnemu prostoru.",
     "openDescription": "Vsak član delovnega prostora lahko odpre ta ekipni prostor in vse v njem.",
     "closedDescription": "Ljudje ekipni prostor še vedno najdejo, pridružijo pa se lahko samo s povabilom.",
     "privateDescription": "Ekipni prostor in vse v njem je skrito vsem, ki niso člani.",
     "noLongerDefault": "{{name}} tudi preneha biti privzeti ekipni prostor, zato člani delovnega prostora ne bodo samodejno dodani vanj.",
-    "ownersOnlyCreateTitle": "Omogočiti ustvarjanje ekipnih prostorov samo lastnikom delovnega prostora?",
-    "everyoneCreateTitle": "Omogočiti ustvarjanje ekipnih prostorov vsem članom delovnega prostora?",
-    "confirm": "Potrdi"
+    "ownersOnlyCreateTitle": "Želite ustvarjanje ekipnih prostorov dovoliti samo lastnikom delovnega prostora?",
+    "everyoneCreateTitle": "Želite ustvarjanje ekipnih prostorov dovoliti vsem članom delovnega prostora?",
+    "confirm": "Spremeni"
   },
-  "pageRoleRaise": "Zvišanje dostopa članov odvzame ločen dostop tistim članom, ki jih to zvišanje preseže. Ali nadaljujete?",
+  "pageRoleRaise": "Če zvišate dostop članov, izgubijo ločen dostop tisti člani, ki jih to zvišanje preseže. Želite nadaljevati?",
   "roleRows": {
     "owner": "Lastniki ekipnega prostora",
     "member": "Člani ekipnega prostora",
-    "others": "Vsi ostali v {{workspace}}",
+    "others": "Vsi drugi v delovnem prostoru {{workspace}}",
     "privateNone": "Brez dostopa • Pridružijo se lahko le povabljeni"
   },
   "pageRoles": {
@@ -223,10 +223,10 @@
     "title": "Varnost ekipnega prostora",
     "invite": "Kdo lahko povabi ali odstrani člane ekipnega prostora",
     "sidebar": "Kdo lahko ureja stransko vrstico ekipnega prostora",
-    "sidebarDescription": "Dodajanje, odstranjevanje ali preurejanje strani v stranski vrstici",
+    "sidebarDescription": "Dodaj, odstrani ali preuredi strani v stranski vrstici",
     "ownersOnly": "Samo lastniki ekipnega prostora",
     "everyMember": "Vsi člani ekipnega prostora",
-    "inviteLink": "Povabilna povezava",
+    "inviteLink": "Povezava za povabilo",
     "inviteLinkDescription": "Povezava za povabilo je prikazana samo osebam, ki lahko povabijo člane",
     "pageSecurity": "Varnost strani",
     "disablePublishing": "Onemogoči objavljanje spletnih mest, obrazcev in javnih povezav",
@@ -235,8 +235,8 @@
     "disableGuestsDescription": "Strani tega ekipnega prostora ni mogoče deliti z osebami zunaj delovnega prostora.",
     "disableExport": "Onemogoči izvoz strani",
     "disableExportDescription": "Člani ne morejo izvoziti strani tega ekipnega prostora.",
-    "inviteLinkLoadFailed": "Povabilne povezave ni bilo mogoče naložiti.",
-    "inviteLinkChangeFailed": "Povabilne povezave ni bilo mogoče spremeniti. Poskusite znova."
+    "inviteLinkLoadFailed": "Povezave za povabilo ni bilo mogoče naložiti.",
+    "inviteLinkChangeFailed": "Povezave za povabilo ni bilo mogoče spremeniti. Poskusite znova."
   },
   "archiveConfirm": {
     "title": "Ali želite arhivirati ta ekipni prostor?",
@@ -247,8 +247,8 @@
   },
   "sidebarDuplicate": "Podvoji ekipni prostor",
   "sidebarDuplicateDescription": "Kopira samo dovoljenja in nastavitve – brez strani ali članov",
-  "sidebarDuplicateDefault": "Privzetega ekipnega prostora ni mogoče podvojiti.",
-  "sidebarLeaveDefault": "Privzetega ekipnega prostora ni mogoče zapustiti.",
+  "sidebarDuplicateDefault": "Privzetega ekipnega prostora ni mogoče podvojiti",
+  "sidebarLeaveDefault": "Privzetega ekipnega prostora ni mogoče zapustiti",
   "createPanel": {
     "title": "Ustvarjanje ekipnega prostora",
     "subtitle": "Ekipni prostor združuje strani, člane in dovoljenja ene ekipe",
@@ -261,9 +261,9 @@
       "access": "Dostop do delovnega prostora",
       "role": "Vloga skupine",
       "member": "Član",
-      "memberDescription": "Člani skupine lahko dostopajo do ekipnega prostora.",
+      "memberDescription": "Člani skupine lahko dostopajo do ekipnega prostora",
       "owner": "Lastnik",
-      "ownerDescription": "Člani skupine lahko upravljajo ekipni prostor.",
+      "ownerDescription": "Člani skupine lahko upravljajo ekipni prostor",
       "submit": "Ustvari ekipni prostor"
     }
   }

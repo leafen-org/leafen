@@ -38,7 +38,7 @@ func switchAdministratorService(event *core.RequestEvent) error {
 		return apiError(event, http.StatusNotFound, errorCodeInvalidInput, refusalMessage("No such service turns on or off on this server.",
 			"the pages are always on; the others are "+strings.Join(serviceNamesOf(switched), ", ")))
 	}
-	if set, _, _ := servicesFromEnvironment(); set {
+	if servicesFromEnvironment().set {
 		return apiError(event, http.StatusConflict, errorCodeAdministratorSettingsConflict,
 			"The server's environment sets which services are on ("+servicesEnvironment+").")
 	}

@@ -1,7 +1,7 @@
-// The filters under the search box, as Slack's: the place open now, what the
-// reader sent, what they are in, with a link, threads alone — each turned on
-// in the line at a press — and behind + the rest: their activity, the last
-// seven days, and every modifier by its name, begun in the box to go on.
+// The filters under the search box: the place open now, what the reader sent,
+// what they are in, with a link, threads alone — each turned on in the line at
+// a press — and behind + the rest: their activity, the last seven days, and
+// every modifier by its name, begun in the box to go on.
 import { useState, type ReactNode } from "react";
 
 import * as I from "../icons";

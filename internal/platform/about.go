@@ -4,10 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 
-	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/applisting"
 )
 
@@ -33,8 +31,8 @@ const (
 // checkAbout holds what an app says of itself to the rules.
 func (manifest Manifest) checkAbout() error {
 	for service, lines := range manifest.Why {
-		if _, asked := manifest.Uses[service]; !asked {
-			return fmt.Errorf("why[%q] must be a service uses names", service)
+		if manifest.Uses.Services[service] == "" && manifest.Uses.Apps[service] == nil {
+			return fmt.Errorf("why[%q] must be a service uses names, or the id of an app uses.apps does", service)
 		}
 		if err := checkLines(fmt.Sprintf("why[%q]", service), lines, maxWhy); err != nil {
 			return err
@@ -74,7 +72,7 @@ func (manifest Manifest) Unlisted() []string {
 	if manifest.Description["en"] == "" {
 		missing = append(missing, "a line on what it is for in English (description.en)")
 	}
-	for _, service := range sortedServices(manifest.Uses) {
+	for _, service := range append(sortedKeys(manifest.Uses.Services), sortedKeys(manifest.Uses.Apps)...) {
 		if manifest.Why[service]["en"] == "" {
 			missing = append(missing, fmt.Sprintf("why it uses %s, in English (why.%s.en)", service, service))
 		}
@@ -89,16 +87,6 @@ func (manifest Manifest) Unlisted() []string {
 		missing = append(missing, "what this version changed, in English (changes.en)")
 	}
 	return missing
-}
-
-// sortedServices are the services an app uses, by name.
-func sortedServices(uses account.AppAccess) []string {
-	services := make([]string, 0, len(uses))
-	for service := range uses {
-		services = append(services, service)
-	}
-	sort.Strings(services)
-	return services
 }
 
 // devices are the devices an app says it is made for, none when it says nothing.

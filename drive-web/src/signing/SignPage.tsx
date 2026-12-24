@@ -21,11 +21,12 @@ import { useDrive } from "../state";
 import { AccessNeeded } from "../views/AccessNeeded";
 import { AdoptDialog, initialsOf } from "./AdoptDialog";
 import { Given } from "./FieldLayer";
+import { SignBar } from "./SignBar";
 import { SignatureBand } from "./SignatureBand";
 import { SignatureDetails } from "./SignatureDetails";
 import { signaturesApi, type Mark, type Signature, type SignField } from "./signatures";
 import { usePageBoxes } from "./usePageBoxes";
-import "../preview/preview.css";
+import "../preview/styles";
 import "./signing.css";
 import { tabTitle } from "../shell/tabTitle";
 
@@ -46,6 +47,8 @@ export function SignPage({ id }: { id: string }) {
   const [named, setNamed] = useState(false);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [at, setAt] = useState<string | null>(null);
+  // The tag stands by the pages' top till it is pressed, and from then on by the field it leads to.
+  const [led, setLed] = useState(false);
   const [adopting, setAdopting] = useState<SignField | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const doc = useRef<HTMLDivElement>(null);
@@ -88,7 +91,7 @@ export function SignPage({ id }: { id: string }) {
     element?.scrollIntoView({ block: "center", behavior: "smooth" });
     element?.querySelector("input")?.focus({ preventScroll: true });
   }, []);
-  const next = () => show(left.find((field) => field.id !== at) ?? left[0]);
+  const next = () => (setLed(true), show(left.find((field) => field.id !== at) ?? left[0]));
   const press = (field: SignField) => {
     setAt(field.id);
     if (field.type === "name" && name.trim() && mark) return setNamed(true);
@@ -121,9 +124,8 @@ export function SignPage({ id }: { id: string }) {
     );
   };
   if (missing) return <AccessNeeded id={id} />;
-  const pointed = mine.find((field) => field.id === at);
-  const tag = pointed ?? mine[0];
-  const tagBox = tag && boxes.find((each) => each.page === tag.page);
+  const pointed = led || !left.length ? mine.find((field) => field.id === at) : undefined;
+  const tagBox = boxes.find((each) => each.page === (pointed ?? mine[0])?.page);
   return (
     <div className={`preview alone signing${details ? " with-details" : ""}`}>
       {signature && (
@@ -135,7 +137,7 @@ export function SignPage({ id }: { id: string }) {
       <div className="sign-head">
         {file && <KindIcon kind={shownKind(file)} size={24} />}
         <h1>{file?.name ?? ""}</h1>
-        {file && <Icon name="lock" size={18} label={t("keep.lockedMark")} />}
+        {file && <span className="sign-locked"><Icon name="lock" size={20} label={t("keep.lockedMark")} /></span>}
         <span className="grow" />
         {file && file.capabilities?.canDownload !== false && (
           <button className="icon-button on-dark" aria-label={t("preview.download")} title={t("preview.download")} onClick={() => void actions.download([file])}>
@@ -169,15 +171,16 @@ export function SignPage({ id }: { id: string }) {
                         />
                       ) : (
                         <button aria-label={filled(field) ? t("sign.changeField", { type }) : type} onClick={() => press(field)}>
-                          {filled(field) ? <Given field={field} name={name} signed={given} box={box} /> : <><span>{t(field.type === "signature" ? "sign.giveSignature" : `sign.type.${field.type}`)}</span><Icon name="down" size={16} /></>}
+                          {filled(field) ? <Given field={field} name={name} signed={given} box={box} /> : <><span>{t(field.type === "signature" ? "sign.giveSignature" : `sign.type.${field.type}`)}</span><Icon name="arrowDown" size={16} /></>}
                         </button>
                       )}
                     </div>
                   );
                 })}
-                {tag && tagBox && (
-                  <button className={`sign-tag${pointed ? " going" : ""}`} style={{ top: tagBox.top + (tag.rect.y + tag.rect.h / 2) * tagBox.height, left: tagBox.left }} onClick={next}>
-                    {!pointed ? t("sign.start") : left.length ? t(`sign.type.${pointed.type}`) : t("sign.allFilled")}
+                {tagBox && !pointed && <button className="sign-tag" style={{ marginInlineStart: tagBox.left }} onClick={next}>{t("sign.start")}</button>}
+                {tagBox && pointed && (
+                  <button className="sign-tag going" style={{ top: tagBox.top + (pointed.rect.y + pointed.rect.h / 2) * tagBox.height, left: tagBox.left }} onClick={next}>
+                    {left.length ? t(`sign.type.${pointed.type}`) : t("sign.allFilled")}
                   </button>
                 )}
               </div>
@@ -187,15 +190,10 @@ export function SignPage({ id }: { id: string }) {
         {details && signature && <div className="pv-side"><SignatureDetails signature={signature} onChange={setSignature} onClose={() => setDetails(false)} /></div>}
       </div>
       {pages && (
-        <div className="sign-pages" role="toolbar" aria-label={t("preview.toolbar")}>
-          <button className="icon-button small on-dark" aria-label={t("preview.previousPage")} disabled={pages.at === 0} onClick={() => goPage(pages.at - 1)}><Icon name="up" size={18} /></button>
-          <span>{pages.at + 1} / {pages.count}</span>
-          <button className="icon-button small on-dark" aria-label={t("preview.nextPage")} disabled={pages.at >= pages.count - 1} onClick={() => goPage(pages.at + 1)}><Icon name="down" size={18} /></button>
-          <i className="pv-rule" />
-          <button className="icon-button small on-dark" aria-label={t("preview.zoomOut")} onClick={() => setZoom(nextZoom(zoom, -1, false))}><Icon name="zoomOut" size={18} /></button>
-          <button className="icon-button small on-dark" aria-label={t("preview.zoomFit")} onClick={fitZoom}><Icon name="zoomReset" size={18} /></button>
-          <button className="icon-button small on-dark" aria-label={t("preview.zoomIn")} onClick={() => setZoom(nextZoom(zoom, 1, false))}><Icon name="zoomIn" size={18} /></button>
-        </div>
+        <SignBar
+          stage={stage} pages={pages} onGo={goPage} onFit={fitZoom}
+          onSmaller={() => setZoom(nextZoom(zoom, -1, false))} onLarger={() => setZoom(nextZoom(zoom, 1, false))}
+        />
       )}
       {adopting && <AdoptDialog name={name} initials={adopting.type === "initials"} onAdopt={adopt} onClose={() => setAdopting(null)} />}
     </div>

@@ -35,6 +35,9 @@ func turnMCPDataSourceDatabase(
 // (mcpDataSourceUpdateFits).
 func mcpDataSourceTurnRefusal(app core.App, authority mcpAuthority, location mcpDataSourceLocation, dataSourceID string, inline bool) error {
 	container, page, turns, err := mcpDataSourceTurnTarget(app, mcpNotionIdentity(authority, location.WorkspaceID), dataSourceID, inline)
+	if errors.Is(err, errMCPCantChange) {
+		return mcpCantChange(app, authority, location.PageID, err)
+	}
 	if err != nil || !turns {
 		return err
 	}

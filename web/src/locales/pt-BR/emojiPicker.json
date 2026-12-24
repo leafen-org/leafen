@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Fechar seletor de ícones",
     "label": "Selecionar ícone"
   },
   "tabs": {
@@ -18,9 +17,8 @@
     "searchLabel": "Buscar ícones",
     "randomLabel": "Aleatório",
     "gridLabel": "Emoji",
-    "noResults": "Nenhum ícone corresponde a “{{query}}”. Tente uma palavra diferente ou limpe o filtro.",
+    "noResults": "Nenhum ícone encontrado para “{{query}}”. Tente outra palavra ou limpe o filtro.",
     "noMatches": "Nenhum resultado",
-    "clearFilter": "Apagar entrada",
     "skinTone": "Selecionar tom de pele",
     "tones": {
       "0": "Padrão",
@@ -32,15 +30,15 @@
     },
     "groups": {
       "recent": "Recentes",
-      "callout": "Frase de destaque",
+      "callout": "Destaque",
       "people": "Pessoas",
       "nature": "Animais e natureza",
       "food": "Comida e bebida",
-      "activity": "Atividade",
-      "travel": "Viagem e lugares",
+      "activity": "Atividades",
+      "travel": "Viagens e lugares",
       "objects": "Objetos",
       "symbols": "Símbolos",
-      "flags": "Sinalizadores",
+      "flags": "Bandeiras",
       "custom": "Personalizados"
     },
     "groupsLabel": "Grupos de emoji",
@@ -50,7 +48,7 @@
   "icons": {
     "searchLabel": "Buscar ícones",
     "randomLabel": "Aleatório",
-    "colorLabel": "Selecione a cor do ícone, {{color}} selecionado",
+    "colorLabel": "Selecionar cor do ícone: {{color}}",
     "colorTip": "Selecionar cor do ícone",
     "colorGroupLabel": "Cor do ícone",
     "setColorLabel": "Definir cor como {{color}}",
@@ -78,7 +76,7 @@
       "nature": "Animais e natureza",
       "food": "Comida e bebida",
       "activity": "Atividade",
-      "travel": "Viagem e lugares",
+      "travel": "Viagens e lugares",
       "objects": "Objetos",
       "shapes": "Setas e formas",
       "symbols": "Símbolos e controles"
@@ -102,9 +100,9 @@
       "button": "Adicionar emoji",
       "title": "Adicionar emoji personalizado",
       "hint": "Todos no espaço de trabalho podem usar o emoji que você adicionar",
-      "upload": "Carregar uma imagem",
+      "upload": "Fazer upload de imagem",
       "name": "Nome do emoji",
-      "namePlaceholder": "nome-do-emoji",
+      "namePlaceholder": "folhinha-feliz",
       "cancel": "Cancelar",
       "save": "Salvar",
       "preview": "Prévia",
@@ -118,7 +116,7 @@
     "edited": "{{name}} foi editado"
   },
   "pageIconCard": {
-    "title": "Ícone de página"
+    "title": "Ícone da página"
   },
   "propertyIconCard": {
     "title": "Ícone"

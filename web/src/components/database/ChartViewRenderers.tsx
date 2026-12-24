@@ -9,6 +9,7 @@ import type { ChartCategory } from "./chartViewSeries";
 import type { ChartSettings } from "./chartViewSettings";
 import chartStyles from "./chartView.module.css";
 import { useChartWidth } from "./useChartWidth";
+import { labelled } from "@/lib/sentenceGap";
 
 function tt(key: string): string {
   return i18next.t(`chartView:${key}`) as string;
@@ -39,7 +40,7 @@ export function NumberChart({ value, title, color, height, ariaLabel }: {
 }) {
   if (value === null) {
     return (
-      <div className={chartStyles.numberChart} role="img" aria-label={`${ariaLabel}: ${tt("noData")}`} data-chart-number
+      <div className={chartStyles.numberChart} role="img" aria-label={labelled(ariaLabel, tt("noData"))} data-chart-number
         style={{ height }}>
         <span className={chartStyles.numberNoData} data-chart-no-data>{tt("noData")}</span>
       </div>

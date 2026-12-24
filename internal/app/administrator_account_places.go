@@ -10,7 +10,8 @@ import (
 // Where each account of the server console's list is (because
 // an agent read workspaceCount 0 as "in no workspace" twice, when it counted
 // only the workspaces the account owns and the person was a member of one):
-// the workspaces it owns or is a member of, with its role there, and those
+// the workspaces it owns or is a member of, with its role there as the
+// workspace's own member list gives it (workspaceMemberRoleSQL), and those
 // where pages were shared with it as a guest, with how many — each the first
 // few (administratorAccountWorkspacesShown) and how many in all. The owned
 // counts keep their names and say so again under ownedWorkspaceCount and
@@ -21,8 +22,8 @@ func init() {
 	nativeOperationNotes[nativeOperationShape("GET /admin/accounts")] = "Each account says where it is: joinedWorkspaces are the workspaces " +
 		"it owns or is a member of, each with its role (owner, member, restricted), and joinedWorkspaceCount how many in all; " +
 		"guestWorkspaces are those where pages were shared with it as a guest, each with pageCount, and guestWorkspaceCount how many in all; " +
-		"each list holds the first few. workspaceCount and organizationCount count only what it owns (ownedWorkspaceCount, ownedOrganizationCount): " +
-		"0 there doesn't mean it is in no workspace."
+		"each list holds the first few. workspaceCount and organizationCount count only what names it as its owner (ownedWorkspaceCount, ownedOrganizationCount), " +
+		"not a workspace it owns beside that one: 0 there doesn't mean it is in no workspace."
 }
 
 type storedAdministratorAccountPlace struct {
@@ -61,8 +62,8 @@ func addAdministratorAccountPlaces(app core.App, accounts []administratorManaged
 				WHERE [[workspace]].[[workspace_owner]] IN (SELECT [[value]] FROM json_each({:accounts}))
 				UNION ALL
 				SELECT [[membership]].[[user_id]], [[workspace]].[[id]], [[workspace]].[[name]],
-					CASE WHEN ` + workspaceRestrictedMemberSQL("[[workspace]].[[id]]", "[[membership]].[[user_id]]") + ` THEN 'restricted' ELSE 'member' END,
-					1
+					CASE WHEN ` + workspaceRestrictedMemberSQL("[[workspace]].[[id]]", "[[membership]].[[user_id]]") + ` THEN 'restricted' ELSE ` + workspaceMemberRoleSQL + ` END,
+					CASE WHEN ` + workspaceOwnerMemberSQL("[[membership]].[[workspace_id]]", "[[membership]].[[user_id]]") + ` THEN 0 ELSE 1 END
 				FROM {{leafen_workspace_memberships}} [[membership]]
 				JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[membership]].[[workspace_id]]
 				WHERE [[membership]].[[user_id]] IN (SELECT [[value]] FROM json_each({:accounts}))

@@ -58,10 +58,10 @@
     "photoBy": "Fotografia:"
   },
   "gallery": {
-    "colors": "Farba a gradient",
-    "landscapes": "Krajinky Leafen",
-    "textures": "Vzory Leafen",
-    "space": "Vesmír Leafen",
+    "colors": "Farby a gradienty",
+    "landscapes": "Krajiny Leafenu",
+    "textures": "Vzory Leafenu",
+    "space": "Vesmír Leafenu",
     "color1": "Červená",
     "color2": "Žltá",
     "color3": "Modrá",
@@ -93,7 +93,7 @@
   },
   "unsplash": {
     "search": "Hľadať obrázok…",
-    "select": "Vybrať fotografiu od {{author}}: {{description}}",
+    "select": "Vybrať fotografiu ({{author}}): {{description}}",
     "loading": "Načítavajú sa fotky…",
     "applying": "Nastavuje sa obálka…",
     "empty": "Nenašli sa žiadne obrázky. Skúste vyhľadať niečo iné.",

@@ -67,14 +67,16 @@ func trashListPageIDs(app core.App, workspaceID string, holders []string) ([]str
 }
 
 // trashListPageColumnsSQL is what the trash's rule reads of each of those
-// pages: where it sits, when it went to the trash, its last edit and whether
-// it is a full-page database's signpost. Read with each page's content and
+// pages: where it sits, when it went to the trash, its last edit, whether
+// it is a full-page database's signpost and whether it holds nothing
+// (page_trash_holds_nothing.go). Read with each page's content and
 // what the sidebar shows of it, a window's read took longer the longer the
 // trash; the lines a window shows are read whole after (nameTrashPageLines).
 var trashListPageColumnsSQL = `[[page]].[[id]], [[page]].[[workspace]], [[page]].[[title]], [[page]].[[parent_id]],
 			[[page]].[[in_trash]], [[page]].[[trashed_at]], [[page]].[[created_by]], [[page]].[[last_edited_by]],
 			[[page]].[[updated]], [[page]].[[created]],
-			` + databasePageSignpostSQL + ` AS [[moved_database]]`
+			` + databasePageSignpostSQL + ` AS [[moved_database]],
+			` + trashedPageHoldsNothingSQL + ` AS [[holds_nothing]]`
 
 // readTrashListPageRows reads the pages the trash's lines are made from
 // (trashListPageIDs) that the reader's start-up read gives them, as they

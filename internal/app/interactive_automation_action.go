@@ -44,8 +44,16 @@ func normalizeAutomationDocument(raw json.RawMessage) (normalizedInteractiveAuto
 		return normalizedInteractiveAutomation{}, automationRefused("the document is %d bytes, over %d", len(raw), interactiveAutomationMaxDocumentBytes)
 	}
 	document := interactiveAutomationDocument{}
-	if len(raw) < 2 || !json.Valid(raw) || json.Unmarshal(raw, &document) != nil {
+	if err := json.Unmarshal(raw, &document); err != nil {
+		// One of its fields of the wrong kind is named, with what it takes.
+		var wrongKind *json.UnmarshalTypeError
+		if errors.As(err, &wrongKind) && wrongKind.Field != "" {
+			return normalizedInteractiveAutomation{}, automationRefused("%s", bodyRefusalReason("", err))
+		}
 		return normalizedInteractiveAutomation{}, automationRefused("the document is an object with version, label and actions")
+	}
+	if document.Version == 0 {
+		document.Version = 1
 	}
 	if document.Version != 1 {
 		return normalizedInteractiveAutomation{}, automationRefused("version is 1, not %d", document.Version)
@@ -65,6 +73,7 @@ func normalizeAutomationDocument(raw json.RawMessage) (normalizedInteractiveAuto
 		action := &document.Actions[index]
 		action.ID = strings.TrimSpace(action.ID)
 		action.Type = strings.TrimSpace(action.Type)
+		fillInteractiveAutomationAction(action, index)
 		if !boundedAutomationString(action.ID, interactiveAutomationMaxIdentifierRunes) {
 			return normalizedInteractiveAutomation{}, automationRefused("actions[%d].id is 1–%d characters", index, interactiveAutomationMaxIdentifierRunes)
 		}
@@ -72,7 +81,11 @@ func normalizeAutomationDocument(raw json.RawMessage) (normalizedInteractiveAuto
 			return normalizedInteractiveAutomation{}, automationRefused("actions[%d].id is an earlier step's too: each step has its own", index)
 		}
 		actionIDs[action.ID] = struct{}{}
-		if err := normalizeInteractiveAutomationAction(action, variables, added); err != nil {
+		err := normalizeInteractiveAutomationAction(action, variables, added)
+		if err == nil {
+			err = automationAddedPageValuesRefusal(*action, added) // interactive_automation_step_results.go
+		}
+		if err != nil {
 			return normalizedInteractiveAutomation{}, automationActionAt(err, index)
 		}
 		if action.Type == interactiveAutomationActionAddPage {

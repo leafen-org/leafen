@@ -32,6 +32,7 @@ func registerScheduledBackupRestoreRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/backups/schedule/restore", requestScheduledBackupRestore)
 	event.Router.DELETE(apiRoot+"/admin/backups/schedule/restore", cancelScheduledBackupRestore)
 	event.Router.POST(apiRoot+"/admin/backups/schedule/restore/undo", requestScheduledBackupRestoreUndo)
+	event.Router.DELETE(apiRoot+"/admin/backups/schedule/restore/kept/{folder}", deleteRestoreAside)
 	event.Router.POST(apiRoot+serviceRestorePath, requestServiceRestore)
 	event.Router.POST(scheduledBackupRestoreRestartPath, restartForWaitingRestore)
 }
@@ -123,6 +124,7 @@ func listBackupSnapshotsIn(store scheduledBackupStore, secret scheduledBackupSec
 		}
 		item := administratorScheduledBackupSnapshot{Name: entry.Name}
 		item.Sealed = !scheduledBackupStoreExists(store, scheduledBackupStoreJoin(path, scheduledBackupManifestName))
+		// Of its list only how many files and how much they hold are kept.
 		source, err := openScheduledBackupSnapshotWith(store, scheduledBackupRootName, path, "", secret)
 		// A place that broke off as it was read is not a backup the secret
 		// doesn't open.
@@ -132,14 +134,12 @@ func listBackupSnapshotsIn(store scheduledBackupStore, secret scheduledBackupSec
 		// Nothing opens one whose list is damaged: no secret, nor waiting.
 		item.Damaged = errors.Is(err, errBackupListDamaged)
 		if err == nil {
-			item.Readable, item.CreatedAt, item.Files = true, source.manifest.CreatedAt, len(source.manifest.Files)
-			item.Bytes = source.manifest.Database.Bytes
-			for _, file := range source.manifest.Files {
-				item.Bytes += file.Bytes
-			}
+			item.Readable, item.CreatedAt, item.Files = true, source.manifest.CreatedAt, source.files
+			item.Bytes = source.manifest.Database.Bytes + source.filesBytes
 			// The services whose files it holds, any of which comes back alone.
 			for _, service := range source.manifest.Services {
 				item.Services = append(item.Services, service.Service)
+				item.Bytes += service.Bytes
 			}
 		}
 		snapshots = append(snapshots, item)
@@ -331,7 +331,7 @@ func stageRestore(work string, source scheduledBackupSnapshotSource, name string
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: name, SHA256: source.manifestSHA256,
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
-		RequestedBy: source.requestedBy,
+		RequestedBy: source.requestedBy, Made: source.manifest.CreatedAt, filesSettled: true,
 	}); err != nil {
 		_ = dropRestoreFolder(staged)
 		return err
@@ -367,7 +367,7 @@ func requestScheduledBackupRestoreUndo(event *core.RequestEvent) error {
 	now := time.Now()
 	if err := writeRestoreFile(restoreWorkDir(event.App.DataDir()), restorePendingName, pendingRestore{
 		Kind: restoreKindUndo, Phase: restorePhaseReady, Snapshot: state.Snapshot,
-		Source: state.Before, Keep: restoreUndonePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
+		Source: state.Before, Keep: restoreUndonePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), KeepsUndone: state.keptLong(),
 		RequestedBy: requestingAdministrator(event),
 	}); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't ask for the undo.", err)
@@ -403,6 +403,11 @@ func cancelScheduledBackupRestore(event *core.RequestEvent) error {
 			_ = dropRestoreFolder(filepath.Join(work, restoreStagedName))
 			dropServiceRestore(event.App.DataDir(), *pending)
 		}
+	}
+	// A service's restore and a reset asked for kept no line yet
+	// (requestServiceRestore, requestServerReset).
+	if pending == nil || pending.Kind == restoreKindService || pending.Kind == restoreKindReset {
+		administratorRequestChangedNothing(event)
 	}
 	return event.JSON(http.StatusOK, administratorScheduledBackupResult{Schedule: projectScheduledBackupWithRestore(event.App, schedule)})
 }
@@ -468,11 +473,13 @@ func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBacku
 	}
 	if state != nil {
 		restoredAt := time.UnixMilli(state.RestoredAt).UTC()
-		projected.RestoredAt, projected.RestoredSnapshot = restoredAt.Format(time.RFC3339), state.Snapshot
+		projected.RestoredAt, projected.RestoredSnapshot, projected.RestoredWithout = restoredAt.Format(time.RFC3339), state.Snapshot, state.Without
 		if state.Before != "" {
-			projected.RestoreUndoUntil = restoredAt.Add(restoreKeepFor).Format(time.RFC3339)
+			until, backup := asideUntil(asideOf(restoreWorkDir(app.DataDir()), *state), stored)
+			projected.RestoreUndoUntil, projected.RestoreUndoUntilBackup = until.UTC().Format(time.RFC3339), backup
 		}
 	}
+	projected.RestoreKept, projected.RestoreUndoKeeps = projectRestoreAsides(app, stored), state != nil && state.Before != "" && state.keptLong()
 	return projected
 }
 
@@ -480,7 +487,7 @@ func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBacku
 // once a scheduled backup has succeeded after it.
 func releaseRestoreKeepAfterBackup(app core.App) error {
 	_, state, err := readRestoreStatus(app.DataDir())
-	if err != nil || state == nil || state.Before == "" {
+	if err != nil || state == nil || state.Before == "" || state.keptLong() {
 		return err
 	}
 	return releaseRestoreKeep(restoreWorkDir(app.DataDir()), *state)

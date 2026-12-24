@@ -51,6 +51,20 @@ func remapPageDuplicationPageFiles(
 	return icon, cover, err
 }
 
+// takeCopiedButtonFiles gives a copied button the files it names, those the
+// copy brings from another workspace before they are there.
+func takeCopiedButtonFiles(app core.App, job storedPageDuplicationJob, pageID, blockID string, content []byte) error {
+	taken, err := buttonTakenFiles(app, fileGiver{PrincipalID: job.ActorID, WorkspaceID: job.WorkspaceID, PageID: pageID}, false, content, nil)
+	if err != nil || len(taken) == 0 {
+		return err
+	}
+	files := make(graphFilesValue, len(taken))
+	for index, fileID := range taken {
+		files[index] = graphFileValueItem{FileID: fileID}
+	}
+	return insertProductFileReferences(app, job.WorkspaceID, pageID, productFileReferenceOwnerBlock, blockID, "", files)
+}
+
 func recordPageDuplicationBlockFileReferences(
 	app core.App,
 	job storedPageDuplicationJob,
@@ -61,6 +75,12 @@ func recordPageDuplicationBlockFileReferences(
 	owners := [][2]string{} // block and file
 	for _, block := range blocks {
 		candidate := &graphBlock{Type: block.Type, Content: []byte(block.Content)}
+		if block.Type == graphBlockTypeButton {
+			if err := takeCopiedButtonFiles(app, job, pageID, block.TargetID, candidate.Content); err != nil {
+				return err
+			}
+			continue
+		}
 		if graphBlockCarriesManagedFileReference(candidate) {
 			if _, err := parseGraphFileBlockContent([]byte(block.Content)); err != nil {
 				return err

@@ -1,5 +1,6 @@
 import { Call } from "@wailsio/runtime";
 import { signInsHeldScript } from "../../../../shared-web/src/signInsHeld";
+import { writtenCarriedScript } from "../../../../shared-web/src/writtenCarried";
 import type { TabKeys } from "./menuLines";
 
 // What the row of tabs and the app's window say to each other
@@ -19,11 +20,13 @@ export type TabsStart = TabsRoom & { kept: string; live: TabSays[]; keys: TabKey
 export type TabOpen = { tab?: string; address: string; from: "app" | "tab"; beside: string; again: boolean; profile: string; user: string };
 export type TabsMemory = { pages: Record<string, number> | null; short: boolean };
 /**
- * A server the window is signed in to: its profile in the app, where it answers now ("" where it doesn't yet), and the
- * accounts signed in there, the one used last first. `unread`: who is signed in there can't be told now. `ended`: the
+ * A server the window is signed in to: its profile in the app, where it answers now ("" where it doesn't yet), the
+ * addresses it left (`earlier`), and the accounts signed in there, the one used last first. `unread`: who is signed in there can't be told now. `ended`: the
  * accounts there whose sign-in the server ended, whose tabs wait for them (desktop/window_tabs_ended.go).
  */
-export type TabServer = { profile: string; origin: string; users: string[]; unread?: boolean; ended?: string[] };
+export type TabServer = { profile: string; origin: string; earlier?: string[]; users: string[]; unread?: boolean; ended?: string[] };
+/** How a tab stands as its server's address changed: its page at the new one, or gone, with what it kept; neither while it stays at the earlier one. */
+export type TabFollowed = { there: boolean; gone: boolean; answer: string };
 /** An account that left the window, whose tabs' sign-in at its server's address is to end. */
 export type SignInLeft = { profile: string; user: string; origin: string };
 export type TabMenuWords = { does: string; words: string; keys: string; off: boolean };
@@ -68,7 +71,7 @@ function listen<K extends keyof WindowTells>(event: K): void {
 const ask = <T,>(method: string, ...args: unknown[]): Promise<T> => Call.ByName(`main.Tabs.${method}`, ...args) as Promise<T>;
 
 export const windowSide = {
-  start: () => ask<TabsStart>("Start", signInsHeldScript()),
+  start: () => ask<TabsStart>("Start", signInsHeldScript(), writtenCarriedScript()),
   /** Shows a tab; none, the window's own page: the start screen. `inBrowser`: its place opened in the browser instead. */
   show: (place: TabPlace | null) => ask<{ inBrowser: boolean } | null>("Show", place ?? { id: "", address: "", profile: "", user: "", own: false, first: "" }),
   go: (place: TabPlace) => ask<void>("Go", place),
@@ -76,7 +79,10 @@ export const windowSide = {
   /** Whether closing a tab loses nothing of the person's, as its page says: "no" where it does, "" where the page doesn't answer. */
   mayClose: (id: string) => ask<"yes" | "no" | "">("MayClose", id),
   rest: (id: string) => ask<{ rested: boolean; answer: string }>("Rest", id),
-  openOnWeb: (id: string) => ask<boolean>("OpenOnWeb", id),
+  /** Has a tab's page at an address its server left go, where that loses nothing, for its place to open at the new one. */
+  follow: (id: string) => ask<TabFollowed>("Follow", id),
+  /** Opens a tab's place in the browser, once the server has all that was changed in it; the window says where it hasn't. */
+  openOnWeb: (place: TabPlace) => ask<void>("OpenOnWeb", place),
   openInBrowser: (address: string) => ask<void>("OpenInBrowser", address),
   /** Has the window's own page open a place of another server's, which it goes to for it. */
   openElsewhere: (profile: string, user: string, address: string) => ask<void>("OpenElsewhere", profile, user, address),

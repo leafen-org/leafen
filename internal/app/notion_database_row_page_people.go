@@ -31,6 +31,24 @@ var notionPersonInWorkspaceSQL = `([[user]].[[id]]=[[workspace]].[[workspace_own
 				FROM {{leafen_account_emails}} [[share_email]] WHERE [[share_email]].[[user_id]]=[[user]].[[id]]
 					AND ` + provenAccountEmailInSQL("[[share_email]].", "[[share]].[[workspace_id]]") + `))))`
 
+// notionPersonSQL reads who such people are, in the workspace bound as
+// workspaceId, narrowed by what follows it. One who was the workspace's guest
+// and is the organization's still is who they were as they stopped being it, as
+// the app names them (peopleFormerPeopleSQL).
+var notionPersonSQL = `
+		SELECT [[user]].[[id]], COALESCE([[former]].[[name]], [[user]].[[name]]) AS [[name]],
+			COALESCE([[former]].[[avatar]], [[user]].[[profile_avatar]]) AS [[avatar]], COALESCE([[former]].[[email]], [[user]].[[email]]) AS [[email]],
+			[[user]].[[verified]] AS [[email_verified]]
+		FROM {{users}} [[user]]
+		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]={:workspaceId}
+		` + formerPersonJoinSQL + `
+		WHERE ` + notionPersonInWorkspaceSQL
+
+// formerPersonJoinSQL joins to a person ([[user]]) what a workspace
+// ([[workspace]]) kept of them as they stopped being its guest, [[former]].
+const formerPersonJoinSQL = `LEFT JOIN {{leafen_people_guests}} [[former]] ON [[former]].[[workspace_id]] = [[workspace]].[[id]]
+			AND [[former]].[[user_id]] = [[user]].[[id]] AND [[former]].[[membership]] = '` + peopleMembershipKeptDeactivated + `'`
+
 // notionPeopleInWorkspace reads the people of these IDs who are in the workspace.
 func notionPeopleInWorkspace(app core.App, workspaceID string, internalIDs []string) (map[string]storedNotionDirectoryUser, error) {
 	encoded, err := json.Marshal(internalIDs)
@@ -38,14 +56,7 @@ func notionPeopleInWorkspace(app core.App, workspaceID string, internalIDs []str
 		return nil, err
 	}
 	rows := []storedNotionDirectoryUser{}
-	if err := app.DB().NewQuery(`
-		SELECT [[user]].[[id]], [[user]].[[name]],
-			[[user]].[[profile_avatar]] AS [[avatar]], [[user]].[[email]],
-			[[user]].[[verified]] AS [[email_verified]]
-		FROM {{users}} [[user]]
-		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]={:workspaceId}
-		WHERE [[user]].[[id]] IN (SELECT [[value]] FROM json_each({:userIds})) AND ` + notionPersonInWorkspaceSQL,
-	).Bind(dbx.Params{"userIds": string(encoded), "workspaceId": workspaceID}).All(&rows); err != nil {
+	if err := app.DB().NewQuery(notionPersonSQL + ` AND [[user]].[[id]] IN (SELECT [[value]] FROM json_each({:userIds}))`).Bind(dbx.Params{"userIds": string(encoded), "workspaceId": workspaceID}).All(&rows); err != nil {
 		return nil, err
 	}
 	found := make(map[string]storedNotionDirectoryUser, len(rows))

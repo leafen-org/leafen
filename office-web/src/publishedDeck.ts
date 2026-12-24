@@ -1,14 +1,14 @@
-// A presentation published to the web, played a slide at a time as the original's page of one: the slide as large
-// as its room takes, under it a bar 29 high — back, play or stop, on, which slide it is with a list to go to
-// another, and the whole screen. Its address says how it plays, as the publish window makes it (PublishWindow.tsx),
-// by the names Google's has: `start` as the page opens, `delayms` between one slide and the next, `loop` from the
-// first again after the last. A press on the slide goes on too, and the keys a slideshow takes.
+// A presentation published to the web, played a slide at a time: the slide as large as its room takes, under it a
+// bar 29 high — back, play or stop, on, which slide it is with a list to go to another, and the whole screen. Its
+// address says how it plays, as the publish window makes it (PublishWindow.tsx): `start` as the page opens,
+// `delayms` between one slide and the next, `loop` from the first again after the last. A press on the slide goes
+// on too, and the keys a slideshow takes.
 import { t } from "./i18n";
-import { backward, onward, openSlides } from "./readingShow";
+import { goesBack, goesOn, openSlides } from "./readingShow";
 import { Said } from "./refusals";
 import "./published-deck.css";
 
-/** How long a slide stays while the deck plays, where the address says nothing: the original's own. */
+/** How long a slide stays while the deck plays, where the address says nothing. */
 export const usualDelay = 3000;
 export type Playing = { start: boolean; loop: boolean; delay: number };
 
@@ -19,9 +19,10 @@ export function playingOf(search: string): Playing {
   return { start: asked.get("start") === "true", loop: asked.get("loop") === "true", delay: Number.isFinite(delay) && delay >= 1000 ? Math.min(delay, 3_600_000) : usualDelay };
 }
 
-const mark = (path: string) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
+// Its glyph names one that points along the reading direction, which turns over with the screen (readingSides.css).
+const mark = (path: string, glyph = "") => `<svg${glyph && ` data-leafen-icon-glyph="${glyph}"`} viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
 const marks = {
-  back: mark("M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"), on: mark("M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z"),
+  back: mark("M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z", "caret-left"), on: mark("M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z", "caret-right"),
   play: mark("M8 5v14l11-7z"), stop: mark("M6 19h4V5H6zM14 5v14h4V5z"), whole: mark("M5 5h6v2H7v4H5zM13 5h6v6h-2V7h-4zM5 13h2v4h4v2H5zM17 13h2v6h-6v-2h4z"),
 };
 
@@ -103,8 +104,8 @@ export async function playPublished(base: string, bytes: Uint8Array, into: HTMLE
     if (event.metaKey || event.ctrlKey || event.altKey || event.target instanceof HTMLSelectElement) return;
     const pressed = event.target instanceof HTMLButtonElement && (event.key === " " || event.key === "Enter");
     if (pressed) return;
-    if (onward.has(event.key)) forward();
-    else if (backward.has(event.key)) go(at - 1);
+    if (goesOn(event.key)) forward();
+    else if (goesBack(event.key)) go(at - 1);
     else if (event.key === "Home") go(0);
     else if (event.key === "End") go(count - 1);
     else return;

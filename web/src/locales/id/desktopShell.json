@@ -18,7 +18,7 @@
       "newTab": "Tab baru",
       "reopenTab": "Buka kembali tab yang ditutup",
       "closeTab": "Tutup tab",
-      "closeWindow": "Tutup Jendela",
+      "closeWindow": "Tutup jendela",
       "switchService": "Beralih layanan",
       "openOnWeb": "Buka di web",
       "print": "Cetak…"
@@ -39,35 +39,35 @@
     "view": {
       "title": "Tampilan",
       "reload": "Muat ulang",
-      "forceReload": "Paksa Muat Ulang",
-      "developerTools": "Alihkan Alat Developer",
-      "sidebar": "Tampilkan/Sembunyikan Bilah Sisi",
+      "forceReload": "Paksa muat ulang",
+      "developerTools": "Buka/tutup alat pengembang",
+      "sidebar": "Tampilkan/sembunyikan bilah sisi",
       "zoomIn": "Perbesar",
       "zoomOut": "Perkecil",
-      "actualSize": "Ukuran Aktual",
-      "fullScreen": "Alihkan Layar Penuh"
+      "actualSize": "Ukuran sebenarnya",
+      "fullScreen": "Masuk/keluar layar penuh"
     },
     "history": {
       "title": "Riwayat",
       "back": "Kembali",
-      "forward": "Teruskan"
+      "forward": "Maju"
     },
     "window": {
       "title": "Jendela",
-      "minimize": "Perkecil",
+      "minimize": "Minimalkan",
       "zoom": "Zoom",
       "nextTab": "Tab berikutnya",
       "previousTab": "Tab sebelumnya",
-      "bringAllToFront": "Bawa Semua ke Depan"
+      "bringAllToFront": "Bawa semua ke depan"
     },
     "help": {
       "title": "Bantuan",
-      "troubleshooting": "Pemecahan Masalah",
-      "showLogsInFinder": "Tampilkan Log di Finder",
-      "showLogsInExplorer": "Tampilkan Log di Explorer",
+      "troubleshooting": "Pemecahan masalah",
+      "showLogsInFinder": "Tampilkan log di Finder",
+      "showLogsInExplorer": "Tampilkan log di Explorer",
       "showLogsInFiles": "Tampilkan log di manajer file",
-      "openConsole": "Buka Konsol",
-      "documentation": "Buka Bantuan & Dokumentasi",
+      "openConsole": "Buka konsol",
+      "documentation": "Buka bantuan & dokumentasi",
       "whatsNewMac": "Buka Apa yang Baru di Leafen untuk macOS"
     }
   },
@@ -86,27 +86,27 @@
   "tray": {
     "serving": "Melayani ruang kerja ini",
     "open": "Buka Leafen",
-    "toggleCommandSearch": "Alihkan Pencarian Perintah",
-    "changeCommandSearchKey": "Ubah Pintasan Pencarian Perintah",
+    "toggleCommandSearch": "Buka/tutup Pencarian Perintah",
+    "changeCommandSearchKey": "Ubah pintasan Pencarian Perintah",
     "menuBarIcon": "Tampilkan Leafen di bilah menu",
     "quit": "Keluar dari Leafen",
-    "launch": "Buka Preferensi",
-    "openAtLogin": "Buka Leafen saat Login",
-    "quickSearch": "Aktifkan Pencarian Cepat",
-    "keepInBackground": "Tetap di Latar Belakang",
-    "showImmediately": "Tampilkan Segera"
+    "launch": "Buka preferensi",
+    "openAtLogin": "Buka Leafen saat login",
+    "quickSearch": "Aktifkan pencarian cepat",
+    "keepInBackground": "Tetap di latar belakang",
+    "showImmediately": "Tampilkan segera"
   },
   "caption": {
-    "minimize": "Perkecil",
-    "maximize": "Perbesar",
+    "minimize": "Minimalkan",
+    "maximize": "Maksimalkan",
     "restore": "Pulihkan",
     "close": "Tutup"
   },
   "text": {
     "menu": "Menu teks",
     "addToDictionary": "Tambahkan ke kamus",
-    "disableSpellCheck": "Nonaktifkan pemeriksaan ejaan",
-    "enableSpellCheck": "Aktifkan pemeriksaan ejaan",
+    "disableSpellCheck": "Nonaktifkan cek ejaan",
+    "enableSpellCheck": "Aktifkan cek ejaan",
     "openLinkInBrowser": "Buka tautan di browser",
     "copyEmail": "Salin alamat email",
     "copyLink": "Salin tautan",
@@ -116,24 +116,29 @@
     "searchWithGoogle": "Cari dengan Google"
   },
   "panel": {
-    "imageFiles": "File Gambar",
-    "audioFiles": "File Audio",
-    "videoFiles": "File Video",
-    "customFiles": "File Kustom",
+    "imageFiles": "File gambar",
+    "audioFiles": "File audio",
+    "videoFiles": "File video",
+    "customFiles": "File kustom",
     "extensionFile": "File {{kind}} (.{{extension}})",
     "format": "Format:",
-    "allFiles": "Semua File"
+    "allFiles": "Semua file"
   },
   "page": {
     "leaveAsk": "Anda yakin ingin meninggalkan halaman ini?",
-    "leave": "Tinggalkan Halaman",
-    "stay": "Tetap di Halaman",
+    "leave": "Tinggalkan halaman",
+    "stay": "Tetap di halaman",
     "useCamera": "Izinkan {{site}} menggunakan kamera Anda?",
     "useMicrophone": "Izinkan {{site}} menggunakan mikrofon Anda?",
     "useCameraAndMicrophone": "Izinkan {{site}} menggunakan kamera dan mikrofon Anda?",
     "shareScreen": "Izinkan {{site}} membagikan layar Anda?",
+    "useLocation": "Izinkan {{site}} menggunakan lokasi Anda?",
     "allow": "Izinkan",
-    "dontAllow": "Jangan izinkan"
+    "dontAllow": "Jangan izinkan",
+    "notOnWebYet": "Halaman ini belum dapat dibuka di web",
+    "notOnWebYetWhy": "Halaman ini terbuka setelah server menerima semua yang Anda ubah di tab ini. Coba lagi sebentar lagi.",
+    "tryAgain": "Coba lagi",
+    "cancel": "Batalkan"
   },
   "fatal": {
     "windowFailed": "Leafen tidak dapat membuka jendelanya: {{error}}",
@@ -149,8 +154,8 @@
   "systemAsk": {
     "location": "Leafen hanya menggunakan lokasi Anda saat Anda memilih Lokasi saat ini untuk suatu tempat.",
     "camera": "Leafen hanya menggunakan kamera saat Anda memilih memindai kode QR server.",
-    "microphone": "Leafen hanya menggunakan mikrofon saat layar yang sedang Anda gunakan memintanya, seperti klip atau rapat singkat di messenger, atau aplikasi yang merekam suara.",
-    "computerCamera": "Leafen hanya menggunakan kamera saat layar yang sedang Anda gunakan memintanya, seperti klip video atau rapat singkat di messenger, atau aplikasi yang menggunakan kamera."
+    "microphone": "Leafen hanya menggunakan mikrofon saat layar yang sedang Anda gunakan memintanya, seperti klip atau panggilan di messenger, atau aplikasi yang merekam suara.",
+    "computerCamera": "Leafen hanya menggunakan kamera saat layar yang sedang Anda gunakan memintanya, seperti klip video atau panggilan di messenger, atau aplikasi yang menggunakan kamera."
   },
   "phonePush": {
     "newNotice": "Notifikasi baru"

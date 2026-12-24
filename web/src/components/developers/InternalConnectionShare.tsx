@@ -16,6 +16,7 @@ import { developerConnectionHref } from "@/lib/router";
 import { serverUrl } from "@/lib/serverOrigin";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session, Workspace } from "@/types";
+import { connectionErrorMessage } from "./connectionRefusal";
 import styles from "./InternalConnectionShare.module.css";
 
 /**
@@ -75,7 +76,7 @@ function SharePopup({ session, workspace, connectionId, anchor, onClose }: {
     try {
       setOwners(await run());
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("appFailed")));
+      setError(connectionErrorMessage(failure, t));
     }
   }
   function share() {

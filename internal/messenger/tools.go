@@ -13,10 +13,10 @@ import (
 )
 
 // What the messenger offers a person's agent on their connection to the
-// server (MCP): each tool a call of the messenger's own Web API, under
-// Slack's names for its arguments, so an agent that knows Slack's API knows
-// these, and the messenger decides on its methods who may do what, for an
-// agent as for its person. What an agent sends is its person's.
+// server (MCP): each tool a call of the messenger's own Web API, under that
+// API's names for its arguments, so an agent that knows Slack's API knows
+// these, and the messenger decides on its methods who may do what, for an agent
+// as for its person. What an agent sends is its person's.
 
 // apiTool is a tool as the method it calls: its arguments are the method's
 // own, and always are what the call always says.
@@ -34,16 +34,20 @@ type apiTool struct {
 func ToolGroups() []agenttools.Group {
 	return []agenttools.Group{
 		{Name: Name, Tools: made(messageTools()),
-			About: "Leafen Messenger (as Slack): find channels and people, read and search messages and threads, send, schedule, edit and react, notices, to-dos, status, files, " +
+			About: "Leafen Messenger (as Slack): find channels and people, read and search messages and threads, send, schedule, edit and react, notices, to-dos, reminders, status, files, " +
 				"and the workspaces they may join, by an invitation too."},
 		{Name: Name + "-channels", Tools: made(channelTools()),
 			About: "Leafen Messenger's channels: make, rename, archive and join them, their topic and bookmarks, who is in them, user groups, and pins."},
 		{Name: Name + "-documents", Tools: made(documentTools()),
 			About: "Leafen Messenger's canvases, lists and workflows: read and write them, share them, comment on them, and start a workflow."},
 		{Name: Name + "-admin", Tools: made(adminTools()),
-			About: "Leafen Messenger for its administrators: members and guests, invitations, the workspace's rules, its audit log, importing a Slack workspace, custom emoji, every workflow, and apps: approving and making them."},
+			About: "Leafen Messenger for its administrators: members and guests, invitations, the workspace's rules, its audit log and importing a Slack workspace (its owners'), custom emoji, " +
+				"every workflow, and apps: approving and making them."},
+		{Name: Name + "-analytics", Tools: made(analyticsTools()),
+			About: "Leafen Messenger's analytics and security advisor, for those who look after it: how a workspace or the whole organization uses it, day by day and by member, channel, huddle, workflow and agent."},
 		{Name: Name + "-compliance", Tools: made(complianceTools()),
-			About: "Leafen Messenger's every channel and what is kept, for its administrators: who may post, retention, legal holds, exports, DLP, barriers, frontline members' access, invitation requests, channels joined to Slack."},
+			About: "Leafen Messenger's every channel and what is kept, for its administrators: who may post, retention, frontline access, invitation requests, channels joined to Slack; " +
+				"for its owners alone: legal holds, compliance exports, DLP, barriers."},
 	}
 }
 
@@ -61,13 +65,21 @@ func made(tools []apiTool) []agenttools.Tool {
 			shape["required"] = tool.needs
 		}
 		input, _ := json.Marshal(shape)
-		one := agenttools.Tool{Name: Name + "-" + tool.name, Title: tool.title, Description: tool.about, Input: input, Reads: tool.reads, Top: tool.top, Request: tool.request}
+		one := agenttools.Tool{Name: Name + "-" + tool.name, Title: tool.title, Description: tool.about, Input: input, Reads: tool.reads, Top: tool.top,
+			Request: tool.request, Refused: refusedIn}
 		// What its person is asked about is asked by the route, in the words of
 		// what this very call does (AgentAsks).
 		one.RouteAsks = asksAgents(tool.method)
 		list = append(list, one)
 	}
 	return list
+}
+
+// refusedIn says whether a method's answer refuses the call: under 200, as
+// every answer of the Web API's.
+func refusedIn(answer any) bool {
+	said, _ := answer.(map[string]any)
+	return said["ok"] == false
 }
 
 func (tool apiTool) request(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
@@ -159,8 +171,8 @@ func messageTools() []apiTool {
 			about: "Opens the person's direct message with someone, or a group message with several, and answers its ID; there is one for the same people always.",
 			input: map[string]any{"users": text("Comma-separated user IDs (U…), without the person themselves.")}, needs: []string{"users"}},
 		{name: "notices", title: "Read the person's notices", method: "activity.feed", reads: true, top: true,
-			about: "Reads what the person was told of in the messenger, the newest first: mentions, replies in their threads, direct messages, reactions, invitations, reminders, keywords, comments. unread_only true for what they haven't read.",
-			input: map[string]any{"unread_only": yes("Only what they haven't read."), "types": text("Comma-separated kinds: at_user, at_channel, at_everyone, thread_v2, dm, message_reaction, internal_channel_invite, reminder, keyword, channel_post, list_record_assigned, list_record_updated, file_comment, canvas_mention."), "limit": count("How many, 1 to 50."), "cursor": text(aCursor)}},
+			about: "Reads what the person was told of in the messenger, the newest first: mentions, replies in their threads, direct messages, reactions, invitations, reminders, keywords, comments, and the newest post of each channel they hear every post of. unread_only true for what they haven't read.",
+			input: map[string]any{"unread_only": yes("Only what they haven't read."), "types": text("Comma-separated kinds: at_user, at_channel, at_everyone, thread_v2, dm, app (what apps say directly), message_reaction, internal_channel_invite, reminder, keyword, channel_post, list_record_assigned, list_record_updated, file_comment, canvas_mention."), "limit": count("How many, 1 to 50."), "cursor": text(aCursor)}},
 		{name: "unread", title: "See what is unread", method: "client.counts", reads: true, top: true,
 			about: "Says which channels, direct messages and threads have messages the person hasn't read, and how many name them."},
 		{name: "react", title: "React to a message", method: "reactions.add", top: true,
@@ -168,7 +180,8 @@ func messageTools() []apiTool {
 			input: map[string]any{"channel": text(aChannel), "timestamp": text(aTime), "name": text("The emoji's name, such as thumbsup or white_check_mark.")}, needs: []string{"channel", "timestamp", "name"}},
 		{name: "schedule-message", title: "Send a message later", method: "chat.scheduleMessage", top: true,
 			about: "Has a message of the person's sent at a time, up to 120 days ahead.",
-			input: map[string]any{"channel": text(aChannel), "text": text("The message. " + inWords), "post_at": count("When, in Unix seconds."), "thread_ts": text("The ts of the message to reply under.")}, needs: []string{"channel", "text", "post_at"}},
+			input: map[string]any{"channel": text(aChannel), "text": text("The message. " + inWords), "post_at": count("When, in Unix seconds."), "thread_ts": text("The ts of the message to reply under."),
+				"files": things("Files the person can open that go with it, up to 10, each as {\"id\": \"F…\"}; messenger-list-files gives their IDs.")}, needs: []string{"channel", "text", "post_at"}},
 		{name: "update-message", title: "Edit a message", method: "chat.update", top: true,
 			about: "Changes the words of a message the person sent.",
 			input: map[string]any{"channel": text(aChannel), "ts": text(aTime), "text": text("The new words. " + inWords)}, needs: []string{"channel", "ts", "text"}},
@@ -217,6 +230,18 @@ func messageTools() []apiTool {
 		{name: "finish-todo", title: "Finish a to-do", method: "todos.update",
 			about: "Marks a to-do done.",
 			input: map[string]any{"todo_id": text("Its ID.")}, needs: []string{"todo_id"}, always: map[string]any{"status": "completed"}},
+		{name: "set-reminder", title: "Set a reminder", method: "reminders.add",
+			about: "Reminds the person, or a whole channel they are in (channel — everyone there sees it), of something at a time: once, or again and again (recurrence, or words that say so).",
+			input: map[string]any{"text": text("What to be reminded of."), "time": text("When: Unix seconds, or in English words — in 15 minutes, tomorrow at 9am, on Tuesday, every weekday at 9am, every Thursday."),
+				"channel":    text("The channel's ID, for one there; the person's own without it."),
+				"recurrence": object("How it comes again: frequency (daily, weekly, monthly or yearly), weekdays for weekly ([\"monday\"]), interval 2 for every other week, day of the month, month.")},
+			needs: []string{"text", "time"}},
+		{name: "list-reminders", title: "List reminders", method: "reminders.list", reads: true,
+			about: "Lists the person's own reminders to come, those that come again and again among them, or a channel's.",
+			input: map[string]any{"channel": text("The channel's ID, for the reminders set there.")}},
+		{name: "delete-reminder", title: "Delete a reminder", method: "reminders.delete",
+			about: "Lets one of the person's own reminders go, or a channel's they are in.",
+			input: map[string]any{"reminder": text("Its ID; messenger-list-reminders gives it.")}, needs: []string{"reminder"}},
 		{name: "list-files", title: "Find files", method: "files.list", reads: true,
 			about: "Lists the files the person may see, the newest first: in a conversation, of a person, of some kinds, or whose names hold some words. Each has an address to read it from (url_private).",
 			input: map[string]any{"channel": text("Only those shared there."), "user": text("Only this person's."), "types": text("Comma-separated: images, pdfs, spaces, snippets, zips, gdocs, all."), "query": text("Words in their names."), "count": count("How many, 1 to 100."), "page": count("Which page, from 1.")}},
@@ -277,7 +302,7 @@ func documentTools() []apiTool {
 			about: "Makes a canvas of the person's; with channel_id, at that channel's top for everyone in it.",
 			input: map[string]any{"title": text("Its title."), "document_content": object("{\"type\": \"markdown\", \"markdown\": \"# Heading\\nWords…\"}"), "channel_id": text("A channel to put it at the top of.")}},
 		{name: "edit-canvas", title: "Edit a canvas", method: "canvases.edit",
-			about: "Changes a canvas: changes holds operations — insert_at_end, insert_at_start, insert_after, insert_before, replace, delete, rename — each with its document_content (Markdown) and, where it needs one, section_id (messenger-find-in-canvas).",
+			about: "Changes a canvas: changes holds operations — insert_at_end, insert_at_start, insert_after, insert_before, replace, delete, rename — each with its document_content (Markdown) and, where it needs one, section_id (messenger-find-in-canvas). ![title](canvas_placeholder:kind) in the Markdown keeps a place for the person to fill: profile, workflow, canvas, image, file, link, video, audio or list. Code is written as words: whom it names and its links stay where the same code is written over it, and nowhere else.",
 			input: map[string]any{"canvas_id": canvas, "changes": things("[{\"operation\": \"insert_at_end\", \"document_content\": {\"type\": \"markdown\", \"markdown\": \"…\"}}]")}, needs: []string{"canvas_id", "changes"}},
 		{name: "find-in-canvas", title: "Find a canvas's sections", method: "canvases.sections.lookup", reads: true, about: "Finds sections of a canvas by their words or kind, with the section_id messenger-edit-canvas takes.",
 			input: map[string]any{"canvas_id": canvas, "criteria": object("{\"section_types\": [\"any_header\"], \"contains_text\": \"words\"}")}, needs: []string{"canvas_id", "criteria"}},
@@ -320,6 +345,8 @@ func adminTools() []apiTool {
 		{name: "make-guest", title: "Make a member a guest", method: "admin.users.setGuest", about: "Makes a member a guest of some channels alone.",
 			input: map[string]any{"user_id": user, "channel_ids": listOf("The channels (C…)."), "is_ultra_restricted": yes("A guest of one channel."), "expiration_ts": count("Until when, in Unix seconds.")}, needs: []string{"user_id", "channel_ids"}},
 		{name: "deactivate-member", title: "Deactivate a member", method: "admin.users.remove", about: "Takes a member out of the workspace; what they wrote stays, and messenger-activate-member has them back.", input: map[string]any{"user_id": user}, needs: []string{"user_id"}},
+		{name: "transfer-ownership", title: "Transfer the workspace's ownership", method: "admin.workspace.transferOwnership",
+			about: "Makes an active full member the workspace's primary owner; whoever is it now, who alone may ask for this, becomes one of its owners. Only the new one can transfer it again.", input: map[string]any{"user_id": user}, needs: []string{"user_id"}},
 		{name: "activate-member", title: "Activate a member again", method: "admin.users.restore", about: "Has a deactivated member back as they were.", input: map[string]any{"user_id": user}, needs: []string{"user_id"}},
 		{name: "invite-people", title: "Invite people by email", method: "users.invites.send", about: "Invites people to the workspace by email; where the server mails nothing, or mails no link as it has no public address, answers each one's link to pass on.",
 			input: map[string]any{"emails": listOf("Their email addresses."), "type": text("member, multi_channel_guest or single_channel_guest."), "channel_ids": listOf("Channels to add them to."), "message": text("Words of the person's own.")}, needs: []string{"emails"}},
@@ -344,7 +371,7 @@ func adminTools() []apiTool {
 			about: "Says whether messages may mention a company group (up to 5,000 people) as @handle, as any user group.",
 			input: map[string]any{"id": companyGroup, "handle": text("Its handle: lower case, no spaces."), "is_visible": yes("It may be mentioned.")}, needs: []string{"id", "is_visible"}},
 		{name: "get-rules", title: "Read the workspace's rules", method: "admin.rules.get", reads: true, about: "Reads who may invite, call everyone, delete, make groups, emoji and apps; how long messages may be edited; and how long messages and files are kept."},
-		{name: "set-rules", title: "Change the workspace's rules", method: "admin.rules.set", about: "Changes the workspace's rules. keep_messages and keep_files delete what is older than that many days, for good.",
+		{name: "set-rules", title: "Change the workspace's rules", method: "admin.rules.set", about: "Changes the workspace's rules. keep_messages and keep_files delete what is older than that many days, for good; they are the owners' to change.",
 			input: map[string]any{"rules": object("Any of: invites, everyone, deletes, groups, emoji, apps (\"all\" or \"admins\"); edits (minutes, -1 any time, 0 never); keep_messages, keep_files (days, 0 for good).")}, needs: []string{"rules"}},
 		{name: "get-settings", title: "Read the workspace's settings", method: "admin.settings.get", reads: true,
 			about: "Reads how names, email addresses and pronouns show, the display name guidelines, the default do-not-disturb hours, whether join and leave lines show, and the permissions beside the rules: automated messages, analytics, profile fields and workflows."},
@@ -379,8 +406,9 @@ func adminTools() []apiTool {
 			input: map[string]any{"app_id": text("The app's ID (A…), from messenger-list-app-requests.")}, needs: []string{"app_id"}},
 		{name: "restrict-app", title: "Restrict an app", method: "admin.apps.restrict", about: "Keeps members from installing an app; messenger-approve-app lets them again. Where it is installed it stays.",
 			input: map[string]any{"app_id": text("The app's ID (A…).")}, needs: []string{"app_id"}},
-		{name: "find-any-workflow", title: "Find any workflow", method: "admin.workflows.search", reads: true, about: "Finds the workspace's workflows whoever made them, with who manages each; no_collaborators for those nobody does.",
-			input: map[string]any{"query": text("Words in its title or description."), "no_collaborators": map[string]any{"type": "boolean"}, "cursor": text(aCursor)}},
+		{name: "find-any-workflow", title: "Find any workflow", method: "admin.workflows.search", reads: true, about: "Finds the workspace's workflows whoever made them, published or not, with who manages each; no_collaborators for those nobody does.",
+			always: map[string]any{"publish_status": "all", "sort_dir": "asc"},
+			input:  map[string]any{"query": text("Words in its title or description."), "no_collaborators": map[string]any{"type": "boolean"}, "cursor": text(aCursor)}},
 		{name: "hand-on-workflow", title: "Have someone manage a workflow", method: "admin.workflows.collaborators.add", about: "Makes people managers of workflows, such as those of someone who left.",
 			input: map[string]any{"workflow_ids": text("The workflows' IDs, comma-separated."), "collaborator_ids": text("The people's IDs, comma-separated.")}, needs: []string{"workflow_ids", "collaborator_ids"}},
 		{name: "list-emoji", title: "List custom emoji", method: "emoji.list", reads: true, about: "Lists the emoji the workspace's people added."},

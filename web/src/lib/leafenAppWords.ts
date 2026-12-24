@@ -22,6 +22,8 @@ function keyFor(english: string): string | undefined {
     keysByEnglish = new Map();
     const walk = (node: Record<string, unknown>, prefix: string) => {
       for (const [key, value] of Object.entries(node)) {
+        // What an app's data is named is the server's to say (a column, an option: "Table", a game's).
+        if (key === "dataNames") continue;
         const id = prefix ? `${prefix}.${key}` : key;
         if (typeof value === "string") {
           if (!keysByEnglish.has(value)) keysByEnglish.set(value, id);

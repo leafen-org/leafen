@@ -1,12 +1,10 @@
 /* Each theme's own colors in the light mode, as themes-dark.css has them
-   in the dark. Slack draws a light mode's ground three ways, and themes.css
-   follows: purple, teal, indigo, navy and the two vision-assist themes keep
-   a dark ground under the top bar, the rail and the sidebar; orange and
-   green a light sidebar beside a dark top bar and rail; yellow, pink and
-   gray a light ground everywhere.
-   A light ground is drawn in the theme's own ink (--m-ink, and it softer
-   for words and fainter for lines), and the card at the sidebar's foot is
-   ringed faintly in the chosen row's color, as Slack's. */
+   in the dark. A light mode's ground is drawn three ways, and themes.css follows: purple, teal,
+   indigo, navy and the two vision-assist themes keep a dark ground under the top bar, the rail and
+   the sidebar; orange and green a light sidebar beside a dark top bar and rail; yellow, pink and
+   gray a light ground everywhere. A light ground is drawn in the theme's own ink (--m-ink, and it
+   softer for words and fainter for lines), and the card at the sidebar's foot is ringed faintly in
+   the chosen row's color. */
 /* purple, light */
 :root[data-palette="purple"][data-mode="light"],
 :root[data-mode="light"] [data-theme="purple"] {

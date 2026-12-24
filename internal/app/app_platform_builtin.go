@@ -260,7 +260,7 @@ func writeAppFolderPackage(w io.Writer, source fs.FS, folder string) error {
 }
 
 // appBuiltinEntries shows the built-in apps in "앱 둘러보기".
-func appBuiltinEntries(installed map[string]string, revoked map[string]appCatalogRevoke) []appCatalogEntryWire {
+func appBuiltinEntries(installed map[string]string, revoked map[string]appCatalogRevoke, updates appSelfUpdates) []appCatalogEntryWire {
 	entries := []appCatalogEntryWire{}
 	for _, builtin := range loadAppBuiltins() {
 		manifest := builtin.Package.Manifest
@@ -279,7 +279,8 @@ func appBuiltinEntries(installed map[string]string, revoked map[string]appCatalo
 			Category: appOneOfOr(manifest.Category, appCategories, "work"), Tags: tags, Version: manifest.Version, Reviewed: true,
 			Languages: languages, Network: appManifestNetworkKind(manifest), Risk: appManifestRisk(manifest),
 			Featured: builtin.Featured, Example: builtin.Example, InstalledVersion: installed[manifest.ID],
-			InstalledChange: appInstalledChange(installed[manifest.ID], manifest.Version), Revoked: isRevoked})
+			InstalledChange: appInstalledChange(installed[manifest.ID], manifest.Version), Revoked: isRevoked, Fits: true,
+			SelfUpdate: updates.says(context.Background(), listedBuiltin(builtin), appInstalledChange(installed[manifest.ID], manifest.Version), appCatalogKindPagePlugin)})
 	}
 	return entries
 }

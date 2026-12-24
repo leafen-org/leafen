@@ -8,12 +8,12 @@ import (
 	"time"
 )
 
-// Token rotation, as Slack's: an app that turns it on gets access tokens
-// that expire in twelve hours and a refresh token (kind refresh) for each,
-// used once for the next pair. A refresh token keeps which kind of token it
-// gives (its scopes begin with "@bot", "@user" or "@app") and, when it came of
-// exchanging a long-lived token, that token's hash (rotated_from), which its
-// first use lets go.
+// Token rotation: an app that turns it on gets access tokens that expire in
+// twelve hours and a refresh token (kind refresh) for each, used once for the
+// next pair. A refresh token keeps which kind of token it gives (its scopes
+// begin with "@bot", "@user" or "@app") and, when it came of exchanging a
+// long-lived token, that token's hash (rotated_from), which its first use lets
+// go.
 
 // Refresh is what a refresh token gives: the kind of access token, its
 // app, installation, person and scopes, and the long-lived token it

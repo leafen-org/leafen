@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -322,15 +323,15 @@ func notifyServerDiskLow(app core.App, files bool, episode string, free uint64) 
 	key := disk + ":" + appNoticeID(disk, episode)
 	projections := []productNotificationProjection{}
 	for _, administrator := range administrators {
-		workspaceID, err := personNoticeWorkspace(app, administrator, "")
+		workspaceID, err := personNoticeInbox(app, administrator, "")
 		// dropped read: a notice only; unread, that administrator's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID(disk, episode, administrator), EventID: appNoticeID(disk+"-event", episode),
-			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system",
-			PageID: agentNoticePagePrefix + disk, Title: dataDiskAmount(free),
+			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
+			PageID: agentNoticePagePrefix + disk, Title: dataDiskAmount(free), Preview: largestAppsLine(context.Background(), administrator),
 			Target: serverDiskNoticeTarget, OccurredAt: now,
 		})
 	}
@@ -341,6 +342,33 @@ func notifyServerDiskLow(app core.App, files bool, episode string, free uint64) 
 		return false, err
 	}
 	return true, nil
+}
+
+// ServiceAppUse is an app a service installs and what it takes of the disk,
+// its data and files together.
+type ServiceAppUse struct {
+	Name  string
+	Bytes int64
+}
+
+// largestAppsNamed is how many of the apps that take most of the disk its
+// notice names.
+const largestAppsNamed = 3
+
+// largestAppsLine names, for a person, the installed apps that take most of
+// the disk and how much each does, "" where none is installed: "Bookings 3.1
+// GiB · Leave 240 MiB".
+func largestAppsLine(ctx context.Context, userID string) string {
+	named := []string{}
+	for _, service := range services {
+		if service.LargestApps == nil || !serviceAnswers(ctx, service) {
+			continue
+		}
+		for _, each := range service.LargestApps(ctx, userID, largestAppsNamed) {
+			named = append(named, each.Name+" "+dataDiskAmount(uint64(max(each.Bytes, 0))))
+		}
+	}
+	return strings.Join(named, " · ")
 }
 
 func dataDiskAmount(bytes uint64) string {

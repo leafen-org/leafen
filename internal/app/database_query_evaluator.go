@@ -28,11 +28,12 @@ type databaseQueryContext struct {
 	UnavailableRelations map[string]bool
 	// ClosedRelations are relations whose target data source lies on a page
 	// a connection's or an agent's reading doesn't read: their cells read as
-	// empty to it, as its row page shows them (rowAsRead).
-	ClosedRelations map[string]bool
-	// Hidden are the related sources' unlinked items the person querying has
-	// no role in: rollups and formulas read past them, as rows they can't
-	// open (a sum leaves out the hidden item's value).
+	// its row page shows them (rowAsRead), by the pages OpenAlone holds, those
+	// of it that open for the reading by themselves (database_query_open_alone.go).
+	// UnreadRelations are those any reading, a person's too, doesn't read: no rollup goes through one (rollsUpUnread).
+	ClosedRelations, OpenAlone, UnreadRelations map[string]bool
+	// Hidden are the related sources' unlinked items the person querying has no role in:
+	// rollups and formulas read past them, as rows they can't open (a sum leaves out the hidden item's value).
 	Hidden map[string]bool
 	Away   *databaseQueryRowsAway // where the rows its source's relations name are, read past in another database (database_query_relation_away.go)
 	// DeletedPropertyIDs are the source's properties in Deleted properties;
@@ -56,6 +57,12 @@ type databaseQueryContext struct {
 	Mentions *databaseQueryMentionReading
 	// TargetValues are the related rows' computed values a request's steps worked out (database_query_target_window.go); nil keeps none.
 	TargetValues *databaseQueryTargetValues
+	// Together works several rows' values out over one set of related rows
+	// (database_query_rows_together.go); nil works each row's out on its own.
+	Together *databaseRowsTogether
+	// OffLane is what a request reads for its query's job outside the write
+	// connection (database_query_off_lane.go); nil reads all of it on that.
+	OffLane *databaseQueryOffLane
 }
 
 // propertyNamed resolves a formula's property name within the data source
@@ -237,44 +244,6 @@ func (context databaseQueryContext) computedReadsRows(property storedDatabaseQue
 	return false
 }
 
-// databaseQueryTurnComputedBytes is how much computed text a query's turn
-// holds: past it the turn stops after the row it is on and the next goes on
-// from there (a formula's value may be 10,000,000 characters).
-const databaseQueryTurnComputedBytes = 64 << 20
-
-// evaluateDatabaseQueryRows evaluates the rows in order and says how many it
-// did.
-func evaluateDatabaseQueryRows(
-	rows []storedDatabaseQueryRow,
-	dependencyValues map[string]storedDatabaseQueryRow,
-	context databaseQueryContext,
-	plan databaseQueryPlan,
-	principalID, pageID string,
-) ([]databaseQueryEvaluatedRow, int, error) {
-	result, held := make([]databaseQueryEvaluatedRow, 0, len(rows)), 0
-	context.primeRelationCells(databaseQueryWindowCells(rows, nil))
-	for index, stored := range rows {
-		if held >= databaseQueryTurnComputedBytes {
-			return result, index, nil
-		}
-		evaluated, accepted, err := evaluateDatabaseQueryRow(
-			stored, dependencyValues, nil, context, plan, principalID, pageID,
-		)
-		if err != nil {
-			return nil, 0, err
-		}
-		if !accepted {
-			continue
-		}
-		held += len(evaluated.SortKey)
-		for _, value := range evaluated.Row.Computed {
-			held += len(value.Value) + len(value.Text)
-		}
-		result = append(result, evaluated)
-	}
-	return result, len(rows), nil
-}
-
 func evaluateDatabaseQueryRow(
 	stored storedDatabaseQueryRow,
 	dependencyValues map[string]storedDatabaseQueryRow,
@@ -297,7 +266,7 @@ func evaluateDatabaseQueryRow(
 		SubitemParentID:   databaseQueryOptionalID(stored.SubitemParentID),
 		SubitemChildCount: stored.SubitemChildCount,
 		Values:            read.Values, Computed: computed,
-		CreatedAt: databaseQueryRowTime(stored.Created), CreatedBy: stored.CreatedBy,
+		CreatedAt: databaseQueryRowTime(stored.RowCreated), CreatedBy: stored.CreatedBy,
 		UpdatedAt: databaseQueryRowTime(stored.Updated), LastEditedBy: stored.LastEditedBy,
 	}
 	visible := databaseQueryRowWithTimestamps(row, stored, context)
@@ -306,7 +275,7 @@ func evaluateDatabaseQueryRow(
 	}
 	row.Values = stored.Values
 	return databaseQueryEvaluatedRow{
-		Row: row, SortKey: databaseQuerySortKey(visible, plan.Sorts, plan.FloatingClock, context),
+		Row: row, SortKey: databaseQuerySortKey(databaseQueryRowAsSorted(visible, stored, context), plan.Sorts, plan.FloatingClock, context) + context.NaturalOrder.placeOf(stored).sortKey(),
 	}, true, nil
 }
 
@@ -363,12 +332,13 @@ func matchesDatabaseQueryFilterGroup(
 	return true
 }
 
+// databaseQuerySortKey is a row's key by the sorts; its place in the natural order follows it, for ties.
 func databaseQuerySortKey(
 	row databaseQueryRow,
 	sorts []databaseQuerySort, clock *time.Location,
 	context databaseQueryContext,
 ) string {
-	parts := make([]string, 0, len(sorts)+2)
+	parts := make([]string, 0, len(sorts))
 	for _, sort := range sorts {
 		property, ok := context.PropertiesByID[sort.PropertyID]
 		if !ok {
@@ -386,10 +356,9 @@ func databaseQuerySortKey(
 		default:
 			key = "0" + key
 		}
-		parts = append(parts, key)
+		parts = append(parts, key+"|")
 	}
-	parts = append(parts, context.NaturalOrder.key(row))
-	return strings.Join(parts, "|")
+	return strings.Join(parts, "")
 }
 
 func databaseQueryRowValue(row databaseQueryRow, propertyID string) any {

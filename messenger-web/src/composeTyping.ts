@@ -1,18 +1,18 @@
-// What the box changes as one types, as Slack's: emoticons turned into emoji
-// and smart quotes and symbols (환경설정 › 메시지 및 미디어 and › 고급).
+// What the box changes as one types: emoticons turned into emoji and smart
+// quotes and symbols (환경설정 › 메시지 및 미디어 and › 고급).
 import { emojiChar } from "./emoji";
 import { insertEmoji, kindOf, lineAt, selectBefore } from "./editing";
 import { prefNow } from "./myPrefs";
 
-// Slack's emoticons turned into emoji as they are typed (환경설정 › 메시지
-// 및 미디어, on as it comes): after a space, one standing on its own.
+// Emoticons turned into emoji as they are typed (환경설정 › 메시지 및 미디어,
+// on as it comes): after a space, one standing on its own.
 const EMOTICONS: Record<string, string> = {
   ":)": "slightly_smiling_face", ":-)": "slightly_smiling_face", ":D": "smile", ":-D": "smile", ";)": "wink", ";-)": "wink",
   ":(": "disappointed", ":-(": "disappointed", ":P": "stuck_out_tongue", ":-P": "stuck_out_tongue", ":o": "open_mouth", ":O": "open_mouth",
   "<3": "heart", ":'(": "cry", "8)": "sunglasses", ":|": "neutral_face",
 };
 
-export function typedEmoticons(box: HTMLElement, input: InputEvent | undefined) {
+function typedEmoticons(box: HTMLElement, input: InputEvent | undefined) {
   if (prefNow("emoticons_convert") === "false" || input?.inputType !== "insertText" || input.data !== " ") return;
   const selection = window.getSelection();
   const node = selection?.anchorNode;
@@ -26,10 +26,9 @@ export function typedEmoticons(box: HTMLElement, input: InputEvent | undefined) 
   document.execCommand("insertText", false, " ");
 }
 
-/** Slack's smart quotes and symbols as one types (환경설정 › 고급, on as it
- * comes): "…" curled, -- a dash, ... an ellipsis, -> and <- arrows — never
- * in code. */
-export function smartTyping(box: HTMLElement, input: InputEvent | undefined) {
+/** Smart quotes and symbols as one types (환경설정 › 고급, on as it comes): "…" curled, -- a dash,
+ * ... an ellipsis, -> and <- arrows — never in code. */
+function smartTyping(box: HTMLElement, input: InputEvent | undefined) {
   if (prefNow("smart_quotes") === "false" || input?.inputType !== "insertText" || !input.data) return;
   const selection = window.getSelection();
   const node = selection?.anchorNode;
@@ -44,4 +43,10 @@ export function smartTyping(box: HTMLElement, input: InputEvent | undefined) {
     const opening = before.length === 1 || /[\s(\[{“]$/.test(before.slice(0, -1));
     document.execCommand("insertText", false, opening ? "“" : "”");
   }
+}
+
+/** Both, on what was just typed. */
+export function asTyped(box: HTMLElement, input: InputEvent | undefined) {
+  smartTyping(box, input);
+  typedEmoticons(box, input);
 }

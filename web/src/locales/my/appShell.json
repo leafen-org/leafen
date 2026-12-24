@@ -1,12 +1,12 @@
 {
-  "couldntCopyLink": "လင့်ခ်ကို ကူးယူ၍ မရပါ။",
+  "couldntCopyLink": "လင့်ခ်ကို ကူးယူ၍ မရပါ",
   "skipToMain": "ပင်မအကြောင်းအရာသို့ ကျော်သွားရန်",
-  "navigationComplete": "{{destination}} သို့ ရောက်ရှိပါပြီ။",
+  "navigationComplete": "{{destination}} သို့ ရောက်ရှိပါပြီ",
   "route": {
     "trash": "အမှိုက်ပုံး",
     "settings": "ဆက်တင်များ",
     "apps": "စာမျက်နှာ ပလပ်ဂင်များ",
-    "people": "အသုံးပြုသူများ",
+    "people": "လူများ",
     "noAccess": "သင့်တွင် ဝင်ရောက်ခွင့်မရှိသော စာမျက်နှာ",
     "notFound": "ရှာမတွေ့သော စာမျက်နှာ"
   },

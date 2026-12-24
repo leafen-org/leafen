@@ -3,7 +3,7 @@
   "scenes": [
     {
       "title": "Leafen deschide Tailscale",
-      "caption": "Leafen deschide autentificarea Tailscale în browserul acestui computer. Pentru telefon, scanezi codul QR."
+      "caption": "Leafen deschide pagina de conectare Tailscale în browserul acestui computer. Ca să folosești telefonul, scanezi codul QR."
     },
     {
       "title": "Scanează-l cu telefonul",

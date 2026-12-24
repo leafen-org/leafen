@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Impossibile copiare il link",
   "skipToMain": "Vai al contenuto principale",
-  "navigationComplete": "Spostato in {{destination}}",
+  "navigationComplete": "Ora sei in: {{destination}}",
   "route": {
     "trash": "Cestino",
     "settings": "Impostazioni",
@@ -11,12 +11,12 @@
     "notFound": "Pagina non trovata"
   },
   "developerBar": {
-    "label": "Barra per gli sviluppatori",
+    "label": "Barra sviluppatore",
     "user": "Utente",
     "workspace": "Spazio di lavoro",
     "page": "Pagina",
     "copy": "Copia ID ({{id}})",
-    "hide": "Nascondi la barra per gli sviluppatori"
+    "hide": "Nascondi la barra sviluppatore"
   },
   "closeSidebar": "Chiudi barra laterale"
 }

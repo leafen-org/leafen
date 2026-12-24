@@ -1,0 +1,12 @@
+{
+  "pickCell": "Qiymatini ko‘rish uchun katakni tanlang",
+  "sheetsLeft": "Varaqlarni chapga surish",
+  "sheetsRight": "Varaqlarni o‘ngga surish",
+  "unreadable": "Bu varaqni bu yerda ko‘rsatib bo‘lmaydi.",
+  "unreadableWhy": "Fayl shikastlangan yoki Excel ish kitobi emas.",
+  "noSlides": "Bu taqdimotda ko‘rsatish uchun slaydlar yo‘q.",
+  "heldChanging": "Bu hujjat tarqatish uchun saqlangan, shuning uchun uni tahrirlab bo‘lmaydi.",
+  "heldCopying": "Bu hujjat tarqatish uchun saqlangan, shuning uchun uni tahrirlab ham, undan nusxa olib ham bo‘lmaydi.",
+  "heldPrinting": "Bu hujjat tarqatish uchun saqlangan, shuning uchun uni tahrirlab ham, chop etib ham bo‘lmaydi.",
+  "heldBoth": "Bu hujjat tarqatish uchun saqlangan, shuning uchun uni tahrirlab ham, undan nusxa olib ham, chop etib ham bo‘lmaydi."
+}

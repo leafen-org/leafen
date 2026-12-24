@@ -3,9 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -83,6 +81,10 @@ type scheduledBackupOutcome struct {
 	Snapshots      int
 	// Earlier snapshots it found unsealed and sealed (scheduled_backup_reseal.go).
 	SealedEarlier int
+	// Snapshots there whose writer couldn't be read, which it left as they
+	// are, and why the first couldn't (scheduled_backup_writer.go).
+	WritersUnread    int
+	WritersUnreadWhy error
 }
 
 func scheduledBackupBlobPath(root, digest string) string {
@@ -92,6 +94,12 @@ func scheduledBackupBlobPath(root, digest string) string {
 // scheduledBackupBlobStorePath is a content's place in a store, under root.
 func scheduledBackupBlobStorePath(root, digest string) string {
 	return scheduledBackupStoreJoin(root, scheduledBackupBlobsName, "sha256", digest[:2], digest)
+}
+
+// scheduledBackupBlobFolder is the folder of the contents whose names begin
+// with a byte.
+func scheduledBackupBlobFolder(root string, first byte) string {
+	return scheduledBackupStoreJoin(root, scheduledBackupBlobsName, "sha256", hex.EncodeToString([]byte{first}))
 }
 
 // writeScheduledBackupSnapshot writes one snapshot of the data folder into
@@ -109,7 +117,8 @@ func writeScheduledBackupSnapshotTo(ctx context.Context, app core.App, store sch
 
 // writeScheduledBackupSnapshotTo writes one snapshot into a store, then
 // keeps the newest `keep` snapshots and the contents they name.
-func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store scheduledBackupStore, keep int, secret scheduledBackupSecret, now time.Time) (scheduledBackupOutcome, error) {
+func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store scheduledBackupStore, keep int, secret scheduledBackupSecret,
+	now time.Time) (outcome scheduledBackupOutcome, err error) {
 	root := scheduledBackupRootName
 	snapshots := scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName)
 	if err := store.MakeDir(snapshots); err != nil {
@@ -143,6 +152,10 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 		return scheduledBackupOutcome{}, err
 	}
 	incomplete := scheduledBackupStoreJoin(snapshots, scheduledBackupIncompletePrefix+name)
+	// What a run left under this name as its place went (scheduled_backup_place_went.go).
+	if err := store404(store.RemoveAll(incomplete)); err != nil {
+		return scheduledBackupOutcome{}, err
+	}
 	if err := store.MakeDir(incomplete); err != nil {
 		return scheduledBackupOutcome{}, err
 	}
@@ -150,6 +163,7 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	defer func() {
 		if !published {
 			_ = store.RemoveAll(incomplete)
+			err = backupPlaceWentMidway(err)
 		}
 	}()
 	if err := writeScheduledBackupWriter(store, incomplete, ownership.writers.own); err != nil {
@@ -169,7 +183,8 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	}
 	progress.step(backupProgressStepFiles, 0, 0)
 	kept := &scheduledBackupFiles{app: app, store: store, root: root, key: key, seen: now.UnixMilli(), progress: progress,
-		entries: []scheduledBackupEntry{}}
+		found: scheduledBackupFilesFound{dataDir: app.DataDir()}, held: scheduledBackupHeldBeside(store, incomplete)}
+	defer kept.found.drop()
 	database, services := scheduledBackupEntry{}, []scheduledBackupServiceEntry{}
 	// Each file is asked of the store once, whatever times the folder is
 	// gone through.
@@ -187,8 +202,7 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
-	files, err := kept.list()
-	if err != nil {
+	if err := kept.forgetGone(); err != nil {
 		return scheduledBackupOutcome{}, err
 	}
 	progress.step(backupProgressStepFinishing, 0, 0)
@@ -197,26 +211,14 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
-	manifest, err := json.MarshalIndent(scheduledBackupManifest{
-		Format: scheduledBackupFormat, FormatVersion: scheduledBackupFormatVersion,
-		CreatedAt: now.UTC().Format(time.RFC3339), SchemaVersion: schemaVersion, Release: leafenReleaseVersion,
-		Database: database, Files: files, Services: services,
-	}, "", " ")
+	// The list goes there a file at a time (scheduled_backup_manifest_write.go).
+	digest, err := writeScheduledBackupManifestAt(store, scheduledBackupStoreJoin(incomplete, key.fileName(scheduledBackupManifestName)), key,
+		scheduledBackupManifest{
+			Format: scheduledBackupFormat, FormatVersion: scheduledBackupFormatVersion,
+			CreatedAt: now.UTC().Format(time.RFC3339), SchemaVersion: schemaVersion, Release: leafenReleaseVersion,
+			Database: database, Services: services,
+		}, kept.found.each)
 	if err != nil {
-		return scheduledBackupOutcome{}, err
-	}
-	// The list is sealed as it is written; its SHA-256 is of what is kept.
-	written := new(bytes.Buffer)
-	sealed, err := key.writer(written)
-	if err != nil {
-		return scheduledBackupOutcome{}, err
-	}
-	_, writeErr := sealed.Write(manifest)
-	if err := errors.Join(writeErr, sealed.Close()); err != nil {
-		return scheduledBackupOutcome{}, err
-	}
-	digest := sha256.Sum256(written.Bytes())
-	if err := scheduledBackupStoreWriteAll(store, scheduledBackupStoreJoin(incomplete, key.fileName(scheduledBackupManifestName)), written.Bytes()); err != nil {
 		return scheduledBackupOutcome{}, err
 	}
 	if err := store.Sync(incomplete); err != nil {
@@ -235,7 +237,7 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	if key != nil {
 		sealedEarlier = sealEarlierScheduledBackups(ctx, app, store, root, keep, key, ownership, now)
 	}
-	snapshotsKept, err := pruneScheduledBackups(store, root, keep, key, ownership, now)
+	pruned, err := pruneScheduledBackups(store, root, app.DataDir(), keep, key, ownership, now)
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
@@ -244,8 +246,8 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 		return scheduledBackupOutcome{}, err
 	}
 	return scheduledBackupOutcome{
-		Snapshot: name, ManifestSHA256: hex.EncodeToString(digest[:]), AddedBytes: kept.added + packed, Snapshots: snapshotsKept,
-		SealedEarlier: sealedEarlier,
+		Snapshot: name, ManifestSHA256: digest, AddedBytes: kept.added + packed, Snapshots: len(pruned.own),
+		SealedEarlier: sealedEarlier, WritersUnread: pruned.unread, WritersUnreadWhy: pruned.unreadWhy,
 	}, nil
 }
 
@@ -299,50 +301,30 @@ func readScheduledBackupManifest(snapshot string, key *scheduledBackupKey) (sche
 // readScheduledBackupManifestIn reads a snapshot's list, opening a sealed
 // one with the key; a key that isn't its own refuses it.
 func readScheduledBackupManifestIn(store scheduledBackupStore, snapshot string, key *scheduledBackupKey) (scheduledBackupManifest, error) {
-	raw, err := scheduledBackupStoreReadAll(store, scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName))
+	return visitScheduledBackupManifestIn(store, snapshot, key, nil)
+}
+
+// visitScheduledBackupManifestIn reads a snapshot's list as
+// readScheduledBackupManifestIn does, each file it names handed to file
+// (scheduled_backup_manifest_read.go).
+func visitScheduledBackupManifestIn(store scheduledBackupStore, snapshot string, key *scheduledBackupKey,
+	file func(scheduledBackupEntry) error) (scheduledBackupManifest, error) {
+	manifest, _, err := readScheduledBackupManifestAt(store, scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName), nil, file)
 	if !errors.Is(err, fs.ErrNotExist) {
-		if err != nil {
-			return scheduledBackupManifest{}, err
-		}
-		return decodeScheduledBackupManifest(raw, nil)
+		return manifest, err
 	}
 	if key == nil {
 		return scheduledBackupManifest{}, errScheduledBackupPassword
 	}
-	if raw, err = scheduledBackupStoreReadAll(store, scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupManifestName))); err != nil {
-		return scheduledBackupManifest{}, err
-	}
-	return decodeScheduledBackupManifest(raw, key)
+	manifest, _, err = readScheduledBackupManifestAt(store, scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupManifestName)), key, file)
+	return manifest, err
 }
 
 // decodeScheduledBackupManifest checks a snapshot's list as it is kept,
 // opening a sealed one with the key.
 func decodeScheduledBackupManifest(raw []byte, key *scheduledBackupKey) (scheduledBackupManifest, error) {
-	if key != nil {
-		opened := new(bytes.Buffer)
-		if err := key.openSealed(opened, bytes.NewReader(raw)); err != nil {
-			return scheduledBackupManifest{}, err
-		}
-		raw = opened.Bytes()
-	}
-	manifest := scheduledBackupManifest{}
-	if err := json.Unmarshal(raw, &manifest); err != nil {
-		return scheduledBackupManifest{}, fmt.Errorf("%w: %w", errBackupListDamaged, err)
-	}
-	if isRetiredProductFormat(manifest.Format) {
-		return scheduledBackupManifest{}, errRetiredProductData
-	}
-	if manifest.Format != scheduledBackupFormat || manifest.FormatVersion != scheduledBackupFormatVersion ||
-		manifest.Database.Path != "data.db" || !sha256Pattern.MatchString(manifest.Database.SHA256) {
-		return scheduledBackupManifest{}, errors.New("not a Leafen folder snapshot")
-	}
-	for _, file := range manifest.Files {
-		if !sha256Pattern.MatchString(file.SHA256) || !scheduledBackupEntryPathValid(file.Path) || file.Bytes < 0 ||
-			(file.Blob != "" && !sha256Pattern.MatchString(file.Blob)) {
-			return scheduledBackupManifest{}, errors.New("the snapshot names a file it can't hold")
-		}
-	}
-	return manifest, checkScheduledBackupServices(manifest.Services)
+	manifest, _, err := readScheduledBackupManifestFrom(bytes.NewReader(raw), key, nil)
+	return manifest, err
 }
 
 // A file's place is inside the data folder: relative, with no step out and

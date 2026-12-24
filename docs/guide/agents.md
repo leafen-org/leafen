@@ -28,7 +28,7 @@ sends what it works on to its own model.
 ## Connect an agent
 
 Open the workspace name in the sidebar → **Connect an AI agent**, or Settings →
-**Agents** (under **Features**). The start screen has the same line, and so
+**Agents**. The start screen has the same line, and so
 do the Messenger's workspace menu, the Drive's account menu and the Office
 home's main menu: each opens the same window. The first run of a new server
 offers the same step, **Connect your AI agents**.
@@ -160,7 +160,7 @@ computer it was made on, and the folder when it is kept to one.
 ### The Claude and ChatGPT apps, and other MCP clients
 
 These connect to Leafen's MCP address, the server's address followed by
-`/api/leafen/mcp`, which **MCP address and keys** in Settings → Features →
+`/api/leafen/mcp`, which **MCP address and keys** in Settings →
 **Agents** shows. A client given only the server's address finds the same
 MCP server there and opens the same login. An agent that keeps its keys only
 in its own secure store connects this way too — the text from **Agents** tells
@@ -284,7 +284,7 @@ only says where it is now. Press **Copy** and paste them where you chose.
 
 ## See and disconnect agents
 
-**Connected agents**, in Settings → Features → **Agents**, lists each agent with its
+**Connected agents**, in Settings → **Agents**, lists each agent with its
 workspaces, when its key ends and when it was last used. Open its menu
 to disconnect it; it can't read or change the workspace until it connects
 again. When you connect an agent again and Leafen goes in beside an earlier
@@ -303,6 +303,13 @@ worked. **Open** in its menu goes to the app, while you may use it.
 what the app then tries to do as you is refused, and it asks again the next
 time you open it. Apps count toward no connection limit.
 
+In no workspace, you connect, see and disconnect agents in the same place.
+An agent then works as you in Messenger, Drive and apps, and reaches a
+workspace's pages once you are in one, with the key it has. An MCP token is
+one workspace's, so making one takes a workspace. When you leave a token's
+workspace, or it is deleted, the token's row says it doesn't work any more,
+and stays until you disconnect it.
+
 If the server's outside address changes, agents that connected through the
 old one show **Reconnect**; paste a new text into them.
 
@@ -315,7 +322,7 @@ developer tools' **MCP tokens** say the same.
 
 ## Outside services
 
-Settings → Features → **Connections** connects an outside service to Leafen
+Settings → **Connections** connects an outside service to Leafen
 once, by its remote MCP server's address, instead of in each agent: **Add
 connection** › **Custom MCP connection**, the **MCP server URL**, then
 **Connect**. A service with a login page opens it in its own window; log in

@@ -4,15 +4,15 @@
   "you": "Bạn",
   "youSuffix": "Bạn",
   "roles": {
-    "owner": "chủ sở hữu",
-    "admin": "quản trị viên",
+    "owner": "Chủ sở hữu",
+    "admin": "Quản trị viên",
     "security_admin": "quản trị viên bảo mật",
     "billing_admin": "Quản trị viên thanh toán",
-    "member": "thành viên",
-    "guest": "khách"
+    "member": "Thành viên",
+    "guest": "Khách"
   },
   "statuses": {
-    "deactivated": "Đã hủy kích hoạt"
+    "deactivated": "Đã vô hiệu hóa"
   },
   "avatarIcons": {
     "cat": "Mèo",
@@ -24,7 +24,7 @@
     "fish": "Cá",
     "butterfly": "Bướm",
     "bug": "Bọ",
-    "paw": "Dấu chân",
+    "paw": "Dấu chân thú",
     "feather": "Lông vũ",
     "flower": "Hoa",
     "tulip": "Hoa tulip",
@@ -77,7 +77,7 @@
     "key": "Chìa khóa",
     "ghost": "Ma",
     "anchor": "Mỏ neo",
-    "camera": "Camera",
+    "camera": "Máy ảnh",
     "glasses": "Kính",
     "book": "Sách",
     "pencil": "Bút chì",

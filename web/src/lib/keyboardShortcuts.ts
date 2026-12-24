@@ -140,6 +140,11 @@ export function workspaceNumberKey(event: KeyboardShortcutEventLike): number {
   return Number(matchingChord("switchWorkspace", event)?.key ?? 0);
 }
 
+/** Which of search's two keys a key is, "k" or "p"; null for any other. */
+export function searchKeyOf(event: KeyboardShortcutEventLike): string | null {
+  return matchingChord("quickFind", event)?.key ?? null;
+}
+
 /** The Option key's name where Leafen runs: "Option" on a Mac, "Alt" elsewhere. */
 export function optionKeyName() {
   return detectKeyboardShortcutPlatform() === "mac" ? "Option" : "Alt";

@@ -1,6 +1,6 @@
 {
   "tabs": "Tabs",
-  "home": "Home",
+  "home": "Startseite",
   "newTab": "Neuer Tab",
   "allTabs": "Alle Tabs",
   "find": "Tab suchen",
@@ -11,7 +11,7 @@
   "openOnWeb": "Im Web öffnen",
   "close": "Schließen",
   "closeOthers": "Andere Tabs schließen",
-  "reopen": "Tab erneut öffnen",
+  "reopen": "Geschlossenen Tab erneut öffnen",
   "closeName": "{{name}} schließen",
   "menuOf": "Menü des Tabs {{name}}",
   "pinnedName": "{{name}}, angeheftet",

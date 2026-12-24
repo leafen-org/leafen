@@ -6,11 +6,10 @@ import (
 	"time"
 )
 
-// Working hours pause notifications outside them, as Slack's default: on a
-// weekday at noon they come, the pause starts at five and ends at nine the
-// next morning; on a Sunday they are paused until Monday at nine; every day
-// at noon on a Sunday they come; a resumed pause holds no more until it
-// would have ended.
+// Working hours pause notifications outside them, by default: on a weekday at
+// noon they come, the pause starts at five and ends at nine the next morning;
+// on a Sunday they are paused until Monday at nine; every day at noon on a
+// Sunday they come; a resumed pause holds no more until it would have ended.
 func TestDNDSchedule(t *testing.T) {
 	seoul, err := time.LoadLocation("Asia/Seoul")
 	if err != nil {

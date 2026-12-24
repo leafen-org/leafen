@@ -186,7 +186,7 @@ func openAuthSessionsOf(app core.App, ownerID string) ([]storedAuthSession, map[
 	}{}
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[owner_id]], [[user_agent]], [[ip]], [[expires_at]],
-			[[revoked_at]], [[created_at]], ` + authSessionLastUsedSQL + ` AS [[last_used_at]], [[sign_in_method]], [[app_window]]
+			[[revoked_at]], [[created_at]], ` + authSessionLastUsedSQL + ` AS [[last_used_at]], [[sign_in_method]], [[proved_at]], [[app_window]]
 		FROM {{leafen_auth_sessions}}
 		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND [[expires_at]] > {:now}
 		ORDER BY ` + authSessionLastUsedSQL + ` DESC, [[id]] DESC
@@ -221,11 +221,20 @@ func serviceSessions(app core.App, by account.Identity, userID string) ([]accoun
 	if err != nil {
 		return nil, err
 	}
+	nothingHere, err := accountProvesNothingHere(app, userID)
+	if err != nil {
+		return nil, err
+	}
 	sessions := make([]account.Session, 0, len(rows))
 	for _, row := range rows {
 		session := account.Session{
 			ID: sessionName(app, by, key, row.ID), Client: signInClient("", row.UserAgent, appWindows[row.ID]),
 			Created: time.UnixMilli(row.CreatedAt).UTC(), LastUsed: time.UnixMilli(row.LastUsedAt).UTC(),
+		}
+		if proof := signInProofFrom(row.ProvedAt, row.SignInMethod, row.CreatedAt); nothingHere {
+			session.Proved = session.Created
+		} else if proof.At > 0 {
+			session.Proved = time.UnixMilli(proof.At).UTC()
 		}
 		session.Device, session.UserAgent, session.IP, session.Country = signInPlace(key, row.UserAgent, row.IP, appWindows[row.ID])
 		sessions = append(sessions, session)
@@ -301,8 +310,10 @@ func endServiceSessions(app core.App, by account.Identity, userID string, named 
 				return err
 			}
 		}
+		through := serverAuditAgentOf(txApp, by)
 		if ender.Connection != "" {
-			return insertServerAuditLine(txApp, by.UserID, "sso.managed_user.logout", ender.Connection, "user:"+userID)
+			return insertServerAuditDetails(txApp, by.UserID, "sso.managed_user.logout", ender.Connection, "user:"+userID,
+				serverAuditDetails{Through: through}.kept())
 		}
 		if !ender.Administrator {
 			return nil
@@ -315,11 +326,9 @@ func endServiceSessions(app core.App, by account.Identity, userID string, named 
 			actions = []string{"sessions-revoke"}
 		}
 		for _, action := range actions {
-			if _, err := txApp.DB().Insert(administratorAccountAuditTable, dbx.Params{
-				"id": core.GenerateDefaultRandomId(), "actor_id": by.UserID, "target_user_id": userID,
-				"action": action, "from_status": state.Status, "to_status": state.Status,
-				"revision": state.Revision, "request_id": "service-" + security.RandomString(24), "created_at": now,
-			}).Execute(); err != nil {
+			if err := keepAdministratorAccountAudit(txApp, administratorAccountAudit{ActorID: by.UserID, TargetID: userID, Action: action,
+				From: state.Status, To: state.Status, Revision: state.Revision, RequestID: "service-" + security.RandomString(24), At: now,
+				Through: through}); err != nil {
 				return err
 			}
 		}

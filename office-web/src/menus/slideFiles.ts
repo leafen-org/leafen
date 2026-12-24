@@ -1,9 +1,8 @@
-// A presentation kept as the original's Download keeps it where the engine
-// has no such format of its own in a browser: its words as plain text, and
-// the slide shown as a JPEG picture, drawn from the engine's own picture of it;
-// the slides chosen alone as a presentation of their own (Make a copy ›
-// Selected slides); and a new layout of its theme builder, named as the
-// original names one.
+// A presentation downloaded where the engine has no such format of its own in a
+// browser: its words as plain text, and the slide shown as a JPEG picture,
+// drawn from the engine's own picture of it; the slides chosen alone as a
+// presentation of their own (Make a copy › Selected slides); and a new layout
+// of its theme builder.
 import { t } from "../i18n";
 import type { Do, Doing } from "./types";
 
@@ -54,7 +53,7 @@ export const printPreview: Do = ({ made, give, chips }) => chips?.preview?.(asyn
   return pdf;
 }, (bytes) => give?.(bytes, "pdf"));
 
-/** A new layout in the theme builder, named as the original names it: Custom layout 1, then 2, past the highest there is. */
+/** A new layout in the theme builder, by its name: Custom layout 1, then 2, past the highest there is. */
 export async function newLayout(doing: Doing): Promise<unknown> {
   const { layouts = [] } = ((await doing.run("document.inspect")) ?? {}) as { layouts?: { name?: string }[] };
   const [before, after] = t("builder.layoutName.default", { n: "\u0000" }).split("\u0000");

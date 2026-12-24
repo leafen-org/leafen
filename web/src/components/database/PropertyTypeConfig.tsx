@@ -40,6 +40,7 @@ import {
   type PropertyTypeConfigSnapshot,
 } from "./propertyTypeConfigTypes";
 import styles from "./databaseSheet";
+import { labelled } from "@/lib/sentenceGap";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 
 const ROLLUP_UNLISTED_TYPES = new Set(["rollup", "button", "verification"]);
@@ -175,9 +176,10 @@ export function PropertyTypeConfig({
   const rollupStatusGroup = rollupStatusGroupOf(prop.config);
   // A status target's groups, which a count or share per group takes.
   const rollupGroup = rollupStatusGroup ?? rollupGroupCountOf(prop.config);
-  const rollupStatusGroups = selectedRollupTarget?.type === "status" ? statusGroupColumns(selectedRollupTarget.config).map((group) => ({
-    id: group.id, label: statusGroupLabelKey(group.name) ? t(`propertyCell:${statusGroupLabelKey(group.name)}`) : group.name,
-  })) : undefined;
+  const rollupStatusGroups = selectedRollupTarget?.type === "status" ? statusGroupColumns(selectedRollupTarget.config).map((group, _at, groups) => {
+    const key = statusGroupLabelKey(groups, group);
+    return { id: group.id, label: key ? t(`propertyCell:${key}`) : group.name };
+  }) : undefined;
   const rollupCalculationConfig = (fn: string, group?: string) => ({
     ...prop.config, rollupRelationPropertyId: rollupRelation?.id, rollupFunction: fn as RollupFunction, rollupStatusGroup: group,
   });
@@ -374,8 +376,7 @@ export function PropertyTypeConfig({
             className={styles.toolbarEmpty}
             data-rollup-broken="relation"
           >
-            {t("propertyCell:unavailable")}: {t("propertyTypeConfig:relation")} /{" "}
-            {t("propertyTypeConfig:property")}
+            {labelled(t("propertyCell:unavailable"), `${t("propertyTypeConfig:relation")} / ${t("propertyTypeConfig:property")}`)}
           </div>
         )}
         {relationProps.length === 0 && !rollupRelationMissing ? (

@@ -1,7 +1,6 @@
-// The chips over a list, as the original's: one line that scrolls under a
-// round button at either end when the chips are wider than their room, and
-// one stop of the keyboard's Tab, the arrow keys going from chip to chip and
-// on to what clears them.
+// The chips over a list: one line that scrolls under a round button at either
+// end when the chips are wider than their room, and one stop of the keyboard's
+// Tab, the arrow keys going from chip to chip and on to what clears them.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -71,7 +70,7 @@ export function ChipRow({ bar, children, after }: {
     event.preventDefault();
     event.stopPropagation();
     const ahead = (event.key === "ArrowRight") === (getComputedStyle(bar.current).direction !== "rtl");
-    // The ends hold: the original's arrows go no further than the first and the last.
+    // The ends hold: the arrows go no further than the first and the last.
     all[Math.max(0, Math.min(all.length - 1, at + (ahead ? 1 : -1)))].focus();
   };
   const page = (ahead: boolean) => {

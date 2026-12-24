@@ -34,7 +34,7 @@ func authorizePageHistoryContents(app core.App, principalID, pageID string) (pag
 	if err != nil {
 		return pageAuthorization{}, err
 	}
-	if authorization.AccessRole < pageAccessRoleComment {
+	if authorization.apartFromHold().AccessRole < pageAccessRoleComment {
 		return pageAuthorization{}, errPageHistoryReadOnly
 	}
 	return authorization, nil

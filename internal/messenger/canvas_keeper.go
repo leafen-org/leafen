@@ -30,8 +30,9 @@ func (keeper canvasKeeper) StoreUpdate(room string, update []byte) error {
 	return keeper.StoreUpdateBatchContext(context.Background(), room, []ygowebsocket.PersistenceUpdate{{Update: update}})
 }
 
-// StoreUpdateBatchContext keeps the changes that came together, with who
-// made the last of them.
+// StoreUpdateBatchContext keeps the changes that came together, each run of
+// them with who made it; before one person's changes come after another's,
+// the version the other was making is settled, so the history names both.
 func (keeper canvasKeeper) StoreUpdateBatchContext(ctx context.Context, room string, updates []ygowebsocket.PersistenceUpdate) error {
 	data := keeper.rooms.web.service.Data()
 	if data == nil {
@@ -45,23 +46,31 @@ func (keeper canvasKeeper) StoreUpdateBatchContext(ctx context.Context, room str
 	if err != nil {
 		return err
 	}
-	by := int64(0)
-	parts := make([][]byte, 0, len(updates))
-	for _, update := range updates {
-		parts = append(parts, update.Update)
-		if user, ok := update.Metadata.(int64); ok {
-			by = user
-		}
+	whose := func(update ygowebsocket.PersistenceUpdate) int64 {
+		user, _ := update.Metadata.(int64)
+		return user
 	}
-	if err := data.Write(ctx, func(w *store.Writer) error {
-		return w.AddCanvasUpdates(file.PK, parts, by, keeper.rooms.web.now())
-	}); errors.Is(err, store.ErrNotFound) {
-		// Deleted since it was found.
-		return nil
-	} else if err != nil {
-		return err
+	for start := 0; start < len(updates); {
+		by, end := whose(updates[start]), start+1
+		for end < len(updates) && whose(updates[end]) == by {
+			end++
+		}
+		parts := make([][]byte, 0, end-start)
+		for _, update := range updates[start:end] {
+			parts = append(parts, update.Update)
+		}
+		start = end
+		keeper.rooms.settleOthers(ctx, data, file, by)
+		if err := data.Write(ctx, func(w *store.Writer) error {
+			return w.AddCanvasUpdates(file.PK, parts, by, keeper.rooms.web.now())
+		}); errors.Is(err, store.ErrNotFound) {
+			// Deleted since it was found.
+			return nil
+		} else if err != nil {
+			return err
+		}
+		keeper.rooms.noteEdit(room, by)
 	}
 	keeper.rooms.settleSoon(room)
-	keeper.rooms.noteEdit(room, by)
 	return nil
 }

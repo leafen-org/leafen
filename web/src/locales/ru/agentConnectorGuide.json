@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Добавление своего коннектора",
-        "caption": "В Claude в браузере или в приложении откройте Настроить → Коннекторы, затем + Добавить → Добавить свой коннектор."
+        "caption": "В Claude в браузере или в приложении откройте «Customize → Connectors», затем «+ Add → Add custom connector»."
       },
       "address": {
         "title": "Название и адрес",
-        "caption": "Введите название, вставьте адрес в поле «URL сервера MCP» и нажмите «Продолжить»."
+        "caption": "Введите название, вставьте адрес в поле «MCP server URL» и нажмите «Continue»."
       },
       "auth": {
         "title": "Способ входа",
-        "caption": "В разделе «Аутентификация» оставьте «Войти сейчас», в разделе «OAuth-клиент» выберите «Регистрировать автоматически». Нажмите «Добавить»."
+        "caption": "В разделе «Authentication» оставьте «Sign in now», в разделе «OAuth client» выберите «Register automatically». Нажмите «Add»."
       },
       "connect": {
         "title": "Подключение",
-        "caption": "Leafen теперь в списке. Нажмите «Подключить» рядом с ним."
+        "caption": "Leafen теперь в списке. Нажмите «Connect» рядом с ним."
       },
       "done": {
         "title": "Подключено",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Создать",
-      "search": "Поиск",
-      "projects": "Проекты",
-      "artifacts": "Артефакты",
-      "customize": "Настроить",
-      "skills": "Навыки",
-      "connectors": "Коннекторы",
-      "plugins": "Плагины",
-      "yours": "Ваши",
-      "discover": "Обзор",
-      "add": "Добавить",
-      "addCustom": "Добавить свой коннектор",
-      "connector": "Коннектор",
-      "type": "Тип",
-      "status": "Статус",
-      "web": "Веб",
-      "connect": "Подключить",
-      "intro": "Подключите Claude к своим данным и инструментам.",
-      "name": "Название",
-      "nameHint": "Отображается в списке коннекторов.",
-      "url": "URL сервера MCP",
-      "urlHint": "HTTPS-адрес, по которому сервер принимает MCP-запросы, например https://mcp.example.com/mcp.",
-      "cancel": "Отмена",
-      "continue": "Продолжить",
-      "authentication": "Аутентификация",
-      "signInNow": "Войти сейчас",
-      "signInWhenNeeded": "Войти при необходимости",
-      "noSignIn": "Без входа",
-      "oauthClient": "OAuth-клиент",
-      "publishedIdentity": "Использовать опубликованный идентификатор Claude",
-      "recommended": "Рекомендуется",
-      "registerAutomatically": "Регистрировать автоматически",
-      "ownClient": "Использовать свой OAuth-клиент",
-      "connected": "Подключено к {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -90,10 +90,10 @@
       },
       "address": {
         "title": "Название и адрес",
-        "caption": "Введите имя, вставьте адрес в поле «Подключение», выберите OAuth, установите флажок «Я понимаю и хочу продолжить» и нажмите «Создать как плагин»."
+        "caption": "Введите название, вставьте адрес в поле «Подключение», выберите OAuth, установите флажок «Я понимаю и хочу продолжить» и нажмите «Создать как плагин»."
       },
       "done": {
-        "title": "Используйте в чате",
+        "title": "Использование в чате",
         "caption": "Установите плагин, затем введите @ в новом чате и выберите Leafen."
       }
     },
@@ -105,7 +105,7 @@
       "settings": "Настройки",
       "searchPlugins": "Поиск плагинов",
       "addServer": "Добавить пользовательский сервер MCP",
-      "name": "Имя",
+      "name": "Название",
       "connection": "Подключение",
       "url": "URL сервера MCP",
       "authentication": "Аутентификация",
@@ -115,5 +115,5 @@
     }
   },
   "shows": "Добавление Leafen в {{app}}",
-  "claudePort": "Коннектор Claude не может подключиться к этому адресу на порту {{port}}. Инструкция по добавлению приведена для адреса на порту 443."
+  "claudePort": "Коннектор Claude не может подключиться к этому адресу на порту {{port}}. Шаги по добавлению в Claude появятся, если открыть Leafen по адресу на порту 443."
 }

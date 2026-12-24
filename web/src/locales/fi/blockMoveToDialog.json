@@ -2,7 +2,7 @@
   "title": "Siirrä lohko kohteeseen",
   "search": {
     "label": "Hae siirtokohteita",
-    "placeholder": "Siirrä sivu kohteeseen…"
+    "placeholder": "Siirrä sivu…"
   },
   "dialog": {
     "closeLabel": "Sulje siirron valintaikkuna"
@@ -12,10 +12,10 @@
     "suggested": "Ehdotetut",
     "pages": "Sivut",
     "teamspaces": "Tiimitilat",
-    "cannotEdit": "Sinulla ei ole oikeutta muokata tätä sivua."
+    "cannotEdit": "Sinulla ei ole oikeutta muokata tätä sivua"
   },
   "toast": {
     "locked": "Sivu on lukittu",
-    "moveFailed": "Lohkon siirtäminen epäonnistui."
+    "moveFailed": "Lohkon siirtäminen epäonnistui"
   }
 }

@@ -13,9 +13,8 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Inviting someone of an organization already connected, by name, as Slack
-// Connect does between organizations that know each other: no link — their
-// server is sent the invitation (invite.direct), it waits among their
+// Inviting someone of an organization already connected, by name: no link —
+// their server is sent the invitation (invite.direct), it waits among their
 // invitations (listConnectInvites' incoming) and they accept it there by its
 // ID; an app's bot invited so hears of it (shared_channel_invite_received).
 
@@ -48,9 +47,9 @@ func (w *web) inviteByName(ctx context.Context, me caller, channel store.Channel
 	}
 	if invite.Requested == 1 {
 		w.tellAsked(ctx, me, invite, map[string]any{"invite_id": invite.ID, "user_id": who})
-		return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false, "requested": true}, nil
+		return slackapi.Answer(inviteSharedAnswer{InviteID: invite.ID, Requested: true}), nil
 	}
-	return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false}, w.sendDirect(ctx, me.data, invite)
+	return slackapi.Answer(inviteSharedAnswer{InviteID: invite.ID}), w.sendDirect(ctx, me.data, invite)
 }
 
 // asksFirst is what an invitation of the caller's begins as: waiting on the
@@ -192,7 +191,7 @@ func (w *web) takeDirect(ctx context.Context, data *store.Store, from string, ke
 		w.apps.hear(event)
 	} else if accounts, err := data.AccountsOf(ctx, []int64{pk}); err == nil {
 		for _, account := range accounts {
-			w.live.Send([]string{account}, realtime.Event{"type": "connect_invite_received", "invite_id": told.Invite})
+			w.live.Send([]string{account}, inviteReceivedEvent(told.Invite))
 		}
 	}
 	return map[string]any{}, nil
@@ -200,7 +199,7 @@ func (w *web) takeDirect(ctx context.Context, data *store.Store, from string, ke
 
 // incomingObjects are the invitations other servers sent to people here,
 // as listConnectInvites says them.
-func (w *web) incomingObjects(ctx context.Context, me caller, all bool) []map[string]any {
+func (w *web) incomingObjects(ctx context.Context, me caller, all bool) []connectInviteWire {
 	// A guest or a frontline member may answer none (connectingWorkspace), so
 	// is shown none, those sent before they were one too.
 	if !all {
@@ -213,17 +212,29 @@ func (w *web) incomingObjects(ctx context.Context, me caller, all bool) []map[st
 	if err != nil {
 		return nil
 	}
-	listed := []map[string]any{}
+	listed := []connectInviteWire{}
 	for _, one := range invites {
-		about := map[string]any{}
+		// What its server told of it as it came (takeDirect).
+		var about struct {
+			Channel      *connectChannelWire `json:"channel"`
+			InvitingTeam *connectTeamWire    `json:"inviting_team"`
+			InvitingUser *connectUserWire    `json:"inviting_user"`
+			Message      string              `json:"message"`
+		}
 		_ = json.Unmarshal([]byte(one.About), &about)
 		people, _ := me.data.PeopleByPK(ctx, me.workspace, []int64{one.User})
-		note, _ := about["message"].(string)
-		listed = append(listed, map[string]any{"direction": "incoming", "status": "sent", "invite_type": "channel", "date_last_updated": one.CreatedAt,
-			"invite": map[string]any{"id": one.ID, "date_created": one.CreatedAt, "inviting_team": about["inviting_team"], "inviting_user": about["inviting_user"],
-				"recipient_user_id": people[one.User].ID, "message": note}, "channel": about["channel"]})
+		recipient := people[one.User].ID
+		listed = append(listed, connectInviteWire{Direction: "incoming", Status: "sent", InviteType: "channel", DateLastUpdated: one.CreatedAt,
+			Invite: connectInviteDetailWire{ID: one.ID, DateCreated: one.CreatedAt, InvitingTeam: about.InvitingTeam, InvitingUser: about.InvitingUser,
+				RecipientUserID: &recipient, Message: &about.Message}, Channel: about.Channel})
 	}
 	return listed
+}
+
+// inviteReceivedEvent tells one an invitation of another organization's
+// waits among theirs.
+func inviteReceivedEvent(invite string) realtime.Event {
+	return realtime.Event(slackapi.Fields(connectInviteReceivedEventWire{Type: connectInviteReceivedEvent, InviteID: invite}))
 }
 
 // autoAccept takes an invitation for its person, once the server that sent
@@ -242,9 +253,9 @@ func (w *web) autoAccept(workspace string, user int64, invite string, private bo
 	if private {
 		args["is_private"] = "true"
 	}
-	if _, err := w.api.Do(ctx, "conversations.acceptSharedInvite", me, w.origin(), args); err != nil {
+	if _, err := w.api.Do(ctx, conversationsAcceptSharedInviteMethod, me, w.origin(), args); err != nil {
 		// It waits among their invitations, for them to take: under another
 		// name, for one.
-		w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "connect_invite_received", "invite_id": invite})
+		w.live.Send([]string{me.account.UserID}, inviteReceivedEvent(invite))
 	}
 }

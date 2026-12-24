@@ -1,6 +1,5 @@
 {
   "dialog": {
-    "backdropLabel": "Fermer le sélecteur d’icônes",
     "label": "Sélectionner une icône"
   },
   "tabs": {
@@ -10,8 +9,8 @@
     "image": "Charger"
   },
   "remove": {
-    "label": "Supprimer",
-    "ariaLabel": "Supprimer l'icône"
+    "label": "Retirer",
+    "ariaLabel": "Retirer l’icône"
   },
   "emoji": {
     "searchPlaceholder": "Filtrer",
@@ -20,10 +19,9 @@
     "gridLabel": "Émoji",
     "noResults": "Aucune icône ne correspond à « {{query}} ». Essayez un autre mot ou effacez le filtre.",
     "noMatches": "Aucun résultat",
-    "clearFilter": "Effacer l’entrée",
     "skinTone": "Couleur de peau",
     "tones": {
-      "0": "Par défaut",
+      "0": "Défaut",
       "1": "Teint clair",
       "2": "Teint moyennement clair",
       "3": "Teint moyen",
@@ -35,13 +33,13 @@
       "callout": "Encadré",
       "people": "Personnes",
       "nature": "Animaux et nature",
-      "food": "Alimentation et boissons",
+      "food": "Nourriture et boissons",
       "activity": "Activité",
       "travel": "Voyages et lieux",
       "objects": "Objets",
       "symbols": "Symboles",
       "flags": "Drapeaux",
-      "custom": "Personnalisé"
+      "custom": "Personnalisés"
     },
     "groupsLabel": "Groupes d’émojis",
     "loading": "Chargement des émojis…",
@@ -50,10 +48,10 @@
   "icons": {
     "searchLabel": "Rechercher des icônes",
     "randomLabel": "Aléatoire",
-    "colorLabel": "Sélectionner la couleur d’icône, {{color}} sélectionné",
-    "colorTip": "Sélectionner la couleur de l’icône",
+    "colorLabel": "Couleur de l’icône, {{color}} sélectionnée",
+    "colorTip": "Couleur de l’icône",
     "colorGroupLabel": "Couleur de l’icône",
-    "setColorLabel": "Définir la couleur sur {{color}}",
+    "setColorLabel": "Définir la couleur {{color}}",
     "sectionLabel": "Icônes",
     "recentLabel": "Récentes",
     "gridLabel": "Icônes",
@@ -69,14 +67,14 @@
       "pink": "Rose",
       "red": "Rouge"
     },
-    "chooseEachTime": "Demander à chaque fois",
-    "noColor": "aucune couleur",
+    "chooseEachTime": "Toujours demander",
+    "noColor": "sans couleur",
     "colorChoicesLabel": "Couleurs de l’icône {{name}}",
     "groupsLabel": "Groupes d’icônes",
     "groups": {
       "people": "Personnes",
       "nature": "Animaux et nature",
-      "food": "Alimentation et boissons",
+      "food": "Nourriture et boissons",
       "activity": "Activité",
       "travel": "Voyages et lieux",
       "objects": "Objets",
@@ -86,7 +84,7 @@
   },
   "custom": {
     "uploadFailed": "Impossible de charger cette image",
-    "added": "L’émoji {{name}} a été ajouté à votre espace de travail",
+    "added": "{{name}} a été ajouté à votre espace de travail",
     "addToLibrary": "Ajouter à la bibliothèque d’émojis de l’espace de travail",
     "back": "Retour",
     "link": {
@@ -104,7 +102,7 @@
       "hint": "Toutes les personnes de l’espace de travail peuvent utiliser l’émoji que vous ajoutez",
       "upload": "Charger une image",
       "name": "Nom de l’émoji",
-      "namePlaceholder": "amusez-vous",
+      "namePlaceholder": "feuille-joyeuse",
       "cancel": "Annuler",
       "save": "Enregistrer",
       "preview": "Aperçu",

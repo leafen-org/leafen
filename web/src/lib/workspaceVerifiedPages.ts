@@ -13,13 +13,20 @@ export type VerifiedPageItem = {
   title: string;
   /** A page's title's spans as its reader reads them, while it holds a mention (verified_pages_list.go). */
   titleSpans?: TextSpan[];
+  /** Its icon, and a page's kind, for one the reader's page list doesn't hold. */
+  icon: string;
+  iconType: string;
+  pageKind?: string;
   owners: VerifiedPageRef[];
   /** Null outside a teamspace the reader can see. */
   teamspace: VerifiedPageRef | null;
+  /** Empty for one that ran out. */
   verifiedBy: VerifiedPageRef;
   verifiedAt: string;
   /** Empty when verified indefinitely. */
   expiresAt: string;
+  /** Its verification ran out at expiresAt. */
+  expired?: boolean;
   /** The pages above it, nearest first. */
   ancestorIds?: string[];
 };

@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "Pretvori v",
     "currentText": "Običajno besedilo",
-    "multipleTypes": "Več vrst",
+    "multipleTypes": "Mešane vrste",
     "options": {
       "text": "Besedilo",
       "heading1": "Naslov 1",
@@ -15,7 +15,7 @@
       "toDoList": "Seznam opravil",
       "bulletedList": "Seznam z alinejami",
       "numberedList": "Oštevilčen seznam",
-      "toggleList": "Preklopni seznam",
+      "toggleList": "Zložljivi seznam",
       "quote": "Citat",
       "callout": "Poudarek",
       "code": "Koda"
@@ -39,13 +39,13 @@
     "strikethrough": "Prečrtano",
     "code": "Označi kot kodo",
     "equation": "Označi kot enačbo",
-    "reaction": "Reagiraj na izbrano besedilo",
+    "reaction": "Odzovi se na izbrano besedilo",
     "suggest": "Predlagaj spremembe"
   },
   "comment": {
     "label": "Komentiraj"
   },
-  "reaction": "Dodaj reakcijo",
+  "reaction": "Dodaj odziv",
   "colorButton": {
     "ariaLabel": "Barva besedila: {{color}}"
   },

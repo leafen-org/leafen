@@ -148,8 +148,8 @@
   border-radius: 3px;
 }
 .box[data-checked="true"]::before {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
 }
 .todoText[data-checked="true"] {
   color: var(--text-tertiary);

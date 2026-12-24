@@ -1,10 +1,10 @@
-// A group direct message's details, as Slack's (opened from its header's
-// name or members button, at its members): 정보 — its name (changed in the
-// name window), its topic and its ID to copy; 멤버 — its people, found by
-// name, and adding people (a new group of them all); 탭 — its tab manager;
-// 설정 — its message history (as the workspace lets its people), copying
-// its members' names and email addresses, and making it a private channel.
-// Emailing the conversation is left out (no mail comes into the messenger).
+// A group direct message's details (opened from its header's name or members
+// button, at its members): 정보 — its name (changed in the name window), its
+// topic and its ID to copy; 멤버 — its people, found by name, and adding people
+// (a new group of them all); 탭 — its tab manager; 설정 — its message history
+// (as the workspace lets its people), copying its members' names and email
+// addresses, and making it a private channel. Emailing the conversation is left
+// out (no mail comes into the messenger).
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 
 import { drawAbout } from "./channelDrawn";
@@ -17,8 +17,8 @@ import { MessageHistory } from "./MessageHistory";
 import { SelectField } from "./SelectField";
 import { TabsManager } from "./TabsManager";
 import { CopyEmails, GroupToChannel } from "./GroupSettings";
-import { acted, sayWhy } from "./act";
-import { AddPeople } from "./AddPeople";
+import { sayWhy } from "./act";
+import { DirectAddPeople } from "./DirectAddPeople";
 import { broadcast } from "./liveBus";
 import * as I from "./icons";
 import { peopleNames } from "./sidebar";
@@ -27,8 +27,10 @@ import { PeopleContext } from "./usePeople";
 import { useGuest } from "./guest";
 import type { Words } from "./words";
 import { calledBy } from "./peopleNames";
+import { TabCount } from "./TabCount";
 import { isOutsider } from "./outsiders";
 import { useNameRules } from "./quick";
+import { noted } from "./namesSaid";
 
 type Tab = "about" | "members" | "tabs" | "settings";
 
@@ -43,8 +45,9 @@ export function GroupDetails(props: {
   // The star, notifications and huddle under its name.
   buttons?: ReactNode;
   // Everyone to add, and the group direct messages there are (to open the
-  // one made by adding people — Slack's: a new one of them all).
+  // one made by adding people: a new one of them all).
   everyone: { id: string; name: string }[];
+  names: Record<string, string>;
   groups: string[];
   onClose: () => void;
   onRename: () => void;
@@ -66,7 +69,7 @@ export function GroupDetails(props: {
     }
   }, [made, props.groups]);
   const [query, setQuery] = useState("");
-  // Slack's 전체 ▾: everyone, its members (not guests), its guests.
+  // 전체 ▾: everyone, its members (not guests), its guests.
   const [kind, setKind] = useState<"everyone" | "members" | "guests">("everyone");
   const { users } = useContext(PeopleContext);
   const guest = (id: string) => Boolean(users[id]?.is_restricted || users[id]?.is_ultra_restricted);
@@ -92,7 +95,7 @@ export function GroupDetails(props: {
             <span className="m-group-avatar">{props.people.length}</span>
             {title}
           </h2>
-          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
+          <button type="button" className="m-icon-button" data-tab-last="" aria-label={t("close")} onClick={props.onClose}>
             <I.Close size={18} />
           </button>
         </div>
@@ -100,7 +103,7 @@ export function GroupDetails(props: {
         <div className="m-tabs m-details-tabs" role="tablist">
           {(["about", "members", "tabs", "settings"] as const).map((one) => (
             <button key={one} type="button" role="tab" aria-selected={tab === one} className="m-tab" onClick={() => setTab(one)}>
-              {one === "about" ? t("about") : one === "members" ? t("membersTab", { count: everyone.length }) : one === "tabs" ? t("tabsTab") : t("settingsTab")}
+              {one === "about" ? t("about") : one === "members" ? <TabCount t={t} word="membersTab" count={everyone.length} /> : one === "tabs" ? t("tabsTab") : t("settingsTab")}
             </button>
           ))}
         </div>
@@ -114,7 +117,7 @@ export function GroupDetails(props: {
                     <strong>{t("groupNameCard")}</strong>
                     <p className={props.name ? "" : "m-dim"}>{props.name || t("groupNameAdd")}</p>
                   </div>
-                  <button type="button" className="m-link-button" onClick={props.onRename}>{t("edit")}</button>
+                  <button type="button" className="m-link-button" aria-label={t("editOf", { what: t("groupNameCard") })} onClick={props.onRename}>{t("edit")}</button>
                 </div>
               </div>
               <div className="m-card">
@@ -123,7 +126,7 @@ export function GroupDetails(props: {
                     <strong>{t("topic")}</strong>
                     <p className={topic ? "" : "m-dim"}>{topic || t("addTopic")}</p>
                   </div>
-                  {!guestKind && <button type="button" className="m-link-button" onClick={() => setEditing(true)}>{t("edit")}</button>}
+                  {!guestKind && <button type="button" className="m-link-button" aria-label={t("editOf", { what: t("topic") })} onClick={() => setEditing(true)}>{t("edit")}</button>}
                 </div>
               </div>
               <p className="m-details-id">
@@ -140,7 +143,7 @@ export function GroupDetails(props: {
               </p>
             </>
           ) : tab === "tabs" ? (
-            <TabsManager t={t} channel={props.id} onNewTab={props.onClose} />
+            <TabsManager t={t} channel={props.id} names={props.names} where={title} ruled={false} onClose={props.onClose} />
           ) : tab === "members" ? (
             <>
               <div className="m-members-find">
@@ -168,7 +171,7 @@ export function GroupDetails(props: {
                     <Avatar name={person.name} size={36} id={person.id} />
                     <strong>
                       {person.name}
-                      {person.id === props.me.id && ` (${t("you")})`}
+                      {person.id === props.me.id && noted("", t("you"))}
                     </strong>
                   </div>
                 ))}
@@ -176,7 +179,7 @@ export function GroupDetails(props: {
           ) : (
             <>
               <MessageHistory t={t} channel={props.id} />
-              <div className="m-card m-settings-list">
+              <div className="m-card m-settings-list m-settings-strong">
                 <button type="button" className="m-settings-row" onClick={() => void copied.copy("names", everyone.map((person) => person.name).join(", "))}>
                   {t("copyMemberNames")}
                   {copied.said === "names" && <span className="m-copied-note">{t("copied")}</span>}
@@ -185,7 +188,7 @@ export function GroupDetails(props: {
               </div>
               {/* One with people of other organizations, as the workspace lets it. */}
               {(rules.externalGroupsPrivate || !everyone.some((person) => isOutsider(person.id))) && (
-                <div className="m-card m-settings-list">
+                <div className="m-card m-settings-list m-settings-strong">
                   <button type="button" className="m-settings-row" onClick={() => setConverting(true)}>
                     <I.Lock size={18} />
                     {t("makePrivate")}
@@ -198,13 +201,8 @@ export function GroupDetails(props: {
       </div>
     </Over>
     {adding && (
-      <AddPeople t={t} channel={{ id: props.id, name: title }} people={props.everyone} members={everyone.map((person) => person.id)} title={t("dmAddPeople")}
-        add={async (ids) => {
-          const answer = await acted("conversations.open", { users: [...props.people.map((person) => person.id), ...ids].join(",") });
-          if (answer.ok) setMade(answer.channel?.id ?? "");
-          return answer;
-        }}
-        onClose={() => setAdding(false)} onAdded={() => setAdding(false)} />
+      <DirectAddPeople t={t} language={props.language} id={props.id} members={everyone.map((person) => person.id)} people={props.everyone} names={props.names}
+        me={props.me.id} onClose={() => setAdding(false)} onAdded={(group) => (setAdding(false), setMade(group))} />
     )}
     {converting && <GroupToChannel t={t} id={props.id} people={props.people} onClose={() => setConverting(false)} onDone={() => (setConverting(false), props.onClose())} />}
     {editing && (

@@ -8,7 +8,7 @@
   "taskSources": "Zdroje úloh",
   "newPersonalTaskDatabase": "Nová súkromná databáza úloh",
   "missingTasks": "Nevidíte svoje úlohy?",
-  "missingTasksHelp": "Zdrojom môžu byť len databázy úloh. V nastaveniach zobrazenia databázy zvoľte Nastavenia zdroja údajov › Previesť na › „Previesť na databázu úloh“ a nastavte seba ako riešiteľa úlohy.",
+  "missingTasksHelp": "Zdrojom môžu byť len databázy úloh. V nastaveniach zobrazenia databázy zvoľte Štruktúra a zdroj › Zmeniť na › „Zmeniť na databázu úloh“ a nastavte seba ako riešiteľa úlohy.",
   "dueDate": "Termín",
   "status": "Stav",
   "group": {
@@ -29,10 +29,10 @@
   "couldntCreate": "Nepodarilo sa vytvoriť úlohu",
   "close": "Zavrieť",
   "sourcesTitle": "Pridať zdroje úloh",
-  "sourcesLead_one": "Vyberte až {{count}} databázu. Jej úlohy sa zobrazia v Moje úlohy.",
-  "sourcesLead_few": "Vyberte až {{count}} databázy. Ich úlohy sa zobrazia v Moje úlohy.",
-  "sourcesLead_many": "Vyberte až {{count}} databázy. Ich úlohy sa zobrazia v Moje úlohy.",
-  "sourcesLead_other": "Vyberte až {{count}} databáz. Ich úlohy sa zobrazia v Moje úlohy.",
+  "sourcesLead_one": "Vyberte najviac {{count}} databázu. Jej úlohy sa zobrazia v časti Moje úlohy.",
+  "sourcesLead_few": "Vyberte najviac {{count}} databázy. Ich úlohy sa zobrazia v časti Moje úlohy.",
+  "sourcesLead_many": "Vyberte najviac {{count}} databázy. Ich úlohy sa zobrazia v časti Moje úlohy.",
+  "sourcesLead_other": "Vyberte najviac {{count}} databáz. Ich úlohy sa zobrazia v časti Moje úlohy.",
   "searchDatabases": "Hľadať databázy",
   "pickedCount_one": "Vybrané: {{count}} z {{max}}",
   "pickedCount_few": "Vybrané: {{count}} z {{max}}",
@@ -49,6 +49,6 @@
   "databaseCreatedDetail": "Vytvorené: {{name}}",
   "openDatabase": "Otvoriť databázu",
   "taskName": "Názov úlohy",
-  "assignee": "Priradené",
+  "assignee": "Riešiteľ",
   "source": "Zdroj"
 }

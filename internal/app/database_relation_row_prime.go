@@ -42,6 +42,20 @@ func primeRelationRowsRemembered(app core.App, rowIDs []string) error {
 	return nil
 }
 
+// primeMCPRelationRows reads what judging rowIDs as an agent opens them asks
+// (mcpRelationRowOpener), and the paths and shares that open them to its
+// person, for them all at once: judged one by one, a page read of a row
+// related to 3,000 rows took 5 to 10 s, and 0.3 to 0.6 s read so.
+func primeMCPRelationRows(app core.App, authority mcpAuthority, rowIDs []string) {
+	err := primeRelationRowsRemembered(app, rowIDs)
+	if err == nil {
+		err = primePageShareRoles(app, authority.PrincipalID, rowIDs)
+	}
+	if err != nil {
+		app.Logger().Warn("leafen could not read an answer's related rows at once", "error", err)
+	}
+}
+
 func primeRelationRowWindow(app core.App, memo map[any]accessMemoEntry, ids []string) error {
 	// findRecordRemembered
 	if err := primeRecordsRemembered(app, pagesCollection, ids); err != nil {

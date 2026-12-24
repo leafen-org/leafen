@@ -88,6 +88,30 @@ export function gone(ids: string[]): ListEdit<DriveFile> {
   return (items) => (items.some((item) => away.has(item.id)) ? items.filter((item) => !away.has(item.id)) : undefined);
 }
 
+/**
+ * Items back where they stand now, once an action that takes them out of the lists is undone: an edit made before it.
+ * A list that can say what it holds has them back by `changed`; in the others — a search, Recent — each comes after
+ * the one it follows, or as far down as it was where that is gone.
+ */
+export function backAsTheyAre(items: DriveFile[]): ListEdit<DriveFile> {
+  const going = new Set(items.map((item) => item.id));
+  const places = new Map<string, { item: DriveFile; at: number; after?: string }[]>();
+  keptFiles.each((key, { items: listed }) => {
+    const here = listed.flatMap((item, at) => (going.has(item.id) ? [{ item, at, after: listed[at - 1]?.id }] : []));
+    if (here.length) places.set(key, here);
+  });
+  return (listed, key) => {
+    const away = (places.get(key) ?? []).filter(({ item }) => rules.get(key)?.belongs?.(item) !== false && !listed.some((one) => one.id === item.id));
+    if (!away.length) return undefined;
+    const out = [...listed];
+    for (const { item, at, after } of away) {
+      const before = out.findIndex((one) => one.id === after);
+      out.splice(before < 0 ? at : before + 1, 0, item);
+    }
+    return out;
+  };
+}
+
 /** The items of these IDs as a list last showed them, those no list shows left out. */
 export function listedItems(ids: string[]): Map<string, DriveFile> {
   const wanted = new Set(ids);
@@ -129,7 +153,7 @@ export function edited(file: DriveFile, edit: ListEdit<DriveFile>): DriveFile {
 // Names compare as the server sorts them: signs, then numbers by their value, then letters — case aside —, the
 // reader's own script first where their language reads Latin after it (internal/drive/store/names.go).
 let collator: Intl.Collator | null = null;
-const names = () => (collator?.resolvedOptions().locale.startsWith(language()) ? collator : (collator = new Intl.Collator(language(), { numeric: true, sensitivity: "accent" })));
+export const names = () => (collator?.resolvedOptions().locale.startsWith(language()) ? collator : (collator = new Intl.Collator(language(), { numeric: true, sensitivity: "accent" })));
 
 const folderFirst = (file: DriveFile) => (likeFolder(file) ? 0 : 1);
 type Key = (file: DriveFile) => string | undefined;
@@ -158,6 +182,10 @@ export function orderOf(orderBy: string): ListRule["compare"] {
     const sign = descending ? -1 : 1;
     if (key === "name") {
       steps.push((one, other) => sign * names().compare(one.name, other.name));
+      continue;
+    }
+    if (key === "quotaBytesUsed") {
+      steps.push((one, other) => sign * (Number(one.quotaBytesUsed ?? 0) - Number(other.quotaBytesUsed ?? 0)));
       continue;
     }
     const time = times[key];

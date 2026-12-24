@@ -12,7 +12,7 @@ import (
 	"leafen.org/leafen/internal/searchengine"
 )
 
-// linkText finds the links a message's text carries, as Slack writes them
+// linkText finds the links a message's text carries, as mrkdwn writes them
 // (<https://…> or <https://…|words>).
 var linkText = regexp.MustCompile(`<(https?://[^|>\s]+)(?:\|([^>]*))?>`)
 
@@ -78,7 +78,7 @@ type FilePage struct {
 const FileCountMost = 1000
 
 // Files are a page of the files a person finds (fileReadable) that a query
-// picks.
+// picks; of templates, those published too.
 func (store *Store) Files(ctx context.Context, query FileQuery) (FilePage, error) {
 	page := FilePage{Files: []File{}}
 	if query.narrowed() {
@@ -103,7 +103,11 @@ func (store *Store) Files(ctx context.Context, query FileQuery) (FilePage, error
 	defer conn.Close()
 	where := &clauses{}
 	// The viewer is ?1 all through (fileReadable names them by it).
-	where.add(`?1 = ?1 AND `+store.fileReadable("?1"), query.Viewer)
+	readable := store.fileReadable("?1")
+	if query.Templates {
+		readable = `(` + readable + ` OR ` + publishedTo("?1") + `)`
+	}
+	where.add(`?1 = ?1 AND `+readable, query.Viewer)
 	where.add("f.org = ?", query.Org)
 	where.add("f.deleted_at IS NULL")
 	if query.NoBots {
@@ -126,7 +130,7 @@ func (store *Store) Files(ctx context.Context, query FileQuery) (FilePage, error
 		where.add("("+strings.Join(kinds, " OR ")+")", args...)
 	}
 	if query.Templates {
-		where.add("(EXISTS (SELECT 1 FROM canvases WHERE file = f.pk AND template = 1) OR EXISTS (SELECT 1 FROM lists WHERE file = f.pk AND template = 1))")
+		where.add(fileIsTemplate)
 	}
 	if query.After > 0 {
 		where.add("f.created_at > ?", query.After)
@@ -142,7 +146,7 @@ func (store *Store) Files(ctx context.Context, query FileQuery) (FilePage, error
 			return page, err
 		}
 	}
-	if match := matchOf(held, written, words, alternatives, query.Phrases, query.Without); match != "" {
+	if match := matchOf(held, nil, written, words, alternatives, query.Phrases, query.Without); match != "" {
 		where.add("f.pk IN (SELECT rowid FROM files_fts WHERE files_fts MATCH ?)", match)
 	} else if none := withoutMatch(written, query.Without); none != "" {
 		where.add("f.pk NOT IN (SELECT rowid FROM files_fts WHERE files_fts MATCH ?)", none)
@@ -220,20 +224,21 @@ func readFiles(ctx context.Context, conn *sql.Conn, query string, args ...any) (
 	return files, rows.Err()
 }
 
-// HasFilesOrLinks says whether a conversation has a file or a link, as its
-// "files and links" tab stands while it has either.
-func (store *Store) HasFilesOrLinks(ctx context.Context, conversation int64) (bool, error) {
+// HasFiles says whether a conversation has a file, as its "files and links"
+// tab stands while it has one: links alone don't bring it.
+func (store *Store) HasFiles(ctx context.Context, conversation int64) (bool, error) {
 	var has bool
-	err := store.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM messages INDEXED BY messages_marked
-		WHERE conversation = ? AND marks != 0 AND deleted_at IS NULL AND marks & ? != 0)`, conversation, MarkLink|MarkFile).Scan(&has)
+	err := store.db.QueryRowContext(ctx, tabHolds["files"], conversation).Scan(&has)
 	return has, err
 }
 
 // Link is a link someone put in a conversation: its address, the words it
-// shows (none for the address itself), and the message it is in.
+// shows (none for the address itself), and the message it is in, with what is
+// attached to that (JSON, the link's preview among it).
 type Link struct {
-	URL, Words string
-	TS, User   int64
+	URL, Words  string
+	TS, User    int64
+	Attachments string
 }
 
 // Links are the links of a conversation's messages older than before (0 for
@@ -243,7 +248,7 @@ func (store *Store) Links(ctx context.Context, conversation, before int64, messa
 	if before == 0 {
 		before = math.MaxInt64
 	}
-	rows, err := store.db.QueryContext(ctx, `SELECT ts, ifnull(user, 0), text FROM messages INDEXED BY messages_marked
+	rows, err := store.db.QueryContext(ctx, `SELECT ts, ifnull(user, 0), text, ifnull(attachments, '') FROM messages INDEXED BY messages_marked
 		WHERE conversation = ? AND ts < ? AND marks != 0 AND deleted_at IS NULL AND marks & ? != 0 ORDER BY ts DESC LIMIT ?`,
 		conversation, before, MarkLink, messages)
 	if err != nil {
@@ -254,13 +259,13 @@ func (store *Store) Links(ctx context.Context, conversation, before int64, messa
 	read, last := 0, int64(0)
 	for rows.Next() {
 		var ts, user int64
-		var text string
-		if err := rows.Scan(&ts, &user, &text); err != nil {
+		var text, attachments string
+		if err := rows.Scan(&ts, &user, &text, &attachments); err != nil {
 			return nil, 0, err
 		}
 		read, last = read+1, ts
 		for _, found := range linkText.FindAllStringSubmatch(text, -1) {
-			links = append(links, Link{URL: found[1], Words: found[2], TS: ts, User: user})
+			links = append(links, Link{URL: found[1], Words: found[2], TS: ts, User: user, Attachments: attachments})
 		}
 	}
 	if read < messages {

@@ -120,7 +120,7 @@ func (outbox *PushOutbox) desktopPushes(ctx context.Context, userID string, afte
 		CreatedAt      int64  `db:"created_at"`
 	}{}
 	if err := outbox.queue.Store.DB().NewQuery(`
-		SELECT [[notification_id]], [[workspace_id]], [[attempts]], [[created_at]] FROM ` + outbox.table() + `
+		SELECT [[notification_id]], COALESCE([[workspace_id]], '') AS [[workspace_id]], [[attempts]], [[created_at]] FROM ` + outbox.table() + `
 		WHERE [[user_id]] = {:userId} AND [[created_at]] > {:after} AND [[created_at]] <= {:through}
 		ORDER BY [[created_at]] DESC, [[notification_id]] DESC LIMIT {:limit}
 	`).WithContext(ctx).Bind(dbx.Params{

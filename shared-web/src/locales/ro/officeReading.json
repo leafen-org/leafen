@@ -1,0 +1,12 @@
+{
+  "pickCell": "Selectează o celulă pentru a-i vedea valoarea",
+  "sheetsLeft": "Derulează foile la stânga",
+  "sheetsRight": "Derulează foile la dreapta",
+  "unreadable": "Această foaie nu poate fi afișată aici.",
+  "unreadableWhy": "Fișierul este deteriorat sau nu este un registru de lucru Excel.",
+  "noSlides": "Această prezentare nu are diapozitive de afișat.",
+  "heldChanging": "Acest document a fost salvat pentru distribuire, așa că nu poate fi editat.",
+  "heldCopying": "Acest document a fost salvat pentru distribuire, așa că nu poate fi editat și nici nu se poate copia din el.",
+  "heldPrinting": "Acest document a fost salvat pentru distribuire, așa că nu poate fi editat sau imprimat.",
+  "heldBoth": "Acest document a fost salvat pentru distribuire, așa că nu poate fi editat sau imprimat și nici nu se poate copia din el."
+}

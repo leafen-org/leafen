@@ -2,7 +2,7 @@ import { isServicePlace, openServicePlace, servicePathOf, signInAddress } from "
 import { signedInAuthAddress } from "./initialAuthEntry";
 import { api } from "@/api";
 import { tokenSessionId } from "@/lib/authSessionStore";
-import { appWindowHere } from "@/lib/desktopLanding";
+import { isPackagedClient } from "@/lib/packagedOrigins";
 import { errorField } from "@/lib/errorField";
 import { signedInSignInAddressGoesTo } from "@/lib/reauthReturnPath";
 import { isSignedOutResponse } from "@/lib/signedOutResponse";
@@ -33,13 +33,14 @@ export function signInStanding(session: Session, signal?: AbortSignal): Promise<
  * a page of its own, in place of the sign-in's: the documents draw nothing
  * there (commonSignIn.ts). A sign-in with first steps ahead stays at the
  * sign-in's address for that place: the documents show the steps there and
- * go on to it (goOnSignedInToService). The Mac and Windows app's window stays
- * itself: signed in and through those steps, it goes to a service's place
- * itself (ServiceWindow.tsx, lib/serviceWindow.ts).
+ * go on to it (goOnSignedInToService). An app's window stays itself: signed in
+ * and through those steps, the Mac and Windows app's goes to a service's place
+ * itself (ServiceWindow.tsx, lib/serviceWindow.ts), and the phone's app opens
+ * it in the phone's browser (AuthenticatedSession.tsx).
  */
 export async function goOnAfterSignIn(session: Session, goOnAt: string): Promise<boolean> {
   const consent = standaloneConsentPath(window.location.href);
-  if (!consent && isServicePlace(goOnAt) && !appWindowHere()) {
+  if (!consent && isServicePlace(goOnAt) && !isPackagedClient()) {
     if (await signInStanding(session) !== "steps") {
       openServicePlace(goOnAt, true);
       return false;

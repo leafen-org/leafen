@@ -1,0 +1,30 @@
+/* A window's foot kept in sight while what is above it scrolls. The apps
+   windows' own classes (AdministratorApps.module.css: .dialog, .error,
+   .dialogActions) compose these. */
+
+/* A long review keeps its buttons in sight at the window's foot, over what
+   scrolls under them (2026-11-06: in a 723px window "설치" was below the fold). */
+.window > .foot {
+  position: sticky;
+  z-index: 1;
+  bottom: -24px;
+  margin: -6px -24px -24px;
+  padding: 12px 24px 24px;
+  border-radius: 0 0 var(--modal-radius) var(--modal-radius);
+  background: var(--modal-bg);
+}
+
+/* The line saying why the last press failed stands right above those
+   buttons, in sight with them while the form scrolls: under a long form it
+   came below the fold, and the press seemed to do nothing. Stuck, its foot
+   meets the buttons' row (12px + 32px + 24px tall, 24px of it hanging below);
+   its padding and background cover what scrolls behind, and its margins give
+   that room back, so the window looks the same where nothing scrolls. */
+.window > .failure:has(+ .foot) {
+  position: sticky;
+  z-index: 1;
+  bottom: 44px;
+  margin: -8px -24px -4px;
+  padding: 8px 24px 4px;
+  background: var(--modal-bg);
+}

@@ -1,15 +1,14 @@
-// Insert › Line › Curve, Polyline and Scribble of a presentation, as the
-// original's: a line drawn on the slide with the pointer. Curve and Polyline
-// put a point at each press, the line to the next following the pointer, and
-// end with a double press or Enter, or with a press on the first point, which
-// closes the shape and fills it; Scribble draws as the pointer is dragged and
-// ends as it is let go. Esc lets it be. The new shape is chosen, and the next
-// press is the pointer's again; where the engine won't take it, the person is
-// told why, as by any line of the menus. The presentations' engine makes such
-// a shape of its points (shape.freeform) and draws none with the pointer
-// itself, so the page lays a sheet over the slide while the line is drawn, the
-// slide's place and scale on the screen the engine's own (slideRect,
-// canvasScale).
+// Insert › Line › Curve, Polyline and Scribble of a presentation: a line drawn
+// on the slide with the pointer. Curve and Polyline put a point at each press,
+// the line to the next following the pointer, and end with a double press or
+// Enter, or with a press on the first point, which closes the shape and fills
+// it; Scribble draws as the pointer is dragged and ends as it is let go. Esc
+// lets it be. The new shape is chosen, and the next press is the pointer's
+// again; where the engine won't take it, the person is told why, as by any line
+// of the menus. The presentations' engine makes such a shape of its points
+// (shape.freeform) and draws none with the pointer itself, so the page lays a
+// sheet over the slide while the line is drawn, the slide's place and scale on
+// the screen the engine's own (slideRect, canvasScale).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Control } from "./context/place";
 import "./slide-drawing.css";

@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Ten adres otwiera się tylko na tym komputerze: inne osoby i inne urządzenia nie mogą go otworzyć.",
+  "loopbackServerOnly": "Ten adres otwiera się tylko na komputerze, na którym działa Leafen: inne osoby i inne urządzenia, w tym to, nie mogą go otworzyć.",
+  "homeOnly": "Ten adres otwiera się tylko na urządzeniach w tej samej sieci (to samo biuro lub domowe Wi-Fi): osoby spoza niej nie mogą go otworzyć.",
+  "unreached": "Linki są tworzone z adresem {{address}}, który nie prowadzi już do tego serwera: dopóki administrator nie zmieni adresu startowego serwera (LEAFEN_PUBLIC_URL), nie będą się otwierać.",
+  "notOpening": "Linki są tworzone z adresem {{address}}, ale gdy serwer to sprawdził, Leafen się pod nim nie otworzył. Zaczną się otwierać, gdy administrator poprawi adres.",
+  "quick": "To jest tymczasowy adres: zmienia się za każdym razem, gdy Leafen uruchamia się ponownie (po aktualizacji lub po ponownym uruchomieniu tego komputera albo Dockera) oraz gdy tunel zostanie wyłączony i włączony; wtedy agenci, telefony i linki, które go używają, przestają działać. Aby adres był stały, użyj własnej domeny, własnego tunelu Cloudflare lub Tailscale w sekcji Administracja serwera → Dostęp z zewnątrz.",
+  "quickAway": "To jest tymczasowy adres: zmienia się przy każdym ponownym uruchomieniu aplikacji Leafen (po aktualizacji lub po ponownym uruchomieniu komputera, na którym działa Leafen, albo Dockera) oraz po wyłączeniu i ponownym włączeniu tunelu, a wtedy agenci, telefony i linki korzystające z tego adresu przestają działać. Aby mieć stały adres, użyj własnej domeny, własnego tunelu Cloudflare lub Tailscale w sekcji Administracja serwera → Dostęp z zewnątrz.",
+  "turnOn": "Włącz dostęp z zewnątrz",
+  "fixAddress": "Zmień adres",
+  "keepAddress": "Ustaw stały adres"
+}

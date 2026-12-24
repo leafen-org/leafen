@@ -30,7 +30,7 @@ var apps = map[string]bool{
 	"functions.distributions.permissions.list": true, "functions.distributions.permissions.set": true,
 	"functions.distributions.permissions.add": true, "functions.distributions.permissions.remove": true, "apps.activities.list": true,
 	// Deploying an app's code to run on the server, as the Slack CLI does it.
-	"apps.developerInstall": true, "apps.hosted.generatePresignedPost": true, "apps.hosted.upload": true,
+	"apps.developerInstall": true, "apps.developerUninstall": true, "apps.delete": true, "apps.hosted.generatePresignedPost": true, "apps.hosted.upload": true,
 	"apps.hosted.variables.add": true, "apps.hosted.variables.list": true, "apps.hosted.variables.remove": true,
 	"apps.status": true, "developer.apps.owners.list": true,
 }
@@ -55,6 +55,7 @@ var (
 	aChannel = needs("channel_id|channel")
 	anApp    = needs("app_id")
 	anInvite = needs("invite_id")
+	aTeam    = needs("team_id")
 	aCode    = Need{Args: []string{"code|refresh_token"}, Code: "invalid_code"}
 )
 
@@ -73,7 +74,7 @@ var needed = map[string]Need{
 
 	"admin.apps.approve":         {Args: []string{"app_id|request_id"}, Code: "request_id_or_app_id_is_required"},
 	"admin.apps.restrict":        {Args: []string{"app_id|request_id"}, Code: "request_id_or_app_id_is_required"},
-	"admin.apps.clearResolution": anApp, "admin.apps.config.set": anApp, "admin.apps.uninstall": needs("app_id|client_id"),
+	"admin.apps.clearResolution": anApp, "admin.apps.config.set": anApp, "admin.apps.collaborators.remove": needs("app_id", "user_id"), "admin.apps.takeOver": anApp, "admin.apps.uninstall": needs("app_id|client_id"),
 	"admin.apps.permissions.add": anApp, "admin.apps.permissions.list": anApp, "admin.apps.permissions.remove": anApp, "admin.apps.permissions.set": anApp,
 	"admin.apps.requests.cancel":       needs("request_id"),
 	"admin.auth.policy.assignEntities": needs("entity_ids", "entity_type", "policy_name"), "admin.auth.policy.getEntities": needs("policy_name"),
@@ -94,6 +95,28 @@ var needed = map[string]Need{
 	"admin.users.invite":        {Args: []string{"team_id", "email", "channel_ids"}, Code: "missing_argument"},
 	"usergroups.create":         needs("name"), "usergroups.users.list": needs("usergroup"),
 
+	// Slack's admin, app and agent methods, by the fields their schemas ask:
+	// a call without one is refused before what it names is looked for.
+	"admin.conversations.bulkMove": needs("target_team_id", "channel_ids"), "admin.emoji.rename": needs("name", "new_name"),
+	"admin.inviteRequests.approve": needs("invite_request_id"), "admin.inviteRequests.deny": needs("invite_request_id"),
+	"admin.teams.create": needs("team_domain", "team_name"), "admin.teams.admins.list": aTeam, "admin.teams.owners.list": aTeam,
+	"admin.teams.settings.info": aTeam, "admin.teams.settings.setDefaultChannels": needs("team_id", "channel_ids"),
+	"admin.settings.addDefaultChannels":   needs("team_id", "channel_ids"),
+	"admin.teams.settings.setDescription": needs("team_id", "description"), "admin.teams.settings.setDiscoverability": needs("team_id", "discoverability"),
+	// A workspace's icon is given by its address (image_url) or uploaded, which
+	// its method looks for.
+	"admin.teams.settings.setIcon": aTeam, "admin.teams.settings.setName": needs("team_id", "name"),
+	"admin.users.session.getSettings": needs("user_ids"), "admin.users.session.setSettings": needs("user_ids"),
+	"admin.users.session.clearSettings": needs("user_ids"),
+	"apps.collaborators.add":            needs("app_id", "user_id"), "apps.collaborators.remove": needs("app_id", "user_id"), "apps.collaborators.list": anApp,
+	"apps.managed.permissions.set":     needs("app_id", "permissions"),
+	"apps.user.connection.requestAuth": needs("primary_provider"),
+	"apps.user.connection.bulkUpdate":  {Args: []string{"connected_user_ids|disconnected_user_ids"}, Code: "no_user_ids"},
+	"agents.sessions.rename":           needs("title"), "agents.conversations.setCommands": needs("channel_id", "commands"),
+	"agents.conversations.setProperties": needs("channel_id"), "agents.conversations.setView": needs("channel_id"),
+	"agents.conversations.archive": needs("channel_id"), "agents.conversations.removeView": needs("channel_id"),
+	"calls.info": needs("id"), "views.publish": needs("user_id", "view"),
+
 	"apps.datastore.get": needs("datastore", "id"), "apps.datastore.bulkGet": needs("datastore", "ids"), "apps.datastore.query": needs("datastore"),
 	"apps.datastore.count": needs("datastore"), "apps.datastore.put": needs("datastore", "item"), "apps.datastore.update": needs("datastore", "item"),
 	"apps.datastore.bulkPut": needs("datastore", "items"), "apps.datastore.delete": needs("datastore", "id"), "apps.datastore.bulkDelete": needs("datastore", "ids"),
@@ -101,7 +124,7 @@ var needed = map[string]Need{
 	"admin.functions.list": needs("app_ids"), "admin.functions.permissions.lookup": needs("function_ids"),
 	"admin.functions.permissions.set": needs("function_id"), "functions.workflows.steps.list": needs("function_id"),
 	"apps.activities.list":  needs("app_id"),
-	"apps.developerInstall": needs("app_id"), "apps.hosted.generatePresignedPost": needs("app_id"),
+	"apps.developerInstall": anApp, "apps.developerUninstall": anApp, "apps.delete": anApp, "apps.hosted.generatePresignedPost": needs("app_id"),
 	"apps.hosted.upload": needs("app_id"), "apps.hosted.variables.list": needs("app_id"),
 	"apps.hosted.variables.add": needs("app_id", "variables"), "apps.hosted.variables.remove": needs("app_id", "variable_names"),
 	"apps.status": needs("app_ids"), "developer.apps.owners.list": needs("app_id"),
@@ -118,8 +141,9 @@ var needed = map[string]Need{
 	"bookmarks.remove": needs("bookmark_id", "channel_id"),
 	"chat.delete":      needs("channel", "ts"), "chat.getPermalink": needs("channel", "message_ts"), "chat.meMessage": needs("channel", "text"),
 	"chat.postMessage": aConversation, "chat.update": needs("channel", "ts"), "chat.deleteScheduledMessage": needs("channel", "scheduled_message_id"),
-	"chat.scheduleMessage":  needs("channel", "post_at"),
-	"conversations.archive": aConversation, "conversations.close": aConversation, "conversations.history": aConversation, "conversations.info": aConversation,
+	"chat.sendScheduledMessage": needs("channel", "scheduled_message_id"),
+	"chat.scheduleMessage":      needs("channel", "post_at"),
+	"conversations.archive":     aConversation, "conversations.close": aConversation, "conversations.history": aConversation, "conversations.info": aConversation,
 	"conversations.join": aConversation, "conversations.leave": aConversation, "conversations.members": aConversation, "conversations.unarchive": aConversation,
 	"conversations.canvases.create": needs("channel_id"), "conversations.invite": needs("channel", "users"), "conversations.kick": needs("channel", "user"),
 	"conversations.mark": needs("channel", "ts"), "conversations.rename": needs("channel", "name"), "conversations.replies": needs("channel", "ts"),
@@ -133,15 +157,18 @@ var needed = map[string]Need{
 	"files.getUploadURLExternal": needs("filename", "length"), "files.info": aFile, "files.delete": aFile, "files.restore": aFile, "files.share": needs("file", "channel"), "files.revokePublicURL": aFile, "files.sharedPublicURL": aFile, "files.comments.delete": needs("file", "id"),
 	"canvases.access.delete": aCanvas, "canvases.access.set": needs("canvas_id", "access_level"), "canvases.delete": aCanvas,
 	"canvases.edit": needs("canvas_id", "changes"), "canvases.getContent": aCanvas, "canvases.sections.lookup": needs("canvas_id", "criteria"),
-	"slackLists.access.delete": aList, "slackLists.access.set": needs("list_id", "access_level"), "slackLists.download.get": needs("list_id", "job_id"),
+	"slackLists.access.delete": aList, "slackLists.access.set": needs("list_id", "access_level"), "slackLists.access.lacking": needs("list_id", "user_ids"),
+	"slackLists.fill": aList, "slackLists.download.get": needs("list_id", "job_id"),
 	"slackLists.download.start": aList, "slackLists.items.create": aList, "slackLists.items.delete": needs("list_id", "id"),
-	"slackLists.items.deleteMultiple": needs("list_id", "ids"), "slackLists.items.info": needs("list_id", "id"), "slackLists.items.list": aList,
+	"slackLists.items.deleteMultiple": needs("list_id", "ids"), "slackLists.items.restore": needs("list_id", "ids"), "slackLists.items.info": needs("list_id", "id"), "slackLists.items.list": aList,
 	"slackLists.items.update": needs("list_id", "cells"), "slackLists.update": needs("id"),
 }
 
 // emptied are the fields given empty to empty what they say — a topic, a
-// purpose, a group conversation's name —, which are there all the same.
-var emptied = map[string]bool{"conversations.setTopic topic": true, "conversations.setPurpose purpose": true, "conversations.rename name": true}
+// purpose, a group conversation's name, a workspace's description or its
+// default channels —, which are there all the same.
+var emptied = map[string]bool{"conversations.setTopic topic": true, "conversations.setPurpose purpose": true, "conversations.rename name": true,
+	"admin.teams.settings.setDescription description": true, "admin.teams.settings.setDefaultChannels channel_ids": true}
 
 // shaped are fields some methods take only in Slack's shape, checked with
 // what is missing: a conversation's ID to archive, close, leave or take

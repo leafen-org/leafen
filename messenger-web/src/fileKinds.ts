@@ -1,6 +1,6 @@
 // What a file is, as its mark and its words say it: the mark's color and
-// what is on it go by its kind, as Slack's do — a PDF's page drawn, an
-// office file's own letter (W, X, P), any other's ending's first letter.
+// what is on it go by its kind — a PDF's page drawn, an office file's own
+// letter (W, X, P), any other's ending's first letter.
 import { createElement, type ReactNode } from "react";
 
 import * as I from "./icons";
@@ -22,8 +22,10 @@ export function kindOf(file: { name: string; mimetype?: string }): string {
 
 const endingOf = (name: string) => (name.includes(".") ? name.split(".").pop()!.toLowerCase() : "");
 
-// The letters Slack's marks say for an office file's kind.
+// The letters the marks say for an office file's kind.
 const LETTERS: Record<string, string> = { word: "W", sheet: "X", deck: "P" };
+
+const SOUNDS = /\.(m4a|mp3|wav|ogg|oga|opus|aac|flac)$/i;
 
 /** What is on a file's mark. */
 export function markOf(name: string): ReactNode {
@@ -31,11 +33,12 @@ export function markOf(name: string): ReactNode {
   const kind = kindOf({ name });
   if (kind === "pdf") return createElement(I.Pdf, { size: 20 });
   if (LETTERS[kind]) return LETTERS[kind];
+  if (SOUNDS.test(name)) return createElement(I.Speaker, { size: 20 });
   return ending === "txt" || ending === "md" ? "T" : (ending[0] ?? "F").toUpperCase();
 }
 
-/** A file's kind as the box and its cards say it (Slack's pretty type): a
- * file of words as the kind it was edited to be read as, if any. */
+/** A file's kind as the box and its cards say it (the Web API's pretty type): a file of words as
+ * the kind it was edited to be read as, if any. */
 export function kindWords(t: Words, name: string, mimetype = "", filetype = ""): string {
   const ending = endingOf(name);
   const read = SNIPPET_TYPES.find(([, one]) => one === filetype && one !== ending);
@@ -43,6 +46,7 @@ export function kindWords(t: Words, name: string, mimetype = "", filetype = ""):
   if (ending === "txt" || mimetype === "text/plain") return t("plainText");
   if (mimetype === "application/pdf" || ending === "pdf") return "PDF";
   if (ending === "docx" || ending === "doc") return t("kindWordFile");
+  if (ending === "m4a") return t("kindMpeg4Sound");
   return ending ? ending.toUpperCase() : t("binaryFile");
 }
 

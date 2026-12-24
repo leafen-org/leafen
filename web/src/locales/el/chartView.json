@@ -20,7 +20,8 @@
     "percent_unchecked": "Ποσοστό μη επιλεγμένων",
     "earliest_date": "Παλαιότερη ημερομηνία",
     "latest_date": "Νεότερη ημερομηνία",
-    "date_range": "Εύρος ημερομηνιών"
+    "date_range": "Εύρος ημερομηνιών",
+    "value": "Τιμή"
   },
   "chartAria": "Γράφημα {{name}}",
   "chartType": "Τύπος γραφήματος",
@@ -53,6 +54,7 @@
   "untitledProperty": "Χωρίς τίτλο",
   "xAxis": "Άξονας X",
   "yAxis": "Άξονας Y",
+  "scale": "Κλίμακα",
   "showAs": "Τι να εμφανίζεται",
   "sortBy": "Ταξινόμηση κατά",
   "omitZero": "Παράλειψη μηδενικών",
@@ -128,7 +130,7 @@
   "gridLineChoices": {
     "none": "Καμία",
     "horizontal": "Οριζόντιες",
-    "vertical": "Κάθετες",
+    "vertical": "Κατακόρυφες",
     "both": "Και οι δύο"
   },
   "axisNames": "Όνομα άξονα",
@@ -141,7 +143,7 @@
   "colorByValue": "Χρώμα κατά τιμή",
   "legendOption": "Υπόμνημα",
   "legendPositions": {
-    "off": "Κλειστό",
+    "off": "Ανενεργό",
     "bottom": "Κάτω",
     "side": "Πλάι"
   },
@@ -164,7 +166,7 @@
   "calculate": "Υπολογισμός",
   "format": "Μορφή",
   "numberFormat": "Μορφή αριθμού",
-  "numberFormatFilter": "Φιλτράρισμα μορφών αριθμών…",
+  "numberFormatFilter": "Φίλτρο μορφών αριθμού…",
   "decimals": "Δεκαδικά ψηφία",
   "inherit": "Κληρονομείται",
   "defaultSetting": "Προεπιλογή",
@@ -188,14 +190,14 @@
     "notEqual": "Διάφορο"
   },
   "manual": "Χειροκίνητα",
-  "ascending": "{{name}} Αύξουσα",
-  "descending": "{{name}} Φθίνουσα",
-  "valueAscending": "{{name}} Χαμηλό → Υψηλό",
-  "valueDescending": "{{name}} Υψηλό → Χαμηλό",
+  "ascending": "{{name}}: Αύξουσα",
+  "descending": "{{name}}: Φθίνουσα",
+  "valueAscending": "{{name}}: Χαμηλό → Υψηλό",
+  "valueDescending": "{{name}}: Υψηλό → Χαμηλό",
   "dateAscending": "Παλιό → Νέο",
   "dateDescending": "Νέο → Παλιό",
-  "alphaAscending": "{{name}} Α → Ω",
-  "alphaDescending": "{{name}} Ω → Α",
+  "alphaAscending": "{{name}}: Α → Ω",
+  "alphaDescending": "{{name}}: Ω → Α",
   "groups": "Ομάδες",
   "hideAll": "Απόκρυψη όλων",
   "showAll": "Εμφάνιση όλων",
@@ -215,7 +217,6 @@
   "copyPng": "Αντιγραφή ως PNG",
   "downloadPng": "Λήψη PNG",
   "downloadSvg": "Λήψη SVG",
-  "pictureCopied": "Το γράφημα αντιγράφηκε",
   "pictureFailed": "Το γράφημα δεν αποθηκεύτηκε",
   "pictureFileName": "Γράφημα",
   "editChart": "Επεξεργασία γραφήματος",

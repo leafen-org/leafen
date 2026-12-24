@@ -2,32 +2,36 @@
   "region": "Οδηγός διακριτικού Notion",
   "steps": [
     {
-      "title": "Άνοιγμα σελίδας token από το Leafen",
-      "caption": "Στο Leafen, το «Άνοιγμα σελίδας token του Notion» ανοίγει τα εργαλεία προγραμματιστή του Notion σε νέα καρτέλα."
+      "title": "Ανοίξτε τη σελίδα διακριτικού από το Leafen",
+      "caption": "Στο Leafen, η επιλογή «Άνοιγμα σελίδας διακριτικού του Notion» ανοίγει τα εργαλεία προγραμματιστή του Notion σε νέα καρτέλα."
     },
     {
-      "title": "Δημιουργία σύνδεσης",
-      "caption": "Στο app.notion.com/developers/connections (Developer connections στα εργαλεία προγραμματιστή του Notion), κάνετε κλικ στο «Νέα σύνδεση»."
+      "title": "Δημιουργήστε μια σύνδεση",
+      "caption": "Στη διεύθυνση app.notion.com/developers/connections («Developer connections» στα εργαλεία προγραμματιστή του Notion), κάντε κλικ στο «New connection»."
     },
     {
-      "title": "Όνομα και δημιουργία",
-      "caption": "Δίνετε ένα όνομα στο «Όνομα σύνδεσης», όπως Leafen, αφήνετε το «API token» και κάνετε κλικ στο «Δημιουργία σύνδεσης»."
+      "title": "Δώστε της όνομα και δημιουργήστε τη",
+      "caption": "Δώστε της όνομα στο «Connection name», για παράδειγμα Leafen, διατηρήστε το «API token», αφήστε το «Token expiration» στο «No expiration» και κάντε κλικ στο «Create connection»."
     },
     {
-      "title": "Επιλογή σελίδων προς μεταφορά",
-      "caption": "Στην «Πρόσβαση περιεχομένου» της σύνδεσης, κάνετε κλικ στην «Επεξεργασία πρόσβασης», επιλέγετε τις σελίδες ανώτατου επιπέδου προς μεταφορά και κάνετε κλικ στο «Αποθήκευση»."
+      "title": "Επιλέξτε τις σελίδες που θα μεταφερθούν",
+      "caption": "Στο «Content access» της σύνδεσης, κάντε κλικ στο «Edit access», ανοίξτε τις ομάδες (τους χώρους ομάδας σας, τις ιδιωτικές σελίδες κ.λπ.), επιλέξτε τις σελίδες ανώτατου επιπέδου που θα μεταφερθούν και κάντε κλικ στο «Save»."
     },
     {
-      "title": "Αντιγραφή του API token",
-      "caption": "Στη «Διαμόρφωση», ελέγχετε ότι είναι επιλεγμένο το «Ανάγνωση περιεχομένου» και αντιγράφετε το token (ntn_…) δίπλα στο «API token»."
+      "title": "Επιλέξτε τι μπορεί να διαβάσει",
+      "caption": "Πιο κάτω στο «Configuration», στο «Capabilities», είναι επιλεγμένα τα «Read content» και «Read comments», καθώς και το «Read user information including email addresses»."
     },
     {
-      "title": "Εισαγωγή token στο Leafen",
-      "caption": "Επιστρέφοντας στο Leafen, επικολλάτε το token στο πεδίο «Notion API token» και κάνετε κλικ στο «Αποθήκευση token»."
+      "title": "Αντιγράψτε το διακριτικό API",
+      "caption": "Στην κορυφή του «Configuration», αντιγράψτε το διακριτικό (ntn_…) με το κουμπί αντιγραφής δίπλα στο «API token»."
     },
     {
-      "title": "Επιλογή περιεχομένου προς μεταφορά",
-      "caption": "Επιλέγετε τις σελίδες και τις βάσεις δεδομένων προς μεταφορά από όσα είναι προσβάσιμα μέσω της σύνδεσης. Η αναζήτηση βρίσκει και πιο βαθιές σελίδες."
+      "title": "Τοποθετήστε το διακριτικό στο Leafen",
+      "caption": "Επιστρέψτε στο Leafen, επικολλήστε το διακριτικό στο πεδίο «Διακριτικό API Notion» και κάντε κλικ στο «Αποθήκευση διακριτικού»."
+    },
+    {
+      "title": "Επιλέξτε τι θα μεταφερθεί",
+      "caption": "Επιλέξτε τις σελίδες και τις βάσεις δεδομένων που θα μεταφερθούν από όσα είναι προσβάσιμα μέσω της σύνδεσης. Μια αναζήτηση βρίσκει και σελίδες σε μεγαλύτερο βάθος."
     }
   ],
   "screen": {
@@ -35,68 +39,92 @@
     "tokenValue": "ntn_••••••••",
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
-    "devTools": "Εργαλεία προγραμματιστή",
-    "devConnections": "Συνδέσεις προγραμματιστών",
+    "devTools": "Developer tools",
+    "devConnections": "Developer connections",
     "topTabs": [
-      "Πρώτα βήματα",
+      "Get started",
       "Workers",
       "Developer connections",
-      "Προσωπικά διακριτικά πρόσβασης",
-      "Διακριτικά MCP"
+      "Personal access tokens",
+      "MCP tokens"
     ],
-    "navNew": "Νέο",
-    "newConnection": "Νέα σύνδεση",
-    "columns": [
-      "Σύνδεση",
-      "Εγκατάσταση σε",
-      "Τύπος ελέγχου ταυτότητας",
-      "Κάτοχος",
-      "Δημιουργήθηκε"
+    "workersBadge": "Beta",
+    "newConnection": "New connection",
+    "oauthNote": "OAuth connections are listed only in the workspace they were made in",
+    "oauthNoteMore": "Can’t see one? Switch to its workspace in the sidebar.",
+    "listColumns": [
+      "Connection",
+      "Auth type",
+      "Owner",
+      "Created"
     ],
-    "workspaceName": "Ο χώρος εργασίας μου",
-    "modalTitle": "Νέα σύνδεση",
-    "modalLead": "Μια σύνδεση επιτρέπει σε εφαρμογές, agents και ροές εργασίας να συνδεθούν στο Notion. Μπορεί να καλύπτει έναν ή περισσότερους χώρους εργασίας.",
-    "nameLabel": "Όνομα σύνδεσης",
+    "workspaceName": "My Workspace",
+    "modalTitle": "New connection",
+    "modalLead": "A connection lets apps, agents and workflows log in to Notion. It can cover one workspace or several.",
+    "nameLabel": "Connection name",
     "integrationName": "Leafen",
-    "authMethod": "Μέθοδος ελέγχου ταυτότητας",
-    "apiToken": "Διακριτικό API",
-    "apiTokenDesc": "Ένα σταθερό διακριτικό API για έναν χώρο εργασίας, το οποίο μοιράζονται οι συνεργάτες και έχει τις δικές του ρυθμίσεις πρόσβασης. Δεν μπορεί να προστεθεί στο Marketplace.",
+    "devWorkspace": "Development workspace",
+    "devWorkspaceNote": "The connection is made in this workspace and stays there for good.",
+    "authMethod": "Authentication method",
+    "apiToken": "API token",
+    "apiTokenDesc": "A fixed API token for one workspace, shared by collaborators, with its own access settings. It can’t go on Marketplace.",
     "oauth": "OAuth",
-    "oauthDesc": "OAuth 2.0 ανά χρήστη, με πρόσβαση μόνο στα δεδομένα στα οποία έχει πρόσβαση ο συνδεδεμένος χρήστης. Λειτουργεί σε πολλούς χώρους εργασίας και μπορεί να δημοσιευτεί στο Marketplace.",
-    "terms": "Η δημιουργία μιας σύνδεσης σημαίνει ότι αποδέχεστε τους Όρους Προγραμματιστών του Notion.",
-    "createButton": "Δημιουργία σύνδεσης",
-    "connectionTabs": [
-      "Διαμόρφωση",
-      "Πρόσβαση περιεχομένου",
-      "Πρόσβαση πρακτόρων",
-      "Webhooks",
-      "Κάτοχοι"
+    "oauthDesc": "OAuth 2.0 per user, reaching only what the logged-in user can. It works across workspaces and can go on Marketplace.",
+    "tokenExpiry": "Token expiration",
+    "newBadge": "New",
+    "tokenExpiryDesc": "How long its API tokens stay valid",
+    "noExpiration": "No expiration",
+    "terms": "Creating a connection means accepting Notion’s Developer Terms.",
+    "createButton": "Create connection",
+    "pageTabs": [
+      "Configuration",
+      "Content access",
+      "Agent access",
+      "Webhooks"
     ],
-    "contentAccessDesc": "Σελίδες και βάσεις δεδομένων που μπορεί να χρησιμοποιήσει αυτή η σύνδεση",
-    "editAccess": "Πρόσβαση επεξεργασίας",
-    "contentSearch": "Αναζήτηση σελίδων ή χώρων ομάδας",
-    "pageAccessTitle": "Διαχείριση πρόσβασης σελίδων",
-    "pageAccessDesc": "Ορίστε σε ποιες σελίδες μπορεί να έχει πρόσβαση αυτή η σύνδεση. Οι μη συνδεδεμένες σελίδες μπορούν να προστεθούν μέσω αναζήτησης.",
-    "pagePick": "Επιλογή σελίδων",
-    "pageSearch": "Αναζήτηση σελίδων",
-    "privatePages": "Ιδιωτικές",
-    "topPages": "Σελίδες ανώτατου επιπέδου",
-    "selectAll": "Επιλογή όλων",
+    "contentAccessDesc": "Pages and databases this connection can use",
+    "editAccess": "Edit access",
+    "contentSearch": "Search pages or teamspaces",
+    "pageAccessTitle": "Manage page access",
+    "pageAccessDesc": "Set which pages this connection may reach. Unlinked pages can be added through search.",
+    "pagePick": "Select pages",
+    "pageSearch": "Search pages",
+    "pickerGroups": [
+      "System",
+      "Teamspaces",
+      "Shared",
+      "Private"
+    ],
+    "topPages": "Top level pages",
+    "selectAll": "Select all",
     "pageNames": [
-      "Wiki ομάδας",
-      "Σημειώσεις συνάντησης"
+      "Team wiki",
+      "Meeting notes"
     ],
-    "cancel": "Άκυρο",
-    "save": "Αποθήκευση",
-    "tokenSectionTitle": "Διακριτικό ενσωμάτωσης",
-    "tokenSectionDesc": "Τα αιτήματα API προς αυτόν τον χώρο εργασίας πιστοποιούνται με αυτό το διακριτικό. Όποιος το κατέχει μπορεί να ενεργήσει ως αυτή η σύνδεση, γι' αυτό κρατήστε το μυστικό.",
-    "wsLabel": "Δυνατότητα εγκατάστασης σε",
+    "cancel": "Cancel",
+    "save": "Save",
+    "displayInfo": "Display information",
+    "tokenSectionTitle": "Integration token",
+    "tokenSectionDesc": "API requests to this workspace authenticate with this token. Whoever holds it can act as this connection, so keep it secret.",
+    "wsLabel": "Installable in",
+    "clientId": "Client ID",
+    "newTokenExpiry": "New token expiration",
+    "tokenRotation": "Programmatic token rotation",
     "tokenDots": "••••••••••••••••••••••••••••",
-    "capabilitiesTitle": "Δυνατότητες",
-    "capabilitiesDesc": "Τι μπορεί να κάνει αυτή η σύνδεση όταν καλείται με το διακριτικό API της",
-    "contentCapabilities": "Δυνατότητες περιεχομένου",
-    "readContent": "Ανάγνωση περιεχομένου",
-    "readContentDesc": "Προβολή υπαρχουσών σελίδων και καταχωρίσεων βάσεων δεδομένων"
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesDesc": "What this connection may do when called with its API token",
+    "contentCapabilities": "Content capabilities",
+    "readContent": "Read content",
+    "updateContent": "Update content",
+    "insertContent": "Insert content",
+    "commentCapabilities": "Comment capabilities",
+    "readComments": "Read comments",
+    "insertComments": "Insert comments",
+    "userCapabilities": "User capabilities",
+    "noUserInfo": "No user information",
+    "userInfoNoEmail": "Read user information without email addresses",
+    "userInfoEmail": "Read user information including email addresses",
+    "agentCapabilities": "Agent capabilities"
   },
   "shows": "Δημιουργία διακριτικού Notion και προσθήκη του στο Leafen"
 }

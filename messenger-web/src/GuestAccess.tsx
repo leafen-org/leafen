@@ -1,9 +1,11 @@
 // Whether guests come into a channel, a line of its settings in an
-// organization of several workspaces, as Slack's (Grid): said with a mark, and
-// turned off or on after a window says what it means — those there go. Where
-// some couldn't be taken out, that is said and the window stays, to go on.
+// organization of several workspaces: said with a mark, and turned off or on
+// after a window says what it means — those there go. Where some couldn't be
+// taken out, that is said and the window stays, to go on.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useState } from "react";
 
+import { AT, ChannelWordsOf } from "./channelMark";
 import { act } from "./act";
 import { Confirm } from "./Confirm";
 import * as I from "./icons";
@@ -20,7 +22,6 @@ export function GuestAccess(o: { t: Words; channel: { id: string; name: string }
     setBusy(false);
     if (went) setAsking("");
   };
-  const [before, after] = t(restricts ? "guestAccessRestrictHelp" : "guestAccessAllowHelp", { channel: "\u0000" }).split("\u0000");
   return (
     <div className="m-card-row">
       <div>
@@ -34,7 +35,7 @@ export function GuestAccess(o: { t: Words; channel: { id: string; name: string }
       {asking && (
         <Confirm t={t} title={t(restricts ? "guestAccessRestrictTitle" : "guestAccessAllowTitle")} yes={t(restricts ? "guestAccessRestrict" : "guestAccessAllow")}
           danger={restricts} off={busy} onClose={() => setAsking("")} onYes={() => void turn()}>
-          <p>{before}<strong>#{channel.name}</strong>{after}</p>
+          <p>{sentencePlaces({ channel: <strong><ChannelWordsOf id={channel.id} said={`#${AT}`} name={channel.name} /></strong> }, (at) => t(restricts ? "guestAccessRestrictHelp" : "guestAccessAllowHelp", at))}</p>
         </Confirm>
       )}
     </div>

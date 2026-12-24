@@ -91,7 +91,7 @@ func enqueueNotificationEmails(
 		if settings.EmailAlways || deadline {
 			due = now
 		}
-		items = append(items, delivery.Queued{ID: projection.ID, Place: projection.WorkspaceID, UserID: projection.UserID, Due: due})
+		items = append(items, delivery.Queued{ID: projection.ID, Place: deliveryPlaceOf(projection), UserID: projection.UserID, Due: due})
 	}
 	if len(items) == 0 {
 		return nil

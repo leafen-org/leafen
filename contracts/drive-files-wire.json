@@ -87,6 +87,8 @@
         { "goName": "Properties", "jsonName": "properties", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
         { "goName": "AppProperties", "jsonName": "appProperties", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
         { "goName": "LeafenFromOutside", "jsonName": "leafenFromOutside", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Its owner isn't of one organization with the person: they may block\nthem and report it." },
+        { "goName": "LeafenOwnerOutside", "jsonName": "leafenOwnerOutside", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Its owner, someone else, isn't of the organization: what it takes is\ntheir own storage, not the organization's." },
+        { "goName": "LeafenCreator", "jsonName": "leafenCreator", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true, "about": "Who made a shared drive's item, which has no owner, where the fields ask\nfor it and its history says." },
         { "goName": "LeafenLimits", "jsonName": "leafenLimits", "goType": "[]sharingLimitWire", "tsType": "SharingLimit[]", "optional": true, "keepsEmpty": true, "about": "What the person can't do with it and who set it so, where the fields\nask for it." },
         { "goName": "LeafenGeneral", "jsonName": "leafenGeneral", "goType": "*generalAccessWire", "tsType": "GeneralAccess", "optional": true, "about": "Whom its link opens it to, where the fields ask for it." },
         { "goName": "LeafenOutside", "jsonName": "leafenOutside", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether someone outside the organization can reach it, where the fields\nask for it." },
@@ -330,6 +332,7 @@
         { "goName": "Role", "jsonName": "role", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "Domain", "jsonName": "domain", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "DisplayName", "jsonName": "displayName", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "AllowFileDiscovery", "jsonName": "allowFileDiscovery", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Opened to the organization: whether its people find it by a search too, not\nonly open it by its link." },
         { "goName": "Scopes", "jsonName": "scopes", "goType": "[]string", "tsType": "(\"restricted\" | \"domain\" | \"anyone\")[]", "optional": true, "keepsEmpty": true },
         { "goName": "TargetAudiences", "jsonName": "targetAudiences", "goType": "[]targetAudienceWire", "tsType": "TargetAudience[]", "optional": true, "keepsEmpty": true },
         { "goName": "CheckerOffers", "jsonName": "checkerOffers", "goType": "[]string", "tsType": "(\"restricted\" | \"domain\" | \"anyone\")[]", "optional": true, "keepsEmpty": true }

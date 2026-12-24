@@ -1,7 +1,7 @@
-// Who may invite, the line of Slack's permissions: whether a member's
-// invitations wait for an administrator, and then where their requests go —
-// to every administrator in their messages, or to one channel, whose choosing the
-// button waits for.
+// Who may invite, a line of the permissions: whether a member's invitations
+// wait for an administrator, and then where their requests go — to every
+// administrator in their messages, or to one channel, whose choosing the button
+// waits for.
 import { useMemo } from "react";
 
 import { ReadFailed } from "../FailedLine";
@@ -16,7 +16,7 @@ type Asked = { on: boolean; to: "admins" | "channel"; channel: string };
 
 export function InvitesRow(props: { t: Words; place: string; asked: boolean; channel: string; loaded: boolean; save: (asked: boolean, channel: string) => Promise<boolean> }) {
   const { t } = props;
-  // With none chosen yet a channel is what it opens on, as Slack's.
+  // With none chosen yet a channel is what it opens on.
   const now: Asked = { on: props.asked, to: props.asked && !props.channel ? "admins" : "channel", channel: props.channel };
   return (
     <SettingRow t={t} title={t("permInvites")} help={t("permInvitesHelp")} value={props.loaded ? now : null}

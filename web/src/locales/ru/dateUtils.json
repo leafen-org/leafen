@@ -4,6 +4,6 @@
     "yesterday": "Вчера",
     "tomorrow": "Завтра",
     "nextWeekday": "На следующей неделе: {{weekday}}",
-    "lastWeekday": "В прошлый {{weekday}}"
+    "lastWeekday": "На прошлой неделе: {{weekday}}"
   }
 }

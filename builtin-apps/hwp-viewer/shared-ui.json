@@ -1,1 +1,1 @@
-["closing-key.js", "frame-keys.js", "office-web/public/hangul-frame.js", "page-files.js", "screen-words.js", "unopened.js"]
+["closing-key.js", "frame-keys.js", "office-web/public/hangul-frame.js", "shared-web/src/hangulShut.js", "shared-web/src/hangulWords.js", "page-files.js", "shared-web/src/pickedWords.js", "screen-words.js", "unopened.js"]

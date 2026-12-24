@@ -93,7 +93,7 @@ func readWorkspaceCSVMergeTargets(
 				_, err := admitWorkspaceImportTarget(app, principalID, workspace.WorkspaceID, candidate.PageID, candidate.ID)
 				take, pageTitle = err == nil, ""
 			}
-			if take && strings.Contains(strings.ToLower(candidate.Title), strings.ToLower(asked.query)) {
+			if take && strings.Contains(foldSearchText(candidate.Title), foldSearchText(asked.query)) {
 				list.Items = append(list.Items, workspaceCSVMergeTargetSummary{
 					DataSourceID: candidate.ID, PageID: candidate.PageID, Title: candidate.Title, PageTitle: pageTitle,
 				})
@@ -127,7 +127,7 @@ func scanWorkspaceCSVMergeTargets(
 			AND [[page]].[[in_trash]] = FALSE AND [[page]].[[notion_import_staging]] = FALSE
 			AND ` + databaseSourceTakesAddedRowsSQL("[[source]].[[id]]") + `
 			AND ({:pageId} = '' OR [[source]].[[page_id]] = {:pageId})
-			AND ({:query} = '' OR instr(lower([[source]].[[title]]), lower({:query})) > 0)
+			AND ({:query} = '' OR instr(leafen_folded([[source]].[[title]]), leafen_folded({:query})) > 0)
 			AND ({:afterId} = '' OR [[source]].[[updated]] < {:afterUpdated}
 				OR ([[source]].[[updated]] = {:afterUpdated} AND [[source]].[[id]] < {:afterId}))
 			AND NOT EXISTS (

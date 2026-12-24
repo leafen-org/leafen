@@ -1,40 +1,40 @@
 {
   "actions": {
     "changeCover": "เปลี่ยน",
-    "reposition": "ย้ายตำแหน่ง",
+    "reposition": "ปรับตำแหน่ง",
     "remove": "ลบออก",
-    "uploadFile": "อัพโหลดไฟล์",
-    "uploading": "กำลังอัพโหลด...",
-    "submit": "ส่ง",
+    "uploadFile": "อัปโหลดไฟล์",
+    "uploading": "กำลังอัปโหลด…",
+    "submit": "ยืนยัน",
     "savePosition": "บันทึกตำแหน่ง"
   },
   "tabs": {
     "gallery": "แกลเลอรี",
-    "upload": "อัพโหลด",
-    "link": "ลิงค์",
+    "upload": "อัปโหลด",
+    "link": "ลิงก์",
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "วางลิงค์รูปภาพ…",
+    "placeholder": "วางลิงก์รูปภาพ…",
     "hint": "วางที่อยู่ของรูปภาพออนไลน์ใดก็ได้",
-    "unavailable": "ดูเหมือนไม่ใช่ลิงค์รูปภาพ",
-    "checking": "กำลังตรวจสอบภาพ...",
+    "unavailable": "ดูเหมือนไม่ใช่ลิงก์รูปภาพ",
+    "checking": "กำลังตรวจสอบภาพ…",
     "acknowledge": "ตกลง"
   },
   "upload": {
-    "error": "ไม่สามารถอัพโหลดภาพนั้นได้",
+    "error": "ไม่สามารถอัปโหลดภาพนั้นได้",
     "defaultFileName": "ภาพหน้าปก",
     "idealSize": "เพื่อให้หน้าปกคมชัด ให้ใช้รูปภาพที่มีความกว้างอย่างน้อย 1500 พิกเซล",
     "invalid": "โปรดเลือกไฟล์รูปภาพ"
   },
   "reposition": {
-    "hint": "ลากภาพเพื่อเปลี่ยนตำแหน่ง"
+    "hint": "ลากรูปภาพเพื่อปรับตำแหน่ง"
   },
   "progress": {
-    "preparing": "กำลังเตรียม...",
+    "preparing": "กำลังเตรียม…",
     "finalizing": "กำลังเสร็จสิ้น",
-    "complete": "เสร็จสมบูรณ์",
-    "uploading": "กำลังอัพโหลด"
+    "complete": "เสร็จสิ้น",
+    "uploading": "กำลังอัปโหลด"
   },
   "toast": {
     "downloadFailed": "ดาวน์โหลดภาพหน้าปกไม่ได้"
@@ -44,21 +44,21 @@
     "coverVerticalPosition": "ตำแหน่งแนวตั้งของหน้าปก",
     "positionFromTop": "{{position}}% จากด้านบน",
     "closeCoverMenu": "ปิดเมนูหน้าปก",
-    "changePageCover": "อัพเดทภาพหน้าปกของหน้า",
-    "repositionPageCover": "ย้ายตำแหน่งภาพหน้าปก",
+    "changePageCover": "อัปเดตรูปภาพหน้าปกของหน้า",
+    "repositionPageCover": "ปรับตำแหน่งรูปภาพหน้าปก",
     "removePageCover": "ลบหน้าปกออก",
-    "changeCoverDialog": "เปลี่ยนรูปหน้าปก",
+    "changeCoverDialog": "เปลี่ยนหน้าปก",
     "coverSource": "แหล่งที่มาของหน้าปก",
-    "uploadFromDevice": "อัพโหลดภาพหน้าปกจากอุปกรณ์นี้",
-    "uploadingFile": "กำลังอัพโหลด {{fileName}}",
-    "coverImageLink": "ลิงค์ภาพหน้าปก",
-    "downloadCoverImage": "ดาวน์โหลดภาพหน้าปก"
+    "uploadFromDevice": "อัปโหลดภาพหน้าปกจากอุปกรณ์นี้",
+    "uploadingFile": "กำลังอัปโหลด {{fileName}}",
+    "coverImageLink": "ลิงก์ภาพหน้าปก",
+    "downloadCoverImage": "ดาวน์โหลดรูปภาพหน้าปก"
   },
   "credit": {
     "photoBy": "ภาพโดย"
   },
   "gallery": {
-    "colors": "สีและการไล่ระดับสี",
+    "colors": "สีและการไล่สี",
     "landscapes": "ทิวทัศน์ Leafen",
     "textures": "ลวดลาย Leafen",
     "space": "อวกาศ Leafen",
@@ -66,18 +66,18 @@
     "color2": "เหลือง",
     "color3": "น้ำเงิน",
     "color4": "เบจ",
-    "gradient1": "การไล่ระดับสี 1",
-    "gradient2": "การไล่ระดับสี 2",
-    "gradient3": "การไล่ระดับสี 3",
-    "gradient4": "การไล่ระดับสี 4",
-    "gradient5": "การไล่ระดับสี 5",
-    "gradient6": "การไล่ระดับสี 6",
-    "gradient7": "การไล่ระดับสี 7",
-    "gradient8": "การไล่ระดับสี 8",
-    "gradient9": "การไล่ระดับสี 9",
-    "gradient10": "การไล่ระดับสี 10",
-    "gradient11": "การไล่ระดับสี 11",
-    "gradient12": "การไล่ระดับสี 12",
+    "gradient1": "ไล่สี 1",
+    "gradient2": "ไล่สี 2",
+    "gradient3": "ไล่สี 3",
+    "gradient4": "ไล่สี 4",
+    "gradient5": "ไล่สี 5",
+    "gradient6": "ไล่สี 6",
+    "gradient7": "ไล่สี 7",
+    "gradient8": "ไล่สี 8",
+    "gradient9": "ไล่สี 9",
+    "gradient10": "ไล่สี 10",
+    "gradient11": "ไล่สี 11",
+    "gradient12": "ไล่สี 12",
     "landscapes1": "สันเขายามค่ำคืน",
     "landscapes2": "ยามเย็นอบอุ่น",
     "landscapes3": "เนินเขาสีเขียว",
@@ -89,13 +89,13 @@
     "space1": "ดาวเคราะห์สีน้ำเงิน",
     "space2": "ดาวเคราะห์สีอำพัน",
     "space3": "วงโคจรสีเขียว",
-    "space4": "วงโคจรกุหลาบ"
+    "space4": "วงโคจรสีกุหลาบ"
   },
   "unsplash": {
-    "search": "ค้นหาภาพ…",
+    "search": "ค้นหารูปภาพ…",
     "select": "เลือกรูปภาพโดย {{author}}: {{description}}",
-    "loading": "กำลังโหลดรูปภาพ...",
-    "applying": "กำลังใช้หน้าปก...",
+    "loading": "กำลังโหลดรูปภาพ…",
+    "applying": "กำลังใช้หน้าปก…",
     "empty": "ไม่พบรูปภาพ ลองค้นหาด้วยคำอื่น",
     "error": "โหลดรูปภาพไม่ได้ โปรดลองอีกครั้ง",
     "rateLimited": "การค้นหารูปภาพถึงขีดจำกัดแล้ว โปรดลองอีกครั้งในภายหลัง",

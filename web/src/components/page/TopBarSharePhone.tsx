@@ -21,6 +21,7 @@ import { SelfMark } from "@/components/people/SelfMark";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
+import { pasteAsValues, takesValues } from "../../../../shared-web/src/typedValues";
 
 // A phone's share sheet, "공유 설정": a field that opens the invite screen,
 // the people with their role under their name and "⋯", and the rest under a
@@ -83,7 +84,7 @@ export function SharePhonePerson({ face, children, data }: { face: ReactNode; ch
  */
 export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites, alreadyShared, onGuestLink,
   role, onRole, disabled, busy, peopleSearch, selfId, onSubmit, onCancel }: {
-  query: string; onQuery(next: string): void; chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
+  query: string; onQuery(next: string, composing: boolean): void; chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
   candidates: PublicMutationPrincipalOption[]; onToggle(option: PublicMutationPrincipalOption): void;
   addressRows: boolean; invalidInvites: string[]; alreadyShared: ShareAlreadyShared[];
   /** Makes a guest invite link for one with no address, where the page may have guests (TopBarShareAccessPanel). */
@@ -134,7 +135,7 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
             email keyboard, small letters with "@", "." and ".com" (iPhone Safari's with "@" and "."). */}
         <input ref={input} type="email" value={query} placeholder={chips.length ? "" : t("topBar:phoneInvitePlaceholder")} disabled={disabled}
           autoComplete="off"
-          aria-label={t("topBar:invitePeople")} onChange={event => onQuery(event.currentTarget.value)}
+          aria-label={t("topBar:invitePeople")} {...takesValues(next => onQuery(next, false), next => onQuery(next, true))} onPaste={pasteAsValues}
           onKeyDown={event => {
             if (event.key === "Backspace" && !query && chips.length) { event.preventDefault(); onRemoveChip(chips[chips.length - 1]); }
             if (fieldEnter(event)) { event.preventDefault(); onSubmit(); }

@@ -197,7 +197,7 @@ func asBeforeTheOffice(t *testing.T, db *sql.DB, ownerID string) {
 	// hide the workspaces they left. The folder's history goes back to just
 	// before the first of them, so they run again as it opens, over the apps
 	// put back below. Every migration after them runs again too, so what each
-	// of those made goes first (undoneAfterTheOffice); one this test doesn't
+	// of those made goes first (undoAfterTheOffice); one this test doesn't
 	// know yet stops it here, naming the migration to add there.
 	var office int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM leafen_schema_migrations

@@ -10,6 +10,7 @@ import (
 	"hash"
 	"io"
 	"regexp"
+	"strings"
 )
 
 // A key is 32 hexadecimal digits after the first two of them as a folder,
@@ -99,6 +100,29 @@ func (area Area) Delete(ctx context.Context, key string) error {
 		return ErrKey
 	}
 	return backend.Delete(ctx, area.prefix()+key)
+}
+
+// Clear lets go of all the bytes of the service's area, for a service that has
+// let go of every record that points to any.
+func (area Area) Clear(ctx context.Context) error {
+	backend, err := current()
+	if err != nil {
+		return err
+	}
+	kept, err := backend.List(ctx, area.prefix())
+	if err != nil {
+		return err
+	}
+	for _, info := range kept {
+		key, ours := strings.CutPrefix(info.Key, area.prefix())
+		if !ours || !validKey(key) {
+			continue
+		}
+		if err := backend.Delete(ctx, info.Key); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // sizedReader reads body as Put writes it: its SHA-256 as it goes, and an

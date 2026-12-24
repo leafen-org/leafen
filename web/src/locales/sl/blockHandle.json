@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Kliknite, da spodaj dodate blok, s klikom ob pritisnjeni tipki {{key}} ga dodate zgoraj",
     "dragHint": "Povlecite za premik, kliknite za odpiranje menija",
-    "clickHint": "Kliknite za odpiranje menija",
-    "closeBlockActions": "Zapri dejanja bloka"
+    "clickHint": "Kliknite za odpiranje menija"
   },
   "menu": {
     "ariaLabel": "Dejanja bloka",
@@ -31,7 +30,7 @@
     "listFormat": "Oblika seznama",
     "formatDefault": "Privzeto",
     "bullet": {
-      "disc": "Disk",
+      "disc": "Polni krog",
       "circle": "Krog",
       "square": "Kvadrat"
     },
@@ -41,7 +40,7 @@
       "roman": "Rimske številke"
     },
     "quoteSize": "Velikost citata",
-    "quoteLarge": "Veliko",
+    "quoteLarge": "Velika",
     "clickEffect": "Učinek klika",
     "clickEffects": {
       "confetti": "Konfeti",
@@ -50,8 +49,7 @@
     "turnIntoPage": "Pretvori v stran",
     "turnIntoInline": "Pretvori v vgrajeno zbirko podatkov",
     "turnIntoDatabase": "Pretvori v zbirko podatkov",
-    "searchActions": "Iskanje dejanj…",
-    "textColorNamed": "{{color}} besedilo",
+    "searchActions": "Iskanje dejanj …",
     "textDirection": "Smer besedila",
     "suggestEdits": "Predlagaj spremembe",
     "headerRow": "Vrstica glave",
@@ -75,7 +73,7 @@
   "turnPageIn": {
     "title": "Kam postaviti stran",
     "failed": "Strani ni bilo mogoče postaviti v tisto stran",
-    "unavailable": "Strani ni mogoče premakniti v drug timski prostor, wiki ali zbirko podatkov"
+    "unavailable": "Strani ni mogoče premakniti v drug ekipni prostor, wiki ali zbirko podatkov"
   },
   "media": {
     "download": "Prenesi",
@@ -90,7 +88,7 @@
     "copyImage": "Kopiraj sliko",
     "caption": "Napis",
     "moreOptions": "Več možnosti",
-    "copyingImage": "Kopiranje...",
+    "copyingImage": "Kopiranje …",
     "copiedImage": "Slika je bila kopirana v odložišče",
     "couldNotCopyImage": "Slike ni bilo mogoče kopirati v odložišče",
     "crop": "Obreži sliko",
@@ -109,14 +107,14 @@
     "title": "Nadomestno besedilo",
     "badgeHint": "Kliknite za ogled in urejanje nadomestnega besedila",
     "windowHelp": "Nadomestno besedilo opisuje sliko ljudem, ki so slepi ali slabovidni, da lahko tudi oni uporabljajo stran.",
-    "windowPlaceholder": "Dodaj nadomestno besedilo",
+    "windowPlaceholder": "Dodajte nadomestno besedilo",
     "add": "Dodaj nadomestno besedilo",
     "addShort": "ALT"
   },
   "footer": {
     "editedBy": "Nazadnje urejeno: {{name}}",
     "lastEdited": "Nazadnje urejeno",
-    "via": "z {{name}}",
+    "via": "prek {{name}}",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_one": "{{count}} beseda",
     "words_two": "{{count}} besedi",
@@ -127,7 +125,7 @@
     "characters_few": "{{count}} znaki",
     "characters_other": "{{count}} znakov",
     "activity": "Dejavnost",
-    "activityEditor": "Uredil/-a",
+    "activityEditor": "Uredil",
     "activityCreator": "Ustvaril",
     "timeToday": "Danes ob {{time}}",
     "timeYesterday": "Včeraj ob {{time}}"
@@ -168,11 +166,11 @@
   },
   "turnInline": {
     "title": "Pretvori v vgrajeno",
-    "links": "Povezave na to stran bodo še vedno vodile v podatkovno zbirko.",
-    "shares_one": "{{count}} delež, dodeljen samo tej strani, ostane pri stari strani in se ne bo uporabil za podatkovno zbirko.",
-    "shares_two": "{{count}} deleža, dodeljena samo tej strani, ostaneta pri stari strani in se ne bosta uporabila za podatkovno zbirko.",
-    "shares_few": "{{count}} deleži, dodeljeni samo tej strani, ostanejo pri stari strani in se ne bodo uporabili za podatkovno zbirko.",
-    "shares_other": "{{count}} deležev, dodeljenih samo tej strani, ostane pri stari strani in se ne bo uporabilo za podatkovno zbirko.",
+    "links": "Povezave na to stran bodo še vedno vodile v zbirko podatkov.",
+    "shares_one": "{{count}} dovoljenje, dodeljeno samo tej strani, ostane pri stari strani in ne bo veljalo za zbirko podatkov.",
+    "shares_two": "{{count}} dovoljenji, dodeljeni samo tej strani, ostaneta pri stari strani in ne bosta veljali za zbirko podatkov.",
+    "shares_few": "{{count}} dovoljenja, dodeljena samo tej strani, ostanejo pri stari strani in ne bodo veljala za zbirko podatkov.",
+    "shares_other": "{{count}} dovoljenj, dodeljenih samo tej strani, ostane pri stari strani in ne bo veljalo za zbirko podatkov.",
     "comments_one": "{{count}} komentar na strani ostane pri stari strani.",
     "comments_two": "{{count}} komentarja na strani ostaneta pri stari strani.",
     "comments_few": "{{count}} komentarji na strani ostanejo pri stari strani.",
@@ -239,5 +237,17 @@
     "above": "za dodajanje zgoraj",
     "drag": "Povlecite <note>za premik</note>",
     "menu": "Kliknite <note>ali</note> <kbd>{{key}}</kbd> <note>za odpiranje menija</note>"
+  },
+  "textColors": {
+    "default": "Privzeto besedilo",
+    "gray": "Sivo besedilo",
+    "brown": "Rjavo besedilo",
+    "orange": "Oranžno besedilo",
+    "yellow": "Rumeno besedilo",
+    "green": "Zeleno besedilo",
+    "blue": "Modro besedilo",
+    "purple": "Vijolično besedilo",
+    "pink": "Rožnato besedilo",
+    "red": "Rdeče besedilo"
   }
 }

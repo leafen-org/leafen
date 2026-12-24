@@ -372,7 +372,7 @@ func (reader accountHistoryReader) hasFull(pageID string) (bool, error) {
 	if known, ok := reader.full[pageID]; ok {
 		return known, nil
 	}
-	_, err := authorizePageAccessRole(reader.app, reader.viewerID, pageID, pageAccessRoleFullAccess)
+	_, err := authorizeRequestedPageRole(reader.app, reader.viewerID, pageID, pageAccessRoleFullAccess)
 	if storageFailure(err) {
 		return false, err
 	}

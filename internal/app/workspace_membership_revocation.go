@@ -109,7 +109,11 @@ func admitWorkspaceMembershipRevocation(
 				return errWorkspaceMemberLeaveManaged
 			}
 		}
-		admission, err = revokeWorkspaceMembershipInTransaction(txApp, actorID, workspaceID, userID)
+		way := workspaceLeftRemoved
+		if actorID == userID {
+			way = workspaceLeftBySelf
+		}
+		admission, err = revokeWorkspaceMembershipInTransaction(txApp, actorID, workspaceID, userID, way)
 		if err != nil || !admission.Removed {
 			return err
 		}
@@ -121,9 +125,10 @@ func admitWorkspaceMembershipRevocation(
 // revokeWorkspaceMembershipInTransaction takes a person's membership of a
 // workspace away and queues the job that invalidates the workspace's rooms
 // as the actor's, or finds the job an earlier revocation queued. The owner
-// the workspace names hands it on first (passWorkspaceFromLeavingOwner).
+// the workspace names hands it on first (passWorkspaceFromLeavingOwner). way
+// is how they leave (workspace_left_members.go).
 func revokeWorkspaceMembershipInTransaction(
-	txApp core.App, actorID, workspaceID, userID string,
+	txApp core.App, actorID, workspaceID, userID, way string,
 ) (workspaceMembershipRevocationAdmission, error) {
 	admission := workspaceMembershipRevocationAdmission{}
 	// The owner the workspace names goes as any owner does while another stays.
@@ -240,7 +245,7 @@ func revokeWorkspaceMembershipInTransaction(
 	}
 	admission.Removed = true
 	// Their teamspaces and groups here go with them, and the organization's last ordinary workspace its apps'.
-	return admission, clearWorkspacePlacesAfterLeaving(txApp, workspaceID, userID)
+	return admission, clearWorkspacePlacesAfterLeaving(txApp, workspaceID, way, userID)
 }
 
 func workspaceMembershipRevocationRunner(

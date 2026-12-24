@@ -52,6 +52,7 @@ type notionImportDatabaseStampSource struct {
 func notionImportDatabaseSourceText(database notionProviderObject, withCover bool) string {
 	presentation := notionImportObjectPresentation(database, withCover)
 	presentation.History = notionImportObjectHistory(database)
+	presentation.Wiki = notionProviderIsWiki(database)
 	return encodeNotionImportPresentation(presentation)
 }
 

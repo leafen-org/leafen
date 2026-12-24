@@ -243,11 +243,11 @@ func changeServerBlocks(
 	if err != nil {
 		return nil, err
 	}
-	capture, err := beginPageHistoryGraphCapture(batch.doc, operations)
+	placed := &structuralPlacesNoted{}
+	capture, err := beginPageHistoryGraphCapture(batch.doc, operations, placed)
 	if err != nil {
 		return nil, err
 	}
-	placed := &structuralPlacesNoted{}
 	if _, err := applyStructuralGraphMutation(
 		app, batch.doc, ownerID, workspaceID, pageID, actorID, operations, false, starts, placed,
 	); err != nil {

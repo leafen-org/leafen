@@ -7,15 +7,16 @@ import type { GuestSidebarRows } from "@/components/useGuestRowMenu";
 import { movePopoverAnchorOf, type MovePopoverAnchor } from "@/components/movePopoverPlacement";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PageRenamePopover, renamePopoverAt, renamePopoverAtPoint } from "@/components/page/PageRenamePopover";
-import { movePageIntoDatabase, readDatabaseRowPage, setDatabaseRowPageFavorite } from "@/databaseRowPageApi";
+import { readDatabaseRowPage, setDatabaseRowPageFavorite } from "@/databaseRowPageApi";
 import type { DatabaseRowPageSnapshot, DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { DotsHorizontal, Plus, SidebarChevronRight } from "@/icons/leafen";
 import { copyText } from "@/lib/copyText";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { createDatabaseRowPageService } from "@/lib/databaseRowPageService";
+import { rowPagesMove } from "../database/rowPagesMove";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
-import { holdRowsGone, holdRowsShown, rowsDrawn, rowsHolderPage, withRowsArchived, withRowsAsDrawn, writeRowPage } from "@/lib/rowsShownAtPress";
+import { holdRowsShown, rowsDrawn, rowsHolderPage, withRowsArchived, withRowsAsDrawn, writeRowPage } from "@/lib/rowsShownAtPress";
 import { keepPageBlockHaloUntilPress, showPageBlockHalo } from "@/lib/pageBlockHalo";
 import { archivesPages } from "@/lib/pageReaderChrome";
 import { type PageMoveRow, usePageMoveRow } from "@/lib/dimmedRowTips";
@@ -23,8 +24,6 @@ import { sendRowValues } from "@/lib/rowValuesKept";
 import { rowTitleKept } from "@/lib/typedDraftSender";
 import { renameShowing, rowNameShown } from "@/lib/renameShownAtPress";
 import { dropTypedPageTitle, knownPageName, showTypedPageTitle, usePageName, usePageNames } from "@/lib/pageNames";
-import { newId } from "@/lib/ids";
-import { holdPageThroughMove } from "@/lib/pageBecomingRow";
 import { holdTypingWhile, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { noteChangeStep, renameStep, takeNoticedBack } from "@/components/editor/pageChangeSteps";
 import { openPagePeek } from "@/lib/pagePeek";
@@ -118,7 +117,6 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
   const [renameAt, setRenameAt] = useState<{ top: number; left: number } | null>(null);
   const [moveAt, setMoveAt] = useState<MovePopoverAnchor | null | undefined>(undefined);
   const rowService = useMemo(() => createDatabaseRowPageService(session, () => {}), [session]);
-  // Moved, the row leaves the open page's databases at the press (DatabaseRowMovePopover's way).
   const store = useOpenPageGraphStore();
   const [snapshot, setSnapshot] = useState<DatabaseRowPageSnapshot | null>(null);
   // The page whose changes its archive is kept among (sendRowArchive): its database's, the same one for the ⌘Z after it.
@@ -132,6 +130,9 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
   const renameSteps = useRef<ReturnType<typeof renameStep<RowName>> | null>(null);
   // A name being typed in its rename popover shows here as it is typed (lib/renameShownAtPress.ts).
   const title = usePageName(page);
+  // Moved, the row leaves the open page's databases at the press and comes back so (rowPagesMove.ts); what it was read as is where it goes back to.
+  const rowMove = rowPagesMove({ session, service: rowService, store, reread: () => Promise.resolve(),
+    rows: [{ id: page.id, dataSourceId: snapshot?.row.dataSourceId ?? "", pageId: snapshot?.row.containerPageId, position: snapshot?.row.position }] });
   const expansionKey = `${shared ? "shared" : "favorite"}:${page.id}`;
   const expanded = expandedPageIds.has(expansionKey);
   const titleId = useId();
@@ -307,19 +308,7 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
         <Suspense fallback={null}>
           <MoveToDialog pageId={page.id} pages={pages} session={session} anchor={moveAt} onClose={() => setMoveAt(undefined)}
             onPageChange={onPageChange} onStatus={onStatus}
-            row={{ page, leave: () => holdRowsGone(store, rowsDrawn(store, [page.id])),
-              preview: (target) => rowService.previewMove(page.id, target), move: (target, accepted) => rowService.move(page.id, target, accepted),
-              undo: snapshot?.row.dataSourceId ? async (target) => {
-                if (target.kind === "page") {
-                  // Open, it is drawn till it is the row's page again (pageBecomingRow.ts).
-                  const turned = holdPageThroughMove(session, [page.id]);
-                  await movePageIntoDatabase(session, page.id, { requestId: newId(), dataSourceId: snapshot.row.dataSourceId }, new AbortController().signal)
-                    .then(() => turned(), (error: unknown) => { turned(true); throw error; });
-                } else {
-                  await rowService.refresh(page.id);
-                  await rowService.move(page.id, { kind: "database", id: snapshot.row.dataSourceId }, []);
-                }
-              } : undefined }} />
+            row={{ page, ...rowMove, undo: snapshot ? rowMove.undo : undefined }} />
         </Suspense>
       ) : null}
       {renameAt ? (
@@ -366,7 +355,7 @@ function FavoriteRowPageMenu({ anchor, page, canEdit, snapshot, editedShown, fav
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint(anchor, size, viewport), [anchor], undefined,
-    { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
+    { kind: "menu", searchKeys: "none", onEscape: onClose, onOutsidePress: onClose });
   const editorId = snapshot?.row.lastEditedBy || snapshot?.row.createdBy || null;
   // Anyone else's "옮기기" is the one of every menu of a page (usePageMoveRow): a row page's moves with its full access, as its "⋯".
   const move = usePageMoveRow(page, false, snapshot?.accessRole === "full_access");

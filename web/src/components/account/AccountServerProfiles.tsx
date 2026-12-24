@@ -19,6 +19,7 @@ import type { ProfileWorkspace } from "@/lib/profileRegistry";
 import { namedWorkspaces } from "@/lib/profileWorkspaceNames";
 import { refreshServerLists } from "@/lib/switcherLists";
 import { ServerAwayNote } from "./ServerAwayNote";
+import { ownWords } from "@/lib/textDirection";
 
 // While the list is open, each other server is asked again this often (refreshServerLists' own spacing).
 const CHECK_EVERY_MS = 30_000;
@@ -73,8 +74,8 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
     return (
       <div key={`${server?.id ?? activeId} ${account.userId}`} className={styles.securityRow} data-server-account={account.userId}>
         <div>
-          <strong data-server-profile-name>{[serverName, account.name || account.email].filter(Boolean).join(" · ")}</strong>
-          {workspaceNames(account.workspaces) ? <span data-server-profile-workspaces>{workspaceNames(account.workspaces)}</span> : null}
+          <strong data-server-profile-name {...ownWords()}>{[serverName, account.name || account.email].filter(Boolean).join(" · ")}</strong>
+          {workspaceNames(account.workspaces) ? <span data-server-profile-workspaces {...ownWords()}>{workspaceNames(account.workspaces)}</span> : null}
           <span>{[account.email, host].filter(Boolean).join(" · ")}</span>
           {server && server.id !== activeId ? <ServerAwayNote server={server.id} active={false} /> : null}
         </div>
@@ -124,8 +125,8 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
             <Fragment key={profile.id}>
             <div className={styles.securityRow} data-server-profile={profile.id}>
               <div>
-                <strong data-server-profile-name>{label}</strong>
-                {workspaceNames(profile.workspaces) ? <span data-server-profile-workspaces>{workspaceNames(profile.workspaces)}</span> : null}
+                <strong data-server-profile-name {...ownWords()}>{label}</strong>
+                {workspaceNames(profile.workspaces) ? <span data-server-profile-workspaces {...ownWords()}>{workspaceNames(profile.workspaces)}</span> : null}
                 <span>{[active ? t("serverAccountsInUse") : "", detail].filter(Boolean).join(" · ")}</span>
                 {local ? null : <ServerAwayNote server={profile.id} active={active} />}
                 {renaming === profile.id ? (
@@ -174,7 +175,7 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
         {ownSpaceOffer ? (
           <div className={styles.securityRow} data-server-profile-own-space>
             <div>
-              <strong data-server-profile-name>{t("serverAccountsThisDevice")}</strong>
+              <strong data-server-profile-name {...ownWords()}>{t("serverAccountsThisDevice")}</strong>
               <span>{t("serverAccountsOwnSpaceBody")}</span>
               {opening === "failed" ? <span className={styles.errorText} role="alert">{t("firstInstall:startFailed")}</span> : null}
             </div>

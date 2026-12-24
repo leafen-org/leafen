@@ -89,8 +89,12 @@ func aloneID(id string) string { return alonePrefix + id }
 // it the search asks the index as it is, and says it is incomplete.
 const (
 	reindexTurn = 50
-	catchUpMost = 5000
-	catchUpWait = 200 * time.Millisecond
+	// reindexBytes is the most of the items' words one write holds, but for
+	// one item with more by itself: fifty long documents renamed at once were
+	// hundreds of megabytes together, held twice.
+	reindexBytes = 8 << 20
+	catchUpMost  = 5000
+	catchUpWait  = 200 * time.Millisecond
 )
 
 // catchUpTurn writes the index what changed since it last read the change
@@ -151,7 +155,7 @@ func (api *API) catchUpTurn(ctx context.Context, until time.Time) (bool, error) 
 				return false, nil
 			}
 		}
-		if err := api.reindex(ctx, index, ids...); err != nil {
+		if err := api.reindexInParts(ctx, index, ids); err != nil {
 			return false, err
 		}
 		if again {
@@ -166,14 +170,52 @@ func (api *API) catchUpTurn(ctx context.Context, until time.Time) (bool, error) 
 	return true, nil
 }
 
+// reindexInParts writes items as they are now, no more in one write than
+// reindexBytes of their words.
+func (api *API) reindexInParts(ctx context.Context, index searchengine.Index, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := api.store.DB().QueryContext(ctx, `SELECT j.key, COALESCE((SELECT octet_length(t.text) FROM file_texts t WHERE t.file_id = j.value), 0)
+		FROM json_each(?) j ORDER BY j.key`, listed(ids))
+	if err != nil {
+		return err
+	}
+	parts, held, from := [][]string{}, int64(0), 0
+	for rows.Next() {
+		var at int
+		var size int64
+		if err := rows.Scan(&at, &size); err != nil {
+			rows.Close()
+			return err
+		}
+		if at > from && held+size > reindexBytes {
+			parts, held, from = append(parts, ids[from:at]), 0, at
+		}
+		held += size
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, part := range append(parts, ids[from:]) {
+		if err := api.reindex(ctx, index, part...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // reindex writes items as they are now, and lets those go that are gone.
 func (api *API) reindex(ctx context.Context, index searchengine.Index, ids ...string) error {
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT f.id, f.name, f.description, f.modified_time, f.mime_type, f.parent_id, f.drive_id, f.owner_id,
 		COALESCE((SELECT t.text FROM file_texts t WHERE t.file_id = f.id AND t.revision_id = f.head_revision_id), '')
 			|| COALESCE((SELECT char(10) || h.text FROM file_hints h WHERE h.file_id = f.id), ''),
 		EXISTS (SELECT 1 FROM permissions p WHERE p.file_id = f.id),
-		(SELECT json_group_array(p.domain) FROM permissions p WHERE p.file_id = f.id AND p.type = 'domain' AND p.allow_file_discovery = 1)
-		FROM json_each(?) j CROSS JOIN files f ON f.id = j.value WHERE f.parent_id IS NOT NULL`, listed(ids))
+		(SELECT json_group_array(p.domain) FROM permissions p WHERE p.file_id = f.id AND p.type = 'domain' AND p.allow_file_discovery = 1),
+		EXISTS (SELECT 1 FROM drives d WHERE d.id = f.drive_id AND d.app_id IS NOT NULL)
+		FROM json_each(?) j CROSS JOIN files f ON f.id = j.value WHERE f.parent_id IS NOT NULL
+		AND NOT EXISTS (SELECT 1 FROM place_files w WHERE w.file_id = f.id AND w.waiting = 1)`, listed(ids))
 	if err != nil {
 		return err
 	}
@@ -183,10 +225,14 @@ func (api *API) reindex(ctx context.Context, index searchengine.Index, ids ...st
 		var id, name, description, modified, mimeType, parent, domains string
 		var drive, owner, text sql.NullString
 		var findable []string
-		var shared bool
-		if err := rows.Scan(&id, &name, &description, &modified, &mimeType, &parent, &drive, &owner, &text, &shared, &domains); err != nil {
+		var shared, app bool
+		if err := rows.Scan(&id, &name, &description, &modified, &mimeType, &parent, &drive, &owner, &text, &shared, &domains, &app); err != nil {
 			rows.Close()
 			return err
+		}
+		if app {
+			// An app's file is found by its name.
+			description, text.String = "", ""
 		}
 		at, _ := time.Parse(timeLayout, modified)
 		entry := searchengine.Entry{ID: id, Scope: folderScope(parent), At: at, Name: name, Body: strings.TrimSpace(description + "\n" + text.String),
@@ -254,6 +300,7 @@ func (api *API) Changed() {
 func (api *API) indexSoon() {
 	api.tellSoon()
 	api.tellScreensSoon()
+	api.readFilmsSoon()
 	api.search.soon.Lock()
 	if api.search.busy {
 		api.search.again = true

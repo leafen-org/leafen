@@ -1,8 +1,8 @@
 {
   "trash": "垃圾箱",
-  "searchTrash": "搜索被移入垃圾箱的页面",
-  "deletedPages": "已删除页面",
-  "noSearchMatches": "无匹配项",
+  "searchTrash": "在垃圾箱中搜索页面",
+  "deletedPages": "已删除的页面",
+  "noSearchMatches": "无匹配结果",
   "noSearchMatchesHint": "请检查是否有拼写错误。",
   "clearSearch": "清除输入",
   "actions": {
@@ -11,7 +11,7 @@
   },
   "aria": {
     "openFromTrash": "从垃圾箱中打开{{title}}",
-    "restorePage": "恢复{{title}}",
+    "restorePage": "恢复 {{title}}",
     "deletePageForever": "永久删除{{title}}"
   },
   "confirm": {
@@ -27,8 +27,9 @@
     "couldntRestore": "无法恢复页面",
     "deletingAlready": "此页面已在永久删除中。完成后它将从垃圾箱中移除。",
     "restoredMeanwhile": "在此期间，此页面已在其他地方恢复，因此未被永久删除。",
-    "databaseGoneMeanwhile": "在此期间，此数据库已在其他地方被永久删除，或已对你关闭。",
-    "databaseRestoredMeanwhile": "在此期间，此数据库已在其他地方恢复，因此未被永久删除。"
+    "databaseGoneMeanwhile": "在此期间，此数据库已在其他地方被永久删除，或你已无法再打开它。",
+    "databaseRestoredMeanwhile": "在此期间，此数据库已在其他地方恢复，因此未被永久删除。",
+    "tabsLeftOut_other": "{{count}} 个显示其他数据库的选项卡未能恢复。这些数据库已被删除，或你没有访问权限。"
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} 于 {{when}} 将此页面移至垃圾箱。",
@@ -46,20 +47,20 @@
   "close": "关闭垃圾箱",
   "filters": {
     "label": "垃圾箱筛选",
-    "editedBy": "上次编辑者",
-    "in": "页面",
+    "editedBy": "最后编辑者",
+    "in": "位于",
     "teamspace": "团队协作区",
     "me": "我",
     "searchPeople": "搜索人员",
-    "searchPages": "搜索页面…"
+    "searchPages": "搜索页面"
   },
   "retention": "页面在垃圾箱中存放 30 天后会自动删除",
-  "retentionHeld": "——但受有效依法保留状态保护的页面除外，这些页面会保留到解除保留状态为止。",
+  "retentionWithHeld": "页面在垃圾箱中存放 30 天后会自动删除——但受有效依法保留保护的页面除外，它们会一直留到保留解除为止。",
   "phone": {
     "nothingToShow": "暂无可显示的结果",
     "searchClear": "清除搜索",
     "noResults": "无结果",
-    "searchPages": "搜索页面…",
+    "searchPages": "搜索页面",
     "searchTeamspaces": "搜索团队协作区",
     "meMark": "（你）",
     "removeChoice": "移除 {{name}}"

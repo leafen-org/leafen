@@ -87,12 +87,6 @@ const (
 	notionMigrationConfirmMapPerson = "Map them to member_id, the member with the same e-mail: add it to the plan’s people."
 	notionMigrationConfirmNoMember  = "No member has their e-mail. Recommend keep: their values and what they made show their Notion name, and the owner can match them to a member later in Settings → People → Imported people (설정 → 사람 → 가져온 사용자). " +
 		"Or invite (action invite: approving the plan sends the invitation, and their values become them once they join), or clear them from person values."
-	notionMigrationConfirmNoEmail = "Notion gave no e-mail, so they can’t be matched to a member by it or invited: a connection without " +
-		"“Read user information including email addresses” (its Capabilities in Notion) gets none — choose it yourself after one yes, under “User capabilities” " +
-		"on the connection’s own page in Notion (" + notionConnectionsPage + ", the connection Leafen reads with; in their browser that choice is the one step " +
-		"you show them, marked), and run the scan again, and they can be. " +
-		"Else recommend keep: their values and what they made show their Notion name, " +
-		"and the owner can match them to a member later in Settings → People → Imported people (설정 → 사람 → 가져온 사용자). Or clear them from person values."
 	notionMigrationConfirmIntegration = "An integration, never a member. Recommend keep: what it made shows its name as a connection’s, beside you. Or clear it from person values."
 	notionMigrationConfirmScopeAsIs   = "Move it as it is: every page and database under the roots chosen, with comments and files."
 )

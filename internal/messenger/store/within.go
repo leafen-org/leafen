@@ -6,14 +6,14 @@ import (
 )
 
 // Within is the file as a call confined to one workspace of an organization
-// reads it: an app's token is of the workspace the app was installed in, as
-// Slack's workspace tokens are, so of what the person it acts for (or its
-// bot) reads, it finds only what is placed there — a conversation of that
-// workspace, one the whole organization shares, or one placed in none (a
-// direct message, whose people alone are in it), as an app is told only what
-// happens there. The one rule of which conversations someone reads
-// (readableSet, readableCheck) keeps to it, so every way to a conversation,
-// its messages and its files does. "" is the whole file, as it is.
+// reads it: an app's token is of the workspace the app was installed in, so of
+// what the person it acts for (or its bot) reads, it finds only what is placed
+// there — a conversation of that workspace, one the whole organization shares,
+// or one placed in none (a direct message, whose people alone are in it), as an
+// app is told only what happens there. The one rule of which conversations
+// someone reads (readableSet, readableCheck) keeps to it, so every way to a
+// conversation, its messages and its files does. "" is the whole file, as it
+// is.
 func (store *Store) Within(workspace string) *Store {
 	if workspace == "" {
 		return store

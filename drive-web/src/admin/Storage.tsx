@@ -1,18 +1,19 @@
 // The console's storage: what all files take, the way to the limits, and
-// the people and shared drives that take the most, with a page of every
+// the people, shared drives and apps that take the most, with a page of every
 // person by what they take.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { Icon } from "../icons";
+import type { StorageApp, StorageUse } from "../storageWire.generated";
 import { adminApi, type UserStorage } from "./adminApi";
 import { ConsoleLink, Crumbs, PageFoot, Photo } from "./parts";
 import { storageSection } from "./schema";
 import { SettingsSection } from "./SettingsSection";
-import { Limit, StorageTotal, type Total } from "./StorageUsed";
+import { Limit, StorageTotal } from "./StorageUsed";
 import { failed, shownBytes, usePages, type AdminData, type ScreenProps } from "./useAdmin";
 
 function useTotal(data: AdminData) {
-  const [total, setTotal] = useState<Total | null>(null);
+  const [total, setTotal] = useState<StorageUse | null>(null);
   useEffect(() => {
     let live = true;
     adminApi.storage().then((read) => live && setTotal(read), () => undefined);
@@ -21,6 +22,24 @@ function useTotal(data: AdminData) {
     };
   }, [data]);
   return total;
+}
+
+/** The apps by what their files take: a name and an amount, never a file's name. */
+function BusiestApps({ apps }: { apps: StorageApp[] }) {
+  const [all, setAll] = useState(false);
+  const head = useRef<HTMLHeadingElement>(null);
+  return (
+    <section className="ac-box ac-card">
+      <h3 ref={head} tabIndex={-1}><Icon name="apps" size={20} />{t("admin.storage.busiestApps")}</h3>
+      {(all ? apps : apps.slice(0, 5)).map((app) => (
+        <p key={app.appId} className="ac-taker"><Icon name="apps" size={20} /><span className="grow">{app.name}</span><span>{shownBytes(app.usageBytes)}</span></p>
+      ))}
+      {!all && apps.length > 5 && (
+        // The button goes as it is pressed: the keys go on from the list's head.
+        <button type="button" className="ac-link" onClick={() => { setAll(true); head.current?.focus(); }}>{t("admin.storage.allApps")}</button>
+      )}
+    </section>
+  );
 }
 
 const named = (person: UserStorage) => person.displayName || person.emailAddress || person.userId;
@@ -61,6 +80,7 @@ export function Storage({ data, notify }: ScreenProps) {
             {drives.map((drive) => <p key={drive.id} className="ac-taker"><Icon name="workspaces" size={20} /><span className="grow">{drive.name}</span><span>{shownBytes(drive.usageBytes)}</span></p>)}
             <ConsoleLink path="list/shareddrives">{t("admin.storage.allDrives")}</ConsoleLink>
           </section>
+          {total?.apps && total.apps.length > 0 && <BusiestApps apps={total.apps} />}
         </div>
       </div>
     </>

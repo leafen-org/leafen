@@ -426,9 +426,7 @@ func mcpServiceCallbackRoute(event *core.RequestEvent) error {
 	giveTurnsBack(event.Request)
 	stored, err := CompleteMCPServiceSignIn(event.Request.Context(), event.App, query.Get("state"), query.Get("code"), query.Get("iss"))
 	page := signInCallbackPage{
-		Done: [2]string{"Connected.", "연결했습니다."},
-		Failed: [2]string{"Couldn’t connect: the login expired, was refused or failed. Try again from Leafen.",
-			"연결하지 못했습니다. 로그인이 만료됐거나 거부됐거나 실패했습니다. 리펜에서 다시 시도하세요."},
+		Done: signinreturn.Connected, Failed: signinreturn.LeafenFailed,
 		Result: map[string]any{"type": "leafen:mcp-service", "service": stored.ID, "ok": err == nil},
 		Back:   pagesSettingsAddress("section=integrations"),
 		Code:   errorCodeMCPServiceInvalid, Call: mcpServiceCallbackCallWords,
@@ -442,8 +440,7 @@ func mcpServiceCallbackRoute(event *core.RequestEvent) error {
 	// The token endpoint down for now is said here and to the window waiting
 	// for the sign-in (mcp_service_sign_in_server.go).
 	if errors.Is(err, errMCPServiceSignInUnavailable) {
-		page.Failed = [2]string{"Couldn’t connect: the service’s login server isn’t answering right now. Try again from Leafen in a while.",
-			"연결하지 못했습니다. 서비스의 로그인 서버가 지금 답하지 않습니다. 잠시 뒤 리펜에서 다시 시도하세요."}
+		page.Failed = signinreturn.ServiceDown
 		page.Result["code"] = errorCodeMCPServiceSignInUnavailable
 	}
 	return page.write(event, err == nil)

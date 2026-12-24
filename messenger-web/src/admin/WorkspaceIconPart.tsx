@@ -1,5 +1,5 @@
 // The workspace's icon, put on or taken off: in its details and in the
-// customize page's own tab, as Slack has it in both.
+// customize page's own tab.
 import { useEffect, useRef, useState } from "react";
 
 import { callMethod } from "./adminCalls";

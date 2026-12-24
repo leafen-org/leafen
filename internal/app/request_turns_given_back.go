@@ -9,13 +9,13 @@ import "net/http"
 // workers; the pages and databases an app makes for the people opening it;
 // the operation an agent left a person to finish; an outside server's answer,
 // as an app's relay, a link's site, an external service, a mail server, a
-// sign-in provider, an app list, Notion or Slack gives it. Held meanwhile, as
-// many people pressing one app's button at once as the server lets write at a
-// time each waited for a turn another of them held: twelve at once on ten
-// processors all took ten seconds, five of them refused, and no other write
-// of the server's went in that time. Twelve people's requests to an outside
-// server that doesn't answer did the same to everyone else's for as long as
-// it was waited for, ten seconds to a minute, or minutes for a package.
+// sign-in provider, an app list or another service's API gives it. Held
+// meanwhile, as many people pressing one app's button at once as the server
+// lets write at a time each waited for a turn another of them held: twelve at
+// once on ten processors all took ten seconds, five of them refused, and no
+// other write of the server's went in that time. Twelve people's requests to an
+// outside server that doesn't answer did the same to everyone else's for as
+// long as it was waited for, ten seconds to a minute, or minutes for a package.
 //
 // They are not taken again for the answer, as whileWaiting takes them: what
 // is left is to say what was done, and told the server is busy then, its

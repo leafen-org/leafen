@@ -2,7 +2,7 @@
   "title": "Nuevo espacio de trabajo",
   "name": {
     "label": "Nombre del espacio de trabajo",
-    "placeholder": "Acme S. A."
+    "placeholder": "Estudio Riverside"
   },
   "startLabel": "Empezar desde",
   "options": {
@@ -25,7 +25,7 @@
   },
   "create": "Crear espacio de trabajo",
   "creating": "Creando…",
-  "restricted": "Tu organización solo permite a sus propietarios y admins crear espacios de trabajo nuevos con el dominio de tu correo electrónico. Pídele a un admin que te invite a un espacio de trabajo.",
+  "restricted": "Tu organización solo permite a sus propietarios y administradores crear espacios de trabajo nuevos con el dominio de tu correo electrónico. Pídele a un administrador que te invite a un espacio de trabajo.",
   "join": {
     "title": "Espacios de trabajo a los que puedes unirte",
     "members_one": "{{count}} miembro",
@@ -34,7 +34,7 @@
     "join": "Unirse",
     "joining": "Uniéndote…",
     "disabled": "La política de este servidor no permite agregar miembros a los espacios de trabajo.",
-    "failed": "No se pudo unir al espacio de trabajo. Reinténtalo.",
+    "failed": "No pudiste unirte al espacio de trabajo. Inténtalo de nuevo.",
     "loadFailed": "No se pudieron cargar los espacios de trabajo a los que puedes unirte"
   }
 }

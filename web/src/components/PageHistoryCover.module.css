@@ -1,0 +1,76 @@
+/* A version's cover across the top of the preview, out of the padding of the
+   canvas it reads in (--history-canvas-top and --history-canvas-side, which
+   each canvas gives): 30% of the window's height up to 280px, as a page's
+   without the least height a page's keeps. */
+.cover {
+  height: min(30vh, 280px);
+  margin-block-start: calc(-1 * var(--history-canvas-top));
+  margin-inline: calc(-1 * var(--history-canvas-side));
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position-x: center;
+}
+
+/* A touch screen's page cover is 200px. */
+[data-page-history-touch-preview] .cover {
+  height: 200px;
+}
+
+/* The version's icon as a page's head shows it: 78px, 96px under the
+   preview's top, which is 16px past its canvas's own room, 12px over the
+   title and level with its words. */
+.icon {
+  display: flex;
+  align-items: center;
+  width: 78px;
+  height: 78px;
+  margin-block: 16px 12px;
+  font-size: 78px;
+  line-height: 1;
+}
+
+/* On a touch screen 28px under the top and 8px over the title. */
+[data-page-history-touch-preview] .icon {
+  margin-block: 4px 8px;
+}
+
+/* A full-page database's on a phone: 28px under the head or 20px under its
+   cover, and 8px over the name. */
+.databaseIcon {
+  display: flex;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  margin-block: 0 8px;
+  font-size: 36px;
+  line-height: 1;
+}
+
+/* Under a cover the icon stands 42px over its foot, and a title without
+   an icon 20px below it. The article is drawn after the cover and over it. */
+.cover + article > .icon {
+  margin-block-start: -42px;
+}
+
+[data-page-history-touch-preview] .cover + article > .icon {
+  margin-block-end: 28px;
+}
+
+.cover + article > h1 {
+  margin-block-start: 20px;
+}
+
+.cover + article > .icon + h1 {
+  margin-block-start: 0;
+}
+
+/* A database's icon, or its name without one, 20px below its cover, the
+   article's own 4px among them. */
+.cover + article > .databaseIcon,
+.cover + article[data-history-full-page-database="true"] > h1 {
+  margin-block-start: 16px;
+}
+
+.cover + article[data-history-full-page-database="true"] > .databaseIcon + h1 {
+  margin-block-start: 0;
+}

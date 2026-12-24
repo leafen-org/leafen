@@ -54,6 +54,10 @@ func (service *Service) personFile(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusNotFound, "file_not_found", "No file is at this address.")
 		return
 	}
+	// One of the app's own files, where it is one, before the pages' (file_passes.go).
+	if service.ownFile(response, request, app, identity, id) {
+		return
+	}
 	if service.checks.Apps.File == nil {
 		refuse(response, http.StatusServiceUnavailable, "uses_nothing", "This server lets no app read files.")
 		return

@@ -7,29 +7,37 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// How a workspace is made its own, as Slack's "Customize": the three
-// reactions one press on a message gives, and the five statuses suggested.
-// team.prefs.get reads them, admin.customize.set sets them, and every
-// screen hears of it (team_pref_change).
+// How a workspace is made its own (the customize page): the three reactions one
+// press on a message gives, and the five statuses suggested. team.prefs.get
+// reads them, admin.customize.set sets them, and every screen hears of it
+// (team_pref_change).
 
 const (
 	quickReactionsKey = "quick_reactions"
 	statusPresetsKey  = "custom_status_presets"
 )
 
-// quickReactions are Slack's own three.
+// quickReactions are the three a workspace starts with.
 var quickReactions = []string{"white_check_mark", "eyes", "raised_hands"}
 
 // presetLasts are how long a suggested status may last.
 var presetLasts = []string{"no_expiration", "thirty_minutes", "one_hour", "four_hours", "all_day", "this_week"}
 
-// customized are a workspace's own, or Slack's where it set none.
+// customized are a workspace's own, or those it began with where it set none.
 func customized(ctx context.Context, data *store.Store, workspace string) ([]string, [][4]string, error) {
 	quick, presets := quickReactions, statusPresets
+	began, err := data.WorkspaceSetting(ctx, workspace, store.FirstLists)
+	if err != nil {
+		return nil, nil, err
+	}
+	if began == "" {
+		presets = earlierStatusPresets
+	}
 	kept, err := data.WorkspaceSetting(ctx, workspace, quickReactionsKey)
 	if err != nil {
 		return nil, nil, err
@@ -69,11 +77,21 @@ func (w *web) teamPrefsGet(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	// Whether its people may make a file's link for anyone, by Slack's name;
-	// how names, emails and pronouns show.
+	// Whether its people may make a file's link for anyone, by the Web API's
+	// name; how names, emails and pronouns show.
 	prefs := shown.shownToMembers()
-	prefs[quickReactionsKey], prefs[statusPresetsKey], prefs["disallow_public_file_urls"] = quick, presets, !set.PublicFiles
-	return slackapi.Result{"prefs": prefs}, nil
+	if prefs.FirstLists, err = me.data.WorkspaceSetting(ctx, me.workspace.ID, store.FirstLists); err != nil {
+		return nil, err
+	}
+	prefs.QuickReactions, prefs.CustomStatusPresets, prefs.DisallowPublicFileURLs = quick, presets, !set.PublicFiles
+	return slackapi.Answer(teamPrefsAnswer{Prefs: prefs}), nil
+}
+
+// teamPrefChanged tells the workspace's screens that one of what they
+// follow of it changed (team_pref_change): by its name, with what it is now
+// where they take it as it is (nil, none — they read it anew).
+func teamPrefChanged(name string, value any) realtime.Event {
+	return realtime.Event(slackapi.Fields(teamPrefChangeEventWire{Type: teamPrefChangeEvent, Name: name, Value: value}))
 }
 
 func (w *web) customizeSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -99,7 +117,7 @@ func (w *web) customizeSet(ctx context.Context, call *slackapi.Call) (slackapi.R
 			if words == "" || utf8.RuneCountInString(words) > 100 || !emojiRule.MatchString(emoji) || !slices.Contains(presetLasts, one[3]) {
 				return nil, slackapi.Refuse("invalid_arguments")
 			}
-			// One of Slack's own words is read in each person's language.
+			// One of the first ones' words is read in each person's language.
 			presets[at] = [4]string{":" + emoji + ":", words, canonicalStatus(one[2]), one[3]}
 		}
 		set[statusPresetsKey] = presets
@@ -122,7 +140,7 @@ func (w *web) customizeSet(ctx context.Context, call *slackapi.Call) (slackapi.R
 		return nil, err
 	}
 	for key, value := range set {
-		w.sendToWorkspace(ctx, me, map[string]any{"type": "team_pref_change", "name": key, "value": value})
+		w.sendToWorkspace(ctx, me, teamPrefChanged(key, value))
 	}
 	return slackapi.Result{}, nil
 }

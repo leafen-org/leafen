@@ -1,6 +1,6 @@
 {
   "region": "Adicionando o Leafen ao {{app}}",
-  "appsLabel": "Mostrar as etapas para",
+  "appsLabel": "Exibir as etapas para",
   "apps": {
     "claude": "Claude",
     "chatgpt": "ChatGPT"
@@ -14,7 +14,7 @@
     },
     "signIn": {
       "title": "Fazer login no Leafen",
-      "caption": "Se o Leafen pedir para você fazer login, insira o código exibido em nome do espaço de trabalho, na barra lateral → Adicionar um dispositivo, em um dispositivo conectado."
+      "caption": "Se o Leafen pedir para você fazer login, insira o código que um dispositivo conectado mostra em: nome do espaço de trabalho na barra lateral → Adicionar um dispositivo."
     },
     "allow": {
       "title": "Permitir a conexão",
@@ -33,7 +33,7 @@
       },
       "auth": {
         "title": "Como ele faz login",
-        "caption": "Em Autenticação, mantenha Entrar agora; em Cliente OAuth, escolha Registrar automaticamente. Pressione Adicionar."
+        "caption": "Em Autenticação, mantenha Fazer login agora; em Cliente OAuth, escolha Registrar automaticamente. Pressione Adicionar."
       },
       "connect": {
         "title": "Conectar",
@@ -71,8 +71,8 @@
       "cancel": "Cancelar",
       "continue": "Continuar",
       "authentication": "Autenticação",
-      "signInNow": "Entrar agora",
-      "signInWhenNeeded": "Entrar quando necessário",
+      "signInNow": "Fazer login agora",
+      "signInWhenNeeded": "Fazer login quando necessário",
       "noSignIn": "Sem login",
       "oauthClient": "Cliente OAuth",
       "publishedIdentity": "Usar a identidade publicada do Claude",

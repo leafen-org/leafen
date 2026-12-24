@@ -1,7 +1,6 @@
-// The export page's "내보내기 예약", as Slack's: an export made every week
-// or month, its link sent once it is ready. Until the schedule is read the
-// choice waits; a read that failed says why, with trying again, rather than
-// showing none.
+// The export page's "내보내기 예약": an export made every week or month, its
+// link sent once it is ready. Until the schedule is read the choice waits; a
+// read that failed says why, with trying again, rather than showing none.
 import { useCallback, useEffect, useState } from "react";
 
 import { sayWhy } from "./adminCalls";

@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-canvases",
+  "methods": [
+    { "goName": "canvasesCreate", "tsName": "create", "name": "canvases.create", "answer": "CanvasMadeAnswer" },
+    { "goName": "canvasesEdit", "tsName": "edit", "name": "canvases.edit" },
+    { "goName": "canvasesDelete", "tsName": "delete", "name": "canvases.delete" },
+    { "goName": "canvasesSectionsLookup", "tsName": "sectionsLookup", "name": "canvases.sections.lookup", "answer": "CanvasSectionsAnswer" },
+    { "goName": "canvasesAccessSet", "tsName": "accessSet", "name": "canvases.access.set" },
+    { "goName": "canvasesAccessDelete", "tsName": "accessDelete", "name": "canvases.access.delete" },
+    { "goName": "canvasesInfo", "tsName": "info", "name": "canvases.info", "answer": "CanvasInfoAnswer" },
+    { "goName": "canvasesConnect", "tsName": "connect", "name": "canvases.connect", "answer": "CanvasConnectAnswer" },
+    { "goName": "canvasesGetContent", "tsName": "getContent", "name": "canvases.getContent", "answer": "CanvasContentAnswer" },
+    { "goName": "canvasesCopy", "tsName": "copy", "name": "canvases.copy", "answer": "CanvasMadeAnswer" },
+    { "goName": "canvasesSetTemplate", "tsName": "setTemplate", "name": "canvases.setTemplate" },
+    { "goName": "canvasesVersionsList", "tsName": "versionsList", "name": "canvases.versions.list", "answer": "CanvasVersionsAnswer" },
+    { "goName": "canvasesVersionsGet", "tsName": "versionsGet", "name": "canvases.versions.get", "answer": "CanvasVersionAnswer" },
+    { "goName": "canvasesVersionsRestore", "tsName": "versionsRestore", "name": "canvases.versions.restore" }
+  ],
+  "records": [
+    {
+      "goName": "canvasMadeAnswer",
+      "tsName": "CanvasMadeAnswer",
+      "about": "The canvas made: one standing alone or at a channel's top, a copy, or\nthe canvas a template's copy filled (into).",
+      "fields": [
+        { "goName": "CanvasID", "jsonName": "canvas_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "canvasSectionWire",
+      "tsName": "CanvasSection",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "canvasSectionsAnswer",
+      "tsName": "CanvasSectionsAnswer",
+      "about": "The sections of a canvas that meet the criteria, in its order.",
+      "fields": [
+        { "goName": "Sections", "jsonName": "sections", "goType": "[]canvasSectionWire", "tsType": "CanvasSection[]" }
+      ]
+    },
+    {
+      "goName": "canvasObjectWire",
+      "tsName": "CanvasObject",
+      "about": "A canvas as its screen shows it around its words (the messenger's own):\nits title, what the caller may do with it, whose it is, when it was made\nand last edited and by whom, whom it is given to and what anybody with\nits link may do, whether it is a template, holds nothing yet or is a\nchannel's own, and how many people opened it. Its fields in name order,\nas a map's.",
+      "fields": [
+        { "goName": "Access", "jsonName": "access", "goType": "string", "tsType": "\"read\" | \"write\" | \"owner\"" },
+        { "goName": "CanComment", "jsonName": "can_comment", "goType": "bool", "tsType": "boolean", "about": "Whether the caller may comment on it and react in it." },
+        { "goName": "CanShare", "jsonName": "can_share", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ChannelCanvasOf", "jsonName": "channel_canvas_of", "goType": "string", "tsType": "string", "optional": true, "about": "A channel's own canvas: the channel, where the caller reads it." },
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]givenChannelWire", "tsType": "GivenChannel[]" },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "Everyone", "jsonName": "everyone", "goType": "string", "tsType": "\"\" | \"read\" | \"comment\" | \"write\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsEmpty", "jsonName": "is_empty", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsTemplate", "jsonName": "is_template", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Owner", "jsonName": "owner", "goType": "string", "tsType": "string" },
+        { "goName": "OwnerShares", "jsonName": "owner_shares", "goType": "bool", "tsType": "boolean", "about": "Whether its owner alone may share it." },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number" },
+        { "goName": "UpdatedBy", "jsonName": "updated_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Users", "jsonName": "users", "goType": "[]givenUserWire", "tsType": "GivenUser[]" },
+        { "goName": "Viewers", "jsonName": "viewers", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "canvasInfoAnswer",
+      "tsName": "CanvasInfoAnswer",
+      "fields": [
+        { "goName": "Canvas", "jsonName": "canvas", "goType": "canvasObjectWire", "tsType": "CanvasObject" }
+      ]
+    },
+    {
+      "goName": "canvasConnectAnswer",
+      "tsName": "CanvasConnectAnswer",
+      "about": "Where a canvas's live connection is (the messenger's own): its address,\nits room, a ticket that opens it once, and what the caller may do there.\nOne another server keeps is reached through this one's address, by a\nticket of its own. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "Access", "jsonName": "access", "goType": "string", "tsType": "\"read\" | \"write\" | \"owner\"" },
+        { "goName": "Room", "jsonName": "room", "goType": "string", "tsType": "string" },
+        { "goName": "Ticket", "jsonName": "ticket", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "canvasDocumentContentWire",
+      "tsName": "CanvasDocumentContent",
+      "about": "A canvas's words as its create and edit take them.",
+      "fields": [
+        { "goName": "Markdown", "jsonName": "markdown", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"markdown\"" }
+      ]
+    },
+    {
+      "goName": "canvasContentAnswer",
+      "tsName": "CanvasContentAnswer",
+      "about": "A canvas's content: the whole of it as Markdown, or as HTML (content_type)\n— and, for the screens, its title and the Markdown as a document_content.",
+      "fields": [
+        { "goName": "CanvasID", "jsonName": "canvas_id", "goType": "string", "tsType": "string" },
+        { "goName": "Content", "jsonName": "content", "goType": "string", "tsType": "string" },
+        { "goName": "DocumentContent", "jsonName": "document_content", "goType": "canvasDocumentContentWire", "tsType": "CanvasDocumentContent" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "canvasVersionsAnswer",
+      "tsName": "CanvasVersionsAnswer",
+      "about": "A canvas's versions, the newest first, a page at a time.",
+      "fields": [
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" },
+        { "goName": "Versions", "jsonName": "versions", "goType": "[]fileVersionWire", "tsType": "FileVersion[]" }
+      ]
+    },
+    {
+      "goName": "canvasVersionAnswer",
+      "tsName": "CanvasVersionAnswer",
+      "about": "A canvas as one of its versions kept it: its title's words, and its\ntitle and its blocks as the canvas keeps them.",
+      "fields": [
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "TitleBlocks", "jsonName": "title_blocks", "goType": "[]map[string]any", "tsType": "Record<string, unknown>[]" }
+      ]
+    },
+    {
+      "goName": "canvasMentionWire",
+      "tsName": "CanvasMention",
+      "about": "Where an activity's person was named in a canvas, as its row shows it:\nthe canvas, its title, the section and its words.",
+      "fields": [
+        { "goName": "File", "jsonName": "file", "goType": "string", "tsType": "string" },
+        { "goName": "Section", "jsonName": "section", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

@@ -11,14 +11,14 @@ import (
 
 // saveApp keeps an app as its manifest says it. One that stops being an
 // agent keeps what it said of itself as one, which its settings bring back
-// as it is switched on again (keptAgent), as Slack's do.
+// as it is switched on again (keptAgent).
 func (w *web) saveApp(ctx context.Context, me caller, app store.App, manifest appdoc.Manifest) error {
 	kept, err := json.Marshal(manifest)
 	if err != nil {
 		return err
 	}
-	was, agent := appdoc.Manifest{}, []byte(nil)
-	if app.Manifest != "" && json.Unmarshal([]byte(app.Manifest), &was) == nil && was.Features.Agent != nil && manifest.Features.Agent == nil {
+	was, agent, fresh := appdoc.Manifest{}, []byte(nil), app.Manifest == ""
+	if !fresh && json.Unmarshal([]byte(app.Manifest), &was) == nil && was.Features.Agent != nil && manifest.Features.Agent == nil {
 		if agent, err = json.Marshal(was.Features.Agent); err != nil {
 			return err
 		}
@@ -48,7 +48,16 @@ func (w *web) saveApp(ctx context.Context, me caller, app store.App, manifest ap
 				return err
 			}
 		}
-		return writer.SaveApp(app, commands, shortcuts)
+		if err := writer.SaveApp(app, commands, shortcuts); err != nil {
+			return err
+		}
+		if fresh {
+			return w.auditApp(writer, me, app, "app_manifest_created", map[string]any{"addresses": tellsAt(manifest)})
+		}
+		if changes, changed := manifestChanges(was, manifest); changed {
+			return w.auditApp(writer, me, app, "app_manifest_updated", changes)
+		}
+		return nil
 	}); err != nil {
 		return err
 	}
@@ -57,7 +66,7 @@ func (w *web) saveApp(ctx context.Context, me caller, app store.App, manifest ap
 	}
 	w.apps.forget()
 	if !app.Socket {
-		w.apps.dropSockets(app.ID)
+		w.apps.dropSockets(app.ID, "link_disabled")
 	}
 	for _, one := range installations {
 		if one.BotUser != 0 {
@@ -71,13 +80,13 @@ func (w *web) saveApp(ctx context.Context, me caller, app store.App, manifest ap
 
 // keptAgent adds to an app as whoever looks after it reads it what it said of
 // itself as an agent before it was switched off as one, while it is none.
-func keptAgent(ctx context.Context, me caller, app store.App, manifest appdoc.Manifest, object map[string]any) error {
+func keptAgent(ctx context.Context, me caller, app store.App, manifest appdoc.Manifest, object *appObjectWire) error {
 	if manifest.Features.Agent != nil {
 		return nil
 	}
 	view, err := me.data.KeptAgent(ctx, app.ID)
 	if view != "" {
-		object["kept_agent_view"] = json.RawMessage(view)
+		object.KeptAgentView = json.RawMessage(view)
 	}
 	return err
 }

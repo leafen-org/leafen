@@ -52,7 +52,7 @@ func writeMCPUnauthorized(app core.App, response http.ResponseWriter, request *h
 		"code": -32001,
 		"message": errorCodeMCPUnauthorized + ": " + why + apiRoot + mcpDeviceConnectionPath + " on this server with " +
 			"{\"name\": \"<your program's name>\"} and do what it says; or ask the person to connect you in Leafen: " +
-			mcpScreenUnnamed(app, "connectAgent") + " in the workspace menu, or " + mcpScreenUnnamed(app, "settings", "features", "agents") + ".",
+			mcpScreenUnnamed(app, "connectAgent") + " in the workspace menu, or " + mcpScreenUnnamed(app, "settings", "agents") + ".",
 	}})
 }
 

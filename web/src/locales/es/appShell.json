@@ -5,10 +5,10 @@
   "route": {
     "trash": "Papelera",
     "settings": "Configuración",
-    "apps": "Plugins de páginas",
+    "apps": "Plugins de página",
     "people": "Personas",
     "noAccess": "Una página a la que no tienes acceso",
-    "notFound": "No se encontró la página"
+    "notFound": "Una página que no se encontró"
   },
   "developerBar": {
     "label": "Barra para desarrolladores",
@@ -16,7 +16,7 @@
     "workspace": "Espacio de trabajo",
     "page": "Página",
     "copy": "Copiar ID ({{id}})",
-    "hide": "Ocultar la barra para desarrolladores"
+    "hide": "Ocultar la barra de desarrollador"
   },
-  "closeSidebar": "Cerrar la barra lateral"
+  "closeSidebar": "Cerrar barra lateral"
 }

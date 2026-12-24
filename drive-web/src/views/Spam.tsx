@@ -1,6 +1,6 @@
-// What the person reported, as the original's spam: it shows here alone, goes
-// for good after thirty days, and comes back to where it was when it is no
-// spam after all.
+// What the person reported, their spam: it shows here alone, goes for good
+// after thirty days, and comes back to where it was when it is no spam after
+// all.
 import { useEffect, useState } from "react";
 import { api, type DriveFile } from "../api";
 import { eachItem, told } from "../files/each";
@@ -10,11 +10,13 @@ import { usePicking } from "../files/picking";
 import { ListEnd, usePages } from "../files/pages";
 import { fileEdits, keptFiles } from "../files/shown";
 import { t } from "../i18n";
+import { PickedCount } from "../files/SelectionBar";
 import { Icon } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
 import { Confirm } from "../share/parts";
 import { sharingApi } from "../share/sharingApi";
 import { DetailsButton } from "../shell/DetailsButton";
+import { offItems, ViewList, ViewTop } from "../shell/View";
 import { useDrive } from "../state";
 import "../share/share.css";
 
@@ -53,51 +55,54 @@ export function Spam() {
     { label: t("keep.deleteButton"), icon: "trash", onSelect: () => setDeleting(chosen) },
   ];
   return (
-    <div className="file-view spam" onClick={(event) => event.target === event.currentTarget && setSelected(new Set())}>
-      <div className="view-head">
-        <h1 className="view-title">{t("nav.spam")}</h1>
-        {/* As the original's spam: its details beside, and no layout to choose. */}
-        <div className="view-tools">
-          <DetailsButton />
+    <div className="file-view spam" onClick={(event) => offItems(event) && setSelected(new Set())}>
+      <ViewTop>
+        <div className="view-head">
+          <h1 className="view-title">{t("nav.spam")}</h1>
+          {/* Its details beside, and no layout to choose. */}
+          <div className="view-tools">
+            <DetailsButton />
+          </div>
         </div>
-      </div>
-      {picked.length > 0 && (
-        <div className="selection-bar" role="toolbar">
-          <button className="icon-button small" aria-label={t("selection.clear")} onClick={() => setSelected(new Set())}>
-            <Icon name="close" size={18} />
-          </button>
-          <span className="selection-count">{t("selection.count", { count: picked.length })}</span>
-          <button className="icon-button small" aria-label={t("spam.notSpam")} title={t("spam.notSpam")} onClick={() => void free(picked)}>
-            <Icon name="restore" size={18} />
-          </button>
-          <button className="icon-button small" aria-label={t("keep.deleteButton")} title={t("keep.deleteButton")} onClick={() => setDeleting(picked)}>
-            <Icon name="trash" size={18} />
-          </button>
-        </div>
-      )}
-      {files === null ? (
-        <div className="muted pad">{t("app.loading")}</div>
-      ) : files.length === 0 ? (
-        <div className="empty">
-          <div className="empty-art" aria-hidden />
-          <h2>{t("spam.emptyTitle")}</h2>
-          <p>{t("spam.emptyBody")}</p>
-        </div>
-      ) : (
-        <>
-          <div className="banner trash-banner">
-            <span className="grow">{t("spam.banner")}</span>
-            <button className="text-button" onClick={() => setDeleting("all")}>
-              {t("spam.empty")}
+        {picked.length > 0 && (
+          <div className="selection-bar" role="toolbar">
+            <PickedCount count={picked.length} onClear={() => setSelected(new Set())} />
+            <i className="selection-rule" />
+            <button className="icon-button small" aria-label={t("spam.notSpam")} title={t("spam.notSpam")} onClick={() => void free(picked)}>
+              <Icon name="restore" size={18} />
+            </button>
+            <i className="selection-rule" />
+            <button className="icon-button small" aria-label={t("keep.deleteButton")} title={t("keep.deleteButton")} onClick={() => setDeleting(picked)}>
+              <Icon name="trash" size={18} />
             </button>
           </div>
-          <FileTable
-            files={files} columns={["sharedBy", "sharedDate"]} layout={layout} selected={selected} onSelect={select} onOpen={() => undefined}
-            onMenu={(file, x, y) => setMenu({ items: items(selected.has(file.id) ? picked : [file]), x, y })} onAction={() => undefined} quiet
-          />
-          <ListEnd more={more} />
-        </>
-      )}
+        )}
+      </ViewTop>
+      <ViewList>
+        {files === null ? (
+          <div className="muted pad">{t("app.loading")}</div>
+        ) : files.length === 0 ? (
+          <div className="empty">
+            <div className="empty-art" aria-hidden />
+            <h2>{t("spam.emptyTitle")}</h2>
+            <p>{t("spam.emptyBody")}</p>
+          </div>
+        ) : (
+          <>
+            <div className="banner trash-banner">
+              <span className="grow">{t("spam.banner")}</span>
+              <button className="text-button" onClick={() => setDeleting("all")}>
+                {t("spam.empty")}
+              </button>
+            </div>
+            <FileTable
+              files={files} columns={["sharedBy", "sharedDate"]} layout={layout} selected={selected} onSelect={select} onOpen={() => undefined}
+              onMenu={(file, x, y) => setMenu({ items: items(selected.has(file.id) ? picked : [file]), x, y })} onAction={() => undefined} quiet
+            />
+            <ListEnd more={more} />
+          </>
+        )}
+      </ViewList>
       {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="item-menu" />}
       {deleting && (
         <Confirm title={t("keep.deleteTitle")} yes={t("keep.deleteButton")} onNo={() => setDeleting(null)} onYes={() => remove(deleting)}>

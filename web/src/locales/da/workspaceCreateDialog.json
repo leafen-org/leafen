@@ -1,10 +1,10 @@
 {
   "title": "Nyt arbejdsområde",
   "name": {
-    "label": "Arbejdsområdets navn",
-    "placeholder": "Acme Inc."
+    "label": "Arbejdsområdenavn",
+    "placeholder": "Studio ved åen"
   },
-  "startLabel": "Start fra",
+  "startLabel": "Start med",
   "options": {
     "blank": {
       "title": "Tomt arbejdsområde",
@@ -24,16 +24,16 @@
     }
   },
   "create": "Opret arbejdsområde",
-  "creating": "Opretter …",
+  "creating": "Opretter …",
   "restricted": "Din organisation tillader kun dens ejere og administratorer at oprette nye arbejdsområder med din e-mails domæne. Bed en administrator om at invitere dig til et arbejdsområde.",
   "join": {
-    "title": "Arbejdsområder, du kan tilmelde dig",
+    "title": "Arbejdsområder, du kan deltage i",
     "members_one": "{{count}} medlem",
     "members_other": "{{count}} medlemmer",
-    "join": "Tilmeld dig",
-    "joining": "Tilmelder …",
+    "join": "Deltag",
+    "joining": "Deltager …",
     "disabled": "Denne servers politik tillader ikke at føje medlemmer til arbejdsområder.",
-    "failed": "Kunne ikke tilmelde dig arbejdsområdet. Prøv igen.",
-    "loadFailed": "Kunne ikke indlæse de arbejdsområder, du kan tilmelde dig"
+    "failed": "Kunne ikke deltage i arbejdsområdet. Prøv igen.",
+    "loadFailed": "Kunne ikke indlæse de arbejdsområder, du kan deltage i"
   }
 }

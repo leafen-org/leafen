@@ -48,7 +48,7 @@ func formViewPickerProblem(workspaceID, viewID, query string, limit int) string 
 	if limit < 1 || limit > formViewPickerMaximumLimit {
 		return queryCountProblem("limit", formViewPickerMaximumLimit, strconv.Itoa(limit))
 	}
-	return firstNonempty(identifierFieldProblem("view", viewID, maxGraphIdentifierLength, false),
+	return firstNonempty(identifierFieldProblem("view", viewID, maxGraphBlockIdentifierLength, false),
 		textFieldProblem("q", query, databaseContainerPickerMaximumQuery, false), queryPathProblem)
 }
 
@@ -71,7 +71,7 @@ func readFormViewPicker(event *core.RequestEvent) error {
 		}
 		limit = parsed
 	}
-	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(viewID) > maxGraphIdentifierLength ||
+	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(viewID) > maxGraphBlockIdentifierLength ||
 		utf8.RuneCountInString(query) > databaseContainerPickerMaximumQuery || limit < 1 || limit > formViewPickerMaximumLimit {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the form search.",
 			formViewPickerProblem(workspaceID, viewID, query, limit)))

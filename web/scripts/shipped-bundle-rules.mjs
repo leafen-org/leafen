@@ -230,8 +230,10 @@ export function shippedStyleRules() {
           if (within.some((outer) => outer.startsWith("@media") && /hover:\s*(?:hover|none)/u.test(outer))) continue;
           failures.push(`${file.fileName}: ${prelude.slice(0, 120)} — a :hover outside @media (hover: hover)`);
         }
-        for (const match of css.replace(/var\(--window-vh,\s*1dvh\)/gu, "").matchAll(/[^;{}]*\dd?vh\b[^;{}]*/gu)) {
-          failures.push(`${file.fileName}: ${match[0].trim().slice(0, 120)} — a vh or dvh height outside the window unit (--window-vh, as postcss.config.mjs writes them)`);
+        // Parted first: looked for in the whole sheet at once, each place is gone over again from every letter before it.
+        for (const part of css.replace(/var\(--window-vh,\s*1dvh\)/gu, "").split(/[;{}]/u)) {
+          if (!/\dd?vh\b/u.test(part)) continue;
+          failures.push(`${file.fileName}: ${part.trim().slice(0, 120)} — a vh or dvh height outside the window unit (--window-vh, as postcss.config.mjs writes them)`);
         }
       }
       if (failures.length) this.error(`The shipped styles break the build's own rules:\n  ${failures.join("\n  ")}`);

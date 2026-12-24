@@ -11,9 +11,9 @@ import (
 var fileMessageKinds = map[string]bool{"": true, "file_share": true, "thread_broadcast": true, "bot_message": true}
 
 // emptiedGo takes away the messages that were a file someone deleted and
-// nothing else, as Slack's go with it: they would stand with no words. One
-// whose file the rules that keep files let go of stays, as the rule is of
-// files; a channel another server keeps has its own say.
+// nothing else, which go with it: they would stand with no words. One whose
+// file the rules that keep files let go of stays, as the rule is of files; a
+// channel another server keeps has its own say.
 func (w *web) emptiedGo(ctx context.Context, me caller, shares []store.FileShare) error {
 	if me.user.PK == 0 {
 		return nil

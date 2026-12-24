@@ -1,12 +1,13 @@
 // Every name a person goes by — their full one and the one they show —, so
-// they are found by either wherever a name is typed, as in Slack, whichever
-// of the two the screens show (quick.ts: shownName).
-// What their profiles say in the fields their organization shows in search
-// (users.list's profile.fields) finds them too, as Slack's "검색에 표시" does
-// — though it is no name of theirs to show.
+// they are found by either wherever a name is typed, whichever of the two the
+// screens show (quick.ts: shownName). What their profiles say in the fields
+// their organization shows in search (users.list's profile.fields) finds them
+// too ("검색에 표시") — though it is no name of theirs to show.
+import { asName } from "./words";
+
 const known = new Map<string, string[]>();
 const searched = new Map<string, string[]>();
-// Apps' bots: their username finds them, but is never shown beside their name, as in Slack's lists.
+// Apps' bots: their username finds them, but is never shown beside their name.
 const bots = new Set<string>();
 
 type Read = { id: string; name?: string; real_name?: string; is_bot?: boolean; profile?: { fields?: Record<string, { value?: string; alt?: string }> | null } };
@@ -26,7 +27,7 @@ export function keepNames(people: Read[]) {
 /** What finds a person besides their names, in lower case. */
 export const searchedWords = (id: string) => (searched.get(id) ?? []).map((word) => word.toLowerCase());
 
-const namesOf = (one: { id: string; name: string }) => [one.name, ...(known.get(one.id) ?? []).filter((name) => name !== one.name)];
+const namesOf = (one: { id: string; name: string }) => [asName(one.name), ...(known.get(one.id) ?? []).filter((name) => name !== one.name)];
 
 /** The name of theirs that isn't the one shown, "" when there is none. */
 export const otherName = (one: { id: string; name: string }) => (bots.has(one.id) ? "" : (namesOf(one)[1] ?? ""));
@@ -47,9 +48,9 @@ function nearly(name: string, typed: string): boolean {
   return name.slice(at + 1).startsWith(rest) || name.slice(at).startsWith(rest) || name.slice(at + 1).startsWith(typed.slice(at));
 }
 
-/** How well what is typed after "@" (in lower case) calls on a name, as Slack's list has it: 0 where each of its words
- * begins a word of one of the names, in any order; 1 where it is several words that are such a name but for one letter;
- * null where it calls on nobody — the list closes once that is everyone. */
+/** How well what is typed after "@" (in lower case) calls on a name: 0 where each of its words begins a word of one of
+ * the names, in any order; 1 where it is several words that are such a name but for one letter; null where it calls on
+ * nobody — the list closes once that is everyone. */
 export function callsOn(names: string[], typed: string): 0 | 1 | null {
   const asked = typed.split(/\s+/).filter(Boolean), all = names.map((name) => name.toLowerCase());
   if (all.some((name) => name.startsWith(typed) || asked.every((word) => name.split(/\s+/).some((one) => one.startsWith(word))))) return 0;

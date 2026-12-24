@@ -3,28 +3,28 @@
   "scenes": [
     {
       "title": "A Leafen megnyitja a Tailscale-t",
-      "caption": "A Leafen ezen a számítógépen a böngészőben nyitja meg a Tailscale bejelentkezését. Telefon használatához olvassa be a QR-kódot."
+      "caption": "A Leafen ennek a számítógépnek a böngészőjében nyitja meg a Tailscale bejelentkezését. Telefon használatához olvasd be a QR-kódot."
     },
     {
-      "title": "Olvassa be a telefonjával",
-      "caption": "A telefonja kamerája beolvassa a QR-kódot, majd koppintson a megjelenő login.tailscale.com hivatkozásra."
+      "title": "Olvasd be a telefonoddal",
+      "caption": "A telefonod kamerája beolvassa a QR-kódot, te pedig a megjelenő login.tailscale.com linkre koppintasz."
     },
     {
       "title": "Bejelentkezés a Tailscale-be",
-      "caption": "Jelentkezzen be egy fiókkal, például Google-, Microsoft-, GitHub- vagy Apple-fiókkal. Ha nincs ilyen, itt készíthet egyet."
+      "caption": "Jelentkezz be egy fiókkal, például Google-, Microsoft-, GitHub- vagy Apple-fiókkal. Ha nincs ilyened, itt létrehozhatsz egyet."
     },
     {
       "title": "A nyilvános cím engedélyezése",
-      "caption": "Ezután a Leafen megmutatja a nyilvános cím engedélyezéséhez szükséges lépést; böngészőben nyomja meg a „Tailscale megnyitása” gombot az oldal megnyitásához. Telefonon olvassa be az új QR-kódot."
+      "caption": "Ezután a Leafen megmutatja a nyilvános cím engedélyezéséhez szükséges lépést; böngészőben nyomd meg a „Tailscale megnyitása” gombot az oldal megnyitásához. Telefonon olvasd be az új QR-kódot."
     },
     {
       "title": "A HTTPS és a Funnel bekapcsolása",
-      "caption": "A HTTPS-tanúsítványokkal és a Funnellel bekapcsolva koppintson a kék gombra. A cím neve bekerül a nyilvános tanúsítványok naplóiba."
+      "caption": "Ha a HTTPS-tanúsítványok és a Funnel be van kapcsolva, koppints a kék gombra. A cím neve bekerül a nyilvános tanúsítványnaplókba."
     },
     {
-      "title": "Az Ön nyilvános címe",
-      "caption": "Néhány másodperc múlva a Leafen megjeleníti a nyilvános címet, amelyen a telefonok és az internetes ügynökök be tudnak lépni."
+      "title": "A nyilvános címed",
+      "caption": "Néhány másodperc múlva a Leafen megjeleníti a nyilvános címet, amelyen a telefonok és az internetes ügynökök bejutnak."
     }
   ],
-  "shows": "Mi következik a telefonján és a Tailscale-ben"
+  "shows": "Mi következik a telefonodon és a Tailscale-ben"
 }

@@ -18,23 +18,23 @@ import (
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
-// Signing people in to the services outside an app works with, as Slack's
-// external authentication: the app's manifest describes each service
+// Signing people in to the services outside an app works with (the Web API's
+// external authentication): the app's manifest describes each service
 // (external_auth_providers), whoever looks after the app gives its secret
-// there, and a person says yes on the service's own page; the token that
-// comes back is kept here (app_auth_exchange.go), and the app asks for it by
-// its ID (apps.auth.external.get). A step of the app's workflow is given the
-// ID of one: of the person who started it (END_USER), or the one someone who
-// looks after the app picked for the workflow (DEVELOPER).
+// there, and a person says yes on the service's own page; the token that comes
+// back is kept here (app_auth_exchange.go), and the app asks for it by its ID
+// (apps.auth.external.get). A step of the app's workflow is given the ID of
+// one: of the person who started it (END_USER), or the one someone who looks
+// after the app picked for the workflow (DEVELOPER).
 
 func (w *web) registerAppAuth(api *slackapi.API) {
-	api.Handle("apps.auth.external.clientSecret.add", changing(w.authSecretAdd))
-	api.Handle("apps.auth.external.start", changing(w.authStart))
-	api.Handle("apps.auth.external.list", reading(w.authList))
-	api.Handle("apps.auth.external.authMapping.update", changing(w.authPick))
-	api.Handle("apps.auth.external.get", changing(w.authGet))
-	api.Handle("apps.auth.external.delete", changing(w.authDelete))
-	api.Handle("workflows.triggers.connect", changing(w.authForWorkflow))
+	api.Handle(appsAuthExternalClientSecretAddMethod, changing(w.authSecretAdd))
+	api.Handle(appsAuthExternalStartMethod, changing(w.authStart))
+	api.Handle(appsAuthExternalListMethod, reading(w.authList))
+	api.Handle(appsAuthExternalAuthMappingUpdateMethod, changing(w.authPick))
+	api.Handle(appsAuthExternalGetMethod, changing(w.authGet))
+	api.Handle(appsAuthExternalDeleteMethod, changing(w.authDelete))
+	api.Handle(workflowsTriggersConnectMethod, changing(w.authForWorkflow))
 }
 
 // Whose token a step is given, as its workflow says it.
@@ -135,7 +135,7 @@ func (w *web) authStart(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"authorization_url": address}, nil
+	return slackapi.Answer(externalAuthStarted{AuthorizationURL: address}), nil
 }
 
 // authReturn is where a service sends people back to.
@@ -182,7 +182,7 @@ func (w *web) authList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if err != nil {
 		return nil, err
 	}
-	keys, services := []string{}, []map[string]any{}
+	keys, services := []string{}, []externalAuthProviderWire{}
 	for key := range manifest.External.OAuth2 {
 		keys = append(keys, key)
 	}
@@ -197,42 +197,39 @@ func (w *web) authList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		if err != nil {
 			return nil, err
 		}
-		ids, tokens := []string{}, []map[string]any{}
+		ids, tokens := []string{}, []externalTokenWire{}
 		for _, one := range mine {
 			ids = append(ids, one.ID)
-			tokens = append(tokens, map[string]any{"external_token_id": one.ID, "external_user_id": one.Account, "date_updated": one.UpdatedAt})
+			tokens = append(tokens, externalTokenWire{ExternalTokenID: one.ID, ExternalUserID: one.Account, DateUpdated: one.UpdatedAt})
 		}
 		options := manifest.External.OAuth2[key].Options
-		services = append(services, map[string]any{"provider_name": options.Name, "provider_key": key, "client_id": options.ClientID, "client_secret_exists": secret != "",
-			"valid_token_exists": len(mine) > 0, "external_token_ids": ids, "external_tokens": tokens})
+		services = append(services, externalAuthProviderWire{ProviderName: options.Name, ProviderKey: key, ClientID: options.ClientID, ClientSecretExists: secret != "",
+			ValidTokenExists: len(mine) > 0, ExternalTokenIDs: ids, ExternalTokens: tokens})
 	}
-	result := slackapi.Result{"authorizations": services}
+	answer := externalAuthList{Authorizations: services}
 	if !flag(call, "include_workflows") {
-		return result, nil
+		return slackapi.Answer(answer), nil
 	}
-	workflows := []map[string]any{}
+	answer.Workflows = []externalAuthWorkflowWire{}
 	for callback, workflow := range manifest.Workflows {
-		uses := []map[string]any{}
+		uses := []externalAuthUseWire{}
 		for _, key := range workflowAuths(manifest, workflow, ofDeveloper) {
-			one := map[string]any{"provider_key": key, "provider_name": manifest.External.OAuth2[key].Options.Name}
+			one := externalAuthUseWire{ProviderKey: key, ProviderName: manifest.External.OAuth2[key].Options.Name}
 			picked, err := me.data.PickedAuth(ctx, app.ID, callback, key)
 			if err != nil {
 				return nil, err
 			}
 			if kept, err := me.data.ExternalAuthByID(ctx, picked); err == nil && picked != "" {
-				one["selected_auth"] = map[string]any{"external_token_id": kept.ID, "external_user_id": kept.Account}
+				one.SelectedAuth = &externalAuthPickWire{ExternalTokenID: kept.ID, ExternalUserID: kept.Account}
 			}
 			uses = append(uses, one)
 		}
 		if len(uses) > 0 {
-			workflows = append(workflows, map[string]any{"workflow_id": functionID(app.ID, callback), "callback_id": callback, "providers": uses})
+			answer.Workflows = append(answer.Workflows, externalAuthWorkflowWire{WorkflowID: functionID(app.ID, callback), CallbackID: callback, Providers: uses})
 		}
 	}
-	slices.SortFunc(workflows, func(a, b map[string]any) int {
-		return strings.Compare(a["callback_id"].(string), b["callback_id"].(string))
-	})
-	result["workflows"] = workflows
-	return result, nil
+	slices.SortFunc(answer.Workflows, func(a, b externalAuthWorkflowWire) int { return strings.Compare(a.CallbackID, b.CallbackID) })
+	return slackapi.Answer(answer), nil
 }
 
 // sourceOf is whose token a step's input asks for, "" for none.
@@ -309,7 +306,7 @@ func (w *web) authGet(ctx context.Context, call *slackapi.Call) (slackapi.Result
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"external_token": kept.Access}, nil
+	return slackapi.Answer(externalTokenAnswer{ExternalToken: kept.Access}), nil
 }
 
 // authDelete lets go of tokens: one by its ID, as the app or as whose it is;
@@ -362,15 +359,15 @@ func (w *web) authDelete(ctx context.Context, call *slackapi.Call) (slackapi.Res
 
 // startsWith are the services an app's workflow needs its starter signed in
 // to, each with whether they are.
-func startsWith(ctx context.Context, me caller, one heardBy, workflow store.Workflow) ([]map[string]any, bool, error) {
-	needs, all := []map[string]any{}, true
+func startsWith(ctx context.Context, me caller, one heardBy, workflow store.Workflow) ([]workflowProviderWire, bool, error) {
+	needs, all := []workflowProviderWire{}, true
 	for _, key := range workflowAuths(one.manifest, one.manifest.Workflows[workflow.AppWorkflow], ofStarter) {
 		mine, err := me.data.ExternalAuths(ctx, one.app.ID, key, me.user.PK)
 		if err != nil {
 			return nil, false, err
 		}
 		all = all && len(mine) > 0
-		needs = append(needs, map[string]any{"provider_key": key, "provider_name": one.manifest.External.OAuth2[key].Options.Name, "connected": len(mine) > 0})
+		needs = append(needs, workflowProviderWire{ProviderKey: key, ProviderName: one.manifest.External.OAuth2[key].Options.Name, Connected: len(mine) > 0})
 	}
 	return needs, all, nil
 }
@@ -411,7 +408,7 @@ func (w *web) authForWorkflow(ctx context.Context, call *slackapi.Call) (slackap
 		return nil, err
 	}
 	if workflow.App == "" {
-		return slackapi.Result{"providers": []any{}}, nil
+		return slackapi.Answer(workflowProvidersAnswer{Providers: []workflowProviderWire{}}), nil
 	}
 	one, err := w.installedIn(ctx, store.Workspace{ID: workflow.Workspace, Org: workflow.Org}, workflow.App)
 	if err != nil {
@@ -423,16 +420,17 @@ func (w *web) authForWorkflow(ctx context.Context, call *slackapi.Call) (slackap
 	}
 	key := arg(call, "provider_key")
 	if key == "" {
-		return slackapi.Result{"app_name": one.manifest.Display.Name, "providers": needs}, nil
+		name := one.manifest.Display.Name
+		return slackapi.Answer(workflowProvidersAnswer{AppName: &name, Providers: needs}), nil
 	}
-	if !slices.ContainsFunc(needs, func(need map[string]any) bool { return need["provider_key"] == key }) {
+	if !slices.ContainsFunc(needs, func(need workflowProviderWire) bool { return need.ProviderKey == key }) {
 		return nil, slackapi.Refuse("provider_not_found")
 	}
 	address, err := w.sentTo(ctx, call, me, one.app.ID, key, one.manifest.External.OAuth2[key])
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"authorization_url": address}, nil
+	return slackapi.Answer(workflowAuthorizationAnswer{AuthorizationURL: address}), nil
 }
 
 // credential is the ID of the token a step of an app's is given: the one

@@ -1,8 +1,8 @@
-// Someone's contact a message shares, as Slack's: their photo, name and
-// organization in a card; over it, as it is pointed at, "메시지" — a direct
-// message with them — and "연락처 공유…", which shares it on. Their name
-// opens their profile. Someone this server doesn't know (of a third
-// organization) is shown by name alone, with nothing to press.
+// Someone's contact a message shares: their photo, name and organization in a
+// card; over it, as it is pointed at, "메시지" — a direct message with them —
+// and "연락처 공유…", which shares it on. Their name opens their profile.
+// Someone this server doesn't know (of a third organization) is shown by name
+// alone, with nothing to press.
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import type { SharedContact } from "./Message";

@@ -47,6 +47,9 @@ var keptWith = []keptTable{
 	// A label deleted meanwhile is gone from the file too.
 	{name: "file_labels", file: "t.file_id", where: "t.file_id IN (SELECT value FROM json_each(?))", back: labelThere},
 	{name: "file_label_values", file: "t.file_id", where: "t.file_id IN (SELECT value FROM json_each(?))", back: labelThere},
+	// Whom an app lets see its file, and who sent it.
+	{name: "place_viewers", file: "t.file_id", where: "t.file_id IN (SELECT value FROM json_each(?))"},
+	{name: "place_files", file: "t.file_id", where: "t.file_id IN (SELECT value FROM json_each(?))"},
 }
 
 const labelThere = "EXISTS (SELECT 1 FROM labels l WHERE l.id = json_extract(r.kept, '$.label_id'))"

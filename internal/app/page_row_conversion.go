@@ -226,6 +226,7 @@ func turnDatabaseRowIntoPage(app core.App, authority databaseRowPageAuthority, p
 	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_pages}}
 		SET [[data_source_id]] = '', [[parent_id]] = {:parentId}, [[updated]] = {:now}, [[title_spans]] = {:titleSpans},
+			` + pageLookDefaultsSQL + `,
 			[[position]] = (SELECT COALESCE(MAX([[sibling]].[[position]]), 0) + 1 FROM {{leafen_pages}} AS [[sibling]]
 				WHERE [[sibling]].[[workspace]] = {:workspaceId} AND [[sibling]].[[parent_id]] = {:parentId}
 					AND [[sibling]].[[data_source_id]] = '')
@@ -331,6 +332,9 @@ func (p *pocketBaseYgoPersistence) convertPageToDatabaseRow(
 				return contentGraphMutationPreparation{Operations: operations}, nil
 			},
 			BeforeApplyOperations: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc, _ []graphOperation) error {
+				if err := leaveLineComments(txApp, page.Page.GetString("parent_id"), request.PageID); err != nil {
+					return err
+				}
 				return turnPageIntoDatabaseRow(txApp, page, request)
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
@@ -369,7 +373,7 @@ func (p *pocketBaseYgoPersistence) convertPageToDatabaseRow(
 					return err
 				}
 				recheckCollaborationAccessAfterCommit(txApp)
-				return nil
+				return bringLineComments(txApp, "", record.Id)
 			},
 		})
 }
@@ -448,6 +452,9 @@ func retargetPageRecordKind(app core.App, workspaceID, recordID, storagePageID s
 	params := dbx.Params{
 		"workspaceId": workspaceID, "id": recordID, "storagePageId": storagePageID,
 		"fromKind": fromKind, "toKind": toKind, "fromLevel": databaseRowNotificationAllUpdates, "toLevel": pageNotificationAllComments, "fromImportant": databaseRowNotificationImportantUpdates,
+	}
+	if err := leavePageRules(app, []string{recordID}); err != nil {
+		return err
 	}
 	for _, statement := range []string{
 		`UPDATE {{leafen_file_references}} SET [[page_id]] = {:storagePageId}

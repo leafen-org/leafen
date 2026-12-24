@@ -7,8 +7,8 @@ import (
 )
 
 // Bookmark is a link or a file a channel keeps in a folder at its top, or
-// the folder itself (bookmark_folders.go), as Slack's: a person or an app's
-// Web API adds one, everyone sees it among the channel's.
+// the folder itself (bookmark_folders.go): a person or an app's Web API adds
+// one, everyone sees it among the channel's.
 type Bookmark struct {
 	ID, Title, Link, Emoji, Type string
 	// Parent is the folder it is in, Entity the file it is, by their IDs.

@@ -19,7 +19,7 @@ type leafenMCPNotionMigrationStatusOutput struct {
 	// import screen, where the move shows live, until the run is done, and
 	// then the moved content's top page; the top page apart while a run goes
 	// with content made already, a run again's from the start; and the run's
-	// "Migration report" page once written — each as the person opens it, in
+	// "Import report" page once written — each as the person opens it, in
 	// the desktop app a leafen: link to its window (person_links.go).
 	Link      string `json:"link,omitempty"`
 	PagesLink string `json:"pages_link,omitempty"`

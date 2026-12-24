@@ -461,13 +461,13 @@ export function createNativeTiptapController(
       options.chooseBlocks?.(ids);
       letGoOfText();
     },
-    /** A paste the page's title hands over: the blocks it put in, null when the body can't take it yet. */
-    pasteAtStart(blocks: readonly PastedBlock[]) {
+    /** A paste the page's title hands over: the blocks it put in, null when the body can't take it yet. Its Undo and Redo go on in the title (`titleStep`) once the body's own choice is restored. */
+    pasteAtStart(blocks: readonly PastedBlock[], titleStep: (forward: boolean) => void) {
       if (!canWrite()) return null;
       sync();
       try {
-        const { tr, blockIds } = pasteAtDocStart(editor.state, blocks);
-        editor.view.dispatch(tr);
+        const { tr, blockIds } = pasteAtDocStart(editor.state, blocks); owner?.withNext((forward) => queueMicrotask(() => titleStep(forward)));
+        editor.view.dispatch(tr); owner?.noteAfter({ caret: false, chosen: blockIds });
         return blockIds;
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;

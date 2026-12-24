@@ -5,17 +5,17 @@
   "route": {
     "trash": "Roskakori",
     "settings": "Asetukset",
-    "apps": "Sivusovellukset",
+    "apps": "Sivujen lisäosat",
     "people": "Henkilöt",
     "noAccess": "Sivu, johon sinulla ei ole käyttöoikeutta",
-    "notFound": "Sivua ei löytynyt"
+    "notFound": "Sivu, jota ei löytynyt"
   },
   "developerBar": {
     "label": "Kehittäjäpalkki",
     "user": "Käyttäjä",
     "workspace": "Työtila",
     "page": "Sivu",
-    "copy": "Kopioi tunnus ({{id}})",
+    "copy": "Kopioi ID ({{id}})",
     "hide": "Piilota kehittäjäpalkki"
   },
   "closeSidebar": "Sulje sivuvalikko"

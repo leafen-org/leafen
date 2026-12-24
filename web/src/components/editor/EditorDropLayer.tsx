@@ -26,7 +26,7 @@ import { focusEditable, keepTapCaret } from "./focus";
 import { caretBesideLine } from "./caretBesideLine";
 import { caretBesideMarginFrame, pressedFrameRoom, pressFrameRoom, shownEditorLines, type FrameRoomPress } from "./blockFramePress";
 import { caretToNewLine, pressedColumnRoom, pressColumnRoom, type ColumnRoomPress } from "./columnRoomPress";
-import { pageBodyFrame } from "./pageBodyFrame";
+import { headRoom, pageBodyFrame } from "./pageBodyFrame";
 import { emptyBodyPress, pageFirstLine, pressOffEmptyBody } from "./pageFirstLine";
 import { pageEndLine } from "./pageEndLine";
 import { OWN_PRESS } from "./nativeTiptapNodeViews";
@@ -298,16 +298,16 @@ export function EditorDropLayer({
   // puts the caret on the body's first line, in every frame (a full page and
   // both peeks, beside a title and a row's properties alike): at the
   // line's end, or at its start when pressed before the column's start; past
-  // a first block that has no line — a
-  // divider — at the start of the first line after it.
-  function focusFirstLine(point: Point) {
+  // a first block that has no line — a divider — at the start of the first
+  // line after it; at the start too where the space pressed says so (headRoom).
+  function focusFirstLine(point: Point, atStart = false) {
     if (adapter.readOnly || adapter.fixedBody) return false;
     const first = shownLines().sort((upper, lower) => upper.rect.top - lower.rect.top)[0];
     const blockId = first?.field.closest<HTMLElement>("[data-block-id]")?.dataset.blockId;
     if (!first || !blockId) return false;
     const before = getComputedStyle(first.field).direction === "rtl" ? point.x > first.rect.right : point.x < first.rect.left;
     const opening = rootRef.current?.querySelector<HTMLElement>("[data-block-id]")?.contains(first.field) ?? false;
-    return focusEditable(blockId, before || !opening ? "start" : "end");
+    return focusEditable(blockId, atStart || before || !opening ? "start" : "end");
   }
 
   const shownLines = () => shownEditorLines(rootRef.current);
@@ -396,7 +396,7 @@ export function EditorDropLayer({
       // A finger's caret put down here keeps its place through the browser's own tap (keepTapCaret); a table's and a column's room have their own.
       const placed = !adapter.readOnly && (typeof place === "object" ? "column" in place ? pressColumnRoom(adapter, place, up.pointerType === "touch")
         : pressFrameRoom(place, shownLines(), adapter.pageId, start.x)
-        : place === "below" ? focusPageEnd(up.pointerType === "touch") : place === "above" ? focusFirstLine(start)
+        : place === "below" ? focusPageEnd(up.pointerType === "touch") : place === "above" ? focusFirstLine(start, headRoom(target, up) === "start")
         : !onBlock && (focusLineBeside(start) || (up.pointerType !== "touch" && caretBesideMarginFrame(rootRef.current, start, adapter.pageId))));
       if (placed && up.pointerType !== "mouse") keepTapCaret();
     };
@@ -497,7 +497,7 @@ export function EditorDropLayer({
     // and its first block (2026-11-11: a peek's or a page's focus went to its
     // frame, and what was typed next went nowhere) and beside the head, its title,
     // properties and discussion (the caret went nowhere, where it should go to the first
-    // line, a peek open or not) — a full page's, a peek's and a row page's alike; a body with no line yet
+    // line, a peek open or not), and its own bare space (headRoom) — a full page's, a peek's and a row page's alike; a body with no line yet
     // takes none of these, only its own box (pressOffEmptyBody). An empty body's room that
     // starts its writing itself (`data-writes-from-room`, PagePeek and
     // DatabaseRowPage) keeps its press.
@@ -507,7 +507,7 @@ export function EditorDropLayer({
       // or it is still opening, and the press is the opened page's; or it is unseen.
       if (holdingTypingForAnotherPage() || pressedWhileOpening(event) || !shown()) return;
       const target = event.target as HTMLElement;
-      const margin = margins.includes(target), empty = emptyBodyPress(event);
+      const margin = margins.includes(target) || headRoom(target, event) !== null, empty = emptyBodyPress(event);
       if (event.button !== 0 || target.hasAttribute("data-writes-from-room") || (margin && pressOffEmptyBody(surface, event.clientX, event.clientY))
         || (target !== surface && !margin && !empty && !target.closest("[data-editor-tail]"))) return;
       const box = layer?.getBoundingClientRect();

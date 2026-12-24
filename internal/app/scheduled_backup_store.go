@@ -162,13 +162,20 @@ func (store folderBackupStore) Create(relative string) (io.WriteCloser, error) {
 type folderBackupWriter struct {
 	file   *os.File
 	target string
+	// failed is a write that did: what was written isn't the file, and
+	// doesn't take its name.
+	failed error
 }
 
-func (writer *folderBackupWriter) Write(data []byte) (int, error) { return writer.file.Write(data) }
+func (writer *folderBackupWriter) Write(data []byte) (int, error) {
+	written, err := writer.file.Write(data)
+	writer.failed = errors.Join(writer.failed, err)
+	return written, err
+}
 
 func (writer *folderBackupWriter) Close() error {
 	name := writer.file.Name()
-	if err := errors.Join(writer.file.Sync(), writer.file.Close()); err != nil {
+	if err := errors.Join(writer.failed, writer.file.Sync(), writer.file.Close()); err != nil {
 		_ = os.Remove(name)
 		return err
 	}
@@ -253,16 +260,6 @@ func scheduledBackupStoreWriteAll(store scheduledBackupStore, target string, con
 	}
 	_, writeErr := output.Write(content)
 	return errors.Join(writeErr, output.Close())
-}
-
-// scheduledBackupStoreReadAll reads a whole file from the store.
-func scheduledBackupStoreReadAll(store scheduledBackupStore, source string) ([]byte, error) {
-	input, err := store.Open(source)
-	if err != nil {
-		return nil, err
-	}
-	defer input.Close()
-	return io.ReadAll(input)
 }
 
 // scheduledBackupStoreExists is whether the store holds a path.

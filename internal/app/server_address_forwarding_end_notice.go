@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"strings"
 	"time"
@@ -45,7 +46,8 @@ func noticeForwardEnds(app core.App) {
 	chosen := chosenServerOrigin()
 	for index := range forwarding.Forwards {
 		forward := &forwarding.Forwards[index]
-		if sameAddress(forward.From, chosen) || forward.EndNoticed {
+		// Nor is anyone told to move to an address the server doesn't have now.
+		if sameAddress(forward.From, chosen) || forward.EndNoticed || !forwardStands(*forward) {
 			continue
 		}
 		until := time.UnixMilli(forward.Until)
@@ -79,16 +81,17 @@ func tellConnectionsToMove(app core.App, forward addressForward, stage string, n
 	rows := []struct {
 		Owner string `db:"owner"`
 		Name  string `db:"name"`
-		Agent bool   `db:"agent"`
+		// Agent is the ID of an agent's or a key's connection, "" for an integration's.
+		Agent string `db:"agent"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[owner_id]] AS [[owner]], [[client_name]] AS [[name]], 1 AS [[agent]] FROM {{leafen_mcp_connections}}
+		SELECT [[owner_id]] AS [[owner]], [[client_name]] AS [[name]], [[id]] AS [[agent]] FROM {{leafen_mcp_connections}}
 		WHERE [[reached_via]] = {:from} AND [[revoked_at]] = 0 AND ([[token_expires_at]] = 0 OR [[token_expires_at]] > {:now})
 		UNION ALL
-		SELECT [[owner_id]], [[client_name]], 0 FROM {{leafen_notion_oauth_grants}}
+		SELECT [[owner_id]], [[client_name]], '' FROM {{leafen_notion_oauth_grants}}
 		WHERE [[reached_via]] = {:from} AND [[status]] = 'active'
 		UNION ALL
-		SELECT [[creator_id]], [[name]], 0 FROM {{leafen_notion_personal_access_tokens}}
+		SELECT [[creator_id]], [[name]], '' FROM {{leafen_notion_personal_access_tokens}}
 		WHERE [[reached_via]] = {:from} AND [[status]] = 'active' AND [[revoked_at]] IS NULL AND [[expires_at]] > {:now}
 		ORDER BY 1, 2
 	`).Bind(dbx.Params{"from": from, "now": now.UnixMilli()}).All(&rows); err != nil {
@@ -97,7 +100,7 @@ func tellConnectionsToMove(app core.App, forward addressForward, stage string, n
 	}
 	type owner struct {
 		names []string
-		agent bool
+		agent string
 	}
 	owners := map[string]*owner{}
 	order := []string{}
@@ -107,23 +110,23 @@ func tellConnectionsToMove(app core.App, forward addressForward, stage string, n
 			order = append(order, row.Owner)
 		}
 		owners[row.Owner].names = append(owners[row.Owner].names, row.Name)
-		owners[row.Owner].agent = owners[row.Owner].agent || row.Agent
+		owners[row.Owner].agent = cmp.Or(owners[row.Owner].agent, row.Agent)
 	}
 	key := stage + ":" + appNoticeID(stage, from)
 	projections := []productNotificationProjection{}
 	for _, id := range order {
-		workspaceID, err := personNoticeWorkspace(app, id, "")
+		workspaceID, err := personNoticeInbox(app, id, "")
 		// dropped read: a notice only; unread, that person's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
 		target := "/settings?section=integrations"
-		if owners[id].agent {
-			target = "/settings?section=agents"
+		if owners[id].agent != "" {
+			target = agentsTargetIn(workspaceID, owners[id].agent)
 		}
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID(stage, from, id), EventID: appNoticeID(stage+"-event", from),
-			WorkspaceID: workspaceID, UserID: id, ActivityKey: key, Kind: "system",
+			WorkspaceID: workspaceID, UserID: id, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
 			PageID: agentNoticePagePrefix + "move", Title: strings.TrimRight(forward.To, "/"),
 			Preview: strings.Join(owners[id].names, ", "), Target: target, OccurredAt: now.UnixMilli(),
 		})

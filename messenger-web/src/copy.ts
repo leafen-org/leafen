@@ -5,17 +5,18 @@
 import { useRef, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 
+import { sayAloud } from "./act";
 import { callMethod } from "./api";
 import { whyWords } from "./FailedLine";
 import type { Words } from "./words";
 
-/** Copying words, saying it went; and a message's link (chat.getPermalink), copied the same way. */
+/** Copying words, saying it went; and a message's link (chat.getPermalink), which a screen reader alone is told of. */
 export function copiers(t: Words, say: (text: string) => void, sayFailed: (text: string) => void) {
   const copyAndSay = (text: string, said: string) => void copyText(text).then((copied) => copied && say(said));
   const copyMessageLink = async (channel: string, ts: string) => {
     const answer = await callMethod("chat.getPermalink", { channel, message_ts: ts });
     if (!answer.ok) sayFailed(whyWords(t, answer.error));
-    else if (await copyText(answer.permalink)) say(t("linkCopied"));
+    else if (await copyText(answer.permalink)) sayAloud(t("linkCopied"));
   };
   return { copyAndSay, copyMessageLink };
 }

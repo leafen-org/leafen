@@ -3,7 +3,7 @@ package app
 import (
 	"database/sql"
 	"encoding/json"
-	"errors"
+	"slices"
 	"strings"
 )
 
@@ -143,24 +143,21 @@ func workspaceImportArchiveBlockOperation(db *sql.DB, mode, sourceID, pageID, en
 		if value.ParentID != nil {
 			parentID = *value.ParentID
 		}
-		var predecessor string
-		err := db.QueryRow(`
-			SELECT source_id FROM entities INDEXED BY entities_block_order
-			WHERE kind = ? AND page_id = ? AND parent_id = ?
-				AND (position < ? OR (position = ? AND source_id < ?))
-			ORDER BY position DESC, source_id DESC LIMIT 1
-		`, workspaceExportItemBlock, value.PageID, parentID, value.Position, value.Position, value.ID).Scan(&predecessor)
-		if errors.Is(err, sql.ErrNoRows) {
-			start = true
-		} else if err != nil {
-			return workspaceImportStagedItem{}, workspaceImportStorageError(err)
-		} else {
-			mapped, err := workspaceImportArchiveReference(db, predecessor, workspaceExportItemBlock)
+		before, err := workspaceImportArchiveBlockBefore(db, workspaceExportItemBlock, mode,
+			workspaceImportArchiveBlockPlace{HostID: value.PageID, ParentID: parentID, Position: value.Position, SourceID: value.ID})
+		if err != nil {
+			return workspaceImportStagedItem{}, err
+		}
+		if start = before == ""; !start {
+			mapped, err := workspaceImportArchiveReference(db, before, workspaceExportItemBlock)
 			if err != nil {
 				return workspaceImportStagedItem{}, err
 			}
 			afterID = &mapped
 		}
+	}
+	if value.Content, err = workspaceImportArchiveShownView(db, value.Type, value.ID, value.Content); err != nil {
+		return workspaceImportStagedItem{}, err
 	}
 	content, err := rewriteWorkspaceImportArchiveJSON(db, value.Content)
 	if err != nil {
@@ -177,7 +174,7 @@ func workspaceImportArchiveBlockOperation(db *sql.DB, mode, sourceID, pageID, en
 	// databases hold, on pages sorted after its own; it comes in with its own
 	// first, and with the others once every database holding a source has.
 	if mode == "root_source" {
-		if content, err = workspaceImportArchiveWithoutLinkedMembers(content); err != nil {
+		if content, err = workspaceImportArchiveWithoutLinkedMembers(db, value.ID, value.Content, content); err != nil {
 			return workspaceImportStagedItem{}, err
 		}
 	}
@@ -204,17 +201,40 @@ func workspaceImportArchiveBlockOperation(db *sql.DB, mode, sourceID, pageID, en
 	}, nil
 }
 
-// workspaceImportArchiveWithoutLinkedMembers is a database block's content
-// without the sources it shows from other databases.
-func workspaceImportArchiveWithoutLinkedMembers(content json.RawMessage) (json.RawMessage, error) {
-	fields := map[string]json.RawMessage{}
+// workspaceImportArchiveWithoutLinkedMembers is a database block's content,
+// archived as given, without the sources it shows from other databases: one
+// showing a view of theirs, which comes in with them, shows its own source's
+// first view until it does.
+func workspaceImportArchiveWithoutLinkedMembers(db *sql.DB, blockID string, archived, content json.RawMessage) (json.RawMessage, error) {
+	database, err := parseDatabaseContainerBlockContent(archived)
+	if err != nil {
+		return nil, workspaceImportInputError()
+	}
+	if len(database.LinkedMembers) == 0 {
+		return content, nil
+	}
+	fields := map[string]any{}
 	if json.Unmarshal(content, &fields) != nil {
 		return nil, workspaceImportInputError()
 	}
-	if _, linked := fields["linkedMembers"]; !linked {
-		return content, nil
-	}
 	delete(fields, "linkedMembers")
+	linked, err := workspaceImportArchiveViewIDs(db, workspaceImportArchiveViewContainer+` = ?`, blockID)
+	if err != nil {
+		return nil, err
+	}
+	if slices.Contains(linked, database.ViewID) {
+		own, err := workspaceImportArchiveViewIDs(db,
+			`json_extract(value_json, '$.dataSourceId') = ? AND `+workspaceImportArchiveViewContainer+` = ''`, database.DataSourceID)
+		if err != nil {
+			return nil, err
+		}
+		delete(fields, "viewId")
+		if len(own) > 0 {
+			if fields["viewId"], err = workspaceImportArchiveReference(db, own[0], workspaceExportItemView); err != nil {
+				return nil, err
+			}
+		}
+	}
 	encoded, err := json.Marshal(fields)
 	if err != nil {
 		return nil, workspaceImportInputError()
@@ -264,14 +284,14 @@ func workspaceImportArchivePresentationIcon(
 }
 
 // workspaceImportArchiveRowHostPage is the imported page that holds the
-// database of an archived database page, or the database page holding it,
+// database of an archived database page or template, or the database page holding it,
 // up to a page however deep; a cycle ends as an input error.
 func workspaceImportArchiveRowHostPage(db *sql.DB, rowSourceID string) (string, error) {
 	hostSourceID := rowSourceID
 	for seen := map[string]bool{}; !seen[hostSourceID]; {
 		seen[hostSourceID] = true
-		if err := db.QueryRow(`SELECT page_id FROM entities WHERE kind = ? AND source_id = ?`, // dropped read: a read of the archive's own file: one that fails is the archive's, refused as its input
-			workspaceExportItemRow, hostSourceID).Scan(&hostSourceID); err != nil {
+		if err := db.QueryRow(`SELECT page_id FROM entities WHERE kind IN (?, ?) AND source_id = ?`, // dropped read: a read of the archive's own file: one that fails is the archive's, refused as its input
+			workspaceExportItemRow, workspaceExportItemTemplate, hostSourceID).Scan(&hostSourceID); err != nil {
 			return "", workspaceImportInputError()
 		}
 		if page, err := workspaceImportArchiveReference(db, hostSourceID, workspaceExportItemPage); err == nil { // dropped read: a read of the archive's own file: one that fails is the archive's, read as no page there

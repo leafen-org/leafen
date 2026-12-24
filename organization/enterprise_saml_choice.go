@@ -20,18 +20,22 @@ import (
 // app's verifier, and for a completion waiting on its person's choice the way
 // chosen, with the account the browser has just signed in to for "log in to
 // that account" and the new account's password no one knows, hashed before
-// the transaction, for "make a new account".
+// the transaction, for "make a new account"; and, at the account's sign-in
+// limit, whether its person chose to end the least recently used sign-in for
+// this one, as with a provider's completion code.
 type samlExchangeAsk struct {
 	Code, Verifier, Choice string
 	SignedIn               *core.Record
 	Unknown                *leafen.PreparedPassword
+	ReplaceOldest          bool
 }
 
 // samlExchangeAskOf reads the exchange's request, or answers its refusal
 // (answered): a way that isn't one, or "log in to that account" without the
 // browser's sign-in to it — a connection's key never makes the choice.
 func samlExchangeAskOf(event *core.RequestEvent, input leafen.SAMLExchangeInput) (ask samlExchangeAsk, answered bool, err error) {
-	ask = samlExchangeAsk{Code: strings.TrimSpace(input.Code), Verifier: strings.TrimSpace(input.Verifier), Choice: strings.TrimSpace(input.Choice)}
+	ask = samlExchangeAsk{Code: strings.TrimSpace(input.Code), Verifier: strings.TrimSpace(input.Verifier), Choice: strings.TrimSpace(input.Choice),
+		ReplaceOldest: input.ReplaceOldestSession}
 	switch ask.Choice {
 	case "":
 	case leafen.AuthProviderChoiceAccount:
@@ -43,11 +47,12 @@ func samlExchangeAskOf(event *core.RequestEvent, input leafen.SAMLExchangeInput)
 	case leafen.AuthProviderChoiceNewAccount:
 		password, err := leafen.UnknownPassword(event.App, "lsp_")
 		if err != nil {
-			return ask, true, samlAPIError(event, err, "exchange-new-account")
+			return ask, true, samlSignInRefused(event, samlSignInAsked{}, err, "exchange-new-account")
 		}
 		ask.Unknown = &password
 	default:
-		return ask, true, leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, "Check choice: account or new.")
+		return ask, true, leafen.RecordRejectedAuthAttempt(event, "", "", leafen.AuthAuditMethodSAMLSignin, leafen.AuthAuditPhaseVerify,
+			http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, "Check choice: account or new.")
 	}
 	return ask, false, nil
 }

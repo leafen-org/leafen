@@ -1,28 +1,29 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useContext, useState, type ReactNode } from "react";
 import type { GraphView, GraphViewType } from "@/contentGraph";
 import { AddCircleFillIcon, CheckIcon, DotsHorizontal, SquareOnSquarePlusIcon } from "@/icons/leafen";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "../shell/PhoneSheet";
+import { DatabaseDataSourcesContext, sourceGoesBeside } from "./databaseDataSourcesContext";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { ViewIcon, ViewTypeIcon, viewDisplayName } from "./databaseViewShared";
 import { useViewTabDisplay, VIEW_TAB_DISPLAYS } from "./databaseViewTabDisplay";
-import { DatabaseAddViewChoices, type DatabaseViewAction } from "./DatabaseTabMenus";
+import { DatabaseAddViewChoices, viewActionsInOrder, type DatabaseViewAction } from "./DatabaseTabMenus";
 import type { ViewListLead } from "./DatabaseViewList";
 import styles from "./DatabaseViewPhoneSheets.module.css";
 import tabStyles from "./DatabaseViewTabs.module.css";
 
-/** Actions in white groups, a new group at each one that starts one. */
+/** Actions in white groups, in the menus' order. */
 function ActionGroups({ actions }: { actions: DatabaseViewAction[] }) {
   const groups: DatabaseViewAction[][] = [];
-  for (const action of actions) {
+  for (const action of viewActionsInOrder(actions)) {
     if (!groups.length || action.grouped) groups.push([action]);
     else groups[groups.length - 1].push(action);
   }
   return <>{groups.map((group) => (
     <PhoneSheetGroup key={group[0].id}>
       {group.map((action) => (
-        <PhoneSheetRow key={action.id} icon={action.icon} label={action.label} value={action.meta} more={Boolean(action.next)}
+        <PhoneSheetRow key={action.id} icon={action.icon} label={action.label} value={action.meta} description={action.note} more={Boolean(action.next)}
           danger={action.danger} disabled={action.disabled} onPress={action.act} data={{ "data-view-action": action.id }} />
       ))}
     </PhoneSheetGroup>
@@ -30,10 +31,10 @@ function ActionGroups({ actions }: { actions: DatabaseViewAction[] }) {
 }
 
 /**
- * The "⌄" beside a database's title on a phone: [새 보기 추가, 보기 링크 복사, 보기
- * 복제] [데이터베이스 보기, 제목 편집, 아이콘 편집, 레이아웃 편집] [제목 숨기기], and "완료".
+ * The "⌄" beside a database's title on a phone: [보기 링크 복사] [데이터베이스 보기]
+ * [레이아웃 편집, 제목 숨기기, 아이콘 편집, 제목 편집] [보기 복제, 새 보기 추가], and "완료".
  */
-function PhoneDatabaseActionsSheet({ actions, onClose }: { actions: DatabaseViewAction[]; onClose(): void }) {
+export function PhoneDatabaseActionsSheet({ actions, onClose }: { actions: DatabaseViewAction[]; onClose(): void }) {
   const labels = databaseViewLabels();
   return (
     <PhoneSheet size="half" title={labels.dataSourceActions} onClose={onClose} action={{ label: labels.sheetDone, onPress: onClose }}
@@ -49,9 +50,7 @@ function PhoneDatabaseActionsSheet({ actions, onClose }: { actions: DatabaseView
  */
 function PhoneViewOptionsSheet({ actions, onClose }: { actions: DatabaseViewAction[]; onClose(): void }) {
   const labels = databaseViewLabels();
-  // A row left out that started a group hands its start to the next row.
-  const shown = actions.flatMap((action, index) => action.id === "sidebar" ? []
-    : actions[index - 1]?.id === "sidebar" && actions[index - 1]!.grouped ? [{ ...action, grouped: true }] : [action]);
+  const shown = actions.filter((action) => action.id !== "sidebar");
   return (
     <PhoneSheet title={labels.viewOptions} onClose={onClose} tone="views" data={{ "data-phone-view-options": "" }}>
       <ActionGroups actions={shown.map((action) => action.id === "delete" ? { ...action, danger: true } : action)} />
@@ -66,10 +65,10 @@ function PhoneViewOptionsSheet({ actions, onClose }: { actions: DatabaseViewActi
  * flat rows across it and no "새 데이터 소스", its "완료" closing it with the list
  * under it.
  */
-function PhoneAddViewSheet({ types, screen, onCreate, onAddSource, onClose }: {
+export function PhoneAddViewSheet({ types, screen, onCreate, onAddSource, onClose }: {
   types: readonly GraphViewType[]; screen?: boolean; onCreate(type: GraphViewType): void; onAddSource?(): void; onClose(): void;
 }) {
-  const labels = databaseViewLabels();
+  const labels = databaseViewLabels(), beside = sourceGoesBeside(useContext(DatabaseDataSourcesContext), "own");
   return (
     <PhoneSheet title={labels.addNewView} size={screen ? "screen" : "full"} onClose={onClose} action={{ label: labels.sheetDone, onPress: onClose }}
       data={{ "data-phone-add-view": "", "data-from-views": screen ? "true" : undefined }} bodyClassName={screen ? styles.addViewScreen : undefined}>
@@ -81,7 +80,8 @@ function PhoneAddViewSheet({ types, screen, onCreate, onAddSource, onClose }: {
       </PhoneSheetGroup>
       {onAddSource && !screen ? (
         <PhoneSheetGroup>
-          <PhoneSheetRow icon={<SquareOnSquarePlusIcon size="regular" />} label={labels.newDataSource} more={false} onPress={onAddSource} data={{ "data-phone-add-source": "" }} />
+          <PhoneSheetRow icon={<SquareOnSquarePlusIcon size="regular" />} label={labels.newDataSource} description={beside?.words} more={false}
+            disabled={beside?.room === false} onPress={onAddSource} data={{ "data-phone-add-source": "" }} />
         </PhoneSheetGroup>
       ) : null}
     </PhoneSheet>
@@ -160,7 +160,7 @@ export function PhoneViewListSheet({ views, activeId, lead, onSelect, onActions,
   onAddSource?(): void;
   onClose(): void;
 }) {
-  const labels = databaseViewLabels();
+  const labels = databaseViewLabels(), beside = sourceGoesBeside(useContext(DatabaseDataSourcesContext), "own");
   const row = (view: GraphView): ReactNode => {
     const name = viewDisplayName(view);
     return (
@@ -186,7 +186,7 @@ export function PhoneViewListSheet({ views, activeId, lead, onSelect, onActions,
               description={labels.newViewKinds} more={false} disabled={addDisabled} onPress={onNewView} data={{ "data-phone-new-view": "" }} />
           ) : null}
           {onAddSource ? (
-            <PhoneSheetRow icon={<SquareOnSquarePlusIcon size="regular" />} label={labels.newDataSource} more={false} disabled={addDisabled}
+            <PhoneSheetRow icon={<SquareOnSquarePlusIcon size="regular" />} label={labels.newDataSource} description={beside?.words} more={false} disabled={addDisabled || beside?.room === false}
               onPress={onAddSource} data={{ "data-phone-add-source": "" }} />
           ) : null}
         </PhoneSheetGroup>

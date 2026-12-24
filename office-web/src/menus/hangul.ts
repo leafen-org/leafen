@@ -1,8 +1,8 @@
-// Hangul files' menu bar: Google Docs' menus, in its order, each line
-// running the command of rhwp-studio's that does it (the place of each of the
-// studio's commands is docs' Hangul editor table); the studio's commands the
-// original has no line for are found by the menus' search, by the studio's
-// names (hangul-command-coverage.json).
+// Hangul files' menu bar: a document's menus, each line running the command of
+// rhwp-studio's that does it (the place of each of the studio's commands is
+// docs' Hangul editor table); the studio's commands they have no line for are
+// found by the menus' search, by the studio's names
+// (hangul-command-coverage.json).
 import { accessibilityLine } from "./accessibilitySettings";
 import { dashboardLine, editLines, emojiLine, fileMenu, helpMenuOf, voiceLine } from "./common";
 import { named, under, type Do, type Here, type Line, type Menu, type Picture } from "./types";
@@ -30,7 +30,7 @@ const paragraph = (name: "spacingBefore" | "spacingAfter" | "keepWithNext" | "ke
 const keeping = (name: "keepWithNext" | "keepLines" | "widowOrphan" | "pageBreakBefore") => (here: Here) => Boolean(viewOf(here).para?.[name]);
 const spaced = (name: "spacingBefore" | "spacingAfter") => (here: Here) => Boolean(viewOf(here).para?.[name]);
 
-/** Line and paragraph spacing, as the original's. */
+/** Line and paragraph spacing. */
 export const spacingLines = (korean: boolean): Line[] => {
   const own = studioLines(korean);
   return [
@@ -69,17 +69,17 @@ const headerFooter = (part: "isHeader" | "isFooter", edit: string, korean: boole
   studioLines(korean)(edit),
 ];
 
-/** A style's list, as the original's: applied by its name, or made to look as the text where the caret is. */
+/** A style's list: applied by its name, or made to look as the text where the caret is. */
 const styleSub = (id: number, name: string): Line[] => [
   { label: "style.apply", textAt: () => t("style.applyNamed", { name }), do: (doing) => doing.run("format:apply-style", { styleId: id }), off: greyed("format:apply-style") },
   { label: "style.update", textAt: () => t("style.updateNamed", { name }), do: (doing) => doing.run("ext:leafen-style-update", { styleId: id }) },
 ];
-/** The document's paragraph styles, as the studio's own style list has them, each with the original's list. */
+/** The document's paragraph styles, as the studio's own style list has them, each with its list. */
 export const styleLines = (here: Here): Line[] => (viewOf(here).styles ?? []).map(({ id, name }) => ({
   label: "menu.item", text: name, do: (doing) => doing.run("format:apply-style", { styleId: id }), on: () => viewOf(here).styleId === id,
   off: greyed("format:apply-style"), sub: styleSub(id, name),
 }));
-/** Format › Page orientation, as the original's window: the whole document's pages one way or the other. */
+/** Format › Page orientation, a window: the whole document's pages one way or the other. */
 const orientation: Do = (doing) => doing.ask({
   title: "format.orientation",
   fields: [{
@@ -89,7 +89,7 @@ const orientation: Do = (doing) => doing.ask({
   press: "ask.ok",
   then: ({ way }) => doing.run("ext:leafen-orientation", { landscape: way === "landscape" }),
 });
-/** Tools › Word count, as the original's window. */
+/** The window of Tools › Word count. */
 const wordCount: Do = async (doing) => {
   const counted = (await doing.run("ext:leafen-count")) as Record<string, number> | undefined;
   if (!counted) return;
@@ -107,8 +107,8 @@ export function hangulMenus({ korean, hwpx }: { korean: boolean; hwpx: boolean }
     fileMenu({
       blank: "kind.hwp",
       formats: [
-        // The file's own format is the drive's file itself, as Word's own; the other, as the studio writes it, at once as
-        // the original downloads (the studio's own Save As in a format asks a name and a password first: the menus' search finds it).
+        // The file's own format is the drive's file itself, as Word's own; the other, as the studio writes it, at once (the studio's
+        // own Save As in a format asks a name and a password first: the menus' search finds it).
         hwpx ? { label: "format.hwp", do: (doing) => doing.keep("hwp", {}, "hwp") } : { label: "format.hwp", do: ({ page }) => page.download() },
         hwpx ? { label: "format.hwpx", do: ({ page }) => page.download() } : { label: "format.hwpx", do: (doing) => doing.keep("hwpx", {}, "hwpx") },
         studio("format.doc", "file:export-doc"),
@@ -141,7 +141,7 @@ export function hangulMenus({ korean, hwpx }: { korean: boolean; hwpx: boolean }
         "line",
         // The studio has no command for its rulers: the page shows or hides them in its frame (useHangulMenus.tsx).
         { label: "view.ruler", on: (here) => viewOf(here).ruler !== false, do: (doing) => doing.run("ext:leafen-ruler", { shown: viewOf(doing.here?.() ?? nowhere).ruler === false }) },
-        // The original's one line, as the studio's two marks.
+        // One line for the studio's two marks.
         under("view.marks", [own("view:ctrl-mark", undefined, { on: ticked("view:ctrl-mark") }), own("view:para-mark", undefined, { on: ticked("view:para-mark") })]),
         "line",
         { label: "view.fullScreen", do: ({ page }) => page.fullScreen() },
@@ -159,7 +159,7 @@ export function hangulMenus({ korean, hwpx }: { korean: boolean; hwpx: boolean }
         studio("insert.link", "insert:hyperlink"),
         under("insert.drawing", [own("insert:shape"), studio("insert.textBox", "insert:textbox")]),
         under("insert.symbols", [
-          { label: "insert.emoji", sub: [emojiLine((text) => (doing) => doing.run("ext:leafen-paste", { text }))] },
+          emojiLine,
           studio("insert.symbol", "insert:symbols"),
         ]),
         studio("insert.equation", "insert:equation"),
@@ -268,7 +268,8 @@ const listLines: Line[] = [
   { label: "format.noList", off: (here) => !here.bullets && !here.numbering, do: (doing) => doing.run(doing.here?.().bullets ? "format:toggle-bullet" : "format:toggle-numbering") },
 ];
 
-/** Format › Table, where the caret is in one: the original's lines, then the studio's own for a table. */
+/** Format › Table, where the caret is in one: a document's lines, then the studio's own for a
+   table. */
 function tableLines(korean: boolean): Line[] {
   const own = studioLines(korean);
   return [

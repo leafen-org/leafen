@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Uusi tietokanta",
-  "sourcesAnd": " ja ",
   "sourcesMore_one": "{{names}} ja {{count}} muu",
   "sourcesMore_other": "{{names}} ja {{count}} muuta",
   "dashboardTitle": "Uusi koontinäyttö"

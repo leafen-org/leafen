@@ -8,7 +8,6 @@
   "moreProperties_many": "{{count}} dalších vlastností",
   "moreProperties_other": "{{count}} dalších vlastností",
   "newPropertyType": "Nový typ vlastnosti",
-  "noPropertyTypesFound": "Nenalezeny žádné typy vlastností",
   "properties": "Vlastnosti",
   "searchPropertyTypes": "Hledat typy vlastností",
   "propertyOptions": "Možnosti vlastnosti {{name}}",

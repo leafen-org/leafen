@@ -1,11 +1,11 @@
 {
-  "partial": "Nogle dokumenter her søges der kun delvist i",
+  "partial": "Nogle af dokumenterne her gennemsøges kun delvist",
   "searchPlaceholder": "Søg i {{workspace}} …",
   "scope": {
     "label": "Alle arbejdsområder",
     "tip": "Søg i alle de arbejdsområder, du er medlem af",
     "narrowed": "Et filter begrænser denne søgning til dette arbejdsområde",
-    "placeholder": "Søg i alle arbejdsområder ..."
+    "placeholder": "Søg i alle arbejdsområder …"
   },
   "quickFind": "Søg i Leafen",
   "closeSearch": "Luk søgning",
@@ -16,16 +16,16 @@
     "favorites": "Favoritter",
     "results": "Resultater"
   },
-  "searchingDetail": "Søger ...",
-  "searchingPageContent": "Søger i sideindhold ...",
-  "indexBacklog": "Nogle seneste ændringer er stadig ved at blive indekseret og vises muligvis ikke endnu.",
-  "noPagesFound": "Der blev ikke fundet nogen sider",
+  "searchingDetail": "Søger …",
+  "searchingPageContent": "Søger i sideindhold …",
+  "indexBacklog": "Nogle nye ændringer er stadig ved at blive indekseret og vises måske ikke endnu.",
+  "noPagesFound": "Ingen sider fundet",
   "contentState": {
     "label": "Indhold",
-    "active": "Alle sider (eksklusive arkiverede)",
+    "active": "Alle sider (ikke arkiverede)",
     "archived": "Kun arkiverede sider",
-    "all": "Alle sider (inklusive arkiverede)",
-    "verified": "Kun bekræftede sider"
+    "all": "Alle sider (inkl. arkiverede)",
+    "verified": "Kun verificerede sider"
   },
   "filters": {
     "label": "Søgefiltre",
@@ -37,11 +37,11 @@
     "sort": "Sortér",
     "count": "{{label}} · {{count}}",
     "me": "Mig",
-    "searchPeople": "Søg efter personer",
+    "searchPeople": "Søg i personer",
     "searchPages": "Søg i sider",
     "show": "Vis filtre",
     "hide": "Skjul filtre",
-    "add": "Filtrer",
+    "add": "Filtrér",
     "inEmpty": "I",
     "searchTeamspaces": "Søg i teamområder",
     "remove": "Fjern",
@@ -53,8 +53,8 @@
   },
   "date": {
     "today": "I dag",
-    "week": "De seneste 7 dage",
-    "month": "De seneste 30 dage",
+    "week": "Seneste 7 dage",
+    "month": "Seneste 30 dage",
     "reset": "Nulstil",
     "fields": {
       "created": "Oprettet",
@@ -62,7 +62,7 @@
     }
   },
   "sort": {
-    "best": "Bedste matches",
+    "best": "Bedste match",
     "edited_desc": "Sidst redigeret: Nyeste først",
     "edited_asc": "Sidst redigeret: Ældste først",
     "created_desc": "Oprettet: Nyeste først",
@@ -70,21 +70,21 @@
   },
   "databaseBadge": "Database",
   "templateBadge": "Skabelon",
-  "currentPage": "Nuværende side",
+  "currentPage": "Denne side",
   "resultsHead": "Søgeresultater",
   "resultsCount": "Søgeresultater ({{count}})",
-  "resultsCountMore": "Søgeresultater (over {{count}})",
+  "resultsCountMore": "Søgeresultater ({{count}}+)",
   "editedAt": "Redigeret {{time}}",
   "editedTime": {
     "now": "lige nu",
-    "minutes": "for {{minutes}} minutter siden",
-    "hours": "for {{hours}} timer siden",
-    "days": "for {{days}} dage siden"
+    "minutes": "{{minutes}} min. siden",
+    "hours": "{{hours}} t. siden",
+    "days": "{{days}} d. siden"
   },
   "highlights": {
-    "label": "Højdepunkter",
-    "show": "Vis fremhævningsvinduet",
-    "hide": "Skjul fremhævningsvinduet",
+    "label": "Fremhævninger",
+    "show": "Vis fremhævningspanel",
+    "hide": "Skjul fremhævningspanel",
     "copyLink": "Kopiér link",
     "copiedLink": "Link kopieret",
     "open": "Åbn"
@@ -92,17 +92,17 @@
   "footer": {
     "openInNewTab": "Åbn i ny fane",
     "commandSearch": "Kommandosøgning",
-    "commandSearchEdit": "Klik for at redigere genvej",
+    "commandSearchEdit": "Klik for at redigere genvejen",
     "commandSearchTipHeader": "Brug søgning overalt",
     "commandSearchTip": "Søg når som helst, også når Leafen er minimeret: tryk på {{shortcut}}, eller klik på <icon></icon> i menulinjen."
   },
   "settings": {
     "label": "Søgeindstillinger",
-    "keepFilters": "Bevar filtre på tværs af sessioner"
+    "keepFilters": "Behold filtre mellem sessioner"
   },
   "noResults": {
     "title": "Ingen resultater",
-    "inTrash": "Slettede sider indeholder måske det, du leder efter.",
+    "inTrash": "Slettede sider indeholder måske det, du leder efter",
     "searchTrash": "Søg i slettede sider"
   },
   "visits": {
@@ -120,7 +120,7 @@
     "audio": "Lyd",
     "video": "Video",
     "bookmark": "Bogmærke",
-    "embed": "Integrer",
+    "embed": "Integrering",
     "table": "Tabel",
     "database": "Database",
     "databasePage": "Database"

@@ -2,7 +2,7 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
 /**
  * A view that took after one of its source's views — picked in a linked
- * view's "새 보기" (DatabaseLinkedStarter) or under a new view's "〈소스〉의 조회수"
+ * view's "새 보기" (DatabaseLinkedStarter) or under a new view's "〈소스〉의 보기"
  * (DatabaseViewSourceViews) — ends at its settings with the keys in its
  * name: the copied name chosen whole, so a letter typed replaces it, and an
  * empty field for a view never named (the field chooses its text as it

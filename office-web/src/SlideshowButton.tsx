@@ -1,10 +1,10 @@
-// A presentation's Slideshow beside Share, as the original's split button:
-// pressed, the show from the slide shown; its list, the presenter view — the
-// show with the speaker notes and the audience's questions in a window of
-// their own (PresenterView.tsx) —, Start from beginning (⌘⇧Enter, which
-// the page answers too) and the Presentation display options
-// (DisplayOptions.tsx). Where the slides are only read, and no editor runs
-// the show the presenter view follows, Presenter view is greyed.
+// A presentation's Slideshow beside Share, a split button: pressed, the show
+// from the slide shown; its list, the presenter view — the show with the
+// speaker notes and the audience's questions in a window of their own
+// (PresenterView.tsx) —, Start from beginning (⌘⇧Enter, which the page answers
+// too) and the Presentation display options (DisplayOptions.tsx). Where the
+// slides are only read, and no editor runs the show the presenter view follows,
+// Presenter view is greyed.
 import { useEffect, useState } from "react";
 import { CaretDownIcon, PlayIcon } from "@leafen/shared-web/icons";
 import { inAppWindow } from "@leafen/shared-web/appWindow";
@@ -13,6 +13,7 @@ import { t } from "./i18n";
 import { pressed, shownKeys } from "./menus/keys";
 import { DisplayOptions } from "./DisplayOptions";
 import "./audience.css";
+import { noted } from "./joined";
 
 /** How a slideshow starts: from the slide shown, or from the first. */
 export type Started = "shown" | "start";
@@ -53,7 +54,7 @@ export function SlideshowButton({ fileId, onPresent, presenter = true }: {
     window.addEventListener("keydown", press, true);
     return () => window.removeEventListener("keydown", press, true);
   }, [onPresent]);
-  const shown = `${t("present.start")} (${shownKeys("Mod+Enter")})`;
+  const shown = noted(t("present.start"), shownKeys("Mod+Enter"));
   return (
     <span className="head-present-split">
       <button className="pill head-present" aria-label={shown} title={shown} onClick={() => onPresent("shown")}>

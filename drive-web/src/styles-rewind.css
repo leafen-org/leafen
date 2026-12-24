@@ -1,14 +1,16 @@
-/* The page that restores file versions across My Drive, as the original's. */
+/* The page that restores file versions across the drive. */
 
-.frame-alone { grid-template-columns: 1fr; grid-template-areas: "header" "main"; }
-@media (min-width: 901px) {
-  .frame.frame-alone.with-details { grid-template-columns: 1fr 336px; grid-template-areas: "header header" "main details"; }
-}
+.frame-alone { grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "main"; }
+.frame.frame-alone.with-details { grid-template-columns: minmax(0, 1fr) 336px; grid-template-areas: "header header" "main details"; }
 .rewind {
-  grid-area: main; justify-self: center; width: min(768px, calc(100vw - 32px)); min-height: 0; display: flex; flex-direction: column;
+  grid-area: main; justify-self: center; width: min(768px, calc(100% - 32px)); min-height: 0; display: flex; flex-direction: column;
   margin-bottom: 16px; border-radius: 32px; background: var(--panel); overflow: hidden;
 }
-/* What scrolls stands 20 in from the card's top and sides, as the original's, its scroll bar 8 across inside that. */
+/* The early-access card stands under it, not over its buttons, where the window is too narrow to have them side by side. */
+@media (max-width: 1400px) {
+  .frame-alone:not(.with-details) > .rewind { margin-bottom: max(16px, var(--leafen-early-access-room, 0px)); }
+}
+/* What scrolls stands 20 in from the card's top and sides, its scroll bar 8 across inside that. */
 .rewind-body { flex: 1; min-height: 0; overflow-y: auto; margin: 20px 20px 0; font-size: 16px; line-height: 24px; }
 .rewind-body::-webkit-scrollbar { width: 8px; }
 .rewind-body::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
@@ -17,13 +19,13 @@
 .rewind-body p { margin: 0 0 16px; }
 .rewind-days { margin-top: 18px; border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; overflow: hidden; font-size: 14px; }
 /* A day's arrow 20 across, 12 in from the list's edge, its date 24 after it. */
-.rewind-day { display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 16px 0 6px; }
+.rewind-day { display: flex; align-items: center; gap: 6px; height: 50px; padding-block: 0; padding-inline: 6px 16px; }
 .rewind-arrow svg { transition: transform 0.1s; }
 .rewind-arrow.open svg { transform: rotate(90deg); }
-.rewind-day .rewind-pick { flex: 1; height: 40px; padding: 0 12px; border-radius: 20px; text-align: left; font-weight: 500; color: var(--muted); }
+.rewind-day .rewind-pick { flex: 1; height: 40px; padding: 0 12px; border-radius: 20px; text-align: start; font-weight: 500; color: var(--muted); }
 .rewind-pick:hover { background: var(--hover); }
-.rewind-change { display: flex; align-items: center; height: 78px; padding-right: 20px; border-top: 2px solid var(--panel); background: var(--bg); color: var(--muted); }
-.rewind-change .rewind-pick { flex: 1; min-width: 0; height: 100%; padding: 0 12px 0 40px; display: grid; align-content: center; gap: 6px; text-align: left; }
+.rewind-change { display: flex; align-items: center; height: 78px; padding-inline-end: 20px; border-top: 2px solid var(--panel); background: var(--bg); color: var(--muted); }
+.rewind-change .rewind-pick { flex: 1; min-width: 0; height: 100%; padding-block: 0; padding-inline: 40px 12px; display: grid; align-content: center; gap: 6px; text-align: start; }
 .rewind-change > .icon-button { opacity: 0; }
 .rewind-change:hover > .icon-button, .rewind-change > .icon-button:focus-visible { opacity: 1; }
 @media (hover: none), (pointer: coarse) { .rewind-change > .icon-button { opacity: 1; } }
@@ -33,10 +35,39 @@
 .rewind-day.begun { background: var(--fill); }
 .rewind-line { position: relative; height: 0; border-top: 2px solid var(--accent); z-index: 1; }
 .rewind-line span {
-  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 12px;
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 12px; /* physical: centred on its own box in either direction */
   background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 18px; white-space: nowrap;
 }
 .rewind-actions { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 16px; padding: 4px 20px; }
-/* Its buttons as the original's: 40 high, Cancel 64 across at least, the filled one 24 in each way, faint grey while nothing is picked. */
+/* Its buttons: 40 high, Cancel 64 across at least, the filled one 24 in each way, faint grey while nothing is picked. */
 .rewind-actions .text-button, .rewind-actions .pill-button { height: 40px; min-width: 64px; justify-content: center; padding: 0 12px; border-radius: 20px; font-weight: 500; }
 .rewind-actions .pill-button { padding: 0 24px; border: 0; }
+/* Asking before files go back: 448 across with its ring while they are counted, then 560 with the question, in the search's tint over the
+   panel; that others' files go too stands in a band 80 high, its sign 36 in and its words 76, and the line to check under it is 48 high. */
+:is(.dialog-finding, .dialog-rewind) { background: linear-gradient(var(--search), var(--search)), var(--panel); }
+.dialog-finding { width: min(448px, calc(100vw - 32px)); }
+.dialog-finding > .dialog-body { align-items: center; gap: 20px; }
+.dialog-finding .dialog-text { text-align: center; }
+.rewind-ring {
+  width: 40px; height: 40px; box-sizing: border-box; border: 4px solid var(--accent-soft); border-block-start-color: var(--accent); border-radius: 50%;
+  animation: dialog-wait-turn 1s linear infinite;
+}
+.dialog-rewind { width: min(560px, calc(100vw - 32px)); }
+.dialog-rewind > .dialog-body { gap: 16px; }
+.rewind-others {
+  display: flex; align-items: center; gap: 16px; max-width: 448px; min-height: 80px; box-sizing: border-box; padding-block: 12px; padding-inline: 36px 12px; border-radius: 28px;
+  background: var(--bad-soft); color: var(--bad-ink); font-size: 14px; line-height: 20px;
+}
+.rewind-others > .icon { flex: none; }
+.rewind-others > p { margin: 0; }
+.rewind-understood { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 16px; line-height: 20px; }
+.rewind-understood > span { flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
+.rewind-understood input { width: 18px; height: 18px; margin: 0; }
+.dialog-rewind .rewind-go { color: var(--accent); }
+/* A restore under way, in the middle of the card in the list's place. */
+.rewind-going { box-sizing: border-box; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 14px; line-height: 20px; }
+.rewind-going h1 { margin: 0 0 8px; font-size: 24px; line-height: 32px; font-weight: 400; }
+.rewind-going p { max-width: 600px; margin: 0 0 18px; }
+.rewind-going .rewind-going-about { font-size: 16px; line-height: 24px; }
+.rewind-going .pill-button { flex: none; height: 40px; margin-top: 4px; padding: 0 24px; border: 0; border-radius: 20px; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .rewind-ring { animation: none; } }

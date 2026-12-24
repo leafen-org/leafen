@@ -1,6 +1,6 @@
 {
   "diagramLabel": "Mermaid ڈایاگرام",
-  "emptyPreview": "ڈایاگرام پیش نظارہ",
-  "sourceDescription": "ڈایاگرام کا ماخذ: {{source}}",
-  "syntaxError": "Mermaid ڈایاگرام میں نحو کی خرابی:"
+  "emptyPreview": "ڈایاگرام کا پیش نظارہ",
+  "sourceDescription": "ڈایاگرام کا سورس: {{source}}",
+  "syntaxError": "Mermaid ڈایاگرام میں سنٹیکس کی خرابی:"
 }

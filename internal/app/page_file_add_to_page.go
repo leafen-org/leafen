@@ -34,6 +34,9 @@ func addPageBlockFileToPageRoute(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	if held, answer := answerChangeUnderHold(event, personID, block.PageID); held {
+		return answer
+	}
 	input := pageFileAddInput{}
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.DestinationPageID) == "" {
 		return apiError(event, http.StatusBadRequest, errorCodePageFileSaveInvalid, "Choose the page to add the file to.")

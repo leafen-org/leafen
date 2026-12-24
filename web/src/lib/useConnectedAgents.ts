@@ -21,16 +21,18 @@ type Told = { id: string; name: string; workspaceIds: string[] }[];
  * is in the agent's window: coming back, the screen already says which
  * connected (2026-11-29: the first run's step still asked to connect after
  * the agent had, in an app window out of sight meanwhile, and it was left for
- * later). Null until the first read. `onFirstRead` hears
+ * later). Of someone in no workspace (null), every agent of theirs. Null
+ * until the first read. `onFirstRead` hears
  * what the first read found, which says whether one connected before the
- * screen came.
+ * screen came. Nothing is read while the workspace isn't known (undefined).
  */
-export function useConnectedAgents(session: Session, workspaceId: string,
+export function useConnectedAgents(session: Session, workspaceId: string | null | undefined,
   onFirstRead?: (agents: ConnectedAgent[]) => void): ConnectedAgent[] | null {
   const [agents, setAgents] = useState<ConnectedAgent[] | null>(null);
   const first = useRef(onFirstRead);
   first.current = onFirstRead;
   useEffect(() => {
+    if (workspaceId === undefined || workspaceId === "") return undefined;
     const controller = new AbortController();
     let firstRead = true;
     const identity = `${session.user.id}:${session.token}`;
@@ -46,7 +48,7 @@ export function useConnectedAgents(session: Session, workspaceId: string,
     });
     const heard = (value: unknown) => {
       if (controller.signal.aborted || !Array.isArray(value)) return;
-      const connected = (value as Told).filter((connection) => connection.workspaceIds.includes(workspaceId))
+      const connected = (value as Told).filter((connection) => workspaceId === null || connection.workspaceIds.includes(workspaceId))
         .map((connection) => ({ id: connection.id, name: connection.name }));
       if (firstRead) first.current?.(connected);
       firstRead = false;
@@ -54,7 +56,7 @@ export function useConnectedAgents(session: Session, workspaceId: string,
     };
     const stopFollowing = followAcrossTabs(topic, CONNECTED_AGENTS_EVERY, read, heard,
       { now: true, behindFor: WAITING_BEHIND_MS });
-    // Coming back to the window from the agent, it reads at once.
+    // Coming back to the window from the agent, it reads at once each time: the person left to connect it, and waits to see it.
     const comeBack = () => {
       if (document.visibilityState === "visible") void read().catch(() => undefined);
     };

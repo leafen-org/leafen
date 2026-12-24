@@ -79,7 +79,7 @@ func notifyAddressChanged(app core.App, previous, address string, cut bool) {
 	key := "address-changed:" + appNoticeID("address-changed", address)
 	projections := []productNotificationProjection{}
 	for _, person := range people {
-		workspaceID, err := personNoticeWorkspace(app, person.ID, "")
+		workspaceID, err := personNoticeInbox(app, person.ID, "")
 		// dropped read: a notice only; unread, that person's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
@@ -98,7 +98,7 @@ func notifyAddressChanged(app core.App, previous, address string, cut bool) {
 		}
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID("address-changed", address, person.ID), EventID: appNoticeID("address-changed-event", address),
-			WorkspaceID: workspaceID, UserID: person.ID, ActivityKey: key, Kind: "system",
+			WorkspaceID: workspaceID, UserID: person.ID, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
 			PageID: agentNoticePagePrefix + "address", Title: address, Preview: strings.Join(fixes, ","),
 			Target: "/settings?section=account", OccurredAt: now,
 		})

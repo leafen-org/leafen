@@ -20,9 +20,11 @@ import (
 // for each person and after every write). A sorted query, one with a search
 // or conditions only its rows' values decide, and one that only counts are
 // evaluated whole in the snapshot when their source has no formulas or
-// rollups (database_query_evaluated.go), and build their job as before when
-// it has; so does a query in order reaching a row whose formulas or rollups
-// take the durable dependency path, going on after the last row it gave.
+// rollups (database_query_evaluated.go). One that has is worked out whole
+// there when its rows are a turn's at most (database_query_worked_out.go),
+// and builds its job otherwise; so does a query in order reaching a row
+// whose formulas or rollups read more related rows than are read at once,
+// going on after the last row it gave.
 
 const databaseQueryDirectPhase = "direct"
 
@@ -134,17 +136,18 @@ func advanceDatabaseQueryJobTurns(
 	rawCursor string,
 	queryHash string,
 	mentions databaseQueryMentions,
+	offLane *databaseQueryOffLane,
 ) (databaseQueryTurn, error) {
 	started := time.Now()
 	txApp := withAccessMemo(transaction)
-	contexts := &databaseQueryContextMemo{}
+	contexts := &databaseQueryContextMemo{offLane: offLane}
 	cursor := rawCursor
 	for {
 		turn, err := advanceDatabaseQueryTurnMemo(
 			txApp, principalID, pageID, canonical, cursor, queryHash, databaseQueryJobTurn, contexts, mentions,
 		)
 		if err != nil || turn.Response.State != databaseQueryStatePending || turn.Response.NextCursor == nil ||
-			time.Since(started) >= databaseQueryJobTurnBudget {
+			offLane.isAsked() || time.Since(started) >= databaseQueryJobTurnBudget {
 			return turn, err
 		}
 		cursor = *turn.Response.NextCursor
@@ -166,6 +169,7 @@ type databaseQueryContextMemo struct {
 	jobID    string
 	revision int
 	swept    bool
+	offLane  *databaseQueryOffLane
 }
 
 func (memo *databaseQueryContextMemo) loadScope(
@@ -229,7 +233,7 @@ func (memo *databaseQueryContextMemo) load(app core.App, job storedDatabaseQuery
 		}
 		// The related values its steps work out are kept for the steps after
 		// them in this request (database_query_target_window.go).
-		context.TargetValues = newDatabaseQueryTargetValues()
+		context.TargetValues, context.OffLane = newDatabaseQueryTargetValues(), memo.offLane
 		memo.key, memo.context = key, context
 	}
 	return memo.context, nil
@@ -313,7 +317,6 @@ func answerDatabaseQueryDirectly(
 		PrincipalID: principalID, ContentOwnerID: scope.authorization.Workspace.OwnerID,
 		WorkspaceID: scope.authorization.Workspace.WorkspaceID, PageID: pageID,
 		DataSourceID: input.DataSourceID, QueryHash: scope.queryHash, State: databaseQueryStateReady,
-		SourcePosition: cursor.SortKey, SourceID: cursor.RowID,
 		hiddenRows: scope.hiddenRows, mentions: scope.mentions,
 	}
 	if input.ViewID != nil {
@@ -330,23 +333,32 @@ func answerDatabaseQueryDirectly(
 	if err != nil {
 		return databaseQueryTurn{}, false, err
 	}
+	// What it goes by is what it was at the page before, or it is refused.
+	if queryContext, err = cursor.goingOn(queryContext, plan); err != nil {
+		return databaseQueryTurn{}, false, err
+	}
 	prefilter := planDatabaseQueryPrefilter(plan, queryContext, principalID, pageID)
 	inOrder := len(plan.Sorts) == 0 && prefilter.exact && !input.CountOnly
 	switch {
 	case inOrder && cursor.Phase != databaseQueryEvaluatedPhase:
+	case !inOrder && cursor.Phase == "" && databaseQueryComputes(queryContext):
+		return answerDatabaseQueryWorkedOut(app, scope, job, input, queryContext, plan, prefilter)
 	case !inOrder && cursor.Phase != databaseQueryDirectPhase && !databaseQueryComputes(queryContext):
 		// database_query_evaluated.go
-		job.SourcePosition, job.SourceID = "", ""
 		return answerDatabaseQueryEvaluated(app, scope, job, input, queryContext, plan, prefilter, cursor)
 	default:
 		return databaseQueryTurn{}, false, nil
 	}
 
-	// The view's own order (database_query_linked.go): a cursor in it names
-	// its last row by that order, not by position.
+	// The view's own order (database_query_linked.go), after the last row the
+	// page before gave (database_query_natural_place.go).
 	order := queryContext.NaturalOrder
-	if order.Mode != databaseNaturalOrderPosition {
-		job.SourcePosition, job.SourceID = "", ""
+	after, ok := databaseNaturalOrderPlaceKept(cursor)
+	if !ok {
+		return databaseQueryTurn{}, false, errors.New(errorCodeDatabaseQueryCursorInvalid)
+	}
+	if order.Mode == databaseNaturalOrderPosition {
+		job.SourcePosition, job.SourceID = after.position, after.id
 	}
 	from, params := databaseQuerySourceScope(job, input)
 	for key, value := range prefilter.params {
@@ -356,7 +368,7 @@ func answerDatabaseQueryDirectly(
 	if len(prefilter.clauses) > 0 {
 		matching = " AND " + strings.Join(prefilter.clauses, " AND ")
 	}
-	rows, err := loadDatabaseQueryDirectRows(app, from+matching, params, order, cursor, input.Limit+1)
+	rows, err := loadDatabaseQueryDirectRows(app, from+matching, params, order, after, input.Limit+1)
 	if err != nil {
 		return databaseQueryTurn{}, false, err
 	}
@@ -368,52 +380,10 @@ func answerDatabaseQueryDirectly(
 		rows[index].Values = map[string]graphRowValue{}
 		rows[index].Computed = map[string]databaseComputedValue{}
 	}
-	if databaseQueryComputes(queryContext) {
-		shapes, err := loadDatabaseQueryRelationShapes(
-			app, job.ContentOwnerID, job.PageID, databaseQueryRowIDs(rows), databaseQueryNestedRelationIDs(queryContext),
-		)
-		if err != nil {
-			return databaseQueryTurn{}, false, err
-		}
-		for index, row := range rows {
-			if !databaseQueryRequiresDurableDependencies(shapes[row.ID], queryContext) {
-				continue
-			}
-			if index == 0 {
-				return databaseQueryTurn{}, false, nil
-			}
-			rows, hasMore = rows[:index], true
-			break
-		}
-	}
-	if err := hydrateDatabaseQueryRows(app, job.ContentOwnerID, job.PageID, rows); err != nil {
+	walked, evaluated, err := workOutDatabaseQueryDirectRows(app, job, rows, queryContext, plan)
+	if err != nil || len(walked) == 0 && len(rows) > 0 {
 		return databaseQueryTurn{}, false, err
 	}
-	bounded, dependencyIDs, err := boundedDatabaseQueryWindowRows(rows, queryContext)
-	if err != nil {
-		return databaseQueryTurn{}, false, err
-	}
-	dependencyIDs = queryContext.visibleRowIDs(dependencyIDs)
-	dependencyValues, err := loadDatabaseQueryValues(
-		app, job.ContentOwnerID, queryContext.readablePages(job.PageID), dependencyIDs,
-	)
-	if err != nil {
-		return databaseQueryTurn{}, false, err
-	}
-	dependencyRows, err := databaseQueryDependencyRows(
-		app, job.ContentOwnerID, queryContext.readablePages(job.PageID), dependencyIDs, dependencyValues,
-	)
-	if err != nil {
-		return databaseQueryTurn{}, false, err
-	}
-	evaluated, evaluatedRows, err := evaluateDatabaseQueryRows(
-		bounded, dependencyRows,
-		queryContext, plan, principalID, pageID,
-	)
-	if err != nil {
-		return databaseQueryTurn{}, false, err
-	}
-	walked := bounded[:evaluatedRows]
 	if len(walked) < len(rows) {
 		hasMore = true
 	}
@@ -449,11 +419,9 @@ func answerDatabaseQueryDirectly(
 		Rows: page, HasMore: hasMore, Scanned: found,
 	}
 	if hasMore {
-		next, err := encodeDatabaseQueryCursor(databaseQueryCursorState{
-			Version: 1, Kind: "databaseQuery", PrincipalID: principalID, PageID: pageID,
-			QueryHash: scope.queryHash, Phase: databaseQueryDirectPhase, Progress: found,
-			SortKey: order.cursorKey(last), RowID: last.ID,
-		})
+		next, err := encodeDatabaseQueryCursor(order.placeOf(last).keptIn(
+			databaseQueryPageCursor(scope, job, queryContext, plan, databaseQueryDirectPhase, found),
+		))
 		if err != nil {
 			return databaseQueryTurn{}, false, err
 		}

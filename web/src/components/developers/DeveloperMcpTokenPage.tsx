@@ -32,6 +32,7 @@ import pageTabs from "./DeveloperPageTabs.module.css";
 import { ownWords } from "@/lib/textDirection";
 import own from "./InternalConnection.module.css";
 import token from "./McpToken.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 type Tab = "config" | "access";
 
@@ -227,10 +228,10 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
                       here by refreshing it is within them; an OAuth connection's comes by connecting again; a refresh
                       keys turned off refused, that it can't be made again until they are allowed. */}
                   {(["keysOff", "keyDays"] as const).map((refusal) => {
-                    const names = settings.workspaces.filter((place) => place.keyRefusal === refusal).map((place) => place.name || place.id).join(", ");
+                    const names = listed(settings.workspaces.filter((place) => place.keyRefusal === refusal).map((place) => place.name || place.id));
                     const refused = refusal === "keysOff" && refreshRefused;
                     return names || refused ? <KeyRefusalNotice key={refusal} refusal={refusal} next={refused ? "refresh" : settings.oauth ? "connect" : "here"}
-                      workspaces={names || settings.workspaces.map((place) => place.name || place.id).join(", ")} alert={refused} inServices /> : null;
+                      workspaces={names || listed(settings.workspaces.map((place) => place.name || place.id))} alert={refused} inServices /> : null;
                   })}
                 </div>
               </div>

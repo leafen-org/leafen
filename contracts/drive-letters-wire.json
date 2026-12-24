@@ -9,7 +9,7 @@
     {
       "goName": "letterWire",
       "tsName": "Letter",
-      "about": "A mail about an item to people it is shared with, as the original's share\ndialog's \"Email\": Leafen's resource beside Google's, whose API doesn't\nhave it.",
+      "about": "A mail about an item to people it is shared with, written from the share\ndialog: a resource of Leafen's own, as the Drive API has none.",
       "fields": [
         { "goName": "To", "jsonName": "to", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Addresses, or the IDs of people the drive suggests." },
         { "goName": "GroupID", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]", "optional": true },

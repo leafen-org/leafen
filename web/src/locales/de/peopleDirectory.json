@@ -1,13 +1,13 @@
 {
-  "unknown": "Unbekannte/-r Benutzer/-in",
-  "notionUser": "Notion-Benutzer/-in {{identifier}}",
+  "unknown": "Unbekannt",
+  "notionUser": "Notion-Nutzer/-in {{identifier}}",
   "you": "Du",
   "youSuffix": "Du",
   "roles": {
     "owner": "Besitzer/-in",
     "admin": "Admin",
     "security_admin": "Sicherheits-Admin",
-    "billing_admin": "Abrechnungs-Admin",
+    "billing_admin": "Abrechnungsadmin",
     "member": "Mitglied",
     "guest": "Gast"
   },

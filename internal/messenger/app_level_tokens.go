@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -10,24 +11,24 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// An app's app-level tokens, as Slack's Basic Information makes and lists
-// them: each named and given only the scopes asked for, ten at most, shown
-// once as it is made, revoked by name. An app that rotates its app-level
-// tokens (settings.app_level_token_rotation_enabled) gets an access token
-// that expires in twelve hours and a refresh token for the next, traded at
-// oauth.v2.access as app_level tokens are; a long-lived one it held before
-// can be exchanged for such a pair at oauth.v2.exchange. Beside them, what
-// the settings also do to an app's tokens: revoking every OAuth token it
-// was given, and whether its missed events are tried again for a day.
+// An app's app-level tokens, made and listed on its Basic Information: each
+// named and given only the scopes asked for, ten at most, shown once as it is
+// made, revoked by name. An app that rotates its app-level tokens
+// (settings.app_level_token_rotation_enabled) gets an access token that expires
+// in twelve hours and a refresh token for the next, traded at oauth.v2.access
+// as app_level tokens are; a long-lived one it held before can be exchanged for
+// such a pair at oauth.v2.exchange. Beside them, what the settings also do to
+// an app's tokens: revoking every OAuth token it was given, and whether its
+// missed events are tried again for a day.
 
-// appLevelScopes are the scopes an app-level token may be given, as Slack's.
+// appLevelScopes are the scopes an app-level token may be given.
 var appLevelScopes = []string{"connections:write", "authorizations:read", "app_configurations:write"}
 
 func (w *web) registerAppLevelTokens(api *slackapi.API) {
-	api.Handle("apps.tokens.create", changing(w.appsTokensCreate))
-	api.Handle("apps.tokens.revoke", changing(w.appsTokensRevoke))
-	api.Handle("apps.tokens.revokeAll", changing(w.appsTokensRevokeAll))
-	api.Handle("apps.settings.update", changing(w.appsSettingsUpdate))
+	api.Handle(appsTokensCreateMethod, changing(w.appsTokensCreate))
+	api.Handle(appsTokensRevokeMethod, changing(w.appsTokensRevoke))
+	api.Handle(appsTokensRevokeAllMethod, changing(w.appsTokensRevokeAll))
+	api.Handle(appsSettingsUpdateMethod, changing(w.appsSettingsUpdate))
 }
 
 // appsTokensCreate gives an app an app-level token of a name and scopes,
@@ -64,47 +65,55 @@ func (w *web) appsTokensCreate(ctx context.Context, call *slackapi.Call) (slacka
 	now := w.now()
 	if !manifest.Settings.AppTokenRotation {
 		token := newSecret("xapp-1-"+app.ID+"-", 32)
-		return slackapi.Result{"app_token": token}, me.data.Write(ctx, func(writer *store.Writer) error {
-			return writer.AddAppLevelToken(token, app.ID, name, asked, me.user.PK, "", 0, now)
+		return slackapi.Answer(appLevelTokenMade{AppToken: token}), me.data.Write(ctx, func(writer *store.Writer) error {
+			return errors.Join(writer.AddAppLevelToken(token, app.ID, name, asked, me.user.PK, "", 0, now), w.auditToken(writer, me, app, name, asked))
 		})
 	}
 	access, refresh := newSecret("xoxe.xapp-1-"+app.ID+"-", 32), newSecret("xoxe-1-", 32)
 	family := store.HashToken(access)
-	return slackapi.Result{"app_token": access, "refresh_token": refresh, "expires_in": int(rotationLife.Seconds())}, me.data.Write(ctx, func(writer *store.Writer) error {
+	made := appLevelTokenMade{AppToken: access, RefreshToken: refresh, ExpiresIn: int(rotationLife.Seconds())}
+	return slackapi.Answer(made), me.data.Write(ctx, func(writer *store.Writer) error {
 		if err := writer.AddAppLevelToken(access, app.ID, name, asked, me.user.PK, family, now.Add(rotationLife).Unix(), now); err != nil {
 			return err
 		}
-		return writer.AddAppLevelRefresh(refresh, app.ID, name, asked, me.user.PK, family, "", now)
+		return errors.Join(writer.AddAppLevelRefresh(refresh, app.ID, name, asked, me.user.PK, family, "", now), w.auditToken(writer, me, app, name, asked))
 	})
+}
+
+func (w *web) auditToken(writer *store.Writer, me caller, app store.App, name string, scopes []string) error {
+	return w.auditApp(writer, me, app, "app_level_token_created", map[string]any{"token_name": name, "scopes": scopes})
 }
 
 // appsTokensRevoke ends one of an app's app-level tokens, by the ID its
 // settings list it under, with what rotates it.
 func (w *web) appsTokensRevoke(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, app, _, err := w.app(ctx, call)
+	me, app, _, err := w.appOverseen(ctx, call)
 	if err != nil {
 		return nil, err
 	}
 	revoked := false
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		revoked, err = writer.RevokeAppLevelToken(app.ID, arg(call, "token_id"), w.now())
-		return err
+		if revoked, err = writer.RevokeAppLevelToken(app.ID, arg(call, "token_id"), w.now()); err != nil || !revoked {
+			return err
+		}
+		return w.auditApp(writer, me, app, "app_level_token_revoked", map[string]any{"token_id": arg(call, "token_id")})
 	}); err != nil {
 		return nil, err
 	}
 	if !revoked {
 		return nil, slackapi.Refuse("token_not_found")
 	}
+	// What it opened ends with it: any other comes back by its own token.
+	w.apps.dropSockets(app.ID, "refresh_requested")
 	return slackapi.Result{}, nil
 }
 
-// appsTokensRevokeAll ends every OAuth token an app was given wherever it
-// is installed, as Slack's Revoke All OAuth Tokens: its bots' and the
-// people's it acts for, and what refreshes them. It stays installed; it
-// calls again once it is installed again, and each place it was is told
-// (tokens_revoked).
+// appsTokensRevokeAll ends every OAuth token an app was given wherever it is
+// installed: its bots' and the people's it acts for, and what refreshes them.
+// It stays installed; it calls again once it is installed again, and each place
+// it was is told (tokens_revoked).
 func (w *web) appsTokensRevokeAll(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, app, _, err := w.app(ctx, call)
+	me, app, _, err := w.appOverseen(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -126,8 +135,13 @@ func (w *web) appsTokensRevokeAll(ctx context.Context, call *slackapi.Call) (sla
 	}
 	var places []string
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		places, err = writer.RevokeAppOAuthTokens(app.ID, w.now())
-		return err
+		if err := mayOversee(writer.Standings(app.ID, me.user.PK)); err != nil {
+			return err
+		}
+		if places, err = writer.RevokeAppOAuthTokens(app.ID, w.now()); err != nil {
+			return err
+		}
+		return w.auditApp(writer, me, app, "app_tokens_revoked", nil)
 	}); err != nil {
 		return nil, err
 	}
@@ -147,25 +161,45 @@ func (w *web) appsTokensRevokeAll(ctx context.Context, call *slackapi.Call) (sla
 }
 
 // appsSettingsUpdate changes what an app's settings keep apart from its
-// manifest: whether its missed events are tried again for a day.
+// manifest: whether its missed events are tried again for a day, and the
+// addresses its OAuth tokens may be used from (app_token_ips.go).
 func (w *web) appsSettingsUpdate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, app, _, err := w.app(ctx, call)
 	if err != nil {
 		return nil, err
 	}
-	if _, given := call.Args["delayed_events"]; !given {
+	_, delayed := call.Args["delayed_events"]
+	_, listed := call.Args["ip_ranges"]
+	if !delayed && !listed {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	on := flag(call, "delayed_events")
-	return slackapi.Result{"delayed_events": on}, me.data.Write(ctx, func(writer *store.Writer) error {
-		return writer.SetDelayedEvents(app.ID, on)
+	changed, on, ranges := appSettingsChanged{}, flag(call, "delayed_events"), []string(nil)
+	if listed {
+		if ranges, err = tokenRanges(arg(call, "ip_ranges")); err != nil {
+			return nil, err
+		}
+		changed.IPRanges = ranges
+	}
+	if delayed {
+		changed.DelayedEvents = &on
+	}
+	return slackapi.Answer(changed), me.data.Write(ctx, func(writer *store.Writer) error {
+		if delayed {
+			if err := writer.SetDelayedEvents(app.ID, on); err != nil {
+				return err
+			}
+		}
+		if listed {
+			return writer.SetTokenIPs(app.ID, ranges)
+		}
+		return nil
 	})
 }
 
 // appLevelInfo adds to an app as its settings read it its app-level tokens,
-// how many people have let it in, and whether its missed events are tried
-// again for a day.
-func (w *web) appLevelInfo(ctx context.Context, me caller, app store.App, object map[string]any) error {
+// how many people have let it in, whether its missed events are tried
+// again for a day and the addresses its OAuth tokens may be used from.
+func (w *web) appLevelInfo(ctx context.Context, me caller, app store.App, object *appObjectWire) error {
 	standing, err := me.data.AppLevelTokens(ctx, app.ID, w.now())
 	if err != nil {
 		return err
@@ -178,16 +212,23 @@ func (w *web) appLevelInfo(ctx context.Context, me caller, app store.App, object
 	if err != nil {
 		return err
 	}
-	lines := []map[string]any{}
+	lines := []appLevelTokenWire{}
 	for _, one := range standing {
-		lines = append(lines, map[string]any{"id": one.ID, "name": one.Name, "scopes": one.Scopes, "created": one.CreatedAt,
-			"created_by": people[one.MadeBy].ID, "is_rotating": one.Rotating})
+		lines = append(lines, appLevelTokenWire{ID: one.ID, Name: one.Name, Scopes: filled(one.Scopes), Created: one.CreatedAt, CreatedBy: people[one.MadeBy].ID,
+			IsRotating: one.Rotating})
 	}
-	object["app_tokens"], object["app_level_tokens"] = len(standing), lines
-	if object["authed_users"], err = me.data.AuthedUsers(ctx, app.ID); err != nil {
+	held := len(standing)
+	object.AppTokens, object.AppLevelTokens = &held, lines
+	authed, err := me.data.AuthedUsers(ctx, app.ID)
+	if err != nil {
 		return err
 	}
-	object["delayed_events"], err = me.data.DelayedEvents(ctx, app.ID)
+	delayed, err := me.data.DelayedEvents(ctx, app.ID)
+	if err != nil {
+		return err
+	}
+	object.AuthedUsers, object.DelayedEvents = &authed, &delayed
+	object.IPRanges, err = me.data.TokenIPs(ctx, app.ID)
 	return err
 }
 

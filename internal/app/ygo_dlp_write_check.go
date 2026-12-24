@@ -33,6 +33,10 @@ const (
 // through. The policy is read again every few seconds, so turning blocking on
 // reaches open pages; while it doesn't block, a write costs nothing more.
 func (a *ygoRoomAuthorization) OnPeerUpdate(info ygowebsocket.PeerUpdateInfo, apply func() error) error {
+	// Noted before the room has them, as it may store them at once (room_letter_writers.go).
+	if writer, known := info.Identity.(ygoPersistenceActor); known {
+		lettersInRooms.took(info.Room, writer, info.Update)
+	}
 	if organizationPolicy.DLP == nil {
 		return apply()
 	}

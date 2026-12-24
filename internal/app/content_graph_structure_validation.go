@@ -21,14 +21,14 @@ func normalizeOptionalGraphID(value **string) error {
 
 func normalizeGraphBlockMove(move *graphBlockMove) error {
 	var err error
-	move.BlockID, err = graphIDField("blockId", move.BlockID)
+	move.BlockID, err = graphBlockIDField("blockId", move.BlockID)
 	if err != nil {
 		return err
 	}
-	if err := graphOptionalIDField("parentId", &move.ParentID); err != nil {
+	if err := graphOptionalBlockIDField("parentId", &move.ParentID); err != nil {
 		return err
 	}
-	if err := graphOptionalIDField("afterId", &move.AfterID); err != nil {
+	if err := graphOptionalBlockIDField("afterId", &move.AfterID); err != nil {
 		return err
 	}
 	if move.ParentID != nil && *move.ParentID == move.BlockID {
@@ -42,7 +42,7 @@ func normalizeGraphBlockMove(move *graphBlockMove) error {
 
 func normalizeGraphBlockDelete(deletion *graphBlockDelete) error {
 	var err error
-	deletion.BlockID, err = graphIDField("blockId", deletion.BlockID)
+	deletion.BlockID, err = graphBlockIDField("blockId", deletion.BlockID)
 	return err
 }
 

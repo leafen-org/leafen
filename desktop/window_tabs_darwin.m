@@ -307,7 +307,9 @@ void leafenRemoveStore(const char *name) {
 // `own` is the runtime of the app's own pages, NULL for a server's page;
 // `watch` runs in every page in a world of the app's own (tabWatchScript),
 // NULL for the row; `first` in the first page alone, before any of its own.
-bool leafenMakeTab(void *native, const char *name, const char *address, const char *own, const char *watch, const char *first, const char *store) {
+// An `empty` one asks its address for nothing: its page is an empty one, as if
+// it had come from there.
+bool leafenMakeTab(void *native, const char *name, const char *address, const char *own, const char *watch, const char *first, const char *store, bool empty) {
 	NSWindow *window = (__bridge NSWindow *)native;
 	LeafenTabs *tabs = leafenTabsOf(window);
 	WKWebView *page = leafenWindowPageOf(window);
@@ -373,7 +375,8 @@ bool leafenMakeTab(void *native, const char *name, const char *address, const ch
 	LeafenTab *row = tabs.tabs[leafenRowName];
 	tabs.tabs[named] = tab;
 	[content addSubview:view positioned:(row ? NSWindowBelow : NSWindowAbove) relativeTo:row.view];
-	[view loadRequest:[NSURLRequest requestWithURL:url]];
+	if (empty) [view loadHTMLString:@"<!doctype html><title></title>" baseURL:url];
+	else [view loadRequest:[NSURLRequest requestWithURL:url]];
 	return true;
 }
 

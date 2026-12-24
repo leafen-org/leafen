@@ -1,7 +1,7 @@
-// A spreadsheet's lines whose names say what is chosen, as the original's:
-// "Delete row 3", "Insert 2 rows above", "Up to column C", "Sort sheet by
-// column B (A to Z)" — read from the selection the menus were drawn with —,
-// and the freezes, which keep the other way's as it was.
+// A spreadsheet's lines whose names say what is chosen: "Delete row 3", "Insert
+// 2 rows above", "Up to column C", "Sort sheet by column B (A to Z)" — read
+// from the selection the menus were drawn with —, and the freezes, which keep
+// the other way's as it was.
 import { t } from "../i18n";
 import { runs, type Do, type Here, type Line } from "./types";
 
@@ -31,17 +31,17 @@ const cellAt = (here: Here) => {
   return { row: Number(at?.[2] ?? 1), column: numberOf(at?.[1] ?? "A") };
 };
 
-/** Edit › Delete's row and column lines, as the original names them: "Delete row 3", "Delete rows 2 - 5". */
+/** Edit › Delete's row and column lines: "Delete row 3", "Delete rows 2 - 5". */
 export const deleteRowLine: Line = runs("table.deleteRow", "home.deleteRows", undefined, { textAt: (here) => {
   const [from, to] = spanAt(here).rows;
-  return from === to ? t("delete.row", { n: from }) : t("context.deleteRows", { from, to });
+  return from === to ? t("delete.row", { n: String(from) }) : t("context.deleteRows", { from: String(from), to: String(to) });
 } });
 export const deleteColumnLine: Line = runs("table.deleteColumn", "home.deleteColumns", undefined, { textAt: (here) => {
   const [from, to] = spanAt(here).columns;
   return from === to ? t("delete.column", { column: letters(from) }) : t("context.deleteColumns", { from: letters(from), to: letters(to) });
 } });
 
-/** As many rows or columns as are chosen, below or right of them: the original's Insert 2 rows below. */
+/** As many rows or columns as are chosen, below or right of them: Insert 2 rows below. */
 const beside = (what: "row" | "column"): Do => async (doing) => {
   const at = (await doing.run("document.inspect")) as { selection?: string } | undefined;
   const { rows, columns } = spanOf(at?.selection);
@@ -50,9 +50,10 @@ const beside = (what: "row" | "column"): Do => async (doing) => {
 };
 const counted = (one: Parameters<typeof t>[0], many: Parameters<typeof t>[0], way: "rows" | "columns") => (here: Here) => {
   const [from, to] = spanAt(here)[way];
-  return to === from ? t(one) : t(many, { n: to - from + 1 });
+  const n = to - from + 1;
+  return n === 1 ? t(one) : t(many, { n, count: n });
 };
-/** Insert › Rows and Columns, counted as the original's. */
+/** Insert › Rows and Columns, counted. */
 export const rowLines: Line[] = [
   runs("insert.rowAbove", "home.insertRows", undefined, { textAt: counted("insert.rowAbove", "context.rowsAbove", "rows") }),
   { label: "insert.rowBelow", do: beside("row"), textAt: counted("insert.rowBelow", "context.rowsBelow", "rows") },
@@ -74,12 +75,12 @@ const freezeTo = (way: "rows" | "columns", count: (here: Here) => number): Do =>
   const [r, c] = way === "rows" ? [wanted, columns] : [rows, wanted];
   await (r || c ? doing.run("view.freezePanes", { cell: `${letters(c + 1)}${r + 1}` }) : doing.run("view.unfreezePanes"));
 };
-/** View › Freeze, as the original's nine: no rows, one, two, up to the person's row; the same of the columns. */
+/** View › Freeze, nine lines: no rows, one, two, up to the person's row; the same of the columns. */
 export const freezeLines: Line[] = [
   { label: "freeze.noRows", do: freezeTo("rows", () => 0) },
   { label: "freeze.row", do: freezeTo("rows", () => 1) },
   { label: "freeze.rows", do: freezeTo("rows", () => 2) },
-  { label: "freeze.upToRow", do: freezeTo("rows", (here) => cellAt(here).row), textAt: (here) => t("freeze.upToRow", { n: cellAt(here).row }) },
+  { label: "freeze.upToRow", do: freezeTo("rows", (here) => cellAt(here).row), textAt: (here) => t("freeze.upToRow", { n: String(cellAt(here).row) }) },
   "line",
   { label: "freeze.noColumns", do: freezeTo("columns", () => 0) },
   { label: "freeze.column", do: freezeTo("columns", () => 1) },
@@ -87,7 +88,7 @@ export const freezeLines: Line[] = [
   { label: "freeze.upToColumn", do: freezeTo("columns", (here) => cellAt(here).column), textAt: (here) => t("freeze.upToColumn", { column: letters(cellAt(here).column) }) },
 ];
 
-/** The column of the cell the person is at, as the original's sort lines name it, in bold. */
+/** The column of the cell the person is at, as the sort lines name it, in bold. */
 const columnNamed = (here: Here) => t("menu.columnNamed", { column: letters(cellAt(here).column) });
 /** Data › Sort sheet's two, by the column of the cell the person is at, named by it. */
 export const sortSheetLines: Line[] = [
@@ -95,5 +96,5 @@ export const sortSheetLines: Line[] = [
   runs("data.descending", "data.sortDescending", undefined, { textAt: (here) => t("data.sortSheetDown", { column: letters(cellAt(here).column) }), strong: columnNamed }),
 ];
 
-/** Data's filter line, as the original's: Create a filter, or Remove filter where the sheet has one. */
+/** Data's filter line: Create a filter, or Remove filter where the sheet has one. */
 export const filterLine: Line = runs("data.filter", "data.filter", undefined, { textAt: (here) => t(here.view.filtered ? "data.deleteFilter" : "data.filter") });

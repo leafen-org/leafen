@@ -1,7 +1,8 @@
-// What narrows a list of the console, as the original's: a chip for each
-// filter on, pressed to change it or taken off by its cross, and one that
-// adds another from those the list has.
+// What narrows a list of the console: a chip for each filter on, pressed to
+// change it or taken off by its cross, and one that adds another from those the
+// list has.
 import { useEffect, useRef, useState } from "react";
+import { startOf } from "@leafen/shared-web/readingSides";
 import { language, t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { Menu } from "../Menu";
@@ -22,7 +23,8 @@ export function dates(from: string, to: string) {
   return { value: `${from}/${to}`, shown: from && to ? `${day(from)} – ${day(to)}` : from ? t("admin.filter.after", { date: day(from) }) : t("admin.filter.before", { date: day(to) }) };
 }
 
-/** `menu`: the original's other look, a "Add a filter ▾" text button over its page's table, not a chip inside a box. */
+/** `menu`: the filters' other look, a "Add a filter ▾" text button over its page's table, not a chip inside a
+   box. */
 export function Filters({ filters, on, change, notify, menu }: { filters: Filter[]; on: Filtered; change: (on: Filtered) => void; notify: Notify; menu?: boolean }) {
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export function Filters({ filters, on, change, notify, menu }: { filters: Filter
       {left.length > 0 && (
         <button className={menu ? "text-button ac-filter-menu" : "ac-filter add"} aria-haspopup="menu" onClick={(event) => {
           const at = event.currentTarget.getBoundingClientRect();
-          setAdding({ x: at.left, y: at.bottom + 4 });
+          setAdding({ x: startOf(at), y: at.bottom + 4 });
         }}>{menu ? <>{t("admin.filter.add")}<Icon name="drop" size={20} /></> : <><Icon name="plus" size={16} />{t("admin.filter.add")}</>}</button>
       )}
       <span className="grow" />

@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
   "name": "open-screen",
-  "about": "The socket a signed-in screen of the server holds while it is in view,\nwhichever app it is, and what it carries: which services' changes the screen\nhears of, and that something of the person's in one of them changed. Never\nwhat changed: the screen reads that by the service's own API.",
+  "about": "The socket a signed-in screen of the server holds while it is in view,\nwhichever app it is, and what it carries: which services' changes the screen\nhears of, and that something of the person's in one of them changed. Never\nwhat changed: the screen reads that by the service's own API. A page's first\nsocket offers the \"leafen.missed\" subprotocol, and a server that agrees says,\nas the screen first says what it hears of, what changed for it since it came\n(internal/app/person_open_missed.go).",
   "socket": { "goName": "personOpenSocket", "tsName": "openScreenSocket", "method": "GET", "path": "/account/open-socket" },
   "hears": [
     { "goName": "DriveScreensHear", "tsName": "drive", "value": "drive", "about": "The drive's changes, which the drive's lists, the office's homes and its\nopen editors follow (shared-web/src/driveChanges.ts), by the drive's name;\nthe drive tells them (internal/servicemount/drive.go)." },
-    { "goName": "startScreenHears", "tsName": "startScreen", "value": "start-screen", "about": "The start screen's places, told as the person's arrangement of them is\nsaved." }
+    { "goName": "startScreenHears", "tsName": "startScreen", "value": "start-screen", "about": "The start screen's places, told as the person's arrangement of them is\nsaved." },
+    { "goName": "appsScreensHear", "tsName": "apps", "value": "apps", "about": "The server's apps: one installed, updated, stopped or removed, given to\nother people or taken from them, anywhere (internal/app/apps_changed_follow.go),\ntold to every screen that hears of them. A screen that holds no workspace's\nchange socket, which tells the pages so, hears of them here — the start\nscreen —, and its lists of apps read again (web/src/lib/appsChangedEvents.ts)." }
   ],
   "bounds": [
     { "goName": "openScreenHearsMost", "tsName": "hearsMost", "value": 8, "about": "The most services one screen hears of; those past it are not heard." },
@@ -13,7 +14,8 @@
     { "goName": "openScreenSaidBytes", "tsName": "saidBytes", "value": 512, "about": "The most a screen's message may hold; a longer one closes the socket." }
   ],
   "events": [
-    { "goName": "openScreenChanged", "tsName": "changed", "type": "changed", "record": "OpenScreenChanged" }
+    { "goName": "openScreenChanged", "tsName": "changed", "type": "changed", "record": "OpenScreenChanged" },
+    { "goName": "openScreenMissed", "tsName": "missed", "type": "missed", "record": "OpenScreenMissed" }
   ],
   "records": [
     {
@@ -21,7 +23,8 @@
       "tsName": "OpenScreenHearing",
       "about": "What a screen says as its socket opens and whenever what it hears of\nchanges: the services it hears of, in place of any it said before.",
       "fields": [
-        { "goName": "Hears", "jsonName": "hears", "goType": "[]string", "tsType": "OpenScreenHears[]" }
+        { "goName": "Hears", "jsonName": "hears", "goType": "[]string", "tsType": "OpenScreenHears[]" },
+        { "goName": "Unheard", "jsonName": "unheard", "goType": "*int64", "tsType": "number", "optional": true, "about": "On a socket the server agreed to tell what was missed, the first saying\nthat hears of something: how long ago, in ms, the first of those screens\ncame and read what it shows. The server says then what changed for them\nsince (openScreenMissed)." }
       ]
     },
     {
@@ -31,6 +34,14 @@
       "fields": [
         { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "OpenScreenHears" },
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"changed\"" }
+      ]
+    },
+    {
+      "goName": "openScreenMissedWire",
+      "tsName": "OpenScreenMissed",
+      "about": "What the server tells a screen that asked what it missed since it came,\nwhere the changes it keeps don't reach that far back: it reads again all it\nfollows. Where they do, it is told of each service that changed, as of any\nchange.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"missed\"" }
       ]
     }
   ]

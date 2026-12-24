@@ -9,7 +9,8 @@ import { writeInSheet } from "./sheetTakes";
 
 /** How long an engine may take to have the keyboard. */
 const takesMs = 2_000;
-const frame = () => new Promise<void>((done) => {
+/** Till the next picture is drawn, or about as long where the page isn't seen. */
+export const frame = () => new Promise<void>((done) => {
   const timer = window.setTimeout(done, 100);
   requestAnimationFrame(() => (window.clearTimeout(timer), done()));
 });

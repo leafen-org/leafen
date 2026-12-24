@@ -26,7 +26,7 @@ func checkPageMetadataContent(app core.App, authorization pageAuthorization, pag
 	}
 	giver := fileGiver{PrincipalID: authorization.Workspace.PrincipalID, WorkspaceID: authorization.Workspace.WorkspaceID, PageID: page.Id}
 	return checkGivenLookFiles(app, giver,
-		givenImageIcon("icon", input.Icon, input.IconType, page.GetString("icon")),
+		givenImageIcon("icon", input.Icon, input.IconType, page.GetString("icon"), page.GetString("icon_type")),
 		givenCover("cover", input.Cover, page.GetString("cover")),
 	)
 }

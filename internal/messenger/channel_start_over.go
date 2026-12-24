@@ -9,13 +9,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// conversationsStartOver is Slack's "새 채널 생성" as people are added to a
-// private channel, so they don't see what was said before them: the channel
-// is renamed "…-archived" and archived, and a new private channel of its
-// name, topic and description takes its people — apps too — with those
-// added: those of the workspace (users), where there are any — another
-// organization's are invited to the new channel after it. The messenger's
-// own method, for its screens.
+// conversationsStartOver makes a new channel as people are added to a private
+// channel, so they don't see what was said before them: the channel is renamed
+// "…-archived" and archived, and a new private channel of its name, topic and
+// description takes its people — apps too — with those added: those of the
+// workspace (users), where there are any — another organization's are invited
+// to the new channel after it. The messenger's own method, for its screens.
 func (w *web) conversationsStartOver(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -32,6 +31,9 @@ func (w *web) conversationsStartOver(ctx context.Context, call *slackapi.Call) (
 		return nil, slackapi.Refuse("is_archived")
 	case !channel.IsMember:
 		return nil, slackapi.Refuse("not_in_channel")
+	}
+	if err := w.refuseAct(ctx, me, channel, "can_archive"); err != nil {
+		return nil, err
 	}
 	// Started over for someone of another organization (outside, the
 	// messenger's own argument), nothing is put away where they can't be

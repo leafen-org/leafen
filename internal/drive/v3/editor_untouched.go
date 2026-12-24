@@ -4,16 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
 )
 
 // A file made new in an editor's kind — the New menu's blank file under its
-// untitled name — and left as it was made goes when its editor is closed, as
-// the original's untitled files do: nothing written in it, nothing done to it
-// since it was made, and open nowhere else. Its editor says so as its page
-// goes, with the version the file was made at and the page's own openings.
+// untitled name — and left as it was made goes when its editor is closed:
+// nothing written in it, nothing done to it since it was made, and open nowhere
+// else. Its editor says so as its page goes, with the version the file was made
+// at and the name the page opened it by: every opening bears its page's name,
+// so one whose answer the page never heard, or which reaches the server after
+// the page's word that it goes, is known for the page's own too.
 //
 // A page that goes isn't always one its person closed: it is read again, it
 // waits in the browser's history, the app puts its tab to rest, the server is
@@ -25,14 +28,15 @@ import (
 // for a page read again to open it once more.
 var untouchedGrace = 15 * time.Second
 
-// mostOpenings bounds the openings of its own a page names.
-const mostOpenings = 100
+// longestPageName bounds the name a page goes by.
+const longestPageName = 100
 
-// untouchedLeaving is a file waiting to go, with the openings of the page
-// that left it (their tickets' hashes).
+// untouchedLeaving is a file waiting to go: since when, and the pages that
+// left it — more than one where a page was read again and left again.
 type untouchedLeaving struct {
-	timer    *time.Timer
-	openings []string
+	timer *time.Timer
+	since time.Time
+	pages []string
 }
 
 // untouchedDrops are the files left as they were made, each waiting to go.
@@ -43,28 +47,45 @@ type untouchedDrops struct {
 
 var leftAsMade = &untouchedDrops{pending: map[string]*untouchedLeaving{}}
 
-// cancel keeps a file that was to go, held or opened again, and answers the
-// openings of the page that had left it.
-func (drops *untouchedDrops) cancel(fileID string) []string {
+// held keeps a file that was to go, its lock taken again by a page shown
+// again. One taken before the page left (asked) keeps nothing.
+func (drops *untouchedDrops) held(fileID string, asked time.Time) {
+	drops.mu.Lock()
+	defer drops.mu.Unlock()
+	if leaving := drops.pending[fileID]; leaving != nil && asked.After(leaving.since) {
+		leaving.timer.Stop()
+		delete(drops.pending, fileID)
+	}
+}
+
+// opened keeps a file that was to go, opened again by page, and answers the
+// pages that had left it. An opening by one of those is one they asked for
+// before they went, and keeps nothing.
+func (drops *untouchedDrops) opened(fileID, page string) []string {
 	drops.mu.Lock()
 	defer drops.mu.Unlock()
 	leaving := drops.pending[fileID]
-	if leaving == nil {
+	if leaving == nil || slices.Contains(leaving.pages, page) {
 		return nil
 	}
 	leaving.timer.Stop()
 	delete(drops.pending, fileID)
-	return leaving.openings
+	return leaving.pages
 }
 
-// later runs drop once the grace is over, unless the file is opened again first.
-func (drops *untouchedDrops) later(fileID string, openings []string, drop func()) {
+// later runs drop, given the pages that left the file, once the grace is
+// over, unless the file is opened again first.
+func (drops *untouchedDrops) later(fileID, page string, drop func(pages []string)) {
 	drops.mu.Lock()
 	defer drops.mu.Unlock()
-	if leaving := drops.pending[fileID]; leaving != nil {
-		leaving.timer.Stop()
+	leaving := &untouchedLeaving{since: time.Now(), pages: []string{}}
+	if before := drops.pending[fileID]; before != nil {
+		before.timer.Stop()
+		leaving.pages = before.pages
 	}
-	leaving := &untouchedLeaving{openings: openings}
+	if page != "" && !slices.Contains(leaving.pages, page) {
+		leaving.pages = append(leaving.pages, page)
+	}
 	leaving.timer = time.AfterFunc(untouchedGrace, func() {
 		drops.mu.Lock()
 		mine := drops.pending[fileID] == leaving
@@ -73,7 +94,7 @@ func (drops *untouchedDrops) later(fileID string, openings []string, drop func()
 		}
 		drops.mu.Unlock()
 		if mine {
-			drop()
+			drop(leaving.pages)
 		}
 	})
 	drops.pending[fileID] = leaving
@@ -81,8 +102,8 @@ func (drops *untouchedDrops) later(fileID string, openings []string, drop func()
 
 // leftUntouched answers the editor of a file made new as its page goes, the
 // file still as it was made: {"version": the version it was made at,
-// "openings": the tickets the page opened it with}. Only one who may put the
-// file in the trash has it go; it goes after the grace.
+// "page": the name the page opened it by}. Only one who may put the file in
+// the trash has it go; it goes after the grace.
 func (api *API) leftUntouched(response http.ResponseWriter, request *http.Request, person member) {
 	var wanted editorUntouchedWire
 	if err := readJSON(request.Body, &wanted); err != nil {
@@ -94,13 +115,9 @@ func (api *API) leftUntouched(response http.ResponseWriter, request *http.Reques
 		writeInvalid(response, "Give version: the file's version as it was made.")
 		return
 	}
-	if len(wanted.Openings) > mostOpenings {
-		writeInvalid(response, "Give openings: the tickets this page opened the file with, 100 at most.")
+	if len(wanted.Page) > longestPageName {
+		writeInvalid(response, "Give page: the name this page opened the file by, 100 bytes at most.")
 		return
-	}
-	openings := make([]string, 0, len(wanted.Openings))
-	for _, ticket := range wanted.Openings {
-		openings = append(openings, hashToken(ticket))
 	}
 	id := request.PathValue("fileId")
 	item, err := api.deletable(request.Context(), person, id)
@@ -111,7 +128,7 @@ func (api *API) leftUntouched(response http.ResponseWriter, request *http.Reques
 		writeError(response, http.StatusPreconditionFailed, "conditionNotMet", "The file has changed since it was made.")
 		return
 	}
-	leftAsMade.later(id, openings, func() { api.dropUntouched(person, id, version, openings) })
+	leftAsMade.later(id, wanted.Page, func(pages []string) { api.dropUntouched(person, id, version, pages) })
 	response.WriteHeader(http.StatusAccepted)
 }
 
@@ -123,10 +140,11 @@ func asMade(item *file, version int64) bool {
 }
 
 // dropUntouched puts a file left as it was made in the trash, once its grace
-// is over: only while it is still so and wanted by nothing — no editor holds
-// it, it is open nowhere but in the page that left it (openings), and no one
-// commented on it, starred it or made a shortcut to it.
-func (api *API) dropUntouched(person member, id string, version int64, openings []string) {
+// is over: only while it is still so and wanted by nothing — it is open
+// nowhere but in the pages that left it, and no one commented on it, starred
+// it or made a shortcut to it. A lock on it, taken only by one who has it
+// open, is then one of those pages', gone before it heard it had it.
+func (api *API) dropUntouched(person member, id string, version int64, pages []string) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	tx, err := api.store.DB().BeginTx(ctx, nil)
@@ -138,10 +156,7 @@ func (api *API) dropUntouched(person member, id string, version int64, openings 
 	if err != nil || !asMade(item, version) {
 		return
 	}
-	if held, err := api.currentLock(ctx, tx, id, ""); err != nil || held != "" {
-		return
-	}
-	own, err := json.Marshal(openings)
+	own, err := json.Marshal(pages)
 	if err != nil {
 		return
 	}
@@ -150,7 +165,10 @@ func (api *API) dropUntouched(person member, id string, version int64, openings 
 		OR EXISTS (SELECT 1 FROM file_user_state WHERE file_id = ?1 AND starred = 1)
 		OR EXISTS (SELECT 1 FROM files WHERE shortcut_target_id = ?1)
 		OR EXISTS (SELECT 1 FROM editor_tokens WHERE file_id = ?1 AND expires_time >= ?2
-			AND token_hash NOT IN (SELECT value FROM json_each(?3)))`, id, Now(), string(own)).Scan(&wanted); err != nil || wanted {
+			AND page NOT IN (SELECT value FROM json_each(?3)))`, id, Now(), string(own)).Scan(&wanted); err != nil || wanted {
+		return
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM editor_locks WHERE file_id = ?`, id); err != nil {
 		return
 	}
 	if err := api.trash(ctx, tx, person, item, role); err != nil {
@@ -182,17 +200,17 @@ func (api *API) wantedAgain(ctx context.Context, q querier, person member, item 
 	return true, err
 }
 
-// openedAgain is what opening a file's editor does for one left as it was
-// made: one waiting to go stays, the openings of the page that left it over,
-// and one that went comes back. It answers the item as it is then.
-func (api *API) openedAgain(ctx context.Context, person member, item *file, role string) (*file, string, error) {
+// openedAgain is what page opening a file's editor does for one left as it
+// was made: one waiting to go stays, the openings of the pages that left it
+// over, and one that went comes back. It answers the item as it is then.
+func (api *API) openedAgain(ctx context.Context, person member, item *file, role, page string) (*file, string, error) {
 	db := api.store.DB()
-	if over := leftAsMade.cancel(item.ID); len(over) > 0 {
-		hashes, err := json.Marshal(over)
+	if over := leftAsMade.opened(item.ID, page); len(over) > 0 {
+		pages, err := json.Marshal(over)
 		if err != nil {
 			return item, role, err
 		}
-		if _, err := db.ExecContext(ctx, `DELETE FROM editor_tokens WHERE file_id = ? AND token_hash IN (SELECT value FROM json_each(?))`, item.ID, string(hashes)); err != nil {
+		if _, err := db.ExecContext(ctx, `DELETE FROM editor_tokens WHERE file_id = ? AND page IN (SELECT value FROM json_each(?))`, item.ID, string(pages)); err != nil {
 			return item, role, err
 		}
 	}

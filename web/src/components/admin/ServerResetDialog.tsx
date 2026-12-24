@@ -1,9 +1,11 @@
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { administratorErrorCodes, type AdministratorServerResetState } from "@/administratorWire.generated";
 import { AccountSecurityDialog } from "@/components/account/AccountSecurityDialog";
+import { CompanyLoginConfirm, companyProofRefusal, confirmsByLogin, type CompanyProof, type CompanyWays } from "@/components/account/CompanyLoginConfirm";
 import cardStyles from "@/components/account/AccountCardDialog.module.css";
 import general from "@/components/settings/WorkspaceGeneral.module.css";
 import { WarningCircleIcon } from "@/icons/leafen";
@@ -12,9 +14,13 @@ import { answerPasskeyPrompt } from "@/lib/passkeys";
 import { passkeyErrorMessage } from "@/lib/passkeyErrorMessage";
 import type { Session } from "@/types";
 import { restoreMessage } from "./backupRestoreMessages";
+import { typedNameMatches } from "../../../../shared-web/src/typedName";
 
 /** What the owner proved it with: a password typed, or a passkey prompt answered. */
-export type ServerResetProof = { password: string } | { passkeyTicket: string; passkeyCredential: Record<string, unknown> };
+export type ServerResetProof = { password: string } | { passkeyTicket: string; passkeyCredential: Record<string, unknown> } | CompanyProof;
+
+/** What a company's login is gone through again for to reset the server by it (the server's server_reset_confirm.go). */
+const RESETTING = "server.reset";
 
 /**
  * The window the server's owner resets the server from, as a workspace's
@@ -24,6 +30,8 @@ export type ServerResetProof = { password: string } | { passkeyTicket: string; p
  * the alias itself. An account with neither a password nor a passkey, as the
  * server says (nameOnly), types the name alone; one whose passkeys were all
  * made at another address (passkeyElsewhere) is told so, with how to go on.
+ * One a company made, or linked to Google's login or a company's with nothing
+ * else, confirms by that login (CompanyLoginConfirm).
  * The reset backs the server up first, which the window stays busy for.
  */
 export function ServerResetDialog({ session, state, busy, error, onEdit, onClose, onConfirm }: {
@@ -34,7 +42,8 @@ export function ServerResetDialog({ session, state, busy, error, onEdit, onClose
   error: string;
   onEdit(): void;
   onClose(): void;
-  onConfirm(name: string, proof: ServerResetProof): void;
+  /** google: proved by the login with Google, for which a refusal has words of its own. */
+  onConfirm(name: string, proof: ServerResetProof, google: boolean): void;
 }) {
   const { t } = useTranslation(["serverConsole", "workspaceSettingsDialog", "common"]);
   const nameId = useId();
@@ -42,17 +51,29 @@ export function ServerResetDialog({ session, state, busy, error, onEdit, onClose
   const [typed, setTyped] = useState("");
   const [password, setPassword] = useState("");
   const [passkey, setPasskey] = useState<{ passkeyTicket: string; passkeyCredential: Record<string, unknown> } | null>(null);
+  const [company, setCompany] = useState<CompanyWays | null>(null);
+  const [companyProof, setCompanyProof] = useState<CompanyProof | null>(null);
   const [asking, setAsking] = useState(false);
   const [passkeyError, setPasskeyError] = useState("");
   const promptAbort = useRef<AbortController | null>(null);
   useEffect(() => () => promptAbort.current?.abort(), []);
+  // With none of its own ways, the account may confirm by a login. Unread, it is told what it lacks.
+  const lacking = state.nameOnly !== true && !state.password && !state.passkey;
+  useEffect(() => {
+    if (!lacking) return undefined;
+    const read = new AbortController();
+    void api.readAccountReauth(session, read.signal).then(setCompany, () => undefined);
+    return () => read.abort();
+  }, [lacking]);
   const shown = serverDisplayName({ name: state.name, alias: state.alias });
-  const matches = typed.trim() !== "" && (typed.trim() === shown || (!state.name && typed.trim().toLowerCase() === state.alias.toLowerCase()));
+  // The name as a keyboard types it (typedNameMatches), as the server checks it.
+  const matches = typedNameMatches(typed, shown) || (!state.name && typedNameMatches(typed, state.alias));
   // Either way the account has proves it: its password typed, or its passkey's prompt answered;
   // an account with neither, the name alone.
   const nameOnly = state.nameOnly === true;
-  const proved = nameOnly || (state.password && password !== "") || passkey !== null;
-  const none = !nameOnly && !state.password && !state.passkey;
+  const proved = nameOnly || (state.password && password !== "") || passkey !== null || companyProof !== null;
+  const none = lacking && !confirmsByLogin(company);
+  const google = company?.login === "google";
   const elsewhere = state.passkeyElsewhere === true;
 
   async function askPasskey() {
@@ -78,8 +99,10 @@ export function ServerResetDialog({ session, state, busy, error, onEdit, onClose
     event.preventDefault();
     if (!matches || !proved || busy) return;
     // The alias as the screen shows it in another language is the alias itself.
-    const name = !state.name && typed.trim() === shown ? state.alias : typed.trim();
-    onConfirm(name, passkey ?? { password });
+    const name = !state.name && typedNameMatches(typed, shown) ? state.alias : typed.trim();
+    onConfirm(name, companyProof ?? passkey ?? { password }, google);
+    // It answered for this try alone.
+    setCompanyProof(null);
   }
 
   return (
@@ -107,6 +130,17 @@ export function ServerResetDialog({ session, state, busy, error, onEdit, onClose
               {passkeyError ? <p className={cardStyles.error} role="alert">{passkeyError}</p> : null}
             </div>
           ) : null}
+          {company && confirmsByLogin(company) && !state.passkey ? (<>
+            <div className={general.confirm}>
+              <label>{t(companyProof ? google ? "reset.googleDone" : "reset.companyDone"
+                : google ? "reset.googleLabel" : company.login ? "reset.companyLabel" : "workspaceSettingsDialog:companyConfirm.detail")}</label>
+            </div>
+            {companyProof ? null : <div className={cardStyles.answers}>
+              <CompanyLoginConfirm session={session} action={RESETTING} ways={{ ...company, codeStands: false }} busy={busy}
+                codeWord="" loginWord={t(google ? "reset.googleAction" : "workspaceSettingsDialog:companyConfirm.confirm")} refused="" onEdit={onEdit}
+                onProof={async (proof) => { setCompanyProof(proof); }} />
+            </div>}
+          </>) : null}
           <div className={general.confirm}>
             <label htmlFor={nameId}>{t("reset.nameLabel")}</label>
             <input id={nameId} className={cardStyles.field} data-look="boxed" value={typed} autoComplete="off" spellCheck={false}
@@ -129,7 +163,7 @@ export function ServerResetDialog({ session, state, busy, error, onEdit, onClose
 }
 
 /** Why a reset was refused or its backup stopped, in the reset's words where it has its own. */
-export function serverResetMessage(error: unknown, target: string, t: (key: string, options?: Record<string, unknown>) => string) {
+export function serverResetMessage(error: unknown, target: string, t: TFunction, login: { email: string; google: boolean } | null = null) {
   if (error instanceof LeafenApiError) {
     if (error.code === administratorErrorCodes.serverResetNameMismatch) return t("reset.nameMismatch");
     if (error.code === administratorErrorCodes.serverResetConfirmRefused) return t("reset.proofRefused");
@@ -138,5 +172,6 @@ export function serverResetMessage(error: unknown, target: string, t: (key: stri
     if (error.code === administratorErrorCodes.administratorServerOwnerOnly) return t("reset.ownerOnly");
     if (error.code === administratorErrorCodes.scheduledBackupNoSpace) return t("reset.noSpace");
   }
-  return restoreMessage(error, target, t);
+  // The login gone through again proved nothing: made as someone else, or not finished in time.
+  return (login && companyProofRefusal(error, login.email, t, null, login.google)) || restoreMessage(error, target, t);
 }

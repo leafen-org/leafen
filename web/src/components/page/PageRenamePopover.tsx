@@ -14,13 +14,13 @@ import { readsRightToLeft } from "@/lib/readingDirection";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { Backdrop } from "@/lib/overlayLayer";
 
-const POPOVER_WIDTH = 380;
+export const RENAME_WIDTH = 380;
 
 // Its left edge for a start edge at `start`, kept inside the window: read
 // from the right, its right edge is there and it reaches leftward.
 function startingAt(start: number, rtl: boolean) {
-  const left = rtl ? start - POPOVER_WIDTH : start;
-  return Math.max(12, Math.min(Math.round(left), window.innerWidth - POPOVER_WIDTH - 12));
+  const left = rtl ? start - RENAME_WIDTH : start;
+  return Math.max(12, Math.min(Math.round(left), window.innerWidth - RENAME_WIDTH - 12));
 }
 
 /**

@@ -1,7 +1,7 @@
-// Typing, as Slack's: the box says on the live line that the reader types
-// (at most once in three seconds for one place), and under a box the names
-// of those typing in its conversation (or thread) show for a few seconds —
-// unless the reader turned that off (환경설정 › 메시지 및 미디어).
+// Typing: the box says on the live line that the reader types (at most once in
+// three seconds for one place), and under a box the names of those typing in
+// its conversation (or thread) show for a few seconds — unless the reader
+// turned that off (환경설정 › 메시지 및 미디어).
 import { useSyncExternalStore } from "react";
 
 import { listen, sendLive } from "./liveBus";

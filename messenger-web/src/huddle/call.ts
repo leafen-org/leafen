@@ -2,44 +2,18 @@
 // shared screen, and everyone's sound and pictures by the way they go, as one
 // thing the screen follows.
 import { callMethod } from "../api";
-import { keep, kept } from "../kept";
-import { cameraWith, huddleBackdrop } from "./background";
+import { devicesClosed } from "../devicesHere";
+import { keep } from "../kept";
 import { CAMERA, Lines, SCREEN, SCREEN_SOUND, VOICE, type HuddlePerson, type HuddleState } from "./lines";
 import { OwnLines } from "./ownLines";
+import { picks, type Picks, type Room } from "./picks";
 import { canShow } from "./pictures";
 import { Relayed, type Place } from "./relayed";
+import { canHear } from "./sounds";
+import { takeCamera, takeMic } from "./taking";
 import type { Way } from "./way";
 import { prefNow } from "../myPrefs";
 import { ringIn } from "../ringSounds";
-
-export type Room = {
-  id: string;
-  name: string;
-  created_by: string;
-  date_start: number;
-  date_end: number;
-  participants: string[];
-  participant_history: string[];
-  has_ended: boolean;
-  channels: string[];
-  thread_root_ts: string;
-  // The picture behind its people, as one of them chose ("" the plain one).
-  theme?: string;
-};
-
-export type Picks = { mic?: string; speaker?: string; camera?: string };
-/** The devices last picked on this computer. */
-export const picks = (): Picks => ({ mic: kept("huddle_mic") || undefined, speaker: kept("huddle_speaker") || undefined, camera: kept("huddle_camera") || undefined });
-
-const exactly = (id?: string) => (id ? { deviceId: { ideal: id } } : {});
-
-// Its gain and noise kept as the reader chose (환경설정 › 오디오 및 비디오, each on as it comes).
-export const takeMic = (mic?: string) =>
-  navigator.mediaDevices.getUserMedia({
-    audio: { ...exactly(mic), echoCancellation: true, noiseSuppression: prefNow("huddle_noise") !== "false", autoGainControl: prefNow("huddle_auto_gain") !== "false" },
-  });
-// Its background blurred where the reader asked (환경설정 › 오디오 및 비디오).
-export const takeCamera = (camera?: string) => cameraWith({ ...exactly(camera), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, huddleBackdrop());
 
 /** Says a person is out of a huddle; where that isn't heard or is refused,
  * the server counts them out once their lines are cut. */
@@ -53,7 +27,7 @@ export class Call {
   speaking = new Set<number>();
   /** The emoji over people for a moment: who, which. */
   reactions: { key: number; from: number; name: string }[] = [];
-  /** Why the microphone, the camera or the screen couldn't be taken. */
+  /** Why the microphone, the camera or the screen couldn't be taken, or the huddle's sound can't be heard here. */
   why = "";
   /** This person's own camera, as they see it. */
   camera: MediaStream | null = null;
@@ -106,7 +80,7 @@ export class Call {
         return String(answer.ticket);
       },
     });
-    this.way = place ? this.relayed(place) : new OwnLines(this.lines, this.heardAt);
+    this.way = place ? this.relayed(place) : this.own();
     // Whoever hasn't been heard for a moment isn't speaking.
     this.beat = setInterval(() => {
       const now = performance.now();
@@ -145,6 +119,8 @@ export class Call {
 
   private relayed(place: Place): Way {
     this.gone = false;
+    // It is heard again.
+    if (this.why.startsWith("sound_")) this.why = "";
     return new Relayed(place, this.heardAt, () => (this.up ? this.lost() : (this.gone = true)));
   }
 
@@ -157,7 +133,13 @@ export class Call {
 
   /** The huddle goes by its own lines from now on. */
   private fall() {
-    if (!(this.way instanceof OwnLines)) this.go(new OwnLines(this.lines, this.heardAt));
+    if (!(this.way instanceof OwnLines)) this.go(this.own());
+  }
+
+  /** Its own lines, whose sound a browser puts together itself: an old one, or any at a plain http address, can't. */
+  private own(): Way {
+    if (!canHear()) this.why = devicesClosed() ? "sound_address" : "sound_old";
+    return new OwnLines(this.lines, this.heardAt);
   }
 
   /** Takes another way, with everything that went by the one before. */
@@ -215,6 +197,11 @@ export class Call {
   }
 
   private async tried(what: string, run: () => Promise<void>) {
+    // No page at this address is given any of them.
+    if (devicesClosed()) {
+      this.why = "address";
+      return this.say();
+    }
     try {
       await run();
       this.why = "";

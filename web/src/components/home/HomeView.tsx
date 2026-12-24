@@ -57,12 +57,12 @@ export function HomeView({
   useEffect(() => {
     setDocumentChrome({ title: homeName, iconHref: favicon });
   }, [favicon, homeName]);
-  const { phone } = useSidebarLayout();
+  const { touch } = useSidebarLayout();
 
   return (
     <>
-      {/* The home bar names nothing, but on a phone, "☰ 홈 ⋯". */}
-      <TopBar title={title} crumbs={phone ? <TopBarTitleCrumb title={homeName} /> : <></>} screenActions={session && workspaceId && !noWorkspace
+      {/* The home bar names nothing on a computer; a touch screen's says "홈", where a page's name stands. */}
+      <TopBar title={title} crumbs={touch ? <TopBarTitleCrumb title={homeName} /> : <></>} screenActions={session && workspaceId && !noWorkspace
         ? <HomeMenu session={session} workspaceId={workspaceId} hidden={hidden} onToggle={toggle} /> : undefined} />
       <div className={styles.wrap} role="region" aria-label={title}>
         <section className={styles.home} data-testid="empty-workspace-surface">

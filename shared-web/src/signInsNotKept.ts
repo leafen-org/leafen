@@ -8,6 +8,7 @@
 // app ended with the computer, its process stopped) has them ended by a later page holding a sign-in of their account.
 
 import type { Session } from "./authWire.generated";
+import { randomUUID } from "./browserCrypto";
 import { changeKeptSignIn, holdPageGoingFor } from "./keptSignIns";
 import { serverPath, serverScopedName } from "./serverOrigin";
 import { tokenSessionId } from "./signInTokens";
@@ -27,7 +28,7 @@ type Watched = {
 const NOTED = "leafen:v2:sign-ins-not-kept:";
 const NOTED_MOST = 64;
 const LIVES = "leafen:page-holds-sign-ins:";
-const PAGE = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+const PAGE = randomUUID();
 
 let watched: Watched | null = null;
 // The page's lock, held while it lives: what it notes then is never taken for a gone page's.

@@ -112,7 +112,7 @@ func (w *Writer) EditBlocks(conversation, ts int64, text string, newBlocks *stri
 
 // Delete deletes a message: its words go, and it leaves the conversation's
 // view; a thread's parent with replies stays as a tombstone the replies hang
-// from, as Slack's does.
+// from, and a reply is counted there no more (uncountReply).
 func (w *Writer) Delete(conversation, ts int64, at time.Time) error {
 	if err := w.keepOrDrop(conversation, ts, at); err != nil {
 		return err
@@ -131,6 +131,9 @@ func (w *Writer) Delete(conversation, ts int64, at time.Time) error {
 		return err
 	}
 	if err := w.dropActivityAt(conversation, ts); err != nil {
+		return err
+	}
+	if err := w.uncountReply(conversation, ts); err != nil {
 		return err
 	}
 	_, err = w.exec(`DELETE FROM reactions WHERE conversation = ? AND ts = ?`, conversation, ts)

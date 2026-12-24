@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
 	"sync"
 	"time"
 
@@ -66,6 +65,10 @@ type runState struct {
 	// Bounded is the step the run waits on that fails, not passes, once its
 	// time comes: an app's that never answered.
 	Bounded string `json:"bounded,omitempty"`
+	// Stepping is the step of an app's workflow being done, as its activity
+	// says it, and Component the workflow's ID there (workflow_step_activity.go).
+	Stepping  *stepping `json:"stepping,omitempty"`
+	Component string    `json:"component,omitempty"`
 }
 
 // frame is a place in one of a workflow's blocks of steps: the next one's
@@ -133,11 +136,15 @@ func (engine *workflowEngine) start(ctx context.Context, data *store.Store, work
 	state.Vars["trigger.time"] = workflowdoc.Value{Type: workflowdoc.Time, Is: float64(now.Unix())}
 	if state.Definition.App != "" {
 		appBegins(&state, what.data, what.given, now)
+		state.Component = workflow.ID
 	}
 	if what.person != "" {
 		state.Vars["trigger.user"] = workflowdoc.Value{Type: workflowdoc.User, Is: what.person}
 	}
 	id, err := ids.Named("Wx", 12)
+	if err == nil {
+		state.Vars, err = engine.varsNamed(ctx, data, workflow, state.Vars)
+	}
 	if err != nil {
 		return store.Run{}, err
 	}
@@ -307,12 +314,14 @@ func (engine *workflowEngine) run(ctx context.Context, id string) {
 		workflow, _ := data.WorkflowByID(ctx, run.Workflow)
 		step := state.Bounded
 		state.Bounded = ""
+		engine.stepOver(ctx, data, run, &state, "app_step_timed_out")
 		engine.end(ctx, data, workflow, &run, state, "failed", &failed{step, slackapi.Refuse("app_step_timed_out")})
 		return
 	}
 	if run.Status == "waiting" {
 		// Its time came: what it waited for is over.
 		state.passed()
+		engine.stepOver(ctx, data, run, &state, "")
 		run.Status, run.WaitingFor, run.WaitingUser, run.DueAt = "running", "", 0, 0
 	}
 	workflow, err := data.WorkflowByID(ctx, run.Workflow)
@@ -351,10 +360,13 @@ func (engine *workflowEngine) run(ctx context.Context, id string) {
 		if err := data.Write(ctx, func(writer *store.Writer) error { return engine.keep(writer, &run, state) }); err != nil {
 			return
 		}
-		began := engine.web.now().Unix()
+		begun := engine.web.now()
+		began := begun.Unix()
 		wait, err := turn.do(ctx, step)
 		state.Doing = ""
+		engine.stepBegan(ctx, data, turn, run, &state, step, begun, err == nil && wait != nil)
 		if err != nil {
+			engine.stepOver(ctx, data, run, &state, stepWhy(err))
 			engine.end(ctx, data, workflow, &run, state, "failed", &failed{step.ID, err})
 			return
 		}
@@ -377,6 +389,7 @@ func (engine *workflowEngine) run(ctx context.Context, id string) {
 		if step.Type != "branch" && step.Type != "repeat" {
 			state.passed()
 		}
+		engine.stepOver(ctx, data, run, &state, "")
 		state.Vars[step.ID+".ended"] = workflowdoc.Value{Type: workflowdoc.Time, Is: float64(engine.web.now().Unix())}
 		if err := data.Write(ctx, func(writer *store.Writer) error { return engine.keep(writer, &run, state) }); err != nil {
 			return
@@ -464,6 +477,9 @@ func (engine *workflowEngine) answer(ctx context.Context, me caller, id, step st
 		state.Vars[step+".user"] = workflowdoc.Value{Type: workflowdoc.User, Is: me.user.ID}
 		state.Vars[step+".ended"] = workflowdoc.Value{Type: workflowdoc.Time, Is: float64(engine.web.now().Unix())}
 		state.passed()
+		if err := stepEnded(writer, run, &state, "", engine.web.now()); err != nil {
+			return err
+		}
 		return engine.keep(writer, &run, state)
 	}
 	err := me.data.Write(ctx, answer)
@@ -478,21 +494,4 @@ func (engine *workflowEngine) answer(ctx context.Context, me caller, id, step st
 		engine.goOn(id)
 	}
 	return err
-}
-
-// origin is the server's address as links in what a workflow writes carry
-// it, "" while none is known.
-func (w *web) origin() string {
-	w.service.mu.RLock()
-	server := w.service.notices.server
-	w.service.mu.RUnlock()
-	if server != nil {
-		if origin := server.LinkOrigin(); origin != "" {
-			return strings.TrimRight(origin, "/")
-		}
-	}
-	if origin, ok := w.seenOrigin.Load().(string); ok {
-		return origin
-	}
-	return ""
 }

@@ -186,6 +186,9 @@ func moveServerDomainRoute(event *core.RequestEvent) error {
 				return err
 			}
 		}
+		if err := leafen.NoteCompanyDomainGone(txApp, domain, current.ConnectionID); err != nil {
+			return err
+		}
 		now := time.Now().UTC().UnixMilli()
 		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_server_domains}} SET [[connection_id]] = {:connectionId}, [[updated_at]] = {:now}
 			WHERE [[domain]] = {:domain}`).Bind(dbx.Params{"connectionId": connectionID, "now": now, "domain": domain}).Execute(); err != nil {
@@ -213,12 +216,22 @@ func removeServerDomainRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return ssoAPIError(event, errServerDomainNotFound, "remove-domain")
 	}
-	result, err := event.App.DB().Delete(leafen.ServerDomainsTable, dbx.HashExp{"domain": domain}).Execute()
+	err = event.App.RunInTransaction(func(txApp core.App) error {
+		current, err := serverDomain(txApp, domain)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errServerDomainNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if err := leafen.NoteCompanyDomainGone(txApp, domain, current.ConnectionID); err != nil {
+			return err
+		}
+		_, err = txApp.DB().Delete(leafen.ServerDomainsTable, dbx.HashExp{"domain": domain}).Execute()
+		return err
+	})
 	if err != nil {
 		return ssoAPIError(event, err, "remove-write")
-	}
-	if changed, _ := result.RowsAffected(); changed != 1 {
-		return ssoAPIError(event, errServerDomainNotFound, "remove-write")
 	}
 	return event.NoContent(http.StatusNoContent)
 }

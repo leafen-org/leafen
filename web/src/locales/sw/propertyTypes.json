@@ -3,12 +3,12 @@
     "title": "Kichwa",
     "rich_text": "Maandishi",
     "number": "Nambari",
-    "select": "Chagua",
-    "multi_select": "Uchaguzi mwingi",
+    "select": "Uteuzi",
+    "multi_select": "Uteuzi mwingi",
     "status": "Hali",
     "date": "Tarehe",
     "person": "Mtu",
-    "files": "Faili na media",
+    "files": "Faili na midia",
     "checkbox": "Kisanduku cha kuteua",
     "url": "URL",
     "email": "Barua pepe",
@@ -16,7 +16,7 @@
     "formula": "Fomula",
     "relation": "Uhusiano",
     "rollup": "Rollup",
-    "created_time": "Wakati wa kuundwa",
+    "created_time": "Muda wa kuundwa",
     "created_by": "Imeundwa na",
     "last_edited_time": "Muda wa mwisho wa kuhariri",
     "last_edited_by": "Aliyehariri mwisho",
@@ -24,7 +24,7 @@
     "button": "Kitufe",
     "location": "Mahali",
     "verification": "Uthibitisho",
-    "last_visited_time": "Muda wa mwisho kutembelewa",
+    "last_visited_time": "Muda wa mwisho wa kutembelewa",
     "place": "Mahali"
   }
 }

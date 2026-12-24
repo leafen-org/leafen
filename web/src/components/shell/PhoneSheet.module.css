@@ -142,12 +142,13 @@
   touch-action: none;
 }
 
-/* "‹" and the title and "완료", 44px, in three even parts: a long title is
-   cut short in its third ("데이터베이스 템..."). */
+/* "‹" and the title and "완료", 44px, in three even parts: a title longer
+   than its third takes what the sides leave free, evenly, and is cut short
+   only past that. */
 .head {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(max-content, 1fr) minmax(33.333%, auto) minmax(max-content, 1fr);
   align-items: center;
   height: 44px;
 }

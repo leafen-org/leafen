@@ -1,16 +1,18 @@
-// Picking some of a list by name, as Slack's dialogs do: a field whose words
-// list who matches below it — over the window it is in, never cut off by its
-// edge or its scrolling —, each pick kept as a chip with its ✕ (Enter takes
-// the marked one, Backspace on empty words takes the last chip back).
+// Picking some of a list by name: a field whose words list who matches below it
+// — over the window it is in, never cut off by its edge or its scrolling —,
+// each pick kept as a chip with its ✕ (Enter takes the marked one; the chips by
+// their keys, chipPick.ts).
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { sidesOf } from "@leafen/shared-web/readingSides";
 
 import * as I from "./icons";
 import type { Words } from "./words";
+import { useChipPick } from "./chipPick";
 import { calledBy } from "./peopleNames";
 
 // place is the workspace a channel is of, said after its name in the list
-// and on its chip when another channel goes by that name (Slack's Grid).
+// and on its chip when another channel goes by that name.
 export type Choice = { id: string; name: string; icon?: ReactNode; note?: string; place?: string };
 
 export function PeoplePicker(props: {
@@ -26,6 +28,8 @@ export function PeoplePicker(props: {
   // The most that may be picked, and what is said when one more is.
   most?: number;
   tooMany?: string;
+  // Lists who there is as it is come to, before anything is typed.
+  opens?: boolean;
 }) {
   const { t, choices, picked } = props;
   const [words, setWords] = useState("");
@@ -48,13 +52,14 @@ export function PeoplePicker(props: {
       const below = window.innerHeight - box.bottom - 8;
       const up = below < 160 && box.top > below;
       const edge = up ? { top: "auto", bottom: window.innerHeight - box.top + 4 } : { top: box.bottom + 4, bottom: "auto" };
-      setPlace({ position: "fixed", left: box.left, width: box.width, maxHeight: Math.min(260, (up ? box.top : below) - 4), ...edge });
+      setPlace({ position: "fixed", insetInlineStart: sidesOf(box).start, width: box.width, maxHeight: Math.min(260, (up ? box.top : below) - 4), ...edge });
     };
     put();
     window.addEventListener("scroll", put, true);
     window.addEventListener("resize", put);
     return () => (window.removeEventListener("scroll", put, true), window.removeEventListener("resize", put));
   }, [shown, picked.length]);
+  const chips = useChipPick(picked.length, (at) => props.onPick(picked.filter((_, other) => other !== at)));
   const take = (id: string) => {
     // One past the most isn't taken: why is said where it was picked.
     if (props.most !== undefined && picked.length >= props.most) {
@@ -72,10 +77,10 @@ export function PeoplePicker(props: {
   return (
     <div className="m-picker-field">
       <div ref={field} className="m-picker-box">
-        {picked.map((id) => {
+        {picked.map((id, index) => {
           const one = choices.find((choice) => choice.id === id);
           return (
-            <span key={id} className="m-chip">
+            <span key={id} className="m-chip" {...chips.chip(index)}>
               {one?.icon}
               {one?.name ?? id}
               {one?.place && <small>{one.place}</small>}
@@ -90,16 +95,18 @@ export function PeoplePicker(props: {
           aria-expanded={open && found.length > 0}
           aria-label={props.label}
           placeholder={picked.length ? "" : props.placeholder}
-          onBlur={() => setOpen(false)}
+          onFocus={() => props.opens && setOpen(true)}
+          {...chips.words}
+          onBlur={() => (chips.leave(), setOpen(false))}
           onChange={(event) => {
             setWords(event.target.value);
             props.onWords?.(event.target.value);
             setMarked(0);
-            setOpen(Boolean(event.target.value.trim()));
+            setOpen(props.opens || Boolean(event.target.value.trim()));
           }}
           onKeyDown={(event) => {
             // Enter that ends a composed letter picks nothing.
-            if (event.nativeEvent.isComposing) return;
+            if (chips.keys(event) || event.nativeEvent.isComposing) return;
             if (event.key === "Enter" && open && found[at]) {
               event.preventDefault();
               take(found[at].id);
@@ -107,8 +114,7 @@ export function PeoplePicker(props: {
               event.preventDefault();
               if (!open) setOpen(true);
               else if (found.length) setMarked((at + (event.key === "ArrowDown" ? 1 : -1) + found.length) % found.length);
-            } else if (event.key === "Backspace" && !words && picked.length) props.onPick(picked.slice(0, -1));
-            else if (event.key === "Escape" && open) {
+            } else if (event.key === "Escape" && open) {
               event.stopPropagation();
               setOpen(false);
             }

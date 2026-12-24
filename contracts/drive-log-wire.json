@@ -53,7 +53,7 @@
       "goName": "logEventWire",
       "tsName": "LogEvent",
       "fields": [
-        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "about": "access or acl_change of the drive's, the group of Google's admin events\n(ORG_SETTINGS…) of the directory's." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "about": "access or acl_change of the drive's, the group of the Reports API's\nadmin events (ORG_SETTINGS…) of the directory's." },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "Parameters", "jsonName": "parameters", "goType": "[]logParameterWire", "tsType": "LogParameter[]" }
       ]

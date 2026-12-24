@@ -22,14 +22,11 @@ func noteRestoredBackup(database string, source scheduledBackupSnapshotSource, n
 	if err != nil {
 		return nil
 	}
-	bytes := source.manifest.Database.Bytes
-	for _, file := range source.manifest.Files {
-		bytes += file.Bytes
-	}
+	bytes := source.manifest.Database.Bytes + source.filesBytes
 	for _, service := range source.manifest.Services {
 		bytes += service.Bytes
 	}
-	files := len(source.manifest.Files) + len(source.manifest.Services) + 1
+	files := source.files + len(source.manifest.Services) + 1
 	// What it sent and how long it took went with the run that made it.
 	run, err := json.Marshal(administratorBackupProgress{
 		Kind: backupProgressKindBackup, Step: backupProgressStepDone, FinishedAt: made.UTC().Format(time.RFC3339),
@@ -71,8 +68,11 @@ func restoredBackupPlaceKeeps(source scheduledBackupSnapshotSource) int {
 	}
 	kept := 0
 	for _, entry := range entries {
-		if entry.Dir && restoreSnapshotNameValid(entry.Name) &&
-			source.writers.has(readScheduledBackupWriter(source.store, gopath.Join(gopath.Dir(source.snapshot), entry.Name))) {
+		if !entry.Dir || !restoreSnapshotNameValid(entry.Name) {
+			continue
+		}
+		// dropped read: one whose writer can't be read isn't counted as this server's, as no run does
+		if writer, err := readScheduledBackupWriter(source.store, gopath.Join(gopath.Dir(source.snapshot), entry.Name)); err == nil && source.writers.has(writer) {
 			kept++
 		}
 	}

@@ -1,12 +1,12 @@
 {
   "actions": {
     "changeCover": "שינוי",
-    "reposition": "מיקום מחדש",
+    "reposition": "שינוי מיקום",
     "remove": "הסרה",
     "uploadFile": "העלאת קובץ",
-    "uploading": "מעלה...",
-    "submit": "שליחה",
-    "savePosition": "שמירת המיקום"
+    "uploading": "בהעלאה…",
+    "submit": "אישור",
+    "savePosition": "שמירת מיקום"
   },
   "tabs": {
     "gallery": "גלריה",
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "הדבקת קישור לתמונה...",
+    "placeholder": "הדביקו קישור לתמונה…",
     "hint": "יש להדביק את הכתובת של תמונה כלשהי מהאינטרנט.",
     "unavailable": "זה לא נראה כמו קישור לתמונה.",
     "checking": "בודק את התמונה…",
@@ -28,29 +28,29 @@
     "invalid": "יש לבחור קובץ תמונה"
   },
   "reposition": {
-    "hint": "גררו את התמונה כדי למקם אותה מחדש"
+    "hint": "גררו את התמונה כדי למקם מחדש"
   },
   "progress": {
-    "preparing": "מכין...",
+    "preparing": "בהכנה…",
     "finalizing": "מסיים",
     "complete": "הושלם",
-    "uploading": "מעלה"
+    "uploading": "בהעלאה"
   },
   "toast": {
     "downloadFailed": "לא ניתן היה להוריד את תמונת הנושא"
   },
   "aria": {
-    "pageCover": "תמונת נושא של הדף",
+    "pageCover": "תמונת נושא",
     "coverVerticalPosition": "מיקום אנכי של תמונת הנושא",
     "positionFromTop": "{{position}}% מלמעלה",
     "closeCoverMenu": "סגירת תפריט תמונת הנושא",
     "changePageCover": "עדכון תמונת הנושא של הדף",
-    "repositionPageCover": "מיקום מחדש של תמונת הנושא",
+    "repositionPageCover": "שינוי מיקום תמונת הנושא",
     "removePageCover": "הסרת תמונת הנושא של הדף",
     "changeCoverDialog": "שינוי תמונת הנושא",
     "coverSource": "מקור תמונת הנושא",
     "uploadFromDevice": "העלאת תמונת נושא מהמכשיר הזה",
-    "uploadingFile": "מעלה את {{fileName}}",
+    "uploadingFile": "בהעלאת {{fileName}}",
     "coverImageLink": "קישור לתמונת הנושא",
     "downloadCoverImage": "הורדת תמונת הנושא"
   },
@@ -58,9 +58,9 @@
     "photoBy": "צילום:"
   },
   "gallery": {
-    "colors": "צבע וגרדיאנט",
+    "colors": "צבעים וגרדיאנטים",
     "landscapes": "נופי Leafen",
-    "textures": "תבניות Leafen",
+    "textures": "טקסטורות Leafen",
     "space": "חלל Leafen",
     "color1": "אדום",
     "color2": "צהוב",
@@ -92,18 +92,18 @@
     "space4": "מסלול ורוד"
   },
   "unsplash": {
-    "search": "חיפוש תמונה...",
+    "search": "חיפוש תמונה…",
     "select": "בחירת תמונה מאת {{author}}: {{description}}",
     "loading": "טוען תמונות…",
     "applying": "מחיל את תמונת הנושא…",
     "empty": "לא נמצאו תמונות. אפשר לנסות חיפוש אחר.",
-    "error": "לא ניתן לטעון תמונות. יש לנסות שוב.",
+    "error": "לא ניתן היה לטעון תמונות. יש לנסות שוב.",
     "rateLimited": "חיפוש התמונות הגיע למגבלת השימוש. יש לנסות שוב מאוחר יותר.",
-    "retry": "יש לנסות שוב",
-    "more": "לטעון עוד",
+    "retry": "ניסיון חוזר",
+    "more": "טעינת עוד",
     "previous": "תמונות קודמות"
   },
   "picker": {
-    "title": "תמונת נושא של הדף"
+    "title": "תמונת נושא"
   }
 }

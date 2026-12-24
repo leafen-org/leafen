@@ -1,12 +1,12 @@
-// Package directory is Drive and Office's organization: the one the Google
-// Workspace-like family — drive, office, and calendar and mail should they
-// come — shares on a server: its name, its organizational units, which unit
-// each person is in, the admin console's settings on each unit, and the mail
-// domains it trusts. It isn't the server's own: whom the server knows is its
-// accounts and its company groups, and this lays units and settings over
-// them for these services alone; what names it to a person says so. It takes
-// the shape of Google's Admin SDK Directory API and Cloud Identity policies,
-// which internal/directory/v1 answers from it.
+// Package directory is Drive and Office's organization: the one the family of
+// services — drive, office, and calendar and mail should they come — shares on
+// a server: its name, its organizational units, which unit each person is in,
+// the admin console's settings on each unit, and the mail domains it trusts. It
+// isn't the server's own: whom the server knows is its accounts and its company
+// groups, and this lays units and settings over them for these services alone;
+// what names it to a person says so. It takes the shape of Google's Admin SDK
+// Directory API and Cloud Identity policies, which internal/directory/v1
+// answers from it.
 //
 // Each service of the family is handed the one Directory as the program's
 // entry makes it, and reads and changes the organization only through it:
@@ -107,6 +107,7 @@ func (directory *Directory) DataFile() datafiles.File {
 		Version: func(ctx context.Context, db *sql.DB) (int, error) { return store.ReadVersion(ctx, db) },
 		Open:    directory.open,
 		Close:   directory.close,
+		Made:    datafiles.QueryMade(`SELECT applied_time, EXISTS (SELECT 1 FROM people) FROM directory_migrations ORDER BY version LIMIT 1`),
 	}
 }
 
@@ -315,7 +316,8 @@ func (directory *Directory) keep(change func(*store.Store) error) error {
 	return change(data)
 }
 
-// newID is a new ID: random, URL-safe and as long as Google's.
+// newID is a new ID: random, URL-safe and of the length the Directory API's
+// clients know.
 func newID() string {
 	bytes := make([]byte, 24)
 	if _, err := rand.Read(bytes); err != nil {

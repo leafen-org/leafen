@@ -1,0 +1,17 @@
+/* The card the preview shows in place of a file it doesn't draw (NoPreview.tsx). */
+.pv-card {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; overflow-wrap: anywhere; gap: 16px;
+  width: 474px; max-width: 90vw; margin-top: 75px; padding: 40px 32px 24px; border-radius: 4px;
+  background: var(--preview-tool); text-align: center;
+}
+.pv-card h2 { margin: 0; font-size: 22px; font-weight: 400; }
+.pv-card p { margin: 0; color: var(--muted); }
+.pv-card-actions { display: flex; gap: 20px; margin-top: 8px; }
+.pv-card .pill-button { border-color: var(--preview-line); }
+/* One in its owner's trash, opened by another: two lines alike in a raised card as wide as its words, in the window's middle
+   across and 60 above its middle down. */
+.pv-card.owners-trash {
+  position: fixed; inset-block-start: calc(50% - 60px); inset-inline: 0; width: fit-content; margin-block: 0; margin-inline: auto;
+  gap: 16px; padding: 24px 24px 40px; border-radius: 8px; background: var(--preview-card); box-shadow: 0 10px 12px 5px var(--shade-20);
+}
+.pv-card.owners-trash p { color: var(--text); font-size: 24px; line-height: 32px; }

@@ -6,16 +6,16 @@
   },
   "toolbar": {
     "today": "Leo",
-    "previousWeek": "Wiki iliyopita",
-    "previousMonth": "Mwezi uliopita",
-    "nextWeek": "Wiki ijayo",
-    "nextMonth": "Mwezi ujao"
+    "previousWeek": "Wiki iliyotangulia",
+    "previousMonth": "Mwezi uliotangulia",
+    "nextWeek": "Wiki inayofuata",
+    "nextMonth": "Mwezi unaofuata"
   },
   "gridAriaLabel": "Kalenda ya {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, kipengee {{count}}",
     "ariaLabel_other": "{{date}}, vipengee {{count}}",
-    "newRowAriaLabel": "Safu mpya kwenye {{date}}"
+    "newRowAriaLabel": "Safu mlalo mpya ya {{date}}"
   },
   "card": {
     "openAriaLabelWithDate": "Fungua {{title}}, iliyopangwa kwa {{date}}"
@@ -24,7 +24,7 @@
     "dateDefaultName": "Tarehe"
   },
   "phone": {
-    "previousDay": "Nenda kwenye siku iliyopita",
+    "previousDay": "Nenda kwenye siku iliyotangulia",
     "nextDay": "Nenda kwenye siku inayofuata",
     "newItem": "Kipengee kipya"
   }

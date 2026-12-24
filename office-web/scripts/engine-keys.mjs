@@ -2,17 +2,17 @@
 // table (src/menus/command-coverage.json) whenever that is made (scripts/command-coverage.mjs), or on its own:
 //   node scripts/engine-keys.mjs
 // Each kind's commands an engine answers a shortcut for, by the part of the window they stand in (a menu of the
-// bar's, or the original's Navigation and Comments), with their Korean and English names. Those of the engine's
-// own windows and programs — mail merge, its windows, its app, Python — are left out, as are the keys the page
+// bar's, or its Navigation and Comments), with their Korean and English names. Those of the engine's own
+// windows and programs — mail merge, its windows, its app, Python — are left out, as are the keys the page
 // itself answers or the browser keeps (a new window, closing the tab).
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = `${root}/src/menus/engine-keys.json`
 
 const left = /^(mailings|window|app|python|pivot|animation|media|tools\.search)\.?/
-/** Keys any text box answers, the original's window doesn't list: typing, moving and leaving. */
+/** Keys any text box answers, which the window doesn't list: typing, moving and leaving. */
 const plain = /^(Shift\+)?(Enter|Tab|Backspace|Delete|Escape|Left|Right|Up|Down|Home|End|PageUp|PageDown|Space)$/
 const pageKeys = new Set(['file.new', 'file.open', 'file.close', 'file.saveAs', 'file.print', 'file.printPreview'])
 /** The part of the window a command's shortcut stands in, by what the command is. */
@@ -47,7 +47,8 @@ export function engineKeysOf(table) {
   return kinds
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// As scripts/run-directly.mjs says it, which this app's folder doesn't import.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const table = JSON.parse(readFileSync(`${root}/src/menus/command-coverage.json`, 'utf8'))
   const kinds = engineKeysOf(table)
   writeFileSync(out, written(kinds))

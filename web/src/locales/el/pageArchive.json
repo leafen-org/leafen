@@ -5,11 +5,11 @@
   "unarchive": "Αποαρχειοθέτηση",
   "unarchived": "Η σελίδα αποαρχειοθετήθηκε",
   "couldntUnarchive": "Δεν ήταν δυνατή η αποαρχειοθέτηση της σελίδας",
-  "inArchivedTeamspace": "Αρχειοθετήθηκε μαζί με τον <name>{{name}}</name>, τον αρχειοθετημένο χώρο ομάδας στον οποίο ανήκει.",
+  "inArchivedTeamspace": "Είναι αρχειοθετημένη μαζί με τον χώρο ομάδας <name>{{name}}</name>, στον οποίο ανήκει.",
   "viewArchivedPages": "Προβολή αρχειοθετημένων σελίδων",
-  "exitViewingArchivedPages": "Έξοδος από την προβολή αρχείου",
+  "exitViewingArchivedPages": "Έξοδος από την προβολή αρχειοθετημένων",
   "viewingArchivedPages": "Προβάλλονται αρχειοθετημένες σελίδες",
   "exitArchivedPages": "Έξοδος",
   "archivedPage": "Αρχειοθετημένη σελίδα",
-  "archivedPages": "Αρχειοθετημένες σελίδες"
+  "archivedPages": "Οι σελίδες αρχειοθετήθηκαν"
 }

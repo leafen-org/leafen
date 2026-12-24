@@ -1,8 +1,9 @@
 import { shownFileName } from "../../../../shared-web/src/fileNames";
-import { type CSSProperties, type MutableRefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type MutableRefObject, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError, request } from "@/apiTransport";
+import { formatFileSize } from "@/components/database/files";
 import { BlockMoveToDialog } from "@/components/editor/BlockMoveToDialog";
 import { HtmlFrameView } from "@/components/editor/HtmlFrameView";
 import { useHtmlFrame } from "@/components/editor/useHtmlFrame";
@@ -20,6 +21,7 @@ import type { EmbedDocumentKind } from "@/lib/documentKinds";
 import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import type { EngineInfo } from "../../../../shared-web/src/engineWire.generated";
+import { fileComing, useFileComing } from "../../../../shared-web/src/filesComing";
 import { readShownText } from "../../../../shared-web/src/readText";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
 import styles from "./AppFileOpener.module.css";
@@ -124,15 +126,16 @@ function pageAreaLeft() {
   return main ? Math.max(0, Math.round(main.getBoundingClientRect().left)) : 0;
 }
 
-async function readFile(file: DocumentPreviewFile) {
+/** Reads the file, how much of it has come told of by `of` (shared-web filesComing.ts). */
+async function readFile(file: DocumentPreviewFile, of: string) {
   if (file.read) return file.read();
   if (!file.resolve) throw new Error("no file");
   const response = await fetch(await file.resolve());
   if (!response.ok) throw new Error(`file ${response.status}`);
   if (Number(response.headers.get("content-length")) > PREVIEW_MAX_BYTES) throw new Error("too large");
-  const data = await response.arrayBuffer();
+  const data = await fileComing(of, response);
   if (data.byteLength > PREVIEW_MAX_BYTES) throw new Error("too large");
-  return data;
+  return data.buffer;
 }
 
 // A PDF block's own "펼치기" tool gets the focus back as its preview closes, ringed after Escape. Elsewhere a
@@ -170,6 +173,11 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
   const { zIndex } = useOverlayLayer(!leaving, { kind: "dialog", ref: root, modalOwned: () => [root.current], restoreFocus: !opener,
     initialFocus: root, onEscape: onClose });
   const sheets = useDocumentSheets();
+  // What the frame says till it has drawn the file: that it opens, and how much of a large one has come.
+  const of = `document-preview ${useId()}`;
+  const coming = useFileComing(of);
+  const amount = !coming ? "" : coming.stalled ? t("file.previewStalled") : !coming.there ? formatFileSize(coming.come)
+    : t("file.previewComing", { come: formatFileSize(coming.come), there: formatFileSize(coming.there), percent: Math.min(99, Math.floor((coming.come / coming.there) * 100)) });
   const office = officeKind(file.kind);
   const downloadWords = t(office ? "file.previewDownloadDocument" : "file.previewDownload");
   return createPortal(
@@ -195,7 +203,7 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
           <button type="button" className={styles.close} aria-label={t("file.previewExit")} onClick={onClose}><X aria-hidden="true" /></button>
         </header>
         {file.kind === "html" ? file.html ? <HtmlFilePreview {...file.html} title={file.name} /> : null
-          : <DocumentPreviewFrame kind={file.kind} title={file.name} read={() => readFile(file)} className={styles.frame}
+          : <DocumentPreviewFrame kind={file.kind} title={file.name} read={() => readFile(file, of)} waiting={amount} className={styles.frame}
             failedClassName={styles.previewFailed} onEscape={onClose} sheet={sheets.at} zoomStep={zoomStep} sheetZoom={sheetKind ? sheetZoom : undefined}
             onFrameMessage={(message) => { sheets.heard(message); const state = documentPreviewZoomState(message); if (state) setZoom(state); }} />}
       </div>
@@ -224,7 +232,7 @@ function csvInMarkedUTF8(data: ArrayBuffer) {
  * preview window, a page's document embed and a presentation use it.
  */
 export function DocumentPreviewFrame({ kind, title, read, className, style, failedClassName, onEscape, present, sheet, onFrameMessage, embedded, onDownload,
-  zoomStep, sheetZoom }: {
+  zoomStep, sheetZoom, waiting }: {
   /** A CSV file's words are drawn as a sheet's (an embed of one). */
   kind: Exclude<DocumentPreviewFile["kind"], "html">; title: string; read: () => Promise<ArrayBuffer>;
   className?: string; style?: CSSProperties; failedClassName?: string;
@@ -240,6 +248,8 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   zoomStep?: MutableRefObject<((which: DocumentPreviewZoomStep) => void) | null>;
   /** The percent an Excel or CSV file is drawn at, as its window's head sets it (DocumentPreviewSheetZoom). */
   sheetZoom?: number;
+  /** Set where the frame says that the file opens till it has drawn it: how much of it has come, or "". */
+  waiting?: string;
   /** Drawn in a page's document embed, whose pages and slides stand as an embed draws them (preview.js). */
   embedded?: boolean;
   /** Saves the file, from the card an embedded plain-table sheet shows when it can't be read. */
@@ -247,7 +257,7 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
 }) {
   const { t, i18n } = useTranslation("blockItem");
   const frame = useRef<HTMLIFrameElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | "failed" | "shut">(false);
   const reader = useRef(read);
   reader.current = read;
   const escaped = useRef(onEscape);
@@ -262,6 +272,8 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   words.current = {
     pickCell: t("file.previewPickCell"),
     sheetsLeft: t("file.previewSheetsLeft"), sheetsRight: t("file.previewSheetsRight"),
+    sealedTitle: t("file.sealedTitle"), sealedBody: t("file.sealedBody"), sealedWrong: t("file.sealedWrong"),
+    sealedPassword: t("file.sealedPassword"), sealedOpen: t("file.sealedOpen"),
     unreadable: t("file.previewSheetUnreadable"), unreadableWhy: t("file.previewSheetUnreadableWhy"), noSlides: t("file.previewNoSlides"),
   };
   const heard = useRef(onFrameMessage);
@@ -278,6 +290,12 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   useEffect(() => {
     if (sheetZoom !== undefined) frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:sheet-zoom", to: sheetZoom }, "*");
   }, [sheetZoom]);
+  const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const waits = useRef<() => void>(() => undefined);
+  waits.current = () => {
+    if (waiting !== undefined) frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:waiting", words: t("file.previewOpening"), amount: waiting, theme: theme() }, "*");
+  };
+  useEffect(() => waits.current(), [waiting]);
   useEffect(() => {
     if (!zoomStep) return undefined;
     zoomStep.current = (step) => frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:zoom", step }, "*");
@@ -287,22 +305,23 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
     let live = true;
     setFailed(false);
     const reading = kind === "csv" ? reader.current().then(csvInMarkedUTF8) : reader.current();
-    reading.catch(() => { if (live) setFailed(true); });
+    reading.catch(() => { if (live) setFailed("failed"); });
     const answer = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || typeof event.data?.type !== "string") return;
-      if (event.data.type === "leafen:document-preview:failed") setFailed(true);
+      if (event.data.type === "leafen:document-preview:failed") setFailed("failed");
+      if (event.data.type === "leafen:document-preview:shut") setFailed("shut");
       if (event.data.type === "leafen:document-preview:escape") escaped.current?.();
       if (event.data.type === "leafen:document-preview:shown" && sheetZoomNow.current !== undefined && sheetZoomNow.current !== 100) {
         frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:sheet-zoom", to: sheetZoomNow.current }, "*");
       }
       heard.current?.(event.data);
       if (event.data.type !== "leafen:document-preview:ready") return;
+      waits.current();
       const fonts = kind === "docx" || kind === "pptx" ? editorFilesAt() : Promise.resolve(null);
       void Promise.all([reading, fonts]).then(([data, fontsAt]) => {
         if (!live) return;
-        const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
         frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview", ext: kind, data, language: i18n.language, words: words.current,
-          theme, name: named.current, present: presenting.current, embed: embedding.current, fonts: fontsAt }, "*", [data]);
+          theme: theme(), name: named.current, present: presenting.current, embed: embedding.current, fonts: fontsAt }, "*", [data]);
       }, () => undefined);
     };
     window.addEventListener("message", answer);
@@ -312,8 +331,8 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   // as its kind's engine does: a plain-table sheet's embed a card
   // (DocumentPreviewFailedCard), a document drawn through a PDF that one line, as its PDF view's.
   if (failed) return embedded && kind === "sheet" ? <DocumentPreviewFailedCard style={style} onDownload={onDownload} />
-    : <p className={failedClassName} style={style} role="status">{t("file.previewFailed")}</p>;
-  return <iframe ref={frame} className={className} style={style} src={frameAddress()} title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" />;
+    : <p className={failedClassName} style={style} role="status">{t(failed === "shut" ? "file.sealedUnknown" : "file.previewFailed")}</p>;
+  return <iframe ref={frame} className={className} style={style} src={frameAddress()} title={title} data-work-frame="" sandbox="allow-scripts" referrerPolicy="no-referrer" />;
 }
 
 /**

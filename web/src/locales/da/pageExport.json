@@ -1,28 +1,29 @@
 {
-  "title": "Eksportér",
+  "title": "Eksport",
   "format": "Eksportformat",
   "formats": {
     "pdf": "PDF",
     "html": "HTML",
-    "markdown_csv": "Markdown og CSV",
+    "markdown_csv": "Markdown & CSV",
     "leafen_archive": "Leafen-arkiv"
   },
   "includeContent": "Sideindhold",
   "content": {
     "everything": "Alt",
-    "noFiles": "Ekskluder filer og billeder"
+    "noFiles": "Udelad filer og billeder"
   },
-  "includeSubpages": "Inkluder undersider",
-  "includePrivatePages": "Inkluder private sider",
+  "includeSubpages": "Medtag undersider",
+  "includePrivatePages": "Medtag private sider",
   "createFolders": "Opret mapper til undersider",
-  "includeComments": "Eksporter kommentarer",
+  "includeComments": "Medtag kommentarer",
   "pageFormat": "Sideformat",
-  "scale": "Skalaprocent",
+  "scale": "Skalering (%)",
   "pdfNote": "Der åbnes et udskriftsvindue. Vælg Gem som PDF for at gemme den som en fil.",
-  "archiveNote": "En tabsfri kopi af denne side og dens undersider, inklusive filer, som Leafen kan importere igen.",
+  "archiveNote": "En kopi af denne side og dens undersider med deres databaser, kommentarer og filer, som Leafen kan hente ind igen.",
   "cancel": "Annuller",
   "export": "Eksportér",
-  "exporting": "Eksporterer…",
+  "exportTogether": "Eksportér sammen",
+  "exporting": "Eksporterer …",
   "toldWhenEnded": "Vi sender også downloadlinket til din indbakke.",
   "exported": "Eksport downloadet",
   "printing": "Udskriftsdialogen er åbnet",
@@ -31,12 +32,17 @@
     "changed": "Denne side eller en fil i den blev ændret, mens den blev eksporteret. Prøv igen.",
     "storage": "Serveren kunne ikke læse en fil på denne side, så den blev ikke eksporteret. Underret serverens administrator.",
     "busy": "Serveren var optaget af andet arbejde, så siden blev ikke eksporteret. Prøv igen om et øjeblik.",
+    "tooLarge": "En side her indeholder mere tekst, end denne server kan håndtere på én gang, så den blev ikke eksporteret. Giv serveren mere hukommelse, eller del siden op, og prøv igen.",
     "permission": "Du har ikke adgang til at eksportere denne side eller en side inde i den.",
     "save": "Filen blev oprettet, men denne browser kunne ikke gemme den. Kontrollér den ledige plads, og prøv igen.",
     "saveApp": "Filen blev lavet, men den kunne ikke gemmes på denne enhed. Tjek den ledige plads, og prøv igen.",
     "reference": "Fejlreference: {{reference}}"
   },
-  "linkOutside": "En linket database eller relation på denne side peger på en database uden for siden, så denne side kan ikke eksporteres som et Leafen-arkiv for sig selv. Brug Eksportér arbejdsområdearkiv for at få den med sammen med kilden.",
+  "linkOutside": "En tilknyttet database eller relation på denne side peger på en database uden for siden, så denne side kan ikke eksporteres som et Leafen-arkiv for sig selv. Arbejdsområdets ejer kan eksportere den sammen med kilden, med hele arbejdsområdet, i Indstillinger → Generelt → Eksport.",
+  "outside_one": "Denne side bruger en database, der ikke ligger på den: {{names}}. Et Leafen-arkiv skal også indeholde den, så den side, den ligger på, kommer med sammen med alt på den side.",
+  "outside_other": "Denne side bruger databaser, der ikke ligger på den: {{names}}. Et Leafen-arkiv skal også indeholde dem, så de sider, de ligger på, kommer med sammen med alt på de sider.",
+  "outsideMore_one": "{{count}} mere",
+  "outsideMore_other": "{{count}} flere",
   "turnedOff": "Eksport er deaktiveret af din organisation eller denne sides teamområde. Spørg en administrator i arbejdsområdet, hvis du har brug for det.",
   "includeDatabases": "Databasevisninger",
   "databaseView": {
@@ -46,8 +52,8 @@
   "paper": {
     "A4": "A4",
     "A3": "A3",
-    "Letter": "Brev",
-    "Legal": "Juridisk",
+    "Letter": "Letter",
+    "Legal": "Legal",
     "Tabloid": "Tabloid"
   },
   "offline": "Du kan eksportere, når du igen har forbindelse til serveren."

@@ -9,6 +9,7 @@ import { outsideEditors, type OutsideEditorSetting } from "./adminApi";
 import { Crumbs } from "./parts";
 import { SideCard } from "./SideCard";
 import { failed, type ScreenProps } from "./useAdmin";
+import { listed } from "../i18n/joined";
 
 const kinds: { kind: string; label: MessageKey }[] = [
   { kind: "document", label: "kind.word" },
@@ -57,7 +58,7 @@ export function OutsideEditors({ notify }: ScreenProps) {
               {list?.map((editor) => (
                 <tr key={editor.id}>
                   <td>{editor.name}<div className="muted small">{editor.address}</div></td>
-                  <td>{editor.reachable ? t("admin.outside.opens", { endings: editor.fileExtensions.join(", ") }) : t("admin.outside.unreachable", { problem: editor.problem ?? "" })}</td>
+                  <td>{editor.reachable ? t("admin.outside.opens", { endings: listed(editor.fileExtensions) }) : t("admin.outside.unreachable", { problem: editor.problem ?? "" })}</td>
                   <td className="ac-row-acts">
                     <button className="text-button" onClick={() => setEditing(editor)}>{t("admin.outside.edit")}</button>
                     <button className="text-button" onClick={() => void run(outsideEditors.remove(editor.id))}>{t("admin.templates.remove")}</button>

@@ -1,4 +1,4 @@
-/* Insert › Image's Camera and By URL windows (CameraWindow.tsx, UrlPicture.tsx), as the original's. */
+/* Insert › Image's Camera and By URL windows (CameraWindow.tsx, UrlPicture.tsx). */
 .picture-window-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .picture-window-head h2 { margin: 0; }
 
@@ -9,7 +9,7 @@
 .camera-none strong { font-size: 16px; font-weight: 500; }
 .camera-none span { font-size: 14px; }
 
-.dialog.url-picture { width: min(502px, calc(100% - 32px)); padding: 32px 26px 26px 32px; gap: 0; }
+.dialog.url-picture { width: min(502px, calc(100% - 32px)); padding-block: 32px 26px; padding-inline: 32px 26px; gap: 0; }
 .dialog.url-picture h2 { margin-block-end: 20px; font-size: 18px; }
 .url-picture-field { position: relative; }
 .dialog.url-picture input { box-sizing: border-box; inline-size: 404px; max-inline-size: 100%; height: 32px; padding: 0 2px; border: 0;

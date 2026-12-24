@@ -39,20 +39,20 @@ func (w *web) workflowsRuns(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	objects := []map[string]any{}
+	objects := []runWire{}
 	for _, run := range runs {
 		state := runState{}
 		_ = json.Unmarshal([]byte(run.State), &state)
 		object := runObject(workflow, run, state)
-		delete(object, "form")
-		object["how"], object["log"] = run.How, state.Log
-		if person, ok := people[run.StartedBy]; ok {
-			object["user"] = person.ID
-		}
+		how := run.How
+		object.Form, object.How, object.Log, object.User = nil, &how, state.logShown(), people[run.StartedBy].ID
 		objects = append(objects, object)
 	}
-	return slackapi.Result{"runs": objects, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(workflowRunsAnswer{Runs: objects, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
+
+// formClosed is what a run ended by its form being closed unsent says.
+const formClosed = "form_closed"
 
 // workflowsWaiting are the runs that wait for a form of the caller's, as
 // their screen opens, a page at a time.
@@ -76,7 +76,7 @@ func (w *web) workflowsWaiting(ctx context.Context, call *slackapi.Call) (slacka
 type waitingRun struct {
 	at     int64
 	id     string
-	object map[string]any
+	object *runWire
 }
 
 // runsWaiting are so many of the runs of this server's workflows that wait
@@ -95,7 +95,9 @@ func (w *web) runsWaiting(ctx context.Context, me caller, before int64, after st
 		}
 		state := runState{}
 		if err == nil && json.Unmarshal([]byte(run.State), &state) == nil {
-			one.object = runObject(workflow, run, state)
+			object := runObject(workflow, run, state)
+			object.Image = runPicture(ctx, me.data, workflow)
+			one.object = &object
 		}
 		found = append(found, one)
 	}
@@ -110,16 +112,19 @@ func waitingPage(runs []waitingRun, most int) slackapi.Result {
 		runs = runs[:most]
 		next = keysetOf(runs[most-1].at, runs[most-1].id)
 	}
-	objects := []map[string]any{}
+	objects := []runWire{}
 	for _, run := range runs {
 		if run.object != nil {
-			objects = append(objects, run.object)
+			objects = append(objects, *run.object)
 		}
 	}
-	return slackapi.Result{"runs": objects, "response_metadata": map[string]any{"next_cursor": next}}
+	return slackapi.Answer(workflowRunsAnswer{Runs: objects, ResponseMetadata: conversationsCursorWire{NextCursor: next}})
 }
 
-// workflowsCancel ends a run that waits, as its starter or a manager may.
+// workflowsCancel ends a run that waits, as its starter, the one its form
+// waits for (closing it) or a manager may; the screens of the two it is with
+// hear it ended. With step it ends only while it waits there: a form's window
+// that went may have been sent in before.
 func (w *web) workflowsCancel(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -134,18 +139,35 @@ func (w *web) workflowsCancel(ctx context.Context, call *slackapi.Call) (slackap
 			return nil, errors.Join(err, slackapi.Refuse("run_not_found"))
 		}
 	}
-	if run.Status != "waiting" {
+	if step := arg(call, "step"); run.Status != "waiting" || step != "" && step != run.WaitingFor {
 		return nil, slackapi.Refuse("already_answered")
 	}
+	ended, waited := store.Run{}, int64(0)
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
-		taken, _, err := writer.TakeRun(run.ID, run.WaitingFor)
+		taken, who, err := writer.TakeRun(run.ID, run.WaitingFor)
 		if err != nil {
 			return err
 		}
 		taken.Status, taken.UpdatedAt = "canceled", w.now().Unix()
+		// Closed by whom its form waited for, its log says so.
+		if run.WaitingUser == me.user.PK {
+			taken.Error = formClosed
+		}
+		ended, waited = taken, who
 		return writer.KeepRun(taken)
 	})
-	return slackapi.Result{}, found(err, "already_answered")
+	if err != nil {
+		return nil, found(err, "already_answered")
+	}
+	if workflow, err := me.data.WorkflowByID(ctx, ended.Workflow); err == nil {
+		state := runState{}
+		if json.Unmarshal([]byte(ended.State), &state) == nil {
+			// Told to whom its form waited for too, though it waits no more.
+			ended.WaitingUser = waited
+			w.workflows.tell(ctx, me.data, workflow, ended, state)
+		}
+	}
+	return slackapi.Result{}, nil
 }
 
 // workflowsResponses says how many answers a workflow's forms have, and
@@ -162,7 +184,7 @@ func (w *web) workflowsResponses(ctx context.Context, call *slackapi.Call) (slac
 	}
 	// Downloaded as the workspace lets them be (admin › permissions).
 	if set, err := settingsOf(ctx, me.data, me.workspace.ID); err != nil || !set.Answers {
-		return slackapi.Result{"count": count}, err
+		return slackapi.Answer(workflowResponsesAnswer{Count: count}), err
 	}
 	until := w.now().Add(exportLife).Unix()
 	sig, err := w.sign(ctx, answersSigned(workflow.ID, me.user.ID), until)
@@ -170,7 +192,7 @@ func (w *web) workflowsResponses(ctx context.Context, call *slackapi.Call) (slac
 		return nil, err
 	}
 	link := fmt.Sprintf("%sworkflow-answers/%s/answers.csv?as=%s&exp=%d&sig=%s", Prefix, workflow.ID, me.user.ID, until, sig)
-	return slackapi.Result{"count": count, "download_url": link}, nil
+	return slackapi.Answer(workflowResponsesAnswer{Count: count, DownloadURL: link}), nil
 }
 
 func answersSigned(workflow, person string) string { return "answers:" + workflow + ":" + person }
@@ -199,7 +221,7 @@ func (w *web) workflowsTrip(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, slackapi.Refuse("workflow_not_published")
 	}
 	// Where it was started: the channel and the canvas, if the person may
-	// read them, and the workspace (Slack's values of a link's start).
+	// read them, and the workspace (the values a link's start has).
 	vars := workflowdoc.Vars{"workspace": {Type: workflowdoc.Text, Is: me.workspace.Name}}
 	if channel := arg(call, "channel"); channel != "" {
 		if here, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, channel); err == nil && (here.IsMember || here.Kind == "public") {
@@ -229,7 +251,7 @@ func (w *web) workflowsTrip(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"run_id": run.ID}, nil
+	return slackapi.Answer(workflowStartedAnswer{RunID: run.ID}), nil
 }
 
 // workflowsSubmit takes a form's answers.

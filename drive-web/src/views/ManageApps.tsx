@@ -1,10 +1,10 @@
-// Settings › Manage apps, as the original's: Connect more apps over the apps
-// connected to the person's drive — here, the apps installed on the server
-// that they let use it —, each with its name and what it does, 'Use by
-// default' where it opens files, and Options › View product page and
-// Disconnect from Drive. What an app keeps hidden in Google's drive (its app
-// data folder) has no place here.
+// Settings › Manage apps: Connect more apps over the apps connected to the
+// person's drive — here, the apps installed on the server that they let use it
+// —, each with its name and what it does, 'Use by default' where it opens
+// files, and Options › View product page and Disconnect from Drive. What an app
+// may keep hidden by the Drive API (its app data folder) has no place here.
 import { useState } from "react";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 import { appIcon, connectApp, disconnectApp, useInstalledApps, type InstalledApp } from "../files/apps";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -13,7 +13,7 @@ import { useActions } from "../files/actions";
 import { guideUrl } from "../shell/guide";
 import { useDrive } from "../state";
 
-/** How wide an app's Options menu is, as the original's (styles-settings.css). */
+/** How wide an app's Options menu is (styles-settings.css). */
 const appsMenuWidth = 320;
 
 export function ManageApps() {
@@ -33,7 +33,7 @@ export function ManageApps() {
         <button className="outline-button settings-button" onClick={() => actions.connectApps()}>
           {t("apps.connectMore")}
         </button>
-        {/* The original's way to more on apps, beside it. */}
+        {/* The way to more on apps, beside it. */}
         <a href={guideUrl("settings")} target="_blank" rel="noreferrer">{t("share.learnMore")}</a>
       </div>
       {apps.length ? (
@@ -61,9 +61,9 @@ export function ManageApps() {
                 aria-haspopup="menu"
                 aria-label={t("apps.optionsFor", { name: app.name })}
                 onClick={(event) => {
-                  // As the original's: right under the button, its right edge at the button's.
+                  // Right under the button, its right edge at the button's.
                   const box = event.currentTarget.getBoundingClientRect();
-                  setMenu({ app, x: box.right - appsMenuWidth, y: box.bottom });
+                  setMenu({ app, x: fromStart(sidesOf(box).end - appsMenuWidth), y: box.bottom });
                 }}
               >
                 {t("apps.options")}

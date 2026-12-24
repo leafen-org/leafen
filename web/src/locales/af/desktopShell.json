@@ -5,13 +5,13 @@
       "about": "Oor Leafen",
       "preferences": "Voorkeure…",
       "restartToUpdate": "Herbegin om opdatering toe te pas",
-      "checkForUpdates": "Kyk vir opdaterings…",
-      "downloadingUpdate": "Laai opdatering af ({{percent}}%)",
+      "checkForUpdates": "Soek na opdaterings…",
+      "downloadingUpdate": "Laai tans opdatering af ({{percent}}%)",
       "services": "Dienste",
-      "hide": "Verberg Leafen",
-      "hideOthers": "Verberg ander",
+      "hide": "Versteek Leafen",
+      "hideOthers": "Versteek ander",
       "showAll": "Wys alles",
-      "quit": "Sluit"
+      "quit": "Verlaat"
     },
     "file": {
       "title": "Lêer",
@@ -25,27 +25,27 @@
     },
     "edit": {
       "title": "Wysig",
-      "undo": "Ongedaan maak",
+      "undo": "Maak ongedaan",
       "redo": "Herhaal",
       "cut": "Knip",
       "copy": "Kopieer",
       "paste": "Plak",
       "pasteAndMatchStyle": "Plak en pas styl aan",
-      "selectAll": "Alles kies",
+      "selectAll": "Kies alles",
       "speech": "Spraak",
       "startSpeaking": "Begin praat",
       "stopSpeaking": "Stop praat"
     },
     "view": {
-      "title": "Beeld",
+      "title": "Aansig",
       "reload": "Herlaai",
-      "forceReload": "Herlaai geforseerd",
-      "developerTools": "Skakel ontwikkelaarnutsgoed",
-      "sidebar": "Wys/verberg sybalk",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom uit",
+      "forceReload": "Dwing herlaai",
+      "developerTools": "Skakel ontwikkelaarsgereedskap aan/af",
+      "sidebar": "Wys/versteek sybalk",
+      "zoomIn": "Zoem in",
+      "zoomOut": "Zoem uit",
       "actualSize": "Werklike grootte",
-      "fullScreen": "Skakel volskerm"
+      "fullScreen": "Skakel volskerm aan/af"
     },
     "history": {
       "title": "Geskiedenis",
@@ -55,7 +55,7 @@
     "window": {
       "title": "Venster",
       "minimize": "Minimeer",
-      "zoom": "Zoom",
+      "zoom": "Zoem",
       "nextTab": "Volgende oortjie",
       "previousTab": "Vorige oortjie",
       "bringAllToFront": "Bring alles na vore"
@@ -63,9 +63,9 @@
     "help": {
       "title": "Hulp",
       "troubleshooting": "Probleemoplossing",
-      "showLogsInFinder": "Wys logs in Finder",
-      "showLogsInExplorer": "Wys logs in Explorer",
-      "showLogsInFiles": "Wys logboeke in die lêerbestuurder",
+      "showLogsInFinder": "Wys loglêers in Finder",
+      "showLogsInExplorer": "Wys loglêers in Verkenner",
+      "showLogsInFiles": "Wys loglêers in lêerbestuurder",
       "openConsole": "Open konsole",
       "documentation": "Open hulp en dokumentasie",
       "whatsNewMac": "Open wat nuut is in Leafen vir macOS"
@@ -73,26 +73,26 @@
   },
   "update": {
     "noConnection": "Die opdateringsbediener kon nie bereik word nie. Kontroleer die internetverbinding en probeer later weer.",
-    "checkFailed": "Kon nie vir ’n nuwe weergawe kyk nie. Die opdateringsbediener het nie ’n antwoord gestuur wat hierdie app kan gebruik nie. Probeer ’n bietjie later weer.",
+    "checkFailed": "Kon nie na ’n nuwe weergawe soek nie. Die opdateringsbediener het nie ’n antwoord gestuur wat hierdie app kan gebruik nie. Probeer ’n bietjie later weer.",
     "latest": "Hierdie eksemplaar van Leafen is die nuutste weergawe.",
     "downloading": "’n Nuwer weergawe van Leafen word in die agtergrond afgelaai. Sodra dit gereed is, bied die app-kieslys die opsie om daarin te herbegin.",
-    "moveToApplications": "Leafen wat van sy skyfbeeld of van die aflaai-plek oopgemaak is, kan homself nie bywerk nie. Skuif dit na die Applications-gids en maak dit weer oop.",
-    "insideZip": "Leafen wat van binne sy zip oopgemaak is, kan nie homself bywerk nie. Pak die zip oop en maak dan Leafen uit die uitgepakte vouer oop.",
-    "folderLocked": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan nie homself bywerk nie. Laai die nuwe weergawe af en vervang Leafen in Toepassings daarmee.",
-    "folderLockedWindows": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan nie homself bywerk nie. Laai die nuwe zip af en plaas sy vouer in die plek van Leafen s’n.",
+    "moveToApplications": "Leafen wat vanaf sy skyfbeeld of uit die aflaaie oopgemaak is, kan homself nie opdateer nie. Skuif dit na die vouer Applications en maak dit weer oop.",
+    "insideZip": "Leafen wat van binne sy zip oopgemaak is, kan homself nie opdateer nie. Pak die zip uit en maak Leafen dan uit die uitgepakte vouer oop.",
+    "folderLocked": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan homself nie opdateer nie. Laai die nuwe weergawe af en vervang Leafen in Applications daarmee.",
+    "folderLockedWindows": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan homself nie opdateer nie. Laai die nuwe zip af en plaas sy vouer in die plek van Leafen s’n.",
     "byHand": "'n Nuwer Leafen is beskikbaar. Kry dit van die aflaaibladsy en installeer dit.",
     "openDownload": "Open aflaaibladsy"
   },
   "tray": {
     "serving": "Die werkruimte word bedien",
     "open": "Maak Leafen oop",
-    "toggleCommandSearch": "Wissel Opdragsoektog",
+    "toggleCommandSearch": "Wys/versteek Opdragsoektog",
     "changeCommandSearchKey": "Verander Opdragsoektog-sneltoets",
-    "menuBarIcon": "Wys Leafen in die menubalk",
-    "quit": "Sluit Leafen",
+    "menuBarIcon": "Wys Leafen in die kieslysbalk",
+    "quit": "Verlaat Leafen",
     "launch": "Opstartvoorkeure",
     "openAtLogin": "Maak Leafen by aanmelding oop",
-    "quickSearch": "Aktiveer Vinnige Soektog",
+    "quickSearch": "Aktiveer vinnige soektog",
     "keepInBackground": "Hou in agtergrond",
     "showImmediately": "Wys dadelik"
   },
@@ -132,25 +132,30 @@
     "useMicrophone": "Laat {{site}} toe om jou mikrofoon te gebruik?",
     "useCameraAndMicrophone": "Laat {{site}} toe om jou kamera en mikrofoon te gebruik?",
     "shareScreen": "Laat {{site}} toe om jou skerm te deel?",
+    "useLocation": "Laat {{site}} toe om jou ligging te gebruik?",
     "allow": "Laat toe",
-    "dontAllow": "Moenie toelaat nie"
+    "dontAllow": "Moenie toelaat nie",
+    "notOnWebYet": "Dit kan nog nie op die web oopgemaak word nie",
+    "notOnWebYetWhy": "Dit maak oop sodra die bediener alles het wat jy in hierdie oortjie verander het. Probeer oor ’n oomblik weer.",
+    "tryAgain": "Probeer weer",
+    "cancel": "Kanselleer"
   },
   "fatal": {
     "windowFailed": "Leafen kon nie sy venster oopmaak nie: {{error}}",
     "webviewMissing": "Leafen het die Microsoft Edge WebView2 Runtime nodig om sy venster oop te maak. Kies OK om die bladsy oop te maak waar dit aangebied word, installeer dit en maak Leafen weer oop.",
     "sandboxTitle": "Leafen kan nie sy venster hier oopmaak nie",
-    "sandboxWhy": "Leafen se venster wys webbladsye, soos werwe wat jy inbed en programme wat ander mense gemaak het. Dit hou hulle in 'n sandbox, weg van jou lêers. Hierdie rekenaar laat Leafen nie toe om daardie sandbox te maak nie, daarom het Leafen nie oopgemaak nie.",
+    "sandboxWhy": "Leafen se venster wys webbladsye, soos werwe wat jy inbed en apps wat ander mense gemaak het. Dit hou hulle in ’n sandbox, weg van jou lêers. Hierdie rekenaar laat Leafen nie toe om daardie sandbox te maak nie, daarom het Leafen nie oopgemaak nie.",
     "sandboxDeb": "Installeer eerder die .deb vanaf die aflaaibladsy. Dit stel die sandbox op. Jou Leafen-data bly soos dit is.",
     "sandboxGuide": "Die installasiegids sê wat om op hierdie stelsel te doen.",
-    "sandboxMissing": "Leafen se venster wys webbladsye, soos werwe wat jy inbed en programme wat ander mense gemaak het. Dit hou hulle in 'n sandbox, weg van jou lêers. Die sandbox benodig {{programs}}, wat hierdie rekenaar nie het nie, daarom het Leafen nie oopgemaak nie.",
-    "sandboxInstall": "Installeer {{programs}} met hierdie stelsel se pakketbestuurder en open Leafen dan weer.",
+    "sandboxMissing": "Leafen se venster wys webbladsye, soos werwe wat jy inbed en apps wat ander mense gemaak het. Dit hou hulle in ’n sandbox, weg van jou lêers. Die sandbox benodig {{programs}}, wat hierdie rekenaar nie het nie, daarom het Leafen nie oopgemaak nie.",
+    "sandboxInstall": "Installeer {{programs}} met hierdie stelsel se pakketbestuurder en maak Leafen dan weer oop.",
     "openInstallGuide": "Open installasiegids"
   },
   "systemAsk": {
     "location": "Leafen gebruik jou ligging net wanneer jy Huidige ligging vir ’n plek kies.",
     "camera": "Leafen gebruik die kamera net wanneer jy kies om ’n bediener se QR-kode te skandeer.",
-    "microphone": "Leafen gebruik die mikrofoon net wanneer die skerm wat jy gebruik dit vra, soos ’n snit of ’n huddle in die boodskapper, of ’n app wat klank opneem.",
-    "computerCamera": "Leafen gebruik die kamera net wanneer die skerm wat jy gebruik dit vra, soos ’n videosnit of ’n huddle in die boodskapper, of ’n app wat die kamera gebruik."
+    "microphone": "Leafen gebruik die mikrofoon net wanneer die skerm wat jy gebruik daarom vra, soos ’n oudio- of videoknip of ’n oproep in die boodskapper, of ’n app wat klank opneem.",
+    "computerCamera": "Leafen gebruik die kamera net wanneer die skerm wat jy gebruik daarom vra, soos ’n videoknip of ’n oproep in die boodskapper, of ’n app wat die kamera gebruik."
   },
   "phonePush": {
     "newNotice": "Nuwe kennisgewing"

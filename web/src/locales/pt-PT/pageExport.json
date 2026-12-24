@@ -19,11 +19,12 @@
   "pageFormat": "Formato da página",
   "scale": "Percentagem de escala",
   "pdfNote": "Abre-se uma janela de impressão. Escolha Guardar como PDF para a guardar como ficheiro.",
-  "archiveNote": "Uma cópia sem perdas desta página e das respetivas subpáginas, incluindo os ficheiros, que o Leafen pode voltar a importar.",
+  "archiveNote": "Uma cópia desta página e das respetivas subpáginas que o Leafen pode voltar a importar, com as bases de dados, os comentários e os ficheiros.",
   "cancel": "Cancelar",
   "export": "Exportar",
+  "exportTogether": "Exportar em conjunto",
   "exporting": "A exportar…",
-  "toldWhenEnded": "Também vamos enviar a ligação de transferência para a sua caixa de entrada.",
+  "toldWhenEnded": "Também vamos enviar o link de transferência para a sua caixa de entrada.",
   "exported": "Exportação transferida",
   "printing": "Janela de impressão aberta",
   "failed": "Não foi possível exportar esta página. Tente novamente.",
@@ -31,12 +32,19 @@
     "changed": "Esta página ou um ficheiro nela contido mudou enquanto estava a ser exportada. Tente novamente.",
     "storage": "O servidor não conseguiu ler um ficheiro desta página, por isso não foi exportada. Informe o administrador do servidor.",
     "busy": "O servidor estava ocupado com outro trabalho, por isso a página não foi exportada. Tente novamente daqui a pouco.",
-    "permission": "Não tem acesso para exportar esta página nem uma página dentro dela.",
+    "tooLarge": "Uma página aqui tem mais texto do que este servidor consegue processar de uma só vez, por isso não foi exportada. Aumente a memória do servidor ou divida a página e tente novamente.",
+    "permission": "Não tem acesso para exportar esta página ou uma página dentro dela.",
     "save": "O ficheiro foi criado, mas este navegador não conseguiu guardá-lo. Verifique o espaço livre e tente novamente.",
     "saveApp": "O ficheiro foi criado, mas não foi possível guardá-lo neste dispositivo. Verifique o espaço livre e tente novamente.",
-    "reference": "Referência de erro: {{reference}}"
+    "reference": "Referência do erro: {{reference}}"
   },
-  "linkOutside": "Uma base de dados vinculada ou uma relação nesta página aponta para uma base de dados fora dela, pelo que esta página não pode ser exportada isoladamente como arquivo Leafen. Utilize Exportar arquivo do espaço de trabalho para a exportar com a respetiva origem.",
+  "linkOutside": "Uma base de dados associada ou uma relação nesta página aponta para uma base de dados fora dela, pelo que esta página não pode ser exportada isoladamente como arquivo Leafen. O proprietário do espaço de trabalho pode exportá-la com a respetiva fonte, juntamente com todo o espaço de trabalho, em Definições → Geral → Exportar.",
+  "outside_one": "Esta página usa uma base de dados que não está nela: {{names}}. Um arquivo Leafen também tem de a conter, por isso a página onde essa base de dados está também é incluída, com tudo o que contém.",
+  "outside_many": "Esta página usa bases de dados que não estão nela: {{names}}. Um arquivo Leafen também tem de as conter, por isso as páginas onde essas bases de dados estão também são incluídas, com tudo o que contêm.",
+  "outside_other": "Esta página usa bases de dados que não estão nela: {{names}}. Um arquivo Leafen também tem de as conter, por isso as páginas onde essas bases de dados estão também são incluídas, com tudo o que contêm.",
+  "outsideMore_one": "mais {{count}}",
+  "outsideMore_many": "mais {{count}}",
+  "outsideMore_other": "mais {{count}}",
   "turnedOff": "As exportações foram desativadas pela sua organização ou pelo espaço de equipa desta página. Se precisar de uma, peça a um administrador do espaço de trabalho.",
   "includeDatabases": "Vistas de bases de dados",
   "databaseView": {
@@ -47,8 +55,8 @@
     "A4": "A4",
     "A3": "A3",
     "Letter": "Carta",
-    "Legal": "Ofício",
-    "Tabloid": "Tabloid"
+    "Legal": "Legal",
+    "Tabloid": "Tabloide"
   },
   "offline": "Pode exportar assim que estiver novamente ligado ao servidor."
 }

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
-	"math"
 	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -22,29 +21,9 @@ import (
 // databases to restore). A linked view is named Linked: the restore
 // neither counts nor names it among the databases, and leaves it as it is
 // now without them. Each is named as readerID reads its name.
-func pageHistoryVersionDatabases(
-	app core.App, readerID, pageID string, versionCursor int, at int64,
-) ([]pageHistoryDatabaseWire, error) {
-	// The structure and databases alone: the text isn't read.
-	state, err := materializePageHistoryParts(app, pageID, versionCursor, pageHistoryReplayStructure)
-	if err != nil {
-		return nil, err
-	}
-	metadata, err := structuralMetadata(state.Structural)
-	if err != nil {
-		return nil, err
-	}
-	// The page's blocks now, which a restore keeping its databases keeps.
-	current, found, err := loadYgoStructuralDoc(app, pageID)
-	if err != nil {
-		return nil, err
-	}
-	now := map[string]structuralBlockMetadata{}
-	if found {
-		if now, err = structuralMetadata(current); err != nil {
-			return nil, err
-		}
-	}
+func pageHistoryVersionDatabases(app core.App, readerID string, version pageHistoryVersionHeld) ([]pageHistoryDatabaseWire, error) {
+	pageID, state, metadata, now := version.PageID, version.State, version.Then, version.Now
+	then := version.rowsThen()
 	databases := []pageHistoryDatabaseWire{}
 	seen := map[string]struct{}{}
 	// The page's databases as they are now, read for the first inline one.
@@ -76,19 +55,23 @@ func pageHistoryVersionDatabases(
 				if source := state.Databases[sourceID].Source; source != nil && source.Title != database.Title {
 					database.VersionTitle = source.Title
 				}
-				if err := fillPageHistoryDatabaseTable(app, &database, sourceID, state.Databases[sourceID], at); err != nil {
+				if err := fillPageHistoryDatabaseTable(app, &database, sourceID, state.Databases[sourceID], then); err != nil {
 					return err
 				}
 				if database.Sources, err = pageHistoryDatabaseSources(app, id, entry); err != nil {
 					return err
 				}
-				if err := fillPageHistoryDatabaseSourceTables(app, pageID, &database, state.Databases, at); err != nil {
+				if err := fillPageHistoryDatabaseSourceTables(app, pageID, &database, state.Databases, then); err != nil {
 					return err
 				}
 				// Its tabs as the version kept them, else (kept before views were) as they are now.
-				if views, kept := pageHistoryVersionViews(id, entry, state.Databases); kept {
+				orders := map[string]databaseNaturalOrder{}
+				if views, kept := pageHistoryVersionViews(id, entry, state.Databases, orders); kept {
 					database.Views = views
-				} else if database.Views, err = pageHistoryDatabaseViews(app, id); err != nil {
+				} else if database.Views, err = pageHistoryDatabaseViews(app, id, orders); err != nil {
+					return err
+				}
+				if err := fillPageHistoryRowOrders(app, &database, orders); err != nil {
 					return err
 				}
 				if nowStates == nil {
@@ -110,7 +93,7 @@ func pageHistoryVersionDatabases(
 					database.Unchanged = database.Unchanged && pageHistoryDatabaseMembersUnchanged(entry, now[id])
 					if database.Unchanged {
 						if database.Unchanged, err = pageHistoryDatabaseOtherSourcesUnchanged(
-							app, entry, database, state.Databases, nowStates, at,
+							app, entry, database, state.Databases, nowStates, then,
 						); err != nil {
 							return err
 						}
@@ -131,8 +114,8 @@ func pageHistoryVersionDatabases(
 	}
 	// The databases the page holds now that the version doesn't, which the
 	// restore keeps or, with the databases restored too, removes.
-	if found {
-		later, err := pageHistoryLaterDatabases(app, current, now, metadata)
+	if version.Structure != nil {
+		later, err := pageHistoryLaterDatabases(app, version.Structure, now, metadata)
 		if err != nil {
 			return nil, err
 		}
@@ -182,8 +165,8 @@ func pageHistoryDatabaseUnchanged(
 	if !pageHistoryDatabaseStatesSame(thenState, nowState) {
 		return false, nil
 	}
-	now := pageHistoryDatabaseWire{}
-	if err := fillPageHistoryDatabaseTableRows(app, &now, sourceID, nowState, math.MaxInt64, len(then.Rows)); err != nil {
+	now := pageHistoryDatabaseWire{BlockID: then.BlockID, Linked: then.Linked}
+	if err := fillPageHistoryDatabaseTableRows(app, &now, sourceID, nowState, pageHistoryRowsNow(), len(then.Rows)); err != nil {
 		return false, err
 	}
 	if now.HasMoreRows {
@@ -216,7 +199,7 @@ func pageHistoryDatabaseMembersUnchanged(then, now structuralBlockMetadata) bool
 // source alone had a row renamed since counts among those it restores.
 func pageHistoryDatabaseOtherSourcesUnchanged(
 	app core.App, entry structuralBlockMetadata, database pageHistoryDatabaseWire,
-	thenStates, nowStates map[string]pageHistoryDatabaseState, at int64,
+	thenStates, nowStates map[string]pageHistoryDatabaseState, at *pageHistoryThen,
 ) (bool, error) {
 	content, read := pageHistoryDatabaseContent(entry)
 	if !read {
@@ -320,7 +303,7 @@ func pageHistoryDatabaseOf(
 // shows over its table, and an inline one of several sources or views over
 // the table of the tab chosen: those of a version that kept none of the block's
 // (pageHistoryVersionViews).
-func pageHistoryDatabaseViews(app core.App, blockID string) ([]pageHistoryDatabaseViewWire, error) {
+func pageHistoryDatabaseViews(app core.App, blockID string, orders map[string]databaseNaturalOrder) ([]pageHistoryDatabaseViewWire, error) {
 	stored := []struct {
 		ID       string `db:"id"`
 		Name     string `db:"name"`
@@ -343,6 +326,7 @@ func pageHistoryDatabaseViews(app core.App, blockID string) ([]pageHistoryDataba
 		if dashboardWidgetOwner([]byte(view.Config)) != "" {
 			continue
 		}
+		orders[view.ID] = parseDatabaseNaturalOrder(view.Config)
 		views = append(views, pageHistoryDatabaseViewWire{
 			ID: view.ID, Name: view.Name, Type: view.Type, PropertyWidths: pageHistoryViewPropertyWidths(view.Config),
 			DataSourceID: view.SourceID, Display: pageHistoryViewDisplay(view.Config),
@@ -374,14 +358,14 @@ func pageHistoryViewPropertyWidths(config string) map[string]float64 {
 
 // pageHistoryViewDisplayKeys are the settings of a view that say how it lays
 // its rows out, which a version's preview draws it by as the view draws it:
-// a list's, a board's, a gallery's, a calendar's and a timeline's shown
+// a table's, a list's, a board's, a gallery's, a calendar's and a timeline's shown
 // properties and their order; a board's grouping and its groups' order,
 // those it hides or keeps shown and how a date's or a number's groups run; the dates a
 // calendar or a timeline places its rows by and how it shows them; its
 // cards' size and preview and its columns' colors; and the rows it keeps and
 // their order, its filters and sorts. Anything else it keeps stays out.
 var pageHistoryViewDisplayKeys = []string{
-	"visibleProperties", "hiddenProperties", "propertyOrder", "notionViewId", "notionPropertySettings",
+	"visibleProperties", "visiblePropertyIds", "hiddenProperties", "propertyOrder", "notionViewId", "notionPropertySettings",
 	"groupBy", "groupByMode", "hiddenGroups", "shownGroups", "groupSort", "groupOrder", "keptGroups", "hideEmptyGroups", "noValueAt",
 	"dateGroupBy", "startDayOfWeek", "textGroupBy", "numberGroupBy", "numberGroupRange",
 	"boardColumnColors", "cardSize", "cardLayout", "showPageIcons", "wrap", "coverProperty",

@@ -61,6 +61,12 @@ func copyPageDuplicationTopFirstWindow(app core.App, job storedPageDuplicationJo
 			if err != nil || !alone {
 				return false, err
 			}
+			// Its text still coming in, it waits its turn (holdPageDuplicationItem).
+			if err := refuseWhileTextComesInUnder(app, job.sourceWorkspace(), item.SourcePageID); textComesInRefused(err) || errors.Is(err, errTextStillComingIn) {
+				return false, nil
+			} else if err != nil {
+				return false, err
+			}
 			if _, err := app.DB().NewQuery(`
 				UPDATE {{leafen_page_duplication_jobs}}
 				SET [[held_page_id]]={:pageId}, [[updated_at]]={:updatedAt}
@@ -312,17 +318,21 @@ func collectPageDuplicationTopReferences(
 	`).Bind(dbx.Params{"owner": job.sourceOwner(), "pageId": job.SourceRootPageID}).All(&blocks); err != nil {
 		return references, false, err
 	}
-	text, hasText, err := loadYgoDoc(app, job.SourceRootPageID)
+	// The same text is the first window's.
+	documents, err := takePageDuplicationSource(app, job.ID, job.SourceRootPageID)
 	if err != nil {
 		return references, false, err
 	}
+	keepPageDuplicationDocuments(job.ID, storedPageDuplicationItem{SourcePageID: job.SourceRootPageID}, documents)
+	text := documents.source
 	for _, block := range blocks {
 		content := map[string]any{}
 		if err := json.Unmarshal([]byte(block.Content), &content); err != nil {
 			return references, false, nil
 		}
 		collectPageDuplicationReferences(content, false, &references)
-		if !hasText {
+		collectButtonStepReferences(content, &references)
+		if text == nil {
 			continue
 		}
 		for _, operation := range text.GetText(ygoBlockTextRootPrefix + block.ID).ToDelta() {

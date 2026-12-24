@@ -170,6 +170,11 @@ func transferBlockMoveDatabaseItems(
 			return err
 		}
 	}
+	if lane == blockMoveDatabaseLaneSource {
+		if err := blockMoveCarriesDeliveries(app, fromPageID, toPageID, items); err != nil {
+			return err
+		}
+	}
 	if blockMoveDatabaseLaneInGraph(lane) {
 		if err := recordBlockMoveDatabaseGraphChanges(app, job, []string{fromPageID, toPageID}, rollback, items); err != nil {
 			return err

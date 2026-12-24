@@ -1,0 +1,12 @@
+{
+  "pickCell": "Selecione uma célula para ver o seu valor",
+  "sheetsLeft": "Deslocar folhas para a esquerda",
+  "sheetsRight": "Deslocar folhas para a direita",
+  "unreadable": "Esta folha não pode ser mostrada aqui.",
+  "unreadableWhy": "O ficheiro está danificado ou não é um livro do Excel.",
+  "noSlides": "Esta apresentação não tem diapositivos para mostrar.",
+  "heldChanging": "Este documento foi guardado para distribuição, por isso não pode ser editado.",
+  "heldCopying": "Este documento foi guardado para distribuição, por isso não é possível editá-lo nem copiar o conteúdo.",
+  "heldPrinting": "Este documento foi guardado para distribuição, por isso não pode ser editado nem impresso.",
+  "heldBoth": "Este documento foi guardado para distribuição, por isso não é possível editá-lo, copiar o conteúdo nem imprimi-lo."
+}

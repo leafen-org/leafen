@@ -47,7 +47,8 @@ export interface OutboxStorageModel {
     limit: number;
     toTabId: string;
   }): Promise<OutboxEntryPage>;
-  clear(): Promise<void>;
+  /** Takes off every entry; those let go of at a moment (ms) once alone, whichever tab comes to it first. */
+  clear(letGoAt?: number): Promise<void>;
   countEntries(): Promise<number>;
   listEntries(input: {
     afterSeq: number | null;

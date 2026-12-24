@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-connect",
+  "methods": [
+    { "goName": "conversationsInviteShared", "tsName": "inviteShared", "name": "conversations.inviteShared", "answer": "InviteSharedAnswer" },
+    { "goName": "conversationsInviteSharedDM", "tsName": "inviteSharedDM", "name": "conversations.inviteSharedDM", "answer": "InviteSharedDMAnswer" },
+    { "goName": "conversationsInviteSharedLink", "tsName": "inviteSharedLink", "name": "conversations.inviteSharedLink", "answer": "InviteSharedLinkAnswer" },
+    { "goName": "conversationsDisableSharedInviteLink", "tsName": "disableSharedInviteLink", "name": "conversations.disableSharedInviteLink" },
+    { "goName": "conversationsListConnectInvites", "tsName": "listConnectInvites", "name": "conversations.listConnectInvites", "answer": "ListConnectInvitesAnswer" },
+    { "goName": "conversationsAcceptSharedInvite", "tsName": "acceptSharedInvite", "name": "conversations.acceptSharedInvite", "answer": "AcceptSharedInviteAnswer" },
+    { "goName": "conversationsApproveSharedInvite", "tsName": "approveSharedInvite", "name": "conversations.approveSharedInvite" },
+    { "goName": "conversationsDeclineSharedInvite", "tsName": "declineSharedInvite", "name": "conversations.declineSharedInvite" },
+    { "goName": "conversationsIgnoreSharedInvite", "tsName": "ignoreSharedInvite", "name": "conversations.ignoreSharedInvite" },
+    { "goName": "conversationsRequestSharedInviteList", "tsName": "requestSharedInviteList", "name": "conversations.requestSharedInvite.list", "answer": "InviteRequestsListAnswer" },
+    { "goName": "conversationsRequestSharedInviteApprove", "tsName": "requestSharedInviteApprove", "name": "conversations.requestSharedInvite.approve", "answer": "InviteRequestDecidedAnswer" },
+    { "goName": "conversationsRequestSharedInviteDeny", "tsName": "requestSharedInviteDeny", "name": "conversations.requestSharedInvite.deny", "answer": "InviteRequestDecidedAnswer" },
+    { "goName": "conversationsExternalInvitePermissionsSet", "tsName": "externalInvitePermissionsSet", "name": "conversations.externalInvitePermissions.set" }
+  ],
+  "events": [
+    { "goName": "connectInviteReceived", "type": "connect_invite_received", "record": "ConnectInviteReceivedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "inviteSharedAnswer",
+      "tsName": "InviteSharedAnswer",
+      "about": "An invitation to share a channel with someone of another organization:\nits link, to give them, or — where the workspace's administrators look at\na member's first — that it waits on them (requested), with no link yet;\none to a person of a server already connected goes to them by name, with\nno link.",
+      "fields": [
+        { "goName": "InviteID", "jsonName": "invite_id", "goType": "string", "tsType": "string" },
+        { "goName": "IsLegacySharedChannel", "jsonName": "is_legacy_shared_channel", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Requested", "jsonName": "requested", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "inviteSharedDMAnswer",
+      "tsName": "InviteSharedDMAnswer",
+      "about": "An invitation to direct messages with someone of another organization,\nand its link.",
+      "fields": [
+        { "goName": "InviteID", "jsonName": "invite_id", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "inviteSharedLinkAnswer",
+      "tsName": "InviteSharedLinkAnswer",
+      "about": "A channel's share link, which lets anyone of another organization who\nhas it in until it runs out (date_expire, Unix seconds).",
+      "fields": [
+        { "goName": "InviteID", "jsonName": "invite_id", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "DateExpire", "jsonName": "date_expire", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "connectTeamWire",
+      "tsName": "ConnectTeam",
+      "about": "An organization, by its workspace's ID and name.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectUserWire",
+      "tsName": "ConnectUser",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectChannelWire",
+      "tsName": "ConnectChannel",
+      "about": "The channel an invitation is to, as its organization names it — when it\nwas made, in an invite request. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsIM", "jsonName": "is_im", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "IsPrivate", "jsonName": "is_private", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectInviteDetailWire",
+      "tsName": "ConnectInviteDetail",
+      "about": "An invitation itself: when it was made and, a share link's, until when\nit lets people in; who sent it, of which organization; one sent from\nhere its link (while it waits, \"\" else) and its address; one sent here,\nwhom it is for and the note it came with. Its fields in name order, as\na map's.",
+      "fields": [
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "DateExpire", "jsonName": "date_expire", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "InvitingTeam", "jsonName": "inviting_team", "goType": "*connectTeamWire", "tsType": "ConnectTeam" },
+        { "goName": "InvitingUser", "jsonName": "inviting_user", "goType": "*connectUserWire", "tsType": "ConnectUser" },
+        { "goName": "Link", "jsonName": "link", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "RecipientEmail", "jsonName": "recipient_email", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "RecipientUserID", "jsonName": "recipient_user_id", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "connectAcceptingTeamWire",
+      "tsName": "ConnectAcceptingTeam",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectAcceptingUserWire",
+      "tsName": "ConnectAcceptingUser",
+      "fields": [
+        { "goName": "Email", "jsonName": "email", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectAcceptanceWire",
+      "tsName": "ConnectAcceptance",
+      "about": "Who took an invitation, of which organization (where it is the one that\nsent it), when, and where approving it stands (\"pending_approval\",\n\"approved\", \"declined\"). Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "AcceptingTeam", "jsonName": "accepting_team", "goType": "*connectAcceptingTeamWire", "tsType": "ConnectAcceptingTeam", "optional": true },
+        { "goName": "AcceptingUser", "jsonName": "accepting_user", "goType": "*connectAcceptingUserWire", "tsType": "ConnectAcceptingUser", "optional": true },
+        { "goName": "ApprovalStatus", "jsonName": "approval_status", "goType": "string", "tsType": "string" },
+        { "goName": "DateAccepted", "jsonName": "date_accepted", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "connectInviteWire",
+      "tsName": "ConnectInvite",
+      "about": "An invitation as Slack's conversations.listConnectInvites lists one: sent\nfrom here (outgoing — by email, by name or as a share link) or sent here\n(incoming), where it stands, the channel it is to and, once taken, who\ntook it. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "Acceptances", "jsonName": "acceptances", "goType": "[]connectAcceptanceWire", "tsType": "ConnectAcceptance[]", "optional": true },
+        { "goName": "Channel", "jsonName": "channel", "goType": "*connectChannelWire", "tsType": "ConnectChannel" },
+        { "goName": "DateLastUpdated", "jsonName": "date_last_updated", "goType": "int64", "tsType": "number" },
+        { "goName": "Direction", "jsonName": "direction", "goType": "string", "tsType": "\"outgoing\" | \"incoming\"" },
+        { "goName": "Invite", "jsonName": "invite", "goType": "connectInviteDetailWire", "tsType": "ConnectInviteDetail" },
+        { "goName": "InviteType", "jsonName": "invite_type", "goType": "string", "tsType": "\"channel\"" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "string", "about": "\"sent\", \"accepted\", \"approved\", \"declined\", \"revoked\", or a share link's\n\"expired\"." }
+      ]
+    },
+    {
+      "goName": "listConnectInvitesAnswer",
+      "tsName": "ListConnectInvitesAnswer",
+      "about": "The invitations the reader sent (an administrator, the workspace's) and\nthose sent to them; those still waiting, or every one where asked\n(include_decided, the messenger's own).",
+      "fields": [
+        { "goName": "Invites", "jsonName": "invites", "goType": "[]connectInviteWire", "tsType": "ConnectInvite[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "acceptSharedInviteAnswer",
+      "tsName": "AcceptSharedInviteAnswer",
+      "about": "An invitation taken: the channel it is to here, and whether it was in\nat once (implicit_approval) or waits on the other organization's\napproval; an invitation to direct messages says so (is_im).",
+      "fields": [
+        { "goName": "ImplicitApproval", "jsonName": "implicit_approval", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "InviteID", "jsonName": "invite_id", "goType": "string", "tsType": "string" },
+        { "goName": "IsIM", "jsonName": "is_im", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "connectTargetUserWire",
+      "tsName": "ConnectTargetUser",
+      "about": "Whom an invite request is for: someone known by name, or an address.\nIts fields in name order, as a map's.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "RecipientEmail", "jsonName": "recipient_email", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "connectInviteRequestWire",
+      "tsName": "ConnectInviteRequest",
+      "about": "A member's invitation waiting on the workspace's administrators, as the\nWeb API's invite requests list one, and when it was denied. Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "connectChannelWire", "tsType": "ConnectChannel" },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "DateDenied", "jsonName": "date_denied", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "DateLastUpdated", "jsonName": "date_last_updated", "goType": "int64", "tsType": "number" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "InvitingTeam", "jsonName": "inviting_team", "goType": "connectTeamWire", "tsType": "ConnectTeam" },
+        { "goName": "InvitingUser", "jsonName": "inviting_user", "goType": "connectUserWire", "tsType": "ConnectUser" },
+        { "goName": "IsExternalLimited", "jsonName": "is_external_limited", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsSponsored", "jsonName": "is_sponsored", "goType": "bool", "tsType": "boolean" },
+        { "goName": "RecipientEmail", "jsonName": "recipient_email", "goType": "string", "tsType": "string" },
+        { "goName": "TargetUser", "jsonName": "target_user", "goType": "connectTargetUserWire", "tsType": "ConnectTargetUser" }
+      ]
+    },
+    {
+      "goName": "inviteRequestsListAnswer",
+      "tsName": "InviteRequestsListAnswer",
+      "fields": [
+        { "goName": "InviteRequests", "jsonName": "invite_requests", "goType": "[]connectInviteRequestWire", "tsType": "ConnectInviteRequest[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "inviteRequestDecidedAnswer",
+      "tsName": "InviteRequestDecidedAnswer",
+      "about": "The invitation an invite request was, approved or denied.",
+      "fields": [
+        { "goName": "InviteID", "jsonName": "invite_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "connectInviteReceivedEventWire",
+      "tsName": "ConnectInviteReceivedEvent",
+      "about": "The live line's word, to the one it is for, that an invitation of\nanother organization's waits among theirs.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"connect_invite_received\"" },
+        { "goName": "InviteID", "jsonName": "invite_id", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

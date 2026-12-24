@@ -30,6 +30,10 @@ type graphTrashedDatabase struct {
 	sourceIDs   []string
 	// block is its block's read item, as the graph's blocks are read.
 	block string
+	// linkedIDs are the sources of other databases it shows, views its views
+	// of them as the trash keeps them (content_graph_trashed_links.go).
+	linkedIDs []string
+	views     []graphDatabaseView
 }
 
 // loadGraphTrashedDatabase finds the page's database of that ID whose block
@@ -45,11 +49,12 @@ func loadGraphTrashedDatabase(app core.App, owner, pageID, containerID string) (
 		Snapshot string `db:"snapshot"`
 		Content  string `db:"content"`
 		Sources  string `db:"sources"`
+		Views    string `db:"views"`
 	}{}
 	err := app.DB().NewQuery(`
 		SELECT [[tombstone]].[[snapshot_json]] AS [[snapshot]], '' AS [[content]], COALESCE((
 			SELECT json_group_array([[member]].[[data_source_id]]) FROM {{leafen_database_container_sources}} [[member]]
-			WHERE [[member]].[[container_id]] = [[container]].[[id]] AND [[member]].[[source_container_id]] = ''), '[]') AS [[sources]]
+			WHERE [[member]].[[container_id]] = [[container]].[[id]] AND [[member]].[[source_container_id]] = ''), '[]') AS [[sources]], '[]' AS [[views]]
 		FROM {{leafen_database_container_trash}} [[trash]]
 		JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[trash]].[[container_id]]
 		JOIN {{leafen_block_trash_tombstones}} [[tombstone]]
@@ -57,7 +62,7 @@ func loadGraphTrashedDatabase(app core.App, owner, pageID, containerID string) (
 		WHERE [[trash]].[[container_id]] = {:id} AND [[container]].[[page_id]] = {:pageId} AND [[container]].[[owner]] = {:owner}
 			AND NOT ` + deletionHeldSQL("[[trash]].[[root_block_id]]") + `
 		UNION ALL
-		SELECT '', [[deleted]].[[block_content]], [[deleted]].[[data_source_ids]]
+		SELECT '', [[deleted]].[[block_content]], [[deleted]].[[data_source_ids]], [[deleted]].[[linked_views]]
 		FROM {{leafen_deleted_databases}} [[deleted]]
 		WHERE [[deleted]].[[block_id]] = {:id} AND [[deleted]].[[page_id]] = {:pageId} AND [[deleted]].[[owner]] = {:owner}
 			AND NOT ` + deletionHeldSQL("[[deleted]].[[block_id]]") + `
@@ -67,6 +72,10 @@ func loadGraphTrashedDatabase(app core.App, owner, pageID, containerID string) (
 		return nil, nil
 	}
 	if err != nil {
+		return nil, err
+	}
+	views := []graphDatabaseView{}
+	if err := json.Unmarshal([]byte(found.Views), &views); err != nil {
 		return nil, err
 	}
 	block := recoverableBlockTrashBlock{ID: containerID, Type: graphBlockTypeInlineDatabase, Content: json.RawMessage(found.Content)}
@@ -84,6 +93,11 @@ func loadGraphTrashedDatabase(app core.App, owner, pageID, containerID string) (
 		if !kept {
 			return nil, nil
 		}
+		for _, view := range snapshot.Views {
+			if view.ContainerID == containerID {
+				views = append(views, view)
+			}
+		}
 	}
 	content := map[string]any{}
 	if err := json.Unmarshal(block.Content, &content); err != nil {
@@ -96,7 +110,9 @@ func loadGraphTrashedDatabase(app core.App, owner, pageID, containerID string) (
 	if err != nil {
 		return nil, err
 	}
-	trashed := &graphTrashedDatabase{containerID: containerID, block: string(payload)}
+	trashed := &graphTrashedDatabase{
+		containerID: containerID, block: string(payload), linkedIDs: trashedLinkIDs(block.Content), views: views,
+	}
 	if err := json.Unmarshal([]byte(found.Sources), &trashed.sourceIDs); err != nil {
 		return nil, err
 	}

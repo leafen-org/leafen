@@ -25,6 +25,7 @@ import { AppSelect } from "@/components/AppSelect";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 import { plainTitleOf } from "@/lib/closedMentions";
+import { ownWords } from "@/lib/textDirection";
 
 function download(name: string, text: string) {
   void triggerBrowserFileDownload(new Blob([text], { type: "text/csv;charset=utf-8" }), name, { revokeAfterMs: 1000 });
@@ -87,7 +88,7 @@ export function WorkspaceAnalyticsMembersTable({ data, busy }: { data: Workspace
           {members.map((member) => (
             <tr key={member.userId} data-analytics-member={member.userId}>
               <td>
-                <span className={analyticsStyles.memberName}>{member.name || member.email}</span>
+                <span className={analyticsStyles.memberName} {...ownWords()}>{member.name || member.email}</span>
                 {member.name && member.email ? <span className={analyticsStyles.memberEmail}>{member.email}</span> : null}
                 {member.viewHistoryHidden ? (
                   <span
@@ -161,7 +162,7 @@ export function WorkspaceAnalyticsSearchTable({ data, busy }: { data: WorkspaceA
           <tbody>
             {searches.map((search) => (
               <tr key={search.query} data-analytics-search={search.query}>
-                <td>{search.query}</td>
+                <td {...ownWords()}>{search.query}</td>
                 <td>{search.searches}</td>
                 <td>{search.uniqueSearches}</td>
                 <td>{`${Math.round(workspaceAnalyticsClickThroughRate(search) * 100)}%`}</td>
@@ -266,7 +267,7 @@ export function WorkspaceAnalyticsContentTable({
                       icon: page.icon, iconType: pageIconType(page.iconType), kind: page.kind,
                       isWiki: page.isWiki, wikiDataSourceId: page.wikiDataSourceId, hasContent: page.hasContent,
                     }} />
-                    <span>{plainTitleOf(page) || untitledPageDisplayTitle(page)}</span>
+                    <span {...ownWords()}>{plainTitleOf(page) || untitledPageDisplayTitle(page)}</span>
                   </a>
                 </td>
                 <td>{page.views}</td>

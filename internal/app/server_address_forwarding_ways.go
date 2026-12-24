@@ -92,7 +92,8 @@ func (tunnel *serverTunnel) keepForwardingWays(ctx context.Context, changed <-ch
 // runForwardingWay keeps one earlier address reachable, answering every
 // request there with the redirect — an outside program's call goes on to
 // the server through the way in, keeping the address it came to, and is
-// answered there (forwardServedInPlace).
+// answered there, as any is while the forward has nowhere to go
+// (answersInPlace).
 func (tunnel *serverTunnel) runForwardingWay(ctx context.Context, forward addressForward) {
 	var through http.Handler
 	if local, err := url.Parse(tunnel.localURL); err == nil && tunnel.localURL != "" {
@@ -102,13 +103,12 @@ func (tunnel *serverTunnel) runForwardingWay(ctx context.Context, forward addres
 		}
 	}
 	redirect := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		if through != nil && forwardServedInPlace(request) {
+		if through != nil && forward.answersInPlace(request) {
 			through.ServeHTTP(writer, request)
 			return
 		}
 		noteForwardUse(tunnel.app, forward.From, forwardUseOf(request))
-		allowForwardAcrossOrigins(writer, request)
-		http.Redirect(writer, request, strings.TrimRight(forward.To, "/")+request.URL.RequestURI(), http.StatusPermanentRedirect)
+		forward.sendOn(writer, request)
 	})
 	for ctx.Err() == nil {
 		var err error

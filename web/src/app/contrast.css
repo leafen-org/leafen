@@ -1,7 +1,10 @@
 /* ============================================================
    High contrast ("고대비"): darker text, icons, borders and colors on the
    same grounds, in values of its own for each theme, for a person who needs
-   more contrast to read. <html data-contrast> is this device's choice (lib/contrast.ts):
+   more contrast to read. A ground under words or a mark reads a ground token
+   (--bg-subtle, --bg-line-tone, --bg-outline-tint in grounds.css), never a
+   line's, so the lines turning strong here never take the words' ground.
+   <html data-contrast> is this device's choice (lib/contrast.ts):
    "high" always, "auto" while the system asks for more contrast.
    ============================================================ */
 :root[data-contrast="high"]:not([data-theme="dark"]) {
@@ -20,7 +23,12 @@
   --block-divider: var(--border-strong);
   --bg-check-hover: var(--bg-hover);
   --button-outline: rgba(1, 1, 0, 0.83); /* the outline's high-contrast edge */
-  --switch-off: #8e8b86;
+  --switch-edge: 1px solid #2c2c2b; /* a switch says on and off by its digit too, in an edge (Switch.module.css) */
+  --window-edge: #2c2c2b; /* a menu, a popover, a window or a raised card stands off the page by its edge */
+  --switch-on-digit: "1";
+  --switch-off-digit: "0";
+  --avatar-letter-fg: #5f5e59;
+  --faint-opacity: 1; /* a small line faded otherwise (LegalNotice) */
   --accent-blue: #195ea7;
   --accent-blue-hover: #14375f;
   --accent-blue-pressed: #14375f;
@@ -44,6 +52,10 @@
   --c-accent-purple: #693e8a;
   --c-accent-pink: #8c365f;
   --c-accent-red: #ac3329;
+  --menu-danger: var(--c-accent-red);
+  --danger-outline-text: var(--c-accent-red);
+  --danger-fill: #ac3329;
+  --unread-mark: #ac3329;
   --today-circle-bg: var(--c-accent-red);
   --c-bg-gray: #f0efed;
   --c-bg-brown: #f9ece5;
@@ -76,10 +88,23 @@
   --block-divider: var(--border-strong);
   --bg-check-hover: var(--bg-hover);
   --button-outline: rgba(255, 254, 252, 0.933); /* the outline's high-contrast edge */
-  --switch-off: #a19e99;
-  --accent-blue: rgb(39, 131, 222);
-  --accent-blue-hover: rgb(76, 154, 232);
-  --accent-blue-pressed: rgb(76, 154, 232);
+  --switch-edge: 1px solid #f9f8f7;
+  --window-edge: #f9f8f7;
+  --shadow-raised: var(--window-edge) 0 0 0 1px, rgba(0, 0, 0, 0.5) 0 4px 12px -2px;
+  --shadow-menu: 0 0 0 1px var(--window-edge), 0 14px 28px -6px rgba(0, 0, 0, 0.6), 0 2px 4px -1px rgba(0, 0, 0, 0.4);
+  --switch-on-digit: "1";
+  --switch-off-digit: "0";
+  --switch-knob-in: 1px; /* a white knob stands clear of a white edge */
+  --avatar-letter-fg: #d4d3cf;
+  --faint-opacity: 1;
+  --accent-blue: #65a7ff;
+  --accent-blue-words-hover: #aad4ff;
+  --accent-blue-ground: #195ea7;
+  --action-mark-blue-bg: #14375f;
+  --action-mark-blue-bg-hover: #14375f;
+  --accent-blue-hover: #1f6dc0;
+  --accent-blue-pressed: #2673c5;
+  --green-ground: #27774a;
   --c-default: #f9f8f7;
   --c-gray: #d4d3cf;
   --c-brown: #eacbb6;
@@ -100,7 +125,13 @@
   --c-accent-purple: #ddbef2;
   --c-accent-pink: #f6b8d4;
   --c-accent-red: #ffbaaf;
-  --today-circle-bg: var(--c-accent-red);
+  --menu-danger: var(--c-accent-red);
+  --danger-outline-text: var(--c-accent-red);
+  --danger-fill: #ac3329;
+  --unread-mark: #ac3329;
+  --unread-dot: #e68977;
+  --today-circle-bg: #ac3329; /* white words on it, everywhere */
+  --today-circle-text: #fff;
   --c-bg-gray: #383836;
   --c-bg-brown: #4d3425;
   --c-bg-orange: #64340e;
@@ -132,7 +163,12 @@
     --block-divider: var(--border-strong);
     --bg-check-hover: var(--bg-hover);
     --button-outline: rgba(1, 1, 0, 0.83);
-    --switch-off: #8e8b86;
+    --switch-edge: 1px solid #2c2c2b; /* a switch says on and off by its digit too, in an edge (Switch.module.css) */
+    --window-edge: #2c2c2b; /* a menu, a popover, a window or a raised card stands off the page by its edge */
+    --switch-on-digit: "1";
+    --switch-off-digit: "0";
+    --avatar-letter-fg: #5f5e59;
+    --faint-opacity: 1;
     --accent-blue: #195ea7;
     --accent-blue-hover: #14375f;
     --accent-blue-pressed: #14375f;
@@ -156,6 +192,10 @@
     --c-accent-purple: #693e8a;
     --c-accent-pink: #8c365f;
     --c-accent-red: #ac3329;
+    --menu-danger: var(--c-accent-red);
+    --danger-outline-text: var(--c-accent-red);
+    --danger-fill: #ac3329;
+    --unread-mark: #ac3329;
     --today-circle-bg: var(--c-accent-red);
     --c-bg-gray: #f0efed;
     --c-bg-brown: #f9ece5;
@@ -188,10 +228,23 @@
     --block-divider: var(--border-strong);
     --bg-check-hover: var(--bg-hover);
     --button-outline: rgba(255, 254, 252, 0.933);
-    --switch-off: #a19e99;
-    --accent-blue: rgb(39, 131, 222);
-    --accent-blue-hover: rgb(76, 154, 232);
-    --accent-blue-pressed: rgb(76, 154, 232);
+    --switch-edge: 1px solid #f9f8f7;
+    --window-edge: #f9f8f7;
+    --shadow-raised: var(--window-edge) 0 0 0 1px, rgba(0, 0, 0, 0.5) 0 4px 12px -2px;
+    --shadow-menu: 0 0 0 1px var(--window-edge), 0 14px 28px -6px rgba(0, 0, 0, 0.6), 0 2px 4px -1px rgba(0, 0, 0, 0.4);
+    --switch-on-digit: "1";
+    --switch-off-digit: "0";
+    --switch-knob-in: 1px; /* a white knob stands clear of a white edge */
+    --avatar-letter-fg: #d4d3cf;
+    --faint-opacity: 1;
+    --accent-blue: #65a7ff;
+    --accent-blue-words-hover: #aad4ff;
+    --accent-blue-ground: #195ea7;
+    --action-mark-blue-bg: #14375f;
+    --action-mark-blue-bg-hover: #14375f;
+    --accent-blue-hover: #1f6dc0;
+    --accent-blue-pressed: #2673c5;
+    --green-ground: #27774a;
     --c-default: #f9f8f7;
     --c-gray: #d4d3cf;
     --c-brown: #eacbb6;
@@ -212,7 +265,13 @@
     --c-accent-purple: #ddbef2;
     --c-accent-pink: #f6b8d4;
     --c-accent-red: #ffbaaf;
-    --today-circle-bg: var(--c-accent-red);
+    --menu-danger: var(--c-accent-red);
+    --danger-outline-text: var(--c-accent-red);
+    --danger-fill: #ac3329;
+    --unread-mark: #ac3329;
+    --unread-dot: #e68977;
+    --today-circle-bg: #ac3329;
+    --today-circle-text: #fff;
     --c-bg-gray: #383836;
     --c-bg-brown: #4d3425;
     --c-bg-orange: #64340e;

@@ -10,14 +10,17 @@ import type { StarEvent } from "./starsWire.generated";
 import { skinToneFrom } from "./emoji";
 import { addToPage } from "./keptPages";
 import { codeChannelsOf } from "./codeChannels";
+import { withCodeEvent } from "./codeStates";
 import { cardsOf } from "./kit/MessageKit";
 import { previewsOf } from "./LinkPreview";
-import { broadcast } from "./liveBus";
-import { editedShown, shownOf, type Counts, type RawChannel, type RawMessage, type Thread } from "./raw";
+import { broadcast, useLive } from "./liveBus";
+import { editedShown, shownOf, withRepliesOf, type Counts, type RawChannel, type RawMessage, type Thread } from "./raw";
 import type { Conversation, Person, ShownMessage } from "./Frame";
+import { inviteesGone, withWhoCame } from "./invitees";
 import type { LiveEvent } from "./live";
 import type { ShownReaction } from "./Message";
 import { mentions } from "./mrkdwn";
+import { broadcastsHere } from "./useNotifyPrefs";
 import { isWatched } from "./seen";
 import { backIn } from "./useMessageChange";
 
@@ -82,6 +85,20 @@ export function reacted(reactions: ShownReaction[] | undefined, name: string, us
   return now.filter((reaction) => reaction.count > 0);
 }
 
+/** What this screen says of a thread of the open conversation: read to its newest reply, or followed or
+ * not from now on; whether it was such. */
+function ofThread(event: LiveEvent, change: EventScope["change"]): boolean {
+  if (event.type === "thread_seen") change(String(event.thread_ts), (old) => (old.threadUnread ? { ...old, threadUnread: undefined, threadRead: String(event.ts) } : old));
+  else if (event.type === "thread_followed") change(String(event.thread_ts), (old) => ({ ...old, followed: event.on === true, ...(event.on === true ? {} : { threadUnread: undefined }) }));
+  else return false;
+  return true;
+}
+
+/** Hears it for the App's conversation, whose own events come from the server alone. */
+export function useThreadMarks(current: { current: { id: string } | null }, change: EventScope["change"]) {
+  useLive((event) => void (event.channel === current.current?.id && ofThread(event, change)));
+}
+
 export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
     // Whatever listens beside the App hears every event too.
     broadcast(event);
@@ -129,6 +146,8 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
       scope.change(message.ts, (old) => ({
         ...old, text, blocks, edited: editedShown(message), hidden: Boolean(hiddenBy), previews: previewsOf(attachments), cards: cardsOf(attachments),
         codeChannels: codeChannelsOf(attachments), talk, room, ...files,
+        // One more said by a line there: who else updated a canvas, another tab an agent added.
+        editors: message.editors, canvas_title: message.canvas_title, agentViews: message.agent_views,
       }));
       // A reply sent to its channel after it was written, or taken out of it: there, or no longer.
       const before = (event as unknown as MessageChangedEvent).previous_message as RawMessage | undefined;
@@ -153,9 +172,19 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
     }
     // Deleted under its people: they start anew from what is left.
     if (event.type === "workspace_deleted") return window.location.assign(import.meta.env.BASE_URL);
+    // Someone only invited came, or their invitation was taken back: who came
+    // stands where they did, nothing read again.
+    const gone = inviteesGone(event);
+    if (gone) {
+      scope.setMessages((now) => withWhoCame(now, gone));
+      scope.setThread((now) => withWhoCame(now, gone));
+      scope.setCurrent((now) => withWhoCame(now, gone));
+      return;
+    }
     if (event.type === "workspace_changed" || event.type === "team_rename" || event.type === "team_icon_change") return scope.reload();
     // Names shown otherwise (admin › settings): written again.
     if (event.type === "team_pref_change" && (event.name === "display_real_names" || event.name === "display_real_names_in_mentions")) return scope.reload();
+    if (open?.id === channel && ofThread(event, scope.change)) return;
     if (event.type === "ephemeral_gone") return scope.change(String(event.ts ?? ""), () => null);
     // A file deleted leaves every message it was on.
     if (event.type === "file_deleted") {
@@ -166,10 +195,12 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
       return;
     }
     if (event.type === "message" && event.subtype === "message_deleted") {
-      const gone = (event as unknown as MessageDeletedEvent).deleted_ts;
+      const { deleted_ts: gone, thread } = event as unknown as MessageDeletedEvent;
       scope.change(gone, (old) =>
         (old.replyCount ?? 0) > 0 ? { ...old, subtype: "tombstone", text: "", reactions: [] } : null,
       );
+      // A reply: its thread counts it no more.
+      if (thread) scope.change(thread.ts, (old) => withRepliesOf(old, thread as RawMessage));
       return;
     }
     if (event.type === "message" && typeof event.ts === "string") {
@@ -198,12 +229,19 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
         // one also sent stands in the conversation too.
         if (raw.thread_ts && raw.thread_ts !== raw.ts) {
           const parentTS = raw.thread_ts;
-          scope.change(parentTS, (parent) => ({
-            ...parent,
-            replyCount: (parent.replyCount ?? 0) + 1,
-            replyUsers: [...new Set([...(parent.replyUsers ?? []), message.user])],
-            latestReply: message.ts,
-          }));
+          const self = scope.me?.id ?? "", own = message.user === self;
+          scope.change(parentTS, (parent) => {
+            // One the reader began, answered or is called in is followed, unless they said otherwise.
+            const followed = own || parent.followed || mentions(raw.text ?? "", self, false) || (parent.followed === undefined && parent.user === self);
+            return {
+              ...parent,
+              replyCount: (parent.replyCount ?? 0) + 1,
+              replyUsers: [...new Set([...(parent.replyUsers ?? []), message.user])],
+              latestReply: message.ts,
+              followed,
+              ...(own ? { threadUnread: undefined, threadRead: message.ts } : followed ? { threadUnread: true } : {}),
+            };
+          });
           scope.setThread((now) =>
             now && now.parent.ts === parentTS && !now.replies.some((r) => r.ts === message.ts)
               ? { ...now, replies: [...now.replies, message] }
@@ -215,14 +253,14 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
       // It is the conversation's newest message now.
       if (!inThreadOnly(raw)) {
         scope.patchChannel(channel, (old) => (Number(old.latest_ts ?? 0) < Number(raw.ts)
-          ? { ...old, latest_ts: raw.ts, ...(old.is_open === false ? { is_open: true } : {}) } : old));
+          ? { ...old, latest_ts: raw.ts, ...(old.is_open === false && !old.record_channel ? { is_open: true } : {}) } : old));
       }
       // Unread until the reader sees it: the open conversation's list says
       // so as it draws it, when it is before them (seen.ts). Who came or went
       // is nothing to read.
       if (raw.subtype !== "channel_join" && raw.subtype !== "channel_leave" && event.user !== scope.me?.id && !inThreadOnly(raw) && !(open?.id === channel && isWatched())) {
         scope.setUnread((counts) => ({ ...counts, [channel]: (counts[channel] ?? 0) + 1 }));
-        if (scope.me && mentions(raw.text ?? "", scope.me.id)) {
+        if (scope.me && mentions(raw.text ?? "", scope.me.id, broadcastsHere(channel))) {
           scope.setMentioned((counts) => ({ ...counts, [channel]: (counts[channel] ?? 0) + 1 }));
         }
       }
@@ -275,8 +313,8 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
       // A group direct message named, or its name taken away.
       const renamed = event.channel as { id?: string; name?: string };
       if (renamed.id) scope.patchChannel(renamed.id, (old) => ({ ...old, name: renamed.name || undefined }));
-    } else if (/^(channel_converted_to_p(rivate|ublic)|channel_deleted|group_deleted|channel_(un)?shared)$/.test(event.type)) {
-      // Private, public, shared with another organization or no more, or gone now: read again (gone for those not in it).
+    } else if (/^(channel_converted_to_p(rivate|ublic)|channel_deleted|group_deleted|channel_(un)?shared|channel_members_changed)$/.test(event.type)) {
+      // Private, public, shared with another organization or no more, fewer in it, or gone now: read again (gone for those not in it).
       scope.touchChannel(channel);
     } else if (event.type === "group_converted_to_channel") {
       // A group direct message made a private channel: read again, and the
@@ -295,7 +333,8 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
     } else if (event.type === "channel_joined") {
       // In it for good now (a temporary membership kept): read again.
       scope.touchChannel((event.channel as { id?: string } | undefined)?.id);
-    } else if (event.type === "channel_created") {
+    } else if (event.type === "channel_created" || event.type === "im_created") {
+      // A direct message begun by someone else stands on the list at once, before anything is said in it.
       const made = event.channel as { id?: string } | undefined;
       scope.touchChannel(made?.id);
     } else if (event.type === "member_joined_channel" || event.type === "member_left_channel") {
@@ -304,7 +343,10 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
       if (event.type === "member_joined_channel" && event.user === scope.me?.id) {
         scope.setCurrent((now) => (now?.kind === "channel" && now.id === channel && now.member === false ? { ...now, member: true } : now));
       }
-    } else if (/^(im|mpim)_(open|close)$/.test(event.type) && channel) {
+    } else if (event.type === "agent_channel_changed" || (event.type === "agent_session" && !event.thread_ts)) {
+      // How a code channel's work stands, or its pull request.
+      scope.patchChannel(channel || String(event.channel_id), (old) => withCodeEvent(old, event));
+    } else if (/^(im|mpim|code_channel)_(open|close)$/.test(event.type) && channel) {
       // Hidden from the sidebar, or opened again, here or on another screen;
       // one made just now, not known here yet, read.
       if (event.type.endsWith("_open") && !scope.known(channel)) scope.touchChannel(channel);
@@ -315,6 +357,9 @@ export function applyLive(event: LiveEvent, scope: EventScope): void {
       scope.setUnread(() => ({}));
       scope.setMentioned(() => ({}));
       scope.setRead("");
+    } else if (event.type === "all_unmarked") {
+      // Taken back: how far each had been read is read anew.
+      scope.reload();
     } else if (event.type.endsWith("_marked") && channel) {
       // Read up to where it was marked: what is left after it (some, when
       // a message was marked unread).

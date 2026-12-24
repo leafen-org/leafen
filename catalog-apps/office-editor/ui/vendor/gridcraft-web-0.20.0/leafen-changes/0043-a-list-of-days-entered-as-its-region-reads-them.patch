@@ -1,0 +1,46 @@
+diff --git a/crates/engine/src/cmd/data/validation.rs b/crates/engine/src/cmd/data/validation.rs
+index 8aed22b..110a3b3 100644
+--- a/crates/engine/src/cmd/data/validation.rs
++++ b/crates/engine/src/cmd/data/validation.rs
+@@ -270,10 +270,22 @@ pub fn list_items(wb: &Workbook, sheet: usize, at: CellRef, dv: &Validation) ->
+ }
+ 
+ /// An entry of a list as the list shows it: as its cell's format shows it, in the workbook's region
+-/// (`1.000,12` and `1,5` in de-DE, as Google Sheets lists them); a computed one as General.
++/// (`1.000,12` and `1,5` in de-DE, as Google Sheets lists them); a computed one as General. One
++/// picked is entered as if it were typed, so a day shown as it was typed in another region
++/// (`9/26/2008` in de-DE) is listed as this one writes it, or it would go in as text; in a workbook
++/// without a region of its own it is listed as its cell shows it.
+ fn entry_text(wb: &Workbook, v: &Value, code: &str) -> String {
+     match v {
+-        Value::Number(_) => crate::display::format(v, code, wb).text,
++        Value::Number(n) => {
++            let shown = crate::display::format(v, code, wb).text;
++            let here = wb.reading(Some(wb.region));
++            let read = |s: &str| gridcraft_core::parse::parse_input_in(s, wb.date_system, here).value;
++            if here.before || !n.fract().eq(&0.0) || !crate::display::number_format(code).is_date() || read(&shown) == *v {
++                return shown;
++            }
++            let day = crate::display::format(v, "m/d/yyyy", wb).text;
++            if read(&day) == *v { day } else { shown }
++        }
+         v => v.display(),
+     }
+ }
+diff --git a/crates/engine/src/tests/region_lists.rs b/crates/engine/src/tests/region_lists.rs
+index 2eb63cc..23a23b3 100644
+--- a/crates/engine/src/tests/region_lists.rs
++++ b/crates/engine/src/tests/region_lists.rs
+@@ -28,6 +28,12 @@ fn a_list_is_written_and_read_in_the_region() {
+     assert_eq!(items(&s), ["1.5", "2.5", "1,000.12", "9/26/2008"]);
+     s.execute("app.region", json!({"region": "de-DE"})).unwrap();
+     assert_eq!(items(&s), ["1,5", "2,5", "1.000,12", "26.09.2008"]);
++    // A day kept as it was typed in the workbook's region is listed as another one it is given reads it.
++    s.execute("file.region", json!({"region": "en-US"})).unwrap();
++    s.execute("cell.set", json!({"cell": "B4", "input": "9/26/2008", "region": "en-US"})).unwrap();
++    assert_eq!(items(&s)[3], "9/26/2008");
++    s.execute("file.region", json!({"region": "de-DE"})).unwrap();
++    assert_eq!(items(&s), ["1,5", "2,5", "1.000,12", "26.09.2008"]);
+     let de = gridcraft_core::region::find("de-DE").unwrap();
+     let wb = s.doc().unwrap().wb.clone();
+     for typed in ["1,5", "1.000,12", "1000,12", "26.09.2008"] {

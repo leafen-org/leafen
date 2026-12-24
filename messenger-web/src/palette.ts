@@ -4,19 +4,18 @@ import { keepFirst, keptFirst } from "@leafen/shared-web/keptFirst";
 import { customTokens, fromKept, keptText, type Custom } from "./ownColors";
 
 // The theme the screens draw with (themes-dark.css, themes-light.css):
-// purple, Slack's own colors; Slack's other single colors under the
-// messenger's own names; navy, the messenger's own; Slack's two
-// vision-assist themes, for blue-yellow and red-green color blindness; and
-// Slack's two-color themes under names of the messenger's own. Gray is drawn where no
-// one chose (DEFAULT_THEME), in both modes: beside the documents', the
-// drive's and the office's white and gray grounds the messenger reads as the
-// same product. Which one is the account's and its workspace's (Themes.tsx);
-// this browser keeps the last one drawn for each account, to draw it at once
-// as the messenger opens before they are read. Kept under a name of its own:
-// what a browser kept under the old one ("leafen-messenger-palette") was
-// chosen when navy was the default, so it holds no one on navy.
-// Slack's single colors and the messenger's navy, its two vision-assist themes, and its two-color ones
-// — "fun and new" and "updated classics" — as its 환경설정 › 모양 groups them (themes-paired-dark.css, themes-paired-light.css).
+// purple and the other single colors, navy among them; two vision-assist
+// themes, for blue-yellow and red-green color blindness; and two-color themes —
+// all under names of the messenger's own. Gray is drawn where no one chose
+// (DEFAULT_THEME), in both modes: beside the documents', the drive's and the
+// office's white and gray grounds the messenger reads as the same product.
+// Which one is the account's and its workspace's (Themes.tsx); this browser
+// keeps the last one drawn for each account, to draw it at once as the
+// messenger opens before they are read. Kept under a name of its own: what a
+// browser kept under the old one ("leafen-messenger-palette") was chosen when
+// navy was the default, so it holds no one on navy. The single colors, the two
+// vision-assist themes, and the two-color ones in two groups, as 환경설정 ›
+// 모양 groups them (themes-paired-dark.css, themes-paired-light.css).
 export const SINGLE = ["purple", "orange", "yellow", "green", "teal", "pink", "gray", "indigo", "navy"] as const;
 export const ASSIST = ["blue-yellow", "red-green"] as const;
 export const FRESH = ["plum", "suit", "wine", "pine", "jam", "kelp", "moss", "cherry", "celadon", "citron", "maple", "dusk"] as const;
@@ -74,8 +73,8 @@ export function drawCustom(own: Custom | null) {
   if (chosen === CUSTOM) draw();
 }
 
-// The color mode, as Slack's: light, dark, or the computer's (the default);
-// kept in this browser. Focus mode may draw dark whichever it is.
+// The color mode: light, dark, or the computer's (the default); kept in this
+// browser. Focus mode may draw dark whichever it is.
 export type ColorMode = "light" | "dark" | "system";
 const MODE_KEY = "leafen-messenger-color-mode";
 const FOCUS_DARK_KEY = "leafen-messenger-focus-dark";

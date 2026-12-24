@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import type { AutomationAction, DbProperty, EditPropertyAutomationAction } from "@/lib/types";
 import { usePageNames } from "@/lib/pageNames";
-import { useAutomationRelationRows } from "./automationRelationRows";
+import { useAutomationRelationPages } from "./automationRelationRows";
 import styles from "./automationActionEditor.module.css";
 import { AppMultiSelect, AppSelect } from "@/components/AppSelect";
 import { AutomationDateField } from "./AutomationDateValue";
@@ -36,8 +36,8 @@ export function AutomationPropertyValueField({
 }) {
   const pageNames = usePageNames();
   const { t } = useTranslation(["databaseView"]);
-  const relationRows = useAutomationRelationRows();
   const property = properties.find((candidate) => candidate.id === action.propertyId);
+  const relationPages = useAutomationRelationPages(property?.config?.relationDatabaseId ?? property?.databaseId, property?.type === "relation");
   const literal = action.value.kind === "literal" ? action.value.value : undefined;
   const label = t("databaseView:valueForAction", { number });
   const updateLiteral = (value: unknown) => onChange({ ...action, value: { kind: "literal", value } });
@@ -66,11 +66,9 @@ export function AutomationPropertyValueField({
     const selected = Array.isArray(literal)
       ? literal.filter((item): item is string => typeof item === "string")
       : [];
-    const target = property.config?.relationDatabaseId ?? property.databaseId;
-    const rows = relationRows?.(target) ?? [];
     return (
       <AppMultiSelect aria-label={label} placeholder={t("databaseView:automationChooseValues")} values={selected} onChange={updateLiteral}>
-        {rows.map((row) => <option key={row.id} value={row.id}>{pageNames.title(row)}</option>)}
+        {(relationPages ?? []).map((row) => <option key={row.id} value={row.id}>{pageNames.title(row)}</option>)}
       </AppMultiSelect>
     );
   }

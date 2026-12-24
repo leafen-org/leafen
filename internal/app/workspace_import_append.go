@@ -147,6 +147,7 @@ func (r *durableJobRunner) prepareWorkspaceMarkdownAppend(
 		}
 		payload.SourceVerified = true
 		payload.Phase = workspaceImportPhaseApply
+		payload.AddsSince = r.clock.now().UnixMilli()
 		return r.updateWorkspaceImportPayload(
 			txApp, current, payload, current.Cursor, current.Processed, true,
 		)

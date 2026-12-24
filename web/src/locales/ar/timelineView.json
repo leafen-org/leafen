@@ -10,8 +10,8 @@
     "day": "يوم",
     "week": "أسبوع",
     "month": "شهر",
-    "bi_week": "أسبوعين",
-    "quarter": "ربع",
+    "bi_week": "أسبوعان",
+    "quarter": "ربع سنة",
     "year": "سنة",
     "5_years": "5 سنوات"
   },
@@ -25,7 +25,7 @@
     "nextRange": "النطاق التالي",
     "showTable": "إظهار الجدول",
     "hideTable": "إخفاء الجدول",
-    "createInCanvas": "جديد"
+    "createInCanvas": "إنشاء"
   },
   "table": {
     "ariaLabel": "جدول الخط الزمني",
@@ -37,7 +37,7 @@
   },
   "lanes": {
     "noItemsInRange": "لا توجد عناصر في هذا النطاق",
-    "noDatedItems": "لا توجد عناصر بتاريخ حتى الآن",
+    "noDatedItems": "لا توجد عناصر لها تاريخ بعد",
     "jumpTo": "الانتقال إلى {{date}}"
   }
 }

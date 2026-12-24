@@ -34,6 +34,24 @@ export async function duplicateSidebarDatabase(session: Session, pageId: string,
 }
 
 /**
+ * Takes blocks agreed to go off a page from outside its editor. One that left
+ * the page while the question was open — ⌘Z on the page open beside took back
+ * what made it, or someone else removed it — is gone already, which the
+ * server's refusal of its removal shows: the rest go, and with none left there
+ * it is done.
+ */
+export async function removeBlocksOfPage(session: Session, pageId: string, graph: ContentGraph, ids: readonly string[]) {
+  try {
+    await sendContentGraphChange(session, pageId, removeEditorBlocks(graph, ids).operations);
+  } catch (error) {
+    const now = (await collectContentGraphStructure(session, pageId).catch(() => null))?.graph;
+    const left = now && ids.filter((id) => now.blocks.some((block) => block.id === id));
+    if (!left || left.length === ids.length) throw error;
+    if (left.length) await sendContentGraphChange(session, pageId, removeEditorBlocks(now, left).operations);
+  }
+}
+
+/**
  * A sidebar database's "휴지통으로 이동": asked first, as its block's own
  * removal asks, then its block leaves its page, kept for
  * a server out of reach, and its pages go to the trash with it. False when
@@ -41,7 +59,7 @@ export async function duplicateSidebarDatabase(session: Session, pageId: string,
  */
 export async function trashSidebarDatabase(session: Session, pageId: string, graph: ContentGraph, blockId: string) {
   if (!await confirmBlockRemoval(graph, [blockId])) return false;
-  await sendContentGraphChange(session, pageId, removeEditorBlocks(graph, [blockId]).operations);
+  await removeBlocksOfPage(session, pageId, graph, [blockId]);
   // Gone, it leaves the recent pages, the library's too.
   announcePageVisitsChanged();
   return true;

@@ -3,15 +3,36 @@
 // and each place it has in Leafen's pages draw it here.
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { frameReveal } from "@leafen/shared-web/frameReveal";
+import { followFramePresses, onFramePress } from "@leafen/shared-web/framePresses";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { answeredHere } from "./answeredHere";
+import type { Need } from "./appNeed";
 import type { Ask } from "./asks";
+import { asPressed, notPressed, pressedInApp } from "./appPress";
 import { askCredential } from "./credentials";
+import { saveOnDevice } from "./deviceSaves";
+import { frameAllows } from "./frameAllows";
+import { followLocation } from "./location";
+import { explainPart } from "./explain";
+import { guestLinkFor } from "./guestAsk";
+import { keepsData } from "./keptData";
+import { openWithKept } from "./keptFiles";
+import type { Shows } from "./onlyHere";
 import { followInstalled } from "./newVersion";
+import { openOutside } from "./outsidePage";
+import { goOutside, pressedTab, type PressedTab } from "./pressedTab";
 import { pagesPageID } from "./pagesWords";
+import { mostAsked, pickPeople } from "./pickPeople";
+import { placeAddress, placeNamed } from "./places";
 import { refusal } from "./refusals";
+import { docSays, roomAsked, roomName, unopened } from "./rooms";
 import { readScreenWords } from "./screenWords";
 import { keepScreenWhole, type ScreenFiles } from "./whole";
+import { contextSaid } from "./words";
+import { type AppFile, type Asker, keepFile, passedAddress, passedFile } from "./appFiles";
+import { drivePicker } from "./driveWindow";
+import { takeUploads } from "./uploads";
 
 export type Screen = {
   frame: HTMLIFrameElement;
@@ -29,14 +50,31 @@ export type ScreenOptions = {
   session: Session;
   /** The browser's features the app declared, which its frame lets it ask for. */
   device?: string[];
+  /** For a screen that may ask where the person is (location.ts), which a place in a page never does: told how that stands as it changes. */
+  location?: (now: PermissionState) => void;
+  /** What the person lets the app do now, which what its screen leaves here goes by (keptData.ts). */
+  held?: object;
+  /** The workspace whose page it is drawn in, once that page said, for what the screen leaves here; the app's own page is in none. */
+  workspace?: () => Promise<string | undefined>;
   /** Where in a page its actions are run from, for the worker to be told. */
   from?: () => Record<string, string>;
   /** What the screen is told of where it is, as it asks and as that changes. */
   context: () => object | undefined;
   /** What an action left waiting for the person. */
   asks: (asks: Ask[]) => void;
+  /** What an action needed of another app and wasn't given; a place in a page leaves it to the app's own page. */
+  needs?: (needs: Need[]) => void;
   /** Opens a page of Leafen's the person pressed in the screen. */
   open: (path: string) => void;
+  /**
+   * Goes to a place in the app (places.ts): on its own page, whose address says it.
+   * Whether it went there: a place in a page goes to the app's own page as its person pressed for it alone.
+   */
+  go: (open: string) => void | Promise<boolean>;
+  /** Makes room for a window over the screen where the place it is in is lower than one, and gives the room back. */
+  roomFor?: () => () => void;
+  /** Where guests aren't let in this place but on the app's own page (guestAsk.ts): leads there. */
+  guestsElsewhere?: () => void;
   /** What else the place it is in takes from it; false for what it doesn't. */
   takes?: (message: { leafen: string } & Record<string, unknown>) => boolean;
   /** The package the screen is drawn from (its digest), followed while it stands (newVersion.ts). */
@@ -47,6 +85,10 @@ export type ScreenOptions = {
   opening?: HTMLElement;
   /** Told once the screen is drawn, unseen till then: a block's place tells its page. */
   shown?: () => void;
+  /** Whether it stands beside what the person writes, which its frame's name says: its code moves no focus unasked (internal/appframe/focus.go). */
+  beside?: boolean;
+  /** Told of each press of the person's in the screen: a place in a page passes it on to its page. */
+  pressed?: () => void;
 };
 
 /** The language the page reads, which its screen is told refusals in (refusals.ts). */
@@ -61,12 +103,17 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
   // Set before the frame goes anywhere: it stays within the app's own files.
   keepFrameTo(new URL(".", new URL(address, window.location.href)).href);
   const frame = document.createElement("iframe");
+  // Leafen's windows over it go by when its person last pressed in it, too (appWindow.ts).
+  followFramePresses();
+  if (options.pressed) onFramePress((of) => { if (of === frame) options.pressed?.(); });
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
   frame.setAttribute("referrerpolicy", "no-referrer");
   // The browser's features the app declared (its manifest's device), and none else.
-  frame.setAttribute("allow", (options.device ?? []).filter((each) => /^[a-z-]+$/u.test(each)).join("; "));
+  frame.setAttribute("allow", frameAllows(options.device));
+  followLocation(frame, options, options.session, spoken, Boolean(options.location), options.location);
   frame.title = options.name;
-  frame.src = address;
+  frame.dataset.appFrame = "";
+  if (options.beside) frame.name = "leafen-beside";
   const { opening, shown } = options;
   const reveal = (opening || shown) && frameReveal(() => {
     frame.classList.remove("unseen");
@@ -86,6 +133,10 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
     if (wordsAsked.delete(id)) reveal?.answered();
     else if (othersAsked.delete(id)) reveal?.came();
   };
+  const kept = openWithKept(frame, { slug: options.slug, digest: options.installed, address, files: options.files, say });
+  const keeps = keepsData({ slug: options.slug, digest: options.installed, held: options.held, session: options.session, workspace: options.workspace ?? (async () => ""), say });
+  // Of what is asked now, for a window this page may show of it.
+  const shows = (): Shows => ({ open: options.open, roomFor: options.roomFor });
   window.addEventListener("message", (event) => {
     // A frame with no origin posts as "null"; only the app's own frame is heard.
     if (event.source !== frame.contentWindow || event.origin !== "null") return;
@@ -94,17 +145,21 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
     if (message.leafen === "hello") {
       const context = options.context();
       reveal?.opened();
-      if (context) say({ leafen: "context", ...context });
+      if (context) say(contextSaid(context));
       if (context) reveal?.ready();
       return;
     }
     // Leafen's own script in its page tells that something of it is drawn (internal/appframe/drawn.go).
     if (message.leafen === "draws") return reveal?.draws();
     if (message.leafen === "drawn") return reveal?.drawn();
+    // What its page read before is handed to it, and what it reads now kept.
+    if (kept.takes(message)) return;
     if (typeof message.id === "number" && message.leafen !== "words" && !othersAsked.has(message.id)) {
       othersAsked.add(message.id);
       reveal?.waits();
     }
+    // What it leaves in this browser for its next opening, and what it left.
+    if (keeps(message)) return;
     if (message.leafen === "action" && typeof message.id === "number" && typeof message.action === "string") {
       void carry(say, message.id, message.action, message.input, options);
       return;
@@ -112,45 +167,97 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
     if (message.leafen === "open") {
       const path = leafenPage((message as { path?: unknown }).path);
       // Only as the person pressed something there just now.
-      if (path && (navigator.userActivation?.isActive ?? true)) options.open(path);
+      if (path) void asPressed("open_not_pressed", () => options.open(path));
+      return;
+    }
+    // A place in the app the screen goes to, or hands on the address of.
+    if (message.leafen === "go") {
+      const open = placeNamed((message as { open?: unknown }).open), id = message.id;
+      const went = open === undefined ? false : options.go(open);
+      // Refused only in a place in a page, where it leads out of the page.
+      if (typeof id === "number") void Promise.resolve(went).then((gone) => say({ leafen: "result", id, ...(gone === false ? { ok: false, ...refusal(spoken(), open === undefined ? "size" : "not_pressed") } : { ok: true }) }));
+      return;
+    }
+    if (message.leafen === "link" && typeof message.id === "number") {
+      const { id, open } = message as { id: number; open?: unknown };
+      void placeAddress(options.slug, open, options.session, spoken(), shows()).then((told) => say({ leafen: "result", id, ...told }));
+      return;
+    }
+    // People its person chooses, in a window of Leafen's: those they chose alone are told.
+    if (message.leafen === "pickPeople" && typeof message.id === "number") {
+      const { id, most } = message as { id: number; most?: unknown };
+      const back = options.roomFor?.();
+      void pickPeople({ slug: options.slug, name: options.name }, mostAsked(most), options.session, spoken())
+        .catch(() => null).then((people) => { back?.(); say({ leafen: "result", id, ...(people === "not_pressed" ? { ok: false, ...refusal(spoken(), people) } : { ok: true, people }) }); });
+      return;
+    }
+    if (message.leafen === "openOutside" && typeof message.id === "number") {
+      const id = message.id;
+      void openOutside(options.slug, spoken(), (message as { url?: unknown }).url, (body) => fetchSignedIn(`/a/${options.slug}/_/outside`, { method: "POST",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, options.session)
+        .then(async (response) => ({ ok: response.ok, answer: (await response.json()) as Record<string, unknown> })))
+        .then((told) => say({ leafen: "result", id, ...told }));
       return;
     }
     // A credential is asked for only as the person pressed something there just now.
     if (message.leafen === "credential" && typeof message.id === "number") {
       const { id, key } = message as { id: number; key?: unknown };
       const reply = (given: boolean) => say({ leafen: "result", id, ok: true, given });
-      if (typeof key !== "string" || !(navigator.userActivation?.isActive ?? true)) reply(false);
-      else void askCredential({ slug: options.slug, name: options.name }, key, options.session, document.documentElement.lang || "en").then(reply, () => reply(false));
+      if (typeof key !== "string") reply(false);
+      else void pressedInApp().then((pressed) => {
+        if (!pressed) notPressed("credential_not_pressed");
+        return pressed && askCredential({ slug: options.slug, name: options.name }, key, options.session, document.documentElement.lang || "en");
+      }).then(reply, () => reply(false));
       return;
     }
     if (message.leafen === "oauth" && typeof message.id === "number") {
       const { id, key } = message as { id: number; key?: unknown };
-      if (typeof key !== "string" || !(navigator.userActivation?.isActive ?? true)) say({ leafen: "result", id, ok: false, ...refusal(spoken(), "oauth_not_pressed") });
-      else void startLogin(options, key, id, say);
+      // In place of the app's page, or in a new tab from a place in a page, which a page's frame can't leave.
+      const asked = window.top === window ? pressedInApp().then((pressed) => ({ pressed, tab: null })) : pressedTab(options.slug, pressedInApp);
+      void asked.then(({ pressed, tab }) => {
+        if (typeof key === "string" && pressed) return startLogin(options, key, id, say, tab);
+        tab?.close();
+        say({ leafen: "result", id, ok: false, ...refusal(spoken(), "oauth_not_pressed") });
+        return undefined;
+      });
       return;
     }
     if (message.leafen === "room" && typeof message.id === "number") {
-      const { id, room } = message as { id: number; room?: unknown };
-      if (typeof room !== "string" || !/^[A-Za-z0-9_-]{1,64}$/u.test(room)) {
+      const { id, room, again, pass, life } = message as { id: number; room?: unknown; again?: unknown; pass?: unknown; life?: unknown };
+      if (typeof room !== "string" || !roomName.test(room)) {
         say({ leafen: "result", id, ok: false, ...refusal(spoken(), "room_not_found") });
         return;
       }
       // With the ticket goes what the screen says if the room's server then
       // doesn't let its socket in, which only the screen sees (unjoined).
-      void fetchSignedIn(`/a/${options.slug}/_/rooms/${room}`, { method: "POST" }, options.session)
+      // again is the ticket it came in by before its connection dropped.
+      void fetchSignedIn(`/a/${options.slug}/_/rooms/${encodeURIComponent(room)}`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(roomAsked({ again, pass, life })) }, options.session)
         .then(async (response) => ({ response, body: (await response.json()) as Record<string, unknown> }))
-        .then(({ response, body }) => say(response.ok ? { leafen: "result", id, ok: true, room: body, unjoined: refusal(spoken(), "room_failed") }
-          : { leafen: "result", id, ok: false, ...refusal(spoken(), body.error, body.message, { otherwise: "room_failed" }) }),
+        .then(({ response, body }) => say(response.ok ? { leafen: "result", id, ok: true, room: { ...body, says: docSays(spoken()) }, unjoined: refusal(spoken(), "room_failed") }
+          : { leafen: "result", id, ok: false, ...refusal(spoken(), unopened(body.error), body.message, { otherwise: "room_failed" }) }),
         () => say({ leafen: "result", id, ok: false, ...refusal(spoken(), "room_failed") }));
+      return;
+    }
+    if (message.leafen === "rooms" && typeof message.id === "number") {
+      const id = message.id;
+      void fetchSignedIn(`/a/${options.slug}/_/rooms`, {}, options.session)
+        .then(async (response) => ({ response, body: (await response.json()) as Record<string, unknown> }))
+        .then(({ response, body }) => say(response.ok ? { leafen: "result", id, ok: true, rooms: body.rooms }
+          : { leafen: "result", id, ok: false, ...refusal(spoken(), body.error, body.message) }), () => say({ leafen: "result", id, ok: false, ...refusal(spoken(), "unreachable") }));
       return;
     }
     if (message.leafen === "guestLink" && typeof message.id === "number") {
       const { id, room, minutes } = message as { id: number; room?: unknown; minutes?: unknown };
-      void fetchSignedIn(`/a/${options.slug}/_/guests`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room, minutes }) }, options.session)
-        .then(async (response) => ({ response, body: (await response.json()) as Record<string, unknown> }))
-        .then(({ response, body }) => say(response.ok ? { leafen: "result", id, ok: true, link: body }
-          : { leafen: "result", id, ok: false, ...refusal(spoken(), body.error, body.message, { otherwise: "guest_failed" }) }),
-        () => say({ leafen: "result", id, ok: false, ...refusal(spoken(), "guest_failed") }));
+      void guestLinkFor({ slug: options.slug, name: options.name }, { room, minutes }, options.session, spoken(), shows(), options.guestsElsewhere)
+        .then((told) => say({ leafen: "result", id, ...told }));
+      return;
+    }
+    // Why a part of the app doesn't work now, in a window of this page's; the app hears that it closed.
+    if (message.leafen === "explain" && typeof message.id === "number") {
+      const id = message.id, closed = (why?: unknown) => say({ leafen: "result", id, ...(why === "not_pressed" ? { ok: false, ...refusal(spoken(), why) } : { ok: true }) });
+      void explainPart({ slug: options.slug, name: options.name }, (message as { part?: unknown }).part, options.session, spoken(),
+        () => window.location.reload(), Boolean(options.from)).then(closed, () => closed());
       return;
     }
     if (message.leafen === "logins" && typeof message.id === "number") {
@@ -170,17 +277,36 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
         .then((words) => say({ leafen: "result", id, ...words }));
       return;
     }
-    // A file of the person's, read as the app acting as them: the screen reaches nothing of Leafen's itself.
+    // One of the app's own files, by the pass its action gave (appFiles.ts); or a file of the person's, read as the app
+    // acting as them: the screen reaches nothing of Leafen's itself.
     if (message.leafen === "file" && typeof message.id === "number") {
-      void readFile(options, message as { id: number; file?: unknown; width?: unknown; poster?: unknown }, say);
+      const asked = message as { id: number; file?: unknown; width?: unknown; poster?: unknown; address?: unknown };
+      void passedFile(spoken(), asked).then((told) => (told ? say({ leafen: "result", id: asked.id, ...told }) : readFile(options, asked, say)));
+      return;
+    }
+    // What a screen keeps, or takes from its person, is answered; a text alone, with no ask of it, is kept as it ever was.
+    if ((message.leafen === "save" || message.leafen === "upload") && typeof message.id === "number") {
+      const by: Asker = { slug: options.slug, name: options.name, session: options.session, language: spoken(), roomFor: options.roomFor };
+      const id = message.id;
+      void (message.leafen === "save" ? keepFile(by, message as object) : takeUploads(by, message as object)).then((told) => say({ leafen: "result", id, ...told }));
       return;
     }
     if (message.leafen === "save") {
       const { name, text } = message as { name?: unknown; text?: unknown };
-      if (navigator.userActivation?.isActive ?? true) saveFile(name, text);
+      void asPressed("save_not_pressed", () => void saveFile(name, text));
       return;
     }
-    options.takes?.(message);
+    const made = typeof message.id === "number" ? answeredHere(message, spoken(), options.files.folder) : undefined;
+    if (made) return void made.then((told) => say({ leafen: "result", id: message.id, ...told }));
+    if (message.leafen === "reopen") {
+      window.location.reload();
+      return;
+    }
+    // For someone with no account (guest.ts): whoever is here is logged in.
+    if (message.leafen === "logIn" && typeof message.id === "number") return say({ leafen: "result", id: message.id, ok: true });
+    if (options.takes?.(message)) return;
+    // A thing this page doesn't know, which a screen module made for a later Leafen asks for, is told so rather than left waiting.
+    if (typeof message.id === "number") say({ leafen: "result", id: message.id, ok: false, ...refusal(spoken(), "not_here") });
   });
   keepScreenWhole(frame, options.files);
   place.replaceChildren(frame, ...(opening ? [opening] : []));
@@ -188,18 +314,14 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
   return { frame, say };
 }
 
-// saveFile has the person's browser keep a file the app wrote, which its
+// saveFile keeps a file the app wrote on the person's device, which its
 // sealed frame can't do: plain text of a kind that runs nothing, by a name
-// with no folder in it.
-function saveFile(name: unknown, text: unknown): void {
+// with no folder in it. An app that asks so hears nothing of it.
+async function saveFile(name: unknown, text: unknown): Promise<void> {
   const most = 20 * 1024 * 1024;
   if (typeof name !== "string" || typeof text !== "string" || text.length > most || !/^[^\\/:*?"<>|\p{Cc}\p{Cf}]{1,120}\.(csv|tsv|txt|md|json|ics)$/u.test(name) || name.startsWith(".")) return;
-  const address = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = address;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(address), 60_000);
+  const why = await saveOnDevice(new Blob([text], { type: "text/plain;charset=utf-8" }), name);
+  if (why) console.warn(`Leafen: ${why}. The app's file wasn't saved on this device.`);
 }
 
 // leafenPage is an address an app may open for its person: a page of this
@@ -213,18 +335,19 @@ export function leafenPage(path: unknown): string {
   if (typeof path !== "string" || !shown.test(path) || path.includes("\\") || path.includes("//") || path.length > 2000) return "";
   const address = new URL(path, window.location.origin);
   const tidy = address.pathname;
-  const program = /^\/(drive\/(v\d|admin|activity|import|dav)|messenger\/(api|upload|files)|a\/[^/]*\/_)(\/|$)/u.test(tidy);
+  const program = /^\/(drive\/(v\d|admin|activity|import|dav)|messenger\/(api|upload|files)|a\/[^/]*\/_|a\/_platform)(\/|$)/u.test(tidy);
   const page = !tidy.startsWith("/pages/") || pagesPageID(tidy.slice("/pages/".length));
   return address.origin === window.location.origin && shown.test(tidy) && !program && page ? tidy + address.search + address.hash : "";
 }
 
 // keepFrameTo narrows where the page's frames may go to one folder: the
 // app's files, at the address this person opens them by. A policy added to
-// the page holds beside those it has.
-function keepFrameTo(folder: string): void {
+// the page holds beside those it has. Beside them is the drive's own window
+// this page opens over the screen (driveWindow.ts), at that one address.
+export function keepFrameTo(folder: string): void {
   const policy = document.createElement("meta");
   policy.httpEquiv = "Content-Security-Policy";
-  policy.content = `frame-src ${folder}`;
+  policy.content = `frame-src ${folder} ${new URL(serverPath(drivePicker), window.location.href).href}`;
   document.head.append(policy);
 }
 
@@ -242,9 +365,10 @@ async function carry(say: Screen["say"], id: number, action: string, input: unkn
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input ?? null),
     }, options.session);
-    const body = (await response.json()) as { ok: boolean; output?: unknown; error?: string; message?: string; asks?: Ask[] };
+    const body = (await response.json()) as { ok: boolean; output?: unknown; error?: string; message?: string; asks?: Ask[]; needs?: Need[] };
     reply(body.ok ? { ok: true, output: body.output } : { ok: false, ...refusal(spoken(), body.error, body.message) });
     if (body.asks?.length) options.asks(body.asks);
+    if (body.needs?.length) options.needs?.(body.needs);
   } catch {
     reply({ ok: false, ...refusal(spoken(), "unreachable") });
   }
@@ -254,7 +378,7 @@ async function carry(say: Screen["say"], id: number, action: string, input: unkn
 // (GET /a/<slug>/_/files/{id}) and gives the screen them whole, to show by
 // an address of its own (blob:): a picture at one of the widths the pages
 // keep a smaller copy at (512, 1024, 2048), or a film's still.
-async function readFile(options: ScreenOptions, asked: { id: number; file?: unknown; width?: unknown; poster?: unknown }, say: Screen["say"]): Promise<void> {
+async function readFile(options: ScreenOptions, asked: { id: number; file?: unknown; width?: unknown; poster?: unknown; address?: unknown }, say: Screen["say"]): Promise<void> {
   const reply = (value: object) => say({ leafen: "result", id: asked.id, ...value });
   if (typeof asked.file !== "string" || !/^[A-Za-z0-9_-]{1,64}$/u.test(asked.file)) {
     reply({ ok: false, ...refusal(spoken(), "file_not_found") });
@@ -263,6 +387,8 @@ async function readFile(options: ScreenOptions, asked: { id: number; file?: unkn
   const query = new URLSearchParams();
   if (asked.width === 512 || asked.width === 1024 || asked.width === 2048) query.set("w", String(asked.width));
   if (asked.poster === true) query.set("poster", "1");
+  // One of the app's own its person sees in the drive opens at an address of its own; the pages answer bytes to it.
+  if (asked.address === true) query.set("address", "1");
   const search = query.toString();
   try {
     const response = await fetchSignedIn(`/a/${options.slug}/_/files/${asked.file}${search ? `?${search}` : ""}`, {}, options.session);
@@ -273,30 +399,33 @@ async function readFile(options: ScreenOptions, asked: { id: number; file?: unkn
       reply({ ok: false, ...refusal(spoken(), said?.code, said?.message, { otherwise: "file_unread" }), status: response.status });
       return;
     }
-    reply({ ok: true, blob: await response.blob() });
+    const answered = asked.address === true && /^application\/json/u.test(response.headers.get("Content-Type") ?? "");
+    const own = answered ? ((await response.clone().json()) as { ok?: unknown; file?: Partial<AppFile> } | null) : undefined;
+    const url = own?.ok === true && own.file?.file === asked.file ? passedAddress(own.file.pass, own.file.name, { width: asked.width }) : undefined;
+    reply(url ? { ok: true, url } : { ok: true, blob: await response.blob() });
   } catch {
     reply({ ok: false, ...refusal(spoken(), "unreachable") });
   }
 }
 
 // startLogin opens the provider's login page for one of the app's outside
-// logins: in place of the app's page, or in a new tab from a place in a
-// page, which a page's frame can't leave.
-async function startLogin(options: ScreenOptions, key: string, id: number, say: Screen["say"]): Promise<void> {
-  const opened = window.top === window ? null : window.open("about:blank", "_blank");
-  // The provider's page gets no hold on Leafen's.
-  if (opened) opened.opener = null;
+// logins: in the tab opened for it, or in place of the app's page.
+async function startLogin(options: ScreenOptions, key: string, id: number, say: Screen["say"], opened: PressedTab | null): Promise<void> {
   try {
-    const response = await fetchSignedIn(`/a/${options.slug}/_/oauth/${encodeURIComponent(key)}`, { method: "POST" }, options.session);
-    const body = (await response.json()) as { authorizeUrl?: string; error?: string; message?: string };
+    const response = await fetchSignedIn(`/a/${options.slug}/_/oauth/${encodeURIComponent(key)}`, { method: "POST",
+      ...(opened ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab: opened.key }) } : {}) }, options.session);
+    const body = (await response.json()) as { authorizeUrl?: string; sent?: boolean; error?: string; message?: string };
     if (!response.ok || !body.authorizeUrl || !/^https:\/\//u.test(body.authorizeUrl)) {
       opened?.close();
       say({ leafen: "result", id, ok: false, ...refusal(spoken(), response.ok ? "oauth_failed" : body.error, body.message, { otherwise: "oauth_failed" }) });
       return;
     }
+    if (opened) opened.goes(body.authorizeUrl, body.sent);
+    else if (!goOutside(body.authorizeUrl)) {
+      say({ leafen: "result", id, ok: false, ...refusal(spoken(), "oauth_not_pressed") });
+      return;
+    }
     say({ leafen: "result", id, ok: true });
-    if (opened) opened.location.href = body.authorizeUrl;
-    else window.location.assign(body.authorizeUrl);
   } catch {
     opened?.close();
     say({ leafen: "result", id, ok: false, ...refusal(spoken(), "oauth_failed") });

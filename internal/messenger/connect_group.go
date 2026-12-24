@@ -12,14 +12,14 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Group direct messages with people of other Leafen servers (Slack Connect
-// group DMs): opened by conversations.open as any group is, with people met
-// in shared channels. The opener's server keeps it, as one direct message's
-// does, and shares it with the server of each of the others; those keep a
-// copy, told of it by group.open through the outbox ahead of what is said in
-// it. Each is asked first whether the people named as its own are; one met
-// in a channel a third server keeps is reached at their own server, which
-// the third introduces first (connect_homes.go).
+// Group direct messages with people of other Leafen servers: opened by
+// conversations.open as any group is, with people met in shared channels. The
+// opener's server keeps it, as one direct message's does, and shares it with
+// the server of each of the others; those keep a copy, told of it by group.open
+// through the outbox ahead of what is said in it. Each is asked first whether
+// the people named as its own are; one met in a channel a third server keeps is
+// reached at their own server, which the third introduces first
+// (connect_homes.go).
 
 // groupMember is one of a group's people as a server it is shared with is
 // told: by its ID there when they are that server's own, or someone of

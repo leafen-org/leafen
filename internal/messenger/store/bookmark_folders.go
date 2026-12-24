@@ -7,11 +7,10 @@ import (
 	"time"
 )
 
-// The folders a conversation keeps links and files in, each a tab at its
-// top, as Slack's: a folder is a bookmark of its own kind, what it holds are
-// bookmarks whose parent it is, and its tab's target is the folder. One
-// whose name is "" is the folder the first link made, named by the screens
-// in their reader's language.
+// The folders a conversation keeps links and files in, each a tab at its top: a
+// folder is a bookmark of its own kind, what it holds are bookmarks whose
+// parent it is, and its tab's target is the folder. One whose name is "" is the
+// folder the first link made, named by the screens in their reader's language.
 const (
 	BookmarkLink   = "link"
 	BookmarkFile   = "file"

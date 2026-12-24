@@ -9,7 +9,7 @@
     "security_admin": "নিরাপত্তা অ্যাডমিন",
     "billing_admin": "বিলিং অ্যাডমিন",
     "member": "সদস্য",
-    "guest": "অতিথি"
+    "guest": "গেস্ট"
   },
   "statuses": {
     "deactivated": "নিষ্ক্রিয়"
@@ -84,7 +84,7 @@
     "lotus": "পদ্ম",
     "palette": "প্যালেট",
     "alien": "এলিয়েন",
-    "heart": "হার্ট",
+    "heart": "হৃদয়",
     "shrimp": "চিংড়ি",
     "crown": "মুকুট",
     "trophy": "ট্রফি",

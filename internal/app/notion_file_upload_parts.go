@@ -75,6 +75,7 @@ func persistNotionProductFileUploadPart(
 		_ = fSys.Delete(storageKey)
 		return upload, false, errors.Join(errFileUploadInvalid, copyErr, closeErr)
 	}
+	writeOutStoredPart(app)
 	digest := hex.EncodeToString(hasher.Sum(nil))
 	now := time.Now().UTC().UnixMilli()
 	updated := upload

@@ -25,8 +25,8 @@ import (
 // of that message. The address is a person's word: the client the server
 // hands the drive (UseOutside) reaches public addresses alone.
 
-// channelMessage is a message of a channel: the state Google names, and for
-// a file what of it changed.
+// channelMessage is a message of a channel: the state the Drive API names, and
+// for a file what of it changed.
 type channelMessage struct {
 	State   string   `json:"state"`
 	Changed []string `json:"changed,omitempty"`

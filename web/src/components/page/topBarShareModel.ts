@@ -19,6 +19,7 @@ import { outOfTrashIn, pageMapOf } from "@/lib/pageIndex";
 import { pageHref } from "@/lib/navigation";
 import { pagePathPlaceHref } from "@/lib/pagePathPieces";
 import { parentChain } from "@/lib/parentChain";
+import { endsValue, valuesSoFar } from "../../../../shared-web/src/typedValues";
 /** Sharing needs a page's identity and presentation, including row pages
  * whose editor projection does not carry generic page content/cursors. */
 export type SharePage = { id: string; workspaceId: string; title: string; parentId?: string | null; inTrash?: boolean; kind?: "page" | "database";
@@ -242,8 +243,11 @@ export function matchingPrincipalOptions(
 /** The field's test of an address: a name, one @ and a dotted
  * domain. "guest-a3" and "guest-a3@ex" invite no one. */
 export function isInviteAddress(text: string) {
-  return /^[^\s@,]+@[^\s@,.]+(\.[^\s@,.]+)+$/u.test(text);
+  return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/u.test(text) && !endsValue(text);
 }
+
+/** The domains an address is most often in, offered after a name. */
+export const INVITE_DOMAINS = ["gmail.com", "yahoo.com", "outlook.com"];
 
 /** Words that match no one offer addresses to choose: common domains until a domain is begun, then what was typed.
  * Without domains to guess (a phone's invite screen) it is what was typed
@@ -257,13 +261,12 @@ export function inviteAddressOptions(draft: string, domains: string[]): PublicMu
   }));
 }
 
-/** A comma finishes what came before it: addresses become chips, the rest is
+/** A comma, whichever keyboard's, finishes what came before it: addresses become chips, the rest is
  * named as not an address. What follows the last comma is still being typed. */
 export function finishInviteDraft(draft: string) {
-  const parts = draft.split(",");
-  const typing = (parts.pop() ?? "").trimStart();
-  const finished = parts.map(part => part.trim()).filter(Boolean);
-  return { typing, addresses: finished.filter(isInviteAddress), invalid: finished.filter(part => !isInviteAddress(part)) };
+  if (!endsValue(draft)) return { typing: draft, addresses: [], invalid: [], finished: false };
+  const { ended, typing } = valuesSoFar(draft);
+  return { typing, addresses: ended.filter(isInviteAddress), invalid: ended.filter(part => !isInviteAddress(part)), finished: true };
 }
 
 /** Whether a share names the person reading: by account, or by the address they were invited at. */
@@ -326,7 +329,7 @@ export function shareDoneNotice(shared: readonly SelectedPrincipal[], state: Pub
   if (mail !== "sent" && mail !== "sentWithoutLink") return { message: t("topBar:toast.invitedNoMail", { name: listNames(labels, t) }),
     detail: mail === "notSent" ? t("topBar:toast.invitedNoMailDetail")
       : mail === "waiting" ? t("topBar:toast.inviteMailLaterDetail",
-        { time: inviteMailTime(Math.max(...invitations.map(permission => permission.mailWaitsUntil ?? 0))) })
+        { ...inviteMailTime(Math.max(...invitations.map(permission => permission.mailWaitsUntil ?? 0))) })
       : mail === "limited" ? t("topBar:toast.inviteMailLimitedDetail") : t("topBar:toast.inviteMailFailedDetail") };
   const message = others > 0
     ? t(invited ? "topBar:toast.inviteSentToMore" : "topBar:toast.sharedWithMore", { name, count: others })

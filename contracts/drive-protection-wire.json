@@ -74,7 +74,7 @@
       "goName": "protectionRuleListWire",
       "tsName": "ProtectionRuleList",
       "fields": [
-        { "goName": "DataTypes", "jsonName": "dataTypes", "goType": "[]string", "tsType": "string[]", "about": "The kinds of data the built-in detectors find, by Google's names." },
+        { "goName": "DataTypes", "jsonName": "dataTypes", "goType": "[]string", "tsType": "string[]", "about": "The kinds of data the built-in detectors find, by the names a rule's\ncondition gives them." },
         { "goName": "Rules", "jsonName": "rules", "goType": "[]protectionRuleWire", "tsType": "ProtectionRule[]" }
       ]
     },
@@ -157,7 +157,7 @@
     {
       "goName": "detectorTestWire",
       "tsName": "DetectorTest",
-      "about": "A regular expression tried on a text, as the original's dialog does. It\nonly reads, by POST: the text isn't to stand in an address.",
+      "about": "A regular expression tried on a text before a rule takes it. It only\nreads, by POST: the text isn't to stand in an address.",
       "fields": [
         { "goName": "Expression", "jsonName": "regularExpression", "goType": "string", "tsType": "string" },
         { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" }

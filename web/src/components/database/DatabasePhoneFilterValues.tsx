@@ -250,10 +250,10 @@ export function PhonePagesFilterValue({ property, value, snapshot, onChange, onC
   onClear(): void;
 }) {
   const labels = databaseViewLabels();
-  const { leads, picks } = useFilterPages(property, snapshot, value);
+  const { leads, picks, others, empty } = useFilterPages(property, snapshot, value);
   const maker = useFilterPageMaker(relationFilterTarget(property));
   return <PhoneChoiceList label={labels.filterValueFor(property.name)} placeholder={labels.sheetSearchPages}
-    leads={leads} choices={picks} value={value} pages maker={maker} onChange={onChange} onClear={onClear} />;
+    leads={leads} choices={picks} others={others} empty={empty} value={value} pages maker={maker} onChange={onChange} onClear={onClear} />;
 }
 
 /**

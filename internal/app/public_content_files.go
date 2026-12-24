@@ -15,13 +15,14 @@ import (
 // (public_content_shown_files.go), only while the link is on and unexpired,
 // and only while the workspace's organization allows public sharing and file
 // downloads. A site's own preview image and favicon are served by the same
-// owner.
+// owner, and the pictures of a form open to the web at the same address
+// (form_picture_files.go).
 
 var publicContentFileOwnerKinds = []string{
 	productFileReferenceOwnerBlock, productFileReferenceOwnerRow,
 	productFileReferenceOwnerPageIcon, productFileReferenceOwnerPageCover,
 	productFileReferenceOwnerDatabaseRowPageIcon, productFileReferenceOwnerDataSourceIcon,
-	productFileReferenceOwnerDataSourceCover,
+	productFileReferenceOwnerDataSourceCover, productFileReferenceOwnerDatabaseView,
 }
 
 func registerPublicContentFileRoutes(event *core.ServeEvent) {
@@ -44,7 +45,11 @@ func publicContentFileNotFound(event *core.RequestEvent) error {
 }
 
 func servePublicContentFile(event *core.RequestEvent) error {
-	authorization, fileID, dlpActions, ok, failure := authorizePublicContentFile(event)
+	authorize := authorizePublicContentFile
+	if event.Request.PathValue("source") == publicContentSourceForm {
+		authorize = authorizePublicFormPicture
+	}
+	authorization, fileID, dlpActions, ok, failure := authorize(event)
 	if !ok {
 		return failure
 	}

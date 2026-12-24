@@ -1,39 +1,41 @@
 {
-  "trash": "ቆሻሻ መጣያ",
-  "searchTrash": "በቆሻሻ መጣያ ውስጥ ገጾችን ፈልግ",
+  "trash": "መጣያ",
+  "searchTrash": "በመጣያ ውስጥ ገጾችን ፈልግ",
   "deletedPages": "የተሰረዙ ገጾች",
-  "noSearchMatches": "ተመሳሳይ የለም",
+  "noSearchMatches": "የሚዛመድ ነገር የለም",
   "noSearchMatchesHint": "የፊደል ስህተቶችን ያረጋግጡ።",
   "clearSearch": "ግቤቱን አጽዳ",
   "actions": {
-    "restore": "መልስ",
-    "deleteForever": "ለዘላለም ሰርዝ"
+    "restore": "ወደነበረበት መልስ",
+    "deleteForever": "በቋሚነት ሰርዝ"
   },
   "aria": {
     "openFromTrash": "{{title}}ን ከመጣያ ክፈት",
-    "restorePage": "{{title}}ን መልስ",
-    "deletePageForever": "{{title}}ን ለዘላለም ሰርዝ"
+    "restorePage": "{{title}}ን ወደነበረበት መልስ",
+    "deletePageForever": "{{title}}ን በቋሚነት ሰርዝ"
   },
   "confirm": {
-    "legalHoldError": "በስራ ላይ ያለ ህጋዊ እገዳ ይህን ገጽ ስለሚጠብቅ ሊሰረዝ አይችልም። እገዳው ከተነሳ በኋላ ሊሰረዝ ይችላል።",
+    "legalHoldError": "ንቁ ህጋዊ ማቆያ ይህን ገጽ ስለሚጠብቅ ሊሰረዝ አይችልም። ማቆያው ከተነሳ በኋላ መሰረዝ ይቻላል።",
     "legalHoldErrorDatabase": "በስራ ላይ ያለ ህጋዊ ማቆያ ይህን ዳታቤዝ ስለሚጠብቅ መሰረዝ አይቻልም። ማቆያው ከተለቀቀ በኋላ መሰረዝ ይቻላል።",
-    "deletePage": "ይህን ገጽ ለዘላለም ይሰርዙ?",
+    "deletePage": "ይህን ገጽ በቋሚነት ይሰርዙ?",
     "restoreToPrivate": "ይህን ገጽ ይመልሱ?",
-    "restoreToPrivateDetail": "ወላጅ ገጹ ስለተሰረዘ ገጹ ወደ የግል ገጾችዎ ይሄዳል፣ የቀድሞ ፈቃዶቹም ይወገዳሉ።"
+    "restoreToPrivateDetail": "የላይኛው ገጹ ስለተሰረዘ ገጹ ወደ ግል ገጾችዎ ይሄዳል፣ የቀድሞ ፈቃዶቹም ይወገዳሉ።"
   },
   "toast": {
-    "deletedForever": "ለዘላለም ተሰርዟል",
+    "deletedForever": "በቋሚነት ተሰርዟል",
     "couldntDelete": "ገጹን መሰረዝ አልተቻለም",
     "couldntRestore": "ገጹን መመለስ አልተቻለም",
-    "deletingAlready": "ይህ ገጽ አስቀድሞ ለዘላለም እየተሰረዘ ነው። ሲጠናቀቅ ከመጣያ ይወጣል።",
-    "restoredMeanwhile": "ይህ ገጽ በዚህ መካከል በሌላ ቦታ ስለተመለሰ ለዘላለም አልተሰረዘም።",
-    "databaseGoneMeanwhile": "ይህ ዳታቤዝ በዚህ መካከል በሌላ ቦታ ለዘላለም ተሰርዟል፣ ወይም ለእርስዎ ተዘግቷል።",
-    "databaseRestoredMeanwhile": "ይህ ዳታቤዝ በዚህ መካከል በሌላ ቦታ ስለተመለሰ ለዘላለም አልተሰረዘም።"
+    "deletingAlready": "ይህ ገጽ አስቀድሞ በቋሚነት እየተሰረዘ ነው። ሲጠናቀቅ ከመጣያ ይወጣል።",
+    "restoredMeanwhile": "ይህ ገጽ በዚህ መካከል በሌላ ቦታ ስለተመለሰ በቋሚነት አልተሰረዘም።",
+    "databaseGoneMeanwhile": "ይህ ዳታቤዝ በዚህ መካከል በሌላ ቦታ በቋሚነት ተሰርዟል፣ ወይም ለእርስዎ ተዘግቷል።",
+    "databaseRestoredMeanwhile": "ይህ ዳታቤዝ በዚህ መካከል በሌላ ቦታ ስለተመለሰ በቋሚነት አልተሰረዘም።",
+    "tabsLeftOut_one": "ሌላ ዳታቤዝ ያሳይ የነበረ {{count}} ትር አልተመለሰም። ያ ዳታቤዝ ተሰርዟል፣ ወይም ለእሱ መዳረሻ የለዎትም።",
+    "tabsLeftOut_other": "ሌሎች ዳታቤዞችን ያሳዩ የነበሩ {{count}} ትሮች አልተመለሱም። እነዚያ ዳታቤዞች ተሰርዘዋል፣ ወይም ለእነሱ መዳረሻ የለዎትም።"
   },
   "rowBanner": {
-    "movedToTrash": "{{actor}} ይህን ገጽ {{when}} ወደ መጣያ አስገብቷል።",
-    "deletedIn_one": "ከ{{count}} ተጨማሪ ቀን በኋላ ለዘላለም ይሰረዛል።",
-    "deletedIn_other": "ከ{{count}} ተጨማሪ ቀናት በኋላ ለዘላለም ይሰረዛል።",
+    "movedToTrash": "{{actor}} ይህን ገጽ {{when}} ወደ መጣያ አንቀሳቅሰዋል።",
+    "deletedIn_one": "ከ{{count}} ተጨማሪ ቀን በኋላ በቋሚነት ይሰረዛል።",
+    "deletedIn_other": "ከ{{count}} ተጨማሪ ቀናት በኋላ በቋሚነት ይሰረዛል።",
     "when": {
       "justNow": "አሁን",
       "minutes_one": "ከ{{count}} ደቂቃ በፊት",
@@ -43,8 +45,8 @@
       "days_one": "ከ{{count}} ቀን በፊት",
       "days_other": "ከ{{count}} ቀን በፊት"
     },
-    "keptByHold": "በስራ ላይ ያለ ህጋዊ ማቆያ ስለሚጠብቀው ለዘላለም አይሰረዝም።",
-    "restore": "ገጹን መልስ",
+    "keptByHold": "በስራ ላይ ያለ ህጋዊ ማቆያ ስለሚጠብቀው በቋሚነት አይሰረዝም።",
+    "restore": "ገጹን ወደነበረበት መልስ",
     "deleteForever": "በቋሚነት ሰርዝ"
   },
   "close": "መጣያን ዝጋ",
@@ -58,7 +60,7 @@
     "searchPages": "ገጾችን ፈልግ"
   },
   "retention": "በመጣያ ውስጥ ከ30 ቀናት በኋላ ገጾች በራስ-ሰር ይሰረዛሉ",
-  "retentionHeld": "— ግን ንቁ ሕጋዊ ማቆያ የሚከላከላቸው ገጾች አይደሉም፤ እነዚህ ማቆያው እስኪለቀቅ ድረስ ይቆያሉ።",
+  "retentionWithHeld": "በመጣያ ውስጥ ከ30 ቀናት በኋላ ገጾች በራስ-ሰር ይሰረዛሉ — ንቁ ህጋዊ ማቆያ የሚጠብቃቸው ገጾች ግን ማቆያው እስኪነሳ ድረስ ይቆያሉ።",
   "phone": {
     "nothingToShow": "የሚታዩ ውጤቶች የሉም",
     "searchClear": "ፍለጋን አጽዳ",
@@ -68,6 +70,6 @@
     "meMark": "(እርስዎ)",
     "removeChoice": "{{name}}ን አስወግድ"
   },
-  "deleteForeverNotAllowed": "ይህን ገጽ ለዘላለም ለመሰረዝ የሌለዎት ፈቃድ ያስፈልጋል።",
-  "restoreNotAllowed": "ይህን ገጽ መመለስ የማርትዕ ፈቃድ ይፈልጋል። ማርትዕ የሚችል ሰው እንዲመልሰው ይጠይቁ።"
+  "deleteForeverNotAllowed": "ይህን ገጽ በቋሚነት ለመሰረዝ የሌለዎት ፈቃድ ያስፈልጋል።",
+  "restoreNotAllowed": "ይህን ገጽ መመለስ የማርትዕ መዳረሻ ይፈልጋል። ማርትዕ የሚችል ሰው እንዲመልሰው ይጠይቁ።"
 }

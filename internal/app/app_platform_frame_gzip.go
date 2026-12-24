@@ -15,6 +15,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/keptzstd"
 )
 
@@ -55,7 +56,7 @@ func appFrameGzipPath(app core.App, sha string) string {
 // status line.
 func sendAppFrameStream(event *core.RequestEvent, file storedAppPackageFile, filePath string, stream io.ReadSeekCloser) error {
 	w, request := event.Response, event.Request
-	if file.Size < responseCompressionMinBytes || !frameGzipWanted(w, request, file.ContentType, filePath) {
+	if file.Size < responseCompressionMinBytes || !appframe.GzipWanted(w, request, file.ContentType, filePath) {
 		http.ServeContent(w, request, "", time.Time{}, stream)
 		return nil
 	}

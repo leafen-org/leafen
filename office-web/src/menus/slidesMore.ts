@@ -1,15 +1,15 @@
-// PowerPoint files' menu lines past slides.ts, as Google Slides' where
-// DeckCraft has a command for them: Insert › Shape's four galleries and
-// Line's arrow, Format › Text's character spacing and colours, paragraph
-// spacing, list options and arrowheads, Slide › Move slide, Arrange › Image,
-// Tools › Spelling and Preferences.
+// PowerPoint files' menu lines past slides.ts, where DeckCraft has a command
+// for them: Insert › Shape's four galleries and Line's arrow, Format › Text's
+// character spacing and colours, paragraph spacing, list options and
+// arrowheads, Slide › Move slide, Arrange › Image, Tools › Spelling and
+// Preferences.
 import type { MessageKey } from "../i18n";
 import { named, runs, under, type Do, type Doing, type Here, type Line } from "./types";
 
 /** Where a shape put in from a menu stands: the middle of a wide slide, in points. */
 const middle = (width: number, height: number) => [480 - width / 2, 270 - height / 2, width, height];
 const shapeLine = (preset: string): Line => ({ label: `preset.${preset}` as MessageKey, do: (doing) => doing.run("shape.insert", { preset, rect: middle(160, 100) }) });
-/** Insert › Shape, as the original's four galleries: shapes, arrows, callouts and equation shapes, by the presets Office keeps them as. */
+/** Insert › Shape, four galleries: shapes, arrows, callouts and equation shapes, by the presets Office keeps them as. */
 const galleries: [MessageKey, string[]][] = [
   ["shape.shapes", [
     "rect", "roundRect", "snip1Rect", "snip2SameRect", "snip2DiagRect", "snipRoundRect", "round1Rect", "round2SameRect", "round2DiagRect", "ellipse",
@@ -49,7 +49,7 @@ export const arrowLine: Line = {
   },
 };
 
-/** Format › Text › Character spacing, as the original's: four steps in points, and a custom one. */
+/** Format › Text › Character spacing: four steps in points, and a custom one. */
 export const characterSpacing: Line = under("format.characterSpacing", [
   ...[6, 3, 0, -1.5].map((pt) => named(String(pt), "format.spacing", { pt })),
   "line",
@@ -64,7 +64,7 @@ export const textColours: Line[] = [
   { label: "format.highlightColor", sub: [{ label: "format.highlightColor", colour: { none: "colour.transparent", noneLast: true,
     pick: (colour) => (doing) => doing.run("format.highlight", colour ? { color: colour } : {}) } }] },
 ];
-/** Line & paragraph spacing's space before and after a paragraph, a line's height of it as the original adds. */
+/** Line & paragraph spacing's space before and after a paragraph: a line's height of it. */
 export const paragraphSpace: Line[] = [
   runs("format.spaceBefore", "format.paragraph", { spaceBefore: 10 }),
   runs("format.spaceAfter", "format.paragraph", { spaceAfter: 10 }),
@@ -109,7 +109,7 @@ const moved = (to: "start" | "up" | "down" | "end"): Do => async (doing) => {
   await doing.run("slide.go", { index: at });
   if (chosen.length > 1) await doing.run("slide.selectSlides", { indices: chosen.map((_, n) => at + n) });
 };
-/** Chosen in the list down the side, where the original's keys move them. */
+/** Chosen in the list down the side, where keys of their own move them. */
 const inList = (here: Here) => !here.picked && !here.nothing;
 const atStart = (here: Here) => here.view.slideAt === 0;
 const atEnd = (here: Here) => here.view.slideAt === here.view.slideCount;
@@ -120,7 +120,7 @@ export const slideMoves: Line = under("slides.move", [
   { label: "slides.moveEnd", do: moved("end"), off: atEnd, own: true, alsoKeys: "Mod+Shift+Down", ownWhen: inList, finishing: ["slide.go", "slide.selectSlides"] },
 ], { off: (here) => atStart(here) && atEnd(here) });
 
-/** Tools › Spelling, as the original's: the engine's check, and the person's own dictionary. */
+/** Tools › Spelling: the engine's check, and the person's own dictionary. */
 export const spelling: Line = under("tools.spellCheck", [
   runs("tools.check", "app.dialog", { id: "spelling" }, { keys: "Mod+Alt+X", own: true, alsoKeys: "F7" }),
   { label: "tools.personalDictionary", do: (doing) => doing.ask({

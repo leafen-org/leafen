@@ -352,8 +352,8 @@ func siteCopyCells(
 
 // siteCopyFileReferences are the references among a page's whose files the
 // site shows: a standing block's, the page's icon and cover, its databases'
-// icons and covers, and a listed item's icon and the values visitors are
-// shown. Files of comments, version history, blocks in the trash and the
+// icons and covers and their forms' pictures, and a listed item's icon and
+// the values visitors are shown. Files of comments, version history, blocks in the trash and the
 // rest stay behind.
 func siteCopyFileReferences(
 	app core.App, references []pageDuplicationFileReference,
@@ -381,6 +381,8 @@ func siteCopyFileReferences(
 			err = app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_data_sources}}
 				WHERE [[id]] = {:id} AND ` + databaseSourceShownSQL("{:id}") + `)`).
 				Bind(dbx.Params{"id": reference.OwnerID}).Row(&shown)
+		case productFileReferenceOwnerDatabaseView:
+			shown, err = databaseViewSourceShown(app, reference.OwnerID)
 		case productFileReferenceOwnerRow, productFileReferenceOwnerDatabaseRowPageIcon:
 			shown, err = siteCopyRowFileShown(app, reference)
 		}

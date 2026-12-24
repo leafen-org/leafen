@@ -1,0 +1,13 @@
+{
+  "stays": "Het adres van Leafen is gewijzigd. Deze browser heeft hier nog wijzigingen die niet zijn verzonden, dus blijft die op het oude adres totdat dat is gebeurd.",
+  "opens": "{{part}} openen",
+  "pages": "Pagina's",
+  "messenger": "Messenger",
+  "drive": "Drive",
+  "office": "Office",
+  "goOn": "Zonder die wijzigingen verdergaan",
+  "left": "Deze browser heeft nog niet-verzonden wijzigingen op het oude adres van Leafen, {{address}}. Open Leafen daar om ze te verzenden.",
+  "openEarlier": "Het oude adres openen",
+  "leftInApp": "Een deel van wat je op het oude adres van Leafen, {{address}}, hebt geschreven, kon nog niet hierheen worden verplaatst. De app probeert het opnieuw bij de volgende start.",
+  "dismiss": "Sluiten"
+}

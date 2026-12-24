@@ -15,6 +15,7 @@ import { databasePageHref, databasePageViewUnknown, readDatabasePageViews, useDa
 import { chosenViewHref, useDatabaseViewChoices } from "@/lib/databaseViewChoice";
 import { useNamedPage, usePageNames } from "@/lib/pageNames";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { inlineDatabasePieceBlock, knownPathHref, knownPathPage, knownRowSource, pathLeavesOwnPages, pathParent, pathPieceIsPage } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import { useRouter } from "@/lib/router";
@@ -175,11 +176,13 @@ export function TopBarBreadcrumbs({
     return pathLeavesOwnPages(page, (id) => byId.get(id));
   }, [page, pages]);
   const pathsRead = usePagePathsAbove(leaves && !known ? [page] : [], { fresh: true });
+  // A person a title mentions reads by their name once the people directory says it.
+  const peopleNamed = usePeopleDirectoryRevision();
   const breadcrumbs = useMemo(
     () => projectTopBarBreadcrumbs(page, pages, includeBreadcrumb, pageNames.title, pathParent),
     // The paths read so far draw it again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [page, pages, pathsRead, pageNames],
+    [page, pages, pathsRead, pageNames, peopleNamed],
   );
   // An inline database's piece names the view chosen there as it changes.
   useDatabaseViewChoices(breadcrumbs.some(({ id }) => inlineDatabasePieceBlock(id) !== undefined));

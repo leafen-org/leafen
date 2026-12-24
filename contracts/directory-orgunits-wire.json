@@ -18,7 +18,7 @@
       "tsName": "OrgUnit",
       "about": "An organizational unit, as Google's Directory API answers one: the top one\nhas no parent. Its fields are in the order the answer writes them, by name.",
       "fields": [
-        { "goName": "BlockInheritance", "jsonName": "blockInheritance", "goType": "bool", "tsType": "boolean", "about": "Always false, as Google's has it now: a unit goes by its parent's settings\nwhere it sets none." },
+        { "goName": "BlockInheritance", "jsonName": "blockInheritance", "goType": "bool", "tsType": "boolean", "about": "Always false, as the Directory API answers it now: a unit goes by its\nparent's settings where it sets none." },
         { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
         { "goName": "Etag", "jsonName": "etag", "goType": "string", "tsType": "string" },
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#orgUnit\"" },

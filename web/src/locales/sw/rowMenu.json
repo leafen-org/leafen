@@ -11,15 +11,13 @@
     "style": "Mtindo"
   },
   "aria": {
-    "closeDatabaseRowActions": "Funga vitendo vya safu ya hifadhidata",
-    "closePageActions": "Funga vitendo vya ukurasa",
-    "databaseRowActionsFor": "Vitendo vya safu ya hifadhidata kwa {{title}}",
+    "databaseRowActionsFor": "Vitendo vya safu mlalo ya hifadhidata kwa {{title}}",
     "pageActionsFor": "Vitendo vya ukurasa kwa {{title}}",
     "pageFont": "Fonti ya ukurasa"
   },
   "actions": {
     "addToFavorites": "Ongeza kwenye vipendwa",
-    "leave": "Toka",
+    "leave": "Ondoka",
     "removeFromFavorites": "Ondoa kwenye vipendwa",
     "unfavorite": "Ondoa kwenye vipendwa",
     "editIcon": "Hariri aikoni",
@@ -30,32 +28,31 @@
     "openInSidePeek": "Fungua kwenye mwonekano wa kando",
     "copyLink": "Nakili kiungo",
     "copyAllLinks": "Nakili viungo vya zote",
-    "duplicate": "Nakili",
+    "duplicate": "Rudufisha",
     "moveTo": "Hamisha hadi",
     "moveToTrash": "Hamisha kwenye Tupio",
     "rename": "Badilisha jina",
     "import": "Ingiza",
     "mergeCSV": "Unganisha na CSV",
-    "unlockPage": "Fungua ukurasa",
-    "lockPage": "Funga ukurasa",
+    "unlockPage": "Fungua kufuli la ukurasa",
+    "lockPage": "Funga ukurasa kwa kufuli",
     "pageHistory": "Historia ya matoleo",
     "undo": "Tendua",
     "archive": "Weka kwenye kumbukumbu",
-    "unarchive": "Toa kumbukumbuni",
+    "unarchive": "Toa kwenye kumbukumbu",
     "export": "Hamisha nje",
-    "duplicateWithContent": "Nakili na maudhui",
-    "duplicateWithoutContent": "Nakili bila maudhui",
-    "duplicateToPrivate": "Fanya nakala hadi Binafsi",
-    "unlockForMe": "Nifungulie",
-    "lockForMeAgain": "Nifungie tena",
+    "duplicateWithContent": "Rudufisha pamoja na maudhui",
+    "duplicateWithoutContent": "Rudufisha bila maudhui",
+    "duplicateToPrivate": "Rudufisha hadi Faragha",
+    "unlockForMe": "Nifungulie kufuli",
     "suggestEdits": "Pendekeza mabadiliko",
     "stopSuggesting": "Acha",
     "connections": "Miunganisho",
     "copyContents": "Nakili maudhui ya ukurasa",
-    "pageLock": "Funga ukurasa",
-    "wikiLock": "Funga wiki",
-    "databaseLock": "Funga hifadhidata",
-    "viewLock": "Funga mionekano",
+    "pageLock": "Funga ukurasa kwa kufuli",
+    "wikiLock": "Funga wiki kwa kufuli",
+    "databaseLock": "Funga hifadhidata kwa kufuli",
+    "viewLock": "Funga mionekano kwa kufuli",
     "customizeLayout": "Binafsisha mpangilio",
     "presentationMode": "Wasilisha",
     "beta": "Beta",
@@ -64,19 +61,19 @@
   },
   "dimmed": {
     "copyContents": "Mgeni asiye na ufikiaji kamili hawezi kunakili yaliyomo ya ukurasa huu.",
-    "export": "Mgeni asiye na ufikiaji kamili hawezi kusafirisha ukurasa huu.",
-    "copyContentsOff": "Uhamishaji umezimwa na shirika lako au nafasi ya timu ya ukurasa huu, kwa hiyo maudhui yake hayawezi kunakiliwa pia.",
-    "exportsOff": "Uhamishaji umezimwa na shirika lako au nafasi ya timu ya ukurasa huu.",
+    "export": "Mgeni asiye na ufikiaji kamili hawezi kuhamisha nje ukurasa huu.",
+    "copyContentsOff": "Uhamishaji nje umezimwa na shirika lako au nafasi ya timu ya ukurasa huu, kwa hiyo maudhui yake hayawezi kunakiliwa pia.",
+    "exportsOff": "Uhamishaji nje umezimwa na shirika lako au nafasi ya timu ya ukurasa huu.",
     "move": "Kuhamisha ukurasa huu kunahitaji ufikiaji kamili.",
     "moveAbove": "Kuhamisha ukurasa huu kunahitaji ufikiaji wa kuhariri kwenye ukurasa ulio juu yake.",
-    "trash": "Kuhamisha ukurasa huu hadi kwenye tupio kunahitaji ruhusa ya kuhariri ukurasa ulio juu yake."
+    "trash": "Kuhamisha ukurasa huu kwenye Tupio kunahitaji ruhusa ya kuhariri ukurasa ulio juu yake."
   },
   "customize": {
     "pageComments": "Majadiliano ya ukurasa",
     "tableOfContents": "Yaliyomo",
-    "inlineComments": "Maoni ya ndani",
+    "inlineComments": "Maoni ndani ya maandishi",
     "inlineDefault": "Kawaida",
-    "inlineMinimal": "Uchache"
+    "inlineMinimal": "Kidogo"
   },
   "fonts": {
     "default": "Kawaida",
@@ -90,26 +87,26 @@
   "meta": {
     "wordCount_one": "{{count}} neno",
     "wordCount_other": "{{count}} maneno",
-    "cannotEdit": "Ukurasa huu umezuiwa, kwa hivyo huwezi kuuhariri."
+    "cannotEdit": "Ukurasa huu umewekewa mipaka, kwa hivyo huwezi kuuhariri."
   },
   "toast": {
     "subscribedAllComments": "Umejisajili kwa maoni yote",
-    "subscribedRepliesAndMentions": "Umejisajili kwa majibu na @matajo",
+    "subscribedRepliesAndMentions": "Umejisajili kwa majibu na @mitajo",
     "copiedLink": "Kiungo cha ukurasa kimenakiliwa kwenye ubao wa kunakili",
     "couldntChangeIcon": "Imeshindwa kubadilisha aikoni",
     "couldntChangeCover": "Imeshindwa kubadilisha jalada",
     "couldntChangePageStyle": "Imeshindwa kubadilisha mtindo wa ukurasa",
     "couldntCopyLink": "Imeshindwa kunakili kiungo",
     "couldntUpdateFavorites": "Imeshindwa kusasisha Vipendwa",
-    "couldntDuplicatePage": "Imeshindwa kunakili ukurasa",
-    "cantDuplicateIntoLockedPage": "Hauwezi kunakili kwenye ukurasa uliofungwa",
+    "couldntDuplicatePage": "Imeshindwa kurudufisha ukurasa",
+    "cantDuplicateIntoLockedPage": "Huwezi kurudufisha ndani ya ukurasa uliofungwa kwa kufuli",
     "movedToTrash": "Imehamishwa kwenye Tupio",
     "couldntRestorePage": "Imeshindwa kurejesha ukurasa",
     "couldntMoveToTrash": "Imeshindwa kuhamisha kwenye Tupio",
     "couldntLeavePage": "Imeshindwa kuondoka kwenye ukurasa",
     "archivedPage": "Ukurasa umewekwa kwenye kumbukumbu",
     "couldntArchivePage": "Imeshindwa kuweka ukurasa kwenye kumbukumbu",
-    "couldntUnarchivePage": "Imeshindwa kutoa ukurasa kumbukumbuni",
+    "couldntUnarchivePage": "Imeshindwa kutoa ukurasa kwenye kumbukumbu",
     "couldntUpdateNotifications": "Imeshindwa kusasisha arifa",
     "deletedPageForever": "Imefutwa kabisa",
     "legalHoldKeepsPage": "Zuio la kisheria linaloendelea linalinda ukurasa huu, kwa hivyo hauwezi kufutwa. Unaweza kufutwa baada ya zuio hilo kuondolewa.",
@@ -121,36 +118,34 @@
     "copiedContents": "Maudhui ya ukurasa yamenakiliwa",
     "couldntCopyContents": "Imeshindwa kunakili maudhui ya ukurasa",
     "nothingToCopy": "Hakuna cha kunakili kwenye ukurasa huu",
-    "alreadyDuplicatingPage": "Ukurasa huu tayari unanakiliwa. Nakala itaonekana kwenye upau wa kando ikikamilika.",
-    "couldntConvertToTeamspace": "Imeshindikana kuufanya ukurasa kuwa nafasi ya timu"
+    "alreadyDuplicatingPage": "Ukurasa huu tayari unarudufishwa. Nakala itaonekana kwenye upau wa kando ikikamilika.",
+    "couldntConvertToTeamspace": "Imeshindwa kuufanya ukurasa kuwa nafasi ya timu"
   },
   "leaveKeepsFullAccess": {
-    "message": "Wewe ndiye pekee mwenye ufikiaji kamili wa ukurasa huu. Kabla ya kuuondoka, mpe mtu mwingine ufikiaji kamili au uhamishe kwenye tupio.",
+    "message": "Wewe ndiye pekee mwenye ufikiaji kamili wa ukurasa huu. Kabla ya kuuondoka, mpe mtu mwingine ufikiaji kamili au uuhamishe kwenye Tupio.",
     "ok": "Sawa"
   },
   "notify": {
     "label": "Nijulishe",
     "allComments": "Maoni yote",
-    "repliesAndMentions": "Majibu na @matajo",
+    "repliesAndMentions": "Majibu na @mitajo",
     "allUpdates": "Masasisho yote",
     "shortAll": "Maoni",
     "shortAllUpdates": "Zote",
-    "shortMentions": "Matajo",
+    "shortMentions": "Mitajo",
     "allUpdatesHint": "Maoni yote na mabadiliko ya sifa",
     "importantUpdates": "Masasisho muhimu",
     "shortImportant": "Muhimu",
-    "importantUpdatesHint": "Maoni yote, na mabadiliko ya hali, mtu aliyepewa kazi au tarehe ya mwisho",
-    "loadFailed": "Imeshindikana kupakia"
+    "importantUpdatesHint": "Maoni yote, na mabadiliko ya hali, mhusika au tarehe ya mwisho",
+    "loadFailed": "Imeshindwa kupakia"
   },
   "moveConfirm": {
-    "title": "Thibitisha uhamishaji",
     "body": "Thamani hizi haziwezi kuhamia {{title}} na zitaondolewa:",
-    "confirm": "Hamisha hata hivyo",
-    "cancel": "Ghairi",
-    "checkFailed": "Imeshindwa kuthibitisha uhamishaji"
+    "staysGone": "Kutendua uhamishaji hakutarudisha {{names}}.",
+    "confirm": "Hamisha hata hivyo"
   },
   "moveSearch": "Tafuta kurasa na hifadhidata",
-  "moveTopLevel": "Mzizi wa nafasi ya kazi",
+  "moveTopLevel": "Ngazi ya juu ya nafasi ya kazi",
   "developer": {
     "label": "Msanidi",
     "copyPageId": "Nakili ID ya ukurasa",
@@ -161,12 +156,12 @@
   "connections": {
     "empty": "Hakuna programu iliyosakinishwa kama mgeni. Mmiliki wa nafasi ya kazi anaweza kusakinisha programu pale programu inapoomba.",
     "appName": "{{name}} (programu)",
-    "loadFailed": "Imeshindikana kupakia miunganisho",
+    "loadFailed": "Imeshindwa kupakia miunganisho",
     "failed": "Imeshindwa kubadilisha muunganisho",
     "none": "Hakuna",
     "search": "Tafuta miunganisho",
     "manage": "Dhibiti miunganisho",
-    "fullAccessOnly": "Watu wenye ufikiaji kamili pekee wanaweza kuunganisha programu hapa.",
+    "fullAccessOnly": "Watu wenye ufikiaji kamili pekee ndio wanaoweza kuunganisha programu hapa.",
     "fromParent": "Imeunganishwa kupitia ukurasa ulio juu",
     "active": "Miunganisho hai",
     "creator": "Imeundwa na {{name}}",
@@ -178,12 +173,12 @@
     "capabilities": "Uwezo",
     "disconnect": "Tenganisha",
     "removeTitle": "Ondoa {{name}}",
-    "removeDetail": "Muunganisho wa {{name}} utatenganishwa na ukurasa huu. Endelea?",
-    "removeConfirm": "Thibitisha",
+    "removeDetail": "{{name}} itatenganishwa na ukurasa huu.",
+    "removeConfirm": "Tenganisha",
     "added": "{{name}} sasa inafikia ukurasa huu na kurasa zilizo chini yake.",
     "unlinkInheritedTitle": "Tenganisha {{name}} na uache kufuata ushirikishaji wa ukurasa mzazi?",
     "unlinkInheritedDetail": "Ukurasa huu utaacha kufuata mipangilio ya ushirikishaji ya ukurasa wake mzazi na utabaki na yake. Msimamizi bado anaweza kurudisha mipangilio ya ukurasa mzazi baadaye.",
-    "unlinkInheritedConfirm": "Tenganisha na uondoe kiungo",
+    "unlinkInheritedConfirm": "Tenganisha na uache kufuata",
     "capability": {
       "read_content": {
         "yes": "Inaweza kusoma maudhui",
@@ -211,10 +206,10 @@
     "openBeside": "Fungua {{app}} kando ya ukurasa"
   },
   "trashDatabase": {
-    "title": "Hamishia hifadhidata kwenye Tupio?",
+    "title": "Hamisha hifadhidata kwenye Tupio?",
     "detail": "Kurasa zote zitahamishwa kwenye Tupio",
-    "detailSources_one": "Chanzo chake cha data {{count}} huhamia kwenye Tupio pamoja na kila ukurasa ulio ndani yake",
-    "detailSources_other": "Vyanzo vyake vya data {{count}} huhamia kwenye Tupio pamoja na kila ukurasa ulio ndani yao",
+    "detailSources_one": "Chanzo chake cha data {{count}} kitahamia kwenye Tupio pamoja na kila ukurasa ulio ndani yake",
+    "detailSources_other": "Vyanzo vyake vya data {{count}} vitahamia kwenye Tupio pamoja na kila ukurasa ulio ndani yake",
     "restore": "Rejesha",
     "sprintsTitle": "Futa {{name}}?",
     "sprintsDetail": "Sprinti za {{name}} zimeunganishwa. Kuziacha kunaweza kusababisha matatizo baada ya kutengana.",
@@ -222,20 +217,20 @@
     "sprintsBoth": "Futa pia sprinti za {{name}}"
   },
   "trashRows": {
-    "titleOne": "Kuhamisha kipengele hiki kwenye Takataka?",
-    "titleMany": "Kuhamisha vipengele hivi kwenye Takataka?",
-    "detailOne_one": "Kipengele kidogo {{count}} kilicho chini yake pia kitaenda kwenye Takataka",
-    "detailOne_other": "Vipengele vidogo {{count}} vilivyo chini yake pia vitaenda kwenye Takataka",
-    "detailMany_one": "Kipengele kidogo {{count}} kilicho chini yao pia kitaenda kwenye Takataka",
-    "detailMany_other": "Vipengele vidogo {{count}} vilivyo chini yao pia vitaenda kwenye Takataka",
-    "detailUncounted": "Vipengele vidogo vilivyo chini yake pia vitaenda kwenye Takataka"
+    "titleOne": "Hamisha kipengee hiki kwenye Tupio?",
+    "titleMany": "Hamisha vipengee hivi kwenye Tupio?",
+    "detailOne_one": "Kipengee kidogo {{count}} kilicho chini yake pia kitaenda kwenye Tupio",
+    "detailOne_other": "Vipengee vidogo {{count}} vilivyo chini yake pia vitaenda kwenye Tupio",
+    "detailMany_one": "Kipengee kidogo {{count}} kilicho chini yake pia kitaenda kwenye Tupio",
+    "detailMany_other": "Vipengee vidogo {{count}} vilivyo chini yake pia vitaenda kwenye Tupio",
+    "detailUncounted": "Vipengee vidogo vilivyo chini yake pia vitaenda kwenye Tupio"
   },
   "phone": {
     "page": "Ukurasa",
     "title": "Vitendo",
     "customize": "Binafsisha ukurasa",
     "updates": "Masasisho ya ukurasa",
-    "pageLocked": "Ukurasa umefungwa"
+    "pageLocked": "Ukurasa umefungwa kwa kufuli"
   },
   "convert": {
     "teamspace": "Nafasi ya timu",

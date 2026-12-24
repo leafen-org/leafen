@@ -15,7 +15,7 @@
     {
       "goName": "defaultTemplateWire",
       "tsName": "DefaultTemplate",
-      "about": "A default template, as the admin console shows it, Leafen's resource\nbeside Google's: the copy people see, in the organization's branding\ndrive, and the file it was made of while it is there — which may have\nchanged since. Which unit or group it is set on is the setting's.",
+      "about": "A default template, as the admin console shows it, a resource of Leafen's\nown: the copy people see, in the organization's branding drive, and the file it\nwas made of while it is there — which may have changed since. Which unit or\ngroup it is set on is the setting's.",
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#defaultTemplate\"" },
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },

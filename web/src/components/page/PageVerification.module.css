@@ -149,7 +149,7 @@
 .primary {
   height: 28px;
   border-radius: 5px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 13px;
 }

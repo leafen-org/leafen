@@ -93,9 +93,9 @@ export function useLockedColumnHead() {
 }
 
 /** The rows of a locked database's column menu (useLockedColumnHead): its filter and sort, lit where they apply; else all. */
-export function columnHeadRows<Row extends { key: string; disabled?: boolean; dividerBefore?: boolean }>(locked: boolean,
+export function columnHeadRows<Row extends { key: string; disabled?: boolean }>(locked: boolean,
   applies: { filter: boolean; sort: boolean }, rows: Row[]): Row[] {
   if (!locked) return rows;
   return rows.filter((row) => row.key === "filter" || row.key === "sort")
-    .map((row) => ({ ...row, dividerBefore: false, disabled: !(row.key === "filter" ? applies.filter : applies.sort) }));
+    .map((row) => ({ ...row, disabled: !(row.key === "filter" ? applies.filter : applies.sort) }));
 }

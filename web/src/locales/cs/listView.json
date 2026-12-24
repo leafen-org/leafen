@@ -2,6 +2,6 @@
   "addDate": "Přidat {{name}}",
   "markComplete": "Označit {{title}} jako dokončené",
   "markIncomplete": "Označit {{title}} jako nedokončené",
-  "newPageIn": "Nová stránka v {{dbTitle}}",
+  "newPageIn": "Nová stránka v databázi {{dbTitle}}",
   "openRow": "Otevřít {{title}}"
 }

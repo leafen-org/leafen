@@ -24,7 +24,7 @@
       "print": "Cetak…"
     },
     "edit": {
-      "title": "Sunting",
+      "title": "Edit",
       "undo": "Buat Asal",
       "redo": "Buat Semula",
       "cut": "Potong",
@@ -78,19 +78,19 @@
     "downloading": "Leafen yang lebih baharu sedang dimuat turun di latar belakang. Apabila sedia, menu aplikasi menawarkan untuk memulakan semula ke versi itu.",
     "moveToApplications": "Leafen yang dibuka daripada imej cakera atau tempat ia dimuat turun tidak boleh mengemas kini sendiri. Pindahkannya ke folder Applications dan buka semula.",
     "insideZip": "Leafen yang dibuka dari dalam zipnya tidak boleh mengemas kini dirinya sendiri. Ekstrak zip itu, kemudian buka Leafen daripada folder yang diekstrak.",
-    "folderLocked": "Pengguna ini tidak boleh menukar folder tempat Leafen berada, jadi aplikasi tidak dapat mengemas kini sendiri. Muat turun versi baharu dan gantikan Leafen dalam Applications dengannya.",
+    "folderLocked": "Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi aplikasi tidak dapat mengemas kini sendiri. Muat turun versi baharu dan gantikan Leafen dalam Applications dengannya.",
     "folderLockedWindows": "Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi aplikasi tidak boleh mengemas kini dirinya sendiri. Muat turun zip baharu dan letakkan foldernya menggantikan folder Leafen.",
     "byHand": "Leafen yang lebih baharu telah dikeluarkan. Dapatkannya daripada halaman muat turun dan pasang.",
     "openDownload": "Buka halaman muat turun"
   },
   "tray": {
-    "serving": "Menghidangkan ruang kerja ini",
+    "serving": "Menjalankan ruang kerja ini",
     "open": "Buka Leafen",
     "toggleCommandSearch": "Togol Carian Perintah",
     "changeCommandSearchKey": "Tukar Pintasan Carian Perintah",
-    "menuBarIcon": "Tunjukkan Leafen di bar menu",
-    "quit": "Keluar Leafen",
-    "launch": "Buka Keutamaan",
+    "menuBarIcon": "Tunjukkan Leafen dalam bar menu",
+    "quit": "Keluar dari Leafen",
+    "launch": "Keutamaan Pelancaran",
     "openAtLogin": "Buka Leafen semasa Log Masuk",
     "quickSearch": "Dayakan Carian Pantas",
     "keepInBackground": "Kekal di Latar Belakang",
@@ -105,7 +105,7 @@
   "text": {
     "menu": "Menu teks",
     "addToDictionary": "Tambah ke kamus",
-    "disableSpellCheck": "Lumpuhkan semakan ejaan",
+    "disableSpellCheck": "Nyahdayakan semakan ejaan",
     "enableSpellCheck": "Dayakan semakan ejaan",
     "openLinkInBrowser": "Buka pautan dalam pelayar",
     "copyEmail": "Salin alamat e-mel",
@@ -132,25 +132,30 @@
     "useMicrophone": "Benarkan {{site}} menggunakan mikrofon anda?",
     "useCameraAndMicrophone": "Benarkan {{site}} menggunakan kamera dan mikrofon anda?",
     "shareScreen": "Benarkan {{site}} berkongsi skrin anda?",
+    "useLocation": "Benarkan {{site}} menggunakan lokasi anda?",
     "allow": "Benarkan",
-    "dontAllow": "Jangan Benarkan"
+    "dontAllow": "Jangan Benarkan",
+    "notOnWebYet": "Ini belum boleh dibuka di web",
+    "notOnWebYetWhy": "Halaman ini boleh dibuka sebaik sahaja pelayan menerima semua yang anda ubah dalam tab ini. Cuba lagi sebentar lagi.",
+    "tryAgain": "Cuba lagi",
+    "cancel": "Batal"
   },
   "fatal": {
     "windowFailed": "Leafen tidak dapat membuka tetingkapnya: {{error}}",
     "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka tetingkapnya. Pilih OK untuk membuka halaman yang menawarkannya, pasangnya dan buka Leafen semula.",
     "sandboxTitle": "Leafen tidak dapat membuka tetingkapnya di sini",
-    "sandboxWhy": "Tetingkap Leafen memaparkan halaman web, seperti tapak yang anda benamkan dan aplikasi yang dibuat oleh orang lain. Ia menyimpannya dalam kotak pasir, jauh daripada fail anda. Komputer ini tidak membenarkan Leafen mencipta kotak pasir itu, jadi Leafen tidak dibuka.",
+    "sandboxWhy": "Tetingkap Leafen memaparkan halaman web, seperti laman yang anda benamkan dan aplikasi yang dibuat oleh orang lain. Ia menyimpannya dalam kotak pasir, jauh daripada fail anda. Komputer ini tidak membenarkan Leafen mencipta kotak pasir itu, jadi Leafen tidak dibuka.",
     "sandboxDeb": "Sebaliknya, pasang .deb daripada halaman muat turun. Ia menyediakan kotak pasir. Data Leafen anda kekal seperti sedia ada.",
     "sandboxGuide": "Panduan pemasangan menerangkan apa yang perlu dilakukan pada sistem ini.",
-    "sandboxMissing": "Tetingkap Leafen memaparkan halaman web, seperti tapak yang anda benamkan dan aplikasi yang dibuat oleh orang lain. Ia menyimpannya dalam kotak pasir, jauh daripada fail anda. Kotak pasir memerlukan {{programs}}, yang tidak ada pada komputer ini, jadi Leafen tidak dibuka.",
+    "sandboxMissing": "Tetingkap Leafen memaparkan halaman web, seperti laman yang anda benamkan dan aplikasi yang dibuat oleh orang lain. Ia menyimpannya dalam kotak pasir, jauh daripada fail anda. Kotak pasir memerlukan {{programs}}, yang tidak ada pada komputer ini, jadi Leafen tidak dibuka.",
     "sandboxInstall": "Pasang {{programs}} dengan pengurus pakej sistem ini, kemudian buka Leafen semula.",
     "openInstallGuide": "Buka panduan pemasangan"
   },
   "systemAsk": {
     "location": "Leafen menggunakan lokasi anda hanya apabila anda memilih Lokasi semasa untuk sesuatu tempat.",
     "camera": "Leafen menggunakan kamera hanya apabila anda memilih untuk mengimbas kod QR pelayan.",
-    "microphone": "Leafen menggunakan mikrofon hanya apabila skrin yang anda gunakan memintanya, seperti klip atau huddle dalam pemesej, atau apl yang merakam bunyi.",
-    "computerCamera": "Leafen menggunakan kamera hanya apabila skrin yang anda gunakan memintanya, seperti klip video atau huddle dalam pemesej, atau apl yang menggunakan kamera."
+    "microphone": "Leafen menggunakan mikrofon hanya apabila skrin yang anda gunakan memintanya, seperti untuk klip atau panggilan dalam Messenger, atau aplikasi yang merakam bunyi.",
+    "computerCamera": "Leafen menggunakan kamera hanya apabila skrin yang anda gunakan memintanya, seperti untuk klip video atau panggilan dalam Messenger, atau aplikasi yang menggunakan kamera."
   },
   "phonePush": {
     "newNotice": "Pemberitahuan baharu"

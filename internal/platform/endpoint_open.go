@@ -81,14 +81,14 @@ func enterEndpoint(request *http.Request, appID string, caller account.Caller, p
 		limits.PerMinute, limits.PlacePerMinute = endpointPublicPerMinute, endpointPublicPerMinute*caller.PlaceTimes
 	}
 	ticket = new(uint64)
-	release, status = endpointGate.AdmitPlaced(appID, caller.Own, caller.Place, limits, time.Now(), ticket)
+	release, status = endpointGate.AdmitPlaced(appID, caller.Own, caller.Place, limits, appNow(), ticket)
 	for deadline := time.Now().Add(endpointGateWait); status == http.StatusServiceUnavailable && time.Now().Before(deadline); {
 		select {
 		case <-request.Context().Done():
 			return nil, ticket, http.StatusServiceUnavailable, "The request ended."
 		case <-time.After(20 * time.Millisecond):
 		}
-		release, status = endpointGate.AdmitPlaced(appID, caller.Own, caller.Place, limits, time.Now(), ticket)
+		release, status = endpointGate.AdmitPlaced(appID, caller.Own, caller.Place, limits, appNow(), ticket)
 	}
 	switch status {
 	case http.StatusTooManyRequests:
@@ -137,10 +137,10 @@ func (service *Service) adminEndpoints(response http.ResponseWriter, request *ht
 		refuse(response, http.StatusNotFound, "endpoint_not_found", "No such public endpoint of an installed app.")
 		return
 	}
-	var err error
+	was, err := service.endpointOpened(request.Context(), app.manifest.ID, asked.Endpoint)
 	if asked.Open {
 		_, err = service.db.ExecContext(request.Context(), `INSERT INTO endpoint_open (app_id, endpoint, opened_by, opened_at) VALUES (?, ?, ?, ?)
-			ON CONFLICT (app_id, endpoint) DO NOTHING`, app.manifest.ID, asked.Endpoint, identity.UserID, stamp(time.Now()))
+			ON CONFLICT (app_id, endpoint) DO NOTHING`, app.manifest.ID, asked.Endpoint, identity.UserID, stamp(appNow()))
 	} else {
 		_, err = service.db.ExecContext(request.Context(), `DELETE FROM endpoint_open WHERE app_id = ? AND endpoint = ?`, app.manifest.ID, asked.Endpoint)
 	}
@@ -148,6 +148,7 @@ func (service *Service) adminEndpoints(response http.ResponseWriter, request *ht
 		refuse(response, http.StatusInternalServerError, "endpoint_unsaved", "It wasn't saved.")
 		return
 	}
+	service.notedEndpoint(request.Context(), identity.UserID, app, asked.Endpoint, was, asked.Open)
 	answer(response, map[string]any{"ok": true, "open": asked.Open})
 }
 

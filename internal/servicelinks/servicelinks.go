@@ -93,8 +93,8 @@ type Card struct {
 }
 
 // Said is who said yes to a share: a service gives one only once someone
-// was asked and said yes, as Slack asks whoever put a file in a
-// conversation whether to change its permissions.
+// was asked and said yes: whoever puts a file in a conversation is asked
+// whether to change its permissions.
 type Said string
 
 const (
@@ -197,6 +197,9 @@ const (
 	// that person — sharing outside the organization or with guests turned
 	// off, a data protection rule, a block between the two.
 	Policy Reason = "policy"
+	// Full: the thing is shared with as many people as it may be, or would
+	// be with these; a group or the organization reaches more.
+	Full Reason = "full"
 	// NoAccount: no account of the server that may be given it has that ID.
 	NoAccount Reason = "no_account"
 	// Deleted: what the link names was deleted, or names nothing.

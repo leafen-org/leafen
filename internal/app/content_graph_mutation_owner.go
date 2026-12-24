@@ -221,8 +221,8 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			return false, err
 		}
 		mergedBlockContent = graphBlockContentWasMerged(beforeContentMerge, input.Operations)
-		// A database's links follow its sources (database_source_membership.go).
-		if input.Operations, err = settleDatabaseSourceMembership(txApp, doc, contentOwnerID, authorization.Workspace.WorkspaceID, pageID, input.Operations); err != nil {
+		// A database's links follow its sources, and it takes only those it may (database_source_membership.go).
+		if input.Operations, err = settleDatabaseSourceMembership(txApp, doc, contentOwnerID, authorization.Workspace.WorkspaceID, pageID, input.Operations, hooks.bringsBackStored()); err != nil {
 			return false, err
 		}
 		// A full-page database's title and name change together.
@@ -241,7 +241,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		if input.Operations, err = refusePersonRowValueWrites(txApp, principalID, hooks, input.Operations); err != nil {
 			return false, err
 		}
-		if !restoringDates && !hooks.WorkspaceImportReplaceRollback && !hooks.SuppressAutomationEvents && principalID != "" {
+		if !restoringDates && hooks.MovedRows == nil && !hooks.WorkspaceImportReplaceRollback && !hooks.SuppressAutomationEvents && principalID != "" {
 			asked := len(input.Operations)
 			var denied, madeMoved []graphOperation
 			input.Operations, denied, madeMoved, err = expandDatabaseDependencyDateShifts(txApp, pageID, contentOwnerID, input.Operations,
@@ -298,7 +298,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			}
 		}
 		linkedSources, linkedProperties, goneLinks, err := authorizeLinkedDatabaseReferencesKeepingGone(
-			txApp, principalID, authorization, pageID, input.Operations,
+			txApp, principalID, authorization, pageID, &input.Operations, hooks.ReturningDatabases,
 		)
 		if err != nil {
 			return false, err
@@ -346,7 +346,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			// (2026-11-05: a new sprint's ID stayed empty in its side peek until a reload).
 			var numbered int
 			input.Operations, runtimeWritablePropertyIDs, numbered, err = assignDatabaseRowUniqueIDs(
-				txApp, contentOwnerID, pageID, input.Operations, hooks.rowNumbersKept(input.Operations, runtimeWritablePropertyIDs),
+				txApp, contentOwnerID, pageID, input.Operations, hooks.rowNumbersKept(input.Operations, runtimeWritablePropertyIDs), hooks.movedRows(),
 			)
 			if err != nil {
 				return false, err
@@ -377,7 +377,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		if err != nil {
 			return false, err
 		}
-		goneLinks.restore(input.Operations)
+		input.Operations = goneLinks.restore(input.Operations)
 		if !hooks.WorkspaceImportReplaceRollback {
 			if input.Operations, err = distinguishDatabasePropertyNames(ctx, txApp, pageID, input.Operations); err != nil {
 				return false, err
@@ -453,7 +453,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		if err != nil {
 			return false, err
 		}
-		historyCapture, err := beginPageHistoryGraphCapture(doc, input.Operations)
+		historyCapture, err := beginPageHistoryGraphCapture(doc, input.Operations, placed)
 		if err != nil {
 			return false, err
 		}
@@ -477,10 +477,6 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			principalID, input.Operations,
 			hooks.StructuralAppend, hooks.ExplicitStartBlockIDs, placed,
 		)
-		if err != nil {
-			return false, err
-		}
-		historyGraphDeltas, err = historyCapture.finish(txApp, pageID)
 		if err != nil {
 			return false, err
 		}
@@ -555,6 +551,9 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			if err := hooks.AfterApply(txApp, authorization, doc); err != nil {
 				return false, err
 			}
+		}
+		if historyGraphDeltas, err = historyCapture.finish(txApp, pageID); err != nil {
+			return false, err
 		}
 		if err := giveDatabaseRowsMadeIcons(txApp, sprintRowsMade, meetingRowsMade); err != nil {
 			return false, err

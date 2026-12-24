@@ -1,9 +1,8 @@
 {
   "buttons": {
-    "addBlockBelow": "برای افزودن بلوک در پایین کلیک کنید؛ برای افزودن بلوک در بالا {{key}} + کلیک کنید.",
+    "addBlockBelow": "برای افزودن بلوک در پایین کلیک کنید؛ برای افزودن بلوک در بالا {{key}} + کلیک کنید",
     "dragHint": "برای جابه‌جایی بکشید، برای باز کردن منو کلیک کنید",
-    "clickHint": "برای باز کردن منو کلیک کنید",
-    "closeBlockActions": "بستن اقدامات بلوک"
+    "clickHint": "برای باز کردن منو کلیک کنید"
   },
   "menu": {
     "ariaLabel": "اقدامات بلوک",
@@ -18,7 +17,7 @@
     "formatCode": "قالب‌بندی کد",
     "copyLinkToBlock": "کپی پیوند بلوک",
     "copiedBlockLink": "پیوند بلوک در کلیپ‌بورد کپی شد",
-    "copyAllLinks": "کپی پیوندها برای همه",
+    "copyAllLinks": "کپی پیوند همه",
     "moveTo": "انتقال به",
     "comment": "نظر",
     "unsyncSyncedBlock": "لغو همگام‌سازی",
@@ -51,11 +50,10 @@
     "turnIntoInline": "تبدیل به پایگاه داده درون‌خطی",
     "turnIntoDatabase": "تبدیل به پایگاه داده",
     "searchActions": "جستجوی اقدامات…",
-    "textColorNamed": "متن {{color}}",
     "textDirection": "جهت متن",
     "suggestEdits": "پیشنهاد ویرایش",
-    "headerRow": "ردیف سرصفحه",
-    "headerColumn": "ستون سرصفحه",
+    "headerRow": "ردیف سرستون",
+    "headerColumn": "ستون سرستون",
     "fitWidth": "تناسب با عرض",
     "presentHere": "ارائه از اینجا",
     "beta": "بتا",
@@ -70,8 +68,8 @@
   },
   "turnPageIn": {
     "title": "صفحه را کجا قرار دهیم؟",
-    "failed": "نتوانستیم آن را در آن صفحه قرار دهیم",
-    "unavailable": "صفحه‌ها را نمی‌توان به تیم‌اسپیس دیگر، ویکی یا پایگاه داده منتقل کرد"
+    "failed": "قرار دادن آن در آن صفحه ممکن نشد",
+    "unavailable": "صفحه‌ها را نمی‌توان به فضای تیمی دیگر، ویکی یا پایگاه داده منتقل کرد"
   },
   "media": {
     "download": "دانلود",
@@ -86,17 +84,17 @@
     "copyImage": "کپی تصویر",
     "caption": "شرح",
     "moreOptions": "گزینه‌های بیشتر",
-    "copyingImage": "در حال کپی...",
+    "copyingImage": "در حال کپی…",
     "copiedImage": "تصویر در کلیپ‌بورد کپی شد",
     "couldNotCopyImage": "کپی تصویر در کلیپ‌بورد انجام نشد",
     "crop": "برش تصویر",
-    "fit": "تراز",
+    "fit": "ترازبندی",
     "rename": "تغییر نام",
     "openWith": "باز کردن با",
     "allDocuments": "همهٔ اسناد"
   },
   "align": {
-    "choose": "انتخاب تراز تصویر",
+    "choose": "انتخاب ترازبندی تصویر",
     "left": "چپ",
     "center": "وسط",
     "right": "راست"
@@ -120,7 +118,7 @@
     "characters_other": "{{count}} نویسه",
     "activity": "فعالیت",
     "activityEditor": "ویرایش توسط",
-    "activityCreator": "ایجادشده توسط",
+    "activityCreator": "ایجاد توسط",
     "timeToday": "امروز ساعت {{time}}",
     "timeYesterday": "دیروز ساعت {{time}}"
   },
@@ -168,10 +166,10 @@
     "confirm": "تبدیل به درون‌خطی"
   },
   "pageInPicker": {
-    "label": "انتقال صفحه به",
+    "label": "قرار دادن صفحه در",
     "suggested": "پیشنهادی",
     "expand": "باز کردن",
-    "collapse": "بستن",
+    "collapse": "جمع کردن",
     "empty": "صفحه‌ای پیدا نشد",
     "private": "صفحه‌های خصوصی {{name}}"
   },
@@ -207,7 +205,7 @@
     "editIcon": "ویرایش آیکون",
     "mergeCSV": "ادغام با CSV",
     "openAsPage": "باز کردن به‌عنوان صفحه",
-    "openInNewTab": "باز کردن در تب جدید",
+    "openInNewTab": "باز کردن در زبانه جدید",
     "copyLink": "کپی پیوند",
     "copiedLink": "پیوند بلوک در کلیپ‌بورد کپی شد",
     "moveToTrash": "انتقال به سطل زباله",
@@ -220,12 +218,24 @@
     "tooLargeToTurn": "برای تبدیل یک‌باره بیش از حد بزرگ است."
   },
   "tip": {
-    "click": "کلیک کنید",
+    "click": "کلیک",
     "below": "برای افزودن در پایین",
     "optionClick": "{{key}} + کلیک",
     "optionKey": "Option",
     "above": "برای افزودن در بالا",
     "drag": "برای <note>جابه‌جایی</note> بکشید",
     "menu": "<note>برای باز کردن منو</note> کلیک کنید <note>یا</note> <kbd>{{key}}</kbd> را بزنید"
+  },
+  "textColors": {
+    "default": "متن پیش‌فرض",
+    "gray": "متن خاکستری",
+    "brown": "متن قهوه‌ای",
+    "orange": "متن نارنجی",
+    "yellow": "متن زرد",
+    "green": "متن سبز",
+    "blue": "متن آبی",
+    "purple": "متن بنفش",
+    "pink": "متن صورتی",
+    "red": "متن قرمز"
   }
 }

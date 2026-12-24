@@ -88,7 +88,7 @@
   height: 28px;
   padding: 0 10px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
   font-weight: 500;
@@ -169,7 +169,9 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 80px 20px 120px;
+  --history-canvas-top: 80px;
+  --history-canvas-side: 20px;
+  padding: var(--history-canvas-top) var(--history-canvas-side) 120px;
   /* A change the foot pill steps to stops clear of it: the pill's 24px from
      the foot, its 36px and as much again above it (PageHistoryChangeNav.module.css). */
   scroll-padding-block-end: calc(24px + 36px + 24px);

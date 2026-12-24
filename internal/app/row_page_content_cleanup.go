@@ -116,6 +116,8 @@ func cleanRowPageContentOf(app core.App, pageID string) error {
 		}
 	}
 	if page != 0 || lane >= pagePermanentDeleteCleanupLaneCount {
+		// What its versions held waits for its cleanup now.
+		notifyProductFileReferenceCleanupAfterCommit(app)
 		_, err := app.DB().NewQuery(`DELETE FROM {{leafen_row_page_content_cleanup}} WHERE [[page_id]] = {:id}`).
 			Bind(dbx.Params{"id": pageID}).Execute()
 		return err

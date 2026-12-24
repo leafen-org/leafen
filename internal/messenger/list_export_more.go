@@ -10,9 +10,9 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// A list written out as JSON may take, as Slack's "다운로드" window offers,
-// each item's thread — its comments, the oldest first — and the files its
-// cells hold. A CSV has room for neither, so its window asks for JSON then.
+// A list written out as JSON may take, as its download window offers, each
+// item's thread — its comments, the oldest first — and the files its cells
+// hold. A CSV has room for neither, so its window asks for JSON then.
 
 // exportWith is what a call asks a list's JSON to take besides its items:
 // t its items' threads, f their files.
@@ -40,8 +40,8 @@ func (w *web) exportBesides(ctx context.Context, open openList, items []map[stri
 	return nil
 }
 
-// exportThreads puts each item's comments on it, as Slack's file has them:
-// when (ts), who, the words and their blocks.
+// exportThreads puts each item's comments on it: when (ts), who, the words,
+// their blocks and the files put in them.
 func (w *web) exportThreads(ctx context.Context, open openList, items []map[string]any) error {
 	comments := []store.Comment{}
 	for after := ""; ; {
@@ -55,9 +55,13 @@ func (w *web) exportThreads(ctx context.Context, open openList, items []map[stri
 		}
 		after = page[len(page)-1].ID
 	}
-	numbers := make([]int64, 0, len(comments))
+	numbers, ids := make([]int64, 0, len(comments)), make([]string, 0, len(comments))
 	for _, comment := range comments {
-		numbers = append(numbers, comment.User)
+		numbers, ids = append(numbers, comment.User), append(ids, comment.ID)
+	}
+	files, err := open.me.data.CommentFiles(ctx, ids)
+	if err != nil {
+		return err
 	}
 	people, err := open.me.data.PeopleByPK(ctx, open.me.workspace, numbers)
 	if err != nil {
@@ -71,6 +75,13 @@ func (w *web) exportThreads(ctx context.Context, open openList, items []map[stri
 		}
 		if comment.Thread != "" {
 			said["thread_id"] = comment.Thread
+		}
+		if put := files[comment.ID]; len(put) > 0 {
+			objects := make([]map[string]any, 0, len(put))
+			for _, file := range put {
+				objects = append(objects, w.fileObject(ctx, file, people))
+			}
+			said["files"] = objects
 		}
 		byItem[comment.Anchor] = append(byItem[comment.Anchor], said)
 	}

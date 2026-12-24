@@ -93,7 +93,7 @@ export function ServiceFileFrame({ session, service, screen, slug, title, style,
   if (flooded) {
     return (
       <div className={styles.stoppedBox} style={style}>
-        <AppFrameStopped onReopen={() => { setFlooded(false); setNonce(randomUUID()); }} />
+        <AppFrameStopped why="flooded" onReopen={() => { setFlooded(false); setNonce(randomUUID()); }} />
       </div>
     );
   }
@@ -106,6 +106,7 @@ export function ServiceFileFrame({ session, service, screen, slug, title, style,
         style={frameStyle}
         title={title}
         src={`${serverPath(screen)}#leafen=${nonce}`}
+        data-work-frame=""
         sandbox="allow-scripts allow-forms"
         referrerPolicy="no-referrer"
         // One document, one hello: a frame that loads another page loses its channel.

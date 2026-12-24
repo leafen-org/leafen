@@ -1,8 +1,8 @@
-// What the screens say when the drive refuses something, in one place: the
-// API answers as Google's does, its words in English and for a program, with
-// a reason beside them. Here the reason becomes words in the screens'
-// language. The API's own words never show: a reason not named here says
-// what its status says, and they stay in the error's `english` for a log.
+// What the screens say when the drive refuses something, in one place: the API
+// answers as the Drive API does, its words in English and for a program, with a
+// reason beside them. Here the reason becomes words in the screens' language.
+// The API's own words never show: a reason not named here says what its status
+// says, and they stay in the error's `english` for a log.
 //
 // A request's answer that isn't ok becomes an error by `refusalOf`, whose
 // message is already those words; `saidOf` is what to show of any error, and
@@ -14,8 +14,9 @@ import { logFailure } from "@leafen/shared-web/failureLog";
 import { readShowingFileNames } from "@leafen/shared-web/fileNames";
 import type { ErrorBody } from "./errorsWire.generated";
 import { t, type MessageKey } from "./i18n";
+import { listed } from "./i18n/joined";
 
-/** A refusal the API answered, in Google's error shape. */
+/** A refusal the API answered, in the Drive API's error shape. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -34,7 +35,14 @@ export class ApiError extends Error {
   }
 }
 
+/** An installed app that says who sees its file, as the drive tells someone who may use it and wasn't given the file. */
+export type DecidingApp = { path: string; name: string };
+export const decidingApp = (error: unknown): DecidingApp | undefined =>
+  error instanceof ApiError && error.reason === "appDecides" ? { path: error.about[0] ?? "", name: error.about[1] ?? "" } : undefined;
+
 const byReason: Record<string, MessageKey> = {
+  appDecides: "refused.notFound",
+  appManagesFile: "refused.appManages",
   network: "refused.network",
   aborted: "refused.aborted",
   backendError: "refused.server",
@@ -57,6 +65,7 @@ const byReason: Record<string, MessageKey> = {
   userRateLimitExceeded: "refused.tooMany",
   conflict: "refused.conflict",
   duplicate: "refused.duplicate",
+  restoreUnderWay: "refused.restoring",
   invalid: "refused.invalid",
   invalidParameter: "refused.invalid",
   badRequest: "refused.invalid",
@@ -74,6 +83,7 @@ const byReason: Record<string, MessageKey> = {
   sensitiveContentBlocked: "refused.sensitive",
   sensitiveContentWarning: "share.sensitiveTitle",
   sharingNotSupported: "refused.sharing",
+  sharingLimitExceeded: "refused.sharedWithMost",
   invalidSharingRequest: "refused.sharing",
   cannotDowngradeInheritedPermission: "refused.inheritedRole",
   cannotModifyInheritedPermission: "refused.inherited",
@@ -92,8 +102,11 @@ const byReason: Record<string, MessageKey> = {
   fileNotDownloadable: "refused.download",
   cannotCopyFile: "refused.copy",
   fileNotExportable: "refused.export",
-  exportSizeLimitExceeded: "refused.export",
+  exportSizeLimitExceeded: "refused.exportTooLarge",
   cannotAddParent: "refused.move",
+  outOfDrive: "refused.outOfDrive",
+  folderIntoDrive: "refused.folderIntoDrive",
+  addsNothing: "refused.addsNothing",
   cannotMoveRootFolder: "refused.rootFolder",
   cannotModifyRootItem: "refused.rootFolder",
   cannotDeleteDrive: "refused.driveNotEmpty",
@@ -116,13 +129,13 @@ const byStatus: Record<number, MessageKey> = {
 function words(status: number, reason: string, about: string[]): string {
   const key = byReason[reason] ?? byStatus[status] ?? (status >= 500 ? "refused.server" : "refused.unknown");
   const said = t(key);
-  return about.length ? t("refused.about", { said, who: about.join(", ") }) : said;
+  return about.length && reason !== "appDecides" ? t("refused.about", { said, who: listed(about) }) : said;
 }
 
 /** The error an answer is that came from something on the way and not from the server: it wasn't reached. */
 const notReached = (response: Response) => new ApiError(0, "network", `Something answered ${response.status} in the server's place.`);
 
-/** The error an answer that isn't ok is: Google's error shape, or the server's own. */
+/** The error an answer that isn't ok is: the Drive API's error shape, or the server's own. */
 export async function refusalOf(response: Response): Promise<ApiError> {
   // A refusal no one of the server's made says nothing of what the person may do; a fault says it is one, whoever's.
   if (response.status < 500 && !(await apiAnswered(response))) return notReached(response);
@@ -139,7 +152,7 @@ export async function refusalOf(response: Response): Promise<ApiError> {
 export function saidOf(error: unknown, own: Partial<Record<string, MessageKey>> = {}): string {
   if (error instanceof ApiError) {
     const key = own[error.reason];
-    return key ? t(key, { who: error.about.join(", ") }) : error.message;
+    return key ? t(key, { who: listed(error.about) }) : error.message;
   }
   // A request that never reached the server is the browser's own error, and so is a fault of the screen's: neither shows its words.
   if (error instanceof DOMException && error.name === "AbortError") return t("refused.aborted");

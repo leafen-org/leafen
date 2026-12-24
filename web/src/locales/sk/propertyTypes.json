@@ -9,7 +9,7 @@
     "date": "Dátum",
     "person": "Osoba",
     "files": "Súbory a médiá",
-    "checkbox": "Začiarkavacie políčko",
+    "checkbox": "Zaškrtávacie políčko",
     "url": "URL",
     "email": "E-mail",
     "phone": "Telefón",
@@ -18,13 +18,13 @@
     "rollup": "Rollup",
     "created_time": "Čas vytvorenia",
     "created_by": "Vytvoril",
-    "last_edited_time": "Naposledy upravené",
+    "last_edited_time": "Čas poslednej úpravy",
     "last_edited_by": "Naposledy upravil",
     "unique_id": "ID",
     "button": "Tlačidlo",
     "location": "Poloha",
     "verification": "Overenie",
-    "last_visited_time": "Naposledy navštívené",
+    "last_visited_time": "Čas poslednej návštevy",
     "place": "Miesto"
   }
 }

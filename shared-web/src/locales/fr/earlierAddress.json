@@ -1,0 +1,13 @@
+{
+  "stays": "L’adresse de Leafen a changé. Ce navigateur contient encore ici des modifications qui n’ont pas été envoyées : il reste donc à l’ancienne adresse jusqu’à ce qu’elles le soient.",
+  "opens": "Ouvrir {{part}}",
+  "pages": "les pages",
+  "messenger": "la Messagerie",
+  "drive": "le Drive",
+  "office": "Office",
+  "goOn": "Continuer sans elles",
+  "left": "Ce navigateur garde encore des modifications non envoyées sous l’ancienne adresse de Leafen, {{address}}. Ouvrez-y Leafen pour les envoyer.",
+  "openEarlier": "Ouvrir l’ancienne adresse",
+  "leftInApp": "Une partie de ce que vous avez écrit à l’ancienne adresse de Leafen, {{address}}, n’a pas encore pu être déplacée ici. L’application réessaiera à son prochain démarrage.",
+  "dismiss": "Fermer"
+}

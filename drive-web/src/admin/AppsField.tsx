@@ -1,9 +1,8 @@
 // The apps installed on the server that use the drive, each trusted,
-// limited or blocked in the unit or group, as the original's API controls
-// list an app's access: a trusted app reaches the drive whatever Drive's own
-// access says, a limited one only while Drive is unrestricted, a blocked one
-// never. The server's administrator installs apps and says who may use them;
-// here is only whether they reach the drive.
+// limited or blocked in the unit or group: a trusted app reaches the drive
+// whatever Drive's own access says, a limited one only while Drive is
+// unrestricted, a blocked one never. The server's administrator installs apps
+// and says who may use them; here is only whether they reach the drive.
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -11,6 +10,7 @@ import { call } from "./adminApi";
 import type { Values } from "./schema";
 import { failed, type Notify } from "./useAdmin";
 import type { ServerApp as App, ServerAppList } from "../appsWire.generated";
+import { listed } from "../i18n/joined";
 type Standing = "TRUSTED" | "LIMITED" | "BLOCKED";
 
 let asked: Promise<App[]> | null = null;
@@ -77,7 +77,7 @@ export function appsSaid(values: Values): { name?: string; value: string }[] {
   const trusted = list(values.trustedApps).map(named);
   const blocked = list(values.blockedApps).map(named);
   return [
-    { name: t("admin.apps.trusted"), value: trusted.length ? trusted.join(", ") : t("admin.apps.noneSet") },
-    { name: t("admin.apps.blocked"), value: blocked.length ? blocked.join(", ") : t("admin.apps.noneSet") },
+    { name: t("admin.apps.trusted"), value: trusted.length ? listed(trusted) : t("admin.apps.noneSet") },
+    { name: t("admin.apps.blocked"), value: blocked.length ? listed(blocked) : t("admin.apps.noneSet") },
   ];
 }

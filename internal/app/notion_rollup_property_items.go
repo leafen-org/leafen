@@ -95,9 +95,10 @@ func notionRollupPropertyList(
 	// relation's pages one by one).
 	inGroup := function == "percent_per_group" || function == "count_per_group" || function == "unique"
 	shows := function == "show_original" || function == "show_unique" || inGroup
-	// One a reader sees as empty, or not set up, lists nothing.
+	// One a reader sees as empty, or not set up, lists nothing, and one
+	// through a database closed to them none of the values it would show.
 	pages := [][]map[string]any{}
-	if value != nil && relation.ID != "" {
+	if value != nil && relation.ID != "" && !(shows && notionRollupWithoutValue(value)) {
 		if pages, err = notionRollupRelatedItems(app, authorization, relation, targetID, shows, fileIssuer); err != nil {
 			return nil, false, err
 		}
@@ -143,6 +144,13 @@ func notionRollupPropertyList(
 			"id": rollup.PublicID, "next_url": nextURL, "type": "rollup", "rollup": value,
 		},
 	}, true, nil
+}
+
+// notionRollupWithoutValue is whether a rollup's page value holds none.
+func notionRollupWithoutValue(value map[string]any) bool {
+	kind, _ := value["type"].(string)
+	list, shown := value[kind].([]any)
+	return value[kind] == nil || shown && len(list) == 0
 }
 
 // notionRollupRelatedItems are the related pages the reader can open, in

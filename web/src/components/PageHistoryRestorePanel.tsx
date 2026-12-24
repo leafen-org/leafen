@@ -3,6 +3,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ArchiveIcon, ArrowBendUpLeftIcon, CommentIcon, DatabaseCylinderIcon, FileText, ListIcon, TableIcon, TitlePropertyIcon, X } from "@/icons/leafen";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
+import type { PageHistoryRestoreMoves } from "@/lib/pageHistoryRestoreMoves";
 import type { PageHistoryDatabaseKeeps } from "@/lib/pageHistoryService";
 import type { PageHistoryDatabase } from "@/pageHistoryWire.generated";
 import type { Page } from "@/types";
@@ -42,7 +43,13 @@ function restoreEntries(databases: readonly PageHistoryDatabase[]) {
   });
 }
 
-function RestoreItems({ items }: { items: readonly { key: string; icon: typeof FileText }[] }) {
+function RestoreItems({ items, laterSubPages = false, laterRows = 0 }: {
+  items: readonly { key: string; icon: typeof FileText }[];
+  /** Said with the page's content: its sub-pages made since go to the trash. */
+  laterSubPages?: boolean;
+  /** Said with a database's rows: those made since go there too. */
+  laterRows?: number;
+}) {
   const { t } = useTranslation("updatesPanel");
   return (
     <ul className={styles.historyRestoreItems}>
@@ -52,10 +59,25 @@ function RestoreItems({ items }: { items: readonly { key: string; icon: typeof F
           <span>
             <span className={styles.historyRestoreItemName}>{t(`updatesPanel:versions.restoreItems.${key}`)}</span>
             <span className={styles.historyRestoreItemHint}>{t(`updatesPanel:versions.restoreItems.${key}Hint`)}</span>
+            {laterSubPages && key === "content" ? (
+              <span className={styles.historyRestoreItemHint} data-page-history-restore-later-sub-pages>
+                {t("updatesPanel:versions.restoreItems.laterSubPages")}
+              </span>
+            ) : null}
+            {laterRows > 0 && key === "databaseRows" ? <LaterRows count={laterRows} /> : null}
           </span>
         </li>
       ))}
     </ul>
+  );
+}
+
+function LaterRows({ count }: { count: number }) {
+  const { t } = useTranslation("updatesPanel");
+  return (
+    <span className={styles.historyRestoreItemHint} data-page-history-restore-later-rows>
+      {t("updatesPanel:versions.restoreItems.laterRows", { count })}
+    </span>
   );
 }
 
@@ -81,13 +103,14 @@ const databaseKeepSwitches = [
  * what the restore brings back and what it leaves as it is (the comments and
  * reactions), for a version whose databases read otherwise
  * now the option to restore them too (off at first) over their names, which it keeps as they
- * are or restores, and "이 버전 복원" under the page now and the version as
+ * are or restores, that sub-pages made since go to the trash when any of the
+ * reader's would, and "이 버전 복원" under the page now and the version as
  * stacked cards and over a note that no version is lost; the
  * version itself beside them.
  */
 export function PageHistoryRestorePanel({
   pageTitle, timeLabel, page, versionIcon, currentTime, databases, restoreDatabases, onRestoreDatabasesChange,
-  fullPageDatabase, databaseKeeps, onDatabaseKeepsChange, restoring, error, onRestore, onClose, children,
+  fullPageDatabase, databaseKeeps, onDatabaseKeepsChange, moves, restoring, error, onRestore, onClose, children,
 }: {
   pageTitle: string;
   timeLabel: string;
@@ -103,6 +126,8 @@ export function PageHistoryRestorePanel({
   fullPageDatabase: boolean;
   databaseKeeps: PageHistoryDatabaseKeeps;
   onDatabaseKeepsChange: (keeps: PageHistoryDatabaseKeeps) => void;
+  /** Sub-pages and rows made since that restoring it moves to the trash. */
+  moves: PageHistoryRestoreMoves | null;
   restoring: boolean;
   error: string | null;
   onRestore: () => void;
@@ -157,7 +182,7 @@ export function PageHistoryRestorePanel({
             <div className={styles.historyRestoreScrollBody}>
             <div>
             <h3 className={`${styles.historyRestoreHeading} ${styles.historyRestoreHeadingFirst}`}>{t("updatesPanel:versions.restoredItems")}</h3>
-            <RestoreItems items={fullPageDatabase ? databaseRestoredItems : restoredItems} />
+            <RestoreItems items={fullPageDatabase ? databaseRestoredItems : restoredItems} laterSubPages={moves?.laterSubPages} laterRows={moves?.laterRows} />
             {fullPageDatabase ? (databases.length > 0 ? (
               <>
                 <h3 className={styles.historyRestoreHeading}>{t("updatesPanel:versions.restoreOptions")}</h3>
@@ -190,6 +215,7 @@ export function PageHistoryRestorePanel({
                       {t("updatesPanel:versions.restoreDatabases", { count })}
                     </span>
                     <span className={styles.historyRestoreOptionHint}>{t("updatesPanel:versions.restoreDatabasesHint")}</span>
+                    {restoreDatabases && moves?.laterRows ? <LaterRows count={moves.laterRows} /> : null}
                   </span>
                   <SwitchInput
                    

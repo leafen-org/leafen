@@ -1,18 +1,21 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { api } from "@/api";
 import { AutomationActionEditor } from "@/components/automation/AutomationActionEditor";
 import { AutomationFloatingMenus } from "@/components/automation/AutomationActionMenus";
+import { AutomationRelationRowsContext } from "@/components/automation/automationRelationRows";
 import { ButtonConfirmationDialog } from "@/components/automation/ButtonConfirmationDialog";
 import { automationActionsProblem } from "@/components/automation/automationActionsProblem";
 import { i18next } from "@/i18n";
 import { databaseAutomationEditorBounds } from "@/components/database/databaseAutomationPanelModel";
+import { nativeDatabaseFilterSnapshot } from "@/components/database/databaseFilterSnapshot";
 import { ButtonClickIcon, Settings } from "@/icons/leafen";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
 import { buttonActionsRefused, buttonExecutionCanRestart, buttonFirstLink, buttonTargetMissing, buttonRunNoticeOffers, buttonRunNoticeText, dispatchButtonClientOutcomes,
   openButtonLinkAtPress, pageButtonResultFromWire } from "@/lib/buttonExecution";
 import { pageHref } from "@/lib/navigation";
 import { buttonResultRequiresConfirmation } from "@/lib/buttonExecutionContract";
+import { buttonStepsRead } from "@/lib/automationStepsRead";
 import { newId } from "@/lib/ids";
 import { dataSourcePage } from "@/lib/dataSourcePage";
 import { outOfTrashIn } from "@/lib/pageIndex";
@@ -33,10 +36,10 @@ import styles from "./editorStyles.generated.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useFocusWhenLayerJoins } from "@/lib/popoverLayer";
 import { PageButtonSetupFloating, useSetupFloats } from "./PageButtonSetupFloating";
+import { ownWords } from "@/lib/textDirection";
 
 function buttonActions(block: GraphBlock): AutomationAction[] {
-  const document = block.content.buttonActionDocument as PageButtonActionDocument | undefined;
-  return document?.version === 1 && Array.isArray(document.actions) ? document.actions : [];
+  return buttonStepsRead(block.content.buttonActionDocument);
 }
 
 // What the actions may use: the page's own databases, offered first (one on
@@ -266,7 +269,7 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
         data-unnamed={name.trim() ? undefined : "true"} data-icon-tip={problem && marked && writable ? i18next.t(problem) : undefined}
         data-tip-keys={marked && writable ? blockItemText("button.clickToEdit") : undefined} data-button-link={buttonFirstLink(actions)}
         disabled={!writable || !adapter.session || running} onClick={() => { if (idle) openSetup(); else press(); }}>
-        <PageButtonIcon adapter={adapter} block={block} /><span className={styles.buttonLabel}>{label}</span>
+        <PageButtonIcon adapter={adapter} block={block} /><span className={styles.buttonLabel} {...ownWords()}>{label}</span>
         {marked ? <WarningFillIcon className={styles.buttonIdleMark} size="small" aria-hidden="true" /> : null}
       </button>
       {writable ? <button type="button" className={styles.buttonSettings} aria-label={blockItemText("button.configure")}
@@ -291,6 +294,9 @@ function ButtonSetup({ adapter, block, name, nameKeys, actions, pages, propertie
   onName(name: string): void; onActions(actions: AutomationAction[]): void; onWarnings(shown: boolean): void; onClose(): void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null), nameRef = useRef<HTMLInputElement>(null);
+  // The rows its page's databases show, which a relation it sets picks from as they stand here.
+  const { graph, workspaceId } = adapter;
+  const rowsByDatabase = useMemo(() => nativeDatabaseFilterSnapshot({ currentUserId: "", graph, snapshotIdentity: "page-button", workspaceId }).rowsByDatabase, [graph, workspaceId]);
   // Where its name doesn't take the keys, the focus stays where it was (ButtonBlock's nameKeys):
   // a dialog that took it for itself as it opened would leave nothing pressed to ring.
   // Opened by a press, its name takes the keys as it opens — over the page, once that layer is ready for it.
@@ -309,12 +315,12 @@ function ButtonSetup({ adapter, block, name, nameKeys, actions, pages, propertie
     <div className={styles.buttonConfigLink} aria-hidden="true" />
     <div className={styles.buttonConfigLabel}>{blockItemText("button.actions")}</div>
     {/* Its menus float over the page, as the "작업 추가" list does, not cut by the setup's bottom. */}
-    <AutomationFloatingMenus.Provider value={true}>
+    <AutomationFloatingMenus.Provider value={true}><AutomationRelationRowsContext.Provider value={rowsByDatabase}>
     <AutomationActionEditor surface="page_button" bounds={databaseAutomationEditorBounds} actions={actions} newWhenEmpty
       pages={pages} properties={properties} draftContext={adapter} draftOwnerId={block.id}
       readActions={() => { const live = adapter.graph.blocks.find(candidate => candidate.id === block.id); return live ? buttonActions(live) : []; }}
       onWarnings={onWarnings} onChange={onActions} />
-    </AutomationFloatingMenus.Provider>
+    </AutomationRelationRowsContext.Provider></AutomationFloatingMenus.Provider>
     <button type="button" className={styles.buttonConfigDone} onClick={onClose}>{blockItemText("button.done")}</button>
     </div>
   </div>;

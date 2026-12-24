@@ -1,12 +1,12 @@
 {
   "unsupportedTitle": "Dieser Typ kann nicht sicher geändert werden",
-  "unsupportedMessage": "Leafen kann diese Eigenschaft nicht sicher in {{typeLabel}} umwandeln, ohne dass die Werte serverseitig migriert werden. Erstelle stattdessen eine {{typeLabel}}-Eigenschaft und verschiebe die Werte aus „{{propName}}“ dorthin.",
+  "unsupportedMessage": "Leafen kann diese Eigenschaft nicht sicher in {{typeLabel}} umwandeln, ohne dass die Werte serverseitig migriert werden. Erstelle stattdessen eine Eigenschaft vom Typ {{typeLabel}} und verschiebe die Werte aus „{{propName}}“ dorthin.",
   "linksGo": "Jede Zeile verliert die in dieser Eigenschaft verknüpften Seiten",
   "linksComeBack": "Ändere sie innerhalb von 30 Tagen zurück in eine Verknüpfung zur selben Datenbank, dann sind die verknüpften Seiten wieder da.",
   "twoWayEnds": "Die verknüpfte Datenbank synchronisiert diese Verknüpfung dann nicht mehr beidseitig",
-  "twoWayContinue": "Weiter",
+  "twoWayContinue": "Typ ändern",
   "changedToast": "Eigenschaftstyp geändert",
-  "undo": "Rückgängig machen",
+  "undo": "Rückgängig",
   "restoredToast": "Eigenschaftstyp wiederhergestellt",
   "restoreFailedToast": "Der Eigenschaftstyp konnte nicht wiederhergestellt werden"
 }

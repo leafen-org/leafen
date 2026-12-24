@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BuiltInIconGlyph } from "@/components/page/PageIcon";
 import { parseNativeIconValue } from "@/components/page/nativeIcons";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { newSidebarTabId } from "@/components/sidebar/sidebarLayoutModel";
+import { DEFAULT_SIDEBAR_LAYOUT, newSidebarTabId } from "@/components/sidebar/sidebarLayoutModel";
 import { ArrowDown, ArrowUp, BadgeChevronDown, CheckIcon, Copy, DotsHorizontal, Home, LayoutIcon, Pencil, Trash, UndoIcon, WarningTriangleIcon } from "@/icons/leafen";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
@@ -21,6 +21,7 @@ import { useSettingsUnsaved, type SettingsUnsavedWords } from "./settingsUnsaved
 import { useSidebarPresetReach } from "./useSidebarPresetReach";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { ownWords } from "@/lib/textDirection";
 
 const HOME = "home";
 // Leaving with changes not saved asks.
@@ -28,9 +29,8 @@ const LEAVE_WORDS: SettingsUnsavedWords = {
   message: "workspaceSettingsDialog:sidebarPresetsLeave", detail: "workspaceSettingsDialog:sidebarPresetsLeaveDetail",
   discard: "workspaceSettingsDialog:sidebarPresetsLeaveDiscard", keep: "workspaceSettingsDialog:sidebarPresetsLeaveKeep",
 };
-// Leafen's own list: every section but the recent pages and the developer links, as a new sidebar starts.
-const HOME_SECTIONS: SidebarLayoutSection[] = (["favorites", "teamspaces", "private", "shared"] as const)
-  .map((id) => ({ id, sort: id === "favorites" || id === "teamspaces" ? "manual" : "edited", limit: 5, hidden: false }));
+// Leafen's own list: the sections a new sidebar starts with, in its order.
+const HOME_SECTIONS: SidebarLayoutSection[] = DEFAULT_SIDEBAR_LAYOUT.sections.filter((section) => !section.hidden);
 
 /** A small menu under its button, closed by Escape or a press outside it. */
 function Popover({ onClose, children, align = "start" }: { onClose(): void; children: ReactNode; align?: "start" | "end" }) {
@@ -177,8 +177,8 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
     save(next);
   };
   const duplicate = (preset: SidebarPreset | null) => add(preset
-    ? { name: t("sidebarPresetCopyName", { name: preset.name || untitled }), icon: preset.icon, optional: true, sections: preset.sections, shortcuts: preset.shortcuts }
-    : { name: t("sidebarPresetCopyName", { name: t("sidebar:home") }), optional: true, sections: HOME_SECTIONS, shortcuts: [] });
+    ? { name: t("sidebarPresetCopyName", { name: preset.name || untitled, copied: true }), icon: preset.icon, optional: true, sections: preset.sections, shortcuts: preset.shortcuts }
+    : { name: t("sidebarPresetCopyName", { name: t("sidebar:home"), copied: true }), optional: true, sections: HOME_SECTIONS, shortcuts: [] });
   const madeBy = (preset: SidebarPreset) => (preset.createdBy ? (names[preset.createdBy] ? t("sidebarPresetBy", { name: names[preset.createdBy] }) : "")
     : t("sidebarPresetByWorkspace"));
   const warnMark = (id: string) => (warns(id) ? (
@@ -258,7 +258,7 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
       <span className={styles.rowMain}>
         <span className={styles.rowIcon}><SidebarPresetIcon preset={preset} /></span>
         <span className={styles.rowText}>
-          <span>{preset.name}<span className={styles.unsaved} aria-hidden="true" /></span>
+          <span {...ownWords()}>{preset.name}<span className={styles.unsaved} aria-hidden="true" /></span>
           <span className={styles.rowMeta}>{madeBy(preset)}</span>
         </span>
       </span>

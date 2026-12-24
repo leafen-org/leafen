@@ -11,9 +11,11 @@ import (
 )
 
 // Who may ask Notion and when: each connection's lane, which every reader of
-// the connection shares, and an import's turn put off when Notion asks to
-// wait.
+// the connection shares, at the connection's budget's pace
+// (notion_provider_budget.go), and an import's turn put off when Notion asks
+// to wait.
 
+// The pace of a connection on Notion's smaller budget, 180 requests a minute.
 const notionProviderRequestsPerSecond = 3
 
 const (
@@ -26,6 +28,9 @@ type notionProviderAdmissionOwner struct {
 	clock durableJobClock
 	mu    sync.Mutex
 	lanes map[string]*notionProviderAdmissionLane
+	// The connections Notion said went past their budget, and when
+	// (notion_provider_budget.go).
+	smallBudgets map[string]time.Time
 	// The top-level scope reads going on, which another of the same joins.
 	scopeWalks notionScopeWalks
 }
@@ -53,7 +58,9 @@ func (err *notionProviderRateLimitError) Error() string {
 }
 
 func newNotionProviderAdmissionOwner(clock durableJobClock) *notionProviderAdmissionOwner {
-	return &notionProviderAdmissionOwner{clock: clock, lanes: map[string]*notionProviderAdmissionLane{}}
+	return &notionProviderAdmissionOwner{
+		clock: clock, lanes: map[string]*notionProviderAdmissionLane{}, smallBudgets: map[string]time.Time{},
+	}
 }
 
 // enter takes a place in one of the lane's slots. A request leaves the queue
@@ -99,8 +106,8 @@ func (owner *notionProviderAdmissionOwner) acquire(
 		return nil, nil, err
 	}
 	releaseSchedule := func() { <-lane.schedule }
-	interval := time.Second / notionProviderRequestsPerSecond
 	for {
+		interval := owner.laneInterval(connectionID)
 		now := owner.clock.now()
 		lane.mu.Lock()
 		admitAt := now

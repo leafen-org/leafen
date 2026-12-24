@@ -3,16 +3,21 @@ import { directoryPeople, personName, withPersonDistinction } from "@/lib/people
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { i18next } from "@/i18n";
 import { pageIconSource, usePageNames } from "@/lib/pageNames";
-import type { DbProperty, Page } from "@/lib/types";
+import type { DbProperty, FilterGroup, Page } from "@/lib/types";
 import { RELATIVE_SPRINTS, relativeSprintOf, sprintFilterValue, type RelativeSprint } from "@/shared/database/queryFilterPolicy";
 import { PageIconGlyph } from "../page/PageIcon";
+import { pageNamedTitle, UnseenPageIcon, type PageNamed } from "../page/PageNamed";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { relativeSprintIds } from "./databaseSprintContext";
+import { filterPropertyForComparison } from "./databaseFilterPolicy";
 import { databaseViewLabels } from "./databaseViewLabels";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { personLabel } from "./people";
 import { FILTER_PAGE_CHIP_ICON, useFilterThisPage, type FilterThisPage } from "./filterThisPage";
-import { useRelationRowsInOrder } from "./relationPageOrder";
+import { useDataSourcePages } from "@/lib/dataSourcePages";
+import { useProductPagesSelect } from "@/components/product/productPagesStore";
+import { relationSession, relationWorkspace, useRelationRowsInOrder } from "./relationPageOrder";
+import { useRelationPagesNamedIn } from "./relationPagesNamed";
 import { currentPageFilterValue, currentUserFilterValue, isCurrentPageFilterValue, isCurrentUserFilterValue } from "./query";
 
 // The people or pages a person or relation filter offers, for its pill's
@@ -53,24 +58,30 @@ export type FilterPick = {
   icon?(place: FilterPickPlace): ReactNode;
   /** A page's chip, its name in 500 3px after its icon; a person's keeps 6px. */
   page?: boolean;
+  /** A page out of the reader's sight: named as one everywhere (PageNamed.tsx), and no link. */
+  unseen?: boolean;
   /** Its mark beside its name, listed and chosen: a template's own page's "이 템플릿" (FilterThisPage `template`). */
   note?: string;
 };
 
 export const filterPickLabel = (pick: Pick<FilterPick, "label">) => pick.label;
 
-/** The page a pick is, to open from its chip; none for a person, "이 페이지" or a sprint's place. */
-export const filterPickPageId = (pick: FilterPick) => pick.page && pick.id !== THIS_PAGE ? pick.id : null;
+/** The page a pick is, to open from its chip; none for a person, "이 페이지", a sprint's place or a page out of sight. */
+export const filterPickPageId = (pick: FilterPick) => pick.page && !pick.unseen && pick.id !== THIS_PAGE ? pick.id : null;
 
-/** The chosen as a list names them, by their own ID where none of it is one; the list gone through once for them all. */
-export function useChosenPicks(all: readonly FilterPick[], chosen: readonly string[]): readonly FilterPick[] {
+const NONE: readonly FilterPick[] = [];
+const NO_IDS: readonly string[] = [];
+
+/** The chosen as a list names them, else as `others` do, by their own ID where neither has one; the list gone through once for them all. */
+export function useChosenPicks(all: readonly FilterPick[], chosen: readonly string[], others: readonly FilterPick[] = NONE): readonly FilterPick[] {
   const ids = chosen.join("\n");
   return useMemo(() => {
     const listed = new Map<string, FilterPick>(chosen.map((id) => [id, { id, label: id }]));
+    for (const pick of others) if (listed.has(pick.id)) listed.set(pick.id, pick);
     if (chosen.length) for (const pick of all) if (listed.has(pick.id)) listed.set(pick.id, pick);
     return chosen.map((id) => listed.get(id)!);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the chosen by their IDs: a new list of them at each draw
-  }, [all, ids]);
+  }, [all, ids, others]);
 }
 
 const PEOPLE = new Set(["person", "created_by", "last_edited_by"]);
@@ -83,7 +94,6 @@ export function relationFilterTarget(property: DbProperty) {
   return property.config?.relationDatabaseId ?? property.databaseId;
 }
 
-const NONE: readonly FilterPick[] = [];
 const PERSON_PICTURE: Record<FilterPickPlace, number> = { row: 20, chip: 16, sheet: 24, sheetChip: 24 };
 
 /**
@@ -107,11 +117,19 @@ export function useFilterPeople(snapshot: DatabaseFilterSnapshot, withReader = t
  * (lib/pageNames.ts), after a sprint relation's "현재", "다음" and "마지막" or
  * "this page" where they are pages of its database (FilterThisPage: a layout
  * tab's "이 페이지", a template by its name marked "이 템플릿"); elsewhere the
- * pages alone, "이 페이지" kept only where a filter already holds it.
+ * pages alone, "이 페이지" kept only where a filter already holds it. A
+ * related database the filter's screen holds no rows of — another page's,
+ * whose pages a button or an automation edits — is read from the server
+ * (lib/dataSourcePages.ts). `others` are the chosen pages the list doesn't
+ * offer — in the trash, archived, out of the reader's sight — for their
+ * chips; `empty`, once it is known there is none to offer.
  */
 export function useFilterPages(property: DbProperty, snapshot: DatabaseFilterSnapshot, value: unknown, wanted = true) {
   const names = usePageNames(), thisPage = useFilterThisPage(), target = relationFilterTarget(property);
-  const rows = useRelationRowsInOrder(snapshot.rowsByDatabase[target], snapshot.workspaceId, wanted);
+  const session = useProductPagesSelect(relationSession), here = snapshot.rowsByDatabase[target];
+  const productWorkspaceId = useProductPagesSelect(relationWorkspace), workspaceId = snapshot.workspaceId ?? productWorkspaceId;
+  const read = useDataSourcePages(session, workspaceId, wanted && !here ? target : undefined);
+  const rows = useRelationRowsInOrder(here ?? read?.pages, workspaceId, wanted);
   const picks = useMemo(() => !wanted ? NONE : rows.map((page) => pagePick(page, names)), [names, rows, wanted]);
   const sprints = wanted && relativeSprintIds(target, "current") !== undefined;
   const own = wanted && thisPage?.dataSourceId === target ? thisPage : null;
@@ -119,7 +137,63 @@ export function useFilterPages(property: DbProperty, snapshot: DatabaseFilterSna
   const leads = useMemo((): readonly FilterPick[] => sprints
     ? RELATIVE_SPRINTS.map(sprintPick)
     : own || held ? [thisPagePick(own)] : NONE, [held, own, sprints]);
-  return useMemo(() => ({ leads, picks }), [leads, picks]);
+  const named = useFilterPagesNamed([{ property: wanted ? property : undefined, value }], snapshot);
+  const chosen = wanted ? chosenPageIds(value) : NO_IDS, ids = chosen.join("\n");
+  const others = useMemo(() => {
+    const listed = new Set(ids ? picks.map((pick) => pick.id) : NO_IDS);
+    return chosen.filter((id) => !listed.has(id)).map((id) => namedPagePick(id, named(id), names));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the chosen by their IDs: a new list of them at each draw
+  }, [ids, named, names, picks]);
+  const empty = wanted && Boolean(here ?? read) && !leads.length && !picks.length;
+  return useMemo(() => ({ leads, picks, others, empty }), [empty, leads, others, picks]);
+}
+
+/** The pages a relation filter names by ID, without "이 페이지" and a sprint's places. */
+const chosenPageIds = (value: unknown) => chosenFilterPicks(value).filter((id) => id !== THIS_PAGE && !id.startsWith(SPRINT));
+
+type FilterValue = { property: DbProperty | undefined; value: unknown };
+
+/**
+ * The pages relation filters name, each found by its ID: the screen's own,
+ * else as the server names it to the reader (useRelationPagesNamedIn).
+ */
+export function useFilterPagesNamed(filters: readonly FilterValue[], snapshot: DatabaseFilterSnapshot): (id: string) => PageNamed {
+  const { pagesById } = snapshot;
+  const elsewhere = JSON.stringify(filters.flatMap(({ property, value }) => property?.type !== "relation" ? []
+    : chosenPageIds(value).filter((id) => !pagesById[id]).map((id) => [id, relationFilterTarget(property)])));
+  const { databaseOf, asked } = useMemo(() => {
+    const databaseOf = new Map(JSON.parse(elsewhere) as [string, string][]), asked: Record<string, string[]> = {};
+    for (const [id, database] of databaseOf) (asked[database] ??= []).push(id);
+    return { databaseOf, asked };
+  }, [elsewhere]);
+  const named = useRelationPagesNamedIn(null, asked, snapshot.workspaceId);
+  return useMemo(() => (id) => pagesById[id] ?? named(databaseOf.get(id), id), [databaseOf, named, pagesById]);
+}
+
+/** What the pages relation filters name are called, for their words in a line (filterValueText). */
+export function useFilterPageNames(filters: readonly FilterValue[], snapshot: DatabaseFilterSnapshot): (id: string) => string {
+  const names = usePageNames(), named = useFilterPagesNamed(filters, snapshot);
+  return (id) => pageNamedTitle(named(id), names);
+}
+
+/** Every rule in a group and the groups under it, with the property its value is read as: what a line of its rules names (useFilterPageNames). */
+export function groupFilterValues(group: FilterGroup | null | undefined, properties: DbProperty[]): FilterValue[] {
+  if (!group) return [];
+  return [...group.filters.map((filter) => {
+    const property = properties.find(({ id }) => id === filter.propertyId);
+    return { property: property && filterPropertyForComparison(property, properties), value: filter.value };
+  }), ...(group.groups ?? []).flatMap((child) => groupFilterValues(child, properties))];
+}
+
+/** A page a filter names as its chip draws it, one out of sight by its own mark and words. */
+function namedPagePick(id: string, page: PageNamed, names: ReturnType<typeof usePageNames>): FilterPick {
+  if (typeof page === "object") return pagePick(page, names);
+  const label = pageNamedTitle(page, names);
+  return page !== "unseen" ? { id, label } : {
+    id, label, page: true, unseen: true,
+    // Beside a page's icon in the same place: the box that icon stands in (pagePick).
+    icon: (place) => <UnseenPageIcon box={place === "chip" ? 16 : place === "row" ? 20 : 22} />,
+  };
 }
 
 function pagePick(page: Page, names: ReturnType<typeof usePageNames>): FilterPick {
@@ -151,12 +225,12 @@ export function useChosenFilterPicks(property: DbProperty, snapshot: DatabaseFil
   const { leads, picks } = useFilterPeople(snapshot, true, byPeople && chosen.length > 0);
   const people = useChosenPicks(useMemo(() => [...leads, ...picks], [leads, picks]), byPeople ? chosen : []);
   const names = usePageNames(), thisPage = useFilterThisPage();
+  const named = useFilterPagesNamed([{ property: byPeople ? undefined : property, value }], snapshot);
   if (byPeople) return people;
   return chosen.map((id) => {
     if (id === THIS_PAGE) return thisPagePick(thisPage?.dataSourceId === relationFilterTarget(property) ? thisPage : null);
     if (id.startsWith(SPRINT)) return sprintPick(id.slice(SPRINT.length) as RelativeSprint);
-    const page = snapshot.pagesById[id];
-    return page ? pagePick(page, names) : { id, label: id };
+    return namedPagePick(id, named(id), names);
   });
 }
 

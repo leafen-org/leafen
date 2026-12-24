@@ -46,9 +46,11 @@ func transferBlockMoveItems(
 	if err != nil {
 		return err
 	}
-	sourceText, destinationText, err := loadBlockMoveTextDocuments(
-		app, job.SourcePageID, job.DestinationPageID,
-	)
+	sourceText, err := loadBlockMoveText(app, job.SourcePageID)
+	if err != nil {
+		return err
+	}
+	destinationText, err := loadBlockMoveText(app, job.DestinationPageID)
 	if err != nil {
 		return err
 	}
@@ -67,11 +69,11 @@ func transferBlockMoveItems(
 	for _, item := range items {
 		if rollback {
 			err = rollbackBlockMoveItem(
-				app, job, item, sourceDocument, destinationDocument, sourceText, destinationText, affected, places,
+				app, job, item, sourceDocument, destinationDocument, sourceText.doc, destinationText.doc, affected, places,
 			)
 		} else {
 			err = forwardBlockMoveItem(
-				app, job, item, sourceDocument, destinationDocument, sourceText, destinationText, affected, placement,
+				app, job, item, sourceDocument, destinationDocument, sourceText.doc, destinationText.doc, affected, placement,
 			)
 		}
 		if err != nil {
@@ -108,19 +110,12 @@ func transferBlockMoveItems(
 	if err := saveBlockMoveStructuralBatches(app, job, structures, rollback, len(items), documents); err != nil {
 		return err
 	}
-	if err := replaceYgoSnapshot(
-		app, job.SourcePageID, crdt.EncodeStateAsUpdateV1(sourceText, nil),
-	); err != nil {
-		return err
-	}
-	if err := replaceYgoSnapshot(
-		app, job.DestinationPageID, crdt.EncodeStateAsUpdateV1(destinationText, nil),
-	); err != nil {
-		return err
-	}
 	// Both pages' histories keep the blocks once the move ends
 	// (recordBlockMoveHistory).
-	return nil
+	if err := sourceText.store(app); err != nil {
+		return err
+	}
+	return destinationText.store(app)
 }
 
 func forwardBlockMoveItem(
@@ -142,6 +137,10 @@ func forwardBlockMoveItem(
 	if !exists {
 		return fmt.Errorf("forward block %s missing source metadata: %w", item.BlockID, errBlockMoveConflict)
 	}
+	stood, err := source.spotOf(item.BlockID, entry.ParentID)
+	if err != nil {
+		return err
+	}
 	if err := source.detach(item.BlockID, entry.ParentID); err != nil {
 		return err
 	}
@@ -152,7 +151,7 @@ func forwardBlockMoveItem(
 	if err := destination.attach(item.BlockID, parentID, afterID, entry); err != nil {
 		return err
 	}
-	if err := moveBlockMoveText(sourceText, destinationText, item.BlockID); err != nil {
+	if err := moveBlockMoveText(app, sourceText, destinationText, job.SourcePageID, job.DestinationPageID, item.BlockID, stood); err != nil {
 		return err
 	}
 	now := time.Now().UTC().UnixMilli()
@@ -235,7 +234,7 @@ func rollbackBlockMoveItem(
 	if err := source.attach(item.BlockID, item.ParentID, afterID, entry); err != nil {
 		return err
 	}
-	if err := moveBlockMoveText(destinationText, sourceText, item.BlockID); err != nil {
+	if err := moveBlockMoveText(app, destinationText, sourceText, job.DestinationPageID, job.SourcePageID, item.BlockID, movedLineSpot{}); err != nil {
 		return err
 	}
 	now := time.Now().UTC().UnixMilli()
@@ -295,32 +294,22 @@ func blockMoveLastStructuralID(doc *crdt.Doc, parentID string) (*string, error) 
 	return &last, nil
 }
 
-func loadBlockMoveTextDocuments(
-	app core.App,
-	sourcePageID, destinationPageID string,
-) (*crdt.Doc, *crdt.Doc, error) {
-	load := func(pageID string) (*crdt.Doc, error) {
-		document, _, err := loadYgoDoc(app, pageID)
-		return document, err
-	}
-	source, err := load(sourcePageID)
-	if err != nil {
-		return nil, nil, err
-	}
-	destination, err := load(destinationPageID)
-	return source, destination, err
-}
-
-func moveBlockMoveText(source, destination *crdt.Doc, blockID string) error {
+func moveBlockMoveText(
+	app core.App, source, destination *crdt.Doc, sourcePageID, destinationPageID, blockID string, stood movedLineSpot,
+) error {
 	sourceText := source.GetText(ygoBlockTextRootPrefix + blockID)
 	destinationText := destination.GetText(ygoBlockTextRootPrefix + blockID)
 	if destinationText.Len() != 0 {
 		return fmt.Errorf("block %s target text is occupied: %w", blockID, errBlockMoveConflict)
 	}
-	deltas := sourceText.ToDelta()
+	deltas, letters := sourceText.ToDelta(), crdt.TextSpans(sourceText)
 	destination.Transact(func(transaction *crdt.Transaction) {
 		destinationText.ApplyDelta(transaction, deltas)
 	})
+	// Whoever types on in it where it was has the words follow (moved_line_typing.go).
+	left := newMovedLineText(destinationPageID, letters, crdt.TextSpans(destinationText))
+	left.movedLineSpot = stood
+	movedLineTexts.keepAtCommit(app, sourcePageID, blockID, left)
 	if sourceText.Len() > 0 {
 		source.Transact(func(transaction *crdt.Transaction) {
 			sourceText.Delete(transaction, 0, sourceText.Len())
@@ -339,35 +328,10 @@ func moveBlockMoveComments(
 	if rollback {
 		from, to = to, from
 	}
-	if tableKnown(app, "leafen_file_references") {
-		if _, err := app.DB().NewQuery(`
-			UPDATE {{leafen_file_references}} SET [[page_id]]={:toPageId}
-			WHERE [[workspace_id]]={:workspaceId} AND [[page_id]]={:fromPageId}
-				AND [[owner_kind]]='comment' AND [[owner_id]] IN (
-					SELECT [[id]] FROM {{leafen_comments}}
-					WHERE [[workspace_id]]={:workspaceId} AND [[page_id]]={:fromPageId}
-						AND [[target_kind]]='page' AND [[target_id]]={:fromPageId}
-						AND [[block_id]]={:blockId})
-		`).Bind(dbx.Params{
-			"toPageId": to, "workspaceId": job.WorkspaceID,
-			"fromPageId": from, "blockId": blockID,
-		}).Execute(); err != nil {
-			return err
-		}
+	if err := moveBlockDiscussions(app, from, blockID, to, blockID); err != nil {
+		return err
 	}
-	if tableKnown(app, "leafen_comments") {
-		if _, err := app.DB().NewQuery(`
-			UPDATE {{leafen_comments}} SET [[page_id]]={:toPageId},[[target_id]]={:toPageId}
-			WHERE [[workspace_id]]={:workspaceId} AND [[page_id]]={:fromPageId}
-				AND [[target_kind]]='page' AND [[target_id]]={:fromPageId}
-				AND [[block_id]]={:blockId}
-		`).Bind(dbx.Params{
-			"toPageId": to, "workspaceId": job.WorkspaceID,
-			"fromPageId": from, "blockId": blockID,
-		}).Execute(); err != nil {
-			return err
-		}
-	}
+	// The notices of the people the block's words name.
 	for _, table := range []string{"leafen_notification_events", "leafen_notifications"} {
 		if !tableKnown(app, table) {
 			continue

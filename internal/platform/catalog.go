@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,26 +33,67 @@ import (
 // fromCatalogRoute installs an app from a catalog.
 const fromCatalogRoute = ownPrefix + "api/apps/from-catalog"
 
+// officialCatalog is the id Leafen's own list has among the catalogs of every server.
+const officialCatalog = "official"
+
+// listedInstall is an install of an app a catalog lists, as an agent's tool asks for it, with what it says beside (installSaid).
+func listedInstall(asked catalogAsked, said string) (*http.Request, error) {
+	raw, err := json.Marshal(asked)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequest(http.MethodPost, fromCatalogRoute+said, bytes.NewReader(raw))
+	if err == nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	return request, err
+}
+
 // catalogAsked is what a catalog install names.
 type catalogAsked struct {
 	Catalog string `json:"catalog"`
 	App     string `json:"app"`
 }
 
+// catalogRead is what a catalog's package is read for.
+type catalogRead int
+
+const (
+	// readNow is for an install with nothing asked before: what the catalog lists now.
+	readNow catalogRead = iota
+	// readToReview is for what an administrator reads before they say yes.
+	readToReview
+	// readReviewed is for the install they said yes to.
+	readReviewed
+)
+
+// errCatalogChanged is a yes to a package the catalog lists no more.
+var errCatalogChanged = errors.New("the catalog's package changed since it was reviewed: read it again")
+
 // catalogPackage is the package a catalog lists for an app, read and held to
-// its entry. An agent's install asks its administrator first, the question
-// and their yes each reading the package, and installs then: kept says the
-// package is read for that, and the one read for its question is what it
-// installs. The administrator's own install reads what the catalog lists now.
-func (service *Service) catalogPackage(ctx context.Context, asked catalogAsked, kept bool) (Package, account.CatalogPackage, error) {
-	if service.checks.CatalogPackage == nil {
+// its entry. An install is asked about first — an agent's of its
+// administrator, the administrator's in its review —, and the package read to
+// ask is what it installs: it is kept meanwhile, and taken only while it is
+// what the catalog lists. A catalog read again since may list another
+// version, which no one said yes to, nor is the one before offered any more.
+func (service *Service) catalogPackage(ctx context.Context, asked catalogAsked, read catalogRead) (Package, account.CatalogPackage, error) {
+	if service.checks.CatalogPackage == nil || service.checks.CatalogListed == nil {
 		return Package{}, account.CatalogPackage{}, errors.New("this server keeps no catalogs of apps")
 	}
-	if !kept {
+	if read == readNow {
 		return service.fetchCatalogPackage(ctx, asked)
 	}
-	if pack, got, held := service.fetched.get(asked); held {
-		return pack, got, nil
+	listed, err := service.checks.CatalogListed(ctx, asked.Catalog, asked.App)
+	if err != nil {
+		return Package{}, listed, err
+	}
+	kept, held := service.fetched.get(asked)
+	switch {
+	case held && kept.got.SHA256 == listed.SHA256:
+		return kept.pack, kept.got, nil
+	case held && read == readReviewed:
+		service.fetched.forget(asked.App)
+		return Package{}, listed, errCatalogChanged
 	}
 	pack, got, err := service.fetchCatalogPackage(ctx, asked)
 	if err == nil {
@@ -81,14 +123,12 @@ type fetchedPackage struct {
 	until time.Time
 }
 
-func (fetched *fetchedPackages) get(asked catalogAsked) (Package, account.CatalogPackage, bool) {
+// get is the package kept for what is asked.
+func (fetched *fetchedPackages) get(asked catalogAsked) (fetchedPackage, bool) {
 	fetched.mu.Lock()
 	defer fetched.mu.Unlock()
 	kept, held := fetched.kept[asked]
-	if !held || time.Now().After(kept.until) {
-		return Package{}, account.CatalogPackage{}, false
-	}
-	return kept.pack, kept.got, true
+	return kept, held && time.Now().Before(kept.until)
 }
 
 // forget lets go of what is kept of an app, from every catalog: a version of
@@ -137,8 +177,11 @@ func (service *Service) fetchCatalogPackage(ctx context.Context, asked catalogAs
 	if err != nil {
 		return Package{}, got, err
 	}
-	pack, err := readPackage(got.Data)
+	pack, err := service.readForHere(got.Data)
+	older := (*account.NeedsLeafen)(nil)
 	switch {
+	case errors.As(err, &older):
+		return pack, got, err
 	case err != nil:
 		return pack, got, fmt.Errorf("the catalog's package for %s doesn't read: %w", got.ID, err)
 	case pack.Manifest.ID != got.ID || pack.Manifest.Version != got.Version:
@@ -150,6 +193,8 @@ func (service *Service) fetchCatalogPackage(ctx context.Context, asked catalogAs
 	}
 	return pack, got, nil
 }
+
+const catalogChangedRefusal = "The catalog's package changed since it was reviewed: read it again."
 
 // readCatalogAsked reads what a catalog install names.
 func readCatalogAsked(body io.Reader) (catalogAsked, bool) {
@@ -185,17 +230,20 @@ func (service *Service) checkFromCatalog(response http.ResponseWriter, request *
 		refuse(response, http.StatusBadRequest, "catalog_app_unnamed", `Name the app as {"catalog": "<catalog id>", "app": "<its id>"}.`)
 		return
 	}
-	pack, _, err := service.catalogPackage(request.Context(), asked, true)
+	pack, got, err := service.catalogPackage(request.Context(), asked, readToReview)
 	if err != nil {
-		refuse(response, http.StatusBadRequest, "catalog_package_refused", err.Error())
+		refuseAs(response, packageRefused("catalog_package_refused", err))
 		return
 	}
-	if err := service.follows(request.Context(), pack); err != nil {
+	if err := service.installsHere(request.Context(), pack); err != nil {
 		refuseInstall(response, pack, err)
 		return
 	}
-	about := service.packageAbout(request.Context(), pack, service.language(request.Context(), identity.UserID))
+	about := service.packageAbout(request.Context(), pack, asked.source(got), service.language(request.Context(), identity.UserID))
 	about["digest"] = pack.Digest
+	if got.NewerVersion != "" {
+		about["newer"] = map[string]string{"version": got.NewerVersion, "minLeafen": got.NewerNeeds}
+	}
 	answer(response, about)
 }
 
@@ -212,17 +260,25 @@ func (service *Service) installFromCatalog(response http.ResponseWriter, request
 	}
 	// By a key, it comes only with the administrator's yes to its question
 	// (manage.go); the package a review read is the one kept for it.
-	pack, got, err := service.catalogPackage(request.Context(), asked, identity.SessionID == "" || reviewed != "")
+	read := readNow
+	if identity.SessionID == "" || reviewed != "" {
+		read = readReviewed
+	}
+	pack, got, err := service.catalogPackage(request.Context(), asked, read)
+	if errors.Is(err, errCatalogChanged) {
+		refuse(response, http.StatusConflict, "catalog_package_changed", catalogChangedRefusal)
+		return
+	}
 	if err != nil {
-		refuse(response, http.StatusBadRequest, "catalog_package_refused", err.Error())
+		refuseAs(response, packageRefused("catalog_package_refused", err))
 		return
 	}
 	// What the administrator said yes to is the package its review read, never what the catalog lists since.
 	if reviewed != "" && reviewed != pack.Digest {
-		refuse(response, http.StatusConflict, "catalog_package_changed", "The catalog's package changed since it was reviewed: read it again.")
+		refuse(response, http.StatusConflict, "catalog_package_changed", catalogChangedRefusal)
 		return
 	}
-	if err := service.follows(request.Context(), pack); err != nil {
+	if err := service.installsHere(request.Context(), pack); err != nil {
 		refuseInstall(response, pack, err)
 		return
 	}
@@ -233,13 +289,14 @@ func (service *Service) installFromCatalog(response http.ResponseWriter, request
 	if service.refusedRevoked(response, request.Context(), pack) {
 		return
 	}
-	from := source{Kind: sourceCatalog, Catalog: asked.Catalog, CatalogName: got.Catalog, Reviewed: got.Official}
-	if err := service.install(request.Context(), pack, identity.UserID, from); err != nil {
-		refuseInstall(response, pack, err)
-		return
-	}
-	answer(response, map[string]any{"ok": true, "slug": pack.Manifest.Slug, "version": pack.Manifest.Version, "digest": pack.Digest,
-		"signedBy": pack.SignedBy, "catalog": got.Catalog, "reviewed": from.Reviewed})
+	from := asked.source(got)
+	service.installReviewed(response, request, identity, pack, from, map[string]any{"catalog": got.Catalog, "reviewed": from.Reviewed})
+}
+
+// source is where a catalog's package came from, as the server fetched it:
+// reviewed where the catalog is Leafen's own list, whatever a request says.
+func (asked catalogAsked) source(got account.CatalogPackage) source {
+	return source{Kind: sourceCatalog, Catalog: asked.Catalog, CatalogName: got.Catalog, Reviewed: got.Official}
 }
 
 // AppsInstalled are the installed apps by their manifest id, at their

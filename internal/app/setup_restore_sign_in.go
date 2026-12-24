@@ -145,5 +145,5 @@ func signInAfterSetupRestore(event *core.RequestEvent) error {
 		return refusalUnlessStorage(err, invalid)
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")
-	return writeAdministratorSession(event, owner, "")
+	return writeAdministratorSession(event, owner, browserSessionMetadataFromEvent(event), "")
 }

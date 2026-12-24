@@ -1,10 +1,10 @@
 {
   "actions": {
-    "changeCover": "변경하기",
-    "reposition": "위치 변경",
+    "changeCover": "변경",
+    "reposition": "위치 조정",
     "remove": "제거",
     "uploadFile": "파일 업로드",
-    "uploading": "업로드 중...",
+    "uploading": "업로드 중…",
     "submit": "제출",
     "savePosition": "위치 저장"
   },
@@ -15,7 +15,7 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "이미지 링크 붙여넣기",
+    "placeholder": "이미지 링크 붙여넣기…",
     "hint": "인터넷에 있는 이미지 주소를 붙여넣으세요.",
     "unavailable": "이미지 링크가 아닌 것 같습니다.",
     "checking": "이미지를 확인하는 중…",
@@ -28,7 +28,7 @@
     "invalid": "이미지 파일을 선택하세요."
   },
   "reposition": {
-    "hint": "이미지를 드래그해서 재배치"
+    "hint": "이미지를 끌어서 위치를 조정하세요"
   },
   "progress": {
     "preparing": "준비 중…",
@@ -44,28 +44,28 @@
     "coverVerticalPosition": "커버 세로 위치",
     "positionFromTop": "위에서 {{position}}%",
     "closeCoverMenu": "커버 메뉴 닫기",
-    "changePageCover": "페이지 커버 이미지 업데이트",
-    "repositionPageCover": "커버 이미지 위치 변경",
+    "changePageCover": "페이지 커버 이미지 변경",
+    "repositionPageCover": "커버 이미지 위치 조정",
     "removePageCover": "페이지 커버 제거",
     "changeCoverDialog": "커버 변경",
     "coverSource": "커버 소스",
     "uploadFromDevice": "이 기기에서 커버 이미지 업로드",
     "uploadingFile": "{{fileName}} 업로드 중",
     "coverImageLink": "커버 이미지 링크",
-    "downloadCoverImage": "커버 이미지 다운로드하기"
+    "downloadCoverImage": "커버 이미지 다운로드"
   },
   "credit": {
     "photoBy": "저자:"
   },
   "gallery": {
-    "colors": "색과 그라데이션",
+    "colors": "색상 및 그라데이션",
     "landscapes": "리펜 풍경",
     "textures": "리펜 패턴",
     "space": "리펜 우주",
-    "color1": "빨간색",
-    "color2": "노란색",
-    "color3": "파란색",
-    "color4": "베이지색",
+    "color1": "빨강",
+    "color2": "노랑",
+    "color3": "파랑",
+    "color4": "베이지",
     "gradient1": "그라데이션 1",
     "gradient2": "그라데이션 2",
     "gradient3": "그라데이션 3",
@@ -92,7 +92,7 @@
     "space4": "분홍 궤도"
   },
   "unsplash": {
-    "search": "이미지를 검색하세요",
+    "search": "이미지 검색…",
     "select": "{{author}}의 사진 선택: {{description}}",
     "loading": "사진을 불러오는 중…",
     "applying": "커버를 적용하는 중…",

@@ -27,9 +27,9 @@ import (
 func notionMigrationScanProperties(
 	change *notionMigrationScanChange, object notionProviderObject, about notionMigrationIssue,
 ) []notionMigrationProperty {
-	properties := []notionMigrationProperty{}
+	properties, names := []notionMigrationProperty{}, notionImportPropertyNames(object.Properties)
 	for key, property := range object.Properties {
-		properties = append(properties, notionMigrationPropertyOf(key, property))
+		properties = append(properties, notionMigrationPropertyOf(names[key], property))
 		issue := about
 		issue.PropertyID, issue.Detail = property.ID, property.Type
 		_, reasons, supported := notionImportPropertyPlanFor(object, key, property)

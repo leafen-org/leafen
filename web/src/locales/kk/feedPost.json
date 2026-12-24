@@ -1,12 +1,12 @@
 {
   "react": "Реакциялар",
   "loading": "Жүктелуде…",
-  "bodyFailed": "Бұл жазбаны жүктеу мүмкін болмады.",
+  "bodyFailed": "Бұл жазбаны жүктеу мүмкін болмады",
   "readMore": "Ашып, толығырақ оқу",
   "showMore": "Көбірек көрсету",
   "commentsFor": "{{title}} бойынша пікірлер",
   "unknownAuthor": "Біреу",
-  "commentsFailed": "Пікірлерді жүктеу мүмкін болмады.",
+  "commentsFailed": "Пікірлерді жүктеу мүмкін болмады",
   "addCommentTo": "{{title}} бойынша пікір қосу",
   "sendFailed": "Пікірді қосу мүмкін болмады. Қайталап көріңіз.",
   "viewers_one": "{{count}} адам қарады",
@@ -17,5 +17,5 @@
   "replyCount_other": "{{count}} жауап",
   "replyCountMore_one": "{{count}}+ жауап",
   "replyCountMore_other": "{{count}}+ жауап",
-  "discussion": "Пікірталас"
+  "discussion": "Талқылау"
 }

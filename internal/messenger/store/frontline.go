@@ -7,9 +7,9 @@ import (
 	"time"
 )
 
-// Frontline members, as Slack's: people of an organization whose access to
-// all of it an administrator pauses and resumes (off their shift, say),
-// while the organization has frontline access on.
+// Frontline members: people of an organization whose access to all of it an
+// administrator pauses and resumes (off their shift, say), while the
+// organization has frontline access on.
 
 // stepFrontline keeps who is a frontline member, and since when and why
 // their access is paused.
@@ -55,14 +55,21 @@ func (store *Store) Frontline(ctx context.Context, org string) (map[int64]Frontl
 	return found, rows.Err()
 }
 
+// frontlineNow says that the user a column names is one of the
+// organization's (a column too) frontline members now: marked one while it
+// manages frontline access (off, they are as everyone is). The one rule,
+// for a person asked of (IsFrontline) and for which conversations they read
+// (readableSet).
+func frontlineNow(user, org string) string {
+	return `EXISTS (SELECT 1 FROM org_members AS fl JOIN organizations AS flo ON flo.id = fl.org
+		WHERE fl.org = ` + org + ` AND fl.user = ` + user + ` AND fl.frontline = 1 AND json_extract(flo.settings, '$.frontline_access') = 1)`
+}
+
 // IsFrontline says whether a person is one of an organization's frontline
-// members now: marked one while it manages frontline access (off, they are
-// as everyone is).
+// members now (frontlineNow).
 func (store *Store) IsFrontline(ctx context.Context, org string, user int64) (bool, error) {
 	var marked bool
-	err := store.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_members AS om JOIN organizations AS o ON o.id = om.org
-		WHERE om.org = ? AND om.user = ? AND om.frontline = 1 AND json_extract(o.settings, '$.frontline_access') = 1)`,
-		org, user).Scan(&marked)
+	err := store.db.QueryRowContext(ctx, `SELECT `+frontlineNow("?2", "?1"), org, user).Scan(&marked)
 	return marked, err
 }
 

@@ -3,6 +3,7 @@ package v3
 import (
 	"context"
 	"database/sql"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -16,11 +17,14 @@ import (
 // (includeLabels). Who changes them edits the file and may apply the label;
 // who sees them sees the file and may see the label.
 
-// labelsOnFile is how many labels a file carries at most, as Google's.
+// labelsOnFile is how many labels a file carries at most.
 const labelsOnFile = 150
 
 // valuesOf are a field's new values as they are kept, or why they can't be.
-func (api *API) valuesOf(ctx context.Context, field *labelField, wanted labelFieldModificationWire) ([]any, error) {
+// A person is named as the people the drive suggests are (namedPerson), or by
+// the account the field holds on the file already: whoever it holds stays
+// while others are added, though the one changing it doesn't find them.
+func (api *API) valuesOf(ctx context.Context, person member, item, label string, field *labelField, wanted labelFieldModificationWire) ([]any, error) {
 	given := map[string][]string{"text": wanted.Text, "integer": wanted.Integer, "date": wanted.Date, "selection": wanted.Selection, "user": wanted.User}
 	for kind, values := range given {
 		if kind != field.Kind && len(values) > 0 {
@@ -65,12 +69,17 @@ func (api *API) valuesOf(ctx context.Context, field *labelField, wanted labelFie
 				kept = append(kept, value)
 			}
 		case "user":
-			id, found, err := api.accountOf(ctx, value)
+			id, found, err := api.namedPerson(ctx, person, value)
+			if err == nil && !found {
+				id = value
+				err = api.store.DB().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM file_label_values WHERE file_id = ? AND label_id = ? AND field_id = ? AND value = ?)`,
+					item, label, field.ID, value).Scan(&found)
+			}
 			if err != nil {
 				return nil, err
 			}
 			if !found {
-				return nil, invalid("No such person: " + value)
+				return nil, about(invalid("No such person: "+value), value)
 			}
 			if !slices.Contains(kept, any(id)) {
 				kept = append(kept, id)
@@ -122,7 +131,7 @@ func (api *API) modifyLabels(response http.ResponseWriter, request *http.Request
 				writeInvalid(response, "No such field: "+field.ID)
 				return
 			}
-			if next.values[field.ID], err = api.valuesOf(ctx, found, field); err != nil {
+			if next.values[field.ID], err = api.valuesOf(ctx, person, item.ID, one.ID, found, field); err != nil {
 				writeFailure(response, err)
 				return
 			}
@@ -164,7 +173,7 @@ func (api *API) modifyLabels(response http.ResponseWriter, request *http.Request
 	}
 	carried, err := api.labelsOn(ctx, person, []string{item.ID}, ids)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, "*", modifyLabelsResponseWire{Kind: "drive#modifyLabelsResponse", ModifiedLabels: labelsOrNone(carried[item.ID])})
@@ -191,6 +200,13 @@ func applyLabel(ctx context.Context, tx *sql.Tx, person member, item *file, one 
 	var types []string
 	if count, _ := made.RowsAffected(); count > 0 {
 		types = append(types, "LABEL_ADDED")
+		// A rule that puts it on is nobody's use of it.
+		if person.UserID != "" {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO label_uses (user_id, label_id, time) VALUES (?, ?, ?)
+				ON CONFLICT DO UPDATE SET time = excluded.time`, person.UserID, one.ID, now); err != nil {
+				return nil, err
+			}
+		}
 		var carried int
 		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM file_labels WHERE file_id = ?`, item.ID).Scan(&carried); err != nil {
 			return nil, err
@@ -291,7 +307,42 @@ func (api *API) labelsOn(ctx context.Context, person member, files, only []strin
 			one.User = append(one.User, user(asText(value), name, email, person))
 		}
 	}
-	return carried, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return carried, api.nameLabelPeople(ctx, person, carried)
+}
+
+// nameLabelPeople names those the labels' person fields hold who haven't
+// opened the drive yet, as the directory shows them to the person: anyone
+// the drive suggests may be held, whether or not they have opened it.
+func (api *API) nameLabelPeople(ctx context.Context, person member, carried map[string][]*fileLabelWire) error {
+	unnamed := map[string][]*driveUserWire{}
+	for _, labels := range carried {
+		for _, one := range labels {
+			for _, field := range one.Fields {
+				for at := range field.User {
+					if held := &field.User[at]; held.DisplayName == "" && held.EmailAddress == "" {
+						unnamed[held.PermissionID] = append(unnamed[held.PermissionID], held)
+					}
+				}
+			}
+		}
+	}
+	if len(unnamed) == 0 {
+		return nil
+	}
+	sight, err := api.directory.Visible(ctx, person.UserID)
+	if err != nil {
+		return err
+	}
+	found, err := sight.ByID(ctx, slices.Collect(maps.Keys(unnamed))...)
+	for id, held := range unnamed {
+		for _, one := range held {
+			one.DisplayName, one.EmailAddress = found[id].Name, found[id].Email
+		}
+	}
+	return err
 }
 
 // labelValueTypes are a kind's name in the Drive API's LabelField, whose
@@ -319,7 +370,7 @@ func (api *API) fileLabels(response http.ResponseWriter, request *http.Request, 
 	}
 	carried, err := api.labelsOn(request.Context(), person, []string{id}, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeFields(response, "*", labelListWire{Kind: "drive#labelList", Labels: labelsOrNone(carried[id])})
@@ -360,7 +411,8 @@ func (api *API) copyLabels(ctx context.Context, tx *sql.Tx, person member, from,
 	if err != nil {
 		return err
 	}
-	// Over those the organization puts on new files (classify), whose values the original's take the place of.
+	// Over those the organization puts on new files (classify), whose values the copied file's take the place
+	// of.
 	if _, err := tx.ExecContext(ctx, `INSERT INTO file_labels (file_id, label_id, applied_by, applied_time)
 		SELECT ?4, a.label_id, ?1, ?5 FROM file_labels a JOIN labels l ON l.id = a.label_id
 		WHERE a.file_id = ?3 AND l.state = 'PUBLISHED' AND l.in_drive = 1 AND (l.copy_mode = 'ALWAYS_COPY' OR l.copy_mode = 'COPY_APPLIABLE' AND EXISTS (

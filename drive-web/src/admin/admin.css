@@ -1,6 +1,5 @@
-/* The admin console (/drive/ac): its own frame, as the original's admin
-   console is a page of its own — a head, a menu on the left, where the page
-   is in a strip over it, and cards on the page. */
+/* The admin console (/drive/ac): its own frame, as it is a page of its own — a head, a menu on the
+   left, where the page is in a strip over it, and cards on the page. */
 .ac-frame { display: grid; grid-template: "head head" auto "nav main" minmax(0, 1fr) / 256px minmax(0, 1fr); flex: 1 1 0; min-height: 0; background: var(--bg); color: var(--text); }
 .ac-head { grid-area: head; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 0 24px; }
 .ac-brand { font-size: 22px; white-space: nowrap; }
@@ -16,8 +15,8 @@
 .ac-search .ac-found { max-height: 480px; }
 .ac-search .ac-found p { margin: 8px 16px; }
 .ac-nav { grid-area: nav; display: flex; flex-direction: column; padding: 16px 0; overflow: auto; }
-.ac-nav-item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 16px 4px 6px; border-radius: 0 20px 20px 0; text-align: start; color: var(--text);
-  text-decoration: none; }
+.ac-nav-item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding-block: 4px; padding-inline: 6px 16px; text-align: start; color: var(--text);
+  border-start-start-radius: 0; border-start-end-radius: 20px; border-end-end-radius: 20px; border-end-start-radius: 0; text-decoration: none; }
 .ac-nav-item:hover { background: var(--hover); }
 .ac-nav-item.current { background: var(--nav-current); font-weight: 500; }
 .ac-nav-item.under { padding-inline-start: 62px; }
@@ -56,22 +55,22 @@
 .ac-everyone { display: block; width: calc(100% - 12px); margin: 6px; padding: 10px; text-align: start; }
 .ac-everyone:hover, .ac-unit-row:hover { background: var(--hover); }
 .ac-everyone.current, .ac-unit-row.current { background: var(--selected); }
-/* Under the name, as the original's: a well the card's width down to its foot, the open part's choices in a deeper one. */
+/* Under the name: a well the card's width down to its foot, the open part's choices in a deeper one. */
 .ac-side:has(> .ac-parts) { display: flex; flex-direction: column; height: calc(100dvh - 145px); }
 .ac-parts { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 12px; border-radius: 16px 16px 0 0; background: var(--fill); }
-.ac-part-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 16px 0 24px; color: var(--text); text-align: start; }
+.ac-part-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding-block: 0; padding-inline: 24px 16px; color: var(--text); text-align: start; }
 .ac-part-head:disabled { opacity: 1; }
-.ac-part-body { display: grid; gap: 12px; padding: 0 16px 16px 24px; }
+.ac-part-body { display: grid; gap: 12px; padding-block: 0 16px; padding-inline: 24px 16px; }
 .ac-parts .ac-part-body { margin: 0 12px; padding: 12px; border-radius: 12px; background: var(--search); }
 .ac-tree { display: grid; min-width: 0; overflow-x: auto; }
-.ac-pill-search { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 40px; margin-bottom: 8px; padding: 0 16px;
+.ac-pill-search { display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 40px; margin-bottom: 8px; padding: 0 12px;
   border: 1px solid var(--outline); border-radius: 20px; color: var(--text); }
 .ac-pill-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
 .ac-pill-search:focus-within { box-shadow: 0 0 0 1px var(--accent); border-color: var(--accent); }
 .ac-part-body .ac-find input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 20px;
   background: none; color: var(--text); font: inherit; }
 .ac-unit-row { display: flex; align-items: center; width: max-content; min-width: 100%; box-sizing: border-box; }
-.ac-unit { flex: 1; padding: 8px 8px 8px 2px; text-align: start; }
+.ac-unit { flex: 1; padding-block: 8px; padding-inline: 2px 8px; text-align: start; }
 .ac-dot { flex: none; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: 50%; background: var(--muted); opacity: .6; }
 .ac-turn { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); }
 button.ac-turn:hover { background: var(--hover); color: var(--text); }
@@ -95,7 +94,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
   background: var(--fill); color: var(--muted); text-decoration: none; }
 .ac-frame .ac-settings-head h2 { font-size: 17px; }
 .ac-settings .ac-used { padding: 20px 24px; border-bottom: 1px solid var(--line); }
-.ac-setting { position: relative; display: grid; grid-template-columns: 208px minmax(0, 1fr); padding: 24px 64px 24px 24px; }
+.ac-setting { position: relative; display: grid; grid-template-columns: 208px minmax(0, 1fr); padding-block: 24px; padding-inline: 24px 64px; }
 .ac-setting + .ac-setting { border-top: 1px solid var(--line); }
 .ac-setting.opens { cursor: pointer; }
 .ac-setting.opens:hover { background: var(--hover); }
@@ -108,7 +107,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-setting.opens:hover .ac-setting-edit, .ac-setting-edit:focus-visible { opacity: 1; }
 /* A touch screen points at nothing: what a row shows as it is pointed at stands there always. */
 @media (hover: none), (pointer: coarse) { .ac-setting.opens .ac-setting-edit, .ac-units .ac-row-acts > :not(:disabled) { opacity: 1; } .ac-units .ac-row-acts > :disabled { opacity: .4; } }
-.ac-setting.open { padding: 24px 0 0 24px; background: var(--panel); }
+.ac-setting.open { padding-block: 24px 0; padding-inline: 24px 0; background: var(--panel); }
 .ac-setting.open:not(:only-of-type) { z-index: 1; margin: 0 -8px; padding-inline-start: 32px; border: 0; box-shadow: 0 2px 8px var(--shade-28); }
 .ac-setting-fields { display: grid; gap: 16px; max-width: 520px; padding-inline-end: 24px; padding-bottom: 24px; }
 .ac-setting-fields p { margin: 0; }
@@ -121,11 +120,12 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-field legend { margin-bottom: 4px; padding: 0; font-weight: 500; }
 .ac-onoff + .ac-onoff { margin-top: 24px; }
 .ac-choice { display: flex; align-items: flex-start; gap: 12px; line-height: 1.5; }
-.ac-choice input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); }
+.ac-choice input[type="checkbox"] { margin: 1px 1px 0; }
+.ac-choice input[type="radio"] { margin: 0; }
 .ac-choice:has(input:disabled) { color: var(--muted); }
 .ac-choice-body { display: block; color: var(--muted); line-height: 1.5; }
 .ac-choice .ac-choice-body { font-size: 12px; }
-.ac-choice-under { display: grid; gap: 12px; margin: 12px 0 0 28px; }
+.ac-choice-under { display: grid; gap: 12px; margin-block: 12px 0; margin-inline: 32px 0; }
 .ac-bytes { display: flex; align-items: end; gap: 12px; }
 .ac-bytes label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
 .ac-bytes input { width: 120px; }
@@ -177,6 +177,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-hint { display: flex; align-items: center; gap: 12px; margin: 16px 24px 0; padding: 12px 16px; border-radius: 2px; background: var(--accent-soft); }
 .ac-hint .icon { color: var(--accent); }
 .ac-results { display: flex; align-items: center; gap: 24px; min-height: 48px; margin: 0; padding: 0 24px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.ac-results + .ac-note { margin: 0; padding: 12px 24px; border-bottom: 1px solid var(--line); }
 .ac-log td { height: 36px; white-space: nowrap; }
 .ac-log td:first-child { font-variant-numeric: tabular-nums; }
 .ac-log td.opens { max-width: 0; width: 60%; }
@@ -229,6 +230,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-meter { display: flex; gap: 2px; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
 .ac-meter span { background: var(--accent); }
 .ac-meter.parts span + span, .ac-legend span + span::before { background: var(--amber-ink); }
+.ac-meter.parts span:nth-child(3), .ac-legend span:nth-child(3)::before { background: var(--muted); }
 .ac-meter.over span { background: var(--danger); }
 .ac-legend { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); font-size: 12px; }
 .ac-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 8px; border-radius: 50%; background: var(--accent); }
@@ -264,7 +266,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-category input { flex: 1; min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
 .ac-setting > .ac-field { gap: 0; max-width: 520px; }
 .ac-pick { width: 24px; }
-.ac-pick input { width: 16px; height: 16px; accent-color: var(--accent); vertical-align: middle; }
+.ac-pick input { vertical-align: middle; }
 .ac-picked { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
 .ac-template { display: flex; align-items: center; gap: 12px; }
 .ac-template-search { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
@@ -292,7 +294,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
   .ac-table { white-space: nowrap; }
 }
 
-/* A source's page of steps, as the original's data import. */
+/* A source's page of steps. */
 .ac-steps > header h2 { margin: 0 0 6px; font-size: 22px; font-weight: 400; }
 .ac-steps > header p { margin: 0; }
 .ac-step h3 { margin: 0; font-size: 18px; font-weight: 400; }
@@ -314,17 +316,17 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-source .grow { display: grid; }
 .ac-example { display: grid; gap: 8px; padding: 12px 16px; border-radius: 8px; background: var(--fill); }
 
-/* Managing shared drives, as the original's page: a well on the left the window's height, the title over the filters and a table that keeps its foot at the bottom. */
+/* Managing shared drives: a well on the left the window's height, the title over the filters and a table that keeps its foot at the bottom. */
 .ac-sd-side { display: flex; flex-direction: column; gap: 4px; height: calc(100dvh - 145px); box-sizing: border-box; padding: 16px; border-radius: 16px;
   background: var(--fill); box-shadow: none; }
 .ac-sd-subject { display: flex; align-items: center; gap: 16px; min-height: 32px; margin-bottom: 12px; font-size: 22px; }
 .ac-sd-side h3 { margin: 0 0 8px; font-size: 15px; }
-.ac-sd-side > .ac-choice { align-items: center; min-height: 44px; padding-inline-start: 8px; gap: 20px; }
+.ac-sd-side > .ac-choice { align-items: center; min-height: 44px; padding-inline-start: 8px; gap: 16px; }
 .ac-sd-side .ac-tree { flex: 1; align-content: start; margin-top: 8px; }
 .ac-split { display: flex; margin-bottom: 8px; }
 .ac-split button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--outline); color: var(--text); }
-.ac-split button:first-child { border-radius: 20px 0 0 20px; }
-.ac-split button:last-child { margin-inline-start: -1px; border-radius: 0 20px 20px 0; }
+.ac-split button:first-child { border-start-start-radius: 20px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 20px; }
+.ac-split button:last-child { margin-inline-start: -1px; border-start-start-radius: 0; border-start-end-radius: 20px; border-end-end-radius: 20px; border-end-start-radius: 0; }
 .ac-split button[aria-pressed="true"] { background: var(--picked); }
 .ac-split button:disabled { opacity: 1; }
 .ac-sd-manage { align-self: center; padding: 8px; }
@@ -334,7 +336,10 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-filters.bare { min-height: 48px; padding: 0; border: 0; }
 .ac-filter-menu { display: inline-flex; align-items: center; gap: 2px; }
 .ac-sd-box { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; border: 1px solid var(--row-line); border-radius: 8px; background: var(--panel); }
-.ac-sd-box > .ac-picked { position: absolute; z-index: 2; inset: 0 0 auto 56px; min-height: 56px; box-sizing: border-box; padding-inline-start: 0; border-radius: 0 8px 0 0; }
+.ac-sd-box > .ac-picked {
+  position: absolute; z-index: 2; inset-block: 0 auto; inset-inline: 56px 0; min-height: 56px; box-sizing: border-box; padding-inline-start: 0;
+  border-start-start-radius: 0; border-start-end-radius: 8px; border-end-end-radius: 0; border-end-start-radius: 0;
+}
 .ac-sd-box > .ac-wide { flex: 1; min-height: 0; overflow: auto; }
 .ac-sd-box > .ac-foot { border-top: 1px solid var(--line); }
 .ac-sd-table th { height: 56px; color: var(--muted); font-size: 14px; font-weight: 400; }
@@ -345,7 +350,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-help { display: inline-grid; vertical-align: middle; margin-inline-start: 8px; color: var(--muted); cursor: help; }
 .ac-copy-id { display: inline-flex; align-items: center; gap: 8px; }
 .ac-act { display: inline-flex; align-items: center; gap: 2px; }
-/* Its actions scroll with the rest of a row, as the original's, not held at the edge. */
+/* Its actions scroll with the rest of a row, not held at the edge. */
 .ac-sd-table .ac-row-acts { position: static; background: none; }
 @media (max-width: 900px) {
   .ac-sd-side, .ac-sd { height: auto; }

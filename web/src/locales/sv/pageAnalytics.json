@@ -1,5 +1,5 @@
 {
-  "title": "Uppdateringar och analyser",
+  "title": "Uppdateringar och analys",
   "close": "Stäng uppdateringar och analyser",
   "tabs": {
     "updates": "Uppdateringar",
@@ -50,29 +50,14 @@
     "empty": "Inget har ändrats på den här sidan ännu.",
     "viewVersion": "Visa version",
     "commented": "Kommenterade <page>{{page}}</page>",
-    "reply": "Svara",
-    "database": {
-      "self": "Du",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} sidan <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} vyn <icon></icon> <item>{{title}}</item> i <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} egenskapen <icon></icon> <item>{{title}}</item> i <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} samlingen <db>{{database}}</db>",
-      "verbs": {
-        "create": "skapade",
-        "edit": "redigerade",
-        "delete": "raderade",
-        "restore": "återställde",
-        "move": "flyttade"
-      }
-    }
+    "reply": "Svara"
   },
   "period": "Period",
   "ranges": {
     "7": "Senaste 7 dagarna",
     "28": "Senaste 28 dagarna",
     "90": "Senaste 90 dagarna",
-    "365": "All tid"
+    "365": "Sedan början"
   },
   "loading": "Läser in analyser …",
   "empty": {
@@ -81,7 +66,7 @@
   },
   "noRecentViewers": "Inga identifierade tittare under den här perioden.",
   "viewersHidden": "Din organisation visar inte vilka som har tittat; endast visningar räknas.",
-  "memberFallback": "Medlem i arbetsyta",
+  "memberFallback": "Arbetsytemedlem",
   "anonymousSummary_one": "{{count}} anonymt unikt besök ingår utan tittaridentitet.",
   "anonymousSummary_other": "{{count}} anonyma unika besök ingår utan tittaridentiteter.",
   "pageIdentifiedHistory": "Visa din visningshistorik",
@@ -94,14 +79,14 @@
     "on": "Den {{date}}",
     "total_one": "Visningar totalt {{count}}",
     "total_other": "Visningar totalt {{count}}",
-    "unique_one": "Unika vyer {{count}}",
-    "unique_other": "Unika vyer {{count}}"
+    "unique_one": "Unika visningar {{count}}",
+    "unique_other": "Unika visningar {{count}}"
   },
-  "viewers": "Tittare",
+  "viewers": "Besökare",
   "organizationShowsEveryone": "Din organisation visar alla som har tittat",
   "allow": "Tillåt",
   "deny": "Tillåt inte",
   "editors": "Redigerare",
   "createdBy": "Skapad av",
-  "recentEditors": "Redigerades nyligen av"
+  "recentEditors": "Nyligen redigerad av"
 }

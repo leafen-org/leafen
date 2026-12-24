@@ -85,8 +85,9 @@
   background: var(--bg-default);
 }
 
-/* The migration draft's "가져오기" at the window's foot, as the Notion
-   window's (NotionImportPanel): under the body as it scrolls, blue. */
+/* The top pages' "계속" and the migration draft's "가져오기" at the window's
+   foot, as the Notion window's (NotionImportPanel): under the body as it
+   scrolls, blue. */
 .foot {
   position: sticky;
   z-index: 1;
@@ -104,11 +105,11 @@
   display: none;
 }
 
-.foot [data-notion-migration-approve] {
-  background: var(--c-accent-blue);
+.foot :is([data-notion-migration-approve], [data-tool-roots-next]) {
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 
-.foot [data-notion-migration-approve]:disabled {
+.foot :is([data-notion-migration-approve], [data-tool-roots-next]):disabled {
   opacity: 0.4;
 }

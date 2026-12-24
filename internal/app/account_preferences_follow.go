@@ -20,16 +20,10 @@ func noteAccountPreferencesChanged(app core.App, userID string) {
 		return
 	}
 	note := func() {
-		workspacePageListWatches.Range(func(_, watch any) bool {
-			w := watch.(*workspacePageListWatch)
-			w.mu.Lock()
-			for waiter := range w.waiters {
-				if waiter.userID == userID {
-					waiter.account = true
-				}
+		markWaiters(func(waiter *workspacePageListWaiter) {
+			if waiter.userID == userID {
+				waiter.account = true
 			}
-			w.mu.Unlock()
-			return true
 		})
 	}
 	if transaction := app.TxInfo(); transaction != nil {

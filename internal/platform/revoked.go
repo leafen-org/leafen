@@ -77,7 +77,7 @@ func (service *Service) applyRevocations(ctx context.Context) bool {
 			continue
 		}
 		// dropped write: the app is stopped all the same, and its line in the list of apps says why to the administrator
-		_ = service.checks.TellAdministrators(ctx, account.AppAdministratorNotice{Kind: account.AppRevoked,
+		_ = service.checks.TellAdministrators(ctx, account.AppNotice{Kind: account.AppRevoked,
 			Key: actorID(stopped.manifest.ID) + ":" + stopped.digest, Names: stopped.manifest.Name, Target: adminPage(stopped.manifest.Slug)})
 	}
 	return true
@@ -86,10 +86,17 @@ func (service *Service) applyRevocations(ctx context.Context) bool {
 // refusedRevoked refuses a package the trusted catalogs revoke, saying why;
 // false for one they don't.
 func (service *Service) refusedRevoked(response http.ResponseWriter, ctx context.Context, pack Package) bool {
+	refusal := service.revokedRefusal(ctx, pack)
+	if refusal != nil {
+		refuseAs(response, refusal)
+	}
+	return refusal != nil
+}
+
+func (service *Service) revokedRefusal(ctx context.Context, pack Package) *account.AppRefusal {
 	why := service.revocations(ctx).Revoked(pack.SignedBy, pack.Digest)
 	if why == "" {
-		return false
+		return nil
 	}
-	refuse(response, http.StatusForbidden, "app_revoked", "A catalog this server trusts revoked this app: "+why)
-	return true
+	return &account.AppRefusal{Status: http.StatusForbidden, Body: refusalBody("app_revoked", "A catalog this server trusts revoked this app: "+why)}
 }

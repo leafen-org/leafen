@@ -1,8 +1,7 @@
-// A file of words edited where it stands, as Slack's "코드조각 편집": its
-// title and its kind (유형), its words in a fixed face with each line
-// numbered, whether long lines wrap, and 취소 · 변경사항 저장. The words are
-// read whole first; what is saved takes their place in every message the
-// file is on.
+// A file of words edited where it stands, "코드조각 편집": its title and its
+// kind (유형), its words in a fixed face with each line numbered, whether long
+// lines wrap, and 취소 · 변경사항 저장. The words are read whole first; what is
+// saved takes their place in every message the file is on.
 import { useEffect, useState } from "react";
 
 import { acted } from "./act";
@@ -24,7 +23,7 @@ export async function readWords(file: string, alive: () => boolean): Promise<{ w
   for (let from = 0; ; ) {
     const answer = await callMethod("files.info", { file, content: "true", content_from: String(from) });
     if (!answer.ok) return { why: answer.error };
-    const read = answer.file as { content?: string; content_next?: number; filetype?: string; editable?: boolean; size?: number };
+    const read = answer.file;
     if (!read.editable) return { why: (read.size ?? 0) > MOST_WORDS ? "file_too_large" : "not_text" };
     if (read.content === undefined) return { why: "not_text" };
     words += read.content;

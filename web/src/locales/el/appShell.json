@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Δεν ήταν δυνατή η αντιγραφή συνδέσμου",
   "skipToMain": "Μετάβαση στο κύριο περιεχόμενο",
-  "navigationComplete": "Έγινε μετάβαση στο {{destination}}",
+  "navigationComplete": "Έγινε μετάβαση: {{destination}}",
   "route": {
     "trash": "Κάδος",
     "settings": "Ρυθμίσεις",
@@ -18,5 +18,5 @@
     "copy": "Αντιγραφή ID ({{id}})",
     "hide": "Απόκρυψη γραμμής προγραμματιστή"
   },
-  "closeSidebar": "Κλείσιμο πλαϊνής στήλης"
+  "closeSidebar": "Κλείσιμο πλαϊνής γραμμής"
 }

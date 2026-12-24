@@ -1,6 +1,6 @@
-// A conversation with an app one talks with, as Slack's AI apps: each is a
-// thread of its own in the app's direct message, with what the app offers to
-// be asked, what it is at while it thinks, and those had before.
+// A conversation with an app one talks with: each is a thread of its own in the
+// app's direct message, with what the app offers to be asked, what it is at
+// while it thinks, and those had before.
 import { useContext, useEffect, useRef, useState } from "react";
 
 import { callMethod, cursorOf, list } from "../api";
@@ -8,6 +8,7 @@ import { ReadEnd } from "../ReadEnd";
 import { useRead } from "../useRead";
 import { whyWords } from "../FailedLine";
 import { useLive } from "../liveBus";
+import type { AssistantStatusEvent, AssistantThread } from "../assistantWire.generated";
 import type { Words } from "../words";
 import { KitPlaceContext } from "./screen";
 import type { AppInfo } from "./AppHome";
@@ -46,7 +47,7 @@ export function useTalk(app: AppInfo | null, shown: boolean, channel: string, th
 /** The conversations had with an app, the latest first. */
 export function TalkHistory({ t, language, app, onOpen }: { t: Words; language: string; app: AppInfo; onOpen: (ts: string) => void }) {
   // A page at a time, the rest read on as the list ends (ReadEnd).
-  const read = useRead<{ thread_ts: string; title: string; latest_reply: string }>(app.id, async (cursor) => {
+  const read = useRead<AssistantThread>(app.id, async (cursor) => {
     const answer = await callMethod("apps.threads.list", { app_id: app.id, ...(cursor ? { cursor } : {}) });
     return answer.ok ? { items: list(answer, "threads") ?? [], next: cursorOf(answer) } : { why: answer.error };
   });
@@ -89,7 +90,7 @@ export function TalkStatus({ channel, thread, names }: { channel: string; thread
   useLive((event) => {
     if (event.type !== "assistant_status" || event.channel !== channel || event.thread_ts !== thread) return;
     const user = String(event.user);
-    const loading = (event.loading_messages as string[] | undefined) ?? [];
+    const loading = (event.loading_messages as AssistantStatusEvent["loading_messages"] | undefined) ?? [];
     const words = event.status ? (loading.length > 0 ? loading : [`${names[user] ?? ""} ${String(event.status)}`.trim()]) : [];
     setAll((now) => [...now.filter((one) => one.user !== user), ...(words.length > 0 ? [{ user, words, until: Number(event.expires) * 1000 }] : [])]);
   });

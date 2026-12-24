@@ -7,43 +7,43 @@
     "narrowed": "Um filtro limita esta busca a este espaço de trabalho",
     "placeholder": "Buscar em todos os espaços de trabalho…"
   },
-  "quickFind": "Busque no Leafen",
+  "quickFind": "Buscar no Leafen",
   "closeSearch": "Fechar busca",
   "phoneCancel": "Cancelar",
   "sections": {
-    "recentlyViewed": "Visualizado recentemente",
+    "recentlyViewed": "Vistas recentemente",
     "pages": "Páginas",
     "favorites": "Favoritos",
     "results": "Resultados"
   },
   "searchingDetail": "Buscando…",
-  "searchingPageContent": "Buscando no conteúdo da página...",
+  "searchingPageContent": "Buscando no conteúdo das páginas…",
   "indexBacklog": "Algumas alterações recentes ainda estão sendo indexadas e podem não aparecer por enquanto.",
   "noPagesFound": "Nenhuma página encontrada",
   "contentState": {
     "label": "Conteúdo",
-    "active": "Todas as páginas (excluindo as arquivadas)",
-    "archived": "Apenas páginas arquivadas",
-    "all": "Todas as páginas (incluindo arquivadas)",
-    "verified": "Páginas verificadas"
+    "active": "Páginas ativas",
+    "archived": "Só páginas arquivadas",
+    "all": "Páginas ativas e arquivadas",
+    "verified": "Só páginas verificadas"
   },
   "filters": {
     "label": "Filtros de busca",
     "titleOnly": "Somente título",
     "createdBy": "Criado por",
     "teamspace": "Espaço de equipe",
-    "in": "Na página",
+    "in": "Em",
     "date": "Data",
     "sort": "Ordenar",
     "count": "{{label}} · {{count}}",
     "me": "Eu",
-    "searchPeople": "Pesquisar pessoas",
+    "searchPeople": "Buscar pessoas",
     "searchPages": "Buscar páginas",
-    "show": "Mostrar filtros",
+    "show": "Exibir filtros",
     "hide": "Ocultar filtros",
     "add": "Filtrar",
-    "inEmpty": "Na página",
-    "searchTeamspaces": "Pesquisar espaços de equipe",
+    "inEmpty": "Em",
+    "searchTeamspaces": "Buscar espaços de equipe",
     "remove": "Remover",
     "clearChosen": "Limpar",
     "noPages": "Nenhum resultado",
@@ -53,56 +53,56 @@
   },
   "date": {
     "today": "Hoje",
-    "week": "Últimos 7 dias",
-    "month": "Últimos 30 dias",
-    "reset": "Redefinir",
+    "week": "Últ. 7 dias",
+    "month": "Últ. 30 dias",
+    "reset": "Limpar",
     "fields": {
-      "created": "Criado em",
+      "created": "Criação",
       "edited": "Última edição"
     }
   },
   "sort": {
-    "best": "Melhores correspondências",
-    "edited_desc": "Última edição: Mais recente primeiro",
-    "edited_asc": "Última edição: Mais antigo primeiro",
-    "created_desc": "Criado: Mais recente primeiro",
-    "created_asc": "Criado: Mais antigo primeiro"
+    "best": "Mais relevantes",
+    "edited_desc": "Última edição: mais recentes primeiro",
+    "edited_asc": "Última edição: mais antigas primeiro",
+    "created_desc": "Criação: mais recentes primeiro",
+    "created_asc": "Criação: mais antigas primeiro"
   },
   "databaseBadge": "Base de dados",
   "templateBadge": "Modelo",
   "currentPage": "Página atual",
   "resultsHead": "Resultados da busca",
-  "resultsCount": "Resultados da busca ({{count}})",
-  "resultsCountMore": "Resultados da busca ({{count}}+)",
-  "editedAt": "Editado: {{time}}",
+  "resultsCount": "Resultados ({{count}})",
+  "resultsCountMore": "Resultados ({{count}}+)",
+  "editedAt": "Editada {{time}}",
   "editedTime": {
-    "now": "agora há pouco",
-    "minutes": "{{minutes}}min atrás",
-    "hours": "{{hours}}h atrás",
-    "days": "{{days}}d atrás"
+    "now": "agora",
+    "minutes": "há {{minutes}} min",
+    "hours": "há {{hours}} h",
+    "days": "há {{days}} d"
   },
   "highlights": {
     "label": "Destaques",
-    "show": "Mostrar painel de destaque",
-    "hide": "Ocultar painel de destaque",
+    "show": "Exibir painel de destaques",
+    "hide": "Ocultar painel de destaques",
     "copyLink": "Copiar link",
     "copiedLink": "Link copiado",
     "open": "Abrir"
   },
   "footer": {
     "openInNewTab": "Abrir em nova guia",
-    "commandSearch": "Pesquisa por Atalho",
-    "commandSearchEdit": "Clique para editar o atalho",
+    "commandSearch": "Busca de comandos",
+    "commandSearchEdit": "Clique para editar o atalho de teclado",
     "commandSearchTipHeader": "Use a busca em qualquer lugar",
     "commandSearchTip": "Busque a qualquer momento, mesmo com o Leafen minimizado: pressione {{shortcut}} ou clique em <icon></icon> na barra de menus."
   },
   "settings": {
     "label": "Configurações de busca",
-    "keepFilters": "Manter filtros em todas as sessões"
+    "keepFilters": "Manter filtros entre sessões"
   },
   "noResults": {
     "title": "Nenhum resultado",
-    "inTrash": "Páginas excluídas podem ter o que você procura.",
+    "inTrash": "Páginas excluídas podem ter o que você procura",
     "searchTrash": "Buscar páginas excluídas"
   },
   "visits": {
@@ -110,7 +110,7 @@
     "yesterday": "Ontem",
     "week": "Últimos 7 dias",
     "month": "Últimos 30 dias",
-    "older": "Mais antigas"
+    "older": "Anteriores"
   },
   "preview": {
     "equation": "Equação",
@@ -120,7 +120,7 @@
     "audio": "Áudio",
     "video": "Vídeo",
     "bookmark": "Marcador",
-    "embed": "Integrar",
+    "embed": "Incorporação",
     "table": "Tabela",
     "database": "Base de dados",
     "databasePage": "Base de dados"

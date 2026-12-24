@@ -70,6 +70,9 @@ type authSessionTokenState struct {
 	ExpiresAt int64 `db:"expires_at"`
 	// Method is how the sign-in was made (account_link_sign_in.go).
 	Method string `db:"sign_in_method"`
+	// RequestID names what made it: the sign-in it comes from, for one on its
+	// way from the server's earlier address (address_handoff_arrives.go).
+	RequestID string `db:"request_id"`
 }
 
 // taken says whether the request's token still signs in at now.
@@ -90,7 +93,7 @@ func (state authSessionTokenState) previous() bool {
 const authSessionTokenColumnsSQL = `[[session]].[[token_generation]], [[session]].[[token_issued_generation]],
 	[[session]].[[token_previous_until]], [[session]].[[token_previous_uses]],
 	COALESCE([[session]].[[rotated_at]], [[session]].[[created_at]]) AS [[renewed_at]], [[session]].[[expires_at]],
-	[[session]].[[sign_in_method]]`
+	[[session]].[[sign_in_method]], [[session]].[[request_id]]`
 
 // tokenGenerationOf is the generation a session token's claims name, 0 for
 // none.

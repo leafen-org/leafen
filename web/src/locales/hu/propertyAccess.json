@@ -11,10 +11,10 @@
   "defaultDescription": "Minden személyre, ügynökre és kapcsolatra érvényes",
   "exceptionsTitle": "Kivételek",
   "exceptionsDescription": "Egyes személyeknél az alapértelmezettől eltérő hozzáférés beállítása",
-  "fullAccessEveryone": "Mindenki teljes hozzáféréssel",
+  "fullAccessEveryone": "Mindenki, akinek teljes hozzáférése van",
   "fullAccess": "Teljes hozzáférés",
   "fullAccessTip": "Ez a tulajdonság az adatbázist követi: a teljes hozzáférés ott itt is teljes hozzáférést jelent",
-  "fullAccessStays": "Az adatbázishoz való teljes hozzáférés miatt {{who}} számára ez a tulajdonság látható és szerkeszthető marad. Ha el szeretné rejteni, csökkentse ezt a hozzáférést az adatbázis megosztásában.",
+  "fullAccessStays": "Az adatbázishoz való teljes hozzáférés miatt {{who}} számára ez a tulajdonság látható és szerkeszthető marad. Ha el szeretnéd rejteni, csökkentsd ezt a hozzáférést az adatbázis megosztásában.",
   "holderWorkspace": "A munkaterület összes tagja",
   "holderTeamspaceMembers": "Csapattér tagjai",
   "holderTeamspaceOwners": "Csapattér tulajdonosai",
@@ -31,8 +31,8 @@
   "saved": "A(z) {{name}} hozzáférési szabályai mentve",
   "saveFailed": "Nem sikerült menteni a szabályokat",
   "loadFailed": "Nem sikerült betölteni a szabályokat",
-  "discardTitle": "Elveti a módosításokat?",
-  "discardBody": "A szabály módosításai még nincsenek mentve. Ha most bezárja, elvesznek.",
+  "discardTitle": "Elveted a módosításokat?",
+  "discardBody": "A szabály módosításai még nincsenek mentve. Ha most bezárod, elvesznek.",
   "discard": "Módosítások elvetése",
   "keepEditing": "Szerkesztés folytatása",
   "previewAs": "Előnézet mint",
@@ -86,5 +86,7 @@
     "nonePersonPropertyDescription": "A tulajdonság értékei nem láthatók"
   },
   "principalsLoadFailed": "Nem sikerült betölteni a csoportokat és az alkalmazásokat",
-  "previewFailed": "Nem sikerült betölteni az előnézetet."
+  "previewFailed": "Nem sikerült betölteni az előnézetet.",
+  "holdersNamedMore_one": "{{names}} és {{count}} további",
+  "holdersNamedMore_other": "{{names}} és {{count}} további"
 }

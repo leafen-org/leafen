@@ -1,6 +1,5 @@
-// The window that adds a step or changes one, as Slack's: on the left what
-// there is to look through, on the right the steps of it; then what the
-// step chosen is told.
+// The window that adds a step or changes one: on the left what there is to look
+// through, on the right the steps of it; then what the step chosen is told.
 import { useState } from "react";
 
 import { Confirm, Over } from "../Confirm";
@@ -9,12 +8,13 @@ import type { Word, Words } from "../words";
 import { useKnown } from "./context";
 import { StepField } from "./fields";
 import { BranchField } from "./Branches";
-import { appCategories } from "./appSteps";
+import { appCategories, appKind } from "./appSteps";
 import { FormImport } from "./FormImport";
 import { called, CATEGORIES, filled, kindOf, missingIn, newID, type Step, type Value } from "./model";
 import { RequiredHere, useRequired } from "./required";
 import { answersMessage } from "./starters";
 import { Values } from "./Variables";
+import { listed } from "../namesSaid";
 
 const ICONS: Record<string, typeof I.Thread> = {
   lists: I.ListTable, messages: I.Thread, people: I.Person, forms: I.Checklist, utilities: I.Gear, channels: I.Hash, canvases: I.Canvas, sheets: I.ListTable,
@@ -22,14 +22,19 @@ const ICONS: Record<string, typeof I.Thread> = {
 /** A step's mark: its category's. */
 export const stepIcon = (type: string) => ICONS[kindOf(type)?.category ?? ""] ?? I.Workflow;
 
-// The steps Slack's window offers first, "빠른 단계".
+// The steps the window offers first, "빠른 단계".
 const QUICK = ["repeat", "send_channel", "form", "branch", "send_user"];
+// The kinds of value a repeat goes through, and the steps that give one.
+const COLLECTIONS = new Set(["items", "users", "channels", "texts", "files", "values"]);
+const GATHERS = ["collect", "list_find", "channel_info"];
 // The steps that write a message: after a form, theirs starts with its answers.
 const WRITES = new Set(["send_channel", "send_user", "reply", "send_ephemeral"]);
 
 /** A step just added, as it begins: a message after a form with the form's answers in it. */
 export function begun(t: Words, type: string, form?: Step): Step {
-  if (type === "branch") return { id: newID("s"), type, branches: [{ id: newID("b"), conditions: [], steps: [] }] };
+  if (type === "branch") return { id: newID("s"), type, branches: [{ id: newID("b"), color: "none", conditions: [], steps: [] }] };
+  // A minute, until another is written.
+  if (type === "delay") return { id: newID("s"), type, inputs: { seconds: "60" } };
   if (type === "repeat") return { id: newID("s"), type, inputs: {}, steps: [] };
   const message = WRITES.has(type) && form ? answersMessage(t, form) : undefined;
   return { id: newID("s"), type, inputs: message ? { message } : {} };
@@ -53,14 +58,14 @@ export function StepDialog(props: {
   const [step, setStep] = useState<Step | null>(first);
   const [place, setPlace] = useState("");
   const [find, setFind] = useState("");
-  // Closing what was changed asks first, as Slack's window does.
+  // Closing what was changed asks first.
   const [leaving, setLeaving] = useState(false);
-  // A new form: built here, or from another step's fields (Slack's two tabs).
+  // A new form: built here, or from another step's fields (two tabs).
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState("");
   const tabs = step?.type === "form" && !props.step && !imported;
   // Changed by what it says (altered, below): a step only opened, or written in and put back as it was,
-  // closes without asking, as Slack's.
+  // closes without asking.
   const close = () => (altered || (first !== null && step?.type !== first.type) ? setLeaving(true) : props.onClose());
   const wanted = find.trim().toLowerCase();
   const kind = step && kindOf(step.type);
@@ -72,13 +77,13 @@ export function StepDialog(props: {
     .filter((category) => category.kinds.length > 0);
   const pick = (type: string) => setStep(begun(t, type, props.form));
   // Changed by what it says, not by a field that only began empty (a message box does); a new form's
-  // button is open from the start, as Slack's.
+  // button is open from the start.
   const said = (one: Step | null) => one && JSON.stringify(Object.fromEntries(Object.entries(one.inputs ?? {}).filter(([, value]) => filled(value))));
   const altered = step !== null && said(step) !== said(first ?? begun(t, step.type, props.form));
   const need = useRequired(step?.type ?? "", step ? missingIn(step) : [], Boolean(props.step), { changed: altered, open: step?.type === "form" && !props.step });
   const row = (one: { type: string; word: Word; label?: string; about?: Word; note?: string }, Icon: typeof I.Thread) => (
     <button key={one.type} type="button" onClick={() => pick(one.type)}>
-      <span className="m-wf-mark"><Icon size={18} /></span>
+      <StepMark type={one.type} Icon={Icon} />
       <span><strong>{called(t, one)}</strong>{(one.note || one.about) && <small>{one.note || t(one.about!)}</small>}</span>
       <I.Plus size={14} />
     </button>
@@ -104,6 +109,12 @@ export function StepDialog(props: {
             <>
               <div className="m-wf-step-body" onFocus={need.touch}>
                 {(kind.note || (kind.about && step.type !== "form")) && <p className="m-dim">{kind.note || t(kind.about!)}</p>}
+                {step.type === "repeat" && !props.values.some((one) => COLLECTIONS.has(one.type)) && (
+                  <div className="m-wf-kinds m-wf-collections">
+                    <p>{t("wfRepeatNeeds")}</p>
+                    {GATHERS.map((type) => row({ ...kindOf(type)!, type }, stepIcon(type)))}
+                  </div>
+                )}
                 {step.type === "branch" ? (
                   <BranchField step={step} onChange={setStep} />
                 ) : (
@@ -159,8 +170,28 @@ export function StepDialog(props: {
   );
 }
 
+/** A step's mark: its app's picture — or an app's sign —, else its kind's. */
+export function StepMark({ type, Icon }: { type: string; Icon: typeof I.Thread }) {
+  const app = appKind(type), Sign = app ? I.Apps : Icon;
+  return app?.image ? <img className="m-wf-mark m-wf-app-mark" src={app.image} alt="" aria-hidden="true" /> : <span className="m-wf-mark"><Sign size={18} /></span>;
+}
+
 // What is told of a step without what it says nothing of.
 const clean = (inputs: Record<string, unknown>) => Object.fromEntries(Object.entries(inputs).filter(([, value]) => value !== undefined));
+
+/** The words of the message a step sends, its values by their names; "" for one that sends none. */
+export function messageSaid(step: Step, labels: Map<string, string>): string {
+  if (!WRITES.has(step.type)) return "";
+  const words = (node: unknown): string => {
+    if (Array.isArray(node)) return node.map(words).join("");
+    if (!node || typeof node !== "object") return "";
+    const one = node as { type?: string; text?: string; name?: string; label?: string; elements?: unknown };
+    if (one.type === "variable") return `{} ${labels.get(one.name ?? "") ?? one.label ?? ""}`;
+    if (one.type === "text") return one.text ?? "";
+    return words(one.elements) + (one.type === "rich_text_section" ? "\n" : "");
+  };
+  return words(step.inputs?.message).trim().replace(/\{\{([^}]+)\}\}/g, (_, name: string) => `{} ${labels.get(name) ?? ""}`);
+}
 
 /** What a step says of itself under its name in the builder: the words of
  * its first input that has any. */
@@ -169,8 +200,8 @@ export function stepSays(step: Step, named: (value: string) => string): string {
   if (step.type === "sheet_add_row") return [step.inputs?.name, step.inputs?.sheet].filter((one) => typeof one === "string" && one).join(" · ");
   for (const field of kindOf(step.type)?.fields ?? []) {
     const value = step.inputs?.[field.name];
-    if (field.kind === "questions" && Array.isArray(value)) return (value as { label: string }[]).map((one) => one.label).join(", ");
-    if (Array.isArray(value) && value.every((one) => typeof one === "string") && value.length) return value.map((one) => named(String(one))).join(", ");
+    if (field.kind === "questions" && Array.isArray(value)) return listed((value as { label: string }[]).map((one) => one.label));
+    if (Array.isArray(value) && value.every((one) => typeof one === "string") && value.length) return listed(value.map((one) => named(String(one))));
     if (typeof value === "string" && value && field.kind !== "choice" && field.kind !== "switch" && field.kind !== "wait") return named(value);
   }
   return "";

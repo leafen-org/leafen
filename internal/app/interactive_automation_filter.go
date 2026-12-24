@@ -132,7 +132,9 @@ func prepareInteractiveAutomationFilterTurn(app core.App, auth pageAuthorization
 // Confirmations and native copies have their interactive owners outside it.
 // A button's webhook ends its phase (webhookEndsTurn): the steps after it
 // wait for its first try, so a webhook that doesn't go through stops the run
-// there (interactiveAutomationFailedWebhook).
+// there (interactiveAutomationFailedWebhook). A step that relates to a page an
+// earlier one adds to another page begins a turn of its own: that page is
+// written after the turn that adds it.
 func planInteractiveAutomationActionTurn(app core.App, auth pageAuthorization, source interactiveAutomationSource,
 	document interactiveAutomationDocument, executionID string, reference time.Time,
 	progress interactiveAutomationProgress, webhookEndsTurn bool) (interactiveAutomationPlan, []interactiveAutomationAction, error) {
@@ -166,7 +168,13 @@ func planInteractiveAutomationActionTurn(app core.App, auth pageAuthorization, s
 	}
 	phase := document
 	phase.Actions = actions
+	// Planning a step adds to what the run keeps for those after it.
+	begun := progress.kept()
 	plan, err := planInteractiveAutomationActions(app, auth, source, phase, executionID, reference, progress)
+	if err == nil && plan.awaited > 1 {
+		phase.Actions, end = actions[:plan.awaited-1], begin+plan.awaited-1
+		plan, err = planInteractiveAutomationActions(app, auth, source, phase, executionID, reference, begun)
+	}
 	if err != nil {
 		return interactiveAutomationPlan{}, nil, err
 	}

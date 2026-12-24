@@ -1,11 +1,11 @@
-// The console's shared drives, as the original's page: on the left the units
-// whose drives are shown — all, or one or several picked in the tree —, on
-// the right its title, the filters and the table (SharedDrivesTable.tsx); and
-// for each drive what is done with it — its members and settings, moved to
-// another unit, deleted with what it holds, what was deleted in it brought
-// back —, or, deleted, brought back within 25 days. Several picked are moved
-// or deleted at once.
+// The console's page of shared drives: on the left the units whose drives are
+// shown — all, or one or several picked in the tree —, on the right its title,
+// the filters and the table (SharedDrivesTable.tsx); and for each drive what is
+// done with it — its members and settings, moved to another unit, deleted with
+// what it holds, what was deleted in it brought back —, or, deleted, brought
+// back within 25 days. Several picked are moved or deleted at once.
 import { useState } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { api } from "../api";
 import { Dialog } from "../dialogs/Dialog";
 import { Members } from "../drives/Members";
@@ -21,6 +21,7 @@ import { ConsoleLink, Crumbs, UnitTree } from "./parts";
 import { RestoreDialog } from "./RestoreDialog";
 import { SharedDrivesTable } from "./SharedDrivesTable";
 import { bareId, failed as saying, saidEach, unitName, type ScreenProps } from "./useAdmin";
+import { listed } from "../i18n/joined";
 
 type Doing = { drives: AdminDrive[]; what: "move" | "restore" | "delete" };
 
@@ -70,16 +71,16 @@ export function SharedDrivesAdmin({ data, reload, notify }: ScreenProps) {
     "separator",
     // One deleted still holds its unit, where it comes back to, until its days are up.
     { label: t("admin.drive.move"), onSelect: () => setDoing({ drives: [drive], what: "move" }) },
-    { label: t("admin.delete"), disabled: true },
     { label: t("admin.restore"), onSelect: () => void adminApi.restoreDrive(drive.id).then(done(t("admin.drive.restored")), failed) },
+    { label: t("admin.delete"), disabled: true },
   ] : [
     { label: t("drives.manageMembers"), onSelect: () => manage(drive, "main") },
     { label: t("admin.drive.settings"), onSelect: () => manage(drive, "settings") },
     "separator",
     { label: t("admin.drive.move"), onSelect: () => setDoing({ drives: [drive], what: "move" }) },
-    { label: t("admin.delete"), onSelect: () => setDoing({ drives: [drive], what: "delete" }) },
     // What was deleted in it, brought back from a span of days.
     { label: t("admin.restore"), onSelect: () => setDoing({ drives: [drive], what: "restore" }) },
+    { label: t("admin.delete"), onSelect: () => setDoing({ drives: [drive], what: "delete" }) },
   ];
   const one = doing?.drives.length === 1 ? doing.drives[0] : null;
   return (
@@ -107,14 +108,14 @@ export function SharedDrivesAdmin({ data, reload, notify }: ScreenProps) {
         <section className="ac-sd">
           <h1>{t("admin.sharedDrives")}</h1>
           <p className="ac-sd-showing">
-            {shownUnits.length ? t("admin.drive.showingUnit", { unit: shownUnits.map((unit) => unitName(data, unit)).join(", ") }) : t("admin.drive.showingAll")}
+            {shownUnits.length ? t("admin.drive.showingUnit", { unit: listed(shownUnits.map((unit) => unitName(data, unit))) }) : t("admin.drive.showingAll")}
           </p>
           <Filters menu on={on} change={setOn} notify={notify} filters={[
             { id: "name", label: "admin.drive.name", kind: "text" },
             { id: "status", label: "admin.drive.status", kind: "choice", options: [{ value: "ACTIVE", label: t("admin.drive.active") }, { value: "DELETED", label: t("admin.drive.deleted") }] },
           ]} />
           <SharedDrivesTable data={data} drives={drives} picked={picked} pick={setPicked} notify={notify}
-            act={(drive, at) => setMenu({ drive, end: at.right, y: at.bottom })} bar={chosenDrives.length > 0 && (
+            act={(drive, at) => setMenu({ drive, end: endOf(at), y: at.bottom })} bar={chosenDrives.length > 0 && (
               // Over the column names while drives are picked, so nothing under the pointer moves.
               <div className="ac-picked">
                 <span>{t("admin.drive.picked", { count: chosenDrives.length })}</span>
@@ -153,7 +154,7 @@ function DeleteDrives({ drives, close, remove }: { drives: AdminDrive[]; close: 
         <button className="text-button danger" onClick={remove}>{t("admin.delete")}</button>
       </>
     }>
-      <p>{drives.length === 1 ? t("admin.drive.confirm", { name: drives[0].name, count: items }) : t("admin.drive.confirmSeveral", { drives: drives.length, count: items })}</p>
+      <p>{drives.length === 1 ? t("admin.drive.confirm", { name: drives[0].name, count: items }) : t("admin.drive.confirmThese", { drives: t("admin.drive.drives", { count: drives.length }), items: t("admin.drive.itemsHeld", { count: items }) })}</p>
     </Dialog>
   );
 }

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-links",
+  "methods": [
+    { "goName": "linksCards", "tsName": "cards", "name": "links.cards", "answer": "LinksCardsAnswer" },
+    { "goName": "linksReach", "tsName": "reach", "name": "links.reach", "answer": "LinksReachAnswer" },
+    { "goName": "linksShare", "tsName": "share", "name": "links.share", "answer": "LinksShareAnswer" },
+    { "goName": "linksRequestsDecide", "tsName": "requestsDecide", "name": "links.requests.decide", "answer": "LinksRequestsDecideAnswer" }
+  ],
+  "events": [
+    { "goName": "linkAccessGiven", "type": "link_access_given", "record": "LinkAccessGivenEvent" }
+  ],
+  "records": [
+    {
+      "goName": "linkCardWire",
+      "tsName": "ServiceCard",
+      "about": "A link's card, for one reader, of a thing of one of the server's\nservices — a page, a database, a drive's file or folder —, as its service\nlets them see it: what it is where they can open it (its fields that\ndescribe it written then, \"\" and false too), that they can't where they\ncan't, that it was deleted where it was. The messenger's own, for its\nscreens. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "CanOpen", "jsonName": "can_open", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanShare", "jsonName": "can_share", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether the reader may give others access to it, up to their own role." },
+        { "goName": "Gone", "jsonName": "gone", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Icon", "jsonName": "icon", "goType": "*string", "tsType": "string", "optional": true, "about": "An emoji, or an address on this server the reader's own sign-in opens." },
+        { "goName": "ID", "jsonName": "id", "goType": "*string", "tsType": "string", "optional": true, "about": "Its service's own ID for it." },
+        { "goName": "Kind", "jsonName": "kind", "goType": "*string", "tsType": "string", "optional": true, "about": "What it is in its service's words: page, database, file, folder, shared_drive." },
+        { "goName": "MimeType", "jsonName": "mimetype", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Modified", "jsonName": "modified", "goType": "int64", "tsType": "number", "optional": true, "about": "When it last changed, in Unix seconds, where its service says." },
+        { "goName": "Owner", "jsonName": "owner", "goType": "*string", "tsType": "string", "optional": true, "about": "Its owner's name." },
+        { "goName": "Role", "jsonName": "role", "goType": "*string", "tsType": "string", "optional": true, "about": "What the reader may do with it: reader, commenter, writer…" },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "about": "The service holding it: pages, drive." },
+        { "goName": "Thumbnail", "jsonName": "thumbnail", "goType": "*string", "tsType": "string", "optional": true, "about": "An address on this server the reader's own sign-in opens." },
+        { "goName": "Title", "jsonName": "title", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string", "about": "The link as it was asked about." }
+      ]
+    },
+    {
+      "goName": "linksCardsAnswer",
+      "tsName": "LinksCardsAnswer",
+      "about": "The cards of the links asked about, for the reader: one for each that\nnames a thing of the server's, in their order.",
+      "fields": [
+        { "goName": "Cards", "jsonName": "cards", "goType": "[]linkCardWire", "tsType": "ServiceCard[]" }
+      ]
+    },
+    {
+      "goName": "linksReachAnswer",
+      "tsName": "LinksReachAnswer",
+      "about": "Who of a conversation's people can't open what a link put in it names,\nand the reader's own card of it: whether they may give them access, and\nas what.",
+      "fields": [
+        { "goName": "Cant", "jsonName": "cant", "goType": "[]string", "tsType": "string[]", "about": "Their user IDs, the reader aside." },
+        { "goName": "Card", "jsonName": "card", "goType": "linkCardWire", "tsType": "ServiceCard" }
+      ]
+    },
+    {
+      "goName": "linkRefusalWire",
+      "tsName": "LinkRefusal",
+      "about": "Why the holding service gave someone no access. Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" },
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "linksShareAnswer",
+      "tsName": "LinksShareAnswer",
+      "about": "Whom the reader gave access to what a link names, and whom the holding\nservice's rules kept from it, each with why, by their user IDs.",
+      "fields": [
+        { "goName": "Given", "jsonName": "given", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Refused", "jsonName": "refused", "goType": "map[string]linkRefusalWire", "tsType": "Record<string, LinkRefusal>" }
+      ]
+    },
+    {
+      "goName": "linksRequestsDecideAnswer",
+      "tsName": "LinksRequestsDecideAnswer",
+      "about": "A request for access, told in a conversation, answered as the reader\npressed its button: where it was told.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "linkAccessGivenEventWire",
+      "tsName": "LinkAccessGivenEvent",
+      "about": "The live line's word, to those given access to what a link names, that\nthey have it: their screens read its card again.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"link_access_given\"" },
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

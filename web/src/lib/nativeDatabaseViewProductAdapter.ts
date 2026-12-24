@@ -11,20 +11,14 @@ import { newId } from "@/lib/ids";
 import { viewTakenAfter } from "@/lib/viewTakenAfter";
 import { persistGraphOperationRuns, saveShownAtOnce } from "@/lib/nativeGraphAuthority";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
-import { databaseBlockMembers, databaseBlockTabs, databaseLinksSource, databasesNamedBy, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
+import { databaseBlockMembers, databaseBlockTabs, databaseLinksSource, databasesNamedBy, databaseTakesViewOf, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import { withDatabaseTitleFollowed } from "@/lib/databaseTitleShown";
 import { typeDatabaseName, typeSourceName } from "@/lib/pageNames";
 import { createNativeDataSourceManager, type NativeDataSourceManager } from "@/lib/nativeDataSourceManager";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
-import {
-  dashboardLayoutOf,
-  isDashboardWidget,
-  placeDashboardWidget,
-  removeDashboardWidget,
-  withDashboardLayout,
-  type DashboardLayout,
-  type DashboardPlacement,
-} from "@/lib/dashboardLayout";
+import { dashboardLayoutOf, isDashboardWidget, placeDashboardWidget, removeDashboardWidget, withDashboardLayout,
+  type DashboardLayout, type DashboardPlacement } from "@/lib/dashboardLayout";
+import type { DatabaseBesidePlacing } from "@/lib/databasePlacedBeside";
 import type { Session } from "@/types";
 import type { DatabaseStarterBand } from "@/lib/databaseStarterBand";
 import type { TextSpan } from "@/lib/types";
@@ -34,7 +28,7 @@ import { newViewTitleConfig } from "@/lib/databaseTitleSetting";
 
 export type DataSourceIcon = Required<Pick<GraphDataSource, "icon" | "iconType">>;
 
-export type NativeDatabaseViewProductAdapter = {
+export type NativeDatabaseViewProductAdapter = Partial<DatabaseBesidePlacing> & {
   /**
    * Names the database: with its formatting, or with none given the name
    * keeps what it has while it stays the same words; answers once it is saved.
@@ -126,7 +120,7 @@ type AdapterOptions = {
   workspaceId?: string | null;
 };
 
-// A new form is "양식 작성기"; the others' is the name a view never named goes by (untitledViewName).
+// A new form is "폼 빌더"; the others' is the name a view never named goes by (untitledViewName).
 function viewName(type: GraphViewType) {
   return type === "form" ? i18next.t("databaseView:newFormName") : i18next.t(`databaseView:untitledViewNames.${type}`, { defaultValue: i18next.t(`databaseView:viewTypes.${type}`) });
 }
@@ -417,7 +411,10 @@ export function createNativeDatabaseViewProductAdapter({
     setStarterBand: (block, band) => setBlockFlag(block, "starterBand", band ?? false),
     setWikiHome,
     dataSources,
-    async createView(block, source, type, isCurrent, from, config, shown) {
+    async createView(block, shownSource, type, isCurrent, shownFrom, config, shown) {
+      // A database that takes no more views of another's source makes its new one of its own (databaseTakesViewOf).
+      const taken = databaseTakesViewOf(block, shownSource.id), from = taken ? shownFrom : undefined;
+      const source = taken ? shownSource : graph.dataSources.find(({ id }) => id === databaseBlockMembers(block).own[0]) ?? shownSource;
       // A view of a linked source belongs to the database showing it and leaves
       // the original alone; forms stay in the original database.
       const linkedSource = databaseLinksSource(block, source.id);
@@ -431,7 +428,7 @@ export function createNativeDatabaseViewProductAdapter({
         .sort(compareGraphOrder);
       const parts = newViewParts(source.id, type, { from, siblings: siblings.filter((view) => view.dataSourceId === source.id) });
       // A new view has no name of its own, so each reader sees its layout's
-      // name in their own language; a form is "양식 작성기".
+      // name in their own language; a form is "폼 빌더".
       const view: GraphView = {
         id: newId(), dataSourceId: source.id,
         ...(containerId ? { containerId } : {}),
@@ -504,7 +501,7 @@ export function createNativeDatabaseViewProductAdapter({
       const index = layout[rowIndex].widgets.findIndex(({ id }) => id === widget.id);
       const copy: GraphView = {
         ...widgetOwner(block, widget.dataSourceId), type: widget.type,
-        name: i18next.t("databaseView:copyName", { name: widget.name || viewName(widget.type) }), config: structuredClone(widget.config),
+        name: i18next.t("databaseView:copyName", { name: widget.name || viewName(widget.type), copied: true }), config: structuredClone(widget.config),
       };
       const beside = layout[rowIndex].widgets.length < 4;
       return addWidget(dashboard, copy, beside

@@ -3,12 +3,13 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The server's commercial license for its administrators: Server admin
@@ -149,9 +150,9 @@ func commercialLicenseReason(state string, terms commercialLicenseTerms) string 
 // members then.
 func commercialLicenseSeatsNote(members, seats int) string {
 	if members > seats {
-		return fmt.Sprintf("%d members now, %d seats in the license: the next renewal is for %d seats. Nothing is limited meanwhile.", members, seats, members)
+		return countwords.Sprintf("%d members now, %d seats in the license: the next renewal is for %d seats. Nothing is limited meanwhile.", members, seats, members)
 	}
-	return fmt.Sprintf("%d members now, within the license's %d seats.", members, seats)
+	return countwords.Sprintf("%d members now, within the license's %d seats.", members, seats)
 }
 
 func registerCommercialLicenseRoutes(event *core.ServeEvent) {

@@ -1,10 +1,9 @@
-// Insert › Image › By URL, as the original's window: an image's address
-// pasted, the picture read from it shown in the field's place — or, where
-// there is none to read, the original's words under the field —, then put in
-// the file. Most sites give no other page leave to read their pictures, so
-// the server reads it for the person, as it reads one copied to the
-// clipboard: public addresses alone, a picture alone, no SVG
-// (internal/app/outside_image_route.go).
+// The window of Insert › Image › By URL: an image's address pasted, the picture
+// read from it shown in the field's place — or, where there is none to read,
+// words saying so under the field —, then put in the file. Most sites give no
+// other page leave to read their pictures, so the server reads it for the
+// person, as it reads one copied to the clipboard: public addresses alone, a
+// picture alone, no SVG (internal/app/outside_image_route.go).
 import { useEffect, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { API_ROOT, fetchSignedIn } from "@leafen/shared-web/signedInRequests";

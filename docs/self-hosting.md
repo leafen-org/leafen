@@ -73,7 +73,7 @@ computer has it.
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
-(version `0.10.2-dev`), which does none of these by itself:
+(version `0.10.3-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -436,8 +436,13 @@ workspace. A person with no email joins by an invitation by name
 instead.
 
 With email delivery set up, "Forgot your password?" on the login screen mails
-a single-use reset link. A server that sends no mail says so there and asks
-the person to turn to an administrator, whose **Reset password** on their row
+a single-use reset link, and **Send again** another: one a minute at most to an
+address, and no more than 3 whose links still work, whoever asks. The screen
+answers every address alike, so it doesn't tell whoever asks that a mail
+couldn't be sent: Server admin → **Email
+delivery** does, under **Mail that wasn’t sent**, with when and what to check,
+until the mail server takes a mail again. A server that sends no mail says so
+there and asks the person to turn to an administrator, whose **Reset password** on their row
 ends their logins and AI connections, makes their password stop working and
 gives a new link to choose one, as for a new account. **Turn off 2-step
 verification** on the same row, for an account with an authenticator, takes
@@ -462,7 +467,9 @@ Settings that shows it to the administrator alone.
 
 An administrator who forgot their own password, or a server's only
 administrator, resets it on the server's machine. Whoever can run Leafen on the
-data folder can read all of it anyway, so the command trusts them:
+data folder can read all of it anyway, so the command trusts them. It is also
+the way back for an owner who came in only by a company's single sign-on that
+is gone or no longer answers:
 
 ```sh
 ./dist/leafen --dir=./data account reset-password --email=you@example.com
@@ -532,6 +539,19 @@ administrator. It works while the server runs. Server admin and the API have
 no such way. The server audit log keeps it, as it keeps every handover and
 every administrator made or removed.
 
+The owner also transfers a messenger workspace whose primary owner has left or
+can't log in, which nobody in the workspace can do: Server admin → Apps →
+**Workspace owners** on the messenger's row, then the workspace, one of its
+active full members, and a confirmation that it's you. The list shows names and
+roles, and nothing of what is in the workspace. The new primary owner can export
+the workspace's direct messages and private channels, so you can't choose
+yourself while it has another active full member; when it has none, you can.
+The former primary owner, the new one and the workspace's admins hear of it in a
+message from Leafen, and both the workspace's audit log and the server's keep it. The API
+does the same with `GET /admin/services/messenger/workspaces`, its
+`/<id>/heirs` and `PUT /<id>/owner` (`newOwnerId`), for the server's owner alone;
+an agent's request always asks the owner first.
+
 ## What administrators see
 
 A server's administrators run the server — its accounts and sign-in,
@@ -574,12 +594,15 @@ A service that is off is as on a server without it:
 
 - its pages, its API, its WebDAV folder and its agents' and MCP tools answer
   as if it weren't there (`404`, and no tool), and its links in pages and
-  messages read as plain links;
+  messages read as plain links; whoever opens one in a browser, a link shared
+  with people outside included, is told that the service is off on this server
+  and that nothing in it was deleted;
 - it leaves the start screen and the desktop app, and what leads to it
   elsewhere goes too: the drive's file picker and Obsidian import with the
-  drive off, the office's editors with the office off — a page's Word, Excel
-  and PowerPoint files then open in the pages' own preview and its Hangul
-  files download;
+  drive off, the office's editors with the office off — Word, Excel and
+  PowerPoint files on pages, in the drive (a link shared with people outside
+  included) and in the messenger then open to read in the pages' own preview,
+  and Hangul files download;
 - nothing of it runs: the server doesn't open its data file, start its work
   or read its editors' and fonts' files, so it takes none of the server's
   memory.
@@ -588,7 +611,7 @@ Its data stays as it is: its file and its files' bytes stay in the data
 folder and go in every backup, restore, replica and move, and turning it on
 again brings back everything it kept. What happens to accounts meanwhile — a
 new name or address, an account deleted — the service is told in order the
-next time it runs. Server admin → Backup → Restore lists only the services
+next time it runs. Server admin → Restore and move lists only the services
 that are on for a restore of one service's data alone; a whole-server restore
 brings every service's data back.
 
@@ -604,9 +627,14 @@ While it is set, the services it leaves out say **Turned off by the server’s
 settings** in **Manage apps**, with no way to turn one on or off there, and a
 service a later release adds stays off until its name is added
 to the list. Empty or unset, the administrators decide there, every
-service on until turned off. A name the server doesn't know is left out, with
-a warning in the server log. With Compose, write it in `.env` beside
+service on until turned off. With Compose, write it in `.env` beside
 `compose.yaml`; the Docker launcher passes it by name.
+
+The names are `pages`, `messenger`, `drive` and `office`; `office` runs on
+`drive`, so name both. A name the server doesn't know, or `office` without
+`drive`, turns nothing on: the server starts all the same, and says which name
+it was and what it takes in the server log as it starts (`docker logs`) and at
+the top of **Manage apps**, until the setting is corrected.
 
 ## Shared limits
 
@@ -715,6 +743,15 @@ activity 16 and the collaborative documents 16 MB an hour, with their indexes.
 The write-ahead log stops at 200 MB. Size the disk and backups from this rate,
 scaled to how much your people write; most teams write far less.
 
+A page's version history also keeps the files its versions name: a picture
+taken off the page, a cover or an icon changed since, a file taken out of a
+database page. Going back to a version brings them back with it, so they count
+in the workspace's storage until the page is deleted for good. Settings →
+Usage → Pages and files marks those as "Only in version history", and a
+workspace's owner can delete them there to free the space; those versions then
+open without them. The first start of a version that keeps them reads the
+history already there, and deletes no file until it has.
+
 **Memory.** Under that run the process used 0.7–1.7 GB of physical memory,
 counting the database pages it maps, and its own heap 0.25–0.75 GB. A minute
 after the load stopped the heap was back to 26–123 MB, and nothing grew over
@@ -749,7 +786,17 @@ for a while.
 people edit at once costs writing and search indexing in proportion to its
 size, once it no longer fits those shares. A higher memory limit raises the
 shares; splitting a very long page is better. Ordinary pages, up to about
-100 KB, aren't affected.
+100 KB, aren't affected. A page's search entry holds its first 8,000,000
+characters: a longer page is found by those, and search marks it as searched
+by its beginning. A page whose text is stored larger than a sixteenth of the
+memory the server plans for (32 MiB on 512 MiB, 128 MiB on 2 GiB; some 30
+million characters of English) is more than the server reads on its own: search
+finds it by its title and its sub-pages' titles, its reminders and mentions
+stay as they were made before, and exporting or moving its workspace stops
+and says why. The same holds for a database item's or a database template's
+body: search finds the item by everything but that text. Opening or editing
+such a page still reads it whole, which a small server may not have room for;
+give the server more memory, or split the page.
 
 **Moving a workspace into a small server.** Moving a workspace brings each
 page's history, and a page edited very many times keeps a large state there.
@@ -760,10 +807,24 @@ whole too, up to a sixteenth of the memory the server plans for (32 MiB on
 512 MiB, 64 MiB on 1 GiB); a move bringing a larger one stops before anything
 is written. Measured the same day, a page whose text document was 29 MB, its
 history 88 MB, moved into a 512 MiB container in 16 seconds, the server at most
-351 MiB of its own; a page of 10,000 paragraphs and 12 million characters ended
-that container while its blocks were written, and moved into 1 GiB in 110
-seconds, at most 646 MiB. With the recommended 2 GiB such moves go through;
-on a smaller server, raise its limit for the move and lower it afterwards.
+351 MiB of its own; a page of 10,000 paragraphs and 12 million characters moved
+into it in 70 to 90 seconds, at most 419 MiB. With the recommended 2 GiB such
+moves go through; on a smaller server, raise its limit for the move and lower
+it afterwards. A step of a move, an import or other long work that ends the
+server three times at the same place isn't run a fourth time, nor tried again
+later: the work stops there as failed work does, a move, a copy of pages or an
+import taking back what it brought, and its screen says that the server
+stopped and wants more memory. Background work on one page — its search
+entry, its reminders and mentions, merging its saved changes — that ends the
+server three times is set aside the same way, and the server's log says so:
+search finds the page by its title alone and marks it as searched in part,
+its reminders and mentions stay as they were, and it opens with its changes
+unmerged. It is tried again once the page is half its size or less, or twice
+or more, or once the server has more memory. An import into the drive or the
+messenger, which goes on by itself as the server starts, stops the same way
+when it ended the server three times at one place: it says so, keeps what came
+in, and goes on from there when you continue it, once the server has more
+memory.
 
 **Big pages, tables and workspaces.** Nothing stops a page, a table or a
 workspace from growing, but past some size the screen takes longer. Each
@@ -814,6 +875,26 @@ them after about 45 s, each piece answered within 1 s, when it held at most
 one other page that long, and after 65–100 s, a piece taking up to 4–9 s, when
 it held five or six.
 
+Markdown added to a page through the API (`imports/markdown`) is one change up
+to 2,000 lines, and goes in 700 lines at a time past that, so other people's
+changes wait behind one part of it and no longer: at most 0.5–1.4 s on the NAS
+while 20,000 lines went in, which took 16–24 s in all, and once 2.7 s with 5,000
+lines. A copy of the page or of one above it, an export of it and an item made
+from it as a template wait until all of the text is there. A page's content
+replaced from Markdown (`imports/markdown/replace`) is always one change,
+however long, so that nobody reads or copies some of each text, and everyone's
+changes wait for the whole of it: 1.0–1.4 s on the NAS for 1,000 lines
+replaced by 1,000, and 4–7 s for 5,000 by 5,000 (measured on 2026-12-23 while
+the machine was busy). Keep a page that is replaced often, as an agent's report
+is, to about 1,000 lines, or have what is new added to it instead.
+
+A copy of a page (Duplicate) takes as long as the page is long: on the NAS 3–5 s
+for 2,000 lines, 9–11 s for 5,000, 19–23 s for 10,000 and 34–56 s for 20,000
+(measured on 2026-12-23 while the machine was busy, load average 21–55). The
+copy is there at once and shows its text once that is in. Until then the page
+being copied takes no edits; changes to other pages wait at most 0.4–1.8 s
+meanwhile, and 1.4–3.1 s beside a copy of 20,000 lines.
+
 A table draws only the rows in view, so typing, finding and scrolling stay
 about as quick at 50,000 rows as at 10,000: a letter typed in a cell took
 16–24 / 32–40 ms, as in a table of 100 rows, choosing every row 56–96 /
@@ -834,6 +915,23 @@ only the rows' pages are shared with — the server's answer alone, the page
 drawing after it — and the time grows with the related rows. Where one row
 would relate to thousands, relate it to fewer: through rows that group them,
 or from the other side, each of those rows naming the one.
+
+Asking for such rows through the API or an agent works their rollups and
+formulas out from every related row, without holding up anyone's edits. A
+database whose rows relate to 3,000 and 1,200 rows, with eight rollups and a
+formula over them, answered in 0.2–0.35 / 0.8–1.3 s, and two rollups over
+25,000 related rows in 0.4–0.9 / 1.8–3.0 s (measured 2026-12-21 while the
+machine was busy, load average 28–48). An agent's read of a page related to
+3,000 rows took 0.3–0.6 / 1.1–2.8 s, most of it naming each one. Up to a few
+thousand related rows is comfortable.
+
+A button or an automation whose formulas, view or filter read such a row
+reads those related rows the same way, without holding up anyone's edits.
+Beside a button summing 25,000 related rows another person's edit waited at
+most 0.4–0.7 s on the NAS rather than 1.4–2.7 s, and beside two automations
+of a view filtered by such a sum at most 0.7–1.0 s rather than 5.2–8.0 s
+(measured 2026-12-22 while the machine was busy, load average 8–31). The
+press itself still takes 1.7–2.6 s on the NAS, most of it reading those rows.
 
 A workspace of 2,000 pages opened a small page in 0.65 / 1.4 s, and search
 over it answered in 0.07 / 0.15–0.46 s. A page holding 1,980 of them directly
@@ -957,7 +1055,8 @@ sends no use or analytics data anywhere.
 | The place search provider set | When a person searches for a place or places a pin on a map view, and only when an administrator turned it on | The search words, or the pin's point to name it ([place search](#place-search)) | Server admin → Map |
 | `https://api.notion.com` and Notion's file addresses | While a person moves a Notion workspace in | That workspace, read with the person's own Notion connection | Don't start a Notion import |
 | The mail server, sign-in providers, backup targets, a replica or standby, another server to move to | As an administrator set them | Mail, sign-ins, backups and moves, to the places named | Each one's own setting |
-| Webhooks, Slack, browsers' push services, the remote services you connect, apps' declared addresses | As a workspace, an administrator or an installed app set them | The events, notifications and requests they were set up for | Each one's own setting |
+| Webhooks, Slack, browsers' push services, the remote services you connect, apps' declared addresses | As a workspace, an administrator or an installed app set them | The events, notifications and requests they were set up for | Each one's own setting; for every installed app at once, Server admin → Apps → Shut every app's outside connections |
+| The public addresses an app asks for | When an installed app that reads the web, as its administrator saw before installing it, asks for one | The page or file at that address, read with no body and nothing the server keeps | Server admin → Apps → Shut every app's outside connections, or stop the app |
 | `https://push.leafen.org` | When a person signed in to an official Leafen phone app has a notification unseen for ten seconds | The notification, encrypted to that phone's keys so the relay can't read it, to the receiving address the app gave, with the server's signed VAPID token | Server admin → Access from outside → Send push notifications to the official phone apps |
 | The address an agent names itself by | When an agent signing in by OAuth gives the address of its client ID metadata document instead of registering | A read of that document, at most 5 KiB, to check the name and return addresses it gives; read again at a later sign-in after a few minutes | The switch below |
 | `www.googletagmanager.com`, then Google Analytics' own addresses | When someone visits a published site that has a Google Analytics ID — fetched by the visitor's browser, not the server | Google's tag, which sends Google the visit, as Google Analytics does on any site | Remove the ID in the site's **Customize site styling** › **Google Analytics** |
@@ -996,11 +1095,13 @@ Server admin and its Updates marks a newer version until that administrator
 opens Updates — on any of their devices; a newer one marks it again, and a
 security release stays marked until the server runs it.
 
-Leafen shows no sponsors in the app. Its one ask is the workspace menu's
-"⭐ Support Leafen on GitHub" line, shown to each person until they press it
-once. Server admin → Updates → Sponsor credit takes that line away for
-everyone on the server — for a company's own workspace that asks its people
-for nothing. It works the same in the desktop app. `LEAFEN_SPONSOR_CREDIT=off`
+Leafen shows no sponsors in the app. Its one ask is the "Leave a kind word"
+card on the start screen, for the server's administrators alone; it opens a
+GitHub discussion where people leave one, and the star at its end the
+repository page, each in a new tab. Once an administrator has pressed either,
+it is a small pill for them. Server admin → Updates → Sponsor credit takes that
+card away for everyone on the server — for a company's own server that asks its
+people for nothing. It works the same in the desktop app. `LEAFEN_SPONSOR_CREDIT=off`
 turns it off for the whole deployment over that switch, which then shows off
 and says so.
 
@@ -1035,7 +1136,7 @@ nothing is limited, sent or kept.
 Nothing opens to the internet by itself. Agents on the computer running Leafen
 connect at its local address. When something first needs an outside address —
 choosing to start with an agent in the first-run window, or connecting an agent
-on the web in Settings → Features → Agents — an administrator is asked once how the server
+on the web in Settings → Agents — an administrator is asked once how the server
 is reached from outside:
 
 - **Make an address with Tailscale** (recommended; see
@@ -1091,12 +1192,15 @@ administrator's browser has opened it at.
 
 When the chosen address becomes another — Tailscale's to your own domain, one
 domain to another — the old one keeps answering every request with a
-permanent redirect (308: same path, query, method and body) to the same place
-at the new one — but for an agent's and a program's with a key: MCP and
+redirect (308: same path, query, method and body) to the same place at the new
+one, marked not to be kept, so browsers come straight back if you choose the
+old address again — but for an agent's and a program's with a key: MCP and
 OAuth requests, and API calls with a key, an app's or agent's token or a
 Notion-compatible integration's token, are answered at the old address, as
 most clients drop their login on a redirect to another address. A login
-in a browser or the apps still gets the redirect. It does so for 90 days,
+in a browser or the apps still gets the redirect, and a browser that opens a
+page, a service or a file there comes to the new address still logged in, with
+every account it had. It does so for 90 days,
 and while requests still come to it, 30 days past the last one, up to a year
 from the change. Access from outside shows each old address, until when it
 forwards, and what still uses it (agents, programs with keys, apps, links
@@ -1105,7 +1209,10 @@ address where it held it — the old Tailscale device or the old certificate —
 but an address behind your own proxy or Cloudflare tunnel forwards only while
 that still sends it here. A quick tunnel's address isn't forwarded, and
 neither is a hosting platform's name it let go when you renamed the service
-(Railway answers its own page for the old name at once).
+(Railway answers its own page for the old name at once). With access from
+outside turned off, or on a quick tunnel, the server has no lasting address
+to send anyone on to: an old address that still reaches it answers there
+itself, and forwards again once another address is chosen, until its time.
 
 The server asks its old address whether it still reaches it. Where it
 doesn't, nothing carries over from it: everyone logs in again at the new
@@ -1124,17 +1231,20 @@ don't depend on the address at all. What was handed out before — a mail, a
 saved link — goes on through the redirect, and an agent set up with the old
 address goes on there: its key or OAuth token works at both addresses, and
 the OAuth issuer and resource it checks stay the old address's while it
-forwards. Settings › Features › Agents marks such an agent as one that can move to the
+forwards. Settings › Agents marks such an agent as one that can move to the
 new address, and says to connect it again only once the address it came
 through no longer forwards. About 14 days before an old address stops
 forwarding, and again when it stops, each person whose agents, programs with
 keys or Notion-compatible integrations still came through it last is told in
-their inbox, with their names, to move them to the new address. While the old address forwards, the desktop and
-phone apps move to the server's new address when they next start (once
+their inbox, with their names, to move them to the new address. While the old address forwards, the phone apps
+move to the server's new address when they next start, and the desktop app
+within about a minute while it is open, its tabs with it (once
 the server there names the old one its own and, if they remembered its
 identity, shows the same), keeping the login; the desktop app points this
 computer's Claude Code and Codex settings there too; a link to the old
-address in a page opens in the app; and a standby keeps its primary's new
+address in a page opens in the app; a page, messenger, drive or office screen
+left open sends what is written in it to the new address and opens there once
+nobody is at it; and a standby keeps its primary's new
 address from the primary's beat.
 
 A browser keeps its login by address, so a page opened at the old address
@@ -1148,8 +1258,21 @@ goes on. This works however many times the address changed, from every old
 address that still forwards. The old address's push subscription ends with
 it, and the new address offers to turn notifications on again and, where the
 person's passkeys were made for the old address, to make one for the new.
-Requests other than page loads are redirected as before. A quick tunnel's
-address isn't forwarded, so nothing carries over from it by itself; a page
+Requests other than page loads are redirected as before.
+
+What a person wrote in that browser while the server was away — on a page, in
+the messenger, in an office file or a file kept offline in the drive — is
+stored by address too, and goes first. Where a browser opened at the old
+address still keeps such a thing, the old address answers it as it did before
+the change, for that browser alone (a cookie says so, for half an hour at a
+time): the place opens there logged in, what is kept goes to the server, and
+once nobody is at the page the browser goes on to the new address, usually
+within half a minute. If something can't go by itself — a change the server
+refuses, a file its editor can't save — a card says so, with the way on without
+it; at the new address a card then says what was left at the old one and opens
+it there.
+
+A quick tunnel's address isn't forwarded, so nothing carries over from it by itself; a page
 still open there — or opened there again from the browser's offline copy —
 says the address no longer reaches Leafen and takes the new one in its band.
 Entered there, the page first checks that the address is this same server:
@@ -1377,6 +1500,44 @@ email verification, Google login, and login through your own OpenID Connect or
 SAML provider on the server admin page (`/server`). These settings do not
 require rebuilding the binary or container.
 
+### Mail that apps send
+
+An app on the app platform that asks for it, and whose installation you let,
+sends mail by the same mail settings: to the people who use it, by the address
+of their account, which the app never sees, or to any address. **Server admin**
+→ **Apps** → **App policies** has, under **Mail apps send**:
+
+- **Mails a day** — 200 for all apps together in any 24 hours unless you change
+  it, and half of them for one app at most. Raise it only as far as your mail
+  provider's own daily number leaves room for logins and invitations. These
+  aren't counted and always go first: an app's mail waits while one of them is
+  on its way, and an app's mails leave one at a time. `0` stops them all. While
+  every app's connections outside are shut, none goes: what waited goes once
+  they are open again, or is given up after a day.
+- **Person or team to ask** and **How to reach them** — shown at the end of an
+  app's mail and to people who use an app with no account. With an email
+  address there, answers to an app's mail go to it. You can fill them in on a
+  server with no mail settings too.
+
+Each app's mail ends with which app sent it and a link to have no more of that
+app's mails, which its reader opens without logging in. Who stopped which app's
+is kept through the app's removal, and through its data being deleted, so an app
+installed again doesn't write to them. The server keeps no address for it, only
+a digest made with a key of its own: a server that starts anew without its lost
+settings key forgets these stops with it.
+
+What a mail says and whom it is to are deleted from the server as soon as the
+mail went, or was given up after a day of trying; for the day's number the
+server keeps when it went and a digest of the address, for 24 hours. A few
+seconds later nothing of them is left in the server's files. A backup holds what
+waited at that moment, for as long as you keep that backup, and a server
+restored from it doesn't send those: they may have gone since. With [continuous
+replication](#continuous-replication) on, the replica was sent the change that
+kept a mail as well as the one that deleted it, and has both for a day or two;
+the server then leaves its own log to the replica, so there too a mail's words
+stay until later changes are written over them. An app's data taken out holds
+none of its mails.
+
 ### OpenID Connect login
 
 An OIDC provider (authentik, Keycloak, Okta, Microsoft Entra ID and others) is
@@ -1386,7 +1547,8 @@ connection**, then **Login type** → **OpenID Connect (OIDC)**.
 1. Copy the **Redirect URI** into the client you create at the provider. It
    holds from before anything is saved.
 2. Enter the issuer URL, the client ID and the client secret. The provider must
-   offer discovery, RS256 and PKCE.
+   offer discovery, RS256 and PKCE. Saving asks the issuer for its settings, and
+   an issuer that doesn't answer with usable ones isn't saved.
 3. Press **Try logging in**. It goes to the provider and back with the saved
    settings, logs no one in and makes no account, and shows what the provider
    sent, whose account it would be and, where logins fill company groups, the
@@ -1510,8 +1672,9 @@ through both — a device joined with a code, a password's login without 2-step
 verification — opens nothing but those steps until it has, there on the
 device in hand: choosing a password where the account has none, turning on
 2-step verification (the authenticator's code, then recovery codes to keep),
-or, where it's on, confirming the login with the authenticator's code.
-Meanwhile what acts as that member without a browser — their AI connections'
+or, where it's on, confirming the login with the authenticator's code. Someone
+who joins by an invitation goes through the same steps right after giving
+their name. Meanwhile what acts as that member without a browser — their AI connections'
 keys, apps connected over OAuth, personal access tokens, a connection code
 traded for a key — is refused with the same reason, and works again as it is
 once the account has a password and 2-step verification (an account with a
@@ -1831,6 +1994,8 @@ Write backups outside the active data directory:
 
 The command returns the absolute path, byte count, and SHA-256 receipt. Keep the
 archive and receipt together. Existing output paths are refused.
+A large data directory takes a while; every 15 seconds the command says on its
+error output how far it has got, and its output holds the receipt alone.
 A backup stopped on its way, by Ctrl-C or a time limit, leaves no archive and
 ends with a code other than 0, as any that fails does.
 
@@ -1890,7 +2055,7 @@ and give the copy to yourself before checking or moving it —
 `sudo chown "$USER" leafen-20260826-120000.zip`.
 
 A backup holds installed apps too: their packages, approvals, who may use
-them, their workspaces and data, schedules, usage and what they read, and their
+and who manages them, their workspaces and data, schedules, usage and what they read, and their
 sealed secrets and logins together with the key that opens them. An app's
 temporary store and live rooms are not kept, nor are guests' sessions: a
 guest link is kept with the data and works again after a restore until it
@@ -1994,6 +2159,10 @@ this computer needs (below). Keep the data
 directory itself out of a synced folder: only the backups go there.
 
 When a run fails it tries again within the hour, and the settings show why.
+Where the location goes away while a run is under way — a share dropped, a disk
+unmounted — the run waits for it and goes on, up to three times over about two
+and a half minutes, copying only what isn't there yet; the last run says how
+many times it tried again.
 A location that takes what it is asked and answers nothing, as a NAS whose disk
 hangs, fails the run once nothing moved for ten minutes; a large backup on a slow
 line takes as long as it needs.
@@ -2013,7 +2182,9 @@ remaining snapshot lists. Another server's snapshots in the same place — a
 copy restored on another computer that still backs up there, or a server
 given a folder that already held another's backups — stay as that server
 left them. **Restore from a backup** lists them apart, below this server's own,
-under a line saying another server made them. A server that takes the
+under a line saying another server made them. One whose `writer` can't be read
+may be another server's, so it stays too; the settings say how many those were
+at the last backup, and why. A server that takes the
 continuous replica over — a standby, or a server restored from the replica —
 goes on as the server it replaced: that server's snapshots count as its own
 from then on, and `replica/owner.json` names the servers it goes on as for the
@@ -2094,9 +2265,35 @@ another server given that place restores from it, a few seconds behind. Set
   minute, administrators see a band and get a mail once a day while it lasts;
   a long file or the first copy of a large database still on its way isn't
   that. A place that takes connections and answers nothing is unreachable too,
-  from when it stopped answering. The server itself keeps working
+  from when it stopped answering. A replica just turned on is **starting**, and
+  says what is left, until every database — the drive's, the messenger's and each
+  app's too — and every file was there once: lost before then, the server can't be
+  restored whole from it, so keep a scheduled backup until it is done. How far
+  behind it is counts all of them. The server itself keeps working
   while the place is unreachable; the changes wait and go out once it answers
   again.
+- A replica that an earlier version wrote, one the server comes back to after
+  another place, and one it took over are compared once with what is at the
+  place: a folder that went for a moment while files were sent could keep a name
+  in the list without its content, and then none of the replica restored. The
+  settings say **Checking that every file is there…** until that is done — a few
+  minutes for half a million files, going on where it was if the server
+  restarts — and what the place lacks is sent again; the server's administrators
+  find in their inbox that something was missing. It asks a place reached by
+  an address for a listing of each of up to 256 folders, a thousand contents a
+  request on S3, and sends nothing where nothing is missing. Every replica is
+  compared so again once a week, as a disk that wears out or a folder someone
+  tidied takes files without a word: after ten minutes in which hardly anything
+  changes, or a day later at the latest. On a folder or a WebDAV server the
+  databases' part of the replica is read whole each time.
+- A file that goes missing from the data folder, though a page or a message still
+  has it, comes back to it from the replica within a few minutes.
+- A file that is neither at the place nor in the data folder any more, though a
+  page or a message still has it, can't be sent. The settings say how many such
+  files the replica is **without**, and the server log names them; a restore
+  from the replica brings back everything else. Uploaded again where it was, a
+  file is in the replica like any other; the old one is counted until nothing
+  has it, its page and the trash included.
 - As the server stops, it sends what is left for up to 4.5 seconds, what
   people put in before the apps' files. What doesn't get there in time goes
   first when the server starts again; until then the replica lacks it.
@@ -2146,6 +2343,24 @@ screens still read, signed in, under that band — an installed app's screen
 too, which still opens there. An administrator can keep it apart as a
 server of its own, with replication off, in the same settings.
 
+A replica that isn't whole isn't restored at first. The restore says what it
+lacks: the files that aren't at the place, by their names and pages; a database
+none of which is there, as one that hadn't gone yet when the server was lost; and
+until when a database can be put back where a part of its changes is gone, or
+where it was ten seconds or more behind. Nothing has changed by then. Choose **Restore without the missing files** (or **Restore
+as far as possible**) for everything else, or a backup from the list. Where a
+part of the replica's list of files is gone, the files are found by what the
+databases say of them, and only those that can't be are missing. What a restore
+went without shows under it afterwards, with the last change each database holds,
+and all of it is in `files-not-restored.txt` in the data folder. A server before 0.10.3
+didn't say in its replica what that was to hold: a database of a service it
+should have had is asked about, and the restore says that anything more missing
+can't be told. That part of the list was gone is
+said even when every file known of came back, as a file no record names can't
+be told of. The changes of a database past the gap stay at the backup place as
+they were for 30 days: the restored server goes on after them, and moves each to
+`Leafen backups/replica/kept` when it would have let go of it.
+
 From the command line, into a fresh data root:
 
 ```sh
@@ -2159,7 +2374,11 @@ is a copy kept apart instead: its backups and replication are off, so it writes
 nothing to the place, and that server goes on as it was. The receipt says which
 (`"replica": "taken-over"` or `"copy"`, with a `note`). `--test` always makes
 such a copy — to check that the replica comes back — and `--take-over` takes the
-replica over all the same.
+replica over all the same. The receipt's `databases` says the last
+change each of them holds. A
+replica that isn't whole stops the restore, saying what is missing;
+`--without-missing` restores the rest, and the receipt's `status` is
+`"restored-without"` then, its `without` saying what was left out.
 A restored server keeps the replaced server's backup settings, except a
 folder place, which takes the path this server reached it at. Devices that
 knew the replaced server re-sync, since the restored data starts a new
@@ -2209,6 +2428,23 @@ The two never compare clocks. The primary raises a beat in
 `Leafen backups/replica/lease.json` every 2 seconds, and the standby its own
 in `standby.json`:
 
+- A standby doesn't take over by itself before every database is there whole, as
+  while the primary's replica first goes or the standby first receives it, nor on
+  a replica that lacks files its list names, or changes of a database past where
+  the standby followed it: a primary that runs sends them again. Its Standby
+  server page says what is missing. If the primary is lost, the standby goes on
+  receiving what it can, its administrators are told in their inbox there and by
+  mail, and **Take over now** shows once more what is missing and takes over with
+  what is here.
+- Nor on a replica older than the copy it has, as when the place was put back to
+  an earlier moment, or lost its last files, as the primary went. The standby
+  keeps its copy and its files as they are, and goes on by itself once the
+  primary sends on. **Server admin → Standby server** says how far each goes, and
+  an administrator chooses to take over with the standby's copy or with the
+  replica. A copy of a database that is read again from the replica is read
+  beside the one there, which is moved to `backups/.leafen-standby-kept/` once
+  the new one is whole and goes after 30 days. Without room on the disk for both,
+  the standby keeps the one it has and says so.
 - If the primary's beat stands still for 30 seconds by the standby's clock,
   the standby takes over (a switch turns this off). It names itself the
   replica's owner, applies the last changes and starts again as the primary
@@ -2288,6 +2524,43 @@ is how to update a pair with only a moment's pause:
    and can take over again the same way. (Restoring the old primary from the
    replica takes it over as well: the old primary takes changes again and the
    other server stops.)
+
+What the standby itself held goes aside as it takes over, into the data folder's
+`backups/.leafen-restore/before-…`. For a server that was the primary before and
+lost its place before all of its replica had gone, that may be the only copy of
+what the other never got, so it stays 30 days, through backups and restores.
+**Restore and move** lists it under **Earlier data set aside**, with how large it
+is, until when it stays and **Delete**: until then it takes its room on the data
+folder's disk. One that had handed all it held over before — a pair updated as
+above — keeps it until the next scheduled backup only, as a restore does. A
+version before 0.10.3 doesn't know of the 30 days: copy the folder elsewhere
+before you go back to one if you need what is in it.
+
+A standby of a version before 0.10.3 could take over by itself while a service's
+database hadn't come yet, and go on with a new, empty one. Updated, that server
+says so in its administrators' inbox and in **Restore and move**. What is missing
+is in the former primary's data folder, or in the folder set aside there, and goes
+back one service at a time while the pages and accounts stay as they are now:
+
+1. Stop the former primary, and make a backup file of its data folder (of a
+   folder set aside, name that one). It prints the file's `sha256`:
+
+   ```sh
+   ./dist/leafen --dir=/srv/leafen-former backup --output=/srv/former.zip
+   ```
+
+2. Copy the file to the server in use, save what people wrote in that service
+   since the takeover, stop the server, and put each service back, the installed
+   apps' list (`platform`) first, then `drive`, `messenger` and each app's own
+   data, `platform-app-` and the last part of its address:
+
+   ```sh
+   ./dist/leafen --dir=/srv/leafen restore-service platform \
+     --input=/srv/former.zip --sha256=<from step 1>
+   ```
+
+3. Start the server. What each service held since the takeover stays 7 days in
+   the data folder's `backups/service-restores`.
 
 Files that hadn't reached the replica when a server was taken over — by
 **Take over now**, by its standby after it stopped, or by a restore from the
@@ -2405,6 +2678,9 @@ the backup receipt:
 ```
 
 Start the restored server only after the command reports `status: "restored"`.
+A large backup takes a while — every file is checked, and the disk has all of
+them before the command ends —, so every 15 seconds the command says on its
+error output how far it has got; its output holds the receipt alone.
 With scheduled backups on in the restored data, its next backup comes one
 interval after that first start, not at once, as after a restore in Settings,
 and no failed backups are counted against it: those the restored data held
@@ -2447,6 +2723,8 @@ stopped server, from a backup file or a snapshot:
   --sha256=<64-character-receipt>
 ```
 
+It too says every 15 seconds, on its error output, how far it has got.
+
 A service that keeps people's files keeps their contents in a folder of its
 own in the data directory's `storage` (`storage/services/<service>`), which
 every backup carries with the pages' files; restoring the service alone puts
@@ -2456,6 +2734,10 @@ stay as they were, and the command says so. One cut off in the middle of
 switching them, by a power cut say, is finished by the server's next start;
 where that start can't finish or undo it, the service stays closed, no backup
 is made, saying why, and the replica keeps the service as it was before.
+
+Who manages an app that was passed on to someone isn't taken back with the
+data: a restore over a server that says who does leaves it as it was right
+before ([Who manages an app](guide/apps.md#who-manages-an-app)).
 
 A service's secrets come back sealed with the key of the server the backup
 was made on. Restored on that server, they open as before; on another, give
@@ -2544,7 +2826,33 @@ restored: the data from before comes back in its place, the server starts on
 it, Restore and move says the restore couldn't finish, and the refused data
 stays 7 days in the data folder's `backups/.leafen-restore`. A first setup's
 restore that ends so leaves the new server as it was, and its screen says the
-backup couldn't be restored. Undoing a restore ends the same way.
+backup couldn't be restored. Undoing a restore ends the same way. A start cut
+off in the middle, by a power cut say, is gone on with by the next one, and
+ends as it would have.
+
+Up to 0.10.2, a start cut off like that could leave a server on the snapshot's
+data that no start brought up to date, saying so each time. A newer release
+goes on with such a restore by itself: start it on the data folder as it is,
+and nothing else. Don't start the release before on that folder, though the
+page of 0.10.2 and earlier says to: it lets go of the data from before the
+restore as soon as a scheduled backup is made, which may be seconds after it
+starts. Where another release served that data since all the same, or that
+can't be told, nothing is switched: what was written is in that folder alone.
+If this release can't bring it up to date either, both stay: the data folder
+with what the restore brought back and everything written since, for the
+release the page names, and the data from before the restore in
+`backups/.leafen-restore/kept-<number>/`, which nothing takes away by itself.
+The page, the health check (`dataBeforeRestore`) and `leafen update-failure`
+name that folder. To use the data from before instead, stop the server, copy
+that folder whole as a new data folder and start this release on the copy:
+
+```sh
+cp -RpL /srv/leafen/data/backups/.leafen-restore/kept-1798033492156 /srv/leafen/data-before
+./dist/leafen --dir=/srv/leafen/data-before serve
+```
+
+In Docker, copy it into a new volume, as [Upgrades](#upgrades) shows. Delete
+the folder you don't need once the other one has what you want.
 
 When the desktop app's own server can't start — its data folder
 served by another Leafen server (one server, `serve` or the app's own, serves a
@@ -2569,6 +2877,15 @@ device says the server was restored, counts the changes it never sent, and
 lets its copies go and takes the restored content once its person agrees;
 until then the copies stay on the device.
 
+What installed apps had [planned for later](platform-apps.md#leafen_later-doing-something-later)
+— a reminder, a mail — comes back with a restore too. What was due before the
+restore isn't run, as it was likely done already, and the administrators' inbox
+says how much; what is due later runs. A backup restored on another server
+keeps all of it on hold, as the first server may still be running and people
+would get the same mail twice: **Server admin → Apps** asks once whether this
+server runs it. A server moved here or a standby that takes over goes on with it
+by itself, and the server it came from stops.
+
 ## Moving to another server
 
 A whole server moves to another Leafen server that no one else uses yet — a
@@ -2577,8 +2894,9 @@ pages, page history, files, apps, settings and remote address:
 
 1. On the new server, as its administrator: Server admin → Restore and
    move → **Move a server here**. It gives a code for an hour, carrying the
-   address the new server was opened at and a secret. A server that other
-   people use refuses; move a workspace instead.
+   address the new server was opened at and a secret; the code still works
+   if the new server starts again within the hour, for an update among
+   others. A server that other people use refuses; move a workspace instead.
 2. On the old server, in the same place under **Move to another server**:
    paste the code into **Code from the new server**, press **Move this
    server** and confirm.
@@ -2600,7 +2918,8 @@ before the new server has the snapshot, the old server takes changes again.
 
 The old server stays, reading only, pointing to the new one, until **Use this
 server on its own** under Continuous replication takes it back; deleting it is
-yours to do. Check the new server's backup place afterwards: a folder place
+yours to do. Until then its apps do nothing by themselves, and once it is taken
+back **Server admin → Apps** asks whether it runs what they had planned. Check the new server's backup place afterwards: a folder place
 names a path on the old computer. A server that replicated continuously
 hands the new server its replica mark, sealed like the snapshot, and the new
 server goes on replicating to the same place as that server.
@@ -2614,7 +2933,8 @@ an empty workspace there:
 
 1. On the new server, the owner of a new, empty workspace: its Settings →
    General → Move to another server → Move a workspace here → **Create a
-   code**. The code lasts an hour and opens that workspace only.
+   code**. The code lasts an hour, a restart of that server within it too,
+   and opens that workspace only.
 2. On the old server, the workspace's owner: **Move this workspace**, paste
    the code, **Check the code**. Each person in the workspace — its guests
    too, the people its pages are shared with who aren't members — is offered
@@ -2634,6 +2954,8 @@ the IDs they had: mentions, person values, comments, and who made and last
 changed each page and database page follow the pairs, with a database page's
 times. A server that already has the workspace's pages
 (it was moved or imported there before) refuses it before writing anything.
+The history is read whole before the pages are shown there: when the new server can't read part of what it was sent, the
+move ends with nothing kept there, both workspaces' settings say so and what to do, and the old one takes changes again.
 Once the pages are in, their history goes in place of what the import wrote:
 the same versions, at the same times, by the same people — paired, or by name
 — each version still opens and restores, and edits on the new server carry on
@@ -2653,13 +2975,30 @@ addresses. Nobody sees more there than they did
 on the old server: a teamspace page's roles for its owners, members and everyone
 else, a private page's owner's own role, a page's sharing kept apart from its parent's,
 and a database property's access with its exceptions for paired people and groups go with the
-pages, before anyone opens them. Someone not
+pages, before anyone opens them. A database's page-level rules come too, and open
+to each paired person the pages they opened to them on the old server, no others: a page a rule
+names someone on that wasn't open to them there — they had left, or the owner had still to
+choose about them — stays closed here, also when they are paired later. Of the ones left to
+choose, the owner is asked here too, under Settings → People → Members. A server at 0.10.2 or earlier sends no rules, and
+what they had opened as pages shared by hand: update it before the move. Someone not
 paired comes in by name and email, to pair under Settings → People → Imported
 people once they have an account there; their comments open with their name,
-and their reactions, and the pages they made or last changed, show it. Pairing
+and their reactions, and the pages they made or last changed, show it, as do
+the buttons, automations, views and to-dos that name them. So does
+someone who left the workspace before the move, wherever its pages, comments or
+history still name them. A notice that a button or an automation sends goes to
+the others until they are paired. Someone invited who hadn't come in yet, by a
+page shared with their address or as a member, reads by that address where the
+pages name them, and becomes their account once they come in on the new server:
+a page shared with the address is shared with it there, and a member to be is
+listed with the people to invite, whether or not a page names them, as the move
+invites no one. Someone whose invitation was taken back before the move, and
+whom a page still names, reads by their address there too, by name alone: it
+opens nothing and suggests no account to pair. Pairing
 them there later makes all of it theirs, as pairing them at the move would
 have: their comments (which keep the line naming them), their reactions, the
-pages they made or last changed, and their versions in the pages' history.
+pages they made or last changed, their versions in the pages' history, and
+what buttons, automations, views and to-dos name them for.
 Moved again before they are paired, they go with the workspace as they are —
 so do the Notion people a migration kept by name — and read by name on the
 next server too, to pair there. A Leafen archive of the workspace brings them
@@ -2678,8 +3017,26 @@ owner doesn't open and how many each has, saying whose go and whose stay as
 people are paired, before the move starts.
 Deleting the old workspace is the owner's to do. If the move stops, the workspace takes changes again. If
 the new server's import fails or is cancelled, what the move made there goes
-too, and the same empty workspace takes the next code. An
-owner's agent follows a move with `leafen_workspace_move`; the code is always
+too, and the same empty workspace takes the next code.
+
+The workspace takes changes in one place only, also when one of the servers is
+off for a while. The new server shows the pages only while the old one waits
+for them, and otherwise keeps them unseen until it is asked again, for a week
+at most, or until its owner presses **Cancel** there. The old one stays
+read-only until it hears how the move ended, and goes on by itself when the
+new server answers again. After ten minutes without an answer it can't know
+whether the workspace is on the new server already, so its settings say so,
+with the new server's address, and its owner, who also hears of it in their
+inbox after four hours, opens that server, looks, and chooses **It's on the new
+server** or **It isn't there, use it here again**. The new server's settings,
+too, say when the old one may not know the workspace arrived. The old server
+goes on looking whether the new one answers. If the workspace turns out to be
+there after its owner took it up here again, both places have it: the owner is
+told in their inbox, sees which pages changed in each, and chooses **Go on
+there** or **Go on here**. The other one isn't deleted, and what changed in it
+stays there to read.
+
+An owner's agent follows a move with `leafen_workspace_move`; the code is always
 pasted by the person.
 
 ## Upgrades
@@ -2711,8 +3068,9 @@ go of the data before it finishes a restore answers so too, with
 with why in a few words — `reasonKind` (`no-room`, `no-write`, `no-copy`,
 `shape` or `step`) and `reason`, its sentence — and the way back —
 `previousRelease`, the release the data ran before; `dataChanged`, whether the
-update had changed the data; `dataBefore`, the folder it kept; and `wayBack`,
-the steps in a sentence — and the page says the same, with where the whole
+update had changed the data; `dataBefore`, the folder it kept;
+`dataBeforeRestore`, where the data from before a [restore](#restore) is, when
+it was kept beside; and `wayBack`, the steps in a sentence — and the page says the same, with where the whole
 reason is. The server doesn't stop: it goes on saying so until it is stopped.
 `leafen update-failure` on the server prints the whole of it — the error as it
 came, the schemas and the way back — from the note the start left
@@ -2909,7 +3267,7 @@ with a one-time code to paste into Claude Code, Codex or another agent, or
 the address a Claude or ChatGPT app's custom connector takes — Leafen runs no
 agents of its own). The window then shows the app's start screen, whose
 **Pages** opens the workspace in a tab of the app's window on its
-Getting Started page; other devices are added there in Settings → Account. Settings → Preferences → Install → **Finish what was
+Getting started page; other devices are added there in Settings → Account. Settings → Preferences → Install → **Finish what was
 skipped at install** brings back what waited. An app that already has its own workspace
 keeps it and isn't asked.
 
@@ -2959,8 +3317,8 @@ There it answers as any server does:
   server set up now. Their devices, backup logins and two-step verification
   work as on any server.
 - **Agents** come in at the outside address with their keys and OAuth as
-  before; a web agent's request to connect is allowed in Settings → Features
-  → Agents, in a browser logged in to it.
+  before; a web agent's request to connect is allowed in Settings →
+  Agents, in a browser logged in to it.
 
 Turning the outside address off closes it again: requests there are refused.
 

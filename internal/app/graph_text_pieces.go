@@ -108,6 +108,36 @@ func graphTextSpansAttributes(spans []graphTextSpan) []crdt.Attributes {
 	return runs
 }
 
+// graphTextSpansInserts is a new block's text, as the inserts that write it
+// into its empty text: each with the formatting it has and no key more, as an
+// insert clears whatever it doesn't name (crdt.YText.ApplyDelta). Every key
+// named, a long text's formatting took longer to make and to check than its
+// words to write, of the time its page's change holds everyone's saving.
+func graphTextSpansInserts(spans []graphTextSpan) []crdt.Delta {
+	runs := make([]crdt.Attributes, len(spans))
+	for index, span := range spans {
+		if span.Text != "" || graphTextEmptyPieceSpan(span) {
+			runs[index] = graphTextFormatting(span)
+		}
+	}
+	graphTextPieced(runs)
+	inserts := make([]crdt.Delta, 0, len(spans))
+	for index, attributes := range runs {
+		if attributes == nil {
+			continue
+		}
+		var insert any = spans[index].Text
+		if graphTextEmptyPieceSpan(spans[index]) {
+			insert = graphTextEmptyPieceEmbed(spans[index].EmptyPiece)
+			delete(attributes, graphTextPieceKey)
+		} else if attributes[graphTextPieceKey] == nil {
+			delete(attributes, graphTextPieceKey)
+		}
+		inserts = append(inserts, crdt.Delta{Op: crdt.DeltaOpInsert, Insert: insert, Attributes: attributes})
+	}
+	return inserts
+}
+
 // insertGraphTextSpans writes spans, in turn, into a block's empty
 // collaborative text, each with its own formatting and its pieces apart, an
 // empty piece as its embed, and a mention of someone kept with the record

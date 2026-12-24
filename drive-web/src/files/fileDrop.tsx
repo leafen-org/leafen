@@ -1,8 +1,8 @@
-// Files dropped from the computer, as the original takes them: a folder's
-// screen, and Home into My Drive, take them, saying while they are dragged
-// over where they will go — the folder row they are over, or the folder
-// shown —; the other lists take none. Nowhere on the drive does the browser
-// open a file dropped where nothing takes it, in place of the drive.
+// Files dropped from the computer: a folder's screen, and Home into My Drive,
+// take them, saying while they are dragged over where they will go — the folder
+// row they are over, or the folder shown —; the other lists take none. Nowhere
+// on the drive does the browser open a file dropped where nothing takes it, in
+// place of the drive.
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { t } from "../i18n";
 import { Icon, KindIcon, type IconName } from "../icons";
@@ -18,7 +18,7 @@ export function keepDropsOnPage(): void {
   window.addEventListener("drop", (event) => dragged(event) && event.preventDefault());
 }
 
-/** Where files dropped go, said under the list as they are dragged over it: the original's pill. */
+/** Where files dropped go, said under the list as they are dragged over it, in a pill. */
 export function DropHint({ area, name, icon }: { area: RefObject<HTMLElement | null>; name: string; icon: IconName | "folder" }) {
   const [place, setPlace] = useState<{ left: number; bottom: number } | null>(null);
   useLayoutEffect(() => {

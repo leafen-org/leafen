@@ -7,10 +7,10 @@ import (
 )
 
 // A shortcut points to an item by its ID, whatever becomes of the item: in
-// the trash, deleted for good or out of the person's reach, the shortcut
-// stays, as Google's does, and says why it doesn't open. Google's API
-// answers no such thing — its screens ask within — so shortcutDetails has a
-// field of Leafen's, targetState, where the item isn't simply there.
+// the trash, deleted for good or out of the person's reach, the shortcut stays,
+// and says why it doesn't open. The Drive API answers no such thing, so
+// shortcutDetails has a field of Leafen's, targetState, where the item isn't
+// simply there.
 const (
 	targetTrashed = "TRASHED"
 	targetDeleted = "DELETED"
@@ -50,6 +50,18 @@ func (api *API) resourceOf(ctx context.Context, person member, item *file, role 
 		if role == "writer" && !item.Drive.Valid && !item.Trashed && atLeast(above.role, "writer") {
 			resource.Capabilities.CanMoveItemWithinDrive, resource.Capabilities.CanRemoveMyDriveParent = true, true
 		}
+	}
+	manages, err := held.manages(ctx, item, role)
+	if err != nil {
+		return nil, err
+	}
+	resource.Capabilities.CanTrash = manages
+	resource.Capabilities.CanMoveItemWithinDrive = manages || resource.Capabilities.CanMoveItemWithinDrive
+	if resource.Capabilities.CanUntrash, err = held.mayRestore(ctx, item, role); err != nil {
+		return nil, err
+	}
+	if err := api.asAppFile(ctx, person, item, resource); err != nil {
+		return nil, err
 	}
 	if !item.isShortcut() {
 		return resource, nil

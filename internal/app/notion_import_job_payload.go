@@ -57,6 +57,8 @@ type notionImportJobPayload struct {
 	// Whether Notion hides the database's title, its views showing their
 	// tabs alone, as the data source version says (notion_import_title_hidden.go).
 	DatabaseTitleHidden bool `json:"databaseTitleHidden,omitzero"`
+	// Whether it is a wiki, whose Home view comes as its page (notion_import_wiki.go).
+	DatabaseWiki bool `json:"databaseWiki,omitzero"`
 	// The data sources whose first tab the import has staged.
 	DatabaseViewSourcesSeen []string `json:"databaseViewSourcesSeen,omitempty"`
 	PendingFileIDs          []string `json:"pendingFileIds"`
@@ -97,6 +99,10 @@ type notionImportJobPayload struct {
 	// (notion_migration_restructure.go).
 	Restructuring    bool `json:"restructuring,omitzero"`
 	RestructureIndex int  `json:"restructureIndex,omitzero"`
+	// A migration's templates are made once its content is, a window a turn
+	// past the last row made (notion_import_templates_early.go).
+	TemplatesMade  bool   `json:"templatesMade,omitzero"`
+	TemplateCursor string `json:"templateCursor,omitempty"`
 	// Last, each page and then each row takes its Notion times and people,
 	// then each database and data source its times, and then each block
 	// (notion_import_page_stamps.go, notion_import_row_stamps.go,

@@ -1,6 +1,6 @@
-// As the messenger opens with its reader set away by hand, Slack's question:
-// "대화 가능 상태로 설정하시겠어요?" — back to active, or not; and not asked
-// again when they say so (환경설정 › 고급, on as it comes).
+// As the messenger opens with its reader set away by hand, a question: "대화
+// 가능 상태로 설정하시겠어요?" — back to active, or not; and not asked again
+// when they say so (환경설정 › 고급, on as it comes).
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./api";

@@ -2,7 +2,7 @@
   "title": "Yangi ish maydoni",
   "name": {
     "label": "Ish maydoni nomi",
-    "placeholder": "Acme MChJ"
+    "placeholder": "Daryo studiyasi"
   },
   "startLabel": "Qayerdan boshlash",
   "options": {
@@ -25,11 +25,11 @@
   },
   "create": "Ish maydoni yaratish",
   "creating": "Yaratilmoqda…",
-  "restricted": "Tashkilotingiz elektron pochta domeningiz bilan faqat o‘z egalari va administratorlariga yangi ish maydonlarini yaratishga ruxsat beradi. Administratorga sizni ish maydoniga taklif qilishni so‘rang.",
+  "restricted": "Tashkilotingiz email domeningiz bilan yangi ish maydoni yaratishga faqat o‘z egalari va administratorlariga ruxsat beradi. Administratordan sizni ish maydoniga taklif qilishini so‘rang.",
   "join": {
     "title": "Qo‘shilishingiz mumkin bo‘lgan ish maydonlari",
-    "members_one": "{{count}} a’zo",
-    "members_other": "{{count}} a’zo",
+    "members_one": "{{count}} ta a’zo",
+    "members_other": "{{count}} ta a’zo",
     "join": "Qo‘shilish",
     "joining": "Qo‘shilmoqda…",
     "disabled": "Ushbu server siyosati ish maydonlariga a’zo qo‘shishga ruxsat bermaydi.",

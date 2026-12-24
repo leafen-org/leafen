@@ -9,10 +9,11 @@ import (
 // its databases, or a linked database's own — only to a reader who may read
 // that database's page now, as the page itself shows it
 // (authorizeLinkedDatabaseReadScope): for anyone else the linked tab and
-// its views are left out, and a linked database keeps no columns or rows.
+// its views are left out, and a linked database keeps no name, columns or
+// rows.
 
 // hidePageHistoryUnreadableLinkedSources leaves out of a version's databases
-// the linked sources the reader may not read now.
+// the linked sources the reader may not read now, their names among them.
 func hidePageHistoryUnreadableLinkedSources(app core.App, readerID, pageID string, response *pageHistorySnapshotResponse) error {
 	ids := []any{}
 	for _, database := range response.Databases {
@@ -71,7 +72,8 @@ func hidePageHistoryUnreadableLinkedSources(app core.App, readerID, pageID strin
 			}
 			if !allowed {
 				hidden[database.DataSourceID] = true
-				database.Properties, database.Rows, database.HasMoreRows = nil, nil, false
+				database.Properties, database.Rows, database.RowOrders, database.HasMoreRows = nil, nil, nil, false
+				database.Title, database.VersionTitle = "", ""
 			}
 		}
 		kept := make([]pageHistoryDatabaseWire, 0, len(database.Sources))

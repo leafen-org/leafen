@@ -36,9 +36,32 @@ func workspaceMoveHistoryPeopleOf(people []workspaceImportPerson) workspaceMoveH
 	return named
 }
 
+// person is who a value names here, by their ID or as a view's group key
+// names them (workspace_import_archive_people_within.go).
 func (people workspaceMoveHistoryPeople) person(value string) (string, bool) {
+	if prefix, id, key := workspaceGroupKeyNamed(value); key {
+		next, ok := people[id]
+		return prefix + next, ok && next != id
+	}
 	next, ok := people[value]
 	return next, ok && next != value
+}
+
+// within is person, and for a formula — a text with an ID among its words —
+// that text with the people it names made the ones here.
+func (people workspaceMoveHistoryPeople) within(value string) (string, bool) {
+	if len(value) <= workspaceMoveAccountIDLength {
+		return people.person(value)
+	}
+	if next, ok := people.person(value); ok {
+		return next, true
+	}
+	// here answers no error, so neither does it.
+	next, named, _ := peopleNamedWithin(value, func(id string) (string, bool, error) {
+		next, ok := people.person(id)
+		return next, ok, nil
+	})
+	return next, named
 }
 
 func (people workspaceMoveHistoryPeople) id(value string) string {
@@ -117,7 +140,7 @@ func (people workspaceMoveHistoryPeople) ygo(update []byte) ([]byte, error) {
 	if len(update) == 0 || !people.names(update) {
 		return update, nil
 	}
-	return crdt.RewriteUpdateV1(update, people.person)
+	return crdt.RewriteUpdateV1(update, people.within)
 }
 
 // storedJSON renames the people in a kept JSON column, unpacked, renamed
@@ -150,26 +173,33 @@ func (people workspaceMoveHistoryPeople) storedYgo(value []byte) ([]byte, error)
 		return nil, err
 	}
 	packer := newPageHistoryPacker(len(value))
-	if err := crdt.RewriteUpdateV1To(packer, raw, people.person); err != nil {
+	if err := crdt.RewriteUpdateV1To(packer, raw, people.within); err != nil {
 		return nil, err
 	}
 	return packer.packed()
 }
 
-// storedText is storedJSON for a text column: packed content goes in as
-// bytes.
-func (people workspaceMoveHistoryPeople) storedText(value []byte) (any, error) {
-	renamed, err := people.storedJSON(value)
-	if err != nil || isPackedPageHistory(renamed) {
-		return renamed, err
+// event renames the people in an event's payload, read as its kind keeps it
+// (applyPageHistoryEvent): a change of blocks or text as an update, any
+// other kind as JSON — a page's or database page's state with its values, the
+// version a restore went back to, a note. The kind alone says which: a page's
+// state holds nothing that tells it from an update without an envelope.
+func (people workspaceMoveHistoryPeople) event(kind string, payload []byte) ([]byte, error) {
+	switch kind {
+	case pageHistoryEventGraph, pageHistoryEventCollaboration:
+		return people.changeEvent(payload)
+	case pageHistoryEventPage, pageHistoryEventMetadata, pageHistoryEventRestore, pageHistoryEventRewrite, pageHistoryEventAgentNote:
+		return people.storedJSON(payload)
 	}
-	return string(renamed), nil
+	return nil, errWorkspaceMoveEventKind
 }
 
-// event renames the people in an event's payload: its envelope's JSON and
-// its update, or an update alone from before envelopes. The envelope keeps
+var errWorkspaceMoveEventKind = errors.New("Leafen knows no such kind of event")
+
+// changeEvent renames the people in a change's payload: its envelope's JSON
+// and its update, or an update alone from before envelopes. The envelope keeps
 // the update in base64, where no name reads verbatim, so it is always read.
-func (people workspaceMoveHistoryPeople) event(payload []byte) ([]byte, error) {
+func (people workspaceMoveHistoryPeople) changeEvent(payload []byte) ([]byte, error) {
 	raw, err := unpackPageHistory(payload)
 	if err != nil {
 		return nil, err
@@ -190,7 +220,9 @@ func (people workspaceMoveHistoryPeople) event(payload []byte) ([]byte, error) {
 		return payload, nil
 	}
 	delete(envelope, "update")
-	people.walk(envelope)
+	if _, err := people.walk(envelope); err != nil {
+		return nil, err
+	}
 	renamed, err := people.ygo(update)
 	if err != nil {
 		return nil, err
@@ -203,31 +235,64 @@ func (people workspaceMoveHistoryPeople) event(payload []byte) ([]byte, error) {
 	return packPageHistory(encoded), nil
 }
 
-// walk renames the people in a JSON value read whole: an event's envelope,
+// workspaceMoveKeptSpans are the keys whose string is JSON itself: the
+// formatting of a page's title and of a database's name and description, kept
+// as text so that a page's states compare. Their mentions name people as a
+// block's do.
+var workspaceMoveKeptSpans = map[string]bool{"titleSpans": true, "descriptionSpans": true}
+
+// keptSpans renames the people in JSON kept as a string; one that doesn't
+// read as JSON stays as it is, as the version it is of reads it (as no
+// formatting).
+func (people workspaceMoveHistoryPeople) keptSpans(kept string) (string, error) {
+	if !json.Valid([]byte(kept)) {
+		return kept, nil
+	}
+	renamed, err := people.json([]byte(kept))
+	return string(renamed), err
+}
+
+// walk renames the people in a JSON value read whole: a change's envelope,
 // its update set aside.
-func (people workspaceMoveHistoryPeople) walk(value any) any {
+func (people workspaceMoveHistoryPeople) walk(value any) (any, error) {
 	switch typed := value.(type) {
 	case string:
-		return people.id(typed)
+		return people.id(typed), nil
 	case []any:
 		for index, item := range typed {
-			typed[index] = people.walk(item)
+			next, err := people.walk(item)
+			if err != nil {
+				return nil, err
+			}
+			typed[index] = next
 		}
 	case map[string]any:
 		renamed := map[string]any{}
 		for key, item := range typed {
-			if next, ok := people.person(key); ok {
+			var next any
+			var err error
+			if kept, ok := item.(string); ok && workspaceMoveKeptSpans[key] {
+				next, err = people.keptSpans(kept)
+			} else if ok && workspaceFormulaFields[key] {
+				next, _ = people.within(kept)
+			} else {
+				next, err = people.walk(item)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if person, ok := people.person(key); ok {
 				delete(typed, key)
-				renamed[next] = people.walk(item)
+				renamed[person] = next
 				continue
 			}
-			typed[key] = people.walk(item)
+			typed[key] = next
 		}
 		for key, item := range renamed {
 			typed[key] = item
 		}
 	}
-	return value
+	return value, nil
 }
 
 func (people workspaceMoveHistoryPeople) encode(value any) ([]byte, error) {

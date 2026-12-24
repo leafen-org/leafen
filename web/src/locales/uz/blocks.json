@@ -2,126 +2,126 @@
   "defs": {
     "paragraph": {
       "label": "Matn",
-      "description": "Oddiy matn bilan yozishni boshlang",
+      "description": "Oddiy matn paragrafini yozish",
       "placeholder": "Blok qo‘shish uchun / tugmasini bosing"
     },
     "child_page": {
       "label": "Sahifa",
-      "description": "Bu sahifa ichiga ichki sahifani joylashtiring"
+      "description": "Shu sahifa ichida yangi sahifa ochish"
     },
     "link_to_page": {
       "label": "Sahifaga havola",
-      "description": "Mavjud sahifaga havola yarating"
+      "description": "Sizda mavjud sahifaga havola qo‘yish"
     },
     "heading_1": {
       "label": "Sarlavha 1",
-      "description": "Katta bo‘lim sarlavhasi",
+      "description": "Sahifaning asosiy qismlari uchun",
       "placeholder": "Sarlavha 1"
     },
     "toggle_heading_1": {
       "label": "Ochiladigan sarlavha 1",
-      "description": "Katta sarlavha ichidagi tarkibni yashiring",
+      "description": "Ostidagilarni yig‘adigan 1-darajali sarlavha",
       "placeholder": "Sarlavha 1"
     },
     "heading_2": {
       "label": "Sarlavha 2",
-      "description": "O‘rta bo‘lim sarlavhasi",
+      "description": "Qism ichidagi bo‘limlar uchun",
       "placeholder": "Sarlavha 2"
     },
     "toggle_heading_2": {
       "label": "Ochiladigan sarlavha 2",
-      "description": "O‘rta sarlavha ichidagi tarkibni yashiring",
+      "description": "Ostidagilarni yig‘adigan 2-darajali sarlavha",
       "placeholder": "Sarlavha 2"
     },
     "heading_3": {
       "label": "Sarlavha 3",
-      "description": "Kichik bo‘lim sarlavhasi",
+      "description": "Bo‘lim ichidagi mavzular uchun",
       "placeholder": "Sarlavha 3"
     },
     "toggle_heading_3": {
       "label": "Ochiladigan sarlavha 3",
-      "description": "Kichik sarlavha ichidagi tarkibni yashiring",
+      "description": "Ostidagilarni yig‘adigan 3-darajali sarlavha",
       "placeholder": "Sarlavha 3"
     },
     "heading_4": {
       "label": "Sarlavha 4",
-      "description": "Kichikroq bo‘lim sarlavhasi",
+      "description": "Mavzu ichidagi bandlar uchun",
       "placeholder": "Sarlavha 4"
     },
     "toggle_heading_4": {
       "label": "Ochiladigan sarlavha 4",
-      "description": "Kichikroq sarlavha ichida kontentni yashirish",
+      "description": "Ostidagilarni yig‘adigan 4-darajali sarlavha",
       "placeholder": "Sarlavha 4"
     },
     "to_do": {
       "label": "Vazifalar ro‘yxati",
-      "description": "Vazifalarni ro‘yxat yordamida kuzatib boring",
+      "description": "Belgilab qo‘yish mumkin bo‘lgan bandlar",
       "placeholder": "Vazifa"
     },
     "bulleted_list_item": {
       "label": "Belgili ro‘yxat",
-      "description": "Oddiy belgili ro‘yxat yarating",
+      "description": "Tartibsiz ro‘yxatdagi bandlar",
       "placeholder": "Ro‘yxat"
     },
     "numbered_list_item": {
       "label": "Raqamlangan ro‘yxat",
-      "description": "Raqamlangan ro‘yxat yarating",
+      "description": "Avtomatik raqamlanadigan ro‘yxat",
       "placeholder": "Ro‘yxat"
     },
     "toggle": {
       "label": "Ochiladigan ro‘yxat",
-      "description": "Ochiladigan ro‘yxatlar kontentni yashirishi va ko‘rsatishi mumkin",
-      "placeholder": "Ochiladigan"
+      "description": "Tafsilotlarni kerak bo‘lguncha yashirish",
+      "placeholder": "Ochiladigan blok"
     },
     "quote": {
       "label": "Iqtibos",
-      "description": "Iqtibos keltiring",
+      "description": "Birovning so‘zlarini ajratib ko‘rsatish",
       "placeholder": "Bo‘sh iqtibos"
     },
     "callout": {
-      "label": "Eslatma",
-      "description": "Yozuvni ajratib ko‘rsating",
+      "label": "Diqqat bloki",
+      "description": "Qaydni rangli ramkaga olish",
       "placeholder": "Biror narsa yozing…"
     },
     "divider": {
       "label": "Ajratgich",
-      "description": "Bloklarni vizual ajrating"
+      "description": "Bloklar orasiga chiziq tortish"
     },
     "code": {
       "label": "Kod",
-      "description": "Kod parchasini yozib oling"
+      "description": "Kodni sintaksis ranglari bilan ko‘rsatish"
     },
     "equation": {
       "label": "Blok tenglamasi",
-      "description": "Alohida matematik tenglamani ko‘rsatish"
+      "description": "Matematik ifodani alohida qatorga terish"
     },
     "table_of_contents": {
       "label": "Mundarija",
-      "description": "Sahifangizning tuzilishini ko‘rsatish"
+      "description": "Ushbu sahifadagi sarlavhalarni havolalar sifatida ro‘yxatlash"
     },
     "synced_block": {
       "label": "Sinxronlangan blok",
-      "description": "Kontentni sahifalar bo‘ylab sinxronlash"
+      "description": "Bir xil kontentni bir nechta joyda ko‘rsatish"
     },
     "button": {
       "label": "Tugma",
-      "description": "Bir bosish bilan maxsus avtomatlashtirishlarni ishga tushirish"
+      "description": "Bir bosishda bir nechta qadamni bajarish"
     },
     "tab": {
-      "label": "Varoqlar",
-      "description": "Kontentni varoqlarda tartibga solish",
-      "placeholder": "Varoqlar"
+      "label": "Varaqlar",
+      "description": "Kontentni varaqlarga bo‘lish",
+      "placeholder": "Varaqlar"
     },
     "breadcrumb": {
       "label": "Navigatsiya yo‘li",
-      "description": "Joriy sahifa joylashuvini ko‘rsatish"
+      "description": "Bu sahifa qaysi sahifalar ostida joylashganini ko‘rsatish"
     },
     "action_copy_link": {
       "label": "Blok havolasini nusxalash",
       "description": ""
     },
     "action_duplicate": {
-      "label": "Nusxalash",
+      "label": "Nusxa yaratish",
       "description": ""
     },
     "action_move_to": {
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "Shu yerdan taqdim etish",
+      "label": "Shu yerdan taqdimot",
       "description": ""
     },
     "action_delete": {
@@ -137,136 +137,136 @@
     },
     "simple_table": {
       "label": "Jadval",
-      "description": "Sahifangizga oddiy jadval kontentini qo‘shish"
+      "description": "Ma’lumotlar bazasisiz matn qatorlari va ustunlari"
     },
     "column_list_2": {
       "label": "2 ustun",
-      "description": "2 ustundan iborat bloklar yaratish"
+      "description": "Bloklarni 2 ustunga joylashtirish"
     },
     "column_list_3": {
       "label": "3 ustun",
-      "description": "3 ustundan iborat bloklar yaratish"
+      "description": "Bloklarni 3 ustunga joylashtirish"
     },
     "column_list_4": {
       "label": "4 ustun",
-      "description": "4 ustundan iborat bloklar yaratish"
+      "description": "Bloklarni 4 ustunga joylashtirish"
     },
     "column_list_5": {
       "label": "5 ustun",
-      "description": "5 ta ustundan iborat bloklar yaratish"
+      "description": "Bloklarni 5 ustunga joylashtirish"
     },
     "code_mermaid": {
       "label": "Kod - Mermaid",
-      "description": "Kod yozish orqali diagramma yaratish"
+      "description": "Mermaid kodidan diagramma chizish"
     },
     "image": {
       "label": "Rasm",
-      "description": "Yuklash yoki havola orqali joylashtirish"
+      "description": "Qurilmangizdan yoki havoladan rasm qo‘shish"
     },
     "video": {
       "label": "Video",
-      "description": "YouTube, Vimeo va boshqalardan joylashtirish"
+      "description": "Yuklangan videoni yoki YouTube havolasini ijro etish"
     },
     "audio": {
       "label": "Audio",
-      "description": "SoundCloud, Spotify va boshqalardan joylashtirish"
+      "description": "Yuklangan ovozli faylni yoki Spotify havolasini ijro etish"
     },
     "bookmark": {
       "label": "Veb xatcho‘p",
-      "description": "Havolani vizual xatcho‘p sifatida saqlash"
+      "description": "Havolani oldindan ko‘rish bilan karta sifatida ko‘rsatish"
     },
     "embed": {
       "label": "Joylashtirish",
-      "description": "PDF, Google Maps va boshqalar uchun"
+      "description": "Boshqa sayt kontentini sahifada ko‘rsatish"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML faylni yuklash yoki havola qilish"
+      "description": "Yuklagan yoki havola bergan HTML faylingizni ko‘rsatish"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Doc, Google Sheet va boshqalarni joylashtirish"
+      "description": "Google Drive’dan faylni ko‘rsatish"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google xaritasini joylashtirish"
+      "description": "Google Maps’da joyni ko‘rsatish"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma faylini joylashtirish"
+      "description": "Figma dizaynini ko‘rsatish"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro doskasini joylashtirish"
+      "description": "Miro doskasini sahifada ko‘rsatish"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw oq doskasini joylashtirish"
+      "description": "Excalidraw chizmasini ko‘rsatish"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom yozuvini joylashtirish"
+      "description": "Loom videoni ijro etish"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeformni joylashtirish"
+      "description": "Bu yerda odamlarga Typeform to‘ldirishga imkon berish"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen’ni joylashtirish"
+      "description": "Sahifada CodePen ishga tushirish"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl’ni joylashtirish"
+      "description": "Replit loyihasini ko‘rsatish"
     },
     "file": {
       "label": "Fayl",
       "insertLabel": "Fayl",
-      "description": "Yuklash yoki havola orqali joylashtirish"
+      "description": "Qurilmangizdan yoki havoladan fayl biriktirish"
     },
     "child_database": {
-      "label": "Ma’lumotlar bazasi – to‘liq sahifa",
-      "description": "Yangi ma’lumotlar bazasini quyi sahifa sifatida qo‘shish"
+      "label": "To‘liq sahifali baza",
+      "description": "O‘z sahifasida ma’lumotlar bazasini boshlash"
     },
     "inline_database": {
-      "label": "Ma’lumotlar bazasi – ichki",
-      "description": "Shu sahifa ichiga yangi ma’lumotlar bazasini joylashtiradi."
+      "label": "Sahifa ichidagi baza",
+      "description": "Shu sahifa ichiga yangi ma’lumotlar bazasini joylashtirish"
     },
     "inline_database_table": {
       "label": "Jadval ko‘rinishi",
-      "description": "Yangi yoki allaqachon mavjud ma’lumot manbasining jadval ko‘rinishi."
+      "description": "Yangi yoki allaqachon mavjud ma’lumotlar manbasining jadval ko‘rinishi"
     },
     "inline_database_board": {
       "label": "Doska ko‘rinishi",
-      "description": "Ma’lumotlar bazasining kanban doskasi ko‘rinishini yaratish"
+      "description": "Sahifalarni ustunlar orasida ko‘chiriladigan kartalar sifatida ko‘rish"
     },
     "inline_database_list": {
       "label": "Ro‘yxat ko‘rinishi",
-      "description": "Ma’lumotlar bazasining ro‘yxat ko‘rinishini yaratish"
+      "description": "Sahifalarni oddiy ro‘yxat sifatida ko‘rish"
     },
     "inline_database_timeline": {
       "label": "Vaqt chizig‘i ko‘rinishi",
-      "description": "Ma’lumotlar bazasining vaqt chizig‘i ko‘rinishini yaratish"
+      "description": "Sahifalarni boshlanish va tugash sanalari orasidagi chiziqlar sifatida ko‘rish"
     },
     "inline_database_calendar": {
       "label": "Kalendar ko‘rinishi",
-      "description": "Ma’lumotlar bazasining kalendar ko‘rinishini yaratish"
+      "description": "Sahifalarni kalendarda sana bo‘yicha ko‘rish"
     },
     "inline_database_gallery": {
       "label": "Galereya ko‘rinishi",
-      "description": "Ma’lumotlar bazasining galereya ko‘rinishini yaratish"
+      "description": "Sahifalarni rasmlarli kartalar sifatida ko‘rish"
     },
     "inline_database_feed": {
       "label": "Lenta ko‘rinishi",
-      "description": "Ma’lumotlar bazasining lenta ko‘rinishini yaratish"
+      "description": "Sahifalarni ketma-ket o‘qish"
     },
     "inline_database_dashboard": {
       "label": "Boshqaruv paneli ko‘rinishi",
-      "description": "Ma’lumotlar bazasining boshqaruv paneli ko‘rinishini yaratish"
+      "description": "Bir nechta diagramma va ko‘rinishni bitta ekranda joylashtirish"
     },
     "inline_database_map": {
       "label": "Xarita ko‘rinishi",
-      "description": "Ma’lumotlar bazasining xarita ko‘rinishini yaratish"
+      "description": "Sahifalarni xaritada joy bo‘yicha ko‘rish"
     },
     "chart_bar": {
       "label": "Vertikal ustunli diagramma",
@@ -278,23 +278,23 @@
     },
     "chart_line": {
       "label": "Chiziqli diagramma",
-      "description": "Ma’lumotlar bazasidan chiziqli diagramma yaratish"
+      "description": "Ma’lumotlar bazasi qiymatlarini chiziq sifatida ko‘rsatish"
     },
     "chart_donut": {
       "label": "Halqali diagramma",
-      "description": "Ma’lumotlar bazasidan halqali diagramma yaratish"
+      "description": "Yig‘indi qanday taqsimlanishini halqa sifatida ko‘rsatish"
     },
     "chart_number": {
       "label": "Raqamli diagramma",
-      "description": "Ma’lumotlar bazasidan raqamli diagramma yaratish"
+      "description": "Soni, yig‘indi yoki o‘rtachani bitta raqam sifatida ko‘rsatish"
     },
     "inline_database_form": {
       "label": "Forma",
-      "description": "Formni noldan yaratish"
+      "description": "Ma’lumotlar bazasida javoblarni to‘plash"
     },
     "inline_database_linked": {
       "label": "Ma’lumotlar manbasining bog‘langan ko‘rinishi",
-      "description": "Allaqachon mavjud ma’lumot manbasini shu sahifada ko‘rsatadi."
+      "description": "Allaqachon mavjud ma’lumotlar manbasini shu sahifada ko‘rsatish"
     },
     "color_default": {
       "label": "Standart matn",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF faylni joylashtirish"
+      "description": "PDFni to‘g‘ridan-to‘g‘ri sahifada o‘qish"
     },
     "inline_person": {
-      "label": "Shaxsni eslatish",
-      "description": "Bildirishnoma olishi uchun kimgadir xabar yuborish"
+      "label": "Odamni tilga olish",
+      "description": "Kimnidir tilga olib, unga xabar berish"
     },
     "inline_page": {
-      "label": "Sahifa yoki ma’lumotlar manbasini eslatish",
-      "description": "Matningizga sahifa yoki ma’lumotlar manbasiga havola qo‘ying"
+      "label": "Sahifa yoki ma’lumotlar manbasini tilga olish",
+      "description": "Matningizga sahifa yoki ma’lumotlar manbasiga havola qo‘yish"
     },
     "inline_date": {
       "label": "Sana yoki eslatma",
-      "description": "Matnga sana yoki eslatma kiritish"
+      "description": "Sana qo‘shish, xohlasangiz eslatma bilan"
     },
     "inline_emoji": {
       "label": "Emoji",
-      "description": "Emoji topib, matningizga qo‘ying"
+      "description": "Emoji topib, matningizga qo‘yish"
     },
     "inline_equation": {
       "label": "Matn ichidagi tenglama",
-      "description": "Matnga matematik belgilarni kiriting"
+      "description": "Jumla ichida matematik ifodalarni terish"
     },
     "turn_into": {
       "label": "Aylantirish",
@@ -410,7 +410,7 @@
     },
     "import_markdown": {
       "label": "Matn va Markdown",
-      "description": "Matn va Markdown fayllarini Leafen sahifalariga aylantiring"
+      "description": "Matn va Markdown fayllarini Leafen sahifalariga aylantirish"
     },
     "import_word": {
       "label": "Word",

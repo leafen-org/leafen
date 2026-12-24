@@ -44,16 +44,22 @@ func conversationObject(me caller, channel store.Channel, people map[int64]store
 	if len(channel.Workspaces) > 1 {
 		object.InternalTeamIDs = channel.Workspaces
 	}
-	// One shared with another organization says so, as Slack's; a copy of one cut off from it is frozen instead.
+	// One shared with another organization says so; a copy of one cut off from it is frozen instead.
 	if frozen, shared := channel.Frozen, !channel.Frozen; channel.ExtShared {
 		object.IsExtShared, object.IsShared, object.IsFrozen = &shared, &shared, &frozen
 	}
 	if channel.Kind == "public" || channel.Kind == "private" {
 		channelSettings(me, channel, &object)
 	}
-	// A code channel says so, as Slack's.
+	// A code channel says so, how the work in it stands, and whether it is on
+	// the list of whoever is in it.
 	if channel.Agent {
 		object.RecordChannel = &conversationRecordChannelWire{RecordType: "agent_channel"}
+		object.Properties.CodeChannel = &conversationCodeChannelWire{PRStatus: channel.Work.PRStatus}
+		object.Properties.AgentSession = &conversationAgentSessionWire{Status: channel.Work.Session, ProcessingUntil: channel.Work.Until}
+		if open := !channel.Closed; channel.IsMember {
+			object.IsOpen = &open
+		}
 	}
 	if channel.Kind == "public" || channel.Kind == "private" {
 		object.Name, object.NameNormalized = channel.Name, channel.Name
@@ -62,7 +68,7 @@ func conversationObject(me caller, channel store.Channel, people map[int64]store
 	}
 	if channel.Kind == "im" {
 		// Its other person, whether they were deactivated, and its place
-		// among the reader's (Slack's priority — none ranked here).
+		// among the reader's (the Web API's priority — none ranked here).
 		object.User = me.user.ID
 		gone, first := false, 0.0
 		if len(channel.Others) > 0 {
@@ -75,7 +81,7 @@ func conversationObject(me caller, channel store.Channel, people map[int64]store
 	if open := !channel.Closed; channel.Kind == "im" || channel.Kind == "mpim" {
 		object.IsOpen = &open
 	}
-	// A group direct message carries its people, as Slack's group objects
+	// A group direct message carries its people, as the Web API's group objects
 	// did (mpim.list), so a client names it without asking for each.
 	if channel.Kind == "mpim" {
 		object.Members = []string{me.user.ID}
@@ -120,9 +126,8 @@ func saidAbout(me caller, said any, here *conversationTopicWire) *conversationTo
 	return &shown
 }
 
-// channelSettings puts on a channel's object what Slack's channels say of
-// themselves beside their name and words, as store.ChannelSettings keeps
-// it.
+// channelSettings puts on a channel's object what the Web API's channels say of
+// themselves beside their name and words, as store.ChannelSettings keeps it.
 func channelSettings(me caller, channel store.Channel, object *conversationWire) {
 	shared, pending, none, unlinked := channel.ExtShared && !channel.Frozen, len(channel.PendingTeams) > 0, (*string)(nil), int64(0)
 	object.IsExtShared, object.IsShared, object.IsPendingExtShared = &shared, &shared, &pending
@@ -178,7 +183,7 @@ func (w *web) latestOn(ctx context.Context, me caller, channel store.Channel, ob
 	if err := writersTeams(ctx, me.data, people, records); err != nil {
 		return err
 	}
-	records[0].goesOut()
+	records[0].goesOut(me.app != "")
 	object.Latest = &records[0]
 	return nil
 }

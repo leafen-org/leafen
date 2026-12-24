@@ -1,28 +1,42 @@
-// The parts of the details pane, as the original's: who has access, what
-// limits the person here and who set it so, and the item's or the shared
-// drive's facts — the last two folding under their heads.
-import { useEffect, useState, type ReactNode } from "react";
+// The parts of the details pane: who has access, what limits the person here
+// and who set it so, and the item's or the shared drive's facts — the last two
+// folding under their heads.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api, FOLDER, type DriveFile, type Permission, type SharedDrive } from "../api";
 import { useDriveActions } from "../drives/driveActions";
 import { formatNumericDay, formatSize } from "../format";
-import { language, t, type MessageKey } from "../i18n";
+import { language, sentences, t, type MessageKey } from "../i18n";
 import { Icon, type IconName } from "../icons";
 import { openedTo, useOrganization } from "../share/GeneralAccess";
 import { Face, LearnMore, nameOf } from "../share/parts";
 import { sharingApi, type Limit } from "../share/sharingApi";
 import { useDrive } from "../state";
 import { useActions } from "./actions";
+import { broughtIntoSight } from "./broughtIntoSight";
 import "./details.css";
 
-/** A part that folds under its head; opened again when the pane is opened for it. */
-export function Part({ icon, title, start = false, asked, children }: { icon: IconName; title: string; start?: boolean; /** Whether the pane was opened for a part: this one, or another. */ asked: boolean | null; children: ReactNode }) {
-  const [open, setOpen] = useState(asked ?? start);
-  useEffect(() => void (asked !== null && setOpen(asked)), [asked]);
+/** The part the pane was opened for (state.tsx). */
+type Ask = ReturnType<typeof useDrive>["detailsPart"];
+
+/** A part that folds under its head; opened, and brought into sight, when the pane is opened for it, and folded for another. */
+export function Part({ icon, title, help, name, start = false, ask, children }: {
+  icon: IconName; title: string; /** What the part is of, in a tip by its title. */ help?: string; name?: NonNullable<Ask>["name"]; start?: boolean; ask: Ask; children: ReactNode;
+}) {
+  const [open, setOpen] = useState(ask ? ask.name === name : start);
+  const section = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!ask) return;
+    setOpen(ask.name === name);
+    return ask.name === name && section.current ? broughtIntoSight(section.current) : undefined;
+  }, [ask, name]);
   return (
-    <section className="detail-part">
-      <button className="detail-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <section className="detail-part" ref={section}>
+      <button className="detail-head" aria-description={help} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name={icon} size={20} />
-        <span className="grow">{title}</span>
+        <span className="grow">
+          {title}
+          {help && <span className="detail-help" data-tip={help}><Icon name="help" size={20} /></span>}
+        </span>
         <Icon name={open ? "up" : "down"} size={18} />
       </button>
       {open && <div className="detail-inside">{children}</div>}
@@ -51,11 +65,11 @@ export function AccessPart({ id, limited = false, onManage, label = t("details.m
   const owner = people.find((perm) => perm.role === "owner");
   const others = people.filter((perm) => perm !== owner).map((perm) => nameOf(perm).name);
   const open = held.find((perm) => perm.type === "anyone") ?? held.find((perm) => perm.type === "domain");
-  // As the original's: whose it is, then whom it is shared with; a shared drive's has no owner to name.
+  // Whose it is, then whom it is shared with; a shared drive's has no owner to name.
   const whose = !owner ? "" : owner.id === about.user.permissionId ? t("details.mine") : t("details.ownedBy", { owner: nameOf(owner).name });
   const names = new Intl.ListFormat(language(), { type: "conjunction" }).format(others.length > 3 ? others.slice(0, 2) : others);
   const shared = others.length > 3 ? t("details.sharedWithMore", { names, count: others.length - 2 }) : t(owner ? "details.wasShared" : "details.sharedWith", { names });
-  const said = others.length ? [whose, shared].filter(Boolean).join(" ") : open ? "" : t("details.private");
+  const said = others.length ? sentences([whose, shared]) : open ? "" : t("details.private");
   return (
     <section className="detail-access">
       {limited && (
@@ -88,7 +102,7 @@ export function AccessPart({ id, limited = false, onManage, label = t("details.m
           {open && <p className="detail-said">{open.type === "anyone" ? t("details.openToAnyone") : t("details.openToOrganization", { organization: openedTo(open, organization) })}</p>}
         </>
       )}
-      {/* Who may neither see it nor change it isn't offered it, as the original's. */}
+      {/* Who may neither see it nor change it isn't offered it. */}
       {!(access === "kept" && disabled) && (
         <button className="outline-button detail-manage" disabled={disabled} onClick={onManage}>
           {label}
@@ -102,16 +116,21 @@ const sources = { owner: "details.limitsOwner", drive: "details.limitsDrive", or
 const icons: Record<Limit["limits"][number], IconName> = { share: "share", copy: "copy", download: "download", print: "print", email: "mail" };
 
 /** What the person can't do here, under who set it so. */
-export function LimitsPart({ limits, asked }: { limits: Limit[] | null; asked: boolean | null }) {
+export function LimitsPart({ limits, ask }: { limits: Limit[] | null; ask: Ask }) {
   return (
-    <Part icon="shield" title={t("drives.restrictions")} asked={asked}>
-      <LimitsList limits={limits} />
+    <Part icon="shield" title={t("drives.restrictions")} name="limits" ask={ask}>
+      <LimitsBox limits={limits} />
     </Part>
   );
 }
 
-/** The limits alone: none, or each with who set it and what it stops — the details' part, and the editors' pane. */
-export function LimitsList({ limits }: { limits: Limit[] | null }) {
+/** The limits alone, in the details' part and in a pane of their own (RestrictionsPane.tsx): that there are none in a box. */
+export function LimitsBox({ limits }: { limits: Limit[] | null }) {
+  return limits?.length === 0 ? <div className="limits-none"><LimitsList limits={limits} /></div> : <LimitsList limits={limits} />;
+}
+
+/** None, or each with who set it and what it stops. */
+function LimitsList({ limits }: { limits: Limit[] | null }) {
   return (
     <>
       {limits === null ? (
@@ -176,10 +195,10 @@ export function DriveDetails({ id }: { id: string }) {
       <div className="details-art">
         <Icon name="sharedDrive" size={80} filled />
       </div>
-      {/* Manage access for every member, as the original's — those who may not change who is in it see the members only. */}
+      {/* Manage access for every member — those who may not change who is in it see the members only. */}
       <AccessPart id={id} onManage={() => actions.members(drive)} />
-      <LimitsPart limits={drive.leafenLimits ?? []} asked={detailsPart && detailsPart === "limits"} />
-      <Part icon="info" title={t("drives.factsTitle")} start asked={detailsPart ? false : null}>
+      <LimitsPart limits={drive.leafenLimits ?? []} ask={detailsPart} />
+      <Part icon="info" title={t("drives.factsTitle")} start ask={detailsPart}>
         <dl className="facts">
           <dt>{t("details.type")}</dt>
           <dd>{t("drives.kind")}</dd>
@@ -201,16 +220,20 @@ export function DriveDetails({ id }: { id: string }) {
   );
 }
 
+/** An item's limits alone, where who has access isn't there to show. */
+export function ItemLimits({ file }: { file: DriveFile }) {
+  const { detailsPart, tick } = useDrive();
+  return <LimitsPart limits={useLimits(file.id, `${file.version} ${tick}`)} ask={detailsPart} />;
+}
+
 /** An item's access and limits, between its picture and its facts. */
 export function SharingParts({ file }: { file: DriveFile }) {
-  const { detailsPart, tick } = useDrive();
   const actions = useActions();
-  const limits = useLimits(file.id, `${file.version} ${tick}`);
   return (
     <>
       <AccessPart id={file.id} limited={file.mimeType === FOLDER && file.inheritedPermissionsDisabled} disabled={file.capabilities?.canShare === false} onManage={() => actions.share(file)}
         kept={!!file.capabilities && !(["canShare", "canAddChildren", "canReadRevisions"] as const).some((may) => file.capabilities?.[may])} />
-      <LimitsPart limits={limits} asked={detailsPart && detailsPart === "limits"} />
+      <ItemLimits file={file} />
     </>
   );
 }

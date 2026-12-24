@@ -27,8 +27,8 @@
   "invalid": "Voer een http://- of https://-adres met de bijbehorende poort in.",
   "save": "Proxy opslaan",
   "saved": "De proxy is opgeslagen en in gebruik",
-  "loading": "De netwerkproxy wordt geladen…",
+  "loading": "Netwerkproxy laden…",
   "managedByApp": "Deze server is van de desktop-app zelf: de proxy wordt ingesteld in de instellingen van de app, Dit apparaat → Netwerkproxy.",
-  "readFailed": "De netwerkproxy kon niet worden gelezen.",
-  "saveFailed": "De netwerkproxy kon niet worden opgeslagen."
+  "readFailed": "De netwerkproxy kon niet worden gelezen",
+  "saveFailed": "De netwerkproxy kon niet worden opgeslagen"
 }

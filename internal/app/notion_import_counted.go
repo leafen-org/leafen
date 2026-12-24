@@ -31,7 +31,8 @@ import (
 //   - a block is one of a page's, not a page's, database's or block's icon or
 //     cover nor a file in a files property, which go with what holds them,
 //     nor the line Leafen takes a callout's words out into, nor a sub-page or
-//     a database in a body, which counts as that page or database — the
+//     a database in a body, or the link standing for one held elsewhere
+//     (notion_import_listed_places.go), which counts as that page or database — the
 //     scan counts a body's blocks so too (notionImportBlockCounted), so the
 //     blocks it read and those the run moved are counted alike (2026-12-11:
 //     a page with four blocks and a database was read as 5 blocks and
@@ -86,7 +87,7 @@ func notionImportCountedKind(kind, sourceID, parentKind, text string) string {
 	case "property", "view", "issue":
 		return ""
 	}
-	if strings.HasSuffix(sourceID, notionImportCalloutFirstLineSuffix) ||
+	if strings.HasSuffix(sourceID, notionImportCalloutFirstLineSuffix) || notionImportListed(sourceID) ||
 		kind == graphBlockTypeFile && notionImportOwnedFileSource(sourceID) {
 		return ""
 	}
@@ -111,7 +112,8 @@ var notionImportCountedKindSQL = `CASE
 		WHEN instr([[text]], {:countedTrashed}) > 0 THEN 'trashed_row'
 		ELSE 'row' END
 	WHEN [[kind]] IN ('property', 'view', 'issue') THEN ''
-	WHEN substr([[source_id]], -length({:countedCalloutLine})) = {:countedCalloutLine} THEN ''
+	WHEN substr([[source_id]], -length({:countedCalloutLine})) = {:countedCalloutLine}
+		OR substr([[source_id]], -length({:countedListed})) = {:countedListed} THEN ''
 	WHEN [[kind]] = 'file' AND (instr([[source_id]], {:countedPropertyFile}) > 0 OR ` + notionImportOwnedPresentationSQL() + `) THEN ''
 	ELSE 'block' END`
 
@@ -348,7 +350,7 @@ func notionImportTemplateBodySourceDigest(kind, counted, title, text string) str
 	default:
 		return ""
 	}
-	digest := sha256.Sum256([]byte(compared))
+	digest := sha256.Sum256([]byte(comparedText(compared)))
 	return hex.EncodeToString(digest[:])
 }
 
@@ -460,6 +462,7 @@ func notionImportCountedParams(params dbx.Params) dbx.Params {
 	params["countedTemplate"] = `"` + notionImportRowTemplateKey + `"`
 	params["countedTrashed"] = `"` + notionImportRowArchivedKey + `"`
 	params["countedCalloutLine"] = notionImportCalloutFirstLineSuffix
+	params["countedListed"] = notionImportListedSuffix
 	params["countedPropertyFile"] = notionImportPropertyFileMarker
 	params["countedLedgerTemplate"] = notionMigrationLedgerTemplate
 	params["countedLedgerTemplateBody"] = notionMigrationLedgerTemplateBody

@@ -1,0 +1,16 @@
+/* A file's page till something of the file is drawn (Waiting.tsx): the words in the middle of the stage, where a page gone to
+   says them too (going.tsx), the ring over them and what has come of the file under them, neither moving the words. */
+.office-waiting { position: absolute; inset: 0; z-index: 3; display: grid; grid-template-rows: 1fr auto 1fr; gap: 12px; justify-items: center; padding: 32px; text-align: center;
+  color: var(--muted); pointer-events: none; }
+/* Turned by the compositor alone, both of its animations: the page may be busy for seconds with a large file. It comes after a moment. */
+.waiting-ring { align-self: end; box-sizing: border-box; width: 28px; height: 28px; border: 3px solid var(--accent); border-block-start-color: transparent; border-radius: 50%;
+  animation: waiting-turn 1s linear infinite, waiting-later 1ms 500ms both; }
+@keyframes waiting-turn { to { transform: rotate(360deg); } }
+@keyframes waiting-later { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .waiting-ring { animation: waiting-later 1ms 500ms both; } }
+/* Over what else is there: small, at the top, where a moment's wait says nothing. */
+.waiting-over { position: absolute; inset: 24px 0 auto; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 auto; width: max-content; padding: 8px 16px; border-radius: 20px;
+  background: var(--toast-bg); color: var(--toast-ink); pointer-events: none; animation: waiting-later 1ms 500ms both; }
+.waiting-over .waiting-ring { width: 14px; height: 14px; align-self: center; border-width: 2px; border-color: currentColor; border-block-start-color: transparent; }
+.waiting-come { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.waiting-come button { pointer-events: auto; }

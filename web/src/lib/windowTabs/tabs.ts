@@ -1,5 +1,7 @@
 import type { TabSeen } from "../../../../shared-web/src/tabRest";
 import { NO_TAB_STATE, type TabState } from "../../../../shared-web/src/tabState";
+import { pagePathForOldPath } from "../pageAddressForms";
+import { rootPagesPath } from "../pagesAddressSpace.mjs";
 
 // The rules of the app window's tabs, apart from how they are drawn
 // (components/windowTabs) and from the window that shows their pages. A tab
@@ -75,6 +77,10 @@ export const shownTab = (tabs: WindowTabs): WindowTab => tabs.tabs.find((tab) =>
 /** Home alone: a first start's window, and one whose last tab was closed. */
 export const startTabs = (closed: readonly ClosedTab[] = []): WindowTabs => ({ tabs: [], shown: HOME, before: [], closed });
 
+// A page's address in any form it has (/p/<ID>, /pages/<ID>, the ID with its dashes or without) as one: a tab asked for
+// by an old one, whose page then says or asks for the new, is that page's all the same.
+const inOneForm = (pathname: string) => rootPagesPath(pagePathForOldPath(pathname, () => true) ?? pathname);
+
 /**
  * The place an address names, for finding it among the open ones: its server
  * and path. What it shows there — a view, the line it goes to — is the
@@ -82,8 +88,8 @@ export const startTabs = (closed: readonly ClosedTab[] = []): WindowTabs => ({ t
  */
 export function placeOf(address: string): string {
   try {
-    const { origin, pathname } = new URL(address, "leafen://window");
-    return `${origin === "null" ? "" : origin}${pathname.length > 1 ? pathname.replace(/\/+$/u, "") : pathname}`;
+    const { origin, pathname } = new URL(address, "leafen://window"), path = inOneForm(pathname);
+    return `${origin === "null" ? "" : origin}${path.length > 1 ? path.replace(/\/+$/u, "") : path}`;
   } catch {
     return address;
   }
@@ -99,10 +105,10 @@ export function findOpen(tabs: WindowTabs, address: string, user = ""): WindowTa
   return there.find((tab) => tab.id === tabs.shown) ?? there[0];
 }
 
-/** Of the tabs that are asked for, the one looked at last; the first where none was since the app started. */
+/** Of the tabs that are asked for, the one shown or else looked at last; the first where none was since the app started. */
 export function lastShown(tabs: WindowTabs, asked: (tab: WindowTab) => boolean): WindowTab | undefined {
   const there = tabs.tabs.filter((tab) => !isStartTab(tab) && asked(tab));
-  return [...tabs.before].reverse().map((id) => there.find((tab) => tab.id === id)).find(Boolean) ?? there[0];
+  return [...tabs.before, tabs.shown].reverse().map((id) => there.find((tab) => tab.id === id)).find(Boolean) ?? there[0];
 }
 
 const pinnedCount = (tabs: readonly WindowTab[]) => tabs.filter((tab) => tab.pinned).length;
@@ -285,7 +291,7 @@ export function dropTabs(tabs: WindowTabs, gone: (tab: Pick<WindowTab, "address"
   return { ...next, closed: without.closed };
 }
 
-/** Takes the tabs of a server to where it answers now: the app's own server may answer at another port each start. */
+/** Takes the tabs of a server to where it answers now: the app's own server may answer at another port each start, another one move. */
 export function movedTo(tabs: WindowTabs, profile: string, origin: string): WindowTabs {
   const moved = <T extends Pick<WindowTab, "address" | "profile">>(tab: T): T => {
     if (tab.profile !== profile || tab.address === START_PLACE) return tab;

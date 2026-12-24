@@ -181,11 +181,11 @@ func shareLinkedClosedPages(
 			databases = append(databases, target.Database)
 		}
 	}
-	names, err := databaseContainerNames(app, databases)
+	closed, listed, closer := []shareLinkedClosedPage{}, map[string]bool{}, readerCloser(app, askerID)
+	names, err := databaseContainerNamesFor(app, closer, databases)
 	if err != nil {
 		return nil, nil, err
 	}
-	closed, listed, closer := []shareLinkedClosedPage{}, map[string]bool{}, readerCloser(app, askerID)
 	for _, row := range linked {
 		target := row.shareLinkedClosedPage
 		// A full-page database is its page, which its share opens.

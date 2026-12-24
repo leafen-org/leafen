@@ -6,9 +6,9 @@ import (
 	"unicode/utf8"
 )
 
-// A person's own sections of files in the Files tab, beside Starred, as
-// Slack's: kept whole in their preference file_sections as a JSON list, so
-// every device of theirs has them. A file is in one of them at most.
+// A person's own sections of files in the Files tab, beside Starred: kept whole
+// in their preference file_sections as a JSON list, so every device of theirs
+// has them. A file is in one of them at most.
 
 // mostFileSections is how many sections one may make.
 const mostFileSections = 100

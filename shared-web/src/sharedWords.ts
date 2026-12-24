@@ -3,9 +3,10 @@
 // other language follows, a language without its bundle reading its base's,
 // else English.
 import { loadSession } from "./authSessionStore";
+import { readAsSaid } from "./countedWords";
 import { currentLanguagePreference, resolvedLanguageForPreference } from "./languages";
 
-/** The language the words are read in: the one given, else the one the person chose for Leafen as this browser last read it. */
+/** The language the words are read in: the one given, else the one the page reads in for the person signed in — theirs as this browser last read it, the phone app's its device's (languages.ts). */
 export function languageRead(language?: string): string {
   return language || resolvedLanguageForPreference(currentLanguagePreference(loadSession()?.user.id ?? ""));
 }
@@ -21,6 +22,6 @@ export function wordsFrom<Words extends Record<string, string>>(
   }
   return (language) => {
     const catalog = catalogs[language] ?? catalogs[language.split("-")[0]] ?? en;
-    return (word) => catalog[word] ?? en[word] ?? "";
+    return (word) => readAsSaid(catalog[word] ?? en[word] ?? "", language);
   };
 }

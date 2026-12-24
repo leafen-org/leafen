@@ -6,7 +6,7 @@
   },
   "zoom": {
     "ariaLabel": "Увећање временске линије",
-    "hours": "Сахати",
+    "hours": "Сати",
     "day": "Дан",
     "week": "Недеља",
     "month": "Месец",
@@ -33,7 +33,7 @@
   },
   "bar": {
     "openAriaLabelWithDates": "Отвори {{title}}, од {{start}} до {{end}}",
-    "newTitle": "Унеси назив"
+    "newTitle": "Унесите назив"
   },
   "lanes": {
     "noItemsInRange": "Нема ставки у овом опсегу",

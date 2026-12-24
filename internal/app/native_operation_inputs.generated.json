@@ -281,7 +281,8 @@
      "type": "bool"
     }
    ]
-  }
+  },
+  "answer": "WorkspaceMembership"
  },
  "adminAppCredentialsRoute": {
   "answer": "AppAdminCredentialList"
@@ -336,6 +337,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ],
@@ -525,6 +530,10 @@
     {
      "name": "type",
      "type": "string"
+    },
+    {
+     "name": "comesBack",
+     "type": "bool"
     }
    ]
   }
@@ -601,6 +610,10 @@
     {
      "name": "type",
      "type": "string"
+    },
+    {
+     "name": "comesBack",
+     "type": "bool"
     }
    ]
   }
@@ -900,6 +913,18 @@
  "askAgentSignIn": {
   "answer": "agentSignInStart"
  },
+ "askAuthMail": {
+  "record": "AuthEmailInput",
+  "records": {
+   "AuthEmailInput": [
+    {
+     "name": "email",
+     "type": "string",
+     "required": true
+    }
+   ]
+  }
+ },
  "askMCPDeviceConnection": {
   "record": "mcpDeviceConnectionAskInput",
   "records": {
@@ -1170,6 +1195,30 @@
     {
      "name": "passkeyCredential",
      "type": "map of any"
+    },
+    {
+     "name": "code",
+     "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
+     "type": "string"
+    },
+    {
+     "name": "mailTicket",
+     "type": "string"
+    },
+    {
+     "name": "mailCode",
+     "type": "string"
     }
    ]
   },
@@ -1186,6 +1235,18 @@
    ]
   },
   "answer": "PasskeyCeremony"
+ },
+ "beginReauthSSO": {
+  "record": "AccountReauthSSOInput",
+  "records": {
+   "AccountReauthSSOInput": [
+    {
+     "name": "action",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "AccountReauthSSOBegun"
  },
  "beginSAMLSignIn": {
   "query": [
@@ -1334,12 +1395,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -1403,12 +1472,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -1546,6 +1623,10 @@
     {
      "name": "takeOver",
      "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -1640,6 +1721,10 @@
     {
      "name": "takeOver",
      "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -1732,6 +1817,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ],
@@ -2235,6 +2324,42 @@
   },
   "answer": "none"
  },
+ "chooseLeftPersonPagesRoute": {
+  "record": "leftPersonPagesInput",
+  "records": {
+   "leftPersonPagesInput": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "close",
+      "keep",
+      "open"
+     ],
+     "required": true,
+     "closed": true
+    },
+    {
+     "name": "pages",
+     "type": "int",
+     "required": true
+    },
+    {
+     "name": "way",
+     "type": "string",
+     "values": [
+      "rows"
+     ]
+    }
+   ]
+  },
+  "answer": "peopleRuleWaitsResponse"
+ },
  "chooseMCPTokenPages": {
   "record": "body",
   "records": {
@@ -2249,6 +2374,36 @@
     }
    ]
   }
+ },
+ "choosePeopleRuleWaitRoute": {
+  "record": "peopleRuleWaitChoiceInput",
+  "records": {
+   "peopleRuleWaitChoiceInput": [
+    {
+     "name": "userId",
+     "type": "string"
+    },
+    {
+     "name": "dataSourceId",
+     "type": "string"
+    },
+    {
+     "name": "open",
+     "type": "bool"
+    },
+    {
+     "name": "pages",
+     "type": "int",
+     "required": true
+    },
+    {
+     "name": "writers",
+     "type": "int",
+     "required": true
+    }
+   ]
+  },
+  "answer": "peopleRuleWaitsResponse"
  },
  "chooseThisComputerFolder": {
   "record": "thisComputerFolderInput",
@@ -2301,6 +2456,10 @@
     {
      "name": "requestId",
      "type": "string"
+    },
+    {
+     "name": "knownServerAliases",
+     "type": "string[]"
     }
    ]
   }
@@ -2384,6 +2543,26 @@
    ]
   }
  },
+ "completeOIDCReauth": {
+  "query": [
+   {
+    "name": "code",
+    "type": "string"
+   },
+   {
+    "name": "error",
+    "type": "string"
+   },
+   {
+    "name": "iss",
+    "type": "string"
+   },
+   {
+    "name": "state",
+    "type": "string"
+   }
+  ]
+ },
  "completeOIDCTrial": {
   "query": [
    {
@@ -2424,6 +2603,19 @@
      "required": true
     }
    ]
+  },
+  "answer": "Session"
+ },
+ "completeSAMLResponse": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "inResponseTo",
+     "type": "string",
+     "required": true
+    }
+   ]
   }
  },
  "completeTOTPChallenge": {
@@ -2441,7 +2633,8 @@
      "required": true
     }
    ]
-  }
+  },
+  "answer": "Session"
  },
  "compressReadAnswers": {
   "query": [
@@ -2591,6 +2784,18 @@
     },
     {
      "name": "serverName",
+     "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
      "type": "string"
     }
    ]
@@ -4423,6 +4628,22 @@
    }
   ]
  },
+ "dataSourcePageNamesAsked": {
+  "query": [
+   {
+    "name": "cursor",
+    "type": "string"
+   },
+   {
+    "name": "ids",
+    "type": "string"
+   },
+   {
+    "name": "limit",
+    "type": "string"
+   }
+  ]
+ },
  "decideAccessRequestRoute": {
   "record": "AccessRequestDecisionInput",
   "records": {
@@ -4781,12 +5002,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -4929,6 +5158,9 @@
    ]
   }
  },
+ "deleteRestoreAside": {
+  "answer": "AdministratorScheduledBackupResult"
+ },
  "deleteSSOConnectionRoute": {
   "answer": "none"
  },
@@ -4990,7 +5222,9 @@
    ]
   }
  },
- "deleteWorkspacesMembers": {},
+ "deleteWorkspacesMembers": {
+  "answer": "WorkspaceMembershipRevocation"
+ },
  "denyMCPOAuthConsent": {
   "answer": "MCPAuthorizationRedirect"
  },
@@ -5766,6 +6000,7 @@
       "defaultDatabaseViews",
       "includeComments",
       "includeFiles",
+      "includeLinkedDatabases",
       "includeSubpages",
       "includeTranscript",
       "leavePrivatePagesOut"
@@ -6273,15 +6508,27 @@
      "name": "pass",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "from",
+     "type": "string"
+    },
+    {
+     "name": "heldSignIns",
+     "type": "string[]"
+    },
+    {
+     "name": "claim",
+     "type": "string"
     }
    ]
   },
   "answer": "AuthAddressHandoffExchange"
  },
  "exchangeAppSignIn": {
-  "record": "AuthProviderExchangeInput",
+  "record": "AuthAppSignInExchangeInput",
   "records": {
-   "AuthProviderExchangeInput": [
+   "AuthAppSignInExchangeInput": [
     {
      "name": "code",
      "type": "string",
@@ -6291,6 +6538,10 @@
      "name": "verifier",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "replaceOldestSession",
+     "type": "bool"
     }
    ]
   },
@@ -6317,10 +6568,14 @@
       "new"
      ],
      "closed": true
+    },
+    {
+     "name": "replaceOldestSession",
+     "type": "bool"
     }
    ]
   },
-  "answer": "none"
+  "answer": "Session"
  },
  "exchangeMCPConnectionCode": {
   "record": "MCPConnectionCodeExchangeInput",
@@ -6385,6 +6640,10 @@
       "new"
      ],
      "closed": true
+    },
+    {
+     "name": "replaceOldestSession",
+     "type": "bool"
     }
    ]
   },
@@ -6897,6 +7156,7 @@
     "name": "scope",
     "type": "string",
     "values": [
+     "all",
      "sources"
     ]
    },
@@ -6932,7 +7192,8 @@
      "type": "bool"
     }
    ]
-  }
+  },
+  "answer": "WorkspaceMembership"
  },
  "guardDataEpoch": {
   "query": [
@@ -6992,6 +7253,19 @@
  },
  "guestRoomTicketRoute": {
   "answer": "AppRoomTicket"
+ },
+ "handOnAdministratorServiceWorkspace": {
+  "record": "AdministratorServiceOwnerInput",
+  "records": {
+   "AdministratorServiceOwnerInput": [
+    {
+     "name": "newOwnerId",
+     "type": "string",
+     "required": true
+    }
+   ]
+  },
+  "answer": "AdministratorServiceWorkspaceList"
  },
  "handOnServerOwnership": {
   "record": "AdministratorAccountMutationInput",
@@ -7331,6 +7605,10 @@
      "name": "holder",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "replaces",
+     "type": "string"
     }
    ]
   },
@@ -7533,6 +7811,9 @@
  "keepServerApart": {
   "answer": "AdministratorScheduledBackupResult"
  },
+ "keepSwitcherKeyRoute": {
+  "answer": "none"
+ },
  "leavePageShare": {
   "answer": "none"
  },
@@ -7587,6 +7868,18 @@
    }
   ],
   "answer": "AdministratorAuditLog"
+ },
+ "listAdministratorServiceHeirs": {
+  "query": [
+   {
+    "name": "query",
+    "type": "string"
+   }
+  ],
+  "answer": "AdministratorServiceHeirList"
+ },
+ "listAdministratorServiceWorkspaces": {
+  "answer": "AdministratorServiceWorkspaceList"
  },
  "listAdministratorServices": {
   "answer": "AdministratorServiceList"
@@ -8161,6 +8454,9 @@
  "listPersonAppCredentialsRoute": {
   "answer": "AppPersonCredentialList"
  },
+ "listPersonAppLocationsRoute": {
+  "answer": "AppPersonLocationList"
+ },
  "listPersonAppSchedulesRoute": {
   "answer": "AppPersonScheduleList"
  },
@@ -8468,7 +8764,7 @@
     }
    ]
   },
-  "answer": "AuthMFAChallenge"
+  "answer": "Session"
  },
  "logoutTailscaleRoute": {
   "answer": "serverTunnelStatus"
@@ -9923,6 +10219,7 @@
     "name": "scope",
     "type": "string",
     "values": [
+     "all",
      "sources"
     ]
    },
@@ -10138,6 +10435,10 @@
     {
      "name": "takeOver",
      "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
+     "type": "bool"
     }
    ]
   }
@@ -10208,7 +10509,8 @@
      "type": "int"
     }
    ]
-  }
+  },
+  "answer": "FileUsageReportResponse"
  },
  "organizationSettingsGroupRequest": {
   "query": [
@@ -10484,6 +10786,10 @@
     },
     {
      "name": "englishAppsShown",
+     "type": "bool"
+    },
+    {
+     "name": "praiseCardPressed",
      "type": "bool"
     }
    ],
@@ -12612,6 +12918,10 @@
      "type": "string"
     },
     {
+     "name": "madeWith",
+     "type": "string[]"
+    },
+    {
      "name": "replacesPage",
      "type": "bool"
     },
@@ -12928,6 +13238,10 @@
     {
      "name": "restorePageConversion",
      "type": "bool"
+    },
+    {
+     "name": "madeWith",
+     "type": "string[]"
     }
    ],
    "GraphBlockDelete": [
@@ -14004,12 +14318,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -14073,12 +14395,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -14230,12 +14560,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -14340,12 +14678,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -14429,12 +14775,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -14732,6 +15086,30 @@
     {
      "name": "passkeyCredential",
      "type": "map of any"
+    },
+    {
+     "name": "code",
+     "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
+     "type": "string"
+    },
+    {
+     "name": "mailTicket",
+     "type": "string"
+    },
+    {
+     "name": "mailCode",
+     "type": "string"
     }
    ]
   }
@@ -14775,6 +15153,30 @@
     {
      "name": "passkeyCredential",
      "type": "map of any"
+    },
+    {
+     "name": "code",
+     "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
+     "type": "string"
+    },
+    {
+     "name": "mailTicket",
+     "type": "string"
+    },
+    {
+     "name": "mailCode",
+     "type": "string"
     }
    ]
   }
@@ -14806,6 +15208,34 @@
     {
      "name": "serverName",
      "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
+     "type": "string"
+    }
+   ]
+  }
+ },
+ "postAccountReauthMail": {
+  "record": "AccountReauthMailInput",
+  "records": {
+   "AccountReauthMailInput": [
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "account.passkey.add",
+      "account.password.set"
+     ],
+     "closed": true
     }
    ]
   }
@@ -14814,6 +15244,17 @@
   "record": "AccountReauthPasskeyInput",
   "records": {
    "AccountReauthPasskeyInput": [
+    {
+     "name": "action",
+     "type": "string"
+    }
+   ]
+  }
+ },
+ "postAccountReauthSso": {
+  "record": "AccountReauthSSOInput",
+  "records": {
+   "AccountReauthSSOInput": [
     {
      "name": "action",
      "type": "string"
@@ -14841,6 +15282,10 @@
      "name": "holder",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "replaces",
+     "type": "string"
     }
    ]
   }
@@ -15044,6 +15489,19 @@
    ]
   }
  },
+ "postAdminAppsUpdatesCheck": {
+  "query": [
+   {
+    "name": "kind",
+    "type": "string",
+    "values": [
+     "page-plugin",
+     "service-app"
+    ]
+   }
+  ],
+  "answer": "AppCatalogBrowse"
+ },
  "postAdminAuthProvidersReturn": {
   "record": "authProviderReturnInput",
   "records": {
@@ -15087,6 +15545,10 @@
     {
      "name": "takeOver",
      "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
+     "type": "bool"
     }
    ]
   }
@@ -15118,6 +15580,21 @@
     },
     {
      "name": "service",
+     "type": "string"
+    }
+   ]
+  }
+ },
+ "postAdminBackupsStandbyTakeover": {
+  "record": "AdministratorStandbyTakeoverInput",
+  "records": {
+   "AdministratorStandbyTakeoverInput": [
+    {
+     "name": "withoutMissing",
+     "type": "bool"
+    },
+    {
+     "name": "from",
      "type": "string"
     }
    ]
@@ -15208,6 +15685,22 @@
     {
      "name": "passkeyCredential",
      "type": "map of any"
+    },
+    {
+     "name": "code",
+     "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
+     "type": "string"
     }
    ]
   }
@@ -15672,6 +16165,18 @@
      "name": "pass",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "from",
+     "type": "string"
+    },
+    {
+     "name": "heldSignIns",
+     "type": "string[]"
+    },
+    {
+     "name": "claim",
+     "type": "string"
     }
    ]
   }
@@ -15739,9 +16244,9 @@
   }
  },
  "postAuthAppSignInExchange": {
-  "record": "AuthProviderExchangeInput",
+  "record": "AuthAppSignInExchangeInput",
   "records": {
-   "AuthProviderExchangeInput": [
+   "AuthAppSignInExchangeInput": [
     {
      "name": "code",
      "type": "string",
@@ -15751,6 +16256,10 @@
      "name": "verifier",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "replaceOldestSession",
+     "type": "bool"
     }
    ]
   }
@@ -16005,6 +16514,10 @@
       "new"
      ],
      "closed": true
+    },
+    {
+     "name": "replaceOldestSession",
+     "type": "bool"
     }
    ]
   }
@@ -16038,6 +16551,18 @@
    ]
   }
  },
+ "postAuthSamlAcs": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "inResponseTo",
+     "type": "string",
+     "required": true
+    }
+   ]
+  }
+ },
  "postAuthSamlExchange": {
   "record": "SAMLExchangeInput",
   "records": {
@@ -16059,6 +16584,10 @@
       "new"
      ],
      "closed": true
+    },
+    {
+     "name": "replaceOldestSession",
+     "type": "bool"
     }
    ]
   }
@@ -16276,12 +16805,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -16344,12 +16881,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -16412,12 +16957,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -16517,12 +17070,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -16585,12 +17146,20 @@
      "type": "string[]"
     },
     {
+     "name": "acceptDroppedComingBack",
+     "type": "bool"
+    },
+    {
      "name": "position",
      "type": "string"
     },
     {
      "name": "leaveDatabase",
      "type": "bool"
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "fromTrash",
@@ -18123,6 +18692,9 @@
    ]
   }
  },
+ "postOauthToken": {
+  "answer": "mcpOAuthTokenResponse"
+ },
  "postOfflinePageMarks": {
   "record": "offlinePageMarksInput",
   "records": {
@@ -19179,6 +19751,10 @@
     {
      "name": "restorePageConversion",
      "type": "bool"
+    },
+    {
+     "name": "madeWith",
+     "type": "string[]"
     }
    ],
    "GraphBlockDelete": [
@@ -20733,6 +21309,10 @@
     {
      "name": "replaceDataSourceId",
      "type": "string"
+    },
+    {
+     "name": "madeWith",
+     "type": "string[]"
     },
     {
      "name": "replacesPage",
@@ -23135,6 +23715,10 @@
     {
      "name": "requestId",
      "type": "string"
+    },
+    {
+     "name": "knownServerAliases",
+     "type": "string[]"
     }
    ]
   },
@@ -23210,6 +23794,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ]
@@ -23364,6 +23952,10 @@
     {
      "name": "takeOver",
      "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -23456,6 +24048,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ],
@@ -23648,6 +24244,10 @@
     {
      "name": "takeOver",
      "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -23760,6 +24360,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ]
@@ -23912,6 +24516,14 @@
     {
      "name": "guest",
      "type": "bool"
+    },
+    {
+     "name": "former",
+     "type": "bool"
+    },
+    {
+     "name": "invitee",
+     "type": "bool"
     }
    ],
    "workspaceMoveAccess": [
@@ -24011,6 +24623,10 @@
     {
      "name": "access",
      "type": "workspaceMoveAccess"
+    },
+    {
+     "name": "from",
+     "type": "string"
     }
    ],
    "workspaceMoveGroup": [
@@ -24478,6 +25094,7 @@
       "defaultDatabaseViews",
       "includeComments",
       "includeFiles",
+      "includeLinkedDatabases",
       "includeSubpages",
       "includeTranscript",
       "leavePrivatePagesOut"
@@ -24596,6 +25213,17 @@
   },
   "answer": "NativeImportedPeopleApplyResult"
  },
+ "postWorkspacesImportedPeopleOpenings": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "mappings",
+     "type": "map of string"
+    }
+   ]
+  }
+ },
  "postWorkspacesImportedPeopleScan": {
   "record": "NativeImportedPeopleScanInput",
   "records": {
@@ -24607,6 +25235,35 @@
     {
      "name": "peopleOnly",
      "type": "bool"
+    }
+   ]
+  }
+ },
+ "postWorkspacesImportedPeopleWaits": {
+  "record": "peopleRuleWaitChoiceInput",
+  "records": {
+   "peopleRuleWaitChoiceInput": [
+    {
+     "name": "userId",
+     "type": "string"
+    },
+    {
+     "name": "dataSourceId",
+     "type": "string"
+    },
+    {
+     "name": "open",
+     "type": "bool"
+    },
+    {
+     "name": "pages",
+     "type": "int",
+     "required": true
+    },
+    {
+     "name": "writers",
+     "type": "int",
+     "required": true
     }
    ]
   }
@@ -25096,6 +25753,41 @@
  "postWorkspacesInviteLinkRotate": {
   "answer": "WorkspaceInviteLink"
  },
+ "postWorkspacesLeftPeoplePages": {
+  "record": "leftPersonPagesInput",
+  "records": {
+   "leftPersonPagesInput": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "close",
+      "keep",
+      "open"
+     ],
+     "required": true,
+     "closed": true
+    },
+    {
+     "name": "pages",
+     "type": "int",
+     "required": true
+    },
+    {
+     "name": "way",
+     "type": "string",
+     "values": [
+      "rows"
+     ]
+    }
+   ]
+  }
+ },
  "postWorkspacesLibraryPages": {
   "record": "LibraryPagesInput",
   "records": {
@@ -25195,6 +25887,18 @@
     {
      "name": "pairs",
      "type": "map of string"
+    }
+   ]
+  }
+ },
+ "postWorkspacesMoveOutWhere": {
+  "record": "workspaceMoveWhereInput",
+  "records": {
+   "workspaceMoveWhereInput": [
+    {
+     "name": "there",
+     "type": "bool",
+     "required": true
     }
    ]
   }
@@ -25477,6 +26181,25 @@
  "postWorkspacesNotionMigrationsRun": {
   "record": "NativeNotionMigrationRunInput",
   "records": {
+   "NativeNotionImportRoot": [
+    {
+     "name": "id",
+     "type": "string"
+    },
+    {
+     "name": "title",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string",
+     "values": [
+      "database",
+      "page"
+     ],
+     "closed": true
+    }
+   ],
    "NativeNotionMigrationRunInput": [
     {
      "name": "requestId",
@@ -25491,6 +26214,11 @@
     {
      "name": "secondCopy",
      "type": "bool"
+    },
+    {
+     "name": "addRoots",
+     "type": "NativeNotionImportRoot[]",
+     "required": true
     }
    ]
   }
@@ -25515,7 +26243,8 @@
      "required": true
     }
    ]
-  }
+  },
+  "answer": "WorkspaceOwnerTransferResponse"
  },
  "postWorkspacesPageGuestLinks": {
   "record": "PageGuestLinkInput",
@@ -26145,6 +26874,17 @@
    ]
   }
  },
+ "putAccountAppLocations": {
+  "record": "AppPersonLocationInput",
+  "records": {
+   "AppPersonLocationInput": [
+    {
+     "name": "on",
+     "type": "bool"
+    }
+   ]
+  }
+ },
  "putAccountAppSchedules": {
   "record": "AppPersonScheduleInput",
   "records": {
@@ -26535,6 +27275,10 @@
     {
      "name": "maxPackageBytes",
      "type": "int64"
+    },
+    {
+     "name": "autoUpdateOff",
+     "type": "bool"
     }
    ]
   }
@@ -26795,14 +27539,33 @@
    ]
   }
  },
+ "putAdminServicesWorkspacesOwner": {
+  "record": "AdministratorServiceOwnerInput",
+  "records": {
+   "AdministratorServiceOwnerInput": [
+    {
+     "name": "newOwnerId",
+     "type": "string",
+     "required": true
+    }
+   ]
+  }
+ },
  "putAdminSsoCompanyGroupsMembers": {
   "record": "CompanyGroupMembersInput",
   "records": {
    "CompanyGroupMembersInput": [
     {
      "name": "emails",
-     "type": "string[]",
-     "required": true
+     "type": "string[]"
+    },
+    {
+     "name": "add",
+     "type": "string[]"
+    },
+    {
+     "name": "remove",
+     "type": "string[]"
     }
    ]
   }
@@ -26813,8 +27576,15 @@
    "SSOConnectionAdministratorsInput": [
     {
      "name": "emails",
-     "type": "string[]",
-     "required": true
+     "type": "string[]"
+    },
+    {
+     "name": "add",
+     "type": "string[]"
+    },
+    {
+     "name": "remove",
+     "type": "string[]"
     }
    ]
   }
@@ -26895,18 +27665,15 @@
     },
     {
      "name": "issuer",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "loginUrl",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "certificate",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "allowIdpInitiated",
@@ -29137,6 +29904,23 @@
  "readDataSourceMentionPreview": {
   "answer": "DataSourceMentionPreviewResponse"
  },
+ "readDataSourcePageNames": {
+  "query": [
+   {
+    "name": "cursor",
+    "type": "string"
+   },
+   {
+    "name": "ids",
+    "type": "string"
+   },
+   {
+    "name": "limit",
+    "type": "string"
+   }
+  ],
+  "answer": "dataSourcePageNames"
+ },
  "readDatabaseContainerPicker": {
   "query": [
    {
@@ -29213,6 +29997,7 @@
     "name": "scope",
     "type": "string",
     "values": [
+     "all",
      "sources"
     ]
    },
@@ -30107,6 +30892,27 @@
    }
   ]
  },
+ "readPeopleRuleOpeningsRoute": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "mappings",
+     "type": "map of string"
+    }
+   ]
+  },
+  "answer": "peopleRuleOpeningsResponse"
+ },
+ "readPeopleRuleWaitsRoute": {
+  "query": [
+   {
+    "name": "brief",
+    "type": "string"
+   }
+  ],
+  "answer": "peopleRuleWaitsResponse"
+ },
  "readPersonCard": {
   "answer": "personCard"
  },
@@ -30444,6 +31250,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ]
@@ -31058,7 +31868,7 @@
     }
    ]
   },
-  "answer": "RegistrationVerification"
+  "answer": "Session"
  },
  "registerAppByBrowser": {
   "record": "AuthAppSignInInput",
@@ -31493,6 +32303,10 @@
     {
      "name": "takeOver",
      "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
+     "type": "bool"
     }
    ]
   },
@@ -31538,6 +32352,22 @@
     {
      "name": "passkeyCredential",
      "type": "map of any"
+    },
+    {
+     "name": "code",
+     "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
+     "type": "string"
     }
    ]
   },
@@ -31630,6 +32460,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ]
@@ -31991,6 +32825,25 @@
  "runNotionMigrationRoute": {
   "record": "NativeNotionMigrationRunInput",
   "records": {
+   "NativeNotionImportRoot": [
+    {
+     "name": "id",
+     "type": "string"
+    },
+    {
+     "name": "title",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string",
+     "values": [
+      "database",
+      "page"
+     ],
+     "closed": true
+    }
+   ],
    "NativeNotionMigrationRunInput": [
     {
      "name": "requestId",
@@ -32005,6 +32858,11 @@
     {
      "name": "secondCopy",
      "type": "bool"
+    },
+    {
+     "name": "addRoots",
+     "type": "NativeNotionImportRoot[]",
+     "required": true
     }
    ]
   },
@@ -32012,6 +32870,18 @@
  },
  "runScheduledBackupNow": {
   "answer": "AdministratorScheduledBackupResult"
+ },
+ "samlReauthAnswered": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "inResponseTo",
+     "type": "string",
+     "required": true
+    }
+   ]
+  }
  },
  "saveAccountDisplayPreferences": {
   "record": "accountDisplayPreferencesInput",
@@ -32097,6 +32967,10 @@
     },
     {
      "name": "englishAppsShown",
+     "type": "bool"
+    },
+    {
+     "name": "praiseCardPressed",
      "type": "bool"
     }
    ],
@@ -33255,6 +34129,23 @@
    ]
   }
  },
+ "sendReauthMail": {
+  "record": "AccountReauthMailInput",
+  "records": {
+   "AccountReauthMailInput": [
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "account.passkey.add",
+      "account.password.set"
+     ],
+     "closed": true
+    }
+   ]
+  },
+  "answer": "AccountReauthMailSent"
+ },
  "sendRowRoute": {
   "record": "RowSendRequest",
   "records": {
@@ -33299,6 +34190,14 @@
     }
    ]
   }
+ },
+ "serveAppCatalogScreenshot": {
+  "query": [
+   {
+    "name": "v",
+    "type": "string"
+   }
+  ]
  },
  "serveAppEndpoint": {
   "record": "appEndpointAnswer",
@@ -35914,7 +36813,15 @@
  "serveWorkspaceChangeSocket": {
   "query": [
    {
+    "name": "heard",
+    "type": "string"
+   },
+   {
     "name": "token",
+    "type": "string"
+   },
+   {
+    "name": "unheard",
     "type": "string"
    }
   ]
@@ -35990,6 +36897,9 @@
  "serverMoveIn.read": {
   "answer": "AdministratorServerMoveIn"
  },
+ "serverMoveOut.read": {
+  "answer": "AdministratorServerMoveOut"
+ },
  "serverMoveOut.start": {
   "record": "AdministratorServerMoveOutInput",
   "records": {
@@ -36000,7 +36910,8 @@
      "required": true
     }
    ]
-  }
+  },
+  "answer": "AdministratorServerMoveOut"
  },
  "setAccountPassword": {
   "record": "AccountPasswordSetInput",
@@ -36025,6 +36936,30 @@
     {
      "name": "passkeyCredential",
      "type": "map of any"
+    },
+    {
+     "name": "code",
+     "type": "string"
+    },
+    {
+     "name": "ssoTicket",
+     "type": "string"
+    },
+    {
+     "name": "ssoCode",
+     "type": "string"
+    },
+    {
+     "name": "ssoVerifier",
+     "type": "string"
+    },
+    {
+     "name": "mailTicket",
+     "type": "string"
+    },
+    {
+     "name": "mailCode",
+     "type": "string"
     }
    ]
   },
@@ -36302,8 +37237,15 @@
    "CompanyGroupMembersInput": [
     {
      "name": "emails",
-     "type": "string[]",
-     "required": true
+     "type": "string[]"
+    },
+    {
+     "name": "add",
+     "type": "string[]"
+    },
+    {
+     "name": "remove",
+     "type": "string[]"
     }
    ]
   },
@@ -36712,6 +37654,17 @@
    ]
   }
  },
+ "setPersonAppLocationRoute": {
+  "record": "AppPersonLocationInput",
+  "records": {
+   "AppPersonLocationInput": [
+    {
+     "name": "on",
+     "type": "bool"
+    }
+   ]
+  }
+ },
  "setPersonAppScheduleRoute": {
   "record": "AppPersonScheduleInput",
   "records": {
@@ -36775,8 +37728,15 @@
    "SSOConnectionAdministratorsInput": [
     {
      "name": "emails",
-     "type": "string[]",
-     "required": true
+     "type": "string[]"
+    },
+    {
+     "name": "add",
+     "type": "string[]"
+    },
+    {
+     "name": "remove",
+     "type": "string[]"
     }
    ]
   }
@@ -36886,6 +37846,10 @@
     },
     {
      "name": "takeOver",
+     "type": "bool"
+    },
+    {
+     "name": "withoutMissing",
      "type": "bool"
     }
    ]
@@ -37150,6 +38114,26 @@
   },
   "answer": "PageDuplicationResponse"
  },
+ "startReauthSSO": {
+  "query": [
+   {
+    "name": "app_challenge",
+    "type": "string"
+   },
+   {
+    "name": "app_return",
+    "type": "string"
+   },
+   {
+    "name": "here",
+    "type": "string"
+   },
+   {
+    "name": "request",
+    "type": "string"
+   }
+  ]
+ },
  "startWikiMutation": {
   "record": "WikiMutationInput",
   "records": {
@@ -37354,6 +38338,19 @@
   "answer": "AdministratorWorkspaceActionResult"
  },
  "takeOverNow": {
+  "record": "AdministratorStandbyTakeoverInput",
+  "records": {
+   "AdministratorStandbyTakeoverInput": [
+    {
+     "name": "withoutMissing",
+     "type": "bool"
+    },
+    {
+     "name": "from",
+     "type": "string"
+    }
+   ]
+  },
   "answer": "AdministratorScheduledBackupResult"
  },
  "takeRouteTurn": {
@@ -37869,6 +38866,10 @@
     {
      "name": "maxPackageBytes",
      "type": "int64"
+    },
+    {
+     "name": "autoUpdateOff",
+     "type": "bool"
     }
    ]
   },
@@ -40700,18 +41701,15 @@
     },
     {
      "name": "issuer",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "loginUrl",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "certificate",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "allowIdpInitiated",
@@ -41062,6 +42060,14 @@
     {
      "name": "guest",
      "type": "bool"
+    },
+    {
+     "name": "former",
+     "type": "bool"
+    },
+    {
+     "name": "invitee",
+     "type": "bool"
     }
    ],
    "workspaceMoveAccess": [
@@ -41161,6 +42167,10 @@
     {
      "name": "access",
      "type": "workspaceMoveAccess"
+    },
+    {
+     "name": "from",
+     "type": "string"
     }
    ],
    "workspaceMoveGroup": [
@@ -41353,7 +42363,25 @@
   "answer": "workspaceMoveInStatus"
  },
  "workspaceMoveIn.status": {
+  "query": [
+   {
+    "name": "changes",
+    "type": "string"
+   },
+   {
+    "name": "last",
+    "type": "string"
+   }
+  ],
   "answer": "workspaceMoveInStatus"
+ },
+ "workspaceMoveInSlot.asked": {
+  "query": [
+   {
+    "name": "last",
+    "type": "string"
+   }
+  ]
  },
  "workspaceMoveOut.check": {
   "record": "workspaceMoveOutInput",
@@ -41408,6 +42436,19 @@
   },
   "answer": "workspaceMoveOutStatus"
  },
+ "workspaceMoveOut.where": {
+  "record": "workspaceMoveWhereInput",
+  "records": {
+   "workspaceMoveWhereInput": [
+    {
+     "name": "there",
+     "type": "bool",
+     "required": true
+    }
+   ]
+  },
+  "answer": "workspaceMoveOutStatus"
+ },
  "workspaceProductFileUsageReport": {
   "record": "FileUsageReportInput",
   "records": {
@@ -41430,7 +42471,8 @@
      "type": "int"
     }
    ]
-  }
+  },
+  "answer": "FileUsageReportResponse"
  },
  "writeBackupsHere": {
   "answer": "AdministratorScheduledBackupResult"

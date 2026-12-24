@@ -130,6 +130,8 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 	add(instanceProductExportIncluded, "the names of the people a copy from another workspace names in its values, kept by the copy's top page", "leafen_workspace_carried_people")
 	add(instanceProductExportIncluded, "the names of a Notion migration's people matched to no member, and the pages, rows and blocks they made", "leafen_notion_imported_people", "leafen_notion_imported_authors", notionImportedBlockAuthorsTable)
 	add(instanceProductExportIncluded, "who each imported person was mapped to, for a Notion migration's run again", "leafen_imported_people_pairs")
+	add(instanceProductExportIncluded, "the databases that wait for their owner before naming someone there opens pages", "leafen_people_rule_waits")
+	add(instanceProductExportIncluded, "who left a workspace and how, and the rows its page rules named them on that closed to them then", workspaceLeftMembersTable, pageRuleClosingsTable)
 	add(instanceProductExportIncluded, "who wrote a moved comment, of the people a move didn't pair", "leafen_imported_comment_authors")
 	add(instanceProductExportIncluded, "the members who own a workspace beside the owner it names", workspaceOwnerMembersTable)
 	add(instanceProductExportIncluded, "the commercial license file the server holds, which is the company's, not the server's", commercialLicenseTable)
@@ -177,7 +179,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_notion_admin_tokens", "leafen_notion_personal_access_tokens", "leafen_notion_internal_connections", "leafen_notion_internal_connection_owners",
 		internalConnectionSigningKeysTable, internalConnectionAssertionsTable,
 		"leafen_saml_providers", "leafen_saml_requests", oidcProvidersTable, "leafen_scim_tokens", "leafen_server_settings",
-		"leafen_user_state", "leafen_account_unknown_passwords", "leafen_password_backoff",
+		"leafen_user_state", "leafen_account_unknown_passwords", companyMadeAccountsTable, "leafen_password_backoff",
 		"leafen_agent_sign_in_requests", "leafen_agent_sign_in_off", "leafen_person_steps", "leafen_person_screen_languages",
 		"leafen_service_app_passwords",
 	)
@@ -208,10 +210,10 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_app_secrets", "leafen_app_relay_log", "leafen_app_platform_settings", "leafen_app_oauth_states", "leafen_app_oauth_tokens",
 		"leafen_app_hook_secrets", "leafen_app_hook_events", "leafen_app_runs", "leafen_app_run_versions", "leafen_action_approvals", "leafen_app_schedule_states",
 		"leafen_app_guest_settings", "leafen_app_guest_links", "leafen_mcp_connection_apps",
-		"leafen_app_catalogs", "leafen_app_catalog_packages", "leafen_app_usage", "leafen_app_data_reads",
+		"leafen_app_catalogs", "leafen_app_catalog_packages", appCatalogPackagePartsTable, "leafen_app_usage", "leafen_app_data_reads",
 		"leafen_app_person_storage", "leafen_app_requests", "leafen_app_allowlist", "leafen_app_consents",
 		"leafen_app_setting_values", "leafen_app_credential_policies", "leafen_app_person_credentials", "leafen_app_person_data",
-		"leafen_app_approval_allowances", "leafen_app_oversight", "leafen_app_schedule_optouts", "leafen_app_hook_org_secrets",
+		"leafen_app_approval_allowances", "leafen_app_oversight", "leafen_app_schedule_optouts", appLocationsTable, "leafen_app_hook_org_secrets",
 		"leafen_app_guest_reports", "leafen_app_guest_blocks", "leafen_app_strict_tenancies", "leafen_app_passwords",
 		"leafen_app_endpoint_limits", "leafen_app_endpoint_usage", "leafen_app_endpoint_files", "leafen_app_endpoint_public",
 		"leafen_platform_apps_off", "leafen_platform_app_events",
@@ -258,7 +260,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_mcp_oauth_authorization_workspaces", "leafen_mcp_oauth_authorizations", "leafen_mcp_oauth_clients", "leafen_mcp_oauth_retired_refresh_tokens",
 		"leafen_notion_admin_token_requests",
 		"leafen_notion_object_identities", "leafen_page_public_identities", "leafen_row_page_content_cleanup",
-		"leafen_child_page_block_places", "leafen_child_page_block_backfill",
+		"leafen_child_page_block_places", "leafen_child_page_block_backfill", "leafen_comments_waiting",
 		"leafen_public_mutation_effects", "leafen_public_mutation_operations", "leafen_public_share_graph_jobs",
 		"leafen_notion_personal_access_token_revisions",
 		"leafen_notion_credit_access_revisions",
@@ -266,7 +268,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_notion_import_connections", "leafen_notion_migrations", "leafen_notion_migration_ledger", "leafen_notion_import_kept_mappings", "leafen_notion_migration_issues", "leafen_notion_migration_scan_items", "leafen_notion_migration_formats", "leafen_notion_import_file_tasks", "leafen_notion_import_retention_runs",
 		"leafen_bundle_import_sources", "leafen_bundle_import_ids", "leafen_bundle_import_versions",
 		"leafen_organization_audit_events", "leafen_read_log_places", "leafen_workspace_activity",
-		"leafen_page_history_packing", "leafen_graph_journal_trim",
+		"leafen_page_history_packing", pageHistoryNamingTable, "leafen_graph_journal_trim",
 		"leafen_organization_audit_export_artifacts", "leafen_organization_audit_exports",
 		"leafen_organization_discovery_exports", "leafen_organization_discovery_export_chunks",
 		"leafen_organization_list_projection",

@@ -27,7 +27,7 @@ func heightOf(ctx context.Context, q querier, id string) (int, error) {
 	return int(height.Int64), err
 }
 
-// tooDeep is Google's refusal of a folder deeper than folderDepth, in My
+// tooDeep is the Drive API's refusal of a folder deeper than folderDepth, in My
 // Drive or in a shared drive.
 func tooDeep(parent *file) error {
 	if parent.Drive.Valid {

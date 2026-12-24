@@ -1,10 +1,10 @@
 {
-  "addPin": "Pin qo‘shish rejimini yoqish",
-  "cancelAddPin": "Pin qo‘shish rejimini bekor qilish",
+  "addPin": "Joy belgisini qo‘shish rejimini yoqish",
+  "cancelAddPin": "Joy belgisini qo‘shish rejimini bekor qilish",
   "roleDescription": "xarita",
   "zoomIn": "Yaqinlashtirish",
   "zoomOut": "Uzoqlashtirish",
   "pinLimit_one": "{{count}} ta joydan dastlabki {{shown}} tasi ko‘rsatilmoqda",
   "pinLimit_other": "{{count}} ta joydan dastlabki {{shown}} tasi ko‘rsatilmoqda",
-  "naturalEarth": "Tabiiy Yer"
+  "naturalEarth": "Natural Earth"
 }

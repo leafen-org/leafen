@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Мәтін",
-      "description": "Қарапайым мәтінмен жаза бастаңыз",
+      "description": "Кәдімгі мәтін абзацын жазу",
       "placeholder": "Блоктарды кірістіру үшін / пернесін басыңыз"
     },
     "child_page": {
       "label": "Бет",
-      "description": "Осы беттің ішіне ішкі бетті ендіру"
+      "description": "Осы беттің ішінде жаңа бет ашу"
     },
     "link_to_page": {
       "label": "Бетке сілтеме",
-      "description": "Бар бетке сілтеме жасау"
+      "description": "Сізде бар бетке сілтеме жасау"
     },
     "heading_1": {
       "label": "Тақырып 1",
-      "description": "Үлкен бөлім тақырыбы",
+      "description": "Беттің негізгі бөліктері үшін",
       "placeholder": "Тақырып 1"
     },
     "toggle_heading_1": {
       "label": "Ашылмалы тақырып 1",
-      "description": "Үлкен тақырыптың ішіндегі мазмұнды жасыру",
+      "description": "Астындағыны жинайтын 1-деңгейлі тақырып",
       "placeholder": "Тақырып 1"
     },
     "heading_2": {
       "label": "Тақырып 2",
-      "description": "Орташа бөлім тақырыбы",
+      "description": "Бөлік ішіндегі бөлімдер үшін",
       "placeholder": "Тақырып 2"
     },
     "toggle_heading_2": {
       "label": "Ашылмалы тақырып 2",
-      "description": "Орташа тақырыптың ішіндегі мазмұнды жасыру",
+      "description": "Астындағыны жинайтын 2-деңгейлі тақырып",
       "placeholder": "Тақырып 2"
     },
     "heading_3": {
       "label": "Тақырып 3",
-      "description": "Кіші бөлім тақырыбы",
+      "description": "Бөлім ішіндегі тақырыптар үшін",
       "placeholder": "Тақырып 3"
     },
     "toggle_heading_3": {
       "label": "Ашылмалы тақырып 3",
-      "description": "Кіші тақырыптың ішіндегі мазмұнды жасыру",
+      "description": "Астындағыны жинайтын 3-деңгейлі тақырып",
       "placeholder": "Тақырып 3"
     },
     "heading_4": {
       "label": "Тақырып 4",
-      "description": "Кішірек бөлім тақырыбы",
+      "description": "Тақырып ішіндегі тармақтар үшін",
       "placeholder": "Тақырып 4"
     },
     "toggle_heading_4": {
       "label": "Ашылмалы тақырып 4",
-      "description": "Кішірек тақырыптың ішіндегі мазмұнды жасыру",
+      "description": "Астындағыны жинайтын 4-деңгейлі тақырып",
       "placeholder": "Тақырып 4"
     },
     "to_do": {
       "label": "Тапсырмалар тізімі",
-      "description": "Тапсырмаларды тапсырмалар тізімі арқылы бақылау",
+      "description": "Белгілеп қоюға болатын элементтер",
       "placeholder": "Тапсырма"
     },
     "bulleted_list_item": {
       "label": "Таңбаланған тізім",
-      "description": "Қарапайым таңбаланған тізім жасау",
+      "description": "Реті маңызды емес тізім элементтері",
       "placeholder": "Тізім"
     },
     "numbered_list_item": {
       "label": "Нөмірленген тізім",
-      "description": "Нөмірленген тізім жасау",
+      "description": "Өзі нөмірлейтін тізім",
       "placeholder": "Тізім"
     },
     "toggle": {
       "label": "Ашылмалы тізім",
-      "description": "Ашылмалы тізімдер ішіндегі мазмұнды жасырып, көрсете алады",
-      "placeholder": "Ашылмалы"
+      "description": "Мәліметтерді қажет болғанша бүктеп ұстау",
+      "placeholder": "Ашылмалы тізім"
     },
     "quote": {
       "label": "Дәйексөз",
-      "description": "Дәйексөзді тіркеу",
+      "description": "Біреудің сөзін бөлектеу",
       "placeholder": "Бос дәйексөз"
     },
     "callout": {
-      "label": "Ерекшелеу",
-      "description": "Жазуды ерекшелеу",
+      "label": "Ескертпе",
+      "description": "Ескертпені түсті қорапқа орналастыру",
       "placeholder": "Бірдеңе енгізіңіз…"
     },
     "divider": {
       "label": "Бөлгіш",
-      "description": "Блоктарды көрнекі түрде бөлу"
+      "description": "Блоктар арасына сызық жүргізу"
     },
     "code": {
       "label": "Код",
-      "description": "Код үзіндісін тіркеу"
+      "description": "Кодты синтаксис ерекшелеуімен көрсету"
     },
     "equation": {
       "label": "Блоктық теңдеу",
-      "description": "Жеке математикалық теңдеуді көрсету"
+      "description": "Математикалық өрнекті жеке жолға теру"
     },
     "table_of_contents": {
       "label": "Мазмұны",
-      "description": "Бетіңіздің құрылымын көрсету"
+      "description": "Осы беттің тақырыптарын сілтеме ретінде тізімдеу"
     },
     "synced_block": {
       "label": "Синхрондалған блок",
-      "description": "Беттер арасында мазмұнды синхрондау"
+      "description": "Бірдей мазмұнды бірнеше жерде көрсету"
     },
     "button": {
       "label": "Батырма",
-      "description": "Бір басумен теңшелетін автоматтандыруларды іске қосу"
+      "description": "Бір басумен бірнеше қадамды орындау"
     },
     "tab": {
       "label": "Қойындылар",
-      "description": "Мазмұнды қойындыларға ұйымдастыру",
+      "description": "Мазмұнды қойындыларға бөлу",
       "placeholder": "Қойындылар"
     },
     "breadcrumb": {
       "label": "Навигация жолы",
-      "description": "Ағымдағы беттің орналасуын көрсету"
+      "description": "Бұл беттің қай беттерге бағынатынын көрсету"
     },
     "action_copy_link": {
       "label": "Блок сілтемесін көшіру",
@@ -137,136 +137,136 @@
     },
     "simple_table": {
       "label": "Кесте",
-      "description": "Бетіңізге қарапайым кесте түріндегі мазмұн қосу"
+      "description": "Дерекқорсыз мәтін жолдары мен бағандары"
     },
     "column_list_2": {
       "label": "2 баған",
-      "description": "2 бағаннан тұратын блок жасау"
+      "description": "Блоктарды 2 бағанға орналастыру"
     },
     "column_list_3": {
       "label": "3 баған",
-      "description": "3 бағаннан тұратын блок жасау"
+      "description": "Блоктарды 3 бағанға орналастыру"
     },
     "column_list_4": {
       "label": "4 баған",
-      "description": "4 бағаннан тұратын блок жасау"
+      "description": "Блоктарды 4 бағанға орналастыру"
     },
     "column_list_5": {
       "label": "5 баған",
-      "description": "Блоктардан 5 баған жасау"
+      "description": "Блоктарды 5 бағанға орналастыру"
     },
     "code_mermaid": {
       "label": "Код - Mermaid",
-      "description": "Код жазу арқылы диаграмма жасау"
+      "description": "Mermaid кодынан диаграмма салу"
     },
     "image": {
       "label": "Сурет",
-      "description": "Жүктеу немесе сілтеме арқылы кірістіру"
+      "description": "Құрылғыдан немесе сілтемеден сурет қосу"
     },
     "video": {
       "label": "Бейне",
-      "description": "YouTube, Vimeo сияқты қызметтерден кірістіру"
+      "description": "Жүктеп салынған бейнені немесе YouTube сілтемесін ойнату"
     },
     "audio": {
       "label": "Аудио",
-      "description": "SoundCloud, Spotify сияқты қызметтерден кірістіру"
+      "description": "Жүктеп салынған дыбыс файлын немесе Spotify сілтемесін ойнату"
     },
     "bookmark": {
-      "label": "Веб бетбелгі",
-      "description": "Сілтемені көрнекі бетбелгі ретінде сақтау"
+      "label": "Веб-бетбелгі",
+      "description": "Сілтемені алдын ала қарауы бар карточка ретінде көрсету"
     },
     "embed": {
       "label": "Ендіру",
-      "description": "PDF, Google Maps және басқалар үшін"
+      "description": "Басқа сайттың мазмұнын бетте көрсету"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML файлын жүктеу немесе сілтеме арқылы қосу"
+      "description": "Жүктеп салынған немесе сілтеме жасалған HTML файлын көрсету"
     },
     "embed_google_drive": {
-      "label": "Google Диск",
-      "description": "Google Doc, Google Sheet файлдарын кірістіру…"
+      "label": "Google Drive",
+      "description": "Google Drive файлын көрсету"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google Maps картасын кірістіру"
+      "description": "Google Maps-тегі орынды көрсету"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma файлын кірістіру"
+      "description": "Figma дизайнын көрсету"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro тақтасын кірістіру"
+      "description": "Miro тақтасын бетте көрсету"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw ақтақтасын кірістіру"
+      "description": "Excalidraw суретін көрсету"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom жазбасын кірістіру"
+      "description": "Loom бейнесін ойнату"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform кірістіру"
+      "description": "Мұнда адамдарға Typeform толтыруға мүмкіндік беру"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen кірістіру"
+      "description": "Бетте CodePen іске қосу"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl кірістіру"
+      "description": "Replit жобасын көрсету"
     },
     "file": {
       "label": "Файл",
       "insertLabel": "Файл",
-      "description": "Жүктеу немесе сілтеме арқылы кірістіру"
+      "description": "Құрылғыңыздан немесе сілтеме арқылы файл тіркеу"
     },
     "child_database": {
-      "label": "Дерекқор – Толық бет",
-      "description": "Жаңа дерекқорды ішкі бет ретінде қосу"
+      "label": "Толық беттегі дерекқор",
+      "description": "Өз бетінде дерекқор бастау"
     },
     "inline_database": {
-      "label": "Дерекқор – Кірістірілген",
+      "label": "Кірістірілген дерекқор",
       "description": "Осы беттің дәл ішіне жаңа дерекқор қою"
     },
     "inline_database_table": {
       "label": "Кесте көрінісі",
-      "description": "Жаңа дерек көзінің немесе қолда бар дерек көзінің кесте көрінісі"
+      "description": "Жаңа дереккөздің немесе бұрыннан бар дереккөздің кесте көрінісі"
     },
     "inline_database_board": {
       "label": "Тақта көрінісі",
-      "description": "Дерекқордың канбан тақтасы көрінісін жасау"
+      "description": "Беттерді бағандар арасында жылжытуға болатын карточкалар ретінде көру"
     },
     "inline_database_list": {
       "label": "Тізім көрінісі",
-      "description": "Дерекқордың тізім көрінісін жасау"
+      "description": "Беттерді қарапайым тізім ретінде көру"
     },
     "inline_database_timeline": {
       "label": "Уақыт шкаласы көрінісі",
-      "description": "Дерекқордың уақыт шкаласы көрінісін жасау"
+      "description": "Беттерді басталу күнінен аяқталу күніне дейінгі жолақтар ретінде көру"
     },
     "inline_database_calendar": {
       "label": "Күнтізбе көрінісі",
-      "description": "Дерекқордың күнтізбе көрінісін жасау"
+      "description": "Беттерді күнтізбеде күні бойынша көру"
     },
     "inline_database_gallery": {
       "label": "Галерея көрінісі",
-      "description": "Дерекқордың галерея көрінісін жасау"
+      "description": "Беттерді суреттері бар карточкалар ретінде шолу"
     },
     "inline_database_feed": {
-      "label": "Ағын көрінісі",
-      "description": "Дерекқордың ағын көрінісін жасау"
+      "label": "Таспа көрінісі",
+      "description": "Беттерді бірінен соң бірін оқу"
     },
     "inline_database_dashboard": {
-      "label": "Дашборд көрінісі",
-      "description": "Дерекқордың дашборд көрінісін жасау"
+      "label": "Бақылау тақтасы көрінісі",
+      "description": "Бір экранда бірнеше диаграмма мен көріністі сақтау"
     },
     "inline_database_map": {
       "label": "Карта көрінісі",
-      "description": "Дерекқордың карта көрінісін жасау"
+      "description": "Беттерді картада орын бойынша көру"
     },
     "chart_bar": {
       "label": "Тік бағанды диаграмма",
@@ -278,23 +278,23 @@
     },
     "chart_line": {
       "label": "Сызықтық диаграмма",
-      "description": "Дерекқордан сызықтық диаграмма жасау"
+      "description": "Дерекқор мәндерін сызық ретінде көрсету"
     },
     "chart_donut": {
       "label": "Сақиналық диаграмма",
-      "description": "Дерекқордан сақиналық диаграмма жасау"
+      "description": "Жалпы санның қалай бөлінетінін сақина түрінде көрсету"
     },
     "chart_number": {
       "label": "Сандық диаграмма",
-      "description": "Дерекқордан сандық диаграмма жасау"
+      "description": "Санақ, жалпы немесе орташа мәнді бір сан ретінде көрсету"
     },
     "inline_database_form": {
-      "label": "Форма",
-      "description": "Форманы нөлден жасау"
+      "label": "Пішін",
+      "description": "Жауаптарды дерекқорда жинау"
     },
     "inline_database_linked": {
-      "label": "Дерек көзінің байланысқан көрінісі",
-      "description": "Бұрыннан бар дерек көзін осы бетте көрсету"
+      "label": "Дереккөздің байланысқан көрінісі",
+      "description": "Бұрыннан бар дереккөзді осы бетте көрсету"
     },
     "color_default": {
       "label": "Әдепкі мәтін",
@@ -378,19 +378,19 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF ендіру"
+      "description": "PDF файлын тікелей бетте оқу"
     },
     "inline_person": {
       "label": "Адамды атап өту",
-      "description": "Біреуді атап өтіп, оған хабарлама жіберу"
+      "description": "Біреуді атап өтіп, оны хабардар ету"
     },
     "inline_page": {
-      "label": "Бетті немесе дерек көзін атап өту",
-      "description": "Мәтінге бетке немесе дерек көзіне сілтеме қою"
+      "label": "Бетті немесе дереккөзді атап өту",
+      "description": "Мәтінге беттің немесе дереккөздің сілтемесін қою"
     },
     "inline_date": {
       "label": "Күн немесе еске салғыш",
-      "description": "Мәтінге күн немесе еске салғыш кірістіру"
+      "description": "Қаласаңыз, еске салғышымен бірге күн қосу"
     },
     "inline_emoji": {
       "label": "Эмодзи",
@@ -398,7 +398,7 @@
     },
     "inline_equation": {
       "label": "Кірістірілген теңдеу",
-      "description": "Мәтінге математикалық таңбаларды кірістіру"
+      "description": "Сөйлем ішінде математиканы теру"
     },
     "turn_into": {
       "label": "Түрлендіру",

@@ -7,6 +7,7 @@ import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
 import { isMenuMoveKey } from "@/lib/menuKeyboard";
 import { NativeMenuItem, useNativeMenu, useNativeSubmenu } from "@/lib/nativeMenu";
 import { keyCameLast } from "@/lib/lastPress";
+import { turnChoicesInParts } from "@/lib/menuChoiceParts";
 import { pointerMoved } from "@/lib/pointerHover";
 import { routeOverlayKeyDown } from "@/lib/overlayLayer";
 import { mergeProps } from "react-aria";
@@ -42,9 +43,20 @@ export type BlockSubmenuEntry = { id: string; label: string; icon: ReactNode; ru
 const DIRECTION_ICONS = { auto: ArrowsLeftRight, ltr: LeftToRightIcon, rtl: RightToLeftIcon } as const;
 /** The lists of entries whose rows are choices, one of them the block's own: radio rows, not plain actions. */
 const CHOSEN_KINDS: ReadonlySet<BlockSubmenu> = new Set(["align", "language", "clickEffect"]);
-export type BlockSubmenuChoice = { id: string; label: string; group?: string; turn?: BlockTurnChoice; color?: string; direction?: TextDirection;
+/** `group`: the first row under that name; `parted`: the first of a part with no name, after a line. */
+export type BlockSubmenuChoice = { id: string; label: string; group?: string; parted?: boolean; turn?: BlockTurnChoice; color?: string; direction?: TextDirection;
   checked: boolean; recent?: boolean; backgroundDefault?: boolean; entry?: BlockSubmenuEntry };
 type Choice = BlockSubmenuChoice;
+
+/** A submenu's rows in its groups, each under its name or, with none, after a line. */
+export function blockSubmenuGroups(items: readonly BlockSubmenuChoice[]) {
+  const groups: { label?: string; items: BlockSubmenuChoice[] }[] = [];
+  for (const item of items) {
+    if (item.group || item.parted || !groups.length) groups.push({ label: item.group, items: [] });
+    groups.at(-1)!.items.push(item);
+  }
+  return groups;
+}
 
 /** What a block menu's submenu lists, and its name: the desktop's beside menu and the phone sheet's inner screen alike. */
 export type BlockSubmenuSource = {
@@ -60,10 +72,11 @@ export function blockSubmenuChoices(kind: BlockSubmenu, source: BlockSubmenuSour
   const { activeColor, activeType, selectionCount, direction, entries, choices, alignment, listFormat, language, clickEffect } = source;
   const { phone, recent } = options;
   const colorName = (color: string) => t(`colors.${color}`, { defaultValue: t("colors.default") });
-  const textColorName = (color: string) => t("menu.textColorNamed", { color: colorName(color) });
-  const items: Choice[] = kind === "turn" ? (choices ?? blockTurnChoices(selectionCount)).map(turn => ({
-    id: turn.key, label: blockTurnChoiceLabel(turn), turn, checked: turnChoiceChosen(activeType, turn),
-  })) : kind === "direction" && direction ? TEXT_DIRECTIONS.map(value => ({
+  const textColorName = (color: string) => t(`textColors.${color}`, { defaultValue: t("textColors.default") });
+  const items: Choice[] = kind === "turn" ? turnChoicesInParts(choices ?? blockTurnChoices(selectionCount), turn => turn.key)
+    .flatMap((part, at) => part.rows.map((turn, index) => ({
+      id: turn.key, label: blockTurnChoiceLabel(turn), turn, checked: turnChoiceChosen(activeType, turn), parted: at > 0 && index === 0,
+    }))) : kind === "direction" && direction ? TEXT_DIRECTIONS.map(value => ({
     id: value, label: t(`direction.${value}`), direction: value, checked: direction.active === value,
   })) : kind === "color" ? [
     ...(recent ? [{ id: "recent", color: recent, label: recent.endsWith("_background") ? colorName(recent) : textColorName(recent),
@@ -212,11 +225,7 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   // A phone's "블록 색상" ticks and rings the block's own color; a block of
   // the default text color has neither there.
   const phoneChosen = (item: Choice) => phone && item.checked && Boolean(item.color) && item.color !== "default" && !item.recent;
-  const groups: { label?: string; items: Choice[] }[] = [];
-  for (const item of items) {
-    if (item.group || !groups.length) groups.push({ label: item.group, items: [] });
-    groups.at(-1)!.items.push(item);
-  }
+  const groups = blockSubmenuGroups(items);
   const row = (item: Choice) => (
         <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} buttonRef={item.id === "align" && kind === "more" ? alignRef : item.turn?.placeIn ? pageIn.rowRef : undefined}
           className={phone ? phoneStyles.row : item.color ? styles.colorItem : styles.turnItem} data-block-menu-item role={item.entry && !CHOSEN_KINDS.has(kind) ? "menuitem" : "menuitemradio"}
@@ -259,10 +268,11 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
       }}>
       {phone ? <PhoneMenuHeader title={kind === "color" ? t("menu.phoneColorTitle") : label} onClose={onClose} /> : null}
       {/* A phone's groups stand apart on the screen (PhoneMenu.module.css). */}
-      {groups.map(group => phone ? <div key={group.label ?? kind} className={phoneStyles.section}>
+      {groups.map((group, index) => phone ? <div key={group.items[0].id} className={phoneStyles.section}>
         {group.label ? <div className={phoneStyles.label}>{group.label}</div> : null}
         <div className={phoneStyles.rows} role={group.label ? "group" : undefined} aria-label={group.label}>{group.items.map(row)}</div>
-      </div> : <Fragment key={group.label ?? kind}>
+      </div> : <Fragment key={group.items[0].id}>
+        {!group.label && index > 0 ? <div className={styles.menuDivider} role="separator" /> : null}
         {group.label ? <div className={styles.menuLabel}>{group.label}</div> : null}
         {group.label ? <div className={styles.colorList} role="group" aria-label={group.label}>{group.items.map(row)}</div> : group.items.map(row)}
       </Fragment>)}

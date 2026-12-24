@@ -38,15 +38,17 @@ type Channel struct {
 	// TemporaryUntil is when the reader, joined for a while, leaves it (unix seconds; 0 for a member for good).
 	TemporaryUntil int64
 	// Closed says the reader put a direct message away from their list, and
-	// nothing has been said in it since.
+	// nothing has been said in it since; or an agent's code channel, which
+	// stays away until they open it again.
 	Closed bool
 	// Workspaces are the workspaces a channel is placed in, the oldest
 	// first (none for a direct message); OrgWide says the whole
 	// organization shares it, its every workspace without being listed.
 	Workspaces []string
 	OrgWide    bool
-	// Agent says it is an agent's code channel.
+	// Agent says it is an agent's code channel, and Work how it stands.
 	Agent bool
+	Work  AgentWork
 	// ExtShared says it is shared with another server's organization: kept
 	// here and shared, or a copy of one kept there (Slack's is_ext_shared);
 	// Copy says it is such a copy, Frozen one archived as its sharing ended
@@ -61,21 +63,23 @@ const channelColumns = `c.pk, c.id, c.kind, c.org, ifnull(c.name, ''), c.topic, 
 	mine.user IS NOT NULL, ifnull(mine.last_read, 0), ifnull(c.latest_ts, 0),
 	CASE WHEN c.kind IN ('im', 'mpim')
 		THEN ifnull((SELECT group_concat(user) FROM conversation_members WHERE conversation = c.pk AND user != ?), '') ELSE '' END,
-	` + starredColumn + `, c.group_name, ifnull(mine.leave_at, 0), ifnull(mine.closed_ts, 0) > 0 AND ifnull(c.latest_ts, 0) <= mine.closed_ts,
+	` + starredColumn + `, c.group_name, ifnull(mine.leave_at, 0), ifnull(mine.closed_ts, 0) > 0
+		AND (ifnull(c.latest_ts, 0) <= mine.closed_ts OR EXISTS (SELECT 1 FROM agent_channels WHERE conversation = c.pk)),
 	ifnull((SELECT group_concat(printf('%020d%020d', w.created_at, w.rowid) || w.id) FROM conversation_workspaces AS cw
 		JOIN workspaces AS w ON w.id = cw.workspace WHERE cw.conversation = c.pk), ''), c.org_wide,
-	EXISTS (SELECT 1 FROM agent_channels WHERE conversation = c.pk),
+	` + agentWorkColumn + `,
 	c.host_server IS NOT NULL OR EXISTS (SELECT 1 FROM connect_invites WHERE conversation = c.pk AND status = 'approved' AND direction = 'outgoing'),
 	c.host_server IS NOT NULL, ` + copyFrozen + `, ` + channelSettingsColumns
 
 func scanChannel(scan func(...any) error) (Channel, error) {
 	channel := Channel{}
-	var others, places string
+	var others, places, work string
 	err := scan(append([]any{&channel.PK, &channel.ID, &channel.Kind, &channel.Org, &channel.Name, &channel.Topic, &channel.Purpose,
 		&channel.CreatedAt, &channel.Creator, &channel.General, &channel.Archived, &channel.Members, &channel.IsMember,
 		&channel.LastRead, &channel.Latest, &others, &channel.Starred, &channel.GroupName, &channel.TemporaryUntil, &channel.Closed,
-		&places, &channel.OrgWide, &channel.Agent, &channel.ExtShared, &channel.Copy, &channel.Frozen}, channel.ChannelSettings.targets()...)...)
+		&places, &channel.OrgWide, &work, &channel.ExtShared, &channel.Copy, &channel.Frozen}, channel.ChannelSettings.targets()...)...)
 	if err == nil {
+		channel.Agent = channel.Work.read(work)
 		err = channel.ChannelSettings.read()
 	}
 	// Each workspace comes led by its making's time and row, so they sort
@@ -105,10 +109,9 @@ func (store *Store) Conversations(ctx context.Context, viewer int64, workspace W
 	return store.ConversationsIn(ctx, viewer, workspace.Org, []string{workspace.ID})
 }
 
-// ConversationsIn are what a person sees in some workspaces of an
-// organization at once, as Slack's screens show an organization: the
-// public channels of any of them, those the whole organization shares
-// too, and the private channels and direct messages they are in.
+// ConversationsIn are what a person sees in some workspaces of an organization
+// at once: the public channels of any of them, those the whole organization
+// shares too, and the private channels and direct messages they are in.
 func (store *Store) ConversationsIn(ctx context.Context, viewer int64, org string, workspaces []string) ([]Channel, error) {
 	ids, err := json.Marshal(workspaces)
 	if err != nil {
@@ -176,48 +179,6 @@ const directMessagesQuery = `SELECT ` + channelColumns + `
 	JOIN conversation_members AS mine ON mine.conversation = c.pk AND mine.user = ?1
 	ORDER BY page.newest DESC, page.pk DESC`
 
-// readableSet is the one rule of which conversations a person reads, a
-// query of their numbers with the person's number at viewer: those they are
-// in; a public channel of a workspace they are in as more than a guest; a
-// public channel the whole organization shares, for its members but those
-// who are only its guests (onlyGuest) — as Slack's guests, they read the
-// channels they were let into alone —; and for an app's bot, the public
-// channels of where the app is installed, those the whole organization
-// shares among them. Listing and searching keep to it,
-// and finding one conversation keeps to the same rule said of that one
-// (readableCheck), so no way reaches a conversation another doesn't. A call
-// confined to one workspace (Within) keeps to it there (readableSetHere).
-func readableSet(viewer string) string {
-	return `SELECT conversation FROM conversation_members WHERE user = ` + viewer + `
-		UNION SELECT cw.conversation FROM workspace_members AS wm
-			JOIN conversation_workspaces AS cw ON cw.workspace = wm.workspace
-			JOIN conversations AS c ON c.pk = cw.conversation AND c.kind = 'public'
-		WHERE wm.user = ` + viewer + ` AND wm.left_at IS NULL AND wm.role IN ('primary_owner', 'owner', 'admin', 'member')
-		UNION SELECT c.pk FROM org_members AS om
-			JOIN conversations AS c ON c.org = om.org AND c.org_wide = 1 AND c.kind = 'public'
-		WHERE om.user = ` + viewer + ` AND om.deactivated_at IS NULL AND NOT ` + onlyGuest("om.user", "om.org") + `
-		UNION SELECT c.pk FROM app_installations AS ai
-			JOIN conversations AS c ON c.org = ai.org AND c.kind = 'public'
-		WHERE ai.bot_user = ` + viewer + ` AND ai.uninstalled_at IS NULL AND (ai.workspace IS NULL OR c.org_wide = 1
-			OR EXISTS (SELECT 1 FROM conversation_workspaces AS cw WHERE cw.conversation = c.pk AND cw.workspace = ai.workspace))`
-}
-
-// readableCheck is readableSet's rule said of one conversation (its row at
-// c): whether the person at viewer reads it, each of the ways a
-// look-up by key, so finding a conversation costs the same however many
-// there are.
-func readableCheck(viewer string) string {
-	return `(EXISTS (SELECT 1 FROM conversation_members WHERE conversation = c.pk AND user = ` + viewer + `)
-		OR (c.kind = 'public' AND EXISTS (SELECT 1 FROM conversation_workspaces AS cw
-			JOIN workspace_members AS wm ON wm.workspace = cw.workspace AND wm.user = ` + viewer + `
-			WHERE cw.conversation = c.pk AND wm.left_at IS NULL AND wm.role IN ('primary_owner', 'owner', 'admin', 'member')))
-		OR (c.kind = 'public' AND c.org_wide = 1 AND EXISTS (SELECT 1 FROM org_members AS om
-			WHERE om.org = c.org AND om.user = ` + viewer + ` AND om.deactivated_at IS NULL AND NOT ` + onlyGuest("om.user", "om.org") + `))
-		OR (c.kind = 'public' AND EXISTS (SELECT 1 FROM app_installations AS ai
-			WHERE ai.bot_user = ` + viewer + ` AND ai.org = c.org AND ai.uninstalled_at IS NULL AND (ai.workspace IS NULL OR c.org_wide = 1
-				OR EXISTS (SELECT 1 FROM conversation_workspaces AS cw WHERE cw.conversation = c.pk AND cw.workspace = ai.workspace)))))`
-}
-
 // conversationByIDQuery finds one conversation as the person at ?1 sees it.
 const conversationByIDQuery = `SELECT ` + channelColumns + `
 		FROM conversations AS c
@@ -258,9 +219,9 @@ func (store *Store) ChannelNamed(ctx context.Context, org, name string, workspac
 
 // NameTakenIn says whether a channel of a name is already in any of some
 // workspaces — one the organization shares is in all of them — leaving out
-// one channel (its own number when it is renamed or moved; 0 for none). A
-// name is a workspace's, as Slack's: two workspaces of one organization may
-// each have a #general.
+// one channel (its own number when it is renamed or moved; 0 for none). A name
+// is a workspace's: two workspaces of one organization may each have a
+// #general.
 func (store *Store) NameTakenIn(ctx context.Context, org, name string, workspaces []string, except int64) (bool, error) {
 	ids, err := json.Marshal(workspaces)
 	if err != nil {
@@ -349,17 +310,6 @@ func (store *Store) MemberAccounts(ctx context.Context, conversation int64) ([]s
 	return accounts, rows.Err()
 }
 
-// PlacesAccounts are the accounts of the people in any of some workspaces
-// (each once) — who sees a channel placed in them come or change.
-func (store *Store) PlacesAccounts(ctx context.Context, workspaces []string) ([]string, error) {
-	ids, err := json.Marshal(workspaces)
-	if err != nil {
-		return nil, err
-	}
-	return store.accounts(ctx, `SELECT DISTINCT u.account_id FROM workspace_members AS wm JOIN users AS u ON u.pk = wm.user
-		WHERE wm.workspace IN (SELECT value FROM json_each(?)) AND wm.left_at IS NULL AND u.account_id IS NOT NULL`, string(ids))
-}
-
 // OrgAccounts are the accounts of an organization's people — who sees what
 // is the organization's (its people, emoji, groups) change.
 func (store *Store) OrgAccounts(ctx context.Context, org string) ([]string, error) {
@@ -384,8 +334,8 @@ func (store *Store) accounts(ctx context.Context, query string, args ...any) ([]
 	return accounts, rows.Err()
 }
 
-// WorkspaceAccounts are the accounts of a workspace's members now, whom a
-// new public channel's event goes to.
+// WorkspaceAccounts are the accounts of a workspace's members now, its guests
+// among them — who sees what is the workspace's change.
 func (store *Store) WorkspaceAccounts(ctx context.Context, workspace string) ([]string, error) {
 	rows, err := store.db.QueryContext(ctx, `SELECT u.account_id FROM workspace_members AS wm JOIN users AS u ON u.pk = wm.user
 		WHERE wm.workspace = ? AND wm.left_at IS NULL AND u.account_id IS NOT NULL`, workspace)
@@ -455,16 +405,6 @@ func (w *Writer) JoinGeneral(workspace string, user int64, at time.Time) ([]int6
 		}
 	}
 	return general, nil
-}
-
-// IsMember says whether a user is in a conversation.
-func (w *Writer) IsMember(conversation, user int64) (bool, error) {
-	var found int
-	err := w.row(`SELECT 1 FROM conversation_members WHERE conversation = ? AND user = ?`, conversation, user).Scan(&found)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	return err == nil, err
 }
 
 // ChannelByPK is a conversation by its number, as a person sees it.

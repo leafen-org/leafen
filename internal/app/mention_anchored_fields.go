@@ -33,8 +33,9 @@ import (
 const (
 	pageAnchorTitle      = "title"
 	pageAnchorCellPrefix = "cell:"
-	// pageAnchorMaxLength is what anchor_block_id holds.
-	pageAnchorMaxLength = 64
+	// pageAnchorMaxLength is what anchor_block_id holds (migration 1024): a
+	// block's ID, however long an item copied from copies made it.
+	pageAnchorMaxLength = maxGraphBlockIdentifierLength
 )
 
 // pageAnchorOnField reports an anchor that is a field of the page above —
@@ -387,6 +388,10 @@ func workspaceImportArchiveAnchor(db workspaceImportArchiveQueryer, anchor strin
 		kind, id = workspaceExportItemProperty, strings.TrimPrefix(anchor, pageAnchorCellPrefix)
 	}
 	imported, err := workspaceImportArchiveReference(db, id, kind)
+	if err != nil && kind == workspaceExportItemBlock {
+		// A line of a database page.
+		imported, err = workspaceImportArchiveReference(db, id, workspaceExportItemRowPageBlock)
+	}
 	switch {
 	case err != nil:
 		return ""

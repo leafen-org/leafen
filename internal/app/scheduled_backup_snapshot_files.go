@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os"
 	gopath "path"
-	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -48,8 +47,11 @@ type scheduledBackupFiles struct {
 	// seen is the run's mark on the hashes of the files it found.
 	seen     int64
 	progress *backupProgress
-	entries  []scheduledBackupEntry
+	found    scheduledBackupFilesFound
 	added    int64
+	// held is an error where a content just copied isn't at the place, nor the
+	// snapshot it is for (scheduled_backup_place_went.go).
+	held func(path string) error
 }
 
 // keep names a file of the data folder. One whose size and time are as last
@@ -70,6 +72,9 @@ func (files *scheduledBackupFiles) keep(path, relativeKey string, entry fs.DirEn
 	if errors.Is(err, errScheduledBackupFileGone) {
 		files.progress.skipped(0)
 	}
+	if err == nil && copied > 0 {
+		err = files.held(scheduledBackupBlobStorePath(files.root, files.key.blobName(digest)))
+	}
 	if err != nil {
 		return err
 	}
@@ -79,19 +84,14 @@ func (files *scheduledBackupFiles) keep(path, relativeKey string, entry fs.DirEn
 	if files.key != nil {
 		kept.Blob = files.key.blobName(digest)
 	}
-	files.entries = append(files.entries, kept)
-	return nil
+	return files.found.add(kept)
 }
 
-// list is the files kept, in the order of their places. Files gone from the
-// data folder leave the hash list too.
-func (files *scheduledBackupFiles) list() ([]scheduledBackupEntry, error) {
-	if _, err := files.app.DB().NewQuery(`DELETE FROM {{leafen_scheduled_backup_file_hashes}} WHERE [[seen_at]] < {:seen}`).
-		Bind(dbx.Params{"seen": files.seen}).Execute(); err != nil {
-		return nil, err
-	}
-	sort.Slice(files.entries, func(left, right int) bool { return files.entries[left].Path < files.entries[right].Path })
-	return files.entries, nil
+// forgetGone takes files gone from the data folder off the hash list.
+func (files *scheduledBackupFiles) forgetGone() error {
+	_, err := files.app.DB().NewQuery(`DELETE FROM {{leafen_scheduled_backup_file_hashes}} WHERE [[seen_at]] < {:seen}`).
+		Bind(dbx.Params{"seen": files.seen}).Execute()
+	return err
 }
 
 func keepScheduledBackupFile(app core.App, store scheduledBackupStore, root, path, relativeKey string, info fs.FileInfo,
@@ -130,11 +130,21 @@ func keepScheduledBackupFile(app core.App, store scheduledBackupStore, root, pat
 	return digest, copied, err
 }
 
-// scheduledBackupBlobExists is whether the store holds a content: its size
-// as well where it isn't sealed.
+// scheduledBackupBlobExists is whether the store holds a content, whole.
 func scheduledBackupBlobExists(store scheduledBackupStore, root, digest string, size int64, key *scheduledBackupKey) bool {
 	entry, err := store.Stat(scheduledBackupBlobStorePath(root, key.blobName(digest)))
-	return err == nil && !entry.Dir && (key != nil || entry.Size == size)
+	return err == nil && scheduledBackupContentWhole(entry, size, key)
+}
+
+// scheduledBackupContentWhole is whether what lies where a content goes is a
+// file as long as one of size bytes is there: one cut short — by a disk that
+// went, a power that failed — isn't the content, sealed or not.
+func scheduledBackupContentWhole(entry scheduledBackupStoreEntry, size int64, key *scheduledBackupKey) bool {
+	length := entry.Size
+	if key != nil {
+		length = sealedPlainSize(length)
+	}
+	return !entry.Dir && length == size
 }
 
 // errScheduledBackupFileGone is a file of the data folder deleted before it

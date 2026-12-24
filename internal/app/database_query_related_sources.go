@@ -1,7 +1,9 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"sort"
@@ -213,23 +215,20 @@ func addDatabaseQueryRelatedSources(app core.App, job storedDatabaseQueryJob, co
 			context.UnavailableRelations[propertyID] = true
 		}
 	}
+	context.UnreadRelations = related.unreadRelations()
 	// A reading that names the related pages it reaches — a connection's,
-	// an agent's — reads a relation to a source on a page it doesn't read as
-	// empty, as its row page shows it: its conditions and formulas never
-	// learn which rows link there.
+	// an agent's — reads a relation to a source on a page it doesn't read by
+	// the pages of it that open for it alone, as its row page shows it: its
+	// conditions and formulas never learn which other rows link there.
 	if job.mentions.reaches != nil {
-		readable := make(map[string]bool, len(related.ReadablePages))
-		for _, pageID := range related.ReadablePages {
-			readable[pageID] = true
+		context.ClosedRelations = context.UnreadRelations
+		open, err := databaseQueryRowsOpenAlone(app, job, related)
+		if err != nil {
+			return err
 		}
-		closed := map[string]bool{}
-		for _, source := range related.Sources {
-			closed[source.ID] = !readable[source.PageID]
-		}
-		for propertyID, target := range related.Targets {
-			if closed[target] {
-				context.ClosedRelations[propertyID] = true
-			}
+		context.OpenAlone = make(map[string]bool, len(open))
+		for _, id := range open {
+			context.OpenAlone[id] = true
 		}
 	}
 	// Every available source's properties join the context so its rollups
@@ -255,6 +254,27 @@ func addDatabaseQueryRelatedSources(app core.App, job storedDatabaseQueryJob, co
 	return nil
 }
 
+// unreadRelations are the relations followed to a source on a page the
+// reading doesn't read.
+func (related databaseQueryRelatedSources) unreadRelations() map[string]bool {
+	readable := make(map[string]bool, len(related.ReadablePages))
+	for _, pageID := range related.ReadablePages {
+		readable[pageID] = true
+	}
+	unread := map[string]bool{}
+	for _, source := range related.Sources {
+		if readable[source.PageID] {
+			continue
+		}
+		for propertyID, target := range related.Targets {
+			if target == source.ID {
+				unread[propertyID] = true
+			}
+		}
+	}
+	return unread
+}
+
 // databaseQueryHiddenRelatedRows are the unlinked items of the query's own
 // and related sources that the person querying has no role in, sorted.
 func databaseQueryHiddenRelatedRows(app core.App, job storedDatabaseQueryJob, related databaseQueryRelatedSources) ([]string, error) {
@@ -278,9 +298,10 @@ func databaseQueryHiddenRelatedRows(app core.App, job storedDatabaseQueryJob, re
 
 // databaseQueryJobRevision fingerprints what a query reads: its own page and
 // the related pages the person querying can read, and the related items
-// hidden from them. An edit on a related page changes the query's rollups,
+// hidden from them or open to a connection or an agent by themselves. An edit on a related page changes the query's rollups,
 // and so does losing or gaining access to one or to an item, so any of these
-// starts a fresh job instead of reusing the stored one.
+// starts a fresh job instead of reusing the stored one. So does a change of
+// a view on another page, its order, filters and sorts, which moves neither.
 func databaseQueryJobRevision(app core.App, job storedDatabaseQueryJob) (int, error) {
 	own, err := loadDatabaseQueryRelatedSourceProperties(
 		app, job.ContentOwnerID, databaseQueryRelatedSource{ID: job.DataSourceID, PageID: job.PageID}, false,
@@ -296,7 +317,15 @@ func databaseQueryJobRevision(app core.App, job storedDatabaseQueryJob) (int, er
 	if err != nil {
 		return 0, err
 	}
-	if len(related.ReadablePages) == 1 && len(hidden) == 0 {
+	view, err := databaseQueryViewElsewhere(app, job)
+	if err != nil {
+		return 0, err
+	}
+	alone, err := databaseQueryRowsOpenAlone(app, job, related)
+	if err != nil {
+		return 0, err
+	}
+	if len(related.ReadablePages) == 1 && len(hidden) == 0 && len(alone) == 0 && view == "" {
 		return databaseQuerySourceRevision(app, job.ContentOwnerID, job.PageID)
 	}
 	cursors := []struct {
@@ -323,5 +352,28 @@ func databaseQueryJobRevision(app core.App, job storedDatabaseQueryJob) (int, er
 	for _, rowID := range hidden {
 		fmt.Fprintf(hash, "hidden\x00%s\x00", rowID)
 	}
+	for _, rowID := range alone {
+		fmt.Fprintf(hash, "alone\x00%s\x00", rowID)
+	}
+	if view != "" {
+		fmt.Fprintf(hash, "view\x00%s\x00", view)
+	}
 	return int(hash.Sum64() & (1<<62 - 1)), nil
+}
+
+// databaseQueryViewElsewhere is the config of the query's view where it sits
+// on another page than its source, empty for any other query: the order it
+// keeps the rows in, its filters and its sorts are what the query goes by.
+func databaseQueryViewElsewhere(app core.App, job storedDatabaseQueryJob) (string, error) {
+	if job.ViewID == "" {
+		return "", nil
+	}
+	config := ""
+	err := app.DB().NewQuery(`
+		SELECT [[config]] FROM {{leafen_database_views}} WHERE [[id]] = {:id} AND [[page_id]] != {:pageId}
+	`).Bind(dbx.Params{"id": job.ViewID, "pageId": job.PageID}).Row(&config)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return config, err
 }

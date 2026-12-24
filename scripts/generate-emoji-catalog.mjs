@@ -32,7 +32,7 @@ const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const sourceRoot = resolve(productRoot, 'web/node_modules/emojibase-data')
 const wordsRoot = resolve(productRoot, 'web/node_modules/emojilib')
 const iamcalRoot = resolve(productRoot, 'web/node_modules/emoji-datasource')
-const output = resolve(productRoot, 'web/src/emojiCatalog.generated.json')
+const output = resolve(productRoot, 'shared-web/src/emojiCatalog.generated.json')
 
 // Emoji newer than this are left out (no 🩷, 🫨 or 🐦‍🔥).
 const MAX_VERSION = 14

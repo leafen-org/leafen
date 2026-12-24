@@ -64,6 +64,16 @@ func processDatabaseAutomationDeliveryPass(
 		if delivery.Channel == databaseAutomationDeliveryNotification {
 			continue
 		}
+		// The server went down as its email's end was sent: the mail server may have it.
+		if delivery.Channel == databaseAutomationDeliveryEmail && delivery.LastError == databaseAutomationEmailEnding {
+			settlements = append(settlements, databaseAutomationDeliverySettlement{
+				Delivery: delivery, Terminal: true, RetryAt: databaseAutomationDeliveryRetryAt(now, delivery.Attempts),
+				Result: databaseAutomationDeliveryProviderResult{
+					State: databaseAutomationDeliveryResultFailed, ErrorCode: databaseAutomationEmailUncertain,
+				},
+			})
+			continue
+		}
 		// A workspace whose policy allows no webhooks fails them.
 		if delivery.Channel == databaseAutomationDeliveryWebhook {
 			allowed, known := webhooks[delivery.WorkspaceID]
@@ -91,9 +101,12 @@ func processDatabaseAutomationDeliveryPass(
 	for _, delivery := range external {
 		outcome := normalizeDatabaseAutomationDeliveryProviderResult(externalResults[delivery.ID])
 		terminal := outcome.State == databaseAutomationDeliveryResultFailed || delivery.Attempts >= delivery.MaxAttempts
+		retryAt, unspent := databaseAutomationDeliveryRetryAt(now, delivery.Attempts), 0
+		if outcome.ErrorCode == databaseAutomationEmailStopped {
+			terminal, retryAt, unspent = false, now.UnixMilli(), 1
+		}
 		settlements = append(settlements, databaseAutomationDeliverySettlement{
-			Delivery: delivery, Result: outcome,
-			RetryAt: databaseAutomationDeliveryRetryAt(now, delivery.Attempts), Terminal: terminal,
+			Delivery: delivery, Result: outcome, RetryAt: retryAt, Terminal: terminal, Unspent: unspent,
 		})
 		if outcome.State == databaseAutomationDeliveryResultSucceeded {
 			result.External++
@@ -198,17 +211,15 @@ func deliverDatabaseAutomationNotifications(
 				}
 				continue
 			}
-			valid, err := databaseAutomationNotificationRecipients(txApp, delivery.WorkspaceID, payload.RecipientIDs)
+			about := payload.PageID
+			if about == "" {
+				about = delivery.PageID
+			}
+			told, err := automationNoticeRecipients(txApp, delivery.WorkspaceID, about, payload.RecipientIDs)
 			if err != nil {
 				return err
 			}
-			if len(valid) != len(payload.RecipientIDs) {
-				results[delivery.ID] = databaseAutomationDeliveryProviderResult{
-					State: databaseAutomationDeliveryResultFailed, ErrorCode: "notification_recipient_invalid",
-				}
-				continue
-			}
-			for _, recipientID := range payload.RecipientIDs {
+			for _, recipientID := range told {
 				id := automationStableID("han", delivery.ID, recipientID)
 				inserted, err := txApp.DB().NewQuery(`
 					INSERT INTO {{leafen_database_automation_notifications}}
@@ -228,7 +239,7 @@ func deliverDatabaseAutomationNotifications(
 				rows, _ := inserted.RowsAffected()
 				notificationCount += int(rows)
 			}
-			if err := projectDatabaseAutomationNotification(txApp, delivery, payload.RecipientIDs, payload.Message, payload.MessageSpans, payload.PageID,
+			if err := projectDatabaseAutomationNotification(txApp, delivery, told, payload.Message, payload.MessageSpans, payload.PageID,
 				payload.PersonID, payload.SourceName, payload.SourceActor, now); err != nil {
 				return err
 			}

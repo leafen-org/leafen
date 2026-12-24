@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // What a refused button, template or automation run says to fix
@@ -100,14 +102,20 @@ func automationValueRefused(err error) error {
 // automationValueFitRefused refuses a value its property's type doesn't hold,
 // at the field the value comes from.
 func automationValueFitRefused(expression interactiveAutomationValueExpression, propertyType string) error {
+	return automationRefused("%s gives a value a %s property doesn't hold", automationValueField(expression), propertyType)
+}
+
+// automationValueField is the field a step's value comes from, as the step names it.
+func automationValueField(expression interactiveAutomationValueExpression) string {
 	field := map[string]string{"variable": "name", "trigger_property": "propertyId", "formula": "expression", "literal": "value"}[expression.Kind]
-	return automationRefused("%s gives a value a %s property doesn't hold", firstNonempty(field, "kind"), propertyType)
+	return firstNonempty(field, "kind")
 }
 
 // automationDatabaseGone refuses the first of a turn's steps that names a
 // database the run can't write to, at its place among all of the run's
 // steps, the turn beginning at first; or the run whose own database it is.
-func automationDatabaseGone(actions []interactiveAutomationAction, first int, databaseID string) error {
+// words say why (automationDatabaseClosedWords).
+func automationDatabaseGone(actions []interactiveAutomationAction, first int, databaseID, words string) error {
 	for index, action := range actions {
 		field := ""
 		if interactiveAutomationAimsAtPages(action) && automationTargetDatabaseID(action) == databaseID {
@@ -116,13 +124,25 @@ func automationDatabaseGone(actions []interactiveAutomationAction, first int, da
 			field = "databaseId"
 		}
 		if field != "" {
-			return automationActionAt(automationNotFound("%s %s", field, automationDatabaseGoneWords), first+index)
+			return automationActionAt(automationNotFound("%s %s", field, words), first+index)
 		}
 	}
 	return automationNotFound("the database the button is in isn't there")
 }
 
 const automationDatabaseGoneWords = "names a database that isn't there, or that you can't edit"
+
+const automationDatabaseHeldWords = "names a database whose page takes no changes for now, as a move or another operation holds it; " +
+	"run it, or turn it on, again once that ends"
+
+// automationDatabaseClosedWords is why a run can't write to a database on the
+// page pageID: an operation holds the page for a while, or it is gone.
+func automationDatabaseClosedWords(app core.App, principalID, pageID string) string {
+	if pageHeldForMember(app, principalID, pageID) != "" {
+		return automationDatabaseHeldWords
+	}
+	return automationDatabaseGoneWords
+}
 
 // automationTemplateGoneWords is what a step naming a template its database
 // can't add a page from is told.
@@ -178,11 +198,14 @@ var (
 	errAutomationTargetNotTrigger = automationRefused("target is trigger_page: the step acts on the page whose button was pressed")
 	errAutomationPropertyGone     = automationNotFound("propertyId names a property the step's database doesn't have, or a button")
 	errAutomationTriggerPageGone  = automationNotFound("the page that set off the run isn't there any more")
+	errAutomationAddedPageMissing = automationNotFound("value names the page an earlier step adds, which this run didn't add")
+	errAutomationAddedPageAwaited = automationNotFound("the page an earlier step adds isn't written yet")
 	errAutomationTriggerValues    = automationRefused("the values the page that set off the run had then can't be read")
 	errAutomationPeople           = automationRefused("value is a list of people, each an id of 1–%d characters, {\"id\"} or {\"source\": \"%s\" or \"%s\"}",
 		interactiveAutomationMaxIdentifierRunes, interactiveAutomationRecipientExecutionActor, interactiveAutomationRecipientPageCreator)
-	errAutomationPages = automationRefused("value is a list of pages, each an id of 1–%d characters, {\"id\"} or {\"source\": \"%s\"}",
-		interactiveAutomationMaxIdentifierRunes, interactiveAutomationValueTriggerPage)
+	errAutomationPages = automationRefused("value is a list of pages, each an id of 1–%d characters, {\"id\"}, {\"source\": \"%s\"} or "+
+		"{\"source\": \"%s\", \"actionId\": an earlier add_page step's id}",
+		interactiveAutomationMaxIdentifierRunes, interactiveAutomationValueTriggerPage, interactiveAutomationTargetAddedPage)
 	errAutomationRecipientPeople = automationRefused("expression gives something other than a person or a flat list of people")
 	errAutomationOpenIn          = automationRefused("openIn is left out, or side_peek, center_peek or full_page")
 	errAutomationMessage         = automationRefused("message is at most %d characters, its messageSpans spell it, or messageFormula is one formula", interactiveAutomationMaxMessageRunes)

@@ -8,7 +8,7 @@
     },
     {
       "title": "Tailscale'de oturum açın",
-      "caption": "Ücretsiz bir Tailscale hesabıyla oturum açıp izin verirsiniz. Yüklenecek bir şey yok."
+      "caption": "Ücretsiz bir Tailscale hesabıyla oturum açıp izin verirsiniz. Kurulacak bir şey yok."
     },
     {
       "title": "Kendine ait bir adres",
@@ -16,7 +16,7 @@
     },
     {
       "title": "Her yerden açın",
-      "caption": "Telefonunuz, birlikte çalıştığınız kişiler ve Claude gibi AI uygulamaları Leafen'i bu adresten açar."
+      "caption": "Telefonunuz, birlikte çalıştığınız kişiler ve yapay zeka uygulamaları Leafen'i bu adresten açar."
     }
   ],
   "networkScene": {
@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Başlarken",
     "unreachable": "Bu siteye ulaşılamıyor",
-    "chatApp": "AI uygulaması",
+    "chatApp": "Yapay zeka uygulaması",
     "chatAsk": "Leafen'de geçen haftaki toplantı notlarını bul",
     "chatAnswer": "Onları Leafen'deki “Toplantı notları”nda buldum"
   }

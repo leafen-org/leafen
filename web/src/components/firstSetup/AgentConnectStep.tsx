@@ -1,12 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentConnect } from "@/components/settings/AgentConnect";
+import { afterNextPaint } from "@/lib/afterPress";
+import { agentServerAddress } from "@/lib/agentConnection";
+import { serverOrigin } from "@/lib/serverOrigin";
 import { useConnectedAgents } from "@/lib/useConnectedAgents";
 import type { Session } from "@/types";
 import auth from "../AuthGate.module.css";
 import { FirstRunScreen } from "../firstInstall/FirstRunScreen";
 import { FirstRunLater } from "./FirstRunLater";
 import css from "./FirstSetup.module.css";
+import { listed } from "@/lib/sentenceGap";
 
 /**
  * The first run's agents step:
@@ -17,10 +21,15 @@ import css from "./FirstSetup.module.css";
  * small one that says where it waits. An agent that connected itself before
  * the step came — one going through the first run from the terminal —
  * passes it.
+ * The step stands from the press that ended the one before it, its words and
+ * its "나중에", and what connects comes in its place after that frame, once
+ * the workspace its text is made from is read (2026-12-22: on a slow server
+ * the start screen showed under the step gone, for as long as that took).
  */
 export function AgentConnectStep({ session, workspaceId, onDone }: {
   session: Session;
-  workspaceId: string;
+  /** Undefined while the account's workspaces are read. */
+  workspaceId: string | undefined;
   /** The step is over: an agent connected, or it was left for later. */
   onDone(connected: boolean): void;
 }) {
@@ -31,6 +40,9 @@ export function AgentConnectStep({ session, workspaceId, onDone }: {
   // On a short window the way on comes up below the text: it is what's next.
   const onward = useRef<HTMLButtonElement>(null);
   const anyConnected = connected.length > 0;
+  const [answered, setAnswered] = useState(false);
+  useEffect(() => afterNextPaint(() => setAnswered(true)), []);
+  const connectsIn = answered ? workspaceId : undefined;
   useEffect(() => { if (anyConnected) onward.current?.scrollIntoView({ block: "nearest" }); }, [anyConnected]);
   return (
     // Once one connects the way on is a new view: the focus, left on the gone
@@ -39,7 +51,7 @@ export function AgentConnectStep({ session, workspaceId, onDone }: {
     <FirstRunScreen step="agents" name={t("agentsTitle")} view={anyConnected ? "connected" : "connect"} onLater={() => onDone(anyConnected)}>
       <div className={auth.form} data-first-run-agents={connected.length > 0 ? "connected" : ""}>
         <div className={auth.notice}>
-          <strong>{connected.length > 0 ? t("agentsConnected", { names: connected.join(", ") }) : t("agentsTitle")}</strong>
+          <strong>{connected.length > 0 ? t("agentsConnected", { names: listed(connected) }) : t("agentsTitle")}</strong>
           <p role={connected.length > 0 ? "status" : undefined} data-first-run-agents-connected={connected.length > 0 || undefined}>
             {t(connected.length > 0 ? "agentsConnectedBody" : "agentsBody")}
           </p>
@@ -53,12 +65,14 @@ export function AgentConnectStep({ session, workspaceId, onDone }: {
           </div>
         ) : (
           <>
-            <AgentConnect session={session} workspaceId={workspaceId} firstRun />
+            {connectsIn ? <AgentConnect session={session} workspaceId={connectsIn} firstRun /> 
+              : <div className={css.connectPlace} aria-hidden="true" data-no-agents={agentServerAddress(serverOrigin()).limit === "https-required" || undefined} />}
             {/* On a short window the address step's "나중에" stood just where this one
                 comes, at the window's foot: the second press of a double click meant
                 for that one (its click count 2) goes by, not past this step too. */}
             <FirstRunLater>
-              <button type="button" className={css.laterLink} onClick={(event) => { if (event.detail < 2) onDone(false); }} data-first-run-agents-later>
+              {/* The focus enters the step at what connects, not here while that is still to come. */}
+              <button type="button" className={css.laterLink} tabIndex={connectsIn ? undefined : -1} onClick={(event) => { if (event.detail < 2) onDone(false); }} data-first-run-agents-later>
                 {t("later")}
               </button>
               {/* Later is one press from the workspace menu (WorkspaceMenuConnectRows), not three in the settings. */}

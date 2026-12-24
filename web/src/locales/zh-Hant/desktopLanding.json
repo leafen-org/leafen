@@ -1,19 +1,16 @@
 {
   "pages": "頁面",
   "pagesKinds": "Notion · Confluence · Coda 等工具",
-  "messenger": "通訊軟體",
+  "messenger": "即時通訊",
   "messengerKinds": "Slack · Microsoft Teams · Discord 等工具",
   "building": "建置中",
   "messengerBuilding": "即時通訊功能正在建置中。",
   "drive": "雲端硬碟",
   "driveKinds": "Google 雲端硬碟 · Dropbox · OneDrive 等工具",
-  "office": "辦公室",
+  "office": "Office",
   "officeKinds": "Microsoft Office · Google 文件 · Hancom Office 等工具",
   "agentsConnected_other": "已連接 {{count}} 個",
   "officeDocument": "Word 檔案",
-  "officeSpreadsheets": "Excel 檔案",
-  "officePresentation": "PowerPoint 檔案",
-  "officeHwp": "Hangul 檔案",
   "opening": "正在瀏覽器中開啟…",
   "opened": "已在瀏覽器中開啟。",
   "openedApart": "這台電腦的應用程式視窗每個伺服器只保留一個帳號，因此這已在你的瀏覽器中開啟。",
@@ -23,7 +20,6 @@
   "openOnWeb": "在網頁上開啟",
   "sendingFirst": "正在將你在此視窗中所做的變更傳送至伺服器。全部傳送完成後，就會在網頁上開啟。",
   "sendingAway": "伺服器沒有回應，因此此視窗中的部分變更尚未傳送。伺服器恢復回應後會傳送這些變更，接著便會在網頁上開啟。",
-  "sendingLeave": "正在將你在此視窗中所做的變更傳送至伺服器。全部傳送完成後，便會返回服務。",
   "sendingStop": "停止",
   "openAppFailed": "無法開啟，請再按一次。",
   "pagesWindow": {
@@ -38,7 +34,7 @@
     "ownHere": "這台電腦是伺服器 · 只有這台電腦可以開啟",
     "ownOutside": "這台電腦是伺服器 · 其他裝置可透過 {{address}} 開啟",
     "ownAway": "這台電腦的伺服器沒有回應",
-    "server": "已連接至 {{server}}",
+    "server": "已連線至 {{server}}",
     "serverAway": "{{server}} 沒有回應。等它恢復回應後即可開啟。",
     "thisComputer": "這台電腦",
     "addServer": "新增其他伺服器",
@@ -60,6 +56,18 @@
     "featuredInstall": "安裝",
     "featuredAbout": "安裝後，它會出現在此伺服器所有人的開始畫面上。只有管理員會看到這項資訊。",
     "setAside": "略過",
+    "praise": {
+      "title": "留下鼓勵的話",
+      "about": "這對我們意義重大",
+      "opens": "會開啟 GitHub 討論",
+      "account": "需使用 GitHub 帳號撰寫",
+      "label": "{{title}}。{{about}}，另開新分頁"
+    },
+    "star": {
+      "opens": "開啟 {{address}}",
+      "account": "使用 GitHub 帳號加星號",
+      "label": "在 GitHub 上為 Leafen 加星號，新分頁"
+    },
     "hiddenApps": "隱藏的應用程式",
     "unread_other": "{{count}} 則未讀通知",
     "updateWaits": "有可用更新",
@@ -68,10 +76,11 @@
     "menu": "{{name}} 選單",
     "serverMenu": "伺服器選單",
     "saveFailed": "無法儲存開始畫面，請重新嘗試。",
-    "open": "打開",
-    "openNewTab": "在新分頁中打開",
-    "openOnWeb": "在網頁上打開",
+    "open": "開啟",
+    "openNewTab": "在新分頁中開啟",
+    "openOnWeb": "在網頁上開啟",
     "mayDo": "可執行的動作",
+    "manageApp": "管理應用程式",
     "about": "應用程式詳細資料與權限",
     "update": "更新",
     "hide": "從我的畫面隱藏",
@@ -83,24 +92,25 @@
     "goesFromUsers": "所有可以使用它的人都將看不到它。",
     "off": {
       "title": {
-        "messenger": "要關閉訊息服務嗎？",
+        "messenger": "要關閉即時通訊嗎？",
         "drive": "要關閉雲端硬碟嗎？",
-        "office": "要關閉辦公室嗎？"
+        "office": "要關閉 Office 嗎？"
       },
       "action": "關閉",
       "keptMessenger": "對話不會被刪除，再次開啟時就會恢復。",
       "keptDrive": "檔案不會被刪除，再次開啟時就會恢復。",
       "keptOffice": "文件會留在雲端硬碟中，再次開啟時即可繼續編輯。",
-      "office": "辦公室也會隨之關閉。",
+      "office": "Office 也會隨之關閉。",
+      "apps": "在雲端硬碟重新開啟之前，這些應用程式無法使用其檔案：{{names}}",
       "restarts": "伺服器會暫時重新啟動。",
       "manual": "伺服器重新啟動時才會生效。"
     },
     "remove": {
-      "title": "要移除 {{name}}？",
+      "title": "要移除 {{name}} 嗎？",
       "action": "移除",
       "setUpAgain": "這些也會一併移除，再次安裝時將需要重新設定：{{list}}",
       "withData": "同時刪除應用程式的資料",
-      "withDataNote": "(無法還原)",
+      "withDataNote": "（無法復原）",
       "dataStays": "資料會保留，再次安裝同一個應用程式時就會恢復。",
       "goes": {
         "allowed": "允許它執行的動作",
@@ -108,12 +118,13 @@
         "secrets": "祕密金鑰和憑證",
         "webhooks": "Webhook",
         "schedules": "排定時間",
-        "guests": "訪客連結"
+        "guests": "邀請連結",
+        "links": "與其他應用程式的連接"
       }
     }
   },
   "manageApps": {
-    "tabs": "管理應用程式檢視",
+    "tabs": "「管理應用程式」的檢視",
     "installed": "已安裝",
     "browse": "瀏覽",
     "updates": "更新",
@@ -124,7 +135,7 @@
     "alwaysOn": "始終開啟",
     "everyone": "所有人",
     "everyoneAndGuests": "所有人，包括訪客",
-    "someGroups": "分組：{{names}}",
+    "someGroups": "群組：{{names}}",
     "turnedOff": "已關閉",
     "turnOn": "開啟",
     "turnOff": "關閉",
@@ -139,7 +150,22 @@
     "paused": "已停止",
     "restarting": "伺服器正在重新啟動…",
     "removedData": "已移除應用程式的資料",
+    "takenData": "匯出的資料",
+    "leftManaged": "仍有檔案保留的應用程式",
+    "leftManagedNote": "其資料已刪除，但保留規則或法務保存仍保留了部分檔案",
+    "leftManagedRestored": "還原所用的備份中沒有此應用程式，但其部分檔案仍在雲端硬碟中",
     "deleteData": "刪除資料",
-    "meta": "在此伺服器上集中管理應用程式：新增、更新及移除應用程式，並為所有人開啟或關閉即時通訊、雲端硬碟與辦公室。"
+    "meta": "在此伺服器上集中管理應用程式：新增、更新及移除應用程式，並為所有人開啟或關閉即時通訊、雲端硬碟與 Office。",
+    "check": "檢查更新",
+    "checking": "檢查中…",
+    "lastChecked": "最後檢查：{{time}}",
+    "neverChecked": "尚未檢查是否有新版本",
+    "autoUpdateOn": "應用程式會自動更新",
+    "autoUpdateOff": "應用程式自動更新已關閉",
+    "checkOutwardOff": "此伺服器的外部連接已關閉，因此不會檢查是否有新版本。請在「伺服器管理」的「從外部存取」中開啟。",
+    "checkFailed": "無法檢查是否有新版本。請稍後重新嘗試。",
+    "newerLeft": "等待更新：{{what}}",
+    "newerApps_other": "{{count}} 個應用程式",
+    "newerPlugins_other": "{{count}} 個頁面外掛程式"
   }
 }

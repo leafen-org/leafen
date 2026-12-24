@@ -3,7 +3,7 @@
 // there always is; and one audience's page, with its members.
 import { useEffect, useState } from "react";
 import { Dialog } from "../dialogs/Dialog";
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
 import { Icon } from "../icons";
 import { adminApi, type AudienceMember, type TargetAudience } from "./adminApi";
 import { called, ConsoleLink, Crumbs, PersonField, Photo } from "./parts";
@@ -27,14 +27,14 @@ export function Audiences({ data, reload, notify, open }: ScreenProps) {
           </header>
           <p className="ac-hint"><Icon name="info" size={18} /><span>{t("admin.audiences.about")} <ConsoleLink path="managedsettings/sharing">{t("admin.audiences.apply")}</ConsoleLink></span></p>
           <table className="ac-table">
-            <thead><tr><th>{t("admin.users.name")}</th><th className="number">{t("admin.audiences.members")}</th><th>{t("admin.unit.description")}</th></tr></thead>
+            <thead><tr><th>{t("admin.thingName")}</th><th className="number">{t("admin.audiences.members")}</th><th>{t("admin.unit.description")}</th></tr></thead>
             <tbody>
               {data.audiences.map((audience) => {
                 const path = `targetaudiences/${encodeURIComponent(audience.id)}`;
                 return (
                   <tr key={audience.id} className="ac-opens" onClick={() => open(path)}>
                     <td><ConsoleLink path={path}>{audience.name}</ConsoleLink></td>
-                    <td className="number">{audience.directMembersCount.toLocaleString()}</td>
+                    <td className="number">{formatNumber(audience.directMembersCount)}</td>
                     <td>{about(audience)}</td>
                   </tr>
                 );
@@ -90,7 +90,7 @@ export function AudienceDetail({ data, reload, notify, open, id }: ScreenProps &
           </header>
           <table className="ac-table">
             <tbody>
-              {audience.everyone && <tr><td className="muted">{t("admin.audiences.everyoneIn", { count: audience.directMembersCount.toLocaleString() })}</td></tr>}
+              {audience.everyone && <tr><td className="muted">{t("admin.audiences.everyoneIn", { count: audience.directMembersCount })}</td></tr>}
               {!audience.everyone && audience.members.length === 0 && <tr><td className="muted">{t("admin.audiences.empty")}</td></tr>}
               {audience.members.map((member) => (
                 <tr key={`${member.type}${member.id}`}>
@@ -139,7 +139,7 @@ function AudienceDialog({ audience, close, done, notify }: { audience?: Whole; c
       </>
     }>
       <div className="ac-form">
-        <label>{t("admin.users.name")}<input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} /></label>
+        <label>{t("admin.thingName")}<input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} /></label>
         <label>{t("admin.unit.description")}<input value={description} maxLength={150} onChange={(event) => setDescription(event.target.value)} /></label>
         <p className="ac-choice-body">{t("admin.audiences.seen")}</p>
       </div>

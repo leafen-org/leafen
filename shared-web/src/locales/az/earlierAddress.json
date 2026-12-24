@@ -1,0 +1,13 @@
+{
+  "stays": "Leafen-in ünvanı dəyişib. Bu brauzerdə burada hələ göndərilməmiş dəyişikliklər var, ona görə onlar göndərilənə qədər brauzer köhnə ünvanda qalır.",
+  "opens": "Aç: {{part}}",
+  "pages": "Səhifələr",
+  "messenger": "Messencer",
+  "drive": "Disk",
+  "office": "Ofis",
+  "goOn": "Onlarsız keç",
+  "left": "Bu brauzerdə Leafen-in köhnə ünvanında ({{address}}) hələ göndərilməmiş dəyişikliklər var. Onları göndərmək üçün Leafen-i həmin ünvanda açın.",
+  "openEarlier": "Köhnə ünvanı aç",
+  "leftInApp": "Leafen-in köhnə ünvanında ({{address}}) yazdıqlarınızın bir hissəsini hələ bura köçürmək mümkün olmayıb. Tətbiq növbəti dəfə başlayanda yenidən cəhd edəcək.",
+  "dismiss": "Bağla"
+}

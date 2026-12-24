@@ -22,7 +22,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // signInRuleSteps is what a sign-in still owes its organization's login rule.
 type signInRuleSteps struct {
-	// Password: the account has no password its person knows.
+	// Password: the account has no password its person knows, nor a company's login that made it.
 	Password bool
 	// TwoStep: 2-step verification is off.
 	TwoStep bool
@@ -84,7 +84,16 @@ func organizationAccountRuleSteps(app core.App, userID string) (signInRuleSteps,
 	if err != nil {
 		return signInRuleSteps{}, true, err
 	}
-	return signInRuleSteps{Password: !known, TwoStep: !twoStep}, true, nil
+	// One its company made comes in by its company's login, which the rule
+	// leaves alone: a device of it owes no password of Leafen's own.
+	companyMade, err := accountCompanyMade(app, userID)
+	return signInRuleSteps{Password: !known && !companyMade, TwoStep: !twoStep}, true, err
+}
+
+// accountOwesPasswordSQL is an SQL expression, true of an account, named by
+// the expression given, that owes the login rule a password.
+func accountOwesPasswordSQL(ownerExpression string) string {
+	return `(` + accountPasswordUnknownSQL(ownerExpression) + ` AND NOT ` + accountCompanyMadeSQL(ownerExpression) + `)`
 }
 
 // currentSignInRuleSteps is what the asking browser sign-in still owes its

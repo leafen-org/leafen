@@ -32,7 +32,7 @@ func (api *API) admin(method func(http.ResponseWriter, *http.Request, member)) f
 	return func(response http.ResponseWriter, request *http.Request, person member) {
 		allowed, err := api.administers(request.Context(), person.UserID)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if !allowed {

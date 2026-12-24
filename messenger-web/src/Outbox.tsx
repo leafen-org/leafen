@@ -1,30 +1,39 @@
-// Drafts and sent, as Slack's page: what the reader left unsent, what waits
-// to be sent at a time, and the newest of what they sent, one a
-// conversation or thread — each row's tools to act on it, and drafts picked
-// to delete together (✎ Edit).
+// The page of drafts and sent: what the reader left unsent, what waits to be
+// sent at a time, and the newest of what they sent, one a conversation or
+// thread — each row's tools to act on it, and drafts picked to delete together
+// (✎ Edit).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { randomUUID } from "@leafen/shared-web/browserCrypto";
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
+
 import { callMethod, nextCursor } from "./api";
+import { AT, ChannelWordsOf, MarkOf } from "./channelMark";
 import { Confirm } from "./Confirm";
 import { ReadFailed, whyWords } from "./FailedLine";
+import { ForwardNamed } from "./ForwardsInBox";
+import { OutboxFiles } from "./OutboxFiles";
+import { ScheduledCommentRow } from "./ScheduledCommentRow";
+import { useScheduledComments, whenOf } from "./scheduledComments";
+import { itsTime, scheduleAnew, scheduleAt, scheduledBlocks, sendScheduledNow, unschedule, type Scheduled } from "./scheduled";
 import { sendFiles } from "./sendFiles";
 import * as I from "./icons";
 import { dayLabel } from "./Message";
 import { Faces, lineText, useNamesInLines } from "./mrkdwn";
-import { scheduleChoices } from "./schedule";
+import { CustomTime } from "./CustomTime";
+import { whenLabel } from "./schedule";
 import { Catch } from "./Under";
-import type { Draft } from "./useDrafts";
+import { clearBox } from "./useAttachments";
+import { placeKey, type Draft } from "./useDrafts";
+import { goingFiles, partsOf, saidWithGiven, sharesFiles, type WaitingFile } from "./waitingFiles";
 import type { Words } from "./words";
 import { keep, useKept } from "./kept";
 import { clockShape } from "./myPrefs";
 import { mayShare } from "./askShare";
+import { HiddenFace, useCovered } from "./hidePeople";
+import { Avatar } from "./ui";
+import { useGivenTitle } from "./useTabTitle";
 
-export type Scheduled = { id: string; channel: string; at: Date; text: string; blocks?: unknown; created?: number; thread?: string };
-
-/** A scheduled message's rich text blocks to send again, when it has any. */
-export function scheduledBlocks(item: { blocks?: unknown }): string | undefined {
-  return Array.isArray(item.blocks) && item.blocks.length > 0 ? JSON.stringify(item.blocks) : undefined;
-}
 type Sent = { ts: string; channel: string; text: string; thread?: string };
 type Tab = "drafts" | "scheduled" | "sent";
 
@@ -35,14 +44,15 @@ export function Outbox(props: {
   language: string;
   drafts: Draft[];
   scheduled: Scheduled[];
-  placeName: (channel: string) => { name: string; isChannel: boolean };
+  // A place's name; a direct message's person, a group's count of people.
+  placeName: (channel: string) => { name: string; isChannel: boolean; person?: { id: string; name: string }; count?: number };
   onOpen: (channel: string) => void;
   removeDraft: (id: string) => Promise<void>;
   // A message left here that wasn't sent, sent again (leftSends.ts).
   onSendAgain: (id: string) => void;
-  saveDraft: (channel: string, thread: string, text: string, blocks: string) => Promise<boolean>;
+  saveDraft: (channel: string, thread: string, text: string, blocks: string, files: WaitingFile[]) => Promise<boolean>;
   reloadScheduled: () => Promise<void>;
-  // A scheduled message opened to edit, as Slack's "new message" view.
+  // A scheduled message opened to edit, in the "new message" view.
   onEditScheduled: (item: Scheduled) => void;
   // A new message started (from the empty scheduled tab).
   onCompose?: () => void;
@@ -51,12 +61,6 @@ export function Outbox(props: {
 }) {
   const { t, language } = props;
   const blocksOf = (draft: Draft) => (Array.isArray(draft.blocks) && draft.blocks.length > 0 ? JSON.stringify(draft.blocks) : undefined);
-  const posted = (channel: string, text: string, blocks?: string, thread?: string) =>
-    callMethod("chat.postMessage", { channel, text, ...(blocks ? { blocks } : {}), ...(thread ? { thread_ts: thread } : {}), client_msg_id: crypto.randomUUID() });
-  const at = (date: Date) => String(Math.floor(date.getTime() / 1000));
-  const unschedule = (item: Scheduled) => callMethod("chat.deleteScheduledMessage", { channel: item.channel, scheduled_message_id: item.id });
-  const scheduled = (channel: string, text: string, when: Date, blocks?: string, thread?: string) =>
-    callMethod("chat.scheduleMessage", { channel, text, post_at: at(when), ...(blocks ? { blocks } : {}), ...(thread ? { thread_ts: thread } : {}) });
   // Why a row's move failed, shown under it; what was written stays where it was.
   const [failedRow, setFailedRow] = useState<{ id: string; why: string } | null>(null);
   // A move puts what was written in its new place first and lets the old
@@ -75,39 +79,39 @@ export function Outbox(props: {
     await props.reloadScheduled();
     if (gone && !gone.ok) setFailedRow({ id, why: gone.error ?? "network" });
   };
+  // What went from here is in its box no more, wherever that opens.
+  const placeOf = (draft: Draft) => placeKey(draft.channel, draft.thread);
   // A sent draft goes from the server's drafts as it is sent there.
   const sendDraft = async (draft: Draft) => {
-    if (draft.files.length > 0 && !(await mayShare("file", { channels: [draft.channel] }))) return;
+    const files = goingFiles(draft.files), said = saidWithGiven(draft.text, blocksOf(draft), draft.files), thread = draft.thread || undefined;
+    if (sharesFiles(draft.files) && !(await mayShare("file", { channels: [draft.channel] }))) return;
     void move(
       draft.id,
       async () => {
-        if (draft.files.length === 0) return posted(draft.channel, draft.text, blocksOf(draft), draft.thread || undefined);
-        const files = draft.files.map(({ id, name, size, media, thumb }) => ({ id, name, size, title: name, ...(media && { media }), ...(thumb && { thumb }) }));
-        const why = await sendFiles(draft.channel, draft.thread || undefined, draft.text, blocksOf(draft), files);
+        if (files.length === 0) return callMethod("chat.postMessage", { channel: draft.channel, ...said, ...(thread ? { thread_ts: thread } : {}), client_msg_id: randomUUID() });
+        const why = await sendFiles(draft.channel, thread, said.text, said.blocks, files);
         return why ? { ok: false, error: why } : { ok: true };
       },
-      async () => {},
+      async () => clearBox(placeOf(draft)),
     );
   };
-  const scheduleDraft = (draft: Draft, when: Date) =>
-    // Files go with a message as it is sent; one with them can't wait.
-    draft.files.length > 0
-      ? setFailedRow({ id: draft.id, why: "files_not_scheduled" })
-      : void move(draft.id, () => scheduled(draft.channel, draft.text, when, blocksOf(draft), draft.thread || undefined), () => props.removeDraft(draft.id));
-  // One whose time has come is the server's to send, never posted twice.
+  const scheduleDraft = async (draft: Draft, when: Date) => {
+    if (sharesFiles(draft.files) && !(await mayShare("file", { channels: [draft.channel] }))) return;
+    const to = { channel: draft.channel, thread: draft.thread || undefined };
+    void move(draft.id, () => scheduleAt(to, { text: draft.text, blocks: blocksOf(draft), files: draft.files }, when), () => props.removeDraft(draft.id));
+  };
   const sendScheduled = (item: Scheduled) =>
-    item.at.getTime() <= Date.now()
-      ? void props.reloadScheduled()
-      : void move(item.id, () => posted(item.channel, item.text, scheduledBlocks(item), item.thread), () => unschedule(item));
-  const reschedule = (item: Scheduled, when: Date) =>
-    void move(item.id, () => scheduled(item.channel, item.text, when, scheduledBlocks(item), item.thread), () => unschedule(item));
+    itsTime(item) ? void props.reloadScheduled() : void move(item.id, () => sendScheduledNow(item).then((why) => (why ? { ok: false, error: why } : { ok: true })), async () => {});
+  const reschedule = (item: Scheduled, when: Date) => void move(item.id, () => scheduleAnew(item, undefined, when), async () => {});
   const cancel = (item: Scheduled, toDraft: boolean) =>
     void move(
       item.id,
-      async () => (toDraft ? { ok: await props.saveDraft(item.channel, item.thread ?? "", item.text, scheduledBlocks(item) ?? "") } : { ok: true }),
+      async () => (toDraft ? { ok: await props.saveDraft(item.channel, item.thread ?? "", item.text, scheduledBlocks(item) ?? "", item.files) } : { ok: true }),
       () => unschedule(item),
     );
   const [tab, setTab] = useState<Tab>(props.tab ?? "drafts");
+  const comments = useScheduledComments();
+  const waiting = props.scheduled.length + comments.length;
   const card = useKept(CARD) !== "closed";
   const [sent, setSent] = useState<Sent[]>([]);
   const [menu, setMenu] = useState("");
@@ -115,6 +119,12 @@ export function Outbox(props: {
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [asking, setAsking] = useState(false);
+  // A draft's or a scheduled message's own delete, asked first.
+  const [askDelete, setAskDelete] = useState<{ draft: Draft } | { item: Scheduled } | null>(null);
+  // A draft's time to be sent picked, or a scheduled message's anew, in a window.
+  const [timeFor, setTimeFor] = useState<{ draft: Draft } | { item: Scheduled } | null>(null);
+  // The tab's title says the tab: drafts the page's own.
+  useGivenTitle(tab === "scheduled" ? t("tabScheduled") : tab === "sent" ? t("sentTitle") : undefined);
   const pickOne = (id: string) =>
     setPicked((now) => {
       const next = new Set(now);
@@ -143,10 +153,10 @@ export function Outbox(props: {
       setSentWhy(answer.error);
       return;
     }
-    const page = (Array.isArray(answer.messages) ? answer.messages : []) as { ts: string; channel: string; text?: string; thread_ts?: string }[];
-    const rows = page.map((item) => ({
+    const rows = answer.messages.map((item) => ({
       ts: item.ts,
-      channel: item.channel,
+      // Each comes with its conversation.
+      channel: item.channel ?? "",
       text: item.text ?? "",
       thread: item.thread_ts && item.thread_ts !== item.ts ? item.thread_ts : undefined,
     }));
@@ -161,22 +171,31 @@ export function Outbox(props: {
   };
 
   const when = (at: Date) => (at.toDateString() === new Date().toDateString() ? clock.format(at) : dayLabel(t, language, at));
-  const sendsAt = (at: Date) =>
-    t("sendAtLabel", { when: at.toDateString() === new Date().toDateString() ? t("todayAt", { time: clock.format(at) }) : `${dayLabel(t, language, at)} ${clock.format(at)}` });
+  // As the box's line says it: today, tomorrow, or the day.
+  const sendsAt = (at: Date) => t("sendAtLabel", { when: whenLabel(t, language, at) });
 
   useNamesInLines();
   const firstLine = (text: string) => lineText(text, props.names);
-  // A row's place (its icon and name, a thread's as its channel's) and the
-  // first line of its words under it.
-  const place = (channel: string, text: string, thread?: string) => {
+  const covered = useCovered();
+  // A row's place (its icon — a channel's mark, a private one's lock
+  // (channelMark.tsx), a person's face, a group's count — and name, a thread's
+  // as its channel's) and the first line of its words under it.
+  const place = (channel: string, words: string, thread?: string, files: WaitingFile[] = []) => {
+    const { files: put, forwards } = partsOf(files);
+    // What it forwards follows its words, or is named in their place.
+    const text = words.trim() ? (forwards.length > 0 ? `${words}…` : words) : put.length > 0 ? t("filesInDraft", { count: put.length }) : words;
+    const forward = !words.trim() && files.find((one) => one.forward);
     const where = props.placeName(channel);
-    const name = where.isChannel ? `# ${where.name}` : where.name;
+    const said = thread ? t("threadOf", { channel: AT }) : AT;
+    const face = where.person ? (covered(where.person.id) ? <HiddenFace size={36} /> : <Avatar name={where.person.name} size={36} id={where.person.id} />)
+      : where.count ? <span className="m-group-avatar m-dms-avatar">{where.count}</span> : null;
     return (
       <>
-        <span className="m-outbox-icon">{where.isChannel ? <I.Hash size={16} /> : <I.Person size={16} />}</span>
+        {face ?? <span className="m-outbox-icon">{where.isChannel ? <MarkOf id={channel} size={15} /> : <I.Person size={16} />}</span>}
         <span className="m-outbox-text">
-          <strong>{thread ? t("threadOf", { channel: name }) : name}</strong>
-          <span><Faces text={firstLine(text)} /></span>
+          <strong>{where.isChannel ? <ChannelWordsOf id={channel} said={said} name={where.name} marking="always" hashIcon size={15} /> : said.replace(AT, where.name)}</strong>
+          <span>{forward ? <ForwardNamed t={t} card={forward.forward?.card} /> : <Faces text={firstLine(text)} />}</span>
+          <OutboxFiles files={put} />
         </span>
       </>
     );
@@ -186,19 +205,6 @@ export function Outbox(props: {
       {icon}
     </button>
   );
-  const timeMenu = (key: string, onPick: (at: Date) => void) =>
-    menu === key && (
-      <>
-        <Catch onClose={() => setMenu("")} />
-        <div className="m-menu m-pick-menu m-pick-right" role="menu">
-          {scheduleChoices(t, language).map((choice) => (
-            <button key={choice.label} type="button" role="menuitem" onClick={(event) => { event.stopPropagation(); setMenu(""); onPick(choice.at); }}>
-              <span>{choice.label}</span>
-            </button>
-          ))}
-        </div>
-      </>
-    );
   let lastDay = "";
   return (
     <div className="m-outbox">
@@ -234,7 +240,7 @@ export function Outbox(props: {
         </label>
       ) : (
       <div className="m-tabs" role="tablist">
-        {([["drafts", t("tabDrafts"), props.drafts.length], ["scheduled", t("tabScheduled"), props.scheduled.length], ["sent", t("tabSent"), 0]] as const).map(
+        {([["drafts", t("tabDrafts"), props.drafts.length], ["scheduled", t("tabScheduled"), waiting], ["sent", t("tabSent"), 0]] as const).map(
           ([key, label, count]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} className="m-tab" onClick={() => setTab(key)}>
               {label}
@@ -262,7 +268,7 @@ export function Outbox(props: {
               <div key={draft.id} className={picking ? "m-outbox-picking" : undefined}>
               {picking && <input type="checkbox" aria-label={firstLine(draft.text)} checked={picked.has(draft.id)} onChange={() => pickOne(draft.id)} />}
               <div role="listitem" className="m-channel-item" onClick={() => (picking ? pickOne(draft.id) : props.onOpen(draft.channel))}>
-                {place(draft.channel, draft.text.trim() ? draft.text : t("filesInDraft", { count: draft.files.length }), draft.thread)}
+                {place(draft.channel, draft.text, draft.thread, draft.files)}
                 {failedRow?.id === draft.id && <span className="m-outbox-failed" role="alert">{whyWords(t, failedRow.why)}</span>}
                 {draft.left && <span className={draft.left === "not" ? "m-outbox-failed" : "m-outbox-waits"}>{t(draft.left === "not" ? "leftNotSent" : "leftSending")}</span>}
                 <span className="m-outbox-when">{when(new Date(draft.updated * 1000))}</span>
@@ -271,18 +277,17 @@ export function Outbox(props: {
                   {tool(t("leftSendAgain"), <I.Send size={16} />, () => props.onSendAgain(draft.id))}
                 </span>}
                 {!picking && !draft.left && <span className="m-outbox-tools m-pick">
-                  {tool(t("deleteDraft"), <I.Trash size={16} />, () => void props.removeDraft(draft.id))}
+                  {tool(t("deleteDraft"), <I.Trash size={16} />, () => setAskDelete({ draft }))}
                   {tool(t("editDraft"), <I.Compose size={16} />, () => props.onOpen(draft.channel))}
-                  {tool(t("scheduleMessage"), <I.Clock size={16} />, () => setMenu(menu === draft.id ? "" : draft.id))}
+                  {tool(t("scheduleMessage"), <I.Clock size={16} />, () => setTimeFor({ draft }))}
                   {tool(t("sendMessage"), <I.Send size={16} />, () => sendDraft(draft))}
-                  {timeMenu(draft.id, (when) => scheduleDraft(draft, when))}
                 </span>}
               </div>
               </div>
             ))}
           </div>
         )}
-        {tab === "scheduled" && props.scheduled.length === 0 && (
+        {tab === "scheduled" && waiting === 0 && (
           <div className="m-outbox-empty">
             <span className="m-outbox-empty-art" aria-hidden="true">
               <I.Clock size={96} />
@@ -292,33 +297,33 @@ export function Outbox(props: {
             <button type="button" className="m-outline" onClick={props.onCompose}>{t("startNewMessage")}</button>
           </div>
         )}
-        {tab === "scheduled" && props.scheduled.length > 0 && (
+        {tab === "scheduled" && waiting > 0 && (
           <div className="m-channel-list" role="list">
-            {props.scheduled.map((item) => (
-              <div key={item.id} role="listitem" className="m-channel-item" onClick={() => props.onOpen(item.channel)}>
-                {place(item.channel, item.text, item.thread)}
+            {[...comments.map((one) => ({ at: whenOf(one), row: <ScheduledCommentRow key={one.id} t={t} language={language} one={one} words={<Faces text={firstLine(one.text)} />} /> })),
+              ...props.scheduled.map((item) => ({ at: item.at, row: (
+              <div key={item.id} role="listitem" className="m-channel-item" onClick={() => props.onEditScheduled(item)}>
+                {place(item.channel, item.text, item.thread, item.files)}
                 {failedRow?.id === item.id && <span className="m-outbox-failed" role="alert">{whyWords(t, failedRow.why)}</span>}
                 <span className="m-outbox-when">{sendsAt(item.at)}</span>
                 <span className="m-outbox-tools m-pick">
                   {tool(t("editMessage"), <I.Compose size={16} />, () => props.onEditScheduled(item))}
-                  {tool(t("reschedule"), <I.Clock size={16} />, () => setMenu(menu === item.id ? "" : item.id))}
+                  {tool(t("reschedule"), <I.Clock size={16} />, () => setTimeFor({ item }))}
                   {tool(t("sendMessage"), <I.Send size={16} />, () => sendScheduled(item))}
                   {tool(t("moreActions"), <I.Kebab size={16} />, () => setMenu(menu === `more-${item.id}` ? "" : `more-${item.id}`))}
-                  {timeMenu(item.id, (when) => reschedule(item, when))}
                   {menu === `more-${item.id}` && <Catch onClose={() => setMenu("")} />}
                   {menu === `more-${item.id}` && (
                     <div className="m-menu m-pick-menu m-pick-right" role="menu">
                       <button type="button" role="menuitem" onClick={(event) => { event.stopPropagation(); setMenu(""); cancel(item, true); }}>
                         <span>{t("cancelToDraft")}</span>
                       </button>
-                      <button type="button" role="menuitem" className="m-danger-item" onClick={(event) => { event.stopPropagation(); setMenu(""); cancel(item, false); }}>
+                      <button type="button" role="menuitem" className="m-danger-item" onClick={(event) => { event.stopPropagation(); setMenu(""); setAskDelete({ item }); }}>
                         <span>{t("deleteMessagePlain")}</span>
                       </button>
                     </div>
                   )}
                 </span>
               </div>
-            ))}
+              ) }))].sort((one, other) => one.at.getTime() - other.at.getTime()).map(({ row }) => row)}
           </div>
         )}
         {tab === "sent" && (
@@ -346,6 +351,11 @@ export function Outbox(props: {
           </div>
         )}
       </div>
+      {timeFor && <CustomTime t={t} language={language} maxDays={120} start={"item" in timeFor ? timeFor.item.at : undefined} onClose={() => setTimeFor(null)}
+        onPick={(when) => (setTimeFor(null), "draft" in timeFor ? void scheduleDraft(timeFor.draft, when) : reschedule(timeFor.item, when))} />}
+      {askDelete && <AskDelete t={t} ask={askDelete} placeName={props.placeName} onClose={() => setAskDelete(null)}
+        onDelete={() => ("draft" in askDelete ? void props.removeDraft(askDelete.draft.id) : cancel(askDelete.item, false))}
+        onToDraft={"item" in askDelete ? () => cancel(askDelete.item, true) : undefined} />}
       {asking && (
         <Confirm
           t={t}
@@ -362,5 +372,29 @@ export function Outbox(props: {
         />
       )}
     </div>
+  );
+}
+
+// Asking before a draft or a scheduled message goes: where it was for, in bold;
+// a scheduled one may be kept as a draft instead.
+function AskDelete(props: {
+  t: Words;
+  ask: { draft: Draft } | { item: Scheduled };
+  placeName: (channel: string) => { name: string; isChannel: boolean };
+  onClose: () => void;
+  onDelete: () => void;
+  onToDraft?: () => void;
+}) {
+  const { t, ask, onClose } = props;
+  const draft = "draft" in ask;
+  const where = props.placeName(draft ? ask.draft.channel : ask.item.channel);
+  const toDraft = props.onToDraft;
+  return (
+    <Confirm t={t} title={t(draft ? "deleteDraftTitle" : "deleteScheduledTitle")} yes={t(draft ? "deleteDraftButton" : "delete")} danger onClose={onClose}
+      aside={toDraft && { label: t("saveAsDraftButton"), onClick: () => (onClose(), toDraft()) }} onYes={() => (onClose(), props.onDelete())}>
+      <p>{sentencePlaces({
+        place: <strong>{where.isChannel ? <ChannelWordsOf id={draft ? ask.draft.channel : ask.item.channel} said={`# ${AT}`} name={where.name} /> : where.name}</strong>,
+      }, (at) => t(draft ? "deleteDraftHelp" : "deleteScheduledHelp", at))}</p>
+    </Confirm>
   );
 }

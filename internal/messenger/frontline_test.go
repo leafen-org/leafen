@@ -5,10 +5,10 @@ import (
 	"time"
 )
 
-// Frontline access, as Slack's: refused while the organization doesn't
-// manage it; on, its administrators pause and resume frontline members'
-// alone, the others said with why; one paused is refused every call and a
-// live line, gets no notice, and is in again once resumed.
+// Frontline access: refused while the organization doesn't manage it; on, its
+// administrators pause and resume frontline members' alone, the others said
+// with why; one paused is refused every call and a live line, gets no notice,
+// and is in again once resumed.
 func TestFrontlineAccess(t *testing.T) {
 	routes, service, ids := listServer(t)
 	const admin, member, third = "admin00000000001", "member0000000002", "third00000000003"

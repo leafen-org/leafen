@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Bază de date nouă",
-  "sourcesAnd": " și ",
   "sourcesMore_one": "{{names}} și încă {{count}}",
   "sourcesMore_few": "{{names}} și încă {{count}}",
   "sourcesMore_other": "{{names}} și încă {{count}}",

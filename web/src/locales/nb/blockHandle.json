@@ -2,8 +2,7 @@
   "buttons": {
     "addBlockBelow": "Klikk for å legge til en blokk nedenfor. Hold {{key}}-tasten og klikk for å legge til en blokk ovenfor.",
     "dragHint": "Dra for å flytte, klikk for å åpne menyen",
-    "clickHint": "Klikk for å åpne menyen",
-    "closeBlockActions": "Lukk blokkhandlinger"
+    "clickHint": "Klikk for å åpne menyen"
   },
   "menu": {
     "ariaLabel": "Blokkhandlinger",
@@ -13,16 +12,16 @@
     "turnInto": "Gjør om til",
     "turnIntoMention": "Gjør om til omtale",
     "copyCode": "Kopier kode",
-    "wrapCode": "Bryt kode",
+    "wrapCode": "Bryt linjer",
     "codeLanguage": "Språk",
     "formatCode": "Formater kode",
-    "copyLinkToBlock": "Kopier blokklenke",
-    "copiedBlockLink": "Blokklenke kopiert til utklippstavle",
+    "copyLinkToBlock": "Kopier lenke til blokken",
+    "copiedBlockLink": "Blokklenken er kopiert til utklippstavlen",
     "copyAllLinks": "Kopier lenker til alle",
     "moveTo": "Flytt til",
-    "comment": "Kommentar",
-    "unsyncSyncedBlock": "Avsynkroniser",
-    "unsyncAllSyncedBlocks": "Avsynkroniser alle",
+    "comment": "Kommenter",
+    "unsyncSyncedBlock": "Koble fra",
+    "unsyncAllSyncedBlocks": "Koble fra alle",
     "color": "Farge",
     "phoneColorTitle": "Blokkfarge",
     "delete": "Slett",
@@ -31,7 +30,7 @@
     "listFormat": "Listeformat",
     "formatDefault": "Standard",
     "bullet": {
-      "disc": "Plate",
+      "disc": "Fylt sirkel",
       "circle": "Sirkel",
       "square": "Kvadrat"
     },
@@ -47,16 +46,15 @@
       "confetti": "Konfetti",
       "none": "Ingen"
     },
-    "turnIntoPage": "Gjør om til en side",
+    "turnIntoPage": "Gjør om til side",
     "turnIntoInline": "Gjør om til innebygd database",
     "turnIntoDatabase": "Gjør om til database",
-    "searchActions": "Søkehandlinger …",
-    "textColorNamed": "{{color}} tekst",
+    "searchActions": "Søk i handlinger …",
     "textDirection": "Tekstretning",
     "suggestEdits": "Foreslå endringer",
     "headerRow": "Overskriftsrad",
     "headerColumn": "Overskriftskolonne",
-    "fitWidth": "Tilpass til bredde",
+    "fitWidth": "Tilpass til bredden",
     "presentHere": "Presenter herfra",
     "beta": "Beta",
     "blockCount_one": "{{count}} blokk",
@@ -66,31 +64,31 @@
   },
   "turnMenu": {
     "columns": "Kolonner",
-    "pageIn": "Side i"
+    "pageIn": "Side i …"
   },
   "turnPageIn": {
     "title": "Hvor siden skal plasseres",
-    "failed": "Kunne ikke plassere den i den siden",
+    "failed": "Kunne ikke legge den inn i den siden",
     "unavailable": "Sider kan ikke flyttes til et annet teamområde, en wiki eller en database"
   },
   "media": {
     "download": "Last ned",
     "viewOriginal": "Vis original",
     "openLink": "Åpne lenke",
-    "copySourceLink": "Kopier lenke til original",
+    "copySourceLink": "Kopier lenke til originalen",
     "fullScreen": "Fullskjerm",
-    "addImageLink": "Legg til lenke til bilde",
+    "addImageLink": "Legg til lenke på bildet",
     "editImageLink": "Rediger bildelenke",
-    "altText": "Alt. tekst",
+    "altText": "Alt-tekst",
     "replace": "Erstatt",
     "copyImage": "Kopier bilde",
     "caption": "Bildetekst",
     "moreOptions": "Flere alternativer",
     "copyingImage": "Kopierer …",
-    "copiedImage": "Kopierte bilde til utklippstavlen",
-    "couldNotCopyImage": "Kunne ikke kopiere bilde til utklippstavlen",
+    "copiedImage": "Bildet er kopiert til utklippstavlen",
+    "couldNotCopyImage": "Kunne ikke kopiere bildet til utklippstavlen",
     "crop": "Beskjær bilde",
-    "fit": "Tilpass",
+    "fit": "Juster",
     "rename": "Gi nytt navn",
     "openWith": "Åpne med",
     "allDocuments": "Alle dokumenter"
@@ -98,15 +96,15 @@
   "align": {
     "choose": "Velg bildejustering",
     "left": "Venstre",
-    "center": "Sentrer",
+    "center": "Midtstilt",
     "right": "Høyre"
   },
   "altText": {
-    "title": "Alt. tekst",
-    "badgeHint": "Klikk for å vise og redigere alternativ tekst",
-    "windowHelp": "Alt. tekst beskriver bildet for personer som er blinde eller har nedsatt syn, slik at de også kan bruke siden.",
-    "windowPlaceholder": "Legg til alt. tekst",
-    "add": "Legg til alt. tekst",
+    "title": "Alt-tekst",
+    "badgeHint": "Klikk for å vise og redigere alt-teksten",
+    "windowHelp": "Alt-tekst beskriver bildet for personer som er blinde eller har nedsatt syn, slik at de også kan bruke siden.",
+    "windowPlaceholder": "Legg til alt-tekst",
+    "add": "Legg til alt-tekst",
     "addShort": "ALT"
   },
   "footer": {
@@ -128,7 +126,7 @@
     "recent": "Nylig brukt",
     "textColor": "Tekstfarge",
     "backgroundColor": "Bakgrunnsfarge",
-    "defaultBackground": "Standard bakgrunn"
+    "defaultBackground": "Standardbakgrunn"
   },
   "colors": {
     "default": "Standard",
@@ -153,10 +151,10 @@
   },
   "notifications": {
     "couldNotFormatCode": "Kunne ikke formatere koden",
-    "copiedToClipboard": "Kopiert til utklippstavle",
+    "copiedToClipboard": "Kopiert",
     "couldNotCopy": "Kunne ikke kopiere",
     "couldNotCopyLink": "Kunne ikke kopiere lenken",
-    "copiedLinks": "Kopierte lenkene til utklippstavlen"
+    "copiedLinks": "Lenkene er kopiert til utklippstavlen"
   },
   "turnInline": {
     "title": "Gjør om til innebygd",
@@ -168,34 +166,34 @@
     "confirm": "Gjør om til innebygd"
   },
   "pageInPicker": {
-    "label": "Side i",
-    "suggested": "Foreslått",
-    "expand": "Utvid",
-    "collapse": "Skjul",
-    "empty": "Ingen sider funnet",
-    "private": "{{name}}s private sider"
+    "label": "Side i …",
+    "suggested": "Forslag",
+    "expand": "Fold ut",
+    "collapse": "Fold sammen",
+    "empty": "Fant ingen sider",
+    "private": "Private sider til {{name}}"
   },
   "direction": {
-    "auto": "Automatisk gjenkjenning",
-    "ltr": "Fra venstre til høyre",
-    "rtl": "Fra høyre til venstre"
+    "auto": "Automatisk",
+    "ltr": "Venstre til høyre",
+    "rtl": "Høyre til venstre"
   },
   "crop": {
-    "ratio": "Størrelsesforhold",
-    "free": "Frihåndsform",
+    "ratio": "Sideforhold",
+    "free": "Fritt",
     "circle": "Sirkel",
     "square": "Kvadrat",
-    "original": "Opprinnelig bilde å redigere",
+    "original": "Originalbilde",
     "move": "Bruk piltastene til å flytte beskjæringsområdet",
     "handles": {
-      "nw": "Bruk piltastene til å flytte beskjæringshåndtaket i nordvest",
-      "n": "Bruk piltastene til å flytte beskjæringshåndtaket i nord",
-      "ne": "Bruk piltastene til å flytte beskjæringshåndtaket i nordøst",
-      "e": "Bruk piltastene til å flytte beskjæringshåndtaket i øst",
-      "se": "Bruk piltastene til å flytte beskjæringshåndtaket i sørøst",
-      "s": "Bruk piltastene til å flytte beskjæringshåndtaket i sør",
-      "sw": "Bruk piltastene til å flytte beskjæringshåndtaket i sørvest",
-      "w": "Bruk piltastene til å flytte beskjæringshåndtaket i vest"
+      "nw": "Bruk piltastene til å flytte beskjæringshåndtaket øverst til venstre",
+      "n": "Bruk piltastene til å flytte det øverste beskjæringshåndtaket",
+      "ne": "Bruk piltastene til å flytte beskjæringshåndtaket øverst til høyre",
+      "e": "Bruk piltastene til å flytte det høyre beskjæringshåndtaket",
+      "se": "Bruk piltastene til å flytte beskjæringshåndtaket nederst til høyre",
+      "s": "Bruk piltastene til å flytte det nederste beskjæringshåndtaket",
+      "sw": "Bruk piltastene til å flytte beskjæringshåndtaket nederst til venstre",
+      "w": "Bruk piltastene til å flytte det venstre beskjæringshåndtaket"
     }
   },
   "page": {
@@ -207,13 +205,13 @@
     "editIcon": "Rediger ikon",
     "mergeCSV": "Slå sammen med CSV",
     "openAsPage": "Åpne som side",
-    "openInNewTab": "Åpne i en ny fane",
+    "openInNewTab": "Åpne i ny fane",
     "copyLink": "Kopier lenke",
-    "copiedLink": "Blokklenke kopiert til utklippstavle",
+    "copiedLink": "Blokklenken er kopiert til utklippstavlen",
     "moveToTrash": "Flytt til papirkurven",
-    "archive": "Arkivér",
-    "openInSidePeek": "Åpne i sidekikk",
-    "turnIntoSimpleTable": "Gjør om til en enkel tabell",
+    "archive": "Arkiver",
+    "openInSidePeek": "Åpne i sidepanel",
+    "turnIntoSimpleTable": "Gjør om til enkel tabell",
     "simpleTableNeedsFullAccess": "Kun personer med full tilgang kan gjøre dette til en enkel tabell.",
     "tableTitleColumn": "Tittel",
     "tableColumn": "Kolonne {{count}}",
@@ -223,9 +221,21 @@
     "click": "Klikk",
     "below": "for å legge til nedenfor",
     "optionClick": "{{key}}-klikk",
-    "optionKey": "Alternativ",
+    "optionKey": "Option",
     "above": "for å legge til ovenfor",
     "drag": "Dra <note>for å flytte</note>",
     "menu": "Klikk <note>eller</note> <kbd>{{key}}</kbd> <note>for å åpne menyen</note>"
+  },
+  "textColors": {
+    "default": "Standardtekst",
+    "gray": "Grå tekst",
+    "brown": "Brun tekst",
+    "orange": "Oransje tekst",
+    "yellow": "Gul tekst",
+    "green": "Grønn tekst",
+    "blue": "Blå tekst",
+    "purple": "Lilla tekst",
+    "pink": "Rosa tekst",
+    "red": "Rød tekst"
   }
 }

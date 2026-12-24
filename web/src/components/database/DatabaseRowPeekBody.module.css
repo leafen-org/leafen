@@ -39,7 +39,9 @@
 /* Full-page mode: the row covers the main content area as its own page,
    drawn whole from its first frame: opened whole from its peek (⤢) it is
    there as its frame widens. */
-/* A page opened whole stays under the sidebar's menus, which open over it. */
+/* A page opened whole stays under the sidebar's menus, which open over it. It
+   keeps the frame's transform at rest, which holds what is fixed in it to the
+   page: its find bar stands beside a side peek, not at the window's end under it. */
 .rowPeek[data-mode="full"] {
   inset-inline-end: auto;
   bottom: auto;
@@ -47,7 +49,6 @@
   min-width: 0;
   border: 0;
   box-shadow: none;
-  transform: none;
 }
 /* On a phone it is the page: on an iPhone it slides aside with it as the
    sidebar's drawer opens and back as it closes (AppShell.module.css), over

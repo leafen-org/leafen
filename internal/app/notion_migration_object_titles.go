@@ -16,7 +16,9 @@ import (
 // inside the write each takes.
 
 // notionObjectTitles are the rows of a data source by their trimmed titles,
-// with each row's title, as the link window reads and makes them.
+// with each row's title, as the link window reads and makes them, each title
+// as it reads (comparedText): a row an earlier run made may spell a character
+// otherwise than Notion gives it now.
 type notionObjectTitles struct {
 	rows    map[string][]string
 	titleOf map[string]string
@@ -24,6 +26,7 @@ type notionObjectTitles struct {
 
 // made keeps a row objectRow made, or wrote again, with the title name.
 func (titles *notionObjectTitles) made(rowID, name string) {
+	name = comparedText(name)
 	if was, known := titles.titleOf[rowID]; known {
 		kept := titles.rows[was][:0]
 		for _, id := range titles.rows[was] {
@@ -67,8 +70,9 @@ func (linker *notionImportLinker) objectRowsByTitle(dataSourceID string) (*notio
 	}
 	titles := &notionObjectTitles{rows: map[string][]string{}, titleOf: make(map[string]string, len(rows))}
 	for _, row := range rows {
-		titles.titleOf[row.ID] = row.Title
-		titles.rows[row.Title] = append(titles.rows[row.Title], row.ID)
+		title := comparedText(row.Title)
+		titles.titleOf[row.ID] = title
+		titles.rows[title] = append(titles.rows[title], row.ID)
 	}
 	if linker.objectRows == nil {
 		linker.objectRows = map[string]*notionObjectTitles{}

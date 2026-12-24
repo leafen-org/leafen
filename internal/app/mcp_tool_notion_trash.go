@@ -123,9 +123,12 @@ func trashMCPNotionItems(ctx context.Context, app core.App, raw []string, confir
 	items, templates := make([]mcpTrashItem, 0, len(ids)), []mcpTemplateTarget{}
 	for _, id := range ids {
 		// A database's template goes to the trash by its menu's way (mcp_template_targets.go).
-		if template, found, err := mcpTemplateNamed(app, id); err != nil || (found && !databases) {
+		if template, found, err := mcpTemplateNamed(app, authority, id); err != nil || (found && !databases) {
 			if err != nil {
 				return nil, notionMCPTrashOutput{}, failedBecause(errMCPToolFailed, err)
+			}
+			if err := mcpTemplateChangeable(app, authority, template); err != nil {
+				return nil, notionMCPTrashOutput{}, err
 			}
 			templates = append(templates, template)
 			continue
@@ -139,7 +142,7 @@ func trashMCPNotionItems(ctx context.Context, app core.App, raw []string, confir
 	if !confirmed {
 		lines := mcpTrashConfirmLines(app, authority, items, kind, databases)
 		for _, template := range templates {
-			lines = append(lines, fmt.Sprintf("- template: %q (id: %s)", template.Name, template.ID))
+			lines = append(lines, fmt.Sprintf("- template: %q (id: %s)", mcpTemplateCalled(app, authority, template), template.ID))
 		}
 		what := "with their sub-pages and databases"
 		if databases {
@@ -237,6 +240,7 @@ func restoreMCPNotionItems(ctx context.Context, app core.App, raw []string) (*mc
 			if err := mcpNativeRefusal(result); err != nil {
 				return nil, notionMCPTrashOutput{}, err
 			}
+			output.Note = mcpRestoredTabsNote(output.Note, deleted.BlockID, result)
 			output.Results = append(output.Results, notionMCPTrashResult{
 				ID: deleted.BlockID, URL: mcpDatabaseAddress(authority, deleted.BlockID), Type: "database",
 				Title: mcpDatabaseShownTitle(app, authority.PrincipalID, deleted.Title),
@@ -244,7 +248,7 @@ func restoreMCPNotionItems(ctx context.Context, app core.App, raw []string) (*mc
 			continue
 		}
 		// A database's template comes back to its menu as the trash's restore does (mcp_template_targets.go).
-		if template, found, err := mcpTemplateNamed(app, id); err != nil || found {
+		if template, found, err := mcpTemplateNamed(app, authority, id); err != nil || found {
 			if err != nil {
 				return nil, notionMCPTrashOutput{}, failedBecause(errMCPToolFailed, err)
 			}
@@ -267,7 +271,7 @@ func restoreMCPNotionItems(ctx context.Context, app core.App, raw []string) (*mc
 			if item.PageID != "" && item.InTrash {
 				_, _, err = trashMCPPage(ctx, app, "", item.PageID, false, "", nil)
 			} else if item.InTrash {
-				err = restoreMCPInlineDatabase(ctx, item)
+				err = restoreMCPInlineDatabase(ctx, item, &output.Note)
 			}
 		case item.InTrash:
 			_, _, err = trashMCPPage(ctx, app, "", item.ID, false, "", nil)
@@ -286,21 +290,12 @@ func restoreMCPNotionItems(ctx context.Context, app core.App, raw []string) (*mc
 // mcpFindDeletedDatabase finds a deleted database by its ID, on a page the
 // person may change and the connection reaches.
 func mcpFindDeletedDatabase(app core.App, authority mcpAuthority, id string) (storedDeletedDatabase, bool, error) {
-	blockID, ok := parseMCPDatabaseIdentifier(id)
-	if !ok {
-		return storedDeletedDatabase{}, false, nil
-	}
-	if dashed, ok := normalizeNotionUUIDRequest(blockID); ok {
-		blockID = dashed
-	}
-	deleted := storedDeletedDatabase{}
-	if err := app.DB().NewQuery(`
-		SELECT [[block_id]], [[workspace_id]], [[page_id]], [[title]] FROM {{leafen_deleted_databases}}
-		WHERE [[block_id]] = {:id} AND NOT ` + deletionHeldSQL("[[block_id]]") + ` LIMIT 1
-	`).Bind(dbx.Params{"id": blockID}).One(&deleted); errors.Is(err, sql.ErrNoRows) {
-		return storedDeletedDatabase{}, false, nil
-	} else if err != nil {
+	deleted, found, err := mcpDeletedDatabaseNamed(app, id)
+	if err != nil {
 		return storedDeletedDatabase{}, false, failedBecause(errMCPToolFailed, err)
+	}
+	if !found {
+		return storedDeletedDatabase{}, false, nil
 	}
 	page, err := authorizePage(app, authority.PrincipalID, deleted.PageID, permissionWorkspaceWrite)
 	if err != nil {
@@ -313,9 +308,9 @@ func mcpFindDeletedDatabase(app core.App, authority mcpAuthority, id string) (st
 		permissionWorkspaceWrite); err != nil || workspace.WorkspaceID != deleted.WorkspaceID {
 		return storedDeletedDatabase{}, false, mcpRefusedUnlessStorage(errMCPOutsideConnection, err)
 	}
-	// By the name it went by on its page (deletedDatabaseNames), as Notion's
+	// By the name it went by on its page (deletedDatabaseNamesFor), as Notion's
 	// search keeps it (mcpDatabaseNameAsIndexed).
-	names, err := deletedDatabaseNames(app, []string{deleted.BlockID})
+	names, err := deletedDatabaseNamesFor(app, mcpReaderCloser(app, authority), []string{deleted.BlockID})
 	if err != nil {
 		return storedDeletedDatabase{}, false, failedBecause(errMCPToolFailed, err)
 	}
@@ -328,7 +323,7 @@ func mcpFindDeletedDatabase(app core.App, authority mcpAuthority, id string) (st
 // restoreMCPInlineDatabase puts an inline database back on its page, as the
 // trash's restore does: by its block, or by its database where its block
 // went with the page's text.
-func restoreMCPInlineDatabase(ctx context.Context, item mcpTrashItem) error {
+func restoreMCPInlineDatabase(ctx context.Context, item mcpTrashItem, note *string) error {
 	var refusal error
 	for _, blockID := range slices.Compact([]string{item.Database.BlockID, item.ID}) {
 		result, err := mcpNativeCall(ctx, "POST",
@@ -337,6 +332,7 @@ func restoreMCPInlineDatabase(ctx context.Context, item mcpTrashItem) error {
 			return err
 		}
 		if refusal = mcpNativeRefusal(result); refusal == nil {
+			*note = mcpRestoredTabsNote(*note, item.ID, result)
 			return nil
 		}
 	}
@@ -404,7 +400,7 @@ func mcpFindTrashItem(app core.App, authority mcpAuthority, id string, database,
 		// Its title as Notion's trash tools list it (mcpTitleAsIndexed), by
 		// the name it goes by everywhere (mcpDatabaseNameAsIndexed): a
 		// full-page one by its page's title, as fetch heads it.
-		names, err := databaseContainerNames(app, []string{containerID})
+		names, err := databaseContainerNamesFor(app, mcpReaderCloser(app, authority), []string{containerID})
 		if err != nil {
 			return mcpTrashItem{}, failedBecause(errMCPToolFailed, err)
 		}
@@ -456,7 +452,7 @@ func mcpFindTrashItem(app core.App, authority mcpAuthority, id string, database,
 // none of (mcp_named_target.go).
 func mcpTrashAccessError(app core.App, authority mcpAuthority, pageID string, err, missing error) error {
 	if isPermissionDenied(err) && mcpAccountOpens(app, authority, mcpPage(pageID)) {
-		return errMCPCantChange
+		return mcpCantChange(app, authority, pageID, err)
 	}
 	if isPermissionDenied(err) {
 		return missing

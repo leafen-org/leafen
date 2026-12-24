@@ -1,13 +1,14 @@
 package delivery
 
 import (
+	"bytes"
 	"crypto/rand"
-	"encoding/base64"
 	"encoding/hex"
 	"html"
 	"mime"
 	"net/mail"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -54,6 +55,11 @@ type Mail struct {
 	Body string
 	// Action is the button under the words; none without an address.
 	Action MailAction
+	// Note is what a column with a Body of its own says under the button, in
+	// small grey type: plain words, a paragraph for each.
+	Note string
+	// Files go with the mail (mail_files.go).
+	Files []MailFile
 	// ButtonLink is a small grey link under the button: a notice's page's
 	// notification settings.
 	ButtonLink MailAction
@@ -94,6 +100,10 @@ const (
 	MailFont        = `-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,'Apple Color Emoji',Arial,sans-serif,'Segoe UI Emoji','Segoe UI Symbol'`
 )
 
+// maxMailLine is the longest line of words sent as it is: a mail server may
+// refuse or break one past 998 bytes.
+const maxMailLine = 990
+
 // WriteMail is a mail's bytes: its headers, then the plain words and
 // the page in one multipart/alternative message, the page last as the one a
 // mail program prefers.
@@ -104,34 +114,37 @@ func WriteMail(from Sender, recipient string, message Mail) []byte {
 	headers := []string{
 		"From: " + (&mail.Address{Name: from.Name, Address: from.Address}).String(),
 		"To: " + (&mail.Address{Address: recipient}).String(),
-		"Subject: " + mime.QEncoding.Encode("UTF-8", message.Subject),
+		// A long subject goes on over lines: a mail server may refuse one past 998 letters.
+		"Subject: " + strings.ReplaceAll(mime.QEncoding.Encode("UTF-8", message.Subject), "?= =?", "?=\r\n =?"),
 		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
 		"Auto-Submitted: auto-generated",
 		"MIME-Version: 1.0",
-		`Content-Type: multipart/alternative; boundary="` + boundary + `"`,
 	}
 	headers = append(headers, message.Headers...)
 	plain := message.Plain
 	if !strings.HasSuffix(plain, "\r\n") {
 		plain += "\r\n"
 	}
-	var out strings.Builder
-	out.WriteString(strings.Join(headers, "\r\n") + "\r\n\r\n")
+	var out bytes.Buffer
+	out.WriteString(strings.Join(headers, "\r\n") + "\r\n")
+	files := openMailFiles(&out, message.Files)
+	out.WriteString(`Content-Type: multipart/alternative; boundary="` + boundary + `"` + "\r\n\r\n")
 	out.WriteString("--" + boundary + "\r\n")
-	out.WriteString("Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
-	out.WriteString(plain)
+	if slices.ContainsFunc(strings.Split(plain, "\r\n"), func(line string) bool { return len(line) > maxMailLine }) {
+		out.WriteString("Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
+		writeMailBase64(&out, []byte(plain))
+	} else {
+		out.WriteString("Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
+		out.WriteString(plain)
+	}
 	out.WriteString("--" + boundary + "\r\n")
 	// The page goes as base64, whose lines a mail's length limit and no
 	// header-like line can catch.
 	out.WriteString("Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
-	encoded := base64.StdEncoding.EncodeToString([]byte(mailPage(message)))
-	for len(encoded) > 76 {
-		out.WriteString(encoded[:76] + "\r\n")
-		encoded = encoded[76:]
-	}
-	out.WriteString(encoded + "\r\n")
+	writeMailBase64(&out, []byte(mailPage(message)))
 	out.WriteString("--" + boundary + "--\r\n")
-	return []byte(out.String())
+	files()
+	return out.Bytes()
 }
 
 // mailPage is the mail's page: the column with its words, its button and
@@ -145,6 +158,8 @@ func mailPage(message Mail) string {
 	note := ""
 	if body == "" {
 		body, note = mailParagraphs(message.Plain, message.Action.URL)
+	} else if message.Note != "" {
+		note = mailNote(message.Note)
 	}
 	width := "600px"
 	if message.Narrow {
@@ -274,7 +289,7 @@ func mailParagraphs(plain, button string) (string, string) {
 		return body, ""
 	}
 	return body, `<div style="margin-top:32px">` +
-		paragraphs(note, "margin:0 0 8px;font-size:13px;line-height:20px;color:"+MailMuted) + `</div>`
+		paragraphs(note, mailNoteStyle) + `</div>`
 }
 
 // mailAddressLine says whether a line of a mail's words is an address alone.

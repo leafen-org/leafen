@@ -6,13 +6,13 @@
     "trash": "Thùng rác",
     "settings": "Cài đặt",
     "apps": "Plugin trang",
-    "people": "Người dùng",
+    "people": "Mọi người",
     "noAccess": "Trang bạn không có quyền truy cập",
-    "notFound": "Không tìm thấy trang"
+    "notFound": "Trang không tìm thấy"
   },
   "developerBar": {
     "label": "Thanh nhà phát triển",
-    "user": "Người dùng",
+    "user": "Người",
     "workspace": "Không gian làm việc",
     "page": "Trang",
     "copy": "Sao chép ID ({{id}})",

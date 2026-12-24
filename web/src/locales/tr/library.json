@@ -29,20 +29,20 @@
   "table": "{{view}} içindeki sayfalar",
   "emptyViews": {
     "favorites": {
-      "title": "Favori sayfalarınız burada görünecek",
+      "title": "Henüz favori yok",
       "body": "Bir sayfayı favorilere ekleyin, çalışma alanınızın her yerinden hızlıca açın"
     },
     "shared": {
-      "title": "Paylaşılan sayfalarınız burada görünecek",
-      "body": "Çalışma alanınızda başkalarıyla paylaştığınız sayfalar burada listelenir."
+      "title": "Henüz paylaşılan sayfa yok",
+      "body": "Çalışma alanınızda başkalarıyla paylaştığınız sayfalar burada listelenir"
     },
     "recents": {
-      "title": "Son ziyaret ettiğiniz sayfalar burada görünecek",
-      "body": "Açtığınız sayfalar burada listelenir; onlara dönmek kolaydır."
+      "title": "Henüz son kullanılan sayfa yok",
+      "body": "Açtığınız sayfalar burada listelenir; onlara dönmek kolaydır"
     },
     "private": {
-      "title": "Özel sayfalarınız burada görünecek",
-      "body": "Leafen'de bir özel sayfa, siz paylaşana kadar yalnızca size aittir."
+      "title": "Henüz özel sayfa yok",
+      "body": "Leafen'de bir özel sayfa, siz paylaşana kadar yalnızca size aittir"
     },
     "createPage": "Yeni sayfa oluştur"
   },
@@ -56,7 +56,7 @@
   "sort": "Sırala",
   "wrapContent": "İçeriği kaydır",
   "sortText": {
-    "ascending": "A → Z'ye göre sırala",
+    "ascending": "A'dan Z'ye sırala",
     "descending": "Z'den A'ya sırala"
   },
   "sortTime": {
@@ -74,7 +74,7 @@
   "propertyVisibility": "Özellik görünürlüğü",
   "searchProperties": "Özellik ara…",
   "shownInTable": "Tabloda gösterilen",
-  "hiddenInTable": "Tabloda gizlenen",
+  "hiddenInTable": "Tabloda gizli",
   "hideAll": "Tümünü gizle",
   "showAll": "Tümünü göster",
   "hideProperty": "{{name}} öğesini gizle",
@@ -83,7 +83,6 @@
   "addPageInside": "İçine sayfa ekle",
   "filter": "Filtre",
   "addFilter": "Filtre ekle",
-  "closeFilterMenu": "Filtreyi kapat",
   "group": "Grupla",
   "noGrouping": "Yok",
   "includeArchived": "Arşivlenmiş sayfaları dahil et",
@@ -132,7 +131,7 @@
     "moveTeamspacesTop": "Ekip alanlarının en üstüne taşı",
     "moveFavoritesTop": "Favorilerin en üstüne taşı",
     "movePrivateTop": "Özel'in en üstüne taşı",
-    "searchActions": "İşlemlerde ara"
+    "searchActions": "İşlem ara"
   },
   "documentList": {
     "partial": {
@@ -166,13 +165,13 @@
     "noMatch": "Belge bulunamadı",
     "loadFailed": "Belgeler yüklenemedi",
     "loading": "Belgeler yükleniyor…",
-    "open": "{{name}} aç",
+    "open": "{{name}} belgesini aç",
     "newDocument": "Yeni belge",
-    "where": "İçinde",
+    "where": "Konum",
     "homeTitle": "Belgeler",
     "choosePage": "Sayfa ara…",
-    "createFailed": "Belge başlatılamadı",
-    "pageConflict": "Bu sayfada belge başlatılamaz",
+    "createFailed": "Belge oluşturulamadı",
+    "pageConflict": "Bu sayfada belge oluşturulamaz",
     "pageLocked": "O sayfa kilitli olduğundan içinde belge başlatılamaz. Önce sayfanın üst kısmındaki “Kilitli” bölümünden kilidini açın.",
     "untitled": {
       "docx": "Başlıksız belge",

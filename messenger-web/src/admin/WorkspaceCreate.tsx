@@ -1,9 +1,9 @@
-// A Grid organization's "Create workspace" window, as Slack's Workspaces
-// page opens it: the workspace's name, its domain and what it says of itself
-// (all three asked before going on), then how the organization's people come
-// in — by request unless another is chosen. Made, it has a general and a
-// social channel, named as the first workspace's were, and it opens: every
-// workspace shown again, at its general channel.
+// An organization's "Create workspace" window, opened from its Workspaces page:
+// the workspace's name, its domain and what it says of itself (all three asked
+// before going on), then how the organization's people come in — by request
+// unless another is chosen. Made, it has a general and a social channel, named
+// as the first workspace's were, and it opens: every workspace shown again, at
+// its general channel.
 import { useState } from "react";
 
 import { addressPath } from "../address";
@@ -13,7 +13,7 @@ import { readEvery } from "../every";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import type { RawChannel } from "../raw";
-import { generalFrom } from "../Start";
+import { channelsOf } from "../Start";
 import { showAllPlaces } from "../usePlaceView";
 import type { Word, Words } from "../words";
 
@@ -54,7 +54,7 @@ export function WorkspaceCreate({ t, onClose }: { t: Words; onClose: () => void 
     setRefusal("");
     const made = await callMethod("admin.teams.create", {
       team_name: name.trim(), team_domain: domain, team_description: about.trim(), team_discoverability: access,
-      general_name: t("generalSuffix", { domain: generalFrom(name.trim()) || domain }), social_name: t("social"),
+      ...channelsOf(t, name.trim(), domain),
     });
     if (!made.ok) {
       setBusy(false);

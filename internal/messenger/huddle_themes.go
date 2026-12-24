@@ -7,8 +7,8 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
-// huddleThemes are the pictures a huddle can have behind its people, as
-// Slack's "Choose a huddle theme" offers its own; "" is the plain one.
+// huddleThemes are the pictures a huddle can have behind its people, drawn for
+// Leafen; "" is the plain one.
 var huddleThemes = []string{"", "dusk", "forest", "ocean", "sunrise"}
 
 // huddlesSetTheme has everyone in a huddle see the theme one of them chose,

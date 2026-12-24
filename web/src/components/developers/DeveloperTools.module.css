@@ -37,6 +37,10 @@
   font-weight: 600;
   line-height: 32px;
 }
+/* Why a tab makes nothing for someone in no workspace, as far under the tabs or the bar as a tab's content is. */
+.needsWorkspace {
+  margin-block: 24px 16px;
+}
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -99,7 +103,7 @@
   white-space: nowrap;
 }
 .primary {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: #fff;
 }
 .primary:hover {

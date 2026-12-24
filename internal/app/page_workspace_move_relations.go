@@ -117,6 +117,18 @@ func (list pageWorkspaceMoveRelationCutList) counts(app core.App) (int, int, int
 	return len(list.relations), len(list.rollups), values, nil
 }
 
+// pages are the pages of the databases the cut changes, those left behind too.
+func (list pageWorkspaceMoveRelationCutList) pages() []string {
+	seen, pages := map[string]bool{}, []string{}
+	for _, property := range append(append([]pageWorkspaceMoveProperty{}, list.relations...), list.rollups...) {
+		if !seen[property.PageID] {
+			seen[property.PageID] = true
+			pages = append(pages, property.PageID)
+		}
+	}
+	return pages
+}
+
 // cut moves the relations and rollups to their databases' Deleted
 // properties, as the mover's deletion, and has each database's page say so.
 func (list pageWorkspaceMoveRelationCutList) cut(app core.App, move storedPageWorkspaceMove, now time.Time) error {

@@ -448,7 +448,7 @@ export function PageView({
         >
           {headerDatabase ? (
             <InlineDatabasePageTitle title={headerDatabase.title} titleSpans={headerDatabase.titleSpans as TextSpan[] | undefined} icon={headerDatabase.icon}
-              name={headerDatabase.viewBlock ? "none" : headerDatabase.linked ? "onceNamed" : "shown"} placeholder={headerDatabase.placeholder}
+              name={headerDatabase.viewBlock ? "none" : headerDatabase.linked || inlineDatabasePage?.onceNamed ? "onceNamed" : "shown"} placeholder={headerDatabase.placeholder}
               readOnly={readOnly || headLocked} nameTarget={headerDatabase.nameTarget} onTitleChange={headerDatabase.onTitleChange} onTitleShown={headerDatabase.onTitleShown}
               onIconChange={headerDatabase.onIconChange} uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }}
               cover={fullPageHead ? { current: page.cover ?? "", onChange: onPresentationChange } : inlineDatabasePage?.onCoverChange
@@ -526,7 +526,7 @@ export function PageView({
         />
       ) : null}
       {session && appPanel && !commentPanel
-        ? <AppSidePanel key={`${page.id}:${appPanel}`} session={session} appId={appPanel} pageId={page.id} organizationId={organizationId}
+        ? <AppSidePanel key={`${page.id}:${appPanel}`} session={session} appId={appPanel} pageId={page.id} workspaceId={page.workspaceId} organizationId={organizationId}
           docked={sidePanelDocked} onClose={() => setAppPanel(null)} /> : null}
       {session && pages && updatesPanel && !commentPanel?.all && !appPanel ? (
         <PageUpdatesSidePanel key={page.id} page={page} pages={pages} session={session} canEdit={!viewOnly}

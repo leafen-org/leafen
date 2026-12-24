@@ -1,6 +1,6 @@
-/* The sidebar's sections, as Slack's: a section's mark at rest and its fold
-   on a hover, its ⋮ menu with filter and sort as submenus, the windows
-   making one and choosing its conversations, and the notice with its undo. */
+/* The sidebar's sections: a section's mark at rest and its fold on a hover, its ⋮ menu with filter
+   and sort as submenus, the windows making one and choosing its conversations (the notice:
+   sidebarMoves.css). */
 /* The whole head but its tools folds it, its name too. */
 .m-section-head {
   display: flex;
@@ -47,8 +47,8 @@
   display: flex;
 }
 .m-menu.m-section-menu {
-  left: 0;
-  right: auto;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
   width: 300px;
   box-sizing: border-box;
 }
@@ -60,26 +60,9 @@
   justify-content: flex-start;
   gap: 8px;
 }
-.m-submenu-holder {
-  position: relative;
-}
-.m-submenu-holder > button {
-  width: 100%;
-}
 .m-menu-value {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--m-text-dim);
-}
-.m-menu.m-submenu {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  min-width: 200px;
-  z-index: 31;
-}
-.m-menu.m-submenu button {
-  justify-content: flex-start;
-  gap: 8px;
 }
 .m-section-dialog {
   position: relative;
@@ -121,7 +104,7 @@
   margin-top: 20px;
 }
 .m-section-dialog .m-dialog-foot .m-dim {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 .m-section-pick-tools {
   display: flex;
@@ -148,32 +131,11 @@
   border-bottom: 1px solid var(--m-line);
 }
 .m-section-pick-all .m-dim {
-  margin-left: auto;
-}
-.m-section-notice {
-  position: fixed;
-  right: 20px;
-  bottom: 80px;
-  z-index: 50;
-  display: flex;
-  gap: 6px;
-  max-width: 340px;
-  padding: 12px 16px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-raised);
-  color: var(--m-text-bright);
-}
-.m-section-notice button {
-  white-space: nowrap;
-}
-.m-section-notice-title {
-  display: block;
-  font-weight: 700;
+  margin-inline-start: auto;
 }
 /* The sidebar's "대화 찾기..." field, and what it says when nothing is found. */
-/* "대화 찾기...", as Slack's: a box of the sidebar's own ground, ringed as
-   the card at its foot is, its words and its placeholder in the sidebar's. */
+/* "대화 찾기...": a box of the sidebar's own ground, ringed as the card at its foot is, its words
+   and its placeholder in the sidebar's. */
 .m-sidebar-find {
   display: flex;
   align-items: center;
@@ -221,30 +183,13 @@
 }
 .m-menu-words {
   display: grid;
-  text-align: left;
+  text-align: start;
 }
 .m-menu-words small {
   color: var(--m-text-dim);
   font-size: 12px;
 }
-/* A section a row is dragged over. */
-.m-section.m-drop-over {
-  border-radius: 6px;
-  background: var(--m-hover);
-}
-/* A submenu without the room on the side it opens on turns to the other one
-   (Submenu.tsx measures it as it opens, and keeps it inside the window). */
-:root .m-menu.m-submenu.m-submenu-to-left,
-:root .m-submenu-left-holder > .m-menu.m-submenu-to-left {
-  right: calc(100% + 4px);
-  left: auto;
-}
-:root .m-menu.m-submenu.m-submenu-to-right,
-:root .m-submenu-left-holder > .m-menu.m-submenu-to-right {
-  right: auto;
-  left: calc(100% + 4px);
-}
-/* A narrow sidebar ends its workspace's name with "…", as Slack's. */
+/* A narrow sidebar ends its workspace's name with "…". */
 .m-workspace-holder {
   min-width: 0;
 }
@@ -257,7 +202,7 @@
   text-overflow: ellipsis;
 }
 
-/* An app's, as Slack's: in the theme's color, as the rail's counts. */
+/* An app's: in the theme's color, as the rail's counts. */
 .m-badge.m-badge-app {
   min-width: 24px;
   padding: 0 9px;

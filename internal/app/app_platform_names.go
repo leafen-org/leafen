@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -66,18 +67,24 @@ func appNameIn(manifest appManifest, language string) string {
 // couldn't be told apart). The workspace and the editable teamspace keep the
 // app's name.
 func appPlaceTitles(name, language string) (viewTeamspace string, roots map[string]string) {
+	words := appPlaceWords{ViewOnly: "{{name}} · view only", Shared: "Shared data", Kept: "Data the app keeps", Mine: "{{name}} · my data"}
+	own := appPlaceWordsIn[language]
 	if language == accountLanguageKo {
-		return name + " · 보기 전용", map[string]string{
-			appDataPlaceEdit: "함께 사용하는 데이터", appDataPlaceView: "앱이 관리하는 데이터", appDataPlaceHidden: name, appDataPlacePerson: name + " · 내 데이터",
-		}
+		own = appPlaceWords{ViewOnly: "{{name}} · 보기 전용", Shared: "함께 사용하는 데이터", Kept: "앱이 관리하는 데이터", Mine: "{{name}} · 내 데이터"}
 	}
-	return name + " · view only", map[string]string{
-		appDataPlaceEdit: "Shared data", appDataPlaceView: "Data the app keeps", appDataPlaceHidden: name, appDataPlacePerson: name + " · my data",
+	named := func(words string) string { return strings.ReplaceAll(words, "{{name}}", name) }
+	return named(cmp.Or(own.ViewOnly, words.ViewOnly)), map[string]string{
+		appDataPlaceEdit: cmp.Or(own.Shared, words.Shared), appDataPlaceView: cmp.Or(own.Kept, words.Kept),
+		appDataPlaceHidden: name, appDataPlacePerson: named(cmp.Or(own.Mine, words.Mine)),
 	}
 }
 
-// appOrganizationLanguage is the language Leafen writes in for what an app
-// makes for a tenancy: its organization owner's.
+// appPlaceWords are the words of a plugin's places in a language, {{name}}
+// standing for the plugin's name.
+type appPlaceWords struct{ ViewOnly, Shared, Kept, Mine string }
+
+// appOrganizationLanguage is the language, by its code, of what an app makes
+// for a tenancy: the one its organization's owner reads Leafen in.
 func appOrganizationLanguage(app core.App, tenancyKey string) string {
 	owner := ""
 	if organizationID, ok := strings.CutPrefix(tenancyKey, "org:"); ok && tenancyKey != appTenancyServer {
@@ -86,10 +93,5 @@ func appOrganizationLanguage(app core.App, tenancyKey string) string {
 			owner = organization.GetString("owner")
 		}
 	}
-	language, err := serverTextLanguage(app, owner, nil)
-	// dropped read: words' language only; unread, Korean is used, as for no owner
-	if err != nil {
-		return accountLanguageKo
-	}
-	return language
+	return personLanguageCode(app, owner, nil)
 }

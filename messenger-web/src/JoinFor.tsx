@@ -1,7 +1,7 @@
-// Joining a channel for a while, as Slack's: beside the join button a caret
-// ("일시적으로 채널에 참여") whose menu — "참여…": 오늘만 · 48시간 동안 · 1주
-// 동안 — joins until then, after which the reader leaves it; and the bar a
-// temporary member sees above the box, whose link keeps the membership.
+// Joining a channel for a while: beside the join button a caret ("일시적으로
+// 채널에 참여") whose menu — "참여…": 오늘만 · 48시간 동안 · 1주 동안 — joins
+// until then, after which the reader leaves it; and the bar a temporary member
+// sees above the box, whose link keeps the membership.
 import { useState } from "react";
 
 import * as I from "./icons";
@@ -67,7 +67,7 @@ export function TemporaryBar(props: { t: Words; language: string; until: number;
   return (
     <div className="m-temporary-bar">
       <I.Hourglass size={16} />
-      <span>{props.t("temporaryEnds", { when })}</span>
+      <span>{today ? props.t("temporaryEnds", { when }) : props.t("temporaryEndsOn", { date: when })}</span>
       <button type="button" className="m-marker-link" onClick={props.onKeep}>{props.t("temporaryKeep")}</button>
     </div>
   );

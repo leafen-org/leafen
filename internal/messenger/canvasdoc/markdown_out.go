@@ -36,7 +36,7 @@ func blockText(block Node) string {
 		}
 		return strings.Join(append(parts, ":::"), "\n")
 	case Code:
-		words := Words([]Node{block})
+		words := codeText(block.Content)
 		fence := "```"
 		for strings.Contains(words, fence) {
 			fence += "`"
@@ -60,6 +60,8 @@ func blockText(block Node) string {
 		return "![](#" + block.Attr("channel") + "/" + block.Attr("ts") + ")"
 	case Bookmark:
 		return "![](" + block.Attr("url") + ")"
+	case Placeholder:
+		return "![" + escaped(block.Attr("title")) + "](canvas_placeholder:" + block.Attr("kind") + ")"
 	}
 	return lineText(block.Content)
 }
@@ -160,6 +162,8 @@ func lineText(parts []Node) string {
 			line.WriteString("![](slack_date:" + part.Attr("date") + ")")
 		case Variable:
 			line.WriteString("![" + escaped(part.Attr("name")) + "](canvas_variable:" + part.Attr("kind") + ")")
+		case Given:
+			line.WriteString("![](" + part.Attr("file") + ")")
 		}
 	}
 	return line.String()
@@ -229,6 +233,9 @@ func Words(blocks []Node) string {
 					line, inline = line+part.Attr("date"), true
 				case Variable:
 					line, inline = line+"{{"+part.Attr("name")+"}}", true
+				case Given:
+					// Named by its ID alone here: its name is its own.
+					inline = true
 				}
 			}
 			switch {

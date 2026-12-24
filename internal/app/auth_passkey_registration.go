@@ -47,7 +47,7 @@ func beginPasskeyRegistration(event *core.RequestEvent) error {
 	// The account's password or passkey is asked for first where it has one (passkey_add_check.go).
 	checked, err := checkPasskeyAdd(event, input)
 	if err != nil {
-		return passkeyAddRefused(event, err, input.PasskeyTicket != "")
+		return passkeyAddRefused(event, err, input.CurrentPassword != "")
 	}
 	response := passkeyCeremonyResponse{}
 	err = event.App.RunInTransaction(func(tx core.App) error {
@@ -185,12 +185,12 @@ func finishPasskeyRegistration(event *core.RequestEvent) error {
 		if !state.CanAdd {
 			return errPasskeyLimit
 		}
-		// The account's first way in, where it had no passkey nor a password its person knows.
+		// The account's first way in here, where it had no passkey for this address nor a password its person knows.
 		known, err := accountPasswordKnown(tx, user.Id)
 		if err != nil {
 			return err
 		}
-		first = len(state.Entries) == 0 && !known
+		first = len(identity.credentials) == 0 && !known
 		session := webauthn.SessionData{}
 		if err := json.Unmarshal([]byte(row.SessionJSON), &session); err != nil {
 			return err

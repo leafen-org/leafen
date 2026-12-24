@@ -1,12 +1,13 @@
-// "#채널에 템플릿 추가", as Slack's window: on the left the bundles (seven,
-// then all with "템플릿 모두 표시"), on the right the one picked as it will
-// be — a tab for each canvas and list and one for its workflows —; "다음"
-// says what it is and lists its parts, each checked to be added; "채널에
-// 추가" closes the window, and the channel shows it being set up until all
-// of it is made, then says to the reader alone what it has (apply.ts).
+// The window "#채널에 템플릿 추가": on the left the bundles (seven, then all
+// with "템플릿 모두 표시"), on the right the one picked as it will be — a tab
+// for each canvas and list and one for its workflows —; "다음" says what it is
+// and lists its parts, each checked to be added; "채널에 추가" closes the
+// window, and the channel shows it being set up until all of it is made, then
+// says to the reader alone what it has (apply.ts).
 import { useEffect, useMemo, useState } from "react";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
+import { AT, channelTextOf, ChannelWordsOf, MarkOf } from "../channelMark";
 import { canvasPath, listPath, toolsPath } from "../address";
 import { Over } from "../Confirm";
 import { GuideLink } from "../guide";
@@ -55,11 +56,11 @@ export default function ChannelTemplates(props: { t: Words; language: string; ch
     if (!words || chosen.size === 0) return;
     props.onClose();
     settingUp(channel, "running");
-    const made = await addBundle({ bundle, words, chosen, channel });
+    const made = await addBundle({ bundle, words, chosen, channel, me });
     settingUp(channel, "done");
     if (made.length > 0) sayAloneBlocks(channel, t("ctReadyHas"), readyNote(t, made, me, channel));
   };
-  const title = t("ctAddTo", { channel: `#${props.name}` });
+  const said = t("ctAddTo", { channel: `#${AT}` }), title = channelTextOf(channel, said, props.name);
   // The preview's tabs: each canvas and list, then the workflows.
   const tabs = [...bundle.canvases.map((key) => ({ kind: "canvas", key })), ...bundle.lists.map((list) => ({ kind: "list", key: list.key })), { kind: "workflows", key: "" }];
   const shown = tabs[Math.min(tab, tabs.length - 1)]!;
@@ -70,7 +71,7 @@ export default function ChannelTemplates(props: { t: Words; language: string; ch
         <div className="m-ct-side">
           {step === "pick" ? (
             <div className="m-ct-side-top">
-              <h2>{title}</h2>
+              <h2><ChannelWordsOf id={channel} said={said} name={props.name} size={18} /></h2>
               <p className="m-ct-about">{t("ctAbout")} <GuideLink to="channel-templates">{t("ctLearnMore")}</GuideLink></p>
               <div className="m-ct-bundles" role="listbox" aria-label={title}>
                 {listed.map((one) => (
@@ -115,7 +116,7 @@ export default function ChannelTemplates(props: { t: Words; language: string; ch
           {own && words && (
             <div className="m-ct-card">
               <div className="m-ct-card-head">
-                <strong><I.Hash size={18} />{props.name}</strong>
+                <strong><MarkOf id={channel} size={18} />{props.name}</strong>
                 <div className="m-ct-tabs" role="tablist">
                   {tabs.map((one, at) => (
                     <button key={`${one.kind}:${one.key}`} type="button" role="tab" aria-selected={one === shown} onClick={() => setTab(at)}>
@@ -126,7 +127,7 @@ export default function ChannelTemplates(props: { t: Words; language: string; ch
               </div>
               <div className="m-ct-card-body" role="tabpanel">
                 {shown.kind === "canvas" && own.canvases[shown.key] && <CanvasPreview title={own.canvases[shown.key]!.title} body={own.canvases[shown.key]!.body} />}
-                {shown.kind === "list" && <ListPreview spec={bundle.lists.find((one) => one.key === shown.key)!} words={own} all={words} />}
+                {shown.kind === "list" && <ListPreview t={t} spec={bundle.lists.find((one) => one.key === shown.key)!} words={own} all={words} />}
                 {shown.kind === "workflows" && <FlowsPreview bundle={bundle} words={own} />}
               </div>
             </div>

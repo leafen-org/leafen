@@ -12,13 +12,13 @@ import (
 // Who may run a workspace's workflows, as Slack's
 // admin.workflows.permissions.lookup answers its administrators: for each
 // workflow named (at most fifty), who_can_run — everyone of the workspace,
-// its managers alone (Slack's app collaborators), or the people chosen with
-// its managers (named entities) — and whether that is all of it (complete,
-// always: a workflow here has one rule, not one a trigger). One that isn't
-// the workspace's isn't answered.
+// its managers alone (the Web API's app collaborators), or the people chosen
+// with its managers (named entities) — and whether that is all of it (complete,
+// always: a workflow here has one rule, not one a trigger). One that isn't the
+// workspace's isn't answered.
 
 func (w *web) registerWorkflowPermissions(api *slackapi.API) {
-	api.Handle("admin.workflows.permissions.lookup", reading(w.workflowPermissions))
+	api.Handle(adminWorkflowsPermissionsLookupMethod, reading(w.workflowPermissions))
 }
 
 func (w *web) workflowPermissions(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -35,7 +35,7 @@ func (w *web) workflowPermissions(ctx context.Context, call *slackapi.Call) (sla
 			return nil, slackapi.Refuse("invalid_arguments")
 		}
 	}
-	permissions := map[string]any{}
+	permissions := map[string]adminWorkflowPermissionWire{}
 	for _, id := range asked {
 		workflow, err := me.data.WorkflowByID(ctx, id)
 		if errors.Is(err, store.ErrNotFound) || (err == nil && workflow.Workspace != me.workspace.ID) {
@@ -47,18 +47,18 @@ func (w *web) workflowPermissions(ctx context.Context, call *slackapi.Call) (sla
 		if err != nil {
 			return nil, err
 		}
-		who := map[string]any{"user_ids": []string{}, "channel_ids": []string{}, "team_ids": []string{}, "org_ids": []string{}}
+		who := workflowWhoCanRunWire{UserIDs: []string{}, ChannelIDs: []string{}, TeamIDs: []string{}, OrgIDs: []string{}}
 		switch workflow.Usable {
 		case "everyone":
-			who["permission_type"], who["team_ids"] = "everyone", []string{me.workspace.ID}
+			who.PermissionType, who.TeamIDs = "everyone", []string{me.workspace.ID}
 		case "managers":
-			who["permission_type"], who["user_ids"] = "app_collaborators", w.workflowPeopleIDs(ctx, me, managers)
+			who.PermissionType, who.UserIDs = "app_collaborators", w.workflowPeopleIDs(ctx, me, managers)
 		default:
-			who["permission_type"], who["user_ids"] = "named_entities", w.workflowPeopleIDs(ctx, me, append(managers, chosen...))
+			who.PermissionType, who.UserIDs = "named_entities", w.workflowPeopleIDs(ctx, me, append(managers, chosen...))
 		}
-		permissions[workflow.ID] = map[string]any{"complete": true, "who_can_run": who}
+		permissions[workflow.ID] = adminWorkflowPermissionWire{Complete: true, WhoCanRun: who}
 	}
-	return slackapi.Result{"permissions": permissions}, nil
+	return slackapi.Answer(adminWorkflowPermissionsAnswer{Permissions: permissions}), nil
 }
 
 // workflowPeopleIDs are people's IDs, of those still of the workspace.

@@ -40,7 +40,7 @@ func (m contentGraphMutationRecord) persist(operationContext context.Context, tx
 	m.receipt.StateVector = base64.StdEncoding.EncodeToString(stateVector)
 	err := storeGraphMutationReceipt(
 		operationContext, txApp, m.contentOwnerID, m.pageID, m.requestHash, *m.receipt, m.dateCommand,
-		graphChangeParts(m.input, m.hooks, *m.receipt, m.sprintRowsMade, m.historyDatabases, m.historyGraphDeltas, m.placedAgain), m.createdAt,
+		graphChangeParts(m.input, m.hooks, *m.receipt, m.sprintRowsMade, m.historyDatabases, m.historyGraphDeltas, m.placedAgain), m.hooks.moveMade(), m.createdAt,
 	)
 	if err != nil {
 		return err

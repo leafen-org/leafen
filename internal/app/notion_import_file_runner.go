@@ -12,7 +12,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 
 	"leafen.org/leafen/internal/filenames"
@@ -318,10 +317,11 @@ func (r *durableJobRunner) commitNotionFileCopied(
 	task storedNotionFileTask,
 	fetched notionFetchedFile,
 ) error {
-	upload, err := filesystem.NewFileFromPath(fetched.Path)
+	stored, err := storeNotionFile(r.app, job, payload, task, fetched)
 	if err != nil {
 		return err
 	}
+	defer stored.letGoUnkept()
 	nowMillis := time.Now().UTC().UnixMilli()
 	quotaRelease, err := prepareProductOrganizationStorageAdmission(
 		context.Background(), r.app, job.WorkspaceID, nowMillis,
@@ -338,27 +338,8 @@ func (r *durableJobRunner) commitNotionFileCopied(
 		if _, err := authorizeNotionImportTurn(txApp, current, payload); err != nil {
 			return err
 		}
-		collection, err := txApp.FindCollectionByNameOrId(filesCollection)
+		record, err := stored.keep(txApp, nowMillis)
 		if err != nil {
-			return err
-		}
-		record := core.NewRecord(collection)
-		record.Id = core.GenerateDefaultRandomId()
-		if _, err := reserveProductOrganizationStorage(
-			context.Background(), txApp, job.WorkspaceID, record.Id, fetched.Size, nowMillis,
-		); err != nil {
-			return err
-		}
-		setWorkspaceFileRecordAuthority(record, job.WorkspaceID, payload.AuthorityOwnerID)
-		record.Set("original_name", notionImportFileName(task, fetched))
-		record.Set("content_type", fetched.ContentType)
-		record.Set("size", fetched.Size)
-		record.Set("sha256", fetched.SHA256)
-		record.Set("blob", upload)
-		if err := txApp.Save(record); err != nil {
-			return err
-		}
-		if err := settleProductFileStorageIdentity(txApp, record); err != nil {
 			return err
 		}
 		now := time.Now().UTC()

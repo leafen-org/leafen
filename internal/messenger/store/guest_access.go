@@ -2,9 +2,9 @@ package store
 
 import "context"
 
-// A channel may be kept from guests (ChannelRules.Guests), as Slack's
-// settings have it: none is let in by whatever way people come in (Join), and
-// those there go as it is turned off (setChannelPrefs).
+// A channel may be kept from guests (ChannelRules.Guests): none is let in by
+// whatever way people come in (Join), and those there go as it is turned off
+// (setChannelPrefs).
 
 const keepsGuestsOut = `ifnull(json_extract(c.prefs, '$.guest_access.enabled'), 1) = 0`
 

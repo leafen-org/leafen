@@ -11,6 +11,16 @@
 // their order, fails: write that statement as its own query. Statements are
 // told apart as SQLite does: not at a semicolon in a quote, a comment or a
 // trigger's body.
+//
+// A database's rows, their values and its views are found by its page too:
+// the indexes of their tables begin with the owner or the page, so SQL that
+// finds them by their data source or property alone reads every one the
+// server has — in a write, while every other write waits. Such SQL fails,
+// wherever in the code its text is put together: narrow it with
+// databaseSourceRowsSQL or databasePropertyValuesSQL
+// (internal/app/database_source_rows.go), or name the page. SQL that means to
+// read them all says why in a comment on the line above its table's, starting
+// "reads every one:". A table named by a variable isn't seen.
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -116,9 +126,68 @@ function statementValues(sql) {
   return statements
 }
 
+// The tables of a database's records: the column that names their data source
+// or property, and those that find one without its page.
+const databaseRecords = {
+  leafen_database_rows: { by: 'data_source_id', keys: ['page_id', 'id'] },
+  leafen_database_views: { by: 'data_source_id', keys: ['page_id', 'id', 'container_id'] },
+  leafen_database_row_values: { by: 'property_id', keys: ['page_id', 'row_id'] },
+}
+const databaseRecordsRead = new RegExp(`\\b(?:FROM|JOIN) \\{\\{(${Object.keys(databaseRecords).join('|')})\\}\\}` +
+  '(?:\\s+(?:AS\\s+)?(?:\\[\\[(\\w+)\\]\\]|(?!(?:ON|WHERE|SET|CROSS|JOIN|LEFT|INNER|INDEXED|ORDER|GROUP|LIMIT|UNION)\\b)([a-z]\\w*)\\b))?', 'gu')
+
+/** What the SQL says of a table after its name at `start`, in a Go literal: to
+ * the end of its query or its parentheses, through the literals and calls the
+ * code joins to it. */
+function restOfQuery(source, start) {
+  let text = ''
+  let inLiteral = true
+  let calls = 0
+  let depth = 0
+  for (let index = start; index < source.length; index++) {
+    const char = source[index]
+    if (inLiteral) {
+      if (char === '(') depth++
+      if (char === ')') depth--
+      if (depth < 0 || char === ';' || (depth === 0 && /^UNION\b/u.test(source.slice(index, index + 6)))) return text
+      if (char === '`') inLiteral = false
+      else text += char
+    } else if (char === '`') {
+      inLiteral = true
+    } else {
+      if (char === '(') calls++
+      if (char === ')') calls--
+      const goesOn = char !== '\n' || /\+\s*$/u.test(source.slice(start, index))
+      if (calls < 0 || (calls === 0 && (char === ',' || char === '}' || !goesOn))) return text
+      text += char
+    }
+  }
+  return text
+}
+
+/** Where the source finds a database's records by their data source or property alone. */
+function recordsWithoutTheirPage(source) {
+  const lines = source.split('\n')
+  return [...source.matchAll(databaseRecordsRead)].flatMap((match) => {
+    const [, table, bracketed, bare] = match
+    const { by, keys } = databaseRecords[table]
+    const rest = restOfQuery(source, match.index + match[0].length)
+    const name = bracketed ?? bare
+    const own = name ? `(?:(?:\\[\\[${name}\\]\\]|\\b${name})\\.|(?<!\\.))` : '(?<!\\.)'
+    const found = (column) => new RegExp(`${own}\\[\\[${column}\\]\\]\\s*(?:=(?!\\s*'')|IN\\b)`, 'u').test(rest)
+    const line = source.slice(0, match.index).split('\n').length
+    const narrowed = name && new RegExp(`\\bdatabase(?:SourceRows|PropertyValues)SQL\\([^,]*\\b${name}\\b`, 'u').test(rest)
+    return !found(by) || narrowed || keys.some(found) || lines[line - 2]?.includes('reads every one:') ? [] : [{ line, table, by }]
+  })
+}
+
 const problems = []
 for (const path of goFiles(root)) {
   const source = readFileSync(path, 'utf8')
+  for (const { line, table, by } of recordsWithoutTheirPage(source)) {
+    problems.push(`${relativeSlashPath(root, path)}:${line} finds ${table} by ${by} alone, which reads every one the server has: ` +
+      'narrow it with databaseSourceRowsSQL or databasePropertyValuesSQL (internal/app/database_source_rows.go), or name its page')
+  }
   for (const match of source.matchAll(/\bNewQuery\(/gu)) {
     const statements = statementValues(queryText(source, match.index + match[0].length))
     const names = statements.flat()

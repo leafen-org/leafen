@@ -1,10 +1,7 @@
-/* Each theme's own colors in the dark mode (palettes.css names the rest),
-   as Slack measures them for its single-color themes and its two
-   vision-assist ones — under the messenger's own names — and the
-   messenger's navy. A theme's colors are the root's while it is drawn
-   (data-palette), and a picker's swatch shows any theme in the mode drawn
-   by naming it (data-theme).
-   Gray is drawn while none is chosen (palette.ts DEFAULT_THEME). */
+/* Each theme's own colors in the dark mode (palettes.css names the rest): the single-color themes,
+   the two vision-assist ones and navy, under the messenger's own names. A theme's colors are the
+   root's while it is drawn (data-palette), and a picker's swatch shows any theme in the mode drawn
+   by naming it (data-theme). Gray is drawn while none is chosen (palette.ts DEFAULT_THEME). */
 /* purple, dark */
 :root[data-palette="purple"],
 [data-theme="purple"] {
@@ -213,8 +210,8 @@
   --m-setup-line: rgba(225, 236, 250, 0.22);
   --m-setup-done-text: rgba(214, 228, 245, 0.6);
 }
-/* blue-yellow (vision assist), dark: Slack draws its vision-assist themes
-   on one plain ground, no gradient, so deep and glow are the same. */
+/* blue-yellow (vision assist), dark: the vision-assist themes are drawn on one plain ground, no
+   gradient, so deep and glow are the same. */
 :root[data-palette="blue-yellow"],
 [data-theme="blue-yellow"] {
   --m-theme-deep: rgb(14, 14, 14);

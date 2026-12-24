@@ -1,19 +1,16 @@
 {
   "pages": "Trang",
   "pagesKinds": "Các công cụ như Notion · Confluence · Coda",
-  "messenger": "Nhắn tin",
+  "messenger": "Messenger",
   "messengerKinds": "Các công cụ như Slack · Microsoft Teams · Discord",
   "building": "Đang xây dựng",
   "messengerBuilding": "Messenger đang được xây dựng.",
   "drive": "Drive",
   "driveKinds": "Các công cụ như Google Drive · Dropbox · OneDrive",
-  "office": "Văn phòng",
+  "office": "Office",
   "officeKinds": "Các công cụ như Microsoft Office · Google Docs · Hancom Office",
   "agentsConnected_other": "{{count}} đã kết nối",
   "officeDocument": "Tệp Word",
-  "officeSpreadsheets": "Tệp Excel",
-  "officePresentation": "Tệp PowerPoint",
-  "officeHwp": "Tệp Hangul",
   "opening": "Đang mở trong trình duyệt…",
   "opened": "Đã mở trong trình duyệt.",
   "openedApart": "Cửa sổ ứng dụng trên máy tính này chỉ giữ một tài khoản cho mỗi máy chủ, nên mục này đã mở trong trình duyệt của bạn.",
@@ -23,11 +20,10 @@
   "openOnWeb": "Mở trên web",
   "sendingFirst": "Đang gửi những thay đổi bạn đã thực hiện trong cửa sổ này lên máy chủ. Nội dung sẽ mở trên web sau khi mọi thứ được gửi xong.",
   "sendingAway": "Máy chủ không phản hồi nên một số thay đổi trong cửa sổ này chưa được gửi đi. Khi máy chủ phản hồi, chúng sẽ được gửi và sau đó nội dung sẽ mở trên web.",
-  "sendingLeave": "Đang gửi những thay đổi bạn đã thực hiện trong cửa sổ này lên máy chủ. Quay lại phần dịch vụ sau khi mọi thứ được gửi xong.",
   "sendingStop": "Dừng",
   "openAppFailed": "Không thể mở. Hãy nhấn lại.",
   "pagesWindow": {
-    "atLaunchTitle": "Mở Pages khi Leafen khởi động",
+    "atLaunchTitle": "Mở Trang khi Leafen khởi động",
     "atLaunchHelpHere": "Khi Leafen khởi động, các trang sẽ mở ngay trong một tab thay vì màn hình chọn dịch vụ. Một tab mới sẽ hiển thị màn hình đó."
   },
   "serverTitle": "Máy chủ",
@@ -44,7 +40,7 @@
     "addServer": "Thêm máy chủ khác",
     "openOwnSpace": "Mở không gian riêng của tôi trên máy tính này",
     "serverWorkspaces": "{{server}} · {{workspaces}}",
-    "moreWorkspaces_other": "{{names}} và {{count}} nữa"
+    "moreWorkspaces_other": "{{names}} và {{count}} không gian khác"
   },
   "preferences": "Máy tính này",
   "close": "Đóng",
@@ -55,11 +51,23 @@
     "searchStore": "Tìm “{{words}}” trong chợ ứng dụng",
     "manage": "Quản lý ứng dụng",
     "updates_other": "{{count}} cập nhật",
-    "more": "Thêm",
+    "more": "Tùy chọn khác",
     "addApp": "Thêm ứng dụng",
     "featuredInstall": "Cài đặt",
     "featuredAbout": "Sau khi cài đặt, ứng dụng sẽ có trên màn hình bắt đầu của mọi người trên máy chủ này. Chỉ quản trị viên mới thấy nội dung này.",
     "setAside": "Bỏ qua",
+    "praise": {
+      "title": "Để lại lời tử tế",
+      "about": "Điều đó rất có ý nghĩa với chúng tôi",
+      "opens": "Mở một thảo luận trên GitHub",
+      "account": "Viết bằng tài khoản GitHub",
+      "label": "{{title}}. {{about}}, mở trong tab mới"
+    },
+    "star": {
+      "opens": "Mở {{address}}",
+      "account": "Gắn dấu sao bằng tài khoản GitHub",
+      "label": "Gắn dấu sao cho Leafen trên GitHub, tab mới"
+    },
     "hiddenApps": "Ứng dụng ẩn",
     "unread_other": "{{count}} thông báo chưa đọc",
     "updateWaits": "Đã có bản cập nhật",
@@ -72,18 +80,19 @@
     "openNewTab": "Mở trong tab mới",
     "openOnWeb": "Mở trên web",
     "mayDo": "Ứng dụng có thể làm gì",
+    "manageApp": "Quản lý ứng dụng",
     "about": "Chi tiết và quyền ứng dụng",
     "update": "Cập nhật",
     "hide": "Ẩn khỏi màn hình của tôi",
     "show": "Hiển thị lại",
     "turnOff": "Tắt trên máy chủ này…",
     "removeApp": "Xóa khỏi máy chủ này…",
-    "goesFrom_other": "Nó sẽ biến mất với tất cả {{count}} người trên máy chủ này.",
-    "goesFromAll": "Nó sẽ biến mất với tất cả mọi người trên máy chủ này.",
-    "goesFromUsers": "Nó sẽ biến mất với tất cả những người có thể sử dụng nó.",
+    "goesFrom_other": "Ứng dụng sẽ biến mất đối với tất cả {{count}} người trên máy chủ này.",
+    "goesFromAll": "Ứng dụng sẽ biến mất đối với tất cả mọi người trên máy chủ này.",
+    "goesFromUsers": "Ứng dụng sẽ biến mất đối với tất cả những người có thể sử dụng.",
     "off": {
       "title": {
-        "messenger": "Tắt ứng dụng nhắn tin?",
+        "messenger": "Tắt Messenger?",
         "drive": "Tắt Drive?",
         "office": "Tắt Office?"
       },
@@ -92,8 +101,9 @@
       "keptDrive": "Các tệp không bị xóa và sẽ trở lại khi bạn bật lại.",
       "keptOffice": "Các tài liệu vẫn ở trong Drive để chỉnh sửa lại khi bạn bật lại.",
       "office": "Office cũng tắt theo.",
+      "apps": "Các ứng dụng sau không dùng được tệp của mình cho đến khi Drive được bật lại: {{names}}",
       "restarts": "Máy chủ sẽ khởi động lại trong giây lát.",
-      "manual": "Nó có hiệu lực khi máy chủ khởi động lại."
+      "manual": "Thay đổi có hiệu lực khi máy chủ khởi động lại."
     },
     "remove": {
       "title": "Xóa {{name}}?",
@@ -107,8 +117,9 @@
         "logins": "đăng nhập bên ngoài",
         "secrets": "khóa bí mật và thông tin xác thực",
         "webhooks": "webhook",
-        "schedules": "thời gian đã đặt",
-        "guests": "liên kết khách"
+        "schedules": "lịch chạy đã đặt",
+        "guests": "liên kết mời",
+        "links": "kết nối với các ứng dụng khác"
       }
     }
   },
@@ -132,14 +143,29 @@
     "update": "Cập nhật",
     "bySettings": "Bị tắt bởi cài đặt của máy chủ",
     "needsDrive": "Khả dụng khi bật Drive",
-    "keptMessenger": "các cuộc hội thoại vẫn được giữ lại",
+    "keptMessenger": "các cuộc trò chuyện vẫn được giữ lại",
     "keptDrive": "các tệp vẫn được giữ lại",
     "keptOffice": "các tài liệu vẫn được giữ trong Drive",
     "upToDate": "Mọi ứng dụng đều đã cập nhật",
     "paused": "Đã dừng",
     "restarting": "Máy chủ đang khởi động lại…",
-    "removedData": "Dữ liệu ứng dụng đã xóa",
+    "removedData": "Dữ liệu của các ứng dụng đã xóa",
+    "takenData": "Dữ liệu đã xuất",
+    "leftManaged": "Ứng dụng còn tệp được giữ",
+    "leftManagedNote": "Dữ liệu của ứng dụng đã bị xóa, và quy tắc lưu giữ hoặc lệnh lưu giữ pháp lý vẫn giữ một số tệp",
+    "leftManagedRestored": "Bản sao lưu đã khôi phục không có ứng dụng này, và một số tệp của ứng dụng vẫn còn trong Drive",
     "deleteData": "Xóa dữ liệu",
-    "meta": "Quản lý ứng dụng trên máy chủ này tại một nơi: thêm, cập nhật và xóa ứng dụng, đồng thời bật hoặc tắt messenger, drive và office cho mọi người."
+    "meta": "Quản lý ứng dụng trên máy chủ này tại một nơi: thêm, cập nhật và xóa ứng dụng, đồng thời bật hoặc tắt Messenger, Drive và Office cho mọi người.",
+    "check": "Kiểm tra bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "lastChecked": "Kiểm tra lần cuối: {{time}}",
+    "neverChecked": "Chưa kiểm tra phiên bản mới",
+    "autoUpdateOn": "Ứng dụng tự động cập nhật",
+    "autoUpdateOff": "Tự động cập nhật ứng dụng đang tắt",
+    "checkOutwardOff": "Kết nối bên ngoài của máy chủ này đang tắt nên máy chủ không kiểm tra phiên bản mới. Hãy bật chúng trong Quản trị máy chủ, mục Truy cập từ bên ngoài.",
+    "checkFailed": "Không thể kiểm tra phiên bản mới. Hãy thử lại sau giây lát.",
+    "newerLeft": "Đang chờ cập nhật: {{what}}",
+    "newerApps_other": "{{count}} ứng dụng",
+    "newerPlugins_other": "{{count}} plugin trang"
   }
 }

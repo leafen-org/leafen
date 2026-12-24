@@ -19,7 +19,7 @@
   height: 24px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-default);
   font-size: 14px;
   font-weight: 400;
@@ -113,7 +113,7 @@
   border-color: var(--accent-blue);
 }
 .capability[role="checkbox"][aria-checked="true"] .box {
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: #f0efed;
 }
 .dot {

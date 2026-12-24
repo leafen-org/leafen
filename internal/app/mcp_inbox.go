@@ -33,8 +33,9 @@ const (
 
 // The kind of notice an approval asked of the person goes under: an app
 // someone asked for, while people asked for apps — such notices stay in the
-// inbox. Leafen's own actions, an outside service's tools and an app's tools
-// ask inside the agent's conversation instead (person_ask.go) and leave no
+// inbox —, beside a member's request to let one take guests by link.
+// Leafen's own actions, an outside service's tools and an app's tools ask
+// inside the agent's conversation instead (person_ask.go) and leave no
 // notice.
 const appRequestNoticeKind = "app-request:"
 
@@ -102,7 +103,8 @@ func mcpInboxType(notice mcpInboxNotice) string {
 	case strings.HasPrefix(notice.ActivityKey, automationNotificationActivityPrefix),
 		strings.HasPrefix(notice.ActivityKey, databaseAutomationPausedActivityPrefix):
 		return "automation"
-	case strings.HasPrefix(notice.ActivityKey, appRequestNoticeKind):
+	case strings.HasPrefix(notice.ActivityKey, appRequestNoticeKind), strings.HasPrefix(notice.ActivityKey, appGuestsAskedActivityPrefix),
+		strings.HasPrefix(notice.ActivityKey, appLinkAskedActivityPrefix), strings.HasPrefix(notice.ActivityKey, appUseAskedActivityPrefix):
 		return "approval request"
 	case notice.Kind == "reminder":
 		return "reminder"
@@ -112,13 +114,28 @@ func mcpInboxType(notice mcpInboxNotice) string {
 	return "notice"
 }
 
+// mcpInboxesOf are the inboxes the connection reads: its workspaces', and for
+// the agent of someone in none, their own (notification_own_inbox.go), whose
+// notices it said there were none of (2026-12-23). What waited there goes to
+// the workspace they are in by now first, as when their screens read it.
+func mcpInboxesOf(app core.App, authority mcpAuthority) []string {
+	if authority.AllWorkspaces {
+		settledOwnNotices(app, authority.PrincipalID)
+	}
+	if authority.inNoWorkspace() {
+		return []string{ownNoticeInbox}
+	}
+	return authority.WorkspaceIDs
+}
+
 // loadMCPInboxNotices reads the person's unread notices across the
-// connection's workspaces, newest first from a cursor, but those the
+// connection's inboxes, newest first from a cursor, but those the
 // connection put off until a time still to come (leafen_inbox_remind).
 // Notices the person can no longer open don't count, so it reads on past
 // them.
 func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthority, cursor notificationInboxCursor, limit int, now time.Time) ([]mcpInboxNotice, error) {
-	workspaces, _ := json.Marshal(authority.WorkspaceIDs)
+	inboxes := mcpInboxesOf(app, authority)
+	workspaces, _ := json.Marshal(inboxes)
 	// The table's rows from before 2026-11-24 that only say a notice was
 	// shown with an answer (remind_at 0) put nothing off.
 	putOffSQL := `AND NOT EXISTS (SELECT 1 FROM {{leafen_mcp_inbox_shown}} [[later]]
@@ -135,7 +152,7 @@ func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthori
 	// reads them (notification_lines_now.go), and as the agent reads them
 	// (notification_reader_mentions.go).
 	read := func() []mcpInboxNotice {
-		mcpInboxNoticesNow(app, kept)
+		mcpInboxNoticesNow(app, authority, kept)
 		mcpInboxNoticesAsRead(app, authority, kept)
 		mcpInboxNoticesResolved(app, kept)
 		for index := range kept {
@@ -177,7 +194,7 @@ func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthori
 		// service, a teamspace or the person's agents is seen while the
 		// person sees it, as the app's inbox reads it (systemNoticeSubjectVisible).
 		shown := make([]bool, len(notices))
-		for _, workspaceID := range authority.WorkspaceIDs {
+		for _, workspaceID := range inboxes {
 			indexes, refs := []int{}, []notificationSubjectRef{}
 			for index, notice := range notices {
 				if notice.WorkspaceID == workspaceID {

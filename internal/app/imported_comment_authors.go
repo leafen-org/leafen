@@ -17,6 +17,12 @@ import (
 
 const importedCommentAuthorsTable = "leafen_imported_comment_authors"
 
+// importedCommentAuthorByName stands there for a writer an import has a name
+// for and no more, as another tool's: the comment opens with it, and a member
+// is never matched to it. It says the opening line is the import's, so who
+// wrote the comment is read from it (imported_comment_writers.go).
+const importedCommentAuthorByName = "by-name"
+
 func ensureNativeImportedCommentAuthorsSchema(app core.App) error {
 	if _, err := app.DB().NewQuery(`CREATE TABLE {{leafen_imported_comment_authors}} (
 		[[comment_id]] TEXT PRIMARY KEY NOT NULL REFERENCES {{leafen_comments}} ([[id]]) ON DELETE CASCADE,

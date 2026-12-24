@@ -1,8 +1,8 @@
-// A file's activity dashboard, as the original's editors show it over the
-// file: its tabs down a panel at the start — who viewed it and when last, how
-// many did each day, how its comments came, how its sharing changed, and
-// whether the person's own views show — and a file no one else has yet says
-// so in each, with Share. One who may not edit the file has the last alone.
+// A file's activity dashboard, shown over the file: its tabs down a panel at
+// the start — who viewed it and when last, how many did each day, how its
+// comments came, how its sharing changed, and whether the person's own views
+// show — and a file no one else has yet says so in each, with Share. One who
+// may not edit the file has the last alone.
 import { useEffect, useState } from "react";
 import type { DriveFile } from "../driveTypes";
 import { ActivityTab } from "../files/ActivityTab";
@@ -26,7 +26,7 @@ const tabs = {
 type Tab = keyof typeof tabs;
 const all = Object.keys(tabs) as Tab[];
 
-/** The days a trend shows, as the original's: the last week and today. */
+/** The days a trend shows: the last week and today. */
 const WEEK = 7;
 
 export function Dashboard({ file }: { file: DriveFile }) {
@@ -40,8 +40,8 @@ export function Dashboard({ file }: { file: DriveFile }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [closeDialog]);
-  // The window comes at the press, as the original's: till the file's history is read, with the tabs one who may edit
-  // it has, the first chosen, and a spinner where the tab's own goes.
+  // The window comes at the press: till the file's history is read, with the tabs one who may edit it has, the first
+  // chosen, and a spinner where the tab's own goes.
   const shown: Tab[] = !history ? (file.capabilities?.canEdit === false ? ["privacy"] : all)
     : history.canSeeDashboard ? [...(history.canSeeViews ? (["viewers", "trend"] as Tab[]) : []), "comments", "sharing", "privacy"] : ["privacy"];
   const tab = chosen && shown.includes(chosen) ? chosen : shown[0];
@@ -79,7 +79,7 @@ function Alone({ file, title, body }: { file: DriveFile; title: MessageKey; body
     <div className="dashboard-alone">
       <h3>{t(title)}</h3>
       <p>{t(body)}</p>
-      <button className="pill-button" onClick={() => actions.share(file)}><Icon name="lock" size={16} />{t("dashboard.share")}</button>
+      <button className="pill-button" onClick={() => actions.share(file)}><Icon name="lock" size={18} />{t("dashboard.share")}</button>
     </div>
   );
 }
@@ -93,7 +93,7 @@ function Viewers({ file, history }: { file: DriveFile; history: ViewHistory }) {
   const [whom, setWhom] = useState<"shared" | "all">("shared");
   const [picked, setPicked] = useState<string[]>([]);
   if (alone(file, history)) return <Alone file={file} title="dashboard.alone" body="dashboard.aloneBody" />;
-  // Latest first, those within the hour together by name, as the original's.
+  // Latest first, those within the hour together by name.
   const people = (history.viewers ?? []).filter((viewer) => (whom === "shared" ? viewer.shared || viewer.user.me : viewer.lastViewTime))
     .map((viewer) => ({ viewer, lately: lately(viewer.lastViewTime) }))
     .sort((a, b) => (a.lately && b.lately ? a.viewer.user.displayName.localeCompare(b.viewer.user.displayName) : (b.viewer.lastViewTime ?? "").localeCompare(a.viewer.lastViewTime ?? "")))
@@ -139,7 +139,7 @@ function Viewers({ file, history }: { file: DriveFile; history: ViewHistory }) {
   );
 }
 
-/** The line under a tab's own, with the way to read more after its words, as the original's. */
+/** The line under a tab's own, with the way to read more after its words. */
 function Foot({ note }: { note: MessageKey }) {
   return (
     <p className="dashboard-foot">
@@ -148,7 +148,7 @@ function Foot({ note }: { note: MessageKey }) {
   );
 }
 
-/** Whether a view came within the last hour, which the original says as such. */
+/** Whether a view came within the last hour, which is said as such. */
 const lately = (time?: string) => Boolean(time) && Date.now() - new Date(time!).getTime() < 3_600_000;
 
 type Day = { day: string } & Record<string, number | string | undefined>;
@@ -174,7 +174,7 @@ function ViewerTrend({ file, history }: { file: DriveFile; history: ViewHistory 
   const since = days[0].date;
   const viewers = history.weekViewers ?? 0;
   const [from, to] = range;
-  // As the original's mark beside the sum: it tells of the day the week begins as the document's making.
+  // The mark beside the sum tells of the day the week begins as the document's making.
   const made = t("dashboard.createdOn", { date: said(since, true) });
   return (
     <>
@@ -214,7 +214,7 @@ function Sharing({ file, history }: { file: DriveFile; history: ViewHistory }) {
   );
 }
 
-/** The person's own views, kept as they Save, as the original's. */
+/** The person's own views, kept as they Save. */
 function Privacy({ file, history, done }: { file: DriveFile; history: ViewHistory; done: (history: ViewHistory) => void }) {
   const { fail, closeDialog, saveSettings, settings } = useDrive();
   const [everywhere, setEverywhere] = useState(history.you.allowed && history.you.everywhere);
@@ -237,7 +237,7 @@ function Privacy({ file, history, done }: { file: DriveFile; history: ViewHistor
       <input type="checkbox" role="switch" disabled={barred} checked={on} onChange={(event) => set(event.target.checked)} />
     </label>
   );
-  // One who may not edit the file is told whose the history is, as the original's red band does, and keeps their own setting of it.
+  // One who may not edit the file is told whose the history is and keeps their own setting of it.
   return (
     <div className="dashboard-privacy">
       {!history.canSeeDashboard && <p className="dashboard-editors-only" role="note">{t("dashboard.editorsOnly")}</p>}

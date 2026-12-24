@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
@@ -50,6 +51,8 @@ type storedWikiMutation struct {
 	CreatedAt             int64  `db:"created_at"`
 	UpdatedAt             int64  `db:"updated_at"`
 	CompletedAt           int64  `db:"completed_at"`
+	// LeafenOwn marks a change that is no one's act (wiki_database_lost.go).
+	LeafenOwn bool `db:"-"`
 }
 
 type wikiMutationAdmission struct {
@@ -80,20 +83,33 @@ func admitWikiMutation(
 	actorID, targetPageID string,
 	input wikiMutationInput,
 ) (wikiMutationAdmission, error) {
+	return admitWikiMutationKeeping(app, actorID, targetPageID, input, wikiDatabaseJobPayload{})
+}
+
+// admitWikiMutationKeeping starts a wiki change that goes on with what it is
+// given to keep beside its names.
+func admitWikiMutationKeeping(
+	app core.App,
+	actorID, targetPageID string,
+	input wikiMutationInput,
+	keeps wikiDatabaseJobPayload,
+) (wikiMutationAdmission, error) {
 	input, err := normalizeWikiMutationInput(input)
 	if err != nil {
 		return wikiMutationAdmission{}, err
 	}
-	payload := "{}"
 	if input.Operation == wikiOperationConvert {
 		names, err := completeWikiDatabaseNames(input.Names, generatedNamesIn(accountLanguageEn).Wiki)
 		if err != nil {
 			return wikiMutationAdmission{}, err
 		}
-		if payload, err = wikiDatabaseJobPayloadJSON(names); err != nil {
-			return wikiMutationAdmission{}, err
-		}
+		keeps.Names = &names
 	}
+	encoded, err := json.Marshal(keeps)
+	if err != nil {
+		return wikiMutationAdmission{}, err
+	}
+	payload := string(encoded)
 	requestHash := wikiMutationRequestHash(targetPageID, input)
 	result := wikiMutationAdmission{}
 	err = app.RunInTransaction(func(txApp core.App) error {
@@ -165,7 +181,7 @@ func admitWikiMutation(
 			return err
 		}
 		if activeWorkspaceMutations != 0 {
-			return wikiStateRefused("another wiki change in this workspace is still running; try again when it finishes")
+			return wikiStateRefused(wikiWorkspaceBusyReason)
 		}
 		// A wiki whose pages are its database's pages holds its database.
 		held, heldErr := loadWikiDatabaseOnPage(txApp, authorization.Workspace.OwnerID, targetPageID)
@@ -193,7 +209,8 @@ func admitWikiMutation(
 				return wikiStateRefused("the page is inside a wiki, which holds it already")
 			}
 		case wikiOperationUndo:
-			if !target.GetBool("is_wiki") || len(held.Sources) == 0 {
+			// One whose database is gone is a page again all the same.
+			if !target.GetBool("is_wiki") {
 				return errWikiNotFound
 			}
 		}

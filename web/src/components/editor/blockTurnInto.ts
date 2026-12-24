@@ -1,5 +1,7 @@
 import type { ContentGraph, GraphBlockType } from "@/contentGraph";
+import type { BlockTurnKey } from "@/lib/menuChoiceParts";
 import { chooseUnframed } from "./blockOccurrences";
+import { blocksTurnInto } from "./blockTurnRule";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { type EditorGraphChange, spreadInColumns, wrapInColumns } from "./columnLayoutModel";
 import { editorBlockMoves, insertEditorBlock } from "./editorGraphModel";
@@ -13,26 +15,25 @@ import { syncedBlockMayGoIn } from "./syncedBlockModel";
  */
 export type BlockTurnChoice = { key: string; type: GraphBlockType; columns?: number; placeIn?: true };
 
-const TURN_TYPES: readonly GraphBlockType[] = [
+const TURN_TYPES: readonly (GraphBlockType & BlockTurnKey)[] = [
   "paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "child_page",
   "bulleted_list_item", "numbered_list_item", "to_do", "toggle", "code", "quote", "callout", "equation", "synced_block",
 ];
-const TOGGLE_HEADING_TYPES: readonly GraphBlockType[] = ["toggle_heading_1", "toggle_heading_2", "toggle_heading_3", "toggle_heading_4"];
+const TOGGLE_HEADING_TYPES: readonly (GraphBlockType & BlockTurnKey)[] = ["toggle_heading_1", "toggle_heading_2", "toggle_heading_3", "toggle_heading_4"];
 
 const typeChoice = (type: GraphBlockType): BlockTurnChoice => ({ key: type, type });
-// "페이지 위치:" comes right after "페이지".
+// Made in this order, which a search in a menu keeps for equal matches; listed whole they stand in "전환"'s parts
+// (turnChoicesInParts). "페이지 위치:" comes right after "페이지".
 const turnChoices = (): BlockTurnChoice[] => TURN_TYPES.flatMap((type) => type === "child_page"
   ? [typeChoice(type), { key: "page_in", type, placeIn: true }]
   : [typeChoice(type)]);
 
 /**
- * What blocks turn into, as "전환" lists it in the block menu and the "/"
- * menu: text, the headings, page and "페이지 위치:",
- * the lists, code, quote, callout, block equation and synced block, then for
- * one block the toggle headings and 2–5 columns. For several, one columns
- * item that gives each block a column of its own comes before the toggle
- * headings. Blocks inside a synced block have no synced block (`synced`
- * false, keptOutOfSyncedBlocks).
+ * What blocks turn into, which "전환" lists in its parts
+ * (turnChoicesInParts) in the block menu, the words' toolbar, "/" and a
+ * phone's: one block's 2–5 columns, or for several one columns item that
+ * gives each block a column of its own. Blocks inside a synced block have no
+ * synced block (`synced` false, keptOutOfSyncedBlocks).
  */
 export function blockTurnChoices(blockCount: number, synced = true): BlockTurnChoice[] {
   const choices = synced ? turnChoices() : turnChoices().filter((choice) => choice.type !== "synced_block");
@@ -84,19 +85,19 @@ export function wrapInSyncedBlock(graph: ContentGraph, blockIds: readonly string
  * Turns blocks into a choice ("전환"): a
  * synced block or columns take in the outermost of them, in reading order,
  * where the first one was; any other type is each block's new type, a page
- * keeping its text as the title. Returns whether anything changed, or the
+ * keeping its text as the title. Blocks their menu has no "전환" for stay as
+ * they are (blockTurnRule.ts). Returns whether anything changed, or the
  * blocks that stand for the ones asked for.
  */
 export function turnBlocksInto(adapter: NativeEditorGraphAdapter, blockIds: readonly string[], choice: BlockTurnChoice) {
   if (choice.type !== "synced_block" && choice.type !== "column_list") return adapter.changeType(blockIds, choice.type);
   const roots = selectedRootsInOrder(adapter.graph, new Set(blockIds));
-  if (roots.length === 0) return false;
   const ids = roots.map(({ id }) => id);
+  if (!blocksTurnInto(adapter, ids, choice.type)) return false;
   if (choice.type === "synced_block") {
-    // A synced block already is one. The new one stands for the blocks it
-    // took in, chosen alone (chosenAfterTurn) — one blue box round its lines,
-    // no frame — so ⌘C copies it to paste as a copy.
-    if (roots.every(({ type }) => type === "synced_block")) return false;
+    // The new one stands for the blocks it took in, chosen alone
+    // (chosenAfterTurn) — one blue box round its lines, no frame — so ⌘C
+    // copies it to paste as a copy.
     const made: { id?: string } = {};
     const changed = adapter.changeLayout((graph) => {
       const change = wrapInSyncedBlock(graph, ids);

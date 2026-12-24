@@ -1,6 +1,5 @@
-/* "#채널에 템플릿 추가" (ChannelTemplates.tsx), as Slack's window: 1080 by
-   534, the bundles on a 250 side, the one picked shown on the theme's deep
-   ground in a card of tabs. */
+/* "#채널에 템플릿 추가" (ChannelTemplates.tsx), a window: 1080 by 534, the bundles on a 250 side,
+   the one picked shown on the theme's deep ground in a card of tabs. */
 .m-modal.m-ct {
   display: flex;
   width: min(1080px, calc(100% - 48px));
@@ -20,7 +19,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 24px 0 0 20px;
+  padding-block: 24px 0; padding-inline: 20px 0;
 }
 .m-ct .m-ct-side h2 {
   margin: 0 12px 4px 12px;
@@ -68,14 +67,14 @@
 }
 .m-ct-side-foot > .m-green {
   width: 100%;
-  height: 36px;
+  min-height: 36px;
   border-radius: 8px;
 }
 .m-ct-back {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin: -5px 0 12px -12px;
+  margin-block: -5px 12px; margin-inline: -12px 0;
   padding: 5px 12px;
   border-radius: 6px;
   color: var(--m-text-dim);
@@ -186,7 +185,7 @@
 }
 .m-ct-canvas,
 .m-ct-list {
-  padding: 28px 24px 28px 32px;
+  padding-block: 28px; padding-inline: 32px 24px;
   color: var(--m-text);
   font: 400 15px/22.5px var(--m-font);
 }
@@ -236,6 +235,23 @@
   width: 100%;
   margin: 4px 0 12px;
   border-collapse: collapse;
+}
+/* What it opens grouped by, over its items, as the list has them. */
+.m-ct-list section > h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 -4px;
+  padding: 8px 12px;
+  border-radius: 12px 12px 0 0;
+  background: var(--m-hover-faint);
+  color: var(--m-text-bright);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-ct-list section > h3 > small {
+  color: var(--m-text-dim);
+  font-size: 15px;
+  font-weight: 400;
 }
 .m-ct-canvas th,
 .m-ct-canvas td,
@@ -341,7 +357,7 @@
 .m-ct-flow-mark[data-kind="emoji"] {
   background: var(--m-choice-yellow);
 }
-/* A list's table runs as wide as its columns, the card scrolling across, as Slack's. */
+/* A list's table runs as wide as its columns, the card scrolling across. */
 .m-ct-list {
   overflow-x: auto;
 }

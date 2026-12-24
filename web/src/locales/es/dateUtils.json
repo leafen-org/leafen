@@ -3,7 +3,7 @@
     "today": "Hoy",
     "yesterday": "Ayer",
     "tomorrow": "Mañana",
-    "nextWeekday": "El próximo {{weekday}}",
-    "lastWeekday": "{{weekday}} pasado"
+    "nextWeekday": "Próximo {{weekday}}",
+    "lastWeekday": "El {{weekday}} pasado"
   }
 }

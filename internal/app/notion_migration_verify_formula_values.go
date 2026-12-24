@@ -102,9 +102,9 @@ func (computing *notionMigrationVerifyComputing) compared(propertyID string) boo
 	return !computing.clock[propertyID]
 }
 
-// values are a row's formulas and rollups as a row page computes them; true
-// when its related rows are more than a row page reads at once.
-func (computing *notionMigrationVerifyComputing) values(app core.App, row notionMigrationVerifyFormulaRow) (map[string]databaseComputedValue, bool, error) {
+// values are a row's formulas and rollups as a row page computes them, from
+// every related row they read.
+func (computing *notionMigrationVerifyComputing) values(app core.App, row notionMigrationVerifyFormulaRow) (map[string]databaseComputedValue, error) {
 	return loadDatabaseRowPageComputedValuesFor(app, computing.principal, databaseQueryMentions{}, databaseRowPageAuthority{
 		RowID: row.RowID, OwnerID: row.Owner, WorkspaceID: row.WorkspaceID, ContainerPageID: row.PageID, DataSourceID: row.DataSourceID,
 	}, computing.properties, computing.contexts, nil)

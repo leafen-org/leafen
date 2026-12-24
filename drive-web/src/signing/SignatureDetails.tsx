@@ -1,5 +1,6 @@
 // How a request for signatures stands, beside its PDF: the signers, what was
 // done when, the link of one who hasn't signed, and taking the request back.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useState } from "react";
 import { linkTo } from "../api";
 import { formatFull } from "../format";
@@ -12,13 +13,14 @@ import { sharingApi } from "../share/sharingApi";
 import { useDrive } from "../state";
 import "../files/approvals.css";
 import { signaturesApi, type LogKind, type Signature, type Signer } from "./signatures";
+import { namesTogether } from "../i18n/joined";
 
 const heads: Record<Signature["status"], MessageKey> = {
   NONE: "sign.waitingHead", PENDING: "sign.waitingHead", SIGNED: "sign.writing", COMPLETED: "sign.completed", DECLINED: "sign.declined", CANCELED: "sign.canceled",
 };
 const signerStates: Record<Signer["status"], MessageKey> = { PENDING: "sign.pending", SIGNED: "sign.signed", DECLINED: "sign.refused" };
 const steps: Record<LogKind, MessageKey> = {
-  REQUESTED: "sign.log.requested", SIGNED: "sign.log.signed", DECLINED: "sign.log.declined", CANCELED: "sign.log.canceled", COMPLETED: "sign.log.completed", REMINDED: "sign.log.reminded",
+  REQUESTED: "sign.log.requestedBy", SIGNED: "sign.log.signedBy", DECLINED: "sign.log.declinedBy", CANCELED: "sign.log.canceledBy", COMPLETED: "sign.log.completed", REMINDED: "sign.log.reminded",
 };
 
 /** How a signer stands: waited for only while the request goes on. */
@@ -58,7 +60,7 @@ export function SignatureDetails({ signature, onChange, onClose }: { signature: 
       </header>
       <section>
         <p className="sign-state">{t(heads[signature.status])}</p>
-        {signature.message && <blockquote>{signature.message}</blockquote>}
+        {signature.message && <blockquote data-own-words>{signature.message}</blockquote>}
         <h3>{t("sign.signers", { count: signers.length })}</h3>
         {signers.map((signer, index) => (
           <div key={index} className="sign-person">
@@ -85,7 +87,8 @@ export function SignatureDetails({ signature, onChange, onClose }: { signature: 
             <li key={index}>
               <span className="sign-step">{step.user ? <Face name={nameWhole(step.user)} /> : <Icon name="signature" size={20} />}</span>
               <span className="grow">
-                <span>{step.user && <b>{nameWhole(step.user)}</b>} {t(steps[step.kind], { names: signers.map((signer) => nameWhole(signer.user)).join(", ") })}</span>
+                <span>{sentencePlaces({ who: step.user && <b>{nameWhole(step.user)}</b> },
+                  (at) => t(steps[step.kind], { names: namesTogether(signers.map((signer) => nameWhole(signer.user))), ...at }))}</span>
                 <span className="muted">{stepped(step.time)}</span>
               </span>
             </li>
@@ -93,7 +96,7 @@ export function SignatureDetails({ signature, onChange, onClose }: { signature: 
         </ol>
       </section>
       {canceling && (
-        <Confirm title={t("sign.cancelTitle")} yes={t("dialog.ok")} no={t("sign.close")} strong busy={busy} onYes={cancel} onNo={() => setCanceling(false)}>
+        <Confirm title={t("sign.cancelTitle")} yes={t("sign.cancel")} no={t("sign.close")} strong busy={busy} onYes={cancel} onNo={() => setCanceling(false)}>
           <p>{t("sign.cancelBody")}</p>
         </Confirm>
       )}

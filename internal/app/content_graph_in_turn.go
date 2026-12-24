@@ -88,6 +88,23 @@ func graphMutationsInTurnRefusal(input graphMutationInput) string {
 	return ""
 }
 
+// graphChangesShapeRefusal is why an operation of the changes isn't one
+// change of its kind (graphOperationShapeProblem), or nil. It is asked of
+// them all before any is taken: the checks before saving read each
+// operation's payload by its kind, so one sent without it — or with another
+// in its place — was answered as the server's failure, not as the field to
+// give.
+func graphChangesShapeRefusal(changes []graphMutationInput, inTurn bool) error {
+	for turn, change := range changes {
+		for index, operation := range change.Operations {
+			if err := graphOperationShapeProblem(index, operation); err != nil {
+				return graphRefusalInTurn(err, inTurn, turn)
+			}
+		}
+	}
+	return nil
+}
+
 // graphRefusalInTurn names the change of inTurn a refusal is about, its
 // field as inTurn[n]. names it; a change alone, err as it is.
 func graphRefusalInTurn(err error, inTurn bool, turn int) error {

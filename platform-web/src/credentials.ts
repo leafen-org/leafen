@@ -5,11 +5,22 @@
 // "Credentials"). The app hears whether it was given, never what.
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
-import { element, unsaid } from "./parts";
-import { withApp, wordsIn } from "./words";
+import { saidYes } from "./appPress";
+import { openWindow, windowBusy } from "./appWindow";
+import { element, ownWords, unsaid } from "./parts";
+import { withApp, withNames, wordsIn } from "./words";
 
 type Field = { key: string; name: string; secret?: boolean };
 type Credential = { key: string; name: string; help?: string; fields: Field[]; given: boolean };
+
+/** What the server refused, and of what was typed which field and why, in a word (internal/outbound/credential_values.go). */
+type Refusal = { error?: string; field?: string; why?: string };
+
+/** Why a field doesn't hold what was typed, by its name; what stands for any other. */
+function whyNot(text: ReturnType<typeof wordsIn<"credential">>, { why }: Refusal, name: string | undefined): string {
+  const said = name === undefined ? undefined : why === "empty" ? text.empty : why === "short" ? text.short : why === "long" ? text.long : why === "lines" ? text.lines : undefined;
+  return said ? withNames(said, { name: name ?? "" }) : text.invalid;
+}
 
 /** Asks the person for one of the app's credentials; answers whether they gave it. */
 export async function askCredential(app: { slug: string; name: string }, key: string, session: Session, language: string): Promise<boolean> {
@@ -25,15 +36,13 @@ export async function askCredential(app: { slug: string; name: string }, key: st
   const credential = list.credentials.find((each) => each.key === key);
   if (!credential) return false;
   let given = credential.given;
-  const title = withApp(text.title, app.name).replaceAll("{name}", credential.name);
-  const card = element("dialog", undefined, "card window");
-  card.dataset.credential = key;
-  card.setAttribute("aria-label", title);
+  if (await windowBusy()) return given;
+  const title = withNames(text.title, { app: app.name, name: credential.name });
   const said = element("p", "", "problem");
   said.setAttribute("role", "alert");
   const form = element("form", undefined, "fields");
   const inputs = credential.fields.map((field) => {
-    const label = element("label", field.name);
+    const label = element("label");
     const input = element("input");
     input.type = field.secret ? "password" : "text";
     input.name = field.key;
@@ -41,7 +50,7 @@ export async function askCredential(app: { slug: string; name: string }, key: st
     input.spellcheck = false;
     input.required = true;
     input.disabled = !list.enabled;
-    label.append(input);
+    label.append(ownWords(element("span", field.name)), input);
     return { field, input, label };
   });
   const save = element("button", text.save, "first");
@@ -51,57 +60,55 @@ export async function askCredential(app: { slug: string; name: string }, key: st
   save.disabled = !list.enabled;
   const acts = element("div", undefined, "acts");
   acts.append(save, cancel);
-  if (given) {
-    const remove = element("button", text.remove);
-    remove.type = "button";
-    remove.addEventListener("click", async () => {
-      remove.disabled = true;
-      const response = await fetchSignedIn(`/a/${app.slug}/_/credentials/${encodeURIComponent(key)}`, { method: "DELETE" }, session).catch(() => null);
-      if (response?.ok) {
-        given = false;
-        card.close();
-      } else {
-        said.textContent = text.failed;
-        remove.disabled = false;
-      }
-    });
-    acts.append(remove);
-  }
   if (!list.enabled) said.textContent = text.off;
   form.append(...inputs.map((each) => each.label), said, acts);
-  card.append(element("h2", title), ...(credential.help ? [element("p", credential.help)] : []), element("p", withApp(text.lead, app.name), "muted"), form);
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    save.disabled = true;
-    said.textContent = "";
-    try {
-      const response = await fetchSignedIn(`/a/${app.slug}/_/credentials/${encodeURIComponent(key)}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ values: Object.fromEntries(inputs.map(({ field, input }) => [field.key, input.value])) }),
-      }, session);
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        said.textContent = body.error === "credentials_off" ? text.off : body.error === "credential_invalid" ? text.invalid : unsaid(body.error ?? "", text.failed);
-        save.disabled = false;
-        return;
-      }
-      given = true;
-      card.close();
-    } catch {
-      said.textContent = text.unreachable;
-      save.disabled = false;
+  await openWindow({ asked: true, language, label: title, name: { credential: key }, first: () => (list.enabled ? inputs[0]?.input : cancel), draw: (over) => {
+    if (given) {
+      const remove = element("button", text.remove);
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        remove.disabled = true;
+        const response = await fetchSignedIn(`/a/${app.slug}/_/credentials/${encodeURIComponent(key)}`, { method: "DELETE" }, session).catch(() => null);
+        if (response?.ok) {
+          given = false;
+          over.close();
+        } else {
+          said.textContent = text.failed;
+          remove.disabled = false;
+        }
+      });
+      acts.append(remove);
     }
-  });
-  cancel.addEventListener("click", () => card.close());
-  return new Promise((done) => {
-    card.addEventListener("close", () => {
-      // What was typed leaves the page with the window.
-      for (const { input } of inputs) input.value = "";
-      card.remove();
-      done(given);
+    over.card.append(element("h2", title), ...(credential.help ? [ownWords(element("p", credential.help))] : []), element("p", withApp(text.lead, app.name), "muted"), form);
+    form.addEventListener("input", () => { said.textContent = ""; });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      save.disabled = true;
+      said.textContent = "";
+      try {
+        const response = await fetchSignedIn(`/a/${app.slug}/_/credentials/${encodeURIComponent(key)}`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ values: Object.fromEntries(inputs.map(({ field, input }) => [field.key, input.value])) }),
+        }, session);
+        if (!response.ok) {
+          const body = (await response.json().catch(() => ({}))) as Refusal;
+          const at = inputs.find(({ field }) => field.key === body.field);
+          said.textContent = body.error === "credentials_off" ? text.off : body.error === "credential_invalid" ? whyNot(text, body, at?.field.name) : unsaid(body.error ?? "", text.failed);
+          save.disabled = false;
+          at?.input.focus();
+          return;
+        }
+        given = true;
+        saidYes();
+        over.close(true);
+      } catch {
+        said.textContent = text.unreachable;
+        save.disabled = false;
+      }
     });
-    document.body.append(card);
-    card.showModal();
-    inputs[0]?.input.focus();
-  });
+    cancel.addEventListener("click", () => over.close());
+  } });
+  // What was typed leaves the page with the window.
+  for (const { input } of inputs) input.value = "";
+  return given;
 }

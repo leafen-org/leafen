@@ -5,7 +5,7 @@ import { openMovedServer } from "@/lib/profileSwitch";
 import { followAcrossTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { isPackagedClient } from "@/lib/packagedClient";
-import { serverOrigin, setEarlierAddresses, setPublishedAddress } from "@/lib/serverOrigin";
+import { publishedAddressFault, serverOrigin, setEarlierAddresses, setPublishedAddress, type PublishedAddressFault } from "@/lib/serverOrigin";
 import { activePair, followPair, openAtPair, pairPageUrl, servesAsPrimary } from "@/lib/standbyPair";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { onServerStandingChanged } from "@/lib/serverStandingEvents";
@@ -14,6 +14,7 @@ import { useAddressNotLeafen } from "@/lib/addressNotLeafen";
 import { useAddressCarry } from "@/lib/addressCarry";
 import { AddressCarryBand } from "./AddressCarryBand";
 import type { Session } from "@/types";
+import { onWorkspaceMoveSeen } from "@/lib/workspaceMoveSeen";
 import type { WorkspaceMoveOut } from "@/workspaceMoveApi";
 import styles from "../admin/BackupFailureNotice.module.css";
 
@@ -23,7 +24,7 @@ const PAUSE_CHECK_MS = 15_000;
 
 type Pair = { moved: boolean; movedTo: string; paused: boolean; standbyOf: string; tookOver: string };
 // What the tab that asked tells the others: the pair, and the addresses the config named.
-type Told = { pair: Pair; addresses: { published: string; earlier: string[]; unreached?: boolean } | null };
+type Told = { pair: Pair; addresses: { published: string; earlier: string[]; fault?: PublishedAddressFault } | null };
 
 function samePair(left: Pair, right: Pair) {
   return left.moved === right.moved && left.movedTo === right.movedTo && left.paused === right.paused
@@ -51,7 +52,7 @@ export function useServerPair(): Pair | null {
           standbyOf: config.standbyOf ?? "", tookOver },
         // A tab that only hears keeps the addresses its links are made with as the reader's.
         addresses: unreachable ? null : { published: config.publicAddress ?? "", earlier: config.earlierAddresses ?? [],
-          unreached: config.publicAddressUnreached === true },
+          fault: publishedAddressFault(config) },
       };
       tellTabs(topic, told);
     });
@@ -59,7 +60,7 @@ export function useServerPair(): Pair | null {
       const told = value as Told | undefined;
       if (!live || !told?.pair) return;
       if (!here && told.addresses) {
-        setPublishedAddress(told.addresses.published, told.addresses.unreached === true);
+        setPublishedAddress(told.addresses.published, told.addresses.fault);
         setEarlierAddresses(told.addresses.earlier);
       }
       const next = told.pair;
@@ -111,7 +112,7 @@ export function useServerMovedNotice(session: Session, workspaceId: string | und
   const { t } = useTranslation("app");
   const [workspaceMove, setWorkspaceMove] = useState<WorkspaceMoveOut | null>(null);
 
-  // Read as the workspace opens and when the window comes back, not on a timer.
+  // Read as the workspace opens and when the window comes back, not on a timer; its settings, open, tell it on.
   useEffect(() => {
     setWorkspaceMove(null);
     if (!workspaceId) return undefined;
@@ -119,7 +120,8 @@ export function useServerMovedNotice(session: Session, workspaceId: string | und
     const look = () => api.workspaceMoveOut(session, workspaceId, controller.signal).then(setWorkspaceMove, () => undefined);
     void look();
     const stopReturn = onWindowReturn(() => void look());
-    return () => { controller.abort(); stopReturn(); };
+    const stopSeen = onWorkspaceMoveSeen((seenId, move) => { if (seenId === workspaceId) setWorkspaceMove(move); });
+    return () => { controller.abort(); stopReturn(); stopSeen(); };
   }, [session, workspaceId]);
 
   // Something other than Leafen answers at this address (a temporary one gone as Leafen started again): the

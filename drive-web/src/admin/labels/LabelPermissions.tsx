@@ -1,25 +1,30 @@
 // Who sees a label and who puts it on files: the whole organization, and
 // people and groups by name. It holds at once, whatever is published.
 import { useEffect, useState } from "react";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { Dialog } from "../../dialogs/Dialog";
 import { eachItem } from "../../files/each";
 import { initials } from "../../format";
 import { t, type MessageKey } from "../../i18n";
 import { Icon } from "../../icons";
 import { Menu, type MenuItem } from "../../Menu";
+import { saidOf } from "../../refusals";
 import { useDrive } from "../../state";
 import { adminApi, type AdminUser } from "../adminApi";
 import { called } from "../parts";
 import { organizationOf, type AdminData } from "../useAdmin";
 import { labelAdminApi, type AdminLabel, type LabelPermission, type Role } from "./labelAdminApi";
 
-type Given = { key: string; name: string; note: string; group?: string; email?: string; role: Role };
-type Found = { key: string; name: string; note: string; group?: string; email?: string };
+// A person is named by their account (people/ID), as the console lists them, whether or not their address is proven.
+type Found = { key: string; name: string; note: string; group?: string; person?: string; email?: string };
+type Given = Found & { role: Role };
 
-const keyOf = (one: { group?: string; email?: string }) => one.group ?? one.email ?? "";
+const keyOf = (one: { group?: string; person?: string; email?: string }) => one.group ?? one.person ?? one.email ?? "";
+const whom = (one: Found) => (one.group ? { group: one.group } : one.person ? { person: one.person } : { email: one.email ?? "" });
 
 type Saved = { all: Role | ""; ones: Given[] };
-type Step = { act: () => Promise<unknown>; after: (now: Saved) => Saved };
+/** One change to save, with whom it is for, by the name the dialog shows. */
+type Step = { who: string; act: () => Promise<unknown>; after: (now: Saved) => Saved };
 
 /** The permissions of a label as they are read, and read again after a change. */
 export function usePermissions(id: string): [LabelPermission[] | null, () => void] {
@@ -34,14 +39,16 @@ export function usePermissions(id: string): [LabelPermission[] | null, () => voi
 export const everyones = (permissions: LabelPermission[] | null) => permissions?.find((one) => one.audience)?.role;
 
 export function LabelPermissions({ label, permissions, data, onSaved }: { label: AdminLabel; permissions: LabelPermission[]; data: AdminData; onSaved: () => void }) {
-  const { closeDialog, notify, fail } = useDrive();
+  const { closeDialog, notify } = useDrive();
   const [all, setAll] = useState<Role | "">(everyones(permissions) ?? "");
   const groupName = (id = "") => data.groups.find((group) => group.id === id.replace("groups/", ""))?.name ?? id;
   const [first] = useState<Given[]>(() =>
     permissions
       .filter((one) => !one.audience)
-      .map(({ group, email = "", leafenName, role }) =>
-        group ? { key: group, name: groupName(group), note: t("admin.groups"), group, role } : { key: email, name: leafenName || email, note: email, email, role },
+      .map(({ group, person, email = "", leafenName, role }) =>
+        group
+          ? { key: group, name: groupName(group), note: t("admin.groups"), group, role }
+          : { key: keyOf({ person, email }), name: leafenName || email, note: email, person, email, role },
       ),
   );
   const [given, setGiven] = useState(first);
@@ -55,7 +62,9 @@ export function LabelPermissions({ label, permissions, data, onSaved }: { label:
   useEffect(() => {
     if (!asked) return setPeople([]);
     let live = true;
-    const wait = window.setTimeout(() => void adminApi.users({ text: asked, most: 6 }).then((answer) => live && setPeople(answer.users), () => undefined), 150);
+    // Those who may be given a label, as the server takes them: anyone the console lists but a suspended account.
+    const find = () => adminApi.users({ text: asked, fields: { isSuspended: "false" }, most: 6 });
+    const wait = window.setTimeout(() => void find().then((answer) => live && setPeople(answer.users), () => undefined), 150);
     return () => {
       live = false;
       window.clearTimeout(wait);
@@ -63,7 +72,7 @@ export function LabelPermissions({ label, permissions, data, onSaved }: { label:
   }, [asked]);
   const found: Found[] = asked
     ? [
-        ...people.map((user) => ({ key: user.primaryEmail, name: called(user), note: user.primaryEmail, email: user.primaryEmail })),
+        ...people.map((user) => ({ key: `people/${user.id}`, name: called(user), note: user.primaryEmail, person: `people/${user.id}`, email: user.primaryEmail })),
         ...data.groups.filter((group) => group.name.toLowerCase().includes(asked.toLowerCase())).slice(0, 6).map((group) => ({ key: `groups/${group.id}`, name: group.name, note: t("admin.groups"), group: `groups/${group.id}` })),
       ].filter((one) => !given.some((each) => each.key === one.key))
     : [];
@@ -75,7 +84,7 @@ export function LabelPermissions({ label, permissions, data, onSaved }: { label:
       "separator",
       ...last,
     ];
-    setMenu({ items, end: at.right, y: at.bottom + 2 });
+    setMenu({ items, end: endOf(at), y: at.bottom + 2 });
   };
   // Each change is tried (eachItem): one refused doesn't stop the rest, and what was saved leaves what waits, so saving again saves the rest only.
   const save = async () => {
@@ -83,23 +92,26 @@ export function LabelPermissions({ label, permissions, data, onSaved }: { label:
     const steps: Step[] = [];
     if (all !== saved.all) {
       const act = () => (all ? labelAdminApi.permit(label.id, { audience: "audiences/default" }, all) : labelAdminApi.forbid(label.id, permissions.find((one) => one.audience)!));
-      steps.push({ act, after: (now) => ({ ...now, all }) });
+      steps.push({ who: organizationOf(data), act, after: (now) => ({ ...now, all }) });
     }
     for (const one of given) {
       if (saved.ones.find((each) => each.key === one.key)?.role === one.role) continue;
-      const act = () => labelAdminApi.permit(label.id, one.group ? { group: one.group } : { email: one.email ?? "" }, one.role);
-      steps.push({ act, after: (now) => ({ ...now, ones: [...now.ones.filter((each) => each.key !== one.key), one] }) });
+      const act = () => labelAdminApi.permit(label.id, whom(one), one.role);
+      steps.push({ who: one.name, act, after: (now) => ({ ...now, ones: [...now.ones.filter((each) => each.key !== one.key), one] }) });
     }
     for (const one of saved.ones) {
       if (given.some((each) => each.key === one.key)) continue;
       const act = () => labelAdminApi.forbid(label.id, permissions.find((each) => !each.audience && keyOf(each) === one.key)!);
-      steps.push({ act, after: (now) => ({ ...now, ones: now.ones.filter((each) => each.key !== one.key) }) });
+      steps.push({ who: one.name, act, after: (now) => ({ ...now, ones: now.ones.filter((each) => each.key !== one.key) }) });
     }
     const { done, failed } = await eachItem(steps, (step) => step.act());
     onSaved();
     if (!failed.length) return void (closeDialog(), notify(t("admin.labels.permissionsSaved")));
     setSaved(done.reduce((now, { item }) => item.after(now), saved));
-    fail(failed[0].error);
+    // Whom the first change not saved was for, and why: one the server won't give a label to is said so.
+    const [{ item, error }] = failed;
+    const said = t("refused.about", { said: saidOf(error, { invalid: "admin.labels.notGiven" }), who: item.who });
+    notify(failed.length > 1 ? t("toast.notAll", { count: failed.length, message: said }) : said);
     setBusy(false);
   };
   return (

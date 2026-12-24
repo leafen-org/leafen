@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/meant"
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -14,15 +15,14 @@ import (
 )
 
 // Requests for access to the server's other services' things — a page, a
-// drive's file or folder —, told in the messenger as Google Drive for Slack
-// tells a file's owner in Slack: the service's own bot ("Pages", "Drive", one
-// of each organization) writes to each person who may grant it, in its
-// direct message with them: who asks for what, in their words, with buttons
-// to grant it or decline it — decided by the holding service as its own
-// screen decides it (servicelinks.Set.Decide), the grantor's rights and its
-// sharing rules — and to open it there. Only a person signed in presses
-// them: an agent's or an app's call is refused. Someone who never came
-// into the messenger is told in the holding service alone.
+// drive's file or folder —, told in the messenger, where people are: the
+// service's own bot ("Pages", "Drive", one of each organization) writes to each
+// person who may grant it, in its direct message with them: who asks for what,
+// in their words, with buttons to grant it or decline it — decided by the
+// holding service as its own screen decides it (servicelinks.Set.Decide), the
+// grantor's rights and its sharing rules — and to open it there. Only a person
+// signed in presses them: an agent's or an app's call is refused. Someone who
+// never came into the messenger is told in the holding service alone.
 
 // accessBotPrefix begins the bot ID of a service's messages here, which the
 // screens draw with their buttons.
@@ -35,8 +35,8 @@ const accessValuePrefix = "access|"
 var serviceBotNames = map[string]string{account.AppPages: "Pages", "drive": "Drive"}
 
 func (w *web) registerAccessAsks(api *slackapi.API) {
-	api.Handle("links.requests.decide", changing(w.requestsDecide))
-	api.Handle("files.access.request", changing(w.filesAccessRequest))
+	api.Handle(linksRequestsDecideMethod, changing(w.requestsDecide))
+	api.Handle(filesAccessRequestMethod, changing(w.filesAccessRequest))
 }
 
 // HearRequest tells a request for access in the messenger, as the server's
@@ -67,95 +67,75 @@ func (w *web) tellRequest(ctx context.Context, request servicelinks.Request) {
 		if grantor == request.Requester {
 			continue
 		}
-		user, err := data.UserOfAccount(ctx, grantor)
-		if err != nil {
-			continue
-		}
-		workspaces, err := data.MemberOf(ctx, user.PK)
-		if err != nil || len(workspaces) == 0 {
-			continue
-		}
-		var bot store.User
-		if err := data.Write(ctx, func(writer *store.Writer) (err error) {
-			bot, err = writer.ServiceBot(workspaces[0].Org, request.Service, serviceBotNames[request.Service], w.now())
-			return err
-		}); err != nil {
-			continue
-		}
-		me := caller{data: data, user: bot, workspace: workspaces[0], itself: true}
-		channel, err := w.directBetween(ctx, me, user.PK)
-		if err != nil {
-			continue
-		}
-		language := w.callerLanguage(ctx, caller{account: account.Identity{UserID: grantor}})
-		text, blocks := requestLines(language, request, asker.ID, w.origin())
-		metadata, _ := json.Marshal(map[string]string{"access_request": request.Service + "|" + request.ID})
-		_, _, _ = w.say(ctx, me, channel, saying{author: bot, bot: accessBotPrefix + strings.ToUpper(request.Service), subtype: "bot_message",
-			text: text, blocks: blocks, metadata: string(metadata)}, nil)
+		w.sayOfService(ctx, data, request.Service, grantor, func(language string) (string, string, map[string]string) {
+			text, blocks := requestLines(language, request, asker.ID, w.origin())
+			return text, blocks, map[string]string{"access_request": request.Service + "|" + request.ID}
+		})
 	}
 }
 
-// requestRoleWords are what a request asks for, as the share windows say it.
-var requestRoleWords = map[servicelinks.Role][2]string{
-	servicelinks.Reader:    {"볼 수 있음", "Can view"},
-	servicelinks.Commenter: {"댓글 가능", "Can comment"},
-	servicelinks.Writer:    {"편집 가능", "Can edit"},
+// sayOfService has a service's bot write to someone who is in the messenger,
+// in their direct message in the first workspace they are a member of, what
+// words gives in their language; it says whether it did.
+func (w *web) sayOfService(ctx context.Context, data *store.Store, service, account string, words func(language string) (text, blocks string, about map[string]string)) bool {
+	user, err := data.UserOfAccount(ctx, account)
+	if err != nil {
+		return false
+	}
+	workspaces, err := data.MemberOf(ctx, user.PK)
+	if err != nil || len(workspaces) == 0 {
+		return false
+	}
+	var bot store.User
+	if err := data.Write(ctx, func(writer *store.Writer) (err error) {
+		bot, err = writer.ServiceBot(workspaces[0].Org, service, serviceBotNames[service], w.now())
+		return err
+	}); err != nil {
+		return false
+	}
+	me := caller{data: data, user: bot, workspace: workspaces[0], itself: true}
+	channel, err := w.directBetween(ctx, me, user.PK)
+	if err != nil {
+		return false
+	}
+	text, blocks, about := words(w.callerLanguage(ctx, caller{account: identityOf(account)}))
+	metadata, _ := json.Marshal(about)
+	_, _, err = w.say(ctx, me, channel, saying{author: bot, bot: accessBotPrefix + strings.ToUpper(service), subtype: "bot_message",
+		text: text, blocks: blocks, metadata: string(metadata)}, nil)
+	return err == nil
+}
+
+// requestRoleLines are what a request asks for, as the share windows say it.
+var requestRoleLines = map[servicelinks.Role]meant.Line{
+	servicelinks.Reader:    meant.CardCanView,
+	servicelinks.Commenter: meant.CardCanComment,
+	servicelinks.Writer:    meant.CardCanEdit,
 }
 
 // requestLines are a request's message: its words, and its blocks — who
 // asks for what (asker, "" for someone not in the messenger), what they
 // asked for and said, and its buttons.
 func requestLines(language string, request servicelinks.Request, asker, origin string) (string, string) {
-	ko := language == "ko"
-	say := func(korean, english string) string {
-		if ko {
-			return korean
-		}
-		return english
-	}
-	title := request.Title
-	if title == "" {
-		title = say("제목 없음", "Untitled")
-	}
-	who := map[string]any{"type": "text", "text": say("누군가", "Someone")}
+	title, who := cardTitle(request.Title), meant.Said(meant.CardSomeone)
 	if asker != "" {
-		who = map[string]any{"type": "user", "user_id": asker}
+		who = meant.User(asker)
 	}
-	line := []any{who, map[string]any{"type": "text", "text": say("님이 ", " requested access to ")},
-		map[string]any{"type": "text", "text": title, "style": map[string]any{"bold": true}}}
-	if ko {
-		line = append(line, map[string]any{"type": "text", "text": "에 대한 액세스를 요청했습니다."})
-	} else {
-		line = append(line, map[string]any{"type": "text", "text": "."})
-	}
-	elements := []any{map[string]any{"type": "rich_text_section", "elements": line}}
+	elements := []any{askedSection(meant.CardAsksAccess(title, who), language, "title")}
 	if message := strings.TrimSpace(request.Message); message != "" {
-		elements = append(elements, map[string]any{"type": "rich_text_quote", "elements": []any{map[string]any{"type": "text", "text": message}}})
+		elements = append(elements, map[string]any{"type": "rich_text_quote", "elements": []any{textElement(message)}})
 	}
-	role := requestRoleWords[request.Role]
 	value := accessValuePrefix + request.Service + "|" + request.ID + "|"
-	button := func(words, style, value string) map[string]any {
-		one := map[string]any{"type": "button", "text": map[string]any{"type": "plain_text", "text": words}, "value": value}
-		if style != "" {
-			one["style"] = style
-		}
-		return one
-	}
-	open := button(say("열기", "Open"), "", "")
-	delete(open, "value")
-	open["url"] = origin + request.Address
 	blocks := []any{
 		map[string]any{"type": "rich_text", "elements": elements},
-		map[string]any{"type": "context", "elements": []any{map[string]any{"type": "mrkdwn", "text": say("요청한 권한: ", "Asked for: ") + say(role[0], role[1])}}},
+		askedContext(meant.Field(meant.CardAskedFor, meant.Said(requestRoleLines[request.Role])), language),
 		map[string]any{"type": "actions", "elements": []any{
-			button(say("액세스 권한 부여", "Grant access"), "primary", value+"yes"),
-			button(say("거부", "Decline"), "", value+"no"),
-			open,
+			askedButton(meant.CardGrants, language, "primary", value+"yes", ""),
+			askedButton(meant.CardDeclines, language, "", value+"no", ""),
+			askedButton(meant.CardOpens, language, "", "", origin+request.Address),
 		}},
 	}
 	raw, _ := json.Marshal(blocks)
-	text := say("액세스 요청: ", "Access request: ") + title
-	return text, string(raw)
+	return accessRequested(language) + title.In(language), string(raw)
 }
 
 // requestsDecide answers a request told here as the person pressed its
@@ -181,7 +161,8 @@ func (w *web) requestsDecide(ctx context.Context, call *slackapi.Call) (slackapi
 	if !strings.Contains(message.Blocks, value) {
 		return nil, slackapi.Refuse("message_not_found")
 	}
-	// A canvas's or a list's of the messenger's own, told by Slackbot.
+	// A canvas's or a list's of the messenger's own, told by the messenger's
+	// bot.
 	if parts[0] == givenService {
 		return w.givenDecide(ctx, me, call, channel, message, parts[1], parts[2])
 	}
@@ -195,5 +176,5 @@ func (w *web) requestsDecide(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"channel": channel.ID}, w.pressed(ctx, me, channel, message, parts[2])
+	return slackapi.Answer(linksRequestsDecideAnswer{Channel: channel.ID}), w.pressed(ctx, me, channel, message, parts[2])
 }

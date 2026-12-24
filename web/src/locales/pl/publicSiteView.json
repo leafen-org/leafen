@@ -18,7 +18,7 @@
   "signIn": "Zarejestruj się lub zaloguj",
   "duplicate": "Duplikuj",
   "duplicateTo": "Duplikuj do",
-  "duplicateLoading": "Ładowanie Twoich przestrzeni roboczych…",
+  "duplicateLoading": "Wczytywanie Twoich przestrzeni roboczych…",
   "duplicateNoWorkspaces": "Nie masz przestrzeni roboczej, do której można duplikować",
   "duplicating": "Duplikowanie…",
   "duplicateFailed": "Nie udało się zduplikować strony",
@@ -26,6 +26,6 @@
   "sharePanelTitle": "Udostępnij witrynę",
   "copyUrl": "Kopiuj URL",
   "siteAddress": "Adres witryny",
-  "shareOnWhatsApp": "Udostępnij na WhatsApp",
+  "shareOnWhatsApp": "Udostępnij przez WhatsApp",
   "shareByEmail": "Udostępnij e-mailem"
 }

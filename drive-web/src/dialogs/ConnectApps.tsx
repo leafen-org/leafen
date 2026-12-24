@@ -1,8 +1,7 @@
-// Connect more apps, as the original's window from Open with and New ›
-// More: there it is Google's marketplace; here the server's administrator
-// installs apps, so the window lists those installed that the person may use
-// and hasn't connected — for a file, those that open it. Connect opens the
-// app, where the server asks the person to let it use the drive.
+// Connect more apps, the window from Open with and New › More: the server's
+// administrator installs apps, so the window lists those installed that the
+// person may use and hasn't connected — for a file, those that open it. Connect
+// opens the app, where the server asks the person to let it use the drive.
 import type { DriveFile } from "../api";
 import { appIcon, connectApp, opensFile, useInstalledApps } from "../files/apps";
 import { t } from "../i18n";

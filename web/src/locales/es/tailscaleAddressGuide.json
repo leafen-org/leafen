@@ -3,7 +3,7 @@
   "scenes": [
     {
       "title": "Leafen abre Tailscale",
-      "caption": "Leafen abre el inicio de sesión de Tailscale en el navegador de este equipo. Para usar tu teléfono, escaneas el código QR."
+      "caption": "Leafen abre el inicio de sesión de Tailscale en el navegador de esta computadora. Para usar tu teléfono, escaneas el código QR."
     },
     {
       "title": "Escanéalo con tu teléfono",

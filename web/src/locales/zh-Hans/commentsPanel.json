@@ -23,33 +23,33 @@
   "composer": {
     "addBlockComment": "添加评论",
     "addPageComment": "添加评论",
-    "blockPlaceholder": "添加评论",
+    "blockPlaceholder": "添加评论…",
     "pagePlaceholder": "添加评论…",
-    "submit": "评论",
-    "pageInlinePlaceholder": "添加评论"
+    "submit": "发表评论",
+    "pageInlinePlaceholder": "添加评论…"
   },
   "mention": {
     "trigger": "提及人员",
     "you": "你"
   },
   "list": {
-    "threadsAria": "评论会话",
+    "threadsAria": "讨论列表",
     "empty": "还没有评论",
     "noOpen": "没有未解决的评论",
-    "noResolved": "没有已解决的评论。"
+    "noResolved": "暂无已解决的评论。"
   },
   "card": {
     "commentAria": "{{author}} 的评论，{{time}}",
     "commentAriaResolved": "{{author}} 的评论，{{time}}，已解决",
     "replyAria": "{{author}} 的回复，{{time}}",
-    "customAuthor": "{{name}}（通过{{connection}}）",
+    "customAuthor": "{{name}}（通过 {{connection}}）",
     "repliesAria_other": "{{count}} 条回复",
     "edited": "（已编辑）",
     "emptyComment": "（空白评论）",
     "emptyReply": "（空白回复）",
     "unread": "未读",
-    "reactedSelf": "<name>你</name>做出了反应",
-    "reacted": "做出了反应",
+    "reactedSelf": "<name>你</name>添加了表情回应",
+    "reactedBy_other": "<names/> 添加了表情回应",
     "newLine": "新",
     "resolved": "已解决",
     "resolvedTitle": "已解决的讨论",
@@ -59,7 +59,7 @@
     "showInPage": "在页面中显示",
     "open": "打开",
     "reply": "回复",
-    "resolve": "解决",
+    "resolve": "标记为已解决",
     "reopen": "重新打开",
     "accept": "接受",
     "reject": "拒绝",
@@ -68,9 +68,9 @@
   },
   "reply": {
     "placeholder": "回复…",
-    "addComment": "添加评论",
+    "addComment": "添加评论…",
     "send": "发送评论",
-    "discardConfirm": "确定要丢弃正在写的回复吗？",
+    "discardConfirm": "确定要放弃正在写的回复吗？",
     "discard": "放弃"
   },
   "edit": {
@@ -81,7 +81,7 @@
     "discard": "放弃"
   },
   "delete": {
-    "commentConfirm": "删除此评论？"
+    "commentConfirm": "删除这条评论？"
   },
   "suggestion": {
     "insert": "添加：“{{text}}”",
@@ -100,36 +100,36 @@
   "errors": {
     "notAllowed": "无法对讨论做出此更改。",
     "changed": "讨论在此期间发生了变化。请再试一次。",
-    "gone": "与此同时，此评论或讨论已在其他地方被删除。",
-    "replyKeptInPageField": "与此同时，此讨论已在其他地方被删除，因此你正在撰写的回复已移至页面的“添加评论”字段。",
-    "resolvedMeanwhile": "与此同时，此讨论已在其他地方解决。",
-    "reopenedMeanwhile": "与此同时，此讨论已在其他地方重新打开。",
+    "gone": "在此期间，此评论或讨论已在其他地方被删除。",
+    "replyKeptInPageField": "在此期间，此讨论已在其他地方被删除，因此你正在撰写的回复已移至页面的“添加评论”字段。",
+    "resolvedMeanwhile": "在此期间，此讨论已在其他地方标记为已解决。",
+    "reopenedMeanwhile": "在此期间，此讨论已在其他地方重新打开。",
     "failed": "无法更改讨论。请再试一次。",
     "suggestFailed": "无法提交建议。请再试一次。",
     "loadFailed": "无法加载评论。请再试一次。"
   },
   "reactions": {
-    "add": "添加反应",
-    "chip": "{{emoji}} 反应，{{count}} 个",
+    "add": "添加表情回应",
+    "chip": "{{emoji}} 表情回应，{{count}} 个",
     "customEmoji": "工作空间表情符号",
-    "resolve": "解决",
-    "sheetTitle": "反应",
-    "tip": "{{names}} <dim>通过</dim> <emoji/> 做出了反应"
+    "resolve": "标记为已解决",
+    "sheetTitle": "表情回应",
+    "tip_other": "{{names}} <dim>添加了表情回应</dim> <emoji/>"
   },
   "menu": {
-    "markUnread": "标记为未读",
-    "markRead": "标记为已读",
+    "markUnread": "标为未读",
+    "markRead": "标为已读",
     "edit": "编辑",
     "copyLink": "拷贝链接",
-    "muteReplies": "回复静音",
-    "unmuteReplies": "取消回复静音",
+    "muteReplies": "静音回复",
+    "unmuteReplies": "取消静音回复",
     "delete": "删除"
   },
   "toast": {
-    "linkCopied": "已将链接拷贝到剪贴板",
+    "linkCopied": "链接已拷贝到剪贴板",
     "linkCopyFailed": "无法拷贝链接",
-    "repliesMuted": "对此讨论的回复已静音",
-    "repliesUnmuted": "取消对此讨论的回复静音"
+    "repliesMuted": "已静音此讨论的回复",
+    "repliesUnmuted": "已取消此讨论中回复的静音"
   },
   "discussions": {
     "title": "讨论",
@@ -138,18 +138,18 @@
     "viewAll": "查看全部",
     "newSection": "新",
     "earlierSection": "更早",
-    "replyPrefix": "已回复：",
-    "caughtUp": "都看完啦",
-    "noOpen": "没有公开讨论",
+    "replied": "回复：{{words}}",
+    "caughtUp": "没有新内容可读",
+    "noOpen": "没有未解决的讨论",
     "noMatch": "没有符合筛选条件的讨论",
-    "applyFilter": "应用筛选条件以查看讨论",
-    "resolvedHere": "此页面上有已解决会话",
+    "applyFilter": "应用筛选后查看讨论",
+    "resolvedHere": "此页面上有已解决的讨论",
     "filter": "筛选",
     "type": "类型",
     "comments": "评论",
     "suggestions": "建议",
     "status": "状态",
-    "open": "展开",
+    "open": "未解决",
     "unread": "未读",
     "read": "已读",
     "resolved": "已解决",
@@ -160,28 +160,28 @@
     "youMark": "（你）"
   },
   "attachments": {
-    "attach": "附加文件",
+    "attach": "添加附件",
     "uploading": "正在上传 {{name}}…",
-    "remove": "删除文件",
-    "slideBack": "显示更早的文件",
+    "remove": "移除文件",
+    "slideBack": "显示前面的文件",
     "slideOn": "显示更多文件",
     "uploadFailed": "无法上传 {{name}}",
     "failed": "无法上传",
-    "limit_other": "一条评论最多可添加 {{count}} 个文件。",
-    "limitOk": "OK",
+    "limit_other": "一条评论最多可添加 {{count}} 个文件",
+    "limitOk": "确定",
     "file": "文件",
     "image": "图片",
     "delete": "删除",
-    "viewOriginal": "查看原始内容",
+    "viewOriginal": "查看原文件",
     "downloadItem": "下载",
-    "download": "下载{{name}}",
+    "download": "下载 {{name}}",
     "more": "{{name}} 的更多操作",
     "morePictures_other": "另外 {{count}} 张图片"
   },
   "margin": {
     "label": "页面旁的讨论",
     "open": "打开 {{author}} 的讨论",
-    "more": "更多信息",
+    "more": "显示更多",
     "unfold": "展开",
     "moreReplies_other": "显示 {{count}} 条回复"
   },

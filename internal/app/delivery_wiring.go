@@ -10,6 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/tryapps"
 )
 
 // The documents reach people the way every service beside them does, by the
@@ -93,14 +94,14 @@ func newDocumentsDelivery(app core.App, adjust ...func(*delivery.Config)) *docum
 	return &documentsDelivery{
 		server: server,
 		mail: server.MailOutbox(delivery.MailQueue{
-			Store: appStore{app: app}, Table: "leafen_notification_emails", Operation: "notification.email.send",
+			Store: appStore{app: app}, Table: "leafen_notification_emails", Operation: "notification.email.send", Placeless: true,
 			Letter: func(ctx context.Context, userID string, due []delivery.Queued, now time.Time) (delivery.Letter, error) {
 				return notificationEmailLetter(ctx, app, userID, due, now)
 			},
 			Also: func(ctx context.Context, now time.Time) (int64, error) { return sendDueAddressEmails(ctx, app, now) },
 		}),
 		push: server.PushOutbox(delivery.PushQueue{
-			Store: appStore{app: app}, Table: "leafen_web_push_deliveries", Operation: "notification.web-push.send",
+			Store: appStore{app: app}, Table: "leafen_web_push_deliveries", Operation: "notification.web-push.send", Placeless: true,
 			Service: documentsPushService,
 			Push: func(ctx context.Context, item delivery.Queued, _ time.Time) (delivery.Push, bool, error) {
 				return webPushOf(ctx, app, item)
@@ -147,6 +148,11 @@ func configuredMailServer(app core.App) (delivery.MailServer, error) {
 	settings, err := loadAdministratorSettings(app)
 	if err != nil {
 		return delivery.MailServer{}, err
+	}
+	if !notificationEmailConfigured(settings) && tryapps.Here() != nil {
+		// No mail leaves a server apps are tried on, so it needs none to send by.
+		return delivery.MailServer{Host: "mail.invalid", Port: 25, Encryption: delivery.EncryptionNone,
+			Sender: delivery.Sender{Name: "Leafen", Address: "leafen@mail.invalid"}}, nil
 	}
 	if !notificationEmailConfigured(settings) {
 		return delivery.MailServer{}, delivery.ErrNoMailServer

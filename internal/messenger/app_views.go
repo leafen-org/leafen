@@ -16,13 +16,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Views, as Slack's: what an app draws for one person — a window opened by
-// something they just did (its trigger), one pushed over it, and the app's
-// home.
+// Views: what an app draws for one person — a window opened by something they
+// just did (its trigger), one pushed over it, and the app's home.
 
 const (
 	// triggerLife is how long after someone did something an app may open a
-	// window for it, as Slack's, with the time to get there.
+	// window for it, with the time to get there.
 	triggerLife = 5 * time.Second
 	// mostViews is how many windows stand over each other.
 	mostViews = 3
@@ -100,7 +99,10 @@ func checkView(view map[string]any, kind string) error {
 	surface := blockkit.Home
 	if kind == "modal" {
 		surface = blockkit.Modal
-		title, _ := view["title"].(map[string]any)
+		title, titled := view["title"].(map[string]any)
+		if !titled && view["title"] == nil {
+			return &slackapi.Error{Code: "invalid_arguments", Messages: []string{"[ERROR] failed to match all allowed schemas [json-pointer:/view]", "[ERROR] missing required field: title [json-pointer:/view]"}}
+		}
 		words, _ := title["text"].(string)
 		if words == "" || utf8.RuneCountInString(words) > 24 {
 			return wrong("/title", "must be 1 to 24 characters")
@@ -281,8 +283,11 @@ func (w *web) viewsPublish(ctx context.Context, call *slackapi.Call) (slackapi.R
 		return nil, err
 	}
 	person, err := me.data.PersonByID(ctx, me.workspace, arg(call, "user_id"))
-	if err != nil || person.Role == "" {
-		return nil, errors.Join(found(err, "user_not_found"), slackapi.Refuse("user_not_found"))
+	if errors.Is(err, store.ErrNotFound) || err == nil && person.Role == "" {
+		return nil, &slackapi.Error{Code: "invalid_arguments", Messages: []string{"[ERROR] invalid `user_id`"}}
+	}
+	if err != nil {
+		return nil, err
 	}
 	view, err := viewArg(call, "home")
 	if err != nil {

@@ -18,9 +18,9 @@
   "couldntCopyBlocks": "Bloklar kopyalanamadı",
   "couldntMoveBlocks": "Bloklar taşınamadı",
   "lockedName": "{{title}} (kilitli)",
-  "dragToMove": "Taşımak için {{title}} sürükleyin",
-  "collapse": "{{title}} daralt",
-  "expand": "{{title}} genişlet",
+  "dragToMove": "Taşımak için {{title}} öğesini sürükleyin",
+  "collapse": "{{title}} öğesini daralt",
+  "expand": "{{title}} öğesini genişlet",
   "showInside": "Aç",
   "hideInside": "Kapat",
   "actionsTitle": "Sil, çoğalt ve daha fazlası…",
@@ -29,6 +29,6 @@
   "addInsideTitle": "İçine sayfa ekle",
   "addInside": "{{title}} içine sayfa ekle",
   "subpages": "{{title}} alt sayfaları",
-  "archived": "Arşivlendi",
+  "archived": "Arşivlenmiş",
   "archivedPage": "Arşivlenmiş sayfa"
 }

@@ -1,11 +1,11 @@
 {
-  "addPin": "Habilitar el modo de agregar pin",
-  "cancelAddPin": "Cancelar el modo de agregar pin",
-  "roleDescription": "Mapa",
+  "addPin": "Activar modo de agregar marcador",
+  "cancelAddPin": "Cancelar el modo de agregar marcador",
+  "roleDescription": "mapa",
   "zoomIn": "Acercar",
   "zoomOut": "Alejar",
   "pinLimit_one": "Mostrando los primeros {{shown}} de {{count}} lugar",
   "pinLimit_many": "Mostrando los primeros {{shown}} de {{count}} lugares",
   "pinLimit_other": "Mostrando los primeros {{shown}} de {{count}} lugares",
-  "naturalEarth": "Tierra natural"
+  "naturalEarth": "Natural Earth"
 }

@@ -49,6 +49,7 @@ A paste into a title, a database's text cell or a caption keeps its first
 | A file to import | 50 MiB, its text too | [Moving from Notion](moving-from-notion.md#import-files) |
 | A ZIP to import | 5 GB | [Moving from Notion](moving-from-notion.md#import-files) |
 | Items in a ZIP file of a drive folder opened by its link, without signing in | 10,000 | [Leafen Drive](drive.md#sharing) |
+| People and groups a drive file or folder is shared with directly | 600, a group counting as one | [Leafen Drive](drive.md#sharing) |
 | Files in one form answer | 20, each up to 100 MB | [Forms](forms.md) |
 | A database template's body | 4 MiB | [Database templates](database-templates.md) |
 
@@ -56,9 +57,10 @@ A paste into a title, a database's text cell or a caption keeps its first
 
 | What | Limit | Where it is described |
 | --- | --- | --- |
-| An app's package | 2,000 files, 1 GB a file (16 MB for a `data/` file), 2 GB packed, 4 GB unpacked | [Building Leafen apps](../apps.md) |
-| A page plugin action's input | JSON of up to 1 MB | [Building Leafen apps](../apps.md) |
-| A file an agent uploads with `notion-create-file-upload` | 20 MiB | [Leafen MCP](../../MCP.md) |
+| An app's package, on the app platform | 500 files, 32 MB zipped and unpacked alike | [Building an app for Leafen's app platform](../platform-apps.md#a-package) |
+| A page plugin's package | 2,000 files, 1 GB a file (16 MB for a `data/` file), 2 GB packed, 4 GB unpacked | [Page plugins](../apps.md#what-a-plugin-is) |
+| A page plugin action's input | JSON of up to 1 MB | [Page plugins](../apps.md#actions-and-approvals) |
+| A file an agent uploads with `notion-create-file-upload` | 5 GiB (20 MiB for a page body from a `.md` file, 32 MB for an app's package that `platform-admin-install-app` installs) | [Leafen MCP](../../MCP.md) |
 | One page connection | 32 MiB a message, 100 messages and 8 MiB a second | [Self-hosting](../self-hosting.md#shared-limits) |
 | What waits for a person's page connections to read | 32 MiB one connection, 64 MiB all of one person's | [Self-hosting](../self-hosting.md#shared-limits) |
 

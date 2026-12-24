@@ -13,8 +13,8 @@ import (
 // settings, under organization; what the server does itself — making a file,
 // suggesting people — it refuses or leaves out by the same.
 
-// Settings types of these. Google's policies name only the mark's; the
-// others are named as they would be.
+// Settings types of these. The Policy API names only the mark's; the others are
+// named in its way.
 const (
 	fileCreation         = "drive_and_docs.file_creation"
 	sharingSuggestions   = "drive_and_docs.sharing_suggestions"
@@ -23,7 +23,8 @@ const (
 	fileRestoration      = "drive_and_docs.file_restoration"
 )
 
-// personSettings are their settings, as a new Google Workspace has them.
+// personSettings are their settings, each with what holds until an
+// administrator sets it.
 func personSettings() []directory.Setting {
 	return []directory.Setting{
 		{Type: fileCreation, Defaults: directory.Values{"allowCreatingAndUploadingFiles": true, "allowCreatingDocuments": true}},
@@ -92,17 +93,14 @@ func (api *API) audiencesShown(ctx context.Context, audiences []directory.Target
 	return shown, nil
 }
 
-// suggestsPeople says whether the organization has people suggested to a
-// person before they type anyone's name.
-func (api *API) suggestsPeople(ctx context.Context, userID string) (bool, error) {
-	values, err := api.directory.SettingFor(ctx, userID, sharingSuggestions)
-	return values.Flag("enableSharingSuggestions"), err
-}
-
 // mayMakeFiles refuses a person whom the organization doesn't let make or
 // upload files; moving, editing and sharing the ones there are, and making
 // folders and shortcuts, stay theirs.
 func (api *API) mayMakeFiles(ctx context.Context, userID string) error {
+	// An app's files are no person's, whom no unit's settings hold.
+	if isAppAccount(userID) {
+		return nil
+	}
 	values, err := api.directory.SettingFor(ctx, userID, fileCreation)
 	if err != nil {
 		return err

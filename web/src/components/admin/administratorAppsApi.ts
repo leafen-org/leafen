@@ -317,6 +317,11 @@ export function refreshAppCatalog(session: Session, catalogId: string, kind?: Ap
   }, session, kind);
 }
 
+/** Reads every trusted catalog again, has the apps that update themselves do so, and answers the catalogs' apps, of both kinds, as they then are. */
+export function checkAppUpdates(session: Session) {
+  return catalogs(appPlatformOperations.checkUpdates.path, { method: appPlatformOperations.checkUpdates.method }, session);
+}
+
 export function removeAppCatalog(session: Session, catalogId: string, kind?: AppCatalogKind) {
   return catalogs(fill(appPlatformOperations.removeCatalog.path, { catalogId }), {
     method: appPlatformOperations.removeCatalog.method,

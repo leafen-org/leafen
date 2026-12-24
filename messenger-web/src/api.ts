@@ -8,19 +8,41 @@ import { REAUTH_HEADER } from "@leafen/shared-web/reauth";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { readShowingFileNames } from "@leafen/shared-web/fileNames";
 
+import type { AppConnectionsAnswers } from "./appConnectionsWire.generated";
+import type { AppsAnswers } from "./appsWire.generated";
+import type { AssistantAnswers } from "./assistantWire.generated";
 import type { BookmarksAnswers } from "./bookmarksWire.generated";
+import type { CanvasesAnswers } from "./canvasesWire.generated";
 import type { ChatAnswers } from "./chatWire.generated";
+import type { ClientAnswers } from "./clientWire.generated";
+import type { ConnectAnswers } from "./connectWire.generated";
 import type { ConversationsAnswers } from "./conversationsWire.generated";
 import type { DndAnswers } from "./dndWire.generated";
 import type { DraftsAnswers } from "./draftsWire.generated";
 import type { EmojiAnswers } from "./emojiWire.generated";
+import type { ExternalAuthAnswers } from "./externalAuthWire.generated";
+import type { FilesAnswers } from "./filesWire.generated";
+import type { HostingAnswers } from "./hostingWire.generated";
+import type { InteractionsAnswers } from "./interactionsWire.generated";
+import type { InvitesAnswers } from "./invitesWire.generated";
+import type { LinksAnswers } from "./linksWire.generated";
+import type { ListsAnswers } from "./listsWire.generated";
 import type { MessagesAnswers } from "./messagesWire.generated";
 import type { PinsAnswers } from "./pinsWire.generated";
+import type { PrefsAnswers } from "./prefsWire.generated";
 import type { PresenceAnswers } from "./presenceWire.generated";
 import type { ReactionsAnswers } from "./reactionsWire.generated";
+import type { RemindersAnswers } from "./remindersWire.generated";
+import type { SearchAnswers } from "./searchWire.generated";
+import type { SectionsAnswers } from "./sectionsWire.generated";
 import type { StarsAnswers } from "./starsWire.generated";
+import type { StatusesAnswers } from "./statusesWire.generated";
+import type { TabsAnswers } from "./tabsWire.generated";
 import type { TeamAnswers } from "./teamWire.generated";
+import type { TodosAnswers } from "./todosWire.generated";
 import type { UsergroupsAnswers } from "./usergroupsWire.generated";
+import type { UsersAnswers } from "./usersWire.generated";
+import type { WorkflowsAnswers } from "./workflowsWire.generated";
 import { whenPageStays } from "./pageGoing";
 
 export type SlackAnswer = { ok: true; [field: string]: unknown } | { ok: false; error: string; [field: string]: unknown };
@@ -66,7 +88,10 @@ export function onKeptOut(hear: (why: KeptOut) => void) {
 /** What the methods a contract writes answer besides ok, by their names
  * (contracts/messenger-*-wire.json). */
 export type Contracted = ConversationsAnswers & MessagesAnswers & ChatAnswers & PinsAnswers & ReactionsAnswers & StarsAnswers & DndAnswers
-  & PresenceAnswers & UsergroupsAnswers & TeamAnswers & EmojiAnswers & BookmarksAnswers & DraftsAnswers;
+  & PresenceAnswers & UsergroupsAnswers & TeamAnswers & EmojiAnswers & BookmarksAnswers & DraftsAnswers & TodosAnswers & RemindersAnswers
+  & ClientAnswers & LinksAnswers & SearchAnswers & UsersAnswers & PrefsAnswers
+  & SectionsAnswers & StatusesAnswers & InvitesAnswers & FilesAnswers & TabsAnswers & ConnectAnswers & ListsAnswers & CanvasesAnswers
+  & WorkflowsAnswers & AppConnectionsAnswers & AppsAnswers & InteractionsAnswers & AssistantAnswers & HostingAnswers & ExternalAuthAnswers;
 
 /** A contracted method's answer: what it answers when it worked, its
  * refusal when not. */
@@ -88,6 +113,12 @@ export function callMethod(method: string, args: Record<string, string> | FormDa
  * (shared-web/reauthWindow), as what can't be taken back asks for. */
 export function callProven(method: string, args: Record<string, string>, proof: string): Promise<SlackAnswer> {
   return ask(method, args, { [REAUTH_HEADER]: proof });
+}
+
+/** A call made as the page goes: the browser sees it through after, and nobody hears its answer. */
+export function callLeaving(method: string, args: Record<string, string>): void {
+  const init: RequestInit = { method: "POST", keepalive: true, headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(args) };
+  void fetchSignedIn(`/messenger/api/${encodeURIComponent(method)}`, init).catch(() => undefined);
 }
 
 /** Whether a call made here waits for its answer. */
@@ -112,6 +143,13 @@ export function readMessengerAnswer(text: string): unknown {
 }
 const MESSENGER_FILE_NAMES = ["name", "title"] as const;
 
+// Whether anything asked for since the page opened got no answer from the server.
+let unanswered = false;
+
+/** Whether something this page asked for ever went without an answer: what it
+ * would have said is not known. */
+export const everUnanswered = (): boolean => unanswered;
+
 async function ask(method: string, args: Record<string, string> | FormData, headers: Record<string, string> = {}): Promise<SlackAnswer> {
   let response: Response;
   const session = loadSession();
@@ -131,9 +169,13 @@ async function ask(method: string, args: Record<string, string> | FormData, head
     // thrown error a screen doesn't catch. One the browser cut off as the
     // page was left is said only if the page stays after all.
     await whenPageStays();
+    unanswered = true;
     return { ok: false, error: "network" };
   }
-  if (!response.ok) return { ok: false, error: `http_${response.status}` };
+  if (!response.ok) {
+    unanswered = true;
+    return { ok: false, error: `http_${response.status}` };
+  }
   try {
     const answer = readMessengerAnswer(await response.text()) as SlackAnswer;
     // The call came as no one's: the server doesn't read the sign-in kept
@@ -143,6 +185,7 @@ async function ask(method: string, args: Record<string, string> | FormData, head
     return answer;
   } catch {
     await whenPageStays();
+    unanswered = true;
     return { ok: false, error: "network" };
   }
 }
@@ -162,8 +205,8 @@ export function list<T>(answer: SlackAnswer, field: string): T[] | null {
 
 /** Where the next page of a paged answer starts, as its response_metadata
  * names it, "" after the last — whether or not the answer says has_more
- * too: Slack's lists (users.list, conversations.list and the admin lists)
- * never do, and a page left unread shows part of a list as all of it. */
+ * too: the Web API's lists (users.list, conversations.list and the admin lists) never do, and a
+ * page left unread shows part of a list as all of it. */
 export function nextCursor(answer: SlackAnswer): string {
   const meta = answer.ok ? (answer.response_metadata as { next_cursor?: string } | undefined) : undefined;
   return meta?.next_cursor ?? "";
@@ -177,7 +220,7 @@ export function failure(answer: SlackAnswer): string | null {
   return answer.ok ? null : answer.error;
 }
 
-/** The longest text a message may hold, as Slack's. */
+/** The longest text a message may hold. */
 export const MAX_TEXT = 40000;
 
 /** A live connection's address the server gave, at the address this page is

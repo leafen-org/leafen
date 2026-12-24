@@ -50,7 +50,7 @@ func readPagePastViewers(event *core.RequestEvent) error {
 			errorCodePageAnalyticsFailed, err,
 		)
 	}
-	authorization, err := authorizePage(event.App, user.Id, input.PageID, permissionWorkspaceWrite)
+	authorization, err := authorizePageBody(event.App, user.Id, input.PageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
 		return answer()
 	}
@@ -102,7 +102,7 @@ func readPagePastViewers(event *core.RequestEvent) error {
 			continue
 		}
 		// dropped read: a listing only; unread, the viewer isn't listed, never one who can't edit
-		if _, err := authorizePage(event.App, row.UserID, input.PageID, permissionWorkspaceWrite); err != nil {
+		if _, err := authorizePageBody(event.App, row.UserID, input.PageID, permissionWorkspaceWrite); err != nil {
 			continue
 		}
 		viewers = append(viewers, pageAnalyticsRecentViewer{

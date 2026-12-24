@@ -1,0 +1,12 @@
+{
+  "pickCell": "Wähle eine Zelle aus, um ihren Wert zu sehen",
+  "sheetsLeft": "Blätter nach links scrollen",
+  "sheetsRight": "Blätter nach rechts scrollen",
+  "unreadable": "Dieses Blatt kann hier nicht angezeigt werden.",
+  "unreadableWhy": "Die Datei ist beschädigt oder keine Excel-Arbeitsmappe.",
+  "noSlides": "Diese Präsentation enthält keine Folien zum Anzeigen.",
+  "heldChanging": "Dieses Dokument wurde zur Verteilung gespeichert, daher kannst du es nicht bearbeiten.",
+  "heldCopying": "Dieses Dokument wurde zur Verteilung gespeichert, daher kannst du es nicht bearbeiten und nichts daraus kopieren.",
+  "heldPrinting": "Dieses Dokument wurde zur Verteilung gespeichert, daher kannst du es nicht bearbeiten oder drucken.",
+  "heldBoth": "Dieses Dokument wurde zur Verteilung gespeichert, daher kannst du es nicht bearbeiten oder drucken und nichts daraus kopieren."
+}

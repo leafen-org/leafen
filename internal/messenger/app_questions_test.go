@@ -22,7 +22,6 @@ func TestAppQuestion(t *testing.T) {
 	}
 	said := ok(t, call(t, routes, member, "chat.postMessage", map[string]string{"channel": plans, "text": "The plan is late"}), "post")["ts"].(string)
 	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": other, "users": ids[third]}), "invite")
-	ok(t, call(t, routes, admin, "admin.users.setGuest", map[string]string{"user_id": ids[third], "channel_ids": other}), "a guest")
 	ask := func(method, language string, args map[string]string) (account.AppQuestion, error) {
 		form := url.Values{}
 		for name, value := range args {
@@ -47,10 +46,22 @@ func TestAppQuestion(t *testing.T) {
 			t.Errorf("%s: %+v %v", one.method, got, err)
 		}
 	}
-	// What isn't there is answered, and nobody is asked.
-	refusal := account.AppRefusal{}
-	if got, err := ask("chat.delete", "en", map[string]string{"channel": plans, "ts": "1.000001"}); !errors.As(err, &refusal) || refusal.Body.(map[string]any)["error"] != "message_not_found" {
-		t.Errorf("a message that isn't there: %+v %v", got, err)
+	// What isn't there, or couldn't be done whatever they say, is answered,
+	// and nobody is asked.
+	for method, one := range map[string]struct {
+		args map[string]string
+		why  string
+	}{
+		"chat.delete":             {map[string]string{"channel": plans, "ts": "1.000001"}, "message_not_found"},
+		"conversations.invite":    {map[string]string{"channel": other, "users": ids[third]}, "already_in_channel"},
+		"conversations.kick":      {map[string]string{"channel": other, "user": ids[admin]}, "restricted_action"},
+		"conversations.unarchive": {map[string]string{"channel": plans}, "not_archived"},
+		"conversations.rename":    {map[string]string{"channel": plans, "name": "other"}, "name_taken"},
+	} {
+		refusal := account.AppRefusal{}
+		if got, err := ask(method, "en", one.args); !errors.As(err, &refusal) || refusal.Body.(map[string]any)["error"] != one.why {
+			t.Errorf("%s that can't be done: %+v %v", method, got, err)
+		}
 	}
 	// Every method AppRule asks about has its words; one open to apps has
 	// none, as an agent's key is asked about nothing an installed app isn't

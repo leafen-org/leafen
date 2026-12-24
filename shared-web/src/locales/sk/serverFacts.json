@@ -1,0 +1,12 @@
+{
+  "loopbackOnly": "Táto adresa sa otvára iba na tomto počítači: iní ľudia a iné zariadenia ju nemôžu otvoriť.",
+  "loopbackServerOnly": "Táto adresa sa otvára iba na počítači, na ktorom beží Leafen: iní ľudia a iné zariadenia, vrátane tohto zariadenia, ju nemôžu otvoriť.",
+  "homeOnly": "Táto adresa sa otvára iba na zariadeniach v rovnakej sieti (rovnaká kancelária alebo domáca Wi-Fi): ľudia mimo nej ju nemôžu otvoriť.",
+  "unreached": "Odkazy sa vytvárajú s adresou {{address}}, ktorá už nevedie na tento server: kým správca nezmení adresu, s ktorou sa server spúšťa (LEAFEN_PUBLIC_URL), nebudú sa otvárať.",
+  "notOpening": "Odkazy sa vytvárajú s adresou {{address}}, ale pri kontrole zo servera sa na nej Leafen neotvoril. Začnú sa otvárať, keď správca adresu opraví.",
+  "quick": "Toto je dočasná adresa: mení sa zakaždým, keď sa Leafen znova spustí (po aktualizácii alebo reštarte tohto počítača či Dockeru) a keď sa tunel vypne a zapne, a potom prestanú fungovať agenti, telefóny a odkazy, ktoré ju používajú. Ak chcete trvalú adresu, použite vlastnú doménu, vlastný tunel Cloudflare alebo Tailscale v časti Správa servera → Prístup zvonku.",
+  "quickAway": "Toto je dočasná adresa: mení sa zakaždým, keď sa Leafen znova spustí (po aktualizácii alebo reštarte počítača, na ktorom Leafen beží, či Dockeru) a keď sa tunel vypne a zapne, a potom prestanú fungovať agenti, telefóny a odkazy, ktoré ju používajú. Ak chcete trvalú adresu, použite vlastnú doménu, vlastný tunel Cloudflare alebo Tailscale v časti Správa servera → Prístup zvonku.",
+  "turnOn": "Zapnúť prístup zvonku",
+  "fixAddress": "Zmeniť adresu",
+  "keepAddress": "Nastaviť stálu adresu"
+}

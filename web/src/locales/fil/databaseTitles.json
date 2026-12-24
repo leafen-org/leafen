@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Bagong database",
-  "sourcesAnd": " at ",
   "sourcesMore_one": "{{names}} at {{count}} pa",
   "sourcesMore_other": "{{names}} at {{count}} pa",
   "dashboardTitle": "Bagong dashboard"

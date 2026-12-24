@@ -1,13 +1,11 @@
-/* Colours are named once, here, in two sets: the original's, which the
-   drive ships with, light and dark, and is measured in beside the original
-   product, and Leafen's own (the root's data-palette "leafen" picks it),
-   whose dark mode is the original's. Everywhere else a colour
-   is named only by its token: scripts/check-colors.mjs refuses one written
+/* Colours are named once, here, in two sets: the drive's, which it ships with, light and dark, and
+   Leafen's own (the root's data-palette "leafen" picks it), whose dark mode is the drive's.
+   Everywhere else a colour is named only by its token: scripts/check-colors.mjs refuses one written
    outside these blocks, so a set can change without touching a screen. */
 /* palette:start */
 /* A part that is light on any ground: the comments beside a file previewed. */
 :root, :root[data-palette="leafen"], .light-parts {
-  /* The plain pages an address whose item went for good shows, as the original's: black words, a pale blue box, its old link blue. */
+  /* The plain pages an address whose item went for good shows: black words, a pale blue box, its old link blue. */
   --gone-ink: #000000;
   --gone-paper: #f0f6ff;
   --gone-link: #112abb;
@@ -27,6 +25,9 @@
   --signed-ink: #171c2e;
   --sign-band: #a9c9f2;
   --sign-band-ink: #14315a;
+  /* The band that tells how a file's approvals stand. */
+  --approval-band: #a8c7fa;
+  --approval-band-ink: #062e6f;
   --sign-done: #b5dcbc;
   --sign-off: #d7d5d1;
   --sign-go: #7fd497;
@@ -72,7 +73,7 @@
   --shade-8: rgba(0, 0, 0, 0.08);
   --shade-25: rgba(0, 0, 0, 0.25);
   --scrim: rgba(0, 0, 0, 0.32);
-  /* Under a window opened over an editor's page, as Google Docs' is under its own. */
+  /* Under a window opened over an editor's page. */
   --scrim-framed: rgba(0, 0, 0, 0.6);
   --shade-28: rgba(0, 0, 0, 0.28);
   --shade-15: rgba(0, 0, 0, 0.15);
@@ -80,13 +81,13 @@
   --scroll-thumb: rgba(0, 0, 0, 0.28);
   --tip-bg: #303030;
   --tip-text: #f2f2f2;
-  /* A film's player, the same in every theme: its pills dark, its play pill light, as the original's. */
+  /* A film's player, the same in every theme: its pills dark, its play pill light. */
   --player: #1f1f1f;
   --player-ink: #e3e3e3;
   --player-play: #ffffff;
   /* Round a film shown full screen. */
   --player-full: #000000;
-  /* A comment's mark under the film's line while it is open, light blue as the original's. */
+  /* A comment's mark under the film's line while it is open, light blue. */
   --player-mark: #c2e7ff;
   --player-mark-ink: #001d35;
   /* The shared card to copy by hand (shared-web copyText), in the drive's tokens. */
@@ -98,6 +99,7 @@
   --copy-by-hand-hint: var(--muted);
   --avatar: #7d7a75;
   --ok: #188038;
+  --done: #34a853;
   --amber-soft: #ffefc2;
   --amber-ink: #9a6700;
   --peach-soft: #fde3d6;
@@ -136,8 +138,13 @@
   --preview-hover: rgba(255, 255, 255, 0.12);
   --preview-dim: rgba(0, 0, 0, 0.45);
   --preview-mark: #f6e0b5;
-  --preview-words: rgba(255, 212, 0, 0.35);
-  --preview-words-on: rgba(255, 178, 0, 0.6);
+  /* That a file previewed can be opened from outside the organization, beside its name. */
+  --preview-outside: #8f4e06; --preview-outside-ink: #ffe07c;
+  /* Words found in a preview, and the ones shown; a sheet's cells. Its paper is white in either mode. */
+  --preview-words: rgba(109, 213, 140, 0.2);
+  --preview-words-on: rgba(109, 213, 140, 0.5);
+  --preview-cells: rgba(255, 255, 124, 0.65);
+  --preview-cells-on: rgba(255, 175, 32, 0.65);
   --on-color-hover: rgb(255 255 255 / 0.16);
   --on-color-panel: rgb(255 255 255 / 0.92);
   --sheen: rgb(255 255 255 / 0.18);
@@ -149,7 +156,7 @@
   --theme-violet: #7b5cc4;
   --theme-teal: #2f8f94;
   --theme-sunset: #d4643b;
-  /* The activity dashboard's charts, as the original's editors draw them: bars, the thin line, its frame and handles, the scale's lines and its foot. */
+  /* The activity dashboard's charts, as they are drawn: bars, the thin line, its frame and handles, the scale's lines and its foot. */
   --chart-bar: #1b6ef3;
   --chart-line: #1a73e8;
   --chart-frame: #e0e0e0;
@@ -157,7 +164,7 @@
   --chart-handle-fill: #c6dafc;
   --chart-rule: #e8e8e8;
   --chart-axis: #aaaaaa;
-  /* A filled button that is off, as the original's: a faint grey ground and faint ink. */
+  /* A filled button that is off: a faint grey ground and faint ink. */
   --off-fill: rgba(31, 31, 31, 0.12);
   --off-ink: rgba(31, 31, 31, 0.38);
   --menu: var(--panel);
@@ -167,13 +174,12 @@
   --menu-on: var(--accent-soft);
 }
 /* The preview is dark in either mode, its menus and panes with it, and so is a film's captions page (captions/). The dark
-   colours are the original's dark set below, with Leafen's own red and green
-   for what the original's dark set leaves to its light ones. */
-:root[data-theme="dark"], :root[data-palette="leafen"][data-theme="dark"], .preview, .preview ~ .scrim, .captions-dark {
-  /* The way to sign in over a file read with no sign-in, as the original's tonal pill. */
+   colours are the dark set below, with Leafen's own red and green for what that set leaves to its light ones. */
+:root[data-theme="dark"], :root[data-palette="leafen"][data-theme="dark"], .preview, .preview ~ .scrim, .outside-said, .captions-dark {
+  /* The way to sign in over a file read with no sign-in, a tonal pill. */
   --preview-pill: #c2e7ff;
   --preview-pill-ink: #001d35;
-  /* A filled button in the original's tonal blue, and a pair of pictures' one shown: the preview's Share, as the original's. */
+  /* A filled button in a tonal blue, and a pair of pictures' one shown: the preview's Share. */
   --tonal: #004a77;
   --tonal-ink: #c2e7ff;
   --bg: #1b1b1b;
@@ -186,6 +192,8 @@
   --row-line: #444746;
   --fill: #1e1f20;
   --search: #282a2c;
+  /* A card raised over a file previewed: the one that says it is in its owner's trash. */
+  --preview-card: #282a2c;
   --tile: #1e1f20;
   --picked: #004a77;
   --picked-ink: #c2e7ff;
@@ -203,6 +211,7 @@
   --tip-text: #303030;
   --danger: #ef8078;
   --ok: #4fb27a;
+  --done: #4fb27a;
   --on-accent: #062e6f;
   --chart-bar: #a8c7fa;
   --chart-line: #a8c7fa;
@@ -213,21 +222,21 @@
   --chart-axis: #c4c7c5;
   --off-fill: rgba(227, 227, 227, 0.12);
   --off-ink: rgba(227, 227, 227, 0.38);
-  /* A menu over the page, and the New button raised over its ground, as the original's dark set has them. */
+  /* A menu over the page, and the New button raised over its ground, in the dark set. */
   --menu: #1e1f20;
   --raised: #37393b;
-  /* The words of the settings' place shown, as the original's: a lighter blue on the current place's ground. */
+  /* The words of the settings' place shown: a lighter blue on the current place's ground. */
   --tab-on-ink: #7fcfff;
   --menu-on: var(--accent-soft);
 }
 :root:not([data-palette="leafen"]), :root:not([data-palette="leafen"]) .light-parts {
-  /* The plain pages an address whose item went for good shows, as the original's: black words, a pale blue box, its old link blue. */
+  /* The plain pages an address whose item went for good shows: black words, a pale blue box, its old link blue. */
   --gone-ink: #000000;
   --gone-paper: #f0f6ff;
   --gone-link: #112abb;
   --gone-plain-ink: #222222;
   --gone-plain-muted: #777777;
-  /* A folder no one coloured as the original draws it, in its icons' colour, not the API's grey. */
+  /* A folder no one coloured, in the icons' colour, not the API's grey. */
   --kind-folder: #444746;
   --kind-shortcut: #5f6368;
   --kind-word: #2b579a;
@@ -267,7 +276,7 @@
   --shade-8: rgba(0, 0, 0, 0.08);
   --shade-25: rgba(0, 0, 0, 0.25);
   --scrim: rgba(0, 0, 0, 0.32);
-  /* Under a window opened over an editor's page, as Google Docs' is under its own. */
+  /* Under a window opened over an editor's page. */
   --scrim-framed: rgba(0, 0, 0, 0.6);
   --shade-28: rgba(0, 0, 0, 0.28);
   --shade-15: rgba(0, 0, 0, 0.15);
@@ -275,17 +284,18 @@
   --scroll-thumb: rgba(0, 0, 0, 0.28);
   --tip-bg: #303030;
   --tip-text: #f2f2f2;
-  /* A film's player, the same in every theme: its pills dark, its play pill light, as the original's. */
+  /* A film's player, the same in every theme: its pills dark, its play pill light. */
   --player: #1f1f1f;
   --player-ink: #e3e3e3;
   --player-play: #ffffff;
   /* Round a film shown full screen. */
   --player-full: #000000;
-  /* A comment's mark under the film's line while it is open, light blue as the original's. */
+  /* A comment's mark under the film's line while it is open, light blue. */
   --player-mark: #c2e7ff;
   --player-mark-ink: #001d35;
   --avatar: #5c6bc0;
   --ok: #188038;
+  --done: #34a853;
   --amber-soft: #ffefc2;
   --amber-ink: #9a6700;
   --peach-soft: #fde3d6;
@@ -326,8 +336,13 @@
   --preview-hover: rgba(255, 255, 255, 0.12);
   --preview-dim: rgba(0, 0, 0, 0.45);
   --preview-mark: #f6e0b5;
-  --preview-words: rgba(255, 212, 0, 0.35);
-  --preview-words-on: rgba(255, 178, 0, 0.6);
+  /* That a file previewed can be opened from outside the organization, beside its name. */
+  --preview-outside: #8f4e06; --preview-outside-ink: #ffe07c;
+  /* Words found in a preview, and the ones shown; a sheet's cells. Its paper is white in either mode. */
+  --preview-words: rgba(109, 213, 140, 0.2);
+  --preview-words-on: rgba(109, 213, 140, 0.5);
+  --preview-cells: rgba(255, 255, 124, 0.65);
+  --preview-cells-on: rgba(255, 175, 32, 0.65);
   --on-color-hover: rgb(255 255 255 / 0.16);
   --on-color-panel: rgb(255 255 255 / 0.92);
   --sheen: rgb(255 255 255 / 0.18);
@@ -346,7 +361,7 @@
   --menu-on: #dde3ea;
 }
 :root:not([data-palette="leafen"])[data-theme="dark"], :root:not([data-palette="leafen"]) .preview, :root:not([data-palette="leafen"]) .preview ~ .scrim,
-:root:not([data-palette="leafen"]) .captions-dark {
+:root:not([data-palette="leafen"]) .outside-said, :root:not([data-palette="leafen"]) .captions-dark {
   --kind-folder: #c4c7c5;
   --bg: #1b1b1b;
   --panel: #131314;
@@ -361,7 +376,7 @@
   --tile: #1e1f20;
   --picked: #004a77;
   --picked-ink: #c2e7ff;
-  /* A picked line among others — a filter menu's, a folder chosen to move to —, as the original's dark set fills it. */
+  /* A picked line among others — a filter menu's, a folder chosen to move to —, filled in the dark set. */
   --selected: #0842a0;
   --accent: #a8c7fa;
   --accent-soft: #0842a0;
@@ -381,13 +396,14 @@
   --alert-ink: #fdd663;
   --danger: #ef8078;
   --ok: #4fb27a;
+  --done: #4fb27a;
   --menu: #1e1f20;
   --raised: #37393b;
   --tab-on-ink: #7fcfff;
   --menu-on: #333537;
 }
-/* The sharing windows in the original's dark set, over the list and the preview alike: a shade under its panels, their
-   fields with them. */
+/* The sharing windows in the dark set, over the list and the preview alike: a shade under its panels, their fields
+   with them. */
 :root:not([data-palette="leafen"])[data-theme="dark"] .share-window {
   --panel: #0e0e0e;
 }

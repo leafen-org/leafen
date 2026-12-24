@@ -1,8 +1,8 @@
 {
-  "selfName": "{{name}} (Вы)",
+  "selfName": "{{name}} (вы)",
   "restricted": "Ограничено",
   "localTime": "{{time}} (местное время)",
-  "email": "Электронная почта",
+  "email": "Эл. почта",
   "people": "Люди",
   "linkCopyFailed": "Не удалось скопировать ссылку",
   "unavailable": "В этом рабочем пространстве не отображается каталог пользователей",
@@ -12,15 +12,14 @@
   "directoryView": "Каталог",
   "cardView": "Карточки",
   "name": "Имя",
-  "emailProperty": "Электронная почта",
+  "emailProperty": "Эл. почта",
   "about": "О себе",
   "membershipType": "Тип членства",
-  "personProperty": "Человек",
-  "selfMark": "(Вы)",
+  "selfMark": "(вы)",
   "deactivatedStatus": "Деактивирован",
   "empty": "Пусто",
   "collaborators": "Главные соавторы",
-  "noCollaborators": "Пока нет соавторов!",
+  "noCollaborators": "Пока нет соавторов",
   "teamspaces": "Командные пространства",
   "noTeamspaces": "Нет",
   "aboutFailed": "Не удалось сохранить",
@@ -33,7 +32,7 @@
   "commented": "Прокомментировано",
   "createdEditedAndCommented": "Создано, изменено и прокомментировано",
   "noActivity": "Нет активности за последние 30 дней",
-  "pagesOf": "Страницы {{name}}",
+  "pagesOf": "Страницы: {{name}}",
   "searchPages": "Поиск страниц",
   "noPagesFound": "Нет результатов",
   "noPages": "Страницы, которые создаст {{name}}, появятся здесь.",
@@ -52,14 +51,14 @@
   "membership": {
     "owner": "Владелец рабочего пространства",
     "member": "Участник",
-    "restricted": "Ограниченный участник",
+    "restricted": "Участник с ограничениями",
     "guest": "Гость",
     "deactivated": "Деактивирован"
   },
   "memberStatus": {
     "owner": "Владелец рабочего пространства",
     "member": "Участник",
-    "restricted": "Ограниченный участник",
+    "restricted": "Участник с ограничениями",
     "guest": "Гость"
   }
 }

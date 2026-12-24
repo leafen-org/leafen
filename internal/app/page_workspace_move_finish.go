@@ -27,12 +27,19 @@ func finishPageWorkspaceMove(app core.App, move storedPageWorkspaceMove) error {
 		"actorId": move.ActorID, "now": now.UnixMilli(),
 	}
 	pages := pageWorkspaceMoveInBundle(pageWorkspaceMoveItemPage)
+	rules, err := readPageWorkspaceMoveRules(app, move)
+	if err != nil {
+		return err
+	}
+	if err := rules.keep(app, move); err != nil {
+		return err
+	}
 	// Counted before they go.
 	for _, count := range []struct {
 		into  *int
 		query string
 	}{
-		{&cut.Shares, `SELECT COUNT(*) FROM {{leafen_page_permissions}} WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] IN ` + pages},
+		{&cut.Shares, `SELECT COUNT(*) FROM {{leafen_page_permissions}} WHERE [[workspace_id]] = {:workspaceId} AND [[rule_id]] = '' AND [[page_id]] IN ` + pages},
 		{&cut.PublicLinks, `SELECT
 			(SELECT COUNT(*) FROM {{leafen_public_share_links}} WHERE [[root_page_id]] IN ` + pages + `)
 			+ (SELECT COUNT(DISTINCT [[share_link_id]]) FROM {{leafen_public_share_graph_memberships}}
@@ -81,6 +88,12 @@ func finishPageWorkspaceMove(app core.App, move storedPageWorkspaceMove) error {
 		return err
 	}
 	if err := placePageWorkspaceMoveRoot(app, move); err != nil {
+		return err
+	}
+	if err := rules.give(app, move); err != nil {
+		return err
+	}
+	if err := endLineCommentsWithPage(app, move.RootPageID); err != nil {
 		return err
 	}
 	// The people its person values name who aren't the new workspace's keep

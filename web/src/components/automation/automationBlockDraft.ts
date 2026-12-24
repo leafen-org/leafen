@@ -10,7 +10,9 @@ export function createAutomationBlockDraft(blocks: readonly ButtonTemplateBlock[
   const document = new Y.Doc(), rootId = newId();
   const graph: ContentGraph = { ...emptyContentGraph, blocks: [{ id: rootId, parentId: null, afterId: null, position: "root", type: "template", content: { buttonDraft: true } }] };
   function add(items: readonly ButtonTemplateBlock[], parentId: string) {
-    items.forEach((item, index) => {
+    items.forEach((written, index) => {
+      // A block written with no type is a line of text.
+      const item = written.type ? written : { ...written, type: "paragraph" as const };
       const id = freshIds ? newId() : item.id ?? newId();
       const content = { ...item.content };
       if (textTypes.has(item.type)) writeRichTextToYText(document.getText(`block:${id}`),

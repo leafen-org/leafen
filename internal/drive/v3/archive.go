@@ -18,15 +18,15 @@ import (
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/servedfiles"
+	"leafen.org/leafen/internal/zipentry"
 )
 
-// A folder, or several items, as one zip to download, as Google's: each
-// folder with what is in it at any depth, out of the trash, that the person
-// may see and take the content of. A browser asks for it first
-// (files/archive, Leafen's) and is given an address to download from for ten
-// minutes, so the archive goes straight to the person's disk as it is made,
-// no copy of it kept on the server; what the person may take is asked again
-// as it is made.
+// A folder, or several items, as one zip to download: each folder with what is
+// in it at any depth, out of the trash, that the person may see and take the
+// content of. A browser asks for it first (files/archive, Leafen's) and is
+// given an address to download from for ten minutes, so the archive goes
+// straight to the person's disk as it is made, no copy of it kept on the
+// server; what the person may take is asked again as it is made.
 
 // ArchivePath is where archives are downloaded from, under the drive's own path.
 const ArchivePath = "/drive/archive/"
@@ -50,6 +50,8 @@ type archiveAsked struct {
 	by    account.Identity
 	ids   []string
 	until time.Time
+	// apps says the request that asked for it shows apps' files (place.go).
+	apps bool
 }
 
 // keep keeps an archive asked for until it lapses, letting go of those that
@@ -117,12 +119,12 @@ func (api *API) prepareArchive(response http.ResponseWriter, request *http.Reque
 	}
 	bytes := make([]byte, 24)
 	if _, err := rand.Read(bytes); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	key, now := base64.RawURLEncoding.EncodeToString(bytes), time.Now()
 	api.archives.mutex.Lock()
-	api.archives.keep(key, archiveAsked{person.UserID, person.Identity, wanted.FileIDs, now.Add(archiveLife)}, now)
+	api.archives.keep(key, archiveAsked{person.UserID, person.Identity, wanted.FileIDs, now.Add(archiveLife), person.apps != nil}, now)
 	api.archives.mutex.Unlock()
 	writeJSON(response, http.StatusOK, written(archiveWire{DownloadURL: ArchivePath + key, Files: files, LeftOut: kept,
 		ExpiresTime: now.Add(archiveLife).UTC().Format(timeLayout)}))
@@ -142,6 +144,9 @@ func (api *API) archiveByKey(response http.ResponseWriter, request *http.Request
 	if !ok {
 		return
 	}
+	if asked.apps {
+		person.apps = &appDoor{}
+	}
 	entries, _, err := api.archiveEntries(ctx, person, asked.ids)
 	if err != nil {
 		writeFailure(response, err)
@@ -154,7 +159,8 @@ func (api *API) archiveByKey(response http.ResponseWriter, request *http.Request
 			api.keepUp()
 		}
 	}
-	// One folder's is named for it, any other pick's as Google names one.
+	// One folder's is named for it, any other pick's for the drive it came
+	// from.
 	name := "drive-download"
 	if len(asked.ids) == 1 && len(entries) > 0 {
 		name = safeName(entries[0].name)
@@ -331,11 +337,16 @@ func zipPaths(entries []*zipEntry) map[string]string {
 // the download off, so it ends as a failed download rather than an archive
 // that seems whole.
 func (api *API) zipOut(ctx context.Context, response http.ResponseWriter, entries []*zipEntry, fileName, top, missedName string) {
+	api.zipOutAt(ctx, response, entries, zipPaths(entries), fileName, top, missedName)
+}
+
+// zipOutAt is zipOut with the entries' paths given, as each part of an export
+// takes them from the whole export.
+func (api *API) zipOutAt(ctx context.Context, response http.ResponseWriter, entries []*zipEntry, paths map[string]string, fileName, top, missedName string) {
 	response.Header().Set("Content-Type", "application/zip")
 	response.Header().Set("Content-Disposition", servedfiles.Disposition("attachment", fileName))
 	response.Header().Set("X-Content-Type-Options", "nosniff")
 	response.Header().Set("Cache-Control", "private, no-store")
-	paths := zipPaths(entries)
 	archive := zip.NewWriter(response)
 	var missed []string
 	for _, entry := range entries {
@@ -345,7 +356,9 @@ func (api *API) zipOut(ctx context.Context, response http.ResponseWriter, entrie
 		name := top + paths[entry.id]
 		modified, _ := time.Parse(timeLayout, entry.modified)
 		if entry.mimeType == FolderType {
-			if _, err := archive.CreateHeader(&zip.FileHeader{Name: name + "/", Modified: modified}); err != nil {
+			folder := zipentry.Folder(name + "/")
+			folder.Modified = modified
+			if _, err := archive.CreateHeader(folder); err != nil {
 				return
 			}
 			continue
@@ -361,7 +374,9 @@ func (api *API) zipOut(ctx context.Context, response http.ResponseWriter, entrie
 				continue
 			}
 		}
-		writer, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: zipMethod(entry.mimeType), Modified: modified})
+		header := zipentry.File(name, zipMethod(entry.mimeType))
+		header.Modified = modified
+		writer, err := archive.CreateHeader(header)
 		if err != nil {
 			if reader != nil {
 				reader.Close()
@@ -387,7 +402,7 @@ func (api *API) zipOut(ctx context.Context, response http.ResponseWriter, entrie
 		}
 	}
 	if len(missed) > 0 {
-		writer, err := archive.Create(top + missedName)
+		writer, err := zipentry.Create(archive, top+missedName)
 		if err != nil {
 			return
 		}

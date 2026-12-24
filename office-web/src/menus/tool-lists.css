@@ -1,0 +1,16 @@
+/* The toolbar's lists (ToolBar.tsx): the value in force lit — the zoom, the style or font the text is at —, and the
+   list of styles drawn as the document's styles, each line 72 high (its look on a line of 59 between 6 and 6, and a
+   rule of 1 under it), its words 38 from the list's edge, the list as wide as the widest, Options 32 high under
+   them. */
+.menu-lines > button.lit { background: var(--lit); }
+.menu-lines.previewed { width: max-content; min-width: 0; padding: 0 0 6px; }
+.menu-lines.previewed > button { gap: 10px; padding-block: 6px; padding-inline: 12px 15px; }
+/* Its ▸ 29 past the widest words, 10 wide and 15 from the edge. */
+.menu-lines.previewed .menu-under { flex: none; width: 10px; margin-inline-start: 19px; text-align: center; }
+.menu-lines.previewed > button:not(:last-child) { min-height: 72px; border-block-end: 1px solid var(--rule); }
+.menu-lines.previewed > button:not(:last-child) > .menu-label { line-height: 59px; white-space: pre; }
+/* The zoom's list is as wide as its sizes, 16 either side of them, its rule set in as far as they are nearly. */
+.menu-lines.fitted:not(.beside) { min-width: 0; padding-block: 7px; }
+.menu-lines.fitted:not(.beside) > button { padding-block: 6px; padding-inline: 16px; }
+.menu-lines.fitted:not(.beside) > button > .menu-check { display: none; }
+.menu-lines.fitted:not(.beside) > .menu-line { margin-inline: 14px 1px; }

@@ -1,6 +1,6 @@
 /* Sharing a canvas or a list (GivenShare.tsx). Colors only by the palette's
    names (palettes.css). */
-/* Sharing one: 520 wide, as high as Slack's however little it holds. */
+/* Sharing one: 520 wide, and as high however little it holds. */
 .m-canvas-share {
   display: flex;
   flex-direction: column;
@@ -80,7 +80,11 @@
   justify-content: flex-start;
   gap: 10px;
 }
-.m-canvas-share-found > button[aria-selected="true"] {
+/* One is lit at a time: where the pointer rests isn't chosen until it moves. */
+.m-menu.m-canvas-share-found > button:not([aria-selected="true"]) {
+  background: none;
+}
+.m-menu.m-canvas-share-found > button[aria-selected="true"] {
   background: var(--m-hover);
 }
 .m-canvas-share-list {
@@ -104,6 +108,28 @@
   color: var(--m-text-bright);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.m-canvas-share-channel {
+  flex: 1;
+  display: grid;
+  min-inline-size: 0;
+}
+.m-canvas-share-channel > strong {
+  overflow: hidden;
+  color: var(--m-text-bright);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-canvas-share-channel > strong > svg {
+  margin-inline-end: 2px;
+  vertical-align: -2px;
+}
+.m-canvas-share-channel > small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-canvas-share-found .m-suggest-enter {
+  margin-inline-start: auto;
 }
 .m-canvas-share-list > li > small {
   color: var(--m-text-dim);
@@ -187,6 +213,6 @@
 }
 .m-canvas-share-foot > .m-green {
   min-inline-size: 80px;
-  block-size: 36px;
+  min-block-size: 36px;
   border-radius: 8px;
 }

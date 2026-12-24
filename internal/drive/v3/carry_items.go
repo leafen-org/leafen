@@ -259,7 +259,11 @@ func (taking *carrying) merge(ctx context.Context, q querier, item handover.Item
 	}
 	// What the drive changed of it stays: its name, its folder — one given
 	// away or moved to another drive, too — and its bytes.
-	renamed, moved := here.Name != held.name, here.Parent.String != held.parentID || !manages(here, role)
+	manages, err := taking.api.rolesOf(q, actor).manages(ctx, here, role)
+	if err != nil {
+		return false, false, err
+	}
+	renamed, moved := here.Name != held.name, here.Parent.String != held.parentID || !manages
 	locked, _ := here.locked()
 	edited := !item.Folder && here.HeadRevision.String != held.revision
 	changed := carriedTime(item.Changed, Now())

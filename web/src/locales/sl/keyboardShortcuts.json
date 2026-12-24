@@ -1,6 +1,6 @@
 {
   "title": "Bližnjice na tipkovnici",
-  "closeBackdrop": "Zaprite bližnjice na tipkovnici",
+  "closeBackdrop": "Zapri bližnjice na tipkovnici",
   "searchLabel": "Iskanje bližnjic na tipkovnici",
   "categoriesLabel": "Kategorije bližnjic",
   "keysFor": "Tipke za {{action}}",
@@ -15,7 +15,7 @@
     "editMove": "Uredi in premakni",
     "markdown": "Markdown",
     "commands": "Ukazi",
-    "slash": "Poševni ukazi"
+    "slash": "Poševnični ukazi"
   },
   "sections": {
     "popular": "Popularno",
@@ -23,7 +23,7 @@
     "editMove": "Uredi in premakni",
     "markdown": "Slog Markdown",
     "commands": "Ukazi",
-    "slash": "Poševni ukazi"
+    "slash": "Poševnični ukazi"
   },
   "groups": {
     "at": "Ukazi @",
@@ -36,16 +36,16 @@
   },
   "rows": {
     "popular": {
-      "findInPage": "Najdi na trenutni strani",
+      "findInPage": "Poišči na trenutni strani",
       "quickFind": "Iskanje ali vrnitev na nedavno ogledano stran",
       "addLink": "Dodaj povezavo k izbranemu besedilu",
       "copyPageLink": "Kopiraj URL strani",
-      "navigateBack": "Pojdi na prejšnjo stran",
-      "navigateForward": "Pojdi na naslednjo stran",
+      "navigateBack": "Pojdi eno stran nazaj",
+      "navigateForward": "Pojdi eno stran naprej",
       "peekAbove": "Poglej vsebino zgoraj",
       "peekBelow": "Poglej vsebino spodaj",
-      "toggleTheme": "Preklopi temni način",
-      "toggleHighContrast": "Preklopi način visokega kontrasta"
+      "toggleTheme": "Vklopi/izklopi temni način",
+      "toggleHighContrast": "Vklopi/izklopi način visokega kontrasta"
     },
     "createStyle": {
       "insertLine": "Vstavi vrstico besedila",
@@ -56,7 +56,7 @@
       "underline": "Podčrtaj izbrano besedilo",
       "strikethrough": "Prečrtaj izbrano besedilo",
       "addLink": "Dodaj povezavo k izbranemu besedilu",
-      "inlineCode": "Ustvari vrstično kodo",
+      "inlineCode": "Ustvari kodo v vrstici",
       "clearFormatting": "Počisti oblikovanje izbranega besedila",
       "indent": "Povečaj zamik vsebine",
       "unindent": "Zmanjšaj zamik vsebine",
@@ -81,21 +81,21 @@
       "editBlock": "Uredi/spremeni izbrane bloke",
       "moveBlockUp": "Premakni izbrani blok gor",
       "moveBlockDown": "Premakni izbrani blok dol",
-      "toggleAllToggles": "Razširi/zapri vse preklope",
+      "toggleAllToggles": "Razširi/zapri vse zložljive bloke",
       "highlight": "Poudari izbrano besedilo"
     },
     "markdown": {
       "bold": "Krepko besedilo (obdano z **)",
       "italic": "Ležeče besedilo (obdano z *)",
-      "code": "Vgrajena koda (obdana z `)",
+      "code": "Koda v vrstici (obdana z `)",
       "strikethrough": "Prečrtano besedilo (obdano z ~)",
       "heading1": "Ustvari naslov H1",
       "heading2": "Ustvari naslov H2",
       "heading3": "Ustvari naslov H3",
-      "bulleted": "Ustvari alinejni seznam",
+      "bulleted": "Ustvari seznam z alinejami",
       "numbered": "Ustvari oštevilčen seznam",
       "todo": "Ustvari potrditveno polje opravila",
-      "toggle": "Ustvari preklopni seznam",
+      "toggle": "Ustvari zložljivi seznam",
       "quote": "Ustvari blok citata"
     },
     "commands": {
@@ -110,10 +110,10 @@
     "slash": {
       "text": "Ustvari besedilni blok",
       "page": "Ustvari novo stran",
-      "bulleted": "Ustvari alinejni seznam",
+      "bulleted": "Ustvari seznam z alinejami",
       "numbered": "Ustvari oštevilčen seznam",
       "todo": "Ustvari seznam opravil",
-      "toggle": "Ustvari preklopni seznam",
+      "toggle": "Ustvari zložljivi seznam",
       "divider": "Ustvari ločnico",
       "quote": "Ustvari blok citata",
       "heading1": "Ustvari naslov H1",
@@ -124,20 +124,20 @@
       "date": "Dodaj datum ali opomnik",
       "equation": "Dodaj enačbo TeX",
       "emoji": "Odpri izbirnik emojijev",
-      "image": "Naloži ali vstavi sliko",
-      "pdf": "Vstavi PDF",
+      "image": "Naloži ali vdelaj sliko",
+      "pdf": "Vdelaj PDF",
       "bookmark": "Ustvari spletni zaznamek",
-      "video": "Naloži ali vstavi videoposnetek",
-      "audio": "Naloži ali vstavi zvok",
+      "video": "Naloži ali vdelaj videoposnetek",
+      "audio": "Naloži ali vdelaj zvok",
       "code": "Ustvari blok kode",
       "file": "Naloži datoteko",
-      "embed": "Dodaj vstavek",
+      "embed": "Dodaj vdelavo",
       "duplicate": "Podvoji trenutni blok",
       "moveTo": "Premakni blok na drugo stran",
       "delete": "Izbriši trenutni blok",
       "toc": "Ustvari kazalo vsebine",
       "button": "Ustvari gumb predloge",
-      "breadcrumb": "Vstavi meni drobne poti",
+      "breadcrumb": "Vstavi meni z drobtinicami",
       "math": "Dodaj matematično enačbo"
     }
   },
@@ -145,7 +145,7 @@
     "toggleTheme": "tema svetlo temno videz"
   },
   "actions": {
-    "openKeyboardShortcuts": "Odpri tipkovnične bližnjice",
+    "openKeyboardShortcuts": "Odpri bližnjice na tipkovnici",
     "newPage": "Nova stran",
     "quickFind": "Iskanje ali vrnitev na nedavno ogledano stran",
     "findInPage": "Poišči na trenutni strani",
@@ -153,12 +153,12 @@
     "sharePage": "Odpri meni za deljenje",
     "navigateBack": "Pojdi eno stran nazaj",
     "navigateForward": "Pojdi eno stran naprej",
-    "toggleTheme": "Preklopi temni način",
+    "toggleTheme": "Vklopi/izklopi temni način",
     "openParentPage": "Odpri nadrejeno stran",
     "movePage": "Premakni trenutno stran",
     "renamePage": "Preimenuj trenutno stran",
-    "toggleSidebar": "Preklopi stransko vrstico",
-    "openInbox": "Odpri nabiralnik",
+    "toggleSidebar": "Prikaži/skrij stransko vrstico",
+    "openInbox": "Odpri Prejeto",
     "closeSidePanel": "Zapri ploščo",
     "previousPeekPage": "Prejšnja stran",
     "nextPeekPage": "Naslednja stran",
@@ -166,7 +166,7 @@
     "italic": "Ležeče",
     "underline": "Podčrtano",
     "strikethrough": "Prečrtano",
-    "inlineCode": "Vrstična koda",
+    "inlineCode": "Koda v vrstici",
     "addLink": "Dodaj povezavo",
     "addComment": "Dodaj komentar",
     "moveBlock": "Premakni blok na drugo stran",
@@ -178,7 +178,7 @@
     "moveBlockDown": "Premakni izbrani blok dol",
     "blockColor": "Uporabi zadnjo barvo",
     "openBlockMenu": "Odpri dejanja bloka",
-    "toggleAllToggles": "Razširi/zapri vse preklope",
+    "toggleAllToggles": "Razširi/zapri vse zložljive bloke",
     "suggestEdits": "Predlagaj spremembe",
     "inlineEquation": "Enačba v vrstici",
     "clearFormatting": "Počisti oblikovanje",
@@ -189,7 +189,7 @@
     "fullScreen": "Celoten zaslon",
     "unsyncAllSynced": "Prekini vse sinhronizacije",
     "turnInto": "Pretvori blok v drugo vrsto",
-    "toggleHighContrast": "Preklop načina visokega kontrasta",
-    "switchWorkspace": "Preklop med delovnimi prostori"
+    "toggleHighContrast": "Vklopi/izklopi način visokega kontrasta",
+    "switchWorkspace": "Preklopi med delovnimi prostori"
   }
 }

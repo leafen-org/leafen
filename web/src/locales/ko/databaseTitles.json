@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "새 데이터베이스",
-  "sourcesAnd": " 및 ",
   "sourcesMore_other": "{{names}} 외 {{count}}개",
   "dashboardTitle": "새 대시보드"
 }

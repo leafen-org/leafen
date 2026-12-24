@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // A batch of several files or a ZIP leaves a page saying what became of each
@@ -33,7 +35,7 @@ var workspaceImportBatchLogText = map[string]map[string]string{
 		"filesMissing": "가져오지 못한 파일 %d개 — 페이지에 그 자리를 비워 두었으니 다시 추가하세요:",
 	},
 	accountLanguageEn: {
-		"title": "Import Log - %s", "zipTitle": "Zip Import - %s - %s", "summary": "%[2]d of %[1]d files imported successfully.", "failedSummary": " %d file(s) failed.",
+		"title": "Import Log - %s", "zipTitle": "Zip Import - %s - %s", "summary": "%[2]d of %[1]d files imported successfully.", "failedSummary": " %d files failed.",
 		"file": "File name", "status": "Status", "page": "Imported page", "message": "Message",
 		"imported": "Success", "failed": "Failure", "skipped": "Skipped", "cancelled": "Cancelled", "importedMessage": "Imported successfully",
 		"zipPages": "%d pages were imported successfully.", "zipPagesAttachments": "%d pages and %d attachments were imported successfully.",
@@ -122,14 +124,14 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 	if language == accountLanguageKo {
 		date = fmt.Sprintf("%d년 %d월 %d일", now.Year(), int(now.Month()), now.Day())
 	}
-	title := fmt.Sprintf(text["title"], date)
+	title := countwords.Sprintf(text["title"], date)
 	if zipName != "" {
 		// Notion's ZIP log shortens the month its several files' log spells
 		// out ("Zip Import - 〈zip〉 - Nov 12, 2026", seen 2026-11-12).
 		if language != accountLanguageKo {
 			date = now.Format("Jan 2, 2006")
 		}
-		title = fmt.Sprintf(text["zipTitle"], zipName, date)
+		title = countwords.Sprintf(text["zipTitle"], zipName, date)
 	}
 	var zipLog workspaceImportZipLog
 	var body strings.Builder
@@ -191,9 +193,9 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 func (r *durableJobRunner) writeWorkspaceImportBatchFileTable(
 	body *strings.Builder, text map[string]string, language string, items []workspaceImportBatchLogItem, files, imported, failed int,
 ) {
-	summary := fmt.Sprintf(text["summary"], files, imported)
+	summary := countwords.Sprintf(text["summary"], files, imported)
 	if failed > 0 {
-		summary += fmt.Sprintf(text["failedSummary"], failed)
+		summary += countwords.Sprintf(text["failedSummary"], failed)
 	}
 	body.WriteString("<callout>\n\t" + summary + "\n" + workspaceImportMissingFilesList(text, workspaceImportMissingFiles(items)) + "</callout>\n")
 	row := func(cells ...string) {

@@ -15,16 +15,16 @@
     "phone": "טלפון",
     "formula": "נוסחה",
     "relation": "קשר",
-    "rollup": "רול-אפ",
-    "created_time": "נוצר בשעה",
+    "rollup": "צבירה",
+    "created_time": "זמן יצירה",
     "created_by": "נוצר על ידי",
-    "last_edited_time": "נערך לאחרונה בשעה",
+    "last_edited_time": "זמן עריכה אחרונה",
     "last_edited_by": "נערך לאחרונה על ידי",
     "unique_id": "מזהה",
     "button": "לחצן",
     "location": "מיקום",
     "verification": "אימות",
-    "last_visited_time": "נצפה לאחרונה בשעה",
+    "last_visited_time": "זמן ביקור אחרון",
     "place": "מקום"
   }
 }

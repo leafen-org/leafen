@@ -65,6 +65,11 @@ type pageAuthorization struct {
 	// its rows, their values and pages, not its views, properties or name
 	// (database_share_access.go).
 	ContentOnly bool
+	// HeldBy is the held way back that leaves the page open to read alone,
+	// AccessRole then no wider than to view; roleApart is the person's role
+	// apart from it (undo_hold_reading.go).
+	HeldBy    string
+	roleApart pageAccessRole
 }
 
 type storedPermissionRole struct {
@@ -363,7 +368,7 @@ func authorizePageSet(
 			return workspaceAuthorization{}, permissionDenied()
 		}
 	}
-	fenced, err = blockMoveSetFenceActive(app, pageIDs)
+	fenced, err = blockMoveHoldsClose(app, pageIDs, requirement)
 	if err != nil {
 		return workspaceAuthorization{}, err
 	}

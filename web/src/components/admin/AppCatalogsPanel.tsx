@@ -10,6 +10,7 @@ import { addAppCatalog, type AppCatalogKind, refreshAppCatalog, removeAppCatalog
 import { AppRowMenu } from "./AppRowMenu";
 import styles from "./AdministratorApps.module.css";
 import browseStyles from "./AppBrowsePanel.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The catalogs the server trusts, for its administrator, from the app
@@ -120,7 +121,7 @@ function AppCatalogsPanel({ session, kind, browse, busy, run }: {
       {browse.catalogs.length ? browse.catalogs.map((catalog) => (
         <div key={catalog.id} className={`${styles.jobRow} ${styles.guestLink}`} data-app-catalog={catalog.id}>
           <span className={styles.secretName}>
-            <strong>{catalog.name} <span className={browseStyles.browseKind}>{t(`apps.catalogs.kind.${catalog.kind}`)}</span></strong>
+            <strong><span {...ownWords()}>{catalog.name}</span> <span className={browseStyles.browseKind}>{t(`apps.catalogs.kind.${catalog.kind}`)}</span></strong>
             <span>{[t(`apps.catalogs.source.${catalog.source}`), catalog.url, t("apps.catalogs.key", { fingerprint: catalog.keyFingerprint }),
               t("apps.catalogs.apps", { count: catalog.appCount }),
               catalog.fetchedAt ? t("apps.catalogs.read", { date: displayDateTime(catalog.fetchedAt) }) : ""]

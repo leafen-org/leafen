@@ -7,7 +7,7 @@ import (
 	"leafen.org/leafen/internal/messenger/realtime"
 )
 
-// A dialog, Slack's older window: opened by a command's trigger on the
+// A dialog, the Web API's older window: opened by a command's trigger on the
 // screen that ran it, refused when it is not one; submitted, the app hears
 // dialog_submission and its errors keep the window; cancelled, it hears
 // dialog_cancellation as it asked.

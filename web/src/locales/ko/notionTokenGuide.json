@@ -11,15 +11,19 @@
     },
     {
       "title": "이름을 넣고 연결 생성",
-      "caption": "“연결 이름”에 리펜처럼 이름을 넣고, “인증 방법”은 “API 토큰” 그대로 두고 “연결 생성하기”를 누릅니다."
+      "caption": "“연결 이름”에 리펜처럼 이름을 넣고, “인증 방법”은 “API 토큰”, “토큰 만료”는 “만료일 없음” 그대로 두고 “연결 생성하기”를 누릅니다."
     },
     {
       "title": "옮길 페이지 선택",
       "caption": "만든 연결의 “콘텐츠 사용 권한”에서 “편집 권한”을 누르고, 묶음(팀스페이스·개인 페이지 등)을 펼쳐 옮길 맨 위 페이지를 체크한 뒤 “저장하기”를 누릅니다."
     },
     {
+      "title": "읽을 것 선택",
+      "caption": "“구성” 아래쪽 “기능”에서 “콘텐츠 읽기”와 “댓글 읽기”가 체크되고 “이메일 주소를 포함한 사용자 정보 읽기”가 선택되어 있는지 봅니다."
+    },
+    {
       "title": "API 토큰 복사",
-      "caption": "“구성”에서 “콘텐츠 읽기”가 체크되어 있는지 보고, “API 토큰” 옆 복사하기 단추로 토큰(ntn_…)을 복사합니다."
+      "caption": "“구성” 맨 위의 “API 토큰” 옆 복사하기 단추로 토큰(ntn_…)을 복사합니다."
     },
     {
       "title": "리펜에 토큰 넣기",
@@ -44,11 +48,12 @@
       "개인 액세스 토큰",
       "MCP 토큰"
     ],
-    "navNew": "신규",
+    "workersBadge": "베타",
     "newConnection": "신규 연결",
-    "columns": [
+    "oauthNote": "OAuth 연결은 그 연결을 만든 워크스페이스에서만 보입니다",
+    "oauthNoteMore": "보이지 않으면 사이드바에서 그 워크스페이스로 바꿔 보세요.",
+    "listColumns": [
       "연결",
-      "설치 가능 워크스페이스:",
       "인증 유형",
       "소유자",
       "생성 시점"
@@ -58,19 +63,24 @@
     "modalLead": "연결이 있으면 앱·에이전트·워크플로가 Notion에 인증할 수 있습니다. 워크스페이스 하나 또는 여러 개를 범위로 정합니다.",
     "nameLabel": "연결 이름",
     "integrationName": "리펜",
+    "devWorkspace": "개발 워크스페이스",
+    "devWorkspaceNote": "연결은 이 워크스페이스에 만들어지고, 다른 곳으로 옮길 수 없습니다.",
     "authMethod": "인증 방법",
     "apiToken": "API 토큰",
     "apiTokenDesc": "워크스페이스 하나에 쓰는 고정 API 토큰으로, 함께 일하는 사람들이 나눠 쓰고 액세스 설정을 따로 둡니다. 마켓플레이스에는 올릴 수 없습니다.",
     "oauth": "OAuth",
     "oauthDesc": "사용자마다 쓰는 OAuth 2.0으로, 로그인한 사용자가 닿는 곳까지만 액세스합니다. 여러 워크스페이스에 쓸 수 있고 마켓플레이스에도 올릴 수 있습니다.",
+    "tokenExpiry": "토큰 만료",
+    "newBadge": "New",
+    "tokenExpiryDesc": "이 연결의 API 토큰을 쓸 수 있는 기간",
+    "noExpiration": "만료일 없음",
     "terms": "연결을 만들면 Notion 개발자 약관을 받아들인 것이 됩니다.",
     "createButton": "연결 생성하기",
-    "connectionTabs": [
+    "pageTabs": [
       "구성",
       "콘텐츠 사용 권한",
       "에이전트 사용 권한",
-      "웹훅",
-      "소유자"
+      "웹훅"
     ],
     "contentAccessDesc": "이 연결이 쓸 수 있는 페이지와 데이터베이스입니다.",
     "editAccess": "편집 권한",
@@ -79,7 +89,12 @@
     "pageAccessDesc": "이 연결이 액세스할 페이지를 정하세요. 연결되지 않은 페이지는 검색해서 추가합니다.",
     "pagePick": "페이지 선택",
     "pageSearch": "페이지 검색",
-    "privatePages": "개인 페이지",
+    "pickerGroups": [
+      "시스템",
+      "팀스페이스",
+      "공유된 페이지",
+      "개인 페이지"
+    ],
     "topPages": "최상위 페이지",
     "selectAll": "모두 선택",
     "pageNames": [
@@ -88,15 +103,28 @@
     ],
     "cancel": "취소하기",
     "save": "저장하기",
+    "displayInfo": "정보 표시",
     "tokenSectionTitle": "API 통합 토큰",
     "tokenSectionDesc": "이 워크스페이스로 보내는 API 요청은 이 토큰으로 인증합니다. 토큰을 가진 사람은 누구나 이 연결로 행동할 수 있으니 비밀로 두세요.",
     "wsLabel": "설치 가능 워크스페이스:",
+    "clientId": "클라이언트 ID",
+    "newTokenExpiry": "새 토큰 만료일",
+    "tokenRotation": "프로그래밍 방식 토큰 교체",
     "tokenDots": "••••••••••••••••••••••••••••",
     "capabilitiesTitle": "기능",
     "capabilitiesDesc": "API 토큰으로 부를 때 이 연결이 할 수 있는 일입니다.",
     "contentCapabilities": "콘텐츠 기능",
     "readContent": "콘텐츠 읽기",
-    "readContentDesc": "기존 페이지 및 데이터베이스 항목 보기"
+    "updateContent": "콘텐츠 업데이트",
+    "insertContent": "콘텐츠 삽입",
+    "commentCapabilities": "댓글 기능",
+    "readComments": "댓글 읽기",
+    "insertComments": "댓글 삽입",
+    "userCapabilities": "사용자 기능",
+    "noUserInfo": "사용자 정보 없음",
+    "userInfoNoEmail": "이메일 주소를 제외한 사용자 정보 읽기",
+    "userInfoEmail": "이메일 주소를 포함한 사용자 정보 읽기",
+    "agentCapabilities": "에이전트 기능"
   },
   "shows": "Notion에서 토큰을 만들어 리펜에 넣는 모습"
 }

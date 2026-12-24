@@ -1,15 +1,16 @@
-// A shared drive's members, as the original's window: its managers add
-// people and groups in the drive's five roles, change a member's role or
-// take it away — changes that wait for Save, which closes the window — and
-// reach the drive's settings behind the gear; everyone else sees who is in it.
-// Those invited at an address whom no mail reached have their invitation's
-// link on their row for its managers, as in the sharing window
-// (share/serverReach.tsx), which stays open on them after adding, and on a
-// server only its computer or its network opens the window says who can open
-// those links.
+// A shared drive's members: its managers add people and groups in the drive's
+// five roles, change a member's role or take it away — changes that wait for
+// Save, which closes the window — and reach the drive's settings behind the
+// gear; everyone else sees who is in it. Those invited at an address whom no
+// mail reached have their invitation's link on their row for its managers, as
+// in the sharing window (share/serverReach.tsx), which stays open on them after
+// adding, and on a server only its computer or its network opens the window
+// says who can open those links. One taken out who still opens the drive or
+// items of it, by a group or a link, is told of as it is saved.
 import { useCallback, useEffect, useState } from "react";
 import { api, type Asking, type Permission, type SharedDrive } from "../api";
 import { t } from "../i18n";
+import { namesTogether } from "../i18n/joined";
 import { AddPeople } from "../share/AddPeople";
 import { Face, nameOf, PickButton, ShareWindow, type Pick } from "../share/parts";
 import { PeopleField, type Chip } from "../share/PeopleField";
@@ -44,11 +45,11 @@ export function Members({ drive: given, start, administrator = false }: { drive:
   useEffect(() => {
     load().catch(fail);
   }, [load, fail]);
-  const finish = () => {
+  const finish = (said = t("share.updated")) => {
     refresh();
     closeDialog();
-    // As the original says it of members added, changed or taken away.
-    notify(t("share.updated"));
+    // Said of members added, changed or taken away.
+    notify(said);
   };
   const back = () => setPage({ kind: "main" });
   /** Added: closed, or back at the members where those invited got no mail. */
@@ -88,12 +89,16 @@ export function Members({ drive: given, start, administrator = false }: { drive:
   };
   const save = async () => {
     setBusy(true);
+    const byGroup: string[] = [], onItems: string[] = [];
     const { failed } = await eachItem((members ?? []).filter((perm) => changes.has(perm.id)), async (perm) => {
       const { role, gone } = changes.get(perm.id) ?? {};
-      if (gone) await api.unshare(drive.id, perm.id, asking(administrator));
-      else await api.changePermission(drive.id, perm.id, { role }, asking(administrator));
+      if (!gone) return void (await api.changePermission(drive.id, perm.id, { role }, asking(administrator)));
+      const left = await api.takeOut(drive.id, perm.id, asking(administrator));
+      if (left?.leafenStillHas) byGroup.push(nameOf(perm).name);
+      else if (left?.leafenStillOpensItems) onItems.push(nameOf(perm).name);
     });
-    if (!failed.length) return finish();
+    const stays = byGroup.length ? t("drives.stillByGroup", { who: namesTogether(byGroup) }) : onItems.length ? t("drives.stillOnItems", { who: namesTogether(onItems) }) : undefined;
+    if (!failed.length) return finish(stays);
     // What was saved leaves what waits, so saving again saves the rest only.
     setChanges(new Map(failed.map(({ item }) => [item.id, changes.get(item.id) ?? {}])));
     fail(failed[0].error);
@@ -104,11 +109,10 @@ export function Members({ drive: given, start, administrator = false }: { drive:
   const pending = changes.size > 0;
   return (
     <ShareWindow
-      // The original names the window so for every member, and lists the person first.
+      // The window has one name for every member, and lists the person first.
       title={t("drives.manageMembers")} onSettings={() => setPage({ kind: "settings" })}
       foot={
         <>
-          <span className="grow" />
           {pending && <em className="share-waiting">{t("share.pendingChanges")}</em>}
           <button className="share-pill filled" disabled={busy} onClick={() => (pending ? void save() : closeDialog())}>
             {t(pending ? "share.save" : "drives.done")}
@@ -127,7 +131,7 @@ export function Members({ drive: given, start, administrator = false }: { drive:
           const picks: Pick[] = [
             ...driveRoles.map((each): Pick => ({ label: roleName(each, true), hint: driveRoleHint(each), choice: true, checked: !waiting?.gone && role === each, onPick: () => change(perm, { role: each }) })),
             "separator",
-            { label: t("drives.removeAccess"), onPick: () => change(perm, { gone: true }) },
+            { label: t("drives.removeAccess"), hint: t("drives.removeAccessHint"), onPick: () => change(perm, { gone: true }) },
             rolesNote(),
           ];
           return (
@@ -142,7 +146,7 @@ export function Members({ drive: given, start, administrator = false }: { drive:
               {!manager ? (
                 <span className="share-owner">{roleName(perm.role, true)}</span>
               ) : (
-                // One whose access is to be taken away still has the whole menu, no role marked, as the original's: a role picked keeps them.
+                // One whose access is to be taken away still has the whole menu, no role marked: a role picked keeps them.
                 <PickButton menuClass="picks-drive" label={waiting?.gone ? t("share.removed") : roleName(role, true)} picks={picks} name={t("share.roleOf", { name })} />
               )}
             </div>

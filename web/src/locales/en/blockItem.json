@@ -38,7 +38,6 @@
     "slashQuery": "Type to search…"
   },
   "common": {
-    "addCaption": "Add a caption",
     "captionPlaceholder": "Write a caption…",
     "change": "Change",
     "close": "Close",
@@ -51,9 +50,9 @@
     "resizeFromLeft": "Resize from left",
     "resizeFromRight": "Resize from right",
     "untitled": "Untitled",
-    "uploading": "Uploading...",
+    "uploading": "Uploading…",
     "ok": "OK",
-    "clearInput": "Clear Input"
+    "clearInput": "Clear input"
   },
   "comments": {
     "add": "Comment",
@@ -226,12 +225,21 @@
     "previewNamed": "Preview {{fileName}}",
     "previewDownload": "Download",
     "previewDownloadDocument": "Download file",
+    "sealedTitle": "This file is password protected",
+    "sealedBody": "Enter the password to view the file.",
+    "sealedWrong": "That password isn’t right. Try again.",
+    "sealedPassword": "Password",
+    "sealedOpen": "Open",
+    "sealedUnknown": "This file is protected in a way that can’t be opened here. Download it and open it in another app.",
+    "previewOpening": "Opening the document…",
+    "previewComing": "{{come}} of {{there}} · {{percent}}%",
+    "previewStalled": "The file stopped coming. Close this and open it again.",
     "previewFailed": "This document can’t be previewed here. Download it to open it.",
     "previewUnavailable": "Unable to load preview",
     "previewUnavailableReason": "This file didn’t load because of an error.",
     "previewDownloadFile": "Download file",
     "previewAddToPage": "Add to page",
-    "previewAddToPageSearch": "Add to page...",
+    "previewAddToPageSearch": "Add to page…",
     "previewAdded": "Added to the page",
     "previewAddFailed": "Couldn’t add it to that page",
     "previewAddNoAccess": "Couldn’t add it: you can’t edit that page",
@@ -239,7 +247,6 @@
     "previewCurrentPage": "Current page",
     "previewNoPages": "No results",
     "previewNewPrivatePage": "New private page",
-    "previewFit": "Fit to page",
     "previewResetZoom": "Reset zoom",
     "previewExit": "Exit",
     "previewZoom": "Zoom",
@@ -385,12 +392,13 @@
     "inlinePlacement": "inline",
     "label": "Database",
     "unavailable": "Database unavailable",
+    "heldBack": "This database was on its way elsewhere when its move got stuck, so part of it isn’t here now. Nothing is lost: it shows here whole again once it is back.",
     "noAccess": "No access",
     "noAccessBody": "Only people who can open the database this view shows can see what it holds.",
     "duplicating": "Duplicating…",
     "duplicateFailed": "Couldn’t duplicate the blocks",
     "turnFailed": "Couldn’t turn the database",
-    "copying": "Loading..."
+    "copying": "Loading…"
   },
   "mention": {
     "changeDueDate": "Change due date",
@@ -443,20 +451,30 @@
     "inviteUndoFailed": "Couldn’t undo the invite.",
     "reachInvite": "Can be invited to this page",
     "reachSilent": "Won’t be notified",
-    "fromNow": "{{distance}} from now",
-    "ago": "{{distance}} ago",
-    "distanceMinutes_one": "{{count}} minute",
-    "distanceMinutes_other": "{{count}} minutes",
-    "distanceHours_one": "{{count}} hour",
-    "distanceHours_other": "{{count}} hours",
-    "distanceDays_one": "{{count}} day",
-    "distanceDays_other": "{{count}} days",
-    "distanceWeeks_one": "{{count}} week",
-    "distanceWeeks_other": "{{count}} weeks",
-    "distanceMonths_one": "{{count}} month",
-    "distanceMonths_other": "{{count}} months",
-    "distanceYears_one": "{{count}} year",
-    "distanceYears_other": "{{count}} years"
+    "fromMinutes_one": "{{count}} minute from now",
+    "fromMinutes_other": "{{count}} minutes from now",
+    "fromHours_one": "{{count}} hour from now",
+    "fromHours_other": "{{count}} hours from now",
+    "fromDays_one": "{{count}} day from now",
+    "fromDays_other": "{{count}} days from now",
+    "fromWeeks_one": "{{count}} week from now",
+    "fromWeeks_other": "{{count}} weeks from now",
+    "fromMonths_one": "{{count}} month from now",
+    "fromMonths_other": "{{count}} months from now",
+    "fromYears_one": "{{count}} year from now",
+    "fromYears_other": "{{count}} years from now",
+    "agoMinutes_one": "{{count}} minute ago",
+    "agoMinutes_other": "{{count}} minutes ago",
+    "agoHours_one": "{{count}} hour ago",
+    "agoHours_other": "{{count}} hours ago",
+    "agoDays_one": "{{count}} day ago",
+    "agoDays_other": "{{count}} days ago",
+    "agoWeeks_one": "{{count}} week ago",
+    "agoWeeks_other": "{{count}} weeks ago",
+    "agoMonths_one": "{{count}} month ago",
+    "agoMonths_other": "{{count}} months ago",
+    "agoYears_one": "{{count}} year ago",
+    "agoYears_other": "{{count}} years ago"
   },
   "databaseSource": {
     "choose": "Select database source",
@@ -491,7 +509,7 @@
     "downloadDiagram": "Download diagram as JPEG",
     "diagramPreview": "Diagram preview",
     "language": "Open language dropdown",
-    "plainText": "Plain Text",
+    "plainText": "Plain text",
     "notionFormula": "Notion Formula",
     "smalltalk": "Smalltalk",
     "toggleWrap": "Wrap code",
@@ -582,13 +600,15 @@
     "titleInput": "Template title",
     "failed": "Couldn’t add the template. Try again.",
     "added": "Template added",
-    "adding": "Adding..."
+    "adding": "Adding…"
   },
   "pdf": {
     "loading": "Loading PDF…",
     "notFound": "PDF file not found",
     "publicUnavailable": "This PDF can’t be previewed from a public link.",
     "previewFailed": "Couldn’t load the PDF preview",
+    "locked": "This PDF is password protected.",
+    "unlock": "Enter password",
     "previewNamed": "PDF preview: {{fileName}}",
     "previewUnavailable": "PDF preview unavailable",
     "linkPreviewFailed": "This linked PDF can’t be previewed here",
@@ -639,13 +659,13 @@
       "upload": "Upload file",
       "placeholder": "Paste the image link…",
       "submit": "Embed image",
-      "hint": "Works with any image from the web"
+      "hint": "Use a link to a picture on the web"
     },
     "video": {
       "row": "Embed or upload a video",
       "placeholder": "Paste the video link…",
       "submit": "Embed video",
-      "hint": "Works with YouTube, Vimeo, and more"
+      "hint": "Use a link from YouTube, Vimeo or another video site"
     },
     "audio": {
       "row": "Add an audio file",
@@ -661,7 +681,7 @@
     "pdf": {
       "row": "Embed a PDF",
       "submit": "Embed PDF",
-      "hint": "Embed a PDF file"
+      "hint": "Use a link to a PDF"
     },
     "bookmark": {
       "row": "Add a web bookmark",
@@ -676,17 +696,17 @@
     "service": {
       "submit": "Link",
       "embedLink": "Embed link",
-      "embedMap": "Embed Map",
+      "embedMap": "Embed map",
       "embedNamed": "Embed {{service}}"
     },
     "serviceHint": {
-      "google_maps": "Works with places on Google Maps",
+      "google_maps": "Use a link to a place on Google Maps",
       "miro": "Use a link to a Miro board shared publicly",
-      "excalidraw": "Works with Excalidraw whiteboards",
-      "loom": "Works with any Loom shareable link",
-      "typeform": "Works with any public Typeform link",
-      "codepen": "Works with any public CodePen link…",
-      "replit": "Works with Replit"
+      "excalidraw": "Use a link to an Excalidraw drawing",
+      "loom": "Use a share link from Loom",
+      "typeform": "Use a link to a public Typeform",
+      "codepen": "Use a link to a public CodePen",
+      "replit": "Use a link to a Replit project"
     }
   }
 }

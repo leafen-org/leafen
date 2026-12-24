@@ -1,8 +1,8 @@
 {
   "actions": {
     "changeCover": "Αλλαγή",
-    "reposition": "Μετακίνηση",
-    "remove": "Κατάργηση",
+    "reposition": "Αλλαγή θέσης",
+    "remove": "Αφαίρεση",
     "uploadFile": "Μεταφόρτωση αρχείου",
     "uploading": "Μεταφόρτωση…",
     "submit": "Υποβολή",
@@ -58,7 +58,7 @@
     "photoBy": "Φωτογραφία από"
   },
   "gallery": {
-    "colors": "Χρώμα και διαβάθμιση",
+    "colors": "Χρώματα και διαβαθμίσεις",
     "landscapes": "Τοπία Leafen",
     "textures": "Μοτίβα Leafen",
     "space": "Διάστημα Leafen",

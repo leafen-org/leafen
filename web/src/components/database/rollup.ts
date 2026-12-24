@@ -1,4 +1,5 @@
 import { pageNamesNow } from "@/lib/pageNames";
+import { rowGoneHere } from "@/lib/rowsGoneHere";
 import type { DbProperty, Page } from "@/lib/types";
 import { formatDateForProperty, formatShownTimestamp } from "./dateUtils";
 import { normalizeFileAttachments } from "./files";
@@ -27,6 +28,7 @@ import {
   type RollupResult,
 } from "./rollupPolicy";
 import { rollupTargetTypeKeptDiffers } from "./rollupTargetType";
+import { rollupClosed } from "@/lib/closedDatabase";
 import { valueAsRead } from "./valueAsRead";
 import { textCellValueNow } from "./textCellValueNow";
 
@@ -72,7 +74,23 @@ export function unreadableRelationIds(
   pagesById: Readonly<Record<string, unknown>>,
   hydrated: ReadonlySet<string>,
 ) {
-  return ids.filter((id) => !pagesById[id] && hydrated.has(id));
+  return relatedStillNamed(ids, pagesById).filter((id) => !pagesById[id] && hydrated.has(id));
+}
+
+/**
+ * Where a relation shows its mark for the pages out of its reader's sight,
+ * one for them all: before the page it shows that the value names after the
+ * first of them. Null where there is none.
+ */
+export function unseenRelationPlace(ids: readonly string[], unseen: readonly string[], shown: readonly { id: string }[]): number | null {
+  if (!unseen.length) return null;
+  const first = ids.indexOf(unseen[0]!), before = new Set(ids.slice(0, first));
+  return shown.filter((page) => before.has(page.id)).length;
+}
+
+/** The pages a relation's value names, but the rows this device took away meanwhile (lib/rowsGoneHere.ts): the server names them no more. */
+export function relatedStillNamed(ids: readonly string[], pagesById: Readonly<Record<string, unknown>>): readonly string[] {
+  return ids.some((id) => !pagesById[id] && rowGoneHere(id)) ? ids.filter((id) => pagesById[id] || !rowGoneHere(id)) : ids;
 }
 
 export function valueAsIds(value: unknown, bounds: RollupBounds): string[] {
@@ -87,7 +105,7 @@ export function valueAsIds(value: unknown, bounds: RollupBounds): string[] {
  */
 export function rolledUpPageIds(row: Page, relation: DbProperty, target: DbProperty | undefined, pagesById: Record<string, Page>,
   bounds: RollupBounds): string[] | null {
-  const related = valueAsIds(row.properties?.[relation.id], bounds);
+  const related = [...relatedStillNamed(valueAsIds(row.properties?.[relation.id], bounds), pagesById)];
   if (target?.type === "title") return related;
   if (target?.type !== "relation") return null;
   const ids: string[] = [];
@@ -276,6 +294,7 @@ function evaluateRollupValueWithin<T = RollupResult>(
   projectOriginal?: (values: unknown[], property: RollupProperty | undefined) => T,
 ): RollupResult | T {
   const { row, prop, sourceProps, targetProps, pagesById, propsByDb, resolveComputedDisplay, resolveComputedValue, bounds } = options;
+  if (rollupClosed(prop, propsByDb, sourceProps)) return "";
   const ctx: RollupContext = {
     pagesById: (id) => pagesById[id],
     propsByDb: (databaseId) => (propsByDb?.[databaseId] ?? []) as unknown as RollupProperty[],

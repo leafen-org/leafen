@@ -30,7 +30,7 @@ func mcpViewReference(raw string) (string, bool) {
 	} else if parsed, err := url.Parse(raw); err == nil && parsed.Query().Get("v") != "" {
 		raw = strings.TrimSpace(parsed.Query().Get("v"))
 	}
-	return raw, raw != "" && len(raw) <= maxGraphIdentifierLength && !strings.ContainsAny(raw, "/?#{}")
+	return raw, raw != "" && len(raw) <= maxGraphBlockIdentifierLength && !strings.ContainsAny(raw, "/?#{}")
 }
 
 // mcpViewAddress reads a view's address, view://ID or {{view://ID}}, for a

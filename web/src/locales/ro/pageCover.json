@@ -3,7 +3,7 @@
     "changeCover": "Schimbă",
     "reposition": "Repoziționează",
     "remove": "Elimină",
-    "uploadFile": "Încarcă fișier",
+    "uploadFile": "Încarcă un fișier",
     "uploading": "Se încarcă…",
     "submit": "Trimite",
     "savePosition": "Salvează poziția"
@@ -61,7 +61,7 @@
     "colors": "Culori și gradiente",
     "landscapes": "Peisaje Leafen",
     "textures": "Modele Leafen",
-    "space": "Spațiu Leafen",
+    "space": "Spațiu cosmic Leafen",
     "color1": "Roșu",
     "color2": "Galben",
     "color3": "Albastru",
@@ -98,9 +98,9 @@
     "applying": "Se aplică coperta…",
     "empty": "Nu s-au găsit imagini. Încearcă o altă căutare.",
     "error": "Nu s-au putut încărca fotografiile. Încearcă din nou.",
-    "rateLimited": "Căutarea de imagini a atins limita de solicitări. Încearcă din nou mai târziu.",
+    "rateLimited": "Căutarea de imagini a atins limita de cereri. Încearcă din nou mai târziu.",
     "retry": "Reîncearcă",
-    "more": "Mai multe",
+    "more": "Încarcă mai multe",
     "previous": "Fotografiile anterioare"
   },
   "picker": {

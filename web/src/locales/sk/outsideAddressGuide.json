@@ -8,7 +8,7 @@
     },
     {
       "title": "Prihlásenie do Tailscale",
-      "caption": "Prihlásite sa bezplatným kontom Tailscale a povolíte ho. Netreba nič inštalovať."
+      "caption": "Prihlásite sa bezplatným účtom Tailscale a povolíte prístup. Netreba nič inštalovať."
     },
     {
       "title": "Vlastná adresa",
@@ -16,18 +16,18 @@
     },
     {
       "title": "Otvorené odkiaľkoľvek",
-      "caption": "Na tej adrese otvoria Leafen váš telefón, ľudia, s ktorými pracujete, aj AI aplikácie ako Claude."
+      "caption": "Na tej adrese otvoria Leafen váš telefón, ľudia, s ktorými pracujete, aj AI aplikácie."
     }
   ],
   "networkScene": {
     "title": "Zatiaľ iba v tejto sieti",
-    "caption": "Práve teraz Leafen otvárajú telefóny a počítače na tej istej sieti. Mimo nej sa doň nedostanú."
+    "caption": "Momentálne Leafen otvoria telefóny a počítače v tej istej sieti. Mimo nej sa doň nedostanú."
   },
   "mock": {
     "pageTitle": "Začíname",
     "unreachable": "Túto lokalitu nie je možné načítať",
     "chatApp": "AI aplikácia",
-    "chatAsk": "Nájdi minulotýždňové zápisnice z porady v Leafene",
-    "chatAnswer": "Našiel som ich v „Zápisnice z porád“ v Leafene"
+    "chatAsk": "Nájdite v Leafene zápisy zo stretnutí z minulého týždňa",
+    "chatAnswer": "Sú v Leafene na stránke „Zápisy zo stretnutí“"
   }
 }

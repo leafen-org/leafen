@@ -145,7 +145,9 @@ func applyPublicSitePreview(app core.App, state storedPublicMutationState, input
 	}).Column(&prior); err != nil {
 		return err
 	}
-	noteReleasedFiles(app, state.PageID, prior...)
+	if err := noteReleasedFiles(app, state.PageID, prior...); err != nil {
+		return err
+	}
 	for ownerKind, fileID := range requested {
 		if _, err := app.DB().Insert("leafen_file_references", dbx.Params{
 			"workspace_id": state.WorkspaceID, "page_id": state.PageID, "owner_kind": ownerKind,

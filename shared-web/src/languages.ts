@@ -15,6 +15,7 @@
 // that chose it before would be shown English; dropping the mark and running
 // `node scripts/generate-auth-wire.mjs` offers it again.
 import { selectableAccountLanguagePreferences } from "./authWire.generated";
+import { inPhoneApp } from "./packagedOrigins";
 
 export interface LanguageOption {
   value: string;
@@ -242,7 +243,16 @@ export function hasCachedLanguagePreference(userId = ""): boolean {
   return storedLanguagePreference(userId) !== undefined;
 }
 
+/**
+ * The language a page reads in for a language preference: the one it names,
+ * the device's for "system" — and the device's always in the phone app, whose
+ * person sets it there, for all their apps or for this one in the system's
+ * settings, not in Leafen. Every app's page and every part the shared layer
+ * draws over one asks here, so a card never speaks another language than the
+ * screen under it.
+ */
 export function resolvedLanguageForPreference(pref: string): string {
+  if (inPhoneApp()) return browserLanguage();
   const resolved = normalizeLanguagePreference(pref);
   return resolved && resolved !== "system" ? resolved : browserLanguage();
 }

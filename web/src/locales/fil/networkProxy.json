@@ -1,6 +1,6 @@
 {
-  "title": "Proxy ng network",
-  "serverMeta": "Ang proxy na ginagamit ng server na ito para sa papalabas na mga kahilingan: mga preview ng link, mga webhook, pag-import, at mga konektadong serbisyo.",
+  "title": "Network proxy",
+  "serverMeta": "Ang proxy na ginagamit ng server na ito para sa mga papalabas na request: mga preview ng link, mga webhook, pag-import, at mga konektadong serbisyo.",
   "computerMeta": "Ang proxy ng Leafen sa computer na ito para sa papalabas na koneksyon: ang app at ang sarili nitong server.",
   "inForce": {
     "system": "Dumadaan sa proxy ng system, {{address}}.",

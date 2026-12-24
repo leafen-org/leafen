@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "Текст",
-      "description": "Само почните да пишете обичним текстом",
-      "placeholder": "Притисните / да убаците блокове"
+      "description": "Напиши обичан пасус текста",
+      "placeholder": "Притисните / да уметнете блокове"
     },
     "child_page": {
       "label": "Страница",
-      "description": "Уградите подстраницу унутар ове странице"
+      "description": "Започни нову страницу унутар ове странице"
     },
     "link_to_page": {
       "label": "Линк до странице",
-      "description": "Направите линк ка постојећој страници"
+      "description": "Повежи са већ постојећом страницом"
     },
     "heading_1": {
       "label": "Наслов 1",
-      "description": "Велики наслов одељка",
+      "description": "За главне делове странице",
       "placeholder": "Наслов 1"
     },
     "toggle_heading_1": {
-      "label": "Склопљиви наслов 1",
-      "description": "Сакријте садржај унутар великог наслова",
+      "label": "Склопиви наслов 1",
+      "description": "Наслов нивоа 1 који може да склопи оно што је испод њега",
       "placeholder": "Наслов 1"
     },
     "heading_2": {
       "label": "Наслов 2",
-      "description": "Средњи наслов одељка",
+      "description": "За одељке унутар дела",
       "placeholder": "Наслов 2"
     },
     "toggle_heading_2": {
-      "label": "Склопљиви наслов 2",
-      "description": "Сакријте садржај унутар средњег наслова",
+      "label": "Склопиви наслов 2",
+      "description": "Наслов нивоа 2 који може да склопи оно што је испод њега",
       "placeholder": "Наслов 2"
     },
     "heading_3": {
       "label": "Наслов 3",
-      "description": "Мали наслов одељка",
+      "description": "За теме унутар одељка",
       "placeholder": "Наслов 3"
     },
     "toggle_heading_3": {
-      "label": "Склопљиви наслов 3",
-      "description": "Сакријте садржај унутар малог наслова",
+      "label": "Склопиви наслов 3",
+      "description": "Наслов нивоа 3 који може да склопи оно што је испод њега",
       "placeholder": "Наслов 3"
     },
     "heading_4": {
       "label": "Наслов 4",
-      "description": "Мањи наслов одељка",
+      "description": "За тачке унутар теме",
       "placeholder": "Наслов 4"
     },
     "toggle_heading_4": {
-      "label": "Склопљиви наслов 4",
-      "description": "Сакријте садржај унутар мањег наслова",
+      "label": "Склопиви наслов 4",
+      "description": "Наслов нивоа 4 који може да склопи оно што је испод њега",
       "placeholder": "Наслов 4"
     },
     "to_do": {
       "label": "Листа задатака",
-      "description": "Пратите задатке помоћу листе задатака",
+      "description": "Ставке које се означавају када се заврше",
       "placeholder": "Задатак"
     },
     "bulleted_list_item": {
       "label": "Листа са тачкама",
-      "description": "Направите једноставну листу са тачкама",
+      "description": "Ставке листе у било ком редоследу",
       "placeholder": "Листа"
     },
     "numbered_list_item": {
       "label": "Нумерисана листа",
-      "description": "Направите листу са нумерацијом",
+      "description": "Листа која се сама нумерише",
       "placeholder": "Листа"
     },
     "toggle": {
       "label": "Склопива листа",
-      "description": "Склопиви блокови могу да сакрију и прикажу садржај у себи",
+      "description": "Сакриј детаље док не затребају",
       "placeholder": "Склопиви блок"
     },
     "quote": {
       "label": "Цитат",
-      "description": "Забележите цитат",
+      "description": "Издвој нечије речи",
       "placeholder": "Празан цитат"
     },
     "callout": {
       "label": "Истакнути блок",
-      "description": "Истакните текст",
+      "description": "Стави белешку у обојени оквир",
       "placeholder": "Унесите нешто…"
     },
     "divider": {
       "label": "Раздвајач",
-      "description": "Визуелно раздвојите блокове"
+      "description": "Нацртај линију између блокова"
     },
     "code": {
       "label": "Код",
-      "description": "Забележите исечак кода"
+      "description": "Прикажи код са истицањем синтаксе"
     },
     "equation": {
       "label": "Једначина у блоку",
-      "description": "Прикажите самосталну математичку једначину"
+      "description": "Прикажи математички израз у засебном реду"
     },
     "table_of_contents": {
       "label": "Садржај",
-      "description": "Прикажите преглед своје странице"
+      "description": "Наведи наслове ове странице као линкове"
     },
     "synced_block": {
       "label": "Синхронизовани блок",
-      "description": "Синхронизујте садржај између страница"
+      "description": "Прикажи исти садржај на више места"
     },
     "button": {
       "label": "Дугме",
-      "description": "Покрените прилагођене аутоматизације једним кликом"
+      "description": "Покрени више корака једним кликом"
     },
     "tab": {
       "label": "Картице",
-      "description": "Организујте садржај у картицама",
+      "description": "Подели садржај на картице",
       "placeholder": "Картице"
     },
     "breadcrumb": {
       "label": "Путања",
-      "description": "Прикажите локацију тренутне странице"
+      "description": "Прикажи странице изнад ове"
     },
     "action_copy_link": {
       "label": "Копирај линк ка блоку",
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "Табела",
-      "description": "Додајте једноставан табеларни садржај на страницу"
+      "description": "Редови и колоне текста, без базе података"
     },
     "column_list_2": {
       "label": "2 колоне",
-      "description": "Направите 2 колоне блокова"
+      "description": "Распореди блокове у 2 колоне"
     },
     "column_list_3": {
       "label": "3 колоне",
-      "description": "Направите 3 колоне блокова"
+      "description": "Распореди блокове у 3 колоне"
     },
     "column_list_4": {
       "label": "4 колоне",
-      "description": "Направите 4 колоне блокова"
+      "description": "Распореди блокове у 4 колоне"
     },
     "column_list_5": {
       "label": "5 колона",
-      "description": "Направите 5 колона блокова"
+      "description": "Распореди блокове у 5 колона"
     },
     "code_mermaid": {
       "label": "Код - Mermaid",
-      "description": "Направите дијаграм писањем кода"
+      "description": "Нацртај дијаграм из Mermaid кода"
     },
     "image": {
       "label": "Слика",
-      "description": "Отпремите или уградите помоћу везе"
+      "description": "Додај слику са уређаја или преко линка"
     },
     "video": {
       "label": "Видео",
-      "description": "Уградите са YouTube-а, Vimeo-а…"
+      "description": "Пусти отпремљени видео или YouTube линк"
     },
     "audio": {
       "label": "Аудио",
-      "description": "Уградите са SoundCloud-а, Spotify-а…"
+      "description": "Пусти отпремљену звучну датотеку или Spotify линк"
     },
     "bookmark": {
       "label": "Веб обележивач",
-      "description": "Сачувајте везу као визуелни обележивач"
+      "description": "Прикажи линк као картицу са прегледом"
     },
     "embed": {
-      "label": "Уграђивање",
-      "description": "За PDF-ове, Google Maps и још много тога"
+      "label": "Уграђени садржај",
+      "description": "Прикажи садржај другог сајта на страници"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "Отпремите или повежите HTML датотеку"
+      "description": "Прикажи отпремљену HTML датотеку или ону са линка"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Уградите Google документ, Google табелу…"
+      "description": "Прикажи датотеку са Google Drive-а"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Уградите Google мапу"
+      "description": "Прикажи место на Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Уградите Figma датотеку"
+      "description": "Прикажи Figma дизајн"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Уградите Miro таблу"
+      "description": "Прикажи Miro таблу на страници"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Уградите Excalidraw таблу"
+      "description": "Прикажи Excalidraw цртеж"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Уградите Loom снимак"
+      "description": "Пусти Loom видео"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Уградите Typeform"
+      "description": "Омогући људима да овде попуне Typeform"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "Уградите CodePen"
+      "description": "Покрени CodePen на страници"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Уградите repl"
+      "description": "Прикажи Replit пројекат"
     },
     "file": {
       "label": "Датотека",
       "insertLabel": "Датотека",
-      "description": "Отпремите или уградите помоћу везе"
+      "description": "Приложи датотеку са свог уређаја или са линка"
     },
     "child_database": {
-      "label": "База података – цела страница",
-      "description": "Додајте нову базу података као подстраницу"
+      "label": "Целостранична база података",
+      "description": "Направи базу података на засебној страници"
     },
     "inline_database": {
-      "label": "База података – уграђена",
-      "description": "Поставите нову базу података директно у ову страницу"
+      "label": "Уметнута база података",
+      "description": "Постави нову базу података директно у ову страницу"
     },
     "inline_database_table": {
       "label": "Приказ табеле",
@@ -238,63 +238,63 @@
     },
     "inline_database_board": {
       "label": "Приказ табле",
-      "description": "Направите канбан приказ базе података"
+      "description": "Прегледај странице као картице које се премештају између колона"
     },
     "inline_database_list": {
       "label": "Приказ листе",
-      "description": "Направите приказ листе базе података"
+      "description": "Прегледај странице као обичну листу"
     },
     "inline_database_timeline": {
       "label": "Приказ временске линије",
-      "description": "Направите приказ временске линије базе података"
+      "description": "Прегледај странице као траке од почетног до крајњег датума"
     },
     "inline_database_calendar": {
       "label": "Приказ календара",
-      "description": "Направите приказ календара базе података"
+      "description": "Прегледај странице по датуму на календару"
     },
     "inline_database_gallery": {
       "label": "Приказ галерије",
-      "description": "Направите приказ галерије базе података"
+      "description": "Прегледај странице као картице са сликама"
     },
     "inline_database_feed": {
       "label": "Приказ фида",
-      "description": "Направите приказ фида базе података"
+      "description": "Читај странице једну за другом"
     },
     "inline_database_dashboard": {
       "label": "Приказ контролне табле",
-      "description": "Направите приказ контролне табле базе података"
+      "description": "Постави неколико графикона и приказа на једном екрану"
     },
     "inline_database_map": {
       "label": "Приказ мапе",
-      "description": "Направите приказ мапе базе података"
+      "description": "Прегледај странице на мапи, по месту"
     },
     "chart_bar": {
       "label": "Вертикални стубичасти графикон",
-      "description": "Прикажите вредности базе података као вертикалне траке"
+      "description": "Прикажи вредности базе података као вертикалне траке"
     },
     "chart_horizontal_bar": {
       "label": "Хоризонтални стубичасти графикон",
-      "description": "Прикажите вредности базе података као хоризонталне траке"
+      "description": "Прикажи вредности базе података као хоризонталне траке"
     },
     "chart_line": {
       "label": "Линијски графикон",
-      "description": "Направите линијски графикон из базе података"
+      "description": "Прикажи вредности из базе података као линију"
     },
     "chart_donut": {
       "label": "Прстенасти графикон",
-      "description": "Направите прстенасти графикон из базе података"
+      "description": "Прикажи како се укупан збир дели, као прстен"
     },
     "chart_number": {
       "label": "Нумерички графикон",
-      "description": "Направите нумерички графикон из базе података"
+      "description": "Прикажи број, укупан збир или просек као један број"
     },
     "inline_database_form": {
       "label": "Образац",
-      "description": "Направите формулар од нуле"
+      "description": "Прикупљај одговоре у бази података"
     },
     "inline_database_linked": {
       "label": "Повезани приказ извора података",
-      "description": "Прикажите извор података који већ имате на овој страници"
+      "description": "Прикажи постојећи извор података на овој страници"
     },
     "color_default": {
       "label": "Подразумевани текст",
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "Угради PDF"
+      "description": "Читај PDF директно на страници"
     },
     "inline_person": {
       "label": "Спомени особу",
-      "description": "Спомените некога да би добио обавештење"
+      "description": "Спомени некога да добије обавештење"
     },
     "inline_page": {
       "label": "Спомени страницу или извор података",
-      "description": "Убаците везу ка страници или извору података у текст"
+      "description": "Уметни линк ка страници или извору података у текст"
     },
     "inline_date": {
       "label": "Датум или подсетник",
-      "description": "Уметните датум или подсетник у текст"
+      "description": "Додај датум, по жељи са подсетником"
     },
     "inline_emoji": {
       "label": "Емоџи",
-      "description": "Пронађите емоџи и убаците га у текст"
+      "description": "Пронађи емоџи и уметни га у текст"
     },
     "inline_equation": {
       "label": "Уметнута једначина",
-      "description": "Убаците математичке симболе у текст"
+      "description": "Уметни математички израз унутар реченице"
     },
     "turn_into": {
       "label": "Претвори у",
@@ -406,23 +406,23 @@
     },
     "import_csv": {
       "label": "CSV",
-      "description": "Увезите податке из CSV датотеке у Leafen"
+      "description": "Увези податке из CSV датотеке у Leafen"
     },
     "import_markdown": {
       "label": "Текст и Markdown",
-      "description": "Претворите текстуалне и Markdown датотеке у Leafen странице"
+      "description": "Претвори текстуалне и Markdown датотеке у Leafen странице"
     },
     "import_word": {
       "label": "Word",
-      "description": "Увезите документе из програма Microsoft Word у Leafen"
+      "description": "Увези документе из програма Microsoft Word у Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "Увезите податке из других алата у Leafen"
+      "description": "Увези податке из других алата у Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "Увезите податке из PDF датотеке у Leafen"
+      "description": "Увези податке из PDF датотеке у Leafen"
     }
   }
 }

@@ -1,17 +1,21 @@
-// The line over a list, as Slack's: which view of it is shown, a search
-// (🔍, opened as it is pressed), and "보기 편집" — what the view keeps out,
-// sorts by, hides and groups by, its layout and whether done items show;
-// each used one stands as a chip beside it. Changed here for the reader
-// alone until it is saved for everyone, as Slack's.
+// The line over a list: which view of it is shown, a search (🔍, opened as it
+// is pressed), and "보기 편집" — what the view keeps out, sorts by, hides and
+// groups by, its layout and whether done items show; each used one stands as a
+// chip beside it. Changed here for the reader alone until it is saved for
+// everyone. The views themselves are ViewsMenu.tsx; one's items put away at
+// once ("보기에서 항목 보관") are asked about first.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useEffect, useState } from "react";
 
 import { Confirm, Over } from "../Confirm";
 import * as I from "../icons";
-import { Catch, Under } from "../Under";
-import type { Word } from "../words";
+import { Under } from "../Under";
+import { asName, type Word } from "../words";
 import { useList } from "./Cell";
 import { canGroup, type Column, type View } from "./model";
 import { FilterChip, GroupChip, HiddenChip, SortChip, type Chip } from "./ViewChips";
+import type { Defaults } from "./defaultView";
+import { ViewRename, ViewsMenu } from "./ViewsMenu";
 
 export function ViewTools(props: {
   views: View[];
@@ -22,7 +26,10 @@ export function ViewTools(props: {
   visible: Column[];
   onShown: (column: Column, shown: boolean) => void;
   tasks: boolean;
-  count: number;
+  // How many items a view shows, and putting those away.
+  countOf: (view: View) => number;
+  onArchive: (view: View) => void;
+  title: string;
   find: string;
   onFind: (find: string) => void;
   onView: (id: string) => void;
@@ -30,6 +37,12 @@ export function ViewTools(props: {
   onSave: () => void;
   onReset: () => void;
   onEdit: (operation: string, view: Partial<View>) => Promise<View | null>;
+  // The views it opens on: the reader's own ("" none) and the list's, marked
+  // "내 기본 보기" and "기본값"; set from a view's ⋮.
+  defaults: Defaults;
+  onDefault: (view: View, others: boolean) => void;
+  pinned: { pinned: string[]; pin: (view: string, on: boolean) => Promise<boolean> };
+  onCopyLink: (view: View) => void;
   // A chip asked for from elsewhere (a field's "필터링"), opened each time it is asked.
   asking?: { chip: Chip; turn: number } | null;
 }) {
@@ -37,22 +50,28 @@ export function ViewTools(props: {
   const { t } = list;
   const { view, columns } = props;
   const [open, setOpen] = useState<"" | "views" | "edit" | Chip>("");
-  const [making, setMaking] = useState<View | "new" | null>(null);
+  const [making, setMaking] = useState(false);
+  const [renaming, setRenaming] = useState<View | null>(null);
+  const [archiving, setArchiving] = useState<View | null>(null);
   const [deleting, setDeleting] = useState<View | null>(null);
-  const [menu, setMenu] = useState("");
   const [searching, setSearching] = useState(false);
   // The chips asked for from "보기 편집" before the view uses them.
   const [asked, setAsked] = useState<Chip[]>([]);
   const close = () => setOpen("");
   const called = (one: View) => (one.is_all_items_view ? t("allItems") : one.name);
+  // The copy is made and shown.
+  const duplicate = async ({ id: _own, is_default_view: _default, name, ...one }: View) => {
+    const made = await props.onEdit("add", { ...one, name: asName(t("copyOf", { name })).slice(0, 60) });
+    if (made) props.onView(made.id);
+  };
   const used: Record<Chip, boolean> = {
     filter: (view.filters ?? []).length > 0,
     sort: (view.sorts ?? []).length > 0,
     hidden: columns.some((column) => !props.visible.includes(column) && column.type !== "todo_completed"),
     group: Boolean(view.group_by),
   };
-  const chips = (["filter", "sort", "hidden", "group"] as const).filter((chip) => used[chip] || asked.includes(chip));
-  // A chip closed unused goes, as Slack's.
+  const chips = (["group", "sort", "filter", "hidden"] as const).filter((chip) => used[chip] || asked.includes(chip));
+  // A chip closed unused goes.
   const openChip = (chip: Chip, on: boolean) => {
     setOpen(on ? chip : "");
     if (!on) setAsked((now) => now.filter((one) => one !== chip));
@@ -71,37 +90,14 @@ export function ViewTools(props: {
           <I.Folder size={16} /> <strong>{called(view)}</strong> <I.Caret size={12} />
         </button>
         {open === "views" && (
-          <>
-            <div className="m-menu-catch" role="presentation" onClick={() => (close(), setMenu(""))} />
-            <div className="m-menu m-views" role="menu">
-              <div className="m-menu-group">{t("viewsWord")}</div>
-              {props.views.map((one) => (
-                <span key={one.id} className="m-view-row">
-                  <button type="button" role="menuitemradio" aria-checked={one.id === view.id} onClick={() => (close(), props.onView(one.id))}>
-                    {one.type === "board" ? <I.Board size={16} /> : <I.ListTable size={16} />}
-                    <span>{called(one)}</span>
-                    {one.id === view.id && <small>{t("itemCount", { count: props.count })}</small>}
-                    {one.id === view.id && <I.Check size={14} />}
-                  </button>
-                  {list.writes && !one.is_all_items_view && (
-                    <span className="m-menu-holder">
-                      <button type="button" className="m-icon-button" aria-label={t("viewMenu")} aria-expanded={menu === one.id} onClick={() => setMenu(menu === one.id ? "" : one.id)}><I.Kebab size={16} /></button>
-                      {menu === one.id && <Catch onClose={() => setMenu("")} />}
-                      {menu === one.id && (
-                        <div className="m-menu m-view-own" role="menu">
-                          <button type="button" role="menuitem" onClick={() => (close(), setMenu(""), setMaking(one))}><span>{t("editView")}</span></button>
-                          <button type="button" role="menuitem" className="m-danger" onClick={() => (close(), setMenu(""), setDeleting(one))}><span>{t("deleteView")}</span></button>
-                        </div>
-                      )}
-                    </span>
-                  )}
-                </span>
-              ))}
-              {list.writes && <div className="m-menu-line" role="separator" />}
-              {list.writes && <button type="button" role="menuitem" onClick={() => (close(), setMaking("new"))}><I.Plus size={16} /> <span>{t("newView")}</span></button>}
-            </div>
-          </>
+          <ViewsMenu views={props.views} view={view} count={props.countOf} defaults={props.defaults} pinned={props.pinned.pinned} onView={props.onView}
+            onNew={list.writes ? () => setMaking(true) : undefined} onClose={close}
+            acts={{
+              rename: setRenaming, makeDefault: props.onDefault, pin: (one, on) => void props.pinned.pin(one.id, on), copyLink: props.onCopyLink,
+              duplicate: (one) => void duplicate(one), archive: setArchiving, remove: setDeleting,
+            }} />
         )}
+        {renaming && <ViewRename view={renaming} onClose={() => setRenaming(null)} onSave={(name) => void props.onEdit("update", { ...renaming, name })} />}
       </span>
       <span className="m-list-tools-line" role="separator" />
       {searching || props.find ? (
@@ -153,27 +149,32 @@ export function ViewTools(props: {
           </Under>
         )}
       </span>
-      {chips.includes("filter") && <FilterChip {...chipProps("filter")} />}
-      {chips.includes("sort") && <SortChip {...chipProps("sort")} />}
-      {chips.includes("hidden") && <HiddenChip {...chipProps("hidden")} />}
       {chips.includes("group") && <GroupChip {...chipProps("group")} />}
+      {chips.includes("sort") && <SortChip {...chipProps("sort")} />}
+      {chips.includes("filter") && <FilterChip {...chipProps("filter")} />}
+      {chips.includes("hidden") && <HiddenChip {...chipProps("hidden")} />}
       <span className="m-viewer-gap" />
       {props.changed && (
         <span className="m-view-changed">
           <button type="button" className="m-plain m-small" onClick={props.onReset}>{t("resetView")}</button>
-          {list.writes && <button type="button" className="m-green m-small" onClick={props.onSave}>{t("saveView")}</button>}
+          {list.writes && !view.built_in && <button type="button" className="m-green m-small" onClick={props.onSave}>{t("saveView")}</button>}
         </span>
       )}
       {making && (
         <ViewDialog
-          view={making === "new" ? undefined : making}
           columns={columns}
-          onClose={() => setMaking(null)}
+          onClose={() => setMaking(false)}
           onSave={async (next) => {
-            const made = await props.onEdit(making === "new" ? "add" : "update", making === "new" ? next : { ...making, ...next });
-            if (made) (setMaking(null), props.onView(made.id));
+            const made = await props.onEdit("add", next);
+            if (made) (setMaking(false), props.onView(made.id));
           }}
         />
+      )}
+      {archiving && (
+        <Confirm t={t} title={t("viewArchiveTitle", { count: props.countOf(archiving), list: props.title })} yes={t("viewArchiveYes")} danger stay onClose={() => setArchiving(null)}
+          onYes={() => (setArchiving(null), props.onArchive(archiving))}>
+          <p>{sentencePlaces({ view: <strong>{called(archiving)}</strong>, list: <strong>{props.title}</strong> }, (at) => t("viewArchiveHelp", at))}</p>
+        </Confirm>
       )}
       {deleting && <Confirm
         t={t}
@@ -189,19 +190,19 @@ export function ViewTools(props: {
 }
 
 /** "새 보기": its name, whether it is a table or a board, and what it is grouped by. */
-function ViewDialog(props: { view?: View; columns: Column[]; onClose: () => void; onSave: (view: Partial<View>) => Promise<void> }) {
+function ViewDialog(props: { columns: Column[]; onClose: () => void; onSave: (view: Partial<View>) => Promise<void> }) {
   const { t } = useList();
-  const [name, setName] = useState(props.view?.name ?? "");
-  const [type, setType] = useState<"table" | "board">(props.view?.type ?? "table");
-  const [by, setBy] = useState(props.view?.group_by ?? "");
+  const [name, setName] = useState("");
+  const [type, setType] = useState<"table" | "board">("table");
+  const [by, setBy] = useState("");
   const [going, setGoing] = useState(false);
   const groups = props.columns.filter(canGroup);
-  const title = t(props.view ? "editView" : "newView");
+  const title = t("newView");
   const ready = name.trim() !== "" && (type === "table" || by !== "");
   const save = () => {
     if (!ready) return;
     setGoing(true);
-    void props.onSave({ name: name.trim(), type, group_by: by || undefined, ...(props.view ? {} : { show_completed_items: true }) }).finally(() => setGoing(false));
+    void props.onSave({ name: name.trim(), type, group_by: by || undefined, show_completed_items: true }).finally(() => setGoing(false));
   };
   return (
     <Over onClose={props.onClose}>
@@ -230,7 +231,7 @@ function ViewDialog(props: { view?: View; columns: Column[]; onClose: () => void
         {type === "board" && groups.length === 0 && <p className="m-menu-note">{t("boardNeedsSelect")}</p>}
         <div className="m-modal-buttons">
           <button type="button" className="m-plain" onClick={props.onClose}>{t("cancel")}</button>
-          <button type="button" className="m-green" disabled={!ready || going} onClick={save}>{t(props.view ? "save" : "create")}</button>
+          <button type="button" className="m-green" disabled={!ready || going} onClick={save}>{t("create")}</button>
         </div>
       </div>
     </Over>

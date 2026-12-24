@@ -38,13 +38,13 @@ func TestGuestRuleDecidesEveryMethod(t *testing.T) {
 	}
 }
 
-// TestGuestKeptToTheirChannels holds a guest to what Slack's are: they make
-// no public channel, and a private one only as a guest of many while the
-// workspace's owners let them, and add nobody to a public one; a guest of
-// many channels adds people to a private one they are in and leaves it,
-// one of one does neither; direct messages go only to who shares a channel
-// with them, a group's only from a guest of many; an app acting for a guest
-// and their configuration token are the guest; a member does all of it.
+// TestGuestKeptToTheirChannels holds a guest to what they may do: they make no
+// public channel, and a private one only as a guest of many while the
+// workspace's owners let them, and add nobody to a public one; a guest of many
+// channels adds people to a private one they are in and leaves it, one of one
+// does neither; direct messages go only to who shares a channel with them, a
+// group's only from a guest of many; an app acting for a guest and their
+// configuration token are the guest; a member does all of it.
 func TestGuestKeptToTheirChannels(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member, third = "admin00000000001", "member0000000002", "third00000000003"
@@ -64,8 +64,8 @@ func TestGuestKeptToTheirChannels(t *testing.T) {
 		}
 	}
 	refused(third, "conversations.create", map[string]string{"name": "guest-made"}, "restricted_action")
-	// A private one a guest of many makes, as Slack's account types begin,
-	// until the owners say otherwise.
+	// A private one a guest of many makes, as the account types begin, until
+	// the owners say otherwise.
 	ok(t, call(t, routes, third, "conversations.create", map[string]string{"name": "guest-private", "is_private": "true"}), "a guest of many makes a private channel")
 	ok(t, call(t, routes, admin, "admin.settings.set", map[string]string{"settings": `{"guests_create_private_channels":false}`}), "the owners say no")
 	refused(third, "conversations.create", map[string]string{"name": "guest-private-2", "is_private": "true"}, "restricted_action")

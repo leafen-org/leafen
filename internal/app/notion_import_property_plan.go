@@ -129,22 +129,7 @@ func notionImportPropertyPlanFor(
 			reasons = append(reasons, notionImportIssueFormulaFunctionUnsupported)
 		}
 	case graphValueTypeRelation:
-		link := &notionImportPropertyLink{
-			RelationDatabaseID: notionImportRelationDatabaseID(settings), RelationDataSourceID: notionImportRelationDataSourceID(settings),
-		}
-		relationKind := ""
-		_ = json.Unmarshal(settings["type"], &relationKind)
-		if relationKind == "dual_property" {
-			dual := struct {
-				SyncedPropertyID string `json:"synced_property_id"`
-			}{}
-			_ = json.Unmarshal(settings["dual_property"], &dual)
-			link.SyncedPropertyID = notionImportPropertyIDKey(dual.SyncedPropertyID)
-			if link.SyncedPropertyID == "" {
-				omitted()
-			}
-		}
-		plan.Link = link
+		plan.Link = notionImportRelationPlan(settings, plan.Config, omitted) // notion_import_relation_plan.go
 	case graphValueTypeRollup:
 		link, function := notionImportRollupLink(database, notionImportPropertySettings(property))
 		if function == "" {
@@ -189,18 +174,6 @@ func notionImportPropertySettings(property notionProviderProperty) json.RawMessa
 	return nil
 }
 
-// notionImportPropertyName is the name an imported property takes.
-func notionImportPropertyName(key string, property notionProviderProperty) string {
-	name := strings.TrimSpace(property.Name)
-	if name == "" {
-		name = strings.TrimSpace(key)
-	}
-	if utf8.RuneCountInString(name) > maxGraphIdentifierLength {
-		name = string([]rune(name)[:maxGraphIdentifierLength])
-	}
-	return name
-}
-
 var notionImportPlainOptionID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 // notionImportOptionID is the native ID of a Notion select, status or group
@@ -215,7 +188,7 @@ func notionImportOptionID(notionID, name string) string {
 	if notionImportPlainOptionID.MatchString(id) {
 		return id
 	}
-	digest := sha256.Sum256([]byte(id))
+	digest := sha256.Sum256([]byte(comparedText(id)))
 	return "notion-" + hex.EncodeToString(digest[:8])
 }
 
@@ -446,11 +419,12 @@ var notionImportFormulaPropertyToken = regexp.MustCompile(`\{\{notion:block_prop
 func notionImportFormulaExpression(expression string, database notionProviderObject) (string, bool) {
 	namesByID := map[string]string{}
 	namesByNotionName := map[string]string{}
+	names := notionImportPropertyNames(database.Properties)
 	for key, property := range database.Properties {
 		if notionGraphValueType(property.Type) == "" {
 			continue
 		}
-		name := notionImportPropertyName(key, property)
+		name := names[key]
 		namesByID[property.ID] = name
 		if decoded, err := url.PathUnescape(property.ID); err == nil {
 			namesByID[decoded] = name

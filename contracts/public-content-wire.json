@@ -8,7 +8,7 @@
     { "names": ["DatabasePageLayout"], "from": "./lib/databasePageLayout" }
   ],
   "bounds": [
-    { "goName": "maxPublicContentCursorBytes", "tsName": "cursorBytes", "value": 2048 },
+    { "goName": "maxPublicContentCursorBytes", "tsName": "cursorBytes", "value": 16384 },
     { "goName": "maxPublicContentGraphItems", "tsName": "graphItems", "value": 100 },
     { "goName": "maxPublicContentQueryCharacters", "tsName": "queryCharacters", "value": 200 },
     { "goName": "maxPublicContentRequestBytes", "tsName": "requestBytes", "value": 65536 },

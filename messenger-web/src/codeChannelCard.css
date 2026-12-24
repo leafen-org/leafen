@@ -1,9 +1,11 @@
-/* A code channel's line and card under the message it was made from, as
-   Slack's: the line 13 and dim, the card 600 wide (less on a narrow pane),
-   its corners 8, an icon on the theme's deep ground, the name bold, "코드
-   채널" under it, and a foot under a line with who is in it and how many
-   messages. Colors only by the palette's names (palettes.css). */
+/* A code channel's line and card under the message it was made from: the line 13 and dim, the card
+   600 wide (less on a narrow pane), its corners 8, an icon on the theme's deep ground, the name
+   bold with how its work stands, "코드 채널" under it, and a foot under a line with who is in it and
+   how many messages — or how long its agent has been at it.
+   Colors only by the palette's names (palettes.css). */
+/* A long name is cut to the message's width, never widening it (a thread's pane). */
 .m-code-origin {
+  contain: inline-size;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -46,14 +48,23 @@
   min-width: 0;
 }
 .m-code-card-words > strong {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 2px;
-  overflow: hidden;
+  min-width: 0;
   font-size: 15px;
   line-height: 22px;
+}
+.m-code-card-words > strong > svg {
+  flex: none;
+}
+.m-code-card-words > strong > bdi {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.m-code-card-words > strong > .m-code-label {
+  margin-inline-start: 6px;
 }
 .m-code-card-words > small,
 .m-code-card-foot {
@@ -64,9 +75,41 @@
 .m-code-card-foot {
   display: flex;
   align-items: center;
+  min-height: 41px;
+  box-sizing: border-box;
   gap: 8px;
   padding: 8px 12px;
   border-top: 1px solid var(--m-row-line);
+}
+.m-code-card-foot > .m-code-mark {
+  color: var(--m-link);
+}
+/* The newest message, where the channel asks to be looked at: who wrote it and when, and two lines of
+   its words at most. */
+.m-code-card-last {
+  padding: 0 12px 16px;
+}
+.m-code-card-last > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-text-faint);
+  font-size: 13px;
+  line-height: 20px;
+}
+.m-code-card-last strong {
+  color: var(--m-text-bright);
+}
+.m-code-card-last > .m-code-card-words-last {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-block-start: 4px;
+  color: var(--m-text-bright);
+  font-size: 15px;
+  line-height: 22.5px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: pre-line;
 }
 .m-code-card-people {
   display: inline-flex;
@@ -74,6 +117,6 @@
 .m-code-card-people > * + * {
   margin-inline-start: -4px;
 }
-.m-code-card:hover {
+button.m-code-card:hover {
   background: var(--m-hover-faint);
 }

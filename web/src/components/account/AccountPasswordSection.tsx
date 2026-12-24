@@ -8,6 +8,7 @@ import { isPackagedClient } from "@/lib/packagedClient";
 import type { Session } from "@/types";
 import { AccountPasswordRemoval } from "./AccountPasswordRemoval";
 import { AccountPasswordSetConfirm } from "./AccountPasswordSetConfirm";
+import { companyMade } from "./CompanyLoginConfirm";
 import { AccountSecurityDialog } from "./AccountSecurityDialog";
 import cardStyles from "./AccountCardDialog.module.css";
 import { styles } from "./accountSettingsStyles";
@@ -41,7 +42,8 @@ export function AccountPasswordSection({ session, security, onOpenChange, addPas
   const busy = security.busy === "password:change" || security.busy === "password:set";
   useEffect(() => () => { security.clearPasswordInput(); onOpenChange(false); }, []);
   // The app's window can't answer a passkey of the server's address: where the account has one, a
-  // first password is set in the browser, and its window says so before anything is typed.
+  // first password is set in the browser, and its window says so before anything is typed. An
+  // account a company made is asked for that company's login, which comes back to the app.
   const app = isPackagedClient();
   const [appAsks, setAppAsks] = useState(false);
   const known = Boolean(security.snapshot);
@@ -49,7 +51,7 @@ export function AccountPasswordSection({ session, security, onOpenChange, addPas
     if (!app || set || !known) return undefined;
     const read = new AbortController();
     // Unread, the password is typed here and the server says whether it asks.
-    void api.readAccountReauth(session, read.signal).then((ways) => setAppAsks(ways.passkey), () => undefined);
+    void api.readAccountReauth(session, read.signal).then((ways) => setAppAsks(ways.passkey && !companyMade(ways)), () => undefined);
     return () => read.abort();
   }, [app, set, known]);
   function changeOpen(next: "" | "password" | "removal") {

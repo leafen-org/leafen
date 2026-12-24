@@ -14,7 +14,7 @@ export function ServerKeyChangedScreen({ origin, pin }: { origin: string; pin: s
   const { t } = useTranslation("app");
   const host = new URL(origin).hostname;
   return (
-    <main className={styles.screen} role="alert" data-server-key-changed>
+    <main className={styles.stop} role="alert" data-server-key-changed>
       <div className={styles.content}>
         <h1 className={styles.alertTitle}>{t("serverKeyChanged.title")}</h1>
         <p className={styles.alertText}>{t(pin ? "serverKeyChanged.body" : "serverKeyChanged.unvouched", { host })}</p>

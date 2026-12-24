@@ -1,23 +1,25 @@
 {
   "title": "Ibinahaging page",
-  "loading": "Nilo-load ang shared page",
-  "unavailable": "Hindi available ang shared page na ito",
+  "loading": "Nilo-load ang ibinahaging page",
+  "unavailable": "Hindi available ang ibinahaging page na ito",
   "tryAgain": "Subukan muli",
   "viewSecretTitle": "Kailangan ng secret ang view link na ito",
   "viewSecretHint": "Ilagay ang secret na natanggap mo nang hiwalay sa link. Huwag itong i-paste sa chat.",
-  "viewSecretLabel": "Secret ng view",
+  "viewSecretLabel": "Secret ng view link",
   "viewSecretOpen": "Buksan",
   "viewSecretWrong": "Hindi iyon ang secret. Ilang maling pagsubok pa at magsasara ang link na ito.",
   "pageNotFound": "Hindi mahanap ang page na ito",
-  "pageNotFoundBody": "Suriin ang link. Maaaring nailipat o natanggal ang page, o wala kang access.",
+  "pageNotFoundBody": "Suriin ang link. Maaaring nailipat o na-delete ang page, o wala kang access.",
+  "serviceOff": "Naka-off ang serbisyong ito sa server na ito",
+  "serviceOffBody": "In-off ng administrator ng server ang {{name}}, kaya hindi mabuksan ang address na ito. Hindi nagde-delete ng kahit ano ang pag-off ng isang serbisyo, at mabubuksan ulit ang address kapag naka-on na ito.",
   "linkAccess": {
-    "canEdit": "Maaaring i-edit ng mga miyembro ng organisasyon ng pahinang ito ang pahinang ito.",
-    "canComment": "Maaaring magkomento sa pahinang ito ang mga miyembro ng organisasyon ng pahinang ito.",
+    "canEdit": "Maaaring i-edit ng mga miyembro ng organisasyon ng page na ito ang page na ito.",
+    "canComment": "Maaaring magkomento sa page na ito ang mga miyembro ng organisasyon nito.",
     "edit": "I-edit sa Leafen",
     "comment": "Magkomento sa Leafen",
     "signInToComment": "Mag-log in para magkomento",
     "signInToEdit": "Mag-log in para mag-edit",
-    "notInOrganization": "Ang mga miyembro lang ng organisasyon ng pahinang ito ang makakapagtrabaho rito gamit ang link na ito.",
-    "failed": "Hindi mabuksan ang pahina sa Leafen"
+    "notInOrganization": "Ang mga miyembro lang ng organisasyon ng page na ito ang makakapagtrabaho rito gamit ang link na ito.",
+    "failed": "Hindi mabuksan ang page sa Leafen"
   }
 }

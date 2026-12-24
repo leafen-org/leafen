@@ -55,8 +55,9 @@ func registerDeletedDatabaseRoutes(event *core.ServeEvent) {
 }
 
 // recordDeletedDatabase keeps a source database whose block is leaving its
-// page, before the block's records go.
-func recordDeletedDatabase(app core.App, blockID, actorID string) error {
+// page, before the block's records and its views of other databases' sources
+// go (deleted_database_linked_views.go).
+func recordDeletedDatabase(app core.App, blockID, actorID string, deletedViews map[string]struct{}) error {
 	var block struct {
 		Owner       string `db:"owner"`
 		WorkspaceID string `db:"workspace_id"`
@@ -78,24 +79,40 @@ func recordDeletedDatabase(app core.App, blockID, actorID string) error {
 	if err != nil || content.LinkedDatabaseSource || content.SourceContainerID != "" || content.DataSourceID == "" {
 		return nil
 	}
-	members, err := json.Marshal(content.dataSourceIDs())
+	own, err := deletedDatabaseSourcesToKeep(app, blockID, content.dataSourceIDs())
+	if err != nil || len(own) == 0 {
+		return err
+	}
+	if len(own) < len(content.dataSourceIDs()) {
+		if block.Content, err = deletedDatabaseContentShowing(app, storedDeletedDatabase{
+			BlockID: blockID, Owner: block.Owner, PageID: block.PageID, BlockContent: block.Content,
+		}, own); err != nil {
+			return err
+		}
+	}
+	members, err := json.Marshal(own)
 	if err != nil {
 		return err
 	}
 	var title string
 	if err := app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
-		Bind(dbx.Params{"id": content.DataSourceID}).Row(&title); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		Bind(dbx.Params{"id": own[0]}).Row(&title); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	linkedViews, err := deletedDatabaseLinkedViews(app, block.PageID, blockID, deletedViews)
+	if err != nil {
 		return err
 	}
 	now := time.Now().UTC()
 	if _, err := app.DB().NewQuery(`
 		INSERT OR REPLACE INTO {{leafen_deleted_databases}}
-			([[block_id]],[[owner]],[[workspace_id]],[[page_id]],[[parent_block_id]],[[data_source_ids]],[[block_content]],
+			([[block_id]],[[owner]],[[workspace_id]],[[page_id]],[[parent_block_id]],[[data_source_ids]],[[block_content]],[[linked_views]],
 			 [[title]],[[deleted_by]],[[deleted_at]],[[expires_at]])
-		VALUES ({:blockId},{:owner},{:workspaceId},{:pageId},{:parentId},{:members},{:content},{:title},{:actor},{:now},{:expires})
+		VALUES ({:blockId},{:owner},{:workspaceId},{:pageId},{:parentId},{:members},{:content},{:linkedViews},{:title},{:actor},{:now},{:expires})
 	`).Bind(dbx.Params{
 		"blockId": blockID, "owner": block.Owner, "workspaceId": block.WorkspaceID, "pageId": block.PageID,
-		"parentId": block.ParentID, "members": string(members), "content": block.Content, "title": title,
+		"parentId": block.ParentID, "members": string(members), "content": block.Content,
+		"linkedViews": linkedViews, "title": title,
 		"actor": actorID, "now": now.UnixMilli(), "expires": now.Add(deletedDatabaseRetention).UnixMilli(),
 	}).Execute(); err != nil {
 		return err
@@ -111,7 +128,9 @@ func recordDeletedDatabase(app core.App, blockID, actorID string) error {
 // forever does: no database stands under it. One another block shows only
 // some sources of leaves them to it and stays in the trash with the rest
 // (leaveDeletedDatabaseSources); taken out whole, the rest were in no
-// database and no trash, their rows out of reach.
+// database and no trash, their rows out of reach. One deleted for good, in
+// its 30 days (database_deletion_hold.go), leaves those too: they went on, and
+// the pages of its items, back on their page, opened to no one.
 func reviveDeletedDatabases(app core.App, workspaceID, blockID string, dataSourceIDs []string) (bool, error) {
 	members, err := json.Marshal(dataSourceIDs)
 	if err != nil {
@@ -141,6 +160,9 @@ func reviveDeletedDatabases(app core.App, workspaceID, blockID string, dataSourc
 		}
 		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_deleted_databases}} WHERE [[block_id]]={:id}`).
 			Bind(dbx.Params{"id": stored.BlockID}).Execute(); err != nil {
+			return revived, err
+		}
+		if err := endPageDeletionHold(app, stored.WorkspaceID, stored.BlockID); err != nil {
 			return revived, err
 		}
 		revived = true
@@ -303,6 +325,10 @@ func restoreDeletedDatabase(event *core.RequestEvent) error {
 	stored, authorization, err := loadDeletedDatabase(event.App, user.Id, workspaceID, blockID)
 	if errors.Is(err, sql.ErrNoRows) {
 		item, err := loadTrashedDatabaseContainer(event.App, user.Id, workspaceID, blockID)
+		leftOut := 0
+		if err == nil {
+			leftOut, err = databaseTabsLeftOut(event.App, workspaceID, item.PageID, item.ContainerID)
+		}
 		if err == nil && item.InTrashedPage {
 			// A database in a page in the trash comes back as a full-page database.
 			pageID, err := restoreDatabaseFromTrashedPage(event, persistence, user.Id, workspaceID, item)
@@ -332,7 +358,7 @@ func restoreDeletedDatabase(event *core.RequestEvent) error {
 		if err != nil {
 			return deletedDatabaseRouteError(event, err, "restore-container")
 		}
-		restored := deletedDatabaseRestored{PageID: item.PageID, BlockID: item.ContainerID}
+		restored := deletedDatabaseRestored{PageID: item.PageID, BlockID: item.ContainerID, LinkedTabsLeftOut: leftOut}
 		if item.InPlace {
 			// A source kept in its database names its first view there, which
 			// the trash opens that database at.
@@ -349,6 +375,10 @@ func restoreDeletedDatabase(event *core.RequestEvent) error {
 	if authorization.Page.GetBool("in_trash") {
 		return deletedDatabaseRouteError(event, deletedDatabasePageInTrash(event.App, stored.PageID, permissionDenied()), "restore-page")
 	}
+	leftOut, err := databaseTabsLeftOut(event.App, workspaceID, stored.PageID, stored.BlockID)
+	if err != nil {
+		return deletedDatabaseRouteError(event, err, "restore-tabs")
+	}
 	newBlockID, err := restoreDeletedDatabaseBlock(event.Request.Context(), event.App, persistence, user.Id, stored,
 		func(txApp core.App) (pageAuthorization, error) {
 			return authorizePageBody(txApp, user.Id, stored.PageID, permissionWorkspaceWrite)
@@ -356,13 +386,14 @@ func restoreDeletedDatabase(event *core.RequestEvent) error {
 	if err != nil {
 		return deletedDatabaseRouteError(event, err, "restore")
 	}
-	return event.JSON(http.StatusOK, deletedDatabaseRestored{PageID: stored.PageID, BlockID: newBlockID})
+	return event.JSON(http.StatusOK, deletedDatabaseRestored{PageID: stored.PageID, BlockID: newBlockID, LinkedTabsLeftOut: leftOut})
 }
 
 // restoreDeletedDatabaseBlock puts a deleted database's block back at the
 // end of its page, under its own ID unless a block has it now, which takes
 // the database out of the trash, the databases linking it following it to a
-// new ID; it answers the block's ID.
+// new ID; it answers the block's ID. One whose own block stands on its page
+// already (database_half_back.go) is written there, where it is.
 func restoreDeletedDatabaseBlock(
 	ctx context.Context, app core.App, persistence *pocketBaseYgoPersistence, actorID string,
 	stored storedDeletedDatabase, authorize func(core.App) (pageAuthorization, error),
@@ -374,20 +405,39 @@ func restoreDeletedDatabaseBlock(
 		Bind(dbx.Params{"id": newBlockID}).Row(&taken); err != nil {
 		return "", err
 	}
-	if taken > 0 || strings.HasPrefix(newBlockID, "restored-") {
+	standing, err := loadHalfBackDatabases(app, stored.BlockID)
+	if err != nil {
+		return "", err
+	}
+	if len(standing) == 0 && taken > 0 || strings.HasPrefix(newBlockID, "restored-") {
 		newBlockID = security.RandomString(15)
 	}
 	digest := sha256.Sum256([]byte("deleted-database-restore\x00" + stored.BlockID))
-	_, err := persistence.applyContentGraphMutationContext(
+	_, err = persistence.applyContentGraphMutationContext(
 		ctx, actorID, stored.PageID,
 		graphMutationInput{MutationID: "restore-" + hex.EncodeToString(digest[:8]) + "-" + security.RandomString(8)},
 		contentGraphMutationHooks{
-			StructuralAppend: true,
+			StructuralAppend: len(standing) == 0,
 			Authorize:        authorize,
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 				return hex.EncodeToString(digest[:]), nil
 			},
 			Prepare: func(txApp core.App, _ pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
+				if len(standing) > 0 {
+					block, err := standing[0].writtenAgain(txApp, doc, stored)
+					return contentGraphMutationPreparation{Operations: []graphOperation{{Kind: graphOperationKindUpsertBlock, Block: block}}}, err
+				}
+				// With the sources that are its own to come back with alone.
+				kept, there, err := settleDeletedDatabaseSources(txApp, stored.BlockID)
+				if err != nil {
+					return contentGraphMutationPreparation{}, err
+				} else if !there {
+					return contentGraphMutationPreparation{}, errDatabaseRowPageNotFound
+				}
+				content, err := deletedDatabaseBlockShowingView(txApp, kept)
+				if err != nil {
+					return contentGraphMutationPreparation{}, err
+				}
 				// After the page's last block, as a new database goes.
 				order := doc.GetArray(blockOrderRoot(""))
 				var afterID *string
@@ -403,10 +453,12 @@ func restoreDeletedDatabaseBlock(
 				return contentGraphMutationPreparation{Operations: []graphOperation{{
 					Kind: graphOperationKindUpsertBlock, Block: &graphBlock{
 						ID: newBlockID, AfterID: afterID, Position: "p0000000000",
-						Type: graphBlockTypeInlineDatabase, Content: json.RawMessage(stored.BlockContent),
+						Type: graphBlockTypeInlineDatabase, Content: content,
 					},
 				}}}, nil
 			},
+			// Its views of other databases' sources come back with it (database_returning_views.go).
+			ReturningDatabases: map[string]string{newBlockID: stored.BlockID},
 			// Back under its own ID, it keeps its making (block_trash_restore_makers.go).
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				if newBlockID != stored.BlockID {

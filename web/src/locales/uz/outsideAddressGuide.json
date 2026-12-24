@@ -16,7 +16,7 @@
     },
     {
       "title": "Istalgan joydan ochish",
-      "caption": "Telefoningiz, hamkasblaringiz va Claude kabi AI ilovalari Leafen’ni shu manzilda ochadi."
+      "caption": "Telefoningiz, hamkasblaringiz va AI ilovalari Leafen’ni shu manzilda ochadi."
     }
   ],
   "networkScene": {
@@ -24,10 +24,10 @@
     "caption": "Hozir Leafen’ni bir xil tarmoqdagi telefonlar va kompyuterlar ocha oladi. Tarmoqdan tashqarida esa ular kira olmaydi."
   },
   "mock": {
-    "pageTitle": "Boshlash",
+    "pageTitle": "Ishni boshlash",
     "unreachable": "Bu saytga ulanib bo‘lmaydi",
     "chatApp": "AI ilova",
-    "chatAsk": "Leafen’dan o‘tgan haftadagi uchrashuv qaydlarini topib ber.",
-    "chatAnswer": "Ularni Leafen’dagi “Uchrashuv qaydlari” bo‘limidan topdim."
+    "chatAsk": "Leafen’dan o‘tgan haftadagi uchrashuv qaydlarini topib bering",
+    "chatAnswer": "Ularni Leafen’dagi “Uchrashuv qaydlari”dan topdim"
   }
 }

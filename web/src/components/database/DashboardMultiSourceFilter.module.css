@@ -193,7 +193,7 @@
   margin: 8px 4px 0;
   padding: 0 8px;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-size: 14px;
 }

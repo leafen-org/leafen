@@ -55,6 +55,12 @@ func authorizeDatabaseRowCommentTarget(
 	if err == nil && sourceInTrash && requirement != permissionWorkspaceRead {
 		err = errDatabaseRowPageNotFound
 	}
+	// Read alone, an item takes no comment or suggestion of the person's, held
+	// for a while or not: that is their refusal, not that the item isn't there.
+	if requirement != permissionWorkspaceRead && pageAccessHeld(err) != "" &&
+		roleApartFromHold(app, actorID, strings.TrimSpace(rowID)) == pageAccessRoleView {
+		return commentAuthorization{}, databaseRowPageAuthority{}, permissionDenied()
+	}
 	if err != nil {
 		return commentAuthorization{}, databaseRowPageAuthority{}, err
 	}
@@ -83,6 +89,18 @@ func authorizeDatabaseRowCommentTarget(
 			Kind: commentTargetDatabaseRow, ID: row.RowID, StoragePageID: row.ContainerPageID,
 		},
 	}, row, nil
+}
+
+// unreadableCommentRow is why the person can't read a database page whose
+// comments or suggestions they change, which its roads answer as missing; nil
+// for one they read, and for one held for a while, which the change's own
+// decision refuses by what they may do there.
+func unreadableCommentRow(app core.App, actorID, rowID string) error {
+	_, _, err := authorizeDatabaseRowCommentTarget(app, actorID, rowID, permissionWorkspaceRead)
+	if pageAccessHeld(err) != "" {
+		return nil
+	}
+	return err
 }
 
 // authorizeDatabaseRowCommentGrant authorizes comment work on a database
@@ -114,6 +132,13 @@ func authorizeDatabaseRowCommentGrant(
 func validCommentIdentifier(value string) bool {
 	return value != "" && value == strings.TrimSpace(value) &&
 		len([]rune(value)) <= commentIdentifierRunes
+}
+
+// validCommentBlockIdentifier is validCommentIdentifier for a block's ID,
+// which in an item copied from copies runs longer (graphBlockIDField).
+func validCommentBlockIdentifier(value string) bool {
+	return value != "" && value == strings.TrimSpace(value) &&
+		len([]rune(value)) <= commentBlockIdentifierRunes
 }
 
 func authorizeCommentPage(
@@ -173,7 +198,7 @@ func validateCommentAnchor(
 	blockID, parentID *string,
 ) error {
 	if *blockID != "" && *parentID == "" {
-		if !validCommentIdentifier(*blockID) {
+		if !validCommentBlockIdentifier(*blockID) {
 			return errCommentBlockScope
 		}
 		// A database page's blocks are its page's, under the row's ID.

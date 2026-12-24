@@ -22,11 +22,18 @@ import (
 // (appframe.KeepWhole); an app that declared WebRTC has that one alone, at
 // appFrameWholePath. Each of an app's pages has one of them first, and with
 // either the script that keeps it in the light or dark its words are for
-// (appframe.Look) and the one that tells the page around it an Escape the
-// app's page left unused (appframe.EscapeOut).
+// (appframe.Look), the one that writes days in a language the browser holds
+// nothing of (appframe.Language), the one that tells the page around it an Escape the
+// app's page left unused (appframe.EscapeOut), the one that leaves the focus
+// where the person writes beside it (appframe.FocusBeside), the one that
+// tells of the person's presses in it (appframe.Presses) and the one that has
+// it read what the browser kept of it (appframe.Kept), with appFrameKeptPath
+// where there is something and appFrameWaitPath while it waits for that.
 const (
 	appFrameNoWebRTCPath = "ui/.leafen/no-webrtc.js"
 	appFrameWholePath    = "ui/.leafen/whole.js"
+	appFrameKeptPath     = "ui/.leafen/kept.js"
+	appFrameWaitPath     = "ui/.leafen/wait.js"
 )
 
 // appFrameFirstScriptPath is where the script that runs first in each of an
@@ -43,9 +50,13 @@ func appFrameFirstScriptPath(webrtc bool) string {
 func appFrameOwnScript(filePath string) []byte {
 	switch filePath {
 	case appFrameNoWebRTCPath:
-		return slices.Concat(appframe.NoWebRTC, appframe.KeepWhole, appframe.Look, appframe.EscapeOut)
+		return slices.Concat(appframe.NoWebRTC, appframe.Kept, appframe.KeepWhole, appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut, appframe.FocusBeside)
 	case appFrameWholePath:
-		return slices.Concat(appframe.KeepWhole, appframe.Look, appframe.EscapeOut)
+		return slices.Concat(appframe.Kept, appframe.KeepWhole, appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut, appframe.FocusBeside)
+	case appFrameKeptPath:
+		return appframe.Handed
+	case appFrameWaitPath:
+		return appframe.Wait
 	}
 	return nil
 }

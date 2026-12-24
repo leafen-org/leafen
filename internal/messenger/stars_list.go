@@ -9,12 +9,12 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// stars.list as Slack's: what the person saved for later and hasn't
-// finished, the newest saved first, a page at a time — by page and count
-// (100 unless asked, as Slack's), or by cursor and limit as Slack's newer
-// lists —, with how many there are in all. Only the page's messages are
-// read. types, ours, keeps to messages or to files ("message", "file"): the
-// screens read the files apart, and the messages as they are scrolled to.
+// stars.list as the Web API's: what the person saved for later and hasn't
+// finished, the newest saved first, a page at a time — by page and count (100
+// unless asked), or by cursor and limit as its newer lists —, with how many
+// there are in all. Only the page's messages are read. types, ours, keeps to
+// messages or to files ("message", "file"): the screens read the files apart,
+// and the messages as they are scrolled to.
 
 // savedPage is how many saved items a page holds unless asked, and the
 // most it holds.
@@ -30,7 +30,7 @@ func (w *web) starsList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
 	count, page := savedPage, 1
-	// limit is Slack's newer name for count; its 0 is none said.
+	// limit is the Web API's newer name for count; its 0 is none said.
 	for _, one := range []struct {
 		name string
 		into *int
@@ -81,7 +81,7 @@ func (w *web) starsList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	for _, entry := range entries {
 		if entry.File == "" {
 			items = append(items, savedItemWire{Type: "message", Channel: entry.Conversation, DateCreate: entry.Place.At,
-				Message: messageOut(entry.Message, people, me.workspace.ID)})
+				Message: messageOut(entry.Message, people, me.workspace.ID, me.app != "")})
 		} else if file, readable := files[entry.File]; readable {
 			items = append(items, savedItemWire{Type: "file", DateCreate: entry.Place.At, File: w.fileObject(ctx, file, people)})
 		}

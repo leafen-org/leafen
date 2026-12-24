@@ -166,6 +166,9 @@ func (view *tabView) arrives() {
 		view.low = false
 		view.keepLittle(low)
 	}
+	if view.opening.empty {
+		view.answersEmpty()
+	}
 	view.addScripts(func() { view.goTo(view.opening.address) })
 	waiting := view.waiting
 	view.waiting = nil

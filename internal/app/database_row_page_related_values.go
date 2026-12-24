@@ -95,10 +95,7 @@ func databaseRowPageRelatedRowValues(app core.App, authority databaseRowPageAuth
 	if err != nil {
 		return nil, err
 	}
-	if err := hideTrashedRelationTargets(app, stored); err != nil {
-		return nil, err
-	}
-	if stored, err = withoutDeletedPropertyValues(app, stored); err != nil {
+	if stored, err = graphRowValuesShown(app, stored); err != nil {
 		return nil, err
 	}
 	values := make(map[string]map[string]any, len(ids))

@@ -15,9 +15,9 @@ import (
 )
 
 // A Notion database template is a page of its data source, so the import reads
-// it as a row, its values and its body going through all a row's do, and at the
-// end makes the database's template of it: its values and a copy of its body,
-// the row going for good. A migration's ledger keeps which template each came
+// it as a row, its values and its body going through all a row's do, and once
+// the content is made (notion_import_templates_early.go) makes the database's
+// template of it: its values and a copy of its body, the row going for good. A migration's ledger keeps which template each came
 // to, so a run again doesn't make it twice.
 
 const (

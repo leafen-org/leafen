@@ -250,7 +250,7 @@ func mcpDatabasePageValue(
 		for _, reference := range references {
 			userID, err := mcpDatabasePageUserID(reference)
 			if err != nil {
-				return nil, mcpDatabasePageValueInvalid("database property %q names someone it can't: %s", name, reference)
+				return nil, mcpDatabasePageValueInvalid("database property %q takes people by their IDs, user://<ID> as notion-get-users or a row's value gives them, not %q", name, reference)
 			}
 			sent.note(userID, notionPersonReferenceID(reference))
 			people = append(people, map[string]any{"id": userID})

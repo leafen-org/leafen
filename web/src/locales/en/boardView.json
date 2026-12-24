@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "No group property",
+    "description": "A board lays pages out in groups, so it needs a property to group them by.",
+    "add": "<add>Add a group property</add> to the database and the board can lay its pages out."
+  },
   "deleteGroup": "Delete group",
   "deletedGroup": "Deleted {{groupName}}",
   "groupActions": "{{groupName}} group actions",
@@ -8,8 +13,6 @@
   "renameGroup": "Rename group",
   "groupOptions": "{{groupName}} group options",
   "groupSheetTitle": "Actions",
-  "groupThisBoard": "Group this board",
-  "groupThisBoardDesc": "Add or choose a Select, Status, Person, or Multi-select property to create columns.",
   "newGroup": "New group",
   "moreGroups": "Load more groups",
   "none": "None",

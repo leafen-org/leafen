@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { menuFormerName, menuShownNames } from "./menuFormerNames";
 import { withShownName } from "./menuSearch";
 
 // A page menu row's English name, for a search typed in English on a screen
@@ -77,15 +78,27 @@ export function menuRowSearchWords(label: string, search?: string): string {
   return search ?? menuSearchName(label);
 }
 
+/** The lists a menu row stands in, as its line reads them: their words, and the names they had before. */
+export type MenuListWords = { words: string; former: string };
+
+export const NO_MENU_LISTS: MenuListWords = { words: "", former: "" };
+
+/** `lists` with the list named `label` in them, its words those a row's are (menuRowSearchWords). */
+export function menuListWords(lists: MenuListWords, label: string, search?: string): MenuListWords {
+  const joined = (...parts: string[]) => parts.filter(Boolean).join(" ");
+  return { words: joined(lists.words, menuRowSearchWords(label, search)), former: joined(lists.former, menuFormerName(label)) };
+}
+
 /**
  * The line a menu row is found by (actionMenuScore): its words
  * (menuRowSearchWords), the words of the lists it stands in (`lists`) and its
  * words again, with its shown name at the end, parted from them, where its
  * words don't hold it (withShownName): "연" and "연결" find 연결 as well as
  * "Connections"; but a search's letters don't run on from its words into
- * that name — "comments 모든" finds 모든 댓글 in neither.
+ * that name — "comments 모든" finds 모든 댓글 in neither. The names the row
+ * and its lists had before end the line with it (menuFormerNames.ts).
  */
-export function menuRowLine(label: string, search: string | undefined, lists: string): string {
-  const words = menuRowSearchWords(label, search);
-  return withShownName(`${words} ${lists} ${words}`, label);
+export function menuRowLine(label: string, search: string | undefined, lists: MenuListWords): string {
+  const words = menuRowSearchWords(label, search), shown = menuShownNames(label);
+  return withShownName(`${words} ${lists.words} ${words}`, lists.former ? `${shown} ${lists.former}` : shown);
 }

@@ -3,16 +3,14 @@
   "searchPageActions": "Hae toimintoja…",
   "noResults": "Ei tuloksia",
   "themeAndLayout": "Ulkoasu ja asettelu",
-  "more": "Enemmän",
+  "more": "Muut toiminnot",
   "sections": {
     "page": "Sivu",
-    "fontStyle": "Fonttityyli",
+    "fontStyle": "Fontin tyyli",
     "theme": "Ulkoasu",
     "style": "Tyyli"
   },
   "aria": {
-    "closeDatabaseRowActions": "Sulje tietokannan rivitoiminnot",
-    "closePageActions": "Sulje sivutoiminnot",
     "databaseRowActionsFor": "Tietokannan rivitoiminnot: {{title}}",
     "pageActionsFor": "Sivutoiminnot: {{title}}",
     "pageFont": "Sivun fontti"
@@ -24,13 +22,13 @@
     "unfavorite": "Poista suosikeista",
     "editIcon": "Muokkaa kuvaketta",
     "editProperties": "Muokkaa ominaisuuksia",
-    "openIn": "Avaa",
+    "openIn": "Avaustapa",
     "newTab": "Uusi välilehti",
-    "openInNewTab": "Avaa uudessa välilehdessä",
-    "openInSidePeek": "Avaa sivukurkistuksena",
+    "openInNewTab": "Avaa uuteen välilehteen",
+    "openInSidePeek": "Avaa sivupaneelissa",
     "copyLink": "Kopioi linkki",
-    "copyAllLinks": "Kopioi linkit kaikkiin",
-    "duplicate": "Kopioi",
+    "copyAllLinks": "Kopioi kaikkien linkit",
+    "duplicate": "Monista",
     "moveTo": "Siirrä kohteeseen",
     "moveToTrash": "Siirrä roskakoriin",
     "rename": "Nimeä uudelleen",
@@ -41,13 +39,12 @@
     "pageHistory": "Versiohistoria",
     "undo": "Kumoa",
     "archive": "Arkistoi",
-    "unarchive": "Poista arkistosta",
+    "unarchive": "Palauta arkistosta",
     "export": "Vie",
-    "duplicateWithContent": "Kopioi sisällön kanssa",
-    "duplicateWithoutContent": "Kopioi ilman sisältöä",
-    "duplicateToPrivate": "Kopioi yksityiseksi",
-    "unlockForMe": "Avaa lukitus puolestani",
-    "lockForMeAgain": "Lukitse uudelleen itselleni",
+    "duplicateWithContent": "Monista sisältöineen",
+    "duplicateWithoutContent": "Monista ilman sisältöä",
+    "duplicateToPrivate": "Monista yksityiseen",
+    "unlockForMe": "Avaa lukitus minulle",
     "suggestEdits": "Ehdota muokkauksia",
     "stopSuggesting": "Lopeta",
     "connections": "Yhteydet",
@@ -74,18 +71,18 @@
   "customize": {
     "pageComments": "Sivun keskustelut",
     "tableOfContents": "Sisällysluettelo",
-    "inlineComments": "Tekstiin sidotut kommentit",
+    "inlineComments": "Tekstin kommentit",
     "inlineDefault": "Oletus",
-    "inlineMinimal": "Minimaalinen"
+    "inlineMinimal": "Tiivis"
   },
   "fonts": {
     "default": "Oletus",
-    "serif": "Serif",
+    "serif": "Antiikva",
     "mono": "Mono"
   },
   "style": {
     "smallText": "Pieni teksti",
-    "fullWidth": "Täysi leveys"
+    "fullWidth": "Koko leveys"
   },
   "meta": {
     "wordCount_one": "{{count}} sana",
@@ -93,26 +90,26 @@
     "cannotEdit": "Sivu on rajoitettu, joten et voi muokata sitä."
   },
   "toast": {
-    "subscribedAllComments": "Kaikki kommentit tilattu",
-    "subscribedRepliesAndMentions": "Vastaukset ja @maininnat tilattu",
-    "copiedLink": "Sivun linkki on kopioitu leikepöydälle",
+    "subscribedAllComments": "Tilaat nyt kaikki kommentit",
+    "subscribedRepliesAndMentions": "Tilaat nyt vastaukset ja @maininnat",
+    "copiedLink": "Sivun linkki kopioitu leikepöydälle",
     "couldntChangeIcon": "Kuvakkeen vaihtaminen epäonnistui",
     "couldntChangeCover": "Kannen vaihtaminen epäonnistui",
     "couldntChangePageStyle": "Sivun tyylin vaihtaminen epäonnistui",
     "couldntCopyLink": "Linkin kopiointi epäonnistui",
     "couldntUpdateFavorites": "Suosikkien päivittäminen epäonnistui",
-    "couldntDuplicatePage": "Sivun kopioiminen epäonnistui",
-    "cantDuplicateIntoLockedPage": "Lukittuun sivuun ei voi kopioida",
+    "couldntDuplicatePage": "Sivun monistaminen epäonnistui",
+    "cantDuplicateIntoLockedPage": "Lukittuun sivuun ei voi monistaa",
     "movedToTrash": "Siirretty roskakoriin",
     "couldntRestorePage": "Sivun palauttaminen epäonnistui",
     "couldntMoveToTrash": "Roskakoriin siirtäminen epäonnistui",
     "couldntLeavePage": "Sivulta poistuminen epäonnistui",
-    "archivedPage": "Arkistoitu sivu",
+    "archivedPage": "Sivu arkistoitu",
     "couldntArchivePage": "Sivun arkistoiminen epäonnistui",
-    "couldntUnarchivePage": "Sivun poistaminen arkistosta epäonnistui",
+    "couldntUnarchivePage": "Sivun palauttaminen arkistosta epäonnistui",
     "couldntUpdateNotifications": "Ilmoitusten päivittäminen epäonnistui",
     "deletedPageForever": "Poistettu pysyvästi",
-    "legalHoldKeepsPage": "Aktiivinen säilyttämismääräys suojaa tätä sivua, joten sitä ei voi poistaa. Sivu voidaan poistaa, kun määräys on vapautettu.",
+    "legalHoldKeepsPage": "Aktiivinen säilyttämismääräys suojaa tätä sivua, joten sitä ei voi poistaa. Sivu voidaan poistaa, kun määräys on purettu.",
     "couldntDeletePageForever": "Sivun poistaminen epäonnistui",
     "pageGoneMeanwhile": "Tämä sivu poistettiin sillä välin pysyvästi muualla, tai et voi enää avata sitä.",
     "destinationGoneMeanwhile": "Sivu, jolle olet siirtämässä sitä, poistettiin sillä välin pysyvästi, tai et voi enää avata sitä.",
@@ -121,48 +118,46 @@
     "copiedContents": "Sivun sisältö kopioitu",
     "couldntCopyContents": "Sivun sisällön kopioiminen epäonnistui",
     "nothingToCopy": "Tällä sivulla ei ole mitään kopioitavaa",
-    "alreadyDuplicatingPage": "Tätä sivua kopioidaan jo. Kopio ilmestyy sivuvalikkoon, kun se on valmis.",
+    "alreadyDuplicatingPage": "Tätä sivua monistetaan jo. Kopio ilmestyy sivuvalikkoon, kun se on valmis.",
     "couldntConvertToTeamspace": "Sivun muuttaminen tiimitilaksi epäonnistui"
   },
   "leaveKeepsFullAccess": {
-    "message": "Vain sinulla on täydet käyttöoikeudet tähän sivuun. Anna jollekulle muulle täydet käyttöoikeudet ennen kuin poistut sivulta, tai siirrä se roskakoriin.",
+    "message": "Vain sinulla on täydet käyttöoikeudet tähän sivuun. Anna jollekulle muulle täydet käyttöoikeudet, ennen kuin poistut sivulta, tai siirrä se roskakoriin.",
     "ok": "OK"
   },
   "notify": {
-    "label": "Ilmoita",
+    "label": "Ilmoita minulle",
     "allComments": "Kaikki kommentit",
     "repliesAndMentions": "Vastaukset ja @maininnat",
     "allUpdates": "Kaikki päivitykset",
     "shortAll": "Kommentit",
     "shortAllUpdates": "Kaikki",
     "shortMentions": "Maininnat",
-    "allUpdatesHint": "Kaikki kommentit ja ominaisuusmuutokset",
+    "allUpdatesHint": "Kaikki kommentit ja ominaisuuksien muutokset",
     "importantUpdates": "Tärkeät päivitykset",
-    "shortImportant": "Tärkeät päivitykset",
-    "importantUpdatesHint": "Kaikki kommentit ja muutokset tilaan, määrättyyn henkilöön tai eräpäivään",
+    "shortImportant": "Tärkeät",
+    "importantUpdatesHint": "Kaikki kommentit ja muutokset tilaan, vastuuhenkilöön tai eräpäivään",
     "loadFailed": "Ei voitu ladata"
   },
   "moveConfirm": {
-    "title": "Vahvista siirto",
     "body": "Arvot, joita ei voi siirtää kohteeseen {{title}}, poistetaan:",
-    "confirm": "Siirrä silti",
-    "cancel": "Peruuta",
-    "checkFailed": "Siirron tarkistaminen epäonnistui"
+    "staysGone": "Siirron kumoaminen ei palauta näitä: {{names}}.",
+    "confirm": "Siirrä silti"
   },
   "moveSearch": "Hae sivuja ja tietokantoja",
   "moveTopLevel": "Työtilan juuri",
   "developer": {
     "label": "Kehittäjä",
-    "copyPageId": "Kopioi sivun tunnus",
-    "toggleBar": "Vaihda kehittäjäpalkin tilaa",
-    "copiedPageId": "Sivun tunnus kopioitu",
-    "couldntCopyPageId": "Sivun tunnuksen kopioiminen epäonnistui"
+    "copyPageId": "Kopioi sivun ID",
+    "toggleBar": "Näytä tai piilota kehittäjäpalkki",
+    "copiedPageId": "Sivun ID kopioitu",
+    "couldntCopyPageId": "Sivun ID:n kopioiminen epäonnistui"
   },
   "connections": {
     "empty": "Vieraana ei ole asennettu yhtään sovellusta. Työtilan omistaja voi asentaa sovelluksia, kun sovellus pyytää sitä.",
     "appName": "{{name}} (sovellus)",
     "loadFailed": "Yhteyksien lataaminen epäonnistui",
-    "failed": "Yhteyden vaihtaminen epäonnistui",
+    "failed": "Yhteyden muuttaminen epäonnistui",
     "none": "Ei mitään",
     "search": "Hae yhteyksiä",
     "manage": "Hallinnoi yhteyksiä",
@@ -175,15 +170,15 @@
     "back": "Takaisin",
     "developerPortal": "Kehittäjäportaali",
     "source": "Yhteyden lähde",
-    "capabilities": "Ominaisuudet",
+    "capabilities": "Oikeudet",
     "disconnect": "Katkaise yhteys",
-    "removeTitle": "Poista {{name}}",
-    "removeDetail": "{{name}} katkaistaan tältä sivulta. Jatketaanko?",
-    "removeConfirm": "Vahvista",
-    "added": "{{name}} voi nyt käyttää tätä sivua ja sen alisivuja.",
-    "unlinkInheritedTitle": "Katkaistaanko {{name}} ja lopetetaanko ylätason sivun jakamisen seuraaminen?",
-    "unlinkInheritedDetail": "Tämä sivu lakkaa seuraamasta ylätason sivun jakamisasetuksia ja säilyttää omat asetuksensa. Ylläpitäjä voi silti palauttaa ylätason asetukset myöhemmin.",
-    "unlinkInheritedConfirm": "Katkaise yhteys ja poista linkitys",
+    "removeTitle": "Poistetaanko yhteys {{name}}?",
+    "removeDetail": "Tämän sivun yhteys {{name}} katkaistaan.",
+    "removeConfirm": "Katkaise yhteys",
+    "added": "{{name}} voi nyt käyttää tätä sivua ja sen alasivuja.",
+    "unlinkInheritedTitle": "Katkaistaanko yhteys {{name}} ja lopetetaanko yläsivun jakamisen seuraaminen?",
+    "unlinkInheritedDetail": "Tämä sivu lakkaa seuraamasta yläsivun jakamisasetuksia ja säilyttää omat asetuksensa. Ylläpitäjä voi silti palauttaa yläsivun asetukset myöhemmin.",
+    "unlinkInheritedConfirm": "Katkaise yhteys ja irrota",
     "capability": {
       "read_content": {
         "yes": "Voi lukea sisältöä",
@@ -208,18 +203,18 @@
     }
   },
   "apps": {
-    "openBeside": "Avaa {{app}} sivun vieressä"
+    "openBeside": "Avaa {{app}} sivun viereen"
   },
   "trashDatabase": {
     "title": "Siirretäänkö tietokanta roskakoriin?",
     "detail": "Kaikki sivut siirretään roskakoriin",
     "detailSources_one": "Sen {{count}} tietolähde siirtyy roskakoriin yhdessä kaikkien sivujensa kanssa",
-    "detailSources_other": "Sen {{count}} tietolähdettä siirtyvät roskakoriin yhdessä kaikkien sivujensa kanssa",
+    "detailSources_other": "Sen {{count}} tietolähdettä siirtyy roskakoriin yhdessä kaikkien sivujensa kanssa",
     "restore": "Palauta",
     "sprintsTitle": "Poistetaanko {{name}}?",
-    "sprintsDetail": "{{name}}-sprintit on yhdistetty. Jos ne jätetään, voi syntyä ongelmia niiden erottamisen jälkeen.",
+    "sprintsDetail": "Tietokantaan {{name}} on yhdistetty sprinttejä. Jos ne jätetään jäljelle, niiden irtoaminen tietokannasta voi aiheuttaa ongelmia.",
     "sprintsAlone": "Poista vain {{name}}",
-    "sprintsBoth": "Poista myös {{name}}-sprintit"
+    "sprintsBoth": "Poista myös tietokannan {{name}} sprintit"
   },
   "trashRows": {
     "titleOne": "Siirretäänkö tämä kohde roskakoriin?",
@@ -240,7 +235,7 @@
   "convert": {
     "teamspace": "Tiimitila",
     "teamspaceNote": "Tila, jolla on omat jäsenet ja käyttöoikeudet",
-    "wiki": "Wikit",
+    "wiki": "Wiki",
     "question": "Tehdäänkö tästä sivusta tiimitila?",
     "detail": "Sivu, sen alasivut ja jäsenet, joiden kanssa se on jaettu, siirtyvät uuteen tiimitilaan."
   }

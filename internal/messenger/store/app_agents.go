@@ -8,8 +8,7 @@ import (
 
 // What an app said of itself as an agent (its manifest's agent_view) when it
 // was last switched off as one, kept so that switching it on again brings it
-// back, as Slack's app settings do: an app's manifest has no agent_view while
-// it is none.
+// back: an app's manifest has no agent_view while it is none.
 
 // stepKeptAgents keeps each app's agent_view as it was when it was taken off.
 const stepKeptAgents = `

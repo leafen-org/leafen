@@ -15,8 +15,8 @@
       "caption": "Leafen dobiva vlastitu internetsku adresu."
     },
     {
-      "title": "Otvorite bilo gdje",
-      "caption": "Na toj adresi Leafen otvaraju vaš telefon, ljudi s kojima radite i AI aplikacije poput Claudea."
+      "title": "Otvaranje s bilo kojeg mjesta",
+      "caption": "Na toj adresi Leafen otvaraju vaš telefon, ljudi s kojima radite i AI aplikacije."
     }
   ],
   "networkScene": {
@@ -28,6 +28,6 @@
     "unreachable": "Ova web-lokacija nije dostupna",
     "chatApp": "AI aplikacija",
     "chatAsk": "Nađi bilješke s prošlotjednog sastanka u Leafenu",
-    "chatAnswer": "Pronašao sam ih u Leafenovim „Bilješkama sa sastanaka“"
+    "chatAnswer": "Pronašao sam ih u Leafenovim „Bilješkama sa sastanaka”"
   }
 }

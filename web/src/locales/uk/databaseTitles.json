@@ -1,6 +1,5 @@
 {
   "inlineDatabasePlaceholder": "Нова база даних",
-  "sourcesAnd": " і ",
   "sourcesMore_one": "{{names}} і ще {{count}}",
   "sourcesMore_few": "{{names}} і ще {{count}}",
   "sourcesMore_many": "{{names}} і ще {{count}}",

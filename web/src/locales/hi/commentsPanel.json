@@ -10,11 +10,11 @@
   "status": {
     "aria": "टिप्पणी की स्थिति",
     "open": "खुली",
-    "resolved": "सुलझी"
+    "resolved": "हल की गई"
   },
   "anchor": {
-    "commentingOn": "इस पर कमेंट",
-    "commentingOnSelectedText": "चयनित टेक्स्ट पर कमेंट",
+    "commentingOn": "इस पर टिप्पणी",
+    "commentingOnSelectedText": "चयनित टेक्स्ट पर टिप्पणी",
     "selectedBlock": "चयनित ब्लॉक",
     "onSelectedText": "चयनित टेक्स्ट पर",
     "onSelectedBlock": "चयनित ब्लॉक पर",
@@ -29,57 +29,58 @@
     "pageInlinePlaceholder": "टिप्पणी जोड़ें…"
   },
   "mention": {
-    "trigger": "लोगों को मेन्शन करें",
+    "trigger": "लोगों को मेंशन करें",
     "you": "आप"
   },
   "list": {
     "threadsAria": "टिप्पणी थ्रेड",
-    "empty": "अभी कोई टिप्पणी नहीं",
+    "empty": "अभी तक कोई टिप्पणी नहीं",
     "noOpen": "कोई खुली टिप्पणी नहीं",
     "noResolved": "कोई हल की गई टिप्पणी नहीं।"
   },
   "card": {
-    "commentAria": "{{author}} का कमेंट, {{time}}",
+    "commentAria": "{{author}} की टिप्पणी, {{time}}",
     "commentAriaResolved": "{{author}} की टिप्पणी, {{time}}, हल की गई",
     "replyAria": "{{author}} का जवाब, {{time}}",
     "customAuthor": "{{name}} ({{connection}} के ज़रिए)",
     "repliesAria_one": "{{count}} जवाब",
     "repliesAria_other": "{{count}} जवाब",
     "edited": "(संपादित)",
-    "emptyComment": "(खाली कमेंट)",
+    "emptyComment": "(खाली टिप्पणी)",
     "emptyReply": "(खाली जवाब)",
     "unread": "अपठित",
     "reactedSelf": "<name>आपने</name> प्रतिक्रिया दी",
-    "reacted": "ने प्रतिक्रिया दी",
+    "reactedBy_one": "<names/> ने प्रतिक्रिया दी",
+    "reactedBy_other": "<names/> ने प्रतिक्रिया दी",
     "newLine": "नया",
-    "resolved": "सुलझा हुआ",
-    "resolvedTitle": "सुलझी हुई चर्चा",
-    "resolvedNote": "यहाँ फिर से उत्तर देने के लिए इसे दोबारा खोलें।"
+    "resolved": "हल किया गया",
+    "resolvedTitle": "हल की गई चर्चा",
+    "resolvedNote": "यहाँ फिर से जवाब देने के लिए इसे दोबारा खोलें।"
   },
   "actions": {
     "showInPage": "पेज में दिखाएँ",
     "open": "खोलें",
-    "reply": "उत्तर दें",
+    "reply": "जवाब दें",
     "resolve": "हल करें",
     "reopen": "फिर से खोलें",
     "accept": "स्वीकार करें",
     "reject": "अस्वीकार करें",
-    "more": "और क्रियाएँ",
+    "more": "अधिक कार्रवाइयाँ",
     "closeMenu": "मेन्यू बंद करें"
   },
   "reply": {
-    "placeholder": "उत्तर दें…",
+    "placeholder": "जवाब दें…",
     "addComment": "टिप्पणी जोड़ें…",
     "send": "टिप्पणी भेजें",
-    "discardConfirm": "जो उत्तर आप लिख रहे थे, उसे खारिज करें?",
-    "discard": "खारिज करें"
+    "discardConfirm": "जो जवाब आप लिख रहे थे, उसे छोड़ दें?",
+    "discard": "छोड़ें"
   },
   "edit": {
     "aria": "टिप्पणी संपादित करें",
     "cancel": "टिप्पणी संपादन रद्द करें",
     "save": "टिप्पणी अपडेट करें",
-    "discardConfirm": "क्या इस टिप्पणी में अपने बदलाव छोड़ दें?",
-    "discard": "छोड़ दें"
+    "discardConfirm": "इस टिप्पणी में अपने बदलाव छोड़ दें?",
+    "discard": "छोड़ें"
   },
   "delete": {
     "commentConfirm": "इस टिप्पणी को हटाएँ?"
@@ -96,41 +97,42 @@
     "underline": "अंडरलाइन: “{{text}}”",
     "strikethrough": "स्ट्राइकथ्रू: “{{text}}”",
     "code": "कोड: “{{text}}”",
-    "format": "फ़ॉर्मेट: “{{text}}”"
+    "format": "फ़ॉर्मैट: “{{text}}”"
   },
   "errors": {
     "notAllowed": "आप इस चर्चा में यह बदलाव नहीं कर सकते।",
-    "changed": "इस बीच चर्चा बदल गई है। फिर से प्रयास करें।",
+    "changed": "इस बीच चर्चा बदल गई है। फिर से कोशिश करें।",
     "gone": "इस बीच किसी और जगह से यह टिप्पणी या चर्चा हटा दी गई थी।",
     "replyKeptInPageField": "इस बीच किसी और जगह से यह चर्चा हटा दी गई थी, इसलिए आप जो जवाब लिख रहे थे, उसे पेज के ‘टिप्पणी जोड़ें’ फ़ील्ड में स्थानांतरित कर दिया गया है।",
     "resolvedMeanwhile": "इस बीच किसी और जगह से यह चर्चा पहले ही हल कर दी गई थी।",
     "reopenedMeanwhile": "इस बीच किसी और जगह से यह चर्चा पहले ही दोबारा खोली जा चुकी थी।",
-    "failed": "चर्चा में बदलाव नहीं किया जा सका। फिर से प्रयास करें।",
-    "suggestFailed": "सुझाव नहीं छोड़ा जा सका। फिर से प्रयास करें।",
-    "loadFailed": "टिप्पणियाँ लोड नहीं हो सकीं। फिर से प्रयास करें।"
+    "failed": "चर्चा में बदलाव नहीं किया जा सका। फिर से कोशिश करें।",
+    "suggestFailed": "सुझाव नहीं दिया जा सका। फिर से कोशिश करें।",
+    "loadFailed": "टिप्पणियाँ लोड नहीं हो सकीं। फिर से कोशिश करें।"
   },
   "reactions": {
     "add": "प्रतिक्रिया जोड़ें",
     "chip": "{{emoji}} प्रतिक्रिया, {{count}}",
     "customEmoji": "वर्कस्पेस इमोजी",
-    "resolve": "सुलझाएँ",
+    "resolve": "हल करें",
     "sheetTitle": "प्रतिक्रियाएँ",
-    "tip": "{{names}} ने <emoji/> के साथ <dim>प्रतिक्रिया दी</dim>"
+    "tip_one": "{{names}} <dim>ने प्रतिक्रिया दी:</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>ने प्रतिक्रिया दी:</dim> <emoji/>"
   },
   "menu": {
-    "markUnread": "अपठित के रूप में चिह्नित करें",
-    "markRead": "पठित के रूप में चिह्नित करें",
+    "markUnread": "अपठित चिह्नित करें",
+    "markRead": "पढ़ा हुआ चिह्नित करें",
     "edit": "संपादित करें",
     "copyLink": "लिंक कॉपी करें",
-    "muteReplies": "उत्तरों को म्यूट करें",
-    "unmuteReplies": "उत्तरों को अनम्यूट करें",
+    "muteReplies": "जवाबों को म्यूट करें",
+    "unmuteReplies": "जवाबों को अनम्यूट करें",
     "delete": "हटाएँ"
   },
   "toast": {
     "linkCopied": "लिंक क्लिपबोर्ड पर कॉपी किया गया",
     "linkCopyFailed": "लिंक कॉपी नहीं किया जा सका",
-    "repliesMuted": "इस चर्चा के उत्तरों को म्यूट किया गया",
-    "repliesUnmuted": "इस चर्चा के उत्तरों को अनम्यूट किया गया"
+    "repliesMuted": "इस चर्चा के जवाबों को म्यूट किया गया",
+    "repliesUnmuted": "इस चर्चा के जवाबों को अनम्यूट किया गया"
   },
   "discussions": {
     "title": "चर्चाएँ",
@@ -139,12 +141,12 @@
     "viewAll": "सभी देखें",
     "newSection": "नई",
     "earlierSection": "पहले",
-    "replyPrefix": "जवाब दिया:",
-    "caughtUp": "आप सब कुछ देख चुके हैं",
+    "replied": "जवाब दिया: {{words}}",
+    "caughtUp": "पढ़ने के लिए कुछ नया नहीं",
     "noOpen": "कोई खुली चर्चा नहीं है",
     "noMatch": "फ़िल्टर से कोई चर्चा मेल नहीं खाती",
     "applyFilter": "चर्चाएँ देखने के लिए फ़िल्टर लागू करें",
-    "resolvedHere": "इस पेज पर सुलझे हुए थ्रेड हैं",
+    "resolvedHere": "इस पेज पर हल किए गए थ्रेड हैं",
     "filter": "फ़िल्टर",
     "type": "प्रकार",
     "comments": "टिप्पणियाँ",
@@ -153,11 +155,11 @@
     "open": "खुली",
     "unread": "अपठित",
     "read": "पढ़ा गया",
-    "resolved": "सुलझे",
+    "resolved": "हल की गई",
     "people": "लोग",
     "everyone": "सभी",
     "today": "आज",
-    "yesterday": "कल",
+    "yesterday": "बीता कल",
     "youMark": "(आप)"
   },
   "attachments": {
@@ -168,11 +170,11 @@
     "slideOn": "और फ़ाइलें दिखाएँ",
     "uploadFailed": "{{name}} अपलोड नहीं हो सका",
     "failed": "अपलोड नहीं हो सका",
-    "limit_one": "एक टिप्पणी में अधिकतम {{count}} फ़ाइल हो सकती है।",
-    "limit_other": "एक टिप्पणी में अधिकतम {{count}} फ़ाइलें हो सकती हैं।",
+    "limit_one": "एक टिप्पणी में अधिकतम {{count}} फ़ाइल हो सकती है",
+    "limit_other": "एक टिप्पणी में अधिकतम {{count}} फ़ाइलें हो सकती हैं",
     "limitOk": "ठीक है",
     "file": "फ़ाइल",
-    "image": "छवि",
+    "image": "इमेज",
     "delete": "हटाएँ",
     "viewOriginal": "मूल देखें",
     "downloadItem": "डाउनलोड करें",
@@ -186,21 +188,21 @@
     "open": "{{author}} की चर्चा खोलें",
     "more": "और देखें",
     "unfold": "विस्तार करें",
-    "moreReplies_one": "{{count}} उत्तर दिखाएं",
-    "moreReplies_other": "{{count}} उत्तर दिखाएं"
+    "moreReplies_one": "{{count}} जवाब दिखाएँ",
+    "moreReplies_other": "{{count}} जवाब दिखाएँ"
   },
   "thread": {
-    "showReplies": "उत्तर दिखाएँ",
-    "hideReplies": "उत्तर छिपाएँ"
+    "showReplies": "जवाब दिखाएँ",
+    "hideReplies": "जवाब छिपाएँ"
   },
   "draft": {
     "unfinished": "अपनी टिप्पणी का ड्राफ़्ट पूरा करें?",
-    "unfinishedDetail": "नई टिप्पणी आपका अधूरा ड्राफ़्ट बदल देती है, जो हट जाता है।",
-    "back": "ड्राफ़्ट पर वापस जाएं",
+    "unfinishedDetail": "नई टिप्पणी लिखने पर आपका अधूरा ड्राफ़्ट हट जाएगा और उसकी जगह नई टिप्पणी आ जाएगी।",
+    "back": "ड्राफ़्ट पर वापस जाएँ",
     "commentingEnded": "अब आप इस पेज पर टिप्पणी नहीं कर सकते",
     "copyWords": "जो आपने लिखा है उसे कॉपी करें"
   },
   "property": {
-    "title": "{{name}} पर टिप्पणियां"
+    "title": "{{name}} पर टिप्पणियाँ"
   }
 }

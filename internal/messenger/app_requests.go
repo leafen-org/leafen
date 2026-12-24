@@ -19,15 +19,17 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/netproxy"
+	"leafen.org/leafen/internal/outbound"
 )
 
-// Requests to an app's own addresses, as Slack makes them: signed with the
-// app's signing secret, answered within three seconds, never following a
-// redirect — and only to addresses plainly on the internet, so an app's
-// maker can't have the server ask things of its own network. A bot inside
-// that network is told over a connection it opens (Socket Mode).
+// Requests to an app's own addresses, as an app written for the Events API
+// expects them: signed with the app's signing secret, answered within three
+// seconds, never following a redirect — and only to addresses plainly on the
+// internet, so an app's maker can't have the server ask things of its own
+// network. A bot inside that network is told over a connection it opens (Socket
+// Mode).
 
-// appWait is how long an app has to answer, as Slack gives it.
+// appWait is how long an app has to answer, which apps are written to.
 const appWait = 3 * time.Second
 
 var errNotPublic = errors.New("messenger: the address isn't on the internet")
@@ -46,9 +48,6 @@ func newAppClient(mayReach func(netip.Addr) bool) *http.Client {
 // connection.
 func reachingTransport(mayReach func(netip.Addr) bool, wait time.Duration) *http.Transport {
 	dialer := &net.Dialer{Timeout: wait, Control: func(_, address string, _ syscall.RawConn) error {
-		if netproxy.IsProxy(address) {
-			return nil
-		}
 		at, err := netip.ParseAddrPort(address)
 		if err != nil || !mayReach(at.Addr()) {
 			return errNotPublic
@@ -60,7 +59,12 @@ func reachingTransport(mayReach func(netip.Addr) bool, wait time.Duration) *http
 	proxied := func(request *http.Request) (*url.URL, error) {
 		proxy, err := netproxy.ForRequest(request)
 		if err != nil || proxy == nil {
-			return proxy, err
+			// The proxy itself is no app's address: what is dialed as it is
+			// below is the proxy, its destination looked at here.
+			if err == nil && netproxy.IsProxy(net.JoinHostPort(request.URL.Hostname(), outbound.Port(request.URL))) {
+				err = errNotPublic
+			}
+			return nil, err
 		}
 		addresses, err := net.DefaultResolver.LookupNetIP(request.Context(), "ip", request.URL.Hostname())
 		for _, address := range addresses {
@@ -70,8 +74,14 @@ func reachingTransport(mayReach func(netip.Addr) bool, wait time.Duration) *http
 		}
 		return proxy, nil
 	}
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		if netproxy.IsProxy(address) {
+			return (&net.Dialer{Timeout: wait}).DialContext(ctx, network, address) // outward: the proxy in force, which proxied gave by netproxy.ForRequest
+		}
+		return dialer.DialContext(ctx, network, address)
+	}
 	// outward: proxied goes by netproxy.ForRequest, after looking at what the name is.
-	return &http.Transport{Proxy: proxied, DialContext: dialer.DialContext, TLSHandshakeTimeout: wait, MaxIdleConnsPerHost: 2, IdleConnTimeout: time.Minute, ForceAttemptHTTP2: true}
+	return &http.Transport{Proxy: proxied, DialContext: dial, TLSHandshakeTimeout: wait, MaxIdleConnsPerHost: 2, IdleConnTimeout: time.Minute, ForceAttemptHTTP2: true}
 }
 
 // mostAnswer is the most an app's answer carries.
@@ -84,8 +94,8 @@ type asked struct {
 	header http.Header
 }
 
-// request posts a body to one of an app's addresses, signed as Slack signs
-// its requests.
+// request posts a body to one of an app's addresses, signed as the Events API
+// signs its requests.
 func (w *web) request(ctx context.Context, app store.App, address, contentType string, body []byte, more http.Header) (asked, error) {
 	secret, err := w.opened(app.SigningSecret)
 	if err != nil {

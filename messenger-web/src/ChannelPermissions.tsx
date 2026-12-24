@@ -1,5 +1,6 @@
-// The posting and huddle cards of a channel's settings, as Slack's: what
-// anyone may do there said in a line each, and the windows that change it.
+// Who may post in a channel and whether huddles begin there, each a line of
+// its settings, and the windows that change them.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useState } from "react";
 
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
@@ -9,7 +10,6 @@ import { useCopied } from "./copy";
 import { broadcast } from "./liveBus";
 import { Over } from "./Confirm";
 import { useFrontline } from "./guest";
-import { GuestAccess } from "./GuestAccess";
 import type { ChannelRules, Prefs } from "./channelRules";
 import * as I from "./icons";
 import { PeoplePicker, type Choice } from "./PeoplePicker";
@@ -20,23 +20,15 @@ const KINDS: [Kind, Word][] = [["everyone", "postEveryone"], ["members", "postMe
 
 const kindOf = ({ who_can_post: who }: Prefs): Kind => (!who ? "everyone" : who.user?.length || who.subteam?.length ? "some" : who.type?.includes("ra") ? "members" : "admins");
 
-export function ChannelPermissions(props: {
-  t: Words; channel: string; rules: ChannelRules; manages: boolean; people: Choice[]; archived?: boolean;
-  // The channel's name, where it says whether guests come in.
-  guests?: string;
-}) {
-  const { t, rules } = props;
-  const { prefs } = rules;
-  const [editing, setEditing] = useState<"" | "post" | "huddle">("");
-  const copied = useCopied();
-  // A frontline member begins no huddle (guest.ts).
-  const frontline = useFrontline();
+/** Who may post there, as a line of its settings. */
+export function PostingRow(props: { t: Words; channel: string; rules: ChannelRules; manages: boolean; people: Choice[] }) {
+  const { t } = props;
+  const { prefs } = props.rules;
+  const [editing, setEditing] = useState(false);
   const kind = kindOf(prefs);
   const everyone = prefs.enable_at_channel?.enabled !== false;
-  const huddles = prefs.can_huddle?.enabled !== false;
-  const edit = (what: "post" | "huddle") => props.manages && <button type="button" className="m-link-button" onClick={() => setEditing(what)}>{t("edit")}</button>;
   return (
-    <div className="m-card">
+    <>
       <div className="m-card-row">
         <div>
           <strong>{t("postRules")}</strong>
@@ -46,14 +38,28 @@ export function ChannelPermissions(props: {
             <li>{t(everyone ? "postSaysAt" : "postSaysNoAt")}</li>
           </ul>
         </div>
-        {edit("post")}
+        {props.manages && <button type="button" className="m-link-button" onClick={() => setEditing(true)}>{t("edit")}</button>}
       </div>
-      {props.guests && <GuestAccess t={t} channel={{ id: props.channel, name: props.guests }} allowed={prefs.guest_access?.enabled !== false} manages={props.manages} />}
+      {editing && <PostWindow {...props} kind={kind} everyone={everyone} onClose={() => setEditing(false)} />}
+    </>
+  );
+}
+
+/** Whether huddles begin there, as a line of its settings: beginning one, its link. */
+export function HuddleRow(props: { t: Words; channel: string; rules: ChannelRules; manages: boolean }) {
+  const { t } = props;
+  const [editing, setEditing] = useState(false);
+  const copied = useCopied();
+  // A frontline member begins no huddle (guest.ts).
+  const frontline = useFrontline();
+  const huddles = props.rules.prefs.can_huddle?.enabled !== false;
+  return (
+    <>
       <div className="m-card-row">
         <div>
           <strong>{t("huddle")}</strong>
           <p>{t(huddles ? "huddleAllowed" : "huddleNotAllowed")}</p>
-          {huddles && !props.archived && (
+          {huddles && (
             <div className="m-card-buttons">
               {!frontline && (
                 <button type="button" className="m-plain m-small" onClick={() => broadcast({ type: "open_huddle", channel: props.channel })}>
@@ -66,17 +72,16 @@ export function ChannelPermissions(props: {
             </div>
           )}
         </div>
-        {edit("huddle")}
+        {props.manages && <button type="button" className="m-link-button" onClick={() => setEditing(true)}>{t("edit")}</button>}
       </div>
-      {editing === "post" && <PostWindow {...props} kind={kind} everyone={everyone} onClose={() => setEditing("")} />}
-      {editing === "huddle" && <HuddleRule {...props} on={huddles} onClose={() => setEditing("")} />}
-    </div>
+      {editing && <HuddleRule {...props} on={huddles} onClose={() => setEditing(false)} />}
+    </>
   );
 }
 
-const keep = (channel: string, prefs: Record<string, unknown>) => act("admin.conversations.setConversationPrefs", { channel_id: channel, prefs: JSON.stringify(prefs) });
+export const keep = (channel: string, prefs: Record<string, unknown>) => act("admin.conversations.setConversationPrefs", { channel_id: channel, prefs: JSON.stringify(prefs) });
 
-function Window(props: { t: Words; title: string; ready?: boolean; onClose: () => void; onSave: () => Promise<unknown>; children: React.ReactNode }) {
+export function Window(props: { t: Words; title: string; ready?: boolean; onClose: () => void; onSave: () => Promise<unknown>; children: React.ReactNode }) {
   const { t } = props;
   const [going, setGoing] = useState(false);
   return (
@@ -108,12 +113,15 @@ function PostWindow(props: { t: Words; channel: string; rules: ChannelRules; peo
   const [people, setPeople] = useState(props.rules.prefs.who_can_post?.user ?? []);
   const [threads, setThreads] = useState(!props.rules.prefs.can_thread);
   const [everyone, setEveryone] = useState(props.everyone);
+  // Saved once something is other than it was; those it names, one at least.
+  const other = kind !== props.kind || everyone !== props.everyone || (kind !== "everyone" && threads !== !props.rules.prefs.can_thread)
+    || (kind === "some" && [...people].sort().join() !== [...(props.rules.prefs.who_can_post?.user ?? [])].sort().join());
   const save = () => {
     const who = kind === "everyone" ? null : { type: [kind === "members" ? "ra" : "admin"], ...(kind === "some" ? { user: people } : {}) };
     return keep(props.channel, { who_can_post: who, can_thread: kind === "everyone" || threads ? null : who, enable_at_here: { enabled: everyone }, enable_at_channel: { enabled: everyone } });
   };
   return (
-    <Window t={t} title={t("channelRules")} ready={kind !== "some" || people.length > 0} onClose={props.onClose} onSave={save}>
+    <Window t={t} title={t("channelRules")} ready={other && (kind !== "some" || people.length > 0)} onClose={props.onClose} onSave={save}>
       <fieldset className="m-kit-options">
         <legend>{t("postWho")}</legend>
         {KINDS.map(([id, word]) => <label key={id}><input type="radio" name="who" checked={kind === id} onChange={() => setKind(id)} /><span>{t(word)}</span></label>)}
@@ -132,7 +140,7 @@ function HuddleRule(props: { t: Words; channel: string; on: boolean; onClose: ()
   const { t } = props;
   const [on, setOn] = useState(props.on);
   return (
-    <Window t={t} title={t("huddleAllowAsk")} onClose={props.onClose} onSave={() => keep(props.channel, { can_huddle: { enabled: on } })}>
+    <Window t={t} title={t("huddleAllowAsk")} ready={on !== props.on} onClose={props.onClose} onSave={() => keep(props.channel, { can_huddle: { enabled: on } })}>
       <div className="m-kit-options" role="radiogroup" aria-label={t("huddleAllowAsk")}>
         {([[true, "huddleAllowYes"], [false, "huddleAllowNo"]] as [boolean, Word][]).map(([value, word]) => (
           <label key={word}><input type="radio" name="huddle" checked={on === value} onChange={() => setOn(value)} /><span>{t(word)}</span></label>
@@ -142,13 +150,13 @@ function HuddleRule(props: { t: Words; channel: string; on: boolean; onClose: ()
   );
 }
 
-/** Asks before a channel is deleted for good, as Slack does. */
+/** Asks before a channel is deleted for good. */
 export function DeleteChannel(props: { t: Words; onClose: () => void; onArchive: () => void; onYes: () => void }) {
   const { t } = props;
   const [sure, setSure] = useState(false);
   return (
     <Over onClose={props.onClose}>
-      <div className="m-modal m-channel-rules" role="dialog" aria-label={t("deleteChannelAsk")} onClick={(event) => event.stopPropagation()}>
+      <div className="m-modal m-channel-rules m-channel-delete" role="dialog" aria-label={t("deleteChannelAsk")} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           <h2>{t("deleteChannelAsk")}</h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={18} /></button>
@@ -157,7 +165,9 @@ export function DeleteChannel(props: { t: Words; onClose: () => void; onArchive:
         <p>{t("deleteChannelNote")}</p>
         <ul>
           <li>{t("deleteChannelFiles")}</li>
-          <li>{t("deleteChannelArchiveBefore")}<button type="button" className="m-marker-link" onClick={props.onArchive}>{t("deleteChannelArchive")}</button>{t("deleteChannelArchiveAfter")}</li>
+          <li>{sentencePlaces({
+            archive: <button type="button" className="m-marker-link" onClick={props.onArchive}>{t("deleteChannelArchive")}</button>,
+          }, (at) => t("deleteChannelInstead", at))}</li>
         </ul>
         <div className="m-modal-buttons">
           <label className="m-kit-sure"><input type="checkbox" checked={sure} onChange={(event) => setSure(event.target.checked)} /> {t("deleteChannelSure")}</label>

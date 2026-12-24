@@ -1,5 +1,5 @@
 {
-  "noPagesInside": "하위 페이지 없음",
+  "noPagesInside": "페이지 없음",
   "pageLocked": "페이지가 잠겨 있습니다",
   "pageAccessRequired": "페이지 액세스 권한이 필요합니다.",
   "addOffline": "서버에 연결할 수 없어 여기에 추가하지 못했습니다. 연결되면 다시 시도해 주세요.",
@@ -22,9 +22,9 @@
   "showInside": "열기",
   "hideInside": "닫기",
   "actionsTitle": "삭제, 복제 등…",
-  "favoriteActionsTitle": "제거, 이름 바꾸기 등...",
+  "favoriteActionsTitle": "제거, 이름 바꾸기 등…",
   "openActions": "{{title}} 페이지 작업 열기",
-  "addInsideTitle": "하위 페이지 추가",
+  "addInsideTitle": "안에 페이지 추가",
   "addInside": "{{title}} 안에 페이지 추가",
   "subpages": "{{title}} 하위 페이지",
   "archived": "보관됨",

@@ -1,5 +1,9 @@
 import { api } from "@/api";
 import type { Session } from "@/types";
+import { within } from "../../../shared-web/src/withinTime";
+
+// How long whoever signs out waits for the server to say it: past that it is unread.
+const ANSWER_MS = 5_000;
 
 /**
  * What signing out of this browser says of the way back in: nothing (it goes
@@ -16,7 +20,7 @@ export type SignOutWayBackAsk = "none" | "unread" | null;
 
 export async function signOutAsks(session: Session, accountEmail: string | undefined): Promise<SignOutWayBackAsk> {
   try {
-    return (await api.readAccountState(session)).wayBack ? null : "none";
+    return (await within(api.readAccountState(session), ANSWER_MS, "The server didn't say the way back in time.")).wayBack ? null : "none";
   } catch {
     return accountEmail ? null : "unread";
   }

@@ -31,14 +31,14 @@ export function useLayoutTabListActions({ nameOf, onChooseContent, onChoose, onS
     if (id === CONTENT_TAB_KEY) return () => { close(); onChooseContent(); };
     const open = (named: boolean) => { close(); onChoose(id); onSettings(id); if (named) nameFirst(); };
     return [
-      { id: "rename", label: labels.renameView, icon: <Pencil size="regular" />, act: () => open(true) },
-      { id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: () => open(false) },
-      { id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, grouped: true, act: () => {
+      { line: "rename", id: "rename", label: labels.renameView, icon: <Pencil size="regular" />, act: () => open(true) },
+      { line: "edit", id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: () => open(false) },
+      { line: "duplicate", id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, act: () => {
         close();
         onSettings(onTabActions(id).duplicate());
         nameFirst();
       } },
-      { id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: () => void (async () => {
+      { line: "delete", id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: () => void (async () => {
         const name = nameOf(id);
         if (!await confirmAction({ message: labels.deleteViewConfirm, confirmLabel: labels.removeView, danger: true })) return;
         onTabActions(id).remove();

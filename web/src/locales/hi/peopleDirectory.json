@@ -4,10 +4,10 @@
   "you": "आप",
   "youSuffix": "आप",
   "roles": {
-    "owner": "स्वामी",
-    "admin": "व्यवस्थापक",
-    "security_admin": "सुरक्षा व्यवस्थापक",
-    "billing_admin": "बिलिंग व्यवस्थापक",
+    "owner": "मालिक",
+    "admin": "एडमिन",
+    "security_admin": "सुरक्षा एडमिन",
+    "billing_admin": "बिलिंग एडमिन",
     "member": "सदस्य",
     "guest": "अतिथि"
   },

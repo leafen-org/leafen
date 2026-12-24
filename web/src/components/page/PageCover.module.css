@@ -359,7 +359,7 @@
 /* "파일 업로드" is an outlined button with no ground of its own, the menu's showing through. */
 .uploadPane > button { width: 100%; background: transparent; border: 1px solid var(--button-outline); color: var(--text-default); }
 .uploadPane > p { text-align: center; margin-top: 12px; }
-.linkPane > button { width: min(300px, 100%); justify-self: center; background: var(--accent-blue); color: var(--accent-blue-text); }
+.linkPane > button { width: min(300px, 100%); justify-self: center; background: var(--accent-blue-ground); color: var(--accent-blue-text); }
 .linkHint { margin: 0; text-align: center; font-size: 12px; color: var(--text-tertiary); }
 .unsplashPane > input {
   width: 100%;

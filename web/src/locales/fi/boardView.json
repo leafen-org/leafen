@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "Ei ryhmittelyominaisuutta",
+    "description": "Taulu asettelee sivut ryhmiin, joten se tarvitsee ominaisuuden, jonka mukaan ne ryhmitellään.",
+    "add": "<add>Lisää ryhmittelyominaisuus</add> tietokantaan, niin taulu voi asetella sivunsa ryhmiin."
+  },
   "deleteGroup": "Poista ryhmä",
   "deletedGroup": "Poistettiin {{groupName}}",
   "groupActions": "Ryhmän {{groupName}} toiminnot",
@@ -8,12 +13,10 @@
   "renameGroup": "Nimeä ryhmä uudelleen",
   "groupOptions": "Ryhmän {{groupName}} vaihtoehdot",
   "groupSheetTitle": "Toiminnot",
-  "groupThisBoard": "Ryhmitä tämä taulu",
-  "groupThisBoardDesc": "Lisää tai valitse Valinta-, Tila-, Henkilö- tai Monivalintaominaisuus, jotta voit luoda sarakkeet.",
   "newGroup": "Uusi ryhmä",
-  "moreGroups": "Lataa enemmän ryhmiä",
-  "none": "Ei mitään",
-  "noValue": "Ei kohdetta {{groupName}}",
+  "moreGroups": "Lataa lisää ryhmiä",
+  "none": "Ei arvoa",
+  "noValue": "Ei arvoa: {{groupName}}",
   "openRow": "Avaa {{title}}",
   "groupMoved": "{{groupName}} siirretty kohtaan {{position}}",
   "cardMovedToGroup": "{{title}} siirretty ryhmään {{groupName}}",

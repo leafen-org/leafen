@@ -1,31 +1,16 @@
 package app
 
 import (
-	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func requestEmailVerification(event *core.RequestEvent) error {
-	input, ok := bindAuthEmail(event)
-	if !ok {
-		return nil
-	}
-	user, err := findAccountByEmail(event.App, input.Email)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && matchedAccountEmailVerified(user, input.Email)) {
-		return event.JSON(http.StatusAccepted, authAcceptedResponse{Accepted: true})
-	}
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeEmailVerificationFailed, "Couldn't request email verification.", err)
-	}
-	if err := createAndDeliverAuthMessage(event, user, authMessageVerification); err != nil {
-		return authEmailDeliveryAPIError(event, "Couldn't send the verification email.", err)
-	}
-	return event.JSON(http.StatusAccepted, authAcceptedResponse{Accepted: true})
+	return askAuthMail(event, authMessageVerification, errorCodeEmailVerificationFailed,
+		"Couldn't send the verification email.", "Couldn't request email verification.")
 }
 
 func confirmEmailVerification(event *core.RequestEvent) error {
@@ -77,40 +62,8 @@ func confirmEmailVerification(event *core.RequestEvent) error {
 }
 
 func requestPasswordReset(event *core.RequestEvent) error {
-	input, ok := bindAuthEmail(event)
-	if !ok {
-		return nil
-	}
-	user, err := findAccountByEmail(event.App, input.Email)
-	if errors.Is(err, sql.ErrNoRows) {
-		return event.JSON(http.StatusAccepted, authAcceptedResponse{Accepted: true})
-	}
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePasswordResetFailed, "Couldn't request a password reset.", err)
-	}
-	// A reset link goes to an address the server proved the account's, or to
-	// the one it signed up with where the server asked no confirmation
-	// (passwordResetReaches). Another it holds unproven (added while no mail
-	// could confirm it, given by a copied invitation link, or a sign-up still
-	// waiting for its confirmation) may be someone else's, whose mailbox would
-	// then choose this account's password (2026-12-06): its person proves it
-	// in settings first, or logs in with a code from a signed-in device. The
-	// answer is the one an address with no account gets.
-	if reaches, err := passwordResetReaches(event.App, input.Email); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePasswordResetFailed, "Couldn't request a password reset.", err)
-	} else if !reaches {
-		return event.JSON(http.StatusAccepted, authAcceptedResponse{Accepted: true})
-	}
-	// An app's account has no mailbox and never signs in.
-	if _, integration, err := integrationAccountOf(event.App, user.Id); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePasswordResetFailed, "Couldn't request a password reset.", err)
-	} else if integration {
-		return event.JSON(http.StatusAccepted, authAcceptedResponse{Accepted: true})
-	}
-	if err := createAndDeliverAuthMessageToRecipient(event, user, authMessagePasswordReset, input.Email); err != nil {
-		return authEmailDeliveryAPIError(event, "Couldn't send the reset email.", err)
-	}
-	return event.JSON(http.StatusAccepted, authAcceptedResponse{Accepted: true})
+	return askAuthMail(event, authMessagePasswordReset, errorCodePasswordResetFailed,
+		"Couldn't send the reset email.", "Couldn't request a password reset.")
 }
 
 func confirmPasswordReset(event *core.RequestEvent) error {
@@ -213,116 +166,6 @@ func bindAuthEmail(event *core.RequestEvent) (authEmailInput, bool) {
 		return input, false
 	}
 	return input, true
-}
-
-func createAndDeliverAuthMessage(event *core.RequestEvent, user *core.Record, kind string) error {
-	return createAndDeliverAuthMessageToRecipient(event, user, kind, normalizePageShareEmail(user.Email()))
-}
-
-func createAndDeliverAuthMessageToRecipient(event *core.RequestEvent, user *core.Record, kind, recipient string) error {
-	settings, err := loadAdministratorSettings(event.App)
-	if err != nil {
-		return err
-	}
-	if !settings.SMTPEnabled {
-		return errorCode(errorCodeEmailDeliveryFailed)
-	}
-	ttl := time.Duration(authVerificationTokenTTLSeconds) * time.Second
-	if kind == authMessagePasswordReset {
-		ttl = time.Duration(authPasswordResetTokenTTLSeconds) * time.Second
-	}
-	claim, err := claimAuthMessageDeliveryForRecipient(event.App, user.Id, kind, ttl, recipient)
-	if err != nil {
-		return err
-	}
-	if claim.Recovered {
-		logAuthMessageStateRecovered(event)
-	}
-	if claim.ReconciledUncertain {
-		logAuthMessageSendingUncertain(event)
-	}
-	if !claim.Dispatch {
-		return nil
-	}
-	outcome := smtpDeliverySettledFailure
-	language, languageErr := serverTextLanguage(event.App, user.Id, event.Request)
-	// dropped read: words' language only; unread, the request's language is used
-	if languageErr != nil {
-		language = requestTextLanguageIn(event.App, event.Request)
-	}
-	origin := mailServerOrigin(event.App, event.Request)
-	if origin == "" {
-		// With no address to link to, the mail waits for an administrator to
-		// open the server. The answer stays the one a request about no account
-		// gets, so a made-up Host can't tell which accounts exist.
-		logDiagnostic(event.App, http.StatusServiceUnavailable, errorCodeEmailDeliveryFailed, newDiagnosticReference(),
-			diagnosticOperation(event), "auth-message-address", errorCodeEmailDeliveryFailed, errServerAddressUnknown, diagnosticSourcePosition(1))
-		return recordAuthMessageDelivery(event.App, claim.ID, authMessageFailed, claim.Token)
-	}
-	// The mail server answers in its own time; kept after it is whether it took this one mail.
-	giveTurnsBack(event.Request)
-	outcome, err = deliverAuthMessage(
-		event.App, settings, origin, recipient, kind, language, claim.Token,
-	)
-	switch outcome {
-	case smtpDeliveryAccepted:
-		if receiptErr := recordAuthMessageDelivery(event.App, claim.ID, authMessageDelivered, claim.Token); receiptErr != nil {
-			fallbackErr := recordAuthMessageDelivery(event.App, claim.ID, authMessageUncertain, claim.Token)
-			logAuthMessageDeliveryUncertain(event, errors.Join(receiptErr, fallbackErr))
-		}
-		return nil
-	case smtpDeliveryUncertain:
-		receiptErr := recordAuthMessageDelivery(event.App, claim.ID, authMessageUncertain, claim.Token)
-		logAuthMessageDeliveryUncertain(event, errors.Join(err, receiptErr))
-		return nil
-	default:
-		if receiptErr := recordAuthMessageDelivery(event.App, claim.ID, authMessageFailed, claim.Token); receiptErr != nil {
-			logAuthMessageDeliveryUncertain(event, errors.Join(err, receiptErr))
-		}
-		return err
-	}
-}
-
-func logAuthMessageStateRecovered(event *core.RequestEvent) {
-	logDiagnostic(
-		event.App,
-		http.StatusInternalServerError,
-		errorCodeAuthMessageStateRecovered,
-		newDiagnosticReference(),
-		diagnosticOperation(event),
-		"auth-message-state-recovery",
-		errorCodeAuthMessageStateRecovered,
-		errorCode(errorCodeAuthMessageStateRecovered),
-		diagnosticSourcePosition(1),
-	)
-}
-
-func logAuthMessageDeliveryUncertain(event *core.RequestEvent, cause error) {
-	logDiagnostic(
-		event.App,
-		http.StatusInternalServerError,
-		errorCodeEmailDeliveryUncertain,
-		newDiagnosticReference(),
-		diagnosticOperation(event),
-		"auth-message-receipt",
-		errorCodeEmailDeliveryUncertain,
-		cause,
-		diagnosticSourcePosition(1),
-	)
-}
-
-func logAuthMessageSendingUncertain(event *core.RequestEvent) {
-	logDiagnostic(
-		event.App,
-		http.StatusInternalServerError,
-		errorCodeEmailDeliveryUncertain,
-		newDiagnosticReference(),
-		diagnosticOperation(event),
-		"auth-message-stale-sending",
-		errorCodeEmailDeliveryUncertain,
-		errorCode(errorCodeEmailDeliveryUncertain),
-		diagnosticSourcePosition(1),
-	)
 }
 
 func authEmailDeliveryAPIError(event *core.RequestEvent, message string, cause error) error {

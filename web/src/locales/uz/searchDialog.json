@@ -7,7 +7,7 @@
     "narrowed": "Filtr tufayli qidiruv faqat shu ish maydoni bilan cheklangan",
     "placeholder": "Barcha ish maydonlaridan qidirish…"
   },
-  "quickFind": "Leafen qidirish",
+  "quickFind": "Leafen’da qidirish",
   "closeSearch": "Qidiruvni yopish",
   "phoneCancel": "Bekor qilish",
   "sections": {
@@ -16,8 +16,8 @@
     "favorites": "Sevimlilar",
     "results": "Natijalar"
   },
-  "searchingDetail": "Qidirilmoqda...",
-  "searchingPageContent": "Sahifa mazmuni qidirilmoqda...",
+  "searchingDetail": "Qidirilmoqda…",
+  "searchingPageContent": "Sahifa mazmuni qidirilmoqda…",
   "indexBacklog": "Ba’zi so‘nggi o‘zgarishlar hali indekslanmoqda va hozircha ko‘rinmasligi mumkin.",
   "noPagesFound": "Sahifalar topilmadi",
   "contentState": {

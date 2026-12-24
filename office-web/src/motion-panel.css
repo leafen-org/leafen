@@ -1,0 +1,35 @@
+/* A presentation's Motion and Theme side sheets (MotionPanel.tsx, SlideThemes.tsx): cards that unfold, 288 wide in a sheet of 320, and a foot that stays. */
+.motion { gap: 16px; }
+.motion-part { display: grid; gap: 8px; justify-items: start; }
+.motion-part > * { max-inline-size: 100%; }
+.motion-part h3 { margin: 0; font-size: 14px; font-weight: 500; }
+.motion-card { inline-size: 100%; border-radius: 12px; background: var(--home-strip); }
+.motion-list { display: grid; gap: 4px; inline-size: 100%; margin: 0; padding: 0; list-style: none; }
+.motion-row { display: flex; align-items: center; padding-inline-end: 8px; }
+.motion-head { display: flex; flex: 1; align-items: center; gap: 10px; inline-size: 100%; min-inline-size: 0; min-block-size: 48px;
+  padding-inline: 12px 8px; border-radius: 12px; font-size: 14px; text-align: start; }
+.motion-head > svg { flex: none; }
+.motion-head > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.motion-head > small { flex: none; max-inline-size: 64px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.motion-body { display: grid; gap: 12px; justify-items: start; padding: 4px 12px 12px; }
+.motion-body > .part-field, .motion-body > .motion-speed, .motion-body > .theme-card { inline-size: 100%; }
+.motion-body > .theme-card { cursor: default; }
+/* The one being played, or those of the objects chosen on the slide. */
+.motion-card[data-lit] > .motion-row { border-radius: 12px; background: var(--accent-soft); }
+.motion-grip { display: grid; flex: none; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 4px; color: var(--muted); cursor: grab; touch-action: none; }
+.motion-grip:active { cursor: grabbing; }
+/* Where one dragged goes: a line over its new place, or under the last. */
+.motion-list > li { position: relative; }
+.motion-list > li:has([data-gap])::before { content: ""; position: absolute; z-index: 1; inset-inline: 0; inset-block-start: -3px; block-size: 2px; border-radius: 1px; background: var(--accent); }
+.motion-list > li:has([data-gap="after"])::before { inset-block: auto -3px; }
+.motion-add { font-size: 14px; text-align: start; white-space: normal; }
+.motion .pill:is(:disabled, [aria-disabled="true"]) { color: color-mix(in srgb, var(--text) 38%, transparent); cursor: default; }
+.motion-speed { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.motion-speed > span { display: flex; justify-content: space-between; gap: 12px; }
+.motion-speed output { color: var(--text); }
+.motion-speed small { font-size: 12px; }
+.motion-speed input { inline-size: 100%; margin: 0; accent-color: var(--accent); }
+.motion-delay { grid-template-columns: 1fr 96px; align-items: center; }
+.motion-delay > span:first-child { font-size: 14px; color: var(--text); }
+.motion-foot { position: sticky; inset-block-end: -12px; margin-block: auto -12px; margin-inline: -16px; padding: 12px 16px; background: var(--bg); }
+.motion-foot .pill { inline-size: 100%; justify-content: center; }

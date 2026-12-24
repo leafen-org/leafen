@@ -22,7 +22,7 @@ const personMentionNamesBatch = 100
 // personMentionNames are the names of those of userIDs who are the
 // workspace's owner, members or guests — anyone of its people as its API
 // reads them (notionPersonInWorkspaceSQL), someone a page there is shared with
-// among them — or the bots of its connections and personal access tokens
+// among them, a former guest by the name they had then — or the bots of its connections and personal access tokens
 // (notion_people_value_bots.go), by ID: a bot by its connection's or token's
 // name now ("@" and the integration's name in an export). An ID a mention
 // kept as a
@@ -61,8 +61,9 @@ func personMentionNames(app core.App, workspaceID string, userIDs []string) (map
 			Name string `db:"name"`
 		}{}
 		if err := app.DB().NewQuery(`
-			SELECT [[user]].[[id]], [[user]].[[name]] FROM {{users}} [[user]]
+			SELECT [[user]].[[id]], COALESCE([[former]].[[name]], [[user]].[[name]]) AS [[name]] FROM {{users}} [[user]]
 			JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = {:workspaceId}
+			` + formerPersonJoinSQL + `
 			WHERE [[user]].[[id]] IN (` + strings.Join(placeholders, ", ") + `)
 				AND ([[user]].[[id]] = [[workspace]].[[workspace_owner]] OR EXISTS (
 					SELECT 1 FROM {{leafen_workspace_memberships}} [[membership]]
@@ -410,10 +411,10 @@ func refreshFormerMentionWords(ctx context.Context, app core.App, userID, former
 		SELECT [[page_id]], [[workspace_id]] FROM {{leafen_search_chunks}}
 		WHERE [[workspace_id]] IN (` + scope + `) AND instr([[body]], {:words}) > 0
 		UNION SELECT [[page_id]], [[workspace_id]] FROM {{leafen_search_pages}}
-		WHERE [[workspace_id]] IN (` + scope + `) AND (instr([[title]], {:words}) > 0 OR instr([[body]], {:words}) > 0)
+		WHERE [[workspace_id]] IN (` + scope + `) AND (instr([[title]], {:words}) > 0 OR instr([[title_folded]], {:folded}) > 0 OR instr([[body]], {:words}) > 0)
 		ORDER BY 1
 	`).WithContext(ctx).Bind(dbx.Params{
-		"userId": userID, "workspaceId": workspaceID, "words": "@" + formerName,
+		"userId": userID, "workspaceId": workspaceID, "words": "@" + formerName, "folded": foldSearchText("@" + formerName),
 	}).All(&found); err != nil {
 		return err
 	}

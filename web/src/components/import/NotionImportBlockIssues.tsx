@@ -11,6 +11,7 @@ import {
 import styles from "./ImportDialog.module.css";
 import own from "./NotionImportNotWhole.module.css";
 import { listedPageNameKind, untitledPageDisplayTitle } from "../../lib/pageTitle";
+import { noted } from "@/lib/sentenceGap";
 
 type NotionImportBlockIssuesProps = {
   job: NativeNotionImportJob;
@@ -79,7 +80,7 @@ function NotWholePages({ item }: { item: NativeNotionImportNotWhole }) {
           {index > 0 ? ", " : null}
           {page.pageId ? <a href={pageHref(page.pageId)}>{title(page)}</a> : title(page)}
           {what(page) ? ` · ${what(page)}` : null}
-          {page.count > 1 ? ` (${page.count})` : null}
+          {page.count > 1 ? noted("", String(page.count)) : null}
         </span>
       ))}
       {rest > 0 ? ` ${t("importDialog:blockIssues.notWhole.morePages", { count: rest })}` : null}

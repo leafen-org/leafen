@@ -2,8 +2,12 @@
 // a box over its words, a list to pick from, a month, a press.
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import "./choiceChip.css";
+
+import { AT, ChannelWordsOf } from "../channelMark";
 import { useCardFile } from "../cardFile";
 import { MonthPicker, startOfDay } from "../Calendar";
+import { GivenFace } from "../GivenFace";
 import { GivenPick } from "../GivenPick";
 import { callMethod } from "../api";
 import { channelWords } from "../channelNames";
@@ -26,7 +30,10 @@ import { clockShape } from "../myPrefs";
 import { calledBy } from "../peopleNames";
 import { handleOf } from "../usergroups";
 import { unseenName } from "../UserMention";
+import { CellPeople } from "./CellPeople";
+import type { Lacking } from "./lacking";
 import { MessageCell } from "./MessageCell";
+import { listed } from "../namesSaid";
 
 export type ListContextValue = {
   // The list's ID.
@@ -37,6 +44,10 @@ export type ListContextValue = {
   named: Named;
   channels: { id: string; name: string }[];
   writes: boolean;
+  // Who of those shown can't open it (lacking.ts).
+  lacking: Lacking;
+  // Whether sharing it with someone just put in an item is being asked about.
+  asking: boolean;
   // Its link, the workspace everyone with it is of, and saying what was done.
   link: string;
   workspace: string;
@@ -48,6 +59,8 @@ export type ListContextValue = {
   save: (item: Item, column: Column, given: CellValue, shown: unknown) => Promise<boolean>;
   // Several cells at once, drawn together and sent together.
   saveCells: (changes: CellChange[]) => Promise<boolean>;
+  // What the reader last changed in the list taken back, or done again (listUndo.ts).
+  takeBack?: (again: boolean) => void;
   addChoice: (column: Column, label: string) => Promise<Choice | null>;
   // An item's sharing window and its history at the list's right.
   shareItem: (item: Item) => void;
@@ -57,21 +70,25 @@ export const ListContext = createContext<ListContextValue | null>(null);
 export const useList = () => useContext(ListContext)!;
 
 /** What a choice is shown as. */
-export const ChoiceChip = ({ choice }: { choice: Choice }) => <span className="m-choice" data-color={choice.color ?? "gray"}>{choice.label}</span>;
+export const ChoiceChip = ({ choice }: { choice: Choice }) => <span className="m-pick-chip" data-color={choice.color ?? "gray"}>{choice.label}</span>;
 
-function FileMark({ id }: { id: string }) {
-  const { openCanvas } = useList();
-  const file = useCardFile(id);
-  if (!file) return <span className="m-cell-file">…</span>;
+// bare: its picture alone, larger, its name said as it is pointed at.
+function FileMark({ id, bare }: { id: string; bare?: boolean }) {
+  const { id: holder, openCanvas, t } = useList();
+  const file = useCardFile(id, holder);
+  // One deleted since leaves the cell; where its files are chosen it is still there to take out.
+  if (!file) return bare && file === null ? null : <span className="m-cell-file">{file === null ? t("fileGone") : "…"}</span>;
   const open = (event: React.MouseEvent) => {
     event.stopPropagation();
     if (file.canvas) openCanvas(id);
+    else if (file.list) broadcast({ type: "open_list", file: id });
     else if (fileTarget(file.url)) window.open(fileTarget(file.url)!, "_blank", "noopener");
   };
   return (
-    <button type="button" className="m-cell-file" title={file.title} onClick={open}>
-      {file.canvas ? <I.Canvas size={14} /> : file.mimetype.startsWith("image/") ? <img src={file.url} alt="" /> : <span className="m-file-mark" data-kind={kindOf(file)}>{markOf(file.name)}</span>}
-      <span>{file.title}</span>
+    <button type="button" className="m-cell-file" data-bare={bare ? "" : undefined} title={file.title} aria-label={bare ? file.title : undefined} onClick={open}>
+      {bare && (file.canvas || file.list) ? <GivenFace kind={file.canvas ? "canvas" : "list"} /> : file.canvas ? <I.Canvas size={14} /> : file.list ? <I.ListTable size={14} />
+        : file.mimetype.startsWith("image/") ? <img src={file.url} alt="" /> : <span className="m-file-mark" data-kind={kindOf(file)}>{markOf(file.name)}</span>}
+      {!bare && <span>{file.title}</span>}
     </button>
   );
 }
@@ -85,13 +102,9 @@ export function CellView({ column, item, whole }: { column: Column; item: Item; 
   if (holds === "vote") return <Vote column={column} item={item} />;
   if (value === undefined) return null;
   const by = column.type.endsWith("_by");
-  if (holds === "user" || by)
-    return words(value).map((id) => (
-      <button key={id} type="button" className="m-cell-person" onClick={(event) => (event.stopPropagation(), list.openPerson(id))}>
-        <Avatar name={list.named.users[id] ?? ""} size={20} id={id} />
-        <span>{list.named.users[id] ?? id}</span>
-      </button>
-    ));
+  // A field may show its people by their pictures alone ("이름 표시" off).
+  const bare = !whole && column.options?.show_member_name === false;
+  if (holds === "user" || by) return <CellPeople people={words(value)} bare={bare} />;
   switch (holds) {
     case "rich_text":
       return whole ? <RichBlocks blocks={richBlocks(value)} names={list.named.users} me={list.me} /> : <span className="m-cell-words">{plain(value, list.named.users)}</span>;
@@ -104,9 +117,12 @@ export function CellView({ column, item, whole }: { column: Column; item: Item; 
       return <span className={overdue(column, item) ? "m-cell-late" : undefined}>{dayWords(list.language, words(value)[0] ?? "", column.options?.date_format)}</span>;
     case "channel":
       return words(value).map((id) => (
-        <button key={id} type="button" className="m-cell-link" onClick={(event) => (event.stopPropagation(), list.openChannel(id))}># {list.named.channels(id) ?? list.t("privateChannel")}</button>
+        <button key={id} type="button" className="m-cell-link" onClick={(event) => (event.stopPropagation(), list.openChannel(id))}>
+          <ChannelWordsOf id={id} said={`# ${AT}`} name={list.named.channels(id) ?? list.t("privateChannel")} />
+        </button>
       ));
     case "attachment":
+      return words(value).map((id) => <FileMark key={id} id={id} bare />);
     case "canvas":
       return words(value).map((id) => <FileMark key={id} id={id} />);
     case "rating": {
@@ -174,7 +190,7 @@ function Vote({ column, item }: { column: Column; item: Item }) {
     void list.save(item, column, { vote: !mine }, next.length > 0 ? next : undefined);
   };
   return (
-    <button type="button" className="m-reaction" aria-pressed={mine} disabled={!list.writes} title={votes.map((id) => list.named.users[id] ?? id).join(", ")} onClick={press}>
+    <button type="button" className="m-reaction" aria-pressed={mine} disabled={!list.writes} title={listed(votes.map((id) => list.named.users[id] ?? id))} onClick={press}>
       <EmojiFace name={column.options?.emoji ?? ":+1:"} /> {votes.length}
     </button>
   );
@@ -284,8 +300,13 @@ function PickEditor({ column, item, onDone }: { column: Column; item: Item; onDo
       ? (column.options?.choices ?? []).map((choice) => ({ id: choice.value, name: choice.label, show: <ChoiceChip choice={choice} /> }))
       : holds === "user"
         ? Object.entries(list.named.users).map(([id, name]) => ({ id, name, show: <><Avatar name={name} size={20} id={id} /> <span>{name}</span></> }))
-        : list.channels.map(({ id, name }) => ({ id, name, show: <># {name}</> }));
+        : list.channels.map(({ id, name }) => ({ id, name, show: <ChannelWordsOf id={id} said={`# ${AT}`} name={name} /> }));
   const found = all.filter((one) => calledBy(one, wanted)).slice(0, 50);
+  // Of the people offered, who can't open the list is said by their names.
+  // Asked whether to share the list with one, the picking is over.
+  useEffect(() => void (list.asking && onDone()), [list.asking]);
+  const offered = holds === "user" ? found.map((one) => one.id).join(",") : "";
+  useEffect(() => void (offered && list.lacking.ask(offered.split(","))), [offered, list.lacking.ask]);
   const fresh = holds === "select" && list.writes && wanted !== "" && !all.some((one) => one.name.toLowerCase() === wanted);
   const take = (id: string) => {
     const has = picked.includes(id);
@@ -321,9 +342,10 @@ function PickEditor({ column, item, onDone }: { column: Column; item: Item; onDo
       />
       <div className="m-cell-choices" role="listbox" aria-multiselectable={many(column)}>
         {found.map((one, index) => (
-          <button key={one.id} type="button" role="option" aria-selected={picked.includes(one.id)} data-at={index === at ? "" : undefined} onMouseEnter={() => setAt(index)} onClick={() => take(one.id)}>
+          <button key={one.id} type="button" role="option" aria-selected={picked.includes(one.id)} data-at={index === at ? "" : undefined} onMouseMove={() => setAt(index)} onClick={() => take(one.id)}>
             <span className="m-pick-check">{picked.includes(one.id) && <I.Check size={14} />}</span>
             {one.show}
+            {holds === "user" && list.lacking.of(one.id) && <small className="m-cell-lacking">{t("notInList")}</small>}
           </button>
         ))}
         {fresh && <button type="button" role="option" aria-selected="false" data-at={at === found.length ? "" : undefined} onClick={() => void add()}><I.Plus size={14} /> {t("addChoiceNamed", { name: find.trim() })}</button>}
@@ -389,8 +411,9 @@ function FileEditor({ column, item, onDone }: { column: Column; item: Item; onDo
     const added: string[] = [];
     for (const file of files) {
       const went = await upload(file, file.name);
-      const answer = "id" in went ? await callMethod("files.completeUploadExternal", { files: JSON.stringify([{ id: went.id, title: file.name }]) }) : null;
-      if (answer?.ok && "id" in went) added.push(went.id);
+      const answer = "id" in went ? await callMethod("files.completeUploadExternal", { file: list.id, files: JSON.stringify([{ id: went.id, title: file.name }]) }) : null;
+      // Named by its ID where the list is kept.
+      if (answer?.ok && answer.files?.[0]) added.push(answer.files[0].id);
       else broadcast({ type: "refused", why: "id" in went ? (answer && !answer.ok ? answer.error : "network") : went.why });
     }
     if (added.length > 0) await save([...held, ...added]);

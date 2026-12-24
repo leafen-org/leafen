@@ -92,7 +92,9 @@ func replaceProductFilePageReferences(
 		return err
 	}
 	for _, row := range prior {
-		noteReleasedFiles(app, pageID, row.FileID)
+		if err := noteReleasedFiles(app, pageID, row.FileID); err != nil {
+			return err
+		}
 	}
 	for ownerKind, fileID := range requested {
 		if _, err := app.DB().Insert("leafen_file_references", dbx.Params{

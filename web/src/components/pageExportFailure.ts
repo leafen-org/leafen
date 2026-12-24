@@ -3,6 +3,7 @@ import { isDiagnosticReference } from "@/lib/diagnosticTrace";
 import { errorField } from "@/lib/errorField";
 import { thisWindowKey } from "@/lib/thisWindowWords";
 import { workspaceExportErrorCodes } from "@/workspaceExportWire.generated";
+import { joinSentences, listed } from "@/lib/sentenceGap";
 
 /**
  * An export the server made whose file this device couldn't keep — no room
@@ -21,6 +22,7 @@ const CAUSES: Record<string, string> = {
   [workspaceExportErrorCodes.sourceChanged]: "pageExport:failure.changed",
   [workspaceExportErrorCodes.storageUnavailable]: "pageExport:failure.storage",
   [workspaceExportErrorCodes.databaseBusy]: "pageExport:failure.busy",
+  [workspaceExportErrorCodes.documentTooLarge]: "pageExport:failure.tooLarge",
   LEAFEN_PERMISSION_DENIED: "pageExport:failure.permission",
 };
 
@@ -36,5 +38,21 @@ export function pageExportFailureWords(caught: unknown, t: TFunction): string {
     .find((value): value is string => typeof value === "string" && value in causes);
   const words = String(t(code ? causes[code] : "pageExport:failed"));
   const reference = errorField(caught, "diagnosticReference");
-  return isDiagnosticReference(reference) ? `${words} ${String(t("pageExport:failure.reference", { reference }))}` : words;
+  return isDiagnosticReference(reference) ? joinSentences([words, String(t("pageExport:failure.reference", { reference }))]) : words;
+}
+
+/** The names a failed archive gives of the databases outside its page, those it can be made with. */
+export function outsideDatabaseNames(databases: unknown, t: TFunction): string[] {
+  return Array.isArray(databases)
+    ? databases.map((database) => String(errorField(database, "title") ?? "").trim() || String(t("common:labels.untitled"))) : [];
+}
+
+/** How many of those databases are named; the rest are counted. */
+const OUTSIDE_NAMED = 5;
+
+/** What an archive that leads to databases outside its page says: which they are, and what comes along with them. */
+export function pageExportOutsideWords(names: readonly string[], t: TFunction): string {
+  const shown = names.slice(0, OUTSIDE_NAMED), more = names.length - shown.length;
+  return String(t("pageExport:outside", { count: names.length,
+    names: listed(more > 0 ? [...shown, String(t("pageExport:outsideMore", { count: more }))] : shown) }));
 }

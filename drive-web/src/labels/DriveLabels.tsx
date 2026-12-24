@@ -1,8 +1,8 @@
 // The labels suggested for a shared drive's items. A label the organization
-// publishes is suggested for every file everywhere, as the original's are,
-// so the window shows which there are, and leads an administrator to where
-// they are made.
+// publishes is suggested for every file everywhere, so the window shows which
+// there are, and leads an administrator to where they are made.
 import { useState, type MouseEvent } from "react";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 import { Dialog } from "../dialogs/Dialog";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -19,13 +19,13 @@ export function DriveLabels({ name }: { name: string }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const open = (event: MouseEvent) => {
     const at = event.currentTarget.getBoundingClientRect();
-    setMenu({ x: at.left - 160, y: at.bottom + 4 });
+    setMenu({ x: fromStart(sidesOf(at).start - 160), y: at.bottom + 4 });
   };
   return (
     <Dialog
       title={
         <span className="label-dialog-head">
-          <span className="grow">{t("labels.ofDrive")}</span>
+          <span className="grow" data-dialog-name>{t("labels.ofDrive")}</span>
           {administrator && (
             <button className="icon-button" aria-label={t("row.more")} aria-haspopup="menu" onClick={open}>
               <Icon name="more" />

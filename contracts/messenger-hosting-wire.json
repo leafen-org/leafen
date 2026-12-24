@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-hosting",
+  "methods": [
+    { "goName": "appsStatus", "tsName": "status", "name": "apps.status", "answer": "AppsStatusAnswer" },
+    { "goName": "developerAppsOwnersList", "tsName": "ownersList", "name": "developer.apps.owners.list", "answer": "AppOwnersAnswer" },
+    { "goName": "appsDeveloperInstall", "tsName": "developerInstall", "name": "apps.developerInstall", "answer": "DeveloperInstallAnswer" },
+    { "goName": "appsHostedGeneratePresignedPost", "tsName": "generatePresignedPost", "name": "apps.hosted.generatePresignedPost", "answer": "PresignedPost" },
+    { "goName": "appsHostedUpload", "tsName": "upload", "name": "apps.hosted.upload", "answer": "HostedUploadAnswer" },
+    { "goName": "appsHostedVariablesAdd", "tsName": "variablesAdd", "name": "apps.hosted.variables.add" },
+    { "goName": "appsHostedVariablesList", "tsName": "variablesList", "name": "apps.hosted.variables.list", "answer": "HostedVariablesAnswer" },
+    { "goName": "appsHostedVariablesRemove", "tsName": "variablesRemove", "name": "apps.hosted.variables.remove" }
+  ],
+  "records": [
+    {
+      "goName": "enterpriseGrantWire",
+      "tsName": "EnterpriseGrant",
+      "about": "A workspace an app installed over its organization is added to.",
+      "fields": [
+        { "goName": "WorkspaceID", "jsonName": "workspace_id", "goType": "string", "tsType": "string" },
+        { "goName": "WorkspaceDomain", "jsonName": "workspace_domain", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appStatusWire",
+      "tsName": "AppStatus",
+      "about": "Whether an app is installed where the Slack CLI works — a workspace, or\na whole organization — and, over that organization, the workspaces it is\nadded to.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "IsInstalled", "jsonName": "is_installed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "EnterpriseGrants", "jsonName": "enterprise_grants", "goType": "[]enterpriseGrantWire", "tsType": "EnterpriseGrant[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "appsStatusAnswer",
+      "tsName": "AppsStatusAnswer",
+      "about": "Of the apps named, those the caller looks after (any, for an\nadministrator), each with whether it is installed.",
+      "fields": [
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]appStatusWire", "tsType": "AppStatus[]" }
+      ]
+    },
+    {
+      "goName": "appOwnerWire",
+      "tsName": "AppOwner",
+      "about": "Someone who looks after an app.",
+      "fields": [
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appOwnersAnswer",
+      "tsName": "AppOwnersAnswer",
+      "about": "Who looks after an app, as the Slack CLI reads them beside a deploy.",
+      "fields": [
+        { "goName": "Owners", "jsonName": "owners", "goType": "[]appOwnerWire", "tsType": "AppOwner[]" }
+      ]
+    },
+    {
+      "goName": "apiAccessTokensWire",
+      "tsName": "ApiAccessTokens",
+      "about": "An installation's tokens, \"\" for one it has none of. Its fields in the\norder their names sort, as the answer writes them.",
+      "fields": [
+        { "goName": "AppLevel", "jsonName": "app_level", "goType": "string", "tsType": "string" },
+        { "goName": "Bot", "jsonName": "bot", "goType": "string", "tsType": "string" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "developerInstallAnswer",
+      "tsName": "DeveloperInstallAnswer",
+      "about": "An app installed into the workspace of whoever looks after it, for the\nscopes its manifest asks.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "InstallationID", "jsonName": "installation_id", "goType": "string", "tsType": "string" },
+        { "goName": "APIAccessTokens", "jsonName": "api_access_tokens", "goType": "apiAccessTokensWire", "tsType": "ApiAccessTokens" }
+      ]
+    },
+    {
+      "goName": "presignedPostFieldsWire",
+      "tsName": "PresignedPostFields",
+      "about": "The fields to send beside a bundle to its address.",
+      "fields": [
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "presignedPostWire",
+      "tsName": "PresignedPost",
+      "about": "An address to send an app's bundle to, a little while, with the fields to\nsend beside it, and the name it is uploaded by (apps.hosted.upload).",
+      "fields": [
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "FileName", "jsonName": "file_name", "goType": "string", "tsType": "string" },
+        { "goName": "Fields", "jsonName": "fields", "goType": "presignedPostFieldsWire", "tsType": "PresignedPostFields" }
+      ]
+    },
+    {
+      "goName": "hostedUploadAnswer",
+      "tsName": "HostedUploadAnswer",
+      "about": "The bundle sent kept as the app's code.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "hostedVariablesAnswer",
+      "tsName": "HostedVariablesAnswer",
+      "about": "The names of the variables an app's code reads, in order; never what\nthey hold.",
+      "fields": [
+        { "goName": "VariableNames", "jsonName": "variable_names", "goType": "[]string", "tsType": "string[]" }
+      ]
+    }
+  ]
+}

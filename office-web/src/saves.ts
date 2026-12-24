@@ -1,13 +1,13 @@
 // What an editor still has to put in the drive, the one way both editors
-// (Word, Excel, PowerPoint and Hangul) keep count of it and save it: by
-// itself, as the original does, once the person pauses, and at once when
-// they press Save. A change made while a save is on its way stays unsaved
-// when that save is done, and a save that fails leaves its changes unsaved
-// and is tried again, what is changed meanwhile kept on this device at each
-// pause (leftSaves.ts). The drive keeps the automatic saves of a stretch of
-// work as one version of the file, and each one pressed as its own
-// (internal/drive/v3/editor.go saveFromEditor).
+// (Word, Excel, PowerPoint and Hangul) keep count of it and save it: by itself,
+// once the person pauses, and at once when they press Save. A change made while
+// a save is on its way stays unsaved when that save is done, and a save that
+// fails leaves its changes unsaved and is tried again, what is changed
+// meanwhile kept on this device at each pause (leftSaves.ts). The drive keeps
+// the automatic saves of a stretch of work as one version of the file, and each
+// one pressed as its own (internal/drive/v3/editor.go saveFromEditor).
 
+import type { Leaving } from "./AccountMenu";
 import { endLetter, letterInDocument } from "./composing";
 import type { Along } from "./enteredCells";
 import { t } from "./i18n";
@@ -17,7 +17,7 @@ import { tellUnsaved } from "./unsaved";
 import { losesTab } from "@leafen/shared-web/tabRest";
 import { signInEnded } from "@leafen/shared-web/commonSignIn";
 
-/** "saving" from the first change on, as the original says it; "unsaved" only where the person kept the changes back. */
+/** "saving" from the first change on; "unsaved" only where the person kept the changes back. */
 export type SaveState = "saved" | "saving" | "unsaved" | "failed";
 
 export type Saves = {
@@ -35,13 +35,22 @@ export type Saves = {
    * those before it, told whether the editor saves by itself, and answers
    * whether it did — false keeps the changes back, as the person chose,
    * until they press Save. Between two tries of one that failed it is told
-   * to keep them on this device alone (`here`).
+   * to keep them on this device alone (`here`). `what` is what it saves,
+   * where the editor has that as it hands the save over.
    */
-  handed: (put: (byItself: boolean, here: boolean) => Promise<boolean>) => Promise<void>;
+  handed: (put: (byItself: boolean, here: boolean) => Promise<boolean>, what?: Uint8Array) => Promise<void>;
+  /**
+   * What the newest save handed over with what it saves has, where the drive hasn't said it has it — on its way, waiting
+   * its turn, refused, kept back or on this device alone —; null for none.
+   */
+  unsaved: () => Uint8Array | null;
   now: () => SaveState;
   /** Has the editor hand over what is unsaved as it is now, and waits for that alone: the drive has it after. */
   takeNow: () => Promise<void>;
-  /** Saves what is unsaved and waits for it: whether the drive has it all now. The person may be writing on meanwhile. */
+  /**
+   * Saves what is unsaved and waits for it, a save the drive doesn't answer only a while (answerMost): whether the
+   * drive has it all now. The person may be writing on meanwhile.
+   */
   settle: () => Promise<boolean>;
   /**
    * The same as they leave the file, or press what is made of it as it is: the letter still being put together is ended
@@ -70,6 +79,14 @@ const retryFirst = 5_000;
 const retryMost = 60_000;
 /** How long the Leafen app closing the page is kept waiting for the drive: what it hasn't by then is on this device. */
 const closingMost = 12_000;
+/**
+ * How long whoever waits on what is unsaved (settle) waits for the drive to answer a save on its way, the longer for a
+ * file whose last save took long: one the network or the drive leaves unanswered would hold them for good — the page
+ * as access to the file is lost, signing out, a version restored. Past it they are told the drive hasn't it yet; the
+ * save goes on, and is tried again where it fails.
+ */
+const answerMost = 12_000;
+const answerBySave = 4;
 
 /**
  * `ask` asks the editor for its save, told whether it saves by itself, and answers false where the editor won't save
@@ -98,6 +115,7 @@ export function keepSaves(ask: (byItself: boolean) => Promise<unknown>, show: (s
   let asking = false;
   // Asked for and not handed over in time: come late, it is still the editor's own.
   let owed = false;
+  let newest: Uint8Array | null = null;
   let line = Promise.resolve();
   let timer = 0;
   let stopped = false;
@@ -156,7 +174,8 @@ export function keepSaves(ask: (byItself: boolean) => Promise<unknown>, show: (s
     shown(now());
     plan();
   };
-  const handed: Saves["handed"] = (put) => {
+  const handed: Saves["handed"] = (put, what) => {
+    if (what) newest = what;
     const itself = asking || owed;
     const here = itself && last === "failed" && Date.now() < again;
     const mark = along?.handed() ?? 0;
@@ -183,6 +202,7 @@ export function keepSaves(ask: (byItself: boolean) => Promise<unknown>, show: (s
       took = Date.now() - began;
       // Kept whole on this device till the drive has it, it is as good as saved for what was kept of it apart.
       if (last === "done" || keeps() > before) along?.saved(mark);
+      if (last === "done" && !here && what && newest === what) newest = null;
       running--;
       if (last !== "done") pending = true;
       else if (pending) firstChange = Math.max(firstChange, began);
@@ -218,9 +238,9 @@ export function keepSaves(ask: (byItself: boolean) => Promise<unknown>, show: (s
           return false;
         }
       }
-      await line;
-      // Never past a save that failed or wasn't wanted; again for what was changed meanwhile.
-      if (last !== "done") return false;
+      const answered = await Promise.race([line.then(() => true), pause(Math.max(answerMost, took * answerBySave)).then(() => false)]);
+      // Never past a save that failed, wasn't wanted or isn't answered; again for what was changed meanwhile.
+      if (!answered || last !== "done") return false;
     }
     return true;
   };
@@ -288,7 +308,20 @@ export function keepSaves(ask: (byItself: boolean) => Promise<unknown>, show: (s
     window.removeEventListener("leafen:app-closes-page", appCloses);
   };
   if (unsent) show("saving");
-  return { changed, touched, free, handed, now, takeNow, settle, finish, stop };
+  return { changed, touched, free, handed, unsaved: () => newest, now, takeNow, settle, finish, stop };
+}
+
+/**
+ * What an editor that hands its saves over with what they save leaves by (AccountMenu.tsx): what is unsaved, as `kept`
+ * has it for a copy — what was changed and not handed over yet, behind a save the drive doesn't answer, handed over first.
+ */
+export function leavingBy(saves: Saves, letGo: () => Promise<void>, kept: (unsaved: Uint8Array) => Promise<{ bytes: Uint8Array; name: string }>): Leaving {
+  const unsaved = async () => {
+    await saves.takeNow();
+    const handed = saves.unsaved();
+    return handed && kept(handed);
+  };
+  return { settle: saves.settle, finish: saves.finish, letGo, unsaved };
 }
 
 /** Tells of the person's presses and typing anywhere on the page, and of letters being put together (Korean, Japanese, Chinese); answers how to stop. */
@@ -310,7 +343,7 @@ export function watchHands(touched: () => void, composing: (now: boolean) => voi
 /**
  * ⌘S, wherever on the page the keys are, and before the editor or the browser hears it: `save` has what isn't saved go
  * to the drive now, a version of its own, the letter being put together in it. With nothing changed there is nothing
- * to save, nor a version to make, as the original's. Answers how to stop.
+ * to save, nor a version to make. Answers how to stop.
  */
 export function watchSaveKeys(save: () => Promise<unknown>): () => void {
   const press = (event: KeyboardEvent) => {
@@ -321,4 +354,32 @@ export function watchSaveKeys(save: () => Promise<unknown>): () => void {
   };
   window.addEventListener("keydown", press, true);
   return () => window.removeEventListener("keydown", press, true);
+}
+
+/**
+ * Has a file open in an editor saved as it is worked on, and by the keys that save (watchSaveKeys). A change the engine
+ * says nothing of — a comment's words written in its card, say — is found by asking it (`changed`), a moment after a hand
+ * was last on the page, whether its file has changed since it was saved. Nothing is while something is only tried in the
+ * file (`trying`). Answers what stops it.
+ */
+export function watchEdits(saves: Saves, { trying, changed, writing, composing, save }: {
+  trying: () => boolean; changed: () => Promise<boolean>; writing: () => Promise<boolean>; composing: (now: boolean) => void; save: () => Promise<unknown>;
+}): () => void {
+  let later = 0;
+  let stopped = false;
+  const unwatch = watchHands(() => {
+    if (trying()) return;
+    saves.touched();
+    window.clearTimeout(later);
+    later = window.setTimeout(() => void changed().then((now) => now && !stopped && !trying() && saves.changed(), () => undefined), 1500);
+  }, composing);
+  const unwatchKeys = watchSaveKeys(async () => {
+    if (!trying() && (saves.now() !== "saved" || (await changed()) || (await writing()))) await save();
+  });
+  return () => {
+    stopped = true;
+    window.clearTimeout(later);
+    unwatchKeys();
+    unwatch();
+  };
 }

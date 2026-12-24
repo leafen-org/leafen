@@ -2,122 +2,122 @@
   "defs": {
     "paragraph": {
       "label": "Szöveg",
-      "description": "Csak kezdjen el írni egyszerű szöveggel",
+      "description": "Normál szöveges bekezdés írása",
       "placeholder": "Nyomd meg a / billentyűt blokkok beszúrásához"
     },
     "child_page": {
       "label": "Oldal",
-      "description": "Aloldal beágyazása ebbe az oldalba"
+      "description": "Új oldal létrehozása ezen belül"
     },
     "link_to_page": {
-      "label": "Oldalhivatkozás",
-      "description": "Hivatkozás egy meglévő oldalra"
+      "label": "Oldalra mutató link",
+      "description": "Link egy már meglévő oldalra"
     },
     "heading_1": {
       "label": "Címsor 1",
-      "description": "Nagy szakaszcímsor",
+      "description": "Az oldal fő részeihez",
       "placeholder": "Címsor 1"
     },
     "toggle_heading_1": {
       "label": "Összecsukható címsor 1",
-      "description": "Tartalom elrejtése egy nagy címsorban",
+      "description": "1. szintű címsor, amely összecsukja az alatta lévő tartalmat",
       "placeholder": "Címsor 1"
     },
     "heading_2": {
       "label": "Címsor 2",
-      "description": "Közepes szakaszcímsor",
+      "description": "Egy részen belüli szakaszokhoz",
       "placeholder": "Címsor 2"
     },
     "toggle_heading_2": {
       "label": "Összecsukható címsor 2",
-      "description": "Tartalom elrejtése egy közepes címsorban",
+      "description": "2. szintű címsor, amely összecsukja az alatta lévő tartalmat",
       "placeholder": "Címsor 2"
     },
     "heading_3": {
       "label": "Címsor 3",
-      "description": "Kis szakaszcímsor",
+      "description": "Egy szakaszon belüli témákhoz",
       "placeholder": "Címsor 3"
     },
     "toggle_heading_3": {
       "label": "Összecsukható címsor 3",
-      "description": "Tartalom elrejtése egy kis címsorban",
+      "description": "3. szintű címsor, amely összecsukja az alatta lévő tartalmat",
       "placeholder": "Címsor 3"
     },
     "heading_4": {
       "label": "Címsor 4",
-      "description": "Kisebb szakaszcímsor",
+      "description": "Egy témán belüli pontokhoz",
       "placeholder": "Címsor 4"
     },
     "toggle_heading_4": {
       "label": "Összecsukható címsor 4",
-      "description": "Tartalom elrejtése egy kisebb címsorban",
+      "description": "4. szintű címsor, amely összecsukja az alatta lévő tartalmat",
       "placeholder": "Címsor 4"
     },
     "to_do": {
       "label": "Teendőlista",
-      "description": "Feladatok nyomon követése teendőlistával",
+      "description": "Kipipálható elemek",
       "placeholder": "Teendő"
     },
     "bulleted_list_item": {
       "label": "Felsorolás",
-      "description": "Egyszerű felsorolás létrehozása",
+      "description": "Listaelemek tetszőleges sorrendben",
       "placeholder": "Lista"
     },
     "numbered_list_item": {
       "label": "Számozott lista",
-      "description": "Számozott lista létrehozása",
+      "description": "Automatikusan számozott lista",
       "placeholder": "Lista"
     },
     "toggle": {
       "label": "Összecsukható lista",
-      "description": "A kapcsolható listák elrejthetik és megjeleníthetik a bennük lévő tartalmat",
+      "description": "Részletek elrejtése, amíg nincs rájuk szükség",
       "placeholder": "Összecsukható"
     },
     "quote": {
       "label": "Idézet",
-      "description": "Idézet rögzítése",
+      "description": "Valaki szavainak kiemelése",
       "placeholder": "Üres idézet"
     },
     "callout": {
       "label": "Kiemelés",
-      "description": "Szöveg kiemelése",
+      "description": "Megjegyzés színes dobozban",
       "placeholder": "Írj valamit…"
     },
     "divider": {
       "label": "Elválasztó",
-      "description": "Blokkok vizuális elválasztása"
+      "description": "Vonal húzása a blokkok közé"
     },
     "code": {
       "label": "Kód",
-      "description": "Kódrészlet rögzítése"
+      "description": "Kód megjelenítése szintaxiskiemeléssel"
     },
     "equation": {
       "label": "Egyenletblokk",
-      "description": "Önálló matematikai egyenlet megjelenítése"
+      "description": "Matematikai képlet a saját sorában"
     },
     "table_of_contents": {
       "label": "Tartalomjegyzék",
-      "description": "Az oldal tartalomjegyzékének megjelenítése"
+      "description": "Az oldal címsorai linkekként"
     },
     "synced_block": {
       "label": "Szinkronizált blokk",
-      "description": "Tartalom szinkronizálása az oldalak között"
+      "description": "Ugyanaz a tartalom több helyen"
     },
     "button": {
       "label": "Gomb",
-      "description": "Egyéni automatizálások futtatása egy kattintással"
+      "description": "Több lépés egyetlen kattintással"
     },
     "tab": {
-      "label": "Fülek",
-      "description": "Tartalom rendszerezése fülekkel",
-      "placeholder": "Fülek"
+      "label": "Lapok",
+      "description": "Tartalom felosztása lapokra",
+      "placeholder": "Lapok"
     },
     "breadcrumb": {
       "label": "Morzsamenü",
-      "description": "Az oldal aktuális helyének megjelenítése"
+      "description": "Megmutatja, mely oldalak alatt van ez az oldal"
     },
     "action_copy_link": {
-      "label": "Blokk hivatkozásának másolása",
+      "label": "Blokk linkjének másolása",
       "description": ""
     },
     "action_duplicate": {
@@ -129,7 +129,7 @@
       "description": ""
     },
     "action_present": {
-      "label": "Bemutató indítása innen",
+      "label": "Bemutatás innen",
       "description": ""
     },
     "action_delete": {
@@ -137,136 +137,136 @@
     },
     "simple_table": {
       "label": "Táblázat",
-      "description": "Egyszerű táblázatos tartalom hozzáadása az oldalhoz"
+      "description": "Szövegsorok és -oszlopok adatbázis nélkül"
     },
     "column_list_2": {
       "label": "2 oszlop",
-      "description": "2 oszlop létrehozása blokkokból"
+      "description": "Blokkok elrendezése 2 oszlopban"
     },
     "column_list_3": {
       "label": "3 oszlop",
-      "description": "3 oszlop létrehozása blokkokból"
+      "description": "Blokkok elrendezése 3 oszlopban"
     },
     "column_list_4": {
       "label": "4 oszlop",
-      "description": "4 oszlop létrehozása blokkokból"
+      "description": "Blokkok elrendezése 4 oszlopban"
     },
     "column_list_5": {
       "label": "5 oszlop",
-      "description": "5 oszlop létrehozása blokkokból"
+      "description": "Blokkok elrendezése 5 oszlopban"
     },
     "code_mermaid": {
       "label": "Kód – Mermaid",
-      "description": "Diagram létrehozása kód írásával"
+      "description": "Diagram rajzolása Mermaid kódból"
     },
     "image": {
       "label": "Kép",
-      "description": "Feltöltés vagy beágyazás hivatkozással"
+      "description": "Kép hozzáadása az eszközödről vagy linkről"
     },
     "video": {
       "label": "Videó",
-      "description": "Beágyazás a YouTube-ról, a Vimeo-ról…"
+      "description": "Feltöltött videó vagy YouTube-link lejátszása"
     },
     "audio": {
       "label": "Hang",
-      "description": "Beágyazás a SoundCloudról, a Spotifyról…"
+      "description": "Feltöltött hangfájl vagy Spotify-link lejátszása"
     },
     "bookmark": {
       "label": "Webes könyvjelző",
-      "description": "Hivatkozás mentése vizuális könyvjelzőként"
+      "description": "Link megjelenítése előnézetes kártyaként"
     },
     "embed": {
       "label": "Beágyazás",
-      "description": "PDF-ekhez, Google Maps-hez és egyebekhez"
+      "description": "Más webhely tartalmának megjelenítése az oldalon"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "HTML-fájl feltöltése vagy csatolása hivatkozással"
+      "description": "Feltöltött vagy linkkel megadott HTML-fájl megjelenítése"
     },
     "embed_google_drive": {
       "label": "Google Drive",
-      "description": "Google Dokumentum, Google Táblázat beágyazása…"
+      "description": "Fájl megjelenítése a Google Drive-ról"
     },
     "embed_google_maps": {
       "label": "Google Maps",
-      "description": "Google Maps beágyazása"
+      "description": "Hely megjelenítése a Google Maps-en"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "Figma-fájl beágyazása"
+      "description": "Figma-terv megjelenítése"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "Miro-tábla beágyazása"
+      "description": "Miro-tábla megjelenítése az oldalon"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "Excalidraw-fehértábla beágyazása"
+      "description": "Excalidraw-rajz megjelenítése"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "Loom-felvétel beágyazása"
+      "description": "Loom-videó lejátszása"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "Typeform beágyazása"
+      "description": "Egy Typeform kitöltése itt"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "CodePen beágyazása"
+      "description": "CodePen futtatása az oldalon"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "Repl beágyazása"
+      "description": "Replit-projekt megjelenítése"
     },
     "file": {
       "label": "Fájl",
       "insertLabel": "Fájl",
-      "description": "Feltöltés vagy beágyazás hivatkozással"
+      "description": "Fájl csatolása az eszközödről vagy linkről"
     },
     "child_database": {
-      "label": "Adatbázis – Teljes oldal",
-      "description": "Új adatbázis hozzáadása aloldalként"
+      "label": "Teljes oldalas adatbázis",
+      "description": "Adatbázis létrehozása külön oldalon"
     },
     "inline_database": {
-      "label": "Adatbázis – Beágyazott",
+      "label": "Beágyazott adatbázis",
       "description": "Új adatbázis elhelyezése közvetlenül ezen az oldalon"
     },
     "inline_database_table": {
       "label": "Táblázatnézet",
-      "description": "Új vagy már meglévő adatforrás táblázatnézete."
+      "description": "Új vagy már meglévő adatforrás táblázatnézete"
     },
     "inline_database_board": {
       "label": "Táblanézet",
-      "description": "Kanbantábla adatbázisnézet létrehozása"
+      "description": "Oldalak megtekintése oszlopok között mozgatható kártyákként"
     },
     "inline_database_list": {
       "label": "Listanézet",
-      "description": "Lista adatbázisnézet létrehozása"
+      "description": "Oldalak megtekintése egyszerű listaként"
     },
     "inline_database_timeline": {
       "label": "Idővonalnézet",
-      "description": "Idővonal adatbázisnézet létrehozása"
+      "description": "Oldalak megtekintése sávokként, a kezdőtől a záró dátumig"
     },
     "inline_database_calendar": {
       "label": "Naptárnézet",
-      "description": "Naptár adatbázisnézet létrehozása"
+      "description": "Oldalak megtekintése dátum szerint naptárban"
     },
     "inline_database_gallery": {
       "label": "Galérianézet",
-      "description": "Galéria adatbázisnézet létrehozása"
+      "description": "Oldalak böngészése képes kártyákként"
     },
     "inline_database_feed": {
-      "label": "Feed nézet",
-      "description": "Feed adatbázisnézet létrehozása"
+      "label": "Hírfolyamnézet",
+      "description": "Oldalak olvasása egymás után"
     },
     "inline_database_dashboard": {
       "label": "Irányítópultnézet",
-      "description": "Irányítópult adatbázisnézet létrehozása"
+      "description": "Több diagram és nézet egy képernyőn"
     },
     "inline_database_map": {
       "label": "Térképnézet",
-      "description": "Térkép adatbázisnézet létrehozása"
+      "description": "Oldalak megtekintése térképen, hely szerint"
     },
     "chart_bar": {
       "label": "Függőleges oszlopdiagram",
@@ -278,22 +278,22 @@
     },
     "chart_line": {
       "label": "Vonaldiagram",
-      "description": "Vonaldiagram létrehozása adatbázisból"
+      "description": "Adatbázisértékek megjelenítése vonalként"
     },
     "chart_donut": {
-      "label": "Fánkdiagram",
-      "description": "Fánkdiagram létrehozása adatbázisból"
+      "label": "Perecdiagram",
+      "description": "Egy összeg megoszlásának megjelenítése gyűrűként"
     },
     "chart_number": {
       "label": "Számdiagram",
-      "description": "Számdiagram létrehozása adatbázisból"
+      "description": "Darabszám, összeg vagy átlag megjelenítése egyetlen számként"
     },
     "inline_database_form": {
       "label": "Űrlap",
-      "description": "Űrlap létrehozása a semmiből"
+      "description": "Válaszok gyűjtése egy adatbázisban"
     },
     "inline_database_linked": {
-      "label": "Adatforrás csatolt nézete",
+      "label": "Adatforrás kapcsolt nézete",
       "description": "Már meglévő adatforrás megjelenítése ezen az oldalon"
     },
     "color_default": {
@@ -378,27 +378,27 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "PDF beágyazása"
+      "description": "PDF olvasása közvetlenül az oldalon"
     },
     "inline_person": {
       "label": "Személy megemlítése",
-      "description": "Valaki megszólítása, hogy értesítést kapjon"
+      "description": "Valaki megemlítése, hogy értesítést kapjon"
     },
     "inline_page": {
       "label": "Oldal vagy adatforrás megemlítése",
-      "description": "Oldalra vagy adatforrásra mutató hivatkozás beszúrása a szövegbe"
+      "description": "Oldalra vagy adatforrásra mutató link beszúrása a szövegbe"
     },
     "inline_date": {
       "label": "Dátum vagy emlékeztető",
-      "description": "Dátum vagy emlékeztető beszúrása a szövegbe"
+      "description": "Dátum hozzáadása, tetszés szerint emlékeztetővel"
     },
     "inline_emoji": {
-      "label": "Emodzsi",
+      "label": "Emoji",
       "description": "Emoji keresése és beszúrása a szövegbe"
     },
     "inline_equation": {
-      "label": "Beágyazott egyenlet",
-      "description": "Matematikai szimbólumok beszúrása a szövegbe"
+      "label": "Sorközi egyenlet",
+      "description": "Matematikai képlet szedése egy mondaton belül"
     },
     "turn_into": {
       "label": "Átalakítás",

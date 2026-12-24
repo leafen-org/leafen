@@ -1,21 +1,32 @@
 {
   "web-clip": {
-    "name": "Webové klipy",
-    "description": "Uchováva webové stránky, ktoré pošle váš odkladač – MarkSnip alebo akýkoľvek nástroj odosielajúci na webhook – ako stránky vo vašej vlastnej databáze Webové klipy.",
+    "name": "Webové výstrižky",
+    "description": "Uchováva webové stránky, ktoré odošle váš nástroj na výstrižky – MarkSnip alebo akýkoľvek nástroj odosielajúci na webhook – ako stránky vo vašej vlastnej databáze „Webové výstrižky“.",
     "endpoints": {
       "clip": {
-        "name": "Kam odkladače posielajú klipy"
+        "name": "Kam nástroje posielajú výstrižky"
       }
     },
     "actions": {
       "find": {
-        "name": "Nájsť webové klipy",
-        "description": "Používateľove klipy, od najnovších, podľa slov v názve, adrese alebo zhrnutí.",
+        "name": "Nájsť webové výstrižky",
+        "description": "Výstrižky danej osoby, od najnovších, podľa slov v názve, adrese alebo zhrnutí.",
         "inputLabels": {
           "query": "Slová",
           "limit": "Koľko"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "Webové výstrižky",
+      "title": "Názov",
+      "uRL": "URL",
+      "excerpt": "Úryvok",
+      "byline": "Autor",
+      "keywords": "Kľúčové slová",
+      "note": "Poznámka",
+      "sentFrom": "Odoslané z",
+      "received": "Prijaté"
     }
   },
   "document-viewer": {
@@ -30,7 +41,7 @@
     }
   },
   "import-toolbox": {
-    "name": "Nástroje importu",
+    "name": "Nástroje na import",
     "description": "Presúva priestory a poznámky z iných nástrojov do Leafenu pomocou plánu a správy migrácie: Confluence, Evernote, Logseq, SiYuan, trezory Obsidian a exporty Markdown.",
     "surfaces": {
       "importSources": {
@@ -59,7 +70,7 @@
     "credentials": {
       "confluence": {
         "name": "Účet Confluence",
-        "help": "E-mail vášho účtu Atlassian a API token, ktorý vytvoríte na id.atlassian.com › Security › API tokens (funguje aj obmedzený token, ktorý dokáže čítať Confluence) — nie vaše heslo.",
+        "help": "E-mail vášho účtu Atlassian a API token, ktorý vytvoríte na id.atlassian.com › Security › API tokens (funguje aj obmedzený token, ktorý dokáže čítať Confluence) – nie vaše heslo.",
         "fields": {
           "email": {
             "name": "E-mail"
@@ -93,7 +104,7 @@
     "surfaces": {
       "blocks": {
         "summary": {
-          "name": "Schválenia na prvý pohľad"
+          "name": "Prehľad schválení"
         }
       }
     },
@@ -159,11 +170,27 @@
       "draft": {
         "name": "Požiadať o schválenie"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "Žiadosti o schválenie",
+      "title": "Názov",
+      "status": "Stav",
+      "draft": "Koncept",
+      "waiting": "Čaká",
+      "approved": "Schválené",
+      "rejected": "Zamietnuté",
+      "requester": "Žiadateľ",
+      "approver": "Schvaľovateľ",
+      "amount": "Suma",
+      "reason": "Dôvod",
+      "relatedPage": "Súvisiaca stránka",
+      "decisionNote": "Poznámka k rozhodnutiu",
+      "decided": "Rozhodnuté"
     }
   },
   "briefing": {
     "name": "Denný prehľad",
-    "description": "Vaše otvorené úlohy po termíne, s termínom dnes a tento týždeň a neprečítané zmienky — s ranným upozornením v hodinu, ktorú si zvolíte.",
+    "description": "Vaše otvorené úlohy po termíne, s termínom dnes a tento týždeň a neprečítané zmienky – s ranným oznámením o hodine, ktorú si zvolíte.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -173,19 +200,19 @@
     },
     "schedules": {
       "hourly": {
-        "name": "Denný prehľad vo vami zvolenú hodinu"
+        "name": "Denný prehľad o hodine, ktorú si zvolíte"
       }
     },
     "actions": {
       "today": {
         "name": "Dnešný prehľad",
-        "description": "Vaše otvorené úlohy podľa termínu a neprečítané zmienky."
+        "description": "Otvorené úlohy danej osoby podľa termínu a jej neprečítané zmienky."
       }
     }
   },
   "mail": {
     "name": "Pošta",
-    "description": "Vaša poštová schránka na poštovom serveri vašej organizácie alebo v Gmaili: doručená pošta a vaše ostatné priečinky, každá správa a pošta, ktorú odošlete po schválení – s upozornením, keď príde nová pošta.",
+    "description": "Vaša poštová schránka na poštovom serveri vašej organizácie alebo v Gmaili: doručená pošta a vaše ostatné priečinky, každá správa a pošta, ktorú odošlete po schválení – s oznámením, keď príde nová pošta.",
     "settings": {
       "imap": {
         "name": "Server prichádzajúcej pošty (IMAP)",
@@ -214,7 +241,7 @@
       },
       "gmail": {
         "name": "Gmail s heslom aplikácie",
-        "help": "Vaša Gmail adresa a heslo aplikácie, ktoré si vytvoríte v účte Google (Zabezpečenie → Overenie v dvoch krokoch → Heslá aplikácií, na adrese myaccount.google.com/apppasswords) — nie vaše heslo Google.",
+        "help": "Vaša adresa Gmail a heslo aplikácie, ktoré si vytvoríte v účte Google (Zabezpečenie → Dvojstupňové overenie → Heslá aplikácií, na adrese myaccount.google.com/apppasswords) – nie vaše heslo Google.",
         "fields": {
           "address": {
             "name": "Adresa Gmail"
@@ -227,7 +254,7 @@
     },
     "schedules": {
       "new-mail": {
-        "name": "Upozornenie na novú poštu"
+        "name": "Oznámenie o novej pošte"
       }
     },
     "actions": {
@@ -298,6 +325,36 @@
         "table-3": "Stôl 3",
         "table-4": "Stôl 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "Kvízové otázky",
+      "question": "Otázka",
+      "choice1": "Možnosť 1",
+      "choice2": "Možnosť 2",
+      "choice3": "Možnosť 3",
+      "choice4": "Možnosť 4",
+      "answer": "Odpoveď",
+      "theRightChoiceSNumber1": "Číslo správnej možnosti (1 – 4)",
+      "whatOpensWhenYouTypeOn": "Čo sa otvorí, keď na novom riadku napíšete „/“?",
+      "search": "Vyhľadávanie",
+      "theBlockMenu": "Ponuka blokov",
+      "settings": "Nastavenia",
+      "trash": "Kôš",
+      "howManyDaysAreInA": "Koľko dní má týždeň?",
+      "5Days": "5 dní",
+      "6Days": "6 dní",
+      "7Days": "7 dní",
+      "8Days": "8 dní",
+      "howManyColorsIsARainbow": "Koľko farieb sa dúhe zvyčajne pripisuje?",
+      "seven": "Sedem",
+      "five": "Päť",
+      "nine": "Deväť",
+      "three": "Tri",
+      "quizResults": "Výsledky kvízu",
+      "table": "Stôl",
+      "ended": "Skončilo",
+      "ranking": "Rebríček",
+      "questions": "Otázky"
     }
   },
   "vault": {
@@ -352,10 +409,65 @@
           "link": "Skupina"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "Účty trezora",
+      "vaultDevices": "Zariadenia trezora",
+      "vaultFolders": "Priečinky trezora",
+      "vaultSharedVaults": "Zdieľané trezory",
+      "vaultSharedVaultMembers": "Členovia zdieľaných trezorov",
+      "vaultCollections": "Kolekcie trezora",
+      "vaultItems": "Položky trezora",
+      "vaultSettings": "Nastavenia trezora",
+      "email": "E-mail",
+      "person": "Osoba",
+      "status": "Stav",
+      "pending": "čaká",
+      "active": "aktívny",
+      "closed": "uzavretý",
+      "invited": "pozvaný",
+      "accepted": "prijatý",
+      "confirmed": "potvrdený",
+      "revoked": "odvolaný",
+      "name": "Názov",
+      "hint": "Nápoveda",
+      "key": "Kľúč",
+      "publicKey": "Verejný kľúč",
+      "privateKey": "Súkromný kľúč",
+      "stamp": "Pečiatka",
+      "hash": "Hash",
+      "salt": "Soľ",
+      "kdf": "Kdf",
+      "iterations": "Iterácie",
+      "memory": "Pamäť",
+      "parallelism": "Paralelnosť",
+      "created": "Vytvorené",
+      "revision": "Revízia",
+      "expires": "Vyprší",
+      "identifier": "Identifikátor",
+      "account": "Účet",
+      "type": "Typ",
+      "refresh": "Obnova",
+      "seen": "Videné",
+      "billingEmail": "Fakturačný e-mail",
+      "groups": "Skupiny",
+      "organization": "Organizácia",
+      "role": "Rola",
+      "source": "Zdroj",
+      "accessAll": "Prístup ku všetkým",
+      "collections": "Kolekcie",
+      "externalId": "Externé ID",
+      "kind": "Druh",
+      "folder": "Priečinok",
+      "favorite": "Obľúbené",
+      "data": "Údaje",
+      "deleted": "Odstránené",
+      "places": "Miesta",
+      "value": "Hodnota"
     }
   },
   "webdav": {
-    "name": "WebDAV disk",
+    "name": "Disk WebDAV",
     "description": "Otvára stránky a súbory Leafenu ako priečinky vo Finderi, Prieskumníkovi Windows a v Office cez WebDAV, s miestom pre vaše vlastné aj zdieľané súbory.",
     "surfaces": {
       "importSources": {
@@ -387,11 +499,15 @@
       },
       "note": {
         "name": "Prečítať poznámku",
-        "description": "Poznámka tak, ako je napísaná, s metadátami, odkazmi a značkami.",
+        "description": "Poznámka tak, ako je napísaná, s metadátami, odkazmi a štítkami.",
         "inputLabels": {
           "path": "Cesta"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "Moje súbory",
+      "sharedFiles": "Zdieľané súbory"
     }
   }
 }

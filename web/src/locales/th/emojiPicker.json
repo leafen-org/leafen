@@ -1,26 +1,24 @@
 {
   "dialog": {
-    "backdropLabel": "ปิดตัวเลือกไอคอน",
     "label": "เลือกไอคอน"
   },
   "tabs": {
     "groupLabel": "ประเภทไอคอน",
     "emoji": "อีโมจิ",
     "icons": "ไอคอน",
-    "image": "อัพโหลด"
+    "image": "อัปโหลด"
   },
   "remove": {
-    "label": "ลบออก",
+    "label": "นำออก",
     "ariaLabel": "ลบไอคอน"
   },
   "emoji": {
-    "searchPlaceholder": "ตัวกรอง",
+    "searchPlaceholder": "กรอง",
     "searchLabel": "ค้นหาไอคอน",
     "randomLabel": "สุ่ม",
     "gridLabel": "อีโมจิ",
     "noResults": "ไม่มีไอคอนที่ตรงกับ “{{query}}” ลองใช้คำอื่นหรือล้างตัวกรอง",
-    "noMatches": "ไม่มีผลลัพธ์",
-    "clearFilter": "ล้างอินพุต",
+    "noMatches": "ไม่พบผลลัพธ์",
     "skinTone": "เลือกโทนสีผิว",
     "tones": {
       "0": "ค่าเริ่มต้น",
@@ -32,7 +30,7 @@
     },
     "groups": {
       "recent": "ล่าสุด",
-      "callout": "ข้อความไฮไลต์",
+      "callout": "กล่องเน้นข้อความ",
       "people": "ผู้คน",
       "nature": "สัตว์และธรรมชาติ",
       "food": "อาหารและเครื่องดื่ม",
@@ -50,10 +48,10 @@
   "icons": {
     "searchLabel": "ค้นหาไอคอน",
     "randomLabel": "สุ่ม",
-    "colorLabel": "เลือกสีไอคอน เลือก{{color}}ไว้",
+    "colorLabel": "เลือกสีไอคอน (เลือกอยู่: {{color}})",
     "colorTip": "เลือกสีไอคอน",
     "colorGroupLabel": "สีไอคอน",
-    "setColorLabel": "ตั้งค่าสีเป็น{{color}}",
+    "setColorLabel": "ตั้งสีเป็น{{color}}",
     "sectionLabel": "ไอคอน",
     "recentLabel": "ล่าสุด",
     "gridLabel": "ไอคอน",
@@ -85,34 +83,34 @@
     }
   },
   "custom": {
-    "uploadFailed": "ไม่สามารถอัพโหลดภาพนั้นได้",
-    "added": "เพิ่ม {{name}} ไปยังพื้นที่ทำงานของคุณแล้ว",
-    "addToLibrary": "เพิ่มไปยังไลบรารีอีโมจิของพื้นที่ทำงาน",
+    "uploadFailed": "ไม่สามารถอัปโหลดภาพนั้นได้",
+    "added": "เพิ่ม {{name}} ลงในพื้นที่ทำงานของคุณแล้ว",
+    "addToLibrary": "เพิ่มในคลังอีโมจิของพื้นที่ทำงาน",
     "back": "ย้อนกลับ",
     "link": {
       "or": "หรือ",
-      "placeholder": "วางลิงค์รูปภาพ…",
+      "placeholder": "วางลิงก์รูปภาพ…",
       "next": "ถัดไป",
-      "noImage": "ไม่พบรูปภาพในลิงค์นี้",
-      "pasteAnother": "ลองวางลิงค์อื่นด้วย {{mod}}+V"
+      "noImage": "ไม่พบรูปภาพในลิงก์นี้",
+      "pasteAnother": "ลองวางลิงก์อื่นด้วย {{mod}}+V"
     },
-    "pasteHint": "หรือ {{mod}}+V เพื่อวางรูปภาพหรือลิงค์",
-    "pasteLinkHint": "วางลิงค์รูปภาพด้วย {{mod}}+V",
+    "pasteHint": "หรือ {{mod}}+V เพื่อวางรูปภาพหรือลิงก์",
+    "pasteLinkHint": "วางลิงก์รูปภาพด้วย {{mod}}+V",
     "add": {
       "button": "เพิ่มอีโมจิ",
-      "title": "เพิ่มอีโมจิที่กำหนดเอง",
+      "title": "เพิ่มอีโมจิกำหนดเอง",
       "hint": "ทุกคนในพื้นที่ทำงานสามารถใช้อีโมจิที่คุณเพิ่มได้",
-      "upload": "อัพโหลดภาพ",
+      "upload": "อัปโหลดรูปภาพ",
       "name": "ชื่ออีโมจิ",
-      "namePlaceholder": "have-fun-with-it",
+      "namePlaceholder": "ใบไม้แสนสุข",
       "cancel": "ยกเลิก",
       "save": "บันทึก",
-      "preview": "ดูตัวอย่าง",
+      "preview": "ตัวอย่าง",
       "unreadable": "ไม่สามารถอ่านภาพนี้ได้",
       "replace": "แทนที่"
     },
     "edit": {
-      "title": "แก้ไขอีโมจิที่กำหนดเอง"
+      "title": "แก้ไขอีโมจิกำหนดเอง"
     },
     "deleted": "(ลบแล้ว)",
     "edited": "แก้ไข {{name}} แล้ว"

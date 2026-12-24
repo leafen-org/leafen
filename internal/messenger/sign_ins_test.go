@@ -9,9 +9,9 @@ import (
 	"leafen.org/leafen/internal/account"
 )
 
-// A workspace's administrators read its people's sign-ins as Slack's access
-// logs and sessions, end them by the server's rule — whose own refusal they
-// say —, and are sent to the server's page for how long they last.
+// A workspace's administrators read its people's sign-ins as the Web API's
+// access logs and sessions, end them by the server's rule — whose own refusal
+// they say —, and are sent to the server's page for how long they last.
 func TestSignInsOfWorkspace(t *testing.T) {
 	const admin, member = "admin00000000001", "member0000000002"
 	at := time.Date(2026, 12, 14, 9, 48, 0, 0, time.UTC)
@@ -81,7 +81,7 @@ func TestSignInsOfWorkspace(t *testing.T) {
 	if settings[0].(map[string]any)["duration"] != float64(14*24*3600) {
 		t.Fatalf("settings: %v", settings)
 	}
-	if got := call(t, routes, admin, "admin.users.session.setSettings", map[string]string{"user_ids": memberID, "duration": "3600"}); got["error"] != "not_allowed" {
+	if got := call(t, routes, admin, "admin.users.session.setSettings", map[string]string{"user_ids": memberID, "duration": "3600"}); got["error"] != "feature_not_enabled" {
 		t.Fatalf("set here: %v", got)
 	}
 }

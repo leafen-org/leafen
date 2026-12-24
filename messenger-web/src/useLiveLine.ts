@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { openLive, type LiveEvent } from "./live";
 import { setSender } from "./liveBus";
+import { sentSinceOpened } from "./unheard";
 import { startPresence } from "./usePresence";
 
 export function useLiveLine(o: { ready: boolean; onEvent: (event: LiveEvent) => void; onFirst: (hello: LiveEvent) => void; onBack: () => void }): boolean {
@@ -20,6 +21,8 @@ export function useLiveLine(o: { ready: boolean; onEvent: (event: LiveEvent) => 
       (up, hello) => {
         setConnecting(!up && wasUp.current);
         if (!up || !hello) return;
+        // What reads again as the line comes up asks which (unheard.ts).
+        hello.unheard = wasUp.current ? null : sentSinceOpened(hello);
         if (wasUp.current) latest.current.onBack();
         else latest.current.onFirst(hello);
         wasUp.current = true;

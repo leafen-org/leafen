@@ -1,15 +1,16 @@
 // The page where a film's editors keep its caption tracks, opened in a tab of
-// its own as the original's "Manage caption tracks": the film on the left,
-// playing with them; on the right its tracks, each its language, who added it
-// and when, and a menu to change, download or delete it; and the way to add
-// one from a file in the drive or on the computer. The original's "Generate
-// automatic captions" is made by AI and left out.
+// its own: the film on the left, playing with them; on the right its tracks,
+// each its language, who added it and when, and a menu to change, download or
+// delete it; and the way to add one from a file in the drive or on the
+// computer. No captions are made by themselves: Leafen runs no AI of its own.
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useEffect, useMemo, useState } from "react";
 import { api, type CaptionTrack, type DriveFile } from "../api";
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { endOf } from "@leafen/shared-web/readingSides";
 import { AccountMenu } from "../shell/AccountMenu";
 import { guideUrl } from "../shell/guide";
+import { KeyboardBack } from "../shell/keyboardPlace";
 import { language, t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
 import { Menu } from "../Menu";
@@ -17,7 +18,7 @@ import { MediaView } from "../preview/MediaView";
 import { useDrive } from "../state";
 import { CaptionPicker, type PickedCaption } from "./CaptionPicker";
 import { languageName } from "./tracks";
-import "../preview/preview.css";
+import "../preview/styles";
 import "./captions.css";
 
 /** The languages a track may be in, as BCP 47 names them; listed by their names in the screens' language. */
@@ -52,7 +53,12 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
   const [menu, setMenu] = useState<{ track: CaptionTrack; end: number; y: number } | null>(null);
   const [asking, setAsking] = useState<CaptionTrack | null>(null);
   useEffect(() => void api.get(id).then(setFilm, fail), [id, fail]);
-  useEffect(() => void api.captions(id).then(setTracks, fail), [id, stamp, fail]);
+  // The film's own tracks may still be being read as it is opened: they are asked for again.
+  useEffect(() => {
+    let timer = 0;
+    api.captions(id).then(({ captions, reading }) => (setTracks(captions), reading && (timer = window.setTimeout(() => setStamp((was) => was + 1), 1000))), fail);
+    return () => window.clearTimeout(timer);
+  }, [id, stamp, fail]);
   useEffect(() => {
     if (film) document.title = `${film.name} - ${t("captions.title")} - ${t("app.name")}`;
   }, [film]);
@@ -101,8 +107,8 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
       fail(error);
     }
   };
-  // A new track's form begins with its file; a track changed keeps its file and says whether it is on, as the original's.
-  // The question before deleting, as the original's: its particle as the name ends, or both where a title follows.
+  // A new track's form begins with its file; a track changed keeps its file and says whether it is on. The question
+  // before deleting: its particle as the name ends, or both where a title follows.
   const question = !asking ? "" : t("captions.deleteAsk", { name: trackName(asking), particle: asking.name ? "을(를)" : objectParticle(languageName(asking.language)) });
   const form = draft && (
     <div className="captions-form">
@@ -158,9 +164,9 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
       <aside className="captions-side captions-dark" aria-label={t("captions.title")}>
         <div className="captions-side-head">
           <h2>{t("captions.title")}</h2>
-          <a className="icon-button" href={guideUrl("caption-tracks")} target="_blank" rel="noreferrer" aria-label={t("captions.help")}><Icon name="help" size={20} /></a>
+          <a className="icon-button" href={guideUrl("captions-transcript-and-chapters")} target="_blank" rel="noreferrer" aria-label={t("captions.help")}><Icon name="help" size={20} /></a>
         </div>
-        {/* The row that adds a track stays; the new track's form opens under it, as the original's. */}
+        {/* The row that adds a track stays; the new track's form opens under it. */}
         <button className="captions-add" onClick={() => (setDraft(null), setPicking(true))}>
           <span className="captions-plus" aria-hidden><Icon name="plus" size={12} /></span>
           {t("captions.add")}
@@ -171,12 +177,12 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
           {tracks?.map((track) => draft?.track?.id === track.id ? <div key={track.id}>{form}</div> : (
             <div key={track.id} className={`captions-track${track.enabled ? "" : " off"}`}>
               <div className="grow">
-                <b>{trackName(track)}{track.enabled ? "" : t("captions.off")}</b>
+                <b>{track.enabled ? trackName(track) : t("captions.trackOff", { track: trackName(track) })}</b>
                 <span>{track.author.displayName} - {dated(track.createdTime)}</span>
               </div>
               <button className="icon-button" aria-label={t("row.more")} aria-haspopup="menu" onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
-                setMenu({ track, end: box.right, y: box.bottom });
+                setMenu({ track, end: endOf(box), y: box.bottom });
               }}>
                 <Icon name="more" size={20} />
               </button>
@@ -184,7 +190,7 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
           ))}
         </div>
       </aside>
-      {/* The track's menu is light on the dark page, as the original's. */}
+      {/* The track's menu is light on the dark page. */}
       {menu && (
         <Menu end={menu.end} y={menu.y} onClose={() => setMenu(null)} label={t("row.more")} className="captions-menu"
           items={[
@@ -198,6 +204,7 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
         <div className="scrim over captions-dark" onMouseDown={(event) => event.target === event.currentTarget && setAsking(null)}
           onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), setAsking(null))}>
           <div className="captions-ask" role="alertdialog" aria-label={question}>
+            <KeyboardBack />
             <p>{question}</p>
             <div className="dialog-actions">
               <button className="text-button" onClick={() => setAsking(null)}>{t("dialog.cancel")}</button>

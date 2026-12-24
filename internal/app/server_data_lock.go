@@ -60,6 +60,10 @@ func registerServerDataLock(pb *pocketbase.PocketBase) {
 					return err
 				}
 			}
+			// Whether apps are tried on this server is settled with its folder in hand (try_apps.go).
+			if err := settleTryApps(event.App); err != nil {
+				return err
+			}
 			return event.Next()
 		},
 	})
@@ -120,6 +124,7 @@ func holdServerDataLock(dataDir string) error {
 	serverDataLock.dir, serverDataLock.file = dataDir, file
 	// What a server that stopped left spooled goes now.
 	dropServerSpools(dataDir)
+	dropUnfinishedAdministratorBackups(dataDir)
 	return nil
 }
 

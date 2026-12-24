@@ -30,8 +30,7 @@ CREATE INDEX bots_user ON bots(user);
 CREATE INDEX incoming_webhooks_installation ON incoming_webhooks(installation);
 `
 
-// App is an app people made: what it is and does is its manifest, as
-// Slack's are written.
+// App is an app people made: what it is and does is its manifest.
 type App struct {
 	ID, Org, Name string
 	Manifest      string
@@ -148,7 +147,7 @@ func (w *Writer) SetCollaborators(app string, users []int64, at time.Time) error
 type SlashCommand struct {
 	App, Command, URL      string
 	Description, UsageHint string
-	// Escapes writes who and what is named in it as Slack's text format does.
+	// Escapes writes who and what is named in it as mrkdwn does.
 	Escapes bool
 }
 type Shortcut struct {

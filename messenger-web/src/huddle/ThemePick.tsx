@@ -1,6 +1,6 @@
-// Choosing a huddle's theme, as Slack's "Choose a huddle theme": the
-// pictures it can have behind its people, the one it has picked, and
-// everyone in it seeing the one set.
+// Choosing a huddle's theme, "Choose a huddle theme": the pictures it can have
+// behind its people, the one it has picked, and everyone in it seeing the one
+// set.
 import { useState } from "react";
 
 import { act } from "../act";

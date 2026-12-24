@@ -3,9 +3,9 @@
 import type { Word, Words } from "../words";
 import { newID, type Definition, type Question, type Step } from "./model";
 
-// A part of what a template says of itself as it is set up (Slack's sentence
-// over its steps): the words it shows, and where it is set — the start, or a
-// step by its place — and by which field, said set when that has a value.
+// A part of what a template says of itself as it is set up (the sentence over
+// its steps): the words it shows, and where it is set — the start, or a step by
+// its place — and by which field, said set when that has a value.
 export type Part = { word: Word; at: "trigger" | number; field?: string };
 export type Spec = { key: string; title: Word; about: Word; make: (t: Words) => Definition; says: Word; parts: Record<string, Part> };
 
@@ -17,8 +17,7 @@ const line = (...elements: unknown[]) => [{ type: "rich_text", elements: [{ type
 const words = (text: string, bold = false) => ({ type: "text", text, ...(bold ? { style: { bold: true } } : {}) });
 const value = (name: string, label: string) => ({ type: "variable", name, label });
 
-/** What a message step after a form starts with, as Slack's: each question
- * in bold over its answer. */
+/** What a message step after a form starts with: each question in bold over its answer. */
 export function answersMessage(t: Words, form: Step) {
   const questions = (form.inputs?.questions as Question[] | undefined) ?? [];
   if (questions.length === 0) return undefined;

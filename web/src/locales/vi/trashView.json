@@ -1,8 +1,8 @@
 {
   "trash": "Thùng rác",
-  "searchTrash": "Tìm kiếm trang trong Thùng rác",
-  "deletedPages": "Đã xóa trang",
-  "noSearchMatches": "Không có kết quả phù hợp",
+  "searchTrash": "Tìm trang trong Thùng rác",
+  "deletedPages": "Trang đã xóa",
+  "noSearchMatches": "Không có kết quả",
   "noSearchMatchesHint": "Kiểm tra lỗi đánh máy.",
   "clearSearch": "Xóa nội dung nhập",
   "actions": {
@@ -15,11 +15,11 @@
     "deletePageForever": "Xóa vĩnh viễn {{title}}"
   },
   "confirm": {
-    "legalHoldError": "Trang này đang được bảo vệ bởi một lệnh lưu giữ pháp lý đang hoạt động nên không thể xóa. Bạn có thể xóa trang sau khi lệnh lưu giữ được gỡ bỏ.",
+    "legalHoldError": "Trang này đang được một lệnh lưu giữ pháp lý bảo vệ nên không thể xóa. Có thể xóa trang sau khi lệnh lưu giữ được gỡ.",
     "legalHoldErrorDatabase": "Cơ sở dữ liệu này đang được bảo vệ bởi một lệnh lưu giữ pháp lý đang hoạt động nên không thể xóa. Bạn có thể xóa cơ sở dữ liệu sau khi lệnh lưu giữ được gỡ bỏ.",
     "deletePage": "Xóa vĩnh viễn trang này?",
     "restoreToPrivate": "Khôi phục trang này?",
-    "restoreToPrivateDetail": "Trang mẹ đã bị xóa, nên trang này sẽ chuyển vào trang riêng tư của bạn và quyền cũ của trang sẽ bị hủy."
+    "restoreToPrivateDetail": "Trang cha đã bị xóa, nên trang này sẽ chuyển vào trang riêng tư của bạn và các quyền cũ của trang sẽ không còn áp dụng."
   },
   "toast": {
     "deletedForever": "Đã xóa vĩnh viễn",
@@ -28,38 +28,39 @@
     "deletingAlready": "Trang này đang được xóa vĩnh viễn. Trang sẽ rời khỏi Thùng rác khi hoàn tất.",
     "restoredMeanwhile": "Trang này đã được khôi phục ở nơi khác trong lúc đó, nên không bị xóa vĩnh viễn.",
     "databaseGoneMeanwhile": "Trong lúc đó, cơ sở dữ liệu này đã bị xóa vĩnh viễn ở nơi khác hoặc bạn không còn quyền truy cập nữa.",
-    "databaseRestoredMeanwhile": "Trong lúc đó, cơ sở dữ liệu này đã được khôi phục ở nơi khác, nên không bị xóa vĩnh viễn."
+    "databaseRestoredMeanwhile": "Trong lúc đó, cơ sở dữ liệu này đã được khôi phục ở nơi khác, nên không bị xóa vĩnh viễn.",
+    "tabsLeftOut_other": "{{count}} tab hiển thị cơ sở dữ liệu khác không được khôi phục. Các cơ sở dữ liệu đó đã bị xóa hoặc bạn không có quyền truy cập."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} đã đưa trang này vào Thùng rác {{when}}.",
     "deletedIn_other": "Trang sẽ bị xóa vĩnh viễn sau {{count}} ngày nữa.",
     "when": {
-      "justNow": "Vừa xong",
+      "justNow": "vừa xong",
       "minutes_other": "{{count}} phút trước",
       "hours_other": "{{count}} giờ trước",
       "days_other": "{{count}} ngày trước"
     },
-    "keptByHold": "Trang này đang được bảo vệ bởi lưu giữ pháp lý đang áp dụng nên sẽ không bị xóa vĩnh viễn.",
+    "keptByHold": "Một lệnh lưu giữ pháp lý đang có hiệu lực bảo vệ trang này nên trang sẽ không bị xóa vĩnh viễn.",
     "restore": "Khôi phục trang",
     "deleteForever": "Xóa vĩnh viễn"
   },
   "close": "Đóng Thùng rác",
   "filters": {
     "label": "Bộ lọc Thùng rác",
-    "editedBy": "Chỉnh sửa gần nhất bởi",
+    "editedBy": "Người chỉnh sửa gần nhất",
     "in": "Trong",
     "teamspace": "Không gian nhóm",
     "me": "Tôi",
     "searchPeople": "Tìm người",
-    "searchPages": "Tìm kiếm trang"
+    "searchPages": "Tìm trang"
   },
   "retention": "Các trang trong Thùng rác sẽ tự động bị xóa sau 30 ngày",
-  "retentionHeld": "— nhưng không gồm các trang được lệnh lưu giữ pháp lý đang có hiệu lực bảo vệ, những trang này vẫn ở lại cho đến khi lệnh được gỡ.",
+  "retentionWithHeld": "Các trang trong Thùng rác sẽ tự động bị xóa sau 30 ngày — trừ những trang được bảo vệ bởi một lệnh lưu giữ pháp lý đang có hiệu lực; những trang đó được giữ lại cho đến khi lệnh được gỡ.",
   "phone": {
     "nothingToShow": "Không có kết quả để hiển thị",
     "searchClear": "Xóa tìm kiếm",
     "noResults": "Không có kết quả",
-    "searchPages": "Tìm kiếm trang",
+    "searchPages": "Tìm trang",
     "searchTeamspaces": "Tìm không gian nhóm",
     "meMark": "(Bạn)",
     "removeChoice": "Xóa {{name}}"

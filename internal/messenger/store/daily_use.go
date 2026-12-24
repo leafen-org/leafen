@@ -1,11 +1,10 @@
 package store
 
-// What people do each day, as Slack's analytics count it: a day a person
-// is active is one they wrote a message or read a conversation; what they
-// wrote, where, the reactions and files they added, and the kinds of
-// device they came from. Days are those of UTC, as Slack's analytics files
-// are dated. Each change writes the one line of its person, conversation
-// and day it touches.
+// What people do each day, as the analytics count it: a day a person is active
+// is one they wrote a message or read a conversation; what they wrote, where,
+// the reactions and files they added, and the kinds of device they came from.
+// Days are those of UTC, as the Web API's analytics files are dated. Each
+// change writes the one line of its person, conversation and day it touches.
 
 import (
 	"context"
@@ -98,71 +97,6 @@ func (w *Writer) noteDay(user, conversation int64, add use) error {
 	return err
 }
 
-// ofWorkspace keeps a day's use (u) to a workspace's (?3): what was done in
-// its channels and the organization's shared ones, and its people's direct
-// messages and files outside a conversation — never another workspace's
-// channels, though their people are the same.
-const ofWorkspace = `(EXISTS (SELECT 1 FROM conversation_workspaces AS cw WHERE cw.conversation = u.conversation AND cw.workspace = ?3)
-	OR EXISTS (SELECT 1 FROM conversations AS oc JOIN workspaces AS ow ON ow.org = oc.org WHERE oc.pk = u.conversation AND oc.org_wide = 1 AND ow.id = ?3)
-	OR ((u.conversation = 0 OR EXISTS (SELECT 1 FROM conversations AS dc WHERE dc.pk = u.conversation AND dc.kind IN ('im', 'mpim')))
-		AND EXISTS (SELECT 1 FROM workspace_members AS wm WHERE wm.user = u.user AND wm.workspace = ?3)))`
-
-// MemberUse is a person's use over some days.
-type MemberUse struct {
-	User                                          int64
-	ActiveDays, DesktopDays, AndroidDays, IOSDays int
-	Posted, ChannelPosted, Reactions, Files       int
-	LastActive, LastDesktop, LastAndroid, LastIOS int64
-}
-
-// MembersUse is each person's use of a workspace from one day to another,
-// both counted, of those who used it; the kinds of device they came from are
-// theirs, whichever workspace they were in.
-func (store *Store) MembersUse(ctx context.Context, workspace string, from, to int64) (map[int64]MemberUse, error) {
-	found := map[int64]MemberUse{}
-	rows, err := store.db.QueryContext(ctx, `SELECT u.user, count(DISTINCT u.day), sum(u.posted),
-		sum(CASE WHEN c.kind IN ('public', 'private') THEN u.posted ELSE 0 END), sum(u.reacted), sum(u.files)
-		FROM daily_use AS u LEFT JOIN conversations AS c ON c.pk = u.conversation
-		WHERE u.day BETWEEN ?1 AND ?2 AND `+ofWorkspace+` GROUP BY u.user`, from, to, workspace)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		one := MemberUse{}
-		if err := rows.Scan(&one.User, &one.ActiveDays, &one.Posted, &one.ChannelPosted, &one.Reactions, &one.Files); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		found[one.User] = one
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	rows, err = store.db.QueryContext(ctx, `SELECT user, max(last_at),
-		sum(clients & 1 != 0), sum(clients & 2 != 0), sum(clients & 4 != 0),
-		ifnull(max(CASE WHEN clients & 1 != 0 THEN last_at END), 0), ifnull(max(CASE WHEN clients & 2 != 0 THEN last_at END), 0),
-		ifnull(max(CASE WHEN clients & 4 != 0 THEN last_at END), 0)
-		FROM daily_clients WHERE day BETWEEN ? AND ? GROUP BY user`, from, to)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var user int64
-		var last, desktop, android, ios int64
-		var desktopDays, androidDays, iosDays int
-		if err := rows.Scan(&user, &last, &desktopDays, &androidDays, &iosDays, &desktop, &android, &ios); err != nil {
-			return nil, err
-		}
-		one := found[user]
-		one.User, one.LastActive = user, last
-		one.DesktopDays, one.AndroidDays, one.IOSDays = desktopDays, androidDays, iosDays
-		one.LastDesktop, one.LastAndroid, one.LastIOS = desktop, android, ios
-		found[user] = one
-	}
-	return found, rows.Err()
-}
-
 // ChannelUse is a conversation's use over some days.
 type ChannelUse struct {
 	Conversation                                  int64
@@ -191,63 +125,8 @@ func (store *Store) ChannelsUse(ctx context.Context, from, to int64) (map[int64]
 	return found, rows.Err()
 }
 
-// DayUse is one person's day: whether they wrote anything.
-type DayUse struct {
-	Day, User int64
-	Posted    bool
-}
-
-// ActiveDays are the people's active days from one day to another: who was
-// active each day and whether they wrote.
-func (store *Store) ActiveDays(ctx context.Context, workspace string, from, to int64) ([]DayUse, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT u.day, u.user, max(u.posted) > 0 FROM daily_use AS u WHERE u.day BETWEEN ?1 AND ?2 AND `+ofWorkspace+`
-		GROUP BY u.day, u.user`, from, to, workspace)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	found := []DayUse{}
-	for rows.Next() {
-		one := DayUse{}
-		if err := rows.Scan(&one.Day, &one.User, &one.Posted); err != nil {
-			return nil, err
-		}
-		found = append(found, one)
-	}
-	return found, rows.Err()
-}
-
-// DayTotals are what a day held across conversations of each kind: the
-// messages written and the reads, and the files added.
-type DayTotals struct {
-	Day                   int64
-	Kind                  string
-	Posted, Viewed, Files int
-}
-
-// DaysTotals are the totals of each day and conversation kind ("" for
-// files added outside one) from one day to another.
-func (store *Store) DaysTotals(ctx context.Context, workspace string, from, to int64) ([]DayTotals, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT u.day, ifnull(c.kind, ''), sum(u.posted), sum(u.viewed), sum(u.files)
-		FROM daily_use AS u LEFT JOIN conversations AS c ON c.pk = u.conversation
-		WHERE u.day BETWEEN ?1 AND ?2 AND `+ofWorkspace+` GROUP BY u.day, c.kind`, from, to, workspace)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	found := []DayTotals{}
-	for rows.Next() {
-		one := DayTotals{}
-		if err := rows.Scan(&one.Day, &one.Kind, &one.Posted, &one.Viewed, &one.Files); err != nil {
-			return nil, err
-		}
-		found = append(found, one)
-	}
-	return found, rows.Err()
-}
-
 // ChannelPeople is who a channel holds as its analytics count them: its
-// members, the guests of them, and the Slack workspaces it is joined to.
+// members, the guests of them, and the workspaces elsewhere it is joined to.
 type ChannelPeople struct {
 	Members, Guests, Outside int
 }
@@ -278,10 +157,11 @@ func (store *Store) ChannelsPeople(ctx context.Context, workspace string) (map[i
 }
 
 // PendingInviteCount is how many invitations to a workspace wait to be
-// taken: sent, not taken back, not out of time.
+// taken: sent to an address — not a link anyone may use —, not taken back,
+// not out of time.
 func (store *Store) PendingInviteCount(ctx context.Context, workspace string) (int, error) {
 	count := 0
-	err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM invites WHERE workspace = ? AND accepted_at IS NULL AND revoked_at IS NULL
+	err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM invites WHERE workspace = ? AND email != '' AND accepted_at IS NULL AND revoked_at IS NULL
 		AND (expires_at IS NULL OR expires_at > ?)`, workspace, time.Now().Unix()).Scan(&count)
 	return count, err
 }

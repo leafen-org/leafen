@@ -1,10 +1,10 @@
 {
   "web-clip": {
     "name": "قصاصات الويب",
-    "description": "يحفظ صفحات الويب التي ترسلها أداة الاقتطاع لديك — MarkSnip أو أي أداة ترسل إلى خطاف ويب — كصفحات في قاعدة بيانات \"قصاصات الويب\" الخاصة بك.",
+    "description": "يحفظ صفحات الويب التي ترسلها أداة القص لديك — MarkSnip أو أي أداة ترسل إلى خطاف ويب — كصفحات في قاعدة بيانات “قصاصات الويب” الخاصة بك.",
     "endpoints": {
       "clip": {
-        "name": "حيث ترسل أدوات الاقتطاع القصاصات"
+        "name": "حيث ترسل أدوات القص القصاصات"
       }
     },
     "actions": {
@@ -16,6 +16,17 @@
           "limit": "العدد"
         }
       }
+    },
+    "dataNames": {
+      "webClips": "قصاصات الويب",
+      "title": "العنوان",
+      "uRL": "عنوان URL",
+      "excerpt": "المقتطف",
+      "byline": "اسم الكاتب",
+      "keywords": "الكلمات المفتاحية",
+      "note": "الملاحظة",
+      "sentFrom": "مصدر الإرسال",
+      "received": "تاريخ الاستلام"
     }
   },
   "document-viewer": {
@@ -31,7 +42,7 @@
   },
   "import-toolbox": {
     "name": "أدوات الاستيراد",
-    "description": "ينقل المساحات والملاحظات من أدوات أخرى إلى Leafen عبر خطة الترحيل وتقريره: Confluence وEvernote وLogseq وSiYuan ومخازن Obsidian وصادرات Markdown.",
+    "description": "ينقل المساحات والملاحظات من أدوات أخرى إلى Leafen عبر خطة الترحيل وتقريره: Confluence وEvernote وLogseq وSiYuan وخزائن Obsidian وملفات تصدير Markdown.",
     "surfaces": {
       "importSources": {
         "confluence": {
@@ -43,11 +54,11 @@
           "description": "دفاتر ملاحظات من تصديرها بتنسيق ENEX"
         },
         "logseq": {
-          "name": "لوجسيك",
+          "name": "Logseq",
           "description": "مجلد رسم بياني، بصيغة ZIP"
         },
         "siyuan": {
-          "name": "سييوان",
+          "name": "SiYuan",
           "description": "مجلد data أو تصدير .sy.zip الخاص بدفتر ملاحظات"
         },
         "markdown": {
@@ -59,13 +70,13 @@
     "credentials": {
       "confluence": {
         "name": "حساب Confluence",
-        "help": "البريد الإلكتروني لحسابك في Atlassian ورمز مميز لواجهة برمجة التطبيقات (API) تنشئه في id.atlassian.com › Security › API tokens (ويكفي رمز مميز محدد النطاق يستطيع قراءة Confluence) — وليس كلمة مرورك.",
+        "help": "البريد الإلكتروني لحسابك في Atlassian ورمز API مميز تنشئه في id.atlassian.com › Security › API tokens (ويكفي رمز مميز محدد النطاق يستطيع قراءة Confluence) — وليس كلمة مرورك.",
         "fields": {
           "email": {
             "name": "البريد الإلكتروني"
           },
           "token": {
-            "name": "رمز API المميّز"
+            "name": "رمز API المميز"
           }
         }
       }
@@ -99,7 +110,7 @@
     },
     "schedules": {
       "morning": {
-        "name": "تذكير في أيام العمل بالموافقات المنتظرة"
+        "name": "تذكير من الاثنين إلى الجمعة بالموافقات المنتظرة"
       }
     },
     "actions": {
@@ -109,7 +120,7 @@
         "inputLabels": {
           "requestId": "الطلب",
           "title": "العنوان",
-          "approver": "المعتمد",
+          "approver": "المعتمِد",
           "amount": "المبلغ",
           "reason": "السبب",
           "pageId": "الصفحة"
@@ -159,10 +170,26 @@
       "draft": {
         "name": "طلب الموافقة"
       }
+    },
+    "dataNames": {
+      "approvalRequests": "طلبات الموافقة",
+      "title": "العنوان",
+      "status": "الحالة",
+      "draft": "مسودة",
+      "waiting": "قيد الانتظار",
+      "approved": "تمت الموافقة",
+      "rejected": "تم الرفض",
+      "requester": "مقدّم الطلب",
+      "approver": "المعتمِد",
+      "amount": "المبلغ",
+      "reason": "السبب",
+      "relatedPage": "الصفحة المرتبطة",
+      "decisionNote": "ملاحظة القرار",
+      "decided": "تاريخ القرار"
     }
   },
   "briefing": {
-    "name": "موجز يومي",
+    "name": "الموجز اليومي",
     "description": "مهامك المفتوحة المتأخرة والمستحقة اليوم وهذا الأسبوع، والإشارات غير المقروءة — مع إشعار صباحي في الساعة التي تختارها.",
     "surfaces": {
       "blocks": {
@@ -241,7 +268,7 @@
       },
       "read": {
         "name": "قراءة رسالة",
-        "description": "نص رسالة واحدة، من صندوق الوارد أو من مجلد آخر، مع وضع علامة كمقروء عليها."
+        "description": "نص رسالة واحدة، من صندوق الوارد أو من مجلد آخر، مع تحديدها كمقروءة."
       },
       "send": {
         "name": "إرسال بريد",
@@ -298,11 +325,41 @@
         "table-3": "الطاولة 3",
         "table-4": "الطاولة 4"
       }
+    },
+    "dataNames": {
+      "quizQuestions": "أسئلة الاختبار",
+      "question": "السؤال",
+      "choice1": "الخيار 1",
+      "choice2": "الخيار 2",
+      "choice3": "الخيار 3",
+      "choice4": "الخيار 4",
+      "answer": "الإجابة",
+      "theRightChoiceSNumber1": "رقم الخيار الصحيح (1-4)",
+      "whatOpensWhenYouTypeOn": "ما الذي يُفتح عند كتابة '/' في سطر جديد؟",
+      "search": "البحث",
+      "theBlockMenu": "قائمة الكتل",
+      "settings": "الإعدادات",
+      "trash": "سلة المهملات",
+      "howManyDaysAreInA": "كم يوماً في الأسبوع؟",
+      "5Days": "5 أيام",
+      "6Days": "6 أيام",
+      "7Days": "7 أيام",
+      "8Days": "8 أيام",
+      "howManyColorsIsARainbow": "كم عدد ألوان قوس قزح كما يُقال عادةً؟",
+      "seven": "سبعة",
+      "five": "خمسة",
+      "nine": "تسعة",
+      "three": "ثلاثة",
+      "quizResults": "نتائج الاختبار",
+      "table": "الطاولة",
+      "ended": "الانتهاء",
+      "ranking": "الترتيب",
+      "questions": "الأسئلة"
     }
   },
   "vault": {
     "name": "الخزنة",
-    "description": "خزنة كلمات مرور تستخدمها تطبيقات Bitwarden كخادم لها: مشفرة على أجهزتك، بحيث لا يمكن حتى لـ Leafen قراءتها. تتبع الخزائن المشتركة (تجريبي) مجموعات مؤسستك.",
+    "description": "خزنة كلمات مرور تستخدمها تطبيقات Bitwarden كخادم لها: مشفرة على أجهزتك، بحيث لا يمكن حتى لـ Leafen قراءتها. تتبع الخزائن المشتركة (تجريبية) مجموعات مؤسستك.",
     "endpoints": {
       "bw": {
         "name": "خادم تطبيقات Bitwarden"
@@ -321,7 +378,7 @@
         "name": "خزنتي"
       },
       "prepare": {
-        "name": "إعداد خزنتي",
+        "name": "تحضير خزنتي",
         "inputLabels": {
           "email": "البريد الإلكتروني لـ Bitwarden"
         }
@@ -352,6 +409,61 @@
           "link": "المجموعة"
         }
       }
+    },
+    "dataNames": {
+      "vaultAccounts": "حسابات الخزنة",
+      "vaultDevices": "أجهزة الخزنة",
+      "vaultFolders": "مجلدات الخزنة",
+      "vaultSharedVaults": "الخزائن المشتركة في Vault",
+      "vaultSharedVaultMembers": "أعضاء الخزائن المشتركة في Vault",
+      "vaultCollections": "تجميعات الخزنة",
+      "vaultItems": "عناصر الخزنة",
+      "vaultSettings": "إعدادات الخزنة",
+      "email": "البريد الإلكتروني",
+      "person": "الشخص",
+      "status": "الحالة",
+      "pending": "قيد الانتظار",
+      "active": "نشط",
+      "closed": "مغلق",
+      "invited": "مدعو",
+      "accepted": "تم قبول الدعوة",
+      "confirmed": "تم التأكيد",
+      "revoked": "مُبطَل",
+      "name": "الاسم",
+      "hint": "التلميح",
+      "key": "المفتاح",
+      "publicKey": "المفتاح العام",
+      "privateKey": "المفتاح الخاص",
+      "stamp": "ختم الأمان",
+      "hash": "التجزئة",
+      "salt": "ملح التجزئة",
+      "kdf": "Kdf",
+      "iterations": "التكرارات",
+      "memory": "الذاكرة",
+      "parallelism": "التوازي",
+      "created": "تاريخ الإنشاء",
+      "revision": "آخر تغيير",
+      "expires": "تاريخ الانتهاء",
+      "identifier": "المعرّف",
+      "account": "الحساب",
+      "type": "النوع",
+      "refresh": "رمز التحديث المميز",
+      "seen": "آخر ظهور",
+      "billingEmail": "بريد الفوترة",
+      "groups": "المجموعات",
+      "organization": "المؤسسة",
+      "role": "الدور",
+      "source": "المصدر",
+      "accessAll": "الوصول إلى الكل",
+      "collections": "التجميعات",
+      "externalId": "المعرّف الخارجي",
+      "kind": "النوع",
+      "folder": "المجلد",
+      "favorite": "مفضّل",
+      "data": "البيانات",
+      "deleted": "تاريخ الحذف",
+      "places": "الأماكن",
+      "value": "القيمة"
     }
   },
   "webdav": {
@@ -360,7 +472,7 @@
     "surfaces": {
       "importSources": {
         "obsidian": {
-          "name": "أوبسيديان",
+          "name": "Obsidian",
           "description": "خزنة متزامنة مع محرك الأقراص، أو ملف ZIP لخزنة"
         }
       }
@@ -372,14 +484,14 @@
     },
     "actions": {
       "vaults": {
-        "name": "خزائن أوبسيديان",
+        "name": "خزائن Obsidian",
         "description": "خزائن Obsidian الخاصة بالشخص، متزامنة مع مجلدات محرك الأقراص."
       },
       "notes": {
         "name": "البحث عن الملاحظات",
-        "description": "ملاحظات في خزانة حسب الكلمات الواردة في أسمائها أو في نصّها.",
+        "description": "ملاحظات في خزنة حسب الكلمات الواردة في أسمائها أو في نصّها.",
         "inputLabels": {
-          "vault": "الخزانة",
+          "vault": "الخزنة",
           "query": "الكلمات في الاسم",
           "text": "الكلمات في النص",
           "limit": "العدد"
@@ -392,6 +504,10 @@
           "path": "المسار"
         }
       }
+    },
+    "dataNames": {
+      "myFiles": "ملفاتي",
+      "sharedFiles": "الملفات المشتركة"
     }
   }
 }

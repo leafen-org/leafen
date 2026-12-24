@@ -1,5 +1,5 @@
 {
-  "title": "{{title}}: von deinem Agent vorbereitet",
+  "title": "{{title}}: von deinem Agenten vorbereitet",
   "preparedBy": "Dein Agent {{agent}} hat das vorbereitet",
   "preparedByAgent": "Dein Agent hat das vorbereitet",
   "fieldsTitle": "Diese hier selbst eingeben",
@@ -13,7 +13,7 @@
   "codeKept": "Ich habe diesen Code an einem anderen Ort als auf diesem Server gespeichert",
   "show": "Anzeigen",
   "showNote": "Es wird dir nur dieses eine Mal angezeigt. Dein Agent sieht es nie.",
-  "ended": "Das ist beendet. Bitte deinen Agent, es erneut vorzubereiten.",
+  "ended": "Dieser Schritt ist beendet. Bitte deinen Agenten, ihn erneut vorzubereiten.",
   "skip": "Nicht erstellen",
   "fields": {
     "s3AccessKey": "Zugriffsschlüssel",

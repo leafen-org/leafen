@@ -5,16 +5,17 @@ import (
 	"errors"
 	"math"
 	"strconv"
+	"strings"
 
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// The threads someone follows, as Slack's Threads view reads them
-// (subscriptions.thread.*, the names Slack's own client calls): those begun,
-// replied in, named in or chosen, the one last replied in first, each with
-// its first message and its latest replies.
+// The threads someone follows, as the Threads view reads them
+// (subscriptions.thread.*, the messenger's own): those begun, replied in, named
+// in or chosen, those with something unread before the rest and in each lot the
+// one last replied in first, each with its first message and its latest replies.
 
 const (
 	// threadsAtOnce are the threads of a page, repliesShown the replies a
@@ -22,6 +23,8 @@ const (
 	threadsAtOnce = 15
 	repliesShown  = 2
 	repliesMost   = 20
+	// unreadPlace marks a page's place among the threads still unread.
+	unreadPlace = "unread:"
 )
 
 func (w *web) threadsView(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -29,12 +32,15 @@ func (w *web) threadsView(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	before, limit := int64(math.MaxInt64), threadsAtOnce
+	before, limit := store.ThreadsBefore{Unread: true, Latest: math.MaxInt64}, threadsAtOnce
 	if cursor := arg(call, "current_ts"); cursor != "" {
-		var ok bool
-		if before, ok = store.ParseTS(cursor); !ok {
+		// Among the unread ones the place is marked so.
+		ts, unread := strings.CutPrefix(cursor, unreadPlace)
+		latest, ok := store.ParseTS(ts)
+		if !ok {
 			return nil, slackapi.Refuse("invalid_cursor")
 		}
+		before = store.ThreadsBefore{Unread: unread, Latest: latest}
 	}
 	if asked := arg(call, "limit"); asked != "" {
 		if limit, err = strconv.Atoi(asked); err != nil || limit < 1 || limit > 50 {
@@ -65,7 +71,10 @@ func (w *web) threadsView(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	}
 	next := ""
 	if more {
-		next = store.TS(followed[len(followed)-1].Latest)
+		last := followed[len(followed)-1]
+		if next = store.TS(last.Latest); last.Unread {
+			next = unreadPlace + next
+		}
 	}
 	return slackapi.Result{"threads": threads, "has_more": more, "max_ts": next}, nil
 }
@@ -79,16 +88,28 @@ func (w *web) followedThread(ctx context.Context, me caller, channel store.Chann
 	if err != nil {
 		return nil, err
 	}
-	// What one wrote is read up to there, whether or not it was marked.
-	read := one.Read
-	for _, reply := range replies {
-		if reply.User == me.user.PK {
-			read = max(read, reply.TS)
+	// Nothing in it waits for them any more: read here, or with everything
+	// else. While something does, it is what came after they last read it or
+	// wrote in it, or what they wrote past.
+	read := max(one.Read, one.Latest)
+	if one.Unread {
+		read = one.Read
+		if len(replies) > 0 && replies[len(replies)-1].User != me.user.PK {
+			for _, reply := range replies {
+				if reply.User == me.user.PK {
+					read = max(read, reply.TS)
+				}
+			}
 		}
 	}
 	first := len(replies)
 	for first > 0 && replies[first-1].TS > read {
 		first--
+	}
+	// Made unread again after it was read: its last reply is what waits.
+	if one.Unread && first == len(replies) && first > 0 {
+		first--
+		read = replies[first].TS - 1
 	}
 	unread := len(replies) - first
 	shown := replies[max(0, min(first, len(replies)-repliesShown)):]

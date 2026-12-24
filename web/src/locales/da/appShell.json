@@ -11,12 +11,12 @@
     "notFound": "En side, der ikke blev fundet"
   },
   "developerBar": {
-    "label": "Udviklerfelt",
+    "label": "Udviklerlinje",
     "user": "Bruger",
     "workspace": "Arbejdsområde",
     "page": "Side",
-    "copy": "Kopiér id ({{id}})",
-    "hide": "Skjul udviklerfeltet"
+    "copy": "Kopiér ID ({{id}})",
+    "hide": "Skjul udviklerbjælken"
   },
   "closeSidebar": "Luk sidemenu"
 }

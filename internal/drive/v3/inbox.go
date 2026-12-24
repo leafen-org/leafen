@@ -76,9 +76,10 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 		if item.SpamSince.Valid || role == "" && item.Trashed {
 			return nil
 		}
-		// As the original's page: a folder shared with them, a shared drive
-		// they joined among them, is in Shared with me alone; a comment naming
-		// someone who can only view asks nothing of them there.
+		// The page holds files, and what asks something of the person: a folder
+		// shared with them, a shared drive they joined among them, is in Shared
+		// with me alone; a comment naming someone who can only view asks
+		// nothing of them there.
 		if r.kind == "share" && item.MimeType == FolderType || r.kind == "comment" && !atLeast(role, "commenter") {
 			return nil
 		}
@@ -90,6 +91,9 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 		}
 		one := inboxItemWire{ID: r.id, Kind: r.kind, RefID: r.ref.String, Role: r.role, Subject: r.subject, Message: r.message, Time: r.when,
 			Actor: user(r.actor.String, r.name, r.email, person), File: file}
+		if r.kind == "restore" {
+			one.Message, one.Restored = "", restoredOf(r.message)
+		}
 		if r.kind == "accessRequest" {
 			if proposal, err := api.loadProposal(ctx, db, r.ref.String); err == nil {
 				one.For = proposal.forWhom()
@@ -112,7 +116,7 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 			}
 		}
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -121,12 +125,11 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 	for filled := 0; filled < size; {
 		// A letter's copy to its writer is mail alone (letters.go), and so is
 		// what tells a file was edited (edit_notices.go), and a request of
-		// theirs turned down, which the original's page doesn't list. Of
-		// comments, those that ask something of the person and are still
-		// open: a comment they are only told of isn't listed, as the
-		// original's page doesn't. An item shared with them is listed
-		// once, by the latest share: shared again, or after it was taken
-		// back, it doesn't show twice.
+		// theirs turned down: the page lists none of them. Of comments, those
+		// that ask something of the person and are still open: a comment they
+		// are only told of isn't listed. An item shared with them is listed
+		// once, by the latest share: shared again, or after it was taken back,
+		// it doesn't show twice.
 		batch, err := read(`n.kind NOT IN ('accessRequest', 'approvalRequest', 'templateRequest', 'signatureRequest', 'signatureReminder', 'edit', 'accessDenied')
 			AND (n.kind <> 'letter' OR n.actor_id IS NOT NULL)
 			AND (n.kind <> 'comment' OR n.role <> 'commented' AND n.ref_id IN (SELECT id FROM comments WHERE resolved = 0 AND deleted = 0))
@@ -135,7 +138,7 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 			AND (? = '' OR n.created_time < ? OR n.created_time = ? AND n.id < ?)`, size-filled+1,
 			afterTime, afterTime, afterTime, afterID)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		more := len(batch) > size-filled
@@ -145,7 +148,7 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 		for _, r := range batch {
 			before := len(items)
 			if err := add(r); err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			filled += len(items) - before

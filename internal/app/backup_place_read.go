@@ -29,6 +29,9 @@ var (
 	// errBackupListDamaged is a snapshot whose list, read whole, doesn't
 	// read as one.
 	errBackupListDamaged = errors.New("the backup's list is damaged")
+	// errBackupKeysDamaged is a place whose keys, read whole, don't read as
+	// keys.
+	errBackupKeysDamaged = errors.New("the backup folder's keys.json is not valid")
 )
 
 type backupPlaceReadError struct {
@@ -85,9 +88,10 @@ const (
 
 // restoreUnopened is the code of a restore whose backup couldn't be opened
 // for a reason worth saying apart from its password not opening it: its
-// place, or its list damaged; "" for any other.
+// place, or its list, its keys or a record of its place damaged; "" for any
+// other.
 func restoreUnopened(err error) string {
-	if errors.Is(err, errBackupListDamaged) {
+	if errors.Is(err, errBackupListDamaged) || errors.Is(err, errBackupKeysDamaged) || backupPlaceGaveTooMuch(err) {
 		return errorCodeScheduledBackupSnapshotUnavailable
 	}
 	return restorePlaceFailureCode(err)

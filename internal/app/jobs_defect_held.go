@@ -111,7 +111,7 @@ func moveHeldJobOn(app core.App, job storedJob, reference string, defect error) 
 			return false, err
 		}
 		if move.Phase == pageWorkspaceMovePhaseMoving {
-			return true, turnPageWorkspaceMoveBack(app, move, reference)
+			return true, turnPageWorkspaceMoveBack(app, move, errorCodePageWorkspaceMoveUnavailable, reference)
 		}
 		notePageWorkspaceMoveUndoHeld(app, move, reference)
 		return false, nil
@@ -121,7 +121,7 @@ func moveHeldJobOn(app core.App, job storedJob, reference string, defect error) 
 			return false, err
 		}
 		if change.Phase != wikiMutationPhaseCleaning {
-			return true, turnWikiMutationToCleaning(app, job.ID, reference)
+			return true, turnWikiMutationToCleaning(app, job.ID, errorCodeWikiConflict, reference)
 		}
 		return true, giveUpWikiCleaning(app, job.ID, reference, defect)
 	}

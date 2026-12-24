@@ -1,18 +1,18 @@
 {
   "toolbar": {
-    "ariaLabel": "टेक्स्ट फ़ॉर्मेटिंग"
+    "ariaLabel": "टेक्स्ट फ़ॉर्मैटिंग"
   },
   "turnInto": {
-    "label": "रूपांतरित करें",
+    "label": "इसमें बदलें",
     "currentText": "सामान्य टेक्स्ट",
-    "multipleTypes": "कई प्रकार",
+    "multipleTypes": "मिश्रित प्रकार",
     "options": {
       "text": "टेक्स्ट",
       "heading1": "शीर्षक 1",
       "heading2": "शीर्षक 2",
       "heading3": "शीर्षक 3",
       "heading4": "शीर्षक 4",
-      "toDoList": "कार्य सूची",
+      "toDoList": "टू-डू सूची",
       "bulletedList": "बुलेटेड सूची",
       "numberedList": "क्रमांकित सूची",
       "toggleList": "टॉगल सूची",
@@ -94,10 +94,10 @@
     "pageOrUrl": "पेज या URL",
     "editPlaceholder": "लिंक संपादित करें या पेज खोजें",
     "title": "लिंक शीर्षक",
-    "removeLink": "लिंक हटाएं",
+    "removeLink": "लिंक हटाएँ",
     "webPageLink": "वेब पेज से लिंक करें"
   },
-  "clearFormatting": "फ़ॉर्मेटिंग साफ़ करें",
+  "clearFormatting": "फ़ॉर्मैटिंग साफ़ करें",
   "more": "अधिक",
   "suggestEdits": "संपादन सुझाएँ"
 }

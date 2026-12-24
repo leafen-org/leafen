@@ -12,9 +12,9 @@ import (
 const productAfterworkStoreKey = "leafen.productAfterwork"
 
 // productAfterwork owns the work a request leaves to do after it answers —
-// a renamed person's mentions, a security notice's mail. The server's shutdown stops new work, cancels
-// what runs and waits for it, so none reaches the database after the
-// server closes it (2026-11-10: a join run after a test app closed read a
+// a renamed person's mentions, a security notice's mail, a mail asked for at
+// the login screen. The server's shutdown stops new work, cancels what runs
+// and waits for it, so none reaches the database after the server closes it (2026-11-10: a join run after a test app closed read a
 // nil database and took the whole process down).
 //
 // What the stop cancelled or refused goes on when the server starts again

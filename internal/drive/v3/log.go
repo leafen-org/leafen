@@ -14,20 +14,20 @@ import (
 	"leafen.org/leafen/internal/drive/guarded"
 )
 
-// The drive's log (store: log_events), as Google's Drive log events, which
-// the administrators read (log_read.go). A change is written to it beside
-// the change, in its transaction (record). What only reads — a file opened,
-// its content taken — comes far more often than changes: it is gathered and
-// written a few seconds' worth at a time (saw), so no one's reading waits for
-// the drive's one connection; a server that stops loses those seconds.
+// The drive's log (store: log_events), which the administrators read
+// (log_read.go). A change is written to it beside the change, in its
+// transaction (record). What only reads — a file opened, its content taken —
+// comes far more often than changes: it is gathered and written a few seconds'
+// worth at a time (saw), so no one's reading waits for the drive's one
+// connection; a server that stops loses those seconds.
 //
-// What a person's own screens and what a program of theirs read are two
-// events, as Google's are: a person views a file, or downloads it; a key or
-// an app accesses its content; a synced folder (WebDAV) syncs it. Small
-// pictures and what the screens read ahead are none.
+// What a person's own screens and what a program of theirs read are two events:
+// a person views a file, or downloads it; a key or an app accesses its content;
+// a synced folder (WebDAV) syncs it. Small pictures and what the screens read
+// ahead are none.
 
-// The log's events that aren't changes, by Google's names, and the one change
-// that comes over and over.
+// The log's events that aren't changes, by the Reports API's names, and the one
+// change that comes over and over.
 const (
 	eventView     = "view"
 	eventDownload = "download"
@@ -358,8 +358,8 @@ func (api *API) writeTurn(ctx context.Context, events []happening) error {
 	return nil
 }
 
-// visibilityNow is the SQL of who may open an item now, by Google's words:
-// the widest of what its own permissions and its folders' give.
+// visibilityNow is the SQL of who may open an item now, by the Reports API's
+// words: the widest of what its own permissions and its folders' give.
 const visibilityNow = `(WITH RECURSIVE up(id, parent, shut, depth) AS (
 		SELECT id, parent_id, inherited_permissions_disabled, 0 FROM files WHERE id = ?
 		UNION ALL SELECT f.id, f.parent_id, f.inherited_permissions_disabled, up.depth + 1 FROM up JOIN files f ON f.id = up.parent WHERE up.shut = 0 AND up.depth < 100)

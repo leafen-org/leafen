@@ -73,6 +73,10 @@ const CENTRED = "data-tip-centred";
 // centred on the whole control: the tip on a red automation card's head
 // stands under the head's 20px row, centred on the card.
 const UNDER = "data-tip-under";
+// `data-tip-of` names what holds the control the tip stands under and is
+// centred on instead: the start screen's praise card, whose two halves have
+// their tips in the one place.
+const OF = "data-tip-of";
 // Our own accessible name, kept up with the title it came from.
 const LABEL = "data-icon-tip-label";
 const GAP = 6;
@@ -270,7 +274,8 @@ function show(control: HTMLElement) {
   }
   tip.style.visibility = "hidden";
   document.body.append(tip);
-  const whole = control.getBoundingClientRect();
+  const of = control.getAttribute(OF);
+  const whole = ((of && control.closest(of)) || control).getBoundingClientRect();
   const under = control.getAttribute(UNDER);
   const part = under ? control.querySelector(under)?.getBoundingClientRect() : undefined;
   const rect = part ? new DOMRect(whole.x, part.y, whole.width, part.height) : whole;

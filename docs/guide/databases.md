@@ -64,19 +64,19 @@ Type `/` on a page and choose one of these from the **Database** group:
 
 | Command | Makes |
 | --- | --- |
-| **Database - Inline** | a new database inside the page |
-| **Database - Full page** | a new database as a sub-page |
-| **Table view**, **Board view**, **Gallery view**, **List view**, **Feed view**, **Dashboard view**, **Calendar view**, **Timeline view**, **Map view** | an inline database that starts with that view |
-| **Vertical bar chart**, **Horizontal bar chart**, **Line chart**, **Donut chart**, **Number chart** | an inline database that starts with a chart view of that kind |
-| **Form** | a form that saves its answers as rows ([Forms](forms.md)) |
+| **Inline database** | a new database inside the page |
+| **Full-page database** | a new database as a sub-page |
 | **Linked view of data source** | a view of a data source you already have |
+| **Form** | a form that saves its answers as rows ([Forms](forms.md)) |
+| **Table view**, **Board view**, **List view**, **Gallery view**, **Feed view**, **Calendar view**, **Timeline view**, **Map view**, **Dashboard view** | an inline database that starts with that view |
+| **Number chart**, **Vertical bar chart**, **Horizontal bar chart**, **Line chart**, **Donut chart** | an inline database that starts with a chart view of that kind |
 
-Each of these opens the **New database** window beside the database, every
-time:
+Each of these opens the **Start your database** window beside the database,
+every time:
 
-- the field at the top, "Add or link data source…", names the new data
-  source as you type: its first row becomes **New “〈name〉” data source**;
-- **New empty data source** makes a data source with one property, Name;
+- the field at the top, "Name it, or link a data source…", names the new
+  database as you type: its first row becomes **New “〈name〉” database**;
+- **Start with an empty database** keeps it with one property, Name;
 - **Import CSV** makes a data source from a CSV file;
 - **Suggested** lists **Tasks Tracker**, **Projects**, **Document Hub** and
   **Meeting Notes**;
@@ -84,6 +84,11 @@ time:
 
 Closing the window with **✕** keeps the new database as it is drawn behind
 the window, with an empty data source and the view you chose.
+
+A suggestion or a linked data source takes the place of the new database's
+sample cards and first properties, and of nothing else. When someone adds a
+row, a property or a view while the window is open, or changes a sample
+card, the database stays as it is and a notice says so.
 
 ### Inline and full page
 
@@ -96,9 +101,9 @@ search. The rows are the same either way.
   block menu.
 - The block menu of an inline database (the ⋮⋮ handle beside it) also has
   **Turn into page**, **Turn into simple table**, **Edit icon**,
-  **Add to Favorites**, **Lock database**, **More options** (**Rename**,
-  **Merge with CSV**), **Open in new tab**,
-  **Open in side peek**, **Copy link**, **Duplicate**, **Move to**,
+  **Copy link**, **Add to Favorites**, **Open in new tab**,
+  **Open in side peek**, **Duplicate**, **Move to**, **Lock database**,
+  **More options** (**Rename**, **Merge with CSV**),
   **Archive** and **Move to Trash**.
 
 ## The database toolbar
@@ -110,31 +115,43 @@ arrow beside it, **More add options**, lists the database's templates and has
 **New template** and **Add shortcut to sidebar**
 ([Database templates](database-templates.md)).
 
-**Settings** opens **View settings**:
+**Settings** opens **View settings**. What changes the view on screen alone is
+under **This view only**, what changes the database for everyone under **Every
+view**, and what a database is seldom changed in behind **Structure and
+source**:
 
 | Setting | What it does |
 | --- | --- |
-| View name, **Layout**, **Property visibility**, **Filter**, **Sort**, **Group**, **Conditional color**, **Copy link to view** | settings of the view on screen ([Views](views.md)) |
-| **Source** | the data source the view shows |
+| View name, **Filter**, **Sort**, **Group**, **Layout**, **Property visibility**, **Conditional color**, **Copy link to view** | settings of the view on screen ([Views](views.md)) |
 | **Edit properties** | the data source's properties ([Properties](properties.md)) |
-| **Automations** | the data source's automations ([Automations and buttons](automations-and-buttons.md)) |
-| **Turn into** › **Turn into Tasks database** | makes it a task database ([Sprints](sprints.md)) |
 | **View archived pages** | shows the archived rows instead of the others |
-| **More settings** | **Sub-items**, **Dependencies** and **Customize page layout** |
-| **Manage data sources** | the database's data sources and linked sources |
-| **Lock database** | locks the database's structure |
+| **Automations** | the data source's automations ([Automations and buttons](automations-and-buttons.md)) |
+| **Structure and source** › **Turn into** › **Turn into a task database** | makes it a task database ([Sprints](sprints.md)) |
+| **Structure and source** › **More settings** | **Sub-items**, **Dependencies** and **Customize page layout** |
+| **Structure and source** › **Source** | the data source the view shows |
+| **Structure and source** › **Manage data sources** | the database's data sources and linked sources |
+| **Structure and source** › **Lock database** | locks the database's structure |
 
 ## Data sources
 
-**Settings** › **Manage data sources** lists the database's data sources,
-each with how many views show it, under **Sources**, and the data sources it
+**Settings** › **Structure and source** › **Manage data sources** lists the
+database's data sources, each with how many views show it, under **Sources**, and the data sources it
 links to under **Linked**.
 
 - **Add data source** adds another data source, in its own new view, from the
-  same choices as the **New database** window.
+  same choices as the **Start your database** window.
 - **Link existing data source** adds a view of a data source that belongs to
   another database. **Learn about data sources**, under it, opens this
   section in a new tab.
+- A database with one data source of its own can show any number of others
+  beside it. Once a database holds two or more of its own, or held them
+  before, a data source you link goes on the page in a linked view of its
+  own, right under the database; once a database shows another database's
+  data source, or showed one before, a data source you add goes under it as a
+  new database. For a full-page database either one goes on a new page beside
+  it, open in a side peek. The menu says so before you choose. Moving a data
+  source to a page or to another database makes a new database there, which
+  starts anew.
 - A data source's **⋯** menu has **Copy data source ID**, **Move to** and,
   when the database has more than one data source, **Move to Trash**. Moving
   one to the trash asks first ("This moves the data source and 1 view to
@@ -150,7 +167,11 @@ A database with one data source shares its name with it: renaming one renames
 the other, while the database keeps the name it was made with. With two data
 sources or more, each has its own name and the database goes by the name it
 was made with; one made without a name goes by its data sources' names
-joined.
+joined, those it shows from other databases among them. Someone who can't open
+one of those databases reads the name without it, everywhere the database is
+named, and nothing says there is another. Search finds the database by its own
+data sources' names alone; a data source it shows from another database is
+found where it lives.
 
 ### Linked views
 
@@ -159,6 +180,12 @@ starts with ↗. Adding, editing and removing rows in a linked view changes the
 original data source; the linked view's own filters, sorts and layout belong
 to it alone. Make one with **Linked view of data source** in the "/" menu or
 **Link existing data source** in **Manage data sources**.
+
+To see several databases as tabs in one place, make a linked view of the
+first one and add a view for each of the others: press **+** after its tabs,
+choose a layout, then choose the other database's data source. One linked
+view holds the views of as many databases as you like, and each stays where
+it is.
 
 Someone who can open the page but not the database the view shows sees the
 view's tabs and **No access** in its place, never the database's name or
@@ -184,8 +211,8 @@ and edited. Pressing a column's header still opens **Filter** and **Sort**,
 which apply for you alone; a database shared with you to edit its content
 alone works the same way.
 
-1. Open **Settings** and press **Lock database**, or turn on **Lock database**
-   in the block menu or the page menu (**⋯** at the top right of a full-page
+1. Open **Settings** › **Structure and source** and press **Lock database**, or
+   turn on **Lock database** in the block menu or the page menu (**⋯** at the top right of a full-page
    database).
 2. The toolbar shows **Locked**. Press it to choose **Unlock for me** (only
    for you; the toolbar then shows **Re-lock**) or
@@ -202,11 +229,11 @@ original data source's properties stay editable.
 ## The page menu of a full-page database
 
 **⋯** at the top right of a full-page database has **Copy link**,
-**Duplicate**, **Move to**, **Merge with CSV**, **Version history**,
-**Updates & analytics**, **Customize layout**,
-**Notify me**, **Lock database**, **Archive**, **Move to Trash** and **More**
-(**Undo**, **Import**, **Export**, **Read log**, **Connections** and
-**Available offline**). Under who edited it last, **Learn about databases**
+**Customize layout**, **Merge with CSV**, **Duplicate**, **Move to**,
+**Notify me**, **Version history**, **Updates & analytics**, **Lock
+database**, **More** (**Undo**, **Export**, **Import**, **Read log**,
+**Available offline** and **Connections**), **Archive** and **Move to
+Trash**. Under who edited it last, **Learn about databases**
 opens this chapter in a new tab; a database's other menus — its row in the
 sidebar and the Library, its block's ⋮⋮ on a page, the side peek — end with
 it too.
@@ -233,17 +260,21 @@ data source, and lists its other data sources to choose instead.
 
 - `notion-create-database` makes a full-page database (or, from page content,
   an inline one) with a table view and the properties a schema names, under a
-  page or at the top of the person's private pages; `database_type` `tasks` or
-  `projects` gives the properties of a task or project database. Its answer
-  gives the database's address and, in its `<data-source>` tag, the data
-  source's `collection://` address, which the other tools take.
+  page, at the top of a teamspace or at the top of the person's private pages;
+  `database_type` `tasks` or `projects` gives the properties of a task or
+  project database. Its answer gives the database's address, its view's
+  `view://` address and, in its `<data-source>` tag, the data source's
+  `collection://` address, which the other tools take.
   [Relations and rollups](relations-and-rollups.md#for-agents-and-the-api)
   builds two joined databases this way, step by step.
 - `notion-update-data-source` renames a data source, changes its properties
   with SQL DDL statements, changes its page layout, and turns a database inline
   or full page (`is_inline`).
+- `notion-update-page` with the ID of a database on a page of its own sets that
+  page's icon, cover, width and text.
 - `notion-fetch` reads a database (`database://` or its page address) and a
-  data source's schema (`collection://`).
+  data source's schema (`collection://`), and several rows' pages in one call
+  (`more_ids`).
 - `notion-delete-databases` moves databases to the trash with their rows;
   `notion-restore-pages` brings them back.
 - `leafen_catalog` lists a workspace's databases in one short answer, with
@@ -254,7 +285,7 @@ The tools are described in the
 
 ## Differences from Notion
 
-- A database made with "/" always opens its **New database** window.
+- A database made with "/" always opens its **Start your database** window.
 - Turning an empty page into a database keeps that page as the database's
   page, so its address keeps working.
 - A database whose only data source is in the trash can't be changed: no new

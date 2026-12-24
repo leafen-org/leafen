@@ -178,7 +178,7 @@ type AppOutput struct {
 	At int64
 }
 
-// outputKept is how long what an app's code wrote is kept, as Slack keeps an
+// outputKept is how long what an app's code wrote is kept, as the rest of an
 // app's activity: seven days.
 const outputKept = 7 * 24 * time.Hour
 

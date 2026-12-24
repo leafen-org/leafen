@@ -18,9 +18,11 @@ function choiceBesideReturn(focused: Element | null): HTMLElement | null {
   return root && focusBesidePage(root, focused) ? root : null;
 }
 
-/** The title of the page whose text has the focus, if it has. */
+/** The title of the page whose text has the focus, if it has: a control of a database in it (its settings' button, the
+ *  settings open under the search) is no text, and takes the focus back. */
 function titleOfTextAt(focused: Element | null): HTMLElement | null {
-  const text = focused instanceof HTMLElement ? focused.closest(PAGE_TEXT) : null;
+  const control = focused instanceof HTMLElement && !focused.isContentEditable && focused.closest("[data-database-chrome]") !== null;
+  const text = focused instanceof HTMLElement && !control ? focused.closest(PAGE_TEXT) : null;
   if (!text || text.closest(SIDE_PEEK)) return null;
   return text.closest("[data-page-search-root]")?.querySelector<HTMLElement>("[data-page-title-editor]:not([data-database-page-name])") ?? null;
 }

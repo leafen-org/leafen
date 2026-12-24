@@ -1,8 +1,10 @@
 package app
 
 import (
+	"database/sql"
 	"strconv"
 	"strings"
+	"sync"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 )
@@ -31,20 +33,60 @@ func init() {
 	for _, driver := range []string{"sqlite", "sqlite3"} {
 		base := dbx.BuilderFuncMap[driver]
 		dbx.BuilderFuncMap[driver] = func(db *dbx.DB, executor dbx.Executor) dbx.Builder {
-			return &statementValuesBuilder{Builder: base(db, executor), db: db, executor: executor}
+			builder := &statementValuesBuilder{Builder: base(db, executor), db: db, executor: executor}
+			if _, transaction := executor.(*sql.Tx); transaction {
+				builder.made = map[string]*dbx.Query{}
+			}
+			return builder
 		}
 	}
 }
 
 // statementValuesBuilder is dbx's SQLite builder for a database or a
 // transaction (executor) of it.
+//
+// A transaction keeps the queries it made until it ends, and makes one of the
+// same text again from the one kept. dbx finds a query's names and values in
+// its text with two regular expressions every time: a long write asks the
+// same few dozen statements for each of its pages or rows, and a quarter of
+// what a move of a hundred pages held the write connection for went to
+// reading their texts again.
 type statementValuesBuilder struct {
 	dbx.Builder
 	db       *dbx.DB
 	executor dbx.Executor
+
+	mu   sync.Mutex
+	made map[string]*dbx.Query // nil outside a transaction
 }
 
+const (
+	// statementsKeptMost and statementKeptBytes bound what a transaction
+	// keeps: texts written for one use, with a value for each of many rows,
+	// aren't.
+	statementsKeptMost = 512
+	statementKeptBytes = 4 << 10
+)
+
 func (builder *statementValuesBuilder) NewQuery(sql string) *dbx.Query {
+	if builder.made == nil || len(sql) > statementKeptBytes {
+		return builder.newQuery(sql)
+	}
+	builder.mu.Lock()
+	kept := builder.made[sql]
+	if kept == nil {
+		kept = builder.newQuery(sql)
+		if len(builder.made) < statementsKeptMost {
+			builder.made[sql] = kept
+		}
+	}
+	builder.mu.Unlock()
+	// A query of its own, with values of its own.
+	query := *kept
+	return query.Bind(dbx.Params{})
+}
+
+func (builder *statementValuesBuilder) newQuery(sql string) *dbx.Query {
 	end := strings.IndexByte(sql, ';')
 	if end < 0 || !strings.Contains(sql[end:], "{:") {
 		return builder.Builder.NewQuery(sql)

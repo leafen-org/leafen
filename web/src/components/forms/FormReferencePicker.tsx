@@ -11,9 +11,12 @@ import { placeAtPoint, popoverPlacementStyle, usePopoverPlacement } from "@/lib/
 import type { FormReferenceOption } from "@/lib/types";
 import dropdown from "./FormDropdown.module.css";
 import styles from "./FormReferencePicker.module.css";
-import { inlineStartX } from "@/lib/readingDirection";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { inlineStartX, readsRightToLeft } from "@/lib/readingDirection";
+import { asName } from "../../../../shared-web/src/countedWords";
+import { ownWords } from "@/lib/textDirection";
+import { ReadOwnWay } from "@/components/ReadOwnWay";
 
 // A typed search asks the server once typing rests.
 const SEARCH_DELAY_MS = 200;
@@ -25,6 +28,14 @@ type PageFilter = "all" | "verified" | "archived";
 export type FormReferenceTarget = { title: string; icon?: string; iconType?: string };
 // Which pages a relation's list reads.
 const PAGE_FILTERS = [[undefined, "pageFilterActive"], ["all", "pageFilterAll"], ["verified", "pageFilterVerified"], ["archived", "pageFilterArchived"]] as const;
+
+const FILTER_WIDTH = 260;
+
+/** Where the filter's menu hangs: under its button, from its start, 8px or more inside the window. */
+function underButton(button: DOMRect) {
+  const left = inlineStartX(button) - (readsRightToLeft() ? FILTER_WIDTH : 0);
+  return { top: button.bottom + 4, left: Math.max(8, Math.min(left, window.innerWidth - FILTER_WIDTH - 8)) };
+}
 
 /**
  * A form's relation or person answer. Closed, a relation's field says "N개 선택됨" with the chosen
@@ -87,7 +98,7 @@ export function FormReferencePicker({
   const others = (options ?? []).filter((option) => !selected.includes(option.id));
   // A relation lists its chosen pages first; a person's chosen ones are in the search line.
   const rows = kind === "relation"
-    ? [...chosen.filter((option) => !typed || name(option).toLocaleLowerCase().includes(typed)), ...others]
+    ? [...chosen.filter((option) => !typed || asName(name(option)).toLocaleLowerCase().includes(typed)), ...others]
     : others;
   const chosenShown = kind === "relation" ? rows.length - others.length : 0;
 
@@ -179,7 +190,7 @@ export function FormReferencePicker({
             size={18} emojiBox={20} />
           </span>
           : <PersonAvatar userId={option.id} avatar={option.avatar} name={name(option)} size={20} />}
-        <span className={styles.name}>{name(option)}</span>
+        <span className={styles.name} {...ownWords()}>{name(option)}</span>
         {kind === "relation" ? (
           <span className={styles.rowAction} aria-hidden="true">{picked ? <MinusIcon size="small" /> : <Plus size="small" />}</span>
         ) : null}
@@ -196,7 +207,7 @@ export function FormReferencePicker({
           <span className={dropdown.fieldChips}>
             {chosen.map((option) => (
               <span key={option.id} className={styles.personChip} data-form-reference-chip={option.id}>
-                <PersonAvatar userId={option.id} avatar={option.avatar} name={name(option)} size={20} />{name(option)}
+                <PersonAvatar userId={option.id} avatar={option.avatar} name={name(option)} size={20} /><ReadOwnWay>{name(option)}</ReadOwnWay>
               </span>
             ))}
           </span>
@@ -213,7 +224,7 @@ export function FormReferencePicker({
             <span key={option.id} className={styles.pickedPage} data-form-reference-chip={option.id}>
               <span className={styles.pageIcon} aria-hidden="true"><PageIconGlyph page={{ icon: option.icon ?? "", iconType: (option.iconType || "none") as "none",
                 hasContent: option.hasContent === true }} size={16} emojiBox={18} /></span>
-              {name(option)}
+              <ReadOwnWay>{name(option)}</ReadOwnWay>
               <button type="button" className={styles.pickedRemove} aria-label={t("formView:dropdownRemove", { name: name(option) })}
                 disabled={disabled} onClick={() => remove(option.id)}><X size="micro" aria-hidden="true" /></button>
             </span>
@@ -226,7 +237,7 @@ export function FormReferencePicker({
           <div className={kind === "relation" ? styles.pageSearch : dropdown.search}>
             {kind === "person" ? chosen.map((option) => (
               <span key={option.id} className={styles.searchPerson} data-form-reference-chip={option.id}>
-                <PersonAvatar userId={option.id} avatar={option.avatar} name={name(option)} size={20} />{name(option)}
+                <PersonAvatar userId={option.id} avatar={option.avatar} name={name(option)} size={20} /><ReadOwnWay>{name(option)}</ReadOwnWay>
                 <button type="button" className={dropdown.chipRemove} aria-label={t("formView:dropdownRemove", { name: name(option) })}
                   onClick={() => { remove(option.id); search.current?.focus(); }}><X size="small" aria-hidden="true" /></button>
               </span>
@@ -244,7 +255,7 @@ export function FormReferencePicker({
                 {/* Fixed inside the list, whose edge would cut it off otherwise. */}
                 {filtering && filterButton.current && list.current ? createPortal(
                   <div ref={filterMenu} className={styles.filterMenu} role="menu" aria-label={t("formView:pageFilter")}
-                    style={{ top: filterButton.current.getBoundingClientRect().bottom + 4, left: Math.max(8, Math.min(filterButton.current.getBoundingClientRect().left, window.innerWidth - 268)) }}>
+                    style={underButton(filterButton.current.getBoundingClientRect())}>
                     {PAGE_FILTERS.map(([filter, key]) => (
                       <button key={key} type="button" role="menuitemradio" aria-checked={pageFilter === filter} className={styles.filterItem} data-form-page-filter={filter ?? "active"}
                         onMouseDown={(event) => event.preventDefault()} onClick={() => {

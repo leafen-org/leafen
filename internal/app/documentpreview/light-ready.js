@@ -26,11 +26,24 @@ export function script(path) {
   return scripts.get(path);
 }
 
+// How a file the page keeps apart from the browser's cache is read, where it keeps any (office-web's read.ts): the
+// browser holds on to scripts, but lets go of the calculator's engine (light-sheet-formulas.js) in a busy hour.
+let readKept = null;
+export function readFilesWith(read) {
+  readKept = read;
+}
+
+/** A file's bytes by the page's own reading; null where the page has none, or it can't be had so. */
+export async function bytesKept(href) {
+  const answer = await readKept?.(href).catch(() => null);
+  return answer?.ok ? answer.arrayBuffer().catch(() => null) : null;
+}
+
 // The light view's modules light.js imports, and those they import: asked for
 // together, not each once the one importing it has come. A sheet's view, which
 // light.js imports for a sheet only, comes for a sheet, and what cuts a document's pages for a document.
-const modules = ["light.js", "light-hangul.js", "light-fonts.js"];
-const pageModules = ["light-pages.js", "light-page-heads.js"];
+const modules = ["light.js", "light-hangul.js", "light-fonts.js", "light-serif.js"];
+const pageModules = ["light-pages.js", "light-page-heads.js", "light-latin.js", "light-direction.js", "light-lines.js", "light-notes.js", "light-tables.js", "light-table-look.js"];
 const sheetModules = ["light-sheet.js", "light-sheet-grid.js", "light-sheet-rows.js", "light-looks.js", "light-number-words.js", "light-sheet-book.js", "light-sheet-tools.js"];
 const preloaded = new Set();
 const preload = (href) => document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href, fetchPriority: "high" }));

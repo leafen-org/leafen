@@ -4,10 +4,9 @@ import (
 	"time"
 )
 
-// stepNameRecordings keeps how a person says their name in their own voice,
-// as Slack's profile "이름 기록": the recording's key in the messenger's file
-// area, the kind of sound it is, how long it lasts and its loudness along
-// it, for the player that shows it.
+// stepNameRecordings keeps how a person says their name in their own voice: the
+// recording's key in the messenger's file area, the kind of sound it is, how
+// long it lasts and its loudness along it, for the player that shows it.
 const stepNameRecordings = `
 ALTER TABLE profiles ADD COLUMN name_recording_key TEXT NOT NULL DEFAULT '';
 ALTER TABLE profiles ADD COLUMN name_recording_type TEXT NOT NULL DEFAULT '';

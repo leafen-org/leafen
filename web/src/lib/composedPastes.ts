@@ -1,9 +1,9 @@
 /**
- * Text pasted in comes in composed (Unicode NFC), as the server keeps every
- * other way text comes in (composed_text.go): macOS spells a file's name
- * letter by letter (NFD, Hangul as its jamo), and words copied from it, or
- * from a page that keeps them so, read the same as the words typed yet are
- * other characters to anything that compares them, and a page kept them so.
+ * Text pasted in comes in composed, as the server keeps every other way text
+ * comes in (internal/composed): macOS spells a file's name letter by letter
+ * (NFD, Hangul as its jamo), and words copied from it, or from a page that
+ * keeps them so, read the same as the words typed yet are other characters to
+ * anything that compares them, and a page kept them so.
  * Such a paste, holding no files, is read by every handler as a composed
  * copy of its data, given the event before any of them reads it: the page's
  * editor, its blocks chosen, a title, a cell, a comment. A paste whose text
@@ -43,12 +43,29 @@ function composedTransfer(data: DataTransfer): DataTransfer | null {
 }
 
 /**
+ * Any character but those Unicode's composed form (NFC) never replaces where
+ * it stands alone — ASCII, Latin letters and marks, Hangul and its jamo — so
+ * the rest are asked one by one.
+ */
+const MAYBE_REPLACED = /[^\0-\u033F\u1100-\u11FF\uAC00-\uD7A3]/gu;
+
+/**
  * Words from outside the page as they come in, composed: a paste's
  * (composePastedText) and a drop's, which the page's editor composes as it
  * reads the text or HTML dropped on it (NativeTiptapClipboard). A page's
  * title, a cell and a comment box take no drops; a field of the browser's
- * own (an <input>) takes a drop as it came, as it does a paste.
+ * own (an <input>) takes a drop as it came, as it does a paste. Letters
+ * spelled in parts are put together; a character that is whole already stays
+ * the one it came as, though NFC would put another in its place (李 U+F9E1
+ * for U+674E, an en quad for an en space), as the server keeps it.
  */
 export function composedWords(text: string) {
-  return text.normalize("NFC");
+  if (text.normalize("NFC") === text) return text;
+  let composed = "", from = 0;
+  for (const { 0: character, index } of text.matchAll(MAYBE_REPLACED)) {
+    if (character.normalize("NFC") === character) continue;
+    composed += text.slice(from, index).normalize("NFC") + character;
+    from = index + character.length;
+  }
+  return composed + text.slice(from).normalize("NFC");
 }

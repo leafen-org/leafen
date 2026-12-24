@@ -25,7 +25,7 @@ import { rowLockShownFirst, withRowLockPressed } from "./rowPageLockShownFirst";
 import { sendTypedPageTitles } from "./pageKindChange";
 import { rowRevisionAfterKeptWrites, sentOnRowAsRead } from "./rowActionAsRead";
 import { sendUntilAnswered } from "./nativeTrashLifecycle";
-import { sendRowMove } from "./rowMoveKept";
+import { rowMoveUndoes, sendRowMove, type RowMoveSending } from "./rowMoveKept";
 import { rowPageInPlaceWithKept, rowPageWithKept, sendRowLock, sendRowPresentation } from "./rowValuesKept";
 
 export type DatabaseRowPageOpenMode = "side" | "center" | "full";
@@ -46,7 +46,8 @@ function actionRequestId(action: string, rowId: string) {
  * mover's private pages when it is "" — with neither, of the place its
  * database is in.
  */
-export type DatabaseRowMoveDestination = { kind: "database" | "page"; id: string; teamspaceId?: string };
+/** Where a row's move takes it; `position`, in a database, is its place among the rows, after the last without one. */
+export type DatabaseRowMoveDestination = { kind: "database" | "page"; id: string; teamspaceId?: string; position?: string };
 
 function actionKey(action: string, rowId: string, target?: DatabaseRowMoveDestination, accepted: string[] = []) {
   const destination = target ? `${target.kind}:${target.id}:${target.teamspaceId ?? "\u0000"}` : "";
@@ -60,7 +61,7 @@ function moveTargetInput(target: DatabaseRowMoveDestination) {
     if (target.id) return { targetPageId: target.id, leaveDatabase: true };
     return { targetTopLevel: true, leaveDatabase: true, ...(target.teamspaceId === undefined ? {} : { targetTeamspaceId: target.teamspaceId }) };
   }
-  return { targetDataSourceId: target.id };
+  return { targetDataSourceId: target.id, ...(target.position ? { position: target.position } : {}) };
 }
 
 function isUncertainActionFailure(error: unknown) {
@@ -269,8 +270,8 @@ export function createDatabaseRowPageService(
     }
   }
 
-  // A move previews the values the target cannot hold; the mover accepts
-  // dropping them by naming their properties in the move itself.
+  // The values the target cannot hold, asked only where a move was refused for one that would go for good
+  // (rowPagesMove.ts): the mover accepts dropping them by naming their properties in the move itself.
   async function previewMove(rowId: string, target: DatabaseRowMoveDestination) {
     const snapshot = await refresh(rowId);
     if (!snapshot || !alive()) throw new Error("Database row move preview was superseded.");
@@ -293,11 +294,15 @@ export function createDatabaseRowPageService(
   // move route (rowMoveKept.ts), behind a title typed before it, sent now:
   // moved out as a page, or into another database, a wiki's page goes after
   // it (pageKindChange.ts). The outbox sends the two in the order handed in.
-  async function move(rowId: string, target: DatabaseRowMoveDestination, acceptDroppedPropertyIds: string[]) {
+  // As a step of a page's history (`step`), what the move it takes back made goes with it. What another database can't hold
+  // waits for the row's return, asked about by no one; a server a release older, which keeps none, refuses it unless named.
+  async function move(rowId: string, target: DatabaseRowMoveDestination, acceptDroppedPropertyIds: string[], sending: RowMoveSending = {}) {
     if (!alive()) return null;
     sendTypedPageTitles();
-    const holder = currentSnapshot?.row.id === rowId ? currentSnapshot.row.containerPageId : null;
-    return sendRowMove(session, rowId, { ...moveTargetInput(target), ...(acceptDroppedPropertyIds.length ? { acceptDroppedPropertyIds } : {}) }, holder);
+    const pageId = sending.pageId ?? (currentSnapshot?.row.id === rowId ? currentSnapshot.row.containerPageId : null);
+    return sendRowMove(session, rowId, { ...moveTargetInput(target), ...rowMoveUndoes(rowId, sending.step),
+      ...(target.kind === "database" ? { acceptDroppedComingBack: true } : {}),
+      ...(acceptDroppedPropertyIds.length ? { acceptDroppedPropertyIds } : {}) }, { ...sending, pageId });
   }
 
   function runAction(
@@ -366,7 +371,8 @@ export function createDatabaseRowPageService(
     setLockForMe,
     duplicate: (rowId: string) => runAction(rowId, "duplicate"),
     previewMove,
-    move: (rowId: string, target: DatabaseRowMoveDestination, acceptDroppedPropertyIds: string[] = []) => move(rowId, target, acceptDroppedPropertyIds),
+    move: (rowId: string, target: DatabaseRowMoveDestination, acceptDroppedPropertyIds: string[] = [], sending?: RowMoveSending) =>
+      move(rowId, target, acceptDroppedPropertyIds, sending),
     // Trash state changes the row page's revision, so it is read again.
     trash: async (rowId: string) => {
       const result = await runAction(rowId, "trash");

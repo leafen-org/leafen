@@ -27,7 +27,9 @@ import (
 // The server writes in one transaction at a time, so a writer another
 // transaction took is free: that one has ended, if only by a defect, which
 // calls nothing at its end — left taken then, the page took a new number at
-// every change until the server started again.
+// every change until the server started again. A page's changes kept together
+// (writeRoomWhole) hand the one document on from each to the next, and it goes
+// on under the number it has.
 
 // ygoServerWritersKept bounds the pages whose writer the server keeps; a page
 // past it takes a new writer at its next change.
@@ -56,6 +58,9 @@ type ygoServerWriter struct {
 	key    string
 	leased bool
 	known  bool
+	// handed is a change of several kept together after the one that leased
+	// the writer: the document that one left goes on in it.
+	handed bool
 	client crdt.ClientID
 	clock  uint64
 }
@@ -75,6 +80,7 @@ func (book *ygoServerWriterBook) lease(app core.App, stream ygoStreamTables, roo
 	book.mu.Lock()
 	if book.leased[writer.key] == transaction {
 		book.mu.Unlock()
+		writer.handed = inWholeRoomWrite(app)
 		return writer
 	}
 	book.leased[writer.key] = transaction
@@ -119,15 +125,31 @@ func (writer ygoServerWriter) goesOn(doc *crdt.Doc) bool {
 		doc.StateVector()[writer.client] == writer.clock
 }
 
-// take is the page's document a change just left in the cache, and its
-// stored size, when the stored document still has the mark and it writes
-// under the page's writer.
+// take is the page's document a change just left in the cache, or a reader,
+// and its stored size, when the stored document still has the mark and it
+// writes under the page's writer.
 func (writer ygoServerWriter) take(cache *ygoDocumentCache, room string, mark int64) (*crdt.Doc, int) {
 	doc, bytes := cache.take(room, mark)
-	if doc == nil || !writer.goesOn(doc) {
+	if doc == nil || !writer.handed && !writer.goesOn(doc) && !writer.takesUp(doc) {
 		return nil, 0
 	}
 	return doc, bytes
+}
+
+// takesUp has a document read only to be read (ygo_document_reads.go), whose
+// own number wrote nothing in it, write as the page's document read anew
+// does (document): under the page's writer when it may go on, else under
+// that number, which is a new one. Read again to be written, what search had
+// just read of a long page was read a second time by its next change.
+func (writer ygoServerWriter) takesUp(doc *crdt.Doc) bool {
+	reached := doc.StateVector()
+	if !writer.leased || reached[doc.ClientID()] != 0 || writer.known && doc.ClientID() == writer.client {
+		return false
+	}
+	if writer.known && reached[writer.client] == writer.clock {
+		doc.SetClientID(writer.client)
+	}
+	return true
 }
 
 // document is the page's document read from its stored parts, under the
@@ -158,7 +180,7 @@ func (writer ygoServerWriter) document(parts [][]byte) (*crdt.Doc, error) {
 // the page's writer.
 func (writer ygoServerWriter) keep(app core.App, doc *crdt.Doc) {
 	transaction := app.TxInfo()
-	if !writer.leased || transaction == nil {
+	if !writer.leased && !writer.handed || transaction == nil {
 		return
 	}
 	client := doc.ClientID()

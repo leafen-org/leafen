@@ -160,7 +160,7 @@ func TestCopySaysItThere(t *testing.T) {
 	eventually(t, "the pin on B", func() bool {
 		return len(s.onB("pins.list", map[string]string{"channel": s.channel})["items"].([]any)) == 1
 	})
-	// This server's Slackbot says nothing in another's channel.
+	// This server's bot says nothing in another's channel.
 	if got := s.refusedOnB("reminders.add", map[string]string{"channel": s.channel, "text": "Synthetic", "time": strconv.FormatInt(time.Now().Unix()+60, 10)}); got != "channel_kept_elsewhere" {
 		t.Fatalf("a reminder in the copy: %v", got)
 	}

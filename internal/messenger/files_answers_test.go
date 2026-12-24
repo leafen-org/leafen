@@ -5,12 +5,11 @@ import (
 	"testing"
 )
 
-// Files, canvases and lists answer as Slack's methods do: a canvas's content
-// as Markdown or HTML, a file whole with its comments beside it, a link for
-// anyone with its paging, an app's remote files read and shared by a
-// person's token of it too, a comment that can't be deleted cant_delete, a
-// file of nothing missing_argument and a list changed in nothing
-// missing_arguments.
+// Files, canvases and lists answer as the Web API's methods do: a canvas's
+// content as Markdown or HTML, a file whole with its comments beside it, a link
+// for anyone with its paging, an app's remote files read and shared by a
+// person's token of it too, a comment that can't be deleted cant_delete, a file
+// of nothing missing_argument and a list changed in nothing missing_arguments.
 func TestFilesAnswerAsSlack(t *testing.T) {
 	routes, service, _ := listServer(t)
 	filesFor(service)

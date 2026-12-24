@@ -3,6 +3,7 @@
 // typed — or, once it is pressed and before anything is typed, those the
 // person may mean. An address is taken as it is written, too.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { takesValues, typedValues, valuesSoFar } from "@leafen/shared-web/typedValues";
 import { api, type Group, type Person } from "../api";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -16,7 +17,7 @@ import { Face, Field, useEscape } from "./parts";
  */
 export type Chip = {
   key: string; name: string; address?: string; userId?: string; groupId?: string; known: boolean;
-  /** Looked for and no account has the address: the original marks such a chip. */ none?: boolean;
+  /** Looked for and no account has the address: such a chip is marked. */ none?: boolean;
 };
 
 const ofPerson = ({ emailAddress, displayName, permissionId }: Person): Chip => ({
@@ -29,8 +30,8 @@ export const keyOf = (chip: Chip): string => chip.userId ?? chip.address ?? "";
 
 /** An address as a chip, when the text is one. */
 export function chipOf(text: string): Chip | null {
-  const address = text.trim().replace(/[,;]+$/u, "").toLowerCase();
-  return /^[^\s@]+@[^\s@]+$/u.test(address) ? { key: address, name: address, address, known: false } : null;
+  const [address = "", ...more] = typedValues(text.toLowerCase(), "spaces", "semicolons");
+  return !more.length && /^[^\s@]+@[^\s@]+$/u.test(address) ? { key: address, name: address, address, known: false } : null;
 }
 
 /**
@@ -47,10 +48,10 @@ export async function settled(chip: Chip): Promise<Chip> {
 export function PeopleField({ label, chips, onChips, focus = true, groups = true, self = false, typed = false, most = Infinity, className }: {
   label: string; chips: Chip[]; onChips: (chips: Chip[]) => void; focus?: boolean; /** Whether groups may be picked too. */ groups?: boolean;
   /** Whether the person may pick themselves, found as anyone by their name or address. */ self?: boolean;
-  /** Whether it waits for something to be typed before it offers anyone, as the original's for an approval. */ typed?: boolean;
+  /** Whether it waits for something to be typed before it offers anyone, as for an approval. */ typed?: boolean;
   /** How many it takes: full, it offers no one more and is typed in again once someone is taken out. */ most?: number; className?: string;
 }) {
-  const { settings, about } = useDrive();
+  const { about } = useDrive();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<{ text: string; people: Person[]; groups: Group[] }>({ text: "", people: [], groups: [] });
@@ -60,7 +61,7 @@ export function PeopleField({ label, chips, onChips, focus = true, groups = true
   useEffect(() => void (focus && input.current?.focus()), [focus]);
   const asked = text.trim();
   useEffect(() => {
-    if (!open || (!asked && !settings.sharingSuggestions)) return setFound({ text: asked, people: [], groups: [] });
+    if (!open) return setFound({ text: asked, people: [], groups: [] });
     let live = true;
     const wait = window.setTimeout(() => {
       api.people(asked).then((answer) => live && (setFound({ text: asked, people: answer.people, groups: answer.groups ?? [] }), setAt(0)), () => undefined);
@@ -69,7 +70,7 @@ export function PeopleField({ label, chips, onChips, focus = true, groups = true
       live = false;
       window.clearTimeout(wait);
     };
-  }, [asked, open, settings.sharingSuggestions]);
+  }, [asked, open]);
   const now = useRef({ chips, onChips });
   useEffect(() => void (now.current = { chips, onChips }));
   const looked = useRef(new Set<string>());
@@ -91,7 +92,7 @@ export function PeopleField({ label, chips, onChips, focus = true, groups = true
     const mine = self && named && [me.displayName, me.emailAddress].some((each) => each.toLowerCase().startsWith(named)) ? [{ ...me, permissionId: me.permissionId ?? "" }] : [];
     const people = [...mine, ...found.people.filter((person) => person.permissionId !== me.permissionId)].map((person) => ({ chip: ofPerson(person), under: person.emailAddress }));
     const gathered = groups ? found.groups.map((group) => ({ chip: ofGroup(group), under: t("share.groupOf", { count: group.memberCount ?? 0 }) })) : [];
-    // An address nobody here has is offered as it is written, as the original offers it.
+    // An address nobody here has is offered as it is written.
     const written = chipOf(asked);
     const own = written && found.text === asked && !people.length && !gathered.length ? [{ chip: written, under: written.name }] : [];
     return [...people, ...gathered, ...own].filter(({ chip }) => !picked.has(chip.key));
@@ -101,15 +102,27 @@ export function PeopleField({ label, chips, onChips, focus = true, groups = true
   // What is left of the first address typed so far, shown on after it.
   const first = offered[at]?.chip.address ?? "";
   const rest = showing && asked && found.text === asked && first.toLowerCase().startsWith(text.toLowerCase()) ? first.slice(text.length) : "";
+  const addAll = (more: Chip[], left = "") => {
+    const fresh = more.filter((chip, index) => !chips.some((each) => each.key === chip.key) && more.findIndex((each) => each.key === chip.key) === index);
+    if (fresh.length) onChips([...chips, ...fresh]);
+    setText(left);
+    setAt(0);
+    // Who else is offered waits for a press or more typed.
+    setOpen(left !== "");
+    input.current?.focus();
+  };
   const add = (chip: Chip | null) => {
     if (!chip) return false;
-    if (!chips.some((each) => each.key === chip.key)) onChips([...chips, chip]);
-    setText("");
-    setAt(0);
-    // Who else is offered waits for a press or more typed, as the original's.
-    setOpen(false);
-    input.current?.focus();
+    addAll([chip]);
     return true;
+  };
+  // Addresses a comma, a semicolon or a space ends become chips; a name being looked for keeps them.
+  const type = (typed: string) => {
+    const { ended, typing } = valuesSoFar(typed, "spaces", "semicolons");
+    const made = ended.map(chipOf).filter((chip) => chip !== null);
+    if (made.length && made.length === ended.length) return addAll(made, typing);
+    setText(typed);
+    setOpen(true);
   };
   useEffect(() => {
     if (!open) return;
@@ -119,7 +132,12 @@ export function PeopleField({ label, chips, onChips, focus = true, groups = true
   }, [open]);
   return (
     <div className={`people-field ${className ?? ""}`} ref={box}>
-      <Field label={label} filled={chips.length > 0 || Boolean(text)} className="with-chips" onClick={() => input.current?.focus()}>
+      <Field label={label} filled={chips.length > 0 || Boolean(text)} className="with-chips"
+        onClick={(event) => {
+          input.current?.focus();
+          if (!(event.target as Element).closest(".share-chip")) setOpen(true);
+        }}
+      >
         {chips.map((chip) => (
           <span key={chip.key} className="share-chip">
             {chip.none ? (
@@ -138,22 +156,22 @@ export function PeopleField({ label, chips, onChips, focus = true, groups = true
         <span className="people-typing">
           <input
             ref={input} aria-label={label} role="combobox" aria-expanded={showing} aria-autocomplete="list" autoComplete="off" spellCheck={false} readOnly={full} value={text}
-            onClick={() => setOpen(true)}
-            onChange={(event) => (setText(event.target.value), setOpen(true))}
+            {...takesValues(type, (words) => (setText(words), setOpen(true)))}
             onPaste={(event) => {
-              const many = event.clipboardData.getData("text").split(/[\s,;]+/u).map(chipOf).filter((chip) => chip !== null);
+              const many = typedValues(event.clipboardData.getData("text"), "spaces", "semicolons").map(chipOf).filter((chip) => chip !== null);
               if (many.length < 2) return;
               event.preventDefault();
-              onChips([...chips, ...many.filter((chip) => !chips.some((each) => each.key === chip.key))]);
+              addAll(many, text);
             }}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
               if (showing && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
                 event.preventDefault();
                 setAt((at + (event.key === "ArrowDown" ? 1 : -1) + offered.length) % offered.length);
               } else if ((event.key === "Enter" || (event.key === "Tab" && text)) && showing && found.text === asked) {
                 event.preventDefault();
                 add(offered[at].chip);
-              } else if (["Enter", ",", ";", " "].includes(event.key) && add(chipOf(text))) event.preventDefault();
+              } else if (event.key === "Enter" && add(chipOf(text))) event.preventDefault();
               else if (event.key === "Backspace" && !text && chips.length) onChips(chips.slice(0, -1));
             }}
             onBlur={() => chipOf(text) && !showing && add(chipOf(text))}

@@ -1,22 +1,20 @@
-// "이 서버 계정에서 추가", in the place of Slack's "Google 워크스페이스에서
-// 추가" (the invite window) and "Google 연락처에서 추가" (the step after a
-// new workspace is named): the people who have an account on this server, as
-// the server's directory lets one find them, and those of one's other
-// workspaces (users.invites.accounts). Those picked come into the invite
-// field as address chips; those already in the workspace can't be picked.
-// Nothing outside the server is asked.
+// "이 서버 계정에서 추가", in the invite window and the step after a new
+// workspace is named: the people who have an account on this server, as the
+// server's directory lets one find them, and those of one's other workspaces
+// (users.invites.accounts). Those picked come into the invite field as address
+// chips; those already in the workspace can't be picked. Nothing outside the
+// server is asked.
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
 import * as I from "./icons";
+import type { InviteAccount } from "./invitesWire.generated";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
 
-type Found = { id: string; name: string; email: string; image?: string; is_member?: boolean };
-
-/** The link that opens it, as Slack's beside the field's label. */
+/** The link that opens it, beside the field's label. */
 export function FromServerLink({ t, onOpen }: { t: Words; onOpen: () => void }) {
   return (
     <button type="button" className="m-from-server" onClick={onOpen}>
@@ -28,7 +26,7 @@ export function FromServerLink({ t, onOpen }: { t: Words; onOpen: () => void }) 
 export function ServerAccounts(props: { t: Words; taken: string[]; onClose: () => void; onPick: (emails: string[]) => void }) {
   const { t } = props;
   const [find, setFind] = useState("");
-  const [people, setPeople] = useState<Found[] | null>(null);
+  const [people, setPeople] = useState<InviteAccount[] | null>(null);
   const [why, setWhy] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   // Read again as one types, the last word's answer kept.
@@ -39,7 +37,7 @@ export function ServerAccounts(props: { t: Words; taken: string[]; onClose: () =
         if (!current) return;
         if (!answer.ok) return setWhy(whyWords(t, answer.error));
         setWhy("");
-        setPeople(answer.people as Found[]);
+        setPeople(answer.people);
       });
     }, find ? 150 : 0);
     return () => (current = false, window.clearTimeout(soon));

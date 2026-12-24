@@ -21,13 +21,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// Sign in with Slack (OpenID Connect), as Slack's: an app asking openid
-// (with email and profile) sends a person to openid/connect/authorize —
-// the screens' Allow page —, trades the code at openid.connect.token for
-// the person's token and an id_token (a JWT, RS256, its key at
-// openid/connect/keys, the issuer's configuration at
+// Signing in to an app with the messenger's account (OpenID Connect): an app
+// asking openid (with email and profile) sends a person to
+// openid/connect/authorize — the screens' Allow page —, trades the code at
+// openid.connect.token for the person's token and an id_token (a JWT, RS256,
+// its key at openid/connect/keys, the issuer's configuration at
 // .well-known/openid-configuration), and reads the person with
-// openid.connect.userInfo. The claims are Slack's, under its names.
+// openid.connect.userInfo. The claims are the Web API's, under its names.
 
 var openidScopes = []string{"openid", "email", "profile"}
 
@@ -169,7 +169,7 @@ func (w *web) idToken(ctx context.Context, me caller, client, nonce, access stri
 }
 
 // openidToken is openid.connect.token: the code traded for the person's
-// token and an id_token, as Slack's (its errors OpenID's).
+// token and an id_token (its errors OpenID's).
 func (w *web) openidToken(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	data := w.service.Data()
 	if data == nil {
@@ -235,7 +235,7 @@ func (w *web) openidToken(ctx context.Context, call *slackapi.Call) (slackapi.Re
 }
 
 // openidUserInfo is openid.connect.userInfo: the person a token with
-// openid acts for, as Slack's claims.
+// openid acts for, as the Web API's claims.
 func (w *web) openidUserInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {

@@ -59,8 +59,8 @@ func (view *tabView) hears() {
 	hearEvent(web, coreWebView2AddFullScreenChanged, &iidFullScreenHandler, func(*comObject) {
 		view.fullScreen(web.comNumber(coreWebView2GetFullScreen) != 0)
 	})
-	// What its pages ask to use, the app answers by their address
-	// (page_asks_windows.go).
+	// What its pages and the frames in them ask to use, the app answers by
+	// their address (page_asks_windows.go).
 	hearPageAsks(web)
 	if view.opening.own {
 		view.servesOwnPages()
@@ -71,8 +71,8 @@ func (view *tabView) hears() {
 }
 
 // hearsFrames hears the pages inside the page say they let a key of the
-// tabs' by — an installed app's screens are in one —, and nothing else, and
-// what they ask to use; a file saved; and the ground its page is on.
+// tabs' by — an installed app's screens are in one —, and nothing else; a
+// file saved; and the ground its page is on.
 func (view *tabView) hearsFrames() {
 	fuller := view.webView.comAs(&iidWebView4)
 	if fuller == nil {
@@ -94,7 +94,6 @@ func (view *tabView) hearsFrames() {
 			return
 		}
 		defer frame.release()
-		hearFrameAsks(frame)
 		if fuller := frame.comAs(&iidFrame2); fuller != nil {
 			hearEvent(fuller, frameAddWebMessageReceived, &iidFrameMessageHandler, func(args *comObject) {
 				tookKeyLetBy(&view.offered, comWords(args, webMessageArgsGetText))

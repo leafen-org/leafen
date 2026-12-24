@@ -114,12 +114,14 @@ func (w *Writer) ForgetTimes(conversation int64, times []int64) error {
 
 // FileDue is a file the clean-up may let go of: when it was made, and the
 // conversations it is shared in — or, shared nowhere any more, the last it
-// was (none when that isn't known).
+// was (none when that isn't known). Held says it stands in a canvas, a list or
+// a comment on one besides, which are in no conversation.
 type FileDue struct {
 	PK        int64
 	ID        string
 	CreatedAt int64
 	Places    []int64
+	Held      bool
 }
 
 // OutdatedFilesIn are the files shared in a conversation made before a
@@ -137,13 +139,15 @@ func (store *Store) LooseFiles(ctx context.Context, org string, before int64, af
 
 // filesDue are files due by a rule, the oldest first, after one read before
 // (its time and number; none for the first page): what a sweep kept is gone
-// past, not read again in the same sweep.
+// past, not read again in the same sweep. One a scheduled message waits with
+// isn't due (awaited).
 func (store *Store) filesDue(ctx context.Context, which string, place any, before int64, after FileDue, limit int) ([]FileDue, error) {
 	rows, err := store.db.QueryContext(ctx, `SELECT f.pk, f.id, f.created_at,
 			CASE WHEN f.loose_at IS NULL THEN (SELECT json_group_array(conversation) FROM file_shares WHERE file = f.pk)
-				WHEN f.loose_from IS NULL THEN '[]' ELSE json_array(f.loose_from) END
+				WHEN f.loose_from IS NULL THEN '[]' ELSE json_array(f.loose_from) END,
+			EXISTS (SELECT 1 FROM canvas_files WHERE file = f.pk) OR EXISTS (SELECT 1 FROM list_files WHERE file = f.pk) OR EXISTS (SELECT 1 FROM comment_files WHERE file = f.pk)
 		FROM files AS f WHERE `+which+` AND f.deleted_at IS NULL AND f.filetype NOT IN ('quip', 'list')
-			AND NOT `+heldFile+` AND (f.created_at, f.pk) > (?4, ?5) ORDER BY f.created_at, f.pk LIMIT ?3`, place, before, limit, after.CreatedAt, after.PK)
+			AND NOT `+heldFile+` AND NOT `+awaited+` AND (f.created_at, f.pk) > (?4, ?5) ORDER BY f.created_at, f.pk LIMIT ?3`, place, before, limit, after.CreatedAt, after.PK)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +156,7 @@ func (store *Store) filesDue(ctx context.Context, which string, place any, befor
 	for rows.Next() {
 		one := FileDue{}
 		var places string
-		if err := rows.Scan(&one.PK, &one.ID, &one.CreatedAt, &places); err != nil {
+		if err := rows.Scan(&one.PK, &one.ID, &one.CreatedAt, &places, &one.Held); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(places), &one.Places); err != nil {

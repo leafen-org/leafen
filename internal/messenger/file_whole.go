@@ -11,37 +11,39 @@ import (
 // files.sharedPublicURL answer it to one person: what every answer says of
 // it (fileObject), where it shows that they may read — shares, and the
 // conversations by kind: channels, groups (private channels and group
-// messages), ims —, its permalink, and Slack's other fields of a file.
-func (w *web) wholeFile(ctx context.Context, me caller, file store.File, people map[int64]store.Person) (map[string]any, error) {
-	object := w.fileObject(ctx, file, people)
+// messages), ims —, its permalink, and the Web API's other fields of a file.
+func (w *web) wholeFile(ctx context.Context, me caller, file store.File, people map[int64]store.Person) (fileWire, error) {
+	object := w.fileRecord(ctx, file, people)
 	if file.Deleted {
 		return object, nil
 	}
-	where, err := w.fileShares(ctx, me, file, object)
+	where, err := w.fileShares(ctx, me, file)
 	if err != nil {
-		return nil, err
+		return object, err
 	}
-	object["channels"], object["groups"], object["ims"] = where.channels, where.groups, where.ims
-	object["is_public"] = len(where.channels) > 0
-	object["user_team"] = me.workspace.ID
-	object["editable"] = editableMode(file)
-	object["display_as_bot"] = false
-	object["username"] = ""
-	object["file_access"] = "visible"
-	if _, said := object["has_rich_preview"]; !said {
-		object["has_rich_preview"] = false
+	object.Shares, object.Channels, object.Groups, object.IMs = where.shares, where.channels, where.groups, where.ims
+	public, editable, no, none := len(where.channels) > 0, editableMode(file), false, ""
+	object.IsPublic, object.Editable, object.DisplayAsBot, object.Username = &public, &editable, &no, &none
+	object.UserTeam, object.FileAccess = me.workspace.ID, "visible"
+	if object.HasRichPreview == nil {
+		object.HasRichPreview = &no
 	}
-	if _, said := object["public_url_shared"]; !said {
-		object["public_url_shared"] = false
+	if object.PublicURLShared == nil {
+		object.PublicURLShared = &no
 	}
-	object["permalink"] = w.filePermalink(file, me.workspace.ID, where.first, object)
+	address := ""
+	if object.URLPrivate != nil {
+		address = *object.URLPrivate
+	}
+	link := w.filePermalink(file, me.workspace.ID, where.first, address)
+	object.Permalink = &link
 	return object, nil
 }
 
 // filePermalink is where a file opens in the messenger: a canvas's or a
 // list's own page, else the first message it is on that the person may
 // read, else its own address.
-func (w *web) filePermalink(file store.File, team, first string, object map[string]any) string {
+func (w *web) filePermalink(file store.File, team, first, address string) string {
 	switch {
 	case file.Given() && file.Filetype == store.ListFiletype:
 		return Prefix + "lists/" + team + "/" + file.ID
@@ -50,8 +52,7 @@ func (w *web) filePermalink(file store.File, team, first string, object map[stri
 	case first != "":
 		return first
 	}
-	link, _ := object["url_private"].(string)
-	return link
+	return address
 }
 
 // messageLink is a message's own address in the messenger.

@@ -63,22 +63,27 @@ func workspaceImportArchiveOptionalLiveOrTrashBlockReference(
 }
 
 // workspaceImportArchiveHostReference maps the page that holds a database,
-// its rows or comments: a page, or a database page whose body holds them.
+// its rows or comments: a page, or a database page or a template whose body
+// holds them.
 func workspaceImportArchiveHostReference(db workspaceImportArchiveQueryer, sourceID string) (string, error) {
 	targetID, err := workspaceImportArchiveReference(db, sourceID, workspaceExportItemPage)
 	// dropped read: a read of the archive's own file: one that fails is the archive's, read as no host page
 	if err == nil {
 		return targetID, nil
 	}
-	return workspaceImportArchiveReference(db, sourceID, workspaceExportItemRow)
+	return workspaceImportArchiveRowPageReference(db, sourceID)
 }
 
 func rewriteWorkspaceImportArchiveJSON(db *sql.DB, raw json.RawMessage) (json.RawMessage, error) {
+	return rewriteWorkspaceImportArchiveFieldJSON(db, "", raw)
+}
+
+func rewriteWorkspaceImportArchiveFieldJSON(db *sql.DB, field string, raw json.RawMessage) (json.RawMessage, error) {
 	value := any(nil)
 	if json.Unmarshal(raw, &value) != nil {
 		return nil, workspaceImportInputError()
 	}
-	rewritten, err := rewriteWorkspaceImportArchiveValue(db, "", value)
+	rewritten, err := rewriteWorkspaceImportArchiveValue(db, field, value)
 	if err != nil {
 		return nil, err
 	}
@@ -242,19 +247,31 @@ func rewriteWorkspaceImportArchiveNode(db *sql.DB, field string, value any, rich
 			return typed, nil
 		}
 		if kind == "" || typed == "" {
-			return typed, nil
+			// Text a person wrote isn't a name; a cell's own value (no
+			// field) has its kind read with it.
+			if richText || field == "" || field == "text" {
+				return typed, nil
+			}
+			target, _, err := workspaceImportArchiveNamed(db, field, typed)
+			return target, err
 		}
 		if action {
 			return workspaceImportArchiveHeldReference(db, []string{kind}, typed)
 		}
 		return workspaceImportArchiveReference(db, typed, kind)
 	case []any:
+		renamed := false
 		for index, child := range typed {
 			rewritten, err := rewriteWorkspaceImportArchiveNode(db, field, child, richText, action)
 			if err != nil {
 				return nil, err
 			}
+			before, word := child.(string)
+			renamed = renamed || word && rewritten != before
 			typed[index] = rewritten
+		}
+		if renamed {
+			return namedOnce(typed), nil
 		}
 	case map[string]any:
 		// A callout's workspace emoji the archive didn't bring shows its picture.
@@ -268,6 +285,11 @@ func rewriteWorkspaceImportArchiveNode(db *sql.DB, field string, value any, rich
 			// dropped read: a read of the archive's own file: one that fails is the archive's, refused as its input
 			return target, err == nil
 		})
+		if !richText {
+			if err := renameWorkspaceImportArchiveNamedKeys(db, typed); err != nil {
+				return nil, err
+			}
+		}
 		for key, child := range typed {
 			rewritten, err := rewriteWorkspaceImportArchiveNode(
 				db, key, child, richText || graphContentRichTextField(key), action || workspaceImportArchiveActionFields[key],
@@ -290,8 +312,8 @@ func rewriteWorkspaceImportArchiveNode(db *sql.DB, field string, value any, rich
 // workspaceImportArchiveRichTextKinds are the kinds a rich-text reference
 // attribute may name, in the order they are looked up.
 var workspaceImportArchiveRichTextKinds = map[string][]string{
-	"pageId":        {workspaceExportItemPage, workspaceExportItemRow},
-	"databaseId":    {workspaceExportItemBlock},
+	"pageId":        {workspaceExportItemPage, workspaceExportItemRow, workspaceExportItemTemplate},
+	"databaseId":    {workspaceExportItemBlock, workspaceExportItemRowPageBlock},
 	"customEmojiId": {workspaceExportItemCustomEmoji},
 	"commentId":     {workspaceExportItemComment},
 }
@@ -301,10 +323,10 @@ var workspaceImportArchiveRichTextKinds = map[string][]string{
 // may name in the order they are looked up — a button's "열기" names a
 // database a page holds by its block (interactive_automation_open_target.go).
 var workspaceImportArchiveLinkKinds = map[string][]string{
-	"pageId":              {workspaceExportItemPage, workspaceExportItemRow, workspaceExportItemBlock},
-	"childPageId":         {workspaceExportItemPage, workspaceExportItemRow},
-	"syncedPageId":        {workspaceExportItemPage, workspaceExportItemRow},
-	"databaseContainerId": {workspaceExportItemBlock},
+	"pageId":              {workspaceExportItemPage, workspaceExportItemRow, workspaceExportItemTemplate, workspaceExportItemBlock},
+	"childPageId":         {workspaceExportItemPage, workspaceExportItemRow, workspaceExportItemTemplate},
+	"syncedPageId":        {workspaceExportItemPage, workspaceExportItemRow, workspaceExportItemTemplate},
+	"databaseContainerId": {workspaceExportItemBlock, workspaceExportItemRowPageBlock},
 	"commentId":           {workspaceExportItemComment},
 	"syncedBlockId":       {workspaceExportItemBlock, workspaceExportItemRowPageBlock},
 }
@@ -340,44 +362,6 @@ func workspaceImportArchiveFileReference(db *sql.DB, sourceID string) (string, e
 	return targetID, nil
 }
 
-func inventoryWorkspaceImportArchiveFileReferences(tx *sql.Tx, field string, value any) error {
-	switch typed := value.(type) {
-	case string:
-		if !strings.HasPrefix(typed, workspaceImportArchiveFileMarkerPrefix) {
-			return nil
-		}
-		if field != "icon" && field != "cover" && field != "fileId" && !databaseIconField(field) &&
-			field != "uploadId" && field != "fileUploadId" && field != "attachmentIds" {
-			return workspaceImportInputError()
-		}
-		sourceID := strings.TrimPrefix(typed, workspaceImportArchiveFileMarkerPrefix)
-		if !workspaceExportFileRecordIDPattern.MatchString(sourceID) {
-			return workspaceImportInputError()
-		}
-		result, err := tx.Exec(`UPDATE files SET reference_count = reference_count + 1 WHERE source_id = ?`, sourceID)
-		if err != nil {
-			return workspaceImportStorageErrorAt(err, "archive-file-reference-inventory")
-		}
-		changed, err := result.RowsAffected()
-		if err != nil || changed != 1 {
-			return workspaceImportInputError()
-		}
-	case []any:
-		for _, child := range typed {
-			if err := inventoryWorkspaceImportArchiveFileReferences(tx, field, child); err != nil {
-				return err
-			}
-		}
-	case map[string]any:
-		for key, child := range typed {
-			if err := inventoryWorkspaceImportArchiveFileReferences(tx, key, child); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
 func workspaceImportArchiveMarkedFileReference(db *sql.DB, marker string) (string, error) {
 	if !strings.HasPrefix(marker, workspaceImportArchiveFileMarkerPrefix) {
 		return "", workspaceImportInputError()
@@ -391,7 +375,7 @@ func validateWorkspaceImportArchiveReferences(db workspaceImportArchiveReference
 	var invalidPages int
 	if err := db.QueryRow(`
 		SELECT COUNT(*) FROM entities AS item
-		LEFT JOIN mappings AS page ON page.source_id = item.page_id AND page.kind IN ('page', 'row')
+		LEFT JOIN mappings AS page ON page.source_id = item.page_id AND page.kind IN ('page', 'row', 'template')
 		WHERE item.kind NOT IN (?, ?) AND page.source_id IS NULL
 			-- People's automations stand on People, not a page (workspace_import_archive_automations.go).
 			AND NOT (item.kind = ? AND substr(item.page_id, 1, ?) = ?)

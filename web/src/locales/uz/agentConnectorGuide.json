@@ -1,5 +1,5 @@
 {
-  "region": "{{app}}ga Leafenni qo‘shish",
+  "region": "Leafen’ni {{app}} ilovasiga qo‘shish",
   "appsLabel": "Qadamlari ko‘rsatiladigan ilova",
   "apps": {
     "claude": "Claude",
@@ -10,87 +10,87 @@
   "steps": {
     "copy": {
       "title": "Manzilni nusxalash",
-      "caption": "Leafenda «Manzilni nusxalash» tugmasini bosing. {{app}} shu manzilga ulanadi."
+      "caption": "Leafen’da “Manzilni nusxalash” tugmasini bosing. {{app}} shu manzilga ulanadi."
     },
     "signIn": {
       "title": "Leafen’ga kirish",
-      "caption": "Agar Leafen tizimga kirishni so‘rasa, tizimga kirgan qurilmada yon paneldagi ish maydoni nomi → Qurilma qo‘shish bo‘limidan kodni oling va kiriting."
+      "caption": "Leafen kirishni so‘rasa, hisobingizga kirilgan qurilmada yon paneldagi ish maydoni nomi → “Qurilma qo‘shish” bo‘limidan kodni oling va kiriting."
     },
     "allow": {
       "title": "Ulanishga ruxsat berish",
-      "caption": "{{app}} foydalanishi mumkin bo‘lgan ish maydonlarini tanlang va «Ulanishga ruxsat berish»ni bosing."
+      "caption": "{{app}} foydalanishi mumkin bo‘lgan ish maydonlarini tanlang va “Ulanishga ruxsat berish”ni bosing."
     }
   },
   "claude": {
     "steps": {
       "open": {
         "title": "Maxsus konnektor qo‘shish",
-        "caption": "Claude veb yoki ish stolidagi versiyasida «Moslashtirish» → «Konnektorlar» bo‘limini oching, so‘ng «+ Qo‘shish» → «Maxsus konnektor qo‘shish»ni tanlang."
+        "caption": "Claude’ning veb yoki kompyuterdagi ilovasida Customize → Connectors bo‘limini oching, so‘ng + Add → Add custom connector bandini tanlang."
       },
       "address": {
         "title": "Nom va manzil",
-        "caption": "Nom kiriting, manzilni MCP server URL maydoniga joylashtiring va «Davom etish»ni bosing."
+        "caption": "Nom kiriting, manzilni “MCP server URL” maydoniga qo‘ying va “Continue” tugmasini bosing."
       },
       "auth": {
         "title": "Kirish usuli",
-        "caption": "«Autentifikatsiya» bo‘limida «Hozir kirish»ni qoldiring; «OAuth klienti» bo‘limida «Avtomatik ro‘yxatga olish»ni tanlang. «Qo‘shish»ni bosing."
+        "caption": "“Authentication” bo‘limida “Sign in now” tanlovini qoldiring; “OAuth client” bo‘limida “Register automatically” bandini tanlang. “Add” tugmasini bosing."
       },
       "connect": {
         "title": "Ulash",
-        "caption": "Endi Leafen ro‘yxatda. Uning yonidagi «Ulash»ni bosing."
+        "caption": "Endi Leafen ro‘yxatda. Uning yonidagi “Connect” tugmasini bosing."
       },
       "done": {
         "title": "Ulangan",
-        "caption": "Endi Claude suhbatlaringizda Leafendan foydalana oladi."
+        "caption": "Endi Claude suhbatlaringizda Leafen’dan foydalana oladi."
       }
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Yangi",
-      "search": "Qidirish",
-      "projects": "Loyihalar",
-      "artifacts": "Artefaktlar",
-      "customize": "Moslashtirish",
-      "skills": "Ko‘nikmalar",
-      "connectors": "Konnektorlar",
-      "plugins": "Plaginlar",
-      "yours": "Sizniki",
-      "discover": "Kashf qilish",
-      "add": "Qo‘shish",
-      "addCustom": "Maxsus konnektor qo‘shish",
-      "connector": "Konnektor",
-      "type": "Turi",
-      "status": "Holat",
-      "web": "Veb",
-      "connect": "Ulash",
-      "intro": "Claude’ni ma’lumotlaringiz va vositalaringizga ulang.",
-      "name": "Nom",
-      "nameHint": "Konnektorlar ro‘yxatida ko‘rsatiladi.",
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
       "url": "MCP server URL",
-      "urlHint": "Server MCP so‘rovlarini qabul qiladigan HTTPS manzil, masalan, https://mcp.example.com/mcp.",
-      "cancel": "Bekor qilish",
-      "continue": "Davom etish",
-      "authentication": "Autentifikatsiya",
-      "signInNow": "Hozir kirish",
-      "signInWhenNeeded": "Kerak bo‘lganda kirish",
-      "noSignIn": "Kirishsiz",
-      "oauthClient": "OAuth klienti",
-      "publishedIdentity": "Claude’ning e’lon qilingan identifikatoridan foydalanish",
-      "recommended": "Tavsiya etiladi",
-      "registerAutomatically": "Avtomatik ro‘yxatga olish",
-      "ownClient": "O‘z OAuth klientingizdan foydalanish",
-      "connected": "{{name}} bilan ulandi."
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
         "title": "Maxsus MCP server qo‘shish",
-        "caption": "ChatGPT veb-versiyasida Plaginlarni oching, + tugmasini bosing va Maxsus MCP server qo‘shishni tanlang. Bu sizning tarif rejangiz va ish maydoningiz ruxsat berganida ko‘rinadi."
+        "caption": "ChatGPT’ning veb-versiyasida Plugins bo‘limini oching, + tugmasini bosing va “Add custom MCP server” bandini tanlang. U tarif rejangiz va ish maydoningiz ruxsat bergandagina ko‘rinadi."
       },
       "address": {
         "title": "Nom va manzil",
-        "caption": "Nom kiriting, manzilni “Ulanish” bo‘limidagi maydonga joylashtiring, OAuth’ni tanlang, “Tushundim va davom etishni xohlayman” bandini belgilang, so‘ng “Plagin sifatida yaratish” tugmasini bosing."
+        "caption": "Nom kiriting, manzilni “Connection” bo‘limiga qo‘ying, OAuth’ni tanlang, “I understand and want to continue” katakchasini belgilang, so‘ng “Create as a plugin” tugmasini bosing."
       },
       "done": {
         "title": "Chatda foydalanish",
@@ -99,21 +99,21 @@
     },
     "mock": {
       "address": "chatgpt.com/plugins",
-      "newChat": "Yangi chat",
-      "images": "Rasmlar",
-      "plugins": "Plaginlar",
-      "settings": "Sozlamalar",
-      "searchPlugins": "Plagin qidirish",
-      "addServer": "Maxsus MCP server qo‘shish",
-      "name": "Nom",
-      "connection": "Ulanish",
+      "newChat": "New chat",
+      "images": "Images",
+      "plugins": "Plugins",
+      "settings": "Settings",
+      "searchPlugins": "Search plugins",
+      "addServer": "Add custom MCP server",
+      "name": "Name",
+      "connection": "Connection",
       "url": "MCP server URL",
-      "authentication": "Autentifikatsiya",
+      "authentication": "Authentication",
       "oauth": "OAuth",
-      "understand": "Tushundim va davom etishni xohlayman",
-      "create": "Plagin sifatida yaratish"
+      "understand": "I understand and want to continue",
+      "create": "Create as a plugin"
     }
   },
-  "shows": "{{app}}ga Leafenni qo‘shish",
+  "shows": "Leafen’ni {{app}} ilovasiga qo‘shish",
   "claudePort": "Claude konnektori {{port}}-portdagi bu manzilga ulana olmaydi. Uni Claude’ga qo‘shish qadamlari 443-portdagi manzilda ko‘rsatiladi."
 }

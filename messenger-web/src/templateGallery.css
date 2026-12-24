@@ -1,18 +1,17 @@
-/* The template galleries (TemplateGallery.tsx), as Slack's measured at a
-   1440px window: the lists' 1280 × 534 — the names 200 wide on the left, a
-   sheet of the template's columns over the theme's color, a band along its
-   foot —, the canvases' 1246 × 534 — a search and the names 260 wide on a
-   darker ground, the canvas read on a card over the theme's own tint and
-   "템플릿 사용" in a foot of its own. */
+/* The template galleries (TemplateGallery.tsx): the lists' 28 in from the window's sides, at most
+   1280 wide, 534 high — the names 200 wide on the left, a sheet of the template's columns over the
+   theme's color, a band along its foot —, the canvases' 90% of that, at most 1280 too (1246 at a
+   1440px window) — a search and the names 260 wide on a darker ground, the canvas read on a card
+   over the theme's own tint and "템플릿 사용" in a foot of its own. */
 .m-modal.m-gallery {
   display: flex;
-  width: min(1280px, calc(100vw - 160px));
+  width: min(1280px, calc(100vw - 56px));
   height: min(534px, calc(100vh - 96px));
   padding: 0;
   overflow: hidden;
 }
 .m-modal.m-canvas-gallery {
-  width: min(1246px, calc(100vw - 194px));
+  width: min(1280px, calc((100vw - 56px) * 0.9));
 }
 .m-gallery-side {
   display: flex;
@@ -46,9 +45,7 @@
   text-align: start;
 }
 .m-gallery-picks > button > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .m-gallery-picks > button:hover {
   background: var(--m-hover);
@@ -149,7 +146,7 @@
 }
 .m-gallery .m-green {
   flex: none;
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px 1px;
   border-radius: 8px;
   font-size: 15px;
@@ -157,7 +154,7 @@
 /* The canvases': a search over the names, on the darker ground. */
 .m-canvas-gallery .m-gallery-side {
   width: 260px;
-  padding: 12px 0 0 12px;
+  padding-block: 12px 0; padding-inline: 12px 0;
   background: var(--m-sidebar);
 }
 .m-gallery-find {
@@ -165,7 +162,7 @@
   align-items: center;
   gap: 8px;
   height: 36px;
-  margin: 0 16px 24px 4px;
+  margin-block: 0 24px; margin-inline: 4px 16px;
   padding: 0 8px;
   border-radius: 8px;
   background: var(--m-view);
@@ -191,14 +188,14 @@
 }
 .m-canvas-gallery .m-gallery-picks > button {
   width: calc(100% - 16px);
-  padding: 6px 8px 6px 36px;
+  padding-block: 6px; padding-inline: 36px 8px;
   border-radius: 6px;
 }
 .m-canvas-gallery .m-gallery-picks > button[aria-selected="true"] {
   background: var(--m-sidebar-selected);
 }
 .m-gallery-none {
-  margin: 0 16px 0 4px;
+  margin-block: 0; margin-inline: 4px 16px;
   color: var(--m-text-dim);
   font-size: 13px;
 }
@@ -220,7 +217,12 @@
   font-size: 13px;
 }
 .m-gallery-canvas-head strong {
-  font: 700 15px var(--m-font);
+  font: 900 15px var(--m-font);
+}
+/* Who last edited it and when, or that it is ours. */
+.m-gallery-canvas-head span {
+  color: var(--m-icon);
+  line-height: 16.25px;
 }
 .m-gallery-canvas-body {
   flex: 1;
@@ -231,6 +233,7 @@
 }
 .m-gallery-foot {
   justify-content: flex-end;
+  gap: 8px;
   height: 69px;
   padding: 16px;
   border-block-start: 1px solid var(--m-line);
@@ -239,4 +242,41 @@
 }
 .m-canvas-read {
   padding-block-start: 48px;
+}
+/* A template shown alone (pressed in the Files tab's row) has no list beside it. */
+.m-gallery-side[hidden] {
+  display: none;
+}
+/* "편집" beside "템플릿 사용", as large. */
+.m-gallery-foot > .m-plain {
+  min-width: 80px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-color: var(--m-divider);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+/* Ours shown alone: the canvas centered on its sheet, its name and whose it
+   is in a band along the foot. */
+.m-gallery-alone .m-gallery-canvas-body {
+  padding-inline: max(92px, calc((100% - 645px) / 2));
+}
+.m-gallery-canvas-banner {
+  height: 118.5px;
+  padding-block: 33px 32px;
+  background: var(--m-raised);
+}
+.m-gallery-canvas-banner > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.m-gallery-canvas-banner > div > h2 {
+  margin: 0;
+}
+.m-gallery-canvas-banner .m-gallery-by {
+  margin-block-start: 6px;
+  color: var(--m-icon);
 }

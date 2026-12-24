@@ -12,13 +12,13 @@ import (
 	"leafen.org/leafen/internal/messenger/store"
 )
 
-// What another organization sees of someone here (관리 › 설정 › Slack
-// Connect 멤버 프로필): their name and photo by default, or the standard work
-// details too — title, status, local time, pronouns and the name's
-// pronunciation —, and whether its people may share their contact. A server
-// opening the profile of someone of another kept here asks their own server
-// (people.profile), which answers only for those in a conversation shared
-// with it or with its people, as far as their workspace lets.
+// What another organization sees of someone here (관리 › 설정, members'
+// profiles): their name and photo by default, or the standard work details too
+// — title, status, local time, pronouns and the name's pronunciation —, and
+// whether its people may share their contact. A server opening the profile of
+// someone of another kept here asks their own server (people.profile), which
+// answers only for those in a conversation shared with it or with its people,
+// as far as their workspace lets.
 
 // profileFresh is how long a profile asked of another server is taken as
 // it is.

@@ -1,5 +1,6 @@
 // The offline worker of a new build (public/sw.js) and when it is in charge
 // of the pages it serves.
+import { within } from "../../../shared-web/src/withinTime";
 
 const TAKE_OVER_MESSAGE = "leafen:take-over";
 
@@ -27,12 +28,13 @@ export function hurryWaitingWorker(registration: ServiceWorkerRegistration) {
  * that wake the one in charge kept it from its quiet moment. A browser runs a
  * registration's jobs one at a time, and the look waits behind an install
  * that doesn't end: unbounded, the reload waiting on it never came. A page
- * without a worker loads from the server, whose build is the newest.
+ * without a worker, or whose browser doesn't say, loads from the server, whose
+ * build is the newest.
  */
 export async function newestWorkerInCharge(ask: boolean, askMs: number): Promise<boolean> {
   const workers = typeof navigator === "undefined" ? undefined : navigator.serviceWorker;
   if (!workers?.controller) return true;
-  const registration = await workers.getRegistration().catch(() => undefined);
+  const registration = await within(workers.getRegistration(), askMs, "The browser didn't say its worker.").catch(() => undefined);
   if (!registration) return true;
   if (ask) {
     let timer = 0;

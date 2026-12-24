@@ -1,11 +1,11 @@
-// Importing from another drive, as the original's New › Import ▸: the
-// person exports their files from the other drive as ZIPs — Google
-// Takeout, Dropbox's or OneDrive's download — and gives them here; the drive
-// unpacks them into a folder of its own where they are, keeping folders,
-// names and times. Where an earlier import of the source made a folder, it
-// goes on there, bringing only what changed, or into a new one — another
-// account's files go in a folder of their own. The dialog only starts it:
-// the panel at the page's foot (shell/Imports.tsx) follows it.
+// Importing from another drive, from New › Import ▸: the person exports their
+// files from the other drive as ZIPs — Google Takeout, Dropbox's or OneDrive's
+// download — and gives them here; the drive unpacks them into a folder of its
+// own where they are, keeping folders, names and times. Where an earlier import
+// of the source made a folder, it goes on there, bringing only what changed, or
+// into a new one — another account's files go in a folder of their own. The
+// dialog only starts it: the panel at the page's foot (shell/Imports.tsx)
+// follows it.
 import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useEffect, useState } from "react";
 import { api } from "../api";

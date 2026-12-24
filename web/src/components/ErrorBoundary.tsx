@@ -8,6 +8,7 @@ import { reloadWhenAtRest } from "@/lib/reloadAtRest";
 import { buildAssetGone, failedBuildAsset } from "@/lib/staleBuild";
 import { loadScreenCodeAgain } from "@/lib/appFileAgain";
 import { fetchFailedAppFilesAgain } from "@/lib/failedAppFiles";
+import { windowHeight } from "@/lib/windowHeight";
 import englishLabels from "@/locales/en/errorBoundary.json";
 
 // The boundary also shows when the catalogs could not load; it then reads
@@ -259,6 +260,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         style={{
           margin: "24px auto",
           maxWidth: 480,
+          // In place of the whole app nothing around it scrolls.
+          maxHeight: `calc(${windowHeight(100)} - 48px)`,
+          overflowY: "auto",
           padding: "16px 20px",
           borderRadius: 8,
           border: "1px solid var(--border-default)",

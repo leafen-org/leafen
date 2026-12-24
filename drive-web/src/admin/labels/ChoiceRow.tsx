@@ -10,6 +10,7 @@ import { RowTools } from "./FieldCard";
 import { badgeColors, colorName } from "./labelAdminApi";
 import { SavedText } from "./SavedText";
 import type { Draft } from "./useDraft";
+import { labelled } from "../../i18n/joined";
 
 export function ChoiceRow({ draft, field, choice, at, count, badge }: { draft: Draft; field: Field; choice: Choice; at: number; count: number; badge: boolean }) {
   const [open, setOpen] = useState(false);
@@ -88,7 +89,7 @@ function BadgeColor({ choice, onPick }: { choice: Choice; onPick: (color?: Color
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
       onKeyDown={(event) => event.key === "Escape" && open && (event.stopPropagation(), setOpen(false))}
     >
-      <button className="label-color-box" aria-haspopup="true" aria-expanded={open} aria-label={`${t("admin.labels.badge")}: ${words(current)}`} onClick={() => setOpen(!open)}>
+      <button className="label-color-box" aria-haspopup="true" aria-expanded={open} aria-label={labelled(t("admin.labels.badge"), words(current))} onClick={() => setOpen(!open)}>
         <span className="label-color-name" aria-hidden>
           {t("admin.labels.badge")}
         </span>

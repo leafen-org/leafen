@@ -48,7 +48,7 @@ export function copyRowPageAsStep(row: Omit<RowPage, "place">, copying: Promise<
 export function rowLockAsStep(row: { id: string; workspaceId: string }, session: Session | null, change: (locked: boolean, again: boolean) => Promise<boolean>) {
   return (locked: boolean) => {
     const note = turningStep(row, session?.user.id ?? ""), saving = change(locked, false);
-    note(saving, (forward) => change(forward ? locked : !locked, true), undefined, true);
+    note(saving, (forward) => change(forward ? locked : !locked, true), undefined, { atPress: true });
     return saving;
   };
 }

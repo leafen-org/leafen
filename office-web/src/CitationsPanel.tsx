@@ -1,12 +1,11 @@
-// Tools › Citations, as the original's side sheet: the document's sources
-// in a citation style, each cited where the caret is, edited or deleted, and
-// the works cited put in; a source added or edited by hand, its fields as
-// the original asks them for its type and how it was reached. One who only
-// reads the document sees its sources and their style, as the original's
-// viewer, and changes none of them (`reading`). The sources
-// are the word processor's, kept in the document as Word keeps them; a type
-// Word has no name for is kept as Word's Misc. The original's search for a
-// source (an ISBN, a web address) is a search of Google's and isn't here.
+// Tools › Citations, a side sheet: the document's sources in a citation style,
+// each cited where the caret is, edited or deleted, and the works cited put in;
+// a source added or edited by hand, its fields as they are asked for its type
+// and how it was reached. One who only reads the document sees its sources and
+// their style, and changes none of them (`reading`). The sources are the word
+// processor's, kept in the document as Word keeps them; a type Word has no name
+// for is kept as Word's Misc. No search finds a source by an ISBN or a web
+// address: it would ask a service outside.
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeftIcon, CloseIcon, MoreVerticalIcon, PlusIcon, QuoteIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";
@@ -22,14 +21,14 @@ type Person = { role: "author" | "editor"; first: string; middle: string; last: 
 const styles: { style: string; label: MessageKey }[] = [
   { style: "MLA", label: "cite.mla" }, { style: "APA", label: "cite.apa" }, { style: "Chicago", label: "cite.chicago" },
 ];
-/** The original's types, by the name Word keeps each under. */
+/** The types, by the name Word keeps each under. */
 const kinds: { kind: string; label: MessageKey }[] = [
   { kind: "Book", label: "cite.book" }, { kind: "BookSection", label: "cite.bookSection" }, { kind: "InternetSite", label: "cite.website" },
   { kind: "JournalArticle", label: "cite.journal" }, { kind: "ArticleInAPeriodical", label: "cite.newspaper" }, { kind: "Film", label: "cite.film" },
   { kind: "Misc", label: "cite.other" },
 ];
 const ways: { way: string; label: MessageKey }[] = [{ way: "print", label: "cite.print" }, { way: "web", label: "cite.web" }, { way: "database", label: "cite.database" }];
-/** What the original asks for of each type, as far as the word processor keeps it. */
+/** What is asked for of each type, as far as the word processor keeps it. */
 const asked: Record<string, [Field, MessageKey][]> = {
   Book: [["title", "cite.title"], ["publisher", "cite.publisher"], ["year", "cite.year"], ["city", "cite.city"], ["edition", "cite.edition"], ["volume", "cite.volume"]],
   BookSection: [["title", "cite.sectionTitle"], ["journal", "cite.bookTitle"], ["publisher", "cite.publisher"], ["year", "cite.year"], ["pages", "cite.pages"],

@@ -2,119 +2,119 @@
   "defs": {
     "paragraph": {
       "label": "טקסט",
-      "description": "פשוט להתחיל להקליד טקסט רגיל",
-      "placeholder": "אפשר ללחוץ / כדי להוסיף בלוקים"
+      "description": "כתיבת פסקה רגילה של טקסט",
+      "placeholder": "הקישו / כדי להוסיף בלוקים"
     },
     "child_page": {
       "label": "דף",
-      "description": "הטמעת דף משנה בתוך הדף הזה"
+      "description": "יצירת דף חדש בתוך הדף הזה"
     },
     "link_to_page": {
       "label": "קישור לדף",
-      "description": "קישור לדף קיים"
+      "description": "קישור לדף שכבר יש לכם"
     },
     "heading_1": {
       "label": "כותרת 1",
-      "description": "כותרת קטע גדולה",
+      "description": "לחלקים הראשיים של הדף",
       "placeholder": "כותרת 1"
     },
     "toggle_heading_1": {
-      "label": "כותרת נפתחת 1",
-      "description": "הסתרת תוכן בתוך כותרת גדולה",
+      "label": "כותרת מתקפלת 1",
+      "description": "כותרת ברמה 1 שמקפלת את מה שמתחתיה",
       "placeholder": "כותרת 1"
     },
     "heading_2": {
       "label": "כותרת 2",
-      "description": "כותרת קטע בינונית",
+      "description": "לקטעים בתוך חלק",
       "placeholder": "כותרת 2"
     },
     "toggle_heading_2": {
-      "label": "כותרת נפתחת 2",
-      "description": "הסתרת תוכן בתוך כותרת בינונית",
+      "label": "כותרת מתקפלת 2",
+      "description": "כותרת ברמה 2 שמקפלת את מה שמתחתיה",
       "placeholder": "כותרת 2"
     },
     "heading_3": {
       "label": "כותרת 3",
-      "description": "כותרת קטע קטנה",
+      "description": "לנושאים בתוך קטע",
       "placeholder": "כותרת 3"
     },
     "toggle_heading_3": {
-      "label": "כותרת נפתחת 3",
-      "description": "הסתרת תוכן בתוך כותרת קטנה",
+      "label": "כותרת מתקפלת 3",
+      "description": "כותרת ברמה 3 שמקפלת את מה שמתחתיה",
       "placeholder": "כותרת 3"
     },
     "heading_4": {
       "label": "כותרת 4",
-      "description": "כותרת קטע קטנה יותר",
+      "description": "לנקודות בתוך נושא",
       "placeholder": "כותרת 4"
     },
     "toggle_heading_4": {
-      "label": "כותרת נפתחת 4",
-      "description": "הסתרת תוכן בתוך כותרת קטנה יותר",
+      "label": "כותרת מתקפלת 4",
+      "description": "כותרת ברמה 4 שמקפלת את מה שמתחתיה",
       "placeholder": "כותרת 4"
     },
     "to_do": {
-      "label": "רשימת משימות לביצוע",
-      "description": "מעקב אחר משימות עם רשימת משימות לביצוע",
-      "placeholder": "משימה לביצוע"
+      "label": "רשימת משימות",
+      "description": "פריטים שאפשר לסמן כבוצעו",
+      "placeholder": "משימה"
     },
     "bulleted_list_item": {
-      "label": "רשימת תבליטים",
-      "description": "יצירת רשימת תבליטים פשוטה",
+      "label": "רשימה עם תבליטים",
+      "description": "רשימת פריטים ללא סדר מסוים",
       "placeholder": "רשימה"
     },
     "numbered_list_item": {
       "label": "רשימה ממוספרת",
-      "description": "יצירת רשימה ממוספרת",
+      "description": "רשימה שממוספרת אוטומטית",
       "placeholder": "רשימה"
     },
     "toggle": {
-      "label": "רשימה נפתחת",
-      "description": "רשימות נפתחות יכולות להסתיר ולהציג תוכן",
-      "placeholder": "בלוק רשימה נפתחת"
+      "label": "רשימה מתקפלת",
+      "description": "קיפול פרטים עד שיידרשו",
+      "placeholder": "מתקפל"
     },
     "quote": {
       "label": "ציטוט",
-      "description": "תיעוד ציטוט",
+      "description": "הצגת דבריו של מישהו בנפרד",
       "placeholder": "ציטוט ריק"
     },
     "callout": {
-      "label": "הדגשה",
-      "description": "לגרום לטקסט לבלוט",
-      "placeholder": "יש להקליד משהו..."
+      "label": "תיבת הדגשה",
+      "description": "הצבת הערה בתיבה צבעונית",
+      "placeholder": "הקלידו משהו…"
     },
     "divider": {
-      "label": "קו מפריד",
-      "description": "חלוקה חזותית של בלוקים"
+      "label": "מפריד",
+      "description": "ציור קו בין בלוקים"
     },
     "code": {
       "label": "קוד",
-      "description": "תיעוד קטע קוד"
+      "description": "הצגת קוד עם הדגשת תחביר"
     },
     "equation": {
       "label": "בלוק משוואה",
-      "description": "הצגת משוואה מתמטית בודדת"
+      "description": "עימוד נוסחה מתמטית בשורה נפרדת"
     },
     "table_of_contents": {
-      "label": "תוכן עניינים",
-      "description": "הצגת תוכן עניינים של הדף שלכם"
+      "label": "תוכן העניינים",
+      "description": "רשימת כותרות הדף כקישורים"
     },
     "synced_block": {
       "label": "בלוק מסונכרן",
-      "description": "סנכרון תוכן בין דפים"
+      "description": "הצגת אותו תוכן בכמה מקומות"
     },
     "button": {
       "label": "לחצן",
-      "description": "הפעלת אוטומציות מותאמות אישית בלחיצה"
+      "description": "הרצת כמה שלבים בלחיצה אחת"
     },
     "tab": {
       "label": "כרטיסיות",
-      "description": "ארגון תוכן בכרטיסיות",
+      "description": "פיצול תוכן לכרטיסיות",
       "placeholder": "כרטיסיות"
     },
     "breadcrumb": {
-      "label": "פירור לחם",
-      "description": "הצגת המיקום הנוכחי של הדף"
+      "label": "נתיב ניווט",
+      "description": "הצגת הדפים שדף זה נמצא תחתם"
     },
     "action_copy_link": {
       "label": "העתקת הקישור לבלוק",
@@ -125,11 +125,11 @@
       "description": ""
     },
     "action_move_to": {
-      "label": "העברה אל",
+      "label": "העברה",
       "description": ""
     },
     "action_present": {
-      "label": "להציג מכאן",
+      "label": "הצגה מכאן",
       "description": ""
     },
     "action_delete": {
@@ -137,100 +137,100 @@
     },
     "simple_table": {
       "label": "טבלה",
-      "description": "הוספת תוכן פשוט בטבלה לדף שלכם"
+      "description": "שורות ועמודות של טקסט, ללא מאגר נתונים"
     },
     "column_list_2": {
       "label": "2 עמודות",
-      "description": "יצירת 2 עמודות של בלוקים"
+      "description": "פריסת בלוקים ב-2 עמודות"
     },
     "column_list_3": {
       "label": "3 עמודות",
-      "description": "יצירת 3 עמודות של בלוקים"
+      "description": "פריסת בלוקים ב-3 עמודות"
     },
     "column_list_4": {
       "label": "4 עמודות",
-      "description": "יצירת 4 עמודות של בלוקים"
+      "description": "פריסת בלוקים ב-4 עמודות"
     },
     "column_list_5": {
       "label": "5 עמודות",
-      "description": "יצירת 5 עמודות של בלוקים"
+      "description": "פריסת בלוקים ב-5 עמודות"
     },
     "code_mermaid": {
-      "label": "קוד – Mermaid",
-      "description": "יצירת תרשים באמצעות כתיבת קוד"
+      "label": "קוד - Mermaid",
+      "description": "ציור תרשים מקוד Mermaid"
     },
     "image": {
       "label": "תמונה",
-      "description": "העלאה או הטמעה באמצעות קישור"
+      "description": "הוספת תמונה מהמכשיר שלכם או מקישור"
     },
     "video": {
       "label": "סרטון",
-      "description": "הטמעה מ-YouTube, ‏Vimeo..."
+      "description": "ניגון סרטון שהועלה או קישור ל-YouTube"
     },
     "audio": {
       "label": "אודיו",
-      "description": "הטמעה מ-SoundCloud, ‏Spotify..."
+      "description": "השמעת קובץ שמע שהועלה או קישור ל-Spotify"
     },
     "bookmark": {
       "label": "סימניית אינטרנט",
-      "description": "שמירת קישור כסימניה חזותית"
+      "description": "הצגת קישור ככרטיס עם תצוגה מקדימה"
     },
     "embed": {
       "label": "הטמעה",
-      "description": "לקובצי PDF, ‏Google Maps ועוד"
+      "description": "הצגת תוכן של אתר אחר בדף"
     },
     "embed_html": {
       "label": "HTML",
-      "description": "העלאה או קישור של קובץ HTML"
+      "description": "הצגת קובץ HTML שאתם מעלים או מקשרים אליו"
     },
     "embed_google_drive": {
-      "label": "Google Drive",
-      "description": "הטמעת Google Doc, Google Sheet..."
+      "label": "תוכן Google Drive",
+      "description": "הצגת קובץ מ-Google Drive"
     },
     "embed_google_maps": {
-      "label": "Google Maps",
-      "description": "הטמעת מפת Google"
+      "label": "מפת Google Maps",
+      "description": "הצגת מקום ב-Google Maps"
     },
     "embed_figma": {
       "label": "Figma",
-      "description": "הטמעת קובץ Figma"
+      "description": "הצגת עיצוב Figma"
     },
     "embed_miro": {
       "label": "Miro",
-      "description": "הטמעת לוח Miro"
+      "description": "הצגת לוח Miro בדף"
     },
     "embed_excalidraw": {
       "label": "Excalidraw",
-      "description": "הטמעת לוח Excalidraw"
+      "description": "הצגת ציור Excalidraw"
     },
     "embed_loom": {
       "label": "Loom",
-      "description": "הטמעת הקלטת Loom"
+      "description": "הפעלת סרטון Loom"
     },
     "embed_typeform": {
       "label": "Typeform",
-      "description": "הטמעת Typeform"
+      "description": "מאפשר לאנשים למלא טופס Typeform כאן"
     },
     "embed_codepen": {
       "label": "CodePen",
-      "description": "הטמעת CodePen"
+      "description": "הרצת CodePen בדף"
     },
     "embed_replit": {
       "label": "Replit",
-      "description": "הטמעת REPL"
+      "description": "הצגת פרויקט Replit"
     },
     "file": {
       "label": "קובץ",
       "insertLabel": "קובץ",
-      "description": "העלאה או הטמעה באמצעות קישור"
+      "description": "צירוף קובץ מהמכשיר שלכם או מקישור"
     },
     "child_database": {
-      "label": "מאגר ידע – דף מלא",
-      "description": "הוספת מאגר ידע חדש כדף משנה"
+      "label": "מאגר נתונים בדף מלא",
+      "description": "יצירת מאגר נתונים בדף נפרד"
     },
     "inline_database": {
-      "label": "מאגר ידע – מוטמע",
-      "description": "הוספת מאגר ידע חדש ישירות בתוך הדף הזה"
+      "label": "מאגר נתונים מוטמע",
+      "description": "הוספת מאגר נתונים חדש ישירות בתוך הדף הזה"
     },
     "inline_database_table": {
       "label": "תצוגת טבלה",
@@ -238,59 +238,59 @@
     },
     "inline_database_board": {
       "label": "תצוגת לוח",
-      "description": "יצירת תצוגת מאגר ידע מסוג לוח קנבן"
+      "description": "צפייה בדפים ככרטיסים שאפשר להעביר בין עמודות"
     },
     "inline_database_list": {
       "label": "תצוגת רשימה",
-      "description": "יצירת תצוגת מאגר ידע מסוג רשימה"
+      "description": "צפייה בדפים כרשימה פשוטה"
     },
     "inline_database_timeline": {
       "label": "תצוגת ציר זמן",
-      "description": "יצירת תצוגת מאגר ידע מסוג ציר זמן"
+      "description": "צפייה בדפים כפסים מתאריך התחלה לתאריך סיום"
     },
     "inline_database_calendar": {
       "label": "תצוגת לוח שנה",
-      "description": "יצירת תצוגת מאגר ידע מסוג לוח שנה"
+      "description": "צפייה בדפים לפי תאריך בלוח שנה"
     },
     "inline_database_gallery": {
       "label": "תצוגת גלריה",
-      "description": "יצירת תצוגת מאגר ידע מסוג גלריה"
+      "description": "עיון בדפים ככרטיסים עם תמונות"
     },
     "inline_database_feed": {
       "label": "תצוגת פיד",
-      "description": "יצירת תצוגת מאגר ידע מסוג פיד"
+      "description": "קריאת דפים בזה אחר זה"
     },
     "inline_database_dashboard": {
       "label": "תצוגת לוח בקרה",
-      "description": "יצירת תצוגת מאגר ידע מסוג לוח בקרה"
+      "description": "ריכוז כמה תרשימים ותצוגות במסך אחד"
     },
     "inline_database_map": {
       "label": "תצוגת מפה",
-      "description": "יצירת תצוגת מאגר ידע מסוג מפה"
+      "description": "צפייה בדפים במפה, לפי מקום"
     },
     "chart_bar": {
       "label": "תרשים עמודות אנכי",
-      "description": "הצגת ערכי מאגר הידע כעמודות אנכיות"
+      "description": "הצגת ערכי מאגר הנתונים כעמודות אנכיות"
     },
     "chart_horizontal_bar": {
       "label": "תרשים עמודות אופקי",
-      "description": "הצגת ערכי מאגר הידע כעמודות אופקיות"
+      "description": "הצגת ערכי מאגר הנתונים כעמודות אופקיות"
     },
     "chart_line": {
       "label": "תרשים קו",
-      "description": "יצירת תרשים קו ממאגר ידע"
+      "description": "הצגת ערכי מאגר נתונים כקו"
     },
     "chart_donut": {
       "label": "תרשים טבעת",
-      "description": "יצירת תרשים טבעת ממאגר ידע"
+      "description": "הצגת התפלגות סכום כטבעת"
     },
     "chart_number": {
       "label": "תרשים מספרים",
-      "description": "יצירת תרשים מספרים ממאגר ידע"
+      "description": "הצגת ספירה, סכום או ממוצע כמספר אחד"
     },
     "inline_database_form": {
       "label": "טופס",
-      "description": "יצירת טופס מאפס"
+      "description": "איסוף תשובות במאגר נתונים"
     },
     "inline_database_linked": {
       "label": "תצוגה מקושרת של מקור נתונים",
@@ -378,11 +378,11 @@
     },
     "pdf": {
       "label": "PDF",
-      "description": "הטמעת PDF"
+      "description": "קריאת PDF ישירות בדף"
     },
     "inline_person": {
       "label": "אזכור אדם",
-      "description": "שליחת איתות למישהו כדי שיקבל התראה"
+      "description": "אזכור מישהו כדי ליידע אותו"
     },
     "inline_page": {
       "label": "אזכור דף או מקור נתונים",
@@ -390,23 +390,23 @@
     },
     "inline_date": {
       "label": "תאריך או תזכורת",
-      "description": "הוספת תאריך או תזכורת בטקסט"
+      "description": "הוספת תאריך, עם תזכורת אם תרצו"
     },
     "inline_emoji": {
       "label": "אמוג'י",
       "description": "איתור אמוג'י והוספתו לטקסט שלכם"
     },
     "inline_equation": {
-      "label": "משוואה מוטמעת",
-      "description": "הוספת סמלים מתמטיים בטקסט"
+      "label": "משוואה בשורה",
+      "description": "עימוד נוסחה מתמטית בתוך משפט"
     },
     "turn_into": {
-      "label": "להפוך אל",
+      "label": "המרה לסוג אחר",
       "description": ""
     },
     "import_csv": {
       "label": "CSV",
-      "description": "העברת נתונים מ-CSV ל-Leafen"
+      "description": "ייבוא נתונים מ-CSV אל Leafen"
     },
     "import_markdown": {
       "label": "טקסט ו-Markdown",
@@ -414,15 +414,15 @@
     },
     "import_word": {
       "label": "Word",
-      "description": "העברת מסמכים מ-Microsoft Word ל-Leafen"
+      "description": "ייבוא מסמכים מ-Microsoft Word אל Leafen"
     },
     "import_zip": {
       "label": "ZIP",
-      "description": "העברת נתונים מכלים אחרים ל-Leafen"
+      "description": "ייבוא נתונים מכלים אחרים אל Leafen"
     },
     "import_pdf": {
       "label": "PDF",
-      "description": "העברת נתונים מ-PDF ל-Leafen"
+      "description": "ייבוא נתונים מ-PDF אל Leafen"
     }
   }
 }

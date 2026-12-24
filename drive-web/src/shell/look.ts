@@ -3,7 +3,7 @@
 // (vite.config.ts servicePage) as this browser last read it.
 import { useLayoutEffect } from "react";
 import { drawDriveLook, followDriveLook, keepDriveLook, keptDriveLook, type Look } from "@leafen/shared-web/driveLook";
-import { framed } from "../views/Framed";
+import { framed } from "../framed";
 
 /**
  * Draws the drive in the look the person chose and keeps it for the next

@@ -101,6 +101,15 @@ func (w *Writer) NoteItemChange(item, user int64, at time.Time, cells map[string
 	return err
 }
 
+// StoodInCell says whether an item's cell once held an ID, by the changes made
+// to it.
+func (store *Store) StoodInCell(ctx context.Context, item int64, column, id string) (bool, error) {
+	var stood bool
+	err := store.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM list_item_changes AS c, json_each(c.cells, '$."'||?2||'"') AS held
+		WHERE c.item = ?1 AND held.value = ?3)`, item, column, id).Scan(&stood)
+	return stood, err
+}
+
 // ItemChanges are the changes made to an item's fields, the newest first,
 // those older than before (a change's number; 0 for the newest), at most
 // limit; and the number of the last one given.
@@ -135,7 +144,7 @@ func (w *Writer) NoteItemUpdated(user, actor int64, list, item string, columns [
 	if err != nil {
 		return err
 	}
-	return w.putActivity(user, Activity{Key: "listupdate:" + item, Kind: ActivityListUpdate, Actor: actor, Detail: string(detail), At: at.UnixMicro()})
+	return w.putActivity(user, Activity{Key: updatedKey + item, Kind: ActivityListUpdate, Actor: actor, Detail: string(detail), At: at.UnixMicro()})
 }
 
 // AddItemTodo makes a person's to-do of a list's item, due when given;

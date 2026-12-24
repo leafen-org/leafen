@@ -23,7 +23,7 @@ settings:
 `
 
 // The organization's other apps hear one installed (by their bot) and
-// deleted (for a person with admin.apps:read), as Slack's org-wide apps.
+// deleted (for a person with admin.apps:read).
 func TestAppInstalledAndDeleted(t *testing.T) {
 	routes, _, _ := listServer(t)
 	const admin = "admin00000000001"

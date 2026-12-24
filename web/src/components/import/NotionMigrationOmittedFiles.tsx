@@ -134,7 +134,7 @@ export function NotionMigrationOmittedFiles({ row = false, ...files }: OmittedFi
   const retry = (className: string) => omitted.run > 0 || busy ? (
     <button type="button" className={className} disabled={busy} data-notion-migration-files-retry onClick={() => void copyAgain()}>
       {/* Copying waits out a short wait Notion asks for, so it says it goes on. */}
-      {t(busy ? "handoff.copying" : "migration.retryFiles")}
+      {t(busy ? "migration.retryingFiles" : "migration.retryFiles")}
     </button>
   ) : null;
   if (row) {

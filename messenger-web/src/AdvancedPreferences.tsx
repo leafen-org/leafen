@@ -1,14 +1,15 @@
-// 환경설정 › 고급, as Slack's: typing (smart quotes and symbols, Enter in a
-// code block, what Enter does), searching (⌘F and ⌘K) and asking before ⌘Z
-// unsends a message just sent.
+// 환경설정 › 고급: typing (smart quotes and symbols, Enter in a code block,
+// what Enter does), searching (⌘F and ⌘G, ⌘K) and asking before ⌘Z unsends a
+// message just sent.
 import { useState } from "react";
 
+import { AT, ChannelWordsOf } from "./channelMark";
 import type { ConversationObject } from "./conversationsWire.generated";
 import { setListed, setMyPref, useMyPref } from "./myPrefs";
 import { PrefTick } from "./prefParts";
 import { channelsByName } from "./nameOrder";
 import { setUnsendAsks, unsendAsks } from "./Unsend";
-import type { Words } from "./words";
+import type { Word, Words } from "./words";
 import { ReadFailed } from "./FailedLine";
 import { useEvery } from "./useEvery";
 
@@ -20,7 +21,7 @@ export function AdvancedPreferences({ t }: { t: Words }) {
   return (
     <section>
       <h3>{t("prefTyping2")}</h3>
-      <PrefTick name="smart_quotes" byDefault words={t("prefSmartQuotes")} hint={t("prefSmartQuotesHint")} />
+      <PrefTick name="smart_quotes" byDefault words={t("prefSmartQuotes")} hint={<SmartQuotes t={t} />} />
       <PrefTick name="code_enter_newline" byDefault={false} words={t("prefCodeEnter")} hint={t("prefCodeEnterHint")} />
       <PrefTick name="format_markup" byDefault={false} words={t("prefMarkup")} hint={t("prefMarkupHint")} />
       <PrefTick name="simple_links" byDefault words={t("prefSimpleLinks")} hint={t("prefSimpleLinksHint")} />
@@ -52,6 +53,24 @@ export function AdvancedPreferences({ t }: { t: Words }) {
   );
 }
 
+// What smart quotes and symbols turn into what, a line each, the characters
+// typed and drawn set apart.
+const SMART: [Word, string[]][] = [
+  ["prefSmartQuotes1", ['" "', "“ ”"]],
+  ["prefSmartQuotes2", ["--", "—"]],
+  ["prefSmartQuotes3", ["...", "…"]],
+  ["prefSmartQuotes4", ["-", ">", "<", "-", "→", "←"]],
+];
+
+function SmartQuotes({ t }: { t: Words }) {
+  return SMART.map(([word, chips], line) => (
+    <span key={word}>
+      {line > 0 && <br />}
+      {t(word).split(/\{(\d)\}/).map((part, at) => (at % 2 ? <code key={at} className="m-pref-chip">{chips[Number(part)]}</code> : part))}
+    </span>
+  ));
+}
+
 /** The channels left out of searches, and the order a search starts in. */
 function SearchOptions({ t }: { t: Words }) {
   const left = useMyPref("search_exclude").split(",").filter(Boolean);
@@ -68,17 +87,19 @@ function SearchOptions({ t }: { t: Words }) {
       <div className="m-setting-chips">
         {left.map((id) => (
           <span key={id} className="m-setting-chip">
-            # {channels.find((one) => one.id === id)?.name ?? id}
+            <ChannelWordsOf id={id} said={`# ${AT}`} name={channels.find((one) => one.id === id)?.name ?? id} />
             <button type="button" className="m-icon-button" aria-label={t("remove")} onClick={() => void setListed("search_exclude", id, false)}>×</button>
           </span>
         ))}
         <input className="m-preferences-input" value={typed} placeholder={t("prefSearchExcludeHint")} onChange={(event) => setTyped(event.target.value)} />
       </div>
       {offered.map((one) => (
-        <button key={one.id} type="button" className="m-settings-row" onClick={() => (void setListed("search_exclude", one.id, true), setTyped(""))}># {one.name}</button>
+        <button key={one.id} type="button" className="m-settings-row" onClick={() => (void setListed("search_exclude", one.id, true), setTyped(""))}>
+          <ChannelWordsOf id={one.id} said={`# ${AT}`} name={one.name} />
+        </button>
       ))}
       <p className="m-field-label">{t("prefSearchSort")}</p>
-      {/* As Slack's two choices; an order picked here before (newest or oldest) is kept until one is chosen. */}
+      {/* Two choices; an order picked here before (newest or oldest) is kept until one is chosen. */}
       <div role="radiogroup" aria-label={t("prefSearchSort")}>
         <label className="m-preferences-choice">
           <input type="radio" name="search_sort" checked={sort === ""} onChange={() => void setMyPref("search_sort", "")} />

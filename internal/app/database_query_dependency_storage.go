@@ -39,22 +39,18 @@ func loadDatabaseQueryRowsByID(
 	return loadDatabaseQueryRowsByIDReach(app, owner, pages, rowIDs, false)
 }
 
-// loadDatabaseQuerySourceRowsByID reads rows of the query's own source as
-// the durable path works them out (loadDatabaseQueryRowsByID), each counting
-// the sub-items its reader sees, as every row the query answers does
-// (databaseQueryReaderChildCountSQL).
+// loadDatabaseQuerySourceRowsByID reads rows of the query's own source
+// again, with their values, as the durable path works them out: each as the
+// query's window read it (databaseQuerySourceHeadersSQL), none in the trash.
 func loadDatabaseQuerySourceRowsByID(
 	app core.App,
 	job storedDatabaseQueryJob,
 	rowIDs []string,
 ) (map[string]storedDatabaseQueryRow, error) {
-	rows, err := loadDatabaseQueryRowsByID(app, job.ContentOwnerID, []string{job.PageID}, rowIDs)
-	if err != nil || len(rows) == 0 {
-		return rows, err
-	}
+	result := make(map[string]storedDatabaseQueryRow, len(rowIDs))
 	ids, err := json.Marshal(rowIDs)
-	if err != nil {
-		return nil, err
+	if err != nil || len(rowIDs) == 0 {
+		return result, err
 	}
 	hidden := []byte("[]")
 	if len(job.hiddenRows) > 0 {
@@ -62,24 +58,23 @@ func loadDatabaseQuerySourceRowsByID(
 			return nil, err
 		}
 	}
-	counts := []struct {
-		ID    string `db:"id"`
-		Count int    `db:"subitem_child_count"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[row]].[[id]], ` + databaseQueryReaderChildCountSQL + ` AS [[subitem_child_count]]
-		FROM {{leafen_database_rows}} AS [[row]]
-		WHERE [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-	`).Bind(dbx.Params{"ids": string(ids), "hiddenRows": string(hidden)}).All(&counts); err != nil {
+	rows := []storedDatabaseQueryRow{}
+	if err := app.DB().NewQuery(databaseQuerySourceHeadersSQL + databaseQueryRowsFromSQL + `
+		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:pageId}
+			AND [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+			AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]")).Bind(dbx.Params{
+		"owner": job.ContentOwnerID, "pageId": job.PageID, "ids": string(ids), "hiddenRows": string(hidden),
+	}).All(&rows); err != nil {
 		return nil, err
 	}
-	for _, count := range counts {
-		if row, ok := rows[count.ID]; ok {
-			row.SubitemChildCount = count.Count
-			rows[count.ID] = row
-		}
+	if err := hydrateDatabaseQueryRows(app, job.ContentOwnerID, job.PageID, rows); err != nil {
+		return nil, err
 	}
-	return rows, nil
+	for _, row := range rows {
+		row.Computed = map[string]databaseComputedValue{}
+		result[row.ID] = row
+	}
+	return result, nil
 }
 
 // loadDatabaseQueryRowsByIDReach is loadDatabaseQueryRowsByID with the rows
@@ -92,46 +87,21 @@ func loadDatabaseQueryRowsByIDReach(
 	rowIDs []string,
 	withTrashed bool,
 ) (map[string]storedDatabaseQueryRow, error) {
-	result := make(map[string]storedDatabaseQueryRow, len(rowIDs))
-	if len(rowIDs) == 0 {
-		return result, nil
+	result, err := loadDatabaseQueryRowHeadersByIDReach(app, owner, pages, rowIDs, withTrashed)
+	if err != nil || len(result) == 0 {
+		return result, err
 	}
-	params := dbx.Params{"owner": owner, "pages": databaseQueryPagesJSON(pages)}
-	placeholders := make([]string, len(rowIDs))
-	for index, rowID := range rowIDs {
-		key := fmt.Sprintf("row%d", index)
-		params[key] = rowID
-		placeholders[index] = "{:" + key + "}"
+	found := make([]string, 0, len(result))
+	for id := range result {
+		found = append(found, id)
 	}
-	notTrashed := "AND " + databaseRowNotTrashedSQL("[[row]].[[id]]")
-	if withTrashed {
-		notTrashed = ""
-	}
-	rows := []storedDatabaseQueryRow{}
-	if err := app.DB().NewQuery(`
-		SELECT [[row]].[[id]], [[row]].[[position]], [[row]].[[subitem_parent_id]], [[row]].[[subitem_child_count]],
-			COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]],
-			COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
-			` + databaseRowKeptCreatedBySQL + ` AS [[created_by]],
-			` + databaseRowKeptLastEditedBySQL + ` AS [[last_edited_by]]
-		FROM {{leafen_database_rows}} AS [[row]]
-		LEFT JOIN {{leafen_database_row_pages}} AS [[page]] ON [[page]].[[row_id]] = [[row]].[[id]]
-		LEFT JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[row]].[[id]]
-		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
-			AND [[row]].[[id]] IN (` + strings.Join(placeholders, ",") + `)
-			` + notTrashed + `
-		ORDER BY [[row]].[[id]]
-	`).Bind(params).All(&rows); err != nil {
-		return nil, err
-	}
-	values, err := loadDatabaseQueryValues(app, owner, pages, databaseQueryRowIDs(rows))
+	values, err := loadDatabaseQueryValues(app, owner, pages, found)
 	if err != nil {
 		return nil, err
 	}
-	for _, row := range rows {
-		row.Values = values[row.ID]
-		row.Computed = map[string]databaseComputedValue{}
-		result[row.ID] = row
+	for id, row := range result {
+		row.Values = values[id]
+		result[id] = row
 	}
 	return result, nil
 }
@@ -165,6 +135,16 @@ func loadDatabaseQueryRowHeadersByID(
 	pages []string,
 	rowIDs []string,
 ) (map[string]storedDatabaseQueryRow, error) {
+	return loadDatabaseQueryRowHeadersByIDReach(app, owner, pages, rowIDs, false)
+}
+
+func loadDatabaseQueryRowHeadersByIDReach(
+	app core.App,
+	owner string,
+	pages []string,
+	rowIDs []string,
+	withTrashed bool,
+) (map[string]storedDatabaseQueryRow, error) {
 	result := make(map[string]storedDatabaseQueryRow, len(rowIDs))
 	if len(rowIDs) == 0 {
 		return result, nil
@@ -176,19 +156,17 @@ func loadDatabaseQueryRowHeadersByID(
 		params[key] = rowID
 		placeholders[index] = "{:" + key + "}"
 	}
+	notTrashed := "AND " + databaseRowNotTrashedSQL("[[row]].[[id]]")
+	if withTrashed {
+		notTrashed = ""
+	}
 	rows := []storedDatabaseQueryRow{}
 	if err := app.DB().NewQuery(`
 		SELECT [[row]].[[id]], [[row]].[[position]], [[row]].[[subitem_parent_id]], [[row]].[[subitem_child_count]],
-			COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]],
-			COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
-			` + databaseRowKeptCreatedBySQL + ` AS [[created_by]],
-			` + databaseRowKeptLastEditedBySQL + ` AS [[last_edited_by]]
-		FROM {{leafen_database_rows}} AS [[row]]
-		LEFT JOIN {{leafen_database_row_pages}} AS [[page]] ON [[page]].[[row_id]] = [[row]].[[id]]
-		LEFT JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[row]].[[id]]
+			` + databaseQueryRowRecordSQL + databaseQueryRowsFromSQL + `
 		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
 			AND [[row]].[[id]] IN (` + strings.Join(placeholders, ",") + `)
-			AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + `
+			` + notTrashed + `
 		ORDER BY [[row]].[[id]]
 	`).Bind(params).All(&rows); err != nil {
 		return nil, err

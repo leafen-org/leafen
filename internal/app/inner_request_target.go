@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -78,11 +79,28 @@ func innerRequestHexDigit(char byte) bool {
 // target (escaped by innerRequestTarget), or an error for a method that
 // isn't an HTTP method's one word.
 func newInnerRequest(ctx context.Context, method, target string, body []byte) (*http.Request, error) {
+	return newInnerRequestReading(ctx, method, target, innerRequestBytes(body))
+}
+
+// innerRequestBody is what a request the server makes to its own router
+// sends: length bytes, read as its route reads them.
+type innerRequestBody struct {
+	io.Reader
+	length int64
+}
+
+func innerRequestBytes(body []byte) innerRequestBody {
+	return innerRequestBody{Reader: bytes.NewReader(body), length: int64(len(body))}
+}
+
+// newInnerRequestReading is newInnerRequest for a body read as it goes.
+func newInnerRequestReading(ctx context.Context, method, target string, body innerRequestBody) (*http.Request, error) {
 	method = strings.ToUpper(strings.TrimSpace(method))
 	if method == "" || strings.IndexFunc(method, func(char rune) bool { return char < 'A' || char > 'Z' }) >= 0 {
 		return nil, errInnerRequestMethod
 	}
-	request := httptest.NewRequestWithContext(ctx, method, innerRequestTarget(target), bytes.NewReader(body))
+	request := httptest.NewRequestWithContext(ctx, method, innerRequestTarget(target), body)
+	request.ContentLength = body.length
 	// It arrives where its outer request did (inner_request_origin.go).
 	arriveInnerRequest(request, innerRequestArrivalOf(ctx))
 	return request, nil

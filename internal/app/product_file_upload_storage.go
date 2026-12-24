@@ -60,6 +60,7 @@ func persistProductFileUploadPart(
 		}
 		return upload, false, errors.Join(errFileUploadPartMismatch, copyErr, closeErr)
 	}
+	writeOutStoredPart(app)
 	if hasExisting {
 		if existing.Size != written || existing.SHA256 != actualDigest {
 			_ = fsys.Delete(storageKey)
@@ -116,8 +117,13 @@ func persistProductFileUploadPart(
 		if err != nil {
 			return err
 		}
-		if current.Status != fileUploadStatusPending || current.NextPart != partNumber ||
-			current.ReceivedBytes+written > current.TotalSize {
+		if current.Status != fileUploadStatusPending {
+			return errFileUploadPartConflict
+		}
+		if err := fileUploadPartTurn(current, partNumber); err != nil {
+			return err
+		}
+		if current.ReceivedBytes+written > current.TotalSize {
 			return errFileUploadPartConflict
 		}
 		if _, err := loadProductFileUploadPart(txApp, upload.UploadID, partNumber); err == nil {
@@ -202,7 +208,7 @@ func publishProductFileUpload(
 			return nil, err
 		}
 		record = newProductFileRecord(
-			collection, current, file, productFileUploadPendingDigest,
+			app, collection, current, file, productFileUploadPendingDigest,
 		)
 		reader.setVerifiedObserver(func(digest string) { record.Set("sha256", digest) })
 		if resuming {

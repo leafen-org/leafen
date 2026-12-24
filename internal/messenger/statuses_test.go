@@ -24,7 +24,7 @@ func TestStatuses(t *testing.T) {
 		return ok(t, call(t, routes, member, "dnd.info", nil), "dnd.info")["snooze_enabled"]
 	}
 	presets := ok(t, call(t, routes, member, "team.prefs.get", nil), "team.prefs.get")["prefs"].(map[string]any)["custom_status_presets"].([]any)
-	if len(presets) != 5 || presets[0].([]any)[2] != "In a meeting" {
+	if len(presets) != 5 || presets[0].([]any)[2] != "Meeting now" {
 		t.Fatalf("the suggestions: %v", presets)
 	}
 	ends := strconv.FormatInt(now.Add(time.Hour).Unix(), 10)

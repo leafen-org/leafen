@@ -130,7 +130,7 @@ function optionChips(property: DbProperty, chosen: ReadonlySet<string>, t: (key:
     const option = options.find((candidate) => candidate.id === value || candidate.name === value);
     if (members.length) for (const member of members) add(member.id, member.name, member.color);
     else if (group) {
-      const key = statusGroupLabelKey(group.name);
+      const key = statusGroupLabelKey(groups, group);
       add(group.id, key ? t(key) : group.name, group.color);
     } else if (option) add(option.id ?? value, option.name ?? value, option.color);
     else add(value, value);
@@ -312,7 +312,7 @@ function StatusFilterChoices({ property, chosen, s, litFirst, onChoose }: {
     <div className={s.editorOptions}>
       <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)} className={s.editorStatusList}>
         {groups.map((group, index) => {
-          const key = statusGroupLabelKey(group.name);
+          const key = statusGroupLabelKey(groups, group);
           return (
             <Fragment key={group.id}>
               {row(group.id, groupOn(group),

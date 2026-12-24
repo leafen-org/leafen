@@ -1,6 +1,6 @@
 {
   "toggle": {
-    "count_other": "{{count}}個のバックリンク",
+    "count_other": "バックリンク{{count}}件",
     "partial_other": "{{count}}個以上のバックリンク"
   },
   "private": "プライベート",
@@ -9,10 +9,10 @@
   },
   "fallback": {
     "linkedPageBlock": "ページリンクブロック",
-    "linkedToPage": "リンク元ページ",
+    "linkedToPage": "このページへのリンク",
     "mentioned": "このページをメンション"
   },
   "popover": {
-    "title": "リンク元ページ"
+    "title": "このページへのリンク"
   }
 }

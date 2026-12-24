@@ -191,15 +191,16 @@ func (n *DesktopNotices) allowOnce() {
 	})
 }
 
-// menuBarOrigin is where a profile's server is asked: the app's own at its
-// address here while it runs.
+// menuBarOrigin is where a profile's server is asked: where the window says it
+// is reached now (server_addresses_desktop.go), the app's own at its address
+// here while it runs.
 func menuBarOrigin(profile string) string {
 	if profile != localProfile {
 		origin, err := profileOrigin(profile)
 		if err != nil {
 			return ""
 		}
-		return origin
+		return menuBarSignIns.addresses(origin).Now
 	}
 	desktopBackground.mu.Lock()
 	local := desktopBackground.local
@@ -242,7 +243,8 @@ func (n *DesktopNotices) askAccount(ctx context.Context, account *menuBarAccount
 		reading, cancel := context.WithTimeout(ctx, menuBarAskWait)
 		workspaces, services, err := personWorkspaces(reading, origin, identity, account)
 		cancel()
-		if errors.Is(err, errSignedOut) {
+		if errors.Is(err, errSignedOut) || errors.Is(err, errServerMoved) {
+			tellServerGoesOn(ctx, account.profile, origin, identity)
 			return
 		}
 		if err == nil {
@@ -267,6 +269,9 @@ func (n *DesktopNotices) askAccount(ctx context.Context, account *menuBarAccount
 		Services: account.services,
 	}, account.token)
 	if err != nil {
+		if unreached := (*url.Error)(nil); !errors.As(err, &unreached) {
+			tellServerGoesOn(ctx, account.profile, origin, identity)
+		}
 		return
 	}
 	starting := account.through == 0
@@ -311,7 +316,7 @@ func personWorkspaces(ctx context.Context, origin, identity string, account *men
 		} `json:"workspaces"`
 	}{}
 	err = askJSON(ctx, origin, identity, account.token, "/api/leafen/v1/switcher/list", &answer)
-	if err != nil && !errors.Is(err, errSignedOut) {
+	if err != nil && !errors.Is(err, errSignedOut) && !errors.Is(err, errServerMoved) {
 		workspaces, err := bootstrapWorkspaces(ctx, origin, identity, account.token, &account.walk)
 		return workspaces, false, err
 	}
@@ -403,6 +408,9 @@ func askJSON(ctx context.Context, origin, identity, token, path string, into any
 		return err
 	}
 	defer response.Body.Close()
+	if sentOnTo(response, origin) != "" {
+		return errServerMoved
+	}
 	if response.StatusCode == http.StatusUnauthorized {
 		return errSignedOut
 	}

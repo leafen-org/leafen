@@ -5,11 +5,13 @@ package store
 // due, a page of the list and how many are unread.
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -125,24 +127,41 @@ func (w *Writer) MarkThreadRead(user, conversation, thread, ts int64, at time.Ti
 	return nil
 }
 
-// MarkActivity marks a person's items by their keys: "read", "unread", or
-// "clear" (off the list, read too); through, when set, clears that item and
-// every older one.
+// MarkActivity marks a person's items by their keys: "read", "unread",
+// "clear" (off the list, read too) or "restore" (on it again, read); through,
+// when set, clears that item and every older one.
 func (w *Writer) MarkActivity(user int64, keys []string, how string, through string, at time.Time) error {
 	now := at.UnixMicro()
 	set := ""
+	var posts func(read, cleared *any)
+	seen := func(read *any) {
+		if *read == nil {
+			*read = now
+		}
+	}
 	switch how {
 	case "read":
 		set = `read_at = ifnull(read_at, ?1)`
+		posts = func(read, _ *any) { seen(read) }
 	case "unread":
 		set = `read_at = NULL, cleared_at = NULL`
+		posts = func(read, cleared *any) { *read, *cleared = nil, nil }
 	case "clear":
 		set = `cleared_at = ?1, read_at = ifnull(read_at, ?1)`
+		posts = func(read, cleared *any) { seen(read); *cleared = now }
+	case "restore":
+		set = `cleared_at = NULL, read_at = ifnull(read_at, ?1)`
+		posts = func(read, cleared *any) { seen(read); *cleared = nil }
 	default:
 		return fmt.Errorf("messenger store: no such activity mark %q", how)
 	}
-	changed := int64(0)
+	changed, before := int64(0), int64(0)
+	ofPosts := []string{}
 	for _, key := range keys {
+		if strings.HasPrefix(key, postsPrefix) {
+			ofPosts = append(ofPosts, key)
+			continue
+		}
 		result, err := w.exec(`UPDATE activity SET `+set+` WHERE user = ?2 AND key = ?3 AND key != ''`, now, user, key)
 		if err != nil {
 			return err
@@ -151,18 +170,42 @@ func (w *Writer) MarkActivity(user int64, keys []string, how string, through str
 		changed += n
 	}
 	if through != "" {
-		result, err := w.exec(`UPDATE activity SET `+set+` WHERE user = ?2 AND cleared_at IS NULL AND (created_at, id) <=
-			(SELECT created_at, id FROM activity WHERE user = ?2 AND key = ?3 AND key != '')`, now, user, through)
+		var err error
+		if before, err = w.placeOf(user, through, at); err != nil {
+			return err
+		}
+		result, err := w.exec(`UPDATE activity SET `+set+` WHERE user = ?2 AND cleared_at IS NULL AND kind != 'channel_post' AND created_at <= ?3`, now, user, before)
 		if err != nil {
 			return err
 		}
 		n, _ := result.RowsAffected()
 		changed += n
 	}
+	if len(ofPosts) > 0 || before > 0 {
+		n, err := w.markPosts(user, ofPosts, before, posts, at)
+		if err != nil {
+			return err
+		}
+		changed += n
+	}
 	if changed > 0 {
 		w.noticeTo(user)
 	}
 	return nil
+}
+
+// placeOf is an item's place in its person's list, 0 for one that isn't there.
+func (w *Writer) placeOf(user int64, key string, now time.Time) (int64, error) {
+	from, args := `activity WHERE user = ?1 AND key = ?2 AND key != ''`, []any{user, key}
+	if strings.HasPrefix(key, postsPrefix) {
+		from, args = newPosts(false)+` WHERE key = ?3`, []any{user, now.Unix(), key}
+	}
+	var at int64
+	err := w.row(`SELECT created_at FROM `+from, args...).Scan(&at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return at, err
 }
 
 // DueReminder is a to-do whose reminder time has come.
@@ -208,36 +251,61 @@ func (w *Writer) Remind(due DueReminder) error {
 
 // activityVisible keeps a person's items about conversations they are in
 // (reminders stay with them wherever their message is), but not the kinds
-// they chose not to see there: direct messages, channels set to every new
-// post, to-dos' reminders (activity_dms, activity_all_posts, activity_todos
-// "0").
-const activityVisible = `(a.kind = 'reminder' OR a.conversation IS NULL OR EXISTS
+// they chose not to see there: direct messages, to-dos' reminders
+// (activity_dms, activity_todos "0"). Channels' posts are newPosts' to say.
+const activityVisible = `a.kind != 'channel_post' AND (a.kind = 'reminder' OR a.conversation IS NULL OR EXISTS
 	(SELECT 1 FROM conversation_members AS cm WHERE cm.conversation = a.conversation AND cm.user = a.user))
 	AND NOT EXISTS (SELECT 1 FROM user_prefs AS up WHERE up.user = a.user AND up.value = '0' AND up.key =
-		CASE a.kind WHEN 'dm' THEN 'activity_dms' WHEN 'channel_post' THEN 'activity_all_posts' WHEN 'reminder' THEN 'activity_todos' END)`
+		CASE a.kind WHEN 'dm' THEN 'activity_dms' WHEN 'reminder' THEN 'activity_todos' END)`
+
+// picks adds what a query asks of an item's kind, its writer and its place to
+// a statement's conditions, for a table of items named a.
+func (query ActivityQuery) picks(where []string, args []any) ([]string, []any) {
+	arg := func(value any) string {
+		args = append(args, value)
+		return "?" + strconv.Itoa(len(args))
+	}
+	const byApp = `EXISTS (SELECT 1 FROM users AS w WHERE w.pk = a.actor AND w.kind = 'bot')`
+	if len(query.Kinds) > 0 {
+		kinds := []string{}
+		for _, kind := range query.Kinds {
+			switch kind {
+			case ActivityDM:
+				kinds = append(kinds, "a.kind = 'dm' AND NOT "+byApp)
+			case ActivityApp:
+				kinds = append(kinds, "a.kind = 'dm' AND "+byApp)
+			default:
+				kinds = append(kinds, "a.kind = "+arg(kind))
+			}
+		}
+		where = append(where, "("+strings.Join(kinds, " OR ")+")")
+	}
+	switch query.From {
+	case "people":
+		where = append(where, "NOT "+byApp)
+	case "apps":
+		where = append(where, byApp)
+	}
+	if query.VIPs {
+		where = append(where, `EXISTS (SELECT 1 FROM user_prefs AS p, users AS w WHERE p.user = ?1 AND p.key = 'vip_users' AND w.pk = a.actor
+			AND instr(',' || p.value || ',', ',' || w.id || ',') > 0)`)
+	}
+	if len(query.Channels) > 0 {
+		where = append(where, "a.conversation IN (SELECT c.pk FROM conversations AS c WHERE instr(','||"+arg(strings.Join(query.Channels, ","))+"||',', ',' || c.id || ',') > 0)")
+	}
+	if query.BeforeAt != 0 {
+		at := arg(query.BeforeAt)
+		where = append(where, "(a.created_at < "+at+" OR (a.created_at = "+at+" AND a.id < "+arg(query.BeforeID)+"))")
+	}
+	return where, args
+}
 
 // ActivityPage is a page of a person's activity, newest first, and whether
 // older ones follow.
-func (store *Store) ActivityPage(ctx context.Context, user int64, query ActivityQuery) ([]Activity, bool, error) {
-	where := []string{"a.user = ?", activityVisible}
-	args := []any{user}
-	if query.Cleared {
-		where = append(where, "a.cleared_at IS NOT NULL")
-	} else {
-		where = append(where, "a.cleared_at IS NULL")
-	}
+func (store *Store) ActivityPage(ctx context.Context, user int64, query ActivityQuery, now time.Time) ([]Activity, bool, error) {
+	where, args := query.picks([]string{"a.user = ?1", store.activityShown(), "a.cleared_at IS " + map[bool]string{true: "NOT NULL", false: "NULL"}[query.Cleared]}, []any{user})
 	if query.UnreadOnly {
 		where = append(where, "a.read_at IS NULL")
-	}
-	if len(query.Kinds) > 0 {
-		where = append(where, "a.kind IN (?"+strings.Repeat(", ?", len(query.Kinds)-1)+")")
-		for _, kind := range query.Kinds {
-			args = append(args, kind)
-		}
-	}
-	if query.BeforeAt != 0 {
-		where = append(where, "(a.created_at < ? OR (a.created_at = ? AND a.id < ?))")
-		args = append(args, query.BeforeAt, query.BeforeAt, query.BeforeID)
 	}
 	limit := query.Limit
 	if limit <= 0 || limit > 200 {
@@ -246,22 +314,20 @@ func (store *Store) ActivityPage(ctx context.Context, user int64, query Activity
 	args = append(args, limit+1)
 	rows, err := store.db.QueryContext(ctx, `SELECT a.id, a.key, a.kind, ifnull(a.conversation, 0), ifnull(a.ts, 0),
 		ifnull(a.thread_ts, 0), ifnull(a.actor, 0), a.detail, a.created_at, a.read_at IS NOT NULL, a.cleared_at IS NOT NULL
-		FROM activity AS a WHERE `+strings.Join(where, " AND ")+` ORDER BY a.created_at DESC, a.id DESC LIMIT ?`, args...)
+		FROM activity AS a WHERE `+strings.Join(where, " AND ")+` ORDER BY a.created_at DESC, a.id DESC LIMIT ?`+strconv.Itoa(len(args)), args...)
 	if err != nil {
 		return nil, false, err
 	}
-	defer rows.Close()
-	page := []Activity{}
-	for rows.Next() {
-		item := Activity{}
-		if err := rows.Scan(&item.ID, &item.Key, &item.Kind, &item.Conversation, &item.TS, &item.ThreadTS, &item.Actor,
-			&item.Detail, &item.At, &item.Read, &item.Cleared); err != nil {
-			return nil, false, err
-		}
-		page = append(page, item)
-	}
-	if err := rows.Err(); err != nil {
+	page, err := scanActivity(rows)
+	if err != nil {
 		return nil, false, err
+	}
+	posts, err := store.postsPage(ctx, user, query, now, limit+1)
+	if err != nil {
+		return nil, false, err
+	}
+	if page = append(page, posts...); len(posts) > 0 {
+		slices.SortFunc(page, func(a, b Activity) int { return cmp.Or(cmp.Compare(b.At, a.At), cmp.Compare(b.ID, a.ID)) })
 	}
 	more := len(page) > limit
 	if more {
@@ -270,14 +336,25 @@ func (store *Store) ActivityPage(ctx context.Context, user int64, query Activity
 	return page, more, nil
 }
 
-// UnreadActivity is how many of a person's items on their list are unread,
-// as the badge counts them: reactions to their messages are on the list but
-// never badge, as Slack's.
-func (store *Store) UnreadActivity(ctx context.Context, user int64) (int, error) {
+// UnreadCalls is how many of a person's items on their list are unread, the
+// posts of channels they hear every post of left out: reactions to their
+// messages are on the list but never badge.
+func (store *Store) UnreadCalls(ctx context.Context, user int64) (int, error) {
 	var count int
 	err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM activity AS a
-		WHERE a.user = ? AND a.read_at IS NULL AND a.cleared_at IS NULL AND a.kind != '`+ActivityReaction+`' AND `+activityVisible, user).Scan(&count)
+		WHERE a.user = ? AND a.read_at IS NULL AND a.cleared_at IS NULL AND a.kind != '`+ActivityReaction+`' AND `+store.activityShown(), user).Scan(&count)
 	return count, err
+}
+
+// UnreadActivity is how many of a person's items are unread, as the badge
+// counts them: what calls on them, and each channel with new posts they hear of.
+func (store *Store) UnreadActivity(ctx context.Context, user int64, now time.Time) (int, error) {
+	count, err := store.UnreadCalls(ctx, user)
+	if err != nil {
+		return 0, err
+	}
+	posts, err := store.UnreadPosts(ctx, user, now)
+	return count + len(posts), err
 }
 
 // AccountsOf are the accounts of people by their keys.
@@ -313,5 +390,5 @@ func ParseActivityCursor(cursor string) (int64, int64, bool) {
 	}
 	atValue, err1 := strconv.ParseInt(at, 10, 64)
 	idValue, err2 := strconv.ParseInt(id, 10, 64)
-	return atValue, idValue, err1 == nil && err2 == nil && atValue > 0 && idValue > 0
+	return atValue, idValue, err1 == nil && err2 == nil && atValue > 0 && idValue != 0
 }

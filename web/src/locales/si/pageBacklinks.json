@@ -1,13 +1,13 @@
 {
   "toggle": {
-    "count_one": "{{count}} පසු සබැඳිය",
-    "count_other": "{{count}} පසු සබැඳි",
-    "partial_one": "{{count}}+ පසු සබැඳිය",
-    "partial_other": "{{count}}+ පසු සබැඳි"
+    "count_one": "ආපසු සබැඳි {{count}}ක්",
+    "count_other": "ආපසු සබැඳි {{count}}ක්",
+    "partial_one": "ආපසු සබැඳි {{count}}+",
+    "partial_other": "ආපසු සබැඳි {{count}}+"
   },
   "private": "පෞද්ගලික",
   "more": {
-    "loading": "පසු සබැඳි පූරණය වෙමින්…"
+    "loading": "ආපසු සබැඳි පූරණය වෙමින්…"
   },
   "fallback": {
     "linkedPageBlock": "සබැඳි පිටු බ්ලොකය",

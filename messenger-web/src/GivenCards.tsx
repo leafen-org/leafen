@@ -1,11 +1,11 @@
-// The canvases and lists a message links to, as Slack's card under it: what
-// it is above, which folds it away, then its mark, its name and how it
-// begins — a canvas's first words, a list's first items. Pressed, it opens
-// here. A workflow's link has its card to start it by. One the reader may
-// not open has no card.
-import { useContext, useState, type ReactNode } from "react";
+// The canvases and lists a message links to, a card under it: what it is above,
+// which folds it away, then its mark, its name and how it begins — a canvas's
+// first words, a list's first items. Pressed, it opens here. A workflow's link
+// has its card to start it by, a shared section's the one that adds it. One the reader may not open has no card.
+import { useContext, useState } from "react";
 
 import { useGivenCard, type GivenCard, type GivenLink } from "./givenLinks";
+import { GivenFace } from "./GivenFace";
 import * as I from "./icons";
 import { KitPlaceContext } from "./kit/screen";
 import { fromMarkdown } from "./kit/Words";
@@ -14,7 +14,9 @@ import { columnsOf, HOLDS, textOf, worded } from "./list/model";
 import { broadcast } from "./liveBus";
 import { MrkdwnText } from "./MessageText";
 import { ScreenBoundary } from "./ScreenBoundary";
+import { SharedSectionCard } from "./SharedSectionCard";
 import type { Words } from "./words";
+import { StartsOn, startsItself } from "./workflow/StartsOn";
 import { WorkflowMark } from "./workflow/WorkflowMark";
 
 type Shown = { t: Words; language: string; names: Record<string, string>; me: string };
@@ -55,6 +57,13 @@ function ListBegins({ t, language, card, names }: Shown & { card: Extract<GivenC
   );
 }
 
+/** How a canvas or a list begins, null for one with nothing in it yet. */
+export function GivenBegins({ card, channelName, ...shown }: Shown & { card: GivenCard; channelName: (id: string) => string | undefined }) {
+  if ("items" in card) return card.items.length > 0 ? <ListBegins {...shown} card={card} /> : null;
+  if ("words" in card) return card.words.trim() ? <MrkdwnText text={canvasWords(card.words, channelName)} names={shown.names} me={shown.me} /> : null;
+  return null;
+}
+
 // One read as it is now: what can't be drawn of it is, once it has changed.
 function Card(props: Shown & { one: GivenLink }) {
   const card = useGivenCard(props.one);
@@ -69,28 +78,32 @@ function CardOf(props: Shown & { one: GivenLink; card: GivenCard }) {
     return (
       <div className="m-given-card m-wf-shown m-wf-given">
         <WorkflowMark workflow={card} size={36} />
-        <span><strong>{card.title}</strong><small>{card.description}</small></span>
-        <button type="button" className="m-green m-small" onClick={() => broadcast(card.origin ? { type: "start_workflow", link: card.link, origin: card.origin, title: card.title } : { type: "start_workflow", workflow: card.workflow, title: card.title })}>
-          <I.Play size={12} /> {t("wfStart")}
-        </button>
+        <span><strong>{card.title}</strong><small><StartsOn t={t} trigger={card.trigger} then={card.description} /></small></span>
+        {!startsItself(card.trigger) && (
+          <button type="button" className="m-green m-small" onClick={() => broadcast({ type: "start_workflow", title: card.title, ...(card.origin ? { link: card.link, origin: card.origin } : { workflow: card.workflow }) })}>
+            <I.Play size={12} /> {t("wfStart")}
+          </button>
+        )}
       </div>
     );
   }
   const word = t(one.kind === "list" ? "listWord" : "canvas");
   const go = () => broadcast(one.kind === "list" ? { type: "open_list", file: one.id, item: one.part } : { type: "open_canvas", file: one.id });
-  let begins: ReactNode = null;
-  if ("items" in card) begins = card.items.length > 0 && <ListBegins {...props} card={card} />;
-  else if (card.words.trim()) begins = <MrkdwnText text={canvasWords(card.words, (id) => channels?.find((channel) => channel.id === id)?.name)} names={props.names} me={props.me} />;
+  const filled = "items" in card ? card.items.length > 0 : card.words.trim() !== "";
   return (
     <div className="m-given-card">
       <button type="button" className="m-files-fold" aria-expanded={open} onClick={() => setOpen(!open)}>{word} <I.Caret size={10} /></button>
       {open && (
         <div className="m-given-box">
           <button type="button" className="m-given-head" onClick={go}>
-            <span className="m-file-mark">{one.kind === "list" ? <I.ListTable size={18} /> : <I.Canvas size={18} />}</span>
+            <GivenFace kind={one.kind === "list" ? "list" : "canvas"} />
             <span><strong>{card.title || t("untitled")}</strong><small>{word}</small></span>
           </button>
-          {begins && <div className="m-given-begins" onClick={(event) => !(event.target as HTMLElement).closest("a, button") && go()}>{begins}</div>}
+          {filled && (
+            <div className="m-given-begins" onClick={(event) => !(event.target as HTMLElement).closest("a, button") && go()}>
+              <GivenBegins {...props} channelName={(id) => channels?.find((channel) => channel.id === id)?.name} />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -98,5 +111,5 @@ function CardOf(props: Shown & { one: GivenLink; card: GivenCard }) {
 }
 
 export function GivenCards({ given, ...shown }: Shown & { given: GivenLink[] }) {
-  return <>{given.map((one) => <Card key={one.id} {...shown} one={one} />)}</>;
+  return <>{given.map((one) => one.kind === "section" ? <SharedSectionCard key={one.id} t={shown.t} id={one.id} /> : <Card key={one.id} {...shown} one={one} />)}</>;
 }

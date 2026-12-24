@@ -279,6 +279,16 @@ func searchWorkspace(event *core.RequestEvent) error {
 	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchInvalid, refusalMessage("Check the search filters.", refusalReason(err)))
 	}
+	if filter.Page != "" {
+		// The page a link names, found without the link's own words.
+		if filter.Page, err = searchedPageID(event.App, filter.Page); err != nil {
+			return workspaceSearchInternalError(
+				event, err, persistentReadWorkspaceSearch, "page-link",
+				errorCodeWorkspaceSearchFailed, "Couldn't search.",
+			)
+		}
+		query = ""
+	}
 	// Without keywords, search browses by its filters or sort.
 	if query == "" {
 		browse := false

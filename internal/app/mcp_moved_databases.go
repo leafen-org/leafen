@@ -38,7 +38,7 @@ func mcpDatabaseOwnPage(app core.App, id string) (pageID string, database, inlin
 		containerID = resolved
 	}
 	err = app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_database_containers}}
-		WHERE [[id]] = {:id} AND [[kind]] = 'source' LIMIT 1`).Bind(dbx.Params{"id": containerID}).Row(&pageID)
+		WHERE [[id]] = {:id} LIMIT 1`).Bind(dbx.Params{"id": containerID}).Row(&pageID)
 	if errors.Is(err, sql.ErrNoRows) || pageID == "" {
 		return "", false, false, nil
 	}
@@ -50,8 +50,9 @@ func mcpDatabaseOwnPage(app core.App, id string) (pageID string, database, inlin
 
 // mcpMoveTargetsAsPages names each database in a move by its own page, with
 // the ID the agent named it by for each such page, and refuses one in a
-// page's content, or one asked into a database.
-func mcpMoveTargetsAsPages(app core.App, ids, written []string, intoDataSource bool) ([]string, map[string]string, error) {
+// page's content, or one asked into a database. One the connection doesn't
+// reach stays as written, answered as an ID that names nothing.
+func mcpMoveTargetsAsPages(app core.App, authority mcpAuthority, ids, written []string, intoDataSource bool) ([]string, map[string]string, error) {
 	pages, named := append([]string(nil), ids...), map[string]string{}
 	for index, id := range ids {
 		if strings.TrimSpace(id) == "" {
@@ -67,7 +68,7 @@ func mcpMoveTargetsAsPages(app core.App, ids, written []string, intoDataSource b
 			return nil, nil, failedBecause(errMCPToolFailed, err)
 		}
 		switch {
-		case !database:
+		case !database || !mcpAuthorityReachesPageID(app, authority, pageID) || !mcpAccountOpens(app, authority, mcpPage(pageID)):
 			continue
 		case inline:
 			return nil, nil, mcpInvalid("%s is a database in a page's content, not a page of its own: name the page it is in (%s)", written[index], pageID)

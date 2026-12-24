@@ -13,7 +13,7 @@
     "resolved": "Vyriešené"
   },
   "anchor": {
-    "commentingOn": "Komentár k",
+    "commentingOn": "Komentujete:",
     "commentingOnSelectedText": "Komentár k vybranému textu",
     "selectedBlock": "Vybraný blok",
     "onSelectedText": "K vybranému textu",
@@ -39,9 +39,9 @@
     "noResolved": "Žiadne vyriešené komentáre."
   },
   "card": {
-    "commentAria": "Komentár od {{author}}, {{time}}",
-    "commentAriaResolved": "Komentár od {{author}}, {{time}}, vyriešený",
-    "replyAria": "Odpoveď od {{author}}, {{time}}",
+    "commentAria": "Komentár: {{author}}, {{time}}",
+    "commentAriaResolved": "Komentár: {{author}}, {{time}}, vyriešený",
+    "replyAria": "Odpoveď: {{author}}, {{time}}",
     "customAuthor": "{{name}} (cez {{connection}})",
     "repliesAria_one": "{{count}} odpoveď",
     "repliesAria_few": "{{count}} odpovede",
@@ -52,7 +52,10 @@
     "emptyReply": "(prázdna odpoveď)",
     "unread": "Neprečítané",
     "reactedSelf": "<name>Vy</name> ste reagovali",
-    "reacted": "reagoval(a)",
+    "reactedBy_one": "Reakcia: <names/>",
+    "reactedBy_few": "Reakcie: <names/>",
+    "reactedBy_many": "Reakcie: <names/>",
+    "reactedBy_other": "Reakcie: <names/>",
     "newLine": "Nové",
     "resolved": "Vyriešené",
     "resolvedTitle": "Vyriešená diskusia",
@@ -63,7 +66,7 @@
     "open": "Otvoriť",
     "reply": "Odpovedať",
     "resolve": "Vyriešiť",
-    "reopen": "Znovu otvoriť",
+    "reopen": "Znova otvoriť",
     "accept": "Prijať",
     "reject": "Odmietnuť",
     "more": "Ďalšie akcie",
@@ -88,7 +91,7 @@
   },
   "suggestion": {
     "insert": "Pridať: „{{text}}“",
-    "lineBreak": "Pridať: zlom riadku",
+    "lineBreak": "Pridať: zlom riadka",
     "block": "Pridať: blok",
     "delete": "Odstrániť: „{{text}}“",
     "replaceOld": "Nahradiť: „{{text}}“",
@@ -117,7 +120,10 @@
     "customEmoji": "emoji pracovného priestoru",
     "resolve": "Vyriešiť",
     "sheetTitle": "Reakcie",
-    "tip": "{{names}} <dim>reagoval/-li s</dim> <emoji/>"
+    "tip_one": "{{names}} <dim>– reakcia</dim> <emoji/>",
+    "tip_few": "{{names}} <dim>– reakcia</dim> <emoji/>",
+    "tip_many": "{{names}} <dim>– reakcia</dim> <emoji/>",
+    "tip_other": "{{names}} <dim>– reakcia</dim> <emoji/>"
   },
   "menu": {
     "markUnread": "Označiť ako neprečítané",
@@ -137,12 +143,12 @@
   "discussions": {
     "title": "Diskusie",
     "all": "Všetky diskusie",
-    "notifications": "Nastavenia upozornení stránky",
+    "notifications": "Nastavenia oznámení stránky",
     "viewAll": "Zobraziť všetko",
     "newSection": "Nové",
     "earlierSection": "Staršie",
-    "replyPrefix": "Odpoveď:",
-    "caughtUp": "Máte všetko prečítané",
+    "replied": "Odpoveď: {{words}}",
+    "caughtUp": "Nič nové na čítanie",
     "noOpen": "Nie sú žiadne otvorené diskusie",
     "noMatch": "Filtru nezodpovedajú žiadne diskusie",
     "applyFilter": "Použite filtre na zobrazenie diskusií",
@@ -189,7 +195,7 @@
   },
   "margin": {
     "label": "Diskusie vedľa stránky",
-    "open": "Otvoriť diskusiu {{author}}",
+    "open": "Otvoriť diskusiu: {{author}}",
     "more": "Zobraziť viac",
     "unfold": "Rozbaliť",
     "moreReplies_one": "Zobraziť {{count}} odpoveď",
@@ -203,12 +209,12 @@
   },
   "draft": {
     "unfinished": "Dokončiť koncept komentára?",
-    "unfinishedDetail": "Nový komentár nahradí rozpísaný koncept, ktorý sa vymaže.",
+    "unfinishedDetail": "Nový komentár nahradí rozpísaný koncept, ktorý sa odstráni.",
     "back": "Späť ku konceptu",
     "commentingEnded": "Na tejto stránke už nemôžete komentovať",
     "copyWords": "Kopírovať napísané"
   },
   "property": {
-    "title": "Komentáre k {{name}}"
+    "title": "Komentáre k vlastnosti {{name}}"
   }
 }

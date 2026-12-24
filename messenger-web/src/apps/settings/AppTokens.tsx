@@ -1,20 +1,23 @@
-// An app's app-level tokens, as Slack's Basic Information keeps them: those
-// it holds by name and scope, each opened to see who made it, when, and to
-// revoke it; one generated of a name and scopes in a window that shows it
-// once; and rotating them, opted in to for good.
+// An app's app-level tokens, on its Basic Information: those it holds by name
+// and scope, each opened to see who made it, when, and to revoke it; one
+// generated of a name and scopes in a window that shows it once; and rotating
+// them, opted in to for good.
 import { useState } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
 import { Confirm, Over } from "../../Confirm";
 import * as I from "../../icons";
 import { SelectField } from "../../SelectField";
+import type { AppLevelToken, AppObject } from "../../appsWire.generated";
 import type { Word, Words } from "../../words";
 import type { OwnApp } from "../model";
 import { Part, Switch, useAppCall, useManifestSave, type PageProps } from "./parts";
+import { listed } from "../../namesSaid";
 
-export type TokenLine = { id: string; name: string; scopes: string[]; created: number; created_by?: string; is_rotating?: boolean };
+/** A token as its line shows it: one just made is known by its name and scopes until the app is read again. */
+export type TokenLine = Pick<AppLevelToken, "id" | "name" | "scopes" | "created"> & Partial<AppLevelToken>;
 /** What an app's settings read of it beside its manifest. */
-export type AppLevel = { app_level_tokens?: TokenLine[]; authed_users?: number; delayed_events?: boolean };
+export type AppLevel = Pick<AppObject, "app_level_tokens" | "authed_users" | "delayed_events">;
 export const levelOf = (app: OwnApp) => app as OwnApp & AppLevel;
 
 /** The scopes an app-level token may be given, each with what it lets it do. */
@@ -46,7 +49,7 @@ export function AppLevelTokens(props: PageProps) {
           {tokens.map((line) => (
             <tr key={line.id}>
               <td><button type="button" className="m-link-button" onClick={() => setOpen(line)}>{line.name || line.id}</button></td>
-              <td>{line.scopes.join(", ")}</td>
+              <td>{listed(line.scopes)}</td>
             </tr>
           ))}
         </tbody>
@@ -77,8 +80,8 @@ export function AppLevelTokens(props: PageProps) {
   );
 }
 
-/** Generating a token: its name and the scopes it is given, as Slack's
- * window asks them — Generate waits for both. */
+/** Generating a token: its name and the scopes it is given, asked in a window — Generate waits for
+ * both. */
 export function Generate(props: PageProps & { first?: string[]; onClose: () => void; onMade: (made: Made) => void }) {
   const { t } = props;
   const [name, setName] = useState("");
@@ -106,7 +109,7 @@ export function Generate(props: PageProps & { first?: string[]; onClose: () => v
         <ScopeTable t={t} scopes={scopes} onTakeOut={(scope) => setScopes(scopes.filter((one) => one !== scope))} />
         {picking ? (
           <div className="m-app-row m-app-token-pick">
-            <div><SelectField label={t("appTokenAddScope")} value="" placeholder={t("appTokenPickScope")} search
+            <div><SelectField label={t("appTokenAddScope")} value="" placeholder={t("appTokenPickScope")} search opened
               options={left.map(([scope, about]) => ({ value: scope, label: scope, about: t(about) }))}
               onChange={(scope) => (setScopes([...scopes, scope]), setPicking(false))} /></div>
             <button type="button" className="m-icon-button" aria-label={t("cancel")} onClick={() => setPicking(false)}><I.Close size={16} /></button>
@@ -144,9 +147,8 @@ function ScopeTable({ t, scopes, onTakeOut }: { t: Words; scopes: string[]; onTa
   );
 }
 
-/** A token's properties, as Slack's window shows them: who made it and
- * when, the token itself just after it is made (with its refresh token
- * when it rotates), its scopes, and revoking it. */
+/** A token's properties, in a window: who made it and when, the token itself just after it is made
+ * (with its refresh token when it rotates), its scopes, and revoking it. */
 export function TokenWindow(props: PageProps & { open: Made | TokenLine; onClose: () => void }) {
   const { t, language } = props;
   const made = "token" in props.open ? props.open : null;

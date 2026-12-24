@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"strings"
+	"sync"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -26,6 +27,56 @@ type notionImportViewConverter struct {
 	// sourceProperties holds what the data source had when it was read: its
 	// properties' Notion IDs, unescaped, and names.
 	sourceProperties map[string]bool
+	// The imported properties as stored.
+	stored []notionImportStoredProperty
+	// The relation its sub-items nest by, those turning them on made, the one
+	// a version before told, and whether views show them and it can't be told
+	// (notion_import_subitem_pair.go); whether a view shows them nested
+	// (notion_import_subitems.go); and, while a reading that names another
+	// relation is still to be matched, how it converts without it
+	// (notion_migration_formats_subitems.go).
+	subitems       *databaseSubitemPair
+	subitemsMade   []databaseSubitemPair
+	subitemsBefore *databaseSubitemPair
+	subitemsUntold bool
+	subitemsShown  bool
+	subitemsUnread *notionImportViewConverter
+	// subitemsNest is a data source whose sub-items this import turns on, or
+	// an earlier run did: its rows nest in every view that doesn't say
+	// otherwise. subitemFamilies reads them by the rows they are under,
+	// subitemsArranged tells those a person arranged in a view,
+	// subitemsFormer the rows that were ones to the run before, and
+	// subitemsPlaced whether that run placed them in the view being converted
+	// (notion_import_subitem_order.go).
+	subitemsNest     bool
+	subitemFamilies  func() ([]notionImportSubitemFamily, error)
+	subitemsArranged func(notionImportSubitemFamily, []string) (bool, error)
+	subitemsFormer   func(rowID string) (bool, error)
+	subitemsPlaced   bool
+	// before is the conversion it converts as before of, to tell what an
+	// earlier one brought short (asOf, notion_import_corrections.go); 0 as
+	// this Leafen does.
+	before int
+}
+
+// asOf is the converter as it converted by an earlier conversion.
+func (converter *notionImportViewConverter) asOf(conversion int) *notionImportViewConverter {
+	earlier := *converter
+	earlier.before = conversion + 1
+	if earlier.lacks(2) {
+		told := earlier.subitemsBefore != nil && earlier.subitems != nil && *earlier.subitemsBefore == *earlier.subitems
+		earlier.subitems, earlier.subitemsNest, earlier.subitemsMade = earlier.subitemsBefore, earlier.subitemsNest && told, nil
+		if earlier.subitemsBefore != nil {
+			earlier.subitemsMade = []databaseSubitemPair{*earlier.subitemsBefore}
+		}
+	}
+	return &earlier
+}
+
+// lacks reports whether it converts as before a conversion, and so without
+// what that one brought.
+func (converter *notionImportViewConverter) lacks(conversion int) bool {
+	return converter.before != 0 && converter.before <= conversion
 }
 
 // inSource reports whether the data source had the property a view names.
@@ -41,10 +92,7 @@ func newNotionImportViewConverter(
 	if err != nil {
 		return nil, err
 	}
-	stored := []struct {
-		ID     string `db:"id"`
-		Config string `db:"config"`
-	}{}
+	stored := []notionImportStoredProperty{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[config]] FROM {{leafen_database_properties}}
 		WHERE [[data_source_id]]={:dataSourceId} AND [[page_id]]={:pageId}
@@ -52,6 +100,10 @@ func newNotionImportViewConverter(
 		return nil, err
 	}
 	converter := &notionImportViewConverter{scope: newNotionViewFilterScope(properties), notionIDs: map[string]string{}}
+	// Once for all the views of the data source it makes.
+	converter.subitemFamilies = sync.OnceValues(func() ([]notionImportSubitemFamily, error) {
+		return notionImportSubitemFamilies(app, dataSourceID, converter.subitems)
+	})
 	// A view lists every property it shows or hides, however many, and its
 	// filter is read as Notion's views give it.
 	converter.scope.wholePropertyLists = true
@@ -60,8 +112,11 @@ func newNotionImportViewConverter(
 		config := struct {
 			NotionPropertyID string `json:"notionPropertyId"`
 		}{}
-		if _, visible := converter.scope.byID[property.ID]; visible &&
-			json.Unmarshal([]byte(property.Config), &config) == nil && config.NotionPropertyID != "" {
+		if _, visible := converter.scope.byID[property.ID]; !visible {
+			continue
+		}
+		converter.stored = append(converter.stored, property)
+		if json.Unmarshal([]byte(property.Config), &config) == nil && config.NotionPropertyID != "" {
 			converter.notionIDs[notionImportPropertyKey(config.NotionPropertyID)] = property.ID
 		}
 	}
@@ -167,6 +222,10 @@ func (converter *notionImportViewConverter) config(
 		return nil, nil, err
 	}
 	config["filterBarHidden"] = true
+	converter.subitemPairHidden(plan, config)                          // notion_import_subitems.go
+	if err := converter.placeSubitems(plan.Type, config); err != nil { // notion_import_subitem_order.go
+		return nil, nil, err
+	}
 	// Nor whether a board wraps its cards. It does until someone turns it off,
 	// as a new board's (seen 2026-11-05: a board made through its API wraps).
 	if plan.Type == graphViewTypeBoard {

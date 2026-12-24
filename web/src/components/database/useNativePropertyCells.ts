@@ -16,9 +16,10 @@ import { lookupById, lookupList, lookupOver } from "@/lib/keptLookup";
 import {
   databaseFilterGraphIdentity,
   nativeDatabaseFilterSnapshot,
-  nativeDatabaseHydratedRelationTargetIds,
   type DatabaseFilterGraph,
 } from "./databaseFilterSnapshot";
+import { propertiesOwnCopy } from "@/lib/closedDatabase";
+import { closedDatabasesOf, hydratedTargetsOf } from "./relatedPagesAloneGraph";
 import { graphFilePropertyValue, normalizeFileAttachments } from "./files";
 import type { PropertyValueReadContext } from "./PropValue";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
@@ -27,7 +28,6 @@ import { rowValuesReadOnly } from "./rowValuesLocked";
 
 const propertyCellSchemaReadOwner = Object.freeze({ request: () => false, retire: () => {} });
 const NO_ORGANIZATION_PROFILES: PropertyCellEnvironment["snapshot"]["organizationProfiles"] = [];
-const NO_RELATION_PAGES: PropertyCellEnvironment["snapshot"]["relationPagesByDataSourceId"] = {};
 
 type CellPages = { dataSources: readonly GraphDataSource[]; workspaceId: string; value: Record<string, Page> };
 const cellPages = new WeakMap<object, CellPages>();
@@ -115,13 +115,11 @@ export function useNativePropertyCells({
     [dataSources, filterSnapshot.pagesById, workspaceId]);
   const propertiesByDataSourceId = useMemo<Record<string, DbProperty[]>>(() => Object.fromEntries(
     Object.entries(filterSnapshot.propertiesByDatabase).flatMap(([dataSourceId, values]) => (
-      values ? [[dataSourceId, [...values]]] : []
+      values ? [[dataSourceId, propertiesOwnCopy(values)]] : []
     )),
   ), [filterSnapshot.propertiesByDatabase]);
-  const hydratedRelationTargetIds = useMemo(
-    () => nativeDatabaseHydratedRelationTargetIds(filterGraph),
-    [filterGraph],
-  );
+  const hydratedRelationTargetIds = useMemo(() => hydratedTargetsOf(filterGraph), [filterGraph]);
+  const relationPagesByDataSourceId = useMemo(() => closedDatabasesOf(filterGraph.alone), [filterGraph.alone]);
   const loadedDataSourceIds = useMemo(
     () => new Set(dataSources.map(({ id }) => id)),
     [dataSources],
@@ -297,8 +295,8 @@ export function useNativePropertyCells({
     propertiesByDataSourceId,
     hydratedRelationTargetIds,
     loadedDataSourceIds,
-    relationPagesByDataSourceId: NO_RELATION_PAGES,
-  }), [currentUserId, hydratedRelationTargetIds, loadedDataSourceIds, organization, pagesById, propertiesByDataSourceId]);
+    relationPagesByDataSourceId,
+  }), [currentUserId, hydratedRelationTargetIds, loadedDataSourceIds, organization, pagesById, propertiesByDataSourceId, relationPagesByDataSourceId]);
   const propertyCellEnvironment = useMemo<PropertyCellEnvironment | undefined>(
     () => cellWays && { snapshot: cellSnapshot, ...cellWays }, [cellSnapshot, cellWays]);
   return { filterSnapshot, propertyCellEnvironment, propertyValueContext };

@@ -1,8 +1,8 @@
 package v3
 
-// Google's resumable upload (upload.go): a session opened with the file's
-// resource, its content then sent in one request or many, each piece kept
-// as it arrives until the content is whole; a session a week old goes.
+// The Drive API's resumable upload (upload.go): a session opened with the
+// file's resource, its content then sent in one request or many, each piece
+// kept as it arrives until the content is whole; a session a week old goes.
 
 import (
 	"bytes"
@@ -20,7 +20,7 @@ import (
 	"leafen.org/leafen/internal/storedfiles"
 )
 
-// uploadKept is how long a resumable upload's session lasts, as Google's
+// uploadKept is how long a resumable upload's session lasts, as the Drive API's
 // does: a week, after which its pieces go.
 const uploadKept = 7 * 24 * time.Hour
 
@@ -60,7 +60,7 @@ func (api *API) startResumable(response http.ResponseWriter, request *http.Reque
 	if _, err := api.store.DB().ExecContext(request.Context(), `INSERT INTO uploads (id, user_id, file_id, metadata,
 		content_type, content_length, created_time) VALUES (?, ?, ?, ?, ?, ?, ?)`, session, person.UserID,
 		nullIfEmpty(id), string(raw), mediaType(request.Header.Get("X-Upload-Content-Type")), length, Now()); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	address := *request.URL
@@ -68,7 +68,8 @@ func (api *API) startResumable(response http.ResponseWriter, request *http.Reque
 	values.Set("uploadType", "resumable")
 	values.Set("upload_id", session)
 	address.RawQuery = values.Encode()
-	// The session's address in full, as Google gives it: clients take it as it comes.
+	// The session's address in full, as the Drive API gives it: clients take it as it
+	// comes.
 	response.Header().Set("Location", person.origin+address.RequestURI())
 	response.Header().Set("X-GUploader-UploadID", session)
 	response.WriteHeader(http.StatusOK)
@@ -89,7 +90,7 @@ func (api *API) resumeUpload(response http.ResponseWriter, request *http.Request
 		return
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if whole, in := api.takePart(response, request, session, received, length); in {
@@ -102,19 +103,19 @@ func (api *API) wholeUpload(response http.ResponseWriter, request *http.Request,
 	ctx := request.Context()
 	var wanted metadata
 	if err := json.Unmarshal([]byte(raw), &wanted); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	parts, err := api.uploadParts(ctx, session)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	in := &partsReader{ctx: ctx, api: api, parts: parts}
 	defer in.Close()
 	head, err := in.head(512)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	name := ""
@@ -188,7 +189,7 @@ func (api *API) takePart(response http.ResponseWriter, request *http.Request, se
 				incomplete(response, request, received)
 				return 0, false
 			case err != nil:
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return 0, false
 			}
 			_, err = api.store.DB().ExecContext(ctx, `INSERT INTO upload_parts (upload_id, offset, key, size) VALUES (?, ?, ?, ?)`,
@@ -199,7 +200,7 @@ func (api *API) takePart(response http.ResponseWriter, request *http.Request, se
 			}
 			if err != nil {
 				_ = api.files.Delete(context.WithoutCancel(ctx), stored.Key)
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return 0, false
 			}
 			received, left = received+size, left-size
@@ -220,8 +221,8 @@ func nullLength(length sql.NullInt64) any {
 }
 
 // incomplete answers 308 with the bytes the session has, or, to a client
-// that says it takes no 308 (Google's for Go, as 308 came to mean a redirect),
-// 200 with the 308 in a header, as Google does.
+// that says it takes no 308 (the Drive API's for Go, as 308 came to mean a
+// redirect), 200 with the 308 in a header, as the API does.
 func incomplete(response http.ResponseWriter, request *http.Request, received int64) {
 	if received > 0 {
 		response.Header().Set("Range", fmt.Sprintf("bytes=0-%d", received-1))
@@ -314,21 +315,14 @@ func (api *API) dropUpload(ctx context.Context, session string, parts []uploadPa
 // dropOldUploads lets go of the sessions a week old, unfinished.
 func (api *API) dropOldUploads(ctx context.Context, now time.Time) error {
 	// An import's archives go with the import (forgetImports).
-	rows, err := api.store.DB().QueryContext(ctx, `SELECT id FROM uploads WHERE created_time < ?
-		AND NOT EXISTS (SELECT 1 FROM import_archives a WHERE a.upload_id = uploads.id)`, now.Add(-uploadKept).UTC().Format(timeLayout))
+	return api.dropUploads(ctx, `created_time < ? AND NOT EXISTS (SELECT 1 FROM import_archives a WHERE a.upload_id = uploads.id)`,
+		now.Add(-uploadKept).UTC().Format(timeLayout))
+}
+
+// dropUploads lets go of the sessions a condition names, with their pieces.
+func (api *API) dropUploads(ctx context.Context, condition string, args ...any) error {
+	old, err := idsOf(ctx, api.store.DB(), `SELECT id FROM uploads WHERE `+condition, args...)
 	if err != nil {
-		return err
-	}
-	var old []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		old = append(old, id)
-	}
-	if err := rows.Close(); err != nil {
 		return err
 	}
 	for _, session := range old {

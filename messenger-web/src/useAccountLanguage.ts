@@ -5,19 +5,11 @@
 // language and the installed app's name.
 import { useEffect, useRef, useState } from "react";
 import { followAccountLanguage } from "@leafen/shared-web/accountLanguage";
-import { nameInstalledApp } from "@leafen/shared-web/installedApp";
 import { resolvedLanguageForPreference } from "@leafen/shared-web/languages";
+import { turnPage } from "@leafen/shared-web/readingSides";
 
 import { useLive } from "./liveBus";
 import { messengerLanguage, messengerLanguageOf, readWords } from "./words";
-
-/** The page in a language: its lang, and the installed app's name as the
- * phone apps' (ko "리펜 메신저", short "메신저"; otherwise "Leafen Messenger",
- * "Messenger" — vite.config.ts makes both manifests). */
-export function showLanguage(language: string) {
-  document.documentElement.lang = language;
-  nameInstalledApp(language);
-}
 
 /** The messenger's language for the person, following the account's choice. */
 export function useAccountLanguage(userId: string): string {
@@ -34,6 +26,9 @@ export function useAccountLanguage(userId: string): string {
   useLive((event) => {
     if (event.type === "language_chosen") speak(String(event.preference));
   });
-  useEffect(() => showLanguage(language), [language]);
+  // The page's language, the way it reads (from the right in Arabic) and the
+  // installed app's name as the phone apps' (ko "리펜 메신저", short "메신저";
+  // otherwise "Leafen Messenger", "Messenger" — vite.config.ts makes both manifests).
+  useEffect(() => turnPage(language), [language]);
   return language;
 }

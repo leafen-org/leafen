@@ -24,6 +24,7 @@ import { messageFormulaOf } from "./AutomationMessageField";
 import { useGonePropertyName } from "./AutomationGoneProperty";
 import { AUTOMATION_WORDS_TYPES, automationWordsOf } from "./AutomationWordsField";
 import styles from "./AutomationEditProperty.module.css";
+import { quoted } from "@/lib/sentenceGap";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
@@ -97,7 +98,7 @@ export function ValueChips({ action, property, surface }: {
     return plain([place.lat, place.lon].filter((part) => typeof part === "number").join(", "));
   }
   // A number or words typed are quoted in the sentence: "Amount 속성을 "99" 값으로 설정".
-  if (typeof literal === "number" || (typeof literal === "string" && QUOTED_TYPES.has(property.type))) return <span>{`"${literal}"`}</span>;
+  if (typeof literal === "number" || (typeof literal === "string" && QUOTED_TYPES.has(property.type))) return <span>{quoted(String(literal))}</span>;
   return plain(String(literal));
 }
 
@@ -107,13 +108,15 @@ export function ValueChips({ action, property, surface }: {
  * 지우기" when it is set to nothing; a property gone, "〈이름〉 속성 삭제됨" in
  * red.
  */
-export function EditPropertySentence({ action, property, properties = [], surface, fault }: {
+export function EditPropertySentence({ action, property, properties = [], surface, fault, stepGone = false }: {
   action: EditPropertyAutomationAction; property: DbProperty | undefined;
   /** What its formula reads, whose result's type the property must take. */
   properties?: readonly DbProperty[];
   surface?: AutomationEditorSurface;
   /** What its formula's editor names first in it (automationActionFormulaFault). */
   fault?: AutomationFormulaFault | null;
+  /** Whether it relates to the page of a step that isn't before it (automationActionStepGone). */
+  stepGone?: boolean;
 }) {
   const { t } = useTranslation("databaseView");
   const cardWords = usePersonCardWords(surface);
@@ -152,11 +155,12 @@ export function EditPropertySentence({ action, property, properties = [], surfac
         : <span key={index}>{part}</span>)}
   </span>;
   // A formula of a type the property can't take says so in red under it, one that
-  // can't be read that it can't, and one naming what it doesn't know a type error too.
-  if (!fault && !automationValueTypeWrong(action.value, property, properties)) return words;
+  // can't be read that it can't, and one naming what it doesn't know a type error too; so does a relation to the
+  // page of a step no longer before it.
+  if (!stepGone && !fault && !automationValueTypeWrong(action.value, property, properties)) return words;
   return <span className={styles.sentenceWrong}>{words}
-    <span className={styles.typeWrong} data-automation-warning={fault?.parse ? "formula-parse" : "formula-type"}>
-      {t(fault?.parse ? "actionProblems.formulaParse" : "actionProblems.formulaType")}</span></span>;
+    <span className={styles.typeWrong} data-automation-warning={stepGone ? "relation-step" : fault?.parse ? "formula-parse" : "formula-type"}>
+      {t(stepGone ? "actionProblems.relationStep" : fault?.parse ? "actionProblems.formulaParse" : "actionProblems.formulaType")}</span></span>;
 }
 
 /**
@@ -286,7 +290,7 @@ export function AutomationEditPropertyEditor({ action, number, properties, pages
     : property.type === "checkbox" ? <AutomationCheckboxValues action={action} label={property.name} phone={phone} onChange={onChange} onDone={onDone} />
     : property.type === "date" && phone ? <AutomationDateValue action={action} onChange={onChange} onDone={onDone} />
     : property.type === "person" ? <AutomationPersonValues action={action} surface={surface} line={line} onChange={onChange} />
-    : property.type === "relation" ? <AutomationRelationValues action={action} property={property} surface={surface} line={line} onChange={onChange} />
+    : property.type === "relation" ? <AutomationRelationValues action={action} property={property} surface={surface} variables={variables} line={line} onChange={onChange} />
     : <div className={phone ? styles.phoneValue : styles.field}>
       <AutomationPropertyValueField action={action} number={number} properties={properties} onChange={onChange}
         words={{ names, properties, onFormula: () => openFormula(false, true) }} />

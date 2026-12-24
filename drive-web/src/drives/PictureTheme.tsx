@@ -1,12 +1,13 @@
-// A shared drive's theme cut from a picture of the drive's, picked as the
-// original's picker does: a wide panel with the drive's mark and a search at
-// its head, the places as tabs, a note that a picture be at least 1280 by 144
-// — red once one too small is picked —, the pictures as tiles or rows by
-// when they were last at hand, and a bar at the foot that takes the one picked.
-// "Computer" holds the computers a drive keeps files of, none here.
+// A shared drive's theme cut from a picture of the drive's: a wide panel with
+// the drive's mark and a search at its head, the places as tabs, a note that a
+// picture be at least 1280 by 144 — red once one too small is picked —, the
+// pictures as tiles or rows by when they were last at hand, and a bar at the
+// foot that takes the one picked. "Computer" holds the computers a drive keeps
+// files of, none here.
 import { useState } from "react";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
 import { api, quoted, type DriveFile, type SharedDrive } from "../api";
+import { useDialogKeyboard } from "../dialogs/dialogKeyboard";
 import { dateGroup } from "../files/dateGroups";
 import { ListEnd, usePages } from "../files/pages";
 import { Thumbnail } from "../files/Thumbnail";
@@ -39,6 +40,7 @@ export function PictureTheme({ drive }: { drive: SharedDrive }) {
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [words, setWords] = useState("");
   useEscape(closeDialog);
+  const keyboard = useDialogKeyboard();
   const small = picked !== null && (refused || tooSmall(picked));
   const open = (tab: From, place: SharedDrive | null = null) => (setFrom(tab), setWithin(place), setPicked(null), setRefused(false));
   const pick = (file: DriveFile) => (setPicked(file), setRefused(false));
@@ -52,7 +54,7 @@ export function PictureTheme({ drive }: { drive: SharedDrive }) {
   };
   return (
     <div className="scrim" onMouseDown={(event) => event.target === event.currentTarget && closeDialog()}>
-      <div className="theme-panel picture-panel" role="dialog" aria-label={t("drives.pictureTitle")}>
+      <div className="theme-panel picture-panel" {...keyboard} aria-labelledby={undefined} aria-label={t("drives.pictureTitle")}>
         <header className="picture-head">
           <span className="picture-brand">
             <img src={serviceIconUrl("drive", 24)} srcSet={serviceIconSrcSet("drive", 24)} alt="" width={24} height={24} />
@@ -133,14 +135,15 @@ function DrivesToPick({ onPick }: { onPick: (drive: SharedDrive) => void }) {
 const images = "mimeType contains 'image/' and trashed = false";
 const whose: Partial<Record<From, string>> = { mine: " and 'me' in owners", shared: " and sharedWithMe = true", starred: " and starred = true" };
 
-/** The pictures of one of the window's places, the last at hand first, cut by day as the original's. */
+/** The pictures of one of the window's places, the last at hand first, cut by day. */
 function PicturesToPick({ from, within, words, layout, picked, onPick, onUse, onBack }: {
   from: From; /** The shared drive they are in. */ within: SharedDrive | null; words: string; layout: "grid" | "list"; picked: DriveFile | null;
   onPick: (file: DriveFile) => void; onUse: (file: DriveFile) => void; onBack: () => void;
 }) {
   const { fail } = useDrive();
   const order = from === "shared" ? "sharedWithMeTime desc" : "recency desc";
-  const byName = words ? ` and name contains ${quoted(words)}` : "";
+  // What the person took out of their views is found by its name, not among the recent.
+  const byName = words ? ` and name contains ${quoted(words)}` : from === "recent" ? " and removedByMe = false" : "";
   const { items, more } = usePages(
     (token) => api.list(images + (whose[from] ?? "") + byName, order, token, within?.id).then((answer) => ({ items: answer.files, next: answer.nextPageToken })),
     from + (within?.id ?? "") + "\n" + words, 0, fail,

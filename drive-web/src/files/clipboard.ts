@@ -1,15 +1,15 @@
-// The drive's clipboard for items, as the original's ⌘C, ⌘X, ⇧⌘C and ⌘V: the
-// items go to the system clipboard as links — the original's two forms, each
-// item's name linked to its address (⌘C, ⌘X) or its address with its name
-// as the plain text (⇧⌘C) — so they paste as links in a page, a message or
-// another app, and paste as items in a folder of the drive, in this tab or
-// another. A paste in the drive reads the items from what the clipboard holds
-// at that moment: copies for a copy, a move for a cut, shortcuts for ⇧⌘V.
-// Where the system clipboard can't be written, the items wait in the page.
+// The drive's clipboard for items, by ⌘C, ⌘X, ⇧⌘C and ⌘V: the items go to the
+// system clipboard as links — in two forms, each item's name linked to its
+// address (⌘C, ⌘X) or its address with its name as the plain text (⇧⌘C) — so
+// they paste as links in a page, a message or another app, and paste as items
+// in a folder of the drive, in this tab or another. A paste in the drive reads
+// the items from what the clipboard holds at that moment: copies for a copy, a
+// move for a cut, shortcuts for ⇧⌘V. Where the system clipboard can't be
+// written, the items wait in the page.
 import { copyParts } from "@leafen/shared-web/copyParts";
 import { api, type DriveFile } from "../api";
 
-/** The note in what is copied that names the items, as the original's carries one: read back on a paste. */
+/** The note in what is copied that names the items: read back on a paste. */
 const NOTE = "Leafen drive items:";
 
 type Held = { files: DriveFile[]; cut: boolean };
@@ -23,7 +23,7 @@ let spent = "";
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The items as the original puts them on the clipboard: links one a line in the text, linked names one a line in the page form. */
+/** The items as they go on the clipboard: links one a line in the text, linked names one a line in the page form. */
 export function wordsOf(files: DriveFile[], link: (file: DriveFile) => string, cut: boolean, titles: boolean): Words {
   const note = JSON.stringify({ ids: files.map((file) => file.id), cut });
   const links = files.map((file) => {

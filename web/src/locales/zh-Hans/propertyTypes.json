@@ -13,18 +13,18 @@
     "url": "网址",
     "email": "电子邮件",
     "phone": "电话",
-    "formula": "函数",
+    "formula": "公式",
     "relation": "关联关系",
     "rollup": "汇总",
     "created_time": "创建时间",
     "created_by": "创建者",
-    "last_edited_time": "上次编辑时间",
-    "last_edited_by": "上次编辑者",
+    "last_edited_time": "最后编辑时间",
+    "last_edited_by": "最后编辑者",
     "unique_id": "ID",
     "button": "按钮",
     "location": "位置",
     "verification": "验证",
     "last_visited_time": "上次访问时间",
-    "place": "位置"
+    "place": "地点"
   }
 }

@@ -1,5 +1,5 @@
-// A user group's name in a message, as Slack's: its handle as a chip —
-// highlighted for those in it — that opens the group beside.
+// A user group's name in a message: its handle as a chip — highlighted for
+// those in it — that opens the group beside.
 import { broadcast } from "./liveBus";
 import { handleOf, inGroup, useUsergroups } from "./usergroups";
 
@@ -7,7 +7,7 @@ export function GroupMention({ id, kept, me }: { id: string; kept?: string; me: 
   useUsergroups();
   return (
     <button
-      type="button"
+      type="button" dir="auto"
       className={`m-mention m-mention-button${inGroup(id, me) ? " m-mention-me" : ""}`}
       onClick={(event) => {
         event.stopPropagation();

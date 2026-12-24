@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "check": "node ../scripts/check-web-app-boundaries.mjs && node scripts/check-colors.mjs && node scripts/check-answers.mjs && tsc --noEmit",
+    "check": "node ../scripts/check-web-app-boundaries.mjs && node scripts/check-colors.mjs && node scripts/check-answers.mjs && node ../web/scripts/check-number-plurals.mjs messenger-web && node ../web/scripts/check-sentence-joins.mjs messenger-web && node ../web/scripts/check-word-pieces.mjs messenger-web && node ../web/scripts/check-program-words.mjs messenger-web && tsc --noEmit",
     "build": "npm run check && vite build"
   },
   "dependencies": {

@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -42,6 +43,10 @@ type Files interface {
 	Lock(ctx context.Context, token, fileID, lock, oldLock string) error
 	RefreshLock(ctx context.Context, token, fileID, lock string) error
 	Unlock(ctx context.Context, token, fileID, lock string) error
+	// Leave is Unlock by an editor's page as it goes, with nothing the page
+	// still asks of the file taken after it: the lock it asked for last may
+	// come behind it.
+	Leave(ctx context.Context, token, fileID, lock string) error
 	GetLock(ctx context.Context, token, fileID string) (string, error)
 	// LetGo takes the file's lock from another of the person's own editors —
 	// a window closed with its computer, a device left on — so that they go
@@ -125,6 +130,10 @@ func New(files Files) *Host {
 	return host
 }
 
+// leavingHeader marks an UNLOCK sent by a page of Leafen's own editors as it
+// goes (Files.Leave).
+const leavingHeader = "X-Leafen-Leaving"
+
 // hostMark is on every answer of the host's, refusals too, in WOPI's own
 // header for the server that answered: an editor tells the drive's answer by
 // it from one a network or a proxy gives in the drive's place
@@ -182,6 +191,10 @@ func fail(response http.ResponseWriter, err error) {
 	case errors.Is(err, ErrBase):
 		response.WriteHeader(http.StatusPreconditionFailed)
 	default:
+		// The answer says nothing of why; the server's log does.
+		if !errors.Is(err, context.Canceled) {
+			log.Printf("drive: an editor's request couldn't be answered: %v", err)
+		}
 		response.WriteHeader(http.StatusInternalServerError)
 	}
 }
@@ -280,7 +293,11 @@ func (host *Host) fileOperation(response http.ResponseWriter, request *http.Requ
 				host.saves.wait(ctx, id, save, func() { _ = host.files.RefreshLock(ctx, at, id, lock) })
 			}
 		}
-		if err == nil {
+		switch {
+		case err != nil:
+		case request.Header.Get(leavingHeader) != "":
+			err = host.files.Leave(ctx, at, id, lock)
+		default:
 			err = host.files.Unlock(ctx, at, id, lock)
 		}
 	case "GET_LOCK":

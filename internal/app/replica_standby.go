@@ -4,10 +4,9 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"maps"
 	"os"
 	"path/filepath"
-	"strings"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -92,7 +91,18 @@ type standbyStatus struct {
 	// TakeoverAsked is an administrator having asked to take over now, until
 	// it begins, or this server is let go, joins anew or starts again.
 	TakeoverAsked bool
-	DirectCheck   string
+	// TakeoverWithout is that they asked for it without what the replica
+	// lacks, which Lacks says.
+	TakeoverWithout bool
+	Lacks           *administratorReplicaLacks
+	// TakeoverFrom is which they chose to go on with, takeoverFromHere or
+	// takeoverFromReplica, where the replica is older than the copy here, as
+	// Older says.
+	TakeoverFrom string
+	Older        *administratorStandbyOlder
+	// ComingDatabases are the services' whose databases aren't here yet.
+	ComingDatabases []string
+	DirectCheck     string
 	// PrimaryWaiting is the files that hadn't reached the replica at the
 	// primary's last beat.
 	PrimaryWaiting replicaFilesLeft
@@ -135,9 +145,36 @@ type standbySession struct {
 	// lastBeatLook is when the place's standby beat was last read
 	// (replacedByEarlier).
 	lastBeatLook time.Time
-	applied      map[string]string
+	// applied is what of the replica's files is here (replica_standby_applied.go).
+	applied *standbyApplied
+	// lacks is what the replica turned out to lack, nil for nothing, and
+	// askedDatabases when its databases were last asked for it
+	// (replica_standby_lacks.go).
+	lacks          *replicaLacks
+	askedDatabases time.Time
+	// listGap is that the list the files were last brought to had a gap.
+	listGap bool
+	// age says whether the replica is older than the copies here, named how
+	// the files those name were last looked at then, and fromReplica that the
+	// replica was chosen over them (replica_standby_older.go).
+	age         standbyCopyAge
+	named       standbyNamed
+	fromReplica bool
+	// expected is what of what the replica is to hold isn't here
+	// (replica_standby_expected.go).
+	expected standbyExpected
+	// askNamed has the files the databases here name looked for as well, for a
+	// primary lost before every file was in its replica once, and namedLooked is
+	// that they were.
+	askNamed    atomic.Bool
+	namedLooked bool
+	// heldTold is that its administrators were told it doesn't take over.
+	heldTold bool
+	// listed is what of the replica's file list the files were last brought
+	// to (replica_files_followed.go).
+	listed replicaFilesFollowed
 	// receiving brings the files along beside the turns, and alone has
-	// applied meanwhile (replica_standby_files.go).
+	// applied and listed meanwhile (replica_standby_files.go).
 	receiving standbyReceiving
 	// The pair's direct check (replica_pair_check.go): the secret, the
 	// primary's address from the code, the last check and what it found.
@@ -182,6 +219,9 @@ func (runner *replicationRunner) startStandby(ctx context.Context, stored stored
 		closeScheduledBackupStore(store)
 		return nil, err
 	}
+	if err := forgetStandbyCopies(app, time.Now()); err != nil {
+		app.Logger().Warn("standby: couldn't let go of the copies kept long enough", "error", err)
+	}
 	source, err := readReplicaSource(store, secret)
 	if err != nil || source.owner == nil || !source.readable {
 		closeScheduledBackupStore(store)
@@ -192,15 +232,16 @@ func (runner *replicationRunner) startStandby(ctx context.Context, stored stored
 	}
 	session := &standbySession{runner: runner, stored: stored, place: replicaPlace(stored), holder: holder.Holder, pairing: pairing, store: store,
 		heard: heard, ctx: ctx, end: end, key: source.key,
-		keyID: source.keyID, folder: standbyFolder(app), applied: map[string]string{}, beat: time.Now().UnixMilli(),
-		pairSecret: holder.PairSecret, primaryOrigin: stored.StandbyPrimaryOrigin}
+		keyID: source.keyID, folder: standbyFolder(app), beat: time.Now().UnixMilli(),
+		pairSecret: holder.PairSecret, primaryOrigin: stored.StandbyPrimaryOrigin, fromReplica: runner.standbyStatus().TakeoverFrom == takeoverFromReplica}
 	// A copy left from before may still be going (replica_standby_left.go), or
 	// goes now.
 	waited := heard.excuse()
 	standbyFolderTurn.Lock()
 	if err = session.keepFollowedBy(); err == nil {
-		session.loadApplied()
-		err = session.makeFiles(app.DataDir())
+		if session.applied, err = openStandbyApplied(session.folder); err == nil {
+			err = session.makeFiles(app.DataDir())
+		}
 	}
 	standbyFolderTurn.Unlock()
 	waited()
@@ -213,19 +254,7 @@ func (runner *replicationRunner) startStandby(ctx context.Context, stored stored
 	go func() {
 		// A defect in following ends the follow with its error (panic_guard.go).
 		session.done <- guardedError(app, "standby follow", func() error {
-			replica := readingReplica(app, source.client(), dataDatabaseFile)
-			options := litestream.NewRestoreOptions()
-			options.OutputPath = filepath.Join(session.folder, dataDatabaseFile)
-			options.Follow = true
-			options.FollowInterval = time.Second
-			err := replica.Restore(followCtx, options)
-			// What was followed can't go on from the replica as it is now: the copy
-			// is only a copy, so it is read anew rather than asked for again forever.
-			if err != nil && followCannotResume(err) {
-				removeFollowedCopy(options.OutputPath)
-				err = replica.Restore(followCtx, options)
-			}
-			return err
+			return session.followReplicaDatabase(followCtx, app, source.client(), dataDatabaseFile)
 		})
 	}()
 	session.followServices(ctx, app)
@@ -240,25 +269,30 @@ func (session *standbySession) files() string {
 // makeFiles makes that folder, its stored files on the disk they are switched
 // in on (restore_storage_disk.go). Those followed onto the data folder's disk
 // while the large-file folder was no disk of its own, or by a version before,
-// are read again, as all are where a takeover cut off took the folder away.
+// are read again, as all are where a takeover cut off took the folder away;
+// files there with none known to be are no one's, and go.
 func (session *standbySession) makeFiles(dataDir string) error {
 	files := session.files()
-	if _, err := os.Stat(files); errors.Is(err, fs.ErrNotExist) {
-		clear(session.applied)
+	none, err := session.applied.empty()
+	if err != nil {
+		return err
 	}
-	if storagePart(dataDir, files) == "" && storageStays(dataDir) {
-		if err := errors.Join(os.RemoveAll(filepath.Join(files, storedfiles.Folder)), os.RemoveAll(ownStoragePart(dataDir, files))); err != nil {
+	if _, err := os.Stat(files); errors.Is(err, fs.ErrNotExist) {
+		if err := session.applied.forgetUnder(""); err != nil {
 			return err
 		}
-		maps.DeleteFunc(session.applied, func(path, _ string) bool { return strings.HasPrefix(path, storedfiles.Folder+"/") })
+	} else if none {
+		if err := dropRestoreFolder(files); err != nil {
+			return err
+		}
+	}
+	if storagePart(dataDir, files) == "" && storageStays(dataDir) {
+		if err := errors.Join(os.RemoveAll(filepath.Join(files, storedfiles.Folder)), os.RemoveAll(ownStoragePart(dataDir, files)),
+			session.applied.forgetUnder(storedfiles.Folder+"/")); err != nil {
+			return err
+		}
 	}
 	return errors.Join(os.MkdirAll(files, 0o700), makeStoragePart(dataDir, files), requireStoragePart(dataDir, files))
-}
-
-func removeFollowedCopy(path string) {
-	for _, suffix := range []string{"", "-txid", "-wal", "-shm"} {
-		_ = os.Remove(path + suffix)
-	}
 }
 
 // tick beats, watches the primary, and has the files brought along; it
@@ -332,7 +366,7 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 	if now.Sub(session.lastFiles) >= standbyFilesEvery {
 		session.lastFiles = now
 		session.followServices(ctx, session.runner.app)
-		if err := session.receiveFiles(); err != nil {
+		if err := errors.Join(session.receiveFiles(), session.lookForExpected(ctx, now), session.askDatabases(ctx, now)); err != nil {
 			return gone, err
 		}
 	}
@@ -345,21 +379,6 @@ var errStandbyDismissed = errors.New("the primary let this standby go, or anothe
 // can open.
 var errStandbyReplicaUnreadable = errors.New("the primary's replica isn't there, or doesn't open")
 
-func (session *standbySession) appliedPath() string {
-	return filepath.Join(session.folder, "applied.json")
-}
-
-func (session *standbySession) loadApplied() {
-	_ = readRestoreFile(session.appliedPath(), &session.applied)
-	if session.applied == nil {
-		session.applied = map[string]string{}
-	}
-}
-
-func (session *standbySession) saveApplied() error {
-	return writeRestoreFile(session.folder, "applied.json", session.applied)
-}
-
 func (session *standbySession) close() {
 	// What the place hasn't answered ends with it, rather than being waited for.
 	if session.cancel != nil {
@@ -371,5 +390,6 @@ func (session *standbySession) close() {
 	session.end()
 	session.stopReceiving()
 	_ = session.stopServices()
+	_ = session.applied.close()
 	closeScheduledBackupStore(session.store)
 }

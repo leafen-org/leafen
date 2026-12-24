@@ -55,7 +55,7 @@ export function tellProtections(read: Map<string, Allowed>): void {
 
 export type Guarded = Control & {
   /** Whether the sheet shown takes a command: asked before a window opens for what the command needs. */
-  takes: (command: string) => Promise<boolean>;
+  takes: (command: string, parameters?: object) => Promise<boolean>;
 };
 
 type Book = { activeSheet?: number; sheets?: { name: string; protected?: boolean }[] };
@@ -85,6 +85,6 @@ export function guarded(control: Control, ask: Control = control): Guarded {
         return control.execute(command, parameters);
       });
     },
-    takes: async (command) => !needs.has(command) || !refuses(await look(), command, { sheet: undefined, asked: true }),
+    takes: async (command, parameters) => !needs.has(command) || !refuses(await look(), command, { asked: true, ...parameters }),
   };
 }

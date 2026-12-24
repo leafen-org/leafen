@@ -1,10 +1,10 @@
 {
   "relationLoading": "Đang tải mục quan hệ",
-  "relationUnavailable": "Mục quan hệ không có sẵn",
-  "unavailable": "Không có sẵn",
+  "relationUnavailable": "Mục quan hệ không khả dụng",
+  "unavailable": "Không khả dụng",
   "checkbox": {
-    "checked": "Đã chọn",
-    "unchecked": "Không được chọn"
+    "checked": "Đã tích",
+    "unchecked": "Chưa tích"
   },
   "openRelation": "Mở {{title}}",
   "openOrDownloadFile": "Mở hoặc tải xuống {{name}}",

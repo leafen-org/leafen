@@ -1,7 +1,7 @@
 {
   "addComment": "댓글 추가",
   "addCover": "커버 추가",
-  "customizeLayout": "레이아웃 사용자 지정",
+  "customizeLayout": "레이아웃 설정",
   "addIcon": "아이콘 추가",
   "addPageCover": "커버 추가",
   "addPageComment": "댓글 추가",
@@ -35,7 +35,7 @@
     "lastVerified": "{{name}}님이 마지막으로 인증",
     "addOwner": "소유자 추가",
     "removeOwner": "{{name}} 제거",
-    "remove": "인증 정보 제거",
+    "remove": "인증 해제",
     "failed": "인증을 바꾸지 못했습니다. 다시 시도하세요.",
     "peopleLoadFailed": "사람을 불러오지 못했습니다.",
     "loadFailed": "인증 정보를 불러오지 못했습니다."
@@ -43,7 +43,7 @@
   "addDescription": "설명 추가",
   "hideDescription": "설명 숨기기",
   "showDescription": "설명 표시",
-  "descriptionPlaceholder": "설명을 추가하세요",
+  "descriptionPlaceholder": "설명 추가…",
   "databaseDescription": "데이터베이스 설명",
   "addTitle": "제목 추가"
 }

@@ -87,7 +87,7 @@ func (api *API) rulesOut(ctx context.Context, only string) ([]protectionRuleWire
 func (api *API) listProtectionRules(response http.ResponseWriter, request *http.Request, _ member) {
 	rules, err := api.rulesOut(request.Context(), "")
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, protectionRuleListWire{DataTypes: dlp.DataTypes(), Rules: rules})
@@ -100,7 +100,7 @@ func (api *API) getProtectionRule(response http.ResponseWriter, request *http.Re
 func (api *API) answerRule(response http.ResponseWriter, request *http.Request, id string) {
 	rules, err := api.rulesOut(request.Context(), id)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if len(rules) == 0 {
@@ -196,7 +196,7 @@ func (api *API) changeProtections(ctx context.Context, again bool, change func(*
 	return nil
 }
 
-// The longest a rule's name and description are, by Google's.
+// The longest a rule's name and description are.
 const (
 	ruleNameMost        = 100
 	ruleDescriptionMost = 1000

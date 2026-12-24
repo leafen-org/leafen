@@ -122,7 +122,7 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 - **A removed member's open tab closes within seconds**, not on their next
   move.
 - **New workspace asks for a name and how to start, in one window**; there
-  are no plans to choose, and a blank one's **Getting Started** page is
+  are no plans to choose, and a blank one's **Getting started** page is
   shared with everyone in the workspace, who can edit it.
 - **By default only people with full access to a page let agents into it.**
 - Guests and restricted members below full access see only their own line in
@@ -133,7 +133,7 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 - **Agents can do everything a person saves on screen**, through the API and
   MCP, as the person who connected them.
 - **A guest's and a restricted member's agents connect too**, as they do:
-  both see, connect and disconnect them in Settings → Features → **Agents**.
+  both see, connect and disconnect them in Settings → **Agents**.
 - **An organization decides which MCP clients may connect**, instead of
   Notion AI's settings.
 - **A custom MCP connection serves every agent connected to Leafen.** Leafen
@@ -171,6 +171,14 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 - **Archive stays in the page menu.**
 - **Math does not apply to words in a code block.**
 - **A database made with "/" always opens its start window.**
+- **A database holds several data sources of its own, or shows other
+  databases', not both.** A database with one data source of its own shows
+  any number of others beside it. One that holds two or more takes no view of
+  another database's: that view goes on the page in a linked view of its own,
+  right under it. One that shows another database's takes no more of its own:
+  a new one goes under it as a new database. It stays so after a data source
+  is moved, unlinked or deleted, and databases that already have both keep
+  them ([Data sources](databases.md#data-sources)).
 - **Option+Delete at the end of a line, and Control+Option+Backspace at its
   start, join the two lines into one**, as Delete does; Notion copies the
   other line's words and leaves that line too
@@ -212,7 +220,8 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 - **Several CSV or PDF files can be imported at once.**
 - **PDF export opens the browser's print window**, where you save the PDF;
   the Mac app's window saves the file itself.
-- **A Leafen archive is a lossless copy** that goes back into any Leafen, and
+- **A Leafen archive goes back into any Leafen**, its databases with their
+  relations and views ([what it holds](exporting.md#take-it-anywhere)), and
   exported HTML makes no requests outside its files
   ([Exporting](exporting.md)).
 - **Settings → People keeps a download button** that saves the members and

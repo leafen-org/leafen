@@ -1,11 +1,11 @@
-// A channel's details' 에이전트 및 앱 and 자동화, as Slack's: the apps in it
-// to find, add (from the workspace's apps, more in Agents and Tools) and
-// take out; and its workflows, or the card leading to the workflow builder
-// while it has none.
+// A channel's details' 에이전트 및 앱 and 자동화: the apps in it to find, add
+// (from the workspace's apps, more in Agents and Tools) and take out; and its
+// workflows, or the card leading to the workflow builder while it has none.
 import { useState } from "react";
 
 import { act } from "./act";
 import { AddPeople } from "./AddPeople";
+import { AT, ChannelWords } from "./channelMark";
 import { mayAddAndLeave, useFrontline, useGuest } from "./guest";
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
@@ -71,7 +71,8 @@ export function ChannelApps(o: {
         </div>
       ))}
       {adding && (
-        <AddPeople t={t} channel={o.channel} people={o.workspaceApps} members={o.joined} title={t("addAppsTitle", { channel: `#${o.channel.name}` })}
+        <AddPeople t={t} channel={o.channel} people={o.workspaceApps} members={o.joined}
+          title={<ChannelWords said={t("addAppsTitle", { channel: `#${AT}` })} name={o.channel.name} locked={o.channel.is_private} size={18} />}
           placeholder={t("searchApps")}
           more={{ words: t("moreApps"), run: () => (setAdding(false), o.onClose(), broadcast({ type: "open_tools", open: "apps" })) }}
           onClose={() => setAdding(false)} onAdded={() => (setAdding(false), o.onChanged())} />

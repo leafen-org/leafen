@@ -116,7 +116,11 @@ func createAccountDeviceCode(event *core.RequestEvent) error {
 	if factor != "totp" && factor != "passkey" {
 		factor = ""
 	}
-	response, err := issueAccountDeviceCode(event.App, user.Id, user.Id, factor, origin)
+	proof, err := signInProofOf(event.App, user.Id, currentBrowserSessionID(event))
+	if err != nil {
+		return deviceCodeAPIError(event, err)
+	}
+	response, err := issueAccountDeviceCodeProved(event.App, user.Id, user.Id, factor, origin, deviceCodeLifetime, proof.At)
 	if err != nil {
 		return deviceCodeAPIError(event, err)
 	}
@@ -137,6 +141,13 @@ func issueAccountDeviceCode(app core.App, ownerID, issuedBy, secondFactor, origi
 // lasts a week (administrator_account_links.go), as handing a link over by
 // mail or a message takes longer than ten minutes.
 func issueAccountDeviceCodeLasting(app core.App, ownerID, issuedBy, secondFactor, origin string, lifetime time.Duration) (accountDeviceCodeResponse, error) {
+	return issueAccountDeviceCodeProved(app, ownerID, issuedBy, secondFactor, origin, lifetime, 0)
+}
+
+// issueAccountDeviceCodeProved is issueAccountDeviceCodeLasting's code made
+// from a sign-in of the account itself, whose person last proved it is them
+// at provedAt (sign_in_proved.go): the device that joins has that too.
+func issueAccountDeviceCodeProved(app core.App, ownerID, issuedBy, secondFactor, origin string, lifetime time.Duration, provedAt int64) (accountDeviceCodeResponse, error) {
 	code := security.RandomStringWithAlphabet(deviceCodeLength, deviceCodeAlphabet)
 	now := time.Now().UTC()
 	response := accountDeviceCodeResponse{
@@ -161,7 +172,7 @@ func issueAccountDeviceCodeLasting(app core.App, ownerID, issuedBy, secondFactor
 		}
 		_, err := txApp.DB().Insert(accountDeviceCodesTable, dbx.Params{
 			"id": response.ID, "owner_id": ownerID, "code_hash": mcpTokenHash(code), "issued_by": issuedBy,
-			"second_factor": secondFactor, "expires_at": response.ExpiresAt, "created_at": now.UnixMilli(),
+			"second_factor": secondFactor, "proved_at": provedAt, "expires_at": response.ExpiresAt, "created_at": now.UnixMilli(),
 		}).Execute()
 		return err
 	})
@@ -216,12 +227,13 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 				ID           string `db:"id"`
 				OwnerID      string `db:"owner_id"`
 				SecondFactor string `db:"second_factor"`
+				ProvedAt     int64  `db:"proved_at"`
 				IssuedBy     string `db:"issued_by"`
 				Lifetime     int64  `db:"lifetime"`
 				ExpiresAt    int64  `db:"expires_at"`
 				UsedAt       int64  `db:"used_at"`
 			}{}
-			err := txApp.DB().NewQuery(`SELECT [[id]], [[owner_id]], [[second_factor]], [[issued_by]],
+			err := txApp.DB().NewQuery(`SELECT [[id]], [[owner_id]], [[second_factor]], [[proved_at]], [[issued_by]],
 				[[expires_at]] - [[created_at]] AS [[lifetime]], [[expires_at]], [[used_at]] FROM {{leafen_account_device_codes}}
 				WHERE [[code_hash]] = {:hash}`).
 				Bind(dbx.Params{"hash": mcpTokenHash(code)}).One(&stored)
@@ -248,6 +260,7 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 			if err != nil {
 				return err
 			}
+			metadata.ProvedAt = stored.ProvedAt
 			session, err = issueAuthenticatedBrowserSessionInTransaction(
 				// At its account's limit, the person may end its oldest sign-in for this one, as signing in by password does.
 				txApp, user, metadata, input.ReplaceOldestSession, method, "", stored.SecondFactor,

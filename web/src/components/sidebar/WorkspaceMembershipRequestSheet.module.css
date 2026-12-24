@@ -70,7 +70,7 @@
 .send {
   margin-block-start: 20px;
   border: 0;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
 }
 

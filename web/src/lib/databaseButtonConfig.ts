@@ -1,4 +1,5 @@
 import type { GraphProperty } from "@/contentGraphWire.generated";
+import { buttonStepsRead } from "@/lib/automationStepsRead";
 import type { AutomationAction } from "@/lib/types";
 
 /**
@@ -26,9 +27,8 @@ export function withButtonLabelKept(next: GraphProperty, current: readonly Graph
 }
 
 /** A database button's actions, as its config's document keeps them. */
-export function databaseButtonActions(property: Pick<GraphProperty, "config">): AutomationAction[] {
-  const document = property.config.button as { actions?: unknown } | undefined;
-  return Array.isArray(document?.actions) ? document.actions as AutomationAction[] : [];
+export function databaseButtonActions(property: { config?: unknown }): AutomationAction[] {
+  return buttonStepsRead((property.config as { button?: unknown } | undefined)?.button);
 }
 
 /**

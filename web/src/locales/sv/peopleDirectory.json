@@ -2,14 +2,14 @@
   "unknown": "Okänd användare",
   "notionUser": "Notion-användare {{identifier}}",
   "you": "Du",
-  "youSuffix": "Du",
+  "youSuffix": "du",
   "roles": {
-    "owner": "ägare",
-    "admin": "admin",
-    "security_admin": "säkerhetsadministratör",
+    "owner": "Ägare",
+    "admin": "Administratör",
+    "security_admin": "Säkerhetsadministratör",
     "billing_admin": "Faktureringsadministratör",
     "member": "Medlem",
-    "guest": "gäst"
+    "guest": "Gäst"
   },
   "statuses": {
     "deactivated": "Inaktiverad"

@@ -1,0 +1,17 @@
+/* Search, filter and settings at the end of a phone's views, 20px each and
+   12px apart, 2px past the line's end. */
+[data-page-history-touch-preview] .tools[data-history-database-tools] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin-inline: auto -2px;
+  padding: 0;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+/* The name's "⌄", 4px after it as the database's own: the row's own gap is
+   taken back. */
+[data-page-history-touch-preview] .actions[data-history-database-actions][data-phone="true"] {
+  margin-inline-start: -2px;
+}

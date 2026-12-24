@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -98,7 +99,7 @@ func addInternalConnectionSigningKey(event *core.RequestEvent) error {
 	if keyID == "" {
 		keyID = thumbprint
 	}
-	if len(keyID) > internalConnectionKeyIDMaxLength {
+	if utf8.RuneCountInString(keyID) > internalConnectionKeyIDMaxLength {
 		return internalConnectionError(event, refuse(errInternalConnectionInvalid, "keyId is up to %d characters", internalConnectionKeyIDMaxLength), "key-validate")
 	}
 	now := time.Now().UTC().UnixMilli()
@@ -119,13 +120,13 @@ func addInternalConnectionSigningKey(event *core.RequestEvent) error {
 		}
 		switch {
 		case held.RevokedOf > 0:
-			return refuse(errInternalConnectionInvalid, "this key was revoked and can't be added again: make a new key pair")
+			return refuseConnection("signingKeyRevoked", "this key was revoked and can't be added again: make a new key pair")
 		case held.SameKey > 0:
-			return refuse(errInternalConnectionInvalid, "this key is already one of the connection's signing keys")
+			return refuseConnection("signingKeyAdded", "this key is already one of the connection's signing keys")
 		case held.SameID > 0:
-			return refuse(errInternalConnectionInvalid, "the connection already used the key ID %q: choose another", keyID)
+			return refuseConnection("signingKeyIDUsed", "the connection already used the key ID %q: choose another", keyID)
 		case held.Live >= internalConnectionMaxSigningKeys:
-			return refuse(errInternalConnectionInvalid, "a connection has up to %d signing keys that aren't revoked: revoke one first", internalConnectionMaxSigningKeys)
+			return refuseConnection("signingKeysFull", "a connection has up to %d signing keys that aren't revoked: revoke one first", internalConnectionMaxSigningKeys)
 		}
 		_, err := txApp.DB().Insert(internalConnectionSigningKeysTable, dbx.Params{
 			"id": security.RandomString(24), "connection_id": stored.ID, "key_id": keyID, "thumbprint": thumbprint,
@@ -169,8 +170,10 @@ func parseSigningPublicKey(raw string) (string, string, string, error) {
 	text := strings.TrimSpace(raw)
 	var key crypto.PublicKey
 	switch {
+	case strings.Contains(text, "PRIVATE KEY-----"):
+		return "", "", "", refuseConnection("signingKeyPrivate", "publicKey is a private key: paste the public key, and keep the private key to yourself")
 	case text == "":
-		return "", "", "", refuse(errInternalConnectionInvalid, "publicKey is a PEM public key or a JWK")
+		return "", "", "", refuseConnection("signingKeyUnreadable", "publicKey is a PEM public key or a JWK")
 	case strings.HasPrefix(text, "{"):
 		parsed, err := publicKeyOfJWK(text)
 		if err != nil {
@@ -180,17 +183,14 @@ func parseSigningPublicKey(raw string) (string, string, string, error) {
 	default:
 		block, _ := pem.Decode([]byte(text))
 		if block == nil {
-			return "", "", "", refuse(errInternalConnectionInvalid, "publicKey is a PEM public key or a JWK")
-		}
-		if strings.Contains(block.Type, "PRIVATE") {
-			return "", "", "", refuse(errInternalConnectionInvalid, "publicKey is a private key: paste the public key, and keep the private key to yourself")
+			return "", "", "", refuseConnection("signingKeyUnreadable", "publicKey is a PEM public key or a JWK")
 		}
 		parsed, err := x509.ParsePKIXPublicKey(block.Bytes)
 		if err != nil && block.Type == "RSA PUBLIC KEY" {
 			parsed, err = x509.ParsePKCS1PublicKey(block.Bytes)
 		}
 		if err != nil {
-			return "", "", "", refuse(errInternalConnectionInvalid, "publicKey is a PEM public key that can't be read")
+			return "", "", "", refuseConnection("signingKeyUnreadable", "publicKey is a PEM public key that can't be read")
 		}
 		key = parsed
 	}
@@ -200,10 +200,10 @@ func parseSigningPublicKey(raw string) (string, string, string, error) {
 func publicKeyOfJWK(text string) (crypto.PublicKey, error) {
 	jwk := map[string]any{}
 	if err := json.Unmarshal([]byte(text), &jwk); err != nil {
-		return nil, refuse(errInternalConnectionInvalid, "publicKey is a JWK that can't be read")
+		return nil, refuseConnection("signingKeyUnreadable", "publicKey is a JWK that can't be read")
 	}
 	if _, private := jwk["d"]; private {
-		return nil, refuse(errInternalConnectionInvalid, "publicKey is a private key: paste the public key, and keep the private key to yourself")
+		return nil, refuseConnection("signingKeyPrivate", "publicKey is a private key: paste the public key, and keep the private key to yourself")
 	}
 	number := func(name string) *big.Int {
 		value, _ := jwk[name].(string)
@@ -216,21 +216,21 @@ func publicKeyOfJWK(text string) (crypto.PublicKey, error) {
 	switch kty, _ := jwk["kty"].(string); kty {
 	case "EC":
 		if crv, _ := jwk["crv"].(string); crv != "P-256" {
-			return nil, refuse(errInternalConnectionInvalid, "an EC key is on the P-256 curve, for ES256")
+			return nil, refuseConnection("signingKeyKind", "an EC key is on the P-256 curve, for ES256")
 		}
 		x, y := number("x"), number("y")
 		if x == nil || y == nil {
-			return nil, refuse(errInternalConnectionInvalid, "an EC JWK has x and y")
+			return nil, refuseConnection("signingKeyUnreadable", "an EC JWK has x and y")
 		}
 		return &ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, nil
 	case "RSA":
 		n, e := number("n"), number("e")
 		if n == nil || e == nil || !e.IsInt64() {
-			return nil, refuse(errInternalConnectionInvalid, "an RSA JWK has n and e")
+			return nil, refuseConnection("signingKeyUnreadable", "an RSA JWK has n and e")
 		}
 		return &rsa.PublicKey{N: n, E: int(e.Int64())}, nil
 	}
-	return nil, refuse(errInternalConnectionInvalid, "publicKey is an EC (P-256) or RSA key")
+	return nil, refuseConnection("signingKeyKind", "publicKey is an EC (P-256) or RSA key")
 }
 
 // signingKeyJWK checks a key is one an assertion may be signed with and
@@ -247,19 +247,19 @@ func signingKeyJWK(key crypto.PublicKey) (string, string, string, error) {
 	switch public := key.(type) {
 	case *ecdsa.PublicKey:
 		if public.Curve != elliptic.P256() || !public.Curve.IsOnCurve(public.X, public.Y) {
-			return "", "", "", refuse(errInternalConnectionInvalid, "an EC key is a point on the P-256 curve, for ES256")
+			return "", "", "", refuseConnection("signingKeyKind", "an EC key is a point on the P-256 curve, for ES256")
 		}
 		// RFC 7638: the required members, in order, without spaces.
 		algorithm = "ES256"
 		canonical = `{"crv":"P-256","kty":"EC","x":"` + encode(public.X, 32) + `","y":"` + encode(public.Y, 32) + `"}`
 	case *rsa.PublicKey:
 		if public.N.BitLen() < internalConnectionMinRSABits || public.E != 65537 {
-			return "", "", "", refuse(errInternalConnectionInvalid, "an RSA key has at least %d bits and the exponent 65537, for RS256", internalConnectionMinRSABits)
+			return "", "", "", refuseConnection("signingKeyKind", "an RSA key has at least %d bits and the exponent 65537, for RS256", internalConnectionMinRSABits)
 		}
 		algorithm = "RS256"
 		canonical = `{"e":"` + encode(big.NewInt(int64(public.E)), 0) + `","kty":"RSA","n":"` + encode(public.N, 0) + `"}`
 	default:
-		return "", "", "", refuse(errInternalConnectionInvalid, "publicKey is an EC (P-256) or RSA key")
+		return "", "", "", refuseConnection("signingKeyKind", "publicKey is an EC (P-256) or RSA key")
 	}
 	digest := sha256.Sum256([]byte(canonical))
 	return algorithm, canonical, base64.RawURLEncoding.EncodeToString(digest[:]), nil

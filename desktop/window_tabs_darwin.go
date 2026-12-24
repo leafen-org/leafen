@@ -15,7 +15,7 @@ void leafenHearTabKeys(void *window);
 void leafenWindowSaysPlaces(void *window);
 bool leafenTabsButtonsAtEnd(void *window);
 double leafenTabsRoomOf(void *window);
-bool leafenMakeTab(void *window, const char *name, const char *address, const char *own, const char *watch, const char *first, const char *store);
+bool leafenMakeTab(void *window, const char *name, const char *address, const char *own, const char *watch, const char *first, const char *store, bool empty);
 bool leafenStoresApart(void);
 void leafenRemoveStore(const char *name);
 void leafenShowTab(void *window, const char *name);
@@ -128,7 +128,7 @@ func makeTabView(window *application.WebviewWindow, opening tabOpening) error {
 	}
 	made := false
 	onTabs(window, opening.id, func(native unsafe.Pointer, id *C.char) {
-		made = bool(C.leafenMakeTab(native, id, address, own, watch, first, store))
+		made = bool(C.leafenMakeTab(native, id, address, own, watch, first, store, C.bool(opening.empty)))
 	})
 	if !made {
 		return errors.New("the tab's web view couldn't be made")

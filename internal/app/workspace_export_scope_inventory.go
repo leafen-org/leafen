@@ -10,27 +10,27 @@ import (
 
 type workspaceExportScopedInventoryStage struct {
 	prefix string
+	bodies bool
 	load   func(core.App, workspaceAuthorization, storedJob, workspaceExportJobPayload, string, int) ([]storedWorkspaceExportInventoryItem, error)
 }
 
 var workspaceExportScopedInventoryStages = []workspaceExportScopedInventoryStage{
-	{prefix: "01", load: loadWorkspaceExportScopedPageWindow},
-	{prefix: "02", load: loadWorkspaceExportScopedBlockWindow},
+	{prefix: "01", bodies: true, load: loadWorkspaceExportScopedPageWindow},
+	{prefix: "02", bodies: true, load: loadWorkspaceExportScopedBlockWindow},
 	{prefix: "03", load: loadWorkspaceExportScopedDataSourceWindow},
 	{prefix: "04", load: loadWorkspaceExportScopedViewWindow},
 	{prefix: "05", load: loadWorkspaceExportScopedPropertyWindow},
-	{prefix: "06", load: loadWorkspaceExportScopedRowWindow},
+	{prefix: "06", bodies: true, load: loadWorkspaceExportScopedRowWindow},
 	{prefix: "07", load: loadWorkspaceExportScopedYgoWindow},
 	{prefix: "08", load: loadWorkspaceExportScopedTemplateWindow},
 	{prefix: "09", load: loadWorkspaceExportScopedDatabaseContainerWindow},
-	{prefix: "10", load: loadWorkspaceExportScopedBlockTrashWindow}, {prefix: "11", load: loadWorkspaceExportScopedTemplateRootWindow},
-	{prefix: "12", load: loadWorkspaceExportScopedRowPageBlockWindow},
-	{prefix: "13", load: loadWorkspaceExportScopedRowBlockTrashWindow},
+	{prefix: "10", load: loadWorkspaceExportScopedBlockTrashWindow}, {prefix: "11", bodies: true, load: loadWorkspaceExportScopedTemplateRootWindow},
+	{prefix: "12", bodies: true, load: loadWorkspaceExportScopedRowPageBlockWindow}, {prefix: "13", load: loadWorkspaceExportScopedRowBlockTrashWindow},
 	{prefix: "14", load: loadWorkspaceExportScopedCommentWindow},
 	{prefix: "15", load: loadWorkspaceExportLinkedSourceWindow},
 	{prefix: "16", load: loadWorkspaceExportLinkedViewWindow},
 	{prefix: "17", load: loadWorkspaceExportLinkedPropertyWindow},
-	{prefix: "18", load: loadWorkspaceExportLinkedRowWindow},
+	{prefix: "18", bodies: true, load: loadWorkspaceExportLinkedRowWindow},
 	{prefix: "19", load: loadWorkspaceExportScopedAutomationWindow},
 }
 
@@ -111,11 +111,11 @@ func loadWorkspaceExportScopedPageWindow(app core.App, authorization workspaceAu
 	params := scopedExportParams(authorization, job, payload)
 	params["afterCreated"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
-		SELECT 'page' AS [[kind]], '01:' || [[pages]].[[created]] || ':' || [[pages]].[[id]] AS [[sort_key]],
+		SELECT 'page' AS [[kind]], '01:' || json_array([[pages]].[[created]], [[pages]].[[id]]) AS [[sort_key]],
 			[[pages]].[[id]] AS [[page_id]], json_patch(json_patch(json_patch(json_patch(json_object(
 				'id', [[pages]].[[id]], 'workspaceId', [[pages]].[[workspace]], 'title', [[pages]].[[title]], 'content', [[pages]].[[content]],
 				'revision', [[pages]].[[revision]], 'cursor', [[pages]].[[cursor]], 'parentId',
-				CASE WHEN [[scope]].[[is_root]] THEN '' ELSE [[pages]].[[parent_id]] END,
+				CASE WHEN `+workspaceExportScopeTopSQL(payload)+` THEN '' ELSE [[pages]].[[parent_id]] END,
 				'position', [[pages]].[[position]],
 				'isLocked', json(CASE WHEN [[pages]].[[is_locked]] THEN 'true' ELSE 'false' END),
 				'inTrash', json(CASE WHEN [[pages]].[[in_trash]] THEN 'true' ELSE 'false' END),
@@ -165,7 +165,7 @@ func loadWorkspaceExportScopedBlockWindow(app core.App, authorization workspaceA
 			workspaceExportDatabaseArchiveContainerSQL + "))"
 	}
 	return queryWorkspaceExportStage(app, `
-		SELECT 'block' AS [[kind]], '02:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'block' AS [[kind]], '02:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportBlockItemSQL+` AS [[payload]]
 		FROM {{leafen_blocks}} AS [[items]] `+join+`
 		WHERE `+key+` AND [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId}
@@ -193,7 +193,7 @@ func loadWorkspaceExportScopedDataSourceWindow(app core.App, authorization works
 		filter = "[[items]].[[id]] = {:targetId}"
 	}
 	return queryWorkspaceExportStage(app, `
-		SELECT 'dataSource' AS [[kind]], '03:' || [[items]].[[page_id]] || ':' || [[items]].[[id]] AS [[sort_key]],
+		SELECT 'dataSource' AS [[kind]], '03:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportDataSourceItemSQL+` AS [[payload]]
 		FROM {{leafen_data_sources}} AS [[items]]
 		WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId} AND `+filter+`
@@ -264,7 +264,7 @@ func loadWorkspaceExportScopedDatabaseItemWindow(app core.App, authorization wor
 	if table == "leafen_database_rows" {
 		filter += " AND " + pageWithoutOwnDeletionFenceSQL("[[items]].[[id]]")
 	}
-	query := `SELECT '` + kind + `' AS [[kind]], '` + prefix + `:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]]` +
+	query := `SELECT '` + kind + `' AS [[kind]], '` + prefix + `:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]])` +
 		` AS [[sort_key]], [[items]].[[page_id]], ` + valueSQL + ` AS [[payload]] FROM {{` + table + `}} AS [[items]]` +
 		` WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId} AND ` + filter +
 		` AND ([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) > ({:afterPage},` +
@@ -348,7 +348,7 @@ func loadWorkspaceExportScopedDatabaseContainerWindow(app core.App, authorizatio
 	}
 	return queryWorkspaceExportStage(app, `
 		SELECT 'databaseContainer' AS [[kind]],
-			'09:' || [[items]].[[page_id]] || ':' || [[items]].[[position]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'09:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
 			[[items]].[[page_id]], `+workspaceExportDatabaseContainerItemSQL+` AS [[payload]]
 		FROM {{leafen_database_containers}} AS [[items]]
 		WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId} AND `+filter+`
@@ -375,7 +375,7 @@ func loadWorkspaceExportScopedBlockTrashWindow(app core.App, authorization works
 	params["afterPage"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'blockTrash' AS [[kind]],
-			'10:' || [[items]].[[page_id]] || ':' || [[items]].[[root_block_id]] AS [[sort_key]],
+			'10:' || json_array([[items]].[[page_id]], [[items]].[[root_block_id]]) AS [[sort_key]],
 			[[items]].[[page_id]], json_object(
 				'rootBlockId', [[items]].[[root_block_id]], 'pageId', [[items]].[[page_id]],
 				'parentId', [[items]].[[parent_id]], 'predecessorId', [[items]].[[predecessor_id]],
@@ -416,7 +416,7 @@ func loadWorkspaceExportScopedRowPageBlockWindow(app core.App, authorization wor
 	}
 	return queryWorkspaceExportStage(app, `
 		SELECT 'rowPageBlock' AS [[kind]],
-			'12:' || [[items]].[[page_id]] || ':' || [[items]].[[id]] AS [[sort_key]],
+			'12:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
 			[[rows]].[[page_id]], json_patch(json_object(
 				'id', [[items]].[[id]], 'pageId', [[rows]].[[page_id]], 'rowId', [[items]].[[page_id]],
 				'parentId', [[items]].[[parent_id]], 'position', [[items]].[[position]],
@@ -454,7 +454,7 @@ func loadWorkspaceExportScopedRowBlockTrashWindow(app core.App, authorization wo
 	}
 	return queryWorkspaceExportStage(app, `
 		SELECT 'rowBlockTrash' AS [[kind]],
-			'13:' || [[items]].[[page_id]] || ':' || [[items]].[[root_block_id]] AS [[sort_key]],
+			'13:' || json_array([[items]].[[page_id]], [[items]].[[root_block_id]]) AS [[sort_key]],
 			[[rows]].[[page_id]] AS [[page_id]], json_object(
 				'rootBlockId', [[items]].[[root_block_id]], 'pageId', [[rows]].[[page_id]],
 				'rowId', [[items]].[[page_id]], 'parentId', [[items]].[[parent_id]],
@@ -478,9 +478,6 @@ func countWorkspaceExportScopedInventory(app core.App, authorization workspaceAu
 	if payload.Scope.Kind == workspaceExportScopeWorkspace {
 		return countWorkspaceExportOpenInventory(app, authorization, job, payload)
 	}
-	if err := validateWorkspaceExportScopedDatabaseContainerReferences(app, authorization, job, payload); err != nil {
-		return 0, err
-	}
 	count := 0
 	cursor := ""
 	for {
@@ -497,37 +494,4 @@ func countWorkspaceExportScopedInventory(app core.App, authorization workspaceAu
 		}
 		cursor = rows[len(rows)-1].SortKey
 	}
-}
-
-func validateWorkspaceExportScopedDatabaseContainerReferences(
-	app core.App,
-	authorization workspaceAuthorization,
-	job storedJob,
-	payload workspaceExportJobPayload,
-) error {
-	if payload.Format != workspaceExportFormatPageNativeArchive || payload.Scope.Kind == workspaceExportScopeWorkspace {
-		return nil
-	}
-	linkedScope := `EXISTS (
-		SELECT 1 FROM {{leafen_workspace_export_scope_pages}} AS [[scope]]
-		WHERE [[scope]].[[job_id]]={:jobId} AND [[scope]].[[page_id]]=[[linked]].[[page_id]]
-	)`
-	sourceScope := `EXISTS (
-		SELECT 1 FROM {{leafen_workspace_export_scope_pages}} AS [[scope]]
-		WHERE [[scope]].[[job_id]]={:jobId} AND [[scope]].[[page_id]]=[[source]].[[page_id]]
-	)`
-	if payload.Scope.Kind == workspaceExportScopeBlockSubtree {
-		linkedScope = `EXISTS (
-			SELECT 1 FROM {{leafen_workspace_export_scope_blocks}} AS [[scope]]
-			WHERE [[scope]].[[job_id]]={:jobId} AND [[scope]].[[block_id]]=[[linked]].[[block_id]]
-		)`
-		sourceScope = `EXISTS (
-			SELECT 1 FROM {{leafen_workspace_export_scope_blocks}} AS [[scope]]
-			WHERE [[scope]].[[job_id]]={:jobId} AND [[scope]].[[block_id]]=[[source]].[[block_id]]
-		)`
-	} else if workspaceExportDatabaseArchive(payload) {
-		linkedScope = workspaceExportDatabaseArchiveContainerScopeSQL("[[linked]]")
-		sourceScope = workspaceExportDatabaseArchiveContainerScopeSQL("[[source]]")
-	}
-	return validateWorkspaceExportLinksInside(app, authorization, job, payload.Scope.TargetID, linkedScope, sourceScope)
 }

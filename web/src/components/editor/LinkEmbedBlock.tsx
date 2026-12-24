@@ -15,12 +15,13 @@ import { emptyRowMark } from "./emptyRowMarks";
 import { EmbedLoadFailedCard, embedAddressRefused } from "./EmbedLoadFailedCard";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { ImageBlockTools } from "./ImageBlockTools";
+import { SiteFrame } from "./SiteFrame";
 import { blockWebAddress, givenWebLink, unopenedFrameAddress } from "./mediaBlockUrl";
 import { useMediaBlockUpload } from "./mediaBlockUpload";
 import { useGoogleMapsShortLink } from "./useGoogleMapsShortLink";
 import { useCaptionUnder } from "./mediaCaptionPlace";
 import { blockTypeForPastedAssetUrl, embedWindowBlockType, PROVIDER_FRAME_ALLOW, providerEmbedUrl, providerFrameSrc, streamingVideoEmbed,
-  WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
+  WEB_FRAME_ALLOW, WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
 import { readLinkedPicture, useLinkBeingRead } from "./mediaLinkBlock";
 import { LinkedPictureFrame, LinkedPictureOwnSize, ownSizeFrameClass, pictureAtOwnSize, useFramedKind } from "./LinkedPictureFrame";
 import styles from "./editorStyles.generated.module.css";
@@ -172,13 +173,13 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
         {/* A video provider's player plays only with its address known and its own storage, as in a video block. */}
         {following ? null
           : refused ? <EmbedLoadFailedCard />
-          : player ? <iframe src={providerFrameSrc(player)} title={String(block.content.title ?? url)} loading="lazy"
+          : player ? <SiteFrame src={providerFrameSrc(player)} title={String(block.content.title ?? url)} loading="lazy"
             allow={PROVIDER_FRAME_ALLOW} allowFullScreen data-embed-iframe="true" />
           : ownSize ? <LinkedPictureOwnSize url={url} session={adapter.session} failure={pictureFailure} />
           : framed === "picture" ? <LinkedPictureFrame url={url} label={String(block.content.title ?? url)} />
           : !framed ? null
-          : <iframe src={url} title={String(block.content.title ?? url)} loading="lazy"
-            referrerPolicy={WEB_FRAME_REFERRER} allow="fullscreen; clipboard-write"
+          : <SiteFrame src={url} title={String(block.content.title ?? url)} loading="lazy"
+            referrerPolicy={WEB_FRAME_REFERRER} allow={`${WEB_FRAME_ALLOW}; clipboard-write`}
             sandbox={webFrameSandbox(url)} data-embed-iframe="true" />}
         {!adapter.readOnly ? <>
           {/* A service's own block shows its fit only once narrower than the column; a plain embed's

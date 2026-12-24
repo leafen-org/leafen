@@ -72,9 +72,18 @@
       ]
     },
     {
+      "goName": "permissionLeftWire",
+      "tsName": "PermissionLeft",
+      "about": "What whoever a permission was for has of the item yet, once the item's own was\ntaken off, answered to a permissions.delete that asks for it\n(leafenStillHas=true): one with nothing left is answered with nothing, as\nevery other is. Leafen's own, beside the permissions.",
+      "fields": [
+        { "goName": "StillHas", "jsonName": "leafenStillHas", "goType": "*permissionWire", "tsType": "Permission", "optional": true, "about": "What a folder above it or its shared drive gives, permissionDetails naming the folders; for a member taken out of a shared drive, the permission of a group of theirs that is a member too." },
+        { "goName": "StillOpens", "jsonName": "leafenStillOpensItems", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Someone taken out of a shared drive still opens items of it, by a group of theirs or a link." }
+      ]
+    },
+    {
       "goName": "withoutAccessWire",
       "tsName": "WithoutAccess",
-      "about": "Of some people, those who can't open an item yet, for the share dialog\nto say so before it is shared: Leafen's, beside Google's permissions.",
+      "about": "Of some people, those who can't open an item yet, for the share dialog\nto say so before it is shared: Leafen's own, beside the permissions.",
       "fields": [
         { "goName": "EmailAddresses", "jsonName": "emailAddresses", "goType": "[]string", "tsType": "string[]" }
       ]
@@ -82,7 +91,7 @@
     {
       "goName": "invitationLinkWire",
       "tsName": "InvitationLink",
-      "about": "The link of an invitation to someone an item was shared with who has no\naccount here, to hand to them: Leafen's, beside Google's permissions.",
+      "about": "The link of an invitation to someone an item was shared with who has no\naccount here, to hand to them: Leafen's own, beside the permissions.",
       "fields": [
         { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string" }
       ]

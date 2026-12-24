@@ -3,11 +3,12 @@
 // value, the formulas to work out with the workbook's names put in their place (light-formula-refs.js), and asked for
 // each one's value as it is, without a format: the page gives it the file's own, or the one it is told here for a cell
 // the file gives none (light-formula-formats.js). What it can't do — a function it
-// doesn't have, a circle, an error of its own — isn't answered, nor is what looks at it: an empty cell is better than
-// a wrong one.
+// doesn't have, a circle, an error of its own, a number read from words or written in them where the workbook has a
+// region of its own, which it knows none of — isn't answered, nor is what looks at it: an empty cell is better than a
+// wrong one.
 import init, { Model } from "./vendor/ironcalc-wasm-0.9.1/wasm.js";
 import { formatTeller } from "./light-formula-formats.js";
-import { formulaReader, spread } from "./light-formula-refs.js";
+import { formulaReader, readsWords, spread } from "./light-formula-refs.js";
 
 // What a cell holds, as IronCalc numbers the kinds (as Excel's TYPE does).
 const NUMBER = 1, TEXT = 2, LOGICAL = 4, ERROR = 16;
@@ -16,12 +17,13 @@ const OWN_ERRORS = new Set(["#DIV/0!", "#N/A"]);
 // A number in every digit it has.
 const EVERY_DIGIT = "0.00000000000000E+00";
 
+// The engine's bytes come with the question where the page keeps them; else they are read here.
 onmessage = async ({ data }) => {
-  await init();
+  await init(data.engine ? { module_or_path: data.engine } : undefined);
   postMessage(workOut(data));
 };
 
-function workOut({ sheets, names, formulas, zone }) {
+function workOut({ sheets, names, formulas, zone, own }) {
   const model = new Model("book", "en", zone, "en");
   model.pauseEvaluation();
   sheets.forEach(({ name }, at) => {
@@ -55,6 +57,7 @@ function workOut({ sheets, names, formulas, zone }) {
     keep(sheet, r, c, format);
     const one = { sheet, r, c, key: `${sheet},${r},${c}`, ...read(formula, sheet) };
     asked.push(one);
+    if (own && readsWords(one.text)) failed.add(one.key);
     put(sheet, r, c, `=${one.text}`);
   }
   model.resumeEvaluation();
@@ -67,7 +70,7 @@ function workOut({ sheets, names, formulas, zone }) {
   const whole = said(EVERY_DIGIT);
   const values = asked.map(({ sheet, r, c, key }, at) => {
     const value = valueOf(model.getCellType(sheet, r + 1, c + 1), plain[at], whole[at]);
-    if (!value) failed.add(key);
+    if (!value || (own && own.decimal !== "." && value.t === "s" && /\d\.\d/u.test(value.v))) failed.add(key);
     return value;
   });
   if (!spread(asked, failed)) return [];

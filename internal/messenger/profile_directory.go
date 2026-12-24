@@ -34,16 +34,22 @@ func (w *web) directoryValues(ctx context.Context, me caller, person store.Perso
 	if err != nil || len(accounts) == 0 {
 		return err
 	}
-	place := accounts[0].Place
-	said := map[string]string{"organization": place.Organization, "department": place.Department, "division": place.Division,
-		"costCenter": place.CostCenter, "employeeNumber": place.EmployeeNumber}
-	if place.Manager != "" {
-		said["manager"] = "U" + strings.ToUpper(place.Manager)
-	}
+	said := directorySays(accounts[0].Place)
 	for _, one := range filled {
 		if value := said[one.Attribute]; value != "" {
 			values[one.ID] = store.ProfileValue{Value: value}
 		}
 	}
 	return nil
+}
+
+// directorySays is what a person's place in the company says, by the
+// directory's names for it.
+func directorySays(place account.Place) map[string]string {
+	said := map[string]string{"organization": place.Organization, "department": place.Department, "division": place.Division,
+		"costCenter": place.CostCenter, "employeeNumber": place.EmployeeNumber}
+	if place.Manager != "" {
+		said["manager"] = "U" + strings.ToUpper(place.Manager)
+	}
+	return said
 }

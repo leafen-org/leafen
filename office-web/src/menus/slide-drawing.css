@@ -1,4 +1,4 @@
-/* The sheet a line is drawn on over a presentation's slide (SlideDrawing.tsx): the pointer a crosshair, the line as it goes thin and blue, as the original's. */
+/* The sheet a line is drawn on over a presentation's slide (SlideDrawing.tsx): the pointer a crosshair, the line as it goes thin and blue. */
 .slide-drawing { position: fixed; z-index: 4; cursor: crosshair; touch-action: none; }
 .slide-drawing svg { display: block; pointer-events: none; }
 .slide-drawing path { fill: none; stroke: var(--accent); stroke-width: 1px; }

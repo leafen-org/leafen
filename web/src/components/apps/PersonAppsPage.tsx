@@ -16,6 +16,7 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { openAppInTenancy } from "./appTenancyChoice";
 import { PersonAppCredentials } from "./PersonAppCredentials";
 import { PersonAppPasswords } from "./PersonAppPasswords";
+import { PersonAppLocations } from "./PersonAppLocations";
 import { PersonAppSchedules } from "./PersonAppSchedules";
 import { latestReads, readUsableAppsNow } from "./useUsableApps";
 import adminStyles from "@/components/admin/AdministratorApps.module.css";
@@ -147,6 +148,7 @@ export default function PersonAppsPage() {
       {session && apps ? <PersonAppCredentials session={session} /> : null}
       {session && apps ? <PersonAppPasswords session={session} ready /> : null}
       {session && apps ? <PersonAppSchedules session={session} /> : null}
+      {session && apps ? <PersonAppLocations session={session} /> : null}
       {market && session ? (
         <AppMarket session={session} kind="page-plugin" back={t("appPeople.title")} onClose={() => setMarket(false)} open={pushRoute}
           onInstalledApps={() => pushRoute(serverAdminHref({ section: "server-apps", part: "installed" }))} />

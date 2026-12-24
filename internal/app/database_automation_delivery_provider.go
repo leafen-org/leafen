@@ -128,7 +128,9 @@ func (p *nativeDatabaseAutomationDeliveryProvider) deliverEmail(
 	case errors.Is(err, errDatabaseAutomationEmailOff):
 		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultFailed, ErrorCode: databaseAutomationPausedReasonEmailOff}
 	case errors.Is(err, errDatabaseAutomationEmailUncertain):
-		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultFailed, ErrorCode: "email_uncertain"}
+		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultFailed, ErrorCode: databaseAutomationEmailUncertain}
+	case errors.Is(err, errDatabaseAutomationEmailStopped):
+		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultRetryable, ErrorCode: databaseAutomationEmailStopped}
 	case err != nil:
 		return databaseAutomationDeliveryProviderResult{
 			State: databaseAutomationDeliveryResultRetryable, ErrorCode: "email_provider_retryable",

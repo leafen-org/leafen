@@ -1,12 +1,11 @@
 {
   "buttons": {
     "addBlockBelow": "Haz clic para agregar un bloque debajo. Presiona {{key}} y haz clic para agregar uno arriba",
-    "dragHint": "Arrastra para mover, haz clic para abrir el menú",
-    "clickHint": "Haz clic para abrir el menú",
-    "closeBlockActions": "Cerrar acciones de bloque"
+    "dragHint": "Arrastra para mover; haz clic para abrir el menú",
+    "clickHint": "Haz clic para abrir el menú"
   },
   "menu": {
-    "ariaLabel": "Acciones de bloque",
+    "ariaLabel": "Acciones del bloque",
     "phoneTitle": "Acciones",
     "insertBelow": "Insertar abajo",
     "duplicate": "Duplicar",
@@ -14,11 +13,11 @@
     "turnIntoMention": "Convertir en mención",
     "copyCode": "Copiar código",
     "wrapCode": "Ajustar código",
-    "codeLanguage": "Idioma",
-    "formatCode": "Dar formato al código",
-    "copyLinkToBlock": "Copiar enlace",
-    "copiedBlockLink": "Enlace del bloque copiado en el portapapeles",
-    "copyAllLinks": "Copiar enlaces a todos",
+    "codeLanguage": "Lenguaje",
+    "formatCode": "Formatear código",
+    "copyLinkToBlock": "Copiar enlace al bloque",
+    "copiedBlockLink": "Enlace del bloque copiado al portapapeles",
+    "copyAllLinks": "Copiar todos los enlaces",
     "moveTo": "Mover a",
     "comment": "Comentar",
     "unsyncSyncedBlock": "Desincronizar",
@@ -28,8 +27,8 @@
     "delete": "Eliminar",
     "duplicateWithContent": "Duplicar con contenido",
     "duplicateWithoutContent": "Duplicar sin contenido",
-    "listFormat": "Formato de la lista",
-    "formatDefault": "Predeterminado",
+    "listFormat": "Formato de lista",
+    "formatDefault": "Normal",
     "bullet": {
       "disc": "Disco",
       "circle": "Círculo",
@@ -40,7 +39,7 @@
       "letters": "Letras",
       "roman": "Números romanos"
     },
-    "quoteSize": "Tamaño de la cita",
+    "quoteSize": "Tamaño de cita",
     "quoteLarge": "Grande",
     "clickEffect": "Efecto de clic",
     "clickEffects": {
@@ -51,9 +50,8 @@
     "turnIntoInline": "Convertir en base de datos integrada",
     "turnIntoDatabase": "Convertir en base de datos",
     "searchActions": "Buscar acciones…",
-    "textColorNamed": "Texto {{color}}",
     "textDirection": "Dirección del texto",
-    "suggestEdits": "Sugerir ediciones",
+    "suggestEdits": "Sugerir cambios",
     "headerRow": "Fila de encabezado",
     "headerColumn": "Columna de encabezado",
     "fitWidth": "Ajustar al ancho",
@@ -68,18 +66,18 @@
   },
   "turnMenu": {
     "columns": "Columnas",
-    "pageIn": "Página en"
+    "pageIn": "Página dentro de"
   },
   "turnPageIn": {
     "title": "Dónde poner la página",
     "failed": "No se pudo poner en esa página",
-    "unavailable": "Las páginas no pueden ir a otro espacio de equipo, a un wiki ni a una base de datos"
+    "unavailable": "Las páginas no pueden ir a otro espacio de equipo, a una wiki ni a una base de datos"
   },
   "media": {
     "download": "Descargar",
     "viewOriginal": "Ver original",
     "openLink": "Abrir enlace",
-    "copySourceLink": "Copiar enlace del original",
+    "copySourceLink": "Copiar enlace al original",
     "fullScreen": "Pantalla completa",
     "addImageLink": "Agregar enlace a la imagen",
     "editImageLink": "Editar enlace de la imagen",
@@ -107,7 +105,7 @@
     "title": "Texto alternativo",
     "badgeHint": "Haz clic para ver y editar el texto alternativo",
     "windowHelp": "El texto alternativo describe la imagen para las personas ciegas o con baja visión, para que también puedan usar la página.",
-    "windowPlaceholder": "Agregar texto alternativo",
+    "windowPlaceholder": "Agrega un texto alternativo",
     "add": "Agregar texto alternativo",
     "addShort": "ALT"
   },
@@ -123,19 +121,19 @@
     "characters_many": "{{count}} caracteres",
     "characters_other": "{{count}} caracteres",
     "activity": "Actividad",
-    "activityEditor": "Editada por",
-    "activityCreator": "Creada por",
+    "activityEditor": "Editado por",
+    "activityCreator": "Creado por",
     "timeToday": "Hoy a las {{time}}",
     "timeYesterday": "Ayer a las {{time}}"
   },
   "colorMenu": {
-    "recent": "Usado recientemente",
-    "textColor": "Color del texto",
+    "recent": "Recientes",
+    "textColor": "Color de texto",
     "backgroundColor": "Color de fondo",
     "defaultBackground": "Fondo predeterminado"
   },
   "colors": {
-    "default": "Predeterminado",
+    "default": "Normal",
     "gray": "Gris",
     "brown": "Marrón",
     "orange": "Naranja",
@@ -160,35 +158,35 @@
     "copiedToClipboard": "Copiado en el portapapeles",
     "couldNotCopy": "No se pudo copiar",
     "couldNotCopyLink": "No se pudo copiar el enlace",
-    "copiedLinks": "Enlaces copiados en el portapapeles"
+    "copiedLinks": "Enlaces copiados al portapapeles"
   },
   "turnInline": {
     "title": "Convertir en integrada",
     "links": "Los enlaces a esta página seguirán llevando a la base de datos.",
-    "shares_one": "{{count}} uso compartido otorgado solo a esta página permanece en la página anterior y no se aplicará a la base de datos.",
-    "shares_many": "{{count}} usos compartidos otorgados solo a esta página permanecen en la página anterior y no se aplicarán a la base de datos.",
-    "shares_other": "{{count}} usos compartidos otorgados solo a esta página permanecen en la página anterior y no se aplicarán a la base de datos.",
+    "shares_one": "{{count}} acceso otorgado solo a esta página permanece en la página anterior y no se aplicará a la base de datos.",
+    "shares_many": "{{count}} accesos otorgados solo a esta página permanecen en la página anterior y no se aplicarán a la base de datos.",
+    "shares_other": "{{count}} accesos otorgados solo a esta página permanecen en la página anterior y no se aplicarán a la base de datos.",
     "comments_one": "{{count}} comentario de la página permanece en la página anterior.",
     "comments_many": "{{count}} comentarios de la página permanecen en la página anterior.",
     "comments_other": "{{count}} comentarios de la página permanecen en la página anterior.",
     "confirm": "Convertir en integrada"
   },
   "pageInPicker": {
-    "label": "Página en",
+    "label": "Elegir página",
     "suggested": "Sugeridas",
     "expand": "Expandir",
     "collapse": "Contraer",
-    "empty": "No se encontró ninguna página",
+    "empty": "No hay páginas",
     "private": "Páginas privadas de {{name}}"
   },
   "direction": {
-    "auto": "Detección automática",
-    "ltr": "De izquierda a derecha",
-    "rtl": "De derecha a izquierda"
+    "auto": "Automático",
+    "ltr": "Izquierda a derecha",
+    "rtl": "Derecha a izquierda"
   },
   "crop": {
-    "ratio": "Relación de aspecto",
-    "free": "Forma libre",
+    "ratio": "Proporción",
+    "free": "Libre",
     "circle": "Círculo",
     "square": "Cuadrado",
     "original": "Imagen original para editar",
@@ -213,12 +211,12 @@
     "editIcon": "Editar ícono",
     "mergeCSV": "Combinar con CSV",
     "openAsPage": "Abrir como página",
-    "openInNewTab": "Abrir en una pestaña nueva",
+    "openInNewTab": "Abrir en nueva pestaña",
     "copyLink": "Copiar enlace",
-    "copiedLink": "Enlace del bloque copiado en el portapapeles",
-    "moveToTrash": "Mover a la Papelera",
+    "copiedLink": "Enlace del bloque copiado al portapapeles",
+    "moveToTrash": "Mover a la papelera",
     "archive": "Archivar",
-    "openInSidePeek": "Ver en ventana lateral",
+    "openInSidePeek": "Abrir en vista lateral",
     "turnIntoSimpleTable": "Convertir en tabla simple",
     "simpleTableNeedsFullAccess": "Solo quienes tienen acceso completo pueden convertir esto en una tabla simple.",
     "tableTitleColumn": "Título",
@@ -228,10 +226,22 @@
   "tip": {
     "click": "Haz clic",
     "below": "para agregar debajo",
-    "optionClick": "{{key}}-clic",
-    "optionKey": "Opción",
+    "optionClick": "{{key}} + clic",
+    "optionKey": "Option",
     "above": "para agregar arriba",
     "drag": "Arrastra <note>para mover</note>",
     "menu": "Haz clic <note>o</note> presiona <kbd>{{key}}</kbd> <note>para abrir el menú</note>"
+  },
+  "textColors": {
+    "default": "Texto predeterminado",
+    "gray": "Texto gris",
+    "brown": "Texto marrón",
+    "orange": "Texto naranja",
+    "yellow": "Texto amarillo",
+    "green": "Texto verde",
+    "blue": "Texto azul",
+    "purple": "Texto morado",
+    "pink": "Texto rosa",
+    "red": "Texto rojo"
   }
 }

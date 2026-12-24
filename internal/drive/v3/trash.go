@@ -13,11 +13,11 @@ import (
 	"time"
 )
 
-// The trash, as Google keeps it: an item put in it takes what it holds
-// along, comes back with it to where it was (to its owner's My Drive, or its
-// shared drive's top, when that place is in the trash too), and goes for
-// good when the trash is emptied or thirty days after it went in. What others
-// own in it is in their My Drives meanwhile (trash_back.go).
+// The trash: an item put in it takes what it holds along, comes back with it to
+// where it was (to its owner's My Drive, or its shared drive's top, when that
+// place is in the trash too), and goes for good when the trash is emptied or
+// thirty days after it went in. What others own in it is in their My Drives
+// meanwhile (trash_back.go).
 
 const trashKept = 30 * 24 * time.Hour
 
@@ -56,12 +56,17 @@ func (api *API) trash(ctx context.Context, q querier, person member, item *file,
 	if item.isDriveTop() || item.ID == person.rootFolderID || !item.Parent.Valid {
 		return forbidden("cannotModifyRootItem", "A drive's top folder can't go in the trash.")
 	}
-	if !manages(item, role) {
+	if may, err := api.rolesOf(q, person).manages(ctx, item, role); err != nil {
+		return err
+	} else if !may {
+		if item.Drive.Valid {
+			return forbidden("insufficientFilePermissions", "Only the shared drive's managers and content managers can move this item to the trash.")
+		}
 		return forbidden("insufficientFilePermissions", "Only the owner can move this item to the trash.")
 	}
 	// Only its owner puts an item in the trash: what others own in it goes to
-	// their My Drive as it goes in, as Google's does — a file made in someone
-	// else's folder isn't deleted with it, and its owner finds it there.
+	// their My Drive as it goes in — a file made in someone else's folder isn't
+	// deleted with it, and its owner finds it there.
 	if !item.Trashed {
 		if err := api.rehomeOthers(ctx, q, person, item); err != nil {
 			return err
@@ -85,7 +90,12 @@ func (api *API) trash(ctx context.Context, q querier, person member, item *file,
 }
 
 func (api *API) untrash(ctx context.Context, q querier, person member, item *file, role string) error {
-	if !manages(item, role) {
+	if restores, err := api.rolesOf(q, person).mayRestore(ctx, item, role); err != nil {
+		return err
+	} else if !restores {
+		if item.Drive.Valid {
+			return forbidden("insufficientFilePermissions", "Only the shared drive's managers, content managers and contributors can restore this item.")
+		}
 		return forbidden("insufficientFilePermissions", "Only the owner can restore this item.")
 	}
 	ids, err := trashedWith(ctx, q, item.ID)
@@ -301,8 +311,8 @@ func purgedColumns(ctx context.Context, q querier) (string, error) {
 // purgeOne deletes one item for good, kept 25 days for the administrator to
 // bring back under root, the item it went with, at its place there; columns
 // are the files' (purgedColumns), and keepRows has kept the rest of it. A
-// shortcut to it keeps pointing to it, as Google's does: it says the item is
-// deleted, and opens it again should the item be brought back.
+// shortcut to it keeps pointing to it: it says the item is deleted, and opens
+// it again should the item be brought back.
 func purgeOne(ctx context.Context, q querier, columns, id, root string, index int, now string) error {
 	if _, err := q.ExecContext(ctx, `INSERT INTO purged_files (`+columns+`, purged_time, purge_root, purge_depth)
 		SELECT `+columns+`, ?, ?, ? FROM files WHERE id = ?`, now, root, index, id); err != nil {
@@ -398,6 +408,18 @@ func (api *API) emptyTrash(response http.ResponseWriter, request *http.Request, 
 // emptiable refuses someone who may not empty a shared drive's trash:
 // anyone but its managers.
 func (api *API) emptiable(ctx context.Context, person member, driveID string) error {
+	// What an app put in the trash of its place goes for good by who manages
+	// the app: the one thing of its files that is theirs to do here.
+	if person.apps != nil {
+		top := &file{ID: driveID, Drive: sql.NullString{String: driveID, Valid: true}}
+		app, manages, err := api.managedPlace(ctx, api.store.DB(), person, top)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if app != "" && manages {
+			return nil
+		}
+	}
 	role, err := api.memberRole(ctx, api.store.DB(), person, driveID)
 	if err == nil && role != "organizer" {
 		err = forbidden("insufficientFilePermissions", "Only a manager of the shared drive can empty its trash.")

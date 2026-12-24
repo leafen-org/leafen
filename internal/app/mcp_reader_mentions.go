@@ -130,16 +130,20 @@ func (reader wordsReader) closes(app core.App) searchMentionCloser {
 	// (mention_agent_trash_closer.go).
 	if reader.token != nil {
 		authority := *reader.token
-		return agentTrashClosed(app, memoMentionCloser(func(pageID string) bool {
+		closes := agentTrashClosed(app, memoMentionCloser(func(pageID string) bool {
 			open, err := mcpAgentOpens(app, authority, []string{pageID})
 			return err != nil || !open[pageID]
 		}, app))
+		if authority.PagesNarrowed {
+			return closes
+		}
+		return linkedSourcesSharedAlone(app, authority.PrincipalID, closes)
 	}
 	// A database in the trash itself reads closed, as a page there does.
-	return trashedDatabasesClosed(app, memoMentionCloser(func(pageID string) bool {
+	return linkedSourcesSharedAlone(app, reader.principalID, trashedDatabasesClosed(app, memoMentionCloser(func(pageID string) bool {
 		open, err := reader.opens(app, []string{pageID})
 		return err != nil || !open[pageID]
-	}, app))
+	}, app)))
 }
 
 // mcpAuthorityOpensPageID says whether an agent's reading may name a page:
@@ -157,6 +161,17 @@ func mcpReaderCloses(app core.App, authority mcpAuthority) searchMentionCloser {
 	return mcpReader(authority).closes(app)
 }
 
+// mcpReaderCloser is an agent's closer, made once it is first asked.
+func mcpReaderCloser(app core.App, authority mcpAuthority) func() searchMentionCloser {
+	var closes searchMentionCloser
+	return func() searchMentionCloser {
+		if closes == nil {
+			closes = mcpReaderCloses(app, authority)
+		}
+		return closes
+	}
+}
+
 // memoMentionCloser makes a reader's closer from whether a page is closed
 // to it, a database standing as the page holding it does, keeping what it
 // learned for the one answer it serves. A page nothing answers to — or a
@@ -168,10 +183,7 @@ func memoMentionCloser(pageClosed func(pageID string) bool, app core.App) search
 		if reach, seen := known[key]; seen {
 			return reach
 		}
-		pageID := targetID
-		if mention == "database" {
-			pageID = mcpDatabaseHolderPageID(app, targetID)
-		}
+		pageID := mentionHolderPageID(app, mention, targetID)
 		reach := mentionOpens
 		switch {
 		case pageID == "":
@@ -273,9 +285,7 @@ func mcpRowsAsRead(app core.App, authority mcpAuthority, workspaceID string, row
 			}
 		}
 	}
-	if err := primeRelationRowsRemembered(app, related); err != nil {
-		app.Logger().Warn("leafen could not read an answer's related rows at once", "error", err)
-	}
+	primeMCPRelationRows(app, authority, related)
 	relations := mcpRelationsAsRead(app, authority, workspaceID)
 	for _, row := range rows {
 		for propertyID, value := range row.Values {
@@ -315,6 +325,7 @@ func mcpRelationsAsRead(app core.App, authority mcpAuthority, workspaceID string
 	shown, elsewhere := mcpRelationRowOpener(app, authority, workspaceID), newRelationRowsElsewhere(app)
 	return func(propertyID string, value json.RawMessage) (json.RawMessage, bool) {
 		ids := graphRelationRowIDs(value)
+		primeMCPRelationRows(app, authority, ids)
 		// dropped read: the rows' places read at once; unread, each row is left out below
 		placed := elsewhere.prime([]string{propertyID}, ids) == nil
 		kept := make([]string, 0, len(ids))

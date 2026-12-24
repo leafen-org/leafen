@@ -32,9 +32,15 @@ type webdavBackupStore struct {
 	making foldersMaking
 }
 
-// webdavBackupListLimit is what a listing may hold, so a hostile server can't
-// make one huge; a longer one fails with errBackupPlaceListTooLong.
-const webdavBackupListLimit = 16 << 20
+// A listing is read a response at a time, keeping what it names
+// (scheduled_backup_webdav_listing.go): webdavBackupListMost is how much of
+// one is read at all, millions of paths, and webdavBackupResponseMost how
+// long one path's response may run, so a hostile server can't make either
+// endless; past them a listing fails with errBackupPlaceListTooLong.
+const (
+	webdavBackupListMost     = 1 << 30
+	webdavBackupResponseMost = 1 << 20
+)
 
 var (
 	errWebDAVBackupUnauthorized = errors.New(errorCodeScheduledBackupWebDAVUnauthorized)
@@ -254,15 +260,25 @@ type webdavBackupWriter struct {
 	// sent is told of the bytes as they go to the server, once the file is
 	// spooled (countingBackupStore).
 	sent func(int)
+	// failed is a write that did: what was spooled isn't the file, and
+	// isn't sent.
+	failed error
 }
 
 func (writer *webdavBackupWriter) countSent(count func(int)) { writer.sent = count }
 
-func (writer *webdavBackupWriter) Write(data []byte) (int, error) { return writer.file.Write(data) }
+func (writer *webdavBackupWriter) Write(data []byte) (int, error) {
+	written, err := writer.file.Write(data)
+	writer.failed = errors.Join(writer.failed, err)
+	return written, err
+}
 
 func (writer *webdavBackupWriter) Close() error {
 	defer os.Remove(writer.file.Name())
 	defer writer.file.Close()
+	if writer.failed != nil {
+		return writer.failed
+	}
 	length, err := writer.file.Seek(0, io.SeekCurrent)
 	if err != nil {
 		return err
@@ -327,7 +343,7 @@ func (store *webdavBackupStore) Stat(relative string) (scheduledBackupStoreEntry
 	}
 	for _, item := range listed {
 		if item.self {
-			return item.entry, nil
+			return item.entry, item.refused
 		}
 	}
 	if len(listed) == 0 {
@@ -381,6 +397,8 @@ func (store *webdavBackupStore) List(relative string) ([]scheduledBackupStoreEnt
 	entries, matched, folder := []scheduledBackupStoreEntry{}, false, true
 	for _, item := range listed {
 		switch {
+		case item.refused != nil:
+			return nil, item.refused
 		case item.self:
 			matched, folder = true, item.entry.Dir
 		case item.child:

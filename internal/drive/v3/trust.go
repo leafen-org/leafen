@@ -11,16 +11,15 @@ import (
 	"leafen.org/leafen/internal/directory"
 )
 
-// Trust rules, as Google's for Drive: who shares files with whom. While they
-// are on they stand in place of the settings for sharing outside the
-// organization. A rule is for the files some own — people of a unit or a
-// group, a unit's shared drives — as they share them, or for some people as
-// they receive others'; it names whom that is about, and lets it, lets it
-// with a warning, or blocks it. Of the rules that are met a block stands
-// first, then one that lets it, then a warning; where none is met it isn't
-// let. What was shared before is asked the same way each time it is opened.
-// A rule and whom it is about are as contracts/drive-trust-wire.json writes
-// them (trustRule, trustCondition).
+// Trust rules: who shares files with whom. While they are on they stand in
+// place of the settings for sharing outside the organization. A rule is for the
+// files some own — people of a unit or a group, a unit's shared drives — as
+// they share them, or for some people as they receive others'; it names whom
+// that is about, and lets it, lets it with a warning, or blocks it. Of the
+// rules that are met a block stands first, then one that lets it, then a
+// warning; where none is met it isn't let. What was shared before is asked the
+// same way each time it is opened. A rule and whom it is about are as
+// contracts/drive-trust-wire.json writes them (trustRule, trustCondition).
 
 // Whom a condition is about, and what a rule does.
 const (

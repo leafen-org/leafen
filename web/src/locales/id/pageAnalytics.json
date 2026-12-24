@@ -1,16 +1,16 @@
 {
-  "title": "Pembaruan & analitika",
-  "close": "Tutup pembaruan dan analitika",
+  "title": "Pembaruan & analitik",
+  "close": "Tutup pembaruan dan analitik",
   "tabs": {
     "updates": "Pembaruan",
-    "analytics": "Analitika"
+    "analytics": "Analitik"
   },
   "updates": {
     "description": "Tinjau detail edit dan aktivitas halaman ini di riwayat versi.",
     "now": "Sekarang",
-    "minutesAgo": "{{minutes}}m lalu",
-    "hoursAgo": "{{hours}}j lalu",
-    "daysAgo": "{{days}} hr lalu",
+    "minutesAgo": "{{minutes}} mnt lalu",
+    "hoursAgo": "{{hours}} jam lalu",
+    "daysAgo": "{{days}} hari lalu",
     "me": "Anda",
     "someone": "Seseorang",
     "editedBySelf": "Anda mengedit <page>{{page}}</page>",
@@ -48,54 +48,39 @@
     "empty": "Belum ada yang berubah di halaman ini.",
     "viewVersion": "Lihat versi",
     "commented": "Memberi komentar pada <page>{{page}}</page>",
-    "reply": "Balas",
-    "database": {
-      "self": "Anda",
-      "honorific": "",
-      "page": "<actor>{{name}}</actor> {{verb}} halaman <item>{{title}}</item>",
-      "view": "<actor>{{name}}</actor> {{verb}} tampilan <icon></icon> <item>{{title}}</item> di <db>{{database}}</db>",
-      "property": "<actor>{{name}}</actor> {{verb}} properti <icon></icon> <item>{{title}}</item> di <db>{{database}}</db>",
-      "dataSource": "<actor>{{name}}</actor> {{verb}} koleksi <db>{{database}}</db>",
-      "verbs": {
-        "create": "membuat",
-        "edit": "mengedit",
-        "delete": "menghapus",
-        "restore": "memulihkan",
-        "move": "memindahkan"
-      }
-    }
+    "reply": "Balas"
   },
   "period": "Periode",
   "ranges": {
-    "7": "7 Hari Terakhir",
-    "28": "28 Hari Terakhir",
-    "90": "90 Hari Terakhir",
-    "365": "Sepanjang Masa"
+    "7": "7 hari terakhir",
+    "28": "28 hari terakhir",
+    "90": "90 hari terakhir",
+    "365": "Semua waktu"
   },
-  "loading": "Memuat analitika…",
+  "loading": "Memuat analitik…",
   "empty": {
-    "heading": "Belum ada analitika halaman",
-    "description": "Tampilan mungkin butuh waktu untuk muncul di sini."
+    "heading": "Belum ada analitik halaman",
+    "description": "Tayangan mungkin perlu waktu untuk muncul di sini."
   },
   "noRecentViewers": "Tidak ada pelihat teridentifikasi dalam periode ini.",
   "viewersHidden": "Organisasi Anda tidak menampilkan siapa yang melihat; hanya tayangan yang dihitung.",
   "memberFallback": "Anggota ruang kerja",
   "anonymousSummary_other": "{{count}} kunjungan unik anonim disertakan tanpa identitas pelihat.",
-  "pageIdentifiedHistory": "Tampilkan riwayat tayangan Anda",
+  "pageIdentifiedHistory": "Tampilkan riwayat kunjungan Anda",
   "pageIdentifiedHistoryDescription": "Orang yang dapat mengedit halaman ini melihat kapan Anda melihatnya.",
   "views": "Tayangan",
-  "viewsTotal": "({{total}} total)",
+  "viewsTotal": "(total {{total}})",
   "chart": {
-    "label_other": "Tampilan per hari, total {{count}}",
+    "label_other": "Tayangan per hari, total {{count}}",
     "on": "Pada {{date}}",
     "total_other": "Total tayangan {{count}}",
     "unique_other": "Tayangan unik {{count}}"
   },
-  "viewers": "Pelihat",
+  "viewers": "Pengunjung",
   "organizationShowsEveryone": "Organisasi Anda menampilkan semua orang yang melihat",
   "allow": "Izinkan",
   "deny": "Jangan izinkan",
   "editors": "Editor",
   "createdBy": "Dibuat oleh",
-  "recentEditors": "Baru diedit oleh"
+  "recentEditors": "Terakhir diedit oleh"
 }

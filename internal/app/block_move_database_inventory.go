@@ -184,6 +184,11 @@ func inventoryBlockMoveDatabaseWindow(
 	return false, err
 }
 
+// assertBlockMoveDatabaseScopeQuiescent says no work under way on a database
+// stands in its move's way: a deletion in it, a property's change of type. An
+// automation's run still to come isn't waited for: it waits for the move
+// (database_automation_run_page.go). Nor are its messages still to be sent,
+// which go with their database (blockMoveCarriesDeliveries).
 func assertBlockMoveDatabaseScopeQuiescent(
 	app core.App,
 	job storedBlockMoveJob,
@@ -206,14 +211,6 @@ func assertBlockMoveDatabaseScopeQuiescent(
 							AND [[row]].[[data_source_id]]={:dataSourceId}
 					))
 				)) +
-			(SELECT COUNT(*) FROM {{leafen_database_automation_events}} [[event]]
-			 WHERE [[event]].[[owner]]={:ownerId} AND [[event]].[[page_id]]={:pageId}
-				AND [[event]].[[database_id]]={:dataSourceId}
-				AND [[event]].[[status]]<>'completed') +
-			(SELECT COUNT(*) FROM {{leafen_database_automation_deliveries}} [[delivery]]
-			 WHERE [[delivery]].[[owner]]={:ownerId} AND [[delivery]].[[page_id]]={:pageId}
-				AND [[delivery]].[[database_id]]={:dataSourceId}
-				AND [[delivery]].[[state]] IN ('pending','retrying','claimed')) +
 			(SELECT COUNT(*) FROM {{leafen_database_property_conversions}} [[conversion]]
 			 WHERE [[conversion]].[[owner]]={:ownerId} AND [[conversion]].[[page_id]]={:pageId}
 				AND [[conversion]].[[data_source_id]]={:dataSourceId}

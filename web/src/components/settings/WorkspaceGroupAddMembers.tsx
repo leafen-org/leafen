@@ -9,6 +9,7 @@ import { ListNotice } from "./SettingsRowNotice";
 import styles from "./WorkspaceGroupDetail.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { shownInSight } from "@/lib/shownInSight";
 import { ownWords } from "@/lib/textDirection";
 
 /**
@@ -119,7 +120,7 @@ export function WorkspaceGroupAddMembers({ groupName, candidates, find, reading 
           </ListNotice>
         ) : null}
         {choices.length ? (
-          <ul className={styles.choices} role="listbox" aria-label={t("groupAddSearch")}>
+          <ul ref={shownInSight} className={styles.choices} role="listbox" aria-label={t("groupAddSearch")}>
             {choices.map((member) => (
               <li key={member.userId} role="option" aria-selected="false">
                 <button type="button" onClick={() => pickByPointer(member.userId)}>

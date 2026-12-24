@@ -3,8 +3,8 @@
   "relationUnavailable": "Relasjonselementer er utilgjengelige",
   "unavailable": "Utilgjengelig",
   "checkbox": {
-    "checked": "Huket av",
-    "unchecked": "Ikke huket av"
+    "checked": "Avmerket",
+    "unchecked": "Ikke avmerket"
   },
   "openRelation": "Åpne {{title}}",
   "openOrDownloadFile": "Åpne eller last ned {{name}}",

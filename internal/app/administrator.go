@@ -131,7 +131,10 @@ func claimAdministrator(event *core.RequestEvent) error {
 	if input.Language != "" {
 		_ = saveSetupLanguage(event.App, administrator.Id, input.Language)
 	}
-	return writeAdministratorSession(event, administrator, claimFirstPage(event.App, administrator, input.Language))
+	metadata := browserSessionMetadataFromEvent(event)
+	// They made the account just now (sign_in_proved.go).
+	metadata.ProvedAt = time.Now().UTC().UnixMilli()
+	return writeAdministratorSession(event, administrator, metadata, claimFirstPage(event.App, administrator, input.Language))
 }
 
 // claimFirstPage makes the first administrator's first workspace in the
@@ -168,6 +171,10 @@ func claimSetupAdministrator(ctx context.Context, app core.App, input administra
 		}
 		if configured {
 			return errSetupAlreadyClaimed
+		}
+		// Not called what the device setting it up already calls another server (server_name.go).
+		if err := avoidKnownServerAliases(txApp, input.KnownServerAliases); err != nil {
+			return err
 		}
 		if _, err := findAccountByEmail(txApp, input.Email); err == nil {
 			return errors.New(errorCodeAccountExists)
@@ -228,9 +235,9 @@ func claimSetupAdministrator(ctx context.Context, app core.App, input administra
 
 // writeAdministratorSession signs the first administrator in, with the page
 // their first workspace opens on when the same request made it.
-func writeAdministratorSession(event *core.RequestEvent, user *core.Record, firstPage string) error {
+func writeAdministratorSession(event *core.RequestEvent, user *core.Record, metadata browserSessionMetadata, firstPage string) error {
 	session, err := issueAuthenticatedBrowserSession(
-		event.App, user, browserSessionMetadataFromEvent(event), false,
+		event.App, user, metadata, false,
 		authSessionMethodDevice, "",
 	)
 	if err != nil {
@@ -242,7 +249,7 @@ func writeAdministratorSession(event *core.RequestEvent, user *core.Record, firs
 	// administrator out.
 	if _, err := recordAuthAttempt(event.App, authAuditAttempt{
 		OwnerID: user.Id, TargetEmail: user.Email(), Method: authAuditMethodSetup, Phase: authAuditPhaseVerify,
-		Outcome: authAuditOutcomeSuccess, Metadata: browserSessionMetadataFromEvent(event),
+		Outcome: authAuditOutcomeSuccess, Metadata: metadata,
 	}); err != nil {
 		event.App.Logger().Warn("leafen setup sign-in audit failed", "error", err)
 	}

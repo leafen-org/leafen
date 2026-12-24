@@ -8,6 +8,7 @@ import selectStyles from "@/components/database/MenuSelect.module.css";
 import { SettingsChevron } from "./SettingsChevron";
 import styles from "./SettingsTouchChoice.module.css";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
+import { asName } from "../../../../shared-web/src/countedWords";
 
 type Group = { key: string; label?: string; options: MenuSelectOption[] };
 
@@ -78,7 +79,7 @@ export function SettingsChoiceSheet({ title, value, options, search, onPick, onC
   const groups = useMemo(() => {
     const words = query.trim().toLocaleLowerCase();
     const shown = options.filter((option) => !(search?.hideDisabledOptions && option.disabled))
-      .filter((option) => !words || (search?.match ? search.match(option, words) : option.label.toLocaleLowerCase().includes(words)));
+      .filter((option) => !words || (search?.match ? search.match(option, words) : asName(option.label).toLocaleLowerCase().includes(words)));
     return groupsOf(shown);
   }, [options, query, search]);
   // The longest run draws only its rows around what the sheet shows, as a

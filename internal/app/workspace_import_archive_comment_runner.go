@@ -3,7 +3,6 @@ package app
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -29,26 +28,11 @@ func (r *durableJobRunner) applyWorkspaceArchiveComments(
 	chunk workspaceImportStagedChunk,
 	nextOffset int64,
 ) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
-		current, err := loadStoredJob(txApp, job.ID, job.Owner)
-		if err != nil || current.Status != durableJobStatusQueued || current.Cursor != job.Cursor {
-			return err
-		}
-		currentPayload, err := decodeWorkspaceImportPayload(current)
-		if err != nil || currentPayload.ChunkIndex != payload.ChunkIndex || currentPayload.ItemOffset != 0 {
-			if err != nil {
-				return err
-			}
-			return workspaceImportStateErrorAt("archive-comment-frontier")
-		}
-		authorization, err := authorizeWorkspace(
-			txApp, current.Owner, current.WorkspaceID, permissionWorkspaceWrite,
-		)
-		if err != nil {
-			return err
-		}
+	return r.applyWorkspaceArchiveItems(job, payload, chunk, nextOffset, func(
+		txApp core.App, current storedJob, authorization workspaceAuthorization, items []workspaceImportStagedItem,
+	) error {
 		comments, attachments, err := validateWorkspaceImportCommentChunk(
-			txApp, current, authorization, chunk,
+			txApp, current, authorization, items,
 		)
 		if err != nil {
 			return err
@@ -99,14 +83,19 @@ func (r *durableJobRunner) applyWorkspaceArchiveComments(
 			}); err != nil {
 				return workspaceImportFailureAt(err, "archive-comment-target-identity")
 			}
+			if comment.Waits && comment.BlockID != "" {
+				if err := commentsWait(txApp, []leftComment{{ID: comment.ID, BlockID: comment.BlockID}}); err != nil {
+					return workspaceImportFailureAt(err, "archive-comment-waits")
+				}
+			}
 			if len(attachments[index]) > 0 {
-				items := make(graphFilesValue, len(attachments[index]))
-				for itemIndex, fileID := range attachments[index] {
-					items[itemIndex] = graphFileValueItem{FileID: fileID}
+				files := make(graphFilesValue, len(attachments[index]))
+				for fileIndex, fileID := range attachments[index] {
+					files[fileIndex] = graphFileValueItem{FileID: fileID}
 				}
 				if err := insertProductFileReferences(
 					txApp, authorization.WorkspaceID, comment.PageID,
-					productFileReferenceOwnerComment, comment.ID, "", items,
+					productFileReferenceOwnerComment, comment.ID, "", files,
 				); err != nil {
 					return workspaceImportFailureAt(err, "archive-comment-file-reference")
 				}
@@ -127,15 +116,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveComments(
 				return workspaceImportFailureAt(err, "archive-comment-page-revision")
 			}
 		}
-		currentPayload.SourceVerified = true
-		currentPayload.ItemOffset = 0
-		currentPayload.ChunkIndex++
-		currentPayload.ReadyToPublish = chunk.Last
-		currentPayload.Phase = workspaceImportPhaseApply
-		return r.updateWorkspaceImportPayload(
-			txApp, current, currentPayload, strconv.FormatInt(nextOffset, 10),
-			current.Processed+len(chunk.Items), true,
-		)
+		return nil
 	})
 }
 
@@ -143,17 +124,17 @@ func validateWorkspaceImportCommentChunk(
 	app core.App,
 	job storedJob,
 	authorization workspaceAuthorization,
-	chunk workspaceImportStagedChunk,
+	items []workspaceImportStagedItem,
 ) ([]workspaceImportStagedComment, [][]string, error) {
-	comments := make([]workspaceImportStagedComment, len(chunk.Items))
+	comments := make([]workspaceImportStagedComment, len(items))
 	pageIDs := []string{}
 	blockIDs := []string{}
 	rowBlockIDs := []string{}
 	rowIDs := []string{}
 	parentIDs := []string{}
-	attachments := make([][]string, len(chunk.Items))
+	attachments := make([][]string, len(items))
 	seen := map[string]struct{}{}
-	for index, item := range chunk.Items {
+	for index, item := range items {
 		if item.Comment == nil || item.Page != nil || item.Operation != nil ||
 			item.PageID == "" || item.PageID != item.Comment.PageID {
 			return nil, nil, workspaceImportStateErrorAt("archive-comment-item")
@@ -200,7 +181,8 @@ func validateWorkspaceImportCommentChunk(
 	if storageFailure(err) {
 		return nil, nil, err
 	}
-	if err != nil || len(blocks) != len(uniqueWorkspaceImportCommentIDs(blockIDs)) {
+	// One whose block is gone keeps its ID (workspaceImportArchiveCommentPlace).
+	if err != nil {
 		return nil, nil, workspaceImportStateErrorAt("archive-comment-block-owner")
 	}
 	// A database page's blocks are its row page's blocks.
@@ -213,7 +195,7 @@ func validateWorkspaceImportCommentChunk(
 	if storageFailure(err) {
 		return nil, nil, err
 	}
-	if err != nil || len(rowBlocks) != len(uniqueWorkspaceImportCommentIDs(rowBlockIDs)) {
+	if err != nil {
 		return nil, nil, workspaceImportStateErrorAt("archive-comment-row-block-owner")
 	}
 	rows, err := loadWorkspaceImportCommentTargetOwners(
@@ -236,19 +218,22 @@ func validateWorkspaceImportCommentChunk(
 	}
 	ready := parents
 	for index, comment := range comments {
-		if comment.TargetKind == commentTargetPage && comment.TargetID != comment.PageID {
-			return nil, nil, workspaceImportStateErrorAt("archive-comment-page-target")
+		// Said to be on another page than what it is on, it goes where that is.
+		if comment.TargetKind == commentTargetPage {
+			comment.TargetID = comment.PageID
+		} else {
+			comment.PageID = rows[comment.TargetID].PageID
 		}
-		if comment.TargetKind == commentTargetDatabaseRow && rows[comment.TargetID].PageID != comment.PageID {
-			return nil, nil, workspaceImportStateErrorAt("archive-comment-row-target")
+		comments[index] = comment
+		// One on a block of another page waits for it
+		// (workspaceImportArchiveCommentWaits); any other whose block came in
+		// on another page stays on its own, with no block.
+		on := blocks
+		if comment.TargetKind == commentTargetDatabaseRow {
+			on = rowBlocks
 		}
-		if comment.TargetKind == commentTargetPage && comment.BlockID != "" &&
-			blocks[comment.BlockID].PageID != comment.TargetID {
-			return nil, nil, workspaceImportStateErrorAt("archive-comment-block-page")
-		}
-		if comment.TargetKind == commentTargetDatabaseRow && comment.BlockID != "" &&
-			rowBlocks[comment.BlockID].PageID != comment.TargetID {
-			return nil, nil, workspaceImportStateErrorAt("archive-comment-row-block")
+		if block, here := on[comment.BlockID]; here && block.PageID != comment.TargetID && !comment.Waits {
+			comments[index].BlockID = ""
 		}
 		if comment.ParentID != "" && (ready[comment.ParentID].TargetKind != comment.TargetKind ||
 			ready[comment.ParentID].TargetID != comment.TargetID) {
@@ -318,7 +303,7 @@ func validWorkspaceImportStagedComment(comment workspaceImportStagedComment) boo
 		validCommentIdentifier(comment.PageID) &&
 		(comment.TargetKind == commentTargetPage || comment.TargetKind == commentTargetDatabaseRow) &&
 		validCommentIdentifier(comment.TargetID) &&
-		(comment.BlockID == "" || validCommentIdentifier(comment.BlockID)) &&
+		(comment.BlockID == "" || validCommentBlockIdentifier(comment.BlockID)) &&
 		(comment.ParentID == "" || validCommentIdentifier(comment.ParentID)) &&
 		len(comment.Body) > 0 && len(comment.Body) <= workspaceImportArchiveEntityJSONBytes &&
 		json.Valid(comment.Body)
@@ -348,26 +333,10 @@ func loadWorkspaceImportCommentTargetOwners(
 	return result, err
 }
 
-func loadWorkspaceImportCommentParents(
-	app core.App, jobID string, ids []string,
-) (map[string]workspaceImportCommentParentOwner, error) {
-	result := map[string]workspaceImportCommentParentOwner{}
-	if len(ids) == 0 {
-		return result, nil
-	}
-	params := dbx.Params{"jobId": jobID}
-	list := workspaceImportCommentQueryList(params, "parent", ids)
-	rows := []workspaceImportCommentParentOwner{}
-	err := app.DB().NewQuery(`
-		SELECT [[id]],[[target_kind]],[[target_id]],[[block_id]] FROM {{leafen_comments}}
-		WHERE [[workspace_import_job_id]]={:jobId} AND [[id]] IN (` + list + `)
-	`).Bind(params).All(&rows)
-	for _, row := range rows {
-		result[row.ID] = row
-	}
-	return result, err
-}
-
+// validateWorkspaceImportCommentPages checks that the import made the pages:
+// pages of its own, or database pages and templates under them, whose bodies
+// hold databases with comments and templates of their own (2026-12-22: a
+// template of a database in a database page's body stopped the archive).
 func validateWorkspaceImportCommentPages(
 	app core.App,
 	job storedJob,
@@ -378,21 +347,30 @@ func validateWorkspaceImportCommentPages(
 		"jobId": job.ID, "owner": authorization.OwnerID, "workspaceId": authorization.WorkspaceID,
 	}
 	list := workspaceImportCommentQueryList(params, "page", pageIDs)
-	var count int
 	if len(pageIDs) == 0 {
 		return workspaceImportStateErrorAt("archive-comment-page-owner")
 	}
-	if _, err := queryRow(app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_pages}} AS [[page]]
-		JOIN {{leafen_workspace_archive_import_pages}} AS [[owned]]
-			ON [[owned]].[[page_id]]=[[page]].[[id]]
-		WHERE [[owned]].[[job_id]]={:jobId} AND [[page]].[[id]] IN (`+list+`)
+	pages := []struct {
+		ID   string `db:"id"`
+		Made bool   `db:"made"`
+	}{}
+	if err := app.DB().NewQuery(`
+		SELECT [[page]].[[id]], [[page]].[[notion_import_staging]] AND EXISTS (
+			SELECT 1 FROM {{leafen_workspace_archive_import_pages}} AS [[owned]]
+			WHERE [[owned]].[[job_id]]={:jobId} AND [[owned]].[[page_id]]=[[page]].[[id]]) AS [[made]]
+		FROM {{leafen_pages}} AS [[page]]
+		WHERE [[page]].[[id]] IN (` + list + `)
 			AND [[page]].[[owner]]={:owner} AND [[page]].[[workspace]]={:workspaceId}
-			AND [[page]].[[notion_import_staging]]=TRUE
-	`).Bind(params), &count); err != nil {
+	`).Bind(params).All(&pages); err != nil {
 		return err
-	} else if count != len(pageIDs) {
+	}
+	if len(pages) != len(pageIDs) {
 		return workspaceImportStateErrorAt("archive-comment-page-owner")
+	}
+	for _, page := range pages {
+		if !page.Made && !workspaceImportStagedRowPage(app, page.ID) {
+			return workspaceImportStateErrorAt("archive-comment-page-owner")
+		}
 	}
 	return nil
 }

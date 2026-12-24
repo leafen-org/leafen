@@ -39,6 +39,7 @@ steps are for administrators. To report a problem that isn't here, see
 | **Too many wrong passwords or codes. Try again in N minutes, or log in with a code from a logged-in device.** | Wait the minutes it says (1, then 2, 4, 8, up to 15), or log in with a code or a passkey, which never wait. |
 | **Confirming it’s you went wrong too many times, so it’s paused for a while.** | Wait the minutes it says. Logging in, it's the 2-step code that waits: then type the next one, or log in with a passkey or a code from a logged-in device. Logged in already, confirm with a passkey where the screen offers one. |
 | **This server doesn't send mail, so it can't send you a reset link.** | Ask an administrator to reset your password: they give you a link to choose a new one. On the server's computer, `leafen account reset-password` works too. |
+| No mail comes after **Forgot your password?**, or after signing up. | Look in your spam folder, check the address you typed, and press **Send again** (one mail a minute to an address, and 3 whose links still work). A sign-up's confirmation is sent again from the screen that comes when you log in before confirming it. The screen can't say whether an address has an account or a mail couldn't be sent, so then ask an administrator: Server admin → **Email delivery** shows the last such mail that wasn't sent under **Mail that wasn’t sent**, with what to check. |
 | **Passkeys work only on an https address.** | Open the server at its https address; see [Outside address](outside-address.md). |
 | **Sign-up on this server is closed …** | Ask for an invitation; a server set up now lets in only invited people, people from allowed email domains and SSO. |
 | **This account has reached its session limit** | An account is logged in on at most 25 devices. Log out the least recently used one, or log out devices you no longer use in Settings → Account (the row with your name) → **Devices**. |
@@ -51,7 +52,7 @@ steps are for administrators. To report a problem that isn't here, see
 | **This address opens only on this computer: other people and other devices can’t open it.** under a QR code or link. | The server has no outside address yet. An administrator turns one on in Server admin → **Access from outside** ([Outside address](outside-address.md)). |
 | A phone can't open the address in the QR code. | The phone must reach that address: on the same network for a local one, or through the outside address. |
 | **Couldn't start it** or **The tunnel hasn't opened yet, and it keeps trying.** | The network may block Tailscale or Cloudflare. Go back and choose another way, such as your own domain. |
-| Agents and links stopped working after the address changed. | The old address forwards to the new one for 90 days. Agents connected through a quick tunnel, or showing **Reconnect**, need a new connection text from Settings → Features → **Agents**. |
+| Agents and links stopped working after the address changed. | The old address forwards to the new one for 90 days. Agents connected through a quick tunnel, or showing **Reconnect**, need a new connection text from Settings → **Agents**. |
 | Windows Explorer won't connect to the Drive. | Windows connects only to https addresses. Turn on an outside address, or use Finder or another WebDAV program ([File apps](file-apps.md)). |
 
 ## Agents
@@ -80,7 +81,7 @@ steps are for administrators. To report a problem that isn't here, see
 
 | What you see | What to do |
 | --- | --- |
-| **Notion didn't accept this token.** | Copy the token again from the connection in Notion's developer tools, or make a new one. |
+| **Notion didn't accept this token.** | Copy the token again from the connection in Notion's developer tools, or make a new one. A token made with an expiry stops on that day: set the connection's **New token expiration** to **No expiration** before making the new one. |
 | **Couldn't reach Notion.** | Check that the server reaches the internet; behind a proxy, see [Self-hosting: Network proxy](../self-hosting.md#network-proxy). |
 | **Notion asked to wait: too many requests for now.** | Try again in a little while; the import goes on from where it stopped. |
 | **Notion has blocked this connection's API access, and trying again won't lift it.** | Contact Notion support; once they lift the block, **Retry** goes on from where the import stopped. |
@@ -95,6 +96,7 @@ steps are for administrators. To report a problem that isn't here, see
 | **Collaboration disconnected — local changes are kept on this device** | Keep working; changes go to the server once it answers again. |
 | **Waiting to retry offline changes** | The device sends them by itself when it reconnects. |
 | **The page was locked or unlocked somewhere else in the meantime, so the lock change made here wasn’t applied.**, or the same of a page archived, moved or sent to Trash | A page or database item you locked, archived, moved or sent to Trash offline was changed the same way on another device before this one reconnected: the later change stays. Change it again if you still want to. |
+| **What you wrote starting with “…” couldn’t be saved. Its page was deleted, or you can no longer open it.**, or that its page is in the trash or you can no longer edit it | The page you wrote on offline was deleted or moved to the trash on another device, or your access to it was lowered, before this one reconnected. Press **Copy** and put the text where you want it; until you do, it stays on this device and the notice comes back the next time Leafen opens. If the page comes back meanwhile ([Trash](trash.md)), what you wrote goes to it. |
 | **Saving…** or **Not saved yet** at the top right | The server answers but isn't taking changes: it is slow, or the network you are on lets pages load and blocks what is sent (some company and guest networks). The changes are kept on the device, through closing the page too, and go by themselves. Press the words to send them now, or go on from another network. |
 | **Can't reach the server. This comes back by itself once it can.** | Check the connection; the server may be stopped, or the computer running the desktop app may be asleep. |
 | On a phone, a page's **⋯** shows **Duplicate**, **Export**, **Turn into wiki**, **Page updates**, **Version history** and **Read log** greyed out, and no **Connections** | They need the server; they come back as soon as it answers again. |

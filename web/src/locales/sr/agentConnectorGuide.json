@@ -14,10 +14,10 @@
     },
     "signIn": {
       "title": "Пријава на Leafen",
-      "caption": "Ако вас Leafen затражи да се пријавите, унесите код који се налази поред назива радног простора на бочном менију → Додај уређај, на уређају на коме сте пријављени."
+      "caption": "Ако Leafen затражи да се пријавите, унесите код који добијате на већ пријављеном уређају: назив радног простора у бочној траци → Додај уређај."
     },
     "allow": {
-      "title": "Дозвола везе",
+      "title": "Дозвољавање везе",
       "caption": "Изаберите радне просторе које {{app}} може да користи и притисните „Дозволи везу“."
     }
   },
@@ -25,19 +25,19 @@
     "steps": {
       "open": {
         "title": "Додавање прилагођеног конектора",
-        "caption": "У апликацији Claude на вебу или десктопу отворите Прилагоди → Конектори, затим + Додај → Додај прилагођени конектор."
+        "caption": "У Claude-у на вебу или на рачунару отворите Customize → Connectors, затим + Add → Add custom connector."
       },
       "address": {
         "title": "Назив и адреса",
-        "caption": "Унесите назив, налепите адресу у URL MCP сервера и притисните „Настави“."
+        "caption": "Унесите назив, налепите адресу у поље MCP server URL и притисните „Continue“."
       },
       "auth": {
         "title": "Како се пријављује",
-        "caption": "У одељку Аутентификација оставите „Пријави се сада“, а у одељку OAuth клијент изаберите „Региструј аутоматски“. Притисните „Додај“."
+        "caption": "У одељку Authentication оставите „Sign in now“, а у одељку OAuth client изаберите „Register automatically“. Притисните „Add“."
       },
       "connect": {
         "title": "Повезивање",
-        "caption": "Leafen је сада на листи. Притисните „Повежи“ поред њега."
+        "caption": "Leafen је сада на листи. Притисните „Connect“ поред њега."
       },
       "done": {
         "title": "Повезано",
@@ -46,40 +46,40 @@
     },
     "mock": {
       "address": "claude.ai/customize/connectors",
-      "new": "Ново",
-      "search": "Претражи",
-      "projects": "Пројекти",
-      "artifacts": "Артефакти",
-      "customize": "Прилагоди",
-      "skills": "Вештине",
-      "connectors": "Конектори",
-      "plugins": "Додаци",
-      "yours": "Ваши",
-      "discover": "Откриј",
-      "add": "Додај",
-      "addCustom": "Додај прилагођени конектор",
-      "connector": "Конектор",
-      "type": "Тип",
-      "status": "Статус",
-      "web": "Веб",
-      "connect": "Повежи",
-      "intro": "Повежите Claude са својим подацима и алатима.",
-      "name": "Назив",
-      "nameHint": "Приказује се на листи конектора.",
-      "url": "URL MCP сервера",
-      "urlHint": "HTTPS адреса на којој сервер прихвата MCP захтеве, на пример https://mcp.example.com/mcp.",
-      "cancel": "Откажи",
-      "continue": "Настави",
-      "authentication": "Аутентификација",
-      "signInNow": "Пријави се сада",
-      "signInWhenNeeded": "Пријави се када је потребно",
-      "noSignIn": "Без пријаве",
-      "oauthClient": "OAuth клијент",
-      "publishedIdentity": "Користи Claude-ов објављени идентитет",
-      "recommended": "Препоручено",
-      "registerAutomatically": "Региструј аутоматски",
-      "ownClient": "Користи сопствени OAuth клијент",
-      "connected": "Повезано са {{name}}."
+      "new": "New",
+      "search": "Search",
+      "projects": "Projects",
+      "artifacts": "Artifacts",
+      "customize": "Customize",
+      "skills": "Skills",
+      "connectors": "Connectors",
+      "plugins": "Plugins",
+      "yours": "Yours",
+      "discover": "Discover",
+      "add": "Add",
+      "addCustom": "Add custom connector",
+      "connector": "Connector",
+      "type": "Type",
+      "status": "Status",
+      "web": "Web",
+      "connect": "Connect",
+      "intro": "Connect Claude to your data and tools.",
+      "name": "Name",
+      "nameHint": "Shown in the connectors list.",
+      "url": "MCP server URL",
+      "urlHint": "The HTTPS address where the server accepts MCP requests, for example https://mcp.example.com/mcp.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "authentication": "Authentication",
+      "signInNow": "Sign in now",
+      "signInWhenNeeded": "Sign in when needed",
+      "noSignIn": "No sign-in",
+      "oauthClient": "OAuth client",
+      "publishedIdentity": "Use Claude’s published identity",
+      "recommended": "Recommended",
+      "registerAutomatically": "Register automatically",
+      "ownClient": "Use your own OAuth client",
+      "connected": "Connected to {{name}}."
     }
   },
   "chatgpt": {
@@ -93,13 +93,13 @@
         "caption": "Унесите назив, налепите адресу у поље Веза, изаберите OAuth, штиклирајте „Разумем и желим да наставим“, а затим притисните „Направи као додатак“."
       },
       "done": {
-        "title": "Коришћење у чету",
-        "caption": "Инсталирајте додатак, а затим у новом чету откуцајте @ и изаберите Leafen."
+        "title": "Коришћење у ћаскању",
+        "caption": "Инсталирајте додатак, а затим у новом ћаскању откуцајте @ и изаберите Leafen."
       }
     },
     "mock": {
       "address": "chatgpt.com/plugins",
-      "newChat": "Нови чет",
+      "newChat": "Ново ћаскање",
       "images": "Слике",
       "plugins": "Додаци",
       "settings": "Подешавања",

@@ -8,6 +8,37 @@ export type Piece = { how: "same" | "added" | "removed"; text: string };
 /** The longest comparison made in full; past it what differs is taken as one change. */
 const most = 4_000_000;
 
+/** Where each thing stands that both lists have, and have once, in the longest run of them that keeps the order of both. */
+function onlyOnes<T>(before: T[], now: T[]): [number, number][] {
+  const once = (list: T[]) => {
+    const at = new Map<T, number>();
+    list.forEach((one, index) => at.set(one, at.has(one) ? -1 : index));
+    return at;
+  };
+  const there = once(now);
+  const pairs: [number, number][] = [];
+  for (const [one, from] of once(before)) {
+    const to = there.get(one) ?? -1;
+    if (from >= 0 && to >= 0) pairs.push([from, to]);
+  }
+  // The run that ends lowest of each length, and what each came after.
+  const ends: number[] = [];
+  const after: number[] = [];
+  pairs.forEach(([, to], index) => {
+    let [low, high] = [0, ends.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (pairs[ends[middle]][1] < to) low = middle + 1;
+      else high = middle;
+    }
+    after[index] = low ? ends[low - 1] : -1;
+    ends[low] = index;
+  });
+  const run: [number, number][] = [];
+  for (let at = ends.at(-1) ?? -1; at >= 0; at = after[at]) run.push(pairs[at]);
+  return run.reverse();
+}
+
 /** The steps from one list to another, the longest run of the same kept. */
 function steps<T>(before: T[], now: T[], same: (a: T, b: T) => boolean): { how: Piece["how"]; from: number; to: number }[] {
   let head = 0;
@@ -17,7 +48,19 @@ function steps<T>(before: T[], now: T[], same: (a: T, b: T) => boolean): { how: 
   const out: { how: Piece["how"]; from: number; to: number }[] = [];
   for (let at = 0; at < head; at++) out.push({ how: "same", from: at, to: at });
   const [rows, columns] = [before.length - head - tail, now.length - head - tail];
-  if (rows * columns > most) {
+  const anchors = rows * columns > most ? onlyOnes(before.slice(head, head + rows), now.slice(head, head + columns)) : [];
+  if (anchors.length) {
+    // A long text changed in places far apart: compared a stretch at a time, between what each version has once.
+    let [row, column] = [0, 0];
+    for (const [from, to] of [...anchors, [rows, columns]]) {
+      const [left, right] = [head + row, head + column];
+      for (const step of steps(before.slice(left, head + from), now.slice(right, head + to), same)) {
+        out.push({ how: step.how, from: step.from < 0 ? -1 : step.from + left, to: step.to < 0 ? -1 : step.to + right });
+      }
+      if (from < rows) out.push({ how: "same", from: head + from, to: head + to });
+      [row, column] = [from + 1, to + 1];
+    }
+  } else if (rows * columns > most) {
     for (let at = 0; at < rows; at++) out.push({ how: "removed", from: head + at, to: -1 });
     for (let at = 0; at < columns; at++) out.push({ how: "added", from: -1, to: head + at });
   } else {

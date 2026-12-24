@@ -6,8 +6,8 @@
     "checked": "Zaznaczone",
     "unchecked": "Niezaznaczone"
   },
-  "openRelation": "Otwórz {{title}}",
-  "openOrDownloadFile": "Otwórz lub pobierz {{name}}",
+  "openRelation": "Otwórz stronę „{{title}}”",
+  "openOrDownloadFile": "Otwórz lub pobierz plik „{{name}}”",
   "noAccess": "Brak dostępu",
   "formulaError": "Błąd"
 }

@@ -5,7 +5,7 @@
   "turnInto": {
     "label": "রূপান্তর করুন",
     "currentText": "সাধারণ টেক্সট",
-    "multipleTypes": "একাধিক ধরন",
+    "multipleTypes": "মিশ্র ধরন",
     "options": {
       "text": "টেক্সট",
       "heading1": "শিরোনাম 1",
@@ -40,14 +40,14 @@
     "code": "কোড হিসেবে চিহ্নিত করুন",
     "equation": "সমীকরণ হিসেবে চিহ্নিত করুন",
     "reaction": "নির্বাচিত টেক্সটে প্রতিক্রিয়া জানান",
-    "suggest": "সম্পাদনার পরামর্শ দিন"
+    "suggest": "সম্পাদনার প্রস্তাব দিন"
   },
   "comment": {
-    "label": "মন্তব্য"
+    "label": "মন্তব্য করুন"
   },
   "reaction": "প্রতিক্রিয়া যোগ করুন",
   "colorButton": {
-    "ariaLabel": "টেক্সটের রং: {{color}}"
+    "ariaLabel": "টেক্সটের রঙ: {{color}}"
   },
   "colors": {
     "mixed": "মিশ্র",
@@ -90,14 +90,14 @@
     "remove": "সরান",
     "recentPages": "সাম্প্রতিক পৃষ্ঠা",
     "fullAddress": "লিঙ্ক করতে সম্পূর্ণ URL লিখুন",
-    "edit": "সম্পাদনা",
+    "edit": "সম্পাদনা করুন",
     "pageOrUrl": "পৃষ্ঠা বা URL",
     "editPlaceholder": "লিঙ্ক সম্পাদনা করুন বা পৃষ্ঠা খুঁজুন",
     "title": "লিঙ্কের শিরোনাম",
     "removeLink": "লিঙ্ক সরান",
     "webPageLink": "ওয়েব পৃষ্ঠায় লিঙ্ক করুন"
   },
-  "clearFormatting": "ফরম্যাটিং সাফ করুন",
+  "clearFormatting": "ফরম্যাটিং সরান",
   "more": "আরও",
-  "suggestEdits": "সম্পাদনার পরামর্শ দিন"
+  "suggestEdits": "সম্পাদনার প্রস্তাব দিন"
 }

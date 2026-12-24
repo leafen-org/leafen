@@ -56,13 +56,20 @@ func executeTeamspaceMutation(
 			return refusedUnlessStorage(errTeamspaceNotFound, err)
 		}
 		now := time.Now().UTC().UnixMilli()
+		settingsBefore, err := teamspaceSettingsAuditBefore(txApp, authority, input.Action)
+		if err != nil {
+			return err
+		}
 		response, err := applyTeamspaceMutation(txApp, authority, input, now)
 		if err != nil {
 			return err
 		}
 		response.Action = input.Action
-		turn.ReceiptID, err = keepTeamspaceMutationTurn(txApp, authority, input.RequestID, requestHash, &response,
-			teamspaceMutationAuditMetadata(input, response), now)
+		metadata := teamspaceMutationAuditMetadata(input, response)
+		if err := addTeamspaceSettingsAudit(txApp, metadata, settingsBefore, input.Action, response); err != nil {
+			return err
+		}
+		turn.ReceiptID, err = keepTeamspaceMutationTurn(txApp, authority, input.RequestID, requestHash, &response, metadata, now)
 		turn.Response, turn.Created = response, err == nil
 		return err
 	})
@@ -100,7 +107,7 @@ func keepTeamspaceMutationTurn(
 	if err = insertOrganizationAuditEvent(txApp, organizationAuditEvent{
 		ID: receiptID, OrganizationID: authority.Workspace.Organization.OrganizationID,
 		WorkspaceID: workspaceID, ActorID: actorID, Action: "teamspace." + response.Action,
-		TargetType: "teamspace", TargetID: response.TeamspaceID, Metadata: metadata, OccurredAt: now,
+		TargetType: teamspaceAuditTargetType(workspaceID, *response), TargetID: response.TeamspaceID, Metadata: metadata, OccurredAt: now,
 	}); err != nil {
 		return "", err
 	}

@@ -14,6 +14,9 @@
 // waits for it waits a while only (within): past that a read answers as where nothing is kept, and a change as not on
 // the disk, while the change goes on and is on the disk once the disk answers.
 
+import { changesWent } from "./changesLetGo";
+import { takeOffLetGo } from "./writtenLetGo";
+
 export const DATABASE = "leafen-written-here";
 export const STORE = "written";
 
@@ -123,7 +126,12 @@ function open(): Promise<IDBDatabase | null> {
       made.onclose = () => {
         database = null;
       };
-      resolve(made);
+      // Where that fails nothing here is read, nor sent.
+      takeOffLetGo(made, STORE, (user) => writtenNames.flatMap((name) => [keyOf(name, user), entriesOfKey(name, user)])).then(() => resolve(made), () => {
+        database = null;
+        made.close();
+        resolve(null);
+      });
     };
     request.onerror = () => {
       database = null;
@@ -167,6 +175,9 @@ function keptBefore(name: WrittenName, userId: string): { key: string; entries: 
   }
   return found;
 }
+
+/** Takes off what an earlier version kept so of an account, which let go of it (changesLetGo.ts). */
+export const forgetKeptBefore = (userId: string): void => writtenNames.forEach((name) => keptBefore(name, userId).forEach(({ key }) => localStorage.removeItem(key)));
 
 // Taken in here once a page, before the service's entries are first read or changed: an entry kept here stands where
 // both have one, and what was there goes only once the change is on the disk — where it can't be, it stays there.
@@ -443,21 +454,24 @@ async function write(key: string, changes: Change[]): Promise<boolean> {
 }
 
 /**
- * How many things an account's writing waits here, of every service: counted by their names, none of them read. It
+ * How many things an account's writing waits here, by what they are: counted by their names, none of them read. It
  * rejects where they couldn't be read within the wait: what waits is unknown then, never none.
  */
-export async function writtenWaiting(userId: string): Promise<number> {
+export async function writtenWaiting(userId: string): Promise<{ name: WrittenName; waiting: number }[]> {
   const names = (name: WrittenName) => (byEntry.has(name) ? entryNames(name, userId) : carry(name, userId).then(() => read(keyOf(name, userId))).then(Object.keys));
   const all = await Promise.all(writtenNames.map((name) => within<string[] | null>(names(name), null)));
   if (all.includes(null)) throw new Error("What waits on this device to be sent couldn't be read in time.");
-  return all.reduce((waiting, entries) => waiting + (entries?.length ?? 0), 0);
+  return writtenNames.map((name, at) => ({ name, waiting: all[at]?.length ?? 0 }));
 }
 
-/** Forgets all an account's writing kept here, of every service. */
-export async function forgetWritten(userId: string): Promise<void> {
-  await Promise.all(writtenNames.map((name) => (byEntry.has(name) ? within(forgetEntries(name, userId), false) : changeWritten(name, userId, (entries) => {
+/** Forgets all an account's writing kept here, of every service: whether it has gone, or not yet within the wait. */
+export async function forgetWritten(userId: string): Promise<boolean> {
+  const gone = await Promise.all(writtenNames.map((name) => (byEntry.has(name) ? within(forgetEntries(name, userId), false) : changeWritten(name, userId, (entries) => {
     for (const entry of Object.keys(entries)) delete entries[entry];
   }))));
+  const all = typeof indexedDB === "undefined" || gone.every(Boolean);
+  if (all) changesWent("written", userId);
+  return all;
 }
 
 /** Forgets writing kept an entry a key, none of it read: its keys, and what an earlier version kept as one value. */

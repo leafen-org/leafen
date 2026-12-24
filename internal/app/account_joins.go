@@ -114,7 +114,7 @@ func readAdministratorAccountDevices(event *core.RequestEvent) error {
 			[[revoked_at]], [[created_at]], ` + authSessionLastUsedSQL + ` AS [[last_used_at]], ` + authSessionSecondFactorSQL + ` AS [[second_factor]],
 			[[sign_in_method]]
 		FROM {{leafen_auth_sessions}}
-		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND [[expires_at]] > {:now}
+		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND [[expires_at]] > {:now} AND ` + signInArrivedSQL + `
 		ORDER BY ` + authSessionLastUsedSQL + ` DESC, [[id]] DESC
 		LIMIT {:limit}
 	`).Bind(dbx.Params{

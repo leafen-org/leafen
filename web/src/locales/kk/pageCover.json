@@ -3,14 +3,14 @@
     "changeCover": "Өзгерту",
     "reposition": "Орнын өзгерту",
     "remove": "Жою",
-    "uploadFile": "Файл жүктеу",
-    "uploading": "Жүктелуде…",
+    "uploadFile": "Файл жүктеп салу",
+    "uploading": "Жүктеп салынуда…",
     "submit": "Жіберу",
     "savePosition": "Орнын сақтау"
   },
   "tabs": {
     "gallery": "Галерея",
-    "upload": "Жүктеу",
+    "upload": "Жүктеп салу",
     "link": "Сілтеме",
     "unsplash": "Unsplash"
   },
@@ -22,7 +22,7 @@
     "acknowledge": "OK"
   },
   "upload": {
-    "error": "Бұл суретті жүктеу мүмкін болмады",
+    "error": "Бұл суретті жүктеп салу мүмкін болмады",
     "defaultFileName": "Мұқаба суреті",
     "idealSize": "Айқын мұқаба үшін ені кемінде 1500 пиксель суретті пайдаланыңыз.",
     "invalid": "Сурет файлын таңдаңыз"
@@ -34,7 +34,7 @@
     "preparing": "Дайындалуда…",
     "finalizing": "Аяқталуда",
     "complete": "Аяқталды",
-    "uploading": "Жүктелуде"
+    "uploading": "Жүктеп салынуда"
   },
   "toast": {
     "downloadFailed": "Мұқаба суретін жүктеп алу мүмкін болмады"
@@ -46,11 +46,11 @@
     "closeCoverMenu": "Мұқаба мәзірін жабу",
     "changePageCover": "Бет мұқабасының суретін жаңарту",
     "repositionPageCover": "Мұқаба суретінің орнын өзгерту",
-    "removePageCover": "Бет мұқабасын жою",
+    "removePageCover": "Бет мұқабасын алып тастау",
     "changeCoverDialog": "Мұқабаны өзгерту",
     "coverSource": "Мұқаба көзі",
-    "uploadFromDevice": "Мұқаба суретін осы құрылғыдан жүктеу",
-    "uploadingFile": "{{fileName}} жүктелуде",
+    "uploadFromDevice": "Мұқаба суретін осы құрылғыдан жүктеп салу",
+    "uploadingFile": "{{fileName}} жүктеп салынуда",
     "coverImageLink": "Мұқаба суретінің сілтемесі",
     "downloadCoverImage": "Мұқаба суретін жүктеп алу"
   },
@@ -58,7 +58,7 @@
     "photoBy": "Фото:"
   },
   "gallery": {
-    "colors": "Түс және градиент",
+    "colors": "Түстер мен градиенттер",
     "landscapes": "Leafen пейзаждары",
     "textures": "Leafen өрнектері",
     "space": "Leafen ғарышы",

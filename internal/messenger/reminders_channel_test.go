@@ -26,7 +26,7 @@ func TestChannelReminders(t *testing.T) {
 			line = message
 		}
 	}
-	if line == nil || line["user"] != ids[admin] || !strings.Contains(line["text"].(string), "set up a reminder “synthetic check” in this channel at") {
+	if line == nil || line["user"] != ids[admin] || !strings.Contains(line["text"].(string), "set a reminder for this channel, “synthetic check”: at") {
 		t.Fatalf("the line: %v", line)
 	}
 	listed := ok(t, call(t, routes, member, "reminders.list", map[string]string{"channel": channel}), "list")["reminders"].([]any)
@@ -50,23 +50,22 @@ func TestChannelReminders(t *testing.T) {
 	}
 }
 
-// The line reads as Slack writes it, in Korean too.
+// The line reads as a sentence, in Korean too.
 func TestReminderSetLine(t *testing.T) {
 	seoul, err := time.LoadLocation("Asia/Seoul")
 	if err != nil {
 		t.Skip("no zone data")
 	}
 	now := time.Date(2026, 12, 15, 5, 29, 0, 0, seoul)
-	if got := reminderSetLine("ko", "synthetic channel check", now.Add(2*time.Hour), now); got != " 이 채널 오늘 오전 7:29, 한국 표준시에서 리마인더 “synthetic channel check”을(를) 설정했습니다." {
+	if got := reminderSetLine("ko", "synthetic channel check", now.Add(2*time.Hour), now, nil); got != " 이 채널의 리마인더를 설정했습니다. “synthetic channel check” · 오늘 오전 7:29 (한국 표준시)" {
 		t.Fatalf("ko: %q", got)
 	}
-	if got := reminderSetLine("en", "x", now.Add(20*time.Hour), now); got != " set up a reminder “x” in this channel at 1:29AM tomorrow, Korea Standard Time." {
+	if got := reminderSetLine("en", "x", now.Add(20*time.Hour), now, nil); got != " set a reminder for this channel, “x”: at 1:29AM tomorrow (Korea Standard Time)." {
 		t.Fatalf("en: %q", got)
 	}
 }
 
-// A channel's reminder comes as Slackbot's line there, as Slack's, and is let
-// go.
+// A channel's reminder comes as the bot's line there, and is let go.
 func TestChannelReminderComes(t *testing.T) {
 	routes, service, _ := listServer(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -82,7 +81,7 @@ func TestChannelReminderComes(t *testing.T) {
 			line = message
 		}
 	}
-	if line == nil || line["text"] != "Reminder: synthetic check." || line["bot_id"] != "B01" || line["subtype"] != nil ||
+	if line == nil || line["text"] != "Reminder: synthetic check" || line["bot_id"] != "B01" || line["subtype"] != nil ||
 		line["metadata"].(map[string]any)["event_type"] != "slack_system.reminders.posted_in_channel" {
 		t.Fatalf("the line: %v", line)
 	}

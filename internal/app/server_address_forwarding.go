@@ -75,9 +75,13 @@ type addressForward struct {
 	// Tailscale device asks to be signed in again, so the address doesn't
 	// forward now (forwardSignedOut); it isn't written down.
 	SignedOut bool `json:"signedOut,omitzero"`
+	// Held says there that it has nowhere to go now (forwardStands); it isn't written down either.
+	Held bool `json:"held,omitzero"`
 	// Its connections were told it ends soon, and that it ended (server_address_forwarding_end_notice.go).
 	SoonNoticed bool `json:"soonNoticed,omitzero"`
 	EndNoticed  bool `json:"endNoticed,omitzero"`
+	// NotKept says its redirects ask not to be kept (server_address_kept_redirects.go).
+	NotKept bool `json:"notKept,omitzero"`
 }
 
 // addressCanonical is an address the server was reached at, and how.
@@ -97,11 +101,14 @@ type addressForwarding struct {
 	// off for a while still forwards from it.
 	Last     *addressCanonical `json:"last,omitempty"`
 	Forwards []addressForward  `json:"forwards"`
+	// Kept are addresses where a browser may keep a redirect it got there.
+	Kept []keptRedirects `json:"kept,omitempty"`
 }
 
 var (
 	forwardingMu     sync.Mutex
 	forwardingActive atomic.Pointer[[]addressForward]
+	forwardingKept   atomic.Pointer[[]keptRedirects]
 )
 
 func addressForwardingPath(app core.App) string {
@@ -165,8 +172,9 @@ func noteCanonicalChange(app core.App, settings serverTunnelSettings) {
 	defer forwardingMu.Unlock()
 	forwarding := loadAddressForwarding(app)
 	now := time.Now()
+	changed := forwarding.noteKeptRedirects(now)
+	forwardingKept.Store(&forwarding.Kept)
 	forwarding.Forwards = activeForwards(forwarding, now)
-	changed := false
 	if current.Origin != "" {
 		if forwarding.Last != nil && forwarding.Last.Origin != "" && !sameAddress(forwarding.Last.Origin, current.Origin) {
 			kept := []addressForward{}
@@ -182,7 +190,7 @@ func noteCanonicalChange(app core.App, settings serverTunnelSettings) {
 			if !forwarding.Last.SignedOut {
 				forwarding.Forwards = append(kept, addressForward{From: forwarding.Last.Origin, To: current.Origin,
 					Until: now.Add(addressForwardFor()).UnixMilli(), Kind: forwarding.Last.Kind, Port: forwarding.Last.Port,
-					Since: now.UnixMilli()})
+					Since: now.UnixMilli(), NotKept: true})
 			}
 			tellAddressChange(app, forwarding.Last.Origin, current.Origin)
 			changed = true
@@ -419,6 +427,7 @@ func registerAddressForwardingHook(event *core.ServeEvent) {
 			if forwardRequest(e) {
 				return nil
 			}
+			dropKeptRedirects(e)
 			return e.Next()
 		},
 	})
@@ -433,7 +442,7 @@ func forwardRequest(event *core.RequestEvent) bool {
 		return false
 	}
 	noteForwardUse(event.App, forward.From, forwardUseOf(event.Request))
-	if forwardServedInPlace(event.Request) {
+	if forward.answersInPlace(event.Request) {
 		return false
 	}
 	// A page opened there carries the browser's sign-in over (address_handoff.go).
@@ -441,19 +450,8 @@ func forwardRequest(event *core.RequestEvent) bool {
 		serveAddressHandoffPage(event.Response, event.Request, to)
 		return true
 	}
-	allowForwardAcrossOrigins(event.Response, event.Request)
-	http.Redirect(event.Response, event.Request, strings.TrimRight(forward.To, "/")+event.Request.URL.RequestURI(), http.StatusPermanentRedirect)
+	forward.sendOn(event.Response, event.Request)
 	return true
-}
-
-// allowForwardAcrossOrigins lets a page on another origin — the apps'
-// window — follow the redirect, which answers before the CORS middleware
-// would: a cross-origin redirect without it is refused, and the app never
-// learns where its server went (2026-10-20).
-func allowForwardAcrossOrigins(writer http.ResponseWriter, request *http.Request) {
-	if request.Header.Get("Origin") != "" {
-		writer.Header().Set("Access-Control-Allow-Origin", "*")
-	}
 }
 
 // EarlierAddressOf is the earlier address a request came to and is answered
@@ -478,6 +476,7 @@ func currentForwards() []addressForward {
 	for _, forward := range *active {
 		if forward.Until > now && !sameAddress(forward.From, chosen) {
 			_, forward.SignedOut = forwardSignedOut.Load(forward.From)
+			forward.Held = !forwardStands(forward)
 			forwards = append(forwards, forward)
 		}
 	}

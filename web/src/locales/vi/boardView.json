@@ -1,4 +1,9 @@
 {
+  "empty": {
+    "title": "Không có thuộc tính nhóm",
+    "description": "Bảng Kanban xếp trang thành các nhóm, nên cần có thuộc tính để nhóm chúng.",
+    "add": "<add>Thêm thuộc tính nhóm</add> vào cơ sở dữ liệu để bảng Kanban xếp các trang thành nhóm."
+  },
   "deleteGroup": "Xóa nhóm",
   "deletedGroup": "Đã xóa nhóm {{groupName}}",
   "groupActions": "Hành động với nhóm {{groupName}}",
@@ -8,12 +13,10 @@
   "renameGroup": "Đổi tên nhóm",
   "groupOptions": "Tùy chọn nhóm {{groupName}}",
   "groupSheetTitle": "Hành động",
-  "groupThisBoard": "Nhóm bảng này",
-  "groupThisBoardDesc": "Thêm hoặc chọn thuộc tính Chọn, Trạng thái, Người hoặc Nhiều lựa chọn để tạo cột.",
   "newGroup": "Nhóm mới",
   "moreGroups": "Tải thêm nhóm",
   "none": "Không có",
-  "noValue": "Không {{groupName}}",
+  "noValue": "Không có {{groupName}}",
   "openRow": "Mở {{title}}",
   "groupMoved": "Đã chuyển nhóm {{groupName}} đến vị trí {{position}}",
   "cardMovedToGroup": "Đã chuyển {{title}} đến nhóm {{groupName}}",
@@ -29,8 +32,8 @@
   "showAggregate": "Hiển thị tổng hợp",
   "hideGroup": "Ẩn nhóm",
   "trashGroupRows": "Chuyển vào Thùng rác",
-  "editGroups": "Chỉnh sửa nhóm",
-  "editFilters": "Chỉnh sửa bộ lọc",
+  "editGroups": "Sửa nhóm",
+  "editFilters": "Sửa bộ lọc",
   "clearSearch": "Xóa tìm kiếm",
   "nothingToAdd": "Không có kết quả",
   "nothingToAddTip": "Chế độ xem này đang trống và bạn không thể thêm mục mới vào đó."

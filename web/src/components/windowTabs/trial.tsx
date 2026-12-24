@@ -11,6 +11,8 @@ import { useTrialOverlays } from "./trialOverlays";
 import css from "./trial.module.css";
 import "@/app/typography.css";
 import "@/app/globals.css";
+import "@/app/grounds.css";
+import "@/app/contrast.css";
 
 // The app window's tabs tried by themselves, without the app: `npm run dev`
 // in web/ and /window-tabs-trial.html. The places are made up, and the buttons

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import type { AdministratorService, AdministratorServiceList } from "@/administratorWire.generated";
+import { readServerPlatformApps } from "@/components/admin/platformAppsApi";
 import { ServiceOffDialog, isSwitchedService } from "@/components/startScreen/ServiceOffDialog";
 import { canRestartPackagedServer, restartPackagedServer } from "@/lib/packagedServerRestart";
 import { userErrorText } from "@/lib/settingsErrors";
@@ -20,6 +21,7 @@ import { reopenWhenBack } from "./serverRestart";
 export function useServiceSwitch(session: Session, changed: (list: AdministratorServiceList) => void) {
   const { t } = useTranslation("serverConsole");
   const [asking, setAsking] = useState<{ service: AdministratorService; list: AdministratorServiceList } | null>(null);
+  const [keepFiles, setKeepFiles] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [restarting, setRestarting] = useState(false);
@@ -63,7 +65,7 @@ export function useServiceSwitch(session: Session, changed: (list: Administrator
   }
 
   const dialog: ReactNode = asking && isSwitchedService(asking.service.id) ? (
-    <ServiceOffDialog service={asking.service.id} people={asking.list.accounts} office={officeGoesWith(asking.service, asking.list.items)}
+    <ServiceOffDialog service={asking.service.id} people={asking.list.accounts} office={officeGoesWith(asking.service, asking.list.items)} apps={keepFiles}
       manual={asking.list.restart === "manual"} busy={busy} error={error}
       onConfirm={() => void turn(asking.service.id, false).then((done) => { if (done) setAsking(null); })} onClose={() => setAsking(null)} />
   ) : null;
@@ -72,6 +74,11 @@ export function useServiceSwitch(session: Session, changed: (list: Administrator
     askOff: (service: AdministratorService, list: AdministratorServiceList) => {
       setError("");
       setAsking({ service, list });
+      setKeepFiles([]);
+      // The question is there at once; which apps keep files in the drive comes to it as it is read.
+      if (service.id === "drive") {
+        void readServerPlatformApps(session).then((overview) => setKeepFiles((overview?.apps ?? []).filter((app) => app.storage?.filesKept).map((app) => app.name)), () => undefined);
+      }
     },
     turnOn: (id: string) => void turn(id, true),
     restartNow: () => void restartNow(),

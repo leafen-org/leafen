@@ -6,8 +6,8 @@
     "placeholder": "Caută sau înlocuiește…"
   },
   "actions": {
-    "previous": "Potrivirea anterioară",
-    "next": "Următoarea potrivire",
+    "previous": "Rezultatul anterior",
+    "next": "Rezultatul următor",
     "close": "Închide căutarea"
   }
 }

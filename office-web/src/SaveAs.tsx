@@ -1,10 +1,11 @@
 // The name an outside editor saves the file under, beside it: what the
 // editor's own "Save as" asks its host for.
 import { useState } from "react";
+import { asName } from "@leafen/shared-web/countedWords";
 import { t } from "./i18n";
 
 export function SaveAs({ name, ending, onClose, onSave }: { name: string; ending: string; onClose: () => void; onSave: (name: string) => void }) {
-  const [named, setNamed] = useState(() => t("keep.copyName", { name }));
+  const [named, setNamed] = useState(() => asName(t("keep.copyName", { name })));
   const save = () => {
     const given = named.trim();
     if (given) onSave(`${given}${ending}`);

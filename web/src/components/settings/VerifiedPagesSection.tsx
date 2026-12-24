@@ -4,7 +4,6 @@ import { useProductPages } from "@/components/product/productPagesContext";
 import { SidebarPagePicker } from "@/components/sidebar/SidebarPagePicker";
 import { EmptyPageFilterIcon, TeamspaceIcon } from "@/icons/leafen";
 import { SettingsSearchToggle } from "./SettingsSearchToggle";
-import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { usePageNames } from "@/lib/pageNames";
 import { popoverAnchorOf } from "@/lib/popoverPlacement";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -14,14 +13,13 @@ import {
   type WorkspaceVerifiedPages,
 } from "@/lib/workspaceVerifiedPages";
 import type { Session, Workspace } from "@/types";
-import table from "./DeveloperSettings.module.css";
 import { SettingsChipIcon, SettingsFilterChip, SettingsPersonFilterIcon } from "./SettingsFilterChip";
 import chipStyles from "./SettingsFilterChip.module.css";
 import { SettingsChevron } from "./SettingsChevron";
 import styles from "./SettingsItemRows.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice } from "./SettingsRowNotice";
-import { activeDateLocale } from "@/lib/i18n";
+import { VerifiedPagesTable } from "./VerifiedPagesTable";
 
 /** The teamspace filter's choice for pages outside a teamspace the reader sees. */
 const NO_TEAMSPACE = "\u0000none";
@@ -30,9 +28,8 @@ const NO_TEAMSPACE = "\u0000none";
  * The features' "인증된 페이지" item: the
  * workspace's verified pages the reader can open, filtered by owner — the
  * reader at first — by the page they sit in ("다음에 포함") and by
- * teamspace, with a search behind an icon; each row its page, owners and
- * the date its verification ends. Anyone who can edit a page verifies
- * it.
+ * teamspace, with a search behind an icon (its rows: VerifiedPagesTable).
+ * Anyone who can edit a page verifies it.
  */
 export function VerifiedPagesSection({
   session,
@@ -96,10 +93,6 @@ export function VerifiedPagesSection({
 
   const withinPage = within ? (product?.pages ?? []).find((page) => page.id === within) : undefined;
   const withinTitle = withinPage ? pageNames.title(withinPage) : t("verifiedPagesWithinPage");
-  const date = (value: string) => {
-    const parsed = Date.parse(value);
-    return Number.isNaN(parsed) ? "" : new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(new Date(parsed));
-  };
   const person = (ref: VerifiedPageRef) => ref.name || t("connectionUnknownPerson");
 
   return (
@@ -134,35 +127,7 @@ export function VerifiedPagesSection({
         {list ? null : error ? (
           <ListNotice role="alert" onRetry={() => { setError(""); setReadTurn((turn) => turn + 1); }} data-verified-read-failed>{error}</ListNotice>
         ) : <div className={styles.empty}>{t("verifiedPagesLoading")}</div>}
-        {list ? (
-          <table className={table.tokens} data-verified-page-list>
-            <thead>
-              <tr>
-                <th scope="col">{t("verifiedColumnPage")}</th>
-                <th scope="col">{t("verifiedColumnOwners")}</th>
-                <th scope="col">{t("verifiedColumnExpires")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <tr><td colSpan={3} className={chipStyles.emptyCell} data-verified-empty>{t("verifiedPagesNone")}</td></tr>
-              ) : null}
-              {rows.map((item) => (
-                <tr key={`${item.pageId}:${item.blockId ?? ""}`} data-verified-page={item.pageId}>
-                  <td className={table.name}>
-                    <button type="button" className={table.secondary} onClick={() => onOpenPage(item.pageId)}>
-                      {titleWithClosedMentions(item.title, item.titleSpans) || t("publicUntitled")}
-                    </button>
-                  </td>
-                  <td>{item.owners.map(person).join(", ")}</td>
-                  <td title={t("verifiedPagesVerifiedBy", { name: person(item.verifiedBy), date: date(item.verifiedAt) })}>
-                    {item.expiresAt ? date(item.expiresAt) : t("verifiedPagesIndefinitely")}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : null}
+        {list ? <VerifiedPagesTable rows={rows} workspace={workspace} onOpenPage={onOpenPage} /> : null}
         {list?.hasMore ? <div className={styles.empty}>{t("verifiedPagesMore")}</div> : null}
       </section>
     </div>

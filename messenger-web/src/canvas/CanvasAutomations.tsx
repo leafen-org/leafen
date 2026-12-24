@@ -1,7 +1,6 @@
-// A canvas's "자동화 관리" beside it, as Slack's: its variables — blanks by
-// name for what each copy is to say there —, and the workflow that asks for
-// them in a form, makes a copy with the answers in their places and gives
-// it to who answered.
+// A canvas's "자동화 관리" beside it: its variables — blanks by name for what
+// each copy is to say there —, and the workflow that asks for them in a form,
+// makes a copy with the answers in their places and gives it to who answered.
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useState } from "react";

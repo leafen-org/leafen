@@ -1,7 +1,7 @@
 {
   "addDate": "Lägg till {{name}}",
   "markComplete": "Markera {{title}} som slutförd",
-  "markIncomplete": "Markera {{title}} som ofullständig",
+  "markIncomplete": "Markera {{title}} som oavslutad",
   "newPageIn": "Ny sida i {{dbTitle}}",
   "openRow": "Öppna {{title}}"
 }

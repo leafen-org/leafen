@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log/slog"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -13,7 +12,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/benbjohnson/litestream"
-	"github.com/superfly/ltx"
 )
 
 // The replica going to one place (replica_runner.go): the place's replica
@@ -33,6 +31,8 @@ type replicationSession struct {
 	database    *litestream.DB
 	// services are the services' files' replicas (replica_services.go).
 	services replicaServices
+	// aside is what is kept of the replica it took over (replica_set_aside.go).
+	aside *replicaAside
 	// files go on their own goroutine (replica_files_send.go).
 	files     *replicaFileSync
 	stopFiles context.CancelFunc
@@ -70,13 +70,19 @@ type replicationSession struct {
 	// to where it was sent; verifyMisses counts the times in a row it didn't.
 	verifiedAt   time.Time
 	verifyMisses int
-	// databaseBehindSince is since when the database's change waiting
-	// longest waits, and databaseWaits the transaction up to which it was
-	// then (noteDatabaseBehind); a turn reads them while the screen is told of
-	// its waiting (replica_place_silent.go).
+	// compareAgain has the replica compared with its place anew (verifyPlace).
+	compareAgain chan struct{}
+	// databaseBehindSince is since when the databases' change waiting
+	// longest waits, and waiting what of each waits (noteDatabaseBehind); a turn
+	// reads them while the screen is told of its waiting
+	// (replica_place_silent.go).
 	behindMu            sync.Mutex
 	databaseBehindSince time.Time
-	databaseWaits       ltx.TXID
+	waiting             map[*litestream.DB]replicaWaiting
+	// wentOnce are the databases that were in the replica whole once.
+	wentOnce map[string]bool
+	// contents is what the replica says it is to hold (replica_contents.go).
+	contents replicaContents
 	// catching sends what waits once the place answers again (replica_session_catch_up.go).
 	catching replicaCatchUp
 }
@@ -122,7 +128,7 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 	if err != nil {
 		return nil, err
 	}
-	destination, place := replicaDestination(app, stored), replicaPlace(stored)
+	destination, place, afresh := replicaDestination(app, stored), replicaPlace(stored), false
 	owner, err := readReplicaOwner(store)
 	if err != nil {
 		return nil, err
@@ -159,6 +165,13 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 	default:
 		// A replica of its own sealed another way, or none: it starts
 		// afresh here.
+		afresh = true
+		// What a place that went for a moment didn't show isn't cleared.
+		if again, err := readReplicaOwner(store); err != nil {
+			return nil, err
+		} else if owner == nil && again != nil {
+			return nil, errReplicaMissing
+		}
 		if err := resetReplica(app, store); err != nil {
 			return nil, err
 		}
@@ -188,26 +201,45 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 	}
 	// The mark as it is now: a connection code made while the claim settled
 	// gave it a pair secret and join token this copy lacks.
-	if holder, err = claimReplicaPlace(dataDir, place); err != nil {
+	if holder, err = updateReplicaHolder(dataDir, func(holder *replicaHolder) error {
+		holder.Compared = holder.comparedAsClaimed(place, afresh)
+		holder.Claimed = place
+		return nil
+	}); err != nil {
 		return nil, err
 	}
 	// Opening the database and the files to send may take a large server long:
 	// the first changes don't wait for it (replica_start_hold.go).
 	runner.ownerKnown()
-	files, err := openReplicaFileSync(app, store, scheduledBackupRootName, key)
+	files, compared, err := openReplicaSessionFiles(ctx, app, store, key, holder.Compared, afresh, stored.Target != scheduledBackupTargetS3)
 	if err != nil {
 		return nil, err
 	}
+	files.comparing.goneThrough(compared.Folders)
 	session = &replicationSession{runner: runner, destination: destination, holder: holder.Holder, store: store, key: key, heard: heard,
-		files: files, ownerCheckedAt: time.Now(), pairSecret: holder.PairSecret}
+		files: files, ownerCheckedAt: time.Now(), pairSecret: holder.PairSecret, aside: holder.Aside, compareAgain: make(chan struct{}, 1)}
 	session.client = &replicaStoreClient{store: store, root: scheduledBackupStoreJoin(replicaRoot(), replicaDatabaseName),
-		key: key, spool: leafenTempDir(dataDir), guard: session.guard}
+		key: key, spool: leafenTempDir(dataDir), guard: session.guard, mayGo: files.mayGo, kept: holder.Aside.kept(dataDatabaseFile, time.Now())}
 	session.database = litestream.NewDB(filepath.Join(dataDir, dataDatabaseFile))
 	replica := litestream.NewReplicaWithClient(session.database, session.client)
 	session.database.Replica = replica
 	// The store gives each file the server's log and the close's wait (replica_store.go).
 	quiet := replicaLogger(app)
 	databases := append([]*litestream.DB{session.database}, session.serviceDatabases(dataDir)...)
+	said, err := readReplicaContents(store)
+	if err != nil {
+		return nil, err
+	}
+	session.wentOnce = map[string]bool{}
+	if said != nil && said.Holder == holder.Holder {
+		session.contents.Files = said.Files
+		for _, name := range said.Went {
+			session.wentOnce[name] = true
+		}
+	}
+	if err := errors.Join(session.noteDatabasesGone(ctx, databases, said), session.sayContents()); err != nil {
+		return nil, err
+	}
 	session.litestream = newReplicaStore(databases, quiet)
 	// From here the place outlives the runner, for the close's last sends.
 	if !opened.outlive(ctx) {
@@ -221,15 +253,17 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 		return nil, fmt.Errorf("starting the database replica: %w", err)
 	}
 	// Litestream reads the log from here on: the checkpoints go on (replica_log_kept.go).
-	releaseReplicaLog(app)
+	releaseReplicaLog(app, true)
 	beatCtx, stopBeat := context.WithCancel(context.Background())
 	session.stopBeat = stopBeat
 	session.beating.Add(1)
 	go session.beatLoop(beatCtx)
-	files.guard = session.guard
+	files.guard, files.databases = session.guard, session.compareDatabases
 	filesCtx, stopFiles := context.WithCancel(context.Background())
 	session.stopFiles = stopFiles
+	runner.sending.Store(&files.sending)
 	session.filing.Go(func() { files.run(filesCtx) })
+	session.filing.Go(func() { session.compare(filesCtx, compared) })
 	session.filing.Go(func() { session.takeLeftBehind(filesCtx) })
 	return session, nil
 }
@@ -352,7 +386,7 @@ func (session *replicationSession) tick(ctx context.Context) error {
 	if err := session.guard(ctx); err != nil {
 		return err
 	}
-	if err := session.addServices(); err != nil {
+	if err := errors.Join(session.addServices(), session.sayContents()); err != nil {
 		return err
 	}
 	session.catchUp(ctx, time.Now())
@@ -364,37 +398,6 @@ func (session *replicationSession) tick(ctx context.Context) error {
 	}
 	// A standby is answered whatever keeps a file from going.
 	return errors.Join(session.files.sending.state(time.Now()).err, session.handOverIfAsked(ctx, time.Now()))
-}
-
-// errReplicaWentBack is a place that no longer holds the replica up to
-// where it was sent.
-var errReplicaWentBack = errors.New("the replica's place went back to an older copy of the replica")
-
-// verifyPlace checks that the place still restores to what was sent: a
-// place that went back to an older copy of itself — a share restored from a
-// snapshot — leaves a gap no restore crosses while every write still
-// succeeds and the replica looks current (2026-10-18). Found twice in a row,
-// ten seconds apart, the replica starts afresh.
-func (session *replicationSession) verifyPlace(ctx context.Context) error {
-	sent := session.database.Replica.Pos().TXID
-	if sent == 0 {
-		return nil
-	}
-	_, err := litestream.CalcRestorePlan(ctx, session.client, sent, time.Time{}, slog.New(slog.DiscardHandler))
-	if err == nil {
-		session.verifyMisses = 0
-		return nil
-	}
-	if !errors.Is(err, litestream.ErrTxNotAvailable) {
-		// A place that can't be listed is unreachable, not gone back.
-		return err
-	}
-	session.verifyMisses++
-	if session.verifyMisses < 2 {
-		session.verifiedAt = time.Now().Add(10*time.Second - replicaVerifyEvery)
-		return nil
-	}
-	return errReplicaWentBack
 }
 
 // handOverIfAsked answers a standby that asks to take over while this

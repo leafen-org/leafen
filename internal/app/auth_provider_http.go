@@ -65,7 +65,8 @@ func beginAuthProviderSignIn(event *core.RequestEvent) error {
 	// The provider answers in its own time; kept after it is the one sign-in begun.
 	giveTurnsBack(event.Request)
 	destination, state, failure := authProviderDeparture(
-		event.Request.Context(), event.App, config, origin, appReturn, query.Get(authProviderPlaceParam), false,
+		event.Request.Context(), event.App, config, origin, appReturn,
+		authProviderTrip{Place: signInReturnPlace(query.Get(authProviderPlaceParam))},
 	)
 	if failure != nil {
 		return failure.answer(event, "", authAuditPhaseRequest, "auth_provider.start")
@@ -98,6 +99,17 @@ func completeAuthProviderCallback(event *core.RequestEvent) error {
 	}
 	if trial {
 		return completeOIDCTrial(event)
+	}
+	// The answer to a login gone through again to prove it is the person (reauth_sso.go).
+	if again, err := waitingSSOReauth(event.App, stateValue); err != nil {
+		return recordRejectedAuthAttemptWithCause(
+			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			http.StatusServiceUnavailable, errorCodeAuthProviderUnavailable,
+			"Couldn't read the login request.", "auth_provider.callback", "state-read",
+			errorCodeAuthProviderUnavailable, err,
+		)
+	} else if again != "" {
+		return completeOIDCReauth(event, again)
 	}
 	if code == "" || len(code) > 4096 || stateValue == "" || query.Get("error") != "" {
 		return recordRejectedAuthAttempt(
@@ -249,10 +261,13 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 			http.StatusConflict, errorCodeAuthProviderExchangeConsumed, "This login completion code was already used.",
 		)
 	}
-	if errors.Is(err, errAuthProviderExchangeInvalid) {
-		return recordRejectedAuthAttempt(
+	// An account being deleted is gone to every way in, each in its own words
+	// (account_deleting_sign_in.go): here the login starts again.
+	if errors.Is(err, errAuthProviderExchangeInvalid) || errors.Is(err, errAccountBeingDeleted) {
+		return recordRejectedAuthAttemptWithCause(
 			event, ownerID, "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
 			http.StatusBadRequest, errorCodeAuthProviderExchangeInvalid, "The login completion code expired or is invalid.",
+			"auth_provider.exchange", "exchange", errorCodeAuthProviderExchangeInvalid, err,
 		)
 	}
 	if errors.Is(err, errAuthProviderChoiceOtherAccount) {

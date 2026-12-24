@@ -11,7 +11,7 @@
   },
   "fallback": {
     "linkedPageBlock": "Bağlantılı sayfa bloğu",
-    "linkedToPage": "Bu sayfaya bağlantı veren",
+    "linkedToPage": "Bu sayfaya bağlantı verdi",
     "mentioned": "Bu sayfadan bahsetti"
   },
   "popover": {

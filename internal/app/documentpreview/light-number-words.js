@@ -3,12 +3,48 @@
 // SheetJS has can't say them and leaves the cell without words, drawn and written then as a bare number: a sign no
 // format has a meaning for (₩, 원, 年) stands for itself, quoted or not, and so does a full stop between a date's parts
 // ("yyyy. m. d", "dd.mm.yyyy"), as spreadsheets read them; SheetJS reads either once it is quoted.
+// In a workbook's region (`region`: its locale, as "de-DE", and the short date it writes a day in, as "dd.mm.yyyy")
+// a number is written as the editor's engine draws the cell there, which SheetJS, writing every one as the United
+// States do, doesn't: its digits grouped and its fraction parted with the region's marks (1.000,12), the half of the
+// day and the names of months and days in its words (오후, Freitag), and the built-in short date and short date and
+// time (formats 14 and 22) as the region writes a day. What a format says as it is stays as it is. A locale the browser
+// holds nothing of it would answer in its own language: the page says what such a region writes with (`region.marks`,
+// the office's localesUnheld.ts), and what it doesn't say stays as the United States write it.
+
+/** A locale to ask the browser about: the United States' for one it holds nothing of. */
+export function askable(locale) {
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf(locale).length ? locale : "en-US";
+  } catch {
+    return "en-US";
+  }
+}
 
 const quoted = /"[^"]*"|\\.|\[[^\]]*\]/gu;
 
-/** A cell's number format as the file says it, "" for a plain one. */
-export function formatOf(XLSX, book, cell) {
+/**
+ * The short date a locale writes a day in, where the page doesn't say it: in figures in its order, the year whole, a
+ * day or month in two where it writes one so, without the full stop a Korean date ends with ("dd.mm.yyyy", "yyyy. m. d").
+ */
+function shortDateOf(locale) {
+  let parts = [];
+  try {
+    parts = new Intl.DateTimeFormat(askable(locale), { dateStyle: "short", timeZone: "UTC", calendar: "gregory", numberingSystem: "latn" }).formatToParts(Date.UTC(2008, 0, 5));
+  } catch {
+    return "m/d/yyyy";
+  }
+  const codes = parts.map(({ type, value }) => ({ year: "yyyy", month: value.length > 1 ? "mm" : "m", day: value.length > 1 ? "dd" : "d" })[type] ?? (type === "literal" ? value : ""));
+  while (codes.length && !/[ymd]/u.test(codes[codes.length - 1])) codes.pop();
+  return codes.join("") || "m/d/yyyy";
+}
+
+/** A cell's number format as the file says it, "" for a plain one; formats 14 and 22 as `region` writes a day. */
+export function formatOf(XLSX, book, cell, region) {
   const id = book.Styles?.CellXf?.[cell.xf ?? 0]?.numFmtId ?? 0;
+  if (region?.locale && (id === 14 || id === 22)) {
+    const date = region.date || shortDateOf(region.locale);
+    return id === 14 ? date : `${date} h:mm`;
+  }
   const format = id ? book.SSF?.[id] ?? XLSX.SSF.get_table()[id] ?? "" : "";
   return /^general$/iu.test(format) ? "" : format;
 }
@@ -25,8 +61,8 @@ function readable(format) {
   });
 }
 
-/** A number in a number format, as a spreadsheet shows it; the number as it is where even so it can't be said. */
-export function numberWords(XLSX, format, number, date1904) {
+/** A number in a number format as SheetJS says it, as the United States write it; the number as it is where even so it can't be said. */
+function plainWords(XLSX, format, number, date1904) {
   const options = { date1904: Boolean(date1904) };
   try {
     return XLSX.SSF.format(format || "General", number, options);
@@ -39,14 +75,113 @@ export function numberWords(XLSX, format, number, date1904) {
   }
 }
 
+// Where dates are always written in figures the browser's data says no month's short name: the spreadsheet's own have
+// them (the Office Editor's craft-regions.mjs), from the same data.
+const SHORT_MONTHS = {
+  "bg-BG": ["яну", "фев", "март", "апр", "май", "юни", "юли", "авг", "сеп", "окт", "ное", "дек"],
+  "lt-LT": ["saus.", "vas.", "kov.", "bal.", "geg.", "birž.", "liep.", "rugp.", "rugs.", "spal.", "lapkr.", "gruod."],
+};
+
+/** A part of a day as a locale writes it, by the browser's own data; undefined where it has none. */
+function partIn(locale, options, at, type) {
+  try {
+    const parts = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC", calendar: "gregory", numberingSystem: "latn" }).formatToParts(at);
+    return parts.find((part) => part.type === type)?.value;
+  } catch {
+    return undefined;
+  }
+}
+
+// What a region writes a number's parts with, by the browser's own data, for each region asked once.
+const regions = new Map();
+export function wordsOf(region) {
+  if (region.marks) return { ...region.marks, long: new Map(), short: new Map() };
+  if (regions.has(region.locale)) return regions.get(region.locale);
+  const locale = askable(region.locale);
+  let number = [];
+  try {
+    number = new Intl.NumberFormat(locale, { numberingSystem: "latn" }).formatToParts(1000000.5);
+  } catch {
+    // The marks of the United States.
+  }
+  // A narrow space between thousands is the space that doesn't break, as the engine draws it.
+  const mark = (type, otherwise) => (number.find((part) => part.type === type)?.value ?? otherwise).replace(/\u202f/gu, "\u00a0");
+  const half = (hour) => partIn(locale, { hour: "numeric", hourCycle: "h12" }, new Date(Date.UTC(2008, 8, 26, hour)), "dayPeriod");
+  // The English names SheetJS writes, and the region's for each, as it writes one alone: September and Sep, 9月.
+  const long = new Map(), short = new Map();
+  const name = (options, at, into) => {
+    const said = (tag) => {
+      try {
+        return new Intl.DateTimeFormat(tag, { ...options, timeZone: "UTC", calendar: "gregory", numberingSystem: "latn" }).format(at);
+      } catch {
+        return "";
+      }
+    };
+    const [own, theirs] = [said("en-US"), said(locale)];
+    if (own && theirs) into.set(own, theirs);
+  };
+  for (let month = 0; month < 12; month++) {
+    const at = new Date(Date.UTC(2004, month, 15));
+    name({ month: "long" }, at, long);
+    name({ month: "short" }, at, short);
+    const own = SHORT_MONTHS[locale]?.[month];
+    if (own) short.set([...short.keys()][month], own);
+  }
+  // 4 January 2004 was a Sunday.
+  for (let day = 0; day < 7; day++) {
+    const at = new Date(Date.UTC(2004, 0, 4 + day));
+    name({ weekday: "long" }, at, long);
+    name({ weekday: "short" }, at, short);
+  }
+  const words = { group: mark("group", ","), decimal: mark("decimal", "."), am: half(3) ?? "AM", pm: half(15) ?? "PM", long, short };
+  regions.set(region.locale, words);
+  return words;
+}
+
+/** A number as a region writes it (`words`), of its words as SheetJS says them in the format: `day` for a date or a time. */
+function inRegion(said, bare, day, words) {
+  if (!day) return said.replace(/[,.]/gu, (mark) => (mark === "," ? words.group : words.decimal));
+  let put = said;
+  if (/AM\/PM/iu.test(bare)) put = put.replace(/\b(?:AM|PM)\b/gu, (part) => (part === "AM" ? words.am : words.pm));
+  if (/mmm|ddd/iu.test(bare)) {
+    // "May" is a month's whole name and its short one: whole where the format writes whole names.
+    const whole = /m{4}(?!m)/iu.test(bare);
+    put = put.replace(/[A-Z][a-z]+/gu, (part) => (part === "May" && !whole ? words.short.get(part) : words.long.get(part) ?? words.short.get(part)) ?? part);
+  }
+  return put;
+}
+
+// The letters a format's own words are set apart with while the number is said: a private one for each.
+const PRIVATE = 0xe000;
+
+/** A number in a number format, as a spreadsheet shows it (in `region` where one is given); the number as it is where even so it can't be said. */
+export function numberWords(XLSX, format, number, date1904, region) {
+  if (!region?.locale) return plainWords(XLSX, format, number, date1904);
+  // What the format says as it is — quoted, after a backslash, a currency's sign — set apart.
+  const kept = [];
+  const guarded = (format || "General").replace(/"([^"]*)"|\\(.)|\[\$([^\]-]*)(?:-[^\]]*)?\]/gu, (whole, words, letter, sign) => {
+    const text = words ?? letter ?? sign;
+    if (!text) return whole;
+    kept.push(text);
+    return `"${String.fromCharCode(PRIVATE + kept.length - 1)}"`;
+  });
+  const bare = guarded.replace(/"[^"]*"|\[[^\]]*\]/gu, "");
+  const day = /[ymdhs]/iu.test(bare) && !/[0#?]/u.test(bare.replace(/[s]\.0+/giu, ""));
+  const said = inRegion(plainWords(XLSX, guarded, number, date1904), bare, day, wordsOf(region));
+  return said.replace(/[\ue000-\uf8ff]/gu, (letter) => kept[letter.charCodeAt(0) - PRIVATE] ?? letter);
+}
+
 /**
  * Gives words to each number of `cells` SheetJS left without them, its format being one SheetJS couldn't say it in:
- * the format by `formatOf`, the number a cell's own.
+ * the format by `formatOf`, the number a cell's own. In a `region` every number of them is given its words as the
+ * region writes them, one of no format its fraction parted with the region's mark.
  */
-export function sayNumbers(XLSX, cells, formatOf, date1904) {
+export function sayNumbers(XLSX, cells, formatOf, date1904, region) {
+  const decimal = region?.locale ? wordsOf(region).decimal : ".";
   for (const cell of cells) {
-    if (cell?.t !== "n" || cell.w !== undefined || typeof cell.v !== "number") continue;
+    if (cell?.t !== "n" || typeof cell.v !== "number" || (!region?.locale && cell.w !== undefined)) continue;
     const format = formatOf(cell);
-    if (format) cell.w = numberWords(XLSX, format, cell.v, date1904);
+    if (format) cell.w = numberWords(XLSX, format, cell.v, date1904, region);
+    else if (decimal !== "." && typeof cell.w === "string") cell.w = cell.w.replace(".", decimal);
   }
 }

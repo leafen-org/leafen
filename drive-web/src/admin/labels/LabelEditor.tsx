@@ -1,6 +1,7 @@
 // A label in the label manager: what it says and asks, saved as a draft as
 // it is changed, beside how it looks, who may use it and how it stands.
 import { useState, type MouseEvent } from "react";
+import { startOf } from "@leafen/shared-web/readingSides";
 import { ConfirmDialog } from "../../dialogs/ConfirmDialog";
 import { formatDay } from "../../format";
 import { t, type MessageKey } from "../../i18n";
@@ -66,7 +67,7 @@ export function LabelEditor({ id, rules, data, open, notify }: ScreenProps & { i
           <Icon name="back" />
         </button>
         <h2>{title}</h2>
-        <button className="pill-button" aria-haspopup="menu" onClick={(event: MouseEvent) => setMenu({ x: event.currentTarget.getBoundingClientRect().left, y: event.currentTarget.getBoundingClientRect().bottom + 4 })}>
+        <button className="pill-button" aria-haspopup="menu" onClick={(event: MouseEvent) => setMenu({ x: startOf(event.currentTarget.getBoundingClientRect()), y: event.currentTarget.getBoundingClientRect().bottom + 4 })}>
           {t("admin.labels.more")} <Icon name="down" size={16} />
         </button>
         <button className="pill-button primary" disabled={published || locked} onClick={() => void draft.after(async () => undefined).then(() => actions.publish(label))}>

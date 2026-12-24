@@ -90,7 +90,7 @@ func mcpPageBlockList(ctx context.Context, app core.App, pageID, cursor string) 
 	if end < len(order) {
 		next = rows[order[end-1]].ID
 	}
-	document, _, err := loadYgoDoc(app, pageID)
+	document, err := readPageTextDocument(app, pageID)
 	if err != nil {
 		return nil, "", failedBecause(errMCPToolFailed, err)
 	}

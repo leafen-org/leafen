@@ -15,7 +15,7 @@
     },
     "file": {
       "title": "Archivo",
-      "newTab": "Pestaña nueva",
+      "newTab": "Nueva pestaña",
       "reopenTab": "Reabrir pestaña cerrada",
       "closeTab": "Cerrar pestaña",
       "closeWindow": "Cerrar ventana",
@@ -50,7 +50,7 @@
     "history": {
       "title": "Historial",
       "back": "Atrás",
-      "forward": "Siguiente"
+      "forward": "Avanzar"
     },
     "window": {
       "title": "Ventana",
@@ -75,19 +75,19 @@
     "noConnection": "No se pudo conectar con el servidor de actualizaciones. Comprueba la conexión a internet e inténtalo de nuevo un poco más tarde.",
     "checkFailed": "No se pudo comprobar si hay una versión nueva. El servidor de actualizaciones no envió una respuesta que esta app pueda usar. Inténtalo de nuevo un poco más tarde.",
     "latest": "Esta copia de Leafen es la versión más reciente.",
-    "downloading": "Se está descargando en segundo plano una versión más reciente de Leafen. Cuando esté lista, el menú de la aplicación ofrecerá reiniciar para usarla.",
+    "downloading": "Se está descargando en segundo plano una versión más reciente de Leafen. Cuando esté lista, el menú de la app ofrecerá reiniciar para usarla.",
     "moveToApplications": "Leafen abierto desde su imagen de disco o desde donde se descargó no puede actualizarse solo. Muévelo a la carpeta Aplicaciones y vuelve a abrirlo.",
     "insideZip": "Leafen abierto desde dentro de su ZIP no puede actualizarse por sí solo. Extrae el ZIP y luego abre Leafen desde la carpeta extraída.",
     "folderLocked": "Este usuario no puede cambiar la carpeta en la que está Leafen, así que la app no puede actualizarse sola. Descarga la nueva versión y reemplaza con ella Leafen en Aplicaciones.",
-    "folderLockedWindows": "Este usuario no puede cambiar la carpeta en la que está Leafen, así que la aplicación no puede actualizarse por sí sola. Descarga el nuevo ZIP y coloca su carpeta en lugar de la de Leafen.",
+    "folderLockedWindows": "Este usuario no puede cambiar la carpeta en la que está Leafen, así que la app no puede actualizarse sola. Descarga el nuevo ZIP y coloca su carpeta en lugar de la de Leafen.",
     "byHand": "Ya está disponible una versión más reciente de Leafen. Descárgala desde la página de descargas e instálala.",
-    "openDownload": "Abrir página de descargas"
+    "openDownload": "Abrir página de descarga"
   },
   "tray": {
     "serving": "Sirviendo este espacio de trabajo",
     "open": "Abrir Leafen",
-    "toggleCommandSearch": "Activar/desactivar Atajo de búsqueda",
-    "changeCommandSearchKey": "Cambiar el atajo de búsqueda",
+    "toggleCommandSearch": "Mostrar u ocultar Búsqueda rápida",
+    "changeCommandSearchKey": "Cambiar el atajo de Búsqueda rápida",
     "menuBarIcon": "Mostrar Leafen en la barra de menú",
     "quit": "Salir de Leafen",
     "launch": "Abrir preferencias",
@@ -105,14 +105,14 @@
   "text": {
     "menu": "Menú de texto",
     "addToDictionary": "Agregar al diccionario",
-    "disableSpellCheck": "Desactivar el corrector ortográfico",
-    "enableSpellCheck": "Activar el corrector ortográfico",
+    "disableSpellCheck": "Desactivar corrección ortográfica",
+    "enableSpellCheck": "Activar corrección ortográfica",
     "openLinkInBrowser": "Abrir enlace en el navegador",
-    "copyEmail": "Copiar dirección de correo electrónico",
+    "copyEmail": "Copiar dirección de correo",
     "copyLink": "Copiar enlace",
     "copyImage": "Copiar imagen",
-    "copyImageAddress": "Copiar la dirección de la imagen",
-    "lookUp": "Buscar “{{text}}”",
+    "copyImageAddress": "Copiar dirección de imagen",
+    "lookUp": "Consultar “{{text}}”",
     "searchWithGoogle": "Buscar con Google"
   },
   "panel": {
@@ -132,25 +132,30 @@
     "useMicrophone": "¿Permitir que {{site}} use tu micrófono?",
     "useCameraAndMicrophone": "¿Permitir que {{site}} use tu cámara y tu micrófono?",
     "shareScreen": "¿Permitir que {{site}} comparta tu pantalla?",
+    "useLocation": "¿Permitir que {{site}} use tu ubicación?",
     "allow": "Permitir",
-    "dontAllow": "No permitir"
+    "dontAllow": "No permitir",
+    "notOnWebYet": "Esto aún no se puede abrir en la web",
+    "notOnWebYetWhy": "Podrás abrirlo en cuanto el servidor tenga todo lo que cambiaste en esta pestaña. Vuelve a intentarlo en un momento.",
+    "tryAgain": "Reintentar",
+    "cancel": "Cancelar"
   },
   "fatal": {
     "windowFailed": "Leafen no pudo abrir su ventana: {{error}}",
     "webviewMissing": "Leafen necesita el entorno de ejecución Microsoft Edge WebView2 para abrir su ventana. Elige Aceptar para abrir la página que lo ofrece, instálalo y vuelve a abrir Leafen.",
     "sandboxTitle": "Leafen no puede abrir su ventana aquí",
-    "sandboxWhy": "La ventana de Leafen muestra páginas web, como sitios que insertas y apps creadas por otras personas. Las mantiene en un entorno de pruebas, lejos de tus archivos. Esta computadora no permite que Leafen cree ese entorno de pruebas, por lo que Leafen no se abrió.",
-    "sandboxDeb": "En su lugar, instala el .deb desde la página de descargas. Este configura el entorno de pruebas. Tus datos de Leafen se mantienen tal como están.",
+    "sandboxWhy": "La ventana de Leafen muestra páginas web, como sitios que incrustas y apps creadas por otras personas. Las mantiene en un entorno aislado, lejos de tus archivos. Esta computadora no permite que Leafen cree ese entorno aislado, por lo que Leafen no se abrió.",
+    "sandboxDeb": "En su lugar, instala el .deb desde la página de descargas. Este configura el entorno aislado. Tus datos de Leafen se mantienen tal como están.",
     "sandboxGuide": "La guía de instalación indica qué hacer en este sistema.",
-    "sandboxMissing": "La ventana de Leafen muestra páginas web, como sitios que insertas y apps creadas por otras personas. Las mantiene en un entorno de pruebas, lejos de tus archivos. El entorno de pruebas necesita {{programs}}, que esta computadora no tiene, por lo que Leafen no se abrió.",
+    "sandboxMissing": "La ventana de Leafen muestra páginas web, como sitios que incrustas y apps creadas por otras personas. Las mantiene en un entorno aislado, lejos de tus archivos. El entorno aislado necesita {{programs}}, que esta computadora no tiene, por lo que Leafen no se abrió.",
     "sandboxInstall": "Instala {{programs}} con el gestor de paquetes de este sistema y vuelve a abrir Leafen.",
     "openInstallGuide": "Abrir guía de instalación"
   },
   "systemAsk": {
     "location": "Leafen usa tu ubicación solo cuando eliges Ubicación actual para un lugar.",
     "camera": "Leafen usa la cámara solo cuando eliges escanear el código QR de un servidor.",
-    "microphone": "Leafen usa el micrófono solo cuando la pantalla que estás usando lo solicita, como un clip o una junta en el mensajero, o una app que graba sonido.",
-    "computerCamera": "Leafen usa la cámara solo cuando la pantalla que estás usando lo solicita, como un videoclip o una junta en el mensajero, o una app que usa la cámara."
+    "microphone": "Leafen usa el micrófono solo cuando la pantalla que estás usando lo solicita, como un clip o una llamada en la mensajería, o una app que graba sonido.",
+    "computerCamera": "Leafen usa la cámara solo cuando la pantalla que estás usando la solicita, como un clip de video o una llamada en la mensajería, o una app que usa la cámara."
   },
   "phonePush": {
     "newNotice": "Notificación nueva"

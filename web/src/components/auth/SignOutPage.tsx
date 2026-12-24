@@ -12,11 +12,14 @@ import { takeSignOutFrom, type SignOutFrom } from "@/lib/signOutFrom";
 import type { Session } from "@/types";
 import { takeSignOutPressed } from "./commonSignIn";
 import { accountNamed } from "@/lib/productSignOut";
+import { diskWaitsFor } from "../../../../shared-web/src/writtenHere";
 
 // How long what waits on this device is given to go to the server before the
 // sign-out counts it.
 const SEND_FIRST_MS = 5_000;
 const COUNT_AGAIN_MS = 400;
+// A disk that kept this page waiting its whole while for the sign-ins says no sooner what waits to be sent.
+const DISK_ANSWERS_MS = 1_000;
 
 const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
 const nothingToRefresh = async () => undefined;
@@ -32,7 +35,8 @@ const noOpener = { current: null };
  * site or in someone's message, the address typed or opened again — it asks
  * first, naming the account. What waits here unsent goes to the server
  * first, as it would while the pages are open, so a change only this fresh
- * page had no time to send isn't asked about; what still waits is.
+ * page had no time to send isn't asked about; what still waits is, and so
+ * is what a browser that doesn't answer can't tell.
  */
 export function SignOutPage({ session, onSession, outbox }: {
   session: Session;
@@ -55,9 +59,12 @@ export function SignOutPage({ session, onSession, outbox }: {
     const until = Date.now() + SEND_FIRST_MS;
     let current = true;
     const waits = async () => await outbox.readPendingCount() > 0 || await readUnsyncedDeviceChangeCount(session, { unseenOnly: true }) > 0;
-    void (async () => {
-      await Promise.race([service.flushAllPending().catch(() => undefined), wait(SEND_FIRST_MS)]);
+    const sendFirst = async () => {
+      await service.flushAllPending().catch(() => undefined);
       while (current && Date.now() < until && !serverAway() && await waits().catch(() => false)) await wait(COUNT_AGAIN_MS);
+    };
+    void (async () => {
+      if (diskWaitsFor() > DISK_ANSWERS_MS) await Promise.race([sendFirst(), wait(SEND_FIRST_MS)]);
       if (current) requestSignOut.current(place, !press, stays, tab, from);
     })();
     return () => { current = false; };

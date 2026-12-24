@@ -2,7 +2,7 @@
   "empty": {
     "title": "无日期属性",
     "description": "日历视图需要日期属性才能显示内容。",
-    "add": "<add>添加日期属性</add>到数据库，日历视图即可显示内容。"
+    "add": "向数据库<add>添加日期属性</add>后，日历视图即可显示内容。"
   },
   "toolbar": {
     "today": "今天",
@@ -13,7 +13,7 @@
   },
   "gridAriaLabel": "{{title}} 日历",
   "cell": {
-    "ariaLabel_other": "{{date}}，{{count}} 个项目",
+    "ariaLabel_other": "{{date}}，{{count}} 个条目",
     "newRowAriaLabel": "在 {{date}} 新建行"
   },
   "card": {
@@ -23,8 +23,8 @@
     "dateDefaultName": "日期"
   },
   "phone": {
-    "previousDay": "查看前一天",
-    "nextDay": "查看后一天",
-    "newItem": "新项目"
+    "previousDay": "转到前一天",
+    "nextDay": "转到下一天",
+    "newItem": "新建条目"
   }
 }

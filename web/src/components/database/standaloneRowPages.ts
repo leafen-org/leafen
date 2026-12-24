@@ -3,6 +3,7 @@ import type { GraphProperty } from "@/contentGraph";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import type { PropertyValueSchemaReadOwner } from "@/lib/propertyValueReadModel";
 import type { DbProperty, Page } from "@/lib/types";
+import { withClosedDatabases } from "@/lib/closedDatabase";
 import { lookupOver } from "@/lib/keptLookup";
 import { addRelationTargetIds } from "./databaseFilterSnapshot";
 import { galleryPresentationProperty } from "./galleryViewModel";
@@ -42,14 +43,16 @@ export function standaloneRowPages(snapshot: DatabaseRowPageSnapshot, row: Page 
  * names them for its reader, under those its database's page was read for
  * since (`read`) — a reader whose share is the row page alone has only the
  * former, and without them a formula reading through a relation waited for
- * them and showed nothing, as a rollup summing their values did.
+ * them and showed nothing, as a rollup summing their values did — and over
+ * both those closed to a reader of the row's own database, as its table
+ * reads them (lib/closedDatabase.ts).
  */
 export function standaloneRelatedProperties(snapshot: DatabaseRowPageSnapshot,
   read: Readonly<Record<string, DbProperty[]>>): Record<string, DbProperty[]> {
   const named = Object.fromEntries(Object.entries(snapshot.relatedProperties ?? {}).map(([dataSourceId, properties]) => [dataSourceId,
     properties.map((property, index) => galleryPresentationProperty({ id: property.id, dataSourceId, type: property.type as GraphProperty["type"],
       name: property.name, position: property.position ?? "", config: property.config ?? {} }, index))]));
-  return { ...named, ...read };
+  return withClosedDatabases({ ...named, ...read }, snapshot.closedDataSources);
 }
 
 /**

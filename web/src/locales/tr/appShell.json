@@ -1,21 +1,21 @@
 {
   "couldntCopyLink": "Bağlantı kopyalanamadı",
   "skipToMain": "Ana içeriğe geç",
-  "navigationComplete": "{{destination}} sayfasına gidildi",
+  "navigationComplete": "Şuraya gidildi: {{destination}}",
   "route": {
     "trash": "Çöp kutusu",
     "settings": "Ayarlar",
     "apps": "Sayfa eklentileri",
     "people": "Kişiler",
     "noAccess": "Erişiminiz olmayan bir sayfa",
-    "notFound": "Sayfa bulunamadı"
+    "notFound": "Bulunamayan bir sayfa"
   },
   "developerBar": {
     "label": "Geliştirici çubuğu",
     "user": "Kullanıcı",
     "workspace": "Çalışma alanı",
     "page": "Sayfa",
-    "copy": "Kimliği kopyala ({{id}})",
+    "copy": "ID'yi kopyala ({{id}})",
     "hide": "Geliştirici çubuğunu gizle"
   },
   "closeSidebar": "Kenar çubuğunu kapat"

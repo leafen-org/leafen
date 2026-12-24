@@ -12,7 +12,7 @@
   "codeLoading": "Creazione del codice di recupero in corso…",
   "codeKept": "Ho salvato questo codice altrove, non su questo server",
   "show": "Mostralo",
-  "showNote": "Viene mostrato solo a te, questa volta. Il tuo agente non lo vede.",
+  "showNote": "Viene mostrato solo a te e solo questa volta. Il tuo agente non lo vede mai.",
   "ended": "Questa operazione è terminata. Chiedi al tuo agente di prepararla di nuovo.",
   "skip": "Non crearlo",
   "fields": {
@@ -27,7 +27,7 @@
     "placeSearchApiKeyId": "ID della chiave API per la ricerca dei luoghi",
     "proxyPassword": "Password del proxy",
     "appSecret": "Valore segreto",
-    "standbyCode": "Codice server standby",
+    "standbyCode": "Codice del server di standby",
     "secret": "Segreto",
     "tunnelToken": "Token del tunnel",
     "backupOpener": "Codice di recupero o password",

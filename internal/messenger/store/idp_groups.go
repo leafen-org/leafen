@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-// The company's groups in an organization, as Slack's Grid has its identity
-// provider's (IdP groups): each is a user group whose people are the
-// server's to say (usergroups.company_group) — its ID, the workspaces its
-// people come into and the channels they start in are the messenger's.
+// The company's groups in an organization, the Web API's IdP groups: each is a
+// user group whose people are the server's to say (usergroups.company_group) —
+// its ID, the workspaces its people come into and the channels they start in
+// are the messenger's.
 //
 // What is kept of the server's list is the list as last taken up
 // (idp_group_people) and, for each place the group is connected to, whom it
@@ -430,12 +430,4 @@ func (store *Store) GroupMembers(ctx context.Context, org, usergroup, words stri
 		members = append(members, one)
 	}
 	return members, rows.Err()
-}
-
-// EndTokensNowhere revokes the tokens that act for a person who is in none
-// of the organization's workspaces any more, as deactivating them does.
-func (w *Writer) EndTokensNowhere(user int64, at time.Time) error {
-	_, err := w.exec(`UPDATE tokens SET revoked_at = ?2 WHERE user = ?1 AND revoked_at IS NULL
-		AND NOT EXISTS (SELECT 1 FROM workspace_members WHERE user = ?1 AND left_at IS NULL)`, user, seconds(at))
-	return err
 }

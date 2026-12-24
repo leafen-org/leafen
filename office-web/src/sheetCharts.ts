@@ -83,7 +83,7 @@ function chartOf(xml: string, sheets: Map<string, Map<string, string>>, colours:
   const title = inner(xml, "title");
   const written = title ? (plain(every(title, "t").join("")) || valuesOf(inner(title, "tx"), sheets).join(" ")) : "";
   const deleted = said(/<(?:\w+:)?autoTitleDeleted\b[^>]*>/u.exec(xml)?.[0] ?? "", "val") === "1";
-  // A chart with no title of its own is called by its series, as the original's are.
+  // A chart with no title of its own is called by its series.
   const named = written || (deleted ? "" : series.map(({ name }) => name).filter(Boolean).join(", "));
   return { title: named, kind: kindOf(plot), categories, series: series.map(({ name, values }, at) => ({ name: name || `Series ${at + 1}`, values })), colours };
 }

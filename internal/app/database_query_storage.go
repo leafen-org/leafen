@@ -2,7 +2,6 @@ package app
 
 import (
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -67,10 +66,10 @@ type storedDatabaseQueryRow struct {
 	SubitemChildCount int                              `json:"subitemChildCount" db:"subitem_child_count"`
 	Values            map[string]graphRowValue         `json:"values"`
 	Computed          map[string]databaseComputedValue `json:"computed"`
-	// Created and Updated are the row page's times, for timestamp filters and sorts.
+	// Created and Updated are the row page's times, for timestamp filters.
 	Created int64 `json:"-" db:"created"`
-	// RowCreated is the row's own created time, which the source's order by
-	// created time keeps an index of (database_query_linked.go).
+	// RowCreated is the row's place among the rows made, which orders them by
+	// an index (database_row_made_order.go, database_query_linked.go).
 	RowCreated int64 `json:"-" db:"row_created"`
 	Updated    int64 `json:"-" db:"updated"`
 	// CreatedBy and LastEditedBy are the row page's people, for formulas.
@@ -187,19 +186,6 @@ func loadDatabaseQueryContext(
 	return context, err
 }
 
-type databaseQueryCursorState struct {
-	Version     int    `json:"v"`
-	Kind        string `json:"kind"`
-	JobID       string `json:"jobId"`
-	PrincipalID string `json:"principalId"`
-	PageID      string `json:"pageId"`
-	QueryHash   string `json:"queryHash"`
-	Phase       string `json:"phase"`
-	Progress    int    `json:"progress"`
-	SortKey     string `json:"sortKey,omitempty"`
-	RowID       string `json:"rowId,omitempty"`
-}
-
 // createDatabaseQueryJob finds or makes the query's job, its revision read
 // by the query's reading, as each of its turns reads it. A query naming no
 // time is judged by the day it runs on in its time zone, so a job made on an
@@ -231,12 +217,12 @@ func createDatabaseQueryJob(
 	if err != nil {
 		return storedDatabaseQueryJob{}, err
 	}
+	if input.ViewID != nil {
+		job.ViewID = *input.ViewID
+	}
 	job.SourceRevision, err = databaseQueryJobRevision(app, job)
 	if err != nil {
 		return storedDatabaseQueryJob{}, err
-	}
-	if input.ViewID != nil {
-		job.ViewID = *input.ViewID
 	}
 	if _, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_database_query_jobs}}
@@ -478,24 +464,25 @@ func storeDatabaseQueryTurn(
 const databaseQueryResultPageBytes = 32 << 20
 
 // loadDatabaseQueryResultRows reads a page of a finished query's rows after
-// the row a cursor named, and the page's last row.
+// the place a cursor keeps (databaseQueryCursorState.resultsAfter), or its
+// row's among the results, and the page's last row.
 func loadDatabaseQueryResultRows(
-	app core.App,
-	jobID, afterRowID string,
-	limit int,
+	app core.App, jobID string, after databaseQueryCursorState, limit int,
 ) ([]databaseQueryRow, string, bool, error) {
-	afterSortKey := ""
-	if afterRowID != "" {
-		err := app.DB().NewQuery(`
+	afterRowID := after.RowID
+	afterSortKey, err := after.resultsAfter()
+	if err == nil && afterSortKey == "" && afterRowID != "" {
+		err = app.DB().NewQuery(`
 			SELECT [[sort_key]] FROM {{leafen_database_query_results}}
 			WHERE [[job_id]] = {:jobId} AND [[row_id]] = {:rowId}
 		`).Bind(dbx.Params{"jobId": jobID, "rowId": afterRowID}).Row(&afterSortKey)
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, "", false, errors.New(errorCodeDatabaseQueryCursorInvalid)
+		// A row given another key since says nothing of where its page ended.
+		if errors.Is(err, sql.ErrNoRows) || err == nil && after.KeyMark != "" && after.KeyMark != databaseQueryKeyMark(databaseQueryKeyHash(afterSortKey)) {
+			err = errors.New(errorCodeDatabaseQueryCursorInvalid)
 		}
-		if err != nil {
-			return nil, "", false, err
-		}
+	}
+	if err != nil {
+		return nil, "", false, err
 	}
 	stored, err := app.DB().NewQuery(`
 		SELECT [[row_id]], [[row_json]]
@@ -511,8 +498,7 @@ func loadDatabaseQueryResultRows(
 	}
 	defer stored.Close()
 	rows := []databaseQueryRow{}
-	lastRowID := ""
-	held := 0
+	lastRowID, held := "", 0
 	for stored.Next() {
 		if len(rows) == limit || held >= databaseQueryResultPageBytes {
 			return rows, lastRowID, true, nil
@@ -533,40 +519,6 @@ func loadDatabaseQueryResultRows(
 		return nil, "", false, err
 	}
 	return rows, lastRowID, false, nil
-}
-
-func encodeDatabaseQueryCursor(cursor databaseQueryCursorState) (string, error) {
-	encoded, err := json.Marshal(cursor)
-	if err != nil {
-		return "", err
-	}
-	value := base64.RawURLEncoding.EncodeToString(encoded)
-	if len(value) > maxDatabaseQueryCursorBytes {
-		return "", errors.New(errorCodeDatabaseQueryCursorInvalid)
-	}
-	return value, nil
-}
-
-func decodeDatabaseQueryCursor(raw string) (databaseQueryCursorState, error) {
-	cursor := databaseQueryCursorState{}
-	raw = strings.TrimSpace(raw)
-	if raw == "" || len(raw) > maxDatabaseQueryCursorBytes {
-		return cursor, errors.New(errorCodeDatabaseQueryCursorInvalid)
-	}
-	decoded, err := base64.RawURLEncoding.DecodeString(raw)
-	if err != nil || json.Unmarshal(decoded, &cursor) != nil || cursor.Version != 1 ||
-		cursor.Kind != "databaseQuery" || cursor.PrincipalID == "" || cursor.PageID == "" || cursor.QueryHash == "" ||
-		cursor.Progress < 0 {
-		return databaseQueryCursorState{}, errors.New(errorCodeDatabaseQueryCursorInvalid)
-	}
-	// A cursor of a query answered directly or evaluated whole names no job
-	// and names its page's last row (database_query_direct.go).
-	jobless := cursor.Phase == databaseQueryDirectPhase || cursor.Phase == databaseQueryEvaluatedPhase
-	if (cursor.JobID == "") != jobless || (jobless && cursor.RowID == "") ||
-		(!jobless && cursor.Phase != "build" && cursor.Phase != "result") {
-		return databaseQueryCursorState{}, errors.New(errorCodeDatabaseQueryCursorInvalid)
-	}
-	return cursor, nil
 }
 
 func deleteExpiredDatabaseQueryJobs(app core.App) error {

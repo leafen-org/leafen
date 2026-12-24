@@ -19,6 +19,7 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useLitLineScroll } from "@/lib/menuKeyScroll";
 import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 import { languageIntlLocale } from "@/lib/i18n";
+import { together } from "@/lib/sentenceGap";
 
 /** Who a person value names on each run rather than by name: who runs it, and who made the page. */
 export type AutomationPersonSource = "execution_actor" | "page_creator";
@@ -148,7 +149,7 @@ export function PersonValueChips({ items, surface, small = false }: {
  * the page's creator by what they are.
  */
 export function usePersonCardWords(surface: AutomationEditorSurface | undefined) {
-  const { t, i18n } = useTranslation("databaseView");
+  const { t } = useTranslation("databaseView");
   const sourceName = useSourceName(surface);
   return (property: string, items: readonly AutomationPersonItem[]) => {
     const names = [
@@ -157,7 +158,7 @@ export function usePersonCardWords(surface: AutomationEditorSurface | undefined)
         .map((source) => source === "page_creator" || (surface ?? "event_automation") === "event_automation"
           ? t(`personSourceTips.${source}`) : sourceName(source)),
     ];
-    return t("editPropertySentence", { property, value: new Intl.ListFormat(languageIntlLocale(i18n.language), { type: "conjunction" }).format(names) });
+    return t("editPropertySentence", { property, value: together(names) });
   };
 }
 

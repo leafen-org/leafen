@@ -1,14 +1,15 @@
-// A presentation's File › Make a copy › Selected slides, as the original's
-// Copy selected slides window: the copy's name, whether it is shared with the
-// same people and whether its speaker notes are left out. The copy is a new
-// presentation of the slides chosen alone, as the engine has them now
-// (deckSlides.ts), in the file's folder, opened in a tab of its own.
+// A presentation's File › Make a copy › Selected slides, asked in a window: the
+// copy's name, whether it is shared with the same people and whether its
+// speaker notes are left out. The copy is a new presentation of the slides
+// chosen alone, as the engine has them now (deckSlides.ts), in the file's
+// folder, opened in a tab of its own.
 import { useState } from "react";
 import { createFile, folderOf, shareLikeFile } from "./api";
 import { nameParts } from "./copyName";
 import { t } from "./i18n";
 import { editorAddress } from "./kinds";
 import { openOwnPlaceLater } from "@leafen/shared-web/ownPlaces";
+import { asName } from "@leafen/shared-web/countedWords";
 import { slidesOnly } from "./deckSlides";
 import "./copy.css";
 
@@ -25,7 +26,7 @@ export function CopySlides({ fileId, name, mayShare, parent, make, onClose, onFa
   onFailed: (error: unknown) => void;
 }) {
   const { ending } = nameParts(name);
-  const [named, setNamed] = useState(() => t("keep.copyName", { name }));
+  const [named, setNamed] = useState(() => asName(t("keep.copyName", { name })));
   const [same, setSame] = useState(false);
   const [notesOut, setNotesOut] = useState(false);
   const [busy, setBusy] = useState(false);

@@ -1,13 +1,13 @@
 {
-  "couldntCopyLink": "Сілтеме көшірілмеді",
+  "couldntCopyLink": "Сілтемені көшіру мүмкін болмады",
   "skipToMain": "Негізгі мазмұнға өту",
-  "navigationComplete": "{{destination}} бетіне өттіңіз",
+  "navigationComplete": "Ашылды: {{destination}}",
   "route": {
-    "trash": "Қоқыс жәшігі",
+    "trash": "Себет",
     "settings": "Параметрлер",
     "apps": "Бет плагиндері",
     "people": "Адамдар",
-    "noAccess": "Рұқсаты жоқ бет",
+    "noAccess": "Рұқсатыңыз жоқ бет",
     "notFound": "Табылмаған бет"
   },
   "developerBar": {
@@ -18,5 +18,5 @@
     "copy": "ID көшіру ({{id}})",
     "hide": "Әзірлеуші тақтасын жасыру"
   },
-  "closeSidebar": "Бүйір панелін жабу"
+  "closeSidebar": "Бүйір тақтаны жабу"
 }

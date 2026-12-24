@@ -22,8 +22,9 @@ import (
 // API, in this process. The engine asks in Notion's 2022-06-28 shapes;
 // Leafen serves its current version. This transport sends each request to
 // Leafen's router at the current version and gives the engine a database
-// as it was in 2022: its first data source's properties on the database,
-// its rows queried through that source, and a row's parent the database.
+// as it was in 2022: its data source's properties on the database, its rows
+// queried through that source, and a row's parent the database
+// (notion_bundle_databases.go).
 //
 // Leafen's Notion IDs for databases, data sources, rows, row blocks, views
 // and comments carry their workspace, so the tool's next bundle, in a new
@@ -76,10 +77,12 @@ func (transport notionBundleTransport) RoundTrip(request *http.Request) (*http.R
 	if status < 300 {
 		if legacy {
 			answer = notionBundleLegacyParents(answer)
-			// A staged workspace's roots are its top pages; the rest come
-			// with them.
+			// A staged workspace's roots are its top pages and databases;
+			// the rest come with them (notion_bundle_databases.go).
 			if request.Method == http.MethodPost && path == "/v1/search" {
-				answer = notionBundleTopResults(answer)
+				if answer, err = ids.topResults(request, body, answer); err != nil {
+					return nil, err
+				}
 			}
 		}
 		if answer, err = ids.outbound(answer); err != nil {
@@ -148,58 +151,6 @@ func notionBundleResponse(request *http.Request, status int, header http.Header,
 		ContentLength: int64(len(body)), Request: request, Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1}
 }
 
-// notionBundleFirstSource is a database's first data source, or the answer
-// that says why there is none.
-func notionBundleFirstSource(request *http.Request, databaseID string) (string, int, http.Header, []byte, error) {
-	status, header, answer, err := notionBundleCall(request, http.MethodGet, "/v1/databases/"+databaseID, "", nil)
-	if err != nil || status >= 300 {
-		return "", status, header, answer, err
-	}
-	database := struct {
-		DataSources []struct {
-			ID string `json:"id"`
-		} `json:"data_sources"`
-	}{}
-	if json.Unmarshal(answer, &database) != nil || len(database.DataSources) == 0 {
-		return "", http.StatusNotFound, nil,
-			[]byte(`{"object":"error","status":404,"code":"object_not_found","message":"The database has no data source."}`), nil
-	}
-	return database.DataSources[0].ID, 0, nil, nil, nil
-}
-
-// notionBundleLegacyDatabase is a database as Notion gave it in 2022: the
-// database with its first data source's properties.
-func notionBundleLegacyDatabase(request *http.Request, databaseID string) (int, http.Header, []byte, error) {
-	status, header, answer, err := notionBundleCall(request, http.MethodGet, "/v1/databases/"+databaseID, "", nil)
-	if err != nil || status >= 300 {
-		return status, header, answer, err
-	}
-	database := map[string]any{}
-	if err := json.Unmarshal(answer, &database); err != nil {
-		return 0, nil, nil, err
-	}
-	source, status, header, failure, err := notionBundleFirstSource(request, databaseID)
-	if source == "" || err != nil {
-		return status, header, failure, err
-	}
-	status, header, sourceAnswer, err := notionBundleCall(request, http.MethodGet, "/v1/data_sources/"+source, "", nil)
-	if err != nil || status >= 300 {
-		return status, header, sourceAnswer, err
-	}
-	dataSource := map[string]any{}
-	if err := json.Unmarshal(sourceAnswer, &dataSource); err != nil {
-		return 0, nil, nil, err
-	}
-	database["object"] = "database"
-	database["properties"] = dataSource["properties"]
-	delete(database, "data_sources")
-	encoded, err := json.Marshal(notionBundleLegacyValue(database))
-	if err != nil {
-		return 0, nil, nil, err
-	}
-	return http.StatusOK, nil, encoded, nil
-}
-
 // notionBundleLegacyParents writes parents and objects as 2022 named them.
 func notionBundleLegacyParents(answer []byte) []byte {
 	var value any
@@ -240,29 +191,6 @@ func notionBundleLegacyValue(value any) any {
 		return typed
 	}
 	return value
-}
-
-// notionBundleTopResults keeps the search results at a workspace's top.
-func notionBundleTopResults(answer []byte) []byte {
-	page := map[string]any{}
-	if json.Unmarshal(answer, &page) != nil {
-		return answer
-	}
-	results, _ := page["results"].([]any)
-	kept := []any{}
-	for _, result := range results {
-		object, _ := result.(map[string]any)
-		parent, _ := object["parent"].(map[string]any)
-		if object["object"] == "page" && parent["type"] == "workspace" {
-			kept = append(kept, object)
-		}
-	}
-	page["results"] = kept
-	encoded, err := json.Marshal(page)
-	if err != nil {
-		return answer
-	}
-	return encoded
 }
 
 // inbound turns the IDs in a request the engine makes into the staged
@@ -447,7 +375,7 @@ func notionBundleClient(ids notionBundleIDs, token string) notionProviderClient 
 // notionSourceClient reads a migration connection's source: Notion, or a
 // bundle staged in a workspace of its own. Whoever reads Notion, the import
 // screen, an agent's tool or a job, goes at the connection's one pace
-// (Notion's three requests a second); a bundle, at its own (paced).
+// (its budget's, notion_provider_budget.go); a bundle, at its own (paced).
 func notionSourceClient(app core.App, connectionID, token string) notionProviderClient {
 	client := newNotionProviderClient(token)
 	var staging string

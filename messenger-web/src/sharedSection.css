@@ -1,0 +1,261 @@
+/* A section shared, a card of 300: its mark on a square of 36 beside its name and what it is, a
+   line, a row of 32 for each channel, its button across it and until when it invites. Its tools
+   over its end as it is pointed at. Colors only by the palette's names (palettes.css). */
+.m-shared-section {
+  box-sizing: border-box;
+  width: min(300px, 100%);
+  min-height: 72px;
+  margin-block-start: 4px;
+  padding-block: 11px 15px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-shared-section-gone {
+  display: flex;
+  align-items: center;
+  padding-inline: 15px;
+  color: var(--m-text-dim);
+}
+.m-shared-section-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 15px 12px;
+  border-block-end: 1px solid var(--m-hover);
+}
+.m-shared-section-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  background: var(--m-hover);
+  font-size: 20px;
+}
+.m-shared-section-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-shared-section-words strong {
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-shared-section-words small,
+.m-shared-section-until {
+  color: var(--m-icon);
+  font-size: 13px;
+  line-height: 16.25px;
+}
+.m-shared-section .m-shared-section-tools {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: 15px;
+  display: none;
+  padding: 4px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 12px;
+  background: var(--m-view);
+}
+.m-shared-section-tools .m-icon-button {
+  width: 36px;
+  height: 36px;
+}
+.m-shared-section:hover .m-shared-section-tools,
+.m-shared-section:focus-within .m-shared-section-tools,
+.m-shared-section .m-shared-section-tools.m-open {
+  display: flex;
+}
+/* With no pointer to rest there, beside the name. */
+@media (hover: none) {
+  .m-shared-section .m-shared-section-tools {
+    position: static;
+    display: flex;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+  }
+}
+.m-shared-section-channels {
+  margin: 8px 0;
+  padding: 0 7px;
+  list-style: none;
+}
+.m-shared-section-channels > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-inline: 8px;
+  font-weight: 700;
+}
+.m-shared-section-channels > li > svg {
+  flex: none;
+}
+.m-shared-section-channels > li:has(> button) {
+  padding: 0;
+}
+.m-shared-section-channels button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.m-shared-section-channels button:hover {
+  background: var(--m-hover);
+}
+.m-shared-section-channels button > svg {
+  flex: none;
+}
+.m-shared-section-channels bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-shared-section-missed {
+  color: var(--m-danger-words);
+}
+.m-shared-section-missed > svg:last-child {
+  margin-inline-start: auto;
+}
+.m-shared-section > .m-green,
+.m-shared-section-added {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  width: calc(100% - 30px);
+  min-height: 36px;
+  margin-inline: 15px;
+  border-radius: 8px;
+}
+.m-shared-section-added {
+  border: 0;
+  background: var(--m-hover);
+  color: var(--m-text-dim);
+  font: 700 15px var(--m-font);
+}
+.m-shared-section-until {
+  margin: 8px 15px 0;
+  color: var(--m-text);
+}
+
+/* A menu's line with what it does said under it, its mark beside the two. */
+.m-menu button.m-share-choice {
+  align-items: center;
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+}
+.m-share-choice > svg {
+  flex: none;
+}
+.m-menu.m-submenu button.m-share-choice > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: normal;
+}
+.m-share-choice small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 16.25px;
+}
+.m-menu button.m-share-choice:hover small {
+  color: inherit;
+}
+
+/* Sharing one: its channels in a list as one's own are chosen, and, with private ones among them,
+   what that means asked over the window's foot, the rest set back. */
+.m-section-share > .m-field-label {
+  display: block;
+  margin: 20px 0 7px;
+}
+.m-section-share .m-section-share-why {
+  margin: 0;
+}
+.m-section-share .m-section-share-only {
+  margin: 8px 0 0;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 18px;
+}
+.m-section-share .m-section-pick-list {
+  max-height: 232px;
+}
+.m-section-share .m-dialog-foot {
+  gap: 12px;
+}
+.m-section-share .m-composer {
+  margin: 0;
+}
+.m-section-share-body[inert] {
+  opacity: 0.4;
+}
+.m-section-share-ask {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 20px 24px;
+  border-block-start: 1px solid var(--m-row-line);
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+  background: var(--m-raised);
+}
+.m-section-share-ask p {
+  margin: 0 0 20px;
+}
+.m-section-dialog .m-section-share-ask .m-dialog-foot {
+  justify-content: flex-end;
+  margin: 0;
+}
+/* Which section a conversation is in already, at its row's end. */
+.m-section-pick-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 40%;
+  margin-inline-start: auto;
+  overflow: hidden;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-section-pick-row.m-off {
+  color: var(--m-text-dim);
+}
+.m-section-pick-row.m-off > svg:last-child {
+  margin-inline-start: auto;
+}
+.m-menu.m-submenu.m-share-choices {
+  width: 300px;
+}
+/* Drawn inside its menu there (phone.css), as wide as it. */
+@media (max-width: 767px) {
+  .m-menu.m-submenu.m-share-choices {
+    width: auto;
+    min-width: 0;
+  }
+}
+.m-given-wait .m-shared-section-mark {
+  color: var(--m-text);
+}

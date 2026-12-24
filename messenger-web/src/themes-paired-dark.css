@@ -1,6 +1,5 @@
-/* The two-color themes' own colors in the dark mode, as themes-dark.css has the
-   single colors': Slack's "fun and new" and "updated classics", measured on
-   Slack, under the messenger's own names (palette.ts PAIRED). */
+/* The two-color themes' own colors in the dark mode, as themes-dark.css has the single colors', in
+   two groups under the messenger's own names (palette.ts PAIRED). */
 /* plum, dark */
 :root[data-palette="plum"],
 [data-theme="plum"] {

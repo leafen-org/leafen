@@ -14,6 +14,7 @@ import { runDuration, runFailure } from "./appRunWords";
 import styles from "./AdministratorApps.module.css";
 import { displayDateTime } from "@/lib/displayDate";
 import { ReadFailed } from "../ReadFailed";
+import { listed, noted } from "@/lib/sentenceGap";
 
 /**
  * An app's work, for the server's administrators (docs/app-platform.md 11·
@@ -120,7 +121,7 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
       ? event.where.map((condition) => condition.equals !== undefined ? `${word(condition.property)} = ${word(condition.equals)}`
         : condition.notEquals !== undefined ? `${word(condition.property)} ≠ ${word(condition.notEquals)}`
           : t(condition.empty ? "apps.jobs.whereEmpty" : "apps.jobs.whereNotEmpty", { property: word(condition.property) })).join(" · ")
-      : (event.properties ?? []).map(word).join(", ");
+      : listed((event.properties ?? []).map(word));
   };
   const trigger = (value: string) => (["hook", "event", "schedule", "action", "tool", "realtime", "long", "roomLoop", "automation", "endpoint"]
     .includes(value) ? t(`apps.jobs.trigger.${value}`) : value);
@@ -205,7 +206,8 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
                 {jobs.approvals.map((approval, index) => (
                   <li key={`${index}/${approval.created}`} data-status={approval.status}>
                     <span>{[when(approval.created), approval.person, actionName(approval.action, approval.actionName), approval.way || t("apps.jobs.screen"),
-                      t(`apps.jobs.approval.${approval.status}`, { defaultValue: approval.status }) + (approval.forHour ? ` (${t("apps.jobs.forHour")})` : "")].join(" · ")}</span>
+                      approval.forHour ? noted(t(`apps.jobs.approval.${approval.status}`, { defaultValue: approval.status }), t("apps.jobs.forHour"))
+                        : t(`apps.jobs.approval.${approval.status}`, { defaultValue: approval.status })].join(" · ")}</span>
                   </li>
                 ))}
               </ul>

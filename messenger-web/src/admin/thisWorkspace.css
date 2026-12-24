@@ -1,0 +1,64 @@
+/* What the workspace is, for every member of it. */
+.m-this-workspace {
+  max-width: 760px;
+  margin-top: 16px;
+  line-height: 1.5;
+}
+.m-this-workspace h2 {
+  margin: 24px 0 8px;
+  font-size: 18px;
+}
+.m-this-workspace h2:first-child {
+  margin-top: 0;
+}
+.m-this-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-block-end: 20px;
+}
+.m-this-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-this-head strong {
+  font-size: 22px;
+}
+.m-this-workspace dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 0;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-this-workspace dt {
+  font-weight: 700;
+}
+.m-this-workspace dd {
+  margin: 0;
+}
+.m-this-workspace dl.m-this-kept {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  padding-inline-start: 16px;
+  border-block-start: 0;
+  border-inline-start: 4px solid var(--m-line);
+}
+.m-this-admins {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-this-admins li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-this-role {
+  margin-inline-start: auto;
+}

@@ -1,14 +1,14 @@
 {
-  "favorite": "加到最爱",
+  "favorite": "收藏",
   "title": "我的任务",
   "viewName": "我的任务",
   "search": "搜索",
-  "newTask": "新任务",
+  "newTask": "新建任务",
   "whereToCreate": "新任务要添加到哪个数据库？",
   "taskSources": "任务来源",
   "newPersonalTaskDatabase": "新建私人任务数据库",
-  "missingTasks": "没有看到你的任务？",
-  "missingTasksHelp": "只有任务数据库可以作为来源。在数据库的视图设置中，依次选择数据源设置 › 转换成 › “转换成任务数据库”，并将自己设为任务的负责人。",
+  "missingTasks": "看不到你的任务？",
+  "missingTasksHelp": "只有任务数据库可以作为来源。在数据库的视图设置中，依次选择“结构与数据源 › 转换为 › 转换为任务数据库”，并将自己设为任务的负责人。",
   "dueDate": "截止日期",
   "status": "状态",
   "group": {
@@ -18,8 +18,8 @@
     "none": "无"
   },
   "emptySources": "所有分配给你的任务，都在这里。",
-  "configureSources": "配置你的任务来源",
-  "noMatchingTasks": "无匹配任务。",
+  "configureSources": "配置任务来源",
+  "noMatchingTasks": "没有匹配的任务。",
   "loading": "正在加载任务…",
   "failed": "无法加载任务。",
   "tryAgain": "再试一次",
@@ -31,12 +31,12 @@
   "sourcesTitle": "添加任务来源",
   "sourcesLead_other": "最多选择 {{count}} 个数据库。其中的任务将显示在“我的任务”中。",
   "searchDatabases": "搜索数据库",
-  "pickedCount_other": "已选择 {{count}} 个，共 {{max}} 个",
+  "pickedCount_other": "已选 {{count}}/{{max}}",
   "removeSource": "移除 {{name}}",
   "noTaskDatabases": "没有任务数据库",
   "done": "完成",
-  "namePersonalDatabase": "命名你的私人任务数据库",
-  "personalDatabasePlaceholder": "{{name}}的待办清单",
+  "namePersonalDatabase": "为你的私人任务数据库命名",
+  "personalDatabasePlaceholder": "{{name}} 的待办事项列表",
   "createDatabase": "创建数据库",
   "cancel": "取消",
   "databaseCreated": "数据库已创建",
@@ -44,5 +44,5 @@
   "openDatabase": "打开数据库",
   "taskName": "任务名称",
   "assignee": "负责人",
-  "source": "信息源"
+  "source": "来源"
 }

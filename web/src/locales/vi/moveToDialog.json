@@ -1,16 +1,16 @@
 {
-  "title": "Di chuyển vào",
+  "title": "Di chuyển đến",
   "private": {
     "label": "Riêng tư",
     "path": "Chỉ mình bạn có thể xem các trang này"
   },
   "teamspace": {
-    "path": "Không gian nhóm"
+    "path": "Nhóm"
   },
   "search": {
     "label": "Tìm nơi chuyển đến",
-    "placeholder": "Chuyển trang vào…",
-    "addToPlaceholder": "Tìm trang để thêm vào..."
+    "placeholder": "Di chuyển trang đến…",
+    "addToPlaceholder": "Tìm trang để thêm vào…"
   },
   "dialog": {
     "closeLabel": "Đóng hộp thoại di chuyển"
@@ -18,24 +18,25 @@
   "results": {
     "empty": "Không có kết quả",
     "loadMore": "Tải thêm",
-    "suggested": "Được đề xuất",
+    "suggested": "Gợi ý",
     "pages": "Trang",
     "teamspaces": "Không gian nhóm"
   },
   "locked": {
-    "parent": "Trang gốc bị khóa"
+    "parent": "Trang cha bị khóa"
   },
   "toast": {
-    "lockedParent": "Trang nằm trong trang gốc đã bị khóa",
-    "locked": "Trang đã bị khóa",
+    "lockedParent": "Trang nằm trong trang cha đã khóa",
+    "locked": "Trang đã khóa",
     "moved": "Đã di chuyển trang",
     "moveFailed": "Không thể di chuyển trang",
-    "moveClosedPages": "Không thể di chuyển vì có những trang bên dưới trang này mà bạn không thể mở.",
-    "copied": "Đã sao chép {{title}} vào {{workspace}}",
+    "moveClosedPages": "Không thể di chuyển vì có những trang bên dưới trang này mà bạn không thể mở",
+    "copied": "Đã nhân bản {{title}} sang {{workspace}}",
+    "copiedCount_other": "Đã nhân bản {{count}} trang sang {{workspace}}",
     "copyFailed": "Không thể nhân bản trang",
-    "copyBlockedByOrganization": "Cài đặt bảo mật của không gian làm việc này ngăn không cho di chuyển hoặc sao chép trang sang không gian làm việc khác.",
+    "copyBlockedByOrganization": "Cài đặt bảo mật của không gian làm việc này không cho phép di chuyển hoặc nhân bản trang sang không gian làm việc khác",
     "movedCountTo_other": "Đã di chuyển {{count}} trang đến {{place}}",
-    "movedTo": "Đã chuyển {{title}} vào {{place}}",
+    "movedTo": "Đã chuyển {{title}} đến {{place}}",
     "movedOne": "Đã chuyển {{title}}",
     "movedCount_other": "Đã chuyển {{count}} trang",
     "go": "Truy cập",
@@ -44,21 +45,24 @@
   "privateConfirm": "Đặt trang này thành riêng tư?",
   "privateConfirmDetail": "Chỉ bạn mới có thể mở trang này.",
   "intoTeamspaceConfirm": "Chuyển trang này vào {{teamspace}}?",
+  "intoTeamspaceConfirm_unnamed": "Chuyển trang này vào không gian nhóm này?",
   "intoTeamspaceConfirmDetail": "Chế độ chia sẻ riêng của trang sẽ nhường chỗ cho quyền truy cập của các thành viên trong {{teamspace}}.",
+  "intoTeamspaceConfirmDetail_unnamed": "Chế độ chia sẻ riêng của trang sẽ nhường chỗ cho quyền truy cập của các thành viên trong không gian nhóm này.",
   "intoTeamspaceConfirmAction": "Chuyển",
-  "intoTeamspaceFallback": "không gian nhóm này",
   "tree": {
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
-    "empty": "Không có trang nào bên trong"
+    "empty": "Không có trang con"
   },
   "copy": {
     "notice": "Không thể di chuyển trang giữa các không gian làm việc, nhưng bạn có thể nhân bản chúng.",
-    "searchPlaceholder": "Sao chép trang…",
-    "title": "Trang sẽ được sao chép chứ không bị di chuyển",
+    "searchPlaceholder": "Nhân bản trang…",
+    "title": "Trang sẽ được nhân bản chứ không được di chuyển",
     "stays": "Trang gốc vẫn giữ nguyên tại đây; bản sao được tạo trong không gian làm việc bạn chọn.",
+    "titleMany": "Các trang sẽ được nhân bản chứ không được di chuyển",
+    "staysMany": "Các trang gốc vẫn giữ nguyên tại đây; bản sao được tạo trong không gian làm việc bạn chọn.",
     "mayDiffer": "Bản sao có thể không mang theo mọi thứ: liên kết, quan hệ, quyền, lịch sử phiên bản và các phần khác có thể bị hỏng.",
-    "confirmAction": "Sao chép",
+    "confirmAction": "Nhân bản",
     "progress": "Đang nhân bản trang",
     "dismiss": "Bỏ qua"
   },
@@ -68,7 +72,8 @@
     "chooseTitle": "Nhân bản hoặc di chuyển trang đến {{workspace}}",
     "closedPages_other": "Có {{count}} trang bên dưới trang này mà bạn không thể mở, nên không thể di chuyển trang. Nhân bản chỉ mang theo những trang bạn có thể mở.",
     "duplicateNote": "Nhân bản giữ nguyên bản gốc ở đây và tạo bản sao tại địa chỉ mới trong không gian làm việc bạn chọn. Bản sao có thể không mang theo mọi thứ: liên kết, quan hệ, quyền, lịch sử phiên bản và các phần khác có thể bị hỏng.",
-    "moveNote": "Di chuyển sẽ mang theo các trang con và cơ sở dữ liệu, giữ nguyên địa chỉ của chúng, cùng với bình luận, lịch sử phiên bản và mục yêu thích, và không để lại gì ở đây. Di chuyển sẽ cắt những gì được nêu sau đây.",
+    "moveNote": "Di chuyển sẽ mang theo trang này cùng các trang con và cơ sở dữ liệu, giữ nguyên địa chỉ của chúng, kèm theo bình luận, lịch sử phiên bản và mục yêu thích, và không để lại gì ở đây.",
+    "cutsFollow": "Việc di chuyển sẽ cắt đứt những thứ sau.",
     "nothingCut": "Không có quan hệ hay chia sẻ nào bị cắt.",
     "cutRelations_other": "{{count}} quan hệ với các cơ sở dữ liệu vẫn ở lại đây ({{valuesText}}) sẽ bị cắt và chuyển vào thuộc tính đã xóa.",
     "cutRelationValues_other": "{{count}} giá trị",
@@ -78,8 +83,8 @@
     "cutLinks_other": "{{count}} liên kết công khai hoặc liên kết mời kết thúc.",
     "cutFavorites_other": "{{count}} mục yêu thích của người khác bị xóa.",
     "across_other": "{{count}} lượt nhắc đến và liên kết giữa trang này với các trang ở lại đây chỉ mở được cho những người có thể mở cả hai không gian làm việc.",
-    "acrossSynced_other": "{{count}} thành phần nội dung được đồng bộ có bản gốc và bản sao nằm ở các không gian làm việc khác nhau sẽ chỉ hiển thị nội dung cho những người có thể mở cả hai.",
-    "cutLinkedViews_other": "{{count}} cơ sở dữ liệu được liên kết đang hiển thị một cơ sở dữ liệu xuyên hai không gian làm việc sẽ mất nguồn dữ liệu.",
+    "acrossSynced_other": "{{count}} khối đồng bộ có bản gốc và bản sao nằm ở các không gian làm việc khác nhau sẽ chỉ hiển thị nội dung cho những người có thể mở cả hai.",
+    "cutLinkedViews_other": "{{count}} cơ sở dữ liệu được liên kết đang hiển thị cơ sở dữ liệu ở không gian làm việc kia sẽ mất nguồn dữ liệu.",
     "sharedFiles_other": "{{count}} tệp mà các trang khác cũng sử dụng sẽ ở lại không gian làm việc này.",
     "confirmAction": "Di chuyển",
     "progress": "Đang di chuyển trang"
@@ -87,7 +92,7 @@
   "workspace": {
     "label": "Không gian làm việc: {{name}}",
     "menuLabel": "Không gian làm việc",
-    "pagesStayIn": "Cài đặt bảo mật của không gian làm việc này ngăn không cho di chuyển hoặc sao chép trang sang không gian làm việc khác."
+    "pagesStayIn": "Cài đặt bảo mật của không gian làm việc này không cho phép di chuyển hoặc nhân bản trang sang không gian làm việc khác."
   },
   "privateConfirmAction": "Di chuyển đến Riêng tư"
 }

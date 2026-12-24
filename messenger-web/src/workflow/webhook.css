@@ -1,6 +1,5 @@
-/* A start from a web request (WebhookAsks.tsx), as Slack's: its data
-   variables, each a line of its key with ✎, the box one is set up in, and
-   the example of the body a request sends. */
+/* A start from a web request (WebhookAsks.tsx): its data variables, each a line of its key with ✎,
+   the box one is set up in, and the example of the body a request sends. */
 .m-wf-hook-variables,
 .m-wf-hook-example {
   display: flex;

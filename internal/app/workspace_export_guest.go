@@ -22,10 +22,11 @@ func refuseGuestPageExport(app core.App, actorID, workspaceID string, page *core
 	if err != nil || !guest {
 		return err
 	}
+	// Whether it is theirs in full, held to read or not (undo_hold_reading.go).
 	if isDatabaseRowPageRecord(page) {
-		_, err = authorizeRowPageRecord(app, actorID, page, pageAccessRoleFullAccess)
+		_, err = pageAccessDespiteHold(authorizeRowPageRecord(app, actorID, page, pageAccessRoleFullAccess))
 	} else {
-		_, err = authorizePageAccessRole(app, actorID, page.Id, pageAccessRoleFullAccess)
+		_, err = pageAccessDespiteHold(authorizePageAccessRole(app, actorID, page.Id, pageAccessRoleFullAccess))
 	}
 	return err
 }

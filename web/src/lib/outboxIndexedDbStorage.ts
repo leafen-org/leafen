@@ -15,6 +15,7 @@ import {
   OUTBOX_BY_TAB_SEQUENCE_INDEX,
   OUTBOX_ENTRY_STORE,
   OUTBOX_INDEXED_DB_SCHEMA_VERSION,
+  OUTBOX_META_LET_GO_KEY,
   OUTBOX_META_SEQUENCE_KEY,
   OUTBOX_META_STORE,
 } from "./outboxIndexedDbSchema";
@@ -36,6 +37,7 @@ import {
   type OutboxStorageModel,
   type OutboxTabIdPage,
 } from "./outboxStorageModel";
+import { opensInTime } from "./storeOpensInTime";
 
 export interface OutboxIndexedDbBounds {
   maxDatabaseNameCharacters: number;
@@ -142,7 +144,7 @@ export function createIndexedDbOutboxStorage(
   );
 
   const connection = keptDatabaseConnection(() => (
-    new Promise<IDBDatabase>((resolve, reject) => {
+    opensInTime(new Promise<IDBDatabase>((resolve, reject) => {
       let settled = false;
       let upgradeError: unknown = null;
       const request = factory.open(options.name, OUTBOX_INDEXED_DB_SCHEMA_VERSION);
@@ -185,7 +187,7 @@ export function createIndexedDbOutboxStorage(
         settled = true;
         reject(new Error("Browser outbox database upgrade was blocked."));
       };
-    })
+    }))
   ), options.onLost);
 
   // A list is read its entries' keys first, then a few entries a
@@ -336,14 +338,18 @@ export function createIndexedDbOutboxStorage(
       });
     },
 
-    async clear() {
+    async clear(letGoAt) {
       const transaction = await connection.begin(
         [OUTBOX_ENTRY_STORE, OUTBOX_META_STORE],
         "readwrite",
       );
       return inTransaction(transaction, async () => {
+        const meta = transaction.objectStore(OUTBOX_META_STORE);
+        // Another tab took them off, and may have kept others since.
+        if (letGoAt !== undefined && (await requestResult(meta.get(OUTBOX_META_LET_GO_KEY)) as number | undefined ?? 0) >= letGoAt) return;
         await requestResult(transaction.objectStore(OUTBOX_ENTRY_STORE).clear());
-        await requestResult(transaction.objectStore(OUTBOX_META_STORE).clear());
+        await requestResult(meta.clear());
+        if (letGoAt !== undefined) await requestResult(meta.put(letGoAt, OUTBOX_META_LET_GO_KEY));
       });
     },
 

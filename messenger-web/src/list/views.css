@@ -1,0 +1,170 @@
+/* A list's views under the folder at its top: 400px wide, each its mark, its name, how many items
+   it shows and what it is, its menu under the pointer; every view beside it as they are browsed. */
+.m-menu-holder > .m-menu.m-views,
+.m-menu.m-views-all {
+  box-sizing: border-box;
+  inline-size: 400px;
+  max-inline-size: calc(100vw - 16px);
+}
+.m-menu-holder > .m-menu.m-views {
+  padding: 12px 0 16px;
+}
+.m-views-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 4px; padding-inline: 24px 12px;
+  color: var(--m-icon);
+}
+.m-views-head > strong {
+  flex: 1;
+  color: var(--m-text-bright);
+  font: 700 15px/22px var(--m-font);
+}
+.m-menu .m-views-head > .m-icon-button {
+  flex: none;
+  justify-content: center;
+  inline-size: 28px;
+  padding: 0;
+}
+.m-view-row {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 8px;
+}
+.m-view-row:is(:hover, :focus-within) {
+  background: var(--m-hover);
+}
+.m-views .m-view-row > button {
+  flex: 1;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 36px;
+  padding-inline: 24px 4px;
+  background: none;
+  white-space: nowrap;
+}
+.m-view-row > button > svg,
+.m-views-browse > svg {
+  flex: none;
+}
+.m-menu .m-view-row > button[role] > svg:last-child:not(:first-child) {
+  margin-inline-start: 0;
+}
+.m-view-row > button > strong {
+  overflow: hidden;
+  color: var(--m-text-bright);
+  text-overflow: ellipsis;
+}
+.m-view-row > button > small {
+  flex: none;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-view-row[aria-current] > button,
+.m-view-row[aria-current] > button > :is(strong, small, svg) {
+  color: var(--m-link);
+}
+.m-view-row > .m-menu-holder > .m-icon-button {
+  opacity: 0;
+}
+.m-view-row:is(:hover, :focus-within) > .m-menu-holder > .m-icon-button,
+.m-view-row > .m-menu-holder > .m-icon-button[aria-expanded="true"] {
+  opacity: 1;
+}
+.m-view-badge {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-hover-faint);
+  color: var(--m-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+.m-views .m-views-browse {
+  gap: 8px;
+  block-size: auto;
+  min-block-size: 36px;
+  padding-inline: 24px 16px;
+}
+.m-views-browse > strong {
+  flex: none;
+  color: var(--m-text-bright);
+}
+.m-views-browse > small {
+  color: var(--m-text-dim);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+}
+.m-views-browse > svg:last-child {
+  margin-inline-start: auto;
+}
+.m-menu.m-views-all {
+  padding: 12px 0;
+}
+.m-views-all > .m-dms-find {
+  block-size: 36px;
+  margin: 0 12px 12px;
+}
+.m-menu-holder > .m-menu.m-view-own {
+  inline-size: max-content;
+  min-inline-size: 180px;
+}
+.m-view-own button {
+  white-space: nowrap;
+}
+.m-menu.m-view-defaults {
+  box-sizing: border-box;
+  inline-size: 300px;
+}
+.m-view-defaults > button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  block-size: auto;
+}
+.m-view-defaults small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  text-align: start;
+  white-space: normal;
+}
+/* A view's name changed under the views' button. */
+.m-menu-holder > .m-menu.m-view-rename {
+  box-sizing: border-box;
+  inline-size: 300px;
+  padding: 12px;
+}
+.m-view-rename > .m-views-head {
+  padding: 0;
+}
+.m-view-rename-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 36px;
+  margin-block: 8px 12px;
+  padding-inline: 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+}
+.m-view-rename-name:focus-within {
+  border-color: var(--m-link);
+}
+.m-view-rename-name > input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--m-text-bright);
+  font: 400 15px/22px var(--m-font);
+}
+.m-view-rename-name > small {
+  color: var(--m-text-dim);
+}
+.m-view-rename > .m-modal-buttons > button {
+  justify-content: center;
+  text-align: center;
+}

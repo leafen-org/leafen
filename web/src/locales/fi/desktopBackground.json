@@ -18,8 +18,8 @@
   "commandSearchHelp": "Pikanäppäin avaa Leafen-haun, vaikka sovellus olisi suljettu.",
   "commandSearchShortcut": "Komentohaun pikanäppäin",
   "commandSearchShortcutHelp": "Aseta pikanäppäin, joka avaa komentohaun.",
-  "commandSearchShortcutShared": "Jos toinen sovellus (esimerkiksi Notion) käyttää samaa pikanäppäintä, se sovellus saa sen — jos ne törmäävät, valitse eri pikanäppäin.",
-  "menuBarIcon": "Näytä Leafen valikkopalkissa",
+  "commandSearchShortcutShared": "Jos toinen sovellus (esimerkiksi Notion) käyttää samaa pikanäppäintä, se sovellus saa sen – jos ne törmäävät, valitse eri pikanäppäin.",
+  "menuBarIcon": "Näytä Leafen valikkorivillä",
   "menuBarIconHelp": "Kuvake näytön oikeassa yläkulmassa avaa Leafenin nopeasti.",
   "shortcutModifierMac": "Pikanäppäimessä on oltava Option, Control tai Command",
   "shortcutModifierWindows": "Pikanäppäimessä on oltava Control tai Alt",
@@ -27,11 +27,11 @@
   "shortcutRefusedLinux": "{{shortcut}} ei ole käytettävissä: toinen sovellus käyttää sitä tai tämä työpöytä ei ole antanut sitä Leafenille. Valitse toinen pikanäppäin tai avaa haku Leafenin kuvakkeesta ilmaisinalueelta.",
   "failed": "Asetuksen muuttaminen epäonnistui. Yritä uudelleen.",
   "finishSkipped": "Viimeistele asennuksessa ohitetut",
-  "finishSkippedSection": "Asenna",
+  "finishSkippedSection": "Asennus",
   "finishSkippedSteps": "Ohitettu: {{steps}}",
   "finishSkippedStep": {
-    "address": "Käyttö ulkopuolelta",
-    "agents": "Yhdistä tekoälypalvelijat"
+    "address": "Yhteys ulkopuolelta",
+    "agents": "Yhdistä tekoälyagentit"
   },
   "finishSkippedButton": "Viimeistele"
 }

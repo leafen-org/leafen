@@ -321,3 +321,11 @@
   line-height: 20px;
   outline: none;
 }
+
+/* A line across the menu, over what is put away last. */
+.templateMenuActionRule {
+  flex: none;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border-subtle);
+}

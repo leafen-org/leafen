@@ -1,0 +1,12 @@
+{
+  "pickCell": "Chọn một ô để xem giá trị",
+  "sheetsLeft": "Cuộn trang tính sang trái",
+  "sheetsRight": "Cuộn trang tính sang phải",
+  "unreadable": "Không thể hiển thị trang tính này ở đây.",
+  "unreadableWhy": "Tệp bị hỏng hoặc không phải là sổ làm việc Excel.",
+  "noSlides": "Bản trình bày này không có trang trình bày nào để hiển thị.",
+  "heldChanging": "Tài liệu này được lưu để phân phối nên không thể chỉnh sửa.",
+  "heldCopying": "Tài liệu này được lưu để phân phối nên không thể chỉnh sửa hoặc sao chép nội dung.",
+  "heldPrinting": "Tài liệu này được lưu để phân phối nên không thể chỉnh sửa hoặc in.",
+  "heldBoth": "Tài liệu này được lưu để phân phối nên không thể chỉnh sửa, sao chép nội dung hoặc in."
+}

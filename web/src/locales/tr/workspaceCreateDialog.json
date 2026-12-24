@@ -2,13 +2,13 @@
   "title": "Yeni çalışma alanı",
   "name": {
     "label": "Çalışma alanı adı",
-    "placeholder": "Acme A.Ş."
+    "placeholder": "Nehir Stüdyosu"
   },
   "startLabel": "Başlangıç",
   "options": {
     "blank": {
       "title": "Boş çalışma alanı",
-      "body": "Yalnızca başlangıç sayfalarıyla başlayın."
+      "body": "Yalnızca başlangıç sayfalarıyla başlayın"
     },
     "notion": {
       "title": "Notion'dan içe aktar",

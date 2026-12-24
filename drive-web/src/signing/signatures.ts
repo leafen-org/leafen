@@ -82,5 +82,5 @@ export function pictureOf(text: string): string | undefined {
 /** A signer's colour, the same on every page as the paper is. */
 export const colourOf = (signer: number): string => `var(--signer-${(signer % SIGNERS_MOST) + 1})`;
 
-/** The page the fields of a place are set on, 130 by 31 at a page 800 wide, as the original's. */
+/** The page the fields of a place are set on, 130 by 31 at a page 800 wide. */
 export const FIELD_SIZE = { width: 130, height: 31 };

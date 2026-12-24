@@ -152,6 +152,7 @@ func restoreDatabaseRowEvent(app core.App, rootRowID, actorID string, now time.T
 		if authority, err := loadDatabaseRowPageAuthority(app, rootRowID); err == nil {
 			recordDatabaseRowTrashWebhookEvent(app, authority, actorID, false)
 		}
+		err = settleWaitingComments(app)
 	}
 	return int(restored), err
 }

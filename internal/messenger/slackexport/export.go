@@ -107,6 +107,7 @@ type Message struct {
 	Subtype   string           `json:"subtype"`
 	User      string           `json:"user"`
 	BotID     string           `json:"bot_id"`
+	AppID     string           `json:"app_id"`
 	Username  string           `json:"username"`
 	Text      string           `json:"text"`
 	TS        string           `json:"ts"`
@@ -127,12 +128,28 @@ type Message struct {
 	// says so (tabbed_canvas_updated).
 	CanvasUpdaters []string `json:"canvas_update_user_ids"`
 	CanvasUpdated  string   `json:"canvas_update_canvas_id"`
-	BotProfile     struct {
+	// BotLink links to an app put in the channel, on the line that says so
+	// (bot_add), and Metadata is what a message tells other apps.
+	BotLink  string          `json:"bot_link"`
+	Metadata json.RawMessage `json:"metadata"`
+	// Own are the lines of this messenger's own exports (Own).
+	Own
+	BotProfile struct {
 		Name string `json:"name"`
 	} `json:"bot_profile"`
 	UserProfile struct {
 		RealName string `json:"real_name"`
 	} `json:"user_profile"`
+}
+
+// Own is what a line only this messenger has carries in its own exports: a
+// canvas tab's update as an earlier server wrote it, and a conversation's
+// message history changed.
+type Own struct {
+	Canvas        string `json:"canvas"`
+	CanvasTitle   string `json:"canvas_title"`
+	Editors       string `json:"editors"`
+	RetentionDays string `json:"retention_days"`
 }
 
 // Room is the huddle a huddle_thread message stands for: who began it,

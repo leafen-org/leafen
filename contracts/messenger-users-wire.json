@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-users",
+  "methods": [
+    { "goName": "usersList", "tsName": "list", "name": "users.list", "answer": "UsersListAnswer" },
+    { "goName": "usersInfo", "tsName": "info", "name": "users.info", "answer": "UserAnswer" },
+    { "goName": "usersInfos", "tsName": "infos", "name": "users.infos", "answer": "UsersInfosAnswer" },
+    { "goName": "usersLookupByEmail", "tsName": "lookupByEmail", "name": "users.lookupByEmail", "answer": "UserAnswer" },
+    { "goName": "usersConversations", "tsName": "conversations", "name": "users.conversations", "answer": "UsersConversationsAnswer" },
+    { "goName": "usersIdentity", "tsName": "identity", "name": "users.identity", "answer": "UsersIdentityAnswer" },
+    { "goName": "usersProfileGet", "tsName": "profileGet", "name": "users.profile.get", "answer": "UserProfileAnswer" },
+    { "goName": "usersProfileSet", "tsName": "profileSet", "name": "users.profile.set", "answer": "UserProfileAnswer" },
+    { "goName": "usersSetPhoto", "tsName": "setPhoto", "name": "users.setPhoto", "answer": ["UserPhotoAnswer", "UserOutsidePhotoAnswer"] },
+    { "goName": "usersDeletePhoto", "tsName": "deletePhoto", "name": "users.deletePhoto", "answer": ["UserPhotoAnswer", "UserOutsidePhotoAnswer"] },
+    { "goName": "usersSetNameRecording", "tsName": "setNameRecording", "name": "users.setNameRecording", "answer": "NameRecordingAnswer" },
+    { "goName": "usersDeleteNameRecording", "tsName": "deleteNameRecording", "name": "users.deleteNameRecording", "answer": "NameRecordingAnswer" }
+  ],
+  "events": [
+    { "goName": "userChange", "type": "user_change", "record": "UserEvent" },
+    { "goName": "teamJoin", "type": "team_join", "record": "UserEvent" },
+    { "goName": "userHuddleChanged", "type": "user_huddle_changed", "record": "UserEvent" },
+    { "goName": "userGuestStatusChanged", "type": "user_guest_status_changed", "record": "UserEvent" }
+  ],
+  "records": [
+    {
+      "goName": "userWire",
+      "tsName": "UserObject",
+      "about": "A person or a bot, as the Web API's user object: an app's bot by the\nusername its display name makes. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "Color", "jsonName": "color", "goType": "string", "tsType": "string", "about": "Their name's color, six hex digits (rrggbb)." },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsAdmin", "jsonName": "is_admin", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsBot", "jsonName": "is_bot", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsExternal", "jsonName": "is_external", "goType": "bool", "tsType": "true", "optional": true, "about": "Someone of another server's organization, met in a shared channel." },
+        { "goName": "IsInvitedUser", "jsonName": "is_invited_user", "goType": "bool", "tsType": "true", "optional": true, "about": "Invited by address and not come yet." },
+        { "goName": "IsOwner", "jsonName": "is_owner", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsPrimaryOwner", "jsonName": "is_primary_owner", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsRestricted", "jsonName": "is_restricted", "goType": "bool", "tsType": "boolean", "about": "A guest, of one channel (is_ultra_restricted) or of more." },
+        { "goName": "IsUltraRestricted", "jsonName": "is_ultra_restricted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsWorkflowBot", "jsonName": "is_workflow_bot", "goType": "bool", "tsType": "boolean", "about": "A workflow's bot, not an app's or another service's." },
+        { "goName": "Locale", "jsonName": "locale", "goType": "*string", "tsType": "string", "optional": true, "about": "Their language, where it is asked for (include_locale)." },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Profile", "jsonName": "profile", "goType": "userProfileWire", "tsType": "UserProfile" },
+        { "goName": "RealName", "jsonName": "real_name", "goType": "string", "tsType": "string" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string", "about": "The organization or workspace they are of." },
+        { "goName": "TZ", "jsonName": "tz", "goType": "string", "tsType": "string" },
+        { "goName": "TZLabel", "jsonName": "tz_label", "goType": "string", "tsType": "string" },
+        { "goName": "TZOffset", "jsonName": "tz_offset", "goType": "int", "tsType": "number", "about": "Seconds from UTC now." }
+      ]
+    },
+    {
+      "goName": "userProfileWire",
+      "tsName": "UserProfile",
+      "about": "A person's profile, as the Web API's. Its fields in name order, as a\nmap's.",
+      "fields": [
+        { "goName": "APIAppID", "jsonName": "api_app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app a bot is of, and its ID as a bot (bot_id)." },
+        { "goName": "AvatarHash", "jsonName": "avatar_hash", "goType": "string", "tsType": "string" },
+        { "goName": "BotID", "jsonName": "bot_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DisplayName", "jsonName": "display_name", "goType": "string", "tsType": "string" },
+        { "goName": "DisplayNameNormalized", "jsonName": "display_name_normalized", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "Fields", "jsonName": "fields", "goType": "map[string]userProfileFieldWire", "tsType": "Record<string, UserProfileField>", "optional": true, "keepsEmpty": true, "about": "What it says in the organization's own fields, by the field's ID: all of\nthem in users.profile.get, those shown in search in users.list." },
+        { "goName": "HuddleState", "jsonName": "huddle_state", "goType": "string", "tsType": "\"default_unset\" | \"in_a_huddle\"", "optional": true, "about": "Whether they are in a huddle, which one and until when, as\nuser_huddle_changed tells it." },
+        { "goName": "HuddleStateCallID", "jsonName": "huddle_state_call_id", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "HuddleStateExpirationTS", "jsonName": "huddle_state_expiration_ts", "goType": "*int64", "tsType": "number", "optional": true },
+        { "goName": "Image1024", "jsonName": "image_1024", "goType": "string", "tsType": "string", "optional": true, "about": "Their photo, one size here at every size's name; none of them for one\nwho has none." },
+        { "goName": "Image192", "jsonName": "image_192", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image24", "jsonName": "image_24", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image32", "jsonName": "image_32", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image48", "jsonName": "image_48", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image512", "jsonName": "image_512", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image72", "jsonName": "image_72", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ImageOriginal", "jsonName": "image_original", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "IsCustomImage", "jsonName": "is_custom_image", "goType": "bool", "tsType": "true", "optional": true },
+        { "goName": "NamePronunciation", "jsonName": "name_pronunciation", "goType": "string", "tsType": "string" },
+        { "goName": "NameRecording", "jsonName": "name_recording", "goType": "*nameRecordingWire", "tsType": "NameRecording", "optional": true, "about": "How they say their name in their own voice." },
+        { "goName": "OutsideImage512", "jsonName": "outside_image_512", "goType": "string", "tsType": "string", "optional": true, "about": "The photo people of other organizations are shown, where it is another." },
+        { "goName": "Phone", "jsonName": "phone", "goType": "string", "tsType": "string" },
+        { "goName": "Pronouns", "jsonName": "pronouns", "goType": "string", "tsType": "string" },
+        { "goName": "RealName", "jsonName": "real_name", "goType": "string", "tsType": "string" },
+        { "goName": "RealNameNormalized", "jsonName": "real_name_normalized", "goType": "string", "tsType": "string" },
+        { "goName": "StartDate", "jsonName": "start_date", "goType": "string", "tsType": "string", "about": "YYYY-MM-DD, \"\" for none." },
+        { "goName": "StatusEmoji", "jsonName": "status_emoji", "goType": "string", "tsType": "string" },
+        { "goName": "StatusExpiration", "jsonName": "status_expiration", "goType": "int64", "tsType": "number", "about": "When their status runs out, in Unix seconds; 0 for never." },
+        { "goName": "StatusText", "jsonName": "status_text", "goType": "string", "tsType": "string" },
+        { "goName": "StatusTextCanonical", "jsonName": "status_text_canonical", "goType": "string", "tsType": "string", "about": "The suggestion their status was taken from, in English, so each person\nreads it in their own language; \"\" for words of their own." },
+        { "goName": "Team", "jsonName": "team", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "userProfileFieldWire",
+      "tsName": "UserProfileField",
+      "about": "What a profile says in one of the organization's own fields: its value,\nand the words a link shows (alt).",
+      "fields": [
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" },
+        { "goName": "Alt", "jsonName": "alt", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "nameRecordingWire",
+      "tsName": "NameRecording",
+      "about": "Someone's name in their own voice: where it is served, how long it lasts\nin milliseconds, and its loudness along it, 0 to 100.",
+      "fields": [
+        { "goName": "Duration", "jsonName": "duration", "goType": "int64", "tsType": "number" },
+        { "goName": "Samples", "jsonName": "samples", "goType": "[]int", "tsType": "number[]" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "usersListAnswer",
+      "tsName": "UsersListAnswer",
+      "about": "A workspace's people, a page at a time. An agent's own call may ask for\nthem shorter (brief), each then by their ID, names and what else says who\nthey are, and no cache_ts.",
+      "fields": [
+        { "goName": "CacheTS", "jsonName": "cache_ts", "goType": "int64", "tsType": "number", "about": "Unix seconds." },
+        { "goName": "Members", "jsonName": "members", "goType": "[]userWire", "tsType": "UserObject[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "userAnswer",
+      "tsName": "UserAnswer",
+      "about": "One person, by their ID (users.info) or their address\n(users.lookupByEmail).",
+      "fields": [
+        { "goName": "User", "jsonName": "user", "goType": "userWire", "tsType": "UserObject" }
+      ]
+    },
+    {
+      "goName": "usersInfosAnswer",
+      "tsName": "UsersInfosAnswer",
+      "about": "People by their IDs, at most a hundred at once (users.infos — the\nmessenger's own), and which of the IDs are no one's for the caller.",
+      "fields": [
+        { "goName": "Missing", "jsonName": "missing", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Users", "jsonName": "users", "goType": "[]userWire", "tsType": "UserObject[]" }
+      ]
+    },
+    {
+      "goName": "usersConversationsAnswer",
+      "tsName": "UsersConversationsAnswer",
+      "about": "The conversations someone is in, a page at a time: who is in each, and\nwhether the caller is, left out — conversations.info says it.",
+      "fields": [
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]map[string]any", "tsType": "Omit<ConversationObject, \"is_member\" | \"num_members\">[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "usersIdentityAnswer",
+      "tsName": "UsersIdentityAnswer",
+      "about": "Who signed in to an app that asks for nothing more (the Web API's older\nsign-in), and their workspace.",
+      "fields": [
+        { "goName": "Team", "jsonName": "team", "goType": "identityTeamWire", "tsType": "IdentityTeam" },
+        { "goName": "User", "jsonName": "user", "goType": "identityUserWire", "tsType": "IdentityUser" }
+      ]
+    },
+    {
+      "goName": "identityTeamWire",
+      "tsName": "IdentityTeam",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "identityUserWire",
+      "tsName": "IdentityUser",
+      "fields": [
+        { "goName": "Email", "jsonName": "email", "goType": "*string", "tsType": "string", "optional": true, "about": "Told to an app that may read it (identity.email)." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "userProfileAnswer",
+      "tsName": "UserProfileAnswer",
+      "about": "Someone's profile: with what it says in the organization's own fields\nwhere it is read, without them where it was changed.",
+      "fields": [
+        { "goName": "Profile", "jsonName": "profile", "goType": "userProfileWire", "tsType": "UserProfile" }
+      ]
+    },
+    {
+      "goName": "userPhotoAnswer",
+      "tsName": "UserPhotoAnswer",
+      "about": "The photo put on a profile, or that there is none now.",
+      "fields": [
+        { "goName": "Profile", "jsonName": "profile", "goType": "userPhotoWire", "tsType": "UserPhoto" }
+      ]
+    },
+    {
+      "goName": "userPhotoWire",
+      "tsName": "UserPhoto",
+      "fields": [
+        { "goName": "AvatarHash", "jsonName": "avatar_hash", "goType": "string", "tsType": "string" },
+        { "goName": "Image512", "jsonName": "image_512", "goType": "*string", "tsType": "string | null" }
+      ]
+    },
+    {
+      "goName": "userOutsidePhotoAnswer",
+      "tsName": "UserOutsidePhotoAnswer",
+      "about": "The same of the photo people of other organizations are shown\n(outside).",
+      "fields": [
+        { "goName": "Profile", "jsonName": "profile", "goType": "userOutsidePhotoWire", "tsType": "UserOutsidePhoto" }
+      ]
+    },
+    {
+      "goName": "userOutsidePhotoWire",
+      "tsName": "UserOutsidePhoto",
+      "fields": [
+        { "goName": "OutsideImage512", "jsonName": "outside_image_512", "goType": "string", "tsType": "string", "about": "\"\" for none." }
+      ]
+    },
+    {
+      "goName": "nameRecordingAnswer",
+      "tsName": "NameRecordingAnswer",
+      "about": "The recording of the caller's name as it stands now, null for none.",
+      "fields": [
+        { "goName": "NameRecording", "jsonName": "name_recording", "goType": "*nameRecordingWire", "tsType": "NameRecording | null" }
+      ]
+    },
+    {
+      "goName": "userEventWire",
+      "tsName": "UserEvent",
+      "about": "The live line's word of someone as they are now, as the Events API's: they\nchanged (user_change), came into the workspace (team_join), came into a huddle\nor left it (user_huddle_changed), or their standing as a guest changed\n(user_guest_status_changed). An app hears user_profile_changed and\nuser_status_changed of the same.",
+      "fields": [
+        { "goName": "CacheTS", "jsonName": "cache_ts", "goType": "int64", "tsType": "number", "optional": true, "about": "Unix seconds." },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"user_change\" | \"team_join\" | \"user_huddle_changed\" | \"user_guest_status_changed\"" },
+        { "goName": "User", "jsonName": "user", "goType": "userWire", "tsType": "UserObject" }
+      ]
+    }
+  ]
+}

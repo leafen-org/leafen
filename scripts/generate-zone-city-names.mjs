@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const localesRoot = resolve(productRoot, 'web/src/locales')
-const outputRoot = resolve(productRoot, 'web/src/components/database/zoneCities')
+const outputRoot = resolve(productRoot, 'shared-web/src/zoneCities')
 const manifestPath = resolve(outputRoot, 'manifest.json')
 
 const PACKAGE = 'cldr-dates-full'

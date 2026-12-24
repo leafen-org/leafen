@@ -273,6 +273,7 @@ func setAppEndpointPublicRoute(event *core.RequestEvent) error {
 	if asked, err := askBeforeActing(event); asked {
 		return err
 	}
+	was := pluginHas(event.App, "leafen_app_endpoint_public", dbx.HashExp{"install_id": install.ID, "endpoint_key": input.Key, "permissions_hash": install.PermissionsHash})
 	err = event.App.RunInTransaction(func(tx core.App) error {
 		var err error
 		if input.Open {
@@ -289,7 +290,7 @@ func setAppEndpointPublicRoute(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		return recordAppAudit(tx, install, "endpoint-public", actorID, map[string]any{"endpoint": input.Key, "open": input.Open})
+		return recordAppAudit(tx, install, "endpoint-public", actorID, map[string]any{"endpoint": input.Key, "open": input.Open, "was": was})
 	})
 	if err != nil {
 		return appPlatformFailure(event, err)

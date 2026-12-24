@@ -89,6 +89,11 @@ func personAppsNamedIn(ctx context.Context, userID string, apps []mcpConnectionL
 		if name := names[apps[position].AppID]; name != "" {
 			apps[position].Name = name
 		}
+		for each := range apps[position].Uses {
+			if name := names[personAppPrefix+apps[position].Uses[each].Service]; name != "" {
+				apps[position].Uses[each].Title = name
+			}
+		}
 	}
 	return apps
 }
@@ -106,10 +111,20 @@ func personAppServiceTitles() map[string]string {
 }
 
 // personAppUsesListed is what an app may do, a service each: the pages
-// first, the others by their names, as the app's own page lists them.
+// first, the others by their names, as the app's own page lists them. What
+// it runs of another app ("com.example.stock/levels") is that app's one
+// line, by its id until its name is read (personAppsNamedIn).
 func personAppUsesListed(granted string, titles map[string]string) []mcpConnectionListAppUse {
-	uses := []mcpConnectionListAppUse{}
+	uses, access := []mcpConnectionListAppUse{}, account.AppAccess{}
 	for service, may := range account.ReadAppAccess(granted) {
+		if other, _, another := strings.Cut(service, "/"); another {
+			service = other
+		}
+		if access[service] != account.AppChanges {
+			access[service] = may
+		}
+	}
+	for service, may := range access {
 		title := titles[service]
 		if title == "" {
 			title = service

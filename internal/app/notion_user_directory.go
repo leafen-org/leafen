@@ -356,15 +356,7 @@ func loadNotionUserDirectoryUser(
 		if _, err := authorizeWorkspace(txApp, principalID, workspaceID, permissionWorkspaceRead); err != nil {
 			return err
 		}
-		return txApp.DB().NewQuery(`
-			SELECT [[user]].[[id]], [[user]].[[name]],
-				[[user]].[[profile_avatar]] AS [[avatar]], [[user]].[[email]],
-				[[user]].[[verified]] AS [[email_verified]]
-			FROM {{users}} [[user]]
-			JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = {:workspaceId}
-			WHERE [[user]].[[id]] = {:userId} AND ` + notionPersonInWorkspaceSQL + `
-			LIMIT 2
-		`).Bind(dbx.Params{
+		return txApp.DB().NewQuery(notionPersonSQL + ` AND [[user]].[[id]] = {:userId} LIMIT 2`).Bind(dbx.Params{
 			"workspaceId": workspaceID,
 			"userId":      internalUserID,
 		}).All(&rows)

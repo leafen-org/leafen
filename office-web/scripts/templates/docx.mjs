@@ -115,7 +115,9 @@ export function docx(title, look, blocks, language) {
     }),
     "word/styles.xml": styles,
     "word/numbering.xml": numbering,
-    "word/settings.xml": `<w:settings ${main}><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`,
+    "word/settings.xml": `<w:settings ${main}><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>` +
+      // As in a new document (catalog-apps/office-editor/templates/blank.docx): Hangul drawn in another font than its run's leaves its line as high as it was.
+      '<w:docVars><w:docVar w:name="LeafenLineHeightFromRunFont" w:val="1"/></w:docVars></w:settings>',
     "word/theme/theme1.xml": theme(look, fonts),
   });
 }

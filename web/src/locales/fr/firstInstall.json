@@ -1,5 +1,5 @@
 {
-  "serverSubtitle": "Commencer",
+  "serverSubtitle": "Premiers pas",
   "connectTitle": "Connexion",
   "connectBody": "Connectez-vous à un Leafen que vous utilisez déjà — sur un serveur d’entreprise ou d’équipe, sur un autre appareil, ou en local sur cet ordinateur.",
   "phoneConnectBody": "Connectez-vous à un Leafen que vous utilisez déjà — sur un serveur d’entreprise ou d’équipe, ou sur un autre appareil.",
@@ -13,12 +13,12 @@
   "notLeafen": "Aucun Leafen ne répond à cette adresse",
   "plainAddressRefused": "Ici, Leafen se connecte uniquement à une adresse sécurisée (https://). Saisissez l’adresse https du serveur, ou scannez le code QR ou ouvrez le lien d’invitation affiché sur son écran.",
   "choiceHead": "Comment souhaitez-vous commencer ?",
-  "fresh": "Commencer à zéro sur cet ordinateur",
+  "fresh": "Partir de zéro sur cet ordinateur",
   "startFailed": "Impossible de démarrer Leafen ici. Réessayez.",
   "later": "Plus tard",
-  "agentsTitle": "Connecter vos agents d’IA",
+  "agentsTitle": "Connecter vos agents IA",
   "agentsBody": "Copiez le texte et collez-le dans la discussion avec un agent IA qui travaille sur votre ordinateur : il se connecte tout seul.",
-  "agentsConnected": "Connecté : {{names}}",
+  "agentsConnected": "Connexion établie : {{names}}",
   "agentsConnectedBody": "Votre agent peut désormais lire et écrire dans Leafen avec vos droits d’accès.",
   "agentsContinue": "Continuer",
   "agentsSkipCost": "Vous pouvez en connecter un plus tard depuis le nom de l’espace de travail dans la barre latérale → {{connectAgent}}.",
@@ -26,6 +26,6 @@
   "freshBody": "Si vous débutez. Leafen est hébergé sur cet ordinateur, et vous pourrez le déplacer ailleurs plus tard.",
   "phoneLeftData": "Ce téléphone contient encore les données Leafen avec lesquelles une version précédente de cette application fonctionnait directement sur le téléphone. Désormais, l’application se connecte à un serveur ; ce qu’elle a conservé reste sur ce téléphone, intact.",
   "phoneNoLeafenYet": "Vous n’avez pas encore Leafen ?",
-  "otherConnect": "Connexion",
+  "otherConnect": "Se connecter",
   "otherConnectNote": "Si vous utilisez déjà Leafen — sur un serveur d’entreprise ou d’équipe, sur un autre appareil, ou exécuté séparément sur cet ordinateur"
 }

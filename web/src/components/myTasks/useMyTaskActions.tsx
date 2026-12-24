@@ -1,7 +1,7 @@
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { DatabaseViewSettingsItem } from "@/components/database/DatabaseViewSettingsPanel";
+import { DatabaseViewSettingsItem } from "@/components/database/DatabaseViewSettingsItem";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
 import { applyDatabaseStarter } from "@/databaseStarterApi";

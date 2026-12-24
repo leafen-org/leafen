@@ -1,18 +1,19 @@
-// The console's table of shared drives, as the original's: a box to pick each
-// and all, the columns chosen in its own menu — the unit and its path, the
-// state, when and by whom a drive was made, what it uses against its limit,
-// its items against the most a shared drive holds, and its ID to copy —, an
-// actions button on each row, and its foot that goes a page at a time.
+// The console's table of shared drives: a box to pick each and all, the columns
+// chosen in its own menu — the unit and its path, the state, when and by whom a
+// drive was made, what it uses against its limit, its items against the most a
+// shared drive holds, and its ID to copy —, an actions button on each row, and
+// its foot that goes a page at a time.
 import { useState, type ReactNode } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
-import { language, t, type MessageKey } from "../i18n";
+import { endOf } from "@leafen/shared-web/readingSides";
+import { formatNumber, language, t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { Menu } from "../Menu";
 import type { AdminDrive } from "./adminApi";
 import { pageSizes } from "./parts";
 import { unitAt, unitName, type AdminData, type Notify } from "./useAdmin";
 
-/** The columns a person may hide, in the original's order. */
+/** The columns a person may hide, in their order. */
 const columns = ["unit", "status", "path", "created", "creator", "usage", "usedShare", "limit", "itemLimit", "id"] as const;
 type Column = (typeof columns)[number];
 const heads: Record<Column, MessageKey> = {
@@ -26,20 +27,20 @@ const helps: Partial<Record<Column, MessageKey>> = { limit: "admin.drive.limitHe
 const driveItemsMost = 1_000_000;
 const hiddenKey = "leafen:drive:admin:shared-drive-columns";
 
-/** Bytes as the original's table writes them: kilobytes whole, larger units to a tenth, with a space ("0 KB", "1.0 MB"). */
+/** Bytes as the table writes them: kilobytes whole, larger units to a tenth, with a space ("0 KB", "1.0 MB"). */
 export function tableBytes(bytes: number): string {
   const units = ["MB", "GB", "TB"];
-  if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024 ** 2) return `${formatNumber(Math.round(bytes / 1024))} KB`;
   let size = bytes / 1024 ** 2;
   let unit = 0;
   while (size >= 1024 && unit < units.length - 1) {
     size /= 1024;
     unit++;
   }
-  return `${size.toFixed(1)} ${units[unit]}`;
+  return `${formatNumber(size, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${units[unit]}`;
 }
 
-/** When a drive was made, as the original's table says it: hours ago within a day, else the date and time. */
+/** When a drive was made, as the table says it: hours ago within a day, else the date and time. */
 function made(time: string): string {
   const ago = Date.now() - new Date(time).getTime();
   if (ago >= 0 && ago < 3_600_000) return t("admin.drive.minutesAgo", { count: Math.max(1, Math.floor(ago / 60_000)) });
@@ -123,7 +124,7 @@ export function SharedDrivesTable({ data, drives, picked, pick, act, notify, bar
               <th className="ac-row-acts">
                 <button className="icon-button small" aria-haspopup="menu" title={t("admin.drive.columns")} aria-label={t("admin.drive.columns")} onClick={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
-                  setChoosing({ end: box.right, y: box.bottom });
+                  setChoosing({ end: endOf(box), y: box.bottom });
                 }}><Icon name="grid" size={18} /></button>
               </th>
             </tr>

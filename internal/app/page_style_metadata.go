@@ -34,7 +34,7 @@ func initializePageStyleMetadata(page *core.Record) {
 }
 
 func normalizedPageFont(font *string) string {
-	if font == nil {
+	if font == nil || *font == "" {
 		return pageFontDefault
 	}
 	return *font

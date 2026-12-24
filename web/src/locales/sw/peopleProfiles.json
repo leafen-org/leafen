@@ -1,6 +1,6 @@
 {
   "selfName": "{{name}} (Wewe)",
-  "restricted": "Amezuiliwa",
+  "restricted": "Mwenye mipaka",
   "localTime": "{{time}} saa za mahali",
   "email": "Barua pepe",
   "people": "Watu",
@@ -15,12 +15,11 @@
   "emailProperty": "Barua pepe",
   "about": "Kuhusu",
   "membershipType": "Aina ya uanachama",
-  "personProperty": "Mtu",
   "selfMark": "(Wewe)",
   "deactivatedStatus": "Imezimwa",
   "empty": "Tupu",
   "collaborators": "Washirika wakuu",
-  "noCollaborators": "Bado hakuna washirika!",
+  "noCollaborators": "Bado hakuna washiriki",
   "teamspaces": "Nafasi za timu",
   "noTeamspaces": "Hakuna",
   "aboutFailed": "Imeshindwa kuhifadhi",
@@ -46,14 +45,14 @@
   "membership": {
     "owner": "Mmiliki wa nafasi ya kazi",
     "member": "Mwanachama",
-    "restricted": "Mwanachama aliyezuiwa",
+    "restricted": "Mwanachama mwenye mipaka",
     "guest": "Mgeni",
     "deactivated": "Imezimwa"
   },
   "memberStatus": {
     "owner": "Mmiliki wa nafasi ya kazi",
     "member": "Mwanachama",
-    "restricted": "Mwanachama aliyezuiwa",
+    "restricted": "Mwanachama mwenye mipaka",
     "guest": "Mgeni"
   }
 }

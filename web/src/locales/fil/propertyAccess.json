@@ -9,11 +9,11 @@
   "close": "Isara",
   "defaultTitle": "Default na access",
   "defaultDescription": "Naaangkop sa lahat ng tao, agent, at koneksyon",
-  "exceptionsTitle": "Mga eksepsiyon",
+  "exceptionsTitle": "Mga exception",
   "exceptionsDescription": "Magtakda ng access na iba sa default para sa ilang tao",
   "fullAccessEveryone": "Lahat ng may buong access",
   "fullAccess": "Buong access",
-  "fullAccessTip": "Sumusunod ang property na ito sa database: ang full access doon ay full access din dito",
+  "fullAccessTip": "Sumusunod ang property na ito sa database: ang buong access doon ay buong access din dito",
   "fullAccessStays": "Pinapanatili ng buong access sa database na nakikita at nae-edit ng {{who}} ang property na ito. Para itago ito sa kanila, babaan ang access na iyon sa pagbabahagi ng database.",
   "holderWorkspace": "Lahat ng miyembro ng workspace",
   "holderTeamspaceMembers": "Mga miyembro ng teamspace",
@@ -32,14 +32,14 @@
   "saveFailed": "Hindi ma-save ang mga panuntunan",
   "loadFailed": "Hindi ma-load ang mga panuntunan",
   "discardTitle": "Itapon ang mga pagbabago?",
-  "discardBody": "Hindi pa naka-save ang mga edit mo sa rule na ito. Kapag isinara mo ngayon, mawawala ang mga ito.",
+  "discardBody": "Hindi pa naka-save ang mga edit mo sa panuntunang ito. Kapag isinara mo ngayon, mawawala ang mga ito.",
   "discard": "Itapon ang mga pagbabago",
   "keepEditing": "Ipagpatuloy ang pag-edit",
   "previewAs": "I-preview bilang",
   "previewSearch": "Maghanap ng tao",
   "previewNoPeople": "Walang natagpuang tao",
   "inheritedNote": "Minana mula sa access ng database",
-  "cannotSeeProperty": "Hindi makita ang property",
+  "cannotSeeProperty": "Hindi makikita ang property",
   "previewReason": {
     "noDatabaseAccess": "Walang access sa database na ito",
     "personException": "Sa pamamagitan ng exception para sa taong ito",
@@ -47,7 +47,7 @@
     "unnamedGroupException": "Sa isang exception ng grupo",
     "defaultAccess": "Sa default na access"
   },
-  "commentLevel": "Makapagkomento",
+  "commentLevel": "Maaaring magkomento",
   "previewVia": {
     "teamspace": "Minana mula sa access ng teamspace",
     "workspace": "Minana mula sa access ng workspace",
@@ -56,7 +56,7 @@
   },
   "previewCondition": {
     "mentioned": "Kapag pinili sa {{property}}",
-    "pageCreator": "Kapag sila ang gumawa ng page",
+    "pageCreator": "Kapag siya ang gumawa ng page",
     "highestWins": "Kapag marami sa mga ito ang naaangkop sa isang page, ang pinakamataas na access ang masusunod."
   },
   "selfName": "{{name}} (Ikaw)",
@@ -86,5 +86,7 @@
     "nonePersonPropertyDescription": "Hindi makikita ang value ng property"
   },
   "principalsLoadFailed": "Hindi ma-load ang mga grupo at app",
-  "previewFailed": "Hindi ma-load ang preview."
+  "previewFailed": "Hindi ma-load ang preview.",
+  "holdersNamedMore_one": "{{names}} at {{count}} pa",
+  "holdersNamedMore_other": "{{names}} at {{count}} pa"
 }

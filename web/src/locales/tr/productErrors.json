@@ -19,7 +19,7 @@
         "operation": "Hesap dilini kaydet",
         "deniedEffect": "Diliniz kaydedilmedi.",
         "uncertainEffect": "Leafen, dilinizin kaydedilip kaydedilmediğini doğrulayamadı.",
-        "stateCheckAction": "“Devam”a tekrar basın."
+        "stateCheckAction": "“Devam et” düğmesine tekrar basın."
       }
     },
     "accountNotifications": {
@@ -61,7 +61,7 @@
         "operation": "Hesap şifresini değiştir",
         "deniedEffect": "Şifre değiştirilmedi ve mevcut oturumlar geçerliliğini koruyor.",
         "uncertainEffect": "Leafen, şifrenin değiştirilip değiştirilmediğini ve diğer oturumların sonlandırılıp sonlandırılmadığını doğrulayamadı.",
-        "stateCheckAction": "Hesap güvenliğini yeniden yükleyin ve geçerli oturum artık çalışmıyorsa tekrar giriş yapın."
+        "stateCheckAction": "Hesap güvenliğini yeniden yükleyin ve geçerli oturum artık çalışmıyorsa yeniden oturum açın."
       },
       "read": {
         "operation": "Hesap güvenliğini yükle",
@@ -84,7 +84,7 @@
     },
     "administratorBackup": {
       "cancel": {
-        "operation": "Sunucu yedeğini iptal et",
+        "operation": "Sunucu yedeklemesini iptal et",
         "deniedEffect": "Yedeklemenin iptal edildiği doğrulanamadı.",
         "uncertainEffect": "Leafen, yedeklemenin iptal edilip edilmediğini doğrulayamadı.",
         "stateCheckAction": "Yeniden iptal etmeden önce mevcut yedekleme durumunu kontrol edin."
@@ -102,7 +102,7 @@
         "stateCheckAction": "Yeniden indirmeden önce tamamlanan yedekleme durumunu kontrol edin."
       },
       "retry": {
-        "operation": "Sunucu yedeğini yeniden dene",
+        "operation": "Sunucu yedeklemesini tekrar dene",
         "deniedEffect": "Başarısız yedekleme yeniden başlatılmadı.",
         "uncertainEffect": "Leafen, yedeklemenin yeniden başlatılıp başlatılmadığını doğrulayamadı.",
         "stateCheckAction": "Yeniden denemeden önce mevcut yedekleme durumunu kontrol edin."
@@ -125,7 +125,7 @@
         "operation": "Sunucu raporunu yenile",
         "deniedEffect": "Yeni bir rapor anlık görüntüsü doğrulanamadı.",
         "uncertainEffect": "Leafen, rapor anlık görüntüsünün değişip değişmediğini doğrulayamadı.",
-        "stateCheckAction": "Yeniden yenilemeden önce mevcut raporu yükleyin."
+        "stateCheckAction": "Tekrar yenilemeden önce mevcut raporu yükleyin."
       }
     },
     "administratorScheduledBackup": {
@@ -192,34 +192,34 @@
     },
     "auth": {
       "bootstrap": {
-        "operation": "Giriş durumunu kontrol et",
-        "deniedEffect": "Giriş oturumu oluşturulmadı ve hesap verileri değiştirilmedi.",
-        "uncertainEffect": "Leafen mevcut giriş durumunu doğrulayamadı.",
-        "stateCheckAction": "Sayfayı yeniden yükleyin, ardından tekrar giriş yapın."
+        "operation": "Oturum açma durumunu kontrol et",
+        "deniedEffect": "Oturum açılmadı ve hesap verileri değiştirilmedi.",
+        "uncertainEffect": "Leafen mevcut oturum durumunu doğrulayamadı.",
+        "stateCheckAction": "Sayfayı yeniden yükleyin, ardından yeniden oturum açın."
       },
       "deviceCode": {
-        "operation": "Bu cihazda giriş yap",
-        "deniedEffect": "Giriş yapılmadı ve hesap verileri değiştirilmedi.",
-        "uncertainEffect": "Leafen bu cihazda giriş yapılıp yapılmadığını doğrulayamadı.",
-        "stateCheckAction": "Yeni bir kodla tekrar giriş yapın."
+        "operation": "Bu cihazda oturum aç",
+        "deniedEffect": "Oturum açılmadı ve hesap verileri değiştirilmedi.",
+        "uncertainEffect": "Leafen bu cihazda oturum açılıp açılmadığını doğrulayamadı.",
+        "stateCheckAction": "Yeni bir kodla yeniden oturum açın."
       },
       "emailVerification": {
         "operation": "E-posta adresini doğrula",
-        "deniedEffect": "E-posta adresi doğrulanmadı ve hesaba giriş yapılmadı.",
+        "deniedEffect": "E-posta adresi doğrulanmadı ve hesapta oturum açılmadı.",
         "uncertainEffect": "Leafen e-posta doğrulamasının tamamlanıp tamamlanmadığını doğrulayamadı.",
-        "stateCheckAction": "Giriş yapmayı deneyin; işe yaramazsa e-postadaki bağlantıyı tekrar açın."
+        "stateCheckAction": "Oturum açmayı deneyin; işe yaramazsa e-postadaki bağlantıyı tekrar açın."
       },
       "mfa": {
         "operation": "2 adımlı doğrulamayı tamamla",
-        "deniedEffect": "Giriş yapılmadı ve MFA doğrulaması hâlâ tamamlanmadı.",
+        "deniedEffect": "Oturum açılmadı ve MFA doğrulaması hâlâ tamamlanmadı.",
         "uncertainEffect": "Leafen 2 adımlı doğrulamanın tamamlanıp tamamlanmadığını doğrulayamadı.",
-        "stateCheckAction": "Giriş işlemini baştan başlatın."
+        "stateCheckAction": "Oturum açma işlemini baştan başlatın."
       },
       "passwordResetConfirm": {
-        "operation": "Şifre değiştir",
+        "operation": "Şifreyi değiştir",
         "deniedEffect": "Şifre değiştirilmedi.",
         "uncertainEffect": "Leafen şifrenin değişip değişmediğini doğrulayamadı.",
-        "stateCheckAction": "Yeni şifreyle giriş yapmayı deneyin; işe yaramazsa yeni bir sıfırlama bağlantısı alın."
+        "stateCheckAction": "Yeni şifreyle oturum açmayı deneyin; işe yaramazsa yeni bir sıfırlama bağlantısı alın."
       },
       "passwordResetRequest": {
         "operation": "Şifre sıfırlama iste",
@@ -228,10 +228,10 @@
         "stateCheckAction": "Başka bir istek göndermeden önce e-postayı bekleyin."
       },
       "providerExchange": {
-        "operation": "Harici hesapla giriş yap",
-        "deniedEffect": "Giriş yapılmadı ve hesap verileri değiştirilmedi.",
-        "uncertainEffect": "Leafen harici giriş sonucunu doğrulayamadı.",
-        "stateCheckAction": "Aynı şekilde tekrar giriş yapın."
+        "operation": "Harici hesapla oturum aç",
+        "deniedEffect": "Oturum açılmadı ve hesap verileri değiştirilmedi.",
+        "uncertainEffect": "Leafen harici hesapla oturum açmanın sonucunu doğrulayamadı.",
+        "stateCheckAction": "Aynı şekilde yeniden oturum açın."
       },
       "serverSetup": {
         "operation": "Leafen sunucusunu kur",
@@ -240,22 +240,22 @@
         "stateCheckAction": "Yeniden denemeden önce sayfayı yenileyip kurulum durumunu kontrol edin."
       },
       "signIn": {
-        "operation": "Giriş yap",
-        "deniedEffect": "Giriş yapılmadı ve hesap verileri değiştirilmedi.",
-        "uncertainEffect": "Leafen girişin tamamlanıp tamamlanmadığını doğrulayamadı.",
-        "stateCheckAction": "Sayfayı yenileyip yeniden giriş yapın."
+        "operation": "Oturum aç",
+        "deniedEffect": "Oturum açılmadı ve hesap verileri değiştirilmedi.",
+        "uncertainEffect": "Leafen oturum açmanın tamamlanıp tamamlanmadığını doğrulayamadı.",
+        "stateCheckAction": "Sayfayı yenileyip yeniden oturum açın."
       },
       "signUp": {
         "operation": "Hesap oluştur",
         "deniedEffect": "Yeni hesap oluşturulmadı.",
         "uncertainEffect": "Leafen hesabın oluşturulup oluşturulmadığını doğrulayamadı.",
-        "stateCheckAction": "Giriş yapmayı deneyin; bu işe yaramazsa yeniden kaydolun."
+        "stateCheckAction": "Oturum açmayı deneyin; bu işe yaramazsa yeniden kaydolun."
       },
       "passkey": {
-        "operation": "Geçiş anahtarıyla giriş yapın",
-        "deniedEffect": "Giriş kabul edilmedi.",
-        "uncertainEffect": "Leafen girişin tamamlanıp tamamlanmadığını doğrulayamadı.",
-        "stateCheckAction": "Geçiş anahtarınızla yeniden giriş yapın."
+        "operation": "Geçiş anahtarıyla oturum aç",
+        "deniedEffect": "Oturum açma kabul edilmedi.",
+        "uncertainEffect": "Leafen oturum açmanın tamamlanıp tamamlanmadığını doğrulayamadı.",
+        "stateCheckAction": "Geçiş anahtarınızla yeniden oturum açın."
       }
     },
     "contentGraph": {
@@ -282,7 +282,7 @@
     },
     "enterpriseDlp": {
       "policyUpdate": {
-        "operation": "DLP politikasını kaydet",
+        "operation": "DLP ilkesini kaydet",
         "deniedEffect": "Yeni DLP ilkesi kaydedilmedi; önceki ilke yürürlükte kalır.",
         "uncertainEffect": "Leafen, DLP ilkesinin kaydedilip kaydedilmediğini doğrulayamadı.",
         "stateCheckAction": "Tekrar denemeden önce DLP ilkesini ve kuruluş denetim geçmişini yeniden yükleyin."
@@ -291,7 +291,7 @@
     "enterpriseSaml": {
       "domainVerification": {
         "operation": "SAML alan adını doğrula",
-        "deniedEffect": "Alan adı beklemede kalır; SAML yapılandırması, denetim geçmişi ve giriş oturumları değişmedi.",
+        "deniedEffect": "Alan adı beklemede kalır; SAML yapılandırması, denetim geçmişi ve açık oturumlar değişmedi.",
         "uncertainEffect": "Leafen, mevcut SAML alan adı doğrulama durumunu doğrulayamadı.",
         "stateCheckAction": "Tekrar denemeden önce SAML alan adı durumunu yeniden yükleyin."
       }
@@ -358,10 +358,10 @@
         "stateCheckAction": "Değişiklik yapmadan önce belirteç listesini yeniden yükleyin."
       },
       "revoke": {
-        "operation": "Kuruluş API belirtecini iptal et",
-        "deniedEffect": "Belirteç iptali doğrulanamadı.",
-        "uncertainEffect": "Leafen belirtecin iptal edilip edilmediğini doğrulayamadı.",
-        "stateCheckAction": "Başka bir iptal işlemini denemeden önce belirteç listesini yeniden yükleyin."
+        "operation": "Kuruluş API belirtecini geçersiz kıl",
+        "deniedEffect": "Belirtecin geçersiz kılındığı doğrulanamadı.",
+        "uncertainEffect": "Leafen belirtecin geçersiz kılınıp kılınmadığını doğrulayamadı.",
+        "stateCheckAction": "Yeniden geçersiz kılmayı denemeden önce belirteç listesini yeniden yükleyin."
       }
     },
     "page": {
@@ -440,30 +440,30 @@
     },
     "publicContent": {
       "search": {
-        "operation": "Genel siteyi ara",
-        "deniedEffect": "Arama sonuçları yüklenemedi ve yayımlanan içerik değiştirilmedi.",
+        "operation": "Herkese açık sitede ara",
+        "deniedEffect": "Arama sonuçları yüklenemedi ve yayınlanan içerik değiştirilmedi.",
         "uncertainEffect": "Leafen, mevcut arama sonuçlarını doğrulayamadı.",
         "stateCheckAction": "Yeniden arama yapmadan önce site durumunu kontrol edin."
       },
       "sharedPage": {
         "operation": "Paylaşılan sayfayı yükle",
-        "deniedEffect": "Paylaşılan sayfa yüklenemedi ve yayımlanan içerik değiştirilmedi.",
+        "deniedEffect": "Paylaşılan sayfa yüklenemedi ve yayınlanan içerik değiştirilmedi.",
         "uncertainEffect": "Leafen, mevcut paylaşılan sayfayı doğrulayamadı.",
         "stateCheckAction": "Yeniden denemeden önce paylaşım bağlantısını kontrol edin."
       },
       "site": {
-        "operation": "Genel siteyi yükle",
-        "deniedEffect": "Genel site yüklenemedi ve yayımlanan içerik değiştirilmedi.",
-        "uncertainEffect": "Leafen, mevcut genel siteyi doğrulayamadı.",
+        "operation": "Herkese açık siteyi yükle",
+        "deniedEffect": "Herkese açık site yüklenemedi ve yayınlanan içerik değiştirilmedi.",
+        "uncertainEffect": "Leafen, herkese açık sitenin şu anki halini doğrulayamadı.",
         "stateCheckAction": "Yeniden denemeden önce site adresini kontrol edin."
       }
     },
     "publicForm": {
       "authRestore": {
-        "operation": "Form girişini geri yükle",
+        "operation": "Form oturumunu geri yükle",
         "deniedEffect": "Üye formu açılmadı ve hiçbir yanıt gönderilmedi.",
-        "uncertainEffect": "Leafen bu formun mevcut giriş durumunu doğrulayamadı.",
-        "stateCheckAction": "Formu yeniden yükleyip yeniden giriş yapın."
+        "uncertainEffect": "Leafen bu formun mevcut oturum durumunu doğrulayamadı.",
+        "stateCheckAction": "Formu yeniden yükleyip yeniden oturum açın."
       },
       "configurationWrite": {
         "operation": "Form ayarlarını kaydet",
@@ -512,7 +512,7 @@
         "stateCheckAction": "Bu sekmeyi açık tutun ve eşitleme durumunu yeniden kontrol edin."
       },
       "retry": {
-        "operation": "Eşitlemeyi yeniden dene",
+        "operation": "Eşitlemeyi tekrar dene",
         "deniedEffect": "Eşitleme doğrulanmadı; bekleyen değişiklikler kuyrukta kaldı.",
         "uncertainEffect": "Leafen son eşitleme sonucunu doğrulayamadı.",
         "stateCheckAction": "Yeniden denemeden önce kayıtlı durumu ve bağlantıyı kontrol edin."
@@ -556,13 +556,13 @@
     },
     "workspaceExport": {
       "cancel": {
-        "operation": "Çalışma alanı dışa aktarmasını iptal et",
+        "operation": "Çalışma alanı dışa aktarımını iptal et",
         "deniedEffect": "Dışa aktarma iptal edilmedi ve hâlâ çalışıyor olabilir.",
         "uncertainEffect": "Leafen dışa aktarmanın iptal edilip edilmediğini doğrulayamadı.",
         "stateCheckAction": "Yeniden iptal etmeden önce dışa aktarma durumunu yenileyin."
       },
       "download": {
-        "operation": "Çalışma alanı dışa aktarmasını indir",
+        "operation": "Çalışma alanı dışa aktarımını indir",
         "deniedEffect": "Arşiv indirilmedi; sunucudaki dışa aktarma değişmedi.",
         "uncertainEffect": "Leafen arşiv indirmesinin tamamlanıp tamamlanmadığını doğrulayamadı.",
         "stateCheckAction": "Yeniden indirmeden önce indirilenler listesini kontrol edin."
@@ -574,19 +574,19 @@
         "stateCheckAction": "Mevcut çalışma alanından yeni bir dışa aktarma başlatın."
       },
       "poll": {
-        "operation": "Çalışma alanı dışa aktarmasını bekle",
-        "deniedEffect": "En son dışa aktarma durumu yüklenemedi; dışa aktarma işi değişmedi.",
+        "operation": "Çalışma alanı dışa aktarımını bekle",
+        "deniedEffect": "En son dışa aktarma durumu yüklenmedi; dışa aktarma işi değiştirilmedi.",
         "uncertainEffect": "Leafen mevcut dışa aktarma durumunu doğrulayamadı.",
         "stateCheckAction": "Başka bir işlem yapmadan önce dışa aktarma durumunu yenileyin."
       },
       "retry": {
-        "operation": "Çalışma alanı dışa aktarmasını yeniden dene",
+        "operation": "Çalışma alanı dışa aktarımını tekrar dene",
         "deniedEffect": "Yeniden deneme kabul edilmedi; mevcut dışa aktarma işi değişmedi.",
         "uncertainEffect": "Leafen yeniden denemenin kabul edilip edilmediğini doğrulayamadı.",
         "stateCheckAction": "Tekrar denemeden önce dışa aktarma durumunu yenileyin."
       },
       "start": {
-        "operation": "Çalışma alanı dışa aktarmasını başlat",
+        "operation": "Çalışma alanı dışa aktarımını başlat",
         "deniedEffect": "Yeni bir dışa aktarma işi kabul edilmedi; çalışma alanı değiştirilmedi.",
         "uncertainEffect": "Leafen bir dışa aktarma işinin kabul edilip edilmediğini doğrulayamadı.",
         "stateCheckAction": "Başka bir iş başlatmadan önce en son dışa aktarma durumunu yenileyin."
@@ -594,7 +594,7 @@
       "status": {
         "operation": "Çalışma alanı dışa aktarma durumunu yükle",
         "deniedEffect": "En son dışa aktarma durumu yüklenmedi; dışa aktarma işi değiştirilmedi.",
-        "uncertainEffect": "Leafen güncel dışa aktarma durumunu doğrulayamadı.",
+        "uncertainEffect": "Leafen mevcut dışa aktarma durumunu doğrulayamadı.",
         "stateCheckAction": "Başka bir işlem yapmadan önce dışa aktarma penceresini yeniden açın."
       }
     },
@@ -615,7 +615,7 @@
         "operation": "İçe aktarmayı başlat",
         "deniedEffect": "Yeni bir içe aktarma kabul edilmedi ve hiçbir sayfa oluşturulmadı.",
         "uncertainEffect": "Leafen içe aktarmanın kabul edilip edilmediğini doğrulayamadı.",
-        "stateCheckAction": "Leafen aynı isteğe yeniden bağlanabilsin diye dosyayı değiştirmeden yeniden deneyin."
+        "stateCheckAction": "Leafen aynı isteğe yeniden bağlanabilsin diye dosyayı değiştirmeden tekrar deneyin."
       },
       "status": {
         "operation": "İçe aktarma durumunu yükle",
@@ -640,13 +640,13 @@
     },
     "administratorOutwardConnections": {
       "read": {
-        "operation": "Dış bağlantılar ayarını yükleme",
+        "operation": "Dış bağlantılar ayarını yükle",
         "deniedEffect": "Dış bağlantılar ayarı yüklenmedi; hiçbir şey değişmedi.",
         "uncertainEffect": "Leafen, dış bağlantıların açık olup olmadığını doğrulayamadı.",
         "stateCheckAction": "Değiştirmeden önce ayarı yeniden yükleyin."
       },
       "save": {
-        "operation": "Dış bağlantıları açma veya kapatma",
+        "operation": "Dış bağlantıları aç veya kapat",
         "deniedEffect": "Dış bağlantılar olduğu gibi kaldı.",
         "uncertainEffect": "Leafen, değişikliğin kaydedilip kaydedilmediğini doğrulayamadı.",
         "stateCheckAction": "Tekrar değiştirmeden önce dış bağlantıların açık olup olmadığını görmek için ayarı yeniden yükleyin."
@@ -668,20 +668,20 @@
     }
   },
   "correctable": {
-    "currentPassword": "Mevcut parola yanlış.",
-    "currentPasswordNext": "Parolayı unuttuysanız çıkış yapıp giriş sayfasından sıfırlayın.",
+    "currentPassword": "Mevcut şifre yanlış.",
+    "currentPasswordNext": "Şifreyi unuttuysanız oturumu kapatıp oturum açma sayfasından sıfırlayın.",
     "code": "Kod yanlış veya zaten kullanılmış.",
-    "codeNext": "Kimlik doğrulayıcı uygulamanızın şu anda gösterdiği kodu girin.",
+    "codeNext": "Kimlik doğrulama uygulamanızın şu anda gösterdiği kodu girin.",
     "twoStepUnreadable": "Bu sunucu şu anda 2 adımlı kodları doğrulayamıyor: ayarlar anahtarı eksik ya da bu kodların kaydedildiği anahtar değil.",
     "twoStepUnreadableNext": "Bir kurtarma koduyla oturum açın veya sunucu yöneticisine haber verin — sunucuda leafen lost-settings-key komutu ne yapılacağını söyler.",
     "recoveryCode": "Kurtarma kodu yanlış veya zaten kullanılmış.",
     "recoveryCodeNext": "Henüz kullanmadığınız bir kurtarma kodu girin.",
     "accountDeactivated": "Bu hesap sunucu yöneticisi tarafından devre dışı bırakıldı.",
     "accountDeactivatedNext": "Yeniden etkinleştirmesi için yöneticiye başvurun.",
-    "organizationSSO": "Bu kuruluşta yalnızca tek oturum açma (SSO) ile giriş yapılabilir.",
-    "organizationSSONext": "Bunun yerine şirket hesabınızla giriş yapın.",
-    "organizationPasswordTwoStep": "Kuruluşunuz cihaz kodu yerine parola ve iki adımlı doğrulama ile giriş yapmanızı gerektiriyor.",
-    "organizationPasswordTwoStepNext": "E-posta adresiniz ve parolanızla giriş yapın; parolanız yoksa yöneticiden tek kullanımlık parola isteyin.",
+    "organizationSSO": "Bu kuruluşta yalnızca tek oturum açma (SSO) kullanılabilir.",
+    "organizationSSONext": "Bunun yerine şirket hesabınızla oturum açın.",
+    "organizationPasswordTwoStep": "Kuruluşunuz cihaz koduyla değil, şifre ve 2 adımlı doğrulamayla oturum açmanızı gerektiriyor.",
+    "organizationPasswordTwoStepNext": "E-posta adresiniz ve şifrenizle oturum açın; şifreniz yoksa bir yöneticiden tek kullanımlık şifre isteyin.",
     "deviceCode": "Kod yanlış, zaten kullanılmış, süresi dolmuş veya kodu gösteren pencere kapatılmış.",
     "deviceCodeNext": "Yeni bir kod alın ve tekrar girin.",
     "setupCode": "Kurulum kodu yanlış.",
@@ -689,13 +689,15 @@
     "setupCodeMissing": "Kurulum kodunu girin.",
     "setupCodeMissingNext": "Sunucunun yazdırdığı kurulum bağlantısını açtığınızda kod kendiliğinden dolar; sunucunun başlatılırken kullandığı kod da geçerlidir.",
     "sessionCapacity": "Bu hesap cihaz sınırına ulaştı.",
-    "sessionCapacityNext": "Artık kullanmadığınız bir cihazın oturumunu Ayarlar → Hesap → Cihazlar bölümünden kapatın, sonra yeniden deneyin.",
-    "signInEnded": "Bu giriş isteği sona erdi: zaman aşımına uğradı veya kod çok fazla kez yanlış girildi.",
-    "signInEndedNext": "E-posta adresiniz ve parolanızla yeniden giriş yapın.",
+    "sessionCapacityNext": "Bu hesabın oturumunun hâlâ açık olduğu bir cihazda, artık kullanmadığınız bir cihazın oturumunu Ayarlar → Hesap → Cihazlar bölümünden kapatın, sonra tekrar deneyin.",
+    "signInEnded": "Bu oturum açma isteği sona erdi: zaman aşımına uğradı veya kod çok fazla kez yanlış girildi.",
+    "signInEndedNext": "E-posta adresiniz ve şifrenizle yeniden oturum açın.",
+    "loginEnded": "Oturum açma tamamlanamadı: çok uzun sürdü ya da zaten kullanılmıştı.",
+    "loginEndedNext": "Baştan yeniden oturum açın.",
     "emailNotVerified": "Bu hesabın e-postası henüz onaylanmadı.",
-    "emailNotVerifiedNext": "Kaydolurken aldığınız e-postadaki bağlantıyı açın, ardından giriş yapın.",
+    "emailNotVerifiedNext": "Kaydolurken aldığınız e-postadaki bağlantıyı açın, ardından oturum açın.",
     "registrationFailed": "Hesap oluşturulamadı.",
-    "registrationFailedNext": "Birazdan yeniden deneyin. Sorun devam ederse bu sunucunun yöneticisine bildirin."
+    "registrationFailedNext": "Birazdan tekrar deneyin. Sorun devam ederse bu sunucunun yöneticisine bildirin."
   },
   "labels": {
     "reference": "Referans"
@@ -705,14 +707,14 @@
     "temporaryAddressAskNew": "Bu, Leafen her yeniden başladığında değişen geçici bir adres. Yöneticinizin verdiği yeni adresi en üstteki şeride girerek oradan devam edin.",
     "askLeafenAddressNow": "Adresi kontrol edin veya Leafen'in adresi değiştiyse yeni adresi en üstteki şeride girerek oradan devam edin.",
     "safeRetryAtLeafenAddress": "Leafen'e hiçbir şey ulaşmadı, bu yüzden Leafen'in adresinde tekrar denemek güvenli.",
-    "samlAccountCreationOff": "Bu kuruluş şirket girişinde yeni hesap oluşturmaz.",
+    "samlAccountCreationOff": "Bu kuruluş, şirket hesabıyla oturum açıldığında yeni hesap oluşturmaz.",
     "samlAccountCreationOffNext": "Kuruluşunuzun yöneticisinden sizi davet etmesini isteyin.",
-    "samlRetryAfterInvite": "Davet edildikten sonra yeniden giriş yapın.",
-    "samlIdentityDenied": "Bu e-posta adresi bu kuruluşun şirket girişini kullanamaz.",
+    "samlRetryAfterInvite": "Davet edildikten sonra yeniden oturum açın.",
+    "samlIdentityDenied": "Bu e-posta adresi, bu kuruluşta şirket hesabıyla oturum açmak için kullanılamaz.",
     "samlIdentityDeniedNext": "Kuruluşunuzun yöneticisinden e-posta alan adını ve üyeliğinizi kontrol etmesini isteyin.",
-    "samlRetryAfterAdministrator": "Yönetici kontrol ettikten sonra yeniden giriş yapın.",
-    "samlResponseInvalid": "Şirket girişi yanıtı doğrulanamadı.",
-    "samlResponseInvalidNext": "Giriş işlemini yeniden başlatın. Sorun devam ederse kuruluşunuzun yöneticisinden SAML ayarlarını kontrol etmesini isteyin.",
+    "samlRetryAfterAdministrator": "Yönetici kontrol ettikten sonra yeniden oturum açın.",
+    "samlResponseInvalid": "Şirket oturum açma yanıtı doğrulanamadı.",
+    "samlResponseInvalidNext": "Oturum açma işlemini yeniden başlatın. Sorun devam ederse kuruluşunuzun yöneticisinden SAML ayarlarını kontrol etmesini isteyin.",
     "samlConfigurationInvalid": "Bu kuruluşun şirket oturum açma ayarlarında kullanılamayan bir değer var.",
     "samlSettingsCheckNext": "Kuruluş yöneticinizden şirket oturum açma ayarlarını kontrol etmesini isteyin.",
     "accountAlreadyExistsForEmailAddress": "Bu e-posta adresi için zaten bir hesap var.",
@@ -727,7 +729,7 @@
     "anotherServerOperationTemporarilyLockedPage": "Başka bir sunucu işlemi sayfa içeriği depolamasını geçici olarak kilitledi.",
     "anotherServerOperationTemporarilyLockedProduct": "Başka bir sunucu işlemi ürün depolamasını geçici olarak kilitledi.",
     "askOrganizationAdministratorToAllow": "Buna izin vermesi için bir kuruluş yöneticisinden veya ekip alanı sahibinden isteyin.",
-    "askServerAdministratorCheckEmailDelivery": "Sunucu yöneticisinden e-posta teslimatını kontrol etmesini isteyin, ardından tekrar deneyin.",
+    "askServerAdministratorCheckEmailDelivery": "Sunucu yöneticisinden e-posta gönderimini kontrol etmesini isteyin, ardından tekrar deneyin.",
     "backupArtifactNotCompleteYet": "Yedek dosyası henüz tamamlanmadı.",
     "backupStateNoLongerPermitsControl": "Yedeğin mevcut durumu artık bu işleme izin vermiyor.",
     "causeCouldNotDetermined": "Neden belirlenemedi.",
@@ -737,9 +739,9 @@
     "checkCurrentListBeforeTryingDifferent": "Farklı bir öğeyi denemeden önce mevcut listeyi kontrol edin.",
     "checkCurrentServerSettingsBeforeTrying": "Tekrar denemeden önce mevcut sunucu ayarlarını kontrol edin.",
     "checkCurrentServerSetupStateBefore": "Tekrar denemeden önce mevcut sunucu kurulum durumunu kontrol edin.",
-    "checkCurrentStateAndUseNew": "Mevcut durumu kontrol edin ve yalnızca ihtiyacınız varsa yeni bir yedek başlatın.",
+    "checkCurrentStateAndUseNew": "Mevcut durumu kontrol edin ve yalnızca ihtiyacınız varsa yeni bir yedekleme başlatın.",
     "checkEmailAndPassword": "E-postanızı ve şifrenizi kontrol edin.",
-    "checkServerSecretStorageThenSave": "Sunucu gizli depolamasını kontrol edin, ardından aynı ayarları yeniden kaydedin.",
+    "checkServerSecretStorageThenSave": "Sunucunun gizli değer deposunu kontrol edin, ardından aynı ayarları yeniden kaydedin.",
     "checkServerStateThenLoadSettings": "Sunucu durumunu kontrol edin, ardından ayarları yeniden yükleyin.",
     "createNewBackupAndInspectServer": "Yeni bir yedek oluşturun ve hata tekrarlanırsa sunucu depolamasını inceleyin.",
     "currentAccountNotAuthorizedForOperation": "Geçerli hesabın bu işlem için yetkisi yok.",
@@ -752,11 +754,11 @@
     "doNotRetryBeforeLoadingLatest": "En son sunucu ayarlarını yüklemeden yeniden denemeyin.",
     "doNotRetryDirectRequestUnchanged": "Bu yüklemeyi olduğu gibi yeniden denemeyin; devam ettirilebilir yükleme kullanın.",
     "doNotRetryDirectRequestUnchanged2": "Bu yüklemeyi olduğu gibi yeniden denemeyin; devam ettirilebilir arşiv yüklemesi kullanın.",
-    "doNotRetrySetupRequestSign": "Bu kurulum isteğini yeniden denemeyin; mevcut yönetici hesabıyla giriş yapın.",
+    "doNotRetrySetupRequestSign": "Bu kurulum isteğini yeniden denemeyin; mevcut yönetici hesabıyla oturum açın.",
     "doNotReuseInvalidArtifactCreate": "Geçersiz yedek dosyasını yeniden kullanmayın; yeni bir yedek oluşturun.",
     "doNotReuseLinkNewAction": "Bu bağlantıyı yeniden kullanmayın; yeni bir işlem güvenlidir.",
     "emailOrPasswordDidNotMatch": "E-posta veya şifre eşleşmedi.",
-    "externalSignInProviderCouldNot": "Harici giriş sağlayıcısı isteği tamamlayamadı.",
+    "externalSignInProviderCouldNot": "Harici oturum açma sağlayıcısı isteği tamamlayamadı.",
     "fileLargerThanOneDirectUpload": "Bu dosya tek bir doğrudan yükleme için çok büyük.",
     "formStorageTemporarilyLockedByAnother": "Form depolaması başka bir sunucu işlemi tarafından geçici olarak kilitlendi.",
     "leafenArchiveLargerThanOneDirect": "Bu Leafen arşivi tek bir doğrudan içe aktarma için çok büyük.",
@@ -768,27 +770,30 @@
     "jobSArchiveNotPublishedAnd": "Bu işin arşivi oluşturulmadı ve kaynak çalışma alanı değiştirilmedi.",
     "keepDiagnosticReferenceAndAskServer": "Tanılama referansını saklayın ve sunucu yöneticisinden sunucu depolamasını onarmasını isteyin.",
     "lastConfirmedSavedStateRestoredSo": "Son onaylanan kayıtlı durum geri yüklendi, bu nedenle aynı değişikliği yeniden denemek güvenlidir.",
-    "loadCurrentReportAndUseNew": "Mevcut raporu yükleyin, ardından yeniden yenileyin.",
-    "loadCurrentReportBeforeRefreshingAgain": "Yeniden yenilemeden önce mevcut raporu yükleyin.",
+    "loadCurrentReportAndUseNew": "Mevcut raporu yükleyin, ardından tekrar yenileyin.",
+    "loadCurrentReportBeforeRefreshingAgain": "Tekrar yenilemeden önce mevcut raporu yükleyin.",
     "loadCurrentReportBeforeTryingAgain": "Yeniden denemeden önce mevcut raporu yükleyin.",
     "newerOrIncompatibleStatePreventedOperation": "Daha yeni veya uyumsuz bir durum bu işlemi engelledi.",
     "noNewArchivePublishedAndSource": "Yeni bir arşiv oluşturulmadı; kaynak çalışma alanı ve önceki arşivler değişmedi.",
-    "noNewSignInSessionCreated": "Yeni bir giriş oturumu oluşturulmadı ve mevcut oturumlar değiştirilmedi.",
+    "noNewSignInSessionCreated": "Yeni bir oturum oluşturulmadı ve mevcut oturumlar değiştirilmedi.",
     "notKnownWhetherRetryingSafeUntil": "Mevcut durum kontrol edilene kadar yeniden denemenin güvenli olup olmadığı bilinmiyor.",
     "organizationStorageAuthorityInconsistent": "Kuruluşun depolama kullanım kaydı tutarlı değil.",
-    "organizationDlpBlocksOperation": "Kuruluşunuzun veri kaybını önleme ilkesi bunu engelliyor.",
-    "takeOutTermOrAskAboutDlp": "Hassas bir terim varsa kaldırıp yeniden deneyin veya emin değilseniz bir kuruluş yöneticisine sorun.",
+    "organizationDlpBlocksOperation": "Kuruluşunuzun veri kaybı önleme ilkesi bunu engelliyor.",
+    "takeOutTermOrAskAboutDlp": "Hassas bir terim varsa kaldırıp tekrar deneyin veya emin değilseniz bir kuruluş yöneticisine sorun.",
     "organizationSettingsDoNotAllowOperation": "Kuruluşunuzun veya ekip alanınızın ayarları buna izin vermiyor.",
     "organizationStorageLimitWouldExceeded": "Kuruluşun depolama sınırı aşılacak.",
     "serverDiskAlmostFull": "Sunucunun diski neredeyse doldu.",
     "askServerAdministratorToFreeSpace": "Sunucu yöneticisinden yer açmasını isteyin; yer açılınca yeniden çalışır.",
     "safeRetryOnceServerHasRoom": "Sunucuda yer açıldığında aynı işlemi yeniden denemek güvenlidir.",
+    "serverStoppedInThisStep": "Sunucu bu adımın ortasında üç kez durdu; büyük olasılıkla belleği yetmedi.",
+    "askServerAdministratorForMoreMemory": "Sunucu yöneticisinden sunucuya daha fazla bellek vermesini isteyin; sunucuya daha fazla bellek eklendiğinde işlem tamamlanır.",
+    "safeRetryOnceServerHasMoreMemory": "Sunucuya daha fazla bellek eklendikten sonra aynı şeyi tekrar denemek güvenlidir.",
     "serverDiskTooSmall": "Sunucunun diski bunu tutamayacak kadar küçük.",
     "askServerAdministratorForLargerDisk": "Sunucu yöneticisinden daha büyük bir disk isteyin.",
     "freeServerDiskOrMoveDataFolder": "Diskinde yer açın ya da veri klasörünü daha büyük bir diske taşıyın; yer açılınca yeniden çalışır.",
     "moveDataFolderToLargerDisk": "Veri klasörünü daha büyük bir diske taşıyın.",
-    "railwayVolumeAlmostFull": "Sunucunun Railway volume'u neredeyse doldu.",
-    "railwayVolumeTooSmall": "Sunucunun Railway volume'u bunu tutamayacak kadar küçük.",
+    "railwayVolumeAlmostFull": "Sunucunun Railway disk birimi neredeyse doldu.",
+    "railwayVolumeTooSmall": "Sunucunun Railway disk birimi bunu tutamayacak kadar küçük.",
     "growRailwayVolume": "Railway projesinde hizmete bağlı disk birimini açın ve Live Resize'ı seçin. Disk birimleri Hobby ve Pro planlarında büyür; Trial veya Free planındaki birim 0,5 GB'ta kalır.",
     "storedFilesDiskAway": "Bu sunucunun dosyaları sakladığı disk bağlı değil.",
     "askServerAdministratorToConnectDisk": "Sunucu yöneticisinden diski yeniden bağlamasını isteyin; bağlandığında tekrar çalışır.",
@@ -797,34 +802,34 @@
     "reloadCurrentBackupBeforeChoosingAnother": "Başka bir işlem seçmeden önce mevcut yedeği yeniden yükleyin.",
     "reloadCurrentBackupStateBeforeContinuing": "Devam etmeden önce mevcut yedek durumunu yeniden yükleyin.",
     "reloadCurrentStateBeforeDecidingWhether": "Yeniden denemeye karar vermeden önce mevcut durumu yeniden yükleyin.",
-    "reloadSignInPageAndStart": "Giriş sayfasını yenileyip yeniden giriş yapın.",
+    "reloadSignInPageAndStart": "Oturum açma sayfasını yenileyip yeniden oturum açın.",
     "removeUnneededFilesOrAskOrganization": "Gereksiz dosyaları kaldırın veya kuruluşun faturalandırma yöneticisinden sınırı artırmasını isteyin.",
     "reportChangedAfterScreenLoaded": "Bu ekran yüklendikten sonra rapor değişti.",
     "requestIdentifierBelongsDifferentOperation": "Bu istek zaten farklı bir işlem için kullanıldı.",
     "requestIdentifierBelongsDifferentReportRefresh": "Bu istek zaten farklı bir rapor yenilemesi için kullanıldı.",
     "requestedItemNoLongerExistsOr": "İstenen öğe artık mevcut değil veya bu hesaptan görünmüyor.",
-    "retryExportAfterOtherServerOperation": "Diğer sunucu işlemi tamamlandıktan sonra bu dışa aktarmayı yeniden deneyin.",
-    "retryExportJobAfterServerStorage": "Sunucu depolaması toparlandıktan sonra bu dışa aktarma işini yeniden deneyin.",
-    "retryOnlyAfterAccountOrPermission": "Yalnızca hesap veya izinler değiştikten sonra yeniden deneyin.",
-    "retryOnlyAfterOrganizationSettingChanges": "Yalnızca o ayar değiştikten sonra yeniden deneyin.",
-    "retrySameContentChangeAfterOther": "Diğer sunucu işlemi tamamlandıktan sonra aynı içerik değişikliğini yeniden deneyin.",
-    "retrySameContentChangeAfterServer": "Sunucu depolaması toparlandıktan sonra aynı içerik değişikliğini yeniden deneyin.",
-    "retrySameContentChangeNow": "Aynı içerik değişikliğini şimdi yeniden deneyin.",
+    "retryExportAfterOtherServerOperation": "Diğer sunucu işlemi tamamlandıktan sonra bu dışa aktarmayı tekrar deneyin.",
+    "retryExportJobAfterServerStorage": "Sunucu depolaması düzeldikten sonra bu dışa aktarma işini tekrar deneyin.",
+    "retryOnlyAfterAccountOrPermission": "Yalnızca hesap veya izinler değiştikten sonra tekrar deneyin.",
+    "retryOnlyAfterOrganizationSettingChanges": "Yalnızca o ayar değiştikten sonra tekrar deneyin.",
+    "retrySameContentChangeAfterOther": "Diğer sunucu işlemi tamamlandıktan sonra aynı içerik değişikliğini tekrar deneyin.",
+    "retrySameContentChangeAfterServer": "Sunucu depolaması düzeldikten sonra aynı içerik değişikliğini tekrar deneyin.",
+    "retrySameContentChangeNow": "Aynı içerik değişikliğini şimdi tekrar deneyin.",
     "changeTooLargeForOneChange": "Bu, tek seferde değiştirmek için çok büyük. Bir değişiklik metin dahil en fazla 64 MB tutabilir.",
     "pageKeepsWhatItHadBefore": "Sayfa, değiştirilmeden önceki haliyle aynı.",
-    "makeTheChangeInParts": "Değişikliği parça parça yapın: büyük bir aç/kapa bloğu veya bölüm içindeki blokları önce parça parça silin, uzun metni de parça parça yapıştırın.",
+    "makeTheChangeInParts": "Değişikliği parça parça yapın: büyük bir katlanır listenin veya bölümün içindeki blokları önce parça parça silin, uzun metni de parça parça yapıştırın.",
     "sameSizeIsRefusedAgain": "Aynı boyut yine reddedilir; böldükten sonra yeniden denemek güvenlidir.",
     "linkCannotBeKeptHere": "Bu değişiklik, burada bağlantı kurulamayan bir sayfa veya bloğa bağlantı oluşturur.",
     "chooseAnotherPageOrRefresh": "Başka bir sayfa seçin veya sayfayı yenileyip tekrar deneyin.",
     "sameLinkIsRefusedAgain": "Aynı öğeyi tekrar bağlamak yine reddedilir.",
-    "retrySameDomainVerificationAfterDns": "DNS doğrulama hizmeti düzeldikten sonra aynı alan adı doğrulamasını yeniden deneyin.",
-    "retrySameFileOperationAfterOther": "Diğer sunucu işlemi bittikten sonra aynı dosya işlemini yeniden deneyin.",
-    "retrySameFileOperationAfterServer": "Sunucu depolaması düzeldikten sonra aynı dosya işlemini yeniden deneyin.",
-    "retrySameFormOperationAfterOther": "Diğer sunucu işlemi bittikten sonra aynı form işlemini yeniden deneyin.",
-    "retrySameFormOperationAfterServer": "Sunucu depolaması düzeldikten sonra aynı form işlemini yeniden deneyin.",
-    "retrySameOperationAfterOtherServer": "Diğer sunucu işlemi bittikten sonra aynı işlemi yeniden deneyin.",
-    "retrySameOperationAfterServerStorage": "Sunucu depolaması düzeldikten sonra aynı işlemi yeniden deneyin.",
-    "returnSignInWithExistingAccount": "Mevcut hesapla giriş yapmaya geri dönün.",
+    "retrySameDomainVerificationAfterDns": "DNS doğrulama hizmeti düzeldikten sonra aynı alan adı doğrulamasını tekrar deneyin.",
+    "retrySameFileOperationAfterOther": "Diğer sunucu işlemi bittikten sonra aynı dosya işlemini tekrar deneyin.",
+    "retrySameFileOperationAfterServer": "Sunucu depolaması düzeldikten sonra aynı dosya işlemini tekrar deneyin.",
+    "retrySameFormOperationAfterOther": "Diğer sunucu işlemi bittikten sonra aynı form işlemini tekrar deneyin.",
+    "retrySameFormOperationAfterServer": "Sunucu depolaması düzeldikten sonra aynı form işlemini tekrar deneyin.",
+    "retrySameOperationAfterOtherServer": "Diğer sunucu işlemi bittikten sonra aynı işlemi tekrar deneyin.",
+    "retrySameOperationAfterServerStorage": "Sunucu depolaması düzeldikten sonra aynı işlemi tekrar deneyin.",
+    "returnSignInWithExistingAccount": "Mevcut hesapla oturum açmaya geri dönün.",
     "reviewAndCorrectEnteredServerSettings": "Girilen sunucu ayarlarını gözden geçirip düzeltin.",
     "reviewEnteredValuesAndCorrectHighlighted": "Girilen değerleri gözden geçirin ve vurgulanan bilgileri düzeltin.",
     "safeRetryAfterEmailDeliveryRestored": "E-posta teslimatı yeniden sağlandıktan sonra yeniden denemek güvenlidir.",
@@ -842,34 +847,34 @@
     "safeRetrySameFileOperationAfter3": "Geçici kilit kalktıktan sonra aynı dosya işlemini yeniden denemek güvenlidir.",
     "safeRetrySameFormOperationAfter": "Depolama düzeldikten sonra aynı form işlemini yeniden denemek güvenlidir.",
     "safeRetrySameFormOperationAfter2": "Geçici kilit kalktıktan sonra aynı form işlemini güvenle yeniden deneyebilirsiniz.",
-    "safeRetrySameOperationAfterStorage": "Depolama kurtarıldıktan sonra aynı işlemi güvenle yeniden deneyebilirsiniz.",
+    "safeRetrySameOperationAfterStorage": "Depolama düzeldikten sonra aynı işlemi güvenle yeniden deneyebilirsiniz.",
     "safeRetrySameOperationAfterTemporary": "Geçici kilit kalktıktan sonra aynı işlemi güvenle yeniden deneyebilirsiniz.",
-    "safeRetrySameSettingsAfterSecret": "Gizli depolama kurtarıldıktan sonra aynı ayarları güvenle yeniden deneyebilirsiniz.",
+    "safeRetrySameSettingsAfterSecret": "Gizli değerlerin depolaması düzeldikten sonra aynı ayarları güvenle yeniden deneyebilirsiniz.",
     "safeRetrySameSettingsSaveAfter": "Geçersiz değerleri düzelttikten sonra aynı ayarları güvenle yeniden kaydedebilirsiniz.",
     "safeRetryWithSameJobIdentifier": "Aynı işi güvenle yeniden deneyebilirsiniz.",
     "safeRetryWithSameJobIdentity": "Aynı işi güvenle yeniden deneyebilirsiniz.",
-    "safeSignInInsteadCreatingAnother": "Yeni bir hesap oluşturmak yerine giriş yapmanız güvenlidir.",
-    "safeStartNewProviderSignIn": "Daha sonra yeni bir sağlayıcı girişi başlatmanız güvenlidir.",
+    "safeSignInInsteadCreatingAnother": "Yeni bir hesap oluşturmak yerine oturum açmanız güvenlidir.",
+    "safeStartNewProviderSignIn": "Daha sonra sağlayıcıyla yeniden oturum açmayı denemeniz güvenlidir.",
     "safeTryAgainAfterCorrectingDetails": "Ayrıntıları düzelttikten sonra güvenle yeniden deneyebilirsiniz.",
     "safeTryAgainAfterCorrectingInput": "Girdiyi düzelttikten sonra güvenle yeniden deneyebilirsiniz.",
     "safeTryAgainAfterWait": "Bekledikten sonra güvenle yeniden deneyebilirsiniz.",
-    "serverTakesNoChangesNow": "Bu sunucu yedek konumuna ulaşamıyor, bu nedenle şu anda değişiklik kabul etmiyor.",
+    "serverTakesNoChangesNow": "Bu sunucu yedekleme konumuna ulaşamıyor, bu nedenle şu anda değişiklik kabul etmiyor.",
     "serverDataMovedElsewhere": "Bu sunucunun verileri başka bir sunucuya taşındı.",
     "doItOnNewServer": "Bunu yeni sunucuda yapın.",
     "serverDataMovedNoRetry": "Burada yeniden denerseniz kaydedilmez.",
-    "serverIsStandby": "Bu sunucu bir yedek sunucudur: birincil sunucuyu izler ve kendine ait değişiklikleri kabul etmez.",
-    "doItOnPrimary": "Bunu birincil sunucuda yapın.",
-    "sameRequestIdentityCanRetriedSafely": "Aynı istek kısa bir bekleyişten sonra güvenle yeniden denenebilir.",
-    "saveSameDlpPolicyAgainAfter": "Sunucu depolaması kurtarıldıktan sonra aynı DLP ilkesini yeniden kaydedin.",
+    "serverIsStandby": "Bu sunucu bir bekleme sunucusudur: ana sunucuyu izler ve kendine ait değişiklikleri kabul etmez.",
+    "doItOnPrimary": "Bunu ana sunucuda yapın.",
+    "sameRequestIdentityCanRetriedSafely": "Aynı istek kısa bir süre sonra güvenle yeniden denenebilir.",
+    "saveSameDlpPolicyAgainAfter": "Sunucu depolaması düzeldikten sonra aynı DLP ilkesini yeniden kaydedin.",
     "saveSameDlpPolicyAgainAfter2": "Diğer sunucu işlemi tamamlandıktan sonra aynı DLP ilkesini yeniden kaydedin.",
     "serverAccountStorageTemporarilyUnavailable": "Sunucunun hesap depolama alanı geçici olarak kullanılamıyor.",
     "serverCannotCurrentlyConfirmResourceState": "Sunucu şu anda kaynak durumunu doğrulayamıyor.",
-    "serverCouldNotCompleteAdministratorSettings": "Sunucu yönetici ayarlarını kaydetme işlemini tamamlayamadı.",
-    "serverCouldNotCompleteAdministratorSetup": "Sunucu yönetici kurulum isteğini tamamlayamadı.",
+    "serverCouldNotCompleteAdministratorSettings": "Sunucu, yönetici ayarlarını kaydetme işlemini tamamlayamadı.",
+    "serverCouldNotCompleteAdministratorSetup": "Sunucu, yönetici kurulumu isteğini tamamlayamadı.",
     "serverCouldNotCompleteBackupLifecycle": "Sunucu yedeklemeyi tamamlayamadı.",
     "serverCouldNotLoadBackupState": "Sunucu o yedek durumunu yükleyemedi.",
-    "serverCouldNotProtectAdministratorSecret": "Sunucu yönetici gizli değerlerini koruyamadı.",
-    "serverCouldNotReadAdministratorState": "Sunucu yönetici durumunu okuyamadı.",
+    "serverCouldNotProtectAdministratorSecret": "Sunucu, yöneticinin gizli değerlerini koruyamadı.",
+    "serverCouldNotReadAdministratorState": "Sunucu, yönetici durumunu okuyamadı.",
     "serverCouldNotReadOneExact": "Sunucu tutarlı bir rapor anlık görüntüsünü okuyamadı.",
     "serverDetectedAndIsolatedIncompleteContent": "Sunucu tamamlanmamış bir içerik kaydı buldu ve onu kenara ayırdı.",
     "serverFileStorageTemporarilyUnavailable": "Sunucu dosya depolaması geçici olarak kullanılamıyor.",
@@ -879,11 +884,11 @@
     "serverStorageTemporarilyUnavailable": "Sunucu depolaması geçici olarak kullanılamıyor.",
     "serverStorageTemporarilyUnavailableSoArchive": "Sunucu depolaması geçici olarak kullanılamadığı için arşiv oluşturulamadı.",
     "serverStorageTemporarilyUnavailableSoDlp": "Sunucu depolaması geçici olarak kullanılamadığı için DLP ilkesi kaydedilemedi.",
-    "signInAttemptIdentifierAlreadyBelongs": "Bu giriş denemesi zaten farklı bilgilerle kullanıldı.",
-    "signInOrAccountActionLink": "Giriş veya hesap işlemi bağlantısı artık geçerli değil.",
-    "signInWithAuthorizedAccountOr": "Yetkili bir hesapla giriş yapın veya bir yöneticiden erişim isteyin.",
-    "signInWithExistingAdministratorAccount": "Mevcut yönetici hesabıyla giriş yapın.",
-    "signInWithServerAdministratorAccount": "Sunucu yöneticisi hesabıyla giriş yapın veya başka bir yöneticiden erişim isteyin.",
+    "signInAttemptIdentifierAlreadyBelongs": "Bu oturum açma denemesi zaten farklı bilgilerle kullanıldı.",
+    "signInOrAccountActionLink": "Oturum açma veya hesap işlemi bağlantısı artık geçerli değil.",
+    "signInWithAuthorizedAccountOr": "Yetkili bir hesapla oturum açın veya bir yöneticiden erişim isteyin.",
+    "signInWithExistingAdministratorAccount": "Mevcut yönetici hesabıyla oturum açın.",
+    "signInWithServerAdministratorAccount": "Sunucu yöneticisi hesabıyla oturum açın veya başka bir yöneticiden erişim isteyin.",
     "startAccountActionAgainGetNew": "Yeni bir bağlantı almak için hesap işlemini yeniden başlatın.",
     "startReplacementExportFromLatestWorkspace": "En güncel çalışma alanından yeni bir dışa aktarma başlatın.",
     "storedBackupDidNotMatchVerified": "Depolanan yedek, doğrulanan dosyayla eşleşmedi.",
@@ -891,24 +896,24 @@
     "tooManyRequestsLimited": "Çok fazla istek yapıldığından bu işlem sınırlandırıldı.",
     "tooManyRequestsMadeSoOperation": "Çok fazla istek yapıldığı için bu işlem geçici olarak sınırlandırıldı.",
     "tooManyWrongProofs": "Kimliğinizi doğrulama çok fazla kez başarısız oldu, bu yüzden bir süreliğine duraklatıldı.",
-    "tryAgainAfterServerStorageRecovers": "Sunucu depolaması düzeldikten sonra yeniden deneyin.",
+    "tryAgainAfterServerStorageRecovers": "Sunucu depolaması düzeldikten sonra tekrar deneyin.",
     "tryAgainInHours_one": "Yaklaşık bir saat sonra tekrar deneyin.",
     "tryAgainInHours_other": "Yaklaşık {{count}} saat sonra tekrar deneyin.",
     "tryAgainInMinutes_one": "Yaklaşık bir dakika sonra tekrar deneyin.",
     "tryAgainInMinutes_other": "Yaklaşık {{count}} dakika sonra tekrar deneyin.",
     "tryAgainInSeconds_one": "Yaklaşık {{count}} saniye sonra tekrar deneyin.",
     "tryAgainInSeconds_other": "Yaklaşık {{count}} saniye sonra tekrar deneyin.",
-    "useAnotherSignInMethodOr": "Başka bir giriş yöntemi kullanın veya bu sağlayıcıyı daha sonra deneyin.",
-    "useResumableArchiveUploadSoProgress": "İlerlemenin kaydedilen durumdan devam edebilmesi için sürdürülebilir arşiv yüklemesi kullanın.",
-    "useResumableUploadSoProgressCan": "İlerlemenin kaydedilen durumdan devam edebilmesi için sürdürülebilir yükleme kullanın.",
-    "waitForCompletionThenRetryDownload": "Tamamlanmasını bekleyin, ardından indirmeyi yeniden deneyin.",
-    "waitForOtherServerOperationFinish": "Diğer sunucu işleminin bitmesini bekleyin, ardından yeniden deneyin.",
-    "waitForStorageReconciliationAdvanceThen": "Depolamanın eşitlenmesi için biraz bekleyin, ardından aynı işlemi yeniden deneyin.",
+    "useAnotherSignInMethodOr": "Başka bir oturum açma yöntemi kullanın veya bu sağlayıcıyı daha sonra deneyin.",
+    "useResumableArchiveUploadSoProgress": "İlerlemenin kaydedilen durumdan devam edebilmesi için devam ettirilebilir arşiv yüklemesi kullanın.",
+    "useResumableUploadSoProgressCan": "İlerlemenin kaydedilen durumdan devam edebilmesi için devam ettirilebilir yükleme kullanın.",
+    "waitForCompletionThenRetryDownload": "Tamamlanmasını bekleyin, ardından indirmeyi tekrar deneyin.",
+    "waitForOtherServerOperationFinish": "Diğer sunucu işleminin bitmesini bekleyin, ardından tekrar deneyin.",
+    "waitForStorageReconciliationAdvanceThen": "Depolamanın eşitlenmesi için biraz bekleyin, ardından aynı işlemi tekrar deneyin.",
     "waitMomentBeforeTryingAgain": "Yeniden denemeden önce biraz bekleyin.",
-    "workspaceChangedWhileExportRunning": "Dışa aktarma çalışırken çalışma alanı değişti.",
-    "youNotSignedInAndNo": "Oturum açmamıştınız ve hesap verilerinde hiçbir değişiklik yapılmadı.",
+    "workspaceChangedWhileExportRunning": "Dışa aktarma sürerken çalışma alanı değişti.",
+    "youNotSignedInAndNo": "Oturum açılmadı ve hesap verileri değiştirilmedi.",
     "pageIsLocked": "Sayfa kilitli olduğu için değişiklik yapılamıyor.",
-    "unlockPageThenTryAgain": "Sayfa menüsünden sayfanın kilidini kendiniz için veya herkes için açın, ardından yeniden deneyin.",
+    "unlockPageThenTryAgain": "Sayfa menüsünden sayfanın kilidini kendiniz için veya herkes için açın, ardından tekrar deneyin.",
     "safeToRetryAfterUnlocking": "Sayfanın kilidini açtıktan sonra yeniden denemeniz güvenlidir.",
     "databaseIsLocked": "Veritabanı kilitli olduğundan özellikleri ve görünümleri değiştirilemez.",
     "unlockDatabaseThenTryAgain": "Veritabanının “Kilitli” düğmesinden kilidi kendiniz veya herkes için açın, ardından tekrar deneyin.",
@@ -918,26 +923,26 @@
     "askFullAccessHolderToMoveIt": "Tam erişimi olan birinden taşımasını isteyin veya düzenleyebildiğiniz bir yer seçin.",
     "rowMoveRefusedUntilAccess": "Bu erişime sahip olana kadar taşıma yeniden reddedilir.",
     "otherWorkspaceCantMoveOrLink": "Öğeler çalışma alanları arasında taşınamaz veya bağlanamaz.",
-    "makeItAnewInThatWorkspace": "O çalışma alanında yeni bir öğe oluşturup içeriğini kopyalayın. Bir sayfanın tamamı, Taşı menüsünde çalışma alanını seçilerek oraya taşınabilir veya kopyalanabilir.",
+    "makeItAnewInThatWorkspace": "O çalışma alanında yeni bir öğe oluşturup içeriğini kopyalayın. Bir sayfanın tamamı, “Şuraya taşı” ile çalışma alanı seçilerek oraya taşınabilir veya kopyalanabilir.",
     "otherWorkspaceRefusedAgain": "Yeniden denemek aynı nedenle reddedilir.",
     "destinationReadOnly": "Gideceği sayfa yalnızca görüntülemenize veya yorum yapmanıza izin verdiği için düzenlenemez.",
     "chooseEditablePlaceOrAskEdit": "Düzenleyebileceğiniz bir yer seçin veya o sayfa için düzenleme erişimi isteyin.",
     "destinationReadOnlyRefusedAgain": "O sayfayı düzenleyebilene kadar yeniden denemeye izin verilmez.",
     "signInEndedForThisBrowser": "Bu tarayıcının oturumu sona erdi veya kapatıldı.",
     "signInEndedForThisApp": "Bu uygulamanın oturumu sona erdi veya kapatıldı.",
-    "signInAgainToContinue": "Devam etmek için yeniden giriş yapın.",
-    "retryAfterSigningInAgain": "Yeniden giriş yaptıktan sonra tekrar deneyin.",
+    "signInAgainToContinue": "Devam etmek için yeniden oturum açın.",
+    "retryAfterSigningInAgain": "Yeniden oturum açtıktan sonra tekrar deneyin.",
     "serverRestoredSinceDeviceCopies": "Bu sunucunun verileri değişti; bu cihazdaki kopyalar değişiklikten öncesine ait.",
     "changeKeptOnThisDeviceOnly": "Değişiklik sunucuya kaydedilmedi; yalnızca bu cihazda.",
-    "takeServerContentAnew": "Sunucunun güncel içeriğini almak için \"Sunucudan yeniden yükle\"yi seçin.",
+    "takeServerContentAnew": "Sunucunun güncel içeriğini almak için “Sunucudan yeniden yükle”yi seçin.",
     "retryAfterTakingContentAnew": "Sunucudan yeniden yükledikten sonra tekrar deneyin.",
     "propertyUsedByViewOrDependency": "Bu özellik şu anda değiştirilemez: ya başlık özelliğidir ya da Silinen özellikler içindedir.",
     "changeWhatUsesPropertyFirst": "Özelliği şu anki hâliyle görmek için sayfayı yeniden yükleyin.",
-    "retryAfterChangingWhatUsesProperty": "Değiştirmek için önce silinmiş bir özelliği geri yükleyin.",
+    "retryAfterChangingWhatUsesProperty": "Silinmiş bir özelliği değiştirmek için önce onu geri yükleyin.",
     "workspaceAlreadyHasContentForArchive": "Bu çalışma alanında zaten içerik olduğundan bir Leafen arşivi buraya aktarılamaz.",
     "makeNewWorkspaceToImportArchive": "Yeni bir çalışma alanı oluşturun ve bu arşivi oraya içe aktarın.",
     "retryInNewWorkspace": "Yeni bir çalışma alanında yeniden içe aktarabilirsiniz.",
-    "workspaceMoveLargerThanServerTakes": "Yeni sunucu taşımanın son adımını, kaldırabileceğinden daha büyük diye reddetti: çalışma alanında eşleştirilecek kişi sayısı bir taşımanın kaldırabileceğinden fazla.",
+    "workspaceMoveLargerThanServerTakes": "Yeni sunucu, kabul edebileceğinden büyük olduğu için taşımanın son adımını reddetti: çalışma alanında eşleştirilecek kişi sayısı bir taşımanın kaldırabileceğinden fazla.",
     "askNewServerAboutMoveSize": "Çalışma alanı burada olduğu gibi kalır. Yeni sunucuyu yöneten kişiye, orada bir isteğin ne kadar veri alabileceğini sorun.",
     "sameMoveStopsAgain": "Aynı çalışma alanını yeniden taşımak yine aynı adımda durur.",
     "importFileDoesNotFitFormat": "Dosya Leafen'in okuduğu biçime uymadığından hiçbir şey içe aktarılmadı.",
@@ -945,22 +950,25 @@
     "sameFileRefusedAgain": "Aynı dosyayı yeniden içe aktarmak işe yaramaz.",
     "pageBusyWithAnotherChange": "Bu sayfada başka bir değişiklik sürüyor, bu yüzden bir süre düzenlenemez.",
     "tryAgainOnceThatChangeIsDone": "Bu değişiklik tamamlandığında tekrar deneyin.",
-    "importPageInTrash": "İçine aktarılacağı sayfa Çöp Kutusu'nda olduğundan hiçbir şey içe aktarılmadı.",
-    "restorePageThenImportAgain": "Sayfayı Çöp Kutusu'ndan geri yükleyip yeniden içe aktarın.",
+    "importPageInTrash": "İçine aktarılacağı sayfa çöp kutusunda olduğundan hiçbir şey içe aktarılmadı.",
+    "restorePageThenImportAgain": "Sayfayı çöp kutusundan geri yükleyip yeniden içe aktarın.",
     "importPageDeletedForGood": "İçine aktarılacağı sayfa kalıcı olarak silindiğinden hiçbir şey içe aktarılmadı.",
-    "ownerBringsDeletedPageBack": "30 gün içinde çalışma alanı sahibi bunu Güvenlik → Veri saklama bölümünden geri yükleyebilir; ardından Çöp Kutusu'ndan geri yükleyip yeniden içe aktarın.",
+    "ownerBringsDeletedPageBack": "30 gün içinde çalışma alanı sahibi bunu Güvenlik → Veri saklama bölümünden geri yükleyebilir; ardından çöp kutusundan geri yükleyip yeniden içe aktarın.",
     "importAgainOnceRestored": "Sayfa geri yüklenene kadar yeniden denemek onu içe aktarmaz.",
-    "pageInTrashCantChange": "Çöp Kutusu'ndaki bir sayfa geri yüklenene kadar değiştirilemez.",
-    "restorePageThenTryAgain": "Sayfayı Çöp Kutusu'ndan geri yükleyip yeniden deneyin.",
+    "pageInTrashCantChange": "Çöp kutusundaki bir sayfa geri yüklenene kadar değiştirilemez.",
+    "restorePageThenTryAgain": "Sayfayı çöp kutusundan geri yükleyip tekrar deneyin.",
     "tryAgainOnceRestored": "Sayfa geri yüklenene kadar yeniden denemek işe yaramaz.",
-    "databaseItemInTrashCantChange": "Çöp Kutusu’ndaki bir veritabanı öğesi geri yüklenene kadar değiştirilemez.",
-    "restoreDatabaseItemThenTryAgain": "Öğeyi Çöp Kutusu’ndan geri yükleyin, ardından yeniden deneyin.",
+    "databaseItemInTrashCantChange": "Çöp kutusundaki bir veritabanı öğesi geri yüklenene kadar değiştirilemez.",
+    "restoreDatabaseItemThenTryAgain": "Öğeyi çöp kutusundan geri yükleyin, ardından tekrar deneyin.",
     "lockChangedSince": "Bu sırada sayfa başka bir yerde kilitlendi veya kilidi açıldı, bu yüzden burada yapılan kilit değişikliği uygulanmadı.",
     "archiveChangedSince": "Bu sırada sayfa başka bir yerde arşivlendi veya arşivden çıkarıldı, bu yüzden burada yapılan değişiklik uygulanmadı.",
     "placeChangedSince": "Bu sırada sayfa başka bir yere taşındı, bu yüzden burada yapılan taşıma uygulanmadı.",
-    "trashChangedSince": "Bu sırada sayfa başka bir yerde Çöp Kutusu'na taşındı veya geri yüklendi, bu yüzden burada yapılan değişiklik uygulanmadı.",
+    "trashChangedSince": "Bu sırada sayfa başka bir yerde çöp kutusuna taşındı veya geri yüklendi, bu yüzden burada yapılan değişiklik uygulanmadı.",
     "viewChangedSince": "Bu görünüm bu sırada başka bir yerde silindi veya aynı ayar değiştirildi, bu yüzden burada yapılan değişiklik uygulanmadı.",
     "databaseItemGoneSince": "Bu veritabanı öğesi bu sırada başka bir yerde kalıcı olarak silindi veya erişiminize kapatıldı, bu yüzden burada yapılan değişiklik uygulanmadı.",
+    "blockKindKept": "Senkronize kopyaların gösterdiği veya içinde dosya ya da veritabanı olan bir blok, başka bir blok türüne dönüştürülseydi bu içeriği kaybederdi; bu yüzden olduğu gibi bırakıldı.",
+    "addBlockBelowInstead": "Orada metin gerekiyorsa altına yeni bir blok ekleyin.",
+    "sameTurnIsRefusedAgain": "Aynı blokla yeniden denemek sonucu değiştirmez.",
     "changeAgainAsItStands": "Şu anki durumuna bakın ve hâlâ istiyorsanız yeniden değiştirin.",
     "tryAgainAsItStands": "Şu anki durumuna göre yeniden değiştirmeniz güvenlidir.",
     "tryAgainOnceDatabaseItemRestored": "Öğe geri yüklenene kadar yeniden denemek işe yaramaz.",
@@ -972,7 +980,7 @@
     "optionsInUseLeftOut": "Bu değişiklik, sayfaların kullandığı seçenekleri dışarıda bırakıyor.",
     "keepOptionsOrDeleteOneByOne": "Bu seçenekleri koruyun veya her seçeneğin menüsünden tek tek silin.",
     "optionsRefusedUntilKeptOrDeleted": "Olduğu gibi yeniden denemek aynı nedenle reddedilir.",
-    "providerEmailUnverified": "Giriş sağlayıcısı bu e-posta adresinin doğrulanmış olduğunu belirtmiyor.",
+    "providerEmailUnverified": "Oturum açma sağlayıcısı bu e-posta adresinin doğrulanmış olduğunu belirtmiyor.",
     "providerEmailUnverifiedNext": "Yöneticinizden sağlayıcının bu adresi doğrulanmış olarak göndermesini ya da sizi şirket dizini aracılığıyla eklemesini isteyin."
   }
 }

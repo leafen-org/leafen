@@ -1,6 +1,6 @@
 {
   "tabs": "Karty",
-  "home": "Start",
+  "home": "Strona główna",
   "newTab": "Nowa karta",
   "allTabs": "Wszystkie karty",
   "find": "Znajdź kartę",
@@ -8,10 +8,10 @@
   "pin": "Przypnij",
   "unpin": "Odepnij",
   "duplicate": "Duplikuj",
-  "openOnWeb": "Otwórz w internecie",
+  "openOnWeb": "Otwórz w wersji internetowej",
   "close": "Zamknij",
   "closeOthers": "Zamknij pozostałe karty",
-  "reopen": "Ponownie otwórz kartę",
+  "reopen": "Otwórz ponownie zamkniętą kartę",
   "closeName": "Zamknij {{name}}",
   "menuOf": "Menu karty {{name}}",
   "pinnedName": "{{name}}, przypięta",
@@ -20,13 +20,13 @@
   "unread_few": "{{count}} nieprzeczytane",
   "unread_many": "{{count}} nieprzeczytanych",
   "unread_other": "{{count}} nieprzeczytanego",
-  "offline": "Offline · To, co napisałeś, jest na tym komputerze.",
+  "offline": "Offline · Napisana treść jest na tym komputerze",
   "failed": "Nie można połączyć się z serwerem",
   "again": "Spróbuj ponownie",
   "asks": {
     "keep": "Zostaw otwartą",
     "call": {
-      "title": "Trwa rozmowa",
+      "title": "Trwa połączenie",
       "detail": "Zamknięcie karty zakończy rozmowę.",
       "close": "Zakończ i zamknij"
     },

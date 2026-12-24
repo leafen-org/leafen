@@ -33,7 +33,9 @@ func (r *durableJobRunner) applyAdministratorBackupChunk(ctx context.Context, jo
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, context.Canceled) && ctx.Err() != nil {
+	// Called off with the server, or the database busy: its turn is tried
+	// again as any job's is (jobs_settle.go).
+	if errors.Is(err, context.Canceled) && ctx.Err() != nil || isSQLiteBusyError(err) {
 		return err
 	}
 	return r.failAdministratorBackupJob(job, errorCodeAdministratorBackupCreateFailed, err)

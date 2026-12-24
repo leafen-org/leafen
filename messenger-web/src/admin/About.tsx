@@ -1,5 +1,5 @@
 // What the workspace is called, its picture, what it says of itself, and its
-// address (Slack's workspace URL, /messenger/<domain>).
+// address (/messenger/<domain>).
 import { useEffect, useState } from "react";
 
 import { callMethod } from "./adminCalls";

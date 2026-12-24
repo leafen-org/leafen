@@ -12,7 +12,8 @@ const send = (method: string, body?: unknown, signal?: AbortSignal): RequestInit
 
 /** An SSO connection's OpenID Connect login (organization/enterprise_oidc.go). */
 export const connectionOIDCApi = {
-  save: (session: Session, connectionId: string, input: OIDCConfigurationInput, signal?: AbortSignal) =>
+  // What a save leaves out stays as the login has it (organization/enterprise_oidc_config.go).
+  save: (session: Session, connectionId: string, input: Partial<OIDCConfigurationInput>, signal?: AbortSignal) =>
     request<OIDCProvider>(path(connectionId), send("PUT", input, signal), session),
   setReturnAdded: (session: Session, connectionId: string, added: boolean, signal?: AbortSignal) =>
     request<SSOManagementSnapshot>(`${path(connectionId)}/return`, send("POST", { added }, signal), session),

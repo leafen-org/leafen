@@ -2,7 +2,7 @@
   "title": "ブロックの移動先",
   "search": {
     "label": "移動先を検索",
-    "placeholder": "ページの移動先…"
+    "placeholder": "移動先を検索…"
   },
   "dialog": {
     "closeLabel": "移動ダイアログを閉じる"
@@ -15,7 +15,7 @@
     "cannotEdit": "このページは編集できません"
   },
   "toast": {
-    "locked": "ページはロックされています",
+    "locked": "ページはロック中です",
     "moveFailed": "ブロックを移動できませんでした"
   }
 }

@@ -14,39 +14,39 @@
     "recentlyViewed": "最近見た項目",
     "pages": "ページ",
     "favorites": "お気に入り",
-    "results": "検索結果"
+    "results": "結果"
   },
-  "searchingDetail": "検索中...",
-  "searchingPageContent": "ページコンテンツを検索中...",
+  "searchingDetail": "検索中…",
+  "searchingPageContent": "ページコンテンツを検索中…",
   "indexBacklog": "最近の変更の一部はまだインデックス作成中で、表示されない場合があります。",
-  "noPagesFound": "該当するページが見つかりません",
+  "noPagesFound": "ページが見つかりません",
   "contentState": {
     "label": "コンテンツ",
-    "active": "すべてのページ（アーカイブを除く）",
-    "archived": "アーカイブされたページのみ",
-    "all": "すべてのページ（アーカイブを含む）",
-    "verified": "検証済みページのみ"
+    "active": "アーカイブを除く全ページ",
+    "archived": "アーカイブ済みページのみ",
+    "all": "アーカイブを含む全ページ",
+    "verified": "確認済みページのみ"
   },
   "filters": {
     "label": "検索フィルター",
-    "titleOnly": "タイトルのみ検索",
+    "titleOnly": "タイトルのみ",
     "createdBy": "作成者",
     "teamspace": "チームスペース",
-    "in": "ページ内",
+    "in": "場所",
     "date": "日付",
     "sort": "並べ替え",
     "count": "{{label}} · {{count}}",
     "me": "自分",
-    "searchPeople": "ユーザーを検索する",
-    "searchPages": "ページを検索する",
+    "searchPeople": "ユーザーを検索",
+    "searchPages": "ページを検索",
     "show": "フィルターを表示",
     "hide": "フィルターを非表示",
     "add": "フィルター",
-    "inEmpty": "ページ内",
+    "inEmpty": "場所",
     "searchTeamspaces": "チームスペースを検索",
     "remove": "削除",
     "clearChosen": "クリア",
-    "noPages": "結果なし",
+    "noPages": "該当なし",
     "unchoose": "{{name}}を削除",
     "sheet": "フィルター",
     "sortBy": "並べ替え"
@@ -57,24 +57,24 @@
     "month": "過去30日間",
     "reset": "リセット",
     "fields": {
-      "created": "作成日",
-      "edited": "最終更新日"
+      "created": "作成日時",
+      "edited": "最終更新"
     }
   },
   "sort": {
-    "best": "一致度の高い順",
-    "edited_desc": "最終更新日： 新しい順",
-    "edited_asc": "最終更新日： 古い順",
-    "created_desc": "作成日： 新しい順",
-    "created_asc": "作成日： 古い順"
+    "best": "一致度順",
+    "edited_desc": "最終編集：新しい順",
+    "edited_asc": "最終編集：古い順",
+    "created_desc": "作成日：新しい順",
+    "created_asc": "作成日：古い順"
   },
   "databaseBadge": "データベース",
   "templateBadge": "テンプレート",
   "currentPage": "現在のページ",
   "resultsHead": "検索結果",
-  "resultsCount": "検索結果（{{count}}件）",
+  "resultsCount": "検索結果（{{count}}）",
   "resultsCountMore": "検索結果（{{count}}件以上）",
-  "editedAt": "編集日時：{{time}}",
+  "editedAt": "{{time}}に編集",
   "editedTime": {
     "now": "たった今",
     "minutes": "{{minutes}}分前",
@@ -98,11 +98,11 @@
   },
   "settings": {
     "label": "検索設定",
-    "keepFilters": "セッション間でフィルターを保持"
+    "keepFilters": "セッションをまたいでフィルターを保持"
   },
   "noResults": {
-    "title": "結果がありません",
-    "inTrash": "削除されたページに探しているものがあるかもしれません。",
+    "title": "該当なし",
+    "inTrash": "削除されたページに探しているものがあるかもしれません",
     "searchTrash": "削除されたページを検索"
   },
   "visits": {
@@ -110,11 +110,11 @@
     "yesterday": "昨日",
     "week": "過去7日間",
     "month": "過去30日間",
-    "older": "古い"
+    "older": "それ以前"
   },
   "preview": {
-    "equation": "式",
-    "inlineEquation": "式",
+    "equation": "数式",
+    "inlineEquation": "数式",
     "pdf": "PDF",
     "file": "ファイル",
     "audio": "オーディオ",

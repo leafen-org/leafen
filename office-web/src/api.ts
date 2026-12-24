@@ -1,7 +1,10 @@
 // The drive's API as the office's screens call it: the files of a kind, a
 // new file from the editors' blank one, renaming and moving to the trash.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { shownFileName } from "@leafen/shared-web/fileNames";
+import { makeNew } from "@leafen/shared-web/offlineMade";
+import { madeWith } from "@leafen/shared-web/workbookLocale";
 import { driveSettings, settingsChanged, STARTING } from "./driveSettings";
 import { t } from "./i18n";
 import type { About } from "./aboutWire.generated";
@@ -181,15 +184,24 @@ export async function folderForNew(): Promise<string> {
   return new URLSearchParams(window.location.search).get("folder") ?? rootFolder();
 }
 
-/** Makes a new file of what is at `address` — the editors' blank one, or a template —, named name, in the folder new files go to. */
+/**
+ * Makes a new file of what is at `address` — the editors' blank one, or a template —, named name, in the folder new files
+ * go to; on this device where the drive can't be reached and offline is on (shared-web offlineMade.ts).
+ */
 export async function newFrom(address: string, ext: string, mimeType: string, name: string): Promise<OfficeFile> {
-  // Asked of the server each time: a new version of the editors brings new blank files at the same address.
-  const blank = await fetchSignedIn(address, { cache: "no-cache" });
-  if (!blank.ok) throw new Error(`the blank file couldn't be read (${blank.status})`);
-  const body = new FormData();
-  body.append("metadata", new Blob([JSON.stringify({ name: `${name}.${ext}`, mimeType, parents: [await folderForNew()] } satisfies FileChange)], { type: "application/json" }));
-  body.append("file", new Blob([await blank.arrayBuffer()], { type: mimeType }));
-  return answer<OfficeFile>(await fetchSignedIn("/drive/upload/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,version", { method: "POST", body }));
+  const person = loadSession()?.user.id ?? "";
+  const blank = address === blankFile(ext);
+  // The blank one is asked of the server each time: a new version of the editors brings another at the same address. A template never changes at its own.
+  const made = await fetchSignedIn(address, blank ? { cache: "no-cache" } : {});
+  if (!made.ok) throw new Error(`the blank file couldn't be read (${made.status})`);
+  const parent = await folderForNew();
+  const file = new File([await made.arrayBuffer()], `${name}.${ext}`, { type: mimeType });
+  return makeNew<OfficeFile>({ person, file, parent, blank, away: made.headers.has("X-Leafen-Kept") }, async (id) => {
+    const body = new FormData();
+    body.append("metadata", new Blob([JSON.stringify({ id, name: file.name, mimeType, parents: [parent], appProperties: madeWith(mimeType) } satisfies FileChange)], { type: "application/json" }));
+    body.append("file", file);
+    return answer<OfficeFile>(await fetchSignedIn("/drive/upload/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,version", { method: "POST", body }));
+  });
 }
 
 /**
@@ -217,16 +229,18 @@ export async function offerHangul(offered: boolean): Promise<void> {
 }
 
 /**
- * Uploads a file into a folder (My Drive when none) by Google's resumable
- * upload, in pieces of 8 MiB, as the drive's screens upload: one request
- * holds no more than the server takes in one.
+ * Uploads a file into a folder (My Drive when none) by the Drive API's resumable upload, in pieces
+ * of 8 MiB, as the drive's screens upload: one request holds no more than the server takes in one.
+ * A copy of another file is given what the drive keeps beside that one (keptBeside.ts), and one made on this
+ * device the ID it is to have (shared-web offlineMade.ts).
  */
-export async function uploadFile(file: File, parent?: string): Promise<OfficeFile> {
+export async function uploadFile(file: File, parent?: string, appProperties: Record<string, string> = {}, id?: string): Promise<OfficeFile> {
   const folder = parent ?? (await rootFolder());
+  const beside = { ...(id ? { id } : {}), ...(Object.keys(appProperties).length ? { appProperties } : {}) };
   const start = await fetchSignedIn("/drive/upload/v3/files?uploadType=resumable", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Upload-Content-Type": file.type || "application/octet-stream", "X-Upload-Content-Length": String(file.size) },
-    body: JSON.stringify({ name: file.name, parents: [folder] } satisfies FileChange),
+    body: JSON.stringify({ name: file.name, parents: [folder], ...beside } satisfies FileChange),
   });
   if (!start.ok) await answer(start);
   const given = start.headers.get("Location");

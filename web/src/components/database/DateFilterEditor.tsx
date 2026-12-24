@@ -91,11 +91,7 @@ function dateFilterDayText(key: unknown) {
 export function dateFilterSummary(filter: ViewFilter, property: DbProperty): string {
   const operator = effectiveFilterOperator(property, filter.operator);
   const labels = dateFilterLabels();
-  if (operator === "relative_to_today") {
-    const value = dateFilterRelativeValue(filter);
-    const direction = databaseViewLabels().relativeDateDirections[value.direction];
-    return labels.pillRelative(direction, value.direction === "this" ? 1 : value.count, value.unit);
-  }
+  if (operator === "relative_to_today") return labels.pillRelative(dateFilterRelativeValue(filter));
   if (operator === "is_between") {
     const range = dateRangeFilterValue(filter.value);
     const start = dateFilterDayText(range.start);

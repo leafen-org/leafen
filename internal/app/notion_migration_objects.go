@@ -98,11 +98,11 @@ func (run *notionMigrationRunPlan) hasObjects() bool {
 // took page IDs has the 15 digits notionObjectOlderRowID gives, and a run
 // again finds it by them (notionObjectMadeRowID).
 func notionObjectRowID(dataSourceID, name string) string {
-	return derivedPageID("notion-object", dataSourceID, name)
+	return derivedPageID("notion-object", dataSourceID, comparedText(name))
 }
 
 func notionObjectOlderRowID(dataSourceID, name string) string {
-	digest := sha256.Sum256([]byte("leafen:notion-object\x00" + dataSourceID + "\x00" + name))
+	digest := sha256.Sum256([]byte("leafen:notion-object\x00" + dataSourceID + "\x00" + comparedText(name)))
 	return hex.EncodeToString(digest[:])[:15]
 }
 
@@ -259,14 +259,14 @@ func (linker *notionImportLinker) objectNames(propertySource string, value notio
 // that title, the one the plan's values choose, or one made for it; ""
 // when several have the title and the plan chooses none.
 func (linker *notionImportLinker) objectRow(dataSourceID, name string, chosen map[string]string) (string, error) {
-	if page, ok := chosen[name]; ok {
+	if page, ok := chosen[comparedText(name)]; ok {
 		return linker.lookup(page, "row")
 	}
 	titled, title, err := linker.objectRowsByTitle(dataSourceID)
 	if err != nil {
 		return "", err
 	}
-	switch rows := titled.rows[name]; {
+	switch rows := titled.rows[comparedText(name)]; {
 	case len(rows) == 1:
 		return rows[0], nil
 	case len(rows) > 1:
@@ -391,7 +391,7 @@ func (linker *notionImportLinker) objectValues(
 	}
 	chosen := map[string]string{}
 	for _, choice := range entry.Values {
-		chosen[strings.TrimSpace(choice.From)] = strings.TrimSpace(choice.To)
+		chosen[comparedText(strings.TrimSpace(choice.From))] = strings.TrimSpace(choice.To)
 	}
 	ids, kept := []string{}, []string{}
 	seen := map[string]struct{}{}

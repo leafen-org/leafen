@@ -3,7 +3,7 @@
   "home": "Domov",
   "newTab": "Nov zavihek",
   "allTabs": "Vsi zavihki",
-  "find": "Poišči zavihek",
+  "find": "Iskanje zavihka",
   "noneFound": "Ni ujemajočega zavihka",
   "pin": "Pripni",
   "unpin": "Odpni",
@@ -11,7 +11,7 @@
   "openOnWeb": "Odpri v spletu",
   "close": "Zapri",
   "closeOthers": "Zapri vse druge zavihke",
-  "reopen": "Odpri zaprti zavihek",
+  "reopen": "Znova odpri zaprti zavihek",
   "closeName": "Zapri {{name}}",
   "menuOf": "Meni zavihka {{name}}",
   "pinnedName": "{{name}}, pripet",
@@ -22,28 +22,28 @@
   "unread_other": "{{count}} neprebranih",
   "offline": "Brez povezave · Kar ste napisali, je na tem računalniku",
   "failed": "Povezava s strežnikom ni mogoča",
-  "again": "Poskusite znova",
+  "again": "Poskusi znova",
   "asks": {
-    "keep": "Pustite odprto",
+    "keep": "Pusti odprto",
     "call": {
       "title": "Ste v klicu",
       "detail": "Če zaprete zavihek, se klic konča.",
-      "close": "Končajte in zaprite"
+      "close": "Končaj in zapri"
     },
     "upload": {
       "title": "Nalaganje datotek še poteka",
       "detail": "Preostale datoteke ne bodo naložene.",
-      "close": "Ustavite in zaprite"
+      "close": "Ustavi in zapri"
     },
     "unsaved": {
       "title": "Nekaj tukaj ni shranjeno",
       "detail": "Če zaprete zavihek, bo izgubljeno.",
-      "close": "Zavrzite in zaprite"
+      "close": "Zavrzi in zapri"
     },
     "ending": {
       "title": "Nekaj tukaj ni shranjeno",
-      "detail": "Če izstopite iz aplikacije, bo izgubljeno.",
-      "close": "Zavrzite in izstopite"
+      "detail": "Če zaprete aplikacijo, bo izgubljeno.",
+      "close": "Zavrzi in končaj"
     }
   }
 }

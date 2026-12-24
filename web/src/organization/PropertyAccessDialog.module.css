@@ -286,7 +286,7 @@
 
 .resetButton:disabled { cursor: default; }
 
-.saveButton { background: var(--accent-blue); color: var(--accent-blue-text); }
+.saveButton { background: var(--accent-blue-ground); color: var(--accent-blue-text); }
 
 .saveButton:hover:not(:disabled) { background: var(--accent-blue-hover); }
 

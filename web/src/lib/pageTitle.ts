@@ -44,7 +44,7 @@ export function untitledPageDisplayTitle(
  * database row as its database calls its untitled rows, by its database's
  * read where the app has one (untitledRowNames.ts, its kind's word in the
  * reader's language), else as the server named it (`untitledName`), as a
- * task tracker calls its untitled rows "신규 작업" in search, the trash, a
+ * task tracker calls its untitled rows "새 작업" in search, the trash, a
  * relation's picker and chips and its path, and a task database "새 작업" —
  * else what an untitled page of its kind is called.
  */

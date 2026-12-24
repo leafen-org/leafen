@@ -1128,7 +1128,7 @@ div.pageStarterMenu {
    there adds an 8px yellow dot on the icon's corner, ringed in the page's
    colour. */
 .blockCommentPill[data-open="true"] {
-  background: var(--border-subtle);
+  background: var(--bg-subtle);
 }
 .blockMarkDraft {
   position: absolute;
@@ -1152,7 +1152,7 @@ div.pageStarterMenu {
   height: 8px;
   border: 1px solid var(--bg-app);
   border-radius: 50%;
-  background: var(--unread-mark);
+  background: var(--unread-dot);
 }
 /* A block's color: a text color is the
    block's text, its children's and its list marker's or toggle caret's
@@ -2061,8 +2061,8 @@ div.pageStarterMenu {
 /* Checked, its box takes the tick, 14 of its 16 (styles.css
    --checkbox-tick). */
 .todo > input[type="checkbox"]:checked {
-  background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
-  border-color: var(--accent-blue);
+  background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
+  border-color: var(--accent-blue-ground);
 }
 .todo > input[type="checkbox"]:focus-visible {
   outline: none;
@@ -5007,7 +5007,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   margin-top: 24px;
   border: 0;
   border-radius: 6px;
-  background: var(--accent-blue);
+  background: var(--accent-blue-ground);
   color: var(--accent-blue-text);
   font-weight: 500;
 }
@@ -5370,8 +5370,8 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   outline: none;
 }
 .simpleTableHandle:is([aria-expanded="true"], [data-chosen="true"]) {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue);
+  border-color: var(--accent-blue-ground);
+  background: var(--accent-blue-ground);
   color: #fff;
   outline: none;
 }
@@ -6368,11 +6368,11 @@ a.inlineDatabaseTitle[data-read-only-name] {
   height: 1px;
   background: var(--menu-divider);
 }
-/* A page link's new pages go unnamed: "+"'s first, "[["'s under the pages,
+/* A group's further parts go unnamed. So do a page link's new pages: "+"'s first, "[["'s under the pages,
    9 under the last of them with the line 4 under it ("[[섞인", "[[w1315
    섞인"); the "@"
    menu names them "새 페이지". */
-.mentionSection + .mentionSection[data-unnamed] {
+.slashSection + .slashSection[data-unnamed], .mentionSection + .mentionSection[data-unnamed] {
   margin-top: 5px;
   padding-top: 4px;
 }

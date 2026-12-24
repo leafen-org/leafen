@@ -3,59 +3,30 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"os"
-	"path/filepath"
 )
 
 // What restoring and pruning read of the replica's file list
 // (replica_files.go).
 
-// replicaFileNames are the contents the replica's list names, for the
-// snapshots' pruning to keep.
-func replicaFileNames(store scheduledBackupStore, root string, key *scheduledBackupKey) (map[string]bool, error) {
-	held, err := readReplicaFileList(store, root, key)
+// replicaFileNames hands over the name of each content the replica's list
+// names, for the snapshots' pruning to keep.
+func replicaFileNames(store scheduledBackupStore, root string, key *scheduledBackupKey, dataDir string, name func(string) error) error {
+	listed, err := gatherReplicaFiles(store, root, key, dataDir)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	named := map[string]bool{}
-	for _, entry := range held {
-		if entry.Blob != "" {
-			named[entry.Blob] = true
-		} else {
-			named[entry.SHA256] = true
+	defer listed.drop()
+	// What a piece that is gone named is kept with the rest: the server that
+	// writes the replica lists it again.
+	if listed.gap {
+		return errReplicaListGap
+	}
+	return listed.each(func(file scheduledBackupEntry) error {
+		if file.Blob != "" {
+			return name(file.Blob)
 		}
-	}
-	return named, nil
-}
-
-// assembleReplicaFiles writes the replica's files into a data folder being
-// put together, each checked against its SHA-256.
-func assembleReplicaFiles(store scheduledBackupStore, root string, key *scheduledBackupKey, target string, progress *backupProgress) (int, int64, error) {
-	held, err := readReplicaFileList(store, root, key)
-	if err != nil {
-		return 0, 0, err
-	}
-	dropServiceFileEntries(held)
-	var bytes, total int64
-	for _, entry := range held {
-		total += entry.Bytes
-	}
-	progress.step(backupProgressStepFiles, total, len(held))
-	for _, entry := range held {
-		content, err := key.reader(store, scheduledBackupBlobStorePath(root, key.blobName(entry.SHA256)))
-		if err != nil {
-			return 0, 0, backupContentUnopened("the replica's content for "+entry.Path, err)
-		}
-		path := filepath.Join(target, filepath.FromSlash(entry.Path))
-		err = errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), restoreScheduledBackupFile(progress.reader(content), path, entry))
-		content.Close()
-		if err != nil {
-			return 0, 0, err
-		}
-		progress.done(0, 1)
-		bytes += entry.Bytes
-	}
-	return len(held), bytes, nil
+		return name(file.SHA256)
+	})
 }
 
 // keepBackupFolderAfterRestore gives a restored database the backup folder

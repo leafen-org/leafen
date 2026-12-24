@@ -6,9 +6,13 @@ import (
 	"strings"
 )
 
-// The categories an organization begins with, as Google's do; a screen says
-// them in its own language while they keep the names they came with.
+// The categories an organization begins with; a screen says them in its own
+// language while they keep the names they came with.
 var builtInCategories = map[string]string{
+	"everyday": "Everyday documents", "plans": "Reports and plans", "agreements": "Agreements and forms",
+	"notices": "Letters and notices", "money": "Budgets and accounts", "progress": "Checklists and progress",
+	"schedules": "Schedules", "promotion": "Newsletters and promotion",
+	// Those of a drive made before these.
 	"contracts": "Contracts, onboarding and other forms", "basics": "Basics", "reports": "Reports and proposals",
 	"brochures": "Brochures and newsletters", "finance": "Finance and accounting", "trackers": "Trackers",
 	"calendars": "Calendars and schedules", "letters": "Letters",
@@ -59,7 +63,7 @@ func (api *API) createCategory(response http.ResponseWriter, request *http.Reque
 	id := NewID()
 	if _, err := api.store.DB().ExecContext(request.Context(), `INSERT INTO template_categories (id, name, position)
 		SELECT ?, ?, COALESCE(MAX(position), 0) + 1 FROM template_categories`, id, name); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	api.tellLog(request.Context(), "CREATE_TEMPLATE_CATEGORY", "CATEGORY_NAME", name)
@@ -75,7 +79,7 @@ func (api *API) renameCategory(response http.ResponseWriter, request *http.Reque
 	was := api.categoryNamed(request.Context(), id)
 	changed, err := api.store.DB().ExecContext(request.Context(), `UPDATE template_categories SET name = ? WHERE id = ?`, name, id)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if n, _ := changed.RowsAffected(); n == 0 {
@@ -95,7 +99,7 @@ func (api *API) deleteCategory(response http.ResponseWriter, request *http.Reque
 	}
 	tx, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	defer tx.Rollback()
@@ -105,15 +109,15 @@ func (api *API) deleteCategory(response http.ResponseWriter, request *http.Reque
 	}
 	was := api.categoryNamed(ctx, id)
 	if _, err := tx.ExecContext(ctx, `UPDATE templates SET category_id = ? WHERE category_id = ?`, moveTo, id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM template_categories WHERE id = ?`, id); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if was != "" {

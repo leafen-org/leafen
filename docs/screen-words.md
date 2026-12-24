@@ -37,7 +37,7 @@ change.
 | Version | 버전 | version | `/(?<![가-힣])판(?:이\|을\|은\|의\|으로\|에서\|과\|도)?(?![가-힣])/` | |
 | Download | 다운로드 | download | 내려받 | |
 | Upload | 업로드 | upload | `/(?:파일\|사진\|이미지)[을를]? 올리/` | |
-| An open thread's reply box, before it is typed in | 회신… | Reply… | | |
+| An open thread's reply box, before it is typed in | 답글 입력… | Reply… | | |
 | Install | 설치 | install | `/(?<![가-힣])깔(?:기\|고\|린\|아\|면\|려\|았)/` | |
 | Import | 가져오기 | import | 들여오 | `/\bbring(?:s\|ing)? (?:it \|them )?(?:in\|over)\b/` · `/\bbrought (?:in\|over)\b/` |
 | Paste | 붙여넣기 | paste | 붙여 넣 | |
@@ -65,6 +65,7 @@ change.
 | Snapshot | 스냅샷 | snapshot | 스냅숏 | |
 | Database view | 보기 | view | `/(?<![A-Za-z가-힣])뷰(?![가-힣])/` | |
 | Connection | 연결 | connection | 연동 | |
+| Webhook | 웹훅 | webhook | 웹후크 | |
 | Legal hold | 법적 보존 | legal hold | 법적 홀드 | |
 | Audit log | 감사 로그 | audit log | 감사 기록 · 감사로그 | |
 | Custom emoji | 사용자 지정 이모지 | custom emoji | 사용자 정의 이모지 · 커스텀 이모지 | |
@@ -82,6 +83,17 @@ change.
 | An export of many files | 묶음 | bundle | | |
 | How long ago a page or block was edited | 지금 편집 · 〈N〉분 전 편집 · 〈N〉시간 전 편집 · 1일 전 편집 · 〈날짜〉 편집 | Edited just now · Edited 5m ago · Edited 1d ago · Edited Oct 24 | 방금 편집됨 · `/전 편집[됨함]/` · `/\}\} 편집[됨함]/` | |
 | A page, row or database with no title | 새 페이지 · 새 데이터베이스 | New page · New database | | |
+| What a menu's line does, and a menu of them | 작업 | action | 기능 검색 | |
+| What an automation, a button or a workflow does as it runs | 동작 | action | | |
+| Stop for a while and go on later (a notification, an automation, a recording) | 일시 중지 | pause | | |
+| Made just now, or one more of its kind (as a stage of a deal, 신규) | 새 〈것〉 | new | `/신규 (?!연결)/` | |
+| A calendar's coming events | 다가오는 일정 | upcoming events | 예정된 이벤트 | |
+| The day a page was last edited | 〈날짜〉 편집 | Edited 〈date〉 | `/\}\}에 편집됨/` | |
+| Letters and their background in a color | 주황색 텍스트 · 주황색 배경 | orange text · orange background | `/(?:주황\|노랑\|초록\|파랑\|보라\|분홍\|빨강) 텍스트/` | |
+| Properties a view shows | 표에 표시 · 보드에 표시 | shown in table · shown in board | `/(?:표\|보드\|타임라인\|캘린더\|리스트\|갤러리\|피드)에 표시됨/` | |
+| A workspace or organization named after its first person | 〈이름〉의 워크스페이스 · 〈이름〉의 조직 | 〈name〉’s workspace · 〈name〉’s Organization | `/\}\}님의 (?:워크스페이스\|조직)/` | |
+| A table's row or column that names the others | 헤더 행 · 헤더 열 | header row · header column | 제목 행 · 제목 열 | |
+| Text and Markdown files | 텍스트와 Markdown · Markdown과 CSV | Text & Markdown · Markdown & CSV | `/(?:텍스트\|Text\|Markdown) & (?:Markdown\|CSV)/` | |
 
 A system's settings screens (Android's app list, the Mac's Login Items &
 Extensions and Location Services, the iPhone's Location Services, Windows'
@@ -92,3 +104,61 @@ there; Leafen's own screens still say 리펜. The check lets only these catalog
 lines write it:
 
 System settings paths: `propertyCell.placeLocationRefusedMacApp` · `propertyCell.placeLocationRefusedIphone` · `propertyCell.placeLocationRefusedAndroid` · `desktopBackground.openAtLoginApproval` · `desktopBackground.openAtLoginApprovalWindows` · `workspaceSettingsDialog.notificationsAppDenied`
+
+A name over a part of a menu or a list is a heading, not a button's name or a
+thing's: it says in everyday words what its lines are for ("골라 넣기" over the
+types a value is picked for), while each line keeps the words of the table.
+The check lets only these headings write such a word:
+
+Menu part names: `common.menuParts.change` · `common.menuParts.picked` · `common.menuParts.filled` · `common.menuParts.outside`
+
+## Spelled one way
+
+Korean words written both with and without a space are written one way, on the
+screens of every service (the pages', the messenger's, the drive's, the
+office's and the apps') and in what the server writes. The same check reads
+this table. Words the search takes as typed (`searchWords`) and names of
+another system's or service's screens keep theirs.
+
+| 쓰는 꼴 | 쓰지 않는 꼴 |
+|---|---|
+| 미리 보기 | 미리보기 |
+| 변경 사항 | 변경사항 |
+| 바로 가기 | 바로가기 |
+| 저장 공간 | 저장공간 |
+| 글머리 기호 | 글머리기호 |
+| 선택 사항 | 선택사항 · (선택) |
+| 세부정보 | 세부 정보 |
+| 실행 취소 | 실행취소 |
+| 다시 실행 | 다시실행 |
+| 자리 표시자 | 자리표시자 |
+| 일시 중지 | 일시중지 |
+| 상호 작용 | 상호작용 |
+| 웹 페이지 | 웹페이지 |
+| 새로고침 | 새로 고침 |
+| 환경 변수 | 환경변수 |
+| 기본 사항 | 기본사항 |
+| 통합 문서 | 통합문서 |
+| 알려 드 | 알려드 |
+| 알려 줍 | 알려줍 |
+| 알려 주 | 알려주 |
+| 그룹 해제 | 그룹해제 |
+| 붙여넣 | 붙여 넣 |
+| 완전 삭제 | 완전삭제 |
+| 전체 화면 | 전체화면 |
+| 수정 사항 | 수정사항 |
+| 검색 결과 | 검색결과 |
+| 도착 시간 | 도착시간 |
+| 입력해 주 | 입력해주 |
+| 고유 번호 | 고유번호 |
+| 포트포워딩 | 포트 포워딩 |
+| 세션 기간 | 세션기간 |
+| 저장용량 | 저장 용량 |
+| 요구 사항 | 요구사항 |
+| 잠재 고객 | 잠재고객 |
+| 대화 상자 | 대화상자 |
+| 자동 완성 | 자동완성 |
+| 찾아보 | 찾아 보 |
+| 공동 작업자 | 공동작업자 |
+| 별표 표시 | 별표표시 |
+| 더 보기 | 더보기 |

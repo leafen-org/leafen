@@ -1,83 +1,83 @@
 // The editor bound to a canvas's shared document (y-prosemirror): its words
-// are the document's, undo takes back this screen's own changes alone, and
-// what others change while it is open is marked until the reader says they
-// have seen it, as Slack's "새로운 편집".
+// are the document's, undo takes back this screen's own changes alone, where
+// each other person writing is shows as their caret, with their name over it
+// as it moves, and the blocks others put in are lit (freshBlocks.ts).
 import { Extension } from "@tiptap/core";
-import type { Node } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { redo, undo, ySyncPlugin } from "y-prosemirror";
+import { redo, undo, yCursorPlugin, ySyncPlugin } from "y-prosemirror";
+import type { Awareness } from "y-protocols/awareness";
 import type * as Y from "yjs";
 
-import { isOthers } from "./schema";
+import { nameColor } from "../nameColors";
+import "./carets.css";
+
+import { freshBlocks } from "./freshBlocks";
+import { keptIDs } from "./keptIDs";
 import { talkWords } from "./talkWords";
 import { endUndoing, undoing } from "./undoing";
 
 // The shared document's part the editor binds to, as the server names it.
 export const FRAGMENT = "canvas";
 
-export const editsKey = new PluginKey<{ marks: DecorationSet; count: number }>("canvas-edits");
+// How long a caret at rest still says whose it is.
+const NAMED = 3_000;
 
-// The blocks a document's words stand in, and where.
-function blocksOf(doc: Node): [Node, number][] {
-  const blocks: [Node, number][] = [];
-  doc.descendants((node, at) => {
-    if (node.type.name === "title" || node.isInline) return false;
-    if (!node.isTextblock && !node.isAtom) return true;
-    blocks.push([node, at]);
-    return false;
-  });
-  return blocks;
-}
-
-/** Marks each block another screen changed while it is open here. The
- * shared document comes in whole whatever changed of it, so a block is new
- * when none before it was the same. */
-function edits(onEdits: (count: number) => void) {
-  return new Plugin<{ marks: DecorationSet; count: number }>({
-    key: editsKey,
-    state: {
-      init: () => ({ marks: DecorationSet.empty, count: 0 }),
-      apply(transaction, now, before) {
-        if (transaction.getMeta(editsKey) === "seen") return { marks: DecorationSet.empty, count: 0 };
-        if (!transaction.docChanged) return now;
-        if (!isOthers(transaction)) return { marks: now.marks.map(transaction.mapping, transaction.doc), count: now.count };
-        const marked = new Set(now.marks.find().map((mark) => before.doc.nodeAt(mark.from)));
-        const old = blocksOf(before.doc).map(([node]) => node);
-        const same = new Set(old);
-        let written: Map<string, Node> | null = null;
-        const twin = (node: Node) => {
-          if (same.has(node)) return node;
-          written ??= new Map(old.map((one) => [JSON.stringify(one), one]));
-          return written.get(JSON.stringify(node));
-        };
-        let fresh = 0;
-        const marks: Decoration[] = [];
-        for (const [node, at] of blocksOf(transaction.doc)) {
-          const was = twin(node);
-          if (was && !marked.has(was)) continue;
-          if (!was) fresh++;
-          marks.push(Decoration.node(at, at + node.nodeSize, { class: "m-canvas-edited" }));
-        }
-        return { marks: DecorationSet.create(transaction.doc, marks), count: now.count + (fresh > 0 ? 1 : 0) };
-      },
+/** Another person's caret, in their own color; the server says whose each
+ * screen is (its awareness's user ID). Their name stands over it as it moves,
+ * and a dot once it rests. */
+function carets(awareness: Awareness, name: (id: string) => string) {
+  const moved = new Map<number, number>();
+  const carets = new Map<number, HTMLElement>();
+  const timers = new Map<number, number>();
+  const rest = (client: number) => carets.get(client)?.classList.toggle("m-canvas-caret-named", Date.now() - (moved.get(client) ?? 0) < NAMED);
+  const onMoves = ({ updated, removed }: { updated: number[]; removed: number[] }) => {
+    for (const client of updated) {
+      moved.set(client, Date.now());
+      window.clearTimeout(timers.get(client));
+      timers.set(client, window.setTimeout(() => rest(client), NAMED));
+      rest(client);
+    }
+    for (const client of removed) {
+      window.clearTimeout(timers.get(client));
+      for (const kept of [moved, carets, timers]) kept.delete(client);
+    }
+  };
+  awareness.on("change", onMoves);
+  return {
+    draw(user: { id?: string }, client: number) {
+      const id = String(user.id ?? "");
+      const caret = document.createElement("span");
+      caret.className = "m-canvas-caret";
+      caret.style.setProperty("--their-color", nameColor(id));
+      const label = document.createElement("span");
+      label.className = "m-canvas-caret-name";
+      label.textContent = name(id);
+      // Word joiners about the label keep the caret from breaking the line.
+      caret.append("\u2060", label, "\u2060");
+      carets.set(client, caret);
+      rest(client);
+      return caret;
     },
-    props: { decorations: (state) => editsKey.getState(state)?.marks },
-    view: () => ({
-      update(view, before) {
-        const count = editsKey.getState(view.state)?.count ?? 0;
-        if (count !== (editsKey.getState(before)?.count ?? 0)) onEdits(count);
-      },
-    }),
-  });
+    end() {
+      awareness.off("change", onMoves);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    },
+  };
 }
 
-export function shared(doc: Y.Doc, onEdits: (count: number) => void) {
+type People = { awareness: Awareness; name: (id: string) => string };
+type Fresh = { onAway: (some: boolean) => void; quiet: () => boolean };
+
+export function shared(doc: Y.Doc, fresh: Fresh, people: People) {
   const fragment = doc.getXmlFragment(FRAGMENT);
+  const theirs = carets(people.awareness, people.name);
+  const cursors = yCursorPlugin(people.awareness, {
+    cursorBuilder: theirs.draw,
+    selectionBuilder: (user: { id?: string }) => ({ class: "m-canvas-their-pick", style: `--their-color: ${nameColor(String(user.id ?? ""))}` }),
+  });
   return Extension.create({
     name: "shared",
     priority: 1000,
-    addProseMirrorPlugins: () => [ySyncPlugin(fragment), undoing(fragment), edits(onEdits), talkWords()],
+    addProseMirrorPlugins: () => [ySyncPlugin(fragment), cursors, undoing(fragment), freshBlocks(fresh.onAway, fresh.quiet), talkWords(), keptIDs()],
     addKeyboardShortcuts() {
       const back = () => (undo(this.editor.state), true);
       const on = () => (redo(this.editor.state), true);
@@ -85,6 +85,7 @@ export function shared(doc: Y.Doc, onEdits: (count: number) => void) {
     },
     onDestroy() {
       endUndoing(this.editor.state);
+      theirs.end();
     },
   });
 }

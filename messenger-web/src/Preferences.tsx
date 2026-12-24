@@ -1,15 +1,16 @@
-// The preferences window, as Slack's ("환경설정"): its list of parts on the
-// left and the chosen one beside. 가용성 — working hours, notifications
-// allowed on weekdays or every day between two times (paused outside them);
-// 알림 — how and of what one is notified (NotifyPreferences.tsx). 모양 — the
-// color mode and the theme (Themes.tsx); each other part in its own file.
-// Slack's Salesforce and Slack AI are left out. On a phone, as Slack's app,
-// one at a time: the list of parts, and a part pressed in it, whole, with the
-// way back to the list.
+// The preferences window ("환경설정"): its list of parts on the left and the
+// chosen one beside. 가용성 — working hours, notifications allowed on weekdays
+// or every day between two times (paused outside them); 알림 — how and of what
+// one is notified (NotifyPreferences.tsx). 모양 — the color mode and the theme
+// (Themes.tsx); each other part in its own file. On a phone, one at a time: the
+// list of parts, and a part pressed in it, whole, with the way back to the
+// list.
+import { sentencePlaces } from "@leafen/shared-web/sentencePlaces";
 import { useEffect, useState } from "react";
 
 import { Over } from "./Confirm";
 import { ReadFailed } from "./FailedLine";
+import { GuideLink } from "./guide";
 import { SelectField } from "./SelectField";
 import { ThemeSaveBand } from "./ThemeSaveBand";
 import { dropPendingTheme, savePendingTheme, usePendingTheme } from "./themePreview";
@@ -56,8 +57,8 @@ const PARTS = [
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 
 /** "모양": light, dark or the computer's, whether focus mode draws dark —
- * asked, as Slack asks it, only of one who chose light — and the reader's
- * theme — theirs on every device, over the workspace's. */
+ * asked only of one who chose light — and the reader's theme — theirs on every device, over the
+ * workspace's. */
 function Appearance({ t }: { t: Words }) {
   const [mode, setMode] = useState(colorMode);
   const [dark, setDark] = useState(focusDark);
@@ -167,6 +168,7 @@ export function Preferences(props: {
               <AccessibilityPreferences t={t} language={props.language} onClose={props.onClose} onNotifications={() => props.onSection("notifications")} />
             ) : props.section === "availability" ? (
               <section>
+                <h3 className="m-pref-title m-pref-part">{t("availability")}</h3>
                 <h3>{t("workingHours")}</h3>
                 <p>{t("workingHoursHint")}</p>
                 <p className="m-pref-label">{t("allowNotifications")}</p>
@@ -186,22 +188,22 @@ export function Preferences(props: {
                 <p className="m-field-label">{t("autoStatusFor")}</p>
                 <label className="m-preferences-choice">
                   <input type="checkbox" checked={prefs.auto_status_huddle !== "false"} onChange={() => set("auto_status_huddle", prefs.auto_status_huddle === "false" ? "" : "false")} />
-                  <span>{t("autoStatusHuddle")} 🎧 <strong>{t("statusHuddle")}</strong></span>
+                  <span>{sentencePlaces({ status: <>🎧 <strong>{t("statusHuddle")}</strong></> }, (at) => t("autoStatusOnCall", at))}</span>
                 </label>
                 <label className="m-preferences-choice">
                   <input type="checkbox" checked={prefs.auto_status_focus !== "false"} onChange={() => set("auto_status_focus", prefs.auto_status_focus === "false" ? "" : "false")} />
-                  <span>{t("autoStatusFocus")} 🔭 <strong>{t("statusFocus")}</strong></span>
+                  <span>{sentencePlaces({ status: <>🔭 <strong>{t("statusFocus")}</strong></> }, (at) => t("autoStatusInFocus", at))}</span>
                 </label>
                 <label className="m-preferences-choice">
                   <input type="checkbox" checked={prefs.auto_status_off_hours === "true"} onChange={() => set("auto_status_off_hours", prefs.auto_status_off_hours === "true" ? "" : "true")} />
-                  <span>{t("autoStatusOffHours")} 🕰️ <strong>{t("statusOffHours")}</strong></span>
+                  <span>{sentencePlaces({ status: <>🕰️ <strong>{t("statusOffHours")}</strong></> }, (at) => t("autoStatusOutsideHours", at))}</span>
                 </label>
               </section>
             ) : (
               <NotifyPreferences t={t} language={props.language} keywords={(
                 <>
                   <h3>{t("channelKeywords")}</h3>
-                  <p className="m-preferences-note">{t("channelKeywordsAbout")}</p>
+                  <p className="m-preferences-note">{t("channelKeywordsAbout")} <GuideLink to="notifications">{t("keywordsLearnMore")}</GuideLink></p>
                   <textarea
                     className="m-preferences-input m-preferences-words"
                     rows={4}

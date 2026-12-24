@@ -1,9 +1,10 @@
-// The rail's own menus, as Slack's: More's, which holds the tabs a low
-// window has no room for — each its icon on a tile of the theme's, its name,
-// what it is for and its key — with the way to choosing the tabs at its
-// foot; and a tab's own (a right-click on it): icons with words or alone,
-// hiding it, moving it, choosing the tabs.
+// The rail's own menus: More's, which holds the tabs a low window has no room
+// for — each its icon on a tile of the theme's, its name, what it is for and
+// its key — with the way to choosing the tabs at its foot; and a tab's own (a
+// right-click on it): icons with words or alone, hiding it, moving it, choosing
+// the tabs.
 import type { ReactNode } from "react";
+import { fromStart, sidesOf } from "@leafen/shared-web/readingSides";
 
 import "./rail.css";
 
@@ -23,7 +24,7 @@ export type FoldedTab = { tab: RailTab; label: string; icon: ReactNode; on: bool
 
 export function MoreTabs({ t, at, tabs, onClose }: { t: Words; at: DOMRect; tabs: FoldedTab[]; onClose: () => void }) {
   return (
-    <AtPointer at={{ x: at.right + 5, y: at.top - 52 }} label={t("more")} className="m-more-tabs" onClose={onClose}>
+    <AtPointer at={{ x: fromStart(sidesOf(at).end + 5), y: at.top - 52 }} label={t("more")} className="m-more-tabs" onClose={onClose}>
       <div className="m-more-title">{t("more")}</div>
       {tabs.map((one) => (
         <button key={one.tab} type="button" role="menuitemradio" aria-checked={one.on} className="m-more-tab" onClick={() => (onClose(), one.run?.())}>
@@ -35,7 +36,8 @@ export function MoreTabs({ t, at, tabs, onClose }: { t: Words; at: DOMRect; tabs
             <strong>{one.label}</strong>
             {ABOUT[one.tab] && <small>{t(ABOUT[one.tab]!)}</small>}
           </span>
-          {MAC && <kbd>^{one.place}</kbd>}
+          {/* The tabs' numbers, from ⌃2 (useShortcuts.ts). */}
+          {MAC && <kbd>^{one.place + 1}</kbd>}
         </button>
       ))}
       <button type="button" role="menuitem" className="m-more-customize" onClick={() => (onClose(), customize())}>{t("navCustomizeBar")}</button>

@@ -9,7 +9,7 @@
       "downloadingUpdate": "Se descarcă actualizarea ({{percent}}%)",
       "services": "Servicii",
       "hide": "Ascunde Leafen",
-      "hideOthers": "Ascunde altele",
+      "hideOthers": "Ascunde celelalte",
       "showAll": "Afișează tot",
       "quit": "Ieși"
     },
@@ -55,7 +55,7 @@
     "window": {
       "title": "Fereastră",
       "minimize": "Minimizează",
-      "zoom": "Mărire/micșorare",
+      "zoom": "Zoom",
       "nextTab": "Fila următoare",
       "previousTab": "Fila anterioară",
       "bringAllToFront": "Adu tot în față"
@@ -84,23 +84,23 @@
     "openDownload": "Deschide pagina de descărcare"
   },
   "tray": {
-    "serving": "Se servește acest spațiu de lucru",
+    "serving": "Găzduiește acest spațiu de lucru",
     "open": "Deschide Leafen",
-    "toggleCommandSearch": "Comută căutarea comenzilor",
-    "changeCommandSearchKey": "Modifică comanda rapidă pentru căutarea comenzilor",
+    "toggleCommandSearch": "Afișează sau ascunde căutarea rapidă",
+    "changeCommandSearchKey": "Modifică scurtătura pentru căutarea rapidă",
     "menuBarIcon": "Afișează Leafen în bara de meniu",
     "quit": "Ieși din Leafen",
-    "launch": "Deschide preferințele",
+    "launch": "Preferințe de pornire",
     "openAtLogin": "Deschide Leafen la autentificare",
     "quickSearch": "Activează căutarea rapidă",
     "keepInBackground": "Păstrează în fundal",
     "showImmediately": "Afișează imediat"
   },
   "caption": {
-    "minimize": "Minimizare",
-    "maximize": "Maximizare",
-    "restore": "Restabilire",
-    "close": "Închidere"
+    "minimize": "Minimizează",
+    "maximize": "Maximizează",
+    "restore": "Restaurează",
+    "close": "Închide"
   },
   "text": {
     "menu": "Meniu text",
@@ -132,25 +132,30 @@
     "useMicrophone": "Permiți ca {{site}} să-ți folosească microfonul?",
     "useCameraAndMicrophone": "Permiți ca {{site}} să-ți folosească camera și microfonul?",
     "shareScreen": "Permiți ca {{site}} să-ți partajeze ecranul?",
+    "useLocation": "Permiți ca {{site}} să-ți folosească locația?",
     "allow": "Permite",
-    "dontAllow": "Nu permite"
+    "dontAllow": "Nu permite",
+    "notOnWebYet": "Încă nu se poate deschide pe web",
+    "notOnWebYetWhy": "Se poate deschide odată ce serverul are tot ce ai modificat în această filă. Încearcă din nou peste o clipă.",
+    "tryAgain": "Încearcă din nou",
+    "cancel": "Anulează"
   },
   "fatal": {
     "windowFailed": "Leafen nu a putut deschide fereastra: {{error}}",
     "webviewMissing": "Leafen are nevoie de Microsoft Edge WebView2 Runtime pentru a-și deschide fereastra. Alege OK pentru a deschide pagina de unde îl poți obține, instalează-l și deschide din nou Leafen.",
     "sandboxTitle": "Leafen nu își poate deschide fereastra aici",
-    "sandboxWhy": "Fereastra Leafen afișează pagini web, cum ar fi site-urile pe care le incorporezi și aplicațiile făcute de alte persoane. Le păstrează într-un sandbox, departe de fișierele tale. Acest computer nu îi permite lui Leafen să creeze acel sandbox, așa că Leafen nu s-a deschis.",
-    "sandboxDeb": "Instalează în schimb fișierul .deb de pe pagina de descărcare. Acesta configurează sandboxul. Datele tale din Leafen rămân neschimbate.",
+    "sandboxWhy": "Fereastra Leafen afișează pagini web, cum ar fi site-urile pe care le încorporezi și aplicațiile făcute de alte persoane. Le păstrează într-un sandbox, departe de fișierele tale. Acest computer nu îi permite lui Leafen să creeze acel sandbox, așa că Leafen nu s-a deschis.",
+    "sandboxDeb": "Mai bine instalează fișierul .deb de pe pagina de descărcare. Acesta configurează sandboxul. Datele tale din Leafen rămân neschimbate.",
     "sandboxGuide": "Ghidul de instalare spune ce trebuie făcut pe acest sistem.",
-    "sandboxMissing": "Fereastra Leafen afișează pagini web, cum ar fi site-urile pe care le incorporezi și aplicațiile făcute de alte persoane. Le păstrează într-un sandbox, departe de fișierele tale. Sandboxul are nevoie de {{programs}}, de care acest computer nu dispune, așa că Leafen nu s-a deschis.",
+    "sandboxMissing": "Fereastra Leafen afișează pagini web, cum ar fi site-urile pe care le încorporezi și aplicațiile făcute de alte persoane. Le păstrează într-un sandbox, departe de fișierele tale. Sandboxul are nevoie de {{programs}}, de care acest computer nu dispune, așa că Leafen nu s-a deschis.",
     "sandboxInstall": "Instalează {{programs}} cu managerul de pachete al acestui sistem, apoi deschide Leafen din nou.",
     "openInstallGuide": "Deschide ghidul de instalare"
   },
   "systemAsk": {
     "location": "Leafen folosește locația ta doar când alegi „Locația actuală” pentru un loc.",
     "camera": "Leafen folosește camera doar când alegi să scanezi codul QR al unui server.",
-    "microphone": "Leafen folosește microfonul doar când ecranul pe care îl folosești îl cere, cum ar fi un clip sau un huddle în messenger ori o aplicație care înregistrează sunet.",
-    "computerCamera": "Leafen folosește camera doar când ecranul pe care îl folosești o cere, cum ar fi un clip video sau un huddle în messenger ori o aplicație care folosește camera."
+    "microphone": "Leafen folosește microfonul doar când ecranul pe care îl folosești îl cere, cum ar fi un clip sau un apel în mesagerie ori o aplicație care înregistrează sunet.",
+    "computerCamera": "Leafen folosește camera doar când ecranul pe care îl folosești o cere, cum ar fi un clip video sau un apel în mesagerie ori o aplicație care folosește camera."
   },
   "phonePush": {
     "newNotice": "Notificare nouă"

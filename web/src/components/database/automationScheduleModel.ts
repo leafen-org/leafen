@@ -143,11 +143,22 @@ export function scheduleFromPreset(draft: ScheduleTriggerDraft, preset: Schedule
   return withSchedulePreset(scheduleAsksFrequency(draft) ? newScheduleTriggerDraft() : draft, preset);
 }
 
+/** Which schedule the chip names (scheduleChipLabel): still to be picked, the weekdays, a unit or several of one. */
+function scheduleChipForm(draft: ScheduleTriggerDraft, trigger: boolean) {
+  const count = scheduleIntervalCount(draft);
+  if (draft.pending || count === null || (trigger && scheduleAsksFrequency(draft))) return "pending" as const;
+  const weekdays = [...draft.weekdays].sort((left, right) => left - right).join();
+  if (draft.frequency === "weekly" && count === 1 && weekdays === WEEKDAYS.join()) return "weekdays" as const;
+  return count === 1 ? draft.frequency : `${draft.frequency}Many` as const;
+}
+
 /**
- * The words around the chip: "Every" before it in English, none in Korean.
+ * The words around a trigger's chip: "Every" before it in English, none in
+ * Korean. Each form has its own, as "every" goes by its unit's gender.
  */
-export function scheduleChipAround(t: TFunction) {
-  const [before = "", after = ""] = t("databaseView:scheduleChipTitle", { chip: "\u0001" }).split("\u0001");
+export function scheduleChipAround(t: TFunction, draft: ScheduleTriggerDraft | null) {
+  const form = draft ? scheduleChipForm(draft, true) : "pending";
+  const [before = "", after = ""] = t(`databaseView:scheduleChipAround.${form}`, { chip: "\u0001" }).split("\u0001");
   return { before: before.trim(), after: after.trim() };
 }
 
@@ -157,11 +168,9 @@ export function scheduleChipAround(t: TFunction) {
  * while its schedule has no run ahead (scheduleAsksFrequency); a template's repeat names its unit.
  */
 export function scheduleChipLabel(t: TFunction, draft: ScheduleTriggerDraft, trigger = false) {
-  const count = scheduleIntervalCount(draft);
-  if (draft.pending || count === null || (trigger && scheduleAsksFrequency(draft))) return t("databaseView:scheduleChip.pending");
-  const weekdays = [...draft.weekdays].sort((left, right) => left - right).join();
-  if (draft.frequency === "weekly" && count === 1 && weekdays === WEEKDAYS.join()) return t("databaseView:scheduleChip.weekdays");
-  return count === 1 ? t(`databaseView:scheduleChip.${draft.frequency}`) : t(`databaseView:scheduleUnitMany.${draft.frequency}`, { count });
+  const form = scheduleChipForm(draft, trigger);
+  if (form === "pending" || form === "weekdays" || form === draft.frequency) return t(`databaseView:scheduleChip.${form}`);
+  return t(`databaseView:scheduleUnitMany.${draft.frequency}`, { count: scheduleIntervalCount(draft) ?? 1 });
 }
 
 /** A unit as its details name it beside the interval, by how many: "Day", "Days". */

@@ -18,13 +18,18 @@ function record() {
 }
 
 /** Starts keeping the window's tallest height at each width, and on a touch
- * screen how far a page's scroll moved as a keyboard came (keyboardPush). */
+ * screen how far a page's scroll moved as a keyboard came (keyboardPush) and
+ * the root marked while one is up, for what stands along the window's foot to
+ * leave what is typed its place (shell/cornerCardPlace.css). */
 export function watchSoftKeyboard() {
   record();
   window.visualViewport?.addEventListener("resize", record);
   window.addEventListener("resize", record);
   if (!window.matchMedia?.("(pointer: coarse)")?.matches) return;
-  const listening = { capture: true, passive: true };
+  const listening = { capture: true, passive: true }, root = document.documentElement;
+  const mark = () => { if (softKeyboardShown() !== root.hasAttribute("data-soft-keyboard")) root.toggleAttribute("data-soft-keyboard"); };
+  window.visualViewport?.addEventListener("resize", mark);
+  window.addEventListener("resize", mark);
   window.visualViewport?.addEventListener("resize", noteKeyboard);
   document.addEventListener("scroll", noteScroll, listening);
   document.addEventListener("selectionchange", notePlace);

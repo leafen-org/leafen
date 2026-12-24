@@ -5,13 +5,13 @@
         "operation": "載入帳號電子郵件地址",
         "deniedEffect": "無法載入電子郵件地址，已儲存的地址未變更。",
         "uncertainEffect": "Leafen 無法確認目前的電子郵件地址。",
-        "stateCheckAction": "進行變更前，請先重新連接並重新整理電子郵件列表。"
+        "stateCheckAction": "進行變更前，請先重新連線並重新整理電子郵件地址清單。"
       },
       "update": {
         "operation": "管理帳號電子郵件地址",
         "deniedEffect": "電子郵件要求未獲接受，已儲存的地址未變更。",
         "uncertainEffect": "Leafen 無法確認電子郵件要求是否已完成。",
-        "stateCheckAction": "重新嘗試前，請先重新整理電子郵件列表並查看驗證郵件。"
+        "stateCheckAction": "重新嘗試前，請先重新整理電子郵件地址清單並查看驗證郵件。"
       }
     },
     "accountLanguage": {
@@ -52,10 +52,10 @@
     },
     "accountSecurity": {
       "mfa": {
-        "operation": "變更雙重驗證",
-        "deniedEffect": "要求的雙重驗證變更未獲接受，先前的設定仍然有效。",
-        "uncertainEffect": "Leafen 無法確認目前的雙重驗證狀態。",
-        "stateCheckAction": "嘗試其他雙重驗證變更前，請重新載入帳號安全性。"
+        "operation": "變更兩步驟驗證",
+        "deniedEffect": "要求的兩步驟驗證變更未獲接受，先前的設定仍然有效。",
+        "uncertainEffect": "Leafen 無法確認目前的兩步驟驗證狀態。",
+        "stateCheckAction": "嘗試其他兩步驟驗證變更前，請重新載入帳號安全性。"
       },
       "password": {
         "operation": "變更帳號密碼",
@@ -66,18 +66,18 @@
       "read": {
         "operation": "載入帳號安全性",
         "deniedEffect": "無法載入安全設定和工作階段，已儲存的帳號狀態未變更。",
-        "uncertainEffect": "Leafen 無法確認目前的雙重驗證和工作階段狀態。",
+        "uncertainEffect": "Leafen 無法確認目前的兩步驟驗證和工作階段狀態。",
         "stateCheckAction": "變更前，請重新載入帳號安全性。"
       },
       "recovery": {
-        "operation": "取代復原代碼",
-        "deniedEffect": "新的復原代碼未獲接受，先前未使用的代碼仍然有效。",
-        "uncertainEffect": "Leafen 無法確認哪些復原代碼仍在生效。",
-        "stateCheckAction": "決定是否再次取代代碼前，請重新載入帳號安全性。"
+        "operation": "更換復原碼",
+        "deniedEffect": "新的復原碼未獲接受，先前未使用的復原碼仍然有效。",
+        "uncertainEffect": "Leafen 無法確認哪些復原碼仍在生效。",
+        "stateCheckAction": "決定是否再次更換復原碼前，請重新載入帳號安全性。"
       },
       "sessionRevoke": {
         "operation": "撤銷帳號工作階段",
-        "deniedEffect": "所選的工作階段未確認已撤銷，其他工作階段未變更。",
+        "deniedEffect": "尚未確認所選的工作階段已撤銷，其他工作階段未變更。",
         "uncertainEffect": "Leafen 無法確認所選的工作階段是否已撤銷。",
         "stateCheckAction": "決定是否重試前，請重新載入工作階段清單。"
       }
@@ -85,7 +85,7 @@
     "administratorBackup": {
       "cancel": {
         "operation": "取消伺服器備份",
-        "deniedEffect": "備份未確認已取消。",
+        "deniedEffect": "尚未確認備份已取消。",
         "uncertainEffect": "Leafen 無法確認備份是否已取消。",
         "stateCheckAction": "請在再次取消前檢查目前的備份狀態。"
       },
@@ -164,16 +164,16 @@
     },
     "administratorNetworkProxy": {
       "read": {
-        "operation": "載入網路代理",
-        "deniedEffect": "網路代理未載入，未變更任何設定。",
-        "uncertainEffect": "Leafen 無法確認目前的網路代理。",
-        "stateCheckAction": "變更網路代理前，請先重新載入。"
+        "operation": "載入網路代理伺服器",
+        "deniedEffect": "網路代理伺服器未載入，未變更任何設定。",
+        "uncertainEffect": "Leafen 無法確認目前的網路代理伺服器。",
+        "stateCheckAction": "變更網路代理伺服器前，請先重新載入。"
       },
       "save": {
-        "operation": "儲存網路代理",
-        "deniedEffect": "網路代理未變更。",
-        "uncertainEffect": "Leafen 無法確認網路代理是否已儲存。",
-        "stateCheckAction": "請重新載入網路代理，確認目前生效的設定後再儲存。"
+        "operation": "儲存網路代理伺服器",
+        "deniedEffect": "網路代理伺服器未變更。",
+        "uncertainEffect": "Leafen 無法確認網路代理伺服器是否已儲存。",
+        "stateCheckAction": "請重新載入網路代理伺服器，確認目前生效的設定後再儲存。"
       }
     },
     "administratorSettings": {
@@ -201,7 +201,7 @@
         "operation": "登入此裝置",
         "deniedEffect": "你未登入，帳號資料也未變更。",
         "uncertainEffect": "Leafen 無法確認此裝置是否已登入。",
-        "stateCheckAction": "使用新的驗證碼再次登入。"
+        "stateCheckAction": "使用新的代碼再次登入。"
       },
       "emailVerification": {
         "operation": "驗證電子郵件地址",
@@ -210,9 +210,9 @@
         "stateCheckAction": "請嘗試登入；若無法登入，請再次開啟電子郵件中的連結。"
       },
       "mfa": {
-        "operation": "完成雙重驗證",
+        "operation": "完成兩步驟驗證",
         "deniedEffect": "你未登入，MFA 驗證仍未完成。",
-        "uncertainEffect": "Leafen 無法確認雙重驗證是否已完成。",
+        "uncertainEffect": "Leafen 無法確認兩步驟驗證是否已完成。",
         "stateCheckAction": "重新開始登入流程。"
       },
       "passwordResetConfirm": {
@@ -307,7 +307,7 @@
         "operation": "上傳檔案",
         "deniedEffect": "新檔案未被儲存；現有檔案也未變更。",
         "uncertainEffect": "Leafen 無法確認檔案是否已儲存。",
-        "stateCheckAction": "決定是否重試前，請先重新載入檔案列表。"
+        "stateCheckAction": "決定是否重試前，請先重新載入檔案清單。"
       }
     },
     "importedPeople": {
@@ -326,7 +326,7 @@
       "scan": {
         "operation": "掃描匯入的人員",
         "deniedEffect": "匯入的人員未列出，現有的對應也未變更。",
-        "uncertainEffect": "Leafen 無法確認目前匯入的人員列表。",
+        "uncertainEffect": "Leafen 無法確認目前匯入的人員清單。",
         "stateCheckAction": "進行變更前，請先重新載入對應面板。"
       }
     },
@@ -426,16 +426,16 @@
         "stateCheckAction": "請保持此分頁開啟，重新載入後再進行編輯。"
       },
       "refresh": {
-        "operation": "重新載入已復原的變更",
-        "deniedEffect": "已復原的變更未顯示，已儲存的資料也未替換。",
-        "uncertainEffect": "Leafen 無法確認復原後的目前頁面。",
+        "operation": "重新載入找回的變更",
+        "deniedEffect": "找回的變更未顯示，已儲存的資料也未被取代。",
+        "uncertainEffect": "Leafen 無法確認找回變更後的目前頁面。",
         "stateCheckAction": "請先重新載入頁面，然後再進行編輯。"
       },
       "replay": {
         "operation": "傳送離線變更",
         "deniedEffect": "已排入佇列的變更仍待處理，且未獲伺服器確認。",
         "uncertainEffect": "Leafen 無法確認哪些已排入佇列的變更已送達伺服器。",
-        "stateCheckAction": "請保持此分頁開啟、重新連接並重新載入，然後再進行編輯。"
+        "stateCheckAction": "請保持此分頁開啟、重新連線並重新載入，然後再進行編輯。"
       }
     },
     "publicContent": {
@@ -571,7 +571,7 @@
         "operation": "匯出工作空間",
         "deniedEffect": "封存檔未建立；來源工作空間未變更。",
         "uncertainEffect": "Leafen 無法確認此工作是否有可用的封存檔。",
-        "stateCheckAction": "請從目前的工作空間開始替代匯出。"
+        "stateCheckAction": "請從目前的工作空間重新開始匯出。"
       },
       "poll": {
         "operation": "等待工作空間匯出",
@@ -609,7 +609,7 @@
         "operation": "匯入檔案",
         "deniedEffect": "未建立任何頁面；部分匯入的內容已移除。",
         "uncertainEffect": "Leafen 無法確認此匯入是否有可用的頁面。",
-        "stateCheckAction": "請保留診斷參照，並從來源檔案開始新的匯入。"
+        "stateCheckAction": "請保留診斷參考編號，並從來源檔案開始新的匯入。"
       },
       "start": {
         "operation": "開始匯入",
@@ -629,7 +629,7 @@
         "operation": "載入帳號通行金鑰",
         "deniedEffect": "未載入通行金鑰清單；已儲存的金鑰未變更。",
         "uncertainEffect": "Leafen 無法確認目前的通行金鑰清單。",
-        "stateCheckAction": "進行變更前，請先重新連接並重新整理通行金鑰清單。"
+        "stateCheckAction": "進行變更前，請先重新連線並重新整理通行金鑰清單。"
       },
       "update": {
         "operation": "管理帳號通行金鑰",
@@ -671,40 +671,42 @@
     "currentPassword": "目前密碼不正確。",
     "currentPasswordNext": "如果忘記密碼，請登出並在登入頁面重設。",
     "code": "代碼錯誤或已使用過。",
-    "codeNext": "請輸入驗證器應用程式目前顯示的代碼。",
+    "codeNext": "請輸入驗證器應用程式目前顯示的驗證碼。",
     "twoStepUnreadable": "此伺服器目前無法檢查兩步驟驗證碼：其設定金鑰遺失，或與儲存驗證碼時使用的金鑰不同。",
-    "twoStepUnreadableNext": "請使用復原代碼登入，或通知伺服器的管理員；在伺服器上執行 leafen lost-settings-key 會說明該怎麼做。",
-    "recoveryCode": "復原代碼錯誤或已使用過。",
-    "recoveryCodeNext": "請輸入尚未使用過的復原代碼。",
+    "twoStepUnreadableNext": "請使用復原碼登入，或通知伺服器的管理員；在伺服器上執行 leafen lost-settings-key 會說明該怎麼做。",
+    "recoveryCode": "復原碼錯誤或已使用過。",
+    "recoveryCodeNext": "請輸入尚未使用過的復原碼。",
     "accountDeactivated": "伺服器管理員已停用此帳號。",
     "accountDeactivatedNext": "請洽詢管理員重新啟用。",
     "organizationSSO": "此組織僅允許透過單一登入 (SSO) 登入。",
     "organizationSSONext": "請改用公司帳號登入。",
-    "organizationPasswordTwoStep": "你的組織要求以密碼和雙重認證登入，不能使用裝置代碼。",
+    "organizationPasswordTwoStep": "你的組織要求以密碼和兩步驟驗證登入，不能使用裝置代碼。",
     "organizationPasswordTwoStepNext": "請使用電子郵件和密碼登入；如果沒有密碼，請向管理員索取一次性密碼。",
-    "deviceCode": "驗證碼錯誤、已使用、已過期，或顯示驗證碼的視窗已關閉。",
-    "deviceCodeNext": "取得新的驗證碼並重新輸入。",
-    "setupCode": "設定代碼不正確。",
-    "setupCodeNext": "再次開啟伺服器列印的設定連結，或輸入伺服器啟動時使用的代碼。",
-    "setupCodeMissing": "請輸入設定代碼。",
-    "setupCodeMissingNext": "開啟伺服器印出的設定連結就會自動填入；用伺服器啟動時所帶的設定碼也可以。",
+    "deviceCode": "代碼錯誤、已使用、已過期，或顯示代碼的視窗已關閉。",
+    "deviceCodeNext": "請取得新的代碼並重新輸入。",
+    "setupCode": "設定碼不正確。",
+    "setupCodeNext": "請再次開啟伺服器輸出的設定連結，或輸入伺服器啟動時使用的設定碼。",
+    "setupCodeMissing": "請輸入設定碼。",
+    "setupCodeMissingNext": "開啟伺服器輸出的設定連結就會自動填入；也可以使用伺服器啟動時所帶的設定碼。",
     "sessionCapacity": "此帳號已達裝置數量上限。",
-    "sessionCapacityNext": "請在設定 → 帳號 → 裝置中登出不再使用的裝置，然後再試一次。",
+    "sessionCapacityNext": "請在仍登入此帳號的裝置上，前往設定 → 帳號 → 裝置，登出不再使用的裝置，然後再試一次。",
     "signInEnded": "此登入請求已結束：可能是逾時，或代碼輸入錯誤次數過多。",
     "signInEndedNext": "請使用電子郵件和密碼再次登入。",
+    "loginEnded": "無法完成登入：耗時過久，或已被使用。",
+    "loginEndedNext": "請從頭重新登入。",
     "emailNotVerified": "此帳號的電子郵件尚未確認。",
     "emailNotVerifiedNext": "請開啟註冊時收到的電子郵件中的連結，然後登入。",
     "registrationFailed": "無法建立帳號。",
     "registrationFailedNext": "請稍後重新嘗試。如果持續失敗，請告知此伺服器的管理員。"
   },
   "labels": {
-    "reference": "參照"
+    "reference": "參考編號"
   },
   "meanings": {
-    "addressNotLeafen": "這個地址目前無法連上 Leafen：有其他服務代為回應。",
-    "temporaryAddressAskNew": "這是臨時地址，Leafen 每次重新啟動時都會改變。請在頂端橫幅中輸入管理員提供的新地址，以繼續使用該地址。",
-    "askLeafenAddressNow": "請檢查此地址；若 Leafen 的地址已變更，請在頂端橫幅中輸入新地址，以繼續使用該地址。",
-    "safeRetryAtLeafenAddress": "沒有任何內容送達 Leafen，因此可以放心在 Leafen 的地址再試一次。",
+    "addressNotLeafen": "這個位址目前無法連上 Leafen：有其他服務代為回應。",
+    "temporaryAddressAskNew": "這是臨時位址，Leafen 每次重新啟動時都會改變。請在頂端橫幅中輸入管理員提供的新位址，以便在那裡繼續使用。",
+    "askLeafenAddressNow": "請檢查此位址；若 Leafen 的位址已變更，請在頂端橫幅中輸入新位址，以便在那裡繼續使用。",
+    "safeRetryAtLeafenAddress": "沒有任何內容送達 Leafen，因此可以放心在 Leafen 的位址再試一次。",
     "samlAccountCreationOff": "此組織不會在公司登入時建立新帳號。",
     "samlAccountCreationOffNext": "請你的組織管理員邀請你。",
     "samlRetryAfterInvite": "收到邀請後，請再次登入。",
@@ -747,13 +749,13 @@
     "currentStateMustCheckedBeforeRetrying": "重新嘗試前，必須先檢查目前的狀態。",
     "dnsVerificationServiceTemporarilyUnavailable": "DNS 驗證服務暫時無法使用。",
     "doNotAssumeUnchangedRetrySafe": "在伺服器儲存空間修復前，請勿假設重新嘗試是安全的。",
-    "doNotKeepRetryingIdentifierNew": "請勿持續重新嘗試此請求；請先重新載入，之後再進行新的嘗試才安全。",
+    "doNotKeepRetryingIdentifierNew": "請勿持續重試此要求；請先重新載入，之後即可安全地重新嘗試。",
     "doNotResumeFailedJobStart": "請勿接續執行失敗的工作，請改為開始新的匯出。",
     "doNotRetryBeforeLoadingLatest": "在載入最新的伺服器設定前，請勿重新嘗試。",
-    "doNotRetryDirectRequestUnchanged": "請勿直接重新嘗試此上傳；請改用可續傳上傳。",
-    "doNotRetryDirectRequestUnchanged2": "請勿直接重新嘗試此上傳；請改用可續傳的封存上傳。",
+    "doNotRetryDirectRequestUnchanged": "請勿直接重新嘗試此上傳；請改用可續傳的上傳方式。",
+    "doNotRetryDirectRequestUnchanged2": "請勿直接重新嘗試此上傳；請改用可續傳的封存檔上傳。",
     "doNotRetrySetupRequestSign": "請勿重試此設定請求；請使用現有的管理員帳號登入。",
-    "doNotReuseInvalidArtifactCreate": "請勿重複使用無效的備份檔案，並建立新的備份。",
+    "doNotReuseInvalidArtifactCreate": "請勿重複使用無效的備份檔案，請建立新的備份。",
     "doNotReuseLinkNewAction": "請勿重複使用此連結；建立新動作是安全的。",
     "emailOrPasswordDidNotMatch": "電子郵件或密碼不符。",
     "externalSignInProviderCouldNot": "外部登入提供者無法完成此請求。",
@@ -763,10 +765,10 @@
     "leafenDidNotReceiveServerResponse": "Leafen 未收到伺服器回應。",
     "leafenRebuildingOrganizationStorageUsageState": "Leafen 正在重建組織儲存空間使用量狀態。",
     "leafenServiceCouldNotCompleteOperation": "Leafen 服務無法完成此操作。",
-    "isolatedRecordNotAppliedYourRequested": "不完整的紀錄已擱置，你的變更未儲存，頁面內容維持不變。",
-    "jobCannotRetriedStartReplacementExport": "此工作無法重新嘗試，請開始替代匯出。",
+    "isolatedRecordNotAppliedYourRequested": "不完整的記錄已擱置，你的變更未儲存，頁面內容維持不變。",
+    "jobCannotRetriedStartReplacementExport": "此工作無法重試，請重新開始匯出。",
     "jobSArchiveNotPublishedAnd": "此工作的封存檔未建立，來源工作空間也未變更。",
-    "keepDiagnosticReferenceAndAskServer": "請保留診斷參考資訊，並要求伺服器管理員修復伺服器儲存空間。",
+    "keepDiagnosticReferenceAndAskServer": "請保留診斷參考編號，並要求伺服器管理員修復伺服器儲存空間。",
     "lastConfirmedSavedStateRestoredSo": "最後確認的已儲存狀態已還原，因此可以安全地重新嘗試相同的變更。",
     "loadCurrentReportAndUseNew": "請載入目前的報告，然後再次重新整理。",
     "loadCurrentReportBeforeRefreshingAgain": "請先載入目前的報告，再重新整理。",
@@ -775,14 +777,17 @@
     "noNewArchivePublishedAndSource": "未建立新的封存檔，來源工作空間和先前的封存檔均維持不變。",
     "noNewSignInSessionCreated": "未建立新的登入工作階段，現有工作階段也未變更。",
     "notKnownWhetherRetryingSafeUntil": "在檢查目前狀態之前，無法得知重新嘗試是否安全。",
-    "organizationStorageAuthorityInconsistent": "組織的儲存空間使用量紀錄不一致。",
-    "organizationDlpBlocksOperation": "你的組織資料遺失防護政策封鎖了此操作。",
+    "organizationStorageAuthorityInconsistent": "組織的儲存空間使用量記錄不一致。",
+    "organizationDlpBlocksOperation": "你組織的資料外洩防護政策封鎖了此操作。",
     "takeOutTermOrAskAboutDlp": "請移除任何敏感詞彙後再試一次；若不確定，請洽詢組織管理員。",
     "organizationSettingsDoNotAllowOperation": "你的組織或團隊協作區設定不允許此操作。",
     "organizationStorageLimitWouldExceeded": "將會超過組織儲存空間上限。",
     "serverDiskAlmostFull": "伺服器的磁碟幾乎已滿。",
     "askServerAdministratorToFreeSpace": "請伺服器管理員釋出空間；騰出空間後就會恢復正常。",
     "safeRetryOnceServerHasRoom": "伺服器騰出空間後，可以安全地再次嘗試相同操作。",
+    "serverStoppedInThisStep": "伺服器在此步驟進行到一半時停止了三次，很可能是記憶體不足。",
+    "askServerAdministratorForMoreMemory": "請伺服器管理員增加伺服器的記憶體；記憶體增加後就能順利完成。",
+    "safeRetryOnceServerHasMoreMemory": "伺服器增加記憶體後，可以放心再次執行相同的操作。",
     "serverDiskTooSmall": "伺服器磁碟太小，無法容納此內容。",
     "askServerAdministratorForLargerDisk": "請向伺服器管理員申請更大的磁碟。",
     "freeServerDiskOrMoveDataFolder": "清出伺服器磁碟空間，或將存放資料的資料夾移到更大的磁碟；一旦騰出空間就會恢復正常。",
@@ -790,9 +795,9 @@
     "railwayVolumeAlmostFull": "伺服器的 Railway 磁碟區即將用滿。",
     "railwayVolumeTooSmall": "伺服器的 Railway 磁碟區太小，無法容納此內容。",
     "growRailwayVolume": "在 Railway 專案中，開啟附加至服務的磁碟區並選擇 Live Resize。Hobby 和 Pro 方案可以擴充磁碟區；試用版或免費版的磁碟區則維持 0.5 GB。",
-    "storedFilesDiskAway": "此伺服器用來存放檔案的磁碟未連線。",
+    "storedFilesDiskAway": "此伺服器用來存放檔案的磁碟未連接。",
     "askServerAdministratorToConnectDisk": "請伺服器管理員連接磁碟，連接後即可恢復運作。",
-    "connectStoredFilesDisk": "再次連接磁碟（伺服器資料資料夾中的 storage），磁碟恢復連線後即可再次運作。",
+    "connectStoredFilesDisk": "請重新連接磁碟（伺服器資料資料夾中的 storage），磁碟恢復連接後即可再次運作。",
     "readDoesNotChangeSavedData": "此讀取不會變更已儲存的資料，因此可以安全地重新嘗試。",
     "reloadCurrentBackupBeforeChoosingAnother": "請先重新載入目前的備份，再選擇其他動作。",
     "reloadCurrentBackupStateBeforeContinuing": "請先重新載入目前的備份狀態再繼續。",
@@ -801,7 +806,7 @@
     "removeUnneededFilesOrAskOrganization": "請移除不需要的檔案，或請組織帳單管理員提高上限。",
     "reportChangedAfterScreenLoaded": "此畫面載入後，報告已變更。",
     "requestIdentifierBelongsDifferentOperation": "此要求已用於其他動作。",
-    "requestIdentifierBelongsDifferentReportRefresh": "此要求已用於其他報告的重新整理。",
+    "requestIdentifierBelongsDifferentReportRefresh": "此要求已用於另一次報告重新整理。",
     "requestedItemNoLongerExistsOr": "要求的項目已不存在，或無法由此帳號檢視。",
     "retryExportAfterOtherServerOperation": "請等其他伺服器作業完成後再重試此匯出。",
     "retryExportJobAfterServerStorage": "請在伺服器儲存空間恢復後重試此匯出工作。",
@@ -812,7 +817,7 @@
     "retrySameContentChangeNow": "請立即重試相同的內容變更。",
     "changeTooLargeForOneChange": "此內容太大，無法一次變更。單次變更上限為 64 MB（含文字）。",
     "pageKeepsWhatItHadBefore": "頁面會維持原狀。",
-    "makeTheChangeInParts": "請分批進行：先分批刪除大型摺疊列表或區段內的區塊，再分批貼上長文字。",
+    "makeTheChangeInParts": "請分批進行：先分批刪除大型摺疊清單或章節內的區塊，再分批貼上長文字。",
     "sameSizeIsRefusedAgain": "相同大小的內容會再次遭到拒絕；分割後即可放心重試。",
     "linkCannotBeKeptHere": "此變更所連結的頁面或區塊無法在此處建立連結。",
     "chooseAnotherPageOrRefresh": "請選擇其他頁面，或重新整理頁面後再試一次。",
@@ -844,12 +849,12 @@
     "safeRetrySameFormOperationAfter2": "暫時鎖定解除後，即可安全地再次執行相同的表單操作。",
     "safeRetrySameOperationAfterStorage": "儲存空間恢復後，即可安全地再次執行相同操作。",
     "safeRetrySameOperationAfterTemporary": "暫時鎖定解除後，即可安全地再次執行相同操作。",
-    "safeRetrySameSettingsAfterSecret": "機密儲存空間恢復後，即可安全地再次嘗試相同設定。",
+    "safeRetrySameSettingsAfterSecret": "祕密儲存空間恢復後，即可安全地再次嘗試相同設定。",
     "safeRetrySameSettingsSaveAfter": "修正無效的值後，即可安全地再次儲存相同設定。",
     "safeRetryWithSameJobIdentifier": "可以安全地重試相同工作。",
     "safeRetryWithSameJobIdentity": "可以安全地重試相同工作。",
     "safeSignInInsteadCreatingAnother": "可以安全地直接登入，不必建立另一個帳號。",
-    "safeStartNewProviderSignIn": "稍後再重新登入該提供者帳號是安全的。",
+    "safeStartNewProviderSignIn": "可以放心稍後再透過該提供者重新登入。",
     "safeTryAgainAfterCorrectingDetails": "修正詳細資料後，即可安全地再試一次。",
     "safeTryAgainAfterCorrectingInput": "修正輸入內容後，即可安全地再試一次。",
     "safeTryAgainAfterWait": "等待後，即可安全地再試一次。",
@@ -857,27 +862,27 @@
     "serverDataMovedElsewhere": "此伺服器的資料已移至其他伺服器。",
     "doItOnNewServer": "請在新伺服器上執行。",
     "serverDataMovedNoRetry": "在此處重試也無法儲存。",
-    "serverIsStandby": "此伺服器是備用伺服器：它會跟隨主要伺服器，不接受自己的變更。",
+    "serverIsStandby": "此伺服器是備用伺服器：它會跟隨主要伺服器，本身不接受任何變更。",
     "doItOnPrimary": "請在主要伺服器上執行。",
-    "sameRequestIdentityCanRetriedSafely": "稍候片刻後，即可安全地重試相同請求。",
+    "sameRequestIdentityCanRetriedSafely": "稍候片刻後，即可安全地重試相同要求。",
     "saveSameDlpPolicyAgainAfter": "伺服器儲存空間恢復後，請再次儲存相同的 DLP 政策。",
     "saveSameDlpPolicyAgainAfter2": "在其他伺服器操作完成後，請再次儲存相同的 DLP 政策。",
     "serverAccountStorageTemporarilyUnavailable": "伺服器的帳號儲存空間暫時無法使用。",
     "serverCannotCurrentlyConfirmResourceState": "伺服器目前無法確認其資源狀態。",
     "serverCouldNotCompleteAdministratorSettings": "伺服器無法完成管理員設定儲存作業。",
-    "serverCouldNotCompleteAdministratorSetup": "伺服器無法完成管理員設定請求。",
+    "serverCouldNotCompleteAdministratorSetup": "伺服器無法完成管理員設定要求。",
     "serverCouldNotCompleteBackupLifecycle": "伺服器無法完成備份作業。",
     "serverCouldNotLoadBackupState": "伺服器無法載入該備份狀態。",
     "serverCouldNotProtectAdministratorSecret": "伺服器無法保護管理員的祕密值。",
     "serverCouldNotReadAdministratorState": "伺服器無法讀取管理員狀態。",
-    "serverCouldNotReadOneExact": "伺服器無法讀取一致的報表快照。",
+    "serverCouldNotReadOneExact": "伺服器無法讀取一致的報告快照。",
     "serverDetectedAndIsolatedIncompleteContent": "伺服器發現一筆不完整的內容記錄，已將其隔離。",
     "serverFileStorageTemporarilyUnavailable": "伺服器檔案儲存空間暫時無法使用。",
     "serverFormStorageTemporarilyUnavailable": "伺服器表單儲存空間暫時無法使用。",
     "serverPageContentStorageTemporarilyUnavailable": "伺服器頁面內容儲存空間暫時無法使用。",
     "serverSettingsChangedAfterScreenLoaded": "載入此畫面後，伺服器設定已變更。",
     "serverStorageTemporarilyUnavailable": "伺服器儲存空間暫時無法使用。",
-    "serverStorageTemporarilyUnavailableSoArchive": "伺服器儲存空間暫時無法使用，因此無法建立封存。",
+    "serverStorageTemporarilyUnavailableSoArchive": "伺服器儲存空間暫時無法使用，因此無法建立封存檔。",
     "serverStorageTemporarilyUnavailableSoDlp": "伺服器儲存空間暫時無法使用，因此無法儲存 DLP 政策。",
     "signInAttemptIdentifierAlreadyBelongs": "這次登入嘗試已使用過不同的登入詳細資訊。",
     "signInOrAccountActionLink": "此登入或帳號動作連結已失效。",
@@ -885,19 +890,19 @@
     "signInWithExistingAdministratorAccount": "請使用現有的管理員帳號登入。",
     "signInWithServerAdministratorAccount": "請使用伺服器管理員帳號登入，或向其他管理員要求存取權限。",
     "startAccountActionAgainGetNew": "請重新開始帳號動作，以取得新連結。",
-    "startReplacementExportFromLatestWorkspace": "請從最新工作空間開始替代匯出。",
+    "startReplacementExportFromLatestWorkspace": "請從最新的工作空間重新開始匯出。",
     "storedBackupDidNotMatchVerified": "儲存的備份與已驗證的檔案不符。",
     "submittedInformationDidNotMeetOperation": "提交的資訊未符合操作要求。",
     "tooManyRequestsLimited": "請求過多，因此此操作受到限制。",
     "tooManyRequestsMadeSoOperation": "請求過多，因此此操作暫時受到限制。",
-    "tooManyWrongProofs": "確認身分的失敗次數過多，因此已暫時暫停。",
+    "tooManyWrongProofs": "確認身分的失敗次數過多，因此已暫停一段時間。",
     "tryAgainAfterServerStorageRecovers": "請在伺服器儲存空間恢復後重新嘗試。",
     "tryAgainInHours_other": "請在約 {{count}} 小時後再試一次。",
     "tryAgainInMinutes_other": "請在約 {{count}} 分鐘後再試一次。",
     "tryAgainInSeconds_other": "請在約 {{count}} 秒後再試一次。",
     "useAnotherSignInMethodOr": "請改用其他登入方式，或稍後再試此提供者。",
     "useResumableArchiveUploadSoProgress": "請使用可續傳的封存檔上傳，以便從已儲存的狀態繼續進行。",
-    "useResumableUploadSoProgressCan": "請使用可續傳上傳，以便從已儲存的狀態繼續進行。",
+    "useResumableUploadSoProgressCan": "請使用可續傳的上傳方式，以便從已儲存的狀態繼續進行。",
     "waitForCompletionThenRetryDownload": "請等待完成後再重新嘗試下載。",
     "waitForOtherServerOperationFinish": "請等待其他伺服器操作完成後再試一次。",
     "waitForStorageReconciliationAdvanceThen": "請稍待片刻讓儲存狀態補上進度，再重新嘗試相同操作。",
@@ -911,11 +916,11 @@
     "unlockDatabaseThenTryAgain": "請從資料庫的「已鎖定」按鈕為自己或所有人解鎖，然後重新嘗試。",
     "databaseEditorsCanUnlock": "只有可編輯資料庫的人員才能解鎖。",
     "safeToRetryAfterDatabaseUnlocked": "資料庫解鎖後即可安全地重新嘗試。",
-    "rowMoveNeedsFullAccess": "移動此項目需要它的完整存取權限，以及目標位置的編輯權限。",
-    "askFullAccessHolderToMoveIt": "請向擁有完整存取權限的人員尋求協助移動，或選擇你有權編輯的位置。",
+    "rowMoveNeedsFullAccess": "移動此項目需要擁有其全部權限，以及目標位置的編輯權限。",
+    "askFullAccessHolderToMoveIt": "請擁有全部權限的人員移動它，或選擇你有權編輯的位置。",
     "rowMoveRefusedUntilAccess": "在你取得該存取權限之前，再次移動仍會被拒絕。",
     "otherWorkspaceCantMoveOrLink": "項目無法在工作空間之間移動或連結。",
-    "makeItAnewInThatWorkspace": "請在該工作空間中重新建立，並將內容複製過去。如要移動或複製整頁，請從「移動到」選擇該工作空間。",
+    "makeItAnewInThatWorkspace": "請在該工作空間中重新建立，並將內容複製過去。如要移動或複製整頁，請從「移至」選擇該工作空間。",
     "otherWorkspaceRefusedAgain": "重新嘗試仍會因相同原因遭到拒絕。",
     "destinationReadOnly": "目標頁面只允許檢視或留言，因此無法編輯。",
     "chooseEditablePlaceOrAskEdit": "請選擇你能編輯的位置，或要求該頁面的編輯權限。",
@@ -928,7 +933,7 @@
     "changeKeptOnThisDeviceOnly": "變更並未儲存到伺服器，僅保留在本裝置上。",
     "takeServerContentAnew": "選擇「從伺服器重新載入」以取得伺服器目前的內容。",
     "retryAfterTakingContentAnew": "請從伺服器重新載入後再試一次。",
-    "propertyUsedByViewOrDependency": "此屬性目前無法變更：它是標題屬性，或位於已刪除的屬性中。",
+    "propertyUsedByViewOrDependency": "此屬性目前無法變更：它是標題屬性，或位於「已刪除屬性」中。",
     "changeWhatUsesPropertyFirst": "請重新載入頁面，以查看屬性目前的狀態。",
     "retryAfterChangingWhatUsesProperty": "請先還原已刪除的屬性，再進行變更。",
     "workspaceAlreadyHasContentForArchive": "此工作空間已有內容，因此無法在其中匯入 Leafen 封存檔。",
@@ -942,9 +947,9 @@
     "sameFileRefusedAgain": "再次匯入相同檔案並不會成功。",
     "pageBusyWithAnotherChange": "此頁面正在進行其他變更，因此暫時無法編輯。",
     "tryAgainOnceThatChangeIsDone": "請在該項變更完成後重新嘗試。",
-    "importPageInTrash": "要匯入的頁面位於垃圾桶，因此未匯入任何內容。",
+    "importPageInTrash": "匯入目的地的頁面位於垃圾桶，因此未匯入任何內容。",
     "restorePageThenImportAgain": "還原「垃圾桶」中的頁面，然後重新匯入。",
-    "importPageDeletedForGood": "要匯入的頁面已永久刪除，因此未匯入任何內容。",
+    "importPageDeletedForGood": "匯入目的地的頁面已永久刪除，因此未匯入任何內容。",
     "ownerBringsDeletedPageBack": "30 天內，工作空間擁有者可在「安全性」→「資料保留」中還原；之後再從垃圾桶還原並重新匯入。",
     "importAgainOnceRestored": "在頁面還原之前，再次嘗試也不會匯入。",
     "pageInTrashCantChange": "垃圾桶中的頁面在還原之前無法變更。",
@@ -958,6 +963,9 @@
     "trashChangedSince": "在此期間，頁面已在其他地方被移至「垃圾桶」或還原，因此這裡所做的變更並未套用。",
     "viewChangedSince": "在此期間，此瀏覽模式已被刪除，或相同設定已在其他地方被變更，因此這裡所做的變更並未套用。",
     "databaseItemGoneSince": "在此期間，此資料庫項目已在其他地方被永久刪除，或你已無法開啟，因此這裡所做的變更並未套用。",
+    "blockKindKept": "同步副本所顯示的區塊，或內含檔案或資料庫的區塊，轉換為其他類型後會失去這些內容，因此維持原狀。",
+    "addBlockBelowInstead": "如果那裡需要文字，請在它下方新增一個區塊。",
+    "sameTurnIsRefusedAgain": "對同一個區塊再試一次，也無法轉換。",
     "changeAgainAsItStands": "請查看目前的狀態，如果仍要變更，請再變更一次。",
     "tryAgainAsItStands": "從目前的狀態再次變更是安全的。",
     "tryAgainOnceDatabaseItemRestored": "在項目還原之前，重新嘗試也不會成功。",
@@ -966,10 +974,10 @@
     "optionRefusedUntilRenamed": "請先變更名稱，再重新嘗試。",
     "optionNameTaken": "此屬性已有同名選項。",
     "useAnotherOptionName": "請改用其他名稱，或選擇現有的選項。",
-    "optionsInUseLeftOut": "此變更會略過頁面正在使用的選項。",
+    "optionsInUseLeftOut": "此變更未包含頁面正在使用的選項。",
     "keepOptionsOrDeleteOneByOne": "請保留這些選項，或從各選項的選單中逐一刪除。",
     "optionsRefusedUntilKeptOrDeleted": "維持原樣再次嘗試，仍會因相同原因遭到拒絕。",
     "providerEmailUnverified": "登入提供者未回報此電子郵件地址為已驗證。",
-    "providerEmailUnverifiedNext": "請洽詢你的管理員，請提供者將此地址回報為已驗證，或透過公司目錄新增你。"
+    "providerEmailUnverifiedNext": "請你的管理員讓提供者將此地址回報為已驗證，或透過公司目錄新增你。"
   }
 }

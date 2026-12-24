@@ -22,11 +22,12 @@ import (
 const tabsServersEvent = "leafen:tabs-servers"
 
 // TabServer is a server the window is signed in to: its profile, where it
-// answers now ("" for the app's own till it does) and the accounts there, the
-// one used last first.
+// answers now ("" for the app's own till it does), the addresses it left, the
+// latest first, and the accounts there, the one used last first.
 type TabServer struct {
 	Profile string   `json:"profile"`
 	Origin  string   `json:"origin"`
+	Earlier []string `json:"earlier,omitempty"`
 	Users   []string `json:"users"`
 	// Unread: who is signed in there can't be told now, the app's sign-ins not being read; nobody left for that.
 	Unread bool `json:"unread"`
@@ -45,6 +46,9 @@ func tabServers() []TabServer {
 	}
 	for _, profile := range profiles {
 		server := TabServer{Profile: profile, Origin: menuBarOrigin(profile), Users: []string{}}
+		if profile != localProfile {
+			server.Earlier = menuBarSignIns.addresses(profile).Earlier
+		}
 		accounts, known := menuBarSignIns.accounts(profile)
 		for _, kept := range accounts {
 			server.Users = append(server.Users, kept.User.ID)
@@ -82,16 +86,34 @@ func tellTabsServers(anew bool) {
 // before it is told of the others.
 const tabsServerWait = 5 * time.Second
 
-// startTabsServers tells the row the servers as it starts: once the app's own
-// answers, and, where that takes long, the others before it.
-func startTabsServers() {
-	ctx, cancel := context.WithTimeout(context.Background(), tabsServerWait)
-	own := ownServerOrigin(ctx)
-	cancel()
+// startTabsServers tells the row the servers as it starts, and then what it
+// was asked to open before it was there (waiting): at once in an app that runs
+// no server of its own, and else once that answers. Where that takes long, the
+// other servers and what is on them come before it, and only what is on the
+// app's own, or names no server, waits on: it has no address there yet.
+func startTabsServers(waiting []TabOpen) {
+	own, comes := "", ownServerComes()
+	if comes {
+		ctx, cancel := context.WithTimeout(context.Background(), tabsServerWait)
+		own = ownServerOrigin(ctx)
+		cancel()
+	}
 	tellTabsServers(true)
-	if own == "" {
-		ownServerOrigin(context.Background())
-		tellTabsServers(false)
+	later := []TabOpen{}
+	for _, asked := range waiting {
+		if comes && own == "" && (asked.Profile == "" || asked.Profile == localProfile) {
+			later = append(later, asked)
+			continue
+		}
+		tellRow(tabOpenEvent, asked)
+	}
+	if own != "" {
+		return
+	}
+	ownServerOrigin(context.Background())
+	tellTabsServers(false)
+	for _, asked := range later {
+		tellRow(tabOpenEvent, asked)
 	}
 }
 

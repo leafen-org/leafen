@@ -70,24 +70,36 @@ const marks: Record<ToolIcon, ReactNode | (() => ReactNode)> = {
   more: <path d="M12 6h.01M12 12h.01M12 18h.01" strokeWidth="3" strokeLinecap="round" />,
   search: <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.2 15.2 20 20" />,
   zoomIn: <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.2 15.2 20 20M10.5 8v5M8 10.5h5" />,
-  // A picture placeholder's shapes, as the original's Insert › Placeholder › Image placeholder draws them.
+  // A letter with a plus by it: the font list's More fonts.
+  fontAdd: <path d="M3 19 8.5 5h1L15 19M5.3 14h7.4M19 8v6M16 11h6" />,
+  // A picture placeholder's shapes, as Insert › Placeholder › Image placeholder draws them.
   rectangle: <path d="M4 5h16v14H4z" />,
   roundedRectangle: <rect x="4" y="5" width="16" height="14" rx="3.5" />,
   ellipse: <circle cx="12" cy="12" r="8" />,
-  // The modes, as the original's list of them marks each and its button shows the one it is in: a pencil, a pencil in a speech bubble, an eye.
+  // The modes, as the list of them marks each and its button shows the one it is in: a pencil, a pencil in a speech bubble, an eye.
   editing: <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17zM13.5 8.5l2 2" />,
   suggesting: <path d="M4 4h16v12H8l-4 4zM8 12.5V11l4.5-4.5 1.5 1.5L9.5 12.5zM12.5 12.5H16" />,
   viewing: <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
-  // The menus folded away and back, as the original's arrow at the toolbar's end.
+  // The menus folded away and back: the arrow at the toolbar's end.
   hideMenus: <path d="m7 14.5 5-5 5 5" />,
   showMenus: <path d="m7 9.5 5 5 5-5" />,
   palette: <path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2-.7-1.5.3-3 2-3H18a2 2 0 0 0 2-2c0-5-3.6-9-8-9zM8 12h.01M10 8h.01M14.5 8h.01" />,
 };
 
-export const ToolMark = ({ name, size = 20 }: { name: ToolIcon; size?: number }) => {
-  const mark = marks[name];
+/** The marks of what is done to a line, as they are for one that reads from the right: its bullet, its number and its way in at the right. */
+const rightwardMarks: Partial<Record<ToolIcon, ReactNode>> = {
+  checklist: <path d="m16 7 2 2 3-4M3 7h10M16 17l2 2 3-4M3 17h10" />,
+  bullets: <path d="M4 6h10M4 12h10M4 18h10M19 6h.01M19 12h.01M19 18h.01" strokeLinecap="round" />,
+  numbering: <><path d="M4 6h10M4 12h10M4 18h10" />{[1, 2, 3].map((n) => <text key={n} x="19" y={2.5 + n * 6} textAnchor="middle" fontSize="7" fill="currentColor" stroke="none">{n}</text>)}</>,
+  outdent: <path d="M4 5h16M4 10h9M4 14h9M4 19h16M16 9l3 3-3 3" />,
+  indent: <path d="M4 5h16M4 10h9M4 14h9M4 19h16M19 9l-3 3 3 3" />,
+};
+
+/** `rightward`: the line the person is in reads from the right. Undo and redo turn over with the screen instead (readingSides.css). */
+export const ToolMark = ({ name, size = 20, rightward }: { name: ToolIcon; size?: number; rightward?: boolean }) => {
+  const mark = (rightward && rightwardMarks[name]) || marks[name];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
+    <svg data-leafen-icon-glyph={name === "undo" || name === "redo" ? name : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
       {typeof mark === "function" ? mark() : mark}
     </svg>
   );

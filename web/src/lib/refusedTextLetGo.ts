@@ -7,13 +7,17 @@ import { usePageLockedForMe } from "./pageLockedForMe";
 import { pageShownInTrash } from "./pageShownInTrash";
 import { afterKeptChangesWent } from "./pageTextBehindKeptChanges";
 import { serverLacks, serverStillLacks } from "./serverTextLacks";
+import { unsentPageLines, type UnsentLine } from "./unsentPageLines";
 
 // How long a page that turned read-only waits for the server to store what
 // it already took before asking what of this device's text it doesn't have.
 const REFUSED_EDITS_SETTLE_MS = 1500;
 
-/** Told, with the page as it was here, when text written here was let go; with the page's ID when its lock refused it. */
-export type RefusedEditsHeard = (document: Y.Doc, lockedPageId?: string) => void;
+/**
+ * Told, with the page as it was here, when text written here was let go; with
+ * the page's ID when its lock refused it, else with the lines written here.
+ */
+export type RefusedEditsHeard = (document: Y.Doc, lockedPageId?: string, written?: readonly UnsentLine[]) => void;
 
 /**
  * Lets a page's copy here go when the server takes none of the person's text
@@ -86,7 +90,9 @@ export function useRefusedTextLetGo(input: {
         if (turnedReadOnly) onTurnedReadOnly.current?.();
         return;
       }
-      onRefusedEdits.current?.(document);
+      const { lines } = await unsentPageLines(session.user.id, pageId).catch(() => ({ lines: [] }));
+      if (stopped || heldRef.current) return;
+      onRefusedEdits.current?.(document, undefined, lines);
       letGo.current();
     })().catch(() => {
       // The next turn to read-only asks again.

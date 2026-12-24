@@ -37,12 +37,11 @@ func appDeveloperLooksLike(app core.App, manifest appManifest, stored storedAppP
 			return ""
 		}
 	}
-	fold := func(value string) string { return strings.ToLower(strings.Join(strings.Fields(value), "")) }
-	claimed := fold(manifest.Developer.Name)
+	claimed := nameShape(manifest.Developer.Name)
 	if claimed == "" {
 		return ""
 	}
-	if strings.Contains(claimed, "leafen") || strings.Contains(claimed, "리펜") {
+	if strings.Contains(claimed, leafenShape) || strings.Contains(claimed, leafenKoreanShape) {
 		return "Leafen"
 	}
 	makers := []string{}
@@ -60,7 +59,7 @@ func appDeveloperLooksLike(app core.App, manifest appManifest, stored storedAppP
 		}
 	}
 	for _, maker := range makers {
-		if fold(maker) == claimed {
+		if nameShape(maker) == claimed {
 			return maker
 		}
 	}

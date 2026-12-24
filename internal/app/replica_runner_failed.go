@@ -14,36 +14,49 @@ func (runner *replicationRunner) observe(session *replicationSession, tickErr er
 	}
 	now := time.Now()
 	files := session.files.sending.state(now)
+	holds := replicaHolds{Lacking: files.lacking, Lost: files.lost}
+	holds.Checking, holds.Percent = session.files.comparing.status()
 	databaseSince, behindSince := session.noteDatabaseBehind(now), files.waitingSince
 	if behindSince.IsZero() || (!databaseSince.IsZero() && databaseSince.Before(behindSince)) {
 		behindSince = databaseSince
 	}
-	if err == nil && behindSince.IsZero() {
+	// Until everything was there once, the replica is still starting; from then
+	// on all from before what waits longest is there, however much comes.
+	left := replicaLeft{databases: session.databasesLeft()}
+	state, there := replicationStateRunning, files.allThereAt
+	if !files.once {
+		left.files = files.left
+	}
+	if !files.once || len(left.databases) > 0 {
+		state, there = replicationStateStarting, time.Time{}
+	} else if !databaseSince.IsZero() && databaseSince.Before(there) {
+		there = databaseSince
+	}
+	if err == nil && behindSince.IsZero() && state == replicationStateRunning {
 		runner.setStatus(func(status *replicationStatus) {
-			*status = replicationStatus{State: replicationStateRunning, LastSyncAt: files.allThereAt}
+			*status = replicationStatus{State: state, LastSyncAt: there, Holds: holds}
 		})
 		return
 	}
 	// A copy on its way is no change that stays: the first one of a large
 	// database takes minutes on a slow line, and so does a large change.
-	databaseStays := !databaseSince.IsZero() && now.Sub(databaseSince) >= replicaFailingAfter && !session.client.onItsWay(now)
+	staysSince := session.staysSince(now)
+	databaseStays := !staysSince.IsZero() && now.Sub(staysSince) >= replicaFailingAfter
 	going := err == nil && !databaseStays && !files.stuck
 	runner.setStatus(func(status *replicationStatus) {
+		status.Holds, status.Left = holds, left
 		if !behindSince.IsZero() {
 			status.BehindSince = behindSince
 		}
-		if databaseStays && (status.TroubleSince.IsZero() || databaseSince.Before(status.TroubleSince)) {
-			status.TroubleSince = databaseSince
+		if databaseStays && (status.TroubleSince.IsZero() || staysSince.Before(status.TroubleSince)) {
+			status.TroubleSince = staysSince
 		}
 		if !going {
 			return
 		}
-		// What waits is on its way, however long a file takes. Until
-		// everything was there once, the replica is still starting.
+		// What waits is on its way, however long a file takes.
 		status.TroubleSince, status.FailingSince, status.ErrorCode = time.Time{}, time.Time{}, ""
-		if status.State = replicationStateRunning; status.LastSyncAt.IsZero() {
-			status.State = replicationStateStarting
-		}
+		status.State, status.LastSyncAt = state, there
 	})
 	if going {
 		return

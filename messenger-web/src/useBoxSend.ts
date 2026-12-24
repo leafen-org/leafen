@@ -1,4 +1,4 @@
-// What a message box holds, taken to go: sent (with its files), scheduled, or
+// What a message box holds, taken to go: sent or scheduled, with its files, or
 // saved as the message edited, the box emptied only once it is on its way,
 // and put back — or kept as that place's draft, the box gone — when it didn't
 // go, so it is never lost. Composer.tsx is the box itself.
@@ -13,10 +13,12 @@ import type { Conversation } from "./Frame";
 import { joinWords } from "./joinedWords";
 import { openSnippet } from "./snippetKeys";
 import { fromEditor, toText, trimmedStart, type RichElement } from "./richtext";
+import type { Said } from "./scheduled";
 import type { SentFile, ShownFile } from "./sendFiles";
 import type { SlashBox } from "./slash";
-import type { useAttachments, WaitingFile } from "./useAttachments";
+import type { useAttachments } from "./useAttachments";
 import type { useBoxDraft } from "./useBoxDraft";
+import { sharesFiles, withGiven, type WaitingFile } from "./waitingFiles";
 
 // Why a send failed at a place whose box had gone by then (another
 // conversation opened), told when the box there opens again.
@@ -30,7 +32,10 @@ export type Taken = { text: string; blocks: string; restore: (why: string) => vo
 // what decides whether they are a command.
 type Held = (Exclude<Taken, string> & { empty: () => void; typed: string }) | "empty" | "refused";
 
-type Edits = (text: string, blocks: string) => Promise<string | null>;
+/** What a sent message edited in place says now, with the files it is to have and those new as this page shows them. */
+export type MessageEdits = (text: string, blocks: string | undefined, files: WaitingFile[], shown: ShownFile[]) => Promise<string | null>;
+// What a scheduled message being edited does, with the files it goes with.
+export type ScheduledEdits = (said: Said) => Promise<string | null>;
 
 export function useBoxSend(o: {
   editor: RefObject<HTMLDivElement | null>;
@@ -50,15 +55,17 @@ export function useBoxSend(o: {
   setFailed: (why: string | null) => void;
   setCustom: (custom: boolean) => void;
   current?: Conversation;
+  // It writes in the thread of a comment, which is in no conversation.
+  comment?: boolean;
   place?: string;
   onSend?: (text: string, alsoChannel: boolean, blocks?: string) => Promise<string | null> | void;
   onSendFiles?: (text: string, blocks: string | undefined, files: SentFile[], shown: ShownFile[]) => Promise<string | null>;
-  onSchedule?: (text: string, at: Date, blocks?: string) => Promise<string | null> | void;
+  onSchedule?: (said: Said, at: Date) => Promise<string | null> | void;
   onDraft?: (text: string, blocks: string, files: WaitingFile[]) => Promise<boolean> | void;
   slash?: SlashBox;
   takeRef?: MutableRefObject<(() => Taken) | null>;
-  editing?: { onSave: Edits; onSendNow: Edits; onToDraft: Edits };
-  inlineEdit?: { onSave: Edits };
+  editing?: { onSave: ScheduledEdits; onSendNow: ScheduledEdits; onToDraft?: ScheduledEdits };
+  inlineEdit?: { onSave: MessageEdits };
 }) {
   const { editor, kept, composing, attach, current } = o;
   // What came back here once the box was gone, as it was written one after another.
@@ -66,21 +73,24 @@ export function useBoxSend(o: {
   // What its cards of canvases and lists give the people it goes to, first.
   const giveRef = useRef<(() => (() => Promise<string | null>) | null) | null>(null);
 
-  // What the box holds, as Slack's rich text and its text, with emptying it
-  // and a way to put it back when sending it failed. A message over Slack's
-  // length is refused here, the box kept.
-  function held(anyLength = false): Held {
+  // What the box holds, as rich text blocks and their text, with emptying it
+  // and a way to put it back when sending it failed; the canvases and lists put
+  // in it (put) go in its words, as their links. A message over the most it
+  // may hold is refused here, the box kept.
+  function held(anyLength = false, put: WaitingFile[] = []): Held {
     const box = editor.current;
     if (!box) return "empty";
     const elements = fromEditor(box, o.picked);
     const text = toText(elements);
-    if (!text.trim() && !elements.some((element) => element.type === "rich_text_divider")) return "empty";
+    const writes = text.trim() || elements.some((element) => element.type === "rich_text_divider");
+    const links = put.some((one) => one.given);
+    if (!writes && !links) return "empty";
     if (text.length > BOX_LIMIT && !anyLength) return (o.setOver(text.length - BOX_LIMIT), "refused");
     const written = box.innerHTML;
     const named = o.picked;
     const keep = o.onDraft;
-    // Sent without the spaces it begins with, its text as its blocks, as Slack's.
-    const going = trimmedStart(elements);
+    // Sent without the spaces it begins with, its text as its blocks.
+    const going = links ? withGiven(writes ? trimmedStart(elements) : [], put) : trimmedStart(elements);
     const said = toText(going);
     const blocks = JSON.stringify([{ type: "rich_text", elements: going }]);
     const place = o.place;
@@ -115,7 +125,7 @@ export function useBoxSend(o: {
         }
         giveBack(editor.current, written);
         o.setPicked((now) => ({ ...named, ...now }));
-        o.setReady(true);
+        o.setReady(Boolean(writes));
         o.setFailed(why);
         o.keepDraft();
       });
@@ -136,7 +146,7 @@ export function useBoxSend(o: {
       if (attach.has && (attach.busy || attach.failed)) return "refused";
       const words = held();
       if (words === "refused" || !attach.has) return (typeof words !== "string" && words.empty(), words);
-      const files = attach.files(), box = attach.take(o.me), had = words === "empty" ? null : words;
+      const files = attach.files(), box = attach.take(), had = words === "empty" ? null : words;
       had?.empty();
       return { text: had?.text ?? "", blocks: had?.blocks ?? "", files, restore: (why) => (box.back(), had ? had.restore(why) : o.setFailed(why)) };
     };
@@ -158,33 +168,61 @@ export function useBoxSend(o: {
       requestAnimationFrame(() => editor.current && (editor.current.focus(), caretToEnd(editor.current)));
     };
     const threadTs = o.place?.split("|")[1] || undefined;
-    openSnippet({ text: lent ? text : "", back, current, thread: Boolean(threadTs), threadTs, send: sendHere });
+    openSnippet({ text: lent ? text : "", back, current, thread: Boolean(threadTs) || Boolean(o.comment), threadTs, send: sendHere });
+  });
+
+  // Whether the files put in the box are all up, for something to be done with them: one going up is waited for, and
+  // one that didn't says so.
+  function filesUp(): boolean {
+    if (attach.failed) o.setFailed("upload_failed");
+    return !attach.busy && !attach.failed;
+  }
+  // The box's words and files handed on together, back in it — or kept as its place's draft — when that went wrong.
+  async function handAll(words: Held, begin: () => Promise<string | null | void | undefined>): Promise<boolean> {
+    const box = attach.has ? attach.take() : null;
+    const why = await hand(words, begin);
+    if (!why) return true;
+    box?.back();
+    if (typeof words !== "string") words.restore(why);
+    else o.setFailed(why);
+    return false;
+  }
+
+  // What it says and goes with, to be sent later.
+  const saidOf = (words: Exclude<Held, "refused">, files: WaitingFile[]): Said => ({
+    text: words === "empty" ? "" : words.text, blocks: words === "empty" ? undefined : words.blocks, files, broadcast: o.alsoChannel,
   });
 
   async function send(how: "save" | "now" | "draft" = "save") {
-    if (attach.has && o.onSendFiles) {
-      // What goes is all that is in the box, or nothing: a file that isn't
-      // up, or words too long, stop it there.
-      if (attach.busy) return;
-      if (attach.failed) return o.setFailed("upload_failed");
-      if (current && !(await mayShare("file", reachOf(current)))) return;
-      const give = giveRef.current?.();
-      if (give && current && !(await mayShare("canvas", reachOf(current)))) return;
-      const words = held(), sendFiles = o.onSendFiles;
-      if (words === "refused") return;
-      const pictures = attach.pictures(), files = attach.files(), box = attach.take(o.me);
-      const why = await hand(words, async () => (await give?.()) ?? (await sendFiles(words === "empty" ? "" : words.text, words === "empty" ? undefined : words.blocks, files, box.shown)));
-      if (!why) return void attach.remind(pictures);
-      box.back();
-      if (words !== "empty") words.restore(why); else o.setFailed(why);
-      return;
+    // What goes is all that is in the box, or nothing: a file that isn't
+    // up, or words too long, stop it there.
+    if (attach.has && !filesUp()) return;
+    const edit = o.editing;
+    if (attach.has && !edit && sharesFiles(o.files()) && current && !(await mayShare("file", reachOf(current)))) return;
+    if (o.inlineEdit) {
+      const words = held(), files = o.files(), shown = attach.shown(o.me), { onSave } = o.inlineEdit;
+      if (words === "refused" || (words === "empty" && files.length === 0)) return;
+      return void handAll(words, () => (words === "empty" ? onSave("", undefined, files, shown) : onSave(words.text, words.blocks, files, shown)));
     }
     const give = giveRef.current?.();
     if (give && current && !(await mayShare("canvas", reachOf(current)))) return;
+    if (edit) {
+      const words = held(), waiting = o.files();
+      if (words === "refused" || (words === "empty" && waiting.length === 0)) return;
+      const run = how === "now" ? edit.onSendNow : (how === "draft" && edit.onToDraft) || edit.onSave;
+      return void handAll(words, async () => (await give?.()) ?? (await run(saidOf(words, waiting))));
+    }
+    if (attach.has && o.onSendFiles) {
+      const words = held(false, o.files()), sendFiles = o.onSendFiles;
+      if (words === "refused") return;
+      const pictures = attach.pictures(), files = attach.files(), shown = attach.shown(o.me);
+      const text = words === "empty" ? "" : words.text, blocks = words === "empty" ? undefined : words.blocks;
+      const went = await handAll(words, async () => (await give?.()) ?? (files.length ? await sendFiles(text, blocks, files, shown) : await o.onSend?.(text, o.alsoChannel, blocks)));
+      return went ? void attach.remind(pictures) : undefined;
+    }
     const taken = held();
     if (typeof taken === "string") return;
-    const edit = o.editing;
-    const command = edit || o.inlineEdit ? undefined : o.slash?.run(taken.typed);
+    const command = o.slash?.run(taken.typed);
     if (command !== undefined) {
       const why = await hand(taken, async () => command);
       // A command that ran is no draft here, as a sent message isn't; one that didn't is put back.
@@ -192,25 +230,21 @@ export function useBoxSend(o: {
       else o.onDraft?.("", "", attach.waiting());
       return;
     }
-    const why = await hand(taken, async () =>
-      o.inlineEdit
-        ? o.inlineEdit.onSave(taken.text, taken.blocks)
-        : edit
-          ? (how === "now" ? edit.onSendNow : how === "draft" ? edit.onToDraft : edit.onSave)(taken.text, taken.blocks)
-          : ((give && (await give())) ?? o.onSend?.(taken.text, o.alsoChannel, taken.blocks)));
+    const why = await hand(taken, async () => (give && (await give())) ?? o.onSend?.(taken.text, o.alsoChannel, taken.blocks));
     if (why) taken.restore(why);
   }
 
   async function schedule(at: Date) {
     o.setCustom(false);
+    if (attach.has && !filesUp()) return;
+    if (sharesFiles(o.files()) && current && !(await mayShare("file", reachOf(current)))) return;
     const give = giveRef.current?.();
     if (give && current && !(await mayShare("canvas", reachOf(current)))) return;
-    const taken = held();
-    if (typeof taken === "string") return;
-    const why = await hand(taken, async () => (give && (await give())) ?? o.onSchedule?.(taken.text, at, taken.blocks));
-    if (why) taken.restore(why);
+    const words = held(), waiting = o.files();
+    if (words === "refused" || (words === "empty" && waiting.length === 0)) return;
+    const went = await handAll(words, async () => (give && (await give())) ?? o.onSchedule?.(saidOf(words, waiting), at));
     // What is scheduled is no longer a draft here.
-    else o.onDraft?.("", "", attach.waiting());
+    if (went) o.onDraft?.("", "", attach.waiting());
   }
 
   return { send, schedule, giveRef, snippet };

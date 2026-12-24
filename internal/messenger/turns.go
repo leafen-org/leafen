@@ -20,19 +20,18 @@ func inTurns(ctx context.Context, data *store.Store, count int, put func(writer 
 	return inTurnsEnding(ctx, data, count, put, nil, wrote)
 }
 
-// claimInTurns gives what someone brought over wrote and did to a person
-// here (store.Writer.Claim) as many rows a write as fit in turnAtMost, so
-// that one who wrote for years doesn't keep everyone else from writing as
-// long as it takes. It goes on to the end once asked; stopped meanwhile —
-// the server ending — it goes on from where it was when asked again.
-func claimInTurns(ctx context.Context, data *store.Store, imported, person int64) error {
+// claimInTurns gives what someone brought over wrote and did to who they
+// are here, a turn at a time, then has whatever names them name the person:
+// the messages one by one, the rest in the last write, the canvases as they
+// are edited. Stopped halfway, it is asked again and goes on with the rest.
+func (w *web) claimInTurns(ctx context.Context, data *store.Store, imported, person store.User) error {
 	ctx = context.WithoutCancel(ctx)
 	for step := range store.ClaimSteps {
 		for done := false; !done; {
 			if err := data.Write(ctx, func(writer *store.Writer) error {
 				done = false
 				for began := time.Now(); !done && time.Since(began) < turnAtMost; {
-					moved, err := writer.ClaimSome(step, imported, person, claimedAtOnce)
+					moved, err := writer.ClaimSome(step, imported.PK, person.PK, claimedAtOnce)
 					if err != nil {
 						return err
 					}
@@ -44,7 +43,27 @@ func claimInTurns(ctx context.Context, data *store.Store, imported, person int64
 			}
 		}
 	}
-	return data.Write(ctx, func(writer *store.Writer) error { return writer.ClaimRest(imported, person) })
+	naming, err := data.Naming(ctx, imported.ID)
+	if err != nil {
+		return err
+	}
+	if err := inTurns(ctx, data, len(naming), func(writer *store.Writer, at int) error {
+		return writer.NameAs(naming[at], imported.ID, person.ID)
+	}, nil); err != nil {
+		return err
+	}
+	claimed := store.Claimed{}
+	if err := data.Write(ctx, func(writer *store.Writer) error {
+		if err := writer.ClaimRest(imported.PK, person.PK); err != nil {
+			return err
+		}
+		claimed, err = writer.ClaimBrought(imported.PK, person.PK)
+		return err
+	}); err != nil {
+		return err
+	}
+	w.inviteesInCanvases(ctx, []store.Claimed{claimed})
+	return nil
 }
 
 // claimedAtOnce is how many rows of a claim are moved at once, as many
